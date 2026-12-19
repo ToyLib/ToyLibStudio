@@ -160,7 +160,8 @@ protected:
     // ロックオン候補/ロック中の足元スプライトを表示する
     // ※ 呼ぶ前に TrackCollider() 済みであること。空文字なら該当スプライトは作らない。
     void SetupTargetSprites(const std::string& candidateTex,
-                            const std::string& lockedTex = "");
+                            const std::string& lockedTex = "",
+                            bool fitToGroundPlane = true);
 
     // 視界センサーを追加する（任意。索敵/視認判定に使う）。
     // filter に一致するコライダーが fovDeg/maxDist 以内にあれば
@@ -189,7 +190,7 @@ private:
     void ClearTargetMarker();
     void UpdateTargetSprites();
 
-    toy::GroundConformSpriteComponent* CreateTargetSprite(const std::string& texPath);
+    toy::GroundConformSpriteComponent* CreateTargetSprite(const std::string& texPath, bool fitToGroundPlane);
 
     void UpdateLifecycle(float deltaTime);
     void FinishSpawn();

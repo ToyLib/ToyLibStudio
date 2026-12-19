@@ -1,3 +1,4 @@
+#include "Graphics/Sprite/GroundConformSpriteComponent.h"
 #include "Graphics/Effect/ParticleComponent.h"
 #include "Environment/WeatherOverlayComponent.h"
 #include "Environment/EnvironmentSystem.h"
@@ -96,6 +97,55 @@ void CheckSkyAndWeather(toy::Application& app)
     CHECK(queue.Items().size() == 1);
     CHECK(queue.GetOverlayPayload(queue.Items().front().payloadIndex).snowAmount == .8f);
     env->Clear();
+}
+
+void CheckFootPlane(toy::Application& app)
+{
+    auto& terrain = app.GetPhysWorld()->Terrain();
+    terrain.SetPolygons({{Vector3(-20,-10,-20), Vector3(0,0,20), Vector3(20,10,-20)}});
+    toy::Actor actor(&app), water(&app);
+    actor.SetPosition(Vector3(0, 2, 0));
+    auto* ocean = water.CreateComponent<toy::OceanComponent>();
+    ocean->SetFollowCamera(false);
+    ocean->SetHeight(.25f);
+    auto* grid = actor.CreateComponent<toy::GroundConformSpriteComponent>();
+    grid->SetTexture(app.GetAssetManager()->GetSoftShadowTexture());
+    grid->SetSize(4, 4);
+    grid->SetGridDiv(4);
+    grid->SetMaxDeltaFromCenter(2);
+    grid->SetGroundLift(.2f);
+    toy::FootSpriteComponent* sprite = grid;
+    auto check = [&](float level, float extent = 100.f) {
+        toy::RenderQueue queue;
+        sprite->GatherRenderItems(queue);
+        const auto* mesh = queue.Items().at(0).geometry.ptr;
+        const auto* bytes = static_cast<const unsigned char*>(mesh->GetVertexData());
+        for (unsigned i = 0; i < mesh->GetVertexCount(); ++i)
+        {
+            float p[3];
+            std::memcpy(p, bytes + i * mesh->GetVertexStrideBytes(), sizeof(p));
+            float y = .5f * p[0];
+            if (std::abs(p[0]) <= extent && std::abs(p[2]) <= extent) y = std::max(y, level);
+            CHECK(std::abs(p[1] - y - .2f) < .001f);
+        }
+    };
+    check(-10);
+    sprite->SetFitToGroundPlane(true);
+    check(.25f);
+    ocean->SetHeight(1.5f);
+    check(1.5f);
+    ocean->SetSize(2);
+    check(1.5f, 1);
+    ocean->SetVisible(false);
+    check(-10);
+    ocean->SetVisible(true);
+    ocean->SetHeight(3);
+    check(-10);
+    actor.SetPosition(Vector3(0, 4, 0));
+    check(3, 1);
+    sprite->SetFitToGroundPlane(false);
+    check(-10);
+    terrain.SetPolygons({});
 }
 
 void CheckSimpleShadow(toy::Application& app)
@@ -502,7 +552,7 @@ void CheckOceanPanel(IScene& field, toy::Application& app)
     ImGui::NewFrame();
     ImGui::SetNextWindowSize({580, 1000});
     ImGui::Begin("Stage");
-    CHECK(!panel.Draw(draft, paths, field));
+    CHECK(!panel.Draw(draft, paths, field, *app.GetAssetManager()));
     ImGui::End();
     ImGui::Render();
     ImGui::DestroyContext(context);
@@ -759,6 +809,7 @@ struct SmokeApp : toy::Application
             audio.SetMusicEnabled(true);
         }
         CheckSkyAndWeather(*this);
+        CheckFootPlane(*this);
         CheckSimpleShadow(*this);
         CheckOcean(*this);
         CheckFieldBoundary(*this);

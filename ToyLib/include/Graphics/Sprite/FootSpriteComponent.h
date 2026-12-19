@@ -3,6 +3,7 @@
 #include "Utils/MathUtil.h"
 #include <memory>
 #include <string>
+#include <vector>
 
 namespace toy {
 
@@ -72,6 +73,9 @@ public:
     void SetAlignToGround(bool on) { mAlignToGround = on; }
     bool GetAlignToGround() const  { return mAlignToGround; }
 
+    void SetFitToGroundPlane(bool on) { mFitToGroundPlane = on; }
+    bool GetFitToGroundPlane() const { return mFitToGroundPlane; }
+
     void SetGroundLift(float y) { mGroundLift = y; }
     float GetGroundLift() const { return mGroundLift; }
 
@@ -102,6 +106,19 @@ protected:
     //--------------------------------------------------------------------------
     // Ground follow params
     //--------------------------------------------------------------------------
+    bool RefreshGroundPlanes() const;
+    float SurfaceY(const Vector3& point, float groundY) const;
+
+private:
+    struct Plane
+    {
+        float x, y, z, halfSize;
+        bool operator==(const Plane&) const = default;
+    };
+    bool mFitToGroundPlane { false };
+    mutable std::vector<Plane> mPlanes;
+
+protected:
     bool  mSnapToGround        { true };
     bool  mAlignToGround       { false };
     float mGroundLift          { 0.02f };

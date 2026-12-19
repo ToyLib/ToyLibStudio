@@ -411,19 +411,19 @@ void Prefab::DetectGroundedEvent()
 //=============================================================================
 // ターゲット表示スプライト
 //=============================================================================
-void Prefab::SetupTargetSprites(const std::string& candidateTex, const std::string& lockedTex)
+void Prefab::SetupTargetSprites(const std::string& candidateTex, const std::string& lockedTex, bool fitToGroundPlane)
 {
     if (!candidateTex.empty())
     {
-        mCandidateSprite = CreateTargetSprite(candidateTex);
+        mCandidateSprite = CreateTargetSprite(candidateTex, fitToGroundPlane);
     }
     if (!lockedTex.empty())
     {
-        mLockedSprite = CreateTargetSprite(lockedTex);
+        mLockedSprite = CreateTargetSprite(lockedTex, fitToGroundPlane);
     }
 }
 
-toy::GroundConformSpriteComponent* Prefab::CreateTargetSprite(const std::string& texPath)
+toy::GroundConformSpriteComponent* Prefab::CreateTargetSprite(const std::string& texPath, bool fitToGroundPlane)
 {
     auto* sprite = mActor->CreateComponent<toy::GroundConformSpriteComponent>();
     const auto [textureMount, textureRelative] = mApp->GetAssetManager()->SplitPath(texPath);
@@ -434,6 +434,7 @@ toy::GroundConformSpriteComponent* Prefab::CreateTargetSprite(const std::string&
     sprite->SetGroundLift(0.2f);
     sprite->SetGridDiv(4);
     sprite->SetMaxDeltaFromCenter(0.6f);
+    sprite->SetFitToGroundPlane(fitToGroundPlane);
     sprite->SetVisible(false);
     return sprite;
 }

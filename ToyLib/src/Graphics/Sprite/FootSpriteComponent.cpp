@@ -11,7 +11,51 @@
 // Ground pose を取るため（ある場合だけ使う）
 #include "Physics/GravityComponent.h"
 
+#include "Environment/GroundPlaneComponent.h"
+#include "Physics/ColliderComponent.h"
+#include "Physics/BoundingVolumeComponent.h"
+#include <cmath>
+
 namespace toy {
+
+// 静止中でも水位・範囲・表示状態の変更を検出する。
+bool FootSpriteComponent::RefreshGroundPlanes() const
+{
+    std::vector<Plane> planes;
+    if (mFitToGroundPlane)
+    {
+        auto* owner = GetOwner();
+        float headY = owner->GetPosition().y;
+        if (auto* collider = owner->GetComponent<ColliderComponent>())
+        {
+            if (auto* volume = collider->GetBoundingVolume(); volume && volume->GetOBB())
+                headY = volume->GetWorldAABB().max.y;
+        }
+        for (auto* visual : owner->GetApp()->GetRenderer()->VisualComponents())
+        {
+            const auto* plane = dynamic_cast<const GroundPlaneComponent*>(visual);
+            if (!plane || !plane->IsVisible()) continue;
+            const auto center = plane->RenderWorldMatrix().GetTranslation();
+            if (center.y <= headY)
+                planes.push_back({center.x, center.y, center.z, plane->GetSize() * .5f});
+        }
+    }
+    if (planes == mPlanes) return false;
+    mPlanes.swap(planes);
+    return true;
+}
+
+float FootSpriteComponent::SurfaceY(const Vector3& point, float groundY) const
+{
+    for (const auto& plane : mPlanes)
+    {
+        if (plane.y > groundY && std::abs(point.x - plane.x) <= plane.halfSize &&
+            std::abs(point.z - plane.z) <= plane.halfSize)
+            groundY = plane.y;
+    }
+    return groundY;
+}
+
 
 //------------------------------------------------------------------------------
 // 地面法線に合わせる回転（Yaw込み）
@@ -95,7 +139,10 @@ Matrix4 FootSpriteComponent::BuildWorldMatrix() const
     
     // offset + lift
     pos += mOffsetPosition;
-    pos.y += mGroundLift;
+    RefreshGroundPlanes();
+    const float surface = SurfaceY(pos, pos.y);
+    const bool raised = surface > pos.y;
+    pos.y = surface + mGroundLift;
     
     // scale（XY quad）
     Matrix4 scale = Matrix4::CreateScale(
@@ -109,7 +156,7 @@ Matrix4 FootSpriteComponent::BuildWorldMatrix() const
     // slope alignment（yaw込みで作るので rotY は不要）
     Matrix4 rot = Matrix4::Identity;
     
-    if (mAlignToGround && grav && grav->HasGroundPose())
+    if (!raised && mAlignToGround && grav && grav->HasGroundPose())
     {
         rot = BuildAlignToGround(grav->GetGroundPose().normal, mYaw);
     }

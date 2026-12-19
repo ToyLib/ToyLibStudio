@@ -4,6 +4,7 @@
     "contour": 1.0099999904632568,
     "font": "ToyKit/Font/rounded-mplus-1c-bold.ttf",
     "fontSize": 40,
+    "fitToGroundPlane": true,
     "lockedTexture": "",
     "nameColor": [
       1.0,
@@ -95,7 +96,7 @@
   },
   "role": "Player",
   "scale": 1.0,
-  "version": 8,
+  "version": 9,
   "vision": {
     "distance": 40.0,
     "fov": 60.0,

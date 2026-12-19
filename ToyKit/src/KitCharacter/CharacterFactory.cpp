@@ -26,6 +26,7 @@ void ApplyBody(const CharacterData& c, CharacterDesc& body)
     body.fontSize = c.appearance.fontSize;
     body.nameColor = XYZ(c.appearance.nameColor);
     body.candidateTexture = c.appearance.candidateTexture;
+    body.fitToGroundPlane = c.appearance.fitToGroundPlane;
     body.lockedTexture = c.appearance.lockedTexture;
     body.useSceneNameBoard = c.appearance.useSceneNameBoard;
     body.nameMaxDistance = c.appearance.nameMaxDistance;

@@ -26,6 +26,7 @@ class GroundPlaneComponent : public VisualComponent
 {
 public:
     explicit GroundPlaneComponent(Actor* owner, int drawOrder = 100);
+    Matrix4 RenderWorldMatrix() const;
     void GatherRenderItems(RenderQueue& queue) override;
 
     // 固定配置の地形登録用。追従中は空の配列を返す。

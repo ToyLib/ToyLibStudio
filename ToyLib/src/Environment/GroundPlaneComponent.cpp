@@ -35,13 +35,18 @@ void GroundPlaneComponent::SetColor(const Vector3& color)
     mMaterial->SetDiffuseColor(color);
 }
 
+Matrix4 GroundPlaneComponent::RenderWorldMatrix() const
+{
+    const auto* renderer = GetOwner()->GetApp()->GetRenderer();
+    return mPlacement.WorldMatrix(renderer->GetInvViewMatrix().GetTranslation(),
+                                  GetOwner()->GetRenderWorldTransform().GetTranslation());
+}
+
 void GroundPlaneComponent::GatherRenderItems(RenderQueue& queue)
 {
     if (!mIsVisible) return;
 
     auto* renderer = GetOwner()->GetApp()->GetRenderer();
-    const auto camera = renderer->GetInvViewMatrix().GetTranslation();
-    const auto owner = GetOwner()->GetRenderWorldTransform().GetTranslation();
 
     RenderItem item{};
     item.pass = RenderPass::World;
@@ -50,7 +55,7 @@ void GroundPlaneComponent::GatherRenderItems(RenderQueue& queue)
     item.geometry.ptr = mVertexArray.get();
     item.topology = PrimitiveTopology::Triangles;
     item.indexCount = mVertexArray->GetNumIndices();
-    item.world = mPlacement.WorldMatrix(camera, owner);
+    item.world = RenderWorldMatrix();
     item.viewProj = renderer->GetViewMatrix() * renderer->GetProjectionMatrix();
     item.blend = BlendMode::Opaque;
     item.depthTest = true;

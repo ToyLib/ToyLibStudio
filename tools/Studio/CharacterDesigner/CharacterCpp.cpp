@@ -81,6 +81,7 @@ std::string CharacterCpp(const CharacterData& c, bool includeDefaults)
     assign("appearance.nameHeight", look.nameHeight, base.nameHeight);
     assign("appearance.showHpOnNameBoard", look.showHpOnNameBoard, base.showHpOnNameBoard);
     assign("appearance.candidateTexture", look.candidateTexture, base.candidateTexture);
+    assign("appearance.fitToGroundPlane", look.fitToGroundPlane, base.fitToGroundPlane);
     assign("appearance.lockedTexture", look.lockedTexture, base.lockedTexture);
     assign("appearance.rootBone", look.rootBone, base.rootBone);
     assign("appearance.toon", look.toon, base.toon);

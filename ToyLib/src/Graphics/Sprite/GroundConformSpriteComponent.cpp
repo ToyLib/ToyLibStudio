@@ -261,7 +261,8 @@ void GroundConformSpriteComponent::RebuildGridIfNeeded()
     }
 
     // 初回 or 変更時のみ再構築
-    if (mGridVAO && !movedXZ && !sizeChanged && !shapeChanged && !groundChanged)
+    const bool planesChanged = RefreshGroundPlanes();
+    if (mGridVAO && !planesChanged && !movedXZ && !sizeChanged && !shapeChanged && !groundChanged)
     {
         return;
     }
@@ -378,7 +379,7 @@ void GroundConformSpriteComponent::RebuildGridIfNeeded()
                 gy = mBaseY + dy;
             }
 
-            w.y = gy + mGroundLift;
+            w.y = SurfaceY(w, gy) + mGroundLift;
 
             verts[base + 0] = w.x;
             verts[base + 1] = w.y;

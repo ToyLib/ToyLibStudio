@@ -43,7 +43,7 @@ void Character::SetupPresentation(const CharacterDesc& desc)
         board->SetDistanceFade(desc.nameMaxDistance, desc.nameFadeDistance, desc.useSceneNameBoard);
         RefreshNameBoard();
     }
-    SetupTargetSprites(desc.candidateTexture, desc.lockedTexture);
+    SetupTargetSprites(desc.candidateTexture, desc.lockedTexture, desc.fitToGroundPlane);
     if (!desc.ambientSound.empty())
     {
         auto* ambient = sound(desc.ambientSound, desc.ambientSoundVolume);

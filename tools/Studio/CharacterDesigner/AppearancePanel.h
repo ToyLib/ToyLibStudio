@@ -92,6 +92,8 @@ public:
 
         ImGui::SeparatorText("Lock-on");
         ImGui::TextWrapped("Candidate は選択候補、Locked はロックオン中に足元に表示する画像です。");
+        ImGui::Checkbox("Fit to Ground Plane", &look.fitToGroundPlane);
+        ImGui::SetItemTooltip("地面より高い Plane や Ocean の表面に足元のマークを合わせます。");
         if (Pick("Candidate", look.candidateTexture, images)) { preview = 1; dirty = true; }
         if (Pick("Locked", look.lockedTexture, images)) { preview = 2; dirty = true; }
         ImGui::TextWrapped("プレビューだけに表示するマークを選びます。");
@@ -127,6 +129,7 @@ public:
         board->SetText(text);
         board->GetOwner()->SetPosition(Vector3(0, look.nameHeight, 0));
         board->SetVisible(visible && board->GetFont() && !text.empty());
+        marker->SetFitToGroundPlane(look.fitToGroundPlane);
         marker->SetVisible(visible && marker->GetTexture());
     }
 

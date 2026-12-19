@@ -43,7 +43,7 @@ bool ValidId(const std::string& id)
 
 namespace {
 using Json = nlohmann::json;
-constexpr int CharacterVersion = 8;
+constexpr int CharacterVersion = 9;
 
 Json Box(const Collider& collider)
 {
@@ -80,6 +80,7 @@ Json Encode(const CharacterData& c)
     const auto& look = c.appearance;
     data["appearance"] = {
         {"font", look.font}, {"candidateTexture", look.candidateTexture},
+        {"fitToGroundPlane", look.fitToGroundPlane},
         {"lockedTexture", look.lockedTexture}, {"rootBone", look.rootBone},
         {"fontSize", look.fontSize}, {"nameColor", look.nameColor},
         {"showHpOnNameBoard", look.showHpOnNameBoard},
@@ -286,6 +287,7 @@ CharacterData Decode(const Json& data)
     auto& look = c.appearance;
     look.font = AssetPath(source.at("font"), true);
     look.candidateTexture = AssetPath(source.at("candidateTexture"), true);
+    source.at("fitToGroundPlane").get_to(look.fitToGroundPlane);
     look.lockedTexture = AssetPath(source.at("lockedTexture"), true);
     source.at("rootBone").get_to(look.rootBone);
     look.fontSize = Number(source.at("fontSize"), 1, 256);

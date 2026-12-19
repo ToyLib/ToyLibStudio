@@ -91,6 +91,7 @@ struct CharacterDesc
     // ターゲット表示スプライト（空文字なら非表示）
     std::string candidateTexture;
     std::string lockedTexture;
+    bool fitToGroundPlane { true };
 
     // アンビエントサウンド（空文字なら無効。唸り声など常時ループ再生）
     std::string ambientSound;

@@ -23,9 +23,9 @@
 
 ## 1. ゲームとCharacter Designerの関係
 
-両者が共有するのはキャラクターJSONの形式だけで、ゲームと Character Designer は互いのコードを参照しない。JSON（version 8）は表示設定も含めて1ファイルで完結するので、ゲーム側にモデルの登録は要らない。
+両者が共有するのはキャラクターJSONの形式だけで、ゲームと Character Designer は互いのコードを参照しない。JSON（version 9）は表示設定も含めて1ファイルで完結するので、ゲーム側にモデルの登録は要らない。
 
-`appearance` の `font` と `nameHeight` はネームボードのフォントと表示高さ、`candidateTexture` と `lockedTexture` はロックオン候補と確定時の画像を指定する。素材のパスを空文字にすると該当する表示を無効にできる。次の表示設定もファイルに保存する。
+`appearance` の `font` と `nameHeight` はネームボードのフォントと表示高さ、`candidateTexture` と `lockedTexture` はロックオン候補と確定時の画像を指定する。`appearance.fitToGroundPlane`（既定値 `true`）を有効にすると、両方のマークが地面より高く頭の高さ以下にある表示中の Plane / Ocean に頂点ごとに追従する。物理判定には影響しない。素材のパスを空文字にすると該当する表示を無効にできる。次の表示設定もファイルに保存する。
 
 | 項目 | 値 | 初期値 |
 |---|---|---|

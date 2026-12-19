@@ -25,6 +25,7 @@ struct Appearance
     std::string font;
     std::string candidateTexture;
     std::string lockedTexture;
+    bool fitToGroundPlane { true };
     std::string rootBone;
     float nameHeight               { 4 };
     bool useSceneNameBoard         { true };

@@ -4,6 +4,7 @@
     "contour": 1.0,
     "font": "ToyKit/Font/rounded-mplus-1c-bold.ttf",
     "fontSize": 40,
+    "fitToGroundPlane": true,
     "lockedTexture": "Studio/Textures/UI/lockon.png",
     "nameColor": [
       0.20000000298023224,
@@ -120,7 +121,7 @@
     "policy": "Nearest",
     "switchCooldownSec": 1.5
   },
-  "version": 8,
+  "version": 9,
   "vision": {
     "distance": 17.799999237060547,
     "fov": 120.0,
