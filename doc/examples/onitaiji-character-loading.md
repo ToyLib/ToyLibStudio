@@ -186,6 +186,8 @@ RegisterEnemy("Cactoro", MakeCactoro);
 
 ## 味方の Ninja
 
-[Ninja.json](../../Game/OniTaiji/Studio/Characters/Ninja.json) の Role は `Companion`。ToyKit が `MakeCompanionFactory` で登録し、Field の `companions` から生成する。個別の ID 判定は不要。追従・索敵・帰還は [ToyKit の Companion](../../ToyKit/src/KitCharacter/Companion.cpp) を使う。
+[Ninja.json](../../Game/OniTaiji/Studio/Characters/Ninja.json) の Role は `Companion`。ToyKit が `MakeCompanionFactory` で登録し、Field の `companions` から生成する。個別の ID 判定は不要。[StateGraph](../../Game/OniTaiji/Studio/StateGraphs/Ninja.json) で Follow、Battle、Dead を切り替える。Follow は [FollowLeader.lua](../../Game/OniTaiji/Assets/Scripts/FollowLeader.lua)、Battle は敵と共有する [MeleeBattle.lua](../../Game/OniTaiji/Assets/Scripts/MeleeBattle.lua) を使う。Dead は C++ の ToyKit.Inactive。
+
+リーダーの水平距離は ctx:trait("leaderDistance")、攻撃対象との距離は ctx:distance() で取得する。リーダー不在時は前者が -1 になり、その場で待機する。攻撃対象がいないときは後者が nil になる。
 
 Ninja はリーダーから 4 m を超えると走り出し、2 m で止まる。戦闘中に 20 m を超えて離れたら 4 m 以内に戻るまで索敵を休む。視界、攻撃、戦闘スタイル、距離、反撃先の変更間隔は [Character Designer](../toykit/designers/character.md) で調整できる。

@@ -48,6 +48,8 @@ void SaveCopies()
 
     auto legacy = Open(oni, "Ninja");
     legacy.id = "TrialFollower";
+    legacy.stateGraph.clear();
+    legacy.actions.clear();
     legacy.behavior.machine.reset();
     legacy.behavior.standard = {Routine::Idle, CombatTrigger::OnSight};
     SaveCharacter(oni.Characters(), legacy, false, assets);
@@ -422,14 +424,14 @@ struct Workflow : toy::Application
         field.Tick(toy::SimulationStepSeconds);
         for (auto& [id, agent] : field.fighters)
         {
-            if (id == "Cactoro" || id == "Bunny")
+            if (id != "TrialFollower")
             {
                 auto* actor = dynamic_cast<rt::CharacterRuntime*>(agent);
                 CHECK(actor && actor->Machine().Elapsed() > 0 && actor->GetBehavior()->Diagnostic().empty());
             }
             else
             {
-                CHECK(agent->States()->HasStates() == (id == "Ninja"));
+                CHECK(!agent->States()->HasStates());
                 CHECK(agent->States()->Elapsed() > 0);
             }
         }

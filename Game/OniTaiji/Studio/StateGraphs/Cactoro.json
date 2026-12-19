@@ -13,7 +13,7 @@
     },
     {
       "id": "Battle",
-      "behavior": "OniTaiji.EnemyBattle",
+      "behavior": "OniTaiji.MeleeBattle",
       "implementation": "Lua"
     },
     {

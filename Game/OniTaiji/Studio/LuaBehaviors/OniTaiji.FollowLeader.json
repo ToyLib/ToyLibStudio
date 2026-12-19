@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "id": "OniTaiji.FollowLeader",
+  "script": "Scripts/FollowLeader.lua",
+  "requiredActions": [
+    "ToyKit.Idle",
+    "ToyKit.FollowLeader"
+  ],
+  "defaults": {}
+}

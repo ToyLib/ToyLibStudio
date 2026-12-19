@@ -314,14 +314,16 @@ void CheckFighters(toy::Application& app)
     }
     app.GetActorManager()->Finalize();
     {
-        BehaviorTest test(app, ally, Vector3(0, 0, 1), player);
-        auto& states = *test.States();
+        Project game{"Game/OniTaiji"};
+        RuntimePreview test(app, game, ally, rt::ReadDefinition(game.game / "Studio/StateGraphs/Ninja.json"),
+                            player, Vector3(0, 0, 1));
+        const auto& states = test.Machine();
         CHECK(states.Current() == "Follow");
         test.PlaceEnemy();
         sense();
         test.Update(dt);
         test.Update(dt);
-        CHECK(states.Current() == "Battle" && states.History().size() == 1);
+        CHECK(states.Current() == "Battle" && states.Depth() == 1);
         test.MoveTarget(Vector3(30, 0, 0));
         test.Update(dt);
         test.Update(dt);
@@ -329,6 +331,11 @@ void CheckFighters(toy::Application& app)
         const auto before = test.Body().GetPosition();
         test.Update(dt);
         CHECK(std::abs(GetDistanceXZ(test.Body(), before) - ally.behavior.personality.moveSpeed * dt) < .001f);
+        test.MoveTarget(Vector3(10, 0, 0));
+        test.PlaceEnemy();
+        sense();
+        test.Update(dt);
+        CHECK(states.Current() == "Follow"); // Still outside the regroup radius.
         test.MoveTarget(Vector3(0, 0, 1));
         test.PlaceEnemy();
         sense();
@@ -340,8 +347,22 @@ void CheckFighters(toy::Application& app)
         test.Update(dt);
         test.Update(dt);
         CHECK(states.Current() == "Follow");
+        test.SetTargetPresent(false);
+        const auto stopped = test.Body().GetPosition();
+        test.PlaceEnemy();
+        sense();
+        test.Update(dt);
+        CHECK(states.Current() == "Follow" && GetDistanceXZ(test.Body(), stopped) < .001f);
+        test.SetTargetPresent(true);
+        sense();
+        for (int frame = 0; frame < 360 && !test.Body().IsAttackColliderActive(); ++frame)
+        {
+            app.GetActorManager()->Update(dt, false);
+            test.Update(dt);
+        }
+        CHECK(states.Current() == "Battle" && test.Body().IsAttackColliderActive());
         test.Body().TakeDamage(10000);
-        CHECK(states.Current() == "Dead" && !test.AttackActive());
+        CHECK(states.Current() == "Dead" && !test.Body().IsAttackColliderActive());
     }
     app.GetActorManager()->Finalize();
 

@@ -11,7 +11,7 @@ int main()
     BehaviorIndex oni;
     oni.Refresh(Project{"Game/OniTaiji"});
     CHECK(oni.issues.empty() && oni.users.at("Guard").size() == 2);
-    for (const auto* id : {"Master", "Noriko", "Cactoro", "Bunny", "Dino", "Orc"})
+    for (const auto* id : {"Master", "Noriko", "Cactoro", "Bunny", "Dino", "Orc", "Ninja"})
     {
         const auto& data = oni.characters.at(id);
         CHECK(!data.stateGraph.empty());

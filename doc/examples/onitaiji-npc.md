@@ -9,8 +9,9 @@
 | Cactoro | [Wander](../../Game/OniTaiji/Assets/Scripts/Wander.lua) で歩行と待機を繰り返す | 発見・被弾で戦闘 |
 | Bunny | [Skittish](../../Game/OniTaiji/Assets/Scripts/Skittish.lua) から Wander を呼び、警戒時は逃げる | 被弾で戦闘 |
 | Dino・Orc | [Guard](../../Game/OniTaiji/Assets/Scripts/Guard.lua) で待機 | 発見・被弾で戦闘 |
+| Ninja | [FollowLeader](../../Game/OniTaiji/Assets/Scripts/FollowLeader.lua) でリーダーを追う | 敵を発見すると戦闘。離れすぎたら合流を優先 |
 
-敵4種は [EnemyBattle](../../Game/OniTaiji/Assets/Scripts/EnemyBattle.lua) と [Return](../../Game/OniTaiji/Assets/Scripts/Return.lua) を共有する。Orc だけ攻撃間隔を変えるなら [Orc.json](../../Game/OniTaiji/Studio/Characters/Orc.json) の combat.personality.attackCooldownSec を調整する。戦闘中の判断を EnemyBattle.lua で変えると4種に反映される。
+敵4種と Ninja は [MeleeBattle](../../Game/OniTaiji/Assets/Scripts/MeleeBattle.lua) を共有する。敵4種は帰還時に [Return](../../Game/OniTaiji/Assets/Scripts/Return.lua) を使う。Orc だけ攻撃間隔を変えるなら [Orc.json](../../Game/OniTaiji/Studio/Characters/Orc.json) の combat.personality.attackCooldownSec を調整する。戦闘中の判断を MeleeBattle.lua で変えると敵4種と Ninja に反映される。
 
 ## 旧 Agent 実装の参考資料
 

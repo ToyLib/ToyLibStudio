@@ -19,19 +19,16 @@
     "toon": false,
     "useSceneNameBoard": true
   },
-  "behavior": {
-    "initial": "Follow",
-    "states": [
-      { "id": "Follow", "behavior": "ToyKit.Follow" },
-      { "id": "Battle", "behavior": "ToyKit.Combat" },
-      { "id": "Dead", "behavior": "ToyKit.Inactive" }
-    ],
-    "transitions": [
-      { "from": "*", "to": "Dead", "condition": "ToyKit.Defeated" },
-      { "from": "Follow", "to": "Battle", "condition": "ToyKit.HasTarget" },
-      { "from": "Battle", "to": "Follow", "condition": "ToyKit.NoTarget" }
-    ]
-  },
+  "stateGraph": "Ninja",
+  "actions": [
+    "ToyKit.Idle",
+    "ToyKit.Chase",
+    "ToyKit.Melee",
+    "ToyKit.Retreat",
+    "ToyKit.Observe",
+    "ToyKit.Strafe",
+    "ToyKit.FollowLeader"
+  ],
   "body": {
     "offset": [
       0.0,
@@ -130,7 +127,7 @@
     "policy": "Nearest",
     "switchCooldownSec": 1.5
   },
-  "version": 10,
+  "version": 12,
   "vision": {
     "distance": 17.799999237060547,
     "fov": 120.0,
