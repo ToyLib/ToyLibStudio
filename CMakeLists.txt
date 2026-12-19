@@ -963,6 +963,10 @@ add_custom_command(
 )
 
 if(BUILD_TESTING)
+    add_executable(CharacterRuntimeTests tests/Smoke/CharacterRuntimeTests.cpp)
+    target_include_directories(CharacterRuntimeTests PRIVATE tests/Common)
+    target_link_libraries(CharacterRuntimeTests PRIVATE ToyKit)
+    add_test(NAME CharacterRuntimeTests COMMAND CharacterRuntimeTests)
     add_executable(StarRelaySmoke EXCLUDE_FROM_ALL tests/Smoke/StarRelaySmoke.cpp
         Game/StarRelay/Scenes/RunScene.cpp Game/StarRelay/Scenes/Delivery.cpp)
     target_include_directories(StarRelaySmoke PRIVATE tests/Common)

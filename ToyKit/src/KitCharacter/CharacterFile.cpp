@@ -79,6 +79,7 @@ namespace {
 using Json = nlohmann::json;
 constexpr int CharacterVersion = 9;
 constexpr int MachineVersion = 10;
+constexpr int RuntimeVersion = 11;
 
 Json EncodeMachine(const StateMachineData& machine)
 {
@@ -258,6 +259,13 @@ Json Encode(const CharacterData& c)
             combat["personality"][p.key] = b.personality.*p.member;
         }
     }
+    if (!c.behaviorId.empty())
+    {
+        data["version"] = RuntimeVersion;
+        data["behavior"] = c.behaviorId;
+        data["actions"] = c.actions;
+        for (const auto* key : {"chase", "wanderRadius", "flee"}) data.erase(key);
+    }
     return data;
 }
 
@@ -315,9 +323,9 @@ std::string AssetPath(const Json& value, bool allowEmpty)
 CharacterData Decode(const Json& data)
 {
     const auto& version = data.at("version");
-    if (!version.is_number_integer() || (version != CharacterVersion && version != MachineVersion))
+    if (!version.is_number_integer() || (version != CharacterVersion && version != MachineVersion && version != RuntimeVersion))
     {
-        throw std::runtime_error("Unsupported character version. Expected 9 or 10.");
+        throw std::runtime_error("Unsupported character version. Expected 9, 10 or 11.");
     }
 
     CharacterData c;
@@ -348,7 +356,16 @@ CharacterData Decode(const Json& data)
 
     auto& b = c.behavior;
     const auto& behavior = data.at("behavior");
-    if (version == MachineVersion)
+    if (version == RuntimeVersion)
+    {
+        c.behaviorId = behavior.get<std::string>();
+        if (!ValidId(c.behaviorId)) throw std::runtime_error("Invalid behavior ID");
+        data.at("actions").get_to(c.actions);
+        std::unordered_set<std::string> seen;
+        for (const auto& id : c.actions)
+            if (id.empty() || !seen.insert(id).second) throw std::runtime_error("Invalid or duplicate action " + id);
+    }
+    else if (version == MachineVersion)
     {
         b.machine = DecodeMachine(behavior);
         ValidateStateMachine(c);
@@ -433,25 +450,28 @@ CharacterData Decode(const Json& data)
     source.at("toon").get_to(look.toon);
     look.contour = Number(source.at("contour"), .9f, 1.2f);
 
-    b.wanderRadius = Number(data.at("wanderRadius"), .01f, 25.f);
-    if (c.role == CharacterRole::NPC)
+    if (version != RuntimeVersion)
     {
-        for (const auto& p : ChaseParameters)
+        b.wanderRadius = Number(data.at("wanderRadius"), .01f, 25.f);
+        if (c.role == CharacterRole::NPC)
         {
-            b.chase.*p.member = Number(data.at("chase").at(p.key), p.min, p.max);
+            for (const auto& p : ChaseParameters)
+            {
+                b.chase.*p.member = Number(data.at("chase").at(p.key), p.min, p.max);
+            }
         }
-    }
-    const auto& flee = data.at("flee");
-    for (const auto& p : FleeParameters)
-    {
-        b.flee.*p.member = Number(flee.at(p.key), p.min, p.max);
-    }
-    if (b.flee.fleeDurationMin > b.flee.fleeDurationMax ||
-        b.flee.observeDurationMin > b.flee.observeDurationMax)
-    {
-        throw std::runtime_error("Invalid duration range.");
-    }
+        const auto& flee = data.at("flee");
+        for (const auto& p : FleeParameters)
+        {
+            b.flee.*p.member = Number(flee.at(p.key), p.min, p.max);
+        }
+        if (b.flee.fleeDurationMin > b.flee.fleeDurationMax ||
+            b.flee.observeDurationMin > b.flee.observeDurationMax)
+        {
+            throw std::runtime_error("Invalid duration range.");
+        }
 
+    }
     if (c.hasCombat)
     {
         const auto& combat = data.at("combat");

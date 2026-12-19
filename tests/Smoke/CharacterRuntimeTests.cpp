@@ -1,0 +1,34 @@
+#include "KitCharacter/CharacterRuntime.h"
+#include "TestSupport.h"
+using namespace toy::kit::runtime;
+
+int main()
+{
+    CharacterStateMachine machine;
+    std::vector<std::pair<std::string, Phase>> events;
+    machine.Start("Patrol", {"Patrol","Battle","Event","Talk","Dead"},
+                  [&](auto id, auto phase) { events.emplace_back(id, phase); });
+    machine.Advance(2);
+    CHECK(!machine.Apply({Operation::Pop, {}}));
+    CHECK(!machine.Apply({Operation::Change, "Missing"}));
+    CHECK(machine.Apply({Operation::Push, "Event"}));
+    machine.Advance(1);
+    CHECK(machine.Apply({Operation::Push, "Talk"}));
+    CHECK(!machine.Apply({Operation::Push, "Patrol"}));
+    CHECK(machine.Apply({Operation::Pop, {}}));
+    CHECK(machine.Current() == "Event" && machine.Elapsed() == 1);
+    CHECK(machine.Apply({Operation::Pop, {}}));
+    CHECK(machine.Current() == "Patrol" && machine.Elapsed() == 2);
+    CHECK(events.size() == 9 && events[1].second == Phase::Suspend && events.back().second == Phase::Resume);
+    CHECK(machine.Apply({Operation::Change, "Battle"}));
+    CHECK(machine.Elapsed() == 0);
+    CHECK(machine.Apply({Operation::Push, "Event"}));
+    CHECK(machine.Apply({Operation::Reset, "Dead"}));
+    CHECK(machine.Depth() == 1 && machine.Current() == "Dead");
+    CHECK(!machine.Apply({Operation::Pop, {}}));
+    CHECK(events[13] == std::make_pair(std::string("Event"), Phase::Exit));
+    CHECK(events[14] == std::make_pair(std::string("Battle"), Phase::Exit));
+    machine.Stop();
+    machine.Stop();
+    CHECK(events.size() == 17);
+}
