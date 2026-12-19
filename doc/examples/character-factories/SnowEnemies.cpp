@@ -15,6 +15,7 @@ std::unique_ptr<toy::kit::TypedAgent<toy::kit::Character>> MakeDino(
     /* 手動設定の場合は、上の3行を次のコードに置き換える。
     toy::kit::character::CharacterData c;
     c.id = "Dino";
+    c.stateGraph = c.id;
     c.name = "ディノ";
     c.role = toy::kit::character::CharacterRole::Enemy;
     c.model = "ToyKit/Models/Monsters/Big/Dino.gltf";
@@ -29,8 +30,6 @@ std::unique_ptr<toy::kit::TypedAgent<toy::kit::Character>> MakeDino(
     c.behavior.personality.moveSpeed = 9.0f;
     c.behavior.personality.retreatSec = 1.0f;
     c.behavior.personality.retreatChance = 0.75f;
-    c.behavior.standard.routine = toy::kit::character::Routine::Idle;
-    c.behavior.standard.trigger = toy::kit::character::CombatTrigger::OnSight;
     */
 
     return CreateEnemy(c, app, pos, target);
@@ -47,6 +46,7 @@ std::unique_ptr<toy::kit::TypedAgent<toy::kit::Character>> MakeOrc(
     /* 手動設定の場合は、上の3行を次のコードに置き換える。
     toy::kit::character::CharacterData c;
     c.id = "Orc";
+    c.stateGraph = c.id;
     c.name = "オーク";
     c.role = toy::kit::character::CharacterRole::Enemy;
     c.model = "ToyKit/Models/Monsters/Big/Orc.gltf";
@@ -63,8 +63,6 @@ std::unique_ptr<toy::kit::TypedAgent<toy::kit::Character>> MakeOrc(
     c.behavior.personality.strafeSpeed = 2.0f;
     c.behavior.personality.retreatChance = 0.15f;
     c.behavior.personality.lowHpRetreatChance = 0.3f;
-    c.behavior.standard.routine = toy::kit::character::Routine::Idle;
-    c.behavior.standard.trigger = toy::kit::character::CombatTrigger::OnSight;
     */
 
     return CreateEnemy(c, app, pos, target);

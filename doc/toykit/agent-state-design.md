@@ -79,7 +79,7 @@ Agent<Character> agent(app, AgentPlacement{Vector3::Zero}, std::move(states), Ma
 | [IScene.cpp](../../ToyKit/src/KitScene/IScene.cpp)・[入力処理](../../ToyKit/src/KitScene/IScene_Interaction.cpp) | UI ポーズ中は通常更新を省略。会話決定時は入力を消費。Player → Scene → NPC 等の順に更新。Enemy・Companion は行動不能時などに更新自体を省略 | 入力の二重配送を防ぐ。ポーズ解除まで進まない遷移や、行動不能でも必要な死亡遷移を扱う |
 | [Player.cpp](../../ToyKit/src/KitCharacter/Control/Player.cpp)・[FieldSceneBase.cpp](../../Game/OniTaiji/Scenes/FieldSceneBase.cpp)・[OnitaijiPlayer.cpp](../../Game/OniTaiji/Actors/OnitaijiPlayer.cpp) | Player は専用 factory が差し替え可能。標準は OnStart で被弾接続。OniTaiji は mControls を HUD が参照し、技・魔法・演出・Signal を同じ Behavior が管理 | 既存 PlayerControlBehavior を状態数分作ると接続や消費が重複する。個体常駐処理を先に抽出する |
 | [CharacterFile.cpp](../../ToyKit/src/KitCharacter/CharacterFile.cpp)・[CharacterCpp.cpp](../../tools/Studio/CharacterDesigner/CharacterCpp.cpp) | version 9 のみ受理。routine と trigger を必ず読む。Lua パスと数値上書きは単一。Role 別制約あり | v9 無変更の経路と v10 の明示的な新形式を両方テスト。C++ コピー出力も同時対応 |
-| [CharacterDesigner.cpp](../../tools/Studio/CharacterDesigner/CharacterDesigner.cpp)・[BehaviorTest.cpp](../../tools/Studio/CharacterDesigner/BehaviorTest.cpp)・[PlayerTest.cpp](../../tools/Studio/CharacterDesigner/PlayerTest.cpp) | Lua 選択・保存前チェックは NPC かつ単一 script。テストは GetBehavior の具象型を確認。PlayerTest は標準 CreatePlayer を使用 | 状態ごとの編集対象と実行中の状態を区別。ゲーム固有の生成に必要なサービスがない場合は診断を出す |
+| [CharacterDesigner.cpp](../../tools/Studio/CharacterDesigner/CharacterDesigner.cpp)・`BehaviorTest.cpp`（撤去済み）・`PlayerTest.cpp`（撤去済み） | Lua 選択・保存前チェックは NPC かつ単一 script。テストは GetBehavior の具象型を確認。PlayerTest は標準 CreatePlayer を使用 | 状態ごとの編集対象と実行中の状態を区別。ゲーム固有の生成に必要なサービスがない場合は診断を出す |
 
 ## 実行契約
 
@@ -146,7 +146,7 @@ Field / Battle / Lua → 技・回復の要求 → 戦闘処理が検証して�
 
 ### Phase 8.3　NPC の登録と生成
 
-ゲームの初期化時に [NPCRegistry](../../ToyKit/include/KitCharacter/NPCRegistry.h) の `NPCRegistry::ForGame("OniTaiji")` を取得する。例えば `registry.behaviors.Add("OniTaiji.Guard", guardSpec)` で行動を、`registry.conditions.Add("OniTaiji.Alert", alertSpec)` で条件を追加する。ゲーム名は Assets の親ディレクトリ名に合わせる。独自機能を Designer でも使う場合はそちらでも登録する。
+ゲームの初期化時に `NPCRegistry`（撤去済み） の `NPCRegistry::ForGame("OniTaiji")` を取得する。例えば `registry.behaviors.Add("OniTaiji.Guard", guardSpec)` で行動を、`registry.conditions.Add("OniTaiji.Alert", alertSpec)` で条件を追加する。ゲーム名は Assets の親ディレクトリ名に合わせる。独自機能を Designer でも使う場合はそちらでも登録する。
 
 - `BehaviorSpec` には説明、数値引数の範囲と必須指定、必要なモーション、状態ごとに行動を生成する関数を渡す。標準は `ToyKit.Idle`、`ToyKit.Wander`（任意の `radius`）、`ToyKit.Flee`、`ToyKit.Chase`、`ToyKit.Lua`。
 - `ConditionSpec` は数値引数から判定関数を作る。標準は `ToyKit.HasTarget`、`ToyKit.NoTarget`、下例の距離条件、入場から指定秒数以上で成立する `ToyKit.Elapsed`（`seconds`）。

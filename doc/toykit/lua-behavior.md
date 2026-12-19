@@ -4,7 +4,7 @@
 
 [OniTaiji の Toby](../examples/onitaiji-player.md) は入力、技、演出まで C++ で実装している。[NPC と Enemy](../examples/onitaiji-npc.md) は Lua から ctx:trait(key) で設定を読み、ctx:canSee() と ctx:distance() で標的の視認と水平距離を調べる。標的が無効なら距離は nil。
 
-以下は従来の LuaBehavior でゲーム固有のコールバックを扱う方法。OniTaiji の NPC については [Character Designer の手順](designers/character.md#lua-で-npc-を動かす) を参照。
+以下は従来の LuaBehavior でゲーム固有のコールバックを扱う方法。OniTaiji の NPC については [Character Designer の手順](designers/character.md#lua-で使用する-action) を参照。
 
 ## 登録した API を調べる
 

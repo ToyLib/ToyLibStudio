@@ -79,7 +79,7 @@ Scene
 
 ### 一回の切替を追う
 
-1. [Toby.json](../../Game/OniTaiji/Studio/Characters/Toby.json) を読み、ゲームと Role に対応する [CharacterStateRegistry](../../ToyKit/include/KitCharacter/NPCRegistry.h) で行動・条件の ID を解決する。AgentStateBuilder は組み立て時に使う。個体初期化後に Field に入る。
+1. [Toby.json](../../Game/OniTaiji/Studio/Characters/Toby.json) を読み、ゲームと Role に対応する `CharacterStateRegistry`（撤去済み） で行動・条件の ID を解決する。AgentStateBuilder は組み立て時に使う。個体初期化後に Field に入る。
 2. 通常の入力は現在の状態だけが受け取る。Field で対象をロックすると、更新の末尾に Battle が予約される。次の更新開始時に条件を再確認し、解除済みなら予約を取り消す。
 3. 遷移先の準備に成功したら Field の OnExit、Battle の初回だけ OnStart、毎回 OnEnter、OnUpdate の順に呼ぶ。切替前の入力は再送しない。状態の更新後、Agent が常駐処理を一度だけ進める。
 4. Battle の 旧 `PlayerBattle.lua` は入力から技名を返す。[PlayerCombat](../../Game/OniTaiji/Actors/OnitaijiPlayer.cpp) が残量と待ち時間を検査し、発動通知に合わせて実行する。常駐する Player.lua と状態の Lua は別の実行環境。
@@ -130,7 +130,7 @@ Phase 8.7 の確認範囲は CMake・Xcode、CTest 31 件、OpenGL・Vulkan の 
 | Enemy / Cactoro | Patrol → Battle → Return → Patrol | 標準の変換対象は戦闘設定付き Wander / OnSight。状態に指定できるのは C++ の行動 |
 | Companion / Ninja | Follow と Battle を切り替え、離れすぎたら合流を優先 | 標準の変換対象は戦闘設定付き Idle / OnSight。Lua の直接指定は未対応 |
 
-敵と味方では [外側の状態](../../ToyKit/src/KitCharacter/FighterStates.cpp)が巡回・追従・戦闘の切替を担い、Battle の内側で既存 AI が追跡、攻撃、離脱を進める。Agent の更新前に標的を選び、味方のリーダーと戦闘対象は別に保持する。死亡は被弾中でも必須遷移で処理する。この分担を次の Lua 対応でも維持する。
+敵と味方では `外側の状態`（撤去済み）が巡回・追従・戦闘の切替を担い、Battle の内側で既存 AI が追跡、攻撃、離脱を進める。Agent の更新前に標的を選び、味方のリーダーと戦闘対象は別に保持する。死亡は被弾中でも必須遷移で処理する。この分担を次の Lua 対応でも維持する。
 
 実測では追加 NPC 64 体で Lua 環境は計 65 個。更新時間の中央値は GL 4.35 ms、Vulkan 3.48 ms。描画込みのフレーム間隔はどちらも約 16.7 ms。Apple M4 Pro 上で Watch を動かした各条件 1 回の記録で、戦闘時の上限や Lua 単体の費用は分からない。環境の共有化は、個体ごとの self と再読み込みの独立性を維持でき、計測で効果を示せる段階で判断する。
 
@@ -308,13 +308,10 @@ Character Designer 内で Behavior Designer に切り替える。ゲーム選択
 
 [Behavior から Action を自動装備する](behavior-auto-equip.md)
 
-## Phase 14.10 の提案　旧仕様と未使用コードの整理
+## Phase 14.10　旧仕様と未使用コードの整理
 
-両ゲームの管理対象 10 体は全て v12。ただし、データ形式と生成経路は別に調べる。
-[OniTaiji のプロローグ](../../Game/OniTaiji/Scenes/PrologueScene.cpp) は v12 を読んでも
-演者を MakeAgent で生成する。操作・戦闘 AI を持たせない演出を維持する。
-StarRelay は RunScene で State Graph を必須にするが、Kit の IScene の既定値は任意。
-公開 API の削除は外部プロジェクトへの影響も記録する。
+[撤去範囲](behavior-cleanup.md)に沿い、Character JSON は v12、シーンでの行動は CharacterRuntime に統一した。
+[OniTaiji のプロローグ](../../Game/OniTaiji/Scenes/PrologueScene.cpp) の演者はシナリオだけが操作する。
 
 | 段階 | 作業 | 完了条件 |
 |---|---|---|
@@ -328,7 +325,7 @@ StarRelay は RunScene で State Graph を必須にするが、Kit の IScene �
 
 ## Phase 15 以降の提案
 
-既定の 15（配布）と 16（性能）を維持する。以下は未実装の提案。15.0 の前に 14.10 で旧仕様の整理を進める。
+既定の 15（配布）と 16（性能）を維持する。以下は未実装の提案。
 
 | フェーズ | 作業 | 完了条件 |
 |---|---|---|

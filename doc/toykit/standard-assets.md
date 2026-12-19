@@ -47,7 +47,7 @@ Character Designer で `ToyKit/Models/Hero/` からモデルを選ぶ。男女�
 ## 新規ゲームで使う
 
 1. Studio Config で対象ゲームを選ぶ。未導入の場合は Studio を作成する。
-2. **標準素材を複製** から Toby と Master のひな形を選ぶ。ゲームの Characters に JSON が作成される。ひな形の Toby は Star Relay と同じ非戦闘用で、OniTaiji の戦闘用設定は独立している。
+2. **標準素材を複製** から Toby と Master のひな形を選ぶ。ゲームの Characters に v12 JSON が、StateGraphs に同名のグラフが作成される。どちらも最初は ToyKit.Idle で待機する。操作や移動は Behavior Designer で設定する。ひな形の Toby は Star Relay と同じ非戦闘用で、OniTaiji の戦闘用設定は独立している。
 3. Character Designer の一覧を更新して編集する。**New** から直接モデルを選ぶ場合も、ToyKit と Studio の両方が候補になる。フォントと足音も同様に選択できる。
 4. ゲームの F10 → Layout で地形を選び、保存して再読み込みする。Object Designer でも標準モデルと効果音を選べる。
 

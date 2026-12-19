@@ -15,3 +15,11 @@
 
 キット単独の汎用機能はキャラクターの旧仕様と区別する。登録 ID 経由の呼び出しや
 プロジェクト外から利用できる公開機能は、旧形式の専用経路かを確認してから扱う。
+
+## 実装結果
+
+- Character JSON は v12 のみ。旧形式の自動変換は行わない。保存時もグラフ ID を検証する。
+- Studio の標準ひな形 Toby と Master は同名の Idle グラフと一緒に複製する。
+- CharacterFactory の旧 Routine 指定、NPCRegistry、FighterStates、StandardPlayerBehavior を撤去。SaveCharacter の第4引数も廃止した。
+- プロローグは CastActor で配置と対象参照を維持する。戦闘や入力処理は開始しない。
+- 独立した KitBehavior の汎用 Agent と KitScript の LuaBehavior は維持する。未割り当ての Lua 素材も残した。
