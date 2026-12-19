@@ -6,7 +6,7 @@
 #include "Utils/JsonHelper.h"
 #include "../../tools/Studio/CharacterDesigner/Project.h"
 #include "../../tools/Studio/CharacterDesigner/StatePanel.h"
-#include "../../tools/Studio/CharacterDesigner/PlayerTest.h"
+#include "../../tools/Studio/CharacterDesigner/RuntimePreview.h"
 #include "../../tools/Studio/CharacterDesigner/BehaviorTest.h"
 #include "../../Game/OniTaiji/Scenes/FieldScene.h"
 #include "../../Game/StarRelay/Scenes/RunScene.h"
@@ -43,19 +43,7 @@ void SaveCopies()
     auto hero = Open(oni, "Toby");
     hero.id = "TrialHero";
     hero.name = "Trial hero";
-    CHECK(hero.behavior.machine);
-    CHECK(states::Replace(*hero.behavior.machine, 1, "Combat", false));
     hero.player.breakDistance = 17;
-    // 同じ入力を本編とプレビューで処理し、重複はクールダウンで隠れる前に数える。
-    auto& combat = hero.behavior.machine->states.at(1);
-    combat.script = "Scripts/TrialInput.lua";
-    SaveScript(assets, combat.script, R"lua(
-        function onInput(self)
-            self.calls = (self.calls or 0) + 1
-            print("trial heal")
-            return "heal"
-        end
-    )lua", nullptr);
     SaveCharacter(oni.Characters(), hero, false, assets);
 
     auto legacy = Open(oni, "Ninja");
@@ -92,7 +80,7 @@ struct TrialField : onitaiji::FieldScene
 {
     int guides = 0;
     std::map<std::string, AgentStates*> fighters;
-    using FieldScene::PlayerStates;
+    using FieldScene::PlayerRuntime;
     using FieldScene::mPlayer;
     using FieldScene::mCombat;
     void DefineWorld() override
@@ -124,14 +112,6 @@ struct TrialField : onitaiji::FieldScene
         });
     }
 };
-
-void CheckOnce(AgentStates& states)
-{
-    auto* script = dynamic_cast<LuaBehavior*>(states.FindBehavior("Combat"));
-    CHECK(script && script->IsReady());
-    const auto fields = script->InspectSelf();
-    CHECK(std::ranges::find(fields, std::pair<std::string, std::string>{"calls", "1"}) != fields.end());
-}
 
 void CheckSharedModule(toy::Application& app, CharacterData npc, const CharacterData& hero)
 {
@@ -221,7 +201,7 @@ bool Published(const char* game, const char* name)
 void CheckDelivery(toy::Application& app)
 {
     using namespace game_entry::StarRelay;
-    CHECK(Published("StarRelay", "watchCourier") && !Published("StarRelay", "fireBall"));
+    CHECK(!Published("StarRelay", "fireBall"));
     CheckRelayDelivery(app);
     app.GetActorManager()->Finalize();
     RunScene scene;
@@ -357,7 +337,7 @@ struct Workflow : toy::Application
         if (writing)
         {
             // Exercise the shipped entry points and their require chains before creating fixtures.
-            for (auto path : {"OniTaiji/Assets/Scripts/Player.lua", "OniTaiji/Assets/Scripts/PlayerBattle.lua",
+            for (auto path : {"OniTaiji/Assets/Scripts/Player.lua",
                               "OniTaiji/Assets/Scripts/Watch.lua", "OniTaiji/Assets/Scripts/ShyNPC.lua",
                               "StarRelay/Assets/Scripts/Welcome.lua"})
             {
@@ -373,44 +353,26 @@ struct Workflow : toy::Application
             CHECK(file && CharacterJson(*data) == std::string(std::istreambuf_iterator<char>(file), {}));
         }
         if (writing) CheckSharedModule(*this, npc, hero);
-        float previewMp, previewProgress;
         std::string previewState;
         const auto start = Clock::now();
         {
-            std::weak_ptr<onitaiji::PlayerCombat> observer;
-            PlayerTest player(*this, hero, PlayerTestMode::Free, hero, [&](const auto& control, auto&) {
-                return onitaiji::MakePlayerControls(this, control, &observer);
-            });
+            RuntimePreview player(*this, oni, hero, rt::ReadDefinition(oni.game / "Studio/StateGraphs/Player.json"),
+                                  hero, Vector3(0,0,5));
             BehaviorTest guide(*this, npc, Vector3(0, 0, 5), hero);
             player.SetPaused(true);
-            CHECK(player.States().ForceState("Combat"));
+            const auto heal = toy::InputState::FromPressed({toy::Button::L2, toy::Button::X});
+            player.ProcessInput(heal);
             player.Update(1);
-            CHECK(player.States().Current() == "Field");
+            CHECK(player.Actions().Active().empty());
             player.Step();
+            player.ProcessInput(heal);
+            player.ProcessInput(heal);
             player.Update(1);
-            CHECK(player.States().Current() == "Combat");
-            const auto combat = observer.lock();
-            CHECK(combat);
-            player.ProcessInput({});
-            player.Update(1);
-            CHECK(combat->Mp().Value() == 100 && player.States().Current() == "Combat");
-            player.Step();
-            player.ProcessInput({});
-            player.ProcessInput({});
-            CHECK(combat->Mp().Value() == 75);
-            CheckOnce(player.States());
-            player.Update(1);
-            const auto mp = combat->Mp().Value(), progress = combat->MagicProgress();
-            CHECK(mp > 75 && mp < 76 && progress > 0 && progress < .01f);
-            const float elapsed = player.States().Elapsed();
-            player.ProcessInput({});
+            CHECK(player.Actions().Active().size() == 1);
+            const auto elapsed = player.Machine().Elapsed();
             player.Update(2);
-            CHECK(combat->Mp().Value() == mp && combat->MagicProgress() == progress);
-            CHECK(player.States().Elapsed() == elapsed);
-            CheckOnce(player.States());
-            previewMp = mp;
-            previewProgress = progress;
-            previewState = player.States().Current();
+            CHECK(player.Machine().Elapsed() == elapsed);
+            previewState = player.Machine().Current();
             guide.Update(.016f);
             guide.Update(.016f);
             CHECK(guide.States()->Current() == "Watch");
@@ -427,11 +389,7 @@ struct Workflow : toy::Application
         Switch(relay);
         {
             const auto other = Open(relay, "Toby");
-            CHECK(!other.behavior.machine);
-            PlayerTest player(*this, other, PlayerTestMode::Free, other);
-            CHECK(!player.States().HasStates());
-            CHECK(!CharacterStateRegistry::ForAssets(GetAssetManager()->ResolvePath(toy::Mount::Assets, {}),
-                CharacterRole::Player).behaviors.Entries().contains("OniTaiji.Field"));
+            CHECK(!rt::CharacterRegistry::ForProject(relay.game, other).behaviors.contains("OniTaiji.Field"));
         }
         const auto deliveryStart = Clock::now();
         CheckDelivery(*this);
@@ -448,8 +406,7 @@ struct Workflow : toy::Application
         TrialField field;
         const auto init = Clock::now();
         field.Init({this});
-        CHECK(field.guides == 1 && field.mPlayer && field.PlayerStates() && field.PlayerStates()->FindBehavior("Combat"));
-        CHECK(!field.PlayerStates()->FindBehavior("Battle"));
+        CHECK(field.guides == 1 && field.mPlayer && field.PlayerRuntime());
         const auto ready = Clock::now();
         for (int i = 0; i < 120; ++i) field.Tick(1.f / 60);
         std::cout << "Field init ms " << std::chrono::duration<double, std::milli>(ready-init).count()
@@ -462,15 +419,12 @@ struct Workflow : toy::Application
             CHECK(states->HasStates() == (id == "Cactoro" || id == "Ninja"));
             CHECK(states->Elapsed() > 0);
         }
-        CHECK(field.PlayerStates()->ForceState("Combat"));
+        field.ProcessInput(toy::InputState::FromPressed({toy::Button::L2, toy::Button::X}));
+        CHECK(field.mCombat.lock()->Mp().Value() == 75);
         field.Tick(toy::SimulationStepSeconds);
-        CHECK(field.PlayerStates()->Current() == "Combat");
-        field.ProcessInput({});
-        CheckOnce(*field.PlayerStates());
-        field.Tick(toy::SimulationStepSeconds);
-        CHECK(field.PlayerStates()->Current() == previewState);
-        CHECK(field.mCombat.lock()->Mp().Value() == previewMp);
-        CHECK(field.mCombat.lock()->MagicProgress() == previewProgress);
+        CHECK(field.PlayerRuntime()->Machine().Current() == previewState);
+        CHECK(field.mCombat.lock()->Mp().Value() > 75 && field.mCombat.lock()->Mp().Value() < 76);
+        CHECK(field.mCombat.lock()->MagicProgress() > 0);
         field.Unload();
         CHECK(LuaEngine::PreviewChecks() == polls);
     }

@@ -22,7 +22,7 @@
 #include "../../ToyLib/src/Render/FrameQueueBuilder.h"
 #include "../../ToyKit/src/KitEditor/Layout/StagePanel.h"
 #include "../../tools/Studio/CharacterDesigner/BehaviorTest.h"
-#include "../../tools/Studio/CharacterDesigner/PlayerTest.h"
+#include "../../tools/Studio/CharacterDesigner/RuntimePreview.h"
 #include <imgui.h>
 #include "../../Game/OniTaiji/Scenes/FieldSceneBase.h"
 #include <iostream>
@@ -42,7 +42,7 @@ void CheckPlayerCombat(toy::Application& app)
 {
     struct Field : onitaiji::FieldSceneBase
     {
-        using FieldSceneBase::PlayerStates;
+        using FieldSceneBase::PlayerRuntime;
         using FieldSceneBase::mPlayer;
         using FieldSceneBase::mCombat;
         using FieldSceneBase::mConfirm;
@@ -55,8 +55,8 @@ void CheckPlayerCombat(toy::Application& app)
     const toy::UIRect root{Vector2::Zero, Vector2(1280,720)};
     auto gauge = [&](const char* id) { return field.Hud().Gauge(id); };
     auto cast = [&] {
-        field.mCombat.lock()->Attack(onitaiji::PlayerAction::Heal);
-        field.mCombat.lock()->Attack(onitaiji::PlayerAction::Heal);
+        field.ProcessInput(toy::InputState::FromPressed({toy::Button::L2, toy::Button::X}));
+        field.ProcessInput(toy::InputState::FromPressed({toy::Button::L2, toy::Button::X}));
         CHECK(field.mCombat.lock()->Mp().Value() == 75);
         field.mPlayer->OnAttackActive().Emit({14});
         field.mPlayer->OnAttackActive().Emit({14});
@@ -64,18 +64,16 @@ void CheckPlayerCombat(toy::Application& app)
     field.Init({&app});
     CHECK(field.mPlayer && !field.mCombat.expired());
     auto previous = field.mCombat;
-    auto& states = *field.PlayerStates();
-    CHECK(states.Current() == "Field" && states.HasStates());
-    CHECK(states.ForceState("Battle"));
+    auto& runtime = *field.PlayerRuntime();
+    const auto& states = runtime.Machine();
+    CHECK(states.Current() == "Field");
+    runtime.Request({toy::kit::runtime::Operation::Change, "Battle", "test"});
     field.Tick(.01f);
-    auto* battle = dynamic_cast<LuaBehavior*>(states.Behavior());
-    CHECK(battle && battle->IsReady());
-    field.ProcessInput({});
-    CHECK(battle->IsReady());
-    states.SetDialogue(true);
+    CHECK(states.Current() == "Battle");
+    runtime.SetDialogue(true);
     CHECK(states.Current() == "Dialogue" && states.Elapsed() == 0);
-    states.SetDialogue(false);
-    CHECK(states.Current() == "Battle" && states.Behavior() == battle);
+    runtime.SetDialogue(false);
+    CHECK(states.Current() == "Battle");
     CHECK(previous.lock() == field.mCombat.lock());
     field.Tick(.01f);
     field.Tick(.01f);
@@ -90,9 +88,8 @@ void CheckPlayerCombat(toy::Application& app)
     CHECK(previous.lock()->MagicProgress() == 0);
     field.mConfirm->Hide();
     field.Hud().SetLayout(layout, root);
-    CHECK(states.ForceState("Battle"));
     field.Tick(.5f);
-    CHECK(states.Current() == "Battle" && states.Behavior() == battle);
+    CHECK(states.Current() == "Field");
     CHECK(field.mPlayer->GetHp() == 60 && gauge("PlayerHP")->Ratio() == .6f);
     CHECK(gauge("PlayerMP")->Ratio() == .77f && gauge("MagicCooldown")->Ratio() == .125f);
     field.Tick(.5f);
@@ -111,14 +108,12 @@ void CheckPlayerCombat(toy::Application& app)
     CHECK(gauge("PlayerMP")->Ratio() == 1 && gauge("MagicCooldown")->Ratio() == 1);
     field.mPlayer->TakeDamage(70);
     cast();
-    CHECK(field.PlayerStates()->ForceState("Battle"));
     field.mPlayer->TakeDamage(30);
     field.Tick(.5f);
     CHECK(field.mPlayer->IsDefeated() && gauge("PlayerHP")->Ratio() == 0);
-    CHECK(field.PlayerStates()->Current() == "Dead");
-    CHECK(field.PlayerStates()->ForceState("Field"));
+    CHECK(field.PlayerRuntime()->Machine().Current() == "Dead");
     field.Tick(.1f);
-    CHECK(field.PlayerStates()->Current() == "Dead");
+    CHECK(field.PlayerRuntime()->Machine().Current() == "Dead");
     CHECK(gauge("PlayerMP")->Ratio() == .75f);
     field.Unload();
 }
@@ -150,8 +145,10 @@ void CheckPlayerDesigner(toy::Application& app)
     using namespace toy::kit::character;
     using namespace character_designer;
     auto toby = ReadCharacter("Game/OniTaiji/Studio/Characters/Toby.json");
-    PlayerTest test(app, toby, PlayerTestMode::Dummy, toby);
-    auto& states = test.States();
+    Project game{"Game/OniTaiji"};
+    RuntimePreview test(app, game, toby, rt::ReadDefinition(game.game / "Studio/StateGraphs/Player.json"),
+                        toby, Vector3(0,0,2));
+    const auto& states = test.Machine();
     CHECK(states.Current() == "Field");
     for (int i = 0; i < 3; ++i)
     {
@@ -168,16 +165,12 @@ void CheckPlayerDesigner(toy::Application& app)
     app.GetActorManager()->Update(.016f, false);
     CHECK(app.GetCameraManager()->GetActiveCamera() == test.Body().GetFollowCamera());
     test.Update(.016f);
-    CHECK(states.Pending() == "Battle");
+    CHECK(states.Current() == "Battle");
+    test.ProcessInput(toy::InputState::FromPressed({toy::Button::L2, toy::Button::Y}));
+    CHECK(test.Body().IsAttacking() && test.Actions().Active().size() == 1);
+    test.Body().OnAttackActive().Emit({15});
     test.Update(.016f);
-    CHECK(states.Current() == "Battle" && states.History().back().reason == "ToyKit.TargetLocked");
-    test.ProcessInput({});
-    auto* lua = dynamic_cast<LuaBehavior*>(states.Behavior());
-    CHECK(lua && lua->IsReady() && lua->PreviewLog());
-    DrawPreview([&] { test.DrawStatus(); });
-    const auto time = states.Elapsed();
-    test.ReloadState(toby.behavior.machine->states.at(1), true);
-    CHECK(lua->IsReady() && states.Elapsed() == time);
+    DrawPreview([&] { bool top = true; test.Controls(top); });
     test.Body().ReleaseTarget();
     app.GetActorManager()->Update(.016f, false);
     CHECK(app.GetCameraManager()->GetActiveCamera() == test.Body().GetOrbitCamera());
@@ -185,7 +178,18 @@ void CheckPlayerDesigner(toy::Application& app)
     renderer->SetProjectionMatrix(projection);
     test.Update(.016f);
     test.Update(.016f);
-    CHECK(states.Current() == "Field" && states.History().back().reason == "ToyKit.TargetReleased");
+    CHECK(states.Current() == "Battle");
+    for (int frame = 0; frame < 150; ++frame)
+    {
+        app.GetActorManager()->Update(.016f, false);
+        test.Update(.016f);
+    }
+    CHECK(states.Current() == "Field" && test.Actions().Active().empty());
+    test.ProcessInput(toy::InputState::FromPressed({toy::Button::L2, toy::Button::B}));
+    CHECK(test.Body().IsAttacking());
+    test.Body().TakeDamage(1);
+    test.Update(.016f);
+    CHECK(test.Actions().Active().empty());
 }
 
 void CheckFighters(toy::Application& app)
@@ -684,29 +688,6 @@ void CheckProjectile(toy::Application& app)
     CHECK(expired.IsExpired() && !expired.HasHit() && expired.GetPosition() == Vector3::Zero);
 }
 
-// 初回の操作可能フレームで一度だけ、MP を消費して踏み込む。
-struct Hero : character::StandardPlayerBehavior
-{
-    ResourcePool& mp;
-    Hero(const character::PlayerMotions& motions, ResourcePool& pool)
-        : StandardPlayerBehavior(motions, true), mp(pool) {}
-
-    void OnPlayerStart() override
-    {
-        CHECK(mBody->GetPosition() == Vector3(1, 0, 0));
-        CHECK(mBody->GetScale() == 1.25f);
-        CHECK(Vector3::Transform(Vector3::UnitZ, mBody->GetRotation()).z < -.99f);
-    }
-
-    bool TryAction(const toy::InputState& input) override
-    {
-        if (mp.Value() != mp.Max() || !mp.TryConsume(5)) return StandardPlayerBehavior::TryAction(input);
-        mBody->PlayAttack(mMotions.attack, {.blendIn = .1f, .blendOut = .2f, .next = mMotions.idle},
-                          {.3f, .55f, 3.f, 2.f});
-        return true;
-    }
-};
-
 struct Room : IScene
 {
     ResourcePool mp{20};
@@ -715,7 +696,7 @@ struct Room : IScene
     HudGauge* gauge = nullptr;
     Character* hero = nullptr;
     DialogueController* dialogue = nullptr;
-    using IScene::PlayerStates;
+    using IScene::PlayerRuntime;
     using IScene::ProcessPlayerInput;
     using IScene::CurrentInteraction;
     using IScene::UseFixedCamera;
@@ -725,8 +706,10 @@ struct Room : IScene
         CHECK(NPCs().contains("Master") && !SpawnLayoutPlayer("Master"));
         hero = SpawnLayoutPlayer("Toby", {
             .requiresCombat = true,
-            .fallbackPlacement = {Vector3(1, 0, 0), Quaternion(Vector3::UnitY, Math::ToRadians(180.f)), 1.25f},
-            .behavior = [this](const auto& control, CharacterDesc&) { return std::make_unique<Hero>(control.motions, mp); }});
+            .fallbackPlacement = {Vector3(1, 0, 0), Quaternion(Vector3::UnitY, Math::ToRadians(180.f)), 1.25f}});
+        CHECK(hero && hero->GetPosition() == Vector3(1, 0, 0));
+        CHECK(hero->GetScale() == 1.25f);
+        CHECK(Vector3::Transform(Vector3::UnitZ, hero->GetRotation()).z < -.99f);
         CHECK(hero && !SpawnLayoutPlayer("Toby"));
         RegisterNPCTalk("Master", {
             .scenario = "MasterTalk", .playerRole = "Toby",
@@ -1258,6 +1241,10 @@ struct SmokeApp : toy::Application
 
         // 攻撃の進捗で判定を開き、復帰ブレンド中には操作を戻して判定を閉じる。
         room.ProcessInput({});
+        CHECK(room.mp.TryConsume(5));
+        room.hero->SetAnimationSpeed(1.f);
+        CHECK(room.hero->PlayAttack(13, {.blendIn = .1f, .blendOut = .2f, .next = 17},
+                                   {.3f, .55f, 3.f, 2.f}));
         auto* actor = room.hero->GetActorHandle().Resolve();
         CHECK(actor);
         auto* skin = actor->GetComponent<toy::SkeletalMeshComponent>();
@@ -1289,6 +1276,7 @@ struct SmokeApp : toy::Application
             environment.RestartParticles();
             GetEnvironmentSystem()->SetWeather(toy::WeatherType::RAIN);
             room.ProcessInput({});
+            CHECK(room.mp.TryConsume(5));
             room.Tick(dt);
             CHECK(room.gauge->Ratio() == .75f);
         }
@@ -1298,7 +1286,7 @@ struct SmokeApp : toy::Application
             room.ProcessPlayerInput({}, true);
             CHECK(!room.CurrentInteraction());
             CHECK(room.dialogue->IsPlaying() && GetUIStack()->IsGamePaused());
-            CHECK(room.PlayerStates()->Current() == "Dialogue" && room.PlayerStates()->Elapsed() == 0);
+            CHECK(room.PlayerRuntime()->Machine().Current() == "Dialogue" && room.PlayerRuntime()->Machine().Elapsed() == 0);
         }
         if (frame == 2)
         {
