@@ -72,17 +72,67 @@ struct CharacterDesigner::Workspace
     bool markersTabActive = false;
     BehaviorIndex index;
     std::unique_ptr<RuntimePreview> runtimeTest;
+    // 生成失敗時だけ親の操作パネル内に同じ編集画面を表示する。
     bool behaviorScreen = false;
+    toy::ImGuiSystem::PanelHandle behaviorWindow;
+
+    void StopRuntime()
+    {
+        targetPosition = runtimeTest->TargetPosition();
+        StopTest();
+    }
+
+    void CloseBehavior()
+    {
+        if (runtimeTest) StopRuntime();
+        behaviorScreen = false;
+        behaviorWindow.reset();
+    }
+
+    void DrawBehavior()
+    {
+        if (runtimeTest)
+        {
+            ImGui::SeparatorText("Runtime Preview");
+            if (ImGui::Button("Stop test"))
+            {
+                StopRuntime();
+                return;
+            }
+            runtimeTest->Controls(testTop);
+            if (behaviorScreen)
+            {
+                designer.PreviewCode(project, character);
+                runtimeTest->UpdateDraft(designer.Edits());
+            }
+            return;
+        }
+        if (!error.empty()) ImGui::TextWrapped("%s", error.c_str());
+        try
+        {
+            designer.Draw(project, index, character, behaviorScreen,
+                [this](const auto& c, const auto& d) { StartRuntime(c, d); },
+                opened, savedJson, [this] { RememberCharacter(); });
+        }
+        catch (const std::exception& e) { error = e.what(); }
+        if (!behaviorScreen) CloseBehavior();
+    }
+
     BehaviorDesigner designer;
     bool newIdle = false;
 
     void OpenBehavior()
     {
+        auto* gui = toy::ImGuiSystem::Get(app);
+        if (behaviorWindow) { gui->RaiseToolWindow(); return; }
         if (opened.empty() || newIdle) { error = "最初にキャラクターを保存して専用グラフを作成してください。"; return; }
         if (!index.definitions.contains(character.stateGraph)) { error = "Missing " + character.stateGraph; return; }
         error.clear();
         if (!designer.Dirty()) designer.Open(index.definitions.at(character.stateGraph));
         behaviorScreen = true;
+        behaviorWindow = gui->OpenToolWindow("Behavior Designer — " + character.id,
+            [this] { DrawBehavior(); }, [this] { CloseBehavior(); },
+            [this] { behaviorWindow.reset(); });
     }
     std::unique_ptr<BehaviorTest> test;
     std::unique_ptr<PlayerTest> playerTest;
@@ -511,7 +561,9 @@ struct CharacterDesigner::Workspace
     {
         auto& c = character;
         ImGui::TextWrapped("Model  %s", c.model.c_str());
+        ImGui::BeginDisabled(behaviorScreen);
         if (ImGui::Button("Open Model...")) ImGui::OpenPopup("Replace model");
+        ImGui::EndDisabled();
         ImGui::SetItemTooltip("モデルだけを差し替えます。名前と能力値を維持し、\nクリップは名前で照合します。");
         ModelPopup("Replace model", !!skin->GetMesh(), [&](const fs::path& file) {
             if (file.empty()) { ChooseModel(!skin->GetMesh()); return; }
@@ -524,7 +576,9 @@ struct CharacterDesigner::Workspace
             ImGui::TextWrapped("New でモデルフォルダー内のアニメーション付きモデルを選択してください。");
             return;
         }
+        ImGui::BeginDisabled(behaviorScreen);
         ImGui::InputText("ID", &c.id);
+        ImGui::EndDisabled();
         ImGui::SetItemTooltip("ファイル名になる識別子です（<ID>.json）。\n半角英字で始め、半角英数字と _ を使います。");
         ImGui::InputText("Name", &c.name);
         ImGui::SetItemTooltip("ネームボードに表示する名前です。");
@@ -951,7 +1005,7 @@ struct CharacterDesigner::Workspace
     void Assignment(const rt::CharacterRegistry& registry)
     {
         auto& c = character;
-        ImGui::BeginDisabled(designer.Dirty());
+        ImGui::BeginDisabled(behaviorScreen || designer.Dirty());
         if (ImGui::BeginCombo("State Graph", c.stateGraph.c_str()))
         {
             for (const auto& [id, d] : index.definitions)
@@ -975,7 +1029,7 @@ struct CharacterDesigner::Workspace
         if (ImGui::Button("Open Behavior Designer")) OpenBehavior();
         ImGui::SeparatorText("Actions");
         if (registry.offline) ImGui::TextWrapped("ゲーム未リンクのため Action Lab と単体試行は利用できません。");
-        ImGui::BeginDisabled(registry.offline);
+        ImGui::BeginDisabled(behaviorScreen || registry.offline);
         if (ImGui::Button("Action Lab")) StartRuntime(c, d, {}, true);
         ImGui::EndDisabled();
         ImGui::SameLine();
@@ -995,7 +1049,7 @@ struct CharacterDesigner::Workspace
             ImGui::SameLine();
             const auto it = registry.actions.find(id);
             const bool available = !registry.offline && it != registry.actions.end() && it->second.Executable();
-            ImGui::BeginDisabled(!enabled || !available);
+            ImGui::BeginDisabled(behaviorScreen || !enabled || !available);
             if (ImGui::SmallButton("Try")) StartRuntime(c, d, id);
             ImGui::EndDisabled();
             if (it != registry.actions.end())
@@ -1427,7 +1481,7 @@ struct CharacterDesigner::Workspace
 
     float PanelWidth(float width) const
     {
-        if (behaviorScreen && !runtimeTest) return std::min(1050.f, width * .84f);
+        if (behaviorScreen && !behaviorWindow && !runtimeTest) return std::min(1050.f, width * .84f);
         return std::min(480.f, width * .46f);
     }
 
@@ -1476,36 +1530,14 @@ struct CharacterDesigner::Workspace
         if (ImGui::Begin("Character Designer controls", nullptr, flags))
         {
             UnsavedStatus();
-            if (runtimeTest)
+            if (runtimeTest || (behaviorScreen && !behaviorWindow))
             {
-                ImGui::SeparatorText("Runtime Preview");
-                if (ImGui::Button("Stop test"))
+                if (behaviorWindow)
                 {
-                    targetPosition = runtimeTest->TargetPosition();
-                    StopTest();
+                    ImGui::TextWrapped("プレビューの操作は Behavior Designer で行います。");
+                    if (ImGui::Button("Show Behavior Designer")) OpenBehavior();
                 }
-                else
-                {
-                    runtimeTest->Controls(testTop);
-                    if (behaviorScreen)
-                    {
-                        designer.PreviewCode(project, character);
-                        runtimeTest->UpdateDraft(designer.Edits());
-                    }
-                }
-                ImGui::End();
-                return;
-            }
-            if (behaviorScreen)
-            {
-                if (!error.empty()) ImGui::TextWrapped("%s", error.c_str());
-                try
-                {
-                    designer.Draw(project, index, character, behaviorScreen,
-                        [this](const auto& c, const auto& d) { StartRuntime(c, d); },
-                        opened, savedJson, [this] { RememberCharacter(); });
-                }
-                catch (const std::exception& e) { error = e.what(); }
+                else DrawBehavior();
                 ImGui::End();
                 return;
             }
@@ -1515,13 +1547,22 @@ struct CharacterDesigner::Workspace
                 ImGui::End();
                 return;
             }
-            if (!selection.valid()) GameSelector();
-            if (!Files()) { ImGui::End(); return; }
+            if (behaviorWindow)
+            {
+                ImGui::TextWrapped("対象の変更やキャラクターの保存は Behavior Designer を閉じてから行えます。");
+            }
+            else
+            {
+                if (!selection.valid()) GameSelector();
+                if (!Files()) { ImGui::End(); return; }
+            }
             using toy::kit::character::CharacterRole;
             const bool canTest = character.role != CharacterRole::None;
             if (!character.stateGraph.empty())
             {
-                if (ImGui::Button(designer.Dirty() ? "Behavior Designer *" : "Behavior Designer")) OpenBehavior();
+                const char* label = behaviorWindow ? "Show Behavior Designer" :
+                    designer.Dirty() ? "Behavior Designer *" : "Behavior Designer";
+                if (ImGui::Button(label)) OpenBehavior();
                 ImGui::SameLine();
                 std::string blocked;
                 if (newIdle || !index.definitions.contains(character.stateGraph)) blocked = "保存済みグラフを選択してください。";
@@ -1534,7 +1575,7 @@ struct CharacterDesigner::Workspace
                     }
                     catch (const std::exception& e) { blocked = e.what(); }
                 }
-                ImGui::BeginDisabled(!blocked.empty());
+                ImGui::BeginDisabled(behaviorScreen || !blocked.empty());
                 if (ImGui::Button("Test Character")) StartRuntime(character, index.definitions.at(character.stateGraph));
                 ImGui::EndDisabled();
                 if (!blocked.empty()) ImGui::TextWrapped("%s", blocked.c_str());

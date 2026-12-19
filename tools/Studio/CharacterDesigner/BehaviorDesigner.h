@@ -478,10 +478,10 @@ public:
               bool& visible, auto&& preview, const std::filesystem::path& opened = {},
               const std::string& baseline = {}, std::function<void()> remember = {})
     {
-        ImGui::SeparatorText("Behavior Designer   /   State Graph");
+        ImGui::SeparatorText(character.id.c_str());
         if (ImGui::Button("Back to Character")) visible = false;
         ImGui::SameLine();
-        ImGui::Text("%s%s", draft.id.c_str(), Dirty() ? " *" : "");
+        ImGui::Text("State Graph  %s%s", draft.id.c_str(), Dirty() ? " *" : "");
         std::string users = "参照元（保存済み）";
         for (const auto& id : index.users[draft.id]) users += "  " + id;
         ImGui::TextWrapped("%s", users.c_str());
@@ -510,14 +510,17 @@ public:
             ImGui::EndPopup();
             if (discard) Open(rt::ReadDefinition(project.game / "Studio/StateGraphs" / (draft.id + ".json")));
         }
-        ImGui::InputText("New ID", &newID);
-        ImGui::BeginDisabled(!ValidId(newID) || index.definitions.contains(newID));
-        bool duplicate = ImGui::Button("Duplicate & save character");
-        ImGui::EndDisabled();
-        if (duplicate)
+        if (ImGui::CollapsingHeader("Duplicate graph"))
         {
-            Save(project, index, character, newID, opened, baseline);
-            if (remember) remember();
+            ImGui::InputText("New ID", &newID);
+            ImGui::BeginDisabled(!ValidId(newID) || index.definitions.contains(newID));
+            bool duplicate = ImGui::Button("Duplicate & save character");
+            ImGui::EndDisabled();
+            if (duplicate)
+            {
+                Save(project, index, character, newID, opened, baseline);
+                if (remember) remember();
+            }
         }
         if (!message.empty()) ImGui::TextWrapped("%s", message.c_str());
         auto registry = rt::CharacterRegistry::ForProject(project.game, character);
