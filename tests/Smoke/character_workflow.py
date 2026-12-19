@@ -4,31 +4,15 @@ import json
 from pathlib import Path
 import shutil
 import subprocess
+import sys
 import tempfile
 
 
 def check_package(base):
-    source = Path(__file__).resolve().parents[2]
-    presets = Path("ToyKit/Assets/Behaviors")
-    for name in ("Idle", "Wander", "FollowLeader", "Patrol", "ReturnHome"):
-        for suffix in (".json", ".lua"):
-            path = presets / (name + suffix)
-            if (base / path).read_bytes() != (source / path).read_bytes():
-                raise ValueError(f"Stale Kit preset: {path}")
-    for game in ("OniTaiji", "StarRelay"):
-        scripts = Path("Game") / game / "Assets/Scripts"
-        expected = sorted((source / scripts).rglob("*.lua"))
-        if not expected:
-            raise ValueError(f"No source scripts in {scripts}")
-        shipped_files = {file.relative_to(base) for file in (base / scripts).rglob("*.lua")}
-        extra = shipped_files - {file.relative_to(source) for file in expected}
-        if extra:
-            raise ValueError(f"Unexpected Lua files: {sorted(extra)}")
-        for file in expected:
-            shipped = base / file.relative_to(source)
-            if shipped.is_symlink() or not shipped.is_file() or shipped.read_bytes() != file.read_bytes():
-                raise ValueError(f"Missing or stale Lua file: {shipped}")
-        print(f"{game}: verified {len(expected)} Lua files", flush=True)
+    tool = Path(__file__).resolve().parents[2] / "tools/Scripts/behavior_inventory.py"
+    report = subprocess.check_output([sys.executable, tool, "--package", base])
+    for item in json.loads(report)["games"]:
+        print(f"{item['game']}: verified {len(item['graphs'])} graphs and behavior assets", flush=True)
 
 
 def profile_field(root, executable, backend, project, layout, data):

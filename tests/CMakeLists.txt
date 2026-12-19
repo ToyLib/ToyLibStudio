@@ -48,6 +48,9 @@ if(Python3_Interpreter_FOUND)
     set(manual_dir "${CMAKE_CURRENT_BINARY_DIR}/manual")
     set(manual_docs "${CMAKE_CURRENT_SOURCE_DIR}/../doc")
     set(manual_tools "${CMAKE_CURRENT_SOURCE_DIR}/../tools/Scripts")
+    add_test(NAME BehaviorInventory
+        COMMAND Python3::Interpreter "${manual_tools}/behavior_inventory.py"
+                --output "${CMAKE_BINARY_DIR}/behavior-dependencies.json")
     set(manual_sources "")
     foreach(chapter 01 02 03 04 05 06 07 08 09 10 11 12 13 Kit01 Kit02 Kit03 Kit04 Meadow SignalTap SphereDemo)
         list(APPEND manual_sources "${manual_dir}/${chapter}.cpp")
