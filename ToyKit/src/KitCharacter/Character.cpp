@@ -462,6 +462,16 @@ void Character::SetupGravity(const CharacterDesc& desc)
     TrackGravity(mGravity);
 }
 
+void Character::UseBehaviorMovement()
+{
+    if (mDirMove) mDirMove->UseExternalInput(true);
+}
+
+void Character::ApplyMovementInput(const toy::InputState& input)
+{
+    if (mDirMove) mDirMove->ApplyInput(input);
+}
+
 void Character::SetupMove()
 {
     mDirMove   = GetActor()->CreateComponent<toy::DirMoveComponent>();

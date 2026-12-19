@@ -21,7 +21,12 @@ public:
     // 入力受付（左スティック・DPad を速度に反映）
     void OnInput(const struct InputState& state) override;
 
+    // Runtime-controlled characters receive movement through their selected behavior.
+    void UseExternalInput(bool enabled) { mExternalInput = enabled; }
+    void ApplyInput(const InputState& state);
+
 private:
+    bool mExternalInput = false;
     // カメラ基準の移動速度（前後左右の最大値）
     float mSpeed { 9.0f };
 

@@ -1,10 +1,15 @@
 {
+  "actions": [
+    "ToyKit.Move",
+    "ToyKit.Jump",
+    "StarRelay.Magnet"
+  ],
   "appearance": {
     "candidateTexture": "",
     "contour": 1.0099999904632568,
+    "fitToGroundPlane": true,
     "font": "ToyKit/Font/rounded-mplus-1c-bold.ttf",
     "fontSize": 40,
-    "fitToGroundPlane": true,
     "lockedTexture": "",
     "nameColor": [
       1.0,
@@ -19,10 +24,7 @@
     "toon": true,
     "useSceneNameBoard": true
   },
-  "behavior": {
-    "routine": "Idle",
-    "trigger": "None"
-  },
+  "behavior": "Courier",
   "body": {
     "offset": [
       0.0,
@@ -36,16 +38,6 @@
     ]
   },
   "enableGroundPose": false,
-  "flee": {
-    "fleeDurationMax": 2.5,
-    "fleeDurationMin": 1.0,
-    "loseDistance": 30.0,
-    "moveSpeed": 6.0,
-    "observeDurationMax": 2.0,
-    "observeDurationMin": 0.5,
-    "resumeFleeDistance": 10.0,
-    "stopRange": 4.0
-  },
   "footstepSound": "ToyKit/SE/Walk.wav",
   "footstepVolume": 1.0,
   "id": "Toby",
@@ -96,13 +88,12 @@
   },
   "role": "Player",
   "scale": 1.0,
-  "version": 9,
+  "version": 11,
   "vision": {
     "distance": 40.0,
     "fov": 60.0,
     "nearDistance": 20.0,
     "requireLOS": false
   },
-  "wanderRadius": 4.0,
   "yaw": 180.0
 }

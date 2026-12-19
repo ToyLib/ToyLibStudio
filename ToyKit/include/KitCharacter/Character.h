@@ -8,6 +8,7 @@
 
 #include <vector>
 
+namespace toy { struct InputState; }
 namespace toy::kit {
 
 //=============================================================================
@@ -28,6 +29,8 @@ public:
     void SetVisible(bool visible) override;
     void SetCollisionEnabled(bool enabled) override;
 
+    void UseBehaviorMovement();
+    void ApplyMovementInput(const toy::InputState& input);
     void  Jump();
     bool  IsGrounded() const;
     float GetVerticalVelocity() const;

@@ -1,4 +1,5 @@
 #include "RunScene.h"
+#include "KitCharacter/CharacterRuntime.h"
 #include "SceneChecks.h"
 #include "ToyKit.h"
 #include "ToyLib.h"
@@ -158,13 +159,32 @@ void RunScene::ProcessInput(const toy::InputState& input)
     if (LayoutBlocked() || round.Finished() || !hero) return;
     // 先に師匠への受け渡しを処理します。ここでクリアした場合、同じ入力で磁石は起動しません。
     IScene::ProcessInput(input);
-    if (!round.Finished() && input.Pressed(toy::Button::Y) && pulseCooldown.IsReady())
+}
+
+namespace {
+class CourierBehavior final : public runtime::Behavior
+{
+    void Input(runtime::Context& ctx, const toy::InputState& input) override
     {
+        ctx.Request("ToyKit.Move", &input);
+        if (input.Pressed(toy::Button::A)) ctx.Request("ToyKit.Jump");
+        if (input.Pressed(toy::Button::Y)) ctx.Request("StarRelay.Magnet");
+    }
+};
+}
+
+void RunScene::ConfigureRuntime(runtime::Registry& registry)
+{
+    registry.behaviors.emplace("StarRelay.Courier", runtime::Registry::Entry{
+        {"ToyKit.Move", "ToyKit.Jump", "StarRelay.Magnet"}, [] { return std::make_unique<CourierBehavior>(); }});
+    registry.actions.emplace("StarRelay.Magnet", [this](Character&, const runtime::ActionRequest&) {
+        if (round.Finished() || !pulseCooldown.IsReady()) return false;
         round.Start();
         pulseCooldown.Start(PulseCooldownSec);
         pulse.Start(PulseDurationSec);
         PlaySE(GetApp(), toy::Mount::ToyKit, PulseSound, {.volume = .5f});
-    }
+        return true;
+    });
 }
 
 void RunScene::UpdateGoal(toy::TextSpriteComponent& goal) const

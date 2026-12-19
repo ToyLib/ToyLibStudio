@@ -1,4 +1,5 @@
 #include "Utils/Log.h"
+#include "KitCharacter/CharacterRuntime.h"
 #include "KitScene/IScene.h"
 #include "KitPrefab/Prefab.h"
 
@@ -34,15 +35,24 @@ Character* IScene::SpawnLayoutPlayer(const std::string& fallback, const PlayerSp
     }
     const auto placement = item ? AgentPlacement{item->position, item->rotation, item->scale}
                                 : desc.fallbackPlacement;
-    std::unique_ptr<Agent<Character>> player;
-    try { player = character::CreatePlayer(*data, mApp, placement, desc.behavior); }
+    std::unique_ptr<IAgent> player;
+    try
+    {
+        if (!data->behaviorId.empty())
+        {
+            runtime::Registry registry;
+            ConfigureRuntime(registry);
+            player = std::make_unique<runtime::CharacterRuntime>(mApp, *data, placement, nullptr, std::move(registry));
+        }
+        else player = character::CreatePlayer(*data, mApp, placement, desc.behavior);
+    }
     catch (const std::exception& e)
     {
         toy::LogError("Scene %s [%s]: %s", GetSceneID(), id.c_str(), e.what());
         return nullptr;
     }
     if (!player) return nullptr;
-    auto* body = &player->GetBody();
+    auto* body = static_cast<Character*>(&player->GetBody());
     return mCharacters.OwnPlayer(std::move(player), true) ? body : nullptr;
 }
 

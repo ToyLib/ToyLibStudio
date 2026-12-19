@@ -42,6 +42,7 @@ private:
     // 師匠との距離は RegisterNPCInteraction の radius で判定します。
     bool CanDeliver() const { return round.Playing() && !stars.empty() && collected == stars.size(); }
 
+    void ConfigureRuntime(toy::kit::runtime::Registry&) override;
     void SpawnCharacters() override;
     void DefineUI() override;
     void ProcessInput(const toy::InputState& input) override;

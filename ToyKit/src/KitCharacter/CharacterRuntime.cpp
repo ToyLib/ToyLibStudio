@@ -2,6 +2,7 @@
 #include "KitStudio/StudioPaths.h"
 #include "Utils/JsonHelper.h"
 #include <fstream>
+#include "Input/InputSystem.h"
 #include <algorithm>
 
 namespace toy::kit::runtime {
@@ -81,6 +82,25 @@ CharacterRuntime::CharacterRuntime(Application* app, const character::CharacterD
     body.SetPosition(placement.position);
     body.SetRotation(placement.rotation);
     if (placement.scale) body.SetScale(*placement.scale);
+    if (data.role == character::CharacterRole::Player)
+    {
+        const auto motions = data.player.motions;
+        body.PlayAnimation(motions.idle);
+        body.UseBehaviorMovement();
+        registry.actions.emplace("ToyKit.Move", [motions](Character& actor, const ActionRequest& request) {
+            if (!request.input || actor.IsPlayingAnimationOnce()) return false;
+            actor.ApplyMovementInput(*request.input);
+            actor.PlayAnimation(actor.GetVerticalVelocity() != 0.f ? motions.jump :
+                                actor.IsMoving() ? motions.run : motions.idle);
+            return true;
+        });
+        registry.actions.emplace("ToyKit.Jump", [motions](Character& actor, const ActionRequest&) {
+            if (actor.GetVerticalVelocity() != 0.f || actor.IsPlayingAnimationOnce()) return false;
+            actor.Jump();
+            actor.PlayAnimation(motions.jump);
+            return true;
+        });
+    }
     const auto path = app->GetAssetManager()->ResolvePath(toy::Mount::Studio,
         "Behaviors/" + data.behaviorId + ".json");
     try
