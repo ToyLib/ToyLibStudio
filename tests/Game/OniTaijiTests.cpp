@@ -184,8 +184,18 @@ void RunOniTaijiTests()
     CHECK(script.IsReady());
     PlayerControls(&script);
     CombatRules(script);
+    const auto hit = script.Notify("onAttackHit", {10, 25});
+    CHECK(hit && hit->hitStop == 0.08f);
+    CHECK(script.Notify("onAttackReceived", {5}));
+    const auto active = script.Notify("onAttackActive", {15});
+    CHECK(active && active->proceed && !active->hitStop);
+    CHECK(script.Notify("onDefeated"));
+    CHECK(!script.Notify("onUnknownEvent"));
     LuaBehavior custom(root / "tests/fixtures/LuaCombat.lua");
     custom.OnStart(body);
+    CHECK(custom.Notify("onAttackReceived", {6}));
+    const auto interrupted = custom.Notify("onAttackActive", {15});
+    CHECK(interrupted && !interrupted->proceed);
     CustomCombatRules(custom);
     CHECK(script.IsReady());
 

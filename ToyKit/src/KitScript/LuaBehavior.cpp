@@ -64,6 +64,7 @@ void LuaBehavior::OnStart(Prefab& body)
 
     auto* state = mEngine.mState.get();
     static const luaL_Reg methods[] = {
+        {"hitStop", HitStop},
         {"pressed", Pressed}, {"down", Down}, {"distanceToTarget", Distance},
         {"lookAtTarget", Face}, {"moveForward", Move}, {"stop", Stop}, {"playAnimation", Animate},
         {"isMovable", Query<&PlayerInput::movable>}, {"isMoving", Query<&PlayerInput::moving>},
@@ -142,6 +143,33 @@ bool LuaBehavior::Invoke(const char* name, Callback callback, float dt)
         lua_pop(state, 1);
     }
     return mReady;
+}
+
+int LuaBehavior::HitStop(lua_State* state)
+{
+    auto& reaction = Current(state).mReaction;
+    if (!reaction) return luaL_error(state, "hitStop requires an event");
+    const float seconds = static_cast<float>(luaL_checknumber(state, 2));
+    luaL_argcheck(state, std::isfinite(seconds) && seconds >= 0, 2, "invalid hit stop duration");
+    reaction->hitStop = seconds;
+    return 0;
+}
+
+std::optional<LuaBehavior::Reaction> LuaBehavior::Notify(const char* callback, std::initializer_list<int> values)
+{
+    if (mReaction || !PushCallback(callback)) return std::nullopt;
+    auto* state = mEngine.mState.get();
+    mReaction.emplace();
+    for (int value : values) lua_pushinteger(state, value);
+    if (!mEngine.Run(state, 1 + static_cast<int>(values.size()), 1))
+    {
+        mReaction.reset();
+        Disable();
+        return std::nullopt;
+    }
+    mReaction->proceed = !lua_isboolean(state, -1) || lua_toboolean(state, -1);
+    lua_pop(state, 1);
+    return std::exchange(mReaction, std::nullopt);
 }
 
 bool LuaBehavior::PlanAttack(const char* action, const CombatState& stats, AttackPlan& plan)

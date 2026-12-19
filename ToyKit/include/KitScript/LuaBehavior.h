@@ -8,6 +8,7 @@
 #include "KitCharacter/CharacterCombat.h"
 #include <array>
 #include <optional>
+#include <initializer_list>
 #include <utility>
 
 namespace toy::kit {
@@ -27,6 +28,14 @@ public:
     bool IsReady() const { return mReady; }
     const std::string& LastError() const { return mEngine.LastError(); }
     const std::string& Action() const { return mAction; }
+
+    // Signal の一時ポインタを渡さず、数値だけをコピーする。未定義・失敗時は背後の既定動作を使う。
+    struct Reaction
+    {
+        std::optional<float> hitStop;
+        bool proceed = true;
+    };
+    std::optional<Reaction> Notify(const char* callback, std::initializer_list<int> values = {});
 
     struct CombatState
     {
@@ -94,6 +103,9 @@ public:
     }
 
 private:
+    std::optional<Reaction> mReaction;
+    static int HitStop(lua_State* state);
+
     struct PlayerInput
     {
         bool movable, moving, airborne, locked, hitStopping;

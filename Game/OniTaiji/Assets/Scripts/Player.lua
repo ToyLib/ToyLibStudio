@@ -56,3 +56,20 @@ end
 function onMpRegen(self, dt, mp, maxMp)
     return math.min(4 * dt, maxMp - mp)
 end
+
+-- Signal からは値だけが届く。発動時に false を返すと今回の魔法を見送る。
+function onAttackActive(self, clip)
+    return true
+end
+
+function onAttackHit(self, damage, remainingHp)
+    self:hitStop(0.08)
+end
+
+function onAttackReceived(self, damage)
+    self.lastDamage = damage
+end
+
+function onDefeated(self)
+    self.lastDamage = nil
+end

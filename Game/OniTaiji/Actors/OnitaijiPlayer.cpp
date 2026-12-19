@@ -30,11 +30,16 @@ void PlayerControlBehavior::OnPlayerStart()
     {
         HandleAttackHit(hit);
     });
-    mBody->OnAttackReceived().Connect(HandleAttackReceived);
+    mBody->OnAttackReceived().Connect([this](const toy::kit::AttackReceivedEvent& hit)
+    {
+        HandleAttackReceived(hit);
+    });
 
     mBody->OnAttackActive().Connect([this](const toy::kit::AttackActiveEvent& e)
     {
-        mSpells.Activate(e.clipIndex);
+        const auto response = mScript.Notify("onAttackActive", {e.clipIndex});
+        if (response && !response->proceed) mSpells.Begin(Spell::None);
+        else mSpells.Activate(e.clipIndex);
     });
 }
 
@@ -83,7 +88,8 @@ void PlayerControlBehavior::OnInput(toy::kit::Prefab& /*body*/, const toy::Input
 //-----------------------------------------------------------------------------
 void PlayerControlBehavior::HandleAttackHit([[maybe_unused]] const toy::kit::AttackHitEvent& hit)
 {
-    mBody->StartHitStop(0.08f);
+    const auto response = mScript.Notify("onAttackHit", {hit.damage, hit.remainingHp});
+    mBody->StartHitStop(response && response->hitStop ? *response->hitStop : 0.08f);
     toy::kit::PlaySE(mApp, toy::Mount::Studio, "SE/Attack.wav");
 #ifndef NDEBUG
     std::cout << "[OnitaijiPlayer] Hit: " << hit.damage
@@ -94,6 +100,8 @@ void PlayerControlBehavior::HandleAttackHit([[maybe_unused]] const toy::kit::Att
 //-----------------------------------------------------------------------------
 void PlayerControlBehavior::HandleAttackReceived([[maybe_unused]] const toy::kit::AttackReceivedEvent& hit)
 {
+    const auto response = mScript.Notify("onAttackReceived", {hit.attackDamage});
+    if (response && response->hitStop) mBody->StartHitStop(*response->hitStop);
 #ifndef NDEBUG
     std::cout << "[OnitaijiPlayer] Received attack: " << hit.attackDamage << '\n';
 #endif
@@ -134,6 +142,7 @@ void PlayerControlBehavior::Attack(PlayerAction action)
 void PlayerControlBehavior::OnDefeated()
 {
     mSpells.Cancel();
+    mScript.Notify("onDefeated");
     mBody->SetAnimationSpeed(1.0f);
     StandardPlayerBehavior::OnDefeated();
 }

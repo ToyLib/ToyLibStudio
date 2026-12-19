@@ -34,7 +34,7 @@ private:
     static constexpr float kFireForwardOffset = 0.4f; // 体の前方への距離（仮値）
 
     void HandleAttackHit(const toy::kit::AttackHitEvent& hit);
-    static void HandleAttackReceived(const toy::kit::AttackReceivedEvent& hit);
+    void HandleAttackReceived(const toy::kit::AttackReceivedEvent& hit);
 
     void Attack(PlayerAction action);
     void CastHealNow(int amount);

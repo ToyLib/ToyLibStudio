@@ -12,3 +12,11 @@ end
 function onMpRegen(self, dt, mp, maxMp)
     return (maxMp - mp) * dt
 end
+
+function onAttackReceived(self, damage)
+    self.interrupted = damage > 5
+end
+
+function onAttackActive(self, clip)
+    return not (self.interrupted and clip == 15)
+end

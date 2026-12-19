@@ -92,3 +92,12 @@ end
 距離は XZ 平面で測ります。対象がいないときは距離を取得できません。
 移動は更新ごとに最後の指示だけを反映し、速度に dt を掛けます。指示がない場合も移動しません。
 アニメーションは `self:playAnimation(3)` のようにクリップ番号で指定します。
+
+## 戦闘イベント
+
+OniTaiji は Signal の値を次の関数に渡します。通知元のポインタは Lua に渡しません。
+
+- `onAttackHit(self, damage, remainingHp)` は命中時に呼ばれます。`self:hitStop(0.08)` で自分の動きを 0.08 秒止めます。
+- `onAttackReceived(self, damage)` は被弾時に攻撃値を受け取ります。ここでもヒットストップを指定できます。
+- `onAttackActive(self, clip)` は判定開始時にクリップ番号を受け取ります。`false` を返すと詠唱中の魔法の発動を取り消します。消費済みの MP は戻りません。
+- `onDefeated(self)` は撃破時に呼ばれます。詠唱と発動待ちの魔法は C++ 側で取り消されます。
