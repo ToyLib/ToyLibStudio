@@ -24,23 +24,25 @@ void PlayerControls(LuaBehavior* script)
     struct Player
     {
         bool locked = true, stopped = false, defeated = false, once = false;
+        bool moving = true, movable = true;
+        int jumps = 0, previous = 0, next = 0;
         float velocity = 0;
         int clip = -1;
         bool IsDefeated() const { return defeated; }
-        bool IsMovable() const { return !stopped && !defeated; }
+        bool IsMovable() const { return movable && !stopped && !defeated; }
         bool IsHitStopping() const { return stopped; }
         bool IsPlayingAnimationOnce() const { return once; }
-        bool IsMoving() const { return true; }
+        bool IsMoving() const { return moving; }
         bool IsTargetLocked() const { return locked; }
         float GetVerticalVelocity() const { return velocity; }
-        void Jump() { velocity = 1; }
+        void Jump() { ++jumps; velocity = 1; }
         void PlayAnimation(int id) { clip = id; }
         void PlayAnimationOnce(int id, int) { clip = id; }
         void SetAnimationSpeed(float) {}
         void ReleaseTarget() { locked = false; }
         void TryLockOnTarget() { locked = true; }
-        void SelectPrevTarget() { locked = true; }
-        void SelectNextTarget() { locked = true; }
+        void SelectPrevTarget() { ++previous; locked = true; }
+        void SelectNextTarget() { ++next; locked = true; }
     } body;
     PlayerMotions motions{.idle = 1, .run = 2, .jump = 3, .lockOnMove = 4};
     int actions = 0;
@@ -51,13 +53,33 @@ void PlayerControls(LuaBehavior* script)
     body.locked = true;
     auto oni = [&](const Buttons& keys) { return onitaiji::HandlePlayerInput(body, keys, motions, script); };
     CHECK(oni(attack) == PlayerAction::Slash);
+    CHECK(body.jumps == 0 && body.next == 0); // エラー前に予約した操作は破棄する。
     if (script && script->IsReady()) CHECK(script->Action() == "slash");
     CHECK(body.locked && body.clip == motions.lockOnMove);
     CHECK(oni({{Button::B, Button::X, Button::Y}, true}) == PlayerAction::Heal);
     CHECK(oni({{Button::B, Button::Y}, true}) == PlayerAction::Slash);
     CHECK(oni({{Button::Y}, true}) == PlayerAction::Fire);
     CHECK(oni({{Button::Y}}) == PlayerAction::None);
+    body.moving = false;
+    oni({});
+    CHECK(body.clip == motions.idle);
+    body.moving = true;
+    body.locked = false;
+    oni({{Button::L1}});
+    CHECK(body.clip == motions.run && body.previous == 1 && body.locked);
+    oni({{Button::R1, Button::A}});
+    CHECK(body.clip == motions.jump && body.jumps == 1 && body.next == 1);
+    body.velocity = -1;
+    oni({});
+    CHECK(body.clip == motions.jump);
+    body.velocity = 0;
+    body.movable = false;
+    CHECK(oni({{Button::A, Button::B, Button::R1}, true}) == PlayerAction::None);
+    CHECK(body.jumps == 1 && body.next == 2);
+    body.movable = true;
     body.stopped = true;
+    oni({{Button::A, Button::L1}});
+    CHECK(body.jumps == 1 && body.previous == 1);
     CHECK(oni(attack) == PlayerAction::None);
     CHECK(body.locked && actions == 0);
     CHECK(oni(b) == PlayerAction::None);

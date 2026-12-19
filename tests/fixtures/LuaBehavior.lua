@@ -15,5 +15,7 @@ function onUpdate(self, dt)
 end
 
 function onInput(self)
+    self:jump()
+    self:selectNextTarget()
     error("test input failure")
 end

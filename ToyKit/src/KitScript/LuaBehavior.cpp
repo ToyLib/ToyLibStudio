@@ -21,6 +21,41 @@ Prefab* Resolve(lua_State* state, const TargetHandle& handle)
 }
 } // namespace
 
+LuaBehavior::PlayerInput& LuaBehavior::Player(lua_State* state)
+{
+    auto& player = Current(state).mPlayer;
+    if (!player) luaL_error(state, "player controls require ReadPlayerInput");
+    return *player;
+}
+
+template<bool LuaBehavior::PlayerInput::* Field>
+int LuaBehavior::Query(lua_State* state)
+{
+    lua_pushboolean(state, Player(state).*Field);
+    return 1;
+}
+
+template<bool LuaBehavior::PlayerInput::* Field>
+int LuaBehavior::Request(lua_State* state)
+{
+    Player(state).*Field = true;
+    return 0;
+}
+
+int LuaBehavior::PlayMotion(lua_State* state)
+{
+    const std::string_view name = luaL_checkstring(state, 2);
+    for (const auto& binding : character::PlayerMotionBindings)
+    {
+        if (name == binding.key)
+        {
+            Player(state).motion = binding.member;
+            return 0;
+        }
+    }
+    return luaL_argerror(state, 2, "unknown player motion");
+}
+
 void LuaBehavior::OnStart(Prefab& body)
 {
     mAction.clear();
@@ -31,6 +66,14 @@ void LuaBehavior::OnStart(Prefab& body)
     static const luaL_Reg methods[] = {
         {"pressed", Pressed}, {"down", Down}, {"distanceToTarget", Distance},
         {"lookAtTarget", Face}, {"moveForward", Move}, {"stop", Stop}, {"playAnimation", Animate},
+        {"isMovable", Query<&PlayerInput::movable>}, {"isMoving", Query<&PlayerInput::moving>},
+        {"isAirborne", Query<&PlayerInput::airborne>}, {"isTargetLocked", Query<&PlayerInput::locked>},
+        {"isHitStopping", Query<&PlayerInput::hitStopping>},
+        {"jump", Request<&PlayerInput::jump>}, {"playMotion", PlayMotion},
+        {"tryLockOnTarget", Request<&PlayerInput::lock>},
+        {"selectPrevTarget", Request<&PlayerInput::previous>},
+        {"selectNextTarget", Request<&PlayerInput::next>},
+        {"releaseTarget", Request<&PlayerInput::release>},
         {nullptr, nullptr}
     };
     lua_newtable(state);
