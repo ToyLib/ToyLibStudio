@@ -145,6 +145,9 @@ public:
     bool Cancel(Character&, ActionHandle, const std::string& owner);
     void Update(Character& body, float dt);
     void Stop(Character& body, const char* reason);
+    void Leave(Character&, const std::string& owner, bool suspend, const char* reason);
+    void Resume(const std::string& owner);
+    void Damaged(Character&, bool lethal);
     struct Execution
     {
         ActionRun run;
@@ -158,6 +161,8 @@ private:
     std::deque<ActionRun> history;
     void End(Character&, ActionHandle, ActionStatus, const char*);
     bool dispatching = false;
+    bool damagePending = false, deathPending = false;
+    void ResolveDamage(Character&);
     std::vector<std::pair<std::string, std::string>> deferred;
 };
 
@@ -273,7 +278,7 @@ public:
     void Update(float dt) override { Advance(dt, true); }
     void Advance(float dt, bool runAgent);
     void ProcessInput(const InputState&) override;
-    void Stop() override { machine.Stop(); controller.Stop(body, "Stop"); }
+    void Stop() override;
     const ActionController& Actions() const { return controller; }
     Character& GetBody() override { return body; }
     const Character& GetBody() const override { return body; }
@@ -285,6 +290,7 @@ public:
     const std::string& Reason() const { return reason; }
     const CharacterStateMachine& Machine() const { return machine; }
 private:
+    const char* exitReason = "Exit";
     std::string actorId;
     struct Binding
     {

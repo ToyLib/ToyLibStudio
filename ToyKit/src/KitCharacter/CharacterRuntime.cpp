@@ -138,6 +138,9 @@ CharacterRuntime::CharacterRuntime(Application* app, const character::CharacterD
 {
     if (registry.offline) throw std::invalid_argument("Game implementation not linked");
     actorId = data.id;
+    body.OnDamaged().Connect([this](const DamageEvent& e) {
+        controller.Damaged(body, e.remainingHp == 0);
+    });
     context.home = placement.position;
     body.SetPosition(placement.position);
     body.SetRotation(placement.rotation);
@@ -180,13 +183,23 @@ CharacterRuntime::CharacterRuntime(Application* app, const character::CharacterD
             agent.rules.push_back({row.from, registry.conditions.at(row.condition), {row.operation, row.to, row.condition}});
         machine.Start(definition.initial, std::move(ids), [this](const auto& id, Phase phase) {
             Select(id);
+            if (phase == Phase::Resume) controller.Resume(id);
             behaviors.at(id)->Lifecycle(context, phase);
+            if (phase == Phase::Exit) controller.Leave(body, id, false, exitReason);
+            if (phase == Phase::Suspend) controller.Leave(body, id, true, "Suspend");
         });
     }
     catch (const std::exception& e)
     {
         throw std::runtime_error(data.id + " " + path.string() + ": " + e.what());
     }
+}
+
+void CharacterRuntime::Stop()
+{
+    exitReason = "Stop";
+    machine.Stop();
+    controller.Stop(body, "Stop");
 }
 
 void CharacterRuntime::Select(const std::string& id)
@@ -203,7 +216,12 @@ const Behavior* CharacterRuntime::GetBehavior() const { return machine.Depth() ?
 
 void CharacterRuntime::Advance(float dt, bool runAgent)
 {
-    if (!machine.Depth() || !body.IsActive() || dt <= 0) return;
+    if (!machine.Depth() || dt <= 0) return;
+    if (!body.IsActive() || body.IsDefeated())
+    {
+        controller.Stop(body, body.IsDefeated() ? "Death" : "Inactive");
+        return;
+    }
     std::optional<Transition> request;
     if (runAgent)
     {
@@ -213,7 +231,12 @@ void CharacterRuntime::Advance(float dt, bool runAgent)
     }
     if (pending && (!request || request->operation != Operation::Reset)) request = std::move(pending);
     pending.reset();
-    if (request) reason = machine.Apply(*request) ? request->reason : "Transition rejected: " + request->reason;
+    if (request)
+    {
+        exitReason = request->operation == Operation::Reset ? "Reset" : "Exit";
+        reason = machine.Apply(*request) ? request->reason : "Transition rejected: " + request->reason;
+        exitReason = "Exit";
+    }
     controller.Flush(context);
     context.dt = dt;
     GetBehavior()->Tick(context, dt);
@@ -241,6 +264,7 @@ void CharacterRuntime::ReloadScripts(const CharacterRegistry& registry, const St
     {
         auto& current = behaviors.at(id);
         if (machine.Current() == id) current->Lifecycle(context, Phase::Exit);
+        controller.Leave(body, id, false, "Reload");
         current = std::move(next);
         if (machine.Current() == id) current->Lifecycle(context, Phase::Enter);
     }
@@ -248,6 +272,6 @@ void CharacterRuntime::ReloadScripts(const CharacterRegistry& registry, const St
 
 void CharacterRuntime::ProcessInput(const InputState& input)
 {
-    if (machine.Depth() && body.IsActive()) GetBehavior()->Input(context, input);
+    if (machine.Depth() && body.IsActive() && !body.IsDefeated()) GetBehavior()->Input(context, input);
 }
 } // namespace toy::kit::runtime

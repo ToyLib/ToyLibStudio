@@ -126,9 +126,58 @@ void ActionController::End(Character& body, ActionHandle handle, ActionStatus st
     history.push_back(std::move(exec.run));
 }
 
+void ActionController::Leave(Character& body, const std::string& owner, bool suspend, const char* reason)
+{
+    for (auto it = active.begin(); it != active.end();)
+    {
+        auto& run = (it++)->second.run;
+        if (run.owner != owner) continue;
+        if (suspend && actions.at(run.id).policy.resumeOnPop) run.status = ActionStatus::Suspended;
+        else End(body, run.handle, ActionStatus::Cancelled, reason);
+    }
+    std::erase_if(deferred, [&](const auto& entry) { return entry.first == owner; });
+}
+
+void ActionController::Resume(const std::string& owner)
+{
+    for (auto& [key, exec] : active)
+        if (exec.run.owner == owner && exec.run.status == ActionStatus::Suspended)
+            exec.run.status = ActionStatus::Running;
+}
+
+void ActionController::Damaged(Character& body, bool lethal)
+{
+    damagePending = true;
+    deathPending |= lethal;
+    // A hit can originate inside Start/Update/Finish. Never destroy the
+    // executing instance while its callback still has a stack frame.
+    if (!dispatching) ResolveDamage(body);
+}
+
+void ActionController::ResolveDamage(Character& body)
+{
+    if (!damagePending) return;
+    damagePending = false;
+    if (deathPending)
+    {
+        deathPending = false;
+        Stop(body, "Death");
+        return;
+    }
+    for (auto it = active.begin(); it != active.end();)
+    {
+        const auto& run = (it++)->second.run;
+        if (actions.at(run.id).policy.cancelOnDamage)
+            End(body, run.handle, ActionStatus::Cancelled, "Damage");
+    }
+}
+
 void ActionController::Update(Character& body, float dt)
 {
     if (dispatching || dt <= 0) return;
+    ResolveDamage(body);
+    if (body.IsDefeated()) { Stop(body, "Death"); return; }
+    if (body.IsHitStopping()) return;
     Scope guard(dispatching);
     for (auto it = active.begin(); it != active.end();)
     {
@@ -138,9 +187,18 @@ void ActionController::Update(Character& body, float dt)
         ActionStatus status;
         try { status = exec.instance->Update(body, dt); }
         catch (...) { status = ActionStatus::Failed; }
+        if (damagePending)
+        {
+            const auto handle = exec.run.handle;
+            ResolveDamage(body);
+            it = active.upper_bound(handle);
+            if (!active.contains(handle)) continue;
+        }
         if (status == ActionStatus::Running) continue;
         if (status != ActionStatus::Completed && status != ActionStatus::Cancelled) status = ActionStatus::Failed;
-        End(body, exec.run.handle, status, StatusName(status));
+        const auto handle = exec.run.handle;
+        End(body, handle, status, StatusName(status));
+        if (damagePending) { ResolveDamage(body); it = active.upper_bound(handle); }
     }
 }
 

@@ -119,4 +119,82 @@ inline void Check(toy::Application& app, character::CharacterData npc)
     actions.Flush(ctx);
     CHECK(consumed == 1);
 }
+
+struct Caster final : rt::Behavior
+{
+    void Lifecycle(rt::BehaviorContext& ctx, rt::Phase phase) override
+    {
+        if (phase == rt::Phase::Enter) ctx.Request("Test.Cast");
+    }
+};
+
+inline void CheckStates(toy::Application& app, character::CharacterData data,
+                        const std::filesystem::path& assets, const std::string& language)
+{
+    data.hp = 10;
+    data.actions = {"Test.Cast","ToyKit.Idle"};
+    Counters counts;
+    rt::CharacterRegistry registry;
+    registry.assets = assets;
+    auto spec = Spell(counts);
+    spec.policy.cancelOnDamage = true;
+    spec.policy.resumeOnPop = true;
+    registry.RegisterAction(spec);
+    registry.behaviors["Test.Caster"] = {{"Test.Cast"}, [](const auto&) {
+        return std::make_unique<Caster>();
+    }, "Scripts/Channel.lua"};
+    rt::StateGraph graph{data.stateGraph, "Cast",
+        {{"Cast", "Test.Caster", {}, {}, language}, {"Event", "ToyKit.Idle", {}, {}}}, {}};
+    rt::CharacterRuntime actor(&app, data, {}, nullptr, registry, &graph);
+    auto& actions = actor.Actions();
+    auto transition = [&](rt::Operation op, const char* state) {
+        actor.Request({op, state, "Test"});
+        actor.Update(.125f);
+    };
+    actor.Update(.125f);
+    transition(rt::Operation::Push, "Event");
+    actor.Update(1);
+    CHECK(actions.Active().size() == 1);
+    auto& run = actions.Active().begin()->second.run;
+    CHECK(run.status == Status::Suspended && run.elapsed == .125f);
+    transition(rt::Operation::Pop, "");
+    CHECK(run.status == Status::Running && run.elapsed == .25f);
+    actor.GetBody().TakeDamage(1);
+    CHECK(actions.Active().empty() && actions.History().back().reason == "Damage");
+    CHECK(counts.shots == 0);
+    transition(rt::Operation::Reset, "Cast");
+    transition(rt::Operation::Push, "Event");
+    transition(rt::Operation::Reset, "Cast");
+    CHECK(actions.History().back().reason == "Reset" && counts.ends == 2);
+    if (language == "Lua")
+    {
+        const auto id = actions.Active().begin()->first;
+        auto broken = registry;
+        broken.behaviors.at("Test.Caster").script = "Scripts/Absent.lua";
+        try { actor.ReloadScripts(broken, graph); CHECK(false); }
+        catch (const std::runtime_error& e) { CHECK(std::string(e.what()).find("Absent.lua") != std::string::npos); }
+        CHECK(actions.Active().contains(id));
+        actor.ReloadScripts(registry, graph);
+        CHECK(actions.History().back().reason == "Reload" && !actions.Active().contains(id));
+    }
+    actor.Update(.5f);
+    CHECK(counts.shots == 1 && actions.Active().empty());
+    transition(rt::Operation::Reset, "Cast");
+    actor.GetBody().TakeDamage(10);
+    CHECK(actions.Active().empty() && actions.History().back().reason == "Death");
+    actor.Update(1);
+    CHECK(counts.shots == 1 && counts.ends == counts.starts);
+
+    registry.actions.at("Test.Cast").policy.resumeOnPop = false;
+    rt::CharacterRuntime normal(&app, data, {}, nullptr, registry, &graph);
+    normal.Request({rt::Operation::Push, "Event"});
+    normal.Update(.25f);
+    CHECK(normal.Actions().Active().empty() && normal.Actions().History().back().reason == "Suspend");
+    normal.Request({rt::Operation::Reset, "Cast"});
+    normal.Update(.125f);
+    normal.Request({rt::Operation::Change, "Event"});
+    normal.Update(.125f);
+    CHECK(normal.Actions().History().back().reason == "Exit");
+    CHECK(counts.ends == counts.starts);
+}
 }

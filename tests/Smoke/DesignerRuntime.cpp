@@ -57,6 +57,9 @@ void CheckDesignerRuntime(toy::Application& app)
         CHECK(counts.shots == 1 && counts.ends == 2);
     }
     const auto toby = index.characters.at("Toby");
+    SaveScript(game.game / "Assets", "Scripts/Channel.lua",
+        R"(return {onEnter=function(self,ctx) self.handle=select(2,ctx:request("Test.Cast")) end})", nullptr);
+    for (auto language : {"C++","Lua"}) action_tests::CheckStates(app, toby, game.game / "Assets", language);
     const auto d = index.definitions.at("Receptionist");
     {
         auto npc = master;
