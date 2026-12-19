@@ -175,6 +175,7 @@ class CourierBehavior final : public runtime::Behavior
 
 void RunScene::ConfigureRuntime(runtime::Registry& registry)
 {
+    RegisterDelivery(registry, GetApp()->GetAssetManager()->ResolvePath(toy::Mount::Assets, {}));
     registry.behaviors.emplace("StarRelay.Courier", runtime::Registry::Entry{
         {"ToyKit.Move", "ToyKit.Jump", "StarRelay.Magnet"}, [] { return std::make_unique<CourierBehavior>(); }});
     registry.actions.emplace("StarRelay.Magnet", [this](Character&, const runtime::ActionRequest&) {

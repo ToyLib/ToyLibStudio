@@ -4,6 +4,7 @@
 #include "TestSupport.h"
 #include "../../Game/StarRelay/Scenes/RunScene.h"
 #include <iostream>
+#include "RelayDelivery.h"
 
 struct RelaySmoke final : toy::Application
 {
@@ -12,6 +13,8 @@ struct RelaySmoke final : toy::Application
     RelaySmoke() { toy::kit::StudioPaths::MountProject(*GetAssetManager(), "Game/StarRelay"); }
     void InitGame() override
     {
+        CheckRelayDelivery(*this);
+        GetActorManager()->Finalize();
         scene.Init({this});
         CHECK(!scene.LayoutBlocked() && scene.NPCs().contains("Master"));
         CHECK(scene.CheckScene().empty());

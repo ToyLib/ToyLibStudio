@@ -5,6 +5,8 @@
 
 namespace game_entry::StarRelay {
 
+void RegisterDelivery(toy::kit::runtime::Registry& registry, const std::filesystem::path& assets);
+
 class RunScene final : public toy::kit::IScene
 {
 public:

@@ -1,4 +1,5 @@
 #include "Camera/CameraManager.h"
+#include "KitCharacter/CharacterRuntime.h"
 #include "Utils/Log.h"
 #include "KitStudio/StudioPaths.h"
 #include "KitBehavior/PatrolBehavior.h"
@@ -201,6 +202,21 @@ void SceneCharacters::Refresh()
                 auto* app = mScene.GetApp();
                 const auto c = character::LoadForRole(*app, path, character::CharacterRole::NPC);
                 if (!c) return;
+                if (!c->behaviorId.empty())
+                {
+                    try
+                    {
+                        runtime::Registry registry;
+                        mScene.ConfigureRuntime(registry);
+                        AddNPC(item, std::make_unique<runtime::CharacterRuntime>(app, *c,
+                            AgentPlacement{item.position, item.rotation, item.scale}, Player(), std::move(registry)));
+                    }
+                    catch (const std::exception& e)
+                    {
+                        toy::LogError("NPC %s: %s", item.type.c_str(), e.what());
+                    }
+                    return;
+                }
                 if (item.patrolGroup.empty())
                 {
                     AddNPC(item, character::CreateNPC(*c, app, item.position, Player()));

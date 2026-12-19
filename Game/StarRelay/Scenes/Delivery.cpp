@@ -1,5 +1,6 @@
 #include "SceneChecks.h"
-#include "KitCharacter/NPCRegistry.h"
+#include "RunScene.h"
+#include "KitCharacter/CharacterRuntime.h"
 #include "KitGameplay/MovementUtil.h"
 #include "KitScript/LuaBehavior.h"
 #include <cmath>
@@ -29,53 +30,48 @@ LuaAPIRegistry WelcomeAPI()
     return api;
 }
 
-class Welcome final : public IBehavior
+class WelcomeBehavior final : public runtime::Behavior
 {
 public:
-    Welcome(const std::filesystem::path& assets, int idle)
-        : mScript(NPCScriptPath(assets, WelcomeScript), WelcomeAPI()), mIdle(idle) {}
+    explicit WelcomeBehavior(const std::filesystem::path& assets)
+        : script(assets / WelcomeScript, WelcomeAPI()) {}
 
-    std::string PrepareEnter() override { return mScript.PrepareEnter(); }
+    std::string PrepareEnter() override { return script.PrepareEnter(); }
 
-    void OnEnter(AgentContext& ctx) override
+    void Lifecycle(runtime::Context& ctx, runtime::Phase phase) override
     {
-        auto& body = ctx.Body();
-        body.PlayAnimation(mIdle);
-        mSeconds = 0;
-        if (!mScript.IsReady()) mScript.OnStart(body);
-        const auto result = mScript.Notify("onWelcome");
+        if (phase != runtime::Phase::Enter) return;
+        ctx.Request("ToyKit.Idle");
+        seconds = 0;
+        if (!script.IsReady()) script.OnStart(ctx.body);
+        const auto result = script.Notify("onWelcome");
         if (!result || !result->proceed) return;
-        if (const auto* request = std::any_cast<WelcomeRequest>(&result->game)) mSeconds = request->seconds;
+        if (const auto* request = std::any_cast<WelcomeRequest>(&result->game)) seconds = request->seconds;
     }
 
-    void OnUpdate(Prefab& body, float) override
+    void Tick(runtime::Context& ctx, float) override
     {
-        const auto* ctx = StateContext();
-        if (!ctx || ctx->Elapsed() >= mSeconds) return;
-        if (const auto* target = ctx->Target()) FaceTowardPointXZ(body, target->GetPosition());
+        if (ctx.elapsed < seconds) ctx.Request("ToyKit.FaceTarget");
     }
-
 private:
-    LuaBehavior mScript;
-    int mIdle;
-    float mSeconds = 0;
+    LuaBehavior script;
+    float seconds = 0;
 };
 
-// Designer だけを起動した場合も、キャラクターを読む前に登録する。
-const bool registered = [] {
-    auto& registry = CharacterStateRegistry::ForGame("StarRelay", CharacterRole::NPC);
-    registry.behaviors.Add("StarRelay.Welcome", {"星の配達人を出迎える。追跡時間は Welcome.lua で指定", {}, {"idle"},
-        [](const CharacterData& c, const auto&, const auto& assets) {
-            return std::make_unique<Welcome>(assets, c.motions.idle);
-        }});
-    registry.conditions.Add("StarRelay.InDeliveryRange", {"星を渡せる距離に配達人がいる", {}, [](const auto&) {
-        return [](const AgentContext& ctx) {
-            const auto* target = ctx.Target();
-            return target && NearXZ(ctx.Body().GetPosition(), target->GetPosition(), DeliveryRadius);
-        };
-    }});
-    WelcomeAPI().Publish("StarRelay");
-    return true;
-}();
+const bool published = [] { WelcomeAPI().Publish("StarRelay"); return true; }();
 } // namespace
+
+void RegisterDelivery(toy::kit::runtime::Registry& registry, const std::filesystem::path& assets)
+{
+    registry.behaviors.emplace("StarRelay.Welcome", runtime::Registry::Entry{
+        {"ToyKit.Idle", "ToyKit.FaceTarget"}, [assets] { return std::make_unique<WelcomeBehavior>(assets); }});
+    registry.conditions.emplace("StarRelay.InDeliveryRange", [](const runtime::Observation& info) {
+        return info.target && info.target->IsActive() &&
+               NearXZ(info.body.GetPosition(), info.target->GetPosition(), DeliveryRadius);
+    });
+    registry.conditions.emplace("StarRelay.LeftDeliveryRange", [](const runtime::Observation& info) {
+        return !info.target || !info.target->IsActive() ||
+               !NearXZ(info.body.GetPosition(), info.target->GetPosition(), 4.f);
+    });
+}
 } // namespace game_entry::StarRelay

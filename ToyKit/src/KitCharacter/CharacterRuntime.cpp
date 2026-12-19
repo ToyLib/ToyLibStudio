@@ -3,6 +3,7 @@
 #include "Utils/JsonHelper.h"
 #include <fstream>
 #include "Input/InputSystem.h"
+#include "KitGameplay/MovementUtil.h"
 #include <algorithm>
 
 namespace toy::kit::runtime {
@@ -101,6 +102,26 @@ CharacterRuntime::CharacterRuntime(Application* app, const character::CharacterD
             return true;
         });
     }
+    const int idle = data.role == character::CharacterRole::Player ? data.player.motions.idle : data.motions.idle;
+    registry.actions.emplace("ToyKit.Idle", [idle](Character& actor, const ActionRequest&) {
+        actor.PlayAnimation(idle);
+        return true;
+    });
+    registry.actions.emplace("ToyKit.FaceTarget", [](Character& actor, const ActionRequest& request) {
+        if (!request.target || !request.target->IsActive()) return false;
+        FaceTowardPointXZ(actor, request.target->GetPosition());
+        return true;
+    });
+    struct IdleBehavior final : Behavior
+    {
+        void Lifecycle(Context& ctx, Phase phase) override
+        {
+            if (phase == Phase::Enter || phase == Phase::Resume) ctx.Request("ToyKit.Idle");
+        }
+    };
+    registry.behaviors.emplace("ToyKit.Idle", Registry::Entry{{"ToyKit.Idle"}, [] {
+        return std::make_unique<IdleBehavior>();
+    }});
     const auto path = app->GetAssetManager()->ResolvePath(toy::Mount::Studio,
         "Behaviors/" + data.behaviorId + ".json");
     try
@@ -128,6 +149,7 @@ CharacterRuntime::CharacterRuntime(Application* app, const character::CharacterD
                 if (!controller.actions.contains(action)) throw std::runtime_error(id + ": missing action " + action);
             auto behavior = spec.create();
             if (!behavior) throw std::runtime_error("Cannot create " + name);
+            if (auto error = behavior->PrepareEnter(); !error.empty()) throw std::runtime_error(id + ": " + error);
             behaviors.emplace(id, std::move(behavior));
         }
         const std::map<std::string, Operation> operations{{"Change", Operation::Change}, {"Push", Operation::Push},

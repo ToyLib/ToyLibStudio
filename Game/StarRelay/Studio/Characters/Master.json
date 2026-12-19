@@ -1,10 +1,14 @@
 {
+  "actions": [
+    "ToyKit.Idle",
+    "ToyKit.FaceTarget"
+  ],
   "appearance": {
     "candidateTexture": "",
     "contour": 1.0,
+    "fitToGroundPlane": true,
     "font": "ToyKit/Font/rounded-mplus-1c-bold.ttf",
     "fontSize": 40,
-    "fitToGroundPlane": true,
     "lockedTexture": "",
     "nameColor": [
       1.0,
@@ -19,18 +23,7 @@
     "toon": false,
     "useSceneNameBoard": true
   },
-  "behavior": {
-    "initial": "Waiting",
-    "states": [
-      { "id": "Waiting", "behavior": "ToyKit.Idle" },
-      { "id": "Greeting", "behavior": "StarRelay.Welcome" }
-    ],
-    "transitions": [
-      { "from": "Waiting", "to": "Greeting", "condition": "StarRelay.InDeliveryRange" },
-      { "from": "Greeting", "to": "Waiting", "condition": "ToyKit.TargetBeyond", "args": { "distance": 4 } },
-      { "from": "Greeting", "to": "Waiting", "condition": "ToyKit.NoTarget" }
-    ]
-  },
+  "behavior": "Receptionist",
   "body": {
     "offset": [
       0.0,
@@ -43,23 +36,7 @@
       0.46000000834465027
     ]
   },
-  "chase": {
-    "loseDistance": 30.0,
-    "loseRangeMultiplier": 1.5,
-    "moveSpeed": 8.0,
-    "stopRange": 4.0
-  },
   "enableGroundPose": false,
-  "flee": {
-    "fleeDurationMax": 2.5,
-    "fleeDurationMin": 1.0,
-    "loseDistance": 30.0,
-    "moveSpeed": 6.0,
-    "observeDurationMax": 2.0,
-    "observeDurationMin": 0.5,
-    "resumeFleeDistance": 10.0,
-    "stopRange": 4.0
-  },
   "footstepSound": "",
   "footstepVolume": 1.0,
   "id": "Master",
@@ -83,13 +60,12 @@
   "name": " 師匠",
   "role": "NPC",
   "scale": 1.0,
-  "version": 10,
+  "version": 11,
   "vision": {
     "distance": 15.0,
     "fov": 60.0,
     "nearDistance": 4.0,
     "requireLOS": false
   },
-  "wanderRadius": 4.0,
   "yaw": 180.0
 }
