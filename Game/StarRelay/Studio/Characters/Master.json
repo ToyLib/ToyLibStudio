@@ -20,8 +20,16 @@
     "useSceneNameBoard": true
   },
   "behavior": {
-    "routine": "Idle",
-    "trigger": "None"
+    "initial": "Waiting",
+    "states": [
+      { "id": "Waiting", "behavior": "ToyKit.Idle" },
+      { "id": "Greeting", "behavior": "StarRelay.Welcome" }
+    ],
+    "transitions": [
+      { "from": "Waiting", "to": "Greeting", "condition": "StarRelay.InDeliveryRange" },
+      { "from": "Greeting", "to": "Waiting", "condition": "ToyKit.TargetBeyond", "args": { "distance": 4 } },
+      { "from": "Greeting", "to": "Waiting", "condition": "ToyKit.NoTarget" }
+    ]
   },
   "body": {
     "offset": [
@@ -75,7 +83,7 @@
   "name": " 師匠",
   "role": "NPC",
   "scale": 1.0,
-  "version": 9,
+  "version": 10,
   "vision": {
     "distance": 15.0,
     "fov": 60.0,

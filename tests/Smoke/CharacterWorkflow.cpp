@@ -8,6 +8,8 @@
 #include "../../tools/Studio/CharacterDesigner/PlayerTest.h"
 #include "../../tools/Studio/CharacterDesigner/BehaviorTest.h"
 #include "../../Game/OniTaiji/Scenes/FieldScene.h"
+#include "../../Game/StarRelay/Scenes/RunScene.h"
+#include "../../Game/StarRelay/Scenes/SceneChecks.h"
 #include <algorithm>
 #include <chrono>
 #include <fstream>
@@ -175,6 +177,57 @@ void CheckSharedModule(toy::Application& app, CharacterData npc, const Character
     CHECK(!near->ReloadPending());
 }
 
+bool Published(const char* game, const char* name)
+{
+    return std::ranges::any_of(LuaAPIRegistry::Published(game), [&](const auto& item) { return item.name == name; });
+}
+
+void CheckDelivery(toy::Application& app, const CharacterData& player)
+{
+    using namespace game_entry::StarRelay;
+    const auto assets = app.GetAssetManager()->ResolvePath(toy::Mount::Assets, {});
+    const auto& registry = CharacterStateRegistry::ForAssets(assets);
+    CHECK(registry.behaviors.Entries().contains("StarRelay.Welcome"));
+    CHECK(registry.conditions.Entries().contains("StarRelay.InDeliveryRange"));
+    CHECK(Published("StarRelay", "watchCourier") && !Published("StarRelay", "fireBall"));
+    const auto master = Open(relay, "Master");
+    {
+        // Designer のダミーだけで実行する。シーン・HUD・星の所持情報には依存しない。
+        BehaviorTest preview(app, master, Vector3(5, 0, 0), player);
+        auto& states = *preview.States();
+        auto tick = [&] { preview.Update(.016f); preview.Update(.016f); };
+        tick();
+        CHECK(states.Current() == "Waiting");
+        preview.MoveTarget(Vector3(DeliveryRadius, 0, 0));
+        tick();
+        CHECK(states.Current() == "Greeting" && states.History().back().reason == "StarRelay.InDeliveryRange");
+        CHECK(preview.Body().GetForward().x > .99f);
+        preview.MoveTarget(Vector3(0, 0, 2));
+        tick();
+        CHECK(preview.Body().GetForward().z > .99f);
+        for (int i = 0; i < 100; ++i) preview.Update(.016f);
+        preview.MoveTarget(Vector3(-2, 0, 0));
+        tick();
+        CHECK(preview.Body().GetForward().z > .99f);
+        preview.SetTargetPresent(false);
+        tick();
+        CHECK(states.Current() == "Waiting");
+        preview.SetTargetPresent(true);
+        tick();
+        CHECK(states.Current() == "Greeting" && preview.Body().GetForward().x < -.99f);
+        preview.MoveTarget(Vector3(-5, 0, 0));
+        tick();
+        CHECK(states.Current() == "Waiting");
+    }
+    app.GetActorManager()->Finalize();
+    RunScene scene;
+    scene.Init({&app});
+    CHECK(!scene.LayoutBlocked() && scene.NPCs().contains("Master"));
+    CHECK(scene.CheckScene().empty());
+    scene.Tick(.016f);
+    scene.Unload();
+}
+
 struct Workflow : toy::Application
 {
     struct Probe : toy::Actor
@@ -290,9 +343,16 @@ struct Workflow : toy::Application
             CHECK(!CharacterStateRegistry::ForAssets(GetAssetManager()->ResolvePath(toy::Mount::Assets, {}),
                 CharacterRole::Player).behaviors.Entries().contains("OniTaiji.Field"));
         }
+        const auto deliveryStart = Clock::now();
+        CheckDelivery(*this, Open(relay, "Toby"));
+        const auto deliveryTime = Clock::now() - deliveryStart;
         Switch(oni);
+        const auto& back = CharacterStateRegistry::ForAssets(GetAssetManager()->ResolvePath(toy::Mount::Assets, {}));
+        CHECK(!back.behaviors.Entries().contains("StarRelay.Welcome"));
+        CHECK(!back.conditions.Entries().contains("StarRelay.InDeliveryRange"));
+        CHECK(Published("OniTaiji", "fireBall") && !Published("OniTaiji", "watchCourier"));
         CHECK(CharacterJson(Open(oni, hero.id)) == CharacterJson(hero));
-        std::cout << "preview and project switch ms " << std::chrono::duration<double, std::milli>(Clock::now()-start).count() << '\n';
+        std::cout << "preview and project switch ms " << std::chrono::duration<double, std::milli>(Clock::now()-start-deliveryTime).count() << '\n';
         if (writing) return;
         TrialField field;
         const auto init = Clock::now();

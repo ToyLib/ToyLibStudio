@@ -1,6 +1,6 @@
 # Lua Behavior の振り返りと次の開発計画
 
-基準は Phase 8.7 の `ad7b1469`。[Phase 9.0 の検証記録](behavior-workflow-check.md)に自動テストの結果と画面での残確認をまとめた。Phase 9.1 で [API の利用範囲と技名の検証](lua-behavior.md) を実装した。Phase 9.2 で [テストの状態表示と停止・Step](designers/character.md) を共通化した。Phase 9.3 で共有モジュールの編集と復旧に対応した。Phase 10 以降は提案。最初の目標だった「Studio でキャラクターの行動を作り、ゲームで使う」は NPC と Player で一巡した。次の目標は、ゲーム側が公開した機能を、作者が C++ を読まずに選び、試し、失敗の原因まで追えること。
+基準は Phase 8.7 の `ad7b1469`。[Phase 9.0 の検証記録](behavior-workflow-check.md)に自動テストの結果と画面での残確認をまとめた。Phase 9.1 で [API の利用範囲と技名の検証](lua-behavior.md) を実装した。Phase 9.2 で [テストの状態表示と停止・Step](designers/character.md) を共通化した。Phase 9.3 で共有モジュールの編集と復旧に対応した。Phase 10 で [StarRelay の師匠](../../Game/StarRelay/README.md) に固有の行動、条件、Lua API を追加し、ゲーム切り替えを検証した。Phase 11 以降は提案。最初の目標だった「Studio でキャラクターの行動を作り、ゲームで使う」は NPC と Player で一巡した。次の目標は、ゲーム側が公開した機能を、作者が C++ を読まずに選び、試し、失敗の原因まで追えること。
 
 ## Agent、ステートマシン、Behavior の関係
 

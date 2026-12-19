@@ -19,7 +19,6 @@ namespace {
 constexpr float MagnetRadius = 6.f;
 constexpr float CollectRadius = 1.5f;
 constexpr float SpikeRadius = 1.45f;
-constexpr float DeliveryRadius = 3.5f;
 
 const Vector3 Gold(1.f, .83f, .16f);
 const Vector3 Mint(.24f, 1.f, .84f);
@@ -63,6 +62,7 @@ void RunScene::ValidateLayout(const SceneDesc& scene, SceneDiagnostics& report) 
     // 配置の検査に加え、ゲーム中にコードから読み込む素材もチェック対象にします。
     CheckRunLayout(scene, GetTerrainArea(), report);
     if (!NPCs().contains("Master")) report.BlockLayout("Master", "delivery NPC definition required");
+    report.Asset("StarRelay/Scenes/RunScene.cpp", "Welcome", WelcomeScript);
     report.Asset("StarRelay/Scenes/RunScene.cpp", "Menu", StandardUI::FontPath);
     report.Asset("StarRelay/Scenes/RunScene.cpp", "Pulse", std::string(toy::Mount::ToyKit) + "/" + PulseSound);
     report.Asset("StarRelay/Scenes/RunScene.cpp", "Hit", std::string(toy::Mount::ToyKit) + "/" + HitSound);

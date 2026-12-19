@@ -974,6 +974,8 @@ if(BUILD_TESTING)
 
     add_executable(GameplaySmoke EXCLUDE_FROM_ALL tests/Smoke/GameplaySmoke.cpp
         tests/Smoke/CharacterWorkflow.cpp
+        Game/StarRelay/Scenes/Delivery.cpp
+        Game/StarRelay/Scenes/RunScene.cpp
         tools/Studio/CharacterDesigner/Project.cpp
         Game/OniTaiji/Scenes/FieldScene.cpp
         tools/Studio/CharacterDesigner/BehaviorTest.cpp

@@ -1,7 +1,11 @@
 #include "TestSupport.h"
+#include "TestBody.h"
 #include "../../Game/StarRelay/Scenes/SceneChecks.h"
 #include "KitStudio/StudioPaths.h"
+#include "KitCharacter/NPCRegistry.h"
+#include "KitScript/LuaBehavior.h"
 #include "KitScene/IScene.h"
+#include <algorithm>
 #include <fstream>
 #include <filesystem>
 #include "Utils/JsonHelper.h"
@@ -9,6 +13,45 @@
 namespace tests {
 namespace {
 using namespace toy::kit;
+
+void DeliveryRegistration()
+{
+    using namespace toy::kit::character;
+    const auto game = std::filesystem::path(__FILE__).parent_path().parent_path().parent_path() / "Game/StarRelay";
+    const auto master = ReadCharacter(game / "Studio/Characters/Master.json");
+    const auto assets = game / "Assets";
+    const auto& registry = CharacterStateRegistry::ForAssets(assets);
+    CHECK(ValidateCharacterStates(master, assets, registry).empty());
+    const auto& api = LuaAPIRegistry::Published("StarRelay");
+    CHECK(std::ranges::any_of(api, [](const auto& item) {
+        return item.name == "watchCourier" && item.event == "onWelcome" &&
+            item.AvailableIn(LuaAPIRegistry::Scope::Notify) && !item.AvailableIn(LuaAPIRegistry::Scope::Player);
+    }));
+    CHECK(!CharacterStateRegistry::ForAssets(assets, CharacterRole::Player).behaviors.Entries().contains("StarRelay.Welcome"));
+
+    // 登録漏れを一つずつ再現し、作者が修正する ID を確認する。
+    CharacterStateRegistry missing;
+    auto rejects = [&](const std::string& id) {
+        try { ValidateCharacterStates(master, assets, missing); }
+        catch (const std::invalid_argument& e) { return std::string(e.what()).find(id) != std::string::npos; }
+        return false;
+    };
+    CHECK(rejects("StarRelay.Welcome"));
+    missing.behaviors.Add("StarRelay.Welcome", registry.behaviors.Get("StarRelay.Welcome"));
+    CHECK(rejects("StarRelay.InDeliveryRange"));
+
+    const auto& welcome = registry.behaviors.Get("StarRelay.Welcome");
+    auto withoutFiles = welcome.create(master, master.behavior.machine->states.at(1), game / "MissingAssets");
+    CHECK(withoutFiles->PrepareEnter().find("Welcome.lua") != std::string::npos);
+
+    // ゲーム API を渡さない環境では同じファイルでも呼び出せない。
+    toy::Application app;
+    Body body(app);
+    LuaBehavior unbound(assets / game_entry::StarRelay::WelcomeScript);
+    unbound.OnStart(body);
+    CHECK(unbound.IsReady() && !unbound.Notify("onWelcome"));
+    CHECK(unbound.LastError().find("watchCourier") != std::string::npos);
+}
 
 void SceneChecks()
 {
@@ -75,6 +118,7 @@ void SceneChecks()
 
 void RunStarRelayTests()
 {
+    DeliveryRegistration();
     SceneChecks();
 }
 } // namespace tests
