@@ -267,3 +267,7 @@ Character Designer 内で Behavior Designer に切り替える。ゲーム選択
 ## Phase 14.6
 
 [Behavior Designer の独立ウィンドウ（案 A）](behavior-window.md)
+
+## Phase 14.7
+
+[Behavior Designer の編集画面を簡素化](behavior-simple.md)
