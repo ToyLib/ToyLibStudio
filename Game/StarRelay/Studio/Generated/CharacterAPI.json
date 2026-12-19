@@ -19,6 +19,40 @@
     {
       "cancelOnDamage": false,
       "channels": [],
+      "description": "対象を警戒する",
+      "duration": 0.0,
+      "id": "ToyKit.Alert",
+      "interruptible": true,
+      "ongoing": false,
+      "playerOnly": false,
+      "priority": 0,
+      "provider": "ToyKit",
+      "requiresInput": false,
+      "resumeOnPop": false,
+      "service": "",
+      "walkOffset": false
+    },
+    {
+      "cancelOnDamage": false,
+      "channels": [
+        "Movement"
+      ],
+      "description": "近接攻撃の間合いまで追う",
+      "duration": 0.0,
+      "id": "ToyKit.Chase",
+      "interruptible": true,
+      "ongoing": false,
+      "playerOnly": false,
+      "priority": 0,
+      "provider": "ToyKit",
+      "requiresInput": false,
+      "resumeOnPop": false,
+      "service": "",
+      "walkOffset": false
+    },
+    {
+      "cancelOnDamage": false,
+      "channels": [],
       "description": "対象の方向を向く",
       "duration": 0.0,
       "id": "ToyKit.FaceTarget",
@@ -85,6 +119,25 @@
       "walkOffset": false
     },
     {
+      "cancelOnDamage": true,
+      "channels": [
+        "Movement",
+        "UpperBody"
+      ],
+      "description": "間合いと踏み込みを確認して攻撃",
+      "duration": 0.0,
+      "id": "ToyKit.Melee",
+      "interruptible": false,
+      "ongoing": true,
+      "playerOnly": false,
+      "priority": 1,
+      "provider": "ToyKit",
+      "requiresInput": false,
+      "resumeOnPop": false,
+      "service": "",
+      "walkOffset": false
+    },
+    {
       "cancelOnDamage": false,
       "channels": [
         "Movement"
@@ -105,6 +158,22 @@
     {
       "cancelOnDamage": false,
       "channels": [],
+      "description": "対象に向き直り様子を見る",
+      "duration": 0.0,
+      "id": "ToyKit.Observe",
+      "interruptible": true,
+      "ongoing": false,
+      "playerOnly": false,
+      "priority": 0,
+      "provider": "ToyKit",
+      "requiresInput": false,
+      "resumeOnPop": false,
+      "service": "",
+      "walkOffset": false
+    },
+    {
+      "cancelOnDamage": false,
+      "channels": [],
       "description": "配置した経路を巡回する",
       "duration": 0.0,
       "id": "ToyKit.Patrol",
@@ -117,6 +186,60 @@
       "resumeOnPop": false,
       "service": "Patrol",
       "walkOffset": false
+    },
+    {
+      "cancelOnDamage": false,
+      "channels": [
+        "Movement"
+      ],
+      "description": "戦闘対象から離脱する",
+      "duration": 0.0,
+      "id": "ToyKit.Retreat",
+      "interruptible": true,
+      "ongoing": false,
+      "playerOnly": false,
+      "priority": 0,
+      "provider": "ToyKit",
+      "requiresInput": false,
+      "resumeOnPop": false,
+      "service": "",
+      "walkOffset": false
+    },
+    {
+      "cancelOnDamage": false,
+      "channels": [
+        "Movement"
+      ],
+      "description": "出現地点に戻る",
+      "duration": 0.0,
+      "id": "ToyKit.ReturnHome",
+      "interruptible": true,
+      "ongoing": false,
+      "playerOnly": false,
+      "priority": 0,
+      "provider": "ToyKit",
+      "requiresInput": false,
+      "resumeOnPop": false,
+      "service": "",
+      "walkOffset": false
+    },
+    {
+      "cancelOnDamage": false,
+      "channels": [
+        "Movement"
+      ],
+      "description": "対象の周りを横移動する (x の符号が左右)",
+      "duration": 0.0,
+      "id": "ToyKit.Strafe",
+      "interruptible": true,
+      "ongoing": false,
+      "playerOnly": false,
+      "priority": 0,
+      "provider": "ToyKit",
+      "requiresInput": false,
+      "resumeOnPop": false,
+      "service": "",
+      "walkOffset": true
     },
     {
       "cancelOnDamage": false,
@@ -176,9 +299,13 @@
     "StarRelay.InDeliveryRange",
     "StarRelay.LeftDeliveryRange",
     "ToyKit.AfterDelay",
+    "ToyKit.AtHome",
+    "ToyKit.Attacked",
     "ToyKit.Defeated",
     "ToyKit.Dialogue",
-    "ToyKit.DialogueEnded"
+    "ToyKit.DialogueEnded",
+    "ToyKit.TargetLost",
+    "ToyKit.TargetSeen"
   ],
   "game": "StarRelay",
   "hooks": [

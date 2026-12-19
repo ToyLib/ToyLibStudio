@@ -33,7 +33,7 @@ public:
 private:
     std::unique_ptr<toy::kit::Character> mTarget;
     std::unique_ptr<toy::kit::Character> mDummy;
-    std::unique_ptr<toy::kit::Agent<toy::kit::Character>> mFighter;
+    std::unique_ptr<toy::kit::TypedAgent<toy::kit::Character>> mFighter;
     std::unique_ptr<toy::kit::IAgent> mNPC;
     toy::kit::LuaBehavior* Script() const;
     int mHits = 0;

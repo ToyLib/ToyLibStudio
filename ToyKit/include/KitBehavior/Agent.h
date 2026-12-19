@@ -8,6 +8,15 @@
 
 namespace toy::kit {
 
+// Shared by the legacy Agent and CharacterRuntime at factory and spawn boundaries.
+template<class TPrefab>
+class TypedAgent : public IAgent
+{
+public:
+    virtual TPrefab& GetBody() override = 0;
+    virtual const TPrefab& GetBody() const override = 0;
+};
+
 // OnStart で初期位置を参照する行動には、生成時にこの配置を渡す。
 struct AgentPlacement
 {
@@ -25,7 +34,7 @@ struct AgentPlacement
 //  IBehavior 側で済ませておく（例: ChaseBehavior::SetTarget）。
 //=============================================================================
 template<class TPrefab>
-class Agent : public IAgent
+class Agent : public TypedAgent<TPrefab>
 {
 public:
     template<class... Args>

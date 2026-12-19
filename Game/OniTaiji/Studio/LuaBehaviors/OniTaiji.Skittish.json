@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "id": "OniTaiji.Skittish",
+  "script": "Scripts/Skittish.lua",
+  "requiredActions": [
+    "ToyKit.Idle",
+    "ToyKit.WalkToOffset",
+    "ToyKit.Alert",
+    "ToyKit.Flee",
+    "ToyKit.ReturnHome",
+    "ToyKit.Observe"
+  ],
+  "defaults": {
+    "radius": 3,
+    "safeDistance": 15
+  }
+}

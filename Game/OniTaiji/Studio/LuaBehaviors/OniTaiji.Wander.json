@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "id": "OniTaiji.Wander",
+  "script": "Scripts/Wander.lua",
+  "requiredActions": [
+    "ToyKit.Idle",
+    "ToyKit.WalkToOffset"
+  ],
+  "defaults": {
+    "radius": 4
+  }
+}

@@ -17,7 +17,7 @@ std::optional<CharacterData> LoadForRole(toy::Application& app, const std::files
 
 // 生成する本体の型をシーン側で固定しなくて済むよう、NPC は IAgent 経由で受け取る。
 using NPCFactory = std::function<std::unique_ptr<IAgent>(toy::Application*, const Vector3&, Prefab*)>;
-using EnemyFactory = std::function<std::unique_ptr<Agent<Character>>(toy::Application*, const Vector3&, toy::kit::Prefab*)>;
+using EnemyFactory = std::function<std::unique_ptr<TypedAgent<Character>>(toy::Application*, const Vector3&, toy::kit::Prefab*)>;
 using CompanionFactory = std::function<std::unique_ptr<Agent<Character>>(toy::Application*, const Vector3&, Prefab&)>;
 CompanionFactory MakeCompanionFactory(std::filesystem::path path);
 NPCFactory MakeNPCFactory(std::filesystem::path path);
@@ -46,6 +46,7 @@ toy::kit::CharacterDesc MakeCharacterDesc(const CharacterData& c);
 
 // 非戦闘 NPC は戦闘設定を使わない。
 CharacterDesc MakeNPCDesc(const CharacterData& c);
+CharacterDesc MakeEnemyDesc(const CharacterData& c, EnemyTargeting targeting);
 
 // 生成前に足音などの身体設定を調整できる。引数への参照は呼び出し中だけ有効。
 using PlayerBehaviorFactory = std::function<std::unique_ptr<toy::kit::IBehavior>(
@@ -71,7 +72,7 @@ using EnemyBehaviorFactory = std::function<std::unique_ptr<toy::kit::IBehavior>(
     const CombatBehaviorDesc&, toy::kit::Prefab*)>;
 
 // Roleに応じた生成関数の選択は呼び出し側で行う。
-std::unique_ptr<Agent<Character>> CreateEnemy(const CharacterData& c, toy::Application* app,
+std::unique_ptr<TypedAgent<Character>> CreateEnemy(const CharacterData& c, toy::Application* app,
                                    const Vector3& pos, toy::kit::Prefab* target,
                                    const EnemyBehaviorFactory& factory = {});
 // v10 は登録された状態構成を使用。明示的に Routine を渡すオーバーロードは単一行動。

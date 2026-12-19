@@ -508,9 +508,10 @@ struct CharacterDesigner::Workspace
         {
             for (auto role : {CharacterRole::None, CharacterRole::Player, CharacterRole::NPC, CharacterRole::Enemy, CharacterRole::Companion})
             {
-                if (!c.stateGraph.empty() && role != CharacterRole::NPC && role != CharacterRole::Player) continue;
+                if (!c.stateGraph.empty() && role != CharacterRole::NPC && role != CharacterRole::Player && role != CharacterRole::Enemy) continue;
                 if (!ImGui::Selectable(RoleNames[static_cast<int>(role)], role == c.role)) continue;
                 c.role = role;
+                if (role == CharacterRole::Enemy && !c.stateGraph.empty()) c.hasCombat = true;
                 if (role == CharacterRole::Companion)
                 {
                     c.hasCombat = true;
@@ -525,7 +526,7 @@ struct CharacterDesigner::Workspace
             ImGui::EndCombo();
         }
         ImGui::EndDisabled();
-        ImGui::BeginDisabled(c.role == CharacterRole::Companion || (c.role == CharacterRole::Enemy && c.behavior.machine));
+        ImGui::BeginDisabled(c.role == CharacterRole::Companion || (c.role == CharacterRole::Enemy && (c.behavior.machine || !c.stateGraph.empty())));
         ImGui::Checkbox("Combat stats", &c.hasCombat);
         ImGui::EndDisabled();
         ImGui::SetItemTooltip("HP、攻撃力、攻撃判定、戦闘の性格を持たせます。\n戦わない NPC はオフにします。");
@@ -978,6 +979,13 @@ struct CharacterDesigner::Workspace
         {
             if (IsPlayer()) parameters::Player(character);
             if (character.hasCombat) parameters::Stats(character);
+            if (std::ranges::find(character.actions, "ToyKit.Flee") != character.actions.end())
+                parameters::Flee(character.behavior);
+            if (character.role == toy::kit::character::CharacterRole::Enemy)
+            {
+                if (ImGui::CollapsingHeader("Targeting")) parameters::Targeting(character.behavior);
+                if (ImGui::CollapsingHeader("Combat")) parameters::Combat(character.behavior);
+            }
             Assignment();
             return;
         }

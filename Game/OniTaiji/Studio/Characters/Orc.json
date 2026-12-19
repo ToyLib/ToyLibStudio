@@ -19,10 +19,16 @@
     "toon": false,
     "useSceneNameBoard": true
   },
-  "behavior": {
-    "routine": "Idle",
-    "trigger": "OnSight"
-  },
+  "stateGraph": "Guard",
+  "actions": [
+    "ToyKit.Idle",
+    "ToyKit.Chase",
+    "ToyKit.Melee",
+    "ToyKit.Retreat",
+    "ToyKit.Observe",
+    "ToyKit.Strafe",
+    "ToyKit.ReturnHome"
+  ],
   "body": {
     "offset": [
       0.0,
@@ -76,21 +82,18 @@
     "style": "Custom"
   },
   "enableGroundPose": false,
-  "flee": {
-    "fleeDurationMax": 2.5,
-    "fleeDurationMin": 1.0,
-    "loseDistance": 30.0,
-    "moveSpeed": 6.0,
-    "observeDurationMax": 2.0,
-    "observeDurationMin": 0.5,
-    "resumeFleeDistance": 10.0,
-    "stopRange": 4.0
-  },
   "footstepSound": "",
   "footstepVolume": 1.0,
   "id": "Orc",
   "markers": [
-    { "id": "Camera", "position": [0, 2.45, 0] }
+    {
+      "id": "Camera",
+      "position": [
+        0,
+        2.45,
+        0
+      ]
+    }
   ],
   "model": "ToyKit/Models/Monsters/Big/Orc.gltf",
   "motions": {
@@ -115,13 +118,12 @@
     "policy": "Nearest",
     "switchCooldownSec": 1.5
   },
-  "version": 9,
+  "version": 12,
   "vision": {
     "distance": 15.0,
     "fov": 90.0,
     "nearDistance": 4.0,
     "requireLOS": false
   },
-  "wanderRadius": 4.0,
   "yaw": 180.0
 }

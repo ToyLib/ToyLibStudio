@@ -201,6 +201,14 @@ class BehaviorDesigner
         ImGui::TextUnformatted("onEnter / onSuspend / onResume / onExit (ctx)");
         ImGui::TextUnformatted("onInput(ctx, input)   onTick(ctx, dt)   input:pressed(button)");
         ImGui::TextUnformatted("ctx:elapsed()   ctx:param(key)   ctx:actions()   ctx:describe(id)");
+        ImGui::TextUnformatted("ctx:distance()   ctx:canSee()   ctx:offsetDistance([x, z])   ctx:trait(key)");
+        if (ImGui::TreeNode("Character traits"))
+        {
+            ImGui::TextUnformatted("hasPatrol (0/1)   healthRatio, meleeReach (Enemy)");
+            for (auto& p : toy::kit::character::FleeParameters) ImGui::BulletText("flee.%s", p.key);
+            for (auto& p : toy::kit::character::CombatParameters) ImGui::BulletText("combat.%s (Enemy)", p.key);
+            ImGui::TreePop();
+        }
         ImGui::TextUnformatted("ctx:request(id [, input]) -> result, handle (継続時のみ)");
         ImGui::TextUnformatted("ctx:status(handle) -> status, elapsed, reason   ctx:cancel(handle) -> bool");
         ImGui::InputText("Search", &filter);

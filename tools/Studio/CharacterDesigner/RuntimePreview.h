@@ -43,6 +43,12 @@ public:
             desc.colliderFlags = toy::C_FOOT | toy::C_HURTBOX | toy::C_ENEMY_TEAM;
             desc.enableAttackCollider = false;
         }
+        if (c.role == CharacterRole::Enemy || c.role == CharacterRole::NPC)
+        {
+            desc = MakeCharacterDesc(other);
+            desc.colliderFlags = toy::C_FOOT | toy::C_BODY | toy::C_PLAYER_TEAM;
+            desc.enableAttackCollider = false;
+        }
         target = std::make_unique<toy::kit::Character>(&app, desc);
         target->SetPosition(position);
         target->PlayAnimation(other.role == CharacterRole::Player ? other.player.motions.idle : other.motions.idle);

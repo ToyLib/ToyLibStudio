@@ -109,6 +109,13 @@ class LuaStateBehavior final : public Behavior
         else lua_pushnumber(L, GetDistanceXZ(ctx.body, target->GetPosition()));
         return 1;
     }
+    static int OffsetDistance(lua_State* L)
+    {
+        const auto& ctx = *Get(L).context;
+        const auto goal = ctx.home + Vector3(float(luaL_optnumber(L, 2, 0)), 0, float(luaL_optnumber(L, 3, 0)));
+        lua_pushnumber(L, GetDistanceXZ(ctx.body, goal));
+        return 1;
+    }
     static int Visible(lua_State* L)
     {
         const auto& ctx = *Get(L).context;
@@ -208,7 +215,7 @@ public:
             lua_pop(L, 1);
         }
         static const luaL_Reg methods[]{{"request", Request}, {"status", Status}, {"cancel", Cancel}, {"param", Param}, {"actions", Actions},
-            {"trait", Trait}, {"distance", Distance}, {"canSee", Visible},
+            {"trait", Trait}, {"distance", Distance}, {"canSee", Visible}, {"offsetDistance", OffsetDistance},
             {"describe", Describe}, {"elapsed", [](lua_State* s) {
                 lua_pushnumber(s, Get(s).context->Elapsed()); return 1;
             }}, {nullptr, nullptr}};

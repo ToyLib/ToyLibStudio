@@ -80,6 +80,7 @@ void CharacterRegistry::Standard(const character::CharacterData& data)
 {
     if (standardInstalled) return;
     standardInstalled = true;
+    if (data.role == character::CharacterRole::Enemy) EnemyActions(data);
     if (data.role == character::CharacterRole::Player)
     {
         const auto motions = data.player.motions;
@@ -145,9 +146,11 @@ void CharacterRegistry::Standard(const character::CharacterData& data)
 }
 
 CharacterRuntime::CharacterRuntime(Application* app, const character::CharacterData& data,
-                                   const AgentPlacement& placement, Prefab* target, CharacterRegistry registry, const StateGraph* draft)
+                                   const AgentPlacement& placement, Prefab* target, CharacterRegistry registry, const StateGraph* draft, character::EnemyTargeting targeting)
     : body(app, data.role == character::CharacterRole::Player ? character::MakePlayerDesc(data)
-                                                             : character::MakeNPCDesc(data)),
+                                                             : data.role == character::CharacterRole::Enemy
+                                                                 ? character::MakeEnemyDesc(data, targeting)
+                                                                 : character::MakeNPCDesc(data)),
       context{body, target ? target->GetTargetHandle() : TargetHandle{}, controller}
 {
     if (registry.offline) throw std::invalid_argument("Game implementation not linked");
@@ -159,6 +162,7 @@ CharacterRuntime::CharacterRuntime(Application* app, const character::CharacterD
         context.traits[std::string("flee.") + p.key] = data.behavior.flee.*p.member;
     context.traits["hasPatrol"] = registry.services.contains("Patrol") ? 1.f : 0.f;
     context.home = placement.position;
+    if (data.role == character::CharacterRole::Enemy) ConfigureEnemy(data, targeting, target);
     body.SetPosition(placement.position);
     body.SetRotation(placement.rotation);
     if (placement.scale) body.SetScale(*placement.scale);
@@ -261,12 +265,18 @@ void CharacterRuntime::Advance(float dt, bool runAgent)
     if (!body.IsActive()) { controller.Stop(body, "Inactive"); return; }
     // A lethal hit ends the actions but must not suppress the Agent's death Reset.
     if (body.IsDefeated()) controller.Stop(body, "Death");
+    if (sense && !body.IsDefeated())
+    {
+        if (!body.IsMovable() || body.IsPlayingAnimationOnce()) return;
+        sense(dt);
+    }
     std::optional<Transition> request;
     if (runAgent)
     {
         const auto delay = context.parameters.find("delay");
         request = agent.Decide(machine.Current(), {body, context.target.Resolve(), machine.Elapsed(),
-                               delay == context.parameters.end() ? 3.f : delay->second, dialogue, !controller.Active().empty()});
+                               delay == context.parameters.end() ? 3.f : delay->second, dialogue, !controller.Active().empty(), attacked, context.home});
+        attacked = false;
     }
     if (pending && (!request || request->operation != Operation::Reset)) request = std::move(pending);
     pending.reset();

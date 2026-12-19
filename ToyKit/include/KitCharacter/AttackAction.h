@@ -28,17 +28,20 @@ struct AttackSpec
     AttackTiming timing;
     bool targetRequired = false;
     AnimFlags flags = AnimFlags::None;
+    bool useContextTarget = false;
 };
 
 class AttackAction : public ActionInstance
 {
 public:
     explicit AttackAction(AttackSpec spec) : attack(spec) {}
-    bool TryStart(Character& body, const ActionRequest&) final
+    bool TryStart(Character& body, const ActionRequest& request) final
     {
         if (!body.IsMovable() || body.IsDefeated()) return false;
         if (attack.targetRequired && !body.TryLockOnTarget()) return false;
-        if (!Begin(body)) return false;
+        const auto* target = attack.useContextTarget && request.target ? request.target->GetBodyCollider() : nullptr;
+        if (attack.useContextTarget && !target) return false;
+        if (!Begin(body, target)) return false;
         // Actor notifications only mark the frame. Spawn effects on the runtime update.
         activation = body.OnAttackActive().Subscribe([this](const AttackActiveEvent& e) {
             if (e.clipIndex == attack.clip) pending = true;
@@ -71,9 +74,9 @@ public:
         return {};
     }
 protected:
-    virtual bool Begin(Character& body)
+    virtual bool Begin(Character& body, const ColliderComponent* target)
     {
-        return body.PlayAttack(attack.clip, attack.idle, attack.timing, attack.flags);
+        return body.PlayAttack(attack.clip, attack.idle, attack.timing, attack.flags, target);
     }
     virtual void OnStarted(Character&) {}
     virtual void OnActivate(Character&) {}
@@ -89,9 +92,9 @@ public:
     MagicAction(AttackSpec spec, AbilityResource& resource, float cost, float cooldown)
         : AttackAction(spec), resource(resource), cost(cost), seconds(cooldown) {}
 private:
-    bool Begin(Character& body) final
+    bool Begin(Character& body, const ColliderComponent* target) final
     {
-        return resource.TryUse(cost, seconds, [&] { return AttackAction::Begin(body); });
+        return resource.TryUse(cost, seconds, [&] { return AttackAction::Begin(body, target); });
     }
     AbilityResource& resource;
     float cost, seconds;

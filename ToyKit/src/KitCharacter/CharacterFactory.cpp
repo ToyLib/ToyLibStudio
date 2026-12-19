@@ -225,13 +225,19 @@ CombatBehaviorDesc MakeCombatBehaviorDesc(const CharacterData& c, RoutineData se
 //  本体の所属と視界を設定してから行動を組み合わせる。
 //  独自の生成関数を使う場合は、追跡対象の設定もその関数に任せる。
 //=============================================================================
-static std::unique_ptr<Agent<Character>> CreateEnemyImpl(const CharacterData& c, const RoutineData& settings,
-                                              toy::Application* app, const Vector3& pos, toy::kit::Prefab* target,
-                                              const EnemyBehaviorFactory& factory, EnemyTargeting targeting)
+CharacterDesc MakeEnemyDesc(const CharacterData& c, EnemyTargeting targeting)
 {
     auto body = MakeCharacterDesc(c);
     ConfigureAIBody(body, EnemyVisionFilter(targeting));
     body.colliderFlags |= toy::C_HURTBOX | toy::C_ENEMY_TEAM;
+    return body;
+}
+
+static std::unique_ptr<Agent<Character>> CreateEnemyImpl(const CharacterData& c, const RoutineData& settings,
+                                              toy::Application* app, const Vector3& pos, toy::kit::Prefab* target,
+                                              const EnemyBehaviorFactory& factory, EnemyTargeting targeting)
+{
+    auto body = MakeEnemyDesc(c, targeting);
     if (c.behavior.machine && !factory)
         return MakeFighterAgent(c, app, pos, body, target, targeting);
     const auto ai = MakeCombatBehaviorDesc(c, settings);
@@ -258,19 +264,34 @@ static std::unique_ptr<Agent<Character>> CreateEnemyImpl(const CharacterData& c,
     return MakeCombatAgent(app, pos, body, ai.motions, std::move(behavior));
 }
 
+static std::unique_ptr<TypedAgent<Character>> MakeEnemy(const CharacterData& c, toy::Application* app,
+    const Vector3& pos, Prefab* target, const EnemyBehaviorFactory& factory, EnemyTargeting targeting)
+{
+    if (c.stateGraph.empty() || factory)
+        return CreateEnemyImpl(c, c.behavior.standard, app, pos, target, factory, targeting);
+    auto registry = runtime::CharacterRegistry::ForProject(StudioPaths::Base(*app->GetAssetManager()), c);
+    return std::make_unique<runtime::CharacterRuntime>(app, c, AgentPlacement{pos}, target,
+                                                        std::move(registry), nullptr, targeting);
+}
+
 EnemyFactory MakeEnemyFactory(std::filesystem::path path, EnemyTargeting targeting)
 {
     return [path = std::move(path), targeting](toy::Application* app, const Vector3& pos, Prefab* target) {
         auto c = LoadForRole(*app, path, CharacterRole::Enemy);
-        return c ? CreateEnemyImpl(*c, c->behavior.standard, app, pos, target, {}, targeting) : nullptr;
+        try { return c ? MakeEnemy(*c, app, pos, target, {}, targeting) : nullptr; }
+        catch (const std::exception& e)
+        {
+            toy::LogError("[Enemy] %s: %s", path.string().c_str(), e.what());
+            return std::unique_ptr<TypedAgent<Character>>{};
+        }
     };
 }
 
-std::unique_ptr<Agent<Character>> CreateEnemy(const CharacterData& c, toy::Application* app,
+std::unique_ptr<TypedAgent<Character>> CreateEnemy(const CharacterData& c, toy::Application* app,
                                    const Vector3& pos, toy::kit::Prefab* target,
                                    const EnemyBehaviorFactory& factory)
 {
-    return CreateEnemyImpl(c, c.behavior.standard, app, pos, target, factory, EnemyTargeting::Fixed);
+    return MakeEnemy(c, app, pos, target, factory, EnemyTargeting::Fixed);
 }
 
 std::unique_ptr<Agent<Character>> CreateEnemy(const CharacterData& c, const RoutineData& settings, toy::Application* app,

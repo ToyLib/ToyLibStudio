@@ -1,0 +1,59 @@
+{
+  "version": 1,
+  "id": "Guard",
+  "initial": "Idle",
+  "states": [
+    {
+      "id": "Idle",
+      "behavior": "OniTaiji.Guard",
+      "implementation": "Lua"
+    },
+    {
+      "id": "Battle",
+      "behavior": "OniTaiji.EnemyBattle",
+      "implementation": "Lua"
+    },
+    {
+      "id": "Return",
+      "behavior": "OniTaiji.Return",
+      "implementation": "Lua"
+    },
+    {
+      "id": "Dead",
+      "behavior": "ToyKit.Inactive",
+      "implementation": "C++"
+    }
+  ],
+  "transitions": [
+    {
+      "condition": "ToyKit.Defeated",
+      "operation": "Reset",
+      "from": "*",
+      "to": "Dead"
+    },
+    {
+      "condition": "ToyKit.Attacked",
+      "operation": "Change",
+      "from": "Idle",
+      "to": "Battle"
+    },
+    {
+      "condition": "ToyKit.TargetSeen",
+      "operation": "Change",
+      "from": "Idle",
+      "to": "Battle"
+    },
+    {
+      "condition": "ToyKit.TargetLost",
+      "operation": "Change",
+      "from": "Battle",
+      "to": "Return"
+    },
+    {
+      "condition": "ToyKit.AtHome",
+      "operation": "Change",
+      "from": "Return",
+      "to": "Idle"
+    }
+  ]
+}

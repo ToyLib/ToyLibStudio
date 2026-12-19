@@ -16,8 +16,8 @@ struct SceneCharacters::Active
 {
     std::vector<std::unique_ptr<IAgent>> npcs;
     std::vector<std::unique_ptr<Agent<Character>>> companions;
-    std::vector<Spawner<Agent<Character>>> spawners;
-    SpawnGroup<Agent<Character>> enemies{{
+    std::vector<Spawner<TypedAgent<Character>>> spawners;
+    SpawnGroup<TypedAgent<Character>> enemies{{
         .spawnFadeSec = 0.5f, .despawnDelaySec = 0.5f, .despawnFadeSec = 1.5f
     }};
 };
@@ -298,7 +298,7 @@ void SceneCharacters::SpawnEnemies(SpawnerDesc desc, character::EnemyFactory cre
         {
             if (!create)
             {
-                return std::unique_ptr<Agent<Character>>{};
+                return std::unique_ptr<TypedAgent<Character>>{};
             }
             if (onTop)
             {

@@ -18,7 +18,7 @@
 | [`KitBehavior/Actions/ReturnAction.h`](../../../ToyKit/include/KitBehavior/Actions/ReturnAction.h) | `ReturnAction` | 直接 |
 | [`KitBehavior/Actions/StrafeAction.h`](../../../ToyKit/include/KitBehavior/Actions/StrafeAction.h) | `StrafeAction` | 直接 |
 | [`KitBehavior/Actions/WanderAction.h`](../../../ToyKit/include/KitBehavior/Actions/WanderAction.h) | `WanderAction` | 直接 |
-| [`KitBehavior/Agent.h`](../../../ToyKit/include/KitBehavior/Agent.h) | `AgentPlacement`, `Agent` | 直接 |
+| [`KitBehavior/Agent.h`](../../../ToyKit/include/KitBehavior/Agent.h) | `TypedAgent`, `AgentPlacement`, `Agent` | 直接 |
 | [`KitBehavior/AgentStates.h`](../../../ToyKit/include/KitBehavior/AgentStates.h) | `AgentContext`, `AgentStateBuilder`, `AgentTransition`, `AgentStates` | 個別 |
 | [`KitBehavior/ChaseBehavior.h`](../../../ToyKit/include/KitBehavior/ChaseBehavior.h) | `ChaseState`, `ChaseBehavior` | 直接 |
 | [`KitBehavior/ChaseBehaviorDesc.h`](../../../ToyKit/include/KitBehavior/ChaseBehaviorDesc.h) | `ChaseBehaviorDesc` | 直接 |

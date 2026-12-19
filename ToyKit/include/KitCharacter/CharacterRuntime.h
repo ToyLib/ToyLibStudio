@@ -56,6 +56,8 @@ struct Observation
     float delay = 3.f;
     bool dialogue = false;
     bool actionRunning = false;
+    bool attacked = false;
+    Vector3 home = Vector3::Zero;
 };
 
 using Condition = std::function<bool(const Observation&)>;
@@ -286,17 +288,19 @@ struct CharacterRegistry
     void LoadScripts(const std::filesystem::path& root);
     std::unique_ptr<Behavior> Create(const character::StateDefinition& row, const std::string& actor) const;
     void Standard(const character::CharacterData& data);
+    void EnemyActions(const character::CharacterData& data);
     void Validate(const character::CharacterData& data, const StateGraph& definition) const;
     std::map<std::string, BehaviorSpec> behaviors;
     std::map<std::string, Condition> conditions;
     std::map<std::string, ActionSpec> actions;
 };
 
-class CharacterRuntime final : public IAgent
+class CharacterRuntime final : public TypedAgent<Character>
 {
 public:
     CharacterRuntime(Application* app, const character::CharacterData& data, const AgentPlacement& placement,
-                     Prefab* target, CharacterRegistry registry, const StateGraph* draft = nullptr);
+                     Prefab* target, CharacterRegistry registry, const StateGraph* draft = nullptr,
+                     character::EnemyTargeting targeting = character::EnemyTargeting::Fixed);
     ~CharacterRuntime() override { Stop(); }
     void Update(float dt) override { Advance(dt, true); }
     void Advance(float dt, bool runAgent);
@@ -325,6 +329,9 @@ private:
     void Select(const std::string& id);
     Character body;
     CharacterRegistry::Resident resident;
+    void ConfigureEnemy(const character::CharacterData& data, character::EnemyTargeting targeting, Prefab* player);
+    std::function<void(float)> sense;
+    bool attacked = false;
     bool dialogue = false;
     ActionController controller;
     BehaviorContext context;

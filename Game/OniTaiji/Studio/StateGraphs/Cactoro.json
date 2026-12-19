@@ -1,0 +1,62 @@
+{
+  "version": 1,
+  "id": "Cactoro",
+  "initial": "Patrol",
+  "states": [
+    {
+      "id": "Patrol",
+      "behavior": "OniTaiji.Wander",
+      "implementation": "Lua",
+      "parameters": {
+        "radius": 4.0
+      }
+    },
+    {
+      "id": "Battle",
+      "behavior": "OniTaiji.EnemyBattle",
+      "implementation": "Lua"
+    },
+    {
+      "id": "Return",
+      "behavior": "OniTaiji.Return",
+      "implementation": "Lua"
+    },
+    {
+      "id": "Dead",
+      "behavior": "ToyKit.Inactive",
+      "implementation": "C++"
+    }
+  ],
+  "transitions": [
+    {
+      "condition": "ToyKit.Defeated",
+      "operation": "Reset",
+      "from": "*",
+      "to": "Dead"
+    },
+    {
+      "condition": "ToyKit.Attacked",
+      "operation": "Change",
+      "from": "Patrol",
+      "to": "Battle"
+    },
+    {
+      "condition": "ToyKit.TargetSeen",
+      "operation": "Change",
+      "from": "Patrol",
+      "to": "Battle"
+    },
+    {
+      "condition": "ToyKit.TargetLost",
+      "operation": "Change",
+      "from": "Battle",
+      "to": "Return"
+    },
+    {
+      "condition": "ToyKit.AtHome",
+      "operation": "Change",
+      "from": "Return",
+      "to": "Patrol"
+    }
+  ]
+}

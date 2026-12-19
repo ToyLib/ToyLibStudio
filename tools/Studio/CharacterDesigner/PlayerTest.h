@@ -27,7 +27,7 @@ private:
     toy::CameraHandle mPrevious;
     std::unique_ptr<toy::kit::Agent<toy::kit::Character>> mPlayer;
     std::vector<std::unique_ptr<toy::kit::Character>> mDummies;
-    std::unique_ptr<toy::kit::Agent<toy::kit::Character>> mEnemy;
+    std::unique_ptr<toy::kit::TypedAgent<toy::kit::Character>> mEnemy;
     bool mStepInput = false;
     int mHits = 0;
 };

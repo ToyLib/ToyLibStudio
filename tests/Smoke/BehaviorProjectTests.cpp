@@ -8,6 +8,16 @@ namespace fs = std::filesystem;
 
 int main()
 {
+    BehaviorIndex oni;
+    oni.Refresh(Project{"Game/OniTaiji"});
+    CHECK(oni.issues.empty() && oni.users.at("Guard").size() == 2);
+    for (const auto* id : {"Master", "Noriko", "Cactoro", "Bunny", "Dino", "Orc"})
+    {
+        const auto& data = oni.characters.at(id);
+        CHECK(!data.stateGraph.empty());
+        for (const auto& row : oni.definitions.at(data.stateGraph).states)
+            CHECK(row.implementation == "Lua" || row.behavior == "ToyKit.Inactive");
+    }
     auto dir = fs::temp_directory_path() / ("ToyBehavior-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
     CHECK(fs::create_directory(dir));
     struct Cleanup { fs::path path; ~Cleanup() { std::error_code ec; fs::remove_all(path, ec); } } cleanup{dir};

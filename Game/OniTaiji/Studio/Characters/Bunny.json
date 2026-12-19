@@ -19,10 +19,19 @@
     "toon": false,
     "useSceneNameBoard": true
   },
-  "behavior": {
-    "routine": "Flee",
-    "trigger": "OnDamage"
-  },
+  "stateGraph": "Bunny",
+  "actions": [
+    "ToyKit.Idle",
+    "ToyKit.WalkToOffset",
+    "ToyKit.Alert",
+    "ToyKit.Flee",
+    "ToyKit.Chase",
+    "ToyKit.Melee",
+    "ToyKit.Retreat",
+    "ToyKit.Observe",
+    "ToyKit.Strafe",
+    "ToyKit.ReturnHome"
+  ],
   "body": {
     "offset": [
       0.0,
@@ -90,7 +99,14 @@
   "footstepVolume": 1.0,
   "id": "Bunny",
   "markers": [
-    { "id": "Camera", "position": [0, 2.45, 0] }
+    {
+      "id": "Camera",
+      "position": [
+        0,
+        2.45,
+        0
+      ]
+    }
   ],
   "model": "ToyKit/Models/Monsters/Big/Bunny.gltf",
   "motions": {
@@ -115,13 +131,12 @@
     "policy": "Nearest",
     "switchCooldownSec": 1.5
   },
-  "version": 9,
+  "version": 12,
   "vision": {
     "distance": 15.0,
     "fov": 60.0,
     "nearDistance": 4.0,
     "requireLOS": false
   },
-  "wanderRadius": 3.0,
   "yaw": 180.0
 }

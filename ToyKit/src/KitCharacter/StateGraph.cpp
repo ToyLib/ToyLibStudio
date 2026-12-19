@@ -149,6 +149,8 @@ std::unique_ptr<Behavior> CharacterRegistry::Create(const character::StateDefini
 void CharacterRegistry::Validate(const character::CharacterData& data, const StateGraph& d) const
 {
     Structure(d);
+    if (data.role == character::CharacterRole::Enemy && !data.hasCombat)
+        throw std::invalid_argument("Enemy requires combat settings");
     if (d.id != data.stateGraph) throw std::invalid_argument("Expected behavior " + data.stateGraph);
     for (const auto& row : d.states)
     {
@@ -232,6 +234,7 @@ CharacterRegistry CharacterRegistry::Catalog(const std::string& game)
     character::CharacterData player;
     player.role = character::CharacterRole::Player;
     catalog.Standard(player);
+    catalog.EnemyActions(player);
     return catalog;
 }
 
@@ -289,6 +292,10 @@ function Context:param(key) end
 function Context:trait(key) end
 ---@return number? distanceXZ
 function Context:distance() end
+---@param x? number
+---@param z? number
+---@return number distanceFromHomeOffset
+function Context:offsetDistance(x, z) end
 ---@return boolean
 function Context:canSee() end
 ---@return ActionId[]

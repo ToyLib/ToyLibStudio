@@ -81,8 +81,8 @@ void SaveCopies()
 
 struct TrialField : onitaiji::FieldScene
 {
-    int guides = 0;
-    std::map<std::string, AgentStates*> fighters;
+    int guides = 0, enemyCount = 0;
+    std::map<std::string, IAgent*> fighters;
     using FieldScene::PlayerRuntime;
     using FieldScene::mPlayer;
     using FieldScene::mMagic;
@@ -96,7 +96,7 @@ struct TrialField : onitaiji::FieldScene
             RegisterCompanion(id, [this, id, create](toy::Application* app, const Vector3& pos, Prefab& leader) {
                 auto agent = create(app, pos, leader);
                 CHECK(agent);
-                fighters.try_emplace(id, agent->States());
+                fighters.try_emplace(id, agent.get());
                 return agent;
             });
         }
@@ -105,8 +105,9 @@ struct TrialField : onitaiji::FieldScene
             auto create = MakeEnemyFactory(StudioPaths::Character(id), EnemyTargeting::PlayerTeam);
             RegisterEnemy(id, [this, id, create](toy::Application* app, const Vector3& pos, Prefab* target) {
                 auto agent = create(app, pos, target);
+                ++enemyCount;
                 CHECK(agent);
-                fighters.try_emplace(id, agent->States());
+                fighters.try_emplace(id, agent.get());
                 return agent;
             });
         }
@@ -315,7 +316,8 @@ struct Workflow : toy::Application
                   << " init_ms=" << std::chrono::duration<double, std::milli>(ready-start).count()
                   << " median_us=" << times[150] << " p95_us=" << times[284]
                   << " rss_MiB=" << rss << " polls=" << LuaEngine::PreviewChecks()-checks << std::endl;
-        CHECK(live == count);
+        // Two Lua states per Master/Noriko and three per spawned enemy, plus TrialGuide.
+        CHECK(live == count + 4 + field.enemyCount * 3);
         profileChecks = checks;
         frame = 0;
     }
@@ -418,10 +420,18 @@ struct Workflow : toy::Application
         CHECK(field.fighters.size() == 4);
         for (int i = 0; i < 40; ++i) GetActorManager()->Update(toy::SimulationStepSeconds, false);
         field.Tick(toy::SimulationStepSeconds);
-        for (auto& [id, states] : field.fighters)
+        for (auto& [id, agent] : field.fighters)
         {
-            CHECK(states->HasStates() == (id == "Cactoro" || id == "Ninja"));
-            CHECK(states->Elapsed() > 0);
+            if (id == "Cactoro" || id == "Bunny")
+            {
+                auto* actor = dynamic_cast<rt::CharacterRuntime*>(agent);
+                CHECK(actor && actor->Machine().Elapsed() > 0 && actor->GetBehavior()->Diagnostic().empty());
+            }
+            else
+            {
+                CHECK(agent->States()->HasStates() == (id == "Ninja"));
+                CHECK(agent->States()->Elapsed() > 0);
+            }
         }
         field.ProcessInput(toy::InputState::FromPressed({toy::Button::L2, toy::Button::X}));
         CHECK(field.mMagic.lock()->pool.Value() == 75);

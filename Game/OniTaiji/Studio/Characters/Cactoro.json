@@ -19,21 +19,17 @@
     "toon": false,
     "useSceneNameBoard": true
   },
-  "behavior": {
-    "initial": "Patrol",
-    "states": [
-      { "id": "Patrol", "behavior": "ToyKit.Patrol" },
-      { "id": "Battle", "behavior": "ToyKit.Combat" },
-      { "id": "Dead", "behavior": "ToyKit.Inactive" },
-      { "id": "Return", "behavior": "ToyKit.ReturnHome" }
-    ],
-    "transitions": [
-      { "from": "*", "to": "Dead", "condition": "ToyKit.Defeated" },
-      { "from": "Patrol", "to": "Battle", "condition": "ToyKit.HasTarget" },
-      { "from": "Battle", "to": "Return", "condition": "ToyKit.NoTarget" },
-      { "from": "Return", "to": "Patrol", "condition": "ToyKit.AtHome" }
-    ]
-  },
+  "stateGraph": "Cactoro",
+  "actions": [
+    "ToyKit.Idle",
+    "ToyKit.WalkToOffset",
+    "ToyKit.Chase",
+    "ToyKit.Melee",
+    "ToyKit.Retreat",
+    "ToyKit.Observe",
+    "ToyKit.Strafe",
+    "ToyKit.ReturnHome"
+  ],
   "body": {
     "offset": [
       0.0,
@@ -87,21 +83,18 @@
     "style": "Balanced"
   },
   "enableGroundPose": false,
-  "flee": {
-    "fleeDurationMax": 2.5,
-    "fleeDurationMin": 1.0,
-    "loseDistance": 30.0,
-    "moveSpeed": 6.0,
-    "observeDurationMax": 2.0,
-    "observeDurationMin": 0.5,
-    "resumeFleeDistance": 10.0,
-    "stopRange": 4.0
-  },
   "footstepSound": "",
   "footstepVolume": 1.0,
   "id": "Cactoro",
   "markers": [
-    { "id": "Camera", "position": [0, 2.45, 0] }
+    {
+      "id": "Camera",
+      "position": [
+        0,
+        2.45,
+        0
+      ]
+    }
   ],
   "model": "ToyKit/Models/Monsters/Big/Cactoro.gltf",
   "motions": {
@@ -126,13 +119,12 @@
     "policy": "Nearest",
     "switchCooldownSec": 1.5
   },
-  "version": 10,
+  "version": 12,
   "vision": {
     "distance": 17.799999237060547,
     "fov": 56.0,
     "nearDistance": 4.0,
     "requireLOS": false
   },
-  "wanderRadius": 4.0,
   "yaw": 180.0
 }

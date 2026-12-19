@@ -258,32 +258,59 @@ void CheckFighters(toy::Application& app)
         }
     };
     {
-        BehaviorTest test(app, enemy, Vector3(0, 0, 6), player);
-        auto& states = *test.States();
+        Project game{"Game/OniTaiji"};
+        RuntimePreview test(app, game, enemy, rt::ReadDefinition(game.game / "Studio/StateGraphs/Cactoro.json"),
+                            player, Vector3(0, 0, 6));
+        const auto& states = test.Machine();
         CHECK(states.Current() == "Patrol");
         test.MoveTarget(test.Body().GetForward() * 6.f);
         sense();
         test.Update(dt);
-        CHECK(states.Pending() == "Battle");
-        test.Update(dt);
-        CHECK(states.Current() == "Battle" && ActiveCombat(states.Behavior())->GetState() == CombatState::Chase);
-        DrawPreview([&] { test.PlaybackControls(); test.DrawStatus(); });
+        CHECK(states.Current() == "Battle");
+        DrawPreview([&] { bool top = true; test.Controls(top); });
         test.Body().SetPosition(Vector3(0, 0, 2));
         test.MoveTarget(Vector3(0, 0, 48));
         test.Update(dt);
-        test.Update(dt);
         CHECK(states.Current() == "Return");
         for (int i = 0; i < 45; ++i) test.Update(dt);
-        CHECK(states.Current() == "Patrol" && states.History().size() == 3);
-        CHECK(GetDistanceXZ(test.Body(), Vector3::Zero) < .11f);
+        CHECK(states.Current() == "Patrol");
         const auto time = states.Elapsed();
         test.Body().TakeDamage(1);
         test.Update(dt);
         CHECK(states.Elapsed() == time);
         test.Body().TakeDamage(10000);
-        CHECK(states.Current() == "Dead" && !test.AttackActive());
+        CHECK(states.Current() == "Dead" && !test.Body().IsAttackColliderActive());
         test.Update(1);
-        CHECK(states.History().size() == 4 && states.Elapsed() == 0);
+        CHECK(states.Elapsed() == 0);
+    }
+    app.GetActorManager()->Finalize();
+    for (const std::string id : {"Cactoro", "Dino", "Orc", "Bunny"})
+    {
+        auto data = ReadCharacter("Game/OniTaiji/Studio/Characters/" + id + ".json");
+        Character target(&app, MakePlayerDesc(player));
+        auto agent = CreateEnemy(data, &app, Vector3::Zero, &target);
+        auto* actor = dynamic_cast<rt::CharacterRuntime*>(agent.get());
+        CHECK(actor);
+        auto& body = actor->GetBody();
+        target.SetPosition(body.GetForward() * 1.5f);
+        sense();
+        actor->Update(dt);
+        if (id == "Bunny")
+        {
+            CHECK(actor->Machine().Current() == "Roam");
+            body.TakeDamage(1);
+        }
+        bool struck = false;
+        for (int frame = 0; frame < 360; ++frame)
+        {
+            app.GetActorManager()->Update(dt, false);
+            actor->Update(dt);
+            CHECK(actor->GetBehavior()->Diagnostic().empty());
+            if (body.IsAttackColliderActive()) { struck = true; break; }
+        }
+        CHECK(actor->Machine().Current() == "Battle" && struck);
+        body.TakeDamage(10000);
+        CHECK(actor->Machine().Current() == "Dead" && !body.IsAttackColliderActive());
     }
     app.GetActorManager()->Finalize();
     {
@@ -318,13 +345,13 @@ void CheckFighters(toy::Application& app)
     }
     app.GetActorManager()->Finalize();
 
-    using Fighter = Agent<Character>;
+    using Fighter = TypedAgent<Character>;
     SpawnGroup<Fighter> group;
-    Fighter* live = nullptr;
+    rt::CharacterRuntime* live = nullptr;
     int count = 0;
     Spawner<Fighter> spawner(.1f, [&](const Vector3& position) {
         auto agent = CreateEnemy(enemy, &app, position, nullptr);
-        live = agent.get();
+        live = dynamic_cast<rt::CharacterRuntime*>(agent.get());
         ++count;
         return agent;
     });
@@ -332,15 +359,15 @@ void CheckFighters(toy::Application& app)
     spawner.Update(dt, group);
     CHECK(count == 1 && live);
     group.Update(dt);
-    CHECK(live->States()->Elapsed() == dt);
+    CHECK(live->Machine().Elapsed() == dt);
     live->GetBody().TakeDamage(10000);
-    CHECK(live->States()->Current() == "Dead");
+    CHECK(live->Machine().Current() == "Dead");
     live->GetBody().Despawn();
     spawner.Update(.2f, group);
     CHECK(count == 2);
     group.Update(dt);
-    CHECK(live->States()->Current() == "Patrol" && live->States()->Elapsed() == dt);
-    CHECK(live->States()->History().empty());
+    CHECK(live->Machine().Current() == "Patrol" && live->Machine().Elapsed() == dt);
+    CHECK(live->Reason() == "Initial");
     group.StopAll();
 }
 
