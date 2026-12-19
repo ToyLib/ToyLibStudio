@@ -540,7 +540,7 @@ static void PushMeshMaterial(VkCommandBuffer cmd, VkPipelineLayout layout, const
     pc.baseColor_useTex[0] = m.baseColor.x;
     pc.baseColor_useTex[1] = m.baseColor.y;
     pc.baseColor_useTex[2] = m.baseColor.z;
-    pc.baseColor_useTex[3] = m.useTexture ? 1.f : 0.f;
+    pc.baseColor_useTex[3] = m.useTexture ? (m.repeatUV ? 2.f : 1.f) : 0.f;
     pc.misc[0] = m.specPower;
     pc.misc[1] = m.toon ? 1.f : 0.f;
     pc.misc[2] = m.overrideEnabled ? 1.f : 0.f;

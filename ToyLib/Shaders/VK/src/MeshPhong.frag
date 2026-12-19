@@ -270,9 +270,9 @@ void main()
     vec4 baseColor;
     if (pc.baseColor_useTex.a > 0.5)
     {
-        if (tile != 0.0)
+        if (tile != 0.0 || pc.baseColor_useTex.a > 1.5)
         {
-            vec2 uv = vWorldPos.xz / abs(tile);
+            vec2 uv = tile == 0.0 ? vUV : vWorldPos.xz / abs(tile);
             vec3 texel = textureGrad(uBaseMap, fract(uv), dFdx(uv), dFdy(uv)).rgb;
             baseColor = vec4(texel * pc.baseColor_useTex.rgb, 1.0);
         }

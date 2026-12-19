@@ -124,6 +124,7 @@ struct GroundDesc
     OceanSettings oceanSettings;
     bool ocean { false };
     Vector3 planeColor { 1, 1, 1 };
+    std::string terrain; // Terrain Designer asset, exclusive with model and planeSize
 };
 
 enum class BackgroundFit { Cover, Contain, Stretch };

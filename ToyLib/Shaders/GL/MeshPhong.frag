@@ -56,6 +56,7 @@ uniform ObjectData   uObject;
 uniform MaterialData uMaterial;
 // メッシュ全体のフェードに使う不透明度。
 uniform float uGroundTile;
+uniform bool uRepeatUV;
 uniform float uMeshOpacity = 1.0;
 
 
@@ -360,9 +361,9 @@ void main()
 
     if (uMaterial.useTexture)
     {
-        if (tile != 0.0)
+        if (tile != 0.0 || uRepeatUV)
         {
-            vec2 uv = fragWorldPos.xz / abs(tile);
+            vec2 uv = tile == 0.0 ? fragTexCoord : fragWorldPos.xz / abs(tile);
             vec3 texel = textureGrad(uMaterial.baseMap, fract(uv), dFdx(uv), dFdy(uv)).rgb;
             baseColor = vec4(texel * uMaterial.baseColor, 1.0);
         }

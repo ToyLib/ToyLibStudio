@@ -93,6 +93,7 @@
 | [`Environment/SkyDomeComponent.h`](../../../ToyLib/include/Environment/SkyDomeComponent.h) | `SkyDomeComponent` | 直接 |
 | [`Environment/SkyDomeMeshGenerator.h`](../../../ToyLib/include/Environment/SkyDomeMeshGenerator.h) | — | 直接 |
 | [`Environment/SpaceDomeComponent.h`](../../../ToyLib/include/Environment/SpaceDomeComponent.h) | `SpaceDomeComponent` | 直接 |
+| [`Environment/TerrainData.h`](../../../ToyLib/include/Environment/TerrainData.h) | `TerrainData` | 個別 |
 | [`Environment/TimeOfDaySystem.h`](../../../ToyLib/include/Environment/TimeOfDaySystem.h) | `GameTime`, `TimeOfDaySystem` | 直接 |
 | [`Environment/WeatherDomeComponent.h`](../../../ToyLib/include/Environment/WeatherDomeComponent.h) | `WeatherDomeComponent` | 個別 |
 | [`Environment/WeatherOverlayComponent.h`](../../../ToyLib/include/Environment/WeatherOverlayComponent.h) | `WeatherOverlayComponent` | 個別 |

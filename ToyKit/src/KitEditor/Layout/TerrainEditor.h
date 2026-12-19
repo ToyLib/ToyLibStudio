@@ -1,7 +1,7 @@
 #pragma once
 
 #include "TerrainMesh.h"
-#include "KitStudio/StudioPaths.h"
+#include "KitStudio/TerrainAsset.h"
 #include <imgui.h>
 #include <memory>
 #include <cstdio>
@@ -11,6 +11,9 @@ namespace toy::kit {
 class TerrainEditor
 {
     std::unique_ptr<TerrainMesh> mesh;
+    TerrainAsset asset;
+    bool changed{};
+    float falloff{2};
     std::string error;
     char name[128]{};
     int tool{};
@@ -43,7 +46,8 @@ class TerrainEditor
         {
             float amount = std::min(1.f, strength*std::min(io.DeltaTime,.05f)*8);
             if (lowering) amount = -amount;
-            mesh->Brush(static_cast<TerrainMesh::Tool>(tool),x,z,radius,amount,level);
+            mesh->Brush(static_cast<TerrainMesh::Tool>(tool),x,z,radius,amount,level,falloff);
+            changed = true;
         }
 
         auto* draw = ImGui::GetWindowDrawList();
@@ -56,7 +60,27 @@ class TerrainEditor
             [](auto a, auto b) { return a.y < b.y; });
         const auto flags = draw->Flags;
         draw->Flags &= ~ImDrawListFlags_AntiAliasedFill;
-        for (size_t i = 0; i < indices.size(); i += 3)
+        if (mesh->resolution)
+        {
+            // Bound the top view's vertex count even with 16-bit ImDrawIdx.
+            const unsigned n = std::min(129u,mesh->resolution);
+            draw->PrimReserve(6*(n-1)*(n-1),n*n);
+            const auto base = draw->_VtxCurrentIdx;
+            const auto white = ImGui::GetFontTexUvWhitePixel();
+            for (unsigned row = 0; row < n; ++row)
+                for (unsigned col = 0; col < n; ++col)
+                {
+                    const unsigned r = row*(mesh->resolution-1)/(n-1);
+                    const unsigned c = col*(mesh->resolution-1)/(n-1);
+                    const auto& p = points[r*mesh->resolution+c];
+                    const float h = (p.y-minY->y)/std::max(.01f,maxY->y-minY->y);
+                    draw->PrimWriteVtx(project(p),white,ImGui::GetColorU32(ImVec4(.14f+.8f*h,.38f+.5f*h,.47f,1)));
+                    if (row+1 == n || col+1 == n) continue;
+                    const unsigned a = base+row*n+col;
+                    for (auto index : {a,a+1,a+n,a+n,a+1,a+n+1}) draw->PrimWriteIdx(ImDrawIdx(index));
+                }
+        }
+        else for (size_t i = 0; i < indices.size(); i += 3)
         {
             auto a = points[indices[i]], b = points[indices[i+1]], c = points[indices[i+2]];
             auto normal = Vector3::Cross(b-a,c-a);
@@ -87,24 +111,87 @@ class TerrainEditor
         ImGui::Text("Local Y   %.2f ... %.2f",minY->y,maxY->y);
     }
 
+    void BrushControls(bool full)
+    {
+        ImGui::Combo("Brush",&tool,"Raise / Lower\0Smooth\0Flatten\0Restore\0");
+        if (tool == TerrainMesh::RaiseLower)
+        {
+            if (ImGui::RadioButton("+ Raise", !lower)) lower = false;
+            ImGui::SameLine();
+            if (ImGui::RadioButton("- Lower", lower)) lower = true;
+            ImGui::SameLine();
+            ImGui::TextDisabled("Shift: reverse");
+        }
+        const float span = std::max(mesh->high.x-mesh->low.x,mesh->high.z-mesh->low.z);
+        ImGui::SliderFloat("Radius",&radius,span*.005f,span*.5f,"%.2f",ImGuiSliderFlags_AlwaysClamp);
+        ImGui::SliderFloat("Strength",&strength,.01f,1,"%.2f",ImGuiSliderFlags_AlwaysClamp);
+        if (full) ImGui::SliderFloat("Falloff",&falloff,.25f,5.f,"%.2f",ImGuiSliderFlags_AlwaysClamp);
+        if (tool == TerrainMesh::Flatten)
+            ImGui::DragFloat("Local Y",&level,.05f,-1e5f,1e5f,"%.2f",ImGuiSliderFlags_AlwaysClamp);
+        ImGui::TextDisabled("Drag to paint\nWheel to resize / Cmd or Ctrl+Z to undo");
+        ImGui::BeginDisabled(!mesh->CanUndo());
+        if (ImGui::Button("Undo") || (!ImGui::GetIO().WantTextInput &&
+            ImGui::Shortcut(ImGuiMod_Ctrl | ImGuiKey_Z)))
+        {
+            mesh->Undo();
+            changed = true;
+        }
+        ImGui::EndDisabled();
+        ImGui::SameLine();
+        ImGui::BeginDisabled(!mesh->CanRedo());
+        if (ImGui::Button("Redo")) { mesh->Redo(); changed = true; }
+        ImGui::EndDisabled();
+        ImGui::SameLine();
+        if (ImGui::Button("Reset All")) { mesh->Reset(); changed = true; }
+
+    }
+
 public:
+    void Start(const TerrainData& grid)
+    {
+        mesh = std::make_unique<TerrainMesh>(grid);
+        radius = std::max(grid.width,grid.depth)*.07f;
+        tool = TerrainMesh::RaiseLower;
+        lower = changed = false;
+        level = 0;
+        falloff = 2;
+    }
+
+    bool Sculpt(TerrainData& grid, float side)
+    {
+        ImGui::PushItemWidth(165);
+        Canvas(side);
+        BrushControls(true);
+        ImGui::PopItemWidth();
+        if (!changed) return false;
+        grid.heights = mesh->Heights();
+        changed = false;
+        return true;
+    }
+
     bool Draw(const StudioPaths& paths, std::string& model)
     {
         namespace fs = std::filesystem;
         const fs::path source(model);
-        if (source.extension() != ".glb") return false;
-        if (ImGui::Button("Terrain Edit..."))
+        const bool generated = model.ends_with(".terrain.json");
+        if (!generated && source.extension() != ".glb") return false;
+        if (ImGui::Button(generated ? "Quick Edit..." : "Terrain Edit..."))
         {
             mesh.reset();
             error.clear();
             try
             {
-                mesh = std::make_unique<TerrainMesh>(paths.Resolve(model));
+                if (generated)
+                {
+                    asset = TerrainAsset::Load(paths.Resolve(model));
+                    Start(asset.grid);
+                }
+                else mesh = std::make_unique<TerrainMesh>(paths.Resolve(model));
                 if (sizeof(ImDrawIdx) == 2 && !(ImGui::GetIO().BackendFlags & ImGuiBackendFlags_RendererHasVtxOffset)
-                    && mesh->triangles.size() > 54000)
+                    && !generated && mesh->triangles.size() > 54000)
                     throw std::runtime_error("Terrain preview exceeds 18,000 triangles on this renderer.");
                 radius = std::max(mesh->high.x-mesh->low.x,mesh->high.z-mesh->low.z)*.07f;
-                std::snprintf(name,sizeof name,"%s_Edit",source.stem().string().c_str());
+                std::snprintf(name,sizeof name,"%s_Edit",(generated ? source.stem().stem() : source.stem()).string().c_str());
                 tool = TerrainMesh::RaiseLower;
                 lower = false;
                 level = 0;
@@ -129,43 +216,22 @@ public:
             ImGui::BeginGroup();
             ImGui::PushItemWidth(165);
             ImGui::TextUnformatted(source.filename().string().c_str());
-            ImGui::Combo("Brush",&tool,"Raise / Lower\0Smooth\0Flatten\0Restore\0");
-            if (tool == TerrainMesh::RaiseLower)
-            {
-                if (ImGui::RadioButton("+ Raise", !lower)) lower = false;
-                ImGui::SameLine();
-                if (ImGui::RadioButton("- Lower", lower)) lower = true;
-                ImGui::SameLine();
-                ImGui::TextDisabled("Shift: reverse");
-            }
-            const float span = std::max(mesh->high.x-mesh->low.x,mesh->high.z-mesh->low.z);
-            ImGui::SliderFloat("Radius",&radius,span*.005f,span*.5f,"%.2f",ImGuiSliderFlags_AlwaysClamp);
-            ImGui::SliderFloat("Strength",&strength,.01f,1,"%.2f",ImGuiSliderFlags_AlwaysClamp);
-            if (tool == TerrainMesh::Flatten)
-                ImGui::DragFloat("Local Y",&level,.05f,-1e5f,1e5f,"%.2f",ImGuiSliderFlags_AlwaysClamp);
-            ImGui::TextDisabled("Drag to paint\nWheel to resize / Cmd or Ctrl+Z to undo");
-            ImGui::BeginDisabled(!mesh->CanUndo());
-            if (ImGui::Button("Undo") || (!ImGui::GetIO().WantTextInput &&
-                ImGui::Shortcut(ImGuiMod_Ctrl | ImGuiKey_Z))) mesh->Undo();
-            ImGui::EndDisabled();
-            ImGui::SameLine();
-            if (ImGui::Button("Reset All")) mesh->Reset();
-
-            ImGui::SeparatorText("Terrain GLB");
-            ImGui::InputText(".glb",name,sizeof name);
+            BrushControls(false);
+            ImGui::SeparatorText(generated ? "Terrain asset" : "Terrain GLB");
+            ImGui::InputText(generated ? ".terrain.json" : ".glb",name,sizeof name);
             const bool valid = StudioPaths::ValidId(name);
             if (!valid) ImGui::TextDisabled("Use A-Z, a-z, digits and _");
             ImGui::BeginDisabled(!valid);
             bool copy = ImGui::Button("Save As");
             ImGui::EndDisabled();
             bool replace = false;
-            if (mesh->EditedCopy() && source.parent_path() == paths.Relative(StudioPaths::Terrain))
+            if (generated || (mesh->EditedCopy() && source.parent_path() == paths.Relative(StudioPaths::Terrain)))
             {
                 ImGui::SameLine();
-                if (ImGui::Button("Overwrite GLB...")) ImGui::OpenPopup("Overwrite?");
+                if (ImGui::Button(generated ? "Save..." : "Overwrite GLB...")) ImGui::OpenPopup("Overwrite?");
                 if (ImGui::BeginPopupModal("Overwrite?",nullptr,ImGuiWindowFlags_AlwaysAutoResize))
                 {
-                    ImGui::TextUnformatted("この GLB を共有する全シーンに反映されます。");
+                    ImGui::TextUnformatted("この地形を共有する全シーンに反映されます。");
                     replace = ImGui::Button("Overwrite");
                     ImGui::SameLine();
                     if (ImGui::Button("Back") || replace) ImGui::CloseCurrentPopup();
@@ -177,8 +243,14 @@ public:
             {
                 try
                 {
-                    auto target = replace ? source : paths.Relative(StudioPaths::Terrain) / (std::string(name)+".glb");
-                    mesh->Save(paths.Resolve(target),replace);
+                    const auto filename = std::string(name) + (generated ? ".terrain.json" : ".glb");
+                    auto target = replace ? source : paths.Relative(StudioPaths::Terrain) / filename;
+                    if (generated)
+                    {
+                        asset.grid.heights = mesh->Heights();
+                        asset.Save(paths.Resolve(target),replace);
+                    }
+                    else mesh->Save(paths.Resolve(target),replace);
                     model = target.generic_string();
                     saved = true;
                 }

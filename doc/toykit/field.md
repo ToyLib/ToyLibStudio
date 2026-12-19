@@ -69,10 +69,10 @@ protected:
 
 ### Stage で地形を登録する
 
-1. 移動できる地面を `Studio/Terrain/` に置きます。**F10 → Stage → Ground → Mesh** を開くと、このフォルダ以下の GLB、glTF が並びます。外部テクスチャなどはモデルからの相対位置を保ちます。
+1. 移動できる地面を `Studio/Terrain/` に置きます。**F10 → Stage → Ground → + Add → Mesh** を開くと、このフォルダ以下の GLB、glTF が並びます。外部テクスチャなどはモデルからの相対位置を保ちます。
 2. **Position** はワールド座標、**Rotation (deg)** は XYZ 軸の回転角、**Scale** は各軸の正の倍率です。**Collision** をオンにしたメッシュのポリゴンをまとめて地形として登録します。
 3. **Play Area** を **Auto** にした地形全体の XZ 外接矩形から各辺を 1 単位内側に寄せます。余白は X、Z それぞれの幅の 10% が上限です。手動指定の範囲と地形の当たり判定は変わりません。離れた地面の間も矩形に含まれます。見えるだけの遠景は Collision をオフ、Play Area を **None** にします。
-4. **+ Ground** で追加し、**Remove ground** で取り除きます。**Save JSON + restart** で地形を作り直します。編集中の描画、当たり判定、Ground Snap は再起動前の地形を使います。
+4. 一覧で行を選ぶと、その地形だけの設定が下に表示されます。**Duplicate** は同じアセットを参照する配置を複製します。**Remove** は選択した配置だけを取り除きます。**Save JSON + restart** で地形を作り直します。編集中の描画、当たり判定、Ground Snap は再起動前の地形を使います。
 
 `Studio/Scenes/Meadow/Layout.json` の例です。`ground` は 1 件でも配列で指定します。省略した位置と回転はゼロ、倍率は 1、Collision はオン、Play Area は Auto です。
 
@@ -89,9 +89,34 @@ protected:
 
 OniTaiji の [Field](../../Game/OniTaiji/Studio/Scenes/Field/Layout.json) と [Snow](../../Game/OniTaiji/Studio/Scenes/Snow/Layout.json) はシーンごとに別の地形を指定しています。境界線を描く場合は、地形の読み込み後に呼ばれる `OnLayoutLoaded()` で `CreatePlayAreaBoundary` を呼びます。
 
+### Terrain Designer でテクスチャから地形を作る
+
+1. ランチャーから **Terrain Designer** を開き、**Game** で Studio を導入したプロジェクトを選びます。
+2. **New Terrain...** で名前、X/Z のサイズ、解像度、テクスチャを指定し、**Create** を押します。名前は半角英字で始め、英数字とアンダースコアを使います。テクスチャはゲームの `Studio/Textures/` と共通の `ToyKit/Textures/` から選べます。
+3. **Material** で色、UV の繰り返し回数、光沢を調整します。サイズ・解像度を変更するときは **Resize...** で高さを再サンプリングします。ブラシの履歴は消え、解像度を下げると細部が失われます。
+4. 上面図をドラッグして起伏を付けます。**+ Raise** は盛り上げ、**- Lower** は掘り下げです。Shift を押している間は方向が反転します。**Smooth** は段差を緩め、**Flatten** は指定した高さに近づけ、**Restore** は編集開始時の形に戻します。ホイールで半径、**Strength** で強さ、**Falloff** で中心からの減衰を調整します。**Undo / Redo** は最大 32 操作です。
+5. 3D ビューはドラッグで回転、ホイールで拡大縮小、**Fit** で視点を戻します。**Wire grid** と **Slope** は地形を間引いた確認用の格子です。**Sea level** は高さの目安を示す青い格子で、海面の設定は Stage で行います。
+6. **Save** で `Studio/Terrain/Field.terrain.json` と `Field.height` を保存します。この 2 ファイルを対で管理してください。テクスチャは参照先に残します。GLB は不要です。
+
+サイズは X と Z で個別指定でき、解像度は 33、65、129、257 の各軸同数です。上面図の表示は最大 129 × 129 に間引きます。ブラシ、3D 描画、接地判定には指定した解像度を使います。高さファイルは +Z 側の行から X 昇順に並べたリトルエンディアンの float32 です。
+
+### Stage で選択して微調整する
+
+**F10 → Stage → Ground → + Add → Terrain** でアセットを選び、位置、回転、倍率、Collision、Play Area を指定します。既存の地形を置き換える場合は、元の Ground を外してから保存します。
+
+```json
+{
+  "ground": [
+    { "terrain": "Studio/Terrain/Field.terrain.json", "collision": true, "playArea": "Auto" }
+  ]
+}
+```
+
+**Quick Edit...** で高さだけを調整できます。**Save...** は確認後に共有アセットを上書きします。ほかのシーンに影響させたくない場合は **Save As** で別名保存します。選択中の Ground の下書きだけが新しいアセットを参照します。保存後に **Save JSON + restart** で描画・接地判定・海岸の高さマップを更新します。Stage の Reset All では、保存済みのアセットは戻りません。
+
 ### GLB の起伏を調整する
 
-**F10 → Stage → Ground → Terrain Edit...** でモデルの上面図を開きます。明るい部分ほど高く、半径と高さは Ground の回転・倍率を適用する前の値です。付属の FieldIsland、Snow、Field のように、変換のない単一ノードに三角形メッシュが一つあり、位置と法線が独立した float 配列で、画像を内蔵した GLB が対象です。
+Ground 一覧で GLB を選択し、**Terrain Edit...** でモデルの上面図を開きます。明るい部分ほど高く、半径と高さは Ground の回転・倍率を適用する前の値です。付属の FieldIsland、Snow、Field のように、変換のない単一ノードに三角形メッシュが一つあり、位置と法線が独立した float 配列で、画像を内蔵した GLB が対象です。
 
 - **Raise / Lower** で **+ Raise**（盛り上げ）か **− Lower**（掘り下げ）を選び、左ドラッグします。Shift を押している間だけ方向が反転します。ブラシの水色の＋は盛り上げ、オレンジの−は掘り下げを示します。ホイールで半径を変えます。
 - **Smooth** は隣の頂点との段差を緩め、**Flatten** は指定した Local Y に近づけます。
@@ -103,7 +128,7 @@ OniTaiji の [Field](../../Game/OniTaiji/Studio/Scenes/Field/Layout.json) と [S
 
 ### 水平な地形を追加する
 
-**F10 → Stage → Ground → + Ground Plane** でモデルファイルなしの正方形を追加できます。追加時は原点を中心とする一辺 2000 の平面で、Collision はオフ、Play Area は None です。Position が中心、Plane Size が一辺の長さ、Color が RGB です。地形用の平面はカメラに追従しません。回転と倍率は指定できません。
+**F10 → Stage → Ground → + Add → Plane** でモデルファイルなしの正方形を追加できます。追加時は原点を中心とする一辺 2000 の平面で、Collision はオフ、Play Area は None です。**Position X/Z** で中心の水平位置、**Height** で標高（ワールド Y）を指定します。Plane Size が一辺の長さ、Color が RGB です。地形用の平面はカメラに追従しません。回転と倍率は指定できません。
 
 ```json
 {
@@ -119,7 +144,7 @@ OniTaiji の [Field](../../Game/OniTaiji/Studio/Scenes/Field/Layout.json) と [S
 
 ### 平面を海に切り替える
 
-**Stage → Ground** で平面の **Ocean** をオンにし、**Save JSON + restart** で反映します。Position の Y が海面の高さ、Deep Color が水の基本色です。以前の色や Collision、Play Area の明示設定は切り替えても残ります。
+**Stage → Ground → + Add → Ocean** で海を追加します。既存の平面は一覧で選び、**Ocean** をオンにすると海に切り替えられます。**Save JSON + restart** で反映します。**Position X/Z** が海面の中心の水平位置、**Height** が海面の標高、Deep Color が水の基本色です。Plane と Ocean はどちらも `position` に X、Y、Z の順で保存します。以前の色や Collision、Play Area の明示設定は切り替えても残ります。
 
 ```json
 { "planeSize": 2000, "ocean": true, "position": [0, -7, 0],

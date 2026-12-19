@@ -44,6 +44,8 @@ public:
     void SetOverrideColor(bool enable, const Vector3& color);
 
     // 「テクスチャを使う意思」(DiffuseMap が無い場合は自動的に false になる)
+    void SetRepeatUV(bool repeat) { mRepeatUV = repeat; }
+    bool RepeatUV() const { return mRepeatUV; }
     void SetUseTexture(bool use) { mUseTexture = use; }
     
     TextureHandle GetDiffuseTextureHandle() const;
@@ -80,6 +82,7 @@ private:
 
     // 「テクスチャを使う意思」フラグ
     bool mUseTexture { true };
+    bool mRepeatUV { false };
 };
 
 } // namespace toy

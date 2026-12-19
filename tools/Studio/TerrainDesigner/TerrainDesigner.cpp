@@ -1,0 +1,431 @@
+#include "Entry.h"
+#include "Common/Project.h"
+#include "Common/PreviewGuides.h"
+#include "KitEditor/EditorPanel.h"
+#include "../../../ToyKit/src/KitEditor/Layout/TerrainEditor.h"
+#include "Camera/CameraManager.h"
+#include "Graphics/Mesh/MeshComponent.h"
+#include "Render/LightingManager.h"
+#include "ToyLib.h"
+#include <functional>
+#include <imgui_stdlib.h>
+
+namespace terrain_designer {
+using namespace toy;
+using namespace toy::kit;
+namespace fs = std::filesystem;
+
+struct TerrainDesigner::Workspace
+{
+    TerrainDesigner& app;
+    studio::Project project;
+    std::vector<fs::path> games{studio::FindGames()};
+    fs::path nextGame;
+    std::vector<std::string> files, textures;
+    std::string opened, id, status, newTexture, newName, copyName;
+    std::function<void()> pending;
+    TerrainAsset draft;
+    TerrainEditor editor;
+    MeshComponent* preview{};
+    bool requestNew{}, dirty{}, rebuild{}, failed{}, wire{}, sea{}, slope{};
+    bool geometryChanged{};
+    uint64_t nextPreview{};
+    float seaLevel{}, angle{35}, yaw{}, pitch{.75f}, distance{300};
+    float dimensions[2]{200,200};
+    int resolution{2};
+    ImGuiSystem::PanelHandle viewport, controls;
+
+    explicit Workspace(TerrainDesigner& owner) : app(owner)
+    {
+        if (games.size() == 1) nextGame = games.front();
+        preview = app.GetActorManager()->Create<Actor>()->CreateComponent<MeshComponent>();
+        preview->SetToonRender(false);
+        preview->SetEnableShadow(false);
+        ShowControls();
+        viewport = ImGuiSystem::Get(app)->RegisterPanel([this] { Viewport(); });
+    }
+
+    void ShowControls()
+    {
+        controls = RegisterStudioPanel(*ImGuiSystem::Get(app),"ToyKit Terrain Designer",
+            [this] { Controls(); },[this] { controls.reset(); });
+    }
+
+    void Try(const std::function<void()>& action)
+    {
+        try { failed = false; status.clear(); action(); }
+        catch (const std::exception& e) { failed = true; status = e.what(); }
+    }
+
+    void Change(std::function<void()> action)
+    {
+        if (dirty) pending = std::move(action);
+        else Try(action);
+    }
+
+    void Refresh()
+    {
+        files = TerrainAsset::List(project.Paths());
+        textures = project.Paths().AssetFiles(StudioPaths::Textures,{".png",".jpg",".jpeg",".bmp"});
+    }
+
+    void Update()
+    {
+        if (!nextGame.empty())
+        {
+            Try([&] {
+                studio::Project next{std::exchange(nextGame,{})};
+                std::error_code ec;
+                if (!next.Paths().EnsureDirectories(ec)) throw std::runtime_error(ec.message());
+                app.GetRenderer()->WaitIdle();
+                preview->SetVisible(false);
+                project = next;
+                project.Mount(*app.GetAssetManager());
+                opened.clear();
+                dirty = rebuild = false;
+                draft = {};
+                Refresh();
+                newTexture = textures.empty() ? "" : textures.front();
+            });
+        }
+        // Bound GPU uploads during a continuous brush stroke.
+        if (rebuild && SDL_GetTicks() >= nextPreview)
+        {
+            nextPreview = SDL_GetTicks()+50;
+            rebuild = false;
+            Try([&] {
+                auto surface = draft.Surface(*app.GetAssetManager());
+                auto geometry = geometryChanged ? draft.Geometry() : preview->GetVertexArray(0);
+                app.GetRenderer()->WaitIdle();
+                preview->SetGeometry(geometry,surface);
+                preview->SetVisible(true);
+                geometryChanged = false;
+            });
+        }
+    }
+
+    void Fit()
+    {
+        distance = std::max(draft.grid.width,draft.grid.depth)*1.65f;
+        pitch = .75f;
+        yaw = 0;
+    }
+
+    void Set(TerrainAsset value, std::string path)
+    {
+        editor.Start(value.grid);
+        draft = std::move(value);
+        opened = std::move(path);
+        dirty = opened.empty();
+        geometryChanged = rebuild = true;
+        preview->SetVisible(false);
+        Fit();
+    }
+
+    void Save(bool copy, const std::string& targetId = {})
+    {
+        Try([&] {
+            const auto& name = targetId.empty() ? id : targetId;
+            if (copy && !StudioPaths::ValidId(name)) throw std::runtime_error("Use an ID starting with a letter.");
+            const auto target = copy ? (project.Paths().Relative(StudioPaths::Terrain)/(name+".terrain.json")).generic_string() : opened;
+            draft.Surface(*app.GetAssetManager());
+            draft.Save(project.Paths().Resolve(target),!copy);
+            opened = target;
+            dirty = false;
+            status = "Saved " + opened;
+            Refresh();
+        });
+    }
+
+    bool Texture(std::string& selected)
+    {
+        bool changed = false;
+        if (ImGui::BeginCombo("Texture",selected.empty() ? "Select texture..." : selected.c_str()))
+        {
+            if (ImGui::IsWindowAppearing()) Refresh();
+            for (const auto& texture : textures)
+                if (ImGui::Selectable(texture.c_str(),texture == selected))
+                {
+                    selected = texture;
+                    changed = true;
+                }
+            ImGui::EndCombo();
+        }
+        return changed;
+    }
+
+    void GridFields()
+    {
+        ImGui::DragFloat2("Size X / Z",dimensions,1,1,10000,"%.1f",ImGuiSliderFlags_AlwaysClamp);
+        ImGui::Combo("Resolution",&resolution,"33 x 33\0" "65 x 65\0" "129 x 129\0" "257 x 257\0");
+    }
+
+    void ResizeDialog()
+    {
+        if (ImGui::Button("Resize..."))
+        {
+            dimensions[0] = draft.grid.width;
+            dimensions[1] = draft.grid.depth;
+            resolution = 0;
+            while (resolution < 3 && (32u << resolution)+1 < draft.grid.resolution) ++resolution;
+            ImGui::OpenPopup("Resize terrain");
+        }
+        if (!ImGui::BeginPopupModal("Resize terrain",nullptr,ImGuiWindowFlags_AlwaysAutoResize)) return;
+        GridFields();
+        ImGui::TextUnformatted("Resampling clears brush history. Lower resolutions lose detail.");
+        if (ImGui::Button("Resample"))
+        {
+            draft.grid = draft.grid.Resized(dimensions[0],dimensions[1],(32u << resolution)+1);
+            editor.Start(draft.grid);
+            Fit();
+            geometryChanged = dirty = rebuild = true;
+            ImGui::CloseCurrentPopup();
+        }
+        ImGui::SameLine();
+        if (ImGui::Button("Cancel")) ImGui::CloseCurrentPopup();
+        ImGui::EndPopup();
+    }
+
+    void NewDialog()
+    {
+        if (!ImGui::BeginPopupModal("New Terrain",nullptr,ImGuiWindowFlags_AlwaysAutoResize)) return;
+        ImGui::InputText("Name",&newName);
+        GridFields();
+        Texture(newTexture);
+        if (textures.empty()) ImGui::TextWrapped("Add an image to Studio/Textures.");
+        const bool valid = StudioPaths::ValidId(newName);
+        if (!valid) ImGui::TextDisabled("Start with a letter. Use letters, digits and _.");
+        ImGui::BeginDisabled(!valid || newTexture.empty());
+        if (ImGui::Button("Create"))
+        {
+            Try([&] {
+                TerrainAsset value;
+                value.texture = newTexture;
+                value.grid.width = dimensions[0];
+                value.grid.depth = dimensions[1];
+                value.grid.resolution = (32u << resolution)+1;
+                value.grid.heights.resize(value.grid.resolution*value.grid.resolution);
+                value.Surface(*app.GetAssetManager());
+                Set(std::move(value),{});
+                id = newName;
+            });
+            if (!failed) ImGui::CloseCurrentPopup();
+        }
+        ImGui::EndDisabled();
+        ImGui::SameLine();
+        if (ImGui::Button("Cancel")) ImGui::CloseCurrentPopup();
+        if (failed) ImGui::TextWrapped("%s",status.c_str());
+        ImGui::EndPopup();
+    }
+
+    void Files()
+    {
+        if (ImGui::BeginCombo("Game",project.game.empty() ? "Select game..." : studio::Utf8(project.game.filename()).c_str()))
+        {
+            if (ImGui::IsWindowAppearing()) games = studio::FindGames();
+            for (const auto& game : games)
+                if (ImGui::Selectable(studio::Utf8(game.filename()).c_str(),game == project.game))
+                    Change([this,game] { nextGame = game; });
+            ImGui::EndCombo();
+        }
+        if (project.game.empty()) return;
+        if (ImGui::BeginCombo("Terrain",opened.empty() ? "Open terrain..." : opened.c_str()))
+        {
+            if (ImGui::IsWindowAppearing()) Refresh();
+            for (const auto& file : files)
+                if (ImGui::Selectable(file.c_str(),file == opened))
+                    Change([this,file] { Set(TerrainAsset::Load(project.Paths().Resolve(file)),file); });
+            ImGui::EndCombo();
+        }
+        if (ImGui::Button("New Terrain..."))
+        {
+            Refresh();
+            newName = "Field";
+            failed = false;
+            Change([this] { requestNew = true; });
+        }
+        if (std::exchange(requestNew,false)) ImGui::OpenPopup("New Terrain");
+        NewDialog();
+        if (pending)
+        {
+            ImGui::OpenPopup("Discard changes?");
+            if (ImGui::BeginPopupModal("Discard changes?",nullptr,ImGuiWindowFlags_AlwaysAutoResize))
+            {
+                if (ImGui::Button("Discard"))
+                {
+                    auto action = std::exchange(pending,{});
+                    Try(action);
+                    ImGui::CloseCurrentPopup();
+                }
+                ImGui::SameLine();
+                if (ImGui::Button("Cancel")) { pending = {}; ImGui::CloseCurrentPopup(); }
+                ImGui::EndPopup();
+            }
+        }
+        if (draft.grid.heights.empty()) return;
+        ImGui::SameLine();
+        if (ImGui::Button("Save"))
+        {
+            if (opened.empty()) Save(true);
+            else ImGui::OpenPopup("Save shared terrain?");
+        }
+        if (ImGui::BeginPopupModal("Save shared terrain?",nullptr,ImGuiWindowFlags_AlwaysAutoResize))
+        {
+            ImGui::TextUnformatted("All scenes using this terrain will change.");
+            if (ImGui::Button("Overwrite")) { Save(false); ImGui::CloseCurrentPopup(); }
+            ImGui::SameLine();
+            if (ImGui::Button("Cancel")) ImGui::CloseCurrentPopup();
+            ImGui::EndPopup();
+        }
+        ImGui::SameLine();
+        if (ImGui::Button("Save As..."))
+        {
+            copyName = opened.empty() ? id : fs::path(opened).stem().stem().string()+"_Copy";
+            ImGui::OpenPopup("Save As");
+        }
+        if (ImGui::BeginPopupModal("Save As",nullptr,ImGuiWindowFlags_AlwaysAutoResize))
+        {
+            ImGui::InputText("Name",&copyName);
+            ImGui::BeginDisabled(!StudioPaths::ValidId(copyName));
+            if (ImGui::Button("Save copy")) { Save(true,copyName); if (!failed) ImGui::CloseCurrentPopup(); }
+            ImGui::EndDisabled();
+            ImGui::SameLine();
+            if (ImGui::Button("Cancel")) ImGui::CloseCurrentPopup();
+            if (failed) ImGui::TextWrapped("%s",status.c_str());
+            ImGui::EndPopup();
+        }
+        ResizeDialog();
+        ImGui::SameLine();
+        ImGui::Text("%s%s   %.1f x %.1f   %u x %u",opened.empty() ? id.c_str() : opened.c_str(),
+                    dirty ? " *" : "",draft.grid.width,draft.grid.depth,draft.grid.resolution,draft.grid.resolution);
+    }
+
+    float Width() const { return std::min(450.f,ImGui::GetIO().DisplaySize.x*.49f); }
+
+    void Controls()
+    {
+        const auto size = ImGui::GetIO().DisplaySize;
+        if (!ImGuiSystem::Get(app)->HasEditorWindow())
+        {
+            ImGui::SetNextWindowPos({size.x-Width(),0});
+            ImGui::SetNextWindowSize({Width(),size.y});
+        }
+        if (ImGui::Begin("Terrain Designer",nullptr,ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoCollapse |
+                         ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings))
+        {
+            ImGui::TextColored({.4f,.86f,.8f,1},"TERRAIN DESIGNER");
+            Files();
+            if (!status.empty()) ImGui::TextWrapped("%s",status.c_str());
+            if (!draft.grid.heights.empty())
+            {
+                if (ImGui::CollapsingHeader("Material",ImGuiTreeNodeFlags_DefaultOpen))
+                {
+                    bool edit = Texture(draft.texture);
+                    edit |= ImGui::ColorEdit3("Tint",draft.color.data());
+                    if (ImGui::DragFloat2("UV repeat",draft.repeat.data(),.1f,.01f,1024,"%.2f",ImGuiSliderFlags_AlwaysClamp))
+                        geometryChanged = edit = true;
+                    edit |= ImGui::SliderFloat("Shininess",&draft.shininess,1,256,"%.0f",ImGuiSliderFlags_AlwaysClamp);
+                    if (edit) dirty = rebuild = true;
+                }
+                ImGui::SeparatorText("Sculpt / Top view");
+                if (editor.Sculpt(draft.grid,std::clamp(ImGui::GetContentRegionAvail().x,100.f,370.f)))
+                    geometryChanged = dirty = rebuild = true;
+            }
+        }
+        ImGui::End();
+    }
+
+    void Guides(const studio::PreviewGuides& world)
+    {
+        const auto& grid = draft.grid;
+        if (grid.heights.empty()) return;
+        const auto n = grid.resolution;
+        const unsigned step = std::max(1u,(n-1)/32);
+        if (wire || slope)
+        {
+            for (unsigned z = 0; z+step < n; z += step)
+                for (unsigned x = 0; x+step < n; x += step)
+                {
+                    const auto i = z*n+x;
+                    const auto a = grid.Point(i), b = grid.Point(i+step), c = grid.Point(i+n*step);
+                    const auto normal = Vector3::Normalize(Vector3::Cross(b-a,c-a));
+                    const bool steep = slope && normal.y < std::cos(Math::ToRadians(angle));
+                    if (!steep && !wire) continue;
+                    const auto color = steep ? IM_COL32(255,86,44,230) : IM_COL32(180,230,245,95);
+                    world.Line(a,b,color);
+                    world.Line(a,c,color);
+                    if (steep) world.Line(b,c,color);
+                }
+        }
+        if (sea)
+        {
+            for (int i = -8; i <= 8; ++i)
+            {
+                const float x = grid.width*i/16, z = grid.depth*i/16;
+                world.Line(Vector3(x,seaLevel,-grid.depth/2),Vector3(x,seaLevel,grid.depth/2),IM_COL32(55,170,255,160));
+                world.Line(Vector3(-grid.width/2,seaLevel,z),Vector3(grid.width/2,seaLevel,z),IM_COL32(55,170,255,160));
+            }
+        }
+    }
+
+    void Viewport()
+    {
+        if (ImGuiSystem::Get(app)->IsEditorHidden()) return;
+        const auto& io = ImGui::GetIO();
+        const auto size = io.DisplaySize;
+        if (size.x <= 0 || size.y <= 0) return;
+        const float width = controls && !ImGuiSystem::Get(app)->HasEditorWindow() ? Width() : 0;
+        ImGui::SetNextWindowPos({0,0});
+        ImGui::SetNextWindowSize({size.x-width,size.y});
+        if (ImGui::Begin("Terrain preview",nullptr,ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove |
+                         ImGuiWindowFlags_NoBackground | ImGuiWindowFlags_NoSavedSettings))
+        {
+            if (!controls && ImGui::Button("Controls")) ShowControls();
+            if (ImGui::Button("Fit")) Fit();
+            ImGui::SameLine();
+            ImGui::Checkbox("Wire grid",&wire);
+            ImGui::SameLine();
+            ImGui::Checkbox("Sea level",&sea);
+            ImGui::SameLine();
+            ImGui::Checkbox("Slope",&slope);
+            if (sea) ImGui::DragFloat("Water Y",&seaLevel,.1f);
+            if (slope) ImGui::SliderFloat("Angle",&angle,0,90,"%.0f deg");
+            ImGui::TextDisabled("Drag to orbit  /  Scroll to zoom");
+            const auto area = ImGui::GetContentRegionAvail();
+            ImGui::InvisibleButton("Orbit",{std::max(1.f,area.x),std::max(1.f,area.y)});
+            if (ImGui::IsItemActive())
+            {
+                yaw += io.MouseDelta.x*.01f;
+                pitch = std::clamp(pitch+io.MouseDelta.y*.01f,.02f,1.56f);
+            }
+            if (ImGui::IsItemHovered()) distance = std::clamp(distance*std::pow(.85f,io.MouseWheel),.2f,40000.f);
+            const Vector3 dir(std::sin(yaw)*std::cos(pitch),std::sin(pitch),-std::cos(yaw)*std::cos(pitch));
+            auto view = Matrix4::CreateLookAt(dir*distance,Vector3::Zero,Vector3::UnitY);
+            app.GetCameraManager()->SetManualView(view);
+            auto proj = Matrix4::CreatePerspectiveFOV(Math::ToRadians(55.f),size.x,size.y,distance*.001f,distance*10);
+            proj.mat[2][0] = -width/size.x;
+            app.GetRenderer()->SetProjectionMatrix(proj);
+            Guides({view,proj,size,ImGui::GetWindowDrawList()});
+        }
+        ImGui::End();
+    }
+};
+TerrainDesigner::TerrainDesigner() = default;
+TerrainDesigner::~TerrainDesigner() = default;
+
+void TerrainDesigner::InitGame()
+{
+    GetRenderer()->SetClearColor(Vector3(.07f, .095f, .13f));
+    GetRenderer()->GetLightingManager()->SetAmbientColor(Vector3(.65f,.65f,.65f));
+    GetRenderer()->GetLightingManager()->SetDirectionalLight({
+        .Position = Vector3(-4,8,5), .DiffuseColor = Vector3(.65f,.62f,.58f), .SpecColor = Vector3(.2f,.2f,.2f)});
+    mWorkspace = std::make_unique<Workspace>(*this);
+}
+
+void TerrainDesigner::UpdateGame(float)
+{
+    mWorkspace->Update();
+}
+
+void TerrainDesigner::ShutdownGame() { mWorkspace.reset(); }
+} // namespace terrain_designer

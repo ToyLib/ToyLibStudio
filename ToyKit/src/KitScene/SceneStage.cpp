@@ -1,3 +1,5 @@
+#include "KitStudio/TerrainAsset.h"
+#include "Utils/Log.h"
 #include "KitScene/SceneStage.h"
 #include "KitScene/IScene.h"
 #include "Environment/OceanHeightMap.h"
@@ -191,35 +193,68 @@ std::optional<PlayArea> SceneStage::PlaceGrounds(std::span<const GroundDesc> gro
             continue;
         }
 
-        const auto [meshMount, meshRelative] = mScene.GetApp()->GetAssetManager()->SplitPath(desc.model);
-        auto mesh = mScene.GetApp()->GetAssetManager()->GetMesh(meshMount, meshRelative);
-        if (!mesh)
+        auto& assets = *mScene.GetApp()->GetAssetManager();
+        std::shared_ptr<Mesh> mesh;
+        std::shared_ptr<VertexArray> geometry;
+        std::shared_ptr<Material> material;
+        if (!desc.terrain.empty())
         {
-            continue;
+            try
+            {
+                const auto asset = TerrainAsset::Load(assets.ResolveLogicalPath(desc.terrain));
+                geometry = asset.Geometry();
+                if (mScene.GetApp()->GetRenderer())
+                {
+                    // Keep collision and use the terrain tint if the texture is missing.
+                    try { material = asset.Surface(assets); }
+                    catch (const std::runtime_error& ex)
+                    {
+                        LogError("Terrain %s: %s",desc.terrain.c_str(),ex.what());
+                        material = std::make_shared<Material>();
+                        material->SetDiffuseColor(Vector3(asset.color[0],asset.color[1],asset.color[2]));
+                    }
+                }
+            }
+            catch (const std::exception& ex)
+            {
+                LogError("Terrain %s: %s",desc.terrain.c_str(),ex.what());
+                continue;
+            }
+        }
+        else
+        {
+            const auto [mount,relative] = assets.SplitPath(desc.model);
+            mesh = assets.GetMesh(mount,relative);
+            if (!mesh) continue;
         }
         auto* actor = mScene.CreateActor<toy::Actor>();
         actor->SetPosition(desc.position);
         actor->SetRotation(desc.rotation);
         actor->SetScale(desc.scale);
 
-        auto* component = actor->CreateComponent<toy::MeshComponent>();
-        component->SetMesh(mesh);
-        component->SetAxisScale(desc.axisScale);
-        component->SetToonRender(false);
-        component->SetEnableShadow(false);
+        if (mScene.GetApp()->GetRenderer())
+        {
+            auto* component = actor->CreateComponent<toy::MeshComponent>();
+            if (geometry) component->SetGeometry(geometry,material);
+            else component->SetMesh(mesh);
+            component->SetAxisScale(desc.axisScale);
+            component->SetToonRender(false);
+            component->SetEnableShadow(false);
+        }
 
         if (!desc.collision && !desc.autoPlayArea && !hasOcean)
         {
             continue;
         }
-        const auto world = component->LocalScaleMatrix() * actor->GetWorldTransform();
-        for (const auto& vertices : mesh->GetVertexArray())
-        {
+        const auto world = Matrix4::CreateScale(desc.axisScale) * actor->GetWorldTransform();
+        auto append = [&](const auto& vertices) {
             const auto part = vertices->GetWorldPolygons(world);
             if (hasOcean)
                 seabed.insert(seabed.end(), part.begin(), part.end());
             collect(desc, part);
-        }
+        };
+        if (geometry) append(geometry);
+        else for (const auto& vertices : mesh->GetVertexArray()) append(vertices);
     }
     if (!oceans.empty() && !seabed.empty())
     {

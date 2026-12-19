@@ -16,6 +16,7 @@ struct ResolvedMeshMaterial
     bool toon{};
     bool overrideEnabled{};
     bool useTexture{};
+    bool repeatUV{};
 };
 
 inline ResolvedMeshMaterial ResolveMeshMaterial(const Material* material)
@@ -23,6 +24,7 @@ inline ResolvedMeshMaterial ResolveMeshMaterial(const Material* material)
     ResolvedMeshMaterial result;
     if (material)
     {
+        result.repeatUV = material->RepeatUV();
         result.baseColor = material->GetDiffuseColor();
         result.specPower = material->GetSpecPower();
         result.map = material->GetDiffuseTextureHandle().ptr;

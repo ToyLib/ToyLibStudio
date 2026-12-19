@@ -1,3 +1,5 @@
+#include <chrono>
+#include "KitStudio/TerrainAsset.h"
 #include "../../ToyKit/src/KitEditor/Layout/TerrainMesh.h"
 #include "Asset/Geometry/Mesh.h"
 #include "Asset/Geometry/VertexArray.h"
@@ -595,6 +597,104 @@ void SceneSettingsPaths()
     second.Unload();
     fs::remove_all(root);
 }
+void GroundSelection()
+{
+    SceneDesc scene;
+    scene.sourceJson = R"({"ground":[{"model":"A.glb","tag":"kept"},{"planeSize":20,"ocean":true}]})";
+    scene.grounds.resize(2);
+    scene.grounds[1].ocean = true;
+    LayoutDraft draft(scene);
+    CHECK(draft.groundIndex == 0);
+    draft.AddGround(draft.grounds[0]);
+    CHECK(draft.groundIndex == 2 && draft.groundSources[2] == nullptr);
+    draft.grounds[2]["model"] = "B.glb";
+    CHECK(draft.grounds[0]["model"] == "A.glb");
+    draft.groundIndex = 0;
+    draft.RemoveGround();
+    CHECK(draft.groundSources[0] == &scene.grounds[1]);
+    CHECK(draft.groundSources[1] == nullptr);
+    CHECK(draft.Serialize()["ground"][1]["tag"] == "kept");
+    draft.AddGround({{"terrain","Studio/Terrain/Hill.terrain.json"}});
+    CHECK(draft.groundIndex == 2);
+    draft.RemoveGround();
+    CHECK(draft.groundIndex == 1);
+    draft.RemoveGround();
+    draft.RemoveGround();
+    CHECK(draft.groundIndex == 0 && draft.groundSources.empty());
+    CHECK(!draft.Serialize().contains("ground"));
+}
+
+void GeneratedTerrain()
+{
+    namespace fs = std::filesystem;
+    const auto root = fs::temp_directory_path()/("ToyTerrain_" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+    const auto dir = root/"Studio/Scenes/Hills";
+    fs::create_directories(dir);
+    StudioPaths paths(root);
+    const std::string logical = "Studio/Terrain/Hill.terrain.json";
+    const auto file = paths.Resolve(logical);
+    TerrainAsset asset;
+    asset.texture = "Studio/Textures/Grass.png";
+    asset.color = {.5f,.6f,.7f};
+    asset.repeat = {4,6};
+    asset.grid = {20,10,33,std::vector<float>(33*33)};
+    TerrainMesh brush(asset.grid);
+    brush.BeginStroke();
+    brush.Brush(TerrainMesh::RaiseLower,0,0,4,1,0);
+    brush.Undo();
+    CHECK(brush.Heights() == asset.grid.heights);
+    brush.Redo();
+    asset.grid.heights = brush.Heights();
+    CHECK(asset.grid.heights[16*33+16] == 1);
+    const auto expanded = asset.grid.Resized(40,30,65);
+    CHECK(expanded.heights[32*65+32] == 1 && expanded.width == 40);
+    CHECK(expanded.Resized(20,10,33).heights == asset.grid.heights);
+    asset.Save(file,false);
+    CHECK(TerrainAsset::List(paths) == std::vector<std::string>{logical});
+    auto loaded = TerrainAsset::Load(file);
+    CHECK(loaded.grid.heights == asset.grid.heights);
+    CHECK(loaded.color == asset.color && loaded.repeat == asset.repeat && loaded.texture == asset.texture);
+    auto geometry = loaded.Geometry();
+    CHECK(geometry->GetNumVerts() == 1089 && geometry->GetPolygons().size() == 2048);
+    const auto& face = geometry->GetPolygons().front();
+    CHECK(Vector3::Cross(face.b-face.a,face.c-face.a).y < 0);
+    auto rejects = [](auto action) {
+        try { action(); }
+        catch (const std::exception&) { return true; }
+        return false;
+    };
+    CHECK(rejects([&] { loaded.Save(file,false); }));
+    loaded.grid.heights[16*33+16] = 2;
+    loaded.Save(file,true);
+    CHECK(rejects([&] { asset.Save(file,true); }));
+    const auto copy = paths.Resolve("Studio/Terrain/Other.terrain.json");
+    asset.Save(copy,false);
+    CHECK(TerrainAsset::Load(copy).grid.heights[16*33+16] == 1);
+
+    // Headless runtime still uses the height field when no texture backend is available.
+    std::ofstream(dir/"Layout.json") << R"({"ground":[{"terrain":"Studio/Terrain/Hill.terrain.json",
+        "position":[3,4,7],"scale":[2,3,1]}]})";
+    struct Hills : IScene { const char* GetSceneID() const override { return "Hills"; } };
+    toy::Application app;
+    app.GetAssetManager()->Mount(toy::Mount::Assets,root);
+    app.GetAssetManager()->Mount(toy::Mount::Studio,root/"Studio");
+    Hills scene;
+    scene.Init({&app});
+    const auto* desc = scene.GetSceneDesc();
+    CHECK(desc && desc->grounds.size() == 1 && desc->grounds[0].terrain == logical);
+    CHECK(LayoutDraft(*desc).Serialize()["ground"][0]["terrain"] == logical);
+    CHECK(std::abs(scene.TerrainPoint(3,7).y-10) < .001f);
+    CHECK(scene.GetTerrainArea() && scene.GetTerrainArea()->min == Vector3(-16,0,3));
+    CHECK(scene.GetPlayArea() && scene.GetPlayArea()->max == Vector3(22,0,11));
+    CHECK(!SaveSceneLayout(*desc,R"({"ground":[{"terrain":"Hill.terrain.json","model":"Hill.glb"}]})"));
+    CHECK(!SaveSceneLayout(*desc,R"({"ground":[{"terrain":"../Hill.terrain.json"}]})"));
+    scene.Unload();
+    CHECK(!app.GetPhysWorld()->Terrain().PolygonCount());
+    fs::resize_file(file.parent_path()/"Hill.height",4);
+    CHECK(rejects([&] { TerrainAsset::Load(file); }));
+    fs::remove_all(root);
+}
+
 void TerrainEditing()
 {
     namespace fs = std::filesystem;
@@ -773,6 +873,8 @@ void RunLayoutTests()
             }
         }
     }
+    GroundSelection();
+    GeneratedTerrain();
     TerrainEditing();
     CameraDiagramProjection();
     CaptureAssets();

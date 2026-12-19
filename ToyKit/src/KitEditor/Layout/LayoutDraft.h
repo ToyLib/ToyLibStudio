@@ -85,6 +85,24 @@ public:
     // 元の地形の順番を保持し、削除で行が詰まっても別の海を変更しない。
     std::vector<const GroundDesc*> groundSources;
     std::vector<Json> grounds;
+    size_t groundIndex{};
+
+    void AddGround(Json entry)
+    {
+        groundIndex = grounds.size();
+        grounds.push_back(std::move(entry));
+        groundSources.resize(grounds.size(), nullptr);
+    }
+
+    void RemoveGround()
+    {
+        if (groundIndex >= grounds.size()) return;
+        grounds.erase(grounds.begin()+groundIndex);
+        if (groundIndex < groundSources.size())
+            groundSources.erase(groundSources.begin()+groundIndex);
+        if (groundIndex && groundIndex == grounds.size()) --groundIndex;
+    }
+
     std::vector<Group> groups;
     size_t group  { 0 };
     size_t index  { 0 };

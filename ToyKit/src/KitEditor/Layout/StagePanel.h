@@ -38,6 +38,11 @@ public:
         }
         scene.GetStage().ApplyNameBoardDistance(draft.nameBoard);
         ImGui::SeparatorText("Play Area");
+        if (const auto& area = scene.GetStage().GetPlayArea())
+            ImGui::TextDisabled("Current X [%.1f, %.1f]  Z [%.1f, %.1f]",
+                                area->min.x, area->max.x, area->min.z, area->max.z);
+        else
+            ImGui::TextDisabled("Current bounds: none");
         bool custom = draft.playArea.has_value();
         if (ImGui::Checkbox("Custom bounds", &custom))
         {
@@ -63,130 +68,19 @@ public:
             if (!draft.playArea->Valid())
                 ImGui::TextColored({1,.5f,.3f,1}, "Min must be less than Max on both axes.");
         }
+        if (custom)
+            ImGui::TextDisabled("Custom bounds override Ground Auto.");
+        else
+        {
+            for (size_t i = 0; i < draft.grounds.size(); ++i)
+            {
+                const auto& entry = draft.grounds[i];
+                if (entry.value("ocean",false) && entry.value("playArea","None") == "Auto")
+                    ImGui::TextColored({1,.75f,.35f,1},"Ground %zu: Auto includes the entire ocean.",i+1);
+            }
+        }
         ImGui::SeparatorText("Ground");
-        ImGui::TextWrapped("Save JSON + restart to apply terrain changes. Existing oceans preview live.");
-        for (size_t i = 0; i < draft.grounds.size(); ++i)
-        {
-            ImGui::PushID(static_cast<int>(i));
-            auto& entry = draft.grounds[i];
-            const bool plane = entry.contains("planeSize");
-            bool ocean = plane && entry.value("ocean", false);
-            const auto* source = i < draft.groundSources.size() ? draft.groundSources[i] : nullptr;
-            auto* preview = source ? scene.GetStage().FindOcean(*source) : nullptr;
-            if (plane)
-            {
-                float size = entry.at("planeSize").get<float>();
-                if (ImGui::DragFloat("Plane Size", &size, .5f, .001f, std::numeric_limits<float>::max(),
-                                     "%.3f", ImGuiSliderFlags_AlwaysClamp))
-                {
-                    entry["planeSize"] = size;
-                    dirty = true;
-                }
-                if (ImGui::Checkbox("Ocean", &ocean))
-                {
-                    entry["ocean"] = ocean;
-                    dirty = true;
-                }
-                const std::array<float, 3> initial = ocean
-                    ? std::array<float, 3>{.015f, .12f, .26f}
-                    : std::array<float, 3>{1, 1, 1};
-                auto color = entry.value("color", initial);
-                if (ImGui::ColorEdit3(ocean ? "Deep Color" : "Color", color.data()))
-                {
-                    entry["color"] = color;
-                    dirty = true;
-                }
-                if (ocean)
-                {
-                    if (OceanControls(entry, color, preview)) dirty = true;
-                }
-                else if (preview)
-                {
-                    preview->ClearPreview();
-                }
-            }
-            else
-            {
-                auto model = entry.at("model").get<std::string>();
-                const bool picked = MeshPicker(paths, "Mesh", model);
-                const bool saved = terrainEditor.Draw(paths, model);
-                if (saved) assets.InvalidateMesh(model);
-                if (picked || saved)
-                {
-                    entry["model"] = model;
-                    dirty = true;
-                }
-                std::error_code ec;
-                if (!std::filesystem::is_regular_file(paths.Resolve(model), ec))
-                {
-                    ImGui::TextColored({1, .5f, .4f, 1}, "Missing mesh: %s", model.c_str());
-                }
-            }
-            auto vector = [&](const char* label, const char* key, float speed, bool scale = false) {
-                const float initial = scale ? 1.f : 0.f;
-                std::array<float, 3> v{initial, initial, initial};
-                if (entry.contains(key))
-                {
-                    entry.at(key).get_to(v);
-                }
-                if (ImGui::DragFloat3(label, v.data(), speed, scale ? .001f : 0.f,
-                                      scale ? std::numeric_limits<float>::max() : 0.f, "%.3f",
-                                      scale ? ImGuiSliderFlags_AlwaysClamp : ImGuiSliderFlags_None))
-                {
-                    entry[key] = v;
-                    dirty = true;
-                }
-            };
-            vector("Position", "position", .1f);
-            if (!plane)
-            {
-                vector("Rotation (deg)", "rotation", 1);
-                ImGui::SetItemTooltip("X、Y、Z 軸まわりの回転角を度単位で指定します。");
-                vector("Scale", "scale", .01f, true);
-                ImGui::SetItemTooltip("各軸の倍率を指定します。1 が元のサイズです。");
-            }
-            bool collision = entry.value("collision", !ocean);
-            if (ImGui::Checkbox("Collision", &collision))
-            {
-                entry["collision"] = collision;
-                dirty = true;
-            }
-            ImGui::SetItemTooltip("この地形の当たり判定を有効にします。");
-            int area = entry.value("playArea", ocean ? "None" : "Auto") == "Auto" ? 0 : 1;
-            if (ImGui::Combo("Play Area", &area, "Auto\0None\0"))
-            {
-                entry["playArea"] = area == 0 ? "Auto" : "None";
-                dirty = true;
-            }
-            ImGui::SetItemTooltip("Auto は地形全体の外周から最大 1 単位内側を移動範囲にします。None は計算から除外します。");
-            const bool remove = ImGui::Button("Remove ground");
-            ImGui::SetItemTooltip("この地形をステージから外します。モデルファイルは残ります。");
-            ImGui::PopID();
-            ImGui::Separator();
-            if (remove)
-            {
-                if (preview) preview->ClearPreview();
-                if (i < draft.groundSources.size())
-                    draft.groundSources.erase(draft.groundSources.begin() + i);
-                draft.grounds.erase(draft.grounds.begin() + i);
-                dirty = true;
-                break;
-            }
-        }
-        std::string model;
-        if (MeshPicker(paths, draft.grounds.empty() ? "Mesh" : "+ Ground", model))
-        {
-            draft.grounds.push_back({{"model", model}, {"position", {0,0,0}}, {"rotation", {0,0,0}},
-                                     {"scale", {1,1,1}}, {"collision", true}, {"playArea", "Auto"}});
-            dirty = true;
-        }
-        if (ImGui::Button("+ Ground Plane"))
-        {
-            draft.grounds.push_back({{"planeSize", 2000.f}, {"position", {0,0,0}},
-                                     {"collision", false}, {"playArea", "None"}});
-            dirty = true;
-        }
-        ImGui::Separator();
+        dirty |= Grounds(draft,paths,scene,assets);
         return dirty;
     }
 
@@ -208,6 +102,235 @@ public:
 private:
     TerrainEditor terrainEditor;
     std::optional<PostEffectPlayback> previewPost;
+
+    static OceanComponent* OceanPreview(const LayoutDraft& draft, size_t i, IScene& scene)
+    {
+        const auto* source = i < draft.groundSources.size() ? draft.groundSources[i] : nullptr;
+        return source && source->ocean ? scene.GetStage().FindOcean(*source) : nullptr;
+    }
+
+    bool AddGroundMenu(LayoutDraft& draft, const StudioPaths& paths)
+    {
+        if (ImGui::Button("+ Add")) ImGui::OpenPopup("Add ground");
+        if (!ImGui::BeginPopup("Add ground")) return false;
+        const auto count = draft.grounds.size();
+        for (bool terrain : {true,false})
+        {
+            if (!ImGui::BeginMenu(terrain ? "Terrain" : "Mesh")) continue;
+            std::string file;
+            if (AssetChoices(paths,file,terrain))
+                draft.AddGround({{terrain ? "terrain" : "model",file},{"position",{0,0,0}},
+                                 {"rotation",{0,0,0}},{"scale",{1,1,1}},{"collision",true},{"playArea","Auto"}});
+            ImGui::EndMenu();
+        }
+        ImGui::Separator();
+        for (bool ocean : {false,true})
+        {
+            if (ImGui::MenuItem(ocean ? "Ocean" : "Plane"))
+            {
+                LayoutDraft::Json entry = {{"planeSize",2000.f},{"position",{0,0,0}},
+                                           {"collision",false},{"playArea","None"}};
+                if (ocean) entry["ocean"] = true;
+                draft.AddGround(std::move(entry));
+            }
+        }
+        ImGui::EndPopup();
+        return count != draft.grounds.size();
+    }
+
+    static void GroundList(LayoutDraft& draft, bool reveal)
+    {
+        const auto rows = std::min<size_t>(draft.grounds.size(),5);
+        const float height = ImGui::GetTextLineHeightWithSpacing()*rows + ImGui::GetStyle().FramePadding.y*2;
+        if (!ImGui::BeginListBox("##GroundList",{-1,height})) return;
+        for (size_t i = 0; i < draft.grounds.size(); ++i)
+        {
+            const auto& entry = draft.grounds[i];
+            const bool plane = entry.contains("planeSize");
+            const bool terrain = entry.contains("terrain");
+            const char* type = plane ? (entry.value("ocean",false) ? "Ocean" : "Plane")
+                                     : (terrain ? "Terrain" : "Mesh");
+            const auto path = plane ? std::string{} : entry.at(terrain ? "terrain" : "model").get<std::string>();
+            auto name = std::filesystem::path(path).filename();
+            if (terrain) name = name.stem().stem();
+            const auto pos = entry.value("position",std::array<float,3>{});
+            ImGui::PushID(static_cast<int>(i));
+            const bool selected = draft.groundIndex == i;
+            const auto start = ImGui::GetCursorPosX();
+            if (ImGui::Selectable("##ground",selected)) draft.groundIndex = i;
+            if (selected && reveal) ImGui::SetScrollHereY();
+            if (ImGui::IsItemHovered())
+            {
+                if (plane)
+                    ImGui::SetTooltip("%s\nPosition X/Z  %.2f, %.2f\nHeight  %.2f",type,pos[0],pos[2],pos[1]);
+                else
+                    ImGui::SetTooltip("%s\nPosition  %.2f, %.2f, %.2f",path.c_str(),pos[0],pos[1],pos[2]);
+            }
+            ImGui::SameLine(start+4);
+            ImGui::TextDisabled("%zu",i+1);
+            ImGui::SameLine(start+ImGui::GetFontSize()*2.4f);
+            ImGui::TextUnformatted(type);
+            ImGui::SameLine(start+ImGui::GetFontSize()*8);
+            if (plane) ImGui::Text("%.1f x %.1f",entry.at("planeSize").get<float>(),entry.at("planeSize").get<float>());
+            else ImGui::TextUnformatted(name.string().c_str());
+            ImGui::PopID();
+        }
+        ImGui::EndListBox();
+    }
+
+    bool Grounds(LayoutDraft& draft, const StudioPaths& paths, IScene& scene, AssetManager& assets)
+    {
+        bool dirty = AddGroundMenu(draft,paths);
+        ImGui::SameLine();
+        ImGui::BeginDisabled(draft.grounds.empty());
+        if (ImGui::Button("Duplicate"))
+        {
+            draft.AddGround(draft.grounds[draft.groundIndex]);
+            dirty = true;
+        }
+        ImGui::SetItemTooltip("配置を複製します。参照先のアセットは共有します。");
+        ImGui::SameLine();
+        if (ImGui::Button("Remove"))
+        {
+            if (auto* preview = OceanPreview(draft,draft.groundIndex,scene)) preview->ClearPreview();
+            draft.RemoveGround();
+            dirty = true;
+        }
+        ImGui::SetItemTooltip("選択した地形をステージから外します。ファイルは残ります。");
+        ImGui::EndDisabled();
+        if (draft.grounds.empty())
+        {
+            ImGui::TextDisabled("No ground. Use + Add to place one.");
+            return dirty;
+        }
+        GroundList(draft,dirty);
+        ImGui::TextWrapped("Save JSON + restart to apply terrain changes. Existing oceans preview live.");
+        for (size_t i = 0; i < draft.grounds.size(); ++i)
+        {
+            auto& entry = draft.grounds[i];
+            auto* preview = OceanPreview(draft,i,scene);
+            if (i == draft.groundIndex)
+            {
+                ImGui::PushID(static_cast<int>(i));
+                dirty |= GroundInspector(entry,paths,assets,preview);
+                ImGui::PopID();
+            }
+            else if (preview && entry.value("ocean",false))
+            {
+                // 選択を移しても、既存の海のアニメーションと下書きの色を維持する。
+                OceanControls(entry,entry.value("color",std::array<float,3>{.015f,.12f,.26f}),preview,false);
+            }
+        }
+        return dirty;
+    }
+
+    bool GroundInspector(LayoutDraft::Json& entry, const StudioPaths& paths, AssetManager& assets,
+                         OceanComponent* preview)
+    {
+        bool dirty = false;
+        const bool plane = entry.contains("planeSize");
+        bool ocean = plane && entry.value("ocean", false);
+        if (plane)
+        {
+            auto position = entry.value("position", std::array<float, 3>{});
+            float xz[] = {position[0], position[2]};
+            bool moved = ImGui::DragFloat2("Position X/Z", xz, .1f);
+            ImGui::SetItemTooltip("水平面の中心座標（X、Z）です。");
+            moved |= ImGui::DragFloat("Height", &position[1], .1f);
+            ImGui::SetItemTooltip(ocean ? "海面の高さ（ワールド Y）です。" : "平面の高さ（ワールド Y）です。");
+            if (moved)
+            {
+                entry["position"] = {xz[0], position[1], xz[1]};
+                dirty = true;
+            }
+            float size = entry.at("planeSize").get<float>();
+            if (ImGui::DragFloat("Plane Size", &size, .5f, .001f, std::numeric_limits<float>::max(),
+                                 "%.3f", ImGuiSliderFlags_AlwaysClamp))
+            {
+                entry["planeSize"] = size;
+                dirty = true;
+            }
+            if (ImGui::Checkbox("Ocean", &ocean))
+            {
+                entry["ocean"] = ocean;
+                dirty = true;
+            }
+            const std::array<float, 3> initial = ocean
+                ? std::array<float, 3>{.015f, .12f, .26f}
+                : std::array<float, 3>{1, 1, 1};
+            auto color = entry.value("color", initial);
+            if (ImGui::ColorEdit3(ocean ? "Deep Color" : "Color", color.data()))
+            {
+                entry["color"] = color;
+                dirty = true;
+            }
+            if (ocean)
+            {
+                if (OceanControls(entry, color, preview, true)) dirty = true;
+            }
+            else if (preview)
+            {
+                preview->ClearPreview();
+            }
+        }
+        else
+        {
+            const bool generated = entry.contains("terrain");
+            const char* key = generated ? "terrain" : "model";
+            auto model = entry.at(key).get<std::string>();
+            const bool picked = generated ? AssetPicker(paths,"Terrain",model,true) : AssetPicker(paths,"Mesh",model,false);
+            const bool saved = terrainEditor.Draw(paths, model);
+            if (saved && !generated) assets.InvalidateMesh(model);
+            if (picked || saved)
+            {
+                entry[key] = model;
+                dirty = true;
+            }
+            std::error_code ec;
+            if (!std::filesystem::is_regular_file(paths.Resolve(model), ec))
+            {
+                ImGui::TextColored({1, .5f, .4f, 1}, "Missing ground: %s", model.c_str());
+            }
+        }
+        auto vector = [&](const char* label, const char* key, float speed, bool scale = false) {
+            const float initial = scale ? 1.f : 0.f;
+            std::array<float, 3> v{initial, initial, initial};
+            if (entry.contains(key))
+            {
+                entry.at(key).get_to(v);
+            }
+            if (ImGui::DragFloat3(label, v.data(), speed, scale ? .001f : 0.f,
+                                  scale ? std::numeric_limits<float>::max() : 0.f, "%.3f",
+                                  scale ? ImGuiSliderFlags_AlwaysClamp : ImGuiSliderFlags_None))
+            {
+                entry[key] = v;
+                dirty = true;
+            }
+        };
+        if (!plane)
+        {
+            vector("Position", "position", .1f);
+            vector("Rotation (deg)", "rotation", 1);
+            ImGui::SetItemTooltip("X、Y、Z 軸まわりの回転角を度単位で指定します。");
+            vector("Scale", "scale", .01f, true);
+            ImGui::SetItemTooltip("各軸の倍率を指定します。1 が元のサイズです。");
+        }
+        bool collision = entry.value("collision", !ocean);
+        if (ImGui::Checkbox("Collision", &collision))
+        {
+            entry["collision"] = collision;
+            dirty = true;
+        }
+        ImGui::SetItemTooltip("この地形の当たり判定を有効にします。");
+        int area = entry.value("playArea", ocean ? "None" : "Auto") == "Auto" ? 0 : 1;
+        if (ImGui::Combo("Play Area", &area, "Auto\0None\0"))
+        {
+            entry["playArea"] = area == 0 ? "Auto" : "None";
+            dirty = true;
+        }
+        ImGui::SetItemTooltip("Auto の全地形を囲む範囲を再起動時に計算します。Collision がオフでも対象です。海や遠景を除くには None を選びます。");
+        return dirty;
+    }
 
     bool EditPostEffect(ScenePostEffectSettings& stages, ScenePostEffect& effect)
     {
@@ -365,13 +488,13 @@ private:
     }
 
     static bool OceanControls(LayoutDraft::Json& entry, const std::array<float, 3>& deep,
-                              OceanComponent* preview)
+                              OceanComponent* preview, bool visible)
     {
         bool dirty = false;
         OceanSettings sea;
         auto shallow = entry.value("shallowColor", std::array<float, 3>{
             sea.shallowColor.x, sea.shallowColor.y, sea.shallowColor.z});
-        if (ImGui::ColorEdit3("Shallow Color", shallow.data()))
+        if (visible && ImGui::ColorEdit3("Shallow Color", shallow.data()))
         {
             entry["shallowColor"] = shallow;
             dirty = true;
@@ -379,7 +502,7 @@ private:
         auto slider = [&](const char* label, const char* key, float& value,
                           float min, float max, const char* format = "%.2f") {
             value = entry.value(key, value);
-            if (ImGui::SliderFloat(label, &value, min, max, format, ImGuiSliderFlags_AlwaysClamp))
+            if (visible && ImGui::SliderFloat(label, &value, min, max, format, ImGuiSliderFlags_AlwaysClamp))
             {
                 entry[key] = value;
                 dirty = true;
@@ -387,17 +510,17 @@ private:
         };
         slider("Wave Strength", "waveStrength", sea.waveStrength, 0.f, 1.f);
         slider("Wave Speed", "waveSpeed", sea.waveSpeed, 0.f, 4.f);
-        ImGui::SetItemTooltip("0 で波の動きを止めます。");
+        if (visible) ImGui::SetItemTooltip("0 で波の動きを止めます。");
         slider("Wave Scale", "waveScale", sea.waveScale, .05f, 5.f);
-        ImGui::SetItemTooltip("大きくするほど波の間隔が狭くなります。");
+        if (visible) ImGui::SetItemTooltip("大きくするほど波の間隔が狭くなります。");
         slider("Wind Angle (deg)", "windAngle", sea.windAngle, -180.f, 180.f, "%.0f");
-        ImGui::SetItemTooltip("波が進む向き。0° は +X、90° は +Z、−90° は −Z です。");
+        if (visible) ImGui::SetItemTooltip("波が進む向き。0° は +X、90° は +Z、−90° は −Z です。");
         slider("Reflection", "reflectionStrength", sea.reflectionStrength, 0.f, 1.f);
         slider("Sun Glitter", "sunGlitterStrength", sea.sunGlitterStrength, 0.f, 4.f);
 
         auto toggle = [&](const char* label, const char* key, bool& value) {
             value = entry.value(key, value);
-            if (ImGui::Checkbox(label, &value))
+            if (visible && ImGui::Checkbox(label, &value))
             {
                 entry[key] = value;
                 dirty = true;
@@ -405,26 +528,26 @@ private:
         };
         auto& shore = sea.shore;
         toggle("Depth Color", "depthColor", shore.depthColor);
-        ImGui::BeginDisabled(!shore.depthColor);
+        if (visible) ImGui::BeginDisabled(!shore.depthColor);
         slider("Depth Range", "depthRange", shore.depthRange, .05f, 30.f);
-        ImGui::SetItemTooltip("この水深で深い海の色になります。");
-        ImGui::EndDisabled();
+        if (visible) ImGui::SetItemTooltip("この水深で深い海の色になります。");
+        if (visible) ImGui::EndDisabled();
         toggle("Shore Foam", "foamEnabled", shore.foamEnabled);
-        ImGui::BeginDisabled(!shore.foamEnabled);
+        if (visible) ImGui::BeginDisabled(!shore.foamEnabled);
         slider("Foam Width", "foamWidth", shore.foamWidth, .01f, 5.f);
-        ImGui::SetItemTooltip("白波が届く水深。緩い斜面では広がります。");
+        if (visible) ImGui::SetItemTooltip("白波が届く水深。緩い斜面では広がります。");
         slider("Foam Strength", "foamStrength", shore.foamStrength, 0.f, 1.f);
         slider("Foam Speed", "foamSpeed", shore.foamSpeed, 0.f, 4.f);
         auto foam = entry.value("foamColor", std::array<float, 3>{
             shore.foamColor.x, shore.foamColor.y, shore.foamColor.z});
-        if (ImGui::ColorEdit3("Foam Color", foam.data()))
+        if (visible && ImGui::ColorEdit3("Foam Color", foam.data()))
         {
             entry["foamColor"] = foam;
             dirty = true;
         }
         shore.foamColor = Vector3(foam[0], foam[1], foam[2]);
-        ImGui::EndDisabled();
-        if (preview && !preview->HasHeightMap() && (shore.depthColor || shore.foamEnabled))
+        if (visible) ImGui::EndDisabled();
+        if (visible && preview && !preview->HasHeightMap() && (shore.depthColor || shore.foamEnabled))
             ImGui::TextWrapped("白波と水深の色分けには地形モデルが必要です。");
 
         if (preview)
@@ -447,41 +570,39 @@ private:
         return dirty;
     }
 
-    std::vector<std::string> meshes;
-    bool MeshPicker(const StudioPaths& paths, const char* label, std::string& model)
+    std::vector<std::string> terrains, meshes;
+
+    bool AssetPicker(const StudioPaths& paths, const char* label, std::string& selected, bool terrain)
     {
-        if (!ImGui::BeginCombo(label, model.empty() ? "Select mesh..." : model.c_str()))
-        {
-            return false;
-        }
+        if (!ImGui::BeginCombo(label,selected.c_str())) return false;
+        const bool changed = AssetChoices(paths,selected,terrain);
+        ImGui::EndCombo();
+        return changed;
+    }
+
+    bool AssetChoices(const StudioPaths& paths, std::string& selected, bool terrain)
+    {
+        auto& files = terrain ? terrains : meshes;
         if (ImGui::IsWindowAppearing())
         {
-            meshes = paths.Meshes(paths.Enabled() ? StudioPaths::Terrain : nullptr);
-            if (!paths.Enabled())
-            {
-                std::stable_partition(meshes.begin(), meshes.end(), [](const auto& path) {
+            files = terrain ? TerrainAsset::List(paths) : paths.Meshes(paths.Enabled() ? StudioPaths::Terrain : nullptr);
+            if (!terrain && !paths.Enabled())
+                std::stable_partition(files.begin(),files.end(),[](const auto& path) {
                     return path.starts_with("Terrain/");
                 });
-            }
         }
+        if (files.empty())
+            ImGui::TextDisabled("%s",terrain ? "Create an asset in Terrain Designer." : "No terrain meshes found");
         bool changed = false;
-        if (meshes.empty())
+        for (const auto& file : files)
         {
-            ImGui::TextDisabled("No terrain meshes found");
-        }
-        for (const auto& file : meshes)
-        {
-            if (ImGui::Selectable(file.c_str(), model == file))
+            if (ImGui::Selectable(file.c_str(),selected == file))
             {
-                changed = model != file;
-                model = file;
+                changed = selected != file;
+                selected = file;
             }
-            if (model == file)
-            {
-                ImGui::SetItemDefaultFocus();
-            }
+            if (selected == file) ImGui::SetItemDefaultFocus();
         }
-        ImGui::EndCombo();
         return changed;
     }
 };

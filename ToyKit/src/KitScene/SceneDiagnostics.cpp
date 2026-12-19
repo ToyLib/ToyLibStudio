@@ -1,3 +1,4 @@
+#include "KitStudio/TerrainAsset.h"
 #include "KitScene/SceneDiagnostics.h"
 #include "KitStudio/StudioPaths.h"
 #include "KitCharacter/CharacterFile.h"
@@ -42,8 +43,20 @@ void SceneDiagnostics::CheckLayout(const SceneDesc& scene)
     if (scene.background2D.enabled)
         Asset(layoutFile, "background2D.texture", scene.background2D.texture);
     for (size_t i = 0; i < scene.grounds.size(); ++i)
-        if (!scene.grounds[i].planeSize)
-            Asset(layoutFile, "ground[" + std::to_string(i) + "]", scene.grounds[i].model);
+    {
+        const auto& ground = scene.grounds[i];
+        const auto id = "ground[" + std::to_string(i) + "]";
+        if (ground.terrain.empty()) Asset(layoutFile,id,ground.model);
+        else
+        {
+            try
+            {
+                const auto terrain = TerrainAsset::Load(assets.ResolveLogicalPath(ground.terrain));
+                Asset(ground.terrain,"material.texture",terrain.texture);
+            }
+            catch (const std::exception& ex) { Report(layoutFile,id,ex.what()); }
+        }
+    }
 
     std::set<std::string> characters, objects, particles;
     if (scene.player) characters.insert(scene.player->type);

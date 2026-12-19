@@ -171,6 +171,7 @@
 |---|---|---|
 | [`KitStudio/StudioPaths.h`](../../../ToyKit/include/KitStudio/StudioPaths.h) | `StudioPaths` | 直接 |
 | [`KitStudio/StudioSettings.h`](../../../ToyKit/include/KitStudio/StudioSettings.h) | `StudioSettings` | 個別 |
+| [`KitStudio/TerrainAsset.h`](../../../ToyKit/include/KitStudio/TerrainAsset.h) | `TerrainAsset` | 個別 |
 
 ## KitUI
 

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Utils/MathUtil.h"
+#include "Environment/TerrainData.h"
 #include "json.hpp"
 #include <algorithm>
 #include <cmath>
@@ -22,7 +23,7 @@ class TerrainMesh
     size_t bin{}, positions{}, normals{};
     std::vector<std::vector<unsigned>> neighbors;
     std::vector<float> initial;
-    std::vector<std::vector<float>> history;
+    std::vector<std::vector<float>> history, redo;
     int positionId{};
 
     static void Require(bool ok)
@@ -118,7 +119,7 @@ class TerrainMesh
             high.z = std::max(high.z, v.z);
         }
         Require(high.x-low.x > .001f && high.z-low.z > .001f);
-        neighbors.resize(count);
+
         for (size_t i = 0; i < n; ++i)
         {
             const auto p = bin + indices + i*width;
@@ -126,7 +127,13 @@ class TerrainMesh
             Require(index < count);
             triangles.push_back(index);
         }
-        for (size_t i = 0; i < n; i += 3)
+        Connect();
+    }
+
+    void Connect()
+    {
+        neighbors.resize(vertices.size());
+        for (size_t i = 0; i < triangles.size(); i += 3)
             for (unsigned j = 0; j < 3; ++j)
             {
                 auto a = triangles[i+j], b = triangles[i+(j+1)%3];
@@ -186,9 +193,36 @@ public:
     std::vector<unsigned> triangles;
     Vector3 low, high;
 
+    unsigned resolution{};
+    explicit TerrainMesh(const TerrainData& grid)
+    {
+        grid.Validate();
+        resolution = grid.resolution;
+        low = Vector3(-grid.width*.5f,0,-grid.depth*.5f);
+        high = Vector3(grid.width*.5f,0,grid.depth*.5f);
+        initial = grid.heights;
+        for (unsigned i = 0; i < initial.size(); ++i)
+        {
+            auto p = grid.Point(i);
+            p.z = -p.z; // Canvas coordinates increase downwards.
+            vertices.push_back(p);
+        }
+        triangles = grid.Indices();
+        Connect();
+    }
+
+    std::vector<float> Heights() const
+    {
+        std::vector<float> values;
+        values.reserve(vertices.size());
+        for (const auto& v : vertices) values.push_back(v.y);
+        return values;
+    }
+
     explicit TerrainMesh(const Path& path) : original(Read(path)) { Parse(); }
     bool EditedCopy() const
     {
+        if (resolution) return false;
         const auto& asset = doc.at("asset");
         return asset.contains("extras") && asset.at("extras").is_object() &&
                asset.at("extras").contains("toyTerrainEdit") && asset.at("extras").at("toyTerrainEdit") == 1;
@@ -197,6 +231,7 @@ public:
     void Save(const Path& path, bool replace = false) const
     {
         namespace fs = std::filesystem;
+        if (resolution) throw std::logic_error("Grid terrain must be saved through TerrainAsset");
         const auto data = Encode();
         fs::create_directories(path.parent_path());
         const Path staging = path.string() + ".saving";
@@ -230,15 +265,24 @@ public:
     void BeginStroke()
     {
         if (history.size() == 32) history.erase(history.begin());
-        auto& heights = history.emplace_back();
-        for (auto& v : vertices) heights.push_back(v.y);
+        redo.clear();
+        history.push_back(Heights());
     }
     bool CanUndo() const { return !history.empty(); }
     void Undo()
     {
         if (!CanUndo()) return;
+        redo.push_back(Heights());
         for (size_t i = 0; i < vertices.size(); ++i) vertices[i].y = history.back()[i];
         history.pop_back();
+    }
+    bool CanRedo() const { return !redo.empty(); }
+    void Redo()
+    {
+        if (!CanRedo()) return;
+        history.push_back(Heights());
+        for (size_t i = 0; i < vertices.size(); ++i) vertices[i].y = redo.back()[i];
+        redo.pop_back();
     }
     void Reset()
     {
@@ -246,9 +290,9 @@ public:
         for (size_t i = 0; i < vertices.size(); ++i) vertices[i].y = initial[i];
     }
 
-    void Brush(Tool tool, float x, float z, float radius, float amount, float level)
+    void Brush(Tool tool, float x, float z, float radius, float amount, float level, float falloff = 2)
     {
-        const auto before = vertices;
+        const auto before = tool == Smooth ? Heights() : std::vector<float>{};
         for (size_t i = 0; i < vertices.size(); ++i)
         {
             auto& v = vertices[i];
@@ -262,10 +306,10 @@ public:
             {
                 if (neighbors[i].empty()) continue;
                 target = 0;
-                for (auto j : neighbors[i]) target += before[j].y;
+                for (auto j : neighbors[i]) target += before[j];
                 target /= neighbors[i].size();
             }
-            v.y += (target-v.y)*amount*t*t;
+            v.y += (target-v.y)*amount*std::pow(t,falloff);
         }
     }
 };

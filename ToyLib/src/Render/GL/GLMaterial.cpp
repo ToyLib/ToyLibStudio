@@ -17,6 +17,7 @@ void BindGLMaterial(GLShader& shader, const ResolvedMeshMaterial& material,
     if (auto* map = material.map ? material.map : fallback) map->SetActive(unit);
     shader.SetTextureUniform(uniform::BaseMap, unit);
     shader.SetBooleanUniform(uniform::UseTexture, material.useTexture);
+    shader.SetBooleanUniform("uRepeatUV", material.repeatUV);
 }
 
 void Material::BindToShader(GLShader* shader, int textureUnit) const

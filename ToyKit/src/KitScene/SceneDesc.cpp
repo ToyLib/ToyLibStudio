@@ -75,6 +75,8 @@ Vector3 ReadVector(const Json& obj, const char* key)
 GroundDesc ReadGround(const Json& obj)
 {
     GroundDesc ground;
+    if (obj.contains("terrain") && (obj.contains("model") || obj.contains("planeSize")))
+        throw std::invalid_argument("terrain cannot be combined with model or planeSize");
     if (obj.contains("planeSize"))
     {
         if (obj.contains("model") || obj.contains("rotation") || obj.contains("scale"))
@@ -121,11 +123,15 @@ GroundDesc ReadGround(const Json& obj)
     {
         if (obj.contains("ocean"))
             throw std::invalid_argument("ocean requires planeSize");
-        ground.model = obj.at("model").get<std::string>();
-        const std::filesystem::path path(ground.model);
+        const bool generated = obj.contains("terrain");
+        auto& file = generated ? ground.terrain : ground.model;
+        file = obj.at(generated ? "terrain" : "model").get<std::string>();
+        if (generated && !file.ends_with(".terrain.json"))
+            throw std::invalid_argument("expected .terrain.json");
+        const std::filesystem::path path(file);
         if (path.empty() || path.has_root_path() || !path.has_filename() ||
-            ground.model.find_first_of("\\:") != std::string::npos ||
-            ground.model.find('\0') != std::string::npos ||
+            file.find_first_of("\\:") != std::string::npos ||
+            file.find('\0') != std::string::npos ||
             std::find(path.begin(), path.end(), "..") != path.end())
         {
             throw std::invalid_argument("expected a relative mesh path within the asset mount");
