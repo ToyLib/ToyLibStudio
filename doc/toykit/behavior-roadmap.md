@@ -1,6 +1,6 @@
 # Lua Behavior の振り返りと次の開発計画
 
-Phase 12.5.5 まで実装済み。[Studio 版 StarRelay](../../Game/StarRelay/README.md) を新しいキャラクター制御に移行した。次は Phase 13 の編集画面とデータ処理の分離。OniTaiji は Phase 14 で移行する。[Phase 12 までの制作手順と計測結果](behavior-workflow-check.md)は移行前の記録として参照する。
+Phase 13.3 まで実装済み。[Studio 版 StarRelay](../../Game/StarRelay/README.md) の v11 キャラクターと外部行動定義を [同一ワークスペースの二つの画面](designers/character.md) で編集できる。次は Phase 14 の OniTaiji 移行。[Phase 12 までの制作手順と計測結果](behavior-workflow-check.md)は移行前の記録として参照する。
 
 ## Phase 12 時点の Agent、ステートマシン、Behavior の関係
 
@@ -195,7 +195,7 @@ Step は複合 Behavior だけが使う実装詳細。Lua からも単純な C++
 
 ## Phase 13　Studio の編集機能を分ける
 
-同一の Studio ワークスペース内で二つの編集画面を切り替える案を採る。ゲーム選択、アセット参照、未保存管理、モデル表示、プレビュー実行基盤は共有する。初回の StarRelay 起動までは新定義を直接記述して進める。
+Character Designer 内で Behavior Designer に切り替える。ゲーム選択、アセット参照、未保存管理、モデル表示、プレビュー実行基盤を共有する。従来の v9/v10 は移行まで旧画面を使う。
 
 | 順番 | 画面・機能 | 完了条件 |
 |---|---|---|
@@ -203,6 +203,8 @@ Step は複合 Behavior だけが使う実装詳細。Lua からも単純な C++
 | 13.1 Character Designer | 外見、身体、モーション、Status、Sensor、Action の設定と行動定義の選択に集中。単体動作の試行、行動編集へ移動するボタンを用意 | Master を複製して同じ行動を割り当てても、元の個体や共有定義を書き換えない |
 | 13.2 Behavior Designer | StatePanel、LuaEditor、API Reference を移す。状態一覧、Agent の遷移表、選択中の C++ 引数または Lua ソースを表示 | Master から開き、共有先を確認して編集または複製できる。テスト用キャラクターの選択は定義に保存しない |
 | 13.3 統合プレビュー | BehaviorTest と PlayerTest の共通実行部分を抽出。入力・標的・イベントを再現し、遷移理由、復帰先、Action の採否を表示 | 往復時に未保存編集を保持。Master の注視時間を変更し、保存・再起動・本編で確認。壊れた Lua の復旧、Pause、Step、ゲーム切替を画面と自動テストで検証 |
+
+[プロジェクトテスト](../../tests/Smoke/BehaviorProjectTests.cpp)は一時コピーで複製、参照、引数と遷移の保存、欠落、別プロジェクトでの索引初期化を検査する。[プレビューの統合テスト](../../tests/Smoke/DesignerRuntime.cpp)は GL と Vulkan で ImGui の Test draft と Back to Character を実行し、停止、Step、割り込み復帰、Lua 読み込み失敗からの復旧と再生成後の注視時間を検証する。別ゲームへの切替は登録と索引の分離を自動確認した。実際のウィンドウでの全操作の手動確認は残る。
 
 ## Phase 14　OniTaiji の移行
 

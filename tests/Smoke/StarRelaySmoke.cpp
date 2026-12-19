@@ -100,6 +100,10 @@ struct RelayProbe
 };
 }
 
+#if TOY_TEST_RELAY_DESIGNER
+void CheckDesignerRuntime(toy::Application& app);
+#endif
+
 struct RelaySmoke final : toy::Application
 {
     toy::kit::GameFlow flow{this};
@@ -110,6 +114,10 @@ struct RelaySmoke final : toy::Application
     RelaySmoke() { toy::kit::StudioPaths::MountProject(*GetAssetManager(), "Game/StarRelay"); }
     void InitGame() override
     {
+#if TOY_TEST_RELAY_DESIGNER
+        CheckDesignerRuntime(*this);
+        GetActorManager()->Finalize();
+#endif
         CheckRelayDelivery(*this);
         GetActorManager()->Finalize();
         CHECK(flow.RegisterScene("Run", [this] {

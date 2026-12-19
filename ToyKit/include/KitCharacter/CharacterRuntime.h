@@ -12,6 +12,7 @@ struct Transition
 {
     Operation operation;
     std::string to;
+    std::string reason{};
 };
 
 enum class Phase { Enter, Suspend, Resume, Exit };
@@ -27,6 +28,7 @@ public:
     void Stop();
     const std::string& Current() const { return frames.back().id; }
     float Elapsed() const { return frames.back().elapsed; }
+    std::string ReturnTo() const { return frames.size() < 2 ? "" : frames[frames.size()-2].id; }
     size_t Depth() const { return frames.size(); }
 private:
     struct Frame { std::string id; float elapsed = 0; };
@@ -78,10 +80,13 @@ struct Context
     Character& body;
     TargetHandle target;
     const ActionController& controller;
+    std::function<void(const std::string&, ActionResult)> onResult{};
     float elapsed = 0;
     ActionResult Request(const std::string& id, const InputState* input = nullptr) const
     {
-        return controller.Request(body, {id, input, target.Resolve()});
+        auto result = controller.Request(body, {id, input, target.Resolve()});
+        if (onResult) onResult(id, result);
+        return result;
     }
 };
 
@@ -118,6 +123,7 @@ struct Registry
         std::string script{};
         character::BehaviorArgs defaults{};
     };
+    std::function<void(const std::string&, ActionResult)> onResult{};
     using Install = std::function<void(Registry&, const std::filesystem::path&)>;
     static void Publish(std::string game, Install install);
     static Registry ForProject(const std::filesystem::path& game, const character::CharacterData& data);
@@ -141,6 +147,10 @@ public:
     const Character& GetBody() const override { return body; }
     Behavior* GetBehavior() override;
     const Behavior* GetBehavior() const override;
+    void ReloadScripts(const Registry& registry, const BehaviorDefinition& definition);
+    void SetTarget(Prefab* target) { context.target = target ? target->GetTargetHandle() : TargetHandle{}; }
+    void Request(Transition t) { pending = std::move(t); }
+    const std::string& Reason() const { return reason; }
     const CharacterStateMachine& Machine() const { return machine; }
 private:
     Character body;
@@ -149,5 +159,7 @@ private:
     RuleBasedAgent agent;
     std::map<std::string, std::unique_ptr<Behavior>> behaviors;
     CharacterStateMachine machine;
+    std::optional<Transition> pending;
+    std::string reason = "Initial";
 };
 } // namespace toy::kit::runtime

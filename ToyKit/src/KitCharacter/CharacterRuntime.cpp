@@ -124,6 +124,7 @@ CharacterRuntime::CharacterRuntime(Application* app, const character::CharacterD
     body.SetPosition(placement.position);
     body.SetRotation(placement.rotation);
     if (placement.scale) body.SetScale(*placement.scale);
+    context.onResult = std::move(registry.onResult);
     registry.Standard(data);
     if (data.role == character::CharacterRole::Player)
     {
@@ -149,7 +150,7 @@ CharacterRuntime::CharacterRuntime(Application* app, const character::CharacterD
             behaviors.emplace(row.id, std::move(behavior));
         }
         for (const auto& row : definition.transitions)
-            agent.rules.push_back({row.from, registry.conditions.at(row.condition), {row.operation, row.to}});
+            agent.rules.push_back({row.from, registry.conditions.at(row.condition), {row.operation, row.to, row.condition}});
         machine.Start(definition.initial, std::move(ids), [this](const auto& id, Phase phase) {
             context.elapsed = machine.Elapsed();
             behaviors.at(id)->Lifecycle(context, phase);
@@ -167,11 +168,37 @@ const Behavior* CharacterRuntime::GetBehavior() const { return machine.Depth() ?
 void CharacterRuntime::Update(float dt)
 {
     if (!machine.Depth() || !body.IsActive() || dt <= 0) return;
-    if (auto request = agent.Decide(machine.Current(), {body, context.target.Resolve(), machine.Elapsed()}))
-        machine.Apply(*request);
+    auto request = agent.Decide(machine.Current(), {body, context.target.Resolve(), machine.Elapsed()});
+    if (pending && (!request || request->operation != Operation::Reset)) request = std::move(pending);
+    pending.reset();
+    if (request && machine.Apply(*request)) reason = request->reason;
     GetBehavior()->Tick(context, dt);
     machine.Advance(dt);
     context.elapsed = machine.Elapsed();
+}
+
+void CharacterRuntime::ReloadScripts(const Registry& registry, const BehaviorDefinition& definition)
+{
+    // Stage every script before replacing any instance. Suspended states keep
+    // their original instance until a fresh test to preserve resume semantics.
+    if (machine.Depth() != 1) throw std::runtime_error("Resume before reloading scripts");
+    std::map<std::string, std::unique_ptr<Behavior>> prepared;
+    for (const auto& row : definition.states)
+    {
+        const auto& spec = registry.behaviors.at(row.behavior);
+        if (spec.script.empty()) continue;
+        auto next = spec.create(row.parameters);
+        if (!next) throw std::runtime_error(row.id + ": cannot create " + row.behavior);
+        if (auto error = next->PrepareEnter(); !error.empty()) throw std::runtime_error(row.id + ": " + error);
+        prepared.emplace(row.id, std::move(next));
+    }
+    for (auto& [id, next] : prepared)
+    {
+        auto& current = behaviors.at(id);
+        if (machine.Current() == id) current->Lifecycle(context, Phase::Exit);
+        current = std::move(next);
+        if (machine.Current() == id) current->Lifecycle(context, Phase::Enter);
+    }
 }
 
 void CharacterRuntime::ProcessInput(const InputState& input)

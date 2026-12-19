@@ -6,6 +6,18 @@
 
 開いた後は、パネル上部の **Game** でゲームを切り替える。ゲーム直下の `Assets/` と `Studio/` を別々にマウントする。モデルや画像には `Studio/Models/oni.glb` のようなパスを、フォントには `Assets/` からの相対パスを使う。`Game/` は作業ディレクトリから探すので、開発中はリポジトリのルートから起動する。
 
+## v11 の Character Designer と Behavior Designer
+
+[StarRelay のビルドと起動](../../../Game/StarRelay/README.md)はこの形式を使う。キャラクターと行動定義は別々に保存する。以下の例は Master を選んで始める。後半の単一行動や v10 への変換手順は従来形式に限る。
+
+1. **Character Designer → Parameters** で `Behavior ID` と使用できる Actions を選ぶ。**Try** はその動作だけを実行する。動作の不足はキャラクター、定義、状態、動作 ID とともに表示する。星やラウンドが必要な磁石は単体テストでは Rejected になり、実際の効果は Run で確認する。
+2. **Behavior Designer** で参照元を確認する。Master の **Save As** はキャラクターを複製し、行動定義を共有する。行動を別にしたい場合は **New ID → Duplicate & assign** で定義を作り、**Back to Character → Save** で参照を保存する。Lua ファイルは複製後も共有する。
+3. **States** で初期状態と編集中の状態を選ぶ。改名すると初期状態と遷移先も更新される。Greeting の `watchScale` は注視時間に掛ける倍率。**Agent** では条件と遷移操作を編集する。Change は切替、Push は割り込み、Pop は復帰、Reset は復帰先の破棄を伴う切替。Reset が優先され、同じ優先度では上の行から判定する。
+4. **Test as** は試す個体だけを変更する。**Test draft** は編集中の定義で動き、**Save definition** はすべての保存済み参照元を検査して共有ファイルを更新する。画面を往復しても未保存の設定は残る。**Test Character** は保存済みの行動定義を使う。
+5. **Greeting → Lua** で `Welcome.lua` の `watchCourier(1.5)` を変更し **Save Lua** を押す。**API Reference → Combat / Game** で通知の仕様を確認できる。Lua は定義と別に保存する。注視の開始は水平距離 3.5 以内、終了後に再び出迎えるには一度 4 より遠くに離れる。
+6. **Runtime Preview** では上面図をクリックするか Target XZ を調整する。Target present で標的を外せる。Pause 中は Step で 1 フレーム進む。State event は次の更新に遷移を要求する。Reason、Resume、履歴と Recent actions を確認する。
+7. 定義から起動したテストでは **Edit Lua / selected state** と **Reload Lua** も使える。構文や依存モジュールの読み込みに失敗したときは修正して再読込する。割り込み中は Pop で復帰してから再読込する。再読込は状態の時計を保ち、Lua の内部変数を作り直す。
+
 ## 既存のキャラクターを編集する
 
 1. パネル上部の **編集中** の一覧で ID と表示名を見てキャラクターを選ぶ。一覧には `Studio/Characters` 以下の `.json` が並ぶ。外部で追加したファイルは **Refresh** で一覧を更新して選ぶ。未保存の変更があれば切り替え前に確認が出る。

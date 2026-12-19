@@ -177,7 +177,13 @@ public:
         original.clear();
         script.clear();
     }
-    const std::string& ID() const { return draft.id; }
+    void PreviewCode(const Project& project, const CharacterData& character)
+    {
+        if (!ImGui::CollapsingHeader("Edit Lua / selected state")) return;
+        if (!message.empty()) ImGui::TextWrapped("%s", message.c_str());
+        try { Code(project, rt::Registry::ForProject(project.game, character)); }
+        catch (const std::exception& e) { message = e.what(); }
+    }
 
     void Draw(const Project& project, BehaviorIndex& index, CharacterData& character,
               bool& visible, auto&& preview, auto&& reference)

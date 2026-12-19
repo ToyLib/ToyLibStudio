@@ -246,7 +246,15 @@ void ProjectCharacterRoundTrip()
             const auto c = ReadCharacter(file.path());
             const auto saved = CharacterJson(c);
             CHECK(CharacterJson(ParseCharacter(saved)) == saved);
-            CHECK(nlohmann::json::parse(saved).at("version") == (c.behavior.machine ? 10 : 9));
+            const auto original = nlohmann::json::parse(std::ifstream(file.path()));
+            const auto result = nlohmann::json::parse(saved);
+            CHECK(result.at("version") == original.at("version"));
+            if (original.at("version") == 11)
+            {
+                CHECK(result.at("behavior") == original.at("behavior"));
+                CHECK(result.at("actions") == original.at("actions"));
+                CHECK(character_designer::CharacterCpp(c).find(c.behaviorId) != std::string::npos);
+            }
         }
     }
 }

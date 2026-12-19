@@ -78,6 +78,7 @@ struct CharacterDesigner::Workspace
     void OpenBehavior()
     {
         if (!index.definitions.contains(character.behaviorId)) { error = "Missing " + character.behaviorId; return; }
+        error.clear();
         if (!designer.Dirty()) designer.Open(index.definitions.at(character.behaviorId));
         behaviorScreen = true;
     }
@@ -1402,9 +1403,17 @@ struct CharacterDesigner::Workspace
             UnsavedStatus();
             if (runtimeTest)
             {
-                ImGui::Text("%s  %.2f s", runtimeTest->Machine().Current().c_str(), runtimeTest->Machine().Elapsed());
-                ImGui::TextUnformatted(runtimeTest->lastAction.c_str());
-                if (ImGui::Button("Stop test")) StopTest();
+                ImGui::SeparatorText("Runtime Preview");
+                if (ImGui::Button("Stop test"))
+                {
+                    targetPosition = runtimeTest->TargetPosition();
+                    StopTest();
+                }
+                else
+                {
+                    runtimeTest->Controls(testTop);
+                    if (behaviorScreen) designer.PreviewCode(project, character);
+                }
                 ImGui::End();
                 return;
             }

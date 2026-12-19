@@ -5,10 +5,10 @@ Studio のプロジェクトは `StarRelay`、シーンと HUD の ID は `Run`�
 
 ## 単独ビルドと起動
 
-リポジトリ直下から実行する。次は単一構成の CMake を使う例。通常のゲーム一覧を変更せず、Studio 版 StarRelay と検証用の実行ファイルだけを選ぶ。描画テストにはウィンドウを開ける環境が必要。
+リポジトリ直下から実行する。次は単一構成の CMake を使う例。通常のゲーム一覧を変更せず、Studio 版 StarRelay、Character Designer、テストを選ぶ。描画テストにはウィンドウを開ける環境が必要。
 
 ```sh
-cmake -S . -B build/relay-clean -DTOY_STAR_RELAY_ONLY=ON -DBUILD_TESTING=ON -DCMAKE_BUILD_TYPE=Release
+cmake -S . -B build/relay-clean -DTOY_STAR_RELAY_ONLY=ON -DTOY_RELAY_DESIGNER=ON -DBUILD_TESTING=ON -DCMAKE_BUILD_TYPE=Release
 cmake --build build/relay-clean -j 10
 ctest --test-dir build/relay-clean --output-on-failure
 cd build/relay-clean
@@ -17,7 +17,7 @@ cd build/relay-clean
 
 ## キャラクターと行動定義
 
-Phase 12.5 では JSON を直接編集する。従来の Character Designer は v11 の行動定義の編集に未対応。ソース側で編集した場合は再ビルドして実行先へコピーする。
+リポジトリ直下で `./build/relay-clean/GameApp --game CharacterDesigner` を実行して StarRelay を選ぶ。**Master → Behavior Designer → States → Greeting** から、引数と Lua を編集できる。[操作ガイド](../../doc/toykit/designers/character.md)も参照。ビルド先で起動した場合はコピーの編集になり、再ビルドで上書きされるので注意。
 
 - [Toby](Studio/Characters/Toby.json) の `behavior` は [Courier](Studio/Behaviors/Courier.json) を参照する。Field の入力から移動、ジャンプ、磁石を要求する。
 - [Master](Studio/Characters/Master.json) は [Receptionist](Studio/Behaviors/Receptionist.json) を参照する。Waiting と Greeting の切り替えはこのファイルにある。

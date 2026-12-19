@@ -13,7 +13,14 @@ class RuntimePreview final : public PreviewPlayback
     std::unique_ptr<toy::kit::Character> target;
     std::unique_ptr<rt::CharacterRuntime> actor;
     std::string single;
-    bool stepped = false;
+    bool stepped = false, present = true;
+    std::string selected, reloadStatus;
+    rt::BehaviorDefinition definition;
+    rt::Registry registry;
+    bool hasScripts = false;
+    std::vector<std::string> ids;
+    std::vector<std::string> history, actions;
+    int operation = 0;
 public:
     std::string lastAction;
     RuntimePreview(toy::Application& app, const Project& project, const CharacterData& c,
@@ -21,7 +28,7 @@ public:
         : cameras(*app.GetCameraManager()), previous(cameras.ActiveHandle()), single(std::move(action))
     {
         using namespace toy::kit::character;
-        auto registry = rt::Registry::ForProject(project.game, c);
+        registry = rt::Registry::ForProject(project.game, c);
         target = std::make_unique<toy::kit::Character>(&app, MakeNPCDesc(other));
         target->SetPosition(position);
         target->PlayAnimation(other.role == CharacterRole::Player ? other.player.motions.idle : other.motions.idle);
@@ -45,14 +52,25 @@ public:
             }};
             draft = {c.behaviorId, "Trial", {{"Trial", "Preview.Single", {}, {}}}, {}};
         }
-        for (auto& [id, fn] : registry.actions)
-            fn = [this, name = id, apply = std::move(fn)](auto& body, const auto& request) {
-                const bool ok = apply(body, request);
-                lastAction = name + (ok ? "  /  Started" : "  /  Rejected");
-                return ok;
-            };
+        definition = draft;
+        for (const auto& s : draft.states)
+        {
+            ids.push_back(s.id);
+            if (registry.behaviors.contains(s.behavior) && !registry.behaviors.at(s.behavior).script.empty()) hasScripts = true;
+        }
+        selected = draft.initial;
+        registry.onResult = [this](const std::string& id, rt::ActionResult result) {
+            const auto label = result == rt::ActionResult::Started ? "Started" :
+                               result == rt::ActionResult::Rejected ? "Rejected" : "Unavailable";
+            lastAction = id + "  /  " + label;
+            if (actions.empty() || actions.back() != lastAction)
+            {
+                if (actions.size() == 6) actions.erase(actions.begin());
+                actions.push_back(lastAction);
+            }
+        };
         actor = std::make_unique<rt::CharacterRuntime>(&app, c, toy::kit::AgentPlacement{}, target.get(),
-                                                       std::move(registry), &draft);
+                                                       registry, &draft);
         Body().SetPositionBoundsXZ(Vector3(-48,0,-48), Vector3(48,0,48));
     }
     ~RuntimePreview()
@@ -68,7 +86,13 @@ public:
     {
         if (!Advance(dt)) return;
         stepped = false;
+        auto from = Machine().Current();
         actor->Update(dt);
+        if (from != Machine().Current())
+        {
+            if (history.size() == 12) history.erase(history.begin());
+            history.push_back(from + " -> " + Machine().Current() + "  /  " + actor->Reason());
+        }
     }
     void ProcessInput(const toy::InputState& input)
     {
@@ -78,6 +102,70 @@ public:
     }
     void MoveTarget(Vector3 p) { target->SetPosition(p); }
     Vector3 TargetPosition() const { return target->GetPosition(); }
-    bool HasTarget() const { return target->IsActive(); }
+    bool HasTarget() const { return present; }
+    void SetTargetPresent(bool value)
+    {
+        present = value;
+        actor->SetTarget(present ? target.get() : nullptr);
+        target->SetVisible(present);
+        target->SetCollisionEnabled(present);
+    }
+    void Request(rt::Operation op, const std::string& state)
+    {
+        actor->Request({op, state, "Preview"});
+    }
+    bool Reload()
+    {
+        try
+        {
+            actor->ReloadScripts(registry, definition);
+            reloadStatus = "Lua reloaded";
+            return true;
+        }
+        catch (const std::exception& e)
+        {
+            reloadStatus = std::string("前の版を継続中  ") + e.what();
+            return false;
+        }
+    }
+    void Controls(bool& top)
+    {
+        DrawPlayback(nullptr);
+        ImGui::SameLine();
+        ImGui::Checkbox("Top view", &top);
+        ImGui::Text("State   %s   %.2f s", Machine().Current().c_str(), Machine().Elapsed());
+        ImGui::TextWrapped("Reason   %s", actor->Reason().c_str());
+        ImGui::Text("Resume   %s", Machine().Depth() > 1 ? Machine().ReturnTo().c_str() : "-");
+        ImGui::TextWrapped("Action   %s", lastAction.empty() ? "-" : lastAction.c_str());
+        if (ImGui::TreeNode("Recent actions"))
+        {
+            for (auto i = actions.rbegin(); i != actions.rend(); ++i) ImGui::TextUnformatted(i->c_str());
+            ImGui::TreePop();
+        }
+        if (ImGui::Checkbox("Target present", &present)) SetTargetPresent(present);
+        if (present)
+        {
+            auto p = TargetPosition();
+            float pos[] = {p.x, p.z};
+            if (ImGui::DragFloat2("Target XZ", pos, .1f, -48.f, 48.f)) MoveTarget(Vector3(pos[0], 0, pos[1]));
+        }
+        if (hasScripts && ImGui::Button("Reload Lua")) Reload();
+        if (!reloadStatus.empty()) ImGui::TextWrapped("%s", reloadStatus.c_str());
+        if (!single.empty()) return;
+        ImGui::SeparatorText("State event");
+        ImGui::Combo("Operation", &operation, "Change\0Push\0Pop\0Reset\0");
+        const bool pop = operation == int(rt::Operation::Pop);
+        if (!pop && ImGui::BeginCombo("To", selected.c_str()))
+        {
+            for (const auto& id : ids)
+                if (ImGui::Selectable(id.c_str(), selected == id)) selected = id;
+            ImGui::EndCombo();
+        }
+        ImGui::BeginDisabled(pop ? Machine().Depth() == 1 : selected == Machine().Current() && operation != 3);
+        if (ImGui::Button("Send on next update")) Request(rt::Operation(operation), pop ? "" : selected);
+        ImGui::EndDisabled();
+        ImGui::SeparatorText("History");
+        for (auto i = history.rbegin(); i != history.rend(); ++i) ImGui::TextWrapped("%s", i->c_str());
+    }
 };
 } // namespace character_designer
