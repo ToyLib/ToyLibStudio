@@ -358,7 +358,8 @@ void CheckDesignerRuntime(toy::Application& app)
             ImGui::NewFrame();
             ImGui::SetNextWindowSize({1050,720});
             ImGui::Begin("Tool");
-            designer.Draw(game, index, master, &visible, [&](const auto&, const auto& draft) {
+            designer.Draw(game, index, master, frame < 3 ? &visible : nullptr, [&](const auto& actor, const auto& draft) {
+                CHECK(actor.id == master.id && actor.stateGraph == draft.id);
                 requested = designer.Edits().scripts.contains(draft.states.front().behavior);
             });
             if (frame == 0)

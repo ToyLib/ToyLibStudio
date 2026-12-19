@@ -17,3 +17,10 @@
 ## 14.7.3　操作ガイドと検証
 
 実ウィンドウの開閉、同じキャラクターでの Play、Lua 下書きの保持、保存・再起動を確認する。CMake、Xcode Debug、CTest と GL / Vulkan のスモークテストを使う。
+
+### 検証結果
+
+macOS arm64 で Xcode Debug と CMake のビルドが成功し、CTest 36 件が通過した。
+OpenGL と Vulkan で OverlaySmoke、StarRelaySmoke、GameplaySmoke、character_workflow.py が成功した。
+DesignerRuntime ではプリセットから Lua に変換した後、ImGui コンテキストを再生成し、Play で親のキャラクターと下書きが渡ることを確認した。
+右クリックメニューと複製確認ダイアログの実機での手動操作は未確認。
