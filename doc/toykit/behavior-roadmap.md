@@ -1,6 +1,6 @@
 # Lua Behavior の振り返りと次の開発計画
 
-Phase 13.3 まで実装済み。[Studio 版 StarRelay](../../Game/StarRelay/README.md) の v11 キャラクターと外部行動定義を [同一ワークスペースの二つの画面](designers/character.md) で編集できる。次は Phase 14 の OniTaiji 移行。[Phase 12 までの制作手順と計測結果](behavior-workflow-check.md)は移行前の記録として参照する。
+Phase 13.3 まで実装済み。[Studio 版 StarRelay](../../Game/StarRelay/README.md) の v11 キャラクターと外部行動定義を [同一ワークスペースの二つの画面](designers/character.md) で編集できる。次は [Phase 13.5](behavior-13-5.md) で C++ と Lua の Behavior を揃え、Phase 14 で OniTaiji を移行する。[Phase 12 までの制作手順と計測結果](behavior-workflow-check.md)は移行前の記録として参照する。
 
 ## Phase 12 時点の Agent、ステートマシン、Behavior の関係
 
@@ -205,6 +205,10 @@ Character Designer 内で Behavior Designer に切り替える。ゲーム選択
 | 13.3 統合プレビュー | BehaviorTest と PlayerTest の共通実行部分を抽出。入力・標的・イベントを再現し、遷移理由、復帰先、Action の採否を表示 | 往復時に未保存編集を保持。Master の注視時間を変更し、保存・再起動・本編で確認。壊れた Lua の復旧、Pause、Step、ゲーム切替を画面と自動テストで検証 |
 
 [プロジェクトテスト](../../tests/Smoke/BehaviorProjectTests.cpp)は一時コピーで複製、参照、引数と遷移の保存、欠落、別プロジェクトでの索引初期化を検査する。[プレビューの統合テスト](../../tests/Smoke/DesignerRuntime.cpp)は GL と Vulkan で ImGui の Test draft と Back to Character を実行し、停止、Step、割り込み復帰、Lua 読み込み失敗からの復旧と再生成後の注視時間を検証する。別ゲームへの切替は登録と索引の分離を自動確認した。実際のウィンドウでの全操作の手動確認は残る。
+
+## Phase 13.5　Action 登録の一本化と Lua Behavior（設計案）
+
+[詳細設計・コード例・完了条件](behavior-13-5.md)。StarRelay で、Action を一度登録すると両言語から呼べること、同じ State で実装言語を切り替えても要求と結果が一致することを確認する。ゲームをリンクしない編集環境には API 一覧と Lua 補完用ファイルを渡す。
 
 ## Phase 14　OniTaiji の移行
 
