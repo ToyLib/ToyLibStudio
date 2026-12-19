@@ -58,6 +58,13 @@
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		7A1C5E0130D0000000000002 /* Exceptions for "tools" folder in "ToyLibStudio" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Scripts/CharacterAPI.cpp,
+			);
+			target = 7EDCE89F2ED72F7F0069EE3D /* ToyLibStudio */;
+		};
 		7EDC06E02EDB86B60069EE3D /* Exceptions for "ToyLib" folder in "ToyLib" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
@@ -70,6 +77,9 @@
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		7A1C5E0130D0000000000001 /* tools */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				7A1C5E0130D0000000000002 /* Exceptions for "tools" folder in "ToyLibStudio" target */,
+			);
 			path = tools;
 			sourceTree = "<group>";
 		};
