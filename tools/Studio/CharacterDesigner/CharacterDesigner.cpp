@@ -94,7 +94,7 @@ struct CharacterDesigner::Workspace
         if (runtimeTest)
         {
             ImGui::SeparatorText("Runtime Preview");
-            if (ImGui::Button("Stop test"))
+            if (ImGui::Button(behaviorScreen ? "Stop" : "Stop test"))
             {
                 StopRuntime();
                 return;
@@ -107,14 +107,16 @@ struct CharacterDesigner::Workspace
             }
             return;
         }
-        if (!error.empty()) ImGui::TextWrapped("%s", error.c_str());
         try
         {
-            designer.Draw(project, index, character, behaviorScreen,
-                [this](const auto& c, const auto& d) { StartRuntime(c, d); },
+            designer.Draw(project, index, character, behaviorWindow ? nullptr : &behaviorScreen,
+                [this](const auto& c, const auto& d) {
+                    StartRuntime(c, d);
+                    if (!error.empty()) designer.ReportError(error);
+                },
                 opened, savedJson, [this] { RememberCharacter(); });
         }
-        catch (const std::exception& e) { error = e.what(); }
+        catch (const std::exception& e) { designer.ReportError(e.what()); }
         if (!behaviorScreen) CloseBehavior();
     }
 

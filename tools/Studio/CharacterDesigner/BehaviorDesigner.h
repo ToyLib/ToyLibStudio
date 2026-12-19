@@ -13,7 +13,7 @@ namespace character_designer {
 class BehaviorDesigner
 {
     rt::StateGraph draft;
-    std::string saved, newID, stateID, testID, message;
+    std::string saved, stateID, message;
     BehaviorDraft edits;
     std::string script, source;
     std::string copyName;
@@ -46,7 +46,6 @@ class BehaviorDesigner
         if (clicked >= 0)
         {
             selected = clicked;
-            stateID = draft.states[selected].id;
         }
         if (registry.conditions.empty() || draft.states.size() < 2) return;
         if (fromNode.empty())
@@ -419,7 +418,9 @@ class BehaviorDesigner
             ImGui::TreePop();
             ImGui::PopID();
             if (remove) { draft.transitions.erase(draft.transitions.begin()+i); break; }
-            if (up && before >= 0) std::swap(r, draft.transitions[before]);
+            if (up && before >= 0)
+                std::rotate(draft.transitions.begin() + before, draft.transitions.begin() + i,
+                            draft.transitions.begin() + i + 1);
         }
     }
 
@@ -447,23 +448,23 @@ class BehaviorDesigner
         if (source != before) edits.Edit(script, spec, before, source);
     }
 
-    void Save(const Project& project, BehaviorIndex& index, CharacterData& character, std::string id,
+    void Save(const Project& project, BehaviorIndex& index, CharacterData& character,
               const std::filesystem::path& file, const std::string& baseline)
     {
         if (!file.empty() && toy::kit::character::CharacterJson(toy::kit::character::ReadCharacter(file)) != baseline)
             throw std::runtime_error("キャラクターが外部で変更されています。再読込してください。");
-        edits.Save(project, character, draft, saved, id, file.parent_path(), !file.empty());
+        edits.Save(project, character, draft, saved, {}, file.parent_path(), !file.empty());
         index.Refresh(project);
         const auto previous = selected;
         Open(index.definitions.at(character.stateGraph));
         selected = previous;
-        stateID = draft.states[selected].id;
-        message = "Saved " + draft.id;
+        message = "Saved";
         if (!index.characters.contains(character.id) || index.characters.at(character.id).stateGraph != draft.id)
             message += " / Character の Save で割り当てを保存してください。";
     }
 
 public:
+    void ReportError(const std::string& text) { message = text; }
     const BehaviorDraft& Edits() const { return edits; }
     bool Dirty() const { return !edits.scripts.empty() || Changed(); }
     void Open(const rt::StateGraph& d)
@@ -472,15 +473,12 @@ public:
         draft = d;
         saved = rt::DefinitionJson(d);
         selected = 0;
-        stateID = d.states.front().id;
         fromNode.clear();
-        newID.clear();
         required.clear();
         luaName.clear();
         filter.clear();
         parameterName.clear();
         newDefaults.clear();
-        testID.clear();
         message.clear();
         source.clear();
         edits = {};
@@ -501,31 +499,26 @@ public:
     }
 
     void Draw(const Project& project, BehaviorIndex& index, CharacterData& character,
-              bool& visible, auto&& preview, const std::filesystem::path& opened = {},
+              bool* inlineVisible, auto&& preview, const std::filesystem::path& opened = {},
               const std::string& baseline = {}, std::function<void()> remember = {})
     {
-        ImGui::SeparatorText(character.id.c_str());
-        if (ImGui::Button("Back to Character")) visible = false;
-        ImGui::SameLine();
-        ImGui::Text("State Graph  %s%s", draft.id.c_str(), Dirty() ? " *" : "");
-        std::string users = "参照元（保存済み）";
-        for (const auto& id : index.users[draft.id]) users += "  " + id;
-        ImGui::TextWrapped("%s", users.c_str());
         const bool shared = std::ranges::any_of(index.users[draft.id], [&](const auto& owner) { return owner != character.id; });
-        if (shared) ImGui::TextWrapped("専用のグラフと Lua を作成し、キャラクターの設定も保存します。");
-        for (const auto& [id, spec] : edits.scripts)
-            if (std::ranges::none_of(draft.states, [&](const auto& row) { return row.implementation == "Lua" && row.behavior == id; }))
-                ImGui::TextWrapped("未使用のため保存対象外  %s", id.c_str());
-        if (ImGui::Button(shared ? "Save Character + Graph + Lua" : "Save Graph + Lua"))
+        if (inlineVisible)
         {
-            Save(project, index, character, {}, shared ? opened : std::filesystem::path{}, baseline);
+            if (ImGui::Button("Close")) *inlineVisible = false;
+            ImGui::SameLine();
+        }
+        if (ImGui::Button("Save"))
+        {
+            Save(project, index, character, shared ? opened : std::filesystem::path{}, baseline);
             if (shared && remember) remember();
         }
         ImGui::SameLine();
-        if (ImGui::Button("Discard / Reload"))
+        bool reload = ImGui::Button("Reload");
+        if (reload && Dirty())
         {
-            if (Dirty()) ImGui::OpenPopup("Discard changes?");
-            else Open(rt::ReadDefinition(project.game / "Studio/StateGraphs" / (draft.id + ".json")));
+            ImGui::OpenPopup("Discard changes?");
+            reload = false;
         }
         if (ImGui::BeginPopupModal("Discard changes?", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
         {
@@ -534,59 +527,93 @@ public:
             ImGui::SameLine();
             if (ImGui::Button("Cancel") || discard) ImGui::CloseCurrentPopup();
             ImGui::EndPopup();
-            if (discard) Open(rt::ReadDefinition(project.game / "Studio/StateGraphs" / (draft.id + ".json")));
+            reload = discard;
         }
-        if (ImGui::CollapsingHeader("Duplicate graph"))
+        if (reload)
         {
-            ImGui::InputText("New ID", &newID);
-            ImGui::BeginDisabled(!ValidId(newID) || index.definitions.contains(newID));
-            bool duplicate = ImGui::Button("Duplicate & save character");
-            ImGui::EndDisabled();
-            if (duplicate)
+            index.Refresh(project);
+            Open(index.definitions.at(draft.id));
+        }
+        auto registry = rt::CharacterRegistry::ForProject(project.game, character);
+        edits.Apply(registry);
+        const auto blocked = registry.UnlinkedDependency(character, draft);
+        ImGui::SameLine();
+        ImGui::BeginDisabled(!blocked.empty());
+        bool play = ImGui::Button("Play");
+        ImGui::EndDisabled();
+        if (play)
+        {
+            auto actor = character;
+            actor.stateGraph = draft.id;
+            preview(actor, draft);
+        }
+        if (ImGui::GetContentRegionAvail().x > 600.f) ImGui::SameLine();
+        if (ImGui::Checkbox("Graph view", &graphView)) fromNode.clear();
+        ImGui::SameLine();
+        Reference(registry, character);
+        ImGui::SameLine();
+        if (ImGui::Button("More")) ImGui::OpenPopup("Options");
+        bool duplicate = false;
+        if (ImGui::BeginPopup("Options"))
+        {
+            duplicate = ImGui::MenuItem("Duplicate graph...", nullptr, false, !opened.empty());
+            ImGui::EndPopup();
+        }
+        if (duplicate) ImGui::OpenPopup("Duplicate graph");
+        if (ImGui::BeginPopupModal("Duplicate graph", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
+        {
+            ImGui::TextUnformatted("行動と Lua を複製して割り当て、キャラクター設定も保存します。");
+            bool confirm = ImGui::Button("Duplicate & save");
+            ImGui::SameLine();
+            if (ImGui::Button("Cancel") || confirm) ImGui::CloseCurrentPopup();
+            ImGui::EndPopup();
+            if (confirm)
             {
-                Save(project, index, character, newID, opened, baseline);
+                Save(project, index, character, opened, baseline);
                 if (remember) remember();
             }
         }
-        if (!message.empty()) ImGui::TextWrapped("%s", message.c_str());
-        auto registry = rt::CharacterRegistry::ForProject(project.game, character);
-        edits.Apply(registry);
-        std::vector<std::string> ids{"Current"};
-        for (const auto& [id,c] : index.characters) ids.push_back(id);
-        if (!index.characters.contains(testID)) testID = "Current";
-        Choose("Test as", testID, ids);
-        if (!registry.catalogStatus.empty()) ImGui::TextWrapped("%s", registry.catalogStatus.c_str());
-        const auto& testActor = testID == "Current" ? character : index.characters.at(testID);
-        const auto blocked = registry.UnlinkedDependency(testActor, draft);
-        if (!blocked.empty()) ImGui::TextWrapped("%s", blocked.c_str());
-        ImGui::BeginDisabled(!blocked.empty());
-        bool test = ImGui::Button("Test draft");
-        ImGui::EndDisabled();
-        if (test)
-        {
-            auto c = testActor;
-            c.stateGraph = draft.id;
-            preview(c, draft);
-        }
-        ImGui::SameLine();
-        Reference(registry, character);
+        if (shared) ImGui::TextWrapped("Save で専用の行動を作成し、キャラクター設定も保存します。");
+        std::string issue = blocked;
         try { registry.Validate(character, draft); }
-        catch (const std::exception& e) { ImGui::TextWrapped("%s", e.what()); }
-        if (ImGui::Checkbox("Graph view", &graphView)) fromNode.clear();
+        catch (const std::exception& e) { if (issue.empty()) issue = e.what(); }
+        for (const auto& [id, spec] : edits.scripts)
+            if (std::ranges::none_of(draft.states, [&](const auto& row) { return row.implementation == "Lua" && row.behavior == id; }))
+                issue += "  未使用のため保存対象外  " + id;
         if (graphView) Graph(registry);
         const float width = ImGui::GetContentRegionAvail().x;
+        const float footer = ImGui::GetFrameHeightWithSpacing();
         const bool narrow = width < 510.f;
         if (ImGui::BeginChild("State list", {narrow ? 0.f : std::clamp(width * .31f, 180.f, 340.f),
-                                             narrow ? 185.f : 0.f}, ImGuiChildFlags_Borders))
+                                             narrow ? 145.f : -footer}, ImGuiChildFlags_Borders))
             States();
         ImGui::EndChild();
         if (!narrow) ImGui::SameLine();
-        if (ImGui::BeginChild("Behavior settings", {}, ImGuiChildFlags_Borders))
+        if (ImGui::BeginChild("Behavior settings", {0, -footer}, ImGuiChildFlags_Borders))
         {
             Inspector(project, registry, character);
             if (ImGui::CollapsingHeader("Transitions", ImGuiTreeNodeFlags_DefaultOpen)) Rules(registry);
         }
         ImGui::EndChild();
+
+        ImGui::Text("%s%s", character.id.c_str(), Dirty() ? " *" : "");
+        ImGui::SameLine();
+        const auto& status = !issue.empty() ? issue : !message.empty() ? message : registry.catalogStatus;
+        if (status.empty() || (Dirty() && status == "Saved")) ImGui::TextDisabled(Dirty() ? "Unsaved" : "Ready");
+        else
+        {
+            if (ImGui::SmallButton("Details")) ImGui::OpenPopup("Status");
+            ImGui::SameLine();
+            ImGui::TextUnformatted(status.c_str());
+            if (ImGui::BeginPopup("Status"))
+            {
+                ImGui::PushTextWrapPos(420);
+                for (const auto* text : {&issue, &message, &registry.catalogStatus})
+                    if (!text->empty()) ImGui::TextUnformatted(text->c_str());
+                ImGui::PopTextWrapPos();
+                ImGui::EndPopup();
+            }
+        }
     }
 };
 } // namespace character_designer

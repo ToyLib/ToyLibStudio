@@ -326,10 +326,10 @@ void CheckDesignerRuntime(toy::Application& app)
             ImGui::NewFrame();
             ImGui::SetNextWindowSize({800,1000});
             ImGui::Begin("Behavior Designer");
-            designer.Draw(game, index, master, visible,
+            designer.Draw(game, index, master, &visible,
                 [&](const auto& c, const auto& draft) { requested = c.id == "Master" && draft.id == d.id; });
-            if (frame == 0) ImGui::ActivateItemByID(ImGui::GetID("Test draft"));
-            if (frame == 2) ImGui::ActivateItemByID(ImGui::GetID("Back to Character"));
+            if (frame == 0) ImGui::ActivateItemByID(ImGui::GetID("Play"));
+            if (frame == 2) ImGui::ActivateItemByID(ImGui::GetID("Close"));
             preview.Controls(top);
             ImGui::End();
             ImGui::Render();
@@ -358,7 +358,7 @@ void CheckDesignerRuntime(toy::Application& app)
             ImGui::NewFrame();
             ImGui::SetNextWindowSize({1050,720});
             ImGui::Begin("Tool");
-            designer.Draw(game, index, master, visible, [&](const auto&, const auto& draft) {
+            designer.Draw(game, index, master, &visible, [&](const auto&, const auto& draft) {
                 requested = designer.Edits().scripts.contains(draft.states.front().behavior);
             });
             if (frame == 0)
@@ -369,8 +369,8 @@ void CheckDesignerRuntime(toy::Application& app)
                 settings->StateStorage.SetInt(settings->GetID("Preset options"), 1);
                 ImGui::ActivateItemByID(settings->GetID("Convert to Lua"));
             }
-            if (frame == 1) ImGui::ActivateItemByID(ImGui::GetID("Back to Character"));
-            if (frame == 3) ImGui::ActivateItemByID(ImGui::GetID("Test draft"));
+            if (frame == 1) ImGui::ActivateItemByID(ImGui::GetID("Close"));
+            if (frame == 3) ImGui::ActivateItemByID(ImGui::GetID("Play"));
             ImGui::End();
             ImGui::Render();
         }
