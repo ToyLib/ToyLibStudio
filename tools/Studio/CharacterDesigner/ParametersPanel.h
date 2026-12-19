@@ -267,7 +267,7 @@ inline void Draw(CharacterData& c, const CharacterData& defaults, auto&& drawScr
             ImGui::PopID();
         }
     }
-    if (enemy || companion || npc)
+    if ((enemy || companion || npc) && !c.behavior.machine && !defaults.behavior.machine)
     {
         ImGui::Spacing();
         ResetAI(c, defaults);

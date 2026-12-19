@@ -3,6 +3,7 @@
 #include "KitScript/LuaBehavior.h"
 #include <SDL3/SDL.h>
 #include "CharacterDesigner/Project.h"
+#include "CharacterDesigner/StatePanel.h"
 #include "CharacterDesigner/LuaEditor.h"
 #include <chrono>
 #include "CharacterDesigner/MarkerPanel.h"
@@ -199,6 +200,15 @@ void LuaEditing()
     ImGui::SetNextWindowSize({800, 500});
     ImGui::Begin("Lua test");
     editor.Draw(text, 250);
+    toy::kit::character::CharacterData npc;
+    npc.role = toy::kit::character::CharacterRole::NPC;
+    npc.behavior.machine = toy::kit::character::StateMachineData{
+        "Wait", {{"Wait", "ToyKit.Lua", "Scripts/Watch.lua", {}}, {"Move", "ToyKit.Wander", {}, {}}},
+        {{"Wait", "Move", "ToyKit.Elapsed", {{"seconds", 2}}}}};
+    character_designer::states::Panel panel;
+    bool editingLua = false;
+    panel.Draw(npc, "Test/Assets", [&](auto& state) { editingLua = state.id == "Wait"; });
+    CHECK(editingLua);
     ImGui::End();
     ImGui::Render();
     bool keyword = false, number = false;
@@ -229,6 +239,48 @@ void ProjectCharacterRoundTrip()
             CHECK(nlohmann::json::parse(saved).at("version") == (c.behavior.machine ? 10 : 9));
         }
     }
+}
+
+void StateEditing()
+{
+    using namespace toy::kit::character;
+    using namespace character_designer::states;
+    CharacterData c;
+    c.role = CharacterRole::NPC;
+    c.id = "Watcher";
+    c.model = "Watcher.gltf";
+    auto& b = c.behavior;
+    b.standard = {Routine::Lua, CombatTrigger::OnSight};
+    b.script = "Scripts/Watch.lua";
+    b.scriptParameters = {{"distance", 5}};
+    CHECK(!Convert(b));
+    b.standard.trigger = CombatTrigger::None;
+    CHECK(Convert(b));
+    auto& m = *b.machine;
+    CHECK(Single(m) == Routine::Lua);
+    Add(m, m.states.front());
+    CHECK(!Single(m));
+    m.states.back().parameters["distance"] = 8;
+    CHECK(m.states.front().parameters.at("distance") == 5);
+    CHECK(Replace(m, 1, "Watch", false));
+    Add(m, {"Roam", "ToyKit.Wander", {}, {}});
+    m.transitions = {{"Default", "Roam", "ToyKit.NoTarget", {}},
+                     {"*", "Default", "ToyKit.HasTarget", {}},
+                     {"Roam", "Default", "ToyKit.Elapsed", {{"seconds", 2}}}};
+    CHECK(!Replace(m, 0, "Watch", false));
+    CHECK(!Replace(m, 0, "0bad", false));
+    CHECK(Replace(m, 0, "Look", false));
+    CHECK(m.initial == "Look" && m.transitions[0].from == "Look" && m.transitions[1].to == "Look");
+    CHECK(!Replace(m, 0, "", true));
+    CHECK(!Replace(m, 0, "Roam", true));
+    CHECK(Replace(m, 0, "Watch", true));
+    CHECK(m.initial == "Watch" && m.transitions[2].to == "Watch");
+    std::swap(m.transitions.front(), m.transitions.back());
+    const auto saved = CharacterJson(c);
+    const auto restored = ParseCharacter(saved);
+    CHECK(restored.behavior.machine->transitions.front().args.at("seconds") == 2);
+    CHECK(restored.behavior.machine->states.front().parameters.at("distance") == 8);
+    CHECK(CharacterJson(restored) == saved);
 }
 
 void StateMachineDataContracts()
@@ -750,6 +802,7 @@ void RunCharacterDesignerTests()
     NPCRoutines();
     LuaEditing();
     ProjectCharacterRoundTrip();
+    StateEditing();
     StateMachineDataContracts();
     MixedAgentStates();
     NPCScripts();

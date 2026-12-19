@@ -11,7 +11,7 @@
 #include "AppearancePanel.h"
 #include "MarkerPanel.h"
 #include "KitCharacter/CharacterDesc.h"
-#include "ParametersPanel.h"
+#include "StatePanel.h"
 #include "Physics/PhysWorld.h"
 #include "Guides.h"
 #include "ToyLib.h"
@@ -98,6 +98,7 @@ struct CharacterDesigner::Workspace
     std::vector<std::string> scripts;
     std::string scriptName, scriptSource, scriptOriginal, scriptError;
     bool creatingScript = false;
+    states::Panel statePanel;
     LuaEditor luaEditor;
     std::map<std::string, float> scriptDefaults;
     std::filesystem::path defaultsPath;
@@ -151,6 +152,7 @@ struct CharacterDesigner::Workspace
         status.clear();
         app.GetRenderer()->WaitIdle();
         character = next;
+        statePanel = {};
         markers.selected = 0;
         // 非戦闘の JSON に省略されたクリップも、後で戦闘を有効にできるようにする。
         for (const auto& binding : toy::kit::character::MotionBindings)
@@ -512,14 +514,16 @@ struct CharacterDesigner::Workspace
     bool UsesLua() const
     {
         using namespace toy::kit::character;
-        return character.role == CharacterRole::NPC && character.behavior.standard.routine == Routine::Lua;
+        return !character.behavior.machine && character.role == CharacterRole::NPC && character.behavior.standard.routine == Routine::Lua;
     }
 
-    bool ScriptExists() const
+    bool ScriptExists() const { return ScriptExists(character.behavior.script); }
+
+    bool ScriptExists(const std::string& script) const
     {
         std::error_code ec;
         return fs::is_regular_file(toy::kit::character::NPCScriptPath(project.game / "Assets",
-                                                                    character.behavior.script), ec);
+                                                                    script), ec);
     }
 
     void ScriptReference()
@@ -582,8 +586,11 @@ struct CharacterDesigner::Workspace
     bool ScriptControls()
     {
         if (!UsesLua()) return false;
-        auto& script = character.behavior.script;
-        auto& values = character.behavior.scriptParameters;
+        return ScriptControls(character.behavior.script, character.behavior.scriptParameters);
+    }
+
+    bool ScriptControls(std::string& script, toy::kit::character::BehaviorArgs& values)
+    {
         const auto previous = script;
         const auto assets = project.game / "Assets";
         bool changed = false;
@@ -612,7 +619,7 @@ struct CharacterDesigner::Workspace
             ImGui::OpenPopup("Lua script");
         }
         ImGui::SameLine();
-        ImGui::BeginDisabled(!ScriptExists());
+        ImGui::BeginDisabled(!ScriptExists(script));
         if (ImGui::Button("Edit Lua..."))
         {
             try
@@ -682,7 +689,7 @@ struct CharacterDesigner::Workspace
             defaultsPath = file;
             nextDefaultsCheck = ImGui::GetTime() + .5;
             scriptDefaults.clear();
-            if (ScriptExists())
+            if (ScriptExists(script))
             {
                 try { scriptDefaults = ScriptDefaults(ReadScript(assets, script)); }
                 catch (const std::exception& e) { error = e.what(); }
@@ -719,7 +726,13 @@ struct CharacterDesigner::Workspace
 
     void Parameters()
     {
-        parameters::Draw(character, defaults, [this] { ScriptControls(); });
+        parameters::Draw(character, defaults, [this] {
+            if (character.role == toy::kit::character::CharacterRole::NPC)
+                statePanel.Draw(character, project.game / "Assets", [this](auto& state) {
+                    ScriptControls(state.script, state.parameters);
+                });
+            ScriptControls();
+        });
     }
 
     void Json() { Source(false); }

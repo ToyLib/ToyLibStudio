@@ -195,7 +195,28 @@ Lua ファイルの初期値を変えると、上書きしていない項目に�
 現在の Designer は単一行動のため、対象を近づけたり離したりするだけでは再入場しない。
 [C++ と JSON で複数状態を組み立てる例](../agent-state-design.md) では、徘徊から見守りに戻るたびに回数が増える。
 
-複数状態を定義した v10 の NPC は読み込み、行動テスト、保存、C++ 出力に対応する。状態構成は読み取り専用で、Role の変更と v9 からの変換はできない。未登録の行動や条件がある場合は ID を保持し、テストと保存を止める。
+### NPC の状態を編集する
+
+OniTaiji の NPC を例に、徘徊中に対象が近づいたら振り向く動作を作る。元の NPC を残す場合は **Save As...** を使う。
+
+1. **Parameters** で Routine を Wander にし、**Convert to State Machine... → Convert to v10** を選ぶ。旧版の Studio では v10 を開けない。戦闘開始条件が残っている場合は、不要なことを確認して **Clear combat trigger** で解除する。
+2. **Rename** で Default を Roam に変更する。**Initial** が開始状態、**Editing** が編集対象。改名時は開始状態と全遷移の参照も変わる。
+3. **Add** で状態を追加し、Watch に改名する。Behavior に `ToyKit.Lua`、Script に [Watch.lua](../../../Game/OniTaiji/Assets/Scripts/Watch.lua) を選ぶ。**New Lua...** と **Edit Lua...** もここで使える。
+4. **Add transition** で次の 3 行を作る。From の初期値は編集中の状態。始点と終点を入れ替える場合は一度 From を `*` にしてから To を選ぶ。
+
+| From | To | Condition | 引数 |
+|---|---|---|---|
+| Roam | Watch | ToyKit.TargetWithin | distance = 6 |
+| Watch | Roam | ToyKit.TargetBeyond | distance = 8 |
+| Watch | Roam | ToyKit.NoTarget | なし |
+
+5. **Test Character** で対象を近づけ、距離 6 以下で Watch、8 を越えると Roam に戻ることを確認する。保存して開き直すと状態と遷移の順序も復元される。
+
+**Up / Down** で同じ優先度内の判定順を変える。必須条件、全状態共通の `*`、状態別の順に評価する。**Delete** で参照中の状態を削除する際は置換先を選ぶ。自己遷移になる場合は先にその遷移を編集する。
+
+**Duplicate** は状態の設定を複製する。同じ Lua ファイルを参照する状態ではコードの変更を共有し、パラメータの上書きは状態ごとに保存する。Lua ファイルはキャラクターと別に保存される。C++ の登録引数も状態ごとに設定でき、**Shared settings** はキャラクター全体に適用される。
+
+未登録の行動や条件は ID を保持し、テストと保存を止める。v10 では Role は NPC に固定される。遷移がなく、単一行動で表現できる 1 状態だけなら **Return to Single (v9)** で戻せる。状態名は v9 に保存されない。
 
 ### Lua の動作を調べる
 
