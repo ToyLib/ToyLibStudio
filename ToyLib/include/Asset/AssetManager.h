@@ -89,6 +89,8 @@ public:
     using Directories = AssetMountTable::Directories;
     using MountPoint = AssetMountTable::MountPoint;
     void Mount(const std::string& name, const std::filesystem::path& root, Directories directories = {});
+    // 登録を解除すると、そのマウントのキャッシュも外れる。
+    // 呼び出し側が shared_ptr を保持しているアセットは最後の参照がなくなるまで残る。
     void Unmount(const std::string& name);
     // 未登録のマウント名は std::invalid_argument。
     std::filesystem::path ResolvePath(const std::string& mount, const std::filesystem::path& path) const;
@@ -107,6 +109,7 @@ public:
 
     // 共有中でもキャッシュから外す。呼び出し元の shared_ptr は引き続き有効。
     // 引数なしは組み込み画像も含む全キャッシュが対象。
+    // マウント先を維持したまま、指定した名前のキャッシュだけを空にする。
     void UnloadData(const std::string& name);
     void UnloadData();
 

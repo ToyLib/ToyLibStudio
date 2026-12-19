@@ -14,7 +14,6 @@ namespace toy {
 //
 // ・生成時に LightingManager に自動登録し、破棄時に自動解除する
 // ・ライトの位置は Owner(Actor) のワールド座標（平行移動成分）を参照する
-// ・点滅/フェードなどの演出は Update() に追加していく想定
 //
 //======================================================================
 
@@ -68,14 +67,7 @@ PointLightComponent::~PointLightComponent()
 
 void PointLightComponent::OnUpdate(float /*deltaTime*/)
 {
-    //------------------------------------------------------------------
-    // 演出拡張用（今は未使用）
-    //
-    // 例：
-    // ・炎のゆらぎ：intensity をノイズで変化
-    // ・点滅：sin 波で ON/OFF or intensity を変化
-    // ・寿命：一定時間で Disable → Unregister など
-    //------------------------------------------------------------------
+    // 位置は GetPosition() で取得するため、毎フレームの座標コピーは不要。
 }
 
 Vector3 PointLightComponent::GetPosition() const

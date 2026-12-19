@@ -7,6 +7,8 @@ namespace toy
 {
 class VertexArray;
 
+// フレームの開始からコマンド送信・提示までの同期を管理する。
+// フレーム単位の作業領域と、取得したスワップチェーン画像の番号は別々に管理する。
 class VKFrameContext
 {
 public:

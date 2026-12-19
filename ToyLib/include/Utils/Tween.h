@@ -18,6 +18,8 @@ public:
     }
 
     bool IsFinished() const { return mElapsed >= mDuration; }
+    // GetProgress は経過時間の割合、GetValue はイージングを適用した値。
+    // 所要時間が 0 以下なら生成直後から完了し、目標値を返す。
     float GetProgress() const { return IsFinished() ? 1.f : mElapsed / mDuration; }
 
     float GetValue() const

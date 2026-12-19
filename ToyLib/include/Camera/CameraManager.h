@@ -20,6 +20,8 @@ public:
 
     // 出力先は Application が所有する。初期化後に接続し、終了前に切り離す。
     void BindOutput(IRenderer* output) { mOutput = output; }
+    // 出力先が未接続の場合や一時視点の使用中は false。成功してもカメラの選択は変わらず、
+    // 次に有効なカメラが姿勢を送ると、そのビューで上書きされる。
     bool SetManualView(const Matrix4& view);
 
     // 一時視点の更新は開始した側が行う。0 は開始失敗。古い ID からの操作は無視する。

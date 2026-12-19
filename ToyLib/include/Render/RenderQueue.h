@@ -30,6 +30,8 @@ public:
     uint32_t PushDebugPayload      (const DebugPayload& p)      { mDebug.emplace_back(p);    return (uint32_t)mDebug.size()-1; }
     uint32_t PushSurfacePayload    (const SurfacePayload& p)    { mSurface.emplace_back(p);  return (uint32_t)mSurface.size()-1; }
 
+    // 描画項目と種類別のデータを一緒に破棄する。payloadIndex は発行したキュー内でのみ有効で、
+    // Clear 後に同じ番号を使っても以前の描画データは参照できない。
     void Clear()
     {
         mItems.clear();

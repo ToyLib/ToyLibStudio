@@ -12,7 +12,7 @@ float SmoothStep(float edge0, float edge1, float x)
 }
 
 //======================================
-// Update
+// 1 日を 0〜1 に正規化した時刻から空色を求め、天候に応じて補正する。
 //======================================
 Vector3 GetSkyColor(float time, WeatherType weather)
 {
@@ -337,6 +337,7 @@ float EnvironmentFogFar(const EnvironmentSettings::Fog& fog, WeatherType type)
     const float factor = fog.weatherDistance ? WeatherFogFactor(type) : 1.f;
     const float far = fog.base.MaxDist * fog.distanceScale * factor;
     const float near = fog.base.MinDist;
+    // 視程を縮めても霧の区間は正の幅を保つ。大きな値では微小な加算が丸められるため nextafter も使う。
     if (far <= near)
         return std::max(near + .001f, std::nextafter(near, std::numeric_limits<float>::max()));
     return std::min(far, std::numeric_limits<float>::max());
@@ -365,6 +366,7 @@ EnvironmentState EvaluateEnvironment(const EnvironmentSettings& settings, const 
             case WeatherType::SNOW: state.overlay = {0, .6f * amount, .8f * amount}; break;
         }
     }
+    // 6 時を角度の原点とし、月は太陽から半周ずらす。高さと傾きは天体ごとに調整する。
     float sunAngle  = Math::TwoPi * (timeOfDay - 0.25f);
     float moonAngle = sunAngle + Math::Pi;
 
@@ -423,7 +425,7 @@ EnvironmentState EvaluateEnvironment(const EnvironmentSettings& settings, const 
     //==============================================================
     // ライティング更新
     //  - 昼は太陽、夜は月方向
-    //  - SIMPLE でもここは普通に有効
+    //  - SIMPLE で空に天体を描かない場合も、地上の明るさは昼夜に合わせる。
     //==============================================================
     if (settings.lighting.mode == LightingMode::Automatic)
     {

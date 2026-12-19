@@ -23,6 +23,8 @@ public:
     template<class Params>
     void Dispatch(VKComputeQueue& queue, const VKComputePipeline& pipeline, Params params, uint32_t groups)
     {
+        // 同一フレームに複数回予約した場合も、直前の書き込み先を次の入力にする。
+        // mRead は記録時に切り替え、まだ実行を予約しただけの出力を描画側に公開しない。
         const auto next = mQueued ^ 1u;
         const auto src = mBuffers[mQueued], dst = mBuffers[next];
         queue.Enqueue(this, [this, &pipeline, params, groups, src, dst, next](VkCommandBuffer cmd) {

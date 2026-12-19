@@ -9,6 +9,8 @@ namespace toy {
 class PhysWorld
 {
 public:
+    // 地形データの登録は Terrain()、足元の高さや接地面の照会は Ground()、
+    // レイなどによる衝突対象の検索は Queries() を使う。
     TerrainCollision& Terrain() { return mTerrain; }
     const TerrainCollision& Terrain() const { return mTerrain; }
     const GroundQueries& Ground() const { return mGround; }

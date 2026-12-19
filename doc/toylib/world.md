@@ -12,7 +12,7 @@ ToyLib は Y が上、XZ が地面です。師匠の位置を注視点にした 
 
 ## 2　走る、跳ぶ、止まる
 
-`Reset` の重力加速度は −60、ジャンプ初速は 22 です。初速だけを 30 にして Z で跳びます。頂点までの時間と高さの両方が増えます。`UpdateRound` では鉛直速度と移動状態からモーションを選んでいます。毎回同じクリップを先頭から再生すると歩行が進まないため、切り替わる箇所を探しましょう。
+`Reset` の重力加速度は −60、ジャンプ初速は 22 です。初速だけを 30 にして Z で跳びます。頂点までの時間と高さの両方が増えます。`UpdateRound` から呼ぶ `UpdateHero` では鉛直速度と移動状態からモーションを選んでいます。毎回同じクリップを先頭から再生すると歩行が進まないため、切り替わる箇所を探しましょう。
 
 着地後にだけ足音が鳴るかも確認します。歩き続ける音は SoundComponent、星を取る瞬間の音は `PlaySE` です。[運動](../reference/toylib/08-movement.md) · [アニメーション](../reference/toylib/02-engine-runtime.md) · [音](../reference/toylib/10-audio.md)
 
@@ -30,7 +30,7 @@ ToyLib は Y が上、XZ が地面です。師匠の位置を注視点にした 
 
 ## 4　仕上げ
 
-V で磁石を発動し、[Round::Activate](../../Game/StarRelayRaw/Round.h) の pulse（効果時間）と cooldown（再使用までの時間）の違いを確認します。`RefreshHUD` のゲージと秒数を合わせて変更してみましょう。光を添える場合は [Particle の設定](../reference/toylib/05-graphics.md) を使い、回収時に消える星とは別の Actor に付けると余韻が残ります。
+V で磁石を発動し、[Round::Activate](../../Game/StarRelayRaw/Round.h) の pulse（効果時間）と cooldown（再使用までの時間）の違いを確認します。`PulseCooldownSec` を 5 から 3 に変えてみましょう。`RefreshHUD` のゲージも同じ定数を使うので、3 秒で満タンになります。光を添える場合は [Particle の設定](../reference/toylib/05-graphics.md) を使い、回収時に消える星とは別の Actor に付けると余韻が残ります。
 
 Enter でポーズし、解除後に時計が進むこと、時間切れとクリアの両方から再挑戦できることを試します。メニューが入力を受け取る間の解除操作は `ProcessCapturedInput` です。
 

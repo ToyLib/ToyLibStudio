@@ -9,8 +9,7 @@ namespace toy {
 //----------------------------------------------------------------------
 // ・デバッグ用途専用のワイヤーフレーム描画コンポーネント
 // ・WireframeComponent を継承し、デバッグ表示用の描画順とレイヤーを既定値にする。
-// ・さらに「表示フラグ(IsDebugWireVisible) がONの時だけ描画する」
-//   という旧挙動を、新パスでは GatherRenderItems() 側で再現する
+// ・IsDebugWireVisible() が有効な場合だけ描画キューに追加する。
 //======================================================================
 class DebugWireframeComponent : public WireframeComponent
 {
@@ -22,9 +21,7 @@ public:
     );
 
     //==============================================================
-    // GatherRenderItems（新パス）
-    // 旧Draw()のガード（IsDebugWireVisible）をここへ移植し、
-    // OKなら基底 WireframeComponent の GatherRenderItems に委譲する
+    // デバッグ表示の判定後、形状と描画状態の設定は基底クラスに任せる。
     //==============================================================
     void GatherRenderItems(RenderQueue& queue) override;
 };

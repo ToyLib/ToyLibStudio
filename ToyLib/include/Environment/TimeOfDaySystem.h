@@ -32,7 +32,7 @@ struct GameTime
 //-------------------------------------------------------------
 // TimeOfDaySystem
 // ・ゲーム内の時間進行を管理するクラス
-// ・昼夜サイクルや SkyDome、天候システムと連動して使用
+// ・Application が UI のポーズ中を除いて進め、EnvironmentSystem が描画用の時刻として読む。
 //-------------------------------------------------------------
 class TimeOfDaySystem
 {
@@ -48,7 +48,7 @@ public:
     
     
     //---------------------------------------------------------
-    // 時間設定（直接セット）
+    // 日付を維持して時刻を指定する。範囲外の値は各項目の上限・下限に収める。
     //---------------------------------------------------------
     
     void SetTime(int hour, int minute = 0, float second = 0.0f);
@@ -58,12 +58,12 @@ public:
     // 時間進行制御
     //---------------------------------------------------------
     
-    // 時間の進行倍率（例: 60 → 1秒で1分進む）
+    // 実時間 1 秒に進めるゲーム内の秒数。0 以上で指定し、逆再生には使用しない。
     bool IsRunning() const { return mRunning; }
     float GetTimeScale() const { return mTimeScale; }
     void SetTimeScale(float scale) { mTimeScale = scale; } // 0 なら停止
     
-    // 時間の進行ON/OFF
+    // 倍率を保ったまま時計を停止・再開する。雨や雪のアニメーションは継続する。
     void SetRunning(bool r) { mRunning = r; }
     
     

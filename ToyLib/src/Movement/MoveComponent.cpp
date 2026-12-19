@@ -77,20 +77,8 @@ void MoveComponent::Reset()
 //------------------------------------------------------------------------------
 // TryMoveWithRayCheck
 //------------------------------------------------------------------------------
-// 壁すり抜け防止付きの移動処理。
-//
-// moveVec   : フレームあたりの移動ベクトル（速度ベース想定）
-// deltaTime : 経過時間
-//
-// 処理の流れ：
-//  1. 現在位置から「理想的な移動先」まで Ray を飛ばす。
-//  2. Ray が壁に当たった場合は、衝突点(stopPos) までに位置を制限。
-//  3. 何も当たらなければ、そのまま goal まで移動。
-//  4. 念のため ResolveAfterMovement() を呼び、
-//     OBB などの MTV 押し戻しを実行して最終的なめり込みを防ぐ。
-//
-// 戻り値：現状は常に true（呼び出し成功）
-//------------------------------------------------------------------------------
+// 速度から求めた移動先まで複数の高さでレイを飛ばし、最も近い停止位置に制限する。
+// 戻り値は移動処理を受け付けたかを表す。実際の移動量は処理前後の位置から求める。
 bool MoveComponent::TryMoveWithRayCheck(const Vector3& moveVec, float deltaTime)
 {
     if (!GetOwner() || !mIsMovable)
@@ -113,7 +101,7 @@ bool MoveComponent::TryMoveWithRayCheck(const Vector3& moveVec, float deltaTime)
     //========================================================
     // 低い壁や床際の障害物も検出できるよう、複数の高さからレイを飛ばす。
     //========================================================
-    // キャラの当たりの高さ感に合わせて調整（まずはこの2本でOK）
+    // 中央と足元で高さを分け、低い障害物も調べる。
     const float kRayLow  = 0.15f;  // 足元より少し上（床の側面を拾いすぎない程度）
     const float kRayMid  = 0.60f;  // 腰〜胸
 
@@ -152,15 +140,8 @@ bool MoveComponent::TryMoveWithRayCheck(const Vector3& moveVec, float deltaTime)
     owner->SetPosition(hitAny ? bestStop : goal);
 
     //========================================================
-    // 移動後に残るめり込みを、最小並進ベクトル（MTV）で一度だけ補正する。
-    //   （床がWALL兼用だと詰まりやすいので、押し戻し量が大きい時だけにする）
-    //========================================================
-    //const Vector3 before = owner->GetPosition();
+    // レイだけでは検出できない形状の重なりを、移動後の衝突判定で補正する。
     phys->ResolveAfterMovement();
-    //const Vector3 after = owner->GetPosition();
-
-    // 押し戻しが大きすぎる（=床側面を壁扱いしてる）なら戻す、なども可能
-    // まずはログで after-before を見て判断してもOK
 
     return true;
 }

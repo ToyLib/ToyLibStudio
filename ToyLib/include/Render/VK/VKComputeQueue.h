@@ -11,7 +11,8 @@ namespace toy
 {
 class VKComputePipeline;
 
-// Render-thread only. Owners cancel pending work before replacing resources.
+// レンダースレッドで計算の記録順を管理する。owner は取り消し用の識別子で、所有権は持たない。
+// リソースの差し替え前に Cancel で未記録の処理を取り消す。記録済みのコマンドには作用しない。
 class VKComputeQueue
 {
 public:

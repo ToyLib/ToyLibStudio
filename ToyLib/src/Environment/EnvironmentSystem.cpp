@@ -12,6 +12,7 @@ EnvironmentSystem::~EnvironmentSystem() = default;
 
 void EnvironmentSystem::Configure(const EnvironmentSettings& settings)
 {
+    // プレビュー中の再設定で、元の照明を途中の計算結果で上書きしないようにする。
     if (!mActive)
     {
         auto lm = mApp.GetRenderer()->GetLightingManager();
@@ -62,6 +63,7 @@ void EnvironmentSystem::Update(float dt)
 {
     if (!mActive) return;
     mSeconds += dt;
+    // StandaloneActor は ActorManager の更新対象外。星空の回転だけはここで進める。
     if (mSpace && dt > 0) mSpace->Tick(dt);
     mState = EvaluateEnvironment(mSettings, mApp.GetTimeOfDaySystem()->GetGameTime());
     auto lm = mApp.GetRenderer()->GetLightingManager();

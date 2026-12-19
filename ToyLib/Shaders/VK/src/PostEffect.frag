@@ -204,8 +204,7 @@ void main()
         c = mix(c, pow(c, vec3(1.05)), 0.35 * I);
 
         // rounded corners（四隅を丸める。アスペクト比補正して真円に近い丸みにする）
-        //    上下左右の縁がうっすら暗くなる一般的なvignetteは廃止し、
-        //    暗くなるのは丸角の範囲だけにする。
+        //    辺の中央は明るさを保ち、丸めた四隅だけを暗くする。
         //    ここより前で加算されるgrainノイズなどが黒い縁の外にはみ出て
         //    「色が流れて見える」ことがないよう、最後に一番最後に掛ける。
         vec2 crtRes    = vec2(textureSize(uSceneTex, 0));
@@ -333,7 +332,7 @@ void main()
         float g = dot(c, vec3(0.299, 0.587, 0.114));
         vec3 gray = vec3(g);
 
-        // 二値化（しきい値は中央固定でもOK）
+        // 輝度 0.5 を境に白と黒に分ける。
         float threshold = 0.5;
         vec3 bw = vec3(step(threshold, g));
 

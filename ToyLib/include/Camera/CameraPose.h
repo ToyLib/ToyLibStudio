@@ -3,6 +3,7 @@
 #include <cmath>
 
 namespace toy {
+// eye と target はワールド座標の位置。up は画面の上方向を決める基準ベクトル。
 struct CameraPose
 {
     Vector3 eye = Vector3::Zero;

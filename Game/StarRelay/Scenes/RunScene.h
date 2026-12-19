@@ -8,24 +8,26 @@ namespace game_entry::StarRelay {
 class RunScene final : public toy::kit::IScene
 {
 public:
+    // Studio/Scenes/Run/ の配置と Studio/HUDs/Run.json を結ぶ名前です。
     static constexpr auto SceneID = "Run";
     const char* GetSceneID() const override { return SceneID; }
 
 private:
     struct Star
     {
-        float x;
+        float initialX; // 磁石で動いた後も、星ごとの揺れのタイミングを保ちます。
         toy::Actor* actor = nullptr;
     };
     struct Patrol
     {
         toy::Actor* actor;
         Vector3 start, end;
-        float speed, phase;
+        float angularSpeed, phase; // 角速度はラジアン毎秒、開始角はラジアンです。
     };
     std::vector<Star> stars;
     std::vector<Patrol> spikes;
     toy::kit::Character* hero = nullptr;
+    // 磁石の再使用待ち、磁石の効果、被弾後の無敵を別々に数えます。
     toy::kit::Cooldown pulseCooldown, pulse, protection;
     size_t collected = 0;
     static constexpr float TimeLimit = 25.f;
@@ -35,8 +37,10 @@ private:
     void ValidateHud(const toy::kit::HudLayout& hud, toy::kit::SceneDiagnostics& report) const override;
     void OnLayoutLoaded() override;
     void MoveSpikes();
+    void CheckSpikeHits(const Vector3& pos);
+    void UpdateStars(const Vector3& pos, float dt);
+    // 師匠との距離は RegisterNPCInteraction の radius で判定します。
     bool CanDeliver() const { return round.Playing() && !stars.empty() && collected == stars.size(); }
-
 
     void SpawnCharacters() override;
     void DefineUI() override;

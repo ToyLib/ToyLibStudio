@@ -11,14 +11,12 @@ class Shader;
 class LightingManager;
 class VertexArray;
 
-// 新方式のキュー（まだ無くてもビルド通すため forward）
 struct RenderItem;
 class RenderQueue;
 
 //----------------------------------------------------------------------
-// VisualComponent (Transitional)
-//  - 旧: Draw() で直接描画（GL直叩き）
-//  - 新: GatherRenderItems() で RenderItem を提出
+// 描画に必要な形状・状態・パラメータを RenderQueue へ渡す基底クラス。
+// 描画順の決定と描画コマンドの発行はレンダラーが担当する。
 //----------------------------------------------------------------------
 class VisualComponent : public Component
 {
@@ -27,9 +25,9 @@ public:
     virtual ~VisualComponent();
 
     //========================
-    // 新方式（段階導入）
+    // フレームの準備と描画項目の収集
     //========================
-    // Resolve lazy resources before the upload cutoff. Do not change visual registration here.
+    // 遅延生成するリソースは転送を締め切る前に準備する。登録一覧を走査中のため、ここでは追加・解除しない。
     virtual void PrepareFrameResources() {}
     virtual void GatherRenderItems(RenderQueue& out) {}
     virtual void GatherShadowItems(RenderQueue& out) {} // 影を落とす描画要素だけが実装する。

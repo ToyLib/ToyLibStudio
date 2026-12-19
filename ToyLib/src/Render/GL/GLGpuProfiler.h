@@ -5,6 +5,7 @@
 
 namespace toy
 {
+// タイムスタンプを優先し、利用できない環境では経過時間クエリの対応状況を調べる。
 class GLGpuProfiler final : public GpuProfiler
 {
 public:

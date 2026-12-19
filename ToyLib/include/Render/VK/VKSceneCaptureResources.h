@@ -21,7 +21,8 @@ public:
     void BeginFrame() { mNext = 0; }
     bool Active() const { return mActive < Capacity; }
 
-    // A completed capture still uses its uniform until this frame slot is recycled.
+    // キャプチャの記録が終わっても GPU が同じ uniform を読み続ける可能性がある。
+    // Slot を抜けると使用中の印だけを外し、番号は次の BeginFrame まで再利用しない。
     class Slot
     {
     public:

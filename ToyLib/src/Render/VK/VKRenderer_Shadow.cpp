@@ -1,18 +1,8 @@
 //======================================================================
 // Render/VK/VKRenderer_Shadow.cpp
 //
-//  - Vulkan Shadow Mapping (Depth-only, 2 cascades like GL)
-//  - Shadow resources:
-//      * 2 depth images (one per cascade)
-//      * depth-only dynamic rendering per cascade
-//      * comparison sampler for sampling later
-//
-//  - Shadow scene UBO (set=0 binding=0):
-//      uLightVP (per cascade). We update per-cascade before drawing.
-//
-//  IMPORTANT:
-//    - Bucket traversal is done by IRenderer::DrawBucket_Shadow()
-//      (which calls VKRenderer::DrawItem(it, Shadow, cascadeIndex)).
+// 各カスケードのライトビュー射影行列を UBO に転送し、影を落とす項目だけを深度画像へ描く。
+// 描画終了時に画像を読み取り用に戻し、後続のシーン描画から参照できるようにする。
 //======================================================================
 
 #include "Utils/Log.h"
@@ -195,8 +185,7 @@ void VKRenderer::DrawShadowPass()
         //------------------------------------------------------
         // (D) draw shadow casters
         //------------------------------------------------------
-        // ※ DrawBucket_Shadow は IRenderer 側で it を回し、
-        //    VKRenderer::DrawItem(it, Shadow, cascadeIndex) を呼ぶ想定
+        // カスケードごとに選別された描画項目と、対応する行列の番号を組にして渡す。
         DrawBucket_Shadow(mFrameQueue.buckets.shadowCaster[ci], ci);
 
         vkCmdEndRendering(cmd);
@@ -206,6 +195,6 @@ void VKRenderer::DrawShadowPass()
 
 void VKRenderer::RestoreAfterShadowPass()
 {
-    // Each cascade is already sampleable when DrawShadowPass returns.
+    // 各カスケードの描画終了時に読み取り用への切り替えが済んでいる。
 }
 } // namespace toy

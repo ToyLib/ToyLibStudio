@@ -170,14 +170,6 @@ bool VKRenderer::BuildDefaultPipelines()
             toy::LogError("[VKRenderer] Failed pipeline: RenderSurface");
             return false;
         }
-
-        // 必要になったら CW 版も追加可能
-        // VKPipelineDesc surfCW = surf;
-        // surfCW.frontFace = VK_FRONT_FACE_CLOCKWISE;
-        // if (!mPipelines.CreatePipeline("RenderSurface_CW", mContext.Device(), sceneFormats, mScreen.Extent(), surfCW))
-        // {
-        //     return false;
-        // }
     }
 
     // SkyDome

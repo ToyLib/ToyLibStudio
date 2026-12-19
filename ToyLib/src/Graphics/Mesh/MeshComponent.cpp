@@ -79,7 +79,7 @@ void MeshComponent::GatherRenderItems(RenderQueue& queue)
         return;
     }
 
-    // ワールド行列（旧 Draw と同じ）
+    // 描画に使うワールド行列
     const Matrix4 worldMatrix =
         Matrix4::CreateFromQuaternion(mLocalRot) *
         Matrix4::CreateTranslation(mLocalPos) *

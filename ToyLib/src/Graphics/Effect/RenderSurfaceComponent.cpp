@@ -101,7 +101,7 @@ void RenderSurfaceComponent::GatherRenderItems(RenderQueue& queue)
     it.indexCount  = 6;   // 必須（SurfaceQuad は EBO 6 前提）
     it.vertexCount = 0;
 
-    // できれば Handle 化したいが、今は最小変更で維持
+    // 描画キューには現在のレンダラーで解決したパイプラインハンドルを渡す。
     it.pipeline = renderer->GetPipelineHandle(mPipelineName);
 
     // Transform

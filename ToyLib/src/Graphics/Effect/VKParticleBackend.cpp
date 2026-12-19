@@ -23,6 +23,7 @@ void VKParticleBackend::Initialize(const ParticleDesc& desc)
     mBuffers.Reset(renderer, std::as_bytes(std::span{initial}));
     mDesc = desc;
     if (!mUpdatePipeline) CreateUpdatePipeline();
+    // 更新パイプラインが使えない場合だけ、CPU 更新用に初期粒子を保持する。
     if (!mUpdatePipeline) mFallback = std::move(initial);
     else mFallback.clear();
 }

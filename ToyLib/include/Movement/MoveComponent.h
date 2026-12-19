@@ -44,8 +44,8 @@ public:
     //==============================
     // 移動可能 ／ 回転可能
     //==============================
-    // ・IsMovable を false にすると移動入力をロック
-    // ・ロックした瞬間に速度をクリア（意図せぬ慣性を防止）
+    // false にした時点で角速度と移動速度をクリアし、TryMoveWithRayCheck も停止する。
+    // 派生クラスが速度を直接設定するときは、入力を反映する前に移動可否を確認する。
     void SetIsMovable(const bool b)
     {
         mIsMovable = b;
@@ -68,19 +68,16 @@ public:
     //==============================
     // 壁すり抜け防止移動
     //==============================
-    // moveVec: 実際に移動したい方向・量
-    // deltaTime: 時間
-    //
-    // ・Ray を飛ばして衝突した場合は移動量を制限
-    // ・ジャンプ／落下中の処理とも併用可能
-    // ・成功したら true、何かに当たって押し戻されたら false
+    // moveVec はワールド座標系の秒速。内部で deltaTime（秒）を掛ける。
+    // 複数の高さで壁を調べ、移動先を制限した後に残っためり込みを補正する。
+    // 所有者がいないか移動がロックされている場合だけ false。壁で止まっても true を返す。
     bool TryMoveWithRayCheck(const Vector3& moveVec, float deltaTime);
 
 protected:
     //==============================
     // 移動パラメータ
     //==============================
-    float mAngularSpeed  {};   // 回転速度（ヨー方向）
+    float mAngularSpeed  {};   // 角速度（ヨー方向、度/秒）
     float mForwardSpeed  {};   // 前後移動
     float mRightSpeed    {};   // 左右ストレイフ
     float mVerticalSpeed {};   // 上下（主に飛行や重力）

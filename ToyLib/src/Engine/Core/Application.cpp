@@ -51,8 +51,7 @@ Application::Application()
 
 Application::~Application()
 {
-    // 実処理は Shutdown() 側で行う前提
-    //Shutdown();
+    // ゲーム固有の終了処理を呼べるよう、破棄前に Shutdown() でリソースを解放する。
 }
 
 
@@ -77,7 +76,6 @@ void Application::SetInitialVirtualResolution(int width, int height)
 
 bool Application::Initialize()
 {
-    //SDL_SetHint(SDL_HINT_VIDEO_WAYLAND_ALLOW_LIBDECOR, "0");
     if (mApplicationUI) mApplicationUI->BeforeSDLInit();
     if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD))
     {
@@ -226,8 +224,7 @@ bool Application::Initialize()
     if (mApplicationUI) mApplicationUI->Initialize();
 
     // OpenAL 初期化（デバイス + コンテキスト）
-    // ※ InitGame() 内でシーンの InitScene() が同期的に走り、
-    //   その中で BGM/SE を再生するケースがあるため、必ず InitGame() より前に済ませる
+    // InitGame() で最初のシーンが BGM や効果音を再生できるようにする。
     mAudioSystem->Initialize();
 
     LoadData();
@@ -615,7 +612,8 @@ void Application::UpdateFrame()
     Uint64 actorBegin = SDL_GetPerformanceCounter();
 
     mActorManager->Update(deltaTime, uiPaused);
-    // ゲームと Actor が指定した時刻・天候を、描画前に一緒に反映する。
+    // Actor がこのフレームに変更した時刻・天候も、空・照明・画面効果にまとめて反映する。
+    // UI のポーズ中も編集結果は反映し、雲や降水などの演出時間だけを進めない。
     mEnvironment->Update(uiPaused ? 0.f : deltaTime);
 
     Uint64 actorEnd = SDL_GetPerformanceCounter();

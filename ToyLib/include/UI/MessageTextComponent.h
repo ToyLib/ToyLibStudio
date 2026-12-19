@@ -28,7 +28,7 @@ namespace toy {
 // 使い方（基本）
 // ・SetTextBoxSize / SetPadding / SetLineGapPx でレイアウト条件を設定
 // ・SetMessage(text) で BuildPages して 1ページ目を表示開始
-// ・Update(dt) を呼ぶ（Actor側から）ことで文字送りを進める
+// ・文字送りは Actor が Component の OnUpdate を呼ぶたびに進む。
 // ・Aキー等で FinishTyping() / NextPage() を呼ぶのは “上位（Actor/Scene）” の責務
 //==============================================================
 class MessageTextComponent : public TextSpriteComponent
@@ -82,13 +82,8 @@ public:
     //--------------------------------------------------------------------------
     // Typewriter (typing) control
     //--------------------------------------------------------------------------
-    // Update(dt):
-    // ・文字送り中（mTyping=true）の場合、速度に応じて表示文字数を進める
-    // ・表示は UTF-8 の “文字境界” で切る（バイト切りしない）
-    //
-    // ※ToyLib の Component 体系に合わせて、
-    //   Actor 側の OnUpdate() から呼ぶ運用でもOK。
-    //--------------------------------------------------------------------------
+    // Actor が Component 更新時に文字送りを進める。ゲーム側から重ねて呼ぶと二重に進む。
+    // UTF-8 の文字境界で表示範囲を切り出し、文字の途中で途切れないようにする。
     void OnUpdate(float deltaTime) override;
 
     bool IsTyping() const { return mTyping; }
@@ -148,13 +143,8 @@ private:
     // 例：mCharEnds[0] = 1文字目までのバイト数
     std::vector<size_t> mCharEnds;
 
-    // 表示している “文字数”（0..mCharEnds.size）
+    // 現在ページで表示中の文字数。0 のときは mCharEnds を参照せず空文字列を表示する。
     size_t mVisibleCharCount { 0 };
-
-    // NOTE:
-    // mVisibleChars (SIZE_MAX など) を別に持つと二重管理になりやすいので、
-    // ここでは mVisibleCharCount を正とする運用を推奨。
-    //（既に実装済みで mVisibleChars を使っているなら、整理するタイミングで統一すると良い）
 };
 
 } // namespace toy

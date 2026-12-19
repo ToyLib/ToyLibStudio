@@ -9,6 +9,7 @@ class VKSceneRenderTarget;
 class VKPostMidTarget;
 class VKPipelineLibrary;
 
+// 後処理の入力となるシーン画像と、2 段のエフェクトをつなぐ中間画像を管理する。
 class VKPostEffectResources
 {
 public:

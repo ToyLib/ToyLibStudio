@@ -10,7 +10,7 @@
 
 namespace toy::gl
 {
-    constexpr GLuint kBonePaletteBinding = 0;   // BonePalette UBO (既存)
-    constexpr GLuint kSceneUBOBinding    = 1;   // SceneUBO     (新規)
-    constexpr GLuint kShadowUBOBinding   = 2;   // ShadowSceneUBO (新規、シャドウ深度パス専用)
+    constexpr GLuint kBonePaletteBinding = 0;   // ボーン行列
+    constexpr GLuint kSceneUBOBinding    = 1;   // 通常描画のシーン情報
+    constexpr GLuint kShadowUBOBinding   = 2;   // 影の深度パス用のシーン情報
 }

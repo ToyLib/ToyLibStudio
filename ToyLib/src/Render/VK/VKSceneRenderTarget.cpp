@@ -26,7 +26,7 @@ void VKSceneRenderTarget::Bind()
 {
     // Vulkanは “現在のcmd” が必要になるので、
     // IRenderTargetのBind/Unbindだけでは開始できない。
-    // 実際の BeginRenderPass は VKRenderer::DrawToRenderTarget 側で行う。
+    // 描画開始の処理は VKRenderer::DrawToRenderTarget 側で行う。
 }
 
 void VKSceneRenderTarget::Unbind()

@@ -7,34 +7,58 @@ namespace game_entry::StarRelayRaw {
 using namespace toy;
 namespace {
 
+// まずはここで判定の広さを変えてみましょう。磁石の半径を広げると、遠くの星も引き寄せられます。
+constexpr float MagnetRadius = 6.f;
+constexpr float CollectRadius = 1.5f;
+constexpr float SpikeRadius = 1.45f;
+constexpr float DeliveryRadius = 3.5f;
+
+// hero_f.gltf のモーション番号です。モデルを変えたら、ここで対応を確認します。
+constexpr int JumpClip = 4;
+constexpr int WalkClip = 11;
+constexpr int IdleClip = 17;
+
 const Vector3 Gold(1.f, .83f, .16f);
 const Vector3 Mint(.24f, 1.f, .84f);
 const Vector3 Pink(1.f, .32f, .65f);
 
-// カメラに向いた星とトゲ。中心から交互に色を変えて稜線を出す。
-void MakeToken(toy::Actor& actor, bool hazard)
+// 星とトゲの形を作ります。ゲームのルールを先に読みたいときは、この関数は飛ばして構いません。
+// 外側の頂点と内側の頂点を交互に並べ、中心と隣り合う 2 点を結ぶと、三角形が 1 枚できます。
+enum class Token { Star, Spike };
+
+void MakeToken(toy::Actor& actor, Token token)
 {
+    const bool hazard = token == Token::Spike;
+    const float innerRadius = hazard ? .63f : .4f;
+    const Vector3 dark = hazard ? Vector3(.42f, .04f, .55f) : Vector3(1.f, .47f, .03f);
+    const Vector3 light = hazard ? Pink : Gold;
     const int tips = hazard ? 9 : 5;
     auto vertex = [=](int i) {
         const float angle = i * Math::Pi / tips;
-        const float radius = i % 2 ? (hazard ? .63f : .4f) : 1.f;
+        const float radius = i % 2 == 0 ? 1.f : innerRadius;
         const float up = radius * std::cos(angle);
         return Vector3(radius * std::sin(angle), .6f * up, .8f * up);
     };
+    // 偶数番と奇数番の三角形を別々に描くと、2 色で折り目を表現できます。
     for (int side = 0; side < 2; ++side)
     {
         std::vector<Vector3> points;
         for (int i = side; i < 2 * tips; i += 2)
             points.insert(points.end(), {Vector3::Zero, vertex(i), vertex(i + 1)});
         auto* mesh = actor.CreateComponent<toy::UnlitMeshComponent>();
-        mesh->SetStyle({.color = hazard ? (side ? Pink : Vector3(.42f, .04f, .55f))
-                                       : (side ? Gold : Vector3(1.f, .47f, .03f))});
+        mesh->SetStyle({.color = side == 0 ? dark : light});
         mesh->SetTriangles(points);
     }
 }
 
-const Vector2 locations[] = {Vector2(-13,7), Vector2(-4,7), Vector2(6,6), Vector2(13,2), Vector2(11,-6), Vector2(3,-7), Vector2(-7,-6), Vector2(-13,-1)};
+// Studio 版の Stars マーカーに相当する配置表です。2 つの数値は地面の X と Z を表します。
+// 星を増やすときは Round.h の StarCount も合わせて変更しましょう。
+const Vector2 locations[] = {
+    Vector2(-13, 7), Vector2(-4, 7), Vector2(6, 6), Vector2(13, 2),
+    Vector2(11, -6), Vector2(3, -7), Vector2(-7, -6), Vector2(-13, -1)
+};
 
+// 上から見た距離で判定します。星が上下に揺れても、拾える範囲は変わりません。
 bool Near(Vector3 a, Vector3 b, float radius)
 {
     a.y = b.y = 0;
@@ -44,6 +68,7 @@ bool Near(Vector3 a, Vector3 b, float radius)
 
 Vector3 Application::Ground(float x, float z, float height) const
 {
+    // 地形の高さに、星や境界線を浮かせたい分だけ足します。地形がない場所の基準は Y = 0 です。
     GroundHit hit;
     if (GetPhysWorld()->Terrain().HighestAt(Vector3(x,0,z), hit)) height += hit.y;
     return Vector3{x,height,z};
@@ -52,13 +77,16 @@ Vector3 Application::Ground(float x, float z, float height) const
 void Application::InitGame()
 {
     auto* assets = GetAssetManager();
-    auto actor = [this] { return GetActorManager()->Create<Actor>(); };
+    // 1. 地面を描きます。ToyKit はここでは素材のマウント名です。読み込みには ToyLib を使います。
     auto terrain = assets->GetMesh(toy::Mount::ToyKit, "Terrain/Field.glb");
     if (!terrain) throw std::runtime_error("StarRelayRaw: Field.glb is missing");
-    auto* field = actor()->CreateComponent<MeshComponent>();
+    auto* fieldActor = GetActorManager()->Create<Actor>();
+    auto* field = fieldActor->CreateComponent<MeshComponent>();
     field->SetMesh(terrain);
     field->SetToonRender(false);
     field->SetEnableShadow(false);
+
+    // 2. 同じモデルの三角形を物理ワールドに渡すと、Ground で足元の高さを調べられます。
     std::vector<Polygon> polygons;
     for (auto& part : terrain->GetVertexArray())
     {
@@ -66,6 +94,8 @@ void Application::InitGame()
         polygons.insert(polygons.end(), faces.begin(), faces.end());
     }
     GetPhysWorld()->Terrain().SetPolygons(polygons);
+
+    // 3. 空の時刻を固定します。制限時間は Round で別に計測するので、こちらを止めても遊べます。
     GetTimeOfDaySystem()->SetTime(14,43);
     GetTimeOfDaySystem()->SetRunning(false);
     EnvironmentSettings environment;
@@ -73,13 +103,26 @@ void Application::InitGame()
     GetEnvironmentSystem()->Configure(environment);
     CreateBoundary();
     GetRenderer()->SetPostEffect({.stage0 = {PostEffectType::Sepia, .3f}});
-    auto* camera = actor()->CreateComponent<FixedCameraComponent>();
+    auto* cameraActor = GetActorManager()->Create<Actor>();
+    auto* camera = cameraActor->CreateComponent<FixedCameraComponent>();
     auto center = Ground(0,0);
     camera->LookAt(center + Vector3(0,26,-19), center);
     GetCameraManager()->Activate(camera->Handle());
 
-    master = actor();
-    master->SetPosition(center);
+    // 4. ここまでで舞台ができました。登場人物と画面を用意し、最初のラウンドを始めます。
+    CreateCharacters();
+    CreateSpikes();
+    CreateHUD();
+    Reset();
+}
+
+void Application::CreateCharacters()
+{
+    auto* assets = GetAssetManager();
+
+    // 師匠の見た目と当たり判定を、同じ Actor に取り付けます。
+    master = GetActorManager()->Create<Actor>();
+    master->SetPosition(Ground(0, 0));
     master->SetRotation(Quaternion(Vector3::UnitY, Math::Pi));
     auto* wizard = master->CreateComponent<SkeletalMeshComponent>();
     wizard->SetMesh(assets->GetMesh(toy::Mount::ToyKit, "Models/RPGCharacters/Wizard.gltf"));
@@ -93,7 +136,8 @@ void Application::InitGame()
     obstacle->SetEnabled(true);
     master->CreateComponent<GravityComponent>()->SetGravityAccel(-60.f);
 
-    hero = actor();
+    // 主人公には入力で移動する機能も加えます。ジャンプを担当する重力は Reset で初期化します。
+    hero = GetActorManager()->Create<Actor>();
     hero->SetPositionBoundsXZ(Vector3{-16,0,-9}, Vector3{16,0,9});
     move = hero->CreateComponent<DirMoveComponent>();
     model = hero->CreateComponent<SkeletalMeshComponent>();
@@ -112,8 +156,9 @@ void Application::InitGame()
     footsteps->SetLoop(true);
     footsteps->Enable3DSound(true);
 
-    auto name = [&](Actor* owner, const char* label, float height) {
-        auto* labelActor = actor();
+    // 名前は別の Actor に描きます。移動する主人公の名前だけ UpdateHero で位置を合わせます。
+    auto createNameLabel = [this, assets](Actor* owner, const char* label, float height) {
+        auto* labelActor = GetActorManager()->Create<Actor>();
         auto* board = labelActor->CreateComponent<TextBillboardComponent>(101);
         board->SetFont(assets->GetFont(toy::Mount::ToyKit, "Font/rounded-mplus-1c-bold.ttf", 40));
         board->SetText(label);
@@ -123,20 +168,23 @@ void Application::InitGame()
         board->SetDistanceFade(30,5);
         return labelActor;
     };
-    name(master, "師匠", 4);
-    heroLabel = name(hero, "桃太郎", 3.5f);
+    createNameLabel(master, "師匠", 4);
+    heroLabel = createNameLabel(hero, "桃太郎", 3.5f);
+}
+
+void Application::CreateSpikes()
+{
     for (auto& spike : spikes)
     {
-        spike = actor();
-        MakeToken(*spike, true);
+        spike = GetActorManager()->Create<Actor>();
+        MakeToken(*spike, Token::Spike);
     }
-    CreateHUD();
-    Reset();
 }
 
 void Application::CreateBoundary()
 {
     auto* owner = GetActorManager()->Create<Actor>();
+    // 境界線を短い区間に分けておくと、主人公に近い部分だけを濃く表示できます。
     auto edge = [&](Vector3 start, Vector3 axis, Vector3 inward, float length) {
         for (float offset = 0; offset < length; offset += 8)
         {
@@ -179,14 +227,15 @@ void Application::Reset()
     hero->SetRotation(Quaternion(Vector3::UnitY, 0));
     move->SetForwardSpeed(0);
     move->SetRightSpeed(0);
-    motion = 17;
+    motion = IdleClip;
     if (auto* player = model->Animation()) player->Play(motion);
     for (size_t i = 0; i < stars.size(); ++i)
     {
+        // 拾った星だけ作り直し、残っていた星も磁石で動く前の座標へ戻します。
         if (!stars[i])
         {
             stars[i] = GetActorManager()->Create<Actor>();
-            MakeToken(*stars[i], false);
+            MakeToken(*stars[i], Token::Star);
         }
         stars[i]->SetPosition(Ground(locations[i].x, locations[i].y, 1));
     }
@@ -196,6 +245,7 @@ void Application::Reset()
 
 void Application::MoveSpikes()
 {
+    // 最初の 2 個は Z 方向、最後の 1 個は X 方向に往復します。sin の外の係数で移動幅を変えられます。
     const float t = static_cast<float>(round.elapsed);
     spikes[0]->SetPosition(Ground(-9, 7 * std::sin(1.2f*t), 1));
     spikes[1]->SetPosition(Ground(9, 7 * std::cos(1.5f*t), 1));
@@ -204,7 +254,7 @@ void Application::MoveSpikes()
 
 bool Application::CanDeliver() const
 {
-    return round.CanDeliver(Near(hero->GetPosition(), master->GetPosition(), 3.5f));
+    return round.CanDeliver(Near(hero->GetPosition(), master->GetPosition(), DeliveryRadius));
 }
 
 void Application::TogglePause()
@@ -224,6 +274,7 @@ void Application::TogglePause()
 
 void Application::ProcessCapturedInput(const InputState& input)
 {
+    // メニューが入力を受け取っている間は、この関数で Start による再開を受け付けます。
     if (!round.Finished() && pauseMenu->IsOpen() && input.Pressed(Button::Start)) TogglePause();
 }
 
@@ -233,6 +284,7 @@ void Application::ProcessInput(const InputState& input)
     if (input.Pressed(Button::Start)) return TogglePause();
     // メニューを閉じたフレームの決定ボタンをジャンプに使わない。
     if (GetUIStack()->IsInputCaptured()) return;
+    // 同じ A ボタンを使うので、まず星を渡せるか確認し、渡せなかったときだけジャンプします。
     const bool confirm = input.Pressed(Button::A);
     if (confirm && CanDeliver())
     {
@@ -246,6 +298,7 @@ void Application::ProcessInput(const InputState& input)
 
 void Application::UpdateGame(float dt)
 {
+    // RAW 版ではポーズ中も UpdateGame が呼ばれます。制限時間が進まないようにここで戻ります。
     if (GetUIStack()->IsGamePaused()) return;
     if (!round.Finished())
     {
@@ -266,6 +319,19 @@ void Application::UpdateRound(float dt)
     const bool moving = move->GetForwardSpeed() != 0 || move->GetRightSpeed() != 0;
     if (moving) round.Start();
     const auto pos = hero->GetPosition();
+    UpdateHero(pos, moving);
+
+    // 先に時間切れを確認します。トゲで残り時間がなくなった場合も、このフレームの回収は行いません。
+    round.Tick(dt);
+    if (round.state != Round::State::Playing) return;
+    MoveSpikes();
+    CheckSpikeHits(pos);
+    if (round.Finished()) return;
+    UpdateStars(pos, dt);
+}
+
+void Application::UpdateHero(const Vector3& pos, bool moving)
+{
     heroLabel->SetPosition(pos + Vector3(0,3.5f,0));
     for (const auto& [mesh, a, b] : boundary)
     {
@@ -274,34 +340,53 @@ void Application::UpdateRound(float dt)
         const float t = std::clamp((22.f - std::hypot(dx,dz)) / 16.f, 0.f, 1.f);
         mesh->SetAlphaMultiplier(t*t*(3-2*t));
     }
-    const int clip = gravity->GetVelocityY() != 0.f ? 4 : moving ? 11 : 17;
+
+    // 空中のモーションを優先します。番号が変わったときだけ再生を指示します。
+    int clip = IdleClip;
+    if (gravity->GetVelocityY() != 0.f) clip = JumpClip;
+    else if (moving) clip = WalkClip;
     if (motion != clip)
     {
         motion = clip;
         if (auto* player = model->Animation()) player->Play(motion);
     }
+
+    // 壁に向かってキーを押し続けても、実際に地面の上を動いたときだけ足音を鳴らします。
     const auto delta = pos - previousPosition;
     previousPosition = pos;
     const bool walking = delta.x * delta.x + delta.z * delta.z > 1e-8f
         && move->GetIsMovable() && gravity->IsGrounded();
     if (walking && !footsteps->IsPlaying()) footsteps->Play();
     else if (!walking && footsteps->IsPlaying()) footsteps->Stop();
-    round.Tick(dt);
-    if (round.state != Round::State::Playing) return;
-    MoveSpikes();
+}
+
+void Application::CheckSpikeHits(const Vector3& pos)
+{
     for (auto* spike : spikes)
-        if (Near(pos, spike->GetPosition(), 1.45f) && round.Hit())
+    {
+        if (!Near(pos, spike->GetPosition(), SpikeRadius)) continue;
+        if (round.Hit())
             GetAudioSystem()->PlaySE(toy::Mount::ToyKit, "SE/Hit.wav", {.volume = .6f});
-    if (round.Finished()) return;
+    }
+}
+
+void Application::UpdateStars(const Vector3& pos, float dt)
+{
     for (size_t i = 0; i < stars.size(); ++i)
     {
+        // 参照で受け取るので、下で nullptr を代入すると配列の中身も変わります。
         auto*& star = stars[i];
         if (!star) continue;
         auto point = star->GetPosition();
-        if (round.pulse > 0 && Near(pos, point, 6))
+        if (round.pulse > 0 && Near(pos, point, MagnetRadius))
+        {
+            // 残りの距離の一部だけ進めます。移動率を 1 以下にすると、主人公を通り過ぎません。
             point += (pos - point) * std::min(1.f, 10 * dt);
-        star->SetPosition(Ground(point.x, point.z, 1 + .2f * std::sin(float(round.elapsed)*4 + locations[i].x)));
-        if (!Near(pos, point, 1.5f)) continue;
+        }
+        const float bob = .2f * std::sin(static_cast<float>(round.elapsed) * 4 + locations[i].x);
+        star->SetPosition(Ground(point.x, point.z, 1 + bob));
+        if (!Near(pos, point, CollectRadius)) continue;
+        // 削除はフレームの後で行われます。ここで参照を空にして、同じ星を二度数えないようにします。
         star->DestroyActor();
         star = nullptr;
         ++round.collected;
@@ -313,6 +398,7 @@ void Application::CreateHUD()
 {
     auto* ui = GetActorManager()->Create<Actor>();
     const Vector3 navy(.035f,.055f,.14f);
+    // 白い画像を引き伸ばして色を付けると、パネルとゲージを同じ方法で描けます。
     auto rect = [&](float x, float y, float w, float h, Vector3 color, int order) {
         auto* s = ui->CreateComponent<SpriteComponent>(order, VisualLayer::UI);
         s->SetTexture(GetAssetManager()->GetWhite1x1Texture());
@@ -344,6 +430,7 @@ void Application::CreateHUD()
     hint = text(515,570,Vector3(1,1,1));
     hint->SetFormat("{}   師匠に星を渡す", input->ButtonLabel(Button::A));
 
+    // 一時停止と結果画面で見た目を共有します。結果画面はキャンセルでゲームに戻れないようにします。
     ChoiceListActor::Desc list;
     list.defaultFontPath = "ToyKit/Font/rounded-mplus-1c-bold.ttf";
     list.defaultFontSize = 22;
@@ -371,10 +458,13 @@ void Application::RefreshHUD()
     const bool cleared = round.state == Round::State::Clear;
     score->SetFormat("STAR RELAY     星  {} / {}     残り  {:02} 秒", round.collected, stars.size(),
                      static_cast<int>(std::ceil(round.Remaining())));
-    const float progress = 1 - round.cooldown / 5;
+    // 残り秒数を 0〜1 の充電率に変換し、ゲージの幅とパーセント表示の両方に使います。
+    const float progress = 1 - round.cooldown / Round::PulseCooldownSec;
     bar->SetScale(145 * progress,12);
     charge->SetFormat("{}%", int(100 * progress));
-    const auto color = (round.Finished() ? !cleared : round.protection > 0) ? Pink : Mint;
+    const bool timedOut = round.state == Round::State::Timeout;
+    const bool recentlyHit = !round.Finished() && round.protection > 0;
+    const auto color = (timedOut || recentlyHit) ? Pink : Mint;
     if (goal->GetColor() != color) goal->SetColor(color);
     auto* input = GetInputSystem();
     if (cleared) goal->SetFormat("お届け成功！　記録  {:.2f} 秒", round.Score());

@@ -365,7 +365,7 @@ bool Texture::CreateFromPixels(const void* pixels, int width, int height, bool h
 //============================================================
 void Texture::SetActive(int unit)
 {
-    // VK では no-op 実装でも OK（descriptor bind が本命）
+    // GL はテクスチャユニットを選択する。Vulkan は描画時にディスクリプタで指定する。
     if (!mGPU)
     {
         return;

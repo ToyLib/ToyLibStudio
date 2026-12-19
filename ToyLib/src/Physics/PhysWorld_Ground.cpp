@@ -161,7 +161,7 @@ static inline void UpdateBestByHigherY(const GroundHit& candidate, bool& found, 
 
 //=============================================================================
 // 任意XZに対して「最も高い地面」を取得（Collider + Terrain）
-//  ※ここは旧AABB.max.yの名残を消して、OBB上面サンプルに統一
+//  傾いた床の高さを反映するため、OBB の上面をサンプリングする。
 //=============================================================================
 bool GroundQueries::HighestAt(const Vector3& pos, GroundHit& outHit, const Actor* ignore) const
 {

@@ -67,7 +67,7 @@ VertexArray::VertexArray(const float* verts,
     // pos は先頭 (x,y,z) なので stride=8 で読める
     CreatePolygonsWithStride(verts, 8, indices, mNumIndices);
 
-    // 小物のCPUコピーを保持（VKのEnsureSpriteGeometryVKが読む）
+    // 頂点とインデックスを CPU 側からも参照できるようにコピーする。
     StoreCpuGeometryIfSmall(
         verts,
         (uint32_t)numVerts,
@@ -170,7 +170,7 @@ void VertexArray::CreatePolygons(const float* verts,
                                  const unsigned int* indices,
                                  unsigned int num)
 {
-    // 旧仕様維持：xyz 配列（stride=3）
+    // 位置だけを格納した xyz 配列。1 頂点あたり float 3 個。
     CreatePolygonsWithStride(verts, 3, indices, num);
 }
 

@@ -37,16 +37,7 @@ CameraComponent::~CameraComponent()
 
 
 //======================================================================
-// Update
-//
-//  ・カメラの共通 Update エントリポイント
-//  ・挙動の本体は UpdateCamera()（派生クラス側）
-//
-//  ・処理条件：
-//      - Enabled である
-//      - CameraManager の ActiveCamera が自分である
-//
-//  ・条件を満たしたときのみ UpdateCamera() を呼ぶ
+// 一時視点が有効な間は追従や入力によるカメラ移動も止め、復帰に使う構図を保つ。
 //======================================================================
 void CameraComponent::OnUpdate(float deltaTime)
 {
@@ -60,7 +51,6 @@ void CameraComponent::OnUpdate(float deltaTime)
     {
         if (auto* mgr = app->GetCameraManager())
         {
-            // 自分がアクティブでなければ何もしない
             if (mgr->HasTemporaryView() || mgr->GetActiveCamera() != this)
             {
                 return;

@@ -7,19 +7,32 @@ namespace toy {
 class Application;
 class StandaloneActor;
 
-// Application が所有する。Configure までゲームの照明を上書きしない。
+// Application が所有し、Actor 更新後に時計から空・照明・霧・画面効果を計算する。
+// 初めて設定を適用するまでは描画用 Actor を作らず、ゲーム側の照明を維持する。
 class EnvironmentSystem
 {
 public:
     explicit EnvironmentSystem(Application& app);
     ~EnvironmentSystem();
+
+    // 設定全体を置き換え、現在時刻で即座に評価する。一部だけ変更する場合は Settings() を
+    // 値としてコピーして編集し、ここへ渡す。繰り返し適用しても復元先は変わらない。
     void Configure(const EnvironmentSettings& settings);
+
+    // 空だけを切り替える。Space の間は画面効果を隠し、戻すときに元の設定を使う。
     void SetSky(SkyMode mode);
+    // 強度は雨・雪・画面の霧に掛ける倍率（0〜1）。省略すると毎回 1 に戻る。
     void SetWeather(WeatherType type, float intensity = 1.f);
+
+    // 描画用 Actor を解放し、初回設定前の照明と霧に戻す。ゲーム内時計はそのまま進む。
     void Clear();
     bool Active() const { return mActive; }
+
+    // Settings は入力値、State は直近の評価結果。前フレームの値を残すときはコピーする。
     const EnvironmentSettings& Settings() const { return mSettings; }
     const EnvironmentState& State() const { return mState; }
+
+    // 雲や画面効果の経過秒数。時計の速度倍率から独立し、UI のポーズ中は停止する。
     float EffectSeconds() const { return mSeconds; }
 
 private:

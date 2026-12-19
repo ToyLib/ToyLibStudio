@@ -129,7 +129,7 @@ public:
                (mCpuIndexCount > 0);
     }
 
-    // VK側（EnsureSpriteGeometryVK）が使う想定の最小アクセサ
+    // 保持している CPU 側のデータを参照する。コピーがない場合、ポインタは nullptr。
     const void* GetVertexData() const
     {
         return mCpuVertexData.empty() ? nullptr : mCpuVertexData.data();

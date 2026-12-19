@@ -42,7 +42,8 @@ protected:
     //---------------------------------------------------------
     
 public:
-    // 入力と更新のみを停止する。Transform 通知や描画・衝突の登録は維持する。
+    // 無効にすると Actor からの OnInput と OnUpdate が止まる。
+    // 座標変換の通知や描画・衝突の登録は維持される。
     void SetTickEnabled(bool enabled) { mTickEnabled = enabled; }
     bool IsTickEnabled() const { return mTickEnabled; }
 

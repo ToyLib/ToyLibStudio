@@ -40,7 +40,9 @@ public:
     explicit AnimationPlayer(std::shared_ptr<Mesh> mesh);
     void Update(float deltaTime);
     void Play(int clip, AnimFlags flags = AnimFlags::None);
+    // PlayOnce(clip) は最後の姿勢を保つ。次にループ再生する番号を指定すると終了時に切り替える。
     void PlayOnce(int clip, int next = -1, AnimFlags flags = AnimFlags::None);
+    // PlayOnce(clip, OnceOptions{}) は元のループに戻る。入るときと戻るときの補間秒数を個別に設定できる。
     void PlayOnce(int clip, OnceOptions options, AnimFlags flags = AnimFlags::None);
     void CrossFade(int clip, float duration, AnimFlags flags = AnimFlags::None);
     void FixTranslation(std::string node)

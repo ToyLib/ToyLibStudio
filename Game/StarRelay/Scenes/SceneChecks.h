@@ -8,10 +8,13 @@ inline constexpr char PulseSound[] = "SE/FireCast.wav";
 inline constexpr char HitSound[] = "SE/Hit.wav";
 inline constexpr char CollectSound[] = "SE/Cast.wav";
 
+// F10 の Check で、配置を変えたあともクリアできるか確認します。
+// 師匠や星がない場合は BlockLayout、既定のカメラで続行できる場合などは Report を使います。
 inline void CheckRunLayout(const toy::kit::SceneDesc& scene, const std::optional<toy::kit::PlayArea>& terrain,
                            toy::kit::SceneDiagnostics& report)
 {
     const auto& file = report.layoutFile;
+    // Layout で範囲を指定していない場合は、地形の範囲を基準にします。
     const auto& area = scene.playArea ? scene.playArea : terrain;
     auto checkPosition = [&](const std::string& id, const Vector3& p) {
         if (area && (p.x < area->min.x || p.x > area->max.x || p.z < area->min.z || p.z > area->max.z))
@@ -35,6 +38,7 @@ inline void CheckRunLayout(const toy::kit::SceneDesc& scene, const std::optional
     for (const auto& marker : markers.Group("Spikes"))
     {
         checkPosition(marker.id, marker.position);
+        // トゲの移動経路には、出発点と X または Z が異なる終点が必要です。
         const auto* end = markers.Destination(marker);
         if (!end) report.Report(file, marker.id, "missing spike route destination");
         else
@@ -54,6 +58,7 @@ inline void CheckRunLayout(const toy::kit::SceneDesc& scene, const std::optional
 inline void CheckRunHud(const toy::kit::HudLayout& hud, toy::kit::SceneDiagnostics& report)
 {
     using toy::kit::HudSlotType;
+    // コードから値を結び付けない背景パネルも、ID と種類を明示して検査します。
     for (auto id : {"Header", "Footer"}) report.RequireWidget(hud, id, HudSlotType::Panel);
 }
 

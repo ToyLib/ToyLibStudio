@@ -25,8 +25,7 @@ static constexpr int kMaxScenePointLights = 8;
 //-------------------------------------------------------------
 // SceneLightData
 // ・LightingManager::BuildLightData() が返すバックエンド非依存の POD
-// ・GL  → DrawDispatch が ApplyLightDataToShader() で uniform に転送
-// ・VK  → UpdateSceneUBO_World() が UBO レイアウトにマッピング
+// ・GL と Vulkan はこの値を各バックエンドのシーン用バッファに詰め替える。
 //-------------------------------------------------------------
 struct SceneLightData
 {
@@ -195,7 +194,7 @@ private:
     FogInfo          mFog           {};
     Vector3          mAmbientColor  { 0.8f, 0.8f, 0.8f };
     
-    float mSunIntensity { 1.0f }; // 太陽の強さ（時間帯／天候などで変化）
+    float mSunIntensity { 1.0f }; // 太陽の強さ（環境の自動制御中は時間帯で変化）
     
     // ポイントライト
     std::vector<class PointLightComponent*> mPointLights;

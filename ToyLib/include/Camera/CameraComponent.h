@@ -1,20 +1,9 @@
 //======================================================================
 // CameraComponent
 //
-//  ・Actor に取り付けて「カメラ挙動」を実装する基底クラス
-//  ・Follow / Orbit / FPS など各種カメラがこれを継承する
-//
-//  ・Update() では：
-//        - CameraManager から「自分がアクティブか」を確認
-//        - アクティブなら UpdateCamera() を呼び出す
-//        - 派生クラスの UpdateCamera() で視点を計算し、Manager に渡す。
-//
-//  ・CameraManager との関係：
-//        - Activate() 時に OnActivated() が呼ばれる
-//        - prevPos / prevTarget に
-//              「直前まで表示していたカメラの情報」
-//          が渡されるため、
-//              → そこからスムーズに遷移したい場合に活用する
+// Actor に取り付け、UpdateCamera() で求めた視点を SubmitPose() で CameraManager に渡す。
+// 新しく選択されると OnActivated() に前のカメラの位置と注視点が渡る。
+// 直前のカメラがない場合はどちらもゼロベクトルになる。
 //======================================================================
 #pragma once
 #include "Camera/CameraPose.h"
@@ -38,8 +27,7 @@ public:
     //------------------------------------------------------------------
     // Component::OnUpdate()
     //
-    //  ・CameraManager で「自分がアクティブかどうか」を判定
-    //  ・アクティブ && Enabled の場合のみ UpdateCamera() を呼ぶ
+    //  選択中かつ有効なカメラを更新する。一時視点の間は通常カメラの更新を休止する。
     //------------------------------------------------------------------
     void OnUpdate(float deltaTime) override;
 
@@ -55,7 +43,7 @@ public:
     // 有効 / 無効
     //
     //  ・CameraManager がアクティブ切替時に制御
-    //  ・無効の場合は Update() でも処理されない
+    //  ・無効の場合は OnUpdate() から UpdateCamera() を呼ばない
     //------------------------------------------------------------------
     bool GetIsEnabled() const { return mIsEnabled; }
     void SetIsEnabled(bool enable) { mIsEnabled = enable; }

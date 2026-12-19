@@ -104,9 +104,8 @@ public:
     unsigned int GetDrawCallCount() const { return mRenderStats.main.drawCallCount; }
     unsigned int GetRTTDrawCallCount() const { return mRenderStats.capture.drawCallCount; }
 
-    // BeginFrame()内でGPU/Vsync待ちに費やした時間(ms)。
-    // Application側でRenderTimeMsからこの時間を差し引くことで、
-    // Vsync待ちを含まない実描画コストを算出できる。
+    // バックエンドが計測したフレーム待ち時間（ms）。GL のバッファ交換や Vulkan の同期・提示を含む。
+    // Application は描画処理の経過時間からこの値を引く。GPU 自体の実行時間は GPU 計測で確認する。
     float GetFrameWaitTimeMs() const { return mFrameWaitTimeMs; }
     
     //--------------------------------------------------------------------------

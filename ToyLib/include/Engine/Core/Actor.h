@@ -63,6 +63,8 @@ public:
     // Update / Input
     //=========================================================================
 protected:
+    // Active の間、入力は Component → Actor、更新は Actor → Component の順に届く。
+    // OnUpdate で停止・破棄を指定すると、その後の Component 更新は行われない。
     virtual void OnUpdate(float deltaTime) {}
     virtual void OnInput(const struct InputState& state) {}
 

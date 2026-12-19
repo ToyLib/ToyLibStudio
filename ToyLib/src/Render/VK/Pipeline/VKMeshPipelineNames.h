@@ -1,5 +1,6 @@
 #pragma once
 
+// メッシュ用パイプラインの登録と検索で共有する名前。CW は時計回りを表面とする構成。
 namespace toy::vkmesh
 {
 inline constexpr char Mesh[] = "Mesh";

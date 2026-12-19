@@ -22,7 +22,7 @@ VKPostMidTarget::~VKPostMidTarget()
 //------------------------------------------------------------------------------
 void VKPostMidTarget::Bind()
 {
-    // 実際の BeginRenderPass は VKRenderer::DrawPostEffectPass 側で行う。
+    // 描画開始の処理は VKRenderer::DrawPostEffectPass 側で行う。
 }
 
 void VKPostMidTarget::Unbind()

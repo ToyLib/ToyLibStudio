@@ -24,7 +24,7 @@ namespace toy {
 //   256 = GL_MAX_UNIFORM_BLOCK_SIZE の仕様保証最小値(16384byte)に収まる上限
 //     (256 * 64byte = 16384byte)。保証を超えるサイズだと環境依存でリンク失敗する
 //     （AMD環境で実際に発生：320本にしたら起動不能になった）。
-//     320本超の大規模リグを使いたい場合はVKバックエンド（SSBO、保証128MB）を使うこと。
+//     Vulkan 側のボーン行列はストレージバッファを使うため、ここでの上限は GL のみ。
 //============================================================
 static constexpr int    kBonePaletteMax     = 256;
 static constexpr GLuint kBonePaletteBinding = 0;
@@ -114,7 +114,7 @@ static bool DispatchSprite(IRenderer& r,
         return true;
     }
 
-    // Payload優先（なければ旧メンバ）
+    // SpritePayload がない場合は以下の初期値を使用する。
     Vector3 color = Vector3::Zero;
     float   alpha = 1.0f;
     Vector2 uvOffset(0.0f, 0.0f);
@@ -311,7 +311,7 @@ static bool DispatchUnlitQuad(IRenderer& r,
     }
 
     //========================================================
-    // Contract(v2): Object::World は SetCommonUniforms で設定済み
+    // ワールド行列と描画項目固有のビュー射影行列をシェーダーに渡す。
     // viewProj は SceneUBO の 3D 透視行列とは別に per-draw で設定
     //========================================================
     sh->SetMatrixUniform(toy::glsl::Object::World, it.world);
@@ -332,7 +332,7 @@ static bool DispatchUnlitQuad(IRenderer& r,
         fogMode = up.useFog ? (it.blend == BlendMode::Additive ? 2 : 1) : 0;
     }
 
-    // 旧互換
+    // スプライト用の色と透明度はマテリアルの基本色とは別に渡す。
     sh->SetVectorUniform("uSpriteColor", tint);
     sh->SetFloatUniform ("uSpriteAlpha", alpha);
 
@@ -346,7 +346,7 @@ static bool DispatchUnlitQuad(IRenderer& r,
         sh->SetTextureUniform(toy::glsl::Material::BaseMap, it.textureUnit);
         sh->SetBooleanUniform(toy::glsl::Material::UseTexture, true);
 
-        // 旧互換
+        // 個別のサンプラーを参照するシェーダーにも同じユニットを指定する。
         sh->SetTextureUniform("uTexture", it.textureUnit);
         sh->SetBooleanUniform("uUseTexture", true);
     }

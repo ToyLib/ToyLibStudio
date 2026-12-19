@@ -4,7 +4,7 @@
 
 namespace toy
 {
-// The map is borrowed from the material for this draw only.
+// map は描画中だけマテリアルから借りる。結果をコピーしてもテクスチャの寿命は延びない。
 struct ResolvedMeshMaterial
 {
     Vector3 baseColor{1, 1, 1};

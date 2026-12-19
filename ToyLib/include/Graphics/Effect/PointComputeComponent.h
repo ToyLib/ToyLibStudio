@@ -5,7 +5,8 @@
 
 namespace toy {
 
-// Explicit simulation steps, independent of visibility and the number of render passes.
+// Vulkan 専用。表示の有無や描画パスの回数にかかわらず、呼び出し側が Dispatch で計算を進める。
+// Output は描画側に渡す弱参照。計算元の Component を破棄しても描画側が寿命を延ばさない。
 class PointComputeComponent final : public Component
 {
 public:

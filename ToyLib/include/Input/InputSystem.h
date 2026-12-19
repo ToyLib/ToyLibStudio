@@ -8,6 +8,8 @@
 namespace toy {
 namespace detail { class InputDevices; class InputBindings; class InputRouter; }
 
+// 押したフレームは Pressed、押し続けている間は Held、離したフレームは Released。
+// 単発の決定操作には Pressed()、押している間の移動には Down() を使う。
 enum class ButtonState : uint8_t { Idle, Pressed, Held, Released };
 
 // 論理ボタン。末尾の方向入力は既存設定の KeyW/A/S/D に対応する。
@@ -112,6 +114,7 @@ private:
     float mLT{}, mRT{};
 };
 
+// 論理ボタンと各入力機器の状態を同じフレームで参照するための入力データ。
 struct InputState : ButtonStates<Button>
 {
     ButtonStates<Key> Keyboard;

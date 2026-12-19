@@ -153,7 +153,7 @@ void TextBillboardComponent::GatherRenderItems(RenderQueue& out)
     it.viewProj = view * proj;
 
     //----------------------------------------------------------
-    // Render State（旧 Draw() 挙動寄せ）
+    // 文字ビルボードの描画状態
     //----------------------------------------------------------
     it.depthTest  = true;
     it.depthWrite = false;   // 透過

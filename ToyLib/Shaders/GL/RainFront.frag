@@ -59,7 +59,7 @@ uniform MaterialData uMaterial;
 //  RainFront.frag
 //  ・画面前面に合成する「雨ストリーク」エフェクト
 //  ・スクリーンスペースで動作（カメラ位置に依存しない）
-//  ・WeatherComponent の uRainAmount と組み合わせて強さ調整
+//  ・uRainAmount で雨の強さを調整する。
 //======================================================================
 
 out vec4 FragColor;
@@ -75,7 +75,6 @@ uniform float uTime;
 uniform vec2 uResolution;
 
 // 雨強度（0 = 無し、1 = 最大）
-// WeatherComponent が時間・天候に応じて調整
 uniform float uRainAmount;
 
 //======================================================================

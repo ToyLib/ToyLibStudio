@@ -54,7 +54,7 @@ public:
     void SetToonRender(bool t) { mIsToon = t; }
     bool GetToon() const { return mIsToon; }
 
-    // 今後使う（値保持だけ）
+    // 倍率が 1 を超えると、拡大したメッシュを輪郭用に追加描画する。
     void SetContourFactor(float f) { mContourFactor = f; }
     float GetContourFactor() const { return mContourFactor; }
 

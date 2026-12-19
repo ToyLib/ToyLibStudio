@@ -11,6 +11,7 @@ public:
     bool IsWallCollisionEnabled() const { return mWallCollisionEnabled; }
     void SetFreezeYInAir(bool enabled) { mAirY.SetEnabled(enabled); }
     bool GetFreezeYInAir() const { return mAirY.IsEnabled(); }
+    // 着地時に注視点とカメラの高さが追従に戻るまでの時間を、それぞれ秒で指定する。
     void SetRecoverSeconds(float target, float camera) { mAirY.SetRecoverSeconds(target, camera); }
     void SetFallAssistSeconds(float target, float camera) { mAirY.SetFallAssistSeconds(target, camera); }
     void SetFallOutOfViewThreshold(float y, float hysteresis)

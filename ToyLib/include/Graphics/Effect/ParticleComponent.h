@@ -27,6 +27,7 @@ public:
     void Play();
     void Pause() { mEmitter.Pause(); }
     void Resume() { mEmitter.Resume(); }
+    // Stop は発生を止めて残った粒子の寿命を待つ。すぐに非表示にする場合は Clear を使う。
     void Stop() { mEmitter.Stop(); }
     void Clear() { mEmitter.Clear(); }
     void Restart();

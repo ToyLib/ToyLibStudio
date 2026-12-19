@@ -7,6 +7,7 @@ namespace toy
 {
 struct VKShadowSceneUBO;
 
+// カスケードごとに深度画像を持ち、影の書き込みとシーンからの読み取りを切り替える。
 class VKShadowResources
 {
 public:
