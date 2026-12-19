@@ -4,6 +4,15 @@ using namespace toy::kit::runtime;
 
 int main()
 {
+    using namespace toy::kit::character;
+    for (const auto* name : {"Toby", "Master"})
+    {
+        const auto data = ReadCharacter(std::filesystem::path("Game/StarRelay/Studio/Characters") /
+                                        (std::string(name) + ".json"));
+        auto copy = ParseCharacter(CharacterJson(data));
+        CHECK(!copy.behaviorId.empty() && copy.behaviorId == data.behaviorId);
+        CHECK(!copy.actions.empty() && copy.actions == data.actions);
+    }
     CharacterStateMachine machine;
     std::vector<std::pair<std::string, Phase>> events;
     machine.Start("Patrol", {"Patrol","Battle","Event","Talk","Dead"},

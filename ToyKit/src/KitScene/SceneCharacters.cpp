@@ -186,6 +186,11 @@ void SceneCharacters::Refresh()
     const auto catalog = character::ScanCharacters(StudioPaths::Base(*app->GetAssetManager()).string());
     for (const auto& [id, entry] : catalog)
     {
+        if (mScene.RequiresBehaviorDefinition() && !entry.hasDefinition)
+        {
+            toy::LogError("%s: expected v11 character with behavior definition", entry.path.string().c_str());
+            continue;
+        }
         if (entry.role == character::CharacterRole::Player)
         {
             mPlayers.emplace(id, entry);
@@ -201,7 +206,7 @@ void SceneCharacters::Refresh()
             RegisterNPC(id, [this, path = entry.path](const ScenePlacement& item) {
                 auto* app = mScene.GetApp();
                 const auto c = character::LoadForRole(*app, path, character::CharacterRole::NPC);
-                if (!c) return;
+                if (!c || (mScene.RequiresBehaviorDefinition() && c->behaviorId.empty())) return;
                 if (!c->behaviorId.empty())
                 {
                     try

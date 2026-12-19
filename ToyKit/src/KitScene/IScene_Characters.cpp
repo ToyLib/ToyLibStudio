@@ -26,7 +26,7 @@ Character* IScene::SpawnLayoutPlayer(const std::string& fallback, const PlayerSp
         return nullptr;
     }
     auto data = character::LoadForRole(*mApp, Players().at(id).path, character::CharacterRole::Player);
-    if (!data) return nullptr;
+    if (!data || (RequiresBehaviorDefinition() && data->behaviorId.empty())) return nullptr;
     // カタログ走査後に定義が編集された場合も生成前に確認する。
     if (desc.requiresCombat && !data->hasCombat)
     {

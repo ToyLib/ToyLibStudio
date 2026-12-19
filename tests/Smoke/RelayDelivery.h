@@ -13,6 +13,16 @@ inline void CheckRelayDelivery(toy::Application& app)
     CHECK(master && master->behaviorId == "Receptionist");
     runtime::Registry registry;
     RegisterDelivery(registry, assets);
+    // The definition is shared. Reject an incompatible character before entering Waiting.
+    auto invalid = *master;
+    std::erase(invalid.actions, "ToyKit.FaceTarget");
+    bool rejected = false;
+    try { runtime::CharacterRuntime incomplete(&app, invalid, {}, nullptr, registry); }
+    catch (const std::runtime_error& e)
+    {
+        rejected = std::string_view(e.what()).find("Greeting: missing action ToyKit.FaceTarget") != std::string_view::npos;
+    }
+    CHECK(rejected);
     auto target = std::make_unique<Character>(&app, character::MakeNPCDesc(*master));
     target->SetPosition(Vector3(5, 0, 0));
     runtime::CharacterRuntime npc(&app, *master, {}, target.get(), std::move(registry));

@@ -1,6 +1,6 @@
 # Lua Behavior の振り返りと次の開発計画
 
-Phase 12（`5d92a786`）時点。Character Designer で NPC、Player、Enemy、Companion の状態と行動を組み合わせ、ゲームで実行できる。**次の到達点は Studio 版 StarRelay の Run を新しいキャラクター制御だけで遊べること。** 続いて Studio の編集機能を分け、OniTaiji に展開する。後半の再設計と移行計画を参照。[制作手順と計測結果](behavior-workflow-check.md)には自動テストと画面での残確認を分けて記録した。
+Phase 12.5.5 まで実装済み。[Studio 版 StarRelay](../../Game/StarRelay/README.md) を新しいキャラクター制御に移行した。次は Phase 13 の編集画面とデータ処理の分離。OniTaiji は Phase 14 で移行する。[Phase 12 までの制作手順と計測結果](behavior-workflow-check.md)は移行前の記録として参照する。
 
 ## Phase 12 時点の Agent、ステートマシン、Behavior の関係
 
@@ -101,7 +101,7 @@ Phase 8.7 の確認範囲は CMake・Xcode、CTest 31 件、OpenGL・Vulkan の 
 
 ## Phase 12.5　StarRelay から移行する
 
-**Agent は State を選び、Behavior は Action を選ぶ。** Player、Enemy、NPC、Companion でこの構造を共通にする。以下は合意した責務と移行案。具体的なクラス名と遷移 API は仮称で、現段階では非公開の Behavior 実装名のみ整理した。
+**Agent は State を選び、Behavior は Action を選ぶ。** Player、Enemy、NPC、Companion でこの構造を共通にする。[CharacterRuntime](../../ToyKit/include/KitCharacter/CharacterRuntime.h) が身体、RuleBasedAgent、CharacterStateMachine、状態別の Behavior と ActionController を所有する。シーンの所有インターフェース IAgent はまだ共有している。以下の戦闘・回復の例は Phase 14 の設計で、現時点の適用対象は StarRelay の 2 体。
 
 ### 判断の境界
 
@@ -185,6 +185,13 @@ Step は複合 Behavior だけが使う実装詳細。Lua からも単純な C++
 | 12.5.2 Toby | v9 の Player を Courier の 1 状態へ移す。入力から移動・向き・待機を要求。ゲーム固有の磁石は C++ Action として登録し、星とラウンドの進行は RunScene に残す | 入力を一度だけ消費し、移動、足音、磁石の再使用、ポーズ復帰が再現できる |
 | 12.5.3 Master | v10 の Waiting / Greeting を移す。InDeliveryRange を Agent の条件、Welcome.lua の注視を共通 Action へ接続。受け渡しの成立とクリアはシーンが判定 | 距離 3.5 の出入りで遷移し、1.5 秒の注視を再現。星が揃う前にクリアできず、受け渡しで終了したフレームに磁石が発動しない |
 | 12.5.4 最初の到達点 | 新データのみを配置し、ビルド先から `./GameApp --game StarRelay` で起動 | GL / Vulkan で Run の開始、回収、被弾、受け渡し成功、時間切れ、再挑戦を確認。旧データや OniTaiji の素材がない環境で再現する |
+| 12.5.5 クリーンビルドと回帰確認 | StarRelay 専用構成に CTest を登録。v11 の参照と必須 Action を検査 | Release で状態機械・JSON 往復 1 件、GL / Vulkan の成功・時間切れ各 2 件の計 5 件に合格 |
+
+### 実装上の境界
+
+- [RunScene](../../Game/StarRelay/Scenes/RunScene.cpp) は行動定義が外部にある v11 のみを選択する。他のプロジェクト向けの旧読込処理は Phase 14 まで残る。単独構成は通常の全ゲーム構成とは別に検証する。
+- [専用テスト](../../tests/Smoke/StarRelaySmoke.cpp) は仮想ゲームパッドで移動・磁石・決定を入力する。星・トゲへの接触は位置を設定し、再挑戦は GameFlow の RequestRestart を呼ぶ。メニューの手動操作や通しプレイは検査範囲外。
+- Phase 12.5 の Action は同期的な要求の受付と実行まで。複数フレームの攻撃の競合管理・中断、敵味方の移行は Phase 14 で扱う。Lua は師匠の出迎え通知で使用する。共有定義の編集・検証 UI は Phase 13 で扱う。
 
 ## Phase 13　Studio の編集機能を分ける
 

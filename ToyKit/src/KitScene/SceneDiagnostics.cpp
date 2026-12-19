@@ -85,6 +85,7 @@ void SceneDiagnostics::CheckLayout(const SceneDesc& scene)
     };
     definitions(StudioPaths::Characters, characters, [&](const auto& file, const auto& id) {
         const auto c = character::ReadCharacter(assets.ResolveLogicalPath(file));
+        if (!c.behaviorId.empty()) Asset(file, id, "Studio/Behaviors/" + c.behaviorId + ".json");
         Asset(file, id, c.model);
         Asset(file, id, c.appearance.font);
         Asset(file, id, c.appearance.candidateTexture);
