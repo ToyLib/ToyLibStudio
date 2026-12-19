@@ -13,6 +13,7 @@
 
 ## 目的別の補講
 
+- [Lua API の一覧と分担案](lua-api-design.md) で現行の呼び出し条件と設計案を確認する。
 - [Lua Behavior](lua-behavior.md) で OniTaiji のプレイヤーの操作を変える。
 - [Signal Tap](signal-tap.md) で GameFlow の遷移を小さなコードから学ぶ。
 - [フィールド](field.md)・[キャラクター](character-workflow.md)・[標準素材](standard-assets.md) を調べる。
