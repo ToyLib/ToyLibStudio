@@ -81,6 +81,11 @@ void SceneCharacters::ProcessPlayerInput(const InputState& input)
     if (mOwnedPlayer) mOwnedPlayer->ProcessInput(input);
 }
 
+runtime::CharacterRuntime* SceneCharacters::PlayerRuntime()
+{
+    return dynamic_cast<runtime::CharacterRuntime*>(mOwnedPlayer.get());
+}
+
 void SceneCharacters::UpdatePlayer(float dt)
 {
     if (mOwnedPlayer) mOwnedPlayer->Update(dt);

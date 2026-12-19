@@ -53,6 +53,7 @@ struct Observation
     const Prefab* target;
     float elapsed;
     float delay = 3.f;
+    bool dialogue = false;
 };
 
 using Condition = std::function<bool(const Observation&)>;
@@ -105,6 +106,11 @@ class ActionInstance
 public:
     virtual ~ActionInstance() = default;
     virtual void Start(Character&, const ActionRequest&) {}
+    virtual bool TryStart(Character& body, const ActionRequest& request)
+    {
+        Start(body, request);
+        return true;
+    }
     virtual ActionStatus Update(Character&, float dt) = 0;
     // Return a declared Action ID to request on the owner's next update.
     virtual std::string Finish(Character&, const ActionRun&) noexcept { return {}; }
@@ -133,6 +139,8 @@ struct ActionSpec
     // Side-effect-free preflight, checked before acquiring any channel.
     std::function<bool(const Character&, const ActionRequest&)> canStart{};
     bool catalogOngoing = false;
+    bool allowWhileBusy = false;
+    bool allowDuringHitStop = false;
     bool Ongoing() const { return bool(create) || catalogOngoing; }
     bool Executable() const { return bool(handler) || bool(create); }
 };
@@ -251,6 +259,9 @@ struct CharacterRegistry
     std::function<void(const std::string&, ActionResult, const char*)> onResult{};
     std::map<std::string, ActionHandler> services;
     void RegisterAction(ActionSpec spec);
+    // Bind per-body services only when instantiating the graph. Catalogs stay inert.
+    using Resident = std::function<void(float)>;
+    std::function<Resident(CharacterRegistry&, Application*, Character&, const character::CharacterData&)> bind;
     bool standardInstalled = false;
     using Install = std::function<void(CharacterRegistry&, const std::filesystem::path&)>;
     static void Publish(std::string game, Install install);
@@ -287,6 +298,7 @@ public:
     Behavior* GetBehavior() override;
     const Behavior* GetBehavior() const override;
     void ReloadScripts(const CharacterRegistry& registry, const StateGraph& definition);
+    void SetDialogue(bool playing) { dialogue = playing; }
     void SetTarget(Prefab* target) { context.target = target ? target->GetTargetHandle() : TargetHandle{}; }
     void Request(Transition t) { pending = std::move(t); }
     const std::string& Reason() const { return reason; }
@@ -302,6 +314,8 @@ private:
     std::map<std::string, Binding> bindings;
     void Select(const std::string& id);
     Character body;
+    CharacterRegistry::Resident resident;
+    bool dialogue = false;
     ActionController controller;
     BehaviorContext context;
     RuleBasedAgent agent;

@@ -11,6 +11,7 @@
 namespace toy::kit {
 
 class IScene;
+namespace runtime { class CharacterRuntime; }
 
 namespace detail {
 
@@ -53,6 +54,7 @@ public:
     Prefab* Player() const { return mPlayer.Resolve(); }
     void ProcessPlayerInput(const InputState& input);
     void UpdatePlayer(float dt);
+    runtime::CharacterRuntime* PlayerRuntime();
     AgentStates* PlayerStates() { return mOwnedPlayer ? mOwnedPlayer->States() : nullptr; }
     void Refresh();
 

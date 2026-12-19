@@ -264,7 +264,7 @@ Json Encode(const CharacterData& c)
         data["version"] = RuntimeVersion;
         data["stateGraph"] = c.stateGraph;
         data["actions"] = c.actions;
-        for (const auto* key : {"chase", "wanderRadius", "flee"}) data.erase(key);
+        for (const auto* key : {"behavior", "chase", "wanderRadius", "flee"}) data.erase(key);
     }
     return data;
 }

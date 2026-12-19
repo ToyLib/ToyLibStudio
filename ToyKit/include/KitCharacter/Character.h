@@ -86,12 +86,13 @@ public:
 
     // 近接攻撃用コライダーの有効/無効切り替え（攻撃モーション中だけ true にする想定）
     float MeleeReach(const toy::ColliderComponent* target) const;
-    void PlayAttack(int clipIndex, toy::OnceOptions options, AttackTiming timing,
+    bool PlayAttack(int clipIndex, toy::OnceOptions options, AttackTiming timing,
                     toy::AnimFlags flags = toy::AnimFlags::None,
                     const toy::ColliderComponent* target = nullptr);
-    void PlayAttack(int clipIndex, int returnClipIndex, AttackTiming timing,
+    bool PlayAttack(int clipIndex, int returnClipIndex, AttackTiming timing,
                     toy::AnimFlags flags = toy::AnimFlags::None,
                     const toy::ColliderComponent* target = nullptr);
+    bool IsAttacking() const { return mCombat.IsAttacking(); }
     void CancelAttack();
     void SetAttackColliderActive(bool active);
     bool IsAttackColliderActive() const;

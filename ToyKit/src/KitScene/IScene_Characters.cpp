@@ -1,5 +1,6 @@
 #include "Utils/Log.h"
 #include "KitCharacter/CharacterRuntime.h"
+#include "KitStudio/StudioPaths.h"
 #include "KitScene/IScene.h"
 #include "KitPrefab/Prefab.h"
 
@@ -42,6 +43,8 @@ Character* IScene::SpawnLayoutPlayer(const std::string& fallback, const PlayerSp
         {
             runtime::CharacterRegistry registry;
             ConfigureRuntime(registry);
+            if (registry.behaviors.empty())
+                registry = runtime::CharacterRegistry::ForProject(StudioPaths::Base(*mApp->GetAssetManager()), *data);
             player = std::make_unique<runtime::CharacterRuntime>(mApp, *data, placement, nullptr, std::move(registry));
         }
         else player = character::CreatePlayer(*data, mApp, placement, desc.behavior);

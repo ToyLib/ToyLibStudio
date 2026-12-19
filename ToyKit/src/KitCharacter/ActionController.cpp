@@ -28,8 +28,8 @@ ActionResult ActionController::Request(Character& body, const ActionRequest& req
     const auto& spec = it->second;
     if (!body.IsActive()) reason = "inactive";
     else if (body.IsDefeated()) reason = "defeated";
-    else if (body.IsHitStopping()) reason = "hit stop";
-    else if (!body.IsMovable()) reason = "movement locked";
+    else if (body.IsHitStopping() && !spec.allowDuringHitStop) reason = "hit stop";
+    else if (!body.IsMovable() && !spec.allowWhileBusy) reason = "movement locked";
     else if (!spec.Executable()) reason = "missing service";
     else if (spec.requiresInput && !request.input) reason = "input required";
     else
@@ -79,7 +79,16 @@ ActionResult ActionController::Request(Character& body, const ActionRequest& req
         auto& exec = active[handle];
         exec.run = {handle, owner, request.id};
         exec.instance = std::move(instance);
-        try { exec.instance->Start(body, request); }
+        try
+        {
+            if (!exec.instance->TryStart(body, request))
+            {
+                active.erase(handle);
+                handle = 0;
+                reason = "start declined";
+                return ActionResult::Rejected;
+            }
+        }
         catch (...) { End(body, handle, ActionStatus::Failed, "Start failed"); }
         reason = "";
         return ActionResult::Started;

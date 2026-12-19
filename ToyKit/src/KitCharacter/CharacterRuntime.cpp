@@ -87,7 +87,7 @@ void CharacterRegistry::Standard(const character::CharacterData& data)
             if (!request.input || actor.IsPlayingAnimationOnce()) return false;
             actor.ApplyMovementInput(*request.input);
             actor.PlayAnimation(actor.GetVerticalVelocity() != 0.f ? motions.jump :
-                                actor.IsMoving() ? motions.run : motions.idle);
+                                actor.IsMoving() ? (actor.IsTargetLocked() ? motions.lockOnMove : motions.run) : motions.idle);
             return true;
         }, true, true, {}, false, {{"Movement"}}});
         RegisterAction({"ToyKit.Jump", "ジャンプする", [motions](Character& actor, const ActionRequest&) {
@@ -97,6 +97,10 @@ void CharacterRegistry::Standard(const character::CharacterData& data)
             return true;
         }, true, false, {}, false, {{"Movement"}}});
     }
+    conditions.emplace("ToyKit.Defeated", [](const Observation& o) { return o.body.IsDefeated(); });
+    conditions.emplace("ToyKit.Dialogue", [](const Observation& o) { return o.dialogue; });
+    conditions.emplace("ToyKit.DialogueEnded", [](const Observation& o) { return !o.dialogue; });
+    behaviors.emplace("ToyKit.Inactive", BehaviorSpec{{}, [](const auto&) { return std::make_unique<Behavior>(); }});
     conditions.emplace("ToyKit.AfterDelay", [](const Observation& info) { return info.elapsed >= info.delay; });
     const int idle = data.role == character::CharacterRole::Player ? data.player.motions.idle : data.motions.idle;
     RegisterAction({"ToyKit.Idle", "待機モーションを再生する", [idle](Character& actor, const ActionRequest&) {
@@ -160,6 +164,7 @@ CharacterRuntime::CharacterRuntime(Application* app, const character::CharacterD
         if (!draft) loaded = ReadDefinition(path);
         const auto& definition = draft ? *draft : loaded;
         registry.Validate(data, definition);
+        if (registry.bind) resident = registry.bind(registry, app, body, data);
         for (const auto& id : data.actions)
         {
             auto spec = registry.actions.at(id);
@@ -225,23 +230,28 @@ void CharacterRuntime::Advance(float dt, bool runAgent)
     {
         const auto delay = context.parameters.find("delay");
         request = agent.Decide(machine.Current(), {body, context.target.Resolve(), machine.Elapsed(),
-                               delay == context.parameters.end() ? 3.f : delay->second});
+                               delay == context.parameters.end() ? 3.f : delay->second, dialogue});
     }
     if (pending && (!request || request->operation != Operation::Reset)) request = std::move(pending);
     pending.reset();
-    if (body.IsDefeated() && (!request || request->operation != Operation::Reset)) return;
+    if (body.IsDefeated() && (!request || request->operation != Operation::Reset))
+    {
+        if (resident) resident(dt);
+        return;
+    }
     if (request)
     {
         exitReason = request->operation == Operation::Reset ? "Reset" : "Exit";
         reason = machine.Apply(*request) ? request->reason : "Transition rejected: " + request->reason;
         exitReason = "Exit";
     }
-    if (body.IsDefeated()) return;
+    if (body.IsDefeated()) { if (resident) resident(dt); return; }
     controller.Flush(context);
     context.dt = dt;
     GetBehavior()->Tick(context, dt);
     context.dt = 0;
     controller.Update(body, dt);
+    if (resident) resident(dt);
     machine.Advance(dt);
     context.elapsed = machine.Elapsed();
 }
@@ -272,6 +282,6 @@ void CharacterRuntime::ReloadScripts(const CharacterRegistry& registry, const St
 
 void CharacterRuntime::ProcessInput(const InputState& input)
 {
-    if (machine.Depth() && body.IsActive() && !body.IsDefeated()) GetBehavior()->Input(context, input);
+    if (!dialogue && machine.Depth() && body.IsActive() && !body.IsDefeated()) GetBehavior()->Input(context, input);
 }
 } // namespace toy::kit::runtime

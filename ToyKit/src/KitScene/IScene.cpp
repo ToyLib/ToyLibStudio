@@ -1,3 +1,4 @@
+#include "KitCharacter/CharacterRuntime.h"
 #include "Utils/Log.h"
 #include "KitScene/IScene.h"
 #include "KitScene/SceneDiagnostics.h"
@@ -17,13 +18,11 @@ IScene::IScene() = default;
 
 void IScene::SyncPlayerDialogue()
 {
-    if (auto* states = PlayerStates(); states && states->HasStates())
-    {
-        bool playing = false;
-        for (const auto& entry : mDialogues)
-            if (entry.second->IsPlaying()) { playing = true; break; }
-        states->SetDialogue(playing);
-    }
+    bool playing = false;
+    for (const auto& entry : mDialogues)
+        if (entry.second->IsPlaying()) { playing = true; break; }
+    if (auto* player = PlayerRuntime()) player->SetDialogue(playing);
+    else if (auto* states = PlayerStates(); states && states->HasStates()) states->SetDialogue(playing);
 }
 
 void IScene::Tick(float deltaTime)

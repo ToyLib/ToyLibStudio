@@ -131,12 +131,20 @@
       "requiredActions": [
         "ToyKit.Idle"
       ]
+    },
+    {
+      "defaults": {},
+      "id": "ToyKit.Inactive",
+      "requiredActions": []
     }
   ],
   "conditions": [
     "StarRelay.InDeliveryRange",
     "StarRelay.LeftDeliveryRange",
-    "ToyKit.AfterDelay"
+    "ToyKit.AfterDelay",
+    "ToyKit.Defeated",
+    "ToyKit.Dialogue",
+    "ToyKit.DialogueEnded"
   ],
   "game": "StarRelay",
   "hooks": [
