@@ -575,6 +575,7 @@ void Application::UpdateFrame()
     //  - 止める：TimeOfDay / 物理 / 通常 Actor（Scene の Update は GameFlow 側で止める）
     //  - 動かす：UIScreen / SetUpdateWhilePaused の Actor / UpdateGame フック / サウンド
     const bool uiPaused = mUIStack->IsGamePaused();
+    const float environmentDt = mUIStack->EnvironmentDeltaTime(deltaTime);
 
     //==========================================================
     // TimeOfDay
@@ -611,10 +612,10 @@ void Application::UpdateFrame()
     //==========================================================
     Uint64 actorBegin = SDL_GetPerformanceCounter();
 
-    mActorManager->Update(deltaTime, uiPaused);
+    mActorManager->Update(deltaTime, uiPaused, environmentDt);
     // Actor がこのフレームに変更した時刻・天候も、空・照明・画面効果にまとめて反映する。
-    // UI のポーズ中も編集結果は反映し、雲や降水などの演出時間だけを進めない。
-    mEnvironment->Update(uiPaused ? 0.f : deltaTime);
+    // 会話中も雲や降水は動かす。通常のポーズ中は設定の変更だけを反映する。
+    mEnvironment->Update(environmentDt);
 
     Uint64 actorEnd = SDL_GetPerformanceCounter();
     mDebugStats.ActorUpdateTimeMs = ToMs(actorBegin, actorEnd);

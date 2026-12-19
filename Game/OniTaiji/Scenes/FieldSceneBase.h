@@ -15,7 +15,6 @@ protected:
     toy::TextSpriteComponent* CreateClock();
     void RegisterMaster(const std::string& eventID);
     void DefineUI() override;
-    void UpdatePaused(float deltaTime) override;
     void SpawnCharacters() override;
     void ConfigureEnemySpawner(toy::kit::SpawnerDesc& desc) override;
 
@@ -25,7 +24,6 @@ protected:
     toy::ConfirmDialogActor* mConfirm = nullptr;
 
 private:
-    toy::kit::DialogueController* mDialogue = nullptr;
     PlayerControlBehavior* mControls = nullptr; // プレイヤーの Agent が所有
     std::optional<Difficulty> mDifficulty;
 };

@@ -472,7 +472,7 @@ private:
 ```
 
 - 入力を下に流したい画面（HUD など）は `SetModal(false)` にする。
-- 開いている間ゲームを止めたい画面は `SetPausesGame(true)` にする。
+- 開いている間ゲームを止めたい画面は `SetPausesGame(true)` にする。雨や雲の動きを残すには `SetKeepEnvironmentRunning(true)` も指定する。`CreateDialogue` で作った会話にはこの設定が適用される。
 - 後から開いた画面ほど手前に描かれる（UIStack に積んだ順に描画順が底上げされる）。部品の描画順は
   画面の中での前後だけを考えればよい。
 - 一番上の画面になった / でなくなったときに `OnFocusGained()` / `OnFocusLost()` が呼ばれる。

@@ -360,16 +360,6 @@ void GameFlow::Update(float deltaTime)
                 break;
             }
 
-            // PausesGame な UI（確認ダイアログ等）が開いている間はシーンを止める
-            if (auto* ui = mApp->GetUIStack(); ui && ui->IsGamePaused())
-            {
-                if (mCurrentScene)
-                {
-                    mCurrentScene->UpdatePaused(deltaTime);
-                    mCurrentScene->UpdateHud();
-                }
-                break;
-            }
             if (mCurrentScene)
             {
                 mCurrentScene->Tick(deltaTime);

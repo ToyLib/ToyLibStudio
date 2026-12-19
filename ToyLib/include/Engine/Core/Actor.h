@@ -74,6 +74,11 @@ public:
     void SetAlwaysReceiveInput(bool b) { mAlwaysReceiveInput = b; }
     bool GetAlwaysReceiveInput() const { return mAlwaysReceiveInput; }
 
+    // 焚き火など、会話中にも動く環境演出専用の Actor に指定する。
+    // Actor 全体に適用される。通常のポーズ中も更新する指定があればそちらを優先する。
+    void SetEnvironmentEffect(bool enabled) { mEnvironmentEffect = enabled; }
+    bool IsEnvironmentEffect() const { return mEnvironmentEffect; }
+
     // UI がゲームを一時停止している間も Update するか
     // ・デバッグ用 Actor など、停止中も動かしたいものだけ true にする
     void SetUpdateWhilePaused(bool b) { mUpdateWhilePaused = b; }
@@ -201,6 +206,7 @@ private:
     //=========================================================================
     enum State  mStatus  { State::Active };
     bool        mAlwaysReceiveInput { false };
+    bool        mEnvironmentEffect  { false };
     bool        mUpdateWhilePaused  { false };
     std::string mActorID { "Unnamed Actor" };
     detail::ComponentCollection mComponents;

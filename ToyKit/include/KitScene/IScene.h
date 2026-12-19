@@ -106,21 +106,7 @@ public:
     // 下書きはプレイ中の配置や LayoutBlocked() の結果には反映しない。
     std::vector<std::string> CheckScene(const std::string* layoutDraft = nullptr,
                                         const HudLayout* hudDraft = nullptr) const;
-    void Tick(float deltaTime)
-    {
-        mPostEffect.Update(deltaTime);
-        if (mEnvironment)
-        {
-            mEnvironment->Update(deltaTime);
-        }
-        UpdateParticles(deltaTime);
-        mCharacters.UpdatePlayer(deltaTime);
-        Update(deltaTime);
-        mCharacters.Update(deltaTime);
-        mStage.FollowBoundaryPlayer(mCharacters.Player());
-        mHud.UpdateValues();
-        UpdateHud();
-    }
+    void Tick(float deltaTime);
     // Player の更新後、NPC などの更新前に呼ばれる。ここで変更したスコアは同じ Tick の HUD に反映される。
     virtual void Update(float deltaTime) {}
     // UIによる停止中に継続する演出だけを更新する。

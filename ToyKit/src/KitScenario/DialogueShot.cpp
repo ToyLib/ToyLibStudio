@@ -20,6 +20,7 @@ DialogueShot::DialogueShot(Application* app)
     : UIScreen(app)
 {
     SetPausesGame(true);
+    SetKeepEnvironmentRunning(true);
     SetModal(true);
     SetTransition({.duration = 0.f});
 }

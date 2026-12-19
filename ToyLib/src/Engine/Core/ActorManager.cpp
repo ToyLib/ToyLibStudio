@@ -36,13 +36,15 @@ void ActorManager::ProcessInput(const InputState& state, bool uiCaptured)
     }
 }
 
-void ActorManager::Update(float deltaTime, bool uiPaused)
+void ActorManager::Update(float deltaTime, bool uiPaused, float environmentDt)
 {
     mUpdating = true;
     for (auto& actor : mActors)
     {
         if (uiPaused && !actor->GetUpdateWhilePaused() && !actor->UsesUIStack())
         {
+            if (actor->IsEnvironmentEffect() && environmentDt > 0.f)
+                actor->DispatchUpdate(environmentDt);
             continue;
         }
         actor->DispatchUpdate(deltaTime);

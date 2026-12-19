@@ -32,7 +32,7 @@ public:
     const EnvironmentSettings& Settings() const { return mSettings; }
     const EnvironmentState& State() const { return mState; }
 
-    // 雲や画面効果の経過秒数。時計の速度倍率から独立し、UI のポーズ中は停止する。
+    // 雲や画面効果の経過秒数。時計の速度倍率から独立し、通常のポーズ中は停止し、会話中は進む。
     float EffectSeconds() const { return mSeconds; }
 
 private:

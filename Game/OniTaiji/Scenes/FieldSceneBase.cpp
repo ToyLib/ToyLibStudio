@@ -51,7 +51,7 @@ void FieldSceneBase::DefineUI()
     box.layout.size = Vector2(720, 160);
     auto choices = toy::kit::StandardUI::Menu();
     choices.layout.size = Vector2(250, 0);
-    mDialogue = CreateDialogue("DialogueBox", box, choices);
+    CreateDialogue("DialogueBox", box, choices);
 
     // シーン移動の確認ダイアログ（ポーズメニューの「移動」から開く）
     toy::ConfirmDialogActor::Desc confirmDesc;
@@ -89,15 +89,6 @@ void FieldSceneBase::ConfigureEnemySpawner(toy::kit::SpawnerDesc& desc)
     if (!mDifficulty)
         mDifficulty = LoadDifficulty(GetApp()->GetAssetManager()->ResolvePath(toy::Mount::Assets, "Settings/Difficulty.json").string());
     mDifficulty->Apply(desc);
-}
-
-void FieldSceneBase::UpdatePaused(float deltaTime)
-{
-    if (!mDialogue || !mDialogue->IsPlaying()) return;
-    if (auto* environment = GetEnvironment())
-    {
-        environment->UpdateParticles(deltaTime, "Snow");
-    }
 }
 
 } // namespace onitaiji

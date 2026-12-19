@@ -121,6 +121,13 @@ bool UIStack::IsGamePaused() const
     return false;
 }
 
+bool UIStack::IsEnvironmentPaused() const
+{
+    for (const auto& entry : mScreens)
+        if (auto* s = entry.Resolve(); s && s->PausesEnvironment()) return true;
+    return false;
+}
+
 bool UIStack::HasActiveModal() const
 {
     for (const auto& entry : mScreens)

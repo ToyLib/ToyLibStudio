@@ -1,3 +1,4 @@
+#include "Graphics/Effect/ParticleComponent.h"
 #include "Environment/WeatherOverlayComponent.h"
 #include "Environment/EnvironmentSystem.h"
 // ビルド先で GameplaySmoke を実行する。OniTaiji の素材だけを借り、ゲーム側の実装はリンクしない。
@@ -417,6 +418,7 @@ void CheckMenus(toy::Application& app)
     auto* ui = app.GetUIStack();
     auto top = [&] { return dynamic_cast<toy::ChoiceListActor*>(ui->GetTop()); };
     CHECK(flow.TogglePauseMenu() && ui->IsGamePaused());
+    CHECK(ui->IsEnvironmentPaused());
     CHECK(top() && top()->GetItemCount() == 3);
     top()->Cancel();
     CHECK(!ui->IsGamePaused());
@@ -814,10 +816,15 @@ struct SmokeApp : toy::Application
         room.Init({this});
         CHECK(room.hero->AutoCameraEnabled());
     }
+    float dialogueTime = 0.f;
     void UpdateGame(float dt) override
     {
         if (frame == 0)
         {
+            auto& environment = room.EnsureEnvironment();
+            environment.Settings().particles = {{.type = "Snow"}};
+            environment.RestartParticles();
+            GetEnvironmentSystem()->SetWeather(toy::WeatherType::RAIN);
             room.ProcessInput({});
             room.Tick(dt);
             CHECK(room.gauge->Ratio() == .75f);
@@ -831,6 +838,28 @@ struct SmokeApp : toy::Application
         }
         if (frame == 2)
         {
+            CHECK(!GetUIStack()->IsEnvironmentPaused());
+            dialogueTime = GetEnvironmentSystem()->EffectSeconds();
+            toy::ParticleComponent* snow = nullptr;
+            for (auto* visual : GetRenderer()->VisualComponents())
+                if (auto* effect = dynamic_cast<toy::ParticleComponent*>(visual);
+                    effect && effect->GetOwner()->GetActorID() == "Snow") snow = effect;
+            CHECK(snow);
+            const float before = snow->Emitter().Elapsed();
+            room.Tick(dt);
+            CHECK(std::abs(snow->Emitter().Elapsed() - before - dt) < 0.00001f);
+            auto* box = dynamic_cast<toy::MessageBoxActor*>(GetUIStack()->GetTop());
+            CHECK(box);
+            box->SetKeepEnvironmentRunning(false);
+            const float paused = snow->Emitter().Elapsed();
+            room.Tick(dt);
+            CHECK(snow->Emitter().Elapsed() == paused);
+            box->SetKeepEnvironmentRunning(true);
+        }
+        if (frame == 3)
+        {
+            CHECK(GetUIStack()->IsGamePaused());
+            CHECK(GetEnvironmentSystem()->EffectSeconds() > dialogueTime);
             auto* box = dynamic_cast<toy::MessageBoxActor*>(GetUIStack()->GetTop());
             CHECK(box && box->IsOpen());
             box->Hide();

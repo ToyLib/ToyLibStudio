@@ -60,6 +60,9 @@ public:
     // 入力を占有するかどうかとゲームを止めるかどうかは独立している。
     // 最前面以外も含め、いずれかの画面が PausesGame() を要求している間は true。
     bool IsGamePaused() const;
+    // 会話中でも別の画面が環境演出を止めていれば、その停止を優先する。
+    bool IsEnvironmentPaused() const;
+    float EnvironmentDeltaTime(float dt) const { return IsEnvironmentPaused() ? 0.f : dt; }
     bool HasActiveModal() const;
 
     // 表示用の値だけをコピーし、デバッグ画面から画面の寿命に影響させない。

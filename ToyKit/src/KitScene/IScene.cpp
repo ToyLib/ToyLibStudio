@@ -15,6 +15,29 @@ namespace toy::kit {
 
 IScene::IScene() = default;
 
+void IScene::Tick(float deltaTime)
+{
+    const auto* ui = mApp->GetUIStack();
+    const bool paused = ui && ui->IsGamePaused();
+    if (!paused) mPostEffect.Update(deltaTime);
+
+    // Environment.json の粒子は天候と同じ時間で進める。攻撃などの一時エフェクトは停止する。
+    if (mEnvironment) mEnvironment->Update(ui ? ui->EnvironmentDeltaTime(deltaTime) : deltaTime);
+    if (paused)
+    {
+        UpdatePaused(deltaTime);
+        UpdateHud();
+        return;
+    }
+    UpdateParticles(deltaTime);
+    mCharacters.UpdatePlayer(deltaTime);
+    Update(deltaTime);
+    mCharacters.Update(deltaTime);
+    mStage.FollowBoundaryPlayer(mCharacters.Player());
+    mHud.UpdateValues();
+    UpdateHud();
+}
+
 IScene::~IScene()
 {
     mAudio.Release();

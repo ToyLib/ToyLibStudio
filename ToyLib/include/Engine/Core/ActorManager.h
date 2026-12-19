@@ -71,7 +71,7 @@ public:
 
     // フレーム進行は Application が担当する。Actor のコールバックからは呼ばない。
     void ProcessInput(const InputState& state, bool uiCaptured);
-    void Update(float deltaTime, bool uiPaused);
+    void Update(float deltaTime, bool uiPaused, float environmentDt = 0.f);
     void Finalize();
 
 private:

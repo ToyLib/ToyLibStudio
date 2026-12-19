@@ -107,12 +107,15 @@ DialogueController* IScene::CreateDialogue(std::string id, MessageBoxActor::Desc
     box.pauseGame = true;
     box.enableBToClose = false;
     auto* message = CreateHudMessageBox(id, box);
+    message->SetKeepEnvironmentRunning(true);
     if (choices)
     {
         if (!choices->font) choices->font = box.font;
         choices->allowCancel = false;
         choices->pauseGame = true;
-        message->AttachChoiceList(CreateActor<ChoiceListActor>(*choices));
+        auto* list = CreateActor<ChoiceListActor>(*choices);
+        list->SetKeepEnvironmentRunning(true);
+        message->AttachChoiceList(list);
     }
     DialogueController::Display display{
         ScenarioPlayer::MessageBox(*message), [message] { message->Hide(); }, choices.has_value()};

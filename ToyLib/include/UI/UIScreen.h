@@ -82,6 +82,10 @@ public:
     void SetPausesGame(bool pause) { mPausesGame = pause; }
     bool PausesGame() const { return mPausesGame; }
 
+    // 会話など、ゲーム進行を止めても雨や雲の演出を続ける画面で指定する。
+    void SetKeepEnvironmentRunning(bool keep) { mKeepEnvironmentRunning = keep; }
+    bool PausesEnvironment() const { return mPausesGame && !mKeepEnvironmentRunning; }
+
     //--------------------------------------------------------------------------
     // Focus（スタック最前面になった / でなくなった）
     //--------------------------------------------------------------------------
@@ -141,6 +145,7 @@ private:
 
     bool mModal    { true };
     bool mPausesGame { false };
+    bool mKeepEnvironmentRunning { false };
     bool mHasFocus { false };
 
     UILayout mLayout;

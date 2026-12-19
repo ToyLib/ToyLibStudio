@@ -212,11 +212,15 @@ void ActorFrameOrder()
     CHECK(parent->fromUpdate && parent->fromUpdate->updates == 0 && manager->GetCount() == 3);
     manager->Finalize();
     CHECK(manager->GetCount() == 4);
+    parent->fromInput->SetEnvironmentEffect(true);
     manager->Update(0.1f, true);
     CHECK(observer->updates == 2 && parent->fromInput->updates == 1);
     manager->Finalize();
     manager->Update(0.1f, false);
     CHECK(parent->fromUpdate->updates == 1);
+    manager->Update(0.1f, true, 0.1f);
+    CHECK(parent->fromInput->updates == 3 && parent->fromUpdate->updates == 1);
+    CHECK(observer->updates == 4);
     const auto handle = observer->GetHandle();
     manager->Destroy(observer);
     CHECK(!handle.Resolve() && manager->GetCount() == 4);
