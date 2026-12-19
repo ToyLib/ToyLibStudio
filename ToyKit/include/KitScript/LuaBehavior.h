@@ -30,9 +30,14 @@ public:
     const std::string& Action() const { return mAction; }
 
     // Signal の一時ポインタを渡さず、数値だけをコピーする。未定義・失敗時は背後の既定動作を使う。
+    struct Sound { std::string name; float volume; };
+    struct ProjectileRequest { std::string name; float speed; int damage; };
     struct Reaction
     {
         std::optional<float> hitStop;
+        std::optional<Sound> sound;
+        std::optional<ProjectileRequest> projectile;
+        std::string effect;
         bool proceed = true;
     };
     std::optional<Reaction> Notify(const char* callback, std::initializer_list<int> values = {});
@@ -104,6 +109,10 @@ public:
 
 private:
     std::optional<Reaction> mReaction;
+    static Reaction& Event(lua_State* state);
+    static int PlaySound(lua_State* state);
+    static int PlayEffect(lua_State* state);
+    static int SpawnProjectile(lua_State* state);
     static int HitStop(lua_State* state);
 
     struct PlayerInput

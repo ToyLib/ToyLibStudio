@@ -64,6 +64,7 @@ end
 
 function onAttackHit(self, damage, remainingHp)
     self:hitStop(0.08)
+    self:playSound("Attack")
 end
 
 function onAttackReceived(self, damage)
@@ -72,4 +73,17 @@ end
 
 function onDefeated(self)
     self.lastDamage = nil
+end
+
+function onSlash(self) self:playSound("Shake", 0.5) end
+function onHealCast(self) self:playSound("Cast", 0.5) end
+function onFireCast(self) self:playSound("FireCast", 0.5) end
+function onProjectileHit(self) self:playSound("Hit") end
+
+function onFire(self)
+    self:spawnProjectile("FireBall", 25, 6)
+end
+
+function onHeal(self, amount)
+    self:playEffect("Heal")
 end

@@ -186,6 +186,14 @@ void RunOniTaijiTests()
     CombatRules(script);
     const auto hit = script.Notify("onAttackHit", {10, 25});
     CHECK(hit && hit->hitStop == 0.08f);
+    CHECK(hit->sound && hit->sound->name == "Attack");
+    const auto cast = script.Notify("onFireCast");
+    CHECK(cast && cast->sound && cast->sound->name == "FireCast" && cast->sound->volume == 0.5f);
+    const auto fire = script.Notify("onFire");
+    CHECK(fire && fire->projectile && fire->projectile->name == "FireBall");
+    CHECK(fire->projectile->damage == 6 && fire->projectile->speed == 25 && !fire->sound);
+    const auto heal = script.Notify("onHeal", {30});
+    CHECK(heal && heal->effect == "Heal" && !heal->projectile);
     CHECK(script.Notify("onAttackReceived", {5}));
     const auto active = script.Notify("onAttackActive", {15});
     CHECK(active && active->proceed && !active->hitStop);

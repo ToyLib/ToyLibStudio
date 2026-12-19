@@ -5,6 +5,7 @@
 #include "Asset/AssetManager.h"
 #include "HealEffect.h"
 #include "KitCore/Audio.h"
+#include "Utils/Log.h"
 #include "KitGameplay/MovementUtil.h"
 #include "Physics/ColliderComponent.h"
 
@@ -23,6 +24,29 @@ PlayerControlBehavior::PlayerControlBehavior(toy::Application* app, const toy::k
 PlayerControlBehavior::~PlayerControlBehavior() = default;
 
 //-----------------------------------------------------------------------------
+PlayerControlBehavior::Reaction PlayerControlBehavior::React(
+    const char* event, std::initializer_list<int> args, Sound fallback)
+{
+    auto response = mScript.Notify(event, args);
+    Reaction result;
+    if (response) result = std::move(*response);
+    else if (!fallback.name.empty()) result.sound = std::move(fallback);
+
+    if (result.hitStop) mBody->StartHitStop(*result.hitStop);
+    if (result.sound)
+    {
+        const auto& [name, volume] = *result.sound;
+        // Lua にはファイルパスを渡さず、ゲームで使用する音だけを公開する。
+        if (name == "Attack" || name == "Shake")
+            toy::kit::PlaySE(mApp, toy::Mount::Studio, "SE/" + name + ".wav", {.volume = volume});
+        else if (name == "Hit" || name == "Cast" || name == "FireCast")
+            toy::kit::PlaySE(mApp, toy::Mount::ToyKit, "SE/" + name + ".wav", {.volume = volume});
+        else toy::LogWarn("[OniTaiji] Unknown sound: %s", name.c_str());
+    }
+    return result;
+}
+
+//-----------------------------------------------------------------------------
 void PlayerControlBehavior::OnPlayerStart()
 {
     mScript.OnStart(*mBody);
@@ -37,8 +61,8 @@ void PlayerControlBehavior::OnPlayerStart()
 
     mBody->OnAttackActive().Connect([this](const toy::kit::AttackActiveEvent& e)
     {
-        const auto response = mScript.Notify("onAttackActive", {e.clipIndex});
-        if (response && !response->proceed) mSpells.Begin(Spell::None);
+        const auto response = React("onAttackActive", {e.clipIndex});
+        if (!response.proceed) mSpells.Begin(Spell::None);
         else mSpells.Activate(e.clipIndex);
     });
 }
@@ -61,14 +85,21 @@ void PlayerControlBehavior::OnUpdate(toy::kit::Prefab& /*body*/, float deltaTime
 
     if (mSpells.TakeFire())
     {
-        ShootFireBall();
+        const auto response = React("onFire");
+        if (response.proceed)
+        {
+            const auto& shot = response.projectile;
+            if (!shot) ShootFireBall(25.f, 6);
+            else if (shot->name == "FireBall") ShootFireBall(shot->speed, shot->damage);
+            else toy::LogWarn("[OniTaiji] Unknown projectile: %s", shot->name.c_str());
+        }
     }
 
     for (auto& ball : mFireBalls)
     {
         if (ball->Update(deltaTime, mBody->GetLockedTarget()))
         {
-            toy::kit::PlaySE(mApp, toy::Mount::ToyKit, "SE/Hit.wav");
+            React("onProjectileHit", {}, {"Hit", 1.f});
         }
     }
     std::erase_if(mFireBalls, [](const auto& ball) { return ball->IsFinished(); });
@@ -88,9 +119,8 @@ void PlayerControlBehavior::OnInput(toy::kit::Prefab& /*body*/, const toy::Input
 //-----------------------------------------------------------------------------
 void PlayerControlBehavior::HandleAttackHit([[maybe_unused]] const toy::kit::AttackHitEvent& hit)
 {
-    const auto response = mScript.Notify("onAttackHit", {hit.damage, hit.remainingHp});
-    mBody->StartHitStop(response && response->hitStop ? *response->hitStop : 0.08f);
-    toy::kit::PlaySE(mApp, toy::Mount::Studio, "SE/Attack.wav");
+    const auto response = React("onAttackHit", {hit.damage, hit.remainingHp}, {"Attack", 1.f});
+    if (!response.hitStop) mBody->StartHitStop(0.08f);
 #ifndef NDEBUG
     std::cout << "[OnitaijiPlayer] Hit: " << hit.damage
               << " damage, remaining HP: " << hit.remainingHp << '\n';
@@ -100,8 +130,7 @@ void PlayerControlBehavior::HandleAttackHit([[maybe_unused]] const toy::kit::Att
 //-----------------------------------------------------------------------------
 void PlayerControlBehavior::HandleAttackReceived([[maybe_unused]] const toy::kit::AttackReceivedEvent& hit)
 {
-    const auto response = mScript.Notify("onAttackReceived", {hit.attackDamage});
-    if (response && response->hitStop) mBody->StartHitStop(*response->hitStop);
+    React("onAttackReceived", {hit.attackDamage});
 #ifndef NDEBUG
     std::cout << "[OnitaijiPlayer] Received attack: " << hit.attackDamage << '\n';
 #endif
@@ -117,14 +146,14 @@ void PlayerControlBehavior::Attack(PlayerAction action)
     {
         mSpells.Begin(Spell::Heal, plan->heal);
         mBody->PlayAttack(SpellRequests::HealClip, mMotions.idle, plan->timing);
-        toy::kit::PlaySE(mApp, toy::Mount::ToyKit, "SE/Cast.wav", {.volume = 0.5f});
+        React("onHealCast", {}, {"Cast", 0.5f});
         return;
     }
     if (action == PlayerAction::Slash)
     {
         mSpells.Begin(Spell::None);
         mBody->PlayAttack(mMotions.attack, mMotions.idle, plan->timing, toy::AnimFlags::Trail);
-        toy::kit::PlaySE(mApp, toy::Mount::Studio, "SE/Shake.wav", {.volume = 0.5f});
+        React("onSlash", {}, {"Shake", 0.5f});
     }
     else if (action == PlayerAction::Fire)
     {
@@ -134,7 +163,7 @@ void PlayerControlBehavior::Attack(PlayerAction action)
         FaceTowardPointXZ(*mBody, target->GetCenterPosition());
         mSpells.Begin(Spell::Fire);
         mBody->PlayAttack(SpellRequests::FireClip, mMotions.idle, plan->timing, toy::AnimFlags::Trail);
-        toy::kit::PlaySE(mApp, toy::Mount::ToyKit, "SE/FireCast.wav", {.volume = 0.5f});
+        React("onFireCast", {}, {"FireCast", 0.5f});
     }
 }
 
@@ -142,7 +171,7 @@ void PlayerControlBehavior::Attack(PlayerAction action)
 void PlayerControlBehavior::OnDefeated()
 {
     mSpells.Cancel();
-    mScript.Notify("onDefeated");
+    React("onDefeated");
     mBody->SetAnimationSpeed(1.0f);
     StandardPlayerBehavior::OnDefeated();
 }
@@ -151,11 +180,13 @@ void PlayerControlBehavior::OnDefeated()
 void PlayerControlBehavior::CastHealNow(int amount)
 {
     mBody->Heal(std::min(amount, mBody->GetMaxHp() - mBody->GetHp()));
-    mHealEffect = std::make_unique<HealEffect>(mApp, mBody->GetPosition());
+    const auto response = React("onHeal", {amount});
+    if (response.proceed && (response.effect.empty() || response.effect == "Heal"))
+        mHealEffect = std::make_unique<HealEffect>(mApp, mBody->GetPosition());
 }
 
 //-----------------------------------------------------------------------------
-void PlayerControlBehavior::ShootFireBall()
+void PlayerControlBehavior::ShootFireBall(float speed, int damage)
 {
     const Vector3 position = mBody->GetPosition() + mBody->GetForward() * kFireForwardOffset
                            + Vector3(0.0f, kFireHeight, 0.0f);
@@ -167,7 +198,7 @@ void PlayerControlBehavior::ShootFireBall()
     if (direction.LengthSq() < Math::NearZeroEpsilon) direction = mBody->GetForward();
     direction.Normalize();
 
-    mFireBalls.push_back(std::make_unique<FireBall>(mApp, position, direction, target, *mBody));
+    mFireBalls.push_back(std::make_unique<FireBall>(mApp, position, direction, target, *mBody, speed, damage));
 }
 
 } // namespace onitaiji

@@ -38,7 +38,10 @@ private:
 
     void Attack(PlayerAction action);
     void CastHealNow(int amount);
-    void ShootFireBall();
+    void ShootFireBall(float speed, int damage);
+    using Reaction = toy::kit::LuaBehavior::Reaction;
+    using Sound = toy::kit::LuaBehavior::Sound;
+    Reaction React(const char* event, std::initializer_list<int> args = {}, Sound fallback = {"", 1.f});
 
     toy::Application* mApp;
     toy::kit::LuaBehavior mScript;

@@ -101,3 +101,14 @@ OniTaiji は Signal の値を次の関数に渡します。通知元のポイン
 - `onAttackReceived(self, damage)` は被弾時に攻撃値を受け取ります。ここでもヒットストップを指定できます。
 - `onAttackActive(self, clip)` は判定開始時にクリップ番号を受け取ります。`false` を返すと詠唱中の魔法の発動を取り消します。消費済みの MP は戻りません。
 - `onDefeated(self)` は撃破時に呼ばれます。詠唱と発動待ちの魔法は C++ 側で取り消されます。
+
+## 火球・回復エフェクト・効果音
+
+`onFire(self)` で `self:spawnProjectile("FireBall", 25, 6)` と書くと、速度 25、ダメージ 6 の火球を出します。
+`onHeal(self, amount)` の `self:playEffect("Heal")` は回復の光を生成します。
+これらの関数で `false` を返すと火球または回復の演出を省略します。HP の回復は済んでいます。
+
+`self:playSound("Shake", 0.5)` は音と音量（0～1、省略時は 1）を指定します。
+使用可能な音は Attack、Shake、Hit、Cast、FireCast です。
+剣を振るときは `onSlash`、詠唱開始時は `onHealCast` または `onFireCast`、火球の命中時は `onProjectileHit` が呼ばれます。
+ひとつのイベントで同じ種類の指示を複数出すと、最後の指示だけを反映します。

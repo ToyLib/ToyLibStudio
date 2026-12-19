@@ -64,7 +64,8 @@ void LuaBehavior::OnStart(Prefab& body)
 
     auto* state = mEngine.mState.get();
     static const luaL_Reg methods[] = {
-        {"hitStop", HitStop},
+        {"hitStop", HitStop}, {"playSound", PlaySound}, {"playEffect", PlayEffect},
+        {"spawnProjectile", SpawnProjectile},
         {"pressed", Pressed}, {"down", Down}, {"distanceToTarget", Distance},
         {"lookAtTarget", Face}, {"moveForward", Move}, {"stop", Stop}, {"playAnimation", Animate},
         {"isMovable", Query<&PlayerInput::movable>}, {"isMoving", Query<&PlayerInput::moving>},
@@ -145,13 +146,47 @@ bool LuaBehavior::Invoke(const char* name, Callback callback, float dt)
     return mReady;
 }
 
-int LuaBehavior::HitStop(lua_State* state)
+LuaBehavior::Reaction& LuaBehavior::Event(lua_State* state)
 {
     auto& reaction = Current(state).mReaction;
-    if (!reaction) return luaL_error(state, "hitStop requires an event");
+    if (!reaction) luaL_error(state, "requires an event callback");
+    return *reaction;
+}
+
+int LuaBehavior::PlaySound(lua_State* state)
+{
+    const char* name = luaL_checkstring(state, 2);
+    const float volume = static_cast<float>(luaL_optnumber(state, 3, 1));
+    luaL_argcheck(state, volume >= 0 && volume <= 1, 3, "volume must be in [0, 1]");
+    auto& event = Event(state);
+    event.sound = Sound{name, volume};
+    return 0;
+}
+
+int LuaBehavior::PlayEffect(lua_State* state)
+{
+    const char* name = luaL_checkstring(state, 2);
+    Event(state).effect = name;
+    return 0;
+}
+
+int LuaBehavior::SpawnProjectile(lua_State* state)
+{
+    const char* name = luaL_checkstring(state, 2);
+    const float speed = static_cast<float>(luaL_checknumber(state, 3));
+    const auto damage = luaL_checkinteger(state, 4);
+    luaL_argcheck(state, std::isfinite(speed) && speed > 0, 3, "invalid speed");
+    luaL_argcheck(state, damage >= 0 && damage <= INT_MAX, 4, "invalid damage");
+    auto& event = Event(state);
+    event.projectile = ProjectileRequest{name, speed, static_cast<int>(damage)};
+    return 0;
+}
+
+int LuaBehavior::HitStop(lua_State* state)
+{
     const float seconds = static_cast<float>(luaL_checknumber(state, 2));
     luaL_argcheck(state, std::isfinite(seconds) && seconds >= 0, 2, "invalid hit stop duration");
-    reaction->hitStop = seconds;
+    Event(state).hitStop = seconds;
     return 0;
 }
 
