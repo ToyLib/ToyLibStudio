@@ -106,14 +106,56 @@ def manifest(root, game, scanner):
             "excludedScripts": sorted(set(report["scriptsWithoutDeclaration"]) - files)}
 
 
+def verify(package, expected):
+    """Compare only behavior directories, including those belonging to other games."""
+    actual = {}
+    issues = []
+    # Ignore unrelated resources, but never follow a link into a managed directory.
+    def collect(folder, patterns):
+        if folder.is_symlink():
+            issues.append(dict(code="unexpected-link", file=folder.relative_to(package).as_posix()))
+            return
+        if not folder.is_dir():
+            return
+        for path in sorted(folder.iterdir()):
+            if patterns:
+                matches = [p[1:] for p in patterns if p[0] in (path.name, "*")]
+                if matches:
+                    collect(path, [] if () in matches else matches)
+            elif path.is_symlink() or path.is_dir():
+                collect(path, [])
+            elif path.is_file():
+                key = path.relative_to(package).as_posix()
+                actual[key] = hashlib.sha256(path.read_bytes()).hexdigest()
+
+    collect(package, [("ToyKit", "Assets", "Behaviors"), ("Game", "*", "Assets", "Scripts"),
+                      *(("Game", "*", "Studio", name)
+                        for name in ("Characters", "StateGraphs", "LuaBehaviors", "Generated"))])
+    for key in sorted(expected.keys() | actual.keys()):
+        if key not in actual:
+            issues.append(dict(code="missing-file", file=key))
+        elif key not in expected:
+            issues.append(dict(code="unexpected-file", file=key))
+        elif expected[key] != actual[key]:
+            issues.append(dict(code="stale-file", file=key))
+    return [dict(issue, severity="error") for issue in issues]
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--game", required=True, choices=["OniTaiji", "StarRelay"])
     parser.add_argument("--scanner", required=True, type=Path)
+    parser.add_argument("--package", type=Path, help="Verify a single-game distribution directory")
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
     root = Path(__file__).resolve().parents[2]
-    data = manifest(root, args.game, args.scanner)
+    try:
+        data = manifest(root, args.game, args.scanner)
+    except (ValueError, OSError, KeyError) as exc:
+        data = {"version": 1, "game": args.game, "scope": "behavior-assets", "files": {},
+                "diagnostics": [dict(code="invalid-source", severity="error", message=str(exc))]}
+    if args.package and data["files"]:
+        data["diagnostics"].extend(verify(args.package, data["files"]))
     data["complete"] = not any(d["severity"] == "error" for d in data["diagnostics"])
     text = json.dumps(data, ensure_ascii=False, indent=2)
     if args.output:

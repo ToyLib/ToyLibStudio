@@ -1,0 +1,75 @@
+"""Validate candidate manifests and strict package comparisons on disposable files."""
+from pathlib import Path
+import shutil
+import sys
+import tempfile
+
+repo = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(repo / "tools/Scripts"))
+from behavior_distribution import manifest, verify
+
+
+def exercise(root, scanner):
+    for game in ("StarRelay", "OniTaiji"):
+        report = manifest(repo, game, scanner)
+        assert not report["diagnostics"], report["diagnostics"]
+        package = root / game
+        for name in report["files"]:
+            (package / name).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(repo / name, package / name)
+        assert not verify(package, report["files"])
+        assert manifest(package, game, scanner) == dict(report, excludedScripts=[])
+
+    project = root / "StarRelay"
+    master = project / "Game/StarRelay/Studio/Characters/Master.json"
+    nested = master.parent / "Party/Master.json"
+    nested.parent.mkdir()
+    master.rename(nested)
+    scripts = project / "Game/StarRelay/Assets/Scripts"
+    kit = project / "ToyKit/Assets/Behaviors"
+    # The active Courier is native. The registered Lua alternative can still import modules.
+    courier = scripts / "Courier.lua"
+    courier.write_text("""-- require("Comment")
+local example = [=[require("String")]=]
+local a = require -- literal
+  ("Shared")
+local b = require 'Shared'
+""" + courier.read_text())
+    (scripts / "Shared.lua").write_text("return require [[Leaf]]")
+    leaf = scripts / "Leaf.lua"
+    leaf.write_text("return {}")
+    (kit / "Idle.lua").write_text('local a = require("Shared")\n' + (kit / "Idle.lua").read_text())
+    (kit / "Shared.lua").write_text("return {}")
+    (scripts / "Unused.lua").write_text("return {}")
+
+    def inspect():
+        return manifest(project, "StarRelay", scanner)
+
+    report = inspect()
+    assert not report["diagnostics"], report["diagnostics"]
+    assert nested.relative_to(project).as_posix() in report["files"]
+    assert len(report["modules"]) == 4
+    for file in (leaf, scripts / "Shared.lua", kit / "Shared.lua"):
+        assert file.relative_to(project).as_posix() in report["files"]
+    assert report["excludedScripts"] == ["Game/StarRelay/Assets/Scripts/Unused.lua"]
+    leaf.write_text("""require('Shared')
+require(name)
+require('Bad.Path')
+require('Missing')
+require("Shared" .. suffix)
+""")
+    assert [(d["line"], d["code"]) for d in inspect()["diagnostics"]] == [
+        (1, "circular-require"), (2, "dynamic-require"), (3, "invalid-module"),
+        (4, "missing-module"), (5, "dynamic-require")]
+    courier.unlink()
+    foreign = project / "Game/OniTaiji/Studio/Characters/Toby.json"
+    foreign.parent.mkdir(parents=True)
+    foreign.write_text("{}")
+    assert {(d["code"], Path(d["file"]).name) for d in verify(project, report["files"])} == {
+        ("missing-file", "Courier.lua"), ("stale-file", "Leaf.lua"),
+        ("unexpected-file", "Unused.lua"), ("unexpected-file", "Toby.json")}
+
+
+if __name__ == "__main__":
+    with tempfile.TemporaryDirectory() as scratch:
+        exercise(Path(scratch), sys.argv[1])

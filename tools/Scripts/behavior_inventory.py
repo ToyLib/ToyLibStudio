@@ -10,13 +10,15 @@ def read(path):
     return json.loads(path.read_text(encoding="utf-8"))
 
 
-def definitions(folder):
+def definitions(folder, *, recursive=False):
     result = {}
-    for path in sorted(folder.glob("*.json")):
+    for path in sorted(folder.glob("**/*.json" if recursive else "*.json")):
         data = read(path)
         if data["id"] != path.stem:
             raise ValueError(f"ID mismatch: {path}")
-        result[path.stem] = data
+        if path.stem in result:
+            raise ValueError(f"Duplicate ID: {path}")
+        result[path.stem] = (path, data)
     if not result:
         raise ValueError(f"No definitions in {folder}")
     return result
@@ -34,7 +36,7 @@ def inventory(root, game, scanner=None):
     player_only = {item["id"] for item in api["actions"] if item.get("playerOnly")}
     conditions = set(api["conditions"])
     graphs = definitions(studio / "StateGraphs")
-    characters = definitions(studio / "Characters")
+    characters = definitions(studio / "Characters", recursive=True)
     scripts = {}
     if not kit.is_dir():
         raise ValueError(f"Missing Kit presets: {kit}")
@@ -43,12 +45,12 @@ def inventory(root, game, scanner=None):
         if spec["id"] != "ToyKit.Preset." + path.stem:
             raise ValueError(f"Invalid preset ID: {path}")
         scripts[spec["id"]] = (path, path.with_suffix(".lua"), spec)
-    for name, spec in definitions(studio / "LuaBehaviors").items():
+    for name, (manifest, spec) in definitions(studio / "LuaBehaviors").items():
         script = Path(spec["script"])
         if (name.startswith("ToyKit.Preset.") or not script.parts or script.parts[0] != "Scripts"
                 or ".." in script.parts or script.suffix != ".lua"):
             raise ValueError(f"Invalid game Lua entry: {game}/{name}")
-        scripts[name] = (studio / "LuaBehaviors" / (name + ".json"), base / "Assets" / script, spec)
+        scripts[name] = (manifest, base / "Assets" / script, spec)
 
     def relative(path):
         if path.is_symlink() or not path.is_file() or root.resolve() not in path.resolve().parents:
@@ -61,8 +63,9 @@ def inventory(root, game, scanner=None):
             return native[key]["requiredActions"]
         return spec.get("requiredActions")
 
+    roles = {name: actor["role"] for name, (_, actor) in characters.items()}
     users = {key: [] for key in graphs}
-    for name, actor in characters.items():
+    for name, (_, actor) in characters.items():
         if actor["version"] != 12 or actor.get("stateGraph") not in graphs:
             raise ValueError(f"Expected v12 character with a graph: {game}/{name}")
         users[actor["stateGraph"]].append(name)
@@ -72,7 +75,7 @@ def inventory(root, game, scanner=None):
     equipped = {name: set() for name in characters}
     used = set()
     rows = []
-    for name, graph in graphs.items():
+    for name, (graph_file, graph) in graphs.items():
         rules = sorted({rule["condition"] for rule in graph["transitions"]})
         if set(rules) - conditions:
             raise ValueError(f"{game}/{name}: unknown transition condition")
@@ -99,12 +102,12 @@ def inventory(root, game, scanner=None):
             if not audit and (required is None or set(required) - actions):
                 raise ValueError(f"{game}/{name}: invalid action dependencies for {key}")
             for actor in users[name]:
-                if not audit and characters[actor]["role"] != "Player" and player_only.intersection(required):
+                if not audit and roles[actor] != "Player" and player_only.intersection(required):
                     raise ValueError(f"{game}/{actor}/{state['id']}: player-only action in {key}")
                 equipped[actor].update(required)
             entry["requiredActions"] = sorted(required)
             states.append(entry)
-        rows.append({"graph": relative(studio / "StateGraphs" / (name + ".json")),
+        rows.append({"graph": relative(graph_file),
                      "characters": users[name], "conditions": rules, "states": states})
 
     # The registry scans every declaration, including optional implementations.
@@ -141,18 +144,18 @@ def inventory(root, game, scanner=None):
                 for action in sorted((declared_ids | found) - actions):
                     report("unknown-action", action=action)
                 for actor in users.get(graph, []):
-                    if characters[actor]["role"] != "Player":
+                    if roles[actor] != "Player":
                         for action in sorted((declared_ids | found) & player_only):
                             report("player-only", action=action, character=actor,
-                                   role=characters[actor]["role"])
+                                   role=roles[actor])
     declared = {path for _, path, _ in scripts.values()}
     unbound = sorted(relative(path) for path in (base / "Assets/Scripts").rglob("*.lua")
                      if path not in declared)
     return {"game": game, "graphs": rows, **({"diagnostics": diagnostics} if scanner else {}), "registeredOutsideAssignedGraphs": extra,
             "scriptsWithoutDeclaration": unbound,
             "catalog": relative(studio / "Generated/CharacterAPI.json"),
-            "characters": [{"file": relative(studio / "Characters" / (key + ".json")),
-                            "actions": sorted(equipped[key])} for key in characters]}
+            "characters": [{"file": relative(file),
+                            "actions": sorted(equipped[key])} for key, (file, _) in characters.items()]}
 
 
 def verify_package(source, package, games):
