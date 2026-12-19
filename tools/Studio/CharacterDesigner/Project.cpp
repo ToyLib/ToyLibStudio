@@ -457,25 +457,6 @@ void BehaviorDraft::Save(const Project& project, CharacterData& actor, rt::State
     actor.stateGraph = graph.id;
 }
 
-void CreateLuaBehavior(const Project& project, const std::string& name, const std::vector<std::string>& actions,
-                       const toy::kit::character::BehaviorArgs& defaults)
-{
-    if (!ValidId(name)) throw std::invalid_argument("Invalid Behavior ID");
-    auto id = project.game.filename().string() + "." + name;
-    auto script = "Scripts/" + name + ".lua";
-    auto dir = project.game / "Studio/LuaBehaviors";
-    fs::create_directories(dir);
-    const auto declaration = dir / (id + ".json");
-    Json spec{{"id", id}, {"version", 1}, {"requiredActions", actions}, {"script", script}};
-    if (!defaults.empty()) spec["defaults"] = defaults;
-    SaveScript(project.game / "Assets", script, LuaTemplate(), nullptr);
-    if (!JsonHelper::CreateNewFile(declaration, spec))
-    {
-        fs::remove(project.game / "Assets" / script);
-        throw std::runtime_error("Cannot create " + declaration.string());
-    }
-}
-
 std::vector<CharacterEntry> ListCharacters(const fs::path& directory)
 {
     std::vector<CharacterEntry> entries;

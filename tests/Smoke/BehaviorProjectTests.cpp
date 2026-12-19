@@ -127,7 +127,8 @@ ctx:request("ToyKit." .. suffix)
     CHECK(rules[1].condition == "ToyKit.Attacked" && rules[2].condition == "ToyKit.TargetSeen");
     auto master = index.characters.at("Master");
     auto d = index.definitions.at("Receptionist");
-    CreateLuaBehavior(project, "Probe", {"ToyKit.Idle"});
+    BehaviorDraft probeDraft;
+    const auto probeId = probeDraft.Add(project, "Probe", {}, LuaTemplate());
     const auto linked = rt::CharacterRegistry::ForProject(project.game, master);
     CHECK(linked.catalogStatus.empty());
     CHECK(!linked.CollectActionUsers(d).contains("ToyKit.WalkToOffset"));
@@ -150,9 +151,10 @@ ctx:request("ToyKit." .. suffix)
         CHECK(text.ends_with("ctx:request('ToyKit.Move', input)") ||
               text.ends_with("ctx:request(\"ToyKit.Move\", input)"));
     }
-    auto script = linked.behaviors.at("StarRelay.Probe");
-    CHECK(script.requiredActions.size() == 1 && !script.create);
-    auto lua = rt::MakeLuaStateBehavior(project.game / "Assets" / script.script, "test");
+    auto staged = linked;
+    probeDraft.Apply(staged);
+    CHECK(staged.behaviors.at(probeId).requiredActions.empty());
+    auto lua = staged.Create({"Test", probeId, {}, {}, "Lua"}, master.id);
     CHECK(lua->PrepareEnter().empty());
     auto offline = dir / "Offline";
     fs::create_directories(offline / "Studio/Generated");

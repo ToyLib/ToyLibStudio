@@ -176,19 +176,19 @@ void CheckDesignerRuntime(toy::Application& app)
         // Recreate the sample with the same creation/save operations as the editor.
         auto npc = master;
         const auto root = game.game / "Assets";
-        CreateLuaBehavior(game, "Route", {"ToyKit.WalkToOffset"},
-                          {{"delay",4},{"distance",2},{"speed",2}});
-        const auto original = ReadScript(root, "Scripts/Route.lua");
-        SaveScript(root, "Scripts/Route.lua", ReadScript(root, "Scripts/Patrol.lua"), &original);
+        BehaviorDraft route;
+        BehaviorDraft::Spec spec;
+        spec.defaults = {{"delay",4},{"distance",2},{"speed",2}};
+        route.Add(game, "Route", spec, ReadScript(root, "Scripts/Patrol.lua"));
         auto graph = d;
         graph.id = npc.stateGraph = "RouteTest";
         graph.states.push_back({"Patrol","StarRelay.Route",{},{}, "Lua"});
         CHECK(ConnectStates(graph, "Patrol", "Greeting", "StarRelay.InDeliveryRange"));
         CHECK(ConnectStates(graph, "Waiting", "Patrol", "ToyKit.AfterDelay"));
         CHECK(ConnectStates(graph, "Patrol", "Waiting", "ToyKit.AfterDelay"));
-        index.Validate(game, npc, graph);
-        index.Save(game, graph, false);
-        CHECK(rt::DefinitionJson(index.definitions.at(graph.id)) == rt::DefinitionJson(graph));
+        route.Save(game, npc, graph, {}, graph.id);
+        index.Refresh(game);
+        CHECK(index.definitions.at(graph.id).states.back().behavior == "StarRelay.Route");
         RuntimePreview view(app, game, npc, index.definitions.at(graph.id), toby, Vector3(10,0,0));
         for (int i = 0; i < 28; ++i) view.Update(.125f);
         CHECK(view.Machine().Current() == "Patrol" && view.Body().GetPosition().x > .9f);
