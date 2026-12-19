@@ -1,4 +1,5 @@
 #include "TestSupport.h"
+#include "KitCharacter/Control/PlayerControls.h"
 #include "TestBody.h"
 #include "KitScript/LuaBehavior.h"
 #include "KitScene/SceneDesc.h"
@@ -251,6 +252,94 @@ void AgentStateRules()
     CHECK(invalid([&] { Agent<Body> broken(&app, AgentStateBuilder("Missing")); }));
     duplicate.AddTransition("A", "Missing", always, "bad");
     CHECK(invalid([&] { Agent<Body> broken(&app, std::move(duplicate)); }));
+}
+
+void PlayerControls(LuaBehavior& broken)
+{
+    using toy::Button;
+    using namespace toy::kit::character;
+    struct Buttons
+    {
+        std::vector<Button> pressed;
+        bool held = false;
+        bool Pressed(Button b) const { return std::ranges::find(pressed, b) != pressed.end(); }
+        bool Down(Button b) const { return b == Button::L2 && held; }
+    };
+    struct Player
+    {
+        bool locked = true, stopped = false, defeated = false, once = false;
+        bool moving = true, movable = true;
+        int jumps = 0, previous = 0, next = 0;
+        float velocity = 0;
+        int clip = -1;
+        bool IsDefeated() const { return defeated; }
+        bool IsMovable() const { return movable && !stopped && !defeated; }
+        bool IsHitStopping() const { return stopped; }
+        bool IsPlayingAnimationOnce() const { return once; }
+        bool IsMoving() const { return moving; }
+        bool IsTargetLocked() const { return locked; }
+        float GetVerticalVelocity() const { return velocity; }
+        void Jump() { ++jumps; velocity = 1; }
+        void PlayAnimation(int id) { clip = id; }
+        void PlayAnimationOnce(int id, int) { clip = id; }
+        void SetAnimationSpeed(float) {}
+        void ReleaseTarget() { locked = false; }
+        void TryLockOnTarget() { locked = true; }
+        void SelectPrevTarget() { ++previous; locked = true; }
+        void SelectNextTarget() { ++next; locked = true; }
+    } body;
+    PlayerMotions motions{.idle = 1, .run = 2, .jump = 3, .lockOnMove = 4};
+    int actions = 0;
+    auto action = [&] { ++actions; return true; };
+    const Buttons b{{Button::B}}, attack{{Button::B}, true};
+    StandardPlayerInput(body, attack, motions, [] { return false; });
+    CHECK(!body.locked && body.clip == motions.run);
+    body.locked = true;
+    body.stopped = true;
+    StandardPlayerInput(body, b, motions, action);
+    CHECK(!body.locked && actions == 0);
+    body.stopped = false;
+    StandardPlayerInput(body, Buttons{{Button::R1, Button::A}}, motions, action);
+    CHECK(body.locked && body.clip == motions.jump && actions == 0);
+    body.velocity = 0;
+    StandardPlayerInput(body, Buttons{}, motions, action);
+    CHECK(actions == 1 && body.clip == motions.jump); // 独自技の開始後に移動で上書きしない
+    body.defeated = true;
+    CHECK(!broken.ReadPlayerInput(body, toy::InputState{}, motions));
+    StandardPlayerInput(body, b, motions, action);
+    CHECK(body.locked && actions == 1);
+}
+
+void PlayerInputContracts()
+{
+    toy::Application app;
+    Body body(app);
+    const auto root = std::filesystem::path(__FILE__).parent_path().parent_path().parent_path();
+    {
+        LuaBehavior invalid(root / "tests/fixtures/UnknownAction.lua");
+        invalid.SetPlayerState("InputTest", "Battle");
+        invalid.OnStart(body);
+        CHECK(invalid.IsReady());
+        CHECK(!invalid.ReadInput(toy::InputState{}));
+        CHECK(!invalid.IsReady() && invalid.Action().empty());
+        for (auto word : {"UnknownAction.lua", "Battle", "fier"})
+            CHECK(invalid.LastError().find(word) != std::string::npos);
+    }
+    const auto fixture = root / "tests/fixtures/LuaCombat.lua";
+    LuaBehavior isolated(fixture);
+    isolated.OnStart(body);
+    CHECK(isolated.Call("onUnknown", {}, [](const LuaResult&) { return true; }) ==
+          LuaBehavior::CallStatus::Missing);
+    CHECK(isolated.IsReady());
+    CHECK(!isolated.Notify("onFire") && !isolated.IsReady());
+    CHECK(isolated.LastError().find("spawnProjectile") != std::string::npos);
+
+    LuaBehavior broken(root / "tests/fixtures/LuaBehavior.lua");
+    broken.OnStart(body);
+    CHECK(broken.IsReady());
+    PlayerControls(broken);
+    CHECK(!broken.IsReady());
+    CHECK(broken.LastError().find("test input failure") != std::string::npos);
 }
 
 void ScriptedMovement()
@@ -570,6 +659,7 @@ void RunBehaviorTests()
     AgentStateLifecycle();
     AgentStateRules();
     ScriptedMovement();
+    PlayerInputContracts();
     PatrolDestinations();
     RoundTiming();
     MagicResources();

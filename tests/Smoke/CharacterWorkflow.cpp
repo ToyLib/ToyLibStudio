@@ -82,7 +82,7 @@ struct TrialField : onitaiji::FieldScene
     std::map<std::string, AgentStates*> fighters;
     using FieldScene::PlayerRuntime;
     using FieldScene::mPlayer;
-    using FieldScene::mCombat;
+    using FieldScene::mMagic;
     void DefineWorld() override
     {
         FieldScene::DefineWorld();
@@ -312,7 +312,7 @@ struct Workflow : toy::Application
                   << " init_ms=" << std::chrono::duration<double, std::milli>(ready-start).count()
                   << " median_us=" << times[150] << " p95_us=" << times[284]
                   << " rss_MiB=" << rss << " polls=" << LuaEngine::PreviewChecks()-checks << std::endl;
-        CHECK(live == count + 1);
+        CHECK(live == count);
         profileChecks = checks;
         frame = 0;
     }
@@ -337,8 +337,7 @@ struct Workflow : toy::Application
         if (writing)
         {
             // Exercise the shipped entry points and their require chains before creating fixtures.
-            for (auto path : {"OniTaiji/Assets/Scripts/Player.lua",
-                              "OniTaiji/Assets/Scripts/Watch.lua", "OniTaiji/Assets/Scripts/ShyNPC.lua",
+            for (auto path : {"OniTaiji/Assets/Scripts/Watch.lua", "OniTaiji/Assets/Scripts/ShyNPC.lua",
                               "StarRelay/Assets/Scripts/Welcome.lua"})
             {
                 LuaEngine engine;
@@ -356,8 +355,10 @@ struct Workflow : toy::Application
         std::string previewState;
         const auto start = Clock::now();
         {
+            const auto luaBefore = LuaEngine::LiveStates();
             RuntimePreview player(*this, oni, hero, rt::ReadDefinition(oni.game / "Studio/StateGraphs/Player.json"),
                                   hero, Vector3(0,0,5));
+            CHECK(LuaEngine::LiveStates() == luaBefore);
             BehaviorTest guide(*this, npc, Vector3(0, 0, 5), hero);
             player.SetPaused(true);
             const auto heal = toy::InputState::FromPressed({toy::Button::L2, toy::Button::X});
@@ -398,7 +399,7 @@ struct Workflow : toy::Application
         const auto& back = CharacterStateRegistry::ForAssets(GetAssetManager()->ResolvePath(toy::Mount::Assets, {}));
         CHECK(!back.behaviors.Entries().contains("StarRelay.Welcome"));
         CHECK(!back.conditions.Entries().contains("StarRelay.InDeliveryRange"));
-        CHECK(Published("OniTaiji", "fireBall") && !Published("OniTaiji", "watchCourier"));
+        CHECK(!Published("OniTaiji", "fireBall") && !Published("OniTaiji", "watchCourier"));
         CHECK(CharacterJson(Open(oni, hero.id)) == CharacterJson(hero));
         std::cout << "preview and project switch ms " << std::chrono::duration<double, std::milli>(Clock::now()-start-deliveryTime).count() << '\n';
         if (writing) return;
@@ -420,11 +421,11 @@ struct Workflow : toy::Application
             CHECK(states->Elapsed() > 0);
         }
         field.ProcessInput(toy::InputState::FromPressed({toy::Button::L2, toy::Button::X}));
-        CHECK(field.mCombat.lock()->Mp().Value() == 75);
+        CHECK(field.mMagic.lock()->pool.Value() == 75);
         field.Tick(toy::SimulationStepSeconds);
         CHECK(field.PlayerRuntime()->Machine().Current() == previewState);
-        CHECK(field.mCombat.lock()->Mp().Value() > 75 && field.mCombat.lock()->Mp().Value() < 76);
-        CHECK(field.mCombat.lock()->MagicProgress() > 0);
+        CHECK(field.mMagic.lock()->pool.Value() > 75 && field.mMagic.lock()->pool.Value() < 76);
+        CHECK(field.mMagic.lock()->cooldown.Progress() > 0);
         field.Unload();
         CHECK(LuaEngine::PreviewChecks() == polls);
     }

@@ -44,7 +44,7 @@ void CheckPlayerCombat(toy::Application& app)
     {
         using FieldSceneBase::PlayerRuntime;
         using FieldSceneBase::mPlayer;
-        using FieldSceneBase::mCombat;
+        using FieldSceneBase::mMagic;
         using FieldSceneBase::mConfirm;
     } field;
     const auto layout = ParseHudLayout(R"({"version":1,"id":"Combat","slots":[
@@ -57,13 +57,13 @@ void CheckPlayerCombat(toy::Application& app)
     auto cast = [&] {
         field.ProcessInput(toy::InputState::FromPressed({toy::Button::L2, toy::Button::X}));
         field.ProcessInput(toy::InputState::FromPressed({toy::Button::L2, toy::Button::X}));
-        CHECK(field.mCombat.lock()->Mp().Value() == 75);
+        CHECK(field.mMagic.lock()->pool.Value() == 75);
         field.mPlayer->OnAttackActive().Emit({14});
         field.mPlayer->OnAttackActive().Emit({14});
     };
     field.Init({&app});
-    CHECK(field.mPlayer && !field.mCombat.expired());
-    auto previous = field.mCombat;
+    CHECK(field.mPlayer && !field.mMagic.expired());
+    auto previous = field.mMagic;
     auto& runtime = *field.PlayerRuntime();
     const auto& states = runtime.Machine();
     CHECK(states.Current() == "Field");
@@ -74,7 +74,7 @@ void CheckPlayerCombat(toy::Application& app)
     CHECK(states.Current() == "Dialogue" && states.Elapsed() == 0);
     runtime.SetDialogue(false);
     CHECK(states.Current() == "Battle");
-    CHECK(previous.lock() == field.mCombat.lock());
+    CHECK(previous.lock() == field.mMagic.lock());
     field.Tick(.01f);
     field.Tick(.01f);
     CHECK(states.Current() == "Field");
@@ -84,8 +84,8 @@ void CheckPlayerCombat(toy::Application& app)
     field.mConfirm->Show("Pause", [](bool) {});
     CHECK(app.GetUIStack()->IsGamePaused());
     field.Tick(1);
-    CHECK(field.mPlayer->GetHp() == 30 && previous.lock()->Mp().Value() == 75);
-    CHECK(previous.lock()->MagicProgress() == 0);
+    CHECK(field.mPlayer->GetHp() == 30 && previous.lock()->pool.Value() == 75);
+    CHECK(previous.lock()->cooldown.Progress() == 0);
     field.mConfirm->Hide();
     field.Hud().SetLayout(layout, root);
     field.Tick(.5f);
@@ -93,7 +93,7 @@ void CheckPlayerCombat(toy::Application& app)
     CHECK(field.mPlayer->GetHp() == 60 && gauge("PlayerHP")->Ratio() == .6f);
     CHECK(gauge("PlayerMP")->Ratio() == .77f && gauge("MagicCooldown")->Ratio() == .125f);
     field.Tick(.5f);
-    CHECK(states.Current() == "Field" && previous.lock() == field.mCombat.lock());
+    CHECK(states.Current() == "Field" && previous.lock() == field.mMagic.lock());
     CHECK(field.mPlayer->GetHp() == 60 && gauge("PlayerMP")->Ratio() == .79f);
     field.mPlayer->Despawn();
     field.Tick(.1f);

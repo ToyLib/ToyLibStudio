@@ -39,11 +39,12 @@ void FieldSceneBase::RegisterMaster(const std::string& eventID)
 void FieldSceneBase::DefineUI()
 {
     BindPlayerHud(Hud(), [this]() -> std::optional<PlayerHudValues> {
-        const auto combat = mCombat.lock();
-        const auto* body = combat ? combat->Body() : nullptr;
-        if (!body) return std::nullopt;
-        return PlayerHudValues{body->GetHp(), body->GetMaxHp(), combat->Mp().Value(),
-                               combat->Mp().Max(), combat->MagicProgress()};
+        const auto magic = mMagic.lock();
+        auto* runtime = PlayerRuntime();
+        if (!magic || !runtime || !runtime->GetBody().IsActive()) return std::nullopt;
+        const auto& body = runtime->GetBody();
+        return PlayerHudValues{body.GetHp(), body.GetMaxHp(), magic->pool.Value(),
+                               magic->pool.Max(), magic->cooldown.Progress()};
     });
     auto fnt = StandardFont(24);
     mTextComp = CreateClock();
@@ -69,7 +70,7 @@ void FieldSceneBase::DefineUI()
 void FieldSceneBase::ConfigureRuntime(toy::kit::runtime::CharacterRegistry& registry)
 {
     auto assets = GetApp()->GetAssetManager()->ResolvePath(toy::Mount::Assets, {});
-    RegisterPlayer(registry, assets, &mCombat);
+    RegisterPlayer(registry, &mMagic);
     registry.LoadScripts(assets);
 }
 

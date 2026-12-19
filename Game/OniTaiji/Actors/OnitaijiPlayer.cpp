@@ -1,73 +1,137 @@
-#include "KitStudio/StudioPaths.h"
 #include "OnitaijiPlayer.h"
-#include "KitCharacter/CharacterFactory.h"
+#include "PlayerBehavior.h"
 #include "FireBall.h"
-#include "Asset/AssetManager.h"
 #include "HealEffect.h"
+#include "KitCharacter/Control/PlayerControls.h"
+#include "KitCharacter/ResidentActions.h"
 #include "KitCore/Audio.h"
-#include "Utils/Log.h"
 #include "KitGameplay/MovementUtil.h"
 #include "Physics/ColliderComponent.h"
 
-#include <algorithm>
-#include <iostream>
-#include <vector>
-
 namespace onitaiji {
-
-namespace {
 namespace rt = toy::kit::runtime;
+namespace {
 using toy::kit::Character;
+using toy::kit::PlaySE;
 
-
-class FieldBehavior : public rt::Behavior
+// Individual casts end with their Action. Resources and spawned effects outlive a state.
+struct PlayerState
 {
-    void Input(rt::BehaviorContext& ctx, const toy::InputState& input) override
+    toy::Application* app;
+    Character& body;
+    toy::kit::character::PlayerMotions motions;
+    rt::AbilityResource magic{toy::kit::ResourcePool(100), {}};
+    std::vector<std::unique_ptr<FireBall>> shots;
+    std::unique_ptr<HealEffect> heal;
+
+    PlayerState(toy::Application* app, Character& body, const toy::kit::character::PlayerMotions& motions)
+        : app(app), body(body), motions(motions)
     {
-        RequestPlayerActions(ctx, input);
+        body.SetAnimationSpeed(1.5f);
+        body.OnDamaged().Connect([&body, death = motions.death](const auto& event) {
+            if (event.remainingHp != 0) return;
+            body.SetAnimationSpeed(1.f);
+            body.SetAttackColliderActive(false);
+            body.ReleaseTarget();
+            body.PlayAnimationOnce(death, -1);
+        });
+    }
+
+    void Update(float dt)
+    {
+        magic.cooldown.Update(dt);
+        if (!body.IsDefeated())
+        {
+            magic.pool.Restore(4.f * dt);
+            if (!body.IsHitStopping()) body.SetAnimationSpeed(1.5f);
+        }
+        if (heal)
+        {
+            heal->Update(body.GetPosition());
+            if (heal->IsFinished()) heal.reset();
+        }
+        for (auto& shot : shots)
+            if (shot->Update(dt, body.GetLockedTarget()))
+                PlaySE(app, toy::Mount::ToyKit, "SE/Hit.wav", {.volume = 1.f});
+        std::erase_if(shots, [](const auto& shot) { return shot->IsFinished(); });
     }
 };
 
-// Same bindings in both modes. Character selects orbit movement while locked.
-class BattleBehavior final : public FieldBehavior {};
-
-class Technique final : public rt::ActionInstance
+class SlashAction final : public rt::AttackAction
 {
-    std::shared_ptr<PlayerCombat> combat;
-    PlayerAction action;
+    PlayerState& player;
+    std::shared_ptr<void> hit;
 public:
-    Technique(std::shared_ptr<PlayerCombat> service, PlayerAction skill)
-        : combat(std::move(service)), action(skill) {}
-    bool TryStart(Character&, const rt::ActionRequest&) override
+    explicit SlashAction(PlayerState& p)
+        : AttackAction({p.motions.attack, p.motions.idle, {.30f, .55f, 3.f, 2.5f}, true, toy::AnimFlags::Trail}),
+          player(p) {}
+
+    void OnStarted(Character& body) override
     {
-        return combat && combat->Attack(action);
-    }
-    rt::ActionStatus Update(Character& body, float) override
-    {
-        return body.IsAttacking() ? rt::ActionStatus::Running : rt::ActionStatus::Completed;
-    }
-    std::string Finish(Character&, const rt::ActionRun& run) noexcept override
-    {
-        if (run.status != rt::ActionStatus::Completed) combat->Interrupt();
-        return {};
+        PlaySE(player.app, toy::Mount::Studio, "SE/Shake.wav", {.volume = .5f});
+        hit = body.OnAttackHit().Subscribe([&body, app = player.app](const auto&) {
+            body.StartHitStop(.08f);
+            PlaySE(app, toy::Mount::Studio, "SE/Attack.wav", {.volume = 1.f});
+        });
     }
 };
 
-constexpr std::pair<const char*, PlayerAction> skills[] = {
-    {"OniTaiji.Slash", PlayerAction::Slash}, {"OniTaiji.Heal", PlayerAction::Heal}, {"OniTaiji.Fire", PlayerAction::Fire}
+constexpr toy::kit::AttackTiming castTiming{.35f, .55f, 0.f, 0.f, 1.f, false};
+
+class HealAction final : public rt::MagicAction
+{
+    PlayerState& player;
+public:
+    explicit HealAction(PlayerState& p)
+        : MagicAction({14, p.motions.idle, castTiming}, p.magic, 25.f, 4.f), player(p) {}
+
+    void OnStarted(Character&) override
+    {
+        PlaySE(player.app, toy::Mount::ToyKit, "SE/Cast.wav", {.volume = .5f});
+    }
+    void OnActivate(Character& body) override
+    {
+        body.Heal(30);
+        player.heal = std::make_unique<HealEffect>(player.app, body.GetPosition());
+    }
+};
+
+class FireAction final : public rt::MagicAction
+{
+    PlayerState& player;
+    uint64_t targetId = 0;
+public:
+    explicit FireAction(PlayerState& p)
+        : MagicAction({15, p.motions.idle, castTiming, true, toy::AnimFlags::Trail}, p.magic, 10.f, 2.f),
+          player(p) {}
+
+    void OnStarted(Character& body) override
+    {
+        const auto* target = body.GetLockedTarget();
+        targetId = toy::kit::Prefab::TargetId(target);
+        toy::kit::FaceTowardPointXZ(body, target->GetCenterPosition());
+        PlaySE(player.app, toy::Mount::ToyKit, "SE/FireCast.wav", {.volume = .5f});
+    }
+    void OnActivate(Character& body) override
+    {
+        const Vector3 origin = body.GetPosition() + body.GetForward() * .4f + Vector3(0, 1.6f, 0);
+        // A lost or changed target means a straight shot, never a retargeted cast.
+        const auto* target = body.GetLockedTarget();
+        if (!targetId || toy::kit::Prefab::TargetId(target) != targetId) target = nullptr;
+        Vector3 direction = target ? target->GetCenterPosition() - origin : body.GetForward();
+        if (direction.LengthSq() < Math::NearZeroEpsilon) direction = body.GetForward();
+        direction.Normalize();
+        player.shots.push_back(std::make_unique<FireBall>(player.app, origin, direction, target, body, 25.f, 6));
+    }
 };
 
 const bool published = [] {
-    PlayerAPI().Publish("OniTaiji");
-    rt::CharacterRegistry::Publish("OniTaiji", [](auto& registry, const auto& assets) {
-        RegisterPlayer(registry, assets);
-    });
+    rt::CharacterRegistry::Publish("OniTaiji", [](auto& registry, const auto&) { RegisterPlayer(registry); });
     return true;
 }();
-}
+} // namespace
 
-void RegisterPlayer(rt::CharacterRegistry& registry, const std::filesystem::path& assets,
-                    std::weak_ptr<PlayerCombat>* observer)
+void RegisterPlayer(rt::CharacterRegistry& registry, MagicObserver* hud)
 {
     rt::ActionSpec select{"OniTaiji.SelectTarget", "L1 / R1 で対象切替",
         [](Character& body, const rt::ActionRequest& r) {
@@ -82,20 +146,23 @@ void RegisterPlayer(rt::CharacterRegistry& registry, const std::filesystem::path
     }, true};
     release.allowWhileBusy = release.allowDuringHitStop = true;
     registry.RegisterAction(std::move(release));
-    std::vector<std::string> required{"ToyKit.Move", "ToyKit.Jump", "OniTaiji.SelectTarget", "OniTaiji.Release"};
-    for (const auto& [name, skill] : skills)
-    {
-        required.emplace_back(name);
-        rt::ActionSpec spec{name, skill == PlayerAction::Slash ? "剣攻撃" :
-                                  skill == PlayerAction::Fire ? "火球" : "回復", {}, true};
-        spec.policy = {{"Movement", "UpperBody"}, 1, false, false, true};
-        spec.create = [skill] { return std::make_unique<Technique>(nullptr, skill); };
-        registry.RegisterAction(std::move(spec));
-    }
-    registry.behaviors.emplace("OniTaiji.Field", rt::CharacterRegistry::BehaviorSpec{required,
-        [](const auto&) { return std::make_unique<FieldBehavior>(); }});
-    registry.behaviors.emplace("OniTaiji.Battle", rt::CharacterRegistry::BehaviorSpec{required,
-        [](const auto&) { return std::make_unique<BattleBehavior>(); }});
+
+    rt::ResidentActions<PlayerState> skills(registry);
+    const rt::ActionPolicy policy{{"Movement", "UpperBody"}, 1, false, false, true};
+    skills.Add<SlashAction>({.id = "OniTaiji.Slash", .description = "剣攻撃", .playerOnly = true, .policy = policy});
+    skills.Add<FireAction>({.id = "OniTaiji.Fire", .description = "火球", .playerOnly = true, .policy = policy});
+    skills.Add<HealAction>({.id = "OniTaiji.Heal", .description = "回復", .playerOnly = true, .policy = policy});
+    skills.Install([hud](auto* app, Character& body, const auto& data) -> std::shared_ptr<PlayerState> {
+        if (data.role != toy::kit::character::CharacterRole::Player) return {};
+        auto player = std::make_shared<PlayerState>(app, body, data.player.motions);
+        if (hud) *hud = std::shared_ptr<const rt::AbilityResource>(player, &player->magic);
+        return player;
+    });
+
+    const std::vector<std::string> required{"ToyKit.Move", "ToyKit.Jump", "OniTaiji.SelectTarget",
+        "OniTaiji.Release", "OniTaiji.Slash", "OniTaiji.Heal", "OniTaiji.Fire"};
+    registry.RegisterBehavior<PlayerBehavior>("OniTaiji.Field", required);
+    registry.RegisterBehavior<PlayerBehavior>("OniTaiji.Battle", required);
     // Keep the first attack owned by Field until its animation finishes.
     registry.conditions.emplace("OniTaiji.TargetLocked", [](const rt::Observation& o) {
         return o.body.IsTargetLocked() && !o.actionRunning && !o.body.IsAttacking();
@@ -103,225 +170,6 @@ void RegisterPlayer(rt::CharacterRegistry& registry, const std::filesystem::path
     registry.conditions.emplace("OniTaiji.TargetReleased", [](const rt::Observation& o) {
         return !o.body.IsTargetLocked() && !o.actionRunning && !o.body.IsAttacking();
     });
-    registry.bind = [assets, observer](rt::CharacterRegistry& bound, toy::Application* app, Character& body,
-                                     const toy::kit::character::CharacterData& data) -> rt::CharacterRegistry::Resident {
-        if (data.role != toy::kit::character::CharacterRole::Player) return {};
-        auto combat = std::make_shared<PlayerCombat>(app, data.player.motions, assets);
-        combat->Start(body);
-        if (observer) *observer = combat;
-        for (const auto& [name, skill] : skills)
-            bound.actions.at(name).create = [combat, skill] { return std::make_unique<Technique>(combat, skill); };
-        return [combat](float dt) { combat->Update(dt); };
-    };
-}
-
-PlayerCombat::PlayerCombat(toy::Application* app, const toy::kit::character::PlayerMotions& motions,
-                           const std::filesystem::path& assets)
-    : mMotions(motions), mApp(app),
-      mScript(assets / "Scripts/Player.lua", PlayerAPI()) {}
-
-//-----------------------------------------------------------------------------
-PlayerCombat::~PlayerCombat() = default;
-
-//-----------------------------------------------------------------------------
-PlayerCombat::Reaction PlayerCombat::React(
-    const char* event, std::initializer_list<int> args, Sound fallback)
-{
-    auto response = mScript.Notify(event, args);
-    Reaction result;
-    if (response) result = std::move(*response);
-    else if (!fallback.name.empty()) result.sound = std::move(fallback);
-
-    if (result.hitStop) mBody->StartHitStop(*result.hitStop);
-    if (result.sound)
-    {
-        const auto& [name, volume] = *result.sound;
-        // Lua にはファイルパスを渡さず、ゲームで使用する音だけを公開する。
-        if (name == "Attack" || name == "Shake")
-            toy::kit::PlaySE(mApp, toy::Mount::Studio, "SE/" + name + ".wav", {.volume = volume});
-        else if (name == "Hit" || name == "Cast" || name == "FireCast")
-            toy::kit::PlaySE(mApp, toy::Mount::ToyKit, "SE/" + name + ".wav", {.volume = volume});
-        else toy::LogWarn("[OniTaiji] Unknown sound: %s", name.c_str());
-    }
-    return result;
-}
-
-//-----------------------------------------------------------------------------
-const toy::kit::Character* PlayerCombat::Body() const
-{
-    return mBody && mHandle.Resolve() == mBody && mBody->IsActive() ? mBody : nullptr;
-}
-
-void PlayerCombat::Start(toy::kit::Character& body)
-{
-    if (mBody) throw std::logic_error("Player combat already started");
-    mBody = &body;
-    mHandle = body.GetTargetHandle();
-    body.PlayAnimation(mMotions.idle);
-    mSubscriptions.push_back(body.OnDamaged().Subscribe([this](const toy::kit::DamageEvent& event) {
-        if (event.remainingHp == 0) OnDefeated();
-    }));
-    mScript.OnStart(*mBody);
-    const auto settings = onitaiji::ReadPlayerSettings(mScript, {mMp.Max(), mAnimationSpeed});
-    mMp = toy::kit::ResourcePool(settings.maxMp);
-    mAnimationSpeed = settings.animationSpeed;
-    body.SetAnimationSpeed(mAnimationSpeed);
-    mSubscriptions.push_back(body.OnAttackHit().Subscribe([this](const toy::kit::AttackHitEvent& hit)
-    {
-        HandleAttackHit(hit);
-    }));
-    mSubscriptions.push_back(body.OnAttackReceived().Subscribe([this](const toy::kit::AttackReceivedEvent& hit)
-    {
-        HandleAttackReceived(hit);
-    }));
-
-    mSubscriptions.push_back(body.OnAttackActive().Subscribe([this](const toy::kit::AttackActiveEvent& e)
-    {
-        if (!mSpells.Matches(e.clipIndex)) return;
-        const auto response = React("onAttackActive", {e.clipIndex});
-        if (!response.proceed) mSpells.Begin(Spell::None, -1);
-        else mSpells.Activate(e.clipIndex);
-    }));
-}
-
-//-----------------------------------------------------------------------------
-void PlayerCombat::Update(float deltaTime)
-{
-    if (!Body() || deltaTime <= 0) return;
-    if (!mBody->IsDefeated() && !mBody->IsHitStopping()) mBody->SetAnimationSpeed(mAnimationSpeed);
-    mScript.OnUpdate(*mBody, deltaTime);
-    mMagicCooldown.Update(deltaTime);
-
-    if (const auto amount = mSpells.TakeHeal())
-    {
-        CastHealNow(*amount);
-    }
-    if (mHealEffect)
-    {
-        mHealEffect->Update(mBody->GetPosition());
-        if (mHealEffect->IsFinished()) mHealEffect.reset();
-    }
-
-    if (mSpells.TakeFire())
-    {
-        const auto response = React("onFire");
-        if (response.proceed)
-        {
-            const auto& shot = Effects(response).projectile;
-            if (!shot) ShootFireBall(25.f, 6);
-            else if (shot->name == "FireBall") ShootFireBall(shot->speed, shot->damage);
-            else toy::LogWarn("[OniTaiji] Unknown projectile: %s", shot->name.c_str());
-        }
-    }
-
-    for (auto& ball : mFireBalls)
-    {
-        if (ball->Update(deltaTime, mBody->GetLockedTarget()))
-        {
-            React("onProjectileHit", {}, {"Hit", 1.f});
-        }
-    }
-    std::erase_if(mFireBalls, [](const auto& ball) { return ball->IsFinished(); });
-
-    // MP は時間で回復する。倒れている間は回復しない。
-    if (!mBody->IsDefeated() && deltaTime > 0)
-        mMp.Restore(onitaiji::MpRegen(mScript, deltaTime, mMp.Value(), mMp.Max(), 4.f * deltaTime));
-}
-
-//-----------------------------------------------------------------------------
-void PlayerCombat::HandleAttackHit([[maybe_unused]] const toy::kit::AttackHitEvent& hit)
-{
-    const auto response = React("onAttackHit", {hit.damage, hit.remainingHp}, {"Attack", 1.f});
-    if (!response.hitStop) mBody->StartHitStop(0.08f);
-#ifndef NDEBUG
-    std::cout << "[OnitaijiPlayer] Hit: " << hit.damage
-              << " damage, remaining HP: " << hit.remainingHp << '\n';
-#endif
-}
-
-//-----------------------------------------------------------------------------
-void PlayerCombat::HandleAttackReceived([[maybe_unused]] const toy::kit::AttackReceivedEvent& hit)
-{
-    React("onAttackReceived", {hit.attackDamage});
-#ifndef NDEBUG
-    std::cout << "[OnitaijiPlayer] Received attack: " << hit.attackDamage << '\n';
-#endif
-}
-
-//-----------------------------------------------------------------------------
-bool PlayerCombat::Attack(PlayerAction action)
-{
-    if (action == PlayerAction::None || !Body() || !mBody->IsMovable()) return false;
-    if (action != PlayerAction::Heal && !mBody->TryLockOnTarget()) return false;
-    auto mp = mMp;
-    auto cooldown = mMagicCooldown;
-    const auto plan = PrepareAttack(action, mScript, mBody->GetHp(), mBody->GetMaxHp(), mp, cooldown);
-    if (!plan) return false;
-    const int clip = plan->clip >= 0 ? plan->clip : mMotions.attack;
-    if (action == PlayerAction::Fire)
-    {
-        const auto* target = mBody->GetLockedTarget();
-        mCastTargetId = toy::kit::Prefab::TargetId(target);
-        FaceTowardPointXZ(*mBody, target->GetCenterPosition());
-    }
-    // 発動通知と照合する番号には、実際に再生するクリップを使う。
-    const auto spell = action == PlayerAction::Heal ? Spell::Heal :
-                       action == PlayerAction::Fire ? Spell::Fire : Spell::None;
-    if (!mBody->PlayAttack(clip, mMotions.idle, plan->timing,
-                           plan->trail ? toy::AnimFlags::Trail : toy::AnimFlags::None)) return false;
-    mMp = mp;
-    mMagicCooldown = cooldown;
-    mSpells.Begin(spell, clip, plan->heal);
-    if (spell == Spell::Heal) React("onHealCast", {}, {"Cast", 0.5f});
-    else if (spell == Spell::Fire) React("onFireCast", {}, {"FireCast", 0.5f});
-    else React("onSlash", {}, {"Shake", 0.5f});
-    return true;
-}
-
-void PlayerCombat::Interrupt() noexcept
-{
-    mSpells.Cancel();
-    if (!Body() || !mBody->IsAttacking()) return;
-    mBody->CancelAttack();
-    if (mBody->IsDefeated()) return;
-    mBody->SetMovable(true);
-    mBody->PlayAnimation(mMotions.idle);
-}
-
-//-----------------------------------------------------------------------------
-void PlayerCombat::OnDefeated()
-{
-    mSpells.Cancel();
-    React("onDefeated");
-    mBody->SetAnimationSpeed(1.0f);
-    mBody->SetAttackColliderActive(false);
-    mBody->ReleaseTarget();
-    mBody->PlayAnimationOnce(mMotions.death, -1);
-}
-
-//-----------------------------------------------------------------------------
-void PlayerCombat::CastHealNow(int amount)
-{
-    mBody->Heal(std::min(amount, mBody->GetMaxHp() - mBody->GetHp()));
-    const auto response = React("onHeal", {amount});
-    if (response.proceed && (Effects(response).effect.empty() || Effects(response).effect == "Heal"))
-        mHealEffect = std::make_unique<HealEffect>(mApp, mBody->GetPosition());
-}
-
-//-----------------------------------------------------------------------------
-void PlayerCombat::ShootFireBall(float speed, int damage)
-{
-    const Vector3 position = mBody->GetPosition() + mBody->GetForward() * kFireForwardOffset
-                           + Vector3(0.0f, kFireHeight, 0.0f);
-
-    // 撃つ前にロックが外れた・切り替わった場合は正面へ直進する。
-    const auto* target = mBody->GetLockedTarget();
-    if (!mCastTargetId || toy::kit::Prefab::TargetId(target) != mCastTargetId) target = nullptr;
-    Vector3 direction = target ? target->GetCenterPosition() - position : mBody->GetForward();
-    if (direction.LengthSq() < Math::NearZeroEpsilon) direction = mBody->GetForward();
-    direction.Normalize();
-
-    mFireBalls.push_back(std::make_unique<FireBall>(mApp, position, direction, target, *mBody, speed, damage));
 }
 
 } // namespace onitaiji

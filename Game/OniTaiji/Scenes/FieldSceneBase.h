@@ -2,6 +2,7 @@
 
 #include "../Gameplay/Difficulty.h"
 #include "../Actors/OnitaijiPlayer.h"
+#include "ToyKit.h"
 #include "KitScene/SceneDesc.h"
 #include "KitScenario/DialogueController.h"
 
@@ -24,7 +25,7 @@ protected:
     toy::TextSpriteComponent* mTextComp = nullptr;
     toy::ConfirmDialogActor* mConfirm = nullptr;
 
-    std::weak_ptr<PlayerCombat> mCombat;
+    MagicObserver mMagic;
 
 private:
     std::optional<Difficulty> mDifficulty;

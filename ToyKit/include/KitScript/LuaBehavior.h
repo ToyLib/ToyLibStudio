@@ -154,7 +154,7 @@ public:
 private:
     friend class LuaAPIRegistry;
     friend class LuaContext;
-    // Standalone scripts such as Player.lua handle both input and notifications.
+    // Standalone scripts handle both input and notifications.
     std::optional<LuaAPIRegistry::Scope> mEnvironment;
     std::string mGameName, mStateName;
     PlayerInputHandler mPlayerHandler;
