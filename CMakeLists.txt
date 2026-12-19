@@ -173,9 +173,15 @@ target_link_libraries(ToyKitImGui PRIVATE SDL3::SDL3 Vulkan::Vulkan)
 if(MSVC)
     target_compile_options(ToyKitImGui PRIVATE /utf-8)
 endif()
+# External/lua には単体実行用の lua.c と luac.c を含めない。
+set(LUA_DIR "${CMAKE_SOURCE_DIR}/${TOYKIT_PATH}/External/lua")
+file(GLOB LUA_SOURCES CONFIGURE_DEPENDS "${LUA_DIR}/*.c")
+add_library(ToyKitLua STATIC ${LUA_SOURCES})
+target_include_directories(ToyKitLua PUBLIC "${LUA_DIR}")
+
 add_library(ToyKit STATIC ${TOYKIT_SOURCES})
 target_include_directories(ToyKit PUBLIC "${CMAKE_SOURCE_DIR}/${TOYKIT_PATH}/include")
-target_link_libraries(ToyKit PUBLIC ToyLib PRIVATE ToyKitImGui)
+target_link_libraries(ToyKit PUBLIC ToyLib PRIVATE ToyKitImGui ToyKitLua)
 
 # ランチャーだけがゲームとツール両方の Entry.h を参照する。
 set(registration "${CMAKE_SOURCE_DIR}/${GAME_PATH}/RegisterGame.cpp")

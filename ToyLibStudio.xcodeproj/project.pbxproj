@@ -600,6 +600,7 @@
 				HEADER_SEARCH_PATHS = (
 					"$(inherited)",
 					"$(SRCROOT)/ToyKit/include",
+					"$(SRCROOT)/ToyKit/External/lua",
 					"$(SRCROOT)/ToyKit/External/imgui",
 					"$(SRCROOT)/ToyKit/External/imgui/backends",
 					"$(SRCROOT)/ToyKit/External/imgui/misc/cpp",
@@ -616,6 +617,7 @@
 				HEADER_SEARCH_PATHS = (
 					"$(inherited)",
 					"$(SRCROOT)/ToyKit/include",
+					"$(SRCROOT)/ToyKit/External/lua",
 					"$(SRCROOT)/ToyKit/External/imgui",
 					"$(SRCROOT)/ToyKit/External/imgui/backends",
 					"$(SRCROOT)/ToyKit/External/imgui/misc/cpp",
