@@ -284,6 +284,13 @@ function Context:elapsed() end
 ---@param key string
 ---@return number
 function Context:param(key) end
+---@param key string
+---@return number
+function Context:trait(key) end
+---@return number? distanceXZ
+function Context:distance() end
+---@return boolean
+function Context:canSee() end
 ---@return ActionId[]
 function Context:actions() end
 ---@param id ActionId

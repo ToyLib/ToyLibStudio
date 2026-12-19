@@ -54,6 +54,9 @@ void SaveCopies()
     CHECK(!Open(oni, "TrialFollower").behavior.machine);
 
     auto npc = Open(oni, "Noriko");
+    npc.stateGraph.clear(); // Exercise legacy script editing on a separate fixture.
+    npc.actions.clear();
+    npc.behavior.standard.routine = Routine::Flee;
     npc.id = "TrialGuide";
     npc.name = "Trial guide";
     CHECK(states::Convert(npc.behavior));

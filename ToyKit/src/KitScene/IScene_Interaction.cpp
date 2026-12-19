@@ -76,8 +76,14 @@ void IScene::BindTalks()
             },
             .onInteract = [this, dialogue, npc = target, talk = std::move(desc)] {
                 if (auto* player = mCharacters.Player())
+                {
                     dialogue->Play(talk.scenario, {talk.playerRole, player->GetTargetHandle()},
-                                   {talk.npcRole, npc}, talk.onEnd);
+                                   {talk.npcRole, npc}, [this, npc, end = talk.onEnd](const std::string& result) {
+                                       mCharacters.SetNPCDialogue(npc.Resolve(), false);
+                                       if (end) end(result);
+                                   });
+                    if (dialogue->IsPlaying()) mCharacters.SetNPCDialogue(npc.Resolve(), true);
+                }
             }
         });
     }

@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "id": "OniTaiji.Avoid",
+  "script": "Scripts/Avoid.lua",
+  "requiredActions": [
+    "ToyKit.Idle",
+    "ToyKit.FaceTarget",
+    "ToyKit.Patrol",
+    "ToyKit.Flee"
+  ],
+  "defaults": {}
+}

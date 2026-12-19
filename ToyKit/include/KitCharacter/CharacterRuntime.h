@@ -196,6 +196,7 @@ struct BehaviorContext
     character::BehaviorArgs parameters;
     Vector3 home = Vector3::Zero;
     float dt = 0;
+    character::BehaviorArgs traits;
     float Elapsed() const { return elapsed; }
     float Param(const std::string& key) const { return parameters.at(key); }
     ActionResult Request(const std::string& id, const InputState* input = nullptr, WalkOffset offset = {}) const

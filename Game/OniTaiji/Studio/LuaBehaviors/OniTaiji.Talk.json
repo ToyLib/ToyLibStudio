@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "id": "OniTaiji.Talk",
+  "script": "Scripts/Talk.lua",
+  "requiredActions": [
+    "ToyKit.Idle",
+    "ToyKit.FaceTarget"
+  ],
+  "defaults": {}
+}

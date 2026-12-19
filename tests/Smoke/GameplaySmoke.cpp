@@ -344,11 +344,54 @@ void CheckFighters(toy::Application& app)
     group.StopAll();
 }
 
+void CheckRuntimeNPC(toy::Application& app)
+{
+    using namespace toy::kit::character;
+    namespace rt = toy::kit::runtime;
+    const auto load = [](std::string name) {
+        return ReadCharacter("Game/OniTaiji/Studio/Characters/" + name + ".json");
+    };
+    Character player(&app, MakePlayerDesc(load("Toby")));
+    auto noriko = ParseCharacter(CharacterJson(load("Noriko")));
+    CHECK(noriko.behavior.flee.moveSpeed == 4 && noriko.behavior.flee.stopRange == 0);
+    auto npc = CreateNPC(noriko, &app, Vector3::Zero, &player);
+    auto* actor = dynamic_cast<rt::CharacterRuntime*>(npc.get());
+    CHECK(actor && actor->Machine().Current() == "Roam");
+    auto& body = actor->GetBody();
+    player.SetPosition(body.GetForward() * 3.f);
+    for (int i = 0; i < 3; ++i)
+    {
+        app.GetActorManager()->Update(.016f, false);
+        app.GetPhysWorld()->Step();
+    }
+    CHECK(body.CanSee(player));
+    const auto before = GetDistanceXZ(body, player.GetPosition());
+    actor->Update(.1f);
+    CHECK(actor->GetBehavior()->Diagnostic().empty());
+    CHECK(GetDistanceXZ(body, player.GetPosition()) > before);
+    auto master = load("Master");
+    auto registry = rt::CharacterRegistry::ForProject("Game/OniTaiji", master);
+    int waypoint = 0;
+    registry.services["Patrol"] = [&](Character&, const auto&) { ++waypoint; return true; };
+    rt::CharacterRuntime guide(&app, master, {}, &player, std::move(registry));
+    guide.Update(.1f);
+    CHECK(waypoint == 1);
+    guide.SetDialogue(true);
+    guide.Update(.5f);
+    CHECK(guide.Machine().Current() == "Dialogue" && waypoint == 1);
+    guide.SetDialogue(false);
+    CHECK(guide.Machine().Current() == "Roam" && guide.Machine().Elapsed() == .1f);
+    guide.Update(.1f);
+    CHECK(waypoint == 2);
+}
+
 void CheckLuaNPC(toy::Application& app)
 {
     using namespace toy::kit::character;
     auto npc = ReadCharacter("Game/OniTaiji/Studio/Characters/Master.json");
     auto target = CreateNPC(npc, Routine::Idle, &app, Vector3(0, 0, 10), nullptr);
+    npc.stateGraph.clear(); // Explicit legacy LuaBehavior fixture.
+    npc.actions.clear();
     npc.behavior.standard.routine = Routine::Lua;
     npc.behavior.script = "Scripts/ShyNPC.lua";
     auto agent = CreateNPC(ParseCharacter(CharacterJson(npc)), &app, Vector3::Zero, &target->GetBody());
@@ -1252,6 +1295,8 @@ struct SmokeApp : toy::Application
         CheckPlayerDesigner(*this);
         GetActorManager()->Finalize();
         CheckFighters(*this);
+        GetActorManager()->Finalize();
+        CheckRuntimeNPC(*this);
         GetActorManager()->Finalize();
         CheckLuaNPC(*this);
         GetActorManager()->Finalize();

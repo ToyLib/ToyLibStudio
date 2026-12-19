@@ -19,10 +19,12 @@
     "toon": false,
     "useSceneNameBoard": true
   },
-  "behavior": {
-    "routine": "Idle",
-    "trigger": "None"
-  },
+  "stateGraph": "Master",
+  "actions": [
+    "ToyKit.Idle",
+    "ToyKit.FaceTarget",
+    "ToyKit.Patrol"
+  ],
   "body": {
     "offset": [
       0.0,
@@ -35,28 +37,19 @@
       0.46000000834465027
     ]
   },
-  "chase": {
-    "loseDistance": 30.0,
-    "loseRangeMultiplier": 1.5,
-    "moveSpeed": 8.0,
-    "stopRange": 4.0
-  },
   "enableGroundPose": false,
-  "flee": {
-    "fleeDurationMax": 2.5,
-    "fleeDurationMin": 1.0,
-    "loseDistance": 30.0,
-    "moveSpeed": 6.0,
-    "observeDurationMax": 2.0,
-    "observeDurationMin": 0.5,
-    "resumeFleeDistance": 10.0,
-    "stopRange": 4.0
-  },
   "footstepSound": "",
   "footstepVolume": 1.0,
   "id": "Master",
   "markers": [
-    { "id": "Camera", "position": [0, 2.5, 0] }
+    {
+      "id": "Camera",
+      "position": [
+        0,
+        2.5,
+        0
+      ]
+    }
   ],
   "model": "ToyKit/Models/RPGCharacters/Wizard.gltf",
   "motions": {
@@ -68,13 +61,12 @@
   "name": " 師匠",
   "role": "NPC",
   "scale": 1.0,
-  "version": 9,
+  "version": 12,
   "vision": {
     "distance": 15.0,
     "fov": 60.0,
     "nearDistance": 4.0,
     "requireLOS": false
   },
-  "wanderRadius": 4.0,
   "yaw": 180.0
 }

@@ -102,6 +102,15 @@ void SceneCharacters::RemoveAutomatic(const std::string& id)
     mEnemyFactories.erase(id);
 }
 
+void SceneCharacters::SetNPCDialogue(Prefab* speaker, bool playing)
+{
+    if (!mActive || !speaker) return;
+    for (auto& npc : mActive->npcs)
+        if (&npc->GetBody() == speaker)
+            if (auto* actor = dynamic_cast<runtime::CharacterRuntime*>(npc.get()))
+                actor->SetDialogue(playing);
+}
+
 void SceneCharacters::RegisterNPC(std::string type, PlacementFactory fn)
 {
     RemoveAutomatic(type);
@@ -218,6 +227,22 @@ void SceneCharacters::Refresh()
                     {
                         runtime::CharacterRegistry registry;
                         mScene.ConfigureRuntime(registry);
+                        if (registry.behaviors.empty())
+                            registry = runtime::CharacterRegistry::ForProject(StudioPaths::Base(*app->GetAssetManager()), *c);
+                        if (!item.patrolGroup.empty())
+                        {
+                            const auto* layout = mScene.GetSceneDesc();
+                            if (!layout) return;
+                            auto route = std::make_shared<PatrolBehavior>(*layout, item.patrolGroup,
+                                [speed = item.patrolSpeed](Prefab& body, const Vector3& goal, float dt) {
+                                    return static_cast<Character&>(body).WalkToward(goal, speed, dt);
+                                });
+                            registry.services["Patrol"] = [route, clips = c->motions](Character& body, const auto& r) {
+                                route->OnUpdate(body, r.dt);
+                                body.PlayAnimation(route->Waiting() ? clips.idle : clips.wander);
+                                return true;
+                            };
+                        }
                         AddNPC(item, std::make_unique<runtime::CharacterRuntime>(app, *c,
                             AgentPlacement{item.position, item.rotation, item.scale}, Player(), std::move(registry)));
                     }

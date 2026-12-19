@@ -264,7 +264,8 @@ Json Encode(const CharacterData& c)
         data["version"] = RuntimeVersion;
         data["stateGraph"] = c.stateGraph;
         data["actions"] = c.actions;
-        for (const auto* key : {"behavior", "chase", "wanderRadius", "flee"}) data.erase(key);
+        for (const auto* key : {"behavior", "chase", "wanderRadius"}) data.erase(key);
+        if (std::ranges::find(c.actions, "ToyKit.Flee") == c.actions.end()) data.erase("flee");
     }
     return data;
 }
@@ -460,6 +461,9 @@ CharacterData Decode(const Json& data)
                 b.chase.*p.member = Number(data.at("chase").at(p.key), p.min, p.max);
             }
         }
+    }
+    if (version != RuntimeVersion || data.contains("flee"))
+    {
         const auto& flee = data.at("flee");
         for (const auto& p : FleeParameters)
         {

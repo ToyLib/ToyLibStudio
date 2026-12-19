@@ -34,6 +34,24 @@
     },
     {
       "cancelOnDamage": false,
+      "channels": [
+        "Movement"
+      ],
+      "description": "対象に背を向けて逃げる",
+      "duration": 0.0,
+      "id": "ToyKit.Flee",
+      "interruptible": true,
+      "ongoing": false,
+      "playerOnly": false,
+      "priority": 0,
+      "provider": "ToyKit",
+      "requiresInput": false,
+      "resumeOnPop": false,
+      "service": "",
+      "walkOffset": false
+    },
+    {
+      "cancelOnDamage": false,
       "channels": [],
       "description": "待機モーションを再生する",
       "duration": 0.0,
@@ -82,6 +100,22 @@
       "requiresInput": true,
       "resumeOnPop": false,
       "service": "",
+      "walkOffset": false
+    },
+    {
+      "cancelOnDamage": false,
+      "channels": [],
+      "description": "配置した経路を巡回する",
+      "duration": 0.0,
+      "id": "ToyKit.Patrol",
+      "interruptible": true,
+      "ongoing": false,
+      "playerOnly": false,
+      "priority": 0,
+      "provider": "ToyKit",
+      "requiresInput": false,
+      "resumeOnPop": false,
+      "service": "Patrol",
       "walkOffset": false
     },
     {

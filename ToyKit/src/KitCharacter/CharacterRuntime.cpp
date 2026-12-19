@@ -112,6 +112,16 @@ void CharacterRegistry::Standard(const character::CharacterData& data)
         FaceTowardPointXZ(actor, request.target->GetPosition());
         return true;
     }});
+    RegisterAction({"ToyKit.Patrol", "配置した経路を巡回する", {}, false, false, "Patrol"});
+    RegisterAction({"ToyKit.Flee", "対象に背を向けて逃げる", [clip = data.motions.flee, speed = data.behavior.flee.moveSpeed]
+        (Character& actor, const ActionRequest& r) {
+            if (!r.target || r.dt <= 0) return false;
+            const auto direction = DirectionAwayFromPointXZ(actor, r.target->GetPosition());
+            FaceDirectionXZ(actor, direction);
+            MoveInDirectionXZ(actor, direction, speed, r.dt);
+            actor.PlayAnimation(clip);
+            return true;
+        }, false, false, {}, false, {{"Movement"}}});
     const int walk = data.role == character::CharacterRole::Player ? data.player.motions.run : data.motions.wander;
     RegisterAction({"ToyKit.WalkToOffset", "配置位置からの相対座標へ歩く (Tick)",
         [walk, idle](Character& actor, const ActionRequest& r) {
@@ -145,6 +155,9 @@ CharacterRuntime::CharacterRuntime(Application* app, const character::CharacterD
     body.OnDamaged().Connect([this](const DamageEvent& e) {
         controller.Damaged(body, e.remainingHp == 0);
     });
+    for (const auto& p : character::FleeParameters)
+        context.traits[std::string("flee.") + p.key] = data.behavior.flee.*p.member;
+    context.traits["hasPatrol"] = registry.services.contains("Patrol") ? 1.f : 0.f;
     context.home = placement.position;
     body.SetPosition(placement.position);
     body.SetRotation(placement.rotation);

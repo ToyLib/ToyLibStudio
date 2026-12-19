@@ -1,6 +1,7 @@
 #include "KitCharacter/CharacterRuntime.h"
 #include "KitScript/LuaEngine.h"
 #include "Input/InputSystem.h"
+#include "KitGameplay/MovementUtil.h"
 #include <lua.hpp>
 #include <array>
 #include <cstdio>
@@ -89,6 +90,30 @@ class LuaStateBehavior final : public Behavior
         auto it = args.find(id);
         if (it == args.end()) return luaL_error(L, "Unknown parameter %s", id);
         lua_pushnumber(L, it->second);
+        return 1;
+    }
+    static int Trait(lua_State* L)
+    {
+        const auto& traits = Get(L).context->traits;
+        const auto* key = luaL_checkstring(L, 2);
+        const auto it = traits.find(key);
+        if (it == traits.end()) return luaL_error(L, "Unknown character trait %s", key);
+        lua_pushnumber(L, it->second);
+        return 1;
+    }
+    static int Distance(lua_State* L)
+    {
+        const auto& ctx = *Get(L).context;
+        auto* target = ctx.target.Resolve();
+        if (!target || !target->IsActive() || target->IsDefeated()) lua_pushnil(L);
+        else lua_pushnumber(L, GetDistanceXZ(ctx.body, target->GetPosition()));
+        return 1;
+    }
+    static int Visible(lua_State* L)
+    {
+        const auto& ctx = *Get(L).context;
+        auto* target = ctx.target.Resolve();
+        lua_pushboolean(L, target && target->IsActive() && !target->IsDefeated() && ctx.body.CanSee(*target));
         return 1;
     }
     static int Actions(lua_State* L)
@@ -183,6 +208,7 @@ public:
             lua_pop(L, 1);
         }
         static const luaL_Reg methods[]{{"request", Request}, {"status", Status}, {"cancel", Cancel}, {"param", Param}, {"actions", Actions},
+            {"trait", Trait}, {"distance", Distance}, {"canSee", Visible},
             {"describe", Describe}, {"elapsed", [](lua_State* s) {
                 lua_pushnumber(s, Get(s).context->Elapsed()); return 1;
             }}, {nullptr, nullptr}};

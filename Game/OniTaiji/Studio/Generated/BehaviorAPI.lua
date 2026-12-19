@@ -7,9 +7,11 @@
 ---| "OniTaiji.SelectTarget" # L1 / R1 で対象切替
 ---| "OniTaiji.Slash" # 剣攻撃
 ---| "ToyKit.FaceTarget" # 対象の方向を向く
+---| "ToyKit.Flee" # 対象に背を向けて逃げる
 ---| "ToyKit.Idle" # 待機モーションを再生する
 ---| "ToyKit.Jump" # ジャンプする
 ---| "ToyKit.Move" # 入力で移動する
+---| "ToyKit.Patrol" # 配置した経路を巡回する
 ---| "ToyKit.WalkToOffset" # 配置位置からの相対座標へ歩く (Tick)
 ---@alias ActionResult 'Started'|'Unavailable'|'Rejected'
 ---@class InputState
@@ -38,6 +40,13 @@ function Context:elapsed() end
 ---@param key string
 ---@return number
 function Context:param(key) end
+---@param key string
+---@return number
+function Context:trait(key) end
+---@return number? distanceXZ
+function Context:distance() end
+---@return boolean
+function Context:canSee() end
 ---@return ActionId[]
 function Context:actions() end
 ---@param id ActionId

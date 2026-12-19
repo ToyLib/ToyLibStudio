@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "id": "Noriko",
+  "initial": "Roam",
+  "states": [
+    {
+      "id": "Roam",
+      "behavior": "OniTaiji.Avoid",
+      "implementation": "Lua"
+    },
+    {
+      "id": "Dialogue",
+      "behavior": "OniTaiji.Talk",
+      "implementation": "Lua"
+    }
+  ],
+  "transitions": [
+    {
+      "condition": "ToyKit.Dialogue",
+      "operation": "Push",
+      "from": "Roam",
+      "to": "Dialogue"
+    },
+    {
+      "condition": "ToyKit.DialogueEnded",
+      "operation": "Pop",
+      "from": "Dialogue"
+    }
+  ]
+}
