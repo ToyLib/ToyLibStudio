@@ -188,6 +188,13 @@ Lua ファイルの初期値を変えると、上書きしていない項目に�
 追いかけ始める距離 `followDistance` より小さくする。両者の間が立ち止まって見守る範囲になる。
 `escapeSpeed` と `followSpeed` でそれぞれの速さを調整できる。
 
+### 状態に入るときと抜けるとき
+
+[Watch.lua](../../../Game/OniTaiji/Assets/Scripts/Watch.lua) を選ぶと、初期化時の `onStart` で訪問回数を 0 にし、`onEnter` で 1 回増やす。
+**Lua self** で `visits` を確認できる。状態を抜けると `onExit` が呼ばれる。
+現在の Designer は単一行動のため、対象を近づけたり離したりするだけでは再入場しない。
+[C++ で複数状態を組み立てる例](../agent-state-design.md) では、徘徊から見守りに戻るたびに回数が増える。
+
 ### Lua の動作を調べる
 
 **Test Character** で [ShyNPC.lua](../../../Game/OniTaiji/Assets/Scripts/ShyNPC.lua) を選び、**Close** と **Far** を交互に押す。

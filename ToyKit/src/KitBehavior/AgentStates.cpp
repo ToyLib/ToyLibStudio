@@ -60,6 +60,7 @@ struct AgentStates::Machine
     std::optional<size_t> forced, requested;
     const Rule* pending = nullptr; // rules は構築後に変更しない
     std::deque<AgentTransition> history;
+    std::string error;
 
     Machine(AgentStates& owner, AgentStateBuilder builder) : states(std::move(builder.mStates))
     {
@@ -110,6 +111,13 @@ struct AgentStates::Machine
         const auto* candidate = std::exchange(pending, nullptr);
         const auto current = fsm.GetState();
         auto reserve = [&](size_t to, const std::string& reason) {
+            auto failure = states[to].behavior->PrepareEnter();
+            if (!failure.empty())
+            {
+                error = states[to].id + ": " + failure;
+                return;
+            }
+            error.clear();
             if (history.size() == 64) history.pop_front();
             history.push_back({states[current].id, states[to].id, reason, fsm.GetTimer()});
             fsm.To(to);
@@ -144,6 +152,8 @@ AgentStates::~AgentStates()
 void AgentStates::Start()
 {
     mContext.mHome = mContext.Body().GetPosition();
+    if (mMachine)
+        for (auto& state : mMachine->states) state.behavior->mStateContext = &mContext;
     Ready();
 }
 
@@ -250,6 +260,11 @@ bool AgentStates::Queue(std::string_view id, bool force)
 
 bool AgentStates::RequestState(std::string_view id) { return Queue(id, false); }
 bool AgentStates::ForceState(std::string_view id) { return Queue(id, true); }
+
+std::string_view AgentStates::TransitionError() const
+{
+    return mMachine ? std::string_view(mMachine->error) : std::string_view{};
+}
 
 std::string_view AgentStates::Pending() const
 {

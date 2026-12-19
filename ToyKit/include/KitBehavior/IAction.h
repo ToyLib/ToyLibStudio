@@ -33,6 +33,8 @@ public:
 
     // 更新中に本体を動かすと、直後の遷移条件は移動後の TargetDistance() を参照する。
     virtual void OnUpdate(const ActionContext& ctx, float deltaTime) {}
+    // 外側の Behavior に戻ったときは抽選や目的地を維持し、表示だけを復元する。
+    virtual void OnResume(const ActionContext& ctx) {}
     virtual void OnExit(const ActionContext& ctx) {}
 };
 

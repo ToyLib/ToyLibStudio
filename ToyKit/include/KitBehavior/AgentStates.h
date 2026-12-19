@@ -22,6 +22,7 @@ public:
     const Prefab& Body() const { return mBody; }
     const Vector3& HomePosition() const { return mHome; }
     void SetTarget(TargetHandle target) { mTarget = std::move(target); }
+    TargetHandle TargetRef() const { return mTarget; }
     const Prefab* Target() const;
     std::string_view State() const;
     float Elapsed() const;
@@ -88,6 +89,7 @@ public:
     const AgentContext& Context() const { return mContext; }
     std::string_view Current() const;
     std::string_view Pending() const;
+    std::string_view TransitionError() const;
     float Elapsed() const;
     const std::deque<AgentTransition>& History() const;
     bool RequestState(std::string_view id);

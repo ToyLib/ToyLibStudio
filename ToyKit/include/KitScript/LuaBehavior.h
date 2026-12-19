@@ -62,8 +62,11 @@ public:
 
     void SetParameters(const std::map<std::string, float>& values) { mParameters = values; }
     void SetNPCMotions(int idle, int walk) { mIdleClip = idle; mWalkClip = walk; }
-    void SetTarget(TargetHandle target) { mTarget = target; }
+    void SetTarget(TargetHandle target);
+    std::string PrepareEnter() override;
     void OnStart(Prefab& body) override;
+    void OnEnter(AgentContext& ctx) override;
+    void OnExit(AgentContext& ctx) override;
     void OnUpdate(Prefab& body, float dt) override;
     void OnInput(Prefab& body, const InputState& input) override;
     bool IsReady() const { return mReady; }
@@ -168,6 +171,13 @@ private:
     int mIdleClip = -1, mWalkClip = -1;
     float mSpeed = 0;
     bool mReady = false;
+    bool mPrepared = false;
+    bool mLoadFailed = false;
+    bool mEntered = false;
+    bool mResumeClip = false;
+    bool mReloadPending = false;
+    bool LoadScript();
+    const Prefab* Target() const;
     std::string mAction;
 
     enum class Callback { Start, Input, Update };

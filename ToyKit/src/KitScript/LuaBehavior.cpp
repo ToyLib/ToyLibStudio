@@ -1,4 +1,5 @@
 #include "KitScript/LuaBehavior.h"
+#include "KitBehavior/AgentStates.h"
 #include "KitGameplay/MovementUtil.h"
 #include "KitPrefab/Prefab.h"
 #include "Utils/Log.h"
@@ -162,6 +163,10 @@ const LuaAPIRegistry& LuaBehavior::StandardAPI()
         api.Standard({Kind::Enum, Scope::Player, "Motion", "Motion", motions, {}, {}});
         api.Standard({Kind::Event, Scope::Common, "onStart", "onStart(self)", "初期化時に一度呼ばれる", {},
                       "function onStart(self)\n    self.state = \"Idle\"\nend"});
+        api.Standard({Kind::Event, Scope::Common, "onEnter", "onEnter(self)", "状態への入場時。再入場でも呼ばれる", {},
+                      "function onEnter(self)\n    self.visits = (self.visits or 0) + 1\nend"});
+        api.Standard({Kind::Event, Scope::Common, "onExit", "onExit(self)", "状態を離れるときに呼ばれる", {},
+                      "function onExit(self)\n    self:stop()\nend"});
         api.Standard({Kind::Event, Scope::Common, "onUpdate", "onUpdate(self, dt: number)", "更新ごとに呼ばれる。dt は経過秒数", {},
                       "function onUpdate(self, dt)\n    self:moveForward(2)\nend"});
         api.Standard({Kind::Event, Scope::Player, "onInput", "onInput(self) -> string?", "操作名を返す。nil なら要求なし。未定義時は既定操作", {},
@@ -177,18 +182,61 @@ std::any& LuaContext::EventData()
     return mOwner.mReaction->game;
 }
 
+void LuaBehavior::SetTarget(TargetHandle target)
+{
+    if (auto* ctx = StateContext()) ctx->SetTarget(std::move(target));
+    else mTarget = std::move(target);
+}
+
+const Prefab* LuaBehavior::Target() const
+{
+    if (auto* context = StateContext()) return context->Target();
+    auto* target = mTarget.Resolve();
+    return target && target->IsActive() ? target : nullptr;
+}
+
+bool LuaBehavior::LoadScript()
+{
+    mSelf = 0;
+    if (mPreview) mPreview->sources.clear();
+    mEngine.mPreview = mPreview.get();
+    if (!mEngine.LoadFile(mPath)) return false;
+    if (mIdleClip < 0 && !StateContext()) return true;
+
+    auto* state = mEngine.mState.get();
+    const bool start = lua_getglobal(state, "onStart") == LUA_TFUNCTION;
+    const bool update = lua_getglobal(state, "onUpdate") == LUA_TFUNCTION;
+    const bool enter = lua_getglobal(state, "onEnter") == LUA_TFUNCTION;
+    lua_pop(state, 3);
+    if (start || update || (StateContext() && enter)) return true;
+    mEngine.mError = StateContext() ? "State script requires onStart, onEnter or onUpdate."
+                                    : "NPC script requires onStart(self) or onUpdate(self, dt).";
+    return false;
+}
+
+std::string LuaBehavior::PrepareEnter()
+{
+    // 先にファイルと依存モジュールを読み込む。旧状態の退場前に self や本体には触れない。
+    if (mReady || mPrepared) return {};
+    // 成立し続ける条件で、変更のない壊れたファイルを毎フレーム実行しない。
+    if (mPreview && mLoadFailed && !mPreview->Changed()) return LastError();
+    mPrepared = LoadScript();
+    mLoadFailed = !mPrepared;
+    return mPrepared ? std::string{} : LastError();
+}
+
 void LuaBehavior::OnStart(Prefab& body)
 {
     mAction.clear();
     mReloadError.clear();
-    mSelf = 0;
-    if (mPreview) mPreview->sources.clear();
-    mEngine.mPreview = mPreview.get();
+    mReady = false;
+    mResumeClip = false;
+    mLoadFailed = false;
     mSpeed = 0;
     mBody = body.GetTargetHandle();
     mClip = mIdleClip;
     if (mClip >= 0) body.PlayAnimation(mClip);
-    if (!mEngine.LoadFile(mPath)) return Disable();
+    if (!std::exchange(mPrepared, false) && !LoadScript()) return Disable();
 
     auto* state = mEngine.mState.get();
     // 宣言済みの数値だけを個体ごとに上書きする。削除済みのキーは復活させない。
@@ -212,17 +260,6 @@ void LuaBehavior::OnStart(Prefab& body)
         }
         lua_pop(state, 2);
     }
-    if (mIdleClip >= 0)
-    {
-        const bool start = lua_getglobal(state, "onStart") == LUA_TFUNCTION;
-        const bool update = lua_getglobal(state, "onUpdate") == LUA_TFUNCTION;
-        lua_pop(state, 2);
-        if (!start && !update)
-        {
-            mEngine.mError = "NPC script requires onStart(self) or onUpdate(self, dt).";
-            return Disable();
-        }
-    }
     lua_newtable(state);
     StandardAPI().Install(state, *this);
     lua_newtable(state);
@@ -241,10 +278,35 @@ void LuaBehavior::OnStart(Prefab& body)
     Invoke("onStart", Callback::Start);
 }
 
+void LuaBehavior::OnEnter(AgentContext& ctx)
+{
+    mEntered = true;
+    if (mPrepared) OnStart(ctx.Body()); // 以前失敗して停止した状態への再入場
+    if (std::exchange(mReloadPending, false) && ReloadNPC()) return;
+    if (std::exchange(mResumeClip, false) && mReady && mClip >= 0) ctx.Body().PlayAnimation(mClip);
+    Invoke("onEnter", Callback::Start);
+}
+
+void LuaBehavior::OnExit(AgentContext&)
+{
+    Invoke("onExit", Callback::Start);
+    mEntered = false;
+    mResumeClip = true;
+    mAction.clear();
+    mSpeed = 0;
+    mButtons = {};
+}
+
 bool LuaBehavior::ReloadNPC()
 {
     auto* body = mBody.Resolve();
-    if (!body || !mPreview || mIdleClip < 0) return false;
+    if (!mPreview || (mIdleClip < 0 && !StateContext())) return false;
+    if (StateContext() && !mEntered)
+    {
+        mReloadPending = mReady; // 未初期化・失敗後は PrepareEnter で新しく読む
+        return true;
+    }
+    if (!body) return false;
 
     // Lua のメソッドは this を参照するため、同じ個体で新しい環境を初期化する。
     auto previous = std::move(mEngine);
@@ -253,8 +315,11 @@ bool LuaBehavior::ReloadNPC()
     const auto oldRotation = body->GetRotation();
     const auto oldSpeed = mSpeed;
     const int oldClip = mClip;
+    const auto oldButtons = mButtons;
+    const auto oldAction = mAction;
     mEngine = LuaEngine{};
     OnStart(*body);
+    if (mEntered && mReady) Invoke("onEnter", Callback::Start);
     if (mReady)
     {
         mPreview->log.Append("[Reload] OK");
@@ -267,9 +332,11 @@ bool LuaBehavior::ReloadNPC()
         mSelf = oldSelf;
         mReady = true;
         mSpeed = oldSpeed;
+        mButtons = oldButtons;
+        mAction = oldAction;
         body->SetRotation(oldRotation);
         mClip = oldClip;
-        body->PlayAnimation(oldClip);
+        if (oldClip >= 0) body->PlayAnimation(oldClip);
     }
     return false;
 }
@@ -481,8 +548,8 @@ int LuaBehavior::Down(lua_State* state)
 int LuaBehavior::Distance(lua_State* state)
 {
     auto& self = Current(state);
-    auto* target = self.mTarget.Resolve();
-    if (!target || !target->IsActive()) return 0;
+    auto* target = self.Target();
+    if (!target) return 0;
     lua_pushnumber(state, GetDistanceXZ(*Resolve(state, self.mBody), target->GetPosition()));
     return 1;
 }
@@ -490,8 +557,8 @@ int LuaBehavior::Distance(lua_State* state)
 int LuaBehavior::Face(lua_State* state)
 {
     auto& self = Current(state);
-    auto* target = self.mTarget.Resolve();
-    if (target && target->IsActive())
+    auto* target = self.Target();
+    if (target)
         FaceTowardPointXZ(*Resolve(state, self.mBody), target->GetPosition());
     return 0;
 }

@@ -2,7 +2,7 @@
 
 #include "KitBehavior/ActionDuration.h"
 #include "KitBehavior/IAction.h"
-#include "KitBehavior/IBehavior.h"
+#include "KitBehavior/AgentStates.h"
 #include "KitCore/KitStateMachine.h"
 
 #include <cstdlib>
@@ -33,9 +33,13 @@ public:
     CompositeBehavior& operator=(const CompositeBehavior&) = delete;
 
     // 追跡を解除するときは nullptr を渡す。対象の破棄後も行動側では対象なしとして扱う。
-    void SetTarget(Prefab* target) { mTarget = target ? target->GetTargetHandle() : TargetHandle{}; }
-    void SetTarget(TargetHandle target) { mTarget = std::move(target); }
-    TargetHandle GetTarget() const { return mTarget; }
+    void SetTarget(Prefab* target) { SetTarget(target ? target->GetTargetHandle() : TargetHandle{}); }
+    void SetTarget(TargetHandle target)
+    {
+        if (auto* ctx = StateContext()) ctx->SetTarget(std::move(target));
+        else mTarget = std::move(target);
+    }
+    TargetHandle GetTarget() const { return StateContext() ? StateContext()->TargetRef() : mTarget; }
 
     State GetState() const { return mFSM.GetState(); }
 
@@ -99,7 +103,7 @@ public:
     {
         mBody = &body;
         // 配置済みの座標を、徘徊や帰還の基準として記録する。
-        mHomePosition = body.GetPosition();
+        mHomePosition = StateContext() ? StateContext()->HomePosition() : body.GetPosition();
         assert(mActions.count(mInitial));
         for (const auto& rule : mTransitions)
         {
@@ -121,6 +125,14 @@ public:
                 [this, action] { action->OnExit(Context()); });
         }
         mFSM.Start(mInitial);
+    }
+
+    void OnExit(AgentContext&) override { mPaused = true; }
+
+    void OnEnter(AgentContext&) override
+    {
+        if (std::exchange(mPaused, false))
+            mActions.at(mFSM.GetState()).action->OnResume(Context());
     }
 
     void OnUpdate(Prefab&, float deltaTime) override
@@ -164,7 +176,14 @@ private:
         std::string name;
     };
 
-    ActionContext Context() const { return {*mBody, mTarget.Resolve(), mFSM.GetTimer(), mDuration, mHomePosition}; }
+    ActionContext Context() const
+    {
+        auto* target = GetTarget().Resolve();
+        if (StateContext() && target && !target->IsActive()) target = nullptr;
+        return {*mBody, target, mFSM.GetTimer(), mDuration, mHomePosition};
+    }
+
+    bool mPaused = false;
 
     State mInitial;
     Prefab* mBody { nullptr };

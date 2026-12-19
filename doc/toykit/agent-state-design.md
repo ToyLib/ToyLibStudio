@@ -1,6 +1,6 @@
 # Phase 8　Agent の状態と Behavior を Character Designer で組み立てる
 
-調査基準は `372dc067`。Phase 8.0〜8.1 の C++ 実行基盤を実装済み。Lua の入退場、JSON、Designer 画面は 8.2 以降の設計案。
+調査基準は `372dc067`。Phase 8.0〜8.2 の C++ 実行基盤と Lua の入退場を実装済み。複数状態の JSON と Designer 画面は 8.3 以降の設計案。
 
 ## ゴール
 
@@ -48,6 +48,36 @@ auto agent = std::make_unique<Agent<Character>>(app, placement, std::move(states
 - 遷移の優先順は AddRequiredTransition → ForceState → AddGlobalTransition → RequestState → AddTransition。条件は各群の登録順、明示要求は同種の最後の有効な要求を採用する。必須条件は直前に判定するため Pending の表示に含めない。採用されなかった要求は持ち越さない。通常条件の予約が失効したら、その更新後に再判定する。
 - シーン管理外で生成した Agent は、Body や参照先が有効なうちに `agent->Stop()` を呼ぶ。停止後は更新・入力・衝突を受け付けず、再度 Stop しても再退場しない。デストラクタは購読を解放するが OnExit を実行しない。
 - 実行例と境界条件は [BehaviorTests.cpp](../../tests/ToyKit/BehaviorTests.cpp) の AgentContracts、StateMachineContracts、AgentStateLifecycle、AgentStateRules を参照。
+
+## Phase 8.2　C++ の徘徊と Lua の見守りを切り替える
+
+[Watch.lua](../../Game/OniTaiji/Assets/Scripts/Watch.lua) は、入場回数を `self.visits` に記録する NPC のサンプル。
+[GameplaySmoke.cpp](../../tests/Smoke/GameplaySmoke.cpp) の CheckLuaNPC で、OniTaiji のモデルと組み合わせている。
+以下のコードでは `npc` は NPC の CharacterData、`assets` はゲームの Assets フォルダ、`target` は追跡対象の Prefab。
+
+```cpp
+using namespace toy::kit;
+using namespace toy::kit::character;
+AgentStateBuilder states("Roam");
+states.SetTarget(target.GetTargetHandle());
+states.AddState("Roam", BuildNPCBehavior(npc, Routine::Wander, nullptr));
+auto watch = npc;
+watch.behavior.script = "Scripts/Watch.lua";
+states.AddState("Watch", BuildNPCBehavior(watch, Routine::Lua, nullptr, assets));
+states.AddTransition("Roam", "Watch", [](const AgentContext& ctx) {
+    return ctx.Target() && GetDistanceXZ(ctx.Body(), ctx.Target()->GetPosition()) <= 6;
+}, "near");
+states.AddTransition("Watch", "Roam", [](const AgentContext& ctx) {
+    return !ctx.Target() || GetDistanceXZ(ctx.Body(), ctx.Target()->GetPosition()) > 8;
+}, "far or lost");
+Agent<Character> agent(app, AgentPlacement{Vector3::Zero}, std::move(states), MakeNPCDesc(npc));
+```
+
+- 複数状態では `states.SetTarget` のハンドルを Lua と CompositeBehavior が共有する。単一行動では従来の個別設定を使う。Lua の `onStart` からも対象を参照できる。
+- 入場ごとに `onEnter(self)`、離脱と明示的な Stop で `onExit(self)` を実行する。通常の再入場では `self` を保持する。徘徊に戻ると内部の経過時間と目的地を引き継ぎ、`IAction::OnResume` で表示を復元する。
+- 遷移前の `PrepareEnter` でファイルとトップレベルで読み込む依存モジュールを検査する。読み込めない場合は元の行動を継続し、`States()->TransitionError()` から理由を確認できる。初期状態には戻る先がない。初期化・入場の実行エラーは `LuaBehavior::LastError()` を確認する。
+- プレビューの `ReloadNPC()` は、現在状態なら新しい環境で onStart と onEnter を呼ぶ。失敗時は直前の正常な環境を保持する。離脱中は次の入場まで実行を延期する。処理済みの外部副作用は元に戻らない。
+- Designer から単独で Watch.lua を試すこともできる。状態の組み合わせと遷移条件はこの段階では C++ から設定する。
 
 ## 実装調査と設計への影響
 

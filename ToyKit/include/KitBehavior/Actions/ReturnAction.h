@@ -14,9 +14,14 @@ public:
     ReturnAction(int clip, float blendSec, float speed)
         : mClip(clip), mBlendSec(blendSec), mSpeed(speed) {}
 
-    void OnEnter(const ActionContext& ctx) override
+    void OnResume(const ActionContext& ctx) override
     {
         ctx.body.CrossFadeAnimation(mClip, mBlendSec);
+    }
+
+    void OnEnter(const ActionContext& ctx) override
+    {
+        OnResume(ctx);
     }
 
     void OnUpdate(const ActionContext& ctx, float dt) override

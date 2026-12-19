@@ -212,6 +212,133 @@ void LuaEditing()
     CHECK(keyword && number);
 }
 
+void MixedAgentStates()
+{
+    using namespace toy::kit::character;
+    namespace fs = std::filesystem;
+    namespace designer = character_designer;
+    const auto assets = fs::temp_directory_path() /
+        ("ToyWatch_" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+    CHECK(fs::create_directory(assets));
+    const std::string path = "Scripts/Watch.lua";
+    const std::string watch = R"lua(
+        parameters = { radius = 1 }
+        function onStart(self)
+            self.visits = 0
+            self.exits = 0
+            self.startedWithTarget = self:distanceToTarget() ~= nil
+        end
+        function onEnter(self)
+            self.visits = self.visits + 1
+            self.wide = parameters.radius > 4
+            self:playAnimation(self.idleClip)
+        end
+        function onUpdate(self, dt)
+            self.sees = self:distanceToTarget() ~= nil
+            if self.sees then self:lookAtTarget() end
+        end
+        function onExit(self) self.exits = self.exits + 1 end
+    )lua";
+    toy::Application app;
+    CharacterData c;
+    c.role = CharacterRole::NPC;
+    c.behavior.wanderRadius = 5;
+    c.motions.idle = 0;
+    c.motions.wander = 1;
+    auto target = std::make_unique<Body>(app);
+    auto makeWatch = [&](float radius) {
+        auto script = std::make_unique<LuaBehavior>(assets / path);
+        script->SetNPCMotions(0, 1);
+        script->SetParameters({{"radius", radius}});
+        script->EnablePreview();
+        return script;
+    };
+    AgentStateBuilder states("Roam");
+    states.SetTarget(target->GetTargetHandle());
+    states.AddState("Roam", BuildNPCBehavior(c, Routine::Wander, nullptr));
+    auto script = makeWatch(8);
+    auto* lua = script.get();
+    states.AddState("Watch", std::move(script));
+    states.AddTransition("Watch", "Roam", [](const AgentContext& ctx) { return !ctx.Target(); }, "lost");
+    Agent<Body> agent(&app, AgentPlacement{Vector3(10, 0, 0)}, std::move(states));
+    auto& controller = *agent.States();
+    auto transition = [&](const char* id) {
+        CHECK(controller.RequestState(id));
+        agent.Update(.1f);
+    };
+    auto field = [](const LuaBehavior& behavior, std::string name, std::string value) {
+        const auto fields = behavior.InspectSelf();
+        return std::ranges::find(fields, std::pair(name, value)) != fields.end();
+    };
+
+    agent.Update(2.1f); // 待機終了を予約
+    transition("Watch"); // 未作成。元の Wander にも更新を渡す
+    CHECK(controller.Current() == "Roam" && !controller.TransitionError().empty());
+    CHECK(agent.GetBody().blends.back() == 1);
+    const std::string broken = "function onEnter(";
+    designer::SaveScript(assets, path, broken, nullptr);
+    transition("Watch");
+    CHECK(controller.Current() == "Roam" && controller.History().empty());
+    const auto before = agent.GetBody().GetPosition();
+    designer::SaveScript(assets, path, watch, &broken);
+    transition("Watch");
+    CHECK(controller.Current() == "Watch" && controller.TransitionError().empty());
+    CHECK(field(*lua, "startedWithTarget", "true") && field(*lua, "wide", "true"));
+    CHECK(field(*lua, "visits", "1"));
+
+    AgentStateBuilder separate("Watch");
+    separate.AddState("Watch", makeWatch(2));
+    Agent<Body> other(&app, std::move(separate));
+    auto& second = *dynamic_cast<LuaBehavior*>(other.GetBehavior());
+    CHECK(field(second, "wide", "false") && field(second, "startedWithTarget", "false"));
+
+    target.reset();
+    agent.Update(.1f);
+    CHECK(field(*lua, "sees", "false") && controller.Pending() == "Roam");
+    const auto count = agent.GetBody().blends.size();
+    agent.Update(.1f);
+    CHECK(controller.Current() == "Roam" && field(*lua, "exits", "1"));
+    CHECK(agent.GetBody().blends.size() == count + 1 && agent.GetBody().blends.back() == 1);
+    agent.Update(3.1f);
+    const auto end = agent.GetBody().GetPosition();
+    CHECK(std::abs(GetDistanceXZ(agent.GetBody(), Vector3(10, 0, 0)) - 5) < .001f);
+    CHECK((before.x - 10) * (end.x - 10) + before.z * end.z > 0);
+    CHECK(std::abs((before.x - 10) * end.z - before.z * (end.x - 10)) < .001f);
+
+    controller.Context().SetTarget(other.GetBody().GetTargetHandle());
+    transition("Watch");
+    CHECK(field(*lua, "visits", "2") && field(*lua, "sees", "true"));
+    CHECK(field(second, "visits", "1") && field(second, "exits", "0"));
+    const auto history = controller.History().size();
+    const auto elapsed = controller.Elapsed();
+    const std::string fail = "function onEnter(self) error('entry failed') end";
+    designer::SaveScript(assets, path, fail, &watch);
+    AgentStateBuilder failed("Watch");
+    failed.AddState("Watch", makeWatch(3));
+    Agent<Body> recovering(&app, std::move(failed));
+    auto& stopped = *dynamic_cast<LuaBehavior*>(recovering.GetBehavior());
+    CHECK(!stopped.IsReady() && stopped.LastError().find("entry failed") != std::string::npos);
+    CHECK(!lua->ReloadNPC() && lua->IsReady() && field(*lua, "visits", "2"));
+    CHECK(lua->ReloadError().find("entry failed") != std::string::npos);
+    const std::string fixed = "function onEnter(self) self.fixed = true end";
+    designer::SaveScript(assets, path, fixed, &fail);
+    CHECK(stopped.ReloadNPC() && stopped.IsReady() && field(stopped, "fixed", "true"));
+    recovering.Stop();
+    CHECK(lua->ReloadNPC() && field(*lua, "fixed", "true"));
+    CHECK(controller.History().size() == history && controller.Elapsed() == elapsed);
+    transition("Roam");
+    designer::SaveScript(assets, path, watch, &fixed);
+    CHECK(stopped.ReloadNPC() && stopped.IsReady() && field(stopped, "fixed", "true"));
+    recovering.Stop();
+    CHECK(lua->ReloadNPC() && field(*lua, "fixed", "true"));
+    transition("Watch");
+    CHECK(field(*lua, "visits", "1"));
+    agent.Stop();
+    CHECK(field(*lua, "exits", "1"));
+    other.Stop();
+    fs::remove_all(assets);
+}
+
 void NPCScripts()
 {
     using namespace toy::kit::character;
@@ -495,6 +622,7 @@ void RunCharacterDesignerTests()
     BehaviorDataRoundTrip();
     NPCRoutines();
     LuaEditing();
+    MixedAgentStates();
     NPCScripts();
 }
 } // namespace tests
