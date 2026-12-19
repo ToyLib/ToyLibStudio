@@ -1,6 +1,6 @@
 # Lua Behavior の振り返りと次の開発計画
 
-[Phase 13.5](behavior-13-5.md) まで実装済み。[Studio 版 StarRelay](../../Game/StarRelay/README.md) の v12 キャラクターと外部行動定義を [同一ワークスペースの二つの画面](designers/character.md) で編集できる。次は Phase 14 で OniTaiji を移行する。[Phase 12 までの制作手順と計測結果](behavior-workflow-check.md)は移行前の記録として参照する。
+[Phase 13.5](behavior-13-5.md) まで実装済み。[Studio 版 StarRelay](../../Game/StarRelay/README.md) の v12 キャラクターと外部行動定義を [同一ワークスペースの二つの画面](designers/character.md) で編集できる。[Phase 13.6 と 13.7](behavior-13-6-7.md) を経て Phase 14 で OniTaiji を移行する。[Phase 12 までの制作手順と計測結果](behavior-workflow-check.md)は移行前の記録として参照する。
 
 ## Phase 12 時点の Agent、ステートマシン、Behavior の関係
 
@@ -211,6 +211,10 @@ Character Designer 内で Behavior Designer に切り替える。ゲーム選択
 [詳細設計・コード例・完了条件](behavior-13-5.md)。StarRelay で、Action を一度登録すると両言語から呼べること、同じ State で実装言語を切り替えても要求と結果が一致することを確認する。ゲームをリンクしない編集環境には API 一覧と Lua 補完用ファイルを渡す。
 
 今後の検討項目として、Ingame エディタから実行中のシーンに Action を要求し、磁石などシーン固有の効果と消費を確認できる方法を検討する。単体プレビューには代替のゲーム処理を置かない。
+
+## Phase 13.6・13.7
+
+[制作体験と継続 Action の詳細設計](behavior-13-6-7.md)。グラフ、Lua 補完、単体デバッグ、巡回の制作検証を先に行い、次に継続・完了・中断・競合管理を扱う。
 
 ## Phase 14　OniTaiji の移行
 
