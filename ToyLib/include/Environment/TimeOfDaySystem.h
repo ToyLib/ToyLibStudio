@@ -83,8 +83,8 @@ public:
     int GetHour()   const { return mTime.hour;   }
     int GetMinute() const { return mTime.minute; }
 
-    // 秒の getter（typo: GetSccond → 正しくは GetSecond にしたいが本体は未変更）
-    int GetSccond() const { return mTime.second; }
+    float GetSecond() const { return mTime.second; }
+
     
     
 private:

@@ -27,6 +27,14 @@ struct TestProjectile : Projectile
 void CheckSkyAndWeather(toy::Application& app)
 {
     toy::Actor actor(&app);
+    auto* env = app.GetEnvironmentSystem();
+    CHECK(!env->Active());
+    auto lights = app.GetRenderer()->GetLightingManager();
+    const auto ambient = lights->GetAmbientColor();
+    env->SetWeather(toy::WeatherType::RAIN, .5f);
+    CHECK(env->State().overlay.rain == .2f && env->EffectSeconds() == 0);
+    env->Clear();
+    CHECK(!env->Active() && lights->GetAmbientColor() == ambient);
     auto* sky = actor.CreateComponent<toy::SpaceDomeComponent>();
     toy::RenderQueue queue;
     sky->GatherRenderItems(queue);

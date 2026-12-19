@@ -45,6 +45,7 @@ public:
     class AssetManager*    GetAssetManager()    const { return mAssetManager.get(); }
     class AudioSystem*      GetAudioSystem()      const { return mAudioSystem.get(); }
     class InputSystem*     GetInputSystem()     const { return mInputSys.get(); }
+    class EnvironmentSystem* GetEnvironmentSystem() const { return mEnvironment.get(); }
     class TimeOfDaySystem* GetTimeOfDaySystem() const { return mTimeOfDaySys.get(); }
     class CameraManager*   GetCameraManager()   const { return mCameraManager.get(); }
     void SetNameBoardDistance(const struct NameBoardDistance* distance) { mNameBoardDistance = distance; }
@@ -155,6 +156,7 @@ private:
     std::unique_ptr<class PhysWorld>       mPhysWorld;
     std::unique_ptr<class AssetManager>    mAssetManager;
     std::unique_ptr<class AudioSystem>      mAudioSystem;
+    std::unique_ptr<class EnvironmentSystem> mEnvironment;
     std::unique_ptr<class TimeOfDaySystem> mTimeOfDaySys;
     std::unique_ptr<class CameraManager>   mCameraManager;
     // UIScreen のデストラクタから参照されるため、mActorManager より先に宣言する（後に破棄される）

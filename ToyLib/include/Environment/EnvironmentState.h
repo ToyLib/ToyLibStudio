@@ -4,12 +4,22 @@
 #include "Render/LightingManager.h"
 
 namespace toy {
+// 星の密度・明るさと星雲の強さを調整する。rotationSpeed は背景の角速度（ラジアン毎秒）。
+struct SpaceDomeSettings
+{
+    float starDensity    { 0.8f };
+    float starBrightness { 1.2f };
+    float nebulaStrength { 0.5f };
+    float rotationSpeed  { 0.01f }; // radians per second
+};
+
 enum class SkyMode { None, Weather, Space };
 enum class LightingMode { Manual, Automatic };
 
 struct EnvironmentSettings
 {
     SkyMode sky = SkyMode::Weather;
+    SpaceDomeSettings space;
     struct Weather
     {
         WeatherType type = WeatherType::CLEAR;
