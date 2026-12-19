@@ -8,6 +8,26 @@ namespace fs = std::filesystem;
 
 int main()
 {
+    {
+        auto usage = ScanActions(R"lua(-- ctx:request("Ignored")
+local note = [[ctx:request('Text')]]
+--[[
+-- @action Comment
+]]
+ctx : request ( -- a
+    'ToyKit.Idle')
+ctx:request("ToyKit.Idle")
+ctx:request("ToyKit.Move", input)
+ctx:request(name)
+ctx:request("ToyKit." .. suffix)
+-- @action ToyKit.Jump
+)lua");
+        CHECK(usage.ids == std::vector<std::string>({"ToyKit.Idle", "ToyKit.Move", "ToyKit.Jump"}));
+        CHECK(usage.annotated && usage.dynamicLines == std::vector<int>({10, 11}));
+        CHECK(usage.literals.size() == 3 && usage.literals.front().line == 7);
+        CHECK(ScanActions("ctx:request('Unfinished").ids.empty());
+        CHECK(ScanActions("ctx:request('Removed' .. name)").ids.empty());
+    }
     BehaviorIndex oni;
     oni.Refresh(Project{"Game/OniTaiji"});
     CHECK(oni.issues.empty());

@@ -12,7 +12,7 @@ namespace character_designer {
 struct LuaSource
 {
     enum class Kind { Plain, Keyword, Literal, Number, String, Comment, Function, Self };
-    struct Span { size_t begin, end; Kind kind; };
+    struct Span { size_t begin, end; Kind kind; bool continuation = false; };
     struct Line { size_t offset; std::vector<Span> spans; };
     std::vector<Line> lines;
     std::string error;
@@ -98,6 +98,7 @@ struct LuaSource
             }
 
             // 複数行コメントと長い文字列も表示行単位で切り出す。
+            const auto tokenStart = start;
             for (size_t j = start; j <= i; ++j)
             {
                 if (j < i && text[j] != '\n') continue;
@@ -105,7 +106,7 @@ struct LuaSource
                 if (j > start)
                 {
                     if (!spans.empty() && spans.back().kind == kind) spans.back().end = j;
-                    else spans.push_back({start, j, kind});
+                    else spans.push_back({start, j, kind, start != tokenStart});
                 }
                 if (j < i) lines.push_back({j + 1, {}});
                 start = j + 1;

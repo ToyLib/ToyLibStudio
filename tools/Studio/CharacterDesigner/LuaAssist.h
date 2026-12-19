@@ -22,30 +22,99 @@ struct ActionLiteral
     }
 };
 
-inline std::vector<ActionLiteral> ActionLiterals(std::string_view text, const LuaSource& source)
+struct ActionUsage
 {
-    std::vector<ActionLiteral> result;
-    int line = 0;
+    std::vector<ActionLiteral> literals;
+    std::vector<std::string> ids;
+    std::vector<int> dynamicLines;
+    bool annotated = false;
+
+    void Include(std::string_view id)
+    {
+        if (std::ranges::find(ids, id) == ids.end()) ids.emplace_back(id);
+    }
+};
+
+// Keep incomplete literals for completion. Only a complete first argument is a dependency.
+inline ActionUsage ScanActions(std::string_view text, const LuaSource& source)
+{
+    ActionUsage result;
+    enum class Stage { Code, Colon, Request, Argument, Delimiter };
+    Stage stage = Stage::Code;
+    int line = 0, call = 0;
+    ActionLiteral literal{};
     for (const auto& row : source.lines)
     {
         ++line;
         for (const auto& span : row.spans)
         {
-            if (span.kind != LuaSource::Kind::String) continue;
-            const auto quote = text[span.begin];
-            if (quote != '"' && quote != '\'') continue;
-            auto prefix = text.substr(row.offset, span.begin - row.offset);
-            while (!prefix.empty() && (prefix.back() == ' ' || prefix.back() == '\t')) prefix.remove_suffix(1);
-            if (!prefix.ends_with(":request(")) continue;
-            bool closed = span.end > span.begin + 1 && text[span.end - 1] == quote;
-            if (closed)
+            auto part = text.substr(span.begin, span.end - span.begin);
+            if (span.kind == LuaSource::Kind::Comment)
             {
-                auto next = text.find_first_not_of(" \t", span.end);
-                if (next != text.npos && text[next] == '.') continue; // computed ID
+                constexpr std::string_view prefix = "-- @action ";
+                if (!span.continuation && part.starts_with(prefix))
+                {
+                    auto id = part.substr(prefix.size());
+                    id = id.substr(0, id.find_first_of(" \t\r"));
+                    if (!id.empty())
+                    {
+                        result.Include(id);
+                        result.annotated = true;
+                    }
+                }
+                continue;
             }
-            result.push_back({span.begin + 1, span.end - size_t(closed), line, closed});
+            const bool string = span.kind == LuaSource::Kind::String;
+            for (size_t i = 0; i < part.size(); ++i)
+            {
+                const char c = part[i];
+                if (!string && std::string_view(" \t\r\v\f").find(c) != text.npos) continue;
+                if (stage == Stage::Delimiter)
+                {
+                    if (!string && (c == ',' || c == ')'))
+                    {
+                        result.literals.push_back(literal);
+                        result.Include(text.substr(literal.begin, literal.end - literal.begin));
+                    }
+                    else result.dynamicLines.push_back(call);
+                }
+                if (stage == Stage::Argument)
+                {
+                    if (string && !span.continuation && (c == '"' || c == '\'') && part.find('\\') == part.npos)
+                    {
+                        const bool closed = part.size() > 1 && part.back() == c;
+                        literal = {span.begin + 1, span.end - size_t(closed), line, closed};
+                        if (!closed) result.literals.push_back(literal);
+                        stage = closed ? Stage::Delimiter : Stage::Code;
+                        break;
+                    }
+                    result.dynamicLines.push_back(call);
+                }
+                if (string) { stage = Stage::Code; break; }
+                if (stage == Stage::Colon && part.substr(i).starts_with("request"))
+                {
+                    i += std::string_view("request").size() - 1;
+                    stage = Stage::Request;
+                }
+                else if (stage == Stage::Request && c == '(') stage = Stage::Argument;
+                else if (c == ':') { stage = Stage::Colon; call = line; }
+                else stage = Stage::Code;
+            }
         }
     }
+    if (stage == Stage::Delimiter) result.literals.push_back(literal);
     return result;
+}
+
+inline ActionUsage ScanActions(std::string_view text)
+{
+    LuaSource source;
+    source.Highlight(text);
+    return ScanActions(text, source);
+}
+
+inline std::vector<ActionLiteral> ActionLiterals(std::string_view text, const LuaSource& source)
+{
+    return ScanActions(text, source).literals;
 }
 }
