@@ -74,28 +74,19 @@ ActionResult ActionController::Request(Character& body, const ActionRequest& req
     return it->second(body, request) ? ActionResult::Started : ActionResult::Rejected;
 }
 
-CharacterRuntime::CharacterRuntime(Application* app, const character::CharacterData& data,
-                                   const AgentPlacement& placement, Prefab* target, Registry registry)
-    : body(app, data.role == character::CharacterRole::Player ? character::MakePlayerDesc(data)
-                                                             : character::MakeNPCDesc(data)),
-      context{body, target ? target->GetTargetHandle() : TargetHandle{}, controller}
+void Registry::Standard(const character::CharacterData& data)
 {
-    body.SetPosition(placement.position);
-    body.SetRotation(placement.rotation);
-    if (placement.scale) body.SetScale(*placement.scale);
     if (data.role == character::CharacterRole::Player)
     {
         const auto motions = data.player.motions;
-        body.PlayAnimation(motions.idle);
-        body.UseBehaviorMovement();
-        registry.actions.emplace("ToyKit.Move", [motions](Character& actor, const ActionRequest& request) {
+        actions.emplace("ToyKit.Move", [motions](Character& actor, const ActionRequest& request) {
             if (!request.input || actor.IsPlayingAnimationOnce()) return false;
             actor.ApplyMovementInput(*request.input);
             actor.PlayAnimation(actor.GetVerticalVelocity() != 0.f ? motions.jump :
                                 actor.IsMoving() ? motions.run : motions.idle);
             return true;
         });
-        registry.actions.emplace("ToyKit.Jump", [motions](Character& actor, const ActionRequest&) {
+        actions.emplace("ToyKit.Jump", [motions](Character& actor, const ActionRequest&) {
             if (actor.GetVerticalVelocity() != 0.f || actor.IsPlayingAnimationOnce()) return false;
             actor.Jump();
             actor.PlayAnimation(motions.jump);
@@ -103,11 +94,11 @@ CharacterRuntime::CharacterRuntime(Application* app, const character::CharacterD
         });
     }
     const int idle = data.role == character::CharacterRole::Player ? data.player.motions.idle : data.motions.idle;
-    registry.actions.emplace("ToyKit.Idle", [idle](Character& actor, const ActionRequest&) {
+    actions.emplace("ToyKit.Idle", [idle](Character& actor, const ActionRequest&) {
         actor.PlayAnimation(idle);
         return true;
     });
-    registry.actions.emplace("ToyKit.FaceTarget", [](Character& actor, const ActionRequest& request) {
+    actions.emplace("ToyKit.FaceTarget", [](Character& actor, const ActionRequest& request) {
         if (!request.target || !request.target->IsActive()) return false;
         FaceTowardPointXZ(actor, request.target->GetPosition());
         return true;
@@ -119,53 +110,47 @@ CharacterRuntime::CharacterRuntime(Application* app, const character::CharacterD
             if (phase == Phase::Enter || phase == Phase::Resume) ctx.Request("ToyKit.Idle");
         }
     };
-    registry.behaviors.emplace("ToyKit.Idle", Registry::Entry{{"ToyKit.Idle"}, [] {
+    behaviors.emplace("ToyKit.Idle", Registry::Entry{{"ToyKit.Idle"}, [](const auto&) {
         return std::make_unique<IdleBehavior>();
     }});
+}
+
+CharacterRuntime::CharacterRuntime(Application* app, const character::CharacterData& data,
+                                   const AgentPlacement& placement, Prefab* target, Registry registry, const BehaviorDefinition* draft)
+    : body(app, data.role == character::CharacterRole::Player ? character::MakePlayerDesc(data)
+                                                             : character::MakeNPCDesc(data)),
+      context{body, target ? target->GetTargetHandle() : TargetHandle{}, controller}
+{
+    body.SetPosition(placement.position);
+    body.SetRotation(placement.rotation);
+    if (placement.scale) body.SetScale(*placement.scale);
+    registry.Standard(data);
+    if (data.role == character::CharacterRole::Player)
+    {
+        body.PlayAnimation(data.player.motions.idle);
+        body.UseBehaviorMovement();
+    }
     const auto path = app->GetAssetManager()->ResolvePath(toy::Mount::Studio,
         "Behaviors/" + data.behaviorId + ".json");
     try
     {
-        std::ifstream file(path);
-        using Json = nlohmann::json;
-        const auto root = Json::parse(file);
-        if (root.at("version") != 1 || root.at("id") != data.behaviorId)
-            throw std::runtime_error("Invalid behavior ID or version");
-        for (const auto& id : data.actions)
-        {
-            if (!registry.actions.contains(id)) throw std::runtime_error("Unknown action " + id);
-            controller.actions.emplace(id, registry.actions.at(id));
-        }
+        BehaviorDefinition loaded;
+        if (!draft) loaded = ReadDefinition(path);
+        const auto& definition = draft ? *draft : loaded;
+        registry.Validate(data, definition);
+        for (const auto& id : data.actions) controller.actions.emplace(id, registry.actions.at(id));
         std::set<std::string> ids;
-        for (const auto& row : root.at("states").get_ref<const Json::array_t&>())
+        for (const auto& row : definition.states)
         {
-            auto id = row.at("id").get<std::string>();
-            auto name = row.at("behavior").get<std::string>();
-            if (!StudioPaths::ValidId(id) || !ids.insert(id).second)
-                throw std::runtime_error("Invalid or duplicate state " + id);
-            if (!registry.behaviors.contains(name)) throw std::runtime_error("Unknown behavior " + name);
-            const auto& spec = registry.behaviors.at(name);
-            for (const auto& action : spec.requiredActions)
-                if (!controller.actions.contains(action)) throw std::runtime_error(id + ": missing action " + action);
-            auto behavior = spec.create();
-            if (!behavior) throw std::runtime_error("Cannot create " + name);
-            if (auto error = behavior->PrepareEnter(); !error.empty()) throw std::runtime_error(id + ": " + error);
-            behaviors.emplace(id, std::move(behavior));
+            ids.insert(row.id);
+            auto behavior = registry.behaviors.at(row.behavior).create(row.parameters);
+            if (!behavior) throw std::runtime_error("Cannot create " + row.behavior);
+            if (auto error = behavior->PrepareEnter(); !error.empty()) throw std::runtime_error(row.id + ": " + error);
+            behaviors.emplace(row.id, std::move(behavior));
         }
-        const std::map<std::string, Operation> operations{{"Change", Operation::Change}, {"Push", Operation::Push},
-                                                          {"Pop", Operation::Pop}, {"Reset", Operation::Reset}};
-        for (const auto& row : root.at("transitions").get_ref<const Json::array_t&>())
-        {
-            auto from = row.at("from").get<std::string>();
-            auto to = row.value("to", std::string{});
-            auto condition = row.at("condition").get<std::string>();
-            auto op = operations.at(row.value("operation", "Change"));
-            if ((from != "*" && !ids.contains(from)) || (op == Operation::Pop ? !to.empty() : !ids.contains(to)))
-                throw std::runtime_error("Invalid transition " + from + " -> " + to);
-            if (!registry.conditions.contains(condition)) throw std::runtime_error("Unknown condition " + condition);
-            agent.rules.push_back({from, registry.conditions.at(condition), {op, to}});
-        }
-        machine.Start(root.at("initial").get<std::string>(), std::move(ids), [this](const auto& id, Phase phase) {
+        for (const auto& row : definition.transitions)
+            agent.rules.push_back({row.from, registry.conditions.at(row.condition), {row.operation, row.to}});
+        machine.Start(definition.initial, std::move(ids), [this](const auto& id, Phase phase) {
             context.elapsed = machine.Elapsed();
             behaviors.at(id)->Lifecycle(context, phase);
         });

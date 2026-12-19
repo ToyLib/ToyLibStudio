@@ -10,6 +10,16 @@ namespace {
 using namespace toy::kit;
 using namespace toy::kit::character;
 
+class CourierBehavior final : public runtime::Behavior
+{
+    void Input(runtime::Context& ctx, const toy::InputState& input) override
+    {
+        ctx.Request("ToyKit.Move", &input);
+        if (input.Pressed(toy::Button::A)) ctx.Request("ToyKit.Jump");
+        if (input.Pressed(toy::Button::Y)) ctx.Request("StarRelay.Magnet");
+    }
+};
+
 struct WelcomeRequest
 {
     float seconds = 0;
@@ -33,8 +43,8 @@ LuaAPIRegistry WelcomeAPI()
 class WelcomeBehavior final : public runtime::Behavior
 {
 public:
-    explicit WelcomeBehavior(const std::filesystem::path& assets)
-        : script(assets / WelcomeScript, WelcomeAPI()) {}
+    WelcomeBehavior(const std::filesystem::path& assets, float scale)
+        : script(assets / WelcomeScript, WelcomeAPI()), watchScale(scale) {}
 
     std::string PrepareEnter() override { return script.PrepareEnter(); }
 
@@ -51,20 +61,28 @@ public:
 
     void Tick(runtime::Context& ctx, float) override
     {
-        if (ctx.elapsed < seconds) ctx.Request("ToyKit.FaceTarget");
+        if (ctx.elapsed < seconds * watchScale) ctx.Request("ToyKit.FaceTarget");
     }
 private:
     LuaBehavior script;
+    float watchScale;
     float seconds = 0;
 };
 
-const bool published = [] { WelcomeAPI().Publish("StarRelay"); return true; }();
+const bool published = [] {
+    runtime::Registry::Publish("StarRelay", RegisterDelivery);
+    WelcomeAPI().Publish("StarRelay"); return true; }();
 } // namespace
 
 void RegisterDelivery(toy::kit::runtime::Registry& registry, const std::filesystem::path& assets)
 {
+    registry.actions.emplace("StarRelay.Magnet", [](Character&, const runtime::ActionRequest&) { return false; });
+    registry.behaviors.emplace("StarRelay.Courier", runtime::Registry::Entry{
+        {"ToyKit.Move", "ToyKit.Jump", "StarRelay.Magnet"}, [](const auto&) { return std::make_unique<CourierBehavior>(); }});
     registry.behaviors.emplace("StarRelay.Welcome", runtime::Registry::Entry{
-        {"ToyKit.Idle", "ToyKit.FaceTarget"}, [assets] { return std::make_unique<WelcomeBehavior>(assets); }});
+        {"ToyKit.Idle", "ToyKit.FaceTarget"}, [assets](const auto& args) {
+            return std::make_unique<WelcomeBehavior>(assets, args.contains("watchScale") ? args.at("watchScale") : 1.f);
+        }, WelcomeScript, {{"watchScale", 1.f}}});
     registry.conditions.emplace("StarRelay.InDeliveryRange", [](const runtime::Observation& info) {
         return info.target && info.target->IsActive() &&
                NearXZ(info.body.GetPosition(), info.target->GetPosition(), DeliveryRadius);

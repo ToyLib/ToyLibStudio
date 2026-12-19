@@ -1,3 +1,5 @@
+#include "../../Game/StarRelay/Scenes/RunScene.h"
+#include "KitCharacter/CharacterRuntime.h"
 #include "TestSupport.h"
 #include "TestBody.h"
 #include "../../Game/StarRelay/Scenes/SceneChecks.h"
@@ -20,29 +22,28 @@ void DeliveryRegistration()
     const auto game = std::filesystem::path(__FILE__).parent_path().parent_path().parent_path() / "Game/StarRelay";
     const auto master = ReadCharacter(game / "Studio/Characters/Master.json");
     const auto assets = game / "Assets";
-    const auto& registry = CharacterStateRegistry::ForAssets(assets);
-    CHECK(ValidateCharacterStates(master, assets, registry).empty());
+    const auto registry = runtime::Registry::ForProject(game, master);
+    const auto definition = runtime::ReadDefinition(game / "Studio/Behaviors/Receptionist.json");
+    registry.Validate(master, definition);
     const auto& api = LuaAPIRegistry::Published("StarRelay");
     CHECK(std::ranges::any_of(api, [](const auto& item) {
         return item.name == "watchCourier" && item.event == "onWelcome" &&
             item.AvailableIn(LuaAPIRegistry::Scope::Notify) && !item.AvailableIn(LuaAPIRegistry::Scope::Player);
     }));
-    CHECK(!CharacterStateRegistry::ForAssets(assets, CharacterRole::Player).behaviors.Entries().contains("StarRelay.Welcome"));
-
-    // 登録漏れを一つずつ再現し、作者が修正する ID を確認する。
-    CharacterStateRegistry missing;
+    auto missing = registry;
     auto rejects = [&](const std::string& id) {
-        try { ValidateCharacterStates(master, assets, missing); }
+        try { missing.Validate(master, definition); }
         catch (const std::invalid_argument& e) { return std::string(e.what()).find(id) != std::string::npos; }
         return false;
     };
+    missing.behaviors.erase("StarRelay.Welcome");
     CHECK(rejects("StarRelay.Welcome"));
-    missing.behaviors.Add("StarRelay.Welcome", registry.behaviors.Get("StarRelay.Welcome"));
+    missing = registry;
+    missing.conditions.erase("StarRelay.InDeliveryRange");
     CHECK(rejects("StarRelay.InDeliveryRange"));
-
-    const auto& welcome = registry.behaviors.Get("StarRelay.Welcome");
-    auto withoutFiles = welcome.create(master, master.behavior.machine->states.at(1), game / "MissingAssets");
-    CHECK(withoutFiles->PrepareEnter().find("Welcome.lua") != std::string::npos);
+    runtime::Registry noFiles;
+    game_entry::StarRelay::RegisterDelivery(noFiles, game / "MissingAssets");
+    CHECK(noFiles.behaviors.at("StarRelay.Welcome").create({})->PrepareEnter().find("Welcome.lua") != std::string::npos);
 
     // ゲーム API を渡さない環境では同じファイルでも呼び出せない。
     toy::Application app;

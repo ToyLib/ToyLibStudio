@@ -2,6 +2,7 @@
 
 #include "KitCharacter/CharacterFile.h"
 #include "Common/Project.h"
+#include "KitCharacter/CharacterRuntime.h"
 
 #include <vector>
 #include <map>
@@ -17,6 +18,18 @@ std::string CharacterCpp(const CharacterData& character, bool includeDefaults = 
 using studio::Project;
 using studio::Utf8;
 using studio::FindGames;
+
+namespace rt = toy::kit::runtime;
+struct BehaviorIndex
+{
+    std::map<std::string, rt::BehaviorDefinition> definitions;
+    std::map<std::string, CharacterData> characters;
+    std::map<std::string, std::vector<std::string>> users;
+    std::vector<std::string> issues;
+    void Refresh(const Project& project);
+    void Validate(const Project& project, const CharacterData& c, const rt::BehaviorDefinition& d) const;
+    void Save(const Project& project, const rt::BehaviorDefinition& d, bool overwrite);
+};
 
 struct CharacterEntry
 {

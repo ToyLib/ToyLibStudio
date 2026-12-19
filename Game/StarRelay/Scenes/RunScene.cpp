@@ -161,23 +161,8 @@ void RunScene::ProcessInput(const toy::InputState& input)
     IScene::ProcessInput(input);
 }
 
-namespace {
-class CourierBehavior final : public runtime::Behavior
-{
-    void Input(runtime::Context& ctx, const toy::InputState& input) override
-    {
-        ctx.Request("ToyKit.Move", &input);
-        if (input.Pressed(toy::Button::A)) ctx.Request("ToyKit.Jump");
-        if (input.Pressed(toy::Button::Y)) ctx.Request("StarRelay.Magnet");
-    }
-};
-}
-
 void RunScene::ConfigureRuntime(runtime::Registry& registry)
 {
-    RegisterDelivery(registry, GetApp()->GetAssetManager()->ResolvePath(toy::Mount::Assets, {}));
-    registry.behaviors.emplace("StarRelay.Courier", runtime::Registry::Entry{
-        {"ToyKit.Move", "ToyKit.Jump", "StarRelay.Magnet"}, [] { return std::make_unique<CourierBehavior>(); }});
     registry.actions.emplace("StarRelay.Magnet", [this](Character&, const runtime::ActionRequest&) {
         if (round.Finished() || !pulseCooldown.IsReady()) return false;
         round.Start();
@@ -186,6 +171,7 @@ void RunScene::ConfigureRuntime(runtime::Registry& registry)
         PlaySE(GetApp(), toy::Mount::ToyKit, PulseSound, {.volume = .5f});
         return true;
     });
+    RegisterDelivery(registry, GetApp()->GetAssetManager()->ResolvePath(toy::Mount::Assets, {}));
 }
 
 void RunScene::UpdateGoal(toy::TextSpriteComponent& goal) const

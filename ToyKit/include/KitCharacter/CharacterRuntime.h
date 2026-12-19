@@ -93,13 +93,36 @@ public:
     virtual void Tick(Context&, float) {}
 };
 
+struct BehaviorDefinition
+{
+    struct Link
+    {
+        std::string from, to, condition;
+        Operation operation = Operation::Change;
+    };
+    std::string id, initial;
+    std::vector<character::BehaviorStateData> states;
+    std::vector<Link> transitions;
+};
+
+BehaviorDefinition ReadDefinition(const std::filesystem::path& file);
+std::string DefinitionJson(const BehaviorDefinition& definition);
+void WriteDefinition(const std::filesystem::path& directory, const BehaviorDefinition& definition, bool overwrite);
+
 struct Registry
 {
     struct Entry
     {
         std::vector<std::string> requiredActions;
-        std::function<std::unique_ptr<Behavior>()> create;
+        std::function<std::unique_ptr<Behavior>(const character::BehaviorArgs&)> create;
+        std::string script{};
+        character::BehaviorArgs defaults{};
     };
+    using Install = std::function<void(Registry&, const std::filesystem::path&)>;
+    static void Publish(std::string game, Install install);
+    static Registry ForProject(const std::filesystem::path& game, const character::CharacterData& data);
+    void Standard(const character::CharacterData& data);
+    void Validate(const character::CharacterData& data, const BehaviorDefinition& definition) const;
     std::map<std::string, Entry> behaviors;
     std::map<std::string, Condition> conditions;
     std::map<std::string, Action> actions;
@@ -109,7 +132,7 @@ class CharacterRuntime final : public IAgent
 {
 public:
     CharacterRuntime(Application* app, const character::CharacterData& data, const AgentPlacement& placement,
-                     Prefab* target, Registry registry);
+                     Prefab* target, Registry registry, const BehaviorDefinition* draft = nullptr);
     ~CharacterRuntime() override { Stop(); }
     void Update(float dt) override;
     void ProcessInput(const InputState&) override;
