@@ -2,6 +2,7 @@
 #include "KitStudio/StudioPaths.h"
 #include "Utils/JsonHelper.h"
 #include <fstream>
+#include "Utils/Log.h"
 #include "Input/InputSystem.h"
 #include "KitGameplay/MovementUtil.h"
 #include <algorithm>
@@ -195,6 +196,8 @@ CharacterRuntime::CharacterRuntime(Application* app, const character::CharacterD
         std::set<std::string> ids;
         for (const auto& row : definition.states)
         {
+            if (row.behavior == "ToyKit.Preset.Patrol" && !registry.services.contains("Patrol"))
+                toy::LogWarn("Patrol: %s/%s has no route, using Idle", actorId.c_str(), row.id.c_str());
             ids.insert(row.id);
             const auto& spec = registry.behaviors.at(row.behavior);
             auto& binding = bindings[row.id];

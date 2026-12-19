@@ -18,25 +18,38 @@
 6. **Runtime Preview** では上面図をクリックするか Target XZ を調整する。Target present で標的を外せる。Pause 中は Step で 1 フレーム進む。Manual Transition は次の更新に遷移を要求する。Reason、Resume、履歴と Recent actions を確認する。
 7. 定義から起動したテストでは **Edit Lua / selected state** と **Reload Lua** も使える。構文や依存モジュールの読み込みに失敗したときは修正して再読込する。割り込み中は Pop で復帰してから再読込する。再読込は状態の時計を保ち、Lua の内部変数を作り直す。
 
+### プリセットを試す
+
+左の **States** で状態を選び、右の **Preset** から候補を選択する。幅が狭い場合は上下に並ぶ。種類のボタンだけでは割り当ては変わらない。候補の確定で元の State の設定差分が消える。**Reset** で項目ごとに標準値に戻せる。**View source (read only)** では [標準 Lua](../../../ToyKit/Assets/Behaviors) の実装を読める。
+
+| 作品 / キャラクター / State | 選ぶプリセット | Test draft で確認すること |
+|---|---|---|
+| StarRelay / Master / Waiting | ToyKit.Preset.Idle | 標的が遠い間は待機。遷移条件はそのまま |
+| OniTaiji / Cactoro / Patrol | ToyKit.Preset.Wander | 標的を外して移動半径と待機・歩行時間の変化を確認 |
+| OniTaiji / Master / Roam | ToyKit.Preset.Patrol | 仮の2地点を往復。本編では Layout の巡回グループを使用し、未指定なら待機 |
+| OniTaiji / Ninja / Follow | ToyKit.Preset.FollowLeader | 開始 3 m、停止 1 m に設定し、Leader XZ を変更。合流・離脱距離はキャラクター側で設定 |
+
+試すだけなら **Save State Graph** を押さず、テスト終了後に **Discard / Reload** で戻す。移行中の既存グラフには複数のキャラクターが使うものがある。保存前に参照元を確認する。**Transitions** は選択状態と全状態共通の規則を表示する。**All transitions** で全体の評価順を確認し **Up** で変更する。
+
 ### C++ と Lua の切り替え
 
-States の **Implementation** で実装を選ぶ。Toby の Field は C++、Master の Greeting は Lua が初期値。選択後 **Test draft** で試し、**Save State Graph** で共有先に反映する。言語を切り替えても Action の実装と Agent の遷移ルールは変わらない。
+States で対象を選び、右ペインの **C++** または **Lua** から実装を選ぶ。Toby の Field は C++、Master の Greeting は Lua が初期値。選択後 **Test draft** で試し、**Save State Graph** で共有先に反映する。言語を切り替えても Action の実装と Agent の遷移ルールは変わらない。
 
-新しい振る舞いは **States → New Lua Behavior** で Name と Required Actions を選び **Create and assign to selected state** を押す。Lua ファイルと宣言はこの時点で作成される。必要な Action は Character Designer でも装備する。Lua タブで編集し、Save Lua と Save State Graph でそれぞれ保存する。再ビルドは不要。
+新しい振る舞いは **Lua → New Lua Behavior** で Name と Required Actions を選び **Create and assign to selected state** を押す。Lua ファイルと宣言はこの時点で作成される。必要な Action は Character Designer でも装備する。右ペインで編集し、Save Lua と Save State Graph でそれぞれ保存する。再ビルドは不要。
 
 [生成ファイルと更新手順](../../../Game/StarRelay/README.md)も参照。未リンク時はゲームの C++ 実装を実行できない。ゲーム固有のサービスを使う Action は本編で確認する。
 
 ### Master で巡回を試す（Phase 13.6）
 
 1. StarRelay の Master を選び、Parameters の **State Graph** を ReceptionistPatrol に変更する。既定の Receptionist に戻すには試行後に選び直す。キャラクターを保存しなければ本編の割り当ては変わらない。
-2. **Behavior Designer → States** でノードをクリックする。Patrol の distance は X 方向の移動距離、speed は毎秒の速さ、delay は滞在秒数。Graph view を外すと一覧表示になる。
+2. **Behavior Designer → States** で Patrol を選ぶ。Patrol の distance は X 方向の移動距離、speed は毎秒の速さ、delay は滞在秒数。Graph view で全体図も表示できる。
 3. **Test draft** で標的を遠くに置く。Waiting で 3 秒待ち、Patrol で 4 秒間往復する。標的が水平距離 3.5 以内に入れば Greeting に切り替わり、4 を超えると Waiting に戻る。Live State Graph で現在地と直前の経路を確認する。
 4. **Auto Agent** を外すと自動判定だけが止まる。Manual Transition の **Queue transition** で一度だけ要求し、Pause と Step で追跡する。Push と Pop の復帰先は Stack に表示される。**Pin state** は現在と違う状態を選ぶと次の更新で Reset し、復帰先を破棄する。Off に戻すまで自動・手動遷移を止める。入力と Tick は続く。
 5. **Lua Inspector** で現在の Lua の self の数値、文字列、真偽値と、このプレビューの print 履歴（最大 200 件）を確認する。Recent actions には拒否理由も表示される。
 
 ### グラフを自分で作る
 
-Receptionist を複製する。States の State ID に Patrol を入力して Add state、Behavior に StarRelay.Patrol を選択する。始点を選び **Connect from selected**、終点をクリックして Condition を選び **Connect** を押す。新しい接続は Change で追加される。Transitions で Push、Pop、Reset、全状態に適用する * や優先順を設定できる。
+Receptionist を複製する。States の State ID に Patrol を入力して Add state、Behavior に StarRelay.Patrol を選択する。**Graph view** で始点を選び **Connect from selected**、終点をクリックして Condition を選び **Connect** を押す。新しい接続は Change で追加される。Transitions で Push、Pop、Reset、全状態に適用する * や優先順を設定できる。
 
 - Patrol → Greeting に StarRelay.InDeliveryRange を設定する。
 - Waiting → Patrol と Patrol → Waiting に ToyKit.AfterDelay を設定する。delay が未指定なら 3 秒。どちらの状態でも接近条件を時間条件より上に置く。

@@ -31,7 +31,7 @@ function Input:pressed(button) end
 ---@class BehaviorContext
 local Context = {}
 ---@param id ActionId
----@param input? InputState|{x:number,z:number,speed:number}
+---@param input? InputState|{x?:number,z?:number,speed?:number,stopDistance?:number}
 ---@return ActionResult
 ---@return integer? handle
 function Context:request(id, input) end

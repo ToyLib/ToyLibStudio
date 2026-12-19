@@ -79,6 +79,7 @@ enum class ActionResult { Started, Unavailable, Rejected };
 struct WalkOffset
 {
     float x = 0, z = 0, speed = 2;
+    float stopDistance = -1; // use the character default when omitted
 };
 struct ActionRequest
 {

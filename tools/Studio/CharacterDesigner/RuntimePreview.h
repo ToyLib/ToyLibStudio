@@ -1,5 +1,7 @@
 #pragma once
 #include "Project.h"
+#include "KitBehavior/PatrolBehavior.h"
+#include "KitScene/SceneDesc.h"
 #include "Physics/ColliderFlags.h"
 #include "StateGraphView.h"
 #include "ActionInspector.h"
@@ -24,7 +26,7 @@ class RuntimePreview final : public PreviewPlayback
     std::string selected, reloadStatus;
     rt::StateGraph definition;
     rt::CharacterRegistry registry;
-    bool hasScripts = false;
+    bool hasScripts = false, sampleRoute = false;
     std::vector<std::string> ids;
     std::vector<std::string> history, actions;
     int operation = 0;
@@ -93,6 +95,29 @@ public:
             if (s.implementation == "Lua") hasScripts = true;
         }
         selected = draft.initial;
+        sampleRoute = std::ranges::any_of(draft.states, [](const auto& state) {
+            return state.behavior == "ToyKit.Preset.Patrol";
+        });
+        if (sampleRoute)
+        {
+            toy::kit::SceneDesc layout;
+            for (float x : {-3.f, 3.f})
+            {
+                toy::kit::SceneMarker point;
+                point.group = "Preview";
+                point.position = Vector3(x, 0, 0);
+                point.wait = .5f;
+                layout.markers.push_back(point);
+            }
+            auto route = std::make_shared<toy::kit::PatrolBehavior>(layout, "Preview",
+                [](toy::kit::Prefab& body, const Vector3& goal, float dt) {
+                    return static_cast<toy::kit::Character&>(body).WalkToward(goal, 2.f, dt);
+                }, c.motions.wander, c.motions.idle);
+            registry.services["Patrol"] = [route](auto& body, const auto& request) {
+                route->OnUpdate(body, request.dt);
+                return true;
+            };
+        }
         registry.console = &console;
         registry.onResult = [this](const std::string& id, rt::ActionResult result, const char* reason) {
             const auto label = result == rt::ActionResult::Started ? "Started" :
@@ -199,6 +224,7 @@ public:
     void Controls(bool& top)
     {
         DrawPlayback(nullptr);
+        if (sampleRoute) ImGui::TextDisabled("Patrol preview: X -3 m / +3 m");
         ImGui::SameLine();
         ImGui::Checkbox("Top view", &top);
         ImGui::Text("State   %s   %.2f s", Machine().Current().c_str(), Machine().Elapsed());

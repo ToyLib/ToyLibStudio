@@ -26,6 +26,28 @@ int main()
     CHECK(kit.behaviors.at(first.behavior).preset);
     kit.Validate(ninja, idle);
     CHECK(kit.Create(first, "Ninja")->PrepareEnter().empty());
+    first.behavior = "ToyKit.Preset.FollowLeader";
+    auto invalid = [&](const auto& data) {
+        try { kit.Validate(data, idle); CHECK(false); }
+        catch (const std::invalid_argument&) {}
+    };
+    first.parameters = {{"followDistance", 3}, {"stopDistance", 1}};
+    kit.Validate(ninja, idle);
+    first.parameters["followDistance"] = 5;
+    invalid(ninja);
+    first.parameters["followDistance"] = 1;
+    invalid(ninja);
+    first.parameters = {{"stopDistance", -1}};
+    invalid(ninja);
+    first.behavior = "ToyKit.Preset.Wander";
+    auto walker = ninja;
+    walker.actions.push_back("ToyKit.WalkToOffset");
+    first.parameters = {{"waitMin", 3}};
+    invalid(walker);
+    first.parameters = {{"radius", 101}};
+    invalid(walker);
+    first.parameters = {{"radius", 6}};
+    kit.Validate(walker, idle);
     auto dir = fs::temp_directory_path() / ("ToyBehavior-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
     CHECK(fs::create_directory(dir));
     struct Cleanup { fs::path path; ~Cleanup() { std::error_code ec; fs::remove_all(path, ec); } } cleanup{dir};

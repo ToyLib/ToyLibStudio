@@ -46,7 +46,7 @@ class LuaStateBehavior final : public Behavior
                 lua_pop(L, 1);
                 return value;
             };
-            offset = {field("x", 0), field("z", 0), field("speed", 2)};
+            offset = {field("x", 0), field("z", 0), field("speed", 2), field("stopDistance", -1)};
         }
         else if (!lua_isnoneornil(L, 3)) in = Get(L, 3, InputType).input;
         ActionReceipt receipt{};

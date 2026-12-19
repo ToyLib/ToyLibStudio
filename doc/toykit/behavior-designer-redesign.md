@@ -1,6 +1,6 @@
 # Phase 14.5　Behavior Designer 再設計案
 
-設計段階。実装や既存データの変更はまだ行わない。[ロードマップ](behavior-roadmap.md) の Phase 14.3 で共通 Runtime を整理した後、Phase 15 の配布検証までに導入する。Player の Lua 移行とは独立に進められる。
+14.5.0〜14.5.3 を実装済み。[4種の操作例](designers/character.md#プリセットを試す)を参照。既存のゲーム定義は維持した。Lua への展開・キャラクターごとの専用化は14.5.4、共有データの解消は14.5.5で行う。[ロードマップ](behavior-roadmap.md) の Phase 15 までに残りの移行を進める。Player の Lua 移行とは独立に進められる。
 
 ## 目標と編集の流れ
 

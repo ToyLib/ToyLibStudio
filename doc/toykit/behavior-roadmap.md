@@ -251,7 +251,7 @@ Character Designer 内で Behavior Designer に切り替える。ゲーム選択
 
 [Ninja](../examples/onitaiji-character-loading.md#味方の-ninja) も移行した。FollowLeader.lua で追従と待機を選び、戦闘は敵と共通の MeleeBattle.lua で処理する。リーダーと戦闘対象の参照は独立し、合流中の索敵停止は ToyKit が担う。
 
-## Phase 14.5　Behavior Designer 再設計（計画）
+## Phase 14.5　Behavior Designer 再設計（14.5.3 まで実装済み）
 
 [画面案・標準 Lua プリセット候補・実装フェーズ](behavior-designer-redesign.md) を参照。左で State を選び、右でプリセット・C++ 定義・Lua を編集する。グラフはキャラクターごとに独立させ、ゲーム側の Lua は1 Behavior 1ファイルで完結させる。共通処理は Action と API に集約する。初回は Idle、Wander、FollowLeader、Patrol を対象とする。
 

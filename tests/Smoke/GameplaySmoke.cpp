@@ -366,6 +366,22 @@ void CheckFighters(toy::Application& app)
     }
     app.GetActorManager()->Finalize();
 
+    {
+        Project game{"Game/OniTaiji"};
+        auto graph = rt::ReadDefinition(game.game / "Studio/StateGraphs/Ninja.json");
+        graph.states.front().behavior = "ToyKit.Preset.FollowLeader";
+        graph.states.front().parameters = {{"followDistance", 3}, {"stopDistance", 1}};
+        RuntimePreview test(app, game, ally, graph, player, Vector3(3, 0, 0));
+        test.Update(dt);
+        CHECK(GetDistanceXZ(test.Body(), Vector3::Zero) < .001f);
+        test.MoveTarget(Vector3(3.5f, 0, 0));
+        for (int i = 0; i < 60; ++i) test.Update(dt);
+        CHECK(std::abs(test.Body().GetPosition().x - 2.5f) < .001f);
+        test.SetTargetPresent(false);
+        test.Update(dt);
+        CHECK(test.lastAction.find("ToyKit.Idle") != std::string::npos);
+    }
+    app.GetActorManager()->Finalize();
     using Fighter = TypedAgent<Character>;
     SpawnGroup<Fighter> group;
     rt::CharacterRuntime* live = nullptr;
@@ -418,6 +434,34 @@ void CheckRuntimeNPC(toy::Application& app)
     CHECK(actor->GetBehavior()->Diagnostic().empty());
     CHECK(GetDistanceXZ(body, player.GetPosition()) > before);
     auto master = load("Master");
+    {
+        character_designer::Project game{"Game/OniTaiji"};
+        rt::StateGraph draft{master.stateGraph, "Trial", {{"Trial", "ToyKit.Preset.Patrol", {}, {}, "Lua"}}, {}};
+        character_designer::RuntimePreview preview(app, game, master, draft, load("Toby"), Vector3(8,0,0));
+        preview.Update(.1f);
+        CHECK(preview.Body().GetPosition().x < 0);
+        auto registry = rt::CharacterRegistry::ForProject(game.game, master);
+        std::string last;
+        registry.onResult = [&](const auto& id, auto, auto) { last = id; };
+        rt::CharacterRuntime missing(&app, master, {}, &player, registry, &draft);
+        missing.Update(.1f);
+        CHECK(last == "ToyKit.Idle");
+        draft.states.front().behavior = "ToyKit.Preset.Idle";
+        last.clear();
+        rt::CharacterRuntime idle(&app, master, {}, &player, registry, &draft);
+        idle.Update(.1f);
+        CHECK(last == "ToyKit.Idle");
+        draft.states.front().behavior = "ToyKit.Preset.Wander";
+        draft.states.front().parameters = {{"radius", 2}, {"waitMin", 0}, {"waitMax", 0},
+                                           {"walkMin", 1}, {"walkMax", 1}};
+        auto walker = master;
+        walker.actions.push_back("ToyKit.WalkToOffset");
+        rt::CharacterRuntime wander(&app, walker, {}, &player, registry, &draft);
+        for (int i = 0; i < 10; ++i) wander.Update(.1f);
+        CHECK(GetDistanceXZ(wander.GetBody(), Vector3::Zero) > 1.5f);
+        for (int i = 0; i < 20; ++i) wander.Update(.1f);
+        CHECK(wander.GetBehavior()->Diagnostic().empty());
+    }
     auto registry = rt::CharacterRegistry::ForProject("Game/OniTaiji", master);
     int waypoint = 0;
     registry.services["Patrol"] = [&](Character&, const auto&) { ++waypoint; return true; };

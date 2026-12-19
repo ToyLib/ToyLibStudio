@@ -38,7 +38,12 @@ void CharacterRegistry::CombatActions(const character::CharacterData& data)
                 if (!Valid(r.leader) || r.dt <= 0) return false;
                 const auto& goal = r.leader->GetPosition();
                 FaceTowardPointXZ(body, goal);
-                MoveTowardPointXZ(body, goal, style.moveSpeed, r.dt, stop);
+                const float distance = r.offset.stopDistance;
+                if (!std::isfinite(distance) || (distance < 0 && distance != -1)) return false;
+                const float limit = distance < 0 ? stop : distance;
+                const float remaining = GetDistanceXZ(body, goal) - limit;
+                if (remaining > 0)
+                    MoveTowardPointXZ(body, goal, style.moveSpeed, std::min(r.dt, remaining / style.moveSpeed), limit);
                 body.PlayAnimation(clips.chase);
                 return true;
             }, false, false, {}, false, {{"Movement"}}});

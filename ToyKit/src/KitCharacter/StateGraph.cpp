@@ -218,6 +218,20 @@ void CharacterRegistry::Validate(const character::CharacterData& data, const Sta
             (row.implementation == "C++" && !spec.create && !spec.catalogOnly) ||
             (row.implementation != "Lua" && row.implementation != "C++"))
             throw std::invalid_argument(row.id + ": missing implementation " + row.implementation);
+        const auto value = [&](const char* key) {
+            return row.parameters.contains(key) ? row.parameters.at(key) : spec.defaults.at(key);
+        };
+        if (row.behavior == "ToyKit.Preset.FollowLeader")
+        {
+            auto distances = data.companion;
+            distances.followDistance = value("followDistance");
+            distances.stopDistance = value("stopDistance");
+            if (data.role != character::CharacterRole::Companion || !distances.IsValid())
+                throw std::invalid_argument(row.id + ": Companion requires Stop < Follow <= Return < Max");
+        }
+        if (row.behavior == "ToyKit.Preset.Wander" &&
+            (value("waitMin") > value("waitMax") || value("walkMin") > value("walkMax")))
+            throw std::invalid_argument(row.id + ": Wander requires min <= max");
         for (const auto& action : spec.requiredActions)
             if (!actions.contains(action) || std::ranges::find(data.actions, action) == data.actions.end())
                 throw std::invalid_argument(row.id + ": missing action " + action);
@@ -342,7 +356,7 @@ function Input:pressed(button) end
 ---@class BehaviorContext
 local Context = {}
 ---@param id ActionId
----@param input? InputState|{x:number,z:number,speed:number}
+---@param input? InputState|{x?:number,z?:number,speed?:number,stopDistance?:number}
 ---@return ActionResult
 ---@return integer? handle
 function Context:request(id, input) end

@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "id": "ToyKit.Preset.Patrol",
+  "description": "Layout の巡回グループを順に歩きます。経路がない場合は待機します。",
+  "requiredActions": [
+    "ToyKit.Idle",
+    "ToyKit.Patrol"
+  ]
+}

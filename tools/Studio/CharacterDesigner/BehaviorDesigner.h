@@ -204,6 +204,11 @@ class BehaviorDesigner
         if (kind == Kind::Native ? row.implementation != "C++" :
             row.implementation != "Lua" || (kind == Kind::Preset) != spec.preset) return;
         Parameters(spec, actor);
+        if (row.behavior == "ToyKit.Preset.FollowLeader")
+            ImGui::TextWrapped("Character / Companion    合流 %.1f m    離脱 %.1f m",
+                               actor.companion.returnDistance, actor.companion.maxLeaderDistance);
+        if (row.behavior == "ToyKit.Preset.Patrol")
+            ImGui::TextWrapped("Preview では仮の2地点を使用します。実際の経路は Layout で設定します。");
         if (spec.preset && ImGui::TreeNode("View source (read only)"))
         {
             std::ifstream file(registry.ScriptPath(spec));
