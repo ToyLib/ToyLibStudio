@@ -275,3 +275,7 @@ Character Designer 内で Behavior Designer に切り替える。ゲーム選択
 ## Phase 14.8
 
 [Lua から使用する Action を抽出する](behavior-action-inference.md)
+
+## Phase 14.9
+
+[Behavior から Action を自動装備する](behavior-auto-equip.md)
