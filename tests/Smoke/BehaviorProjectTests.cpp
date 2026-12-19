@@ -291,7 +291,7 @@ ctx:request("ToyKit." .. suffix)
         CHECK(check.definitions.at("Orc").states.back().behavior == "ToyKit.Inactive");
         // Model a pre-migration project without keeping shared definitions in the sample.
         orc.stateGraph = "Dino";
-        SaveCharacter(temp.Characters(), orc, true, temp.game / "Assets");
+        SaveCharacter(temp.Characters(), orc, true);
         auto legacy = check.definitions.at("Dino");
         BehaviorDraft isolate;
         const auto oldBattle = legacy.states[1].behavior;
@@ -327,7 +327,7 @@ ctx:request("ToyKit." .. suffix)
     }
     auto original = rt::DefinitionJson(d);
     master.id = "SecondMaster";
-    SaveCharacter(project.Characters(), master, false, project.game / "Assets");
+    SaveCharacter(project.Characters(), master, false);
     index.Refresh(project);
     CHECK(index.users.at(d.id).size() == 2);
     d.id = "Copy";

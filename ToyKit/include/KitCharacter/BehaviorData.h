@@ -2,17 +2,12 @@
 
 #include <string>
 #include <map>
-#include <optional>
 #include <vector>
 
 #include "KitCharacter/Behavior/CombatBehaviorDesc.h"
-#include "KitBehavior/ChaseBehaviorDesc.h"
 #include "KitBehavior/FleeBehaviorDesc.h"
 
 namespace toy::kit::character {
-
-// Chase と Lua は NPC 専用の行動。
-enum class Routine { Idle, Wander, Flee, Chase, Lua };
 
 // 逃走パターンの距離と時間。クリップは CharacterMotions から各 Action に渡す。
 inline toy::kit::FleeBehaviorDesc MakeDefaultFleeDesc()
@@ -25,13 +20,6 @@ inline toy::kit::FleeBehaviorDesc MakeDefaultFleeDesc()
     return desc;
 }
 
-// 平常時の行動と戦闘開始条件。敵の生成時にはこの組だけを上書きできる。
-struct RoutineData
-{
-    Routine routine       { Routine::Idle };
-    CombatTrigger trigger { CombatTrigger::None };
-};
-
 using BehaviorArgs = std::map<std::string, float>;
 
 struct StateDefinition
@@ -43,39 +31,13 @@ struct StateDefinition
     std::string implementation = "C++";
 };
 
-struct TransitionData
-{
-    std::string from, to, condition;
-    BehaviorArgs args;
-};
-
-struct StateMachineData
-{
-    std::string initial;
-    std::vector<StateDefinition> states;
-    std::vector<TransitionData> transitions; // 同じ優先度では配列順に評価
-};
-
-//=============================================================================
-// BehaviorData
-//  Character Designer とゲームで共有する行動設定。
-//  standard で平常時の行動と戦闘開始条件を選び、各行動の速度や距離は個別に設定する。
-//=============================================================================
 struct BehaviorData
 {
-    float wanderRadius              { 4 };
     float disengageDistance         { 37.5f };
     toy::kit::FleeBehaviorDesc flee { MakeDefaultFleeDesc() };
-    ChaseBehaviorDesc chase;
     CombatPersonality personality;
-    RoutineData standard;
     TargetingDesc targeting;
     CombatStyle style { CombatStyle::Custom };
-    std::map<std::string, float> scriptParameters;
-    std::string script; // Lua 選択時のみ。Assets を基準とする Scripts/...lua
-
-    std::optional<StateMachineData> machine; // NPC と Player。未指定なら従来の単一行動。
-
     // C++ からプリセットの数値を直接調整した場合も、保存時に上書きしない。
     // 選択中のプリセットと実際の設定が異なる場合、表示用のスタイルは Custom になる。
     CombatStyle GetCombatStyle() const
@@ -90,9 +52,6 @@ struct BehaviorData
     }
 };
 
-inline constexpr const char* RoutineNames[] = {"Idle", "Wander", "Flee", "Chase", "Lua"};
-inline constexpr const char* TriggerNames[] = {"None", "OnSight", "OnDamage"};
-
 // JSON とスライダーが同じ項目と範囲を使うようにする。
 // クリップ番号は CharacterMotions を正とし、ここでは行動の調整値だけを扱う。
 template<class T>
@@ -104,13 +63,6 @@ struct BehaviorParameter
     float min;
     float max;
     const char* help; // Character Designer のツールチップに表示する説明
-};
-
-inline constexpr BehaviorParameter<ChaseBehaviorDesc> ChaseParameters[] = {
-    {"moveSpeed", "Chase speed", &ChaseBehaviorDesc::moveSpeed, .1f, 20, "追いかける速度です。"},
-    {"stopRange", "Stop range", &ChaseBehaviorDesc::stopRange, 0, 25, "対象にこの距離まで近づくと待機します。"},
-    {"loseDistance", "Lose distance", &ChaseBehaviorDesc::loseDistance, 1, 120, "追跡をやめる基準距離です。"},
-    {"loseRangeMultiplier", "Lose multiplier", &ChaseBehaviorDesc::loseRangeMultiplier, 1, 5, "基準距離に掛ける倍率です。"},
 };
 
 inline constexpr BehaviorParameter<toy::kit::FleeBehaviorDesc> FleeParameters[] = {

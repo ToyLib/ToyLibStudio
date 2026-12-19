@@ -457,6 +457,7 @@ void StudioDirectorySettings()
     CHECK(assets.ResolvePath(toy::Mount::Assets, "Font/main.ttf") == game / "Assets/Font/main.ttf");
 
     CharacterData hero;
+    hero.stateGraph = "Idle";
     hero.id = "Hero";
     hero.model = "Studio/Models/Hero.gltf";
     const auto mesh = studio / "Art/Models/Hero.gltf";
@@ -551,6 +552,7 @@ void StudioAssetPaths()
     CHECK(paths.Meshes(StudioPaths::Terrain) == std::vector<std::string>{"Studio/Terrain/Maps/town.GLB"});
 
     CharacterData hero;
+    hero.stateGraph = "Idle";
     hero.id = "Hero";
     hero.model = "Studio/Models/Hero.gltf";
     std::ofstream(project / hero.model) << "model";
@@ -571,8 +573,6 @@ void StudioAssetPaths()
         auto c = hero;
         c.id = id;
         c.role = role;
-        c.behavior.standard.routine = Routine::Idle;
-        c.behavior.standard.trigger = CombatTrigger::OnSight;
         SaveCharacter(paths.Directory(StudioPaths::Characters), c, false);
     };
     saveRole("Guide", CharacterRole::NPC);

@@ -45,6 +45,7 @@ void MeleeApproach()
 {
     using namespace toy::kit::character;
     CharacterData c;
+    c.stateGraph = "Idle";
     c.id = "Test";
     c.model = "Test.gltf";
     c.role = CharacterRole::Enemy;
@@ -77,6 +78,7 @@ void CharacterGroundPose()
 {
     using namespace toy::kit::character;
     CharacterData c;
+    c.stateGraph = "Idle";
     c.id = "Slope";
     c.model = "Slope.gltf";
     c.motions.idle = 3;
@@ -101,6 +103,7 @@ void CharacterFootsteps()
 {
     using namespace toy::kit::character;
     CharacterData c;
+    c.stateGraph = "Idle";
     c.id = "Test";
     c.model = "Test.gltf";
     c.footstepSound = "SE/Walk.wav";
@@ -111,8 +114,6 @@ void CharacterFootsteps()
         if (role == CharacterRole::Companion)
         {
             c.hasCombat = true;
-            c.behavior.standard.routine = Routine::Idle;
-            c.behavior.standard.trigger = CombatTrigger::OnSight;
         }
         auto data = nlohmann::json::parse(CharacterJson(c));
         const auto loaded = ParseCharacter(data.dump());
@@ -169,6 +170,7 @@ void AttackKnockback()
 {
     using namespace toy::kit::character;
     CharacterData c;
+    c.stateGraph = "Idle";
     c.id = "Test";
     c.model = "Test.gltf";
     c.role = CharacterRole::Enemy;
@@ -200,6 +202,7 @@ void DespawnOnDeath()
 {
     using namespace toy::kit::character;
     CharacterData c;
+    c.stateGraph = "Idle";
     c.id = "Test";
     c.model = "Test.gltf";
     c.role = CharacterRole::Enemy;

@@ -83,11 +83,11 @@ void SaveCopies()
     hero.id = "TrialHero";
     hero.name = "Trial hero";
     hero.player.breakDistance = 17;
-    SaveCharacter(oni.Characters(), hero, false, assets);
+    SaveCharacter(oni.Characters(), hero, false);
 
     auto follower = Open(oni, "Ninja");
     follower.id = "TrialFollower";
-    SaveCharacter(oni.Characters(), follower, false, assets);
+    SaveCharacter(oni.Characters(), follower, false);
     CHECK(Open(oni, follower.id).stateGraph == "Ninja");
 
     auto npc = Open(oni, "Noriko");

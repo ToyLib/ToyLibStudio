@@ -358,7 +358,7 @@ struct CharacterDesigner::Workspace
         if (newModel)
         {
             opened.clear();
-            newIdle = !character.stateGraph.empty();
+            newIdle = true;
             savedJson.clear();
         }
         if (!missing.empty()) status = "クリップ 0 を仮に割り当てました。Animation で確認してください。" + missing;
@@ -488,7 +488,6 @@ struct CharacterDesigner::Workspace
                 {
                     auto copy = character;
                     copy.id = saveId;
-                    const auto assets = project.game / "Assets";
                     if (exists && !saveAs && !savedJson.empty() &&
                         toy::kit::character::CharacterJson(Read(file)) != savedJson)
                         throw std::runtime_error("キャラクターが外部で変更されています。再読込してください。");
@@ -497,7 +496,7 @@ struct CharacterDesigner::Workspace
                         rt::StateGraph graph{saveId, "Idle", {{"Idle", "ToyKit.Idle", {}, {}, "C++"}}, {}};
                         BehaviorDraft{}.Save(project, copy, graph, {}, {}, directory, exists);
                     }
-                    else if (!copy.stateGraph.empty())
+                    else
                     {
                         const auto& graph = index.definitions.at(copy.stateGraph);
                         const auto& users = index.users[copy.stateGraph];
@@ -507,10 +506,9 @@ struct CharacterDesigner::Workspace
                         else
                         {
                             index.Validate(project, copy, graph);
-                            toy::kit::character::SaveCharacter(directory, copy, exists, assets);
+                            toy::kit::character::SaveCharacter(directory, copy, exists);
                         }
                     }
-                    else toy::kit::character::SaveCharacter(directory, copy, exists, assets);
                     character = copy;
                     newIdle = false;
                     designer = {};

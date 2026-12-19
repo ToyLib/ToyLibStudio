@@ -308,7 +308,7 @@ void BehaviorDraft::Save(const Project& project, CharacterData& actor, rt::State
         rt::WriteDefinition(studio / "StateGraphs", graph, !fork);
         if (fork) created.push_back(studio / "StateGraphs" / (graph.id + ".json"));
         if (!characterDirectory.empty())
-            toy::kit::character::SaveCharacter(characterDirectory, data, overwriteCharacter, assets);
+            toy::kit::character::SaveCharacter(characterDirectory, data, overwriteCharacter);
     }
     catch (...)
     {
@@ -436,7 +436,6 @@ void BehaviorIndex::Refresh(const Project& project)
         try
         {
             auto c = toy::kit::character::ReadCharacter(entry.file);
-            if (c.stateGraph.empty()) continue;
             if (entry.file.stem() != c.id || !characters.emplace(c.id, c).second)
                 throw std::runtime_error("Duplicate or mismatched character ID: " + c.id);
             users[c.stateGraph].push_back(c.id);

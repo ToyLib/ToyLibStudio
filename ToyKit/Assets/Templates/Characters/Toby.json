@@ -2,9 +2,9 @@
   "appearance": {
     "candidateTexture": "",
     "contour": 1.0099999904632568,
+    "fitToGroundPlane": true,
     "font": "ToyKit/Font/rounded-mplus-1c-bold.ttf",
     "fontSize": 40,
-    "fitToGroundPlane": true,
     "lockedTexture": "",
     "nameColor": [
       1.0,
@@ -18,10 +18,6 @@
     "showHpOnNameBoard": false,
     "toon": true,
     "useSceneNameBoard": true
-  },
-  "behavior": {
-    "routine": "Idle",
-    "trigger": "None"
   },
   "body": {
     "offset": [
@@ -96,13 +92,13 @@
   },
   "role": "Player",
   "scale": 1.0,
-  "version": 9,
+  "stateGraph": "Toby",
+  "version": 12,
   "vision": {
     "distance": 40.0,
     "fov": 60.0,
     "nearDistance": 20.0,
     "requireLOS": false
   },
-  "wanderRadius": 4.0,
   "yaw": 180.0
 }

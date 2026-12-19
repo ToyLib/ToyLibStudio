@@ -43,6 +43,7 @@ void CharacterFileFormat()
 {
     using namespace toy::kit::character;
     CharacterData c;
+    c.stateGraph = "Idle";
     CHECK(c.appearance.fitToGroundPlane);
     c.appearance.fitToGroundPlane = false;
     c.id = "Guide";
@@ -67,7 +68,7 @@ void CharacterFileFormat()
     actor.SetPosition(Vector3(5, 1, 0));
     actor.SetRotation(Quaternion(Vector3::UnitY, Math::Pi));
     CHECK((actor.LocalToWorldPoint(Vector3(0, 2.5f, 1)) - Vector3(5, 6, -2)).Length() < .001f);
-    CHECK(saved.at("version") == 9);
+    CHECK(saved.at("version") == 12);
     CHECK(CharacterJson(ParseCharacter(saved.dump())) == CharacterJson(c));
 
     auto rejected = [](const nlohmann::json& data) {
@@ -87,13 +88,13 @@ void CharacterFileFormat()
     bad = saved;
     bad["markers"][0]["position"] = {0, 1};
     CHECK(rejected(bad));
-    for (int version : {1, 2, 3, 4, 5, 6, 7, 8, 10})
+    for (int version : {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 13})
     {
         auto data = saved;
         data["version"] = version;
         CHECK(rejected(data));
     }
-    for (const auto* key : {"version", "enableGroundPose", "chase", "footstepVolume", "footstepSound"})
+    for (const auto* key : {"version", "enableGroundPose", "stateGraph", "footstepVolume", "footstepSound"})
     {
         auto data = saved;
         data.erase(key);
@@ -116,6 +117,7 @@ void PlayerCameraSettings()
 {
     using namespace toy::kit::character;
     CharacterData player;
+    player.stateGraph = "Idle";
     player.id = "Hero";
     player.model = "Hero.gltf";
     player.role = CharacterRole::Player;

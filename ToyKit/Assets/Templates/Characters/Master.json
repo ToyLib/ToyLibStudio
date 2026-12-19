@@ -2,9 +2,9 @@
   "appearance": {
     "candidateTexture": "",
     "contour": 1.0,
+    "fitToGroundPlane": true,
     "font": "ToyKit/Font/rounded-mplus-1c-bold.ttf",
     "fontSize": 40,
-    "fitToGroundPlane": true,
     "lockedTexture": "",
     "nameColor": [
       1.0,
@@ -19,10 +19,6 @@
     "toon": false,
     "useSceneNameBoard": true
   },
-  "behavior": {
-    "routine": "Idle",
-    "trigger": "None"
-  },
   "body": {
     "offset": [
       0.0,
@@ -34,12 +30,6 @@
       0.8600000143051147,
       0.46000000834465027
     ]
-  },
-  "chase": {
-    "loseDistance": 30.0,
-    "loseRangeMultiplier": 1.5,
-    "moveSpeed": 8.0,
-    "stopRange": 4.0
   },
   "enableGroundPose": false,
   "flee": {
@@ -75,13 +65,13 @@
   "name": " 師匠",
   "role": "NPC",
   "scale": 1.0,
-  "version": 9,
+  "stateGraph": "Master",
+  "version": 12,
   "vision": {
     "distance": 15.0,
     "fov": 60.0,
     "nearDistance": 4.0,
     "requireLOS": false
   },
-  "wanderRadius": 4.0,
   "yaw": 180.0
 }

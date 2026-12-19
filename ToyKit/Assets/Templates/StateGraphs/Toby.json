@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "id": "Toby",
+  "initial": "Idle",
+  "states": [
+    {
+      "id": "Idle",
+      "behavior": "ToyKit.Idle",
+      "implementation": "C++"
+    }
+  ],
+  "transitions": []
+}
