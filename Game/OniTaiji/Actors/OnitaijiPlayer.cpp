@@ -57,7 +57,7 @@ PlayerControlBehavior::Reaction PlayerControlBehavior::React(
 void PlayerControlBehavior::OnPlayerStart()
 {
     mScript.OnStart(*mBody);
-    const auto settings = mScript.ReadPlayerSettings({mMp.Max(), mAnimationSpeed});
+    const auto settings = onitaiji::ReadPlayerSettings(mScript, {mMp.Max(), mAnimationSpeed});
     mMp = toy::kit::ResourcePool(settings.maxMp);
     mAnimationSpeed = settings.animationSpeed;
     mBody->OnAttackHit().Connect([this](const toy::kit::AttackHitEvent& hit)
@@ -98,7 +98,7 @@ void PlayerControlBehavior::OnUpdate(toy::kit::Prefab& /*body*/, float deltaTime
         const auto response = React("onFire");
         if (response.proceed)
         {
-            const auto& shot = response.projectile;
+            const auto& shot = Effects(response).projectile;
             if (!shot) ShootFireBall(25.f, 6);
             else if (shot->name == "FireBall") ShootFireBall(shot->speed, shot->damage);
             else toy::LogWarn("[OniTaiji] Unknown projectile: %s", shot->name.c_str());
@@ -116,7 +116,7 @@ void PlayerControlBehavior::OnUpdate(toy::kit::Prefab& /*body*/, float deltaTime
 
     // MP は時間で回復する。倒れている間は回復しない。
     if (!mBody->IsDefeated() && deltaTime > 0)
-        mMp.Restore(mScript.MpRegen(deltaTime, mMp.Value(), mMp.Max(), 4.f * deltaTime));
+        mMp.Restore(onitaiji::MpRegen(mScript, deltaTime, mMp.Value(), mMp.Max(), 4.f * deltaTime));
 }
 
 //-----------------------------------------------------------------------------
@@ -183,7 +183,7 @@ void PlayerControlBehavior::CastHealNow(int amount)
 {
     mBody->Heal(std::min(amount, mBody->GetMaxHp() - mBody->GetHp()));
     const auto response = React("onHeal", {amount});
-    if (response.proceed && (response.effect.empty() || response.effect == "Heal"))
+    if (response.proceed && (Effects(response).effect.empty() || Effects(response).effect == "Heal"))
         mHealEffect = std::make_unique<HealEffect>(mApp, mBody->GetPosition());
 }
 

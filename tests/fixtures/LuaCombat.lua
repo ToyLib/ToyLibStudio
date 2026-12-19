@@ -24,3 +24,23 @@ end
 function onAttackActive(self, clip)
     return not (self.interrupted and clip == 15)
 end
+
+-- 旧 self: 形式も同じ要求を返す。同じ種類の要求は最後の一件を使う。
+function onFire(self)
+    self:spawnProjectile("FireBall", 40, 9)
+    self:spawnProjectile("FireBall", 30, 7)
+end
+
+function onHeal(self, amount)
+    self:playEffect("Heal")
+    return false
+end
+
+function onBrokenEffect(self)
+    self:playEffect("Heal")
+    error("cancel pending effects")
+end
+
+function onInvalidClip(self)
+    return { clip = -1 }
+end

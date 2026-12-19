@@ -15,41 +15,53 @@ constexpr const char* Buttons[] = {
 };
 static_assert(std::size(Buttons) == static_cast<size_t>(Button::Count) + 1);
 
-// 省略した項目は既定値を維持する。Lua のメタメソッドを呼ばずに値を検証する。
 template<class T>
-bool ReadField(lua_State* state, const char* key, T& value)
+bool ReadField(lua_State* state, const char* key, T& value, int minimum = INT_MIN)
 {
+    if (!lua_istable(state, -1)) return false;
     lua_pushstring(state, key);
     const int type = lua_rawget(state, -2);
     bool valid = type == LUA_TNIL;
     if constexpr (std::is_same_v<T, float>)
     {
-        if (type == LUA_TNUMBER)
+        const auto number = static_cast<float>(lua_tonumber(state, -1));
+        if (type == LUA_TNUMBER && std::isfinite(number))
         {
-            value = static_cast<float>(lua_tonumber(state, -1));
-            valid = std::isfinite(value) && value >= 0;
+            value = number;
+            valid = true;
         }
     }
     else if constexpr (std::is_same_v<T, int>)
     {
-        if (lua_isinteger(state, -1))
+        const auto number = lua_tointeger(state, -1);
+        if (lua_isinteger(state, -1) && number >= minimum && number <= INT_MAX)
         {
-            const auto number = lua_tointeger(state, -1);
-            valid = number >= 0 && number <= INT_MAX;
-            if (valid) value = static_cast<int>(number);
-        }
-    }
-    else
-    {
-        static_assert(std::is_same_v<T, bool>);
-        if (type == LUA_TBOOLEAN)
-        {
-            value = lua_toboolean(state, -1);
+            value = static_cast<int>(number);
             valid = true;
         }
     }
+    else if (type == LUA_TBOOLEAN)
+    {
+        value = lua_toboolean(state, -1);
+        valid = true;
+    }
     lua_pop(state, 1);
     return valid;
+}
+
+void Push(lua_State* state, bool value) { lua_pushboolean(state, value); }
+void Push(lua_State* state, int value) { lua_pushinteger(state, value); }
+void Push(lua_State* state, float value) { lua_pushnumber(state, value); }
+void Push(lua_State* state, const std::string& value) { lua_pushlstring(state, value.data(), value.size()); }
+void Push(lua_State* state, const LuaTable& table)
+{
+    lua_createtable(state, 0, static_cast<int>(table.size()));
+    for (const auto& [name, value] : table)
+    {
+        Push(state, name);
+        std::visit([state](const auto& v) { Push(state, v); }, value);
+        lua_rawset(state, -3);
+    }
 }
 
 Prefab* Resolve(lua_State* state, const TargetHandle& handle)
@@ -141,10 +153,6 @@ const LuaAPIRegistry& LuaBehavior::StandardAPI()
                       "非負の秒数だけ停止を要求", "Notify", "self:hitStop(0.08)"}, HitStop);
         api.Standard({Kind::Function, Scope::Player, "playSound", "self:playSound(name: string, volume?: number)",
                       "音量は 0〜1、既定 1", "Notify", "self:playSound(\"Attack\")"}, PlaySound);
-        api.Standard({Kind::Function, Scope::Player, "playEffect", "self:playEffect(name: string)",
-                      "回復演出を要求", "onHeal", "self:playEffect(\"Heal\")"}, PlayEffect);
-        api.Standard({Kind::Function, Scope::Player, "spawnProjectile", "self:spawnProjectile(name: string, speed: number, damage: integer)",
-                      "飛び道具を要求", "onFire", "self:spawnProjectile(\"FireBall\", 25, 6)"}, SpawnProjectile);
         api.Standard({Kind::Property, Scope::NPC, "idleClip", "self.idleClip: integer", "待機クリップ", {}, {}});
         api.Standard({Kind::Property, Scope::NPC, "walkClip", "self.walkClip: integer", "歩行クリップ", {}, {}});
         std::string buttons, motions;
@@ -163,12 +171,10 @@ const LuaAPIRegistry& LuaBehavior::StandardAPI()
     return registry;
 }
 
-void LuaContext::RequestProjectile(std::string name, float speed, int damage)
+std::any& LuaContext::EventData()
 {
-    if (!mOwner.mReaction) throw std::logic_error("Projectile requires event callback");
-    if (!std::isfinite(speed) || speed <= 0 || damage < 0)
-        throw std::invalid_argument("Invalid projectile speed or damage");
-    mOwner.mReaction->projectile = {std::move(name), speed, damage};
+    if (!mOwner.mReaction) throw std::logic_error("Requires an event callback");
+    return mOwner.mReaction->game;
 }
 
 void LuaBehavior::OnStart(Prefab& body)
@@ -383,25 +389,6 @@ int LuaBehavior::PlaySound(lua_State* state)
     return 0;
 }
 
-int LuaBehavior::PlayEffect(lua_State* state)
-{
-    const char* name = luaL_checkstring(state, 2);
-    Event(state).effect = name;
-    return 0;
-}
-
-int LuaBehavior::SpawnProjectile(lua_State* state)
-{
-    const char* name = luaL_checkstring(state, 2);
-    const float speed = static_cast<float>(luaL_checknumber(state, 3));
-    const auto damage = luaL_checkinteger(state, 4);
-    luaL_argcheck(state, std::isfinite(speed) && speed > 0, 3, "invalid speed");
-    luaL_argcheck(state, damage >= 0 && damage <= INT_MAX, 4, "invalid damage");
-    auto& event = Event(state);
-    event.projectile = ProjectileRequest{name, speed, static_cast<int>(damage)};
-    return 0;
-}
-
 int LuaBehavior::HitStop(lua_State* state)
 {
     const float seconds = static_cast<float>(luaL_checknumber(state, 2));
@@ -427,92 +414,51 @@ std::optional<LuaBehavior::Reaction> LuaBehavior::Notify(const char* callback, s
     return std::exchange(mReaction, std::nullopt);
 }
 
-LuaBehavior::PlayerSettings LuaBehavior::ReadPlayerSettings(PlayerSettings fallback)
+bool LuaResult::IsFalse() const { return lua_isboolean(mState, -1) && !lua_toboolean(mState, -1); }
+bool LuaResult::IsTable() const { return lua_istable(mState, -1); }
+bool LuaResult::Number(float& value) const
 {
-    if (!PushCallback("onPlayerStart")) return fallback;
-    auto* state = mEngine.mState.get();
-    if (!mEngine.Run(state, 1, 1))
-    {
-        Disable();
-        return fallback;
-    }
-    auto next = fallback;
-    const bool valid = lua_istable(state, -1) &&
-        ReadField(state, "maxMp", next.maxMp) && next.maxMp > 0 &&
-        ReadField(state, "animationSpeed", next.animationSpeed) && next.animationSpeed > 0;
-    lua_pop(state, 1);
-    if (valid) return next;
-    mEngine.mError = "Invalid onPlayerStart settings";
-    Disable();
-    return fallback;
-}
-
-bool LuaBehavior::PlanAttack(const char* action, const CombatState& stats, AttackPlan& plan)
-{
-    if (!PushCallback("onAttack")) return true;
-    auto* state = mEngine.mState.get();
-    lua_pushstring(state, action);
-    lua_createtable(state, 0, 5);
-    lua_pushinteger(state, stats.hp);
-    lua_setfield(state, -2, "hp");
-    lua_pushinteger(state, stats.maxHp);
-    lua_setfield(state, -2, "maxHp");
-    lua_pushnumber(state, stats.mp);
-    lua_setfield(state, -2, "mp");
-    lua_pushnumber(state, stats.maxMp);
-    lua_setfield(state, -2, "maxMp");
-    lua_pushboolean(state, stats.magicReady);
-    lua_setfield(state, -2, "magicReady");
-    if (!mEngine.Run(state, 3, 1))
-    {
-        Disable();
-        return true;
-    }
-    if (lua_isboolean(state, -1) && !lua_toboolean(state, -1))
-    {
-        lua_pop(state, 1);
-        return false;
-    }
-
-    // 途中まで読めた設定を残さない。rawget で Lua のメタメソッドも実行しない。
-    auto next = plan;
-    auto& timing = next.timing;
-    const bool valid = lua_istable(state, -1) &&
-        ReadField(state, "hitStart", timing.hitStart) && ReadField(state, "hitEnd", timing.hitEnd) &&
-        timing.hitStart < timing.hitEnd && timing.hitEnd <= 1 &&
-        ReadField(state, "range", timing.attackRange) && ReadField(state, "approach", timing.maxApproach) &&
-        ReadField(state, "mpCost", next.mpCost) && ReadField(state, "cooldown", next.cooldown) &&
-        ReadField(state, "heal", next.heal) && ReadField(state, "clip", next.clip) &&
-        ReadField(state, "trail", next.trail);
-    lua_pop(state, 1);
-    if (valid) plan = next;
-    else
-    {
-        mEngine.mError = std::string("Invalid onAttack settings for ") + action;
-        Disable();
-    }
+    if (lua_type(mState, -1) != LUA_TNUMBER) return false;
+    const auto number = static_cast<float>(lua_tonumber(mState, -1));
+    if (!std::isfinite(number)) return false;
+    value = number;
     return true;
 }
+bool LuaResult::Field(const char* key, float& value) const { return ReadField(mState, key, value); }
+bool LuaResult::Field(const char* key, int& value, int minimum) const { return ReadField(mState, key, value, minimum); }
+bool LuaResult::Field(const char* key, bool& value) const { return ReadField(mState, key, value); }
 
-float LuaBehavior::MpRegen(float dt, float mp, float maxMp, float fallback)
+LuaBehavior::CallStatus LuaBehavior::Call(const char* name, std::initializer_list<LuaArgument> args,
+                                         const std::function<bool(const LuaResult&)>& read)
 {
-    if (!PushCallback("onMpRegen")) return fallback;
+    if (!mReady) return CallStatus::Failed;
+    if (!PushCallback(name)) return CallStatus::Missing;
     auto* state = mEngine.mState.get();
-    lua_pushnumber(state, dt);
-    lua_pushnumber(state, mp);
-    lua_pushnumber(state, maxMp);
-    if (!mEngine.Run(state, 4, 1))
+    const int base = lua_gettop(state) - 2;
+    if (args.size() > INT_MAX - 4 || !lua_checkstack(state, static_cast<int>(args.size()) + 4))
+        mEngine.mError = "Too many Lua arguments";
+    else
     {
-        Disable();
-        return fallback;
+        for (const auto& arg : args)
+            std::visit([state](const auto& v) { Push(state, v); }, arg);
+        if (mEngine.Run(state, 1 + static_cast<int>(args.size()), 1))
+        {
+            try
+            {
+                if (read(LuaResult(state)))
+                {
+                    lua_settop(state, base);
+                    return CallStatus::Success;
+                }
+                mEngine.mError = std::string("Invalid result from ") + name;
+            }
+            catch (const std::exception& e) { mEngine.mError = std::string(name) + ": " + e.what(); }
+            catch (...) { mEngine.mError = std::string(name) + ": result reader failed"; }
+        }
     }
-    const bool numeric = lua_type(state, -1) == LUA_TNUMBER;
-    const float amount = static_cast<float>(lua_tonumber(state, -1));
-    lua_pop(state, 1);
-    if (numeric && std::isfinite(amount) && amount >= 0) return amount;
-    mEngine.mError = "onMpRegen must return a finite non-negative amount";
+    lua_settop(state, base);
     Disable();
-    return fallback;
+    return CallStatus::Failed;
 }
 
 LuaBehavior& LuaBehavior::Current(lua_State* state)

@@ -1,5 +1,6 @@
 #pragma once
 
+#include <any>
 #include <functional>
 #include <utility>
 #include <string_view>
@@ -18,12 +19,19 @@ class LuaBehavior;
 class LuaContext
 {
 public:
-    void RequestProjectile(std::string name, float speed, int damage);
+    // Notify ごとに独立したゲームの応答。エラー時は要求ごと破棄される。
+    template<class T> T& Response()
+    {
+        auto& data = EventData();
+        if (!data.has_value()) return data.emplace<T>();
+        return std::any_cast<T&>(data);
+    }
     LuaContext(const LuaContext&) = delete;
 
 private:
     friend class LuaAPIRegistry;
     explicit LuaContext(LuaBehavior& owner) : mOwner(owner) {}
+    std::any& EventData();
     LuaBehavior& mOwner;
 };
 
@@ -38,6 +46,7 @@ public:
         Kind kind;
         Scope scope;
         std::string name, signature, description, event, example;
+        bool legacySelf = false;
     };
     // 起動時にメタデータだけを共有する。実行用ハンドラや個体は共有しない。
     void Publish(std::string game) const;
@@ -52,6 +61,9 @@ public:
         Bind({Kind::Function, Scope::Game, std::move(name), {}, std::move(description),
               std::move(event), std::move(example)}, args, std::function(std::move(function)));
     }
+
+    // ゲーム側へ移した関数の旧 self: 呼び出しを維持する。標準名の上書きは禁止。
+    void AliasOnSelf(std::string_view name);
 
     // Event は仕様の登録。実際の発火はホストが Notify などで行う。
     void Event(std::string name, std::string signature, std::string description, std::string example);

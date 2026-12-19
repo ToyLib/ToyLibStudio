@@ -61,7 +61,27 @@ end
 - 引数と戻り値は `bool`、`int`、`float`、`std::string` に対応する。戻り値なしは `void`。整数には 6.0 のように整数で表せる値も渡せる。型や個数の違い、イベントの違い、C++ 例外は実行エラーになる。
 - 実行中の個体に要求を送る関数は最初の引数に `toy::kit::LuaContext&` を取れる。Lua 側の引数には含まれない。呼び出し中だけ使う。
 - `Event` で登録するのはイベントの説明と雛形。ゲーム側で `script.Notify("onScored", {points})` のように呼んだ時点で Lua が実行される。
-- [OniTaiji の PlayerAPI](../../Game/OniTaiji/Actors/PlayerActions.h) は同じ登録方法で `fireBall` を追加する。既存の `self:spawnProjectile("FireBall", 25, 6)` も利用できる。どちらも発動要求を返し、最終的にゲーム側が火球を生成する。
+- [OniTaiji の PlayerAPI](../../Game/OniTaiji/Actors/PlayerScript.h) は同じ登録方法で `fireBall` を追加する。既存の `self:spawnProjectile("FireBall", 25, 6)` も利用できる。どちらも発動要求を返し、最終的にゲーム側が火球を生成する。
+
+### C++ から Lua の判断を受け取る
+
+数値や設定表を返すコールバックには `LuaBehavior::Call` を使う。先頭の `self` は自動で渡される。
+以下はゲーム側で MP の回復量を決める例。
+
+```cpp
+float amount = 0;
+auto status = script.Call("onMpRegen", {dt, mp, maxMp},
+    [&](const toy::kit::LuaResult& result) {
+        return result.Number(amount) && amount >= 0;
+    });
+return status == toy::kit::LuaBehavior::CallStatus::Success ? amount : fallback;
+```
+
+- `Missing` はコールバック未定義、`Failed` はスクリプト停止中、実行エラー、または読み取り失敗。読み取り関数が false を返すとスクリプトが停止する。
+- Lua が返した false はゲームが `IsFalse()` で解釈する。例えば技の見送りなら、正常な応答として読み取り関数は true を返す。
+- 引数にはスカラーまたは文字列キーとスカラーの組からなる `LuaTable` を渡せる。戻り値の表を `Field` で読むとき、省略されたフィールドには既定値が残る。設定全体を一時変数に読み、成功時だけ反映する。`LuaResult` は読み取り中だけ有効。
+- 通知中に演出を予約するには、登録した C++ 関数から `context.Response<T>()` にゲーム固有の応答を書き込む。1 回の `Notify` で共有する型は 1 種類。成功時だけ `Reaction::game` で受け取り、ゲームが実行する。実行エラー時には要求が破棄される。
+- `AliasOnSelf("playEffect")` は登録済みの `self.game:playEffect` を旧形式の `self:playEffect` でも呼べるようにする。標準 API は上書きできない。
 
 ## ファイルを分ける
 

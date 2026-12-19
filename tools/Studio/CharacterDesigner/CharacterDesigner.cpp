@@ -533,6 +533,7 @@ struct CharacterDesigner::Workspace
         auto draw = [](const Registry::Info& info) {
             if (!ImGui::TreeNode(info.signature.c_str())) return;
             ImGui::TextWrapped("%s", info.description.c_str());
+            if (info.legacySelf) ImGui::TextDisabled("Alias   self:%s", info.name.c_str());
             if (!info.event.empty()) ImGui::TextDisabled("Context   %s", info.event.c_str());
             if (!info.example.empty())
             {

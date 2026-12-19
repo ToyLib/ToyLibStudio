@@ -277,7 +277,7 @@ void NPCScripts()
     const auto& entries = LuaBehavior::StandardAPI().Entries();
     CHECK(std::ranges::count_if(entries, [](const auto& entry) {
         return entry.kind == LuaAPIRegistry::Kind::Function;
-    }) == 22);
+    }) == 20);
     const std::string extension = "Scripts/Extension.lua";
     LuaAPIRegistry api;
     int calls = 0;
@@ -288,6 +288,8 @@ void NPCScripts()
                 return name + std::to_string(points * (bonus ? 2 : 1));
             });
     CHECK(rejects([&] { api.Add("score", {}, "duplicate", "", "", [] {}); }));
+    CHECK(rejects([&] { api.AliasOnSelf("jump"); }));
+    CHECK(rejects([&] { api.AliasOnSelf("unknown"); }));
     CHECK(rejects([&] { api.Add("end", {}, "keyword", "", "", [] {}); }));
     CHECK(api.Entries().front().signature == "self.game:score(name: string, points: integer, bonus: boolean) -> string");
     const std::string demo = "function onStart(self) self.result=self.game:score('A',3.0,true) end";

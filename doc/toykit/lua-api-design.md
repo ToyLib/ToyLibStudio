@@ -4,7 +4,14 @@ Phase 7 で追加した登録方法と Studio の使い方は [API 登録手順]
 
 **提案の要点**　呼び出しの手順と共通のキャラクター操作を ToyKit に置く。技の種類、消費ルール、演出の生成はゲームに置く。Lua の既存の呼び方を保ち、最初に C++ の境界を整理する。
 
-## 現状の公開面
+## Phase 7 の実装状況
+
+- ToyKit 標準は 20 メソッド。移動・入力・対象操作、ヒットストップと音の要求、通知、Lua の保護呼び出しと値の変換を担当する。
+- [PlayerScript.h](../../Game/OniTaiji/Actors/PlayerScript.h) が Player 初期設定、MP 回復、技の表の検査、火球と回復演出の要求、ゲーム API の登録を担当する。ゲーム側に Lua の C API は不要。
+- OniTaiji の `PlayerAPI()` は `fireBall`、`spawnProjectile`、`playEffect` を登録する。後者 2 つの旧 `self:` 名はこの登録を渡した個体だけで有効。旧名と新名は同じ関数を参照する。
+- C++ の呼び出し側は旧 `LuaBehavior` の固有メソッドを `onitaiji::ReadPlayerSettings`、`onitaiji::PlanAttack`、`onitaiji::MpRegen` に置き換え、先頭にスクリプトを渡す。弾と演出は `onitaiji::Effects(response)` で参照する。
+
+## Phase 6 時点の公開面
 
 ### 実行環境とデータ
 
@@ -67,22 +74,16 @@ Phase 7 で追加した登録方法と Studio の使い方は [API 登録手順]
 | ToyKit / LuaEngine | VM、読み込み、実行制限、エラー、依存追跡。ゲームの型を参照しない |
 | ToyKit / LuaBehavior | `self` の寿命、対象ハンドル、基本操作、引数・戻り値の検査、パラメータ、プレビュー。ゲーム固有の構造体を外す |
 | ToyKit / Player 操作・戦闘通知 | [ReadPlayerInput](../../ToyKit/include/KitScript/LuaBehavior.h) の状態取得と要求適用、共通 Signal の値コピー。通知は明示的に接続し、既存のゲーム側接続と二重発火させない |
-| OniTaiji / Player 用 Lua アダプター（新設案） | `PlayerSettings`、`CombatState`、`AttackPlan`、`ReadPlayerSettings`、`PlanAttack`、`MpRegen` の固有項目と Lua 変換。技名、詠唱イベント、弾と回復演出の要求を所有 |
+| OniTaiji / PlayerScript.h | `PlayerSettings`、`CombatState`、`AttackPlan`、`ReadPlayerSettings`、`PlanAttack`、`MpRegen` の固有項目と Lua 変換。技名、詠唱イベント、弾と回復演出の要求を所有 |
 | OniTaiji / [PlayerActions.h](../../Game/OniTaiji/Actors/PlayerActions.h)・[OnitaijiPlayer.cpp](../../Game/OniTaiji/Actors/OnitaijiPlayer.cpp) | 技の既定値、MP 再確認、実行順、死亡時のキャンセル、素材の許可リスト、Actor 生成。既存の実行処理を再利用 |
 | Studio | 標準の利用条件とゲームが提供する機能の一覧を表示。ゲーム未接続時は対応外の機能を明示。OniTaiji の実装をリンクしない |
 
 依存は Game → ToyKit、Studio → ToyKit。ゲームが Behavior の生成時に必要な操作と拡張を渡す。Lua からゲームや C++ の生ポインタは見えない。
 
-### 最初に切り出す単位
+### 技の設定の移行
 
-[LuaBehavior.h](../../ToyKit/include/KitScript/LuaBehavior.h) の `AttackPlan` と `PlanAttack` を最初の対象にする。技のフィールドが増えるたび ToyKit を変更する必要があるため。次の呼び出しは設計例で、未実装。
+技のフィールドが増えても ToyKit の変更が不要になるように、`AttackPlan` と `PlanAttack` をゲーム側に移した。ToyKit の `Call` が `self` の追加、保護呼び出し、命令上限とスタック復元を担当する。引数はコピーし、戻り値は読み取り関数の中だけ参照できる。
 
-```cpp
-// OniTaiji 側。引数の書き込みと戻り値の読み取りだけをゲームで定義する。
-auto result = script.Call("onAttack", writeActionAndStats, readPlanOrFalse);
-```
-
-- ToyKit が `self` を追加し、既存の保護呼び出し・命令上限・スタック復元を担当する。引数と戻り値には呼び出し中だけ有効な数値、文字列、真偽値、表の読み書き用ビューを使う。ゲームは Lua の C API に直接依存しない。
 - 呼び出し結果は「未定義」「成功」「失敗」を区別する。成功時の false は正当な技の見送り。未定義なら既定値を使い、失敗ならエラーを記録してスクリプトを停止し既定値を使う。読み取り途中の値は適用しない。
 - 例として火球は `onInput → "fire" → 対象確認 → onAttack → MP 確認・消費 → onFireCast → onAttackActive → onFire → 生成` と進む。ToyKit は入力と通知を運び、OniTaiji がこの順序と生成物を決める。`FireBall`、`Heal`、音名 `Attack Shake Hit Cast FireCast` はゲーム側で解決する。
 

@@ -122,7 +122,7 @@ void CombatRules(LuaBehavior& script)
     CHECK(mp.TryConsume(60));
     CHECK(!cast(PlayerAction::Fire));
     CHECK(mp.Value() == 5 && cooldown.IsReady());
-    mp.Restore(script.MpRegen(0.5f, mp.Value(), mp.Max(), 0));
+    mp.Restore(onitaiji::MpRegen(script, 0.5f, mp.Value(), mp.Max(), 0));
     CHECK(mp.Value() == 7 && script.IsReady());
 }
 
@@ -142,13 +142,13 @@ void CustomCombatRules(LuaBehavior& script)
     CHECK(!cooldown.IsReady());
     CHECK(!PrepareAttack(PlayerAction::Heal, script, 58, 100, mp, cooldown));
     cooldown.Update(1);
-    CHECK(cooldown.IsReady() && script.MpRegen(0.5f, mp.Value(), mp.Max(), 0) == 3.5f);
+    CHECK(cooldown.IsReady() && onitaiji::MpRegen(script, 0.5f, mp.Value(), mp.Max(), 0) == 3.5f);
     const auto slash = PrepareAttack(PlayerAction::Slash, script, 58, 100, mp, cooldown);
     CHECK(slash && slash->timing.hitStart == 0.1f && slash->timing.hitEnd == 0.2f);
     CHECK(slash->timing.attackRange == 5 && slash->timing.maxApproach == 1);
     const auto fire = PrepareAttack(PlayerAction::Fire, script, 58, 100, mp, cooldown);
     CHECK(fire && mp.Value() == 83 && fire->cooldown == 2 && !script.IsReady());
-    CHECK(script.MpRegen(1, mp.Value(), mp.Max(), 4) == 4);
+    CHECK(onitaiji::MpRegen(script, 1, mp.Value(), mp.Max(), 4) == 4);
 }
 
 void SpellCancellation()
@@ -187,7 +187,7 @@ void RunOniTaijiTests()
     LuaBehavior script(root / "Game/OniTaiji/Assets/Scripts/Player.lua", onitaiji::PlayerAPI());
     script.OnStart(body);
     CHECK(script.IsReady());
-    const auto settings = script.ReadPlayerSettings({1, 1});
+    const auto settings = onitaiji::ReadPlayerSettings(script, {1, 1});
     CHECK(settings.maxMp == 100 && settings.animationSpeed == 1.5f);
     PlayerControls(&script);
     CombatRules(script);
@@ -197,21 +197,48 @@ void RunOniTaijiTests()
     const auto cast = script.Notify("onFireCast");
     CHECK(cast && cast->sound && cast->sound->name == "FireCast" && cast->sound->volume == 0.5f);
     const auto fire = script.Notify("onFire");
-    CHECK(fire && fire->projectile && fire->projectile->name == "FireBall");
-    CHECK(fire->projectile->damage == 6 && fire->projectile->speed == 25 && !fire->sound);
+    CHECK(fire && onitaiji::Effects(*fire).projectile && onitaiji::Effects(*fire).projectile->name == "FireBall");
+    CHECK(onitaiji::Effects(*fire).projectile->damage == 6 && onitaiji::Effects(*fire).projectile->speed == 25 && !fire->sound);
     const auto heal = script.Notify("onHeal", {30});
-    CHECK(heal && heal->effect == "Heal" && !heal->projectile);
+    CHECK(heal && onitaiji::Effects(*heal).effect == "Heal" && !onitaiji::Effects(*heal).projectile);
     CHECK(script.Notify("onAttackReceived", {5}));
     const auto active = script.Notify("onAttackActive", {15});
     CHECK(active && active->proceed && !active->hitStop);
     CHECK(script.Notify("onDefeated"));
     CHECK(!script.Notify("onUnknownEvent"));
-    LuaBehavior custom(root / "tests/fixtures/LuaCombat.lua");
+    const auto fixture = root / "tests/fixtures/LuaCombat.lua";
+    LuaBehavior isolated(fixture);
+    isolated.OnStart(body);
+    CHECK(isolated.Call("onUnknown", {}, [](const LuaResult&) { return true; }) ==
+          LuaBehavior::CallStatus::Missing);
+    CHECK(isolated.IsReady());
+    CHECK(!isolated.Notify("onFire") && !isolated.IsReady());
+    CHECK(isolated.LastError().find("spawnProjectile") != std::string::npos);
+
+    LuaBehavior legacy(fixture, onitaiji::PlayerAPI());
+    legacy.OnStart(body);
+    const auto oldFire = legacy.Notify("onFire");
+    CHECK(oldFire);
+    const auto& shot = onitaiji::Effects(*oldFire).projectile;
+    CHECK(shot && shot->speed == 30 && shot->damage == 7);
+    const auto oldHeal = legacy.Notify("onHeal", {10});
+    CHECK(oldHeal && !oldHeal->proceed && onitaiji::Effects(*oldHeal).effect == "Heal");
+    CHECK(!onitaiji::Effects(*oldHeal).projectile);
+    CHECK(!legacy.Notify("onBrokenEffect") && !legacy.IsReady());
+    CHECK(legacy.LastError().find("cancel pending effects") != std::string::npos);
+    legacy.OnStart(body);
+    int clip = 12;
+    CHECK(legacy.Call("onInvalidClip", {}, [&](const LuaResult& value) {
+        return value.Field("clip", clip, 0);
+    }) == LuaBehavior::CallStatus::Failed);
+    CHECK(clip == 12 && !legacy.IsReady());
+
+    LuaBehavior custom(fixture, onitaiji::PlayerAPI());
     custom.OnStart(body);
     CHECK(custom.Notify("onAttackReceived", {6}));
     const auto interrupted = custom.Notify("onAttackActive", {15});
     CHECK(interrupted && !interrupted->proceed);
-    const auto alternate = custom.ReadPlayerSettings({100, 1.5f});
+    const auto alternate = onitaiji::ReadPlayerSettings(custom, {100, 1.5f});
     CHECK(alternate.maxMp == 60 && alternate.animationSpeed == 2);
     CustomCombatRules(custom);
     CHECK(script.IsReady());
@@ -220,6 +247,9 @@ void RunOniTaijiTests()
     LuaBehavior broken(root / "tests/fixtures/LuaBehavior.lua");
     broken.OnStart(body);
     CHECK(broken.IsReady());
+    const auto fallback = onitaiji::ReadPlayerSettings(broken, {5, 2});
+    CHECK(fallback.maxMp == 5 && fallback.animationSpeed == 2);
+    CHECK(onitaiji::MpRegen(broken, 1, 0, 5, 3) == 3 && broken.IsReady());
     PlayerControls(&broken);
     CHECK(!broken.IsReady());
     CHECK(broken.LastError().find("test input failure") != std::string::npos);

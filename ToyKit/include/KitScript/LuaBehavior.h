@@ -6,7 +6,9 @@
 #include "KitScript/LuaEngine.h"
 #include "KitScript/LuaAPIRegistry.h"
 #include "KitCharacter/Control/PlayerControlDesc.h"
-#include "KitCharacter/CharacterCombat.h"
+#include <limits>
+#include <map>
+#include <variant>
 #include <array>
 #include <vector>
 #include <optional>
@@ -14,6 +16,29 @@
 #include <utility>
 
 namespace toy::kit {
+
+// ゲームが渡す値はコピーする。表は名前付きのスカラーだけを持つ。
+using LuaScalar = std::variant<bool, int, float, std::string>;
+using LuaTable = std::map<std::string, LuaScalar>;
+using LuaArgument = std::variant<bool, int, float, std::string, LuaTable>;
+
+// Call の読み取り関数の実行中だけ有効。Field は省略時に既定値を保つ。
+class LuaResult
+{
+public:
+    LuaResult(const LuaResult&) = delete;
+    bool IsFalse() const;
+    bool IsTable() const;
+    bool Number(float& value) const;
+    bool Field(const char* key, float& value) const;
+    bool Field(const char* key, int& value, int minimum = std::numeric_limits<int>::lowest()) const;
+    bool Field(const char* key, bool& value) const;
+
+private:
+    friend class LuaBehavior;
+    explicit LuaResult(lua_State* state) : mState(state) {}
+    lua_State* mState;
+};
 
 // Lua の self は個体ごとに保持する。入力から返された技名の解釈はゲーム側に任せる。
 class LuaBehavior final : public IBehavior
@@ -47,38 +72,19 @@ public:
 
     // Signal の一時ポインタを渡さず、数値だけをコピーする。未定義・失敗時は背後の既定動作を使う。
     struct Sound { std::string name; float volume; };
-    struct ProjectileRequest { std::string name; float speed; int damage; };
     struct Reaction
     {
         std::optional<float> hitStop;
         std::optional<Sound> sound;
-        std::optional<ProjectileRequest> projectile;
-        std::string effect;
+        std::any game;
         bool proceed = true;
     };
     std::optional<Reaction> Notify(const char* callback, std::initializer_list<int> values = {});
 
-    struct PlayerSettings { float maxMp, animationSpeed; };
-    PlayerSettings ReadPlayerSettings(PlayerSettings fallback);
-    struct CombatState
-    {
-        int hp, maxHp;
-        float mp, maxMp;
-        bool magicReady;
-    };
-    struct AttackPlan
-    {
-        AttackTiming timing;
-        float mpCost = 0;
-        float cooldown = 0;
-        int heal = 0;
-        int clip = -1; // 未指定ならキャラクターの攻撃モーション
-        bool trail = false;
-    };
-
-    // false は Lua が技を見送った場合のみ。未定義・エラー時には呼び出し側の既定値を使う。
-    bool PlanAttack(const char* action, const CombatState& stats, AttackPlan& plan);
-    float MpRegen(float dt, float mp, float maxMp, float fallback);
+    enum class CallStatus { Missing, Success, Failed };
+    // read は戻り値が妥当なら true。false または例外ならスクリプトを停止する。
+    CallStatus Call(const char* name, std::initializer_list<LuaArgument> args,
+                    const std::function<bool(const LuaResult&)>& read);
 
     // 入力オブジェクト自体は Lua に渡さず、論理ボタンの状態だけをコピーする。
     bool ReadInput(const auto& input)
@@ -135,8 +141,6 @@ private:
     std::optional<Reaction> mReaction;
     static Reaction& Event(lua_State* state);
     static int PlaySound(lua_State* state);
-    static int PlayEffect(lua_State* state);
-    static int SpawnProjectile(lua_State* state);
     static int HitStop(lua_State* state);
 
     struct PlayerInput

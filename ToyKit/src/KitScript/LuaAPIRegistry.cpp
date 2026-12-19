@@ -53,6 +53,20 @@ void LuaAPIRegistry::Standard(Info info, Native native)
     if (native) mBindings.push_back({index, native, {}, {}});
 }
 
+void LuaAPIRegistry::AliasOnSelf(std::string_view name)
+{
+    if (name == "game") throw std::invalid_argument("Reserved Lua API name");
+    for (const auto& entry : LuaBehavior::StandardAPI().Entries())
+        if (entry.name == name) throw std::invalid_argument("Reserved Lua API name: " + entry.name);
+    for (auto& entry : mEntries)
+        if (entry.kind == Kind::Function && entry.scope == Scope::Game && entry.name == name)
+        {
+            entry.legacySelf = true;
+            return;
+        }
+    throw std::invalid_argument("Unknown game API: " + std::string(name));
+}
+
 void LuaAPIRegistry::Event(std::string name, std::string signature, std::string description, std::string example)
 {
     Insert({Kind::Event, Scope::Game, std::move(name), std::move(signature),
@@ -77,7 +91,14 @@ void LuaAPIRegistry::Install(lua_State* state, LuaBehavior& owner) const
             lua_pushinteger(state, &binding - mBindings.data());
             lua_pushcclosure(state, Dispatch, 2);
         }
-        lua_setfield(state, -2, mEntries[binding.index].name.c_str());
+        const auto& entry = mEntries[binding.index];
+        if (entry.legacySelf)
+        {
+            // スタックは self, self.game, 関数。互換名も同じクロージャを使う。
+            lua_pushvalue(state, -1);
+            lua_setfield(state, -4, entry.name.c_str());
+        }
+        lua_setfield(state, -2, entry.name.c_str());
     }
 }
 

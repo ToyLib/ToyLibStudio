@@ -1,44 +1,13 @@
 #pragma once
 
 #include "KitCharacter/Control/PlayerControls.h"
-#include "KitScript/LuaBehavior.h"
+#include "PlayerScript.h"
 #include "KitGameplay/ResourcePool.h"
 #include "KitGameplay/Cooldown.h"
 #include <optional>
 #include <utility>
 
 namespace onitaiji {
-
-inline toy::kit::LuaAPIRegistry PlayerAPI()
-{
-    toy::kit::LuaAPIRegistry api;
-    api.Add("fireBall", {"speed", "damage"}, "火球を予約。速度は正、ダメージは 0 以上。",
-            "onFire", "self.game:fireBall(25, 6)",
-            [](toy::kit::LuaContext& context, float speed, int damage) {
-                context.RequestProjectile("FireBall", speed, damage);
-            });
-    auto event = [&](std::string name, std::string args, std::string description, std::string body = {}) {
-        auto signature = name + "(self" + args + ")";
-        api.Event(name, signature, description, "function " + signature + "\n" + body + "end");
-    };
-    event("onPlayerStart", "", "初期設定 {maxMp, animationSpeed} を返す。省略時は既定値",
-          "    return {maxMp = 100, animationSpeed = 1.5}\n");
-    event("onAttack", ", action, stats", "slash / fire / heal の技設定を返す。false で見送り。"
-          "stats は hp, maxHp, mp, maxMp, magicReady。設定は hitStart, hitEnd, range, approach, clip, trail, mpCost, cooldown, heal。",
-          "    if stats.hp <= 0 then return false end\n    return {}\n");
-    event("onMpRegen", ", dt, mp, maxMp", "生存中の今回の MP 回復量を返す", "    return math.min(dt * 4, maxMp - mp)\n");
-    event("onAttackActive", ", clip", "攻撃判定開始。false で魔法を中止");
-    event("onAttackHit", ", damage, remainingHp", "命中時のダメージと相手の残り HP");
-    event("onAttackReceived", ", damage", "被弾時の攻撃値");
-    event("onDefeated", "", "自分の敗北");
-    event("onSlash", "", "斬撃開始");
-    event("onHealCast", "", "回復詠唱");
-    event("onFireCast", "", "火球詠唱");
-    event("onProjectileHit", "", "火球命中");
-    event("onFire", "", "火球発動。false で生成を中止", "    self.game:fireBall(25, 6)\n");
-    event("onHeal", ", amount", "回復後。false で光を非表示");
-    return api;
-}
 
 enum class PlayerAction { None, Slash, Heal, Fire };
 
@@ -87,11 +56,11 @@ PlayerAction HandlePlayerInput(auto& body, const auto& input, const toy::kit::ch
 }
 
 // ロックが必要な技は対象が確定してから呼ぶ。HUD と同じ残量・待ち時間で最終確認する。
-inline std::optional<toy::kit::LuaBehavior::AttackPlan> PrepareAttack(
+inline std::optional<AttackPlan> PrepareAttack(
     PlayerAction action, toy::kit::LuaBehavior& script, int hp, int maxHp,
     toy::kit::ResourcePool& mp, toy::kit::Cooldown& cooldown)
 {
-    using Plan = toy::kit::LuaBehavior::AttackPlan;
+    using Plan = AttackPlan;
     const char* name;
     Plan plan{};
     switch (action)
@@ -112,7 +81,7 @@ inline std::optional<toy::kit::LuaBehavior::AttackPlan> PrepareAttack(
     default:
         return std::nullopt;
     }
-    if (!script.PlanAttack(name, {hp, maxHp, mp.Value(), mp.Max(), cooldown.IsReady()}, plan))
+    if (!PlanAttack(script, name, {hp, maxHp, mp.Value(), mp.Max(), cooldown.IsReady()}, plan))
         return std::nullopt;
     if (action != PlayerAction::Slash || plan.mpCost > 0 || plan.cooldown > 0)
     {
