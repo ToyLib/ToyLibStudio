@@ -114,10 +114,10 @@ bool LuaEngine::CallImpl(const std::string& function, const double* argument)
     return Run(mState.get(), argument ? 1 : 0);
 }
 
-bool LuaEngine::Run(lua_State* state, int arguments)
+bool LuaEngine::Run(lua_State* state, int arguments, int results)
 {
     lua_sethook(state, StopLoop, LUA_MASKCOUNT, InstructionLimit);
-    const int result = lua_pcall(state, arguments, 0, 0);
+    const int result = lua_pcall(state, arguments, results, 0);
     lua_sethook(state, nullptr, 0, 0);
     if (result != LUA_OK) return CaptureError(state);
     mError.clear();

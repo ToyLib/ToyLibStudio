@@ -2,6 +2,7 @@
 #include "OnitaijiPlayer.h"
 #include "KitCharacter/CharacterFactory.h"
 #include "FireBall.h"
+#include "Asset/AssetManager.h"
 #include "HealEffect.h"
 #include "KitCore/Audio.h"
 #include "KitGameplay/MovementUtil.h"
@@ -15,7 +16,8 @@ namespace onitaiji {
 
 //-----------------------------------------------------------------------------
 PlayerControlBehavior::PlayerControlBehavior(toy::Application* app, const toy::kit::character::PlayerMotions& motions)
-    : StandardPlayerBehavior(motions, false), mApp(app) {}
+    : StandardPlayerBehavior(motions, false), mApp(app),
+      mScript(app->GetAssetManager()->ResolvePath(toy::Mount::Assets, "Scripts/Player.lua")) {}
 
 //-----------------------------------------------------------------------------
 PlayerControlBehavior::~PlayerControlBehavior() = default;
@@ -23,6 +25,7 @@ PlayerControlBehavior::~PlayerControlBehavior() = default;
 //-----------------------------------------------------------------------------
 void PlayerControlBehavior::OnPlayerStart()
 {
+    mScript.OnStart(*mBody);
     mBody->OnAttackHit().Connect([this](const toy::kit::AttackHitEvent& hit)
     {
         HandleAttackHit(hit);
@@ -38,6 +41,7 @@ void PlayerControlBehavior::OnPlayerStart()
 //-----------------------------------------------------------------------------
 void PlayerControlBehavior::OnUpdate(toy::kit::Prefab& /*body*/, float deltaTime)
 {
+    mScript.OnUpdate(*mBody, deltaTime);
     mMagicCooldown.Update(deltaTime);
 
     if (mSpells.TakeHeal())
@@ -71,7 +75,7 @@ void PlayerControlBehavior::OnUpdate(toy::kit::Prefab& /*body*/, float deltaTime
 //-----------------------------------------------------------------------------
 void PlayerControlBehavior::OnInput(toy::kit::Prefab& /*body*/, const toy::InputState& state)
 {
-    const auto action = HandlePlayerInput(*mBody, state, mMotions);
+    const auto action = HandlePlayerInput(*mBody, state, mMotions, &mScript);
     if (action != PlayerAction::None) Attack(action);
 }
 

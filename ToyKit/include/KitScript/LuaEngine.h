@@ -22,12 +22,13 @@ public:
     const std::string& LastError() const { return mError; }
 
 private:
+    friend class LuaBehavior;
     struct Close { void operator()(lua_State* state) const; };
     std::unique_ptr<lua_State, Close> mState;
     std::string mError;
 
     bool CallImpl(const std::string& function, const double* argument);
-    bool Run(lua_State* state, int arguments);
+    bool Run(lua_State* state, int arguments, int results = 0);
     bool CaptureError(lua_State* state);
 };
 

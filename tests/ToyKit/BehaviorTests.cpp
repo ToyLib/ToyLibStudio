@@ -1,5 +1,6 @@
 #include "TestSupport.h"
 #include "TestBody.h"
+#include "KitScript/LuaBehavior.h"
 #include "KitScene/SceneDesc.h"
 #include "KitBehavior/PatrolBehavior.h"
 #include "KitGameplay/Cooldown.h"
@@ -24,6 +25,29 @@ static_assert(std::is_convertible_v<std::unique_ptr<toy::kit::Agent<toy::kit::Ch
 namespace tests {
 namespace {
 using namespace toy::kit;
+
+void ScriptedMovement()
+{
+    toy::Application app;
+    Body body(app);
+    body.SetPosition(Vector3::Zero);
+    LuaBehavior script(std::filesystem::path(__FILE__).parent_path().parent_path()
+                       / "fixtures" / "LuaBehavior.lua");
+    script.OnStart(body);
+    CHECK(script.IsReady());
+    {
+        Body target(app);
+        target.SetPosition(Vector3(10, 0, 0));
+        script.SetTarget(target.GetTargetHandle());
+        script.OnUpdate(body, 0.5f);
+        CHECK(std::abs(body.GetPosition().x - 1.f) < 0.001f);
+        script.OnUpdate(body, 0.5f);
+        CHECK(std::abs(body.GetPosition().x - 2.25f) < 0.001f);
+    }
+    script.OnUpdate(body, 1.f);
+    CHECK(script.IsReady());
+    CHECK(std::abs(body.GetPosition().x - 2.25f) < 0.001f);
+}
 
 void PatrolDestinations()
 {
@@ -314,6 +338,7 @@ void FixedTargetFlee()
 
 void RunBehaviorTests()
 {
+    ScriptedMovement();
     PatrolDestinations();
     RoundTiming();
     MagicResources();

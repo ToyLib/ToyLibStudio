@@ -9,7 +9,7 @@ namespace {
 using namespace toy::kit;
 
 // 描画環境なしで、入力の順序と移動モーションを実際の処理に通す。
-void PlayerControls()
+void PlayerControls(LuaBehavior* script)
 {
     using toy::Button;
     using onitaiji::PlayerAction;
@@ -49,8 +49,9 @@ void PlayerControls()
     StandardPlayerInput(body, attack, motions, [] { return false; });
     CHECK(!body.locked && body.clip == motions.run);
     body.locked = true;
-    auto oni = [&](const Buttons& keys) { return onitaiji::HandlePlayerInput(body, keys, motions); };
+    auto oni = [&](const Buttons& keys) { return onitaiji::HandlePlayerInput(body, keys, motions, script); };
     CHECK(oni(attack) == PlayerAction::Slash);
+    if (script && script->IsReady()) CHECK(script->Action() == "slash");
     CHECK(body.locked && body.clip == motions.lockOnMove);
     CHECK(oni({{Button::B, Button::X, Button::Y}, true}) == PlayerAction::Heal);
     CHECK(oni({{Button::B, Button::Y}, true}) == PlayerAction::Slash);
@@ -99,7 +100,24 @@ void SpellCancellation()
 
 void RunOniTaijiTests()
 {
-    PlayerControls();
+    PlayerControls(nullptr);
+
+    toy::Application app;
+    Body body(app);
+    const auto root = std::filesystem::path(__FILE__).parent_path().parent_path().parent_path();
+    LuaBehavior script(root / "Game/OniTaiji/Assets/Scripts/Player.lua");
+    script.OnStart(body);
+    CHECK(script.IsReady());
+    PlayerControls(&script);
+    CHECK(script.IsReady());
+
+    // 実行エラーが起きたフレームから元の操作に戻す。
+    LuaBehavior broken(root / "tests/fixtures/LuaBehavior.lua");
+    broken.OnStart(body);
+    CHECK(broken.IsReady());
+    PlayerControls(&broken);
+    CHECK(!broken.IsReady());
+    CHECK(broken.LastError().find("test input failure") != std::string::npos);
     SpellCancellation();
 }
 } // namespace tests

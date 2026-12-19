@@ -13,6 +13,7 @@
 
 ## 目的別の補講
 
+- [Lua Behavior](lua-behavior.md) で OniTaiji のプレイヤーの操作を変える。
 - [Signal Tap](signal-tap.md) で GameFlow の遷移を小さなコードから学ぶ。
 - [フィールド](field.md)・[キャラクター](character-workflow.md)・[標準素材](standard-assets.md) を調べる。
 - [シーン構成](architecture.md)・[Actor の寿命](actor-lifecycle.md)・[Prefab](prefab.md) を確認する。

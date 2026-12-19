@@ -1,19 +1,36 @@
 #pragma once
 
 #include "KitCharacter/Control/PlayerControls.h"
+#include "KitScript/LuaBehavior.h"
 #include <utility>
 
 namespace onitaiji {
 
 enum class PlayerAction { None, Slash, Heal, Fire };
 
+// Lua が未設定、または実行に失敗したときは元の操作を使う。
+inline std::string_view PlayerCommand(const auto& input, toy::kit::LuaBehavior* script)
+{
+    using toy::Button;
+    if (script && script->ReadInput(input)) return script->Action();
+    if (input.Down(Button::L2))
+    {
+        if (input.Pressed(Button::X)) return "heal";
+        if (input.Pressed(Button::B)) return "slash";
+        if (input.Pressed(Button::Y)) return "fire";
+    }
+    else if (input.Pressed(Button::B)) return "release";
+    return {};
+}
+
 // L2 中の B は剣に使う。対象変更は移動モーションの選択後、攻撃より前に行う。
-PlayerAction HandlePlayerInput(auto& body, const auto& input, const toy::kit::character::PlayerMotions& motions)
+PlayerAction HandlePlayerInput(auto& body, const auto& input, const toy::kit::character::PlayerMotions& motions,
+                               toy::kit::LuaBehavior* script = nullptr)
 {
     using toy::Button;
     using namespace toy::kit::character;
     if (body.IsDefeated()) return PlayerAction::None;
-    const bool attacking = input.Down(Button::L2);
+    const auto command = PlayerCommand(input, script);
     if (!body.IsHitStopping())
     {
         body.SetAnimationSpeed(1.5f);
@@ -27,14 +44,14 @@ PlayerAction HandlePlayerInput(auto& body, const auto& input, const toy::kit::ch
             PlayPlayerMovement(body, motions, [] { return false; });
         }
         SelectPlayerTarget(body, input);
-        if (attacking && body.IsMovable())
+        if (body.IsMovable())
         {
-            if (input.Pressed(Button::X)) return PlayerAction::Heal;
-            if (input.Pressed(Button::B)) return PlayerAction::Slash;
-            if (input.Pressed(Button::Y)) return PlayerAction::Fire;
+            if (command == "heal") return PlayerAction::Heal;
+            if (command == "slash") return PlayerAction::Slash;
+            if (command == "fire") return PlayerAction::Fire;
         }
     }
-    if (!attacking && input.Pressed(Button::B)) body.ReleaseTarget();
+    if (command == "release") body.ReleaseTarget();
     return PlayerAction::None;
 }
 

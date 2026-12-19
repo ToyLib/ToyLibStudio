@@ -50,6 +50,7 @@ private:
     void ShootFireBall();
 
     toy::Application* mApp;
+    toy::kit::LuaBehavior mScript;
     SpellRequests mSpells;
 
     std::vector<std::unique_ptr<FireBall>> mFireBalls;
