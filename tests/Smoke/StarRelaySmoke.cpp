@@ -157,6 +157,10 @@ struct RelaySmoke final : toy::Application
     }
     void InitGame() override
     {
+#if TOY_ENABLE_OPENGL
+        // Automated smoke runs do not need a display refresh to advance.
+        if (SDL_GL_GetCurrentContext()) GetRenderer()->SetVSync(false);
+#endif
 #if TOY_TEST_RELAY_DESIGNER
         CheckDesignerRuntime(*this);
         GetActorManager()->Finalize();

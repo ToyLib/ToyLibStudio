@@ -37,6 +37,49 @@ CharacterData Open(const Project& project, const std::string& id)
     return data;
 }
 
+// Same actor ID, graph ID and relative Lua filename in both projects. A stale
+// registry, script root or parameter binding must be observable after switching.
+void CheckSavedBehavior(toy::Application& app, const Project& project, bool write)
+{
+    const bool field = project.game == oni.game;
+    const float radius = field ? 5.f : 9.f;
+    const std::string game = project.game.filename().string();
+    const std::string name = "TrialPreset";
+    if (write)
+    {
+        auto data = Open(project, "Master");
+        data.id = name;
+        data.actions = {"ToyKit.Idle", "ToyKit.WalkToOffset"};
+        auto registry = rt::CharacterRegistry::ForProject(project.game, data);
+        BehaviorDraft edits;
+        auto id = edits.Copy(project, "TrialPreset_Move", registry, "ToyKit.Preset.Wander");
+        auto& source = *edits.scripts.at(id).draftSource;
+        source.insert(source.find("self.goal = nil"), "self.project = '" + game +
+                      "'\n    self.radius = ctx:param('radius')\n    ");
+        rt::StateGraph draft{name, "Wait",
+            {{"Wait", "ToyKit.Preset.Idle", {}, {}, "Lua"},
+             {"Move", id, {}, {{"radius", radius}}, "Lua"}}, {}};
+        edits.Save(project, data, draft, {}, {}, project.Characters());
+    }
+    const auto data = Open(project, name);
+    CHECK(data.stateGraph == name);
+    const auto graph = rt::ReadDefinition(project.game / "Studio/StateGraphs/TrialPreset.json");
+    const auto registry = rt::CharacterRegistry::ForProject(project.game, data);
+    CHECK(!registry.offline && registry.behaviors.at("ToyKit.Preset.Idle").preset);
+    CHECK(!registry.behaviors.contains(field ? "StarRelay.TrialPreset_Move" : "OniTaiji.TrialPreset_Move"));
+    CHECK(graph.states.at(1).behavior == game + ".TrialPreset_Move");
+    CHECK(graph.states.at(1).parameters.at("radius") == radius);
+    RuntimePreview preview(app, project, data, graph, Open(project, "Toby"), Vector3(8,0,0));
+    preview.Update(.016f);
+    CHECK(preview.lastAction.find("ToyKit.Idle") != std::string::npos);
+    preview.Request(rt::Operation::Change, "Move");
+    preview.Update(.016f);
+    CHECK(preview.Machine().Current() == "Move");
+    const auto fields = preview.InspectSelf();
+    CHECK(std::ranges::find(fields, "project = " + game) != fields.end());
+    CHECK(std::ranges::find(fields, "radius = " + std::to_string(radius)) != fields.end());
+}
+
 void SaveCopies()
 {
     const auto assets = oni.game / "Assets";
@@ -339,6 +382,10 @@ struct Workflow : toy::Application
 
     void InitGame() override
     {
+#if TOY_ENABLE_OPENGL
+        // Automated smoke runs do not need a display refresh to advance.
+        if (SDL_GL_GetCurrentContext()) GetRenderer()->SetVSync(false);
+#endif
         int count;
         if (std::ifstream(".workflow-profile") >> count) return ProfileField(count);
         if (writing)
@@ -394,7 +441,9 @@ struct Workflow : toy::Application
             guide.Update(.016f);
             CHECK(guide.States()->Current() == "Roam");
         }
+        CheckSavedBehavior(*this, oni, writing);
         Switch(relay);
+        CheckSavedBehavior(*this, relay, writing);
         {
             const auto other = Open(relay, "Toby");
             CHECK(!rt::CharacterRegistry::ForProject(relay.game, other).behaviors.contains("OniTaiji.Field"));
@@ -403,6 +452,7 @@ struct Workflow : toy::Application
         CheckDelivery(*this);
         const auto deliveryTime = Clock::now() - deliveryStart;
         Switch(oni);
+        CheckSavedBehavior(*this, oni, false);
         const auto& back = CharacterStateRegistry::ForAssets(GetAssetManager()->ResolvePath(toy::Mount::Assets, {}));
         CHECK(!back.behaviors.Entries().contains("StarRelay.Welcome"));
         CHECK(!back.conditions.Entries().contains("StarRelay.InDeliveryRange"));
