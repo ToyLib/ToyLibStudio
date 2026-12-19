@@ -23,8 +23,9 @@ public:
     LuaBehavior& operator=(const LuaBehavior&) = delete;
 
     // テスト用。OnStart より前に有効化し、初期化時の print も表示する。
-    void EnablePreview() { if (!mLog) mLog = std::make_unique<LuaLog>(); }
-    LuaLog* PreviewLog() { return mLog.get(); }
+    void EnablePreview() { if (!mPreview) mPreview = std::make_unique<LuaPreview>(); }
+    LuaLog* PreviewLog() { return mPreview ? &mPreview->log : nullptr; }
+    bool PreviewChanged() const { return mPreview && mPreview->Changed(); }
     bool ReloadNPC();
     const std::string& ReloadError() const { return mReloadError; }
     float MoveSpeed() const { return mSpeed; }
@@ -144,7 +145,7 @@ private:
     struct Keys { bool pressed, down; };
     std::array<Keys, static_cast<size_t>(Button::Count)> mButtons{};
     std::filesystem::path mPath;
-    std::unique_ptr<LuaLog> mLog;
+    std::unique_ptr<LuaPreview> mPreview;
     std::string mReloadError;
     LuaEngine mEngine;
     TargetHandle mBody, mTarget;

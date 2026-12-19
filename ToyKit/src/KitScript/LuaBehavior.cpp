@@ -100,7 +100,8 @@ void LuaBehavior::OnStart(Prefab& body)
     mAction.clear();
     mReloadError.clear();
     mSelf = 0;
-    mEngine.mLog = mLog.get();
+    if (mPreview) mPreview->sources.clear();
+    mEngine.mPreview = mPreview.get();
     mSpeed = 0;
     mBody = body.GetTargetHandle();
     mClip = mIdleClip;
@@ -153,7 +154,7 @@ void LuaBehavior::OnStart(Prefab& body)
 bool LuaBehavior::ReloadNPC()
 {
     auto* body = mBody.Resolve();
-    if (!body || !mLog || mIdleClip < 0) return false;
+    if (!body || !mPreview || mIdleClip < 0) return false;
 
     // Lua のメソッドは this を参照するため、同じ個体で新しい環境を初期化する。
     auto previous = std::move(mEngine);
@@ -166,7 +167,7 @@ bool LuaBehavior::ReloadNPC()
     OnStart(*body);
     if (mReady)
     {
-        mLog->Append("[Reload] OK");
+        mPreview->log.Append("[Reload] OK");
         return true;
     }
     if (wasReady)
@@ -238,7 +239,7 @@ void LuaBehavior::Disable()
     mReady = false;
     mSpeed = 0;
     mAction.clear();
-    if (mLog) mLog->Append("[Error] " + LastError());
+    if (mPreview) mPreview->log.Append("[Error] " + LastError());
     toy::LogError("[LuaBehavior] %s: %s", mPath.generic_string().c_str(), LastError().c_str());
 }
 

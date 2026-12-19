@@ -15,8 +15,31 @@ using Json = nlohmann::json;
 
 } // namespace
 
-std::string NPCScriptTemplate()
+std::string NPCScriptTemplate(ScriptTemplate type)
 {
+    if (type == ScriptTemplate::Empty)
+        return R"lua(function onStart(self)
+    self.state = "Idle"
+    print("NPC started")
+end
+
+function onUpdate(self, dt)
+    -- ここに行動を書く
+end
+)lua";
+    if (type == ScriptTemplate::LookAt)
+        return R"lua(function onUpdate(self, dt)
+    local distance = self:distanceToTarget()
+    if distance and distance < 8 then
+        self.state = "Watching"
+        self:lookAtTarget()
+    else
+        self.state = "Idle"
+    end
+    self:playAnimation(self.idleClip)
+end
+)lua";
+
     return R"lua(-- ターゲットを追いかけ、距離 2 で止まります。
 function onUpdate(self, dt)
     local distance = self:distanceToTarget()

@@ -71,6 +71,11 @@ void BehaviorTest::Update(float dt)
     toy::kit::FaceTowardPointXZ(*mTarget, Body().GetPosition());
     if (mNPC)
     {
+        if (mAutoReload && (mPollTime += dt) >= 0.5f)
+        {
+            mPollTime = 0;
+            if (auto* script = Script(); script && script->PreviewChanged()) ReloadLua();
+        }
         if (mPaused && !mStep) return;
         mNPC->Update(mStep ? 1.f / 60.f : dt);
         mStep = false;
@@ -170,6 +175,8 @@ void BehaviorTest::LuaControls()
     if (ImGui::Button("Step")) mStep = true;
     ImGui::SetItemTooltip("Lua の更新だけを 1/60 秒進めます。");
     ImGui::EndDisabled();
+    ImGui::Checkbox("Auto reload", &mAutoReload);
+    ImGui::SetItemTooltip("テスト中は外部で保存された Lua と require 先を約 0.5 秒ごとに確認します。");
     if (!script->IsReady() || !script->ReloadError().empty())
     {
         ImGui::TextColored({1, .55f, .3f, 1}, "%s", script->IsReady()

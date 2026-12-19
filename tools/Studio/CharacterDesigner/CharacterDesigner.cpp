@@ -3,6 +3,7 @@
 #include "KitEditor/EditorPanel.h"
 #include "Entry.h"
 #include "Project.h"
+#include "LuaEditor.h"
 #include "BehaviorTest.h"
 #include "PlayerTest.h"
 #include "AppearancePanel.h"
@@ -95,6 +96,8 @@ struct CharacterDesigner::Workspace
     std::vector<std::string> scripts;
     std::string scriptName, scriptSource, scriptOriginal, scriptError;
     bool creatingScript = false;
+    LuaEditor luaEditor;
+    int scriptTemplate = 0;
 
     Workspace(CharacterDesigner& owner, const Project& folders) : app(owner), project(folders)
     {
@@ -537,7 +540,9 @@ struct CharacterDesigner::Workspace
             creatingScript = true;
             scriptName = ValidId(character.id) ? character.id + "Behavior" : "FollowTarget";
             scriptError.clear();
-            scriptSource = NPCScriptTemplate();
+            scriptTemplate = 0;
+            scriptSource = scriptOriginal = NPCScriptTemplate();
+            luaEditor.Open(scriptSource);
             ImGui::OpenPopup("Lua script");
         }
         ImGui::SameLine();
@@ -548,27 +553,40 @@ struct CharacterDesigner::Workspace
             {
                 scriptSource = scriptOriginal = ReadScript(assets, script);
                 creatingScript = false;
+                luaEditor.Open(scriptSource);
                 scriptError.clear();
                 ImGui::OpenPopup("Lua script");
             }
             catch (const std::exception& e) { error = e.what(); }
         }
         ImGui::EndDisabled();
-        ImGui::SetNextWindowSize({std::min(680.f, ImGui::GetIO().DisplaySize.x * .92f),
-                                  std::min(500.f, ImGui::GetIO().DisplaySize.y * .88f)}, ImGuiCond_Appearing);
+        ImGui::SetNextWindowSize({std::min(860.f, ImGui::GetIO().DisplaySize.x * .92f),
+                                  std::min(640.f, ImGui::GetIO().DisplaySize.y * .88f)}, ImGuiCond_Appearing);
         if (ImGui::BeginPopupModal("Lua script"))
         {
-            if (creatingScript) ImGui::InputText("Name", &scriptName);
+            if (creatingScript)
+            {
+                ImGui::InputText("Name", &scriptName);
+                const char* templates[] = {"Follow target", "Look at target", "Empty"};
+                ImGui::BeginDisabled(scriptOriginal != scriptSource);
+                if (ImGui::Combo("Template", &scriptTemplate, templates, IM_ARRAYSIZE(templates)))
+                {
+                    scriptSource = scriptOriginal = NPCScriptTemplate(static_cast<ScriptTemplate>(scriptTemplate));
+                    luaEditor.Open(scriptSource);
+                }
+                ImGui::EndDisabled();
+            }
             const auto path = creatingScript ? "Scripts/" + scriptName + ".lua" : script;
-            ImGui::TextWrapped("Assets/%s", path.c_str());
+            ImGui::TextWrapped("Assets/%s%s", path.c_str(), scriptSource == scriptOriginal ? "" : "  *");
             const bool valid = !creatingScript || ValidId(scriptName);
             if (!valid) ImGui::TextWrapped("名前は英字で始め、半角英数字と単独の _ を使ってください。");
             if (!scriptError.empty()) ImGui::TextWrapped("%s", scriptError.c_str());
-            ImGui::InputTextMultiline("##lua", &scriptSource,
-                {-1, -ImGui::GetFrameHeightWithSpacing() * 2}, ImGuiInputTextFlags_AllowTabInput);
+            luaEditor.Draw(scriptSource, std::max(80.f, ImGui::GetContentRegionAvail().y -
+                ImGui::GetFrameHeightWithSpacing() - 2 * ImGui::GetTextLineHeightWithSpacing()));
             ImGui::TextDisabled("Lua ファイルはキャラクターの保存とは別に書き込みます。");
             ImGui::BeginDisabled(!valid);
-            if (ImGui::Button(creatingScript ? "Create & select" : "Save Lua"))
+            const bool saveKey = ImGui::Shortcut(ImGuiMod_Ctrl | ImGuiKey_S, ImGuiInputFlags_RouteFocused);
+            if (ImGui::Button(creatingScript ? "Create & select" : "Save Lua") || (valid && saveKey))
             {
                 try
                 {
@@ -576,13 +594,17 @@ struct CharacterDesigner::Workspace
                     script = path;
                     changed = true;
                     error.clear();
-                    ImGui::CloseCurrentPopup();
+                    scriptError.clear();
+                    scriptOriginal = scriptSource;
+                    if (creatingScript || !saveKey) ImGui::CloseCurrentPopup();
                 }
                 catch (const std::exception& e) { scriptError = e.what(); }
             }
             ImGui::EndDisabled();
             ImGui::SameLine();
-            if (ImGui::Button("Cancel")) ImGui::CloseCurrentPopup();
+            if (ImGui::Button(scriptSource != scriptOriginal ? "Discard" : "Close")) ImGui::CloseCurrentPopup();
+            ImGui::SameLine();
+            ImGui::TextDisabled("Ctrl / Cmd + S");
             ImGui::EndPopup();
         }
         return changed;

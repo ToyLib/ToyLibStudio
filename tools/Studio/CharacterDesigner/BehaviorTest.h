@@ -35,6 +35,8 @@ private:
     bool mPaused = false;
     bool mStep = false;
     bool mFollowLog = true;
+    bool mAutoReload = true;
+    float mPollTime = 0;
     int mHits = 0;
     int mDamage = 1;
 };

@@ -65,15 +65,28 @@ bool ReadScript(const std::filesystem::path& path, std::string& source)
     return static_cast<bool>(file.read(source.data(), size));
 }
 
+bool ReadWatched(const std::filesystem::path& path, std::string& source, LuaPreview* preview)
+{
+    std::error_code ec;
+    const bool ok = std::filesystem::is_regular_file(std::filesystem::symlink_status(path, ec)) &&
+                    ReadScript(path, source);
+    if (preview)
+    {
+        auto& stored = preview->sources[path];
+        if (ok) stored = source;
+        else stored.reset();
+    }
+    return ok;
+}
+
 // lua_error / lua_call の前に C++ のローカル変数を破棄する。
 bool CompileModule(lua_State* state, const char* name)
 {
     const auto* root = reinterpret_cast<const char8_t*>(lua_tostring(state, lua_upvalueindex(1)));
     const auto path = std::filesystem::path(root) / (std::string(name) + ".lua");
-    std::error_code error;
+    auto* preview = static_cast<LuaPreview*>(lua_touserdata(state, lua_upvalueindex(3)));
     std::string source;
-    if (!std::filesystem::is_regular_file(std::filesystem::symlink_status(path, error)) ||
-        !ReadScript(path, source))
+    if (!ReadWatched(path, source, preview))
     {
         lua_pushfstring(state, "Cannot read Lua module: %s", name);
         return false;
@@ -127,6 +140,26 @@ void OpenLibraries(lua_State* state, LuaLog* log)
 
 } // namespace
 
+bool LuaPreview::Changed() const
+{
+    for (const auto& [path, previous] : sources)
+    {
+        std::string text;
+        const bool found = ReadWatched(path, text, nullptr);
+        if (found != previous.has_value() || (found && text != *previous)) return true;
+    }
+    return false;
+}
+
+std::string LuaEngine::CheckSyntax(std::string_view source)
+{
+    std::unique_ptr<lua_State, Close> state(luaL_newstate());
+    if (!state) return "Cannot create Lua state";
+    if (luaL_loadbufferx(state.get(), source.data(), source.size(), "@script", "t") == LUA_OK)
+        return {};
+    return lua_tostring(state.get(), -1);
+}
+
 void LuaEngine::Close::operator()(lua_State* state) const
 {
     lua_close(state);
@@ -135,7 +168,7 @@ void LuaEngine::Close::operator()(lua_State* state) const
 bool LuaEngine::LoadFile(const std::filesystem::path& path)
 {
     std::string source;
-    if (!ReadScript(path, source))
+    if (!(mPreview ? ReadWatched(path, source, mPreview) : ReadScript(path, source)))
     {
         mError = "Cannot read Lua script: " + path.generic_string();
         return false;
@@ -163,13 +196,14 @@ bool LuaEngine::Load(std::string_view source, const std::string& name, const std
         mError = "Cannot create Lua state";
         return false;
     }
-    OpenLibraries(next.get(), mLog);
+    OpenLibraries(next.get(), mPreview ? &mPreview->log : nullptr);
     if (root)
     {
         const auto directory = root->u8string();
         lua_pushlstring(next.get(), reinterpret_cast<const char*>(directory.data()), directory.size());
         lua_newtable(next.get());
-        lua_pushcclosure(next.get(), Require, 2);
+        lua_pushlightuserdata(next.get(), mPreview);
+        lua_pushcclosure(next.get(), Require, 3);
         lua_setglobal(next.get(), "require");
     }
     if (luaL_loadbufferx(next.get(), source.data(), source.size(), ("@" + name).c_str(), "t") != LUA_OK)

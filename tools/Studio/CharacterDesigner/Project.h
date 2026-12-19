@@ -23,7 +23,8 @@ struct CharacterEntry
     std::string label;
 };
 
-std::string NPCScriptTemplate();
+enum class ScriptTemplate { Follow, LookAt, Empty };
+std::string NPCScriptTemplate(ScriptTemplate type = ScriptTemplate::Follow);
 std::vector<std::string> ListScripts(const std::filesystem::path& assets);
 std::string ReadScript(const std::filesystem::path& assets, const std::string& script);
 void SaveScript(const std::filesystem::path& assets, const std::string& script,

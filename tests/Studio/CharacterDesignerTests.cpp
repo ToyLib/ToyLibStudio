@@ -3,6 +3,8 @@
 #include "KitScript/LuaBehavior.h"
 #include <SDL3/SDL.h>
 #include "CharacterDesigner/Project.h"
+#include "CharacterDesigner/LuaEditor.h"
+#include <chrono>
 #include "CharacterDesigner/MarkerPanel.h"
 #include "TestBody.h"
 #include "KitCharacter/CharacterFile.h"
@@ -163,12 +165,59 @@ void BehaviorDataRoundTrip()
     CHECK(MakeCombatBehaviorDesc(c, c.behavior.standard).trigger == CombatTrigger::None);
 }
 
+void LuaEditing()
+{
+    using namespace character_designer;
+    LuaSource source;
+    for (auto kind : {ScriptTemplate::Follow, ScriptTemplate::LookAt, ScriptTemplate::Empty})
+    {
+        source.Check(NPCScriptTemplate(kind));
+        CHECK(source.error.empty());
+    }
+    source.Check("local x = 1\nlocal = 2");
+    CHECK(source.errorLine == 2);
+    std::string text = "local x = 1 --[=[\n日本語]=]\nerror('never run')\n";
+    source.Check(text);
+    CHECK(source.error.empty());
+    source.Highlight(text);
+    CHECK(source.lines.size() == 4);
+    CHECK(source.lines[1].spans.at(0).kind == LuaSource::Kind::Comment);
+
+    auto* previous = ImGui::GetCurrentContext();
+    auto* context = ImGui::CreateContext();
+    ImGui::SetCurrentContext(context);
+    auto& io = ImGui::GetIO();
+    io.IniFilename = nullptr;
+    io.DisplaySize = {900, 700};
+    unsigned char* pixels;
+    int width, height;
+    io.Fonts->GetTexDataAsRGBA32(&pixels, &width, &height);
+    LuaEditor editor;
+    editor.Open(text);
+    ImGui::NewFrame();
+    ImGui::SetNextWindowSize({800, 500});
+    ImGui::Begin("Lua test");
+    editor.Draw(text, 250);
+    ImGui::End();
+    ImGui::Render();
+    bool keyword = false, number = false;
+    for (auto* list : ImGui::GetDrawData()->CmdLists)
+        for (const auto& vertex : list->VtxBuffer)
+        {
+            keyword |= vertex.col == IM_COL32(209, 157, 255, 255);
+            number |= vertex.col == IM_COL32(145, 158, 180, 255);
+        }
+    ImGui::DestroyContext(context);
+    ImGui::SetCurrentContext(previous);
+    CHECK(keyword && number);
+}
+
 void NPCScripts()
 {
     using namespace toy::kit::character;
     namespace fs = std::filesystem;
     namespace designer = character_designer;
-    const auto assets = fs::temp_directory_path() / ("ToyLua_" + std::to_string(SDL_GetTicksNS()));
+    const auto assets = fs::temp_directory_path() / ("ToyLua_" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
     CHECK(fs::create_directory(assets));
     const std::string path = "Scripts/NPC/Follow.lua";
     const auto source = designer::NPCScriptTemplate();
@@ -290,7 +339,21 @@ void NPCScripts()
     designer::SaveScript(assets, path, module, &bad);
     lua->OnStart(body);
     CHECK(!lua->IsReady());
-    designer::SaveScript(assets, path, source, &module);
+    const std::string entry = "local data = require('Settings')\nfunction onUpdate(self, dt) end";
+    designer::SaveScript(assets, path, entry, &module);
+    CHECK(lua->PreviewChanged());
+    CHECK(!lua->ReloadNPC());
+    CHECK(!lua->PreviewChanged());
+    const std::string settings = "Scripts/NPC/Settings.lua";
+    const std::string value = "return {1}";
+    designer::SaveScript(assets, settings, value, nullptr);
+    CHECK(lua->PreviewChanged());
+    CHECK(lua->ReloadNPC());
+    CHECK(!lua->PreviewChanged());
+    designer::SaveScript(assets, settings, "return {2}", &value);
+    CHECK(lua->PreviewChanged());
+    CHECK(lua->ReloadNPC());
+    designer::SaveScript(assets, path, source, &entry);
     lua->OnStart(body);
     CHECK(lua->IsReady());
     fs::remove_all(assets);
@@ -369,6 +432,7 @@ void RunCharacterDesignerTests()
     PlayerCameraSettings();
     BehaviorDataRoundTrip();
     NPCRoutines();
+    LuaEditing();
     NPCScripts();
 }
 } // namespace tests

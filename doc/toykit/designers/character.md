@@ -105,9 +105,11 @@
 ### Lua で NPC を動かす
 
 1. **Character → Role** を **NPC** にして、**Parameters → Standard Behavior → Routine** で **Lua** を選ぶ。
-2. **Script** からゲームの `Assets/Scripts` 以下の Lua ファイルを選ぶ。OniTaiji では [ShyNPC.lua](../../../Game/OniTaiji/Assets/Scripts/ShyNPC.lua) を試せる。新規作成は **New Lua...** で名前を拡張子なしで入力し、**Create & select** を押す。新しいファイルには対象の手前 2 で止まるサンプルが入っている。
+2. **Script** からゲームの `Assets/Scripts` 以下の Lua ファイルを選ぶ。OniTaiji では [ShyNPC.lua](../../../Game/OniTaiji/Assets/Scripts/ShyNPC.lua) を試せる。新規作成は **New Lua...** で名前を拡張子なしで入力し、**Create & select** を押す。**Template** では対象の手前 2 で止まる **Follow target**、向きだけを変える **Look at target**、空の関数から始める **Empty** を選べる。
 3. **Animation** で **Idle** と **Wander** を選び、**Test Character** を押す。**Top view** で目標を動かす。ShyNPC は 3 より近いと後ずさりし、7 より遠いと近づく。
-4. **Edit Lua... → Save Lua** で変更をファイルに書き込む。テスト中に同じファイルを保存すると、その場で読み直す。外部エディタで変更した場合は **Reload Lua** を押す。
+4. **Edit Lua... → Save Lua** で変更をファイルに書き込む。テスト中に同じファイルを保存すると、その場で読み直す。編集中に Ctrl+S（macOS では ⌘S）を押すと、既存ファイルは画面を閉じずに保存できる。
+
+エディタには行番号と色分けしたコードが表示される。入力を止めると Lua の構文を検査し、エラーのある行を示す。**Syntax OK** は編集中のファイルの構文だけを確認した結果で、モジュールの読み込みや関数の実行はテスト時に行う。
 5. **Stop test → Save** でキャラクターに選択したパスを保存する。複製するなら **Save As...** を使う。同じファイルを参照するキャラクターには編集内容が共通で反映される。個体ごとの変数は独立している。
 
 スクリプトには `onStart(self)` または `onUpdate(self, dt)` が必要。プレイヤーがいない場面では距離を取得できないので、移動前に確認する。
@@ -141,6 +143,7 @@ end
 |---|---|
 | Pause Lua / Resume | Lua の更新だけを停止・再開する。停止中もターゲットの位置を変えられる。 |
 | Step | 一時停止中に `onUpdate(self, 1/60)` を一度呼ぶ。物理やアニメーションの時間は対象外。 |
+| Auto reload | 初期状態はオン。テスト中は一時停止中も約 0.5 秒ごとに本体と読み込んだ `require` 先の変更を確認する。外部エディタで保存すると自動で読み直す。 |
 | Reload Lua | NPC とターゲットの位置を保ち、モジュールも読み直す。`self` とローカル変数は初期化され、`onStart` を再実行する。 |
 | Restart | NPC を初期位置から作り直す。ターゲットは指定位置のまま。 |
 | Clear / Copy / Auto-scroll | ログを消去、クリップボードにコピー、末尾への自動スクロールを切り替える。 |
