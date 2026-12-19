@@ -133,6 +133,61 @@ end
 キャラクター JSON の `behavior.script` には `Scripts/ShyNPC.lua` のような Assets 相対パスを保存する。
 従来のプリセットではこの項目を保存しない。[Lua Behavior の API](../lua-behavior.md) も参照。
 
+### Lua 入門　NPC ごとに動きを変える
+
+**New Lua... → Follow target** で作ったファイルを開くと、冒頭に次の行がある。
+
+```lua
+parameters = { speed = 2, stopDistance = 2 }
+```
+
+Lua では、名前と値をまとめたものを「テーブル」と呼ぶ。`parameters.speed` で移動速度を取り出せる。
+**Lua parameters** で `speed` を 1、`stopDistance` を 4 にして **Test Character → Far** を試そう。
+初期設定の半分の速さで近づき、距離 4 で止まる。テスト中に数値を変えると位置を保ったまま Lua が再起動する。
+
+#### 近くに来たときだけ振り向く
+
+**New Lua... → Empty** で作ったファイルの内容を次のコードに置き換える。
+
+```lua
+parameters = { noticeDistance = 8 }
+
+function onStart(self)
+    self.state = "Idle"
+end
+
+function onUpdate(self, dt)
+    local distance = self:distanceToTarget()
+    if distance and distance < parameters.noticeDistance then
+        self:lookAtTarget()
+        self.state = "Watching"
+    else
+        self.state = "Idle"
+    end
+    self:playAnimation(self.idleClip)
+end
+```
+
+- `onStart` は開始時、`onUpdate` は更新のたびに呼ばれる。`dt` は前回の更新からの秒数。
+- `local` で作った変数はこの関数内で使う。`self.state` は次の更新にも残り、**Lua self** で読める。
+- `self:distanceToTarget()` は対象がいないと `nil` を返す。`and` の左側で確認してから距離を比較する。
+- **Top view** で対象を左右に動かし、向きが変わる範囲を確認する。`noticeDistance` を 4 にするとどう変わるだろうか。
+
+#### 設定を保存する
+
+**Stop test → Save** で変更した数値がキャラクター JSON の `behavior.parameters` に入る。
+同じ Lua を使う別の NPC には影響しない。**Reset Lua parameters** で上書きをすべて取り消せる。
+Lua ファイルの初期値を変えると、上書きしていない項目に反映される。別のスクリプトを選ぶと上書きは消える。
+
+編集欄を自動生成するには、ファイルの先頭に `parameters = { 名前 = 数値, ... }` を置く。
+空行や `--` の行コメントを前に書いてもよい。名前は英数字とアンダースコアを使い、数字以外で始める。
+式や文字列、入れ子の表には未対応。上書きはファイルの読み込み後、`onStart` の直前に適用されるため、
+数値は関数の中で読む。削除したキーの上書きは **Undeclared** と表示され、実行時には無視される。
+
+応用例の [ShyNPC.lua](../../../Game/OniTaiji/Assets/Scripts/ShyNPC.lua) では、後退する距離 `escapeDistance` を
+追いかけ始める距離 `followDistance` より小さくする。両者の間が立ち止まって見守る範囲になる。
+`escapeSpeed` と `followSpeed` でそれぞれの速さを調整できる。
+
 ### Lua の動作を調べる
 
 **Test Character** で [ShyNPC.lua](../../../Game/OniTaiji/Assets/Scripts/ShyNPC.lua) を選び、**Close** と **Far** を交互に押す。

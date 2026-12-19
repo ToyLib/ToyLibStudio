@@ -1,4 +1,11 @@
 -- 近づきすぎると後ずさりし、離れるとついてくる。
+parameters = {
+    escapeDistance = 3,
+    followDistance = 7,
+    escapeSpeed = 3,
+    followSpeed = 2,
+}
+
 local function changeState(self, state)
     if self.state == state then return end
     self.state = state
@@ -15,12 +22,12 @@ function onUpdate(self, dt)
     end
 
     self:lookAtTarget()
-    if distance < 3 then
+    if distance < parameters.escapeDistance then
         changeState(self, "Backing away")
-        self:moveForward(-math.min(3, (3 - distance) / dt))
-    elseif distance > 7 then
+        self:moveForward(-math.min(parameters.escapeSpeed, (parameters.escapeDistance - distance) / dt))
+    elseif distance > parameters.followDistance then
         changeState(self, "Following")
-        self:moveForward(math.min(2, (distance - 7) / dt))
+        self:moveForward(math.min(parameters.followSpeed, (distance - parameters.followDistance) / dt))
     else
         changeState(self, "Watching")
         self:stop()

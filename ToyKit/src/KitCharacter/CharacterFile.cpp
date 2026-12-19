@@ -2,6 +2,7 @@
 #include "KitCharacter/CharacterFile.h"
 #include "Utils/JsonHelper.h"
 #include <cstdio>
+#include <cmath>
 #include <limits>
 #include <unordered_set>
 #include <type_traits>
@@ -143,7 +144,11 @@ Json Encode(const CharacterData& c)
         {"routine", RoutineNames[static_cast<int>(b.standard.routine)]},
         {"trigger", TriggerNames[static_cast<int>(b.standard.trigger)]}
     };
-    if (b.standard.routine == Routine::Lua) data["behavior"]["script"] = b.script;
+    if (b.standard.routine == Routine::Lua)
+    {
+        data["behavior"]["script"] = b.script;
+        if (!b.scriptParameters.empty()) data["behavior"]["parameters"] = b.scriptParameters;
+    }
     if (c.role == CharacterRole::Companion)
     {
         const auto& f = c.companion;
@@ -277,6 +282,17 @@ CharacterData Decode(const Json& data)
     if (b.standard.routine == Routine::Lua)
     {
         if (c.role != CharacterRole::NPC) throw std::runtime_error("Lua routine requires NPC role.");
+        if (behavior.contains("parameters"))
+        {
+            const auto& params = behavior.at("parameters");
+            if (!params.is_object()) throw std::runtime_error("Expected Lua parameters object.");
+            for (const auto& [key, value] : params.items())
+            {
+                if (!value.is_number() || !std::isfinite(value.get<float>()))
+                    throw std::runtime_error("Invalid Lua parameter: " + key);
+                b.scriptParameters[key] = value.get<float>();
+            }
+        }
         b.script = behavior.value("script", std::string{});
         if (!ValidNPCScript(b.script)) throw std::runtime_error("Select a Lua script under Assets/Scripts.");
     }

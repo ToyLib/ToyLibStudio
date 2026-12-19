@@ -55,6 +55,10 @@ void CheckLuaNPC(toy::Application& app)
     preview->Update(0.5f);
     CHECK(debug->PreviewLog()->Lines().back().find("Backing away") != std::string::npos);
     CHECK(debug->MoveSpeed() == -3);
+    debug->SetParameters({{"escapeSpeed", 1.f}});
+    CHECK(debug->ReloadNPC());
+    preview->Update(0.1f);
+    CHECK(debug->MoveSpeed() == -1);
     agent->Update(0.5f);
     CHECK(std::abs(agent->GetBody().GetPosition().z + 0.5f) < 0.001f);
     target.reset();

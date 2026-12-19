@@ -4,6 +4,7 @@
 #include "Entry.h"
 #include "Project.h"
 #include "LuaEditor.h"
+#include <cmath>
 #include "BehaviorTest.h"
 #include "PlayerTest.h"
 #include "AppearancePanel.h"
@@ -97,6 +98,9 @@ struct CharacterDesigner::Workspace
     std::string scriptName, scriptSource, scriptOriginal, scriptError;
     bool creatingScript = false;
     LuaEditor luaEditor;
+    std::map<std::string, float> scriptDefaults;
+    std::filesystem::path defaultsPath;
+    double nextDefaultsCheck = 0;
     int scriptTemplate = 0;
 
     Workspace(CharacterDesigner& owner, const Project& folders) : app(owner), project(folders)
@@ -519,6 +523,8 @@ struct CharacterDesigner::Workspace
     {
         if (!UsesLua()) return false;
         auto& script = character.behavior.script;
+        auto& values = character.behavior.scriptParameters;
+        const auto previous = script;
         const auto assets = project.game / "Assets";
         bool changed = false;
         if (ImGui::BeginCombo("Script", script.empty() ? "Select..." : script.c_str()))
@@ -606,6 +612,45 @@ struct CharacterDesigner::Workspace
             ImGui::SameLine();
             ImGui::TextDisabled("Ctrl / Cmd + S");
             ImGui::EndPopup();
+        }
+        if (script != previous) values.clear();
+        const auto file = assets / script;
+        if (changed || defaultsPath != file || ImGui::GetTime() >= nextDefaultsCheck)
+        {
+            defaultsPath = file;
+            nextDefaultsCheck = ImGui::GetTime() + .5;
+            scriptDefaults.clear();
+            if (ScriptExists())
+            {
+                try { scriptDefaults = ScriptDefaults(ReadScript(assets, script)); }
+                catch (const std::exception& e) { error = e.what(); }
+            }
+        }
+        if (!scriptDefaults.empty() || !values.empty())
+        {
+            ImGui::SeparatorText("Lua parameters");
+            for (const auto& [name, initial] : scriptDefaults)
+            {
+                ImGui::PushID(name.c_str());
+                float value = values.contains(name) ? values.at(name) : initial;
+                if (ImGui::InputFloat(name.c_str(), &value, 0, 0, "%.7g") && std::isfinite(value))
+                {
+                    if (value == initial) values.erase(name);
+                    else values[name] = value;
+                    changed = true;
+                }
+                ImGui::SetItemTooltip("Lua の初期値  %g", initial);
+                ImGui::PopID();
+            }
+            for (const auto& [name, value] : values)
+                if (!scriptDefaults.contains(name)) ImGui::TextDisabled("Undeclared  %s = %g", name.c_str(), value);
+            ImGui::BeginDisabled(values.empty());
+            if (ImGui::SmallButton("Reset Lua parameters"))
+            {
+                values.clear();
+                changed = true;
+            }
+            ImGui::EndDisabled();
         }
         return changed;
     }
@@ -844,7 +889,7 @@ struct CharacterDesigner::Workspace
         const bool changedRoutine = parameters::BehaviorControls(character);
         const bool changedScript = ScriptControls();
         if (changedRoutine || previousScript != character.behavior.script) StartTest();
-        else if (changedScript) test->ReloadLua();
+        else if (changedScript) test->ReloadLua(character.behavior.scriptParameters);
         if (!test) return;
         test->LuaControls();
         ImGui::SeparatorText(character.role == toy::kit::character::CharacterRole::Companion ? "Leader" : "Target");

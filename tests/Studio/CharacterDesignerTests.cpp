@@ -221,6 +221,10 @@ void NPCScripts()
     CHECK(fs::create_directory(assets));
     const std::string path = "Scripts/NPC/Follow.lua";
     const auto source = designer::NPCScriptTemplate();
+    CHECK(designer::ScriptDefaults(source).at("speed") == 2);
+    CHECK(designer::ScriptDefaults("-- test\nparameters={ x=-1.5, -- y\n y=2e1, }").at("x") == -1.5f);
+    CHECK(designer::ScriptDefaults("parameters={ x=1+2 }").empty());
+    CHECK(designer::ScriptDefaults("parameters={ speed=run() }").empty());
     CHECK(designer::ListScripts(assets).empty());
     designer::SaveScript(assets, path, source, nullptr);
     CHECK(designer::ListScripts(assets) == std::vector<std::string>{path});
@@ -262,6 +266,21 @@ void NPCScripts()
     body.SetPosition(Vector3::Zero);
     auto target = std::make_unique<Body>(app);
     target->SetPosition(Vector3(0, 0, 5));
+    auto customized = saved;
+    customized.behavior.scriptParameters["speed"] = 1.25f;
+    auto restored = ParseCharacter(CharacterJson(customized));
+    CHECK(restored.behavior.scriptParameters == customized.behavior.scriptParameters);
+    CHECK(designer::CharacterCpp(restored).find("scriptParameters[\"speed\"] = 1.25f") != std::string::npos);
+    auto invalidParams = nlohmann::json::parse(CharacterJson(customized));
+    invalidParams["behavior"]["parameters"]["speed"] = "fast";
+    CHECK(rejects([&] { ParseCharacter(invalidParams.dump()); }));
+    Body slower(app);
+    slower.SetPosition(Vector3::Zero);
+    auto other = BuildNPCBehavior(restored, Routine::Lua, target.get(), assets);
+    other->OnStart(slower);
+    other->OnUpdate(slower, 1.f);
+    CHECK(std::abs(slower.GetPosition().z - 1.25f) < .001f);
+
     auto behavior = BuildNPCBehavior(saved, Routine::Lua, target.get(), assets);
     auto* lua = dynamic_cast<LuaBehavior*>(behavior.get());
     CHECK(lua);

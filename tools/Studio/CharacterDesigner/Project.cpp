@@ -5,6 +5,8 @@
 #include <cctype>
 #include <fstream>
 #include <cstdio>
+#include <sstream>
+#include <cmath>
 #include <iterator>
 #include <stdexcept>
 
@@ -14,6 +16,49 @@ namespace fs = std::filesystem;
 using Json = nlohmann::json;
 
 } // namespace
+
+// 一覧表示時に Lua を実行しない。冒頭の数値リテラルの表だけを読み取る。
+std::map<std::string, float> ScriptDefaults(const std::string& source)
+{
+    std::istringstream input(source);
+    input.imbue(std::locale::classic());
+    auto skip = [&] {
+        while (input >> std::ws && input.peek() == '-')
+        {
+            input.get();
+            if (input.peek() != '-') { input.unget(); break; }
+            std::string comment;
+            std::getline(input, comment);
+            if (comment.starts_with("-[")) return false;
+        }
+        return true;
+    };
+    auto take = [&](char c) {
+        if (!skip() || input.peek() != c) return false;
+        input.get();
+        return true;
+    };
+    auto identifier = [&] {
+        std::string word;
+        if (!skip()) return word;
+        while (input.peek() == '_' || std::isalpha(input.peek()) ||
+               (!word.empty() && std::isdigit(input.peek())))
+            word += static_cast<char>(input.get());
+        return word;
+    };
+    std::map<std::string, float> defaults;
+    if (identifier() != "parameters" || !take('=') || !take('{')) return {};
+    while (!take('}'))
+    {
+        auto key = identifier();
+        float value;
+        if (key.empty() || !take('=') || !skip() || !(input >> value) ||
+            !std::isfinite(value) || !defaults.emplace(key, value).second) return {};
+        if (take('}')) break;
+        if (!take(',') && !take(';')) return {};
+    }
+    return defaults;
+}
 
 std::string NPCScriptTemplate(ScriptTemplate type)
 {
@@ -28,9 +73,11 @@ function onUpdate(self, dt)
 end
 )lua";
     if (type == ScriptTemplate::LookAt)
-        return R"lua(function onUpdate(self, dt)
+        return R"lua(parameters = { noticeDistance = 8 }
+
+function onUpdate(self, dt)
     local distance = self:distanceToTarget()
-    if distance and distance < 8 then
+    if distance and distance < parameters.noticeDistance then
         self.state = "Watching"
         self:lookAtTarget()
     else
@@ -40,14 +87,16 @@ end
 end
 )lua";
 
-    return R"lua(-- ターゲットを追いかけ、距離 2 で止まります。
+    return R"lua(-- ターゲットを追いかけ、指定した距離で止まります。
+parameters = { speed = 2, stopDistance = 2 }
+
 function onUpdate(self, dt)
     local distance = self:distanceToTarget()
-    if distance and distance > 2 and dt > 0 then
+    if distance and distance > parameters.stopDistance and dt > 0 then
         self.state = "Following"
         self:lookAtTarget()
         self:playAnimation(self.walkClip)
-        self:moveForward(math.min(2, (distance - 2) / dt))
+        self:moveForward(math.min(parameters.speed, (distance - parameters.stopDistance) / dt))
     else
         self.state = "Idle"
         self:playAnimation(self.idleClip)

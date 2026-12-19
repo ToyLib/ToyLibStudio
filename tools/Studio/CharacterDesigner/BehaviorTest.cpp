@@ -157,6 +157,12 @@ toy::kit::LuaBehavior* BehaviorTest::Script() const
     return mNPC ? dynamic_cast<toy::kit::LuaBehavior*>(mNPC->GetBehavior()) : nullptr;
 }
 
+void BehaviorTest::ReloadLua(const std::map<std::string, float>& values)
+{
+    if (auto* script = Script()) script->SetParameters(values);
+    ReloadLua();
+}
+
 void BehaviorTest::ReloadLua()
 {
     if (auto* script = Script()) script->ReloadNPC();

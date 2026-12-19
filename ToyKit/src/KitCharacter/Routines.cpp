@@ -236,6 +236,7 @@ std::unique_ptr<IBehavior> BuildNPCBehavior(const CharacterData& c, Routine rout
         }
         auto ai = std::make_unique<LuaBehavior>(file);
         if (target) ai->SetTarget(target->GetTargetHandle());
+        ai->SetParameters(c.behavior.scriptParameters);
         ai->SetNPCMotions(c.motions.idle, c.motions.wander);
         return ai;
     }

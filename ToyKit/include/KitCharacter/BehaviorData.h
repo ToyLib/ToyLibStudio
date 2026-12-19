@@ -1,6 +1,7 @@
 #pragma once
 
 #include <string>
+#include <map>
 
 #include "KitCharacter/Behavior/CombatBehaviorDesc.h"
 #include "KitBehavior/ChaseBehaviorDesc.h"
@@ -44,6 +45,7 @@ struct BehaviorData
     RoutineData standard;
     TargetingDesc targeting;
     CombatStyle style { CombatStyle::Custom };
+    std::map<std::string, float> scriptParameters;
     std::string script; // Lua 選択時のみ。Assets を基準とする Scripts/...lua
 
     // C++ からプリセットの数値を直接調整した場合も、保存時に上書きしない。

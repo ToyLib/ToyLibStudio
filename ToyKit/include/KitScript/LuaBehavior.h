@@ -31,6 +31,7 @@ public:
     float MoveSpeed() const { return mSpeed; }
     std::vector<std::pair<std::string, std::string>> InspectSelf() const;
 
+    void SetParameters(const std::map<std::string, float>& values) { mParameters = values; }
     void SetNPCMotions(int idle, int walk) { mIdleClip = idle; mWalkClip = walk; }
     void SetTarget(TargetHandle target) { mTarget = target; }
     void OnStart(Prefab& body) override;
@@ -144,6 +145,7 @@ private:
 
     struct Keys { bool pressed, down; };
     std::array<Keys, static_cast<size_t>(Button::Count)> mButtons{};
+    std::map<std::string, float> mParameters;
     std::filesystem::path mPath;
     std::unique_ptr<LuaPreview> mPreview;
     std::string mReloadError;

@@ -20,6 +20,7 @@ public:
     void MoveTarget(Vector3 position);
     void DrawStatus();
     void ReloadLua();
+    void ReloadLua(const std::map<std::string, float>& values);
     void LuaControls();
     void PlaceEnemy();
     void RemoveEnemy();

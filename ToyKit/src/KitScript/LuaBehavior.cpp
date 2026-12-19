@@ -109,6 +109,27 @@ void LuaBehavior::OnStart(Prefab& body)
     if (!mEngine.LoadFile(mPath)) return Disable();
 
     auto* state = mEngine.mState.get();
+    // 宣言済みの数値だけを個体ごとに上書きする。削除済みのキーは復活させない。
+    if (!mParameters.empty())
+    {
+        lua_pushglobaltable(state);
+        lua_pushliteral(state, "parameters");
+        lua_rawget(state, -2);
+        if (lua_istable(state, -1))
+        {
+            for (const auto& [key, value] : mParameters)
+            {
+                lua_pushlstring(state, key.data(), key.size());
+                const bool numeric = lua_rawget(state, -2) == LUA_TNUMBER;
+                lua_pop(state, 1);
+                if (!numeric) continue;
+                lua_pushlstring(state, key.data(), key.size());
+                lua_pushnumber(state, value);
+                lua_rawset(state, -3);
+            }
+        }
+        lua_pop(state, 2);
+    }
     if (mIdleClip >= 0)
     {
         const bool start = lua_getglobal(state, "onStart") == LUA_TFUNCTION;

@@ -141,7 +141,12 @@ std::string CharacterCpp(const CharacterData& c, bool includeDefaults)
             code += std::string("c.behavior.standard.trigger = toy::kit::character::CombatTrigger::") +
                     TriggerNames[static_cast<int>(ai.trigger)] + ";\n";
     }
-    if (ai.routine == Routine::Lua) assign("behavior.script", c.behavior.script, defaults.behavior.script);
+    if (ai.routine == Routine::Lua)
+    {
+        assign("behavior.script", c.behavior.script, defaults.behavior.script);
+        for (const auto& [key, value] : c.behavior.scriptParameters)
+            code += "c.behavior.scriptParameters[" + Literal(key) + "] = " + Literal(value) + ";\n";
+    }
     assign("behavior.wanderRadius", c.behavior.wanderRadius, defaults.behavior.wanderRadius);
     if (c.role == CharacterRole::NPC)
         for (const auto& p : ChaseParameters)

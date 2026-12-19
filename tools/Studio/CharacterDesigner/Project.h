@@ -4,6 +4,7 @@
 #include "Common/Project.h"
 
 #include <vector>
+#include <map>
 
 namespace character_designer {
 using toy::kit::character::CharacterData;
@@ -23,6 +24,7 @@ struct CharacterEntry
     std::string label;
 };
 
+std::map<std::string, float> ScriptDefaults(const std::string& source);
 enum class ScriptTemplate { Follow, LookAt, Empty };
 std::string NPCScriptTemplate(ScriptTemplate type = ScriptTemplate::Follow);
 std::vector<std::string> ListScripts(const std::filesystem::path& assets);
