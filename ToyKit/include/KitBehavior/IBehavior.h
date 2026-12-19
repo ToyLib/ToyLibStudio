@@ -7,6 +7,7 @@ namespace toy { struct InputState; }
 namespace toy::kit {
 
 class Prefab;
+class AgentContext;
 
 //=============================================================================
 // IBehavior
@@ -19,8 +20,12 @@ class IBehavior
 public:
     virtual ~IBehavior() = default;
 
-    // Agent の構築中に一度だけ呼ばれる。初期位置を記録する場合は AgentPlacement 付きで生成する。
+    // 初回の入場直前に一度だけ呼ぶ。単一行動では従来どおり配置直後。
     virtual void OnStart(Prefab& body) {}
+
+    // 入退場のたびに呼ぶ。状態に限定した通知は OnEnter で context.Listen を使う。
+    virtual void OnEnter(AgentContext&) {}
+    virtual void OnExit(AgentContext&) {}
 
     // Agent の更新時に本体がアクティブなら呼ばれる。
     virtual void OnUpdate(Prefab& body, float deltaTime) {}

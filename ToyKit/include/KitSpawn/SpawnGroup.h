@@ -30,7 +30,11 @@ public:
     template<class CanUpdate>
     void Update(float deltaTime, CanUpdate canUpdate)
     {
-        std::erase_if(mAgents, [](const auto& a) { return a->GetBody().CanCollect(); });
+        std::erase_if(mAgents, [](const auto& a) {
+            if (!a->GetBody().CanCollect()) return false;
+            if constexpr (requires { a->Stop(); }) a->Stop();
+            return true;
+        });
 
         // 行動中に追加された Agent は次の更新から参加する。
         const auto count = mAgents.size();
@@ -43,6 +47,11 @@ public:
                 agent.Update(deltaTime);
             }
         }
+    }
+
+    void StopAll()
+    {
+        for (auto& agent : mAgents) agent->Stop();
     }
 
     void Update(float deltaTime)

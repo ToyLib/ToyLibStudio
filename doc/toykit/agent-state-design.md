@@ -1,6 +1,6 @@
 # Phase 8　Agent の状態と Behavior を Character Designer で組み立てる
 
-設計案。調査基準は `372dc067`。ここに記載する新しい型、JSON、画面は未実装。
+調査基準は `372dc067`。Phase 8.0〜8.1 の C++ 実行基盤を実装済み。Lua の入退場、JSON、Designer 画面は 8.2 以降の設計案。
 
 ## ゴール
 
@@ -21,6 +21,33 @@ Agent<Character>
 ```
 
 **決定案**　Agent が状態と Behavior の対応を所有する。外側の状態は、その時点で誰が入力・更新を受け取るかを決める。追跡中の待機・追跡・帰還など、ひとつの行動の内部手順は既存の CompositeBehavior に任せる。Designer の初版は外側の 1 階層だけを編集する。
+
+## Phase 8.1 の使い方
+
+[AgentStateBuilder と AgentContext](../../ToyKit/include/KitBehavior/AgentStates.h) で全状態を組み立て、[Agent](../../ToyKit/include/KitBehavior/Agent.h) の生成時に渡す。以下では FieldBehavior と BattleBehavior はゲーム側で定義した IBehavior、target は対象の Prefab、desc は CharacterDesc とする。
+
+```cpp
+using namespace toy::kit;
+AgentStateBuilder states("Field");
+states.SetTarget(target.GetTargetHandle());
+states.AddState("Field", std::make_unique<FieldBehavior>());
+states.AddState("Battle", std::make_unique<BattleBehavior>());
+states.AddTransition("Field", "Battle", [](const AgentContext& ctx) {
+    return ctx.Target() != nullptr;
+}, "Target acquired");
+states.AddTransition("Battle", "Field", [](const AgentContext& ctx) {
+    return !ctx.Target();
+}, "Target lost");
+
+auto agent = std::make_unique<Agent<Character>>(app, placement, std::move(states), desc);
+```
+
+- 生成時の `placement` は AgentPlacement。指定しないコンストラクタもある。条件は再評価されるため副作用を持たせない。対象を切り替えるときは `agent->States()->Context().SetTarget(...)` を使う。
+- `OnStart(Prefab&)` は各 Behavior の初回のみ。`OnEnter(AgentContext&)` と `OnExit(AgentContext&)` は入退場ごと。Context から Body、HomePosition、Target、State、Elapsed を取得できる。状態限定の通知は OnEnter 内の `ctx.Listen(signal, handler)` で購読し、退場時に自動解除する。従来の Connect は永続購読のまま。
+- `States()` から Current、Pending、Elapsed、History を参照できる。履歴は直近 64 件。状態切替後は GetBehavior を取り直す。従来の単一 Behavior は Default と表示し、内部 FSM を確保しない。独自の IAgent 実装で States が未対応なら nullptr を返す。
+- 遷移の優先順は AddRequiredTransition → ForceState → AddGlobalTransition → RequestState → AddTransition。条件は各群の登録順、明示要求は同種の最後の有効な要求を採用する。必須条件は直前に判定するため Pending の表示に含めない。採用されなかった要求は持ち越さない。通常条件の予約が失効したら、その更新後に再判定する。
+- シーン管理外で生成した Agent は、Body や参照先が有効なうちに `agent->Stop()` を呼ぶ。停止後は更新・入力・衝突を受け付けず、再度 Stop しても再退場しない。デストラクタは購読を解放するが OnExit を実行しない。
+- 実行例と境界条件は [BehaviorTests.cpp](../../tests/ToyKit/BehaviorTests.cpp) の AgentContracts、StateMachineContracts、AgentStateLifecycle、AgentStateRules を参照。
 
 ## 実装調査と設計への影響
 
@@ -51,7 +78,7 @@ Agent<Character>
 ### 遷移の順序
 
 1. 判定に使う共有状態を更新する。通常の条件は現在 Behavior の OnUpdate 後に評価し、候補を予約する。入力・Signal・衝突からは要求だけを記録する。
-2. 次の Agent 更新の先頭で候補を選ぶ。優先順は死亡等の必須遷移 → テスト時の強制指定 → 全状態共通の条件 → 現在状態の条件。各群は一覧の上から最初の成立を採用する。同一状態への候補は飛ばす。必須条件は適用直前にも確認する。
+2. 次の Agent 更新の先頭で候補を選ぶ。優先順は死亡等の必須遷移 → テスト時の強制指定 → 全状態共通の条件 → 明示要求 → 現在状態の条件。各群は一覧の上から最初の成立を採用する。同一状態への候補は飛ばす。必須条件は適用直前にも確認する。
 3. 予約時の非必須条件は適用直前にも再確認し、対象消失等で失効したら破棄する。条件は副作用のない判定に限る。会話開始など一度だけ届くイベントは消費まで保持する。抽選は既存の内側の FSM に残す。
 4. 遷移は更新 1 回につき最大 1 件。旧 OnExit → 初回だけ新 OnStart → 新 OnEnter → 新 OnUpdate(dt)。入退場中に生じた要求は次回以降。履歴には遷移元、先、理由、旧状態の経過秒を記録する。
 5. 更新前の入力は、その時点の現在状態だけが受け取る。新状態には再送しない。死亡確定後や会話開始決定後は旧状態の攻撃・移動を抑止する。停止中に遷移や時計を進めない。会話で即座にポーズする場合、開始・終了通知を常駐側で記録し、解除後に終了済みの会話へ遅れて入らないようにする。

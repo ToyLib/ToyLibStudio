@@ -26,6 +26,13 @@ SceneCharacters::~SceneCharacters() = default;
 
 void SceneCharacters::Clear()
 {
+    if (mActive)
+    {
+        for (auto& npc : mActive->npcs) npc->Stop();
+        for (auto& companion : mActive->companions) companion->Stop();
+        mActive->enemies.StopAll();
+    }
+    if (mOwnedPlayer) mOwnedPlayer->Stop();
     mNPCSpawned.clear();
     mPlayers.clear();
     mActive.reset();
