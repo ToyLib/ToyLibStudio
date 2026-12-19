@@ -2,6 +2,7 @@
 #include "Utils/Log.h"
 #include <lua.hpp>
 #include <fstream>
+#include <atomic>
 
 namespace toy::kit {
 
@@ -140,8 +141,23 @@ void OpenLibraries(lua_State* state, LuaLog* log)
 
 } // namespace
 
+namespace {
+std::atomic<int> liveStates{};
+std::atomic<unsigned long long> previewChecks{};
+lua_State* NewState()
+{
+    auto* state = luaL_newstate();
+    if (state) ++liveStates;
+    return state;
+}
+}
+
+int LuaEngine::LiveStates() { return liveStates.load(); }
+unsigned long long LuaEngine::PreviewChecks() { return previewChecks.load(); }
+
 bool LuaPreview::Changed() const
 {
+    ++previewChecks;
     for (const auto& [path, previous] : failed.empty() ? sources : failed)
     {
         std::string text;
@@ -153,7 +169,7 @@ bool LuaPreview::Changed() const
 
 std::string LuaEngine::CheckSyntax(std::string_view source)
 {
-    std::unique_ptr<lua_State, Close> state(luaL_newstate());
+    std::unique_ptr<lua_State, Close> state(NewState());
     if (!state) return "Cannot create Lua state";
     if (luaL_loadbufferx(state.get(), source.data(), source.size(), "@script", "t") == LUA_OK)
         return {};
@@ -163,6 +179,7 @@ std::string LuaEngine::CheckSyntax(std::string_view source)
 void LuaEngine::Close::operator()(lua_State* state) const
 {
     lua_close(state);
+    --liveStates;
 }
 
 bool LuaEngine::LoadFile(const std::filesystem::path& path)
@@ -190,7 +207,7 @@ bool LuaEngine::LoadSource(std::string_view source, const std::string& name)
 
 bool LuaEngine::Load(std::string_view source, const std::string& name, const std::filesystem::path* root)
 {
-    std::unique_ptr<lua_State, Close> next(luaL_newstate());
+    std::unique_ptr<lua_State, Close> next(NewState());
     if (!next)
     {
         mError = "Cannot create Lua state";

@@ -40,6 +40,10 @@ struct LuaPreview
 class LuaEngine
 {
 public:
+    // プロセス全体の生存環境数と変更監視の累積呼び出し数。
+    static int LiveStates();
+    static unsigned long long PreviewChecks();
+
     // コンパイルのみ。成功時は空文字列を返す。
     static std::string CheckSyntax(std::string_view source);
     bool LoadFile(const std::filesystem::path& path);

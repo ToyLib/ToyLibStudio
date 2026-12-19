@@ -14,6 +14,9 @@
 #include <chrono>
 #include <fstream>
 #include <iostream>
+#ifdef __APPLE__
+#include <mach/mach.h>
+#endif
 
 namespace {
 using namespace toy::kit;
@@ -86,7 +89,7 @@ void SaveCopies()
 
 struct TrialField : onitaiji::FieldScene
 {
-    Prefab* guide = nullptr;
+    int guides = 0;
     std::map<std::string, AgentStates*> fighters;
     using FieldScene::PlayerStates;
     using FieldScene::mPlayer;
@@ -115,9 +118,8 @@ struct TrialField : onitaiji::FieldScene
                 return agent;
             });
         }
-        OnNPCSpawned("TrialGuide", [this](Prefab& body) {
-            CHECK(!guide);
-            guide = &body;
+        OnNPCSpawned("TrialGuide", [this](Prefab&) {
+            ++guides;
         });
     }
 };
@@ -176,6 +178,10 @@ void CheckSharedModule(toy::Application& app, CharacterData npc, const Character
     value(far, 8);
     const auto elapsed = machine.Elapsed();
     const auto history = machine.History().size();
+    const auto reloadStart = Clock::now();
+    for (int i = 0; i < 50; ++i) CHECK(near->ReloadNPC());
+    std::cout << "Lua shared reload mean_us="
+              << std::chrono::duration<double, std::micro>(Clock::now()-reloadStart).count()/50 << '\n';
     const auto version = near->Preview()->revision;
     SaveScript(assets, module, broken, &original);
     preview.ReloadFile(module);
@@ -274,8 +280,27 @@ struct Workflow : toy::Application
         return frame == -2 ? toy::SimulationMode::Step : toy::SimulationMode::Paused;
     }
 
-    void UpdateGame(float) override
+    std::unique_ptr<TrialField> profile;
+    Clock::time_point previous;
+    std::vector<double> intervals;
+    unsigned long long profileChecks = 0;
+
+    void UpdateGame(float dt) override
     {
+        if (profile)
+        {
+            const auto now = Clock::now();
+            if (frame >= 30) intervals.push_back(std::chrono::duration<double, std::milli>(now-previous).count());
+            previous = now;
+            profile->Tick(dt);
+            if (++frame == 150)
+            {
+                SDL_Event quit{};
+                quit.type = SDL_EVENT_QUIT;
+                CHECK(SDL_PushEvent(&quit));
+            }
+            return;
+        }
         // UpdateGame で Step を消費しても、同じフレームの Actor が一度だけ進む。
         if (frame == -3) probe = GetActorManager()->Create<Probe>();
         if (frame == -2) CHECK(probe->updates == 0);
@@ -302,9 +327,76 @@ struct Workflow : toy::Application
         project.Mount(*GetAssetManager());
     }
 
+    void ProfileField(int count)
+    {
+        const auto checks = LuaEngine::PreviewChecks();
+        const auto baseline = LuaEngine::LiveStates();
+        profile = std::make_unique<TrialField>();
+        auto& field = *profile;
+        const auto start = Clock::now();
+        field.Init({this});
+        const auto ready = Clock::now();
+        CHECK(field.guides == count);
+        auto step = [&] {
+            GetActorManager()->Update(toy::SimulationStepSeconds, false);
+            field.Tick(toy::SimulationStepSeconds);
+        };
+        for (int i = 0; i < 60; ++i) step();
+        std::vector<double> times;
+        times.reserve(300);
+        for (int i = 0; i < 300; ++i)
+        {
+            const auto before = Clock::now();
+            step();
+            times.push_back(std::chrono::duration<double, std::micro>(Clock::now()-before).count());
+        }
+        std::ranges::sort(times);
+        double rss = -1;
+#ifdef __APPLE__
+        mach_task_basic_info_data_t info{};
+        mach_msg_type_number_t size = MACH_TASK_BASIC_INFO_COUNT;
+        if (task_info(mach_task_self(), MACH_TASK_BASIC_INFO, reinterpret_cast<task_info_t>(&info), &size) == KERN_SUCCESS)
+            rss = info.resident_size / 1048576.0;
+#endif
+        const auto live = LuaEngine::LiveStates() - baseline;
+        std::cout << "Field profile npc=" << count << " lua=" << live
+                  << " init_ms=" << std::chrono::duration<double, std::milli>(ready-start).count()
+                  << " median_us=" << times[150] << " p95_us=" << times[284]
+                  << " rss_MiB=" << rss << " polls=" << LuaEngine::PreviewChecks()-checks << std::endl;
+        CHECK(live == count + 1);
+        profileChecks = checks;
+        frame = 0;
+    }
+
+    void FinishProfile()
+    {
+        CHECK(intervals.size() >= 120);
+        intervals.resize(120);
+        std::ranges::sort(intervals);
+        std::cout << "Field frames npc=" << profile->guides << " median_ms=" << intervals[60]
+                  << " p95_ms=" << intervals[113] << std::endl;
+        GetRenderer()->WaitIdle();
+        profile->Unload();
+        profile.reset();
+        CHECK(LuaEngine::PreviewChecks() == profileChecks);
+    }
+
     void InitGame() override
     {
-        if (writing) SaveCopies();
+        int count;
+        if (std::ifstream(".workflow-profile") >> count) return ProfileField(count);
+        if (writing)
+        {
+            // Exercise the shipped entry points and their require chains before creating fixtures.
+            for (auto path : {"OniTaiji/Assets/Scripts/Player.lua", "OniTaiji/Assets/Scripts/PlayerBattle.lua",
+                              "OniTaiji/Assets/Scripts/Watch.lua", "OniTaiji/Assets/Scripts/ShyNPC.lua",
+                              "StarRelay/Assets/Scripts/Welcome.lua"})
+            {
+                LuaEngine engine;
+                if (!engine.LoadFile(fs::path("Game") / path)) throw std::runtime_error(engine.LastError());
+            }
+            SaveCopies();
+        }
         const auto hero = Open(oni, "TrialHero"), npc = Open(oni, "TrialGuide");
         for (const auto* data : {&hero, &npc})
         {
@@ -383,10 +475,11 @@ struct Workflow : toy::Application
         CHECK(CharacterJson(Open(oni, hero.id)) == CharacterJson(hero));
         std::cout << "preview and project switch ms " << std::chrono::duration<double, std::milli>(Clock::now()-start-deliveryTime).count() << '\n';
         if (writing) return;
+        const auto polls = LuaEngine::PreviewChecks();
         TrialField field;
         const auto init = Clock::now();
         field.Init({this});
-        CHECK(field.guide && field.mPlayer && field.PlayerStates() && field.PlayerStates()->FindBehavior("Combat"));
+        CHECK(field.guides == 1 && field.mPlayer && field.PlayerStates() && field.PlayerStates()->FindBehavior("Combat"));
         CHECK(!field.PlayerStates()->FindBehavior("Battle"));
         const auto ready = Clock::now();
         for (int i = 0; i < 120; ++i) field.Tick(1.f / 60);
@@ -410,6 +503,7 @@ struct Workflow : toy::Application
         CHECK(field.mCombat.lock()->Mp().Value() == previewMp);
         CHECK(field.mCombat.lock()->MagicProgress() == previewProgress);
         field.Unload();
+        CHECK(LuaEngine::PreviewChecks() == polls);
     }
 };
 } // namespace
@@ -419,7 +513,12 @@ int CharacterWorkflow(bool writing)
     CHECK(fs::exists(".workflow-scratch"));
     Workflow app(writing);
     if (!app.Initialize()) return 1;
-    if (writing)
+    if (app.profile)
+    {
+        app.RunLoop();
+        app.FinishProfile();
+    }
+    else if (writing)
     {
         app.RunLoop();
         CHECK(app.frame > 0);
