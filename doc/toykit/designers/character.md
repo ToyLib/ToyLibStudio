@@ -35,7 +35,9 @@
 | OniTaiji / Master / Roam | ToyKit.Preset.Patrol | 仮の2地点を往復。本編では Layout の巡回グループを使用し、未指定なら待機 |
 | OniTaiji / Ninja / Follow | ToyKit.Preset.FollowLeader | 開始 3 m、停止 1 m に設定し、Leader XZ を変更。合流・離脱距離はキャラクター側で設定 |
 
-試すだけなら **Save Graph + Lua** を押さず、テスト終了後に **Discard / Reload** で戻す。移行中の既存グラフには複数のキャラクターが使うものがある。保存前に参照元を確認する。**Transitions** は選択状態と全状態共通の規則を表示する。**All transitions** で全体の評価順を確認し **Up** で変更する。
+敵4種の Return は **ToyKit.Preset.ReturnHome** で出現地点に戻る。到着後の遷移先は各キャラクターの **ToyKit.AtHome** で決める。
+
+試すだけなら **Save Graph + Lua** を押さず、テスト終了後に **Discard / Reload** で戻す。旧プロジェクトには複数のキャラクターが使うグラフがある。保存前に参照元を確認する。**Transitions** は選択状態と全状態共通の規則を表示する。**All transitions** で全体の評価順を確認し **Up** で変更する。
 
 ### プリセットから独自 Lua を作る
 

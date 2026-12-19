@@ -1,6 +1,6 @@
 # Phase 14.5　Behavior Designer 再設計案
 
-14.5.0〜14.5.4 を実装済み。[4種の操作例](designers/character.md#プリセットを試す)を参照。既存のゲーム定義は維持した。既存ゲームの共有データの一括移行は14.5.5で行う。[ロードマップ](behavior-roadmap.md) の Phase 15 までに残りの移行を進める。Player の Lua 移行とは独立に進められる。
+14.5.0〜14.5.5 を実装済み。[4種の操作例](designers/character.md#プリセットを試す)を参照。OniTaiji はキャラクター単位の定義へ移行済み。[ロードマップ](behavior-roadmap.md) の Phase 15 までに残りの移行を進める。Player の Lua 移行とは独立に進められる。
 
 ## 目標と編集の流れ
 
@@ -73,7 +73,7 @@ Ninja の例では停止 2 m、開始 4 m、索敵再開 4 m、離脱 20 m。停
 
 ## 14.5.4 での実装判断
 
-- Preset は ToyKit が提供する既製の振る舞いを表す。C++ 版は Idle・Patrol・Inactive、Lua 版は Idle・Patrol・Wander・FollowLeader を提供する。新規グラフは C++ の Idle を使う。C++ のみのグラフは Lua VM を作らずに遷移・実行できる。ビルドから Lua ライブラリを除外する機能は含まない。
+- Preset は ToyKit が提供する既製の振る舞いを表す。C++ 版は Idle・Patrol・Inactive、Lua 版は Idle・Patrol・Wander・FollowLeader を提供し、14.5.5 で ReturnHome を追加した。新規グラフは C++ の Idle を使う。C++ のみのグラフは Lua VM を作らずに遷移・実行できる。ビルドから Lua ライブラリを除外する機能は含まない。
 - Lua 版の展開・編集は下書きで行い、使用中のものだけを保存する。プリセットから複製した後も parameterSchema で距離や時間の大小関係を検証する。新規ファイル作成に失敗した場合は今回作成したものを撤去し、書き換えた Lua を復元する。
 - 既存の Bunny のように先頭行に単純なローカルモジュール読み込みがある場合は、複製時にその本体を埋め込む。任意の動的 require や多段の依存を展開する仕組みは含まない。
 
@@ -89,7 +89,7 @@ Ninja の例では停止 2 m、開始 4 m、索敵再開 4 m、離脱 20 m。停
 
 - 1キャラクター定義につき1グラフ。1つの独自 Behavior は1つの Lua ファイルで完結し、別の Behavior を require しない。同じキャラクターの複数個体は同じ定義を使う。再利用する処理は C++ Action / API に切り出す。
 - Kit 標準 Lua だけは閲覧専用の原本を参照する。設定の変更先はキャラクターの State。独自化は登録定義・スクリプト・設定をゲーム側にコピーする。複製後は Kit の更新を自動反映しない。C++ 登録の実装も共有可能。
-- 14.5.3 までは既存の共有データを読める状態を保ち、共有中の警告を残す。14.5.4 でキャラ複製・新規作成・割り当て時に専用の定義を生成し、別キャラ所有の Lua はコピーで導入する。14.5.5 で Guard を Dino / Orc に、MeleeBattle と Talk を各キャラに分け、Skittish から Wander への依存を解消する。共有管理画面は作らない。
+- 14.5.3 までは既存の共有データを読める状態を保ち、共有中の警告を残す。14.5.4 でキャラ複製・新規作成・割り当て時に専用の定義を生成し、別キャラ所有の Lua はコピーで導入する。14.5.5 で Guard を Dino / Orc に、MeleeBattle と Talk を各キャラに分け、Skittish から Wander への依存を解消した。共有管理画面は作らない。
 - 切替時に未保存の内容を失わない。保存前に外部変更を確認し、途中失敗時は元の参照を復元する。Kit 原本と他キャラは変更しない。
 
 ## 実装フェーズと完了条件
@@ -106,4 +106,10 @@ Ninja の例では停止 2 m、開始 4 m、索敵再開 4 m、離脱 20 m。停
 | 14.5.5 ゲーム適用 | Guard の Idle、Ninja の Follow、Cactoro の Wander を順に比較移行。次点候補を評価 | Bunny の require を壊さず、Ninja の合流・再戦、Master の会話後の巡回を再現。不要な旧ファイルのみ整理 |
 | 14.5.6 統合検証 | 両作品の保存・再起動・切替、CMake・Xcode、CTest、GL・Vulkan、操作手引き | クリーンな起動で Kit Lua が解決し、ゲーム固有 C++ は未リンク時に理由を表示。Phase 15 に依存一覧を渡せる |
 
-最初の判断点は 14.5.3。Ninja の Follow を開いた人が、開始距離と合流条件の違いを理解して調整できるかを確認する。ここで用語と配置を直してから既存ゲームのデータを移す。
+## 14.5.5 適用結果
+
+[OniTaiji の対応表](../examples/onitaiji-npc.md) の7キャラクターと Toby はそれぞれ専用の StateGraph を持つ。ゲーム側の Lua は各 State 専用の10本。旧形式のテストで使う Watch.lua と ShyNPC.lua は残した。
+
+- Dino と Orc は旧 Guard と同じく毎フレーム待機を要求する Lua 版 Idle。Cactoro の Wander は半径 4 m、待機 1〜2 秒、移動 2〜3 秒。Ninja は Follow 側で追従開始 4 m と停止 2 m、Character 側で合流 4 m と離脱 20 m を設定する。
+- 次点候補から ReturnHome を採用した。敵4種の帰還処理は同じ Action だけを要求するため。到着後の遷移先は各グラフで指定する。
+- WatchTarget は Master の経路優先と注視の切替、Flee は Noriko の振り返りや Bunny の警戒・帰還を単独では表現できないため保留。各キャラクターの Roam を独立した Lua として維持する。

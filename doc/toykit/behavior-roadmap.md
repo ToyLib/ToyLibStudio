@@ -249,11 +249,11 @@ Character Designer 内で Behavior Designer に切り替える。ゲーム選択
 
 [NPC と Enemy の対応表](../examples/onitaiji-npc.md)の6定義を StateGraph と Lua に移行。攻撃判定や死亡後の処理は C++ が担当する。
 
-[Ninja](../examples/onitaiji-character-loading.md#味方の-ninja) も移行した。FollowLeader.lua で追従と待機を選び、戦闘は敵と共通の MeleeBattle.lua で処理する。リーダーと戦闘対象の参照は独立し、合流中の索敵停止は ToyKit が担う。
+[Ninja](../examples/onitaiji-character-loading.md#味方の-ninja) も移行した。FollowLeader.lua で追従と待機を選び、戦闘は当初、敵と共通の MeleeBattle.lua で処理していた。14.5.5 で Ninja_Battle.lua に独立させた。リーダーと戦闘対象の参照は独立し、合流中の索敵停止は ToyKit が担う。
 
-## Phase 14.5　Behavior Designer 再設計（14.5.4 まで実装済み）
+## Phase 14.5　Behavior Designer 再設計（14.5.5 まで実装済み）
 
-[画面案・標準 Lua プリセット候補・実装フェーズ](behavior-designer-redesign.md) を参照。左で State を選び、右でプリセット・C++ 定義・Lua を編集する。グラフはキャラクターごとに独立させ、ゲーム側の Lua は1 Behavior 1ファイルで完結させる。共通処理は Action と API に集約する。Lua プリセット4種に加え、C++ の Idle、Patrol、Inactive を選択できる。新規キャラクターは C++ の Idle から始める。
+[画面案・標準 Lua プリセット候補・実装フェーズ](behavior-designer-redesign.md) を参照。左で State を選び、右でプリセット・C++ 定義・Lua を編集する。グラフはキャラクターごとに独立させ、ゲーム側の Lua は1 Behavior 1ファイルで完結させる。共通処理は Action と API に集約する。Lua プリセット5種に加え、C++ の Idle、Patrol、Inactive を選択できる。新規キャラクターは C++ の Idle から始める。
 
 ## Phase 15 以降
 

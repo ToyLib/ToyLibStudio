@@ -208,6 +208,21 @@ int main()
         CHECK(ReadScript(temp.game / "Assets", "Scripts/Dino_Battle.lua") == text);
         CHECK(ReadScript(temp.game / "Assets", "Scripts/Orc_Battle.lua").ends_with("-- Orc"));
         CHECK(check.definitions.at("Orc").states.back().behavior == "ToyKit.Inactive");
+        // Model a pre-migration project without keeping shared definitions in the sample.
+        orc.stateGraph = "Dino";
+        SaveCharacter(temp.Characters(), orc, true, temp.game / "Assets");
+        auto legacy = check.definitions.at("Dino");
+        BehaviorDraft isolate;
+        const auto oldBattle = legacy.states[1].behavior;
+        isolate.Edit(oldBattle, registry.behaviors.at(oldBattle), text, text + "\n-- private battle");
+        isolate.Save(temp, orc, legacy, dino, {}, temp.Characters(), true);
+        check.Refresh(temp);
+        CHECK(check.issues.empty() && check.characters.at("Orc").stateGraph != "Dino");
+        CHECK(rt::DefinitionJson(check.definitions.at("Dino")) == dino);
+        CHECK(ReadScript(temp.game / "Assets", "Scripts/Dino_Battle.lua") == text);
+        auto isolated = check.definitions.at(orc.stateGraph).states[1].behavior;
+        auto isolatedRegistry = rt::CharacterRegistry::ForProject(temp.game, orc);
+        CHECK(ReadScript(temp.game / "Assets", isolatedRegistry.behaviors.at(isolated).script).ends_with("-- private battle"));
         BehaviorDraft bunny;
         auto id = bunny.Copy(temp, "Trial_Roam", registry, "OniTaiji.Bunny_Roam");
         CHECK(bunny.scripts.at(id).draftSource->find("require(") == std::string::npos);
