@@ -26,6 +26,26 @@ int main()
     BehaviorIndex index;
     index.Refresh(project);
     CHECK(index.issues.empty() && index.users.at("Receptionist").size() == 1);
+    // Freeze state ordering, implementations, parameters and transition priority before the UI migration.
+    for (const auto* game : {&oni, &index})
+        for (const auto& [id, graph] : game->definitions)
+        {
+            auto file = dir / (id + ".json");
+            std::ofstream(file) << rt::DefinitionJson(graph);
+            CHECK(rt::DefinitionJson(rt::ReadDefinition(file)) == rt::DefinitionJson(graph));
+        }
+    const auto& ninja = oni.characters.at("Ninja");
+    auto distances = ninja.companion;
+    CHECK(distances.IsValid() && distances.stopDistance == 2 && distances.followDistance == 4);
+    CHECK(distances.returnDistance == 4 && distances.maxLeaderDistance == 20);
+    distances.stopDistance = distances.followDistance;
+    CHECK(!distances.IsValid());
+    distances = ninja.companion;
+    distances.returnDistance = distances.maxLeaderDistance;
+    CHECK(!distances.IsValid());
+    const auto& rules = oni.definitions.at(ninja.stateGraph).transitions;
+    CHECK(rules.size() == 4 && rules.front().operation == rt::Operation::Reset);
+    CHECK(rules[1].condition == "ToyKit.Attacked" && rules[2].condition == "ToyKit.TargetSeen");
     auto master = index.characters.at("Master");
     auto d = index.definitions.at("Receptionist");
     CreateLuaBehavior(project, "Probe", {"ToyKit.Idle"});
