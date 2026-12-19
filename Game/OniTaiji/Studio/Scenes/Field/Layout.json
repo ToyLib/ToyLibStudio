@@ -1,16 +1,9 @@
 {
-  "nameBoard": {"fadeDistance": 5.0, "maxDistance": 30.0},
-  "postEffect": {
-    "stage0": {
-      "intensity": 0.30000001192092896,
-      "type": "Sepia"
-    },
-    "stage1": {
-      "intensity": 1.0,
-      "type": "None"
-    }
+  "background2D": {
+    "enabled": false,
+    "fit": "Cover",
+    "texture": ""
   },
-  "background2D": {"enabled": false, "texture": "", "fit": "Cover"},
   "companions": [
     {
       "onTop": true,
@@ -24,6 +17,28 @@
     }
   ],
   "ground": [
+    {
+      "collision": false,
+      "depthColor": true,
+      "depthRange": 2.4,
+      "foamColor": [
+        0.9,
+        0.98,
+        1.0
+      ],
+      "foamEnabled": true,
+      "foamSpeed": 0.8,
+      "foamStrength": 0.9,
+      "foamWidth": 0.45,
+      "ocean": true,
+      "planeSize": 2000.0,
+      "playArea": "None",
+      "position": [
+        0.0,
+        -7.0,
+        0.0
+      ]
+    },
     {
       "collision": true,
       "model": "Studio/Terrain/FieldIsland.glb",
@@ -43,33 +58,19 @@
         1,
         1
       ]
-    },
-    {
-      "collision": false,
-      "depthColor": true,
-      "depthRange": 2.4,
-      "foamEnabled": true,
-      "foamWidth": 0.45,
-      "foamStrength": 0.9,
-      "foamSpeed": 0.8,
-      "foamColor": [0.9, 0.98, 1.0],
-      "ocean": true,
-      "planeSize": 2000.0,
-      "playArea": "None",
-      "position": [
-        0.0,
-        -7.0,
-        0.0
-      ]
     }
   ],
+  "nameBoard": {
+    "fadeDistance": 5.0,
+    "maxDistance": 30.0
+  },
   "npcs": [
     {
       "onTop": true,
       "position": [
-        -2,
-        0,
-        -4
+        24.37051773071289,
+        0.0,
+        10.797843933105469
       ],
       "type": "Master",
       "yaw": 0
@@ -94,9 +95,9 @@
   "particles": [
     {
       "position": [
-        8,
-        4,
-        -30
+        54.079002380371094,
+        4.0,
+        10.562503814697266
       ],
       "type": "WaterSplash"
     }
@@ -110,6 +111,16 @@
     ],
     "type": "Toby",
     "yaw": 180
+  },
+  "postEffect": {
+    "stage0": {
+      "intensity": 0.30000001192092896,
+      "type": "Sepia"
+    },
+    "stage1": {
+      "intensity": 1.0,
+      "type": "None"
+    }
   },
   "spawners": [
     {
@@ -661,27 +672,6 @@
         -50
       ],
       "type": "Object/Tree"
-    },
-    {
-      "position": [
-        20,
-        0,
-        15
-      ],
-      "type": "Capture/FieldMirror",
-      "worldSurface": true,
-      "captureId": "FieldMirror",
-      "yaw": 45
-    },
-    {
-      "position": [
-        20,
-        -4,
-        40
-      ],
-      "type": "Capture/FieldWater",
-      "worldSurface": true,
-      "captureId": "FieldWater"
     }
   ]
 }
