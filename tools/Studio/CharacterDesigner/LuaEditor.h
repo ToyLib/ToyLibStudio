@@ -1,6 +1,6 @@
 #pragma once
 
-#include "LuaSource.h"
+#include "LuaAssist.h"
 #include <imgui.h>
 #include <imgui_internal.h>
 #include <imgui_stdlib.h>
@@ -16,9 +16,65 @@ public:
     void Open(const std::string& text)
     {
         ++mDocument;
+        cursor = std::string::npos;
+        seek = -1;
         mSource.Highlight(text);
         mSource.Check(text);
         mCheckAt = 0;
+    }
+
+    void Assist(std::string& text, const rt::CharacterRegistry& registry,
+                const std::string& behavior, const CharacterData& actor)
+    {
+        if (ImGui::BeginCombo("Insert hook", "Choose callback"))
+        {
+            const auto pos = text.rfind("return ");
+            const auto name = pos == text.npos ? "" : text.substr(pos + 7, text.find_first_of(" \t\r\n",pos+7) - pos - 7);
+            for (std::string hook : {"onEnter","onExit","onSuspend","onResume","onTick","onInput"})
+            {
+                auto signature = name + ":" + hook;
+                ImGui::BeginDisabled(name.empty() || text.find(signature) != text.npos);
+                if (ImGui::Selectable(hook.c_str()))
+                {
+                    std::string args = hook == "onTick" ? ", dt" : hook == "onInput" ? ", input" : "";
+                    text.insert(pos, "function " + signature + "(ctx" + args + ")\n    \nend\n\n");
+                    Open(text);
+                }
+                ImGui::EndDisabled();
+            }
+            ImGui::EndCombo();
+        }
+        for (const auto& lit : ActionLiterals(text, mSource))
+        {
+            const auto value = text.substr(lit.begin, lit.end - lit.begin);
+            if (lit.closed && !registry.actions.contains(value))
+            {
+                ImGui::PushID(int(lit.begin));
+                if (ImGui::SmallButton(("Unknown Action  L" + std::to_string(lit.line) + "  " + value).c_str()))
+                    Jump(lit.line);
+                ImGui::PopID();
+            }
+            if (cursor < lit.begin || cursor > lit.end) continue;
+            auto prefix = text.substr(lit.begin, cursor - lit.begin);
+            for (const auto& [id, spec] : registry.actions)
+            {
+                if (!id.starts_with(prefix) || (id == value && lit.closed)) continue;
+                auto it = registry.behaviors.find(behavior);
+                bool declared = it != registry.behaviors.end() &&
+                    std::ranges::find(it->second.requiredActions, id) != it->second.requiredActions.end();
+                bool equipped = std::ranges::find(actor.actions,id) != actor.actions.end();
+                auto label = id + (spec.requiresInput ? "  + input" : "") + "   " + spec.description +
+                             (declared ? "" : "  未宣言") + (equipped ? "" : "  未装備");
+                if (ImGui::Selectable(label.c_str()))
+                {
+                    auto replacement = lit.Complete(text, spec);
+                    text.replace(lit.begin, lit.end - lit.begin + size_t(lit.closed), replacement);
+                    Open(text);
+                    seek = int(lit.begin + replacement.size());
+                    break;
+                }
+            }
+        }
     }
 
     void Draw(std::string& text, float height)
@@ -36,8 +92,20 @@ public:
         ImGui::PushStyleColor(ImGuiCol_FrameBg, IM_COL32(25, 30, 40, 255));
         ImGui::PushStyleColor(ImGuiCol_Text, IM_COL32(0, 0, 0, 0));
         ImGui::PushStyleColor(ImGuiCol_InputTextCursor, IM_COL32(255, 255, 255, 255));
+        if (seek >= 0) ImGui::SetKeyboardFocusHere();
         const bool edited = ImGui::InputTextMultiline("##source", &text,
-            {std::max(1.f, width - gutter), height}, ImGuiInputTextFlags_AllowTabInput);
+            {std::max(1.f, width - gutter), height}, ImGuiInputTextFlags_AllowTabInput | ImGuiInputTextFlags_CallbackAlways,
+            [](ImGuiInputTextCallbackData* data) {
+                auto& editor = *static_cast<LuaEditor*>(data->UserData);
+                if (editor.seek >= 0)
+                {
+                    data->SelectionStart = data->SelectionEnd = data->CursorPos =
+                        std::min(data->BufTextLen, editor.seek);
+                    editor.seek = -1;
+                }
+                editor.cursor = size_t(data->CursorPos);
+                return 0;
+            }, this);
         ImGui::PopStyleColor(3);
         ImGui::PopID();
 
@@ -99,6 +167,11 @@ public:
 
         if (!mSource.error.empty())
         {
+            if (mSource.errorLine > 0)
+            {
+                if (ImGui::SmallButton("Go to error")) Jump(mSource.errorLine);
+                ImGui::SameLine();
+            }
             ImGui::TextColored({1, .55f, .4f, 1}, "%s", mSource.error.c_str());
             ImGui::SetItemTooltip("%s", mSource.error.c_str());
         }
@@ -106,6 +179,13 @@ public:
     }
 
 private:
+    size_t cursor = std::string::npos;
+    int seek = -1;
+    void Jump(int line)
+    {
+        if (line > 0 && !mSource.lines.empty())
+            seek = int(mSource.lines[std::min(size_t(line), mSource.lines.size()) - 1].offset);
+    }
     LuaSource mSource;
     int mDocument = 0;
     double mCheckAt = 0;

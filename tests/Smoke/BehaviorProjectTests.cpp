@@ -1,5 +1,6 @@
 #include "TestSupport.h"
 #include "CharacterDesigner/Project.h"
+#include "CharacterDesigner/LuaAssist.h"
 #include <chrono>
 #include <fstream>
 using namespace character_designer;
@@ -20,6 +21,20 @@ int main()
     CreateLuaBehavior(project, "Probe", {"ToyKit.Idle"});
     const auto linked = rt::CharacterRegistry::ForProject(project.game, master);
     CHECK(linked.catalogStatus.empty());
+    const auto player = rt::CharacterRegistry::ForProject(project.game, index.characters.at("Toby"));
+    for (std::string code : {"ctx:request(\"Toy", "ctx:request('Toy')", "ctx:request(\"Toy\", input)"})
+    {
+        std::string text = "-- 日本語 ctx:request('Ignored')\n" + code;
+        LuaSource source;
+        source.Highlight(text);
+        auto ids = ActionLiterals(text, source);
+        CHECK(ids.size() == 1 && ids.front().line == 2);
+        auto lit = ids.front();
+        text.replace(lit.begin, lit.end - lit.begin + size_t(lit.closed),
+                     lit.Complete(text, player.actions.at("ToyKit.Move")));
+        CHECK(text.ends_with("ctx:request('ToyKit.Move', input)") ||
+              text.ends_with("ctx:request(\"ToyKit.Move\", input)"));
+    }
     auto script = linked.behaviors.at("StarRelay.Probe");
     CHECK(script.requiredActions.size() == 1 && !script.create);
     auto lua = rt::MakeLuaStateBehavior(project.game / "Assets" / script.script, "test");

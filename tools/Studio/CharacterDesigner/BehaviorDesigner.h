@@ -239,7 +239,7 @@ class BehaviorDesigner
         }
     }
 
-    void Code(const Project& project, const rt::CharacterRegistry& registry)
+    void Code(const Project& project, const rt::CharacterRegistry& registry, const CharacterData& character)
     {
         const auto& state = draft.states[selected];
         auto it = registry.behaviors.find(state.behavior);
@@ -268,6 +268,7 @@ class BehaviorDesigner
             source = original = ReadScript(project.game / "Assets", script);
             editor.Open(source);
         }
+        if (script == path) editor.Assist(source, registry, state.behavior, character);
         editor.Draw(source, std::max(160.f, ImGui::GetContentRegionAvail().y - 48.f));
     }
 
@@ -294,7 +295,7 @@ public:
     {
         if (!ImGui::CollapsingHeader("Edit Lua / selected state")) return;
         if (!message.empty()) ImGui::TextWrapped("%s", message.c_str());
-        try { Code(project, rt::CharacterRegistry::ForProject(project.game, character)); }
+        try { Code(project, rt::CharacterRegistry::ForProject(project.game, character), character); }
         catch (const std::exception& e) { message = e.what(); }
     }
 
@@ -376,7 +377,7 @@ public:
             if (ImGui::BeginTabItem("Transitions")) { Rules(registry); ImGui::EndTabItem(); }
             if (ImGui::BeginTabItem("Lua"))
             {
-                try { Code(project, registry); } catch (const std::exception& e) { message = e.what(); }
+                try { Code(project, registry, character); } catch (const std::exception& e) { message = e.what(); }
                 ImGui::EndTabItem();
             }
             ImGui::EndTabBar();
