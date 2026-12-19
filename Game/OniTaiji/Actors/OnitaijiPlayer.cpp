@@ -18,23 +18,13 @@ namespace onitaiji {
 namespace {
 namespace rt = toy::kit::runtime;
 using toy::kit::Character;
-using toy::Button;
+
 
 class FieldBehavior : public rt::Behavior
 {
     void Input(rt::BehaviorContext& ctx, const toy::InputState& input) override
     {
-        ctx.Request("ToyKit.Move", &input);
-        if (input.Pressed(Button::A)) ctx.Request("ToyKit.Jump");
-        if (input.Pressed(Button::L1) || input.Pressed(Button::R1)) ctx.Request("OniTaiji.SelectTarget", &input);
-        if (!input.Down(Button::L2))
-        {
-            if (input.Pressed(Button::B)) ctx.Request("OniTaiji.Release");
-            return;
-        }
-        if (input.Pressed(Button::X)) ctx.Request("OniTaiji.Heal");
-        else if (input.Pressed(Button::B)) ctx.Request("OniTaiji.Slash");
-        else if (input.Pressed(Button::Y)) ctx.Request("OniTaiji.Fire");
+        RequestPlayerActions(ctx, input);
     }
 };
 
@@ -108,10 +98,10 @@ void RegisterPlayer(rt::CharacterRegistry& registry, const std::filesystem::path
         [](const auto&) { return std::make_unique<BattleBehavior>(); }});
     // Keep the first attack owned by Field until its animation finishes.
     registry.conditions.emplace("OniTaiji.TargetLocked", [](const rt::Observation& o) {
-        return o.body.IsTargetLocked() && !o.body.IsAttacking();
+        return o.body.IsTargetLocked() && !o.actionRunning && !o.body.IsAttacking();
     });
     registry.conditions.emplace("OniTaiji.TargetReleased", [](const rt::Observation& o) {
-        return !o.body.IsTargetLocked() && !o.body.IsAttacking();
+        return !o.body.IsTargetLocked() && !o.actionRunning && !o.body.IsAttacking();
     });
     registry.bind = [assets, observer](rt::CharacterRegistry& bound, toy::Application* app, Character& body,
                                      const toy::kit::character::CharacterData& data) -> rt::CharacterRegistry::Resident {

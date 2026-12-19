@@ -51,6 +51,7 @@ CharacterDesc MakeNPCDesc(const CharacterData& c);
 using PlayerBehaviorFactory = std::function<std::unique_ptr<toy::kit::IBehavior>(
     const PlayerControlDesc&, toy::kit::CharacterDesc&)>;
 
+void BindPlayerCamera(toy::Application* app, toy::kit::Character& body);
 toy::kit::CharacterDesc MakePlayerDesc(const CharacterData& c);
 std::unique_ptr<Agent<Character>> CreatePlayer(const CharacterData& c, toy::Application* app, const AgentPlacement& placement = {},
                                      const PlayerBehaviorFactory& factory = {}, bool preview = false);

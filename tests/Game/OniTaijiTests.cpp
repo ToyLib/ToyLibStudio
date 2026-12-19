@@ -9,7 +9,7 @@ namespace {
 using namespace toy::kit;
 
 // 描画環境なしで、入力の順序と移動モーションを実際の処理に通す。
-void PlayerControls(LuaBehavior* script)
+void PlayerControls(LuaBehavior& broken)
 {
     using toy::Button;
     using onitaiji::PlayerAction;
@@ -51,40 +51,22 @@ void PlayerControls(LuaBehavior* script)
     StandardPlayerInput(body, attack, motions, [] { return false; });
     CHECK(!body.locked && body.clip == motions.run);
     body.locked = true;
-    auto oni = [&](const Buttons& keys) { return onitaiji::HandlePlayerInput(body, keys, motions, script); };
-    CHECK(oni(attack) == PlayerAction::Slash);
-    CHECK(body.jumps == 0 && body.next == 0); // エラー前に予約した操作は破棄する。
-    if (script && script->IsReady()) CHECK(script->Action() == "slash");
-    CHECK(body.locked && body.clip == motions.lockOnMove);
-    CHECK(oni({{Button::B, Button::X, Button::Y}, true}) == PlayerAction::Heal);
-    CHECK(oni({{Button::B, Button::Y}, true}) == PlayerAction::Slash);
-    CHECK(oni({{Button::Y}, true}) == PlayerAction::Fire);
-    CHECK(oni({{Button::Y}}) == PlayerAction::None);
-    body.moving = false;
-    oni({});
-    CHECK(body.clip == motions.idle);
-    body.moving = true;
-    body.locked = false;
-    oni({{Button::L1}});
-    CHECK(body.clip == motions.run && body.previous == 1 && body.locked);
-    oni({{Button::R1, Button::A}});
-    CHECK(body.clip == motions.jump && body.jumps == 1 && body.next == 1);
-    body.velocity = -1;
-    oni({});
-    CHECK(body.clip == motions.jump);
-    body.velocity = 0;
-    body.movable = false;
-    CHECK(oni({{Button::A, Button::B, Button::R1}, true}) == PlayerAction::None);
-    CHECK(body.jumps == 1 && body.next == 2);
-    body.movable = true;
+    auto requests = [](std::initializer_list<Button> keys) {
+        struct Recorder {
+            std::vector<std::string> ids;
+            void Request(std::string id, const toy::InputState* = nullptr) { ids.push_back(id); }
+        } recorder;
+        onitaiji::RequestPlayerActions(recorder, toy::InputState::FromPressed(keys));
+        return recorder.ids;
+    };
+    using List = std::vector<std::string>;
+    CHECK((requests({Button::L2, Button::B, Button::X, Button::Y}) == List{"ToyKit.Move", "OniTaiji.Heal"}));
+    CHECK((requests({Button::L2, Button::B, Button::Y}) == List{"ToyKit.Move", "OniTaiji.Slash"}));
+    CHECK((requests({Button::L2, Button::Y}) == List{"ToyKit.Move", "OniTaiji.Fire"}));
+    CHECK((requests({Button::B}) == List{"ToyKit.Move", "OniTaiji.Release"}));
+    CHECK((requests({Button::R1, Button::A}) == List{"ToyKit.Move", "ToyKit.Jump", "OniTaiji.SelectTarget"}));
+    CHECK(requests({Button::Y}) == List{"ToyKit.Move"});
     body.stopped = true;
-    oni({{Button::A, Button::L1}});
-    CHECK(body.jumps == 1 && body.previous == 1);
-    CHECK(oni(attack) == PlayerAction::None);
-    CHECK(body.locked && actions == 0);
-    CHECK(oni(b) == PlayerAction::None);
-    CHECK(!body.locked);
-    body.locked = true;
     StandardPlayerInput(body, b, motions, action);
     CHECK(!body.locked && actions == 0);
     body.stopped = false;
@@ -94,7 +76,7 @@ void PlayerControls(LuaBehavior* script)
     StandardPlayerInput(body, Buttons{}, motions, action);
     CHECK(actions == 1 && body.clip == motions.jump); // 独自技の開始後に移動で上書きしない
     body.defeated = true;
-    CHECK(oni(attack) == PlayerAction::None);
+    CHECK(!broken.ReadPlayerInput(body, toy::InputState{}, motions));
     StandardPlayerInput(body, b, motions, action);
     CHECK(body.locked && actions == 1);
 }
@@ -182,7 +164,6 @@ void SpellCancellation()
 
 void RunOniTaijiTests()
 {
-    PlayerControls(nullptr);
 
     toy::Application app;
     Body body(app);
@@ -192,27 +173,10 @@ void RunOniTaijiTests()
         const auto api = onitaiji::PlayerAPI();
         api.Publish("InputTest");
         const auto& published = API::Published("InputTest");
-        for (const auto& command : onitaiji::InputCommands)
-            CHECK(std::ranges::any_of(published, [&](const auto& info) {
-                return info.kind == API::Kind::Action && info.name == command.name &&
-                       info.AvailableIn(API::Scope::Player) && !info.AvailableIn(API::Scope::NPC);
-            }));
         CHECK(std::ranges::any_of(published, [](const auto& info) {
             return info.name == "fireBall" && info.event == "onFire" &&
                    info.AvailableIn(API::Scope::Notify) && !info.AvailableIn(API::Scope::Player);
         }));
-        LuaBehavior battle(root / "Game/OniTaiji/Assets/Scripts/PlayerBattle.lua");
-        battle.SetPlayerState("InputTest", "Battle");
-        battle.OnStart(body);
-        PlayerControls(&battle);
-        CHECK(battle.IsReady());
-
-        LuaBehavior other(root / "Game/OniTaiji/Assets/Scripts/PlayerBattle.lua");
-        other.SetPlayerState("NoActions", "Battle");
-        other.OnStart(body);
-        PlayerControls(&other);
-        CHECK(!other.IsReady() && other.LastError().find("slash") != std::string::npos);
-
         LuaBehavior invalid(root / "tests/fixtures/UnknownAction.lua");
         invalid.SetPlayerState("InputTest", "Battle");
         invalid.OnStart(body);
@@ -227,7 +191,6 @@ void RunOniTaijiTests()
     CHECK(script.IsReady());
     const auto settings = onitaiji::ReadPlayerSettings(script, {1, 1});
     CHECK(settings.maxMp == 100 && settings.animationSpeed == 1.5f);
-    PlayerControls(&script);
     CombatRules(script);
     const auto hit = script.Notify("onAttackHit", {10, 25});
     CHECK(hit && hit->hitStop == 0.08f);
@@ -288,7 +251,7 @@ void RunOniTaijiTests()
     const auto fallback = onitaiji::ReadPlayerSettings(broken, {5, 2});
     CHECK(fallback.maxMp == 5 && fallback.animationSpeed == 2);
     CHECK(onitaiji::MpRegen(broken, 1, 0, 5, 3) == 3 && broken.IsReady());
-    PlayerControls(&broken);
+    PlayerControls(broken);
     CHECK(!broken.IsReady());
     CHECK(broken.LastError().find("test input failure") != std::string::npos);
     SpellCancellation();

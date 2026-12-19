@@ -7,14 +7,6 @@
 namespace onitaiji {
 
 enum class PlayerAction { None, Slash, Heal, Fire };
-struct InputCommand { const char* name; PlayerAction action; const char* description; };
-inline constexpr InputCommand InputCommands[] = {
-    {"slash", PlayerAction::Slash, "斬撃。対象が必要"},
-    {"fire", PlayerAction::Fire, "火球。対象が必要"},
-    {"heal", PlayerAction::Heal, "自身を回復"},
-    {"release", PlayerAction::None, "ロック解除。ヒットストップ中も可能"},
-};
-
 struct PlayerSettings { float maxMp, animationSpeed; };
 struct CombatState
 {
@@ -102,7 +94,6 @@ inline toy::kit::LuaAPIRegistry PlayerAPI()
 {
     using Callback = toy::kit::LuaAPIRegistry::Callback;
     toy::kit::LuaAPIRegistry api;
-    for (const auto& command : InputCommands) api.Action(command.name, command.description);
     api.Add("fireBall", {"speed", "damage"}, "火球を予約。速度は正、ダメージは 0 以上。",
             "onFire", "self.game:fireBall(25, 6)",
             [](toy::kit::LuaContext& context, float speed, int damage) {

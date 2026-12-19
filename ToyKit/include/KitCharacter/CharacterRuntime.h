@@ -54,6 +54,7 @@ struct Observation
     float elapsed;
     float delay = 3.f;
     bool dialogue = false;
+    bool actionRunning = false;
 };
 
 using Condition = std::function<bool(const Observation&)>;
@@ -298,7 +299,7 @@ public:
     Behavior* GetBehavior() override;
     const Behavior* GetBehavior() const override;
     void ReloadScripts(const CharacterRegistry& registry, const StateGraph& definition);
-    void SetDialogue(bool playing) { dialogue = playing; }
+    void SetDialogue(bool playing);
     void SetTarget(Prefab* target) { context.target = target ? target->GetTargetHandle() : TargetHandle{}; }
     void Request(Transition t) { pending = std::move(t); }
     const std::string& Reason() const { return reason; }

@@ -71,9 +71,15 @@ ActionResult ActionController::Request(Character& body, const ActionRequest& req
             else reason = "handler declined";
             return ActionResult::Rejected;
         }
-        for (auto victim : victims) End(body, victim, ActionStatus::Cancelled, "Preempted");
+        auto preempt = [&] {
+            for (auto victim : victims) End(body, victim, ActionStatus::Cancelled, "Preempted");
+        };
         reason = "";
-        if (!instance) return ActionResult::Started;
+        if (!instance)
+        {
+            preempt();
+            return ActionResult::Started;
+        }
         static std::atomic<ActionHandle> next{1};
         handle = next.fetch_add(1, std::memory_order_relaxed);
         auto& exec = active[handle];
@@ -89,7 +95,12 @@ ActionResult ActionController::Request(Character& body, const ActionRequest& req
                 return ActionResult::Rejected;
             }
         }
-        catch (...) { End(body, handle, ActionStatus::Failed, "Start failed"); }
+        catch (...)
+        {
+            End(body, handle, ActionStatus::Failed, "Start failed");
+            return ActionResult::Started;
+        }
+        preempt();
         reason = "";
         return ActionResult::Started;
     }

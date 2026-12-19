@@ -9,47 +9,21 @@
 
 namespace onitaiji {
 
-// L2 中の B は剣に使う。対象変更は移動モーションの選択後、攻撃より前に行う。
-PlayerAction HandlePlayerInput(auto& body, const auto& input, const toy::kit::character::PlayerMotions& motions,
-                               toy::kit::LuaBehavior* script = nullptr, float animationSpeed = 1.5f)
+// Field と Battle で共通のボタン割り当て。技は同時押しでも一つだけ選ぶ。
+inline void RequestPlayerActions(auto& ctx, const toy::InputState& input)
 {
     using toy::Button;
-    using namespace toy::kit::character;
-    if (body.IsDefeated()) return PlayerAction::None;
-    if (!body.IsHitStopping()) body.SetAnimationSpeed(animationSpeed);
-    if (script && script->ReadPlayerInput(body, input, motions))
+    ctx.Request("ToyKit.Move", &input);
+    if (input.Pressed(Button::A)) ctx.Request("ToyKit.Jump");
+    if (input.Pressed(Button::L1) || input.Pressed(Button::R1)) ctx.Request("OniTaiji.SelectTarget", &input);
+    if (!input.Down(Button::L2))
     {
-        const auto& command = script->Action();
-        if (command == "release") body.ReleaseTarget();
-        if (!body.IsMovable() || body.IsHitStopping()) return PlayerAction::None;
-        for (const auto& entry : InputCommands)
-            if (command == entry.name) return entry.action;
-        return PlayerAction::None;
+        if (input.Pressed(Button::B)) ctx.Request("OniTaiji.Release");
+        return;
     }
-
-    // Lua 未設定・実行失敗時も従来どおり操作できるようにする。
-    const bool attacking = input.Down(Button::L2);
-    if (!body.IsHitStopping())
-    {
-        if (body.IsMovable())
-        {
-            if (input.Pressed(Button::A))
-            {
-                body.Jump();
-                body.PlayAnimationOnce(motions.jump, motions.idle);
-            }
-            PlayPlayerMovement(body, motions, [] { return false; });
-        }
-        SelectPlayerTarget(body, input);
-        if (attacking && body.IsMovable())
-        {
-            if (input.Pressed(Button::X)) return PlayerAction::Heal;
-            if (input.Pressed(Button::B)) return PlayerAction::Slash;
-            if (input.Pressed(Button::Y)) return PlayerAction::Fire;
-        }
-    }
-    if (!attacking && input.Pressed(Button::B)) body.ReleaseTarget();
-    return PlayerAction::None;
+    if (input.Pressed(Button::X)) ctx.Request("OniTaiji.Heal");
+    else if (input.Pressed(Button::B)) ctx.Request("OniTaiji.Slash");
+    else if (input.Pressed(Button::Y)) ctx.Request("OniTaiji.Fire");
 }
 
 // ロックが必要な技は対象が確定してから呼ぶ。HUD と同じ残量・待ち時間で最終確認する。

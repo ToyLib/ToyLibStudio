@@ -303,7 +303,8 @@ bool Character::PlayAttack(int clipIndex, int returnClipIndex, AttackTiming timi
 bool Character::PlayAttack(int clipIndex, toy::OnceOptions options, AttackTiming timing, toy::AnimFlags flags,
                            const toy::ColliderComponent* target)
 {
-    if (!mMesh)
+    if (!mMesh || !mMesh->GetMesh() || clipIndex < 0 ||
+        static_cast<size_t>(clipIndex) >= mMesh->GetMesh()->GetAnimationClips().size())
     {
         return false;
     }

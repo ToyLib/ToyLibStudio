@@ -1,5 +1,6 @@
 #pragma once
 #include "Project.h"
+#include "Physics/ColliderFlags.h"
 #include "StateGraphView.h"
 #include "ActionInspector.h"
 #include "PreviewPlayback.h"
@@ -35,7 +36,14 @@ public:
     {
         using namespace toy::kit::character;
         registry = rt::CharacterRegistry::ForProject(project.game, c);
-        target = std::make_unique<toy::kit::Character>(&app, MakeNPCDesc(other));
+        auto desc = MakeNPCDesc(other);
+        if (c.role == CharacterRole::Player && c.player.lockOn)
+        {
+            desc = MakeCharacterDesc(other);
+            desc.colliderFlags = toy::C_FOOT | toy::C_HURTBOX | toy::C_ENEMY_TEAM;
+            desc.enableAttackCollider = false;
+        }
+        target = std::make_unique<toy::kit::Character>(&app, desc);
         target->SetPosition(position);
         target->PlayAnimation(other.role == CharacterRole::Player ? other.player.motions.idle : other.motions.idle);
         if (actionLab) lab.Install(c, registry, draft);

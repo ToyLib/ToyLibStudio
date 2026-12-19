@@ -85,6 +85,12 @@ std::unique_ptr<Agent<Character>> CreatePlayer(const CharacterData& c, Applicati
         player = std::make_unique<Agent<Character>>(app, placement, std::move(controls), desc);
     }
     auto& body = player->GetBody();
+    BindPlayerCamera(app, body);
+    return player;
+}
+
+void BindPlayerCamera(Application* app, Character& body)
+{
     // 操作を差し替えた場合も、ロック状態に連動してカメラを切り替える。
     body.OnPlayModeChanged().Connect([app, &body](const PlayModeEvent& e)
     {
@@ -99,7 +105,6 @@ std::unique_ptr<Agent<Character>> CreatePlayer(const CharacterData& c, Applicati
             if (auto* camera = body.GetOrbitCamera()) cameras->Activate(camera->Handle());
         }
     });
-    return player;
 }
 
 } // namespace toy::kit::character

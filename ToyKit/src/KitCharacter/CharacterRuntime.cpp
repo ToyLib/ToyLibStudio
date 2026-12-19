@@ -155,6 +155,7 @@ CharacterRuntime::CharacterRuntime(Application* app, const character::CharacterD
     {
         body.PlayAnimation(data.player.motions.idle);
         body.UseBehaviorMovement();
+        character::BindPlayerCamera(app, body);
     }
     const auto path = app->GetAssetManager()->ResolvePath(toy::Mount::Studio,
         "StateGraphs/" + data.stateGraph + ".json");
@@ -219,6 +220,26 @@ void CharacterRuntime::Select(const std::string& id)
 Behavior* CharacterRuntime::GetBehavior() { return machine.Depth() ? behaviors.at(machine.Current()).get() : nullptr; }
 const Behavior* CharacterRuntime::GetBehavior() const { return machine.Depth() ? behaviors.at(machine.Current()).get() : nullptr; }
 
+void CharacterRuntime::SetDialogue(bool playing)
+{
+    if (dialogue == playing) return;
+    dialogue = playing;
+    // UI can pause simulation before the next Advance.
+    if (!machine.Depth() || body.IsDefeated()) return;
+    const auto event = playing ? "ToyKit.Dialogue" : "ToyKit.DialogueEnded";
+    for (const auto& rule : agent.rules)
+    {
+        if (rule.request.reason != event || (rule.from != "*" && rule.from != machine.Current())) continue;
+        if (machine.Apply(rule.request))
+        {
+            reason = event;
+            pending.reset();
+            body.ApplyMovementInput({});
+        }
+        break;
+    }
+}
+
 void CharacterRuntime::Advance(float dt, bool runAgent)
 {
     if (!machine.Depth() || dt <= 0) return;
@@ -230,7 +251,7 @@ void CharacterRuntime::Advance(float dt, bool runAgent)
     {
         const auto delay = context.parameters.find("delay");
         request = agent.Decide(machine.Current(), {body, context.target.Resolve(), machine.Elapsed(),
-                               delay == context.parameters.end() ? 3.f : delay->second, dialogue});
+                               delay == context.parameters.end() ? 3.f : delay->second, dialogue, !controller.Active().empty()});
     }
     if (pending && (!request || request->operation != Operation::Reset)) request = std::move(pending);
     pending.reset();
