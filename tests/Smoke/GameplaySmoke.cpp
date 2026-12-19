@@ -140,6 +140,48 @@ void DrawPreview(auto draw)
     ImGui::SetCurrentContext(previous);
 }
 
+// Two instances from one registry must have separate cooldowns and cast subscriptions.
+void CheckPlayerSkills(toy::Application& app)
+{
+    namespace rt = toy::kit::runtime;
+    const auto toby = character::ReadCharacter("Game/OniTaiji/Studio/Characters/Toby.json");
+    rt::CharacterRegistry registry;
+    onitaiji::MagicObserver observer;
+    onitaiji::RegisterPlayer(registry, &observer);
+    rt::CharacterRuntime first(&app, toby, {}, nullptr, registry);
+    auto firstMp = observer.lock();
+    rt::CharacterRuntime second(&app, toby, {}, nullptr, registry);
+    auto secondMp = observer.lock();
+    CHECK(firstMp && secondMp && firstMp != secondMp);
+    const auto heal = toy::InputState::FromPressed({toy::Button::L2, toy::Button::X});
+    const auto fire = toy::InputState::FromPressed({toy::Button::L2, toy::Button::Y});
+    auto& body = first.GetBody();
+    first.ProcessInput(fire);
+    CHECK(first.Actions().Active().empty() && firstMp->pool.Value() == 100);
+    body.TakeDamage(70);
+    first.ProcessInput(heal);
+    CHECK(firstMp->pool.Value() == 75 && secondMp->pool.Value() == 100);
+    body.OnAttackActive().Emit({15});
+    first.Update(.25f);
+    CHECK(body.GetHp() == 30 && firstMp->pool.Value() == 76);
+    body.OnAttackActive().Emit({14});
+    first.SetDialogue(true);
+    first.SetDialogue(false);
+    first.Update(.25f);
+    CHECK(first.Actions().Active().empty() && body.GetHp() == 30);
+    first.ProcessInput(heal);
+    CHECK(first.Actions().Active().empty() && firstMp->pool.Value() == 77);
+    first.Update(3.5f);
+    CHECK(firstMp->cooldown.IsReady());
+    first.ProcessInput(heal);
+    CHECK(firstMp->pool.Value() == 66);
+    body.OnAttackActive().Emit({14});
+    body.TakeDamage(1);
+    first.Update(.01f);
+    CHECK(body.GetHp() == 29 && first.Actions().Active().empty());
+    CHECK(secondMp->pool.Value() == 100 && secondMp->cooldown.IsReady());
+}
+
 void CheckPlayerDesigner(toy::Application& app)
 {
     using namespace toy::kit::character;
@@ -168,8 +210,16 @@ void CheckPlayerDesigner(toy::Application& app)
     CHECK(states.Current() == "Battle");
     test.ProcessInput(toy::InputState::FromPressed({toy::Button::L2, toy::Button::Y}));
     CHECK(test.Body().IsAttacking() && test.Actions().Active().size() == 1);
+    auto* actors = app.GetActorManager();
+    const auto count = actors->GetCount();
+    test.Body().OnAttackActive().Emit({15});
+    test.Body().OnAttackActive().Emit({15});
+    CHECK(actors->GetCount() == count);
+    test.Update(.016f);
+    CHECK(actors->GetCount() == count + 1);
     test.Body().OnAttackActive().Emit({15});
     test.Update(.016f);
+    CHECK(actors->GetCount() == count + 1);
     DrawPreview([&] { bool top = true; test.Controls(top); });
     test.Body().ReleaseTarget();
     app.GetActorManager()->Update(.016f, false);
@@ -1196,6 +1246,8 @@ struct SmokeApp : toy::Application
             audio.SetMusicEnabled(true);
         }
         CheckPlayerCombat(*this);
+        GetActorManager()->Finalize();
+        CheckPlayerSkills(*this);
         GetActorManager()->Finalize();
         CheckPlayerDesigner(*this);
         GetActorManager()->Finalize();
