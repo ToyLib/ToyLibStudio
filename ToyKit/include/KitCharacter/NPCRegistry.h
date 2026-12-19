@@ -29,7 +29,7 @@ struct BehaviorSpec
     std::map<std::string, ArgumentSpec> parameters;
     std::vector<std::string> motions;
     // 引数の参照は生成中のみ有効。状態と個体ごとに別のインスタンスを返す。
-    std::function<std::unique_ptr<IBehavior>(const CharacterData&, const BehaviorStateData&,
+    std::function<std::unique_ptr<IBehavior>(const CharacterData&, const StateDefinition&,
                                              const std::filesystem::path&)> create;
 };
 

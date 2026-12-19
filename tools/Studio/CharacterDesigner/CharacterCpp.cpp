@@ -69,7 +69,7 @@ std::string CharacterCpp(const CharacterData& c, bool includeDefaults)
     };
 
     assign("id", c.id, defaults.id);
-    assign("behaviorId", c.behaviorId, defaults.behaviorId);
+    assign("stateGraph", c.stateGraph, defaults.stateGraph);
     for (const auto& id : c.actions) code += "c.actions.push_back(" + Literal(id) + ");\n";
     assign("name", c.name, defaults.name);
     code += std::string("c.role = toy::kit::character::CharacterRole::") + RoleNames[static_cast<int>(c.role)] + ";\n";

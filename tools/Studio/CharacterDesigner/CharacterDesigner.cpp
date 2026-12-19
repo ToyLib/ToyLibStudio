@@ -77,9 +77,9 @@ struct CharacterDesigner::Workspace
 
     void OpenBehavior()
     {
-        if (!index.definitions.contains(character.behaviorId)) { error = "Missing " + character.behaviorId; return; }
+        if (!index.definitions.contains(character.stateGraph)) { error = "Missing " + character.stateGraph; return; }
         error.clear();
-        if (!designer.Dirty()) designer.Open(index.definitions.at(character.behaviorId));
+        if (!designer.Dirty()) designer.Open(index.definitions.at(character.stateGraph));
         behaviorScreen = true;
     }
     std::unique_ptr<BehaviorTest> test;
@@ -274,7 +274,7 @@ struct CharacterDesigner::Workspace
         {
             next.role = toy::kit::character::CharacterRole::NPC;
             next.hasCombat = false;
-            next.behaviorId = index.definitions.begin()->first;
+            next.stateGraph = index.definitions.begin()->first;
         }
         bool removedRoot = false;
         if (!newModel && !next.appearance.rootBone.empty())
@@ -456,11 +456,11 @@ struct CharacterDesigner::Workspace
                 {
                     auto copy = character;
                     copy.id = saveId;
-                    if (!copy.behaviorId.empty())
+                    if (!copy.stateGraph.empty())
                     {
                         index.Refresh(project);
-                        if (!index.definitions.contains(copy.behaviorId)) throw std::runtime_error("Missing " + copy.behaviorId);
-                        index.Validate(project, copy, index.definitions.at(copy.behaviorId));
+                        if (!index.definitions.contains(copy.stateGraph)) throw std::runtime_error("Missing " + copy.stateGraph);
+                        index.Validate(project, copy, index.definitions.at(copy.stateGraph));
                     }
                     toy::kit::character::SaveCharacter(directory, copy, exists, project.game / "Assets");
                     character.id = saveId;
@@ -508,7 +508,7 @@ struct CharacterDesigner::Workspace
         {
             for (auto role : {CharacterRole::None, CharacterRole::Player, CharacterRole::NPC, CharacterRole::Enemy, CharacterRole::Companion})
             {
-                if (!c.behaviorId.empty() && role != CharacterRole::NPC && role != CharacterRole::Player) continue;
+                if (!c.stateGraph.empty() && role != CharacterRole::NPC && role != CharacterRole::Player) continue;
                 if (!ImGui::Selectable(RoleNames[static_cast<int>(role)], role == c.role)) continue;
                 c.role = role;
                 if (role == CharacterRole::Companion)
@@ -907,7 +907,7 @@ struct CharacterDesigner::Workspace
         return changed;
     }
 
-    void StartRuntime(const CharacterData& data, const rt::BehaviorDefinition& definition, std::string action = {})
+    void StartRuntime(const CharacterData& data, const rt::StateGraph& definition, std::string action = {})
     {
         try
         {
@@ -923,17 +923,17 @@ struct CharacterDesigner::Workspace
     void Assignment()
     {
         auto& c = character;
-        const auto registry = rt::Registry::ForProject(project.game, c);
+        const auto registry = rt::CharacterRegistry::ForProject(project.game, c);
         ImGui::BeginDisabled(designer.Dirty());
-        if (ImGui::BeginCombo("Behavior ID", c.behaviorId.c_str()))
+        if (ImGui::BeginCombo("State Graph", c.stateGraph.c_str()))
         {
             for (const auto& [id, d] : index.definitions)
-                if (ImGui::Selectable(id.c_str(), id == c.behaviorId)) c.behaviorId = id;
+                if (ImGui::Selectable(id.c_str(), id == c.stateGraph)) c.stateGraph = id;
             ImGui::EndCombo();
         }
         ImGui::EndDisabled();
-        if (!index.definitions.contains(c.behaviorId)) { ImGui::TextWrapped("Missing: %s", c.behaviorId.c_str()); return; }
-        const auto& d = index.definitions.at(c.behaviorId);
+        if (!index.definitions.contains(c.stateGraph)) { ImGui::TextWrapped("Missing: %s", c.stateGraph.c_str()); return; }
+        const auto& d = index.definitions.at(c.stateGraph);
         if (ImGui::Button("Open Behavior Designer")) OpenBehavior();
         ImGui::SeparatorText("Actions");
         std::set<std::string> names(c.actions.begin(), c.actions.end());
@@ -959,7 +959,7 @@ struct CharacterDesigner::Workspace
 
     void Parameters()
     {
-        if (!character.behaviorId.empty())
+        if (!character.stateGraph.empty())
         {
             if (IsPlayer()) parameters::Player(character);
             if (character.hasCombat) parameters::Stats(character);
@@ -1440,12 +1440,12 @@ struct CharacterDesigner::Workspace
             if (!Files()) { ImGui::End(); return; }
             using toy::kit::character::CharacterRole;
             const bool canTest = character.role != CharacterRole::None;
-            if (!character.behaviorId.empty())
+            if (!character.stateGraph.empty())
             {
                 if (ImGui::Button(designer.Dirty() ? "Behavior Designer *" : "Behavior Designer")) OpenBehavior();
                 ImGui::SameLine();
-                if (ImGui::Button("Test Character") && index.definitions.contains(character.behaviorId))
-                    StartRuntime(character, index.definitions.at(character.behaviorId));
+                if (ImGui::Button("Test Character") && index.definitions.contains(character.stateGraph))
+                    StartRuntime(character, index.definitions.at(character.stateGraph));
                 for (const auto& issue : index.issues) ImGui::TextWrapped("%s", issue.c_str());
             }
             else

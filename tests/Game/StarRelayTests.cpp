@@ -22,8 +22,8 @@ void DeliveryRegistration()
     const auto game = std::filesystem::path(__FILE__).parent_path().parent_path().parent_path() / "Game/StarRelay";
     const auto master = ReadCharacter(game / "Studio/Characters/Master.json");
     const auto assets = game / "Assets";
-    const auto registry = runtime::Registry::ForProject(game, master);
-    const auto definition = runtime::ReadDefinition(game / "Studio/Behaviors/Receptionist.json");
+    const auto registry = runtime::CharacterRegistry::ForProject(game, master);
+    const auto definition = runtime::ReadDefinition(game / "Studio/StateGraphs/Receptionist.json");
     registry.Validate(master, definition);
     const auto& api = LuaAPIRegistry::Published("StarRelay");
     CHECK(std::ranges::any_of(api, [](const auto& item) {
@@ -41,7 +41,7 @@ void DeliveryRegistration()
     missing = registry;
     missing.conditions.erase("StarRelay.InDeliveryRange");
     CHECK(rejects("StarRelay.InDeliveryRange"));
-    runtime::Registry noFiles;
+    runtime::CharacterRegistry noFiles;
     game_entry::StarRelay::RegisterDelivery(noFiles, game / "MissingAssets");
     CHECK(noFiles.behaviors.at("StarRelay.Welcome").create({})->PrepareEnter().find("Welcome.lua") != std::string::npos);
 

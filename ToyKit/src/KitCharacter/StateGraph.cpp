@@ -9,12 +9,12 @@ namespace {
 using Json = nlohmann::json;
 auto& Installers()
 {
-    static std::map<std::string, Registry::Install> installers;
+    static std::map<std::string, CharacterRegistry::Install> installers;
     return installers;
 }
 constexpr const char* Names[]{"Change", "Push", "Pop", "Reset"};
 
-void Structure(const BehaviorDefinition& d)
+void Structure(const StateGraph& d)
 {
     if (!StudioPaths::ValidId(d.id)) throw std::invalid_argument("Invalid definition ID: " + d.id);
     std::set<std::string> ids;
@@ -29,24 +29,24 @@ void Structure(const BehaviorDefinition& d)
 }
 }
 
-void Registry::Publish(std::string game, Install install)
+void CharacterRegistry::Publish(std::string game, Install install)
 {
     Installers().insert_or_assign(std::move(game), std::move(install));
 }
 
-Registry Registry::ForProject(const std::filesystem::path& game, const character::CharacterData& data)
+CharacterRegistry CharacterRegistry::ForProject(const std::filesystem::path& game, const character::CharacterData& data)
 {
-    Registry registry;
+    CharacterRegistry registry;
     const auto it = Installers().find(game.filename().string());
     if (it != Installers().end()) it->second(registry, game / "Assets");
     registry.Standard(data);
     return registry;
 }
 
-void Registry::Validate(const character::CharacterData& data, const BehaviorDefinition& d) const
+void CharacterRegistry::Validate(const character::CharacterData& data, const StateGraph& d) const
 {
     Structure(d);
-    if (d.id != data.behaviorId) throw std::invalid_argument("Expected behavior " + data.behaviorId);
+    if (d.id != data.stateGraph) throw std::invalid_argument("Expected behavior " + data.stateGraph);
     for (const auto& row : d.states)
     {
         if (!behaviors.contains(row.behavior)) throw std::invalid_argument(row.id + ": unknown behavior " + row.behavior);
@@ -64,12 +64,12 @@ void Registry::Validate(const character::CharacterData& data, const BehaviorDefi
         if (!conditions.contains(r.condition)) throw std::invalid_argument(r.from + ": unknown condition " + r.condition);
 }
 
-BehaviorDefinition ReadDefinition(const std::filesystem::path& file)
+StateGraph ReadDefinition(const std::filesystem::path& file)
 {
     std::ifstream input(file);
     if (!input) throw std::runtime_error("Missing behavior " + file.string());
     const auto root = Json::parse(input);
-    BehaviorDefinition d;
+    StateGraph d;
     d.id = root.at("id");
     if (root.at("version") != 1 || file.stem() != d.id) throw std::invalid_argument("Invalid version or ID: " + d.id);
     d.initial = root.at("initial");
@@ -86,7 +86,7 @@ BehaviorDefinition ReadDefinition(const std::filesystem::path& file)
     return d;
 }
 
-std::string DefinitionJson(const BehaviorDefinition& d)
+std::string DefinitionJson(const StateGraph& d)
 {
     Json root{{"id", d.id}, {"version", 1}, {"initial", d.initial}, {"states", Json::array()}, {"transitions", Json::array()}};
     for (const auto& row : d.states)
@@ -105,7 +105,7 @@ std::string DefinitionJson(const BehaviorDefinition& d)
     return root.dump(2);
 }
 
-void WriteDefinition(const std::filesystem::path& dir, const BehaviorDefinition& d, bool overwrite)
+void WriteDefinition(const std::filesystem::path& dir, const StateGraph& d, bool overwrite)
 {
     Structure(d);
     std::filesystem::create_directories(dir);

@@ -84,7 +84,7 @@ struct CharacterData
     toy::Knockback knockback;
     int damage { 10 };
     BehaviorData behavior;
-    std::string behaviorId;
+    std::string stateGraph;
     std::vector<std::string> actions;
     CharacterMotions motions;
     Appearance appearance;

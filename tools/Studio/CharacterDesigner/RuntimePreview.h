@@ -15,8 +15,8 @@ class RuntimePreview final : public PreviewPlayback
     std::string single;
     bool stepped = false, present = true;
     std::string selected, reloadStatus;
-    rt::BehaviorDefinition definition;
-    rt::Registry registry;
+    rt::StateGraph definition;
+    rt::CharacterRegistry registry;
     bool hasScripts = false;
     std::vector<std::string> ids;
     std::vector<std::string> history, actions;
@@ -24,11 +24,11 @@ class RuntimePreview final : public PreviewPlayback
 public:
     std::string lastAction;
     RuntimePreview(toy::Application& app, const Project& project, const CharacterData& c,
-                   rt::BehaviorDefinition draft, const CharacterData& other, Vector3 position, std::string action = {})
+                   rt::StateGraph draft, const CharacterData& other, Vector3 position, std::string action = {})
         : cameras(*app.GetCameraManager()), previous(cameras.ActiveHandle()), single(std::move(action))
     {
         using namespace toy::kit::character;
-        registry = rt::Registry::ForProject(project.game, c);
+        registry = rt::CharacterRegistry::ForProject(project.game, c);
         target = std::make_unique<toy::kit::Character>(&app, MakeNPCDesc(other));
         target->SetPosition(position);
         target->PlayAnimation(other.role == CharacterRole::Player ? other.player.motions.idle : other.motions.idle);
@@ -38,11 +38,11 @@ public:
             {
                 std::string id;
                 explicit Trial(std::string name) : id(std::move(name)) {}
-                void Lifecycle(rt::Context& ctx, rt::Phase phase) override
+                void Lifecycle(rt::BehaviorContext& ctx, rt::Phase phase) override
                 {
                     if (phase == rt::Phase::Enter && id != "ToyKit.Move") ctx.Request(id);
                 }
-                void Input(rt::Context& ctx, const toy::InputState& input) override
+                void Input(rt::BehaviorContext& ctx, const toy::InputState& input) override
                 {
                     if (id == "ToyKit.Move") ctx.Request(id, &input);
                 }
@@ -50,7 +50,7 @@ public:
             registry.behaviors["Preview.Single"] = {{single}, [id = single](const auto&) {
                 return std::make_unique<Trial>(id);
             }};
-            draft = {c.behaviorId, "Trial", {{"Trial", "Preview.Single", {}, {}}}, {}};
+            draft = {c.stateGraph, "Trial", {{"Trial", "Preview.Single", {}, {}}}, {}};
         }
         definition = draft;
         for (const auto& s : draft.states)

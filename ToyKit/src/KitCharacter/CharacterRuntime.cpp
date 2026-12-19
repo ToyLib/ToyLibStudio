@@ -74,7 +74,7 @@ ActionResult ActionController::Request(Character& body, const ActionRequest& req
     return it->second(body, request) ? ActionResult::Started : ActionResult::Rejected;
 }
 
-void Registry::Standard(const character::CharacterData& data)
+void CharacterRegistry::Standard(const character::CharacterData& data)
 {
     if (data.role == character::CharacterRole::Player)
     {
@@ -105,18 +105,18 @@ void Registry::Standard(const character::CharacterData& data)
     });
     struct IdleBehavior final : Behavior
     {
-        void Lifecycle(Context& ctx, Phase phase) override
+        void Lifecycle(BehaviorContext& ctx, Phase phase) override
         {
             if (phase == Phase::Enter || phase == Phase::Resume) ctx.Request("ToyKit.Idle");
         }
     };
-    behaviors.emplace("ToyKit.Idle", Registry::Entry{{"ToyKit.Idle"}, [](const auto&) {
+    behaviors.emplace("ToyKit.Idle", CharacterRegistry::BehaviorSpec{{"ToyKit.Idle"}, [](const auto&) {
         return std::make_unique<IdleBehavior>();
     }});
 }
 
 CharacterRuntime::CharacterRuntime(Application* app, const character::CharacterData& data,
-                                   const AgentPlacement& placement, Prefab* target, Registry registry, const BehaviorDefinition* draft)
+                                   const AgentPlacement& placement, Prefab* target, CharacterRegistry registry, const StateGraph* draft)
     : body(app, data.role == character::CharacterRole::Player ? character::MakePlayerDesc(data)
                                                              : character::MakeNPCDesc(data)),
       context{body, target ? target->GetTargetHandle() : TargetHandle{}, controller}
@@ -132,10 +132,10 @@ CharacterRuntime::CharacterRuntime(Application* app, const character::CharacterD
         body.UseBehaviorMovement();
     }
     const auto path = app->GetAssetManager()->ResolvePath(toy::Mount::Studio,
-        "Behaviors/" + data.behaviorId + ".json");
+        "StateGraphs/" + data.stateGraph + ".json");
     try
     {
-        BehaviorDefinition loaded;
+        StateGraph loaded;
         if (!draft) loaded = ReadDefinition(path);
         const auto& definition = draft ? *draft : loaded;
         registry.Validate(data, definition);
@@ -177,7 +177,7 @@ void CharacterRuntime::Update(float dt)
     context.elapsed = machine.Elapsed();
 }
 
-void CharacterRuntime::ReloadScripts(const Registry& registry, const BehaviorDefinition& definition)
+void CharacterRuntime::ReloadScripts(const CharacterRegistry& registry, const StateGraph& definition)
 {
     // Stage every script before replacing any instance. Suspended states keep
     // their original instance until a fresh test to preserve resume semantics.

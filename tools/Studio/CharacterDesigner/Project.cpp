@@ -236,11 +236,11 @@ int FindClip(const std::vector<std::string>& clips, const std::string& name)
         if (lower(clips[i].substr(clips[i].rfind('|') + 1)) == wanted) return static_cast<int>(i);
     return -1;
 }
-void BehaviorIndex::Validate(const Project& project, const CharacterData& c, const rt::BehaviorDefinition& d) const
+void BehaviorIndex::Validate(const Project& project, const CharacterData& c, const rt::StateGraph& d) const
 {
     try
     {
-        const auto registry = rt::Registry::ForProject(project.game, c);
+        const auto registry = rt::CharacterRegistry::ForProject(project.game, c);
         registry.Validate(c, d);
         for (const auto& state : d.states)
         {
@@ -255,7 +255,7 @@ void BehaviorIndex::Validate(const Project& project, const CharacterData& c, con
 void BehaviorIndex::Refresh(const Project& project)
 {
     *this = {};
-    const auto dir = project.game / "Studio/Behaviors";
+    const auto dir = project.game / "Studio/StateGraphs";
     if (!fs::is_directory(dir)) return;
     std::set<std::string> found;
     for (const auto& file : fs::recursive_directory_iterator(dir))
@@ -265,7 +265,7 @@ void BehaviorIndex::Refresh(const Project& project)
         if (!found.insert(id).second) issues.push_back("Duplicate behavior ID: " + id);
         if (file.path().parent_path() != dir)
         {
-            issues.push_back("Expected Behaviors/" + id + ".json: " + Utf8(file.path()));
+            issues.push_back("Expected StateGraphs/" + id + ".json: " + Utf8(file.path()));
             continue;
         }
         try { definitions.emplace(id, rt::ReadDefinition(file.path())); }
@@ -276,23 +276,23 @@ void BehaviorIndex::Refresh(const Project& project)
         try
         {
             auto c = toy::kit::character::ReadCharacter(entry.file);
-            if (c.behaviorId.empty()) continue;
+            if (c.stateGraph.empty()) continue;
             if (entry.file.stem() != c.id || !characters.emplace(c.id, c).second)
                 throw std::runtime_error("Duplicate or mismatched character ID: " + c.id);
-            users[c.behaviorId].push_back(c.id);
-            if (!definitions.contains(c.behaviorId)) throw std::runtime_error(c.id + ": missing " + c.behaviorId);
-            Validate(project, c, definitions.at(c.behaviorId));
+            users[c.stateGraph].push_back(c.id);
+            if (!definitions.contains(c.stateGraph)) throw std::runtime_error(c.id + ": missing " + c.stateGraph);
+            Validate(project, c, definitions.at(c.stateGraph));
         }
         catch (const std::exception& e) { issues.push_back(Utf8(entry.file.filename()) + ": " + e.what()); }
     }
 }
 
-void BehaviorIndex::Save(const Project& project, const rt::BehaviorDefinition& d, bool overwrite)
+void BehaviorIndex::Save(const Project& project, const rt::StateGraph& d, bool overwrite)
 {
     Refresh(project);
     if (overwrite != definitions.contains(d.id)) throw std::runtime_error("Definition changed or duplicate ID: " + d.id);
     for (const auto& id : users[d.id]) Validate(project, characters.at(id), d);
-    rt::WriteDefinition(project.game / "Studio/Behaviors", d, overwrite);
+    rt::WriteDefinition(project.game / "Studio/StateGraphs", d, overwrite);
     Refresh(project);
 }
 

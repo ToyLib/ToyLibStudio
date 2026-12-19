@@ -92,7 +92,7 @@ void CheckDesignerRuntime(toy::Application& app)
     }
     // Restart from disk, then run the exact same definition through gameplay.
     index.Refresh(game);
-    auto registry = rt::Registry::ForProject(game.game, master);
+    auto registry = rt::CharacterRegistry::ForProject(game.game, master);
     toy::kit::Character target(&app, toy::kit::character::MakeNPCDesc(master));
     target.SetPosition(Vector3(2,0,0));
     rt::CharacterRuntime actor(&app, master, {}, &target, registry, &index.definitions.at("Receptionist"));
@@ -101,5 +101,5 @@ void CheckDesignerRuntime(toy::Application& app)
     target.SetPosition(Vector3(-2,0,0));
     actor.Update(.016f);
     CHECK(actor.GetBody().GetForward().x > .99f);
-    CHECK(!rt::Registry::ForProject(dir / "Other", master).behaviors.contains("StarRelay.Welcome"));
+    CHECK(!rt::CharacterRegistry::ForProject(dir / "Other", master).behaviors.contains("StarRelay.Welcome"));
 }

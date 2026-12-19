@@ -66,16 +66,16 @@ struct ActionRequest
     const InputState* input = nullptr;
     const Prefab* target = nullptr;
 };
-using Action = std::function<bool(Character&, const ActionRequest&)>;
+using ActionHandler = std::function<bool(Character&, const ActionRequest&)>;
 
 class ActionController
 {
 public:
-    std::map<std::string, Action> actions;
+    std::map<std::string, ActionHandler> actions;
     ActionResult Request(Character& body, const ActionRequest& request) const;
 };
 
-struct Context
+struct BehaviorContext
 {
     Character& body;
     TargetHandle target;
@@ -93,30 +93,30 @@ struct Context
 class Behavior : public IBehavior
 {
 public:
-    virtual void Lifecycle(Context&, Phase) {}
-    virtual void Input(Context&, const InputState&) {}
-    virtual void Tick(Context&, float) {}
+    virtual void Lifecycle(BehaviorContext&, Phase) {}
+    virtual void Input(BehaviorContext&, const InputState&) {}
+    virtual void Tick(BehaviorContext&, float) {}
 };
 
-struct BehaviorDefinition
+struct StateGraph
 {
-    struct Link
+    struct TransitionRule
     {
         std::string from, to, condition;
         Operation operation = Operation::Change;
     };
     std::string id, initial;
-    std::vector<character::BehaviorStateData> states;
-    std::vector<Link> transitions;
+    std::vector<character::StateDefinition> states;
+    std::vector<TransitionRule> transitions;
 };
 
-BehaviorDefinition ReadDefinition(const std::filesystem::path& file);
-std::string DefinitionJson(const BehaviorDefinition& definition);
-void WriteDefinition(const std::filesystem::path& directory, const BehaviorDefinition& definition, bool overwrite);
+StateGraph ReadDefinition(const std::filesystem::path& file);
+std::string DefinitionJson(const StateGraph& definition);
+void WriteDefinition(const std::filesystem::path& directory, const StateGraph& definition, bool overwrite);
 
-struct Registry
+struct CharacterRegistry
 {
-    struct Entry
+    struct BehaviorSpec
     {
         std::vector<std::string> requiredActions;
         std::function<std::unique_ptr<Behavior>(const character::BehaviorArgs&)> create;
@@ -124,21 +124,21 @@ struct Registry
         character::BehaviorArgs defaults{};
     };
     std::function<void(const std::string&, ActionResult)> onResult{};
-    using Install = std::function<void(Registry&, const std::filesystem::path&)>;
+    using Install = std::function<void(CharacterRegistry&, const std::filesystem::path&)>;
     static void Publish(std::string game, Install install);
-    static Registry ForProject(const std::filesystem::path& game, const character::CharacterData& data);
+    static CharacterRegistry ForProject(const std::filesystem::path& game, const character::CharacterData& data);
     void Standard(const character::CharacterData& data);
-    void Validate(const character::CharacterData& data, const BehaviorDefinition& definition) const;
-    std::map<std::string, Entry> behaviors;
+    void Validate(const character::CharacterData& data, const StateGraph& definition) const;
+    std::map<std::string, BehaviorSpec> behaviors;
     std::map<std::string, Condition> conditions;
-    std::map<std::string, Action> actions;
+    std::map<std::string, ActionHandler> actions;
 };
 
 class CharacterRuntime final : public IAgent
 {
 public:
     CharacterRuntime(Application* app, const character::CharacterData& data, const AgentPlacement& placement,
-                     Prefab* target, Registry registry, const BehaviorDefinition* draft = nullptr);
+                     Prefab* target, CharacterRegistry registry, const StateGraph* draft = nullptr);
     ~CharacterRuntime() override { Stop(); }
     void Update(float dt) override;
     void ProcessInput(const InputState&) override;
@@ -147,7 +147,7 @@ public:
     const Character& GetBody() const override { return body; }
     Behavior* GetBehavior() override;
     const Behavior* GetBehavior() const override;
-    void ReloadScripts(const Registry& registry, const BehaviorDefinition& definition);
+    void ReloadScripts(const CharacterRegistry& registry, const StateGraph& definition);
     void SetTarget(Prefab* target) { context.target = target ? target->GetTargetHandle() : TargetHandle{}; }
     void Request(Transition t) { pending = std::move(t); }
     const std::string& Reason() const { return reason; }
@@ -155,7 +155,7 @@ public:
 private:
     Character body;
     ActionController controller;
-    Context context;
+    BehaviorContext context;
     RuleBasedAgent agent;
     std::map<std::string, std::unique_ptr<Behavior>> behaviors;
     CharacterStateMachine machine;

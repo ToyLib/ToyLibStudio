@@ -161,7 +161,7 @@ void RunScene::ProcessInput(const toy::InputState& input)
     IScene::ProcessInput(input);
 }
 
-void RunScene::ConfigureRuntime(runtime::Registry& registry)
+void RunScene::ConfigureRuntime(runtime::CharacterRegistry& registry)
 {
     registry.actions.emplace("StarRelay.Magnet", [this](Character&, const runtime::ActionRequest&) {
         if (round.Finished() || !pulseCooldown.IsReady()) return false;

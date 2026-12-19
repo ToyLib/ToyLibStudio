@@ -102,7 +102,7 @@ CharacterStateRegistry::CharacterStateRegistry(CharacterRole forRole) : role(for
     behaviors.Add("ToyKit.Idle", {"待機", {}, {"idle"},
         [](const CharacterData& c, const auto&, const auto&) { return std::make_unique<IdleBehavior>(c.motions.idle); }});
     behaviors.Add("ToyKit.Wander", {"配置位置の周辺を徘徊", {{"radius", {.01f, 25.f, false}}}, {"idle", "wander"},
-        [](const CharacterData& c, const BehaviorStateData& state, const auto&) {
+        [](const CharacterData& c, const StateDefinition& state, const auto&) {
             auto settings = c;
             if (state.parameters.contains("radius")) settings.behavior.wanderRadius = state.parameters.at("radius");
             return BuildNPCBehavior(settings, Routine::Wander, nullptr);
@@ -112,7 +112,7 @@ CharacterStateRegistry::CharacterStateRegistry(CharacterRole forRole) : role(for
     behaviors.Add("ToyKit.Chase", {"対象を追いかける", {}, {"idle", "chase"},
         [](const CharacterData& c, const auto&, const auto&) { return BuildNPCBehavior(c, Routine::Chase, nullptr); }});
     behaviors.Add("ToyKit.Lua", {"Lua スクリプト", {}, {"idle", "wander"},
-        [](const CharacterData& c, const BehaviorStateData& state, const auto& assets) {
+        [](const CharacterData& c, const StateDefinition& state, const auto& assets) {
             auto settings = c;
             settings.behavior.script = state.script;
             settings.behavior.scriptParameters = state.parameters;

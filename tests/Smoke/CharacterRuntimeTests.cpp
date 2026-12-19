@@ -10,7 +10,7 @@ int main()
         const auto data = ReadCharacter(std::filesystem::path("Game/StarRelay/Studio/Characters") /
                                         (std::string(name) + ".json"));
         auto copy = ParseCharacter(CharacterJson(data));
-        CHECK(!copy.behaviorId.empty() && copy.behaviorId == data.behaviorId);
+        CHECK(!copy.stateGraph.empty() && copy.stateGraph == data.stateGraph);
         CHECK(!copy.actions.empty() && copy.actions == data.actions);
     }
     CharacterStateMachine machine;

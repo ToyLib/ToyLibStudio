@@ -249,11 +249,11 @@ void ProjectCharacterRoundTrip()
             const auto original = nlohmann::json::parse(std::ifstream(file.path()));
             const auto result = nlohmann::json::parse(saved);
             CHECK(result.at("version") == original.at("version"));
-            if (original.at("version") == 11)
+            if (original.at("version") == 12)
             {
-                CHECK(result.at("behavior") == original.at("behavior"));
+                CHECK(result.at("stateGraph") == original.at("stateGraph"));
                 CHECK(result.at("actions") == original.at("actions"));
-                CHECK(character_designer::CharacterCpp(c).find(c.behaviorId) != std::string::npos);
+                CHECK(character_designer::CharacterCpp(c).find(c.stateGraph) != std::string::npos);
             }
         }
     }

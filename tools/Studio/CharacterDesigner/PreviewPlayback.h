@@ -69,7 +69,7 @@ public:
         if (auto it = files.find(file); it != files.end())
             for (const auto& [id, use] : it->second) use.lua->ReloadNPC();
     }
-    void ReloadState(const toy::kit::character::BehaviorStateData& state, bool fileChanged);
+    void ReloadState(const toy::kit::character::StateDefinition& state, bool fileChanged);
 
 protected:
     ~PreviewPlayback() = default;
@@ -114,7 +114,7 @@ private:
     float mPollTime = 0;
 };
 
-inline void PreviewPlayback::ReloadState(const toy::kit::character::BehaviorStateData& state, bool fileChanged)
+inline void PreviewPlayback::ReloadState(const toy::kit::character::StateDefinition& state, bool fileChanged)
 {
     for (const auto& item : mStates)
     {

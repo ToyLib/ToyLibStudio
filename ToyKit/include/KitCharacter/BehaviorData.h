@@ -34,7 +34,7 @@ struct RoutineData
 
 using BehaviorArgs = std::map<std::string, float>;
 
-struct BehaviorStateData
+struct StateDefinition
 {
     std::string id;
     std::string behavior;
@@ -51,7 +51,7 @@ struct TransitionData
 struct StateMachineData
 {
     std::string initial;
-    std::vector<BehaviorStateData> states;
+    std::vector<StateDefinition> states;
     std::vector<TransitionData> transitions; // 同じ優先度では配列順に評価
 };
 

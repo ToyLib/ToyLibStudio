@@ -12,7 +12,7 @@ using namespace toy::kit::character;
 
 class CourierBehavior final : public runtime::Behavior
 {
-    void Input(runtime::Context& ctx, const toy::InputState& input) override
+    void Input(runtime::BehaviorContext& ctx, const toy::InputState& input) override
     {
         ctx.Request("ToyKit.Move", &input);
         if (input.Pressed(toy::Button::A)) ctx.Request("ToyKit.Jump");
@@ -48,7 +48,7 @@ public:
 
     std::string PrepareEnter() override { return script.PrepareEnter(); }
 
-    void Lifecycle(runtime::Context& ctx, runtime::Phase phase) override
+    void Lifecycle(runtime::BehaviorContext& ctx, runtime::Phase phase) override
     {
         if (phase != runtime::Phase::Enter) return;
         ctx.Request("ToyKit.Idle");
@@ -59,7 +59,7 @@ public:
         if (const auto* request = std::any_cast<WelcomeRequest>(&result->game)) seconds = request->seconds;
     }
 
-    void Tick(runtime::Context& ctx, float) override
+    void Tick(runtime::BehaviorContext& ctx, float) override
     {
         if (ctx.elapsed < seconds * watchScale) ctx.Request("ToyKit.FaceTarget");
     }
@@ -70,16 +70,16 @@ private:
 };
 
 const bool published = [] {
-    runtime::Registry::Publish("StarRelay", RegisterDelivery);
+    runtime::CharacterRegistry::Publish("StarRelay", RegisterDelivery);
     WelcomeAPI().Publish("StarRelay"); return true; }();
 } // namespace
 
-void RegisterDelivery(toy::kit::runtime::Registry& registry, const std::filesystem::path& assets)
+void RegisterDelivery(toy::kit::runtime::CharacterRegistry& registry, const std::filesystem::path& assets)
 {
     registry.actions.emplace("StarRelay.Magnet", [](Character&, const runtime::ActionRequest&) { return false; });
-    registry.behaviors.emplace("StarRelay.Courier", runtime::Registry::Entry{
+    registry.behaviors.emplace("StarRelay.Courier", runtime::CharacterRegistry::BehaviorSpec{
         {"ToyKit.Move", "ToyKit.Jump", "StarRelay.Magnet"}, [](const auto&) { return std::make_unique<CourierBehavior>(); }});
-    registry.behaviors.emplace("StarRelay.Welcome", runtime::Registry::Entry{
+    registry.behaviors.emplace("StarRelay.Welcome", runtime::CharacterRegistry::BehaviorSpec{
         {"ToyKit.Idle", "ToyKit.FaceTarget"}, [assets](const auto& args) {
             return std::make_unique<WelcomeBehavior>(assets, args.contains("watchScale") ? args.at("watchScale") : 1.f);
         }, WelcomeScript, {{"watchScale", 1.f}}});

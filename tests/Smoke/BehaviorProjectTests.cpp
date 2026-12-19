@@ -37,11 +37,11 @@ int main()
     try { index.Save(project, d, false); }
     catch (const std::exception&) { rejected = true; }
     CHECK(rejected);
-    master.behaviorId = d.id;
+    master.stateGraph = d.id;
     master.actions.clear();
     try { index.Validate(project, master, d); CHECK(false); }
     catch (const std::runtime_error& e) { CHECK(std::string(e.what()).find("Waiting: missing action") != std::string::npos); }
-    fs::remove(project.game / "Studio/Behaviors/Receptionist.json");
+    fs::remove(project.game / "Studio/StateGraphs/Receptionist.json");
     index.Refresh(project);
     CHECK(index.issues.size() == 2);
     index.Refresh(Project{dir / "Other"});

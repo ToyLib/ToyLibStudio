@@ -32,7 +32,7 @@ inline bool Convert(BehaviorData& b, bool player = false)
         b.machine = StateMachineData{"Field", {{"Field", "ToyKit.Player", {}, {}}}, {}};
         return true;
     }
-    BehaviorStateData state{"Default", std::string("ToyKit.") + RoutineNames[static_cast<int>(b.standard.routine)], {}, {}};
+    StateDefinition state{"Default", std::string("ToyKit.") + RoutineNames[static_cast<int>(b.standard.routine)], {}, {}};
     if (b.standard.routine == Routine::Lua)
     {
         state.script = b.script;
@@ -85,7 +85,7 @@ inline bool Replace(StateMachineData& m, size_t index, std::string id, bool remo
     return true;
 }
 
-inline void Add(StateMachineData& m, BehaviorStateData state)
+inline void Add(StateMachineData& m, StateDefinition state)
 {
     for (int i = 1; Contains(m, state.id); ++i) state.id = "State" + std::to_string(i);
     m.states.push_back(std::move(state));
@@ -288,7 +288,7 @@ struct Panel
         ImGui::SameLine();
         if (ImGui::SmallButton("Duplicate") || add)
         {
-            Add(m, add ? BehaviorStateData{"State", player || fighter ? "ToyKit.Inactive" : "ToyKit.Idle", {}, {}} : m.states[selected]);
+            Add(m, add ? StateDefinition{"State", player || fighter ? "ToyKit.Inactive" : "ToyKit.Idle", {}, {}} : m.states[selected]);
             selected = m.states.size() - 1;
         }
         if (ImGui::SmallButton("Rename"))

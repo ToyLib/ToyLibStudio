@@ -5,7 +5,7 @@
 
 namespace game_entry::StarRelay {
 
-void RegisterDelivery(toy::kit::runtime::Registry& registry, const std::filesystem::path& assets);
+void RegisterDelivery(toy::kit::runtime::CharacterRegistry& registry, const std::filesystem::path& assets);
 
 class RunScene final : public toy::kit::IScene
 {
@@ -45,8 +45,8 @@ private:
     // 師匠との距離は RegisterNPCInteraction の radius で判定します。
     bool CanDeliver() const { return round.Playing() && !stars.empty() && collected == stars.size(); }
 
-    bool RequiresBehaviorDefinition() const override { return true; }
-    void ConfigureRuntime(toy::kit::runtime::Registry&) override;
+    bool RequiresStateGraph() const override { return true; }
+    void ConfigureRuntime(toy::kit::runtime::CharacterRegistry&) override;
     void SpawnCharacters() override;
     void DefineUI() override;
     void ProcessInput(const toy::InputState& input) override;

@@ -10,7 +10,7 @@ namespace character_designer {
 // character is only a viewport choice and never enters the definition JSON.
 class BehaviorDesigner
 {
-    rt::BehaviorDefinition draft;
+    rt::StateGraph draft;
     std::string saved, newID, stateID, testID, message;
     std::string script, source, original;
     LuaEditor editor;
@@ -27,7 +27,7 @@ class BehaviorDesigner
         ImGui::EndCombo();
     }
 
-    void States(const rt::Registry& registry)
+    void States(const rt::CharacterRegistry& registry)
     {
         std::vector<std::string> ids, names;
         for (auto& s : draft.states) ids.push_back(s.id);
@@ -92,7 +92,7 @@ class BehaviorDesigner
         }
     }
 
-    void Rules(const rt::Registry& registry)
+    void Rules(const rt::CharacterRegistry& registry)
     {
         std::vector<std::string> ids, conditions;
         for (const auto& s : draft.states) ids.push_back(s.id);
@@ -130,7 +130,7 @@ class BehaviorDesigner
         }
     }
 
-    void Code(const Project& project, const rt::Registry& registry)
+    void Code(const Project& project, const rt::CharacterRegistry& registry)
     {
         const auto& state = draft.states[selected];
         auto it = registry.behaviors.find(state.behavior);
@@ -164,7 +164,7 @@ class BehaviorDesigner
 
 public:
     bool Dirty() const { return LuaDirty() || Changed(); }
-    void Open(const rt::BehaviorDefinition& d)
+    void Open(const rt::StateGraph& d)
     {
         draft = d;
         saved = rt::DefinitionJson(d);
@@ -181,7 +181,7 @@ public:
     {
         if (!ImGui::CollapsingHeader("Edit Lua / selected state")) return;
         if (!message.empty()) ImGui::TextWrapped("%s", message.c_str());
-        try { Code(project, rt::Registry::ForProject(project.game, character)); }
+        try { Code(project, rt::CharacterRegistry::ForProject(project.game, character)); }
         catch (const std::exception& e) { message = e.what(); }
     }
 
@@ -198,7 +198,7 @@ public:
         ImGui::TextDisabled("Save は共有元を更新。Duplicate は編集中のキャラクターに割り当てます。");
         if (ImGui::Button("Save definition"))
         {
-            const auto file = project.game / "Studio/Behaviors" / (draft.id + ".json");
+            const auto file = project.game / "Studio/StateGraphs" / (draft.id + ".json");
             if (rt::DefinitionJson(rt::ReadDefinition(file)) != saved)
                 throw std::runtime_error("外部変更があります。再読込してください。");
             index.Validate(project, character, draft);
@@ -210,7 +210,7 @@ public:
         if (ImGui::Button("Discard / Reload"))
         {
             if (Dirty()) ImGui::OpenPopup("Discard changes?");
-            else Open(rt::ReadDefinition(project.game / "Studio/Behaviors" / (draft.id + ".json")));
+            else Open(rt::ReadDefinition(project.game / "Studio/StateGraphs" / (draft.id + ".json")));
         }
         if (ImGui::BeginPopupModal("Discard changes?", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
         {
@@ -219,7 +219,7 @@ public:
             ImGui::SameLine();
             if (ImGui::Button("Cancel") || discard) ImGui::CloseCurrentPopup();
             ImGui::EndPopup();
-            if (discard) Open(rt::ReadDefinition(project.game / "Studio/Behaviors" / (draft.id + ".json")));
+            if (discard) Open(rt::ReadDefinition(project.game / "Studio/StateGraphs" / (draft.id + ".json")));
         }
         ImGui::InputText("New ID", &newID);
         ImGui::BeginDisabled(!ValidId(newID) || index.definitions.contains(newID) || LuaDirty());
@@ -230,15 +230,15 @@ public:
             auto copy = draft;
             copy.id = newID;
             auto c = character;
-            c.behaviorId = newID;
+            c.stateGraph = newID;
             index.Validate(project, c, copy);
             index.Save(project, copy, false);
-            character.behaviorId = copy.id;
+            character.stateGraph = copy.id;
             Open(copy);
             message = "複製しました。Character の Save で割り当てを保存してください。";
         }
         if (!message.empty()) ImGui::TextWrapped("%s", message.c_str());
-        const auto registry = rt::Registry::ForProject(project.game, character);
+        const auto registry = rt::CharacterRegistry::ForProject(project.game, character);
         std::vector<std::string> ids{"Current"};
         for (const auto& [id,c] : index.characters) ids.push_back(id);
         if (testID.empty()) testID = "Current";
@@ -249,7 +249,7 @@ public:
         if (test)
         {
             auto c = testID == "Current" ? character : index.characters.at(testID);
-            c.behaviorId = draft.id;
+            c.stateGraph = draft.id;
             preview(c, draft);
         }
         ImGui::SameLine();

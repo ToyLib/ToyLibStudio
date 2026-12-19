@@ -186,9 +186,9 @@ void SceneCharacters::Refresh()
     const auto catalog = character::ScanCharacters(StudioPaths::Base(*app->GetAssetManager()).string());
     for (const auto& [id, entry] : catalog)
     {
-        if (mScene.RequiresBehaviorDefinition() && !entry.hasDefinition)
+        if (mScene.RequiresStateGraph() && !entry.hasDefinition)
         {
-            toy::LogError("%s: expected v11 character with behavior definition", entry.path.string().c_str());
+            toy::LogError("%s: expected v12 character with behavior definition", entry.path.string().c_str());
             continue;
         }
         if (entry.role == character::CharacterRole::Player)
@@ -206,12 +206,12 @@ void SceneCharacters::Refresh()
             RegisterNPC(id, [this, path = entry.path](const ScenePlacement& item) {
                 auto* app = mScene.GetApp();
                 const auto c = character::LoadForRole(*app, path, character::CharacterRole::NPC);
-                if (!c || (mScene.RequiresBehaviorDefinition() && c->behaviorId.empty())) return;
-                if (!c->behaviorId.empty())
+                if (!c || (mScene.RequiresStateGraph() && c->stateGraph.empty())) return;
+                if (!c->stateGraph.empty())
                 {
                     try
                     {
-                        runtime::Registry registry;
+                        runtime::CharacterRegistry registry;
                         mScene.ConfigureRuntime(registry);
                         AddNPC(item, std::make_unique<runtime::CharacterRuntime>(app, *c,
                             AgentPlacement{item.position, item.rotation, item.scale}, Player(), std::move(registry)));

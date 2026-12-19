@@ -26,7 +26,7 @@ Character* IScene::SpawnLayoutPlayer(const std::string& fallback, const PlayerSp
         return nullptr;
     }
     auto data = character::LoadForRole(*mApp, Players().at(id).path, character::CharacterRole::Player);
-    if (!data || (RequiresBehaviorDefinition() && data->behaviorId.empty())) return nullptr;
+    if (!data || (RequiresStateGraph() && data->stateGraph.empty())) return nullptr;
     // カタログ走査後に定義が編集された場合も生成前に確認する。
     if (desc.requiresCombat && !data->hasCombat)
     {
@@ -38,9 +38,9 @@ Character* IScene::SpawnLayoutPlayer(const std::string& fallback, const PlayerSp
     std::unique_ptr<IAgent> player;
     try
     {
-        if (!data->behaviorId.empty())
+        if (!data->stateGraph.empty())
         {
-            runtime::Registry registry;
+            runtime::CharacterRegistry registry;
             ConfigureRuntime(registry);
             player = std::make_unique<runtime::CharacterRuntime>(mApp, *data, placement, nullptr, std::move(registry));
         }

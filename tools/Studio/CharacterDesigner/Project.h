@@ -22,13 +22,13 @@ using studio::FindGames;
 namespace rt = toy::kit::runtime;
 struct BehaviorIndex
 {
-    std::map<std::string, rt::BehaviorDefinition> definitions;
+    std::map<std::string, rt::StateGraph> definitions;
     std::map<std::string, CharacterData> characters;
     std::map<std::string, std::vector<std::string>> users;
     std::vector<std::string> issues;
     void Refresh(const Project& project);
-    void Validate(const Project& project, const CharacterData& c, const rt::BehaviorDefinition& d) const;
-    void Save(const Project& project, const rt::BehaviorDefinition& d, bool overwrite);
+    void Validate(const Project& project, const CharacterData& c, const rt::StateGraph& d) const;
+    void Save(const Project& project, const rt::StateGraph& d, bool overwrite);
 };
 
 struct CharacterEntry

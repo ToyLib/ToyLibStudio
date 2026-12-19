@@ -10,8 +10,8 @@ inline void CheckRelayDelivery(toy::Application& app)
     using namespace game_entry::StarRelay;
     const auto assets = app.GetAssetManager()->ResolvePath(toy::Mount::Assets, {});
     const auto master = character::LoadForRole(app, "Studio/Characters/Master.json", character::CharacterRole::NPC);
-    CHECK(master && master->behaviorId == "Receptionist");
-    runtime::Registry registry;
+    CHECK(master && master->stateGraph == "Receptionist");
+    runtime::CharacterRegistry registry;
     RegisterDelivery(registry, assets);
     // The definition is shared. Reject an incompatible character before entering Waiting.
     auto invalid = *master;
