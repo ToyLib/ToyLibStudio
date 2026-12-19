@@ -42,6 +42,8 @@ public:
     };
     std::optional<Reaction> Notify(const char* callback, std::initializer_list<int> values = {});
 
+    struct PlayerSettings { float maxMp, animationSpeed; };
+    PlayerSettings ReadPlayerSettings(PlayerSettings fallback);
     struct CombatState
     {
         int hp, maxHp;
@@ -54,6 +56,8 @@ public:
         float mpCost = 0;
         float cooldown = 0;
         int heal = 0;
+        int clip = -1; // 未指定ならキャラクターの攻撃モーション
+        bool trail = false;
     };
 
     // false は Lua が技を見送った場合のみ。未定義・エラー時には呼び出し側の既定値を使う。

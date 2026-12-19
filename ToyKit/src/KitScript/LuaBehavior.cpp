@@ -4,6 +4,7 @@
 #include "Utils/Log.h"
 #include <lua.hpp>
 #include <climits>
+#include <type_traits>
 
 namespace toy::kit {
 namespace {
@@ -12,6 +13,43 @@ constexpr const char* Buttons[] = {
     "DPadUp", "DPadDown", "DPadLeft", "DPadRight", "Up", "Left", "Down", "Right", nullptr
 };
 static_assert(std::size(Buttons) == static_cast<size_t>(Button::Count) + 1);
+
+// 省略した項目は既定値を維持する。Lua のメタメソッドを呼ばずに値を検証する。
+template<class T>
+bool ReadField(lua_State* state, const char* key, T& value)
+{
+    lua_pushstring(state, key);
+    const int type = lua_rawget(state, -2);
+    bool valid = type == LUA_TNIL;
+    if constexpr (std::is_same_v<T, float>)
+    {
+        if (type == LUA_TNUMBER)
+        {
+            value = static_cast<float>(lua_tonumber(state, -1));
+            valid = std::isfinite(value) && value >= 0;
+        }
+    }
+    else if constexpr (std::is_same_v<T, int>)
+    {
+        if (lua_isinteger(state, -1))
+        {
+            const auto number = lua_tointeger(state, -1);
+            valid = number >= 0 && number <= INT_MAX;
+            if (valid) value = static_cast<int>(number);
+        }
+    }
+    else
+    {
+        static_assert(std::is_same_v<T, bool>);
+        if (type == LUA_TBOOLEAN)
+        {
+            value = lua_toboolean(state, -1);
+            valid = true;
+        }
+    }
+    lua_pop(state, 1);
+    return valid;
+}
 
 Prefab* Resolve(lua_State* state, const TargetHandle& handle)
 {
@@ -207,6 +245,26 @@ std::optional<LuaBehavior::Reaction> LuaBehavior::Notify(const char* callback, s
     return std::exchange(mReaction, std::nullopt);
 }
 
+LuaBehavior::PlayerSettings LuaBehavior::ReadPlayerSettings(PlayerSettings fallback)
+{
+    if (!PushCallback("onPlayerStart")) return fallback;
+    auto* state = mEngine.mState.get();
+    if (!mEngine.Run(state, 1, 1))
+    {
+        Disable();
+        return fallback;
+    }
+    auto next = fallback;
+    const bool valid = lua_istable(state, -1) &&
+        ReadField(state, "maxMp", next.maxMp) && next.maxMp > 0 &&
+        ReadField(state, "animationSpeed", next.animationSpeed) && next.animationSpeed > 0;
+    lua_pop(state, 1);
+    if (valid) return next;
+    mEngine.mError = "Invalid onPlayerStart settings";
+    Disable();
+    return fallback;
+}
+
 bool LuaBehavior::PlanAttack(const char* action, const CombatState& stats, AttackPlan& plan)
 {
     if (!PushCallback("onAttack")) return true;
@@ -236,30 +294,14 @@ bool LuaBehavior::PlanAttack(const char* action, const CombatState& stats, Attac
 
     // 途中まで読めた設定を残さない。rawget で Lua のメタメソッドも実行しない。
     auto next = plan;
-    const auto read = [state](const char* key, float& value) {
-        lua_pushstring(state, key);
-        const int type = lua_rawget(state, -2);
-        if (type == LUA_TNUMBER) value = static_cast<float>(lua_tonumber(state, -1));
-        lua_pop(state, 1);
-        return type == LUA_TNIL || (type == LUA_TNUMBER && std::isfinite(value) && value >= 0);
-    };
     auto& timing = next.timing;
-    bool valid = lua_istable(state, -1) &&
-        read("hitStart", timing.hitStart) && read("hitEnd", timing.hitEnd) &&
+    const bool valid = lua_istable(state, -1) &&
+        ReadField(state, "hitStart", timing.hitStart) && ReadField(state, "hitEnd", timing.hitEnd) &&
         timing.hitStart < timing.hitEnd && timing.hitEnd <= 1 &&
-        read("range", timing.attackRange) && read("approach", timing.maxApproach) &&
-        read("mpCost", next.mpCost) && read("cooldown", next.cooldown);
-    if (valid)
-    {
-        lua_pushliteral(state, "heal");
-        if (lua_rawget(state, -2) != LUA_TNIL)
-        {
-            const auto amount = lua_tointeger(state, -1);
-            valid = lua_isinteger(state, -1) && amount >= 0 && amount <= INT_MAX;
-            if (valid) next.heal = static_cast<int>(amount);
-        }
-        lua_pop(state, 1);
-    }
+        ReadField(state, "range", timing.attackRange) && ReadField(state, "approach", timing.maxApproach) &&
+        ReadField(state, "mpCost", next.mpCost) && ReadField(state, "cooldown", next.cooldown) &&
+        ReadField(state, "heal", next.heal) && ReadField(state, "clip", next.clip) &&
+        ReadField(state, "trail", next.trail);
     lua_pop(state, 1);
     if (valid) plan = next;
     else

@@ -150,6 +150,13 @@
 | [`KitScene/ScenePostEffect.h`](../../../ToyKit/include/KitScene/ScenePostEffect.h) | `SceneEffectStage`, `ScenePostEffectSettings`, `PostEffectPlayback`, `ScenePostEffect` | 個別 |
 | [`KitScene/SceneStage.h`](../../../ToyKit/include/KitScene/SceneStage.h) | `SceneStage` | 直接 |
 
+## KitScript
+
+| 宣言元 | 型名の手掛かり | 読み込み |
+|---|---|---|
+| [`KitScript/LuaBehavior.h`](../../../ToyKit/include/KitScript/LuaBehavior.h) | `LuaBehavior` | 個別 |
+| [`KitScript/LuaEngine.h`](../../../ToyKit/include/KitScript/LuaEngine.h) | `LuaEngine` | 個別 |
+
 ## KitSignal
 
 | 宣言元 | 型名の手掛かり | 読み込み |

@@ -30,7 +30,6 @@ private:
     void OnDefeated() override;
 
     static constexpr float kFireHeight      = 1.6f; // 胸の高さ（仮値）
-    static constexpr float kMaxMp           = 100.0f; // MP 関連はすべて仮値
     static constexpr float kFireForwardOffset = 0.4f; // 体の前方への距離（仮値）
 
     void HandleAttackHit(const toy::kit::AttackHitEvent& hit);
@@ -52,7 +51,8 @@ private:
 
     std::unique_ptr<HealEffect> mHealEffect;
 
-    toy::kit::ResourcePool mMp{kMaxMp};
+    float mAnimationSpeed = 1.5f;
+    toy::kit::ResourcePool mMp{100.f};
     toy::kit::Cooldown mMagicCooldown;
 };
 

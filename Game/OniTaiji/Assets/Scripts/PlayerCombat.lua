@@ -2,9 +2,9 @@ local M = {}
 
 -- hitStart と hitEnd はアニメーション全体を 1 としたときの割合。
 local skills = {
-    slash = { hitStart = 0.30, hitEnd = 0.55, range = 3, approach = 2.5 },
-    fire  = { hitStart = 0.35, hitEnd = 0.55, mpCost = 10, cooldown = 2 },
-    heal  = { hitStart = 0.35, hitEnd = 0.55, mpCost = 25, cooldown = 4, heal = 30 },
+    slash = { hitStart = 0.30, hitEnd = 0.55, range = 3, approach = 2.5, trail = true },
+    fire  = { clip = 15, trail = true, hitStart = 0.35, hitEnd = 0.55, mpCost = 10, cooldown = 2 },
+    heal  = { clip = 14, trail = false, hitStart = 0.35, hitEnd = 0.55, mpCost = 25, cooldown = 4, heal = 30 },
 }
 
 function M.onAttack(self, action, stats)
@@ -16,7 +16,7 @@ function M.onAttack(self, action, stats)
     return skill
 end
 
--- 生存中のみ呼ばれる。満タンでの詠唱を含め、従来のルールを維持する。
+-- 生存中のみ呼ばれる。
 function M.onMpRegen(self, dt, mp, maxMp)
     return math.min(4 * dt, maxMp - mp)
 end

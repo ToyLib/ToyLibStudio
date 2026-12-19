@@ -1,3 +1,7 @@
+function onPlayerStart(self)
+    return { maxMp = 100, animationSpeed = 1.5 }
+end
+
 -- 各モジュールの関数を LuaBehavior のコールバックに登録する。
 local input = require("PlayerInput")
 onInput = input.onInput

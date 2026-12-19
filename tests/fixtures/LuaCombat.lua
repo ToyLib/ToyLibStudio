@@ -1,7 +1,11 @@
+function onPlayerStart(self)
+    return { maxMp = 60, animationSpeed = 2 }
+end
+
 function onAttack(self, action, stats)
     if action == "heal" then
         if stats.hp == stats.maxHp then return false end
-        return { mpCost = 7, cooldown = 1, heal = stats.maxHp - stats.hp }
+        return { clip = 9, trail = true, mpCost = 7, cooldown = 1, heal = stats.maxHp - stats.hp }
     elseif action == "slash" then
         return { hitStart = 0.1, hitEnd = 0.2, range = 5, approach = 1 }
     end

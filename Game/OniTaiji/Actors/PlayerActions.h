@@ -13,12 +13,12 @@ enum class PlayerAction { None, Slash, Heal, Fire };
 
 // L2 中の B は剣に使う。対象変更は移動モーションの選択後、攻撃より前に行う。
 PlayerAction HandlePlayerInput(auto& body, const auto& input, const toy::kit::character::PlayerMotions& motions,
-                               toy::kit::LuaBehavior* script = nullptr)
+                               toy::kit::LuaBehavior* script = nullptr, float animationSpeed = 1.5f)
 {
     using toy::Button;
     using namespace toy::kit::character;
     if (body.IsDefeated()) return PlayerAction::None;
-    if (!body.IsHitStopping()) body.SetAnimationSpeed(1.5f);
+    if (!body.IsHitStopping()) body.SetAnimationSpeed(animationSpeed);
     if (script && script->ReadPlayerInput(body, input, motions))
     {
         const auto& command = script->Action();
@@ -67,15 +67,16 @@ inline std::optional<toy::kit::LuaBehavior::AttackPlan> PrepareAttack(
     {
     case PlayerAction::Slash:
         name = "slash";
-        plan = {{0.30f, 0.55f, 3.f, 2.5f}};
+        plan.timing = {0.30f, 0.55f, 3.f, 2.5f};
+        plan.trail = true;
         break;
     case PlayerAction::Fire:
         name = "fire";
-        plan = {{0.35f, 0.55f, 0.f, 0.f, 1.f, false}, 10.f, 2.f};
+        plan = {{0.35f, 0.55f, 0.f, 0.f, 1.f, false}, 10.f, 2.f, 0, 15, true};
         break;
     case PlayerAction::Heal:
         name = "heal";
-        plan = {{0.35f, 0.55f, 0.f, 0.f, 1.f, false}, 25.f, 4.f, 30};
+        plan = {{0.35f, 0.55f, 0.f, 0.f, 1.f, false}, 25.f, 4.f, 30, 14, false};
         break;
     default:
         return std::nullopt;
@@ -96,18 +97,16 @@ enum class Spell { None, Heal, Fire };
 class SpellRequests
 {
 public:
-    static constexpr int HealClip = 14;
-    static constexpr int FireClip = 15;
-
-    void Begin(Spell spell, int heal = 0)
+    void Begin(Spell spell, int clip, int heal = 0)
     {
         mCasting = spell;
+        mClip = clip;
         mCastHeal = heal;
     }
     void Activate(int clip)
     {
-        if (mCasting == Spell::Fire && clip == FireClip) mFire = true;
-        if (mCasting == Spell::Heal && clip == HealClip) mHeal = mCastHeal;
+        if (mCasting == Spell::Fire && clip == mClip) mFire = true;
+        if (mCasting == Spell::Heal && clip == mClip) mHeal = mCastHeal;
         mCasting = Spell::None;
     }
     bool TakeFire() { return std::exchange(mFire, false); }
@@ -116,6 +115,7 @@ public:
 
 private:
     Spell mCasting = Spell::None;
+    int mClip = -1;
     bool mFire = false;
     int mCastHeal = 0;
     std::optional<int> mHeal;

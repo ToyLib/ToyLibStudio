@@ -26,6 +26,20 @@ L2+X は回復、B 単独はロック解除です。複数のボタンを同時�
 名前は半角英数字とアンダースコアのみで、拡張子やパスは書きません。
 同じ Lua 環境では一度だけ実行され、プレイヤーを生成し直すと読み直します。文字列から実行する場合は使えません。
 
+## プレイヤーの初期設定
+
+`Player.lua` の `onPlayerStart` で最大 MP と通常時のアニメーション速度を指定します。
+例えば次の設定では、開始時の MP と HUD の最大値がともに 120 になります。
+
+```lua
+function onPlayerStart(self)
+    return { maxMp = 120, animationSpeed = 1.5 }
+end
+```
+
+どちらも正の数を指定します。省略時の既定値は最大 MP が 100、速度が 1.5 です。
+キャラクターの物理移動、ロック対象の検索、HP・MP の保持、衝突判定、描画と音声再生は C++ 側で処理します。
+
 ## プレイヤーの操作を変える
 
 OniTaiji では `onInput` が A でジャンプ、L1/R1 で対象の切り替えを指示します。
@@ -56,7 +70,7 @@ OniTaiji では `onInput` が A でジャンプ、L1/R1 で対象の切り替え
 heal = { hitStart = 0.35, hitEnd = 0.55, mpCost = 15, cooldown = 3, heal = 20 },
 ```
 
-`onAttack(self, action, stats)` は技の設定テーブルを返します。技を見送る場合は
+`PlayerCombat.lua` の `M.onAttack(self, action, stats)` は技の設定テーブルを返します。技を見送る場合は
 `false` を返します。例えば、満タンのときだけ回復を禁止するなら次の行を関数の先頭に入れます。
 
 ```lua
@@ -66,8 +80,9 @@ if action == "heal" and stats.hp == stats.maxHp then return false end
 - `action` は `slash`、`fire`、`heal` のいずれかです。剣と火球ではロック成功後に呼ばれます。
 - `stats` は判定時点の `hp`、`maxHp`、`mp`、`maxMp`、`magicReady`（共通の待ち時間が終了したか）のコピーです。
 - `hitStart` と `hitEnd` はアニメーションの進捗で、範囲は `0 <= hitStart < hitEnd <= 1` です。剣では `range` と `approach` で射程と最大踏み込み距離を指定します。
+- `clip` は再生するアニメーション番号です。使用中のモデルに存在する番号を指定してください。省略時は剣がキャラクターの攻撃モーション、火球が 15、回復が 14 です。魔法の発動通知もこの番号で照合します。`trail` は残像の有無を指定する真偽値です。
 - `mpCost` と `cooldown`（秒）は 0 以上、`heal` は 0 以上の整数です。C++ が残量と待ち時間を再確認し、詠唱開始時に MP を消費します。回復と火球の発動は `hitStart` まで待ちます。
-- `onMpRegen(self, dt, mp, maxMp)` は生存中に呼ばれ、今回加算する MP を返します。毎秒 6 回復させるには `return 6 * dt` と書きます。最大値は C++ で制限します。
+- `M.onMpRegen(self, dt, mp, maxMp)` は生存中に呼ばれ、今回加算する MP を返します。毎秒 6 回復させるには `return 6 * dt` と書きます。最大値は C++ で制限します。
 
 省略した項目には技ごとの既定値を使います。実行エラーや不正な数値の場合はスクリプトを停止し、C++ の既定の動作に戻ります。
 
@@ -102,7 +117,7 @@ end
 
 ## 戦闘イベント
 
-OniTaiji は Signal の値を次の関数に渡します。通知元のポインタは Lua に渡しません。
+`PlayerEffects.lua` で各イベントの関数を編集できます。OniTaiji は Signal の値を次の関数に渡します。通知元のポインタは Lua に渡しません。
 
 - `onAttackHit(self, damage, remainingHp)` は命中時に呼ばれます。`self:hitStop(0.08)` で自分の動きを 0.08 秒止めます。
 - `onAttackReceived(self, damage)` は被弾時に攻撃値を受け取ります。ここでもヒットストップを指定できます。

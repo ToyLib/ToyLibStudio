@@ -50,6 +50,9 @@ PlayerControlBehavior::Reaction PlayerControlBehavior::React(
 void PlayerControlBehavior::OnPlayerStart()
 {
     mScript.OnStart(*mBody);
+    const auto settings = mScript.ReadPlayerSettings({mMp.Max(), mAnimationSpeed});
+    mMp = toy::kit::ResourcePool(settings.maxMp);
+    mAnimationSpeed = settings.animationSpeed;
     mBody->OnAttackHit().Connect([this](const toy::kit::AttackHitEvent& hit)
     {
         HandleAttackHit(hit);
@@ -62,7 +65,7 @@ void PlayerControlBehavior::OnPlayerStart()
     mBody->OnAttackActive().Connect([this](const toy::kit::AttackActiveEvent& e)
     {
         const auto response = React("onAttackActive", {e.clipIndex});
-        if (!response.proceed) mSpells.Begin(Spell::None);
+        if (!response.proceed) mSpells.Begin(Spell::None, -1);
         else mSpells.Activate(e.clipIndex);
     });
 }
@@ -112,7 +115,7 @@ void PlayerControlBehavior::OnUpdate(toy::kit::Prefab& /*body*/, float deltaTime
 //-----------------------------------------------------------------------------
 void PlayerControlBehavior::OnInput(toy::kit::Prefab& /*body*/, const toy::InputState& state)
 {
-    const auto action = HandlePlayerInput(*mBody, state, mMotions, &mScript);
+    const auto action = HandlePlayerInput(*mBody, state, mMotions, &mScript, mAnimationSpeed);
     if (action != PlayerAction::None) Attack(action);
 }
 
@@ -142,29 +145,21 @@ void PlayerControlBehavior::Attack(PlayerAction action)
     if (action != PlayerAction::Heal && !mBody->TryLockOnTarget()) return;
     const auto plan = PrepareAttack(action, mScript, mBody->GetHp(), mBody->GetMaxHp(), mMp, mMagicCooldown);
     if (!plan) return;
-    if (action == PlayerAction::Heal)
+    const int clip = plan->clip >= 0 ? plan->clip : mMotions.attack;
+    if (action == PlayerAction::Fire)
     {
-        mSpells.Begin(Spell::Heal, plan->heal);
-        mBody->PlayAttack(SpellRequests::HealClip, mMotions.idle, plan->timing);
-        React("onHealCast", {}, {"Cast", 0.5f});
-        return;
-    }
-    if (action == PlayerAction::Slash)
-    {
-        mSpells.Begin(Spell::None);
-        mBody->PlayAttack(mMotions.attack, mMotions.idle, plan->timing, toy::AnimFlags::Trail);
-        React("onSlash", {}, {"Shake", 0.5f});
-    }
-    else if (action == PlayerAction::Fire)
-    {
-        // 飛び道具: 近接判定は出さず、hitStart の時点で OnAttackActive を受けて撃つ。
         const auto* target = mBody->GetLockedTarget();
         mCastTargetId = toy::kit::Prefab::TargetId(target);
         FaceTowardPointXZ(*mBody, target->GetCenterPosition());
-        mSpells.Begin(Spell::Fire);
-        mBody->PlayAttack(SpellRequests::FireClip, mMotions.idle, plan->timing, toy::AnimFlags::Trail);
-        React("onFireCast", {}, {"FireCast", 0.5f});
     }
+    // 発動通知と照合する番号には、実際に再生するクリップを使う。
+    const auto spell = action == PlayerAction::Heal ? Spell::Heal :
+                       action == PlayerAction::Fire ? Spell::Fire : Spell::None;
+    mSpells.Begin(spell, clip, plan->heal);
+    mBody->PlayAttack(clip, mMotions.idle, plan->timing, plan->trail ? toy::AnimFlags::Trail : toy::AnimFlags::None);
+    if (spell == Spell::Heal) React("onHealCast", {}, {"Cast", 0.5f});
+    else if (spell == Spell::Fire) React("onFireCast", {}, {"FireCast", 0.5f});
+    else React("onSlash", {}, {"Shake", 0.5f});
 }
 
 //-----------------------------------------------------------------------------

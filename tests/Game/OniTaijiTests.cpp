@@ -134,6 +134,11 @@ void CustomCombatRules(LuaBehavior& script)
     CHECK(!PrepareAttack(PlayerAction::Heal, script, 100, 100, mp, cooldown));
     const auto heal = PrepareAttack(PlayerAction::Heal, script, 58, 100, mp, cooldown);
     CHECK(heal && heal->heal == 42 && mp.Value() == 93);
+    CHECK(heal->trail && heal->clip == 9);
+    SpellRequests spells;
+    spells.Begin(Spell::Heal, heal->clip, heal->heal);
+    spells.Activate(9);
+    CHECK(spells.TakeHeal() == 42);
     CHECK(!cooldown.IsReady());
     CHECK(!PrepareAttack(PlayerAction::Heal, script, 58, 100, mp, cooldown));
     cooldown.Update(1);
@@ -150,24 +155,24 @@ void SpellCancellation()
 {
     using namespace onitaiji;
     SpellRequests spells;
-    spells.Begin(Spell::Heal, 42);
+    spells.Begin(Spell::Heal, 14, 42);
     CHECK(!spells.TakeHeal());
-    spells.Activate(SpellRequests::HealClip);
-    spells.Begin(Spell::Heal, 10);
+    spells.Activate(14);
+    spells.Begin(Spell::Heal, 14, 10);
     CHECK(spells.TakeHeal() == 42 && !spells.TakeHeal());
-    spells.Begin(Spell::Fire);
+    spells.Begin(Spell::Fire, 15);
     spells.Cancel();
-    spells.Activate(SpellRequests::FireClip);
+    spells.Activate(15);
     CHECK(!spells.TakeFire());
-    spells.Begin(Spell::Heal);
-    spells.Activate(SpellRequests::HealClip);
+    spells.Begin(Spell::Heal, 14);
+    spells.Activate(14);
     spells.Cancel();
     CHECK(!spells.TakeHeal());
-    spells.Begin(Spell::Heal);
-    spells.Activate(SpellRequests::FireClip);
+    spells.Begin(Spell::Heal, 14);
+    spells.Activate(15);
     CHECK(!spells.TakeFire() && !spells.TakeHeal());
-    spells.Begin(Spell::Fire);
-    spells.Activate(SpellRequests::FireClip);
+    spells.Begin(Spell::Fire, 15);
+    spells.Activate(15);
     CHECK(spells.TakeFire() && !spells.TakeFire());
 }
 } // namespace
@@ -182,6 +187,8 @@ void RunOniTaijiTests()
     LuaBehavior script(root / "Game/OniTaiji/Assets/Scripts/Player.lua");
     script.OnStart(body);
     CHECK(script.IsReady());
+    const auto settings = script.ReadPlayerSettings({1, 1});
+    CHECK(settings.maxMp == 100 && settings.animationSpeed == 1.5f);
     PlayerControls(&script);
     CombatRules(script);
     const auto hit = script.Notify("onAttackHit", {10, 25});
@@ -204,6 +211,8 @@ void RunOniTaijiTests()
     CHECK(custom.Notify("onAttackReceived", {6}));
     const auto interrupted = custom.Notify("onAttackActive", {15});
     CHECK(interrupted && !interrupted->proceed);
+    const auto alternate = custom.ReadPlayerSettings({100, 1.5f});
+    CHECK(alternate.maxMp == 60 && alternate.animationSpeed == 2);
     CustomCombatRules(custom);
     CHECK(script.IsReady());
 
