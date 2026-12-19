@@ -95,7 +95,7 @@ struct TerrainData
             uv.push_back(repeatZ*(i/resolution)/(resolution-1));
         }
         return std::make_shared<VertexArray>(count,positions.data(),normals.data(),uv.data(),
-                                              indices.size(),indices.data());
+                                              static_cast<unsigned int>(indices.size()),indices.data());
     }
 };
 } // namespace toy
