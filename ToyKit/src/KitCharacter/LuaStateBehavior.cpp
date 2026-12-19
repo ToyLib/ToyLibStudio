@@ -151,6 +151,31 @@ public:
         Register(L, InputType, inputs);
         return {};
     }
+    void CaptureConsole(LuaLog* console) override { engine.mConsole = console; }
+    std::vector<std::string> InspectSelf() const override
+    {
+        auto L = engine.mState.get();
+        std::vector<std::string> result;
+        if (!L) return result;
+        const int top = lua_gettop(L);
+        lua_pushnil(L);
+        for (int i = 0; i < 128 && lua_next(L, 1); ++i, lua_pop(L, 1))
+        {
+            if (lua_type(L, -2) != LUA_TSTRING) continue;
+            std::string value;
+            switch (lua_type(L, -1))
+            {
+                case LUA_TBOOLEAN: value = lua_toboolean(L, -1) ? "true" : "false"; break;
+                case LUA_TNUMBER: value = std::to_string(lua_tonumber(L, -1)); break;
+                case LUA_TSTRING: value = std::string_view(lua_tostring(L, -1)).substr(0, 256); break;
+                default: continue;
+            }
+            result.push_back(std::string(lua_tostring(L, -2), std::min<size_t>(lua_rawlen(L, -2), 96)) + " = " + value);
+        }
+        lua_settop(L, top);
+        std::ranges::sort(result);
+        return result;
+    }
     std::string Diagnostic() const override { return diagnostic; }
     void Lifecycle(BehaviorContext& ctx, Phase phase) override
     {

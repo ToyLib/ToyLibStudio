@@ -59,6 +59,7 @@ private:
     friend class LuaBehavior;
     friend class runtime::LuaStateBehavior;
     bool mModule = false;
+    LuaLog* mConsole = nullptr;
     struct Close { void operator()(lua_State* state) const; };
     std::unique_ptr<lua_State, Close> mState;
     std::string mError;

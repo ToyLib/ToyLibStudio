@@ -65,15 +65,22 @@ std::optional<Transition> RuleBasedAgent::Decide(const std::string& current, con
     return {};
 }
 
-ActionResult ActionController::Request(Character& body, const ActionRequest& request) const
+ActionResult ActionController::Request(Character& body, const ActionRequest& request, const char*& reason) const
 {
     const auto it = actions.find(request.id);
-    if (it == actions.end()) return ActionResult::Unavailable;
-    if (!body.IsActive() || body.IsDefeated() || !body.IsMovable() || body.IsHitStopping())
-        return ActionResult::Rejected;
+    if (it == actions.end()) { reason = "not equipped"; return ActionResult::Unavailable; }
     const auto& spec = it->second;
-    if (!spec.handler || (spec.requiresInput && !request.input)) return ActionResult::Rejected;
-    return spec.handler(body, request) ? ActionResult::Started : ActionResult::Rejected;
+    if (!body.IsActive()) reason = "inactive";
+    else if (body.IsDefeated()) reason = "defeated";
+    else if (body.IsHitStopping()) reason = "hit stop";
+    else if (!body.IsMovable()) reason = "movement locked";
+    else if (!spec.handler) reason = "missing service";
+    else if (spec.requiresInput && !request.input) reason = "input required";
+    else if (spec.handler(body, request)) { reason = ""; return ActionResult::Started; }
+    else if (request.id == "ToyKit.Jump" && !body.IsGrounded()) reason = "not grounded";
+    else if (request.id == "ToyKit.FaceTarget") reason = "no active target";
+    else reason = "handler declined";
+    return ActionResult::Rejected;
 }
 
 void CharacterRegistry::RegisterAction(ActionSpec spec)
@@ -197,13 +204,14 @@ void CharacterRuntime::Select(const std::string& id)
 Behavior* CharacterRuntime::GetBehavior() { return machine.Depth() ? behaviors.at(machine.Current()).get() : nullptr; }
 const Behavior* CharacterRuntime::GetBehavior() const { return machine.Depth() ? behaviors.at(machine.Current()).get() : nullptr; }
 
-void CharacterRuntime::Update(float dt)
+void CharacterRuntime::Advance(float dt, bool runAgent)
 {
     if (!machine.Depth() || !body.IsActive() || dt <= 0) return;
-    auto request = agent.Decide(machine.Current(), {body, context.target.Resolve(), machine.Elapsed()});
+    std::optional<Transition> request;
+    if (runAgent) request = agent.Decide(machine.Current(), {body, context.target.Resolve(), machine.Elapsed()});
     if (pending && (!request || request->operation != Operation::Reset)) request = std::move(pending);
     pending.reset();
-    if (request && machine.Apply(*request)) reason = request->reason;
+    if (request) reason = machine.Apply(*request) ? request->reason : "Transition rejected: " + request->reason;
     GetBehavior()->Tick(context, dt);
     machine.Advance(dt);
     context.elapsed = machine.Elapsed();

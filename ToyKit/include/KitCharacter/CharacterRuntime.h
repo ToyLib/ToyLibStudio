@@ -6,6 +6,7 @@
 #include <map>
 #include <set>
 
+namespace toy::kit { class LuaLog; }
 namespace toy::kit::runtime {
 
 enum class Operation { Change, Push, Pop, Reset };
@@ -30,6 +31,12 @@ public:
     const std::string& Current() const { return frames.back().id; }
     float Elapsed() const { return frames.back().elapsed; }
     std::string ReturnTo() const { return frames.size() < 2 ? "" : frames[frames.size()-2].id; }
+    std::vector<std::string> Stack() const
+    {
+        std::vector<std::string> ids;
+        for (const auto& frame : frames) ids.push_back(frame.id);
+        return ids;
+    }
     size_t Depth() const { return frames.size(); }
 private:
     struct Frame { std::string id; float elapsed = 0; };
@@ -82,7 +89,7 @@ class ActionController
 {
 public:
     std::map<std::string, ActionSpec> actions;
-    ActionResult Request(Character& body, const ActionRequest& request) const;
+    ActionResult Request(Character& body, const ActionRequest& request, const char*& reason) const;
 };
 
 struct BehaviorContext
@@ -90,7 +97,7 @@ struct BehaviorContext
     Character& body;
     TargetHandle target;
     const ActionController& controller;
-    std::function<void(const std::string&, ActionResult)> onResult{};
+    std::function<void(const std::string&, ActionResult, const char*)> onResult{};
     float elapsed = 0;
     std::vector<std::string> allowed;
     character::BehaviorArgs parameters;
@@ -98,9 +105,10 @@ struct BehaviorContext
     float Param(const std::string& key) const { return parameters.at(key); }
     ActionResult Request(const std::string& id, const InputState* input = nullptr) const
     {
+        const char* reason = "undeclared Action";
         auto result = std::ranges::find(allowed, id) == allowed.end() ? ActionResult::Unavailable :
-                      controller.Request(body, {id, input, target.Resolve()});
-        if (onResult) onResult(id, result);
+                      controller.Request(body, {id, input, target.Resolve()}, reason);
+        if (onResult) onResult(id, result, reason);
         return result;
     }
 };
@@ -108,6 +116,8 @@ struct BehaviorContext
 class Behavior : public IBehavior
 {
 public:
+    virtual std::vector<std::string> InspectSelf() const { return {}; }
+    virtual void CaptureConsole(toy::kit::LuaLog*) {}
     virtual std::string Diagnostic() const { return {}; }
     virtual void Lifecycle(BehaviorContext&, Phase) {}
     virtual void Input(BehaviorContext&, const InputState&) {}
@@ -142,7 +152,7 @@ struct CharacterRegistry
         character::BehaviorArgs defaults{};
         bool catalogOnly = false;
     };
-    std::function<void(const std::string&, ActionResult)> onResult{};
+    std::function<void(const std::string&, ActionResult, const char*)> onResult{};
     std::map<std::string, ActionHandler> services;
     void RegisterAction(ActionSpec spec);
     bool standardInstalled = false;
@@ -150,6 +160,7 @@ struct CharacterRegistry
     static void Publish(std::string game, Install install);
     static CharacterRegistry ForProject(const std::filesystem::path& game, const character::CharacterData& data);
     std::filesystem::path assets;
+    LuaLog* console = nullptr;
     bool offline = false;
     std::string catalogStatus;
     static CharacterRegistry Catalog(const std::string& game);
@@ -170,7 +181,8 @@ public:
     CharacterRuntime(Application* app, const character::CharacterData& data, const AgentPlacement& placement,
                      Prefab* target, CharacterRegistry registry, const StateGraph* draft = nullptr);
     ~CharacterRuntime() override { Stop(); }
-    void Update(float dt) override;
+    void Update(float dt) override { Advance(dt, true); }
+    void Advance(float dt, bool runAgent);
     void ProcessInput(const InputState&) override;
     void Stop() override { machine.Stop(); }
     Character& GetBody() override { return body; }

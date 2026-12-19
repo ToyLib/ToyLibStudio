@@ -20,6 +20,24 @@ void CheckDesignerRuntime(toy::Application& app)
     auto master = index.characters.at("Master");
     const auto toby = index.characters.at("Toby");
     const auto d = index.definitions.at("Receptionist");
+    {
+        RuntimePreview debug(app, game, master, d, toby, Vector3(2,0,0));
+        debug.SetAgent(false);
+        debug.Update(.01f);
+        CHECK(debug.Machine().Current() == "Waiting");
+        debug.Request(rt::Operation::Push, "Greeting");
+        debug.Update(.01f);
+        CHECK(debug.Machine().Stack().size() == 2 && !debug.InspectSelf().empty());
+        debug.MoveTarget(Vector3(9,0,0));
+        debug.SetAgent(true);
+        debug.Pin("Greeting");
+        debug.Update(.1f);
+        CHECK(debug.Machine().Current() == "Greeting" && debug.Machine().Elapsed() > .1f);
+        debug.Pin({});
+        debug.Request(rt::Operation::Pop, "");
+        debug.Update(.1f);
+        CHECK(debug.Machine().Current() == "Waiting");
+    }
     const auto assets = game.game / "Assets";
     const std::string file = "Scripts/Welcome.lua";
     auto linked = d;
@@ -51,6 +69,7 @@ void CheckDesignerRuntime(toy::Application& app)
             function M:onEnter(ctx)
                 assert(#ctx:actions() == 1 and ctx:describe("Test.Probe").description == "probe")
                 assert(ctx:request("ToyKit.Idle") == "Unavailable")
+                print("probe")
                 self.saved = ctx
                 self.n = 0
             end
@@ -64,6 +83,8 @@ void CheckDesignerRuntime(toy::Application& app)
         )", nullptr);
         int calls = 0;
         auto registry = rt::CharacterRegistry::ForProject(game.game, master);
+        toy::kit::LuaLog console;
+        registry.console = &console;
         registry.RegisterAction({"Test.Probe", "probe", [&](auto&, const auto&) { ++calls; return true; }});
         registry.behaviors["Test.State"] = {{"Test.Probe"}, {}, probe};
         auto data = master;
@@ -71,6 +92,7 @@ void CheckDesignerRuntime(toy::Application& app)
         rt::StateGraph graph{data.stateGraph, "Test", {{"Test", "Test.State", {}, {}, "Lua"}}, {}};
         rt::CharacterRuntime a(&app, data, {}, nullptr, registry, &graph);
         rt::CharacterRuntime b(&app, data, {}, nullptr, registry, &graph);
+        CHECK(console.Lines().size() == 2 && console.Lines().front() == "probe");
         a.Update(.1f);
         b.Update(.1f);
         CHECK(calls == 2);
@@ -184,7 +206,7 @@ void CompareCourier(toy::Application& app, const toy::InputState& input)
         registry.services.emplace("StarRelay.Pulse", [&](auto&, const auto&) { return ++count == 1; });
         using Result = rt::ActionResult;
         std::vector<std::pair<std::string, Result>> actual;
-        registry.onResult = [&](auto id, auto result) { actual.emplace_back(id, result); };
+        registry.onResult = [&](auto id, auto result, const char*) { actual.emplace_back(id, result); };
         rt::CharacterRuntime actor(&app, toby, {}, nullptr, registry, &graph);
         actor.ProcessInput(input);
         const decltype(actual) expected{{"ToyKit.Move", Result::Started}, {"ToyKit.Jump", Result::Rejected},

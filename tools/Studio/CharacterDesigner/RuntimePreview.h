@@ -12,6 +12,9 @@ class RuntimePreview final : public PreviewPlayback
     toy::CameraManager& cameras;
     toy::CameraHandle previous;
     std::unique_ptr<toy::kit::Character> target;
+    toy::kit::LuaLog console;
+    bool autoAgent = true;
+    std::string pinned;
     std::unique_ptr<rt::CharacterRuntime> actor;
     std::string single, previousState;
     bool stepped = false, present = true;
@@ -61,13 +64,15 @@ public:
             if (s.implementation == "Lua") hasScripts = true;
         }
         selected = draft.initial;
-        registry.onResult = [this](const std::string& id, rt::ActionResult result) {
+        registry.console = &console;
+        registry.onResult = [this](const std::string& id, rt::ActionResult result, const char* reason) {
             const auto label = result == rt::ActionResult::Started ? "Started" :
                                result == rt::ActionResult::Rejected ? "Rejected" : "Unavailable";
             lastAction = actor ? actor->Machine().Current() + " / " : "";
             lastAction += id + "  /  " + label;
             if (auto it = registry.actions.find(id); it != registry.actions.end() && !it->second.handler)
                 lastAction += " (requires " + it->second.service + ")";
+            else if (*reason) lastAction += std::string(" (") + reason + ")";
             if (actions.empty() || actions.back() != lastAction)
             {
                 if (actions.size() == 6) actions.erase(actions.begin());
@@ -92,7 +97,7 @@ public:
         if (!Advance(dt)) return;
         stepped = false;
         auto from = Machine().Current();
-        actor->Update(dt);
+        actor->Advance(dt, autoAgent && pinned.empty());
         if (from != Machine().Current())
         {
             previousState = from;
@@ -116,8 +121,18 @@ public:
         target->SetVisible(present);
         target->SetCollisionEnabled(present);
     }
+    void Pin(std::string id)
+    {
+        pinned = std::move(id);
+        if (!pinned.empty() && pinned != Machine().Current())
+            actor->Request({rt::Operation::Reset, pinned, "Pin"});
+    }
+    void SetAgent(bool enabled) { autoAgent = enabled; }
+    auto InspectSelf() const { return actor->GetBehavior()->InspectSelf(); }
+    const auto& Console() const { return console.Lines(); }
     void Request(rt::Operation op, const std::string& state)
     {
+        if (!pinned.empty()) return;
         actor->Request({op, state, "Preview"});
     }
     bool Reload()
@@ -160,10 +175,36 @@ public:
         if (hasScripts && ImGui::Button("Reload Lua")) Reload();
         if (!reloadStatus.empty()) ImGui::TextWrapped("%s", reloadStatus.c_str());
         if (!single.empty()) return;
+        if (hasScripts && ImGui::CollapsingHeader("Lua Inspector"))
+        {
+            ImGui::SeparatorText("self");
+            for (const auto& field : InspectSelf()) ImGui::TextWrapped("%s", field.c_str());
+            ImGui::SeparatorText("print");
+            if (ImGui::SmallButton("Clear console")) console.Clear();
+            ImGui::BeginChild("console", {0,120}, ImGuiChildFlags_Borders);
+            for (const auto& line : Console()) ImGui::TextWrapped("%s", line.c_str());
+            ImGui::EndChild();
+        }
+        ImGui::SeparatorText("State machine");
+        ImGui::BeginDisabled(!pinned.empty());
+        ImGui::Checkbox("Auto Agent", &autoAgent);
+        ImGui::EndDisabled();
+        if (ImGui::BeginCombo("Pin state", pinned.empty() ? "Off" : pinned.c_str()))
+        {
+            if (ImGui::Selectable("Off", pinned.empty())) Pin({});
+            for (const auto& id : ids)
+                if (ImGui::Selectable(id.c_str(), pinned == id)) Pin(id);
+            ImGui::EndCombo();
+        }
+        ImGui::TextWrapped("別の状態に固定すると Reset で復帰先を破棄します。固定中は自動・手動の遷移を停止します。");
+        std::string stack;
+        for (const auto& id : Machine().Stack()) stack += (stack.empty() ? "" : " > ") + id;
+        ImGui::TextWrapped("Stack   %s", stack.c_str());
         if (ImGui::CollapsingHeader("Live State Graph"))
             DrawGraph(definition, Machine().Current(), previousState, actor->Reason());
         ImGui::SeparatorText("Manual Transition");
         ImGui::TextDisabled("次の更新で一度だけ実行。グラフには保存されません。");
+        ImGui::BeginDisabled(!pinned.empty());
         ImGui::Combo("Operation", &operation, "Change\0Push\0Pop\0Reset\0");
         const bool pop = operation == int(rt::Operation::Pop);
         if (!pop && ImGui::BeginCombo("To", selected.c_str()))
@@ -174,6 +215,7 @@ public:
         }
         ImGui::BeginDisabled(pop ? Machine().Depth() == 1 : selected == Machine().Current() && operation != 3);
         if (ImGui::Button("Queue transition")) Request(rt::Operation(operation), pop ? "" : selected);
+        ImGui::EndDisabled();
         ImGui::EndDisabled();
         ImGui::SeparatorText("Transition history");
         for (auto i = history.rbegin(); i != history.rend(); ++i) ImGui::TextWrapped("%s", i->c_str());

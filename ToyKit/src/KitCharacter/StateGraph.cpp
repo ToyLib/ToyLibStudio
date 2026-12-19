@@ -131,7 +131,11 @@ std::unique_ptr<Behavior> CharacterRegistry::Create(const character::StateDefini
 {
     const auto& spec = behaviors.at(row.behavior);
     if (row.implementation == "Lua")
-        return MakeLuaStateBehavior(assets / spec.script, actor + "/" + row.id);
+    {
+        auto lua = MakeLuaStateBehavior(assets / spec.script, actor + "/" + row.id);
+        lua->CaptureConsole(console);
+        return lua;
+    }
     auto args = spec.defaults;
     for (const auto& [key, value] : row.parameters) args[key] = value;
     return spec.create(args);

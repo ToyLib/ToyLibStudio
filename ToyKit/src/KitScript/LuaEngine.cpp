@@ -213,7 +213,7 @@ bool LuaEngine::Load(std::string_view source, const std::string& name, const std
         mError = "Cannot create Lua state";
         return false;
     }
-    OpenLibraries(next.get(), mPreview ? &mPreview->log : nullptr);
+    OpenLibraries(next.get(), mPreview ? &mPreview->log : mConsole);
     if (root)
     {
         const auto directory = root->u8string();
