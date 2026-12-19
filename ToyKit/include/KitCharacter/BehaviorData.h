@@ -73,7 +73,7 @@ struct BehaviorData
     std::map<std::string, float> scriptParameters;
     std::string script; // Lua 選択時のみ。Assets を基準とする Scripts/...lua
 
-    std::optional<StateMachineData> machine; // NPC のみ。未指定なら従来の単一行動。
+    std::optional<StateMachineData> machine; // NPC と Player。未指定なら従来の単一行動。
 
     // C++ からプリセットの数値を直接調整した場合も、保存時に上書きしない。
     // 選択中のプリセットと実際の設定が異なる場合、表示用のスタイルは Custom になる。

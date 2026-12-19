@@ -52,7 +52,7 @@
 | [`KitCharacter/Control/PlayerControls.h`](../../../ToyKit/include/KitCharacter/Control/PlayerControls.h) | — | 直接 |
 | [`KitCharacter/LockOnController.h`](../../../ToyKit/include/KitCharacter/LockOnController.h) | `LockOnController` | 個別 |
 | [`KitCharacter/MotionController.h`](../../../ToyKit/include/KitCharacter/MotionController.h) | `MotionController` | 個別 |
-| [`KitCharacter/NPCRegistry.h`](../../../ToyKit/include/KitCharacter/NPCRegistry.h) | `ArgumentSpec`, `BehaviorSpec`, `ConditionSpec`, `NPCDefinitions`, `BehaviorRegistry`, `ConditionRegistry`, `NPCRegistry` | 直接 |
+| [`KitCharacter/NPCRegistry.h`](../../../ToyKit/include/KitCharacter/NPCRegistry.h) | `PlayerLuaControls`, `ArgumentSpec`, `BehaviorSpec`, `ConditionSpec`, `StateDefinitions`, `BehaviorRegistry`, `ConditionRegistry`, `CharacterStateRegistry`, `NPCRegistry` | 直接 |
 
 ## KitCore
 

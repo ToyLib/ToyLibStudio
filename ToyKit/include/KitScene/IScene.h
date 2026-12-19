@@ -251,6 +251,7 @@ protected:
         return mCharacters.OwnPlayer(std::move(player)) ? body : nullptr;
     }
 
+    AgentStates* PlayerStates() { return mCharacters.PlayerStates(); }
     // ゲーム側が所有・更新する場合は本体だけを登録する。
     void SetCharacterPlayer(Prefab& body) { mCharacters.SetPlayer(body); }
     void RegisterInteraction(Prefab& target, InteractionDesc desc)
@@ -424,6 +425,7 @@ private:
     std::vector<std::pair<std::string, std::unique_ptr<DialogueController>>> mDialogues;
     std::vector<std::pair<TargetHandle, NPCTalkDesc>> mPendingTalks;
     void BindTalks();
+    void SyncPlayerDialogue();
     toy::MessageBoxActor* mHudSample = nullptr;
     toy::Actor* mHudImageActor = nullptr;
     std::vector<toy::NineSliceSpriteComponent*> mHudSprites;

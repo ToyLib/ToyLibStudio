@@ -267,8 +267,8 @@ std::unique_ptr<IAgent> CreateNPC(const CharacterData& c, toy::Application* app,
     try
     {
         const auto assets = app->GetAssetManager()->ResolvePath(toy::Mount::Assets, {});
-        const auto& registry = NPCRegistry::ForAssets(assets);
-        auto states = BuildNPCStates(c, target, assets, registry, luaPreview);
+        const auto& registry = CharacterStateRegistry::ForAssets(assets);
+        auto states = BuildCharacterStates(c, target, assets, registry, luaPreview);
         return std::make_unique<Agent<Character>>(app, AgentPlacement{pos}, std::move(states), MakeNPCDesc(c));
     }
     catch (const std::exception& e)

@@ -53,7 +53,7 @@ using PlayerBehaviorFactory = std::function<std::unique_ptr<toy::kit::IBehavior>
 
 toy::kit::CharacterDesc MakePlayerDesc(const CharacterData& c);
 std::unique_ptr<Agent<Character>> CreatePlayer(const CharacterData& c, toy::Application* app, const AgentPlacement& placement = {},
-                                     const PlayerBehaviorFactory& factory = {});
+                                     const PlayerBehaviorFactory& factory = {}, bool preview = false);
 
 // 保存したパラメーターと今回の行動指定から、実行時の AI 設定を作る。
 CombatBehaviorDesc MakeCombatBehaviorDesc(const CharacterData& c, RoutineData settings);

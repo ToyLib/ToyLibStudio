@@ -2,7 +2,7 @@
 #include "Graphics/Effect/ParticleComponent.h"
 #include "Environment/WeatherOverlayComponent.h"
 #include "Environment/EnvironmentSystem.h"
-// ビルド先で GameplaySmoke を実行する。OniTaiji の素材だけを借り、ゲーム側の実装はリンクしない。
+// ビルド先で実行し、OniTaiji の実際の Player と Designer の両方を検証する。
 #include "TestSupport.h"
 #include "ToyKit.h"
 #include "KitScene/SceneAudio.h"
@@ -19,6 +19,7 @@
 #include "../../ToyLib/src/Render/FrameQueueBuilder.h"
 #include "../../ToyKit/src/KitEditor/Layout/StagePanel.h"
 #include "../../tools/Studio/CharacterDesigner/BehaviorTest.h"
+#include "../../tools/Studio/CharacterDesigner/PlayerTest.h"
 #include <imgui.h>
 #include "../../Game/OniTaiji/Scenes/FieldSceneBase.h"
 #include <iostream>
@@ -38,6 +39,7 @@ void CheckPlayerCombat(toy::Application& app)
 {
     struct Field : onitaiji::FieldSceneBase
     {
+        using FieldSceneBase::PlayerStates;
         using FieldSceneBase::mPlayer;
         using FieldSceneBase::mCombat;
         using FieldSceneBase::mConfirm;
@@ -59,6 +61,22 @@ void CheckPlayerCombat(toy::Application& app)
     field.Init({&app});
     CHECK(field.mPlayer && !field.mCombat.expired());
     auto previous = field.mCombat;
+    auto& states = *field.PlayerStates();
+    CHECK(states.Current() == "Field" && states.HasStates());
+    CHECK(states.ForceState("Battle"));
+    field.Tick(.01f);
+    auto* battle = dynamic_cast<LuaBehavior*>(states.Behavior());
+    CHECK(battle && battle->IsReady());
+    field.ProcessInput({});
+    CHECK(battle->IsReady());
+    states.SetDialogue(true);
+    CHECK(states.Current() == "Dialogue" && states.Elapsed() == 0);
+    states.SetDialogue(false);
+    CHECK(states.Current() == "Battle" && states.Behavior() == battle);
+    CHECK(previous.lock() == field.mCombat.lock());
+    field.Tick(.01f);
+    field.Tick(.01f);
+    CHECK(states.Current() == "Field");
     // HUD がない間にも詠唱でき、停止中は発動と自然回復を進めない。
     field.mPlayer->TakeDamage(70);
     cast();
@@ -69,10 +87,13 @@ void CheckPlayerCombat(toy::Application& app)
     CHECK(previous.lock()->MagicProgress() == 0);
     field.mConfirm->Hide();
     field.Hud().SetLayout(layout, root);
+    CHECK(states.ForceState("Battle"));
     field.Tick(.5f);
+    CHECK(states.Current() == "Battle" && states.Behavior() == battle);
     CHECK(field.mPlayer->GetHp() == 60 && gauge("PlayerHP")->Ratio() == .6f);
     CHECK(gauge("PlayerMP")->Ratio() == .77f && gauge("MagicCooldown")->Ratio() == .125f);
     field.Tick(.5f);
+    CHECK(states.Current() == "Field" && previous.lock() == field.mCombat.lock());
     CHECK(field.mPlayer->GetHp() == 60 && gauge("PlayerMP")->Ratio() == .79f);
     field.mPlayer->Despawn();
     field.Tick(.1f);
@@ -87,11 +108,58 @@ void CheckPlayerCombat(toy::Application& app)
     CHECK(gauge("PlayerMP")->Ratio() == 1 && gauge("MagicCooldown")->Ratio() == 1);
     field.mPlayer->TakeDamage(70);
     cast();
+    CHECK(field.PlayerStates()->ForceState("Battle"));
     field.mPlayer->TakeDamage(30);
     field.Tick(.5f);
     CHECK(field.mPlayer->IsDefeated() && gauge("PlayerHP")->Ratio() == 0);
+    CHECK(field.PlayerStates()->Current() == "Dead");
+    CHECK(field.PlayerStates()->ForceState("Field"));
+    field.Tick(.1f);
+    CHECK(field.PlayerStates()->Current() == "Dead");
     CHECK(gauge("PlayerMP")->Ratio() == .75f);
     field.Unload();
+}
+
+void CheckPlayerDesigner(toy::Application& app)
+{
+    using namespace toy::kit::character;
+    using namespace character_designer;
+    auto toby = ReadCharacter("Game/OniTaiji/Studio/Characters/Toby.json");
+    PlayerTest test(app, toby, PlayerTestMode::Dummy, toby);
+    auto& states = test.States();
+    CHECK(states.Current() == "Field");
+    for (int i = 0; i < 3; ++i)
+    {
+        app.GetActorManager()->Update(.016f, false);
+        app.GetPhysWorld()->Step();
+    }
+    // 初期フレームの描画前なので、候補のスクリーン投影用に正面のカメラを設定する。
+    auto* renderer = app.GetRenderer();
+    const auto view = renderer->GetViewMatrix(), projection = renderer->GetProjectionMatrix();
+    renderer->SetViewMatrix(Matrix4::CreateLookAt(Vector3(0, 3, -6), Vector3(0, 1, 3), Vector3::UnitY));
+    renderer->SetProjectionMatrix(Matrix4::CreatePerspectiveFOV(Math::ToRadians(60.f), 1280, 720, .1f, 100.f));
+    CHECK(test.Body().HasSensorHit());
+    CHECK(test.Body().TryLockOnTarget());
+    app.GetActorManager()->Update(.016f, false);
+    CHECK(app.GetCameraManager()->GetActiveCamera() == test.Body().GetFollowCamera());
+    test.Update(.016f);
+    CHECK(states.Pending() == "Battle");
+    test.Update(.016f);
+    CHECK(states.Current() == "Battle" && states.History().back().reason == "ToyKit.TargetLocked");
+    test.ProcessInput({});
+    auto* lua = dynamic_cast<LuaBehavior*>(states.Behavior());
+    CHECK(lua && lua->IsReady() && lua->PreviewLog());
+    const auto time = states.Elapsed();
+    test.ReloadState(toby.behavior.machine->states.at(1), true);
+    CHECK(lua->IsReady() && states.Elapsed() == time);
+    test.Body().ReleaseTarget();
+    app.GetActorManager()->Update(.016f, false);
+    CHECK(app.GetCameraManager()->GetActiveCamera() == test.Body().GetOrbitCamera());
+    renderer->SetViewMatrix(view);
+    renderer->SetProjectionMatrix(projection);
+    test.Update(.016f);
+    test.Update(.016f);
+    CHECK(states.Current() == "Field" && states.History().back().reason == "ToyKit.TargetReleased");
 }
 
 void CheckLuaNPC(toy::Application& app)
@@ -536,6 +604,7 @@ struct Room : IScene
     HudGauge* gauge = nullptr;
     Character* hero = nullptr;
     DialogueController* dialogue = nullptr;
+    using IScene::PlayerStates;
     using IScene::ProcessPlayerInput;
     using IScene::CurrentInteraction;
     using IScene::UseFixedCamera;
@@ -1034,6 +1103,8 @@ struct SmokeApp : toy::Application
         }
         CheckPlayerCombat(*this);
         GetActorManager()->Finalize();
+        CheckPlayerDesigner(*this);
+        GetActorManager()->Finalize();
         CheckLuaNPC(*this);
         GetActorManager()->Finalize();
         CheckSkyAndWeather(*this);
@@ -1114,6 +1185,7 @@ struct SmokeApp : toy::Application
             room.ProcessPlayerInput({}, true);
             CHECK(!room.CurrentInteraction());
             CHECK(room.dialogue->IsPlaying() && GetUIStack()->IsGamePaused());
+            CHECK(room.PlayerStates()->Current() == "Dialogue" && room.PlayerStates()->Elapsed() == 0);
         }
         if (frame == 2)
         {

@@ -234,7 +234,11 @@ inline void Draw(CharacterData& c, const CharacterData& defaults, auto&& drawScr
     if (role == CharacterRole::None)
         ImGui::TextWrapped("Character タブで Role を選ぶと、役割ごとの設定が表示されます。");
     else if (role == CharacterRole::Player)
+    {
         Player(c);
+        ImGui::SeparatorText("Behavior");
+        drawScript();
+    }
     else if (companion)
         Companion(c);
     else

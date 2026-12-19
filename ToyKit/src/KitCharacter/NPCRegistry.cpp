@@ -11,6 +11,15 @@
 namespace toy::kit::character {
 namespace {
 
+class PlayerState final : public IBehavior
+{
+public:
+    std::shared_ptr<IBehavior> controls;
+    void OnInput(Prefab& body, const InputState& input) override { controls->OnInput(body, input); }
+    void OnUpdate(Prefab& body, float dt) override { controls->OnUpdate(body, dt); }
+    void OnCollision(Prefab& body, const CollisionEvent& e) override { controls->OnCollision(body, e); }
+};
+
 class IdleState final : public IBehavior
 {
 public:
@@ -42,8 +51,40 @@ void CheckValues(const BehaviorArgs& args)
 
 } // namespace
 
-NPCRegistry::NPCRegistry()
+CharacterStateRegistry::CharacterStateRegistry(CharacterRole forRole) : role(forRole)
 {
+    constexpr float max = std::numeric_limits<float>::max();
+    conditions.Add("ToyKit.Elapsed", {"指定秒数が経過", {{"seconds", {0, max}}}, [](const auto& args) {
+        return [seconds = args.at("seconds")](const AgentContext& ctx) { return ctx.Elapsed() >= seconds; };
+    }});
+    if (role == CharacterRole::Player)
+    {
+        behaviors.Add("ToyKit.Player", {"Player の C++ 入力", {}, {"idle"}, [](const auto&, const auto&, const auto&) {
+            return std::make_unique<PlayerState>();
+        }});
+        behaviors.Add("ToyKit.Inactive", {"入力を受け付けない", {}, {}, [](const auto&, const auto&, const auto&) {
+            return std::make_unique<IBehavior>();
+        }});
+        behaviors.Add("ToyKit.Lua", {"Player の Lua 入力", {}, {"idle"}, [](const auto&, const auto& state, const auto& assets) {
+            auto script = std::make_unique<LuaBehavior>(NPCScriptPath(assets, state.script));
+            script->SetParameters(state.parameters);
+            return script;
+        }});
+        conditions.Add("ToyKit.TargetLocked", {"ロックオン中", {}, [](const auto&) {
+            return [](const AgentContext& ctx) { return static_cast<const Character&>(ctx.Body()).IsTargetLocked(); };
+        }});
+        conditions.Add("ToyKit.TargetReleased", {"ロック解除中", {}, [](const auto&) {
+            return [](const AgentContext& ctx) { return !static_cast<const Character&>(ctx.Body()).IsTargetLocked(); };
+        }});
+        conditions.Add("ToyKit.Defeated", {"死亡時に優先", {}, [](const auto&) {
+            return [](const AgentContext& ctx) { return static_cast<const Character&>(ctx.Body()).IsDefeated(); };
+        }, true});
+        conditions.Add("ToyKit.Dialogue", {"会話終了時に元の状態へ復帰", {}, [](const auto&) {
+            return [](const AgentContext& ctx) { return ctx.InDialogue(); };
+        }, true});
+        return;
+    }
+    if (role != CharacterRole::NPC) throw std::invalid_argument("Unsupported state role");
     behaviors.Add("ToyKit.Idle", {"待機", {}, {"idle"},
         [](const CharacterData& c, const auto&, const auto&) { return std::make_unique<IdleState>(c.motions.idle); }});
     behaviors.Add("ToyKit.Wander", {"配置位置の周辺を徘徊", {{"radius", {.01f, 25.f, false}}}, {"idle", "wander"},
@@ -70,10 +111,6 @@ NPCRegistry::NPCRegistry()
     conditions.Add("ToyKit.NoTarget", {"対象がいない", {}, [](const auto&) {
         return [](const AgentContext& ctx) { return ctx.Target() == nullptr; };
     }});
-    constexpr float max = std::numeric_limits<float>::max();
-    conditions.Add("ToyKit.Elapsed", {"指定秒数が経過", {{"seconds", {0, max}}}, [](const auto& args) {
-        return [seconds = args.at("seconds")](const AgentContext& ctx) { return ctx.Elapsed() >= seconds; };
-    }});
     for (bool near : {false, true})
         conditions.Add(near ? "ToyKit.TargetWithin" : "ToyKit.TargetBeyond",
             {near ? "対象が指定距離以内" : "対象が指定距離より遠い", {{"distance", {0, max}}},
@@ -87,29 +124,29 @@ NPCRegistry::NPCRegistry()
              }});
 }
 
-NPCRegistry& NPCRegistry::ForGame(const std::string& game)
+CharacterStateRegistry& CharacterStateRegistry::ForGame(const std::string& game, CharacterRole role)
 {
-    static std::map<std::string, NPCRegistry> games;
-    return games[game];
+    static std::map<std::pair<std::string, CharacterRole>, CharacterStateRegistry> games;
+    return games.try_emplace(std::pair{game, role}, role).first->second;
 }
 
-const NPCRegistry& NPCRegistry::ForAssets(std::filesystem::path assets)
+const CharacterStateRegistry& CharacterStateRegistry::ForAssets(std::filesystem::path assets, CharacterRole role)
 {
     assets = assets.lexically_normal();
     if (assets.filename().empty()) assets = assets.parent_path();
-    return ForGame(assets.parent_path().filename().string());
+    return ForGame(assets.parent_path().filename().string(), role);
 }
 
 void ValidateStateMachine(const CharacterData& c)
 {
-    if (c.role != CharacterRole::NPC || !c.behavior.machine)
-        throw std::invalid_argument("State machine requires NPC role");
+    if ((c.role != CharacterRole::NPC && c.role != CharacterRole::Player) || !c.behavior.machine)
+        throw std::invalid_argument("State machine requires NPC or Player role");
     const auto& machine = *c.behavior.machine;
     std::set<std::string> ids;
     for (const auto& state : machine.states)
     {
         if (!ValidId(state.id) || !ids.insert(state.id).second || state.behavior.empty())
-            throw std::invalid_argument("Invalid or duplicate NPC state: " + state.id);
+            throw std::invalid_argument("Invalid or duplicate state: " + state.id);
         if (state.behavior == "ToyKit.Lua" ? !ValidNPCScript(state.script) : !state.script.empty())
             throw std::invalid_argument(state.id + ": invalid script");
         CheckValues(state.parameters);
@@ -124,16 +161,24 @@ void ValidateStateMachine(const CharacterData& c)
     }
 }
 
-std::vector<std::string> ValidateNPCStates(const CharacterData& c, const std::filesystem::path& assets,
-                                            const NPCRegistry& registry)
+std::vector<std::string> ValidateCharacterStates(const CharacterData& c, const std::filesystem::path& assets,
+                                            const CharacterStateRegistry& registry)
 {
     ValidateStateMachine(c);
+    if (registry.role != c.role) throw std::invalid_argument("State registry role mismatch");
     const auto& machine = *c.behavior.machine;
     for (const auto& state : machine.states)
     {
         const auto& spec = registry.behaviors.Get(state.behavior);
         for (const auto& motion : spec.motions)
         {
+            if (c.role == CharacterRole::Player)
+            {
+                const auto binding = std::ranges::find(PlayerMotionBindings, motion, &PlayerMotionBinding::key);
+                if (binding == std::end(PlayerMotionBindings) || c.player.motions.*binding->member < 0)
+                    throw std::invalid_argument(state.id + ": missing player motion " + motion);
+                continue;
+            }
             const auto binding = std::ranges::find(MotionBindings, motion, &MotionBinding::key);
             if (binding == std::end(MotionBindings) || !c.UsesMotion(*binding) || c.motions.*binding->member < 0)
                 throw std::invalid_argument(state.id + ": missing motion " + motion);
@@ -170,17 +215,39 @@ std::vector<std::string> ValidateNPCStates(const CharacterData& c, const std::fi
     return warnings;
 }
 
-AgentStateBuilder BuildNPCStates(const CharacterData& c, Prefab* target, const std::filesystem::path& assets,
-                                 const NPCRegistry& registry, bool preview)
+AgentStateBuilder BuildCharacterStates(const CharacterData& c, Prefab* target, const std::filesystem::path& assets,
+                                 const CharacterStateRegistry& registry, bool preview, std::shared_ptr<IBehavior> controls)
 {
-    for (const auto& warning : ValidateNPCStates(c, assets, registry))
+    for (const auto& warning : ValidateCharacterStates(c, assets, registry))
         toy::LogWarn("[NPC] %s: %s", c.id.c_str(), warning.c_str());
     const auto& machine = *c.behavior.machine;
     AgentStateBuilder builder(machine.initial);
+    if (c.role == CharacterRole::Player)
+    {
+        if (!controls) throw std::invalid_argument("Player controls required");
+        builder.SetInitializer([controls](AgentContext& ctx) {
+            controls->OnStart(ctx.Body());
+            controls->OnEnter(ctx);
+        });
+        for (const auto& rule : machine.transitions)
+            if (rule.condition == "ToyKit.Defeated")
+                builder.AddRequiredTransition(rule.to, registry.conditions.Get(rule.condition).create(rule.args), rule.condition);
+    }
     if (target) builder.SetTarget(target->GetTargetHandle());
     for (const auto& state : machine.states)
     {
         auto behavior = registry.behaviors.Get(state.behavior).create(c, state, assets);
+        if (controls)
+        {
+            if (auto* player = dynamic_cast<PlayerState*>(behavior.get())) player->controls = controls;
+            if (auto* lua = dynamic_cast<LuaBehavior*>(behavior.get()))
+                lua->SetPlayerInput([controls, motions = c.player.motions](LuaBehavior& script, Prefab& prefab, const InputState& input) {
+                    auto& body = static_cast<Character&>(prefab);
+                    if (body.IsDefeated()) return;
+                    if (auto* game = dynamic_cast<PlayerLuaControls*>(controls.get())) game->OnLuaInput(script, body, input);
+                    else script.ReadPlayerInput(body, input, motions);
+                });
+        }
         if (preview)
         {
             if (auto* lua = dynamic_cast<LuaBehavior*>(behavior.get())) lua->EnablePreview();
@@ -190,6 +257,7 @@ AgentStateBuilder BuildNPCStates(const CharacterData& c, Prefab* target, const s
     for (const auto& rule : machine.transitions)
     {
         const auto& spec = registry.conditions.Get(rule.condition);
+        if (c.role == CharacterRole::Player && rule.condition == "ToyKit.Defeated") continue;
         auto when = spec.create(rule.args);
         if (spec.required) builder.AddRequiredTransition(rule.to, std::move(when), rule.condition);
         else if (rule.from == "*") builder.AddGlobalTransition(rule.to, std::move(when), rule.condition);

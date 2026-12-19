@@ -123,6 +123,12 @@ Slash の攻撃判定は再生進捗が 30% 以上、55% 未満の間だけ有�
 
 ---
 
+### 3-5. Field と Battle の切り替え
+
+[Toby.json](../../Game/OniTaiji/Studio/Characters/Toby.json) に定義した初期状態は Field。`OniTaiji.Field` で C++ が操作を処理し、ロックオンが成立すると Battle に移る。[PlayerBattle.lua](../../Game/OniTaiji/Assets/Scripts/PlayerBattle.lua) は `onInput` を [PlayerInput.lua](../../Game/OniTaiji/Assets/Scripts/PlayerInput.lua) に委譲する。ロック解除で Field に戻る。
+
+状態をまたいで `PlayerCombat` が技の使用条件を検査し、[Player.lua](../../Game/OniTaiji/Assets/Scripts/Player.lua) が戦闘通知を受け取る。Battle の `self` と常駐側の `self` は独立している。会話中は Dialogue に移り、終了時に直前の状態を再開する。死亡時は Dead が優先される。
+
 ## 4. 独自の操作を登録する
 
 [FieldSceneBase.cpp](../../Game/OniTaiji/Scenes/FieldSceneBase.cpp) で戦闘設定を必須にし、操作用の Behavior を指定する。
@@ -132,9 +138,7 @@ Slash の攻撃判定は再生進捗が 30% 以上、55% 未満の間だけ有�
         .requiresCombat = true,
         .fallbackPlacement = {Vector3(0, 30, 0), Quaternion(Vector3::UnitY, Math::ToRadians(180.f))},
         .behavior = [this](const auto& control, toy::kit::CharacterDesc&) {
-            auto combat = std::make_shared<PlayerCombat>(GetApp(), control.motions);
-            mCombat = combat;
-            return std::make_unique<PlayerControlBehavior>(std::move(combat));
+            return MakePlayerControls(GetApp(), control, &mCombat);
         }
     });
 ```

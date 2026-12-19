@@ -14,6 +14,7 @@ const Prefab* AgentContext::Target() const
 }
 
 std::string_view AgentContext::State() const { return mStates.Current(); }
+bool AgentContext::HasStates() const { return mStates.HasStates(); }
 float AgentContext::Elapsed() const { return mStates.Elapsed(); }
 bool AgentContext::RequestState(std::string_view id) { return mStates.RequestState(id); }
 
@@ -60,6 +61,8 @@ struct AgentStates::Machine
         std::string reason;
     };
 
+    std::function<void(AgentContext&)> init;
+    std::optional<size_t> resume;
     std::vector<AgentStateBuilder::State> states;
     std::vector<Rule> rules;
     KitStateMachine<size_t> fsm;
@@ -69,7 +72,7 @@ struct AgentStates::Machine
     std::deque<AgentTransition> history;
     std::string error;
 
-    Machine(AgentStates& owner, AgentStateBuilder builder) : states(std::move(builder.mStates))
+    Machine(AgentStates& owner, AgentStateBuilder builder) : init(std::move(builder.mInit)), states(std::move(builder.mStates))
     {
         owner.mContext.SetTarget(std::move(builder.mTarget));
         std::unordered_map<std::string, size_t> ids;
@@ -103,13 +106,14 @@ struct AgentStates::Machine
     const Rule* Match(Priority priority, const AgentContext& ctx) const
     {
         for (const auto& rule : rules)
-            if (rule.priority == priority && rule.to != fsm.GetState() &&
+            if (rule.priority == priority && (priority == Priority::Required || rule.to != fsm.GetState()) &&
                 (priority != Priority::Local || rule.from == fsm.GetState()) && rule.when(ctx))
                 return &rule;
         return nullptr;
     }
 
-    void Update(AgentStates& owner, float dt)
+    // 会話開始・終了時はポーズ中でも入退場だけを確定し、時間や行動は進めない。
+    void Update(AgentStates& owner, float dt, bool dialogueChanged = false)
     {
         const auto& ctx = owner.mContext;
         // 先に取り出し、入退場・更新からの要求は次回まで残す。
@@ -129,7 +133,18 @@ struct AgentStates::Machine
             history.push_back({states[current].id, states[to].id, reason, fsm.GetTimer()});
             fsm.To(to);
         };
-        if (auto* required = Match(Priority::Required, ctx)) reserve(required->to, required->reason);
+        if (auto* required = Match(Priority::Required, ctx))
+        {
+            if (required->to != current)
+            {
+                if (dialogueChanged && ctx.InDialogue()) resume = current;
+                reserve(required->to, required->reason);
+            }
+        }
+        else if (dialogueChanged)
+        {
+            if (!ctx.InDialogue() && resume && *resume != current) reserve(*resume, "Resume");
+        }
         else if (force) reserve(*force, "Force");
         else if (candidate && candidate->priority == Priority::Global && candidate->when(ctx))
             reserve(candidate->to, candidate->reason);
@@ -137,6 +152,12 @@ struct AgentStates::Machine
         else if (candidate && candidate->priority == Priority::Local && candidate->when(ctx))
             reserve(candidate->to, candidate->reason);
 
+        if (dialogueChanged)
+        {
+            if (!ctx.InDialogue()) resume.reset();
+            fsm.ApplyPending();
+            return;
+        }
         fsm.Update(dt);
         if (owner.mStopped || !ctx.Body().IsActive()) return;
         pending = Match(Priority::Global, ctx);
@@ -170,7 +191,11 @@ bool AgentStates::Ready()
     if (!mStarted)
     {
         mStarted = true;
-        if (mMachine) mMachine->fsm.Start(mMachine->initial);
+        if (mMachine)
+        {
+            if (mMachine->init) mMachine->init(mContext);
+            mMachine->fsm.Start(mMachine->initial);
+        }
         else if (mSingle) Enter(*mSingle, true);
     }
     return !mStopped && mContext.Body().IsActive() && Behavior();
@@ -224,9 +249,19 @@ void AgentStates::Update(float dt)
     mUpdating = false;
 }
 
+void AgentStates::SetDialogue(bool playing)
+{
+    if (!mMachine || mUpdating || mContext.mDialogue == playing || !Ready()) return;
+    mContext.mDialogue = playing;
+    mUpdating = true;
+    mMachine->Update(*this, 0, true);
+    mUpdating = false;
+    if (mStopped) mContext.mResidentUpdate = {};
+}
+
 void AgentStates::Input(const InputState& input)
 {
-    if (!Ready()) return;
+    if (!Ready() || mContext.InDialogue()) return;
     // 死亡などの必須遷移が成立していれば、前の状態で技を発動させない。
     if (mMachine && mMachine->Match(Machine::Priority::Required, mContext)) return;
     Behavior()->OnInput(mContext.Body(), input);

@@ -61,6 +61,8 @@ public:
     std::vector<std::pair<std::string, std::string>> InspectSelf() const;
 
     void SetParameters(const std::map<std::string, float>& values) { mParameters = values; }
+    using PlayerInputHandler = std::function<void(LuaBehavior&, Prefab&, const InputState&)>;
+    void SetPlayerInput(PlayerInputHandler handler) { mPlayerHandler = std::move(handler); }
     void SetNPCMotions(int idle, int walk) { mIdleClip = idle; mWalkClip = walk; }
     void SetTarget(TargetHandle target);
     std::string PrepareEnter() override;
@@ -139,6 +141,7 @@ public:
 private:
     friend class LuaAPIRegistry;
     friend class LuaContext;
+    PlayerInputHandler mPlayerHandler;
     LuaAPIRegistry mGame;
     std::string mCallback;
     std::optional<Reaction> mReaction;

@@ -26,6 +26,8 @@ public:
     const Prefab* Target() const;
     std::string_view State() const;
     float Elapsed() const;
+    bool HasStates() const;
+    bool InDialogue() const { return mDialogue; }
     bool RequestState(std::string_view id);
 
     // 状態をまたぐ個体処理。最初の登録だけを受け付け、Stop で解放する。
@@ -44,6 +46,7 @@ public:
 private:
     friend class AgentStates;
     AgentContext(Prefab& body, AgentStates& states) : mBody(body), mStates(states) {}
+    bool mDialogue = false;
     Prefab& mBody;
     AgentStates& mStates;
     Vector3 mHome = Vector3::Zero;
@@ -59,6 +62,8 @@ public:
     using Condition = std::function<bool(const AgentContext&)>;
     explicit AgentStateBuilder(std::string initial) : mInitial(std::move(initial)) {}
     void SetTarget(TargetHandle target) { mTarget = std::move(target); }
+    // 個体の初期化は初期状態の入場前に一度だけ行う。
+    void SetInitializer(std::function<void(AgentContext&)> init) { mInit = std::move(init); }
     void AddState(std::string id, std::unique_ptr<IBehavior> behavior);
     void AddTransition(std::string from, std::string to, Condition when, std::string reason);
     void AddGlobalTransition(std::string to, Condition when, std::string reason);
@@ -69,6 +74,7 @@ private:
     enum class Priority { Required, Global, Local };
     struct State { std::string id; std::unique_ptr<IBehavior> behavior; bool started = false; };
     struct Rule { Priority priority; std::string from, to; Condition when; std::string reason; };
+    std::function<void(AgentContext&)> mInit;
     std::string mInitial;
     TargetHandle mTarget;
     std::vector<State> mStates;
@@ -98,6 +104,8 @@ public:
     const std::deque<AgentTransition>& History() const;
     bool RequestState(std::string_view id);
     bool ForceState(std::string_view id);
+    void SetDialogue(bool playing);
+    bool HasStates() const { return bool(mMachine); }
     bool IsStopped() const { return mStopped; }
     IBehavior* Behavior() const;
     // プレビュー用。取得しても未入場の状態を開始しない。

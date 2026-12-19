@@ -209,6 +209,16 @@ void LuaEditing()
     bool editingLua = false;
     panel.Draw(npc, "Test/Assets", [&](auto& state) { editingLua = state.id == "Wait"; });
     CHECK(editingLua);
+    ImGui::PushID("player");
+    toy::kit::character::CharacterData player;
+    player.role = toy::kit::character::CharacterRole::Player;
+    CHECK(character_designer::states::Convert(player.behavior, true));
+    character_designer::states::Add(*player.behavior.machine, {"Battle", "ToyKit.Lua", "Scripts/Input.lua", {}});
+    panel.selected = 1;
+    editingLua = false;
+    panel.Draw(player, "Test/Assets", [&](auto& state) { editingLua = state.id == "Battle"; });
+    CHECK(editingLua);
+    ImGui::PopID();
     ImGui::End();
     ImGui::Render();
     bool keyword = false, number = false;
@@ -347,6 +357,32 @@ void StateMachineDataContracts()
     auto& registry = NPCRegistry::ForGame("StateTest");
     CHECK(&registry == &NPCRegistry::ForAssets(assets / ""));
     CHECK(ValidateNPCStates(c, assets, registry).empty());
+
+    CharacterData hero;
+    hero.id = "Hero";
+    hero.model = "Hero.gltf";
+    hero.role = CharacterRole::Player;
+    CHECK(character_designer::states::Convert(hero.behavior, true));
+    auto& playerStates = *hero.behavior.machine;
+    CHECK(character_designer::states::Single(playerStates, true) == Routine::Idle);
+    character_designer::SaveScript(assets, "Scripts/Input.lua", character_designer::PlayerScriptTemplate(), nullptr);
+    character_designer::states::Add(playerStates, {"Battle", "ToyKit.Lua", "Scripts/Input.lua", {}});
+    character_designer::states::Add(playerStates, {"Dead", "ToyKit.Inactive", {}, {}});
+    playerStates.transitions = {{"Field", "Battle", "ToyKit.TargetLocked", {}},
+                                {"Battle", "Field", "ToyKit.TargetReleased", {}},
+                                {"*", "Dead", "ToyKit.Defeated", {}}};
+    auto& controls = CharacterStateRegistry::ForGame("StateTest", CharacterRole::Player);
+    CHECK(&controls != &registry && ValidateCharacterStates(hero, assets, controls).empty());
+    CHECK(rejects([&] { ValidateCharacterStates(hero, assets, registry); }));
+    CHECK(rejects([&] { controls.behaviors.Get("ToyKit.Wander"); }));
+    CHECK(rejects([&] { registry.behaviors.Get("ToyKit.Player"); }));
+    SaveCharacter(directory, hero, false);
+    auto player = ReadCharacter(directory / "Hero.json");
+    CHECK(CharacterJson(player) == CharacterJson(hero));
+    CHECK(character_designer::CharacterCpp(player).find("ToyKit.TargetLocked") != std::string::npos);
+    playerStates.states.front().behavior = "ToyKit.Wander";
+    CHECK(rejects([&] { SaveCharacter(directory, hero, true); }));
+    CHECK(CharacterJson(ReadCharacter(directory / "Hero.json")) == CharacterJson(player));
     auto rejectBuild = [&](auto change) {
         auto copy = c;
         change(copy);

@@ -53,6 +53,7 @@ public:
     Prefab* Player() const { return mPlayer.Resolve(); }
     void ProcessPlayerInput(const InputState& input);
     void UpdatePlayer(float dt);
+    AgentStates* PlayerStates() { return mOwnedPlayer ? mOwnedPlayer->States() : nullptr; }
     void Refresh();
 
     // NPC、仲間、敵の出現地点の順に登録済みの生成関数へ渡す。プレイヤーは別途 SetPlayer で指定する。

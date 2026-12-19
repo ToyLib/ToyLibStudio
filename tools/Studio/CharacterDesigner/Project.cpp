@@ -60,6 +60,21 @@ std::map<std::string, float> ScriptDefaults(const std::string& source)
     return defaults;
 }
 
+std::string PlayerScriptTemplate()
+{
+    return R"lua(function onInput(self)
+    if self:isHitStopping() or not self:isMovable() then return end
+    if self:pressed("A") then self:jump() end
+    if self:pressed("B") then self:releaseTarget() end
+    if self:pressed("L1") then self:selectPrevTarget() end
+    if self:pressed("R1") then self:selectNextTarget() end
+    if not self:isAirborne() then
+        self:playMotion(self:isMoving() and "run" or "idle")
+    end
+end
+)lua";
+}
+
 std::string NPCScriptTemplate(ScriptTemplate type)
 {
     if (type == ScriptTemplate::Empty)

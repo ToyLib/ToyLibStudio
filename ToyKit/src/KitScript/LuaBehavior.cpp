@@ -207,7 +207,14 @@ bool LuaBehavior::LoadScript()
     const bool start = lua_getglobal(state, "onStart") == LUA_TFUNCTION;
     const bool update = lua_getglobal(state, "onUpdate") == LUA_TFUNCTION;
     const bool enter = lua_getglobal(state, "onEnter") == LUA_TFUNCTION;
-    lua_pop(state, 3);
+    const bool input = lua_getglobal(state, "onInput") == LUA_TFUNCTION;
+    lua_pop(state, 4);
+    if (mPlayerHandler)
+    {
+        if (input || start || update || enter) return true;
+        mEngine.mError = "Player state requires onInput, onStart, onEnter or onUpdate.";
+        return false;
+    }
     if (start || update || (StateContext() && enter)) return true;
     mEngine.mError = StateContext() ? "State script requires onStart, onEnter or onUpdate."
                                     : "NPC script requires onStart(self) or onUpdate(self, dt).";
@@ -386,9 +393,10 @@ void LuaBehavior::OnUpdate(Prefab&, float dt)
         MoveInDirectionXZ(*body, body->GetForward(), mSpeed, dt);
 }
 
-void LuaBehavior::OnInput(Prefab&, const InputState& input)
+void LuaBehavior::OnInput(Prefab& body, const InputState& input)
 {
-    ReadInput(input);
+    if (mPlayerHandler) mPlayerHandler(*this, body, input);
+    else ReadInput(input);
 }
 
 void LuaBehavior::Disable()

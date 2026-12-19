@@ -974,6 +974,7 @@ if(BUILD_TESTING)
 
     add_executable(GameplaySmoke EXCLUDE_FROM_ALL tests/Smoke/GameplaySmoke.cpp
         tools/Studio/CharacterDesigner/BehaviorTest.cpp
+        tools/Studio/CharacterDesigner/PlayerTest.cpp
         Game/OniTaiji/Actors/OnitaijiPlayer.cpp
         Game/OniTaiji/Actors/FireBall.cpp
         Game/OniTaiji/Actors/HealEffect.cpp

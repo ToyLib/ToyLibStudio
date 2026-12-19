@@ -1,4 +1,6 @@
 #include "KitCharacter/CharacterFactory.h"
+#include "KitCharacter/NPCRegistry.h"
+#include "Asset/AssetManager.h"
 #include "KitCharacter/Control/PlayerControls.h"
 #include "KitCharacter/Behavior/StandardPlayerBehavior.h"
 #include "Camera/CameraManager.h"
@@ -63,12 +65,25 @@ bool StandardPlayerBehavior::TryAction(const InputState& input)
 }
 
 std::unique_ptr<Agent<Character>> CreatePlayer(const CharacterData& c, Application* app, const AgentPlacement& placement,
-                                     const PlayerBehaviorFactory& factory)
+                                     const PlayerBehaviorFactory& factory, bool preview)
 {
     auto desc = MakePlayerDesc(c);
-    auto behavior = factory ? factory(c.player, desc)
-                            : std::make_unique<StandardPlayerBehavior>(c.player.motions, c.hasCombat);
-    auto player = std::make_unique<Agent<Character>>(app, placement, std::move(behavior), desc);
+    std::unique_ptr<Agent<Character>> player;
+    auto controls = factory ? factory(c.player, desc) : nullptr;
+    if (c.behavior.machine)
+    {
+        const auto assets = app->GetAssetManager()->ResolvePath(toy::Mount::Assets, {});
+        const auto& registry = CharacterStateRegistry::ForAssets(assets, CharacterRole::Player);
+        if (!factory && registry.playerFactory) controls = registry.playerFactory(app, c.player);
+        if (!controls) controls = std::make_unique<StandardPlayerBehavior>(c.player.motions, c.hasCombat);
+        auto states = BuildCharacterStates(c, nullptr, assets, registry, preview, std::move(controls));
+        player = std::make_unique<Agent<Character>>(app, placement, std::move(states), desc);
+    }
+    else
+    {
+        if (!factory) controls = std::make_unique<StandardPlayerBehavior>(c.player.motions, c.hasCombat);
+        player = std::make_unique<Agent<Character>>(app, placement, std::move(controls), desc);
+    }
     auto& body = player->GetBody();
     // 操作を差し替えた場合も、ロック状態に連動してカメラを切り替える。
     body.OnPlayModeChanged().Connect([app, &body](const PlayModeEvent& e)

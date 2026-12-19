@@ -1,6 +1,6 @@
 # Phase 8　Agent の状態と Behavior を Character Designer で組み立てる
 
-調査基準は `372dc067`。Phase 8.6 まで実装済み。[NPC 状態編集とテスト](designers/character.md) に続き、OniTaiji の単一 Player で常駐処理を分離した。複数状態の Player と Designer の統合は 8.7 で扱う。
+調査基準は `372dc067`。Phase 8.7 まで実装済み。[Character Designer の操作](designers/character.md) と [OniTaiji の Player](../examples/onitaiji-player.md) を参照。
 
 ## ゴール
 
@@ -147,6 +147,13 @@ Field / Battle / Lua → 技・回復の要求 → 戦闘処理が検証して�
 - 退場・再生成で参照を解消し、対象不在ならゲージを非表示にする。再生成時は新個体の値へ切り替える。MP がないゲームや HUD のない Designer でも Behavior が動作する。
 - 状態をまたいで残す値とシーンをまたいでセーブする値は別の判断とする。Phase 8 は同一個体内での保持までを扱う。
 
+### Phase 8.7 の実装
+
+- `CharacterStateRegistry::ForGame(game, role)` で登録を分離する。NPC 用の `NPCRegistry` は互換名として維持する。同名の `ToyKit.Lua` も Player では入力用の `ReadPlayerInput` を通し、別の Role の行動・条件は解決しない。
+- `CreatePlayer` は個体の初期化を初回入場前に一度だけ行う。OniTaiji 本編と PlayerTest は共に `MakePlayerControls` を使い、シーンだけが HUD 用の弱参照を受け取る。v9 の単一行動も読み込める。
+- Toby の Field は C++、Battle は Lua。通常の遷移はロックオンの有無で判定する。`ToyKit.Defeated` は登録順によらず最優先で、成立中は強制切替も抑止する。`ToyKit.Dialogue` は会話の開始・終了時に入退場だけを実行し、時間を進めずに元の状態へ戻す。
+- [GameplaySmoke](../../tests/Smoke/GameplaySmoke.cpp) で両カメラ、状態別入力、会話、死亡、戦闘をまたぐ MP と HUD を検査する。
+
 ## データと登録
 
 ### Phase 8.3　NPC の登録と生成
@@ -193,7 +200,7 @@ Field / Battle / Lua → 技・回復の要求 → 戦闘処理が検証して�
 
 | 登録先 | 定義するもの | 例 |
 |---|---|---|
-| BehaviorRegistry | ID、説明、Role、必要サービス・モーション、引数仕様、生成関数 | ToyKit.Idle、ToyKit.Wander、ToyKit.Lua、OniTaiji.PlayerField |
+| BehaviorRegistry | ID、説明、Role、必要サービス・モーション、引数仕様、生成関数 | ToyKit.Idle、ToyKit.Wander、ToyKit.Lua、OniTaiji.Field |
 | ConditionRegistry | ID、説明、引数仕様、読み取り専用の条件判定 | ToyKit.TargetWithin、ToyKit.NoTarget、OniTaiji.BattleStarted |
 | [LuaAPIRegistry](../../ToyKit/include/KitScript/LuaAPIRegistry.h) | 状態の実行環境に公開する関数、イベント、プロパティ、列挙値、使用条件 | onEnter、onExit、self.game:fireBall |
 

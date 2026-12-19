@@ -25,6 +25,8 @@ struct CharacterEntry
 };
 
 std::map<std::string, float> ScriptDefaults(const std::string& source);
+std::string PlayerScriptTemplate();
+
 enum class ScriptTemplate { Follow, LookAt, Empty };
 std::string NPCScriptTemplate(ScriptTemplate type = ScriptTemplate::Follow);
 std::vector<std::string> ListScripts(const std::filesystem::path& assets);

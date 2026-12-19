@@ -27,7 +27,7 @@ private:
     friend class PlayerControlBehavior;
     void Start(toy::kit::Character& body);
     void Update(float dt);
-    PlayerAction ReadInput(const toy::InputState& input);
+    PlayerAction ReadInput(const toy::InputState& input, toy::kit::LuaBehavior* script);
     void OnDefeated();
 
     toy::kit::character::PlayerMotions mMotions;
@@ -60,16 +60,22 @@ private:
     toy::kit::Cooldown mMagicCooldown;
 };
 
-// 単一 Player の入力を担当。戦闘更新の所有権は初回入場で Agent に渡す。
-class PlayerControlBehavior final : public toy::kit::IBehavior
+// 本編と PlayerTest で同じ入力と戦闘処理を生成する。Scene は HUD 用に弱参照だけを受け取る。
+std::unique_ptr<toy::kit::IBehavior> MakePlayerControls(toy::Application* app,
+    const toy::kit::character::PlayerControlDesc& control, std::weak_ptr<PlayerCombat>* observer = nullptr);
+
+// 戦闘更新の所有権は初回入場で Agent に渡す。
+class PlayerControlBehavior final : public toy::kit::character::PlayerLuaControls
 {
 public:
     explicit PlayerControlBehavior(std::shared_ptr<PlayerCombat> combat)
         : mInitial(std::move(combat)), mCombat(mInitial) {}
     void OnEnter(toy::kit::AgentContext& ctx) override;
     void OnInput(toy::kit::Prefab&, const toy::InputState& input) override;
+    void OnLuaInput(toy::kit::LuaBehavior& script, toy::kit::Character&, const toy::InputState& input) override;
 
 private:
+    bool mSingle = true;
     std::shared_ptr<PlayerCombat> mInitial;
     std::weak_ptr<PlayerCombat> mCombat;
 };

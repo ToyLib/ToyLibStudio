@@ -153,9 +153,7 @@ return toy::kit::character::CreateNPC(*loaded, app, pos, target);
         .requiresCombat = true,
         .fallbackPlacement = {Vector3(0, 30, 0), Quaternion(Vector3::UnitY, Math::ToRadians(180.f))},
         .behavior = [this](const auto& control, toy::kit::CharacterDesc&) {
-            auto combat = std::make_shared<PlayerCombat>(GetApp(), control.motions);
-            mCombat = combat;
-            return std::make_unique<PlayerControlBehavior>(std::move(combat));
+            return MakePlayerControls(GetApp(), control, &mCombat);
         }
     });
 ```

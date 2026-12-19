@@ -45,6 +45,17 @@
 
 見た目、ネームボード、本体・攻撃判定、HP、攻撃力、ロックオンの視野角と距離を編集できる。**Role** は Player のままにする。**Animation** で Idle、Run、Jump、Lock-on move、Attack、Hit reaction、Death を割り当てる。基本モーションはゲームでも使用する。魔法、復活、HUD は OniTaiji 固有の処理。**Sensor** の黄色い円は Toby の近距離検知範囲を示す。ゲーム内では **F5** で確認できる。詳しくは [OnitaijiPlayer の組み立て](../../../doc/examples/onitaiji-player.md) を参照。
 
+### Player の状態を編集して試す
+
+1. Toby の **Parameters → Behavior** で **Editing** を Battle にする。**Edit Lua...** から [PlayerBattle.lua](../../../Game/OniTaiji/Assets/Scripts/PlayerBattle.lua) を開ける。新規スクリプトには Player 用の `onInput(self)` の例が入る。
+2. **Test Character** の相手に Dummy を選ぶ。対象を正面に入れて L2 と B で剣、L2 と Y で火球を使う。ロックオンが成立すると Field から Battle に切り替わる。L2 を離して B で解除すると Field に戻る。L2 と X は回復。
+3. **Transition history** で遷移理由を確認する。**Force state** は次の更新で切り替える。対象がいない場合は強制的に Battle に入っても解除条件で Field に戻る。
+4. **Edit Lua / Battle** から保存するとテスト中の状態を読み直す。`self` は初期化される。キャラクターの設定は別に保存する。
+
+OniTaiji の `onInput` は `"slash"`、`"fire"`、`"heal"` を返して技を要求できる。消費と発動は常駐する戦闘処理が判定する。移動や対象選択は **API Reference → Player / Game** の入力用関数を参照する。会話と死亡は本編で割り込み、会話中の決定入力をジャンプに重ねて使わない。
+
+既存の v9 Player は **Convert to State Machine...** から Field だけの v10 に変換できる。Player の C++ 操作は `ToyKit.Player`、入力しない状態は `ToyKit.Inactive`、入力スクリプトは `ToyKit.Lua` を選ぶ。ゲーム独自の技名は各ゲーム側で解釈する。
+
 ## 操作パネルとプレビュー
 
 `Application_Settings.json` の `developerMode.enabled` と `developerMode.editorWindow` が両方とも `true` なら、操作パネルは Scene Editor と同じ別ウィンドウに開く。閉じたときはプレビューの **Controls** ボタンで再表示できる。どちらかが無効な場合やウィンドウを作成できない場合は、プレビューの右側に表示する。
@@ -216,7 +227,7 @@ OniTaiji の NPC を例に、徘徊中に対象が近づいたら振り向く動
 
 **Duplicate** は状態の設定を複製する。同じ Lua ファイルを参照する状態ではコードの変更を共有し、パラメータの上書きは状態ごとに保存する。Lua ファイルはキャラクターと別に保存される。C++ の登録引数も状態ごとに設定でき、**Shared settings** はキャラクター全体に適用される。
 
-未登録の行動や条件は ID を保持し、テストと保存を止める。v10 では Role は NPC に固定される。遷移がなく、単一行動で表現できる 1 状態だけなら **Return to Single (v9)** で戻せる。状態名は v9 に保存されない。
+未登録の行動や条件は ID を保持し、テストと保存を止める。v10 では変換時の Role を維持する。遷移がなく、単一行動で表現できる 1 状態だけなら **Return to Single (v9)** で戻せる。状態名は v9 に保存されない。
 
 ### 状態遷移をテストする
 

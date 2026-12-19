@@ -555,7 +555,7 @@ void SaveCharacter(const std::filesystem::path& directory, const CharacterData& 
     if (c.behavior.machine)
     {
         const auto root = assets.empty() ? directory.parent_path().parent_path() / "Assets" : assets;
-        ValidateNPCStates(c, root, NPCRegistry::ForAssets(root));
+        ValidateCharacterStates(c, root, CharacterStateRegistry::ForAssets(root, c.role));
     }
     const auto data = Encode(c);
     Decode(data);

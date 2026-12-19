@@ -8,9 +8,15 @@
 namespace character_designer::states {
 using namespace toy::kit::character;
 
-inline bool Convert(BehaviorData& b)
+inline bool Convert(BehaviorData& b, bool player = false)
 {
     if (b.machine || b.standard.trigger != CombatTrigger::None) return false;
+    if (player)
+    {
+        if (b.standard.routine != Routine::Idle) return false;
+        b.machine = StateMachineData{"Field", {{"Field", "ToyKit.Player", {}, {}}}, {}};
+        return true;
+    }
     BehaviorStateData state{"Default", std::string("ToyKit.") + RoutineNames[static_cast<int>(b.standard.routine)], {}, {}};
     if (b.standard.routine == Routine::Lua)
     {
@@ -21,10 +27,15 @@ inline bool Convert(BehaviorData& b)
     return true;
 }
 
-inline std::optional<Routine> Single(const StateMachineData& m)
+inline std::optional<Routine> Single(const StateMachineData& m, bool player = false)
 {
     if (m.states.size() != 1 || !m.transitions.empty()) return {};
     const auto& s = m.states.front();
+    if (player)
+    {
+        if (s.behavior == "ToyKit.Player" && s.parameters.empty()) return Routine::Idle;
+        return {};
+    }
     for (auto r : {Routine::Idle, Routine::Wander, Routine::Chase, Routine::Flee, Routine::Lua})
         if (s.behavior == std::string("ToyKit.") + RoutineNames[static_cast<int>(r)] &&
             (r == Routine::Lua || s.parameters.empty())) return r;
@@ -160,7 +171,8 @@ inline void Rules(StateMachineData& m, size_t selected, const ConditionRegistry&
     if (ImGui::Button("Add transition"))
     {
         const auto& to = m.states[(selected + 1) % m.states.size()];
-        rows.push_back({m.states.size() > 1 ? m.states[selected].id : "*", to.id, "ToyKit.HasTarget", {}});
+        rows.push_back({m.states.size() > 1 ? m.states[selected].id : "*", to.id,
+                        registry.Entries().contains("ToyKit.HasTarget") ? "ToyKit.HasTarget" : "ToyKit.TargetLocked", {}});
     }
 }
 
@@ -171,11 +183,14 @@ struct Panel
 
     void Draw(CharacterData& c, const std::filesystem::path& assets, auto&& script)
     {
+        const bool player = c.role == CharacterRole::Player;
         auto& b = c.behavior;
         if (!b.machine)
         {
             ImGui::TextDisabled("Single (v9)");
-            ImGui::BeginDisabled(b.standard.trigger != CombatTrigger::None);
+            const bool incompatible = player && b.standard.routine != Routine::Idle;
+            if (incompatible) ImGui::TextWrapped("単一行動を Idle に戻してから変換してください。");
+            ImGui::BeginDisabled(b.standard.trigger != CombatTrigger::None || incompatible);
             if (ImGui::Button("Convert to State Machine...")) ImGui::OpenPopup("Convert");
             ImGui::EndDisabled();
             if (b.standard.trigger != CombatTrigger::None)
@@ -185,10 +200,10 @@ struct Panel
             }
             if (ImGui::BeginPopup("Convert"))
             {
-                ImGui::TextUnformatted("現在の行動を Default に移します。\n保存後は旧版の Studio で開けません。");
+                ImGui::TextUnformatted(player ? "Player の入力を Field に移します。旧版では開けません。" : "現在の行動を Default に移します。\n保存後は旧版の Studio で開けません。");
                 if (ImGui::Button("Convert to v10"))
                 {
-                    Convert(b);
+                    Convert(b, player);
                     selected = 0;
                     ImGui::CloseCurrentPopup();
                 }
@@ -199,7 +214,7 @@ struct Panel
             return;
         }
         auto& m = *b.machine;
-        const auto single = Single(m);
+        const auto single = Single(m, player);
         ImGui::BeginDisabled(!single);
         if (ImGui::Button("Return to Single (v9)"))
         {
@@ -212,7 +227,7 @@ struct Panel
         }
         ImGui::EndDisabled();
         if (!single) ImGui::TextWrapped("遷移がなく、単一行動で表現できる 1 状態だけ v9 に戻せます。");
-        const auto& registry = NPCRegistry::ForAssets(assets);
+        const auto& registry = CharacterStateRegistry::ForAssets(assets, c.role);
         ImGui::SeparatorText("States");
         Pick("Initial", m, m.initial);
         if (selected >= m.states.size()) selected = 0;
@@ -226,7 +241,7 @@ struct Panel
         ImGui::SameLine();
         if (ImGui::SmallButton("Duplicate") || add)
         {
-            Add(m, add ? BehaviorStateData{"State", "ToyKit.Idle", {}, {}} : m.states[selected]);
+            Add(m, add ? BehaviorStateData{"State", player ? "ToyKit.Inactive" : "ToyKit.Idle", {}, {}} : m.states[selected]);
             selected = m.states.size() - 1;
         }
         if (ImGui::SmallButton("Rename"))
@@ -310,7 +325,7 @@ struct Panel
         Rules(m, selected, registry.conditions);
         try
         {
-            for (const auto& warning : ValidateNPCStates(c, assets, registry))
+            for (const auto& warning : ValidateCharacterStates(c, assets, registry))
                 ImGui::TextWrapped("%s", warning.c_str());
         }
         catch (const std::exception& e) { ImGui::TextWrapped("%s", e.what()); }

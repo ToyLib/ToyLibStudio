@@ -18,11 +18,27 @@ namespace onitaiji {
 namespace {
 const bool published = [] {
     PlayerAPI().Publish("OniTaiji");
+    using namespace toy::kit::character;
+    auto& registry = CharacterStateRegistry::ForGame("OniTaiji", CharacterRole::Player);
+    registry.playerFactory = [](toy::Application* app, const PlayerControlDesc& control) {
+        return MakePlayerControls(app, control);
+    };
+    auto field = registry.behaviors.Get("ToyKit.Player");
+    field.description = "フィールドの移動・対象選択・技の要求";
+    registry.behaviors.Add("OniTaiji.Field", std::move(field));
     return true;
 }();
 }
 
 //-----------------------------------------------------------------------------
+std::unique_ptr<toy::kit::IBehavior> MakePlayerControls(toy::Application* app,
+    const toy::kit::character::PlayerControlDesc& control, std::weak_ptr<PlayerCombat>* observer)
+{
+    auto combat = std::make_shared<PlayerCombat>(app, control.motions);
+    if (observer) *observer = combat;
+    return std::make_unique<PlayerControlBehavior>(std::move(combat));
+}
+
 PlayerCombat::PlayerCombat(toy::Application* app, const toy::kit::character::PlayerMotions& motions)
     : mMotions(motions), mApp(app),
       mScript(app->GetAssetManager()->ResolvePath(toy::Mount::Assets, "Scripts/Player.lua"), PlayerAPI()) {}
@@ -57,13 +73,19 @@ PlayerCombat::Reaction PlayerCombat::React(
 void PlayerControlBehavior::OnEnter(toy::kit::AgentContext& ctx)
 {
     if (!mInitial) return;
+    mSingle = !ctx.HasStates();
     mInitial->Start(static_cast<toy::kit::Character&>(ctx.Body()));
     ctx.SetResidentUpdate([combat = std::move(mInitial)](float dt) { combat->Update(dt); });
 }
 
 void PlayerControlBehavior::OnInput(toy::kit::Prefab&, const toy::InputState& input)
 {
-    if (auto combat = mCombat.lock()) combat->Attack(combat->ReadInput(input));
+    if (auto combat = mCombat.lock()) combat->Attack(combat->ReadInput(input, mSingle ? &combat->mScript : nullptr));
+}
+
+void PlayerControlBehavior::OnLuaInput(toy::kit::LuaBehavior& script, toy::kit::Character&, const toy::InputState& input)
+{
+    if (auto combat = mCombat.lock()) combat->Attack(combat->ReadInput(input, &script));
 }
 
 const toy::kit::Character* PlayerCombat::Body() const
@@ -146,9 +168,9 @@ void PlayerCombat::Update(float deltaTime)
 }
 
 //-----------------------------------------------------------------------------
-PlayerAction PlayerCombat::ReadInput(const toy::InputState& input)
+PlayerAction PlayerCombat::ReadInput(const toy::InputState& input, toy::kit::LuaBehavior* script)
 {
-    return HandlePlayerInput(*mBody, input, mMotions, &mScript, mAnimationSpeed);
+    return HandlePlayerInput(*mBody, input, mMotions, script, mAnimationSpeed);
 }
 
 //-----------------------------------------------------------------------------

@@ -20,8 +20,19 @@
     "useSceneNameBoard": true
   },
   "behavior": {
-    "routine": "Idle",
-    "trigger": "None"
+    "initial": "Field",
+    "states": [
+      { "id": "Field", "behavior": "OniTaiji.Field" },
+      { "id": "Battle", "behavior": "ToyKit.Lua", "script": "Scripts/PlayerBattle.lua" },
+      { "id": "Dialogue", "behavior": "ToyKit.Inactive" },
+      { "id": "Dead", "behavior": "ToyKit.Inactive" }
+    ],
+    "transitions": [
+      { "from": "*", "to": "Dead", "condition": "ToyKit.Defeated" },
+      { "from": "*", "to": "Dialogue", "condition": "ToyKit.Dialogue" },
+      { "from": "Field", "to": "Battle", "condition": "ToyKit.TargetLocked" },
+      { "from": "Battle", "to": "Field", "condition": "ToyKit.TargetReleased" }
+    ]
   },
   "body": {
     "offset": [
@@ -136,7 +147,7 @@
   },
   "role": "Player",
   "scale": 1.0,
-  "version": 9,
+  "version": 10,
   "vision": {
     "distance": 40.0,
     "fov": 60.0,

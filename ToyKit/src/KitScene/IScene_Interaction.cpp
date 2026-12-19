@@ -13,7 +13,12 @@ void IScene::ProcessPlayerInput(const InputState& input, bool interactPressed)
     if (!mApp) return;
     if (auto* ui = mApp->GetUIStack(); ui && ui->IsGamePaused()) return;
     // 決定したフレームの入力をジャンプなどへ重ねて渡さない。
-    if (interactPressed && mInteractions.TryInteract(mCharacters.Player())) return;
+    if (interactPressed && mInteractions.TryInteract(mCharacters.Player()))
+    {
+        SyncPlayerDialogue();
+        return;
+    }
+    SyncPlayerDialogue();
     mCharacters.ProcessPlayerInput(input);
 }
 

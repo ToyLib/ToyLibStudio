@@ -15,8 +15,20 @@ namespace toy::kit {
 
 IScene::IScene() = default;
 
+void IScene::SyncPlayerDialogue()
+{
+    if (auto* states = PlayerStates(); states && states->HasStates())
+    {
+        bool playing = false;
+        for (const auto& entry : mDialogues)
+            if (entry.second->IsPlaying()) { playing = true; break; }
+        states->SetDialogue(playing);
+    }
+}
+
 void IScene::Tick(float deltaTime)
 {
+    SyncPlayerDialogue();
     const auto* ui = mApp->GetUIStack();
     const bool paused = ui && ui->IsGamePaused();
     if (!paused) mPostEffect.Update(deltaTime);

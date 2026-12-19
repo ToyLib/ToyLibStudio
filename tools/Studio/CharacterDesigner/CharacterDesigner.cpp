@@ -573,7 +573,8 @@ struct CharacterDesigner::Workspace
             }
             if (ImGui::BeginTabItem("Player / Game"))
             {
-                ImGui::TextWrapped("参照専用。NPC のテストでは使用できません。");
+                ImGui::TextWrapped(IsPlayer() ? "onInput(self) で入力を読み取り、技名を返します。ゲームの演出 API は戦闘通知専用です。"
+                                               : "参照専用。NPC のテストでは使用できません。");
                 ImGui::SeparatorText("Player");
                 for (const auto& info : standard)
                     if (info.scope == Registry::Scope::Player) draw(info);
@@ -619,7 +620,7 @@ struct CharacterDesigner::Workspace
             scriptName = ValidId(character.id) ? character.id + "Behavior" : "FollowTarget";
             scriptError.clear();
             scriptTemplate = 0;
-            scriptSource = scriptOriginal = NPCScriptTemplate();
+            scriptSource = scriptOriginal = IsPlayer() ? PlayerScriptTemplate() : NPCScriptTemplate();
             luaEditor.Open(scriptSource);
             ImGui::OpenPopup("Lua script");
         }
@@ -646,8 +647,8 @@ struct CharacterDesigner::Workspace
             {
                 ImGui::InputText("Name", &scriptName);
                 const char* templates[] = {"Follow target", "Look at target", "Empty"};
-                ImGui::BeginDisabled(scriptOriginal != scriptSource);
-                if (ImGui::Combo("Template", &scriptTemplate, templates, IM_ARRAYSIZE(templates)))
+                ImGui::BeginDisabled(scriptOriginal != scriptSource || IsPlayer());
+                if (!IsPlayer() && ImGui::Combo("Template", &scriptTemplate, templates, IM_ARRAYSIZE(templates)))
                 {
                     scriptSource = scriptOriginal = NPCScriptTemplate(static_cast<ScriptTemplate>(scriptTemplate));
                     luaEditor.Open(scriptSource);
@@ -734,7 +735,7 @@ struct CharacterDesigner::Workspace
     void Parameters()
     {
         parameters::Draw(character, defaults, [this] {
-            if (character.role == toy::kit::character::CharacterRole::NPC)
+            if (IsPlayer() || character.role == toy::kit::character::CharacterRole::NPC)
                 statePanel.Draw(character, project.game / "Assets", [this](auto& state) {
                     ScriptControls(state.script, state.parameters);
                 });
@@ -939,16 +940,16 @@ struct CharacterDesigner::Workspace
         app.GetRenderer()->WaitIdle();
         test.reset();
         playerTest.reset();
-        if (IsPlayer()) playerTest = std::make_unique<PlayerTest>(app, character, playerMode, target);
-        else
+        try
         {
-            try { test = std::make_unique<BehaviorTest>(app, character, targetPosition, target); }
-            catch (const std::exception& e)
-            {
-                error = e.what();
-                skin->SetVisible(true);
-                return;
-            }
+            if (IsPlayer()) playerTest = std::make_unique<PlayerTest>(app, character, playerMode, target);
+            else test = std::make_unique<BehaviorTest>(app, character, targetPosition, target);
+        }
+        catch (const std::exception& e)
+        {
+            error = e.what();
+            skin->SetVisible(true);
+            return;
         }
         skin->SetVisible(false);
     }
@@ -961,6 +962,27 @@ struct CharacterDesigner::Workspace
         skin->SetVisible(true);
     }
 
+    void EditStateScripts(auto& preview)
+    {
+        if (auto& machine = character.behavior.machine)
+        {
+            for (auto& state : machine->states)
+            {
+                if (state.behavior != "ToyKit.Lua") continue;
+                ImGui::PushID(state.id.c_str());
+                if (ImGui::CollapsingHeader(("Edit Lua / " + state.id).c_str()))
+                {
+                    for (const auto& other : machine->states)
+                        if (other.id != state.id && other.script == state.script)
+                            ImGui::TextWrapped("同じファイルを使用中  %s", other.id.c_str());
+                    bool saved = false;
+                    if (ScriptControls(state.script, state.parameters, &saved)) preview.ReloadState(state, saved);
+                }
+                ImGui::PopID();
+            }
+        }
+    }
+
     void TestControls()
     {
         if (ImGui::Button("Stop test")) { StopTest(); return; }
@@ -970,6 +992,7 @@ struct CharacterDesigner::Workspace
         if (playerTest)
         {
             playerTest->DrawStatus();
+            EditStateScripts(*playerTest);
             GuideControls();
             return;
         }
@@ -983,23 +1006,7 @@ struct CharacterDesigner::Workspace
         else if (changedScript) test->ReloadLua(character.behavior.scriptParameters);
         if (!test) return;
         test->PlaybackControls();
-        if (auto& machine = character.behavior.machine)
-        {
-            for (auto& state : machine->states)
-            {
-                if (state.behavior != "ToyKit.Lua") continue;
-                ImGui::PushID(state.id.c_str());
-                if (ImGui::CollapsingHeader(("Edit Lua / " + state.id).c_str()))
-                {
-                    for (const auto& other : machine->states)
-                        if (other.id != state.id && other.script == state.script)
-                            ImGui::TextWrapped("同じファイルを使用中  %s", other.id.c_str());
-                    bool saved = false;
-                    if (ScriptControls(state.script, state.parameters, &saved)) test->ReloadState(state, saved);
-                }
-                ImGui::PopID();
-            }
-        }
+        EditStateScripts(*test);
         ImGui::SeparatorText(character.role == toy::kit::character::CharacterRole::Companion ? "Leader" : "Target");
         ImGui::BeginDisabled(!test->HasTarget());
         ImGui::TextWrapped("Top view ではクリックまたはドラッグでプレイヤーを移動できます。ホイールでズームします。");
@@ -1199,7 +1206,8 @@ struct CharacterDesigner::Workspace
                 return;
             }
             if (ImGui::IsItemHovered())
-                ImGui::SetTooltip("%s", IsPlayer() ? "ToyKit 標準のプレイヤー操作を試します。" : "Parameters の標準行動を試します。");
+                ImGui::SetTooltip("%s", character.behavior.machine ? "設定した状態と遷移を試します。" :
+                    IsPlayer() ? "ToyKit 標準のプレイヤー操作を試します。" : "Parameters の標準行動を試します。");
             ImGui::EndDisabled();
             if (!canTest) ImGui::TextWrapped("動作テストには Character で Role を選んでください。");
             if (!error.empty()) ImGui::TextWrapped("%s", error.c_str());
