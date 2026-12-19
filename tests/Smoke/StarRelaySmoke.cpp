@@ -6,39 +6,153 @@
 #include <iostream>
 #include "RelayDelivery.h"
 
+#include "../../ToyLib/src/Input/InputRouter.h"
+
+namespace game_entry::StarRelay {
+struct RelayProbe
+{
+    static void Ready(RunScene& scene)
+    {
+        CHECK(!scene.LayoutBlocked() && scene.NPCs().contains("Master"));
+        CHECK(scene.CheckScene().empty());
+        CHECK(scene.hero && scene.collected == 0 && scene.pulseCooldown.IsReady());
+        CHECK(scene.round.Status() == toy::kit::TimedRound::State::Ready);
+    }
+
+    static void Exercise(RunScene& scene, SDL_Window* window, bool timeout)
+    {
+        using State = toy::kit::TimedRound::State;
+        CHECK(scene.hero && !scene.stars.empty() && !scene.spikes.empty());
+        CHECK(scene.round.Status() == State::Ready);
+        SDL_VirtualJoystickDesc desc{};
+        SDL_INIT_INTERFACE(&desc);
+        desc.type = SDL_JOYSTICK_TYPE_GAMEPAD;
+        desc.vendor_id = 0xF00D;
+        desc.product_id = 0xCAFE;
+        desc.name = "Relay Test Pad";
+        desc.nbuttons = SDL_GAMEPAD_BUTTON_COUNT;
+        desc.naxes = SDL_GAMEPAD_AXIS_COUNT;
+        auto id = SDL_AttachVirtualJoystick(&desc);
+        CHECK(id);
+        auto* pad = SDL_OpenJoystick(id);
+        CHECK(pad);
+        toy::InputSystem input;
+        toy::detail::InputRouter router(input);
+        router.Initialize(window);
+        CHECK(input.LoadButtonConfig("ToyLib/Settings/InputConfig.json", "Game/Settings/System/InputConfig.json"));
+        auto press = [&](bool right, bool a, bool y) {
+            router.BeginFrame();
+            CHECK(SDL_SetJoystickVirtualButton(pad, SDL_GAMEPAD_BUTTON_DPAD_RIGHT, right));
+            CHECK(SDL_SetJoystickVirtualButton(pad, SDL_GAMEPAD_BUTTON_SOUTH, a));
+            CHECK(SDL_SetJoystickVirtualButton(pad, SDL_GAMEPAD_BUTTON_NORTH, y));
+            SDL_UpdateJoysticks();
+            router.Update();
+            scene.ProcessInput(input.State());
+        };
+        press(true, false, false);
+        CHECK(scene.hero->IsMoving());
+        scene.Tick(.016f);
+        CHECK(scene.round.Playing());
+        press(false, false, true);
+        CHECK(!scene.hero->IsMoving() && scene.pulse.IsActive());
+        scene.Tick(.1f);
+        const auto elapsed = scene.round.Elapsed();
+        const auto progress = scene.pulseCooldown.Progress();
+        scene.UpdatePaused(1);
+        CHECK(scene.round.Elapsed() == elapsed && scene.pulseCooldown.Progress() == progress);
+        press(false, false, false);
+        press(false, false, true);
+        CHECK(scene.pulseCooldown.Progress() == progress);
+        press(false, false, false);
+        for (int i = 0; i < 100; ++i) scene.Tick(.016f);
+        CHECK(!scene.pulse.IsActive());
+        scene.hero->SetPosition(scene.spikes.front().actor->GetPosition());
+        scene.Tick(.001f);
+        CHECK(scene.protection.IsActive());
+        CHECK(scene.round.ScoreTime() - scene.round.Elapsed() > 2.99);
+        scene.hero->SetPosition(Vector3::Zero);
+        for (int i = 0; i < 230; ++i) scene.Tick(.016f);
+        CHECK(scene.pulseCooldown.IsReady());
+        if (timeout)
+        {
+            for (int i = 0; i < 1600 && !scene.round.Finished(); ++i) scene.Tick(.016f);
+            CHECK(scene.round.Status() == State::TimedOut);
+        }
+        else
+        {
+            CHECK(!scene.CanDeliver());
+            for (const auto& star : scene.stars)
+            {
+                if (!star.actor) continue;
+                scene.hero->SetPosition(star.actor->GetPosition());
+                scene.Tick(.016f);
+            }
+            CHECK(scene.CanDeliver());
+            scene.hero->SetPosition(Vector3::Zero);
+            scene.Tick(.016f);
+            press(false, true, true);
+            CHECK(scene.round.Status() == State::Cleared && !scene.pulse.IsActive());
+        }
+        router.Shutdown();
+        SDL_CloseJoystick(pad);
+        CHECK(SDL_DetachVirtualJoystick(id));
+    }
+};
+}
+
 struct RelaySmoke final : toy::Application
 {
-    game_entry::StarRelay::RunScene scene;
+    toy::kit::GameFlow flow{this};
+    game_entry::StarRelay::RunScene* scene = nullptr;
+    int created = 0;
     int frame = 0;
+    bool timeout = false;
     RelaySmoke() { toy::kit::StudioPaths::MountProject(*GetAssetManager(), "Game/StarRelay"); }
     void InitGame() override
     {
         CheckRelayDelivery(*this);
         GetActorManager()->Finalize();
-        scene.Init({this});
-        CHECK(!scene.LayoutBlocked() && scene.NPCs().contains("Master"));
-        CHECK(scene.CheckScene().empty());
+        CHECK(flow.RegisterScene("Run", [this] {
+            auto run = std::make_unique<game_entry::StarRelay::RunScene>();
+            scene = run.get();
+            ++created;
+            return run;
+        }));
+        flow.EnablePauseMenu({.restart = true});
+        CHECK(flow.SetInitialScene("Run"));
     }
-    void UpdateGame(float dt) override
+    void UpdateGame(float) override
     {
-        scene.Tick(dt);
-        if (++frame == 5)
+        using game_entry::StarRelay::RelayProbe;
+        flow.Update(.1f);
+        if (++frame == 15)
         {
+            RelayProbe::Ready(*scene);
+            RelayProbe::Exercise(*scene, GetSDLWindow(), timeout);
+        }
+        if (frame == 17) CHECK(flow.RequestRestart());
+        if (frame == 45)
+        {
+            CHECK(created == 2);
+            RelayProbe::Ready(*scene);
             SDL_Event event{};
             event.type = SDL_EVENT_QUIT;
             CHECK(SDL_PushEvent(&event));
         }
     }
-    void ShutdownGame() override { scene.Unload(); }
+    void ShutdownGame() override { flow.Shutdown(); }
 };
 
 int main(int argc, char** argv)
 {
     if (argc > 1) toy::RenderBackendState::Get().Set(toy::ParseRenderBackend(argv[1]));
+    SDL_SetHint(SDL_HINT_GAMECONTROLLER_IGNORE_DEVICES_EXCEPT, "0xF00D/0xCAFE");
+    SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1");
     RelaySmoke app;
+    app.timeout = argc > 2 && std::string_view(argv[2]) == "--timeout";
     if (!app.Initialize()) return 1;
     app.RunLoop();
     app.Shutdown();
-    CHECK(app.frame >= 5);
+    CHECK(app.frame >= 45);
     std::cout << "StarRelaySmoke passed\n";
 }

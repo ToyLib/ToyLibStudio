@@ -15,6 +15,7 @@ public:
     const char* GetSceneID() const override { return SceneID; }
 
 private:
+    friend struct RelayProbe;
     struct Star
     {
         float initialX; // 磁石で動いた後も、星ごとの揺れのタイミングを保ちます。
