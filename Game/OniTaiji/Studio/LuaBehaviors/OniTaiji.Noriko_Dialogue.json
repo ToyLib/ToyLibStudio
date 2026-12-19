@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "id": "OniTaiji.Noriko_Dialogue",
+  "script": "Scripts/Noriko_Dialogue.lua",
+  "requiredActions": [
+    "ToyKit.Idle",
+    "ToyKit.FaceTarget"
+  ],
+  "defaults": {}
+}

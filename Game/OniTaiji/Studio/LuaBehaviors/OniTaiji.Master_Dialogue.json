@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "id": "OniTaiji.Talk",
-  "script": "Scripts/Talk.lua",
+  "id": "OniTaiji.Master_Dialogue",
+  "script": "Scripts/Master_Dialogue.lua",
   "requiredActions": [
     "ToyKit.Idle",
     "ToyKit.FaceTarget"

@@ -19,7 +19,7 @@
     "toon": false,
     "useSceneNameBoard": true
   },
-  "stateGraph": "Guard",
+  "stateGraph": "Dino",
   "actions": [
     "ToyKit.Idle",
     "ToyKit.Chase",

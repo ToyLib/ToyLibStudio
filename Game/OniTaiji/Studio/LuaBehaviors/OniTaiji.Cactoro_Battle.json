@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "id": "OniTaiji.Cactoro_Battle",
+  "script": "Scripts/Cactoro_Battle.lua",
+  "requiredActions": [
+    "ToyKit.Chase",
+    "ToyKit.Melee",
+    "ToyKit.Retreat",
+    "ToyKit.Observe",
+    "ToyKit.Strafe"
+  ],
+  "defaults": {}
+}

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "id": "Guard",
+  "id": "Dino",
   "initial": "Idle",
   "states": [
     {
@@ -10,7 +10,7 @@
     },
     {
       "id": "Battle",
-      "behavior": "OniTaiji.MeleeBattle",
+      "behavior": "OniTaiji.Dino_Battle",
       "implementation": "Lua"
     },
     {

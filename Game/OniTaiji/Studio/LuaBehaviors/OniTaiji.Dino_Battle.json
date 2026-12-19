@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "id": "OniTaiji.Dino_Battle",
+  "script": "Scripts/Dino_Battle.lua",
+  "requiredActions": [
+    "ToyKit.Chase",
+    "ToyKit.Melee",
+    "ToyKit.Retreat",
+    "ToyKit.Observe",
+    "ToyKit.Strafe"
+  ],
+  "defaults": {}
+}

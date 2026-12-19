@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "id": "OniTaiji.MeleeBattle",
-  "script": "Scripts/MeleeBattle.lua",
+  "id": "OniTaiji.Ninja_Battle",
+  "script": "Scripts/Ninja_Battle.lua",
   "requiredActions": [
     "ToyKit.Chase",
     "ToyKit.Melee",

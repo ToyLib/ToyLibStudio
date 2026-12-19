@@ -14,7 +14,7 @@
     },
     {
       "id": "Battle",
-      "behavior": "OniTaiji.MeleeBattle",
+      "behavior": "OniTaiji.Ninja_Battle",
       "implementation": "Lua"
     },
     {

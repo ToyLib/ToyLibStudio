@@ -5,12 +5,12 @@
   "states": [
     {
       "id": "Roam",
-      "behavior": "OniTaiji.Avoid",
+      "behavior": "OniTaiji.Noriko_Roam",
       "implementation": "Lua"
     },
     {
       "id": "Dialogue",
-      "behavior": "OniTaiji.Talk",
+      "behavior": "OniTaiji.Noriko_Dialogue",
       "implementation": "Lua"
     }
   ],

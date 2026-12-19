@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "id": "OniTaiji.Noriko_Roam",
+  "script": "Scripts/Noriko_Roam.lua",
+  "requiredActions": [
+    "ToyKit.Idle",
+    "ToyKit.FaceTarget",
+    "ToyKit.Patrol",
+    "ToyKit.Flee"
+  ],
+  "defaults": {}
+}

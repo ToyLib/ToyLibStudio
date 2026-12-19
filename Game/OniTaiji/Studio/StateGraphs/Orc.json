@@ -1,0 +1,59 @@
+{
+  "version": 1,
+  "id": "Orc",
+  "initial": "Idle",
+  "states": [
+    {
+      "id": "Idle",
+      "behavior": "ToyKit.Preset.Idle",
+      "implementation": "Lua"
+    },
+    {
+      "id": "Battle",
+      "behavior": "OniTaiji.Orc_Battle",
+      "implementation": "Lua"
+    },
+    {
+      "id": "Return",
+      "behavior": "ToyKit.Preset.ReturnHome",
+      "implementation": "Lua"
+    },
+    {
+      "id": "Dead",
+      "behavior": "ToyKit.Inactive",
+      "implementation": "C++"
+    }
+  ],
+  "transitions": [
+    {
+      "condition": "ToyKit.Defeated",
+      "operation": "Reset",
+      "from": "*",
+      "to": "Dead"
+    },
+    {
+      "condition": "ToyKit.Attacked",
+      "operation": "Change",
+      "from": "Idle",
+      "to": "Battle"
+    },
+    {
+      "condition": "ToyKit.TargetSeen",
+      "operation": "Change",
+      "from": "Idle",
+      "to": "Battle"
+    },
+    {
+      "condition": "ToyKit.TargetLost",
+      "operation": "Change",
+      "from": "Battle",
+      "to": "Return"
+    },
+    {
+      "condition": "ToyKit.AtHome",
+      "operation": "Change",
+      "from": "Return",
+      "to": "Idle"
+    }
+  ]
+}

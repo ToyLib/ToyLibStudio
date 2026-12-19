@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "id": "OniTaiji.Skittish",
-  "script": "Scripts/Skittish.lua",
+  "id": "OniTaiji.Bunny_Roam",
+  "script": "Scripts/Bunny_Roam.lua",
   "requiredActions": [
     "ToyKit.Idle",
     "ToyKit.WalkToOffset",

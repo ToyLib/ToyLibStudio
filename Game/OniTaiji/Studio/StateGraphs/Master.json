@@ -5,12 +5,12 @@
   "states": [
     {
       "id": "Roam",
-      "behavior": "OniTaiji.WatchRoute",
+      "behavior": "OniTaiji.Master_Roam",
       "implementation": "Lua"
     },
     {
       "id": "Dialogue",
-      "behavior": "OniTaiji.Talk",
+      "behavior": "OniTaiji.Master_Dialogue",
       "implementation": "Lua"
     }
   ],

@@ -1,12 +1,11 @@
 {
   "version": 1,
-  "id": "OniTaiji.Avoid",
-  "script": "Scripts/Avoid.lua",
+  "id": "OniTaiji.Master_Roam",
+  "script": "Scripts/Master_Roam.lua",
   "requiredActions": [
     "ToyKit.Idle",
     "ToyKit.FaceTarget",
-    "ToyKit.Patrol",
-    "ToyKit.Flee"
+    "ToyKit.Patrol"
   ],
   "defaults": {}
 }

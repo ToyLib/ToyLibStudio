@@ -5,12 +5,12 @@
   "states": [
     {
       "id": "Roam",
-      "behavior": "OniTaiji.Skittish",
+      "behavior": "OniTaiji.Bunny_Roam",
       "implementation": "Lua"
     },
     {
       "id": "Battle",
-      "behavior": "OniTaiji.MeleeBattle",
+      "behavior": "OniTaiji.Bunny_Battle",
       "implementation": "Lua"
     },
     {

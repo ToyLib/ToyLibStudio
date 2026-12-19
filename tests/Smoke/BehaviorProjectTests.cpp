@@ -10,13 +10,32 @@ int main()
 {
     BehaviorIndex oni;
     oni.Refresh(Project{"Game/OniTaiji"});
-    CHECK(oni.issues.empty() && oni.users.at("Guard").size() == 2);
+    CHECK(oni.issues.empty());
+    std::set<std::string> owned;
+    for (const auto& [graph, users] : oni.users) CHECK(users.size() == 1);
     for (const auto* id : {"Master", "Noriko", "Cactoro", "Bunny", "Dino", "Orc", "Ninja"})
     {
         const auto& data = oni.characters.at(id);
-        CHECK(!data.stateGraph.empty());
+        CHECK(data.stateGraph == id);
+        auto registry = rt::CharacterRegistry::ForProject("Game/OniTaiji", data);
         for (const auto& row : oni.definitions.at(data.stateGraph).states)
+        {
             CHECK(row.implementation == "Lua" || row.behavior == "ToyKit.Inactive");
+            const auto& spec = registry.behaviors.at(row.behavior);
+            if (spec.preset) continue;
+            CHECK(spec.script == "Scripts/" + data.id + "_" + row.id + ".lua");
+            CHECK(owned.insert(spec.script).second);
+            CHECK(ReadScript("Game/OniTaiji/Assets", spec.script).find("require(") == std::string::npos);
+        }
+    }
+    CHECK(owned.size() == 10);
+    for (const auto* id : {"Dino", "Orc", "Cactoro", "Bunny"})
+    {
+        const auto& states = oni.definitions.at(id).states;
+        CHECK(states.at(2).behavior == "ToyKit.Preset.ReturnHome");
+        if (std::string_view(id) == "Bunny") continue;
+        CHECK(states.front().behavior == (std::string_view(id) == "Cactoro" ?
+              "ToyKit.Preset.Wander" : "ToyKit.Preset.Idle"));
     }
     const auto& ninja = oni.characters.at("Ninja");
     auto kit = rt::CharacterRegistry::ForProject("Game/OniTaiji", ninja);
@@ -173,23 +192,24 @@ int main()
         BehaviorIndex check;
         check.Refresh(temp);
         auto orc = check.characters.at("Orc");
-        auto guard = check.definitions.at("Guard");
+        auto guard = check.definitions.at("Orc");
+        const auto dino = rt::DefinitionJson(check.definitions.at("Dino"));
         const auto registry = rt::CharacterRegistry::ForProject(temp.game, orc);
         BehaviorDraft edits;
         auto battle = guard.states[1].behavior;
         auto spec = registry.behaviors.at(battle);
         auto text = ReadScript(temp.game / "Assets", spec.script);
         edits.Edit(battle, spec, text, text + "\n-- Orc");
-        edits.Save(temp, orc, guard, rt::DefinitionJson(guard), {}, temp.Characters(), true);
+        edits.Save(temp, orc, guard, rt::DefinitionJson(guard));
         check.Refresh(temp);
-        CHECK(check.issues.empty() && check.characters.at("Dino").stateGraph == "Guard");
+        CHECK(check.issues.empty() && check.characters.at("Dino").stateGraph == "Dino");
         CHECK(check.characters.at("Orc").stateGraph == "Orc");
-        CHECK(rt::DefinitionJson(check.definitions.at("Guard")) == rt::DefinitionJson(guard));
-        CHECK(ReadScript(temp.game / "Assets", spec.script) == text);
+        CHECK(rt::DefinitionJson(check.definitions.at("Dino")) == dino);
+        CHECK(ReadScript(temp.game / "Assets", "Scripts/Dino_Battle.lua") == text);
         CHECK(ReadScript(temp.game / "Assets", "Scripts/Orc_Battle.lua").ends_with("-- Orc"));
         CHECK(check.definitions.at("Orc").states.back().behavior == "ToyKit.Inactive");
         BehaviorDraft bunny;
-        auto id = bunny.Copy(temp, "Trial_Roam", registry, "OniTaiji.Skittish");
+        auto id = bunny.Copy(temp, "Trial_Roam", registry, "OniTaiji.Bunny_Roam");
         CHECK(bunny.scripts.at(id).draftSource->find("require(") == std::string::npos);
         auto trial = check.characters.at("Cactoro");
         auto graph = check.definitions.at(trial.stateGraph);
