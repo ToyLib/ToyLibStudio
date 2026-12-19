@@ -251,14 +251,9 @@ Character Designer 内で Behavior Designer に切り替える。ゲーム選択
 
 [Ninja](../examples/onitaiji-character-loading.md#味方の-ninja) も移行した。FollowLeader.lua で追従と待機を選び、戦闘は敵と共通の MeleeBattle.lua で処理する。リーダーと戦闘対象の参照は独立し、合流中の索敵停止は ToyKit が担う。
 
-### エディタで共有範囲を見せる案（未実装）
+## Phase 14.5　Behavior Designer 再設計（計画）
 
-現状の Duplicate & assign はグラフを複製する。参照先の Lua は引き続き共有される。Lua の編集画面には共有の注意書きがあるが、影響する定義名が見えない。
-
-- Character Designer で Orc の攻撃間隔を調整する場合は「Orc の全個体」と表示する。数値変更だけなら複製は不要。
-- Orc → Battle → MeleeBattle と開き、選択元のキャラクターを保持する。グラフ編集時は「Guard を使う Dino・Orc」、Lua 編集時は「MeleeBattle を使う敵4種と Ninja」を常時表示する。件数は定義 ID で重複を除く。
-- Lua の編集開始時に「共有のまま編集」「Orc 専用にする」を選べるようにする。専用化では共有中の Guard を複製し、Battle の Behavior 定義と Lua を複製して付け替える。他の State の参照は維持する。保存前に変更対象と共有が残る参照を確認できるようにする。
-- Wander は Cactoro が直接使い、Bunny が Skittish 経由で require する。間接利用は別に表示する。動的読み込みで追跡できない場合は「利用先の一部は不明」とし、専用化後も共通モジュールの変更が波及し得ることを示す。
+[画面案・標準 Lua プリセット候補・実装フェーズ](behavior-designer-redesign.md) を参照。左で State を選び、右でプリセット・C++ 定義・Lua を編集する。グラフはキャラクターごとに独立させ、ゲーム側の Lua は1 Behavior 1ファイルで完結させる。共通処理は Action と API に集約する。初回は Idle、Wander、FollowLeader、Patrol を対象とする。
 
 ## Phase 15 以降
 
