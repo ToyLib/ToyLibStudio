@@ -52,6 +52,7 @@ if(Python3_Interpreter_FOUND)
     target_link_libraries(LuaActionScan PRIVATE StudioDocuments)
     add_test(NAME BehaviorInventory
         COMMAND Python3::Interpreter "${manual_tools}/behavior_inventory.py"
+                --scanner "$<TARGET_FILE:LuaActionScan>"
                 --output "${CMAKE_BINARY_DIR}/behavior-dependencies.json")
     set(manual_sources "")
     foreach(chapter 01 02 03 04 05 06 07 08 09 10 11 12 13 Kit01 Kit02 Kit03 Kit04 Meadow SignalTap SphereDemo)
