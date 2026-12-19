@@ -153,6 +153,51 @@ int main()
         catch (const std::runtime_error&) {}
         CHECK(ReadScript(project.game / "Assets", local.behaviors.at(id).script).ends_with("-- external"));
     }
+    {
+        fs::create_directories(dir / "Game/OniTaiji/Studio");
+        const Project temp{dir / "Game/OniTaiji"};
+        fs::create_directories(temp.game / "Assets");
+        fs::create_directories(dir / "ToyKit/Assets");
+        fs::copy("ToyKit/Assets/Behaviors", dir / "ToyKit/Assets/Behaviors", fs::copy_options::recursive);
+        for (const auto* folder : {"Studio/Characters", "Studio/StateGraphs", "Studio/LuaBehaviors",
+                                   "Studio/Generated", "Assets/Scripts"})
+            fs::copy(fs::path("Game/OniTaiji") / folder, temp.game / folder, fs::copy_options::recursive);
+        BehaviorIndex check;
+        check.Refresh(temp);
+        auto orc = check.characters.at("Orc");
+        auto guard = check.definitions.at("Guard");
+        const auto registry = rt::CharacterRegistry::ForProject(temp.game, orc);
+        BehaviorDraft edits;
+        auto battle = guard.states[1].behavior;
+        auto spec = registry.behaviors.at(battle);
+        auto text = ReadScript(temp.game / "Assets", spec.script);
+        edits.Edit(battle, spec, text, text + "\n-- Orc");
+        edits.Save(temp, orc, guard, rt::DefinitionJson(guard), {}, temp.Characters(), true);
+        check.Refresh(temp);
+        CHECK(check.issues.empty() && check.characters.at("Dino").stateGraph == "Guard");
+        CHECK(check.characters.at("Orc").stateGraph == "Orc");
+        CHECK(rt::DefinitionJson(check.definitions.at("Guard")) == rt::DefinitionJson(guard));
+        CHECK(ReadScript(temp.game / "Assets", spec.script) == text);
+        CHECK(ReadScript(temp.game / "Assets", "Scripts/Orc_Battle.lua").ends_with("-- Orc"));
+        CHECK(check.definitions.at("Orc").states.back().behavior == "ToyKit.Inactive");
+        BehaviorDraft bunny;
+        auto id = bunny.Copy(temp, "Trial_Roam", registry, "OniTaiji.Skittish");
+        CHECK(bunny.scripts.at(id).draftSource->find("require(") == std::string::npos);
+        auto trial = check.characters.at("Cactoro");
+        auto graph = check.definitions.at(trial.stateGraph);
+        const auto initial = rt::DefinitionJson(graph);
+        BehaviorDraft convert;
+        auto& state = graph.states.front();
+        state.behavior = convert.Copy(temp, "Cactoro_Test", registry, "ToyKit.Preset.Wander");
+        state.parameters = {{"radius", 7}};
+        convert.Save(temp, trial, graph, initial);
+        check.Refresh(temp);
+        CHECK(check.issues.empty() && check.definitions.at(trial.stateGraph).states.front().parameters.at("radius") == 7);
+        auto result = rt::CharacterRegistry::ForProject(temp.game, trial).behaviors.at(state.behavior);
+        CHECK(result.fields.at("radius").unit == "m" && result.defaults.at("radius") == 4);
+        CHECK(result.requiredActions == registry.behaviors.at("ToyKit.Preset.Wander").requiredActions);
+        CHECK(!result.preset);
+    }
     auto original = rt::DefinitionJson(d);
     master.id = "SecondMaster";
     SaveCharacter(project.Characters(), master, false, project.game / "Assets");

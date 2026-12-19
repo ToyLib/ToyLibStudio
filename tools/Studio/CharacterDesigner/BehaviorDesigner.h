@@ -14,7 +14,9 @@ class BehaviorDesigner
 {
     rt::StateGraph draft;
     std::string saved, newID, stateID, testID, message;
-    std::string script, source, original;
+    BehaviorDraft edits;
+    std::string script, source;
+    std::string copyName;
     LuaEditor editor;
     int selected = 0;
     std::string luaName, filter;
@@ -23,7 +25,6 @@ class BehaviorDesigner
     std::string parameterName;
     float parameterValue = 0;
 
-    bool LuaDirty() const { return original != source; }
     bool Changed() const { return !saved.empty() && rt::DefinitionJson(draft) != saved; }
 
     static void Choose(const char* label, std::string& value, const auto& items)
@@ -112,7 +113,7 @@ class BehaviorDesigner
         const auto id = draft.states[selected].id;
         const bool referenced = id == draft.initial || std::ranges::any_of(draft.transitions,
             [&](const auto& r) { return r.from == id || r.to == id; });
-        ImGui::BeginDisabled(referenced || LuaDirty());
+        ImGui::BeginDisabled(referenced);
         if (ImGui::Button("Delete"))
         {
             draft.states.erase(draft.states.begin() + selected);
@@ -160,7 +161,7 @@ class BehaviorDesigner
         auto current = registry.behaviors.find(row.behavior);
         const auto assigned = row.implementation == "C++" ? Kind::Native :
             current != registry.behaviors.end() && current->second.preset ? Kind::Preset : Kind::Lua;
-        if (browsing != row.id) { browsing = row.id; kind = assigned; }
+        if (browsing != row.id) { browsing = row.id; kind = assigned; copyName.clear(); }
         if (ImGui::RadioButton("Preset", kind == Kind::Preset)) kind = Kind::Preset;
         ImGui::SameLine();
         if (ImGui::RadioButton("C++", kind == Kind::Native)) kind = Kind::Native;
@@ -169,7 +170,6 @@ class BehaviorDesigner
         if (kind != assigned) ImGui::TextWrapped("候補を選ぶと %s を変更します。", row.behavior.c_str());
         if (!row.parameters.empty()) ImGui::TextDisabled("変更するとこの状態の設定値をリセットします。");
         ImGui::SetNextItemWidth(-1);
-        ImGui::BeginDisabled(LuaDirty());
         if (ImGui::BeginCombo("##Behavior", kind == assigned ? row.behavior.c_str() : "Select Behavior"))
         {
             for (const auto& [id, spec] : registry.behaviors)
@@ -180,6 +180,15 @@ class BehaviorDesigner
                 if (ImGui::Selectable(id.c_str(), active) && !active)
                 {
                     row.behavior = id;
+                    copyName.clear();
+                    if (kind == Kind::Lua && !edits.scripts.contains(id))
+                    {
+                        try
+                        {
+                            row.behavior = edits.Copy(project, edits.Name(project, actor.id + "_" + row.id), registry, id);
+                        }
+                        catch (const std::exception& e) { message = e.what(); }
+                    }
                     row.implementation = kind == Kind::Native ? "C++" : "Lua";
                     row.parameters.clear();
                     current = registry.behaviors.find(id);
@@ -197,13 +206,31 @@ class BehaviorDesigner
             }
             ImGui::EndCombo();
         }
-        ImGui::EndDisabled();
         if (kind == Kind::Lua) NewLua(project, registry);
         if (current == registry.behaviors.end() || current->first != row.behavior) return;
         const auto& spec = current->second;
         if (kind == Kind::Native ? row.implementation != "C++" :
             row.implementation != "Lua" || (kind == Kind::Preset) != spec.preset) return;
         Parameters(spec, actor);
+        if (spec.preset)
+        {
+            if (copyName.empty() && ValidId(actor.id))
+                copyName = edits.Name(project, actor.id + "_" + row.id);
+            ImGui::InputText("Lua name", &copyName);
+            ImGui::BeginDisabled(!ValidId(copyName));
+            if (ImGui::Button("Convert to Lua"))
+            {
+                try
+                {
+                    row.behavior = edits.Copy(project, copyName, registry, row.behavior);
+                    kind = Kind::Lua;
+                    message = "下書きに複製しました。設定値は引き継がれます。";
+                    copyName.clear();
+                }
+                catch (const std::exception& e) { message = e.what(); }
+            }
+            ImGui::EndDisabled();
+        }
         if (row.behavior == "ToyKit.Preset.FollowLeader")
             ImGui::TextWrapped("Character / Companion    合流 %.1f m    離脱 %.1f m",
                                actor.companion.returnDistance, actor.companion.maxLeaderDistance);
@@ -256,10 +283,10 @@ class BehaviorDesigner
             ImGui::TreePop();
         }
         const auto id = project.game.filename().string() + "." + luaName;
-        ImGui::BeginDisabled(!ValidId(luaName) || registry.behaviors.contains(id) || LuaDirty());
+        ImGui::BeginDisabled(!ValidId(luaName) || registry.behaviors.contains(id));
         if (ImGui::Button("Create and assign to selected state"))
         {
-            try { CreateLuaBehavior(project, luaName, required, newDefaults); }
+            try { edits.Add(project, luaName, {required, {}, {}, newDefaults}, LuaTemplate()); }
             catch (const std::exception& e)
             {
                 message = e.what();
@@ -270,7 +297,7 @@ class BehaviorDesigner
             row.behavior = id;
             row.implementation = "Lua";
             row.parameters.clear();
-            message = "Created " + id + " / Save State Graph で割り当てを保存";
+            message = "下書き " + id;
             newDefaults.clear();
             parameterName.clear();
             required.clear();
@@ -372,48 +399,45 @@ class BehaviorDesigner
     {
         const auto& state = draft.states[selected];
         auto it = registry.behaviors.find(state.behavior);
-        if (it != registry.behaviors.end() && it->second.preset && !LuaDirty())
+        if (it == registry.behaviors.end() || state.implementation != "Lua" || it->second.preset) return;
+        const auto& spec = it->second;
+        if (script != state.behavior)
         {
-            ImGui::TextWrapped("ToyKit preset (read only): %s", it->second.script.c_str());
-            return;
-        }
-        const auto path = state.implementation != "Lua" || it == registry.behaviors.end() ? std::string{} : it->second.script;
-        if (!LuaDirty() && path != script)
-        {
-            source = original = path.empty() ? "" : ReadScript(project.game / "Assets", path);
-            script = path;
+            source = spec.draftSource ? *spec.draftSource : ReadScript(project.game / "Assets", spec.script);
+            script = state.behavior;
             editor.Open(source);
         }
-        if (script.empty()) { ImGui::TextWrapped("States で Lua を使う行動を選んでください。"); return; }
-        ImGui::TextWrapped("%s%s", script.c_str(), LuaDirty() ? " *" : "");
-        if (script != path) ImGui::TextWrapped("前の状態の未保存ファイルを表示しています。保存か破棄で切り替わります。");
-        ImGui::TextWrapped("Lua の保存は同じスクリプトを使う全定義に反映されます。");
+        ImGui::TextWrapped("%s%s", spec.script.c_str(), spec.draftSource ? " *" : "");
         if (ImGui::Button("Check syntax"))
         {
             message = toy::kit::LuaEngine::CheckSyntax(source);
             if (message.empty()) message = "Syntax OK";
         }
-        ImGui::SameLine();
-        if (ImGui::Button("Save Lua") && LuaDirty())
-        {
-            auto error = toy::kit::LuaEngine::CheckSyntax(source);
-            if (!error.empty()) throw std::runtime_error(error);
-            SaveScript(project.game / "Assets", script, source, &original);
-            original = source;
-            message = "Saved " + script;
-        }
-        ImGui::SameLine();
-        if (ImGui::Button("Discard / Reload Lua"))
-        {
-            source = original = ReadScript(project.game / "Assets", script);
-            editor.Open(source);
-        }
-        if (script == path) editor.Assist(source, registry, state.behavior, character);
+        editor.Assist(source, registry, state.behavior, character);
+        const auto before = source;
         editor.Draw(source, std::max(160.f, ImGui::GetContentRegionAvail().y - 48.f));
+        if (source != before) edits.Edit(script, spec, before, source);
+    }
+
+    void Save(const Project& project, BehaviorIndex& index, CharacterData& character, std::string id,
+              const std::filesystem::path& file, const std::string& baseline)
+    {
+        if (!file.empty() && toy::kit::character::CharacterJson(toy::kit::character::ReadCharacter(file)) != baseline)
+            throw std::runtime_error("キャラクターが外部で変更されています。再読込してください。");
+        edits.Save(project, character, draft, saved, id, file.parent_path(), !file.empty());
+        index.Refresh(project);
+        const auto previous = selected;
+        Open(index.definitions.at(character.stateGraph));
+        selected = previous;
+        stateID = draft.states[selected].id;
+        message = "Saved " + draft.id;
+        if (!index.characters.contains(character.id) || index.characters.at(character.id).stateGraph != draft.id)
+            message += " / Character の Save で割り当てを保存してください。";
     }
 
 public:
-    bool Dirty() const { return LuaDirty() || Changed(); }
+    const BehaviorDraft& Edits() const { return edits; }
+    bool Dirty() const { return !edits.scripts.empty() || Changed(); }
     void Open(const rt::StateGraph& d)
     {
         browsing.clear();
@@ -431,19 +455,26 @@ public:
         testID.clear();
         message.clear();
         source.clear();
-        original.clear();
+        edits = {};
+        copyName.clear();
         script.clear();
     }
     void PreviewCode(const Project& project, const CharacterData& character)
     {
         if (!ImGui::CollapsingHeader("Edit Lua / selected state")) return;
         if (!message.empty()) ImGui::TextWrapped("%s", message.c_str());
-        try { Code(project, rt::CharacterRegistry::ForProject(project.game, character), character); }
+        try
+        {
+            auto registry = rt::CharacterRegistry::ForProject(project.game, character);
+            edits.Apply(registry);
+            Code(project, registry, character);
+        }
         catch (const std::exception& e) { message = e.what(); }
     }
 
     void Draw(const Project& project, BehaviorIndex& index, CharacterData& character,
-              bool& visible, auto&& preview)
+              bool& visible, auto&& preview, const std::filesystem::path& opened = {},
+              const std::string& baseline = {}, std::function<void()> remember = {})
     {
         ImGui::SeparatorText("Behavior Designer   /   State Graph");
         if (ImGui::Button("Back to Character")) visible = false;
@@ -452,16 +483,12 @@ public:
         std::string users = "参照元（保存済み）";
         for (const auto& id : index.users[draft.id]) users += "  " + id;
         ImGui::TextWrapped("%s", users.c_str());
-        ImGui::TextWrapped("Save State Graph は共有先にも反映。Duplicate は編集する個体だけに割り当てます。");
-        if (ImGui::Button("Save State Graph"))
+        const bool shared = std::ranges::any_of(index.users[draft.id], [&](const auto& owner) { return owner != character.id; });
+        if (shared) ImGui::TextWrapped("専用のグラフと Lua を作成し、キャラクターの設定も保存します。");
+        if (ImGui::Button(shared ? "Save Character + Graph + Lua" : "Save Graph + Lua"))
         {
-            const auto file = project.game / "Studio/StateGraphs" / (draft.id + ".json");
-            if (rt::DefinitionJson(rt::ReadDefinition(file)) != saved)
-                throw std::runtime_error("外部変更があります。再読込してください。");
-            index.Validate(project, character, draft);
-            index.Save(project, draft, true);
-            saved = rt::DefinitionJson(draft);
-            message = "Saved " + draft.id;
+            Save(project, index, character, {}, shared ? opened : std::filesystem::path{}, baseline);
+            if (shared && remember) remember();
         }
         ImGui::SameLine();
         if (ImGui::Button("Discard / Reload"))
@@ -479,29 +506,23 @@ public:
             if (discard) Open(rt::ReadDefinition(project.game / "Studio/StateGraphs" / (draft.id + ".json")));
         }
         ImGui::InputText("New ID", &newID);
-        ImGui::BeginDisabled(!ValidId(newID) || index.definitions.contains(newID) || LuaDirty());
-        bool duplicate = ImGui::Button("Duplicate & assign");
+        ImGui::BeginDisabled(!ValidId(newID) || index.definitions.contains(newID));
+        bool duplicate = ImGui::Button("Duplicate & save character");
         ImGui::EndDisabled();
         if (duplicate)
         {
-            auto copy = draft;
-            copy.id = newID;
-            auto c = character;
-            c.stateGraph = newID;
-            index.Validate(project, c, copy);
-            index.Save(project, copy, false);
-            character.stateGraph = copy.id;
-            Open(copy);
-            message = "複製しました。Character の Save で割り当てを保存してください。";
+            Save(project, index, character, newID, opened, baseline);
+            if (remember) remember();
         }
         if (!message.empty()) ImGui::TextWrapped("%s", message.c_str());
-        const auto registry = rt::CharacterRegistry::ForProject(project.game, character);
+        auto registry = rt::CharacterRegistry::ForProject(project.game, character);
+        edits.Apply(registry);
         std::vector<std::string> ids{"Current"};
         for (const auto& [id,c] : index.characters) ids.push_back(id);
         if (testID.empty()) testID = "Current";
         Choose("Test as", testID, ids);
         if (!registry.catalogStatus.empty()) ImGui::TextWrapped("%s", registry.catalogStatus.c_str());
-        ImGui::BeginDisabled(LuaDirty() || registry.offline);
+        ImGui::BeginDisabled(registry.offline);
         bool test = ImGui::Button("Test draft");
         ImGui::EndDisabled();
         if (test)
@@ -512,9 +533,8 @@ public:
         }
         ImGui::SameLine();
         Reference(registry, character);
-        try { index.Validate(project, character, draft); }
+        try { registry.Validate(character, draft); }
         catch (const std::exception& e) { ImGui::TextWrapped("%s", e.what()); }
-        if (LuaDirty()) ImGui::TextWrapped("未保存の Lua: %s  /  元の状態を選び保存または破棄", script.c_str());
         if (graphView) Graph(registry);
         const float width = ImGui::GetContentRegionAvail().x;
         const bool narrow = width < 510.f;

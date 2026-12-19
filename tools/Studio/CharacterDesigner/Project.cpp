@@ -249,6 +249,22 @@ std::string BehaviorDraft::Copy(const Project& project, const std::string& name,
         if (!input) throw std::runtime_error("Cannot read " + spec.script);
         text.assign(std::istreambuf_iterator<char>(input), {});
     }
+    // Older behaviors may start with a local module import. Embed the module in
+    // the copy so editing an existing helper does not change the new character.
+    const std::string call = " = require(\"";
+    const auto end = text.find('\n');
+    const auto line = text.substr(0, end);
+    const auto pos = line.find(call);
+    if (line.starts_with("local ") && pos != std::string::npos && line.ends_with("\")"))
+    {
+        const auto start = pos + call.size();
+        const auto module = line.substr(start, line.size() - start - 2);
+        if (ValidId(module))
+        {
+            const auto body = ReadScript(project.game / "Assets", "Scripts/" + module + ".lua");
+            text.replace(pos, line.size() - pos, " = (function()\n" + body + "\nend)()");
+        }
+    }
     return Add(project, name, std::move(spec), std::move(text));
 }
 
@@ -298,7 +314,7 @@ void BehaviorDraft::Save(const Project& project, CharacterData& actor, rt::State
     Apply(registry);
     const auto& owners = index.users[graph.id];
     const bool foreign = std::ranges::any_of(owners, [&](const auto& id) { return id != data.id; });
-    const bool fork = fresh || foreign || !newGraph.empty();
+    const bool fork = fresh || foreign || !newGraph.empty() || !characterDirectory.empty();
     if (fork)
     {
         const auto base = newGraph.empty() ? data.id : newGraph;

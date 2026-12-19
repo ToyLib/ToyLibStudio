@@ -206,6 +206,10 @@ public:
         if (!pinned.empty()) return;
         actor->Request({op, state, "Preview"});
     }
+    void UpdateDraft(const BehaviorDraft& edits)
+    {
+        for (const auto& [id, spec] : edits.scripts) registry.behaviors[id] = spec;
+    }
     bool Reload()
     {
         try

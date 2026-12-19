@@ -74,9 +74,11 @@ struct CharacterDesigner::Workspace
     std::unique_ptr<RuntimePreview> runtimeTest;
     bool behaviorScreen = false;
     BehaviorDesigner designer;
+    bool newIdle = false;
 
     void OpenBehavior()
     {
+        if (opened.empty() || newIdle) { error = "最初にキャラクターを保存して専用グラフを作成してください。"; return; }
         if (!index.definitions.contains(character.stateGraph)) { error = "Missing " + character.stateGraph; return; }
         error.clear();
         if (!designer.Dirty()) designer.Open(index.definitions.at(character.stateGraph));
@@ -256,6 +258,7 @@ struct CharacterDesigner::Workspace
             Load(Read(file));
             if (!error.empty()) return;
             opened = file;
+            newIdle = false;
             RememberCharacter();
         }
         catch (const std::exception& e) { error = Utf8(file.filename()) + "  " + e.what(); }
@@ -270,11 +273,12 @@ struct CharacterDesigner::Workspace
             throw std::runtime_error("アニメーション付きのモデルを選択してください。");
         auto next = newModel ? CharacterData{} : character;
         next.model = path;
-        if (newModel && !index.definitions.empty())
+        if (newModel && fs::is_regular_file(toy::kit::StudioPaths::StandardRoot(project.game) / "Behaviors/Idle.json"))
         {
             next.role = toy::kit::character::CharacterRole::NPC;
             next.hasCombat = false;
-            next.stateGraph = index.definitions.begin()->first;
+            next.stateGraph = "Idle";
+            next.actions = {"ToyKit.Idle"};
         }
         bool removedRoot = false;
         if (!newModel && !next.appearance.rootBone.empty())
@@ -327,6 +331,7 @@ struct CharacterDesigner::Workspace
         if (newModel)
         {
             opened.clear();
+            newIdle = !character.stateGraph.empty();
             savedJson.clear();
         }
         if (!missing.empty()) status = "クリップ 0 を仮に割り当てました。Animation で確認してください。" + missing;
@@ -403,13 +408,14 @@ struct CharacterDesigner::Workspace
         });
         const bool validMarkers = MarkerPanel::Valid(character.markers);
         const bool missingScript = UsesLua() && !ScriptExists();
-        ImGui::BeginDisabled(!skin->GetMesh() || !validMarkers || missingScript);
+        ImGui::BeginDisabled(!skin->GetMesh() || !validMarkers || missingScript || designer.Dirty());
         ImGui::BeginDisabled(!ValidId(character.id));
         if (toy::editor::FileButton("Save", toy::editor::Action::NextSave)) { saveAs = false; saveId = character.id; ImGui::OpenPopup("Save character"); }
         ImGui::EndDisabled();
         if (toy::editor::FileButton("Save As...")) { saveAs = true; saveId.clear(); ImGui::OpenPopup("Save character"); }
         ImGui::EndDisabled();
         if (toy::editor::FileButton("Refresh")) { error.clear(); Refresh(); }
+        if (designer.Dirty()) ImGui::TextWrapped("Behavior Designer で下書きを保存または破棄してください。");
         if (missingScript)
             ImGui::TextWrapped("Parameters で Assets/Scripts 内の Lua ファイルを選択または作成してください。");
         if (!validMarkers)
@@ -446,6 +452,8 @@ struct CharacterDesigner::Workspace
             });
             if (!valid) ImGui::TextUnformatted("半角英字で始まる有効な ID を入力してください。");
             else ImGui::Text("%s.json を保存します。", saveId.c_str());
+            if (!character.stateGraph.empty() && (newIdle || saveAs || opened.empty()))
+                ImGui::TextWrapped("専用の State Graph を作成し、ゲーム側の Lua も複製します。");
             if (ec) ImGui::TextUnformatted("保存先を確認できません。");
             else if (duplicate || (saveAs && exists)) ImGui::TextUnformatted("既存の ID です。別の ID を指定してください。");
             else if (exists) ImGui::TextUnformatted("上書き前に元のファイルをバックアップします。");
@@ -456,14 +464,32 @@ struct CharacterDesigner::Workspace
                 {
                     auto copy = character;
                     copy.id = saveId;
-                    if (!copy.stateGraph.empty())
+                    const auto assets = project.game / "Assets";
+                    if (exists && !saveAs && !savedJson.empty() &&
+                        toy::kit::character::CharacterJson(Read(file)) != savedJson)
+                        throw std::runtime_error("キャラクターが外部で変更されています。再読込してください。");
+                    if (newIdle)
                     {
-                        index.Refresh(project);
-                        if (!index.definitions.contains(copy.stateGraph)) throw std::runtime_error("Missing " + copy.stateGraph);
-                        index.Validate(project, copy, index.definitions.at(copy.stateGraph));
+                        rt::StateGraph graph{saveId, "Idle", {{"Idle", "ToyKit.Preset.Idle", {}, {}, "Lua"}}, {}};
+                        BehaviorDraft{}.Save(project, copy, graph, {}, {}, directory, exists);
                     }
-                    toy::kit::character::SaveCharacter(directory, copy, exists, project.game / "Assets");
-                    character.id = saveId;
+                    else if (!copy.stateGraph.empty())
+                    {
+                        const auto& graph = index.definitions.at(copy.stateGraph);
+                        const auto& users = index.users[copy.stateGraph];
+                        const bool assignedElsewhere = std::ranges::any_of(users, [&](const auto& id) { return id != saveId; });
+                        if (saveAs || opened.empty() || assignedElsewhere)
+                            BehaviorDraft{}.Save(project, copy, graph, rt::DefinitionJson(graph), {}, directory, exists);
+                        else
+                        {
+                            index.Validate(project, copy, graph);
+                            toy::kit::character::SaveCharacter(directory, copy, exists, assets);
+                        }
+                    }
+                    else toy::kit::character::SaveCharacter(directory, copy, exists, assets);
+                    character = copy;
+                    newIdle = false;
+                    designer = {};
                     opened = file;
                     RememberCharacter();
                     error.clear();
@@ -914,7 +940,8 @@ struct CharacterDesigner::Workspace
         {
             const auto& other = index.characters.empty() ? data : index.characters.begin()->second;
             app.GetRenderer()->WaitIdle();
-            runtimeTest = std::make_unique<RuntimePreview>(app, project, data, definition, other, targetPosition, action, actionLab);
+            runtimeTest = std::make_unique<RuntimePreview>(app, project, data, definition, other, targetPosition, action, actionLab,
+                behaviorScreen ? &designer.Edits() : nullptr);
             skin->SetVisible(false);
             error.clear();
         }
@@ -929,10 +956,21 @@ struct CharacterDesigner::Workspace
         if (ImGui::BeginCombo("State Graph", c.stateGraph.c_str()))
         {
             for (const auto& [id, d] : index.definitions)
-                if (ImGui::Selectable(id.c_str(), id == c.stateGraph)) c.stateGraph = id;
+                if (ImGui::Selectable(id.c_str(), !newIdle && id == c.stateGraph))
+                {
+                    c.stateGraph = id;
+                    newIdle = false;
+                }
             ImGui::EndCombo();
         }
         ImGui::EndDisabled();
+        if (newIdle)
+        {
+            ImGui::TextWrapped("保存時に Idle プリセットを使う専用グラフを作成します。");
+            return;
+        }
+        if (std::ranges::any_of(index.users[c.stateGraph], [&](const auto& id) { return id != c.id; }))
+            ImGui::TextWrapped("他のキャラクターが使用中のため、保存時にグラフと Lua を複製します。");
         if (!index.definitions.contains(c.stateGraph)) { ImGui::TextWrapped("Missing: %s", c.stateGraph.c_str()); return; }
         const auto& d = index.definitions.at(c.stateGraph);
         if (ImGui::Button("Open Behavior Designer")) OpenBehavior();
@@ -1438,7 +1476,11 @@ struct CharacterDesigner::Workspace
                 else
                 {
                     runtimeTest->Controls(testTop);
-                    if (behaviorScreen) designer.PreviewCode(project, character);
+                    if (behaviorScreen)
+                    {
+                        designer.PreviewCode(project, character);
+                        runtimeTest->UpdateDraft(designer.Edits());
+                    }
                 }
                 ImGui::End();
                 return;
@@ -1449,7 +1491,8 @@ struct CharacterDesigner::Workspace
                 try
                 {
                     designer.Draw(project, index, character, behaviorScreen,
-                        [this](const auto& c, const auto& d) { StartRuntime(c, d); });
+                        [this](const auto& c, const auto& d) { StartRuntime(c, d); },
+                        opened, savedJson, [this] { RememberCharacter(); });
                 }
                 catch (const std::exception& e) { error = e.what(); }
                 ImGui::End();
@@ -1469,7 +1512,7 @@ struct CharacterDesigner::Workspace
             {
                 if (ImGui::Button(designer.Dirty() ? "Behavior Designer *" : "Behavior Designer")) OpenBehavior();
                 ImGui::SameLine();
-                if (ImGui::Button("Test Character") && index.definitions.contains(character.stateGraph))
+                if (ImGui::Button("Test Character") && !newIdle && index.definitions.contains(character.stateGraph))
                     StartRuntime(character, index.definitions.at(character.stateGraph));
                 for (const auto& issue : index.issues) ImGui::TextWrapped("%s", issue.c_str());
             }
