@@ -215,6 +215,12 @@ class BehaviorDesigner
             ImGui::SeparatorText(id.c_str());
             ImGui::Text("%s   %s   %s", action.description.c_str(), equipped ? "装備済" : "未装備",
                         declared ? "宣言済" : "未宣言");
+            ImGui::TextDisabled("%s   Priority %d", action.Ongoing() ? "Ongoing" : "Instant", action.policy.priority);
+            for (const auto& channel : action.policy.channels) ImGui::BulletText("%s", channel.c_str());
+            if (action.Ongoing())
+                ImGui::TextWrapped("%s / %s / %s", action.policy.interruptible ? "中断可" : "中断不可",
+                    action.policy.resumeOnPop ? "Pop で再開" : "Push で終了",
+                    action.policy.cancelOnDamage ? "被弾で中止" : "被弾時も継続");
             if (!action.service.empty()) ImGui::TextDisabled("Requires %s", action.service.c_str());
             std::string code = "ctx:request(\"" + id + "\"" + (action.requiresInput ? ", input)" : action.walkOffset ? ", {x=2, z=0, speed=2})" : ")");
             if (ImGui::SmallButton("Copy")) ImGui::SetClipboardText(code.c_str());

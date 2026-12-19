@@ -1,6 +1,7 @@
 #pragma once
 #include "Project.h"
 #include "StateGraphView.h"
+#include "ActionInspector.h"
 #include "PreviewPlayback.h"
 #include "Camera/CameraManager.h"
 
@@ -15,6 +16,7 @@ class RuntimePreview final : public PreviewPlayback
     toy::kit::LuaLog console;
     bool autoAgent = true;
     std::string pinned;
+    ActionLab lab;
     std::unique_ptr<rt::CharacterRuntime> actor;
     std::string single, previousState;
     bool stepped = false, present = true;
@@ -27,8 +29,8 @@ class RuntimePreview final : public PreviewPlayback
     int operation = 0;
 public:
     std::string lastAction;
-    RuntimePreview(toy::Application& app, const Project& project, const CharacterData& c,
-                   rt::StateGraph draft, const CharacterData& other, Vector3 position, std::string action = {})
+    RuntimePreview(toy::Application& app, const Project& project, CharacterData c,
+                   rt::StateGraph draft, const CharacterData& other, Vector3 position, std::string action = {}, bool actionLab = false)
         : cameras(*app.GetCameraManager()), previous(cameras.ActiveHandle()), single(std::move(action))
     {
         using namespace toy::kit::character;
@@ -36,7 +38,8 @@ public:
         target = std::make_unique<toy::kit::Character>(&app, MakeNPCDesc(other));
         target->SetPosition(position);
         target->PlayAnimation(other.role == CharacterRole::Player ? other.player.motions.idle : other.motions.idle);
-        if (!single.empty())
+        if (actionLab) lab.Install(c, registry, draft);
+        else if (!single.empty())
         {
             struct Trial final : rt::Behavior
             {
@@ -153,6 +156,9 @@ public:
             return false;
         }
     }
+    void QueueSample(std::string id) { lab.pending.push_back(std::move(id)); }
+    const rt::ActionController& Actions() const { return actor->Actions(); }
+
     void Controls(bool& top)
     {
         DrawPlayback(nullptr);
@@ -164,6 +170,7 @@ public:
         ImGui::TextWrapped("Action   %s", lastAction.empty() ? "-" : lastAction.c_str());
         if (auto error = actor->GetBehavior()->Diagnostic(); !error.empty())
             ImGui::TextWrapped("%s", error.c_str());
+        lab.Draw(Actions());
         if (ImGui::TreeNode("Recent actions"))
         {
             for (auto i = actions.rbegin(); i != actions.rend(); ++i) ImGui::TextUnformatted(i->c_str());
@@ -178,7 +185,7 @@ public:
         }
         if (hasScripts && ImGui::Button("Reload Lua")) Reload();
         if (!reloadStatus.empty()) ImGui::TextWrapped("%s", reloadStatus.c_str());
-        if (!single.empty()) return;
+        if (lab.enabled || !single.empty()) return;
         if (hasScripts && ImGui::CollapsingHeader("Lua Inspector"))
         {
             ImGui::SeparatorText("self");

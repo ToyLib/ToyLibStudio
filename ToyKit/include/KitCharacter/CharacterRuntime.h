@@ -132,6 +132,8 @@ struct ActionSpec
     std::function<std::unique_ptr<ActionInstance>()> create{};
     // Side-effect-free preflight, checked before acquiring any channel.
     std::function<bool(const Character&, const ActionRequest&)> canStart{};
+    bool catalogOngoing = false;
+    bool Ongoing() const { return bool(create) || catalogOngoing; }
     bool Executable() const { return bool(handler) || bool(create); }
 };
 

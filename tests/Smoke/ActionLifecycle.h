@@ -145,6 +145,8 @@ inline void CheckStates(toy::Application& app, character::CharacterData data,
     }, "Scripts/Channel.lua"};
     rt::StateGraph graph{data.stateGraph, "Cast",
         {{"Cast", "Test.Caster", {}, {}, language}, {"Event", "ToyKit.Idle", {}, {}}}, {}};
+    graph.transitions.push_back({"*", "Event", "Test.Defeated", rt::Operation::Reset});
+    registry.conditions["Test.Defeated"] = [](const rt::Observation& info) { return info.body.IsDefeated(); };
     rt::CharacterRuntime actor(&app, data, {}, nullptr, registry, &graph);
     auto& actions = actor.Actions();
     auto transition = [&](rt::Operation op, const char* state) {
@@ -183,6 +185,7 @@ inline void CheckStates(toy::Application& app, character::CharacterData data,
     actor.GetBody().TakeDamage(10);
     CHECK(actions.Active().empty() && actions.History().back().reason == "Death");
     actor.Update(1);
+    CHECK(actor.Machine().Current() == "Event" && actor.Machine().Depth() == 1);
     CHECK(counts.shots == 1 && counts.ends == counts.starts);
 
     registry.actions.at("Test.Cast").policy.resumeOnPop = false;
@@ -196,5 +199,55 @@ inline void CheckStates(toy::Application& app, character::CharacterData data,
     normal.Update(.125f);
     CHECK(normal.Actions().History().back().reason == "Exit");
     CHECK(counts.ends == counts.starts);
+}
+
+inline void CheckCombo(toy::Application& app, character::CharacterData data,
+                       const std::filesystem::path& assets, const std::string& language)
+{
+    struct Combat final : rt::Behavior
+    {
+        void Lifecycle(rt::BehaviorContext& ctx, rt::Phase phase) override
+        {
+            if (phase != rt::Phase::Enter) return;
+            for (auto id : {"Test.Cast","Test.Stride","Test.Slash","Test.Cast"}) ctx.Request(id);
+        }
+    };
+    struct Failure final : rt::ActionInstance
+    {
+        Status Update(Character&, float) override { throw std::runtime_error("probe"); }
+    };
+    Counters cast, stride, slash;
+    rt::CharacterRegistry registry;
+    registry.assets = assets;
+    registry.RegisterAction(Spell(cast));
+    auto moving = Spell(stride, "Test.Stride");
+    moving.policy.channels = {"Movement"};
+    registry.RegisterAction(moving);
+    auto attack = Spell(slash, "Test.Slash");
+    attack.policy.priority = 2;
+    registry.RegisterAction(attack);
+    std::vector<rt::ActionResult> results;
+    registry.onResult = [&](const auto&, auto result, const char*) { results.push_back(result); };
+    data.actions = {"Test.Cast","Test.Stride","Test.Slash"};
+    registry.behaviors["Test.Combat"] = {data.actions, [](const auto&) {
+        return std::make_unique<Combat>();
+    }, "Scripts/Combo.lua"};
+    rt::StateGraph graph{data.stateGraph, "Battle", {{"Battle","Test.Combat",{}, {},language}}, {}};
+    rt::CharacterRuntime actor(&app, data, {}, nullptr, registry, &graph);
+    CHECK(results.size() == 4 && results.back() == rt::ActionResult::Rejected);
+    CHECK(actor.Actions().Active().size() == 2 && actor.Actions().History().size() == 1);
+    CHECK(actor.Actions().History().back().reason == "Preempted");
+    actor.Update(.25f);
+    actor.Update(.25f);
+    actor.Update(.5f);
+    CHECK(cast.starts == 1 && cast.shots == 0 && cast.ends == 1);
+    CHECK(stride.shots == 1 && slash.shots == 1 && actor.Actions().Active().empty());
+    CHECK(actor.GetBehavior()->Diagnostic().empty());
+    registry.actions.at("Test.Slash").create = [] { return std::make_unique<Failure>(); };
+    rt::CharacterRuntime failed(&app, data, {}, nullptr, registry, &graph);
+    failed.Update(.125f);
+    CHECK(failed.Actions().History().back().status == Status::Failed);
+    failed.Stop();
+    CHECK(failed.Actions().History().back().reason == "Stop");
 }
 }

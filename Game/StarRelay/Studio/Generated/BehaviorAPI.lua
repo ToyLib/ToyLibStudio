@@ -37,7 +37,7 @@ function Context:param(key) end
 ---@return ActionId[]
 function Context:actions() end
 ---@param id ActionId
----@return {description:string,requiresInput:boolean}?
+---@return {description:string,requiresInput:boolean,ongoing:boolean,channels:string[],priority:integer}?
 function Context:describe(id) end
 
 ---@class StateBehavior

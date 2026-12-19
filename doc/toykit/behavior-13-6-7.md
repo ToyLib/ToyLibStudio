@@ -20,7 +20,7 @@ StarRelay の Master を題材にする。既定の Receptionist はそのまま
 
 グラフ座標とデバッグ設定はゲームデータに保存しない。自動配置を使う。API 情報は 13.5 の登録から取得し、未リンク時の制約を維持する。self は Lua コードを呼ばずに基本値だけを読み、表示量とログ件数を制限する。シーン依存の効果は本編に任せる。
 
-## 13.7　複数フレームにまたがる Action（設計のみ）
+## 13.7　複数フレームにまたがる Action（実装済み）
 
 Agent が状態を選び、Behavior が要求し、ActionController が個体別の実行中 Action を管理する。State を攻撃モーションごとに増やさない。まずテスト専用の斬撃・詠唱で検証し、OniTaiji の実装は Phase 14 で移す。
 
@@ -33,3 +33,53 @@ Agent が状態を選び、Behavior が要求し、ActionController が個体別
 | 13.7.4 | Designer に実行中のチャネル、進捗、中断理由と履歴を表示。シーン依存は Ingame の検討対象 | 斬撃中の移動、被弾による取消、同時要求、死亡、再読込を両言語で比較 |
 
 更新は遷移適用、Behavior の Tick、実行中 Action の時間更新、終了結果の確定の順。入力からの要求も同じ受付経路を通し、1 シミュレーションステップに一度だけ時間を進める。結果は次の Behavior 更新から参照できる。再読込時は新しいスクリプトの検証後に旧所有分を終了し、検証失敗時は実行中の動作を維持する。
+
+### 実装と使い方
+
+[ActionController](../../ToyKit/src/KitCharacter/ActionController.cpp) ｜ [C++ API](../../ToyKit/include/KitCharacter/CharacterRuntime.h) ｜ [テスト実装](../../tests/Smoke/ActionLifecycle.h) ｜ [Designer での確認](designers/character.md)
+
+既存の瞬間 Action は handler を使う。継続型は create で新しい ActionInstance を返す。両方の同時指定は登録エラー。次は独立したタイマーの例。
+
+```cpp
+struct Charge final : runtime::ActionInstance
+{
+    float elapsed = 0;
+    runtime::ActionStatus Update(Character&, float dt) override
+    {
+        elapsed += dt;
+        return elapsed >= 0.5f ? runtime::ActionStatus::Completed : runtime::ActionStatus::Running;
+    }
+};
+
+runtime::ActionSpec spec{"Game.Charge", "詠唱", {}};
+spec.policy.channels = {"UpperBody"};
+spec.policy.duration = 0.5f;
+spec.policy.cancelOnDamage = true;
+spec.create = [] { return std::make_unique<Charge>(); };
+registry.RegisterAction(std::move(spec));
+```
+
+- canStart は副作用を持たない事前判定。チャネル検査の後、既存 Action を中断する前に呼ぶ。受付拒否時にはコストを消費しない。duration は表示用の目安。終了は Update の戻り値で確定する。Start / Update の例外は Failed として記録する。
+- Finish は終了ごとに一度呼ばれる。戻り値を空文字にすれば後続なし。宣言済みの Action ID を返すと次の更新で所有 State の Context から要求する。状態を離れた場合は破棄する。終了処理内の直接の再入要求は拒否する。
+- チャネルは継続中だけ占有する。中断可能な既存 Action より新しい要求の優先度が高いときに交代する。interruptible は優先度による交代の可否であり、所有者の明示取消や死亡による強制終了には適用しない。resumeOnPop の場合、休止中は占有と時間更新を止める。
+- C++ は ctx.Start(id) の result と handle を取得し、ctx.Inspect(handle) と ctx.Cancel(handle) を使う。結果だけが必要なら従来の ctx.Request(id) でよい。ハンドルはプロセス内で個別に採番し、保存しない。受付拒否と瞬間 Action のハンドルは C++ では 0、Lua では nil。
+- Lua は処理中の State ごとに self にハンドルを保持できる。照会は所有する個体と State に限定し、終了履歴は個体ごとに直近 64 件を残す。期限切れや別の所有者は Unknown を返す。
+
+```lua
+local M = {}
+function M:onEnter(ctx)
+    local result, handle = ctx:request("Game.Charge")
+    self.charge = handle
+end
+function M:onTick(ctx, dt)
+    if not self.charge then return end
+    local status, elapsed, reason = ctx:status(self.charge)
+    if status ~= "Running" and status ~= "Suspended" then
+        print(status, elapsed, reason)
+        self.charge = nil
+    end
+end
+return M
+```
+
+途中取消は ctx:cancel(self.charge) を呼ぶ。スクリプトの入替は検証を先に行い、成功時に旧状態の継続 Action を終了する。テストでは発射回数をカウンタで確認する。弾の生成・残存、MP や攻撃判定への接続は Phase 14 で各ゲームの実装に合わせる。

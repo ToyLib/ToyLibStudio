@@ -63,8 +63,13 @@ CharacterRegistry CharacterRegistry::ForProject(const std::filesystem::path& gam
                 {
                     std::string id = a.at("id");
                     if (id.starts_with("ToyKit.")) continue;
-                    copy.actions.emplace(id, ActionSpec{id, a.at("description"), {}, a.at("playerOnly"),
-                                                        a.at("requiresInput"), a.at("service"), a.value("walkOffset", false)});
+                    ActionSpec spec{id, a.at("description"), {}, a.at("playerOnly"), a.at("requiresInput"),
+                                    a.at("service"), a.value("walkOffset", false)};
+                    spec.catalogOngoing = a.value("ongoing", false);
+                    if (a.contains("channels"))
+                        spec.policy = {a.at("channels").get<std::set<std::string>>(), a.at("priority"),
+                                       a.at("interruptible"), a.at("resumeOnPop"), a.at("cancelOnDamage"), a.at("duration")};
+                    copy.actions.emplace(id, std::move(spec));
                 }
                 for (const auto& b : json.at("behaviors"))
                 {
@@ -236,7 +241,11 @@ std::string CharacterRegistry::Metadata(const std::string& game) const
              {"conditions", Json::array()}, {"hooks", {"onEnter","onSuspend","onResume","onExit","onInput","onTick"}}};
     for (const auto& [id, spec] : actions)
         out["actions"].push_back({{"id", id}, {"description", spec.description}, {"playerOnly", spec.playerOnly},
-            {"requiresInput", spec.requiresInput}, {"walkOffset", spec.walkOffset}, {"service", spec.service}, {"provider", id.substr(0, id.find('.'))}});
+            {"requiresInput", spec.requiresInput}, {"walkOffset", spec.walkOffset}, {"service", spec.service},
+            {"provider", id.substr(0, id.find('.'))}, {"ongoing", spec.Ongoing()}, {"channels", spec.policy.channels},
+            {"priority", spec.policy.priority}, {"interruptible", spec.policy.interruptible},
+            {"resumeOnPop", spec.policy.resumeOnPop}, {"cancelOnDamage", spec.policy.cancelOnDamage},
+            {"duration", spec.policy.duration}});
     for (const auto& [id, spec] : behaviors)
         out["behaviors"].push_back({{"id", id}, {"requiredActions", spec.requiredActions}, {"defaults", spec.defaults}});
     for (const auto& [id, condition] : conditions) out["conditions"].push_back(id);
@@ -278,7 +287,7 @@ function Context:param(key) end
 ---@return ActionId[]
 function Context:actions() end
 ---@param id ActionId
----@return {description:string,requiresInput:boolean}?
+---@return {description:string,requiresInput:boolean,ongoing:boolean,channels:string[],priority:integer}?
 function Context:describe(id) end
 
 ---@class StateBehavior

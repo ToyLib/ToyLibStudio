@@ -114,6 +114,18 @@ class LuaStateBehavior final : public Behavior
         lua_setfield(L, -2, "description");
         lua_pushboolean(L, spec.requiresInput);
         lua_setfield(L, -2, "requiresInput");
+        lua_pushboolean(L, spec.Ongoing());
+        lua_setfield(L, -2, "ongoing");
+        lua_pushinteger(L, spec.policy.priority);
+        lua_setfield(L, -2, "priority");
+        lua_newtable(L);
+        int index = 0;
+        for (const auto& channel : spec.policy.channels)
+        {
+            lua_pushstring(L, channel.c_str());
+            lua_rawseti(L, -2, ++index);
+        }
+        lua_setfield(L, -2, "channels");
         return 1;
     }
     static void Register(lua_State* L, const char* type, const luaL_Reg* methods)

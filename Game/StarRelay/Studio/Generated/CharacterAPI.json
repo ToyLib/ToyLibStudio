@@ -1,56 +1,104 @@
 {
   "actions": [
     {
+      "cancelOnDamage": false,
+      "channels": [],
       "description": "磁石と無敵を発動する",
+      "duration": 0.0,
       "id": "StarRelay.Magnet",
+      "interruptible": true,
+      "ongoing": false,
       "playerOnly": true,
+      "priority": 0,
       "provider": "StarRelay",
       "requiresInput": false,
+      "resumeOnPop": false,
       "service": "StarRelay.Pulse",
       "walkOffset": false
     },
     {
+      "cancelOnDamage": false,
+      "channels": [],
       "description": "対象の方向を向く",
+      "duration": 0.0,
       "id": "ToyKit.FaceTarget",
+      "interruptible": true,
+      "ongoing": false,
       "playerOnly": false,
+      "priority": 0,
       "provider": "ToyKit",
       "requiresInput": false,
+      "resumeOnPop": false,
       "service": "",
       "walkOffset": false
     },
     {
+      "cancelOnDamage": false,
+      "channels": [],
       "description": "待機モーションを再生する",
+      "duration": 0.0,
       "id": "ToyKit.Idle",
+      "interruptible": true,
+      "ongoing": false,
       "playerOnly": false,
+      "priority": 0,
       "provider": "ToyKit",
       "requiresInput": false,
+      "resumeOnPop": false,
       "service": "",
       "walkOffset": false
     },
     {
+      "cancelOnDamage": false,
+      "channels": [
+        "Movement"
+      ],
       "description": "ジャンプする",
+      "duration": 0.0,
       "id": "ToyKit.Jump",
+      "interruptible": true,
+      "ongoing": false,
       "playerOnly": true,
+      "priority": 0,
       "provider": "ToyKit",
       "requiresInput": false,
+      "resumeOnPop": false,
       "service": "",
       "walkOffset": false
     },
     {
+      "cancelOnDamage": false,
+      "channels": [
+        "Movement"
+      ],
       "description": "入力で移動する",
+      "duration": 0.0,
       "id": "ToyKit.Move",
+      "interruptible": true,
+      "ongoing": false,
       "playerOnly": true,
+      "priority": 0,
       "provider": "ToyKit",
       "requiresInput": true,
+      "resumeOnPop": false,
       "service": "",
       "walkOffset": false
     },
     {
+      "cancelOnDamage": false,
+      "channels": [
+        "Movement"
+      ],
       "description": "配置位置からの相対座標へ歩く (Tick)",
+      "duration": 0.0,
       "id": "ToyKit.WalkToOffset",
+      "interruptible": true,
+      "ongoing": false,
       "playerOnly": false,
+      "priority": 0,
       "provider": "ToyKit",
       "requiresInput": false,
+      "resumeOnPop": false,
       "service": "",
       "walkOffset": true
     }

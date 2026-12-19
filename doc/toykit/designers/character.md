@@ -44,6 +44,16 @@ Receptionist を複製する。States の State ID に Patrol を入力して Ad
 
 Lua タブで `ctx:request("` と入力すると候補が表示される。選択すると入力や歩行の引数も挿入する。Insert hook は末尾でテーブルを返す標準の雛形に未定義のコールバックを追加する。Unknown Action と Go to error で該当行へ移動する。動的に生成する ID は実行時に確認する。
 
+### Action Lab と継続 Action の確認（Phase 13.7）
+
+StarRelay の Master または Toby を開き、**Parameters → Actions → Action Lab** を選ぶ。試行用のキャラクターにだけタイマーを登録する。保存済みの Action、State Graph、ゲームの MP や演出には影響しない。
+
+1. **Pause** して Cast と Stride を押す。次の **Step** で UpperBody と Movement が同時に動き出す。Ongoing Actions に所有状態、チャネル、優先度、経過時間を表示する。進捗バーは登録された目安の秒数がある場合だけ表示する。
+2. Slash を押して Step。優先度の高い Slash が Cast を中断する。Stride の経過時間は維持される。Action history に Cast の Cancelled と理由 Preempted が残る。
+3. Slash 中に Cast を要求して Step。Recent actions で channel busy を確認する。Lab の Cancel ボタンは次の更新で対象ハンドルを取り消す。再生を再開すると残ったタイマーは完了する。
+
+通常のプレビューでも継続 Action を登録した場合は同じ履歴が表示される。StarRelay の通常の移動・ジャンプ・磁石は瞬間要求のまま。実際の詠唱・剣攻撃やシーン依存の効果は Lab の対象外。[登録と寿命の仕様](../behavior-13-6-7.md) も参照。
+
 ## 既存のキャラクターを編集する
 
 1. パネル上部の **編集中** の一覧で ID と表示名を見てキャラクターを選ぶ。一覧には `Studio/Characters` 以下の `.json` が並ぶ。外部で追加したファイルは **Refresh** で一覧を更新して選ぶ。未保存の変更があれば切り替え前に確認が出る。

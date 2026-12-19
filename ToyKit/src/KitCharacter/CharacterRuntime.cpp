@@ -217,11 +217,9 @@ const Behavior* CharacterRuntime::GetBehavior() const { return machine.Depth() ?
 void CharacterRuntime::Advance(float dt, bool runAgent)
 {
     if (!machine.Depth() || dt <= 0) return;
-    if (!body.IsActive() || body.IsDefeated())
-    {
-        controller.Stop(body, body.IsDefeated() ? "Death" : "Inactive");
-        return;
-    }
+    if (!body.IsActive()) { controller.Stop(body, "Inactive"); return; }
+    // A lethal hit ends the actions but must not suppress the Agent's death Reset.
+    if (body.IsDefeated()) controller.Stop(body, "Death");
     std::optional<Transition> request;
     if (runAgent)
     {
@@ -231,12 +229,14 @@ void CharacterRuntime::Advance(float dt, bool runAgent)
     }
     if (pending && (!request || request->operation != Operation::Reset)) request = std::move(pending);
     pending.reset();
+    if (body.IsDefeated() && (!request || request->operation != Operation::Reset)) return;
     if (request)
     {
         exitReason = request->operation == Operation::Reset ? "Reset" : "Exit";
         reason = machine.Apply(*request) ? request->reason : "Transition rejected: " + request->reason;
         exitReason = "Exit";
     }
+    if (body.IsDefeated()) return;
     controller.Flush(context);
     context.dt = dt;
     GetBehavior()->Tick(context, dt);

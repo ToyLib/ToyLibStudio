@@ -60,7 +60,36 @@ void CheckDesignerRuntime(toy::Application& app)
     SaveScript(game.game / "Assets", "Scripts/Channel.lua",
         R"(return {onEnter=function(self,ctx) self.handle=select(2,ctx:request("Test.Cast")) end})", nullptr);
     for (auto language : {"C++","Lua"}) action_tests::CheckStates(app, toby, game.game / "Assets", language);
+    SaveScript(game.game / "Assets", "Scripts/Combo.lua", R"(
+        return {onEnter=function(self, ctx)
+            ctx:request("Test.Cast")
+            ctx:request("Test.Stride")
+            ctx:request("Test.Slash")
+            ctx:request("Test.Cast")
+        end}
+    )", nullptr);
+    for (auto language : {"C++","Lua"}) action_tests::CheckCombo(app, toby, game.game / "Assets", language);
     const auto d = index.definitions.at("Receptionist");
+    {
+        RuntimePreview lab(app, game, master, d, toby, Vector3(8,0,0), {}, true);
+        lab.SetPaused(true);
+        lab.QueueSample("Preview.Cast");
+        lab.QueueSample("Preview.Stride");
+        lab.Update(1);
+        CHECK(lab.Actions().Active().empty());
+        lab.Step();
+        lab.Update(1);
+        CHECK(lab.Actions().Active().size() == 2);
+        CHECK(lab.Actions().Active().begin()->second.run.elapsed == toy::SimulationStepSeconds);
+        lab.QueueSample("Preview.Slash");
+        lab.Step();
+        lab.Update(1);
+        CHECK(lab.Actions().Active().size() == 2);
+        CHECK(lab.Actions().History().back().reason == "Preempted");
+        lab.SetPaused(false);
+        for (int i = 0; i < 250; ++i) lab.Update(.02f);
+        CHECK(lab.Actions().Active().empty() && lab.Actions().History().size() == 3);
+    }
     {
         auto npc = master;
         npc.stateGraph = "ReceptionistPatrol";
@@ -260,6 +289,23 @@ void CheckDesignerRuntime(toy::Application& app)
             CHECK(ImGui::GetDrawData()->TotalVtxCount > 0);
         }
         CHECK(requested && !visible);
+        {
+            RuntimePreview lab(app, game, master, d, toby, Vector3(8,0,0), {}, true);
+            for (int frame = 0; frame < 5; ++frame)
+            {
+                ImGui::NewFrame();
+                ImGui::SetNextWindowSize({800,1000});
+                ImGui::Begin("Channel inspector");
+                lab.Controls(top);
+                if (frame == 0) ImGui::ActivateItemByID(ImGui::GetID("Cast"));
+                if (frame == 2) ImGui::ActivateItemByID(ImGui::GetID("Slash"));
+                ImGui::End();
+                ImGui::Render();
+                lab.Update(.1f);
+            }
+            CHECK(lab.Actions().History().size() == 1 && lab.Actions().History().back().id == "Preview.Cast");
+            CHECK(lab.Actions().Active().begin()->second.run.id == "Preview.Slash");
+        }
         ImGui::DestroyContext(ui);
         ImGui::SetCurrentContext(old);
     }

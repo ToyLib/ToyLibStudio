@@ -907,13 +907,13 @@ struct CharacterDesigner::Workspace
         return changed;
     }
 
-    void StartRuntime(const CharacterData& data, const rt::StateGraph& definition, std::string action = {})
+    void StartRuntime(const CharacterData& data, const rt::StateGraph& definition, std::string action = {}, bool actionLab = false)
     {
         try
         {
             const auto& other = index.characters.empty() ? data : index.characters.begin()->second;
             app.GetRenderer()->WaitIdle();
-            runtimeTest = std::make_unique<RuntimePreview>(app, project, data, definition, other, targetPosition, action);
+            runtimeTest = std::make_unique<RuntimePreview>(app, project, data, definition, other, targetPosition, action, actionLab);
             skin->SetVisible(false);
             error.clear();
         }
@@ -936,6 +936,11 @@ struct CharacterDesigner::Workspace
         const auto& d = index.definitions.at(c.stateGraph);
         if (ImGui::Button("Open Behavior Designer")) OpenBehavior();
         ImGui::SeparatorText("Actions");
+        ImGui::BeginDisabled(registry.offline);
+        if (ImGui::Button("Action Lab")) StartRuntime(c, d, {}, true);
+        ImGui::EndDisabled();
+        ImGui::SameLine();
+        ImGui::TextDisabled("継続・競合の単体テスト");
         std::set<std::string> names(c.actions.begin(), c.actions.end());
         for (const auto& [id, spec] : registry.actions)
             if (!spec.playerOnly || c.role == toy::kit::character::CharacterRole::Player) names.insert(id);
