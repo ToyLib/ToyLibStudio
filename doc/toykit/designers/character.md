@@ -51,7 +51,15 @@ States で対象を選び、右ペインの **C++** または **Lua** から実�
 
 新しい振る舞いは **Lua → New Lua Behavior** で Name と Required Actions を選び **Create and assign to selected state** を押す。この段階ではメモリ上の下書きになる。必要な Action は Character Designer でも装備する。右ペインで編集し、**Save Graph + Lua** で保存する。再ビルドは不要。
 
-[生成ファイルと更新手順](../../../Game/StarRelay/README.md)も参照。未リンク時はゲームの C++ 実装を実行できない。ゲーム固有のサービスを使う Action は本編で確認する。
+[生成ファイルと更新手順](../../../Game/StarRelay/README.md)も参照。ゲーム固有のサービスを使う Action は本編で確認する。
+
+### 保存結果とプレビューの確認
+
+1. 元のキャラクターを残したい場合は先に **Save As** で複製する。Behavior Designer で編集し **Test draft** で試す。テスト終了後にグラフと Lua を保存する。Character Designer 側で Action や能力値も変更した場合は **Back to Character → Save** で保存する。
+2. **Test Character** は保存済みのグラフを使う。別作品に切り替えてから戻り、同じキャラクターを開く。再起動後も State、設定値、Lua が一致することを確認する。例として両作品の Master は同じキャラクター ID だが、OniTaiji の初期状態は Roam、StarRelay は Waiting。
+3. ゲーム未リンクの表示があっても、Kit の実装だけで動くグラフは試せる。**プレビュー不可** の横に Behavior、Condition、Action のいずれかと ID が出たら、その実装をリンクしたビルドで確認する。使っていない State の遷移や装備中の Action も生成時に検査する。未リンク時は Action Lab と単体試行を利用できない。
+
+[統合テストと依存ファイル一覧](../behavior-designer-redesign.md#1456-統合検証) も参照。
 
 ### Master で巡回を試す（Phase 13.6）
 

@@ -1,6 +1,6 @@
 # Phase 14.5　Behavior Designer 再設計案
 
-14.5.0〜14.5.5 を実装済み。[4種の操作例](designers/character.md#プリセットを試す)を参照。OniTaiji はキャラクター単位の定義へ移行済み。[ロードマップ](behavior-roadmap.md) の Phase 15 までに残りの移行を進める。Player の Lua 移行とは独立に進められる。
+14.5.0〜14.5.6 を実装済み。[プリセットの操作例](designers/character.md#プリセットを試す)を参照。OniTaiji はキャラクター単位の定義へ移行済み。[ロードマップ](behavior-roadmap.md) の Phase 15 までに残りの移行を進める。Player の Lua 移行とは独立に進められる。
 
 ## 目標と編集の流れ
 
@@ -113,3 +113,38 @@ Ninja の例では停止 2 m、開始 4 m、索敵再開 4 m、離脱 20 m。停
 - Dino と Orc は旧 Guard と同じく毎フレーム待機を要求する Lua 版 Idle。Cactoro の Wander は半径 4 m、待機 1〜2 秒、移動 2〜3 秒。Ninja は Follow 側で追従開始 4 m と停止 2 m、Character 側で合流 4 m と離脱 20 m を設定する。
 - 次点候補から ReturnHome を採用した。敵4種の帰還処理は同じ Action だけを要求するため。到着後の遷移先は各グラフで指定する。
 - WatchTarget は Master の経路優先と注視の切替、Flee は Noriko の振り返りや Bunny の警戒・帰還を単独では表現できないため保留。各キャラクターの Roam を独立した Lua として維持する。
+
+## 14.5.6 統合検証
+
+macOS の Debug 構成で、独立した CMake ビルド先と Xcode の DerivedData を使って確認した。CTest は 36 件。OpenGL・Vulkan とも GameplaySmoke、StarRelaySmoke、キャラクターの保存と再起動を確認した。OpenGL テストは垂直同期を無効にする。通常の Studio 設定には影響しない。
+
+[保存テスト](../../tests/Smoke/CharacterWorkflow.cpp) は一時コピー上で両作品の Master から同名の TrialPreset を作成する。Kit の Idle と、Wander を複製した専用 Lua を使う。半径は OniTaiji が 5 m、StarRelay が 9 m。別プロセスで開き直し、OniTaiji → StarRelay → OniTaiji の順で実行中の Lua の作品名と半径を検査する。元の両作品のキャラクター、グラフ、登録定義、Lua は変更しない。
+
+### 再実行
+
+リポジトリ直下から両作品を含む通常構成で実行する。描画テストにはウィンドウを作成できる環境が必要。以下は単一構成のビルド例。複数構成の場合は実行ファイルのある Debug 等のフォルダを指定する。
+
+~~~sh
+cmake -S . -B build/phase1456 -DCMAKE_BUILD_TYPE=Debug -DBUILD_TESTING=ON -DTOY_ENABLE_OPENGL=ON
+cmake --build build/phase1456 --parallel 8
+cmake --build build/phase1456 --target GameplaySmoke StarRelaySmoke --parallel 8
+ctest --test-dir build/phase1456 --output-on-failure
+for backend in GL VK; do
+    (cd build/phase1456 && ./GameplaySmoke "$backend" && ./StarRelaySmoke "$backend")
+    python3 tests/Smoke/character_workflow.py build/phase1456/GameplaySmoke "$backend"
+done
+~~~
+
+### Phase 15 に渡す一覧
+
+[behavior_inventory.py](../../tools/Scripts/behavior_inventory.py) は Lua を実行せず、v12 の直接参照を JSON に書き出す。Python が利用可能なら CTest の BehaviorInventory でもビルド直下に behavior-dependencies.json を生成する。
+
+~~~sh
+python3 tools/Scripts/behavior_inventory.py --package build/phase1456 --output build/phase1456/behavior-dependencies.json
+python3 tools/Scripts/behavior_inventory.py --game OniTaiji
+~~~
+
+- graphs は State ごとの実装、必要 Action、Lua 宣言・スクリプト、グラフの使用者、遷移条件を記録する。OniTaiji は8キャラ・8グラフ、StarRelay は2キャラ・3グラフ。未割り当ての ReceptionistPatrol も含む。
+- registeredOutsideAssignedGraphs は割り当て済みグラフから直接使われない登録済み Lua。現状のレジストリは登録時に各スクリプトの存在を検査する。scriptsWithoutDeclaration は登録定義を持たない Lua で、旧形式のテスト用ファイルも含む。
+- --package は指定した出力先とソースのキャラクター、グラフ、登録定義、Lua、生成 API を比較する。追加・欠落・内容の不一致があれば失敗する。古いビルド先で差分が出たら、新しいビルド先で再確認する。
+- 動的な require の追跡、シーン別の到達可能性、配布ファイルの絞り込みと収集は Phase 15 で扱う。
