@@ -9,6 +9,8 @@
 #include "Camera/FollowCameraComponent.h"
 #include "Camera/OrbitCameraComponent.h"
 #include "KitDeveloper/DebugMonitor.h"
+#include "KitScene/SceneEnvironment.h"
+#include "Environment/EnvironmentSystem.h"
 #include "Engine/Core/Application.h"
 #include "Physics/PhysWorld.h"
 #include "UI/UIStack.h"
@@ -47,7 +49,8 @@ struct PreviewSwitch
 
 struct DebugMonitor::PreviewData
 {
-    PreviewSwitch skeleton, camera;
+    PreviewSwitch skeleton, camera, celestial;
+    Vector3 sun{}, moon{};
     SkinningPalette scratch;
     std::vector<Vector3> joints;
     std::optional<monitor::CameraDiagram> view;
@@ -346,6 +349,7 @@ void DebugMonitor::DrawPanel(bool external)
             tab(Tab::Camera, "Camera");
             tab(Tab::Animation, "Animation");
             tab(Tab::Particle, "Particle");
+            tab(Tab::Environment, "Environment");
             ImGui::EndTabBar();
             switch (mSelectedTab)
             {
@@ -354,6 +358,7 @@ void DebugMonitor::DrawPanel(bool external)
                 case Tab::GPU:    DrawGpuTab();    break;
                 case Tab::Assets: DrawAssetsTab(); break;
                 case Tab::Audio:  DrawAudioTab();  break;
+                case Tab::Environment: DrawEnvironmentTab(); break;
                 case Tab::Particle: DrawParticleTab(); break;
                 case Tab::Animation: DrawAnimationTab(); break;
                 case Tab::Camera: DrawCameraTab(); break;
@@ -654,6 +659,54 @@ void DrawSkeletonDiagram(const Skeleton& rig, const std::vector<Vector3>& joints
     visit(visit, rig.mRootEvalNodeIndex, -1);
 }
 } // namespace
+
+void DebugMonitor::DrawEnvironmentTab()
+{
+    const auto& clock = *mApp.GetTimeOfDaySystem();
+    const auto time = clock.GetGameTime();
+    ImGui::Text("Day %d   %02d:%02d:%02d   %.2fx   %s", time.day, time.hour, time.minute,
+                static_cast<int>(time.second), clock.GetTimeScale(), clock.IsRunning() ? "Running" : "Stopped");
+    const auto& env = *mApp.GetEnvironmentSystem();
+    if (!env.Active())
+    {
+        ImGui::TextDisabled("Environment inactive");
+        return;
+    }
+    const auto& d = env.Settings();
+    const auto& s = env.State();
+    ImGui::Text("Sky %s   Weather %s   Amount %.2f", kit::SkyNames[static_cast<int>(d.sky)],
+                kit::WeatherNames[static_cast<int>(d.weather.type)], d.weather.intensity);
+    ImGui::Text("Lighting %s   Sun intensity %.2f",
+                d.lighting.mode == LightingMode::Automatic ? "Automatic" : "Manual", s.sunIntensity);
+    ImGui::Text("Fog %.3f - %.3f", s.fog.MinDist, s.fog.MaxDist);
+    ImGui::Text("Rain %.2f   Snow %.2f   Mist %.2f   Flare %.2f",
+                s.overlay.rain, s.overlay.snow, s.overlay.mist, s.overlay.flare);
+
+    // 光の進行方向を反転し、観測者から見た天体を XY 平面に投影する。
+    auto& preview = *mPreview;
+    if (preview.celestial.Refresh("Sun / Moon Preview"))
+    {
+        preview.sun = s.sunDirection * -1.f;
+        preview.moon = s.moonDirection * -1.f;
+    }
+    if (!preview.celestial.enabled) return;
+    const float radius = std::min(105.f, ImGui::GetContentRegionAvail().x * .35f);
+    if (radius < 20.f) return;
+    const auto origin = ImGui::GetCursorScreenPos();
+    const ImVec2 center(origin.x + radius + 10, origin.y + radius + 10);
+    auto* draw = ImGui::GetWindowDrawList();
+    draw->AddCircle(center, radius, IM_COL32(100,130,150,255));
+    draw->AddLine({center.x-radius,center.y}, {center.x+radius,center.y}, IM_COL32(120,160,180,255));
+    const auto body = [&](Vector3 v, ImU32 color, const char* label) {
+        ImVec2 pos(center.x + radius*v.x, center.y - radius*v.y);
+        draw->AddCircleFilled(pos, 6, color);
+        draw->AddText({pos.x+9,pos.y-8}, color, label);
+    };
+    body(preview.sun, IM_COL32(255,200,80,255), "Sun");
+    body(preview.moon, IM_COL32(160,200,255,255), "Moon");
+    ImGui::Dummy({2*radius+20, 2*radius+20});
+    ImGui::TextDisabled("XY projection   /   Horizontal line = horizon");
+}
 
 void DebugMonitor::DrawParticleTab()
 {

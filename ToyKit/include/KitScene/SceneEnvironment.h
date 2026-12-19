@@ -36,11 +36,13 @@ struct EnvironmentDesc
     float timeScale     { 60 };
     bool running        { true };
     bool restoreTime = false;
+    bool automaticLighting = true;
+    float weatherIntensity = 1.f;
     WeatherType weather { WeatherType::CLEAR };
     SkyType sky         { SkyType::Weather };
     SpaceDomeSettings space;
     bool overlay { true };
-    // 自動制御中も手動設定は変更せず、Weather を外したときに復元する。
+    // 自動制御中も手動設定は変更せず、自動制御を解除したときに復元する。
     DirectionalLight sun;
     float intensity { 1 };
     Vector3 ambient { 0.5f, 0.5f, 0.5f };

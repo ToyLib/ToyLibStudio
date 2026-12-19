@@ -81,3 +81,13 @@ std::unique_ptr<toy::kit::GameFlow> StartGame(toy::Application& app)
     return flow;
 }
 ```
+
+## シーン環境
+
+`IScene::EnsureEnvironment()` はシーンに紐づく `SceneEnvironment` を返します。`Settings()` を編集して `Apply(true)` で開始時刻を含めて反映します。`Apply(false)` は現在時刻を維持します。ゲーム中の一時的な天候変更には `GetApp()->GetEnvironmentSystem()->SetWeather(type)` を使います。
+
+| Environment.json の項目 | 省略時 | 用途 |
+|---|---|---|
+| `time.restoreOnExit` | false | シーン終了時に時計を復元 |
+| `lighting.automatic` | Sky が Weather の場合のみ true | 太陽、環境光、霧色を自動制御 |
+| `weather.intensity` | 1 | 雨、雪、画面の霧の倍率（0〜1） |

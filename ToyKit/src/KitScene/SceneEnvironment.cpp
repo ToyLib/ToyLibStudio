@@ -64,6 +64,7 @@ EnvironmentDesc detail::DecodeEnvironment(const Json& root)
     };
     d.hour = readTime("hour", 23);
     d.minute = readTime("minute", 59);
+    d.restoreTime = time.value("restoreOnExit", false);
     d.running = time.at("running").get<bool>();
     d.timeScale = Number(time.at("timeScale"));
     Require(d.timeScale <= 86400, "timeScale");
@@ -96,9 +97,15 @@ EnvironmentDesc detail::DecodeEnvironment(const Json& root)
     {
         d.sky = sky.at("dome").get<bool>() ? SkyType::Weather : SkyType::None;
     }
+    if (sky.contains("intensity"))
+    {
+        d.weatherIntensity = Number(sky.at("intensity"));
+        Require(d.weatherIntensity <= 1.f, "weather.intensity");
+    }
     d.overlay = sky.at("overlay").get<bool>();
 
     const auto& lighting = root.at("lighting");
+    d.automaticLighting = lighting.value("automatic", d.sky == SkyType::Weather);
     d.ambient = ReadVector(lighting.at("ambient"), true);
     const auto& sun = lighting.at("directional");
     d.sun.Position = ReadVector(sun.at("position"));
@@ -156,12 +163,12 @@ Json detail::EncodeEnvironment(const EnvironmentDesc& d)
     const auto& s = d.sun;
     return {
         {"particles",d.particles},
-        {"time", {{"hour", d.hour}, {"minute", d.minute}, {"running", d.running}, {"timeScale", d.timeScale}}},
+        {"time", {{"restoreOnExit", d.restoreTime}, {"hour", d.hour}, {"minute", d.minute}, {"running", d.running}, {"timeScale", d.timeScale}}},
         {"sky", {{"type", SkyNames[static_cast<int>(d.sky)]},
                  {"starDensity", d.space.starDensity}, {"starBrightness", d.space.starBrightness},
                  {"nebulaStrength", d.space.nebulaStrength}, {"rotationSpeed", d.space.rotationSpeed}}},
-        {"weather", {{"type", WeatherNames[static_cast<int>(d.weather)]}, {"dome", d.sky == SkyType::Weather}, {"overlay", d.overlay}}},
-        {"lighting", {{"ambient", vec(d.ambient)}, {"directional", {
+        {"weather", {{"intensity", d.weatherIntensity}, {"type", WeatherNames[static_cast<int>(d.weather)]}, {"dome", d.sky == SkyType::Weather}, {"overlay", d.overlay}}},
+        {"lighting", {{"automatic", d.automaticLighting}, {"ambient", vec(d.ambient)}, {"directional", {
             {"position", vec(s.Position)}, {"target", vec(s.Target)}, {"diffuse", vec(s.DiffuseColor)},
             {"specular", vec(s.SpecColor)}, {"intensity", d.intensity}}}}},
 
@@ -216,11 +223,14 @@ SceneEnvironment::SceneEnvironment(Application& app, std::string path,
         mSettings.minute = app.GetTimeOfDaySystem()->GetMinute();
         mSettings.sky = SkyType::None;
         mSettings.overlay = false;
+        mSettings.automaticLighting = false;
         if (mPreviousEnvironment)
         {
             const auto& e = *mPreviousEnvironment;
             mSettings.sky = e.sky;
             mSettings.space = e.space;
+            mSettings.automaticLighting = e.lighting.mode == LightingMode::Automatic;
+            mSettings.weatherIntensity = e.weather.intensity;
             mSettings.overlay = e.weather.overlay;
             mSettings.weather = e.weather.type;
             mSettings.sun = e.lighting.sun;
@@ -267,8 +277,8 @@ void SceneEnvironment::Apply(bool setClock)
     EnvironmentSettings settings;
     settings.sky = d.sky;
     settings.space = d.space;
-    settings.weather = {d.weather, 1.f, d.overlay};
-    settings.lighting = {d.sky == SkyType::Weather ? LightingMode::Automatic : LightingMode::Manual,
+    settings.weather = {d.weather, d.weatherIntensity, d.overlay};
+    settings.lighting = {d.automaticLighting ? LightingMode::Automatic : LightingMode::Manual,
                          d.sun, d.ambient, d.intensity};
     settings.fog = {d.fog, d.fogDistanceScale, d.sky == SkyType::Weather && d.weatherFogEnabled};
     mApp.GetEnvironmentSystem()->Configure(settings);

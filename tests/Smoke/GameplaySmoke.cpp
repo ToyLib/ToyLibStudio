@@ -37,6 +37,32 @@ void CheckSkyAndWeather(toy::Application& app)
     CHECK(env->State().overlay.rain == .2f && env->EffectSeconds() == 0);
     env->Clear();
     CHECK(!env->Active() && lights->GetAmbientColor() == ambient);
+    auto* clock = app.GetTimeOfDaySystem();
+    const auto before = *clock;
+    clock->SetTime(12, 13);
+    env->SetWeather(toy::WeatherType::RAIN, .25f);
+    {
+        toy::kit::SceneEnvironment scene(app, "");
+        auto& d = scene.Settings();
+        d.restoreTime = true;
+        d.hour = 22;
+        d.sky = toy::SkyMode::Space;
+        d.automaticLighting = false;
+        d.intensity = .35f;
+        scene.Apply(true);
+        CHECK(clock->GetHour() == 22 && lights->GetSunIntensity() == .35f);
+        CHECK(env->State().overlay.rain == 0);
+    }
+    CHECK(clock->GetHour() == 12 && clock->GetMinute() == 13);
+    CHECK(env->State().overlay.rain == .1f);
+    env->Clear();
+    {
+        toy::kit::SceneEnvironment scene(app, "");
+        scene.Settings().hour = 17;
+        scene.Apply(true);
+    }
+    CHECK(clock->GetHour() == 17 && !env->Active());
+    *clock = before;
     auto* sky = actor.CreateComponent<toy::SpaceDomeComponent>();
     toy::RenderQueue queue;
     sky->GatherRenderItems(queue);

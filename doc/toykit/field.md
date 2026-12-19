@@ -31,11 +31,16 @@ protected:
     void DefineEnvironment() override
     {
         if (GetEnvironment()) return;
-        auto* time = GetApp()->GetTimeOfDaySystem();
-        time->SetTime(10.0f, 0.0f);
-        time->SetTimeScale(0.0f);
-        EnsureEnvironment();
-        GetApp()->GetEnvironmentSystem()->SetWeather(toy::WeatherType::CLEAR);
+        auto& env = EnsureEnvironment();
+        auto& settings = env.Settings();
+        settings.hour = 10;
+        settings.minute = 0;
+        settings.running = false;
+        settings.sky = toy::SkyMode::Weather;
+        settings.automaticLighting = true;
+        settings.overlay = true;
+        settings.weather = toy::WeatherType::CLEAR;
+        env.Apply(true);
     }
 
     void OnLayoutLoaded() override
@@ -452,7 +457,15 @@ effect.stage0 = {toy::PostEffectType::Bloom, 0.4f};
 GetPostEffect().SetPostEffectOverride(effect);
 ```
 
-この操作では保存用の開始時刻・天候・画面効果は変わりません。`GetEnvironment()` は環境がまだ読み込まれていなければ `nullptr` を返します。空と天候の表示には JSON の `dome` と `overlay` の設定も使われます。
+この操作では保存用の開始時刻・天候・画面効果は変わりません。`GetEnvironment()` は環境がまだ読み込まれていなければ `nullptr` を返します。空と天候の表示には `sky.type` と `weather.overlay` を使います。
+
+**F10 → Environment** では次の設定も保存できます。
+
+- **Restore time on exit** をオンにするとシーン終了時に日付と秒まで復元します。オフなら時刻は引き継ぎます。どちらも進行速度と実行状態は元に戻ります。
+- **Rain / snow / mist** で画面効果の量を調整します。視程は **Fog distance** で別に設定します。
+- **Manual lighting & fog → Automatic lighting** をオフにすると天候の空でも手動照明を使えます。Sky の種類を変更すると、その種類の初期値に切り替わります。
+
+**F7 → Environment** では現在の時刻や照明、霧の有効距離を確認できます。**Sun / Moon Preview** をオンにすると太陽と月を横から見た図が表示されます。
 
 ```cpp
 // イベント終了時に画面効果だけを通常の再生に戻す。
