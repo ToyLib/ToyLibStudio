@@ -3,7 +3,6 @@
 #include "Utils/Log.h"
 #include "KitStudio/StudioPaths.h"
 #include "KitBehavior/PatrolBehavior.h"
-#include "KitBehavior/MakeAgent.h"
 #include "KitScene/SceneCharacters.h"
 #include "KitScene/IScene.h"
 #include "KitCharacter/CharacterCatalog.h"
@@ -200,11 +199,6 @@ void SceneCharacters::Refresh()
     const auto catalog = character::ScanCharacters(StudioPaths::Base(*app->GetAssetManager()).string());
     for (const auto& [id, entry] : catalog)
     {
-        if (mScene.RequiresStateGraph() && !entry.hasDefinition)
-        {
-            toy::LogError("%s: expected v12 character with behavior definition", entry.path.string().c_str());
-            continue;
-        }
         if (entry.role == character::CharacterRole::Player)
         {
             mPlayers.emplace(id, entry);
@@ -220,52 +214,34 @@ void SceneCharacters::Refresh()
             RegisterNPC(id, [this, path = entry.path](const ScenePlacement& item) {
                 auto* app = mScene.GetApp();
                 const auto c = character::LoadForRole(*app, path, character::CharacterRole::NPC);
-                if (!c || (mScene.RequiresStateGraph() && c->stateGraph.empty())) return;
-                if (!c->stateGraph.empty())
+                if (!c) return;
+                try
                 {
-                    try
+                    runtime::CharacterRegistry registry;
+                    mScene.ConfigureRuntime(registry);
+                    if (registry.behaviors.empty())
+                        registry = runtime::CharacterRegistry::ForProject(StudioPaths::Base(*app->GetAssetManager()), *c);
+                    if (!item.patrolGroup.empty())
                     {
-                        runtime::CharacterRegistry registry;
-                        mScene.ConfigureRuntime(registry);
-                        if (registry.behaviors.empty())
-                            registry = runtime::CharacterRegistry::ForProject(StudioPaths::Base(*app->GetAssetManager()), *c);
-                        if (!item.patrolGroup.empty())
-                        {
-                            const auto* layout = mScene.GetSceneDesc();
-                            if (!layout) return;
-                            auto route = std::make_shared<PatrolBehavior>(*layout, item.patrolGroup,
-                                [speed = item.patrolSpeed](Prefab& body, const Vector3& goal, float dt) {
-                                    return static_cast<Character&>(body).WalkToward(goal, speed, dt);
-                                });
-                            registry.services["Patrol"] = [route, clips = c->motions](Character& body, const auto& r) {
-                                route->OnUpdate(body, r.dt);
-                                body.PlayAnimation(route->Waiting() ? clips.idle : clips.wander);
-                                return true;
-                            };
-                        }
-                        AddNPC(item, std::make_unique<runtime::CharacterRuntime>(app, *c,
-                            AgentPlacement{item.position, item.rotation, item.scale}, Player(), std::move(registry)));
+                        const auto* layout = mScene.GetSceneDesc();
+                        if (!layout) return;
+                        auto route = std::make_shared<PatrolBehavior>(*layout, item.patrolGroup,
+                            [speed = item.patrolSpeed](Prefab& body, const Vector3& goal, float dt) {
+                                return static_cast<Character&>(body).WalkToward(goal, speed, dt);
+                            });
+                        registry.services["Patrol"] = [route, clips = c->motions](Character& body, const auto& r) {
+                            route->OnUpdate(body, r.dt);
+                            body.PlayAnimation(route->Waiting() ? clips.idle : clips.wander);
+                            return true;
+                        };
                     }
-                    catch (const std::exception& e)
-                    {
-                        toy::LogError("NPC %s: %s", item.type.c_str(), e.what());
-                    }
-                    return;
+                    AddNPC(item, std::make_unique<runtime::CharacterRuntime>(app, *c,
+                        AgentPlacement{item.position, item.rotation, item.scale}, Player(), std::move(registry)));
                 }
-                if (item.patrolGroup.empty())
+                catch (const std::exception& e)
                 {
-                    AddNPC(item, character::CreateNPC(*c, app, item.position, Player()));
-                    return;
+                    toy::LogError("NPC %s: %s", item.type.c_str(), e.what());
                 }
-                const auto* scene = mScene.GetSceneDesc();
-                if (!scene) return;
-                auto patrol = std::make_unique<PatrolBehavior>(*scene, item.patrolGroup,
-                    [speed = item.patrolSpeed](Prefab& body, const Vector3& target, float dt) {
-                        return static_cast<Character&>(body).WalkToward(target, speed, dt);
-                    }, c->motions.wander, c->motions.idle);
-                auto npc = MakeAgent(app, character::MakeNPCDesc(*c), std::move(patrol), item.position);
-                npc->GetBody().PlayAnimation(c->motions.idle);
-                AddNPC(item, std::move(npc));
             });
             break;
         case character::CharacterRole::Companion:

@@ -7,7 +7,6 @@
 #include "ToyKit.h"
 #include "KitScene/SceneAudio.h"
 #include "KitCharacter/CharacterFactory.h"
-#include "KitCharacter/NPCRegistry.h"
 #include "KitCharacter/Behavior/CombatBehavior.h"
 #include "KitSpawn/Spawner.h"
 #include <cstdlib>

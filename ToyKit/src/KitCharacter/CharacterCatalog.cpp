@@ -33,7 +33,7 @@ CharacterCatalog ScanCharacters(const std::filesystem::path& assets)
         {
             const fs::path path(std::u8string(file.begin(), file.end()));
             const auto c = ReadCharacterAsset(assets, path);
-            if (!result.emplace(c.id, CharacterEntry{c.name, c.role, path, c.hasCombat, !c.stateGraph.empty()}).second)
+            if (!result.emplace(c.id, CharacterEntry{c.name, c.role, path, c.hasCombat}).second)
             {
                 toy::LogWarn("%s : duplicate character ID %s", file.c_str(), c.id.c_str());
             }

@@ -1,6 +1,5 @@
 #include "KitStudio/StudioPaths.h"
 #include "KitCharacter/CharacterFile.h"
-#include "KitCharacter/NPCRegistry.h"
 #include "Utils/JsonHelper.h"
 #include <cstdio>
 #include <algorithm>
@@ -375,7 +374,6 @@ CharacterData Decode(const Json& data)
     else if (version == MachineVersion)
     {
         b.machine = DecodeMachine(behavior);
-        ValidateStateMachine(c);
     }
     else
     {
@@ -586,11 +584,6 @@ CharacterData ReadCharacter(const std::filesystem::path& file)
 void SaveCharacter(const std::filesystem::path& directory, const CharacterData& c, bool overwrite,
                    const std::filesystem::path& assets)
 {
-    if (c.behavior.machine)
-    {
-        const auto root = assets.empty() ? directory.parent_path().parent_path() / "Assets" : assets;
-        ValidateCharacterStates(c, root, CharacterStateRegistry::ForAssets(root, c.role));
-    }
     const auto data = Encode(c);
     Decode(data);
     std::filesystem::create_directories(directory);

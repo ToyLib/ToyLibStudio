@@ -34,7 +34,6 @@ struct PlayerSpawnDesc
 {
     bool requiresCombat { false };
     AgentPlacement fallbackPlacement {};
-    character::PlayerBehaviorFactory behavior {};
 };
 
 // シナリオの役名は実際のプレイヤーや NPC のモデルと独立して指定できる。
@@ -363,7 +362,6 @@ protected:
     virtual void DefineEnvironment() {}
     virtual bool ApplyScenarioEnvironment(const std::string& id) { return EnsureEnvironment().SwitchPreset(id); }
     virtual void DefineWorld() {}
-    virtual bool RequiresStateGraph() const { return false; }
     virtual void ConfigureRuntime(runtime::CharacterRegistry&) {}
     // 地形と静的オブジェクトの構築後、キャラクター生成前に境界線などを設定する。
     // Layout.json が未作成でも新規の空 Layout があれば呼ばれる。必須マーカーの有無は個別に確認する。

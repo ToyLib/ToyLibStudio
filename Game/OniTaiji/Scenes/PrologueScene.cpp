@@ -1,11 +1,31 @@
 #include "TitleScene.h"
 #include "KitStudio/StudioPaths.h"
 #include "PrologueScene.h"
-#include "KitBehavior/MakeAgent.h"
+#include "KitCharacter/Character.h"
 #include "KitCharacter/CharacterFactory.h"
 #include "ToyLib.h"
 
 namespace onitaiji {
+namespace {
+// A scenario owns the animation and movement of its cast. No gameplay state is started.
+class CastActor final : public toy::kit::TypedAgent<toy::kit::Character>
+{
+    toy::kit::Character body;
+public:
+    CastActor(toy::Application* app, const toy::kit::CharacterDesc& desc, const Vector3& pos)
+        : body(app, desc)
+    {
+        body.SetPosition(pos);
+        body.PlayAnimation(desc.idleClip);
+    }
+    void Update(float) override {}
+    void ProcessInput(const toy::InputState&) override {}
+    toy::kit::Character& GetBody() override { return body; }
+    const toy::kit::Character& GetBody() const override { return body; }
+    toy::kit::IBehavior* GetBehavior() override { return nullptr; }
+    const toy::kit::IBehavior* GetBehavior() const override { return nullptr; }
+};
+} // namespace
 
 void PrologueScene::RegisterCast(const std::string& id, toy::kit::TargetHandle& handle)
 {
@@ -17,8 +37,7 @@ void PrologueScene::RegisterCast(const std::string& id, toy::kit::TargetHandle& 
         if (!data) return nullptr;
         auto desc = toy::kit::character::MakeNPCDesc(*data);
         desc.displayName.clear();
-        auto actor = toy::kit::MakeAgent(app, desc, nullptr, pos);
-        actor->GetBody().PlayAnimation(desc.idleClip);
+        auto actor = std::make_unique<CastActor>(app, desc, pos);
         handle = actor->GetBody().GetTargetHandle();
         return actor;
     });

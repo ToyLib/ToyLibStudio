@@ -4,7 +4,6 @@
 #include "TestBody.h"
 #include "../../Game/StarRelay/Scenes/SceneChecks.h"
 #include "KitStudio/StudioPaths.h"
-#include "KitCharacter/NPCRegistry.h"
 #include "KitScript/LuaBehavior.h"
 #include "KitScene/IScene.h"
 #include <algorithm>
