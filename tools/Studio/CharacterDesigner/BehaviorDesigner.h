@@ -171,7 +171,7 @@ class BehaviorDesigner
         auto sources = ids;
         sources.push_back("*");
         for (const auto& [id, fn] : registry.conditions) conditions.push_back(id);
-        ImGui::TextWrapped("Reset を優先し、同じ優先度では上から最初に成立した規則を使います。");
+        ImGui::TextWrapped("Agent の自動遷移。Reset を優先し、同じ優先度では上から最初に成立した規則を使います。");
         ImGui::BeginDisabled(conditions.empty());
         if (ImGui::Button("Add transition"))
             draft.transitions.push_back({draft.states[selected].id, ids[(selected+1)%ids.size()], conditions.front()});
@@ -263,14 +263,14 @@ public:
     void Draw(const Project& project, BehaviorIndex& index, CharacterData& character,
               bool& visible, auto&& preview)
     {
-        ImGui::SeparatorText("Behavior Designer");
+        ImGui::SeparatorText("Behavior Designer   /   State Graph");
         if (ImGui::Button("Back to Character")) visible = false;
         ImGui::SameLine();
         ImGui::Text("%s%s", draft.id.c_str(), Dirty() ? " *" : "");
         std::string users = "参照元（保存済み）";
         for (const auto& id : index.users[draft.id]) users += "  " + id;
         ImGui::TextWrapped("%s", users.c_str());
-        ImGui::TextDisabled("Save は共有元を更新。Duplicate は編集中のキャラクターに割り当てます。");
+        ImGui::TextWrapped("Save State Graph は共有先にも反映。Duplicate は編集する個体だけに割り当てます。");
         if (ImGui::Button("Save State Graph"))
         {
             const auto file = project.game / "Studio/StateGraphs" / (draft.id + ".json");
@@ -335,7 +335,7 @@ public:
         if (ImGui::BeginTabBar("Definition"))
         {
             if (ImGui::BeginTabItem("States")) { States(registry); NewLua(project, registry); ImGui::EndTabItem(); }
-            if (ImGui::BeginTabItem("Agent")) { Rules(registry); ImGui::EndTabItem(); }
+            if (ImGui::BeginTabItem("Transitions")) { Rules(registry); ImGui::EndTabItem(); }
             if (ImGui::BeginTabItem("Lua"))
             {
                 try { Code(project, registry); } catch (const std::exception& e) { message = e.what(); }

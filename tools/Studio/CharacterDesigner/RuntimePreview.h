@@ -158,7 +158,8 @@ public:
         if (hasScripts && ImGui::Button("Reload Lua")) Reload();
         if (!reloadStatus.empty()) ImGui::TextWrapped("%s", reloadStatus.c_str());
         if (!single.empty()) return;
-        ImGui::SeparatorText("State event");
+        ImGui::SeparatorText("Manual Transition");
+        ImGui::TextDisabled("次の更新で一度だけ実行。グラフには保存されません。");
         ImGui::Combo("Operation", &operation, "Change\0Push\0Pop\0Reset\0");
         const bool pop = operation == int(rt::Operation::Pop);
         if (!pop && ImGui::BeginCombo("To", selected.c_str()))
@@ -168,9 +169,9 @@ public:
             ImGui::EndCombo();
         }
         ImGui::BeginDisabled(pop ? Machine().Depth() == 1 : selected == Machine().Current() && operation != 3);
-        if (ImGui::Button("Send on next update")) Request(rt::Operation(operation), pop ? "" : selected);
+        if (ImGui::Button("Queue transition")) Request(rt::Operation(operation), pop ? "" : selected);
         ImGui::EndDisabled();
-        ImGui::SeparatorText("History");
+        ImGui::SeparatorText("Transition history");
         for (auto i = history.rbegin(); i != history.rend(); ++i) ImGui::TextWrapped("%s", i->c_str());
     }
 };
