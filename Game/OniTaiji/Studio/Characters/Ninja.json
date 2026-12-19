@@ -82,10 +82,8 @@
     "style": "Aggressive"
   },
   "companion": {
-    "followDistance": 4.0,
     "maxLeaderDistance": 20.0,
-    "returnDistance": 4.0,
-    "stopDistance": 2.0
+    "returnDistance": 4.0
   },
   "enableGroundPose": false,
   "flee": {

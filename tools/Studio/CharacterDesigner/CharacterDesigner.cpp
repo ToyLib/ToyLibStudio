@@ -948,10 +948,9 @@ struct CharacterDesigner::Workspace
         catch (const std::exception& e) { error = e.what(); }
     }
 
-    void Assignment()
+    void Assignment(const rt::CharacterRegistry& registry)
     {
         auto& c = character;
-        const auto registry = rt::CharacterRegistry::ForProject(project.game, c);
         ImGui::BeginDisabled(designer.Dirty());
         if (ImGui::BeginCombo("State Graph", c.stateGraph.c_str()))
         {
@@ -1020,13 +1019,24 @@ struct CharacterDesigner::Workspace
             if (std::ranges::find(character.actions, "ToyKit.Flee") != character.actions.end())
                 parameters::Flee(character.behavior);
             const bool ally = character.role == toy::kit::character::CharacterRole::Companion;
-            if (ally) parameters::Companion(character);
+            const auto registry = rt::CharacterRegistry::ForProject(project.game, character);
+            if (ally)
+            {
+                const auto graph = index.definitions.find(character.stateGraph);
+                const bool stateFollow = graph != index.definitions.end() &&
+                    std::ranges::any_of(graph->second.states, [&](const auto& row) {
+                        auto spec = registry.behaviors.find(row.behavior);
+                        return spec != registry.behaviors.end() &&
+                               spec->second.parameterSchema == "ToyKit.Preset.FollowLeader";
+                    });
+                parameters::Companion(character, stateFollow);
+            }
             if (ally || character.role == toy::kit::character::CharacterRole::Enemy)
             {
                 if (ImGui::CollapsingHeader("Targeting")) parameters::Targeting(character.behavior);
                 if (ImGui::CollapsingHeader("Combat")) parameters::Combat(character.behavior);
             }
-            Assignment();
+            Assignment(registry);
             return;
         }
         parameters::Draw(character, defaults, [this] {

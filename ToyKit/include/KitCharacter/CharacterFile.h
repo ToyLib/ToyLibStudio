@@ -49,10 +49,13 @@ struct CompanionDesc
     float maxLeaderDistance { 20.f };
     float returnDistance    { 4.f };
 
+    bool ValidRegroup() const
+    {
+        return returnDistance > 0 && returnDistance < maxLeaderDistance && maxLeaderDistance <= 100.f;
+    }
     bool IsValid() const
     {
-        return stopDistance >= 0 && stopDistance < followDistance && followDistance < maxLeaderDistance
-            && returnDistance >= followDistance && returnDistance < maxLeaderDistance && maxLeaderDistance <= 100.f;
+        return ValidRegroup() && stopDistance >= 0 && stopDistance < followDistance && followDistance <= returnDistance;
     }
 };
 

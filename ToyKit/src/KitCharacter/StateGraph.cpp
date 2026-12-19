@@ -207,7 +207,7 @@ std::unique_ptr<Behavior> CharacterRegistry::Create(const character::StateDefini
 void CharacterRegistry::Validate(const character::CharacterData& data, const StateGraph& d) const
 {
     Structure(d);
-    if (data.role == character::CharacterRole::Companion && (!data.hasCombat || !data.companion.IsValid()))
+    if (data.role == character::CharacterRole::Companion && (!data.hasCombat || !data.companion.ValidRegroup()))
         throw std::invalid_argument("Companion requires combat and valid follow distances");
     if (data.role == character::CharacterRole::Enemy && !data.hasCombat)
         throw std::invalid_argument("Enemy requires combat settings");

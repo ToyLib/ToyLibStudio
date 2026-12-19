@@ -22,6 +22,14 @@ int main()
     auto kit = rt::CharacterRegistry::ForProject("Game/OniTaiji", ninja);
     auto idle = oni.definitions.at(ninja.stateGraph);
     auto& first = idle.states.front();
+    CHECK(first.behavior == "ToyKit.Preset.FollowLeader");
+    CHECK(first.parameters.at("followDistance") == 4 && first.parameters.at("stopDistance") == 2);
+    CHECK(CharacterJson(ninja).find("followDistance") == std::string::npos);
+    auto nearby = ninja;
+    nearby.companion.returnDistance = 3;
+    first.parameters = {{"followDistance", 2}, {"stopDistance", 1}};
+    kit.Validate(toy::kit::character::ParseCharacter(CharacterJson(nearby)), idle);
+    first.parameters.clear();
     first.behavior = "ToyKit.Preset.Idle";
     CHECK(kit.behaviors.at(first.behavior).preset);
     kit.Validate(ninja, idle);

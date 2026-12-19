@@ -80,16 +80,21 @@ inline void Player(CharacterData& c)
     if (!c.hasCombat) ImGui::TextWrapped("Combat stats がオフのため、通常攻撃は無効です。");
 }
 
-inline void Companion(CharacterData& c)
+inline void Companion(CharacterData& c, bool stateFollow = false)
 {
     ImGui::SeparatorText("Companion");
     auto& f = c.companion;
-    ImGui::SliderFloat("Follow distance", &f.followDistance, 0, 100, "%.1f", clamp);
-    ImGui::SliderFloat("Stop distance", &f.stopDistance, 0, 100, "%.1f", clamp);
+    if (stateFollow) ImGui::TextWrapped("追従開始・停止距離は Behavior Designer の FollowLeader で設定します。");
+    else
+    {
+        ImGui::SliderFloat("Follow distance", &f.followDistance, 0, 100, "%.1f", clamp);
+        ImGui::SliderFloat("Stop distance", &f.stopDistance, 0, 100, "%.1f", clamp);
+    }
     ImGui::SliderFloat("Max leader distance", &f.maxLeaderDistance, 0, 100, "%.1f", clamp);
     ImGui::SliderFloat("Return distance", &f.returnDistance, 0, 100, "%.1f", clamp);
-    ImGui::TextWrapped("Follow で追従し Stop で停止。Max を超えると戦闘を中断し Return まで合流します。");
-    if (!f.IsValid()) ImGui::TextWrapped("Stop < Follow <= Return < Max にしてください。");
+    ImGui::TextWrapped("Max を超えると戦闘を中断し Return まで合流します。");
+    if (!f.ValidRegroup()) ImGui::TextWrapped("0 < Return < Max にしてください。");
+    else if (!stateFollow && !f.IsValid()) ImGui::TextWrapped("Stop < Follow <= Return < Max にしてください。");
 }
 
 inline void Chase(BehaviorData& b, float sight)

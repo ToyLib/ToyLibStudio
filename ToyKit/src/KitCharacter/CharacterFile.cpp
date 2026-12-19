@@ -224,8 +224,15 @@ Json Encode(const CharacterData& c)
     if (c.role == CharacterRole::Companion)
     {
         const auto& f = c.companion;
-        data["companion"] = {{"followDistance", f.followDistance}, {"stopDistance", f.stopDistance},
-                             {"maxLeaderDistance", f.maxLeaderDistance}, {"returnDistance", f.returnDistance}};
+        auto& settings = data["companion"];
+        settings = {{"maxLeaderDistance", f.maxLeaderDistance}, {"returnDistance", f.returnDistance}};
+        // v12 FollowLeader reads its thresholds from the state. Preserve custom legacy trait values.
+        if (c.stateGraph.empty() || f.followDistance != CompanionDesc{}.followDistance ||
+            f.stopDistance != CompanionDesc{}.stopDistance)
+        {
+            settings["followDistance"] = f.followDistance;
+            settings["stopDistance"] = f.stopDistance;
+        }
     }
     if (c.role == CharacterRole::Companion || c.role == CharacterRole::Enemy)
     {
@@ -396,11 +403,15 @@ CharacterData Decode(const Json& data)
             throw std::runtime_error("Companion requires combat, Idle and OnSight.");
         }
         const auto& f = data.at("companion");
-        c.companion.followDistance = Number(f.at("followDistance"), 0.f, 100.f);
-        c.companion.stopDistance = Number(f.at("stopDistance"), 0.f, 100.f);
+        const bool hasFollow = c.stateGraph.empty() || f.contains("followDistance") || f.contains("stopDistance");
+        if (hasFollow)
+        {
+            c.companion.followDistance = Number(f.at("followDistance"), 0.f, 100.f);
+            c.companion.stopDistance = Number(f.at("stopDistance"), 0.f, 100.f);
+        }
         c.companion.maxLeaderDistance = Number(f.at("maxLeaderDistance"), 0.f, 100.f);
         c.companion.returnDistance = Number(f.at("returnDistance"), 0.f, 100.f);
-        if (!c.companion.IsValid())
+        if (hasFollow ? !c.companion.IsValid() : !c.companion.ValidRegroup())
         {
             throw std::runtime_error("Invalid companion distances.");
         }

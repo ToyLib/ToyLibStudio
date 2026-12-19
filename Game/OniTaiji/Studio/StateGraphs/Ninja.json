@@ -5,8 +5,12 @@
   "states": [
     {
       "id": "Follow",
-      "behavior": "OniTaiji.FollowLeader",
-      "implementation": "Lua"
+      "behavior": "ToyKit.Preset.FollowLeader",
+      "implementation": "Lua",
+      "parameters": {
+        "followDistance": 4.0,
+        "stopDistance": 2.0
+      }
     },
     {
       "id": "Battle",

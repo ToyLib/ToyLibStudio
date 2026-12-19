@@ -107,7 +107,7 @@ CharacterDesc MakeCompanionDesc(const CharacterData& c)
 std::unique_ptr<TypedAgent<Character>> CreateCompanion(const CharacterData& c, toy::Application* app,
                                            const Vector3& pos, Prefab& leader)
 {
-    if (!c.hasCombat || !c.companion.IsValid())
+    if (!c.hasCombat || !(c.stateGraph.empty() ? c.companion.IsValid() : c.companion.ValidRegroup()))
     {
         return nullptr;
     }
