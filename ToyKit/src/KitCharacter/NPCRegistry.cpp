@@ -1,3 +1,4 @@
+#include "FighterStates.h"
 #include "KitCharacter/NPCRegistry.h"
 #include "KitCharacter/CharacterFactory.h"
 #include "KitGameplay/MovementUtil.h"
@@ -92,6 +93,11 @@ CharacterStateRegistry::CharacterStateRegistry(CharacterRole forRole) : role(for
         }, true});
         return;
     }
+    if (role == CharacterRole::Enemy || role == CharacterRole::Companion)
+    {
+        RegisterFighterStates(*this);
+        return;
+    }
     if (role != CharacterRole::NPC) throw std::invalid_argument("Unsupported state role");
     behaviors.Add("ToyKit.Idle", {"待機", {}, {"idle"},
         [](const CharacterData& c, const auto&, const auto&) { return std::make_unique<IdleState>(c.motions.idle); }});
@@ -145,19 +151,31 @@ const CharacterStateRegistry& CharacterStateRegistry::ForAssets(std::filesystem:
 
 void ValidateStateMachine(const CharacterData& c)
 {
-    if ((c.role != CharacterRole::NPC && c.role != CharacterRole::Player) || !c.behavior.machine)
-        throw std::invalid_argument("State machine requires NPC or Player role");
+    if (c.role == CharacterRole::None || !c.behavior.machine)
+        throw std::invalid_argument("State machine requires a character role");
+    const bool fighter = c.role == CharacterRole::Enemy || c.role == CharacterRole::Companion;
+    if (fighter && !c.hasCombat) throw std::invalid_argument("Fighter states require combat stats");
     const auto& machine = *c.behavior.machine;
     std::set<std::string> ids;
     for (const auto& state : machine.states)
     {
         if (!ValidId(state.id) || !ids.insert(state.id).second || state.behavior.empty())
             throw std::invalid_argument("Invalid or duplicate state: " + state.id);
+        if (fighter && state.behavior == "ToyKit.Lua")
+            throw std::invalid_argument(state.id + ": Lua requires NPC or Player role");
         if (state.behavior == "ToyKit.Lua" ? !ValidNPCScript(state.script) : !state.script.empty())
             throw std::invalid_argument(state.id + ": invalid script");
         CheckValues(state.parameters);
     }
     if (!ids.contains(machine.initial)) throw std::invalid_argument("Unknown initial state: " + machine.initial);
+    if (fighter)
+    {
+        const auto dead = std::ranges::find(machine.transitions, "ToyKit.Defeated", &TransitionData::condition);
+        if (dead == machine.transitions.end() || dead->from != "*" ||
+            std::ranges::none_of(machine.states, [&](const auto& state) {
+                return state.id == dead->to && state.behavior == "ToyKit.Inactive";
+            })) throw std::invalid_argument("Fighter requires * -> ToyKit.Inactive via ToyKit.Defeated");
+    }
     for (const auto& rule : machine.transitions)
     {
         if ((rule.from != "*" && !ids.contains(rule.from)) || !ids.contains(rule.to) ||
@@ -222,7 +240,7 @@ std::vector<std::string> ValidateCharacterStates(const CharacterData& c, const s
 }
 
 AgentStateBuilder BuildCharacterStates(const CharacterData& c, Prefab* target, const std::filesystem::path& assets,
-                                 const CharacterStateRegistry& registry, bool preview, std::shared_ptr<IBehavior> controls)
+                                 const CharacterStateRegistry& registry, bool preview, std::shared_ptr<IBehavior> controls, EnemyTargeting targeting)
 {
     for (const auto& warning : ValidateCharacterStates(c, assets, registry))
         toy::LogWarn("[NPC] %s: %s", c.id.c_str(), warning.c_str());
@@ -239,7 +257,9 @@ AgentStateBuilder BuildCharacterStates(const CharacterData& c, Prefab* target, c
             if (rule.condition == "ToyKit.Defeated")
                 builder.AddRequiredTransition(rule.to, registry.conditions.Get(rule.condition).create(rule.args), rule.condition);
     }
-    if (target) builder.SetTarget(target->GetTargetHandle());
+    if (c.role == CharacterRole::Enemy || c.role == CharacterRole::Companion)
+        ConfigureFighter(builder, c, target, targeting);
+    else if (target) builder.SetTarget(target->GetTargetHandle());
     for (const auto& state : machine.states)
     {
         auto behavior = registry.behaviors.Get(state.behavior).create(c, state, assets);

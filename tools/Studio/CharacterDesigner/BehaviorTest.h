@@ -23,7 +23,7 @@ public:
     void ReloadLua(const std::map<std::string, float>& values);
     void PlaybackControls();
     toy::kit::AgentStates* States() const { return mMachine; }
-    bool HasTarget() const { return !mMachine || States()->Context().Target(); }
+    bool HasTarget() const { return mFighter || !mMachine || States()->Context().Target(); }
     void SetTargetPresent(bool present);
     void PlaceEnemy();
     void RemoveEnemy();

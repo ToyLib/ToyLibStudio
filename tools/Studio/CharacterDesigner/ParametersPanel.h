@@ -240,7 +240,10 @@ inline void Draw(CharacterData& c, const CharacterData& defaults, auto&& drawScr
         drawScript();
     }
     else if (companion)
+    {
         Companion(c);
+        drawScript();
+    }
     else
     {
         BehaviorControls(c);
@@ -250,7 +253,7 @@ inline void Draw(CharacterData& c, const CharacterData& defaults, auto&& drawScr
 
     if (c.hasCombat)
     {
-        const bool combatAI = companion || (enemy && c.behavior.standard.trigger != CombatTrigger::None);
+        const bool combatAI = companion || (enemy && (c.behavior.machine || c.behavior.standard.trigger != CombatTrigger::None));
         ImGui::Spacing();
         if (ImGui::CollapsingHeader("Combat stats", npc ? 0 : ImGuiTreeNodeFlags_DefaultOpen))
         {

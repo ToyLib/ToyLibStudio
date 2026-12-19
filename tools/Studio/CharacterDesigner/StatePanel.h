@@ -199,7 +199,29 @@ struct Panel
     void Draw(CharacterData& c, const std::filesystem::path& assets, auto&& script)
     {
         const bool player = c.role == CharacterRole::Player;
+        const bool fighter = c.role == CharacterRole::Enemy || c.role == CharacterRole::Companion;
         auto& b = c.behavior;
+        if (!b.machine && fighter)
+        {
+            const bool canConvert = c.hasCombat && b.standard.trigger == CombatTrigger::OnSight &&
+                (c.role == CharacterRole::Companion || b.standard.routine == Routine::Wander);
+            ImGui::BeginDisabled(!canConvert);
+            if (ImGui::Button("Convert to State Machine...")) ImGui::OpenPopup("Convert fighter");
+            ImGui::EndDisabled();
+            if (!canConvert) ImGui::TextWrapped("戦闘設定を有効にした Wander / OnSight の敵と、追従する味方を変換できます。");
+            if (ImGui::BeginPopup("Convert fighter"))
+            {
+                ImGui::TextWrapped(c.role == CharacterRole::Enemy ? "巡回・戦闘・帰還・死亡に分けます。" : "追従・戦闘・死亡に分けます。");
+                if (ImGui::Button("Convert to v10"))
+                {
+                    b.machine = FighterMachine(c.role);
+                    selected = 0;
+                    ImGui::CloseCurrentPopup();
+                }
+                ImGui::EndPopup();
+            }
+            return;
+        }
         if (!b.machine)
         {
             ImGui::TextDisabled("Single (v9)");
@@ -229,11 +251,20 @@ struct Panel
             return;
         }
         auto& m = *b.machine;
-        const auto single = Single(m, player);
+        const auto preset = fighter ? FighterMachine(c.role) : StateMachineData{};
+        const bool standard = fighter && preset.initial == m.initial &&
+            std::ranges::equal(preset.states, m.states, [](const auto& a, const auto& b) {
+                return a.id == b.id && a.behavior == b.behavior && b.parameters.empty() && b.script.empty();
+            }) && std::ranges::equal(preset.transitions, m.transitions, [](const auto& a, const auto& b) {
+                return a.from == b.from && a.to == b.to && a.condition == b.condition && b.args.empty();
+            });
+        const auto single = standard ? std::optional{c.role == CharacterRole::Enemy ? Routine::Wander : Routine::Idle}
+                                     : Single(m, player);
         ImGui::BeginDisabled(!single);
         if (ImGui::Button("Return to Single (v9)"))
         {
             b.standard.routine = *single;
+            if (fighter) b.standard.trigger = CombatTrigger::OnSight;
             b.script = m.states.front().script;
             b.scriptParameters = m.states.front().parameters;
             b.machine.reset();
@@ -241,7 +272,8 @@ struct Panel
             return;
         }
         ImGui::EndDisabled();
-        if (!single) ImGui::TextWrapped("遷移がなく、単一行動で表現できる 1 状態だけ v9 に戻せます。");
+        if (!single && fighter) ImGui::TextWrapped("標準構成だけ v9 に戻せます。");
+        if (!single && !fighter) ImGui::TextWrapped("遷移がなく、単一行動で表現できる 1 状態だけ v9 に戻せます。");
         const auto& registry = CharacterStateRegistry::ForAssets(assets, c.role);
         ImGui::SeparatorText("States");
         Pick("Initial", m, m.initial);
@@ -256,7 +288,7 @@ struct Panel
         ImGui::SameLine();
         if (ImGui::SmallButton("Duplicate") || add)
         {
-            Add(m, add ? BehaviorStateData{"State", player ? "ToyKit.Inactive" : "ToyKit.Idle", {}, {}} : m.states[selected]);
+            Add(m, add ? BehaviorStateData{"State", player || fighter ? "ToyKit.Inactive" : "ToyKit.Idle", {}, {}} : m.states[selected]);
             selected = m.states.size() - 1;
         }
         if (ImGui::SmallButton("Rename"))
@@ -328,6 +360,8 @@ struct Panel
             else
             {
                 Arguments(s.parameters, it->second.parameters);
+                if (s.behavior == "ToyKit.Patrol")
+                    ImGui::SliderFloat("Wander radius", &b.wanderRadius, .01f, 25, "%.2f", ImGuiSliderFlags_AlwaysClamp);
                 if (s.behavior == "ToyKit.Flee" || s.behavior == "ToyKit.Chase")
                 {
                     ImGui::TextDisabled("Shared settings");

@@ -54,6 +54,13 @@ void SaveCopies()
     )lua", nullptr);
     SaveCharacter(oni.Characters(), hero, false, assets);
 
+    auto legacy = Open(oni, "Ninja");
+    legacy.id = "TrialFollower";
+    legacy.behavior.machine.reset();
+    legacy.behavior.standard = {Routine::Idle, CombatTrigger::OnSight};
+    SaveCharacter(oni.Characters(), legacy, false, assets);
+    CHECK(!Open(oni, "TrialFollower").behavior.machine);
+
     auto npc = Open(oni, "Noriko");
     npc.id = "TrialGuide";
     npc.name = "Trial guide";
@@ -80,12 +87,34 @@ void SaveCopies()
 struct TrialField : onitaiji::FieldScene
 {
     Prefab* guide = nullptr;
+    std::map<std::string, AgentStates*> fighters;
     using FieldScene::PlayerStates;
     using FieldScene::mPlayer;
     using FieldScene::mCombat;
     void DefineWorld() override
     {
         FieldScene::DefineWorld();
+        // 本編と同じ生成関数を通し、各種の最初の個体だけを観測する。
+        for (std::string id : {"Ninja", "TrialFollower"})
+        {
+            auto create = MakeCompanionFactory(StudioPaths::Character(id));
+            RegisterCompanion(id, [this, id, create](toy::Application* app, const Vector3& pos, Prefab& leader) {
+                auto agent = create(app, pos, leader);
+                CHECK(agent);
+                fighters.try_emplace(id, agent->States());
+                return agent;
+            });
+        }
+        for (std::string id : {"Cactoro", "Bunny"})
+        {
+            auto create = MakeEnemyFactory(StudioPaths::Character(id), EnemyTargeting::PlayerTeam);
+            RegisterEnemy(id, [this, id, create](toy::Application* app, const Vector3& pos, Prefab* target) {
+                auto agent = create(app, pos, target);
+                CHECK(agent);
+                fighters.try_emplace(id, agent->States());
+                return agent;
+            });
+        }
         OnNPCSpawned("TrialGuide", [this](Prefab& body) {
             CHECK(!guide);
             guide = &body;
@@ -363,6 +392,14 @@ struct Workflow : toy::Application
         for (int i = 0; i < 120; ++i) field.Tick(1.f / 60);
         std::cout << "Field init ms " << std::chrono::duration<double, std::milli>(ready-init).count()
                   << " mean Tick us " << std::chrono::duration<double, std::micro>(Clock::now()-ready).count()/120 << '\n';
+        CHECK(field.fighters.size() == 4);
+        for (int i = 0; i < 40; ++i) GetActorManager()->Update(toy::SimulationStepSeconds, false);
+        field.Tick(toy::SimulationStepSeconds);
+        for (auto& [id, states] : field.fighters)
+        {
+            CHECK(states->HasStates() == (id == "Cactoro" || id == "Ninja"));
+            CHECK(states->Elapsed() > 0);
+        }
         CHECK(field.PlayerStates()->ForceState("Combat"));
         field.Tick(toy::SimulationStepSeconds);
         CHECK(field.PlayerStates()->Current() == "Combat");

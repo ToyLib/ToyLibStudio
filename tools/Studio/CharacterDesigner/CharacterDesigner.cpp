@@ -496,7 +496,7 @@ struct CharacterDesigner::Workspace
             ImGui::EndCombo();
         }
         ImGui::EndDisabled();
-        ImGui::BeginDisabled(c.role == CharacterRole::Companion);
+        ImGui::BeginDisabled(c.role == CharacterRole::Companion || (c.role == CharacterRole::Enemy && c.behavior.machine));
         ImGui::Checkbox("Combat stats", &c.hasCombat);
         ImGui::EndDisabled();
         ImGui::SetItemTooltip("HP、攻撃力、攻撃判定、戦闘の性格を持たせます。\n戦わない NPC はオフにします。");
@@ -881,7 +881,7 @@ struct CharacterDesigner::Workspace
     void Parameters()
     {
         parameters::Draw(character, defaults, [this] {
-            if (IsPlayer() || character.role == toy::kit::character::CharacterRole::NPC)
+            if (character.role != toy::kit::character::CharacterRole::None)
                 statePanel.Draw(character, project.game / "Assets", [this](auto& state) {
                     ScriptControls(state.script, state.parameters);
                 });
@@ -919,7 +919,7 @@ struct CharacterDesigner::Workspace
     {
         using namespace toy::kit::character;
         return character.hasCombat && (!test || character.role == CharacterRole::Companion || (character.role == CharacterRole::Enemy &&
-               character.behavior.standard.trigger != CombatTrigger::None));
+               (character.behavior.machine || character.behavior.standard.trigger != CombatTrigger::None)));
     }
 
     void GuideControls()

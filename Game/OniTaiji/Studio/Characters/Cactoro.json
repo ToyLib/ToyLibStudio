@@ -20,8 +20,19 @@
     "useSceneNameBoard": true
   },
   "behavior": {
-    "routine": "Wander",
-    "trigger": "OnSight"
+    "initial": "Patrol",
+    "states": [
+      { "id": "Patrol", "behavior": "ToyKit.Patrol" },
+      { "id": "Battle", "behavior": "ToyKit.Combat" },
+      { "id": "Dead", "behavior": "ToyKit.Inactive" },
+      { "id": "Return", "behavior": "ToyKit.ReturnHome" }
+    ],
+    "transitions": [
+      { "from": "*", "to": "Dead", "condition": "ToyKit.Defeated" },
+      { "from": "Patrol", "to": "Battle", "condition": "ToyKit.HasTarget" },
+      { "from": "Battle", "to": "Return", "condition": "ToyKit.NoTarget" },
+      { "from": "Return", "to": "Patrol", "condition": "ToyKit.AtHome" }
+    ]
   },
   "body": {
     "offset": [
@@ -115,7 +126,7 @@
     "policy": "Nearest",
     "switchCooldownSec": 1.5
   },
-  "version": 9,
+  "version": 10,
   "vision": {
     "distance": 17.799999237060547,
     "fov": 56.0,

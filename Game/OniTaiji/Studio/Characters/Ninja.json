@@ -20,8 +20,17 @@
     "useSceneNameBoard": true
   },
   "behavior": {
-    "routine": "Idle",
-    "trigger": "OnSight"
+    "initial": "Follow",
+    "states": [
+      { "id": "Follow", "behavior": "ToyKit.Follow" },
+      { "id": "Battle", "behavior": "ToyKit.Combat" },
+      { "id": "Dead", "behavior": "ToyKit.Inactive" }
+    ],
+    "transitions": [
+      { "from": "*", "to": "Dead", "condition": "ToyKit.Defeated" },
+      { "from": "Follow", "to": "Battle", "condition": "ToyKit.HasTarget" },
+      { "from": "Battle", "to": "Follow", "condition": "ToyKit.NoTarget" }
+    ]
   },
   "body": {
     "offset": [
@@ -121,7 +130,7 @@
     "policy": "Nearest",
     "switchCooldownSec": 1.5
   },
-  "version": 9,
+  "version": 10,
   "vision": {
     "distance": 17.799999237060547,
     "fov": 120.0,

@@ -42,6 +42,13 @@ TrialHero の Combat に、入力ごとに呼び出し回数を記録して heal
 - GL と Vulkan で OniTaiji から StarRelay に切り替え、シーンを作る前にプレビュー単独で境界距離、追跡時間、対象消失、再入場、範囲外への移動を確認した。続いて RunScene を初期化し、配置と HUD の検査、1 回の更新と終了を実行した。
 - OniTaiji に戻った後、StarRelay の行動と条件は NPC の候補に含まれず、各ゲームの API 一覧には他方の固有関数が含まれなかった。画面上での手動確認は下記の残確認に含む。
 
+## Phase 11 で追加した Enemy と Companion の確認
+
+OpenGL と Vulkan で以下を確認した。
+
+- GameplaySmoke で Cactoro の巡回・戦闘・帰還と Ninja の追従・戦闘・合流を確認。標的の消失と再発見、追従時の移動量、被弾中の経過時間、死亡時の一度だけの遷移、再出現時の履歴初期化を検査する。
+- Character workflow で Field に v10 の Cactoro と Ninja、v9 の Bunny と TrialFollower を同時に生成し、更新を確認する。TrialFollower はテスト用の一時プロジェクトだけに追加する。
+
 ## 初回の計測値
 
 macOS、Apple M4 Pro、Debug。再読込プロセスで各 1 回の参考値。プレビュー欄は両テストの生成・動作確認とゲームの往復を含む。Tick は固定刻み 1/60 秒で 120 回の平均。描画やアプリ全体のフレーム時間は含まない。

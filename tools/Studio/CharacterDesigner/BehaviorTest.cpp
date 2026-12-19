@@ -1,3 +1,4 @@
+#include "KitCharacter/NPCRegistry.h"
 #include "BehaviorTest.h"
 #include "KitScript/LuaBehavior.h"
 #include "Physics/ColliderFlags.h"
@@ -42,6 +43,8 @@ BehaviorTest::BehaviorTest(toy::Application& app, const toy::kit::character::Cha
             mDummy->SetVisible(false);
         }
         else mFighter = toy::kit::character::CreateEnemy(c, &app, Vector3::Zero, mTarget.get());
+        if (!mFighter) throw std::runtime_error("Cannot create fighter");
+        if (c.behavior.machine) BindStates(*mFighter->States(), c);
         mFighter->GetBody().OnAttackHit().Connect([this](const toy::kit::AttackHitEvent& e) {
             if (e.damage > 0) ++mHits;
         });
@@ -52,6 +55,7 @@ BehaviorTest::BehaviorTest(toy::Application& app, const toy::kit::character::Cha
 BehaviorTest::~BehaviorTest()
 {
     if (mNPC) mNPC->Stop();
+    if (mFighter) mFighter->Stop();
     // Actor はフレーム末尾で回収されるため、再開始直後の判定から先に除外する。
     mTarget->SetCollisionEnabled(false);
     if (mDummy) mDummy->SetCollisionEnabled(false);
@@ -90,6 +94,7 @@ void BehaviorTest::Update(float dt)
     }
     else
     {
+        if (mMachine && !Advance(dt)) return;
         // IScene の自動更新と同様に、攻撃・被弾・ノックバック中は意思決定を止める。
         auto& body = mFighter->GetBody();
         if (body.IsMovable() && !body.IsPlayingAnimationOnce()) mFighter->Update(dt);
@@ -127,8 +132,8 @@ const char* BehaviorTest::StateName() const
     const auto& body = mFighter->GetBody();
     if (body.IsDefeated()) return "Defeated";
     using State = toy::kit::character::CombatState;
-    const auto* ai = dynamic_cast<const toy::kit::character::CombatBehavior*>(mFighter->GetBehavior());
-    if (!ai) return "Idle";
+    const auto* ai = toy::kit::character::ActiveCombat(mFighter->GetBehavior());
+    if (!ai) return mMachine ? std::string_view(mMachine->Current()).data() : "Idle";
     if (body.IsPlayingAnimationOnce() && !AttackActive()) return "Hit reaction";
     switch (ai->GetState())
     {
@@ -161,7 +166,8 @@ void BehaviorTest::RemoveEnemy()
     if (!mDummy) return;
     mDummy->SetCollisionEnabled(false);
     mDummy->SetVisible(false);
-    if (auto* ai = dynamic_cast<toy::kit::character::CombatBehavior*>(mFighter->GetBehavior()))
+    if (mMachine) mMachine->Context().SetTarget({});
+    else if (auto* ai = dynamic_cast<toy::kit::character::CombatBehavior*>(mFighter->GetBehavior()))
         ai->SetTarget(nullptr);
 }
 
@@ -185,7 +191,7 @@ void BehaviorTest::PlaybackControls()
 {
     if (!Script() && !mMachine) return;
     DrawPlayback(Script());
-    if (!mMachine) return;
+    if (!mMachine || mFighter) return;
     bool present = HasTarget();
     if (ImGui::Checkbox("Target present", &present)) SetTargetPresent(present);
 }

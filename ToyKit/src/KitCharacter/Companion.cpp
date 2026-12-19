@@ -1,3 +1,4 @@
+#include "FighterStates.h"
 #include "KitCharacter/Companion.h"
 #include "KitCharacter/CharacterFactory.h"
 #include "KitCharacter/Behavior/CombatBehavior.h"
@@ -13,6 +14,7 @@ public:
           mRun(desc.motions.chase), mSpeed(desc.personality.moveSpeed) {}
 
     void OnEnter(const ActionContext&) override { mClip = -1; mFollowing = false; }
+    void OnResume(const ActionContext& ctx) override { OnEnter(ctx); }
 
     void OnUpdate(const ActionContext& ctx, float dt) override
     {
@@ -42,6 +44,22 @@ private:
     int mClip       { -1 };
 };
 
+class FollowState final : public CompositeBehavior<CombatState>
+{
+public:
+    explicit FollowState(const CharacterData& c)
+        : CompositeBehavior(CombatState::Idle),
+          desc(MakeCombatBehaviorDesc(c, {Routine::Idle, CombatTrigger::None})), distances(c.companion) {}
+    void OnStart(Prefab& body) override
+    {
+        AddAction(CombatState::Idle, std::make_unique<FollowLeaderAction>(StateContext()->LeaderRef(), desc, distances));
+        CompositeBehavior::OnStart(body);
+    }
+private:
+    CombatBehaviorDesc desc;
+    CompanionDesc distances;
+};
+
 class CompanionBehavior final : public CombatBehavior
 {
 public:
@@ -69,6 +87,11 @@ private:
 };
 } // namespace
 
+std::unique_ptr<IBehavior> MakeFollowState(const CharacterData& c)
+{
+    return std::make_unique<FollowState>(c);
+}
+
 std::unique_ptr<Agent<Character>> CreateCompanion(const CharacterData& c, toy::Application* app,
                                            const Vector3& pos, Prefab& leader)
 {
@@ -81,6 +104,7 @@ std::unique_ptr<Agent<Character>> CreateCompanion(const CharacterData& c, toy::A
     body.enableVision = true;
     body.visionFilter = EnemyBodyFilter();
 
+    if (c.behavior.machine) return MakeFighterAgent(c, app, pos, body, &leader, EnemyTargeting::Fixed);
     const auto ai = MakeCombatBehaviorDesc(c, {Routine::Idle, CombatTrigger::OnSight});
     return MakeCombatAgent(app, pos, body, c.motions, std::make_unique<CompanionBehavior>(leader, ai, c.companion));
 }

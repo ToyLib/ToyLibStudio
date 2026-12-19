@@ -8,6 +8,9 @@
 #include "KitScene/SceneAudio.h"
 #include "KitScript/LuaBehavior.h"
 #include "KitCharacter/CharacterFactory.h"
+#include "KitCharacter/NPCRegistry.h"
+#include "KitCharacter/Behavior/CombatBehavior.h"
+#include "KitSpawn/Spawner.h"
 #include <cstdlib>
 #include "KitObject/ObjectPlacement.h"
 #include "Asset/Geometry/VertexArray.h"
@@ -183,6 +186,108 @@ void CheckPlayerDesigner(toy::Application& app)
     test.Update(.016f);
     test.Update(.016f);
     CHECK(states.Current() == "Field" && states.History().back().reason == "ToyKit.TargetReleased");
+}
+
+void CheckFighters(toy::Application& app)
+{
+    using namespace toy::kit::character;
+    using namespace character_designer;
+    const auto enemy = ReadCharacter("Game/OniTaiji/Studio/Characters/Cactoro.json");
+    const auto ally = ReadCharacter("Game/OniTaiji/Studio/Characters/Ninja.json");
+    const auto player = ReadCharacter("Game/OniTaiji/Studio/Characters/Toby.json");
+    constexpr float dt = 1.f / 60;
+    auto sense = [&] {
+        for (int i = 0; i < 3; ++i)
+        {
+            app.GetActorManager()->Update(dt, false);
+            app.GetPhysWorld()->Step();
+        }
+    };
+    {
+        BehaviorTest test(app, enemy, Vector3(0, 0, 6), player);
+        auto& states = *test.States();
+        CHECK(states.Current() == "Patrol");
+        test.MoveTarget(test.Body().GetForward() * 6.f);
+        sense();
+        test.Update(dt);
+        CHECK(states.Pending() == "Battle");
+        test.Update(dt);
+        CHECK(states.Current() == "Battle" && ActiveCombat(states.Behavior())->GetState() == CombatState::Chase);
+        DrawPreview([&] { test.PlaybackControls(); test.DrawStatus(); });
+        test.Body().SetPosition(Vector3(0, 0, 2));
+        test.MoveTarget(Vector3(0, 0, 48));
+        test.Update(dt);
+        test.Update(dt);
+        CHECK(states.Current() == "Return");
+        for (int i = 0; i < 45; ++i) test.Update(dt);
+        CHECK(states.Current() == "Patrol" && states.History().size() == 3);
+        CHECK(GetDistanceXZ(test.Body(), Vector3::Zero) < .11f);
+        const auto time = states.Elapsed();
+        test.Body().TakeDamage(1);
+        test.Update(dt);
+        CHECK(states.Elapsed() == time);
+        test.Body().TakeDamage(10000);
+        CHECK(states.Current() == "Dead" && !test.AttackActive());
+        test.Update(1);
+        CHECK(states.History().size() == 4 && states.Elapsed() == 0);
+    }
+    app.GetActorManager()->Finalize();
+    {
+        BehaviorTest test(app, ally, Vector3(0, 0, 1), player);
+        auto& states = *test.States();
+        CHECK(states.Current() == "Follow");
+        test.PlaceEnemy();
+        sense();
+        test.Update(dt);
+        test.Update(dt);
+        CHECK(states.Current() == "Battle" && states.History().size() == 1);
+        test.MoveTarget(Vector3(30, 0, 0));
+        test.Update(dt);
+        test.Update(dt);
+        CHECK(states.Current() == "Follow");
+        const auto before = test.Body().GetPosition();
+        test.Update(dt);
+        CHECK(std::abs(GetDistanceXZ(test.Body(), before) - ally.behavior.personality.moveSpeed * dt) < .001f);
+        test.MoveTarget(Vector3(0, 0, 1));
+        test.PlaceEnemy();
+        sense();
+        test.Update(dt);
+        test.Update(dt);
+        CHECK(states.Current() == "Battle");
+        test.RemoveEnemy();
+        sense();
+        test.Update(dt);
+        test.Update(dt);
+        CHECK(states.Current() == "Follow");
+        test.Body().TakeDamage(10000);
+        CHECK(states.Current() == "Dead" && !test.AttackActive());
+    }
+    app.GetActorManager()->Finalize();
+
+    using Fighter = Agent<Character>;
+    SpawnGroup<Fighter> group;
+    Fighter* live = nullptr;
+    int count = 0;
+    Spawner<Fighter> spawner(.1f, [&](const Vector3& position) {
+        auto agent = CreateEnemy(enemy, &app, position, nullptr);
+        live = agent.get();
+        ++count;
+        return agent;
+    });
+    spawner.AddPoint({.position = Vector3(3, 0, 2)});
+    spawner.Update(dt, group);
+    CHECK(count == 1 && live);
+    group.Update(dt);
+    CHECK(live->States()->Elapsed() == dt);
+    live->GetBody().TakeDamage(10000);
+    CHECK(live->States()->Current() == "Dead");
+    live->GetBody().Despawn();
+    spawner.Update(.2f, group);
+    CHECK(count == 2);
+    group.Update(dt);
+    CHECK(live->States()->Current() == "Patrol" && live->States()->Elapsed() == dt);
+    CHECK(live->States()->History().empty());
+    group.StopAll();
 }
 
 void CheckLuaNPC(toy::Application& app)
@@ -1110,6 +1215,8 @@ struct SmokeApp : toy::Application
         CheckPlayerCombat(*this);
         GetActorManager()->Finalize();
         CheckPlayerDesigner(*this);
+        GetActorManager()->Finalize();
+        CheckFighters(*this);
         GetActorManager()->Finalize();
         CheckLuaNPC(*this);
         GetActorManager()->Finalize();

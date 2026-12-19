@@ -113,9 +113,11 @@ struct AgentStates::Machine
     }
 
     // 会話開始・終了時はポーズ中でも入退場だけを確定し、時間や行動は進めない。
-    void Update(AgentStates& owner, float dt, bool dialogueChanged = false)
+    void Update(AgentStates& owner, float dt, bool dialogueChanged = false, bool requiredOnly = false)
     {
         const auto& ctx = owner.mContext;
+        const auto* required = Match(Priority::Required, ctx);
+        if (requiredOnly && !required) return;
         // 先に取り出し、入退場・更新からの要求は次回まで残す。
         const auto force = std::exchange(forced, {});
         const auto request = std::exchange(requested, {});
@@ -133,7 +135,7 @@ struct AgentStates::Machine
             history.push_back({states[current].id, states[to].id, reason, fsm.GetTimer()});
             fsm.To(to);
         };
-        if (auto* required = Match(Priority::Required, ctx))
+        if (required)
         {
             if (required->to != current)
             {
@@ -152,7 +154,7 @@ struct AgentStates::Machine
         else if (candidate && candidate->priority == Priority::Local && candidate->when(ctx))
             reserve(candidate->to, candidate->reason);
 
-        if (dialogueChanged)
+        if (dialogueChanged || requiredOnly)
         {
             if (!ctx.InDialogue()) resume.reset();
             fsm.ApplyPending();
@@ -237,6 +239,7 @@ void AgentStates::Update(float dt)
 {
     if (mUpdating || !Ready()) return;
     mUpdating = true;
+    if (mContext.mBeforeUpdate) mContext.mBeforeUpdate(mContext, dt);
     if (mMachine) mMachine->Update(*this, dt);
     else
     {
@@ -246,6 +249,14 @@ void AgentStates::Update(float dt)
     if (!mStopped && mContext.Body().IsActive() && mContext.mResidentUpdate)
         mContext.mResidentUpdate(dt);
     if (mStopped) mContext.mResidentUpdate = {};
+    mUpdating = false;
+}
+
+void AgentStates::ApplyRequired()
+{
+    if (!mMachine || mUpdating || !Ready()) return;
+    mUpdating = true;
+    mMachine->Update(*this, 0, false, true);
     mUpdating = false;
 }
 

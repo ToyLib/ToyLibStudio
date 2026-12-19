@@ -62,6 +62,8 @@ CombatBehaviorDesc MakeCombatBehaviorDesc(const CharacterData& c, RoutineData se
 std::unique_ptr<Agent<Character>> MakeCombatAgent(toy::Application* app, const Vector3& position,
                                                  const CharacterDesc& body, const CharacterMotions& motions,
                                                  std::unique_ptr<IBehavior> behavior);
+std::unique_ptr<Agent<Character>> MakeFighterAgent(const CharacterData& c, toy::Application* app,
+    const Vector3& position, const CharacterDesc& body, Prefab* target, EnemyTargeting targeting);
 
 // 独自AIは生成時にtargetを設定する。descは呼び出し中だけ有効。
 using EnemyBehaviorFactory = std::function<std::unique_ptr<toy::kit::IBehavior>(

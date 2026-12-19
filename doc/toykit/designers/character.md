@@ -119,7 +119,7 @@ Player と NPC のステートマシンでは同じ操作を使える。現在�
 
 ## Parameters で数値を調整する
 
-**Character → Role** で役割を選び、隣の **Parameters** タブを開く。上部に現在の Role と役割ごとの設定が表示される。NPC と Enemy の行動は **Standard Behavior** で選び、Role とともに JSON v8 に保存する。行動を切り替えても非表示になった項目の値は維持される。
+**Character → Role** で役割を選び、隣の **Parameters** タブを開く。上部に現在の Role と役割ごとの設定が表示される。単一行動の NPC と Enemy は **Standard Behavior** で行動を選ぶ。状態機械を使う場合は v10 で保存する。行動を切り替えても非表示になった項目の値は維持される。
 
 - **Companion** は追従と帰還の距離を設定する。**Combat stats** が必須で、選択時にオンになる。
 
@@ -305,6 +305,19 @@ OniTaiji の NPC を例に、徘徊中に対象が近づいたら振り向く動
 - **Combat** で追跡速度、攻撃開始距離、クールダウン、戦闘終了距離、離脱や横移動の速度・時間・確率を調整する。確率と低HPの境界は0〜1で、0.25は25%を表す。**Attack range** は攻撃開始距離の上限。味方と敵は自分の攻撃判定が相手の本体に届くまで追跡する。**Approach on attack** をオンにすると、**Max approach** の範囲で足りない距離だけ攻撃中に踏み込み、攻撃後に戻る。
 - **Reset AI parameters** で行動の数値を読み込み時またはモデル選択時の値に戻す。Routine、Start combat、HP、ダメージ、モーションは維持する。
 
+### Enemy と Companion を状態機械に移行する
+
+1. 元の定義を残す場合は **Save As...** で複製する。**Parameters** で **Combat stats** を有効にし、Enemy は Wander / OnSight、Companion は追従用の Idle / OnSight を使う。Flee や OnDamage など他の組み合わせは v9 のまま利用できる。
+2. **Convert to State Machine... → Convert to v10** で下表の構成を作る。OniTaiji の Cactoro と Ninja は変換済み。Enemy と Companion で選べるのは登録された C++ の行動。戦闘中の追跡・攻撃・離脱は **Combat Style** で調整する。
+3. テストで標的を出し入れし、Pause と Step で現在の状態と遷移履歴を確認する。変換時の標準構成を保っていれば **Return to Single (v9)** で戻せる。
+
+| 例 | 通常時 | 標的を発見 | 標的を失ったとき |
+|---|---|---|---|
+| Cactoro | Patrol で巡回 | Battle で戦闘 | Return で出現位置に戻り、AtHome で Patrol を再開 |
+| Ninja | Follow で追従 | Battle で戦闘 | Follow に戻る。リーダーから離れすぎた場合も戦闘を中断し、合流まで索敵を休む |
+
+被弾で行動できない間は状態の経過時間も止まる。全状態共通の必須遷移として、From に `*`、Condition に `ToyKit.Defeated`、遷移先に `ToyKit.Inactive` を使う状態（標準名 Dead）を指定する。死亡時は被弾中でもこの遷移を実行する。
+
 ### Companion を作成する
 
 1. **Character → Role** で **Companion** を選ぶ。既存の Ninja を **Save As** で複製してもよい。通常時はリーダーに追従し、敵を発見すると戦闘に入る。待機と走行には Idle と Chase のクリップを使う。
@@ -353,7 +366,7 @@ OniTaiji の NPC を例に、徘徊中に対象が近づいたら振り向く動
 
 **テスト相手** で相手役のキャラクターを選ぶ。**Current** は編集中の定義を相手役にも使う。操作パネル上部の **Test Character** で、編集中の値をそのまま使って平地に1体を生成する。保存は不要。ピンクの十字がプレイヤー役のターゲット。開始時の位置は原点の前方8で、座標はX・Zともに−48〜48の範囲で変更できる。
 
-NPC と Enemy ではテスト中も **Standard Behavior** を変更できる。変更すると再生成し、編集に戻って **Save** すると変更後の行動が保存される。
+単一行動の NPC と Enemy ではテスト中も **Standard Behavior** を変更できる。変更すると再生成し、編集に戻って **Save** すると変更後の行動が保存される。
 
 1. **Top view** で地面をクリックまたはドラッグしてターゲットを動かす。ホイールでズームする。座標スライダーと **Close / In front / Behind / Far** でも動かせる。Top viewを外すとキャラクターを追うカメラになり、ドラッグで回転する。
 2. **Live behavior** で現在の行動、センサーの検知、距離を確認する。**Sensor** の黄色い範囲内では、背後から近づいても検知される。

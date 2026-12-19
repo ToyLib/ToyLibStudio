@@ -10,6 +10,7 @@ namespace toy::kit { class LuaBehavior; }
 namespace toy::kit::character {
 
 // ゲーム固有の技名を解釈する入力窓口。各状態の Lua は独立した self を持つ。
+class CombatBehavior;
 class PlayerLuaControls : public IBehavior
 {
 public:
@@ -85,7 +86,12 @@ std::vector<std::string> ValidateCharacterStates(const CharacterData& c, const s
                                             const CharacterStateRegistry& registry);
 AgentStateBuilder BuildCharacterStates(const CharacterData& c, Prefab* target, const std::filesystem::path& assets,
                                  const CharacterStateRegistry& registry, bool preview = false,
-                                 std::shared_ptr<IBehavior> controls = {});
+                                 std::shared_ptr<IBehavior> controls = {},
+                                 EnemyTargeting targeting = EnemyTargeting::Fixed);
+
+// 戦闘用の標準構成と、敵・味方に共通の戦闘手順。
+StateMachineData FighterMachine(CharacterRole role);
+const CombatBehavior* ActiveCombat(const IBehavior* behavior);
 
 // Phase 8.3 で公開した NPC 用の呼び出し。
 using NPCRegistry = CharacterStateRegistry;

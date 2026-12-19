@@ -23,6 +23,10 @@ public:
     const Vector3& HomePosition() const { return mHome; }
     void SetTarget(TargetHandle target) { mTarget = std::move(target); }
     TargetHandle TargetRef() const { return mTarget; }
+    // 追従先と戦闘の標的は寿命が異なる。
+    void SetLeader(TargetHandle leader) { mLeader = std::move(leader); }
+    TargetHandle LeaderRef() const { return mLeader; }
+    void SetBeforeUpdate(std::function<void(AgentContext&, float)> fn) { mBeforeUpdate = std::move(fn); }
     const Prefab* Target() const;
     std::string_view State() const;
     float Elapsed() const;
@@ -50,7 +54,8 @@ private:
     Prefab& mBody;
     AgentStates& mStates;
     Vector3 mHome = Vector3::Zero;
-    TargetHandle mTarget;
+    TargetHandle mTarget, mLeader;
+    std::function<void(AgentContext&, float)> mBeforeUpdate;
     std::function<void(float)> mResidentUpdate;
     std::vector<std::shared_ptr<void>> mListeners;
 };
@@ -105,6 +110,8 @@ public:
     bool RequestState(std::string_view id);
     bool ForceState(std::string_view id);
     void SetDialogue(bool playing);
+    // 死亡など、通常の更新を待てない必須遷移を確定する。行動や時間は進めない。
+    void ApplyRequired();
     bool HasStates() const { return bool(mMachine); }
     bool IsStopped() const { return mStopped; }
     IBehavior* Behavior() const;

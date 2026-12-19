@@ -135,21 +135,19 @@ NPCFactory MakeNPCFactory(std::filesystem::path path)
 }
 
 // 生成時の設定は一時オブジェクトの場合があるため、被弾通知にはクリップ番号を値で渡す。
-std::unique_ptr<Agent<Character>> MakeCombatAgent(toy::Application* app, const Vector3& position,
-                                                 const CharacterDesc& bodyDesc, const CharacterMotions& motions,
-                                                 std::unique_ptr<IBehavior> behavior)
+static void ConfigureCombatAgent(Agent<Character>& agent, const CharacterDesc& bodyDesc, const CharacterMotions& motions)
 {
-    auto agent = toy::kit::MakeAgent(app, bodyDesc, std::move(behavior), position);
-    auto& body = agent->GetBody();
+    auto& body = agent.GetBody();
     // 初回の待機は既定のクリップ0（死亡）からブレンドせず、指定した姿勢で出現させる。
     body.PlayAnimation(motions.idle);
-    body.OnDamaged().Connect([&body, deathClip = motions.death, hitReactClip = motions.hitReact,
+    body.OnDamaged().Connect([&body, states = agent.States(), deathClip = motions.death, hitReactClip = motions.hitReact,
                               despawnOnDeath = bodyDesc.despawnOnDeath]
                              (const toy::kit::DamageEvent& event)
     {
         body.SetAttackColliderActive(false);
         if (event.remainingHp == 0)
         {
+            states->ApplyRequired();
             body.PlayAnimationOnce(deathClip, -1); // 遷移先なしで最後のポーズを保持する。
             body.BeginDying(despawnOnDeath);
         }
@@ -159,6 +157,25 @@ std::unique_ptr<Agent<Character>> MakeCombatAgent(toy::Application* app, const V
         }
         body.StartHitStop(0.08f);
     });
+}
+
+std::unique_ptr<Agent<Character>> MakeFighterAgent(const CharacterData& c, toy::Application* app,
+    const Vector3& position, const CharacterDesc& body, Prefab* target, EnemyTargeting targeting)
+{
+    const auto assets = app->GetAssetManager()->ResolvePath(toy::Mount::Assets, {});
+    const auto& registry = CharacterStateRegistry::ForAssets(assets, c.role);
+    auto states = BuildCharacterStates(c, target, assets, registry, false, {}, targeting);
+    auto agent = std::make_unique<Agent<Character>>(app, AgentPlacement{position}, std::move(states), body);
+    ConfigureCombatAgent(*agent, body, c.motions);
+    return agent;
+}
+
+std::unique_ptr<Agent<Character>> MakeCombatAgent(toy::Application* app, const Vector3& position,
+                                                 const CharacterDesc& bodyDesc, const CharacterMotions& motions,
+                                                 std::unique_ptr<IBehavior> behavior)
+{
+    auto agent = toy::kit::MakeAgent(app, bodyDesc, std::move(behavior), position);
+    ConfigureCombatAgent(*agent, bodyDesc, motions);
     return agent;
 }
 
@@ -214,6 +231,8 @@ static std::unique_ptr<Agent<Character>> CreateEnemyImpl(const CharacterData& c,
     auto body = MakeCharacterDesc(c);
     ConfigureAIBody(body, EnemyVisionFilter(targeting));
     body.colliderFlags |= toy::C_HURTBOX | toy::C_ENEMY_TEAM;
+    if (c.behavior.machine && !factory)
+        return MakeFighterAgent(c, app, pos, body, target, targeting);
     const auto ai = MakeCombatBehaviorDesc(c, settings);
     body.enableAttackCollider = ai.trigger != CombatTrigger::None;
 
