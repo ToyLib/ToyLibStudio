@@ -2,6 +2,8 @@
 #include "KitBehavior/Agent.h"
 #include "KitCharacter/CharacterFactory.h"
 #include <algorithm>
+#include <cstdint>
+#include <deque>
 #include <functional>
 #include <map>
 #include <set>
@@ -84,6 +86,39 @@ struct ActionRequest
 };
 using ActionHandler = std::function<bool(Character&, const ActionRequest&)>;
 
+using ActionHandle = std::int64_t; // 0 means there is no ongoing execution.
+enum class ActionStatus { Unknown, Running, Suspended, Completed, Cancelled, Failed };
+const char* StatusName(ActionStatus status);
+
+struct ActionRun
+{
+    ActionHandle handle = 0;
+    std::string owner, id;
+    ActionStatus status = ActionStatus::Running;
+    float elapsed = 0;
+    std::string reason;
+};
+
+// One instance per accepted request. Only Start borrows the input/target.
+class ActionInstance
+{
+public:
+    virtual ~ActionInstance() = default;
+    virtual void Start(Character&, const ActionRequest&) {}
+    virtual ActionStatus Update(Character&, float dt) = 0;
+    virtual void Finish(Character&, const ActionRun&) noexcept {}
+};
+
+struct ActionPolicy
+{
+    std::set<std::string> channels;
+    int priority = 0;
+    bool interruptible = true;
+    bool resumeOnPop = false;
+    bool cancelOnDamage = false;
+    float duration = 0; // Optional estimate for the inspector, never a timeout.
+};
+
 struct ActionSpec
 {
     std::string id, description;
@@ -92,20 +127,39 @@ struct ActionSpec
     bool requiresInput = false;
     std::string service{};
     bool walkOffset = false;
+    ActionPolicy policy{};
+    std::function<std::unique_ptr<ActionInstance>()> create{};
+    bool Executable() const { return bool(handler) || bool(create); }
 };
 
 class ActionController
 {
 public:
     std::map<std::string, ActionSpec> actions;
-    ActionResult Request(Character& body, const ActionRequest& request, const char*& reason) const;
+    ActionResult Request(Character& body, const ActionRequest& request, const char*& reason,
+                         const std::string& owner, ActionHandle& handle);
+    void Update(Character& body, float dt);
+    void Stop(Character& body, const char* reason);
+    struct Execution
+    {
+        ActionRun run;
+        std::unique_ptr<ActionInstance> instance;
+    };
+    const auto& Active() const { return active; }
+    const auto& History() const { return history; }
+private:
+    std::map<ActionHandle, Execution> active;
+    std::deque<ActionRun> history;
+    void End(Character&, ActionHandle, ActionStatus, const char*);
+    bool dispatching = false;
 };
 
 struct BehaviorContext
 {
     Character& body;
     TargetHandle target;
-    const ActionController& controller;
+    ActionController& controller;
+    std::string owner;
     std::function<void(const std::string&, ActionResult, const char*)> onResult{};
     float elapsed = 0;
     std::vector<std::string> allowed;
@@ -116,9 +170,10 @@ struct BehaviorContext
     float Param(const std::string& key) const { return parameters.at(key); }
     ActionResult Request(const std::string& id, const InputState* input = nullptr, WalkOffset offset = {}) const
     {
+        ActionHandle handle = 0;
         const char* reason = "undeclared Action";
         auto result = std::ranges::find(allowed, id) == allowed.end() ? ActionResult::Unavailable :
-                      controller.Request(body, {id, input, target.Resolve(), home, dt, offset}, reason);
+                      controller.Request(body, {id, input, target.Resolve(), home, dt, offset}, reason, owner, handle);
         if (onResult) onResult(id, result, reason);
         return result;
     }
@@ -195,7 +250,8 @@ public:
     void Update(float dt) override { Advance(dt, true); }
     void Advance(float dt, bool runAgent);
     void ProcessInput(const InputState&) override;
-    void Stop() override { machine.Stop(); }
+    void Stop() override { machine.Stop(); controller.Stop(body, "Stop"); }
+    const ActionController& Actions() const { return controller; }
     Character& GetBody() override { return body; }
     const Character& GetBody() const override { return body; }
     Behavior* GetBehavior() override;

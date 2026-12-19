@@ -65,29 +65,13 @@ std::optional<Transition> RuleBasedAgent::Decide(const std::string& current, con
     return {};
 }
 
-ActionResult ActionController::Request(Character& body, const ActionRequest& request, const char*& reason) const
-{
-    const auto it = actions.find(request.id);
-    if (it == actions.end()) { reason = "not equipped"; return ActionResult::Unavailable; }
-    const auto& spec = it->second;
-    if (!body.IsActive()) reason = "inactive";
-    else if (body.IsDefeated()) reason = "defeated";
-    else if (body.IsHitStopping()) reason = "hit stop";
-    else if (!body.IsMovable()) reason = "movement locked";
-    else if (!spec.handler) reason = "missing service";
-    else if (spec.requiresInput && !request.input) reason = "input required";
-    else if (spec.handler(body, request)) { reason = ""; return ActionResult::Started; }
-    else if (request.id == "ToyKit.Jump" && !body.IsGrounded()) reason = "not grounded";
-    else if (request.id == "ToyKit.FaceTarget") reason = "no active target";
-    else reason = "handler declined";
-    return ActionResult::Rejected;
-}
-
 void CharacterRegistry::RegisterAction(ActionSpec spec)
 {
     const auto id = spec.id;
     if (id.find('.') == std::string::npos || id.starts_with('.') || id.ends_with('.') ||
-        spec.description.empty() || (!spec.handler && spec.service.empty()) ||
+        spec.description.empty() || (!spec.Executable() && spec.service.empty()) ||
+        (spec.create && (spec.handler || !spec.service.empty())) ||
+        spec.policy.channels.contains("") || !std::isfinite(spec.policy.duration) || spec.policy.duration < 0 ||
         !actions.emplace(id, std::move(spec)).second)
         throw std::invalid_argument("Invalid or duplicate Action " + id);
 }
@@ -208,6 +192,7 @@ CharacterRuntime::CharacterRuntime(Application* app, const character::CharacterD
 void CharacterRuntime::Select(const std::string& id)
 {
     const auto& binding = bindings.at(id);
+    context.owner = id;
     context.allowed = binding.actions;
     context.parameters = binding.args;
     context.elapsed = machine.Elapsed();
@@ -232,6 +217,7 @@ void CharacterRuntime::Advance(float dt, bool runAgent)
     context.dt = dt;
     GetBehavior()->Tick(context, dt);
     context.dt = 0;
+    controller.Update(body, dt);
     machine.Advance(dt);
     context.elapsed = machine.Elapsed();
 }

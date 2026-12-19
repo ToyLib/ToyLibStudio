@@ -1,0 +1,94 @@
+#include "KitCharacter/CharacterRuntime.h"
+#include <atomic>
+
+namespace toy::kit::runtime {
+namespace {
+struct Scope
+{
+    bool& flag;
+    bool previous;
+    explicit Scope(bool& value) : flag(value), previous(value) { flag = true; }
+    ~Scope() { flag = previous; }
+};
+}
+
+const char* StatusName(ActionStatus status)
+{
+    constexpr const char* names[]{"Unknown","Running","Suspended","Completed","Cancelled","Failed"};
+    return names[int(status)];
+}
+
+ActionResult ActionController::Request(Character& body, const ActionRequest& request, const char*& reason,
+                                       const std::string& owner, ActionHandle& handle)
+{
+    handle = 0;
+    if (dispatching) { reason = "inside Action callback"; return ActionResult::Rejected; }
+    const auto it = actions.find(request.id);
+    if (it == actions.end()) { reason = "not equipped"; return ActionResult::Unavailable; }
+    const auto& spec = it->second;
+    if (!body.IsActive()) reason = "inactive";
+    else if (body.IsDefeated()) reason = "defeated";
+    else if (body.IsHitStopping()) reason = "hit stop";
+    else if (!body.IsMovable()) reason = "movement locked";
+    else if (!spec.Executable()) reason = "missing service";
+    else if (spec.requiresInput && !request.input) reason = "input required";
+    else if (spec.create)
+    {
+        for (const auto& [key, exec] : active)
+            if (exec.run.id == request.id) { reason = "already active"; return ActionResult::Rejected; }
+        Scope guard(dispatching);
+        auto instance = spec.create();
+        if (!instance) { reason = "factory declined"; return ActionResult::Rejected; }
+        static std::atomic<ActionHandle> next{1};
+        handle = next.fetch_add(1, std::memory_order_relaxed);
+        auto& exec = active[handle];
+        exec.run = {handle, owner, request.id};
+        exec.instance = std::move(instance);
+        try { exec.instance->Start(body, request); }
+        catch (...) { End(body, handle, ActionStatus::Failed, "Start failed"); }
+        reason = "";
+        return ActionResult::Started;
+    }
+    else if (spec.handler(body, request)) { reason = ""; return ActionResult::Started; }
+    else if (request.id == "ToyKit.Jump" && !body.IsGrounded()) reason = "not grounded";
+    else if (request.id == "ToyKit.FaceTarget") reason = "no active target";
+    else reason = "handler declined";
+    return ActionResult::Rejected;
+}
+
+void ActionController::End(Character& body, ActionHandle handle, ActionStatus status, const char* reason)
+{
+    auto node = active.extract(handle);
+    if (node.empty()) return;
+    auto& exec = node.mapped();
+    exec.run.status = status;
+    exec.run.reason = reason;
+    Scope guard(dispatching);
+    exec.instance->Finish(body, exec.run);
+    if (history.size() >= 64) history.pop_front();
+    history.push_back(std::move(exec.run));
+}
+
+void ActionController::Update(Character& body, float dt)
+{
+    if (dispatching || dt <= 0) return;
+    Scope guard(dispatching);
+    for (auto it = active.begin(); it != active.end();)
+    {
+        auto& exec = (it++)->second;
+        if (exec.run.status != ActionStatus::Running) continue;
+        exec.run.elapsed += dt;
+        ActionStatus status;
+        try { status = exec.instance->Update(body, dt); }
+        catch (...) { status = ActionStatus::Failed; }
+        if (status == ActionStatus::Running) continue;
+        if (status != ActionStatus::Completed && status != ActionStatus::Cancelled) status = ActionStatus::Failed;
+        End(body, exec.run.handle, status, StatusName(status));
+    }
+}
+
+void ActionController::Stop(Character& body, const char* reason)
+{
+    while (!active.empty()) End(body, active.begin()->first, ActionStatus::Cancelled, reason);
+}
+} // namespace toy::kit::runtime

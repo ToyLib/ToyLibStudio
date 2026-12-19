@@ -950,7 +950,7 @@ struct CharacterDesigner::Workspace
             }
             ImGui::SameLine();
             const auto it = registry.actions.find(id);
-            const bool available = !registry.offline && it != registry.actions.end() && bool(it->second.handler);
+            const bool available = !registry.offline && it != registry.actions.end() && it->second.Executable();
             ImGui::BeginDisabled(!enabled || !available);
             if (ImGui::SmallButton("Try")) StartRuntime(c, d, id);
             ImGui::EndDisabled();

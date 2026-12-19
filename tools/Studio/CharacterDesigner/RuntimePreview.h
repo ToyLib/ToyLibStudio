@@ -74,7 +74,7 @@ public:
                                result == rt::ActionResult::Rejected ? "Rejected" : "Unavailable";
             lastAction = actor ? actor->Machine().Current() + " / " : "";
             lastAction += id + "  /  " + label;
-            if (auto it = registry.actions.find(id); it != registry.actions.end() && !it->second.handler)
+            if (auto it = registry.actions.find(id); it != registry.actions.end() && !it->second.Executable())
                 lastAction += " (requires " + it->second.service + ")";
             else if (*reason) lastAction += std::string(" (") + reason + ")";
             if (actions.empty() || actions.back() != lastAction)

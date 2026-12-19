@@ -1,3 +1,4 @@
+#include "ActionLifecycle.h"
 #include "ToyLib.h"
 #include "ToyKit.h"
 #include "TestSupport.h"
@@ -18,6 +19,7 @@ void CheckDesignerRuntime(toy::Application& app)
     index.Refresh(game);
     CHECK(index.issues.empty());
     auto master = index.characters.at("Master");
+    action_tests::Check(app, master);
     const auto toby = index.characters.at("Toby");
     const auto d = index.definitions.at("Receptionist");
     {
