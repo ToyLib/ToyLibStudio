@@ -20,18 +20,6 @@
     "useSceneNameBoard": true
   },
   "stateGraph": "Bunny",
-  "actions": [
-    "ToyKit.Idle",
-    "ToyKit.WalkToOffset",
-    "ToyKit.Alert",
-    "ToyKit.Flee",
-    "ToyKit.Chase",
-    "ToyKit.Melee",
-    "ToyKit.Retreat",
-    "ToyKit.Observe",
-    "ToyKit.Strafe",
-    "ToyKit.ReturnHome"
-  ],
   "body": {
     "offset": [
       0.0,

@@ -20,11 +20,6 @@
     "useSceneNameBoard": true
   },
   "stateGraph": "Master",
-  "actions": [
-    "ToyKit.Idle",
-    "ToyKit.FaceTarget",
-    "ToyKit.Patrol"
-  ],
   "body": {
     "offset": [
       0.0,

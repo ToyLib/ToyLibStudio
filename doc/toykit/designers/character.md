@@ -23,19 +23,32 @@
 
 [StarRelay のビルドと起動](../../../Game/StarRelay/README.md)はこの形式を使う。キャラクターと行動定義は別々に保存する。以下の例は Master を選んで始める。後半の単一行動や v10 への変換手順は従来形式に限る。
 
-1. **Character Designer → Parameters** で `State Graph` と使用できる Actions を選ぶ。**Try** はその動作だけを実行する。動作の不足はキャラクター、定義、状態、動作 ID とともに表示する。星やラウンドが必要な磁石の Try は無効。プレビューで Behavior から要求すると Rejected になり、実際の効果は Run で確認する。
+1. **Character Designer → Parameters** で `State Graph` を選ぶ。**Actions** には保存済みグラフから自動装備する動作と使用元の State が並ぶ。**Try** はその動作だけを実行する。動作の不足はキャラクター、定義、状態、動作 ID とともに表示する。星やラウンドが必要な磁石の Try は無効。プレビューで Behavior から要求すると Rejected になり、実際の効果は Run で確認する。
 2. **Behavior Designer** でキャラクターの State を編集する。**Save As** で新規キャラクターを作ると、専用グラフとゲーム側の Lua も複製する。Kit のプリセットと C++ 実装は参照を維持する。別名のグラフを作りたい場合は **More → Duplicate graph... → Duplicate & save** で自動採番し、割り当てとキャラクター設定も保存する。
 3. **States** で編集する状態を選ぶ。右クリックで **Set initial**（初期状態は * 印）、**Rename**、**Delete** を選べる。初期状態と遷移で参照中の状態は削除できない。改名すると初期状態と遷移先も更新される。Greeting の `watchScale` は注視時間に掛ける倍率。**Transitions** では条件と遷移操作を編集する。Change は切替、Push は割り込み、Pop は復帰、Reset は復帰先の破棄を伴う切替。Reset が優先され、同じ優先度では上の行から判定する。
 4. **Play** は親で選択中のキャラクターを下書きで動かす。**Save** は選択したグラフと使用中のスクリプトをまとめて保存する。画面を往復しても未保存の設定は残る。**Test Character** は保存済みの行動定義を使う。
-5. **Greeting → Lua** で `Welcome.lua` の `self.duration = 1.5 * ctx:param("watchScale")` の秒数を変更し **Play** で試す。**API Reference** で装備と宣言を確認し、Copy で呼び出しをコピーできる。保存時に旧共有 Lua から独立したファイルが作られる。注視の開始は水平距離 3.5 以内、終了後に再び出迎えるには一度 4 より遠くに離れる。
+5. **Greeting → Lua** で `Welcome.lua` の `self.duration = 1.5 * ctx:param("watchScale")` の秒数を変更し **Play** で試す。**API Reference** で選択した State が使用する Action を確認し、Copy で呼び出しをコピーできる。保存時に旧共有 Lua から独立したファイルが作られる。注視の開始は水平距離 3.5 以内、終了後に再び出迎えるには一度 4 より遠くに離れる。
 6. **Runtime Preview** では上面図をクリックするか Target XZ を調整する。Target present で標的を外せる。Pause 中は Step で 1 フレーム進む。Manual Transition は次の更新に遷移を要求する。Reason、Resume、履歴と Recent actions を確認する。
 7. 定義から起動したテストでは **Edit Lua / selected state** と **Reload Lua** も使える。構文や依存モジュールの読み込みに失敗したときは修正して再読込する。割り込み中は Pop で復帰してから再読込する。再読込は状態の時計を保ち、Lua の内部変数を作り直す。
+
+### Action の自動装備
+
+キャラクター生成時に、初期状態以外も含むすべての State の Behavior から
+`requiredActions` を集め、各 Action を一度だけ登録する。各 State が要求できるのは
+その Behavior の宣言に含まれるものだけ。C++ は登録時の宣言、Lua は自動抽出した宣言を使う。
+親の一覧は保存済みのグラフを参照し、**Play** は下書きを使う。
+再生中に依存が変わったら **Stop → Play** で装備を作り直す。
+
+StarRelay の Master は Receptionist では Idle と FaceTarget を使う。
+ReceptionistPatrol に替えると Patrol から WalkToOffset が加わる。
+v12 の古い Character JSON に残った `actions` は読み飛ばし、再保存時に取り除く。
+Behavior の依存だけが変わった場合、キャラクターの再保存は不要。
 
 ### C++ だけで組み立てる
 
 新規キャラクターを保存すると、専用グラフの初期状態は **ToyKit.Idle [C++]** になる。**Preset** で **[C++]** 表示の Idle、Patrol、Inactive を選べる。ゲームが登録した実装は **C++** から選ぶ。全 State を C++ にすれば、このグラフ用の Lua ファイルも Lua 実行環境も不要。Studio 本体には Lua が同梱されている。
 
-例として Actions に ToyKit.Idle と ToyKit.Patrol を装備し、Waiting に ToyKit.Idle、Route に ToyKit.Patrol を設定する。Waiting の delay を 3 秒にし、ToyKit.AfterDelay で Route へ Change する。Play では仮の2地点を往復する。実際の巡回には NPC の配置でグループを指定する。
+例として Waiting に ToyKit.Idle、Route に ToyKit.Patrol を設定する。Waiting の delay を 3 秒にし、ToyKit.AfterDelay で Route へ Change する。Play では仮の2地点を往復する。実際の巡回には NPC の配置でグループを指定する。
 
 ### プリセットを試す
 
@@ -61,8 +74,7 @@
 ### Lua で使用する Action
 
 `ctx:request("ToyKit.Idle")` のように書くと **Actions** に使用中の ID が表示される。
-同じ ID を何度書いても一覧は一つ。未登録なら ID やゲーム側の登録を確認し、未装備なら
-Character Designer の **Parameters → Actions** で装備する。API Reference の Copy や
+同じ ID を何度書いても一覧は一つ。未登録なら ID やゲーム側の登録を確認する。Player 専用の Action は他の役割では使用できない。API Reference の Copy や
 エディタの入力補完も利用できる。
 
 変数や連結で ID を決める場合は、同じ Lua ファイルに候補ごとに一行ずつ補足する。
@@ -83,7 +95,7 @@ ctx:request(action)
 
 States で対象を選び、右ペインの **C++** または **Lua** から実装を選ぶ。Toby の Field は C++、Master の Greeting は Lua が初期値。選択後 **Play** で試し、**Save** で保存する。言語を切り替えても Action の実装と Agent の遷移ルールは変わらない。
 
-新しい振る舞いは **Lua → New Lua Behavior** で Name を入力し **Create and assign to selected state** を押す。この段階ではメモリ上の下書きになる。必要な Action は Character Designer でも装備する。右ペインで編集し、**Save** で保存する。再ビルドは不要。
+新しい振る舞いは **Lua → New Lua Behavior** で Name を入力し **Create and assign to selected state** を押す。この段階ではメモリ上の下書きになる。必要な Action はコードから自動抽出される。右ペインで編集し、**Save** で保存する。再ビルドは不要。
 
 [生成ファイルと更新手順](../../../Game/StarRelay/README.md)も参照。ゲーム固有のサービスを使う Action は本編で確認する。
 

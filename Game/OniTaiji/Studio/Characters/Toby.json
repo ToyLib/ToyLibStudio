@@ -20,10 +20,6 @@
     "useSceneNameBoard": true
   },
   "stateGraph": "Player",
-  "actions": [
-    "ToyKit.Move", "ToyKit.Jump", "OniTaiji.SelectTarget", "OniTaiji.Release",
-    "OniTaiji.Slash", "OniTaiji.Heal", "OniTaiji.Fire"
-  ],
   "body": {
     "offset": [
       0.0,

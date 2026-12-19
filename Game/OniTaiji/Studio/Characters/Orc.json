@@ -20,15 +20,6 @@
     "useSceneNameBoard": true
   },
   "stateGraph": "Orc",
-  "actions": [
-    "ToyKit.Idle",
-    "ToyKit.Chase",
-    "ToyKit.Melee",
-    "ToyKit.Retreat",
-    "ToyKit.Observe",
-    "ToyKit.Strafe",
-    "ToyKit.ReturnHome"
-  ],
   "body": {
     "offset": [
       0.0,

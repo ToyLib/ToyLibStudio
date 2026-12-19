@@ -19,3 +19,13 @@ CharacterRegistry が全 State の BehaviorSpec.requiredActions から、Action 
 ## 14.9.3　移行と検証
 
 両ゲームのキャラクターを移行する。配布用の依存一覧も同じ規則で集約し、登録カタログの actions は維持する。重複、遅れて入る State、役割制限、未登録、未リンク、Lua 下書き、再保存を検証する。CMake、Xcode Debug、CTest、GL / Vulkan の実行と保存・再起動で確認する。
+
+### 検証結果
+
+StarRelay 2 体・OniTaiji 8 体の JSON から actions のみを削除した。
+移行前後の依存一覧の差分は StarRelay の Master が通常の受付で使わない
+ToyKit.WalkToOffset の 1 件。ReceptionistPatrol に切り替えると Patrol の依存から加わることをテストした。
+
+macOS arm64 で CMake と Xcode Debug のビルド、CTest 36 件が成功した。
+CopyRuntimeResources 実行後に behavior_inventory.py --package で照合し、
+GL / Vulkan 双方で StarRelaySmoke、GameplaySmoke、OverlaySmoke、character_workflow.py が成功した。

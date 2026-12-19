@@ -1,9 +1,4 @@
 {
-  "actions": [
-    "ToyKit.Idle",
-    "ToyKit.FaceTarget",
-    "ToyKit.WalkToOffset"
-  ],
   "appearance": {
     "candidateTexture": "",
     "contour": 1.0,

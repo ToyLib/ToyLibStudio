@@ -20,12 +20,6 @@
     "useSceneNameBoard": true
   },
   "stateGraph": "Noriko",
-  "actions": [
-    "ToyKit.Idle",
-    "ToyKit.FaceTarget",
-    "ToyKit.Patrol",
-    "ToyKit.Flee"
-  ],
   "body": {
     "offset": [
       0.0,

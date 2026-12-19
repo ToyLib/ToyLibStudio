@@ -130,6 +130,12 @@ ctx:request("ToyKit." .. suffix)
     CreateLuaBehavior(project, "Probe", {"ToyKit.Idle"});
     const auto linked = rt::CharacterRegistry::ForProject(project.game, master);
     CHECK(linked.catalogStatus.empty());
+    CHECK(!linked.CollectActionUsers(d).contains("ToyKit.WalkToOffset"));
+    auto patrolMaster = master;
+    patrolMaster.stateGraph = "ReceptionistPatrol";
+    const auto& route = index.definitions.at(patrolMaster.stateGraph);
+    linked.Validate(patrolMaster, route);
+    CHECK(linked.CollectActionUsers(route).at("ToyKit.WalkToOffset") == std::vector<std::string>{"Patrol"});
     const auto player = rt::CharacterRegistry::ForProject(project.game, index.characters.at("Toby"));
     for (std::string code : {"ctx:request(\"Toy", "ctx:request('Toy')", "ctx:request(\"Toy\", input)"})
     {

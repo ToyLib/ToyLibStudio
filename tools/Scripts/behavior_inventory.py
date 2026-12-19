@@ -29,6 +29,7 @@ def inventory(root, game):
         raise ValueError(f"Wrong CharacterAPI for {game}")
     native = {item["id"]: item for item in api["behaviors"]}
     actions = {item["id"] for item in api["actions"]}
+    player_only = {item["id"] for item in api["actions"] if item.get("playerOnly")}
     conditions = set(api["conditions"])
     graphs = definitions(studio / "StateGraphs")
     characters = definitions(studio / "Characters")
@@ -57,10 +58,8 @@ def inventory(root, game):
         if actor["version"] != 12 or actor.get("stateGraph") not in graphs:
             raise ValueError(f"Expected v12 character with a graph: {game}/{name}")
         users[actor["stateGraph"]].append(name)
-        missing = set(actor["actions"]) - actions
-        if missing:
-            raise ValueError(f"{game}/{name}: unknown actions {sorted(missing)}")
 
+    equipped = {name: set() for name in characters}
     used = set()
     rows = []
     for name, graph in graphs.items():
@@ -85,9 +84,9 @@ def inventory(root, game):
             if required is None or set(required) - actions:
                 raise ValueError(f"{game}/{name}: invalid action dependencies for {key}")
             for actor in users[name]:
-                missing = set(required) - set(characters[actor]["actions"])
-                if missing:
-                    raise ValueError(f"{game}/{actor}: missing actions {sorted(missing)}")
+                if characters[actor]["role"] != "Player" and player_only.intersection(required):
+                    raise ValueError(f"{game}/{actor}/{state['id']}: player-only action in {key}")
+                equipped[actor].update(required)
             entry["requiredActions"] = sorted(required)
             states.append(entry)
         rows.append({"graph": relative(studio / "StateGraphs" / (name + ".json")),
@@ -103,7 +102,7 @@ def inventory(root, game):
             "scriptsWithoutDeclaration": unbound,
             "catalog": relative(studio / "Generated/CharacterAPI.json"),
             "characters": [{"file": relative(studio / "Characters" / (key + ".json")),
-                            "actions": sorted(actor["actions"])} for key, actor in characters.items()]}
+                            "actions": sorted(equipped[key])} for key in characters]}
 
 
 def verify_package(source, package, games):
