@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "id": "Player",
+  "initial": "Field",
+  "states": [
+    { "id": "Field", "behavior": "OniTaiji.Field", "implementation": "C++" },
+    { "id": "Battle", "behavior": "OniTaiji.Battle", "implementation": "C++" },
+    { "id": "Dialogue", "behavior": "ToyKit.Inactive", "implementation": "C++" },
+    { "id": "Dead", "behavior": "ToyKit.Inactive", "implementation": "C++" }
+  ],
+  "transitions": [
+    { "from": "*", "to": "Dead", "condition": "ToyKit.Defeated", "operation": "Reset" },
+    { "from": "*", "to": "Dialogue", "condition": "ToyKit.Dialogue", "operation": "Push" },
+    { "from": "Dialogue", "condition": "ToyKit.DialogueEnded", "operation": "Pop" },
+    { "from": "Field", "to": "Battle", "condition": "OniTaiji.TargetLocked" },
+    { "from": "Battle", "to": "Field", "condition": "OniTaiji.TargetReleased" }
+  ]
+}

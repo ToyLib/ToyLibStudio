@@ -1,0 +1,239 @@
+{
+  "actions": [
+    {
+      "cancelOnDamage": true,
+      "channels": [
+        "Movement",
+        "UpperBody"
+      ],
+      "description": "火球",
+      "duration": 0.0,
+      "id": "OniTaiji.Fire",
+      "interruptible": false,
+      "ongoing": true,
+      "playerOnly": true,
+      "priority": 1,
+      "provider": "OniTaiji",
+      "requiresInput": false,
+      "resumeOnPop": false,
+      "service": "",
+      "walkOffset": false
+    },
+    {
+      "cancelOnDamage": true,
+      "channels": [
+        "Movement",
+        "UpperBody"
+      ],
+      "description": "回復",
+      "duration": 0.0,
+      "id": "OniTaiji.Heal",
+      "interruptible": false,
+      "ongoing": true,
+      "playerOnly": true,
+      "priority": 1,
+      "provider": "OniTaiji",
+      "requiresInput": false,
+      "resumeOnPop": false,
+      "service": "",
+      "walkOffset": false
+    },
+    {
+      "cancelOnDamage": false,
+      "channels": [],
+      "description": "ロック解除",
+      "duration": 0.0,
+      "id": "OniTaiji.Release",
+      "interruptible": true,
+      "ongoing": false,
+      "playerOnly": true,
+      "priority": 0,
+      "provider": "OniTaiji",
+      "requiresInput": false,
+      "resumeOnPop": false,
+      "service": "",
+      "walkOffset": false
+    },
+    {
+      "cancelOnDamage": false,
+      "channels": [],
+      "description": "L1 / R1 で対象切替",
+      "duration": 0.0,
+      "id": "OniTaiji.SelectTarget",
+      "interruptible": true,
+      "ongoing": false,
+      "playerOnly": true,
+      "priority": 0,
+      "provider": "OniTaiji",
+      "requiresInput": true,
+      "resumeOnPop": false,
+      "service": "",
+      "walkOffset": false
+    },
+    {
+      "cancelOnDamage": true,
+      "channels": [
+        "Movement",
+        "UpperBody"
+      ],
+      "description": "剣攻撃",
+      "duration": 0.0,
+      "id": "OniTaiji.Slash",
+      "interruptible": false,
+      "ongoing": true,
+      "playerOnly": true,
+      "priority": 1,
+      "provider": "OniTaiji",
+      "requiresInput": false,
+      "resumeOnPop": false,
+      "service": "",
+      "walkOffset": false
+    },
+    {
+      "cancelOnDamage": false,
+      "channels": [],
+      "description": "対象の方向を向く",
+      "duration": 0.0,
+      "id": "ToyKit.FaceTarget",
+      "interruptible": true,
+      "ongoing": false,
+      "playerOnly": false,
+      "priority": 0,
+      "provider": "ToyKit",
+      "requiresInput": false,
+      "resumeOnPop": false,
+      "service": "",
+      "walkOffset": false
+    },
+    {
+      "cancelOnDamage": false,
+      "channels": [],
+      "description": "待機モーションを再生する",
+      "duration": 0.0,
+      "id": "ToyKit.Idle",
+      "interruptible": true,
+      "ongoing": false,
+      "playerOnly": false,
+      "priority": 0,
+      "provider": "ToyKit",
+      "requiresInput": false,
+      "resumeOnPop": false,
+      "service": "",
+      "walkOffset": false
+    },
+    {
+      "cancelOnDamage": false,
+      "channels": [
+        "Movement"
+      ],
+      "description": "ジャンプする",
+      "duration": 0.0,
+      "id": "ToyKit.Jump",
+      "interruptible": true,
+      "ongoing": false,
+      "playerOnly": true,
+      "priority": 0,
+      "provider": "ToyKit",
+      "requiresInput": false,
+      "resumeOnPop": false,
+      "service": "",
+      "walkOffset": false
+    },
+    {
+      "cancelOnDamage": false,
+      "channels": [
+        "Movement"
+      ],
+      "description": "入力で移動する",
+      "duration": 0.0,
+      "id": "ToyKit.Move",
+      "interruptible": true,
+      "ongoing": false,
+      "playerOnly": true,
+      "priority": 0,
+      "provider": "ToyKit",
+      "requiresInput": true,
+      "resumeOnPop": false,
+      "service": "",
+      "walkOffset": false
+    },
+    {
+      "cancelOnDamage": false,
+      "channels": [
+        "Movement"
+      ],
+      "description": "配置位置からの相対座標へ歩く (Tick)",
+      "duration": 0.0,
+      "id": "ToyKit.WalkToOffset",
+      "interruptible": true,
+      "ongoing": false,
+      "playerOnly": false,
+      "priority": 0,
+      "provider": "ToyKit",
+      "requiresInput": false,
+      "resumeOnPop": false,
+      "service": "",
+      "walkOffset": true
+    }
+  ],
+  "behaviors": [
+    {
+      "defaults": {},
+      "id": "OniTaiji.Battle",
+      "requiredActions": [
+        "ToyKit.Move",
+        "ToyKit.Jump",
+        "OniTaiji.SelectTarget",
+        "OniTaiji.Release",
+        "OniTaiji.Slash",
+        "OniTaiji.Heal",
+        "OniTaiji.Fire"
+      ]
+    },
+    {
+      "defaults": {},
+      "id": "OniTaiji.Field",
+      "requiredActions": [
+        "ToyKit.Move",
+        "ToyKit.Jump",
+        "OniTaiji.SelectTarget",
+        "OniTaiji.Release",
+        "OniTaiji.Slash",
+        "OniTaiji.Heal",
+        "OniTaiji.Fire"
+      ]
+    },
+    {
+      "defaults": {
+        "delay": 3.0
+      },
+      "id": "ToyKit.Idle",
+      "requiredActions": [
+        "ToyKit.Idle"
+      ]
+    },
+    {
+      "defaults": {},
+      "id": "ToyKit.Inactive",
+      "requiredActions": []
+    }
+  ],
+  "conditions": [
+    "OniTaiji.TargetLocked",
+    "OniTaiji.TargetReleased",
+    "ToyKit.AfterDelay",
+    "ToyKit.Defeated",
+    "ToyKit.Dialogue",
+    "ToyKit.DialogueEnded"
+  ],
+  "game": "OniTaiji",
+  "hooks": [
+    "onEnter",
+    "onSuspend",
+    "onResume",
+    "onExit",
+    "onInput",
+    "onTick"
+  ],
+  "version": 1
+}

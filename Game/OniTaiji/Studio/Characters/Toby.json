@@ -19,21 +19,11 @@
     "toon": false,
     "useSceneNameBoard": true
   },
-  "behavior": {
-    "initial": "Field",
-    "states": [
-      { "id": "Field", "behavior": "OniTaiji.Field" },
-      { "id": "Battle", "behavior": "ToyKit.Lua", "script": "Scripts/PlayerBattle.lua" },
-      { "id": "Dialogue", "behavior": "ToyKit.Inactive" },
-      { "id": "Dead", "behavior": "ToyKit.Inactive" }
-    ],
-    "transitions": [
-      { "from": "*", "to": "Dead", "condition": "ToyKit.Defeated" },
-      { "from": "*", "to": "Dialogue", "condition": "ToyKit.Dialogue" },
-      { "from": "Field", "to": "Battle", "condition": "ToyKit.TargetLocked" },
-      { "from": "Battle", "to": "Field", "condition": "ToyKit.TargetReleased" }
-    ]
-  },
+  "stateGraph": "Player",
+  "actions": [
+    "ToyKit.Move", "ToyKit.Jump", "OniTaiji.SelectTarget", "OniTaiji.Release",
+    "OniTaiji.Slash", "OniTaiji.Heal", "OniTaiji.Fire"
+  ],
   "body": {
     "offset": [
       0.0,
@@ -147,13 +137,12 @@
   },
   "role": "Player",
   "scale": 1.0,
-  "version": 10,
+  "version": 12,
   "vision": {
     "distance": 40.0,
     "fov": 60.0,
     "nearDistance": 20.0,
     "requireLOS": false
   },
-  "wanderRadius": 4.0,
   "yaw": 180.0
 }

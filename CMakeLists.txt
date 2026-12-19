@@ -969,6 +969,17 @@ add_custom_command(
 if(NOT CMAKE_CROSSCOMPILING AND TARGET StudioDocuments)
     add_executable(CharacterAPI tools/Scripts/CharacterAPI.cpp Game/StarRelay/Scenes/Delivery.cpp)
     target_link_libraries(CharacterAPI PRIVATE ToyKit)
+    if(NOT TOY_STAR_RELAY_ONLY)
+        target_sources(CharacterAPI PRIVATE Game/OniTaiji/Actors/OnitaijiPlayer.cpp
+            Game/OniTaiji/Actors/FireBall.cpp Game/OniTaiji/Actors/HealEffect.cpp)
+        set(oni_api "Game/OniTaiji/Studio/Generated")
+        add_custom_target(GenerateOniTaijiAPI ALL
+            COMMAND CharacterAPI OniTaiji "$<TARGET_FILE_DIR:${GAME_TARGET}>/${oni_api}" --write
+            DEPENDS CharacterAPI ${GAME_TARGET} VERBATIM)
+        if(BUILD_TESTING)
+            add_test(NAME OniTaijiAPIIndex COMMAND CharacterAPI OniTaiji "${CMAKE_SOURCE_DIR}/${oni_api}" --check)
+        endif()
+    endif()
     set(relay_api "Game/StarRelay/Studio/Generated")
     add_custom_target(GenerateCharacterAPI ALL
         COMMAND CharacterAPI StarRelay "$<TARGET_FILE_DIR:${GAME_TARGET}>/${relay_api}" --write

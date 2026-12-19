@@ -16,6 +16,7 @@ protected:
     void RegisterMaster(const std::string& eventID);
     void DefineUI() override;
     void SpawnCharacters() override;
+    void ConfigureRuntime(toy::kit::runtime::CharacterRegistry&) override;
     void ConfigureEnemySpawner(toy::kit::SpawnerDesc& desc) override;
 
     toy::kit::Character* mPlayer = nullptr; // SetPlayer でシーンに登録した本体

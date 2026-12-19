@@ -66,14 +66,18 @@ void FieldSceneBase::DefineUI()
     mConfirm = CreateActor<toy::ConfirmDialogActor>(confirmDesc);
 }
 
+void FieldSceneBase::ConfigureRuntime(toy::kit::runtime::CharacterRegistry& registry)
+{
+    auto assets = GetApp()->GetAssetManager()->ResolvePath(toy::Mount::Assets, {});
+    RegisterPlayer(registry, assets, &mCombat);
+    registry.LoadScripts(assets);
+}
+
 void FieldSceneBase::SpawnCharacters()
 {
     mPlayer = SpawnLayoutPlayer("Toby", {
         .requiresCombat = true,
         .fallbackPlacement = {Vector3(0, 30, 0), Quaternion(Vector3::UnitY, Math::ToRadians(180.f))},
-        .behavior = [this](const auto& control, toy::kit::CharacterDesc&) {
-            return MakePlayerControls(GetApp(), control, &mCombat);
-        }
     });
     if (!mPlayer)
     {
