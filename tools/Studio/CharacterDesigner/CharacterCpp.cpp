@@ -141,6 +141,7 @@ std::string CharacterCpp(const CharacterData& c, bool includeDefaults)
             code += std::string("c.behavior.standard.trigger = toy::kit::character::CombatTrigger::") +
                     TriggerNames[static_cast<int>(ai.trigger)] + ";\n";
     }
+    if (ai.routine == Routine::Lua) assign("behavior.script", c.behavior.script, defaults.behavior.script);
     assign("behavior.wanderRadius", c.behavior.wanderRadius, defaults.behavior.wanderRadius);
     if (c.role == CharacterRole::NPC)
         for (const auto& p : ChaseParameters)

@@ -1,4 +1,5 @@
 #include "BehaviorTest.h"
+#include "KitScript/LuaBehavior.h"
 #include "Physics/ColliderFlags.h"
 #include "KitCharacter/Behavior/CombatBehavior.h"
 #include "KitBehavior/FleeBehavior.h"
@@ -83,6 +84,8 @@ const char* BehaviorTest::StateName() const
     {
         using namespace toy::kit;
         const auto* behavior = mNPC->GetBehavior();
+        if (const auto* script = dynamic_cast<const LuaBehavior*>(behavior))
+            return script->IsReady() ? "Lua" : "Lua error";
         if (const auto* chase = dynamic_cast<const ChaseBehavior*>(behavior))
             return chase->GetState() == ChaseState::Chase ? "Chase" : "Idle";
         if (const auto* wander = dynamic_cast<const CompositeBehavior<character::Routine>*>(behavior))
@@ -145,6 +148,11 @@ void BehaviorTest::DrawStatus()
     ImGui::Text("State   %s", StateName());
     ImGui::Text("Sensor   %s    %s distance   %.2f", Body().HasSensorHit() ? "Detected" : "Clear",
                 mDummy ? "Leader" : "Target", toy::kit::GetDistanceXZ(Body(), TargetPosition()));
+    if (mNPC)
+    {
+        const auto* script = dynamic_cast<const toy::kit::LuaBehavior*>(mNPC->GetBehavior());
+        if (script && !script->IsReady()) ImGui::TextWrapped("%s", script->LastError().c_str());
+    }
     if (!mFighter) return;
     auto& body = mFighter->GetBody();
     if (mDummy)

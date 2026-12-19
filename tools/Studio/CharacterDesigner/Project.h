@@ -23,6 +23,12 @@ struct CharacterEntry
     std::string label;
 };
 
+std::string NPCScriptTemplate();
+std::vector<std::string> ListScripts(const std::filesystem::path& assets);
+std::string ReadScript(const std::filesystem::path& assets, const std::string& script);
+void SaveScript(const std::filesystem::path& assets, const std::string& script,
+                const std::string& source, const std::string* original);
+
 std::vector<CharacterEntry> ListCharacters(const std::filesystem::path& directory);
 std::string ModelPath(const std::filesystem::path& game, const std::filesystem::path& file);
 

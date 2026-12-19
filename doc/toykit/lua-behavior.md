@@ -1,5 +1,7 @@
 # Lua で OniTaiji の操作を変える
 
+NPC にスクリプトを設定する場合は [Character Designer の Lua 手順](designers/character.md#lua-で-npc-を動かす) から始めてください。
+
 [PlayerInput.lua](../../Game/OniTaiji/Assets/Scripts/PlayerInput.lua) を開き、関数 `attack` の中で B と Y が返す技名を入れ替えてみましょう。
 
 ```lua

@@ -21,6 +21,7 @@ public:
     LuaBehavior(const LuaBehavior&) = delete;
     LuaBehavior& operator=(const LuaBehavior&) = delete;
 
+    void SetNPCMotions(int idle, int walk) { mIdleClip = idle; mWalkClip = walk; }
     void SetTarget(TargetHandle target) { mTarget = target; }
     void OnStart(Prefab& body) override;
     void OnUpdate(Prefab& body, float dt) override;
@@ -137,6 +138,7 @@ private:
     LuaEngine mEngine;
     TargetHandle mBody, mTarget;
     int mSelf = 0;
+    int mIdleClip = -1, mWalkClip = -1;
     float mSpeed = 0;
     bool mReady = false;
     std::string mAction;

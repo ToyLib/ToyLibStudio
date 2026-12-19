@@ -8,6 +8,8 @@
 #include "KitBehavior/Actions/ReturnAction.h"
 #include "KitBehavior/Actions/WanderAction.h"
 #include "KitCharacter/Character.h"
+#include "KitScript/LuaBehavior.h"
+#include "Utils/Log.h"
 
 namespace toy::kit::character {
 
@@ -202,7 +204,8 @@ std::unique_ptr<CombatBehavior> BuildCombatBehavior(const CombatBehaviorDesc& co
 }
 
 // 非戦闘 NPC の Idle は本体だけで待機できるため、行動を生成しない。
-std::unique_ptr<IBehavior> BuildNPCBehavior(const CharacterData& c, Routine routine, Prefab* target)
+std::unique_ptr<IBehavior> BuildNPCBehavior(const CharacterData& c, Routine routine, Prefab* target,
+                                             const std::filesystem::path& assets)
 {
     switch (routine)
     {
@@ -221,6 +224,19 @@ std::unique_ptr<IBehavior> BuildNPCBehavior(const CharacterData& c, Routine rout
         desc.fleeAnim = c.motions.flee;
         auto ai = std::make_unique<FleeBehavior>(desc);
         ai->SetTarget(target);
+        return ai;
+    }
+    case Routine::Lua:
+    {
+        const auto file = NPCScriptPath(assets, c.behavior.script);
+        if (file.empty() || c.role != CharacterRole::NPC)
+        {
+            toy::LogError("[NPC] Invalid Lua script: %s", c.behavior.script.c_str());
+            return nullptr;
+        }
+        auto ai = std::make_unique<LuaBehavior>(file);
+        if (target) ai->SetTarget(target->GetTargetHandle());
+        ai->SetNPCMotions(c.motions.idle, c.motions.wander);
         return ai;
     }
     case Routine::Chase:

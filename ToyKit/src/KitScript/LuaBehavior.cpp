@@ -98,9 +98,21 @@ void LuaBehavior::OnStart(Prefab& body)
 {
     mAction.clear();
     mBody = body.GetTargetHandle();
+    if (mIdleClip >= 0) body.PlayAnimation(mIdleClip);
     if (!mEngine.LoadFile(mPath)) return Disable();
 
     auto* state = mEngine.mState.get();
+    if (mIdleClip >= 0)
+    {
+        const bool start = lua_getglobal(state, "onStart") == LUA_TFUNCTION;
+        const bool update = lua_getglobal(state, "onUpdate") == LUA_TFUNCTION;
+        lua_pop(state, 2);
+        if (!start && !update)
+        {
+            mEngine.mError = "NPC script requires onStart(self) or onUpdate(self, dt).";
+            return Disable();
+        }
+    }
     static const luaL_Reg methods[] = {
         {"hitStop", HitStop}, {"playSound", PlaySound}, {"playEffect", PlayEffect},
         {"spawnProjectile", SpawnProjectile},
@@ -119,6 +131,13 @@ void LuaBehavior::OnStart(Prefab& body)
     lua_newtable(state);
     lua_pushlightuserdata(state, this);
     luaL_setfuncs(state, methods, 1);
+    if (mIdleClip >= 0)
+    {
+        lua_pushinteger(state, mIdleClip);
+        lua_setfield(state, -2, "idleClip");
+        lua_pushinteger(state, mWalkClip);
+        lua_setfield(state, -2, "walkClip");
+    }
     mSelf = luaL_ref(state, LUA_REGISTRYINDEX);
     mReady = true;
     mButtons = {};

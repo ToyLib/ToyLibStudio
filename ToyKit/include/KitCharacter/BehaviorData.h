@@ -1,13 +1,15 @@
 #pragma once
 
+#include <string>
+
 #include "KitCharacter/Behavior/CombatBehaviorDesc.h"
 #include "KitBehavior/ChaseBehaviorDesc.h"
 #include "KitBehavior/FleeBehaviorDesc.h"
 
 namespace toy::kit::character {
 
-// Chase は戦闘に移らず対象を追う NPC 専用の行動。
-enum class Routine { Idle, Wander, Flee, Chase };
+// Chase と Lua は NPC 専用の行動。
+enum class Routine { Idle, Wander, Flee, Chase, Lua };
 
 // 逃走パターンの距離と時間。クリップは CharacterMotions から各 Action に渡す。
 inline toy::kit::FleeBehaviorDesc MakeDefaultFleeDesc()
@@ -42,6 +44,7 @@ struct BehaviorData
     RoutineData standard;
     TargetingDesc targeting;
     CombatStyle style { CombatStyle::Custom };
+    std::string script; // Lua 選択時のみ。Assets を基準とする Scripts/...lua
 
     // C++ からプリセットの数値を直接調整した場合も、保存時に上書きしない。
     // 選択中のプリセットと実際の設定が異なる場合、表示用のスタイルは Custom になる。
@@ -57,7 +60,7 @@ struct BehaviorData
     }
 };
 
-inline constexpr const char* RoutineNames[] = {"Idle", "Wander", "Flee", "Chase"};
+inline constexpr const char* RoutineNames[] = {"Idle", "Wander", "Flee", "Chase", "Lua"};
 inline constexpr const char* TriggerNames[] = {"None", "OnSight", "OnDamage"};
 
 // JSON とスライダーが同じ項目と範囲を使うようにする。

@@ -1,5 +1,7 @@
 #include "KitBehavior/FleeBehavior.h"
 #include "TestSupport.h"
+#include "KitScript/LuaBehavior.h"
+#include <SDL3/SDL.h>
 #include "CharacterDesigner/Project.h"
 #include "CharacterDesigner/MarkerPanel.h"
 #include "TestBody.h"
@@ -161,6 +163,86 @@ void BehaviorDataRoundTrip()
     CHECK(MakeCombatBehaviorDesc(c, c.behavior.standard).trigger == CombatTrigger::None);
 }
 
+void NPCScripts()
+{
+    using namespace toy::kit::character;
+    namespace fs = std::filesystem;
+    namespace designer = character_designer;
+    const auto assets = fs::temp_directory_path() / ("ToyLua_" + std::to_string(SDL_GetTicksNS()));
+    CHECK(fs::create_directory(assets));
+    const std::string path = "Scripts/NPC/Follow.lua";
+    const auto source = designer::NPCScriptTemplate();
+    CHECK(designer::ListScripts(assets).empty());
+    designer::SaveScript(assets, path, source, nullptr);
+    CHECK(designer::ListScripts(assets) == std::vector<std::string>{path});
+    CHECK(designer::ReadScript(assets, path) == source);
+    const auto rejects = [](auto operation) {
+        try { operation(); }
+        catch (const std::exception&) { return true; }
+        return false;
+    };
+    CHECK(rejects([&] { designer::SaveScript(assets, path, "overwrite", nullptr); }));
+
+    CharacterData c;
+    c.id = "Guide";
+    c.model = "Guide.gltf";
+    c.role = CharacterRole::NPC;
+    c.hasCombat = false;
+    c.motions.idle = 0;
+    c.motions.wander = 1;
+    c.behavior.standard.routine = Routine::Lua;
+    c.behavior.script = path;
+    SaveCharacter(assets / "Characters", c, false);
+    const auto saved = ReadCharacter(assets / "Characters/Guide.json");
+    CHECK(saved.behavior.standard.routine == Routine::Lua && saved.behavior.script == path);
+    CHECK(designer::CharacterCpp(saved).find("c.behavior.script = \"Scripts/NPC/Follow.lua\"") != std::string::npos);
+    for (const char* invalid : {"", "/abs.lua", "Scripts/../x.lua", "Scripts/dir\\x.lua",
+                                "Scripts//x.lua", "Scripts/a.txt", "Scripts/./a.lua"})
+    {
+        c.behavior.script = invalid;
+        CHECK(rejects([&] { ParseCharacter(CharacterJson(c)); }));
+    }
+    c.behavior.script = path;
+    c.role = CharacterRole::Enemy;
+    CHECK(rejects([&] { ParseCharacter(CharacterJson(c)); }));
+    c.behavior.standard.routine = Routine::Idle;
+    CHECK(!nlohmann::json::parse(CharacterJson(c))["behavior"].contains("script"));
+
+    toy::Application app;
+    Body body(app);
+    body.SetPosition(Vector3::Zero);
+    auto target = std::make_unique<Body>(app);
+    target->SetPosition(Vector3(0, 0, 5));
+    auto behavior = BuildNPCBehavior(saved, Routine::Lua, target.get(), assets);
+    auto* lua = dynamic_cast<LuaBehavior*>(behavior.get());
+    CHECK(lua);
+    lua->OnStart(body);
+    CHECK(lua->IsReady());
+    lua->OnUpdate(body, 1.f);
+    CHECK(std::abs(body.GetPosition().z - 2) < .001f);
+    lua->OnUpdate(body, 1.f);
+    CHECK(std::abs(body.GetPosition().z - 3) < .001f);
+    target.reset();
+    lua->OnUpdate(body, 1.f);
+    CHECK(lua->IsReady() && std::abs(body.GetPosition().z - 3) < .001f);
+
+    const std::string bad = "function onUpdate(";
+    designer::SaveScript(assets, path, bad, &source);
+    CHECK(rejects([&] { designer::SaveScript(assets, path, source, &source); }));
+    lua->OnStart(body);
+    CHECK(!lua->IsReady() && lua->LastError().find("Follow.lua") != std::string::npos);
+    const std::string module = "return {}";
+    designer::SaveScript(assets, path, module, &bad);
+    lua->OnStart(body);
+    CHECK(!lua->IsReady());
+    designer::SaveScript(assets, path, source, &module);
+    lua->OnStart(body);
+    CHECK(lua->IsReady());
+    fs::remove_all(assets);
+    lua->OnStart(body);
+    CHECK(!lua->IsReady());
+}
+
 void NPCRoutines()
 {
     using namespace toy::kit::character;
@@ -232,5 +314,6 @@ void RunCharacterDesignerTests()
     PlayerCameraSettings();
     BehaviorDataRoundTrip();
     NPCRoutines();
+    NPCScripts();
 }
 } // namespace tests

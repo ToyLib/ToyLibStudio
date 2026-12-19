@@ -93,7 +93,7 @@
 - **Companion** は追従と帰還の距離を設定する。**Combat stats** が必須で、選択時にオンになる。
 
 - **Enemy** は Idle、Wander、Flee から選ぶ。戦闘能力があれば **Start combat** で None、OnSight、OnDamage を指定できる。戦闘能力をオフにすると戦闘開始条件は無効になる。
-- **NPC** は Idle、Wander、Flee、Chase から選ぶ。どの行動でも戦闘には入らない。Chase のまま NPC 以外に変更すると Idle に戻る。
+- **NPC** は Idle、Wander、Flee、Chase、Lua から選ぶ。どの行動でも戦闘には入らない。Chase または Lua のまま NPC 以外に変更すると Idle に戻る。
   - **Idle** はその場で待機する。
   - **Wander** は出現位置を中心に、1〜2秒の待機と2〜3秒の歩行を繰り返す。**Wander radius** で目的地までの半径を指定する。
   - **Flee** は視界に入った対象から逃げる。**Flee and observe** で振り返るまでの時間を調整できる。
@@ -101,6 +101,35 @@
 - **Player** の壁判定は **Orbit wall collision**（自由移動、既定オン）と **Follow wall collision**（ロックオン、既定オフ）で個別に設定する。
 - **Player** は **Lock on** で対象選択を有効にする。**Break distance** は解除距離、**Lost grace (s)** は見失ってから解除するまでの秒数。オフにすると距離と猶予の欄は隠れる。移動とカメラ操作は引き続き使える。
 - **None** は外見とアニメーションの確認用。
+
+### Lua で NPC を動かす
+
+1. **Character → Role** を **NPC** にして、**Parameters → Standard Behavior → Routine** で **Lua** を選ぶ。
+2. **Script** からゲームの `Assets/Scripts` 以下の Lua ファイルを選ぶ。OniTaiji では [ShyNPC.lua](../../../Game/OniTaiji/Assets/Scripts/ShyNPC.lua) を試せる。新規作成は **New Lua...** で名前を拡張子なしで入力し、**Create & select** を押す。新しいファイルには対象の手前 2 で止まるサンプルが入っている。
+3. **Animation** で **Idle** と **Wander** を選び、**Test Character** を押す。**Top view** で目標を動かす。ShyNPC は 3 より近いと後ずさりし、7 より遠いと近づく。
+4. **Edit Lua... → Save Lua** で変更をファイルに書き込む。テスト中は NPC を作り直すので、位置やスクリプト内の変数は初期化される。外部エディタで変更した場合は **Restart** で読み直す。エラーは **Live behavior** で確認する。
+5. **Stop test → Save** でキャラクターに選択したパスを保存する。複製するなら **Save As...** を使う。同じファイルを参照するキャラクターには編集内容が共通で反映される。個体ごとの変数は独立している。
+
+スクリプトには `onStart(self)` または `onUpdate(self, dt)` が必要。プレイヤーがいない場面では距離を取得できないので、移動前に確認する。
+
+```lua
+function onUpdate(self, dt)
+    local distance = self:distanceToTarget()
+    if distance and distance > 2 then
+        self:lookAtTarget()
+        self:playAnimation(self.walkClip)
+        self:moveForward(2)
+    else
+        self:stop()
+        self:playAnimation(self.idleClip)
+    end
+end
+```
+
+`self.idleClip` と `self.walkClip` はそれぞれ Idle と Wander のクリップ番号。
+本編の標準 NPC はシーンのプレイヤーを対象にする。C++ からは `CreateNPC` の対象引数で指定できる。
+キャラクター JSON の `behavior.script` には `Scripts/ShyNPC.lua` のような Assets 相対パスを保存する。
+従来のプリセットではこの項目を保存しない。[Lua Behavior の API](../lua-behavior.md) も参照。
 
 ### 行動別の設定
 

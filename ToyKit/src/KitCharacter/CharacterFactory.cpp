@@ -5,6 +5,7 @@
 #include "KitCharacter/Behavior/CombatBehavior.h"
 #include "KitBehavior/MakeAgent.h"
 #include "Asset/Animation/AnimationClip.h"
+#include "Asset/AssetManager.h"
 
 namespace toy::kit::character {
 namespace {
@@ -266,9 +267,13 @@ std::unique_ptr<IAgent> CreateNPC(const CharacterData& c, Routine routine, toy::
                               const Vector3& pos, toy::kit::Prefab* target)
 {
     auto body = MakeNPCDesc(c);
-    auto behavior = BuildNPCBehavior(c, routine, target);
+    std::filesystem::path assets;
+    if (routine == Routine::Lua && app && app->GetAssetManager())
+        assets = app->GetAssetManager()->ResolvePath(toy::Mount::Assets, {});
+    auto behavior = BuildNPCBehavior(c, routine, target, assets);
+    const bool scripted = routine == Routine::Lua && behavior;
     auto npc = toy::kit::MakeAgent(app, body, std::move(behavior), pos);
-    npc->GetBody().PlayAnimation(c.motions.idle);
+    if (!scripted) npc->GetBody().PlayAnimation(c.motions.idle);
     return npc;
 }
 } // namespace toy::kit::character

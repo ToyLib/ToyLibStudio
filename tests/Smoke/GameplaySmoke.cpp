@@ -6,6 +6,8 @@
 #include "TestSupport.h"
 #include "ToyKit.h"
 #include "KitScene/SceneAudio.h"
+#include "KitScript/LuaBehavior.h"
+#include "KitCharacter/CharacterFactory.h"
 #include <cstdlib>
 #include "KitObject/ObjectPlacement.h"
 #include "Asset/Geometry/VertexArray.h"
@@ -27,6 +29,27 @@ struct TestProjectile : Projectile
     using Projectile::GetActor;
     using Projectile::OnUpdate;
 };
+
+// 保存済みのキャラクター定義は変更せず、ゲームと同じマウントと生成経路を通す。
+void CheckLuaNPC(toy::Application& app)
+{
+    using namespace toy::kit::character;
+    auto npc = ReadCharacter("Game/OniTaiji/Studio/Characters/Master.json");
+    auto target = CreateNPC(npc, Routine::Idle, &app, Vector3(0, 0, 10), nullptr);
+    npc.behavior.standard.routine = Routine::Lua;
+    npc.behavior.script = "Scripts/ShyNPC.lua";
+    auto agent = CreateNPC(ParseCharacter(CharacterJson(npc)), &app, Vector3::Zero, &target->GetBody());
+    auto* script = dynamic_cast<LuaBehavior*>(agent->GetBehavior());
+    CHECK(script && script->IsReady());
+    agent->Update(0.5f);
+    CHECK(std::abs(agent->GetBody().GetPosition().z - 1) < 0.001f);
+    target->GetBody().SetPosition(Vector3(0, 0, 2));
+    agent->Update(0.5f);
+    CHECK(std::abs(agent->GetBody().GetPosition().z + 0.5f) < 0.001f);
+    target.reset();
+    agent->Update(0.5f);
+    CHECK(script->IsReady() && std::abs(agent->GetBody().GetPosition().z + 0.5f) < 0.001f);
+}
 
 void CheckSkyAndWeather(toy::Application& app)
 {
@@ -595,10 +618,12 @@ void CheckFieldBoundary(toy::Application& app)
 {
     struct Field : IScene
     {
-        const char* GetSceneID() const override { return "Field"; }
+        // FieldMirror と FieldWater を配置した検証用レイアウト。
+        const char* GetSceneID() const override { return "FieldGround"; }
         Character* hero = nullptr;
         void DefineWorld() override
         {
+            CHECK(LoadEnvironment("Studio/Scenes/Field/Environment.json"));
             RegisterSceneCapture("FieldMirror").camera.width = 256;
             RegisterSceneCapture("FieldWater");
         }
@@ -808,6 +833,8 @@ struct SmokeApp : toy::Application
             CHECK(!song.Play(audio, MusicLayer::Scene));
             audio.SetMusicEnabled(true);
         }
+        CheckLuaNPC(*this);
+        GetActorManager()->Finalize();
         CheckSkyAndWeather(*this);
         CheckFootPlane(*this);
         CheckSimpleShadow(*this);

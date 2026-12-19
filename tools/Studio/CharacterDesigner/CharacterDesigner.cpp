@@ -92,6 +92,9 @@ struct CharacterDesigner::Workspace
     float distance = 8;
     std::string copyStatus;
     bool includeDefaults = false;
+    std::vector<std::string> scripts;
+    std::string scriptName, scriptSource, scriptOriginal, scriptError;
+    bool creatingScript = false;
 
     Workspace(CharacterDesigner& owner, const Project& folders) : app(owner), project(folders)
     {
@@ -343,13 +346,16 @@ struct CharacterDesigner::Workspace
             change = true;
         });
         const bool validMarkers = MarkerPanel::Valid(character.markers);
-        ImGui::BeginDisabled(!skin->GetMesh() || !validMarkers);
+        const bool missingScript = UsesLua() && !ScriptExists();
+        ImGui::BeginDisabled(!skin->GetMesh() || !validMarkers || missingScript);
         ImGui::BeginDisabled(!ValidId(character.id));
         if (toy::editor::FileButton("Save", toy::editor::Action::NextSave)) { saveAs = false; saveId = character.id; ImGui::OpenPopup("Save character"); }
         ImGui::EndDisabled();
         if (toy::editor::FileButton("Save As...")) { saveAs = true; saveId.clear(); ImGui::OpenPopup("Save character"); }
         ImGui::EndDisabled();
         if (toy::editor::FileButton("Refresh")) { error.clear(); Refresh(); }
+        if (missingScript)
+            ImGui::TextWrapped("Parameters で Assets/Scripts 内の Lua ファイルを選択または作成してください。");
         if (!validMarkers)
             ImGui::TextColored({1, .55f, .3f, 1}, "Markers の ID（空欄・重複）と座標を確認してください。");
         if (change)
@@ -448,7 +454,8 @@ struct CharacterDesigner::Workspace
                 }
                 clip = IdleClip();
                 skin->Animation()->Play(clip);
-                if (role != CharacterRole::NPC && c.behavior.standard.routine == Routine::Chase)
+                if (role != CharacterRole::NPC && (c.behavior.standard.routine == Routine::Chase ||
+                                                   c.behavior.standard.routine == Routine::Lua))
                     c.behavior.standard.routine = Routine::Idle;
             }
             ImGui::EndCombo();
@@ -492,7 +499,99 @@ struct CharacterDesigner::Workspace
         ImGui::SetItemTooltip("オンにすると、近距離でも壁や地面に遮られた相手を検知しません。\nガイドは遮蔽物を考慮しません。");
     }
 
-    void Parameters() { parameters::Draw(character, defaults); }
+    bool UsesLua() const
+    {
+        using namespace toy::kit::character;
+        return character.role == CharacterRole::NPC && character.behavior.standard.routine == Routine::Lua;
+    }
+
+    bool ScriptExists() const
+    {
+        std::error_code ec;
+        return fs::is_regular_file(toy::kit::character::NPCScriptPath(project.game / "Assets",
+                                                                    character.behavior.script), ec);
+    }
+
+    bool ScriptControls()
+    {
+        if (!UsesLua()) return false;
+        auto& script = character.behavior.script;
+        const auto assets = project.game / "Assets";
+        bool changed = false;
+        if (ImGui::BeginCombo("Script", script.empty() ? "Select..." : script.c_str()))
+        {
+            if (ImGui::IsWindowAppearing()) scripts = ListScripts(assets);
+            if (scripts.empty()) ImGui::TextDisabled("No Lua files in Assets/Scripts");
+            for (const auto& path : scripts)
+            {
+                if (ImGui::Selectable(path.c_str(), path == script))
+                {
+                    script = path;
+                    changed = true;
+                }
+            }
+            ImGui::EndCombo();
+        }
+        if (ImGui::Button("New Lua..."))
+        {
+            creatingScript = true;
+            scriptName = ValidId(character.id) ? character.id + "Behavior" : "FollowTarget";
+            scriptError.clear();
+            scriptSource = NPCScriptTemplate();
+            ImGui::OpenPopup("Lua script");
+        }
+        ImGui::SameLine();
+        ImGui::BeginDisabled(!ScriptExists());
+        if (ImGui::Button("Edit Lua..."))
+        {
+            try
+            {
+                scriptSource = scriptOriginal = ReadScript(assets, script);
+                creatingScript = false;
+                scriptError.clear();
+                ImGui::OpenPopup("Lua script");
+            }
+            catch (const std::exception& e) { error = e.what(); }
+        }
+        ImGui::EndDisabled();
+        ImGui::SetNextWindowSize({std::min(680.f, ImGui::GetIO().DisplaySize.x * .92f),
+                                  std::min(500.f, ImGui::GetIO().DisplaySize.y * .88f)}, ImGuiCond_Appearing);
+        if (ImGui::BeginPopupModal("Lua script"))
+        {
+            if (creatingScript) ImGui::InputText("Name", &scriptName);
+            const auto path = creatingScript ? "Scripts/" + scriptName + ".lua" : script;
+            ImGui::TextWrapped("Assets/%s", path.c_str());
+            const bool valid = !creatingScript || ValidId(scriptName);
+            if (!valid) ImGui::TextWrapped("名前は英字で始め、半角英数字と単独の _ を使ってください。");
+            if (!scriptError.empty()) ImGui::TextWrapped("%s", scriptError.c_str());
+            ImGui::InputTextMultiline("##lua", &scriptSource,
+                {-1, -ImGui::GetFrameHeightWithSpacing() * 2}, ImGuiInputTextFlags_AllowTabInput);
+            ImGui::TextDisabled("Lua ファイルはキャラクターの保存とは別に書き込みます。");
+            ImGui::BeginDisabled(!valid);
+            if (ImGui::Button(creatingScript ? "Create & select" : "Save Lua"))
+            {
+                try
+                {
+                    SaveScript(assets, path, scriptSource, creatingScript ? nullptr : &scriptOriginal);
+                    script = path;
+                    changed = true;
+                    error.clear();
+                    ImGui::CloseCurrentPopup();
+                }
+                catch (const std::exception& e) { scriptError = e.what(); }
+            }
+            ImGui::EndDisabled();
+            ImGui::SameLine();
+            if (ImGui::Button("Cancel")) ImGui::CloseCurrentPopup();
+            ImGui::EndPopup();
+        }
+        return changed;
+    }
+
+    void Parameters()
+    {
+        parameters::Draw(character, defaults, [this] { ScriptControls(); });
+    }
 
     void Json() { Source(false); }
     void Cpp() { Source(true); }
@@ -658,6 +757,12 @@ struct CharacterDesigner::Workspace
     {
         if (!skin->GetMesh()) return;
         error.clear();
+        if (UsesLua() && !ScriptExists())
+        {
+            if (test) StopTest();
+            error = "Lua ファイルが見つかりません。Parameters で Script を選択してください。";
+            return;
+        }
         if (character.role == toy::kit::character::CharacterRole::Companion && !character.companion.IsValid())
         {
             error = "Companion: Stop < Follow <= Return < Max にしてください。";
@@ -713,7 +818,9 @@ struct CharacterDesigner::Workspace
         ImGui::SameLine();
         ImGui::Checkbox("Top view", &testTop);
         // 選び直した動き方は、最初の状態から確認できるように生成し直す。
-        if (parameters::BehaviorControls(character)) StartTest();
+        bool restart = parameters::BehaviorControls(character);
+        restart |= ScriptControls();
+        if (restart) StartTest();
         if (!test) return;
         ImGui::SeparatorText(character.role == toy::kit::character::CharacterRole::Companion ? "Leader" : "Target");
         ImGui::TextWrapped("Top view ではクリックまたはドラッグでプレイヤーを移動できます。ホイールでズームします。");

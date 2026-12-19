@@ -20,9 +20,9 @@ inline bool BehaviorControls(CharacterData& character)
     ImGui::SeparatorText("Standard Behavior");
     if (ImGui::BeginCombo("Routine", RoutineNames[static_cast<int>(routine)]))
     {
-        for (auto value : {Routine::Idle, Routine::Wander, Routine::Flee, Routine::Chase})
+        for (auto value : {Routine::Idle, Routine::Wander, Routine::Flee, Routine::Chase, Routine::Lua})
         {
-            if (!npc && value == Routine::Chase) continue;
+            if (!npc && (value == Routine::Chase || value == Routine::Lua)) continue;
             if (ImGui::Selectable(RoutineNames[static_cast<int>(value)], routine == value))
             {
                 changed = routine != value;
@@ -213,7 +213,7 @@ inline void ResetAI(CharacterData& c, const CharacterData& defaults)
     ImGui::SetItemTooltip("AI の数値を、キャラクターを開いた時点（モデルを選び直した場合はその直後）に戻します。\nRoutine、Start combat、HP、Damage は維持します。");
 }
 
-inline void Draw(CharacterData& c, const CharacterData& defaults)
+inline void Draw(CharacterData& c, const CharacterData& defaults, auto&& drawScript)
 {
     const auto role = c.role;
     const bool npc = role == CharacterRole::NPC;
@@ -234,6 +234,7 @@ inline void Draw(CharacterData& c, const CharacterData& defaults)
     else
     {
         BehaviorControls(c);
+        drawScript();
         RoutineParameters(c);
     }
 

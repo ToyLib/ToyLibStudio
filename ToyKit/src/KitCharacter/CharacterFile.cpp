@@ -36,6 +36,37 @@ bool ValidMotions(const CharacterData& c, std::size_t clipCount)
     return true;
 }
 
+bool ValidNPCScript(const std::string& script)
+{
+    if (!script.starts_with("Scripts/") || !script.ends_with(".lua") ||
+        script.find_first_of("\\:") != std::string::npos || script.find('\0') != std::string::npos)
+        return false;
+    std::string_view path(script);
+    while (true)
+    {
+        const auto end = path.find('/');
+        const auto part = path.substr(0, end);
+        if (part.empty() || part.front() == '.' || part.back() == ' ' || part.back() == '.') return false;
+        if (end == path.npos) return true;
+        path.remove_prefix(end + 1);
+    }
+}
+
+std::filesystem::path NPCScriptPath(const std::filesystem::path& assets, const std::string& script)
+{
+    namespace fs = std::filesystem;
+    if (assets.empty() || !ValidNPCScript(script)) return {};
+    auto file = assets;
+    for (const auto& component : fs::path(std::u8string(script.begin(), script.end())))
+    {
+        file /= component;
+        std::error_code ec;
+        const auto status = fs::symlink_status(file, ec);
+        if (fs::is_symlink(status) || (ec && ec != std::errc::no_such_file_or_directory)) return {};
+    }
+    return file;
+}
+
 bool ValidId(const std::string& id)
 {
     return StudioPaths::ValidId(id);
@@ -112,6 +143,7 @@ Json Encode(const CharacterData& c)
         {"routine", RoutineNames[static_cast<int>(b.standard.routine)]},
         {"trigger", TriggerNames[static_cast<int>(b.standard.trigger)]}
     };
+    if (b.standard.routine == Routine::Lua) data["behavior"]["script"] = b.script;
     if (c.role == CharacterRole::Companion)
     {
         const auto& f = c.companion;
@@ -242,6 +274,12 @@ CharacterData Decode(const Json& data)
     const auto& behavior = data.at("behavior");
     b.standard.routine = ReadEnum<Routine>(behavior, "routine", RoutineNames);
     b.standard.trigger = ReadEnum<CombatTrigger>(behavior, "trigger", TriggerNames);
+    if (b.standard.routine == Routine::Lua)
+    {
+        if (c.role != CharacterRole::NPC) throw std::runtime_error("Lua routine requires NPC role.");
+        b.script = behavior.value("script", std::string{});
+        if (!ValidNPCScript(b.script)) throw std::runtime_error("Select a Lua script under Assets/Scripts.");
+    }
     if (c.role != CharacterRole::NPC && b.standard.routine == Routine::Chase)
     {
         throw std::runtime_error("Chase routine requires NPC role.");
