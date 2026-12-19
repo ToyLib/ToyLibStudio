@@ -35,6 +35,7 @@
 
 | 宣言元 | 型名の手掛かり | 読み込み |
 |---|---|---|
+| [`KitCharacter/AttackAction.h`](../../../ToyKit/include/KitCharacter/AttackAction.h) | `AbilityResource`, `AttackSpec`, `AttackAction`, `MagicAction` | 個別 |
 | [`KitCharacter/Behavior/CombatBehavior.h`](../../../ToyKit/include/KitCharacter/Behavior/CombatBehavior.h) | `CombatState`, `AfterAttack`, `CombatBehavior` | 直接 |
 | [`KitCharacter/Behavior/CombatBehaviorDesc.h`](../../../ToyKit/include/KitCharacter/Behavior/CombatBehaviorDesc.h) | `CombatTrigger`, `CombatStyle`, `CombatPersonality`, `TargetingDesc`, `CombatBehaviorDesc` | 個別 |
 | [`KitCharacter/Behavior/StandardPlayerBehavior.h`](../../../ToyKit/include/KitCharacter/Behavior/StandardPlayerBehavior.h) | `StandardPlayerBehavior` | 直接 |
@@ -54,6 +55,7 @@
 | [`KitCharacter/LockOnController.h`](../../../ToyKit/include/KitCharacter/LockOnController.h) | `LockOnController` | 個別 |
 | [`KitCharacter/MotionController.h`](../../../ToyKit/include/KitCharacter/MotionController.h) | `MotionController` | 個別 |
 | [`KitCharacter/NPCRegistry.h`](../../../ToyKit/include/KitCharacter/NPCRegistry.h) | `PlayerLuaControls`, `ArgumentSpec`, `BehaviorSpec`, `ConditionSpec`, `StateDefinitions`, `BehaviorRegistry`, `ConditionRegistry`, `CharacterStateRegistry`, `NPCRegistry` | 直接 |
+| [`KitCharacter/ResidentActions.h`](../../../ToyKit/include/KitCharacter/ResidentActions.h) | `ResidentActions` | 個別 |
 
 ## KitCore
 

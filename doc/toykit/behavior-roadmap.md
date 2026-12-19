@@ -124,7 +124,7 @@ Phase 8.7 の確認範囲は CMake・Xcode、CTest 31 件、OpenGL・Vulkan の 
 
 ### 現状の分岐
 
-- [Player](../../Game/OniTaiji/Actors/OnitaijiPlayer.cpp) は C++ / Lua の入力を [HandlePlayerInput](../../Game/OniTaiji/Actors/PlayerActions.h) で扱い、移動などを実行しつつ技名を返す。PlayerCombat::Attack がロックオン、技の準備、詠唱の記録、PlayAttack、演出通知を担当する。
+- [Player](../../Game/OniTaiji/Actors/OnitaijiPlayer.cpp) は C++ / Lua の入力を 旧 `HandlePlayerInput` で扱い、移動などを実行しつつ技名を返す。PlayerCombat::Attack がロックオン、技の準備、詠唱の記録、PlayAttack、演出通知を担当する。
 - [AI の AttackAction](../../ToyKit/src/KitCharacter/Behavior/CombatBehavior.cpp) は間合いを再確認して向きを変える。踏み込み時は PlayAttack、踏み込みなしではアニメーションと攻撃判定を直接操作する。後者はモーション全体で判定が開く。
 - [IAction](../../ToyKit/include/KitBehavior/IAction.h) は CompositeBehavior 内の手順を表す。追跡や徘徊のような判断を含む手順と、一撃の実行が混在している。PlayerAction は技を表す列挙値で、IAction の実装ではない。
 
@@ -237,6 +237,12 @@ Character Designer 内で Behavior Designer に切り替える。ゲーム選択
 2. **ゲームの実装**　Field と Battle は共通の C++ 入力を使う。剣、火球、回復は独立した Action とし、攻撃設定と発動効果を近くに置く。MP、共有クールダウン、発射済みの弾、回復演出だけを個体の寿命で管理する。弾の追尾などゲーム固有の仕様は Kit に持ち込まない。使用例が一つの汎用マネージャーは当面作らない。
 3. **旧経路の撤去**　Player 専用 Lua の入力以外の残り（技設定、MP、演出）も C++ に回収し、二重定義と通知専用 API を撤去する。登録済み Action を C++ と Lua の両方から要求する経路を維持する。Toby の ID と StateGraph は維持する。
 4. **検証**　剣は魔法の待ち時間と独立。火球は MP 10・2 秒、回復は MP 25・4 秒・HP 30、自然回復は毎秒 4。開始失敗時の消費なし、重複通知、被弾・会話・死亡の中断、発射後の状態切替、HUD、複数個体の分離を確認する。生成 API、CTest、GL / Vulkan、保存と再読込、Xcode Debug を確認する。
+
+### Phase 14.0.5 実装結果
+
+- [Toby](../examples/onitaiji-player.md) の入力・技・演出・MP を C++ に統一した。Player 専用の Lua と通知 API は撤去。Player の Lua 実装は改めて検討する。StarRelay と既存の NPC の Lua は継続。
+- 共通の AttackAction / MagicAction と個体別登録 ResidentActions を追加した。Field と Battle は同じ PlayerBehavior を使う。PlayerCombat を廃止し、各技と、状態を越えて残る PlayerState に分けた。
+- ゲーム側の Player 実装は C++ 626 行から 215 行。比較範囲は入力、技、登録、常駐処理。共通部品、弾や演出の実体、シーン、HUD、削除した Lua は含まない。
 
 ## Phase 15 以降
 

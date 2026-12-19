@@ -1,5 +1,7 @@
 # Lua API の棚卸しと ToyKit・ゲームの分担案
 
+この文書は旧設計の記録。Phase 14.0.5 で [Toby](../examples/onitaiji-player.md) は C++ に統一し、以下の Player 専用 Lua API を廃止した。
+
 Phase 7 で追加した登録方法と Studio の使い方は [API 登録手順](lua-behavior.md) を参照。以下の棚卸しの対象は Phase 6（4596fafe）。前半は実装済みの契約、後半は提案。Phase 6 時点の Lua 選択は NPC 専用。Phase 8.7 では Player の状態にも Lua を指定できる。[実装の振り返りと次の開発計画](behavior-roadmap.md) を参照。
 
 **提案の要点**　呼び出しの手順と共通のキャラクター操作を ToyKit に置く。技の種類、消費ルール、演出の生成はゲームに置く。Lua の既存の呼び方を保ち、最初に C++ の境界を整理する。
@@ -7,7 +9,7 @@ Phase 7 で追加した登録方法と Studio の使い方は [API 登録手順]
 ## Phase 7 の実装状況
 
 - ToyKit 標準は 20 メソッド。移動・入力・対象操作、ヒットストップと音の要求、通知、Lua の保護呼び出しと値の変換を担当する。
-- [PlayerScript.h](../../Game/OniTaiji/Actors/PlayerScript.h) が Player 初期設定、MP 回復、技の表の検査、火球と回復演出の要求、ゲーム API の登録を担当する。ゲーム側に Lua の C API は不要。
+- `PlayerScript.h` が Player 初期設定、MP 回復、技の表の検査、火球と回復演出の要求、ゲーム API の登録を担当する。ゲーム側に Lua の C API は不要。
 - OniTaiji の `PlayerAPI()` は `fireBall`、`spawnProjectile`、`playEffect` を登録する。後者 2 つの旧 `self:` 名はこの登録を渡した個体だけで有効。旧名と新名は同じ関数を参照する。
 - C++ の呼び出し側は旧 `LuaBehavior` の固有メソッドを `onitaiji::ReadPlayerSettings`、`onitaiji::PlanAttack`、`onitaiji::MpRegen` に置き換え、先頭にスクリプトを渡す。弾と演出は `onitaiji::Effects(response)` で参照する。
 
@@ -75,7 +77,7 @@ Phase 7 で追加した登録方法と Studio の使い方は [API 登録手順]
 | ToyKit / LuaBehavior | `self` の寿命、対象ハンドル、基本操作、引数・戻り値の検査、パラメータ、プレビュー。ゲーム固有の構造体を外す |
 | ToyKit / Player 操作・戦闘通知 | [ReadPlayerInput](../../ToyKit/include/KitScript/LuaBehavior.h) の状態取得と要求適用、共通 Signal の値コピー。通知は明示的に接続し、既存のゲーム側接続と二重発火させない |
 | OniTaiji / PlayerScript.h | `PlayerSettings`、`CombatState`、`AttackPlan`、`ReadPlayerSettings`、`PlanAttack`、`MpRegen` の固有項目と Lua 変換。技名、詠唱イベント、弾と回復演出の要求を所有 |
-| OniTaiji / [PlayerActions.h](../../Game/OniTaiji/Actors/PlayerActions.h)・[OnitaijiPlayer.cpp](../../Game/OniTaiji/Actors/OnitaijiPlayer.cpp) | 技の既定値、MP 再確認、実行順、死亡時のキャンセル、素材の許可リスト、Actor 生成。既存の実行処理を再利用 |
+| OniTaiji / `PlayerActions.h`・[OnitaijiPlayer.cpp](../../Game/OniTaiji/Actors/OnitaijiPlayer.cpp) | 技の既定値、MP 再確認、実行順、死亡時のキャンセル、素材の許可リスト、Actor 生成。既存の実行処理を再利用 |
 | Studio | 標準の利用条件とゲームが提供する機能の一覧を表示。ゲーム未接続時は対応外の機能を明示。OniTaiji の実装をリンクしない |
 
 依存は Game → ToyKit、Studio → ToyKit。ゲームが Behavior の生成時に必要な操作と拡張を渡す。Lua からゲームや C++ の生ポインタは見えない。

@@ -4,11 +4,11 @@
 
 [FieldSceneBase](../../Game/OniTaiji/Scenes/FieldSceneBase.cpp) はレイアウトから [Toby](../../Game/OniTaiji/Studio/Characters/Toby.json) を生成する。キャラクター定義にはモーション、使用可能な Action、参照する StateGraph の ID を保存する。状態と遷移は [Player.json](../../Game/OniTaiji/Studio/StateGraphs/Player.json) で編集する。
 
-[RegisterPlayer](../../Game/OniTaiji/Actors/OnitaijiPlayer.cpp) がゲーム側の Behavior、Action、遷移条件を登録する。生成時の bind で個体ごとに PlayerCombat を一つ作る。FieldSceneBase は弱参照を通して MP と待ち時間を HUD に反映し、HP は Character から読む。
+[RegisterPlayer](../../Game/OniTaiji/Actors/OnitaijiPlayer.cpp) がゲーム側の Behavior、Action、遷移条件を登録する。[ResidentActions](../../ToyKit/include/KitCharacter/ResidentActions.h) が個体ごとに PlayerState を作る。シーンは MP と共有クールダウンを読み取り専用の弱参照で取得し、HP は Character から読む。Toby は Lua 環境を生成しない。
 
 ## 入力から Action を選ぶ
 
-Field と Battle はどちらも C++ の Behavior で、[RequestPlayerActions](../../Game/OniTaiji/Actors/PlayerActions.h) を共有する。片方の操作だけ変える場合は、その Behavior の Input を変更する。
+Field と Battle はどちらも C++ の Behavior で、[PlayerBehavior](../../Game/OniTaiji/Actors/PlayerBehavior.h) を共有する。片方の操作だけ変える場合は、RegisterPlayer で対応する ID に別の Behavior を割り当てる。
 
 | 入力 | 要求する Action |
 | --- | --- |
@@ -20,12 +20,21 @@ Field と Battle はどちらも C++ の Behavior で、[RequestPlayerActions](.
 
 技の同時押しは回復、剣、火球の順に一つを選ぶ。剣と火球は標的が必要。ロックすると Battle、解除すると Field に移る。技の開始に伴う自動ロックで自身の攻撃を中断しないよう、継続技が終了するまでこの遷移を待つ。会話中は Dialogue に入り、終了時に直前の状態に戻る。死亡時は履歴を破棄して Dead に入る。
 
-## 一撃の流れ
+## 技を変更する
 
-1. ActionController が使用可否と他の Action との競合を検査する。Technique が PlayerCombat に技の開始を依頼する。
-2. [PlayerCombat.lua](../../Game/OniTaiji/Assets/Scripts/PlayerCombat.lua) の設定から技を準備し、Character の攻撃モーションが開始できた時だけ MP とクールダウンを確定する。
-3. CharacterCombat が攻撃判定の期間を管理する。回復と火球は対応するクリップの発動通知を一度だけ受け取り、常駐処理の更新で実行する。[PlayerEffects.lua](../../Game/OniTaiji/Assets/Scripts/PlayerEffects.lua) が効果音や弾の設定を返す。
-4. 被弾、死亡、状態離脱で技が中断されたら未発動の予約を消す。発射済みの弾は PlayerCombat が所有し、状態をまたいで更新する。ゲームの一時停止中は常駐処理も停止する。
+[OnitaijiPlayer.cpp](../../Game/OniTaiji/Actors/OnitaijiPlayer.cpp) の各クラスで設定と発動効果をまとめている。
+
+| クラス | モーション | 消費 MP | 共有の待ち時間 | 効果 |
+| --- | --- | ---: | ---: | --- |
+| SlashAction | Toby の attack | 0 | 魔法から独立 | 踏み込み、命中時に 0.08 秒停止 |
+| FireAction | 15 | 10 | 2 秒 | 速度 25、ダメージ 6 の火球 |
+| HealAction | 14 | 25 | 4 秒 | HP を最大 30 回復 |
+
+1. ActionController が要求と競合を検査する。[AttackAction](../../ToyKit/include/KitCharacter/AttackAction.h) は標的が必要ならロックし、攻撃モーションを開始する。MagicAction は成功時だけ MP と待ち時間を確定する。
+2. CharacterCombat が判定期間を管理する。対応クリップの発動通知を受けた Action が次の更新で一度だけ OnActivate を実行する。発動前の被弾や会話、死亡で中断した場合は予約を破棄する。
+3. PlayerState は発射済みの弾と回復演出を状態遷移後も更新する。MP は最大 100、生存中は毎秒 4 回復する。ゲームの一時停止中は常駐処理も止まる。
+
+技を追加するときはクラスを実装し、RegisterPlayer の `skills.Add` と Behavior の必要 Action 一覧、Toby の `actions` に同じ ID を追加する。入力条件は PlayerBehavior に書く。公開する ID や説明が変わった場合はビルド済みの `build/CharacterAPI OniTaiji Game/OniTaiji/Studio/Generated --write` で一覧を更新する。
 
 ## 動作確認
 
