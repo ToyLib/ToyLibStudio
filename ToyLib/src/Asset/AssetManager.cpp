@@ -91,6 +91,14 @@ void AssetManager::UnloadData()
     mTextFonts.Clear();
 }
 
+void AssetManager::InvalidateMesh(const std::string& logicalPath)
+{
+    const auto [mount, path] = SplitPath(logicalPath);
+    const auto relative = mMounts.Relative(mount, path);
+    for (bool rightHanded : {false, true})
+        mMeshes.Erase({mount, relative, rightHanded});
+}
+
 std::shared_ptr<Mesh> AssetManager::GetMesh(const std::string& mount, const std::string& path, bool isRightHanded)
 {
     const auto relative = mMounts.Relative(mount, path);

@@ -64,6 +64,8 @@ public:
         std::erase_if(mItems, [&](const auto& entry) { return entry.first.mount == mount; });
     }
 
+    void Erase(const Key& key) { mItems.erase(key); }
+
     void Clear() { mItems.clear(); }
 
     size_t CollectUnused()

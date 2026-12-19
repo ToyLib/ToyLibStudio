@@ -89,6 +89,18 @@ protected:
 
 OniTaiji の [Field](../../Game/OniTaiji/Studio/Scenes/Field/Layout.json) と [Snow](../../Game/OniTaiji/Studio/Scenes/Snow/Layout.json) はシーンごとに別の地形を指定しています。境界線を描く場合は、地形の読み込み後に呼ばれる `OnLayoutLoaded()` で `CreatePlayAreaBoundary` を呼びます。
 
+### GLB の起伏を調整する
+
+**F10 → Stage → Ground → Terrain Edit...** でモデルの上面図を開きます。明るい部分ほど高く、半径と高さは Ground の回転・倍率を適用する前の値です。付属の FieldIsland、Snow、Field のように、変換のない単一ノードに三角形メッシュが一つあり、位置と法線が独立した float 配列で、画像を内蔵した GLB が対象です。
+
+- **Raise / Lower** で **+ Raise**（盛り上げ）か **− Lower**（掘り下げ）を選び、左ドラッグします。Shift を押している間だけ方向が反転します。ブラシの水色の＋は盛り上げ、オレンジの−は掘り下げを示します。ホイールで半径を変えます。
+- **Smooth** は隣の頂点との段差を緩め、**Flatten** は指定した Local Y に近づけます。
+- **Restore** はブラシ内、**Reset All** は全体を開いた時の高さに戻します。**Undo** または Cmd / Ctrl + Z で最大 32 操作を戻せます。Esc で保存せずに閉じます。
+
+**Save As** で新しい GLB を Terrain フォルダに書き出し、選択した Ground の下書きに割り当てます。続けて **Save JSON + restart** でシーンの参照を保存し、描画と接地判定を更新します。
+
+作成した GLB を再編集すると **Overwrite GLB** も選べます。上書きは同じファイルを使う全シーンに影響します。GLB の保存は即時で、Stage の Reset All ではファイルを元に戻せません。開いてから外部で変更された場合は別名で保存してください。
+
 ### 水平な地形を追加する
 
 **F10 → Stage → Ground → + Ground Plane** でモデルファイルなしの正方形を追加できます。追加時は原点を中心とする一辺 2000 の平面で、Collision はオフ、Play Area は None です。Position が中心、Plane Size が一辺の長さ、Color が RGB です。地形用の平面はカメラに追従しません。回転と倍率は指定できません。

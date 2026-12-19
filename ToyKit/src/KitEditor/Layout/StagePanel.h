@@ -3,6 +3,7 @@
 #include "Environment/OceanComponent.h"
 #include "KitScene/IScene.h"
 #include "LayoutDraft.h"
+#include "TerrainEditor.h"
 #include "KitStudio/StudioPaths.h"
 #include <imgui.h>
 #include <algorithm>
@@ -21,7 +22,7 @@ class StagePanel
 {
 public:
     // この描画で下書きが変更されたかを返す。ファイルへの保存は呼び出し側が行う。
-    bool Draw(LayoutDraft& draft, const StudioPaths& paths, IScene& scene)
+    bool Draw(LayoutDraft& draft, const StudioPaths& paths, IScene& scene, AssetManager& assets)
     {
         bool dirty = BackgroundControls(draft.background2D, paths, scene);
         dirty |= EditPostEffect(draft.postEffect, scene.GetPostEffect());
@@ -107,7 +108,10 @@ public:
             else
             {
                 auto model = entry.at("model").get<std::string>();
-                if (MeshPicker(paths, "Mesh", model))
+                const bool picked = MeshPicker(paths, "Mesh", model);
+                const bool saved = terrainEditor.Draw(paths, model);
+                if (saved) assets.InvalidateMesh(model);
+                if (picked || saved)
                 {
                     entry["model"] = model;
                     dirty = true;
@@ -202,6 +206,7 @@ public:
     }
 
 private:
+    TerrainEditor terrainEditor;
     std::optional<PostEffectPlayback> previewPost;
 
     bool EditPostEffect(ScenePostEffectSettings& stages, ScenePostEffect& effect)

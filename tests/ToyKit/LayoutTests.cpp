@@ -1,3 +1,8 @@
+#include "../../ToyKit/src/KitEditor/Layout/TerrainMesh.h"
+#include "Asset/Geometry/Mesh.h"
+#include "Asset/Geometry/VertexArray.h"
+#include "Asset/Geometry/Polygon.h"
+#include "Physics/PhysicsQueries.h"
 #include "../../ToyKit/src/KitDeveloper/CameraDiagram.h"
 #include "TestSupport.h"
 #include "TestBody.h"
@@ -590,6 +595,68 @@ void SceneSettingsPaths()
     second.Unload();
     fs::remove_all(root);
 }
+void TerrainEditing()
+{
+    namespace fs = std::filesystem;
+    const auto repo = fs::path(__FILE__).parent_path().parent_path().parent_path();
+    const auto root = fs::temp_directory_path() / ("TerrainEdit_" + std::to_string(SDL_GetTicksNS()));
+    for (auto file : {"Game/OniTaiji/Studio/Terrain/FieldIsland.glb",
+                      "Game/OniTaiji/Studio/Terrain/Snow.glb", "ToyKit/Assets/Terrain/Field.glb"})
+    {
+        TerrainMesh mesh(repo / file);
+        CHECK(!mesh.EditedCopy());
+        const auto i = mesh.vertices.size()/2;
+        const auto p = mesh.vertices[i];
+        mesh.BeginStroke();
+        mesh.Brush(TerrainMesh::RaiseLower,p.x,p.z,10,.5f,0);
+        CHECK(mesh.vertices[i].y == p.y + .5f);
+        mesh.Brush(TerrainMesh::RaiseLower,p.x,p.z,10,-1,0);
+        CHECK(mesh.vertices[i].y < p.y);
+        mesh.Undo();
+        CHECK(mesh.vertices[i] == p);
+        mesh.Brush(TerrainMesh::Flatten,p.x,p.z,1,1,32);
+        mesh.Brush(TerrainMesh::Smooth,p.x,p.z,1,.5f,0);
+        CHECK(mesh.vertices[i].y < 32);
+        mesh.Brush(TerrainMesh::Restore,p.x,p.z,1,1,0);
+        CHECK(std::abs(mesh.vertices[i].y-p.y) < .00001f);
+        mesh.Brush(TerrainMesh::Flatten,p.x,p.z,1,1,32);
+        const auto copy = root / fs::path(file).filename();
+        mesh.Save(copy);
+        mesh.Reset();
+        CHECK(mesh.vertices[i] == p);
+        bool rejected = false;
+        try { mesh.Save(copy); }
+        catch (const fs::filesystem_error&) { rejected = true; }
+        CHECK(rejected);
+        TerrainMesh edited(copy);
+        CHECK(edited.EditedCopy() && edited.vertices[i].y == 32);
+        toy::AssetManager assets;
+        assets.Mount(toy::Mount::Studio, root);
+        const auto name = copy.filename().string();
+        const auto runtime = assets.GetMesh(toy::Mount::Studio, name);
+        CHECK(runtime);
+        auto height = [&](const auto& loaded) {
+            toy::TerrainCollision terrain;
+            terrain.SetPolygons(loaded->GetVertexArray().front()->GetWorldPolygons(Matrix4::Identity));
+            toy::GroundHit hit;
+            CHECK(terrain.HighestAt(Vector3(p.x, 0, -p.z), hit));
+            return hit.y;
+        };
+        CHECK(std::abs(height(runtime)-32) < .001f);
+        edited.Brush(TerrainMesh::RaiseLower,p.x,p.z,1,-1,0);
+        edited.Save(copy,true);
+        assets.InvalidateMesh("Studio/" + name);
+        const auto updated = assets.GetMesh(toy::Mount::Studio, name);
+        CHECK(updated && updated != runtime);
+        CHECK(std::abs(height(updated)-31) < .001f);
+        CHECK(std::abs(height(runtime)-32) < .001f);
+        rejected = false;
+        try { edited.Save(copy,true); }
+        catch (const std::runtime_error&) { rejected = true; }
+        CHECK(rejected);
+    }
+    fs::remove_all(root);
+}
 } // namespace
 
 void RunLayoutTests()
@@ -706,6 +773,7 @@ void RunLayoutTests()
             }
         }
     }
+    TerrainEditing();
     CameraDiagramProjection();
     CaptureAssets();
     CapturePoses();

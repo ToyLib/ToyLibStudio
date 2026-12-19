@@ -235,7 +235,7 @@ bool SceneViewer::Session::Layout(SceneEditorTab tab, Application& app, float sc
         {0, -ImGui::GetFrameHeightWithSpacing() - ImGui::GetTextLineHeightWithSpacing() - 8 * scale});
     if (stage)
     {
-        if (stagePanel.Draw(draft, paths, *owner))
+        if (stagePanel.Draw(draft, paths, *owner, *app.GetAssetManager()))
         {
             fit = true;
             dirty = true;

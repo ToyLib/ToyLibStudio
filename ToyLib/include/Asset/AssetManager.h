@@ -40,6 +40,9 @@ public:
     std::shared_ptr<class Mesh> GetMesh(const std::string& mount, const std::string& path,
                                         bool isRightHanded = false);
 
+    // 表示中のメッシュは保持し、次回の取得時にファイルを読み直す。
+    void InvalidateMesh(const std::string& logicalPath);
+
     //=========================================================
     // テクスチャ取得（PNG, JPG, DDS など）
     //=========================================================
