@@ -154,6 +154,7 @@
 
 | 宣言元 | 型名の手掛かり | 読み込み |
 |---|---|---|
+| [`KitScript/LuaAPIRegistry.h`](../../../ToyKit/include/KitScript/LuaAPIRegistry.h) | `LuaContext`, `LuaAPIRegistry` | 個別 |
 | [`KitScript/LuaBehavior.h`](../../../ToyKit/include/KitScript/LuaBehavior.h) | `LuaBehavior` | 個別 |
 | [`KitScript/LuaEngine.h`](../../../ToyKit/include/KitScript/LuaEngine.h) | `LuaLog`, `LuaPreview`, `LuaEngine` | 個別 |
 

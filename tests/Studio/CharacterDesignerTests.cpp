@@ -274,6 +274,47 @@ void NPCScripts()
     auto invalidParams = nlohmann::json::parse(CharacterJson(customized));
     invalidParams["behavior"]["parameters"]["speed"] = "fast";
     CHECK(rejects([&] { ParseCharacter(invalidParams.dump()); }));
+    const auto& entries = LuaBehavior::StandardAPI().Entries();
+    CHECK(std::ranges::count_if(entries, [](const auto& entry) {
+        return entry.kind == LuaAPIRegistry::Kind::Function;
+    }) == 22);
+    const std::string extension = "Scripts/Extension.lua";
+    LuaAPIRegistry api;
+    int calls = 0;
+    api.Add("score", {"name", "points", "bonus"}, "score", "onStart", "self.game:score('A', 3, true)",
+            [&](const std::string& name, int points, bool bonus) {
+                ++calls;
+                if (points < 0) throw std::invalid_argument("negative points");
+                return name + std::to_string(points * (bonus ? 2 : 1));
+            });
+    CHECK(rejects([&] { api.Add("score", {}, "duplicate", "", "", [] {}); }));
+    CHECK(rejects([&] { api.Add("end", {}, "keyword", "", "", [] {}); }));
+    CHECK(api.Entries().front().signature == "self.game:score(name: string, points: integer, bonus: boolean) -> string");
+    const std::string demo = "function onStart(self) self.result=self.game:score('A',3.0,true) end";
+    designer::SaveScript(assets, extension, demo, nullptr);
+    LuaBehavior example(assets / extension, api);
+    example.OnStart(body);
+    CHECK(example.IsReady() && calls == 1);
+    const auto fields = example.InspectSelf();
+    CHECK(std::ranges::find(fields, std::pair<std::string, std::string>{"result", "A6"}) !=
+          fields.end());
+    LuaBehavior isolated(assets / extension);
+    isolated.OnStart(body);
+    CHECK(!isolated.IsReady() && calls == 1);
+    auto exercise = [&](const std::string& code, const char* message) {
+        const auto old = designer::ReadScript(assets, extension);
+        designer::SaveScript(assets, extension, code, &old);
+        example.OnStart(body);
+        if (example.IsReady()) example.OnUpdate(body, .1f);
+        CHECK(!example.IsReady() && example.LastError().find(message) != std::string::npos);
+    };
+    exercise("function onUpdate(self) self.game:score('A',3,true) end", "requires onStart");
+    exercise("function onStart(self) self.game:score('A',3.5,true) end", "expected integer");
+    exercise("function onStart(self) self.game:score('A',3) end", "expected self.game:score");
+    CHECK(calls == 1);
+    exercise("function onStart(self) self.game:score('A',-1,true) end", "negative points");
+    CHECK(calls == 2);
+
     Body slower(app);
     slower.SetPosition(Vector3::Zero);
     auto other = BuildNPCBehavior(restored, Routine::Lua, target.get(), assets);

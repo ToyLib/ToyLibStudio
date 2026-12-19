@@ -24,7 +24,7 @@ function M.onFireCast(self) self:playSound("FireCast", 0.5) end
 function M.onProjectileHit(self) self:playSound("Hit") end
 
 function M.onFire(self)
-    self:spawnProjectile("FireBall", 25, 6)
+    self.game:fireBall(25, 6)
 end
 
 function M.onHeal(self, amount)

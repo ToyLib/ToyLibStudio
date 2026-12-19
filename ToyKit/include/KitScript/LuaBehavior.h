@@ -4,6 +4,7 @@
 #include "KitBehavior/IBehavior.h"
 #include "KitPrefab/TargetHandle.h"
 #include "KitScript/LuaEngine.h"
+#include "KitScript/LuaAPIRegistry.h"
 #include "KitCharacter/Control/PlayerControlDesc.h"
 #include "KitCharacter/CharacterCombat.h"
 #include <array>
@@ -18,7 +19,10 @@ namespace toy::kit {
 class LuaBehavior final : public IBehavior
 {
 public:
-    explicit LuaBehavior(std::filesystem::path path) : mPath(std::move(path)) {}
+    explicit LuaBehavior(std::filesystem::path path, LuaAPIRegistry game = {})
+        : mGame(std::move(game)), mPath(std::move(path)) {}
+    static const LuaAPIRegistry& StandardAPI();
+    const LuaAPIRegistry& GameAPI() const { return mGame; }
     LuaBehavior(const LuaBehavior&) = delete;
     LuaBehavior& operator=(const LuaBehavior&) = delete;
 
@@ -124,6 +128,10 @@ public:
     }
 
 private:
+    friend class LuaAPIRegistry;
+    friend class LuaContext;
+    LuaAPIRegistry mGame;
+    std::string mCallback;
     std::optional<Reaction> mReaction;
     static Reaction& Event(lua_State* state);
     static int PlaySound(lua_State* state);

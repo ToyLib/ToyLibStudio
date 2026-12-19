@@ -15,10 +15,17 @@
 
 namespace onitaiji {
 
+namespace {
+const bool published = [] {
+    PlayerAPI().Publish("OniTaiji");
+    return true;
+}();
+}
+
 //-----------------------------------------------------------------------------
 PlayerControlBehavior::PlayerControlBehavior(toy::Application* app, const toy::kit::character::PlayerMotions& motions)
     : StandardPlayerBehavior(motions, false), mApp(app),
-      mScript(app->GetAssetManager()->ResolvePath(toy::Mount::Assets, "Scripts/Player.lua")) {}
+      mScript(app->GetAssetManager()->ResolvePath(toy::Mount::Assets, "Scripts/Player.lua"), PlayerAPI()) {}
 
 //-----------------------------------------------------------------------------
 PlayerControlBehavior::~PlayerControlBehavior() = default;

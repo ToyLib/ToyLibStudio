@@ -21,6 +21,48 @@ L2+X は回復、B 単独はロック解除です。複数のボタンを同時�
 読み込みや実行に失敗するとログにエラーが出て、元の操作に戻ります。
 `onInput` が何も返さない場合は技を要求しません。未定義の場合は元の操作を使います。
 
+## 登録した API を調べる
+
+Character Designer の **New Lua...** または **Edit Lua...** で **API Reference** を開く。
+**NPC** は編集中の数値パラメータ、利用できる関数、イベント、プロパティを表示する。
+**Player / Game** では Player 用の関数と列挙値、選択中のゲームが公開した項目を参照できる。
+ここは参照専用で、NPC のテストに Player の機能は追加されない。項目を開き **Copy example** で例をコピーできる。
+
+### C++ からゲームの関数を公開する
+
+例えば得点を計算する関数を登録しておくと、Lua 側は計算式を知らずに結果を使える。
+
+```cpp
+#include "KitScript/LuaBehavior.h"
+
+toy::kit::LuaAPIRegistry ScoreAPI()
+{
+    toy::kit::LuaAPIRegistry api;
+    api.Add("score", {"points", "bonus"}, "ボーナス時は得点を倍にする",
+            "onStart", "self.game:score(3, true)",
+            [](float points, bool bonus) { return bonus ? points * 2 : points; });
+    return api;
+}
+```
+
+ゲームの起動登録時に `ScoreAPI().Publish("MyGame")` を一度呼ぶ。キーはプロジェクトのフォルダ名。
+Studio と同じ実行ファイルに組み込んだゲームが公開した説明だけが表示される。
+実際に使う個体には `toy::kit::LuaBehavior script(path, ScoreAPI());` として渡す。
+キャプチャするオブジェクトは、その個体が使い終わるまで有効にしておく。
+
+```lua
+function onStart(self)
+    self.score = self.game:score(3, true)
+    print(self.score) -- 6
+end
+```
+
+- `Add` の順番は関数名、引数名のリスト、説明、使用できるイベント名、使用例、C++ 関数。イベント名を空にすると任意のコールバックで使える。
+- 引数と戻り値は `bool`、`int`、`float`、`std::string` に対応する。戻り値なしは `void`。整数には 6.0 のように整数で表せる値も渡せる。型や個数の違い、イベントの違い、C++ 例外は実行エラーになる。
+- 実行中の個体に要求を送る関数は最初の引数に `toy::kit::LuaContext&` を取れる。Lua 側の引数には含まれない。呼び出し中だけ使う。
+- `Event` で登録するのはイベントの説明と雛形。ゲーム側で `script.Notify("onScored", {points})` のように呼んだ時点で Lua が実行される。
+- [OniTaiji の PlayerAPI](../../Game/OniTaiji/Actors/PlayerActions.h) は同じ登録方法で `fireBall` を追加する。既存の `self:spawnProjectile("FireBall", 25, 6)` も利用できる。どちらも発動要求を返し、最終的にゲーム側が火球を生成する。
+
 ## ファイルを分ける
 
 [Player.lua](../../Game/OniTaiji/Assets/Scripts/Player.lua) で入力、戦闘、[演出](../../Game/OniTaiji/Assets/Scripts/PlayerEffects.lua) を読み込みます。
@@ -128,7 +170,7 @@ end
 
 ## 火球・回復エフェクト・効果音
 
-`onFire(self)` で `self:spawnProjectile("FireBall", 25, 6)` と書くと、速度 25、ダメージ 6 の火球を出します。
+`onFire(self)` で `self.game:fireBall(25, 6)` と書くと、速度 25、ダメージ 6 の火球を出します。
 `onHeal(self, amount)` の `self:playEffect("Heal")` は回復の光を生成します。
 これらの関数で `false` を返すと火球または回復の演出を省略します。HP の回復は済んでいます。
 

@@ -95,6 +95,82 @@ int LuaBehavior::PlayMotion(lua_State* state)
     return luaL_argerror(state, 2, "unknown player motion");
 }
 
+const LuaAPIRegistry& LuaBehavior::StandardAPI()
+{
+    using Kind = LuaAPIRegistry::Kind;
+    using Scope = LuaAPIRegistry::Scope;
+    static const auto registry = [] {
+        LuaAPIRegistry api;
+        api.Standard({Kind::Function, Scope::Common, "distanceToTarget", "self:distanceToTarget() -> number?",
+                      "対象との水平距離。対象がいない場合は nil", "", "self:distanceToTarget()"}, Distance);
+        api.Standard({Kind::Function, Scope::Common, "lookAtTarget", "self:lookAtTarget()",
+                      "対象の方向を向く。対象がいない場合は何もしない", "", "self:lookAtTarget()"}, Face);
+        api.Standard({Kind::Function, Scope::Common, "moveForward", "self:moveForward(speed: number)",
+                      "前進する。負数で後退。毎フレーム指定する", "onUpdate", "self:moveForward(2)"}, Move);
+        api.Standard({Kind::Function, Scope::Common, "stop", "self:stop()",
+                      "このフレームの移動を取り消す", "onUpdate", "self:stop()"}, Stop);
+        api.Standard({Kind::Function, Scope::Common, "playAnimation", "self:playAnimation(clip: integer)",
+                      "クリップ番号でアニメーションを再生", "", "self:playAnimation(self.idleClip)"}, Animate);
+        api.Standard({Kind::Function, Scope::Player, "pressed", "self:pressed(button: Button) -> boolean",
+                      "押した瞬間", "onInput", "self:pressed(\"A\")"}, Pressed);
+        api.Standard({Kind::Function, Scope::Player, "down", "self:down(button: Button) -> boolean",
+                      "押している間", "onInput", "self:down(\"L2\")"}, Down);
+        api.Standard({Kind::Function, Scope::Player, "isMovable", "self:isMovable() -> boolean",
+                      "行動可能か", "onInput", "self:isMovable()"}, Query<&PlayerInput::movable>);
+        api.Standard({Kind::Function, Scope::Player, "isMoving", "self:isMoving() -> boolean",
+                      "移動中か", "onInput", "self:isMoving()"}, Query<&PlayerInput::moving>);
+        api.Standard({Kind::Function, Scope::Player, "isAirborne", "self:isAirborne() -> boolean",
+                      "上下の速度がゼロ以外か", "onInput", "self:isAirborne()"}, Query<&PlayerInput::airborne>);
+        api.Standard({Kind::Function, Scope::Player, "isTargetLocked", "self:isTargetLocked() -> boolean",
+                      "入力開始時にロック中か", "onInput", "self:isTargetLocked()"}, Query<&PlayerInput::locked>);
+        api.Standard({Kind::Function, Scope::Player, "isHitStopping", "self:isHitStopping() -> boolean",
+                      "ヒットストップ中か", "onInput", "self:isHitStopping()"}, Query<&PlayerInput::hitStopping>);
+        api.Standard({Kind::Function, Scope::Player, "jump", "self:jump()",
+                      "ジャンプを予約", "onInput", "self:jump()"}, Request<&PlayerInput::jump>);
+        api.Standard({Kind::Function, Scope::Player, "playMotion", "self:playMotion(name: Motion)",
+                      "名前でモーションを予約", "onInput", "self:playMotion(\"run\")"}, PlayMotion);
+        api.Standard({Kind::Function, Scope::Player, "tryLockOnTarget", "self:tryLockOnTarget()",
+                      "ロックを予約。結果は次の入力で確認", "onInput", "self:tryLockOnTarget()"}, Request<&PlayerInput::lock>);
+        api.Standard({Kind::Function, Scope::Player, "selectPrevTarget", "self:selectPrevTarget()",
+                      "前の対象を選ぶ", "onInput", "self:selectPrevTarget()"}, Request<&PlayerInput::previous>);
+        api.Standard({Kind::Function, Scope::Player, "selectNextTarget", "self:selectNextTarget()",
+                      "次の対象を選ぶ", "onInput", "self:selectNextTarget()"}, Request<&PlayerInput::next>);
+        api.Standard({Kind::Function, Scope::Player, "releaseTarget", "self:releaseTarget()",
+                      "ヒットストップ中もロック解除可", "onInput", "self:releaseTarget()"}, Request<&PlayerInput::release>);
+        api.Standard({Kind::Function, Scope::Player, "hitStop", "self:hitStop(seconds: number)",
+                      "非負の秒数だけ停止を要求", "Notify", "self:hitStop(0.08)"}, HitStop);
+        api.Standard({Kind::Function, Scope::Player, "playSound", "self:playSound(name: string, volume?: number)",
+                      "音量は 0〜1、既定 1", "Notify", "self:playSound(\"Attack\")"}, PlaySound);
+        api.Standard({Kind::Function, Scope::Player, "playEffect", "self:playEffect(name: string)",
+                      "回復演出を要求", "onHeal", "self:playEffect(\"Heal\")"}, PlayEffect);
+        api.Standard({Kind::Function, Scope::Player, "spawnProjectile", "self:spawnProjectile(name: string, speed: number, damage: integer)",
+                      "飛び道具を要求", "onFire", "self:spawnProjectile(\"FireBall\", 25, 6)"}, SpawnProjectile);
+        api.Standard({Kind::Property, Scope::NPC, "idleClip", "self.idleClip: integer", "待機クリップ", {}, {}});
+        api.Standard({Kind::Property, Scope::NPC, "walkClip", "self.walkClip: integer", "歩行クリップ", {}, {}});
+        std::string buttons, motions;
+        for (auto name : Buttons) if (name) buttons += std::string(name) + " ";
+        for (auto binding : character::PlayerMotionBindings) motions += std::string(binding.key) + " ";
+        api.Standard({Kind::Enum, Scope::Player, "Button", "Button", buttons, {}, {}});
+        api.Standard({Kind::Enum, Scope::Player, "Motion", "Motion", motions, {}, {}});
+        api.Standard({Kind::Event, Scope::Common, "onStart", "onStart(self)", "初期化時に一度呼ばれる", {},
+                      "function onStart(self)\n    self.state = \"Idle\"\nend"});
+        api.Standard({Kind::Event, Scope::Common, "onUpdate", "onUpdate(self, dt: number)", "更新ごとに呼ばれる。dt は経過秒数", {},
+                      "function onUpdate(self, dt)\n    self:moveForward(2)\nend"});
+        api.Standard({Kind::Event, Scope::Player, "onInput", "onInput(self) -> string?", "操作名を返す。nil なら要求なし。未定義時は既定操作", {},
+                      "function onInput(self)\n    if self:pressed(\"A\") then self:jump() end\nend"});
+        return api;
+    }();
+    return registry;
+}
+
+void LuaContext::RequestProjectile(std::string name, float speed, int damage)
+{
+    if (!mOwner.mReaction) throw std::logic_error("Projectile requires event callback");
+    if (!std::isfinite(speed) || speed <= 0 || damage < 0)
+        throw std::invalid_argument("Invalid projectile speed or damage");
+    mOwner.mReaction->projectile = {std::move(name), speed, damage};
+}
+
 void LuaBehavior::OnStart(Prefab& body)
 {
     mAction.clear();
@@ -141,24 +217,11 @@ void LuaBehavior::OnStart(Prefab& body)
             return Disable();
         }
     }
-    static const luaL_Reg methods[] = {
-        {"hitStop", HitStop}, {"playSound", PlaySound}, {"playEffect", PlayEffect},
-        {"spawnProjectile", SpawnProjectile},
-        {"pressed", Pressed}, {"down", Down}, {"distanceToTarget", Distance},
-        {"lookAtTarget", Face}, {"moveForward", Move}, {"stop", Stop}, {"playAnimation", Animate},
-        {"isMovable", Query<&PlayerInput::movable>}, {"isMoving", Query<&PlayerInput::moving>},
-        {"isAirborne", Query<&PlayerInput::airborne>}, {"isTargetLocked", Query<&PlayerInput::locked>},
-        {"isHitStopping", Query<&PlayerInput::hitStopping>},
-        {"jump", Request<&PlayerInput::jump>}, {"playMotion", PlayMotion},
-        {"tryLockOnTarget", Request<&PlayerInput::lock>},
-        {"selectPrevTarget", Request<&PlayerInput::previous>},
-        {"selectNextTarget", Request<&PlayerInput::next>},
-        {"releaseTarget", Request<&PlayerInput::release>},
-        {nullptr, nullptr}
-    };
     lua_newtable(state);
-    lua_pushlightuserdata(state, this);
-    luaL_setfuncs(state, methods, 1);
+    StandardAPI().Install(state, *this);
+    lua_newtable(state);
+    mGame.Install(state, *this);
+    lua_setfield(state, -2, "game");
     if (mIdleClip >= 0)
     {
         lua_pushinteger(state, mIdleClip);
@@ -273,6 +336,7 @@ bool LuaBehavior::PushCallback(const char* name)
         lua_pop(state, 1);
         return false;
     }
+    mCallback = name;
     lua_rawgeti(state, LUA_REGISTRYINDEX, mSelf);
     return true;
 }

@@ -1,6 +1,6 @@
 # Lua API の棚卸しと ToyKit・ゲームの分担案
 
-対象は Phase 6（4596fafe）。前半は実装済みの契約、後半は提案。Character Designer の Lua 選択は現在 NPC 専用。OniTaiji の Player はゲーム側が `Scripts/Player.lua` を読み込む。
+Phase 7 で追加した登録方法と Studio の使い方は [API 登録手順](lua-behavior.md) を参照。以下の棚卸しの対象は Phase 6（4596fafe）。前半は実装済みの契約、後半は提案。Character Designer の Lua 選択は現在 NPC 専用。OniTaiji の Player はゲーム側が `Scripts/Player.lua` を読み込む。
 
 **提案の要点**　呼び出しの手順と共通のキャラクター操作を ToyKit に置く。技の種類、消費ルール、演出の生成はゲームに置く。Lua の既存の呼び方を保ち、最初に C++ の境界を整理する。
 

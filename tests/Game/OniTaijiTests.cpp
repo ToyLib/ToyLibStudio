@@ -184,7 +184,7 @@ void RunOniTaijiTests()
     toy::Application app;
     Body body(app);
     const auto root = std::filesystem::path(__FILE__).parent_path().parent_path().parent_path();
-    LuaBehavior script(root / "Game/OniTaiji/Assets/Scripts/Player.lua");
+    LuaBehavior script(root / "Game/OniTaiji/Assets/Scripts/Player.lua", onitaiji::PlayerAPI());
     script.OnStart(body);
     CHECK(script.IsReady());
     const auto settings = script.ReadPlayerSettings({1, 1});

@@ -4,6 +4,7 @@
 #include "Entry.h"
 #include "Project.h"
 #include "LuaEditor.h"
+#include "KitScript/LuaBehavior.h"
 #include <cmath>
 #include "BehaviorTest.h"
 #include "PlayerTest.h"
@@ -519,6 +520,62 @@ struct CharacterDesigner::Workspace
                                                                     character.behavior.script), ec);
     }
 
+    void ScriptReference()
+    {
+        using Registry = toy::kit::LuaAPIRegistry;
+        if (ImGui::SmallButton("API Reference")) ImGui::OpenPopup("Lua API");
+        ImGui::SetNextWindowSize({std::min(610.f, ImGui::GetIO().DisplaySize.x * .85f),
+                                  std::min(500.f, ImGui::GetIO().DisplaySize.y * .75f)}, ImGuiCond_Appearing);
+        if (!ImGui::BeginPopup("Lua API")) return;
+        const auto gameName = Utf8(project.game.filename());
+        const auto& gameAPI = Registry::Published(gameName);
+        const auto& standard = toy::kit::LuaBehavior::StandardAPI().Entries();
+        auto draw = [](const Registry::Info& info) {
+            if (!ImGui::TreeNode(info.signature.c_str())) return;
+            ImGui::TextWrapped("%s", info.description.c_str());
+            if (!info.event.empty()) ImGui::TextDisabled("Context   %s", info.event.c_str());
+            if (!info.example.empty())
+            {
+                ImGui::TextWrapped("%s", info.example.c_str());
+                if (ImGui::SmallButton("Copy example")) ImGui::SetClipboardText(info.example.c_str());
+            }
+            ImGui::TreePop();
+        };
+        if (ImGui::BeginTabBar("Scope"))
+        {
+            if (ImGui::BeginTabItem("NPC"))
+            {
+                ImGui::TextWrapped("onStart または onUpdate を定義してください。");
+                for (auto kind : {Registry::Kind::Event, Registry::Kind::Property, Registry::Kind::Function})
+                {
+                    ImGui::SeparatorText(kind == Registry::Kind::Event ? "Events" :
+                                         kind == Registry::Kind::Property ? "Properties" : "Functions");
+                    for (const auto& info : standard)
+                        if (info.kind == kind && info.scope != Registry::Scope::Player) draw(info);
+                }
+                ImGui::SeparatorText("Parameters");
+                Registry params;
+                for (const auto& [key, value] : ScriptDefaults(scriptSource)) params.Parameter(key, value);
+                if (params.Entries().empty()) ImGui::TextDisabled("parameters = { speed = 2 }");
+                for (const auto& info : params.Entries()) draw(info);
+                ImGui::EndTabItem();
+            }
+            if (ImGui::BeginTabItem("Player / Game"))
+            {
+                ImGui::TextWrapped("参照専用。NPC のテストでは使用できません。");
+                ImGui::SeparatorText("Player");
+                for (const auto& info : standard)
+                    if (info.scope == Registry::Scope::Player) draw(info);
+                ImGui::SeparatorText(gameName.c_str());
+                if (gameAPI.empty()) ImGui::TextDisabled("No game API registered");
+                for (const auto& info : gameAPI) draw(info);
+                ImGui::EndTabItem();
+            }
+            ImGui::EndTabBar();
+        }
+        ImGui::EndPopup();
+    }
+
     bool ScriptControls()
     {
         if (!UsesLua()) return false;
@@ -583,6 +640,8 @@ struct CharacterDesigner::Workspace
                 ImGui::EndDisabled();
             }
             const auto path = creatingScript ? "Scripts/" + scriptName + ".lua" : script;
+            ScriptReference();
+            ImGui::SameLine();
             ImGui::TextWrapped("Assets/%s%s", path.c_str(), scriptSource == scriptOriginal ? "" : "  *");
             const bool valid = !creatingScript || ValidId(scriptName);
             if (!valid) ImGui::TextWrapped("名前は英字で始め、半角英数字と単独の _ を使ってください。");
