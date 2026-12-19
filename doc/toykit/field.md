@@ -92,7 +92,7 @@ OniTaiji の [Field](../../Game/OniTaiji/Studio/Scenes/Field/Layout.json) と [S
 ### Terrain Designer でテクスチャから地形を作る
 
 1. ランチャーから **Terrain Designer** を開き、**Game** で Studio を導入したプロジェクトを選びます。
-2. **New Terrain...** で名前、X/Z のサイズ、解像度、テクスチャを指定し、**Create** を押します。名前は半角英字で始め、英数字とアンダースコアを使います。テクスチャはゲームの `Studio/Textures/` と共通の `ToyKit/Textures/` から選べます。
+2. **New Terrain...** で名前、X/Z のサイズ、解像度、テクスチャを指定し、**Create** を押します。名前は半角英字で始め、英数字とアンダースコアを使います。テクスチャ候補の先頭には `Studio/Terrain/Textures/` と `ToyKit/Terrain/Textures/` の地形用素材が並びます。通常の `Studio/Textures/` と `ToyKit/Textures/` も選べます。
 3. **Material** で色、UV の繰り返し回数、光沢を調整します。サイズ・解像度を変更するときは **Resize...** で高さを再サンプリングします。ブラシの履歴は消え、解像度を下げると細部が失われます。
 4. 上面図をドラッグして起伏を付けます。**+ Raise** は盛り上げ、**- Lower** は掘り下げです。Shift を押している間は方向が反転します。**Smooth** は段差を緩め、**Flatten** は指定した高さに近づけ、**Restore** は編集開始時の形に戻します。ホイールで半径、**Strength** で強さ、**Falloff** で中心からの減衰を調整します。**Undo / Redo** は最大 32 操作です。
 5. 3D ビューはドラッグで回転、ホイールで拡大縮小、**Fit** で視点を戻します。**Wire grid** と **Slope** は地形を間引いた確認用の格子です。**Sea level** は高さの目安を示す青い格子で、海面の設定は Stage で行います。

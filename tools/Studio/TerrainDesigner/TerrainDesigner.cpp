@@ -66,7 +66,14 @@ struct TerrainDesigner::Workspace
     void Refresh()
     {
         files = TerrainAsset::List(project.Paths());
-        textures = project.Paths().AssetFiles(StudioPaths::Textures,{".png",".jpg",".jpeg",".bmp"});
+        const std::initializer_list<std::string_view> images = {".png",".jpg",".jpeg",".bmp"};
+        const auto& paths = project.Paths();
+        textures = paths.AssetFiles(StudioPaths::Terrain,images);
+        std::erase_if(textures,[](const auto& file) {
+            return !file.starts_with("ToyKit/Terrain/Textures/") && !file.starts_with("Studio/Terrain/Textures/");
+        });
+        const auto general = paths.AssetFiles(StudioPaths::Textures,images);
+        textures.insert(textures.end(),general.begin(),general.end());
     }
 
     void Update()

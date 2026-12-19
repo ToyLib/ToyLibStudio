@@ -12,6 +12,7 @@
 | `ToyKit/Models/Monsters/` | モンスター（Big、Blob、Flying） |
 | `ToyKit/Models/Animals/cat.glb`、`ToyKit/Models/Animals/wolf.glb` | 猫（走り）、狼（待機） |
 | `ToyKit/Terrain/Field.glb` | 地形 |
+| `ToyKit/Terrain/Textures/` | Terrain Designer 用の草原（Grass）、雪（Snow）、土（Soil）、石畳（Cobblestone）、コンクリート（Concrete）、砂浜（Sand）、木の床（WoodFloor）、砂利（Gravel）、岩肌（Rock）の PNG |
 | `ToyKit/SE/Walk.wav`、`Cast.wav`、`FireCast.wav`、`Hit.wav` | 足音、魔法、被弾。いずれも ToyKit/SE 配下 |
 | `ToyKit/SE/MenuDecide.wav`、`ToyKit/SE/MenuCancel.wav` | 標準メニュー用に正弦波を合成した決定音とキャンセル音 |
 
