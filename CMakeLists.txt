@@ -973,6 +973,9 @@ if(BUILD_TESTING)
     add_dependencies(OverlaySmoke VulkanShaders CopyRuntimeResources)
 
     add_executable(GameplaySmoke EXCLUDE_FROM_ALL tests/Smoke/GameplaySmoke.cpp
+        tests/Smoke/CharacterWorkflow.cpp
+        tools/Studio/CharacterDesigner/Project.cpp
+        Game/OniTaiji/Scenes/FieldScene.cpp
         tools/Studio/CharacterDesigner/BehaviorTest.cpp
         tools/Studio/CharacterDesigner/PlayerTest.cpp
         Game/OniTaiji/Actors/OnitaijiPlayer.cpp
@@ -981,7 +984,7 @@ if(BUILD_TESTING)
         Game/OniTaiji/Scenes/FieldSceneBase.cpp
         Game/OniTaiji/Gameplay/Difficulty.cpp
         Game/OniTaiji/UI/PlayerHud.cpp)
-    target_include_directories(GameplaySmoke PRIVATE tests/Common)
+    target_include_directories(GameplaySmoke PRIVATE tests/Common tools/Studio)
     target_link_libraries(GameplaySmoke PRIVATE ToyKit ToyKitImGui)
     add_dependencies(GameplaySmoke VulkanShaders CopyRuntimeResources)
 endif()

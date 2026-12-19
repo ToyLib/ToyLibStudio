@@ -1,0 +1,40 @@
+# Phase 9.0　キャラクター制作手順の検証
+
+## 再実行
+
+画面を開ける環境で、リポジトリのルートから実行する。BUILD_TESTING を有効にした Debug ビルドを使用した。
+
+```sh
+cmake --build build --target GameplaySmoke
+python3 tests/Smoke/character_workflow.py build/GameplaySmoke GL
+python3 tests/Smoke/character_workflow.py build/GameplaySmoke VK
+```
+
+[実行スクリプト](../../tests/Smoke/character_workflow.py) がビルド先のリソースを一時ディレクトリに複製する。[検証コード](../../tests/Smoke/CharacterWorkflow.cpp) は書き込み用と再読込用の別プロセスで動く。終了時に元のキャラクター JSON がバイト単位で変わっていないことを確認し、一時ディレクトリを削除する。
+
+## 確認した手順と結果
+
+以下は GL、Vulkan ともに成功した。既存の GameplaySmoke も両方で成功した。
+
+1. OniTaiji の Toby を TrialHero として保存。Battle を Combat に改名し、breakDistance を 17 に変更。PlayerTest で Combat に強制遷移できた。
+2. Noriko を TrialGuide としてステートマシンに変換。Roam に Wander、Watch に Watch.lua の複製を割り当てた。距離 6 以内で Watch に入り、8 を超えると Roam に戻る。BehaviorTest で距離 5 のとき、Lua の noticeDistance に指定した 4 が既定値 8 より優先され、self.state が Waiting になった。距離 9 で Roam に戻った。
+3. StarRelay に切り替え、同名の Toby にステートがなく、Player の登録一覧に OniTaiji.Field がないことを確認。OniTaiji に戻り TrialHero を再読込した。
+4. 保存プロセスを終了し、一時コピーの Field/Layout.json で Toby と最初の Noriko をそれぞれ差し替えた。新しいプロセスで両キャラクターを一覧から読み込み、編集時のデータを再シリアライズした内容と一致した。プレビューとゲーム切り替えも再実行した。
+5. 本編の FieldScene を初期化し、TrialGuide の生成と Player に Combat があり Battle がないことを確認。120 回更新後、Combat に強制遷移して次の更新でも維持された。
+
+## 初回の計測値
+
+macOS、Apple M4 Pro、Debug。再読込プロセスで各 1 回の参考値。プレビュー欄は両テストの生成・動作確認とゲームの往復を含む。Tick は固定刻み 1/60 秒で 120 回の平均。描画やアプリ全体のフレーム時間は含まない。
+
+| バックエンド | プレビューと切り替え | Field 初期化 | Field.Tick 平均 |
+| --- | ---: | ---: | ---: |
+| GL | 120.2 ms | 337.5 ms | 12.6 µs |
+| Vulkan | 129.1 ms | 349.8 ms | 15.8 µs |
+
+## 画面での残確認
+
+Vulkan で [Character Designer](designers/character.md) の起動とモデル表示を確認した。操作ツールのクリックに ImGui が応答しなかったため、以下は未確認。自動テストでは保存とプレビューの実装を直接呼び、配置には JSON を使った。
+
+- 検証用コピーで上記 2 体を画面から別名保存し、再起動後に一覧、初期状態、遷移先、Lua のパスと値の表示を確認する。
+- Game で StarRelay に切り替え、OniTaiji の候補や編集内容が画面に残らないことを確認する。
+- シーン編集画面で 2 体を配置して保存し、本編を通常起動する。敵への接近で Combat に入り、離れると Field に戻ることと、NPC の反応を確認する。

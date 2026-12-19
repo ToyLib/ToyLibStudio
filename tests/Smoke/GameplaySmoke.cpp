@@ -1229,9 +1229,13 @@ struct SmokeApp : toy::Application
 };
 } // namespace
 
+int CharacterWorkflow(bool writing);
+
 int main(int argc, char** argv)
 {
     if (argc > 1) toy::RenderBackendState::Get().Set(toy::ParseRenderBackend(argv[1]));
+    if (argc == 3 && std::string_view(argv[2]) == "--workflow-write") return CharacterWorkflow(true);
+    if (argc == 3 && std::string_view(argv[2]) == "--workflow-read") return CharacterWorkflow(false);
     SmokeApp app;
     if (!app.Initialize()) return 1;
     app.RunLoop();
