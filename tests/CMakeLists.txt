@@ -48,6 +48,8 @@ if(Python3_Interpreter_FOUND)
     set(manual_dir "${CMAKE_CURRENT_BINARY_DIR}/manual")
     set(manual_docs "${CMAKE_CURRENT_SOURCE_DIR}/../doc")
     set(manual_tools "${CMAKE_CURRENT_SOURCE_DIR}/../tools/Scripts")
+    add_executable(LuaActionScan Studio/LuaActionScan.cpp)
+    target_link_libraries(LuaActionScan PRIVATE StudioDocuments)
     add_test(NAME BehaviorInventory
         COMMAND Python3::Interpreter "${manual_tools}/behavior_inventory.py"
                 --output "${CMAKE_BINARY_DIR}/behavior-dependencies.json")
