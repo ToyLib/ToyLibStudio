@@ -15,6 +15,13 @@ void RunLuaEngineTests()
     CHECK(engine.Call("update", 0.25));
     CHECK(engine.Call("check"));
 
+    CHECK(!engine.Call("traversal"));
+    CHECK(engine.LastError().find("invalid module name") != std::string::npos);
+    CHECK(!engine.Call("cycle"));
+    CHECK(engine.LastError().find("circular require") != std::string::npos);
+    CHECK(!engine.Call("missing"));
+    CHECK(engine.LastError().find("NoSuchModule") != std::string::npos);
+
     LuaEngine other;
     CHECK(other.LoadFile(path));
     CHECK(!other.Call("check"));

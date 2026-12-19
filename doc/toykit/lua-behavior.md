@@ -1,6 +1,6 @@
 # Lua で OniTaiji の操作を変える
 
-[Player.lua](../../Game/OniTaiji/Assets/Scripts/Player.lua) を開き、関数 `attack` の中で B と Y が返す技名を入れ替えてみましょう。
+[PlayerInput.lua](../../Game/OniTaiji/Assets/Scripts/PlayerInput.lua) を開き、関数 `attack` の中で B と Y が返す技名を入れ替えてみましょう。
 
 ```lua
 local function attack(self)
@@ -12,12 +12,19 @@ end
 
 保存して OniTaiji を起動し、敵をロックして L2+B で火球、L2+Y で剣を試します。
 L2+X は回復、B 単独はロック解除です。複数のボタンを同時に押すと先に書いた条件が優先されます。
-技の設定や使用条件は同じファイルの `skills` と `onAttack` で変更できます。
+技の設定や使用条件は[PlayerCombat.lua](../../Game/OniTaiji/Assets/Scripts/PlayerCombat.lua) の `skills` と `onAttack` で変更できます。
 
 スクリプトはプレイヤー生成時に読み込みます。ビルド先のコピーを使う場合は
-`Game/OniTaiji/Assets/Scripts/Player.lua` をそちらにも反映してください。
+`Game/OniTaiji/Assets/Scripts/` 以下の Lua ファイル一式 をそちらにも反映してください。
 読み込みや実行に失敗するとログにエラーが出て、元の操作に戻ります。
 `onInput` が何も返さない場合は技を要求しません。未定義の場合は元の操作を使います。
+
+## ファイルを分ける
+
+[Player.lua](../../Game/OniTaiji/Assets/Scripts/Player.lua) で入力、戦闘、[演出](../../Game/OniTaiji/Assets/Scripts/PlayerEffects.lua) を読み込みます。
+例えば `local input = require("PlayerInput")` は同じフォルダの `PlayerInput.lua` が返したテーブルを取得します。
+名前は半角英数字とアンダースコアのみで、拡張子やパスは書きません。
+同じ Lua 環境では一度だけ実行され、プレイヤーを生成し直すと読み直します。文字列から実行する場合は使えません。
 
 ## プレイヤーの操作を変える
 

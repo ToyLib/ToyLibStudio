@@ -27,6 +27,7 @@ private:
     std::unique_ptr<lua_State, Close> mState;
     std::string mError;
 
+    bool Load(std::string_view source, const std::string& name, const std::filesystem::path* root);
     bool CallImpl(const std::string& function, const double* argument);
     bool Run(lua_State* state, int arguments, int results = 0);
     bool CaptureError(lua_State* state);

@@ -30,6 +30,60 @@ int Print(lua_State* state)
     return 0;
 }
 
+bool ReadScript(const std::filesystem::path& path, std::string& source)
+{
+    std::ifstream file(path, std::ios::binary | std::ios::ate);
+    const auto size = file.tellg();
+    if (size < 0) return false;
+    source.resize(static_cast<std::size_t>(size));
+    file.seekg(0);
+    return static_cast<bool>(file.read(source.data(), size));
+}
+
+// lua_error / lua_call の前に C++ のローカル変数を破棄する。
+bool CompileModule(lua_State* state, const char* name)
+{
+    const auto* root = reinterpret_cast<const char8_t*>(lua_tostring(state, lua_upvalueindex(1)));
+    const auto path = std::filesystem::path(root) / (std::string(name) + ".lua");
+    std::error_code error;
+    std::string source;
+    if (!std::filesystem::is_regular_file(std::filesystem::symlink_status(path, error)) ||
+        !ReadScript(path, source))
+    {
+        lua_pushfstring(state, "Cannot read Lua module: %s", name);
+        return false;
+    }
+    return luaL_loadbufferx(state, source.data(), source.size(),
+                            ("@" + path.generic_string()).c_str(), "t") == LUA_OK;
+}
+
+int Require(lua_State* state)
+{
+    std::size_t size;
+    const char* name = luaL_checklstring(state, 1, &size);
+    constexpr std::string_view allowed = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_";
+    luaL_argcheck(state, size > 0 && size <= 128 &&
+                  std::string_view(name, size).find_first_not_of(allowed) == std::string_view::npos,
+                  1, "invalid module name");
+
+    // キャッシュは Lua 環境ごとに持ち、読み込み中だけ false を置いて循環を検出する。
+    const int cache = lua_upvalueindex(2);
+    if (lua_getfield(state, cache, name) != LUA_TNIL)
+    {
+        if (!lua_toboolean(state, -1)) return luaL_error(state, "circular require: %s", name);
+        return 1;
+    }
+    lua_pop(state, 1);
+    if (!CompileModule(state, name)) return lua_error(state);
+    lua_pushboolean(state, false);
+    lua_setfield(state, cache, name);
+    lua_call(state, 0, 1);
+    if (!lua_istable(state, -1)) return luaL_error(state, "module %s must return a table", name);
+    lua_pushvalue(state, -1);
+    lua_setfield(state, cache, name);
+    return 1;
+}
+
 void OpenLibraries(lua_State* state)
 {
     luaL_openselectedlibs(state, LUA_GLIBK | LUA_MATHLIBK | LUA_STRLIBK |
@@ -54,24 +108,28 @@ void LuaEngine::Close::operator()(lua_State* state) const
 
 bool LuaEngine::LoadFile(const std::filesystem::path& path)
 {
-    std::ifstream file(path, std::ios::binary | std::ios::ate);
-    const auto size = file.tellg();
-    if (size < 0)
-    {
-        mError = "Cannot open Lua script: " + path.generic_string();
-        return false;
-    }
-    std::string source(static_cast<std::size_t>(size), '\0');
-    file.seekg(0);
-    if (!file.read(source.data(), size))
+    std::string source;
+    if (!ReadScript(path, source))
     {
         mError = "Cannot read Lua script: " + path.generic_string();
         return false;
     }
-    return LoadSource(source, path.generic_string());
+    std::error_code error;
+    const auto root = std::filesystem::absolute(path, error).parent_path();
+    if (error)
+    {
+        mError = error.message();
+        return false;
+    }
+    return Load(source, path.generic_string(), &root);
 }
 
 bool LuaEngine::LoadSource(std::string_view source, const std::string& name)
+{
+    return Load(source, name, nullptr);
+}
+
+bool LuaEngine::Load(std::string_view source, const std::string& name, const std::filesystem::path* root)
 {
     std::unique_ptr<lua_State, Close> next(luaL_newstate());
     if (!next)
@@ -80,6 +138,14 @@ bool LuaEngine::LoadSource(std::string_view source, const std::string& name)
         return false;
     }
     OpenLibraries(next.get());
+    if (root)
+    {
+        const auto directory = root->u8string();
+        lua_pushlstring(next.get(), reinterpret_cast<const char*>(directory.data()), directory.size());
+        lua_newtable(next.get());
+        lua_pushcclosure(next.get(), Require, 2);
+        lua_setglobal(next.get(), "require");
+    }
     if (luaL_loadbufferx(next.get(), source.data(), source.size(), ("@" + name).c_str(), "t") != LUA_OK)
         return CaptureError(next.get());
     if (!Run(next.get(), 0)) return false;
