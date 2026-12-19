@@ -5,6 +5,7 @@
 #include "KitPrefab/TargetHandle.h"
 #include "KitScript/LuaEngine.h"
 #include "KitCharacter/Control/PlayerControlDesc.h"
+#include "KitCharacter/CharacterCombat.h"
 #include <array>
 #include <optional>
 #include <utility>
@@ -26,6 +27,24 @@ public:
     bool IsReady() const { return mReady; }
     const std::string& LastError() const { return mEngine.LastError(); }
     const std::string& Action() const { return mAction; }
+
+    struct CombatState
+    {
+        int hp, maxHp;
+        float mp, maxMp;
+        bool magicReady;
+    };
+    struct AttackPlan
+    {
+        AttackTiming timing;
+        float mpCost = 0;
+        float cooldown = 0;
+        int heal = 0;
+    };
+
+    // false は Lua が技を見送った場合のみ。未定義・エラー時には呼び出し側の既定値を使う。
+    bool PlanAttack(const char* action, const CombatState& stats, AttackPlan& plan);
+    float MpRegen(float dt, float mp, float maxMp, float fallback);
 
     // 入力オブジェクト自体は Lua に渡さず、論理ボタンの状態だけをコピーする。
     bool ReadInput(const auto& input)
@@ -99,6 +118,7 @@ private:
 
     enum class Callback { Start, Input, Update };
     bool Invoke(const char* name, Callback callback, float dt = 0);
+    bool PushCallback(const char* name);
     void Disable();
     static LuaBehavior& Current(lua_State* state);
     static int Pressed(lua_State* state);

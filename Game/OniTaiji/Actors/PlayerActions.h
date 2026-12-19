@@ -2,6 +2,9 @@
 
 #include "KitCharacter/Control/PlayerControls.h"
 #include "KitScript/LuaBehavior.h"
+#include "KitGameplay/ResourcePool.h"
+#include "KitGameplay/Cooldown.h"
+#include <optional>
 #include <utility>
 
 namespace onitaiji {
@@ -52,6 +55,41 @@ PlayerAction HandlePlayerInput(auto& body, const auto& input, const toy::kit::ch
     return PlayerAction::None;
 }
 
+// ロックが必要な技は対象が確定してから呼ぶ。HUD と同じ残量・待ち時間で最終確認する。
+inline std::optional<toy::kit::LuaBehavior::AttackPlan> PrepareAttack(
+    PlayerAction action, toy::kit::LuaBehavior& script, int hp, int maxHp,
+    toy::kit::ResourcePool& mp, toy::kit::Cooldown& cooldown)
+{
+    using Plan = toy::kit::LuaBehavior::AttackPlan;
+    const char* name;
+    Plan plan{};
+    switch (action)
+    {
+    case PlayerAction::Slash:
+        name = "slash";
+        plan = {{0.30f, 0.55f, 3.f, 2.5f}};
+        break;
+    case PlayerAction::Fire:
+        name = "fire";
+        plan = {{0.35f, 0.55f, 0.f, 0.f, 1.f, false}, 10.f, 2.f};
+        break;
+    case PlayerAction::Heal:
+        name = "heal";
+        plan = {{0.35f, 0.55f, 0.f, 0.f, 1.f, false}, 25.f, 4.f, 30};
+        break;
+    default:
+        return std::nullopt;
+    }
+    if (!script.PlanAttack(name, {hp, maxHp, mp.Value(), mp.Max(), cooldown.IsReady()}, plan))
+        return std::nullopt;
+    if (action != PlayerAction::Slash || plan.mpCost > 0 || plan.cooldown > 0)
+    {
+        if (!cooldown.IsReady() || !mp.TryConsume(plan.mpCost)) return std::nullopt;
+        cooldown.Start(plan.cooldown);
+    }
+    return plan;
+}
+
 enum class Spell { None, Heal, Fire };
 
 // Actor 更新中は予約だけ行う。死亡時は詠唱中と発動待ちの両方を取り消す。
@@ -61,21 +99,26 @@ public:
     static constexpr int HealClip = 14;
     static constexpr int FireClip = 15;
 
-    void Begin(Spell spell) { mCasting = spell; }
+    void Begin(Spell spell, int heal = 0)
+    {
+        mCasting = spell;
+        mCastHeal = heal;
+    }
     void Activate(int clip)
     {
         if (mCasting == Spell::Fire && clip == FireClip) mFire = true;
-        if (mCasting == Spell::Heal && clip == HealClip) mHeal = true;
+        if (mCasting == Spell::Heal && clip == HealClip) mHeal = mCastHeal;
         mCasting = Spell::None;
     }
     bool TakeFire() { return std::exchange(mFire, false); }
-    bool TakeHeal() { return std::exchange(mHeal, false); }
+    std::optional<int> TakeHeal() { return std::exchange(mHeal, std::nullopt); }
     void Cancel() { *this = {}; }
 
 private:
     Spell mCasting = Spell::None;
     bool mFire = false;
-    bool mHeal = false;
+    int mCastHeal = 0;
+    std::optional<int> mHeal;
 };
 
 } // namespace onitaiji

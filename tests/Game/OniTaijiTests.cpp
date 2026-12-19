@@ -99,10 +99,62 @@ void PlayerControls(LuaBehavior* script)
     CHECK(body.locked && actions == 1);
 }
 
+void CombatRules(LuaBehavior& script)
+{
+    using namespace onitaiji;
+    ResourcePool mp(100);
+    Cooldown cooldown;
+    auto cast = [&](PlayerAction action) { return PrepareAttack(action, script, 80, 100, mp, cooldown); };
+    CHECK(!PrepareAttack(PlayerAction::Heal, script, 0, 100, mp, cooldown));
+    CHECK(mp.Value() == 100 && cooldown.IsReady());
+    const auto fire = cast(PlayerAction::Fire);
+    CHECK(fire && !fire->timing.useHitbox && mp.Value() == 90);
+    CHECK(!cast(PlayerAction::Heal));
+    const auto slash = cast(PlayerAction::Slash);
+    CHECK(slash && slash->timing.useHitbox && mp.Value() == 90);
+    cooldown.Update(1);
+    CHECK(cooldown.Progress() == 0.5f);
+    cooldown.Update(1);
+    const auto heal = cast(PlayerAction::Heal);
+    CHECK(heal && heal->heal == 30 && mp.Value() == 65);
+    cooldown.Update(4);
+    CHECK(cooldown.IsReady());
+    CHECK(mp.TryConsume(60));
+    CHECK(!cast(PlayerAction::Fire));
+    CHECK(mp.Value() == 5 && cooldown.IsReady());
+    mp.Restore(script.MpRegen(0.5f, mp.Value(), mp.Max(), 0));
+    CHECK(mp.Value() == 7 && script.IsReady());
+}
+
+void CustomCombatRules(LuaBehavior& script)
+{
+    using namespace onitaiji;
+    ResourcePool mp(100);
+    Cooldown cooldown;
+    CHECK(!PrepareAttack(PlayerAction::Heal, script, 100, 100, mp, cooldown));
+    const auto heal = PrepareAttack(PlayerAction::Heal, script, 58, 100, mp, cooldown);
+    CHECK(heal && heal->heal == 42 && mp.Value() == 93);
+    CHECK(!cooldown.IsReady());
+    CHECK(!PrepareAttack(PlayerAction::Heal, script, 58, 100, mp, cooldown));
+    cooldown.Update(1);
+    CHECK(cooldown.IsReady() && script.MpRegen(0.5f, mp.Value(), mp.Max(), 0) == 3.5f);
+    const auto slash = PrepareAttack(PlayerAction::Slash, script, 58, 100, mp, cooldown);
+    CHECK(slash && slash->timing.hitStart == 0.1f && slash->timing.hitEnd == 0.2f);
+    CHECK(slash->timing.attackRange == 5 && slash->timing.maxApproach == 1);
+    const auto fire = PrepareAttack(PlayerAction::Fire, script, 58, 100, mp, cooldown);
+    CHECK(fire && mp.Value() == 83 && fire->cooldown == 2 && !script.IsReady());
+    CHECK(script.MpRegen(1, mp.Value(), mp.Max(), 4) == 4);
+}
+
 void SpellCancellation()
 {
     using namespace onitaiji;
     SpellRequests spells;
+    spells.Begin(Spell::Heal, 42);
+    CHECK(!spells.TakeHeal());
+    spells.Activate(SpellRequests::HealClip);
+    spells.Begin(Spell::Heal, 10);
+    CHECK(spells.TakeHeal() == 42 && !spells.TakeHeal());
     spells.Begin(Spell::Fire);
     spells.Cancel();
     spells.Activate(SpellRequests::FireClip);
@@ -131,6 +183,10 @@ void RunOniTaijiTests()
     script.OnStart(body);
     CHECK(script.IsReady());
     PlayerControls(&script);
+    CombatRules(script);
+    LuaBehavior custom(root / "tests/fixtures/LuaCombat.lua");
+    custom.OnStart(body);
+    CustomCombatRules(custom);
     CHECK(script.IsReady());
 
     // 実行エラーが起きたフレームから元の操作に戻す。

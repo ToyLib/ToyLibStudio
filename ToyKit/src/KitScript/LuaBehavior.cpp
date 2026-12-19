@@ -106,7 +106,7 @@ void LuaBehavior::Disable()
     toy::LogError("[LuaBehavior] %s: %s", mPath.generic_string().c_str(), LastError().c_str());
 }
 
-bool LuaBehavior::Invoke(const char* name, Callback callback, float dt)
+bool LuaBehavior::PushCallback(const char* name)
 {
     if (!mReady) return false;
     auto* state = mEngine.mState.get();
@@ -115,9 +115,16 @@ bool LuaBehavior::Invoke(const char* name, Callback callback, float dt)
         lua_pop(state, 1);
         return false;
     }
+    lua_rawgeti(state, LUA_REGISTRYINDEX, mSelf);
+    return true;
+}
+
+bool LuaBehavior::Invoke(const char* name, Callback callback, float dt)
+{
+    if (!PushCallback(name)) return false;
+    auto* state = mEngine.mState.get();
     const bool update = callback == Callback::Update;
     const bool input = callback == Callback::Input;
-    lua_rawgeti(state, LUA_REGISTRYINDEX, mSelf);
     if (update) lua_pushnumber(state, dt);
     if (!mEngine.Run(state, update ? 2 : 1, input ? 1 : 0))
     {
@@ -135,6 +142,90 @@ bool LuaBehavior::Invoke(const char* name, Callback callback, float dt)
         lua_pop(state, 1);
     }
     return mReady;
+}
+
+bool LuaBehavior::PlanAttack(const char* action, const CombatState& stats, AttackPlan& plan)
+{
+    if (!PushCallback("onAttack")) return true;
+    auto* state = mEngine.mState.get();
+    lua_pushstring(state, action);
+    lua_createtable(state, 0, 5);
+    lua_pushinteger(state, stats.hp);
+    lua_setfield(state, -2, "hp");
+    lua_pushinteger(state, stats.maxHp);
+    lua_setfield(state, -2, "maxHp");
+    lua_pushnumber(state, stats.mp);
+    lua_setfield(state, -2, "mp");
+    lua_pushnumber(state, stats.maxMp);
+    lua_setfield(state, -2, "maxMp");
+    lua_pushboolean(state, stats.magicReady);
+    lua_setfield(state, -2, "magicReady");
+    if (!mEngine.Run(state, 3, 1))
+    {
+        Disable();
+        return true;
+    }
+    if (lua_isboolean(state, -1) && !lua_toboolean(state, -1))
+    {
+        lua_pop(state, 1);
+        return false;
+    }
+
+    // 途中まで読めた設定を残さない。rawget で Lua のメタメソッドも実行しない。
+    auto next = plan;
+    const auto read = [state](const char* key, float& value) {
+        lua_pushstring(state, key);
+        const int type = lua_rawget(state, -2);
+        if (type == LUA_TNUMBER) value = static_cast<float>(lua_tonumber(state, -1));
+        lua_pop(state, 1);
+        return type == LUA_TNIL || (type == LUA_TNUMBER && std::isfinite(value) && value >= 0);
+    };
+    auto& timing = next.timing;
+    bool valid = lua_istable(state, -1) &&
+        read("hitStart", timing.hitStart) && read("hitEnd", timing.hitEnd) &&
+        timing.hitStart < timing.hitEnd && timing.hitEnd <= 1 &&
+        read("range", timing.attackRange) && read("approach", timing.maxApproach) &&
+        read("mpCost", next.mpCost) && read("cooldown", next.cooldown);
+    if (valid)
+    {
+        lua_pushliteral(state, "heal");
+        if (lua_rawget(state, -2) != LUA_TNIL)
+        {
+            const auto amount = lua_tointeger(state, -1);
+            valid = lua_isinteger(state, -1) && amount >= 0 && amount <= INT_MAX;
+            if (valid) next.heal = static_cast<int>(amount);
+        }
+        lua_pop(state, 1);
+    }
+    lua_pop(state, 1);
+    if (valid) plan = next;
+    else
+    {
+        mEngine.mError = std::string("Invalid onAttack settings for ") + action;
+        Disable();
+    }
+    return true;
+}
+
+float LuaBehavior::MpRegen(float dt, float mp, float maxMp, float fallback)
+{
+    if (!PushCallback("onMpRegen")) return fallback;
+    auto* state = mEngine.mState.get();
+    lua_pushnumber(state, dt);
+    lua_pushnumber(state, mp);
+    lua_pushnumber(state, maxMp);
+    if (!mEngine.Run(state, 4, 1))
+    {
+        Disable();
+        return fallback;
+    }
+    const bool numeric = lua_type(state, -1) == LUA_TNUMBER;
+    const float amount = static_cast<float>(lua_tonumber(state, -1));
+    lua_pop(state, 1);
+    if (numeric && std::isfinite(amount) && amount >= 0) return amount;
+    mEngine.mError = "onMpRegen must return a finite non-negative amount";
+    Disable();
+    return fallback;
 }
 
 LuaBehavior& LuaBehavior::Current(lua_State* state)
