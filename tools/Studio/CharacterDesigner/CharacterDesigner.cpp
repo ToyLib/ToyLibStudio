@@ -950,7 +950,7 @@ struct CharacterDesigner::Workspace
             }
             ImGui::SameLine();
             const auto it = registry.actions.find(id);
-            const bool available = it != registry.actions.end() && bool(it->second.handler);
+            const bool available = !registry.offline && it != registry.actions.end() && bool(it->second.handler);
             ImGui::BeginDisabled(!enabled || !available);
             if (ImGui::SmallButton("Try")) StartRuntime(c, d, id);
             ImGui::EndDisabled();
@@ -1433,8 +1433,7 @@ struct CharacterDesigner::Workspace
                 try
                 {
                     designer.Draw(project, index, character, behaviorScreen,
-                        [this](const auto& c, const auto& d) { StartRuntime(c, d); },
-                        [this] { ScriptReference(); });
+                        [this](const auto& c, const auto& d) { StartRuntime(c, d); });
                 }
                 catch (const std::exception& e) { error = e.what(); }
                 ImGui::End();

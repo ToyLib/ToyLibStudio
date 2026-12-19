@@ -966,6 +966,18 @@ add_custom_command(
     VERBATIM
 )
 
+if(NOT CMAKE_CROSSCOMPILING AND TARGET StudioDocuments)
+    add_executable(CharacterAPI tools/Scripts/CharacterAPI.cpp Game/StarRelay/Scenes/Delivery.cpp)
+    target_link_libraries(CharacterAPI PRIVATE ToyKit)
+    set(relay_api "Game/StarRelay/Studio/Generated")
+    add_custom_target(GenerateCharacterAPI ALL
+        COMMAND CharacterAPI StarRelay "$<TARGET_FILE_DIR:${GAME_TARGET}>/${relay_api}" --write
+        DEPENDS CharacterAPI ${GAME_TARGET} VERBATIM)
+    if(BUILD_TESTING)
+        add_test(NAME CharacterAPIIndex COMMAND CharacterAPI StarRelay "${CMAKE_SOURCE_DIR}/${relay_api}" --check)
+    endif()
+endif()
+
 if(BUILD_TESTING)
     if(TARGET StudioDocuments)
         add_executable(BehaviorProjectTests tests/Smoke/BehaviorProjectTests.cpp Game/StarRelay/Scenes/Delivery.cpp)

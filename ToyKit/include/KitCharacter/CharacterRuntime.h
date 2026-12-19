@@ -139,6 +139,7 @@ struct CharacterRegistry
         std::function<std::unique_ptr<Behavior>(const character::BehaviorArgs&)> create;
         std::string script{};
         character::BehaviorArgs defaults{};
+        bool catalogOnly = false;
     };
     std::function<void(const std::string&, ActionResult)> onResult{};
     std::map<std::string, ActionHandler> services;
@@ -148,6 +149,11 @@ struct CharacterRegistry
     static void Publish(std::string game, Install install);
     static CharacterRegistry ForProject(const std::filesystem::path& game, const character::CharacterData& data);
     std::filesystem::path assets;
+    bool offline = false;
+    std::string catalogStatus;
+    static CharacterRegistry Catalog(const std::string& game);
+    std::string Metadata(const std::string& game) const;
+    std::string LuaAnnotations() const;
     void LoadScripts(const std::filesystem::path& root);
     std::unique_ptr<Behavior> Create(const character::StateDefinition& row, const std::string& actor) const;
     void Standard(const character::CharacterData& data);

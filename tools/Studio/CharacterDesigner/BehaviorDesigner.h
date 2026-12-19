@@ -15,6 +15,8 @@ class BehaviorDesigner
     std::string script, source, original;
     LuaEditor editor;
     int selected = 0;
+    std::string luaName, filter;
+    std::vector<std::string> required;
 
     bool LuaDirty() const { return original != source; }
     bool Changed() const { return !saved.empty() && rt::DefinitionJson(draft) != saved; }
@@ -79,9 +81,19 @@ class BehaviorDesigner
         ImGui::SeparatorText(s.id.c_str());
         auto before = s.behavior;
         Choose("Behavior", s.behavior, names);
-        if (before != s.behavior) s.parameters.clear();
+        if (before != s.behavior)
+        {
+            s.parameters.clear();
+            s.implementation = "C++";
+        }
         if (auto it = registry.behaviors.find(s.behavior); it != registry.behaviors.end())
         {
+            const auto& spec = it->second;
+            std::vector<std::string> implementations;
+            if (spec.create || spec.catalogOnly) implementations.push_back("C++");
+            if (!spec.script.empty()) implementations.push_back("Lua");
+            if (before != s.behavior && !implementations.empty()) s.implementation = implementations.front();
+            Choose("Implementation", s.implementation, implementations);
             for (const auto& a : it->second.requiredActions) ImGui::BulletText("%s", a.c_str());
             for (const auto& [key, initial] : it->second.defaults)
             {
@@ -90,6 +102,66 @@ class BehaviorDesigner
             }
             if (!it->second.script.empty()) ImGui::Text("Lua   %s", it->second.script.c_str());
         }
+    }
+
+    void NewLua(const Project& project, const rt::CharacterRegistry& registry)
+    {
+        if (!ImGui::CollapsingHeader("New Lua Behavior")) return;
+        ImGui::InputText("Name", &luaName);
+        ImGui::TextUnformatted("Required Actions");
+        for (const auto& [id, action] : registry.actions)
+        {
+            bool value = std::ranges::find(required, id) != required.end();
+            if (ImGui::Checkbox(id.c_str(), &value))
+            {
+                if (value) required.push_back(id);
+                else std::erase(required, id);
+            }
+        }
+        const auto id = project.game.filename().string() + "." + luaName;
+        ImGui::BeginDisabled(!ValidId(luaName) || registry.behaviors.contains(id) || LuaDirty());
+        if (ImGui::Button("Create and assign to selected state"))
+        {
+            CreateLuaBehavior(project, luaName, required);
+            auto& row = draft.states[selected];
+            row.behavior = id;
+            row.implementation = "Lua";
+            row.parameters.clear();
+            message = "Created " + id + " / Save State Graph で割り当てを保存";
+            required.clear();
+            luaName.clear();
+        }
+        ImGui::EndDisabled();
+    }
+
+    void Reference(const rt::CharacterRegistry& registry, const CharacterData& actor)
+    {
+        if (ImGui::SmallButton("API Reference")) ImGui::OpenPopup("State API");
+        if (!ImGui::BeginPopup("State API")) return;
+        ImGui::TextUnformatted("onEnter / onSuspend / onResume / onExit (ctx)");
+        ImGui::TextUnformatted("onInput(ctx, input)   onTick(ctx, dt)   input:pressed(button)");
+        ImGui::TextUnformatted("ctx:elapsed()   ctx:param(key)   ctx:actions()   ctx:describe(id)");
+        ImGui::TextUnformatted("ctx:request(id [, input]) -> Started / Rejected / Unavailable");
+        ImGui::InputText("Search", &filter);
+        auto current = registry.behaviors.find(draft.states[selected].behavior);
+        for (const auto& [id, action] : registry.actions)
+        {
+            if (id.find(filter) == std::string::npos && action.description.find(filter) == std::string::npos) continue;
+            const bool equipped = std::ranges::find(actor.actions, id) != actor.actions.end();
+            const bool declared = current != registry.behaviors.end() &&
+                std::ranges::find(current->second.requiredActions, id) != current->second.requiredActions.end();
+            ImGui::PushID(id.c_str());
+            ImGui::SeparatorText(id.c_str());
+            ImGui::Text("%s   %s   %s", action.description.c_str(), equipped ? "装備済" : "未装備",
+                        declared ? "宣言済" : "未宣言");
+            if (!action.service.empty()) ImGui::TextDisabled("Requires %s", action.service.c_str());
+            std::string code = "ctx:request(\"" + id + "\"" + (action.requiresInput ? ", input)" : ")");
+            if (ImGui::SmallButton("Copy")) ImGui::SetClipboardText(code.c_str());
+            ImGui::SameLine();
+            ImGui::TextUnformatted(code.c_str());
+            ImGui::PopID();
+        }
+        ImGui::EndPopup();
     }
 
     void Rules(const rt::CharacterRegistry& registry)
@@ -171,6 +243,9 @@ public:
         selected = 0;
         stateID = d.states.front().id;
         newID.clear();
+        required.clear();
+        luaName.clear();
+        filter.clear();
         testID.clear();
         message.clear();
         source.clear();
@@ -186,7 +261,7 @@ public:
     }
 
     void Draw(const Project& project, BehaviorIndex& index, CharacterData& character,
-              bool& visible, auto&& preview, auto&& reference)
+              bool& visible, auto&& preview)
     {
         ImGui::SeparatorText("Behavior Designer");
         if (ImGui::Button("Back to Character")) visible = false;
@@ -196,7 +271,7 @@ public:
         for (const auto& id : index.users[draft.id]) users += "  " + id;
         ImGui::TextWrapped("%s", users.c_str());
         ImGui::TextDisabled("Save は共有元を更新。Duplicate は編集中のキャラクターに割り当てます。");
-        if (ImGui::Button("Save definition"))
+        if (ImGui::Button("Save State Graph"))
         {
             const auto file = project.game / "Studio/StateGraphs" / (draft.id + ".json");
             if (rt::DefinitionJson(rt::ReadDefinition(file)) != saved)
@@ -243,7 +318,8 @@ public:
         for (const auto& [id,c] : index.characters) ids.push_back(id);
         if (testID.empty()) testID = "Current";
         Choose("Test as", testID, ids);
-        ImGui::BeginDisabled(LuaDirty());
+        if (!registry.catalogStatus.empty()) ImGui::TextWrapped("%s", registry.catalogStatus.c_str());
+        ImGui::BeginDisabled(LuaDirty() || registry.offline);
         bool test = ImGui::Button("Test draft");
         ImGui::EndDisabled();
         if (test)
@@ -253,12 +329,12 @@ public:
             preview(c, draft);
         }
         ImGui::SameLine();
-        reference();
+        Reference(registry, character);
         try { index.Validate(project, character, draft); }
         catch (const std::exception& e) { ImGui::TextWrapped("%s", e.what()); }
         if (ImGui::BeginTabBar("Definition"))
         {
-            if (ImGui::BeginTabItem("States")) { States(registry); ImGui::EndTabItem(); }
+            if (ImGui::BeginTabItem("States")) { States(registry); NewLua(project, registry); ImGui::EndTabItem(); }
             if (ImGui::BeginTabItem("Agent")) { Rules(registry); ImGui::EndTabItem(); }
             if (ImGui::BeginTabItem("Lua"))
             {

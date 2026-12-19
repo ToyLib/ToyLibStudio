@@ -1,0 +1,86 @@
+{
+  "actions": [
+    {
+      "description": "磁石と無敵を発動する",
+      "id": "StarRelay.Magnet",
+      "playerOnly": true,
+      "provider": "StarRelay",
+      "requiresInput": false,
+      "service": "StarRelay.Pulse"
+    },
+    {
+      "description": "対象の方向を向く",
+      "id": "ToyKit.FaceTarget",
+      "playerOnly": false,
+      "provider": "ToyKit",
+      "requiresInput": false,
+      "service": ""
+    },
+    {
+      "description": "待機モーションを再生する",
+      "id": "ToyKit.Idle",
+      "playerOnly": false,
+      "provider": "ToyKit",
+      "requiresInput": false,
+      "service": ""
+    },
+    {
+      "description": "ジャンプする",
+      "id": "ToyKit.Jump",
+      "playerOnly": true,
+      "provider": "ToyKit",
+      "requiresInput": false,
+      "service": ""
+    },
+    {
+      "description": "入力で移動する",
+      "id": "ToyKit.Move",
+      "playerOnly": true,
+      "provider": "ToyKit",
+      "requiresInput": true,
+      "service": ""
+    }
+  ],
+  "behaviors": [
+    {
+      "defaults": {},
+      "id": "StarRelay.Courier",
+      "requiredActions": [
+        "ToyKit.Move",
+        "ToyKit.Jump",
+        "StarRelay.Magnet"
+      ]
+    },
+    {
+      "defaults": {
+        "watchScale": 1.0
+      },
+      "id": "StarRelay.Welcome",
+      "requiredActions": [
+        "ToyKit.Idle",
+        "ToyKit.FaceTarget"
+      ]
+    },
+    {
+      "defaults": {},
+      "id": "ToyKit.Idle",
+      "requiredActions": [
+        "ToyKit.Idle"
+      ]
+    }
+  ],
+  "conditions": [
+    "StarRelay.InDeliveryRange",
+    "StarRelay.LeftDeliveryRange"
+  ],
+  "game": "StarRelay",
+  "hooks": [
+    "onEnter",
+    "onSuspend",
+    "onResume",
+    "onExit",
+    "onInput",
+    "onTick"
+  ],
+  "version": 1
+}

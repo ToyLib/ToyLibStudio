@@ -134,6 +134,7 @@ CharacterRuntime::CharacterRuntime(Application* app, const character::CharacterD
                                                              : character::MakeNPCDesc(data)),
       context{body, target ? target->GetTargetHandle() : TargetHandle{}, controller}
 {
+    if (registry.offline) throw std::invalid_argument("Game implementation not linked");
     actorId = data.id;
     body.SetPosition(placement.position);
     body.SetRotation(placement.rotation);

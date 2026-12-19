@@ -112,7 +112,7 @@ void CheckDesignerRuntime(toy::Application& app)
             ImGui::SetNextWindowSize({800,1000});
             ImGui::Begin("Behavior Designer");
             designer.Draw(game, index, master, visible,
-                [&](const auto& c, const auto& draft) { requested = c.id == "Master" && draft.id == d.id; }, [] {});
+                [&](const auto& c, const auto& draft) { requested = c.id == "Master" && draft.id == d.id; });
             if (frame == 0) ImGui::ActivateItemByID(ImGui::GetID("Test draft"));
             if (frame == 2) ImGui::ActivateItemByID(ImGui::GetID("Back to Character"));
             preview.Controls(top);

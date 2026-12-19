@@ -177,6 +177,41 @@ void SaveScript(const fs::path& assets, const std::string& script, const std::st
     throw std::runtime_error("Cannot save " + script);
 }
 
+void CreateLuaBehavior(const Project& project, const std::string& name, const std::vector<std::string>& actions)
+{
+    if (!ValidId(name)) throw std::invalid_argument("Invalid Behavior ID");
+    auto id = project.game.filename().string() + "." + name;
+    auto script = "Scripts/" + name + ".lua";
+    auto dir = project.game / "Studio/LuaBehaviors";
+    fs::create_directories(dir);
+    const auto declaration = dir / (id + ".json");
+    Json spec{{"id", id}, {"version", 1}, {"requiredActions", actions}, {"script", script}};
+    SaveScript(project.game / "Assets", script, R"(---@type StateBehavior
+local M = {}
+
+---@param ctx BehaviorContext
+function M:onEnter(ctx)
+end
+
+---@param ctx BehaviorContext
+---@param input InputState
+function M:onInput(ctx, input)
+end
+
+---@param ctx BehaviorContext
+---@param dt number
+function M:onTick(ctx, dt)
+end
+
+return M
+)", nullptr);
+    if (!JsonHelper::CreateNewFile(declaration, spec))
+    {
+        fs::remove(project.game / "Assets" / script);
+        throw std::runtime_error("Cannot create " + declaration.string());
+    }
+}
+
 std::vector<CharacterEntry> ListCharacters(const fs::path& directory)
 {
     std::vector<CharacterEntry> entries;

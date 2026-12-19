@@ -44,6 +44,7 @@ enum class ScriptTemplate { Follow, LookAt, Empty };
 std::string NPCScriptTemplate(ScriptTemplate type = ScriptTemplate::Follow);
 std::vector<std::string> ListScripts(const std::filesystem::path& assets);
 std::string ReadScript(const std::filesystem::path& assets, const std::string& script);
+void CreateLuaBehavior(const Project& project, const std::string& name, const std::vector<std::string>& actions);
 void SaveScript(const std::filesystem::path& assets, const std::string& script,
                 const std::string& source, const std::string* original);
 
