@@ -31,6 +31,24 @@ struct BehaviorIndex
     void Save(const Project& project, const rt::StateGraph& d, bool overwrite);
 };
 
+// Pending scripts live only in the editor until the graph is committed.
+struct BehaviorDraft
+{
+    using Spec = rt::CharacterRegistry::BehaviorSpec;
+    std::map<std::string, Spec> scripts;
+    std::map<std::string, std::string> originals;
+    void Apply(rt::CharacterRegistry& registry) const;
+    std::string Add(const Project& project, const std::string& name, Spec spec, std::string source);
+    std::string Copy(const Project& project, const std::string& name,
+                     const rt::CharacterRegistry& registry, const std::string& id);
+    std::string Name(const Project& project, std::string base) const;
+    void Edit(const std::string& id, Spec spec, const std::string& original, const std::string& source);
+    void Save(const Project& project, CharacterData& actor, rt::StateGraph graph,
+              const std::string& baseline, const std::string& newGraph = {},
+              const std::filesystem::path& characterDirectory = {}, bool overwriteCharacter = false) const;
+};
+std::string LuaTemplate();
+
 struct CharacterEntry
 {
     std::filesystem::path file;

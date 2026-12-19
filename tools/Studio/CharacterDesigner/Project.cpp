@@ -177,18 +177,9 @@ void SaveScript(const fs::path& assets, const std::string& script, const std::st
     throw std::runtime_error("Cannot save " + script);
 }
 
-void CreateLuaBehavior(const Project& project, const std::string& name, const std::vector<std::string>& actions,
-                       const toy::kit::character::BehaviorArgs& defaults)
+std::string LuaTemplate()
 {
-    if (!ValidId(name)) throw std::invalid_argument("Invalid Behavior ID");
-    auto id = project.game.filename().string() + "." + name;
-    auto script = "Scripts/" + name + ".lua";
-    auto dir = project.game / "Studio/LuaBehaviors";
-    fs::create_directories(dir);
-    const auto declaration = dir / (id + ".json");
-    Json spec{{"id", id}, {"version", 1}, {"requiredActions", actions}, {"script", script}};
-    if (!defaults.empty()) spec["defaults"] = defaults;
-    SaveScript(project.game / "Assets", script, R"(---@type StateBehavior
+    return R"(---@type StateBehavior
 local M = {}
 
 ---@param ctx BehaviorContext
@@ -206,7 +197,80 @@ function M:onTick(ctx, dt)
 end
 
 return M
-)", nullptr);
+)";
+}
+
+void BehaviorDraft::Apply(rt::CharacterRegistry& registry) const
+{
+    for (const auto& [id, spec] : scripts)
+    {
+        if (registry.behaviors.contains(id) && !originals.contains(id))
+            throw std::runtime_error("Behavior ID already exists: " + id);
+        registry.behaviors[id] = spec;
+    }
+}
+
+std::string BehaviorDraft::Name(const Project& project, std::string base) const
+{
+    while (base.find("__") != std::string::npos) base.erase(base.find("__"), 1);
+    if (!ValidId(base)) throw std::invalid_argument("Invalid Behavior ID: " + base);
+    for (int n = 1; ; ++n)
+    {
+        const auto name = n == 1 ? base : base + std::to_string(n);
+        const auto id = project.game.filename().string() + "." + name;
+        if (!scripts.contains(id) && !fs::exists(project.game / "Studio/LuaBehaviors" / (id + ".json")) &&
+            !fs::exists(project.game / "Assets/Scripts" / (name + ".lua"))) return name;
+    }
+}
+
+std::string BehaviorDraft::Add(const Project& project, const std::string& name, Spec spec, std::string source)
+{
+    if (!ValidId(name) || Name(project, name) != name) throw std::invalid_argument("Invalid or duplicate Lua name: " + name);
+    const auto id = project.game.filename().string() + "." + name;
+    spec.preset = spec.catalogOnly = false;
+    spec.create = {};
+    spec.script = "Scripts/" + name + ".lua";
+    spec.draftSource = std::move(source);
+    scripts.emplace(id, std::move(spec));
+    return id;
+}
+
+std::string BehaviorDraft::Copy(const Project& project, const std::string& name,
+                                const rt::CharacterRegistry& registry, const std::string& id)
+{
+    auto spec = registry.behaviors.at(id);
+    if (spec.script.empty()) throw std::invalid_argument("Missing Lua: " + id);
+    std::string text;
+    if (spec.draftSource) text = *spec.draftSource;
+    else
+    {
+        std::ifstream input(registry.ScriptPath(spec), std::ios::binary);
+        if (!input) throw std::runtime_error("Cannot read " + spec.script);
+        text.assign(std::istreambuf_iterator<char>(input), {});
+    }
+    return Add(project, name, std::move(spec), std::move(text));
+}
+
+void BehaviorDraft::Edit(const std::string& id, Spec spec, const std::string& original, const std::string& source)
+{
+    if (spec.preset || spec.script.empty()) throw std::invalid_argument("Read-only Behavior: " + id);
+    if (!scripts.contains(id)) originals.emplace(id, original);
+    spec.draftSource = source;
+    scripts[id] = std::move(spec);
+}
+
+void CreateLuaBehavior(const Project& project, const std::string& name, const std::vector<std::string>& actions,
+                       const toy::kit::character::BehaviorArgs& defaults)
+{
+    if (!ValidId(name)) throw std::invalid_argument("Invalid Behavior ID");
+    auto id = project.game.filename().string() + "." + name;
+    auto script = "Scripts/" + name + ".lua";
+    auto dir = project.game / "Studio/LuaBehaviors";
+    fs::create_directories(dir);
+    const auto declaration = dir / (id + ".json");
+    Json spec{{"id", id}, {"version", 1}, {"requiredActions", actions}, {"script", script}};
+    if (!defaults.empty()) spec["defaults"] = defaults;
+    SaveScript(project.game / "Assets", script, LuaTemplate(), nullptr);
     if (!JsonHelper::CreateNewFile(declaration, spec))
     {
         fs::remove(project.game / "Assets" / script);

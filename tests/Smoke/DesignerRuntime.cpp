@@ -279,6 +279,21 @@ void CheckDesignerRuntime(toy::Application& app)
         preset.states.front().implementation = "Lua";
         preset.states.front().behavior = "ToyKit.Preset.Idle";
         index.Validate(game, master, preset);
+        {
+            BehaviorDraft edits;
+            auto registry = rt::CharacterRegistry::ForProject(game.game, master);
+            auto graph = preset;
+            auto& row = graph.states.front();
+            row.behavior = edits.Copy(game, "ProbeIdle", registry, row.behavior);
+            CHECK(!edits.scripts.at(row.behavior).preset);
+            edits.scripts.at(row.behavior).draftSource =
+                "return {onTick=function(self,ctx) ctx:request('ToyKit.Idle') end}";
+            RuntimePreview trial(app, game, master, graph, toby, Vector3(9,0,0), {}, false, &edits);
+            trial.Update(.1f);
+            CHECK(trial.lastAction.find("ToyKit.Idle") != std::string::npos);
+            CHECK(!fs::exists(assets / "Scripts/ProbeIdle.lua"));
+            CHECK(!fs::exists(game.game / "Studio/LuaBehaviors/StarRelay.ProbeIdle.json"));
+        }
         designer.Open(preset);
         bool visible = true, top = true, requested = false;
         for (int frame = 0; frame < 4; ++frame)

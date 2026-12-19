@@ -33,11 +33,13 @@ class RuntimePreview final : public PreviewPlayback
 public:
     std::string lastAction;
     RuntimePreview(toy::Application& app, const Project& project, CharacterData c,
-                   rt::StateGraph draft, const CharacterData& other, Vector3 position, std::string action = {}, bool actionLab = false)
+                   rt::StateGraph draft, const CharacterData& other, Vector3 position, std::string action = {}, bool actionLab = false,
+                   const BehaviorDraft* edits = nullptr)
         : cameras(*app.GetCameraManager()), previous(cameras.ActiveHandle()), single(std::move(action))
     {
         using namespace toy::kit::character;
         registry = rt::CharacterRegistry::ForProject(project.game, c);
+        if (edits) edits->Apply(registry);
         auto desc = MakeNPCDesc(other);
         if (c.role == CharacterRole::Player && c.player.lockOn)
         {

@@ -236,7 +236,8 @@ public:
     virtual void Tick(BehaviorContext&, float) {}
 };
 
-std::unique_ptr<Behavior> MakeLuaStateBehavior(const std::filesystem::path& file, std::string label);
+std::unique_ptr<Behavior> MakeLuaStateBehavior(const std::filesystem::path& file, std::string label,
+                                               std::optional<std::string> source = {});
 
 struct StateGraph
 {
@@ -271,6 +272,7 @@ struct CharacterRegistry
         bool preset = false;
         std::string description{};
         std::map<std::string, Field> fields{};
+        std::optional<std::string> draftSource{};
     };
     std::function<void(const std::string&, ActionResult, const char*)> onResult{};
     std::map<std::string, ActionHandler> services;

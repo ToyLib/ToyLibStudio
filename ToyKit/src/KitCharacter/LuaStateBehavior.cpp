@@ -15,6 +15,7 @@ class LuaStateBehavior final : public Behavior
     LuaEngine engine;
     std::filesystem::path file;
     std::string label;
+    std::optional<std::string> source;
     bool failed = false;
     std::string diagnostic;
     BehaviorContext* context = nullptr;
@@ -198,11 +199,12 @@ class LuaStateBehavior final : public Behavior
         }
     }
 public:
-    LuaStateBehavior(std::filesystem::path path, std::string name) : file(std::move(path)), label(std::move(name)) {}
+    LuaStateBehavior(std::filesystem::path path, std::string name, std::optional<std::string> text)
+        : file(std::move(path)), label(std::move(name)), source(std::move(text)) {}
     std::string PrepareEnter() override
     {
         engine.mModule = true;
-        if (!engine.LoadFile(file)) return engine.LastError();
+        if (!(source ? engine.LoadSource(*source, file.generic_string()) : engine.LoadFile(file))) return engine.LastError();
         auto L = engine.mState.get();
         if (!lua_istable(L, 1)) return file.string() + " must return a table";
         lua_pushnil(L);
@@ -259,8 +261,9 @@ public:
     void Tick(BehaviorContext& ctx, float dt) override { Invoke(ctx, 5, nullptr, dt); }
 };
 
-std::unique_ptr<Behavior> MakeLuaStateBehavior(const std::filesystem::path& path, std::string label)
+std::unique_ptr<Behavior> MakeLuaStateBehavior(const std::filesystem::path& path, std::string label,
+                                               std::optional<std::string> source)
 {
-    return std::make_unique<LuaStateBehavior>(path, std::move(label));
+    return std::make_unique<LuaStateBehavior>(path, std::move(label), std::move(source));
 }
 } // namespace toy::kit::runtime
