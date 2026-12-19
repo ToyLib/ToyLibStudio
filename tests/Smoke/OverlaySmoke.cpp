@@ -17,6 +17,15 @@ struct OverlaySmoke final : toy::Application
     toy::kit::GameFlow flow{this};
     toy::ImGuiSystem::PanelHandle panel;
     toy::ImGuiSystem::PanelHandle borderProbe;
+    toy::ImGuiSystem::PanelHandle child;
+    int childDraws = 0;
+    void OpenChild()
+    {
+        child = toy::ImGuiSystem::Get(*this)->OpenToolWindow("Behavior window probe",
+            [this] { ++childDraws; ImGui::TextUnformatted("Draft"); },
+            [this] { child.reset(); }, [] { CHECK(false); });
+        CHECK(child);
+    }
     int borderChecks = 0;
     int frame = 0;
     int draws = 0;
@@ -68,14 +77,14 @@ struct OverlaySmoke final : toy::Application
         CHECK(SDL_PushEvent(&key));
     }
 
-    void CloseMonitorWindow()
+    void CloseWindow(std::string_view title)
     {
         int count = 0;
         auto windows = SDL_GetWindows(&count);
         SDL_Event close{};
         close.type = SDL_EVENT_WINDOW_CLOSE_REQUESTED;
         for (int i = 0; i < count; ++i)
-            if (std::string_view(SDL_GetWindowTitle(windows[i])) == "Debug Monitor (F4)")
+            if (std::string_view(SDL_GetWindowTitle(windows[i])) == title)
                 close.window.windowID = SDL_GetWindowID(windows[i]);
         SDL_free(windows);
         CHECK(close.window.windowID && SDL_PushEvent(&close));
@@ -151,6 +160,7 @@ struct OverlaySmoke final : toy::Application
             PressShortcut(SDL_SCANCODE_F2);
             break;
         case 3:
+            OpenChild();
             PressShortcut(SDL_SCANCODE_F1);
             CHECK(draws > 0 && monitor->IsEnabled() && monitor->IsDetailsEnabled());
             CHECK(gui->HasMonitorWindow() == UsesEditorWindow());
@@ -169,6 +179,9 @@ struct OverlaySmoke final : toy::Application
             });
             break;
         case 6:
+            CHECK(gui->HasToolWindow() && childDraws > 0);
+            gui->RaiseToolWindow();
+            CloseWindow("Behavior window probe");
             PressShortcut(SDL_SCANCODE_F1);
             CHECK(!monitor->IsEnabled() && monitor->IsDetailsEnabled());
             CHECK(gui->HasMonitorWindow() == UsesEditorWindow());
@@ -178,13 +191,17 @@ struct OverlaySmoke final : toy::Application
             CHECK(SDL_SetWindowSize(GetSDLWindow(), 960, 540));
             break;
         case 10:
+            CHECK(!child && !gui->HasToolWindow());
+            OpenChild();
             CHECK(gui->IsEditorHidden() == !UsesEditorWindow());
             CHECK(flow.IsSceneEditorOpen());
             PressTab();
             CHECK(SDL_SetWindowSize(GetSDLWindow(), 1024, 576));
             break;
         case 12:
-            if (UsesEditorWindow()) CloseMonitorWindow();
+            CHECK(gui->HasToolWindow());
+            child.reset();
+            if (UsesEditorWindow()) CloseWindow("Debug Monitor (F4)");
             break;
         case 14:
         {
@@ -199,6 +216,7 @@ struct OverlaySmoke final : toy::Application
             break;
         }
         case 18:
+            CHECK(!gui->HasToolWindow());
             CHECK(!gui->HasMonitorWindow());
             CHECK(gui->IsEditorHidden() == !UsesEditorWindow());
             if (auto* vk = dynamic_cast<toy::VKRenderer*>(GetRenderer()))
