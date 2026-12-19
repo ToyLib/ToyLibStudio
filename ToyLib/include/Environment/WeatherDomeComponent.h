@@ -43,20 +43,5 @@ private:
 
     Vector3 mRawSkyColor   { Vector3::Zero };
     Vector3 mRawCloudColor { Vector3::Zero };
-    Vector3 mFogColor      { Vector3::Zero };
-    float   mFogDensity    { 0.0f };
-
-private:
-    //==============================================================
-    // 時刻に応じた空と霧の更新
-    //==============================================================
-    float SmoothStep(float edge0, float edge1, float x);
-
-    void   ApplyTime();
-    void   ComputeFogFromSky(float timeOfDay);
-
-    Vector3 GetCloudColor(float time);
-    Vector3 GetSkyColor(float time);
 };
-
 } // namespace toy
