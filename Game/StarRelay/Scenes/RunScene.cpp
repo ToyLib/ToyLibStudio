@@ -171,7 +171,9 @@ void RunScene::ConfigureRuntime(runtime::CharacterRegistry& registry)
         PlaySE(GetApp(), toy::Mount::ToyKit, PulseSound, {.volume = .5f});
         return true;
     });
-    RegisterDelivery(registry, GetApp()->GetAssetManager()->ResolvePath(toy::Mount::Assets, {}));
+    const auto assets = GetApp()->GetAssetManager()->ResolvePath(toy::Mount::Assets, {});
+    RegisterDelivery(registry, assets);
+    registry.LoadScripts(assets);
 }
 
 void RunScene::UpdateGoal(toy::TextSpriteComponent& goal) const

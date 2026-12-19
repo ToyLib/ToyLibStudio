@@ -206,7 +206,7 @@ class BehaviorDesigner
     {
         const auto& state = draft.states[selected];
         auto it = registry.behaviors.find(state.behavior);
-        const auto path = it == registry.behaviors.end() ? std::string{} : it->second.script;
+        const auto path = state.implementation != "Lua" || it == registry.behaviors.end() ? std::string{} : it->second.script;
         if (!LuaDirty() && path != script)
         {
             source = original = path.empty() ? "" : ReadScript(project.game / "Assets", path);

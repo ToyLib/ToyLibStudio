@@ -108,6 +108,7 @@ struct BehaviorContext
 class Behavior : public IBehavior
 {
 public:
+    virtual std::string Diagnostic() const { return {}; }
     virtual void Lifecycle(BehaviorContext&, Phase) {}
     virtual void Input(BehaviorContext&, const InputState&) {}
     virtual void Tick(BehaviorContext&, float) {}

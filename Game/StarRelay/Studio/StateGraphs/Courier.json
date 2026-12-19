@@ -3,7 +3,7 @@
   "id": "Courier",
   "initial": "Field",
   "states": [
-    { "id": "Field", "behavior": "StarRelay.Courier" }
+    { "id": "Field", "behavior": "StarRelay.Courier", "implementation": "C++" }
   ],
   "transitions": []
 }

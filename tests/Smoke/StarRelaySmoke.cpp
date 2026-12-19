@@ -4,9 +4,14 @@
 #include "TestSupport.h"
 #include "../../Game/StarRelay/Scenes/RunScene.h"
 #include <iostream>
+#include <chrono>
 #include "RelayDelivery.h"
 
 #include "../../ToyLib/src/Input/InputRouter.h"
+
+#if TOY_TEST_RELAY_DESIGNER
+void CompareCourier(toy::Application&, const toy::InputState&);
+#endif
 
 namespace game_entry::StarRelay {
 struct RelayProbe
@@ -49,7 +54,18 @@ struct RelayProbe
             router.Update();
             scene.ProcessInput(input.State());
         };
-        press(true, false, false);
+#if TOY_TEST_RELAY_DESIGNER
+        CHECK(SDL_SetJoystickVirtualButton(pad, SDL_GAMEPAD_BUTTON_SOUTH, true));
+        CHECK(SDL_SetJoystickVirtualButton(pad, SDL_GAMEPAD_BUTTON_NORTH, true));
+        SDL_UpdateJoysticks();
+        router.BeginFrame();
+        router.Update();
+        CompareCourier(*scene.GetApp(), input.State());
+#endif
+        press(false, false, false);
+        CHECK(scene.hero->IsGrounded());
+        press(true, true, false);
+        CHECK(scene.hero->GetVerticalVelocity() > 0);
         CHECK(scene.hero->IsMoving());
         scene.Tick(.016f);
         CHECK(scene.round.Playing());
@@ -111,7 +127,34 @@ struct RelaySmoke final : toy::Application
     int created = 0;
     int frame = 0;
     bool timeout = false;
-    RelaySmoke() { toy::kit::StudioPaths::MountProject(*GetAssetManager(), "Game/StarRelay"); }
+    std::filesystem::path alternate;
+    ~RelaySmoke() override
+    {
+        if (!alternate.empty()) { std::error_code ec; std::filesystem::remove_all(alternate, ec); }
+    }
+    void Mount()
+    {
+        namespace fs = std::filesystem;
+        fs::path game = "Game/StarRelay";
+        if (timeout)
+        {
+            // Exercise the opposite language pair in a private copy of the real game.
+            auto dir = fs::current_path() / ("RelayPair-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+            CHECK(fs::create_directory(dir));
+            alternate = dir;
+            fs::copy(game, dir / "StarRelay", fs::copy_options::recursive);
+            game = dir / "StarRelay";
+            auto graphs = game / "Studio/StateGraphs";
+            for (auto id : {"Courier", "Receptionist"})
+            {
+                auto graph = toy::kit::runtime::ReadDefinition(graphs / (std::string(id) + ".json"));
+                auto& lang = graph.states.back().implementation;
+                lang = lang == "Lua" ? "C++" : "Lua";
+                toy::kit::runtime::WriteDefinition(graphs, graph, true);
+            }
+        }
+        toy::kit::StudioPaths::MountProject(*GetAssetManager(), game);
+    }
     void InitGame() override
     {
 #if TOY_TEST_RELAY_DESIGNER
@@ -158,6 +201,7 @@ int main(int argc, char** argv)
     SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1");
     RelaySmoke app;
     app.timeout = argc > 2 && std::string_view(argv[2]) == "--timeout";
+    app.Mount();
     if (!app.Initialize()) return 1;
     app.RunLoop();
     app.Shutdown();

@@ -38,7 +38,7 @@
 | [`KitCharacter/Behavior/CombatBehavior.h`](../../../ToyKit/include/KitCharacter/Behavior/CombatBehavior.h) | `CombatState`, `AfterAttack`, `CombatBehavior` | 直接 |
 | [`KitCharacter/Behavior/CombatBehaviorDesc.h`](../../../ToyKit/include/KitCharacter/Behavior/CombatBehaviorDesc.h) | `CombatTrigger`, `CombatStyle`, `CombatPersonality`, `TargetingDesc`, `CombatBehaviorDesc` | 個別 |
 | [`KitCharacter/Behavior/StandardPlayerBehavior.h`](../../../ToyKit/include/KitCharacter/Behavior/StandardPlayerBehavior.h) | `StandardPlayerBehavior` | 直接 |
-| [`KitCharacter/BehaviorData.h`](../../../ToyKit/include/KitCharacter/BehaviorData.h) | `Routine`, `RoutineData`, `BehaviorArgs`, `BehaviorStateData`, `TransitionData`, `StateMachineData`, `BehaviorData`, `BehaviorParameter` | 個別 |
+| [`KitCharacter/BehaviorData.h`](../../../ToyKit/include/KitCharacter/BehaviorData.h) | `Routine`, `RoutineData`, `BehaviorArgs`, `StateDefinition`, `TransitionData`, `StateMachineData`, `BehaviorData`, `BehaviorParameter` | 個別 |
 | [`KitCharacter/Character.h`](../../../ToyKit/include/KitCharacter/Character.h) | `Character` | 直接 |
 | [`KitCharacter/CharacterCatalog.h`](../../../ToyKit/include/KitCharacter/CharacterCatalog.h) | `CharacterEntry`, `CharacterCatalog` | 直接 |
 | [`KitCharacter/CharacterCombat.h`](../../../ToyKit/include/KitCharacter/CharacterCombat.h) | `AttackTiming`, `CharacterCombat` | 個別 |
@@ -47,7 +47,7 @@
 | [`KitCharacter/CharacterFile.h`](../../../ToyKit/include/KitCharacter/CharacterFile.h) | `Collider`, `Appearance`, `CharacterRole`, `CompanionDesc`, `CharacterData` | 個別 |
 | [`KitCharacter/CharacterMarker.h`](../../../ToyKit/include/KitCharacter/CharacterMarker.h) | `CharacterMarker` | 個別 |
 | [`KitCharacter/CharacterMotions.h`](../../../ToyKit/include/KitCharacter/CharacterMotions.h) | `CharacterMotions`, `MotionBinding` | 個別 |
-| [`KitCharacter/CharacterRuntime.h`](../../../ToyKit/include/KitCharacter/CharacterRuntime.h) | `Operation`, `Transition`, `Phase`, `CharacterStateMachine`, `Observation`, `Condition`, `Rule`, `RuleBasedAgent`, `ActionResult`, `ActionRequest`, `Action`, `ActionController`, `Context`, `Behavior`, `BehaviorDefinition`, `Registry`, `CharacterRuntime` | 個別 |
+| [`KitCharacter/CharacterRuntime.h`](../../../ToyKit/include/KitCharacter/CharacterRuntime.h) | `Operation`, `Transition`, `Phase`, `CharacterStateMachine`, `Observation`, `Condition`, `Rule`, `RuleBasedAgent`, `ActionResult`, `ActionRequest`, `ActionHandler`, `ActionSpec`, `ActionController`, `BehaviorContext`, `Behavior`, `StateGraph`, `CharacterRegistry`, `CharacterRuntime` | 個別 |
 | [`KitCharacter/Companion.h`](../../../ToyKit/include/KitCharacter/Companion.h) | — | 個別 |
 | [`KitCharacter/Control/PlayerControlDesc.h`](../../../ToyKit/include/KitCharacter/Control/PlayerControlDesc.h) | `PlayerMotions`, `PlayerMotionBinding`, `PlayerControlDesc` | 個別 |
 | [`KitCharacter/Control/PlayerControls.h`](../../../ToyKit/include/KitCharacter/Control/PlayerControls.h) | — | 直接 |

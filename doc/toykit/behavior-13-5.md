@@ -1,6 +1,12 @@
 # Phase 13.5　C++ と Lua で同じ Behavior を書く
 
-[ロードマップ](behavior-roadmap.md) ｜ 設計案。以下の名前、コード、ファイルは提案。実装と検証の対象は Studio 版 StarRelay。
+[ロードマップ](behavior-roadmap.md) ｜ 設計と実装記録。コード例は要点を示す。実装と検証の対象は Studio 版 StarRelay。
+
+## 実装結果
+
+[操作ガイド](designers/character.md) と [生成手順](../../Game/StarRelay/README.md) を参照。旧状態定義と混ざらないよう Lua 宣言は Studio/LuaBehaviors に分けた。登録の差分は JSON 全体を比較する。Designer の API Reference は Copy でコードをコピーし、編集位置に貼り付ける。サービス依存の Action は直接の Try を無効にし、Behavior からの要求は必要なサービス名とともに Rejected と表示する。
+
+[本編テスト](../../tests/Smoke/StarRelaySmoke.cpp) はクリア経路を既定の言語、時間切れ経路を入れ替えた構成で実行する。[Designer テスト](../../tests/Smoke/DesignerRuntime.cpp) は同じボタン入力で要求順と採否、注視時間と復帰、個体間の分離を確認する。
 
 ## 方針
 
@@ -28,15 +34,15 @@ CharacterRuntime が全体を所有する。シーンの所有用 IAgent と判�
 registry.RegisterAction({
     .id = "StarRelay.Magnet",
     .description = "磁石と無敵を発動する",
-    .roles = {Role::Player},
+    .handler = {},
+    .playerOnly = true,
     .requiresInput = false,
-    .service = "StarRelay.Pulse",
-    .handler = TryMagnet
+    .service = "StarRelay.Pulse"
 });
 ```
 
 - 登録時にゲーム ID と名前空間、重複、説明、ハンドラを検査する。Kit 標準も同じ経路を使う。公開 ID は両言語で共通。短縮名や Lua 専用の別名は作らない。
-- 登録時にはシーンを保持しない。RunScene が実行時に Pulse サービスを提供し、TryMagnet がそこへ発動を依頼する。プレビューでサービスがない場合は Rejected と理由を返す。偽の Action を登録しない。
+- 登録時にはシーンを保持しない。RunScene が実行時に Pulse サービスを提供し、ActionController がその実行関数を使う。プレビューでサービスがない場合は Rejected と理由を返す。偽の Action を登録しない。
 - 両言語とも BehaviorContext.Request → ActionController → ActionHandler を通る。登録済み、役割に適合、キャラクターに装備済み、Behavior の requiredActions に宣言済みの範囲で要求できる。状態グラフ全体の必須 Action の和集合を保存・起動時に照合する。動的な ID も実行時に再検査する。
 - 戻り値は Started、Unavailable（未装備・未宣言等）、Rejected（実行条件を満たさない）。履歴に State、Action、結果、理由を記録する。未知 ID は検証エラーとし、実行時に発覚した場合は Unavailable と診断を返す。
 - 13.5 の要求は現行 5 種に合わせて ID と任意の入力だけに限定する。対象は Context が解決する。入力必須の Move は Input 中のみ有効。任意の C++ 型を渡す API、継続攻撃の競合・キャンセルは対象外。
@@ -107,7 +113,7 @@ StarRelay は一括移行し、旧キーの併読は設けない。キャラク�
 }
 ```
 
-Behavior ID ごとに requiredActions と引数仕様を一つだけ保持する。C++ は登録されたファクトリー、Lua は Assets/Scripts 以下の相対パスを使う。Studio/Behaviors/<id>.json に Lua 実装を宣言する。
+Behavior ID ごとに requiredActions と引数仕様を一つだけ保持する。C++ は登録されたファクトリー、Lua は Assets/Scripts 以下の相対パスを使う。Studio/LuaBehaviors/<id>.json に Lua 実装を宣言する。
 
 ```json
 {
@@ -132,7 +138,7 @@ Character Designer で State Graph と装備 Action を選ぶ。Behavior Designe
 | 実行中の Lua | ctx:actions() で宣言・装備済み ID の一覧、ctx:describe(id) で説明を取得。返すのはコピー。実行の成否は request の結果で判断 |
 | 本編・実行プレビュー | リンク済みの実登録を使用。メタデータ単独では C++ の処理を実行できない |
 
-一覧にはスキーマ版、ゲーム ID、登録内容のハッシュ、Kit とゲームの区分、役割、必要な入力とサービス、説明、Behavior 仕様、遷移条件、共通フックを含める。Lua 宣言は編集時に別途走査して合成する。生成物はゲームのソースと一緒に共有し、CI で再生成差分を検査する。生成時に画面・アセット・シーンを要求しない。
+一覧にはスキーマ版、ゲーム ID、Kit とゲームの区分、役割、必要な入力とサービス、説明、Behavior 仕様、遷移条件、共通フックを含める。Lua 宣言は編集時に別途走査して合成する。生成物はゲームのソースと一緒に共有し、CI で再生成差分を検査する。生成時に画面・アセット・シーンを要求しない。
 
 リンク済みなら実登録を優先し、差異を警告する。未リンク時は生成時点の情報と明示し、異なるゲーム・非対応版の一覧は読まない。一覧がなければ Kit 標準のみ表示し、未解決のゲーム ID を消さず検証未完了とする。ゲーム切替時には索引と補完候補を破棄する。API パネルでは「ゲームに登録済み」「このキャラに装備済み」「この Behavior で宣言済み」を区別する。
 

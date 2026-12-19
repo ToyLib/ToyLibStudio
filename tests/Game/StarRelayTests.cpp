@@ -21,15 +21,11 @@ void DeliveryRegistration()
     using namespace toy::kit::character;
     const auto game = std::filesystem::path(__FILE__).parent_path().parent_path().parent_path() / "Game/StarRelay";
     const auto master = ReadCharacter(game / "Studio/Characters/Master.json");
-    const auto assets = game / "Assets";
     const auto registry = runtime::CharacterRegistry::ForProject(game, master);
     const auto definition = runtime::ReadDefinition(game / "Studio/StateGraphs/Receptionist.json");
     registry.Validate(master, definition);
-    const auto& api = LuaAPIRegistry::Published("StarRelay");
-    CHECK(std::ranges::any_of(api, [](const auto& item) {
-        return item.name == "watchCourier" && item.event == "onWelcome" &&
-            item.AvailableIn(LuaAPIRegistry::Scope::Notify) && !item.AvailableIn(LuaAPIRegistry::Scope::Player);
-    }));
+    CHECK(registry.behaviors.at("StarRelay.Welcome").script == "Scripts/Welcome.lua");
+    CHECK(registry.behaviors.at("StarRelay.Courier").script == "Scripts/Courier.lua");
     auto missing = registry;
     auto rejects = [&](const std::string& id) {
         try { missing.Validate(master, definition); }
@@ -41,17 +37,9 @@ void DeliveryRegistration()
     missing = registry;
     missing.conditions.erase("StarRelay.InDeliveryRange");
     CHECK(rejects("StarRelay.InDeliveryRange"));
-    runtime::CharacterRegistry noFiles;
-    game_entry::StarRelay::RegisterDelivery(noFiles, game / "MissingAssets");
-    CHECK(noFiles.behaviors.at("StarRelay.Welcome").create({})->PrepareEnter().find("Welcome.lua") != std::string::npos);
-
-    // ゲーム API を渡さない環境では同じファイルでも呼び出せない。
-    toy::Application app;
-    Body body(app);
-    LuaBehavior unbound(assets / game_entry::StarRelay::WelcomeScript);
-    unbound.OnStart(body);
-    CHECK(unbound.IsReady() && !unbound.Notify("onWelcome"));
-    CHECK(unbound.LastError().find("watchCourier") != std::string::npos);
+    auto lua = registry.Create(definition.states.at(1), master.id);
+    CHECK(lua->PrepareEnter().empty());
+    CHECK(!runtime::MakeLuaStateBehavior(game / "MissingAssets/Welcome.lua", "Master")->PrepareEnter().empty());
 }
 
 void SceneChecks()

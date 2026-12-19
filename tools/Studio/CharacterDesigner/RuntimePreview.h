@@ -57,7 +57,7 @@ public:
         for (const auto& s : draft.states)
         {
             ids.push_back(s.id);
-            if (registry.behaviors.contains(s.behavior) && !registry.behaviors.at(s.behavior).script.empty()) hasScripts = true;
+            if (s.implementation == "Lua") hasScripts = true;
         }
         selected = draft.initial;
         registry.onResult = [this](const std::string& id, rt::ActionResult result) {
@@ -141,6 +141,8 @@ public:
         ImGui::TextWrapped("Reason   %s", actor->Reason().c_str());
         ImGui::Text("Resume   %s", Machine().Depth() > 1 ? Machine().ReturnTo().c_str() : "-");
         ImGui::TextWrapped("Action   %s", lastAction.empty() ? "-" : lastAction.c_str());
+        if (auto error = actor->GetBehavior()->Diagnostic(); !error.empty())
+            ImGui::TextWrapped("%s", error.c_str());
         if (ImGui::TreeNode("Recent actions"))
         {
             for (auto i = actions.rbegin(); i != actions.rend(); ++i) ImGui::TextUnformatted(i->c_str());

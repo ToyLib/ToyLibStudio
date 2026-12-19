@@ -1,6 +1,6 @@
 # Lua Behavior の振り返りと次の開発計画
 
-Phase 13.3 まで実装済み。[Studio 版 StarRelay](../../Game/StarRelay/README.md) の v11 キャラクターと外部行動定義を [同一ワークスペースの二つの画面](designers/character.md) で編集できる。次は [Phase 13.5](behavior-13-5.md) で C++ と Lua の Behavior を揃え、Phase 14 で OniTaiji を移行する。[Phase 12 までの制作手順と計測結果](behavior-workflow-check.md)は移行前の記録として参照する。
+[Phase 13.5](behavior-13-5.md) まで実装済み。[Studio 版 StarRelay](../../Game/StarRelay/README.md) の v12 キャラクターと外部行動定義を [同一ワークスペースの二つの画面](designers/character.md) で編集できる。次は Phase 14 で OniTaiji を移行する。[Phase 12 までの制作手順と計測結果](behavior-workflow-check.md)は移行前の記録として参照する。
 
 ## Phase 12 時点の Agent、ステートマシン、Behavior の関係
 
@@ -170,7 +170,7 @@ Step は複合 Behavior だけが使う実装詳細。Lua からも単純な C++
 | 保存先 | 定義するもの | 編集場所 |
 |---|---|---|
 | Studio/Characters/Toby.json | 身体、モデル、モーション対応、能力値、所属、センサー、使用可能な Action と設定、行動定義 ID、個体別の値 | Character Designer |
-| Studio/Behaviors/Courier.json | Agent の規則、開始状態、状態ごとの Behavior ID、条件・イベント、遷移操作、引数の既定値 | Behavior Designer |
+| Studio/StateGraphs/Courier.json | Agent の規則、開始状態、状態ごとの Behavior ID、条件・イベント、遷移操作、引数の既定値 | Behavior Designer |
 | Assets/Scripts/*.lua | Lua で書く個々の Behavior の処理 | Behavior Designer のコード画面 |
 | ゲームと ToyKit の C++ | Action、条件、標準 Behavior、ゲーム固有 API の実装と登録 | C++。Studio は登録情報から候補と説明を表示 |
 
@@ -189,7 +189,7 @@ Step は複合 Behavior だけが使う実装詳細。Lua からも単純な C++
 
 ### 実装上の境界
 
-- [RunScene](../../Game/StarRelay/Scenes/RunScene.cpp) は行動定義が外部にある v11 のみを選択する。他のプロジェクト向けの旧読込処理は Phase 14 まで残る。単独構成は通常の全ゲーム構成とは別に検証する。
+- [RunScene](../../Game/StarRelay/Scenes/RunScene.cpp) は行動定義が外部にある v12 のみを選択する。他のプロジェクト向けの旧読込処理は Phase 14 まで残る。単独構成は通常の全ゲーム構成とは別に検証する。
 - [専用テスト](../../tests/Smoke/StarRelaySmoke.cpp) は仮想ゲームパッドで移動・磁石・決定を入力する。星・トゲへの接触は位置を設定し、再挑戦は GameFlow の RequestRestart を呼ぶ。メニューの手動操作や通しプレイは検査範囲外。
 - Phase 12.5 の Action は同期的な要求の受付と実行まで。複数フレームの攻撃の競合管理・中断、敵味方の移行は Phase 14 で扱う。Lua は師匠の出迎え通知で使用する。共有定義の編集・検証 UI は Phase 13 で扱う。
 
@@ -206,9 +206,11 @@ Character Designer 内で Behavior Designer に切り替える。ゲーム選択
 
 [プロジェクトテスト](../../tests/Smoke/BehaviorProjectTests.cpp)は一時コピーで複製、参照、引数と遷移の保存、欠落、別プロジェクトでの索引初期化を検査する。[プレビューの統合テスト](../../tests/Smoke/DesignerRuntime.cpp)は GL と Vulkan で ImGui の Test draft と Back to Character を実行し、停止、Step、割り込み復帰、Lua 読み込み失敗からの復旧と再生成後の注視時間を検証する。別ゲームへの切替は登録と索引の分離を自動確認した。実際のウィンドウでの全操作の手動確認は残る。
 
-## Phase 13.5　Action 登録の一本化と Lua Behavior（設計案）
+## Phase 13.5　Action 登録の一本化と Lua Behavior（実装済み）
 
 [詳細設計・コード例・完了条件](behavior-13-5.md)。StarRelay で、Action を一度登録すると両言語から呼べること、同じ State で実装言語を切り替えても要求と結果が一致することを確認する。ゲームをリンクしない編集環境には API 一覧と Lua 補完用ファイルを渡す。
+
+今後の検討項目として、Ingame エディタから実行中のシーンに Action を要求し、磁石などシーン固有の効果と消費を確認できる方法を検討する。単体プレビューには代替のゲーム処理を置かない。
 
 ## Phase 14　OniTaiji の移行
 

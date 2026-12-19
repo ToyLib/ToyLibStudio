@@ -23,6 +23,18 @@ cd build/relay-clean
 - [Master](Studio/Characters/Master.json) は [Receptionist](Studio/StateGraphs/Receptionist.json) を参照する。Waiting と Greeting の切り替えはこのファイルにある。
 - `actions` は使用可能な動作の ID 一覧。各状態の Behavior が必要とする動作が一つでも足りなければ生成時にエラーになる。配置には従来と同じキャラクター ID を使う。
 
+## Action と Lua
+
+[API 一覧](Studio/Generated/CharacterAPI.json) と [LuaLS 型定義](Studio/Generated/BehaviorAPI.lua) は登録コードから生成する。Designer 構成の通常ビルドはビルド先のコピーを更新する。登録を変更したらリポジトリ直下で次を実行して共有用ファイルも更新する。
+
+```sh
+cmake --build build/relay-clean --target CharacterAPI
+./build/relay-clean/CharacterAPI StarRelay Game/StarRelay/Studio/Generated --write
+ctest --test-dir build/relay-clean -R CharacterAPIIndex
+```
+
+外部エディタでは StarRelay をワークスペースとして開き、LuaLS が Studio/Generated を参照できるようにする。ゲームをリンクしていない Designer ではこの一覧を使って編集する。Magnet は RunScene が StarRelay.Pulse を提供しているときのみ発動する。
+
 ## Studio でのシーン編集
 
 - F10 → Layout → + Marker で **Group** を `Stars` にすると星が増え、必要な回収数も変わる。ID は自由に付けられる。
@@ -36,10 +48,10 @@ cd build/relay-clean
 Run で Toby を師匠に近づけ、向きと距離を変えて確認する。
 
 1. 水平距離が 3.5 以内になると、条件 `StarRelay.InDeliveryRange` が成立して Waiting から Greeting に切り替わる。星を持っていなくても出迎える。
-2. C++ 行動 `StarRelay.Welcome` が入場時に [Welcome.lua](Assets/Scripts/Welcome.lua) の `onWelcome(self)` を呼ぶ。`self.game:watchCourier(1.5)` は 1.5 秒間だけ相手の方向を向くように要求する。0 にすると追わない。
+2. Greeting に入ると [Welcome.lua](Assets/Scripts/Welcome.lua) の `onEnter` が注視時間を設定し、`onTick` が `ToyKit.FaceTarget` を要求する。既定は 1.5 秒。watchScale を 0 にすると追わない。
 3. 距離が 4 を超えるか、対象が消えると Waiting に戻る。もう一度近づくと出迎えが始まる。
 
-[Delivery.cpp](Scenes/Delivery.cpp) で出迎えの行動と条件を登録する。Lua の通知が返す秒数に従い、C++ の WelcomeBehavior が ToyKit.FaceTarget を要求する。星の所持数と受け渡し成立は RunScene が判定する。スクリプトを編集したら実行先へ反映してシーンを再起動する。
+[Delivery.cpp](Scenes/Delivery.cpp) で出迎えの行動と条件を登録する。States → Implementation で [Courier.lua](Assets/Scripts/Courier.lua) と Welcome.lua をそれぞれ C++ 実装に切り替えて比較できる。既定は Toby が C++、Master が Lua。星の所持数と受け渡し成立は RunScene が判定する。スクリプトを編集したら実行先へ反映してシーンを再起動する。
 
 ## シーンの検査
 

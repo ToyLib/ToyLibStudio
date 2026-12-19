@@ -23,6 +23,22 @@ void CheckDesignerRuntime(toy::Application& app)
     const auto assets = game.game / "Assets";
     const std::string file = "Scripts/Welcome.lua";
     auto original = ReadScript(assets, file);
+    for (auto language : {"C++", "Lua"})
+    {
+        auto graph = d;
+        graph.states.back().implementation = language;
+        RuntimePreview preview(app, game, master, graph, toby, Vector3(2,0,0));
+        preview.Update(.016f);
+        CHECK(preview.Machine().Current() == "Greeting");
+        CHECK(preview.Body().GetForward().x > .99f);
+        for (int i = 0; i < 100; ++i) preview.Update(.016f);
+        preview.MoveTarget(Vector3(-2,0,0));
+        preview.Update(.016f);
+        CHECK(preview.Body().GetForward().x > .99f);
+        preview.SetTargetPresent(false);
+        preview.Update(.016f);
+        CHECK(preview.Machine().Current() == "Waiting");
+    }
     {
         const std::string probe = "Scripts/Probe.lua";
         SaveScript(assets, probe, R"(
@@ -56,6 +72,8 @@ void CheckDesignerRuntime(toy::Application& app)
         a.Update(.1f);
         a.Update(.1f);
         CHECK(calls == 2);
+        CHECK(a.GetBehavior()->Diagnostic().find("Expired ToyKit.Context") != std::string::npos);
+        CHECK(b.GetBehavior()->Diagnostic().empty());
     }
     {
         RuntimePreview preview(app, game, master, d, toby, Vector3(8,0,0));
@@ -83,7 +101,8 @@ void CheckDesignerRuntime(toy::Application& app)
         preview.MoveTarget(Vector3(-2,0,0));
         preview.Update(.016f);
         CHECK(preview.Body().GetForward().x < -.99f);
-        const std::string fixed = "function onWelcome(self) self.game:watchCourier(0.1) end";
+        auto fixed = original;
+        fixed.replace(fixed.find("1.5 *"), 3, "0.1");
         SaveScript(assets, file, fixed, &broken);
         CHECK(preview.Reload());
         preview.Update(.2f);
@@ -136,4 +155,35 @@ void CheckDesignerRuntime(toy::Application& app)
     actor.Update(.016f);
     CHECK(actor.GetBody().GetForward().x > .99f);
     CHECK(!rt::CharacterRegistry::ForProject(dir / "Other", master).behaviors.contains("StarRelay.Welcome"));
+}
+
+void CompareCourier(toy::Application& app, const toy::InputState& input)
+{
+    using namespace character_designer;
+    CHECK(input.Pressed(toy::Button::A) && input.Pressed(toy::Button::Y));
+    Project game{"Game/StarRelay"};
+    BehaviorIndex index;
+    index.Refresh(game);
+    auto& graph = index.definitions.at("Courier");
+    auto& toby = index.characters.at("Toby");
+    for (auto language : {"C++", "Lua"})
+    {
+        graph.states.front().implementation = language;
+        RuntimePreview view(app, game, toby, graph, index.characters.at("Master"), Vector3(5,0,0));
+        view.ProcessInput(input);
+        CHECK(!view.Body().IsGrounded() && view.Body().GetVerticalVelocity() == 0);
+        CHECK(view.lastAction.find("StarRelay.Magnet  /  Rejected") != std::string::npos);
+        CHECK(view.lastAction.find("StarRelay.Pulse") != std::string::npos);
+        auto registry = rt::CharacterRegistry::ForProject(game.game, toby);
+        int count = 0;
+        registry.services.emplace("StarRelay.Pulse", [&](auto&, const auto&) { return ++count == 1; });
+        using Result = rt::ActionResult;
+        std::vector<std::pair<std::string, Result>> actual;
+        registry.onResult = [&](auto id, auto result) { actual.emplace_back(id, result); };
+        rt::CharacterRuntime actor(&app, toby, {}, nullptr, registry, &graph);
+        actor.ProcessInput(input);
+        const decltype(actual) expected{{"ToyKit.Move", Result::Started}, {"ToyKit.Jump", Result::Rejected},
+                                        {"StarRelay.Magnet", Result::Started}};
+        CHECK(actual == expected && count == 1);
+    }
 }

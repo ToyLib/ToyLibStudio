@@ -15,6 +15,7 @@ class LuaStateBehavior final : public Behavior
     std::filesystem::path file;
     std::string label;
     bool failed = false;
+    std::string diagnostic;
     BehaviorContext* context = nullptr;
     const InputState* input = nullptr;
     lua_Integer generation = 0;
@@ -36,8 +37,10 @@ class LuaStateBehavior final : public Behavior
         const char* id = luaL_checkstring(L, 2);
         auto in = lua_isnoneornil(L, 3) ? nullptr : Get(L, 3, InputType).input;
         ActionResult result{};
+        bool failed = false;
         try { result = self.context->Request(id, in); }
-        catch (const std::exception&) { return luaL_error(L, "Action failed"); }
+        catch (const std::exception&) { failed = true; }
+        if (failed) return luaL_error(L, "Action failed");
         lua_pushstring(L, result == ActionResult::Started ? "Started" :
                           result == ActionResult::Unavailable ? "Unavailable" : "Rejected");
         return 1;
@@ -116,8 +119,11 @@ class LuaStateBehavior final : public Behavior
         failed = !engine.Run(L, hook >= 4 ? 3 : 2);
         context = nullptr;
         input = nullptr;
-        if (failed) std::fprintf(stderr, "%s %s %s: %s\n", label.c_str(), file.string().c_str(),
-                                 hooks[hook], engine.LastError().c_str());
+        if (failed)
+        {
+            diagnostic = label + " " + file.string() + " " + hooks[hook] + ": " + engine.LastError();
+            std::fprintf(stderr, "%s\n", diagnostic.c_str());
+        }
     }
 public:
     LuaStateBehavior(std::filesystem::path path, std::string name) : file(std::move(path)), label(std::move(name)) {}
@@ -145,9 +151,10 @@ public:
         Register(L, InputType, inputs);
         return {};
     }
+    std::string Diagnostic() const override { return diagnostic; }
     void Lifecycle(BehaviorContext& ctx, Phase phase) override
     {
-        if (phase == Phase::Enter) failed = false;
+        if (phase == Phase::Enter) { failed = false; diagnostic.clear(); }
         Invoke(ctx, int(phase));
     }
     void Input(BehaviorContext& ctx, const InputState& state) override { Invoke(ctx, 4, &state); }

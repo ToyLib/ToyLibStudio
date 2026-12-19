@@ -100,7 +100,7 @@ void CharacterRegistry::Standard(const character::CharacterData& data)
             return true;
         }, true, true});
         RegisterAction({"ToyKit.Jump", "ジャンプする", [motions](Character& actor, const ActionRequest&) {
-            if (actor.GetVerticalVelocity() != 0.f || actor.IsPlayingAnimationOnce()) return false;
+            if (!actor.IsGrounded() || actor.GetVerticalVelocity() != 0.f || actor.IsPlayingAnimationOnce()) return false;
             actor.Jump();
             actor.PlayAnimation(motions.jump);
             return true;
@@ -217,8 +217,7 @@ void CharacterRuntime::ReloadScripts(const CharacterRegistry& registry, const St
     std::map<std::string, std::unique_ptr<Behavior>> prepared;
     for (const auto& row : definition.states)
     {
-        const auto& spec = registry.behaviors.at(row.behavior);
-        if (spec.script.empty()) continue;
+        if (row.implementation != "Lua") continue;
         auto next = registry.Create(row, actorId);
         if (!next) throw std::runtime_error(row.id + ": cannot create " + row.behavior);
         if (auto error = next->PrepareEnter(); !error.empty()) throw std::runtime_error(row.id + ": " + error);

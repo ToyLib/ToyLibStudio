@@ -108,8 +108,20 @@ void CharacterRegistry::LoadScripts(const std::filesystem::path& root)
             throw std::invalid_argument("Duplicate behavior spec " + id);
         if (fresh)
         {
+            if (!json.contains("requiredActions"))
+            {
+                if (!catalogStatus.empty() && !offline)
+                {
+                    behaviors.erase(it);
+                    continue;
+                }
+                throw std::invalid_argument("Missing Behavior spec " + id);
+            }
             json.at("requiredActions").get_to(spec.requiredActions);
             spec.defaults = json.value("defaults", character::BehaviorArgs{});
+            for (auto& [key, value] : spec.defaults)
+                if (key.empty() || !std::isfinite(value) || value < 0)
+                    throw std::invalid_argument("Invalid default " + id + "." + key);
         }
         spec.script = script;
     }

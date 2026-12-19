@@ -3,8 +3,8 @@
   "id": "Receptionist",
   "initial": "Waiting",
   "states": [
-    { "id": "Waiting", "behavior": "ToyKit.Idle" },
-    { "id": "Greeting", "behavior": "StarRelay.Welcome" }
+    { "id": "Waiting", "behavior": "ToyKit.Idle", "implementation": "C++" },
+    { "id": "Greeting", "behavior": "StarRelay.Welcome", "implementation": "Lua" }
   ],
   "transitions": [
     { "from": "Waiting", "to": "Greeting", "condition": "StarRelay.InDeliveryRange" },

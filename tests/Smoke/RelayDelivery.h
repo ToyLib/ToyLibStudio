@@ -13,6 +13,7 @@ inline void CheckRelayDelivery(toy::Application& app)
     CHECK(master && master->stateGraph == "Receptionist");
     runtime::CharacterRegistry registry;
     RegisterDelivery(registry, assets);
+    registry.LoadScripts(assets);
     // The definition is shared. Reject an incompatible character before entering Waiting.
     auto invalid = *master;
     std::erase(invalid.actions, "ToyKit.FaceTarget");
