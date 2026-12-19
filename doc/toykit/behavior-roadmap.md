@@ -263,3 +263,7 @@ Character Designer 内で Behavior Designer に切り替える。ゲーム選択
 - **16 性能**　Phase 12 と同じ配置に加え、多数戦闘と再出現を測る。CPU 更新、描画、メモリを比較し、計測で効果が見込める箇所を最適化する。
 
 関連資料は [Phase 8 設計と実装](agent-state-design.md)、[Character Designer の操作](designers/character.md)、[Lua API 登録](lua-behavior.md) を参照。
+
+## Phase 14.6
+
+[Behavior Designer の独立ウィンドウ（案 A）](behavior-window.md)
