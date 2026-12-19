@@ -270,9 +270,11 @@ Json Encode(const CharacterData& c)
     {
         data["version"] = RuntimeVersion;
         data["stateGraph"] = c.stateGraph;
-        data["actions"] = c.actions;
         for (const auto* key : {"behavior", "chase", "wanderRadius"}) data.erase(key);
-        if (std::ranges::find(c.actions, "ToyKit.Flee") == c.actions.end()) data.erase("flee");
+        const auto defaults = MakeDefaultFleeDesc();
+        if (std::ranges::all_of(FleeParameters, [&](const auto& p) {
+                return b.flee.*p.member == defaults.*p.member;
+            })) data.erase("flee");
     }
     return data;
 }
@@ -368,10 +370,7 @@ CharacterData Decode(const Json& data)
     {
         c.stateGraph = behavior.get<std::string>();
         if (!ValidId(c.stateGraph)) throw std::runtime_error("Invalid behavior ID");
-        data.at("actions").get_to(c.actions);
-        std::unordered_set<std::string> seen;
-        for (const auto& id : c.actions)
-            if (id.empty() || !seen.insert(id).second) throw std::runtime_error("Invalid or duplicate action " + id);
+        // Older v12 files may contain an obsolete actions list. Only the graph defines it now.
     }
     else if (version == MachineVersion)
     {

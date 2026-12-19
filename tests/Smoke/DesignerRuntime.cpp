@@ -28,7 +28,6 @@ void CheckDesignerRuntime(toy::Application& app)
         // Exercise the native-only path with no scripts, manifests or preset directory.
         const int before = toy::kit::LuaEngine::LiveStates();
         auto data = master;
-        data.actions = {"ToyKit.Idle", "ToyKit.Patrol"};
         auto offline = dir / "NativeOnly";
         fs::create_directories(offline / "Studio/Generated");
         std::ofstream(offline / "Studio/Generated/CharacterAPI.json") <<
@@ -45,6 +44,8 @@ void CheckDesignerRuntime(toy::Application& app)
         rt::CharacterRuntime actor(&app, data, {}, nullptr, native, &graph);
         for (int i = 0; i < 6; ++i) actor.Update(.05f);
         CHECK(actor.Machine().Current() == "Route" && visits > 0);
+        CHECK(actor.Actions().actions.contains("ToyKit.Idle"));
+        CHECK(!actor.Actions().actions.contains("ToyKit.FaceTarget"));
         CHECK(toy::kit::LuaEngine::LiveStates() == before);
     }
     {
@@ -72,7 +73,6 @@ void CheckDesignerRuntime(toy::Application& app)
             return M
         )", nullptr);
         auto data = master;
-        data.actions.push_back("Test.Cast");
         action_tests::Counters counts;
         auto registry = rt::CharacterRegistry::ForProject(game.game, data);
         registry.RegisterAction(action_tests::Spell(counts));
@@ -81,6 +81,10 @@ void CheckDesignerRuntime(toy::Application& app)
         rt::CharacterRuntime caster(&app, data, {}, nullptr, registry, &graph);
         for (int i = 0; i < 3; ++i) caster.Update(.25f);
         CHECK(caster.GetBehavior()->Diagnostic().empty());
+        registry.behaviors.at("Test.Caster").requiredActions.push_back("ToyKit.Idle");
+        try { caster.ReloadScripts(registry, graph); CHECK(false); }
+        catch (const std::runtime_error& e) { CHECK(std::string(e.what()).find("Stop and Play") != std::string::npos); }
+        CHECK(caster.Actions().actions.size() == 1);
         CHECK(counts.shots == 1 && counts.ends == 2);
     }
     const auto toby = index.characters.at("Toby");
@@ -237,7 +241,6 @@ void CheckDesignerRuntime(toy::Application& app)
         registry.RegisterAction({"Test.Probe", "probe", [&](auto&, const auto&) { ++calls; return true; }});
         registry.behaviors["Test.State"] = {{"Test.Probe"}, {}, probe};
         auto data = master;
-        data.actions.push_back("Test.Probe");
         rt::StateGraph graph{data.stateGraph, "Test", {{"Test", "Test.State", {}, {}, "Lua"}}, {}};
         rt::CharacterRuntime a(&app, data, {}, nullptr, registry, &graph);
         rt::CharacterRuntime b(&app, data, {}, nullptr, registry, &graph);

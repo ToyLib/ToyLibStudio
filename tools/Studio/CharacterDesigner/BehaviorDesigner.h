@@ -145,14 +145,10 @@ class BehaviorDesigner
         }
     }
 
-    void Parameters(const rt::CharacterRegistry::BehaviorSpec& spec, const CharacterData& actor)
+    void Parameters(const rt::CharacterRegistry::BehaviorSpec& spec)
     {
         if (!spec.description.empty()) ImGui::TextWrapped("%s", spec.description.c_str());
         if (spec.catalogOnly && kind == Kind::Native) ImGui::TextWrapped("ゲーム未リンク。設定のみ編集できます。");
-        if (kind != Kind::Lua)
-            for (const auto& action : spec.requiredActions)
-                if (std::ranges::find(actor.actions, action) == actor.actions.end())
-                    ImGui::BulletText("%s  /  未装備", action.c_str());
         auto& values = draft.states[selected].parameters;
         for (const auto& [key, initial] : spec.defaults)
         {
@@ -220,8 +216,7 @@ class BehaviorDesigner
                     ImGui::TextUnformatted(id.c_str());
                     if (!spec.description.empty()) ImGui::TextUnformatted(spec.description.c_str());
                     for (const auto& action : spec.requiredActions)
-                        if (std::ranges::find(actor.actions, action) == actor.actions.end())
-                            ImGui::BulletText("未装備  %s", action.c_str());
+                        ImGui::BulletText("%s", action.c_str());
                     ImGui::EndTooltip();
                 }
             }
@@ -232,7 +227,7 @@ class BehaviorDesigner
         const auto& spec = current->second;
         if (kind != (spec.preset ? Kind::Preset : row.implementation == "C++" ? Kind::Native : Kind::Lua)) return;
 
-        Parameters(spec, actor);
+        Parameters(spec);
         if (spec.preset && !spec.script.empty() && ImGui::CollapsingHeader("Preset options"))
         {
             if (copyName.empty() && ValidId(actor.id))
@@ -339,13 +334,13 @@ class BehaviorDesigner
         for (const auto& [id, action] : registry.actions)
         {
             if (id.find(filter) == std::string::npos && action.description.find(filter) == std::string::npos) continue;
-            const bool equipped = std::ranges::find(actor.actions, id) != actor.actions.end();
+            const bool restricted = action.playerOnly && actor.role != toy::kit::character::CharacterRole::Player;
             const bool declared = current != registry.behaviors.end() &&
                 std::ranges::find(current->second.requiredActions, id) != current->second.requiredActions.end();
             ImGui::PushID(id.c_str());
             ImGui::SeparatorText(id.c_str());
-            ImGui::Text("%s   %s   %s", action.description.c_str(), equipped ? "装備済" : "未装備",
-                        declared ? "宣言済" : "未宣言");
+            ImGui::Text("%s   %s   %s", action.description.c_str(), restricted ? "Player 専用" : "",
+                        declared ? "この State で使用" : "");
             ImGui::TextDisabled("%s   Priority %d", action.Ongoing() ? "Ongoing" : "Instant", action.policy.priority);
             for (const auto& channel : action.policy.channels) ImGui::BulletText("%s", channel.c_str());
             if (action.Ongoing())
@@ -435,18 +430,18 @@ class BehaviorDesigner
             ImGui::TextWrapped("L%d  動的な Action の候補は -- @action ID で指定してください。", line);
         if (!usage.ids.empty())
         {
-            bool missing = false;
-            for (const auto& id : usage.ids)
-                if (!registry.actions.contains(id) || std::ranges::find(character.actions, id) == character.actions.end())
-                    missing = true;
+            const auto issue = [&](const std::string& id) -> const char* {
+                auto it = registry.actions.find(id);
+                if (it == registry.actions.end()) return "  未登録";
+                if (it->second.playerOnly && character.role != toy::kit::character::CharacterRole::Player)
+                    return "  Player 専用";
+                return "";
+            };
+            const bool missing = std::ranges::any_of(usage.ids, [&](const auto& id) { return *issue(id) != 0; });
             if (ImGui::TreeNode("Used actions", "Actions (%zu)%s", usage.ids.size(), missing ? "  /  要確認" : ""))
             {
                 for (const auto& id : usage.ids)
-                {
-                    const bool equipped = std::ranges::find(character.actions, id) != character.actions.end();
-                    ImGui::BulletText("%s%s", id.c_str(), !registry.actions.contains(id) ? "  未登録" :
-                                      !equipped ? "  未装備" : "");
-                }
+                    ImGui::BulletText("%s%s", id.c_str(), issue(id));
                 ImGui::TreePop();
             }
         }

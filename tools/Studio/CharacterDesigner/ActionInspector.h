@@ -37,18 +37,18 @@ struct ActionLab
     void Install(CharacterData& data, rt::CharacterRegistry& registry, rt::StateGraph& graph)
     {
         enabled = true;
-        data.actions.clear();
+        std::vector<std::string> required;
         auto add = [&](std::string id, std::string slot, float duration, int priority) {
             rt::ActionSpec spec{id, "Preview timer", {}};
             spec.policy = {{slot}, priority, true, false, false, duration};
             spec.create = [duration] { return std::make_unique<Timer>(duration); };
             registry.RegisterAction(std::move(spec));
-            data.actions.push_back(id);
+            required.push_back(id);
         };
         add("Preview.Cast", "UpperBody", 4, 0);
         add("Preview.Slash", "UpperBody", 2, 1);
         add("Preview.Stride", "Movement", 4, 0);
-        registry.behaviors["Preview.Driver"] = {data.actions, [this](const auto&) {
+        registry.behaviors["Preview.Driver"] = {std::move(required), [this](const auto&) {
             return std::make_unique<Driver>(*this);
         }};
         graph = {data.stateGraph, "Lab", {{"Lab", "Preview.Driver", {}, {}}}, {}};

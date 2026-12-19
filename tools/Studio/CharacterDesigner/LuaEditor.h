@@ -61,9 +61,9 @@ public:
             for (const auto& [id, spec] : registry.actions)
             {
                 if (!id.starts_with(prefix) || (id == value && lit.closed)) continue;
-                bool equipped = std::ranges::find(actor.actions,id) != actor.actions.end();
+                bool restricted = spec.playerOnly && actor.role != toy::kit::character::CharacterRole::Player;
                 auto label = id + (spec.requiresInput ? "  + input" : "") + "   " + spec.description +
-                             (equipped ? "" : "  未装備");
+                             (restricted ? "  Player 専用" : "");
                 if (ImGui::Selectable(label.c_str()))
                 {
                     auto replacement = lit.Complete(text, spec);

@@ -330,7 +330,6 @@ struct CharacterDesigner::Workspace
             next.role = toy::kit::character::CharacterRole::NPC;
             next.hasCombat = false;
             next.stateGraph = "Idle";
-            next.actions = {"ToyKit.Idle"};
         }
         bool removedRoot = false;
         if (!newModel && !next.appearance.rootBone.empty())
@@ -1029,38 +1028,37 @@ struct CharacterDesigner::Workspace
         if (!index.definitions.contains(c.stateGraph)) { ImGui::TextWrapped("Missing: %s", c.stateGraph.c_str()); return; }
         const auto& d = index.definitions.at(c.stateGraph);
         if (ImGui::Button("Open Behavior Designer")) OpenBehavior();
+        const auto users = registry.CollectActionUsers(d);
+        if (users.contains("ToyKit.Flee")) parameters::Flee(c.behavior);
         ImGui::SeparatorText("Actions");
+        if (designer.Dirty()) ImGui::TextDisabled("保存済みの行動を表示しています。");
         if (registry.offline) ImGui::TextWrapped("ゲーム未リンクのため Action Lab と単体試行は利用できません。");
         ImGui::BeginDisabled(behaviorScreen || registry.offline);
         if (ImGui::Button("Action Lab")) StartRuntime(c, d, {}, true);
         ImGui::EndDisabled();
         ImGui::SameLine();
         ImGui::TextDisabled("継続・競合の単体テスト");
-        std::set<std::string> names(c.actions.begin(), c.actions.end());
-        for (const auto& [id, spec] : registry.actions)
-            if (!spec.playerOnly || c.role == toy::kit::character::CharacterRole::Player) names.insert(id);
-        for (const auto& id : names)
+        for (const auto& [id, states] : users)
         {
             ImGui::PushID(id.c_str());
-            bool enabled = std::ranges::find(c.actions, id) != c.actions.end();
-            if (ImGui::Checkbox(id.c_str(), &enabled))
-            {
-                if (enabled) c.actions.push_back(id);
-                else std::erase(c.actions, id);
-            }
-            ImGui::SameLine();
             const auto it = registry.actions.find(id);
-            const bool available = !registry.offline && it != registry.actions.end() && it->second.Executable();
-            ImGui::BeginDisabled(behaviorScreen || !enabled || !available);
+            const bool known = it != registry.actions.end();
+            const bool allowed = known && (!it->second.playerOnly || c.role == toy::kit::character::CharacterRole::Player);
+            const bool available = allowed && !registry.offline && it->second.Executable();
+            ImGui::BeginDisabled(behaviorScreen || !available);
             if (ImGui::SmallButton("Try")) StartRuntime(c, d, id);
             ImGui::EndDisabled();
-            if (it != registry.actions.end())
-            {
-                ImGui::SameLine();
-                ImGui::TextDisabled("%s", it->second.description.c_str());
-                if (!available) ImGui::TextWrapped("単体試行不可。必要な実装  %s",
+            ImGui::SameLine();
+            ImGui::TextUnformatted(id.c_str());
+            if (known && ImGui::IsItemHovered()) ImGui::SetTooltip("%s", it->second.description.c_str());
+            std::string list;
+            for (const auto& state : states) list += (list.empty() ? "" : ", ") + state;
+            ImGui::TextWrapped("  %s", list.c_str());
+            if (!known) ImGui::TextDisabled("未登録");
+            else if (!allowed) ImGui::TextDisabled("Player 専用");
+            else if (!available && !registry.offline)
+                ImGui::TextWrapped("単体試行不可。必要な実装  %s",
                     it->second.service.empty() ? id.c_str() : it->second.service.c_str());
-            }
             ImGui::PopID();
         }
         try { index.Validate(project, c, d); }
@@ -1073,8 +1071,6 @@ struct CharacterDesigner::Workspace
         {
             if (IsPlayer()) parameters::Player(character);
             if (character.hasCombat) parameters::Stats(character);
-            if (std::ranges::find(character.actions, "ToyKit.Flee") != character.actions.end())
-                parameters::Flee(character.behavior);
             const bool ally = character.role == toy::kit::character::CharacterRole::Companion;
             const auto registry = rt::CharacterRegistry::ForProject(project.game, character);
             if (ally)

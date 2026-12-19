@@ -252,7 +252,7 @@ void ProjectCharacterRoundTrip()
             if (original.at("version") == 12)
             {
                 CHECK(result.at("stateGraph") == original.at("stateGraph"));
-                CHECK(result.at("actions") == original.at("actions"));
+                CHECK(!result.contains("actions"));
                 CHECK(character_designer::CharacterCpp(c).find(c.stateGraph) != std::string::npos);
             }
         }

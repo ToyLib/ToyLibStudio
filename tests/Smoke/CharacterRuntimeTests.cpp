@@ -13,7 +13,12 @@ int main()
                                         (std::string(name) + ".json"));
         auto copy = ParseCharacter(CharacterJson(data));
         CHECK(!copy.stateGraph.empty() && copy.stateGraph == data.stateGraph);
-        CHECK(!copy.actions.empty() && copy.actions == data.actions);
+        auto legacy = CharacterJson(data);
+        legacy.insert(legacy.find('{') + 1, R"("actions":["Obsolete"],)");
+        CHECK(CharacterJson(ParseCharacter(legacy)) == CharacterJson(data));
+        CHECK(CharacterJson(copy).find("\"actions\"") == std::string::npos);
+        copy.behavior.flee.moveSpeed = 8.75f;
+        CHECK(ParseCharacter(CharacterJson(copy)).behavior.flee.moveSpeed == 8.75f);
     }
     AbilityResource magic{toy::kit::ResourcePool(25), {}};
     CHECK(!magic.TryUse(10, 2, [] { return false; }));

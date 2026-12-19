@@ -92,7 +92,6 @@ ctx:request("ToyKit." .. suffix)
     invalid(ninja);
     first.behavior = "ToyKit.Preset.Wander";
     auto walker = ninja;
-    walker.actions.push_back("ToyKit.WalkToOffset");
     first.parameters = {{"waitMin", 3}};
     invalid(walker);
     first.parameters = {{"radius", 101}};

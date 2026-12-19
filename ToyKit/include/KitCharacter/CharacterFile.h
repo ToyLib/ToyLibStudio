@@ -88,7 +88,6 @@ struct CharacterData
     int damage { 10 };
     BehaviorData behavior;
     std::string stateGraph;
-    std::vector<std::string> actions;
     CharacterMotions motions;
     Appearance appearance;
     CharacterRole role { CharacterRole::None };

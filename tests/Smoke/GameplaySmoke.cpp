@@ -455,7 +455,6 @@ void CheckRuntimeNPC(toy::Application& app)
         draft.states.front().parameters = {{"radius", 2}, {"waitMin", 0}, {"waitMax", 0},
                                            {"walkMin", 1}, {"walkMax", 1}};
         auto walker = master;
-        walker.actions.push_back("ToyKit.WalkToOffset");
         rt::CharacterRuntime wander(&app, walker, {}, &player, registry, &draft);
         for (int i = 0; i < 10; ++i) wander.Update(.1f);
         CHECK(GetDistanceXZ(wander.GetBody(), Vector3::Zero) > 1.5f);
@@ -483,7 +482,6 @@ void CheckLuaNPC(toy::Application& app)
     auto npc = ReadCharacter("Game/OniTaiji/Studio/Characters/Master.json");
     auto target = CreateNPC(npc, Routine::Idle, &app, Vector3(0, 0, 10), nullptr);
     npc.stateGraph.clear(); // Explicit legacy LuaBehavior fixture.
-    npc.actions.clear();
     npc.behavior.standard.routine = Routine::Lua;
     npc.behavior.script = "Scripts/ShyNPC.lua";
     auto agent = CreateNPC(ParseCharacter(CharacterJson(npc)), &app, Vector3::Zero, &target->GetBody());

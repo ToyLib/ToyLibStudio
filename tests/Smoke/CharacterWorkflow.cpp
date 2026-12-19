@@ -49,7 +49,6 @@ void CheckSavedBehavior(toy::Application& app, const Project& project, bool writ
     {
         auto data = Open(project, "Master");
         data.id = name;
-        data.actions = {"ToyKit.Idle", "ToyKit.WalkToOffset"};
         auto registry = rt::CharacterRegistry::ForProject(project.game, data);
         BehaviorDraft edits;
         auto id = edits.Copy(project, "TrialPreset_Move", registry, "ToyKit.Preset.Wander");
@@ -92,7 +91,6 @@ void SaveCopies()
     auto legacy = Open(oni, "Ninja");
     legacy.id = "TrialFollower";
     legacy.stateGraph.clear();
-    legacy.actions.clear();
     legacy.behavior.machine.reset();
     legacy.behavior.standard = {Routine::Idle, CombatTrigger::OnSight};
     SaveCharacter(oni.Characters(), legacy, false, assets);
@@ -100,7 +98,6 @@ void SaveCopies()
 
     auto npc = Open(oni, "Noriko");
     npc.stateGraph.clear(); // Exercise legacy script editing on a separate fixture.
-    npc.actions.clear();
     npc.behavior.standard.routine = Routine::Flee;
     npc.id = "TrialGuide";
     npc.name = "Trial guide";

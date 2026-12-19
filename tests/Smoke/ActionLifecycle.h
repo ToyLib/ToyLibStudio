@@ -132,7 +132,6 @@ inline void CheckStates(toy::Application& app, character::CharacterData data,
                         const std::filesystem::path& assets, const std::string& language)
 {
     data.hp = 10;
-    data.actions = {"Test.Cast","ToyKit.Idle"};
     Counters counts;
     rt::CharacterRegistry registry;
     registry.assets = assets;
@@ -228,8 +227,7 @@ inline void CheckCombo(toy::Application& app, character::CharacterData data,
     registry.RegisterAction(attack);
     std::vector<rt::ActionResult> results;
     registry.onResult = [&](const auto&, auto result, const char*) { results.push_back(result); };
-    data.actions = {"Test.Cast","Test.Stride","Test.Slash"};
-    registry.behaviors["Test.Combat"] = {data.actions, [](const auto&) {
+    registry.behaviors["Test.Combat"] = {{"Test.Cast","Test.Stride","Test.Slash"}, [](const auto&) {
         return std::make_unique<Combat>();
     }, "Scripts/Combo.lua"};
     rt::StateGraph graph{data.stateGraph, "Battle", {{"Battle","Test.Combat",{}, {},language}}, {}};
