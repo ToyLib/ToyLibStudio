@@ -132,6 +132,16 @@ int main()
     auto catalog = rt::CharacterRegistry::ForProject(offline, master);
     CHECK(catalog.offline && !catalog.actions.at("StarRelay.Magnet").handler);
     CHECK(catalog.behaviors.contains("StarRelay.Welcome"));
+    auto probe = d;
+    probe.states[1].implementation = "C++";
+    CHECK(catalog.UnlinkedDependency(master, probe).find("Behavior StarRelay.Welcome") != std::string::npos);
+    probe.states.resize(1);
+    CHECK(catalog.UnlinkedDependency(master, probe).find("Condition StarRelay.InDeliveryRange") != std::string::npos);
+    probe.transitions.clear();
+    CHECK(catalog.UnlinkedDependency(master, probe).empty());
+    auto equipped = master;
+    equipped.actions.push_back("StarRelay.Magnet");
+    CHECK(catalog.UnlinkedDependency(equipped, probe).find("Action StarRelay.Magnet") != std::string::npos);
     std::ofstream(api) << rt::CharacterRegistry::Catalog("StarRelay").Metadata("Other");
     auto foreign = rt::CharacterRegistry::ForProject(offline, master);
     CHECK(!foreign.actions.contains("StarRelay.Magnet") && !foreign.catalogStatus.empty());

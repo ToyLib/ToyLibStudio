@@ -304,6 +304,8 @@ struct CharacterRegistry
     std::unique_ptr<Behavior> Create(const character::StateDefinition& row, const std::string& actor) const;
     void Standard(const character::CharacterData& data);
     void CombatActions(const character::CharacterData& data);
+    // Empty when the graph needs no implementation from an unlinked game.
+    std::string UnlinkedDependency(const character::CharacterData& data, const StateGraph& definition) const;
     void Validate(const character::CharacterData& data, const StateGraph& definition) const;
     std::map<std::string, BehaviorSpec> behaviors;
     std::map<std::string, Condition> conditions;

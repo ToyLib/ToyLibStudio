@@ -166,7 +166,6 @@ CharacterRuntime::CharacterRuntime(Application* app, const character::CharacterD
                                                                  : character::MakeNPCDesc(data)),
       context{body, target ? target->GetTargetHandle() : TargetHandle{}, controller}
 {
-    if (registry.offline) throw std::invalid_argument("Game implementation not linked");
     actorId = data.id;
     body.OnDamaged().Connect([this](const DamageEvent& e) {
         controller.Damaged(body, e.remainingHp == 0);
@@ -195,6 +194,8 @@ CharacterRuntime::CharacterRuntime(Application* app, const character::CharacterD
         if (!draft) loaded = ReadDefinition(path);
         const auto& definition = draft ? *draft : loaded;
         registry.Validate(data, definition);
+        if (auto reason = registry.UnlinkedDependency(data, definition); !reason.empty())
+            throw std::invalid_argument(reason);
         if (registry.bind) resident = registry.bind(registry, app, body, data);
         for (const auto& id : data.actions)
         {

@@ -98,7 +98,7 @@ CharacterRegistry CharacterRegistry::ForProject(const std::filesystem::path& gam
                     }
                 }
                 for (const auto& id : json.at("conditions")) copy.conditions.emplace(id.get<std::string>(), Condition{});
-                copy.catalogStatus = "生成時の API 一覧を参照中。ゲーム未リンクのため編集のみ";
+                copy.catalogStatus = "生成済み API を参照中。ゲーム固有の C++ 実装は未リンクです。";
                 registry = std::move(copy);
             }
         }
@@ -202,6 +202,30 @@ std::unique_ptr<Behavior> CharacterRegistry::Create(const character::StateDefini
     auto args = spec.defaults;
     for (const auto& [key, value] : row.parameters) args[key] = value;
     return spec.create(args);
+}
+
+std::string CharacterRegistry::UnlinkedDependency(const character::CharacterData& data, const StateGraph& d) const
+{
+    if (!offline) return {};
+    const auto reason = [](const std::string& item) {
+        return "プレビュー不可  " + item + " の C++ 実装が未リンクです。ゲームをリンクしたビルドで確認してください。";
+    };
+    for (const auto& row : d.states)
+    {
+        auto it = behaviors.find(row.behavior);
+        if (row.implementation == "C++" && it != behaviors.end() && it->second.catalogOnly)
+            return reason(row.id + " / Behavior " + row.behavior);
+    }
+    for (const auto& rule : d.transitions)
+    {
+        auto it = conditions.find(rule.condition);
+        if (it != conditions.end() && !it->second) return reason(rule.from + " / Condition " + rule.condition);
+    }
+    // Every equipped action is bound when constructing the runtime, even if its state is inactive.
+    for (const auto& id : data.actions)
+        if (!id.starts_with("ToyKit.") && actions.contains(id) && !actions.at(id).Executable())
+            return reason("Action " + id);
+    return {};
 }
 
 void CharacterRegistry::Validate(const character::CharacterData& data, const StateGraph& d) const

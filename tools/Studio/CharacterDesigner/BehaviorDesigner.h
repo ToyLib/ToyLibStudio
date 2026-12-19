@@ -524,15 +524,18 @@ public:
         edits.Apply(registry);
         std::vector<std::string> ids{"Current"};
         for (const auto& [id,c] : index.characters) ids.push_back(id);
-        if (testID.empty()) testID = "Current";
+        if (!index.characters.contains(testID)) testID = "Current";
         Choose("Test as", testID, ids);
         if (!registry.catalogStatus.empty()) ImGui::TextWrapped("%s", registry.catalogStatus.c_str());
-        ImGui::BeginDisabled(registry.offline);
+        const auto& testActor = testID == "Current" ? character : index.characters.at(testID);
+        const auto blocked = registry.UnlinkedDependency(testActor, draft);
+        if (!blocked.empty()) ImGui::TextWrapped("%s", blocked.c_str());
+        ImGui::BeginDisabled(!blocked.empty());
         bool test = ImGui::Button("Test draft");
         ImGui::EndDisabled();
         if (test)
         {
-            auto c = testID == "Current" ? character : index.characters.at(testID);
+            auto c = testActor;
             c.stateGraph = draft.id;
             preview(c, draft);
         }

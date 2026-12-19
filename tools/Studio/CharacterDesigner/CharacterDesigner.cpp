@@ -974,6 +974,7 @@ struct CharacterDesigner::Workspace
         const auto& d = index.definitions.at(c.stateGraph);
         if (ImGui::Button("Open Behavior Designer")) OpenBehavior();
         ImGui::SeparatorText("Actions");
+        if (registry.offline) ImGui::TextWrapped("ゲーム未リンクのため Action Lab と単体試行は利用できません。");
         ImGui::BeginDisabled(registry.offline);
         if (ImGui::Button("Action Lab")) StartRuntime(c, d, {}, true);
         ImGui::EndDisabled();
@@ -1522,8 +1523,21 @@ struct CharacterDesigner::Workspace
             {
                 if (ImGui::Button(designer.Dirty() ? "Behavior Designer *" : "Behavior Designer")) OpenBehavior();
                 ImGui::SameLine();
-                if (ImGui::Button("Test Character") && !newIdle && index.definitions.contains(character.stateGraph))
-                    StartRuntime(character, index.definitions.at(character.stateGraph));
+                std::string blocked;
+                if (newIdle || !index.definitions.contains(character.stateGraph)) blocked = "保存済みグラフを選択してください。";
+                else
+                {
+                    try
+                    {
+                        const auto registry = rt::CharacterRegistry::ForProject(project.game, character);
+                        blocked = registry.UnlinkedDependency(character, index.definitions.at(character.stateGraph));
+                    }
+                    catch (const std::exception& e) { blocked = e.what(); }
+                }
+                ImGui::BeginDisabled(!blocked.empty());
+                if (ImGui::Button("Test Character")) StartRuntime(character, index.definitions.at(character.stateGraph));
+                ImGui::EndDisabled();
+                if (!blocked.empty()) ImGui::TextWrapped("%s", blocked.c_str());
                 for (const auto& issue : index.issues) ImGui::TextWrapped("%s", issue.c_str());
             }
             else

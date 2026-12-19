@@ -5,6 +5,7 @@
 #include "CharacterDesigner/RuntimePreview.h"
 #include "CharacterDesigner/BehaviorDesigner.h"
 #include <chrono>
+#include <fstream>
 
 void CheckDesignerRuntime(toy::Application& app)
 {
@@ -28,7 +29,12 @@ void CheckDesignerRuntime(toy::Application& app)
         const int before = toy::kit::LuaEngine::LiveStates();
         auto data = master;
         data.actions = {"ToyKit.Idle", "ToyKit.Patrol"};
-        auto native = rt::CharacterRegistry::ForProject(dir / "NativeOnly", data);
+        auto offline = dir / "NativeOnly";
+        fs::create_directories(offline / "Studio/Generated");
+        std::ofstream(offline / "Studio/Generated/CharacterAPI.json") <<
+            rt::CharacterRegistry::Catalog("StarRelay").Metadata("NativeOnly");
+        auto native = rt::CharacterRegistry::ForProject(offline, data);
+        CHECK(native.offline && native.behaviors.at("StarRelay.Welcome").catalogOnly);
         CHECK(native.behaviors.at("ToyKit.Patrol").preset);
         CHECK(native.behaviors.at("ToyKit.Idle").preset && native.behaviors.at("ToyKit.Inactive").preset);
         int visits = 0;
