@@ -1,5 +1,6 @@
 #pragma once
 #include "Project.h"
+#include "StateGraphView.h"
 #include "PreviewPlayback.h"
 #include "Camera/CameraManager.h"
 
@@ -12,7 +13,7 @@ class RuntimePreview final : public PreviewPlayback
     toy::CameraHandle previous;
     std::unique_ptr<toy::kit::Character> target;
     std::unique_ptr<rt::CharacterRuntime> actor;
-    std::string single;
+    std::string single, previousState;
     bool stepped = false, present = true;
     std::string selected, reloadStatus;
     rt::StateGraph definition;
@@ -94,6 +95,7 @@ public:
         actor->Update(dt);
         if (from != Machine().Current())
         {
+            previousState = from;
             if (history.size() == 12) history.erase(history.begin());
             history.push_back(from + " -> " + Machine().Current() + "  /  " + actor->Reason());
         }
@@ -158,6 +160,8 @@ public:
         if (hasScripts && ImGui::Button("Reload Lua")) Reload();
         if (!reloadStatus.empty()) ImGui::TextWrapped("%s", reloadStatus.c_str());
         if (!single.empty()) return;
+        if (ImGui::CollapsingHeader("Live State Graph"))
+            DrawGraph(definition, Machine().Current(), previousState, actor->Reason());
         ImGui::SeparatorText("Manual Transition");
         ImGui::TextDisabled("次の更新で一度だけ実行。グラフには保存されません。");
         ImGui::Combo("Operation", &operation, "Change\0Push\0Pop\0Reset\0");

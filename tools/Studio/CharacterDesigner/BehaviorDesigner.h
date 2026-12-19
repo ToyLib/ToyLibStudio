@@ -1,5 +1,6 @@
 #pragma once
 #include "Project.h"
+#include "StateGraphView.h"
 #include "LuaEditor.h"
 #include "KitScript/LuaBehavior.h"
 #include <algorithm>
@@ -29,13 +30,47 @@ class BehaviorDesigner
         ImGui::EndCombo();
     }
 
+    bool graphView = true;
+    std::string fromNode, linkCondition;
+    void Graph(const rt::CharacterRegistry& registry)
+    {
+        int clicked = DrawGraph(draft, draft.states[selected].id);
+        if (clicked >= 0)
+        {
+            selected = clicked;
+            stateID = draft.states[selected].id;
+        }
+        if (registry.conditions.empty() || draft.states.size() < 2) return;
+        if (fromNode.empty())
+        {
+            if (ImGui::Button("Connect from selected")) fromNode = draft.states[selected].id;
+            return;
+        }
+        std::vector<std::string> conditions;
+        for (const auto& [id, fn] : registry.conditions) conditions.push_back(id);
+        if (!registry.conditions.contains(linkCondition)) linkCondition = conditions.front();
+        ImGui::TextWrapped("%s からの遷移先ノードを選択", fromNode.c_str());
+        Choose("Condition", linkCondition, conditions);
+        ImGui::BeginDisabled(fromNode == draft.states[selected].id);
+        if (ImGui::Button("Connect"))
+        {
+            if (ConnectStates(draft, fromNode, draft.states[selected].id, linkCondition)) fromNode.clear();
+            else message = "同じ条件の遷移があります。Transitions で確認してください。";
+        }
+        ImGui::EndDisabled();
+        ImGui::SameLine();
+        if (ImGui::Button("Cancel link")) fromNode.clear();
+    }
+
     void States(const rt::CharacterRegistry& registry)
     {
         std::vector<std::string> ids, names;
         for (auto& s : draft.states) ids.push_back(s.id);
         for (const auto& [id, spec] : registry.behaviors) names.push_back(id);
         Choose("Initial", draft.initial, ids);
-        for (int i = 0; i < int(ids.size()); ++i)
+        if (ImGui::Checkbox("Graph view", &graphView)) fromNode.clear();
+        if (graphView) Graph(registry);
+        else for (int i = 0; i < int(ids.size()); ++i)
         {
             auto& s = draft.states[i];
             if (ImGui::Selectable((s.id + "    /    " + s.behavior).c_str(), i == selected))
@@ -44,6 +79,7 @@ class BehaviorDesigner
                 stateID = s.id;
             }
         }
+        ImGui::BeginDisabled(!fromNode.empty());
         ImGui::InputText("State ID", &stateID);
         ImGui::BeginDisabled(!ValidId(stateID) || std::ranges::find(ids, stateID) != ids.end());
         if (ImGui::Button("Add state"))
@@ -77,6 +113,7 @@ class BehaviorDesigner
         }
         ImGui::EndDisabled();
         if (referenced) ImGui::TextDisabled("削除するには初期状態と遷移の参照を外してください。");
+        ImGui::EndDisabled();
         auto& s = draft.states[selected];
         ImGui::SeparatorText(s.id.c_str());
         auto before = s.behavior;
@@ -242,6 +279,7 @@ public:
         saved = rt::DefinitionJson(d);
         selected = 0;
         stateID = d.states.front().id;
+        fromNode.clear();
         newID.clear();
         required.clear();
         luaName.clear();

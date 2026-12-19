@@ -22,6 +22,11 @@ void CheckDesignerRuntime(toy::Application& app)
     const auto d = index.definitions.at("Receptionist");
     const auto assets = game.game / "Assets";
     const std::string file = "Scripts/Welcome.lua";
+    auto linked = d;
+    linked.transitions.clear();
+    CHECK(ConnectStates(linked, "Waiting", "Greeting", d.transitions.front().condition));
+    CHECK(!ConnectStates(linked, "Waiting", "Greeting", d.transitions.front().condition));
+    CHECK(!ConnectStates(linked, "Waiting", "Waiting", "invalid"));
     auto original = ReadScript(assets, file);
     for (auto language : {"C++", "Lua"})
     {
