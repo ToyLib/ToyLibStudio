@@ -73,6 +73,25 @@ static void TestPlaybackBoundaries(toy::AssetManager& assets, const std::filesys
     player.Update(0.f);
     CHECK(player.GetNormalizedTime() == 0.f && pose[0].GetTranslation().z == 1.f);
 
+    toy::AnimationPlayer scrub(mesh);
+    const auto& sampled = scrub.Palette();
+    scrub.Pause();
+    scrub.Seek(3.f);
+    CHECK(scrub.IsPaused() && scrub.GetNormalizedTime() == 1.f && sampled[0].GetTranslation().z == 4.f);
+    scrub.Seek(1.f);
+    scrub.Update(1.f);
+    CHECK(scrub.GetNormalizedTime() == .5f && sampled[0].GetTranslation().z == 3.f);
+    scrub.Seek(-1.f);
+    CHECK(scrub.GetNormalizedTime() == 0.f && sampled[0].GetTranslation().z == 1.f);
+    scrub.PlayOnce(0, -1);
+    scrub.Seek(2.f);
+    CHECK(scrub.IsFinished());
+    scrub.Seek(.5f);
+    CHECK(!scrub.IsFinished() && scrub.GetNormalizedTime() == .25f);
+    scrub.Play(1);
+    scrub.Seek(1.f);
+    CHECK(scrub.GetNormalizedTime() == 0.f);
+
     toy::AnimationPlayer other(mesh);
     other.PlayOnce(0, 1, toy::AnimFlags::Trail);
     other.SetSpeed(.5f);

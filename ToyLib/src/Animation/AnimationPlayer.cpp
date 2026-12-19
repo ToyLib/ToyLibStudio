@@ -1,6 +1,7 @@
 #include "Animation/AnimationPlayer.h"
 #include "Asset/Geometry/Mesh.h"
 
+#include <algorithm>
 #include <cmath>     // std::fmod
 #include <utility>
 #include <limits>
@@ -58,6 +59,22 @@ int AnimationPlayer::Find(std::string_view name) const
     for (size_t i = 0; i < clips.size(); ++i)
         if (clips[i].mName == name) return static_cast<int>(i);
     return -1;
+}
+
+void AnimationPlayer::Seek(float seconds)
+{
+    if (!Valid(mState.clip) || !std::isfinite(seconds)) return;
+    const auto& clip = mMesh->GetAnimationClips()[mState.clip];
+    const float length = clip.mDurationSeconds;
+    mFade = {};
+    mState.time = std::clamp(seconds, 0.f, length);
+    mState.progress = length > 0.f ? mState.time / length : 0.f;
+    mState.finished = !mState.loop && mState.time >= length;
+    // ループ中でもスライダー右端では最終キーを評価する。巻き戻しは再生再開時に行う。
+    const auto& rig = mMesh->Rig();
+    AnimationSampler::SampleClip(rig, clip, mState.time, mFixedNode.empty() ? nullptr : &mFixedNode, mPose);
+    SkeletonEvaluator::Evaluate(rig, mPose, mPalette);
+    mRevision = mMesh->GetPoseRevision();
 }
 
 void AnimationPlayer::SetSpeed(float speed)

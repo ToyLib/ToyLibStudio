@@ -1,5 +1,6 @@
 #include "Entry.h"
 #include "Thumbnails.h"
+#include "CharacterDesigner/Project.h"
 #include "KitDeveloper/ImGuiSystem.h"
 #include "KitStudio/AssetLaunch.h"
 #include "Engine/Core/ApplicationEntry.h"
@@ -56,6 +57,7 @@ struct Application::Workspace
     std::future<std::string> dialog;
     Vector3 center{};
     float distance{}, yaw{}, pitch{};
+    std::vector<std::string> clipNames;
 
     explicit Workspace(Application& owner) : app(owner)
     {
@@ -86,6 +88,8 @@ struct Application::Workspace
         app.GetAudioSystem()->StopMusic(toy::MusicLayer::Preview);
         mesh->SetVisible(false);
         skin->SetVisible(false);
+        if (auto* player = skin->Animation()) player->Pause();
+        clipNames.clear();
         model = false;
     }
 
@@ -203,11 +207,14 @@ struct Application::Workspace
             else
             {
                 skin->SetMesh(asset);
-                auto* pose = skin->Animation();
-                const int idle = pose->Find("Idle");
-                if (idle >= 0) pose->Play(idle);
-                pose->Update(0.f);
-                pose->Pause();
+                auto* player = skin->Animation();
+                for (const auto& clip : asset->GetAnimationClips()) clipNames.push_back(clip.mName);
+                const int idle = character_designer::FindClip(clipNames, "Idle");
+                if (idle >= 0) player->Play(idle);
+                player->Update(0.f);
+                if (idle < 0) player->Pause();
+                for (size_t i = 0; i < clipNames.size(); ++i)
+                    clipNames[i] = std::to_string(i + 1) + "  " + (clipNames[i].empty() ? "Unnamed" : clipNames[i]);
                 skin->SetVisible(true);
             }
             model = true;
@@ -413,6 +420,77 @@ struct Application::Workspace
         }
     }
 
+    void AnimationControls()
+    {
+        auto& player = *skin->Animation();
+        const auto& clips = skin->GetMesh()->GetAnimationClips();
+        bool loop = player.IsLooping();
+        auto select = [&](int index, float seconds, bool paused) {
+            if (loop) player.Play(index);
+            else player.PlayOnce(index, -1);
+            player.Seek(seconds);
+            if (paused) player.Pause();
+            else player.Resume();
+        };
+
+        ImGui::BeginChild("Animation", {0,0}, ImGuiChildFlags_Borders);
+        ImGui::AlignTextToFramePadding();
+        ImGui::TextUnformatted("Animation");
+        ImGui::SameLine();
+        ImGui::SetNextItemWidth(std::max(100.f, ImGui::GetContentRegionAvail().x - 245.f));
+        if (ImGui::BeginCombo("##clip", clipNames[player.CurrentClip()].c_str()))
+        {
+            for (int i = 0; i < int(clipNames.size()); ++i)
+            {
+                const bool current = player.CurrentClip() == i;
+                if (ImGui::Selectable(clipNames[i].c_str(), current)) select(i, 0.f, false);
+                if (current) ImGui::SetItemDefaultFocus();
+            }
+            ImGui::EndCombo();
+        }
+        const int index = player.CurrentClip();
+        const float duration = clips[index].mDurationSeconds;
+        float time = duration * player.GetNormalizedTime();
+        ImGui::SameLine();
+        if (ImGui::Checkbox("Loop", &loop))
+            select(index, time, player.IsPaused() || player.IsFinished());
+        ImGui::SameLine();
+        float speed = player.Speed();
+        ImGui::SetNextItemWidth(-1);
+        if (ImGui::SliderFloat("##speed", &speed, .25f, 2.f, "Speed  %.2fx", ImGuiSliderFlags_AlwaysClamp))
+            player.SetSpeed(speed);
+
+        ImGui::BeginDisabled(duration <= 0.f);
+        const bool playing = !player.IsPaused() && !player.IsFinished();
+        if (ImGui::Button(playing ? "Pause" : "Play", {80,0}))
+        {
+            if (playing) player.Pause();
+            else
+            {
+                if (time >= duration) player.Seek(0.f);
+                player.Resume();
+            }
+        }
+        ImGui::SameLine();
+        if (ImGui::Button("Rewind"))
+        {
+            player.Pause();
+            player.Seek(0.f);
+            time = 0.f;
+        }
+        ImGui::SameLine();
+        ImGui::SetNextItemWidth(std::max(50.f, ImGui::GetContentRegionAvail().x - 155.f));
+        if (ImGui::SliderFloat("##time", &time, 0.f, duration, "", ImGuiSliderFlags_AlwaysClamp))
+        {
+            player.Pause();
+            player.Seek(time);
+        }
+        ImGui::SameLine();
+        ImGui::Text("%.2f / %.2f s", time, duration);
+        ImGui::EndDisabled();
+        ImGui::EndChild();
+    }
+
     void Preview()
     {
         if (ImGui::Button("Back to assets") || ImGui::IsKeyPressed(ImGuiKey_Escape))
@@ -431,7 +509,10 @@ struct Application::Workspace
             return;
         }
         ImGui::TextDisabled("Drag to orbit   /   Scroll to zoom");
-        ImGui::InvisibleButton("Orbit",ImGui::GetContentRegionAvail());
+        auto orbit = ImGui::GetContentRegionAvail();
+        if (!clipNames.empty())
+            orbit.y = std::max(1.f, orbit.y - 2 * ImGui::GetFrameHeightWithSpacing() - 2 * ImGui::GetStyle().WindowPadding.y - 4);
+        ImGui::InvisibleButton("Orbit",orbit);
         const auto& io = ImGui::GetIO();
         if (ImGui::IsItemActive())
         {
@@ -441,6 +522,7 @@ struct Application::Workspace
         if (ImGui::IsItemHovered()) distance = std::max(.05f,distance*std::pow(.86f,io.MouseWheel));
         Vector3 dir(std::sin(yaw)*std::cos(pitch),std::sin(pitch),std::cos(yaw)*std::cos(pitch));
         app.GetCameraManager()->SetManualView(Matrix4::CreateLookAt(center+dir*distance,center,Vector3::UnitY));
+        if (!clipNames.empty()) AnimationControls();
     }
 
     void Browse()

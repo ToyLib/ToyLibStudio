@@ -51,6 +51,8 @@ public:
         mFixedNode = std::move(node);
         mRevision = 0;
     }
+    // 再生・一時停止を維持し、現在のクリップを指定秒数の姿勢に切り替える。ブレンドは終了。
+    void Seek(float seconds);
     void SetSpeed(float speed);
     void Pause() { mPaused = true; }
     void Resume() { mPaused = false; }
