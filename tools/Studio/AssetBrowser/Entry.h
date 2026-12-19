@@ -16,6 +16,7 @@ private:
     struct Workspace;
     std::unique_ptr<Workspace> browser;
 };
-inline constexpr int ListPriority = 5;
+inline constexpr int ListPriority = 55;
+inline constexpr bool SeparatorBefore = true;
 inline constexpr char DisplayName[] = "Asset Browser";
 }

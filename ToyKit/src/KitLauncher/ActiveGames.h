@@ -6,6 +6,9 @@
 #include <filesystem>
 #include <fstream>
 #include <map>
+#include <optional>
+#include <sstream>
+#include <tuple>
 #include <set>
 #include <string>
 #include <vector>
@@ -18,6 +21,7 @@ struct ActiveGames
     std::filesystem::path file;
     std::map<std::string, bool> games;
 
+    std::vector<std::string> displayOrder;
     std::set<std::string> sandbox;
     std::string duplicate;
 
@@ -40,10 +44,36 @@ struct ActiveGames
         return false;
     }
 
+    // 未ビルドの作品も Entry.h の標準の整数宣言から表示順を取得する。
+    static std::optional<int> Priority(const std::filesystem::path& entry)
+    {
+        std::ifstream input(entry);
+        std::string line;
+        while (std::getline(input, line))
+        {
+            auto equalPos = line.find('=');
+            if (equalPos == std::string::npos) continue;
+            std::istringstream row(line.substr(0, equalPos));
+            std::string word;
+            if (!(row >> word)) continue;
+            if (word == "inline") row >> word;
+            if (word != "constexpr" || !(row >> word) || word != "int") continue;
+            if (!(row >> word) || word != "ListPriority") continue;
+            if (row >> word) continue;
+            std::istringstream literal(line.substr(equalPos + 1));
+            char end;
+            int value;
+            if (literal >> value >> end && end == ';') return value;
+        }
+        return {};
+    }
+
     bool Load(const std::filesystem::path& root)
     {
         namespace fs = std::filesystem;
         games.clear();
+        displayOrder.clear();
+        std::map<std::string, std::optional<int>> priorities;
         sandbox.clear();
         duplicate.clear();
         file = root / "ActiveGames.txt";
@@ -61,10 +91,20 @@ struct ActiveGames
                     return false;
                 }
                 if (dir != root) sandbox.insert(id);
+                displayOrder.push_back(id);
+                priorities.emplace(id, Priority(it->path() / "Entry.h"));
             }
             if (ec) return false;
         }
         if (games.empty()) return false;
+        // GameFactories.h.in と同じく Game → Sandbox、指定あり → 未指定、同順位は ID 順。
+        auto key = [&](const std::string& id) {
+            const auto priority = priorities.at(id);
+            return std::tuple{sandbox.contains(id), !priority.has_value(), priority.value_or(0), std::string_view(id)};
+        };
+        std::sort(displayOrder.begin(), displayOrder.end(), [&](const auto& a, const auto& b) {
+            return key(a) < key(b);
+        });
         if (!fs::exists(file, ec)) return !ec;
 
         std::ifstream input(file);
@@ -79,16 +119,28 @@ struct ActiveGames
         return input.eof() && !input.bad();
     }
 
-    std::vector<std::string> Pending(std::span<const LaunchRow> current) const
+    struct Row
     {
-        std::vector<std::string> pending;
-        for (const auto& [id, selected] : games)
+        std::string id;
+        int launchIndex; // 未ビルドは -1。選択を外しても現在の起動先は変えない。
+        bool operator==(const Row&) const = default;
+    };
+
+    std::vector<Row> Rows(std::span<const LaunchRow> current) const
+    {
+        std::vector<Row> rows;
+        for (const auto& id : displayOrder)
         {
-            if (selected && std::none_of(current.begin(), current.end(),
-                                         [&](const auto& row) { return row.id == id; }))
-                pending.push_back(id);
+            auto it = std::find_if(current.begin(), current.end(), [&](const auto& row) { return row.id == id; });
+            rows.push_back({id, it == current.end() ? -1 : static_cast<int>(it - current.begin())});
         }
-        return pending;
+        // ビルド後にソースを移動・削除した作品も現在のバイナリでは起動できる。
+        for (size_t i = 0; i < current.size(); ++i)
+        {
+            std::string id(current[i].id);
+            if (!games.contains(id)) rows.push_back({id, static_cast<int>(i)});
+        }
+        return rows;
     }
 
     bool Save() const

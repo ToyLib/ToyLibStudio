@@ -8,7 +8,7 @@
 
 1. [既存作品を起動](../setup/launcher.md)できたら、ランチャーを終了します。
 2. `Sandbox/CatchBar/` を新規作成し、[Entry.h](CatchBar/Entry.h) をそこにコピーします。同名の作品がある場合は上書きせず、別の ID にして名前空間の末尾も揃えます。
-3. リポジトリ直下からランチャーを開き、「次回のビルド」で CatchBar を選択。終了して [再ビルド](../setup/launcher.md) し、**Catch Bar** を起動します。
+3. リポジトリ直下からランチャーを開き、「ゲーム」一覧で CatchBar を選択。終了して [再ビルド](../setup/launcher.md) し、**Catch Bar** を起動します。
 
 表示名に空白があっても、フォルダと `game_entry::CatchBar` の ID は一致させます。`Application` が起動時のクラス、`VirtualWidth` と `VirtualHeight` は UI 用の仮想解像度です。
 

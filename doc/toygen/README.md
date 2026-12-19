@@ -30,7 +30,7 @@ ToyLib を基盤に、AI コーディングでゲームやシミュレーショ�
 
 ## 最小例
 
-生成結果と見比べるための例です。このまま `Sandbox/SphereDemo/Entry.h` に保存し、「次回のビルド」で選択して試せます。共有するときは作品フォルダを `Game/` へ移動します。シーン初期化は `InitGame`、入力は `ProcessInput`、毎フレームの更新は `UpdateGame` に書きます。
+生成結果と見比べるための例です。このまま `Sandbox/SphereDemo/Entry.h` に保存し、「ゲーム」一覧で選択して試せます。共有するときは作品フォルダを `Game/` へ移動します。シーン初期化は `InitGame`、入力は `ProcessInput`、毎フレームの更新は `UpdateGame` に書きます。
 
 ```cpp
 #pragma once
@@ -75,7 +75,7 @@ inline constexpr char DisplayName[] = "Sphere Demo";
 
 ## 生成した作品を確認する
 
-ランチャーの「次回のビルド」に SphereDemo が選択済みか確認し、終了します。[OS 別の手順](../setup/launcher.md) で `PrepareRun` を再ビルドし、実行ファイルのあるディレクトリで次のコマンドを実行します。
+ランチャーの「ゲーム」一覧で SphereDemo が選択済みか確認し、終了します。[OS 別の手順](../setup/launcher.md) で `PrepareRun` を再ビルドし、実行ファイルのあるディレクトリで次のコマンドを実行します。
 
 | OS | コマンド |
 |---|---|

@@ -202,7 +202,7 @@ private:
 
 constexpr const char* UNSAVED_POPUP = "未保存の設定";
 
-enum class Category { Games, Studio, Build, Settings };
+enum class Category { Games, Studio, Settings };
 
 const std::filesystem::path gameDir = "Game";
 
@@ -211,7 +211,9 @@ struct LauncherState
     Category category { Category::Games };
     SettingsPage page { SettingsPage::Application };
     std::span<const LaunchRow> currentGames;
-    std::vector<std::string> pending;
+    std::vector<ActiveGames::Row> gameRows;
+    std::vector<int> navigation;
+    bool builtOnly { false };
     ActiveGames build;
     const bool hasSource { ActiveGames::HasSource(gameDir) };
     bool buildLoaded { false };
@@ -224,14 +226,24 @@ struct LauncherState
     LaunchRequest launchRequest;
     bool exitRequest  { false };
 
+    void ReloadGames()
+    {
+        buildLoaded = build.Load(gameDir);
+        gameRows.clear();
+        navigation.clear();
+        if (!buildLoaded) return;
+        gameRows = build.Rows(currentGames);
+        for (const auto& row : gameRows)
+            if (row.launchIndex >= 0) navigation.push_back(row.launchIndex);
+        if (navigation.empty()) builtOnly = false;
+    }
+
     void SelectCategory(Category id)
     {
-        if (hasSource && (id == Category::Build || id == Category::Games))
+        if (hasSource && id == Category::Games)
         {
-            buildLoaded = build.Load(gameDir);
+            ReloadGames();
             saveFailed = false;
-            pending.clear();
-            if (id == Category::Games && buildLoaded) pending = build.Pending(currentGames);
         }
         category = id;
         scrollToSelected = true;
@@ -248,14 +260,16 @@ void HandleListKeys(int count, int offset, int& selected, LauncherState& state)
     {
         return;
     }
-    if (ImGui::IsKeyPressed(ImGuiKey_UpArrow))
+    const int step = int(ImGui::IsKeyPressed(ImGuiKey_DownArrow)) - int(ImGui::IsKeyPressed(ImGuiKey_UpArrow));
+    if (step)
     {
-        selected = (selected + count - 1) % count;
-        state.scrollToSelected = true;
-    }
-    if (ImGui::IsKeyPressed(ImGuiKey_DownArrow))
-    {
-        selected = (selected + 1) % count;
+        if (state.category == Category::Games && state.buildLoaded)
+        {
+            const auto& order = state.navigation;
+            auto index = std::find(order.begin(), order.end(), selected) - order.begin();
+            selected = order[(index + step + count) % count];
+        }
+        else selected = (selected + step + count) % count;
         state.scrollToSelected = true;
     }
     if (ImGui::IsKeyPressed(ImGuiKey_Enter, false) ||
@@ -267,20 +281,65 @@ void HandleListKeys(int count, int offset, int& selected, LauncherState& state)
 
 void DrawLaunchList(std::span<const LaunchRow> labels, int offset, int& selected, LauncherState& state)
 {
-    ImGui::BeginChild(state.category == Category::Games ? "games" : "tools", ImVec2(0.0f, -ImGui::GetTextLineHeightWithSpacing()),
-                      ImGuiChildFlags_Borders);
     const bool games = state.category == Category::Games;
-    if (!games && labels.empty()) ImGui::TextDisabled("起動できる項目がありません");
-    const float rowHeight = ImGui::GetFrameHeight() * 1.45f;
-    // 起動可能な行の番号はそのまま保ち、次回追加分は表示だけ行う。
-    const int available = static_cast<int>(labels.size());
-    const int total = available + (games ? static_cast<int>(state.pending.size()) : 0);
-    for (int row = 0; row < total; ++row)
+    const bool edit = games && state.buildLoaded;
+    bool changed = false;
+    if (edit)
     {
-        ImGui::PushID(row);
-        const bool pending = row >= available;
-        const auto item = pending ? LaunchRow{{}, state.pending[row - available].c_str()} : labels[row];
-        const bool sandbox = pending ? state.build.sandbox.contains(state.pending[row - available]) : item.sandbox;
+        auto& choices = state.build.games;
+        const auto count = std::count_if(choices.begin(), choices.end(), [](const auto& pair) { return pair.second; });
+        ImGui::AlignTextToFramePadding();
+        ImGui::Text("次回ビルド  %d / %d", int(count), int(choices.size()));
+        ImGui::SameLine();
+        const bool all = ImGui::Button("全選択");
+        ImGui::SameLine();
+        const bool none = ImGui::Button("全解除");
+        if (all || none)
+        {
+            for (auto& entry : choices) entry.second = all;
+            changed = true;
+        }
+        ImGui::SameLine();
+        ImGui::BeginDisabled(labels.empty());
+        if (ImGui::Checkbox("ビルド済みのみ表示", &state.builtOnly)) state.scrollToSelected = true;
+        ImGui::EndDisabled();
+    }
+    else if (games && state.hasSource)
+    {
+        if (!state.build.duplicate.empty())
+            ImGui::TextWrapped("Game と Sandbox で ID が重複しています: %s", state.build.duplicate.c_str());
+        else ImGui::TextWrapped("ゲーム一覧を読み込めません。ソースと ActiveGames.txt を確認してください。");
+    }
+    ImGui::BeginChild(games ? "games" : "tools", ImVec2(0.f, -ImGui::GetTextLineHeightWithSpacing()),
+                      ImGuiChildFlags_Borders);
+    if (!edit && labels.empty()) ImGui::TextDisabled("起動できる項目がありません");
+    const float rowHeight = ImGui::GetFrameHeight() * 1.45f;
+    const int total = static_cast<int>(edit ? state.gameRows.size() : labels.size());
+    for (int display = 0; display < total; ++display)
+    {
+        const auto* source = edit ? &state.gameRows[display] : nullptr;
+        const int row = source ? source->launchIndex : display;
+        const bool pending = row < 0;
+        if (pending && state.builtOnly) continue;
+        ImGui::PushID(display);
+        const auto item = pending ? LaunchRow{source->id, source->id.c_str()} : labels[row];
+        const bool sandbox = pending ? state.build.sandbox.contains(source->id) : item.sandbox;
+        bool* next = nullptr;
+        if (source)
+        {
+            auto it = state.build.games.find(source->id);
+            if (it != state.build.games.end()) next = &it->second;
+            const float top = ImGui::GetCursorPosY();
+            ImGui::SetCursorPosY(top + (rowHeight - ImGui::GetFrameHeight()) * .5f);
+            if (next)
+            {
+                if (ImGui::Checkbox("##build", next)) changed = true;
+                ImGui::SetItemTooltip("%s を次回のビルド対象に含める（自動保存）", source->id.c_str());
+            }
+            else ImGui::Dummy({ImGui::GetFrameHeight(), ImGui::GetFrameHeight()});
+            ImGui::SameLine();
+            ImGui::SetCursorPosY(top);
+        }
         if (row > 0 && item.separatorBefore) ImGui::Separator();
         const auto pos = ImGui::GetCursorScreenPos();
         const float width = ImGui::GetContentRegionAvail().x;
@@ -329,7 +388,9 @@ void DrawLaunchList(std::span<const LaunchRow> labels, int offset, int& selected
             right = left - pad;
         };
         if (pending)
-            drawBadge("次回ビルド", IM_COL32(60, 64, 74, 255), IM_COL32(193, 199, 210, 255));
+            drawBadge(next && *next ? "次回追加" : "未ビルド", IM_COL32(60, 64, 74, 255), IM_COL32(193, 199, 210, 255));
+        else if (next && !*next)
+            drawBadge("次回除外", IM_COL32(96, 53, 21, 255), IM_COL32(255, 189, 116, 255));
         if (sandbox)
             drawBadge("Sandbox", IM_COL32(96, 53, 21, 255), IM_COL32(255, 189, 116, 255));
         drawBadge(item.badge, IM_COL32(25, 72, 66, 255), IM_COL32(139, 239, 208, 255));
@@ -345,8 +406,15 @@ void DrawLaunchList(std::span<const LaunchRow> labels, int offset, int& selected
         ImGui::PopID();
     }
     ImGui::EndChild();
-    if (games && !state.pending.empty())
-        ImGui::TextDisabled("グレーのゲームは再ビルド後に起動できます。");
+    if (changed)
+    {
+        state.saveFailed = !state.build.Save();
+        if (state.saveFailed) state.ReloadGames();
+    }
+    if (games && state.saveFailed)
+        ImGui::TextColored({1, .55f, .45f, 1}, "ActiveGames.txt に保存できませんでした。");
+    else if (edit)
+        ImGui::TextDisabled("チェックは自動保存・再ビルド後に反映　タイトル / Enter で起動");
     else if (games)
         ImGui::TextDisabled(OpenGLEnabled ? "タイトル・Enter で通常起動   GL / VK で今回の描画 API を指定"
                                           : "タイトル・Enter・VK で Vulkan 起動");
@@ -370,64 +438,9 @@ void DrawMenu(LauncherState& state, bool unsaved)
     ImGui::Spacing();
     ImGui::Separator();
     ImGui::Spacing();
-    if (state.hasSource) category(Category::Build, "次回のビルド");
     category(Category::Settings, unsaved ? "設定 *###settings" : "設定###settings");
     ImGui::PopStyleVar();
     ImGui::EndChild();
-}
-
-void DrawBuildSelection(LauncherState& state, std::span<const LaunchRow> labels)
-{
-    auto& build = state.build;
-    ImGui::TextUnformatted("次回ビルドするゲーム");
-    if (!state.buildLoaded)
-    {
-        if (!build.duplicate.empty())
-            ImGui::TextWrapped("Game と Sandbox で ID が重複しています: %s", build.duplicate.c_str());
-        else
-            ImGui::TextWrapped("ゲーム一覧を読み込めません。ソースと ActiveGames.txt を確認してください。");
-        return;
-    }
-    ImGui::TextDisabled("変更は自動保存されます。IDE で再ビルドすると反映されます。");
-    ImGui::TextDisabled("ToyLib Studio のツールは常に含まれます。");
-    ImGui::Spacing();
-    const auto count = std::count_if(build.games.begin(), build.games.end(),
-                                     [](const auto& game) { return game.second; });
-    ImGui::AlignTextToFramePadding();
-    ImGui::Text("%d / %d 件", static_cast<int>(count), static_cast<int>(build.games.size()));
-    ImGui::SameLine();
-    const bool selectAll = ImGui::Button("全選択");
-    ImGui::SameLine();
-    const bool clear = ImGui::Button("全解除");
-    bool changed = selectAll || clear;
-    ImGui::BeginChild("buildGames", {0, -ImGui::GetFrameHeightWithSpacing()}, ImGuiChildFlags_Borders);
-    for (auto& [id, selected] : build.games)
-    {
-        if (selectAll || clear) selected = selectAll;
-        if (ImGui::Checkbox(id.c_str(), &selected)) changed = true;
-        if (build.sandbox.contains(id))
-        {
-            ImGui::SameLine();
-            ImGui::TextColored({1, .74f, .45f, 1}, "Sandbox");
-        }
-        const auto current = std::find_if(labels.begin(), labels.end(),
-                                          [&](const auto& row) { return row.id == id; });
-        if (selected != (current != labels.end()))
-        {
-            ImGui::SameLine();
-            ImGui::TextDisabled("%s", selected ? "次回追加" : "次回除外");
-        }
-    }
-    ImGui::EndChild();
-    if (changed)
-    {
-        state.saveFailed = !build.Save();
-        if (state.saveFailed) state.buildLoaded = build.Load(gameDir);
-    }
-    if (state.saveFailed)
-        ImGui::TextColored({1, .55f, .45f, 1}, "ActiveGames.txt に保存できませんでした。");
-    else
-        ImGui::TextDisabled("Game/ActiveGames.txt");
 }
 
 void DrawSettings(LauncherState& state, SettingsPanel& settings)
@@ -523,10 +536,9 @@ void DrawLauncher(std::span<const LaunchRow> labels, std::span<const LaunchRow> 
     ImGui::BeginChild("content");
     const bool canNavigate = state.launchRequest.row < 0 && !state.exitRequest &&
         !ImGui::IsAnyItemActive() && !ImGui::IsPopupOpen("", ImGuiPopupFlags_AnyPopup);
-    if (state.category == Category::Settings || state.category == Category::Build)
+    if (state.category == Category::Settings)
     {
-        if (state.category == Category::Build) DrawBuildSelection(state, labels);
-        else DrawSettings(state, settings);
+        DrawSettings(state, settings);
         if (canNavigate && ImGui::IsKeyPressed(ImGuiKey_Escape, false))
         {
             state.SelectCategory(Category::Games);
@@ -539,30 +551,8 @@ void DrawLauncher(std::span<const LaunchRow> labels, std::span<const LaunchRow> 
         const int offset = studio ? static_cast<int>(labels.size()) : 0;
         int& selected = studio ? state.selectedTool : state.selectedGame;
         if (canNavigate) HandleListKeys(static_cast<int>(rows.size()), offset, selected, state);
-        if (!studio && rows.empty() && state.pending.empty())
-        {
-            ImGui::Spacing();
-            ImGui::TextUnformatted("このビルドにゲームは含まれていません。");
-            ImGui::Spacing();
-            if (state.hasSource)
-            {
-                ImGui::TextUnformatted("「次回のビルド」でゲームを選択し、");
-                ImGui::TextUnformatted("ランチャーを終了してから再ビルドしてください。");
-                ImGui::Spacing();
-                if (ImGui::Button("ビルド対象を選択"))
-                    state.SelectCategory(Category::Build);
-            }
-            else
-            {
-                ImGui::TextDisabled("左の「ToyLib Studio」からツールを起動できます。");
-            }
-        }
-        else
-        {
-            ImGui::AlignTextToFramePadding();
-            ImGui::TextUnformatted(studio ? "ツールを選択" : rows.empty() ? "次回ビルドするゲーム" : "ゲームを選択");
-            DrawLaunchList(rows, offset, selected, state);
-        }
+        if (studio || !state.buildLoaded) ImGui::TextUnformatted(studio ? "ツールを選択" : "ゲームを選択");
+        DrawLaunchList(rows, offset, selected, state);
     }
     ImGui::EndChild();
 }

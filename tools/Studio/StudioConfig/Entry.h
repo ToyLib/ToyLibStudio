@@ -20,6 +20,5 @@ private:
 namespace game_entry::StudioConfig {
 using Application = studio::StudioConfig;
 inline constexpr int ListPriority = 60;
-inline constexpr bool SeparatorBefore = true;
 inline constexpr char DisplayName[] = "Studio Config";
 }

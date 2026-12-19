@@ -41,13 +41,15 @@ void RunActiveGamesTests()
     CHECK(!selection.games.at("Third"));
 
     const toy::launcher::LaunchRow current[] = {{"First", "First Game"}};
-    CHECK(selection.Pending({}) == std::vector<std::string>{"Second"});
-    CHECK(selection.Pending(current) == std::vector<std::string>{"Second"});
+    using Rows = std::vector<toy::launcher::ActiveGames::Row>;
+    CHECK((selection.Rows({}) == Rows{{"First",-1},{"Second",-1},{"Third",-1}}));
+    const Rows expected{{"First",0},{"Second",-1},{"Third",-1}};
+    CHECK(selection.Rows(current) == expected);
     selection.games.at("First") = true;
-    CHECK(selection.Pending(current) == std::vector<std::string>{"Second"});
+    CHECK(selection.Rows(current) == expected);
     selection.games.at("First") = false;
     selection.games.at("Second") = false;
-    CHECK(selection.Pending(current).empty());
+    CHECK(selection.Rows(current) == expected);
     CHECK(selection.Save());
     CHECK(fs::file_size(selection.file) == 0);
     CHECK(selection.Load(root));
@@ -58,15 +60,20 @@ void RunActiveGamesTests()
     for (const auto& game : selection.games) CHECK(!game.second);
     const auto sandbox = workspace / "Sandbox";
     fs::create_directories(sandbox / "Trial");
-    std::ofstream(sandbox / "Trial/Entry.h").put('\n');
+    std::ofstream(sandbox / "Trial/Entry.h") << "inline constexpr int ListPriority = 1;";
+    std::ofstream(root / "First/Entry.h") << "// inline constexpr int ListPriority = 0;";
+    std::ofstream(root / "Second/Entry.h") << "inline constexpr int ListPriority = 10;";
+    std::ofstream(root / "Third/Entry.h") << "inline constexpr int ListPriority=10;";
     CHECK(selection.Load(root));
     CHECK(selection.sandbox.contains("Trial"));
+    CHECK((selection.displayOrder == std::vector<std::string>{"Second","Third","First","Trial"}));
     CHECK(!selection.games.at("Trial"));
     selection.games.at("Trial") = true;
     CHECK(selection.Save());
     CHECK(selection.file == root / "ActiveGames.txt");
     CHECK(selection.Load(root));
-    CHECK(selection.Pending(current) == std::vector<std::string>{"Trial"});
+    const toy::launcher::LaunchRow built[] = {{"First","First Game"},{"Third","Third"},{"Missing","Missing"}};
+    CHECK((selection.Rows(built) == Rows{{"Second",-1},{"Third",1},{"First",0},{"Trial",-1},{"Missing",2}}));
     addGame("Trial");
     CHECK(!selection.Load(root));
     CHECK(selection.duplicate == "Trial");
@@ -74,6 +81,7 @@ void RunActiveGamesTests()
     fs::rename(sandbox / "Trial", root / "Trial");
     CHECK(selection.Load(root));
     CHECK(selection.sandbox.empty() && selection.games.at("Trial"));
+    CHECK((selection.displayOrder == std::vector<std::string>{"Trial","Second","Third","First"}));
 
     toy::GameRegistration trial{.id = "Trial", .label = "Trial", .create = nullptr,
                                 .priority = {}, .sandbox = true};
