@@ -34,7 +34,8 @@ protected:
         auto* time = GetApp()->GetTimeOfDaySystem();
         time->SetTime(10.0f, 0.0f);
         time->SetTimeScale(0.0f);
-        SetSkyWeather(toy::WeatherType::CLEAR);
+        EnsureEnvironment();
+        GetApp()->GetEnvironmentSystem()->SetWeather(toy::WeatherType::CLEAR);
     }
 
     void OnLayoutLoaded() override
@@ -44,7 +45,7 @@ protected:
 };
 ```
 
-`SetSkyWeather()` は空と天候演出を生成し、以後の更新と終了時の破棄も管理します。雪なら `toy::WeatherType::SNOW` を指定します。プレイ中に同じ関数を呼ぶと、既存の空の天候が切り替わります。時刻と時間の進み方は `TimeOfDaySystem` で個別に設定します。
+`EnsureEnvironment()` でシーン開始時の設定を控えます。終了時に空や照明を復元できます。雪なら `toy::WeatherType::SNOW` を指定します。時刻と時間の進み方は `TimeOfDaySystem` で設定します。
 
 <a id="ground"></a>
 ### Stage で背景画像を設定する
@@ -445,7 +446,7 @@ OniTaiji の Story では、21 時の嵐を [Environment.json](../../Game/OniTai
 ```cpp
 // 例：イベント開始時に夜明けの晴天へ切り替える。
 GetApp()->GetTimeOfDaySystem()->SetTime(6, 0);
-SetSkyWeather(toy::WeatherType::CLEAR);
+GetApp()->GetEnvironmentSystem()->SetWeather(toy::WeatherType::CLEAR);
 toy::PostEffectDesc effect;
 effect.stage0 = {toy::PostEffectType::Bloom, 0.4f};
 GetPostEffect().SetPostEffectOverride(effect);

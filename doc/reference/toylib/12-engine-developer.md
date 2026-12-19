@@ -176,7 +176,7 @@ Studio 管理中のゲームを開発者モードで起動し、**F10** で Scen
 
 [EnvironmentEditor](../../../ToyKit/include/KitEditor/Environment/EnvironmentEditor.h) は SceneViewer の編集中だけ存在します。Environment タブを開くと `IScene::EnsureEnvironment()` から編集対象を取得します。
 
-ToyKit の [SceneEnvironment](../../../ToyKit/include/KitScene/SceneEnvironment.h) は天候や照明などの環境設定を管理します。`GetSceneID()` でシーン ID を返すと、`Studio/Scenes/<ID>/Environment.json` があれば自動で読み込みます。[Field](../../../Game/OniTaiji/Studio/Scenes/Field/Environment.json) と [SnowField](../../../Game/OniTaiji/Studio/Scenes/Snow/Environment.json) が設定例です。読み込みに失敗した場合は false が返ります。従来の `SetSkyWeather()` も使用できます。
+ToyKit の [SceneEnvironment](../../../ToyKit/include/KitScene/SceneEnvironment.h) は天候や照明などの環境設定を管理します。`GetSceneID()` でシーン ID を返すと、`Studio/Scenes/<ID>/Environment.json` があれば自動で読み込みます。[Field](../../../Game/OniTaiji/Studio/Scenes/Field/Environment.json) と [SnowField](../../../Game/OniTaiji/Studio/Scenes/Snow/Environment.json) が設定例です。読み込みに失敗した場合は false が返ります。実行中は Application の EnvironmentSystem から天候を変更できます。
 
 - **Time & weather** の Start は保存する開始時刻です。操作すると現在時刻にも反映します。Now は進行中の時刻で、保存しても Start に上書きしません。Running を外すと時計だけが止まります。
 - **Fog distance** で霧の開始距離と基準終了距離を指定します。終了距離は **Distance scale × 天候係数 × 基準終了距離** で計算し、**Effective range** に表示します。開始距離は変わりません。終了距離が開始距離以下になる場合は、開始距離をわずかに上回る値に補正します。

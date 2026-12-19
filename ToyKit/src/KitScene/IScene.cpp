@@ -139,11 +139,7 @@ void IScene::Unload()
     mStage.Release();
     mPostEffect.Release();
     mEnvironment.reset();
-    mWeather.SetLayers(false, false);
-    mWeather.SetWeatherDome(nullptr);
-    mWeather.SetWeatherOverlay(nullptr);
     DestroyAllActors();
-    mSkyWeather = {};
     mApp = nullptr;
 }
 

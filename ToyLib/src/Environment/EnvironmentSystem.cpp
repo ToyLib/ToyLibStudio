@@ -1,5 +1,9 @@
 #include "Environment/EnvironmentSystem.h"
 #include "Engine/Core/Application.h"
+#include "Engine/Core/Actor.h"
+#include "Environment/WeatherOverlayComponent.h"
+#include "Environment/WeatherDomeComponent.h"
+#include "Environment/SpaceDomeComponent.h"
 #include "Render/IRenderer.h"
 
 namespace toy {
@@ -17,6 +21,7 @@ void EnvironmentSystem::Configure(const EnvironmentSettings& settings)
         mActive = true;
     }
     mSettings = settings;
+    SyncViews();
     Update(0);
 }
 
@@ -35,10 +40,29 @@ void EnvironmentSystem::SetWeather(WeatherType type, float intensity)
     Configure(settings);
 }
 
+// 設定変更時だけ必要な描画レイヤーを作り、不要になった参照は即座に外す。
+void EnvironmentSystem::SyncViews()
+{
+    auto sync = [this]<class T>(std::unique_ptr<StandaloneActor>& actor, bool enabled) {
+        if (!enabled) actor.reset();
+        else if (!actor)
+        {
+            actor = std::make_unique<StandaloneActor>(&mApp);
+            actor->CreateComponent<T>();
+        }
+    };
+    const bool space = mSettings.sky == SkyMode::Space;
+    sync.operator()<WeatherDomeComponent>(mSky, mSettings.sky == SkyMode::Weather);
+    sync.operator()<WeatherOverlayComponent>(mScreen, !space && mSettings.weather.overlay);
+    sync.operator()<SpaceDomeComponent>(mSpace, space);
+    if (mSpace) mSpace->GetComponent<SpaceDomeComponent>()->SetSettings(mSettings.space);
+}
+
 void EnvironmentSystem::Update(float dt)
 {
     if (!mActive) return;
     mSeconds += dt;
+    if (mSpace && dt > 0) mSpace->Tick(dt);
     mState = EvaluateEnvironment(mSettings, mApp.GetTimeOfDaySystem()->GetGameTime());
     auto lm = mApp.GetRenderer()->GetLightingManager();
     lm->SetDirectionalLight(mState.sun);
@@ -55,6 +79,9 @@ void EnvironmentSystem::Clear()
     lm->SetAmbientColor(mPrevious->ambient);
     lm->SetSunIntensity(mPrevious->intensity);
     lm->SetFogInfo(mPreviousFog);
+    mSky.reset();
+    mSpace.reset();
+    mScreen.reset();
     mPrevious.reset();
     mActive = false;
     mSeconds = 0;

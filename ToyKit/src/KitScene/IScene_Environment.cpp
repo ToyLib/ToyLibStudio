@@ -5,22 +5,6 @@
 
 namespace toy::kit {
 
-class IScene::SkyWeatherActor : public Actor
-{
-public:
-    explicit SkyWeatherActor(Application* app, WeatherManager& weather)
-        : Actor(app), mWeather(weather)
-    {
-        mWeather.SetWeatherDome(CreateComponent<WeatherDomeComponent>());
-        mWeather.SetWeatherOverlay(CreateComponent<WeatherOverlayComponent>());
-    }
-
-    void OnUpdate(float deltaTime) override { mWeather.Update(deltaTime); }
-
-private:
-    WeatherManager& mWeather;
-};
-
 bool IScene::LoadEnvironment(const std::string& file)
 {
     const auto path = (mApp->GetAssetManager()->ResolveLogicalPath(file)).string();
@@ -28,11 +12,7 @@ bool IScene::LoadEnvironment(const std::string& file)
     {
         return mEnvironment->Path() == path && mEnvironment->Reload();
     }
-    auto env = std::make_unique<SceneEnvironment>(*mApp, mWeather, path, GetSceneID());
-    if (!mSkyWeather.Resolve())
-    {
-        mSkyWeather = CreateActor<SkyWeatherActor>(mWeather)->GetHandle();
-    }
+    auto env = std::make_unique<SceneEnvironment>(*mApp, path, GetSceneID());
     if (!env->Reload())
     {
         toy::LogError("Failed to load environment %s", env->Path().c_str());
@@ -48,22 +28,8 @@ SceneEnvironment& IScene::EnsureEnvironment()
     {
         return *mEnvironment;
     }
-    if (!mSkyWeather.Resolve())
-    {
-        mSkyWeather = CreateActor<SkyWeatherActor>(mWeather)->GetHandle();
-        mWeather.SetLayers(false, false);
-    }
-    mEnvironment = std::make_unique<SceneEnvironment>(*mApp, mWeather, "", GetSceneID());
+    mEnvironment = std::make_unique<SceneEnvironment>(*mApp, "", GetSceneID());
     return *mEnvironment;
-}
-
-void IScene::SetSkyWeather(WeatherType weather)
-{
-    if (!mSkyWeather.Resolve())
-    {
-        mSkyWeather = CreateActor<SkyWeatherActor>(mWeather)->GetHandle();
-    }
-    mWeather.ChangeWeather(weather);
 }
 
 } // namespace toy::kit

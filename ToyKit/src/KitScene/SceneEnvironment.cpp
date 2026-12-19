@@ -4,7 +4,7 @@
 #include "KitStudio/StudioPaths.h"
 #include "EnvironmentJson.h"
 #include "KitScene/SceneDesc.h"
-#include "Environment/WeatherManager.h"
+#include "Environment/EnvironmentSystem.h"
 #include "Engine/Core/Application.h"
 #include "Engine/Core/Actor.h"
 #include "Environment/TimeOfDaySystem.h"
@@ -173,16 +173,12 @@ Json detail::EncodeEnvironment(const EnvironmentDesc& d)
 
 float EnvironmentDesc::FogFar(WeatherType type) const
 {
-    const float far = fogDistanceScale * FogFactor(type) * fog.MaxDist;
-    // 終了距離が開始距離を下回っても、シェーダーに逆転した範囲を渡さない。
-    if (far <= fog.MinDist)
-        return std::max(fog.MinDist + .001f, std::nextafter(fog.MinDist, fog.MaxDist));
-    return std::min(far, std::numeric_limits<float>::max());
+    return EnvironmentFogFar({fog, fogDistanceScale, sky == SkyType::Weather && weatherFogEnabled}, type);
 }
 
 WeatherType SceneEnvironment::CurrentWeather() const
 {
-    return mWeather.GetWeatherType();
+    return mApp.GetEnvironmentSystem()->Settings().weather.type;
 }
 
 namespace {
@@ -197,12 +193,15 @@ void ApplyLighting(LightingManager& lm, const EnvironmentDesc& d)
 }
 } // namespace
 
-SceneEnvironment::SceneEnvironment(Application& app, WeatherManager& weather, std::string path,
+SceneEnvironment::SceneEnvironment(Application& app, std::string path,
                                    const std::string& sceneID)
-    : mApp(app), mWeather(weather), mSceneID(SceneDirectory(sceneID).empty() ? "" : sceneID),
+    : mApp(app), mSceneID(SceneDirectory(sceneID).empty() ? "" : sceneID),
       mDefaultPath(path), mPath(std::move(path))
 {
     auto lm = app.GetRenderer()->GetLightingManager();
+    auto* system = app.GetEnvironmentSystem();
+    if (system->Active()) mPreviousEnvironment = system->Settings();
+    mPreviousClock = *app.GetTimeOfDaySystem();
     mPrevious.sun = lm->GetDirectionalLight();
     mPrevious.intensity = lm->GetSunIntensity();
     mPrevious.ambient = lm->GetAmbientColor();
@@ -215,9 +214,22 @@ SceneEnvironment::SceneEnvironment(Application& app, WeatherManager& weather, st
         mSettings = mPrevious;
         mSettings.hour = app.GetTimeOfDaySystem()->GetHour();
         mSettings.minute = app.GetTimeOfDaySystem()->GetMinute();
-        mSettings.weather = weather.GetWeatherType();
-        mSettings.sky = weather.IsDomeVisible() ? SkyType::Weather : SkyType::None;
-        mSettings.overlay = weather.IsOverlayVisible();
+        mSettings.sky = SkyType::None;
+        mSettings.overlay = false;
+        if (mPreviousEnvironment)
+        {
+            const auto& e = *mPreviousEnvironment;
+            mSettings.sky = e.sky;
+            mSettings.space = e.space;
+            mSettings.overlay = e.weather.overlay;
+            mSettings.weather = e.weather.type;
+            mSettings.sun = e.lighting.sun;
+            mSettings.intensity = e.lighting.intensity;
+            mSettings.ambient = e.lighting.ambient;
+            mSettings.fog = e.fog.base;
+            mSettings.fogDistanceScale = e.fog.distanceScale;
+            mSettings.weatherFogEnabled = e.fog.weatherDistance;
+        }
         mSaved = mSettings;
         mInitial = mSettings;
     }
@@ -225,12 +237,23 @@ SceneEnvironment::SceneEnvironment(Application& app, WeatherManager& weather, st
 
 SceneEnvironment::~SceneEnvironment()
 {
-    ApplyLighting(*mApp.GetRenderer()->GetLightingManager(), mPrevious);
-    mApp.GetTimeOfDaySystem()->SetRunning(mPrevious.running);
-    mApp.GetTimeOfDaySystem()->SetTimeScale(mPrevious.timeScale);
+    if (!mApp.GetRenderer()) return;
+    auto* clock = mApp.GetTimeOfDaySystem();
+    if (mSettings.restoreTime) *clock = mPreviousClock;
+    else
+    {
+        clock->SetRunning(mPrevious.running);
+        clock->SetTimeScale(mPrevious.timeScale);
+    }
+    auto* system = mApp.GetEnvironmentSystem();
+    if (mPreviousEnvironment) system->Configure(*mPreviousEnvironment);
+    else
+    {
+        system->Clear();
+        ApplyLighting(*mApp.GetRenderer()->GetLightingManager(), mPrevious);
+    }
 }
 
-// 時刻や天候のプレビューでは曲を再適用しない。
 void SceneEnvironment::Apply(bool setClock)
 {
     const auto& d = mSettings;
@@ -241,22 +264,14 @@ void SceneEnvironment::Apply(bool setClock)
     }
     clock->SetTimeScale(d.timeScale);
     clock->SetRunning(d.running);
-    ApplyLighting(*mApp.GetRenderer()->GetLightingManager(), d);
-    const bool space = d.sky == SkyType::Space;
-    mWeather.SetLayers(d.sky == SkyType::Weather, !space && d.overlay);
-    if (space && !mSpaceActor)
-    {
-        mSpaceActor = std::make_unique<StandaloneActor>(&mApp);
-        mSpaceActor->CreateComponent<SpaceDomeComponent>();
-    }
-    if (mSpaceActor)
-    {
-        auto* dome = mSpaceActor->GetComponent<SpaceDomeComponent>();
-        dome->SetVisible(space);
-        dome->SetSettings(d.space);
-    }
-    mWeather.ChangeWeather(d.weather);
-    mAppliedWeather = d.weather;
+    EnvironmentSettings settings;
+    settings.sky = d.sky;
+    settings.space = d.space;
+    settings.weather = {d.weather, 1.f, d.overlay};
+    settings.lighting = {d.sky == SkyType::Weather ? LightingMode::Automatic : LightingMode::Manual,
+                         d.sun, d.ambient, d.intensity};
+    settings.fog = {d.fog, d.fogDistanceScale, d.sky == SkyType::Weather && d.weatherFogEnabled};
+    mApp.GetEnvironmentSystem()->Configure(settings);
 }
 
 void SceneEnvironment::RestartParticles()
@@ -297,17 +312,6 @@ void SceneEnvironment::UpdateParticles(float deltaTime, const std::string& type)
 
 void SceneEnvironment::Update(float deltaTime)
 {
-    // ゲーム側の ChangeWeather も反映する。空が決めた霧色は維持する。
-    if (mAppliedWeather != CurrentWeather())
-    {
-        mAppliedWeather = CurrentWeather();
-        if (mSettings.sky == SkyType::Weather && mSettings.weatherFogEnabled)
-            mApp.GetRenderer()->GetLightingManager()->SetFogMaxDist(mSettings.FogFar(mAppliedWeather));
-    }
-    if (mSpaceActor && mSettings.sky == SkyType::Space && deltaTime > 0)
-    {
-        mSpaceActor->Tick(deltaTime);
-    }
     UpdateParticles(deltaTime);
 }
 

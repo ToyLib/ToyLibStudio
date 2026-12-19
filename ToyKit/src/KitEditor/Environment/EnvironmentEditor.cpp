@@ -1,3 +1,4 @@
+#include "Environment/EnvironmentSystem.h"
 #include "KitStudio/StudioPaths.h"
 #include "KitEditor/Environment/EnvironmentEditor.h"
 #include "Engine/Core/Application.h"
@@ -21,9 +22,10 @@ void ShowVector(const char* name, const Vector3& v)
     ImGui::Text("%-10s %7.2f %7.2f %7.2f", name, v.x, v.y, v.z);
 }
 
-void ShowEnvironment(LightingManager& lighting)
+void ShowEnvironment(Application& app, LightingManager& lighting)
 {
-    const bool automatic = lighting.IsWeatherControlled();
+    const auto& system = *app.GetEnvironmentSystem();
+    const bool automatic = system.Active() && system.Settings().lighting.mode == LightingMode::Automatic;
     ImGui::TextDisabled("Environment");
     ImGui::SameLine();
     ImGui::TextColored({0.40f, 0.86f, 0.80f, 1}, automatic ? "AUTO / Weather" : "Scene settings");
@@ -278,7 +280,7 @@ void EnvironmentEditor::DrawPresets(SceneEnvironment& env)
 void EnvironmentEditor::DrawPreview(Application& app, SceneEnvironment& environment)
 {
     EditEnvironment(environment, *app.GetTimeOfDaySystem());
-    ShowEnvironment(*app.GetRenderer()->GetLightingManager());
+    ShowEnvironment(app, *app.GetRenderer()->GetLightingManager());
 }
 
 void EnvironmentEditor::DrawContents(Application& app, SceneEnvironment& env)
@@ -298,7 +300,7 @@ void EnvironmentEditor::DrawContents(Application& app, SceneEnvironment& env)
     {
         env.RestartParticles();
     }
-    ShowEnvironment(*lighting);
+    ShowEnvironment(app, *lighting);
     ImGui::Separator();
     // ライトの生成・破棄に追従するため、フレームをまたいで参照を保持しない。
     const auto& lights = lighting->GetPointLights();

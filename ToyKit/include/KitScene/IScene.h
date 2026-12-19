@@ -4,7 +4,6 @@
 #include "Engine/Core/Application.h"
 #include "Engine/Core/Actor.h"
 #include "Input/InputSystem.h"
-#include "Environment/WeatherManager.h"
 #include "KitScene/SceneEnvironment.h"
 #include "KitScene/SceneAudio.h"
 #include "KitUI/PauseMenu.h"
@@ -89,7 +88,6 @@ public:
     // シーン終了時に呼ばれる
     // シーン登録済みで生存中の Actor に破棄を要求する
     void Unload();
-    WeatherManager& GetWeatherManager() { return mWeather; }
 
     // 入力処理（必要な Scene のみ override）
     virtual void ProcessInput(const InputState& input)
@@ -305,9 +303,8 @@ protected:
     void RegisterEnemy(std::string type, EnemyFactory fn)
     { mCharacters.RegisterEnemy(std::move(type), std::move(fn)); }
 
-    // 空と天候演出を作る。2回目以降は同じ空の天候を切り替える。
+    // シーンの環境設定を読み込み、終了時の復元を予約する。
     bool LoadEnvironment(const std::string& file);
-    void SetSkyWeather(WeatherType weather);
 
     //========================================================
     // Scene 管理下の Actor を生成する
@@ -437,10 +434,7 @@ private:
     InteractionList mInteractions;
     std::map<std::string, std::function<void(Prefab&)>> mNPCInteractions;
     ReloadFactory mReload;
-    WeatherManager mWeather;
     std::unique_ptr<SceneEnvironment> mEnvironment;
-    class SkyWeatherActor;
-    ActorHandle mSkyWeather;
     void UpdateHud();
     HudBindings mHud;
     std::vector<std::pair<std::string, std::unique_ptr<DialogueController>>> mDialogues;

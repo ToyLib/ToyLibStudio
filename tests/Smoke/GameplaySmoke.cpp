@@ -1,3 +1,5 @@
+#include "Environment/WeatherOverlayComponent.h"
+#include "Environment/EnvironmentSystem.h"
 // ビルド先で GameplaySmoke を実行する。OniTaiji の素材だけを借り、ゲーム側の実装はリンクしない。
 #include "TestSupport.h"
 #include "ToyKit.h"
@@ -50,24 +52,23 @@ void CheckSkyAndWeather(toy::Application& app)
             CHECK(item.viewProj.mat[row][col] == expected.mat[row][col]);
 
     queue.Clear();
-    auto* overlay = actor.CreateComponent<toy::WeatherOverlayComponent>();
-    toy::WeatherManager weather;
-    weather.SetWeatherOverlay(overlay);
     constexpr float amounts[][4] = {
         {0,0,0,0}, {0,0,0,1}, {0,.1f,0,0}, {.4f,.3f,0,0}, {.7f,.4f,0,0}, {0,.6f,.8f,0}
     };
     for (int i = 0; i < 6; ++i)
     {
-        weather.ChangeWeather(static_cast<toy::WeatherType>(i));
-        CHECK(overlay->GetRainAmount() == amounts[i][0]);
-        CHECK(overlay->GetFogAmount() == amounts[i][1]);
-        CHECK(overlay->GetSnowAmount() == amounts[i][2]);
-        CHECK(overlay->GetFlareIntensity() == amounts[i][3]);
+        env->SetWeather(static_cast<toy::WeatherType>(i));
+        CHECK(env->State().overlay.rain == amounts[i][0]);
+        CHECK(env->State().overlay.mist == amounts[i][1]);
+        CHECK(env->State().overlay.snow == amounts[i][2]);
+        CHECK(env->State().overlay.flare == amounts[i][3]);
     }
-    overlay->SetSnowAmount(.75f);
-    overlay->GatherRenderItems(queue);
+    for (auto* visual : renderer->VisualComponents())
+        if (auto* overlay = dynamic_cast<toy::WeatherOverlayComponent*>(visual))
+            overlay->GatherRenderItems(queue);
     CHECK(queue.Items().size() == 1);
-    CHECK(queue.GetOverlayPayload(queue.Items().front().payloadIndex).snowAmount == .75f);
+    CHECK(queue.GetOverlayPayload(queue.Items().front().payloadIndex).snowAmount == .8f);
+    env->Clear();
 }
 
 void CheckSimpleShadow(toy::Application& app)
@@ -572,7 +573,7 @@ void CheckFieldBoundary(toy::Application& app)
     env->Apply(false);
     auto lights = app.GetRenderer()->GetLightingManager();
     CHECK(std::abs(lights->GetFogMaxDist() - 240.f) < .001f);
-    field.GetWeatherManager().ChangeWeather(toy::WeatherType::STORM);
+    app.GetEnvironmentSystem()->SetWeather(toy::WeatherType::STORM);
     env->Update(0);
     CHECK(std::abs(lights->GetFogMaxDist() - 120.f) < .001f);
     CHECK(settings.fog.MaxDist == 200.f && lights->GetFogMinDist() == 2.f);

@@ -2,7 +2,6 @@
 #include "Utils/MathUtil.h"
 #include "Engine/Core/Application.h"
 #include "Round.h"
-#include "Environment/WeatherManager.h"
 #include <array>
 #include <vector>
 
@@ -44,7 +43,6 @@ class Application final : public toy::Application
     bool CanDeliver() const;
     Vector3 Ground(float x, float z, float height = 0) const;
 
-    toy::WeatherManager weather;
     Round round;
     toy::ChoiceListActor *pauseMenu{}, *clearMenu{}, *timeoutMenu{};
     toy::GravityComponent* gravity = nullptr;

@@ -25,6 +25,8 @@ public:
 private:
     friend class Application;
     void Update(float dt);
+    void SyncViews();
+    std::unique_ptr<StandaloneActor> mSky, mScreen, mSpace;
     Application& mApp;
     bool mActive = false;
     float mSeconds = 0;

@@ -68,18 +68,10 @@ void Application::InitGame()
     GetPhysWorld()->Terrain().SetPolygons(polygons);
     GetTimeOfDaySystem()->SetTime(14,43);
     GetTimeOfDaySystem()->SetRunning(false);
-    auto* sky = actor();
-    weather.SetWeatherDome(sky->CreateComponent<WeatherDomeComponent>());
-    weather.SetWeatherOverlay(sky->CreateComponent<WeatherOverlayComponent>());
-    weather.SetLayers(true, true);
-    weather.ChangeWeather(WeatherType::CLEAR);
+    EnvironmentSettings environment;
+    environment.fog.base = {.MaxDist = 200.f, .MinDist = .001f, .Color = Vector3(.4f,.4f,.4f)};
+    GetEnvironmentSystem()->Configure(environment);
     CreateBoundary();
-    auto light = GetRenderer()->GetLightingManager();
-    light->SetAmbientColor(Vector3(.5f,.5f,.5f));
-    light->SetLightDirection(Vector3(0,10,-20), Vector3::Zero);
-    light->SetLightDiffuseColor(Vector3(.8f,.8f,.8f));
-    light->SetLightSpecColor(Vector3(.5f,.5f,.5f));
-    light->SetFogInfo({.MaxDist = 200.f, .MinDist = .001f, .Color = Vector3(.4f,.4f,.4f)});
     GetRenderer()->SetPostEffect({.stage0 = {PostEffectType::Sepia, .3f}});
     auto* camera = actor()->CreateComponent<FixedCameraComponent>();
     auto center = Ground(0,0);
@@ -257,7 +249,6 @@ void Application::UpdateGame(float dt)
     if (GetUIStack()->IsGamePaused()) return;
     if (!round.Finished())
     {
-        weather.Update(dt);
         UpdateRound(dt);
     }
     RefreshHUD();

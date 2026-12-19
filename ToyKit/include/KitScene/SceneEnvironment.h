@@ -1,7 +1,7 @@
 #pragma once
 #include "KitParticle/ParticleDefinition.h"
 
-#include "Environment/WeatherTypes.h"
+#include "Environment/EnvironmentState.h"
 #include "Environment/SpaceDomeComponent.h"
 #include "Render/LightingManager.h"
 #include <memory>
@@ -13,7 +13,6 @@ namespace toy {
 
 class Actor; class StandaloneActor;
 class Application;
-class WeatherManager;
 }
 
 namespace toy::kit {
@@ -26,7 +25,7 @@ struct EnvironmentLight
     PointLightData data { Vector3::Zero, Vector3(1, 1, 1), 3, 1, 0.09f, 0.032f, 28 };
 };
 
-enum class SkyType { None, Weather, Space };
+using SkyType = SkyMode;
 inline constexpr const char* SkyNames[] = {"None", "Weather", "Space"};
 
 struct EnvironmentDesc
@@ -36,6 +35,7 @@ struct EnvironmentDesc
     int minute          { 0 };
     float timeScale     { 60 };
     bool running        { true };
+    bool restoreTime = false;
     WeatherType weather { WeatherType::CLEAR };
     SkyType sky         { SkyType::Weather };
     SpaceDomeSettings space;
@@ -65,7 +65,7 @@ inline constexpr const char* WeatherNames[] = {"SIMPLE", "CLEAR", "CLOUDY", "RAI
 class SceneEnvironment
 {
 public:
-    SceneEnvironment(Application& app, WeatherManager& weather, std::string path, const std::string& sceneID = {});
+    SceneEnvironment(Application& app, std::string path, const std::string& sceneID = {});
     ~SceneEnvironment();
     // Default は既存の Environment.json。追加分は同じシーンの Environments/ に保存する。
     bool SupportsPresets() const { return !mSceneID.empty(); }
@@ -96,9 +96,6 @@ public:
 
 private:
     Application& mApp;
-    WeatherType mAppliedWeather { WeatherType::CLEAR };
-    WeatherManager& mWeather;
-    std::unique_ptr<StandaloneActor> mSpaceActor;
     bool LoadFile(const std::string& path);
     std::string mSceneID;
     std::string mDefaultPath;
@@ -108,6 +105,8 @@ private:
     std::string mSource;
     EnvironmentDesc mSettings;
     EnvironmentDesc mSaved;
+    std::optional<EnvironmentSettings> mPreviousEnvironment;
+    TimeOfDaySystem mPreviousClock;
     EnvironmentDesc mPrevious;
     std::vector<std::unique_ptr<Actor>> mLights;
     std::vector<std::unique_ptr<StandaloneActor>> mParticles;
