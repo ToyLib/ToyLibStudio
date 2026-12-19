@@ -4,10 +4,31 @@
 #include <fstream>
 
 namespace toy::kit {
+
+void LuaLog::Append(std::string_view text)
+{
+    constexpr std::size_t limit = 1024;
+    if (mLines.size() >= 200) mLines.pop_front();
+    if (text.size() <= limit) mLines.emplace_back(text);
+    else
+    {
+        auto end = limit;
+        while (end && (static_cast<unsigned char>(text[end]) & 0xc0) == 0x80) --end;
+        mLines.emplace_back(std::string(text.substr(0, end)) + "...");
+    }
+}
+
 namespace {
 
 // Lua の命令数を初期化処理と各コールバックごとに制限する。C 関数内の実行時間は対象外。
 constexpr int InstructionLimit = 100'000;
+
+int Traceback(lua_State* state)
+{
+    const auto* message = lua_tostring(state, 1);
+    luaL_traceback(state, state, message ? message : "Lua raised a non-string error", 1);
+    return 1;
+}
 
 void StopLoop(lua_State* state, lua_Debug*)
 {
@@ -26,7 +47,11 @@ int Print(lua_State* state)
         luaL_addvalue(&line);
     }
     luaL_pushresult(&line);
-    toy::Log("[Lua] %s", lua_tostring(state, -1));
+    std::size_t size;
+    const char* text = lua_tolstring(state, -1, &size);
+    toy::Log("[Lua] %s", text);
+    if (auto* log = static_cast<LuaLog*>(lua_touserdata(state, lua_upvalueindex(1))))
+        log->Append({text, size});
     return 0;
 }
 
@@ -84,7 +109,7 @@ int Require(lua_State* state)
     return 1;
 }
 
-void OpenLibraries(lua_State* state)
+void OpenLibraries(lua_State* state, LuaLog* log)
 {
     luaL_openselectedlibs(state, LUA_GLIBK | LUA_MATHLIBK | LUA_STRLIBK |
                           LUA_TABLIBK | LUA_UTF8LIBK, 0);
@@ -95,7 +120,8 @@ void OpenLibraries(lua_State* state)
         lua_pushnil(state);
         lua_setglobal(state, name);
     }
-    lua_pushcfunction(state, Print);
+    lua_pushlightuserdata(state, log);
+    lua_pushcclosure(state, Print, 1);
     lua_setglobal(state, "print");
 }
 
@@ -137,7 +163,7 @@ bool LuaEngine::Load(std::string_view source, const std::string& name, const std
         mError = "Cannot create Lua state";
         return false;
     }
-    OpenLibraries(next.get());
+    OpenLibraries(next.get(), mLog);
     if (root)
     {
         const auto directory = root->u8string();
@@ -182,8 +208,12 @@ bool LuaEngine::CallImpl(const std::string& function, const double* argument)
 
 bool LuaEngine::Run(lua_State* state, int arguments, int results)
 {
+    const int handler = lua_gettop(state) - arguments;
+    lua_pushcfunction(state, Traceback);
+    lua_insert(state, handler);
     lua_sethook(state, StopLoop, LUA_MASKCOUNT, InstructionLimit);
-    const int result = lua_pcall(state, arguments, results, 0);
+    const int result = lua_pcall(state, arguments, results, handler);
+    lua_remove(state, handler);
     lua_sethook(state, nullptr, 0, 0);
     if (result != LUA_OK) return CaptureError(state);
     mError.clear();

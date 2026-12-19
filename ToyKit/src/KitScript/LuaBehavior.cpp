@@ -3,6 +3,7 @@
 #include "KitPrefab/Prefab.h"
 #include "Utils/Log.h"
 #include <lua.hpp>
+#include <algorithm>
 #include <climits>
 #include <type_traits>
 
@@ -97,8 +98,13 @@ int LuaBehavior::PlayMotion(lua_State* state)
 void LuaBehavior::OnStart(Prefab& body)
 {
     mAction.clear();
+    mReloadError.clear();
+    mSelf = 0;
+    mEngine.mLog = mLog.get();
+    mSpeed = 0;
     mBody = body.GetTargetHandle();
-    if (mIdleClip >= 0) body.PlayAnimation(mIdleClip);
+    mClip = mIdleClip;
+    if (mClip >= 0) body.PlayAnimation(mClip);
     if (!mEngine.LoadFile(mPath)) return Disable();
 
     auto* state = mEngine.mState.get();
@@ -144,6 +150,75 @@ void LuaBehavior::OnStart(Prefab& body)
     Invoke("onStart", Callback::Start);
 }
 
+bool LuaBehavior::ReloadNPC()
+{
+    auto* body = mBody.Resolve();
+    if (!body || !mLog || mIdleClip < 0) return false;
+
+    // Lua のメソッドは this を参照するため、同じ個体で新しい環境を初期化する。
+    auto previous = std::move(mEngine);
+    const int oldSelf = mSelf;
+    const bool wasReady = mReady;
+    const auto oldRotation = body->GetRotation();
+    const auto oldSpeed = mSpeed;
+    const int oldClip = mClip;
+    mEngine = LuaEngine{};
+    OnStart(*body);
+    if (mReady)
+    {
+        mLog->Append("[Reload] OK");
+        return true;
+    }
+    if (wasReady)
+    {
+        mReloadError = LastError();
+        mEngine = std::move(previous);
+        mSelf = oldSelf;
+        mReady = true;
+        mSpeed = oldSpeed;
+        body->SetRotation(oldRotation);
+        mClip = oldClip;
+        body->PlayAnimation(oldClip);
+    }
+    return false;
+}
+
+std::vector<std::pair<std::string, std::string>> LuaBehavior::InspectSelf() const
+{
+    std::vector<std::pair<std::string, std::string>> fields;
+    if (!mSelf) return fields; // 実行時エラーで停止した個体も調べられる。
+    auto* state = mEngine.mState.get();
+    const int top = lua_gettop(state);
+    lua_rawgeti(state, LUA_REGISTRYINDEX, mSelf);
+    lua_pushnil(state);
+    // 列挙中のキーを文字列に変換しない。テーブルや関数の評価も行わない。
+    for (int i = 0; i < 128 && lua_next(state, -2); ++i)
+    {
+        if (lua_type(state, -2) == LUA_TSTRING)
+        {
+            const char* key = lua_tostring(state, -2);
+            const char* value = nullptr;
+            if (lua_isboolean(state, -1)) value = lua_toboolean(state, -1) ? "true" : "false";
+            else if (lua_isstring(state, -1)) value = lua_tostring(state, -1);
+            if (value)
+            {
+                auto preview = [](const char* text) {
+                    std::size_t end = 0;
+                    while (end < 256 && text[end]) ++end;
+                    if (!text[end]) return std::string(text, end);
+                    while (end && (static_cast<unsigned char>(text[end]) & 0xc0) == 0x80) --end;
+                    return std::string(text, end) + "...";
+                };
+                fields.emplace_back(preview(key), preview(value));
+            }
+        }
+        lua_pop(state, 1);
+    }
+    lua_settop(state, top);
+    std::sort(fields.begin(), fields.end());
+    return fields;
+}
+
 void LuaBehavior::OnUpdate(Prefab&, float dt)
 {
     // このフレームの最後の移動指示だけを反映する。エラー時は移動しない。
@@ -161,7 +236,9 @@ void LuaBehavior::OnInput(Prefab&, const InputState& input)
 void LuaBehavior::Disable()
 {
     mReady = false;
+    mSpeed = 0;
     mAction.clear();
+    if (mLog) mLog->Append("[Error] " + LastError());
     toy::LogError("[LuaBehavior] %s: %s", mPath.generic_string().c_str(), LastError().c_str());
 }
 
@@ -405,7 +482,9 @@ int LuaBehavior::Animate(lua_State* state)
 {
     const auto clip = luaL_checkinteger(state, 2);
     luaL_argcheck(state, clip >= 0 && clip <= INT_MAX, 2, "invalid clip index");
-    Resolve(state, Current(state).mBody)->PlayAnimation(static_cast<int>(clip));
+    auto& self = Current(state);
+    self.mClip = static_cast<int>(clip);
+    Resolve(state, self.mBody)->PlayAnimation(self.mClip);
     return 0;
 }
 

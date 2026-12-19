@@ -1,5 +1,6 @@
 #include "Utils/Log.h"
 #include "KitStudio/StudioPaths.h"
+#include "KitScript/LuaBehavior.h"
 #include "KitCharacter/CharacterFactory.h"
 #include "KitCharacter/CharacterCatalog.h"
 #include "KitCharacter/Behavior/CombatBehavior.h"
@@ -264,7 +265,7 @@ std::unique_ptr<IAgent> CreateNPC(const CharacterData& c, toy::Application* app,
 }
 
 std::unique_ptr<IAgent> CreateNPC(const CharacterData& c, Routine routine, toy::Application* app,
-                              const Vector3& pos, toy::kit::Prefab* target)
+                              const Vector3& pos, toy::kit::Prefab* target, bool luaPreview)
 {
     auto body = MakeNPCDesc(c);
     std::filesystem::path assets;
@@ -272,6 +273,10 @@ std::unique_ptr<IAgent> CreateNPC(const CharacterData& c, Routine routine, toy::
         assets = app->GetAssetManager()->ResolvePath(toy::Mount::Assets, {});
     auto behavior = BuildNPCBehavior(c, routine, target, assets);
     const bool scripted = routine == Routine::Lua && behavior;
+    if (luaPreview)
+    {
+        if (auto* lua = dynamic_cast<LuaBehavior*>(behavior.get())) lua->EnablePreview();
+    }
     auto npc = toy::kit::MakeAgent(app, body, std::move(behavior), pos);
     if (!scripted) npc->GetBody().PlayAnimation(c.motions.idle);
     return npc;

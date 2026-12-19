@@ -2,6 +2,8 @@
 
 #include "KitCharacter/CharacterFactory.h"
 
+namespace toy::kit { class LuaBehavior; }
+
 namespace character_designer {
 
 // 1回のテストで使用する個体。ターゲットはAIが参照するので、最後に破棄する。
@@ -17,6 +19,8 @@ public:
     const char* StateName() const;
     void MoveTarget(Vector3 position);
     void DrawStatus();
+    void ReloadLua();
+    void LuaControls();
     void PlaceEnemy();
     void RemoveEnemy();
     bool AttackActive() const { return mFighter && mFighter->GetBody().IsAttackColliderActive(); }
@@ -27,6 +31,10 @@ private:
     std::unique_ptr<toy::kit::Character> mDummy;
     std::unique_ptr<toy::kit::Agent<toy::kit::Character>> mFighter;
     std::unique_ptr<toy::kit::IAgent> mNPC;
+    toy::kit::LuaBehavior* Script() const;
+    bool mPaused = false;
+    bool mStep = false;
+    bool mFollowLog = true;
     int mHits = 0;
     int mDamage = 1;
 };

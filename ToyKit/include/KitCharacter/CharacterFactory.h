@@ -81,6 +81,6 @@ std::unique_ptr<Agent<Character>> CreateEnemy(const CharacterData& c, const Rout
 std::unique_ptr<IBehavior> BuildNPCBehavior(const CharacterData& c, Routine routine, Prefab* target,
                                              const std::filesystem::path& assets = {});
 std::unique_ptr<IAgent> CreateNPC(const CharacterData& c, Routine routine, toy::Application* app,
-                               const Vector3& pos, toy::kit::Prefab* target);
+                               const Vector3& pos, toy::kit::Prefab* target, bool luaPreview = false);
 
 } // namespace toy::kit::character

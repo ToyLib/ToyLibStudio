@@ -23,7 +23,7 @@ BehaviorTest::BehaviorTest(toy::Application& app, const toy::kit::character::Cha
     MoveTarget(position);
 
     if (c.role == toy::kit::character::CharacterRole::NPC)
-        mNPC = toy::kit::character::CreateNPC(c, &app, Vector3::Zero, mTarget.get());
+        mNPC = toy::kit::character::CreateNPC(c, c.behavior.standard.routine, &app, Vector3::Zero, mTarget.get(), true);
     else
     {
         if (c.role == toy::kit::character::CharacterRole::Companion)
@@ -69,7 +69,12 @@ void BehaviorTest::MoveTarget(Vector3 position)
 void BehaviorTest::Update(float dt)
 {
     toy::kit::FaceTowardPointXZ(*mTarget, Body().GetPosition());
-    if (mNPC) mNPC->Update(dt);
+    if (mNPC)
+    {
+        if (mPaused && !mStep) return;
+        mNPC->Update(mStep ? 1.f / 60.f : dt);
+        mStep = false;
+    }
     else
     {
         // IScene の自動更新と同様に、攻撃・被弾・ノックバック中は意思決定を止める。
@@ -142,16 +147,73 @@ void BehaviorTest::RemoveEnemy()
         ai->SetTarget(nullptr);
 }
 
+toy::kit::LuaBehavior* BehaviorTest::Script() const
+{
+    return mNPC ? dynamic_cast<toy::kit::LuaBehavior*>(mNPC->GetBehavior()) : nullptr;
+}
+
+void BehaviorTest::ReloadLua()
+{
+    if (auto* script = Script()) script->ReloadNPC();
+}
+
+void BehaviorTest::LuaControls()
+{
+    auto* script = Script();
+    if (!script) return;
+    if (ImGui::Button("Reload Lua")) ReloadLua();
+    ImGui::SetItemTooltip("位置を保ち、Lua とモジュールを読み直します。self は初期化されます。");
+    ImGui::SameLine();
+    if (ImGui::Button(mPaused ? "Resume" : "Pause Lua")) mPaused = !mPaused;
+    ImGui::SameLine();
+    ImGui::BeginDisabled(!mPaused || !script->IsReady());
+    if (ImGui::Button("Step")) mStep = true;
+    ImGui::SetItemTooltip("Lua の更新だけを 1/60 秒進めます。");
+    ImGui::EndDisabled();
+    if (!script->IsReady() || !script->ReloadError().empty())
+    {
+        ImGui::TextColored({1, .55f, .3f, 1}, "%s", script->IsReady()
+            ? "再読込失敗：直前の Lua を使用中" : "Lua 停止中");
+        const auto& message = script->IsReady() ? script->ReloadError() : script->LastError();
+        ImGui::TextWrapped("%s", message.c_str());
+    }
+}
+
 void BehaviorTest::DrawStatus()
 {
     ImGui::SeparatorText("Live behavior");
     ImGui::Text("State   %s", StateName());
     ImGui::Text("Sensor   %s    %s distance   %.2f", Body().HasSensorHit() ? "Detected" : "Clear",
                 mDummy ? "Leader" : "Target", toy::kit::GetDistanceXZ(Body(), TargetPosition()));
-    if (mNPC)
+    if (auto* script = Script())
     {
-        const auto* script = dynamic_cast<const toy::kit::LuaBehavior*>(mNPC->GetBehavior());
-        if (script && !script->IsReady()) ImGui::TextWrapped("%s", script->LastError().c_str());
+        const auto& pos = Body().GetPosition();
+        ImGui::Text("X %.2f   Z %.2f   Speed %.2f", pos.x, pos.z, script->MoveSpeed());
+        if (ImGui::CollapsingHeader("Lua self", ImGuiTreeNodeFlags_DefaultOpen))
+        {
+            for (const auto& [name, value] : script->InspectSelf())
+                ImGui::TextWrapped("%s = %s", name.c_str(), value.c_str());
+        }
+        auto* log = script->PreviewLog();
+        if (!log) return;
+        ImGui::SeparatorText("Lua log");
+        if (ImGui::SmallButton("Clear")) log->Clear();
+        ImGui::SameLine();
+        if (ImGui::SmallButton("Copy"))
+        {
+            std::string text;
+            for (const auto& line : log->Lines()) text += line + '\n';
+            ImGui::SetClipboardText(text.c_str());
+        }
+        ImGui::SameLine();
+        ImGui::Checkbox("Auto-scroll", &mFollowLog);
+        if (ImGui::BeginChild("##LuaLog", {0, ImGui::GetTextLineHeightWithSpacing() * 8}, ImGuiChildFlags_Borders))
+        {
+            if (log->Lines().empty()) ImGui::TextDisabled("print() の出力がここに表示されます。");
+            for (const auto& line : log->Lines()) ImGui::TextWrapped("%s", line.c_str());
+            if (mFollowLog && !log->Lines().empty()) ImGui::SetScrollHereY(1.f);
+        }
+        ImGui::EndChild();
     }
     if (!mFighter) return;
     auto& body = mFighter->GetBody();

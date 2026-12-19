@@ -7,6 +7,7 @@
 #include "KitCharacter/Control/PlayerControlDesc.h"
 #include "KitCharacter/CharacterCombat.h"
 #include <array>
+#include <vector>
 #include <optional>
 #include <initializer_list>
 #include <utility>
@@ -20,6 +21,14 @@ public:
     explicit LuaBehavior(std::filesystem::path path) : mPath(std::move(path)) {}
     LuaBehavior(const LuaBehavior&) = delete;
     LuaBehavior& operator=(const LuaBehavior&) = delete;
+
+    // テスト用。OnStart より前に有効化し、初期化時の print も表示する。
+    void EnablePreview() { if (!mLog) mLog = std::make_unique<LuaLog>(); }
+    LuaLog* PreviewLog() { return mLog.get(); }
+    bool ReloadNPC();
+    const std::string& ReloadError() const { return mReloadError; }
+    float MoveSpeed() const { return mSpeed; }
+    std::vector<std::pair<std::string, std::string>> InspectSelf() const;
 
     void SetNPCMotions(int idle, int walk) { mIdleClip = idle; mWalkClip = walk; }
     void SetTarget(TargetHandle target) { mTarget = target; }
@@ -135,9 +144,12 @@ private:
     struct Keys { bool pressed, down; };
     std::array<Keys, static_cast<size_t>(Button::Count)> mButtons{};
     std::filesystem::path mPath;
+    std::unique_ptr<LuaLog> mLog;
+    std::string mReloadError;
     LuaEngine mEngine;
     TargetHandle mBody, mTarget;
     int mSelf = 0;
+    int mClip = -1;
     int mIdleClip = -1, mWalkClip = -1;
     float mSpeed = 0;
     bool mReady = false;

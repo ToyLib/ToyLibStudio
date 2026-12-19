@@ -818,10 +818,13 @@ struct CharacterDesigner::Workspace
         ImGui::SameLine();
         ImGui::Checkbox("Top view", &testTop);
         // 選び直した動き方は、最初の状態から確認できるように生成し直す。
-        bool restart = parameters::BehaviorControls(character);
-        restart |= ScriptControls();
-        if (restart) StartTest();
+        const auto previousScript = character.behavior.script;
+        const bool changedRoutine = parameters::BehaviorControls(character);
+        const bool changedScript = ScriptControls();
+        if (changedRoutine || previousScript != character.behavior.script) StartTest();
+        else if (changedScript) test->ReloadLua();
         if (!test) return;
+        test->LuaControls();
         ImGui::SeparatorText(character.role == toy::kit::character::CharacterRole::Companion ? "Leader" : "Target");
         ImGui::TextWrapped("Top view ではクリックまたはドラッグでプレイヤーを移動できます。ホイールでズームします。");
         bool moved = ImGui::SliderFloat("Target X", &targetPosition.x, -48, 48, "%.1f", ImGuiSliderFlags_AlwaysClamp);

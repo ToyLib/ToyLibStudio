@@ -1,6 +1,7 @@
 #pragma once
 
 #include <filesystem>
+#include <deque>
 #include <memory>
 #include <string>
 #include <string_view>
@@ -8,6 +9,18 @@
 struct lua_State;
 
 namespace toy::kit {
+
+// プレビュー専用。ゲーム実行時は print を通常のログにだけ送る。
+class LuaLog
+{
+public:
+    void Append(std::string_view text);
+    void Clear() { mLines.clear(); }
+    const auto& Lines() const { return mLines; }
+
+private:
+    std::deque<std::string> mLines;
+};
 
 // 1 インスタンスにつき独立した Lua 環境。読み込みに失敗した場合は前の環境を維持する。
 class LuaEngine
@@ -26,6 +39,7 @@ private:
     struct Close { void operator()(lua_State* state) const; };
     std::unique_ptr<lua_State, Close> mState;
     std::string mError;
+    LuaLog* mLog = nullptr; // LuaBehavior が Lua 環境より長く所有する。
 
     bool Load(std::string_view source, const std::string& name, const std::filesystem::path* root);
     bool CallImpl(const std::string& function, const double* argument);

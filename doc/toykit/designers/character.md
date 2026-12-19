@@ -107,7 +107,7 @@
 1. **Character → Role** を **NPC** にして、**Parameters → Standard Behavior → Routine** で **Lua** を選ぶ。
 2. **Script** からゲームの `Assets/Scripts` 以下の Lua ファイルを選ぶ。OniTaiji では [ShyNPC.lua](../../../Game/OniTaiji/Assets/Scripts/ShyNPC.lua) を試せる。新規作成は **New Lua...** で名前を拡張子なしで入力し、**Create & select** を押す。新しいファイルには対象の手前 2 で止まるサンプルが入っている。
 3. **Animation** で **Idle** と **Wander** を選び、**Test Character** を押す。**Top view** で目標を動かす。ShyNPC は 3 より近いと後ずさりし、7 より遠いと近づく。
-4. **Edit Lua... → Save Lua** で変更をファイルに書き込む。テスト中は NPC を作り直すので、位置やスクリプト内の変数は初期化される。外部エディタで変更した場合は **Restart** で読み直す。エラーは **Live behavior** で確認する。
+4. **Edit Lua... → Save Lua** で変更をファイルに書き込む。テスト中に同じファイルを保存すると、その場で読み直す。外部エディタで変更した場合は **Reload Lua** を押す。
 5. **Stop test → Save** でキャラクターに選択したパスを保存する。複製するなら **Save As...** を使う。同じファイルを参照するキャラクターには編集内容が共通で反映される。個体ごとの変数は独立している。
 
 スクリプトには `onStart(self)` または `onUpdate(self, dt)` が必要。プレイヤーがいない場面では距離を取得できないので、移動前に確認する。
@@ -130,6 +130,28 @@ end
 本編の標準 NPC はシーンのプレイヤーを対象にする。C++ からは `CreateNPC` の対象引数で指定できる。
 キャラクター JSON の `behavior.script` には `Scripts/ShyNPC.lua` のような Assets 相対パスを保存する。
 従来のプリセットではこの項目を保存しない。[Lua Behavior の API](../lua-behavior.md) も参照。
+
+### Lua の動作を調べる
+
+**Test Character** で [ShyNPC.lua](../../../Game/OniTaiji/Assets/Scripts/ShyNPC.lua) を選び、**Close** と **Far** を交互に押す。
+**Lua self** の `state` が `Backing away`、`Following`、`Watching` に切り替わる。
+**Speed** は最後の更新で指定した前進速度で、後退時は負になる。
+
+| 操作 | 結果 |
+|---|---|
+| Pause Lua / Resume | Lua の更新だけを停止・再開する。停止中もターゲットの位置を変えられる。 |
+| Step | 一時停止中に `onUpdate(self, 1/60)` を一度呼ぶ。物理やアニメーションの時間は対象外。 |
+| Reload Lua | NPC とターゲットの位置を保ち、モジュールも読み直す。`self` とローカル変数は初期化され、`onStart` を再実行する。 |
+| Restart | NPC を初期位置から作り直す。ターゲットは指定位置のまま。 |
+| Clear / Copy / Auto-scroll | ログを消去、クリップボードにコピー、末尾への自動スクロールを切り替える。 |
+
+**Lua self** は `self` に直接設定した文字列・数値・真偽値を表示する。関数内のローカル変数を追いたいときは、
+例えば `self.distance = self:distanceToTarget()` を `onUpdate` に追加する。
+**Lua log** には `print()` やエラーなど直近 200 件が残る。毎フレーム出力すると履歴がすぐに流れるので、サンプルでは状態が変わったときだけ出力している。
+
+実行中のスクリプトの再読み込みで構文エラーや初期化エラーが出た場合は、変更前の Lua が動き続ける。
+保存したファイル自体は元に戻らない。`onUpdate` の実行中にエラーが起きた場合は、その NPC の Lua が停止する。
+エラーの行番号と呼び出し履歴を確認し、**Edit Lua... → Save Lua** または **Reload Lua** で再開する。
 
 ### 行動別の設定
 

@@ -21,10 +21,12 @@ std::string NPCScriptTemplate()
 function onUpdate(self, dt)
     local distance = self:distanceToTarget()
     if distance and distance > 2 and dt > 0 then
+        self.state = "Following"
         self:lookAtTarget()
         self:playAnimation(self.walkClip)
         self:moveForward(math.min(2, (distance - 2) / dt))
     else
+        self.state = "Idle"
         self:playAnimation(self.idleClip)
         self:stop()
     end

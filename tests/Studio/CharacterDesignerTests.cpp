@@ -216,12 +216,67 @@ void NPCScripts()
     auto behavior = BuildNPCBehavior(saved, Routine::Lua, target.get(), assets);
     auto* lua = dynamic_cast<LuaBehavior*>(behavior.get());
     CHECK(lua);
+    CHECK(!lua->PreviewLog());
+    lua->EnablePreview();
     lua->OnStart(body);
     CHECK(lua->IsReady());
     lua->OnUpdate(body, 1.f);
     CHECK(std::abs(body.GetPosition().z - 2) < .001f);
     lua->OnUpdate(body, 1.f);
     CHECK(std::abs(body.GetPosition().z - 3) < .001f);
+    const std::string watching = R"lua(
+        print("load")
+        function onStart(self)
+            self.state = "waiting"
+            self.count = 0
+            self.visible = true
+            print("start", self.idleClip)
+        end
+        function onUpdate(self, dt)
+            self.count = self.count + 1
+            self.state = "walking"
+            self:moveForward(1)
+        end
+    )lua";
+    designer::SaveScript(assets, path, watching, &source);
+    auto& log = *lua->PreviewLog();
+    log.Clear();
+    CHECK(lua->ReloadNPC());
+    CHECK(log.Lines().at(0) == "load" && log.Lines().at(1) == "start\t0");
+    CHECK(std::abs(body.GetPosition().z - 3) < .001f);
+    auto has = [&](const std::string& key, const std::string& value) {
+        const auto fields = lua->InspectSelf();
+        return std::ranges::find(fields, std::pair(key, value)) != fields.end();
+    };
+    CHECK(has("state", "waiting") && has("visible", "true") && has("count", "0"));
+    lua->OnUpdate(body, 0.5f);
+    CHECK(has("state", "walking") && has("count", "1") && lua->MoveSpeed() == 1);
+    const std::string syntax = "function broken(";
+    designer::SaveScript(assets, path, syntax, &watching);
+    CHECK(!lua->ReloadNPC() && lua->IsReady() && !lua->ReloadError().empty());
+    const std::string failedStart = "function onStart(self) error('start failed') end";
+    designer::SaveScript(assets, path, failedStart, &syntax);
+    CHECK(!lua->ReloadNPC() && lua->IsReady());
+    CHECK(lua->ReloadError().find("start failed") != std::string::npos);
+    lua->OnUpdate(body, 0.5f);
+    CHECK(has("count", "2") && std::abs(body.GetPosition().z - 4) < .001f);
+    CHECK(!lua->ReloadError().empty());
+    const std::string failedUpdate = "function onUpdate(self) self:moveForward(5); error('update failed') end";
+    designer::SaveScript(assets, path, failedUpdate, &failedStart);
+    CHECK(lua->ReloadNPC() && lua->ReloadError().empty());
+    lua->OnUpdate(body, 1.f);
+    CHECK(!lua->IsReady() && lua->LastError().find("stack traceback") != std::string::npos);
+    CHECK(has("idleClip", "0"));
+    CHECK(log.Lines().back().find("update failed") != std::string::npos);
+    CHECK(std::abs(body.GetPosition().z - 4) < .001f);
+    designer::SaveScript(assets, path, source, &failedUpdate);
+    CHECK(lua->ReloadNPC() && lua->IsReady());
+    log.Clear();
+    for (int i = 0; i < 220; ++i) log.Append(std::to_string(i));
+    CHECK(log.Lines().size() == 200 && log.Lines().front() == "20");
+    log.Append(std::string(1023, 'x') + "あ");
+    CHECK(log.Lines().back() == std::string(1023, 'x') + "...");
+    body.SetPosition(Vector3(0, 0, 3));
     target.reset();
     lua->OnUpdate(body, 1.f);
     CHECK(lua->IsReady() && std::abs(body.GetPosition().z - 3) < .001f);
