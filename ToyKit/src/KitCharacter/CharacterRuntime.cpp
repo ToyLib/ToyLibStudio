@@ -89,13 +89,13 @@ void CharacterRegistry::Standard(const character::CharacterData& data)
             actor.PlayAnimation(actor.GetVerticalVelocity() != 0.f ? motions.jump :
                                 actor.IsMoving() ? motions.run : motions.idle);
             return true;
-        }, true, true});
+        }, true, true, {}, false, {{"Movement"}}});
         RegisterAction({"ToyKit.Jump", "ジャンプする", [motions](Character& actor, const ActionRequest&) {
             if (!actor.IsGrounded() || actor.GetVerticalVelocity() != 0.f || actor.IsPlayingAnimationOnce()) return false;
             actor.Jump();
             actor.PlayAnimation(motions.jump);
             return true;
-        }, true});
+        }, true, false, {}, false, {{"Movement"}}});
     }
     conditions.emplace("ToyKit.AfterDelay", [](const Observation& info) { return info.elapsed >= info.delay; });
     const int idle = data.role == character::CharacterRole::Player ? data.player.motions.idle : data.motions.idle;
@@ -117,7 +117,7 @@ void CharacterRegistry::Standard(const character::CharacterData& data)
             const bool arrived = actor.WalkToward(r.home + Vector3(p.x, 0, p.z), p.speed, r.dt);
             actor.PlayAnimation(arrived ? idle : walk);
             return true;
-        }, false, false, {}, true});
+        }, false, false, {}, true, {{"Movement"}}});
     struct IdleBehavior final : Behavior
     {
         void Lifecycle(BehaviorContext& ctx, Phase phase) override
@@ -214,6 +214,7 @@ void CharacterRuntime::Advance(float dt, bool runAgent)
     if (pending && (!request || request->operation != Operation::Reset)) request = std::move(pending);
     pending.reset();
     if (request) reason = machine.Apply(*request) ? request->reason : "Transition rejected: " + request->reason;
+    controller.Flush(context);
     context.dt = dt;
     GetBehavior()->Tick(context, dt);
     context.dt = 0;

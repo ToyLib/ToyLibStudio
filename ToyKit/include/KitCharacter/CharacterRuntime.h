@@ -106,7 +106,8 @@ public:
     virtual ~ActionInstance() = default;
     virtual void Start(Character&, const ActionRequest&) {}
     virtual ActionStatus Update(Character&, float dt) = 0;
-    virtual void Finish(Character&, const ActionRun&) noexcept {}
+    // Return a declared Action ID to request on the owner's next update.
+    virtual std::string Finish(Character&, const ActionRun&) noexcept { return {}; }
 };
 
 struct ActionPolicy
@@ -129,6 +130,8 @@ struct ActionSpec
     bool walkOffset = false;
     ActionPolicy policy{};
     std::function<std::unique_ptr<ActionInstance>()> create{};
+    // Side-effect-free preflight, checked before acquiring any channel.
+    std::function<bool(const Character&, const ActionRequest&)> canStart{};
     bool Executable() const { return bool(handler) || bool(create); }
 };
 
@@ -147,6 +150,7 @@ public:
         ActionRun run;
         std::unique_ptr<ActionInstance> instance;
     };
+    void Flush(struct BehaviorContext& context);
     const auto& Active() const { return active; }
     const auto& History() const { return history; }
 private:
@@ -154,6 +158,7 @@ private:
     std::deque<ActionRun> history;
     void End(Character&, ActionHandle, ActionStatus, const char*);
     bool dispatching = false;
+    std::vector<std::pair<std::string, std::string>> deferred;
 };
 
 struct ActionReceipt

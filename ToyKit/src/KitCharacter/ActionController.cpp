@@ -32,13 +32,48 @@ ActionResult ActionController::Request(Character& body, const ActionRequest& req
     else if (!body.IsMovable()) reason = "movement locked";
     else if (!spec.Executable()) reason = "missing service";
     else if (spec.requiresInput && !request.input) reason = "input required";
-    else if (spec.create)
+    else
     {
+        // Inspect every incumbent before creating or terminating anything.
+        std::vector<ActionHandle> victims;
         for (const auto& [key, exec] : active)
+        {
+            if (exec.run.status != ActionStatus::Running) continue;
             if (exec.run.id == request.id) { reason = "already active"; return ActionResult::Rejected; }
+            const auto& other = actions.at(exec.run.id).policy;
+            bool overlaps = std::ranges::any_of(spec.policy.channels, [&](const auto& channel) {
+                return other.channels.contains(channel);
+            });
+            if (!overlaps) continue;
+            if (!other.interruptible || other.priority >= spec.policy.priority)
+            {
+                reason = other.interruptible ? "channel busy" : "uninterruptible";
+                return ActionResult::Rejected;
+            }
+            victims.push_back(key);
+        }
         Scope guard(dispatching);
-        auto instance = spec.create();
-        if (!instance) { reason = "factory declined"; return ActionResult::Rejected; }
+        if (spec.canStart && !spec.canStart(body, request))
+        {
+            reason = "precondition failed";
+            return ActionResult::Rejected;
+        }
+        std::unique_ptr<ActionInstance> instance;
+        if (spec.create)
+        {
+            instance = spec.create();
+            if (!instance) { reason = "factory declined"; return ActionResult::Rejected; }
+        }
+        else if (!spec.handler(body, request))
+        {
+            if (request.id == "ToyKit.Jump" && !body.IsGrounded()) reason = "not grounded";
+            else if (request.id == "ToyKit.FaceTarget") reason = "no active target";
+            else reason = "handler declined";
+            return ActionResult::Rejected;
+        }
+        for (auto victim : victims) End(body, victim, ActionStatus::Cancelled, "Preempted");
+        reason = "";
+        if (!instance) return ActionResult::Started;
         static std::atomic<ActionHandle> next{1};
         handle = next.fetch_add(1, std::memory_order_relaxed);
         auto& exec = active[handle];
@@ -49,11 +84,16 @@ ActionResult ActionController::Request(Character& body, const ActionRequest& req
         reason = "";
         return ActionResult::Started;
     }
-    else if (spec.handler(body, request)) { reason = ""; return ActionResult::Started; }
-    else if (request.id == "ToyKit.Jump" && !body.IsGrounded()) reason = "not grounded";
-    else if (request.id == "ToyKit.FaceTarget") reason = "no active target";
-    else reason = "handler declined";
     return ActionResult::Rejected;
+}
+
+void ActionController::Flush(BehaviorContext& context)
+{
+    if (dispatching || deferred.empty()) return;
+    std::vector<std::pair<std::string, std::string>> batch;
+    batch.swap(deferred);
+    for (const auto& [owner, id] : batch)
+        if (context.owner == owner) context.Request(id);
 }
 
 const ActionRun* ActionController::Find(ActionHandle handle, const std::string& owner) const
@@ -80,7 +120,8 @@ void ActionController::End(Character& body, ActionHandle handle, ActionStatus st
     exec.run.status = status;
     exec.run.reason = reason;
     Scope guard(dispatching);
-    exec.instance->Finish(body, exec.run);
+    auto next = exec.instance->Finish(body, exec.run);
+    if (!next.empty()) deferred.emplace_back(exec.run.owner, std::move(next));
     if (history.size() >= 64) history.pop_front();
     history.push_back(std::move(exec.run));
 }
@@ -106,5 +147,6 @@ void ActionController::Update(Character& body, float dt)
 void ActionController::Stop(Character& body, const char* reason)
 {
     while (!active.empty()) End(body, active.begin()->first, ActionStatus::Cancelled, reason);
+    deferred.clear();
 }
 } // namespace toy::kit::runtime
