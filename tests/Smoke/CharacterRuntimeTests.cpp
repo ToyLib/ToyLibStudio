@@ -13,6 +13,11 @@ int main()
         CHECK(!copy.stateGraph.empty() && copy.stateGraph == data.stateGraph);
         CHECK(!copy.actions.empty() && copy.actions == data.actions);
     }
+    CharacterRegistry registration;
+    ActionSpec test{"Test.Action", "test", [](auto&, const auto&){ return true; }};
+    registration.RegisterAction(test);
+    try { registration.RegisterAction(test); CHECK(false); }
+    catch (const std::invalid_argument&) {}
     CharacterStateMachine machine;
     std::vector<std::pair<std::string, Phase>> events;
     machine.Start("Patrol", {"Patrol","Battle","Event","Talk","Dead"},

@@ -1,6 +1,7 @@
 #pragma once
 #include "KitBehavior/Agent.h"
 #include "KitCharacter/CharacterFactory.h"
+#include <algorithm>
 #include <functional>
 #include <map>
 #include <set>
@@ -68,10 +69,19 @@ struct ActionRequest
 };
 using ActionHandler = std::function<bool(Character&, const ActionRequest&)>;
 
+struct ActionSpec
+{
+    std::string id, description;
+    ActionHandler handler;
+    bool playerOnly = false;
+    bool requiresInput = false;
+    std::string service{};
+};
+
 class ActionController
 {
 public:
-    std::map<std::string, ActionHandler> actions;
+    std::map<std::string, ActionSpec> actions;
     ActionResult Request(Character& body, const ActionRequest& request) const;
 };
 
@@ -82,9 +92,14 @@ struct BehaviorContext
     const ActionController& controller;
     std::function<void(const std::string&, ActionResult)> onResult{};
     float elapsed = 0;
+    std::vector<std::string> allowed;
+    character::BehaviorArgs parameters;
+    float Elapsed() const { return elapsed; }
+    float Param(const std::string& key) const { return parameters.at(key); }
     ActionResult Request(const std::string& id, const InputState* input = nullptr) const
     {
-        auto result = controller.Request(body, {id, input, target.Resolve()});
+        auto result = std::ranges::find(allowed, id) == allowed.end() ? ActionResult::Unavailable :
+                      controller.Request(body, {id, input, target.Resolve()});
         if (onResult) onResult(id, result);
         return result;
     }
@@ -124,6 +139,9 @@ struct CharacterRegistry
         character::BehaviorArgs defaults{};
     };
     std::function<void(const std::string&, ActionResult)> onResult{};
+    std::map<std::string, ActionHandler> services;
+    void RegisterAction(ActionSpec spec);
+    bool standardInstalled = false;
     using Install = std::function<void(CharacterRegistry&, const std::filesystem::path&)>;
     static void Publish(std::string game, Install install);
     static CharacterRegistry ForProject(const std::filesystem::path& game, const character::CharacterData& data);
@@ -131,7 +149,7 @@ struct CharacterRegistry
     void Validate(const character::CharacterData& data, const StateGraph& definition) const;
     std::map<std::string, BehaviorSpec> behaviors;
     std::map<std::string, Condition> conditions;
-    std::map<std::string, ActionHandler> actions;
+    std::map<std::string, ActionSpec> actions;
 };
 
 class CharacterRuntime final : public IAgent
@@ -153,6 +171,13 @@ public:
     const std::string& Reason() const { return reason; }
     const CharacterStateMachine& Machine() const { return machine; }
 private:
+    struct Binding
+    {
+        std::vector<std::string> actions;
+        character::BehaviorArgs args;
+    };
+    std::map<std::string, Binding> bindings;
+    void Select(const std::string& id);
     Character body;
     ActionController controller;
     BehaviorContext context;

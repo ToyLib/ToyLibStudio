@@ -76,7 +76,7 @@ const bool published = [] {
 
 void RegisterDelivery(toy::kit::runtime::CharacterRegistry& registry, const std::filesystem::path& assets)
 {
-    registry.actions.emplace("StarRelay.Magnet", [](Character&, const runtime::ActionRequest&) { return false; });
+    registry.RegisterAction({"StarRelay.Magnet", "磁石と無敵を発動する", {}, true, false, "StarRelay.Pulse"});
     registry.behaviors.emplace("StarRelay.Courier", runtime::CharacterRegistry::BehaviorSpec{
         {"ToyKit.Move", "ToyKit.Jump", "StarRelay.Magnet"}, [](const auto&) { return std::make_unique<CourierBehavior>(); }});
     registry.behaviors.emplace("StarRelay.Welcome", runtime::CharacterRegistry::BehaviorSpec{

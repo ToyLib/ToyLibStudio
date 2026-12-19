@@ -71,38 +71,51 @@ ActionResult ActionController::Request(Character& body, const ActionRequest& req
     if (it == actions.end()) return ActionResult::Unavailable;
     if (!body.IsActive() || body.IsDefeated() || !body.IsMovable() || body.IsHitStopping())
         return ActionResult::Rejected;
-    return it->second(body, request) ? ActionResult::Started : ActionResult::Rejected;
+    const auto& spec = it->second;
+    if (!spec.handler || (spec.requiresInput && !request.input)) return ActionResult::Rejected;
+    return spec.handler(body, request) ? ActionResult::Started : ActionResult::Rejected;
+}
+
+void CharacterRegistry::RegisterAction(ActionSpec spec)
+{
+    const auto id = spec.id;
+    if (id.find('.') == std::string::npos || id.starts_with('.') || id.ends_with('.') ||
+        spec.description.empty() || (!spec.handler && spec.service.empty()) ||
+        !actions.emplace(id, std::move(spec)).second)
+        throw std::invalid_argument("Invalid or duplicate Action " + id);
 }
 
 void CharacterRegistry::Standard(const character::CharacterData& data)
 {
+    if (standardInstalled) return;
+    standardInstalled = true;
     if (data.role == character::CharacterRole::Player)
     {
         const auto motions = data.player.motions;
-        actions.emplace("ToyKit.Move", [motions](Character& actor, const ActionRequest& request) {
+        RegisterAction({"ToyKit.Move", "入力で移動する", [motions](Character& actor, const ActionRequest& request) {
             if (!request.input || actor.IsPlayingAnimationOnce()) return false;
             actor.ApplyMovementInput(*request.input);
             actor.PlayAnimation(actor.GetVerticalVelocity() != 0.f ? motions.jump :
                                 actor.IsMoving() ? motions.run : motions.idle);
             return true;
-        });
-        actions.emplace("ToyKit.Jump", [motions](Character& actor, const ActionRequest&) {
+        }, true, true});
+        RegisterAction({"ToyKit.Jump", "ジャンプする", [motions](Character& actor, const ActionRequest&) {
             if (actor.GetVerticalVelocity() != 0.f || actor.IsPlayingAnimationOnce()) return false;
             actor.Jump();
             actor.PlayAnimation(motions.jump);
             return true;
-        });
+        }, true});
     }
     const int idle = data.role == character::CharacterRole::Player ? data.player.motions.idle : data.motions.idle;
-    actions.emplace("ToyKit.Idle", [idle](Character& actor, const ActionRequest&) {
+    RegisterAction({"ToyKit.Idle", "待機モーションを再生する", [idle](Character& actor, const ActionRequest&) {
         actor.PlayAnimation(idle);
         return true;
-    });
-    actions.emplace("ToyKit.FaceTarget", [](Character& actor, const ActionRequest& request) {
+    }});
+    RegisterAction({"ToyKit.FaceTarget", "対象の方向を向く", [](Character& actor, const ActionRequest& request) {
         if (!request.target || !request.target->IsActive()) return false;
         FaceTowardPointXZ(actor, request.target->GetPosition());
         return true;
-    });
+    }});
     struct IdleBehavior final : Behavior
     {
         void Lifecycle(BehaviorContext& ctx, Phase phase) override
@@ -139,12 +152,21 @@ CharacterRuntime::CharacterRuntime(Application* app, const character::CharacterD
         if (!draft) loaded = ReadDefinition(path);
         const auto& definition = draft ? *draft : loaded;
         registry.Validate(data, definition);
-        for (const auto& id : data.actions) controller.actions.emplace(id, registry.actions.at(id));
+        for (const auto& id : data.actions)
+        {
+            auto spec = registry.actions.at(id);
+            if (!spec.service.empty()) spec.handler = registry.services[spec.service];
+            controller.actions.emplace(id, std::move(spec));
+        }
         std::set<std::string> ids;
         for (const auto& row : definition.states)
         {
             ids.insert(row.id);
-            auto behavior = registry.behaviors.at(row.behavior).create(row.parameters);
+            const auto& spec = registry.behaviors.at(row.behavior);
+            auto& binding = bindings[row.id];
+            binding = {spec.requiredActions, spec.defaults};
+            for (const auto& [key, value] : row.parameters) binding.args[key] = value;
+            auto behavior = spec.create(binding.args);
             if (!behavior) throw std::runtime_error("Cannot create " + row.behavior);
             if (auto error = behavior->PrepareEnter(); !error.empty()) throw std::runtime_error(row.id + ": " + error);
             behaviors.emplace(row.id, std::move(behavior));
@@ -152,7 +174,7 @@ CharacterRuntime::CharacterRuntime(Application* app, const character::CharacterD
         for (const auto& row : definition.transitions)
             agent.rules.push_back({row.from, registry.conditions.at(row.condition), {row.operation, row.to, row.condition}});
         machine.Start(definition.initial, std::move(ids), [this](const auto& id, Phase phase) {
-            context.elapsed = machine.Elapsed();
+            Select(id);
             behaviors.at(id)->Lifecycle(context, phase);
         });
     }
@@ -160,6 +182,14 @@ CharacterRuntime::CharacterRuntime(Application* app, const character::CharacterD
     {
         throw std::runtime_error(data.id + " " + path.string() + ": " + e.what());
     }
+}
+
+void CharacterRuntime::Select(const std::string& id)
+{
+    const auto& binding = bindings.at(id);
+    context.allowed = binding.actions;
+    context.parameters = binding.args;
+    context.elapsed = machine.Elapsed();
 }
 
 Behavior* CharacterRuntime::GetBehavior() { return machine.Depth() ? behaviors.at(machine.Current()).get() : nullptr; }

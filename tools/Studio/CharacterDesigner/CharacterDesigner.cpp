@@ -937,7 +937,8 @@ struct CharacterDesigner::Workspace
         if (ImGui::Button("Open Behavior Designer")) OpenBehavior();
         ImGui::SeparatorText("Actions");
         std::set<std::string> names(c.actions.begin(), c.actions.end());
-        for (const auto& [id, fn] : registry.actions) names.insert(id);
+        for (const auto& [id, spec] : registry.actions)
+            if (!spec.playerOnly || c.role == toy::kit::character::CharacterRole::Player) names.insert(id);
         for (const auto& id : names)
         {
             ImGui::PushID(id.c_str());
@@ -948,9 +949,18 @@ struct CharacterDesigner::Workspace
                 else std::erase(c.actions, id);
             }
             ImGui::SameLine();
-            ImGui::BeginDisabled(!enabled || !registry.actions.contains(id));
+            const auto it = registry.actions.find(id);
+            const bool available = it != registry.actions.end() && bool(it->second.handler);
+            ImGui::BeginDisabled(!enabled || !available);
             if (ImGui::SmallButton("Try")) StartRuntime(c, d, id);
             ImGui::EndDisabled();
+            if (it != registry.actions.end())
+            {
+                ImGui::SameLine();
+                ImGui::TextDisabled("%s", it->second.description.c_str());
+                if (!available) ImGui::TextWrapped("単体試行不可。必要な実装  %s",
+                    it->second.service.empty() ? id.c_str() : it->second.service.c_str());
+            }
             ImGui::PopID();
         }
         try { index.Validate(project, c, d); }

@@ -37,18 +37,19 @@ public:
             struct Trial final : rt::Behavior
             {
                 std::string id;
-                explicit Trial(std::string name) : id(std::move(name)) {}
+                bool needsInput;
+                Trial(std::string name, bool input) : id(std::move(name)), needsInput(input) {}
                 void Lifecycle(rt::BehaviorContext& ctx, rt::Phase phase) override
                 {
-                    if (phase == rt::Phase::Enter && id != "ToyKit.Move") ctx.Request(id);
+                    if (phase == rt::Phase::Enter && !needsInput) ctx.Request(id);
                 }
                 void Input(rt::BehaviorContext& ctx, const toy::InputState& input) override
                 {
-                    if (id == "ToyKit.Move") ctx.Request(id, &input);
+                    if (needsInput) ctx.Request(id, &input);
                 }
             };
-            registry.behaviors["Preview.Single"] = {{single}, [id = single](const auto&) {
-                return std::make_unique<Trial>(id);
+            registry.behaviors["Preview.Single"] = {{single}, [id = single, input = registry.actions.at(single).requiresInput](const auto&) {
+                return std::make_unique<Trial>(id, input);
             }};
             draft = {c.stateGraph, "Trial", {{"Trial", "Preview.Single", {}, {}}}, {}};
         }
@@ -62,7 +63,10 @@ public:
         registry.onResult = [this](const std::string& id, rt::ActionResult result) {
             const auto label = result == rt::ActionResult::Started ? "Started" :
                                result == rt::ActionResult::Rejected ? "Rejected" : "Unavailable";
-            lastAction = id + "  /  " + label;
+            lastAction = actor ? actor->Machine().Current() + " / " : "";
+            lastAction += id + "  /  " + label;
+            if (auto it = registry.actions.find(id); it != registry.actions.end() && !it->second.handler)
+                lastAction += " (requires " + it->second.service + ")";
             if (actions.empty() || actions.back() != lastAction)
             {
                 if (actions.size() == 6) actions.erase(actions.begin());

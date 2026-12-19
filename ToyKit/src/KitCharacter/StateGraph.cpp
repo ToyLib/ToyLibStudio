@@ -59,7 +59,7 @@ void CharacterRegistry::Validate(const character::CharacterData& data, const Sta
                 throw std::invalid_argument(row.id + ": invalid parameter " + key);
     }
     for (const auto& action : data.actions)
-        if (!actions.contains(action)) throw std::invalid_argument("Unknown action " + action);
+        if (!actions.contains(action) || (actions.at(action).playerOnly && data.role != character::CharacterRole::Player)) throw std::invalid_argument("Unknown action " + action);
     for (const auto& r : d.transitions)
         if (!conditions.contains(r.condition)) throw std::invalid_argument(r.from + ": unknown condition " + r.condition);
 }
