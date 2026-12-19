@@ -26,6 +26,7 @@ BehaviorTest::BehaviorTest(toy::Application& app, const toy::kit::character::Cha
     {
         mNPC = toy::kit::character::CreateNPC(c, &app, Vector3::Zero, mTarget.get(), true);
         if (c.behavior.machine) BindStates(*mNPC->States(), c);
+        else if (auto* lua = Script()) mStates.push_back({"NPC", "ToyKit.Lua", c.behavior.script, lua});
     }
     else
     {
@@ -85,7 +86,7 @@ void BehaviorTest::Update(float dt)
     toy::kit::FaceTowardPointXZ(*mTarget, Body().GetPosition());
     if (mNPC)
     {
-        if (Advance(dt, Script())) mNPC->Update(dt);
+        if (Advance(dt)) mNPC->Update(dt);
     }
     else
     {

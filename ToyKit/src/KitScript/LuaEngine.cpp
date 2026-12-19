@@ -142,7 +142,7 @@ void OpenLibraries(lua_State* state, LuaLog* log)
 
 bool LuaPreview::Changed() const
 {
-    for (const auto& [path, previous] : sources)
+    for (const auto& [path, previous] : failed.empty() ? sources : failed)
     {
         std::string text;
         const bool found = ReadWatched(path, text, nullptr);

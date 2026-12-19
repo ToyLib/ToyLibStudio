@@ -327,6 +327,20 @@ void StateMachineDataContracts()
          {"Watch", "Roam", "ToyKit.TargetBeyond", {{"distance", 8}}},
          {"*", "Roam", "ToyKit.NoTarget", {}}}
     };
+    {
+        using character_designer::states::SameStructure;
+        auto edited = c.behavior;
+        edited.machine->states[1].parameters["noticeDistance"] = 4;
+        edited.machine->transitions[0].args["distance"] = 5;
+        CHECK(SameStructure(c.behavior, edited));
+        edited.machine->states[1].script = "Scripts/Other.lua";
+        CHECK(!SameStructure(c.behavior, edited));
+        edited = c.behavior;
+        std::swap(edited.machine->transitions[0], edited.machine->transitions[1]);
+        CHECK(!SameStructure(c.behavior, edited));
+        edited.machine.reset();
+        CHECK(!SameStructure(c.behavior, edited));
+    }
     const auto encoded = CharacterJson(c);
     const auto json = Json::parse(encoded);
     CHECK(json.at("version") == 10 && !json["behavior"].contains("routine"));

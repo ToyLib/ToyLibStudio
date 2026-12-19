@@ -15,6 +15,60 @@ public:
     toy::SimulationMode Mode() const { return mMode; }
     void SetPaused(bool paused) { mMode = paused ? toy::SimulationMode::Paused : toy::SimulationMode::Running; }
     void Step() { if (mMode == toy::SimulationMode::Paused) mMode = toy::SimulationMode::Step; }
+    struct FileUse
+    {
+        bool entry = false, loaded = false, failed = false;
+        toy::kit::LuaBehavior* lua = nullptr;
+        std::filesystem::path loadedPath;
+        const std::string* LoadedSource() const
+        {
+            if (!loaded || !lua->IsReady()) return nullptr;
+            const auto& sources = lua->Preview()->sources;
+            auto it = sources.find(loadedPath);
+            if (it == sources.end() || !it->second) return nullptr;
+            return &*it->second;
+        }
+    };
+    using FileUsers = std::map<std::string, FileUse>;
+    // Assets 相対のパスで集約。require はエントリと同じディレクトリから読み込む。
+    std::map<std::string, FileUsers> Files() const
+    {
+        std::map<std::string, FileUsers> files;
+        for (const auto& item : mStates)
+        {
+            if (!item.lua) continue;
+            auto& entry = files[item.file][item.id];
+            entry.entry = true;
+            entry.lua = item.lua;
+            const auto* preview = item.lua->Preview();
+            if (!preview) continue;
+            const auto folder = item.file.substr(0, item.file.rfind('/') + 1);
+            auto collect = [&](const auto& sources, bool failed) {
+                for (const auto& [path, source] : sources)
+                {
+                    const auto name = path.filename().u8string();
+                    auto& use = files[folder + std::string(name.begin(), name.end())][item.id];
+                    use.lua = item.lua;
+                    if (failed || !source || !item.lua->IsReady()) use.failed = true;
+                    else
+                    {
+                        use.loaded = true;
+                        use.loadedPath = path;
+                    }
+                }
+            };
+            collect(preview->sources, false);
+            collect(preview->failed, true);
+        }
+        return files;
+    }
+    void ReloadFile(const std::string& file)
+    {
+        // 再読込によって依存先が変わる前に対象を確定する。
+        const auto files = Files();
+        if (auto it = files.find(file); it != files.end())
+            for (const auto& [id, use] : it->second) use.lua->ReloadNPC();
+    }
     void ReloadState(const toy::kit::character::BehaviorStateData& state, bool fileChanged);
 
 protected:
@@ -26,12 +80,11 @@ protected:
             mStates.push_back({state.id, state.behavior, state.script,
                 dynamic_cast<toy::kit::LuaBehavior*>(states.FindBehavior(state.id))});
     }
-    bool Advance(float& dt, toy::kit::LuaBehavior* script = nullptr)
+    bool Advance(float& dt)
     {
         if (mAutoReload && (mPollTime += dt) >= .5f)
         {
             mPollTime = 0;
-            if (!mMachine && script && script->PreviewChanged()) script->ReloadNPC();
             for (const auto& item : mStates)
                 if (item.lua && item.lua->PreviewChanged()) item.lua->ReloadNPC();
         }
@@ -65,11 +118,12 @@ inline void PreviewPlayback::ReloadState(const toy::kit::character::BehaviorStat
 {
     for (const auto& item : mStates)
     {
-        if (!item.lua) continue;
-        if (item.id == state.id) item.lua->SetParameters(state.parameters);
-        else if (!fileChanged || item.file != state.script) continue;
-        item.lua->ReloadNPC();
+        if (!item.lua || item.id != state.id) continue;
+        item.lua->SetParameters(state.parameters);
+        if (!fileChanged) item.lua->ReloadNPC();
+        break;
     }
+    if (fileChanged) ReloadFile(state.script);
 }
 
 inline void PreviewPlayback::DrawPlayback(toy::kit::LuaBehavior* script)
@@ -96,7 +150,6 @@ inline void PreviewPlayback::DrawPlayback(toy::kit::LuaBehavior* script)
     if (!script && std::ranges::none_of(mStates, [](const auto& item) { return item.lua; })) return;
     if (ImGui::Button(mMachine ? "Reload all Lua" : "Reload Lua"))
     {
-        if (!mMachine && script) script->ReloadNPC();
         for (const auto& item : mStates)
             if (item.lua) item.lua->ReloadNPC();
     }
@@ -104,11 +157,32 @@ inline void PreviewPlayback::DrawPlayback(toy::kit::LuaBehavior* script)
     ImGui::SameLine();
     ImGui::Checkbox("Auto reload", &mAutoReload);
     ImGui::SetItemTooltip("停止中も Lua と require 先を約 0.5 秒ごとに確認します。");
+    if (ImGui::TreeNode("Lua files"))
+    {
+        ImGui::TextWrapped("このテストで参照したファイルを表示します。未入場の状態の require 先は読み込み後に表示されます。");
+        for (const auto& [file, users] : Files())
+        {
+            ImGui::TextWrapped("%s", file.c_str());
+            for (const auto& [id, use] : users)
+            {
+                const auto* preview = use.lua->Preview();
+                ImGui::BulletText("%s  %s%s%s%s", id.c_str(), use.entry ? "Script" : "require",
+                    use.loaded ? "  loaded" : "", use.failed ? "  failed load" : "",
+                    use.lua->ReloadPending() ? "  reload on enter" : "");
+                if (preview && use.loaded) ImGui::TextDisabled("    v%u", preview->revision);
+            }
+        }
+        ImGui::TreePop();
+    }
     if (!script) return;
+    const auto* preview = script->Preview();
+    if (preview && script->IsReady()) ImGui::Text("Lua  v%u", preview->revision);
     if (!script->IsReady() || !script->ReloadError().empty())
     {
         ImGui::TextColored({1, .55f, .3f, 1}, "%s", script->IsReady()
             ? "再読込失敗：直前の Lua を使用中" : "Lua 停止中");
+        if (preview) ImGui::Text("Failed  v%u", preview->attempt);
+        ImGui::TextWrapped("ログ出力や外部への処理、再生済みの演出は元に戻せません。");
         const auto& message = script->IsReady() ? script->ReloadError() : script->LastError();
         ImGui::TextWrapped("%s", message.c_str());
     }

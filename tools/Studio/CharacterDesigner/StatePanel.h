@@ -8,6 +8,21 @@
 namespace character_designer::states {
 using namespace toy::kit::character;
 
+// 数値の上書きと、状態・遷移の配置や参照ファイルの変更を分ける。
+inline bool SameStructure(const BehaviorData& a, const BehaviorData& b)
+{
+    if (!a.machine || !b.machine)
+        return !a.machine && !b.machine && a.standard.routine == b.standard.routine &&
+               a.standard.trigger == b.standard.trigger && a.script == b.script;
+    return a.machine->initial == b.machine->initial &&
+        std::ranges::equal(a.machine->states, b.machine->states, [](const auto& x, const auto& y) {
+            return x.id == y.id && x.behavior == y.behavior && x.script == y.script;
+        }) &&
+        std::ranges::equal(a.machine->transitions, b.machine->transitions, [](const auto& x, const auto& y) {
+            return x.from == y.from && x.to == y.to && x.condition == y.condition;
+        });
+}
+
 inline bool Convert(BehaviorData& b, bool player = false)
 {
     if (b.machine || b.standard.trigger != CombatTrigger::None) return false;

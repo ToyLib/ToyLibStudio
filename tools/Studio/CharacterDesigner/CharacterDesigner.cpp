@@ -83,6 +83,8 @@ struct CharacterDesigner::Workspace
     fs::path opened, pending, targetFile, pendingModel;
     std::vector<std::string> models;
     std::string savedJson, saveId;
+    toy::kit::character::BehaviorData savedBehavior;
+    toy::kit::character::CharacterRole savedRole{};
     bool newModel = false;
     bool saveAs = false;
     std::string error;
@@ -98,6 +100,8 @@ struct CharacterDesigner::Workspace
     std::vector<std::string> scripts;
     std::string scriptName, scriptSource, scriptOriginal, scriptError;
     bool creatingScript = false;
+    std::string editingFile;
+    bool missingModule = false;
     states::Panel statePanel;
     LuaEditor luaEditor;
     struct ScriptDefaultsCache
@@ -214,6 +218,22 @@ struct CharacterDesigner::Workspace
         return c;
     }
 
+    void RememberCharacter()
+    {
+        savedJson = toy::kit::character::CharacterJson(character);
+        savedBehavior = character.behavior;
+        savedRole = character.role;
+    }
+
+    void UnsavedStatus() const
+    {
+        if (!skin->GetMesh() || savedJson == toy::kit::character::CharacterJson(character)) return;
+        const bool structure = savedRole != character.role || !states::SameStructure(savedBehavior, character.behavior);
+        ImGui::TextColored({1, .8f, .35f, 1}, "%s", savedJson.empty() ? "未保存のキャラクター" :
+            structure ? "未保存  行動の構造変更あり" : "未保存  キャラクターの設定値");
+        if (test || playerTest) ImGui::TextWrapped("キャラクターの設定は Stop test 後に Save で保存します。");
+    }
+
     void OpenCharacter(const fs::path& file)
     {
         try
@@ -221,7 +241,7 @@ struct CharacterDesigner::Workspace
             Load(Read(file));
             if (!error.empty()) return;
             opened = file;
-            savedJson = toy::kit::character::CharacterJson(character);
+            RememberCharacter();
         }
         catch (const std::exception& e) { error = Utf8(file.filename()) + "  " + e.what(); }
     }
@@ -417,7 +437,7 @@ struct CharacterDesigner::Workspace
                     toy::kit::character::SaveCharacter(directory, copy, exists, project.game / "Assets");
                     character.id = saveId;
                     opened = file;
-                    savedJson = toy::kit::character::CharacterJson(character);
+                    RememberCharacter();
                     error.clear();
                     status = "保存しました。 " + Utf8(file);
                     Refresh();
@@ -614,6 +634,96 @@ struct CharacterDesigner::Workspace
         ImGui::EndPopup();
     }
 
+    void EditFile(const std::string& path, bool allowMissing)
+    {
+        const bool missing = allowMissing && !ScriptExists(path);
+        auto text = missing ? std::string{} : ReadScript(project.game / "Assets", path);
+        scriptSource = scriptOriginal = std::move(text);
+        editingFile = path;
+        missingModule = missing;
+        creatingScript = false;
+        luaEditor.Open(scriptSource);
+        scriptError.clear();
+    }
+
+    PreviewPlayback* Playback() const
+    {
+        if (playerTest) return playerTest.get();
+        return test.get();
+    }
+
+    void ScriptUsers(const std::string& path)
+    {
+        if (auto* preview = Playback())
+        {
+            const auto files = preview->Files();
+            const auto it = files.find(path);
+            if (it == files.end()) return;
+            std::string users;
+            for (const auto& [id, use] : it->second)
+            {
+                if (!users.empty()) users += " / ";
+                users += id;
+                if (!use.entry) users += " (require)";
+                if (use.loaded) users += " v" + std::to_string(use.lua->Preview()->revision);
+                if (use.lua->ReloadPending()) users += " (次の入場時)";
+            }
+            ImGui::TextWrapped("このテストでの保存の影響先  %s", users.c_str());
+            for (const auto& [id, use] : it->second)
+            {
+                const auto* source = use.LoadedSource();
+                if (!source || *source == scriptOriginal) continue;
+                ImGui::PushID(id.c_str());
+                ImGui::BeginDisabled(scriptSource != scriptOriginal);
+                if (ImGui::SmallButton("実行版をエディタに戻す"))
+                {
+                    scriptSource = *source;
+                    luaEditor.Open(scriptSource);
+                    scriptError.clear();
+                }
+                ImGui::EndDisabled();
+                ImGui::SameLine();
+                ImGui::Text("%s  v%u", id.c_str(), use.lua->Preview()->revision);
+                ImGui::PopID();
+            }
+        }
+        else if (const auto& machine = character.behavior.machine)
+        {
+            std::string users;
+            for (const auto& state : machine->states)
+                if (state.script == path) users += state.id + "  ";
+            if (!users.empty()) ImGui::TextWrapped("このファイルを使う状態  %s", users.c_str());
+        }
+    }
+
+    void ScriptFiles(const std::string& root)
+    {
+        auto* preview = Playback();
+        if (!preview) return;
+        const auto files = preview->Files();
+        const auto entry = files.find(root);
+        if (entry == files.end()) return;
+        const auto dirty = scriptOriginal != scriptSource;
+        ImGui::BeginDisabled(dirty);
+        if (ImGui::BeginCombo("Script / require", editingFile.c_str()))
+        {
+            for (const auto& [path, users] : files)
+            {
+                if (std::ranges::none_of(entry->second, [&](const auto& user) {
+                    return user.second.entry && users.contains(user.first);
+                })) continue;
+                if (ImGui::Selectable(path.c_str(), path == editingFile))
+                {
+                    try { EditFile(path, path != root); }
+                    catch (const std::exception& e) { scriptError = e.what(); }
+                }
+            }
+            ImGui::EndCombo();
+        }
+        ImGui::EndDisabled();
+        if (dirty) ImGui::SetItemTooltip("保存または破棄してから切り替えます。");
+    }
+
     bool ScriptControls()
     {
         if (!UsesLua()) return false;
@@ -643,6 +753,7 @@ struct CharacterDesigner::Workspace
         if (!saved && ImGui::Button("New Lua..."))
         {
             creatingScript = true;
+            missingModule = false;
             scriptName = ValidId(character.id) ? character.id + "Behavior" : "FollowTarget";
             scriptError.clear();
             scriptTemplate = 0;
@@ -656,10 +767,7 @@ struct CharacterDesigner::Workspace
         {
             try
             {
-                scriptSource = scriptOriginal = ReadScript(assets, script);
-                creatingScript = false;
-                luaEditor.Open(scriptSource);
-                scriptError.clear();
+                EditFile(script, false);
                 ImGui::OpenPopup("Lua script");
             }
             catch (const std::exception& e) { error = e.what(); }
@@ -681,26 +789,38 @@ struct CharacterDesigner::Workspace
                 }
                 ImGui::EndDisabled();
             }
-            const auto path = creatingScript ? "Scripts/" + scriptName + ".lua" : script;
+            else ScriptFiles(script);
+            const auto path = creatingScript ? "Scripts/" + scriptName + ".lua" : editingFile;
+            const bool module = !creatingScript && path != script;
             ScriptReference();
             ImGui::SameLine();
-            ImGui::TextWrapped("Assets/%s%s", path.c_str(), scriptSource == scriptOriginal ? "" : "  *");
+            ImGui::TextWrapped("Assets/%s%s", path.c_str(), creatingScript || missingModule || scriptSource != scriptOriginal ? "  * 未保存" : "");
+            if (!creatingScript) ScriptUsers(path);
+            if (missingModule) ImGui::TextWrapped("見つからなかったモジュールです。保存すると新規作成します。");
             const bool valid = !creatingScript || ValidId(scriptName);
             if (!valid) ImGui::TextWrapped("名前は英字で始め、半角英数字と単独の _ を使ってください。");
             if (!scriptError.empty()) ImGui::TextWrapped("%s", scriptError.c_str());
             luaEditor.Draw(scriptSource, std::max(80.f, ImGui::GetContentRegionAvail().y -
                 ImGui::GetFrameHeightWithSpacing() - 2 * ImGui::GetTextLineHeightWithSpacing()));
-            ImGui::TextDisabled("Lua ファイルはキャラクターの保存とは別に書き込みます。");
+            ImGui::TextDisabled("Save Lua はファイルに直接書き込みます。キャラクター設定の保存は別です。");
             ImGui::BeginDisabled(!valid);
             const bool saveKey = ImGui::Shortcut(ImGuiMod_Ctrl | ImGuiKey_S, ImGuiInputFlags_RouteFocused);
             if (ImGui::Button(creatingScript ? "Create & select" : "Save Lua") || (valid && saveKey))
             {
                 try
                 {
-                    SaveScript(assets, path, scriptSource, creatingScript ? nullptr : &scriptOriginal);
-                    script = path;
-                    changed = true;
-                    if (saved) *saved = true;
+                    SaveScript(assets, path, scriptSource, creatingScript || missingModule ? nullptr : &scriptOriginal);
+                    missingModule = false;
+                    if (module)
+                    {
+                        if (auto* preview = Playback()) preview->ReloadFile(path);
+                    }
+                    else
+                    {
+                        script = path;
+                        changed = true;
+                        if (saved) *saved = true;
+                    }
                     error.clear();
                     scriptError.clear();
                     scriptOriginal = scriptSource;
@@ -1194,6 +1314,7 @@ struct CharacterDesigner::Workspace
             ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings;
         if (ImGui::Begin("Character Designer controls", nullptr, flags))
         {
+            UnsavedStatus();
             if (test || playerTest)
             {
                 TestControls();

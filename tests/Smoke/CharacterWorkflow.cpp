@@ -99,6 +99,82 @@ void CheckOnce(AgentStates& states)
     CHECK(std::ranges::find(fields, std::pair<std::string, std::string>{"calls", "1"}) != fields.end());
 }
 
+void CheckSharedModule(toy::Application& app, CharacterData npc, const CharacterData& hero)
+{
+    const auto assets = oni.game / "Assets";
+    const std::string module = "Scripts/TrialShared.lua";
+    const std::string original = "return { offset = 1 }";
+    const std::string broken = "return require('TrialMissing')";
+    SaveScript(assets, module, original, nullptr);
+    const std::string entry = R"lua(
+        local data = require("TrialShared")
+        parameters = { radius = 1 }
+        function onEnter(self)
+            self.value = parameters.radius + data.offset
+        end
+    )lua";
+    SaveScript(assets, "Scripts/TrialNear.lua", entry, nullptr);
+    SaveScript(assets, "Scripts/TrialFar.lua", entry, nullptr);
+    npc.behavior.machine = StateMachineData{
+        "Near", {{"Near", "ToyKit.Lua", "Scripts/TrialNear.lua", {{"radius", 3}}},
+                 {"Far", "ToyKit.Lua", "Scripts/TrialFar.lua", {{"radius", 7}}}},
+        {{"Near", "Far", "ToyKit.TargetBeyond", {{"distance", 8}}},
+         {"Far", "Near", "ToyKit.TargetWithin", {{"distance", 2}}}}};
+    BehaviorTest preview(app, npc, Vector3(0, 0, 5), hero);
+    preview.SetPaused(true);
+    auto& machine = *preview.States();
+    auto enter = [&](const char* name) {
+        CHECK(machine.ForceState(name));
+        preview.Step();
+        preview.Update(.1f);
+        CHECK(machine.Current() == name);
+    };
+    auto value = [](LuaBehavior* lua, float expected) {
+        const auto fields = lua->InspectSelf();
+        CHECK(std::ranges::any_of(fields, [&](const auto& field) {
+            return field.first == "value" && std::stof(field.second) == expected;
+        }));
+    };
+    enter("Far");
+    enter("Near");
+    const auto files = preview.Files();
+    CHECK(files.at(module).size() == 2);
+    auto* near = files.at(module).at("Near").lua;
+    auto* far = files.at(module).at("Far").lua;
+    value(near, 4);
+    value(far, 8);
+    const auto elapsed = machine.Elapsed();
+    const auto history = machine.History().size();
+    const auto version = near->Preview()->revision;
+    SaveScript(assets, module, broken, &original);
+    preview.ReloadFile(module);
+    CHECK(near->IsReady() && !near->ReloadError().empty() && far->ReloadPending());
+    CHECK(near->Preview()->revision == version && near->Preview()->attempt > version);
+    const auto recovery = preview.Files().at(module).at("Near");
+    CHECK(recovery.LoadedSource() && *recovery.LoadedSource() == original);
+    CHECK(ReadScript(assets, module) == broken);
+    const std::string missing = "Scripts/TrialMissing.lua";
+    CHECK(preview.Files().at(missing).at("Near").failed);
+    CHECK(!near->PreviewChanged());
+    value(near, 4);
+    value(far, 8);
+    SaveScript(assets, missing, "return { offset = 2 }", nullptr);
+    CHECK(near->PreviewChanged());
+    preview.Update(.6f);
+    CHECK(near->ReloadError().empty() && near->Preview()->revision > version);
+    CHECK(machine.Elapsed() == elapsed && machine.History().size() == history);
+    value(near, 5);
+    value(far, 8);
+    enter("Far");
+    CHECK(!far->ReloadPending() && preview.Files().at(missing).size() == 2);
+    value(far, 9);
+    auto& state = npc.behavior.machine->states[1];
+    state.parameters["radius"] = 10;
+    preview.ReloadState(state, false);
+    value(far, 12);
+    CHECK(!near->ReloadPending());
+}
+
 struct Workflow : toy::Application
 {
     struct Probe : toy::Actor
@@ -153,6 +229,7 @@ struct Workflow : toy::Application
             std::ifstream file(data->id + ".expected");
             CHECK(file && CharacterJson(*data) == std::string(std::istreambuf_iterator<char>(file), {}));
         }
+        if (writing) CheckSharedModule(*this, npc, hero);
         float previewMp, previewProgress;
         std::string previewState;
         const auto start = Clock::now();

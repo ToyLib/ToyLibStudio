@@ -54,7 +54,9 @@ public:
     // テスト用。OnStart より前に有効化し、初期化時の print も表示する。
     void EnablePreview() { if (!mPreview) mPreview = std::make_unique<LuaPreview>(); }
     LuaLog* PreviewLog() { return mPreview ? &mPreview->log : nullptr; }
-    bool PreviewChanged() const { return mPreview && mPreview->Changed(); }
+    const LuaPreview* Preview() const { return mPreview.get(); }
+    bool ReloadPending() const { return mReloadPending; }
+    bool PreviewChanged() const { return mPreview && !mReloadPending && mPreview->Changed(); }
     bool ReloadNPC();
     const std::string& ReloadError() const { return mReloadError; }
     float MoveSpeed() const { return mSpeed; }

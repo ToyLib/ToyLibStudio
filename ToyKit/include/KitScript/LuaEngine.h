@@ -28,7 +28,11 @@ private:
 struct LuaPreview
 {
     LuaLog log;
-    std::map<std::filesystem::path, std::optional<std::string>> sources;
+    using Sources = std::map<std::filesystem::path, std::optional<std::string>>;
+    Sources sources; // 現在の環境が読み込んだファイル。遅延 require も含む。
+    Sources failed;  // 復旧した旧環境とは別に、失敗した読み込みを監視する。
+    unsigned attempt = 0;
+    unsigned revision = 0;
     bool Changed() const;
 };
 

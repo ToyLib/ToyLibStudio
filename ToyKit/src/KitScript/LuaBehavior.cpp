@@ -198,7 +198,13 @@ const Prefab* LuaBehavior::Target() const
 bool LuaBehavior::LoadScript()
 {
     mSelf = 0;
-    if (mPreview) mPreview->sources.clear();
+    if (mPreview)
+    {
+        ++mPreview->attempt;
+        mPreview->revision = 0;
+        mPreview->sources.clear();
+        mPreview->failed.clear();
+    }
     mEngine.mPreview = mPreview.get();
     if (!mEngine.LoadFile(mPath)) return false;
     if (mIdleClip < 0 && !StateContext()) return true;
@@ -283,6 +289,7 @@ void LuaBehavior::OnStart(Prefab& body)
     mReady = true;
     mButtons = {};
     Invoke("onStart", Callback::Start);
+    if (mPreview && mReady) mPreview->revision = mPreview->attempt;
 }
 
 void LuaBehavior::OnEnter(AgentContext& ctx)
@@ -317,6 +324,8 @@ bool LuaBehavior::ReloadNPC()
 
     // Lua のメソッドは this を参照するため、同じ個体で新しい環境を初期化する。
     auto previous = std::move(mEngine);
+    auto previousSources = std::move(mPreview->sources);
+    const auto previousRevision = mPreview->revision;
     const int oldSelf = mSelf;
     const bool wasReady = mReady;
     const auto oldRotation = body->GetRotation();
@@ -335,6 +344,9 @@ bool LuaBehavior::ReloadNPC()
     if (wasReady)
     {
         mReloadError = LastError();
+        mPreview->failed = std::move(mPreview->sources);
+        mPreview->sources = std::move(previousSources);
+        mPreview->revision = previousRevision;
         mEngine = std::move(previous);
         mSelf = oldSelf;
         mReady = true;
