@@ -16,7 +16,7 @@ end
 L2+X は回復、B 単独はロック解除です。複数のボタンを同時に押すと先に書いた条件が優先されます。
 技の設定や使用条件は[PlayerCombat.lua](../../Game/OniTaiji/Assets/Scripts/PlayerCombat.lua) の `skills` と `onAttack` で変更できます。
 
-スクリプトはプレイヤー生成時に読み込みます。ビルド先のコピーを使う場合は
+Toby の Field では C++ が入力を処理します。ロックオン後に Battle に入ると、[PlayerBattle.lua](../../Game/OniTaiji/Assets/Scripts/PlayerBattle.lua) が PlayerInput.lua を使います。上の変更は Battle で確認してください。常駐する Player.lua は個体生成時に読み込みます。ビルド先のコピーを使う場合は
 `Game/OniTaiji/Assets/Scripts/` 以下の Lua ファイル一式 をそちらにも反映してください。
 読み込みや実行に失敗するとログにエラーが出て、元の操作に戻ります。
 `onInput` が何も返さない場合は技を要求しません。未定義の場合は元の操作を使います。

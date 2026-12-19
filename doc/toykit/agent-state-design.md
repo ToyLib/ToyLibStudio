@@ -8,19 +8,7 @@
 
 最初に完成させる例は、普段は徘徊し、相手が近づくと Lua で振り向く NPC。次に OniTaiji の Player を Field と Battle に分ける。既存の単一行動は一切編集せずに使える。
 
-```text
-Agent<Character>
-├─ Body                         位置、姿勢、当たり判定、HP
-├─ AgentContext                 配置時の基準位置、対象ハンドル、共有サービス
-├─ 個体に常駐するゲーム処理       MP、詠唱、Signal 接続
-└─ Behavior の状態管理           KitStateMachine<StateIndex>
-   ├─ Field      → C++ の移動 Behavior
-   ├─ Battle     → LuaBehavior
-   ├─ Dialogue   → 会話中の操作制限
-   └─ Dead       → 死亡時の処理
-```
-
-**決定案**　Agent が状態と Behavior の対応を所有する。外側の状態は、その時点で誰が入力・更新を受け取るかを決める。追跡中の待機・追跡・帰還など、ひとつの行動の内部手順は既存の CompositeBehavior に任せる。Designer の初版は外側の 1 階層だけを編集する。
+実装後の構造図と更新順は [Agent、ステートマシン、Behavior の関係と次の開発計画](behavior-roadmap.md) を参照。Designer は外側の状態を一層編集する。追跡や帰還など行動内部の手順は CompositeBehavior に任せられる。
 
 ## Phase 8.1 の使い方
 
