@@ -103,11 +103,14 @@ public:
         mClip = clip;
         mCastHeal = heal;
     }
+    bool Matches(int clip) const { return clip >= 0 && clip == mClip; }
     void Activate(int clip)
     {
-        if (mCasting == Spell::Fire && clip == mClip) mFire = true;
-        if (mCasting == Spell::Heal && clip == mClip) mHeal = mCastHeal;
+        if (!Matches(clip)) return;
+        if (mCasting == Spell::Fire) mFire = true;
+        if (mCasting == Spell::Heal) mHeal = mCastHeal;
         mCasting = Spell::None;
+        mClip = -1;
     }
     bool TakeFire() { return std::exchange(mFire, false); }
     std::optional<int> TakeHeal() { return std::exchange(mHeal, std::nullopt); }

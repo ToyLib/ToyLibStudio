@@ -157,7 +157,10 @@ void SpellCancellation()
     SpellRequests spells;
     spells.Begin(Spell::Heal, 14, 42);
     CHECK(!spells.TakeHeal());
+    CHECK(spells.Matches(14) && !spells.Matches(15));
+    spells.Activate(15);
     spells.Activate(14);
+    CHECK(!spells.Matches(14));
     spells.Begin(Spell::Heal, 14, 10);
     CHECK(spells.TakeHeal() == 42 && !spells.TakeHeal());
     spells.Begin(Spell::Fire, 15);

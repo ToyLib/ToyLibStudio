@@ -23,15 +23,15 @@ const bool published = [] {
 }
 
 //-----------------------------------------------------------------------------
-PlayerControlBehavior::PlayerControlBehavior(toy::Application* app, const toy::kit::character::PlayerMotions& motions)
-    : StandardPlayerBehavior(motions, false), mApp(app),
+PlayerCombat::PlayerCombat(toy::Application* app, const toy::kit::character::PlayerMotions& motions)
+    : mMotions(motions), mApp(app),
       mScript(app->GetAssetManager()->ResolvePath(toy::Mount::Assets, "Scripts/Player.lua"), PlayerAPI()) {}
 
 //-----------------------------------------------------------------------------
-PlayerControlBehavior::~PlayerControlBehavior() = default;
+PlayerCombat::~PlayerCombat() = default;
 
 //-----------------------------------------------------------------------------
-PlayerControlBehavior::Reaction PlayerControlBehavior::React(
+PlayerCombat::Reaction PlayerCombat::React(
     const char* event, std::initializer_list<int> args, Sound fallback)
 {
     auto response = mScript.Notify(event, args);
@@ -54,32 +54,58 @@ PlayerControlBehavior::Reaction PlayerControlBehavior::React(
 }
 
 //-----------------------------------------------------------------------------
-void PlayerControlBehavior::OnPlayerStart()
+void PlayerControlBehavior::OnEnter(toy::kit::AgentContext& ctx)
 {
+    if (!mInitial) return;
+    mInitial->Start(static_cast<toy::kit::Character&>(ctx.Body()));
+    ctx.SetResidentUpdate([combat = std::move(mInitial)](float dt) { combat->Update(dt); });
+}
+
+void PlayerControlBehavior::OnInput(toy::kit::Prefab&, const toy::InputState& input)
+{
+    if (auto combat = mCombat.lock()) combat->Attack(combat->ReadInput(input));
+}
+
+const toy::kit::Character* PlayerCombat::Body() const
+{
+    return mBody && mHandle.Resolve() == mBody && mBody->IsActive() ? mBody : nullptr;
+}
+
+void PlayerCombat::Start(toy::kit::Character& body)
+{
+    if (mBody) throw std::logic_error("Player combat already started");
+    mBody = &body;
+    mHandle = body.GetTargetHandle();
+    body.PlayAnimation(mMotions.idle);
+    mSubscriptions.push_back(body.OnDamaged().Subscribe([this](const toy::kit::DamageEvent& event) {
+        if (event.remainingHp == 0) OnDefeated();
+    }));
     mScript.OnStart(*mBody);
     const auto settings = onitaiji::ReadPlayerSettings(mScript, {mMp.Max(), mAnimationSpeed});
     mMp = toy::kit::ResourcePool(settings.maxMp);
     mAnimationSpeed = settings.animationSpeed;
-    mBody->OnAttackHit().Connect([this](const toy::kit::AttackHitEvent& hit)
+    mSubscriptions.push_back(body.OnAttackHit().Subscribe([this](const toy::kit::AttackHitEvent& hit)
     {
         HandleAttackHit(hit);
-    });
-    mBody->OnAttackReceived().Connect([this](const toy::kit::AttackReceivedEvent& hit)
+    }));
+    mSubscriptions.push_back(body.OnAttackReceived().Subscribe([this](const toy::kit::AttackReceivedEvent& hit)
     {
         HandleAttackReceived(hit);
-    });
+    }));
 
-    mBody->OnAttackActive().Connect([this](const toy::kit::AttackActiveEvent& e)
+    mSubscriptions.push_back(body.OnAttackActive().Subscribe([this](const toy::kit::AttackActiveEvent& e)
     {
+        if (!mSpells.Matches(e.clipIndex)) return;
         const auto response = React("onAttackActive", {e.clipIndex});
         if (!response.proceed) mSpells.Begin(Spell::None, -1);
         else mSpells.Activate(e.clipIndex);
-    });
+    }));
 }
 
 //-----------------------------------------------------------------------------
-void PlayerControlBehavior::OnUpdate(toy::kit::Prefab& /*body*/, float deltaTime)
+void PlayerCombat::Update(float deltaTime)
 {
+    if (!Body() || deltaTime <= 0) return;
     mScript.OnUpdate(*mBody, deltaTime);
     mMagicCooldown.Update(deltaTime);
 
@@ -120,14 +146,13 @@ void PlayerControlBehavior::OnUpdate(toy::kit::Prefab& /*body*/, float deltaTime
 }
 
 //-----------------------------------------------------------------------------
-void PlayerControlBehavior::OnInput(toy::kit::Prefab& /*body*/, const toy::InputState& state)
+PlayerAction PlayerCombat::ReadInput(const toy::InputState& input)
 {
-    const auto action = HandlePlayerInput(*mBody, state, mMotions, &mScript, mAnimationSpeed);
-    if (action != PlayerAction::None) Attack(action);
+    return HandlePlayerInput(*mBody, input, mMotions, &mScript, mAnimationSpeed);
 }
 
 //-----------------------------------------------------------------------------
-void PlayerControlBehavior::HandleAttackHit([[maybe_unused]] const toy::kit::AttackHitEvent& hit)
+void PlayerCombat::HandleAttackHit([[maybe_unused]] const toy::kit::AttackHitEvent& hit)
 {
     const auto response = React("onAttackHit", {hit.damage, hit.remainingHp}, {"Attack", 1.f});
     if (!response.hitStop) mBody->StartHitStop(0.08f);
@@ -138,7 +163,7 @@ void PlayerControlBehavior::HandleAttackHit([[maybe_unused]] const toy::kit::Att
 }
 
 //-----------------------------------------------------------------------------
-void PlayerControlBehavior::HandleAttackReceived([[maybe_unused]] const toy::kit::AttackReceivedEvent& hit)
+void PlayerCombat::HandleAttackReceived([[maybe_unused]] const toy::kit::AttackReceivedEvent& hit)
 {
     React("onAttackReceived", {hit.attackDamage});
 #ifndef NDEBUG
@@ -147,8 +172,9 @@ void PlayerControlBehavior::HandleAttackReceived([[maybe_unused]] const toy::kit
 }
 
 //-----------------------------------------------------------------------------
-void PlayerControlBehavior::Attack(PlayerAction action)
+void PlayerCombat::Attack(PlayerAction action)
 {
+    if (action == PlayerAction::None || !Body() || !mBody->IsMovable()) return;
     if (action != PlayerAction::Heal && !mBody->TryLockOnTarget()) return;
     const auto plan = PrepareAttack(action, mScript, mBody->GetHp(), mBody->GetMaxHp(), mMp, mMagicCooldown);
     if (!plan) return;
@@ -170,16 +196,18 @@ void PlayerControlBehavior::Attack(PlayerAction action)
 }
 
 //-----------------------------------------------------------------------------
-void PlayerControlBehavior::OnDefeated()
+void PlayerCombat::OnDefeated()
 {
     mSpells.Cancel();
     React("onDefeated");
     mBody->SetAnimationSpeed(1.0f);
-    StandardPlayerBehavior::OnDefeated();
+    mBody->SetAttackColliderActive(false);
+    mBody->ReleaseTarget();
+    mBody->PlayAnimationOnce(mMotions.death, -1);
 }
 
 //-----------------------------------------------------------------------------
-void PlayerControlBehavior::CastHealNow(int amount)
+void PlayerCombat::CastHealNow(int amount)
 {
     mBody->Heal(std::min(amount, mBody->GetMaxHp() - mBody->GetHp()));
     const auto response = React("onHeal", {amount});
@@ -188,7 +216,7 @@ void PlayerControlBehavior::CastHealNow(int amount)
 }
 
 //-----------------------------------------------------------------------------
-void PlayerControlBehavior::ShootFireBall(float speed, int damage)
+void PlayerCombat::ShootFireBall(float speed, int damage)
 {
     const Vector3 position = mBody->GetPosition() + mBody->GetForward() * kFireForwardOffset
                            + Vector3(0.0f, kFireHeight, 0.0f);

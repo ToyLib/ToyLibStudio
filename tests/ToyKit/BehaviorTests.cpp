@@ -147,6 +147,11 @@ void AgentStateLifecycle()
 
         Agent<Body> agent(&app, AgentPlacement{Vector3(7, 0, 0)}, std::move(states));
         auto& controller = *agent.States();
+        int ticks = 0;
+        auto lifetime = std::make_shared<int>(0);
+        std::weak_ptr<int> resident = lifetime;
+        controller.Context().SetResidentUpdate([&, lifetime](float) { ++ticks; });
+        lifetime.reset();
         CHECK(log == "FSFE" && agent.GetBehavior() == initial);
         CHECK(!controller.RequestState("Field") && !controller.RequestState("Missing"));
         agent.GetBody().SetPosition(Vector3::Zero);
@@ -167,7 +172,7 @@ void AgentStateLifecycle()
         agent.GetBody().OnCollision().Emit({});
         signal.Emit(0);
         agent.Update(.25f);
-        CHECK(log == "FIFCFNFXBSBEBU");
+        CHECK(log == "FIFCFNFXBSBEBU" && ticks == 4 && !resident.expired());
         CHECK(controller.Current() == "Battle" && controller.Pending() == "Field");
         CHECK(controller.History().size() == 1 && controller.History().back().reason == "target");
         CHECK(controller.History().back().elapsed == .75f && controller.Elapsed() == .25f);
@@ -188,6 +193,7 @@ void AgentStateLifecycle()
         agent.Update(.5f);
         signal.Emit(0);
         CHECK(controller.IsStopped() && log == "FX" && !controller.ForceState("Battle"));
+        CHECK(ticks == 5 && resident.expired());
     }
     signal.Emit(0);
     CHECK(log == "FX");

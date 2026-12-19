@@ -12,7 +12,7 @@ Character Designer で Cactoro の行動を変えると、ゲームのどこに�
 | Cactoro の出現位置や再出現までの時間を変える | [Field/Layout.json](../../Game/OniTaiji/Studio/Scenes/Field/Layout.json) の `spawners` | シーンを読み直すとき |
 | Noriko をもう1人配置する | 同じシーンの `npcs` | シーンを読み直すとき |
 | Toby のジャンプモーションを変える | [Toby.json](../../Game/OniTaiji/Studio/Characters/Toby.json) の `player.motions.jump` | プレイヤーを生成するとき |
-| Toby の魔法や入力の組み合わせを変える | [OnitaijiPlayer.cpp](../../Game/OniTaiji/Actors/OnitaijiPlayer.cpp) の `PlayerControlBehavior` | 再ビルド後 |
+| Toby の魔法や入力の組み合わせを変える | [OnitaijiPlayer.cpp](../../Game/OniTaiji/Actors/OnitaijiPlayer.cpp) の `PlayerControlBehavior` と `PlayerCombat` | 再ビルド後 |
 
 **すでに生成された個体は、JSON を保存してもその場では変わらない。** 確実に確認するには、保存後に対象のシーンを読み直す。開発中は Designer とゲームの両方をリポジトリのルートから起動すると、同じファイルを参照できる。ビルド先から起動する場合は [PrepareRun](../setup/README.md) でアセットを反映する。
 
@@ -153,9 +153,9 @@ return toy::kit::character::CreateNPC(*loaded, app, pos, target);
         .requiresCombat = true,
         .fallbackPlacement = {Vector3(0, 30, 0), Quaternion(Vector3::UnitY, Math::ToRadians(180.f))},
         .behavior = [this](const auto& control, toy::kit::CharacterDesc&) {
-            auto behavior = std::make_unique<PlayerControlBehavior>(GetApp(), control.motions);
-            mControls = behavior.get();
-            return behavior;
+            auto combat = std::make_shared<PlayerCombat>(GetApp(), control.motions);
+            mCombat = combat;
+            return std::make_unique<PlayerControlBehavior>(std::move(combat));
         }
     });
 ```

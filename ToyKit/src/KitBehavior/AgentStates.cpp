@@ -17,6 +17,13 @@ std::string_view AgentContext::State() const { return mStates.Current(); }
 float AgentContext::Elapsed() const { return mStates.Elapsed(); }
 bool AgentContext::RequestState(std::string_view id) { return mStates.RequestState(id); }
 
+void AgentContext::SetResidentUpdate(std::function<void(float)> update)
+{
+    if (!update || mResidentUpdate || mStates.IsStopped())
+        throw std::logic_error("Invalid or duplicate Agent resident update");
+    mResidentUpdate = std::move(update);
+}
+
 void AgentStateBuilder::AddState(std::string id, std::unique_ptr<IBehavior> behavior)
 {
     constexpr std::string_view letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
@@ -198,6 +205,7 @@ void AgentStates::Stop()
     mStopped = true;
     if (mStarted && !mSwitching && Behavior()) Exit(*Behavior());
     mContext.mListeners.clear();
+    if (!mUpdating) mContext.mResidentUpdate = {};
 }
 
 void AgentStates::Update(float dt)
@@ -210,6 +218,9 @@ void AgentStates::Update(float dt)
         mElapsed += dt;
         mSingle->OnUpdate(mContext.Body(), dt);
     }
+    if (!mStopped && mContext.Body().IsActive() && mContext.mResidentUpdate)
+        mContext.mResidentUpdate(dt);
+    if (mStopped) mContext.mResidentUpdate = {};
     mUpdating = false;
 }
 

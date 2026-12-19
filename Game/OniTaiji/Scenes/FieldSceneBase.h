@@ -23,8 +23,9 @@ protected:
     toy::TextSpriteComponent* mTextComp = nullptr;
     toy::ConfirmDialogActor* mConfirm = nullptr;
 
+    std::weak_ptr<PlayerCombat> mCombat;
+
 private:
-    PlayerControlBehavior* mControls = nullptr; // プレイヤーの Agent が所有
     std::optional<Difficulty> mDifficulty;
 };
 

@@ -1,11 +1,19 @@
 #pragma once
 
-namespace toy::kit { class Character; class HudBindings; }
+#include <functional>
+#include <optional>
+
+namespace toy::kit { class HudBindings; }
 
 namespace onitaiji {
 
-class PlayerControlBehavior;
-void BindPlayerHud(toy::kit::HudBindings& hud, const toy::kit::Character& player,
-                   const PlayerControlBehavior& controls);
+struct PlayerHudValues
+{
+    int hp, maxHp;
+    float mp, maxMp, magicProgress;
+};
+
+using ReadPlayerHud = std::function<std::optional<PlayerHudValues>()>;
+void BindPlayerHud(toy::kit::HudBindings& hud, ReadPlayerHud read);
 
 } // namespace onitaiji

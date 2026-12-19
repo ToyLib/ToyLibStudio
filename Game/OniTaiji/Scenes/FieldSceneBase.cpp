@@ -38,7 +38,13 @@ void FieldSceneBase::RegisterMaster(const std::string& eventID)
 //-----------------------------------------------------------------------------
 void FieldSceneBase::DefineUI()
 {
-    if (mPlayer && mControls) BindPlayerHud(Hud(), *mPlayer, *mControls);
+    BindPlayerHud(Hud(), [this]() -> std::optional<PlayerHudValues> {
+        const auto combat = mCombat.lock();
+        const auto* body = combat ? combat->Body() : nullptr;
+        if (!body) return std::nullopt;
+        return PlayerHudValues{body->GetHp(), body->GetMaxHp(), combat->Mp().Value(),
+                               combat->Mp().Max(), combat->MagicProgress()};
+    });
     auto fnt = StandardFont(24);
     mTextComp = CreateClock();
 
@@ -66,9 +72,9 @@ void FieldSceneBase::SpawnCharacters()
         .requiresCombat = true,
         .fallbackPlacement = {Vector3(0, 30, 0), Quaternion(Vector3::UnitY, Math::ToRadians(180.f))},
         .behavior = [this](const auto& control, toy::kit::CharacterDesc&) {
-            auto behavior = std::make_unique<PlayerControlBehavior>(GetApp(), control.motions);
-            mControls = behavior.get();
-            return behavior;
+            auto combat = std::make_shared<PlayerCombat>(GetApp(), control.motions);
+            mCombat = combat;
+            return std::make_unique<PlayerControlBehavior>(std::move(combat));
         }
     });
     if (!mPlayer)

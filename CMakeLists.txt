@@ -973,7 +973,13 @@ if(BUILD_TESTING)
     add_dependencies(OverlaySmoke VulkanShaders CopyRuntimeResources)
 
     add_executable(GameplaySmoke EXCLUDE_FROM_ALL tests/Smoke/GameplaySmoke.cpp
-        tools/Studio/CharacterDesigner/BehaviorTest.cpp)
+        tools/Studio/CharacterDesigner/BehaviorTest.cpp
+        Game/OniTaiji/Actors/OnitaijiPlayer.cpp
+        Game/OniTaiji/Actors/FireBall.cpp
+        Game/OniTaiji/Actors/HealEffect.cpp
+        Game/OniTaiji/Scenes/FieldSceneBase.cpp
+        Game/OniTaiji/Gameplay/Difficulty.cpp
+        Game/OniTaiji/UI/PlayerHud.cpp)
     target_include_directories(GameplaySmoke PRIVATE tests/Common)
     target_link_libraries(GameplaySmoke PRIVATE ToyKit ToyKitImGui)
     add_dependencies(GameplaySmoke VulkanShaders CopyRuntimeResources)

@@ -28,6 +28,9 @@ public:
     float Elapsed() const;
     bool RequestState(std::string_view id);
 
+    // 状態をまたぐ個体処理。最初の登録だけを受け付け、Stop で解放する。
+    void SetResidentUpdate(std::function<void(float)> update);
+
     template<class Event, class Fn>
     void Listen(Signal<Event>& signal, Fn handler)
     {
@@ -45,6 +48,7 @@ private:
     AgentStates& mStates;
     Vector3 mHome = Vector3::Zero;
     TargetHandle mTarget;
+    std::function<void(float)> mResidentUpdate;
     std::vector<std::shared_ptr<void>> mListeners;
 };
 

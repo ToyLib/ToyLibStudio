@@ -20,6 +20,7 @@
 #include "../../ToyKit/src/KitEditor/Layout/StagePanel.h"
 #include "../../tools/Studio/CharacterDesigner/BehaviorTest.h"
 #include <imgui.h>
+#include "../../Game/OniTaiji/Scenes/FieldSceneBase.h"
 #include <iostream>
 
 namespace {
@@ -33,6 +34,66 @@ struct TestProjectile : Projectile
 };
 
 // 保存済みのキャラクター定義は変更せず、ゲームと同じマウントと生成経路を通す。
+void CheckPlayerCombat(toy::Application& app)
+{
+    struct Field : onitaiji::FieldSceneBase
+    {
+        using FieldSceneBase::mPlayer;
+        using FieldSceneBase::mCombat;
+        using FieldSceneBase::mConfirm;
+    } field;
+    const auto layout = ParseHudLayout(R"({"version":1,"id":"Combat","slots":[
+        {"id":"PlayerHP","type":"Gauge","widget":{},"layout":{"size":[200,20]}},
+        {"id":"PlayerMP","type":"Gauge","widget":{},"layout":{"size":[200,20]}},
+        {"id":"MagicCooldown","type":"Gauge","widget":{},"layout":{"size":[200,20]}}
+    ]})");
+    const toy::UIRect root{Vector2::Zero, Vector2(1280,720)};
+    auto gauge = [&](const char* id) { return field.Hud().Gauge(id); };
+    auto cast = [&] {
+        field.mCombat.lock()->Attack(onitaiji::PlayerAction::Heal);
+        field.mCombat.lock()->Attack(onitaiji::PlayerAction::Heal);
+        CHECK(field.mCombat.lock()->Mp().Value() == 75);
+        field.mPlayer->OnAttackActive().Emit({14});
+        field.mPlayer->OnAttackActive().Emit({14});
+    };
+    field.Init({&app});
+    CHECK(field.mPlayer && !field.mCombat.expired());
+    auto previous = field.mCombat;
+    // HUD がない間にも詠唱でき、停止中は発動と自然回復を進めない。
+    field.mPlayer->TakeDamage(70);
+    cast();
+    field.mConfirm->Show("Pause", [](bool) {});
+    CHECK(app.GetUIStack()->IsGamePaused());
+    field.Tick(1);
+    CHECK(field.mPlayer->GetHp() == 30 && previous.lock()->Mp().Value() == 75);
+    CHECK(previous.lock()->MagicProgress() == 0);
+    field.mConfirm->Hide();
+    field.Hud().SetLayout(layout, root);
+    field.Tick(.5f);
+    CHECK(field.mPlayer->GetHp() == 60 && gauge("PlayerHP")->Ratio() == .6f);
+    CHECK(gauge("PlayerMP")->Ratio() == .77f && gauge("MagicCooldown")->Ratio() == .125f);
+    field.Tick(.5f);
+    CHECK(field.mPlayer->GetHp() == 60 && gauge("PlayerMP")->Ratio() == .79f);
+    field.mPlayer->Despawn();
+    field.Tick(.1f);
+    CHECK(!gauge("PlayerHP")->IsVisible() && !gauge("PlayerMP")->IsVisible());
+    field.Unload();
+    CHECK(previous.expired());
+
+    field.Init({&app});
+    field.Hud().SetLayout(layout, root);
+    field.Tick(.1f);
+    CHECK(gauge("PlayerHP")->IsVisible() && gauge("PlayerHP")->Ratio() == 1);
+    CHECK(gauge("PlayerMP")->Ratio() == 1 && gauge("MagicCooldown")->Ratio() == 1);
+    field.mPlayer->TakeDamage(70);
+    cast();
+    field.mPlayer->TakeDamage(30);
+    field.Tick(.5f);
+    CHECK(field.mPlayer->IsDefeated() && gauge("PlayerHP")->Ratio() == 0);
+    CHECK(gauge("PlayerMP")->Ratio() == .75f);
+    field.Unload();
+}
+
 void CheckLuaNPC(toy::Application& app)
 {
     using namespace toy::kit::character;
@@ -971,6 +1032,8 @@ struct SmokeApp : toy::Application
             CHECK(!song.Play(audio, MusicLayer::Scene));
             audio.SetMusicEnabled(true);
         }
+        CheckPlayerCombat(*this);
+        GetActorManager()->Finalize();
         CheckLuaNPC(*this);
         GetActorManager()->Finalize();
         CheckSkyAndWeather(*this);

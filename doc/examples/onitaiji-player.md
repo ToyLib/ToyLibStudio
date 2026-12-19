@@ -14,7 +14,8 @@
 ```
 OnitaijiPlayer（型は toy::kit::Agent<toy::kit::Character>）
   ├─ Character … 身体、移動、判定、ロックオン候補の管理
-  └─ PlayerControlBehavior … 入力、技、死亡演出、MP
+  ├─ PlayerControlBehavior … 入力と技の要求
+  └─ PlayerCombat … 戦闘通知、詠唱、死亡演出、MP
 ```
 
 専用のプレイヤー型は作らず、ToyKit の Player をそのまま使う。生成は [CreatePlayer](../../ToyKit/src/KitCharacter/Control/Player.cpp) を通し、ゲーム専用の `PlayerControlBehavior` は、クラス宣言を同じヘッダに、実装を [OnitaijiPlayer.cpp](../../Game/OniTaiji/Actors/OnitaijiPlayer.cpp) に置く。
@@ -44,19 +45,11 @@ OnitaijiPlayer（型は toy::kit::Agent<toy::kit::Character>）
 
 ## 3. 「行動」を作る：`IBehavior`
 
-`IBehavior` は4つのフックだけを持つ最小のインターフェース（[IBehavior.h:24-40](../../ToyKit/include/KitBehavior/IBehavior.h)）。
-OnitaijiPlayer は `OnStart`、`OnInput`、`OnUpdate` を使う。
-
-| フック | 呼ばれるタイミング | OnitaijiPlayerでの使い道 |
-|---|---|---|
-| `OnStart(Prefab&)` | Agent生成直後に1回 | 初期姿勢を設定し、命中・被弾のSignalを購読する |
-| `OnUpdate(Prefab&, dt)` | 毎フレーム | 魔法・回復、MP 管理 |
-| `OnInput(Prefab&, InputState&)` | 入力がある時 | ボタン入力→アニメーション選択・ロックオン操作・攻撃 |
-| `OnCollision(Prefab&, CollisionEvent&)` | 衝突検知時 | **使わない**（攻撃判定はCharacter内部の共通コードが処理） |
+[IBehavior](../../ToyKit/include/KitBehavior/IBehavior.h) の `OnEnter` で個体の戦闘処理を初期化し、`OnInput` で操作を解釈する。`PlayerCombat::Update` は Agent が現在の行動の更新後に一度だけ呼ぶ。状態を切り替えても MP や魔法の待ち時間を引き継げる。
 
 ### 3-1. 初期化とカメラ切り替え
 
-`PlayerControlBehavior::OnStart` は待機モーションを初期化し、命中、被弾、HP 減少、攻撃判定開始の通知を購読する。カメラの切り替えは標準プレイヤーと共通。`CreatePlayer` が `OnPlayModeChanged` を購読し、ロック時は Follow、解除時は Orbit を有効にする。
+`PlayerCombat::Start` は待機モーションを初期化し、命中、被弾、HP 減少、攻撃判定開始の通知を購読する。カメラの切り替えは標準プレイヤーと共通。`CreatePlayer` が `OnPlayModeChanged` を購読し、ロック時は Follow、解除時は Orbit を有効にする。
 
 ### 3-2. `OnInput`：ボタン入力をアニメーション・アクションに変換する
 
@@ -98,7 +91,7 @@ IBehavior はこれらを「いつ呼ぶか」（＝どのボタンに割り当�
 
 ### 3-3. 攻撃処理の内訳
 
-[PlayerControlBehavior::InputAttack](../../Game/OniTaiji/Actors/OnitaijiPlayer.cpp) は、ロックオン中かつ移動可能なときに、技ごとの判定区間を `PlayAttack` に渡す。
+[PlayerCombat::Attack](../../Game/OniTaiji/Actors/OnitaijiPlayer.cpp) は、移動可能で、技に必要な対象と MP が揃ったときに、技ごとの判定区間を `PlayAttack` に渡す。
 
 ```cpp
 // B ボタンで Slash を再生する場合
@@ -111,28 +104,20 @@ Slash の攻撃判定は再生進捗が 30% 以上、55% 未満の間だけ有�
 ### 3-4. 命中・被弾の Signal と Slot
 
 `Character` が発行する通知が **Signal**、`Connect` で登録する受け取り関数が **Slot**。
-プレイヤーは [PlayerControlBehavior::OnStart](../../Game/OniTaiji/Actors/OnitaijiPlayer.cpp) で、自分の体に対して次の2つを一度だけ接続する。
-
-```cpp
-mBody->OnAttackHit().Connect([this](const toy::kit::AttackHitEvent& hit)
-{
-    HandleAttackHit(hit);
-});
-mBody->OnAttackReceived().Connect(HandleAttackReceived);
-```
+[PlayerCombat::Start](../../Game/OniTaiji/Actors/OnitaijiPlayer.cpp) で `Subscribe` の戻り値を保持する。個体が破棄されると購読も終わる。
 
 | 拾いたい瞬間 | Signal | Slot と受け取る情報 |
 |---|---|---|
 | 自分の攻撃で相手の HP が減った | `OnAttackHit()` | `HandleAttackHit` が相手、命中位置、実ダメージ、相手の残り HP を受け取る |
 | 相手の攻撃が自分に触れた | `OnAttackReceived()` | `HandleAttackReceived` が攻撃者、命中位置、HP 適用前の攻撃値を受け取る |
-| 自分の HP が減った | `OnDamaged()` | 残り HP が 0 になると `PlayerControlBehavior` が死亡モーションを開始し、`FieldSceneBase` が `PlayerDeath` を発火する |
+| 自分の HP が減った | `OnDamaged()` | 残り HP が 0 になると `PlayerCombat` が死亡モーションを開始し、`FieldSceneBase` が `Dead` を発火する |
 
 **プレイヤーが Cactoro に攻撃した場合**、[Character::HandleCollision](../../ToyKit/src/KitCharacter/Character.cpp) は Cactoro の `OnAttackReceived()`、HP 減少時に Cactoro の `OnDamaged()`、続いてプレイヤーの `OnAttackHit()` の順で通知する。
 同じ攻撃コライダーが接触し続ける間は初回だけ処理し、離れて再接触すると再び処理する。
 
 **Cactoro がプレイヤーに攻撃した場合**、プレイヤーの `OnAttackReceived()` に続いて、HP が減ると `OnDamaged()` が発火する。
-[FieldSceneBase](../../Game/OniTaiji/Scenes/FieldSceneBase.cpp) は Field と Snow の主人公に一度だけ発火するトリガーを付ける。死亡時は自動復活せず、死亡モーションの開始とともに `RequestChange("Title")` で遷移を予約する。
-`HandleAttackHit` は命中時に `Hero/Attack.wav` を再生する。被弾演出は `HandleAttackReceived` に追加できる。両 Slot はデバッグビルドでログを出力する。
+[FieldSceneBase](../../Game/OniTaiji/Scenes/FieldSceneBase.cpp) は死亡時に `Dead` を通知し、遷移はシナリオ側で扱う。
+`HandleAttackHit` と `HandleAttackReceived` は Lua に命中・被弾を通知する。両 Slot はデバッグビルドでログを出力する。
 
 各イベントのフィールドは [KitSignal リファレンス](../reference/toykit/prefab-signal.md) を参照。
 
@@ -147,16 +132,16 @@ mBody->OnAttackReceived().Connect(HandleAttackReceived);
         .requiresCombat = true,
         .fallbackPlacement = {Vector3(0, 30, 0), Quaternion(Vector3::UnitY, Math::ToRadians(180.f))},
         .behavior = [this](const auto& control, toy::kit::CharacterDesc&) {
-            auto behavior = std::make_unique<PlayerControlBehavior>(GetApp(), control.motions);
-            mControls = behavior.get();
-            return behavior;
+            auto combat = std::make_shared<PlayerCombat>(GetApp(), control.motions);
+            mCombat = combat;
+            return std::make_unique<PlayerControlBehavior>(std::move(combat));
         }
     });
 ```
 
-`FieldSceneBase::DefineUI` で [BindPlayerHud](../../Game/OniTaiji/UI/PlayerHud.cpp) にプレイヤーと操作 Behavior を渡す。HP は本体、MP と魔法の待ち時間は Behavior から取得する。
+`FieldSceneBase::DefineUI` で [BindPlayerHud](../../Game/OniTaiji/UI/PlayerHud.cpp) に表示値を返す関数を渡す。HP は本体、MP と待ち時間は `PlayerCombat` から取得する。対象がいない間はゲージを隠す。
 
-配置があれば Layout の位置・向き・倍率を適用してから `OnStart` を呼ぶ。配置がない場合だけ `fallbackPlacement` を使う。
+配置があれば Layout の位置・向き・倍率を適用してから `OnEnter` を呼ぶ。配置がない場合だけ `fallbackPlacement` を使う。
 
 ---
 

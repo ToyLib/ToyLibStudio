@@ -12,30 +12,34 @@ namespace onitaiji {
 class FireBall;
 class HealEffect;
 
-// 移動と初期姿勢を ToyKit に任せ、L2 を使う攻撃、魔法 を管理する。
-class PlayerControlBehavior : public toy::kit::character::StandardPlayerBehavior
+// 個体ごとに一つ。状態遷移では破棄せず、Agent の終了時に通知も解除する。
+class PlayerCombat
 {
 public:
-    PlayerControlBehavior(toy::Application* app, const toy::kit::character::PlayerMotions& motions);
-    ~PlayerControlBehavior() override;
+    PlayerCombat(toy::Application* app, const toy::kit::character::PlayerMotions& motions);
+    ~PlayerCombat();
+    void Attack(PlayerAction action);
     const auto& Mp() const { return mMp; }
     float MagicProgress() const { return mMagicCooldown.Progress(); }
-
-    void OnUpdate(toy::kit::Prefab& body, float deltaTime) override;
-    void OnInput(toy::kit::Prefab& body, const toy::InputState& state) override;
+    const toy::kit::Character* Body() const;
 
 private:
-    void OnPlayerStart() override;
-    void OnHit() override {} // 被弾だけでは詠唱や攻撃を中断しない。
-    void OnDefeated() override;
+    friend class PlayerControlBehavior;
+    void Start(toy::kit::Character& body);
+    void Update(float dt);
+    PlayerAction ReadInput(const toy::InputState& input);
+    void OnDefeated();
 
+    toy::kit::character::PlayerMotions mMotions;
+    toy::kit::Character* mBody = nullptr;
+    toy::kit::TargetHandle mHandle;
+    std::vector<std::shared_ptr<void>> mSubscriptions;
     static constexpr float kFireHeight      = 1.6f; // 胸の高さ（仮値）
     static constexpr float kFireForwardOffset = 0.4f; // 体の前方への距離（仮値）
 
     void HandleAttackHit(const toy::kit::AttackHitEvent& hit);
     void HandleAttackReceived(const toy::kit::AttackReceivedEvent& hit);
 
-    void Attack(PlayerAction action);
     void CastHealNow(int amount);
     void ShootFireBall(float speed, int damage);
     using Reaction = toy::kit::LuaBehavior::Reaction;
@@ -54,6 +58,20 @@ private:
     float mAnimationSpeed = 1.5f;
     toy::kit::ResourcePool mMp{100.f};
     toy::kit::Cooldown mMagicCooldown;
+};
+
+// 単一 Player の入力を担当。戦闘更新の所有権は初回入場で Agent に渡す。
+class PlayerControlBehavior final : public toy::kit::IBehavior
+{
+public:
+    explicit PlayerControlBehavior(std::shared_ptr<PlayerCombat> combat)
+        : mInitial(std::move(combat)), mCombat(mInitial) {}
+    void OnEnter(toy::kit::AgentContext& ctx) override;
+    void OnInput(toy::kit::Prefab&, const toy::InputState& input) override;
+
+private:
+    std::shared_ptr<PlayerCombat> mInitial;
+    std::weak_ptr<PlayerCombat> mCombat;
 };
 
 } // namespace onitaiji
