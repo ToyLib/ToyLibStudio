@@ -9,6 +9,7 @@
 #include "BehaviorTest.h"
 #include "PlayerTest.h"
 #include "RuntimePreview.h"
+#include "BehaviorDesigner.h"
 #include "AppearancePanel.h"
 #include "MarkerPanel.h"
 #include "KitCharacter/CharacterDesc.h"
@@ -72,6 +73,14 @@ struct CharacterDesigner::Workspace
     BehaviorIndex index;
     std::unique_ptr<RuntimePreview> runtimeTest;
     bool behaviorScreen = false;
+    BehaviorDesigner designer;
+
+    void OpenBehavior()
+    {
+        if (!index.definitions.contains(character.behaviorId)) { error = "Missing " + character.behaviorId; return; }
+        if (!designer.Dirty()) designer.Open(index.definitions.at(character.behaviorId));
+        behaviorScreen = true;
+    }
     std::unique_ptr<BehaviorTest> test;
     std::unique_ptr<PlayerTest> playerTest;
     PlayerTestMode playerMode = PlayerTestMode::Free;
@@ -325,6 +334,7 @@ struct CharacterDesigner::Workspace
 
     void SwitchCharacter()
     {
+        designer = {};
         if (!pending.empty()) OpenCharacter(pending);
         else if (pendingModel.empty()) ChooseModel(true);
         else
@@ -405,7 +415,7 @@ struct CharacterDesigner::Workspace
             ImGui::TextColored({1, .55f, .3f, 1}, "Markers の ID（空欄・重複）と座標を確認してください。");
         if (change)
         {
-            if (skin->GetMesh() && savedJson != toy::kit::character::CharacterJson(character))
+            if (designer.Dirty() || (skin->GetMesh() && savedJson != toy::kit::character::CharacterJson(character)))
                 ImGui::OpenPopup("Unsaved changes");
             else SwitchCharacter();
         }
@@ -913,15 +923,17 @@ struct CharacterDesigner::Workspace
     {
         auto& c = character;
         const auto registry = rt::Registry::ForProject(project.game, c);
+        ImGui::BeginDisabled(designer.Dirty());
         if (ImGui::BeginCombo("Behavior ID", c.behaviorId.c_str()))
         {
             for (const auto& [id, d] : index.definitions)
                 if (ImGui::Selectable(id.c_str(), id == c.behaviorId)) c.behaviorId = id;
             ImGui::EndCombo();
         }
+        ImGui::EndDisabled();
         if (!index.definitions.contains(c.behaviorId)) { ImGui::TextWrapped("Missing: %s", c.behaviorId.c_str()); return; }
         const auto& d = index.definitions.at(c.behaviorId);
-        if (ImGui::Button("Open Behavior Designer")) behaviorScreen = true;
+        if (ImGui::Button("Open Behavior Designer")) OpenBehavior();
         ImGui::SeparatorText("Actions");
         std::set<std::string> names(c.actions.begin(), c.actions.end());
         for (const auto& [id, fn] : registry.actions) names.insert(id);
@@ -1353,7 +1365,7 @@ struct CharacterDesigner::Workspace
             {
                 const bool current = game.filename() == project.game.filename();
                 if (!ImGui::Selectable(Utf8(game.filename()).c_str(), current) || current) continue;
-                if (skin->GetMesh() && savedJson != toy::kit::character::CharacterJson(character))
+                if (designer.Dirty() || (skin->GetMesh() && savedJson != toy::kit::character::CharacterJson(character)))
                 {
                     selectedGame = game;
                     confirm = true;
@@ -1398,8 +1410,14 @@ struct CharacterDesigner::Workspace
             }
             if (behaviorScreen)
             {
-                if (ImGui::Button("Back to Character")) behaviorScreen = false;
-                ImGui::TextWrapped("%s", rt::DefinitionJson(index.definitions.at(character.behaviorId)).c_str());
+                if (!error.empty()) ImGui::TextWrapped("%s", error.c_str());
+                try
+                {
+                    designer.Draw(project, index, character, behaviorScreen,
+                        [this](const auto& c, const auto& d) { StartRuntime(c, d); },
+                        [this] { ScriptReference(); });
+                }
+                catch (const std::exception& e) { error = e.what(); }
                 ImGui::End();
                 return;
             }
@@ -1415,7 +1433,7 @@ struct CharacterDesigner::Workspace
             const bool canTest = character.role != CharacterRole::None;
             if (!character.behaviorId.empty())
             {
-                if (ImGui::Button("Behavior Designer")) behaviorScreen = index.definitions.contains(character.behaviorId);
+                if (ImGui::Button(designer.Dirty() ? "Behavior Designer *" : "Behavior Designer")) OpenBehavior();
                 ImGui::SameLine();
                 if (ImGui::Button("Test Character") && index.definitions.contains(character.behaviorId))
                     StartRuntime(character, index.definitions.at(character.behaviorId));

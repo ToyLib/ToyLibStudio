@@ -26,6 +26,13 @@ int main()
     index.Save(project, d, false);
     CHECK(rt::DefinitionJson(index.definitions.at("Receptionist")) == original);
     CHECK(index.definitions.contains("Copy"));
+    d.states[1].parameters["watchScale"] = 2;
+    d.transitions[0].operation = rt::Operation::Push;
+    d.transitions[1].operation = rt::Operation::Pop;
+    d.transitions[1].to.clear();
+    index.Save(project, d, true);
+    CHECK(rt::DefinitionJson(index.definitions.at("Copy")) == rt::DefinitionJson(d));
+    CHECK(rt::DefinitionJson(index.definitions.at("Receptionist")) == original);
     bool rejected = false;
     try { index.Save(project, d, false); }
     catch (const std::exception&) { rejected = true; }
