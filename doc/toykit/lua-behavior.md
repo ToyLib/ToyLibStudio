@@ -24,9 +24,39 @@ Toby の Field では C++ が入力を処理します。ロックオン後に Ba
 ## 登録した API を調べる
 
 Character Designer の **New Lua...** または **Edit Lua...** で **API Reference** を開く。
-**NPC** は編集中の数値パラメータ、利用できる関数、イベント、プロパティを表示する。
-**Player / Game** では Player 用の関数と列挙値、選択中のゲームが公開した項目を参照できる。
-ここは参照専用で、NPC のテストに Player の機能は追加されない。項目を開き **Copy example** で例をコピーできる。
+項目を展開すると引数、使うタイミング、説明が読める。**Copy example** で例をコピーできる。
+
+| タブ | 利用する場所 | 主な項目 |
+| --- | --- | --- |
+| NPC | NPC の単一行動・ステート | 対象との距離、移動、idleClip、walkClip、数値パラメータ |
+| Player Input | Player の現在のステート | onInput の入力関数、ボタン、モーション、Return values、共通の行動と数値パラメータ |
+| Combat / Game | ゲームが別に読み込むスクリプト | ゲーム側の問い合わせと、Notify で発火する戦闘通知・演出 |
+
+### Toby の Battle で火球を要求する
+
+OniTaiji の Toby で Battle の Lua を開き、**Player Input → Return values** で `return "fire"` を確認する。
+次は入力部分だけの例。既存の移動や対象選択も使う場合は、元の入力処理を残して条件を追加する。
+
+```lua
+function onInput(self)
+    if self:isMovable() and not self:isHitStopping()
+        and self:down("L2") and self:pressed("Y") then
+        return "fire"
+    end
+end
+```
+
+OniTaiji の操作名は `slash`、`fire`、`heal`、`release`（ロック解除）。ゲーム側が対象、MP、待ち時間を確認する。
+火球の生成は常駐する Player.lua の `onFire` 通知から `self.game:fireBall(25, 6)` を呼ぶ。
+Battle の Lua にはこの関数は公開されない。
+
+未登録の操作名を返すと、例えば `PlayerBattle.lua [Battle] onInput: unknown action 'fier'` と表示される。
+そのスクリプトを停止し、OniTaiji では既定操作に戻る。登録のないゲームではステートの onInput は nil を返すか、戻り値を省略する。
+
+### C++ で操作名と通知を登録する
+
+- `api.Action("fire", "火球。対象が必要")` で onInput の戻り値を登録する。ゲーム起動時に Publish した一覧をステートの検証と表示で共有する。技の処理はゲーム側で実装する。OniTaiji では [InputCommands](../../Game/OniTaiji/Actors/PlayerScript.h) を登録と入力の解釈に使う。
+- 通知専用の関数やイベントには Add や Event の末尾に `toy::kit::LuaAPIRegistry::Callback::Notify` を渡す。Add でイベント名も指定すると、その通知中だけ呼べる。指定例は同ファイルの fireBall と onFire を参照。
 
 ### C++ からゲームの関数を公開する
 

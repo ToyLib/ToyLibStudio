@@ -52,7 +52,7 @@
 3. **Transition history** で遷移理由を確認する。**Force state** は次の更新で切り替える。対象がいない場合は強制的に Battle に入っても解除条件で Field に戻る。
 4. **Edit Lua / Battle** から保存するとテスト中の状態を読み直す。`self` は初期化される。キャラクターの設定は別に保存する。
 
-OniTaiji の `onInput` は `"slash"`、`"fire"`、`"heal"` を返して技を要求できる。消費と発動は常駐する戦闘処理が判定する。移動や対象選択は **API Reference → Player / Game** の入力用関数を参照する。会話と死亡は本編で割り込み、会話中の決定入力をジャンプに重ねて使わない。
+OniTaiji の `onInput` は `"slash"`、`"fire"`、`"heal"` を返して技を要求できる。消費と発動は常駐する戦闘処理が判定する。移動や対象選択は **API Reference → Player Input** の入力用関数を参照する。**Return values** にはゲームが登録した操作名が並ぶ。戦闘通知専用の関数は **Combat / Game** にある。[火球を要求する例](../lua-behavior.md)も参照。会話と死亡は本編で割り込み、会話中の決定入力をジャンプに重ねて使わない。
 
 既存の v9 Player は **Convert to State Machine...** から Field だけの v10 に変換できる。Player の C++ 操作は `ToyKit.Player`、入力しない状態は `ToyKit.Inactive`、入力スクリプトは `ToyKit.Lua` を選ぶ。ゲーム独自の技名は各ゲーム側で解釈する。
 

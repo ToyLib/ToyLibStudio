@@ -552,35 +552,61 @@ struct CharacterDesigner::Workspace
             }
             ImGui::TreePop();
         };
+        using Scope = Registry::Scope;
+        using Kind = Registry::Kind;
+        auto parameters = [&] {
+            ImGui::SeparatorText("Parameters");
+            Registry params;
+            for (const auto& [key, value] : ScriptDefaults(scriptSource)) params.Parameter(key, value);
+            if (params.Entries().empty()) ImGui::TextDisabled("parameters = { speed = 2 }");
+            for (const auto& info : params.Entries()) draw(info);
+        };
         if (ImGui::BeginTabBar("Scope"))
         {
-            if (ImGui::BeginTabItem("NPC"))
-            {
-                ImGui::TextWrapped("onStart または onUpdate を定義してください。");
-                for (auto kind : {Registry::Kind::Event, Registry::Kind::Property, Registry::Kind::Function})
-                {
-                    ImGui::SeparatorText(kind == Registry::Kind::Event ? "Events" :
-                                         kind == Registry::Kind::Property ? "Properties" : "Functions");
-                    for (const auto& info : standard)
-                        if (info.kind == kind && info.scope != Registry::Scope::Player) draw(info);
-                }
-                ImGui::SeparatorText("Parameters");
-                Registry params;
-                for (const auto& [key, value] : ScriptDefaults(scriptSource)) params.Parameter(key, value);
-                if (params.Entries().empty()) ImGui::TextDisabled("parameters = { speed = 2 }");
-                for (const auto& info : params.Entries()) draw(info);
-                ImGui::EndTabItem();
-            }
-            if (ImGui::BeginTabItem("Player / Game"))
-            {
-                ImGui::TextWrapped(IsPlayer() ? "onInput(self) で入力を読み取り、技名を返します。ゲームの演出 API は戦闘通知専用です。"
-                                               : "参照専用。NPC のテストでは使用できません。");
-                ImGui::SeparatorText("Player");
+            auto npc = [&] {
+                if (!ImGui::BeginTabItem("NPC")) return;
+                ImGui::TextWrapped("onStart または onUpdate を定義します。ステートでは onEnter だけでも開始できます。");
                 for (const auto& info : standard)
-                    if (info.scope == Registry::Scope::Player) draw(info);
+                    if (info.AvailableIn(Scope::NPC)) draw(info);
+                parameters();
+                ImGui::EndTabItem();
+            };
+            auto player = [&] {
+                if (!ImGui::BeginTabItem("Player Input")) return;
+                ImGui::TextWrapped("現在のステートの onInput(self) で入力を読み、操作名を返します。nil なら要求なし。");
+                ImGui::SeparatorText("onInput");
+                for (const auto& info : standard)
+                    if (info.AvailableIn(Scope::Player) && info.scope != Scope::Common) draw(info);
+                ImGui::SeparatorText("Return values");
+                bool found = false;
+                for (const auto& info : gameAPI)
+                    if (info.AvailableIn(Scope::Player) && info.kind == Kind::Action)
+                    {
+                        draw(info);
+                        found = true;
+                    }
+                if (!found) ImGui::TextDisabled("nil only");
+                ImGui::SeparatorText("Behavior");
+                for (const auto& info : standard)
+                    if (info.scope == Scope::Common) draw(info);
+                parameters();
+                ImGui::EndTabItem();
+            };
+            if (IsPlayer()) player();
+            npc();
+            if (!IsPlayer()) player();
+            if (ImGui::BeginTabItem("Combat / Game"))
+            {
+                ImGui::TextWrapped("ゲーム側のスクリプト用です。各ステートの onInput からは呼べません。");
                 ImGui::SeparatorText(gameName.c_str());
                 if (gameAPI.empty()) ImGui::TextDisabled("No game API registered");
-                for (const auto& info : gameAPI) draw(info);
+                for (const auto& info : gameAPI)
+                    if (info.AvailableIn(Scope::Game)) draw(info);
+                ImGui::SeparatorText("Notify");
+                for (const auto& info : gameAPI)
+                    if (info.AvailableIn(Scope::Notify)) draw(info);
+                for (const auto& info : standard)
+                    if (info.AvailableIn(Scope::Notify)) draw(info);
                 ImGui::EndTabItem();
             }
             ImGui::EndTabBar();

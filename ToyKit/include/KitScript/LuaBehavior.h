@@ -63,7 +63,18 @@ public:
     void SetParameters(const std::map<std::string, float>& values) { mParameters = values; }
     using PlayerInputHandler = std::function<void(LuaBehavior&, Prefab&, const InputState&)>;
     void SetPlayerInput(PlayerInputHandler handler) { mPlayerHandler = std::move(handler); }
-    void SetNPCMotions(int idle, int walk) { mIdleClip = idle; mWalkClip = walk; }
+    void SetPlayerState(std::string game, std::string state)
+    {
+        mEnvironment = LuaAPIRegistry::Scope::Player;
+        mGameName = std::move(game);
+        mStateName = std::move(state);
+    }
+    void SetNPCMotions(int idle, int walk)
+    {
+        mEnvironment = LuaAPIRegistry::Scope::NPC;
+        mIdleClip = idle;
+        mWalkClip = walk;
+    }
     void SetTarget(TargetHandle target);
     std::string PrepareEnter() override;
     void OnStart(Prefab& body) override;
@@ -141,6 +152,9 @@ public:
 private:
     friend class LuaAPIRegistry;
     friend class LuaContext;
+    // Standalone scripts such as Player.lua handle both input and notifications.
+    std::optional<LuaAPIRegistry::Scope> mEnvironment;
+    std::string mGameName, mStateName;
     PlayerInputHandler mPlayerHandler;
     LuaAPIRegistry mGame;
     std::string mCallback;

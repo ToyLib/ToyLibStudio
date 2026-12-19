@@ -441,6 +441,7 @@ void MixedAgentStates()
         function onStart(self)
             self.visits = 0
             self.exits = 0
+            assert(not self.pressed and not self.jump and not self.hitStop and not self.playSound)
             self.startedWithTarget = self:distanceToTarget() ~= nil
         end
         function onEnter(self)

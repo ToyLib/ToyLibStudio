@@ -59,7 +59,7 @@ void LuaAPIRegistry::AliasOnSelf(std::string_view name)
     for (const auto& entry : LuaBehavior::StandardAPI().Entries())
         if (entry.name == name) throw std::invalid_argument("Reserved Lua API name: " + entry.name);
     for (auto& entry : mEntries)
-        if (entry.kind == Kind::Function && entry.scope == Scope::Game && entry.name == name)
+        if (entry.kind == Kind::Function && entry.name == name)
         {
             entry.legacySelf = true;
             return;
@@ -67,10 +67,16 @@ void LuaAPIRegistry::AliasOnSelf(std::string_view name)
     throw std::invalid_argument("Unknown game API: " + std::string(name));
 }
 
-void LuaAPIRegistry::Event(std::string name, std::string signature, std::string description, std::string example)
+void LuaAPIRegistry::Event(std::string name, std::string signature, std::string description, std::string example, Callback callback)
 {
-    Insert({Kind::Event, Scope::Game, std::move(name), std::move(signature),
+    Insert({Kind::Event, CallbackScope(callback), std::move(name), std::move(signature),
             std::move(description), {}, std::move(example)});
+}
+
+void LuaAPIRegistry::Action(std::string name, std::string description)
+{
+    const auto example = "return \"" + name + "\"";
+    Insert({Kind::Action, Scope::Player, std::move(name), example, std::move(description), "onInput", example});
 }
 
 void LuaAPIRegistry::Parameter(std::string name, float initial)
@@ -84,6 +90,8 @@ void LuaAPIRegistry::Install(lua_State* state, LuaBehavior& owner) const
 {
     for (const auto& binding : mBindings)
     {
+        const auto& entry = mEntries[binding.index];
+        if (owner.mEnvironment && !entry.AvailableIn(*owner.mEnvironment)) continue;
         lua_pushlightuserdata(state, &owner);
         if (binding.native) lua_pushcclosure(state, binding.native, 1);
         else
@@ -91,7 +99,6 @@ void LuaAPIRegistry::Install(lua_State* state, LuaBehavior& owner) const
             lua_pushinteger(state, &binding - mBindings.data());
             lua_pushcclosure(state, Dispatch, 2);
         }
-        const auto& entry = mEntries[binding.index];
         if (entry.legacySelf)
         {
             // スタックは self, self.game, 関数。互換名も同じクロージャを使う。
@@ -108,6 +115,8 @@ int LuaAPIRegistry::Dispatch(lua_State* state)
     const auto& api = owner.mGame;
     const auto& binding = api.mBindings[lua_tointeger(state, lua_upvalueindex(2))];
     const auto& info = api.mEntries[binding.index];
+    if (info.scope == Scope::Notify && !owner.mReaction)
+        return luaL_error(state, "%s requires Notify", info.name.c_str());
     if (!info.event.empty() && info.event != owner.mCallback)
         return luaL_error(state, "%s requires %s", info.name.c_str(), info.event.c_str());
     if (!lua_istable(state, 1) || lua_gettop(state) != static_cast<int>(binding.types.size()) + 1)

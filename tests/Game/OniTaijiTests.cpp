@@ -187,6 +187,41 @@ void RunOniTaijiTests()
     toy::Application app;
     Body body(app);
     const auto root = std::filesystem::path(__FILE__).parent_path().parent_path().parent_path();
+    {
+        using API = LuaAPIRegistry;
+        const auto api = onitaiji::PlayerAPI();
+        api.Publish("InputTest");
+        const auto& published = API::Published("InputTest");
+        for (const auto& command : onitaiji::InputCommands)
+            CHECK(std::ranges::any_of(published, [&](const auto& info) {
+                return info.kind == API::Kind::Action && info.name == command.name &&
+                       info.AvailableIn(API::Scope::Player) && !info.AvailableIn(API::Scope::NPC);
+            }));
+        CHECK(std::ranges::any_of(published, [](const auto& info) {
+            return info.name == "fireBall" && info.event == "onFire" &&
+                   info.AvailableIn(API::Scope::Notify) && !info.AvailableIn(API::Scope::Player);
+        }));
+        LuaBehavior battle(root / "Game/OniTaiji/Assets/Scripts/PlayerBattle.lua");
+        battle.SetPlayerState("InputTest", "Battle");
+        battle.OnStart(body);
+        PlayerControls(&battle);
+        CHECK(battle.IsReady());
+
+        LuaBehavior other(root / "Game/OniTaiji/Assets/Scripts/PlayerBattle.lua");
+        other.SetPlayerState("NoActions", "Battle");
+        other.OnStart(body);
+        PlayerControls(&other);
+        CHECK(!other.IsReady() && other.LastError().find("slash") != std::string::npos);
+
+        LuaBehavior invalid(root / "tests/fixtures/UnknownAction.lua");
+        invalid.SetPlayerState("InputTest", "Battle");
+        invalid.OnStart(body);
+        CHECK(invalid.IsReady());
+        CHECK(!invalid.ReadInput(toy::InputState{}));
+        CHECK(!invalid.IsReady() && invalid.Action().empty());
+        for (auto word : {"UnknownAction.lua", "Battle", "fier"})
+            CHECK(invalid.LastError().find(word) != std::string::npos);
+    }
     LuaBehavior script(root / "Game/OniTaiji/Assets/Scripts/Player.lua", onitaiji::PlayerAPI());
     script.OnStart(body);
     CHECK(script.IsReady());

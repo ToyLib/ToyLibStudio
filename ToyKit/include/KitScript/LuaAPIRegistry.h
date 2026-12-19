@@ -39,14 +39,20 @@ private:
 class LuaAPIRegistry
 {
 public:
-    enum class Kind { Function, Event, Property, Enum, Parameter };
-    enum class Scope { Common, NPC, Player, Game };
+    enum class Kind { Function, Event, Property, Enum, Parameter, Action };
+    enum class Scope { Common, NPC, Player, Notify, Game };
+    enum class Callback { Game, Notify };
     struct Info
     {
         Kind kind;
         Scope scope;
         std::string name, signature, description, event, example;
         bool legacySelf = false;
+        bool AvailableIn(Scope environment) const
+        {
+            return scope == environment || (scope == Scope::Common &&
+                (environment == Scope::NPC || environment == Scope::Player));
+        }
     };
     // 起動時にメタデータだけを共有する。実行用ハンドラや個体は共有しない。
     void Publish(std::string game) const;
@@ -56,9 +62,9 @@ public:
     // 引数名と C++ の型から Lua 用のシグネチャを組み立てる。
     template<class F>
     void Add(std::string name, std::vector<std::string> args, std::string description,
-             std::string event, std::string example, F function)
+             std::string event, std::string example, F function, Callback callback = Callback::Game)
     {
-        Bind({Kind::Function, Scope::Game, std::move(name), {}, std::move(description),
+        Bind({Kind::Function, CallbackScope(callback), std::move(name), {}, std::move(description),
               std::move(event), std::move(example)}, args, std::function(std::move(function)));
     }
 
@@ -66,10 +72,16 @@ public:
     void AliasOnSelf(std::string_view name);
 
     // Event は仕様の登録。実際の発火はホストが Notify などで行う。
-    void Event(std::string name, std::string signature, std::string description, std::string example);
+    void Event(std::string name, std::string signature, std::string description, std::string example,
+               Callback callback = Callback::Game);
+    void Action(std::string name, std::string description);
     void Parameter(std::string name, float initial);
 
 private:
+    static Scope CallbackScope(Callback callback)
+    {
+        return callback == Callback::Notify ? Scope::Notify : Scope::Game;
+    }
     friend class LuaBehavior;
     using Value = std::variant<std::monostate, bool, int, float, std::string>;
     using Handler = std::function<Value(LuaContext&, const std::vector<Value>&)>;

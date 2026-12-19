@@ -11,6 +11,13 @@
 namespace toy::kit::character {
 namespace {
 
+std::string GameName(std::filesystem::path assets)
+{
+    assets = assets.lexically_normal();
+    if (assets.filename().empty()) assets = assets.parent_path();
+    return assets.parent_path().filename().string();
+}
+
 class PlayerState final : public IBehavior
 {
 public:
@@ -67,6 +74,7 @@ CharacterStateRegistry::CharacterStateRegistry(CharacterRole forRole) : role(for
         }});
         behaviors.Add("ToyKit.Lua", {"Player の Lua 入力", {}, {"idle"}, [](const auto&, const auto& state, const auto& assets) {
             auto script = std::make_unique<LuaBehavior>(NPCScriptPath(assets, state.script));
+            script->SetPlayerState(GameName(assets), state.id);
             script->SetParameters(state.parameters);
             return script;
         }});
@@ -132,9 +140,7 @@ CharacterStateRegistry& CharacterStateRegistry::ForGame(const std::string& game,
 
 const CharacterStateRegistry& CharacterStateRegistry::ForAssets(std::filesystem::path assets, CharacterRole role)
 {
-    assets = assets.lexically_normal();
-    if (assets.filename().empty()) assets = assets.parent_path();
-    return ForGame(assets.parent_path().filename().string(), role);
+    return ForGame(GameName(assets), role);
 }
 
 void ValidateStateMachine(const CharacterData& c)

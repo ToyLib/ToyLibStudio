@@ -123,7 +123,7 @@ const LuaAPIRegistry& LuaBehavior::StandardAPI()
         api.Standard({Kind::Function, Scope::Common, "stop", "self:stop()",
                       "このフレームの移動を取り消す", "onUpdate", "self:stop()"}, Stop);
         api.Standard({Kind::Function, Scope::Common, "playAnimation", "self:playAnimation(clip: integer)",
-                      "クリップ番号でアニメーションを再生", "", "self:playAnimation(self.idleClip)"}, Animate);
+                      "クリップ番号でアニメーションを再生", "", "self:playAnimation(0)"}, Animate);
         api.Standard({Kind::Function, Scope::Player, "pressed", "self:pressed(button: Button) -> boolean",
                       "押した瞬間", "onInput", "self:pressed(\"A\")"}, Pressed);
         api.Standard({Kind::Function, Scope::Player, "down", "self:down(button: Button) -> boolean",
@@ -150,9 +150,9 @@ const LuaAPIRegistry& LuaBehavior::StandardAPI()
                       "次の対象を選ぶ", "onInput", "self:selectNextTarget()"}, Request<&PlayerInput::next>);
         api.Standard({Kind::Function, Scope::Player, "releaseTarget", "self:releaseTarget()",
                       "ヒットストップ中もロック解除可", "onInput", "self:releaseTarget()"}, Request<&PlayerInput::release>);
-        api.Standard({Kind::Function, Scope::Player, "hitStop", "self:hitStop(seconds: number)",
+        api.Standard({Kind::Function, Scope::Notify, "hitStop", "self:hitStop(seconds: number)",
                       "非負の秒数だけ停止を要求", "Notify", "self:hitStop(0.08)"}, HitStop);
-        api.Standard({Kind::Function, Scope::Player, "playSound", "self:playSound(name: string, volume?: number)",
+        api.Standard({Kind::Function, Scope::Notify, "playSound", "self:playSound(name: string, volume?: number)",
                       "音量は 0〜1、既定 1", "Notify", "self:playSound(\"Attack\")"}, PlaySound);
         api.Standard({Kind::Property, Scope::NPC, "idleClip", "self.idleClip: integer", "待機クリップ", {}, {}});
         api.Standard({Kind::Property, Scope::NPC, "walkClip", "self.walkClip: integer", "歩行クリップ", {}, {}});
@@ -436,7 +436,22 @@ bool LuaBehavior::Invoke(const char* name, Callback callback, float dt)
     }
     if (input)
     {
-        if (lua_type(state, -1) == LUA_TSTRING) mAction = lua_tostring(state, -1);
+        if (lua_type(state, -1) == LUA_TSTRING)
+        {
+            size_t length;
+            const char* value = lua_tolstring(state, -1, &length);
+            mAction.assign(value, length);
+            const bool playerState = mEnvironment == LuaAPIRegistry::Scope::Player;
+            const auto& api = playerState ? LuaAPIRegistry::Published(mGameName) : mGame.Entries();
+            const auto action = [](const auto& item) { return item.kind == LuaAPIRegistry::Kind::Action; };
+            if ((playerState || std::ranges::any_of(api, action)) &&
+                !std::ranges::any_of(api, [&](const auto& item) { return action(item) && item.name == mAction; }))
+            {
+                mEngine.mError = mPath.filename().string() + " [" + (playerState ? mStateName : "onInput") +
+                    "] onInput: unknown action '" + mAction + "'";
+                Disable();
+            }
+        }
         else if (!lua_isnil(state, -1))
         {
             mEngine.mError = "onInput must return an action string or nil";
@@ -543,12 +558,14 @@ LuaBehavior& LuaBehavior::Current(lua_State* state)
 
 int LuaBehavior::Pressed(lua_State* state)
 {
+    if (Current(state).mCallback != "onInput") return luaL_error(state, "requires onInput");
     lua_pushboolean(state, Current(state).mButtons[luaL_checkoption(state, 2, nullptr, Buttons)].pressed);
     return 1;
 }
 
 int LuaBehavior::Down(lua_State* state)
 {
+    if (Current(state).mCallback != "onInput") return luaL_error(state, "requires onInput");
     lua_pushboolean(state, Current(state).mButtons[luaL_checkoption(state, 2, nullptr, Buttons)].down);
     return 1;
 }

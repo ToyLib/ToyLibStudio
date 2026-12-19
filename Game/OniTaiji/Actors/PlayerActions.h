@@ -9,8 +9,6 @@
 
 namespace onitaiji {
 
-enum class PlayerAction { None, Slash, Heal, Fire };
-
 // L2 中の B は剣に使う。対象変更は移動モーションの選択後、攻撃より前に行う。
 PlayerAction HandlePlayerInput(auto& body, const auto& input, const toy::kit::character::PlayerMotions& motions,
                                toy::kit::LuaBehavior* script = nullptr, float animationSpeed = 1.5f)
@@ -24,9 +22,8 @@ PlayerAction HandlePlayerInput(auto& body, const auto& input, const toy::kit::ch
         const auto& command = script->Action();
         if (command == "release") body.ReleaseTarget();
         if (!body.IsMovable() || body.IsHitStopping()) return PlayerAction::None;
-        if (command == "heal") return PlayerAction::Heal;
-        if (command == "slash") return PlayerAction::Slash;
-        if (command == "fire") return PlayerAction::Fire;
+        for (const auto& entry : InputCommands)
+            if (command == entry.name) return entry.action;
         return PlayerAction::None;
     }
 
