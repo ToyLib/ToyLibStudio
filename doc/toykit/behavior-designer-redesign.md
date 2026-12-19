@@ -147,4 +147,21 @@ python3 tools/Scripts/behavior_inventory.py --game OniTaiji
 - graphs は State ごとの実装、必要 Action、Lua 宣言・スクリプト、グラフの使用者、遷移条件を記録する。OniTaiji は8キャラ・8グラフ、StarRelay は2キャラ・3グラフ。未割り当ての ReceptionistPatrol も含む。
 - registeredOutsideAssignedGraphs は割り当て済みグラフから直接使われない登録済み Lua。現状のレジストリは登録時に各スクリプトの存在を検査する。scriptsWithoutDeclaration は登録定義を持たない Lua で、旧形式のテスト用ファイルも含む。
 - --package は指定した出力先とソースのキャラクター、グラフ、登録定義、Lua、生成 API を比較する。追加・欠落・内容の不一致があれば失敗する。古いビルド先で差分が出たら、新しいビルド先で再確認する。
-- 動的な require の追跡、シーン別の到達可能性、配布ファイルの絞り込みと収集は Phase 15 で扱う。
+- 動的な require の追跡、シーン別の到達可能性、配布ファイルの絞り込みと収集は Phase 15.1 以降で扱う。
+
+### Phase 15.0 Lua 依存診断
+
+Python 3 と BUILD_TESTING=ON の CMake ビルドで利用する。下記は単一構成の例。
+
+~~~sh
+cmake --build build/phase1456 --target LuaActionScan
+ctest --test-dir build/phase1456 -R 'BehaviorInventory|BehaviorAuditFailures' --output-on-failure
+python3 tools/Scripts/behavior_inventory.py --game StarRelay --scanner build/phase1456/tests/LuaActionScan --output build/phase1456/starrelay-audit.json
+~~~
+
+`--scanner` を指定すると、Designer と同じ ScanActions が登録済みのゲーム Lua と Kit プリセットを読み取る。対象には未割り当ての宣言も含む。C++ と同名の Lua は CharacterAPI.json の Behavior から必要 Action を引き継ぐ。カタログは事前にゲームのビルドで更新しておく。スクリプトは実行せず、宣言や原本も修正しない。省略時は従来の一覧生成だけを行う。
+
+各ゲームの `diagnostics` と標準エラー出力に、Lua と宣言のパス、Behavior、グラフと State の ID が出る。参照元がない場合はグラフと State が null になる。役割はグラフを使用するキャラクターごとに検査する。
+
+- `error` があれば終了コード 1。宣言にない呼び出し、使われなくなった宣言、未登録 Action、Player 専用 Action の誤用を確認する。JSON の装備一覧は宣言に基づくため、診断を解消してから配布に使う。
+- `review` だけなら終了コード 0。動的な呼び出しは行番号と `-- @action` 注釈の有無を表示する。動的指定があるファイルでは未使用に見える宣言も要確認とする。計算結果や require 先のコードは解析しない。
