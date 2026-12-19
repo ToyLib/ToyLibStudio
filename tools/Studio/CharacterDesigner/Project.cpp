@@ -1,4 +1,5 @@
 #include "Project.h"
+#include "KitScript/LuaEngine.h"
 #include "Utils/StringUtil.h"
 #include "Utils/JsonHelper.h"
 #include <algorithm>
@@ -257,6 +258,138 @@ void BehaviorDraft::Edit(const std::string& id, Spec spec, const std::string& or
     if (!scripts.contains(id)) originals.emplace(id, original);
     spec.draftSource = source;
     scripts[id] = std::move(spec);
+}
+
+namespace {
+Json Declaration(const std::string& id, const BehaviorDraft::Spec& spec)
+{
+    Json data{{"version", 1}, {"id", id}, {"script", spec.script},
+              {"requiredActions", spec.requiredActions}, {"defaults", spec.defaults}};
+    if (!spec.description.empty()) data["description"] = spec.description;
+    for (const auto& [key, f] : spec.fields)
+        data["fields"][key] = {{"label", f.label}, {"unit", f.unit}, {"min", f.min},
+                               {"max", f.max}, {"step", f.step}};
+    return data;
+}
+} // namespace
+
+void BehaviorDraft::Save(const Project& project, CharacterData& actor, rt::StateGraph graph,
+                         const std::string& baseline, const std::string& newGraph,
+                         const fs::path& characterDirectory, bool overwriteCharacter) const
+{
+    const auto assets = project.game / "Assets";
+    const auto studio = project.game / "Studio";
+    BehaviorIndex index;
+    index.Refresh(project);
+    const bool fresh = baseline.empty();
+    if (!fresh && (!index.definitions.contains(graph.id) ||
+        rt::DefinitionJson(index.definitions.at(graph.id)) != baseline))
+        throw std::runtime_error("State Graph changed externally: " + graph.id);
+
+    auto data = actor;
+    auto pending = *this;
+    auto registry = rt::CharacterRegistry::ForProject(project.game, data);
+    for (const auto& [id, text] : originals)
+    {
+        const auto& spec = registry.behaviors.at(id);
+        if (spec.script != scripts.at(id).script || ReadScript(assets, spec.script) != text)
+            throw std::runtime_error("Lua changed externally: " + id);
+    }
+    Apply(registry);
+    const auto& owners = index.users[graph.id];
+    const bool foreign = std::ranges::any_of(owners, [&](const auto& id) { return id != data.id; });
+    const bool fork = fresh || foreign || !newGraph.empty();
+    if (fork)
+    {
+        const auto base = newGraph.empty() ? data.id : newGraph;
+        if (!ValidId(base)) throw std::invalid_argument("Invalid graph name");
+        graph.id = base;
+        if (newGraph.empty())
+            for (int n = 2; index.definitions.contains(graph.id); ++n) graph.id = base + std::to_string(n);
+        if (index.definitions.contains(graph.id)) throw std::runtime_error("Graph already exists: " + graph.id);
+    }
+    data.stateGraph = graph.id;
+    std::set<std::string> otherFiles;
+    for (const auto& [id, other] : index.definitions)
+        if (id != graph.id)
+            for (const auto& row : other.states)
+                if (row.implementation == "Lua" && registry.behaviors.contains(row.behavior))
+                    otherFiles.insert(registry.behaviors.at(row.behavior).script);
+
+    std::set<std::string> used;
+    for (auto& row : graph.states)
+    {
+        if (row.implementation != "Lua") continue;
+        const auto& spec = registry.behaviors.at(row.behavior);
+        if (spec.preset) continue;
+        const bool staged = scripts.contains(row.behavior) && !originals.contains(row.behavior);
+        // Legacy modules can also be required indirectly. Never overwrite them from the editor.
+        const bool legacyEdit = originals.contains(row.behavior) && !spec.script.starts_with("Scripts/" + actor.id + "_");
+        if (!staged && (fork || otherFiles.contains(spec.script) || legacyEdit))
+        {
+            const auto name = pending.Name(project, data.id + "_" + row.id);
+            row.behavior = pending.Copy(project, name, registry, row.behavior);
+        }
+        used.insert(row.behavior);
+    }
+    for (const auto& [id, spec] : pending.scripts)
+        if (!scripts.contains(id) && !registry.behaviors.emplace(id, spec).second)
+            throw std::runtime_error("Behavior ID already exists: " + id);
+    registry.Validate(data, graph);
+    for (const auto& id : used)
+        if (const auto it = pending.scripts.find(id); it != pending.scripts.end())
+            if (auto error = toy::kit::LuaEngine::CheckSyntax(*it->second.draftSource); !error.empty())
+                throw std::runtime_error(id + ": " + error);
+
+    // Publish dependencies first. The graph or the character reference is the last write.
+    std::vector<fs::path> created;
+    std::vector<std::string> replaced;
+    try
+    {
+        for (const auto& id : used)
+        {
+            if (!pending.scripts.contains(id)) continue;
+            const auto& spec = pending.scripts.at(id);
+            if (originals.contains(id))
+            {
+                SaveScript(assets, spec.script, *spec.draftSource, &originals.at(id));
+                replaced.push_back(id);
+                continue;
+            }
+            SaveScript(assets, spec.script, *spec.draftSource, nullptr);
+            created.push_back(assets / spec.script);
+            const auto path = studio / "LuaBehaviors" / (id + ".json");
+            if (!JsonHelper::CreateNewFile(path, Declaration(id, spec)))
+                throw std::runtime_error("Cannot create " + path.string());
+            created.push_back(path);
+        }
+        index.Validate(project, data, graph);
+        if (!characterDirectory.empty() && !fork)
+            throw std::logic_error("Saving a character and graph requires a new graph");
+        rt::WriteDefinition(studio / "StateGraphs", graph, !fork);
+        if (fork) created.push_back(studio / "StateGraphs" / (graph.id + ".json"));
+        if (!characterDirectory.empty())
+            toy::kit::character::SaveCharacter(characterDirectory, data, overwriteCharacter, assets);
+    }
+    catch (...)
+    {
+        std::string failed;
+        for (auto it = created.rbegin(); it != created.rend(); ++it)
+        {
+            std::error_code ec;
+            fs::remove(*it, ec);
+            if (ec) failed += " " + it->string();
+        }
+        for (const auto& id : replaced)
+        {
+            const auto& spec = pending.scripts.at(id);
+            try { SaveScript(assets, spec.script, originals.at(id), &*spec.draftSource); }
+            catch (...) { failed += " " + spec.script; }
+        }
+        if (!failed.empty()) throw std::runtime_error("Cannot restore:" + failed);
+        throw;
+    }
+    actor.stateGraph = graph.id;
 }
 
 void CreateLuaBehavior(const Project& project, const std::string& name, const std::vector<std::string>& actions,

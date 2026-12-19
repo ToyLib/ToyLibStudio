@@ -115,6 +115,44 @@ int main()
         << R"({"version":1,"id":"ToyKit.Preset.Fake","script":"Scripts/Fake.lua","requiredActions":[]})";
     try { rt::CharacterRegistry::ForProject(offline, master); CHECK(false); }
     catch (const std::invalid_argument&) {}
+    {
+        auto copy = master;
+        copy.id = "PrivateMaster";
+        BehaviorDraft edits;
+        auto graph = d;
+        auto& row = graph.states.front();
+        row.implementation = "Lua";
+        row.behavior = edits.Copy(project, "PrivateMaster_Waiting", kit, "ToyKit.Preset.Idle");
+        const auto source = ReadScript(project.game / "Assets", "Scripts/Welcome.lua");
+        const auto modified = source + "\n-- only on the copy";
+        edits.Edit("StarRelay.Welcome", linked.behaviors.at("StarRelay.Welcome"), source, modified);
+        const auto path = project.game / "Assets/Scripts/PrivateMaster_Waiting.lua";
+        CHECK(!fs::exists(path));
+        // A failure publishing the character must undo both Lua pairs and the new graph.
+        try { edits.Save(project, copy, graph, rt::DefinitionJson(d), {}, api, false); CHECK(false); }
+        catch (const std::exception&) {}
+        CHECK(!fs::exists(path) && !fs::exists(project.game / "Studio/StateGraphs/PrivateMaster.json"));
+        CHECK(!fs::exists(project.game / "Studio/LuaBehaviors/StarRelay.PrivateMaster_Greeting.json"));
+        CHECK(copy.stateGraph == d.id);
+        edits.Save(project, copy, graph, rt::DefinitionJson(d), {}, project.Characters());
+        index.Refresh(project);
+        CHECK(index.issues.empty() && index.characters.at(copy.id).stateGraph == copy.id);
+        const auto privateGraph = index.definitions.at(copy.id);
+        CHECK(privateGraph.states[1].behavior == "StarRelay.PrivateMaster_Greeting");
+        CHECK(ReadScript(project.game / "Assets", "Scripts/PrivateMaster_Greeting.lua") == modified);
+        CHECK(ReadScript(project.game / "Assets", "Scripts/Welcome.lua") == source);
+        CHECK(rt::DefinitionJson(index.definitions.at(d.id)) == rt::DefinitionJson(d));
+        const auto local = rt::CharacterRegistry::ForProject(project.game, copy);
+        const auto& id = privateGraph.states.front().behavior;
+        CHECK(!local.behaviors.at(id).preset);
+        BehaviorDraft conflict;
+        auto text = ReadScript(project.game / "Assets", local.behaviors.at(id).script);
+        conflict.Edit(id, local.behaviors.at(id), text, text + "\n-- local");
+        std::ofstream(path, std::ios::app) << "\n-- external";
+        try { conflict.Save(project, copy, privateGraph, rt::DefinitionJson(privateGraph)); CHECK(false); }
+        catch (const std::runtime_error&) {}
+        CHECK(ReadScript(project.game / "Assets", local.behaviors.at(id).script).ends_with("-- external"));
+    }
     auto original = rt::DefinitionJson(d);
     master.id = "SecondMaster";
     SaveCharacter(project.Characters(), master, false, project.game / "Assets");
