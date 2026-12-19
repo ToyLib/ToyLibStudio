@@ -18,6 +18,7 @@
       "id": "offer",
       "speaker": "師匠",
       "text": "わしが送ってやろう。支度はよいか？",
+      "defaultChoice": 1,
       "choices": [
         { "text": "雪原へ行く", "signal": "GoSnow" },
         { "text": "まだ行かない", "next": "later" }

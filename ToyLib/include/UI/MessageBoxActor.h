@@ -107,7 +107,8 @@ public:
     // 選択肢付き（事前に AttachChoiceList が必要）
     void ShowWithChoices(const std::string& text,
                          const std::vector<std::string>& choices,
-                         DecideFn onDecide);
+                         DecideFn onDecide,
+                         int initialIndex = 0);
 
     // 選択肢に使うリスト（寿命は呼び出し側＝Scene が管理する）
     void AttachChoiceList(ChoiceListActor* list);
@@ -157,6 +158,7 @@ private:
     // 選択肢付きメッセージ
     ActorHandle mChoiceList;
     std::vector<std::string> mChoices;
+    int mInitialChoice { 0 };
     DecideFn                 mOnDecide;
     bool mChoiceShown     { false };   // 選択肢リストを表示中
     bool mChoiceCancelled { false };   // キャンセルされた（A で出し直すまで自動で出さない）

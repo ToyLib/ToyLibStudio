@@ -418,6 +418,9 @@ struct ScenarioDesigner::Workspace
                 ImGui::Separator();
                 ImGui::TextDisabled("CHOICE %d", i+1);
                 ImGui::SameLine();
+                if (ImGui::RadioButton("Default", node.value("defaultChoice", 0) == i))
+                    node["defaultChoice"] = i;
+                ImGui::SameLine();
                 if (ImGui::SmallButton("Remove")) remove = i;
                 if (i > 0)
                 {
@@ -429,7 +432,7 @@ struct ScenarioDesigner::Workspace
                 Route(choices[i]);
                 ImGui::PopID();
             }
-            if (up > 0) choices[up].swap(choices[up-1]);
+            if (up > 0) doc.MoveChoiceUp(selected, up);
             if (remove >= 0) doc.RemoveChoice(selected, remove);
         }
         if (ImGui::Button("+ Choice")) doc.AddChoice(selected);
@@ -696,6 +699,7 @@ struct ScenarioDesigner::Workspace
 
         const float footer = ImGui::GetFrameHeightWithSpacing() * 1.4f;
         ImGui::BeginChild("Dialogue", {0, -footer});
+        const bool enteringNode = resetScroll;
         if (resetScroll) { ImGui::SetScrollY(0); resetScroll = false; }
         if (preview.Finished())
         {
@@ -724,10 +728,12 @@ struct ScenarioDesigner::Workspace
                 for (size_t i = 0; i < line.choices.size(); ++i)
                 {
                     ImGui::PushID(static_cast<int>(i));
-                    const auto label = std::to_string(i + 1) + ".  " + line.choices[i];
+                    const bool initial = static_cast<int>(i) == line.defaultChoice;
+                    const auto label = std::to_string(i + 1) + ".  " + line.choices[i] + (initial ? "  [Default]" : "");
                     const float wrap = std::max(1.f, ImGui::GetContentRegionAvail().x - 24);
                     const float height = ImGui::CalcTextSize(label.c_str(), nullptr, false, wrap).y + 16;
                     const auto pos = ImGui::GetCursorScreenPos();
+                    if (enteringNode && initial) ImGui::SetKeyboardFocusHere();
                     bool picked = ImGui::Button("##pick", {-1,height});
                     ImGui::GetWindowDrawList()->AddText(ImGui::GetFont(), ImGui::GetFontSize(),
                         {pos.x+12,pos.y+8}, ImGui::GetColorU32(ImGuiCol_Text), label.c_str(), nullptr, wrap);

@@ -212,6 +212,16 @@ void Document::AddChoice(int index)
     node["choices"].push_back(std::move(choice));
 }
 
+void Document::MoveChoiceUp(int index, int choice)
+{
+    auto& node = data.at("nodes").at(index);
+    auto& choices = node.at("choices");
+    choices.at(choice).swap(choices.at(choice - 1));
+    const int selected = node.value("defaultChoice", 0);
+    if (selected == choice) node["defaultChoice"] = choice - 1;
+    else if (selected == choice - 1) node["defaultChoice"] = choice;
+}
+
 void Document::RemoveChoice(int index, int choice)
 {
     auto& node = data.at("nodes").at(index);
@@ -220,8 +230,15 @@ void Document::RemoveChoice(int index, int choice)
     {
         TransferRoute(choices.at(choice), node);
         node.erase("choices");
+        node.erase("defaultChoice");
     }
-    else choices.erase(choices.begin() + choice);
+    else
+    {
+        choices.erase(choices.begin() + choice);
+        const int selected = node.value("defaultChoice", 0);
+        if (selected == choice) node.erase("defaultChoice");
+        else if (selected > choice) node["defaultChoice"] = selected - 1;
+    }
 }
 
 void Preview::Start(const Json& data, const std::string& from)

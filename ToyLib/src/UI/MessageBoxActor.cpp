@@ -157,7 +157,8 @@ void MessageBoxActor::Show(const std::string& text, std::function<void()> onClos
 
 void MessageBoxActor::ShowWithChoices(const std::string& text,
                                       const std::vector<std::string>& choices,
-                                      DecideFn onDecide)
+                                      DecideFn onDecide,
+                                      int initialIndex)
 {
     if (!mChoiceList.Resolve())
     {
@@ -168,7 +169,8 @@ void MessageBoxActor::ShowWithChoices(const std::string& text,
 
     if (mChoiceList.Resolve())
     {
-        mChoices  = choices;
+        mChoices = choices;
+        mInitialChoice = initialIndex;
         mOnDecide = std::move(onDecide);
     }
 }
@@ -303,7 +305,7 @@ void MessageBoxActor::ShowChoices()
                           // キャンセル：メッセージに戻る（A でもう一度出せる）
                           box->mChoiceShown     = false;
                           box->mChoiceCancelled = true;
-                      });
+                      }, mInitialChoice);
 }
 
 //------------------------------------------------------------------------------

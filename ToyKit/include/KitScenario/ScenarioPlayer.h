@@ -38,6 +38,7 @@ struct ScenarioLine
 
     std::optional<ScenarioCamera> camera;
     std::optional<std::string> environment; // 未指定なら前の環境を維持
+    int defaultChoice = 0;
     std::string Message() const;
 };
 

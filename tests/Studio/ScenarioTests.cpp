@@ -42,6 +42,7 @@ void Scenarios()
     CHECK(reply.speaker == "桃太郎");
     const auto& offer = talk.lines.at(reply.routes.front().next);
     CHECK(offer.choices.size() == 2);
+    CHECK(offer.defaultChoice == 1 && offer.choices.at(offer.defaultChoice) == "まだ行かない");
     CHECK(offer.routes.at(0).signal == "GoSnow");
     const auto& later = talk.lines.at(offer.routes.at(1).next);
     CHECK(later.routes.front().next.empty() && later.routes.front().signal.empty());
@@ -49,6 +50,7 @@ void Scenarios()
     const auto& snow = catalog.Get("SnowMasterTalk");
     const auto& back = snow.lines.at(snow.start);
     CHECK(back.speaker == "師匠" && back.choices.size() == 2);
+    CHECK(back.defaultChoice == 0);
     CHECK(back.routes.at(0).signal == "GoField");
     const auto& stay = snow.lines.at(back.routes.at(1).next);
     CHECK(stay.routes.front().signal.empty() && stay.routes.front().next.empty());
@@ -68,6 +70,10 @@ void Scenarios()
         R"([{"id":"a","text":"x","next":"missing"}])",
         R"([{"id":"a","text":"x"},{"id":"a","text":"y"}])",
         R"([{"id":"a","text":"x","choices":[]}])",
+        R"([{"id":"a","text":"x","defaultChoice":0}])",
+        R"([{"id":"a","text":"x","choices":[{"text":"yes"}],"defaultChoice":-1}])",
+        R"([{"id":"a","text":"x","choices":[{"text":"yes"}],"defaultChoice":1}])",
+        R"([{"id":"a","text":"x","choices":[{"text":"yes"}],"defaultChoice":0.5}])",
         R"([{"id":"a","text":"x","next":"a","signal":"done"}])"})
     {
         bool rejected = false;
@@ -197,16 +203,30 @@ void ScenarioEditing()
     nodes[i]["choices"][0] = {{"text", "戻る"}, {"next", "opening"}};
     draft.AddChoice(i);
     nodes[i]["choices"][1] = {{"text", "終わる"}, {"signal", "Done"}};
+    nodes[i]["defaultChoice"] = 1;
     draft.Save();
     CHECK(!draft.Dirty() && fs::exists(file.string() + ".bak01"));
     const auto saved = LoadScenario(file);
     CHECK(saved.start == "opening" && saved.lines.at("opening").routes.front().next == "reply");
     CHECK(saved.lines.at("offer").routes.at(1).next == "return");
+    CHECK(saved.lines.at("node1").defaultChoice == 1);
     CHECK(saved.lines.at("node1").routes.at(1).signal == "Done");
     draft.Open(file);
     CHECK(draft.data.at("nodes").at(i).at("editorPos").at(1) == 25);
+    auto& node = draft.data["nodes"][i];
+    draft.MoveChoiceUp(i, 1);
+    CHECK(node.at("defaultChoice") == 0 && node.at("choices")[0]["signal"] == "Done");
+    draft.MoveChoiceUp(i, 1);
+    CHECK(node.at("defaultChoice") == 1);
+    draft.AddChoice(i);
+    node["defaultChoice"] = 2;
     draft.RemoveChoice(i, 1);
+    CHECK(node.at("defaultChoice") == 1);
+    draft.RemoveChoice(i, 1);
+    CHECK(node.value("defaultChoice", 0) == 0);
+    node["defaultChoice"] = 0;
     draft.RemoveChoice(i, 0);
+    CHECK(!node.contains("defaultChoice"));
     CHECK(draft.data["nodes"][i]["next"] == "opening");
     draft.Remove(draft.Add());
     fs::copy_file(source, dir / "duplicate.json");

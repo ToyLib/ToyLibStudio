@@ -98,6 +98,13 @@ ScenarioDesc ParseScenario(const std::string& json)
         {
             line.routes.push_back(Route(item));
         }
+        if (item.contains("defaultChoice"))
+        {
+            const auto& index = item.at("defaultChoice");
+            if (!index.is_number_integer() || index < 0 || index >= line.choices.size())
+                throw std::runtime_error("Invalid scenario defaultChoice: " + id);
+            line.defaultChoice = index.get<int>();
+        }
     }
     if (!result.lines.contains(result.start))
         throw std::runtime_error("Unknown scenario start: " + result.start);
@@ -163,7 +170,7 @@ ScenarioPlayer::Present ScenarioPlayer::MessageBox(toy::MessageBoxActor& box)
         if (line.choices.empty())
             box.Show(line.Message(), [decide = std::move(decide)] { decide(0); });
         else
-            box.ShowWithChoices(line.Message(), line.choices, std::move(decide));
+            box.ShowWithChoices(line.Message(), line.choices, std::move(decide), line.defaultChoice);
     };
 }
 

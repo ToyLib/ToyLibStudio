@@ -52,6 +52,7 @@ struct Document
     void Rename(int index, const std::string& id);
     void Remove(int index);
     void AddChoice(int index);
+    void MoveChoiceUp(int index, int choice);
     void RemoveChoice(int index, int choice);
 };
 
