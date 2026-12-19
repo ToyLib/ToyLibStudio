@@ -44,10 +44,10 @@ private:
     int mClip       { -1 };
 };
 
-class FollowState final : public CompositeBehavior<CombatState>
+class FollowLeaderBehavior final : public CompositeBehavior<CombatState>
 {
 public:
-    explicit FollowState(const CharacterData& c)
+    explicit FollowLeaderBehavior(const CharacterData& c)
         : CompositeBehavior(CombatState::Idle),
           desc(MakeCombatBehaviorDesc(c, {Routine::Idle, CombatTrigger::None})), distances(c.companion) {}
     void OnStart(Prefab& body) override
@@ -87,9 +87,9 @@ private:
 };
 } // namespace
 
-std::unique_ptr<IBehavior> MakeFollowState(const CharacterData& c)
+std::unique_ptr<IBehavior> MakeFollowLeaderBehavior(const CharacterData& c)
 {
-    return std::make_unique<FollowState>(c);
+    return std::make_unique<FollowLeaderBehavior>(c);
 }
 
 std::unique_ptr<Agent<Character>> CreateCompanion(const CharacterData& c, toy::Application* app,

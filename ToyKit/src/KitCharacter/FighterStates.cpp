@@ -6,10 +6,10 @@ namespace toy::kit::character {
 namespace {
 
 // 追跡・攻撃・離脱は戦闘ごとに初期化する。索敵と被弾通知は外側だけが担当する。
-class Battle final : public IBehavior
+class BattleBehavior final : public IBehavior
 {
 public:
-    explicit Battle(const CharacterData& c)
+    explicit BattleBehavior(const CharacterData& c)
         : desc(MakeCombatBehaviorDesc(c, {Routine::Idle, CombatTrigger::OnSight})) {}
 
     void OnEnter(AgentContext& ctx) override
@@ -35,10 +35,10 @@ public:
     std::unique_ptr<CombatBehavior> combat;
 };
 
-class ReturnHome final : public IBehavior
+class ReturnHomeBehavior final : public IBehavior
 {
 public:
-    explicit ReturnHome(int clip) : action(clip, .2f, 3.f) {}
+    explicit ReturnHomeBehavior(int clip) : action(clip, .2f, 3.f) {}
     void OnEnter(AgentContext& ctx) override { action.OnEnter(Context(ctx)); }
     void OnUpdate(Prefab&, float dt) override { action.OnUpdate(Context(*StateContext()), dt); }
 private:
@@ -105,7 +105,7 @@ struct Targeting
 
 const CombatBehavior* ActiveCombat(const IBehavior* behavior)
 {
-    if (auto* battle = dynamic_cast<const Battle*>(behavior)) return battle->combat.get();
+    if (auto* battle = dynamic_cast<const BattleBehavior*>(behavior)) return battle->combat.get();
     return dynamic_cast<const CombatBehavior*>(behavior);
 }
 
@@ -125,11 +125,11 @@ void ConfigureFighter(AgentStateBuilder& builder, const CharacterData& c, Prefab
 
 void RegisterFighterStates(CharacterStateRegistry& registry)
 {
-    auto& actions = registry.behaviors;
+    auto& behaviors = registry.behaviors;
     auto& rules = registry.conditions;
-    actions.Add("ToyKit.Combat", {"追跡・攻撃・離脱を戦闘 AI に任せる", {}, {"attack", "chase"},
-        [](const auto& c, const auto&, const auto&) { return std::make_unique<Battle>(c); }});
-    actions.Add("ToyKit.Inactive", {"死亡時の姿勢を維持", {}, {"death"},
+    behaviors.Add("ToyKit.Combat", {"追跡・攻撃・離脱を戦闘 AI に任せる", {}, {"attack", "chase"},
+        [](const auto& c, const auto&, const auto&) { return std::make_unique<BattleBehavior>(c); }});
+    behaviors.Add("ToyKit.Inactive", {"死亡時の姿勢を維持", {}, {"death"},
         [](const auto&, const auto&, const auto&) { return std::make_unique<IBehavior>(); }});
     rules.Add("ToyKit.Defeated", {"HP が 0 になった", {}, [](const auto&) {
         return [](const AgentContext& ctx) { return ctx.Body().IsDefeated(); };
@@ -142,16 +142,16 @@ void RegisterFighterStates(CharacterStateRegistry& registry)
     }});
     if (registry.role == CharacterRole::Companion)
     {
-        actions.Add("ToyKit.Follow", {"リーダーに追従・合流", {}, {"idle", "chase"},
-            [](const auto& c, const auto&, const auto&) { return MakeFollowState(c); }});
+        behaviors.Add("ToyKit.Follow", {"リーダーに追従・合流", {}, {"idle", "chase"},
+            [](const auto& c, const auto&, const auto&) { return MakeFollowLeaderBehavior(c); }});
         return;
     }
-    actions.Add("ToyKit.Patrol", {"出現地点の周囲を巡回", {}, {"idle", "wander"},
+    behaviors.Add("ToyKit.Patrol", {"出現地点の周囲を巡回", {}, {"idle", "wander"},
         [](const auto& c, const auto&, const auto&) {
             return BuildCombatBehavior(MakeCombatBehaviorDesc(c, {Routine::Wander, CombatTrigger::None}));
         }});
-    actions.Add("ToyKit.ReturnHome", {"出現地点に帰還", {}, {"returnHome"},
-        [](const auto& c, const auto&, const auto&) { return std::make_unique<ReturnHome>(c.motions.returnHome); }});
+    behaviors.Add("ToyKit.ReturnHome", {"出現地点に帰還", {}, {"returnHome"},
+        [](const auto& c, const auto&, const auto&) { return std::make_unique<ReturnHomeBehavior>(c.motions.returnHome); }});
     rules.Add("ToyKit.AtHome", {"出現地点に到着", {}, [](const auto&) {
         return [](const AgentContext& ctx) { return NearXZ(ctx.Body().GetPosition(), ctx.HomePosition(), .1f); };
     }});

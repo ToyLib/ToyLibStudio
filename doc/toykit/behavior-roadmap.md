@@ -1,8 +1,8 @@
 # Lua Behavior の振り返りと次の開発計画
 
-基準は Phase 8.7 の `ad7b1469`。[Phase 9.0 の検証記録](behavior-workflow-check.md)に自動テストの結果と画面での残確認をまとめた。Phase 9.1 で [API の利用範囲と技名の検証](lua-behavior.md) を実装した。Phase 9.2 で [テストの状態表示と停止・Step](designers/character.md) を共通化した。Phase 9.3 で共有モジュールの編集と復旧に対応した。Phase 10 で [StarRelay の師匠](../../Game/StarRelay/README.md) に固有の行動、条件、Lua API を追加し、ゲーム切り替えを検証した。Phase 11 で OniTaiji の Cactoro と Ninja を状態機械に移行し、[旧形式との共存](behavior-workflow-check.md)を確認した。Phase 12 で [Field の個体数別計測と配布検査](behavior-workflow-check.md)を追加した。最初の目標だった「Studio でキャラクターの行動を作り、ゲームで使う」は NPC と Player で一巡した。次の目標は、ゲーム側が公開した機能を、作者が C++ を読まずに選び、試し、失敗の原因まで追えること。
+Phase 12（`5d92a786`）時点。Character Designer で NPC、Player、Enemy、Companion の状態と行動を組み合わせ、ゲームで実行できる。**次の到達点は Studio 版 StarRelay の Run を新しいキャラクター制御だけで遊べること。** 続いて Studio の編集機能を分け、OniTaiji に展開する。後半の再設計と移行計画を参照。[制作手順と計測結果](behavior-workflow-check.md)には自動テストと画面での残確認を分けて記録した。
 
-## Agent、ステートマシン、Behavior の関係
+## Phase 12 時点の Agent、ステートマシン、Behavior の関係
 
 **Agent が個体を所有し、ステートマシンが現在の状態を選び、選ばれた Behavior がその状態の動作を実行する。** Toby 一体の実行時の構造を示す。
 
@@ -28,6 +28,20 @@ Scene
 - [CompositeBehavior](../../ToyKit/include/KitBehavior/CompositeBehavior.h) は独自に内側のステートマシンを持てる。例えば外側の Roam が Wander を選び、Wander の中で待機と歩行が切り替わる。Designer の States で編集するのは外側の一層。
 - Toby の Dialogue と Dead は入力を受け付けない状態。会話の進行はシーン、死亡モーションと詠唱取消は PlayerCombat が担当する。状態の数だけ戦闘処理を作る必要はない。
 
+### State・Behavior・Action の命名規約（現行実装）
+
+| 用語 | 責務と粒度 | 名前の付け方 |
+|---|---|---|
+| State | 行動方針を独立して切り替える状況。開始状態、遷移元・遷移先として選ぶ | Designer の状態名は `Field`、`Battle`、`Dead`。C++ の状態値の型は `CombatState` など |
+| Behavior | 入力、センサー、身体の状態、イベントから、どの動作をいつ使うか決める。単一の動作に委ねる方針も含む | `IBehavior` 実装は `〜Behavior`。例は `IdleBehavior`、`FollowLeaderBehavior`、`LuaBehavior` |
+| Action | 方針から選ばれた動作を開始・更新・終了する。待機や追従のように中断まで続く動作も含む | `IAction` 実装は `〜Action`。例は `IdleAction`、`FollowLeaderAction`、`AttackAction` |
+
+例えば「戦闘中」は State、「入力に従って攻撃する」「距離を見て攻撃する」は Behavior、「剣を振る」は Action。入力やセンサーは判断材料で、起動のきっかけが違っても動作の名前は同じにする。Player と AI が共通の攻撃実装を呼ぶ仕組みは今後の設計対象。
+
+`Battle`（状態名）→ `ToyKit.Combat`（登録 ID）→ `BattleBehavior`（外側の行動）→ `CombatBehavior`（戦闘 AI）→ `AttackAction`（攻撃）という対応になる。内部の `CombatState` は戦闘 AI が次の動作を選ぶための状態値。外側から個別に切り替える必要が生じたときに Designer の State への切り出しを検討する。
+
+クラス名の整理では保存済みの状態名、登録 ID、Lua の関数名を維持する。コード上の登録先は `behaviors`、動作の集合は `actions` と呼び分ける。
+
 ### 一回の切替を追う
 
 1. [Toby.json](../../Game/OniTaiji/Studio/Characters/Toby.json) を読み、ゲームと Role に対応する [CharacterStateRegistry](../../ToyKit/include/KitCharacter/NPCRegistry.h) で行動・条件の ID を解決する。AgentStateBuilder は組み立て時に使う。個体初期化後に Field に入る。
@@ -38,7 +52,7 @@ Scene
 
 ## Phase 1〜8 で得たもの
 
-| 段階 | 実装したこと | 次に残った課題 |
+| 段階 | 実装したこと | 各段階の終了時に残った課題 |
 |---|---|---|
 | 1 | Lua 5.5.1 を同梱。読み込み、保護呼び出し、命令数制限を導入 | 個体数と状態数を増やしたときのメモリと時間を測る |
 | 2〜2.6 | OniTaiji の入力、技の設定、イベント応答、演出を Lua で記述。require で分割 | 技名や呼び出せるタイミングがゲーム側のコードにも散らばる |
@@ -49,7 +63,7 @@ Scene
 
 Phase 8.7 の確認範囲は CMake・Xcode、CTest 31 件、OpenGL・Vulkan の [GameplaySmoke](../../tests/Smoke/GameplaySmoke.cpp)。ImGui の描画とデータの往復を含む。実際の Designer で新規作成から保存、再起動、本編操作までを手動で通す作業は残っている。
 
-## 次のフェーズ案
+## Phase 9〜12 の実装範囲と検証目標
 
 ### Phase 9　登録情報だけで書いて試せるようにする
 
@@ -62,7 +76,7 @@ Phase 8.7 の確認範囲は CMake・Xcode、CTest 31 件、OpenGL・Vulkan の 
 
 最初の題材は **Toby の Battle に一つの技を追加する作業**。必要な C++ 機能をゲーム側が登録した後、作者が Studio だけで API を発見し、技を選び、消費と発動を確認できるかで判断する。
 
-### Phase 10 以降
+### Phase 10〜12
 
 | 段階 | 目的と順序 | 完了条件 |
 |---|---|---|
@@ -70,6 +84,131 @@ Phase 8.7 の確認範囲は CMake・Xcode、CTest 31 件、OpenGL・Vulkan の 
 | 11　Enemy と Companion | まず敵一体で巡回・追跡・帰還を外側の状態と既存 AI の内側の手順に整理。次に味方の追従と戦闘を扱う | 標的消失、被弾、死亡、再出現で二重更新がない。既存 v9 の敵と味方も同じシーンで動く |
 | 12　性能と配布 | 実際のシーンで Lua 環境数、生成時間、フレーム時間、メモリ、再読み込みコストを計測。配布物のスクリプト依存と開発機能の無効化を検査 | 基準機・個体数別の測定結果を残し、配布ビルドで必要な Lua 一式が揃い、開発時の監視が走らない |
 
-性能の基準値は Phase 9.0 から記録する。ノードグラフ、任意の Lua 遷移条件、階層化、実行中の状態のセーブは、具体的な制作上の支障が出た時点で個別に判断する。
+## Phase 12 時点の評価
+
+最初の題材だった OniTaiji の Player では、Field の C++ 操作と Battle の Lua 入力を一人のプレイヤーに載せられた。入力を切り替えても常駐する戦闘処理が HP・MP や技の進行を保持し、シーンが HUD に反映する。StarRelay ではゲーム固有の行動、条件、Lua への通知を登録できた。今後もゲーム固有の判断は各ゲーム側の登録に置く。
+
+| Role と実例 | v10 でできること | 現在の境界 |
+|---|---|---|
+| NPC / Noriko の検証用コピー | 徘徊から Lua の Watch へ遷移。個体別の値を調整し、共有モジュールの修正後に再読み込み | 通常の NPC プレビューでは戦闘を再現しない |
+| Player / Toby | 状態ごとの入力と常駐戦闘を分けてテスト | 入力用 API と戦闘通知用 API は利用時点が異なる |
+| Enemy / Cactoro | Patrol → Battle → Return → Patrol | 標準の変換対象は戦闘設定付き Wander / OnSight。状態に指定できるのは C++ の行動 |
+| Companion / Ninja | Follow と Battle を切り替え、離れすぎたら合流を優先 | 標準の変換対象は戦闘設定付き Idle / OnSight。Lua の直接指定は未対応 |
+
+敵と味方では [外側の状態](../../ToyKit/src/KitCharacter/FighterStates.cpp)が巡回・追従・戦闘の切替を担い、Battle の内側で既存 AI が追跡、攻撃、離脱を進める。Agent の更新前に標的を選び、味方のリーダーと戦闘対象は別に保持する。死亡は被弾中でも必須遷移で処理する。この分担を次の Lua 対応でも維持する。
+
+実測では追加 NPC 64 体で Lua 環境は計 65 個。更新時間の中央値は GL 4.35 ms、Vulkan 3.48 ms。描画込みのフレーム間隔はどちらも約 16.7 ms。Apple M4 Pro 上で Watch を動かした各条件 1 回の記録で、戦闘時の上限や Lua 単体の費用は分からない。環境の共有化は、個体ごとの self と再読み込みの独立性を維持でき、計測で効果を示せる段階で判断する。
+
+## Phase 12.5　StarRelay から移行する
+
+**Agent は State を選び、Behavior は Action を選ぶ。** Player、Enemy、NPC、Companion でこの構造を共通にする。以下は合意した責務と移行案。具体的なクラス名と遷移 API は仮称で、現段階では非公開の Behavior 実装名のみ整理した。
+
+### 判断の境界
+
+| 層 | 判断・管理するもの | 戦闘中に HP が減った例 |
+|---|---|---|
+| Agent | 入力、センサー、Status、イベントから行動方針の変更を判断し、遷移を要求する | 戦闘を続けるか、安全な場所に退避して回復に専念するか |
+| StateMachine | 現在の State、経過時間、割り込みの復帰先、Behavior の入退場を管理する | Battle を維持するか、Battle を退避して Recovery に入る |
+| Behavior | 現在の方針のもとでどの動作をいつ実行するか選ぶ。C++ と Lua で同じ API を使う | Battle 中に Heal を一度使う。Recovery 中なら危険な間は逃げ、安全になったら Heal を使う |
+| Action | C++ で実装し、開始条件、具体的な動作、終了と中断を扱う | Heal の消費 MP、詠唱、回復の適用と演出をゲーム側で実装する |
+
+例えば HP 30% 未満で一度回復する場合は BattleBehavior が Heal を要求し、使えなければ通常の戦闘判断を続ける。戦闘を中断して 80% まで回復する場合は Agent が Recovery を選ぶ。復帰時に敵が消えていれば Agent が次の方針を再評価する。数値はゲーム側の例で、ToyKit の既定値にはしない。
+
+### 遷移と割り込みの設計案
+
+現行の Agent が持つ身体と実行環境の所有責任は CharacterRuntime に移す。Agent は状態選択だけを担当する。Designer の既存の遷移表は RuleBasedAgent の判断規則として扱う。Behavior は「見張りが終わった」などの事実を通知でき、次の State は Agent が選ぶ。既存の直接遷移要求はイベントと Agent の規則に置き換える。
+
+- Change は現在の状態を終了し、次の状態に入る。通常の遷移履歴と割り込みからの復帰先は分ける。
+- Push は現在の Behavior を OnSuspend で停止し、復帰先と経過時間を退避する。Pop は割り込みを終了し、直前の Behavior を OnResume で再開する。巡回の目的地や Lua の self を保持する。
+- Reset は死亡などで退避中の状態も終了し、復帰先をすべて破棄する。必須遷移は通常の判断より優先する。中断した攻撃の判定や消費を復帰時に再発生させない。
+
+### 現状の分岐
+
+- [Player](../../Game/OniTaiji/Actors/OnitaijiPlayer.cpp) は C++ / Lua の入力を [HandlePlayerInput](../../Game/OniTaiji/Actors/PlayerActions.h) で扱い、移動などを実行しつつ技名を返す。PlayerCombat::Attack がロックオン、技の準備、詠唱の記録、PlayAttack、演出通知を担当する。
+- [AI の AttackAction](../../ToyKit/src/KitCharacter/Behavior/CombatBehavior.cpp) は間合いを再確認して向きを変える。踏み込み時は PlayAttack、踏み込みなしではアニメーションと攻撃判定を直接操作する。後者はモーション全体で判定が開く。
+- [IAction](../../ToyKit/include/KitBehavior/IAction.h) は CompositeBehavior 内の手順を表す。追跡や徘徊のような判断を含む手順と、一撃の実行が混在している。PlayerAction は技を表す列挙値で、IAction の実装ではない。
+
+### 目標のクラス構成
+
+```text
+Agent → StateMachine → IBehavior（C++ / Lua）
+                ├─ AgentContext から入力・標的・自身の状態を参照
+                ├─ 必要なら IBehaviorStep で手順を組み立てる
+                └─ ActionRequest → ActionController → AttackAction → Character
+                                         ↓                         └─ CharacterCombat
+                                    ActionResult
+```
+
+| 概念 | 型・改名候補 | 担当する判断 |
+|---|---|---|
+| StateMachine | CharacterStateMachine | 遷移要求の適用と復帰先の管理。単一行動も明示的な 1 状態で定義する |
+| Behavior | IBehavior、LuaBehavior、CombatBehavior | 入力、視界、距離、イベントから行動を選ぶ。Role は所属・初期設定・利用可能な機能を与える |
+| 内部手順 | 現 IAction → IBehaviorStep、ActionContext → BehaviorStepContext、CombatState → CombatStep | ChaseStep は追跡方向を決め、AttackStep は間合いを再確認して一撃を要求する。Designer に公開する状態と区別する |
+| 要求 | ActionRequest、OniTaiji の PlayerAction → PlayerCommand | 技名、対象のハンドル、方向などを値で渡す。ゲーム固有の技名を ToyKit の列挙型に追加しない |
+| 実行管理 | ActionController、ActionResult | キャラクターごとに一つ。動作可否・競合を判定し、開始、拒否理由、完了、中断を要求元に返す |
+| 動作 | AttackAction、将来の MoveAction、JumpAction | 開始と後始末を担当。対象選択や入力の解釈を持たない。剣の違いはまずクリップと AttackTiming の設定で表す |
+
+歩行・走行・ジャンプなどは ToyKit 標準の候補。剣技や回復魔法はゲーム側の C++ で登録する。NPC の待機や注視も同じ要求経路を通し、使える動作は個体の能力に応じて公開する。
+
+Step は複合 Behavior だけが使う実装詳細。Lua からも単純な C++ Behavior からも直接 Action を要求できる。旧 IAction と AddAction に依存する実装を更新し、旧 API の互換層は設けない。
+
+### 剣の一撃で決める実行規約
+
+1. 入力はエッジを一度だけ取得し、AI は既存の索敵結果を参照する。死亡などの必須遷移を優先し、退出済みの Behavior からの未開始要求は破棄する。
+2. Behavior が攻撃を選び、ゲーム側が技を実行設定に変換する。標的必須・空振り可能などの違いは技の設定に持たせる。要求の受け付け時点で対象と行動可否を再確認する。
+3. ActionController は一撃を一度だけ開始する。開始失敗を返せるようにし、成功時だけ消費・待ち時間・開始通知を確定する。魔法固有の MP、発射済みの弾、HUD は各ゲームの常駐処理とシーンに残す。
+4. 攻撃判定の時計は既存の CharacterCombat に集約する。踏み込みなしの判定期間も維持する。通常終了、被弾、死亡、状態離脱での中断方針を明示し、古い要求の終了通知で次の攻撃を消さない。
+
+### 破壊的変更の範囲
+
+- v9 の単一行動、v10 の埋め込み状態定義、相互変換 UI、旧ファクトリーの分岐を撤去する。リポジトリ内の使用中データ、生成コード、サンプル、テストを新形式に書き直す。旧ファイルは版とパスを示して読み込みを止め、上書きしない。既存のバックアップは対象外。
+- 残す基準はゲームの操作感と結果。旧クラス名、Lua API、JSON の形には依存しない。旧仕様のテストはゲーム内で観察できる要件と新しい契約のテストに置き換える。
+- [起動対象の選択](../../cmake/GenerateGameFactories.cmake)は現在、Game/ActiveGames.txt と全ツールを使う。[GameplaySmoke](../../CMakeLists.txt) も両ゲームを直接コンパイルする。移行専用のビルドディレクトリでゲーム・ツール・テストを選択できるようにする。通常の対象一覧を削って成功扱いにしない。全体ビルドが戻るまで変更は移行ブランチ内で進める。
+
+### データの所有と参照（名称は仮）
+
+| 保存先 | 定義するもの | 編集場所 |
+|---|---|---|
+| Studio/Characters/Toby.json | 身体、モデル、モーション対応、能力値、所属、センサー、使用可能な Action と設定、行動定義 ID、個体別の値 | Character Designer |
+| Studio/Behaviors/Courier.json | Agent の規則、開始状態、状態ごとの Behavior ID、条件・イベント、遷移操作、引数の既定値 | Behavior Designer |
+| Assets/Scripts/*.lua | Lua で書く個々の Behavior の処理 | Behavior Designer のコード画面 |
+| ゲームと ToyKit の C++ | Action、条件、標準 Behavior、ゲーム固有 API の実装と登録 | C++。Studio は登録情報から候補と説明を表示 |
+
+1 キャラクターは 1 行動定義を参照し、1 状態に 1 Behavior を割り当てる。行動定義は複数キャラクターで共有可能。実行時の状態、復帰先、Lua の self、クールダウンは個体別に持つ。共有定義を読み込むときに必要な Action・センサー・モーションと個体の能力を照合する。役割だけで利用を制限しない。シーンの配置はキャラクター ID を参照する。
+
+### 12.5 の実装順（各行をコミットの区切りとする）
+
+| 順番 | 作業 | 完了条件 |
+|---|---|---|
+| 12.5.0 基準の固定 | [Studio 版 StarRelay](../../Game/StarRelay/README.md) 専用の起動・テスト構成を作る。StarRelayRaw は対象外。既存 Run の入力、星、トゲ、磁石、師匠の反応、HUD、時間切れを記録 | クリーンな構成で OniTaiji や編集中の Designer をリンクせずに GameApp と専用テストをビルドできる。通常構成もこの段階で確認 |
+| 12.5.1 共通基盤 | CharacterRuntime、Agent、StateMachine、Behavior、ActionController と新データ読み込みを実装。Scene の生成・解放、入力と更新の順序を一本化 | 1 状態と複数状態が同じ経路を通る。割り込みの入れ子、復帰、死亡による破棄、停止と Step の単体テストが通る |
+| 12.5.2 Toby | v9 の Player を Courier の 1 状態へ移す。入力から移動・向き・待機を要求。ゲーム固有の磁石は C++ Action として登録し、星とラウンドの進行は RunScene に残す | 入力を一度だけ消費し、移動、足音、磁石の再使用、ポーズ復帰が再現できる |
+| 12.5.3 Master | v10 の Waiting / Greeting を移す。InDeliveryRange を Agent の条件、Welcome.lua の注視を共通 Action へ接続。受け渡しの成立とクリアはシーンが判定 | 距離 3.5 の出入りで遷移し、1.5 秒の注視を再現。星が揃う前にクリアできず、受け渡しで終了したフレームに磁石が発動しない |
+| 12.5.4 最初の到達点 | 新データのみを配置し、ビルド先から `./GameApp --game StarRelay` で起動 | GL / Vulkan で Run の開始、回収、被弾、受け渡し成功、時間切れ、再挑戦を確認。旧データや OniTaiji の素材がない環境で再現する |
+
+## Phase 13　Studio の編集機能を分ける
+
+同一の Studio ワークスペース内で二つの編集画面を切り替える案を採る。ゲーム選択、アセット参照、未保存管理、モデル表示、プレビュー実行基盤は共有する。初回の StarRelay 起動までは新定義を直接記述して進める。
+
+| 順番 | 画面・機能 | 完了条件 |
+|---|---|---|
+| 13.0 共通プロジェクト | [Project.cpp](../../tools/Studio/CharacterDesigner/Project.cpp) の読み書きと検証を UI から分離。ゲーム単位で ID と参照元を索引化 | ファイル欠落、重複 ID、必要な能力の不足をキャラクター・状態・対象 ID 付きで表示。本編と同じ判定を使う |
+| 13.1 Character Designer | 外見、身体、モーション、Status、Sensor、Action の設定と行動定義の選択に集中。単体動作の試行、行動編集へ移動するボタンを用意 | Master を複製して同じ行動を割り当てても、元の個体や共有定義を書き換えない |
+| 13.2 Behavior Designer | StatePanel、LuaEditor、API Reference を移す。状態一覧、Agent の遷移表、選択中の C++ 引数または Lua ソースを表示 | Master から開き、共有先を確認して編集または複製できる。テスト用キャラクターの選択は定義に保存しない |
+| 13.3 統合プレビュー | BehaviorTest と PlayerTest の共通実行部分を抽出。入力・標的・イベントを再現し、遷移理由、復帰先、Action の採否を表示 | 往復時に未保存編集を保持。Master の注視時間を変更し、保存・再起動・本編で確認。壊れた Lua の復旧、Pause、Step、ゲーム切替を画面と自動テストで検証 |
+
+## Phase 14　OniTaiji の移行
+
+| 順番 | 作業 | 完了条件 |
+|---|---|---|
+| 14.0 Player | Toby の Field / Battle、入力、剣、魔法、常駐戦闘を移す。上記の一撃の規約を適用 | HP・MP と HUD、詠唱、発射済みの弾を維持。入力と状態切替で消費が重複しない |
+| 14.1 NPC | Noriko などの待機、巡回、注視、会話を移す | 会話終了後に巡回先を維持し、割り込み中の死亡で復帰しない |
+| 14.2 Enemy / Companion | Cactoro、Ninja と残る定義を移す。標的とリーダーを分離し、Lua の見張り・合流後の待機を試す | 入力と AI が同じ攻撃実装を使える。標的消失、帰還、合流、被弾、死亡、再出現を確認 |
+| 14.3 全体復旧 | 他のゲーム、ツール、C++ 出力、テンプレート、手引き、テストを監査。旧経路と移行専用の暫定処理を撤去 | 通常構成の CMake・Xcode と全テストが通り、GL / Vulkan で両ゲームが動く。Studio でゲーム間の登録や設定が混ざらない |
+
+## Phase 15 以降
+
+- **15 配布**　選択したゲームの行動定義、Lua の入口、依存モジュールを収集する。クリーンな配布先で欠落・古いファイル・未申告の依存を検出する。
+- **16 性能**　Phase 12 と同じ配置に加え、多数戦闘と再出現を測る。CPU 更新、描画、メモリを比較し、計測で効果が見込める箇所を最適化する。
 
 関連資料は [Phase 8 設計と実装](agent-state-design.md)、[Character Designer の操作](designers/character.md)、[Lua API 登録](lua-behavior.md) を参照。

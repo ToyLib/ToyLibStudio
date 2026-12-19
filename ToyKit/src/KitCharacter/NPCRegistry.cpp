@@ -19,7 +19,7 @@ std::string GameName(std::filesystem::path assets)
     return assets.parent_path().filename().string();
 }
 
-class PlayerState final : public IBehavior
+class PlayerControlsBehavior final : public IBehavior
 {
 public:
     std::shared_ptr<IBehavior> controls;
@@ -28,10 +28,10 @@ public:
     void OnCollision(Prefab& body, const CollisionEvent& e) override { controls->OnCollision(body, e); }
 };
 
-class IdleState final : public IBehavior
+class IdleBehavior final : public IBehavior
 {
 public:
-    explicit IdleState(int clip) : mClip(clip) {}
+    explicit IdleBehavior(int clip) : mClip(clip) {}
     void OnEnter(AgentContext& ctx) override { ctx.Body().PlayAnimation(mClip); }
 private:
     int mClip;
@@ -68,7 +68,7 @@ CharacterStateRegistry::CharacterStateRegistry(CharacterRole forRole) : role(for
     if (role == CharacterRole::Player)
     {
         behaviors.Add("ToyKit.Player", {"Player の C++ 入力", {}, {"idle"}, [](const auto&, const auto&, const auto&) {
-            return std::make_unique<PlayerState>();
+            return std::make_unique<PlayerControlsBehavior>();
         }});
         behaviors.Add("ToyKit.Inactive", {"入力を受け付けない", {}, {}, [](const auto&, const auto&, const auto&) {
             return std::make_unique<IBehavior>();
@@ -100,7 +100,7 @@ CharacterStateRegistry::CharacterStateRegistry(CharacterRole forRole) : role(for
     }
     if (role != CharacterRole::NPC) throw std::invalid_argument("Unsupported state role");
     behaviors.Add("ToyKit.Idle", {"待機", {}, {"idle"},
-        [](const CharacterData& c, const auto&, const auto&) { return std::make_unique<IdleState>(c.motions.idle); }});
+        [](const CharacterData& c, const auto&, const auto&) { return std::make_unique<IdleBehavior>(c.motions.idle); }});
     behaviors.Add("ToyKit.Wander", {"配置位置の周辺を徘徊", {{"radius", {.01f, 25.f, false}}}, {"idle", "wander"},
         [](const CharacterData& c, const BehaviorStateData& state, const auto&) {
             auto settings = c;
@@ -265,7 +265,7 @@ AgentStateBuilder BuildCharacterStates(const CharacterData& c, Prefab* target, c
         auto behavior = registry.behaviors.Get(state.behavior).create(c, state, assets);
         if (controls)
         {
-            if (auto* player = dynamic_cast<PlayerState*>(behavior.get())) player->controls = controls;
+            if (auto* player = dynamic_cast<PlayerControlsBehavior*>(behavior.get())) player->controls = controls;
             if (auto* lua = dynamic_cast<LuaBehavior*>(behavior.get()))
                 lua->SetPlayerInput([controls, motions = c.player.motions](LuaBehavior& script, Prefab& prefab, const InputState& input) {
                     auto& body = static_cast<Character&>(prefab);
