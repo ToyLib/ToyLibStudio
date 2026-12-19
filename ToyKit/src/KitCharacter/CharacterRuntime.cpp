@@ -69,8 +69,8 @@ void CharacterRegistry::RegisterAction(ActionSpec spec)
 {
     const auto id = spec.id;
     if (id.find('.') == std::string::npos || id.starts_with('.') || id.ends_with('.') ||
-        spec.description.empty() || (!spec.Executable() && spec.service.empty()) ||
-        (spec.create && (spec.handler || !spec.service.empty())) ||
+        spec.description.empty() || (!spec.Executable() && !spec.catalogOngoing && spec.service.empty()) ||
+        (spec.Ongoing() && (spec.handler || !spec.service.empty())) ||
         spec.policy.channels.contains("") || !std::isfinite(spec.policy.duration) || spec.policy.duration < 0 ||
         !actions.emplace(id, std::move(spec)).second)
         throw std::invalid_argument("Invalid or duplicate Action " + id);
@@ -169,6 +169,8 @@ CharacterRuntime::CharacterRuntime(Application* app, const character::CharacterD
         for (const auto& id : data.actions)
         {
             auto spec = registry.actions.at(id);
+            if (spec.catalogOngoing && !spec.create)
+                throw std::invalid_argument("Unbound Action " + id);
             if (!spec.service.empty()) spec.handler = registry.services[spec.service];
             controller.actions.emplace(id, std::move(spec));
         }

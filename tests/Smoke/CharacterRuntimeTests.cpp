@@ -1,5 +1,7 @@
 #include "KitCharacter/CharacterRuntime.h"
 #include "TestSupport.h"
+#include "KitCharacter/AttackAction.h"
+#include "KitCharacter/ResidentActions.h"
 using namespace toy::kit::runtime;
 
 int main()
@@ -13,7 +15,20 @@ int main()
         CHECK(!copy.stateGraph.empty() && copy.stateGraph == data.stateGraph);
         CHECK(!copy.actions.empty() && copy.actions == data.actions);
     }
+    AbilityResource magic{toy::kit::ResourcePool(25), {}};
+    CHECK(!magic.TryUse(10, 2, [] { return false; }));
+    CHECK(magic.pool.Value() == 25 && magic.cooldown.IsReady());
+    CHECK(!magic.TryUse(26, 2, [] { CHECK(false); return true; }));
+    CHECK(magic.TryUse(10, 2, [] { return true; }));
+    CHECK(!magic.TryUse(10, 4, [] { CHECK(false); return true; }));
+    CHECK(magic.pool.Value() == 15);
+    magic.cooldown.Update(2);
+    CHECK(magic.TryUse(15, 4, [] { return true; }));
+    CHECK(magic.pool.Value() == 0);
     CharacterRegistry registration;
+    registration.RegisterBehavior<Behavior>("Test.Wait", {});
+    try { registration.RegisterBehavior<Behavior>("Test.Wait", {}); CHECK(false); }
+    catch (const std::invalid_argument&) {}
     ActionSpec test{"Test.Action", "test", [](auto&, const auto&){ return true; }};
     registration.RegisterAction(test);
     try { registration.RegisterAction(test); CHECK(false); }

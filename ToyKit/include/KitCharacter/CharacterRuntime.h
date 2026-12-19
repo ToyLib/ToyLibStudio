@@ -7,6 +7,7 @@
 #include <functional>
 #include <map>
 #include <set>
+#include <stdexcept>
 
 namespace toy::kit { class LuaLog; }
 namespace toy::kit::runtime {
@@ -260,6 +261,13 @@ struct CharacterRegistry
     std::function<void(const std::string&, ActionResult, const char*)> onResult{};
     std::map<std::string, ActionHandler> services;
     void RegisterAction(ActionSpec spec);
+    template<class T>
+    void RegisterBehavior(const std::string& id, std::vector<std::string> required)
+    {
+        BehaviorSpec spec{std::move(required), [](const auto&) { return std::make_unique<T>(); }};
+        if (id.empty() || !behaviors.emplace(id, std::move(spec)).second)
+            throw std::invalid_argument("Invalid or duplicate Behavior " + id);
+    }
     // Bind per-body services only when instantiating the graph. Catalogs stay inert.
     using Resident = std::function<void(float)>;
     std::function<Resident(CharacterRegistry&, Application*, Character&, const character::CharacterData&)> bind;
