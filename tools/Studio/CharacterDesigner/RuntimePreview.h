@@ -97,8 +97,10 @@ public:
             if (s.implementation == "Lua") hasScripts = true;
         }
         selected = draft.initial;
-        sampleRoute = std::ranges::any_of(draft.states, [](const auto& state) {
-            return state.behavior == "ToyKit.Preset.Patrol" || state.behavior == "ToyKit.Patrol";
+        sampleRoute = std::ranges::any_of(draft.states, [&](const auto& state) {
+            auto it = registry.behaviors.find(state.behavior);
+            return state.behavior == "ToyKit.Patrol" || (it != registry.behaviors.end() &&
+                it->second.parameterSchema == "ToyKit.Preset.Patrol");
         });
         if (sampleRoute)
         {

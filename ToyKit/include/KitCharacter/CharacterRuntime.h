@@ -273,6 +273,7 @@ struct CharacterRegistry
         std::string description{};
         std::map<std::string, Field> fields{};
         std::optional<std::string> draftSource{};
+        std::string parameterSchema{}; // Keep cross-field checks after copying a preset.
     };
     std::function<void(const std::string&, ActionResult, const char*)> onResult{};
     std::map<std::string, ActionHandler> services;

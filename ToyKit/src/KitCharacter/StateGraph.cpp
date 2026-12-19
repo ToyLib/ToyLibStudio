@@ -131,6 +131,7 @@ void CharacterRegistry::LoadScripts(const std::filesystem::path& root)
             const auto id = "ToyKit.Preset." + name;
             BehaviorSpec spec;
             spec.preset = true;
+            spec.parameterSchema = id;
             spec.script = name + ".lua";
             const auto lua = ScriptPath(spec);
             if (!StudioPaths::ValidId(name) || file.is_symlink() || !file.is_regular_file() ||
@@ -180,6 +181,7 @@ void CharacterRegistry::LoadScripts(const std::filesystem::path& root)
             json.at("requiredActions").get_to(spec.requiredActions);
             spec.defaults = json.value("defaults", character::BehaviorArgs{});
             ReadFields(json, spec);
+            spec.parameterSchema = json.value("parameterSchema", "");
             for (auto& [key, value] : spec.defaults)
                 if (key.empty() || !std::isfinite(value) || value < 0)
                     throw std::invalid_argument("Invalid default " + id + "." + key);
@@ -221,7 +223,7 @@ void CharacterRegistry::Validate(const character::CharacterData& data, const Sta
         const auto value = [&](const char* key) {
             return row.parameters.contains(key) ? row.parameters.at(key) : spec.defaults.at(key);
         };
-        if (row.behavior == "ToyKit.Preset.FollowLeader")
+        if (spec.parameterSchema == "ToyKit.Preset.FollowLeader")
         {
             auto distances = data.companion;
             distances.followDistance = value("followDistance");
@@ -229,7 +231,7 @@ void CharacterRegistry::Validate(const character::CharacterData& data, const Sta
             if (data.role != character::CharacterRole::Companion || !distances.IsValid())
                 throw std::invalid_argument(row.id + ": Companion requires Stop < Follow <= Return < Max");
         }
-        if (row.behavior == "ToyKit.Preset.Wander" &&
+        if (spec.parameterSchema == "ToyKit.Preset.Wander" &&
             (value("waitMin") > value("waitMax") || value("walkMin") > value("walkMax")))
             throw std::invalid_argument(row.id + ": Wander requires min <= max");
         for (const auto& action : spec.requiredActions)

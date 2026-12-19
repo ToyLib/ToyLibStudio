@@ -204,7 +204,9 @@ public:
     std::string PrepareEnter() override
     {
         engine.mModule = true;
-        if (!(source ? engine.LoadSource(*source, file.generic_string()) : engine.LoadFile(file))) return engine.LastError();
+        const auto root = std::filesystem::absolute(file).parent_path();
+        if (!(source ? engine.Load(*source, file.generic_string(), &root) : engine.LoadFile(file)))
+            return engine.LastError();
         auto L = engine.mState.get();
         if (!lua_istable(L, 1)) return file.string() + " must return a table";
         lua_pushnil(L);

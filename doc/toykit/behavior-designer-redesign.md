@@ -1,12 +1,12 @@
 # Phase 14.5　Behavior Designer 再設計案
 
-14.5.0〜14.5.3 を実装済み。[4種の操作例](designers/character.md#プリセットを試す)を参照。既存のゲーム定義は維持した。Lua への展開・キャラクターごとの専用化は14.5.4、共有データの解消は14.5.5で行う。[ロードマップ](behavior-roadmap.md) の Phase 15 までに残りの移行を進める。Player の Lua 移行とは独立に進められる。
+14.5.0〜14.5.4 を実装済み。[4種の操作例](designers/character.md#プリセットを試す)を参照。既存のゲーム定義は維持した。既存ゲームの共有データの一括移行は14.5.5で行う。[ロードマップ](behavior-roadmap.md) の Phase 15 までに残りの移行を進める。Player の Lua 移行とは独立に進められる。
 
 ## 目標と編集の流れ
 
 初めて使う人が Ninja を開き、Follow を選び、追従距離を調整して結果を試せるようにする。条件を自分で書きたくなった時点で、動いているプリセットからゲーム用 Lua を作れるようにする。NPC・Enemy・Companion・Player で同じ画面を使う。
 
-現行の [Behavior Designer](../../tools/Studio/CharacterDesigner/BehaviorDesigner.h) は States、Transitions、Lua のタブを往復する。新しい画面では選択した State を編集の起点にする。
+従来の [Behavior Designer](../../tools/Studio/CharacterDesigner/BehaviorDesigner.h) では States、Transitions、Lua のタブを往復していた。新しい画面では選択した State を編集の起点にする。
 
 ~~~text
 Ninja  /  Ninja.json                      [差分] [保存] [▶ 下書きを試す]
@@ -34,7 +34,7 @@ Ninja  /  Ninja.json                      [差分] [保存] [▶ 下書きを試
 
 | 選択 | 一覧と編集内容 | 試せる範囲 |
 |---|---|---|
-| プリセット | Kit の説明・必要条件・設定フォーム。標準ソースは閲覧専用。Lua として複製できる | Kit の Action と必要なプレビュー環境が揃う場合 |
+| プリセット | Kit の説明・必要条件・設定フォーム。実装言語を併記。Lua 製は標準ソースを閲覧・複製できる | Kit の Action と必要なプレビュー環境が揃う場合 |
 | C++定義 | 登録 ID、提供元、説明、必要 Action、公開パラメーター。実装の編集は開発環境で行う | リンク済み実装のみ。ゲームのカタログしかない場合は設定と検証まで |
 | Lua | 既存選択、新規、複製、コード、公開パラメーター、API 参照、構文検査。コード領域を広げられる | ゲーム固有の C++ Action が必要なら Run で確認 |
 
@@ -70,6 +70,12 @@ Ninja の例では停止 2 m、開始 4 m、索敵再開 4 m、離脱 20 m。停
 | 拡張 | 地点移動 MoveToPoint | 配置マーカー、到達半径。参照型の設定と到達条件が必要 | イベント NPC |
 
 待機時間後の遷移は Idle と AfterDelay の組み合わせで扱う。死亡時の Inactive は C++ のまま残す。Master の巡回と注視の組み合わせ、Bunny の警戒、MeleeBattle の攻撃判断はゲーム Lua の例として残す。単一のプリセットに合わせるために既存の判断を削らない。
+
+## 14.5.4 での実装判断
+
+- Preset は ToyKit が提供する既製の振る舞いを表す。C++ 版は Idle・Patrol・Inactive、Lua 版は Idle・Patrol・Wander・FollowLeader を提供する。新規グラフは C++ の Idle を使う。C++ のみのグラフは Lua VM を作らずに遷移・実行できる。ビルドから Lua ライブラリを除外する機能は含まない。
+- Lua 版の展開・編集は下書きで行い、使用中のものだけを保存する。プリセットから複製した後も parameterSchema で距離や時間の大小関係を検証する。新規ファイル作成に失敗した場合は今回作成したものを撤去し、書き換えた Lua を復元する。
+- 既存の Bunny のように先頭行に単純なローカルモジュール読み込みがある場合は、複製時にその本体を埋め込む。任意の動的 require や多段の依存を展開する仕組みは含まない。
 
 ## データと実行
 

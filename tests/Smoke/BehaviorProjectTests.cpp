@@ -196,7 +196,10 @@ int main()
         auto result = rt::CharacterRegistry::ForProject(temp.game, trial).behaviors.at(state.behavior);
         CHECK(result.fields.at("radius").unit == "m" && result.defaults.at("radius") == 4);
         CHECK(result.requiredActions == registry.behaviors.at("ToyKit.Preset.Wander").requiredActions);
-        CHECK(!result.preset);
+        CHECK(!result.preset && result.parameterSchema == "ToyKit.Preset.Wander");
+        graph.states.front().parameters["waitMin"] = 10;
+        try { check.Validate(temp, trial, graph); CHECK(false); }
+        catch (const std::runtime_error&) {}
     }
     auto original = rt::DefinitionJson(d);
     master.id = "SecondMaster";

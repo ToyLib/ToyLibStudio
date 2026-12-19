@@ -180,16 +180,17 @@ class BehaviorDesigner
                 const auto label = spec.preset ? id + (spec.create ? "  [C++]" : "  [Lua]") : id;
                 if (ImGui::Selectable(label.c_str(), active) && !active)
                 {
-                    row.behavior = id;
+                    auto next = id;
                     copyName.clear();
                     if (kind == Kind::Lua && !edits.scripts.contains(id))
                     {
                         try
                         {
-                            row.behavior = edits.Copy(project, edits.Name(project, actor.id + "_" + row.id), registry, id);
+                            next = edits.Copy(project, edits.Name(project, actor.id + "_" + row.id), registry, id);
                         }
-                        catch (const std::exception& e) { message = e.what(); }
+                        catch (const std::exception& e) { message = e.what(); continue; }
                     }
+                    row.behavior = next;
                     row.implementation = kind == Kind::Native || (spec.preset && spec.create) ? "C++" : "Lua";
                     row.parameters.clear();
                     current = registry.behaviors.find(id);
@@ -232,10 +233,10 @@ class BehaviorDesigner
             }
             ImGui::EndDisabled();
         }
-        if (row.behavior == "ToyKit.Preset.FollowLeader")
+        if (spec.parameterSchema == "ToyKit.Preset.FollowLeader")
             ImGui::TextWrapped("Character / Companion    合流 %.1f m    離脱 %.1f m",
                                actor.companion.returnDistance, actor.companion.maxLeaderDistance);
-        if (row.behavior == "ToyKit.Preset.Patrol" || row.behavior == "ToyKit.Patrol")
+        if (spec.parameterSchema == "ToyKit.Preset.Patrol" || row.behavior == "ToyKit.Patrol")
             ImGui::TextWrapped("Preview では仮の2地点を使用します。実際の経路は Layout で設定します。");
         if (spec.preset && !spec.script.empty() && ImGui::TreeNode("View source (read only)"))
         {
@@ -486,6 +487,9 @@ public:
         ImGui::TextWrapped("%s", users.c_str());
         const bool shared = std::ranges::any_of(index.users[draft.id], [&](const auto& owner) { return owner != character.id; });
         if (shared) ImGui::TextWrapped("専用のグラフと Lua を作成し、キャラクターの設定も保存します。");
+        for (const auto& [id, spec] : edits.scripts)
+            if (std::ranges::none_of(draft.states, [&](const auto& row) { return row.implementation == "Lua" && row.behavior == id; }))
+                ImGui::TextWrapped("未使用のため保存対象外  %s", id.c_str());
         if (ImGui::Button(shared ? "Save Character + Graph + Lua" : "Save Graph + Lua"))
         {
             Save(project, index, character, {}, shared ? opened : std::filesystem::path{}, baseline);

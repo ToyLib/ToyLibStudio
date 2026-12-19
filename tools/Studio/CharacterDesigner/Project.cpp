@@ -282,6 +282,7 @@ Json Declaration(const std::string& id, const BehaviorDraft::Spec& spec)
     Json data{{"version", 1}, {"id", id}, {"script", spec.script},
               {"requiredActions", spec.requiredActions}, {"defaults", spec.defaults}};
     if (!spec.description.empty()) data["description"] = spec.description;
+    if (!spec.parameterSchema.empty()) data["parameterSchema"] = spec.parameterSchema;
     for (const auto& [key, f] : spec.fields)
         data["fields"][key] = {{"label", f.label}, {"unit", f.unit}, {"min", f.min},
                                {"max", f.max}, {"step", f.step}};
