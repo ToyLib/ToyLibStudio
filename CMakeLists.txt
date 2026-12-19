@@ -91,7 +91,12 @@ set(GAME_GENERATED_DIR "${CMAKE_CURRENT_BINARY_DIR}/generated")
 set(game_dir "${CMAKE_CURRENT_SOURCE_DIR}/${GAME_PATH}")
 set(sandbox_dir "${CMAKE_CURRENT_SOURCE_DIR}/Sandbox")
 set(tool_dir "${CMAKE_CURRENT_SOURCE_DIR}/${TOOLS_PATH}")
-collect_launcher_entries("${game_dir}" "${tool_dir}" launcher_entries)
+option(TOY_STAR_RELAY_ONLY "Build Studio StarRelay without other games and editor frontends" OFF)
+if(TOY_STAR_RELAY_ONLY)
+    set(launcher_entries "${game_dir}/StarRelay/Entry.h")
+else()
+    collect_launcher_entries("${game_dir}" "${tool_dir}" launcher_entries)
+endif()
 generate_game_factories("${launcher_entries}" "${tool_dir}" "${GAME_GENERATED_DIR}/GameFactories.h")
 
 # Registration, compilation and resource copies use the same selection.
@@ -742,7 +747,9 @@ message(
 
 if(BUILD_TESTING)
     enable_testing()
-    add_subdirectory(tests)
+    if(NOT TOY_STAR_RELAY_ONLY)
+        add_subdirectory(tests)
+    endif()
 endif()
 
 # ------------------------------------------------------------
@@ -955,6 +962,15 @@ add_custom_command(
     VERBATIM
 )
 
+if(BUILD_TESTING)
+    add_executable(StarRelaySmoke EXCLUDE_FROM_ALL tests/Smoke/StarRelaySmoke.cpp
+        Game/StarRelay/Scenes/RunScene.cpp Game/StarRelay/Scenes/Delivery.cpp)
+    target_include_directories(StarRelaySmoke PRIVATE tests/Common)
+    target_link_libraries(StarRelaySmoke PRIVATE ToyKit)
+    add_dependencies(StarRelaySmoke CopyRuntimeResources)
+endif()
+
+if(NOT TOY_STAR_RELAY_ONLY)
 # 描画環境と OniTaiji の素材を使う任意の統合テスト。通常の CTest には含めない。
 if(BUILD_TESTING)
     add_executable(MaterialSmoke EXCLUDE_FROM_ALL tests/Smoke/MaterialSmoke.cpp)
@@ -1047,3 +1063,5 @@ if(BUILD_TESTING)
     add_test(NAME ShaderReflectionTests COMMAND ShaderReflectionTests
         "${VK_SHADER_SPV_DIR}/" "${RUNTIME_OUTPUT_DIR}/Fixtures/")
 endif()
+
+endif() # NOT TOY_STAR_RELAY_ONLY

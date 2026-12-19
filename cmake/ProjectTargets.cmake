@@ -29,6 +29,11 @@ if(GAME_SOURCES)
     target_link_libraries(${GAME_TARGET} PRIVATE GameProjects)
 endif()
 
+if(TOY_STAR_RELAY_ONLY)
+    target_link_libraries(${GAME_TARGET} PRIVATE ToyGen ToyKit)
+    return()
+endif()
+
 # Designer のデータ処理は UI やランチャーを必要としない。
 set(studio_root "${CMAKE_SOURCE_DIR}/${TOOLS_PATH}")
 set(documents
