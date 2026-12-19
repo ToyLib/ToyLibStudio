@@ -18,6 +18,14 @@ int main()
         for (const auto& row : oni.definitions.at(data.stateGraph).states)
             CHECK(row.implementation == "Lua" || row.behavior == "ToyKit.Inactive");
     }
+    const auto& ninja = oni.characters.at("Ninja");
+    auto kit = rt::CharacterRegistry::ForProject("Game/OniTaiji", ninja);
+    auto idle = oni.definitions.at(ninja.stateGraph);
+    auto& first = idle.states.front();
+    first.behavior = "ToyKit.Preset.Idle";
+    CHECK(kit.behaviors.at(first.behavior).preset);
+    kit.Validate(ninja, idle);
+    CHECK(kit.Create(first, "Ninja")->PrepareEnter().empty());
     auto dir = fs::temp_directory_path() / ("ToyBehavior-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
     CHECK(fs::create_directory(dir));
     struct Cleanup { fs::path path; ~Cleanup() { std::error_code ec; fs::remove_all(path, ec); } } cleanup{dir};
@@ -34,7 +42,6 @@ int main()
             std::ofstream(file) << rt::DefinitionJson(graph);
             CHECK(rt::DefinitionJson(rt::ReadDefinition(file)) == rt::DefinitionJson(graph));
         }
-    const auto& ninja = oni.characters.at("Ninja");
     auto distances = ninja.companion;
     CHECK(distances.IsValid() && distances.stopDistance == 2 && distances.followDistance == 4);
     CHECK(distances.returnDistance == 4 && distances.maxLeaderDistance == 20);
@@ -79,6 +86,13 @@ int main()
     std::ofstream(api) << rt::CharacterRegistry::Catalog("StarRelay").Metadata("Other");
     auto foreign = rt::CharacterRegistry::ForProject(offline, master);
     CHECK(!foreign.actions.contains("StarRelay.Magnet") && !foreign.catalogStatus.empty());
+    fs::create_directories(offline / "Studio/LuaBehaviors");
+    fs::create_directories(offline / "Assets/Scripts");
+    std::ofstream(offline / "Assets/Scripts/Fake.lua") << "return {}";
+    std::ofstream(offline / "Studio/LuaBehaviors/ToyKit.Preset.Fake.json")
+        << R"({"version":1,"id":"ToyKit.Preset.Fake","script":"Scripts/Fake.lua","requiredActions":[]})";
+    try { rt::CharacterRegistry::ForProject(offline, master); CHECK(false); }
+    catch (const std::invalid_argument&) {}
     auto original = rt::DefinitionJson(d);
     master.id = "SecondMaster";
     SaveCharacter(project.Characters(), master, false, project.game / "Assets");

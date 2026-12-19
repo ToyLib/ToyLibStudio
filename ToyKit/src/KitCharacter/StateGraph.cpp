@@ -14,6 +14,22 @@ auto& Installers()
 }
 constexpr const char* Names[]{"Change", "Push", "Pop", "Reset"};
 
+void ReadFields(const Json& json, CharacterRegistry::BehaviorSpec& spec)
+{
+    spec.description = json.value("description", "");
+    if (!json.contains("fields")) return;
+    for (const auto& [key, item] : json.at("fields").items())
+    {
+        CharacterRegistry::Field field{item.at("label"), item.value("unit", ""),
+                                       item.at("min"), item.at("max"), item.at("step")};
+        if (!spec.defaults.contains(key) || !std::isfinite(field.min) || !std::isfinite(field.max) ||
+            !std::isfinite(field.step) || field.step <= 0 || field.min < 0 ||
+            !(field.min <= spec.defaults.at(key) && spec.defaults.at(key) <= field.max))
+            throw std::invalid_argument("Invalid parameter range: " + key);
+        spec.fields.emplace(key, std::move(field));
+    }
+}
+
 void Structure(const StateGraph& d)
 {
     if (!StudioPaths::ValidId(d.id)) throw std::invalid_argument("Invalid definition ID: " + d.id);
@@ -75,7 +91,11 @@ CharacterRegistry CharacterRegistry::ForProject(const std::filesystem::path& gam
                 {
                     std::string id = b.at("id");
                     if (!id.starts_with("ToyKit."))
-                        copy.behaviors.emplace(id, BehaviorSpec{b.at("requiredActions"), {}, {}, b.at("defaults"), true});
+                    {
+                        BehaviorSpec spec{b.at("requiredActions"), {}, {}, b.at("defaults"), true};
+                        ReadFields(b, spec);
+                        copy.behaviors.emplace(id, std::move(spec));
+                    }
                 }
                 for (const auto& id : json.at("conditions")) copy.conditions.emplace(id.get<std::string>(), Condition{});
                 copy.catalogStatus = "生成時の API 一覧を参照中。ゲーム未リンクのため編集のみ";
@@ -89,9 +109,44 @@ CharacterRegistry CharacterRegistry::ForProject(const std::filesystem::path& gam
     return registry;
 }
 
+std::filesystem::path CharacterRegistry::ScriptPath(const BehaviorSpec& spec) const
+{
+    return (spec.preset ? StudioPaths::StandardRoot(assets.parent_path()) / "Behaviors" : assets) / spec.script;
+}
+
 void CharacterRegistry::LoadScripts(const std::filesystem::path& root)
 {
-    assets = root;
+    assets = root.filename().empty() ? root.parent_path() : root;
+    namespace fs = std::filesystem;
+    const auto standard = StudioPaths::StandardRoot(assets.parent_path());
+    const auto presets = standard / "Behaviors";
+    if (fs::is_directory(presets))
+    {
+        if (fs::canonical(presets).parent_path() != fs::canonical(standard))
+            throw std::invalid_argument("Invalid preset directory");
+        for (const auto& file : fs::directory_iterator(presets))
+        {
+            if (file.path().extension() != ".json") continue;
+            const auto name = file.path().stem().string();
+            const auto id = "ToyKit.Preset." + name;
+            BehaviorSpec spec;
+            spec.preset = true;
+            spec.script = name + ".lua";
+            const auto lua = ScriptPath(spec);
+            if (!StudioPaths::ValidId(name) || file.is_symlink() || !file.is_regular_file() ||
+                fs::is_symlink(lua) || !fs::is_regular_file(lua) || behaviors.contains(id))
+                throw std::invalid_argument("Invalid or duplicate preset " + id);
+            std::ifstream in(file.path());
+            const auto json = Json::parse(in);
+            if (json.at("version") != 1 || json.at("id") != id || json.contains("script"))
+                throw std::invalid_argument("Invalid preset " + id);
+            json.at("requiredActions").get_to(spec.requiredActions);
+            spec.defaults = json.value("defaults", character::BehaviorArgs{});
+            ReadFields(json, spec);
+            if (spec.fields.size() != spec.defaults.size()) throw std::invalid_argument("Missing preset fields " + id);
+            behaviors.emplace(id, std::move(spec));
+        }
+    }
     const auto dir = std::filesystem::weakly_canonical(root).parent_path() / "Studio/LuaBehaviors";
     if (!std::filesystem::is_directory(dir)) return;
     for (const auto& file : std::filesystem::directory_iterator(dir))
@@ -103,7 +158,7 @@ void CharacterRegistry::LoadScripts(const std::filesystem::path& root)
         auto script = json.at("script").get<std::string>();
         auto scripts = std::filesystem::weakly_canonical(root / "Scripts");
         auto relative = std::filesystem::weakly_canonical(root / script).lexically_relative(scripts);
-        if (json.at("version") != 1 || id.empty() || file.path().stem() != id ||
+        if (id.starts_with("ToyKit.Preset.") || json.at("version") != 1 || id.empty() || file.path().stem() != id ||
             character::NPCScriptPath(root, script).empty() || !script.starts_with("Scripts/") || relative.empty() || *relative.begin() == ".." ||
             relative.extension() != ".lua" || !std::filesystem::is_regular_file(root / script))
             throw std::invalid_argument("Invalid Lua behavior " + file.path().string() + " " + script);
@@ -124,6 +179,7 @@ void CharacterRegistry::LoadScripts(const std::filesystem::path& root)
             }
             json.at("requiredActions").get_to(spec.requiredActions);
             spec.defaults = json.value("defaults", character::BehaviorArgs{});
+            ReadFields(json, spec);
             for (auto& [key, value] : spec.defaults)
                 if (key.empty() || !std::isfinite(value) || value < 0)
                     throw std::invalid_argument("Invalid default " + id + "." + key);
@@ -137,7 +193,7 @@ std::unique_ptr<Behavior> CharacterRegistry::Create(const character::StateDefini
     const auto& spec = behaviors.at(row.behavior);
     if (row.implementation == "Lua")
     {
-        auto lua = MakeLuaStateBehavior(assets / spec.script, actor + "/" + row.id);
+        auto lua = MakeLuaStateBehavior(ScriptPath(spec), actor + "/" + row.id);
         lua->CaptureConsole(console);
         return lua;
     }
@@ -166,8 +222,13 @@ void CharacterRegistry::Validate(const character::CharacterData& data, const Sta
             if (!actions.contains(action) || std::ranges::find(data.actions, action) == data.actions.end())
                 throw std::invalid_argument(row.id + ": missing action " + action);
         for (const auto& [key, value] : row.parameters)
+        {
+            if (auto it = spec.fields.find(key); it != spec.fields.end() &&
+                (value < it->second.min || value > it->second.max))
+                throw std::invalid_argument(row.id + ": out of range " + key);
             if (!spec.defaults.contains(key) || !std::isfinite(value) || value < 0)
                 throw std::invalid_argument(row.id + ": invalid parameter " + key);
+        }
     }
     for (const auto& action : data.actions)
         if (!actions.contains(action) || (actions.at(action).playerOnly && data.role != character::CharacterRole::Player)) throw std::invalid_argument("Unknown action " + action);
@@ -253,7 +314,15 @@ std::string CharacterRegistry::Metadata(const std::string& game) const
             {"resumeOnPop", spec.policy.resumeOnPop}, {"cancelOnDamage", spec.policy.cancelOnDamage},
             {"duration", spec.policy.duration}});
     for (const auto& [id, spec] : behaviors)
-        out["behaviors"].push_back({{"id", id}, {"requiredActions", spec.requiredActions}, {"defaults", spec.defaults}});
+    {
+        if (spec.preset) continue;
+        Json entry{{"id", id}, {"requiredActions", spec.requiredActions}, {"defaults", spec.defaults}};
+        if (!spec.description.empty()) entry["description"] = spec.description;
+        for (const auto& [key, field] : spec.fields)
+            entry["fields"][key] = {{"label", field.label}, {"unit", field.unit}, {"min", field.min},
+                                     {"max", field.max}, {"step", field.step}};
+        out["behaviors"].push_back(std::move(entry));
+    }
     for (const auto& [id, condition] : conditions) out["conditions"].push_back(id);
     return out.dump(2) + "\n";
 }

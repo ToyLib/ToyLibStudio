@@ -282,6 +282,11 @@ class BehaviorDesigner
     {
         const auto& state = draft.states[selected];
         auto it = registry.behaviors.find(state.behavior);
+        if (it != registry.behaviors.end() && it->second.preset && !LuaDirty())
+        {
+            ImGui::TextWrapped("ToyKit preset (read only): %s", it->second.script.c_str());
+            return;
+        }
         const auto path = state.implementation != "Lua" || it == registry.behaviors.end() ? std::string{} : it->second.script;
         if (!LuaDirty() && path != script)
         {

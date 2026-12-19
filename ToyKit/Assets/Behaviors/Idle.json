@@ -1,0 +1,6 @@
+{
+  "version": 1,
+  "id": "ToyKit.Preset.Idle",
+  "description": "待機モーションを再生します。",
+  "requiredActions": ["ToyKit.Idle"]
+}

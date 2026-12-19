@@ -255,6 +255,11 @@ void WriteDefinition(const std::filesystem::path& directory, const StateGraph& d
 
 struct CharacterRegistry
 {
+    struct Field
+    {
+        std::string label, unit;
+        float min, max, step;
+    };
     struct BehaviorSpec
     {
         std::vector<std::string> requiredActions;
@@ -262,6 +267,9 @@ struct CharacterRegistry
         std::string script{};
         character::BehaviorArgs defaults{};
         bool catalogOnly = false;
+        bool preset = false;
+        std::string description{};
+        std::map<std::string, Field> fields{};
     };
     std::function<void(const std::string&, ActionResult, const char*)> onResult{};
     std::map<std::string, ActionHandler> services;
@@ -287,6 +295,7 @@ struct CharacterRegistry
     static CharacterRegistry Catalog(const std::string& game);
     std::string Metadata(const std::string& game) const;
     std::string LuaAnnotations() const;
+    std::filesystem::path ScriptPath(const BehaviorSpec& spec) const;
     void LoadScripts(const std::filesystem::path& root);
     std::unique_ptr<Behavior> Create(const character::StateDefinition& row, const std::string& actor) const;
     void Standard(const character::CharacterData& data);

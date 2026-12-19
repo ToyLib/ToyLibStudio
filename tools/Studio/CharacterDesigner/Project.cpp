@@ -281,8 +281,9 @@ void BehaviorIndex::Validate(const Project& project, const CharacterData& c, con
         registry.Validate(c, d);
         for (const auto& state : d.states)
         {
-            const auto& script = registry.behaviors.at(state.behavior).script;
-            if (!script.empty() && !fs::is_regular_file(project.game / "Assets" / script))
+            const auto& spec = registry.behaviors.at(state.behavior);
+            const auto& script = spec.script;
+            if (!script.empty() && !fs::is_regular_file(registry.ScriptPath(spec)))
                 throw std::runtime_error(state.id + ": missing " + script);
         }
     }
