@@ -100,9 +100,12 @@ struct CharacterDesigner::Workspace
     bool creatingScript = false;
     states::Panel statePanel;
     LuaEditor luaEditor;
-    std::map<std::string, float> scriptDefaults;
-    std::filesystem::path defaultsPath;
-    double nextDefaultsCheck = 0;
+    struct ScriptDefaultsCache
+    {
+        std::map<std::string, float> values;
+        double nextCheck = 0;
+    };
+    std::map<fs::path, ScriptDefaultsCache> defaultsByScript;
     int scriptTemplate = 0;
 
     Workspace(CharacterDesigner& owner, const Project& folders) : app(owner), project(folders)
@@ -153,6 +156,7 @@ struct CharacterDesigner::Workspace
         app.GetRenderer()->WaitIdle();
         character = next;
         statePanel = {};
+        defaultsByScript.clear();
         markers.selected = 0;
         // 非戦闘の JSON に省略されたクリップも、後で戦闘を有効にできるようにする。
         for (const auto& binding : toy::kit::character::MotionBindings)
@@ -589,12 +593,13 @@ struct CharacterDesigner::Workspace
         return ScriptControls(character.behavior.script, character.behavior.scriptParameters);
     }
 
-    bool ScriptControls(std::string& script, toy::kit::character::BehaviorArgs& values)
+    bool ScriptControls(std::string& script, toy::kit::character::BehaviorArgs& values, bool* saved = nullptr)
     {
         const auto previous = script;
         const auto assets = project.game / "Assets";
         bool changed = false;
-        if (ImGui::BeginCombo("Script", script.empty() ? "Select..." : script.c_str()))
+        if (saved) ImGui::TextWrapped("%s", script.c_str());
+        if (!saved && ImGui::BeginCombo("Script", script.empty() ? "Select..." : script.c_str()))
         {
             if (ImGui::IsWindowAppearing()) scripts = ListScripts(assets);
             if (scripts.empty()) ImGui::TextDisabled("No Lua files in Assets/Scripts");
@@ -608,7 +613,7 @@ struct CharacterDesigner::Workspace
             }
             ImGui::EndCombo();
         }
-        if (ImGui::Button("New Lua..."))
+        if (!saved && ImGui::Button("New Lua..."))
         {
             creatingScript = true;
             scriptName = ValidId(character.id) ? character.id + "Behavior" : "FollowTarget";
@@ -618,7 +623,7 @@ struct CharacterDesigner::Workspace
             luaEditor.Open(scriptSource);
             ImGui::OpenPopup("Lua script");
         }
-        ImGui::SameLine();
+        if (!saved) ImGui::SameLine();
         ImGui::BeginDisabled(!ScriptExists(script));
         if (ImGui::Button("Edit Lua..."))
         {
@@ -668,6 +673,7 @@ struct CharacterDesigner::Workspace
                     SaveScript(assets, path, scriptSource, creatingScript ? nullptr : &scriptOriginal);
                     script = path;
                     changed = true;
+                    if (saved) *saved = true;
                     error.clear();
                     scriptError.clear();
                     scriptOriginal = scriptSource;
@@ -684,10 +690,11 @@ struct CharacterDesigner::Workspace
         }
         if (script != previous) values.clear();
         const auto file = assets / script;
-        if (changed || defaultsPath != file || ImGui::GetTime() >= nextDefaultsCheck)
+        auto& cache = defaultsByScript[file];
+        auto& scriptDefaults = cache.values;
+        if (changed || ImGui::GetTime() >= cache.nextCheck)
         {
-            defaultsPath = file;
-            nextDefaultsCheck = ImGui::GetTime() + .5;
+            cache.nextCheck = ImGui::GetTime() + .5;
             scriptDefaults.clear();
             if (ScriptExists(script))
             {
@@ -970,13 +977,31 @@ struct CharacterDesigner::Workspace
         ImGui::Checkbox("Top view", &testTop);
         // 選び直した動き方は、最初の状態から確認できるように生成し直す。
         const auto previousScript = character.behavior.script;
-        const bool changedRoutine = parameters::BehaviorControls(character);
+        const bool changedRoutine = !character.behavior.machine && parameters::BehaviorControls(character);
         const bool changedScript = ScriptControls();
         if (changedRoutine || previousScript != character.behavior.script) StartTest();
         else if (changedScript) test->ReloadLua(character.behavior.scriptParameters);
         if (!test) return;
-        test->LuaControls();
+        test->PlaybackControls();
+        if (auto& machine = character.behavior.machine)
+        {
+            for (auto& state : machine->states)
+            {
+                if (state.behavior != "ToyKit.Lua") continue;
+                ImGui::PushID(state.id.c_str());
+                if (ImGui::CollapsingHeader(("Edit Lua / " + state.id).c_str()))
+                {
+                    for (const auto& other : machine->states)
+                        if (other.id != state.id && other.script == state.script)
+                            ImGui::TextWrapped("同じファイルを使用中  %s", other.id.c_str());
+                    bool saved = false;
+                    if (ScriptControls(state.script, state.parameters, &saved)) test->ReloadState(state, saved);
+                }
+                ImGui::PopID();
+            }
+        }
         ImGui::SeparatorText(character.role == toy::kit::character::CharacterRole::Companion ? "Leader" : "Target");
+        ImGui::BeginDisabled(!test->HasTarget());
         ImGui::TextWrapped("Top view ではクリックまたはドラッグでプレイヤーを移動できます。ホイールでズームします。");
         bool moved = ImGui::SliderFloat("Target X", &targetPosition.x, -48, 48, "%.1f", ImGuiSliderFlags_AlwaysClamp);
         moved |= ImGui::SliderFloat("Target Z", &targetPosition.z, -48, 48, "%.1f", ImGuiSliderFlags_AlwaysClamp);
@@ -1000,6 +1025,7 @@ struct CharacterDesigner::Workspace
             test->MoveTarget(targetPosition);
             targetPosition = test->TargetPosition();
         }
+        ImGui::EndDisabled();
         if (testTop)
             ImGui::SliderFloat("View radius", &testRadius, 5, 70, "%.1f", ImGuiSliderFlags_AlwaysClamp);
         test->DrawStatus();
@@ -1015,7 +1041,8 @@ struct CharacterDesigner::Workspace
         const auto& io = ImGui::GetIO();
         const auto& body = test->Body();
         const float w = size.x - width;
-        ImGui::Text("%s   /   %s", test->StateName(), testTop ? "クリックでターゲットを移動" : "ドラッグで回転");
+        const std::string label = test->States() ? std::string(test->States()->Current()) : test->StateName();
+        ImGui::Text("%s   /   %s", label.c_str(), testTop ? "クリックでターゲットを移動" : "ドラッグで回転");
         const auto area = ImGui::GetContentRegionAvail();
         ImGui::InvisibleButton("Test area", {std::max(area.x, 1.f), std::max(area.y, 1.f)});
         Matrix4 view;
@@ -1026,7 +1053,7 @@ struct CharacterDesigner::Workspace
             const float scale = std::max(projection.mat[0][0] * size.x / w, projection.mat[1][1]);
             const float elevation = testRadius * scale;
             view = Matrix4::CreateLookAt(Vector3(0, elevation, 0), Vector3::Zero, Vector3::UnitZ);
-            if (ImGui::IsItemActive())
+            if (test->HasTarget() && ImGui::IsItemActive())
             {
                 const float x = (2 * io.MousePos.x - w) / (size.x * projection.mat[0][0]);
                 const float z = (1 - 2 * io.MousePos.y / size.y) / projection.mat[1][1];
@@ -1046,11 +1073,14 @@ struct CharacterDesigner::Workspace
         Guides world{view, projection, size, ImGui::GetWindowDrawList()};
         if (showGrid) world.Grid(48);
         if (showAxes) world.Axes();
-        const auto target = test->TargetPosition();
-        constexpr auto color = IM_COL32(255, 136, 210, 255);
-        world.Line(target - Vector3::UnitX, target + Vector3::UnitX, color);
-        world.Line(target - Vector3::UnitZ, target + Vector3::UnitZ, color);
-        world.Line(target, target + Vector3(0, 3.5f, 0), color);
+        if (test->HasTarget())
+        {
+            const auto target = test->TargetPosition();
+            constexpr auto color = IM_COL32(255, 136, 210, 255);
+            world.Line(target - Vector3::UnitX, target + Vector3::UnitX, color);
+            world.Line(target - Vector3::UnitZ, target + Vector3::UnitZ, color);
+            world.Line(target, target + Vector3(0, 3.5f, 0), color);
+        }
         if (body.IsDespawned()) return;
         // 本体のローカル座標で作った判定と視野を、移動・回転後の位置に重ねる。
         Guides local{body.GetWorldTransform() * view, projection, size, world.draw};

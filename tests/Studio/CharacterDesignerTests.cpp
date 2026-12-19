@@ -490,8 +490,12 @@ void MixedAgentStates()
     CHECK(field(second, "visits", "1") && field(second, "exits", "0"));
     const auto history = controller.History().size();
     const auto elapsed = controller.Elapsed();
+    designer::SaveScript(assets, path, broken, &watch);
+    CHECK(lua->PreviewChanged() && !lua->ReloadNPC());
+    CHECK(lua->IsReady() && !lua->ReloadError().empty() && field(*lua, "visits", "2"));
+    CHECK(controller.Elapsed() == elapsed && controller.History().size() == history);
     const std::string fail = "function onEnter(self) error('entry failed') end";
-    designer::SaveScript(assets, path, fail, &watch);
+    designer::SaveScript(assets, path, fail, &broken);
     AgentStateBuilder failed("Watch");
     failed.AddState("Watch", makeWatch(3));
     Agent<Body> recovering(&app, std::move(failed));

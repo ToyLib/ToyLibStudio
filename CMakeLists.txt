@@ -972,7 +972,8 @@ if(BUILD_TESTING)
     target_link_libraries(OverlaySmoke PRIVATE ToyKit ToyKitImGui)
     add_dependencies(OverlaySmoke VulkanShaders CopyRuntimeResources)
 
-    add_executable(GameplaySmoke EXCLUDE_FROM_ALL tests/Smoke/GameplaySmoke.cpp)
+    add_executable(GameplaySmoke EXCLUDE_FROM_ALL tests/Smoke/GameplaySmoke.cpp
+        tools/Studio/CharacterDesigner/BehaviorTest.cpp)
     target_include_directories(GameplaySmoke PRIVATE tests/Common)
     target_link_libraries(GameplaySmoke PRIVATE ToyKit ToyKitImGui)
     add_dependencies(GameplaySmoke VulkanShaders CopyRuntimeResources)

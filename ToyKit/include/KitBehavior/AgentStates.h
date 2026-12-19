@@ -96,6 +96,8 @@ public:
     bool ForceState(std::string_view id);
     bool IsStopped() const { return mStopped; }
     IBehavior* Behavior() const;
+    // プレビュー用。取得しても未入場の状態を開始しない。
+    IBehavior* FindBehavior(std::string_view id) const;
 
 private:
     template<class> friend class Agent;

@@ -21,7 +21,13 @@ public:
     void DrawStatus();
     void ReloadLua();
     void ReloadLua(const std::map<std::string, float>& values);
-    void LuaControls();
+    void PlaybackControls();
+    toy::kit::AgentStates* States() const { return mMachine ? mNPC->States() : nullptr; }
+    void SetPaused(bool paused) { mPaused = paused; mStep = false; }
+    void Step() { if (mPaused) mStep = true; }
+    bool HasTarget() const { return !mMachine || States()->Context().Target(); }
+    void SetTargetPresent(bool present);
+    void ReloadState(const toy::kit::character::BehaviorStateData& state, bool fileChanged);
     void PlaceEnemy();
     void RemoveEnemy();
     bool AttackActive() const { return mFighter && mFighter->GetBody().IsAttackColliderActive(); }
@@ -33,6 +39,12 @@ private:
     std::unique_ptr<toy::kit::Agent<toy::kit::Character>> mFighter;
     std::unique_ptr<toy::kit::IAgent> mNPC;
     toy::kit::LuaBehavior* Script() const;
+    struct PreviewState
+    {
+        std::string id, behavior, file;
+        toy::kit::LuaBehavior* lua;
+    };
+    std::vector<PreviewState> mStates;
     bool mMachine = false;
     bool mPaused = false;
     bool mStep = false;

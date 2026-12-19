@@ -1,6 +1,6 @@
 # Phase 8　Agent の状態と Behavior を Character Designer で組み立てる
 
-調査基準は `372dc067`。Phase 8.4 の [NPC 状態編集](designers/character.md) まで実装済み。テスト画面の拡張は 8.5、Player への適用は 8.6〜8.7 で扱う。
+調査基準は `372dc067`。Phase 8.5 の [NPC 状態編集とテスト](designers/character.md) まで実装済み。Player への適用は 8.6〜8.7 で扱う。
 
 ## ゴール
 

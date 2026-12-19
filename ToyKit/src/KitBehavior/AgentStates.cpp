@@ -232,6 +232,14 @@ IBehavior* AgentStates::Behavior() const
     return mMachine->states[mStarted ? mMachine->fsm.GetState() : mMachine->initial].behavior.get();
 }
 
+IBehavior* AgentStates::FindBehavior(std::string_view id) const
+{
+    if (!mMachine) return id == Current() ? mSingle.get() : nullptr;
+    for (const auto& state : mMachine->states)
+        if (state.id == id) return state.behavior.get();
+    return nullptr;
+}
+
 std::string_view AgentStates::Current() const
 {
     if (!mMachine) return "Default";
