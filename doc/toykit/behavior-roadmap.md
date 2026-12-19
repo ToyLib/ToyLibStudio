@@ -1,6 +1,41 @@
 # Lua Behavior の振り返りと次の開発計画
 
-[Phase 13.7](behavior-13-6-7.md) まで実装済み。[Studio 版 StarRelay](../../Game/StarRelay/README.md) の v12 キャラクターと外部行動定義を [同一ワークスペースの二つの画面](designers/character.md) で編集できる。次は Phase 14 で OniTaiji を移行する。[Phase 12 までの制作手順と計測結果](behavior-workflow-check.md)は移行前の記録として参照する。
+**現在地は Phase 14.9。** StarRelay 2 体と OniTaiji 8 体の v12 キャラクターを移行した。
+[制作手順](designers/character.md)と[自動装備の仕様](behavior-auto-equip.md)を現行の参照先とする。
+以下の Phase 12 以前の説明は[当時の制作手順・計測結果](behavior-workflow-check.md)と同じく移行前の記録。
+
+## Phase 14.9 時点の振り返り
+
+### 実行時の責務
+
+| 担当 | 決めること | Ninja の例 |
+|---|---|---|
+| RuleBasedAgent | 観測値と現在の State から、条件に合う遷移を要求する | Follow 中に Attacked が成立すると Battle を要求 |
+| CharacterStateMachine | 現在の State、経過時間、復帰先を管理し、Change / Push / Pop / Reset を適用する | Battle へ切り替え、死亡時は Dead に Reset |
+| Behavior | その State で入力や状況に応じて Action を選ぶ。C++ と Lua で共通の実行規約を使う | Follow は標準プリセット、Battle は専用 Lua、Dead は C++ の Inactive |
+| ActionController | 登録された動作の開始・継続・競合・中断を管理する | Battle で Chase、Melee、Retreat などを実行 |
+| CharacterRuntime | 観測・外部要求・遷移・Behavior 更新をつなぎ、個体ごとの実行状態を保持する | Agent の Reset を優先し、それ以外では保留中の外部要求を優先 |
+
+[実行順](../../ToyKit/src/KitCharacter/CharacterRuntime.cpp)、
+[Ninja の遷移](../../Game/OniTaiji/Studio/StateGraphs/Ninja.json)、
+[戦闘判断](../../Game/OniTaiji/Assets/Scripts/Ninja_Battle.lua)を一緒に読むと責務を追える。
+剣の一撃は Action、戦闘中に回復を優先する判断は Behavior、戦闘から離脱して復帰先を変える判断は遷移規則に置く。
+
+### 制作時に変わったこと
+
+- **12.5〜13.7**　StarRelay で State と Behavior を分離し、Kit とゲームの C++ Action を共通登録。Lua の補完・API 参照・実行履歴まで接続した。
+- **14.0〜14.2**　OniTaiji の Toby は C++ のまま整理。NPC、Enemy、Companion も同じ実行経路に移した。全員を Lua 化する必要はない。
+- **14.5〜14.7**　プリセットによる設定だけで始め、必要なら専用 Lua に変換できる。独立した Behavior Designer で下書きを編集し、親の 3D ビューで試せる。
+- **14.8〜14.9**　Lua の直接呼び出しから requiredActions を生成し、全 State の依存を自動装備する。呼び出し権限は State ごとに限定する。Character JSON の actions と手動装備は廃止した。
+
+**検証済みの範囲**　14.9 時点で macOS arm64 の CMake、Xcode Debug、CTest 36 件、GL / Vulkan の両ゲーム・ウィンドウ・保存再起動テスト、配布ファイル照合が成功した。これは開発環境での結果。単体配布と多数キャラクター時の性能は次段階で検証する。
+
+### 残る課題と優先順位
+
+1. **依存情報のずれ**　Designer で編集した Lua は保存時に同期する。外部で変更した Lua、動的な ID、間接呼び出し、C++ の宣言漏れは別途検証が必要。動的指定の補足が一つあっても網羅性は保証できない。
+2. **配布の再現性**　現在の一覧は直接依存が中心。未割り当ての宣言も読み込む。14.9 検証時はビルド先に移行前の JSON が残り、再コピーで解消した。ソースの存在に依存しない起動確認が必要。
+3. **プレビューの境界**　未リンクのゲーム実装やシーン固有サービスは Designer で完全には試せない。Action 依存の変更は Stop → Play が必要。アプリ終了で下書きは失われる。子ウィンドウ生成失敗、右クリック、複製確認の手動確認も残る。
+4. **保守と負荷**　旧 v9 / v10 の読み書きとテスト経路が残る。利用先を確認してから移行・撤去を判断する。Phase 12 の計測値は現行版の性能を示さない。
 
 ## Phase 12 時点の Agent、ステートマシン、Behavior の関係
 
@@ -28,7 +63,7 @@ Scene
 - [CompositeBehavior](../../ToyKit/include/KitBehavior/CompositeBehavior.h) は独自に内側のステートマシンを持てる。例えば外側の Roam が Wander を選び、Wander の中で待機と歩行が切り替わる。Designer の States で編集するのは外側の一層。
 - Toby の Dialogue と Dead は入力を受け付けない状態。会話の進行はシーン、死亡モーションと詠唱取消は PlayerCombat が担当する。状態の数だけ戦闘処理を作る必要はない。
 
-### State・Behavior・Action の命名規約（現行実装）
+### State・Behavior・Action の命名規約（Phase 12 当時）
 
 | 用語 | 責務と粒度 | 名前の付け方 |
 |---|---|---|
@@ -257,13 +292,6 @@ Character Designer 内で Behavior Designer に切り替える。ゲーム選択
 
 [14.5.6 の統合検証と直接依存一覧](behavior-designer-redesign.md#1456-統合検証) を Phase 15 の入力にする。現在は登録時に未割り当ての Lua 定義も読み込むため、割り当て済みの一覧だけで配布ファイルを削減しない。
 
-## Phase 15 以降
-
-- **15 配布**　選択したゲームの行動定義、Lua の入口、依存モジュールを収集する。クリーンな配布先で欠落・古いファイル・未申告の依存を検出する。
-- **16 性能**　Phase 12 と同じ配置に加え、多数戦闘と再出現を測る。CPU 更新、描画、メモリを比較し、計測で効果が見込める箇所を最適化する。
-
-関連資料は [Phase 8 設計と実装](agent-state-design.md)、[Character Designer の操作](designers/character.md)、[Lua API 登録](lua-behavior.md) を参照。
-
 ## Phase 14.6
 
 [Behavior Designer の独立ウィンドウ（案 A）](behavior-window.md)
@@ -279,3 +307,36 @@ Character Designer 内で Behavior Designer に切り替える。ゲーム選択
 ## Phase 14.9
 
 [Behavior から Action を自動装備する](behavior-auto-equip.md)
+
+## Phase 14.10 の提案　旧仕様と未使用コードの整理
+
+両ゲームの管理対象 10 体は全て v12。ただし、データ形式と生成経路は別に調べる。
+[OniTaiji のプロローグ](../../Game/OniTaiji/Scenes/PrologueScene.cpp) は v12 を読んでも
+演者を MakeAgent で生成する。操作・戦闘 AI を持たせない演出を維持する。
+StarRelay は RunScene で State Graph を必須にするが、Kit の IScene の既定値は任意。
+公開 API の削除は外部プロジェクトへの影響も記録する。
+
+| 段階 | 作業 | 完了条件 |
+|---|---|---|
+| 14.10.0 | 旧機能とファイルの参照元をゲーム・Designer・テスト・ビルド定義・登録 ID から分類 | 未使用、テスト専用、旧形式専用、現役の用途を区別し、削除前の比較項目を確定 |
+| 14.10.1 | 未使用の内部コードを削除し、テスト専用の補助関数を整理 | CreateLuaBehavior など実製品と異なる作成経路を点検し、必要なテストは現行経路で維持 |
+| 14.10.2 | 旧 Designer の編集・再生操作を RuntimePreview と比較し、必要な操作を移す | BehaviorTest、PlayerTest に依存するテストを置換し、保存・再起動・テスト相手指定を確認 |
+| 14.10.3 | 旧シーン生成経路と演者の生成を分離 | プロローグの待機・演出・対象参照、フィールドの戦闘と追従を確認してから不要な経路を撤去 |
+| 14.10.4 | v9 / v10 の読み書きと旧 API の残存参照を再確認し、撤去範囲を確定 | 非対応ファイルの明示的な診断、CMake・Xcode の参照、操作ガイド、両ゲームの実行と配布一覧を確認 |
+
+旧経路を使うテストを削除するだけでは完了としない。未割り当ての Lua、文字列で登録した実装、共用のパラメーターは参照件数だけで削除しない。
+
+## Phase 15 以降の提案
+
+既定の 15（配布）と 16（性能）を維持する。以下は未実装の提案。15.0 の前に 14.10 で旧仕様の整理を進める。
+
+| フェーズ | 作業 | 完了条件 |
+|---|---|---|
+| 15.0 依存診断 | 14.8 の解析を再利用し、Lua 原本・宣言・Action カタログを読み取り専用で照合。動的指定は要確認として分ける | 外部編集による追加・削除、未登録、役割違反をファイルと State 付きで報告。既存の両ゲームと異常系を CI で検証 |
+| 15.1 配布対象の確定 | 選択ゲーム、Kit プリセット、未割り当て宣言、関連 Lua と必要モジュールを列挙。解決できない依存を明示 | 未割り当てでも起動に必要なものを落とさず、欠落・古いコピー・混入を検出 |
+| 15.2 単体配布 | 空の出力先にゲームごとに出力し、開発ツリーを参照できない場所から起動 | StarRelay の受付・巡回、OniTaiji の戦闘・追従が動き、再出力で古いファイルが残らない |
+| 16.0 性能の基準 | 同一機材・配置・ビルド条件で個体数を増やし、生成・更新・描画・Lua メモリを分けて測る | 平常時、多数戦闘、再出現の中央値・上位遅延・メモリ推移を再現できる |
+| 16.1 改善 | 計測で負荷の大きかった箇所に限定して改善 | 同じ条件で前後比較し、挙動と保存形式の回帰がない |
+| 17 ゲーム内確認 | 実ゲームで対象を選び、現在 State、遷移理由、Action 結果と拒否理由を読み取り専用で表示 | Designer では再現できないサービス依存の動作を実機で追える。書き換え・再読込は別途判断 |
+
+**別枠**　OniTaiji Player の Lua 版は保留を維持する。着手時は C++ 版を比較対象に、まず Field の入力と移動だけを置き換える。戦闘、MP 消費、技の中断、HUD への反映は比較項目とし、ゲーム内確認の前提にはしない。
