@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "id": "ToyKit.Preset.ReturnHome",
+  "description": "出現地点に戻ります。到着後の遷移は AtHome で設定します。",
+  "requiredActions": [
+    "ToyKit.ReturnHome"
+  ]
+}

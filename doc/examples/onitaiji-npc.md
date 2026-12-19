@@ -6,12 +6,12 @@
 |---|---|---|
 | Master | [WatchRoute](../../Game/OniTaiji/Assets/Scripts/WatchRoute.lua) で巡回し、プレイヤーを見る | 会話中は Talk、終了後に巡回へ戻る |
 | Noriko | [Avoid](../../Game/OniTaiji/Assets/Scripts/Avoid.lua) で逃げて振り返る | Master と同じ [Talk](../../Game/OniTaiji/Assets/Scripts/Talk.lua) |
-| Cactoro | [Wander](../../Game/OniTaiji/Assets/Scripts/Wander.lua) で歩行と待機を繰り返す | 発見・被弾で戦闘 |
-| Bunny | [Skittish](../../Game/OniTaiji/Assets/Scripts/Skittish.lua) から Wander を呼び、警戒時は逃げる | 被弾で戦闘 |
-| Dino・Orc | [Guard](../../Game/OniTaiji/Assets/Scripts/Guard.lua) で待機 | 発見・被弾で戦闘 |
+| Cactoro | [Wander](../../ToyKit/Assets/Behaviors/Wander.lua) で歩行と待機を繰り返す | 発見・被弾で戦闘 |
+| Bunny | [Skittish](../../Game/OniTaiji/Assets/Scripts/Skittish.lua) で自由移動し、警戒時は逃げる | 被弾で戦闘 |
+| Dino・Orc | [Idle](../../ToyKit/Assets/Behaviors/Idle.lua) で待機 | 発見・被弾で戦闘 |
 | Ninja | [FollowLeader](../../Game/OniTaiji/Assets/Scripts/FollowLeader.lua) でリーダーを追う | 敵を発見すると戦闘。離れすぎたら合流を優先 |
 
-敵4種と Ninja は [MeleeBattle](../../Game/OniTaiji/Assets/Scripts/MeleeBattle.lua) を共有する。敵4種は帰還時に [Return](../../Game/OniTaiji/Assets/Scripts/Return.lua) を使う。Orc だけ攻撃間隔を変えるなら [Orc.json](../../Game/OniTaiji/Studio/Characters/Orc.json) の combat.personality.attackCooldownSec を調整する。戦闘中の判断を MeleeBattle.lua で変えると敵4種と Ninja に反映される。
+敵4種と Ninja は [MeleeBattle](../../Game/OniTaiji/Assets/Scripts/MeleeBattle.lua) を共有する。敵4種は帰還時に [ReturnHome](../../ToyKit/Assets/Behaviors/ReturnHome.lua) を使う。Orc だけ攻撃間隔を変えるなら [Orc.json](../../Game/OniTaiji/Studio/Characters/Orc.json) の combat.personality.attackCooldownSec を調整する。戦闘中の判断を MeleeBattle.lua で変えると敵4種と Ninja に反映される。
 
 ## 旧 Agent 実装の参考資料
 

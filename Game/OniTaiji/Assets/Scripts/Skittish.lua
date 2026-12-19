@@ -1,4 +1,28 @@
-local Wander = require("Wander")
+-- Roaming is interrupted by the alert, flight and observation modes below.
+local function rest(self, ctx)
+    self.goal = nil
+    self.left = 1 + math.random()
+    ctx:request("ToyKit.Idle")
+end
+
+local function roam(self, ctx, dt)
+    if self.left <= 0 then
+        if self.goal then
+            rest(self, ctx)
+        else
+            local angle = math.random() * math.pi * 2
+            local radius = ctx:param("radius")
+            self.goal = {x = radius * math.cos(angle), z = radius * math.sin(angle)}
+            self.left = 2 + math.random()
+        end
+    end
+    if self.goal then
+        local distance = ctx:offsetDistance(self.goal.x, self.goal.z)
+        self.goal.speed = math.max(0.01, distance / math.max(dt, self.left))
+        ctx:request("ToyKit.WalkToOffset", self.goal)
+    end
+    self.left = self.left - dt
+end
 
 ---@type StateBehavior
 local Skittish = {}
@@ -15,7 +39,7 @@ end
 
 function Skittish:onEnter(ctx)
     self.mode = "roam"
-    Wander.onEnter(self, ctx)
+    rest(self, ctx)
 end
 
 function Skittish:onTick(ctx, dt)
@@ -55,7 +79,7 @@ function Skittish:onTick(ctx, dt)
     end
 
     if self.mode == "roam" then
-        if close then ctx:request("ToyKit.Idle") else Wander.onTick(self, ctx, dt) end
+        if close then ctx:request("ToyKit.Idle") else roam(self, ctx, dt) end
         return
     end
     self.timer = self.timer - dt

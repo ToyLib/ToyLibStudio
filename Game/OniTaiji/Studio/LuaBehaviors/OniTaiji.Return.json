@@ -1,9 +1,0 @@
-{
-  "version": 1,
-  "id": "OniTaiji.Return",
-  "script": "Scripts/Return.lua",
-  "requiredActions": [
-    "ToyKit.ReturnHome"
-  ],
-  "defaults": {}
-}

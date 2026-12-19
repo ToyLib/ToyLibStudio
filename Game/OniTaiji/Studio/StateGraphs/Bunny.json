@@ -15,7 +15,7 @@
     },
     {
       "id": "Return",
-      "behavior": "OniTaiji.Return",
+      "behavior": "ToyKit.Preset.ReturnHome",
       "implementation": "Lua"
     },
     {

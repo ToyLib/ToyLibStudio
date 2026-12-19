@@ -10,7 +10,7 @@ import tempfile
 def check_package(base):
     source = Path(__file__).resolve().parents[2]
     presets = Path("ToyKit/Assets/Behaviors")
-    for name in ("Idle", "Wander", "FollowLeader", "Patrol"):
+    for name in ("Idle", "Wander", "FollowLeader", "Patrol", "ReturnHome"):
         for suffix in (".json", ".lua"):
             path = presets / (name + suffix)
             if (base / path).read_bytes() != (source / path).read_bytes():

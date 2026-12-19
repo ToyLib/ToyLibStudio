@@ -1,9 +1,0 @@
-{
-  "version": 1,
-  "id": "OniTaiji.Guard",
-  "script": "Scripts/Guard.lua",
-  "requiredActions": [
-    "ToyKit.Idle"
-  ],
-  "defaults": {}
-}
