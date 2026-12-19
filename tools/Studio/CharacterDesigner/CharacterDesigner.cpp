@@ -1573,7 +1573,7 @@ struct CharacterDesigner::Workspace
                     try
                     {
                         const auto registry = rt::CharacterRegistry::ForProject(project.game, character);
-                        blocked = registry.UnlinkedDependency(character, index.definitions.at(character.stateGraph));
+                        blocked = registry.UnlinkedDependency(index.definitions.at(character.stateGraph));
                     }
                     catch (const std::exception& e) { blocked = e.what(); }
                 }

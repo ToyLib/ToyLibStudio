@@ -158,14 +158,13 @@ ctx:request("ToyKit." .. suffix)
     CHECK(catalog.behaviors.contains("StarRelay.Welcome"));
     auto probe = d;
     probe.states[1].implementation = "C++";
-    CHECK(catalog.UnlinkedDependency(master, probe).find("Behavior StarRelay.Welcome") != std::string::npos);
+    CHECK(catalog.UnlinkedDependency(probe).find("Behavior StarRelay.Welcome") != std::string::npos);
     probe.states.resize(1);
-    CHECK(catalog.UnlinkedDependency(master, probe).find("Condition StarRelay.InDeliveryRange") != std::string::npos);
+    CHECK(catalog.UnlinkedDependency(probe).find("Condition StarRelay.InDeliveryRange") != std::string::npos);
     probe.transitions.clear();
-    CHECK(catalog.UnlinkedDependency(master, probe).empty());
-    auto equipped = master;
-    equipped.actions.push_back("StarRelay.Magnet");
-    CHECK(catalog.UnlinkedDependency(equipped, probe).find("Action StarRelay.Magnet") != std::string::npos);
+    CHECK(catalog.UnlinkedDependency(probe).empty());
+    catalog.behaviors.at(probe.states.front().behavior).requiredActions.push_back("StarRelay.Magnet");
+    CHECK(catalog.UnlinkedDependency(probe).find("Action StarRelay.Magnet") != std::string::npos);
     std::ofstream(api) << rt::CharacterRegistry::Catalog("StarRelay").Metadata("Other");
     auto foreign = rt::CharacterRegistry::ForProject(offline, master);
     CHECK(!foreign.actions.contains("StarRelay.Magnet") && !foreign.catalogStatus.empty());
@@ -222,9 +221,10 @@ ctx:request("ToyKit." .. suffix)
         update.Apply(preview);
         const std::vector<std::string> expected{"ToyKit.FaceTarget"};
         CHECK(preview.behaviors.at(id).requiredActions == expected);
-        auto unarmed = copy;
-        std::erase(unarmed.actions, "ToyKit.FaceTarget");
-        try { preview.Validate(unarmed, privateGraph); CHECK(false); }
+        preview.Validate(copy, privateGraph);
+        CHECK(preview.CollectActionUsers(privateGraph).at("ToyKit.FaceTarget").size() == 2);
+        preview.actions.erase("ToyKit.FaceTarget");
+        try { preview.Validate(copy, privateGraph); CHECK(false); }
         catch (const std::invalid_argument&) {}
         const auto blocker = project.game / "Studio/StateGraphs/PrivateMaster.json.tmp";
         std::ofstream(blocker) << "busy";
@@ -339,9 +339,7 @@ ctx:request("ToyKit." .. suffix)
     catch (const std::exception&) { rejected = true; }
     CHECK(rejected);
     master.stateGraph = d.id;
-    master.actions.clear();
-    try { index.Validate(project, master, d); CHECK(false); }
-    catch (const std::runtime_error& e) { CHECK(std::string(e.what()).find("Waiting: missing action") != std::string::npos); }
+    index.Validate(project, master, d);
     fs::remove(project.game / "Studio/StateGraphs/Receptionist.json");
     index.Refresh(project);
     CHECK(index.issues.size() == 2);

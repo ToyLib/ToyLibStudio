@@ -541,7 +541,7 @@ public:
         }
         auto registry = rt::CharacterRegistry::ForProject(project.game, character);
         edits.Apply(registry);
-        const auto blocked = registry.UnlinkedDependency(character, draft);
+        const auto blocked = registry.UnlinkedDependency(draft);
         ImGui::SameLine();
         ImGui::BeginDisabled(!blocked.empty());
         bool play = ImGui::Button("Play");

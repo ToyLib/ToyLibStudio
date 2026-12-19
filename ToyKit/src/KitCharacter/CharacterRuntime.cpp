@@ -194,10 +194,10 @@ CharacterRuntime::CharacterRuntime(Application* app, const character::CharacterD
         if (!draft) loaded = ReadDefinition(path);
         const auto& definition = draft ? *draft : loaded;
         registry.Validate(data, definition);
-        if (auto reason = registry.UnlinkedDependency(data, definition); !reason.empty())
+        if (auto reason = registry.UnlinkedDependency(definition); !reason.empty())
             throw std::invalid_argument(reason);
         if (registry.bind) resident = registry.bind(registry, app, body, data);
-        for (const auto& id : data.actions)
+        for (const auto& [id, users] : registry.CollectActionUsers(definition))
         {
             auto spec = registry.actions.at(id);
             if (spec.catalogOngoing && !spec.create)
@@ -328,6 +328,8 @@ void CharacterRuntime::ReloadScripts(const CharacterRegistry& registry, const St
     for (const auto& row : definition.states)
     {
         if (row.implementation != "Lua") continue;
+        if (!std::ranges::is_permutation(bindings.at(row.id).actions, registry.behaviors.at(row.behavior).requiredActions))
+            throw std::runtime_error(row.id + ": Actions changed. Stop and Play to rebuild the character.");
         auto next = registry.Create(row, actorId);
         if (!next) throw std::runtime_error(row.id + ": cannot create " + row.behavior);
         if (auto error = next->PrepareEnter(); !error.empty()) throw std::runtime_error(row.id + ": " + error);

@@ -33,6 +33,19 @@ int main()
     registration.RegisterAction(test);
     try { registration.RegisterAction(test); CHECK(false); }
     catch (const std::invalid_argument&) {}
+    CharacterData npc;
+    npc.stateGraph = "Probe";
+    npc.role = CharacterRole::NPC;
+    StateGraph graph{"Probe", "Wait", {{"Wait","Test.Wait",{},{}}, {"Later","Test.Wait",{},{}}}, {}};
+    registration.behaviors.at("Test.Wait").requiredActions = {"Test.Action", "Test.Action"};
+    registration.Validate(npc, graph);
+    const auto users = registration.CollectActionUsers(graph);
+    CHECK(users.size() == 1 && users.at("Test.Action") == std::vector<std::string>({"Wait","Later"}));
+    registration.actions.at("Test.Action").playerOnly = true;
+    try { registration.Validate(npc, graph); CHECK(false); }
+    catch (const std::invalid_argument& e) { CHECK(std::string(e.what()).find("player-only") != std::string::npos); }
+    npc.role = CharacterRole::Player;
+    registration.Validate(npc, graph);
     CharacterStateMachine machine;
     std::vector<std::pair<std::string, Phase>> events;
     machine.Start("Patrol", {"Patrol","Battle","Event","Talk","Dead"},

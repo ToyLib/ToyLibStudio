@@ -204,7 +204,23 @@ std::unique_ptr<Behavior> CharacterRegistry::Create(const character::StateDefini
     return spec.create(args);
 }
 
-std::string CharacterRegistry::UnlinkedDependency(const character::CharacterData& data, const StateGraph& d) const
+CharacterRegistry::ActionUsers CharacterRegistry::CollectActionUsers(const StateGraph& d) const
+{
+    ActionUsers result;
+    for (const auto& row : d.states)
+    {
+        const auto it = behaviors.find(row.behavior);
+        if (it == behaviors.end()) continue; // Incomplete drafts are diagnosed by Validate.
+        for (const auto& id : it->second.requiredActions)
+        {
+            auto& users = result[id];
+            if (users.empty() || users.back() != row.id) users.push_back(row.id);
+        }
+    }
+    return result;
+}
+
+std::string CharacterRegistry::UnlinkedDependency(const StateGraph& d) const
 {
     if (!offline) return {};
     const auto reason = [](const std::string& item) {
@@ -222,7 +238,7 @@ std::string CharacterRegistry::UnlinkedDependency(const character::CharacterData
         if (it != conditions.end() && !it->second) return reason(rule.from + " / Condition " + rule.condition);
     }
     // Every equipped action is bound when constructing the runtime, even if its state is inactive.
-    for (const auto& id : data.actions)
+    for (const auto& [id, users] : CollectActionUsers(d))
         if (!id.starts_with("ToyKit.") && actions.contains(id) && !actions.at(id).Executable())
             return reason("Action " + id);
     return {};
@@ -259,8 +275,12 @@ void CharacterRegistry::Validate(const character::CharacterData& data, const Sta
             (value("waitMin") > value("waitMax") || value("walkMin") > value("walkMax")))
             throw std::invalid_argument(row.id + ": Wander requires min <= max");
         for (const auto& action : spec.requiredActions)
-            if (!actions.contains(action) || std::ranges::find(data.actions, action) == data.actions.end())
-                throw std::invalid_argument(row.id + ": missing action " + action);
+        {
+            const auto it = actions.find(action);
+            if (it == actions.end()) throw std::invalid_argument(row.id + ": missing action " + action);
+            if (it->second.playerOnly && data.role != character::CharacterRole::Player)
+                throw std::invalid_argument(row.id + ": player-only action " + action);
+        }
         for (const auto& [key, value] : row.parameters)
         {
             if (auto it = spec.fields.find(key); it != spec.fields.end() &&
@@ -270,8 +290,6 @@ void CharacterRegistry::Validate(const character::CharacterData& data, const Sta
                 throw std::invalid_argument(row.id + ": invalid parameter " + key);
         }
     }
-    for (const auto& action : data.actions)
-        if (!actions.contains(action) || (actions.at(action).playerOnly && data.role != character::CharacterRole::Player)) throw std::invalid_argument("Unknown action " + action);
     for (const auto& r : d.transitions)
         if (!conditions.contains(r.condition)) throw std::invalid_argument(r.from + ": unknown condition " + r.condition);
 }
