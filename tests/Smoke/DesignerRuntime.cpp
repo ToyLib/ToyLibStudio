@@ -365,7 +365,9 @@ void CheckDesignerRuntime(toy::Application& app)
             {
                 auto& children = ImGui::GetCurrentWindow()->DC.ChildWindows;
                 CHECK(!children.empty());
-                ImGui::ActivateItemByID(children.back()->GetID("Convert to Lua"));
+                auto* settings = children.back();
+                settings->StateStorage.SetInt(settings->GetID("Preset options"), 1);
+                ImGui::ActivateItemByID(settings->GetID("Convert to Lua"));
             }
             if (frame == 1) ImGui::ActivateItemByID(ImGui::GetID("Back to Character"));
             if (frame == 3) ImGui::ActivateItemByID(ImGui::GetID("Test draft"));

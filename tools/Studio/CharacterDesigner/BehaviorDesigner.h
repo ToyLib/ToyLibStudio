@@ -35,7 +35,7 @@ class BehaviorDesigner
         ImGui::EndCombo();
     }
 
-    bool graphView = false, allRules = false;
+    bool graphView = false, renaming = false;
     enum class Kind { Preset, Native, Lua };
     Kind kind = Kind::Preset;
     std::string browsing;
@@ -72,57 +72,79 @@ class BehaviorDesigner
 
     void States()
     {
-        std::vector<std::string> ids;
-        for (auto& s : draft.states) ids.push_back(s.id);
         ImGui::SeparatorText("States");
-        Choose("Initial", draft.initial, ids);
-        if (ImGui::Checkbox("Graph view", &graphView)) fromNode.clear();
-        for (int i = 0; i < int(ids.size()); ++i)
+        ImGui::BeginDisabled(!fromNode.empty());
+        bool prompt = false;
+        if (ImGui::Button("+ Add state"))
         {
-            auto& s = draft.states[i];
-            const auto label = (draft.initial == s.id ? "* " : "  ") + s.id;
-            if (ImGui::Selectable(label.c_str(), i == selected))
+            renaming = false;
+            stateID.clear();
+            prompt = true;
+        }
+        ImGui::EndDisabled();
+        int erase = -1;
+        for (int i = 0; i < int(draft.states.size()); ++i)
+        {
+            const auto& id = draft.states[i].id;
+            const auto label = (draft.initial == id ? "* " : "  ") + id;
+            if (ImGui::Selectable(label.c_str(), i == selected)) selected = i;
+            if (ImGui::BeginPopupContextItem())
             {
                 selected = i;
-                stateID = s.id;
+                ImGui::BeginDisabled(!fromNode.empty());
+                if (ImGui::MenuItem("Set initial")) draft.initial = id;
+                if (ImGui::MenuItem("Rename"))
+                {
+                    renaming = true;
+                    stateID = id;
+                    prompt = true;
+                }
+                const bool referenced = id == draft.initial || std::ranges::any_of(draft.transitions,
+                    [&](const auto& r) { return r.from == id || r.to == id; });
+                if (ImGui::MenuItem("Delete", nullptr, false, !referenced)) erase = i;
+                if (referenced && ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
+                    ImGui::SetTooltip("初期状態と遷移の参照を外してください。");
+                ImGui::EndDisabled();
+                ImGui::EndPopup();
             }
-            ImGui::TextDisabled("%s", s.behavior.c_str());
         }
-        ImGui::BeginDisabled(!fromNode.empty());
-        ImGui::InputText("State ID", &stateID);
-        ImGui::BeginDisabled(!ValidId(stateID) || std::ranges::find(ids, stateID) != ids.end());
-        if (ImGui::Button("Add state"))
+        if (erase >= 0)
         {
-            selected = int(draft.states.size());
-            draft.states.push_back({stateID, "ToyKit.Idle", {}, {}});
-        }
-        ImGui::SameLine();
-        if (ImGui::Button("Rename"))
-        {
-            auto& id = draft.states[selected].id;
-            if (draft.initial == id) draft.initial = stateID;
-            for (auto& link : draft.transitions)
-            {
-                if (link.from == id) link.from = stateID;
-                if (link.to == id) link.to = stateID;
-            }
-            id = stateID;
-        }
-        ImGui::EndDisabled();
-        ImGui::SameLine();
-        const auto id = draft.states[selected].id;
-        const bool referenced = id == draft.initial || std::ranges::any_of(draft.transitions,
-            [&](const auto& r) { return r.from == id || r.to == id; });
-        ImGui::BeginDisabled(referenced);
-        if (ImGui::Button("Delete"))
-        {
-            draft.states.erase(draft.states.begin() + selected);
+            draft.states.erase(draft.states.begin() + erase);
             selected = 0;
-            stateID = draft.states.front().id;
         }
-        ImGui::EndDisabled();
-        if (referenced) ImGui::TextDisabled("削除するには初期状態と遷移の参照を外してください。");
-        ImGui::EndDisabled();
+        if (prompt) ImGui::OpenPopup("State name");
+        if (ImGui::BeginPopupModal("State name", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
+        {
+            if (ImGui::IsWindowAppearing()) ImGui::SetKeyboardFocusHere();
+            ImGui::InputText("State ID", &stateID);
+            ImGui::BeginDisabled(!ValidId(stateID) || std::ranges::any_of(draft.states,
+                [&](const auto& row) { return row.id == stateID; }));
+            if (ImGui::Button(renaming ? "Rename" : "Add"))
+            {
+                if (renaming)
+                {
+                    auto& id = draft.states[selected].id;
+                    if (draft.initial == id) draft.initial = stateID;
+                    for (auto& link : draft.transitions)
+                    {
+                        if (link.from == id) link.from = stateID;
+                        if (link.to == id) link.to = stateID;
+                    }
+                    id = stateID;
+                }
+                else
+                {
+                    selected = int(draft.states.size());
+                    draft.states.push_back({stateID, "ToyKit.Idle", {}, {}});
+                }
+                ImGui::CloseCurrentPopup();
+            }
+            ImGui::EndDisabled();
+            ImGui::SameLine();
+            if (ImGui::Button("Cancel")) ImGui::CloseCurrentPopup();
+            ImGui::EndPopup();
+        }
     }
 
     void Parameters(const rt::CharacterRegistry::BehaviorSpec& spec, const CharacterData& actor)
@@ -132,7 +154,7 @@ class BehaviorDesigner
         for (const auto& action : spec.requiredActions)
         {
             const bool equipped = std::ranges::find(actor.actions, action) != actor.actions.end();
-            ImGui::BulletText("%s%s", action.c_str(), equipped ? "" : "  /  未装備");
+            if (!equipped) ImGui::BulletText("%s  /  未装備", action.c_str());
         }
         auto& values = draft.states[selected].parameters;
         for (const auto& [key, initial] : spec.defaults)
@@ -212,9 +234,9 @@ class BehaviorDesigner
         if (current == registry.behaviors.end() || current->first != row.behavior) return;
         const auto& spec = current->second;
         if (kind != (spec.preset ? Kind::Preset : row.implementation == "C++" ? Kind::Native : Kind::Lua)) return;
-        if (spec.preset) ImGui::TextDisabled("ToyKit   /   %s", row.implementation.c_str());
+
         Parameters(spec, actor);
-        if (spec.preset && !spec.script.empty())
+        if (spec.preset && !spec.script.empty() && ImGui::CollapsingHeader("Preset options"))
         {
             if (copyName.empty() && ValidId(actor.id))
                 copyName = edits.Name(project, actor.id + "_" + row.id);
@@ -232,19 +254,19 @@ class BehaviorDesigner
                 catch (const std::exception& e) { message = e.what(); }
             }
             ImGui::EndDisabled();
+            if (ImGui::TreeNode("View source (read only)"))
+            {
+                std::ifstream file(registry.ScriptPath(spec));
+                std::string line;
+                while (std::getline(file, line)) ImGui::TextUnformatted(line.c_str());
+                ImGui::TreePop();
+            }
         }
         if (spec.parameterSchema == "ToyKit.Preset.FollowLeader")
             ImGui::TextWrapped("Character / Companion    合流 %.1f m    離脱 %.1f m",
                                actor.companion.returnDistance, actor.companion.maxLeaderDistance);
         if (spec.parameterSchema == "ToyKit.Preset.Patrol" || row.behavior == "ToyKit.Patrol")
             ImGui::TextWrapped("Preview では仮の2地点を使用します。実際の経路は Layout で設定します。");
-        if (spec.preset && !spec.script.empty() && ImGui::TreeNode("View source (read only)"))
-        {
-            std::ifstream file(registry.ScriptPath(spec));
-            std::string line;
-            while (std::getline(file, line)) ImGui::TextUnformatted(line.c_str());
-            ImGui::TreePop();
-        }
         if (kind == Kind::Lua)
         {
             try { Code(project, registry, actor); }
@@ -361,8 +383,7 @@ class BehaviorDesigner
         auto sources = ids;
         sources.push_back("*");
         for (const auto& [id, fn] : registry.conditions) conditions.push_back(id);
-        ImGui::TextWrapped("Agent の自動遷移。Reset を優先し、同じ優先度では上から最初に成立した規則を使います。");
-        ImGui::Checkbox("All transitions", &allRules);
+        int previous = -1;
         ImGui::BeginDisabled(conditions.empty());
         if (ImGui::Button("Add transition"))
             draft.transitions.push_back({draft.states[selected].id, ids[(selected+1)%ids.size()], conditions.front()});
@@ -370,17 +391,21 @@ class BehaviorDesigner
         for (int i = 0; i < int(draft.transitions.size()); ++i)
         {
             auto& r = draft.transitions[i];
-            if (!allRules && r.from != "*" && r.from != draft.states[selected].id) continue;
+            if (r.from != "*" && r.from != draft.states[selected].id) continue;
             ImGui::PushID(i);
-            ImGui::Separator();
-            ImGui::Text("#%d", i+1);
-            ImGui::SameLine();
+            const int before = previous;
+            previous = i;
+            if (!ImGui::TreeNode("Rule", "%s%s  ->  %s", r.from == "*" ? "[All] " : "",
+                                 r.condition.c_str(), r.operation == rt::Operation::Pop ? "Pop" : r.to.c_str()))
+            {
+                ImGui::PopID();
+                continue;
+            }
             bool remove = ImGui::SmallButton("Delete");
             ImGui::SameLine();
-            ImGui::BeginDisabled(!allRules || !i);
+            ImGui::BeginDisabled(before < 0);
             bool up = ImGui::SmallButton("Up");
             ImGui::EndDisabled();
-            if (r.from == "*") ImGui::TextDisabled("全 State 共通");
             Choose("From", r.from, sources);
             Choose("Condition", r.condition, conditions);
             int op = int(r.operation);
@@ -391,9 +416,10 @@ class BehaviorDesigner
                 else if (r.to.empty()) r.to = ids.front();
             }
             if (r.operation != rt::Operation::Pop) Choose("To", r.to, ids);
+            ImGui::TreePop();
             ImGui::PopID();
             if (remove) { draft.transitions.erase(draft.transitions.begin()+i); break; }
-            if (up && i) std::swap(r, draft.transitions[i-1]);
+            if (up && before >= 0) std::swap(r, draft.transitions[before]);
         }
     }
 
@@ -546,6 +572,7 @@ public:
         Reference(registry, character);
         try { registry.Validate(character, draft); }
         catch (const std::exception& e) { ImGui::TextWrapped("%s", e.what()); }
+        if (ImGui::Checkbox("Graph view", &graphView)) fromNode.clear();
         if (graphView) Graph(registry);
         const float width = ImGui::GetContentRegionAvail().x;
         const bool narrow = width < 510.f;
