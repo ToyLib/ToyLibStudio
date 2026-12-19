@@ -17,10 +17,10 @@ def check_package(base):
 
 def profile_field(root, executable, backend, project, layout, data):
     # Keep every instance in Watch so population is independent of player distance.
-    guide = project / "Characters/TrialGuide.json"
+    guide = project / "StateGraphs/TrialGuide.json"
     npc = json.loads(guide.read_text(encoding="utf-8"))
-    watch = next(s for s in npc["behavior"]["states"] if s["id"] == "Watch")
-    npc["behavior"].update(initial="Watch", states=[watch], transitions=[])
+    watch = next(s for s in npc["states"] if s["id"] == "Watch")
+    npc.update(initial="Watch", states=[watch], transitions=[])
     guide.write_text(json.dumps(npc), encoding="utf-8")
     other = [n for n in data["npcs"] if n["type"] != "TrialGuide"]
     for count in (0, 1, 16, 64):

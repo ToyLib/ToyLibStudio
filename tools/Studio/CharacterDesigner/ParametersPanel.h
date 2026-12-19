@@ -9,54 +9,6 @@ namespace character_designer::parameters {
 using namespace toy::kit::character;
 inline constexpr auto clamp = ImGuiSliderFlags_AlwaysClamp;
 
-// 編集画面とテスト中の切り替えで同じ選択肢を使う。
-inline bool BehaviorControls(CharacterData& character)
-{
-    if (const auto& machine = character.behavior.machine)
-    {
-        ImGui::Text("State Machine   %s (%zu states)", machine->initial.c_str(), machine->states.size());
-        return false;
-    }
-    auto& standard = character.behavior.standard;
-    auto& routine = standard.routine;
-    if (character.role != CharacterRole::NPC && character.role != CharacterRole::Enemy) return false;
-    const bool npc = character.role == CharacterRole::NPC;
-    bool changed = false;
-    ImGui::SeparatorText("Standard Behavior");
-    if (ImGui::BeginCombo("Routine", RoutineNames[static_cast<int>(routine)]))
-    {
-        for (auto value : {Routine::Idle, Routine::Wander, Routine::Flee, Routine::Chase, Routine::Lua})
-        {
-            if (!npc && (value == Routine::Chase || value == Routine::Lua)) continue;
-            if (ImGui::Selectable(RoutineNames[static_cast<int>(value)], routine == value))
-            {
-                changed = routine != value;
-                routine = value;
-            }
-        }
-        ImGui::EndCombo();
-    }
-    if (npc) return changed;
-    if (!character.hasCombat)
-    {
-        ImGui::TextWrapped("Combat stats がオフのため、戦闘開始条件は無効です。");
-        return changed;
-    }
-    if (ImGui::BeginCombo("Start combat", TriggerNames[static_cast<int>(standard.trigger)]))
-    {
-        for (auto value : {CombatTrigger::None, CombatTrigger::OnSight, CombatTrigger::OnDamage})
-            if (ImGui::Selectable(TriggerNames[static_cast<int>(value)], standard.trigger == value))
-            {
-                changed = changed || standard.trigger != value;
-                standard.trigger = value;
-            }
-        ImGui::EndCombo();
-    }
-    if (standard.routine == Routine::Flee && standard.trigger == CombatTrigger::OnSight)
-        ImGui::TextWrapped("OnSight では逃走より戦闘を優先します。ダメージを受けるまで逃げる場合は OnDamage を選びます。");
-    return changed;
-}
-
 inline bool ParameterSlider(auto& desc, const auto& p)
 {
     const bool changed = ImGui::SliderFloat(p.label, &(desc.*p.member), p.min, p.max, "%.2f", clamp);
@@ -97,16 +49,6 @@ inline void Companion(CharacterData& c, bool stateFollow = false)
     else if (!stateFollow && !f.IsValid()) ImGui::TextWrapped("Stop < Follow <= Return < Max にしてください。");
 }
 
-inline void Chase(BehaviorData& b, float sight)
-{
-    ImGui::SeparatorText("Chase");
-    for (const auto& p : ChaseParameters) ParameterSlider(b.chase, p);
-    const float limit = b.chase.loseDistance * b.chase.loseRangeMultiplier;
-    ImGui::Text("Lose target at %.2f m", limit);
-    if (b.chase.stopRange >= limit || b.chase.stopRange >= sight)
-        ImGui::TextWrapped("Stop range は視界距離と追跡終了距離より小さくしてください。");
-}
-
 inline void Flee(BehaviorData& b)
 {
     ImGui::SeparatorText("Flee and observe");
@@ -126,23 +68,6 @@ inline void Flee(BehaviorData& b)
     }
     if (f.stopRange >= f.resumeFleeDistance || f.resumeFleeDistance >= f.loseDistance)
         ImGui::TextWrapped("逃走を繰り返すには、Stop range < Resume distance < Lose distance になるように設定してください。");
-}
-
-inline void RoutineParameters(CharacterData& c)
-{
-    auto& b = c.behavior;
-    if (b.machine) return;
-    const auto routine = b.standard.routine;
-    // 逃走型の敵は警戒前に徘徊する。逃走型の NPC はその場で待つ。
-    if (routine == Routine::Wander || (c.role == CharacterRole::Enemy && routine == Routine::Flee))
-    {
-        ImGui::SliderFloat("Wander radius", &b.wanderRadius, .01f, 25, "%.2f", clamp);
-        ImGui::SetItemTooltip("出現地点を中心に歩き回る半径です。");
-    }
-    if (routine == Routine::Chase) Chase(b, c.sight);
-    if (routine == Routine::Flee) Flee(b);
-    if (routine == Routine::Idle && c.role == CharacterRole::NPC)
-        ImGui::TextWrapped("その場で待機します。待機モーションは Animation の Idle で選びます。");
 }
 
 inline void Stats(CharacterData& c)
@@ -209,83 +134,6 @@ inline void Combat(BehaviorData& b)
         if (!ParameterSlider(b.personality, p)) continue;
         b.style = b.GetCombatStyle();
     }
-}
-
-inline void ResetAI(CharacterData& c, const CharacterData& defaults)
-{
-    auto& b = c.behavior;
-    if (ImGui::Button("Reset AI parameters"))
-    {
-        const auto standard = b.standard;
-        b = defaults.behavior;
-        c.companion = defaults.companion;
-        b.standard = standard;
-    }
-    ImGui::SetItemTooltip("AI の数値を、キャラクターを開いた時点（モデルを選び直した場合はその直後）に戻します。\nRoutine、Start combat、HP、Damage は維持します。");
-}
-
-inline void Draw(CharacterData& c, const CharacterData& defaults, auto&& drawScript)
-{
-    const auto role = c.role;
-    const bool npc = role == CharacterRole::NPC;
-    const bool enemy = role == CharacterRole::Enemy;
-    const bool companion = role == CharacterRole::Companion;
-    ImGui::PushID(static_cast<int>(role));
-    const float available = ImGui::GetContentRegionAvail().x;
-    const float labelWidth = ImGui::CalcTextSize("Knockback duration (s)").x + ImGui::GetStyle().ItemInnerSpacing.x;
-    ImGui::PushItemWidth(std::clamp(available - labelWidth, available * .30f, available * .52f));
-    ImGui::TextDisabled("Role   %s", RoleNames[static_cast<int>(role)]);
-
-    if (role == CharacterRole::None)
-        ImGui::TextWrapped("Character タブで Role を選ぶと、役割ごとの設定が表示されます。");
-    else if (role == CharacterRole::Player)
-    {
-        Player(c);
-        ImGui::SeparatorText("Behavior");
-        drawScript();
-    }
-    else if (companion)
-    {
-        Companion(c);
-        drawScript();
-    }
-    else
-    {
-        BehaviorControls(c);
-        drawScript();
-        RoutineParameters(c);
-    }
-
-    if (c.hasCombat)
-    {
-        const bool combatAI = companion || (enemy && (c.behavior.machine || c.behavior.standard.trigger != CombatTrigger::None));
-        ImGui::Spacing();
-        if (ImGui::CollapsingHeader("Combat stats", npc ? 0 : ImGuiTreeNodeFlags_DefaultOpen))
-        {
-            if (npc) ImGui::TextWrapped("標準の NPC では HP や攻撃設定を使いません。");
-            Stats(c);
-        }
-        if ((enemy || companion) && ImGui::CollapsingHeader("Targeting"))
-            Targeting(c.behavior);
-        if (npc || enemy || companion)
-        {
-            ImGui::PushID(combatAI ? "active" : "inactive");
-            if (ImGui::CollapsingHeader("Combat", combatAI ? ImGuiTreeNodeFlags_DefaultOpen : 0))
-            {
-                if (npc) ImGui::TextWrapped("独自の戦闘 AI 用の設定です。標準の NPC は戦闘に入りません。");
-                if (enemy && !combatAI) ImGui::TextWrapped("Start combat が None のため、戦闘は開始しません。");
-                Combat(c.behavior);
-            }
-            ImGui::PopID();
-        }
-    }
-    if ((enemy || companion || npc) && !c.behavior.machine && !defaults.behavior.machine)
-    {
-        ImGui::Spacing();
-        ResetAI(c, defaults);
-    }
-    ImGui::PopItemWidth();
-    ImGui::PopID();
 }
 
 } // namespace character_designer::parameters

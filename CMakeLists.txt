@@ -1054,8 +1054,6 @@ if(BUILD_TESTING)
         Game/StarRelay/Scenes/RunScene.cpp
         tools/Studio/CharacterDesigner/Project.cpp
         Game/OniTaiji/Scenes/FieldScene.cpp
-        tools/Studio/CharacterDesigner/BehaviorTest.cpp
-        tools/Studio/CharacterDesigner/PlayerTest.cpp
         Game/OniTaiji/Actors/OnitaijiPlayer.cpp
         Game/OniTaiji/Actors/FireBall.cpp
         Game/OniTaiji/Actors/HealEffect.cpp

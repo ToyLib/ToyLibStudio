@@ -5,14 +5,17 @@
 #include "Physics/ColliderFlags.h"
 #include "StateGraphView.h"
 #include "ActionInspector.h"
-#include "PreviewPlayback.h"
+#include "KitCharacter/CharacterFactory.h"
+#include "KitScript/LuaEngine.h"
+#include "Engine/Core/Application.h"
 #include "Camera/CameraManager.h"
 
 namespace character_designer {
 
 // One sandbox per test. Use a separate target and the same runtime as Run.
-class RuntimePreview final : public PreviewPlayback
+class RuntimePreview final
 {
+    toy::SimulationMode mode = toy::SimulationMode::Running;
     toy::CameraManager& cameras;
     toy::CameraHandle previous;
     std::unique_ptr<toy::kit::Character> target, enemy;
@@ -151,9 +154,17 @@ public:
     }
     toy::kit::Character& Body() const { return actor->GetBody(); }
     const auto& Machine() const { return actor->Machine(); }
+    toy::SimulationMode Mode() const { return mode; }
+    void SetPaused(bool paused) { mode = paused ? toy::SimulationMode::Paused : toy::SimulationMode::Running; }
+    void Step() { if (mode == toy::SimulationMode::Paused) mode = toy::SimulationMode::Step; }
     void Update(float dt)
     {
-        if (!Advance(dt)) return;
+        if (mode == toy::SimulationMode::Paused) return;
+        if (mode == toy::SimulationMode::Step)
+        {
+            dt = toy::SimulationStepSeconds;
+            SetPaused(true);
+        }
         stepped = false;
         auto from = Machine().Current();
         actor->Advance(dt, autoAgent && pinned.empty());
@@ -231,7 +242,12 @@ public:
 
     void Controls(bool& top)
     {
-        DrawPlayback(nullptr);
+        const bool paused = mode != toy::SimulationMode::Running;
+        if (ImGui::Button(paused ? "Resume" : "Pause")) SetPaused(!paused);
+        ImGui::SameLine();
+        ImGui::BeginDisabled(!paused);
+        if (ImGui::Button("Step")) Step();
+        ImGui::EndDisabled();
         if (sampleRoute) ImGui::TextDisabled("Patrol preview: X -3 m / +3 m");
         ImGui::SameLine();
         ImGui::Checkbox("Top view", &top);

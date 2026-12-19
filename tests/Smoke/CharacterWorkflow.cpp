@@ -2,12 +2,9 @@
 #include "TestSupport.h"
 #include "ToyKit.h"
 #include "ToyLib.h"
-#include "KitScript/LuaBehavior.h"
 #include "Utils/JsonHelper.h"
 #include "../../tools/Studio/CharacterDesigner/Project.h"
-#include "../../tools/Studio/CharacterDesigner/StatePanel.h"
 #include "../../tools/Studio/CharacterDesigner/RuntimePreview.h"
-#include "../../tools/Studio/CharacterDesigner/BehaviorTest.h"
 #include "../../Game/OniTaiji/Scenes/FieldScene.h"
 #include "../../Game/StarRelay/Scenes/RunScene.h"
 #include "../../Game/StarRelay/Scenes/SceneChecks.h"
@@ -88,30 +85,28 @@ void SaveCopies()
     hero.player.breakDistance = 17;
     SaveCharacter(oni.Characters(), hero, false, assets);
 
-    auto legacy = Open(oni, "Ninja");
-    legacy.id = "TrialFollower";
-    legacy.stateGraph.clear();
-    legacy.behavior.machine.reset();
-    legacy.behavior.standard = {Routine::Idle, CombatTrigger::OnSight};
-    SaveCharacter(oni.Characters(), legacy, false, assets);
-    CHECK(!Open(oni, "TrialFollower").behavior.machine);
+    auto follower = Open(oni, "Ninja");
+    follower.id = "TrialFollower";
+    SaveCharacter(oni.Characters(), follower, false, assets);
+    CHECK(Open(oni, follower.id).stateGraph == "Ninja");
 
     auto npc = Open(oni, "Noriko");
-    npc.stateGraph.clear(); // Exercise legacy script editing on a separate fixture.
-    npc.behavior.standard.routine = Routine::Flee;
     npc.id = "TrialGuide";
     npc.name = "Trial guide";
-    CHECK(states::Convert(npc.behavior));
-    auto& m = *npc.behavior.machine;
-    CHECK(states::Replace(m, 0, "Roam", false));
-    m.states[0].behavior = "ToyKit.Wander";
-    m.states[0].parameters = {{"radius", 3}};
-    SaveScript(assets, "Scripts/TrialWatch.lua", ReadScript(assets, "Scripts/Watch.lua"), nullptr);
-    states::Add(m, {"Watch", "ToyKit.Lua", "Scripts/TrialWatch.lua", {{"noticeDistance", 4}}});
-    m.transitions = {{"Roam", "Watch", "ToyKit.TargetWithin", {{"distance", 6}}},
-                     {"Watch", "Roam", "ToyKit.TargetBeyond", {{"distance", 8}}},
-                     {"Watch", "Roam", "ToyKit.NoTarget", {}}};
-    SaveCharacter(oni.Characters(), npc, false, assets);
+    BehaviorDraft edits;
+    BehaviorDraft::Spec spec;
+    spec.defaults = {{"noticeDistance", 8}};
+    const auto watch = edits.Add(oni, "TrialGuide_Watch", spec, R"lua(
+        return {onTick=function(self,ctx)
+            self.state = ctx:distance() < ctx:param("noticeDistance") and "Near" or "Waiting"
+            ctx:request("ToyKit.Idle")
+        end}
+    )lua");
+    rt::StateGraph graph{npc.id, "Roam",
+        {{"Roam", "ToyKit.Idle", {}, {{"delay", 0.01f}}},
+         {"Watch", watch, {}, {{"noticeDistance", 4}}, "Lua"}},
+        {{"Roam", "Watch", "ToyKit.AfterDelay"}}};
+    edits.Save(oni, npc, graph, {}, {}, oni.Characters());
     for (const auto* data : {&hero, &npc})
     {
         CHECK(CharacterJson(Open(oni, data->id)) == CharacterJson(*data));
@@ -168,86 +163,39 @@ void CheckSharedModule(toy::Application& app, CharacterData npc, const Character
     SaveScript(assets, module, original, nullptr);
     const std::string entry = R"lua(
         local data = require("TrialShared")
-        parameters = { radius = 1 }
-        function onEnter(self)
-            self.value = parameters.radius + data.offset
-        end
+        return {onEnter=function(self,ctx) self.value = ctx:param("radius") + data.offset end}
     )lua";
-    SaveScript(assets, "Scripts/TrialNear.lua", entry, nullptr);
-    SaveScript(assets, "Scripts/TrialFar.lua", entry, nullptr);
-    npc.behavior.machine = StateMachineData{
-        "Near", {{"Near", "ToyKit.Lua", "Scripts/TrialNear.lua", {{"radius", 3}}},
-                 {"Far", "ToyKit.Lua", "Scripts/TrialFar.lua", {{"radius", 7}}}},
-        {{"Near", "Far", "ToyKit.TargetBeyond", {{"distance", 8}}},
-         {"Far", "Near", "ToyKit.TargetWithin", {{"distance", 2}}}}};
-    BehaviorTest preview(app, npc, Vector3(0, 0, 5), hero);
-    preview.SetPaused(true);
-    auto& machine = *preview.States();
-    auto enter = [&](const char* name) {
-        CHECK(machine.ForceState(name));
-        preview.Step();
-        preview.Update(.1f);
-        CHECK(machine.Current() == name);
+    BehaviorDraft edits;
+    BehaviorDraft::Spec spec;
+    spec.defaults = {{"radius", 1}};
+    const auto near = edits.Add(oni, "TrialNear", spec, entry);
+    const auto far = edits.Add(oni, "TrialFar", spec, entry);
+    rt::StateGraph graph{"TrialShared", "Near",
+        {{"Near", near, {}, {{"radius", 3}}, "Lua"}, {"Far", far, {}, {{"radius", 7}}, "Lua"}}, {}};
+    edits.Save(oni, npc, graph, {}, graph.id);
+    RuntimePreview preview(app, oni, npc, graph, hero, Vector3(0,0,5));
+    auto value = [&](float expected) {
+        const auto fields = preview.InspectSelf();
+        CHECK(std::ranges::find(fields, "value = " + std::to_string(expected)) != fields.end());
     };
-    auto value = [](LuaBehavior* lua, float expected) {
-        const auto fields = lua->InspectSelf();
-        CHECK(std::ranges::any_of(fields, [&](const auto& field) {
-            return field.first == "value" && std::stof(field.second) == expected;
-        }));
-    };
-    enter("Far");
-    enter("Near");
-    const auto files = preview.Files();
-    CHECK(files.at(module).size() == 2);
-    auto* near = files.at(module).at("Near").lua;
-    auto* far = files.at(module).at("Far").lua;
-    value(near, 4);
-    value(far, 8);
-    const auto elapsed = machine.Elapsed();
-    const auto history = machine.History().size();
-    const auto reloadStart = Clock::now();
-    for (int i = 0; i < 50; ++i) CHECK(near->ReloadNPC());
-    std::cout << "Lua shared reload mean_us="
-              << std::chrono::duration<double, std::micro>(Clock::now()-reloadStart).count()/50 << '\n';
-    const auto version = near->Preview()->revision;
+    value(4);
+    preview.Request(rt::Operation::Change, "Far");
+    preview.Update(.016f);
+    value(8);
     SaveScript(assets, module, broken, &original);
-    preview.ReloadFile(module);
-    CHECK(near->IsReady() && !near->ReloadError().empty() && far->ReloadPending());
-    CHECK(near->Preview()->revision == version && near->Preview()->attempt > version);
-    const auto recovery = preview.Files().at(module).at("Near");
-    CHECK(recovery.LoadedSource() && *recovery.LoadedSource() == original);
-    CHECK(ReadScript(assets, module) == broken);
-    const std::string missing = "Scripts/TrialMissing.lua";
-    CHECK(preview.Files().at(missing).at("Near").failed);
-    CHECK(!near->PreviewChanged());
-    value(near, 4);
-    value(far, 8);
-    SaveScript(assets, missing, "return { offset = 2 }", nullptr);
-    CHECK(near->PreviewChanged());
-    preview.Update(.6f);
-    CHECK(near->ReloadError().empty() && near->Preview()->revision > version);
-    CHECK(machine.Elapsed() == elapsed && machine.History().size() == history);
-    value(near, 5);
-    value(far, 8);
-    enter("Far");
-    CHECK(!far->ReloadPending() && preview.Files().at(missing).size() == 2);
-    value(far, 9);
-    auto& state = npc.behavior.machine->states[1];
-    state.parameters["radius"] = 10;
-    preview.ReloadState(state, false);
-    value(far, 12);
-    CHECK(!near->ReloadPending());
-}
-
-bool Published(const char* game, const char* name)
-{
-    return std::ranges::any_of(LuaAPIRegistry::Published(game), [&](const auto& item) { return item.name == name; });
+    CHECK(!preview.Reload());
+    value(8);
+    SaveScript(assets, "Scripts/TrialMissing.lua", "return { offset = 2 }", nullptr);
+    CHECK(preview.Reload());
+    value(9);
+    preview.Request(rt::Operation::Change, "Near");
+    preview.Update(.016f);
+    value(5);
 }
 
 void CheckDelivery(toy::Application& app)
 {
     using namespace game_entry::StarRelay;
-    CHECK(!Published("StarRelay", "fireBall"));
     CheckRelayDelivery(app);
     app.GetActorManager()->Finalize();
     RunScene scene;
@@ -358,8 +306,8 @@ struct Workflow : toy::Application
                   << " init_ms=" << std::chrono::duration<double, std::milli>(ready-start).count()
                   << " median_us=" << times[150] << " p95_us=" << times[284]
                   << " rss_MiB=" << rss << " polls=" << LuaEngine::PreviewChecks()-checks << std::endl;
-        // Two Lua states per Master/Noriko and three per spawned enemy, plus TrialGuide.
-        CHECK(live == count + 4 + field.enemyCount * 3);
+        // Master, Noriko and both followers have two Lua states each.
+        CHECK(live == count + 8 + field.enemyCount * 3);
         profileChecks = checks;
         frame = 0;
     }
@@ -387,13 +335,6 @@ struct Workflow : toy::Application
         if (std::ifstream(".workflow-profile") >> count) return ProfileField(count);
         if (writing)
         {
-            // Exercise the shipped entry points and their require chains before creating fixtures.
-            for (auto path : {"OniTaiji/Assets/Scripts/Watch.lua", "OniTaiji/Assets/Scripts/ShyNPC.lua",
-                              "StarRelay/Assets/Scripts/Welcome.lua"})
-            {
-                LuaEngine engine;
-                if (!engine.LoadFile(fs::path("Game") / path)) throw std::runtime_error(engine.LastError());
-            }
             SaveCopies();
         }
         const auto hero = Open(oni, "TrialHero"), npc = Open(oni, "TrialGuide");
@@ -410,7 +351,8 @@ struct Workflow : toy::Application
             RuntimePreview player(*this, oni, hero, rt::ReadDefinition(oni.game / "Studio/StateGraphs/Player.json"),
                                   hero, Vector3(0,0,5));
             CHECK(LuaEngine::LiveStates() == luaBefore);
-            BehaviorTest guide(*this, npc, Vector3(0, 0, 5), hero);
+            RuntimePreview guide(*this, oni, npc, rt::ReadDefinition(oni.game / "Studio/StateGraphs/TrialGuide.json"),
+                                 hero, Vector3(0,0,5));
             player.SetPaused(true);
             const auto heal = toy::InputState::FromPressed({toy::Button::L2, toy::Button::X});
             player.ProcessInput(heal);
@@ -427,16 +369,16 @@ struct Workflow : toy::Application
             previewState = player.Machine().Current();
             guide.Update(.016f);
             guide.Update(.016f);
-            CHECK(guide.States()->Current() == "Watch");
-            auto* lua = dynamic_cast<LuaBehavior*>(guide.States()->Behavior());
-            CHECK(lua && lua->IsReady());
-            // At distance 5, only the saved override (4) differs from Watch.lua's default (8).
-            const auto fields = lua->InspectSelf();
-            CHECK(std::ranges::find(fields, std::pair<std::string, std::string>{"state", "Waiting"}) != fields.end());
-            guide.MoveTarget(Vector3(0, 0, 9));
+            CHECK(guide.Machine().Current() == "Watch");
+            auto fields = guide.InspectSelf();
+            CHECK(std::ranges::find(fields, "state = Waiting") != fields.end());
+            guide.MoveTarget(Vector3(0, 0, 2));
             guide.Update(.016f);
+            fields = guide.InspectSelf();
+            CHECK(std::ranges::find(fields, "state = Near") != fields.end());
+            guide.Request(rt::Operation::Change, "Roam");
             guide.Update(.016f);
-            CHECK(guide.States()->Current() == "Roam");
+            CHECK(guide.Machine().Current() == "Roam");
         }
         CheckSavedBehavior(*this, oni, writing);
         Switch(relay);
@@ -450,10 +392,9 @@ struct Workflow : toy::Application
         const auto deliveryTime = Clock::now() - deliveryStart;
         Switch(oni);
         CheckSavedBehavior(*this, oni, false);
-        const auto& back = CharacterStateRegistry::ForAssets(GetAssetManager()->ResolvePath(toy::Mount::Assets, {}));
-        CHECK(!back.behaviors.Entries().contains("StarRelay.Welcome"));
-        CHECK(!back.conditions.Entries().contains("StarRelay.InDeliveryRange"));
-        CHECK(!Published("OniTaiji", "fireBall") && !Published("OniTaiji", "watchCourier"));
+        const auto back = rt::CharacterRegistry::ForProject(oni.game, hero);
+        CHECK(!back.behaviors.contains("StarRelay.Welcome"));
+        CHECK(!back.conditions.contains("StarRelay.InDeliveryRange"));
         CHECK(CharacterJson(Open(oni, hero.id)) == CharacterJson(hero));
         std::cout << "preview and project switch ms " << std::chrono::duration<double, std::milli>(Clock::now()-start-deliveryTime).count() << '\n';
         if (writing) return;
@@ -471,16 +412,8 @@ struct Workflow : toy::Application
         field.Tick(toy::SimulationStepSeconds);
         for (auto& [id, agent] : field.fighters)
         {
-            if (id != "TrialFollower")
-            {
-                auto* actor = dynamic_cast<rt::CharacterRuntime*>(agent);
-                CHECK(actor && actor->Machine().Elapsed() > 0 && actor->GetBehavior()->Diagnostic().empty());
-            }
-            else
-            {
-                CHECK(!agent->States()->HasStates());
-                CHECK(agent->States()->Elapsed() > 0);
-            }
+            auto* actor = dynamic_cast<rt::CharacterRuntime*>(agent);
+            CHECK(actor && actor->Machine().Elapsed() > 0 && actor->GetBehavior()->Diagnostic().empty());
         }
         field.ProcessInput(toy::InputState::FromPressed({toy::Button::L2, toy::Button::X}));
         CHECK(field.mMagic.lock()->pool.Value() == 75);

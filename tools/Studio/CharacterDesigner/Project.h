@@ -56,12 +56,6 @@ struct CharacterEntry
     std::string label;
 };
 
-std::map<std::string, float> ScriptDefaults(const std::string& source);
-std::string PlayerScriptTemplate();
-
-enum class ScriptTemplate { Follow, LookAt, Empty };
-std::string NPCScriptTemplate(ScriptTemplate type = ScriptTemplate::Follow);
-std::vector<std::string> ListScripts(const std::filesystem::path& assets);
 std::string ReadScript(const std::filesystem::path& assets, const std::string& script);
 void SaveScript(const std::filesystem::path& assets, const std::string& script,
                 const std::string& source, const std::string* original);

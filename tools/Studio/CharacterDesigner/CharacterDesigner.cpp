@@ -3,17 +3,13 @@
 #include "KitEditor/EditorPanel.h"
 #include "Entry.h"
 #include "Project.h"
-#include "LuaEditor.h"
-#include "KitScript/LuaBehavior.h"
+#include "ParametersPanel.h"
 #include <cmath>
-#include "BehaviorTest.h"
-#include "PlayerTest.h"
 #include "RuntimePreview.h"
 #include "BehaviorDesigner.h"
 #include "AppearancePanel.h"
 #include "MarkerPanel.h"
 #include "KitCharacter/CharacterDesc.h"
-#include "StatePanel.h"
 #include "Physics/PhysWorld.h"
 #include "Guides.h"
 #include "ToyLib.h"
@@ -136,9 +132,6 @@ struct CharacterDesigner::Workspace
             [this] { DrawBehavior(); }, [this] { CloseBehavior(); },
             [this] { behaviorWindow.reset(); });
     }
-    std::unique_ptr<BehaviorTest> test;
-    std::unique_ptr<PlayerTest> playerTest;
-    PlayerTestMode playerMode = PlayerTestMode::Free;
     Vector3 targetPosition{0, 0, 8};
     bool testTop = true;
     float testRadius = 18;
@@ -151,7 +144,7 @@ struct CharacterDesigner::Workspace
     fs::path opened, pending, targetFile, pendingModel;
     std::vector<std::string> models;
     std::string savedJson, saveId;
-    toy::kit::character::BehaviorData savedBehavior;
+    std::string savedGraph;
     toy::kit::character::CharacterRole savedRole{};
     bool newModel = false;
     bool saveAs = false;
@@ -165,20 +158,6 @@ struct CharacterDesigner::Workspace
     float distance = 8;
     std::string copyStatus;
     bool includeDefaults = false;
-    std::vector<std::string> scripts;
-    std::string scriptName, scriptSource, scriptOriginal, scriptError;
-    bool creatingScript = false;
-    std::string editingFile;
-    bool missingModule = false;
-    states::Panel statePanel;
-    LuaEditor luaEditor;
-    struct ScriptDefaultsCache
-    {
-        std::map<std::string, float> values;
-        double nextCheck = 0;
-    };
-    std::map<fs::path, ScriptDefaultsCache> defaultsByScript;
-    int scriptTemplate = 0;
 
     Workspace(CharacterDesigner& owner, const Project& folders) : app(owner), project(folders)
     {
@@ -227,8 +206,6 @@ struct CharacterDesigner::Workspace
         status.clear();
         app.GetRenderer()->WaitIdle();
         character = next;
-        statePanel = {};
-        defaultsByScript.clear();
         markers.selected = 0;
         // 非戦闘の JSON に省略されたクリップも、後で戦闘を有効にできるようにする。
         for (const auto& binding : toy::kit::character::MotionBindings)
@@ -290,17 +267,16 @@ struct CharacterDesigner::Workspace
     void RememberCharacter()
     {
         savedJson = toy::kit::character::CharacterJson(character);
-        savedBehavior = character.behavior;
+        savedGraph = character.stateGraph;
         savedRole = character.role;
     }
 
     void UnsavedStatus() const
     {
         if (!skin->GetMesh() || savedJson == toy::kit::character::CharacterJson(character)) return;
-        const bool structure = savedRole != character.role || !states::SameStructure(savedBehavior, character.behavior);
+        const bool structure = savedRole != character.role || savedGraph != character.stateGraph;
         ImGui::TextColored({1, .8f, .35f, 1}, "%s", savedJson.empty() ? "未保存のキャラクター" :
             structure ? "未保存  行動の構造変更あり" : "未保存  キャラクターの設定値");
-        if (test || playerTest) ImGui::TextWrapped("キャラクターの設定は Stop test 後に Save で保存します。");
     }
 
     void OpenCharacter(const fs::path& file)
@@ -325,7 +301,7 @@ struct CharacterDesigner::Workspace
             throw std::runtime_error("アニメーション付きのモデルを選択してください。");
         auto next = newModel ? CharacterData{} : character;
         next.model = path;
-        if (newModel && project.Paths().Enabled())
+        if (newModel)
         {
             next.role = toy::kit::character::CharacterRole::NPC;
             next.hasCombat = false;
@@ -458,8 +434,7 @@ struct CharacterDesigner::Workspace
             change = true;
         });
         const bool validMarkers = MarkerPanel::Valid(character.markers);
-        const bool missingScript = UsesLua() && !ScriptExists();
-        ImGui::BeginDisabled(!skin->GetMesh() || !validMarkers || missingScript || designer.Dirty());
+        ImGui::BeginDisabled(!skin->GetMesh() || !validMarkers || designer.Dirty());
         ImGui::BeginDisabled(!ValidId(character.id));
         if (toy::editor::FileButton("Save", toy::editor::Action::NextSave)) { saveAs = false; saveId = character.id; ImGui::OpenPopup("Save character"); }
         ImGui::EndDisabled();
@@ -467,8 +442,6 @@ struct CharacterDesigner::Workspace
         ImGui::EndDisabled();
         if (toy::editor::FileButton("Refresh")) { error.clear(); Refresh(); }
         if (designer.Dirty()) ImGui::TextWrapped("Behavior Designer で下書きを保存または破棄してください。");
-        if (missingScript)
-            ImGui::TextWrapped("Parameters で Assets/Scripts 内の Lua ファイルを選択または作成してください。");
         if (!validMarkers)
             ImGui::TextColored({1, .55f, .3f, 1}, "Markers の ID（空欄・重複）と座標を確認してください。");
         if (change)
@@ -584,7 +557,6 @@ struct CharacterDesigner::Workspace
         ImGui::InputText("Name", &c.name);
         ImGui::SetItemTooltip("ネームボードに表示する名前です。");
         using namespace toy::kit::character;
-        ImGui::BeginDisabled(c.behavior.machine.has_value());
         if (ImGui::BeginCombo("Role", RoleNames[static_cast<int>(c.role)]))
         {
             for (auto role : {CharacterRole::None, CharacterRole::Player, CharacterRole::NPC, CharacterRole::Enemy, CharacterRole::Companion})
@@ -596,18 +568,13 @@ struct CharacterDesigner::Workspace
                 if (role == CharacterRole::Companion)
                 {
                     c.hasCombat = true;
-                    c.behavior.standard = {Routine::Idle, CombatTrigger::OnSight};
                 }
                 clip = IdleClip();
                 skin->Animation()->Play(clip);
-                if (role != CharacterRole::NPC && (c.behavior.standard.routine == Routine::Chase ||
-                                                   c.behavior.standard.routine == Routine::Lua))
-                    c.behavior.standard.routine = Routine::Idle;
             }
             ImGui::EndCombo();
         }
-        ImGui::EndDisabled();
-        ImGui::BeginDisabled(c.role == CharacterRole::Companion || (c.role == CharacterRole::Enemy && (c.behavior.machine || !c.stateGraph.empty())));
+        ImGui::BeginDisabled(c.role == CharacterRole::Companion || c.role == CharacterRole::Enemy);
         ImGui::Checkbox("Combat stats", &c.hasCombat);
         ImGui::EndDisabled();
         ImGui::SetItemTooltip("HP、攻撃力、攻撃判定、戦闘の性格を持たせます。\n戦わない NPC はオフにします。");
@@ -646,354 +613,11 @@ struct CharacterDesigner::Workspace
         ImGui::SetItemTooltip("オンにすると、近距離でも壁や地面に遮られた相手を検知しません。\nガイドは遮蔽物を考慮しません。");
     }
 
-    bool UsesLua() const
-    {
-        using namespace toy::kit::character;
-        return !character.behavior.machine && character.role == CharacterRole::NPC && character.behavior.standard.routine == Routine::Lua;
-    }
-
-    bool ScriptExists() const { return ScriptExists(character.behavior.script); }
-
-    bool ScriptExists(const std::string& script) const
-    {
-        std::error_code ec;
-        return fs::is_regular_file(toy::kit::character::NPCScriptPath(project.game / "Assets",
-                                                                    script), ec);
-    }
-
-    void ScriptReference()
-    {
-        using Registry = toy::kit::LuaAPIRegistry;
-        if (ImGui::SmallButton("API Reference")) ImGui::OpenPopup("Lua API");
-        ImGui::SetNextWindowSize({std::min(610.f, ImGui::GetIO().DisplaySize.x * .85f),
-                                  std::min(500.f, ImGui::GetIO().DisplaySize.y * .75f)}, ImGuiCond_Appearing);
-        if (!ImGui::BeginPopup("Lua API")) return;
-        const auto gameName = Utf8(project.game.filename());
-        const auto& gameAPI = Registry::Published(gameName);
-        const auto& standard = toy::kit::LuaBehavior::StandardAPI().Entries();
-        auto draw = [](const Registry::Info& info) {
-            if (!ImGui::TreeNode(info.signature.c_str())) return;
-            ImGui::TextWrapped("%s", info.description.c_str());
-            if (info.legacySelf) ImGui::TextDisabled("Alias   self:%s", info.name.c_str());
-            if (!info.event.empty()) ImGui::TextDisabled("Context   %s", info.event.c_str());
-            if (!info.example.empty())
-            {
-                ImGui::TextWrapped("%s", info.example.c_str());
-                if (ImGui::SmallButton("Copy example")) ImGui::SetClipboardText(info.example.c_str());
-            }
-            ImGui::TreePop();
-        };
-        using Scope = Registry::Scope;
-        using Kind = Registry::Kind;
-        auto parameters = [&] {
-            ImGui::SeparatorText("Parameters");
-            Registry params;
-            for (const auto& [key, value] : ScriptDefaults(scriptSource)) params.Parameter(key, value);
-            if (params.Entries().empty()) ImGui::TextDisabled("parameters = { speed = 2 }");
-            for (const auto& info : params.Entries()) draw(info);
-        };
-        if (ImGui::BeginTabBar("Scope"))
-        {
-            auto npc = [&] {
-                if (!ImGui::BeginTabItem("NPC")) return;
-                ImGui::TextWrapped("onStart または onUpdate を定義します。ステートでは onEnter だけでも開始できます。");
-                for (const auto& info : standard)
-                    if (info.AvailableIn(Scope::NPC)) draw(info);
-                parameters();
-                ImGui::EndTabItem();
-            };
-            auto player = [&] {
-                if (!ImGui::BeginTabItem("Player Input")) return;
-                ImGui::TextWrapped("現在のステートの onInput(self) で入力を読み、操作名を返します。nil なら要求なし。");
-                ImGui::SeparatorText("onInput");
-                for (const auto& info : standard)
-                    if (info.AvailableIn(Scope::Player) && info.scope != Scope::Common) draw(info);
-                ImGui::SeparatorText("Return values");
-                bool found = false;
-                for (const auto& info : gameAPI)
-                    if (info.AvailableIn(Scope::Player) && info.kind == Kind::Action)
-                    {
-                        draw(info);
-                        found = true;
-                    }
-                if (!found) ImGui::TextDisabled("nil only");
-                ImGui::SeparatorText("Behavior");
-                for (const auto& info : standard)
-                    if (info.scope == Scope::Common) draw(info);
-                parameters();
-                ImGui::EndTabItem();
-            };
-            if (IsPlayer()) player();
-            npc();
-            if (!IsPlayer()) player();
-            if (ImGui::BeginTabItem("Combat / Game"))
-            {
-                ImGui::TextWrapped("ゲーム側のスクリプト用です。各ステートの onInput からは呼べません。");
-                ImGui::SeparatorText(gameName.c_str());
-                if (gameAPI.empty()) ImGui::TextDisabled("No game API registered");
-                for (const auto& info : gameAPI)
-                    if (info.AvailableIn(Scope::Game)) draw(info);
-                ImGui::SeparatorText("Notify");
-                for (const auto& info : gameAPI)
-                    if (info.AvailableIn(Scope::Notify)) draw(info);
-                for (const auto& info : standard)
-                    if (info.AvailableIn(Scope::Notify)) draw(info);
-                ImGui::EndTabItem();
-            }
-            ImGui::EndTabBar();
-        }
-        ImGui::EndPopup();
-    }
-
-    void EditFile(const std::string& path, bool allowMissing)
-    {
-        const bool missing = allowMissing && !ScriptExists(path);
-        auto text = missing ? std::string{} : ReadScript(project.game / "Assets", path);
-        scriptSource = scriptOriginal = std::move(text);
-        editingFile = path;
-        missingModule = missing;
-        creatingScript = false;
-        luaEditor.Open(scriptSource);
-        scriptError.clear();
-    }
-
-    PreviewPlayback* Playback() const
-    {
-        if (playerTest) return playerTest.get();
-        return test.get();
-    }
-
-    void ScriptUsers(const std::string& path)
-    {
-        if (auto* preview = Playback())
-        {
-            const auto files = preview->Files();
-            const auto it = files.find(path);
-            if (it == files.end()) return;
-            std::string users;
-            for (const auto& [id, use] : it->second)
-            {
-                if (!users.empty()) users += " / ";
-                users += id;
-                if (!use.entry) users += " (require)";
-                if (use.loaded) users += " v" + std::to_string(use.lua->Preview()->revision);
-                if (use.lua->ReloadPending()) users += " (次の入場時)";
-            }
-            ImGui::TextWrapped("このテストでの保存の影響先  %s", users.c_str());
-            for (const auto& [id, use] : it->second)
-            {
-                const auto* source = use.LoadedSource();
-                if (!source || *source == scriptOriginal) continue;
-                ImGui::PushID(id.c_str());
-                ImGui::BeginDisabled(scriptSource != scriptOriginal);
-                if (ImGui::SmallButton("実行版をエディタに戻す"))
-                {
-                    scriptSource = *source;
-                    luaEditor.Open(scriptSource);
-                    scriptError.clear();
-                }
-                ImGui::EndDisabled();
-                ImGui::SameLine();
-                ImGui::Text("%s  v%u", id.c_str(), use.lua->Preview()->revision);
-                ImGui::PopID();
-            }
-        }
-        else if (const auto& machine = character.behavior.machine)
-        {
-            std::string users;
-            for (const auto& state : machine->states)
-                if (state.script == path) users += state.id + "  ";
-            if (!users.empty()) ImGui::TextWrapped("このファイルを使う状態  %s", users.c_str());
-        }
-    }
-
-    void ScriptFiles(const std::string& root)
-    {
-        auto* preview = Playback();
-        if (!preview) return;
-        const auto files = preview->Files();
-        const auto entry = files.find(root);
-        if (entry == files.end()) return;
-        const auto dirty = scriptOriginal != scriptSource;
-        ImGui::BeginDisabled(dirty);
-        if (ImGui::BeginCombo("Script / require", editingFile.c_str()))
-        {
-            for (const auto& [path, users] : files)
-            {
-                if (std::ranges::none_of(entry->second, [&](const auto& user) {
-                    return user.second.entry && users.contains(user.first);
-                })) continue;
-                if (ImGui::Selectable(path.c_str(), path == editingFile))
-                {
-                    try { EditFile(path, path != root); }
-                    catch (const std::exception& e) { scriptError = e.what(); }
-                }
-            }
-            ImGui::EndCombo();
-        }
-        ImGui::EndDisabled();
-        if (dirty) ImGui::SetItemTooltip("保存または破棄してから切り替えます。");
-    }
-
-    bool ScriptControls()
-    {
-        if (!UsesLua()) return false;
-        return ScriptControls(character.behavior.script, character.behavior.scriptParameters);
-    }
-
-    bool ScriptControls(std::string& script, toy::kit::character::BehaviorArgs& values, bool* saved = nullptr)
-    {
-        const auto previous = script;
-        const auto assets = project.game / "Assets";
-        bool changed = false;
-        if (saved) ImGui::TextWrapped("%s", script.c_str());
-        if (!saved && ImGui::BeginCombo("Script", script.empty() ? "Select..." : script.c_str()))
-        {
-            if (ImGui::IsWindowAppearing()) scripts = ListScripts(assets);
-            if (scripts.empty()) ImGui::TextDisabled("No Lua files in Assets/Scripts");
-            for (const auto& path : scripts)
-            {
-                if (ImGui::Selectable(path.c_str(), path == script))
-                {
-                    script = path;
-                    changed = true;
-                }
-            }
-            ImGui::EndCombo();
-        }
-        if (!saved && ImGui::Button("New Lua..."))
-        {
-            creatingScript = true;
-            missingModule = false;
-            scriptName = ValidId(character.id) ? character.id + "Behavior" : "FollowTarget";
-            scriptError.clear();
-            scriptTemplate = 0;
-            scriptSource = scriptOriginal = IsPlayer() ? PlayerScriptTemplate() : NPCScriptTemplate();
-            luaEditor.Open(scriptSource);
-            ImGui::OpenPopup("Lua script");
-        }
-        if (!saved) ImGui::SameLine();
-        ImGui::BeginDisabled(!ScriptExists(script));
-        if (ImGui::Button("Edit Lua..."))
-        {
-            try
-            {
-                EditFile(script, false);
-                ImGui::OpenPopup("Lua script");
-            }
-            catch (const std::exception& e) { error = e.what(); }
-        }
-        ImGui::EndDisabled();
-        ImGui::SetNextWindowSize({std::min(860.f, ImGui::GetIO().DisplaySize.x * .92f),
-                                  std::min(640.f, ImGui::GetIO().DisplaySize.y * .88f)}, ImGuiCond_Appearing);
-        if (ImGui::BeginPopupModal("Lua script"))
-        {
-            if (creatingScript)
-            {
-                ImGui::InputText("Name", &scriptName);
-                const char* templates[] = {"Follow target", "Look at target", "Empty"};
-                ImGui::BeginDisabled(scriptOriginal != scriptSource || IsPlayer());
-                if (!IsPlayer() && ImGui::Combo("Template", &scriptTemplate, templates, IM_ARRAYSIZE(templates)))
-                {
-                    scriptSource = scriptOriginal = NPCScriptTemplate(static_cast<ScriptTemplate>(scriptTemplate));
-                    luaEditor.Open(scriptSource);
-                }
-                ImGui::EndDisabled();
-            }
-            else ScriptFiles(script);
-            const auto path = creatingScript ? "Scripts/" + scriptName + ".lua" : editingFile;
-            const bool module = !creatingScript && path != script;
-            ScriptReference();
-            ImGui::SameLine();
-            ImGui::TextWrapped("Assets/%s%s", path.c_str(), creatingScript || missingModule || scriptSource != scriptOriginal ? "  * 未保存" : "");
-            if (!creatingScript) ScriptUsers(path);
-            if (missingModule) ImGui::TextWrapped("見つからなかったモジュールです。保存すると新規作成します。");
-            const bool valid = !creatingScript || ValidId(scriptName);
-            if (!valid) ImGui::TextWrapped("名前は英字で始め、半角英数字と単独の _ を使ってください。");
-            if (!scriptError.empty()) ImGui::TextWrapped("%s", scriptError.c_str());
-            luaEditor.Draw(scriptSource, std::max(80.f, ImGui::GetContentRegionAvail().y -
-                ImGui::GetFrameHeightWithSpacing() - 2 * ImGui::GetTextLineHeightWithSpacing()));
-            ImGui::TextDisabled("Save Lua はファイルに直接書き込みます。キャラクター設定の保存は別です。");
-            ImGui::BeginDisabled(!valid);
-            const bool saveKey = ImGui::Shortcut(ImGuiMod_Ctrl | ImGuiKey_S, ImGuiInputFlags_RouteFocused);
-            if (ImGui::Button(creatingScript ? "Create & select" : "Save Lua") || (valid && saveKey))
-            {
-                try
-                {
-                    SaveScript(assets, path, scriptSource, creatingScript || missingModule ? nullptr : &scriptOriginal);
-                    missingModule = false;
-                    if (module)
-                    {
-                        if (auto* preview = Playback()) preview->ReloadFile(path);
-                    }
-                    else
-                    {
-                        script = path;
-                        changed = true;
-                        if (saved) *saved = true;
-                    }
-                    error.clear();
-                    scriptError.clear();
-                    scriptOriginal = scriptSource;
-                    if (creatingScript || !saveKey) ImGui::CloseCurrentPopup();
-                }
-                catch (const std::exception& e) { scriptError = e.what(); }
-            }
-            ImGui::EndDisabled();
-            ImGui::SameLine();
-            if (ImGui::Button(scriptSource != scriptOriginal ? "Discard" : "Close")) ImGui::CloseCurrentPopup();
-            ImGui::SameLine();
-            ImGui::TextDisabled("Ctrl / Cmd + S");
-            ImGui::EndPopup();
-        }
-        if (script != previous) values.clear();
-        const auto file = assets / script;
-        auto& cache = defaultsByScript[file];
-        auto& scriptDefaults = cache.values;
-        if (changed || ImGui::GetTime() >= cache.nextCheck)
-        {
-            cache.nextCheck = ImGui::GetTime() + .5;
-            scriptDefaults.clear();
-            if (ScriptExists(script))
-            {
-                try { scriptDefaults = ScriptDefaults(ReadScript(assets, script)); }
-                catch (const std::exception& e) { error = e.what(); }
-            }
-        }
-        if (!scriptDefaults.empty() || !values.empty())
-        {
-            ImGui::SeparatorText("Lua parameters");
-            for (const auto& [name, initial] : scriptDefaults)
-            {
-                ImGui::PushID(name.c_str());
-                float value = values.contains(name) ? values.at(name) : initial;
-                if (ImGui::InputFloat(name.c_str(), &value, 0, 0, "%.7g") && std::isfinite(value))
-                {
-                    if (value == initial) values.erase(name);
-                    else values[name] = value;
-                    changed = true;
-                }
-                ImGui::SetItemTooltip("Lua の初期値  %g", initial);
-                ImGui::PopID();
-            }
-            for (const auto& [name, value] : values)
-                if (!scriptDefaults.contains(name)) ImGui::TextDisabled("Undeclared  %s = %g", name.c_str(), value);
-            ImGui::BeginDisabled(values.empty());
-            if (ImGui::SmallButton("Reset Lua parameters"))
-            {
-                values.clear();
-                changed = true;
-            }
-            ImGui::EndDisabled();
-        }
-        return changed;
-    }
-
     void StartRuntime(const CharacterData& data, const rt::StateGraph& definition, std::string action = {}, bool actionLab = false)
     {
         try
         {
-            const auto& other = index.characters.empty() ? data : index.characters.begin()->second;
+            const auto other = targetFile.empty() ? data : Read(targetFile);
             app.GetRenderer()->WaitIdle();
             runtimeTest = std::make_unique<RuntimePreview>(app, project, data, definition, other, targetPosition, action, actionLab,
                 behaviorScreen ? &designer.Edits() : nullptr);
@@ -1092,13 +716,6 @@ struct CharacterDesigner::Workspace
             Assignment(registry);
             return;
         }
-        parameters::Draw(character, defaults, [this] {
-            if (character.role != toy::kit::character::CharacterRole::None)
-                statePanel.Draw(character, project.game / "Assets", [this](auto& state) {
-                    ScriptControls(state.script, state.parameters);
-                });
-            ScriptControls();
-        });
     }
 
     void Json() { Source(false); }
@@ -1130,8 +747,7 @@ struct CharacterDesigner::Workspace
     bool CanShowAttack() const
     {
         using namespace toy::kit::character;
-        return character.hasCombat && (!test || character.role == CharacterRole::Companion || (character.role == CharacterRole::Enemy &&
-               (character.behavior.machine || character.behavior.standard.trigger != CombatTrigger::None)));
+        return character.hasCombat;
     }
 
     void GuideControls()
@@ -1150,7 +766,7 @@ struct CharacterDesigner::Workspace
         }
         ImGui::SameLine();
         toggle("Sensor", showSensor, VisionColor);
-        if (!test && !playerTest)
+        if (!runtimeTest)
         {
             ImGui::SameLine();
             if (ImGui::Checkbox("Top view", &top) && top) showSensor = true;
@@ -1165,7 +781,7 @@ struct CharacterDesigner::Workspace
             ImGui::SameLine();
             ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(NearColor), "Near  %.1f", NearRadius(character));
         }
-        if (!test && !playerTest && ImGui::TreeNode("Camera"))
+        if (!runtimeTest && ImGui::TreeNode("Camera"))
         {
             ImGui::BeginDisabled(top);
             ImGui::SliderFloat("Height", &height, -2, 8, "%.1f");
@@ -1261,145 +877,11 @@ struct CharacterDesigner::Workspace
             ImGui::TextWrapped("Jump と Idle が同じです。ジャンプ用のクリップを確認してください。");
     }
 
-    void StartTest()
-    {
-        if (!skin->GetMesh()) return;
-        error.clear();
-        if (UsesLua() && !ScriptExists())
-        {
-            if (test) StopTest();
-            error = "Lua ファイルが見つかりません。Parameters で Script を選択してください。";
-            return;
-        }
-        if (character.role == toy::kit::character::CharacterRole::Companion && !character.companion.IsValid())
-        {
-            error = "Companion: Stop < Follow <= Return < Max にしてください。";
-            return;
-        }
-        CharacterData target;
-        if (!IsPlayer() || playerMode != PlayerTestMode::Free)
-        {
-            try { target = targetFile.empty() ? character : Read(targetFile); }
-            catch (const std::exception& e) { error = e.what(); return; }
-            if (IsPlayer() && playerMode == PlayerTestMode::Enemy &&
-                target.role != toy::kit::character::CharacterRole::Enemy)
-            {
-                error = "テスト相手に Role が Enemy のキャラクターを選んでください。";
-                return;
-            }
-            const auto [meshMount, meshRelative] = app.GetAssetManager()->SplitPath(target.model);
-            const auto mesh = app.GetAssetManager()->GetMesh(meshMount, meshRelative);
-            if (!mesh || !ValidMotions(target, mesh->GetAnimationClips().size()))
-            {
-                error = "テスト相手のモデルまたはモーションを読み込めませんでした。";
-                return;
-            }
-        }
-        app.GetRenderer()->WaitIdle();
-        test.reset();
-        playerTest.reset();
-        try
-        {
-            if (IsPlayer()) playerTest = std::make_unique<PlayerTest>(app, character, playerMode, target);
-            else test = std::make_unique<BehaviorTest>(app, character, targetPosition, target);
-        }
-        catch (const std::exception& e)
-        {
-            error = e.what();
-            skin->SetVisible(true);
-            return;
-        }
-        skin->SetVisible(false);
-    }
-
     void StopTest()
     {
         app.GetRenderer()->WaitIdle();
-        test.reset();
-        playerTest.reset();
         runtimeTest.reset();
         skin->SetVisible(true);
-    }
-
-    void EditStateScripts(auto& preview)
-    {
-        if (auto& machine = character.behavior.machine)
-        {
-            for (auto& state : machine->states)
-            {
-                if (state.behavior != "ToyKit.Lua") continue;
-                ImGui::PushID(state.id.c_str());
-                if (ImGui::CollapsingHeader(("Edit Lua / " + state.id).c_str()))
-                {
-                    for (const auto& other : machine->states)
-                        if (other.id != state.id && other.script == state.script)
-                            ImGui::TextWrapped("同じファイルを使用中  %s", other.id.c_str());
-                    bool saved = false;
-                    if (ScriptControls(state.script, state.parameters, &saved)) preview.ReloadState(state, saved);
-                }
-                ImGui::PopID();
-            }
-        }
-    }
-
-    void TestControls()
-    {
-        if (ImGui::Button("Stop test")) { StopTest(); return; }
-        ImGui::SameLine();
-        if (ImGui::Button("Restart")) { StartTest(); return; }
-        if (!error.empty()) ImGui::TextWrapped("%s", error.c_str());
-        if (playerTest)
-        {
-            playerTest->DrawStatus();
-            EditStateScripts(*playerTest);
-            GuideControls();
-            return;
-        }
-        ImGui::SameLine();
-        ImGui::Checkbox("Top view", &testTop);
-        // 選び直した動き方は、最初の状態から確認できるように生成し直す。
-        const auto previousScript = character.behavior.script;
-        const bool changedRoutine = !character.behavior.machine && parameters::BehaviorControls(character);
-        const bool changedScript = ScriptControls();
-        if (changedRoutine || previousScript != character.behavior.script) StartTest();
-        else if (changedScript) test->ReloadLua(character.behavior.scriptParameters);
-        if (!test) return;
-        test->PlaybackControls();
-        EditStateScripts(*test);
-        ImGui::SeparatorText(character.role == toy::kit::character::CharacterRole::Companion ? "Leader" : "Target");
-        ImGui::BeginDisabled(!test->HasTarget());
-        ImGui::TextWrapped("Top view ではクリックまたはドラッグでプレイヤーを移動できます。ホイールでズームします。");
-        bool moved = ImGui::SliderFloat("Target X", &targetPosition.x, -48, 48, "%.1f", ImGuiSliderFlags_AlwaysClamp);
-        moved |= ImGui::SliderFloat("Target Z", &targetPosition.z, -48, 48, "%.1f", ImGuiSliderFlags_AlwaysClamp);
-        auto place = [&](const char* label, float z)
-        {
-            if (ImGui::Button(label))
-            {
-                targetPosition = test->Body().GetPosition() + test->Body().GetForward() * z;
-                moved = true;
-            }
-        };
-        place("Close", 1);
-        ImGui::SameLine();
-        place("In front", std::min(8.f, character.sight * .7f));
-        ImGui::SameLine();
-        place("Behind", -7);
-        ImGui::SameLine();
-        place("Far", character.sight + 5);
-        if (moved)
-        {
-            test->MoveTarget(targetPosition);
-            targetPosition = test->TargetPosition();
-        }
-        ImGui::EndDisabled();
-        if (testTop)
-            ImGui::SliderFloat("View radius", &testRadius, 5, 70, "%.1f", ImGuiSliderFlags_AlwaysClamp);
-        test->DrawStatus();
-        if (CanShowAttack() && showAttack)
-            ImGui::TextWrapped("円は攻撃開始距離の上限（%.2f）を示します。箱は攻撃の当たり判定で、有効な間は明るくなります。",
-                               character.behavior.personality.attackRange);
-        ImGui::SeparatorText("Guides");
-        GuideControls();
     }
 
     void TestViewport(const ImVec2& size, float width, const Matrix4& projection, auto* preview, const std::string& label)
@@ -1463,9 +945,8 @@ struct CharacterDesigner::Workspace
         if (showBody) guides.Box(ColliderBounds(meshBounds, c.scale, c.body), BodyColor);
         if (showAttack && CanShowAttack())
         {
-            if (test) guides.Range(c.behavior.personality.attackRange);
-            const bool inactive = (test && !test->AttackActive()) ||
-                                  (playerTest && !playerTest->Body().IsAttackColliderActive());
+            if (runtimeTest) guides.Range(c.behavior.personality.attackRange);
+            const bool inactive = runtimeTest && !runtimeTest->Body().IsAttackColliderActive();
             const auto color = inactive ? IM_COL32(255, 112, 86, 100) : AttackColor;
             guides.Box(ColliderBounds(meshBounds, c.scale, c.attack), color);
         }
@@ -1539,12 +1020,6 @@ struct CharacterDesigner::Workspace
                 ImGui::End();
                 return;
             }
-            if (test || playerTest)
-            {
-                TestControls();
-                ImGui::End();
-                return;
-            }
             if (behaviorWindow)
             {
                 ImGui::TextWrapped("対象の変更やキャラクターの保存は Behavior Designer を閉じてから行えます。");
@@ -1576,42 +1051,16 @@ struct CharacterDesigner::Workspace
                 ImGui::BeginDisabled(behaviorScreen || !blocked.empty());
                 if (ImGui::Button("Test Character")) StartRuntime(character, index.definitions.at(character.stateGraph));
                 ImGui::EndDisabled();
-                if (!blocked.empty()) ImGui::TextWrapped("%s", blocked.c_str());
-                for (const auto& issue : index.issues) ImGui::TextWrapped("%s", issue.c_str());
-            }
-            else
-            {
-                if (IsPlayer())
-                {
-                    int mode = static_cast<int>(playerMode);
-                    const char* modes[] = {"Free", "Dummy", "Enemy"};
-                    if (ImGui::Combo("Player test", &mode, modes, IM_ARRAYSIZE(modes)))
-                        playerMode = static_cast<PlayerTestMode>(mode);
-                }
-                ImGui::BeginDisabled(!skin->GetMesh() || !canTest);
-                ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x * .46f);
-                ImGui::BeginDisabled(IsPlayer() && playerMode == PlayerTestMode::Free);
-                const auto targetLabel = targetFile.empty() ? std::string("Current") : Utf8(targetFile.stem());
-                if (ImGui::BeginCombo("テスト相手", targetLabel.c_str()))
+                const auto labelTarget = targetFile.empty() ? std::string("Current") : Utf8(targetFile.stem());
+                if (ImGui::BeginCombo("Test target", labelTarget.c_str()))
                 {
                     if (ImGui::Selectable("Current", targetFile.empty())) targetFile.clear();
                     for (const auto& entry : entries)
                         if (ImGui::Selectable(entry.label.c_str(), entry.file == targetFile)) targetFile = entry.file;
                     ImGui::EndCombo();
                 }
-                ImGui::EndDisabled();
-                ImGui::SameLine();
-                if (ImGui::Button("Test Character"))
-                {
-                    StartTest();
-                    ImGui::EndDisabled();
-                    ImGui::End();
-                    return;
-                }
-                if (ImGui::IsItemHovered())
-                    ImGui::SetTooltip("%s", character.behavior.machine ? "設定した状態と遷移を試します。" :
-                        IsPlayer() ? "ToyKit 標準のプレイヤー操作を試します。" : "Parameters の標準行動を試します。");
-                ImGui::EndDisabled();
+                if (!blocked.empty()) ImGui::TextWrapped("%s", blocked.c_str());
+                for (const auto& issue : index.issues) ImGui::TextWrapped("%s", issue.c_str());
             }
             if (!canTest) ImGui::TextWrapped("動作テストには Character で Role を選んでください。");
             if (!error.empty()) ImGui::TextWrapped("%s", error.c_str());
@@ -1662,22 +1111,6 @@ struct CharacterDesigner::Workspace
         if (runtimeTest)
         {
             TestViewport(size, width, projection, runtimeTest.get(), runtimeTest->Machine().Current());
-            return;
-        }
-        if (playerTest)
-        {
-            // カメラのビューは Character 側で更新する。編集用の視点で上書きしない。
-            const auto view = app.GetRenderer()->GetViewMatrix();
-            Guides world{view, projection, size, ImGui::GetWindowDrawList()};
-            if (showGrid) world.Grid(48);
-            if (showAxes) world.Axes();
-            Guides local{playerTest->Body().GetWorldTransform() * view, projection, size, world.draw};
-            DrawGuides(local, false);
-            return;
-        }
-        if (test)
-        {
-            TestViewport(size, width, projection, test.get(), test->States() ? std::string(test->States()->Current()) : test->StateName());
             return;
         }
         Matrix4 view;
@@ -1798,17 +1231,14 @@ void CharacterDesigner::InitGame()
 toy::SimulationMode CharacterDesigner::GetSimulationMode() const
 {
     if (mWorkspace && mWorkspace->runtimeTest) return mWorkspace->runtimeTest->Mode();
-    if (mWorkspace && mWorkspace->playerTest) return mWorkspace->playerTest->Mode();
-    if (mWorkspace && mWorkspace->test) return mWorkspace->test->Mode();
     return toy::SimulationMode::Running;
 }
 
 void CharacterDesigner::ProcessInput(const toy::InputState& input)
 {
-    if (!mWorkspace || (!mWorkspace->playerTest && !mWorkspace->runtimeTest)) return;
+    if (!mWorkspace || !mWorkspace->runtimeTest) return;
     if (SDL_GetKeyboardFocus() != GetSDLWindow() || toy::ImGuiSystem::Get(*this)->WantsKeyboard()) return;
     if (mWorkspace->runtimeTest) mWorkspace->runtimeTest->ProcessInput(input);
-    else mWorkspace->playerTest->ProcessInput(input);
 }
 
 void CharacterDesigner::UpdateGame(float deltaTime)
@@ -1833,10 +1263,8 @@ void CharacterDesigner::UpdateGame(float deltaTime)
         Open(game);
     }
     if (!mWorkspace) return;
-    mWorkspace->appearance.Update(mWorkspace->character, !mWorkspace->test && !mWorkspace->playerTest && !mWorkspace->runtimeTest && mWorkspace->skin->GetMesh());
+    mWorkspace->appearance.Update(mWorkspace->character, !mWorkspace->runtimeTest && mWorkspace->skin->GetMesh());
     if (mWorkspace->runtimeTest) mWorkspace->runtimeTest->Update(deltaTime);
-    if (mWorkspace->test) mWorkspace->test->Update(deltaTime);
-    if (mWorkspace->playerTest) mWorkspace->playerTest->Update(deltaTime);
 }
 
 void CharacterDesigner::ShutdownGame()

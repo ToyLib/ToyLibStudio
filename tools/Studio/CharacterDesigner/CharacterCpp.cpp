@@ -39,17 +39,6 @@ std::string Literal(float value)
     return text + (text.find_first_of(".eE") == std::string::npos ? ".0f" : "f");
 }
 
-std::string Literal(const toy::kit::character::BehaviorArgs& args)
-{
-    std::string result = "{";
-    for (const auto& [key, value] : args)
-    {
-        if (result.size() > 1) result += ", ";
-        result += "{" + Literal(key) + ", " + Literal(value) + "}";
-    }
-    return result + "}";
-}
-
 std::string Literal(const std::array<float, 3>& v)
 {
     return "{" + Literal(v[0]) + ", " + Literal(v[1]) + ", " + Literal(v[2]) + "}";
@@ -144,40 +133,6 @@ std::string CharacterCpp(const CharacterData& c, bool includeDefaults)
         assign("behavior.targeting.switchCooldownSec", t.switchCooldownSec, defaults.behavior.targeting.switchCooldownSec);
     }
 
-    if (const auto& machine = c.behavior.machine)
-    {
-        code += "c.behavior.machine.emplace();\n";
-        code += "c.behavior.machine->initial = " + Literal(machine->initial) + ";\n";
-        for (const auto& state : machine->states)
-            code += "c.behavior.machine->states.push_back({" + Literal(state.id) + ", " + Literal(state.behavior) +
-                    ", " + Literal(state.script) + ", " + Literal(state.parameters) + "});\n";
-        for (const auto& rule : machine->transitions)
-            code += "c.behavior.machine->transitions.push_back({" + Literal(rule.from) + ", " + Literal(rule.to) +
-                    ", " + Literal(rule.condition) + ", " + Literal(rule.args) + "});\n";
-    }
-    else
-    {
-        const auto& ai = c.behavior.standard;
-        if (includeDefaults || c.role == CharacterRole::Enemy || c.role == CharacterRole::NPC ||
-            ai.routine != Routine::Idle || ai.trigger != CombatTrigger::None)
-        {
-            code += std::string("c.behavior.standard.routine = toy::kit::character::Routine::") +
-                    RoutineNames[static_cast<int>(ai.routine)] + ";\n";
-            if (includeDefaults || c.role == CharacterRole::Enemy || ai.trigger != CombatTrigger::None)
-                code += std::string("c.behavior.standard.trigger = toy::kit::character::CombatTrigger::") +
-                        TriggerNames[static_cast<int>(ai.trigger)] + ";\n";
-        }
-        if (ai.routine == Routine::Lua)
-        {
-            assign("behavior.script", c.behavior.script, defaults.behavior.script);
-            for (const auto& [key, value] : c.behavior.scriptParameters)
-                code += "c.behavior.scriptParameters[" + Literal(key) + "] = " + Literal(value) + ";\n";
-        }
-    }
-    assign("behavior.wanderRadius", c.behavior.wanderRadius, defaults.behavior.wanderRadius);
-    if (c.role == CharacterRole::NPC)
-        for (const auto& p : ChaseParameters)
-            assign(std::string("behavior.chase.") + p.key, c.behavior.chase.*p.member, defaults.behavior.chase.*p.member);
     for (const auto& p : FleeParameters)
         assign(std::string("behavior.flee.") + p.key, c.behavior.flee.*p.member, defaults.behavior.flee.*p.member);
     for (const auto& p : MotionBindings)

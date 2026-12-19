@@ -6,7 +6,6 @@
 #include "TestSupport.h"
 #include "ToyKit.h"
 #include "KitScene/SceneAudio.h"
-#include "KitScript/LuaBehavior.h"
 #include "KitCharacter/CharacterFactory.h"
 #include "KitCharacter/NPCRegistry.h"
 #include "KitCharacter/Behavior/CombatBehavior.h"
@@ -21,7 +20,6 @@
 #include "Render/RenderBackendState.h"
 #include "../../ToyLib/src/Render/FrameQueueBuilder.h"
 #include "../../ToyKit/src/KitEditor/Layout/StagePanel.h"
-#include "../../tools/Studio/CharacterDesigner/BehaviorTest.h"
 #include "../../tools/Studio/CharacterDesigner/RuntimePreview.h"
 #include <imgui.h>
 #include "../../Game/OniTaiji/Scenes/FieldSceneBase.h"
@@ -474,146 +472,6 @@ void CheckRuntimeNPC(toy::Application& app)
     CHECK(guide.Machine().Current() == "Roam" && guide.Machine().Elapsed() == .1f);
     guide.Update(.1f);
     CHECK(waypoint == 2);
-}
-
-void CheckLuaNPC(toy::Application& app)
-{
-    using namespace toy::kit::character;
-    auto npc = ReadCharacter("Game/OniTaiji/Studio/Characters/Master.json");
-    auto target = CreateNPC(npc, Routine::Idle, &app, Vector3(0, 0, 10), nullptr);
-    npc.stateGraph.clear(); // Explicit legacy LuaBehavior fixture.
-    npc.behavior.standard.routine = Routine::Lua;
-    npc.behavior.script = "Scripts/ShyNPC.lua";
-    auto agent = CreateNPC(ParseCharacter(CharacterJson(npc)), &app, Vector3::Zero, &target->GetBody());
-    auto* script = dynamic_cast<LuaBehavior*>(agent->GetBehavior());
-    CHECK(script && script->IsReady() && !script->PreviewLog());
-    auto preview = CreateNPC(npc, Routine::Lua, &app, Vector3::Zero, &target->GetBody(), true);
-    auto* debug = dynamic_cast<LuaBehavior*>(preview->GetBehavior());
-    CHECK(debug && debug->PreviewLog());
-    preview->Update(0.5f);
-    CHECK(!debug->PreviewLog()->Lines().empty());
-    CHECK(debug->PreviewLog()->Lines().back().find("Following") != std::string::npos);
-    CHECK(debug->ReloadNPC());
-    CHECK(std::abs(preview->GetBody().GetPosition().z - 1) < 0.001f);
-    agent->Update(0.5f);
-    CHECK(std::abs(agent->GetBody().GetPosition().z - 1) < 0.001f);
-    target->GetBody().SetPosition(Vector3(0, 0, 2));
-    preview->Update(0.5f);
-    CHECK(debug->PreviewLog()->Lines().back().find("Backing away") != std::string::npos);
-    CHECK(debug->MoveSpeed() == -3);
-    debug->SetParameters({{"escapeSpeed", 1.f}});
-    CHECK(debug->ReloadNPC());
-    preview->Update(0.1f);
-    CHECK(debug->MoveSpeed() == -1);
-    agent->Update(0.5f);
-    CHECK(std::abs(agent->GetBody().GetPosition().z + 0.5f) < 0.001f);
-    // v10 の JSON を経由し、ゲームと同じ factory で C++ と Lua を往復する。
-    npc.behavior = {};
-    npc.behavior.machine = StateMachineData{
-        "Roam",
-        {{"Roam", "ToyKit.Wander", {}, {{"radius", 4}}},
-         {"Watch", "ToyKit.Lua", "Scripts/Watch.lua", {{"noticeDistance", 8}}}},
-        {{"Roam", "Watch", "ToyKit.TargetWithin", {{"distance", 6}}},
-         {"Watch", "Roam", "ToyKit.TargetBeyond", {{"distance", 8}}},
-         {"Watch", "Roam", "ToyKit.NoTarget", {}}}
-    };
-    auto mixed = CreateNPC(ParseCharacter(CharacterJson(npc)), &app, Vector3::Zero, &target->GetBody());
-    CHECK(mixed && mixed->States()->Current() == "Roam");
-    character_designer::BehaviorTest designer(app, npc, Vector3(0, 0, 10), npc);
-    auto& states = *designer.States();
-    CHECK(states.Current() == "Roam" && !states.FindBehavior("Missing"));
-    auto compare = [&] {
-        const auto& game = *mixed->States();
-        CHECK(states.Current() == game.Current() && states.Pending() == game.Pending());
-        CHECK(states.Elapsed() == game.Elapsed() && states.History().size() == game.History().size());
-        for (size_t i = 0; i < states.History().size(); ++i)
-        {
-            const auto& a = states.History()[i];
-            const auto& b = game.History()[i];
-            CHECK(a.from == b.from && a.to == b.to && a.reason == b.reason && a.elapsed == b.elapsed);
-        }
-    };
-    auto tick = [&] {
-        mixed->Update(.016f);
-        designer.Update(.016f);
-        compare();
-    };
-    auto step = [&](float distance) {
-        target->GetBody().SetPosition(Vector3(0, 0, distance));
-        designer.MoveTarget(Vector3(0, 0, distance));
-        tick();
-        tick();
-    };
-    step(6);
-    auto* watch = dynamic_cast<LuaBehavior*>(mixed->GetBehavior());
-    CHECK(watch && watch->IsReady());
-    step(7);
-    CHECK(mixed->States()->Current() == "Watch");
-    step(9);
-    CHECK(mixed->States()->Current() == "Roam");
-    step(5);
-    CHECK(mixed->GetBehavior() == watch);
-    const auto fields = watch->InspectSelf();
-    CHECK(std::ranges::find(fields, std::pair<std::string, std::string>{"visits", "2"}) != fields.end());
-    target.reset();
-    designer.SetTargetPresent(false);
-    CHECK(!designer.HasTarget());
-    tick();
-    tick();
-    CHECK(mixed->States()->Current() == "Roam");
-    mixed->Stop();
-
-    designer.SetTargetPresent(true);
-    designer.SetPaused(true);
-    const auto elapsed = states.Elapsed();
-    CHECK(states.ForceState("Watch"));
-    designer.Update(1);
-    CHECK(states.Elapsed() == elapsed && states.Current() == "Roam" && states.Pending() == "Watch");
-    designer.Step();
-    designer.Update(1);
-    CHECK(states.Current() == "Watch" && states.History().back().reason == "Force");
-    CHECK(std::abs(states.Elapsed() - 1.f / 60) < .0001f);
-    auto changed = npc.behavior.machine->states.back();
-    changed.parameters["noticeDistance"] = 1;
-    designer.ReloadState(changed, false);
-    const auto time = states.Elapsed();
-    designer.Update(1);
-    CHECK(states.Elapsed() == time);
-    designer.Step();
-    designer.Update(1);
-    auto* live = dynamic_cast<LuaBehavior*>(states.Behavior());
-    CHECK(live && live->PreviewLog());
-    const auto after = live->InspectSelf();
-    CHECK(std::ranges::find(after, std::pair<std::string, std::string>{"state", "Waiting"}) != after.end());
-
-    // 同じファイルでもパラメータと self は状態ごと。非アクティブな側の再初期化は次の入場時。
-    npc.behavior.machine->states.push_back({"Near", "ToyKit.Lua", changed.script, changed.parameters});
-    character_designer::BehaviorTest shared(app, npc, Vector3(0, 0, 5), npc);
-    auto enter = [&](const char* id) {
-        CHECK(shared.States()->ForceState(id));
-        shared.Update(.016f);
-        CHECK(shared.States()->Current() == id);
-        return dynamic_cast<LuaBehavior*>(shared.States()->Behavior());
-    };
-    auto draw = [&] {
-        shared.PlaybackControls();
-        shared.DrawStatus();
-    };
-    DrawPreview(draw);
-    auto* near = enter("Near");
-    auto* far = enter("Watch");
-    CHECK(near && far && near != far);
-    DrawPreview(draw);
-    auto has = [](LuaBehavior& script, std::string key, std::string value) {
-        const auto fields = script.InspectSelf();
-        return std::ranges::find(fields, std::pair(key, value)) != fields.end();
-    };
-    CHECK(has(*near, "state", "Away") && has(*far, "state", "Watching"));
-    shared.ReloadState(npc.behavior.machine->states[1], true);
-    CHECK(has(*near, "state", "Away"));
-    CHECK(enter("Near") == near && has(*near, "visits", "1") && has(*near, "state", "Waiting"));
-    agent->Update(0.5f);
-    CHECK(script->IsReady() && std::abs(agent->GetBody().GetPosition().z + 0.5f) < 0.001f);
 }
 
 void CheckSkyAndWeather(toy::Application& app)
@@ -1388,7 +1246,6 @@ struct SmokeApp : toy::Application
         GetActorManager()->Finalize();
         CheckRuntimeNPC(*this);
         GetActorManager()->Finalize();
-        CheckLuaNPC(*this);
         GetActorManager()->Finalize();
         CheckSkyAndWeather(*this);
         CheckFootPlane(*this);
