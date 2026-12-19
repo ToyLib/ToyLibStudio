@@ -1,14 +1,16 @@
 {
-  "nameBoard": {"maxDistance": 0, "fadeDistance": 0},
+  "background2D": {
+    "enabled": false,
+    "fit": "Cover",
+    "texture": ""
+  },
+  "nameBoard": {
+    "fadeDistance": 0.0,
+    "maxDistance": 0.0
+  },
   "postEffect": {
     "stage0": {
-      "animation": {
-        "duration": 1.0,
-        "end": 0.0,
-        "loop": false,
-        "pingPong": false,
-        "start": 1.0
-      },
+      "intensity": 1.0,
       "type": "CRT"
     },
     "stage1": {
@@ -19,11 +21,18 @@
         "pingPong": false,
         "start": 1.0
       },
-      "type": "None"
+      "type": "Noisy"
     }
   },
-  "background2D": {"enabled": false, "texture": "", "fit": "Cover"},
   "staticObjects": [
-    { "type": "Object/Logo", "position": [0, 0, 0], "yaw": 0 }
+    {
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "type": "Object/Logo",
+      "yaw": 0
+    }
   ]
 }
