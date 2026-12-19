@@ -1,62 +1,12 @@
-# Lua で OniTaiji の操作を変える
+# Lua で OniTaiji の戦闘を調整する
 
-NPC にスクリプトを設定する場合は [Character Designer の Lua 手順](designers/character.md#lua-で-npc-を動かす) から始めてください。
+Toby の Field と Battle は C++ で入力を読み、登録された Action を要求します。[操作と実装の対応](../examples/onitaiji-player.md)を参照してください。NPC は [Character Designer の Lua 手順](designers/character.md#lua-で-npc-を動かす)を参照してください。
 
-[PlayerInput.lua](../../Game/OniTaiji/Assets/Scripts/PlayerInput.lua) を開き、関数 `attack` の中で B と Y が返す技名を入れ替えてみましょう。
-
-```lua
-local function attack(self)
-    if self:pressed("X") then return "heal" end
-    if self:pressed("B") then return "fire" end
-    if self:pressed("Y") then return "slash" end
-end
-```
-
-保存して OniTaiji を起動し、敵をロックして L2+B で火球、L2+Y で剣を試します。
-L2+X は回復、B 単独はロック解除です。複数のボタンを同時に押すと先に書いた条件が優先されます。
-技の設定や使用条件は[PlayerCombat.lua](../../Game/OniTaiji/Assets/Scripts/PlayerCombat.lua) の `skills` と `onAttack` で変更できます。
-
-Toby の Field では C++ が入力を処理します。ロックオン後に Battle に入ると、[PlayerBattle.lua](../../Game/OniTaiji/Assets/Scripts/PlayerBattle.lua) が PlayerInput.lua を使います。上の変更は Battle で確認してください。常駐する Player.lua は個体生成時に読み込みます。ビルド先のコピーを使う場合は
-`Game/OniTaiji/Assets/Scripts/` 以下の Lua ファイル一式 をそちらにも反映してください。
-読み込みや実行に失敗するとログにエラーが出て、元の操作に戻ります。
-`onInput` が何も返さない場合は技を要求しません。未定義の場合は元の操作を使います。
+[PlayerCombat.lua](../../Game/OniTaiji/Assets/Scripts/PlayerCombat.lua) の `skills` と `onAttack` で技の設定や使用条件を変更できます。ビルド先のコピーを使う場合は変更を反映し、プレイヤーを再生成してください。
 
 ## 登録した API を調べる
 
-Character Designer の **New Lua...** または **Edit Lua...** で **API Reference** を開く。
-項目を展開すると引数、使うタイミング、説明が読める。**Copy example** で例をコピーできる。
-
-| タブ | 利用する場所 | 主な項目 |
-| --- | --- | --- |
-| NPC | NPC の単一行動・ステート | 対象との距離、移動、idleClip、walkClip、数値パラメータ |
-| Player Input | Player の現在のステート | onInput の入力関数、ボタン、モーション、Return values、共通の行動と数値パラメータ |
-| Combat / Game | ゲームが別に読み込むスクリプト | ゲーム側の問い合わせと、Notify で発火する戦闘通知・演出 |
-
-### Toby の Battle で火球を要求する
-
-OniTaiji の Toby で Battle の Lua を開き、**Player Input → Return values** で `return "fire"` を確認する。
-次は入力部分だけの例。既存の移動や対象選択も使う場合は、元の入力処理を残して条件を追加する。
-
-```lua
-function onInput(self)
-    if self:isMovable() and not self:isHitStopping()
-        and self:down("L2") and self:pressed("Y") then
-        return "fire"
-    end
-end
-```
-
-OniTaiji の操作名は `slash`、`fire`、`heal`、`release`（ロック解除）。ゲーム側が対象、MP、待ち時間を確認する。
-火球の生成は常駐する Player.lua の `onFire` 通知から `self.game:fireBall(25, 6)` を呼ぶ。
-Battle の Lua にはこの関数は公開されない。
-
-未登録の操作名を返すと、例えば `PlayerBattle.lua [Battle] onInput: unknown action 'fier'` と表示される。
-そのスクリプトを停止し、OniTaiji では既定操作に戻る。登録のないゲームではステートの onInput は nil を返すか、戻り値を省略する。
-
-### C++ で操作名と通知を登録する
-
-- `api.Action("fire", "火球。対象が必要")` で onInput の戻り値を登録する。ゲーム起動時に Publish した一覧をステートの検証と表示で共有する。技の処理はゲーム側で実装する。OniTaiji では [InputCommands](../../Game/OniTaiji/Actors/PlayerScript.h) を登録と入力の解釈に使う。
-- 通知専用の関数やイベントには Add や Event の末尾に `toy::kit::LuaAPIRegistry::Callback::Notify` を渡す。Add でイベント名も指定すると、その通知中だけ呼べる。指定例は同ファイルの fireBall と onFire を参照。
+Behavior から使える Action は [生成済み API](../../Game/OniTaiji/Studio/Generated/BehaviorAPI.lua) にあります。戦闘通知の関数は [PlayerAPI](../../Game/OniTaiji/Actors/PlayerScript.h) が登録します。通知専用の関数やイベントには Add や Event の末尾に `toy::kit::LuaAPIRegistry::Callback::Notify` を渡します。例えば fireBall は onFire の通知中だけ呼べます。
 
 ### C++ からゲームの関数を公開する
 
@@ -115,8 +65,8 @@ return status == toy::kit::LuaBehavior::CallStatus::Success ? amount : fallback;
 
 ## ファイルを分ける
 
-[Player.lua](../../Game/OniTaiji/Assets/Scripts/Player.lua) で入力、戦闘、[演出](../../Game/OniTaiji/Assets/Scripts/PlayerEffects.lua) を読み込みます。
-例えば `local input = require("PlayerInput")` は同じフォルダの `PlayerInput.lua` が返したテーブルを取得します。
+[Player.lua](../../Game/OniTaiji/Assets/Scripts/Player.lua) で戦闘と[演出](../../Game/OniTaiji/Assets/Scripts/PlayerEffects.lua) を読み込みます。
+例えば `local combat = require("PlayerCombat")` は同じフォルダの `PlayerCombat.lua` が返したテーブルを取得します。
 名前は半角英数字とアンダースコアのみで、拡張子やパスは書きません。
 同じ Lua 環境では一度だけ実行され、プレイヤーを生成し直すと読み直します。文字列から実行する場合は使えません。
 
@@ -133,27 +83,6 @@ end
 
 どちらも正の数を指定します。省略時の既定値は最大 MP が 100、速度が 1.5 です。
 キャラクターの物理移動、ロック対象の検索、HP・MP の保持、衝突判定、描画と音声再生は C++ 側で処理します。
-
-## プレイヤーの操作を変える
-
-OniTaiji では `onInput` が A でジャンプ、L1/R1 で対象の切り替えを指示します。
-例えば `move` の `self:pressed("A")` を `self:pressed("R2")` に変えると、ジャンプの割り当てを変更できます。
-
-以下は C++ 側で `LuaBehavior::ReadPlayerInput` を使う場合の `onInput` 専用 API です。
-
-| API | 内容 |
-|---|---|
-| `isMovable()` / `isHitStopping()` | 移動可能か、ヒットストップ中か |
-| `isMoving()` / `isAirborne()` | 移動中か、上下方向の速度がゼロ以外か |
-| `isTargetLocked()` | 入力開始時に対象をロックしているか |
-| `jump()` | ジャンプと単発モーションを予約 |
-| `playMotion("run")` | PlayerMotions のキーでクリップを指定。移動には idle、run、jump、lockOnMove を使用 |
-| `tryLockOnTarget()` | ロックを予約。成功判定は次の入力時に確認 |
-| `selectPrevTarget()` / `selectNextTarget()` | 前後の対象に切り替え |
-| `releaseTarget()` | ロック解除。ヒットストップ中も使用可能 |
-
-状態は入力開始時の値です。成功時にジャンプ、モーション、ロック、前後の対象変更、解除の順に反映し、
-同じ操作を複数回指示しても実行は一度です。エラー時はこの表の予約を破棄します。
 
 ## 技と自然回復を調整する
 

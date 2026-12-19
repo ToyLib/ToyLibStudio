@@ -47,7 +47,7 @@ Scene
 1. [Toby.json](../../Game/OniTaiji/Studio/Characters/Toby.json) を読み、ゲームと Role に対応する [CharacterStateRegistry](../../ToyKit/include/KitCharacter/NPCRegistry.h) で行動・条件の ID を解決する。AgentStateBuilder は組み立て時に使う。個体初期化後に Field に入る。
 2. 通常の入力は現在の状態だけが受け取る。Field で対象をロックすると、更新の末尾に Battle が予約される。次の更新開始時に条件を再確認し、解除済みなら予約を取り消す。
 3. 遷移先の準備に成功したら Field の OnExit、Battle の初回だけ OnStart、毎回 OnEnter、OnUpdate の順に呼ぶ。切替前の入力は再送しない。状態の更新後、Agent が常駐処理を一度だけ進める。
-4. Battle の [PlayerBattle.lua](../../Game/OniTaiji/Assets/Scripts/PlayerBattle.lua) は入力から技名を返す。[PlayerCombat](../../Game/OniTaiji/Actors/OnitaijiPlayer.cpp) が残量と待ち時間を検査し、発動通知に合わせて実行する。常駐する Player.lua と状態の Lua は別の実行環境。
+4. Battle の 旧 `PlayerBattle.lua` は入力から技名を返す。[PlayerCombat](../../Game/OniTaiji/Actors/OnitaijiPlayer.cpp) が残量と待ち時間を検査し、発動通知に合わせて実行する。常駐する Player.lua と状態の Lua は別の実行環境。
 5. 通常の優先順は必須条件 → 強制切替 → 全状態共通条件 → 明示要求 → 状態別条件。Toby は死亡が最優先。会話開始時は決定入力を消費し、入退場だけを即時適用する。会話終了時は直前の状態に戻り、死亡していれば Dead を優先する。
 
 ## Phase 1〜8 で得たもの
@@ -224,6 +224,10 @@ Character Designer 内で Behavior Designer に切り替える。ゲーム選択
 | 14.1 NPC | Noriko などの待機、巡回、注視、会話を移す | 会話終了後に巡回先を維持し、割り込み中の死亡で復帰しない |
 | 14.2 Enemy / Companion | Cactoro、Ninja と残る定義を移す。標的とリーダーを分離し、Lua の見張り・合流後の待機を試す | 入力と AI が同じ攻撃実装を使える。標的消失、帰還、合流、被弾、死亡、再出現を確認 |
 | 14.3 全体復旧 | 他のゲーム、ツール、C++ 出力、テンプレート、手引き、テストを監査。旧経路と移行専用の暫定処理を撤去 | 通常構成の CMake・Xcode と全テストが通り、GL / Vulkan で両ゲームが動く。Studio でゲーム間の登録や設定が混ざらない |
+
+### Phase 14.0 実装結果
+
+[Toby の操作と戦闘](../examples/onitaiji-player.md) を参照。Field と Battle は C++。Dialogue は Push / Pop、Dead は Reset で割り込む。標的の変更による遷移は継続技の終了後に評価する。Player の移行に伴い旧入力 Lua とその操作名登録を削除した。NPC、Enemy、Companion は次の段階で移行する。
 
 ## Phase 15 以降
 
