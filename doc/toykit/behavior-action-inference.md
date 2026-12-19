@@ -31,3 +31,11 @@ ctx:request(actionName)
 
 字句解析、追加・削除、動的指定、下書き、再読込、保存失敗と競合をテストする。
 CMake・Xcode Debug、CTest、OpenGL / Vulkan のプレビューと保存・再起動を確認する。
+
+### 実装と検証結果
+
+動的な request を検出したファイルでは、候補の記述漏れを防ぐため、補足が一つもない場合に保存を止める。補足後も行番号を表示する。
+Onitaiji の専用 Lua 10 本で抽出結果と既存宣言の一致を確認した。
+既存 JSON の更新・削除、未装備、外部変更、グラフ保存失敗時の Lua と JSON の復元を自動テストした。
+macOS arm64 の CMake と Xcode Debug、CTest 36 件、GL / Vulkan の StarRelaySmoke、
+GameplaySmoke、OverlaySmoke、character_workflow.py が成功した。

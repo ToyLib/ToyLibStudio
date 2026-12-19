@@ -45,7 +45,11 @@ ctx:request("ToyKit." .. suffix)
             if (spec.preset) continue;
             CHECK(spec.script == "Scripts/" + data.id + "_" + row.id + ".lua");
             CHECK(owned.insert(spec.script).second);
-            CHECK(ReadScript("Game/OniTaiji/Assets", spec.script).find("require(") == std::string::npos);
+            const auto source = ReadScript("Game/OniTaiji/Assets", spec.script);
+            CHECK(source.find("require(") == std::string::npos);
+            const auto usage = ScanActions(source);
+            CHECK(usage.dynamicLines.empty());
+            CHECK(std::ranges::is_permutation(usage.ids, spec.requiredActions));
         }
     }
     CHECK(owned.size() == 10);
@@ -211,6 +215,9 @@ ctx:request("ToyKit." .. suffix)
         try { update.Save(project, copy, privateGraph, baseline); CHECK(false); }
         catch (const std::runtime_error& e) { CHECK(std::string(e.what()).find("@action") != std::string::npos); }
         update.Edit(id, old, dynamic, "-- @action ToyKit.FaceTarget\n" + dynamic);
+        CHECK(update.scripts.at(id).requiredActions == std::vector<std::string>{"ToyKit.FaceTarget"});
+        const std::string literal = "return {onTick=function(self,ctx) ctx:request('ToyKit.FaceTarget') end}";
+        update.Edit(id, old, *update.scripts.at(id).draftSource, literal);
         auto preview = local;
         update.Apply(preview);
         const std::vector<std::string> expected{"ToyKit.FaceTarget"};

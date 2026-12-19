@@ -58,11 +58,32 @@
 2. コードを編集し **Check syntax**、**Play** で確認する。複数 State の下書きは画面を切り替えても保持される。プレビュー中の **Reload Lua** も下書きを読む。
 3. **Save** で使用中の定義を保存する。旧共有グラフの場合は **Save** で現在のキャラクター設定と専用グラフを保存する。他のキャラクターと Kit の原本は変更しない。**Reload** は未保存の Lua とグラフの変更を破棄する。
 
+### Lua で使用する Action
+
+`ctx:request("ToyKit.Idle")` のように書くと **Actions** に使用中の ID が表示される。
+同じ ID を何度書いても一覧は一つ。未登録なら ID やゲーム側の登録を確認し、未装備なら
+Character Designer の **Parameters → Actions** で装備する。API Reference の Copy や
+エディタの入力補完も利用できる。
+
+変数や連結で ID を決める場合は、同じ Lua ファイルに候補ごとに一行ずつ補足する。
+
+```lua
+-- @action ToyKit.Idle
+-- @action ToyKit.FaceTarget
+local action = ctx:canSee() and "ToyKit.FaceTarget" or "ToyKit.Idle"
+ctx:request(action)
+```
+
+動的指定には行番号が表示される。補足が一つもない場合は保存できない。
+候補がすべて含まれるかは作者が確認する。別モジュールや間接呼び出しも必要な ID を補足する。
+既存の Lua を編集する際は JSON にだけ残していた依存も補足する。
+**Save** で編集中の Lua と宣言の `requiredActions` が同期される。実行時は保存済みの宣言を読む。
+
 ### C++ と Lua の切り替え
 
 States で対象を選び、右ペインの **C++** または **Lua** から実装を選ぶ。Toby の Field は C++、Master の Greeting は Lua が初期値。選択後 **Play** で試し、**Save** で保存する。言語を切り替えても Action の実装と Agent の遷移ルールは変わらない。
 
-新しい振る舞いは **Lua → New Lua Behavior** で Name と Required Actions を選び **Create and assign to selected state** を押す。この段階ではメモリ上の下書きになる。必要な Action は Character Designer でも装備する。右ペインで編集し、**Save** で保存する。再ビルドは不要。
+新しい振る舞いは **Lua → New Lua Behavior** で Name を入力し **Create and assign to selected state** を押す。この段階ではメモリ上の下書きになる。必要な Action は Character Designer でも装備する。右ペインで編集し、**Save** で保存する。再ビルドは不要。
 
 [生成ファイルと更新手順](../../../Game/StarRelay/README.md)も参照。ゲーム固有のサービスを使う Action は本編で確認する。
 
@@ -88,7 +109,7 @@ Receptionist を複製する。**States → + Add state** で State ID に Patro
 
 - Patrol → Greeting に StarRelay.InDeliveryRange を設定する。
 - Waiting → Patrol と Patrol → Waiting に ToyKit.AfterDelay を設定する。delay が未指定なら 3 秒。どちらの状態でも接近条件を時間条件より上に置く。
-- 新しく Lua を作る場合は Required Actions に ToyKit.WalkToOffset を選び、Parameter defaults で delay、distance、speed をそれぞれ 4、2、2 に設定する。[巡回スクリプト](../../../Game/StarRelay/Assets/Scripts/Patrol.lua)を参考にする。歩行は Tick で要求し、配置位置からの相対座標 x と z、速さ speed を渡す。障害物で停止しても時間条件は進む。
+- 新しく Lua を作る場合はコードで `ctx:request("ToyKit.WalkToOffset", {x=x, z=0, speed=2})` を呼び、Parameter defaults で delay、distance、speed をそれぞれ 4、2、2 に設定する。[巡回スクリプト](../../../Game/StarRelay/Assets/Scripts/Patrol.lua)を参考にする。歩行は Tick で要求し、配置位置からの相対座標 x と z、速さ speed を渡す。障害物で停止しても時間条件は進む。
 
 Lua ペインで `ctx:request("` と入力すると候補が表示される。選択すると入力や歩行の引数も挿入する。Insert hook は末尾でテーブルを返す標準の雛形に未定義のコールバックを追加する。Unknown Action と Go to error で該当行へ移動する。動的に生成する ID は実行時に確認する。
 
