@@ -144,6 +144,17 @@ void CharacterRegistry::Standard(const character::CharacterData& data)
     behaviors.emplace("ToyKit.Idle", CharacterRegistry::BehaviorSpec{{"ToyKit.Idle"}, [](const auto&) {
         return std::make_unique<IdleBehavior>();
     }, {}, {{"delay", 3.f}}});
+    struct Patrol final : Behavior
+    {
+        void Tick(BehaviorContext& ctx, float) override
+        {
+            ctx.Request(ctx.traits.at("hasPatrol") ? "ToyKit.Patrol" : "ToyKit.Idle");
+        }
+    };
+    behaviors.emplace("ToyKit.Patrol", BehaviorSpec{{"ToyKit.Idle", "ToyKit.Patrol"},
+        [](const auto&) { return std::make_unique<Patrol>(); }});
+    for (const auto* id : {"ToyKit.Idle", "ToyKit.Inactive", "ToyKit.Patrol"})
+        behaviors.at(id).preset = true;
 }
 
 CharacterRuntime::CharacterRuntime(Application* app, const character::CharacterData& data,
@@ -196,7 +207,8 @@ CharacterRuntime::CharacterRuntime(Application* app, const character::CharacterD
         std::set<std::string> ids;
         for (const auto& row : definition.states)
         {
-            if (row.behavior == "ToyKit.Preset.Patrol" && !registry.services.contains("Patrol"))
+            if ((row.behavior == "ToyKit.Preset.Patrol" || row.behavior == "ToyKit.Patrol") &&
+                !registry.services.contains("Patrol"))
                 toy::LogWarn("Patrol: %s/%s has no route, using Idle", actorId.c_str(), row.id.c_str());
             ids.insert(row.id);
             const auto& spec = registry.behaviors.at(row.behavior);

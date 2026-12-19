@@ -303,6 +303,7 @@
         "delay": 3.0
       },
       "id": "ToyKit.Idle",
+      "preset": true,
       "requiredActions": [
         "ToyKit.Idle"
       ]
@@ -310,7 +311,17 @@
     {
       "defaults": {},
       "id": "ToyKit.Inactive",
+      "preset": true,
       "requiredActions": []
+    },
+    {
+      "defaults": {},
+      "id": "ToyKit.Patrol",
+      "preset": true,
+      "requiredActions": [
+        "ToyKit.Idle",
+        "ToyKit.Patrol"
+      ]
     }
   ],
   "conditions": [

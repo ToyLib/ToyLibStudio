@@ -98,7 +98,7 @@ public:
         }
         selected = draft.initial;
         sampleRoute = std::ranges::any_of(draft.states, [](const auto& state) {
-            return state.behavior == "ToyKit.Preset.Patrol";
+            return state.behavior == "ToyKit.Preset.Patrol" || state.behavior == "ToyKit.Patrol";
         });
         if (sampleRoute)
         {

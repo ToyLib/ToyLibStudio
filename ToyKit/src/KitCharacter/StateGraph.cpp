@@ -164,7 +164,7 @@ void CharacterRegistry::LoadScripts(const std::filesystem::path& root)
             throw std::invalid_argument("Invalid Lua behavior " + file.path().string() + " " + script);
         auto [it, fresh] = behaviors.try_emplace(id);
         auto& spec = it->second;
-        if (!spec.script.empty() || (!fresh && (json.contains("requiredActions") || json.contains("defaults"))))
+        if (spec.preset || !spec.script.empty() || (!fresh && (json.contains("requiredActions") || json.contains("defaults"))))
             throw std::invalid_argument("Duplicate behavior spec " + id);
         if (fresh)
         {
@@ -329,8 +329,9 @@ std::string CharacterRegistry::Metadata(const std::string& game) const
             {"duration", spec.policy.duration}});
     for (const auto& [id, spec] : behaviors)
     {
-        if (spec.preset) continue;
+        if (spec.preset && !spec.create) continue;
         Json entry{{"id", id}, {"requiredActions", spec.requiredActions}, {"defaults", spec.defaults}};
+        if (spec.preset) entry["preset"] = true;
         if (!spec.description.empty()) entry["description"] = spec.description;
         for (const auto& [key, field] : spec.fields)
             entry["fields"][key] = {{"label", field.label}, {"unit", field.unit}, {"min", field.min},

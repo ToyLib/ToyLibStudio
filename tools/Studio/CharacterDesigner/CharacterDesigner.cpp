@@ -273,7 +273,7 @@ struct CharacterDesigner::Workspace
             throw std::runtime_error("アニメーション付きのモデルを選択してください。");
         auto next = newModel ? CharacterData{} : character;
         next.model = path;
-        if (newModel && fs::is_regular_file(toy::kit::StudioPaths::StandardRoot(project.game) / "Behaviors/Idle.json"))
+        if (newModel && project.Paths().Enabled())
         {
             next.role = toy::kit::character::CharacterRole::NPC;
             next.hasCombat = false;
@@ -470,7 +470,7 @@ struct CharacterDesigner::Workspace
                         throw std::runtime_error("キャラクターが外部で変更されています。再読込してください。");
                     if (newIdle)
                     {
-                        rt::StateGraph graph{saveId, "Idle", {{"Idle", "ToyKit.Preset.Idle", {}, {}, "Lua"}}, {}};
+                        rt::StateGraph graph{saveId, "Idle", {{"Idle", "ToyKit.Idle", {}, {}, "C++"}}, {}};
                         BehaviorDraft{}.Save(project, copy, graph, {}, {}, directory, exists);
                     }
                     else if (!copy.stateGraph.empty())
@@ -966,7 +966,7 @@ struct CharacterDesigner::Workspace
         ImGui::EndDisabled();
         if (newIdle)
         {
-            ImGui::TextWrapped("保存時に Idle プリセットを使う専用グラフを作成します。");
+            ImGui::TextWrapped("保存時に C++ の Idle プリセットを使う専用グラフを作成します。");
             return;
         }
         if (std::ranges::any_of(index.users[c.stateGraph], [&](const auto& id) { return id != c.id; }))

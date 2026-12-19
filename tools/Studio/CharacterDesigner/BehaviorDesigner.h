@@ -159,8 +159,8 @@ class BehaviorDesigner
         auto& row = draft.states[selected];
         ImGui::SeparatorText(row.id.c_str());
         auto current = registry.behaviors.find(row.behavior);
-        const auto assigned = row.implementation == "C++" ? Kind::Native :
-            current != registry.behaviors.end() && current->second.preset ? Kind::Preset : Kind::Lua;
+        const auto assigned = current != registry.behaviors.end() && current->second.preset ? Kind::Preset :
+            row.implementation == "C++" ? Kind::Native : Kind::Lua;
         if (browsing != row.id) { browsing = row.id; kind = assigned; copyName.clear(); }
         if (ImGui::RadioButton("Preset", kind == Kind::Preset)) kind = Kind::Preset;
         ImGui::SameLine();
@@ -175,9 +175,10 @@ class BehaviorDesigner
             for (const auto& [id, spec] : registry.behaviors)
             {
                 if (kind == Kind::Preset ? !spec.preset :
-                    kind == Kind::Native ? !(spec.create || spec.catalogOnly) : spec.preset || spec.script.empty()) continue;
+                    kind == Kind::Native ? spec.preset || !(spec.create || spec.catalogOnly) : spec.preset || spec.script.empty()) continue;
                 const bool active = assigned == kind && row.behavior == id;
-                if (ImGui::Selectable(id.c_str(), active) && !active)
+                const auto label = spec.preset ? id + (spec.create ? "  [C++]" : "  [Lua]") : id;
+                if (ImGui::Selectable(label.c_str(), active) && !active)
                 {
                     row.behavior = id;
                     copyName.clear();
@@ -189,7 +190,7 @@ class BehaviorDesigner
                         }
                         catch (const std::exception& e) { message = e.what(); }
                     }
-                    row.implementation = kind == Kind::Native ? "C++" : "Lua";
+                    row.implementation = kind == Kind::Native || (spec.preset && spec.create) ? "C++" : "Lua";
                     row.parameters.clear();
                     current = registry.behaviors.find(id);
                 }
@@ -209,10 +210,10 @@ class BehaviorDesigner
         if (kind == Kind::Lua) NewLua(project, registry);
         if (current == registry.behaviors.end() || current->first != row.behavior) return;
         const auto& spec = current->second;
-        if (kind == Kind::Native ? row.implementation != "C++" :
-            row.implementation != "Lua" || (kind == Kind::Preset) != spec.preset) return;
+        if (kind != (spec.preset ? Kind::Preset : row.implementation == "C++" ? Kind::Native : Kind::Lua)) return;
+        if (spec.preset) ImGui::TextDisabled("ToyKit   /   %s", row.implementation.c_str());
         Parameters(spec, actor);
-        if (spec.preset)
+        if (spec.preset && !spec.script.empty())
         {
             if (copyName.empty() && ValidId(actor.id))
                 copyName = edits.Name(project, actor.id + "_" + row.id);
@@ -234,9 +235,9 @@ class BehaviorDesigner
         if (row.behavior == "ToyKit.Preset.FollowLeader")
             ImGui::TextWrapped("Character / Companion    合流 %.1f m    離脱 %.1f m",
                                actor.companion.returnDistance, actor.companion.maxLeaderDistance);
-        if (row.behavior == "ToyKit.Preset.Patrol")
+        if (row.behavior == "ToyKit.Preset.Patrol" || row.behavior == "ToyKit.Patrol")
             ImGui::TextWrapped("Preview では仮の2地点を使用します。実際の経路は Layout で設定します。");
-        if (spec.preset && ImGui::TreeNode("View source (read only)"))
+        if (spec.preset && !spec.script.empty() && ImGui::TreeNode("View source (read only)"))
         {
             std::ifstream file(registry.ScriptPath(spec));
             std::string line;

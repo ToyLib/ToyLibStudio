@@ -24,6 +24,24 @@ void CheckDesignerRuntime(toy::Application& app)
     auto master = index.characters.at("Master");
     action_tests::Check(app, master);
     {
+        // Exercise the native-only path with no scripts, manifests or preset directory.
+        const int before = toy::kit::LuaEngine::LiveStates();
+        auto data = master;
+        data.actions = {"ToyKit.Idle", "ToyKit.Patrol"};
+        auto native = rt::CharacterRegistry::ForProject(dir / "NativeOnly", data);
+        CHECK(native.behaviors.at("ToyKit.Patrol").preset);
+        CHECK(native.behaviors.at("ToyKit.Idle").preset && native.behaviors.at("ToyKit.Inactive").preset);
+        int visits = 0;
+        native.services["Patrol"] = [&](auto&, const auto&) { ++visits; return true; };
+        rt::StateGraph graph{data.stateGraph, "Waiting",
+            {{"Waiting", "ToyKit.Idle", {}, {{"delay", .1f}}}, {"Route", "ToyKit.Patrol", {}, {}}},
+            {{"Waiting", "Route", "ToyKit.AfterDelay"}}};
+        rt::CharacterRuntime actor(&app, data, {}, nullptr, native, &graph);
+        for (int i = 0; i < 6; ++i) actor.Update(.05f);
+        CHECK(actor.Machine().Current() == "Route" && visits > 0);
+        CHECK(toy::kit::LuaEngine::LiveStates() == before);
+    }
+    {
         const auto root = game.game / "Assets";
         SaveScript(root, "Scripts/Cast.lua", R"(
             local M = {}
