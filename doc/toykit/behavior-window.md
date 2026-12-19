@@ -30,3 +30,12 @@ ImGuiSystem の共用 Editor は複数パネルを切り替えるため、そこ
 既存の保存・再読込・ドラフト再生テストと Studio ビルドを確認する。
 手動では Ninja の Lua を変更してテスト中に ×、再度開いて変更が残ること、
 別キャラクターに変更後に古い下書きが混入しないことを確認する。
+
+### 検証結果
+
+macOS arm64 の CMake と Xcode Debug でビルド。CTest 36 件が成功。
+OpenGL と Vulkan で OverlaySmoke、StarRelaySmoke、GameplaySmoke、
+character_workflow.py が成功した。実ウィンドウの寿命は OverlaySmoke、
+Lua への変換後に ImGui コンテキストを作り直して Test draft を実行する経路は
+DesignerRuntime で個別に検証した。Ninja を使った手動操作とウィンドウ生成失敗時の
+フォールバックは未確認。

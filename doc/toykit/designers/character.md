@@ -8,10 +8,22 @@
 
 ## v12 の Character Designer と Behavior Designer
 
+**Behavior Designer** を押すと、選択中のキャラクター専用の別ウィンドウが開く。
+**Show Behavior Designer** で前面に戻せる。3D 表示は元の画面を使い、
+**Test draft** の再生操作と履歴は子ウィンドウに表示する。
+
+- **Stop test** で編集に戻る。ウィンドウの × はテストも停止する。
+- × または **Back to Character** で閉じても下書きは残る。再び開いて保存するか、
+  **Discard / Reload** で破棄する。アプリ終了時には下書きは消える。
+- 対象の変更、キャラクター保存、Action Lab は子を閉じてから行う。
+  下書きが残っている間はキャラクター保存とグラフの変更もできない。
+- 別ウィンドウを作成できない環境では親の操作パネルで編集する。
+
+
 [StarRelay のビルドと起動](../../../Game/StarRelay/README.md)はこの形式を使う。キャラクターと行動定義は別々に保存する。以下の例は Master を選んで始める。後半の単一行動や v10 への変換手順は従来形式に限る。
 
 1. **Character Designer → Parameters** で `State Graph` と使用できる Actions を選ぶ。**Try** はその動作だけを実行する。動作の不足はキャラクター、定義、状態、動作 ID とともに表示する。星やラウンドが必要な磁石の Try は無効。プレビューで Behavior から要求すると Rejected になり、実際の効果は Run で確認する。
-2. **Behavior Designer** でキャラクターの State を編集する。**Save As** で新規キャラクターを作ると、専用グラフとゲーム側の Lua も複製する。Kit のプリセットと C++ 実装は参照を維持する。別名のグラフを作りたい場合は **New ID → Duplicate & save character** で割り当ても保存する。
+2. **Behavior Designer** でキャラクターの State を編集する。**Save As** で新規キャラクターを作ると、専用グラフとゲーム側の Lua も複製する。Kit のプリセットと C++ 実装は参照を維持する。別名のグラフを作りたい場合は **Duplicate graph → New ID → Duplicate & save character** で割り当ても保存する。
 3. **States** で初期状態と編集中の状態を選ぶ。改名すると初期状態と遷移先も更新される。Greeting の `watchScale` は注視時間に掛ける倍率。**Transitions** では条件と遷移操作を編集する。Change は切替、Push は割り込み、Pop は復帰、Reset は復帰先の破棄を伴う切替。Reset が優先され、同じ優先度では上の行から判定する。
 4. **Test as** は試す個体だけを変更する。**Test draft** は編集中の定義で動き、**Save Graph + Lua** は選択したグラフと使用中のスクリプトをまとめて保存する。画面を往復しても未保存の設定は残る。**Test Character** は保存済みの行動定義を使う。
 5. **Greeting → Lua** で `Welcome.lua` の `self.duration = 1.5 * ctx:param("watchScale")` の秒数を変更し **Test draft** で試す。**API Reference** で装備と宣言を確認し、Copy で呼び出しをコピーできる。保存時に旧共有 Lua から独立したファイルが作られる。注視の開始は水平距離 3.5 以内、終了後に再び出迎えるには一度 4 より遠くに離れる。

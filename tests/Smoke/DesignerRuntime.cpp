@@ -336,6 +336,43 @@ void CheckDesignerRuntime(toy::Application& app)
             CHECK(ImGui::GetDrawData()->TotalVtxCount > 0);
         }
         CHECK(requested && !visible);
+
+        // Convert a preset, close the tool, then test the draft in a fresh ImGui context.
+        designer.Open(preset);
+        visible = true;
+        requested = false;
+        for (int frame = 0; frame < 5; ++frame)
+        {
+            if (frame == 3)
+            {
+                CHECK(!visible && designer.Dirty() && designer.Edits().scripts.size() == 1);
+                ImGui::DestroyContext(ui);
+                ui = ImGui::CreateContext();
+                ImGui::SetCurrentContext(ui);
+                auto& fresh = ImGui::GetIO();
+                fresh.IniFilename = nullptr;
+                fresh.DisplaySize = {1050, 720};
+                fresh.Fonts->GetTexDataAsRGBA32(&pixels, &w, &h);
+                visible = true;
+            }
+            ImGui::NewFrame();
+            ImGui::SetNextWindowSize({1050,720});
+            ImGui::Begin("Tool");
+            designer.Draw(game, index, master, visible, [&](const auto&, const auto& draft) {
+                requested = designer.Edits().scripts.contains(draft.states.front().behavior);
+            });
+            if (frame == 0)
+            {
+                auto& children = ImGui::GetCurrentWindow()->DC.ChildWindows;
+                CHECK(!children.empty());
+                ImGui::ActivateItemByID(children.back()->GetID("Convert to Lua"));
+            }
+            if (frame == 1) ImGui::ActivateItemByID(ImGui::GetID("Back to Character"));
+            if (frame == 3) ImGui::ActivateItemByID(ImGui::GetID("Test draft"));
+            ImGui::End();
+            ImGui::Render();
+        }
+        CHECK(requested && designer.Dirty());
         {
             RuntimePreview lab(app, game, master, d, toby, Vector3(8,0,0), {}, true);
             for (int frame = 0; frame < 5; ++frame)
