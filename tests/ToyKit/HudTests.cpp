@@ -262,6 +262,22 @@ void HudHierarchy()
         ]})";
     HudEditor editor(assets, "Hierarchy");
     const toy::UIRect root{Vector2(-160,0),Vector2(1600,720)};
+    // 伸縮する子を別の親に移しても、表示矩形と固定サイズの設定は変えない。
+    {
+        HudEditor nested(assets, "Hierarchy");
+        auto& caption = nested.hud.slots.front().children.front().layout;
+        caption.stretch = toy::UIStretch::Both;
+        caption.stretchMargin = Vector2(20, 15);
+        caption.offset = Vector2(5, -3);
+        const auto fixedSize = caption.size;
+        const auto initial = nested.hud.Resolve(root).at("caption");
+        CHECK(nested.Reparent("caption", "dialog", root));
+        const auto moved = nested.hud.Resolve(root).at("caption");
+        CHECK(moved.pos.x == initial.pos.x && moved.pos.y == initial.pos.y);
+        CHECK(moved.size.x == initial.size.x && moved.size.y == initial.size.y);
+        const auto size = nested.hud.slots.back().children.at(0).layout.size;
+        CHECK(size.x == fixedSize.x && size.y == fixedSize.y);
+    }
     const auto before = editor.hud.Resolve(root);
     CHECK(editor.Reparent("picture", "dialog", root));
     CHECK(!editor.Reparent("dialog", "picture", root));

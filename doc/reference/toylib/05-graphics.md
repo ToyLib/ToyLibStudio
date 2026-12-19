@@ -78,7 +78,7 @@ if (smoke->Configure(desc)) smoke->Play();
 この例では2秒放出し、さらに最大1秒更新します。Actor はその間残してください。
 `duration` が 0 の場合は手動で停止するまで放出します。
 プリセットは Spark、Water、Smoke、SnowField です。設定は emission（放出）、particle（個々の粒子）、motion（運動）、field（領域・追従）、render（描画）に分かれます。
-`Emitter().State()` で再生状態を取得できます。F7 の Particle タブでは更新方式、経過時間、粒子の上限とバッファ容量を確認できます。GPU 上の生存数は読み戻しません。
+`Emitter().State()` で再生状態を取得できます。F4 の Particle タブでは更新方式、経過時間、粒子の上限とバッファ容量を確認できます。GPU 上の生存数は読み戻しません。
 
 シーンキャプチャの描画先やレンダラー設定については [Render](06-render.md) を参照してください。
 

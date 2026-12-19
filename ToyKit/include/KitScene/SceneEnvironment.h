@@ -35,6 +35,7 @@ struct EnvironmentDesc
     int minute          { 0 };
     float timeScale     { 60 };
     bool running        { true };
+    // true は日付・秒まで復元する。false は時刻を引き継ぐ。速度と進行の有無は常に復元する。
     bool restoreTime = false;
     bool automaticLighting = true;
     float weatherIntensity = 1.f;
@@ -82,7 +83,9 @@ public:
     // Assets からの相対パス。既存のファイルは上書きしない。
     bool SaveAs(const std::string& relativePath, bool useAsCurrent = true);
     void Reset();
+    // ゲーム中の一時的な変更も含む。Settings().weather には保存用の設定が残る。
     WeatherType CurrentWeather() const;
+    // true は開始時刻も適用する。進行中の時刻を保って照明などを試すときは false を渡す。
     void Apply(bool setClock);
     void RestartParticles();
     void UpdateParticles(float deltaTime, const std::string& type = {});

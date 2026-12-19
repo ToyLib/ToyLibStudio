@@ -2,78 +2,20 @@
 #include "KitStudio/StudioPaths.h"
 #include "Engine/Core/Application.h"
 #include "KitDeveloper/EditorUI.h"
-#include "Utils/JsonHelper.h"
 #include <imgui.h>
 #include <imgui_stdlib.h>
 #include <SDL3/SDL.h>
-#include <SDL3_image/SDL_image.h>
 #include <algorithm>
 #include <cmath>
-#include <fstream>
 #include <stdexcept>
+#include <string_view>
 
 namespace toy::kit {
+
 namespace {
-namespace fs = std::filesystem;
-using Json = nlohmann::json;
 constexpr const char* kinds[] = {"Panel", "Gauge", "Text", "MessageBox", "Image"};
 constexpr const char* anchors[] = {"TopLeft","Top","TopRight","Left","Center","Right",
                                    "BottomLeft","Bottom","BottomRight"};
-
-std::string Read(const fs::path& file)
-{
-    std::ifstream stream(file, std::ios::binary);
-    if (!stream) throw std::runtime_error("Cannot read HUD file");
-    return std::string(std::istreambuf_iterator<char>(stream), {});
-}
-
-// 親を変えても元のスロットに付いていた独自フィールドを ID で引き継ぐ。
-void IndexSlots(const Json& slots, std::map<std::string, Json>& index)
-{
-    for (const auto& item : slots)
-    {
-        auto& copy = index[item.at("id").get<std::string>()];
-        copy = item;
-        copy.erase("children");
-        if (item.contains("children")) IndexSlots(item.at("children"), index);
-    }
-}
-
-void MergeSlots(Json& edited, const std::map<std::string, Json>& index)
-{
-    for (auto& item : edited)
-    {
-        const auto old = index.find(item.at("id").get<std::string>());
-        if (old != index.end())
-        {
-            auto target = old->second;
-            auto& layout = target.at("layout");
-            for (auto key : {"anchor", "pivot", "offset", "size", "stretch", "stretchMargin"})
-                layout.erase(key);
-            if (!item.contains("nineSlice") && item.at("type") == "Image") target.erase("nineSlice");
-            target.erase("label");
-            if (item.contains("widget") && target.contains("widget"))
-            {
-                for (auto key : {"color", "alpha", "font", "fontSize", "text"})
-                    target["widget"].erase(key);
-            }
-            else target.erase("widget");
-            target.merge_patch(item);
-            item = std::move(target);
-        }
-        if (item.contains("children")) MergeSlots(item["children"], index);
-    }
-}
-
-HudSlot* Find(std::vector<HudSlot>& slots, const std::string& id)
-{
-    for (auto& slot : slots)
-    {
-        if (slot.id == id) return &slot;
-        if (auto* nested = Find(slot.children, id)) return nested;
-    }
-    return nullptr;
-}
 
 struct ParentChange
 {
@@ -118,10 +60,12 @@ struct Location
 {
     std::vector<HudSlot>* siblings = nullptr;
     size_t index = 0;
-    std::string parent;
+    std::string_view parent;
+
+    HudSlot* Slot() const { return siblings ? &siblings->at(index) : nullptr; }
 };
 
-Location Locate(std::vector<HudSlot>& slots, const std::string& id, const std::string& parent = {})
+Location Locate(std::vector<HudSlot>& slots, const std::string& id, std::string_view parent = {})
 {
     for (size_t i = 0; i < slots.size(); ++i)
     {
@@ -132,8 +76,13 @@ Location Locate(std::vector<HudSlot>& slots, const std::string& id, const std::s
     return {};
 }
 
+HudSlot* Find(std::vector<HudSlot>& slots, const std::string& id)
+{
+    return Locate(slots, id).Slot();
+}
+
 void ParentOptions(const std::vector<HudSlot>& slots, const std::string& selected,
-                   const std::string& current, ParentChange& change)
+                   std::string_view current, ParentChange& change)
 {
     for (const auto& slot : slots)
     {
@@ -163,6 +112,24 @@ Vector2 Handle(const UIRect& rect, int x, int y)
 {
     return Vector2(rect.Left() + (x+1)*.5f*rect.size.x, rect.Top() + (y+1)*.5f*rect.size.y);
 }
+// 移動・リサイズ・親変更で共通の逆変換。アンカーとピボットを保ったまま左上を合わせる。
+void PlaceRect(UILayout& layout, const UIRect& parent, const UIRect& target, bool adjustX, bool adjustY)
+{
+    if (adjustX)
+    {
+        if (layout.stretch == UIStretch::Horizontal || layout.stretch == UIStretch::Both)
+            layout.stretchMargin.x = (parent.size.x - target.size.x) * .5f;
+        else layout.size.x = target.size.x;
+    }
+    if (adjustY)
+    {
+        if (layout.stretch == UIStretch::Vertical || layout.stretch == UIStretch::Both)
+            layout.stretchMargin.y = (parent.size.y - target.size.y) * .5f;
+        else layout.size.y = target.size.y;
+    }
+    layout.offset = Vector2::Zero;
+    layout.offset = target.pos - layout.Resolve(parent).pos;
+}
 } // namespace
 
 UIRect HudDrag::Bounds(Vector2 cursor) const
@@ -189,129 +156,7 @@ UIRect HudDrag::Bounds(Vector2 cursor) const
 
 void HudDrag::Apply(UILayout& layout, Vector2 cursor) const
 {
-    const auto target = Bounds(cursor);
-    // 伸縮軸では size が無視される。両端の余白と offset を逆算する。
-    if (horizontal)
-    {
-        if (layout.stretch == UIStretch::Both || layout.stretch == UIStretch::Horizontal)
-            layout.stretchMargin.x = (parent.size.x - target.size.x) * .5f;
-        else layout.size.x = target.size.x;
-    }
-    if (vertical)
-    {
-        if (layout.stretch == UIStretch::Both || layout.stretch == UIStretch::Vertical)
-            layout.stretchMargin.y = (parent.size.y - target.size.y) * .5f;
-        else layout.size.y = target.size.y;
-    }
-    layout.offset = Vector2::Zero;
-    layout.offset = target.pos - layout.Resolve(parent).pos;
-}
-
-HudEditor::HudEditor(const fs::path& assets, const std::string& sceneID)
-    : assetRoot(assets)
-{
-    if (!StudioPaths::ValidId(sceneID))
-    {
-        status = "A valid scene ID is required.";
-        failed = true;
-        return;
-    }
-    scene = sceneID;
-    Reload();
-}
-
-std::vector<std::string> HudEditor::AvailableHuds() const
-{
-    std::vector<std::string> ids;
-    std::error_code ec;
-    for (fs::directory_iterator it(StudioPaths(assetRoot).Resolve(StudioPaths::Folder(StudioPaths::HUDs)), ec), end; !ec && it != end; it.increment(ec))
-    {
-        const auto& path = it->path();
-        const auto id = path.stem().string();
-        if (path.extension() == ".json" && id != scene && StudioPaths::ValidId(id) && it->is_regular_file(ec))
-            ids.push_back(id);
-    }
-    std::sort(ids.begin(), ids.end());
-    return ids;
-}
-
-void HudEditor::Assign(const std::string& hudID)
-{
-    if (dirty) throw std::runtime_error("Save or reload HUD before assigning.");
-    if (!StudioPaths::ValidId(hudID)) throw std::runtime_error("Invalid HUD ID");
-    auto current = LoadHudAssignment(assetRoot, scene);
-    if (current.source != assignment.source)
-        throw std::runtime_error("Scene HUD changed on disk. Reload before assigning.");
-    const auto target = StudioPaths(assetRoot).Resolve(StudioPaths::HUD(hudID));
-    if (hudID != scene || fs::exists(target)) LoadHudLayout(target);
-    if (current.hudID != hudID)
-    {
-        auto data = current.source.empty() ? Json{{"version", 1}} : Json::parse(current.source);
-        data["hudID"] = hudID;
-        const bool saved = current.source.empty() ? JsonHelper::CreateNewFile(current.path, data)
-                                                  : JsonHelper::ReplaceWithBackup(current.path, data);
-        if (!saved) throw std::runtime_error("Cannot save scene HUD assignment");
-    }
-    Reload();
-}
-
-void HudEditor::Reload()
-{
-    try
-    {
-        RefreshTextures();
-        auto nextAssignment = LoadHudAssignment(assetRoot, scene);
-        auto nextFile = StudioPaths(assetRoot).Resolve(StudioPaths::HUD(nextAssignment.hudID));
-        const bool exists = fs::exists(nextFile);
-        if (!ready)
-        {
-            assignment = nextAssignment;
-            candidate = assignment.hudID;
-        }
-        if (!exists && nextAssignment.hudID != scene)
-            throw std::runtime_error("Missing shared HUD. Assign another HUD or choose Scene Default.");
-        auto source = exists ? Read(nextFile) : std::string{};
-        HudLayout next;
-        if (exists) next = ParseHudLayout(source);
-        else next.id = scene;
-        assignment = std::move(nextAssignment);
-        candidate = assignment.hudID;
-        file = std::move(nextFile);
-        hud = std::move(next);
-        original = std::move(source);
-        selected.clear();
-        drag.reset();
-        dirty = failed = false;
-        ready = previewPending = true;
-        status = original.empty() ? "Add a slot to create this HUD." : "";
-    }
-    catch (const std::exception& e) { failed = true; status = e.what(); }
-}
-
-void HudEditor::Save()
-{
-    if (!ready) throw std::runtime_error("No HUD loaded");
-    if (LoadHudAssignment(assetRoot, scene).source != assignment.source)
-        throw std::runtime_error("Scene HUD changed on disk. Reload before saving.");
-    auto data = Json::parse(HudLayoutJson(hud));
-    if (original.empty())
-    {
-        if (!JsonHelper::CreateNewFile(file, data)) throw std::runtime_error("Cannot create HUD file");
-    }
-    else
-    {
-        if (Read(file) != original) throw std::runtime_error("HUD changed on disk. Reload before saving.");
-        auto merged = Json::parse(original);
-        std::map<std::string, Json> index;
-        IndexSlots(merged.at("slots"), index);
-        MergeSlots(data.at("slots"), index);
-        merged["slots"] = std::move(data.at("slots"));
-        ParseHudLayout(merged.dump());
-        if (!JsonHelper::ReplaceWithBackup(file, merged)) throw std::runtime_error("HUD backup or save failed");
-    }
-    original = Read(file);
-    dirty = failed = false;
-    status = "HUD saved.";
+    PlaceRect(layout, parent, Bounds(cursor), horizontal != 0, vertical != 0);
 }
 
 void HudEditor::Changed()
@@ -359,14 +204,7 @@ bool HudEditor::Reparent(std::string id, std::string parentID, const UIRect& scr
     const auto rects = hud.Resolve(screen);
     const auto& target = rects.at(id);
     const auto& parentRect = parentID.empty() ? screen : rects.at(parentID);
-    // 伸縮軸は新しい親の幅・高さから余白を計算し直す。
-    auto& layout = slot.layout;
-    if (layout.stretch == UIStretch::Horizontal || layout.stretch == UIStretch::Both)
-        layout.stretchMargin.x = (parentRect.size.x - target.size.x) * .5f;
-    if (layout.stretch == UIStretch::Vertical || layout.stretch == UIStretch::Both)
-        layout.stretchMargin.y = (parentRect.size.y - target.size.y) * .5f;
-    layout.offset = Vector2::Zero;
-    layout.offset = target.pos - layout.Resolve(parentRect).pos;
+    PlaceRect(slot.layout, parentRect, target, true, true);
 
     HudSlot moved = std::move(slot);
     source.siblings->erase(source.siblings->begin() + source.index);
@@ -403,172 +241,6 @@ void HudEditor::AddSlot()
     selected = newId;
     newId.clear();
     Changed();
-}
-
-void HudEditor::WidgetInspector(HudSlot& slot)
-{
-    if (slot.type == HudSlotType::Gauge && ImGui::InputText("Label", &slot.label)) Changed();
-    bool enabled = slot.widget.has_value();
-    if (ImGui::Checkbox("Create widget", &enabled))
-    {
-        if (enabled) slot.widget.emplace();
-        else slot.widget.reset();
-        Changed();
-    }
-    ImGui::SetItemTooltip("有効にすると HUD から部品を生成します。同じ ID の C++ 部品があればそちらを優先します。");
-    if (!enabled) return;
-
-    auto& w = *slot.widget;
-    float rgb[] = {w.color.x, w.color.y, w.color.z};
-    if (ImGui::ColorEdit3("Color", rgb))
-    {
-        w.color = Vector3(rgb[0], rgb[1], rgb[2]);
-        Changed();
-    }
-    if (slot.type == HudSlotType::Panel)
-    {
-        if (ImGui::SliderFloat("Opacity", &w.alpha, 0, 1, "%.2f", ImGuiSliderFlags_AlwaysClamp)) Changed();
-        return;
-    }
-    if (ImGui::BeginCombo("Font", w.font.c_str()))
-    {
-        if (ImGui::IsWindowAppearing())
-            fonts = StudioPaths(assetRoot).AssetFiles(StudioPaths::Font, {".ttf", ".otf", ".ttc"});
-        for (const auto& font : fonts)
-            if (ImGui::Selectable(font.c_str(), font == w.font)) { w.font = font; Changed(); }
-        ImGui::EndCombo();
-    }
-    if (ImGui::DragInt("Font size", &w.fontSize, 1, 1, 256, "%d", ImGuiSliderFlags_AlwaysClamp)) Changed();
-    if (slot.type != HudSlotType::Text) return;
-    bool fixed = w.text.has_value();
-    if (ImGui::Checkbox("Fixed text", &fixed))
-    {
-        if (fixed) w.text.emplace();
-        else w.text.reset();
-        Changed();
-    }
-    if (w.text && ImGui::InputTextMultiline("Text", &*w.text, {-1, ImGui::GetTextLineHeight() * 3})) Changed();
-}
-
-void HudEditor::RefreshTextures()
-{
-    measuredTexture.clear();
-    const StudioPaths paths(assetRoot);
-    textures = paths.Files(StudioPaths::Textures, {".png", ".jpg", ".jpeg", ".bmp"});
-}
-
-void HudEditor::ImageInspector(HudSlot& slot)
-{
-    if (ImGui::InputInt("Draw Order", &slot.drawOrder)) Changed();
-    ImGui::SetItemTooltip("大きい値ほど手前に表示します。鬼退治のゲージは 90 ～ 93 です。");
-    std::string source = "Texture";
-    if (!slot.capturePreset.empty()) source = "Preset / " + slot.capturePreset;
-    if (!slot.captureId.empty()) source = "Instance / " + slot.captureId;
-    if (ImGui::BeginCombo("Source", source.c_str()))
-    {
-        const bool file = slot.captureId.empty() && slot.capturePreset.empty();
-        if (ImGui::Selectable("Texture", file) && !file)
-        {
-            slot.captureId.clear();
-            slot.capturePreset.clear();
-            Changed();
-        }
-        auto choices = [&](const char* title, const auto& ids, std::string& selected, std::string& other) {
-            if (ids.empty()) return;
-            ImGui::SeparatorText(title);
-            ImGui::PushID(title);
-            for (const auto& id : ids)
-            {
-                if (!ImGui::Selectable(id.c_str(), id == selected)) continue;
-                slot.texture.clear();
-                slot.nineSlice = {};
-                other.clear();
-                selected = id;
-                Changed();
-            }
-            ImGui::PopID();
-        };
-        choices("SceneCapture / Presets", capturePresets, slot.capturePreset, slot.captureId);
-        choices("SceneCapture / Instances", captureIds, slot.captureId, slot.capturePreset);
-        ImGui::EndCombo();
-    }
-    if (!slot.capturePreset.empty() || !slot.captureId.empty())
-    {
-        const bool preset = !slot.capturePreset.empty();
-        const auto& ids = preset ? capturePresets : captureIds;
-        const auto& id = preset ? slot.capturePreset : slot.captureId;
-        if (std::find(ids.begin(), ids.end(), id) == ids.end())
-            ImGui::TextColored({1,.55f,.4f,1}, "Capture not found in scene");
-        return;
-    }
-    const auto display = [](const std::string& path) {
-        static const auto prefix = StudioPaths::Prefix(StudioPaths::Textures);
-        return path.starts_with(prefix) ? path.c_str() + prefix.size() : path.c_str();
-    };
-    ImGui::TextDisabled("Texture   /   Studio/Textures");
-    ImGui::SetNextItemWidth(-100);
-    if (ImGui::BeginCombo("##texture", slot.texture.empty() ? "(None)" : display(slot.texture)))
-    {
-        if (ImGui::Selectable("(None)", slot.texture.empty()) && !slot.texture.empty())
-        {
-            slot.texture.clear();
-            Changed();
-        }
-        for (const auto& path : textures)
-        {
-            const bool active = path == slot.texture;
-            if (ImGui::Selectable(display(path), active) && !active)
-            {
-                slot.texture = path;
-                Changed();
-            }
-            if (active) ImGui::SetItemDefaultFocus();
-        }
-        ImGui::EndCombo();
-    }
-    ImGui::SameLine();
-    if (ImGui::Button("Refresh"))
-    {
-        RefreshTextures();
-        previewPending = true;
-    }
-    if (!slot.texture.empty() && !std::binary_search(textures.begin(), textures.end(), slot.texture))
-        ImGui::TextColored({1,.55f,.4f,1}, "Texture not found in list");
-    else if (textures.empty()) ImGui::TextDisabled("Add PNG, JPG or BMP files and refresh.");
-    auto& slice = slot.nineSlice;
-    if (ImGui::Checkbox("9-Slice", &slice.enabled)) Changed();
-    ImGui::SetItemTooltip("四隅を保ち、辺と中央を引き伸ばします。境界は元画像の端からのピクセル数です。");
-    if (!slice.enabled) return;
-    if (measuredTexture != slot.texture)
-    {
-        measuredTexture = slot.texture;
-        sourceWidth = sourceHeight = 0;
-        if (!slot.texture.empty())
-        {
-            if (auto* surface = IMG_Load((StudioPaths(assetRoot).Resolve(slot.texture)).string().c_str()))
-            {
-                sourceWidth = surface->w;
-                sourceHeight = surface->h;
-                SDL_DestroySurface(surface);
-            }
-        }
-    }
-    if (sourceWidth) ImGui::TextDisabled("Source  %d x %d px", sourceWidth, sourceHeight);
-    auto edges = [&](const char* label, int& a, int& b) {
-        int values[] = {a,b};
-        if (ImGui::DragInt2(label, values, 1.f, 0, 16384, "%d", ImGuiSliderFlags_AlwaysClamp))
-        {
-            a = values[0];
-            b = values[1];
-            Changed();
-        }
-    };
-    edges("Border L/T", slice.left, slice.top);
-    edges("Border R/B", slice.right, slice.bottom);
-    if (ImGui::DragFloat("Corner Scale", &slice.cornerScale, .01f, .01f, 100.f, "%.2f", ImGuiSliderFlags_AlwaysClamp))
-        Changed();
-    if (sourceWidth && !slice.Fits(sourceWidth, sourceHeight))
-        ImGui::TextColored({1,.65f,.3f,1}, "中央が 1px 以上残るように境界を調整してください。現在は通常表示です。");
 }
 
 void HudEditor::DrawPanel(const UIRect& screen)
@@ -648,7 +320,8 @@ void HudEditor::DrawPanel(const UIRect& screen)
         Reparent(change.id, change.parent, screen);
         return;
     }
-    auto* slot = Find(hud.slots, selected);
+    const auto location = Locate(hud.slots, selected);
+    auto* slot = location.Slot();
     const bool nested = slot && slot->CanParent();
     ImGui::SetNextItemWidth(130);
     ImGui::Combo("##newType", &newType, kinds, IM_ARRAYSIZE(kinds));
@@ -664,7 +337,7 @@ void HudEditor::DrawPanel(const UIRect& screen)
     if (!slot) return;
     ImGui::SeparatorText("Inspector");
     ImGui::TextColored({.4f,.9f,.78f,1}, "%s   /   %s", slot->id.c_str(), kinds[static_cast<int>(slot->type)]);
-    const auto parent = Locate(hud.slots, selected).parent;
+    const std::string parent(location.parent);
     if (ImGui::BeginCombo("Parent", parent.empty() ? "Screen" : parent.c_str()))
     {
         if (ImGui::Selectable("Screen (root)", parent.empty())) change = {selected, ""};
@@ -885,4 +558,5 @@ void HudEditor::DrawCanvas(const UIRect& root, Vector2 toolMouse, bool focused)
     }
     if (active) render(*active,true);
 }
+
 } // namespace toy::kit

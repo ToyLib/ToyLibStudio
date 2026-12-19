@@ -1,3 +1,4 @@
+#include "Input/ToolShortcuts.h"
 #include "KitCore/GameFlow.h"
 #include "KitStudio/StudioPaths.h"
 #include <imgui.h>
@@ -53,7 +54,7 @@ void GameFlow::DrawSceneSelector()
     std::optional<std::string> selected;
     const auto& registered = mCurrentScene->mRegisteredID;
     const std::string current = registered.empty() ? mCurrentScene->GetSceneID() : registered;
-    if (ImGui::Begin("F9  Scene Selector", &open, ImGuiWindowFlags_NoCollapse |
+    if (ImGui::Begin(shortcut::Selector.Title().c_str(), &open, ImGuiWindowFlags_NoCollapse |
                      ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_AlwaysAutoResize))
     {
         ImGui::TextDisabled("Current scene");
@@ -100,7 +101,7 @@ void GameFlow::DrawSceneSelector()
         if (mConfirmScene)
         {
             ImGui::Separator();
-            ImGui::TextWrapped("Discard unsaved F10 edits and open %s?",
+            ImGui::TextWrapped("Discard unsaved %s edits and open %s?", shortcut::Editor.name,
                                mConfirmScene->empty() ? "this scene" : mConfirmScene->c_str());
             if (ImGui::Button("Discard and continue"))
             {

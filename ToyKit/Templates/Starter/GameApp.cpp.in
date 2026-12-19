@@ -5,6 +5,7 @@ namespace game_entry::@id@ {
 
 std::string Application::ConfigureGame(toy::kit::GameFlow& flow)
 {
+    // RunScene を登録しておくと、ポーズメニューの「やり直す」で同じシーンを作り直せます。
     flow.RegisterScene<RunScene>();
     flow.EnablePauseMenu({.restart = true});
     return RunScene::SceneID;

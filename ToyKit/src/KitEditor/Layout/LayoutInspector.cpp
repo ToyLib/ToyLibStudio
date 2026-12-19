@@ -320,6 +320,7 @@ void SceneViewer::Session::Inspector(float scale)
         ImGui::SetItemTooltip("選択した配置を削除します。元のアセットは残ります。");
         if (remove)
         {
+            // 下書きから削除する前に、プレビューで移動した実行中の個体を元の姿勢に戻す。
             if (row.source && originals.contains(row.source))
             {
                 if (auto* target = owner->FindPreviewTarget(*row.source))

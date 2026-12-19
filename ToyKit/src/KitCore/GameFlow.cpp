@@ -3,7 +3,7 @@
 #include "KitStudio/StudioPaths.h"
 #include "KitEditor/SceneViewer.h"
 #include "KitScene/IScene.h"
-#include "Input/InputSystem.h"
+#include "Input/ToolShortcuts.h"
 #include "Render/IRenderer.h"
 #include "Engine/Core/Application.h"
 #include "UI/UIStack.h"
@@ -302,7 +302,7 @@ void GameFlow::ToggleSceneEditor()
 void GameFlow::ProcessInput(const InputState& input)
 {
     const bool developer = mApp->IsDeveloperMode() && ImGuiSystem::Get(*mApp);
-    const bool select = developer && input.Keyboard.Pressed(toy::Key::F9) &&
+    const bool select = developer && input.Keyboard.Pressed(shortcut::Selector.key) &&
                         StudioPaths::IsManaged(*mApp->GetAssetManager());
     if (IsSceneSelectorOpen())
     {
@@ -321,7 +321,7 @@ void GameFlow::ProcessInput(const InputState& input)
         ToggleSceneSelector();
         return;
     }
-    if (developer && input.Keyboard.Pressed(toy::Key::F10) &&
+    if (developer && input.Keyboard.Pressed(shortcut::Editor.key) &&
         StudioPaths::IsManaged(*mApp->GetAssetManager()))
     {
         ToggleSceneEditor();

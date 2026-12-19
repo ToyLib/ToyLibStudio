@@ -32,7 +32,7 @@ if (input.Gamepad.IsConnected()) Move(input.Gamepad.LeftStick());
 
 各デバイスで `State(code)` は ButtonState の Idle、Pressed、Held、Released を返します。マウスの Position はウィンドウの論理座標、Delta と Wheel はフレーム内の累積値です。パッドは 1 台を自動選択し、切断後に再接続できます。
 
-モーダル UI が入力を占有したフレームでは通常のゲームフックを呼ばず、必要なメニュー操作だけを `ProcessCapturedInput` で扱います。別窓の操作中は F3、F7、F9、F10 だけを配信します。`InputSystem::State()` は配信前の診断用で、別窓の操作中もパッドの状態を含みます。入力先は `Capture()` で確認できます。
+モーダル UI が入力を占有したフレームでは通常のゲームフックを呼ばず、必要なメニュー操作だけを `ProcessCapturedInput` で扱います。別窓の操作中は F3、F4、F9、F10 だけを配信します。`InputSystem::State()` は配信前の診断用で、別窓の操作中もパッドの状態を含みます。入力先は `Capture()` で確認できます。
 
 [InputSystem.h](../../../ToyLib/include/Input/InputSystem.h)
 
@@ -75,7 +75,7 @@ anim->PlayOnce(attack, {.blendIn = .1f, .blendOut = .2f});
 ToyKit では `body.PlayAnimationOnce(attack, {.blendIn = .1f, .blendOut = .2f})` を使えます。
 攻撃判定も制御する場合は `body.PlayAttack(attack, {.blendIn = .1f, .blendOut = .2f}, {.3f, .55f})` とします。
 
-F7 の Animation タブで Actor とメッシュを選ぶと、時間、速度、ループ・停止状態、残像フラグ、遷移元と遷移先の重みを確認できます。
+F4 の Animation タブで Actor とメッシュを選ぶと、時間、速度、ループ・停止状態、残像フラグ、遷移元と遷移先の重みを確認できます。
 骨格図はモデル空間の正面（XY）と側面（ZY）です。黄色が最上位のボーン、水色が親子関係を表します。
 初期状態では骨格図は非表示です。`Skeleton Preview` を有効にすると、選択中の個体の関節位置を最大毎秒30回再計算します。
 

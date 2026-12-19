@@ -52,7 +52,7 @@ const auto stats = assets->GetStats();
 
 `UnloadData` やマウント変更でキャッシュから外した後も、取得済みの共有参照は有効です。その後の取得では新しいインスタンスを読み込みます。アプリ終了時は描画・音声・フォントの各システムが停止する前に参照を手放してください。
 
-### F7 の Assets
+### F4 の Assets
 
 種類別件数と Cache only は現在のキャッシュの状態です。Cache only はその時点の単独所有数で、依存先も回収される場合は `CollectUnused()` の戻り値と異なります。Cache hits、Cache misses、Load failures は AssetManager の生成からの累計で、キャッシュを消去してもリセットされません。読み込み失敗はミスにも含まれ、次回の取得で再試行します。マウント指定などの引数エラーは集計対象外です。
 

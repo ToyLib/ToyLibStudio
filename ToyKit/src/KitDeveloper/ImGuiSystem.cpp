@@ -1,3 +1,5 @@
+#include "Input/ToolShortcuts.h"
+#include "KitStudio/StudioPaths.h"
 #include "Utils/Log.h"
 #include "KitDeveloper/ImGuiSystem.h"
 #include "ImeOverlay.h"
@@ -368,7 +370,7 @@ void ImGuiSystem::PrepareInput()
         if (mApp.UsesEditorWindow())
         {
             auto* focus = SDL_GetKeyboardFocus();
-            mMonitorWindow = std::make_unique<EditorWindow>(mApp.GetSDLWindow(), "Debug Monitor (F7)",
+            mMonitorWindow = std::make_unique<EditorWindow>(mApp.GetSDLWindow(), shortcut::Monitor.Title(),
                                                             mPanelFallbackFont, true);
             if (!mMonitorWindow->ready)
             {
@@ -384,7 +386,7 @@ void ImGuiSystem::PrepareInput()
             });
     }
     std::erase_if(mPanels, [](const auto& panel) { return panel.expired(); });
-    if (mPanels.empty() && !mVolumeOpen)
+    if (mPanels.empty() && !mVolumeOpen && !mHelpOpen)
     {
         mBackend.reset();
     }
@@ -451,14 +453,20 @@ bool ImGuiSystem::ProcessEvent(const SDL_Event& event)
         }
         return true;
     }
-    if (event.type == SDL_EVENT_KEY_DOWN && event.key.scancode == SDL_SCANCODE_F8 &&
-        event.key.windowID == SDL_GetWindowID(mApp.GetSDLWindow()))
+    // 一般向けのパネルは ImGui がキーボードを使用中でも同じキーで閉じられる。
+    if (event.type == SDL_EVENT_KEY_DOWN && event.key.windowID == SDL_GetWindowID(mApp.GetSDLWindow()))
     {
-        if (!event.key.repeat)
+        const auto matches = [&](const shortcut::Binding& binding) {
+            return event.key.scancode == SDL_SCANCODE_F1 +
+                static_cast<int>(binding.key) - static_cast<int>(Key::F1);
+        };
+        bool* panel = matches(shortcut::Help) ? &mHelpOpen :
+                      matches(shortcut::Volume) ? &mVolumeOpen : nullptr;
+        if (panel)
         {
-            mVolumeOpen = !mVolumeOpen;
+            if (!event.key.repeat) *panel = !*panel;
+            return true;
         }
-        return true;
     }
     if (!mBackend || !mBackend->platformReady)
     {
@@ -509,7 +517,7 @@ bool ImGuiSystem::ProcessEvent(const SDL_Event& event)
     mBackend->ime.ProcessEvent(event);
     ImGui_ImplSDL3_ProcessEvent(&event);
     // ゲーム側で既に押されていたボタンの解放は通す。
-    return mVolumeOpen && mBackend->mouse &&
+    return (mVolumeOpen || mHelpOpen) && mBackend->mouse &&
            (event.type == SDL_EVENT_MOUSE_BUTTON_DOWN || event.type == SDL_EVENT_MOUSE_WHEEL);
 }
 
@@ -593,11 +601,31 @@ void ImGuiSystem::DrawEditorTools()
     }
 }
 
+void ImGuiSystem::RenderHelp()
+{
+    ImGui::SetNextWindowPos(ImGui::GetMainViewport()->GetCenter(), ImGuiCond_Appearing, {0.5f, 0.5f});
+    if (ImGui::Begin(shortcut::Help.Title().c_str(), &mHelpOpen,
+                     ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoSavedSettings))
+    {
+        if (ImGui::IsWindowAppearing())
+            mHelpStudio = mMonitor && kit::StudioPaths::IsManaged(*mApp.GetAssetManager());
+        for (const auto& binding : shortcut::All)
+        {
+            if (binding.scope == shortcut::Scope::Developer && !mMonitor) continue;
+            if (binding.scope == shortcut::Scope::Studio && !mHelpStudio) continue;
+            ImGui::TextColored({0.45f, 0.85f, 1.f, 1.f}, "%s", binding.name);
+            ImGui::SameLine(ImGui::GetFontSize() * 4.f);
+            ImGui::TextUnformatted(binding.label);
+        }
+    }
+    ImGui::End();
+}
+
 void ImGuiSystem::RenderVolume()
 {
     auto* audioSystem = mApp.GetAudioSystem();
     ImGui::SetNextWindowPos(ImGui::GetMainViewport()->GetCenter(), ImGuiCond_Appearing, {0.5f, 0.5f});
-    if (ImGui::Begin("Volume (F8)", &mVolumeOpen,
+    if (ImGui::Begin(shortcut::Volume.Title().c_str(), &mVolumeOpen,
                      ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoSavedSettings))
     {
         auto slider = [audioSystem](const char* label, float value, auto setter)
@@ -677,6 +705,7 @@ void ImGuiSystem::Render()
     {
         RenderVolume();
     }
+    if (mHelpOpen) RenderHelp();
     backend.ime.Draw();
     ImGui::Render();
     backend.mouse = io.WantCaptureMouse;

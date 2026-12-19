@@ -98,6 +98,8 @@ private:
     struct Slot
     {
         Vector3 position;
+        // 値なしは個体が生存中、正の値は再出現待ち、0 は生成可能。
+        // 消滅通知からも書き込むため、枠の移動に影響されない場所に保持する。
         std::shared_ptr<std::optional<float>> timer { std::make_shared<std::optional<float>>(0.0f) };
     };
     struct Point

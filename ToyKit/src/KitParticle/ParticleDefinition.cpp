@@ -209,6 +209,8 @@ ParticleComponent* ParticleDefinition::Attach(Actor& actor, const ParticleRef& r
     {
         return nullptr;
     }
+    // 定義を共有する他の配置に影響しないよう、倍率とオフセットはコピーに適用する。
+    // 配置側の位置はそのまま使い、定義側の相対位置だけを拡大・縮小する。
     auto d = desc;
     d.emission.worldSpaceOffset = true;
     d.field.followCamera = ref.followCamera;

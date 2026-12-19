@@ -8,9 +8,11 @@ namespace game_entry::@id@ {
 
 struct RunScene final : toy::kit::IScene
 {
+    // Run は Studio/Scenes/Run/ の配置と Studio/HUDs/Run.json を選ぶ名前です。
     static constexpr auto SceneID = "Run";
     const char* GetSceneID() const override { return SceneID; }
 
+    // まずはここで制限時間を変えてみましょう。単位は秒です。
     toy::kit::TimedRound round{15.f};
     toy::kit::Character* player = nullptr;
 
@@ -25,6 +27,7 @@ struct RunScene final : toy::kit::IScene
     {
         player = SpawnLayoutPlayer("Toby");
         UseFixedCamera(Vector3(0, 18, -14), Vector3::Zero);
+        // プレイ中に師匠へ近づいて決定ボタンを押すと、クリアになります。
         RegisterNPCInteraction("Master", {
             .radius = 3.f,
             .available = [this] { return round.Playing(); },
@@ -37,6 +40,7 @@ struct RunScene final : toy::kit::IScene
 
     void DefineUI() override
     {
+        // Goal は HUD の表示枠の ID です。ここでは表示する文章を決め、位置は Studio で調整します。
         Hud().BindText("Goal", [this](auto& text, const Vector3&) {
             if (!player || LayoutBlocked()) text.SetText("Layout の Player と Master を確認してください");
             else text.SetFormat("移動で開始！ 師匠の近くで {} を押そう    残り {:.0f} 秒",
@@ -47,6 +51,7 @@ struct RunScene final : toy::kit::IScene
     void Update(float dt) override
     {
         if (!player || LayoutBlocked() || round.Finished()) return;
+        // 初めて移動したときに計測を始めます。移動を続けても Start は時間をリセットしません。
         if (player->IsMoving()) round.Start();
         round.Update(dt);
         if (round.Finished()) ShowResult({.title = "TIME UP"});

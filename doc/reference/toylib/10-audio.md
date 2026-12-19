@@ -4,11 +4,11 @@
 
 `AudioSystem` は BGM と手軽な効果音再生を扱います。Actor の位置にひもづく効果音には `SoundComponent` を使います。
 
-ToyKit の [UI を登録したアプリ](12-engine-developer.md#imgui-の開発用パネル) では開発者モードの設定にかかわらず、ゲームウィンドウで **F8** を押すと音量パネルを開閉できます。**Master** は全体、**BGM** は音楽だけに適用されます。再生中の音にも即座に反映され、ゲームは停止しません。変更はその起動中のみ有効です。
+ToyKit の [UI を登録したアプリ](12-engine-developer.md#imgui-の開発用パネル) では開発者モードの設定にかかわらず、ゲームウィンドウで **F2** を押すと音量パネルを開閉できます。**Master** は全体、**BGM** は音楽だけに適用されます。再生中の音にも即座に反映され、ゲームは停止しません。変更はその起動中のみ有効です。
 
-## F7 の Audio タブ
+## F4 の Audio タブ
 
-開発者モードで **F7 → Audio** を開くと、OpenAL の利用可否、音量、Scene・Override・Preview の曲名と状態を確認できます。Preview、Override、Scene の順に優先され、上位の曲を解除すると下位の曲が続きから再開します。Idle は停止中または再生待ちです。Playing sources は再生中の BGM、単発音、Component 音の合計で、一時停止中の曲を含みません。音量を変更するときは F8 を使います。
+開発者モードで **F4 → Audio** を開くと、OpenAL の利用可否、音量、Scene・Override・Preview の曲名と状態を確認できます。Preview、Override、Scene の順に優先され、上位の曲を解除すると下位の曲が続きから再開します。Idle は停止中または再生待ちです。Playing sources は再生中の BGM、単発音、Component 音の合計で、一時停止中の曲を含みません。音量を変更するときは F2 を使います。
 
 `AudioSystem::GetStats()` で同じ情報を取得できます。OpenAL の初期化に失敗した場合は Unavailable と表示され、ゲームは無音で継続できます。
 

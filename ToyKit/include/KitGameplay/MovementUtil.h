@@ -38,7 +38,7 @@ void MoveInDirectionXZ(Prefab& body, const Vector3& directionXZ, float speed, fl
 // body と targetPos の XZ 距離
 float GetDistanceXZ(const Prefab& body, const Vector3& targetPos);
 
-// targetPos の方を向く（XZ平面）。距離がほぼ0なら何もしない（ToTarget 用）。
+// XZ 平面で目標の方を向く。水平距離が 0.1 未満なら現在の向きを保つ。
 // FaceDirectionXZ(DirectionTowardPointXZ(...)) と同じ規約
 // （GetForward() がそのまま targetPos の方向を向く。モデルの見た目補正は
 // 各キャラの Desc の yawOffsetDeg で行う前提）。

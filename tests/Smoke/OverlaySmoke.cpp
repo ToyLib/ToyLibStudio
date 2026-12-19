@@ -1,11 +1,13 @@
 // 実ウィンドウでメイン画面と Scene Editor の併用、再作成、終了を検証する。
 #include "TestSupport.h"
+#include "../../ToyLib/src/Input/InputDevices.h"
 #include "KitCore/GameFlow.h"
 #include "KitDeveloper/DebugMonitor.h"
 #include "KitStudio/StudioPaths.h"
 #include "Render/RenderBackendState.h"
 #include "Render/VK/VKRenderer.h"
 #include <imgui.h>
+#include <imgui_internal.h>
 #include <iostream>
 #include <string_view>
 
@@ -73,18 +75,37 @@ struct OverlaySmoke final : toy::Application
         SDL_Event close{};
         close.type = SDL_EVENT_WINDOW_CLOSE_REQUESTED;
         for (int i = 0; i < count; ++i)
-            if (std::string_view(SDL_GetWindowTitle(windows[i])) == "Debug Monitor (F7)")
+            if (std::string_view(SDL_GetWindowTitle(windows[i])) == "Debug Monitor (F4)")
                 close.window.windowID = SDL_GetWindowID(windows[i]);
         SDL_free(windows);
         CHECK(close.window.windowID && SDL_PushEvent(&close));
     }
 
-    void ToggleVolume()
+    void CheckColliderShortcut(toy::DebugMonitor& monitor)
+    {
+        // SDL_PushEvent では物理キー状態が変わらないため、押下と長押しを直接サンプリングする。
+        toy::detail::InputDevices devices;
+        toy::InputState input;
+        bool down[SDL_SCANCODE_COUNT]{};
+        down[SDL_SCANCODE_F6] = true;
+        const bool before = AreCollidersVisible();
+        const bool lines = AreDebugLinesVisible();
+        for (int i = 0; i < 2; ++i)
+        {
+            devices.SampleKeyboard(input, down, {});
+            monitor.ProcessInput(input);
+            CHECK(AreCollidersVisible() != before && AreDebugLinesVisible() == lines);
+        }
+        monitor.SetCollidersVisible(before);
+        CHECK(monitor.AreCollidersVisible() == before);
+    }
+
+    void PressShortcut(SDL_Scancode code)
     {
         SDL_Event key{};
         key.type = SDL_EVENT_KEY_DOWN;
         key.key.windowID = SDL_GetWindowID(GetSDLWindow());
-        key.key.scancode = SDL_SCANCODE_F8;
+        key.key.scancode = code;
         CHECK(SDL_PushEvent(&key));
     }
 
@@ -103,6 +124,7 @@ struct OverlaySmoke final : toy::Application
         switch (frame++)
         {
         case 0:
+            CheckColliderShortcut(*monitor);
             monitor->SetEnabled(true);
             monitor->SetDetailsEnabled(true);
             GetRenderer()->SetGpuProfileMode(toy::GpuProfileMode::Passes);
@@ -114,14 +136,22 @@ struct OverlaySmoke final : toy::Application
                 ImGui::Begin("Overlay smoke");
                 ImGui::Text("Frame %d", frame);
                 ImGui::End();
+                if (frame == 6 || frame == 10)
+                {
+                    const auto* help = ImGui::FindWindowByName("Shortcuts (F1)");
+                    CHECK(help && help->WasActive == (frame == 6));
+                    const auto* volume = ImGui::FindWindowByName("Volume (F2)");
+                    CHECK(volume && volume->WasActive);
+                }
                 ++draws;
                 if (toy::ImGuiSystem::Get(*this)->IsEditorHidden()) ++hiddenDraws;
             });
             flow.ToggleSceneSelector();
             CHECK(flow.IsSceneSelectorOpen());
-            ToggleVolume();
+            PressShortcut(SDL_SCANCODE_F2);
             break;
         case 3:
+            PressShortcut(SDL_SCANCODE_F1);
             CHECK(draws > 0 && monitor->IsEnabled() && monitor->IsDetailsEnabled());
             CHECK(gui->HasMonitorWindow() == UsesEditorWindow());
             monitor->SetEnabled(false);
@@ -139,6 +169,7 @@ struct OverlaySmoke final : toy::Application
             });
             break;
         case 6:
+            PressShortcut(SDL_SCANCODE_F1);
             CHECK(!monitor->IsEnabled() && monitor->IsDetailsEnabled());
             CHECK(gui->HasMonitorWindow() == UsesEditorWindow());
             monitor->SetEnabled(true);
@@ -186,7 +217,7 @@ struct OverlaySmoke final : toy::Application
                 monitor->SetEnabled(false);
                 CHECK(profile.mode == toy::GpuProfileMode::Off && !profile.latest.frame);
             }
-            ToggleVolume();
+            PressShortcut(SDL_SCANCODE_F2);
             break;
         case 22:
             if (auto* vk = dynamic_cast<toy::VKRenderer*>(GetRenderer()))

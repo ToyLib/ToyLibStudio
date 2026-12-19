@@ -365,14 +365,12 @@ protected:
         }
     }
     
-    // シーン構築の4フェーズ（この順で呼ばれる。IScene::Init() → InitScene() が呼び出す）。
-    // 必要なものだけ override すればよい（既定は何もしない）。
-    //   DefineEnvironment : 時刻/天候等、見た目・雰囲気の設定
-    //   DefineWorld       : 地形・StaticObject の配置など、動かない世界の構築
-    //   SpawnCharacters   : Player の生成と登録。続いて Layout のキャラクターを配置
-    //   DefineUI          : UI Actor の構築
-    // 「いつ・なぜスポーンするか」（時間経過・シナリオ進行等の条件）は各Scene固有の
-    // C++コードとして書く（汎用的なスポーン条件フレームワークは今のところ用意しない）。
+    // 初期化フックは必要なものだけ実装する。JSON の内容を使えるタイミングに注意する。
+    //   DefineEnvironment : Environment.json と Audio.json の読み込み後に呼ばれる。
+    //   DefineWorld       : Layout の読み込み前に、コードで用意する地形や配置を設定する。
+    //   OnLayoutLoaded    : Layout の検査後に、マーカーを使ってシーン固有の配置を作る。
+    //   SpawnCharacters   : プレイヤーを生成する。続いて Layout の NPC などが配置される。
+    //   DefineUI          : HUD の読み込み前に表示内容をスロット ID に結び付ける。
     virtual void DefineEnvironment() {}
     virtual bool ApplyScenarioEnvironment(const std::string& id) { return EnsureEnvironment().SwitchPreset(id); }
     virtual void DefineWorld() {}

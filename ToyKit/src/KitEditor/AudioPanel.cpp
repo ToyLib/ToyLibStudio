@@ -32,6 +32,7 @@ void AudioPanel::Draw(Application& app, SceneFileControls& files)
         }
         else mStatus = "Reload failed. Check Audio.json.";
     }
+    // Reset はディスクを読み直さず、試聴だけを止めて最後に反映した設定に戻す。
     if (editor::FileButton("Reset"))
     {
         app.GetAudioSystem()->StopMusic(toy::MusicLayer::Preview);
