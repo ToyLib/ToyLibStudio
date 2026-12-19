@@ -1376,8 +1376,9 @@ struct CharacterDesigner::Workspace
             [this] { DrawControls(); }, [this] { controls.reset(); });
     }
 
-    static float PanelWidth(float width)
+    float PanelWidth(float width) const
     {
+        if (behaviorScreen && !runtimeTest) return std::min(1050.f, width * .84f);
         return std::min(480.f, width * .46f);
     }
 

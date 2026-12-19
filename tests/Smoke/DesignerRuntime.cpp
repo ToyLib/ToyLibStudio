@@ -13,8 +13,11 @@ void CheckDesignerRuntime(toy::Application& app)
     auto dir = fs::temp_directory_path() / ("ToyPreview-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
     CHECK(fs::create_directory(dir));
     struct Cleanup { fs::path path; ~Cleanup() { std::error_code ec; fs::remove_all(path, ec); } } cleanup{dir};
-    fs::copy("Game/StarRelay", dir / "StarRelay", fs::copy_options::recursive);
-    Project game{dir / "StarRelay"};
+    fs::create_directories(dir / "Game");
+    fs::create_directories(dir / "ToyKit/Assets");
+    fs::copy("ToyKit/Assets/Behaviors", dir / "ToyKit/Assets/Behaviors", fs::copy_options::recursive);
+    fs::copy("Game/StarRelay", dir / "Game/StarRelay", fs::copy_options::recursive);
+    Project game{dir / "Game/StarRelay"};
     BehaviorIndex index;
     index.Refresh(game);
     CHECK(index.issues.empty());
@@ -272,10 +275,15 @@ void CheckDesignerRuntime(toy::Application& app)
         int w, h;
         io.Fonts->GetTexDataAsRGBA32(&pixels, &w, &h);
         BehaviorDesigner designer;
-        designer.Open(d);
+        auto preset = d;
+        preset.states.front().implementation = "Lua";
+        preset.states.front().behavior = "ToyKit.Preset.Idle";
+        index.Validate(game, master, preset);
+        designer.Open(preset);
         bool visible = true, top = true, requested = false;
         for (int frame = 0; frame < 4; ++frame)
         {
+            if (frame == 2) designer.Open(d);
             ImGui::NewFrame();
             ImGui::SetNextWindowSize({800,1000});
             ImGui::Begin("Behavior Designer");
