@@ -408,7 +408,7 @@ struct CharacterDesigner::Workspace
                 {
                     auto copy = character;
                     copy.id = saveId;
-                    toy::kit::character::SaveCharacter(directory, copy, exists);
+                    toy::kit::character::SaveCharacter(directory, copy, exists, project.game / "Assets");
                     character.id = saveId;
                     opened = file;
                     savedJson = toy::kit::character::CharacterJson(character);
@@ -449,6 +449,7 @@ struct CharacterDesigner::Workspace
         ImGui::InputText("Name", &c.name);
         ImGui::SetItemTooltip("ネームボードに表示する名前です。");
         using namespace toy::kit::character;
+        ImGui::BeginDisabled(c.behavior.machine.has_value());
         if (ImGui::BeginCombo("Role", RoleNames[static_cast<int>(c.role)]))
         {
             for (auto role : {CharacterRole::None, CharacterRole::Player, CharacterRole::NPC, CharacterRole::Enemy, CharacterRole::Companion})
@@ -468,6 +469,7 @@ struct CharacterDesigner::Workspace
             }
             ImGui::EndCombo();
         }
+        ImGui::EndDisabled();
         ImGui::BeginDisabled(c.role == CharacterRole::Companion);
         ImGui::Checkbox("Combat stats", &c.hasCombat);
         ImGui::EndDisabled();
@@ -918,7 +920,16 @@ struct CharacterDesigner::Workspace
         test.reset();
         playerTest.reset();
         if (IsPlayer()) playerTest = std::make_unique<PlayerTest>(app, character, playerMode, target);
-        else test = std::make_unique<BehaviorTest>(app, character, targetPosition, target);
+        else
+        {
+            try { test = std::make_unique<BehaviorTest>(app, character, targetPosition, target); }
+            catch (const std::exception& e)
+            {
+                error = e.what();
+                skin->SetVisible(true);
+                return;
+            }
+        }
         skin->SetVisible(false);
     }
 

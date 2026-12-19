@@ -71,8 +71,9 @@ using EnemyBehaviorFactory = std::function<std::unique_ptr<toy::kit::IBehavior>(
 std::unique_ptr<Agent<Character>> CreateEnemy(const CharacterData& c, toy::Application* app,
                                    const Vector3& pos, toy::kit::Prefab* target,
                                    const EnemyBehaviorFactory& factory = {});
+// v10 は登録された状態構成を使用。明示的に Routine を渡すオーバーロードは単一行動。
 std::unique_ptr<IAgent> CreateNPC(const CharacterData& c, toy::Application* app,
-                               const Vector3& pos, toy::kit::Prefab* target);
+                               const Vector3& pos, toy::kit::Prefab* target, bool luaPreview = false);
 
 // ファイルの数値と、コードで選んだ動き方を組み合わせて生成する。
 std::unique_ptr<Agent<Character>> CreateEnemy(const CharacterData& c, const RoutineData& settings, toy::Application* app,

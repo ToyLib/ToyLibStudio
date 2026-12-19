@@ -7,7 +7,6 @@
 #include "ToyKit.h"
 #include "KitScene/SceneAudio.h"
 #include "KitScript/LuaBehavior.h"
-#include "KitGameplay/MovementUtil.h"
 #include "KitCharacter/CharacterFactory.h"
 #include <cstdlib>
 #include "KitObject/ObjectPlacement.h"
@@ -62,41 +61,39 @@ void CheckLuaNPC(toy::Application& app)
     CHECK(debug->MoveSpeed() == -1);
     agent->Update(0.5f);
     CHECK(std::abs(agent->GetBody().GetPosition().z + 0.5f) < 0.001f);
-    // Character JSON は従来のまま、実際の NPC と Watch.lua で外側の遷移を確認する。
-    AgentStateBuilder states("Roam");
-    states.SetTarget(target->GetBody().GetTargetHandle());
-    states.AddState("Roam", BuildNPCBehavior(npc, Routine::Wander, nullptr));
-    npc.behavior.script = "Scripts/Watch.lua";
-    const auto assets = app.GetAssetManager()->ResolvePath(toy::Mount::Assets, {});
-    states.AddState("Watch", BuildNPCBehavior(npc, Routine::Lua, nullptr, assets));
-    states.AddTransition("Roam", "Watch", [](const AgentContext& ctx) {
-        return ctx.Target() && GetDistanceXZ(ctx.Body(), ctx.Target()->GetPosition()) <= 6;
-    }, "near");
-    states.AddTransition("Watch", "Roam", [](const AgentContext& ctx) {
-        return !ctx.Target() || GetDistanceXZ(ctx.Body(), ctx.Target()->GetPosition()) > 8;
-    }, "far or lost");
-    Agent<Character> mixed(&app, AgentPlacement{Vector3::Zero}, std::move(states), MakeNPCDesc(npc));
+    // v10 の JSON を経由し、ゲームと同じ factory で C++ と Lua を往復する。
+    npc.behavior = {};
+    npc.behavior.machine = StateMachineData{
+        "Roam",
+        {{"Roam", "ToyKit.Wander", {}, {{"radius", 4}}},
+         {"Watch", "ToyKit.Lua", "Scripts/Watch.lua", {{"noticeDistance", 8}}}},
+        {{"Roam", "Watch", "ToyKit.TargetWithin", {{"distance", 6}}},
+         {"Watch", "Roam", "ToyKit.TargetBeyond", {{"distance", 8}}},
+         {"Watch", "Roam", "ToyKit.NoTarget", {}}}
+    };
+    auto mixed = CreateNPC(ParseCharacter(CharacterJson(npc)), &app, Vector3::Zero, &target->GetBody());
+    CHECK(mixed && mixed->States()->Current() == "Roam");
     auto step = [&](float distance) {
         target->GetBody().SetPosition(Vector3(0, 0, distance));
-        mixed.Update(.016f);
-        mixed.Update(.016f);
+        mixed->Update(.016f);
+        mixed->Update(.016f);
     };
     step(6);
-    auto* watch = dynamic_cast<LuaBehavior*>(mixed.GetBehavior());
+    auto* watch = dynamic_cast<LuaBehavior*>(mixed->GetBehavior());
     CHECK(watch && watch->IsReady());
     step(7);
-    CHECK(mixed.States()->Current() == "Watch");
+    CHECK(mixed->States()->Current() == "Watch");
     step(9);
-    CHECK(mixed.States()->Current() == "Roam");
+    CHECK(mixed->States()->Current() == "Roam");
     step(5);
-    CHECK(mixed.GetBehavior() == watch);
+    CHECK(mixed->GetBehavior() == watch);
     const auto fields = watch->InspectSelf();
     CHECK(std::ranges::find(fields, std::pair<std::string, std::string>{"visits", "2"}) != fields.end());
     target.reset();
-    mixed.Update(.016f);
-    mixed.Update(.016f);
-    CHECK(mixed.States()->Current() == "Roam");
-    mixed.Stop();
+    mixed->Update(.016f);
+    mixed->Update(.016f);
+    CHECK(mixed->States()->Current() == "Roam");
+    mixed->Stop();
     agent->Update(0.5f);
     CHECK(script->IsReady() && std::abs(agent->GetBody().GetPosition().z + 0.5f) < 0.001f);
 }

@@ -2,6 +2,7 @@
 #include "KitStudio/StudioPaths.h"
 #include "KitScript/LuaBehavior.h"
 #include "KitCharacter/CharacterFactory.h"
+#include "KitCharacter/NPCRegistry.h"
 #include "KitCharacter/CharacterCatalog.h"
 #include "KitCharacter/Behavior/CombatBehavior.h"
 #include "KitBehavior/MakeAgent.h"
@@ -259,9 +260,23 @@ std::unique_ptr<Agent<Character>> CreateEnemy(const CharacterData& c, const Rout
 }
 
 std::unique_ptr<IAgent> CreateNPC(const CharacterData& c, toy::Application* app,
-                               const Vector3& pos, toy::kit::Prefab* target)
+                               const Vector3& pos, toy::kit::Prefab* target, bool luaPreview)
 {
-    return CreateNPC(c, c.behavior.standard.routine, app, pos, target);
+    if (!c.behavior.machine)
+        return CreateNPC(c, c.behavior.standard.routine, app, pos, target, luaPreview);
+    try
+    {
+        const auto assets = app->GetAssetManager()->ResolvePath(toy::Mount::Assets, {});
+        const auto& registry = NPCRegistry::ForAssets(assets);
+        auto states = BuildNPCStates(c, target, assets, registry, luaPreview);
+        return std::make_unique<Agent<Character>>(app, AgentPlacement{pos}, std::move(states), MakeNPCDesc(c));
+    }
+    catch (const std::exception& e)
+    {
+        if (luaPreview) throw;
+        toy::LogError("[NPC] %s: %s", c.id.c_str(), e.what());
+        return nullptr;
+    }
 }
 
 std::unique_ptr<IAgent> CreateNPC(const CharacterData& c, Routine routine, toy::Application* app,

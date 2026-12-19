@@ -9,6 +9,7 @@
 #include "TestBody.h"
 #include "KitCharacter/CharacterFile.h"
 #include "KitCharacter/CharacterFactory.h"
+#include "KitCharacter/NPCRegistry.h"
 #include "KitCharacter/Behavior/CombatBehavior.h"
 #include "KitCharacter/Character.h"
 #include "KitCharacter/CharacterCombat.h"
@@ -210,6 +211,132 @@ void LuaEditing()
     ImGui::DestroyContext(context);
     ImGui::SetCurrentContext(previous);
     CHECK(keyword && number);
+}
+
+void ProjectCharacterRoundTrip()
+{
+    using namespace toy::kit::character;
+    namespace fs = std::filesystem;
+    const auto games = fs::path(__FILE__).parent_path().parent_path().parent_path() / "Game";
+    for (const char* game : {"OniTaiji", "StarRelay"})
+    {
+        for (const auto& file : fs::directory_iterator(games / game / "Studio/Characters"))
+        {
+            if (file.path().extension() != ".json") continue;
+            const auto c = ReadCharacter(file.path());
+            const auto saved = CharacterJson(c);
+            CHECK(CharacterJson(ParseCharacter(saved)) == saved);
+            CHECK(nlohmann::json::parse(saved).at("version") == (c.behavior.machine ? 10 : 9));
+        }
+    }
+}
+
+void StateMachineDataContracts()
+{
+    using namespace toy::kit::character;
+    namespace fs = std::filesystem;
+    using Json = nlohmann::json;
+    const auto root = fs::temp_directory_path() /
+        ("ToyStates_" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+    const auto project = root / "StateTest";
+    const auto assets = project / "Assets";
+    const auto directory = project / "Studio/Characters";
+    fs::create_directories(assets);
+    character_designer::SaveScript(assets, "Scripts/Watch.lua",
+        "function onEnter(self) self.count = 1 end", nullptr);
+    const auto rejects = [](auto operation) {
+        try { operation(); }
+        catch (const std::exception&) { return true; }
+        return false;
+    };
+
+    CharacterData c;
+    c.id = "Guide";
+    c.model = "Guide.gltf";
+    c.role = CharacterRole::NPC;
+    c.hasCombat = false;
+    const auto single = CharacterJson(c);
+    CHECK(Json::parse(single).at("version") == 9);
+    c.behavior.machine = StateMachineData{
+        "Roam",
+        {{"Roam", "ToyKit.Wander", {}, {{"radius", 3.5f}}},
+         {"Watch", "ToyKit.Lua", "Scripts/Watch.lua", {{"noticeDistance", 8}}}},
+        {{"Roam", "Watch", "ToyKit.TargetWithin", {{"distance", 6}}},
+         {"Watch", "Roam", "ToyKit.TargetBeyond", {{"distance", 8}}},
+         {"*", "Roam", "ToyKit.NoTarget", {}}}
+    };
+    const auto encoded = CharacterJson(c);
+    const auto json = Json::parse(encoded);
+    CHECK(json.at("version") == 10 && !json["behavior"].contains("routine"));
+    CHECK(CharacterJson(ParseCharacter(encoded)) == encoded);
+    SaveCharacter(directory, c, false);
+    auto restored = ReadCharacter(directory / "Guide.json");
+    CHECK(CharacterJson(restored) == encoded);
+    const auto code = character_designer::CharacterCpp(restored);
+    CHECK(code.find("machine.emplace()") != std::string::npos);
+    CHECK(code.find("\"noticeDistance\", 8.0f") != std::string::npos);
+    CHECK(code.find("ToyKit.TargetWithin") < code.find("ToyKit.TargetBeyond"));
+    CHECK(code.find("standard.routine") == std::string::npos);
+    auto invalid = [&](auto change) {
+        auto data = json;
+        change(data["behavior"]);
+        CHECK(rejects([&] { ParseCharacter(data.dump()); }));
+    };
+    invalid([](auto& b) { b["states"][1]["id"] = "Roam"; });
+    invalid([](auto& b) { b["initial"] = "Unknown"; });
+    invalid([](auto& b) { b["transitions"][0]["to"] = "Unknown"; });
+    invalid([](auto& b) { b["transitions"][0]["from"] = "Watch"; });
+    invalid([](auto& b) { b["transitions"][0]["args"]["distance"] = true; });
+    invalid([](auto& b) { b["states"][1]["script"] = "Scripts/../Watch.lua"; });
+    invalid([](auto& b) { b["routine"] = "Idle"; });
+    auto enemy = json;
+    enemy["role"] = "Enemy";
+    CHECK(rejects([&] { ParseCharacter(enemy.dump()); }));
+    auto& registry = NPCRegistry::ForGame("StateTest");
+    CHECK(&registry == &NPCRegistry::ForAssets(assets / ""));
+    CHECK(ValidateNPCStates(c, assets, registry).empty());
+    auto rejectBuild = [&](auto change) {
+        auto copy = c;
+        change(copy);
+        CHECK(rejects([&] { BuildNPCStates(copy, nullptr, assets, registry); }));
+    };
+    rejectBuild([](auto& n) { n.behavior.machine->states[1].script = "Scripts/Missing.lua"; });
+    rejectBuild([](auto& n) { n.behavior.machine->states[0].parameters["radius"] = -1; });
+    rejectBuild([](auto& n) { n.behavior.machine->transitions[0].args.clear(); });
+    rejectBuild([](auto& n) { n.behavior.machine->transitions[0].condition = "Custom.Missing"; });
+    rejectBuild([](auto& n) { n.motions.wander = -1; });
+    auto warnings = c;
+    warnings.behavior.machine->states.push_back({"Unused", "ToyKit.Idle", {}, {}});
+    warnings.behavior.machine->transitions.push_back(warnings.behavior.machine->transitions.front());
+    CHECK(ValidateNPCStates(warnings, assets, registry).size() == 2);
+
+    auto& machine = *restored.behavior.machine;
+    machine.states[0] = {"Roam", "Demo.Wait", {}, {}};
+    machine.transitions = {{"*", "Watch", "Demo.Alarm", {}}};
+    auto unresolved = ParseCharacter(CharacterJson(restored));
+    CHECK(unresolved.behavior.machine->states[0].behavior == "Demo.Wait");
+    CHECK(rejects([&] { SaveCharacter(directory, unresolved, true); }));
+    CHECK(CharacterJson(ReadCharacter(directory / "Guide.json")) == encoded);
+    registry.behaviors.Add("Demo.Wait", {"Wait", {}, {}, [](const auto&, const auto&, const auto&) {
+        return std::make_unique<IBehavior>();
+    }});
+    registry.conditions.Add("Demo.Alarm", {"Alarm", {}, [](const auto&) {
+        return [](const AgentContext&) { return true; };
+    }, true});
+    CHECK(rejects([&] { registry.conditions.Add("Demo.Alarm", registry.conditions.Get("Demo.Alarm")); }));
+    CHECK(rejects([&] { BuildNPCStates(restored, nullptr, assets, NPCRegistry::ForGame("Other")); }));
+    toy::Application app;
+    Agent<Body> agent(&app, BuildNPCStates(restored, nullptr, assets, registry, true));
+    agent.Update(.1f);
+    CHECK(agent.States()->Current() == "Watch");
+    auto* lua = dynamic_cast<LuaBehavior*>(agent.GetBehavior());
+    CHECK(lua && lua->IsReady() && lua->PreviewLog());
+    agent.Stop();
+    machine.transitions[0].from = "Roam";
+    CHECK(rejects([&] { BuildNPCStates(restored, nullptr, assets, registry); }));
+    c.behavior.machine.reset();
+    CHECK(CharacterJson(c) == single);
+    fs::remove_all(root);
 }
 
 void MixedAgentStates()
@@ -622,6 +749,8 @@ void RunCharacterDesignerTests()
     BehaviorDataRoundTrip();
     NPCRoutines();
     LuaEditing();
+    ProjectCharacterRoundTrip();
+    StateMachineDataContracts();
     MixedAgentStates();
     NPCScripts();
 }

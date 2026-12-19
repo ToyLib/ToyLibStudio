@@ -2,6 +2,8 @@
 
 #include <string>
 #include <map>
+#include <optional>
+#include <vector>
 
 #include "KitCharacter/Behavior/CombatBehaviorDesc.h"
 #include "KitBehavior/ChaseBehaviorDesc.h"
@@ -30,6 +32,29 @@ struct RoutineData
     CombatTrigger trigger { CombatTrigger::None };
 };
 
+using BehaviorArgs = std::map<std::string, float>;
+
+struct BehaviorStateData
+{
+    std::string id;
+    std::string behavior;
+    std::string script;
+    BehaviorArgs parameters;
+};
+
+struct TransitionData
+{
+    std::string from, to, condition;
+    BehaviorArgs args;
+};
+
+struct StateMachineData
+{
+    std::string initial;
+    std::vector<BehaviorStateData> states;
+    std::vector<TransitionData> transitions; // 同じ優先度では配列順に評価
+};
+
 //=============================================================================
 // BehaviorData
 //  Character Designer とゲームで共有する行動設定。
@@ -47,6 +72,8 @@ struct BehaviorData
     CombatStyle style { CombatStyle::Custom };
     std::map<std::string, float> scriptParameters;
     std::string script; // Lua 選択時のみ。Assets を基準とする Scripts/...lua
+
+    std::optional<StateMachineData> machine; // NPC のみ。未指定なら従来の単一行動。
 
     // C++ からプリセットの数値を直接調整した場合も、保存時に上書きしない。
     // 選択中のプリセットと実際の設定が異なる場合、表示用のスタイルは Custom になる。

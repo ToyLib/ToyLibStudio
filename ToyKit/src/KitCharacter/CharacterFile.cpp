@@ -1,7 +1,9 @@
 #include "KitStudio/StudioPaths.h"
 #include "KitCharacter/CharacterFile.h"
+#include "KitCharacter/NPCRegistry.h"
 #include "Utils/JsonHelper.h"
 #include <cstdio>
+#include <algorithm>
 #include <cmath>
 #include <limits>
 #include <unordered_set>
@@ -76,6 +78,71 @@ bool ValidId(const std::string& id)
 namespace {
 using Json = nlohmann::json;
 constexpr int CharacterVersion = 9;
+constexpr int MachineVersion = 10;
+
+Json EncodeMachine(const StateMachineData& machine)
+{
+    Json states = Json::array(), transitions = Json::array();
+    for (const auto& state : machine.states)
+    {
+        Json row{{"id", state.id}, {"behavior", state.behavior}};
+        if (!state.script.empty()) row["script"] = state.script;
+        if (!state.parameters.empty()) row["parameters"] = state.parameters;
+        states.push_back(std::move(row));
+    }
+    for (const auto& rule : machine.transitions)
+    {
+        Json row{{"from", rule.from}, {"to", rule.to}, {"condition", rule.condition}};
+        if (!rule.args.empty()) row["args"] = rule.args;
+        transitions.push_back(std::move(row));
+    }
+    return {{"initial", machine.initial}, {"states", std::move(states)}, {"transitions", std::move(transitions)}};
+}
+
+void CheckKeys(const Json& object, std::initializer_list<std::string_view> keys)
+{
+    if (!object.is_object()) throw std::runtime_error("Expected state machine object");
+    for (auto it = object.begin(); it != object.end(); ++it)
+        if (std::find(keys.begin(), keys.end(), it.key()) == keys.end())
+            throw std::runtime_error("Unknown state machine field: " + it.key());
+}
+
+BehaviorArgs ReadArgs(const Json& row, const char* field)
+{
+    BehaviorArgs args;
+    if (!row.contains(field)) return args;
+    const auto& values = row.at(field);
+    if (!values.is_object()) throw std::runtime_error("Expected numeric arguments");
+    for (const auto& [key, value] : values.items())
+    {
+        if (!value.is_number() || !std::isfinite(value.get<float>()))
+            throw std::runtime_error("Invalid numeric argument: " + key);
+        args[key] = value.get<float>();
+    }
+    return args;
+}
+
+StateMachineData DecodeMachine(const Json& object)
+{
+    CheckKeys(object, {"initial", "states", "transitions"});
+    StateMachineData machine;
+    object.at("initial").get_to(machine.initial);
+    if (!object.at("states").is_array() || !object.at("transitions").is_array())
+        throw std::runtime_error("Expected states and transitions arrays");
+    for (const auto& row : object.at("states"))
+    {
+        CheckKeys(row, {"id", "behavior", "script", "parameters"});
+        machine.states.push_back({row.at("id").get<std::string>(), row.at("behavior").get<std::string>(),
+                                  row.value("script", std::string{}), ReadArgs(row, "parameters")});
+    }
+    for (const auto& row : object.at("transitions"))
+    {
+        CheckKeys(row, {"from", "to", "condition", "args"});
+        machine.transitions.push_back({row.at("from").get<std::string>(), row.at("to").get<std::string>(),
+                                       row.at("condition").get<std::string>(), ReadArgs(row, "args")});
+    }
+    return machine;
+}
 
 Json Box(const Collider& collider)
 {
@@ -99,7 +166,7 @@ Enum ReadEnum(const Json& object, const char* key, const char* const (&names)[N]
 Json Encode(const CharacterData& c)
 {
     Json data = {
-        {"version", CharacterVersion}, {"role", RoleNames[static_cast<int>(c.role)]}, {"id", c.id}, {"name", c.name}, {"model", c.model},
+        {"version", c.behavior.machine ? MachineVersion : CharacterVersion}, {"role", RoleNames[static_cast<int>(c.role)]}, {"id", c.id}, {"name", c.name}, {"model", c.model},
         {"enableGroundPose", c.enableGroundPose},
         {"footstepSound", c.footstepSound}, {"footstepVolume", c.footstepVolume},
         {"scale", c.scale}, {"yaw", c.yaw},
@@ -140,14 +207,18 @@ Json Encode(const CharacterData& c)
                             {"lostGraceSec", c.player.lostGraceSec}};
     }
     const auto& b = c.behavior;
-    data["behavior"] = {
-        {"routine", RoutineNames[static_cast<int>(b.standard.routine)]},
-        {"trigger", TriggerNames[static_cast<int>(b.standard.trigger)]}
-    };
-    if (b.standard.routine == Routine::Lua)
+    if (b.machine) data["behavior"] = EncodeMachine(*b.machine);
+    else
     {
-        data["behavior"]["script"] = b.script;
-        if (!b.scriptParameters.empty()) data["behavior"]["parameters"] = b.scriptParameters;
+        data["behavior"] = {
+            {"routine", RoutineNames[static_cast<int>(b.standard.routine)]},
+            {"trigger", TriggerNames[static_cast<int>(b.standard.trigger)]}
+        };
+        if (b.standard.routine == Routine::Lua)
+        {
+            data["behavior"]["script"] = b.script;
+            if (!b.scriptParameters.empty()) data["behavior"]["parameters"] = b.scriptParameters;
+        }
     }
     if (c.role == CharacterRole::Companion)
     {
@@ -244,9 +315,9 @@ std::string AssetPath(const Json& value, bool allowEmpty)
 CharacterData Decode(const Json& data)
 {
     const auto& version = data.at("version");
-    if (!version.is_number_integer() || version != CharacterVersion)
+    if (!version.is_number_integer() || (version != CharacterVersion && version != MachineVersion))
     {
-        throw std::runtime_error("Unsupported character version. Expected " + std::to_string(CharacterVersion) + ".");
+        throw std::runtime_error("Unsupported character version. Expected 9 or 10.");
     }
 
     CharacterData c;
@@ -277,28 +348,28 @@ CharacterData Decode(const Json& data)
 
     auto& b = c.behavior;
     const auto& behavior = data.at("behavior");
-    b.standard.routine = ReadEnum<Routine>(behavior, "routine", RoutineNames);
-    b.standard.trigger = ReadEnum<CombatTrigger>(behavior, "trigger", TriggerNames);
-    if (b.standard.routine == Routine::Lua)
+    if (version == MachineVersion)
     {
-        if (c.role != CharacterRole::NPC) throw std::runtime_error("Lua routine requires NPC role.");
-        if (behavior.contains("parameters"))
-        {
-            const auto& params = behavior.at("parameters");
-            if (!params.is_object()) throw std::runtime_error("Expected Lua parameters object.");
-            for (const auto& [key, value] : params.items())
-            {
-                if (!value.is_number() || !std::isfinite(value.get<float>()))
-                    throw std::runtime_error("Invalid Lua parameter: " + key);
-                b.scriptParameters[key] = value.get<float>();
-            }
-        }
-        b.script = behavior.value("script", std::string{});
-        if (!ValidNPCScript(b.script)) throw std::runtime_error("Select a Lua script under Assets/Scripts.");
+        b.machine = DecodeMachine(behavior);
+        ValidateStateMachine(c);
     }
-    if (c.role != CharacterRole::NPC && b.standard.routine == Routine::Chase)
+    else
     {
-        throw std::runtime_error("Chase routine requires NPC role.");
+        if (behavior.contains("states") || behavior.contains("transitions") || behavior.contains("initial"))
+            throw std::runtime_error("State machines require character version 10.");
+        b.standard.routine = ReadEnum<Routine>(behavior, "routine", RoutineNames);
+        b.standard.trigger = ReadEnum<CombatTrigger>(behavior, "trigger", TriggerNames);
+        if (b.standard.routine == Routine::Lua)
+        {
+            if (c.role != CharacterRole::NPC) throw std::runtime_error("Lua routine requires NPC role.");
+            b.scriptParameters = ReadArgs(behavior, "parameters");
+            b.script = behavior.value("script", std::string{});
+            if (!ValidNPCScript(b.script)) throw std::runtime_error("Select a Lua script under Assets/Scripts.");
+        }
+        if (c.role != CharacterRole::NPC && b.standard.routine == Routine::Chase)
+        {
+            throw std::runtime_error("Chase routine requires NPC role.");
+        }
     }
     if (c.role == CharacterRole::Companion)
     {
@@ -478,8 +549,14 @@ CharacterData ReadCharacter(const std::filesystem::path& file)
 //  書き出した JSON を読み込み時と同じ規則で検証してからファイルを開く。
 //  既存ファイルはバックアップを取って置き換え、新規作成時は同名ファイルの上書きを防ぐ。
 //=============================================================================
-void SaveCharacter(const std::filesystem::path& directory, const CharacterData& c, bool overwrite)
+void SaveCharacter(const std::filesystem::path& directory, const CharacterData& c, bool overwrite,
+                   const std::filesystem::path& assets)
 {
+    if (c.behavior.machine)
+    {
+        const auto root = assets.empty() ? directory.parent_path().parent_path() / "Assets" : assets;
+        ValidateNPCStates(c, root, NPCRegistry::ForAssets(root));
+    }
     const auto data = Encode(c);
     Decode(data);
     std::filesystem::create_directories(directory);

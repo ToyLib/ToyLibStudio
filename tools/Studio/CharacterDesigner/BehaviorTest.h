@@ -33,6 +33,7 @@ private:
     std::unique_ptr<toy::kit::Agent<toy::kit::Character>> mFighter;
     std::unique_ptr<toy::kit::IAgent> mNPC;
     toy::kit::LuaBehavior* Script() const;
+    bool mMachine = false;
     bool mPaused = false;
     bool mStep = false;
     bool mFollowLog = true;

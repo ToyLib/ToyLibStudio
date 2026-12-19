@@ -38,7 +38,7 @@
 | [`KitCharacter/Behavior/CombatBehavior.h`](../../../ToyKit/include/KitCharacter/Behavior/CombatBehavior.h) | `CombatState`, `AfterAttack`, `CombatBehavior` | 直接 |
 | [`KitCharacter/Behavior/CombatBehaviorDesc.h`](../../../ToyKit/include/KitCharacter/Behavior/CombatBehaviorDesc.h) | `CombatTrigger`, `CombatStyle`, `CombatPersonality`, `TargetingDesc`, `CombatBehaviorDesc` | 個別 |
 | [`KitCharacter/Behavior/StandardPlayerBehavior.h`](../../../ToyKit/include/KitCharacter/Behavior/StandardPlayerBehavior.h) | `StandardPlayerBehavior` | 直接 |
-| [`KitCharacter/BehaviorData.h`](../../../ToyKit/include/KitCharacter/BehaviorData.h) | `Routine`, `RoutineData`, `BehaviorData`, `BehaviorParameter` | 個別 |
+| [`KitCharacter/BehaviorData.h`](../../../ToyKit/include/KitCharacter/BehaviorData.h) | `Routine`, `RoutineData`, `BehaviorArgs`, `BehaviorStateData`, `TransitionData`, `StateMachineData`, `BehaviorData`, `BehaviorParameter` | 個別 |
 | [`KitCharacter/Character.h`](../../../ToyKit/include/KitCharacter/Character.h) | `Character` | 直接 |
 | [`KitCharacter/CharacterCatalog.h`](../../../ToyKit/include/KitCharacter/CharacterCatalog.h) | `CharacterEntry`, `CharacterCatalog` | 直接 |
 | [`KitCharacter/CharacterCombat.h`](../../../ToyKit/include/KitCharacter/CharacterCombat.h) | `AttackTiming`, `CharacterCombat` | 個別 |
@@ -52,6 +52,7 @@
 | [`KitCharacter/Control/PlayerControls.h`](../../../ToyKit/include/KitCharacter/Control/PlayerControls.h) | — | 直接 |
 | [`KitCharacter/LockOnController.h`](../../../ToyKit/include/KitCharacter/LockOnController.h) | `LockOnController` | 個別 |
 | [`KitCharacter/MotionController.h`](../../../ToyKit/include/KitCharacter/MotionController.h) | `MotionController` | 個別 |
+| [`KitCharacter/NPCRegistry.h`](../../../ToyKit/include/KitCharacter/NPCRegistry.h) | `ArgumentSpec`, `BehaviorSpec`, `ConditionSpec`, `NPCDefinitions`, `BehaviorRegistry`, `ConditionRegistry`, `NPCRegistry` | 直接 |
 
 ## KitCore
 

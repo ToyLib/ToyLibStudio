@@ -101,7 +101,8 @@ struct CharacterData
 // ゲームと Designer は同じ現行形式を読み込む。不正なデータは例外で通知する。
 CharacterData ParseCharacter(const std::string& json);
 CharacterData ReadCharacter(const std::filesystem::path& file);
-void SaveCharacter(const std::filesystem::path& directory, const CharacterData& character, bool overwrite);
+void SaveCharacter(const std::filesystem::path& directory, const CharacterData& character, bool overwrite,
+                   const std::filesystem::path& assets = {});
 
 bool ValidMotions(const CharacterData& character, std::size_t clipCount);
 bool ValidNPCScript(const std::string& script);

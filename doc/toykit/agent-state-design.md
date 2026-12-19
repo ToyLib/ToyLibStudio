@@ -1,6 +1,6 @@
 # Phase 8　Agent の状態と Behavior を Character Designer で組み立てる
 
-調査基準は `372dc067`。Phase 8.0〜8.2 の C++ 実行基盤と Lua の入退場を実装済み。複数状態の JSON と Designer 画面は 8.3 以降の設計案。
+調査基準は `372dc067`。Phase 8.3 まで実装済み。Designer での状態編集は 8.4、Player への適用は 8.6〜8.7 で扱う。
 
 ## ゴール
 
@@ -77,7 +77,7 @@ Agent<Character> agent(app, AgentPlacement{Vector3::Zero}, std::move(states), Ma
 - 入場ごとに `onEnter(self)`、離脱と明示的な Stop で `onExit(self)` を実行する。通常の再入場では `self` を保持する。徘徊に戻ると内部の経過時間と目的地を引き継ぎ、`IAction::OnResume` で表示を復元する。
 - 遷移前の `PrepareEnter` でファイルとトップレベルで読み込む依存モジュールを検査する。読み込めない場合は元の行動を継続し、`States()->TransitionError()` から理由を確認できる。初期状態には戻る先がない。初期化・入場の実行エラーは `LuaBehavior::LastError()` を確認する。
 - プレビューの `ReloadNPC()` は、現在状態なら新しい環境で onStart と onEnter を呼ぶ。失敗時は直前の正常な環境を保持する。離脱中は次の入場まで実行を延期する。処理済みの外部副作用は元に戻らない。
-- Designer から単独で Watch.lua を試すこともできる。状態の組み合わせと遷移条件はこの段階では C++ から設定する。
+- Designer から単独で Watch.lua を試すこともできる。状態の組み合わせと遷移条件はC++ または v10 の JSON で設定する。
 
 ## 実装調査と設計への影響
 
@@ -144,7 +144,16 @@ Field / Battle / Lua → 技・回復の要求 → 戦闘処理が検証して�
 
 ## データと登録
 
-### Character JSON 案
+### Phase 8.3　NPC の登録と生成
+
+ゲームの初期化時に [NPCRegistry](../../ToyKit/include/KitCharacter/NPCRegistry.h) の `NPCRegistry::ForGame("OniTaiji")` を取得する。例えば `registry.behaviors.Add("OniTaiji.Guard", guardSpec)` で行動を、`registry.conditions.Add("OniTaiji.Alert", alertSpec)` で条件を追加する。ゲーム名は Assets の親ディレクトリ名に合わせる。独自機能を Designer でも使う場合はそちらでも登録する。
+
+- `BehaviorSpec` には説明、数値引数の範囲と必須指定、必要なモーション、状態ごとに行動を生成する関数を渡す。標準は `ToyKit.Idle`、`ToyKit.Wander`（任意の `radius`）、`ToyKit.Flee`、`ToyKit.Chase`、`ToyKit.Lua`。
+- `ConditionSpec` は数値引数から判定関数を作る。標準は `ToyKit.HasTarget`、`ToyKit.NoTarget`、下例の距離条件、入場から指定秒数以上で成立する `ToyKit.Elapsed`（`seconds`）。
+- 通常の `CreateNPC` は `behavior.machine` があれば登録を解決して Agent を構築する。明示的に Routine を渡すオーバーロードは単一行動で上書きする。
+- [GameplaySmoke](../../tests/Smoke/GameplaySmoke.cpp) では JSON を読み込み、下例の距離条件と対象消失による復帰を検証する。
+
+### Character JSON
 
 単一行動は従来の v9 を読み書きする。複数状態へ明示的に切り替えたキャラクターだけ v10 を使う。以下は v10 の `behavior` の中身のみ。既存の外見、モーション、戦闘データ等はそのまま残す。
 
@@ -173,7 +182,7 @@ Field / Battle / Lua → 技・回復の要求 → 戦闘処理が検証して�
 - 保存キーは名前空間付きの固定 ID。表示名は別管理。状態名は英字から始まる英数字と _、大文字小文字を区別する。全状態共通の始点は予約名 `*`。死亡などの必須条件はゲームの登録側が指定し、任意の JSON から優先度を昇格させない。
 - 読み込みを構造検査と実行環境での解決に分ける。重複 ID、初期状態の欠落、無効な参照、同一状態への明示遷移、未対応 Role、引数型・範囲、必須モーション、全 Lua パスを検査。到達不能状態や常に先行条件が勝つ行には警告する。
 - 未登録のゲーム機能は ID と元の値を保持して診断し、起動を止める。勝手に Idle へ置換しない。未解決のまま破壊的に再保存しない。Lua は既存の Assets/Scripts 配下の検査を全状態に適用する。
-- v9 → v10 は選択中の単一行動を Default に移す。trigger や複合パラメータを無損失で表現できない Role では変換を提供しない。逆変換は同等の単一行動だけ。旧エディタは v10 を読めないため変換前に明示する。
+- Phase 8.4 の変換案では v9 → v10 は選択中の単一行動を Default に移す。trigger や複合パラメータを無損失で表現できない Role では変換を提供しない。逆変換は同等の単一行動だけ。旧エディタは v10 を読めないため変換前に明示する。
 
 ### 共通の登録口
 

@@ -12,6 +12,11 @@ inline constexpr auto clamp = ImGuiSliderFlags_AlwaysClamp;
 // 編集画面とテスト中の切り替えで同じ選択肢を使う。
 inline bool BehaviorControls(CharacterData& character)
 {
+    if (const auto& machine = character.behavior.machine)
+    {
+        ImGui::Text("State Machine   %s (%zu states)", machine->initial.c_str(), machine->states.size());
+        return false;
+    }
     auto& standard = character.behavior.standard;
     auto& routine = standard.routine;
     if (character.role != CharacterRole::NPC && character.role != CharacterRole::Enemy) return false;
@@ -121,6 +126,7 @@ inline void Flee(BehaviorData& b)
 inline void RoutineParameters(CharacterData& c)
 {
     auto& b = c.behavior;
+    if (b.machine) return;
     const auto routine = b.standard.routine;
     // 逃走型の敵は警戒前に徘徊する。逃走型の NPC はその場で待つ。
     if (routine == Routine::Wander || (c.role == CharacterRole::Enemy && routine == Routine::Flee))

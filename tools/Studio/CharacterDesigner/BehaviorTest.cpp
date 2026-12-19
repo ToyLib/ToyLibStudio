@@ -14,6 +14,7 @@ BehaviorTest::BehaviorTest(toy::Application& app, const toy::kit::character::Cha
                            Vector3 position,
                            const toy::kit::character::CharacterData& target)
 {
+    mMachine = c.behavior.machine.has_value();
     auto body = toy::kit::character::MakeCharacterDesc(target);
     body.colliderFlags = toy::C_FOOT | toy::C_BODY | toy::C_PLAYER_TEAM;
     body.enableAttackCollider = false;
@@ -23,7 +24,7 @@ BehaviorTest::BehaviorTest(toy::Application& app, const toy::kit::character::Cha
     MoveTarget(position);
 
     if (c.role == toy::kit::character::CharacterRole::NPC)
-        mNPC = toy::kit::character::CreateNPC(c, c.behavior.standard.routine, &app, Vector3::Zero, mTarget.get(), true);
+        mNPC = toy::kit::character::CreateNPC(c, &app, Vector3::Zero, mTarget.get(), true);
     else
     {
         if (c.role == toy::kit::character::CharacterRole::Companion)
@@ -47,6 +48,7 @@ BehaviorTest::BehaviorTest(toy::Application& app, const toy::kit::character::Cha
 
 BehaviorTest::~BehaviorTest()
 {
+    if (mNPC) mNPC->Stop();
     // Actor はフレーム末尾で回収されるため、再開始直後の判定から先に除外する。
     mTarget->SetCollisionEnabled(false);
     if (mDummy) mDummy->SetCollisionEnabled(false);
@@ -195,7 +197,15 @@ void BehaviorTest::LuaControls()
 void BehaviorTest::DrawStatus()
 {
     ImGui::SeparatorText("Live behavior");
-    ImGui::Text("State   %s", StateName());
+    if (mMachine && mNPC)
+    {
+        const auto* states = mNPC->States();
+        const auto current = states->Current();
+        ImGui::Text("State   %.*s", static_cast<int>(current.size()), current.data());
+        const auto error = states->TransitionError();
+        if (!error.empty()) ImGui::TextWrapped("%.*s", static_cast<int>(error.size()), error.data());
+    }
+    else ImGui::Text("State   %s", StateName());
     ImGui::Text("Sensor   %s    %s distance   %.2f", Body().HasSensorHit() ? "Detected" : "Clear",
                 mDummy ? "Leader" : "Target", toy::kit::GetDistanceXZ(Body(), TargetPosition()));
     if (auto* script = Script())
