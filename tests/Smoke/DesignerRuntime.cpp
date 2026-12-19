@@ -24,6 +24,40 @@ void CheckDesignerRuntime(toy::Application& app)
     const std::string file = "Scripts/Welcome.lua";
     auto original = ReadScript(assets, file);
     {
+        const std::string probe = "Scripts/Probe.lua";
+        SaveScript(assets, probe, R"(
+            local M = {}
+            function M:onEnter(ctx)
+                assert(#ctx:actions() == 1 and ctx:describe("Test.Probe").description == "probe")
+                assert(ctx:request("ToyKit.Idle") == "Unavailable")
+                self.saved = ctx
+                self.n = 0
+            end
+            function M:onTick(ctx, dt)
+                self.n = self.n + 1
+                if self.n == 1 then assert(ctx:request("Test.Probe") == "Started") end
+                if self.n == 2 then self.saved:request("Test.Probe") end
+                if self.n == 3 then ctx:request("Test.Probe") end
+            end
+            return M
+        )", nullptr);
+        int calls = 0;
+        auto registry = rt::CharacterRegistry::ForProject(game.game, master);
+        registry.RegisterAction({"Test.Probe", "probe", [&](auto&, const auto&) { ++calls; return true; }});
+        registry.behaviors["Test.State"] = {{"Test.Probe"}, {}, probe};
+        auto data = master;
+        data.actions.push_back("Test.Probe");
+        rt::StateGraph graph{data.stateGraph, "Test", {{"Test", "Test.State", {}, {}, "Lua"}}, {}};
+        rt::CharacterRuntime a(&app, data, {}, nullptr, registry, &graph);
+        rt::CharacterRuntime b(&app, data, {}, nullptr, registry, &graph);
+        a.Update(.1f);
+        b.Update(.1f);
+        CHECK(calls == 2);
+        a.Update(.1f);
+        a.Update(.1f);
+        CHECK(calls == 2);
+    }
+    {
         RuntimePreview preview(app, game, master, d, toby, Vector3(8,0,0));
         preview.SetPaused(true);
         preview.MoveTarget(Vector3(2,0,0));

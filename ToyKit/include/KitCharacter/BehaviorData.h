@@ -40,6 +40,7 @@ struct StateDefinition
     std::string behavior;
     std::string script;
     BehaviorArgs parameters;
+    std::string implementation = "C++";
 };
 
 struct TransitionData

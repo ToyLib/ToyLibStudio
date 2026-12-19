@@ -40,7 +40,49 @@ CharacterRegistry CharacterRegistry::ForProject(const std::filesystem::path& gam
     const auto it = Installers().find(game.filename().string());
     if (it != Installers().end()) it->second(registry, game / "Assets");
     registry.Standard(data);
+    registry.LoadScripts(game / "Assets");
     return registry;
+}
+
+void CharacterRegistry::LoadScripts(const std::filesystem::path& root)
+{
+    assets = root;
+    const auto dir = std::filesystem::weakly_canonical(root).parent_path() / "Studio/LuaBehaviors";
+    if (!std::filesystem::is_directory(dir)) return;
+    for (const auto& file : std::filesystem::directory_iterator(dir))
+    {
+        if (file.path().extension() != ".json") continue;
+        std::ifstream input(file.path());
+        auto json = Json::parse(input);
+        auto id = json.at("id").get<std::string>();
+        auto script = json.at("script").get<std::string>();
+        auto scripts = std::filesystem::weakly_canonical(root / "Scripts");
+        auto relative = std::filesystem::weakly_canonical(root / script).lexically_relative(scripts);
+        if (json.at("version") != 1 || id.empty() || file.path().stem() != id ||
+            character::NPCScriptPath(root, script).empty() || !script.starts_with("Scripts/") || relative.empty() || *relative.begin() == ".." ||
+            relative.extension() != ".lua" || !std::filesystem::is_regular_file(root / script))
+            throw std::invalid_argument("Invalid Lua behavior " + file.path().string() + " " + script);
+        auto [it, fresh] = behaviors.try_emplace(id);
+        auto& spec = it->second;
+        if (!spec.script.empty() || (!fresh && (json.contains("requiredActions") || json.contains("defaults"))))
+            throw std::invalid_argument("Duplicate behavior spec " + id);
+        if (fresh)
+        {
+            json.at("requiredActions").get_to(spec.requiredActions);
+            spec.defaults = json.value("defaults", character::BehaviorArgs{});
+        }
+        spec.script = script;
+    }
+}
+
+std::unique_ptr<Behavior> CharacterRegistry::Create(const character::StateDefinition& row, const std::string& actor) const
+{
+    const auto& spec = behaviors.at(row.behavior);
+    if (row.implementation == "Lua")
+        return MakeLuaStateBehavior(assets / spec.script, actor + "/" + row.id);
+    auto args = spec.defaults;
+    for (const auto& [key, value] : row.parameters) args[key] = value;
+    return spec.create(args);
 }
 
 void CharacterRegistry::Validate(const character::CharacterData& data, const StateGraph& d) const
@@ -51,6 +93,10 @@ void CharacterRegistry::Validate(const character::CharacterData& data, const Sta
     {
         if (!behaviors.contains(row.behavior)) throw std::invalid_argument(row.id + ": unknown behavior " + row.behavior);
         const auto& spec = behaviors.at(row.behavior);
+        if ((row.implementation == "Lua" && spec.script.empty()) ||
+            (row.implementation == "C++" && !spec.create) ||
+            (row.implementation != "Lua" && row.implementation != "C++"))
+            throw std::invalid_argument(row.id + ": missing implementation " + row.implementation);
         for (const auto& action : spec.requiredActions)
             if (!actions.contains(action) || std::ranges::find(data.actions, action) == data.actions.end())
                 throw std::invalid_argument(row.id + ": missing action " + action);
@@ -74,7 +120,7 @@ StateGraph ReadDefinition(const std::filesystem::path& file)
     if (root.at("version") != 1 || file.stem() != d.id) throw std::invalid_argument("Invalid version or ID: " + d.id);
     d.initial = root.at("initial");
     for (const auto& r : root.at("states").get_ref<const Json::array_t&>())
-        d.states.push_back({r.at("id"), r.at("behavior"), {}, r.value("parameters", character::BehaviorArgs{})});
+        d.states.push_back({r.at("id"), r.at("behavior"), {}, r.value("parameters", character::BehaviorArgs{}), r.value("implementation", "C++")});
     for (const auto& r : root.at("transitions").get_ref<const Json::array_t&>())
     {
         auto op = r.value("operation", "Change");
@@ -91,7 +137,7 @@ std::string DefinitionJson(const StateGraph& d)
     Json root{{"id", d.id}, {"version", 1}, {"initial", d.initial}, {"states", Json::array()}, {"transitions", Json::array()}};
     for (const auto& row : d.states)
     {
-        Json s{{"id", row.id}, {"behavior", row.behavior}};
+        Json s{{"id", row.id}, {"behavior", row.behavior}, {"implementation", row.implementation}};
         if (!row.parameters.empty()) s["parameters"] = row.parameters;
         root["states"].push_back(s);
     }

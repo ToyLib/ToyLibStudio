@@ -113,6 +113,8 @@ public:
     virtual void Tick(BehaviorContext&, float) {}
 };
 
+std::unique_ptr<Behavior> MakeLuaStateBehavior(const std::filesystem::path& file, std::string label);
+
 struct StateGraph
 {
     struct TransitionRule
@@ -145,6 +147,9 @@ struct CharacterRegistry
     using Install = std::function<void(CharacterRegistry&, const std::filesystem::path&)>;
     static void Publish(std::string game, Install install);
     static CharacterRegistry ForProject(const std::filesystem::path& game, const character::CharacterData& data);
+    std::filesystem::path assets;
+    void LoadScripts(const std::filesystem::path& root);
+    std::unique_ptr<Behavior> Create(const character::StateDefinition& row, const std::string& actor) const;
     void Standard(const character::CharacterData& data);
     void Validate(const character::CharacterData& data, const StateGraph& definition) const;
     std::map<std::string, BehaviorSpec> behaviors;
@@ -171,6 +176,7 @@ public:
     const std::string& Reason() const { return reason; }
     const CharacterStateMachine& Machine() const { return machine; }
 private:
+    std::string actorId;
     struct Binding
     {
         std::vector<std::string> actions;

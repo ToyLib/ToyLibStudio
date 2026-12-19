@@ -134,6 +134,7 @@ CharacterRuntime::CharacterRuntime(Application* app, const character::CharacterD
                                                              : character::MakeNPCDesc(data)),
       context{body, target ? target->GetTargetHandle() : TargetHandle{}, controller}
 {
+    actorId = data.id;
     body.SetPosition(placement.position);
     body.SetRotation(placement.rotation);
     if (placement.scale) body.SetScale(*placement.scale);
@@ -166,7 +167,7 @@ CharacterRuntime::CharacterRuntime(Application* app, const character::CharacterD
             auto& binding = bindings[row.id];
             binding = {spec.requiredActions, spec.defaults};
             for (const auto& [key, value] : row.parameters) binding.args[key] = value;
-            auto behavior = spec.create(binding.args);
+            auto behavior = registry.Create(row, actorId);
             if (!behavior) throw std::runtime_error("Cannot create " + row.behavior);
             if (auto error = behavior->PrepareEnter(); !error.empty()) throw std::runtime_error(row.id + ": " + error);
             behaviors.emplace(row.id, std::move(behavior));
@@ -217,7 +218,7 @@ void CharacterRuntime::ReloadScripts(const CharacterRegistry& registry, const St
     {
         const auto& spec = registry.behaviors.at(row.behavior);
         if (spec.script.empty()) continue;
-        auto next = spec.create(row.parameters);
+        auto next = registry.Create(row, actorId);
         if (!next) throw std::runtime_error(row.id + ": cannot create " + row.behavior);
         if (auto error = next->PrepareEnter(); !error.empty()) throw std::runtime_error(row.id + ": " + error);
         prepared.emplace(row.id, std::move(next));

@@ -225,7 +225,7 @@ bool LuaEngine::Load(std::string_view source, const std::string& name, const std
     }
     if (luaL_loadbufferx(next.get(), source.data(), source.size(), ("@" + name).c_str(), "t") != LUA_OK)
         return CaptureError(next.get());
-    if (!Run(next.get(), 0)) return false;
+    if (!Run(next.get(), 0, mModule ? 1 : 0)) return false;
     mState = std::move(next);
     return true;
 }

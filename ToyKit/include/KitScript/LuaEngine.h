@@ -11,6 +11,7 @@
 struct lua_State;
 
 namespace toy::kit {
+namespace runtime { class LuaStateBehavior; }
 
 // プレビュー専用。ゲーム実行時は print を通常のログにだけ送る。
 class LuaLog
@@ -56,6 +57,8 @@ public:
 
 private:
     friend class LuaBehavior;
+    friend class runtime::LuaStateBehavior;
+    bool mModule = false;
     struct Close { void operator()(lua_State* state) const; };
     std::unique_ptr<lua_State, Close> mState;
     std::string mError;
