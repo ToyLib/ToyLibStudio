@@ -19,7 +19,16 @@ local Context = {}
 ---@param id ActionId
 ---@param input? InputState|{x:number,z:number,speed:number}
 ---@return ActionResult
+---@return integer? handle
 function Context:request(id, input) end
+---@param handle integer
+---@return 'Running'|'Suspended'|'Completed'|'Cancelled'|'Failed'|'Unknown' status
+---@return number elapsed
+---@return string reason
+function Context:status(handle) end
+---@param handle integer
+---@return boolean
+function Context:cancel(handle) end
 ---@return number
 function Context:elapsed() end
 ---@param key string

@@ -48,13 +48,29 @@ class LuaStateBehavior final : public Behavior
             offset = {field("x", 0), field("z", 0), field("speed", 2)};
         }
         else if (!lua_isnoneornil(L, 3)) in = Get(L, 3, InputType).input;
-        ActionResult result{};
+        ActionReceipt receipt{};
         bool failed = false;
-        try { result = self.context->Request(id, in, offset); }
+        try { receipt = self.context->Start(id, in, offset); }
         catch (const std::exception&) { failed = true; }
         if (failed) return luaL_error(L, "Action failed");
-        lua_pushstring(L, result == ActionResult::Started ? "Started" :
-                          result == ActionResult::Unavailable ? "Unavailable" : "Rejected");
+        lua_pushstring(L, receipt.result == ActionResult::Started ? "Started" :
+                          receipt.result == ActionResult::Unavailable ? "Unavailable" : "Rejected");
+        if (receipt.handle) lua_pushinteger(L, receipt.handle);
+        else lua_pushnil(L);
+        return 2;
+    }
+    static int Status(lua_State* L)
+    {
+        auto& ctx = *Get(L).context;
+        const auto run = ctx.controller.Find(luaL_checkinteger(L, 2), ctx.owner);
+        lua_pushstring(L, run ? StatusName(run->status) : "Unknown");
+        lua_pushnumber(L, run ? run->elapsed : 0);
+        lua_pushstring(L, run ? run->reason.c_str() : "");
+        return 3;
+    }
+    static int Cancel(lua_State* L)
+    {
+        lua_pushboolean(L, Get(L).context->Cancel(luaL_checkinteger(L, 2)));
         return 1;
     }
     static int Pressed(lua_State* L)
@@ -154,7 +170,7 @@ public:
                 return file.string() + ": invalid callback " + key;
             lua_pop(L, 1);
         }
-        static const luaL_Reg methods[]{{"request", Request}, {"param", Param}, {"actions", Actions},
+        static const luaL_Reg methods[]{{"request", Request}, {"status", Status}, {"cancel", Cancel}, {"param", Param}, {"actions", Actions},
             {"describe", Describe}, {"elapsed", [](lua_State* s) {
                 lua_pushnumber(s, Get(s).context->Elapsed()); return 1;
             }}, {nullptr, nullptr}};

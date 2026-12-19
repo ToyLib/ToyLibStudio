@@ -56,6 +56,22 @@ ActionResult ActionController::Request(Character& body, const ActionRequest& req
     return ActionResult::Rejected;
 }
 
+const ActionRun* ActionController::Find(ActionHandle handle, const std::string& owner) const
+{
+    if (auto it = active.find(handle); it != active.end())
+        return it->second.run.owner == owner ? &it->second.run : nullptr;
+    for (auto it = history.rbegin(); it != history.rend(); ++it)
+        if (it->handle == handle && it->owner == owner) return &*it;
+    return nullptr;
+}
+
+bool ActionController::Cancel(Character& body, ActionHandle handle, const std::string& owner)
+{
+    if (dispatching || !active.contains(handle) || !Find(handle, owner)) return false;
+    End(body, handle, ActionStatus::Cancelled, "Requested");
+    return true;
+}
+
 void ActionController::End(Character& body, ActionHandle handle, ActionStatus status, const char* reason)
 {
     auto node = active.extract(handle);

@@ -201,7 +201,8 @@ class BehaviorDesigner
         ImGui::TextUnformatted("onEnter / onSuspend / onResume / onExit (ctx)");
         ImGui::TextUnformatted("onInput(ctx, input)   onTick(ctx, dt)   input:pressed(button)");
         ImGui::TextUnformatted("ctx:elapsed()   ctx:param(key)   ctx:actions()   ctx:describe(id)");
-        ImGui::TextUnformatted("ctx:request(id [, input]) -> Started / Rejected / Unavailable");
+        ImGui::TextUnformatted("ctx:request(id [, input]) -> result, handle (継続時のみ)");
+        ImGui::TextUnformatted("ctx:status(handle) -> status, elapsed, reason   ctx:cancel(handle) -> bool");
         ImGui::InputText("Search", &filter);
         auto current = registry.behaviors.find(draft.states[selected].behavior);
         for (const auto& [id, action] : registry.actions)

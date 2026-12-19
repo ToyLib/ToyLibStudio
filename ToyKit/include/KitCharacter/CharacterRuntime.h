@@ -138,6 +138,8 @@ public:
     std::map<std::string, ActionSpec> actions;
     ActionResult Request(Character& body, const ActionRequest& request, const char*& reason,
                          const std::string& owner, ActionHandle& handle);
+    const ActionRun* Find(ActionHandle handle, const std::string& owner) const;
+    bool Cancel(Character&, ActionHandle, const std::string& owner);
     void Update(Character& body, float dt);
     void Stop(Character& body, const char* reason);
     struct Execution
@@ -152,6 +154,12 @@ private:
     std::deque<ActionRun> history;
     void End(Character&, ActionHandle, ActionStatus, const char*);
     bool dispatching = false;
+};
+
+struct ActionReceipt
+{
+    ActionResult result;
+    ActionHandle handle;
 };
 
 struct BehaviorContext
@@ -170,12 +178,22 @@ struct BehaviorContext
     float Param(const std::string& key) const { return parameters.at(key); }
     ActionResult Request(const std::string& id, const InputState* input = nullptr, WalkOffset offset = {}) const
     {
+        return Start(id, input, offset).result;
+    }
+    ActionRun Inspect(ActionHandle handle) const
+    {
+        auto run = controller.Find(handle, owner);
+        return run ? *run : ActionRun{0, {}, {}, ActionStatus::Unknown};
+    }
+    bool Cancel(ActionHandle handle) const { return controller.Cancel(body, handle, owner); }
+    ActionReceipt Start(const std::string& id, const InputState* input = nullptr, WalkOffset offset = {}) const
+    {
         ActionHandle handle = 0;
         const char* reason = "undeclared Action";
         auto result = std::ranges::find(allowed, id) == allowed.end() ? ActionResult::Unavailable :
                       controller.Request(body, {id, input, target.Resolve(), home, dt, offset}, reason, owner, handle);
         if (onResult) onResult(id, result, reason);
-        return result;
+        return {result, handle};
     }
 };
 

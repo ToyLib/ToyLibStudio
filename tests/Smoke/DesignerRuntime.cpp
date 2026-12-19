@@ -20,6 +20,42 @@ void CheckDesignerRuntime(toy::Application& app)
     CHECK(index.issues.empty());
     auto master = index.characters.at("Master");
     action_tests::Check(app, master);
+    {
+        const auto root = game.game / "Assets";
+        SaveScript(root, "Scripts/Cast.lua", R"(
+            local M = {}
+            function M:onEnter(ctx)
+                local result, first = ctx:request("Test.Cast")
+                assert(result == "Started" and ctx:status(first) == "Running")
+                local rejected, none = ctx:request("Test.Cast")
+                assert(rejected == "Rejected" and none == nil)
+                assert(ctx:cancel(first) and ctx:status(first) == "Cancelled")
+                local result, second = ctx:request("Test.Cast")
+                assert(second ~= first and not ctx:cancel(first))
+                self.handle = second
+            end
+            function M:onTick(ctx, dt)
+                local status, elapsed = ctx:status(self.handle)
+                if ctx:elapsed() >= 0.5 then
+                    assert(status == "Completed" and elapsed == 0.5)
+                else
+                    assert(status == "Running")
+                end
+            end
+            return M
+        )", nullptr);
+        auto data = master;
+        data.actions.push_back("Test.Cast");
+        action_tests::Counters counts;
+        auto registry = rt::CharacterRegistry::ForProject(game.game, data);
+        registry.RegisterAction(action_tests::Spell(counts));
+        registry.behaviors["Test.Caster"] = {{"Test.Cast"}, {}, "Scripts/Cast.lua"};
+        rt::StateGraph graph{data.stateGraph, "Test", {{"Test", "Test.Caster", {}, {}, "Lua"}}, {}};
+        rt::CharacterRuntime caster(&app, data, {}, nullptr, registry, &graph);
+        for (int i = 0; i < 3; ++i) caster.Update(.25f);
+        CHECK(caster.GetBehavior()->Diagnostic().empty());
+        CHECK(counts.shots == 1 && counts.ends == 2);
+    }
     const auto toby = index.characters.at("Toby");
     const auto d = index.definitions.at("Receptionist");
     {
