@@ -10,7 +10,7 @@
 namespace toy {
 namespace detail { class MusicPlayer; class AudioDevice; class SoundEffectPlayer; }
 
-// F7 の表示時にだけ取得する。ファイル名はマウント先の絶対パスを含まない。
+// F4 の表示時にだけ取得する。ファイル名はマウント先の絶対パスを含まない。
 struct AudioStats
 {
     struct Track

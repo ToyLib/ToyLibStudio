@@ -11,6 +11,7 @@ PatrolBehavior::PatrolBehavior(const SceneDesc& scene, const std::string& group,
                                int walkClip, int idleClip)
     : mMoveTo(std::move(moveTo)), mWalkClip(walkClip), mIdleClip(idleClip)
 {
+    // 生成時に座標と待ち時間をコピーする。巡回中はレイアウトへの参照を持たない。
     for (const auto& marker : scene.Markers().Group(group))
         mPoints.push_back({marker.position, marker.wait});
     if (mPoints.size() < MarkerView::MinPatrolPoints || !mMoveTo)
@@ -22,6 +23,7 @@ void PatrolBehavior::OnUpdate(Prefab& body, float dt)
     if (!std::isfinite(dt) || dt <= 0) return;
     if (Waiting())
     {
+        // 待機が終わるフレームでは、余った時間だけ次の地点へ移動する。
         const float spent = std::min(dt, mWait);
         mWait -= spent;
         dt -= spent;

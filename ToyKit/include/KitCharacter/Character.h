@@ -51,6 +51,8 @@ public:
     void PlayAnimation(int clipIndex, toy::AnimFlags flags = toy::AnimFlags::None) override;
     void CrossFadeAnimation(int clipIndex, float blendDuration,
                             toy::AnimFlags flags = toy::AnimFlags::None) override;
+    // 戻り先を省略すると元のループに戻り、-1 を指定すると最後の姿勢を保つ。
+    // 入りと戻りで異なる長さの補間を使う場合は OnceOptions に秒数を指定する。
     void PlayAnimationOnce(int clipIndex, toy::OnceOptions options, toy::AnimFlags flags = toy::AnimFlags::None);
     void PlayAnimationOnce(int clipIndex, int returnClipIndex, toy::AnimFlags flags = toy::AnimFlags::None);
     void PlayAnimationOnce(int clipIndex, toy::AnimFlags flags = toy::AnimFlags::None);

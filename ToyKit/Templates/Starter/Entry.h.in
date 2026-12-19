@@ -6,6 +6,7 @@ namespace game_entry::@id@
 {
 inline constexpr char DisplayName[] = "@id@";
 
+// Studio 版の入口です。次は GameApp.cpp で最初のシーンを確認しましょう。
 class Application final : public toy::kit::GameApplication
 {
 public:

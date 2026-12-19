@@ -26,6 +26,7 @@ nlohmann::json ReadSettings(const fs::path& file)
 StudioSettings::StudioSettings(const fs::path& game)
     : file(game / StudioPaths::Root / "Settings.json"), existed(fs::exists(file))
 {
+    // 保存時の競合検出用に読み込み時の内容を残し、編集は data にだけ反映する。
     original = existed ? ReadSettings(file) : nlohmann::json::object();
     data = original;
 }
@@ -57,6 +58,7 @@ void StudioSettings::Reset()
 
 AssetManager::Directories StudioSettings::Directories() const
 {
+    // 既定のフォルダ名はそのまま解決できるため、変更した相対パスだけをマウントに渡す。
     AssetManager::Directories dirs;
     for (auto folder : StudioPaths::Folders)
     {

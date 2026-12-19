@@ -55,10 +55,12 @@ void RunInputTests()
     CHECK(!cancel.Cancel());
     raw[SDL_SCANCODE_ESCAPE] = false;
     raw[SDL_SCANCODE_A] = true;
-    raw[SDL_SCANCODE_F3] = raw[SDL_SCANCODE_F7] = raw[SDL_SCANCODE_F9] = raw[SDL_SCANCODE_F10] = true;
+    raw[SDL_SCANCODE_F7] = raw[SDL_SCANCODE_F8] = true;
+    raw[SDL_SCANCODE_F3] = raw[SDL_SCANCODE_F4] = raw[SDL_SCANCODE_F9] = raw[SDL_SCANCODE_F10] = true;
     devices.SampleKeyboard(keys, raw, {.auxiliary = true, .keyboard = true});
     CHECK(!keys.Keyboard.Down(Key::A));
-    for (auto key : {Key::F3, Key::F7, Key::F9, Key::F10}) CHECK(keys.Keyboard.Pressed(key));
+    CHECK(!keys.Keyboard.Down(Key::F7) && !keys.Keyboard.Down(Key::F8));
+    for (auto key : {Key::F3, Key::F4, Key::F9, Key::F10}) CHECK(keys.Keyboard.Pressed(key));
     devices.SampleKeyboard(keys, raw, {});
     CHECK(!keys.Keyboard.Down(Key::A));
 

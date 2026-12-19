@@ -24,7 +24,7 @@
 | 旧 API | 移行先 |
 |---|---|
 | Application の GetTimeSconds | GetTimeSeconds |
-| GetVisibleDebugWire / SetVisibleDebuWire | IsDebugWireVisible / SetDebugWireVisible |
+| GetVisibleDebugWire / SetVisibleDebuWire | AreCollidersVisible / SetCollidersVisible |
 | VertexArray の GetTextureID / SetTextureID | GetMaterialIndex / SetMaterialIndex |
 | Mesh の GetSpecPower | GetMaterial(index) で取得した材質の GetSpecPower |
 | Mesh の GetShaderName | 描画名は保持しない。スキンの有無は SkinParts で判断する |

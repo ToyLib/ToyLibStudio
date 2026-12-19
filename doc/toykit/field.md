@@ -465,7 +465,7 @@ GetPostEffect().SetPostEffectOverride(effect);
 - **Rain / snow / mist** で画面効果の量を調整します。視程は **Fog distance** で別に設定します。
 - **Manual lighting & fog → Automatic lighting** をオフにすると天候の空でも手動照明を使えます。Sky の種類を変更すると、その種類の初期値に切り替わります。
 
-**F7 → Environment** では現在の時刻や照明、霧の有効距離を確認できます。**Sun / Moon Preview** をオンにすると太陽と月を横から見た図が表示されます。
+**F4 → Environment** では現在の時刻や照明、霧の有効距離を確認できます。**Sun / Moon Preview** をオンにすると太陽と月を横から見た図が表示されます。
 
 ```cpp
 // イベント終了時に画面効果だけを通常の再生に戻す。

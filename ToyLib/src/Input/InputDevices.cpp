@@ -147,7 +147,7 @@ void InputDevices::SampleKeyboard(InputState& state, const bool* down, InputCapt
         const auto key = static_cast<Key>(i);
         // 別窓から戻るとき、入力中だった文字を新たな押下にしない。
         if (!down[keys[i]]) mBlockedKeys[i] = false;
-        else if (capture.keyboard && std::ranges::find(ToolKeys, key) == ToolKeys.end()) mBlockedKeys[i] = true;
+        else if (capture.keyboard && !shortcut::IsAuxiliary(key)) mBlockedKeys[i] = true;
         state.Keyboard.Advance(key, down[keys[i]] && !mBlockedKeys[i]);
     }
 }

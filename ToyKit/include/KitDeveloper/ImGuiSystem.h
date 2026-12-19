@@ -79,11 +79,14 @@ private:
     std::weak_ptr<const DrawPanel> mActiveTool;
     bool mEditorHidden { false };
     bool mFallback { false };
-    // F7 はエディタの選択ツールや Tab による非表示の対象に含めない。
+    // F4 はエディタの選択ツールや Tab による非表示の対象に含めない。
     std::unique_ptr<EditorWindow> mMonitorWindow;
     PanelHandle mMonitorOverlay;
     void RenderWindow(EditorWindow& target);
     void DrawEditorTools();
+    bool mHelpOpen { false };
+    bool mHelpStudio { false };
+    void RenderHelp();
     bool mVolumeOpen { false };
     void RenderVolume();
 

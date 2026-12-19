@@ -27,6 +27,7 @@ struct ActiveGames
         return item.is_directory(ec) && std::filesystem::is_regular_file(item.path() / "Entry.h", ec);
     }
 
+    // root は Game ディレクトリ。Sandbox にしか作品がない場合も次回ビルドの一覧を利用できる。
     static bool HasSource(const std::filesystem::path& root)
     {
         namespace fs = std::filesystem;

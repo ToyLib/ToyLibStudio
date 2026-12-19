@@ -74,8 +74,8 @@ public:
     void SetDeveloperMode(bool enabled)      { mDeveloperMode = enabled; }
     bool AreDebugLinesVisible() const { return mDebugLinesVisible; }
     void SetDebugLinesVisible(bool visible) { mDebugLinesVisible = visible; }
-    bool IsDebugWireVisible()         const { return mDebugWireVisible; }
-    void SetDebugWireVisible(const bool b)    { mDebugWireVisible = b; }
+    bool AreCollidersVisible() const { return mCollidersVisible; }
+    void SetCollidersVisible(bool visible) { mCollidersVisible = visible; }
     
     SDL_Window* GetSDLWindow() const { return mWindow; }
 
@@ -177,7 +177,7 @@ private:
     bool mEditorWindow { false };
     bool mDeveloperMode      { false };
     bool mDebugLinesVisible { false };
-    bool mDebugWireVisible { false };
+    bool mCollidersVisible { false };
     
     //-----------------------------------------
     // 設定読み込み

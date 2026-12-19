@@ -31,21 +31,21 @@ public:
     void Update();
     void ProcessInput(const struct InputState& state);
 
-    // F3 と F7 は独立した表示先で、同じフレーム統計を使う。
+    // F3 と F4 は独立した表示先で、同じフレーム統計を使う。
     void SetEnabled(bool enabled);
     void SetDetailsEnabled(bool enabled);
     bool IsDetailsEnabled() const { return mDetailsEnabled; }
     bool IsEnabled() const { return bool(mPanel); }
 
-    void SetWireVisible(bool visible);
-    bool IsWireVisible() const;
+    void SetCollidersVisible(bool visible);
+    bool AreCollidersVisible() const;
     bool AreDebugLinesVisible() const;
 
     void SetTextColor(const Vector3& color) { mTextColor = color; }
 
 private:
-    enum class Tab { Main, Render, GPU, Assets, Audio, Input, Actors, Physics, UI, Camera, Animation, Particle, Environment };
-    Tab mSelectedTab{Tab::Main};
+    using DrawTab = void (DebugMonitor::*)();
+    DrawTab mSelectedTab = &DebugMonitor::DrawMainTab;
 
     friend class ImGuiSystem;
     bool mDetailsEnabled{};

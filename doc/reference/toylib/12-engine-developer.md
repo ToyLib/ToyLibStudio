@@ -2,7 +2,19 @@
 
 [機能目次](README.md) · [宣言索引](headers.md) · [RAW 教材](../../toylib/README.md)
 
-ToyKit のランチャーの **設定 → Application → 開発機能 → 開発者モード (Developer Mode)** をオンにして保存し、ゲームを起動します。**F3** で性能表示、**F7** で Debug Monitor、Studio 管理中の ToyKit ゲームでは **F9** で [Scene Selector](../toykit/01-kit-core.md)、**F10** で Scene Editor を開けます。ビルド構成の Debug / Release とは独立した起動設定です。
+ToyKit の UI を登録したゲームでは、ゲーム画面で **F1** を押すと、その環境で使えるショートカットを確認できます。もう一度押すと閉じます。
+
+| キー | 操作 | 利用条件 |
+| --- | --- | --- |
+| F1 / F2 | ヘルプ / 音量 | 通常時も使用可 |
+| F3 / F4 | 性能表示 / Debug Monitor | 開発者モード |
+| F5 / F6 | デバッグ線 / コライダー表示 | 開発者モード |
+| F7 / F8 | 影 / VSync | 開発者モード |
+| F9 / F10 | Scene Selector / Scene Editor | 開発者モードかつ Studio 管理中 |
+
+F11 と F12 は未割り当てです。
+
+ToyKit のランチャーの **設定 → Application → 開発機能 → 開発者モード (Developer Mode)** をオンにして保存し、ゲームを起動します。**F3** で性能表示、**F4** で Debug Monitor、Studio 管理中の ToyKit ゲームでは **F9** で [Scene Selector](../toykit/01-kit-core.md)、**F10** で Scene Editor を開けます。ビルド構成の Debug / Release とは独立した起動設定です。
 
 統計とデバッグ描画は ToyLib の `Engine/Developer/`、ImGui のパネルとモニターは ToyKit の `KitDeveloper/` にあります。
 
@@ -43,29 +55,29 @@ Windows の未処理例外、多重起動防止、コマンドライン引数の
 
 [DebugDraw.h](../../../ToyLib/include/Engine/Developer/DebugDraw.h) · [DebugDrawSystem.h](../../../ToyLib/include/Engine/Developer/DebugDrawSystem.h) · [DebugDrawActor.h](../../../ToyLib/include/Engine/Developer/DebugDrawActor.h) · [DebugDrawComponent.h](../../../ToyLib/include/Engine/Developer/DebugDrawComponent.h)
 
-## 統計とワイヤ表示
+## 統計とコライダー表示
 
 | API | 挙動 |
 |---|---|
 | `Application::GetDebugStats()` | ミリ秒単位の各処理時間など、デバッグ統計を参照します。 |
 | `DebugMonitor::SetEnabled(enabled)` | F3 の性能表示を切り替えます。`IsEnabled()` で状態を確認できます。 |
-| `DebugMonitor::SetDetailsEnabled(enabled)` | F7 の詳細表示を切り替えます。`IsDetailsEnabled()` で状態を確認できます。 |
-| `DebugMonitor::SetWireVisible(visible)` | デバッグ用ワイヤ表示の状態を設定します。 |
+| `DebugMonitor::SetDetailsEnabled(enabled)` | F4 の詳細表示を切り替えます。`IsDetailsEnabled()` で状態を確認できます。 |
+| `DebugMonitor::SetCollidersVisible(visible)` | コライダーの境界表示を切り替えます。状態は `AreCollidersVisible()` で確認できます。 |
 | `DebugWireframeComponent` | デバッグ表示に使うワイヤフレーム Component です。 |
 
 ToyKit の `ImGuiSystem` は開発者モード有効時に `InitGame()` の後で `DebugMonitor` を生成します。`gui->GetDebugMonitor()` は生成前と開発者モード無効時に `nullptr` を返します。モニターは Actor 数に含まれず、UI のポーズ中も統計を更新します。
 
 **F3** でゲーム画面内の半透明パネルを開閉します。ドラッグで移動できます。デバイス名、バックエンド、FPS とグラフ、Frame・Update・Render の時間、描画回数を表示します。GPU 計測中は結果が届くと GPU 時間も表示します。
 
-**F7** で詳細な Debug Monitor を開閉します。開発者モードの `editorWindow` が有効なら、Scene Editor とは独立した別ウィンドウで開きます。無効な場合や別ウィンドウを初期化できない場合はゲーム画面内に表示します。ウィンドウの閉じるボタンでも F7 だけを閉じられます。
+**F4** で詳細な Debug Monitor を開閉します。開発者モードの `editorWindow` が有効なら、Scene Editor とは独立した別ウィンドウで開きます。無効な場合や別ウィンドウを初期化できない場合はゲーム画面内に表示します。ウィンドウの閉じるボタンでも F4 だけを閉じられます。
 
-F3 と F7 は単独でも同時でも使えます。片方を閉じても FPS 履歴と GPU 計測を維持します。両方を閉じると計測を停止し、次回は新しい履歴で始めます。F7 の初期タブは **Main** で、ゲーム起動中は前回の選択を保持します。
+F3 と F4 は単独でも同時でも使えます。片方を閉じても FPS 履歴と GPU 計測を維持します。両方を閉じると計測を停止し、次回は新しい履歴で始めます。F4 の初期タブは **Main** で、ゲーム起動中は前回の選択を保持します。
 
 - **Main** には直近 180 フレームの実測 FPS と最低・最高値、フレーム・更新・描画時間、Actor 数と Collider 数を表示します。**Update breakdown** は折りたためます。
-- **Render** には描画回数、キュー件数、Capture と RTT の統計を表示します。VSync（F2）、ワイヤ表示（F4）、デバッグ線（F5）、影（F6）はチェックボックスで切り替えます。ゲーム画面ではほかのタブや両パネルを閉じた状態でも各キーを使用できます。設定ファイルには保存しません。
-- **GPU** の **GPU profiling** で計測を始めます。初期状態は OFF です。対応環境では **Details** でパス別計測を切り替えます。計測を開始してから F7 を閉じ、F3 だけで GPU 時間を監視することもできます。
-- **Assets** には[種類別の保持件数とキャッシュ統計](03-asset.md#f7-の-assets)を表示します。選択中だけ約 0.25 秒間隔で集計します。
-- **Audio** では [OpenAL の状態、楽曲と再生中の音源数](10-audio.md#f7-の-audio-タブ)を確認できます。
+- **Render** には描画回数、キュー件数、Capture と RTT の統計を表示します。VSync（F8）、コライダー表示（F6）、デバッグ線（F5）、影（F7）はチェックボックスで切り替えます。ゲーム画面ではほかのタブや両パネルを閉じた状態でも各キーを使用できます。設定ファイルには保存しません。
+- **GPU** の **GPU profiling** で計測を始めます。初期状態は OFF です。対応環境では **Details** でパス別計測を切り替えます。計測を開始してから F4 を閉じ、F3 だけで GPU 時間を監視することもできます。
+- **Assets** には[種類別の保持件数とキャッシュ統計](03-asset.md#f4-の-assets)を表示します。選択中だけ約 0.25 秒間隔で集計します。
+- **Audio** では [OpenAL の状態、楽曲と再生中の音源数](10-audio.md#f4-の-audio-タブ)を確認できます。
 - **Input** では[入力の配信先](02-engine-runtime.md#入力)、UI による占有、テキスト入力、押下中のキー、マウス座標と移動量・ホイール、パッド名、スティック、トリガー、論理ボタンの状態と割り当てを確認できます。キーボードを UI が取得している間はキー名を表示しません。パッドの図と数値はデッドゾーン補正後の値です。
 - **Actors** では ActorManager に登録した個体を ID・型名・Component 名で検索し、状態や追加保留で絞り込めます。行を開くと位置、回転、スケール、Component の更新順と入力・更新の停止状態を確認できます。選択中だけ集計します。追加保留と破棄予約はフレーム末に解消されるため通常は 0 件です。シーンが直接所有する StandaloneActor は対象外です。
 - **UI** では最前面から順に、フォーカス、深度、モーダル、ゲーム停止設定、論理座標の矩形、開閉状態を確認できます。バーは全閉で 0、全開で 1 です。入力を手放した退場中の画面は Closing に分けて表示します。Input captured は直近の入力配信結果なので、モーダルを閉じたフレームでも Yes になります。
@@ -109,7 +121,7 @@ void DrawForward(const toy::Actor& actor)
 
 GameApp はランチャー経由と `--game` のどちらでも UI を登録します。`toy::kit::GameApplication` も自動で登録します。独自の `toy::Application` に組み込む場合は ToyKit をリンクし、コンストラクタで `toy::ImGuiSystem::Attach(*this);` を呼びます。登録は同じアプリに対して繰り返しても一度だけです。ImGui の API を直接使うターゲットには `target_link_libraries(MyGame PRIVATE ToyKit ToyKitImGui)` を指定します。
 
-ToyLib 単体では `DebugStats` の収集と `DebugDraw` は利用できます。F3・F7 のパネルと F8 の音量操作には ToyKit の UI が必要です。開発者モードでは `app.SetDebugLinesVisible(true)` でデバッグ線を表示できます。
+ToyLib 単体では `DebugStats` の収集と `DebugDraw` は利用できます。F3・F4 のパネルと F2 の音量操作には ToyKit の UI が必要です。開発者モードでは `app.SetDebugLinesVisible(true)` でデバッグ線を表示できます。
 
 [ImGuiSystem.h](../../../ToyKit/include/KitDeveloper/ImGuiSystem.h) の `RegisterPanel()` に描画処理を登録します。返されたハンドルをパネルの所有者が保持し、閉じるときに `reset()` します。最後のハンドルを破棄すると登録が解除されます。
 
@@ -166,7 +178,7 @@ private:
 - 閉じると未保存の配置は破棄され、環境のプレビューはゲームに残ります。Stage と Layout は同じ下書きと `Layout.json` を共有します。保存や再読み込みでシーンを再起動する前に、必要な環境変更を Environment の **Save** で保存してください。
 - **F10** で Scene Editor を開いている間は、ゲーム画面の外周に赤い枠が表示されます。Tab でパネルを隠したときや別ウィンドウで編集するときも表示され、エディタを閉じると消えます。
 - 画面内表示の Scene Editor、Object Designer、Particle Designer、Character Designer では **Tab** で操作パネルを隠し、もう一度押すと戻せます。Scene Editor の **Layout** と **HUD** ではガイドを残し、Top View の配置点や HUD の枠・ハンドルを引き続き操作できます。各 Designer ではグリッド、軸、選択枠なども一緒に隠れます。別ウィンドウ表示中、文字入力中、ポップアップ表示中は切り替わりません。
-- エディタや外部 Debug Monitor にフォーカスがある間は F3・F7・F9・F10 だけを配信します。ゲームパッドは診断用の表示を更新します。エディタのマウス座標はウィンドウ内の論理座標で扱います。
+- エディタや外部 Debug Monitor にフォーカスがある間は F3・F4・F9・F10 だけを配信します。ゲームパッドは診断用の表示を更新します。エディタのマウス座標はウィンドウ内の論理座標で扱います。
 - 別ウィンドウはゲーム本体を表示しているディスプレイの DPI 設定に合わせて開きます。異なる表示倍率のディスプレイへ移動すると、移動先の倍率に合わせて UI とマウス座標を調整します。
 - `RegisterEditorPanel(title, draw, close)` で登録したツールは、別ウィンドウ時に専用の ImGui コンテキストと SDL Renderer を使用します。ゲーム側の OpenGL / Vulkan に依存しません。初期化できない場合はゲーム画面内表示に戻ります。
 
@@ -198,7 +210,7 @@ ToyKit の [SceneEnvironment](../../../ToyKit/include/KitScene/SceneEnvironment.
 | Stop | シーンの曲を停止 |
 | Continue | 直前の曲と音量を継続。停止中なら無音のまま |
 
-**Volume** は F8 の BGM 音量に掛ける倍率です。**Fade In (sec)** は新しく再生を始めるときに音量を上げる秒数です。0 ならすぐに指定音量になります。
+**Volume** は F2 の BGM 音量に掛ける倍率です。**Fade In (sec)** は新しく再生を始めるときに音量を上げる秒数です。0 ならすぐに指定音量になります。
 
 **Preview** で選択した曲を先頭から試聴できます。試聴中は Volume の変更をすぐに反映します。**Stop**、タブ切り替え、エディタを閉じる操作で元の曲の続きに戻ります。**Save** でシーンに反映します。
 

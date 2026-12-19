@@ -298,6 +298,7 @@ bool SceneViewer::Session::Layout(SceneEditorTab tab, Application& app, float sc
             !canRestart || scene.newLayout ? "再読み込み可能な保存済みシーンが必要です。" :
             "未保存の変更を破棄し、ファイルからシーンを読み直します。");
     }
+    // Stage と Layout は同じ下書きを共有する。実行中の表示を戻してから下書きを作り直す。
     if (editor::FileButton("Reset All"))
     {
         Restore();

@@ -186,7 +186,7 @@ inline constexpr char DisplayName[] = "Meadow";
 1. **Time & weather** で **Running** をオフにし、**Start** を朝 8 時にします。保存される開始時刻は Start です。**Now** はプレイ中の時刻を示します。
 2. **Dome** をオンにして晴天を選びます。霧の距離を **Fog distance** で変え、遠くの地面の見え方を確認します。光の色を手動で決めたい場合は Dome をオフにします。
 3. **Stage → Name board** で **Max Distance** を 30、**Fade Distance** を 5 にします。カメラから離れると最後の 5 の範囲で名前が薄くなり、30 で消えます。常時表示は Max Distance を 0 にします。Designer で **Use Scene Settings** を外したキャラクターは個別設定を使います。
-4. 音源を用意した場合は **Audio → BGM → Play** で `Studio/BGM/Meadow.ogg` を選び、**Fade In (sec)** を 1 にします。**Preview** で聴きながら **Volume** を調整します。実際の音量は F8 の BGM 音量との掛け算です。試聴の **Stop** は元の曲に戻す操作です。
+4. 音源を用意した場合は **Audio → BGM → Play** で `Studio/BGM/Meadow.ogg` を選び、**Fade In (sec)** を 1 にします。**Preview** で聴きながら **Volume** を調整します。実際の音量は F2 の BGM 音量との掛け算です。試聴の **Stop** は元の曲に戻す操作です。
 5. **Environment → Save** を押し、`Game/Meadow/Studio/Scenes/Meadow/Environment.json` ができたことを確認します。BGM は **Audio → Save** で `Audio.json` に保存して適用します。Name board は Stage と一緒に保存します。
 
 **Environment と Audio の変更は先に保存します。** Stage と Layout は下書きを共有し、どちらから保存してもシーンが再起動し、未保存の環境調整が失われます。

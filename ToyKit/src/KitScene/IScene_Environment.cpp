@@ -12,6 +12,7 @@ bool IScene::LoadEnvironment(const std::string& file)
     {
         return mEnvironment->Path() == path && mEnvironment->Reload();
     }
+    // 読み込みが成功してからシーンに登録する。失敗時は別のファイルで再試行できる。
     auto env = std::make_unique<SceneEnvironment>(*mApp, path, GetSceneID());
     if (!env->Reload())
     {
@@ -28,6 +29,7 @@ SceneEnvironment& IScene::EnsureEnvironment()
     {
         return *mEnvironment;
     }
+    // 環境ファイルのないシーンでも、最初に編集した時点の時計と照明を復元できるようにする。
     mEnvironment = std::make_unique<SceneEnvironment>(*mApp, "", GetSceneID());
     return *mEnvironment;
 }

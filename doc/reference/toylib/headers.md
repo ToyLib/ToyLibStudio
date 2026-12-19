@@ -136,6 +136,7 @@
 |---|---|---|
 | [`Input/InputSystem.h`](../../../ToyLib/include/Input/InputSystem.h) | `ButtonState`, `Button`, `Key`, `PadButton`, `MouseButton`, `ButtonStates`, `MouseState`, `GamepadState`, `InputState`, `InputCapture`, `InputSystem` | 直接 |
 | [`Input/Shortcuts.h`](../../../ToyLib/include/Input/Shortcuts.h) | — | 個別 |
+| [`Input/ToolShortcuts.h`](../../../ToyLib/include/Input/ToolShortcuts.h) | `Scope`, `Binding` | 個別 |
 
 ## Movement
 

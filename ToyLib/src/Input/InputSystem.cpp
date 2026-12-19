@@ -74,8 +74,10 @@ const InputState& InputRouter::Update(InputCapture capture)
 
     // パッドの現在値は診断に残す。別窓にフォーカスがある間、ゲームへは開閉キーだけを渡す。
     if (!capture.auxiliary) return state;
-    for (const auto key : ToolKeys)
+    for (const auto& binding : shortcut::All)
     {
+        if (!binding.auxiliary) continue;
+        const auto key = binding.key;
         const auto i = static_cast<size_t>(key);
         mTools.Keyboard.mValues[i] = state.Keyboard.State(key);
     }

@@ -25,6 +25,8 @@ struct GameRegistration
     bool sandbox { false };
     bool vulkanOnly { false };
 
+    // GL を組み込んでいない場合と Vulkan 専用作品では Vulkan を使う。
+    // 両対応の作品は起動ボタンの選択を優先し、指定のない直接起動には設定値を使う。
     constexpr RenderBackendType ResolveBackend(RenderBackendType preferred,
                                                RenderBackendType requested = RenderBackendType::Unknown) const
     {
@@ -51,7 +53,7 @@ std::unique_ptr<Application> CreateLauncherApplication(
 
 //-------------------------------------------------------------
 // TOYLIB_REGISTER_LAUNCHER(games [, title [, badge]])
-// ・起動画面つきのアプリを登録するマクロ (TOYLIB_REGISTER_APP の代わりに使う)
+// ・起動時に CreateLauncherApplication へ渡す作品一覧とタイトルを登録する。
 // ・games は toy::GameRegistration の配列
 //-------------------------------------------------------------
 #define TOYLIB_REGISTER_LAUNCHER(games, ...) \
