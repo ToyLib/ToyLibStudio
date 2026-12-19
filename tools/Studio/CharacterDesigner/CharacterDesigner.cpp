@@ -1412,6 +1412,13 @@ void CharacterDesigner::InitGame()
     else ShowGameList();
 }
 
+toy::SimulationMode CharacterDesigner::GetSimulationMode() const
+{
+    if (mWorkspace && mWorkspace->playerTest) return mWorkspace->playerTest->Mode();
+    if (mWorkspace && mWorkspace->test) return mWorkspace->test->Mode();
+    return toy::SimulationMode::Running;
+}
+
 void CharacterDesigner::ProcessInput(const toy::InputState& input)
 {
     if (!mWorkspace || !mWorkspace->playerTest) return;

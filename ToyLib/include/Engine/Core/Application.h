@@ -10,6 +10,10 @@
 
 namespace toy {
 
+// ツールのプレビュー用。UI と UpdateGame は実時間で動かす。
+enum class SimulationMode { Running, Paused, Step };
+inline constexpr float SimulationStepSeconds = 1.f / 60.f;
+
 
 //=============================================================================
 // Application
@@ -83,6 +87,7 @@ protected:
     //-----------------------------------------
     // ゲーム側でオーバーライドするフック関数
     //-----------------------------------------
+    virtual SimulationMode GetSimulationMode() const { return SimulationMode::Running; }
     virtual void UpdateGame(float deltaTime) { }
     // nullptr の場合は "ToyLib Game" を使用する。
     virtual const char* GetGameWindowTitle() const { return nullptr; }

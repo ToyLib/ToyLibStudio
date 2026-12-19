@@ -40,6 +40,16 @@ void SaveCopies()
     CHECK(hero.behavior.machine);
     CHECK(states::Replace(*hero.behavior.machine, 1, "Combat", false));
     hero.player.breakDistance = 17;
+    // 同じ入力を本編とプレビューで処理し、重複はクールダウンで隠れる前に数える。
+    auto& combat = hero.behavior.machine->states.at(1);
+    combat.script = "Scripts/TrialInput.lua";
+    SaveScript(assets, combat.script, R"lua(
+        function onInput(self)
+            self.calls = (self.calls or 0) + 1
+            print("trial heal")
+            return "heal"
+        end
+    )lua", nullptr);
     SaveCharacter(oni.Characters(), hero, false, assets);
 
     auto npc = Open(oni, "Noriko");
@@ -70,6 +80,7 @@ struct TrialField : onitaiji::FieldScene
     Prefab* guide = nullptr;
     using FieldScene::PlayerStates;
     using FieldScene::mPlayer;
+    using FieldScene::mCombat;
     void DefineWorld() override
     {
         FieldScene::DefineWorld();
@@ -80,8 +91,47 @@ struct TrialField : onitaiji::FieldScene
     }
 };
 
+void CheckOnce(AgentStates& states)
+{
+    auto* script = dynamic_cast<LuaBehavior*>(states.FindBehavior("Combat"));
+    CHECK(script && script->IsReady());
+    const auto fields = script->InspectSelf();
+    CHECK(std::ranges::find(fields, std::pair<std::string, std::string>{"calls", "1"}) != fields.end());
+}
+
 struct Workflow : toy::Application
 {
+    struct Probe : toy::Actor
+    {
+        using Actor::Actor;
+        float elapsed = 0;
+        int updates = 0;
+        void OnUpdate(float dt) override { ++updates; elapsed += dt; }
+    };
+    Probe* probe = nullptr;
+    int frame = -3;
+    toy::SimulationMode GetSimulationMode() const override
+    {
+        if (frame >= 0) return toy::SimulationMode::Running;
+        return frame == -2 ? toy::SimulationMode::Step : toy::SimulationMode::Paused;
+    }
+
+    void UpdateGame(float) override
+    {
+        // UpdateGame で Step を消費しても、同じフレームの Actor が一度だけ進む。
+        if (frame == -3) probe = GetActorManager()->Create<Probe>();
+        if (frame == -2) CHECK(probe->updates == 0);
+        if (frame == -1 || frame == 0)
+            CHECK(probe->updates == 1 && probe->elapsed == toy::SimulationStepSeconds);
+        if (frame == 0)
+        {
+            SDL_Event quit{};
+            quit.type = SDL_EVENT_QUIT;
+            CHECK(SDL_PushEvent(&quit));
+        }
+        ++frame;
+    }
+
     bool writing;
     explicit Workflow(bool write) : writing(write) { oni.Mount(*GetAssetManager()); }
 
@@ -103,13 +153,44 @@ struct Workflow : toy::Application
             std::ifstream file(data->id + ".expected");
             CHECK(file && CharacterJson(*data) == std::string(std::istreambuf_iterator<char>(file), {}));
         }
+        float previewMp, previewProgress;
+        std::string previewState;
         const auto start = Clock::now();
         {
-            PlayerTest player(*this, hero, PlayerTestMode::Free, hero);
+            std::weak_ptr<onitaiji::PlayerCombat> observer;
+            PlayerTest player(*this, hero, PlayerTestMode::Free, hero, [&](const auto& control, auto&) {
+                return onitaiji::MakePlayerControls(this, control, &observer);
+            });
             BehaviorTest guide(*this, npc, Vector3(0, 0, 5), hero);
+            player.SetPaused(true);
             CHECK(player.States().ForceState("Combat"));
-            player.Update(.016f);
+            player.Update(1);
+            CHECK(player.States().Current() == "Field");
+            player.Step();
+            player.Update(1);
             CHECK(player.States().Current() == "Combat");
+            const auto combat = observer.lock();
+            CHECK(combat);
+            player.ProcessInput({});
+            player.Update(1);
+            CHECK(combat->Mp().Value() == 100 && player.States().Current() == "Combat");
+            player.Step();
+            player.ProcessInput({});
+            player.ProcessInput({});
+            CHECK(combat->Mp().Value() == 75);
+            CheckOnce(player.States());
+            player.Update(1);
+            const auto mp = combat->Mp().Value(), progress = combat->MagicProgress();
+            CHECK(mp > 75 && mp < 76 && progress > 0 && progress < .01f);
+            const float elapsed = player.States().Elapsed();
+            player.ProcessInput({});
+            player.Update(2);
+            CHECK(combat->Mp().Value() == mp && combat->MagicProgress() == progress);
+            CHECK(player.States().Elapsed() == elapsed);
+            CheckOnce(player.States());
+            previewMp = mp;
+            previewProgress = progress;
+            previewState = player.States().Current();
             guide.Update(.016f);
             guide.Update(.016f);
             CHECK(guide.States()->Current() == "Watch");
@@ -146,8 +227,14 @@ struct Workflow : toy::Application
         std::cout << "Field init ms " << std::chrono::duration<double, std::milli>(ready-init).count()
                   << " mean Tick us " << std::chrono::duration<double, std::micro>(Clock::now()-ready).count()/120 << '\n';
         CHECK(field.PlayerStates()->ForceState("Combat"));
-        field.Tick(.016f);
+        field.Tick(toy::SimulationStepSeconds);
         CHECK(field.PlayerStates()->Current() == "Combat");
+        field.ProcessInput({});
+        CheckOnce(*field.PlayerStates());
+        field.Tick(toy::SimulationStepSeconds);
+        CHECK(field.PlayerStates()->Current() == previewState);
+        CHECK(field.mCombat.lock()->Mp().Value() == previewMp);
+        CHECK(field.mCombat.lock()->MagicProgress() == previewProgress);
         field.Unload();
     }
 };
@@ -158,6 +245,11 @@ int CharacterWorkflow(bool writing)
     CHECK(fs::exists(".workflow-scratch"));
     Workflow app(writing);
     if (!app.Initialize()) return 1;
+    if (writing)
+    {
+        app.RunLoop();
+        CHECK(app.frame > 0);
+    }
     app.Shutdown();
     std::cout << "Character workflow passed\n";
     return 0;

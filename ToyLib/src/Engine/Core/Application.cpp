@@ -485,7 +485,7 @@ void Application::ProcessInput()
     {
         mApplicationUI->ProcessInput(state);
     }
-    mActorManager->ProcessInput(state, uiCaptured);
+    if (GetSimulationMode() != SimulationMode::Paused) mActorManager->ProcessInput(state, uiCaptured);
 
     if (uiCaptured) ProcessCapturedInput(state);
     else ProcessInput(state);
@@ -574,8 +574,11 @@ void Application::UpdateFrame()
     // UI（PausesGame な UIScreen）によるゲームの一時停止
     //  - 止める：TimeOfDay / 物理 / 通常 Actor（Scene の Update は GameFlow 側で止める）
     //  - 動かす：UIScreen / SetUpdateWhilePaused の Actor / UpdateGame フック / サウンド
-    const bool uiPaused = mUIStack->IsGamePaused();
-    const float environmentDt = mUIStack->EnvironmentDeltaTime(deltaTime);
+    // UpdateGame が Step 要求を消費する前に、このフレームの物理・Actor 更新を確定する。
+    const auto mode = GetSimulationMode();
+    const float simulationDt = mode == SimulationMode::Step ? SimulationStepSeconds : deltaTime;
+    const bool uiPaused = mUIStack->IsGamePaused() || mode == SimulationMode::Paused;
+    const float environmentDt = mode == SimulationMode::Paused ? 0.f : mUIStack->EnvironmentDeltaTime(simulationDt);
 
     //==========================================================
     // TimeOfDay
@@ -583,7 +586,7 @@ void Application::UpdateFrame()
     Uint64 todBegin = SDL_GetPerformanceCounter();
     if (!uiPaused)
     {
-        mTimeOfDaySys->Update(deltaTime);
+        mTimeOfDaySys->Update(simulationDt);
     }
     Uint64 todEnd = SDL_GetPerformanceCounter();
     mDebugStats.TimeOfDayTimeMs = ToMs(todBegin, todEnd);
@@ -612,7 +615,7 @@ void Application::UpdateFrame()
     //==========================================================
     Uint64 actorBegin = SDL_GetPerformanceCounter();
 
-    mActorManager->Update(deltaTime, uiPaused, environmentDt);
+    mActorManager->Update(simulationDt, uiPaused, environmentDt);
     // Actor がこのフレームに変更した時刻・天候も、空・照明・画面効果にまとめて反映する。
     // 会話中も雲や降水は動かす。通常のポーズ中は設定の変更だけを反映する。
     mEnvironment->Update(environmentDt);

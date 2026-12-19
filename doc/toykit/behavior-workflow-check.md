@@ -22,6 +22,10 @@ python3 tests/Smoke/character_workflow.py build/GameplaySmoke VK
 4. 保存プロセスを終了し、一時コピーの Field/Layout.json で Toby と最初の Noriko をそれぞれ差し替えた。新しいプロセスで両キャラクターを一覧から読み込み、編集時のデータを再シリアライズした内容と一致した。プレビューとゲーム切り替えも再実行した。
 5. 本編の FieldScene を初期化し、TrialGuide の生成と Player に Combat があり Battle がないことを確認。120 回更新後、Combat に強制遷移して次の更新でも維持された。
 
+## Phase 9.2 で追加した比較
+
+TrialHero の Combat に、入力ごとに呼び出し回数を記録して heal を返す検証専用 Lua を割り当てる。プレビューを止めて Force state を予約し、Step で Combat に入る。次の Step で同じ入力を 2 回渡し、Lua の呼び出しが 1 回、MP 消費が 25 であることを検査する。停止中は経過時間、MP、待ち時間が変化しないことを確認する。本編の FieldScene では同じ入力を 1 回渡し、更新後の状態、MP、待ち時間をプレビューと比較する。
+
 ## 初回の計測値
 
 macOS、Apple M4 Pro、Debug。再読込プロセスで各 1 回の参考値。プレビュー欄は両テストの生成・動作確認とゲームの往復を含む。Tick は固定刻み 1/60 秒で 120 回の平均。描画やアプリ全体のフレーム時間は含まない。

@@ -14,7 +14,6 @@ BehaviorTest::BehaviorTest(toy::Application& app, const toy::kit::character::Cha
                            Vector3 position,
                            const toy::kit::character::CharacterData& target)
 {
-    mMachine = c.behavior.machine.has_value();
     auto body = toy::kit::character::MakeCharacterDesc(target);
     body.colliderFlags = toy::C_FOOT | toy::C_BODY | toy::C_PLAYER_TEAM;
     body.enableAttackCollider = false;
@@ -26,10 +25,7 @@ BehaviorTest::BehaviorTest(toy::Application& app, const toy::kit::character::Cha
     if (c.role == toy::kit::character::CharacterRole::NPC)
     {
         mNPC = toy::kit::character::CreateNPC(c, &app, Vector3::Zero, mTarget.get(), true);
-        if (mMachine)
-            for (const auto& state : c.behavior.machine->states)
-                mStates.push_back({state.id, state.behavior, state.script,
-                    dynamic_cast<toy::kit::LuaBehavior*>(States()->FindBehavior(state.id))});
+        if (c.behavior.machine) BindStates(*mNPC->States(), c);
     }
     else
     {
@@ -84,35 +80,12 @@ void BehaviorTest::SetTargetPresent(bool present)
     mTarget->SetCollisionEnabled(present);
 }
 
-void BehaviorTest::ReloadState(const toy::kit::character::BehaviorStateData& state, bool fileChanged)
-{
-    for (const auto& item : mStates)
-    {
-        if (!item.lua) continue;
-        if (item.id == state.id) item.lua->SetParameters(state.parameters);
-        else if (!fileChanged || item.file != state.script) continue;
-        item.lua->ReloadNPC();
-    }
-}
-
 void BehaviorTest::Update(float dt)
 {
     toy::kit::FaceTowardPointXZ(*mTarget, Body().GetPosition());
     if (mNPC)
     {
-        if (mAutoReload && (mPollTime += dt) >= 0.5f)
-        {
-            mPollTime = 0;
-            if (mMachine)
-            {
-                for (const auto& item : mStates)
-                    if (item.lua && item.lua->PreviewChanged()) item.lua->ReloadNPC();
-            }
-            else if (auto* script = Script(); script && script->PreviewChanged()) ReloadLua();
-        }
-        if (mPaused && !mStep) return;
-        mNPC->Update(mStep ? 1.f / 60.f : dt);
-        mStep = false;
+        if (Advance(dt, Script())) mNPC->Update(dt);
     }
     else
     {
@@ -209,76 +182,18 @@ void BehaviorTest::ReloadLua()
 
 void BehaviorTest::PlaybackControls()
 {
-    auto* script = Script();
-    if (!script && !mMachine) return;
-    if (mMachine)
-    {
-        auto& states = *States();
-        if (ImGui::BeginCombo("Force state", std::string(states.Current()).c_str()))
-        {
-            for (const auto& item : mStates)
-                if (ImGui::Selectable(item.id.c_str(), states.Current() == item.id))
-                    states.ForceState(item.id);
-            ImGui::EndCombo();
-        }
-        ImGui::SetItemTooltip("次の更新または Step で切り替えます。必須条件が優先されます。");
-        bool present = HasTarget();
-        if (ImGui::Checkbox("Target present", &present)) SetTargetPresent(present);
-    }
-    if (ImGui::Button(mPaused ? "Resume" : (mMachine ? "Pause Agent" : "Pause Lua"))) SetPaused(!mPaused);
-    ImGui::SameLine();
-    ImGui::BeginDisabled(!mPaused || (!mMachine && !script->IsReady()));
-    if (ImGui::Button("Step")) Step();
-    ImGui::SetItemTooltip("行動と状態遷移を 1/60 秒進めます。");
-    ImGui::EndDisabled();
-    if (!script && std::ranges::none_of(mStates, [](const auto& item) { return item.lua; })) return;
-    if (ImGui::Button(mMachine ? "Reload all Lua" : "Reload Lua"))
-    {
-        if (!mMachine) ReloadLua();
-        for (const auto& item : mStates)
-            if (item.lua) item.lua->ReloadNPC();
-    }
-    ImGui::SetItemTooltip("位置と遷移履歴を保ち、self を初期化します。待機中の状態は次の入場時に読み直します。");
-    ImGui::SameLine();
-    ImGui::Checkbox("Auto reload", &mAutoReload);
-    ImGui::SetItemTooltip("停止中も Lua と require 先を約 0.5 秒ごとに確認します。");
-    if (!script) return;
-    if (!script->IsReady() || !script->ReloadError().empty())
-    {
-        ImGui::TextColored({1, .55f, .3f, 1}, "%s", script->IsReady()
-            ? "再読込失敗：直前の Lua を使用中" : "Lua 停止中");
-        const auto& message = script->IsReady() ? script->ReloadError() : script->LastError();
-        ImGui::TextWrapped("%s", message.c_str());
-    }
+    if (!Script() && !mMachine) return;
+    DrawPlayback(Script());
+    if (!mMachine) return;
+    bool present = HasTarget();
+    if (ImGui::Checkbox("Target present", &present)) SetTargetPresent(present);
 }
 
 void BehaviorTest::DrawStatus()
 {
     ImGui::SeparatorText("Live behavior");
-    if (mMachine && mNPC)
-    {
-        const auto* states = mNPC->States();
-        const auto current = states->Current();
-        ImGui::Text("State   %.*s", static_cast<int>(current.size()), current.data());
-        const auto& history = states->History();
-        ImGui::Text("Previous   %s    Time   %.3f s", history.empty() ? "-" : history.back().from.c_str(),
-                    states->Elapsed());
-        const auto pending = states->Pending();
-        ImGui::Text("Pending   %s", pending.empty() ? "-" : std::string(pending).c_str());
-        for (const auto& item : mStates)
-            if (item.id == current) ImGui::TextWrapped("Behavior   %s / %s", item.behavior.c_str(), StateName());
-        if (!history.empty()) ImGui::TextWrapped("Reason   %s", history.back().reason.c_str());
-        if (ImGui::CollapsingHeader("Transition history"))
-        {
-            if (history.empty()) ImGui::TextDisabled("No transitions");
-            for (auto it = history.rbegin(); it != history.rend(); ++it)
-                ImGui::TextWrapped("%s -> %s  (%.3f s)  %s", it->from.c_str(), it->to.c_str(),
-                                   it->elapsed, it->reason.c_str());
-        }
-        const auto error = states->TransitionError();
-        if (!error.empty()) ImGui::TextWrapped("%.*s", static_cast<int>(error.size()), error.data());
-    }
-    else ImGui::Text("State   %s", StateName());
+    DrawState();
+    ImGui::Text("%s   %s", mMachine ? "Activity" : "State", StateName());
     if (!HasTarget()) ImGui::TextDisabled("No target");
     else ImGui::Text("Sensor   %s    %s distance   %.2f", Body().HasSensorHit() ? "Detected" : "Clear",
                 mDummy ? "Leader" : "Target", toy::kit::GetDistanceXZ(Body(), TargetPosition()));
@@ -286,31 +201,7 @@ void BehaviorTest::DrawStatus()
     {
         const auto& pos = Body().GetPosition();
         ImGui::Text("X %.2f   Z %.2f   Speed %.2f", pos.x, pos.z, script->MoveSpeed());
-        if (ImGui::CollapsingHeader("Lua self", ImGuiTreeNodeFlags_DefaultOpen))
-        {
-            for (const auto& [name, value] : script->InspectSelf())
-                ImGui::TextWrapped("%s = %s", name.c_str(), value.c_str());
-        }
-        auto* log = script->PreviewLog();
-        if (!log) return;
-        ImGui::SeparatorText("Lua log");
-        if (ImGui::SmallButton("Clear")) log->Clear();
-        ImGui::SameLine();
-        if (ImGui::SmallButton("Copy"))
-        {
-            std::string text;
-            for (const auto& line : log->Lines()) text += line + '\n';
-            ImGui::SetClipboardText(text.c_str());
-        }
-        ImGui::SameLine();
-        ImGui::Checkbox("Auto-scroll", &mFollowLog);
-        if (ImGui::BeginChild("##LuaLog", {0, ImGui::GetTextLineHeightWithSpacing() * 8}, ImGuiChildFlags_Borders))
-        {
-            if (log->Lines().empty()) ImGui::TextDisabled("print() の出力がここに表示されます。");
-            for (const auto& line : log->Lines()) ImGui::TextWrapped("%s", line.c_str());
-            if (mFollowLog && !log->Lines().empty()) ImGui::SetScrollHereY(1.f);
-        }
-        ImGui::EndChild();
+        DrawLua(script);
     }
     if (!mFighter) return;
     auto& body = mFighter->GetBody();

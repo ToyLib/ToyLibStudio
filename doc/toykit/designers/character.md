@@ -56,6 +56,14 @@ OniTaiji の `onInput` は `"slash"`、`"fire"`、`"heal"` を返して技を要
 
 既存の v9 Player は **Convert to State Machine...** から Field だけの v10 に変換できる。Player の C++ 操作は `ToyKit.Player`、入力しない状態は `ToyKit.Inactive`、入力スクリプトは `ToyKit.Lua` を選ぶ。ゲーム独自の技名は各ゲーム側で解釈する。
 
+### テストを止めて状態を調べる
+
+Player と NPC のステートマシンでは同じ操作を使える。現在・直前・予約中の状態、経過時間、Behavior、遷移理由と履歴を確認できる。Lua の状態では **Lua self** と **Lua log** を開き、ログのコピーや消去ができる。
+
+- **Pause** でゲームの入力、状態遷移、常駐処理、通常の Actor と物理を止める。Player の MP 回復、魔法の待ち時間、相手の AI も止まる。画面操作と Lua の変更監視は続く。
+- **Step** は次のフレームで入力を最大 1 回処理し、Agent と常駐処理、通常の Actor を 1/60 秒、物理判定を 1 回進めて停止する。停止中に押して離した入力は蓄積しない。入力は更新前の状態に届き、Force state の切り替えはその後の更新で行われる。
+- **Resume** で通常の速度に戻る。**Reload all Lua** はステートの Lua を再読込する。**Auto reload** は約 0.5 秒ごとに変更を確認する。ゲーム側の常駐スクリプトを変更した場合は **Restart** で作り直す。
+
 ## 操作パネルとプレビュー
 
 `Application_Settings.json` の `developerMode.enabled` と `developerMode.editorWindow` が両方とも `true` なら、操作パネルは Scene Editor と同じ別ウィンドウに開く。閉じたときはプレビューの **Controls** ボタンで再表示できる。どちらかが無効な場合やウィンドウを作成できない場合は、プレビューの右側に表示する。
@@ -235,7 +243,7 @@ OniTaiji の NPC を例に、徘徊中に対象が近づいたら振り向く動
 
 | 操作 | 結果 |
 |---|---|
-| Pause Agent / Resume | C++ と Lua の両方で Agent の更新と遷移判定を停止・再開する。停止中も対象を移動できる。 |
+| Pause / Resume | C++ と Lua の両方で Agent の更新と遷移判定を停止・再開する。停止中も対象を移動できる。 |
 | Step | 一時停止中に Agent を 1/60 秒進める。通常の条件は成立した更新で予約し、次の更新で再確認して切り替える。 |
 | Force state | 次の更新で指定状態への切替を試みる。必須条件が優先される。状態は固定されない。 |
 | Target present | チェックを外すと対象を隠し、Agent の参照を解除する。再度チェックすると同じ対象を戻す。 |
@@ -243,7 +251,7 @@ OniTaiji の NPC を例に、徘徊中に対象が近づいたら振り向く動
 | Reload all Lua | Lua を手動で再読み込みする。実行中の状態は self を作り直し、待機中の状態は次の入場時に読み直す。遷移履歴と滞在時間は維持される。 |
 | Auto reload | 一時停止中も約 0.5 秒間隔で Lua と読み込み済みモジュールの外部変更を確認する。 |
 
-上の例で Watch に入ったら **Pause Agent** を押し、**Target present** を外す。**Step** 1 回で Pending に Roam が表示され、もう 1 回で Roam に戻る。履歴の理由は `ToyKit.NoTarget` になる。
+上の例で Watch に入ったら **Pause** を押し、**Target present** を外す。**Step** 1 回で Pending に Roam が表示され、もう 1 回で Roam に戻る。履歴の理由は `ToyKit.NoTarget` になる。
 
 実行中の Lua の構文エラーでは、直前に動いていたコードを維持する。初めて入る状態の読み込みに失敗した場合は遷移元にとどまる。エラーを修正してから再度切替を試す。状態の追加や削除、スクリプトの割り当て変更は **Stop test** で戻ってから行う。
 
@@ -255,8 +263,8 @@ OniTaiji の NPC を例に、徘徊中に対象が近づいたら振り向く動
 
 | 操作 | 結果 |
 |---|---|
-| Pause Lua / Resume | Lua の更新だけを停止・再開する。停止中もターゲットの位置を変えられる。 |
-| Step | 一時停止中に `onUpdate(self, 1/60)` を一度呼ぶ。物理やアニメーションの時間は対象外。 |
+| Pause / Resume | Lua と通常の Actor、物理の更新を停止・再開する。停止中もターゲットの位置を変えられる。 |
+| Step | 一時停止中に `onUpdate(self, 1/60)` を一度呼ぶ。物理判定と通常のアニメーションも同じフレームで進む。 |
 | Auto reload | 初期状態はオン。テスト中は一時停止中も約 0.5 秒ごとに本体と読み込んだ `require` 先の変更を確認する。外部エディタで保存すると自動で読み直す。 |
 | Reload Lua | NPC とターゲットの位置を保ち、モジュールも読み直す。`self` とローカル変数は初期化され、`onStart` を再実行する。 |
 | Restart | NPC を初期位置から作り直す。ターゲットは指定位置のまま。 |

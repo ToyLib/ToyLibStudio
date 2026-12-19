@@ -17,6 +17,7 @@ private:
     const char* GetGameWindowTitle() const override { return "ToyKit Character Designer"; }
     void InitGame() override;
     void ProcessInput(const toy::InputState& input) override;
+    toy::SimulationMode GetSimulationMode() const override;
     void UpdateGame(float deltaTime) override;
     void ShutdownGame() override;
 

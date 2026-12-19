@@ -120,6 +120,28 @@ void CheckPlayerCombat(toy::Application& app)
     field.Unload();
 }
 
+void DrawPreview(auto draw)
+{
+    auto* previous = ImGui::GetCurrentContext();
+    auto* ui = ImGui::CreateContext();
+    ImGui::SetCurrentContext(ui);
+    auto& io = ImGui::GetIO();
+    io.IniFilename = nullptr;
+    io.DisplaySize = {800, 900};
+    unsigned char* pixels;
+    int width, height;
+    io.Fonts->GetTexDataAsRGBA32(&pixels, &width, &height);
+    ImGui::NewFrame();
+    ImGui::SetNextWindowSize({640, 800});
+    ImGui::Begin("Character preview");
+    draw();
+    ImGui::End();
+    ImGui::Render();
+    CHECK(ImGui::GetDrawData()->TotalVtxCount > 0);
+    ImGui::DestroyContext(ui);
+    ImGui::SetCurrentContext(previous);
+}
+
 void CheckPlayerDesigner(toy::Application& app)
 {
     using namespace toy::kit::character;
@@ -149,6 +171,7 @@ void CheckPlayerDesigner(toy::Application& app)
     test.ProcessInput({});
     auto* lua = dynamic_cast<LuaBehavior*>(states.Behavior());
     CHECK(lua && lua->IsReady() && lua->PreviewLog());
+    DrawPreview([&] { test.DrawStatus(); });
     const auto time = states.Elapsed();
     test.ReloadState(toby.behavior.machine->states.at(1), true);
     CHECK(lua->IsReady() && states.Elapsed() == time);
@@ -280,32 +303,15 @@ void CheckLuaNPC(toy::Application& app)
         CHECK(shared.States()->Current() == id);
         return dynamic_cast<LuaBehavior*>(shared.States()->Behavior());
     };
-    auto* previous = ImGui::GetCurrentContext();
-    auto* ui = ImGui::CreateContext();
-    ImGui::SetCurrentContext(ui);
-    auto& io = ImGui::GetIO();
-    io.IniFilename = nullptr;
-    io.DisplaySize = {800, 900};
-    unsigned char* pixels;
-    int width, height;
-    io.Fonts->GetTexDataAsRGBA32(&pixels, &width, &height);
     auto draw = [&] {
-        ImGui::NewFrame();
-        ImGui::SetNextWindowSize({640, 800});
-        ImGui::Begin("NPC preview");
         shared.PlaybackControls();
         shared.DrawStatus();
-        ImGui::End();
-        ImGui::Render();
-        CHECK(ImGui::GetDrawData()->TotalVtxCount > 0);
     };
-    draw();
+    DrawPreview(draw);
     auto* near = enter("Near");
     auto* far = enter("Watch");
     CHECK(near && far && near != far);
-    draw();
-    ImGui::DestroyContext(ui);
-    ImGui::SetCurrentContext(previous);
+    DrawPreview(draw);
     auto has = [](LuaBehavior& script, std::string key, std::string value) {
         const auto fields = script.InspectSelf();
         return std::ranges::find(fields, std::pair(key, value)) != fields.end();
