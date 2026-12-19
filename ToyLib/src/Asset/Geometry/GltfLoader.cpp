@@ -166,6 +166,7 @@ struct Mesh::GltfLoader
     std::vector<int> skinOffsets;
     // 選択シーンのルートから到達したノードだけを描画対象にする。添字は glTF のノード番号。
     std::vector<bool> active;
+    std::vector<Matrix4> bindPose;
 
     void Build();
     void Node(const cgltf_node& node, int parent);
@@ -193,7 +194,7 @@ bool Mesh::LoadGltf(const std::string& fileName, AssetManager& assets, bool isRi
         Require(cgltf_load_buffers(&options, raw, fullName.c_str()) == cgltf_result_success,
                 "cannot load buffers");
         Require(cgltf_validate(raw) == cgltf_result_success, "invalid glTF");
-        GltfLoader loader{*this, assets, fileName, *data, {isRightHanded ? 1.f : -1.f}, {}, {}};
+        GltfLoader loader{*this, assets, fileName, *data, {isRightHanded ? 1.f : -1.f}, {}, {}, {}};
         loader.Build();
         return true;
     }
@@ -241,6 +242,16 @@ void Mesh::GltfLoader::Build()
     {
         const auto& node = data.nodes[i];
         if (active[i] && node.mesh) instances[node.mesh - data.meshes].push_back(&node);
+    }
+    if (!mesh.mSkeleton.mInverseBindMatrices.empty())
+    {
+        // 描画順に固定パーツの領域を確保。初期姿勢は全パーツで一度だけ評価する。
+        for (const auto& nodes : instances)
+            for (const auto* node : nodes)
+                if (!node->skin && node->mesh->primitives_count)
+                    mesh.mSkeleton.mEvalNodes[node - data.nodes].attachmentIndex = static_cast<int>(
+                        mesh.mSkeleton.mInverseBindMatrices.size() + mesh.mSkeleton.mAttachmentCount++);
+        mesh.ComputeBindPose(bindPose);
     }
     for (size_t m = 0; m < data.meshes_count; ++m)
     {
@@ -408,14 +419,31 @@ void Mesh::GltfLoader::Primitive(const cgltf_primitive& primitive, const cgltf_n
         {
             // スキン付きモデルに混在する固定パーツ。ノードごとに行列を 1 枚確保し、
             // 同じノードの全プリミティブからローカル ID 0、重み 1 で参照する。
-            auto& index = mesh.mSkeleton.mEvalNodes[&node - data.nodes].attachmentIndex;
-            if (index < 0)
-                index = static_cast<int>(mesh.mSkeleton.mInverseBindMatrices.size() + mesh.mSkeleton.mAttachmentCount++);
+            const auto index = mesh.mSkeleton.mEvalNodes[&node - data.nodes].attachmentIndex;
             for (size_t i = 0; i < weights.size(); i += NUM_BONES_PER_VERTEX) weights[i] = 1.f;
             mesh.mSkinParts.push_back({part, static_cast<size_t>(index), 1});
         }
         const auto vertexCount = CompactVertices(indices, positions.data(), normals.data(),
                                                  uvs.data(), count, ids.data(), weights.data());
+        auto& draw = mesh.mSkinParts.back();
+        for (size_t i = 0; i < vertexCount; ++i)
+        {
+            const Vector3 local(positions[3*i], positions[3*i+1], positions[3*i+2]);
+            Vector3 point = Vector3::Zero;
+            for (size_t j = 0; j < NUM_BONES_PER_VERTEX; ++j)
+            {
+                const auto k = i * NUM_BONES_PER_VERTEX + j;
+                if (weights[k] > 0)
+                    point += Vector3::Transform(local, bindPose[draw.paletteOffset + ids[k]]) * weights[k];
+            }
+            auto& box = draw.bindBounds;
+            if (!i) box.min = box.max = point;
+            else
+            {
+                box.min.Set(std::min(box.min.x, point.x), std::min(box.min.y, point.y), std::min(box.min.z, point.z));
+                box.max.Set(std::max(box.max.x, point.x), std::max(box.max.y, point.y), std::max(box.max.z, point.z));
+            }
+        }
         mesh.mVertexArray.push_back(std::make_shared<VertexArray>(
             vertexCount, positions.data(), normals.data(), uvs.data(), ids.data(), weights.data(), size, indices.data()));
     }

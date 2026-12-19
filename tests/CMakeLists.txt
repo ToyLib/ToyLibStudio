@@ -23,7 +23,7 @@ endfunction()
 add_regression_tests(ToyLib ToyLib Runtime Render Gltf Input Actor Physics UI)
 add_regression_tests(ToyKit ToyKit ActiveGames Scene Character Behavior Sensor LockOn Layout Hud)
 target_link_libraries(ToyKitTests PRIVATE ToyKitImGui ToyGen)
-add_regression_tests(Studio StudioDocuments StudioConfig CharacterDesigner Scenario Environment)
+add_regression_tests(Studio StudioDocuments AssetBrowser StudioConfig CharacterDesigner Scenario Environment)
 target_link_libraries(StudioTests PRIVATE ToyKit ToyKitImGui)
 add_regression_tests(Game ToyKit OniTaiji StarRelay StarRelayRaw)
 

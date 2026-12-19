@@ -89,7 +89,7 @@ int main(int argc, char** argv)
 
         app->RunLoop();
         app->Shutdown();
-        if (mode != toy::LaunchMode::ReturnToLauncher)
+        if (mode != toy::LaunchMode::ReturnToLauncher && toy::GetLaunchOptions().nextGame.empty())
         {
             return 0;
         }

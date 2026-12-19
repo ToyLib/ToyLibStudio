@@ -1,4 +1,5 @@
 #include "Entry.h"
+#include "KitStudio/AssetLaunch.h"
 #include "SceneFolders.h"
 #include "KitDeveloper/ImGuiSystem.h"
 #include <imgui.h>
@@ -29,6 +30,13 @@ struct FlowDesigner::Workspace
     {
         panel = toy::ImGuiSystem::Get(app)->RegisterPanel([this] { Draw(); });
         if (games.empty()) { status = "No Studio projects found."; return; }
+        auto& launch = toy::kit::AssetLaunch::Current();
+        if (!launch.game.empty())
+        {
+            Open(launch.game);
+            launch = {};
+            return;
+        }
         for (const auto& path : games)
             if (fs::exists(path / "Studio/GameFlow.json")) { Open(path); return; }
         Open(games.front());

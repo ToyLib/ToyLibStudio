@@ -1,3 +1,4 @@
+#include "KitStudio/AssetLaunch.h"
 #include "KitLauncher/Launcher.h"
 #include "Utils/Log.h"
 #include "KitStudio/StudioPaths.h"
@@ -109,6 +110,19 @@ std::unique_ptr<Application> CreateLauncherApplication(
         toy::LogError("[Launch] No games are registered");
         return nullptr;
     }
+
+    auto& options = GetLaunchOptions();
+    if (!options.nextGame.empty())
+    {
+        auto* next = FindGame(games, options.nextGame);
+        options.nextGame.clear();
+        if (next)
+        {
+            mode = options.game.empty() ? LaunchMode::ReturnToLauncher : LaunchMode::RunOnce;
+            return CreateGameApplication(*next);
+        }
+    }
+    kit::AssetLaunch::Current() = {};
 
     // 名前が見つからないときは、起動画面から選べるようにする
     const std::string& requested = GetLaunchOptions().game;

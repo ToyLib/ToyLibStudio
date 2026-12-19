@@ -17,6 +17,7 @@ enum class LaunchMode
 struct LaunchOptions
 {
     std::string game; // --game で指定された名前 (指定が無ければ空)
+    std::string nextGame; // アプリ終了後に直接開く登録 ID
 };
 
 inline LaunchOptions& GetLaunchOptions()

@@ -403,6 +403,12 @@ void GameFlow::Update(float deltaTime)
             {
                 mFadeAlpha = 0.0f;
                 mState = FlowState::Running;
+                if (mOpenStage)
+                {
+                    mOpenStage = false;
+                    EnableSceneEditor();
+                    if (mViewer) mViewer->Open(*mCurrentScene, true);
+                }
             }
             if (auto* renderer = mApp->GetRenderer())
             {

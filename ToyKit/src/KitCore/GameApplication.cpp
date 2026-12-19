@@ -1,8 +1,10 @@
+#include "KitStudio/AssetLaunch.h"
 #include "Utils/Log.h"
 #include "KitCore/GameApplication.h"
 #include "KitStudio/StudioPaths.h"
 #include "Audio/AudioSystem.h"
 #include <stdexcept>
+#include <utility>
 
 namespace toy::kit {
 
@@ -15,7 +17,14 @@ GameApplication::GameApplication(const std::string& project, std::string title)
 
 void GameApplication::InitGame()
 {
-    const auto initial = ConfigureGame(mFlow);
+    auto initial = ConfigureGame(mFlow);
+    auto launch = std::exchange(AssetLaunch::Current(), {});
+    if (!launch.game.empty())
+    {
+        auto scene = launch.logical.parent_path().filename().string();
+        if (mFlow.HasScene(scene)) initial = scene;
+        else launch = {};
+    }
     const auto file = GetAssetManager()->ResolvePath(toy::Mount::Studio, "GameFlow.json");
     const bool managed = StudioPaths::IsManaged(*GetAssetManager());
     if (managed && IsDeveloperMode())
@@ -34,11 +43,16 @@ void GameApplication::InitGame()
     // 定義が壊れている場合は起動を中断し、ConfigureGame の戻り値への切り替えは行わない。
     if (managed && std::filesystem::exists(file))
     {
-        if (!mFlow.StartFlow(FlowDefinition::Load(file)))
+        auto definition = FlowDefinition::Load(file);
+        if (!launch.game.empty() && definition.scenes.contains(initial)) definition.initial = initial;
+        else launch = {};
+        if (!launch.game.empty()) mFlow.OpenStageAfterFadeIn();
+        if (!mFlow.StartFlow(std::move(definition)))
             throw std::runtime_error("Cannot start flow: " + file.string());
         return;
     }
     if (initial.empty()) throw std::runtime_error("Missing required flow: " + file.string());
+    if (!launch.game.empty()) mFlow.OpenStageAfterFadeIn();
     if (!mFlow.SetInitialScene(initial))
         throw std::runtime_error("Cannot start initial scene: " + initial);
 }

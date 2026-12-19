@@ -20,7 +20,7 @@ public:
     ~SceneViewer() override;
 
     // 開いている間の再呼び出しは無視する。別のシーンを編集するときは先に Close する。
-    void Open(IScene& owner);
+    void Open(IScene& owner, bool stage = false);
     bool HasSession() const { return mSession != nullptr; }
     void Close();
 

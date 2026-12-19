@@ -12,7 +12,7 @@ SceneViewer::SceneViewer(toy::Application* app) : UIScreen(app)
 
 SceneViewer::~SceneViewer() = default;
 
-void SceneViewer::Open(IScene& owner)
+void SceneViewer::Open(IScene& owner, bool stage)
 {
     auto* gui = ImGuiSystem::Get(*GetApp());
     if (!gui || HasSession())
@@ -35,7 +35,7 @@ void SceneViewer::Open(IScene& owner)
             IM_COL32(255, 48, 48, 230), 0.f, 3.f);
     });
     mTab = SceneEditorTab::Environment;
-    SelectTab(SceneEditorTab::Layout);
+    SelectTab(stage ? SceneEditorTab::Stage : SceneEditorTab::Layout);
 }
 
 void SceneViewer::SelectTab(SceneEditorTab tab)

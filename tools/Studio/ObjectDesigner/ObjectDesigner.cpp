@@ -1,3 +1,4 @@
+#include "KitStudio/AssetLaunch.h"
 #include "Camera/CameraManager.h"
 #include "KitEditor/EditorPanel.h"
 #include "Entry.h"
@@ -47,7 +48,8 @@ struct ObjectDesigner::Workspace
 
     explicit Workspace(ObjectDesigner& owner) : app(owner), games(FindGames())
     {
-        if (games.size() == 1) nextGame = games.front();
+        if (!toy::kit::AssetLaunch::Current().game.empty()) nextGame = toy::kit::AssetLaunch::Current().game;
+        else if (games.size() == 1) nextGame = games.front();
         ShowControls();
         panel = toy::ImGuiSystem::Get(app)->RegisterPanel([this] { Viewport(); });
     }
@@ -201,7 +203,13 @@ struct ObjectDesigner::Workspace
         baseline = ObjectJson(draft);
         Message();
         Refresh();
-        if (!definitions.empty())
+        auto launch = std::exchange(toy::kit::AssetLaunch::Current(), {});
+        if (launch.game == project.game)
+        {
+            auto file = project.Paths().Resolve(launch.logical);
+            Load(ReadObject(file), file);
+        }
+        else if (!definitions.empty())
         {
             auto file = project.Paths().Resolve(definitions.front());
             Load(ReadObject(file), file);

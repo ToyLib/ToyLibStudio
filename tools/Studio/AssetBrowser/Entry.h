@@ -1,0 +1,21 @@
+#pragma once
+#include "Engine/Core/Application.h"
+#include <memory>
+
+namespace game_entry::AssetBrowser {
+class Application final : public toy::Application
+{
+public:
+    Application();
+    ~Application() override;
+private:
+    const char* GetGameWindowTitle() const override { return "ToyKit Asset Browser"; }
+    void InitGame() override;
+    void UpdateGame(float) override;
+    void ShutdownGame() override;
+    struct Workspace;
+    std::unique_ptr<Workspace> browser;
+};
+inline constexpr int ListPriority = 5;
+inline constexpr char DisplayName[] = "Asset Browser";
+}

@@ -47,6 +47,10 @@ static void TestHeadPoses(toy::AssetManager& assets)
     mesh.ComputeBindPose(pose);
     CHECK(std::abs(pose.at(joint).GetTranslation().y + 0.0145164f) < 1.e-5f);
     CHECK(std::abs(pose.at(face->paletteOffset).GetTranslation().y - 2.6881678f) < 1.e-5f);
+    // プレビューの表示範囲には顔パーツのノード変換も含める。
+    const auto& faceTriangle = mesh.GetVertexArray()[face->meshIndex]->GetPolygons().front();
+    const auto point = Vector3::Transform(faceTriangle.a, pose.at(face->paletteOffset));
+    CHECK(face->bindBounds.min.y <= point.y && point.y <= face->bindBounds.max.y);
     idleMidpoint();
     CHECK(std::abs(pose.at(joint).GetTranslation().y + 0.0410781f) < 1.e-5f);
     CHECK(std::abs(pose.at(face->paletteOffset).GetTranslation().y - 2.6623519f) < 1.e-5f);
@@ -320,6 +324,14 @@ void RunGltfTests()
 
     assets.Mount(toy::Mount::ToyKit, root.parent_path() / "ToyKit/Assets");
     TestHeadPoses(assets);
+    // 猫の頂点はモデル空間より約100倍大きなローカル座標で保存されている。
+    CHECK(mesh.Load("ToyKit/Models/Animals/cat.glb", &assets));
+    CHECK(!mesh.SkinParts().empty());
+    for (const auto& part : mesh.SkinParts())
+    {
+        CHECK(part.bindBounds.min.Length() < 200.f);
+        CHECK(part.bindBounds.max.Length() < 200.f);
+    }
 }
 
 } // namespace tests

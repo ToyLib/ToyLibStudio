@@ -1,3 +1,4 @@
+#include "KitStudio/AssetLaunch.h"
 #include "Entry.h"
 #include "Document.h"
 #include "Common/Project.h"
@@ -57,6 +58,13 @@ struct ScenarioDesigner::Workspace
     {
         panel = toy::ImGuiSystem::Get(app)->RegisterPanel([this] { Draw(); });
         if (!games.empty()) Try([&] {
+            auto& launch = toy::kit::AssetLaunch::Current();
+            if (!launch.game.empty())
+            {
+                Switch(launch.game, studio::Project{launch.game}.Paths().Resolve(launch.logical));
+                launch = {};
+                return;
+            }
             auto it = std::find_if(games.begin(), games.end(), [](const auto& path) {
                 return fs::is_directory(studio::Project{path}.Scenarios());
             });
@@ -163,7 +171,12 @@ struct ScenarioDesigner::Workspace
         filter.clear();
         auto valid = std::find_if(entries.begin(), entries.end(), [](const auto& e) { return e.error.empty(); });
         for (auto& e : entries)
-            if (e.file == prefer && e.error.empty()) { Open(e.file); return; }
+            if (e.file == prefer)
+            {
+                if (!e.error.empty()) throw std::runtime_error(e.error);
+                Open(e.file);
+                return;
+            }
         if (valid != entries.end()) Open(valid->file);
     }
 

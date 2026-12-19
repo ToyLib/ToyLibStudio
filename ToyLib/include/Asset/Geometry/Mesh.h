@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Utils/MathUtil.h"
+#include "Asset/Geometry/Polygon.h"
 #include "Animation/Skeleton.h"
 
 #include <vector>
@@ -50,6 +51,7 @@ public:
         unsigned int meshIndex;
         size_t paletteOffset;
         size_t paletteCount;
+        Cube bindBounds{}; // 初期姿勢でのモデル空間の範囲。固定パーツも含め同じ座標系。
     };
     const auto& SkinParts() const { return mSkinParts; }
 

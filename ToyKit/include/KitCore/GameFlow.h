@@ -96,10 +96,12 @@ public:
 
     // 開発者モードでは F9 でシーン選択、F10 で編集。
     void EnableSceneEditor();
+    void OpenStageAfterFadeIn() { mOpenStage = true; }
     void ToggleSceneEditor();
     bool IsSceneEditorOpen() const;
 
 private:
+    bool mOpenStage = false;
     struct SceneEntry { std::string id; IScene::ReloadFactory create; };
     std::vector<SceneEntry> mScenes;
     std::unique_ptr<toy::UIScreen> mSelector;

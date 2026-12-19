@@ -1,0 +1,59 @@
+#include "TestSupport.h"
+#include "AssetBrowser/Library.h"
+#include <fstream>
+#include <chrono>
+
+namespace tests {
+void RunAssetBrowserTests()
+{
+    using namespace studio::assets;
+    namespace fs = std::filesystem;
+    const auto base = fs::temp_directory_path() / ("StudioBrowser-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+    CHECK(fs::create_directory(base));
+    struct Cleanup { Path path; ~Cleanup() { std::error_code ec; fs::remove_all(path, ec); } } cleanup{base};
+    const auto game = base / "Game/Example";
+    const auto root = game / "Studio";
+    fs::create_directories(root / "Art/Images");
+    std::ofstream(root / "Settings.json") << R"({"directories":{"textures":"Art/Images"}})";
+    fs::create_directories(base / "ToyKit/Assets");
+    const auto source = base / "ToyKit/Assets/Grass.PNG";
+    std::ofstream(source) << "image";
+    Library lib(game);
+    CHECK(lib.entries.size() == 4);
+    CHECK(lib.Designer(root / "Scenarios/Intro.json") == "ScenarioDesigner");
+    CHECK(lib.Designer(root / "Scenes/Room/Layout.json") == "Example");
+    CHECK(lib.Designer(root / "Terrain/Test.terrain.json") == "TerrainDesigner");
+    CHECK(lib.Designer(root / "Characters/Guide.json") == "CharacterDesigner");
+    CHECK(lib.Designer(root / "GameFlow.json") == "FlowDesigner");
+    CHECK(lib.Designer(source).empty());
+    auto dir = lib.Create(root / "Art/Images","Terrain");
+    auto file = lib.Create(dir,"Grass.PNG",source);
+    CHECK(lib.Logical(file) == "Studio/Textures/Terrain/Grass.PNG");
+    CHECK(lib.Logical(source) == "ToyKit/Grass.PNG");
+    auto rejects = [](auto fn) {
+        try { fn(); } catch (const std::exception&) { return true; }
+        return false;
+    };
+    CHECK(rejects([&] { lib.Create(dir,"Grass.PNG",source); }));
+    CHECK(rejects([&] { lib.Create(dir,"../escape"); }));
+    CHECK(rejects([&] { lib.Create(dir,".."); }));
+    CHECK(rejects([&] { lib.Remove(dir); }));
+    CHECK(rejects([&] { lib.Remove(source); }));
+    CHECK(rejects([&] { lib.Rename(root,"Other"); }));
+    CHECK(rejects([&] { lib.Create(lib.kit,"Folder"); }));
+    std::error_code ec;
+    fs::create_directory_symlink(lib.kit,root/"Link",ec);
+    if (!ec) CHECK(rejects([&] { lib.Create(root/"Link","Forbidden"); }));
+    auto copy = lib.Create(dir,"Copy.PNG",file);
+    CHECK(rejects([&] { lib.Rename(copy,"Grass.PNG"); }));
+    file = lib.Rename(file,"Renamed.PNG");
+    lib.Refresh();
+    CHECK(std::any_of(lib.entries.begin(),lib.entries.end(),[&](const auto& e) {
+        return e.file == file && e.kind == Kind::Image && e.search == "renamed.png";
+    }));
+    lib.Remove(copy);
+    lib.Remove(file);
+    lib.Remove(dir);
+    CHECK(fs::exists(source) && !fs::exists(dir));
+}
+}

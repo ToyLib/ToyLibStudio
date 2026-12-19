@@ -1,3 +1,4 @@
+#include "KitStudio/AssetLaunch.h"
 #include "Entry.h"
 #include "Common/Project.h"
 #include "Common/PreviewGuides.h"
@@ -37,7 +38,8 @@ struct TerrainDesigner::Workspace
 
     explicit Workspace(TerrainDesigner& owner) : app(owner)
     {
-        if (games.size() == 1) nextGame = games.front();
+        if (!toy::kit::AssetLaunch::Current().game.empty()) nextGame = toy::kit::AssetLaunch::Current().game;
+        else if (games.size() == 1) nextGame = games.front();
         preview = app.GetActorManager()->Create<Actor>()->CreateComponent<MeshComponent>();
         preview->SetToonRender(false);
         preview->SetEnableShadow(false);
@@ -93,6 +95,9 @@ struct TerrainDesigner::Workspace
                 draft = {};
                 Refresh();
                 newTexture = textures.empty() ? "" : textures.front();
+                auto launch = std::exchange(toy::kit::AssetLaunch::Current(), {});
+                if (launch.game == project.game)
+                    Set(TerrainAsset::Load(project.Paths().Resolve(launch.logical)), studio::Utf8(launch.logical));
             });
         }
         // Bound GPU uploads during a continuous brush stroke.

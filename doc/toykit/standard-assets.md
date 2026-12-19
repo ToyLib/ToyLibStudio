@@ -61,3 +61,15 @@ Character Designer で `ToyKit/Models/Hero/` からモデルを選ぶ。男女�
 CMake のリソースコピーは標準セット全体を含む。以前のビルド先では削除済みの素材が残ることがあるため、配布確認には新しい出力先を使う。
 動物以外の標準素材は移行前の [OniTaiji](https://github.com/ToyLib/ToyLibStudio/tree/78c89883/Game/OniTaiji) の Studio と Assets/Font、ひな形は同時点の Star Relay の Characters に由来する。
 フォントは ToyLib の System 用と同じ内容の独立したファイルで、ToyKit から ToyLib 側のフォントへの参照は不要。
+
+## Asset Browser
+
+ランチャーの **ToyLib Studio → Asset Browser** でゲームを選ぶと、そのゲームの `Studio/` が開く。ゲームを追加するには Studio Config で Studio を作成する。**Switch game** で別のゲームに切り替えられる。
+
+- **Project** は編集可能。フォルダを選んで **New folder** または **Import** を使う。ファイルを選ぶと右側から複製、名前変更、削除、論理パスのコピーができる。フォルダの削除は空のときだけ行える。
+- **Kit** は `ToyKit/Assets/`、**Engine** は `ToyLib/Settings/` と `ToyLib/Shaders/` を表示する。どちらも読み取り専用。ファイルを選んで **Copy to Project** を押すと、直前の Project フォルダか指定したフォルダにコピーできる。
+- 検索と種類の絞り込みは選択中のフォルダ以下が対象。外部で編集したファイルは **Refresh** で読み直す。**Copy asset path** は Studio Config のフォルダ設定に対応する。
+- 画像、GLB / glTF、WAV / OGG はダブルクリックでプレビューする。モデルはドラッグで回転、ホイールで拡大縮小できる。
+- キャラクター、シナリオ、テレイン、オブジェクト、パーティクル、GameFlow の定義を開くと各 Designer に切り替わる。ゲームに登録済みのシーンは `Scenes/<ID>/Layout.json` からシーンエディタの Stage タブを開ける。
+
+ファイル操作は単一ファイル単位。上書き、参照パスや内部 ID の自動更新、関連ファイルの一括操作は行わない。外部ファイルを持つ glTF やテレインを取り込む際は、テクスチャ、バッファ、標高データなども元の相対位置に配置する。定義を別 ID で保存するときは各 Designer の保存機能を使う。
