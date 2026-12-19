@@ -31,6 +31,7 @@
 - [カメラの責務分離](roadmap/camera-system.md)
 - [会話演出から ToyLib へ移す機能](roadmap/cutscene.md)
 - [公式マニュアル刷新計画](roadmap/documentation.md)
+- [環境と天候の責務分離](roadmap/environment-system.md)
 - [FirstLight の Vulkan 画像取得待ち](roadmap/firstlight-acquire.md)
 - [FirstLight の GL・VK 性能比較と macOS の描画先取得待ち](roadmap/firstlight-performance.md)
 - [First Light での SPIR-V 1.0 と 1.6 の比較](roadmap/firstlight-spirv.md)

@@ -44,7 +44,7 @@ public:
     void SetTextColor(const Vector3& color) { mTextColor = color; }
 
 private:
-    enum class Tab { Main, Render, GPU, Assets, Audio, Input, Actors, Physics, UI, Camera, Animation, Particle };
+    enum class Tab { Main, Render, GPU, Assets, Audio, Input, Actors, Physics, UI, Camera, Animation, Particle, Environment };
     Tab mSelectedTab{Tab::Main};
 
     friend class ImGuiSystem;
@@ -64,6 +64,7 @@ private:
     void DrawCameraTab();
     void DrawAnimationTab();
     void DrawParticleTab();
+    void DrawEnvironmentTab();
     int mParticleIndex = 0;
     struct PreviewData;
     std::unique_ptr<PreviewData> mPreview;

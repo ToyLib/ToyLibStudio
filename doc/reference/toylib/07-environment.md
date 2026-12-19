@@ -2,22 +2,24 @@
 
 [機能目次](README.md) · [宣言索引](headers.md) · [RAW 教材](../../toylib/README.md)
 
-空や天候の描画を組み立てます。天候に応じた空の見た目と画面オーバーレイを `WeatherManager` で連動させられます。
+[EnvironmentSystem](../../../ToyLib/include/Environment/EnvironmentSystem.h) は空と画面効果を生成し、ゲーム内時計に合わせて照明と霧を毎フレーム更新します。
 
 ## 空と天候
 
-空のコンポーネントは生成時にレンダラーのライティングマネージャーを取得します。
+```cpp
+#include "ToyLib.h"
 
-| API | 挙動 |
-|---|---|
-| `WeatherDomeComponent::SetWeatherType(weather)` | ドームで描く空の天候を設定します。 |
-| `WeatherOverlayComponent::SetRainAmount(v)` / `SetFogAmount(v)` / `SetSnowAmount(v)` | 画面オーバーレイの雨、霧、雪の強さを設定します。 |
-| `WeatherManager::SetWeatherDome(dome)` / `SetWeatherOverlay(overlay)` | マネージャーが操作するコンポーネントを指定します。 |
-| `WeatherManager::ChangeWeather(weather)` / `Update(deltaTime)` | 天候を変更し、空やオーバーレイへ反映します。 |
+void StartRain(toy::Application& app)
+{
+    app.GetTimeOfDaySystem()->SetTime(10, 0);
+    app.GetEnvironmentSystem()->SetWeather(toy::WeatherType::RAIN, 0.5f);
+}
+```
 
-`WeatherManager` は指定された Component を参照します。マネージャーを使う構成ではゲーム側から毎フレーム `Update()` を呼び、太陽・月の方向と現在の天候をオーバーレイへ反映します。
-
-[SkyDomeComponent.h](../../../ToyLib/include/Environment/SkyDomeComponent.h) · [SkyDomeMeshGenerator.h](../../../ToyLib/include/Environment/SkyDomeMeshGenerator.h) · [WeatherDomeComponent.h](../../../ToyLib/include/Environment/WeatherDomeComponent.h) · [WeatherOverlayComponent.h](../../../ToyLib/include/Environment/WeatherOverlayComponent.h) · [WeatherManager.h](../../../ToyLib/include/Environment/WeatherManager.h) · [WeatherTypes.h](../../../ToyLib/include/Environment/WeatherTypes.h)
+- `SetWeather(type, intensity)` の強度は雨、雪、画面の霧に掛ける倍率です。範囲は 0〜1、省略時は 1 です。
+- `SetSky(SkyMode::Space)` で星空に切り替えます。`None` は空だけを消します。照明モードは維持されます。
+- `Settings()` のコピーを編集し `Configure(settings)` でまとめて反映できます。`lighting.mode` を `LightingMode::Manual` にすると、指定した照明と霧色を保ちます。
+- `State()` で描画と同じ[計算結果](../../../ToyLib/include/Environment/EnvironmentState.h)を参照できます。`Clear()` は空と画面効果を破棄し、開始前の照明と霧に戻します。
 
 ## 地面
 
@@ -88,30 +90,6 @@ ToyKit では **F10 → Environment → Time & weather → Sky → Space** で�
 
 星の密度は 0〜1、明るさは 0〜5、星雲の強さは 0〜3、回転速度は −1〜1 rad/s です。負の速度で逆回転します。星雲の強さを 0 にすると星だけが残ります。Space の間は天候オーバーレイが非表示になり、Weather に戻すと元の設定を使います。`sky` がないファイルでは `weather.dome` が true なら Weather、false なら None として扱います。
 
-## 雪のフィールド
+## 空間に降る雪
 
-| API | 挙動 |
-|---|---|
-| `SnowFieldComponent::SetEnabled(enabled)` / `SetIntensity(v)` | 雪のフィールドの有効化と強さを設定します。 |
-| `SetWind(wind)` / `SetFallSpeed(v)` / `SetAreaSize(size)` | 風、落下速度、雪を配置する範囲を設定します。 |
-
-`SnowFieldComponent` の設定は雪のオーバーレイとは別に行います。
-
-[SnowFieldComponent.h](../../../ToyLib/include/Environment/SnowFieldComponent.h)
-
-## 使用例
-
-生成済みのドームとオーバーレイを登録し、雨に切り替えます。
-
-```cpp
-#include "ToyLib.h"
-
-void StartRain(toy::WeatherManager& weather,
-               toy::WeatherDomeComponent& dome,
-               toy::WeatherOverlayComponent& overlay)
-{
-    weather.SetWeatherDome(&dome);
-    weather.SetWeatherOverlay(&overlay);
-    weather.ChangeWeather(toy::WeatherType::RAIN);
-}
-```
+画面全体の雪には `WeatherType::SNOW`、奥行きのある雪には `ParticleComponent` を使います。

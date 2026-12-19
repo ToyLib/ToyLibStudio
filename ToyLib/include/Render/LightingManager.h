@@ -99,7 +99,6 @@ class LightingManager
 {
 public:
     LightingManager() = default;
-    bool IsWeatherControlled() const { return mWeatherDomeCount > 0; }
 
     //---------------------------------------------------------
     // 一括設定（構造体丸ごと）
@@ -190,9 +189,6 @@ private:
     // ライト / フォグ / アンビエント
     //---------------------------------------------------------
     
-    // シーン切り替えで新旧のドームが重なっても、最後の破棄まで自動制御を維持する。
-    friend class WeatherDomeComponent;
-    unsigned int mWeatherDomeCount { 0 };
 
     DirectionalLight mDirLight      { Vector3::Zero };
     bool mAtmosphereEnabled { true };

@@ -108,10 +108,7 @@
 #include "Environment/SkyDomeComponent.h"
 #include "Environment/SpaceDomeComponent.h"
 #include "Environment/SkyDomeMeshGenerator.h"
-#include "Environment/WeatherDomeComponent.h"
-#include "Environment/WeatherOverlayComponent.h"
-#include "Environment/WeatherManager.h"
-#include "Environment/SnowFieldComponent.h"
+#include "Environment/EnvironmentSystem.h"
 
 //======================================
 // Movement

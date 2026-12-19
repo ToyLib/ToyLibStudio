@@ -1,3 +1,5 @@
+#include "Environment/EnvironmentState.h"
+#include "Environment/TimeOfDaySystem.h"
 #include "../../ToyLib/src/Graphics/Effect/ParticleCPU.h"
 #include "TestSupport.h"
 #include <SDL3/SDL_log.h>
@@ -507,6 +509,28 @@ static void ParticlePlayback()
 
 void RunRuntimeTests()
 {
+    for (int i = 0; i < 6; ++i)
+    {
+        toy::EnvironmentSettings d;
+        d.weather.type = static_cast<toy::WeatherType>(i);
+        const auto noon = toy::EvaluateEnvironment(d, {.hour = 12});
+        const auto night = toy::EvaluateEnvironment(d, {.hour = 0});
+        CHECK(noon.sunIntensity == 1 && night.sunIntensity == 0);
+        CHECK(noon.sunDirection.y < 0 && night.sunDirection.y > 0);
+        CHECK(std::abs(noon.moonDirection.LengthSq() - 1) < .0001f);
+        d.lighting.mode = toy::LightingMode::Manual;
+        d.lighting.intensity = .25f;
+        CHECK(toy::EvaluateEnvironment(d, {}).sunIntensity == .25f);
+    }
+    toy::TimeOfDaySystem clock;
+    const auto day = clock.GetGameTime().day;
+    clock.SetTime(23, 59, 59.5f);
+    clock.SetTimeScale(2);
+    clock.Update(.5f);
+    CHECK(clock.GetGameTime().day == day + 1 && clock.GetGameTime().second == .5f);
+    clock.SetRunning(false);
+    clock.Update(10);
+    CHECK(clock.GetGameTime().second == .5f);
     LogLevels();
     TweenTiming();
     QuitShortcut();

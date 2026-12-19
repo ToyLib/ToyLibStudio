@@ -1,3 +1,4 @@
+#include "Environment/EnvironmentSystem.h"
 #include "KitStudio/StudioPaths.h"
 #include "KitEditor/Environment/EnvironmentEditor.h"
 #include "Engine/Core/Application.h"
@@ -21,9 +22,10 @@ void ShowVector(const char* name, const Vector3& v)
     ImGui::Text("%-10s %7.2f %7.2f %7.2f", name, v.x, v.y, v.z);
 }
 
-void ShowEnvironment(LightingManager& lighting)
+void ShowEnvironment(Application& app, LightingManager& lighting)
 {
-    const bool automatic = lighting.IsWeatherControlled();
+    const auto& system = *app.GetEnvironmentSystem();
+    const bool automatic = system.Active() && system.Settings().lighting.mode == LightingMode::Automatic;
     ImGui::TextDisabled("Environment");
     ImGui::SameLine();
     ImGui::TextColored({0.40f, 0.86f, 0.80f, 1}, automatic ? "AUTO / Weather" : "Scene settings");
@@ -32,7 +34,7 @@ void ShowEnvironment(LightingManager& lighting)
         return;
     }
 
-    // WeatherDome が毎フレーム更新する値には書き戻さない。
+    // EnvironmentSystem が毎フレーム更新する値には書き戻さない。
     const auto& sun = lighting.GetDirectionalLight();
     if (sun.Position != sun.Target)
     {
@@ -70,10 +72,12 @@ void EditEnvironment(SceneEnvironment& env, TimeOfDaySystem& clock)
             setClock = true;
         }
         changed |= ImGui::DragFloat("Time scale", &d.timeScale, 10, 0, 86400, "%.1f", ImGuiSliderFlags_AlwaysClamp);
+        changed |= ImGui::Checkbox("Restore time on exit", &d.restoreTime);
         int sky = static_cast<int>(d.sky);
         if (ImGui::Combo("Sky", &sky, SkyNames, IM_ARRAYSIZE(SkyNames)))
         {
             d.sky = static_cast<SkyType>(sky);
+            d.automaticLighting = d.sky == SkyType::Weather;
             changed = true;
         }
         if (d.sky == SkyType::Space)
@@ -95,6 +99,7 @@ void EditEnvironment(SceneEnvironment& env, TimeOfDaySystem& clock)
                 changed = true;
             }
             changed |= ImGui::Checkbox("Overlay", &d.overlay);
+            changed |= ImGui::SliderFloat("Rain / snow / mist", &d.weatherIntensity, 0, 1, "%.2f", ImGuiSliderFlags_AlwaysClamp);
         }
     }
     if (ImGui::CollapsingHeader("Fog distance", ImGuiTreeNodeFlags_DefaultOpen))
@@ -122,11 +127,8 @@ void EditEnvironment(SceneEnvironment& env, TimeOfDaySystem& clock)
     }
     if (ImGui::CollapsingHeader("Manual lighting & fog"))
     {
-        if (d.sky == SkyType::Weather)
-        {
-            ImGui::TextDisabled("Choose None or Space to edit lighting.");
-        }
-        ImGui::BeginDisabled(d.sky == SkyType::Weather);
+        changed |= ImGui::Checkbox("Automatic lighting", &d.automaticLighting);
+        ImGui::BeginDisabled(d.automaticLighting);
         changed |= ImGui::ColorEdit3("Ambient", &d.ambient.x);
         changed |= ImGui::DragFloat3("Sun position", &d.sun.Position.x, 0.1f);
         changed |= ImGui::DragFloat3("Sun target", &d.sun.Target.x, 0.1f);
@@ -278,7 +280,7 @@ void EnvironmentEditor::DrawPresets(SceneEnvironment& env)
 void EnvironmentEditor::DrawPreview(Application& app, SceneEnvironment& environment)
 {
     EditEnvironment(environment, *app.GetTimeOfDaySystem());
-    ShowEnvironment(*app.GetRenderer()->GetLightingManager());
+    ShowEnvironment(app, *app.GetRenderer()->GetLightingManager());
 }
 
 void EnvironmentEditor::DrawContents(Application& app, SceneEnvironment& env)
@@ -298,7 +300,7 @@ void EnvironmentEditor::DrawContents(Application& app, SceneEnvironment& env)
     {
         env.RestartParticles();
     }
-    ShowEnvironment(*lighting);
+    ShowEnvironment(app, *lighting);
     ImGui::Separator();
     // ライトの生成・破棄に追従するため、フレームをまたいで参照を保持しない。
     const auto& lights = lighting->GetPointLights();

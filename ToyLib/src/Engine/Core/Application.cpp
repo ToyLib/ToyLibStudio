@@ -1,3 +1,4 @@
+#include "Environment/EnvironmentSystem.h"
 #include "Utils/Log.h"
 #include "Input/Shortcuts.h"
 #include "../../Input/InputRouter.h"
@@ -42,6 +43,7 @@ Application::Application()
     mPhysWorld     = std::make_unique<PhysWorld>();
     mAssetManager  = std::make_unique<AssetManager>();
     mAudioSystem    = std::make_unique<AudioSystem>(*mAssetManager);
+    mEnvironment = std::make_unique<EnvironmentSystem>(*this);
     mTimeOfDaySys  = std::make_unique<TimeOfDaySystem>();
     mCameraManager = std::make_unique<CameraManager>();
     mUIStack       = std::make_unique<UIStack>();
@@ -505,6 +507,7 @@ void Application::UnloadData()
         mAssetManager.reset();
     }
     mActorManager->Clear();
+    mEnvironment->Clear();
     if (mRenderer)
     {
         mRenderer->UnloadData();
@@ -612,6 +615,8 @@ void Application::UpdateFrame()
     Uint64 actorBegin = SDL_GetPerformanceCounter();
 
     mActorManager->Update(deltaTime, uiPaused);
+    // ゲームと Actor が指定した時刻・天候を、描画前に一緒に反映する。
+    mEnvironment->Update(uiPaused ? 0.f : deltaTime);
 
     Uint64 actorEnd = SDL_GetPerformanceCounter();
     mDebugStats.ActorUpdateTimeMs = ToMs(actorBegin, actorEnd);

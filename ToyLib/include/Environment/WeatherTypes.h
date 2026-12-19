@@ -31,15 +31,4 @@ constexpr float WeatherFogFactor(WeatherType type)
     return 1.f;
 }
 
-//======================================================================
-// 雨量や霧の濃さなど、天候を個別の効果量で表した値。
-//======================================================================
-struct WeatherState
-{
-    WeatherType type      { WeatherType::SIMPLE };
-    float rainAmount      { 0.0f };
-    float fogAmount       { 0.0f };
-    float snowAmount      { 0.0f };
-};
-
 } // namespace toy

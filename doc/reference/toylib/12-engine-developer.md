@@ -176,13 +176,13 @@ Studio 管理中のゲームを開発者モードで起動し、**F10** で Scen
 
 [EnvironmentEditor](../../../ToyKit/include/KitEditor/Environment/EnvironmentEditor.h) は SceneViewer の編集中だけ存在します。Environment タブを開くと `IScene::EnsureEnvironment()` から編集対象を取得します。
 
-ToyKit の [SceneEnvironment](../../../ToyKit/include/KitScene/SceneEnvironment.h) は天候や照明などの環境設定を管理します。`GetSceneID()` でシーン ID を返すと、`Studio/Scenes/<ID>/Environment.json` があれば自動で読み込みます。[Field](../../../Game/OniTaiji/Studio/Scenes/Field/Environment.json) と [SnowField](../../../Game/OniTaiji/Studio/Scenes/Snow/Environment.json) が設定例です。読み込みに失敗した場合は false が返ります。従来の `SetSkyWeather()` も使用できます。
+ToyKit の [SceneEnvironment](../../../ToyKit/include/KitScene/SceneEnvironment.h) は天候や照明などの環境設定を管理します。`GetSceneID()` でシーン ID を返すと、`Studio/Scenes/<ID>/Environment.json` があれば自動で読み込みます。[Field](../../../Game/OniTaiji/Studio/Scenes/Field/Environment.json) と [SnowField](../../../Game/OniTaiji/Studio/Scenes/Snow/Environment.json) が設定例です。読み込みに失敗した場合は false が返ります。実行中は Application の EnvironmentSystem から天候を変更できます。
 
 - **Time & weather** の Start は保存する開始時刻です。操作すると現在時刻にも反映します。Now は進行中の時刻で、保存しても Start に上書きしません。Running を外すと時計だけが止まります。
 - **Fog distance** で霧の開始距離と基準終了距離を指定します。終了距離は **Distance scale × 天候係数 × 基準終了距離** で計算し、**Effective range** に表示します。開始距離は変わりません。終了距離が開始距離以下になる場合は、開始距離をわずかに上回る値に補正します。
 - **Distance scale** は 0.1〜5 倍です。**Sky** が Weather で **Weather fog** がオンの場合に限り、SIMPLE 1.2、CLEAR 1、CLOUDY 0.8、RAIN 0.6、STORM 0.3、SNOW 0.4 の係数を使います。例えば雨天で倍率 2、基準終了距離 200 なら 2 × 0.6 × 200 = 240 です。
 - **Save** で Environment.json の `fog.distanceScale` と `fog.weatherEnabled` に保存します。省略時は倍率 1、天候補正オフです。`fog.far` は補正前の値を保持します。
-- **Sky** で空を選択します。Weather は天候と照明を連動させ、[Space](07-environment.md#宇宙の背景) は全天球に星と星雲を描きます。None は空を描画しません。Space と None では Manual lighting & fog で照明や霧を調整できます。**Overlay** は Weather と None で雨や雪などの画面効果を切り替えます。
+- **Sky** で空を選択します。Weather は初期設定で天候と照明を連動させ、[Space](07-environment.md#宇宙の背景) は全天球に星と星雲を描きます。None は空を描画しません。どの空でも **Manual lighting & fog → Automatic lighting** をオフにすると照明と霧色を指定できます。**Overlay** は Weather と None で雨や雪などの画面効果を切り替えます。
 - **Add point light** で固定光源を追加します。名前、位置、有効状態、色、強度、半径、距離減衰を設定できます。F10 で焚き火などを移動しても固定光源の位置は変わりません。
 - 固定光源は無効なものを含めて最大8灯です。描画対象は動的光源と合わせて登録順に有効な8灯までです。Dynamic の編集はプレビューのみです。
 - シーン ID があれば **Save** で標準の JSON を新規作成できます。**Save As...** には別のシーン ID を入力します。[保存先とコード設定](../../toykit/field.md#シーン-id-と保存先)も参照してください。

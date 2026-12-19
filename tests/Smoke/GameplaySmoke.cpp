@@ -1,3 +1,5 @@
+#include "Environment/WeatherOverlayComponent.h"
+#include "Environment/EnvironmentSystem.h"
 // ビルド先で GameplaySmoke を実行する。OniTaiji の素材だけを借り、ゲーム側の実装はリンクしない。
 #include "TestSupport.h"
 #include "ToyKit.h"
@@ -27,6 +29,40 @@ struct TestProjectile : Projectile
 void CheckSkyAndWeather(toy::Application& app)
 {
     toy::Actor actor(&app);
+    auto* env = app.GetEnvironmentSystem();
+    CHECK(!env->Active());
+    auto lights = app.GetRenderer()->GetLightingManager();
+    const auto ambient = lights->GetAmbientColor();
+    env->SetWeather(toy::WeatherType::RAIN, .5f);
+    CHECK(env->State().overlay.rain == .2f && env->EffectSeconds() == 0);
+    env->Clear();
+    CHECK(!env->Active() && lights->GetAmbientColor() == ambient);
+    auto* clock = app.GetTimeOfDaySystem();
+    const auto before = *clock;
+    clock->SetTime(12, 13);
+    env->SetWeather(toy::WeatherType::RAIN, .25f);
+    {
+        toy::kit::SceneEnvironment scene(app, "");
+        auto& d = scene.Settings();
+        d.restoreTime = true;
+        d.hour = 22;
+        d.sky = toy::SkyMode::Space;
+        d.automaticLighting = false;
+        d.intensity = .35f;
+        scene.Apply(true);
+        CHECK(clock->GetHour() == 22 && lights->GetSunIntensity() == .35f);
+        CHECK(env->State().overlay.rain == 0);
+    }
+    CHECK(clock->GetHour() == 12 && clock->GetMinute() == 13);
+    CHECK(env->State().overlay.rain == .1f);
+    env->Clear();
+    {
+        toy::kit::SceneEnvironment scene(app, "");
+        scene.Settings().hour = 17;
+        scene.Apply(true);
+    }
+    CHECK(clock->GetHour() == 17 && !env->Active());
+    *clock = before;
     auto* sky = actor.CreateComponent<toy::SpaceDomeComponent>();
     toy::RenderQueue queue;
     sky->GatherRenderItems(queue);
@@ -42,11 +78,23 @@ void CheckSkyAndWeather(toy::Application& app)
             CHECK(item.viewProj.mat[row][col] == expected.mat[row][col]);
 
     queue.Clear();
-    auto* overlay = actor.CreateComponent<toy::WeatherOverlayComponent>();
-    overlay->SetSnowAmount(.75f);
-    overlay->GatherRenderItems(queue);
+    constexpr float amounts[][4] = {
+        {0,0,0,0}, {0,0,0,1}, {0,.1f,0,0}, {.4f,.3f,0,0}, {.7f,.4f,0,0}, {0,.6f,.8f,0}
+    };
+    for (int i = 0; i < 6; ++i)
+    {
+        env->SetWeather(static_cast<toy::WeatherType>(i));
+        CHECK(env->State().overlay.rain == amounts[i][0]);
+        CHECK(env->State().overlay.mist == amounts[i][1]);
+        CHECK(env->State().overlay.snow == amounts[i][2]);
+        CHECK(env->State().overlay.flare == amounts[i][3]);
+    }
+    for (auto* visual : renderer->VisualComponents())
+        if (auto* overlay = dynamic_cast<toy::WeatherOverlayComponent*>(visual))
+            overlay->GatherRenderItems(queue);
     CHECK(queue.Items().size() == 1);
-    CHECK(queue.GetOverlayPayload(queue.Items().front().payloadIndex).snowAmount == .75f);
+    CHECK(queue.GetOverlayPayload(queue.Items().front().payloadIndex).snowAmount == .8f);
+    env->Clear();
 }
 
 void CheckSimpleShadow(toy::Application& app)
@@ -551,7 +599,7 @@ void CheckFieldBoundary(toy::Application& app)
     env->Apply(false);
     auto lights = app.GetRenderer()->GetLightingManager();
     CHECK(std::abs(lights->GetFogMaxDist() - 240.f) < .001f);
-    field.GetWeatherManager().ChangeWeather(toy::WeatherType::STORM);
+    app.GetEnvironmentSystem()->SetWeather(toy::WeatherType::STORM);
     env->Update(0);
     CHECK(std::abs(lights->GetFogMaxDist() - 120.f) < .001f);
     CHECK(settings.fog.MaxDist == 200.f && lights->GetFogMinDist() == 2.f);

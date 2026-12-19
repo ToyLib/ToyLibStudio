@@ -31,10 +31,16 @@ protected:
     void DefineEnvironment() override
     {
         if (GetEnvironment()) return;
-        auto* time = GetApp()->GetTimeOfDaySystem();
-        time->SetTime(10.0f, 0.0f);
-        time->SetTimeScale(0.0f);
-        SetSkyWeather(toy::WeatherType::CLEAR);
+        auto& env = EnsureEnvironment();
+        auto& settings = env.Settings();
+        settings.hour = 10;
+        settings.minute = 0;
+        settings.running = false;
+        settings.sky = toy::SkyMode::Weather;
+        settings.automaticLighting = true;
+        settings.overlay = true;
+        settings.weather = toy::WeatherType::CLEAR;
+        env.Apply(true);
     }
 
     void OnLayoutLoaded() override
@@ -44,7 +50,7 @@ protected:
 };
 ```
 
-`SetSkyWeather()` は空と天候演出を生成し、以後の更新と終了時の破棄も管理します。雪なら `toy::WeatherType::SNOW` を指定します。プレイ中に同じ関数を呼ぶと、既存の空の天候が切り替わります。時刻と時間の進み方は `TimeOfDaySystem` で個別に設定します。
+`EnsureEnvironment()` でシーン開始時の設定を控えます。終了時に空や照明を復元できます。雪なら `toy::WeatherType::SNOW` を指定します。時刻と時間の進み方は `TimeOfDaySystem` で設定します。
 
 <a id="ground"></a>
 ### Stage で背景画像を設定する
@@ -445,13 +451,21 @@ OniTaiji の Story では、21 時の嵐を [Environment.json](../../Game/OniTai
 ```cpp
 // 例：イベント開始時に夜明けの晴天へ切り替える。
 GetApp()->GetTimeOfDaySystem()->SetTime(6, 0);
-SetSkyWeather(toy::WeatherType::CLEAR);
+GetApp()->GetEnvironmentSystem()->SetWeather(toy::WeatherType::CLEAR);
 toy::PostEffectDesc effect;
 effect.stage0 = {toy::PostEffectType::Bloom, 0.4f};
 GetPostEffect().SetPostEffectOverride(effect);
 ```
 
-この操作では保存用の開始時刻・天候・画面効果は変わりません。`GetEnvironment()` は環境がまだ読み込まれていなければ `nullptr` を返します。空と天候の表示には JSON の `dome` と `overlay` の設定も使われます。
+この操作では保存用の開始時刻・天候・画面効果は変わりません。`GetEnvironment()` は環境がまだ読み込まれていなければ `nullptr` を返します。空と天候の表示には `sky.type` と `weather.overlay` を使います。
+
+**F10 → Environment** では次の設定も保存できます。
+
+- **Restore time on exit** をオンにするとシーン終了時に日付と秒まで復元します。オフなら時刻は引き継ぎます。どちらも進行速度と実行状態は元に戻ります。
+- **Rain / snow / mist** で画面効果の量を調整します。視程は **Fog distance** で別に設定します。
+- **Manual lighting & fog → Automatic lighting** をオフにすると天候の空でも手動照明を使えます。Sky の種類を変更すると、その種類の初期値に切り替わります。
+
+**F7 → Environment** では現在の時刻や照明、霧の有効距離を確認できます。**Sun / Moon Preview** をオンにすると太陽と月を横から見た図が表示されます。
 
 ```cpp
 // イベント終了時に画面効果だけを通常の再生に戻す。

@@ -84,19 +84,19 @@
 
 | 宣言元 | 型名の手掛かり | 読み込み |
 |---|---|---|
+| [`Environment/EnvironmentState.h`](../../../ToyLib/include/Environment/EnvironmentState.h) | `SpaceDomeSettings`, `SkyMode`, `LightingMode`, `EnvironmentSettings`, `EnvironmentState` | 個別 |
+| [`Environment/EnvironmentSystem.h`](../../../ToyLib/include/Environment/EnvironmentSystem.h) | `EnvironmentSystem` | 直接 |
 | [`Environment/GroundPlaneComponent.h`](../../../ToyLib/include/Environment/GroundPlaneComponent.h) | `GroundPlanePlacement`, `GroundPlaneComponent` | 直接 |
 | [`Environment/OceanComponent.h`](../../../ToyLib/include/Environment/OceanComponent.h) | `OceanComponent` | 直接 |
 | [`Environment/OceanHeightMap.h`](../../../ToyLib/include/Environment/OceanHeightMap.h) | `OceanHeightMap` | 直接 |
 | [`Environment/OceanShoreSettings.h`](../../../ToyLib/include/Environment/OceanShoreSettings.h) | `OceanShoreSettings` | 個別 |
 | [`Environment/SkyDomeComponent.h`](../../../ToyLib/include/Environment/SkyDomeComponent.h) | `SkyDomeComponent` | 直接 |
 | [`Environment/SkyDomeMeshGenerator.h`](../../../ToyLib/include/Environment/SkyDomeMeshGenerator.h) | — | 直接 |
-| [`Environment/SnowFieldComponent.h`](../../../ToyLib/include/Environment/SnowFieldComponent.h) | `SnowParticle`, `SnowFieldComponent` | 直接 |
-| [`Environment/SpaceDomeComponent.h`](../../../ToyLib/include/Environment/SpaceDomeComponent.h) | `SpaceDomeSettings`, `SpaceDomeComponent` | 直接 |
+| [`Environment/SpaceDomeComponent.h`](../../../ToyLib/include/Environment/SpaceDomeComponent.h) | `SpaceDomeComponent` | 直接 |
 | [`Environment/TimeOfDaySystem.h`](../../../ToyLib/include/Environment/TimeOfDaySystem.h) | `GameTime`, `TimeOfDaySystem` | 直接 |
-| [`Environment/WeatherDomeComponent.h`](../../../ToyLib/include/Environment/WeatherDomeComponent.h) | `WeatherDomeComponent` | 直接 |
-| [`Environment/WeatherManager.h`](../../../ToyLib/include/Environment/WeatherManager.h) | `WeatherManager` | 直接 |
-| [`Environment/WeatherOverlayComponent.h`](../../../ToyLib/include/Environment/WeatherOverlayComponent.h) | `WeatherOverlayComponent` | 直接 |
-| [`Environment/WeatherTypes.h`](../../../ToyLib/include/Environment/WeatherTypes.h) | `WeatherType`, `WeatherState` | 個別 |
+| [`Environment/WeatherDomeComponent.h`](../../../ToyLib/include/Environment/WeatherDomeComponent.h) | `WeatherDomeComponent` | 個別 |
+| [`Environment/WeatherOverlayComponent.h`](../../../ToyLib/include/Environment/WeatherOverlayComponent.h) | `WeatherOverlayComponent` | 個別 |
+| [`Environment/WeatherTypes.h`](../../../ToyLib/include/Environment/WeatherTypes.h) | `WeatherType` | 個別 |
 
 ## Graphics
 

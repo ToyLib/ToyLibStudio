@@ -137,6 +137,10 @@ void EnvironmentSkies()
     d.fog.MaxDist = 100;
     auto root = EncodeEnvironment(d);
     root.erase("sky");
+    root["lighting"].erase("automatic");
+    root["weather"].erase("intensity");
+    root["time"].erase("restoreOnExit");
+    CHECK(DecodeEnvironment(root).automaticLighting);
     CHECK(DecodeEnvironment(root).sky == SkyType::Weather);
     root["weather"]["dome"] = false;
     CHECK(DecodeEnvironment(root).sky == SkyType::None);
@@ -145,6 +149,10 @@ void EnvironmentSkies()
     d = DecodeEnvironment(root);
     CHECK(d.sky == SkyType::Space && d.space.rotationSpeed == -0.25f);
     CHECK(d.space.starDensity == toy::SpaceDomeSettings{}.starDensity);
+    CHECK(!d.automaticLighting && !d.restoreTime && d.weatherIntensity == 1.f);
+    d.automaticLighting = true;
+    d.restoreTime = true;
+    d.weatherIntensity = .25f;
     d.space.starDensity = 0.4f;
     d.space.starBrightness = 1.5f;
     d.space.nebulaStrength = 0.8f;
@@ -155,6 +163,16 @@ void EnvironmentSkies()
     CHECK(!saved.contains("nameBoard"));
     CHECK(!saved.contains("postEffect"));
     const auto copy = DecodeEnvironment(saved);
+    CHECK(copy.automaticLighting && copy.restoreTime && copy.weatherIntensity == .25f);
+    for (float intensity : {-.1f, 1.1f})
+    {
+        auto bad = saved;
+        bad["weather"]["intensity"] = intensity;
+        bool rejected = false;
+        try { DecodeEnvironment(bad); }
+        catch (const std::invalid_argument&) { rejected = true; }
+        CHECK(rejected);
+    }
     CHECK(copy.sky == SkyType::Space && copy.weather == toy::WeatherType::SNOW);
     CHECK(copy.space.starDensity == 0.4f && copy.space.starBrightness == 1.5f);
     CHECK(copy.space.nebulaStrength == 0.8f && copy.space.rotationSpeed == -0.25f);

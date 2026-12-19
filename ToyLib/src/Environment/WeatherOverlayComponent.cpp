@@ -6,7 +6,7 @@
 #include "Physics/PhysWorld.h"
 #include "Utils/MathUtil.h"
 
-#include <SDL3/SDL.h>
+#include "Environment/EnvironmentSystem.h"
 
 namespace toy {
 
@@ -53,6 +53,8 @@ void WeatherOverlayComponent::GatherRenderItems(RenderQueue& outQueue)
         return;
     }
 
+    const auto& env = *app->GetEnvironmentSystem();
+    const auto& state = env.State();
     const float screenW = renderer->GetScreenWidth();
     const float screenH = renderer->GetScreenHeight();
     // 画面サイズが確定するまでは、ピクセル座標から UV への変換を行わない。
@@ -63,18 +65,18 @@ void WeatherOverlayComponent::GatherRenderItems(RenderQueue& outQueue)
 
     //==========================================================
     // 1) レンズフレア可視判定
-    //    - mFlareIntensity > 0 のときだけ判定
+    //    - state.overlay.flare > 0 のときだけ判定
     //    - Overlay は「フレア許可量」しか知らない
     //==========================================================
     float   flareIntensity = 0.0f;
     Vector2 sunUv(0.0f, 0.0f);
 
-    if (mFlareIntensity > 0.001f)
+    if (state.overlay.flare > 0.001f)
     {
-        if (mSunDir.y < 0.0f)
+        if (state.sunDirection.y < 0.0f)
         {
             const Vector3 camPos      = renderer->GetCameraPosition();
-            const Vector3 sunWorldPos = camPos - mSunDir * 200.0f;
+            const Vector3 sunWorldPos = camPos - state.sunDirection * 200.0f;
 
             const ScreenProjectResult sc = renderer->WorldToScreen(sunWorldPos);
 
@@ -101,7 +103,7 @@ void WeatherOverlayComponent::GatherRenderItems(RenderQueue& outQueue)
 
                 if (!hitSomething)
                 {
-                    flareIntensity = mFlareIntensity;
+                    flareIntensity = state.overlay.flare;
                 }
             }
         }
@@ -111,17 +113,17 @@ void WeatherOverlayComponent::GatherRenderItems(RenderQueue& outQueue)
     // 2) Payload
     //==========================================================
     OverlayPayload op{};
-    op.time = static_cast<float>(SDL_GetTicks()) / 1000.0f;
+    op.time = env.EffectSeconds();
 
-    op.rainAmount = mRainAmount;
-    op.fogAmount  = mFogAmount;
-    op.snowAmount = mSnowAmount;
+    op.rainAmount = state.overlay.rain;
+    op.fogAmount  = state.overlay.mist;
+    op.snowAmount = state.overlay.snow;
 
     op.resolution = Vector2(screenW, screenH);
 
     op.flareIntensity = flareIntensity;
     op.sunPos         = sunUv;
-    op.flareColor     = mFlareColor;
+    op.flareColor     = Vector3(1.f, .9f, .7f);
 
     const uint32_t payloadIndex = outQueue.PushOverlayPayload(op);
 
