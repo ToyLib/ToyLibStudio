@@ -202,9 +202,46 @@ ctx:request("ToyKit." .. suffix)
         const auto local = rt::CharacterRegistry::ForProject(project.game, copy);
         const auto& id = privateGraph.states.front().behavior;
         CHECK(!local.behaviors.at(id).preset);
-        BehaviorDraft conflict;
         auto text = ReadScript(project.game / "Assets", local.behaviors.at(id).script);
-        conflict.Edit(id, local.behaviors.at(id), text, text + "\n-- local");
+        const auto baseline = rt::DefinitionJson(privateGraph);
+        const auto& old = local.behaviors.at(id);
+        BehaviorDraft update;
+        const std::string dynamic = "return {onTick=function(self,ctx) ctx:request(self.action) end}";
+        update.Edit(id, old, text, dynamic);
+        try { update.Save(project, copy, privateGraph, baseline); CHECK(false); }
+        catch (const std::runtime_error& e) { CHECK(std::string(e.what()).find("@action") != std::string::npos); }
+        update.Edit(id, old, dynamic, "-- @action ToyKit.FaceTarget\n" + dynamic);
+        auto preview = local;
+        update.Apply(preview);
+        const std::vector<std::string> expected{"ToyKit.FaceTarget"};
+        CHECK(preview.behaviors.at(id).requiredActions == expected);
+        auto unarmed = copy;
+        std::erase(unarmed.actions, "ToyKit.FaceTarget");
+        try { preview.Validate(unarmed, privateGraph); CHECK(false); }
+        catch (const std::invalid_argument&) {}
+        const auto blocker = project.game / "Studio/StateGraphs/PrivateMaster.json.tmp";
+        std::ofstream(blocker) << "busy";
+        try { update.Save(project, copy, privateGraph, baseline); CHECK(false); }
+        catch (const std::runtime_error&) {}
+        CHECK(ReadScript(project.game / "Assets", old.script) == text);
+        CHECK(rt::CharacterRegistry::ForProject(project.game, copy).behaviors.at(id).requiredActions == old.requiredActions);
+        fs::remove(blocker);
+        BehaviorDraft stale;
+        stale.Edit(id, old, text, text + "\n-- stale");
+        update.Save(project, copy, privateGraph, baseline);
+        auto updated = rt::CharacterRegistry::ForProject(project.game, copy).behaviors.at(id);
+        CHECK(updated.requiredActions == expected && updated.parameterSchema == old.parameterSchema);
+        try { stale.Save(project, copy, privateGraph, baseline); CHECK(false); }
+        catch (const std::runtime_error& e) { CHECK(std::string(e.what()).find("declaration") != std::string::npos); }
+        text = ReadScript(project.game / "Assets", updated.script);
+        BehaviorDraft clear;
+        clear.Edit(id, updated, text, LuaTemplate());
+        clear.Save(project, copy, privateGraph, baseline);
+        auto empty = rt::CharacterRegistry::ForProject(project.game, copy).behaviors.at(id);
+        CHECK(empty.requiredActions.empty());
+        text = LuaTemplate();
+        BehaviorDraft conflict;
+        conflict.Edit(id, empty, text, text + "\n-- local");
         std::ofstream(path, std::ios::app) << "\n-- external";
         try { conflict.Save(project, copy, privateGraph, rt::DefinitionJson(privateGraph)); CHECK(false); }
         catch (const std::runtime_error&) {}

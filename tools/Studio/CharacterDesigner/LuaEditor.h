@@ -19,12 +19,13 @@ public:
         cursor = std::string::npos;
         seek = -1;
         mSource.Highlight(text);
+        mUsage = ScanActions(text, mSource);
         mSource.Check(text);
         mCheckAt = 0;
     }
 
-    void Assist(std::string& text, const rt::CharacterRegistry& registry,
-                const std::string& behavior, const CharacterData& actor)
+    const ActionUsage& Assist(std::string& text, const rt::CharacterRegistry& registry,
+                const CharacterData& actor)
     {
         if (ImGui::BeginCombo("Insert hook", "Choose callback"))
         {
@@ -44,7 +45,8 @@ public:
             }
             ImGui::EndCombo();
         }
-        for (const auto& lit : ActionLiterals(text, mSource))
+        auto& usage = mUsage;
+        for (const auto& lit : usage.literals)
         {
             const auto value = text.substr(lit.begin, lit.end - lit.begin);
             if (lit.closed && !registry.actions.contains(value))
@@ -59,22 +61,20 @@ public:
             for (const auto& [id, spec] : registry.actions)
             {
                 if (!id.starts_with(prefix) || (id == value && lit.closed)) continue;
-                auto it = registry.behaviors.find(behavior);
-                bool declared = it != registry.behaviors.end() &&
-                    std::ranges::find(it->second.requiredActions, id) != it->second.requiredActions.end();
                 bool equipped = std::ranges::find(actor.actions,id) != actor.actions.end();
                 auto label = id + (spec.requiresInput ? "  + input" : "") + "   " + spec.description +
-                             (declared ? "" : "  未宣言") + (equipped ? "" : "  未装備");
+                             (equipped ? "" : "  未装備");
                 if (ImGui::Selectable(label.c_str()))
                 {
                     auto replacement = lit.Complete(text, spec);
                     text.replace(lit.begin, lit.end - lit.begin + size_t(lit.closed), replacement);
                     Open(text);
                     seek = int(lit.begin + replacement.size());
-                    break;
+                    return usage;
                 }
             }
         }
+        return usage;
     }
 
     void Draw(std::string& text, float height)
@@ -112,6 +112,7 @@ public:
         if (edited)
         {
             mSource.Highlight(text);
+            mUsage = ScanActions(text, mSource);
             mSource.error.clear();
             mSource.errorLine = 0;
             mCheckAt = ImGui::GetTime() + .2;
@@ -187,6 +188,7 @@ private:
             seek = int(mSource.lines[std::min(size_t(line), mSource.lines.size()) - 1].offset);
     }
     LuaSource mSource;
+    ActionUsage mUsage;
     int mDocument = 0;
     double mCheckAt = 0;
 

@@ -37,6 +37,7 @@ struct BehaviorDraft
     using Spec = rt::CharacterRegistry::BehaviorSpec;
     std::map<std::string, Spec> scripts;
     std::map<std::string, std::string> originals;
+    std::map<std::string, std::vector<std::string>> originalActions;
     void Apply(rt::CharacterRegistry& registry) const;
     std::string Add(const Project& project, const std::string& name, Spec spec, std::string source);
     std::string Copy(const Project& project, const std::string& name,

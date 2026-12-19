@@ -20,7 +20,6 @@ class BehaviorDesigner
     LuaEditor editor;
     int selected = 0;
     std::string luaName, filter;
-    std::vector<std::string> required;
     toy::kit::character::BehaviorArgs newDefaults;
     std::string parameterName;
     float parameterValue = 0;
@@ -150,11 +149,10 @@ class BehaviorDesigner
     {
         if (!spec.description.empty()) ImGui::TextWrapped("%s", spec.description.c_str());
         if (spec.catalogOnly && kind == Kind::Native) ImGui::TextWrapped("ゲーム未リンク。設定のみ編集できます。");
-        for (const auto& action : spec.requiredActions)
-        {
-            const bool equipped = std::ranges::find(actor.actions, action) != actor.actions.end();
-            if (!equipped) ImGui::BulletText("%s  /  未装備", action.c_str());
-        }
+        if (kind != Kind::Lua)
+            for (const auto& action : spec.requiredActions)
+                if (std::ranges::find(actor.actions, action) == actor.actions.end())
+                    ImGui::BulletText("%s  /  未装備", action.c_str());
         auto& values = draft.states[selected].parameters;
         for (const auto& [key, initial] : spec.defaults)
         {
@@ -277,16 +275,6 @@ class BehaviorDesigner
     {
         if (!ImGui::CollapsingHeader("New Lua Behavior")) return;
         ImGui::InputText("Name", &luaName);
-        ImGui::TextUnformatted("Required Actions");
-        for (const auto& [id, action] : registry.actions)
-        {
-            bool value = std::ranges::find(required, id) != required.end();
-            if (ImGui::Checkbox(id.c_str(), &value))
-            {
-                if (value) required.push_back(id);
-                else std::erase(required, id);
-            }
-        }
         if (ImGui::TreeNode("Parameter defaults"))
         {
             ImGui::InputText("Parameter", &parameterName);
@@ -309,7 +297,7 @@ class BehaviorDesigner
         ImGui::BeginDisabled(!ValidId(luaName) || registry.behaviors.contains(id));
         if (ImGui::Button("Create and assign to selected state"))
         {
-            try { edits.Add(project, luaName, {required, {}, {}, newDefaults}, LuaTemplate()); }
+            try { edits.Add(project, luaName, {{}, {}, {}, newDefaults}, LuaTemplate()); }
             catch (const std::exception& e)
             {
                 message = e.what();
@@ -323,7 +311,6 @@ class BehaviorDesigner
             message = "下書き " + id;
             newDefaults.clear();
             parameterName.clear();
-            required.clear();
             luaName.clear();
         }
         ImGui::EndDisabled();
@@ -442,8 +429,27 @@ class BehaviorDesigner
             message = toy::kit::LuaEngine::CheckSyntax(source);
             if (message.empty()) message = "Syntax OK";
         }
-        editor.Assist(source, registry, state.behavior, character);
         const auto before = source;
+        const auto& usage = editor.Assist(source, registry, character);
+        for (int line : usage.dynamicLines)
+            ImGui::TextWrapped("L%d  動的な Action の候補は -- @action ID で指定してください。", line);
+        if (!usage.ids.empty())
+        {
+            bool missing = false;
+            for (const auto& id : usage.ids)
+                if (!registry.actions.contains(id) || std::ranges::find(character.actions, id) == character.actions.end())
+                    missing = true;
+            if (ImGui::TreeNode("Used actions", "Actions (%zu)%s", usage.ids.size(), missing ? "  /  要確認" : ""))
+            {
+                for (const auto& id : usage.ids)
+                {
+                    const bool equipped = std::ranges::find(character.actions, id) != character.actions.end();
+                    ImGui::BulletText("%s%s", id.c_str(), !registry.actions.contains(id) ? "  未登録" :
+                                      !equipped ? "  未装備" : "");
+                }
+                ImGui::TreePop();
+            }
+        }
         editor.Draw(source, std::max(160.f, ImGui::GetContentRegionAvail().y - 48.f));
         if (source != before) edits.Edit(script, spec, before, source);
     }
@@ -474,7 +480,6 @@ public:
         saved = rt::DefinitionJson(d);
         selected = 0;
         fromNode.clear();
-        required.clear();
         luaName.clear();
         filter.clear();
         parameterName.clear();

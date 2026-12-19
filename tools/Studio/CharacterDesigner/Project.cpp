@@ -1,4 +1,5 @@
 #include "Project.h"
+#include "LuaAssist.h"
 #include "KitScript/LuaEngine.h"
 #include "Utils/StringUtil.h"
 #include "Utils/JsonHelper.h"
@@ -149,17 +150,11 @@ std::string ReadScript(const fs::path& assets, const std::string& script)
     return text;
 }
 
-// 新規は排他作成。編集中に外部で変更されたファイルは上書きしない。
-void SaveScript(const fs::path& assets, const std::string& script, const std::string& source,
-                const std::string* original)
+static void WriteText(const fs::path& file, const std::string& source, bool replace)
 {
-    auto file = toy::kit::character::NPCScriptPath(assets, script);
-    if (file.empty()) throw std::runtime_error("Invalid script path.");
-    if (original && ReadScript(assets, script) != *original)
-        throw std::runtime_error("ファイルが変更されました。開き直してください。");
     fs::create_directories(file.parent_path());
     auto output = file;
-    if (original) output += ".tmp";
+    if (replace) output += ".tmp";
 #ifdef _WIN32
     auto* stream = _wfopen(output.c_str(), L"wbx");
 #else
@@ -170,12 +165,23 @@ void SaveScript(const fs::path& assets, const std::string& script, const std::st
     std::error_code ec;
     if (std::fclose(stream) == 0 && written)
     {
-        if (!original) return;
+        if (!replace) return;
         fs::rename(output, file, ec);
         if (!ec) return;
     }
     fs::remove(output, ec);
-    throw std::runtime_error("Cannot save " + script);
+    throw std::runtime_error("Cannot save " + file.string());
+}
+
+// 新規は排他作成。編集中に外部で変更されたファイルは上書きしない。
+void SaveScript(const fs::path& assets, const std::string& script, const std::string& source,
+                const std::string* original)
+{
+    auto file = toy::kit::character::NPCScriptPath(assets, script);
+    if (file.empty()) throw std::runtime_error("Invalid script path.");
+    if (original && ReadScript(assets, script) != *original)
+        throw std::runtime_error("ファイルが変更されました。開き直してください。");
+    WriteText(file, source, original != nullptr);
 }
 
 std::string LuaTemplate()
@@ -231,6 +237,7 @@ std::string BehaviorDraft::Add(const Project& project, const std::string& name, 
     spec.preset = spec.catalogOnly = false;
     spec.create = {};
     spec.script = "Scripts/" + name + ".lua";
+    spec.requiredActions = ScanActions(source).ids;
     spec.draftSource = std::move(source);
     scripts.emplace(id, std::move(spec));
     return id;
@@ -271,7 +278,12 @@ std::string BehaviorDraft::Copy(const Project& project, const std::string& name,
 void BehaviorDraft::Edit(const std::string& id, Spec spec, const std::string& original, const std::string& source)
 {
     if (spec.preset || spec.script.empty()) throw std::invalid_argument("Read-only Behavior: " + id);
-    if (!scripts.contains(id)) originals.emplace(id, original);
+    if (!scripts.contains(id))
+    {
+        originals.emplace(id, original);
+        originalActions.emplace(id, spec.requiredActions);
+    }
+    spec.requiredActions = ScanActions(source).ids;
     spec.draftSource = source;
     scripts[id] = std::move(spec);
 }
@@ -309,10 +321,14 @@ void BehaviorDraft::Save(const Project& project, CharacterData& actor, rt::State
     for (const auto& [id, text] : originals)
     {
         const auto& spec = registry.behaviors.at(id);
+        if (spec.requiredActions != originalActions.at(id))
+            throw std::runtime_error("Action declaration changed externally: " + id);
         if (spec.script != scripts.at(id).script || ReadScript(assets, spec.script) != text)
             throw std::runtime_error("Lua changed externally: " + id);
     }
-    Apply(registry);
+    for (auto& [id, spec] : pending.scripts)
+        spec.requiredActions = ScanActions(*spec.draftSource).ids;
+    pending.Apply(registry);
     const auto& owners = index.users[graph.id];
     const bool foreign = std::ranges::any_of(owners, [&](const auto& id) { return id != data.id; });
     const bool fork = fresh || foreign || !newGraph.empty() || !characterDirectory.empty();
@@ -342,7 +358,14 @@ void BehaviorDraft::Save(const Project& project, CharacterData& actor, rt::State
         const bool staged = scripts.contains(row.behavior) && !originals.contains(row.behavior);
         // Legacy modules can also be required indirectly. Never overwrite them from the editor.
         const bool legacyEdit = originals.contains(row.behavior) && !spec.script.starts_with("Scripts/" + actor.id + "_");
-        if (!staged && (fork || otherFiles.contains(spec.script) || legacyEdit))
+        // Catalog-owned declarations have no writable requiredActions. Fork those on edit.
+        bool catalog = false;
+        if (!legacyEdit && originals.contains(row.behavior))
+        {
+            std::ifstream in(studio / "LuaBehaviors" / (row.behavior + ".json"));
+            catalog = !Json::parse(in).contains("requiredActions");
+        }
+        if (!staged && (fork || otherFiles.contains(spec.script) || legacyEdit || catalog))
         {
             const auto name = pending.Name(project, data.id + "_" + row.id);
             row.behavior = pending.Copy(project, name, registry, row.behavior);
@@ -355,12 +378,20 @@ void BehaviorDraft::Save(const Project& project, CharacterData& actor, rt::State
     registry.Validate(data, graph);
     for (const auto& id : used)
         if (const auto it = pending.scripts.find(id); it != pending.scripts.end())
-            if (auto error = toy::kit::LuaEngine::CheckSyntax(*it->second.draftSource); !error.empty())
+        {
+            const auto& source = *it->second.draftSource;
+            if (auto error = toy::kit::LuaEngine::CheckSyntax(source); !error.empty())
                 throw std::runtime_error(id + ": " + error);
+            const auto usage = ScanActions(source);
+            if (!usage.dynamicLines.empty() && !usage.annotated)
+                throw std::runtime_error(id + " L" + std::to_string(usage.dynamicLines.front()) +
+                                         ": 動的な Action の候補を -- @action ID で指定してください。");
+        }
 
     // Publish dependencies first. The graph or the character reference is the last write.
     std::vector<fs::path> created;
     std::vector<std::string> replaced;
+    std::map<fs::path, std::string> declarations;
     try
     {
         for (const auto& id : used)
@@ -371,6 +402,18 @@ void BehaviorDraft::Save(const Project& project, CharacterData& actor, rt::State
             {
                 SaveScript(assets, spec.script, *spec.draftSource, &originals.at(id));
                 replaced.push_back(id);
+                if (spec.requiredActions != originalActions.at(id))
+                {
+                    const auto file = studio / "LuaBehaviors" / (id + ".json");
+                    std::ifstream in(file, std::ios::binary);
+                    std::string bytes{std::istreambuf_iterator<char>(in), {}};
+                    auto json = Json::parse(bytes);
+                    if (json.at("requiredActions") != originalActions.at(id) || json.at("script") != spec.script)
+                        throw std::runtime_error("Declaration changed externally: " + id);
+                    json["requiredActions"] = spec.requiredActions;
+                    WriteText(file, json.dump(2) + "\n", true);
+                    declarations.emplace(file, std::move(bytes));
+                }
                 continue;
             }
             SaveScript(assets, spec.script, *spec.draftSource, nullptr);
@@ -396,6 +439,11 @@ void BehaviorDraft::Save(const Project& project, CharacterData& actor, rt::State
             std::error_code ec;
             fs::remove(*it, ec);
             if (ec) failed += " " + it->string();
+        }
+        for (const auto& [file, bytes] : declarations)
+        {
+            try { WriteText(file, bytes, true); }
+            catch (...) { failed += " " + file.string(); }
         }
         for (const auto& id : replaced)
         {
