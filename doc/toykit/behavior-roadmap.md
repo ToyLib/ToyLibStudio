@@ -222,7 +222,8 @@ Character Designer 内で Behavior Designer に切り替える。ゲーム選択
 |---|---|---|
 | 14.0 Player | Toby の Field / Battle、入力、剣、魔法、常駐戦闘を移す。上記の一撃の規約を適用 | HP・MP と HUD、詠唱、発射済みの弾を維持。入力と状態切替で消費が重複しない |
 | 14.1 NPC | Noriko などの待機、巡回、注視、会話を移す | 会話終了後に巡回先を維持し、割り込み中の死亡で復帰しない |
-| 14.2 Enemy / Companion | Cactoro、Ninja と残る定義を移す。標的とリーダーを分離し、Lua の見張り・合流後の待機を試す | 入力と AI が同じ攻撃実装を使える。標的消失、帰還、合流、被弾、死亡、再出現を確認 |
+| 14.2 Enemy | Cactoro、Bunny、Dino、Orc を移す | 標的消失、帰還、被弾、死亡、再出現を確認 |
+| Companion（保留） | Ninja の標的とリーダーを分離する | 合流、待機、戦闘からの復帰を確認 |
 | 14.3 全体復旧 | 他のゲーム、ツール、C++ 出力、テンプレート、手引き、テストを監査。旧経路と移行専用の暫定処理を撤去 | 通常構成の CMake・Xcode と全テストが通り、GL / Vulkan で両ゲームが動く。Studio でゲーム間の登録や設定が混ざらない |
 
 ### Phase 14.0 実装結果
@@ -243,6 +244,19 @@ Character Designer 内で Behavior Designer に切り替える。ゲーム選択
 - [Toby](../examples/onitaiji-player.md) の入力・技・演出・MP を C++ に統一した。Player 専用の Lua と通知 API は撤去。Player の Lua 実装は改めて検討する。StarRelay と既存の NPC の Lua は継続。
 - 共通の AttackAction / MagicAction と個体別登録 ResidentActions を追加した。Field と Battle は同じ PlayerBehavior を使う。PlayerCombat を廃止し、各技と、状態を越えて残る PlayerState に分けた。
 - ゲーム側の Player 実装は C++ 626 行から 215 行。比較範囲は入力、技、登録、常駐処理。共通部品、弾や演出の実体、シーン、HUD、削除した Lua は含まない。
+
+### Phase 14.1 / 14.2 実装結果
+
+[NPC と Enemy の対応表](../examples/onitaiji-npc.md)の6定義を StateGraph と Lua に移行。攻撃判定や死亡後の処理は C++ が担当する。
+
+### エディタで共有範囲を見せる案（未実装）
+
+現状の Duplicate & assign はグラフを複製する。参照先の Lua は引き続き共有される。Lua の編集画面には共有の注意書きがあるが、影響する定義名が見えない。
+
+- Character Designer で Orc の攻撃間隔を調整する場合は「Orc の全個体」と表示する。数値変更だけなら複製は不要。
+- Orc → Battle → EnemyBattle と開き、選択元のキャラクターを保持する。グラフ編集時は「Guard を使う Dino・Orc」、Lua 編集時は「EnemyBattle を使う4種」を常時表示する。件数は定義 ID で重複を除く。
+- Lua の編集開始時に「共有のまま編集」「Orc 専用にする」を選べるようにする。専用化では共有中の Guard を複製し、Battle の Behavior 定義と Lua を複製して付け替える。他の State の参照は維持する。保存前に変更対象と共有が残る参照を確認できるようにする。
+- Wander は Cactoro が直接使い、Bunny が Skittish 経由で require する。間接利用は別に表示する。動的読み込みで追跡できない場合は「利用先の一部は不明」とし、専用化後も共通モジュールの変更が波及し得ることを示す。
 
 ## Phase 15 以降
 

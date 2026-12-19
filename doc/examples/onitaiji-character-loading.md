@@ -4,6 +4,8 @@
 
 Character Designer で Cactoro の行動を変えると、ゲームのどこに反映されるのか。通常フィールドの Cactoro を例に、配置データから生成関数をたどる。次に、同じ仕組みを使う NPC の Noriko と、専用の操作を持つプレイヤーの Toby を見ていく。
 
+> Phase 14.1 / 14.2 で NPC と Enemy の生成・行動定義が変わった。以下の旧 Agent や routine、trigger の例は移行前の記録。現行の設定は [NPC と Enemy を編集する](onitaiji-npc.md) を参照。
+
 ## 変更したい内容からファイルを探す
 
 | 変更したいこと | 編集する場所 | 反映のタイミング |

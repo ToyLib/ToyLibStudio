@@ -1,4 +1,21 @@
-# Onitaiji の NPC を作る — Cactoro と Bunny の Behavior 実践ガイド
+# OniTaiji の NPC と Enemy を編集する
+
+キャラクター定義から StateGraph、各 State の Behavior 定義、Lua の順にたどる。下表のリンクは [Scripts](../../Game/OniTaiji/Assets/Scripts) 内の実装を開く。
+
+| キャラクター | 通常時の判断 | 切り替え |
+|---|---|---|
+| Master | [WatchRoute](../../Game/OniTaiji/Assets/Scripts/WatchRoute.lua) で巡回し、プレイヤーを見る | 会話中は Talk、終了後に巡回へ戻る |
+| Noriko | [Avoid](../../Game/OniTaiji/Assets/Scripts/Avoid.lua) で逃げて振り返る | Master と同じ [Talk](../../Game/OniTaiji/Assets/Scripts/Talk.lua) |
+| Cactoro | [Wander](../../Game/OniTaiji/Assets/Scripts/Wander.lua) で歩行と待機を繰り返す | 発見・被弾で戦闘 |
+| Bunny | [Skittish](../../Game/OniTaiji/Assets/Scripts/Skittish.lua) から Wander を呼び、警戒時は逃げる | 被弾で戦闘 |
+| Dino・Orc | [Guard](../../Game/OniTaiji/Assets/Scripts/Guard.lua) で待機 | 発見・被弾で戦闘 |
+
+敵4種は [EnemyBattle](../../Game/OniTaiji/Assets/Scripts/EnemyBattle.lua) と [Return](../../Game/OniTaiji/Assets/Scripts/Return.lua) を共有する。Orc だけ攻撃間隔を変えるなら [Orc.json](../../Game/OniTaiji/Studio/Characters/Orc.json) の combat.personality.attackCooldownSec を調整する。戦闘中の判断を EnemyBattle.lua で変えると4種に反映される。
+
+## 旧 Agent 実装の参考資料
+
+以下は移行前の例。現行の編集には上の対応表を使う。
+
 
 Cactoro・Bunny・Dino・Orc はすべて `Agent<Character>`。見た目や当たり判定は
 `CharacterDesc`、行動の順序と判断条件は Behavior、配置と毎フレームの更新は Scene が担当する。
