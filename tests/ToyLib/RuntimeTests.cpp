@@ -1,3 +1,4 @@
+#include "Environment/TimeOfDaySystem.h"
 #include "../../ToyLib/src/Graphics/Effect/ParticleCPU.h"
 #include "TestSupport.h"
 #include <SDL3/SDL_log.h>
@@ -507,6 +508,15 @@ static void ParticlePlayback()
 
 void RunRuntimeTests()
 {
+    toy::TimeOfDaySystem clock;
+    const auto day = clock.GetGameTime().day;
+    clock.SetTime(23, 59, 59.5f);
+    clock.SetTimeScale(2);
+    clock.Update(.5f);
+    CHECK(clock.GetGameTime().day == day + 1 && clock.GetGameTime().second == .5f);
+    clock.SetRunning(false);
+    clock.Update(10);
+    CHECK(clock.GetGameTime().second == .5f);
     LogLevels();
     TweenTiming();
     QuitShortcut();

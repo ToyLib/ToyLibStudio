@@ -43,6 +43,19 @@ void CheckSkyAndWeather(toy::Application& app)
 
     queue.Clear();
     auto* overlay = actor.CreateComponent<toy::WeatherOverlayComponent>();
+    toy::WeatherManager weather;
+    weather.SetWeatherOverlay(overlay);
+    constexpr float amounts[][4] = {
+        {0,0,0,0}, {0,0,0,1}, {0,.1f,0,0}, {.4f,.3f,0,0}, {.7f,.4f,0,0}, {0,.6f,.8f,0}
+    };
+    for (int i = 0; i < 6; ++i)
+    {
+        weather.ChangeWeather(static_cast<toy::WeatherType>(i));
+        CHECK(overlay->GetRainAmount() == amounts[i][0]);
+        CHECK(overlay->GetFogAmount() == amounts[i][1]);
+        CHECK(overlay->GetSnowAmount() == amounts[i][2]);
+        CHECK(overlay->GetFlareIntensity() == amounts[i][3]);
+    }
     overlay->SetSnowAmount(.75f);
     overlay->GatherRenderItems(queue);
     CHECK(queue.Items().size() == 1);
