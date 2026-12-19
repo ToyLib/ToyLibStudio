@@ -5,6 +5,7 @@
 // ビルド先で実行し、OniTaiji の実際の Player と Designer の両方を検証する。
 #include "TestSupport.h"
 #include "ToyKit.h"
+#include "../../Game/OniTaiji/Scenes/CastActor.h"
 #include "KitScene/SceneAudio.h"
 #include "KitCharacter/CharacterFactory.h"
 #include "KitCharacter/Behavior/CombatBehavior.h"
@@ -412,6 +413,19 @@ void CheckRuntimeNPC(toy::Application& app)
     const auto load = [](std::string name) {
         return ReadCharacter("Game/OniTaiji/Studio/Characters/" + name + ".json");
     };
+    for (const auto* id : {"Toby", "Master"})
+    {
+        toy::kit::TargetHandle handle;
+        {
+            const Vector3 pos(1, 0, 3);
+            onitaiji::CastActor cast(&app, MakeNPCDesc(load(id)), pos);
+            handle = cast.GetBody().GetTargetHandle();
+            cast.Update(.016f);
+            CHECK(!cast.GetBehavior() && handle.Resolve() == &cast.GetBody());
+            CHECK((cast.GetBody().GetPosition() - pos).Length() < .001f);
+        }
+        CHECK(!handle.Resolve());
+    }
     Character player(&app, MakePlayerDesc(load("Toby")));
     auto noriko = ParseCharacter(CharacterJson(load("Noriko")));
     CHECK(noriko.behavior.flee.moveSpeed == 4 && noriko.behavior.flee.stopRange == 0);
