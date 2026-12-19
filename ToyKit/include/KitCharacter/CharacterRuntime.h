@@ -88,6 +88,7 @@ struct ActionRequest
     Vector3 home = Vector3::Zero;
     float dt = 0;
     WalkOffset offset{};
+    const Prefab* leader = nullptr;
 };
 using ActionHandler = std::function<bool(Character&, const ActionRequest&)>;
 
@@ -199,6 +200,7 @@ struct BehaviorContext
     Vector3 home = Vector3::Zero;
     float dt = 0;
     character::BehaviorArgs traits;
+    TargetHandle leader;
     float Elapsed() const { return elapsed; }
     float Param(const std::string& key) const { return parameters.at(key); }
     ActionResult Request(const std::string& id, const InputState* input = nullptr, WalkOffset offset = {}) const
@@ -216,7 +218,7 @@ struct BehaviorContext
         ActionHandle handle = 0;
         const char* reason = "undeclared Action";
         auto result = std::ranges::find(allowed, id) == allowed.end() ? ActionResult::Unavailable :
-                      controller.Request(body, {id, input, target.Resolve(), home, dt, offset}, reason, owner, handle);
+                      controller.Request(body, {id, input, target.Resolve(), home, dt, offset, leader.Resolve()}, reason, owner, handle);
         if (onResult) onResult(id, result, reason);
         return {result, handle};
     }
@@ -288,7 +290,7 @@ struct CharacterRegistry
     void LoadScripts(const std::filesystem::path& root);
     std::unique_ptr<Behavior> Create(const character::StateDefinition& row, const std::string& actor) const;
     void Standard(const character::CharacterData& data);
-    void EnemyActions(const character::CharacterData& data);
+    void CombatActions(const character::CharacterData& data);
     void Validate(const character::CharacterData& data, const StateGraph& definition) const;
     std::map<std::string, BehaviorSpec> behaviors;
     std::map<std::string, Condition> conditions;
@@ -313,6 +315,7 @@ public:
     const Behavior* GetBehavior() const override;
     void ReloadScripts(const CharacterRegistry& registry, const StateGraph& definition);
     void SetDialogue(bool playing);
+    void SetLeader(Prefab* leader) { context.leader = leader ? leader->GetTargetHandle() : TargetHandle{}; }
     void SetTarget(Prefab* target) { context.target = target ? target->GetTargetHandle() : TargetHandle{}; }
     void Request(Transition t) { pending = std::move(t); }
     const std::string& Reason() const { return reason; }
@@ -329,7 +332,7 @@ private:
     void Select(const std::string& id);
     Character body;
     CharacterRegistry::Resident resident;
-    void ConfigureEnemy(const character::CharacterData& data, character::EnemyTargeting targeting, Prefab* player);
+    void ConfigureCombat(const character::CharacterData& data, character::EnemyTargeting targeting, Prefab* player);
     std::function<void(float)> sense;
     bool attacked = false;
     bool dialogue = false;

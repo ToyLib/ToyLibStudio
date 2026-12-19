@@ -13,7 +13,7 @@ class RuntimePreview final : public PreviewPlayback
 {
     toy::CameraManager& cameras;
     toy::CameraHandle previous;
-    std::unique_ptr<toy::kit::Character> target;
+    std::unique_ptr<toy::kit::Character> target, enemy;
     toy::kit::LuaLog console;
     bool autoAgent = true;
     std::string pinned;
@@ -43,7 +43,7 @@ public:
             desc.colliderFlags = toy::C_FOOT | toy::C_HURTBOX | toy::C_ENEMY_TEAM;
             desc.enableAttackCollider = false;
         }
-        if (c.role == CharacterRole::Enemy || c.role == CharacterRole::NPC)
+        if (c.role == CharacterRole::Companion || c.role == CharacterRole::Enemy || c.role == CharacterRole::NPC)
         {
             desc = MakeCharacterDesc(other);
             desc.colliderFlags = toy::C_FOOT | toy::C_BODY | toy::C_PLAYER_TEAM;
@@ -52,6 +52,14 @@ public:
         target = std::make_unique<toy::kit::Character>(&app, desc);
         target->SetPosition(position);
         target->PlayAnimation(other.role == CharacterRole::Player ? other.player.motions.idle : other.motions.idle);
+        if (c.role == CharacterRole::Companion)
+        {
+            desc.colliderFlags = toy::C_FOOT | toy::C_ENEMY_TEAM | toy::C_HURTBOX;
+            desc.maxHp = 100;
+            enemy = std::make_unique<toy::kit::Character>(&app, desc);
+            enemy->PlayAnimation(other.role == CharacterRole::Player ? other.player.motions.idle : other.motions.idle);
+            RemoveEnemy();
+        }
         if (actionLab) lab.Install(c, registry, draft);
         else if (!single.empty())
         {
@@ -110,6 +118,7 @@ public:
         cameras.Activate(previous);
         Body().SetCollisionEnabled(false);
         target->SetCollisionEnabled(false);
+        if (enemy) enemy->SetCollisionEnabled(false);
     }
     toy::kit::Character& Body() const { return actor->GetBody(); }
     const auto& Machine() const { return actor->Machine(); }
@@ -132,13 +141,27 @@ public:
         if (Mode() == toy::SimulationMode::Step && std::exchange(stepped, true)) return;
         actor->ProcessInput(input);
     }
+    void PlaceEnemy()
+    {
+        enemy->Heal(enemy->GetMaxHp());
+        enemy->SetPosition(Body().GetPosition() + Body().GetForward() * 6.f);
+        enemy->SetCollisionEnabled(true);
+        enemy->SetVisible(true);
+    }
+    void RemoveEnemy()
+    {
+        enemy->SetCollisionEnabled(false);
+        enemy->SetVisible(false);
+        if (actor) actor->SetTarget(nullptr);
+    }
     void MoveTarget(Vector3 p) { target->SetPosition(p); }
     Vector3 TargetPosition() const { return target->GetPosition(); }
     bool HasTarget() const { return present; }
     void SetTargetPresent(bool value)
     {
         present = value;
-        actor->SetTarget(present ? target.get() : nullptr);
+        if (enemy) actor->SetLeader(present ? target.get() : nullptr);
+        else actor->SetTarget(present ? target.get() : nullptr);
         target->SetVisible(present);
         target->SetCollisionEnabled(present);
     }
@@ -190,12 +213,17 @@ public:
             for (auto i = actions.rbegin(); i != actions.rend(); ++i) ImGui::TextUnformatted(i->c_str());
             ImGui::TreePop();
         }
-        if (ImGui::Checkbox("Target present", &present)) SetTargetPresent(present);
+        if (enemy)
+        {
+            if (ImGui::Button("Place enemy in front")) PlaceEnemy();
+            if (ImGui::Button("Remove enemy")) RemoveEnemy();
+        }
+        if (ImGui::Checkbox(enemy ? "Leader present" : "Target present", &present)) SetTargetPresent(present);
         if (present)
         {
             auto p = TargetPosition();
             float pos[] = {p.x, p.z};
-            if (ImGui::DragFloat2("Target XZ", pos, .1f, -48.f, 48.f)) MoveTarget(Vector3(pos[0], 0, pos[1]));
+            if (ImGui::DragFloat2(enemy ? "Leader XZ" : "Target XZ", pos, .1f, -48.f, 48.f)) MoveTarget(Vector3(pos[0], 0, pos[1]));
         }
         if (hasScripts && ImGui::Button("Reload Lua")) Reload();
         if (!reloadStatus.empty()) ImGui::TextWrapped("%s", reloadStatus.c_str());

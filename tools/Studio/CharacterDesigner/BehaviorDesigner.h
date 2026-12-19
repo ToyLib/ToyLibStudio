@@ -204,7 +204,8 @@ class BehaviorDesigner
         ImGui::TextUnformatted("ctx:distance()   ctx:canSee()   ctx:offsetDistance([x, z])   ctx:trait(key)");
         if (ImGui::TreeNode("Character traits"))
         {
-            ImGui::TextUnformatted("hasPatrol (0/1)   healthRatio, meleeReach (Enemy)");
+            ImGui::TextUnformatted("hasPatrol (0/1)   healthRatio, meleeReach (Enemy / Companion)");
+            ImGui::TextUnformatted("Companion: leaderDistance (-1 if absent), companion.followDistance, companion.stopDistance");
             for (auto& p : toy::kit::character::FleeParameters) ImGui::BulletText("flee.%s", p.key);
             for (auto& p : toy::kit::character::CombatParameters) ImGui::BulletText("combat.%s (Enemy)", p.key);
             ImGui::TreePop();

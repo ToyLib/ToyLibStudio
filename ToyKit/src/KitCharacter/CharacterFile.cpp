@@ -391,7 +391,7 @@ CharacterData Decode(const Json& data)
     }
     if (c.role == CharacterRole::Companion)
     {
-        if (!c.hasCombat || (!b.machine && (b.standard.routine != Routine::Idle || b.standard.trigger != CombatTrigger::OnSight)))
+        if (!c.hasCombat || (c.stateGraph.empty() && !b.machine && (b.standard.routine != Routine::Idle || b.standard.trigger != CombatTrigger::OnSight)))
         {
             throw std::runtime_error("Companion requires combat, Idle and OnSight.");
         }

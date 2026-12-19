@@ -508,7 +508,7 @@ struct CharacterDesigner::Workspace
         {
             for (auto role : {CharacterRole::None, CharacterRole::Player, CharacterRole::NPC, CharacterRole::Enemy, CharacterRole::Companion})
             {
-                if (!c.stateGraph.empty() && role != CharacterRole::NPC && role != CharacterRole::Player && role != CharacterRole::Enemy) continue;
+                if (!c.stateGraph.empty() && role == CharacterRole::None) continue;
                 if (!ImGui::Selectable(RoleNames[static_cast<int>(role)], role == c.role)) continue;
                 c.role = role;
                 if (role == CharacterRole::Enemy && !c.stateGraph.empty()) c.hasCombat = true;
@@ -981,7 +981,9 @@ struct CharacterDesigner::Workspace
             if (character.hasCombat) parameters::Stats(character);
             if (std::ranges::find(character.actions, "ToyKit.Flee") != character.actions.end())
                 parameters::Flee(character.behavior);
-            if (character.role == toy::kit::character::CharacterRole::Enemy)
+            const bool ally = character.role == toy::kit::character::CharacterRole::Companion;
+            if (ally) parameters::Companion(character);
+            if (ally || character.role == toy::kit::character::CharacterRole::Enemy)
             {
                 if (ImGui::CollapsingHeader("Targeting")) parameters::Targeting(character.behavior);
                 if (ImGui::CollapsingHeader("Combat")) parameters::Combat(character.behavior);

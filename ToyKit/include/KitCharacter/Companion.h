@@ -12,7 +12,7 @@ namespace toy::kit::character {
 //  戦闘設定がない場合や追従距離の設定が無効な場合は nullptr を返す。
 //=============================================================================
 // 生成した仲間はプレイヤー陣営に属し、視界で敵を発見すると戦闘に入る。
-std::unique_ptr<Agent<Character>> CreateCompanion(const CharacterData& character, toy::Application* app,
+std::unique_ptr<TypedAgent<Character>> CreateCompanion(const CharacterData& character, toy::Application* app,
                                            const Vector3& position, Prefab& leader);
 
 } // namespace toy::kit::character

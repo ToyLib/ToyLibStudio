@@ -1,3 +1,5 @@
+#include "KitCharacter/CharacterRuntime.h"
+#include "KitStudio/StudioPaths.h"
 #include "FighterStates.h"
 #include "KitCharacter/Companion.h"
 #include "KitCharacter/CharacterFactory.h"
@@ -92,18 +94,29 @@ std::unique_ptr<IBehavior> MakeFollowLeaderBehavior(const CharacterData& c)
     return std::make_unique<FollowLeaderBehavior>(c);
 }
 
-std::unique_ptr<Agent<Character>> CreateCompanion(const CharacterData& c, toy::Application* app,
+CharacterDesc MakeCompanionDesc(const CharacterData& c)
+{
+    auto body = MakeCharacterDesc(c);
+    body.colliderFlags = toy::C_PLAYER_TEAM | toy::C_BODY | toy::C_FOOT | toy::C_GROUND | toy::C_WALL;
+    body.enableVision = true;
+    body.visionFilter = EnemyBodyFilter();
+
+    return body;
+}
+
+std::unique_ptr<TypedAgent<Character>> CreateCompanion(const CharacterData& c, toy::Application* app,
                                            const Vector3& pos, Prefab& leader)
 {
     if (!c.hasCombat || !c.companion.IsValid())
     {
         return nullptr;
     }
-    auto body = MakeCharacterDesc(c);
-    body.colliderFlags = toy::C_PLAYER_TEAM | toy::C_BODY | toy::C_FOOT | toy::C_GROUND | toy::C_WALL;
-    body.enableVision = true;
-    body.visionFilter = EnemyBodyFilter();
-
+    if (!c.stateGraph.empty())
+    {
+        auto registry = runtime::CharacterRegistry::ForProject(StudioPaths::Base(*app->GetAssetManager()), c);
+        return std::make_unique<runtime::CharacterRuntime>(app, c, AgentPlacement{pos}, &leader, std::move(registry));
+    }
+    auto body = MakeCompanionDesc(c);
     if (c.behavior.machine) return MakeFighterAgent(c, app, pos, body, &leader, EnemyTargeting::Fixed);
     const auto ai = MakeCombatBehaviorDesc(c, {Routine::Idle, CombatTrigger::OnSight});
     return MakeCombatAgent(app, pos, body, c.motions, std::make_unique<CompanionBehavior>(leader, ai, c.companion));

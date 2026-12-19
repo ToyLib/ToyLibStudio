@@ -17,7 +17,7 @@ bool Valid(const Prefab* target)
 }
 } // namespace
 
-void CharacterRegistry::EnemyActions(const character::CharacterData& data)
+void CharacterRegistry::CombatActions(const character::CharacterData& data)
 {
     const auto clips = data.motions;
     const auto style = data.behavior.personality;
@@ -30,6 +30,19 @@ void CharacterRegistry::EnemyActions(const character::CharacterData& data)
         return !Valid(o.target) || GetDistanceXZ(o.body, o.target->GetPosition()) >= range;
     });
     conditions.emplace("ToyKit.AtHome", [](const Observation& o) { return GetDistanceXZ(o.body, o.home) <= .1f; });
+
+    if (data.role == character::CharacterRole::Companion)
+    {
+        RegisterAction({"ToyKit.FollowLeader", "リーダーの停止距離まで走る",
+            [clips, style, stop = data.companion.stopDistance](Character& body, const ActionRequest& r) {
+                if (!Valid(r.leader) || r.dt <= 0) return false;
+                const auto& goal = r.leader->GetPosition();
+                FaceTowardPointXZ(body, goal);
+                MoveTowardPointXZ(body, goal, style.moveSpeed, r.dt, stop);
+                body.PlayAnimation(clips.chase);
+                return true;
+            }, false, false, {}, false, {{"Movement"}}});
+    }
 
     RegisterAction({"ToyKit.Chase", "近接攻撃の間合いまで追う", [style, clips](Character& body, const ActionRequest& r) {
         if (!Valid(r.target) || r.dt <= 0) return false;
@@ -97,7 +110,7 @@ void CharacterRegistry::EnemyActions(const character::CharacterData& data)
     RegisterAction(std::move(melee));
 }
 
-void CharacterRuntime::ConfigureEnemy(const character::CharacterData& data, character::EnemyTargeting targeting,
+void CharacterRuntime::ConfigureCombat(const character::CharacterData& data, character::EnemyTargeting targeting,
                                       Prefab* player)
 {
     const auto& ai = data.behavior;
@@ -131,14 +144,30 @@ void CharacterRuntime::ConfigureEnemy(const character::CharacterData& data, char
     });
 
     const auto fallback = player ? player->GetTargetHandle() : TargetHandle{};
-    if (targeting == character::EnemyTargeting::PlayerTeam) context.target = {};
-    sense = [this, targeting, fallback, attacker, cooldown = 0.f, policy = ai.targeting,
+    const bool ally = data.role == character::CharacterRole::Companion;
+    if (ally)
+    {
+        context.leader = fallback;
+        context.traits["leaderDistance"] = -1.f;
+        context.traits["companion.followDistance"] = data.companion.followDistance;
+        context.traits["companion.stopDistance"] = data.companion.stopDistance;
+    }
+    if (ally || targeting == character::EnemyTargeting::PlayerTeam) context.target = {};
+    sense = [this, ally, distances = data.companion, returning = false, targeting, fallback, attacker, cooldown = 0.f, policy = ai.targeting,
              range = ai.disengageDistance, style = ai.personality](float dt) mutable {
-        if (targeting == character::EnemyTargeting::PlayerTeam)
+        if (ally)
+        {
+            const auto* leader = context.leader.Resolve();
+            const float distance = Valid(leader) ? GetDistanceXZ(body, leader->GetPosition()) : -1.f;
+            context.traits["leaderDistance"] = distance;
+            returning = distance < 0 || distance > (returning ? distances.returnDistance : distances.maxLeaderDistance);
+            if (returning) context.target = {};
+        }
+        if (ally ? !returning : targeting == character::EnemyTargeting::PlayerTeam)
         {
             auto valid = [&](const TargetHandle& handle) {
                 auto* actor = dynamic_cast<Character*>(handle.Resolve());
-                return Valid(actor) && actor->IsPlayerTeamBody() && GetDistanceXZ(body, actor->GetPosition()) < range;
+                return Valid(actor) && (ally ? actor->IsEnemyTeamBody() : actor->IsPlayerTeamBody()) && GetDistanceXZ(body, actor->GetPosition()) < range;
             };
             if (!valid(context.target)) { context.target = {}; cooldown = 0; }
             cooldown = std::max(0.f, cooldown - dt);
@@ -149,9 +178,10 @@ void CharacterRuntime::ConfigureEnemy(const character::CharacterData& data, char
             }
             if (!context.target.Resolve())
             {
-                const auto next = character::SelectPlayerTeamTarget(body, {}, policy.policy);
-                if (valid(next)) context.target = next;
-                else if (attacked && valid(fallback)) context.target = fallback;
+                const auto next = ally ? TargetSelector{.policy = policy.policy}.Select(body)
+                                       : character::SelectPlayerTeamTarget(body, {}, policy.policy);
+                if (valid(next) && (!ally || body.CanSee(*next.Resolve()))) context.target = next;
+                else if (!ally && attacked && valid(fallback)) context.target = fallback;
             }
         }
         *attacker = {};

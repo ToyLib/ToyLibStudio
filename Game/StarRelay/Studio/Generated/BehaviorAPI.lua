@@ -6,6 +6,7 @@
 ---| "ToyKit.Chase" # 近接攻撃の間合いまで追う
 ---| "ToyKit.FaceTarget" # 対象の方向を向く
 ---| "ToyKit.Flee" # 対象に背を向けて逃げる
+---| "ToyKit.FollowLeader" # リーダーの停止距離まで走る
 ---| "ToyKit.Idle" # 待機モーションを再生する
 ---| "ToyKit.Jump" # ジャンプする
 ---| "ToyKit.Melee" # 間合いと踏み込みを確認して攻撃

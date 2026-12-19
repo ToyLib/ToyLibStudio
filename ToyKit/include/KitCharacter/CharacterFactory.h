@@ -18,7 +18,7 @@ std::optional<CharacterData> LoadForRole(toy::Application& app, const std::files
 // 生成する本体の型をシーン側で固定しなくて済むよう、NPC は IAgent 経由で受け取る。
 using NPCFactory = std::function<std::unique_ptr<IAgent>(toy::Application*, const Vector3&, Prefab*)>;
 using EnemyFactory = std::function<std::unique_ptr<TypedAgent<Character>>(toy::Application*, const Vector3&, toy::kit::Prefab*)>;
-using CompanionFactory = std::function<std::unique_ptr<Agent<Character>>(toy::Application*, const Vector3&, Prefab&)>;
+using CompanionFactory = std::function<std::unique_ptr<TypedAgent<Character>>(toy::Application*, const Vector3&, Prefab&)>;
 CompanionFactory MakeCompanionFactory(std::filesystem::path path);
 NPCFactory MakeNPCFactory(std::filesystem::path path);
 // 標準 AI の追跡対象。Fixed は指定した個体に固定し、PlayerTeam はプレイヤー陣営から選び直す。
@@ -46,6 +46,7 @@ toy::kit::CharacterDesc MakeCharacterDesc(const CharacterData& c);
 
 // 非戦闘 NPC は戦闘設定を使わない。
 CharacterDesc MakeNPCDesc(const CharacterData& c);
+CharacterDesc MakeCompanionDesc(const CharacterData& c);
 CharacterDesc MakeEnemyDesc(const CharacterData& c, EnemyTargeting targeting);
 
 // 生成前に足音などの身体設定を調整できる。引数への参照は呼び出し中だけ有効。

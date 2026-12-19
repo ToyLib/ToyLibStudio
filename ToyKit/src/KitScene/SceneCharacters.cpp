@@ -15,7 +15,7 @@ namespace toy::kit::detail {
 struct SceneCharacters::Active
 {
     std::vector<std::unique_ptr<IAgent>> npcs;
-    std::vector<std::unique_ptr<Agent<Character>>> companions;
+    std::vector<std::unique_ptr<TypedAgent<Character>>> companions;
     std::vector<Spawner<TypedAgent<Character>>> spawners;
     SpawnGroup<TypedAgent<Character>> enemies{{
         .spawnFadeSec = 0.5f, .despawnDelaySec = 0.5f, .despawnFadeSec = 1.5f

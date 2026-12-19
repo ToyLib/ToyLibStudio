@@ -80,7 +80,7 @@ void CharacterRegistry::Standard(const character::CharacterData& data)
 {
     if (standardInstalled) return;
     standardInstalled = true;
-    if (data.role == character::CharacterRole::Enemy) EnemyActions(data);
+    if (data.role == character::CharacterRole::Enemy || data.role == character::CharacterRole::Companion) CombatActions(data);
     if (data.role == character::CharacterRole::Player)
     {
         const auto motions = data.player.motions;
@@ -147,7 +147,8 @@ void CharacterRegistry::Standard(const character::CharacterData& data)
 
 CharacterRuntime::CharacterRuntime(Application* app, const character::CharacterData& data,
                                    const AgentPlacement& placement, Prefab* target, CharacterRegistry registry, const StateGraph* draft, character::EnemyTargeting targeting)
-    : body(app, data.role == character::CharacterRole::Player ? character::MakePlayerDesc(data)
+    : body(app, data.role == character::CharacterRole::Companion ? character::MakeCompanionDesc(data)
+                : data.role == character::CharacterRole::Player ? character::MakePlayerDesc(data)
                                                              : data.role == character::CharacterRole::Enemy
                                                                  ? character::MakeEnemyDesc(data, targeting)
                                                                  : character::MakeNPCDesc(data)),
@@ -162,7 +163,7 @@ CharacterRuntime::CharacterRuntime(Application* app, const character::CharacterD
         context.traits[std::string("flee.") + p.key] = data.behavior.flee.*p.member;
     context.traits["hasPatrol"] = registry.services.contains("Patrol") ? 1.f : 0.f;
     context.home = placement.position;
-    if (data.role == character::CharacterRole::Enemy) ConfigureEnemy(data, targeting, target);
+    if (data.role == character::CharacterRole::Enemy || data.role == character::CharacterRole::Companion) ConfigureCombat(data, targeting, target);
     body.SetPosition(placement.position);
     body.SetRotation(placement.rotation);
     if (placement.scale) body.SetScale(*placement.scale);

@@ -86,6 +86,24 @@
     },
     {
       "cancelOnDamage": false,
+      "channels": [
+        "Movement"
+      ],
+      "description": "リーダーの停止距離まで走る",
+      "duration": 0.0,
+      "id": "ToyKit.FollowLeader",
+      "interruptible": true,
+      "ongoing": false,
+      "playerOnly": false,
+      "priority": 0,
+      "provider": "ToyKit",
+      "requiresInput": false,
+      "resumeOnPop": false,
+      "service": "",
+      "walkOffset": false
+    },
+    {
+      "cancelOnDamage": false,
       "channels": [],
       "description": "待機モーションを再生する",
       "duration": 0.0,
