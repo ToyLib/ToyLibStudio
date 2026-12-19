@@ -271,3 +271,7 @@ Character Designer 内で Behavior Designer に切り替える。ゲーム選択
 ## Phase 14.7
 
 [Behavior Designer の編集画面を簡素化](behavior-simple.md)
+
+## Phase 14.8
+
+[Lua から使用する Action を抽出する](behavior-action-inference.md)
