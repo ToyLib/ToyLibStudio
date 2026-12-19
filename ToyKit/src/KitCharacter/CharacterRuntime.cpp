@@ -113,6 +113,7 @@ void CharacterRegistry::Standard(const character::CharacterData& data)
             return true;
         }, true});
     }
+    conditions.emplace("ToyKit.AfterDelay", [](const Observation& info) { return info.elapsed >= info.delay; });
     const int idle = data.role == character::CharacterRole::Player ? data.player.motions.idle : data.motions.idle;
     RegisterAction({"ToyKit.Idle", "待機モーションを再生する", [idle](Character& actor, const ActionRequest&) {
         actor.PlayAnimation(idle);
@@ -123,6 +124,16 @@ void CharacterRegistry::Standard(const character::CharacterData& data)
         FaceTowardPointXZ(actor, request.target->GetPosition());
         return true;
     }});
+    const int walk = data.role == character::CharacterRole::Player ? data.player.motions.run : data.motions.wander;
+    RegisterAction({"ToyKit.WalkToOffset", "配置位置からの相対座標へ歩く (Tick)",
+        [walk, idle](Character& actor, const ActionRequest& r) {
+            const auto& p = r.offset;
+            if (!(r.dt > 0 && p.speed > 0) || !std::isfinite(p.x) || !std::isfinite(p.z) ||
+                !std::isfinite(p.speed) || actor.IsPlayingAnimationOnce()) return false;
+            const bool arrived = actor.WalkToward(r.home + Vector3(p.x, 0, p.z), p.speed, r.dt);
+            actor.PlayAnimation(arrived ? idle : walk);
+            return true;
+        }, false, false, {}, true});
     struct IdleBehavior final : Behavior
     {
         void Lifecycle(BehaviorContext& ctx, Phase phase) override
@@ -132,7 +143,7 @@ void CharacterRegistry::Standard(const character::CharacterData& data)
     };
     behaviors.emplace("ToyKit.Idle", CharacterRegistry::BehaviorSpec{{"ToyKit.Idle"}, [](const auto&) {
         return std::make_unique<IdleBehavior>();
-    }});
+    }, {}, {{"delay", 3.f}}});
 }
 
 CharacterRuntime::CharacterRuntime(Application* app, const character::CharacterData& data,
@@ -143,6 +154,7 @@ CharacterRuntime::CharacterRuntime(Application* app, const character::CharacterD
 {
     if (registry.offline) throw std::invalid_argument("Game implementation not linked");
     actorId = data.id;
+    context.home = placement.position;
     body.SetPosition(placement.position);
     body.SetRotation(placement.rotation);
     if (placement.scale) body.SetScale(*placement.scale);
@@ -208,11 +220,18 @@ void CharacterRuntime::Advance(float dt, bool runAgent)
 {
     if (!machine.Depth() || !body.IsActive() || dt <= 0) return;
     std::optional<Transition> request;
-    if (runAgent) request = agent.Decide(machine.Current(), {body, context.target.Resolve(), machine.Elapsed()});
+    if (runAgent)
+    {
+        const auto delay = context.parameters.find("delay");
+        request = agent.Decide(machine.Current(), {body, context.target.Resolve(), machine.Elapsed(),
+                               delay == context.parameters.end() ? 3.f : delay->second});
+    }
     if (pending && (!request || request->operation != Operation::Reset)) request = std::move(pending);
     pending.reset();
     if (request) reason = machine.Apply(*request) ? request->reason : "Transition rejected: " + request->reason;
+    context.dt = dt;
     GetBehavior()->Tick(context, dt);
+    context.dt = 0;
     machine.Advance(dt);
     context.elapsed = machine.Elapsed();
 }

@@ -6,6 +6,7 @@
 ---| "ToyKit.Idle" # 待機モーションを再生する
 ---| "ToyKit.Jump" # ジャンプする
 ---| "ToyKit.Move" # 入力で移動する
+---| "ToyKit.WalkToOffset" # 配置位置からの相対座標へ歩く (Tick)
 ---@alias ActionResult 'Started'|'Unavailable'|'Rejected'
 ---@class InputState
 local Input = {}
@@ -16,7 +17,7 @@ function Input:pressed(button) end
 ---@class BehaviorContext
 local Context = {}
 ---@param id ActionId
----@param input? InputState
+---@param input? InputState|{x:number,z:number,speed:number}
 ---@return ActionResult
 function Context:request(id, input) end
 ---@return number

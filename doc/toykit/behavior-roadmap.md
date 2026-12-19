@@ -1,6 +1,6 @@
 # Lua Behavior の振り返りと次の開発計画
 
-[Phase 13.5](behavior-13-5.md) まで実装済み。[Studio 版 StarRelay](../../Game/StarRelay/README.md) の v12 キャラクターと外部行動定義を [同一ワークスペースの二つの画面](designers/character.md) で編集できる。[Phase 13.6 と 13.7](behavior-13-6-7.md) を経て Phase 14 で OniTaiji を移行する。[Phase 12 までの制作手順と計測結果](behavior-workflow-check.md)は移行前の記録として参照する。
+[Phase 13.6](behavior-13-6-7.md) まで実装済み。[Studio 版 StarRelay](../../Game/StarRelay/README.md) の v12 キャラクターと外部行動定義を [同一ワークスペースの二つの画面](designers/character.md) で編集できる。次の Phase 13.7 で継続 Action を整えてから Phase 14 で OniTaiji を移行する。[Phase 12 までの制作手順と計測結果](behavior-workflow-check.md)は移行前の記録として参照する。
 
 ## Phase 12 時点の Agent、ステートマシン、Behavior の関係
 

@@ -64,7 +64,7 @@ CharacterRegistry CharacterRegistry::ForProject(const std::filesystem::path& gam
                     std::string id = a.at("id");
                     if (id.starts_with("ToyKit.")) continue;
                     copy.actions.emplace(id, ActionSpec{id, a.at("description"), {}, a.at("playerOnly"),
-                                                        a.at("requiresInput"), a.at("service")});
+                                                        a.at("requiresInput"), a.at("service"), a.value("walkOffset", false)});
                 }
                 for (const auto& b : json.at("behaviors"))
                 {
@@ -236,7 +236,7 @@ std::string CharacterRegistry::Metadata(const std::string& game) const
              {"conditions", Json::array()}, {"hooks", {"onEnter","onSuspend","onResume","onExit","onInput","onTick"}}};
     for (const auto& [id, spec] : actions)
         out["actions"].push_back({{"id", id}, {"description", spec.description}, {"playerOnly", spec.playerOnly},
-            {"requiresInput", spec.requiresInput}, {"service", spec.service}, {"provider", id.substr(0, id.find('.'))}});
+            {"requiresInput", spec.requiresInput}, {"walkOffset", spec.walkOffset}, {"service", spec.service}, {"provider", id.substr(0, id.find('.'))}});
     for (const auto& [id, spec] : behaviors)
         out["behaviors"].push_back({{"id", id}, {"requiredActions", spec.requiredActions}, {"defaults", spec.defaults}});
     for (const auto& [id, condition] : conditions) out["conditions"].push_back(id);
@@ -258,7 +258,7 @@ function Input:pressed(button) end
 ---@class BehaviorContext
 local Context = {}
 ---@param id ActionId
----@param input? InputState
+---@param input? InputState|{x:number,z:number,speed:number}
 ---@return ActionResult
 function Context:request(id, input) end
 ---@return number

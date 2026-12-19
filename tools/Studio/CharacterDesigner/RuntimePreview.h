@@ -41,19 +41,23 @@ public:
             struct Trial final : rt::Behavior
             {
                 std::string id;
-                bool needsInput;
-                Trial(std::string name, bool input) : id(std::move(name)), needsInput(input) {}
+                bool needsInput, walk;
+                Trial(std::string name, bool input, bool move) : id(std::move(name)), needsInput(input), walk(move) {}
                 void Lifecycle(rt::BehaviorContext& ctx, rt::Phase phase) override
                 {
-                    if (phase == rt::Phase::Enter && !needsInput) ctx.Request(id);
+                    if (phase == rt::Phase::Enter && !needsInput && !walk) ctx.Request(id);
+                }
+                void Tick(rt::BehaviorContext& ctx, float) override
+                {
+                    if (walk) ctx.Request(id, nullptr, {2,0,2});
                 }
                 void Input(rt::BehaviorContext& ctx, const toy::InputState& input) override
                 {
                     if (needsInput) ctx.Request(id, &input);
                 }
             };
-            registry.behaviors["Preview.Single"] = {{single}, [id = single, input = registry.actions.at(single).requiresInput](const auto&) {
-                return std::make_unique<Trial>(id, input);
+            registry.behaviors["Preview.Single"] = {{single}, [id = single, spec = registry.actions.at(single)](const auto&) {
+                return std::make_unique<Trial>(id, spec.requiresInput, spec.walkOffset);
             }};
             draft = {c.stateGraph, "Trial", {{"Trial", "Preview.Single", {}, {}}}, {}};
         }

@@ -16,6 +16,7 @@ struct ActionLiteral
         const auto pos = text.find_first_not_of(" \t", end + size_t(closed));
         const bool unfinished = pos == text.npos || text[pos] == '\n';
         if (spec.requiresInput && (unfinished || text[pos] == ')')) result += ", input";
+        if (spec.walkOffset && (unfinished || text[pos] == ')')) result += ", {x=2, z=0, speed=2}";
         if (unfinished) result += ")";
         return result;
     }

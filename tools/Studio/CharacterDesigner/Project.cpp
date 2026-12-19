@@ -177,7 +177,8 @@ void SaveScript(const fs::path& assets, const std::string& script, const std::st
     throw std::runtime_error("Cannot save " + script);
 }
 
-void CreateLuaBehavior(const Project& project, const std::string& name, const std::vector<std::string>& actions)
+void CreateLuaBehavior(const Project& project, const std::string& name, const std::vector<std::string>& actions,
+                       const toy::kit::character::BehaviorArgs& defaults)
 {
     if (!ValidId(name)) throw std::invalid_argument("Invalid Behavior ID");
     auto id = project.game.filename().string() + "." + name;
@@ -186,6 +187,7 @@ void CreateLuaBehavior(const Project& project, const std::string& name, const st
     fs::create_directories(dir);
     const auto declaration = dir / (id + ".json");
     Json spec{{"id", id}, {"version", 1}, {"requiredActions", actions}, {"script", script}};
+    if (!defaults.empty()) spec["defaults"] = defaults;
     SaveScript(project.game / "Assets", script, R"(---@type StateBehavior
 local M = {}
 

@@ -18,6 +18,9 @@ class BehaviorDesigner
     int selected = 0;
     std::string luaName, filter;
     std::vector<std::string> required;
+    toy::kit::character::BehaviorArgs newDefaults;
+    std::string parameterName;
+    float parameterValue = 0;
 
     bool LuaDirty() const { return original != source; }
     bool Changed() const { return !saved.empty() && rt::DefinitionJson(draft) != saved; }
@@ -155,16 +158,36 @@ class BehaviorDesigner
                 else std::erase(required, id);
             }
         }
+        if (ImGui::TreeNode("Parameter defaults"))
+        {
+            ImGui::InputText("Parameter", &parameterName);
+            ImGui::DragFloat("Default", &parameterValue, .05f, 0.f, 100.f, "%.2f", ImGuiSliderFlags_AlwaysClamp);
+            ImGui::BeginDisabled(!ValidId(parameterName) || !std::isfinite(parameterValue) || parameterValue < 0);
+            if (ImGui::Button("Add / update")) newDefaults[parameterName] = parameterValue;
+            ImGui::EndDisabled();
+            for (auto it = newDefaults.begin(); it != newDefaults.end();)
+            {
+                ImGui::PushID(it->first.c_str());
+                ImGui::Text("%s   %.2f", it->first.c_str(), it->second);
+                ImGui::SameLine();
+                if (ImGui::SmallButton("Remove")) it = newDefaults.erase(it);
+                else ++it;
+                ImGui::PopID();
+            }
+            ImGui::TreePop();
+        }
         const auto id = project.game.filename().string() + "." + luaName;
         ImGui::BeginDisabled(!ValidId(luaName) || registry.behaviors.contains(id) || LuaDirty());
         if (ImGui::Button("Create and assign to selected state"))
         {
-            CreateLuaBehavior(project, luaName, required);
+            CreateLuaBehavior(project, luaName, required, newDefaults);
             auto& row = draft.states[selected];
             row.behavior = id;
             row.implementation = "Lua";
             row.parameters.clear();
             message = "Created " + id + " / Save State Graph で割り当てを保存";
+            newDefaults.clear();
+            parameterName.clear();
             required.clear();
             luaName.clear();
         }
@@ -192,7 +215,7 @@ class BehaviorDesigner
             ImGui::Text("%s   %s   %s", action.description.c_str(), equipped ? "装備済" : "未装備",
                         declared ? "宣言済" : "未宣言");
             if (!action.service.empty()) ImGui::TextDisabled("Requires %s", action.service.c_str());
-            std::string code = "ctx:request(\"" + id + "\"" + (action.requiresInput ? ", input)" : ")");
+            std::string code = "ctx:request(\"" + id + "\"" + (action.requiresInput ? ", input)" : action.walkOffset ? ", {x=2, z=0, speed=2})" : ")");
             if (ImGui::SmallButton("Copy")) ImGui::SetClipboardText(code.c_str());
             ImGui::SameLine();
             ImGui::TextUnformatted(code.c_str());
@@ -285,6 +308,8 @@ public:
         required.clear();
         luaName.clear();
         filter.clear();
+        parameterName.clear();
+        newDefaults.clear();
         testID.clear();
         message.clear();
         source.clear();

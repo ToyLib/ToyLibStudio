@@ -50,6 +50,7 @@ struct Observation
     const Character& body;
     const Prefab* target;
     float elapsed;
+    float delay = 3.f;
 };
 
 using Condition = std::function<bool(const Observation&)>;
@@ -68,11 +69,18 @@ public:
 };
 
 enum class ActionResult { Started, Unavailable, Rejected };
+struct WalkOffset
+{
+    float x = 0, z = 0, speed = 2;
+};
 struct ActionRequest
 {
     std::string id;
     const InputState* input = nullptr;
     const Prefab* target = nullptr;
+    Vector3 home = Vector3::Zero;
+    float dt = 0;
+    WalkOffset offset{};
 };
 using ActionHandler = std::function<bool(Character&, const ActionRequest&)>;
 
@@ -83,6 +91,7 @@ struct ActionSpec
     bool playerOnly = false;
     bool requiresInput = false;
     std::string service{};
+    bool walkOffset = false;
 };
 
 class ActionController
@@ -101,13 +110,15 @@ struct BehaviorContext
     float elapsed = 0;
     std::vector<std::string> allowed;
     character::BehaviorArgs parameters;
+    Vector3 home = Vector3::Zero;
+    float dt = 0;
     float Elapsed() const { return elapsed; }
     float Param(const std::string& key) const { return parameters.at(key); }
-    ActionResult Request(const std::string& id, const InputState* input = nullptr) const
+    ActionResult Request(const std::string& id, const InputState* input = nullptr, WalkOffset offset = {}) const
     {
         const char* reason = "undeclared Action";
         auto result = std::ranges::find(allowed, id) == allowed.end() ? ActionResult::Unavailable :
-                      controller.Request(body, {id, input, target.Resolve()}, reason);
+                      controller.Request(body, {id, input, target.Resolve(), home, dt, offset}, reason);
         if (onResult) onResult(id, result, reason);
         return result;
     }

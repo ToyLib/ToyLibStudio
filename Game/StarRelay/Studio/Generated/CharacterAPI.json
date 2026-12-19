@@ -6,7 +6,8 @@
       "playerOnly": true,
       "provider": "StarRelay",
       "requiresInput": false,
-      "service": "StarRelay.Pulse"
+      "service": "StarRelay.Pulse",
+      "walkOffset": false
     },
     {
       "description": "対象の方向を向く",
@@ -14,7 +15,8 @@
       "playerOnly": false,
       "provider": "ToyKit",
       "requiresInput": false,
-      "service": ""
+      "service": "",
+      "walkOffset": false
     },
     {
       "description": "待機モーションを再生する",
@@ -22,7 +24,8 @@
       "playerOnly": false,
       "provider": "ToyKit",
       "requiresInput": false,
-      "service": ""
+      "service": "",
+      "walkOffset": false
     },
     {
       "description": "ジャンプする",
@@ -30,7 +33,8 @@
       "playerOnly": true,
       "provider": "ToyKit",
       "requiresInput": false,
-      "service": ""
+      "service": "",
+      "walkOffset": false
     },
     {
       "description": "入力で移動する",
@@ -38,7 +42,17 @@
       "playerOnly": true,
       "provider": "ToyKit",
       "requiresInput": true,
-      "service": ""
+      "service": "",
+      "walkOffset": false
+    },
+    {
+      "description": "配置位置からの相対座標へ歩く (Tick)",
+      "id": "ToyKit.WalkToOffset",
+      "playerOnly": false,
+      "provider": "ToyKit",
+      "requiresInput": false,
+      "service": "",
+      "walkOffset": true
     }
   ],
   "behaviors": [
@@ -62,7 +76,9 @@
       ]
     },
     {
-      "defaults": {},
+      "defaults": {
+        "delay": 3.0
+      },
       "id": "ToyKit.Idle",
       "requiredActions": [
         "ToyKit.Idle"
@@ -71,7 +87,8 @@
   ],
   "conditions": [
     "StarRelay.InDeliveryRange",
-    "StarRelay.LeftDeliveryRange"
+    "StarRelay.LeftDeliveryRange",
+    "ToyKit.AfterDelay"
   ],
   "game": "StarRelay",
   "hooks": [

@@ -2,7 +2,11 @@
 
 [ロードマップ](behavior-roadmap.md) ｜ [共通 Behavior](behavior-13-5.md)
 
-## 13.6　Studio 内で振る舞いを作って試す
+## 13.6　Studio 内で振る舞いを作って試す（実装済み）
+
+[巡回例と操作手順](designers/character.md) ｜ [巡回用のグラフ](../../Game/StarRelay/Studio/StateGraphs/ReceptionistPatrol.json) ｜ [制作・再読込テスト](../../tests/Smoke/DesignerRuntime.cpp)
+
+巡回例では Master に ToyKit.WalkToOffset を装備し、初期割り当ては Receptionist を維持した。歩行は Tick ごとにそのフレーム分の移動を要求する。13.7 の継続型 Action とは寿命が異なる。
 
 StarRelay の Master を題材にする。既定の Receptionist はそのまま残し、別のグラフを選択すれば巡回を試せるようにする。ゲーム固有の距離条件は既存登録を使う。新しい C++ は時間判定と移動など他のキャラクターにも使える機能に限定する。
 

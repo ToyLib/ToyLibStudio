@@ -21,6 +21,37 @@ void CheckDesignerRuntime(toy::Application& app)
     const auto toby = index.characters.at("Toby");
     const auto d = index.definitions.at("Receptionist");
     {
+        auto npc = master;
+        npc.stateGraph = "ReceptionistPatrol";
+        const auto& patrol = index.definitions.at(npc.stateGraph);
+        index.Validate(game, npc, patrol);
+        RuntimePreview view(app, game, npc, patrol, toby, Vector3(10,0,0));
+        const auto& machine = view.Machine();
+        auto advance = [&](int steps) { while (steps--) view.Update(.125f); };
+        for (int round = 0; round < 2; ++round)
+        {
+            advance(round == 0 ? 24 : 23);
+            CHECK(machine.Current() == "Waiting");
+            advance(10);
+            CHECK(machine.Current() == "Patrol" && view.Body().GetPosition().x > 1.9f);
+            CHECK(!view.Console().empty() && view.Console().back() == "Patrol started");
+            advance(23);
+            CHECK(machine.Current() == "Waiting" && std::abs(view.Body().GetPosition().x) < .06f);
+        }
+        advance(24);
+        CHECK(machine.Current() == "Patrol");
+        view.MoveTarget(Vector3(1,0,0));
+        advance(1);
+        CHECK(machine.Current() == "Greeting");
+        view.MoveTarget(Vector3(10,0,0));
+        advance(1);
+        CHECK(machine.Current() == "Waiting");
+        advance(23);
+        view.MoveTarget(Vector3(1,0,0));
+        advance(1);
+        CHECK(machine.Current() == "Greeting");
+    }
+    {
         RuntimePreview debug(app, game, master, d, toby, Vector3(2,0,0));
         debug.SetAgent(false);
         debug.Update(.01f);
@@ -40,6 +71,27 @@ void CheckDesignerRuntime(toy::Application& app)
     }
     const auto assets = game.game / "Assets";
     const std::string file = "Scripts/Welcome.lua";
+    {
+        // Recreate the sample with the same creation/save operations as the editor.
+        auto npc = master;
+        const auto root = game.game / "Assets";
+        CreateLuaBehavior(game, "Route", {"ToyKit.WalkToOffset"},
+                          {{"delay",4},{"distance",2},{"speed",2}});
+        const auto original = ReadScript(root, "Scripts/Route.lua");
+        SaveScript(root, "Scripts/Route.lua", ReadScript(root, "Scripts/Patrol.lua"), &original);
+        auto graph = d;
+        graph.id = npc.stateGraph = "RouteTest";
+        graph.states.push_back({"Patrol","StarRelay.Route",{},{}, "Lua"});
+        CHECK(ConnectStates(graph, "Patrol", "Greeting", "StarRelay.InDeliveryRange"));
+        CHECK(ConnectStates(graph, "Waiting", "Patrol", "ToyKit.AfterDelay"));
+        CHECK(ConnectStates(graph, "Patrol", "Waiting", "ToyKit.AfterDelay"));
+        index.Validate(game, npc, graph);
+        index.Save(game, graph, false);
+        CHECK(rt::DefinitionJson(index.definitions.at(graph.id)) == rt::DefinitionJson(graph));
+        RuntimePreview view(app, game, npc, index.definitions.at(graph.id), toby, Vector3(10,0,0));
+        for (int i = 0; i < 28; ++i) view.Update(.125f);
+        CHECK(view.Machine().Current() == "Patrol" && view.Body().GetPosition().x > .9f);
+    }
     auto linked = d;
     linked.transitions.clear();
     CHECK(ConnectStates(linked, "Waiting", "Greeting", d.transitions.front().condition));

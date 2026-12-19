@@ -35,10 +35,22 @@ class LuaStateBehavior final : public Behavior
     {
         auto& self = Get(L);
         const char* id = luaL_checkstring(L, 2);
-        auto in = lua_isnoneornil(L, 3) ? nullptr : Get(L, 3, InputType).input;
+        const InputState* in = nullptr;
+        WalkOffset offset;
+        if (lua_istable(L, 3))
+        {
+            auto field = [&](const char* key, float fallback) {
+                lua_getfield(L, 3, key);
+                float value = float(luaL_optnumber(L, -1, fallback));
+                lua_pop(L, 1);
+                return value;
+            };
+            offset = {field("x", 0), field("z", 0), field("speed", 2)};
+        }
+        else if (!lua_isnoneornil(L, 3)) in = Get(L, 3, InputType).input;
         ActionResult result{};
         bool failed = false;
-        try { result = self.context->Request(id, in); }
+        try { result = self.context->Request(id, in, offset); }
         catch (const std::exception&) { failed = true; }
         if (failed) return luaL_error(L, "Action failed");
         lua_pushstring(L, result == ActionResult::Started ? "Started" :

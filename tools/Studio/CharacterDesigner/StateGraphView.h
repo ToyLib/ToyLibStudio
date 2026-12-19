@@ -48,7 +48,7 @@ inline int DrawGraph(const rt::StateGraph& graph, const std::string& current,
         const bool active = previous == link.from && current == link.to && reason == link.condition;
         auto color = active ? accent : IM_COL32(122,148,180,255);
         const ImVec2 path[]{{edge,y},{rail,y},{rail,end},{edge,end}};
-        draw->AddPolyline(path, 4, color, 0, active ? 3.f : 1.5f);
+        draw->AddPolyline(path, 4, color, active ? 3.f : 1.5f);
         draw->AddTriangleFilled({edge,end},{edge+sign*7,end-4},{edge+sign*7,end+4},color);
         draw->AddText({rail + (sign > 0 ? 1 : -9),y-line},color,std::to_string(number).c_str());
     }

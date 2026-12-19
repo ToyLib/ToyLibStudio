@@ -26,6 +26,24 @@ States の **Implementation** で実装を選ぶ。Toby の Field は C++、Mast
 
 [生成ファイルと更新手順](../../../Game/StarRelay/README.md)も参照。未リンク時はゲームの C++ 実装を実行できない。ゲーム固有のサービスを使う Action は本編で確認する。
 
+### Master で巡回を試す（Phase 13.6）
+
+1. StarRelay の Master を選び、Parameters の **State Graph** を ReceptionistPatrol に変更する。既定の Receptionist に戻すには試行後に選び直す。キャラクターを保存しなければ本編の割り当ては変わらない。
+2. **Behavior Designer → States** でノードをクリックする。Patrol の distance は X 方向の移動距離、speed は毎秒の速さ、delay は滞在秒数。Graph view を外すと一覧表示になる。
+3. **Test draft** で標的を遠くに置く。Waiting で 3 秒待ち、Patrol で 4 秒間往復する。標的が水平距離 3.5 以内に入れば Greeting に切り替わり、4 を超えると Waiting に戻る。Live State Graph で現在地と直前の経路を確認する。
+4. **Auto Agent** を外すと自動判定だけが止まる。Manual Transition の **Queue transition** で一度だけ要求し、Pause と Step で追跡する。Push と Pop の復帰先は Stack に表示される。**Pin state** は現在と違う状態を選ぶと次の更新で Reset し、復帰先を破棄する。Off に戻すまで自動・手動遷移を止める。入力と Tick は続く。
+5. **Lua Inspector** で現在の Lua の self の数値、文字列、真偽値と、このプレビューの print 履歴（最大 200 件）を確認する。Recent actions には拒否理由も表示される。
+
+### グラフを自分で作る
+
+Receptionist を複製する。States の State ID に Patrol を入力して Add state、Behavior に StarRelay.Patrol を選択する。始点を選び **Connect from selected**、終点をクリックして Condition を選び **Connect** を押す。新しい接続は Change で追加される。Transitions で Push、Pop、Reset、全状態に適用する * や優先順を設定できる。
+
+- Patrol → Greeting に StarRelay.InDeliveryRange を設定する。
+- Waiting → Patrol と Patrol → Waiting に ToyKit.AfterDelay を設定する。delay が未指定なら 3 秒。どちらの状態でも接近条件を時間条件より上に置く。
+- 新しく Lua を作る場合は Required Actions に ToyKit.WalkToOffset を選び、Parameter defaults で delay、distance、speed をそれぞれ 4、2、2 に設定する。[巡回スクリプト](../../../Game/StarRelay/Assets/Scripts/Patrol.lua)を参考にする。歩行は Tick で要求し、配置位置からの相対座標 x と z、速さ speed を渡す。障害物で停止しても時間条件は進む。
+
+Lua タブで `ctx:request("` と入力すると候補が表示される。選択すると入力や歩行の引数も挿入する。Insert hook は末尾でテーブルを返す標準の雛形に未定義のコールバックを追加する。Unknown Action と Go to error で該当行へ移動する。動的に生成する ID は実行時に確認する。
+
 ## 既存のキャラクターを編集する
 
 1. パネル上部の **編集中** の一覧で ID と表示名を見てキャラクターを選ぶ。一覧には `Studio/Characters` 以下の `.json` が並ぶ。外部で追加したファイルは **Refresh** で一覧を更新して選ぶ。未保存の変更があれば切り替え前に確認が出る。

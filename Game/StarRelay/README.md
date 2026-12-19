@@ -23,6 +23,10 @@ cd build/relay-clean
 - [Master](Studio/Characters/Master.json) は [Receptionist](Studio/StateGraphs/Receptionist.json) を参照する。Waiting と Greeting の切り替えはこのファイルにある。
 - `actions` は使用可能な動作の ID 一覧。各状態の Behavior が必要とする動作が一つでも足りなければ生成時にエラーになる。配置には従来と同じキャラクター ID を使う。
 
+## 巡回の制作例
+
+Master の State Graph を [ReceptionistPatrol](Studio/StateGraphs/ReceptionistPatrol.json) に切り替えると、[Patrol.lua](Assets/Scripts/Patrol.lua) で往復と出迎えを試せる。既定は Receptionist のまま。手順は [Character Designer](../../doc/toykit/designers/character.md) を参照。
+
 ## Action と Lua
 
 [API 一覧](Studio/Generated/CharacterAPI.json) と [LuaLS 型定義](Studio/Generated/BehaviorAPI.lua) は登録コードから生成する。Designer 構成の通常ビルドはビルド先のコピーを更新する。登録を変更したらリポジトリ直下で次を実行して共有用ファイルも更新する。
