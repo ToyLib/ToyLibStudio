@@ -19,6 +19,13 @@ int main()
         CHECK(CharacterJson(ParseCharacter(legacy)) == CharacterJson(data));
         CHECK(CharacterJson(copy).find("\"actions\"") == std::string::npos);
     }
+    CharacterRegistry::Link("WithoutModules", [] {});
+    CHECK(!CharacterRegistry::TryCatalog("WithoutModules"));
+    try { CharacterRegistry::Catalog("WithoutModules"); CHECK(false); }
+    catch (const std::invalid_argument&) {}
+    try { CharacterRegistry::TryCatalog("Unlinked"); CHECK(false); }
+    catch (const std::invalid_argument&) {}
+
     struct Skills : toy::kit::CharacterModule
     {
         void RegisterActions() override { Action({"Probe.Go", "go", [](auto&, const auto&) { return true; }}); }

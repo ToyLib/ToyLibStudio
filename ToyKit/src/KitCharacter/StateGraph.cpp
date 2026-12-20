@@ -585,8 +585,16 @@ void WriteDefinition(const std::filesystem::path& dir, const StateGraph& d, bool
 namespace toy::kit::runtime {
 CharacterRegistry CharacterRegistry::Catalog(const std::string& game)
 {
+    auto catalog = TryCatalog(game);
+    if (!catalog) throw std::invalid_argument("No character modules: " + game);
+    return std::move(*catalog);
+}
+
+std::optional<CharacterRegistry> CharacterRegistry::TryCatalog(const std::string& game)
+{
+    if (!Projects().contains(game)) throw std::invalid_argument("Unknown game: " + game);
     CharacterRegistry catalog;
-    if (!InstallModules(game, catalog)) throw std::invalid_argument("Unknown game: " + game);
+    if (!InstallModules(game, catalog)) return std::nullopt;
     character::CharacterData player;
     player.role = character::CharacterRole::Player;
     catalog.Standard(player);

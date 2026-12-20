@@ -320,6 +320,8 @@ struct CharacterRegistry
     LuaLog* console = nullptr;
     bool offline = false;
     std::string catalogStatus;
+    // 登録入口はあるが CharacterModule がない作品だけを自動生成から除外する。
+    static std::optional<CharacterRegistry> TryCatalog(const std::string& game);
     static CharacterRegistry Catalog(const std::string& game);
     std::string Metadata(const std::string& game) const;
     std::string LuaAnnotations() const;
