@@ -213,3 +213,15 @@ ctest --test-dir build/release -R StandaloneResources --output-on-failure
 ~~~
 
 StandaloneResources は画面なしで素材の選定、再出力、既存フォルダの保護を検証する。StandaloneSmoke は実ウィンドウを使用し、両ゲームを再出力して一時ディレクトリに複製する。専用実行ファイルを --smoke で起動して終了を確認し、同じ素材で StarRelaySmoke と GameplaySmoke を実行する。macOS では sandbox-exec でリポジトリの読み取りを禁止し、専用実行ファイルでは /opt/homebrew の読み取りも禁止する。
+
+## Phase 16.3　Inspector・Graph・Code の切り替え
+
+Behavior Designer のウィンドウは一つのまま、作業内容に応じて中央の表示を切り替える。起動時は Inspector。保存対象はすべてのモードで同じ StateGraph と使用中の Lua 下書き。表示モードやスクロール位置をゲームデータに保存しない。
+
+| 段階 | 表示と操作 | 確認すること |
+|---|---|---|
+| 16.3.1 | 共通のモード切替と Save、Reload、Play。Inspector は左に States、右に State parameters、Behavior、Transitions。Graph はノードと選択状態の遷移編集に領域を使う | 状態選択と下書きを共有し、Graph から離れたら接続途中の操作だけを取り消す。狭い幅では上下に並べる |
+| 16.3.2 | 編集可能な Lua で Code を選ぶか、Inspector の拡大ボタンで集中編集。状態・ファイル名と構文診断、行と列を表示。API Reference とステートの値は必要なときだけ右に表示 | 同一スクリプトの拡大・復帰で入力位置、スクロールと Undo を保持。Back / Esc で Inspector へ戻る。ポップアップ操作を優先し、Esc で本文を巻き戻さない |
+| 16.3.3 | 操作説明と回帰テストを更新 | 状態選択、接続、Lua 下書きと履歴、エラー表示、保存・再読込、プレビューを検証する |
+
+C++ と配布プリセットは Code の対象外。標準 Lua は Inspector の読み取り専用表示か Convert to Lua を使う。Code からも同じ Play を開始でき、Stop 後は元の編集画面を使う。別スクリプトを開く場合と明示的な Reload では編集履歴を初期化する。
