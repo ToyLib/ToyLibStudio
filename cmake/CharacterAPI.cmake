@@ -25,7 +25,10 @@ function(configure_character_api games launcher game_dir)
         if(EXISTS "${game_dir}/${game}/KitGear")
             set(catalog "Game/${game}/KitGear/Generated")
         else()
-            set(catalog "tools/Generated/${game}")
+            set(catalog "Game/${game}/Generated")
+            add_custom_command(TARGET GenerateCharacterAPI POST_BUILD
+                COMMAND CharacterAPI "${game}" "${game_dir}/${game}/Generated" --write-if-present
+                VERBATIM)
         endif()
         set(output "$<TARGET_FILE_DIR:${launcher}>/${catalog}")
         add_custom_command(TARGET GenerateCharacterAPI POST_BUILD

@@ -11,8 +11,8 @@
 #include "KitStudio/StudioSettings.h"
 #include "KitCharacter/CharacterCatalog.h"
 #include "CharacterDesigner/Project.h"
-#include "StudioConfig/Projects.h"
-#include "StudioConfig/StandardAssets.h"
+#include "GearConfig/Projects.h"
+#include "GearConfig/StandardAssets.h"
 #include "KitScene/IScene.h"
 #include "KitCore/GameApplication.h"
 #include "FlowDesigner/SceneFolders.h"
@@ -150,10 +150,10 @@ void StudioProjectInitialization()
     fs::remove_all(root);
 }
 
-void StudioConfigSaving()
+void GearConfigSaving()
 {
     namespace fs = std::filesystem;
-    const auto game = fs::temp_directory_path() / ("StudioConfig_" + std::to_string(SDL_GetTicksNS()));
+    const auto game = fs::temp_directory_path() / ("GearConfig_" + std::to_string(SDL_GetTicksNS()));
     fs::create_directories(game / "KitGear");
     StudioSettings config(game);
     const auto file = game / "KitGear/Settings.json";
@@ -856,11 +856,11 @@ void StudioAssetPaths()
 }
 } // namespace
 
-void RunStudioConfigTests()
+void RunGearConfigTests()
 {
     AssetMounts();
     StudioProjectInitialization();
-    StudioConfigSaving();
+    GearConfigSaving();
     StandardAssets();
     StudioDirectorySettings();
     FlowSceneFolders();

@@ -26,7 +26,7 @@ ToyKit では、ゲーム制作者が主に Lua でゲームロジックを書�
 
 例えば Designer で Lua の行動をプレビューするとき、Gear が編集画面と再生操作を提供し、ToyKit が本編と同じ API で行動を実行する。GUI を使わずに書いた Lua も同じ経路で実行できるようにする。依存検査や素材の検証は画面なしで実行できる状態を保つ。
 
-この区分は今後の設計方針とする。既存の Designer 群は当面 `tools/Studio/` に置き、Phase 3〜5 では GearDebug と GearEditor の分離を優先する。
+この区分は今後の設計方針とする。Designer、Asset Browser、Gear Config は `ToyKitGear/Apps/` に置き、Studio のランチャーから起動する。
 
 ## ランチャーは ToyLib Studio が所有する
 
@@ -87,7 +87,7 @@ CMake と Xcode のターゲット名は機能別ディレクトリ名に揃え�
 | ToyKit の KitLauncher | `Studio/Launcher/` | ヘッダー、実装、起動設定、ウィンドウ管理 |
 | `Game/RegisterGame.cpp` | `Studio/RegisterGame.cpp` | 作品登録の入口 |
 
-- Gear は `ToyKitGear/include/` と `ToyKitGear/src/` の下に同名の機能別ディレクトリを置く。複数の責務を持つファイルはこの段階で分割しない。KitStudio、`tools/Studio/`、各ゲームの Entry は据え置く。
+- Gear は `ToyKitGear/include/` と `ToyKitGear/src/` の下に同名の機能別ディレクトリを置く。複数の責務を持つファイルはこの段階で分割しない。KitStudio と各ゲームの Entry は据え置く。
 - ファイル移動と必要な参照修正だけを独立した変更にする。テストの相対 include、CMake のソース収集・除外、Xcode のファイル参照・検索パスを更新する。移動後も各ソースを従来と同じターゲットで一度だけコンパイルする。
 - リンク関係、名前空間、API、動作は維持する。ToyKit から Gear への一時的な参照は Phase 3〜5 で解消する。
 
@@ -156,10 +156,10 @@ Gear フルは GearUI を共有する GearDebug と GearEditor の両方を指�
 
 #### 4.5　制作ツールからの起動を通常プレイから分ける
 
-- [Studio の起動処理](../../../Studio/Launcher/SceneSetup.h) は、Gear フル・開発者モード・KitGear 管理中の条件がそろった場合だけ未訪問シーンのフォルダを準備する。Studio Config の保存先を使い、既存ファイルを保持する。
+- [Studio の起動処理](../../../Studio/Launcher/SceneSetup.h) は、Gear フル・開発者モード・KitGear 管理中の条件がそろった場合だけ未訪問シーンのフォルダを準備する。Gear Config の保存先を使い、既存ファイルを保持する。
 - [AssetLaunch](../../../Studio/Launcher/AssetLaunch.h) は Studio が管理する。ゲーム宛ての編集要求はランチャーで消費し、Designer 宛ての選択は対象ツールに引き渡す。対象作品、論理パス、Layout.json の存在を確認し、編集可能な場合だけ開始シーンを指定する。
 - [GameApplication](../../../ToyKit/src/KitCore/GameApplication.cpp) はシーン登録後に起動側の指定を一度だけ受け取り、登録内容と GameFlow.json に従って開始先を決める。GearEditor は指定 ID が最初の Ready と一致した場合だけ Stage を開く。
-- LaunchModeTests・StudioConfigTests で通常起動、無効な要求、保存先、次回起動への持ち越しを検証する。OverlaySmoke は初回 Stage 表示と再読み込み後の非表示も確認する。
+- LaunchModeTests・GearConfigTests で通常起動、無効な要求、保存先、次回起動への持ち越しを検証する。OverlaySmoke は初回 Stage 表示と再読み込み後の非表示も確認する。
 
 #### Phase 4 の作品別動作確認
 

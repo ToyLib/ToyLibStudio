@@ -12,6 +12,8 @@
 | Windows | `cmake --build --preset windows-debug-run` | `.\build\Debug\GameApp.exe` |
 | macOS・Linux | `cmake --build build --target PrepareRun` | `./build/GameApp` |
 
+制作アプリは左ペインの **ToyKit Gear** から選びます。**Gear Config** を直接起動するには、上の起動コマンドに `--game GearConfig` を付けます。
+
 ## 起動するゲーム
 
 自作ゲームを起動画面に登録するには、`Game/<ID>/Entry.h` を作り、`game_entry::<ID>` 名前空間に起動クラスを指す `Application` と表示名の `DisplayName` を定義し、「ゲーム」一覧で選択してビルドします。フォルダ名の `<ID>` には C++ の識別子を使います。`GameApp --game <ID>` で登録したゲームを直接起動できます。ゲームごとの[仮想解像度](../reference/toylib/01-engine-core.md#ゲームごとの仮想解像度)も `Entry.h` で指定できます。
@@ -56,9 +58,9 @@ Vulkan 専用作品は **VK** だけを表示し、通常起動・直接起動�
 
 1. ToyGen なら `Sandbox/MyTrial/Entry.h` を作ります。ToyKit の雛形を使う場合は、リポジトリ直下で `cmake -DID=MyTrial -DSANDBOX=ON -P cmake/NewGame.cmake` を実行します。
 2. ランチャーの「ゲーム」一覧でオレンジ色の Sandbox 表示がある作品を選び、再ビルドします。選択は `Game/ActiveGames.txt` に共通の ID で保存されます。
-3. Git で共有したくなったら、作品フォルダごと `Game/MyTrial/` に移動して再ビルドします。選択状態は維持されます。`Game/`、`Sandbox/`、`tools/Studio/` を通して ID は一意にしてください。
+3. Git で共有したくなったら、作品フォルダごと `Game/MyTrial/` に移動して再ビルドします。選択状態は維持されます。`Game/`、`Sandbox/`、`ToyKitGear/Apps/` を通して ID は一意にしてください。
 
-ランチャーは `Entry.h` の場所を基に、ゲーム初期化前に作品の `Assets/` と `KitGear/` をマウントします。例えば `Sandbox/MyTrial/Assets/pin.wav` は `GetAssetManager()->GetSoundEffect(toy::Mount::Assets, "pin.wav")` で読み込みます。作品内のコードで `Sandbox/MyTrial/` や `Game/MyTrial/` を直接指定すると、移動したときに参照が切れます。Studio Config と各 Designer からも試作を開けます。
+ランチャーは `Entry.h` の場所を基に、ゲーム初期化前に作品の `Assets/` と `KitGear/` をマウントします。例えば `Sandbox/MyTrial/Assets/pin.wav` は `GetAssetManager()->GetSoundEffect(toy::Mount::Assets, "pin.wav")` で読み込みます。作品内のコードで `Sandbox/MyTrial/` や `Game/MyTrial/` を直接指定すると、移動したときに参照が切れます。Gear Config と各 Designer からも試作を開けます。
 
 ### 作品専用の Compute Shader をビルドする
 

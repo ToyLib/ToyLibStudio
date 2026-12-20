@@ -11,7 +11,7 @@
 | マウント名 | 読み込み先 |
 |---|---|
 | `toy::Mount::Assets` | 作品の `Assets/` |
-| `toy::Mount::KitGear` | 作品の `KitGear/`。Studio Config のフォルダ設定を反映 |
+| `toy::Mount::KitGear` | 作品の `KitGear/`。Gear Config のフォルダ設定を反映 |
 | `toy::Mount::ToyKit` | 共通の `ToyKit/Assets/` |
 
 ```cpp

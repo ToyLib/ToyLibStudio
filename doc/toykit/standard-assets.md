@@ -47,14 +47,14 @@ Character Designer で `ToyKit/Models/Hero/` からモデルを選ぶ。男女�
 
 ## 新規ゲームで使う
 
-1. Studio Config で対象ゲームを選ぶ。未導入の場合は KitGear を作成する。
+1. Gear Config で対象ゲームを選ぶ。未導入の場合は KitGear を作成する。
 2. **標準素材を複製** から Toby と Master のひな形を選ぶ。ゲームの Characters に v13 JSON が、StateGraphs に同名のグラフが作成される。どちらも最初は ToyKit.Idle で待機する。操作や移動は Behavior Designer で設定する。ひな形の Toby は Star Relay と同じ非戦闘用で、OniTaiji の戦闘用設定は独立している。
 3. Character Designer の一覧を更新して編集する。**New** から直接モデルを選ぶ場合も、ToyKit と Studio の両方が候補になる。フォントと足音も同様に選択できる。
 4. ゲームの F10 → Layout で地形を選び、保存して再読み込みする。Object Designer でも標準モデルと効果音を選べる。
 
 ## ゲーム専用に加工する
 
-共有素材をそのまま使う場合はコピー不要。編集する場合は Studio Config でフォルダー設定を保存し、**標準素材を複製** から対象を選ぶ。主人公はモデル・BIN・画像を一緒にコピーする。既存のファイルは上書きしない。
+共有素材をそのまま使う場合はコピー不要。編集する場合は Gear Config でフォルダー設定を保存し、**標準素材を複製** から対象を選ぶ。主人公はモデル・BIN・画像を一緒にコピーする。既存のファイルは上書きしない。
 フォントはゲームの `Assets/Font`、他の素材は Studio の各フォルダーに保存する。各エディタで使いたい箇所だけ複製先を選び直す。例えば足音は `ToyKit/SE/Walk.wav` から `KitGear/SE/Walk.wav` に変更する。
 
 ## 配布と由来
@@ -65,11 +65,11 @@ CMake のリソースコピーは標準セット全体を含む。以前のビ�
 
 ## Asset Browser
 
-ランチャーの **ToyKit Gear → Asset Browser** でゲームを選ぶと、そのゲームの `KitGear/` が開く。ゲームを追加するには Studio Config で KitGear を作成する。**Switch game** で別のゲームに切り替えられる。
+ランチャーの **ToyKit Gear → Asset Browser** でゲームを選ぶと、そのゲームの `KitGear/` が開く。ゲームを追加するには Gear Config で KitGear を作成する。**Switch game** で別のゲームに切り替えられる。
 
 - **Project** は編集可能。フォルダを選んで **New folder** または **Import** を使う。ファイルを選ぶと右側から複製、名前変更、削除、論理パスのコピーができる。フォルダの削除は空のときだけ行える。
 - **Kit** は `ToyKit/Assets/`、**Engine** は `ToyLib/Settings/` と `ToyLib/Shaders/` を表示する。どちらも読み取り専用。ファイルを選んで **Copy to Project** を押すと、直前の Project フォルダか指定したフォルダにコピーできる。
-- 検索と種類の絞り込みは選択中のフォルダ以下が対象。外部で編集したファイルは **Refresh** で読み直す。**Copy asset path** は Studio Config のフォルダ設定に対応する。
+- 検索と種類の絞り込みは選択中のフォルダ以下が対象。外部で編集したファイルは **Refresh** で読み直す。**Copy asset path** は Gear Config のフォルダ設定に対応する。
 - 画像、GLB / glTF、WAV / OGG はダブルクリックでプレビューする。モデルはドラッグで回転、ホイールで拡大縮小できる。
 - キャラクター、シナリオ、テレイン、オブジェクト、パーティクル、GameFlow の定義を開くと各 Designer に切り替わる。ゲームに登録済みのシーンは `Scenes/<ID>/Layout.json` からシーンエディタの Stage タブを開ける。
 

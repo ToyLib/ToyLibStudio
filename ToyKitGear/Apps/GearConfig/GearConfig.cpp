@@ -12,7 +12,7 @@ namespace studio {
 using toy::kit::GearPaths;
 using toy::kit::StudioSettings;
 
-struct StudioConfig::Workspace
+struct GearConfig::Workspace
 {
     toy::kit::gear::ImGuiSystem::PanelHandle panel;
     std::vector<fs::path> games = config::Projects();
@@ -24,7 +24,7 @@ struct StudioConfig::Workspace
     static constexpr ImVec4 accent{.4f, .9f, .75f, 1};
     static constexpr ImVec4 warning{1, .65f, .4f, 1};
 
-    explicit Workspace(StudioConfig& app)
+    explicit Workspace(GearConfig& app)
     {
         if (!games.empty())
         {
@@ -238,9 +238,9 @@ struct StudioConfig::Workspace
     {
         ImGui::SetNextWindowPos({0,0});
         ImGui::SetNextWindowSize(ImGui::GetIO().DisplaySize);
-        ImGui::Begin("Studio Config", nullptr, ImGuiWindowFlags_NoDecoration |
+        ImGui::Begin("Gear Config", nullptr, ImGuiWindowFlags_NoDecoration |
                      ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings);
-        ImGui::TextColored(accent, "ToyLib Studio   /   Studio Config");
+        ImGui::TextColored(accent, "ToyLib Studio   /   Gear Config");
         ImGui::Separator();
         ImGui::AlignTextToFramePadding();
         ImGui::TextUnformatted("ゲーム");
@@ -340,8 +340,8 @@ struct StudioConfig::Workspace
     }
 };
 
-StudioConfig::StudioConfig() = default;
-StudioConfig::~StudioConfig() = default;
-void StudioConfig::InitGame() { workspace = std::make_unique<Workspace>(*this); }
-void StudioConfig::ShutdownGame() { workspace.reset(); }
+GearConfig::GearConfig() = default;
+GearConfig::~GearConfig() = default;
+void GearConfig::InitGame() { workspace = std::make_unique<Workspace>(*this); }
+void GearConfig::ShutdownGame() { workspace.reset(); }
 } // namespace studio

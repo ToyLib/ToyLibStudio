@@ -66,15 +66,15 @@ LuaBehavior("StarRelay.Patrol")
 
 Courier と Welcome は C++ 実装の必要 Action と既定値を Lua と共有する。Patrol は Lua 専用で、必要な Action と既定値を登録時に指定する。実装の選択は状態ごとに行う。
 
-[API 一覧](../../tools/Generated/StarRelay/CharacterAPI.json) と [LuaLS 型定義](../../tools/Generated/StarRelay/BehaviorAPI.lua) は登録コードから生成する。Designer 構成の通常ビルドはビルド先のコピーを更新する。登録を変更したらリポジトリ直下で次を実行して共有用ファイルも更新する。
+[API 一覧](Generated/CharacterAPI.json) と [LuaLS 型定義](Generated/BehaviorAPI.lua) は登録コードから生成する。通常のランチャービルドでは GenerateCharacterAPI が作品内の Generated とビルド先を更新する。手動で再生成する場合はリポジトリ直下で次を実行する。
 
 ```sh
 cmake --build build/relay-clean --target CharacterAPI
-./build/relay-clean/CharacterAPI StarRelay tools/Generated/StarRelay --write
-ctest --test-dir build/relay-clean -R CharacterAPIIndex
+./build/relay-clean/CharacterAPI StarRelay Game/StarRelay/Generated --write
+ctest --test-dir build/relay-clean -R StarRelayAPIIndex
 ```
 
-外部エディタでは StarRelay をワークスペースとして開き、LuaLS が ../../tools/Generated/StarRelay を参照できるようにする。配布検査は API 一覧の割り当てからキャラクターごとの行動を追跡する。Magnet は RunScene が StarRelay.Pulse を提供しているときのみ発動する。
+外部エディタでは StarRelay をワークスペースとして開き、LuaLS が Generated を参照できるようにする。配布検査は API 一覧の割り当てからキャラクターごとの行動を追跡する。Magnet は RunScene が StarRelay.Pulse を提供しているときのみ発動する。
 
 ## C++ で配置を変える
 

@@ -6,7 +6,7 @@
 
 初めて使う人が Ninja を開き、Follow を選び、追従距離を調整して結果を試せるようにする。条件を自分で書きたくなった時点で、動いているプリセットからゲーム用 Lua を作れるようにする。NPC・Enemy・Companion・Player で同じ画面を使う。
 
-従来の [Behavior Designer](../../tools/Studio/CharacterDesigner/BehaviorDesigner.h) では States、Transitions、Lua のタブを往復していた。新しい画面では選択した State を編集の起点にする。
+従来の [Behavior Designer](../../ToyKitGear/Apps/CharacterDesigner/BehaviorDesigner.h) では States、Transitions、Lua のタブを往復していた。新しい画面では選択した State を編集の起点にする。
 
 ~~~text
 Ninja  /  Ninja.json                      [差分] [保存] [▶ 下書きを試す]

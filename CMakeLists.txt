@@ -13,7 +13,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(TOYLIB_PATH ToyLib)
 set(TOYKIT_PATH ToyKit)
 set(GAME_PATH   Game)
-set(TOOLS_PATH  tools/Studio)
+set(TOOLS_PATH  ToyKitGear/Apps)
 
 # ============================================================
 # Windows / vcpkg settings
@@ -791,7 +791,7 @@ if(TOY_BUILD_GAMEAPP)
     find_package(Python3 3.9 QUIET COMPONENTS Interpreter)
     if(Python3_Interpreter_FOUND)
         add_executable(LuaActionScan EXCLUDE_FROM_ALL tests/Studio/LuaActionScan.cpp)
-        target_include_directories(LuaActionScan PRIVATE "${CMAKE_SOURCE_DIR}/tools/Shared")
+        target_include_directories(LuaActionScan PRIVATE "${CMAKE_SOURCE_DIR}/ToyKitGear/Apps/CharacterDesigner")
         target_link_libraries(LuaActionScan PRIVATE ToyKit)
     endif()
 

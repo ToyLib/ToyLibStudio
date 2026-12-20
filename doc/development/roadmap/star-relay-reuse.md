@@ -83,7 +83,7 @@ Star Relay の磁石の再使用待ちと効果時間、被弾後の無敵時間
 
 ## 新規プロジェクトでの確認
 
-[StudioConfigTests の StandardAssets](../../../tests/Studio/StudioConfigTests.cpp) で空のプロジェクトに Toby、Master、Field 地形、Energy ゲージを追加し、保存・再読み込みと診断を確認した。データ作成に既存ゲームの C++ のコピーは不要だった。シーン ID、キャラクターの選択と座標、地形の選択、ゲージの ID・型・サイズをテストで指定した。ゲームの起動登録、プレイヤー生成の呼び出し、ゲージに反映する値とゲーム固有の検査は引き続きコードで設定する。
+[GearConfigTests の StandardAssets](../../../tests/Studio/GearConfigTests.cpp) で空のプロジェクトに Toby、Master、Field 地形、Energy ゲージを追加し、保存・再読み込みと診断を確認した。データ作成に既存ゲームの C++ のコピーは不要だった。シーン ID、キャラクターの選択と座標、地形の選択、ゲージの ID・型・サイズをテストで指定した。ゲームの起動登録、プレイヤー生成の呼び出し、ゲージに反映する値とゲーム固有の検査は引き続きコードで設定する。
 
 ## P13〜P21 の実装結果
 

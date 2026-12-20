@@ -1,6 +1,6 @@
 #pragma once
 
-// Generated from Game/*/Entry.h, Sandbox/*/Entry.h and tools/Studio/*/Entry.h.
+// Generated from Game/*/Entry.h, Sandbox/*/Entry.h and ToyKitGear/Apps/*/Entry.h.
 #include "Launcher/Launcher.h"
 #include "KitCore/GameApplication.h"
 @includes@

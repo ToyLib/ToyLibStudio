@@ -48,7 +48,7 @@ public:
         assets.Mount(Root, game / Root, GearPaths(game).mStudio.directories);
     }
 
-    // Studio Config による導入前はゲーム内の Studio ツールも無効。
+    // Gear Config による導入前はゲーム内の Studio ツールも無効。
     static bool IsManaged(const AssetManager& assets)
     {
         std::error_code ec;

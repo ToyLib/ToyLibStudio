@@ -1,5 +1,5 @@
 #include "Project.h"
-#include "../../Shared/LuaAssist.h"
+#include "LuaAssist.h"
 #include "KitScript/LuaEngine.h"
 #include "Utils/StringUtil.h"
 #include "Utils/JsonHelper.h"

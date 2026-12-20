@@ -34,11 +34,11 @@ GltfVertices で座標系指定を変えても同一インスタンスが返る�
 
 ### Phase 1 実施記録
 
-AssetMountTable へ分離し、既存の型名は別名として維持。区切り文字、重複スラッシュ、単独のドットを揃え、親参照は変換先の意味を保つため残す。設定変更時の再取得と同一設定の保持を含む Gltf・StudioConfig・Render が成功。
+AssetMountTable へ分離し、既存の型名は別名として維持。区切り文字、重複スラッシュ、単独のドットを揃え、親参照は変換先の意味を保つため残す。設定変更時の再取得と同一設定の保持を含む Gltf・GearConfig・Render が成功。
 
 ### Phase 2 実施記録
 
-5種類のキャッシュに同一の取得・消去規則を適用。Mesh の左右差、同一条件での再利用、フォントサイズ、画像の由来、ロード失敗後の再試行を含む Gltf・StudioConfig・Render が成功。
+5種類のキャッシュに同一の取得・消去規則を適用。Mesh の左右差、同一条件での再利用、フォントサイズ、画像の由来、ロード失敗後の再試行を含む Gltf・GearConfig・Render が成功。
 
 ### Phase 3 実施記録
 
@@ -48,7 +48,7 @@ BuiltinTextures に生成処理を移し、CollectUnused は Mesh、Texture の�
 
 [利用手順](../../reference/toylib/03-asset.md) を更新。F3 の Assets を展開中だけ、他の統計と同じ 0.25 秒間隔で単独所有数を走査する。検証用の OverlaySmoke と DebugMonitor のコピーでパネルを展開し、白画像を 2 回取得した後、GL と VK の表示用データが保持 1、単独所有 1、ヒット 1、ミス 1 になることを確認した。
 
-M4 Pro / macOS の Debug で CMake・Xcode の GL＋VK と VK 専用ビルドが成功。CMake の CTest は両構成とも 22/22。StudioConfigTests では GearPaths::Mount で同名モデルを持つ別作品に切り替え、保持中の旧モデルと別のインスタンスを取得。MaterialSmoke、OverlaySmoke、PointComputeSmoke、FirstLightSmoke の 3 経路と UploadSmoke の VK 2 構成の計 14 実行が成功。Vulkan 同期検証のエラー、終了時の回収残件ともになし。MaterialBlend は不透明・透明の両背景で GL と VK の全画素一致。Windows・Linux と Release は今回の実機検証対象外。
+M4 Pro / macOS の Debug で CMake・Xcode の GL＋VK と VK 専用ビルドが成功。CMake の CTest は両構成とも 22/22。GearConfigTests では GearPaths::Mount で同名モデルを持つ別作品に切り替え、保持中の旧モデルと別のインスタンスを取得。MaterialSmoke、OverlaySmoke、PointComputeSmoke、FirstLightSmoke の 3 経路と UploadSmoke の VK 2 構成の計 14 実行が成功。Vulkan 同期検証のエラー、終了時の回収残件ともになし。MaterialBlend は不透明・透明の両背景で GL と VK の全画素一致。Windows・Linux と Release は今回の実機検証対象外。
 
 ## Phase 4 完了後の計画
 

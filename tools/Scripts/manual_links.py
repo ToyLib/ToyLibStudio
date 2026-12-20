@@ -57,7 +57,7 @@ def check(page):
 
 pages = [ROOT / "README.md", ROOT / "ToyGen/README.md",
          *sorted((ROOT / "doc").rglob("*.md")),
-         *sorted((ROOT / "tools/Studio").glob("*/README.md"))]
+         *sorted((ROOT / "ToyKitGear/Apps").glob("*/README.md"))]
 errors = [error for page in pages for error in check(page)]
 if errors:
     raise SystemExit("\n".join(errors))

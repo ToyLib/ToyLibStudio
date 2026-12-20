@@ -868,7 +868,7 @@ struct Application::Workspace
             }
             if (games.empty())
             {
-                ImGui::TextWrapped("Create a KitGear folder with Studio Config first.");
+                ImGui::TextWrapped("Create a KitGear folder with Gear Config first.");
             }
             if (ImGui::Button("Refresh"))
             {

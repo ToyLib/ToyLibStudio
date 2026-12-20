@@ -278,7 +278,7 @@ Character Designer 内で Behavior Designer に切り替える。ゲーム選択
 
 | 順番 | 画面・機能 | 完了条件 |
 |---|---|---|
-| 13.0 共通プロジェクト | [Project.cpp](../../tools/Studio/CharacterDesigner/Project.cpp) の読み書きと検証を UI から分離。ゲーム単位で ID と参照元を索引化 | ファイル欠落、重複 ID、必要な能力の不足をキャラクター・状態・対象 ID 付きで表示。本編と同じ判定を使う |
+| 13.0 共通プロジェクト | [Project.cpp](../../ToyKitGear/Apps/CharacterDesigner/Project.cpp) の読み書きと検証を UI から分離。ゲーム単位で ID と参照元を索引化 | ファイル欠落、重複 ID、必要な能力の不足をキャラクター・状態・対象 ID 付きで表示。本編と同じ判定を使う |
 | 13.1 Character Designer | 外見、身体、モーション、Status、Sensor、Action の設定と行動定義の選択に集中。単体動作の試行、行動編集へ移動するボタンを用意 | Master を複製して同じ行動を割り当てても、元の個体や共有定義を書き換えない |
 | 13.2 Behavior Designer | StatePanel、LuaEditor、API Reference を移す。状態一覧、Agent の遷移表、選択中の C++ 引数または Lua ソースを表示 | Master から開き、共有先を確認して編集または複製できる。テスト用キャラクターの選択は定義に保存しない |
 | 13.3 統合プレビュー | BehaviorTest と PlayerTest の共通実行部分を抽出。入力・標的・イベントを再現し、遷移理由、復帰先、Action の採否を表示 | 往復時に未保存編集を保持。Master の注視時間を変更し、保存・再起動・本編で確認。壊れた Lua の復旧、Pause、Step、ゲーム切替を画面と自動テストで検証 |

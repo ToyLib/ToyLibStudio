@@ -47,7 +47,7 @@ inline std::vector<fs::path> ProjectFolders(const fs::path& root)
     return folders;
 }
 
-// 全 Designer は KitGear 管理中のゲームだけを列挙する。導入操作は Studio Config が担当。
+// 全 Designer は KitGear 管理中のゲームだけを列挙する。導入操作は Gear Config が担当。
 inline std::vector<fs::path> FindGames(const fs::path& root = {})
 {
     std::vector<fs::path> games;

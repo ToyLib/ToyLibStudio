@@ -3,13 +3,13 @@
 
 namespace studio {
 // Studio で利用するプロジェクトの設定を読み込み、編集結果を保存する。
-class StudioConfig final : public toy::Application
+class GearConfig final : public toy::Application
 {
 public:
-    StudioConfig();
-    ~StudioConfig() override;
+    GearConfig();
+    ~GearConfig() override;
 private:
-    const char* GetGameWindowTitle() const override { return "ToyLib Studio Config"; }
+    const char* GetGameWindowTitle() const override { return "ToyKit Gear Config"; }
     void InitGame() override;
     void UpdateGame(float) override {}
     void ShutdownGame() override;
@@ -18,8 +18,8 @@ private:
 };
 }
 
-namespace game_entry::StudioConfig {
-using Application = studio::StudioConfig;
+namespace game_entry::GearConfig {
+using Application = studio::GearConfig;
 inline constexpr int ListPriority = 60;
-inline constexpr char DisplayName[] = "Studio Config";
+inline constexpr char DisplayName[] = "Gear Config";
 }

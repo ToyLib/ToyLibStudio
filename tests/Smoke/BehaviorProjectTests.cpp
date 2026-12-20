@@ -3,7 +3,7 @@
 #include "TestSupport.h"
 #include "KitCharacter/StateMachinePresets.h"
 #include "CharacterDesigner/Project.h"
-#include "../../tools/Shared/LuaAssist.h"
+#include "../../ToyKitGear/Apps/CharacterDesigner/LuaAssist.h"
 #include <chrono>
 #include <fstream>
 using namespace character_designer;

@@ -2,7 +2,7 @@
 #include "../../ToyKitGear/src/GearEditor/Layout/LayoutRotation.h"
 #include "KitStudio/TerrainAsset.h"
 #include "../../ToyKitGear/src/GearEditor/Layout/TerrainEditor.h"
-#include "../../tools/Studio/TerrainDesigner/TerrainPick.h"
+#include "../../ToyKitGear/Apps/TerrainDesigner/TerrainPick.h"
 #include "Asset/Geometry/Mesh.h"
 #include "Asset/Geometry/VertexArray.h"
 #include "Asset/Geometry/Polygon.h"

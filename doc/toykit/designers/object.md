@@ -16,7 +16,7 @@
 
 ## 画像から Billboard を作る
 
-1. **New → Texture** でゲームの `KitGear/Textures` または標準の `ToyKit/Textures` から画像を選びます。例えば `ToyKit/Textures/Field/tree.png` はコピーせずに全ゲームから参照できます。ゲーム用に編集したいときは Studio Config から複製できます。
+1. **New → Texture** でゲームの `KitGear/Textures` または標準の `ToyKit/Textures` から画像を選びます。例えば `ToyKit/Textures/Field/tree.png` はコピーせずに全ゲームから参照できます。ゲーム用に編集したいときは Gear Config から複製できます。
 2. 読み込みと同時にプレビューが開きます。既定は下中央（BottomCenter）を原点に、1 ピクセルを 0.01 ワールド単位で表示します。**Frame image** で表示範囲を合わせ直せます。
 3. **Facing** で向き、**Pivot** で基準点、**Shading** で照明、**Fog** と **Alpha mask** で霧と切り抜きを設定します。**Image offset** は画像と判定箱を一緒に動かします。箱はカメラと一緒には回転しません。初期の奥行きは画像の幅と同じです。木の幹などは **Box scale** で細くしてください。
 4. ID を確認して **Save** します。保存先はゲーム側の `KitGear/Objects/<ID>.json` です。OniTaiji の [Object/Tree](../../../Game/OniTaiji/KitGear/Objects/Tree.json) は従来の配置と当たり判定に合わせて Center を使っています。

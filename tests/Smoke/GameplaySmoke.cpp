@@ -25,9 +25,9 @@
 #include "Render/RenderBackendState.h"
 #include "../../ToyLib/src/Render/FrameQueueBuilder.h"
 #include "../../ToyKitGear/src/GearEditor/Layout/StagePanel.h"
-#include "../../tools/Studio/CharacterDesigner/RuntimePreview.h"
-#include "../../tools/Studio/CharacterDesigner/BehaviorDesigner.h"
-#include "../../tools/Studio/CharacterDesigner/AppearancePanel.h"
+#include "../../ToyKitGear/Apps/CharacterDesigner/RuntimePreview.h"
+#include "../../ToyKitGear/Apps/CharacterDesigner/BehaviorDesigner.h"
+#include "../../ToyKitGear/Apps/CharacterDesigner/AppearancePanel.h"
 #include <imgui.h>
 #include "../../Game/OniTaiji/src/FieldSceneBase.h"
 #include <iostream>

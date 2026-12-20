@@ -31,7 +31,7 @@ def inventory(root, game, scanner=None):
     base = root / "Game" / game
     studio = base / "KitGear"
     kit = root / "ToyKit/Assets/Behaviors"
-    catalog = (studio / "Generated" if studio.is_dir() else root / "tools/Generated" / game) / "CharacterAPI.json"
+    catalog = (studio if studio.is_dir() else base) / "Generated/CharacterAPI.json"
     api = read(catalog)
     if api["game"] != game or api["version"] != 1:
         raise ValueError(f"Wrong CharacterAPI for {game}")

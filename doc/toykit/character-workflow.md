@@ -20,9 +20,9 @@
 
 まず `Game/Meadow/` を作り、第 3・4 節の完成コードを順に `Entry.h` へ保存します。まだ起動せず、この節で素材の保存先を作ります。
 
-Designer はゲーム直下の `KitGear/` を検出します。ゲーム中にもその定義を使う場合は、[Entry.h の ProjectMount](../setup/launcher.md#作品ごとの開発機能) を `GameApplication` の第3引数に指定します。導入前は各 Designer のゲーム一覧に表示されず、開発者モードでも F9・F10 のシーンツールは開きません。**Studio Config** のみ、未導入ゲームを選んで管理を開始できます。ゲームを選ぶだけではフォルダーは作成されません。
+Designer はゲーム直下の `KitGear/` を検出します。ゲーム中にもその定義を使う場合は、[Entry.h の ProjectMount](../setup/launcher.md#作品ごとの開発機能) を `GameApplication` の第3引数に指定します。導入前は各 Designer のゲーム一覧に表示されず、開発者モードでも F9・F10 のシーンツールは開きません。**Gear Config** のみ、未導入ゲームを選んで管理を開始できます。ゲームを選ぶだけではフォルダーは作成されません。
 
-[環境構築](../setup/README.md) を済ませ、**ToyLib Game Launcher → ToyKit Gear → Studio Config** で未導入の **Meadow** を選びます。**KitGear 管理を開始…** で作成先を確認して **作成** を押すと、`Game/Meadow/KitGear/` に標準フォルダーと `Settings.json` ができます。ビルド先から起動するとコピー側に作成されるため、開発中はリポジトリ直下で起動してください。ランチャーで **ToyKit Gear → Character Designer** を開き、**Meadow** を選びます。候補が 1 件なら自動で開きます。空の KitGear でも選択でき、初回に以下の 11 フォルダが作成されます。
+[環境構築](../setup/README.md) を済ませ、**ToyLib Game Launcher → ToyKit Gear → Gear Config** で未導入の **Meadow** を選びます。**KitGear 管理を開始…** で作成先を確認して **作成** を押すと、`Game/Meadow/KitGear/` に標準フォルダーと `Settings.json` ができます。ビルド先から起動するとコピー側に作成されるため、開発中はリポジトリ直下で起動してください。ランチャーで **ToyKit Gear → Character Designer** を開き、**Meadow** を選びます。候補が 1 件なら自動で開きます。空の KitGear でも選択でき、初回に以下の 11 フォルダが作成されます。
 
 | KitGear 以下 | 置くもの | 使う場所 |
 |---|---|---|
@@ -44,7 +44,7 @@ Designer はゲーム直下の `KitGear/` を検出します。ゲーム中に�
 
 ### ゲームごとに保存先を変える場合
 
-**ToyLib Game Launcher → ToyKit Gear → Studio Config** でゲームを選択します。各行に保存先を入力し、**保存** を押します。既存ファイルを更新する場合は同じ場所にバックアップを残します。**標準に戻す** はその行だけ、**すべて標準に戻す** は全項目の変更を取り消す操作です。標準構成への変更も保存するまで反映されません。
+**ToyLib Game Launcher → ToyKit Gear → Gear Config** でゲームを選択します。各行に保存先を入力し、**保存** を押します。既存ファイルを更新する場合は同じ場所にバックアップを残します。**標準に戻す** はその行だけ、**すべて標準に戻す** は全項目の変更を取り消す操作です。標準構成への変更も保存するまで反映されません。
 
 `Game/Meadow/KitGear/Settings.json` は任意です。変更するフォルダーだけを `KitGear/` からの相対パスで指定します。
 

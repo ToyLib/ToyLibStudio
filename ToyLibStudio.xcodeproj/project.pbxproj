@@ -226,6 +226,11 @@
 			path = src/GearEditor;
 			sourceTree = "<group>";
 		};
+		B70500000000000000000005 /* Apps */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Apps;
+			sourceTree = "<group>";
+		};
 		B70F00100000000000000002 /* Launcher */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = Launcher;
@@ -307,6 +312,7 @@
 		B70F00100000000000000001 /* ToyKitGear */ = {
 			isa = PBXGroup;
 			children = (
+				B70500000000000000000005 /* Apps */,
 				B70500000000000000000000 /* include */,
 				B70500000000000000000001 /* External/imgui */,
 				B70500000000000000000002 /* src/GearUI */,
@@ -352,6 +358,7 @@
 				7A1C5E0130D0000000000001 /* tools */,
 				7EDCE8F52ED72FC00069EE3D /* Game */,
 				7EF13EA430C18ADC007FC7B5 /* ToyGen */,
+				B70500000000000000000005 /* Apps */,
 				B70F00100000000000000002 /* Launcher */,
 				EB00A52F99114C91A80340D5 /* Sandbox */,
 			);
@@ -551,7 +558,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "export PATH=\"/opt/homebrew/bin:/usr/local/bin:$PATH\"\ncmake -DGAME_SOURCE_DIR=\"$SRCROOT/Game\" -DTOOL_SOURCE_DIR=\"$SRCROOT/tools/Studio\" -DGAME_FACTORIES_HEADER=\"$DERIVED_FILE_DIR/GameFactories.h\" -P \"$SRCROOT/cmake/GenerateGameFactories.cmake\"\n";
+			shellScript = "export PATH=\"/opt/homebrew/bin:/usr/local/bin:$PATH\"\ncmake -DGAME_SOURCE_DIR=\"$SRCROOT/Game\" -DTOOL_SOURCE_DIR=\"$SRCROOT/ToyKitGear/Apps\" -DGAME_FACTORIES_HEADER=\"$DERIVED_FILE_DIR/GameFactories.h\" -P \"$SRCROOT/cmake/GenerateGameFactories.cmake\"\n";
 		};
 /* End PBXShellScriptBuildPhase section */
 
@@ -832,7 +839,7 @@
 					"$(SRCROOT)/ToyKitGear/External/imgui/misc/cpp",
 					"$(SRCROOT)/Game",
 					"$(SRCROOT)/Sandbox",
-					"$(SRCROOT)/tools/Studio",
+					"$(SRCROOT)/ToyKitGear/Apps",
 					"$(DERIVED_FILE_DIR)",
 				);
 				LIBRARY_SEARCH_PATHS = (
@@ -873,7 +880,7 @@
 					"$(SRCROOT)/ToyKitGear/External/imgui/misc/cpp",
 					"$(SRCROOT)/Game",
 					"$(SRCROOT)/Sandbox",
-					"$(SRCROOT)/tools/Studio",
+					"$(SRCROOT)/ToyKitGear/Apps",
 					"$(DERIVED_FILE_DIR)",
 				);
 				LIBRARY_SEARCH_PATHS = (

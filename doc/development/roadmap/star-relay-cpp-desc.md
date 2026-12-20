@@ -15,7 +15,7 @@
 2. **Environment と Audio**　環境と音声を型付き設定で初期化する。描画、BGM、音量、再開後の復元を確認する。
 3. **HUD**　HudLayoutDesc で表示を定義する。スロットの検証、得点、残り時間、クリアと時間切れの表示を確認する。
 4. **Character と StateGraph と Behavior**　Toby と Master の定義、状態遷移、行動と必要な Action をコードに移す。C++ と Lua の行動、入力、配達、異常な定義の検出を確認する。
-5. **Lua の移動と Studio の撤去**　ゲーム固有の Lua は `Game/StarRelay/Scripts/Behaviors/`、監査・補完用の生成ファイルは `tools/Generated/StarRelay/` に置く。通常ビルドで Scripts をコピーし、起動・検査で Studio が再生成されないことを確認する。
+5. **Lua の移動と Studio の撤去**　ゲーム固有の Lua は `Game/StarRelay/Scripts/Behaviors/`、監査・補完用の生成ファイルは `Game/StarRelay/Generated/` に置く。通常ビルドで Scripts をコピーし、起動・検査で Studio が再生成されないことを確認する。
 6. **独立性と制作手順**　Kit 単体の検証と Designer 連携を分離する。実際の Application で Gear、Studio、ToyGen への不要な依存がないことを確認する。README とサンプルを C++ と Lua から始める手順に更新する。
 7. **制作構成の固定と Studio 自動探索の撤去**　StarRelay は Kit 単体、OniTaiji は Gear を使用する。
 
