@@ -11,11 +11,9 @@
 #include <stdexcept>
 
 namespace toy::kit {
-namespace {
-using Json = nlohmann::json;
-
-bool Valid(const SceneAudioDesc& bgm)
+bool SceneAudioDesc::Valid() const
 {
+    const auto& bgm = *this;
     if (!std::isfinite(bgm.volume) || bgm.volume < 0 || bgm.volume > 1 ||
         !std::isfinite(bgm.fadeInSec) || bgm.fadeInSec < 0 ||
         static_cast<size_t>(bgm.mode) >= std::size(BGMModeNames))
@@ -32,6 +30,9 @@ bool Valid(const SceneAudioDesc& bgm)
            path.has_filename() && path.lexically_normal().generic_string() == bgm.file &&
            bgm.file.find('\\') == std::string::npos;
 }
+
+namespace {
+using Json = nlohmann::json;
 
 SceneAudioDesc Decode(const Json& bgm)
 {
@@ -60,9 +61,9 @@ SceneAudioDesc Decode(const Json& bgm)
     };
     readNumber("volume", desc.volume);
     readNumber("fadeInSec", desc.fadeInSec);
-    if (!Valid(desc))
+    if (!desc.Valid())
     {
-        throw std::invalid_argument("Invalid BGM settings");
+        throw std::invalid_argument("Invalid scene audio settings");
     }
     return desc;
 }
@@ -99,9 +100,9 @@ SceneAudioDesc ParseSceneAudio(const std::string& json)
 
 std::string SceneAudioJson(const SceneAudioDesc& desc)
 {
-    if (!Valid(desc))
+    if (!desc.Valid())
     {
-        throw std::invalid_argument("Invalid BGM settings");
+        throw std::invalid_argument("Invalid scene audio settings");
     }
     return Encode(desc).dump(2) + "\n";
 }
@@ -109,7 +110,7 @@ std::string SceneAudioJson(const SceneAudioDesc& desc)
 // 保存済みの BGM/... と Studio/BGM/... を API 境界で分ける。
 bool SceneAudioDesc::Play(AudioSystem& audio, MusicLayer layer) const
 {
-    if (mode != BGMMode::Play || !Valid(*this))
+    if (mode != BGMMode::Play || !Valid())
     {
         return false;
     }
@@ -125,7 +126,7 @@ void SceneAudio::InitFromCode(AudioSystem* audioSystem, SceneAudioDesc settings)
     {
         throw std::logic_error("Scene audio is already initialized");
     }
-    if (!Valid(settings))
+    if (!settings.Valid())
     {
         throw std::invalid_argument("Invalid scene audio settings");
     }
@@ -182,12 +183,12 @@ bool SceneAudio::Reload()
 
 bool SceneAudio::SaveAs(const std::string& path, const SceneAudioDesc& settings)
 {
-    return !path.empty() && Valid(settings) && JsonHelper::CreateNewFile(path, Encode(settings));
+    return !path.empty() && settings.Valid() && JsonHelper::CreateNewFile(path, Encode(settings));
 }
 
 bool SceneAudio::Save(const SceneAudioDesc& settings)
 {
-    if (mPath.empty() || !Valid(settings))
+    if (mPath.empty() || !settings.Valid())
     {
         return false;
     }

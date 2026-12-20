@@ -713,8 +713,8 @@ void StudioAssetPaths()
     CHECK(std::any_of(issues.begin(), issues.end(), [](const auto& issue) {
         return issue.find("Peaceful") != std::string::npos && issue.find("requires combat") != std::string::npos;
     }));
-    const std::string validPlayer = R"({"player":{"position":[0,0,0],"type":"Player"}})";
-    const auto validIssues = battle.CheckScene(&validPlayer);
+    const auto validPlayer = ParseSceneLayout(R"({"player":{"position":[0,0,0],"type":"Player"}})");
+    const auto validIssues = battle.CheckScene({.layout=&validPlayer});
     CHECK(std::none_of(validIssues.begin(), validIssues.end(), [](const auto& issue) {
         return issue.find("requires combat") != std::string::npos;
     }));

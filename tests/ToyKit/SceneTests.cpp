@@ -112,6 +112,18 @@ void CodeLayout()
     auto* room = flow.CurrentScene();
     CHECK(room && !room->LayoutBlocked() && room->FindMarker("Start"));
     CHECK(room->HasCodeHud() && room->CheckScene().empty());
+    SceneLayoutDesc invalidLayout;
+    invalidLayout.grounds.push_back({.planeSize = 0});
+    EnvironmentDesc invalidEnvironment;
+    invalidEnvironment.time.hour = 24;
+    SceneAudioDesc invalidAudio{BGMMode::Play};
+    HudLayoutDesc invalidHud;
+    const auto issues = room->CheckScene({&invalidLayout, &invalidEnvironment, &invalidAudio, &invalidHud});
+    CHECK(issues.size() == 4);
+    CHECK(issues[0].find("planeSize") != std::string::npos);
+    CHECK(issues[1].find("Environment") != std::string::npos);
+    CHECK(issues[2].find("Audio") != std::string::npos);
+    CHECK(!room->LayoutBlocked() && room->CheckScene().empty() && room->FindMarker("Start"));
     room->ReloadHud();
     auto& audio = room->GetAudio();
     CHECK(audio.IsCodeDefined() && audio.Settings().mode == BGMMode::Stop);

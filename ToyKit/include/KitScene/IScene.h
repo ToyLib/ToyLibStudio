@@ -55,6 +55,15 @@ class Prefab;
 class DialogueController;
 struct SceneDiagnostics;
 
+// 指定した定義だけを検査中に差し替える。ポインタは CheckScene の呼び出し中だけ参照する。
+struct SceneCheckInput
+{
+    const SceneLayoutDesc* layout = nullptr;
+    const EnvironmentDesc* environment = nullptr;
+    const SceneAudioDesc* audio = nullptr;
+    const HudLayoutDesc* hud = nullptr;
+};
+
 
 //============================================================
 // SceneContext
@@ -114,10 +123,8 @@ public:
     bool HasCodeHud() const { return mCodeHud.has_value(); }
     // C++ 定義を再適用するか、ファイルから再読込する。登録済みのバインドは維持する。
     void ReloadHud();
-    // Layout と HUD をまとめて検査する。未保存の変更だけを引数で渡せる。
-    // 下書きはプレイ中の配置や LayoutBlocked() の結果には反映しない。
-    std::vector<std::string> CheckScene(const std::string* layoutDraft = nullptr,
-                                        const HudLayoutDesc* hudDraft = nullptr) const;
+    // 未保存の定義を検査する。プレイ中の配置や LayoutBlocked() の結果は変更しない。
+    std::vector<std::string> CheckScene(SceneCheckInput input = {}) const;
     void Tick(float deltaTime);
     // Player の更新後、NPC などの更新前に呼ばれる。ここで変更したスコアは同じ Tick の HUD に反映される。
     virtual void Update(float deltaTime) {}
@@ -432,7 +439,7 @@ private:
     void ReadLayout(const std::string& dir);
     void ApplyLayout();
     bool mLayoutBlocked = false;
-    void InspectLayout(SceneDiagnostics& report, const std::string* layoutDraft) const;
+    void InspectLayout(SceneDiagnostics& report, const SceneLayoutDesc* layoutDraft) const;
     HudLayoutDesc InspectHud(SceneDiagnostics& report, const HudLayoutDesc* hudDraft) const;
     std::string mLayoutPath, mLayoutError;
     SceneStage mStage{*this};

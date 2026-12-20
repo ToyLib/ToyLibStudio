@@ -1,4 +1,6 @@
 #include "KitCore/ProjectPaths.h"
+#include "EnvironmentJson.h"
+#include "SceneLayoutValidation.h"
 #include "Utils/Log.h"
 #include "../KitUI/HUD/HudValidation.h"
 #include "KitScene/IScene.h"
@@ -9,27 +11,32 @@
 
 namespace toy::kit {
 
-void IScene::InspectLayout(SceneDiagnostics& report, const std::string* layoutDraft) const
+void IScene::InspectLayout(SceneDiagnostics& report, const SceneLayoutDesc* layoutDraft) const
 {
     const std::string id = GetSceneID();
     const auto* document = GetLayoutDocument();
     report.layoutFile = document ? document->path : mLayoutPath;
-    if ((GetSceneLayoutDesc() || !mLayoutError.empty()) && report.layoutFile.empty())
+    if ((layoutDraft || GetSceneLayoutDesc() || !mLayoutError.empty()) && report.layoutFile.empty())
     {
         report.layoutFile = id + " (C++ Layout)";
     }
-    std::string error = mLayoutError;
-    std::optional<SceneLayoutDocument> draft;
-    const auto* layout = GetSceneLayoutDesc();
+    const auto* layout = layoutDraft ? layoutDraft : GetSceneLayoutDesc();
     if (layoutDraft)
     {
-        // 下書きの解析に失敗した場合も、読み込み済みのレイアウトに戻さず下書きのエラーを報告する。
-        draft = ParseSceneLayoutDocument(report.layoutFile, *layoutDraft, error);
-        layout = draft ? &draft->desc : nullptr;
+        std::string location;
+        try
+        {
+            detail::ValidateSceneLayout(*layoutDraft, location);
+        }
+        catch (const std::invalid_argument& e)
+        {
+            report.BlockLayout(id, location + ": " + e.what());
+            return;
+        }
     }
-    if (!error.empty())
+    else if (!mLayoutError.empty())
     {
-        report.BlockLayout(id, error);
+        report.BlockLayout(id, mLayoutError);
     }
     if (layout)
     {
@@ -93,7 +100,21 @@ void IScene::SetHudLayout(HudLayoutDesc layout)
 HudLayoutDesc IScene::InspectHud(SceneDiagnostics& report, const HudLayoutDesc* hudDraft) const
 {
     HudLayoutDesc hud;
-    if (mCodeHud)
+    if (hudDraft)
+    {
+        report.hudFile = hudDraft->id + ".json";
+        try
+        {
+            detail::ValidateHudLayout(*hudDraft);
+            hud = *hudDraft;
+        }
+        catch (const std::exception& e)
+        {
+            report.Report(report.hudFile, GetSceneID(), e.what());
+            return {};
+        }
+    }
+    else if (mCodeHud)
     {
         report.hudFile = mCodeHud->id + " (C++ HUD)";
         hud = *mCodeHud;
@@ -112,12 +133,7 @@ HudLayoutDesc IScene::InspectHud(SceneDiagnostics& report, const HudLayoutDesc* 
         {
             const auto assignment = LoadHudAssignment(base, id);
             report.hudFile = paths.Resolve(StudioPaths::HUD(assignment.hudID)).string();
-            if (hudDraft)
-            {
-                detail::ValidateHudLayout(*hudDraft);
-                hud = *hudDraft;
-            }
-            else if (assignment.hudID != id || std::filesystem::exists(report.hudFile))
+            if (assignment.hudID != id || std::filesystem::exists(report.hudFile))
             {
                 hud = LoadHudLayout(report.hudFile);
             }
@@ -148,11 +164,32 @@ HudLayoutDesc IScene::InspectHud(SceneDiagnostics& report, const HudLayoutDesc* 
     return hud;
 }
 
-std::vector<std::string> IScene::CheckScene(const std::string* layoutDraft, const HudLayoutDesc* hudDraft) const
+std::vector<std::string> IScene::CheckScene(SceneCheckInput input) const
 {
     SceneDiagnostics report{*mApp->GetAssetManager()};
-    InspectLayout(report, layoutDraft);
-    InspectHud(report, hudDraft);
+    InspectLayout(report, input.layout);
+    const auto* environment = input.environment;
+    if (!environment && mEnvironment)
+    {
+        environment = &mEnvironment->Settings();
+    }
+    if (environment)
+    {
+        try
+        {
+            detail::ValidateEnvironment(*environment);
+        }
+        catch (const std::invalid_argument& e)
+        {
+            report.Report("Environment", GetSceneID(), e.what());
+        }
+    }
+    const auto& audio = input.audio ? *input.audio : mAudio.Settings();
+    if (!audio.Valid())
+    {
+        report.Report("Audio", GetSceneID(), "Invalid scene audio settings");
+    }
+    InspectHud(report, input.hud);
     return std::move(report.issues);
 }
 

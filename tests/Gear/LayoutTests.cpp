@@ -220,7 +220,7 @@ void CheckLayoutRoutes(toy::Application& app)
         CHECK(!scene.GetSceneLayoutDesc() && !scene.GetLayoutDocument());
         const auto issues = scene.CheckScene();
         CHECK(issues.size() == 1 && issues.front().find(reason) != std::string::npos);
-        CHECK(scene.CheckScene(&draft) == issues);
+        CHECK(scene.CheckScene({.layout = &scene.layout}) == issues);
         scene.Unload();
     };
     reject({.grounds = {{.planeSize = 0}}}, R"({"ground":[{"planeSize":0}]})", "planeSize");
@@ -307,11 +307,12 @@ void SceneSettingsPaths()
     points[0]["group"] = "Spikes";
     points[0]["route"] = {{"to", "StartPoint"}, {"period", 4.5}, {"phase", 90}};
     CHECK(!SaveJsonDraft(*draft, json.dump())); // missing destination
-    const auto invalidDraft = json.dump();
+    SceneLayoutDesc invalidDraft;
+    invalidDraft.markers.push_back({.id="Eye", .route=MarkerRoute{"StartPoint"}});
     first.Hud().Bind("Life", HudSlotType::Gauge, {}, [](const auto&, const auto&) {});
     auto hudDraft = ParseHudLayout(R"({"version":1,"id":"Stage","slots":[
         {"id":"Life","type":"Text","layout":{"size":[100,20]}}]})");
-    const auto issues = first.CheckScene(&invalidDraft, &hudDraft);
+    const auto issues = first.CheckScene({.layout=&invalidDraft, .hud=&hudDraft});
     CHECK(issues.size() == 2);
     CHECK(issues[0].find("Layout.json") != std::string::npos && issues[0].find("Eye") != std::string::npos);
     CHECK(issues[1].find("Stage.json [Life] expected Gauge, got Text") != std::string::npos);

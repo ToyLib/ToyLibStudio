@@ -11,6 +11,7 @@ inline constexpr const char* BGMModeNames[] = {"Play", "Stop", "Continue"};
 
 struct SceneAudioDesc
 {
+    bool Valid() const;
     bool Play(AudioSystem& audio, MusicLayer layer) const;
     bool operator==(const SceneAudioDesc&) const = default;
     BGMMode mode { BGMMode::Continue };

@@ -416,6 +416,8 @@ F10 でゲームが一時停止し、最初に **Layout** が開きます。タ�
 
 ゲーム固有の条件は `IScene::ValidateLayout` と `ValidateHud` に追加します。[Star Relay の例](../../Game/StarRelay/Scenes/SceneChecks.h) では `report.Report` で配置の不備を、`report.RequireWidget` で必要な HUD の ID・型・自動生成設定を検査します。テストからは初期化済みの `scene.CheckScene()` でメッセージ一覧を取得できます。
 
+未保存の定義を検査する場合は `scene.CheckScene({.layout = &layout, .environment = &env, .audio = &audio, .hud = &hud})` のように `SceneCheckInput` に各 Desc のアドレスを指定します。指定した項目だけを検査中に差し替え、プレイ中のシーンや保存ファイルには反映しません。
+
 ### 鳥瞰で配置を確認する
 
 **F10 → Layout → Top View** で真上からの平行投影に切り替えます。右が +X、上が +Z です。プレイ範囲と配置地点が画面に収まるように表示します。プレイ範囲がない場合は地形の原点と配置地点を基準にします。
