@@ -3,8 +3,6 @@
 #include "KitScene/IScene.h"
 #include "KitSignal/Signal.h"
 #include "KitUI/PauseMenu.h"
-#include "GearUI/ImGuiSystem.h"
-#include "UI/UIScreen.h"
 #include <memory>
 #include "KitCore/FlowDefinition.h"
 
@@ -78,8 +76,6 @@ public:
     bool RequestChange(const std::string& id);
     // 登録済みの現在のシーンを作り直す。遷移中や予約済みの場合は何もしない。
     bool RequestRestart();
-    void ToggleSceneSelector();
-    bool IsSceneSelectorOpen() const { return bool(mSelectorPanel); }
 
     // 起動時に最初のシーンを設定する。以降の変更は RequestChange() を使う。
     template<class Scene>
@@ -125,12 +121,7 @@ private:
     bool mOpenStage = false;
     struct SceneEntry { std::string id; IScene::ReloadFactory create; };
     std::vector<SceneEntry> mScenes;
-    std::unique_ptr<toy::UIScreen> mSelector;
-    ImGuiSystem::PanelHandle mSelectorPanel;
-    std::optional<std::string> mConfirmScene;
     std::unique_ptr<IScene> CreateScene(const std::string& id) const;
-    void CloseSceneSelector();
-    void DrawSceneSelector();
 
     void UnloadCurrentScene();
     void AttachSceneHooks(class IScene* scene);

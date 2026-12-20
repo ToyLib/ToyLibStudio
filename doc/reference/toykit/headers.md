@@ -18,6 +18,7 @@
 |---|---|---|
 | [`GearEditor/EditorPanel.h`](../../../ToyKitGear/include/GearEditor/EditorPanel.h) | — | 個別 |
 | [`GearEditor/Environment/EnvironmentEditor.h`](../../../ToyKitGear/include/GearEditor/Environment/EnvironmentEditor.h) | `EnvironmentEditor` | 個別 |
+| [`GearEditor/SceneSelector.h`](../../../ToyKitGear/include/GearEditor/SceneSelector.h) | `SceneSelector` | 個別 |
 | [`GearEditor/SceneViewer.h`](../../../ToyKitGear/include/GearEditor/SceneViewer.h) | `SceneViewer` | 個別 |
 
 ## GearUI

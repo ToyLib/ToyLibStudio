@@ -1,5 +1,6 @@
 #pragma once
 
+#include "GearEditor/SceneSelector.h"
 #include "UI/UIScreen.h"
 #include "GearUI/ImGuiSystem.h"
 #include <memory>
@@ -23,6 +24,7 @@ public:
     // 開いている間の再呼び出しは無視する。別のシーンを編集するときは先に Close する。
     void Open(IScene& owner, bool stage = false);
     bool HasSession() const { return mSession != nullptr; }
+    SceneSelector& Selector() { return mSelector; }
     void Close();
 
 private:
@@ -33,6 +35,7 @@ private:
     SceneEditorTab mTab { SceneEditorTab::Layout };
     void DrawMarker();
 
+    SceneSelector mSelector;
     struct Session;
     std::unique_ptr<Session> mSession;
     ImGuiSystem::PanelHandle mPanel;

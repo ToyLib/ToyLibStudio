@@ -2,6 +2,8 @@
 #include "TestSupport.h"
 #include "../../ToyLib/src/Input/InputDevices.h"
 #include "KitCore/GameFlow.h"
+#include "UI/UIStack.h"
+#include "Input/ToolShortcuts.h"
 #include "GearDebug/DebugMonitor.h"
 #include "GearEditor/SceneViewer.h"
 #include "KitStudio/StudioPaths.h"
@@ -56,6 +58,8 @@ struct OverlaySmoke final : toy::Application
         }
 #endif
         CHECK(flow.RegisterScene<toy::kit::IScene>("Room"));
+        CHECK(flow.RegisterScene<toy::kit::IScene>("Lobby"));
+        CHECK((flow.RegisteredSceneIDs() == std::vector<std::string>{"Room", "Lobby"}));
         CHECK(flow.SetInitialScene("Room"));
         flow.Update(2.f);
         if (auto* vk = dynamic_cast<toy::VKRenderer*>(GetRenderer()))
@@ -98,6 +102,16 @@ struct OverlaySmoke final : toy::Application
         }
         SDL_free(windows);
         CHECK(close.window.windowID && SDL_PushEvent(&close));
+    }
+
+    void PressSelector()
+    {
+        toy::detail::InputDevices devices;
+        toy::InputState input;
+        bool down[SDL_SCANCODE_COUNT]{};
+        down[SDL_SCANCODE_F9] = true;
+        devices.SampleKeyboard(input, down, {});
+        flow.ProcessInput(input);
     }
 
     void CyclePerformance(toy::DebugMonitor& monitor)
@@ -148,7 +162,7 @@ struct OverlaySmoke final : toy::Application
         {
             CHECK(!vk->GetOverlayFrame().commands);
         }
-        flow.Update(dt);
+        flow.Update(frame >= 27 ? 2.f : dt);
         auto* gui = toy::ImGuiSystem::Get(*this);
         auto* monitor = toy::DebugMonitor::Get(*this);
         CHECK(gui && monitor);
@@ -193,8 +207,8 @@ struct OverlaySmoke final : toy::Application
                     ++hiddenDraws;
                 }
             });
-            flow.ToggleSceneSelector();
-            CHECK(flow.IsSceneSelectorOpen());
+            PressSelector();
+            CHECK(GetUIStack()->IsGamePaused());
             PressShortcut(SDL_SCANCODE_F2);
             break;
         case 2:
@@ -211,7 +225,7 @@ struct OverlaySmoke final : toy::Application
             CyclePerformance(*monitor);
             CHECK(!monitor->IsEnabled() && !monitor->IsProfilerVisible() && monitor->IsDetailsEnabled());
             CHECK(GetRenderer()->GetGpuProfile().mode == toy::GpuProfileMode::Off);
-            flow.ToggleSceneSelector();
+            PressSelector();
             flow.ToggleSceneEditor();
             CHECK(flow.IsSceneEditorOpen());
             // 編集パネルの後でゲーム画面の前景を確認する。Tab 非表示中と終了後も検査する。
@@ -348,6 +362,61 @@ struct OverlaySmoke final : toy::Application
                 CHECK(info.device == device && info.generation > generation);
                 CHECK(info.colorFormat != VK_FORMAT_UNDEFINED && info.depthFormat != VK_FORMAT_UNDEFINED);
             }
+            monitor->SetEnabled(false);
+            flow.ToggleSceneEditor();
+            PressSelector();
+            CHECK(flow.IsSceneEditorOpen() && GetUIStack()->IsGamePaused());
+            // F9 の描画後に次フレームの操作を予約。キャンセル後の破棄操作は無効。
+            panel = gui->RegisterPanel([this] {
+                auto* window = ImGui::FindWindowByName(toy::shortcut::Selector.Title().c_str());
+                CHECK(window);
+                switch (frame)
+                {
+                case 27:
+                case 31:
+                    ImGui::ActivateItemByID(window->GetID("Reload Current"));
+                    break;
+                case 28:
+                    ImGui::ActivateItemByID(window->GetID("Cancel"));
+                    break;
+                case 29:
+                case 32:
+                    ImGui::ActivateItemByID(window->GetID("Discard and continue"));
+                    break;
+                }
+            });
+            break;
+        }
+        case 30:
+            CHECK(flow.IsSceneReady() && flow.IsSceneEditorOpen() && GetUIStack()->IsGamePaused());
+            break;
+        case 33:
+            CHECK(!flow.IsSceneReady() && !flow.IsSceneEditorOpen() && !GetUIStack()->IsGamePaused());
+            panel.reset();
+            break;
+        case 37:
+            CHECK(flow.IsSceneReady() && flow.CurrentRegisteredID() == "Room");
+            PressSelector();
+            break;
+        // 再表示直後は ImGui の自動サイズ調整でリストがクリップされるため、2 フレーム描画してから選択する。
+        case 39:
+            CHECK(GetUIStack()->IsGamePaused());
+            panel = gui->RegisterPanel([] {
+                auto* window = ImGui::FindWindowByName(toy::shortcut::Selector.Title().c_str());
+                CHECK(window && !window->DC.ChildWindows.empty());
+                ImGui::ActivateItemByID(window->DC.ChildWindows.front()->GetID("Lobby"));
+            });
+            break;
+        case 40:
+            panel.reset();
+            break;
+        case 41:
+            CHECK(!flow.IsSceneReady() && !GetUIStack()->IsGamePaused());
+            break;
+        case 45:
+        {
+            CHECK(flow.IsSceneReady() && flow.CurrentRegisteredID() == "Lobby");
+            CHECK(!GetUIStack()->IsGamePaused());
             SDL_Event quit{};
             quit.type = SDL_EVENT_QUIT;
             CHECK(SDL_PushEvent(&quit));
@@ -373,6 +442,6 @@ int main(int argc, char** argv)
     }
     app.RunLoop();
     app.Shutdown();
-    CHECK(app.frame >= 27 && app.draws >= 12);
+    CHECK(app.frame >= 46 && app.draws >= 12);
     std::cout << "OverlaySmoke passed (" << (app.UsesEditorWindow() ? "window" : "overlay") << ")\n";
 }

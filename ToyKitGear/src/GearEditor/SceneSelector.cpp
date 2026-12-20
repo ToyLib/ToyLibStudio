@@ -1,3 +1,4 @@
+#include "GearEditor/SceneSelector.h"
 #include "Input/ToolShortcuts.h"
 #include "KitCore/GameFlow.h"
 #include <imgui.h>
@@ -5,55 +6,52 @@
 
 namespace toy::kit {
 
-//=============================================================================
-// 開発用シーン選択
-//  シーン切り替えの予約中は開かない。UIStack でゲームを一時停止し、選択画面は ImGui で描画する。
-//=============================================================================
-void GameFlow::ToggleSceneSelector()
+SceneSelector::SceneSelector(toy::Application* app) : mScreen(app)
 {
-    if (IsSceneSelectorOpen())
-    {
-        CloseSceneSelector();
-        return;
-    }
-    auto* gui = ImGuiSystem::Get(*mApp);
-    if (!gui || !gui->CanEditScenes() || !IsSceneReady())
-    {
-        return;
-    }
-    if (!mSelector)
-    {
-        BindEditorEvents();
-        mSelector = std::make_unique<UIScreen>(mApp);
-        mSelector->SetModal(true);
-        mSelector->SetTransition({.duration = 0.f});
-        mSelector->SetPausesGame(true);
-    }
-    mSelector->Show();
-    mSelectorPanel = gui->RegisterPanel([this] { DrawSceneSelector(); });
+    mScreen.SetModal(true);
+    mScreen.SetTransition({.duration = 0.f});
+    mScreen.SetPausesGame(true);
 }
 
-void GameFlow::CloseSceneSelector()
+void SceneSelector::Open(GameFlow& flow)
 {
-    if (!IsSceneSelectorOpen())
+    auto* gui = ImGuiSystem::Get(*mScreen.GetApp());
+    if (IsOpen() || !gui || !gui->CanEditScenes() || !flow.IsSceneReady())
     {
         return;
     }
-    mSelectorPanel.reset();
-    mSelector->Hide();
+    mEvents = flow.SubscribeSceneEvents([this](GameFlow::SceneEvent event) {
+        if (event == GameFlow::SceneEvent::ChangeAccepted || event == GameFlow::SceneEvent::Shutdown)
+        {
+            Close();
+        }
+    });
+    mScreen.Show();
+    mPanel = gui->RegisterPanel([this, &flow] { Draw(flow); });
+}
+
+void SceneSelector::Close()
+{
+    if (!IsOpen())
+    {
+        return;
+    }
+    mEvents.reset();
+    mPanel.reset();
+    mScreen.Hide();
     mConfirmScene.reset();
 }
 
-void GameFlow::DrawSceneSelector()
+void SceneSelector::Draw(GameFlow& flow)
 {
     const auto* viewport = ImGui::GetMainViewport();
     ImGui::SetNextWindowPos(viewport->GetCenter(), ImGuiCond_Appearing, {.5f,.5f});
     ImGui::SetNextWindowSize({380,0}, ImGuiCond_Always);
     bool open = true;
     std::optional<std::string> selected;
-    const auto registered = CurrentRegisteredID();
-    const auto ids = RegisteredSceneIDs();
-    const std::string current = registered.empty() ? CurrentScene()->GetSceneID() : registered;
+    const auto registered = flow.CurrentRegisteredID();
+    const auto ids = flow.RegisteredSceneIDs();
+    const std::string current = registered.empty() ? flow.CurrentScene()->GetSceneID() : registered;
     if (ImGui::Begin(shortcut::Selector.Title().c_str(), &open, ImGuiWindowFlags_NoCollapse |
                      ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_AlwaysAutoResize))
     {
@@ -80,7 +78,7 @@ void GameFlow::DrawSceneSelector()
             }
             ImGui::EndListBox();
         }
-        ImGui::BeginDisabled(!CurrentScene()->CanEditorReload());
+        ImGui::BeginDisabled(!flow.CurrentScene()->CanEditorReload());
         if (ImGui::Button("Reload Current"))
         {
             selected = registered; // 未登録なら空 ID で直接再生成する
@@ -93,7 +91,11 @@ void GameFlow::DrawSceneSelector()
             open = false;
         }
         ImGui::SetItemTooltip("シーンを切り替えずに一覧を閉じます。");
-        if (selected && IsSceneEditorOpen())
+        if (!flow.IsSceneEditorOpen())
+        {
+            mConfirmScene.reset();
+        }
+        else if (selected)
         {
             mConfirmScene = selected;
             selected.reset();
@@ -119,21 +121,21 @@ void GameFlow::DrawSceneSelector()
     ImGui::End();
     if (!open)
     {
-        CloseSceneSelector();
+        Close();
     }
     else if (selected)
     {
         if (selected->empty())
         {
-            RequestChange(CurrentScene()->CreateEditorReload());
+            flow.RequestChange(flow.CurrentScene()->CreateEditorReload());
         }
         else if (*selected == registered)
         {
-            RequestRestart();
+            flow.RequestRestart();
         }
         else
         {
-            RequestChange(*selected);
+            flow.RequestChange(*selected);
         }
     }
 }

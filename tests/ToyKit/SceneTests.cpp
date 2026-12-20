@@ -1,3 +1,4 @@
+#include "../../ToyLib/src/Input/InputDevices.h"
 #include "TestSupport.h"
 #include "TestBody.h"
 #include "KitGameplay/Cooldown.h"
@@ -206,32 +207,45 @@ void SceneSelection()
     definition.scenes["Lobby"] = {};
     CHECK(flow.StartFlow(definition) && visits == 1 && room->CanEditorReload());
     flow.Update(2);
-    flow.ToggleSceneSelector();
-    CHECK(!flow.IsSceneSelectorOpen());
+    auto press = [&](SDL_Scancode key) {
+        toy::detail::InputDevices devices;
+        toy::InputState input;
+        bool down[SDL_SCANCODE_COUNT]{};
+        down[key] = true;
+        devices.SampleKeyboard(input, down, {});
+        flow.ProcessInput(input);
+    };
+    press(SDL_SCANCODE_F9);
+    CHECK(app.GetUIStack()->IsEmpty());
     app.SetDeveloperMode(true);
     const auto studio = std::filesystem::temp_directory_path() / ("SceneTools_" + std::to_string(SDL_GetTicksNS()));
     app.GetAssetManager()->Mount(toy::Mount::Studio, studio);
-    flow.ToggleSceneSelector();
+    press(SDL_SCANCODE_F9);
     flow.ToggleSceneEditor();
-    CHECK(!flow.IsSceneSelectorOpen() && !flow.IsSceneEditorOpen() && !app.GetUIStack()->IsGamePaused());
+    CHECK(app.GetUIStack()->IsEmpty() && !flow.IsSceneEditorOpen() && !app.GetUIStack()->IsGamePaused());
     CHECK(!std::filesystem::exists(studio));
     std::filesystem::create_directory(studio);
     flow.ProcessInput({});
-    flow.ToggleSceneSelector();
-    CHECK(!flow.IsSceneSelectorOpen());
+    press(SDL_SCANCODE_F9);
+    CHECK(app.GetUIStack()->IsEmpty());
     toy::DebugMonitor::Attach(app);
     auto* ui = app.GetApplicationUI();
-    flow.ToggleSceneSelector();
+    press(SDL_SCANCODE_F9);
     flow.ToggleSceneEditor();
-    CHECK(!flow.IsSceneSelectorOpen() && !flow.IsSceneEditorOpen());
+    CHECK(app.GetUIStack()->IsEmpty() && !flow.IsSceneEditorOpen());
     toy::kit::SceneViewer::Attach(app);
     CHECK(ui && ui == app.GetApplicationUI());
-    flow.ToggleSceneSelector();
-    CHECK(flow.IsSceneSelectorOpen() && app.GetUIStack()->IsGamePaused());
-    CHECK(!room->Go("Unknown") && flow.IsSceneSelectorOpen());
+    press(SDL_SCANCODE_F9);
+    CHECK(!app.GetUIStack()->IsEmpty() && app.GetUIStack()->IsGamePaused());
+    press(SDL_SCANCODE_F10);
+    CHECK(!flow.IsSceneEditorOpen());
+    press(SDL_SCANCODE_ESCAPE);
+    CHECK(app.GetUIStack()->IsEmpty() && !app.GetUIStack()->IsGamePaused());
+    press(SDL_SCANCODE_F9);
+    CHECK(!room->Go("Unknown") && !app.GetUIStack()->IsEmpty());
     CHECK(!room->EmitSignal("Missing"));
     CHECK(room->EmitSignal("Exit"));
-    CHECK(!flow.IsSceneSelectorOpen() && !app.GetUIStack()->IsGamePaused());
+    CHECK(app.GetUIStack()->IsEmpty() && !app.GetUIStack()->IsGamePaused());
     auto finish = [&] {
         for (int i = 0; i < 5; ++i)
         {
@@ -246,8 +260,8 @@ void SceneSelection()
     flow.RequestChange(room->CreateEditorReload());
     finish();
     CHECK(visits == 3);
-    flow.ToggleSceneSelector();
-    CHECK(flow.IsSceneSelectorOpen());
+    press(SDL_SCANCODE_F9);
+    CHECK(!app.GetUIStack()->IsEmpty());
     flow.Shutdown();
     CHECK(!app.GetUIStack()->IsGamePaused() && !flow.RequestChange("Room"));
     std::filesystem::remove_all(studio);

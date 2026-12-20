@@ -328,14 +328,12 @@ void GameFlow::BindEditorEvents()
         }
 
         mOpenStage = false;
-        CloseSceneSelector();
         if (mViewer)
         {
             mViewer->Close();
         }
         if (event == SceneEvent::Shutdown)
         {
-            mSelector.reset();
             if (mViewer)
             {
                 mViewer->DestroyActor();
@@ -363,7 +361,7 @@ bool GameFlow::IsSceneEditorOpen() const
 
 void GameFlow::ToggleSceneEditor()
 {
-    if (IsSceneSelectorOpen())
+    if (mViewer && mViewer->Selector().IsOpen())
     {
         return;
     }
@@ -387,11 +385,11 @@ void GameFlow::ProcessInput(const InputState& input)
 {
     auto* gui = ImGuiSystem::Get(*mApp);
     const bool select = input.Keyboard.Pressed(shortcut::Selector.key);
-    if (IsSceneSelectorOpen())
+    if (mViewer && mViewer->Selector().IsOpen())
     {
         if (!gui || !mApp->IsDeveloperMode() || select || input.Keyboard.Pressed(toy::Key::Escape))
         {
-            CloseSceneSelector();
+            mViewer->Selector().Close();
         }
         return;
     }
@@ -401,7 +399,11 @@ void GameFlow::ProcessInput(const InputState& input)
     }
     if (select && gui && gui->CanEditScenes())
     {
-        ToggleSceneSelector();
+        EnableSceneEditor();
+        if (mViewer)
+        {
+            mViewer->Selector().Open(*this);
+        }
         return;
     }
     if (input.Keyboard.Pressed(shortcut::Editor.key) && gui && gui->CanEditScenes())

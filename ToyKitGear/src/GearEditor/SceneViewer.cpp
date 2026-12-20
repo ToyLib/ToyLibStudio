@@ -11,7 +11,7 @@ void SceneViewer::Attach(toy::Application& app)
     });
 }
 
-SceneViewer::SceneViewer(toy::Application* app) : UIScreen(app)
+SceneViewer::SceneViewer(toy::Application* app) : UIScreen(app), mSelector(app)
 {
     SetPausesGame(true);
     SetModal(true);

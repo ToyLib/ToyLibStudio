@@ -148,8 +148,9 @@ Gear フルは GearUI を共有する GearDebug と GearEditor の両方を指�
 
 #### 4.3　F9 のシーン選択を GearEditor に移す
 
-- [SceneSelector.cpp](../../../ToyKitGear/src/GearEditor/SceneSelector.cpp) にある GameFlow のメンバー関数を GearEditor 側のクラスに移す。選択用 UIScreen、パネルのハンドル、未保存確認の状態も移し、Kit の公開ヘッダーから ImGui の型を外す。
-- 登録順、現在のシーンの再読み込み、別シーンへの遷移、未保存時の破棄・キャンセル、Esc での復帰を確認する。キャンセルした場合は編集内容を保持する。
+- GearEditor の [SceneSelector](../../../ToyKitGear/include/GearEditor/SceneSelector.h) が選択画面、パネル、未保存確認を所有する。SceneViewer が保持し、一覧の表示中だけ GameFlow の通知を購読する。遷移予約成立時と終了時に閉じて購読を解除する。
+- GameFlow の公開ヘッダーから F9 専用 API と ImGui の型を削除。入力判定は 4.4 で移す。
+- SceneTests で F9・Esc と遷移・終了時の解放、OverlaySmoke で登録順、再読み込み、別シーンへの移動、未保存確認のキャンセルと破棄を検証する。
 
 #### 4.4　F10 と編集セッションの寿命を GearEditor に移す
 
