@@ -3,6 +3,7 @@
 #include "Utils/JsonHelper.h"
 #include <algorithm>
 #include <fstream>
+#include "../CharacterProfile.h"
 
 namespace toy::kit::runtime {
 namespace {
@@ -60,6 +61,7 @@ CharacterRegistry CharacterRegistry::ForProject(const std::filesystem::path& gam
     const auto name = game.filename().string();
     if (std::filesystem::exists(file))
     {
+        TOY_PROFILE_SCOPE(catalog);
         try
         {
             std::ifstream input(file);
@@ -116,6 +118,7 @@ std::filesystem::path CharacterRegistry::ScriptPath(const BehaviorSpec& spec) co
 
 void CharacterRegistry::LoadScripts(const std::filesystem::path& root)
 {
+    TOY_PROFILE_SCOPE(declarations);
     assets = root.filename().empty() ? root.parent_path() : root;
     namespace fs = std::filesystem;
     const auto standard = StudioPaths::StandardRoot(assets.parent_path());
@@ -296,6 +299,7 @@ void CharacterRegistry::Validate(const character::CharacterData& data, const Sta
 
 StateGraph ReadDefinition(const std::filesystem::path& file)
 {
+    TOY_PROFILE_SCOPE(graph);
     std::ifstream input(file);
     if (!input) throw std::runtime_error("Missing behavior " + file.string());
     const auto root = Json::parse(input);

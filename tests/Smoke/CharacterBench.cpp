@@ -139,8 +139,14 @@ struct Bench : toy::Application
         GetRenderer()->SetViewMatrix(Matrix4::CreateLookAt(Vector3(0, 35, -45), Vector3::Zero, Vector3::UnitY));
         report["baseline"] = memory();
         const auto begin = Clock::now();
+        profile::Sample load;
+        profile::active = &load;
         Spawn(true);
+        profile::active = nullptr;
         report["first_spawn_us"] = us(begin);
+        report["catalog_us"] = load.catalog.us;
+        report["declarations_us"] = load.declarations.us;
+        report["graph_us"] = load.graph.us;
         report["spawned"] = memory();
         CHECK(LuaEngine::LiveStates() == count * (battle ? 3 : scenario == "native" ? 0 : 1));
     }

@@ -9,6 +9,7 @@ namespace toy::kit::profile {
 struct Sample
 {
     struct Counter { double us = 0; int calls = 0; };
+    Counter catalog, declarations, graph;
     Counter sense, decide, transition, behavior, request, actionUpdate;
 };
 inline thread_local Sample* active = nullptr;
