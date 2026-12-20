@@ -1,8 +1,52 @@
 # Lua Behavior の振り返りと次の開発計画
 
-**現在地は Phase 14.9。** StarRelay 2 体と OniTaiji 8 体の v12 キャラクターを移行した。
-[制作手順](designers/character.md)と[自動装備の仕様](behavior-auto-equip.md)を現行の参照先とする。
-以下の Phase 12 以前の説明は[当時の制作手順・計測結果](behavior-workflow-check.md)と同じく移行前の記録。
+**現在地は Phase 16.4 と、その後の Toby・Lua 配置の整理まで。** ここから先は提案。Phase 14.9 以前の節は当時の設計判断を残した記録で、現行の操作は[制作手順](designers/character.md)を参照する。
+
+## Phase 16.4 時点の振り返り
+
+StarRelay で試した「ゲームが C++ で技を登録し、制作者が状態ごとに組み合わせる」手順を、OniTaiji の Player・NPC・Enemy・Companion でも使えるようになった。次に確かめたいのは、実際のゲームで期待した行動が起きなかったときに、どの設定やコードを見直せばよいかを制作者が自分で判断できるかどうか。
+
+### 何をどこで決めるか
+
+| 制作者の問い | 編集場所 | 実行時の担当 |
+|---|---|---|
+| この個体はどれだけのダメージを与えるか | Character Designer の Attributes | Character が HP・攻撃判定・ノックバックなどの基礎値を持つ |
+| 誰を対象にするか | Behavior Designer の Agent | StateGraph の agent 設定で検知距離、選択方針、切替間隔を決める |
+| いつ戦闘に入り、会話後にどこへ戻るか | Graph または Inspector の Transitions | RuleBasedAgent が条件を評価し、CharacterStateMachine が現在状態・経過時間・復帰先を管理する |
+| どの距離で攻撃し、いつ追跡をやめるか | Inspector の State parameters | 状態ごとの設定を解決し、Behavior と Action、センサーに反映する |
+| 戦闘中に次に何をするか | Inspector で Preset・C++・Lua を選択し、Lua は Code で編集 | Behavior が入力・観測値・設定を基に Action を要求する |
+| 技は実行できるか、どの時点で効果が出るか | ToyKit またはゲームの C++ Action | ActionController が競合と寿命を管理し、技が消費・発動を処理する |
+
+例えば [Ninja](../../Game/OniTaiji/Studio/StateGraphs/Ninja.json) の Follow → Battle はグラフの遷移。戦闘中に HP が減ったときに後退しやすくする判断は [Battle の Lua](../../Game/OniTaiji/Studio/Scripts/Behaviors/Ninja_Battle.lua) にある。追跡・後退・横移動はこの Behavior 内の短い動作で、それぞれを独立した State にする必要はない。
+
+### 実装の到達点
+
+- **Phase 1〜12.5**　Lua 実行、API 登録、状態遷移の試作を経て、Agent・StateMachine・Behavior・Action を分離。StarRelay を新構成の最初の実例にした。
+- **Phase 13〜14.10**　C++ と Lua から同じ登録済み Action を要求できる。標準プリセットを用意し、[必要な Action の抽出](behavior-action-inference.md)と[自動装備](behavior-auto-equip.md)で二重入力を減らした。動的に組み立てた ID は静的解析だけでは確定できない。
+- **Phase 15**　依存診断、配布対象の列挙、単体配布を整備。Designer の API 一覧に載ることと、ゲーム固有サービスを使って実行できることは別々に検証する。
+- **Phase 16.0〜16.2**　生成・描画・Actor 更新・床候補を最適化し、性能表示を F3 に集約。[床候補の比較](character-benchmark.md)では戦闘 128 体の Actor 中央値が 0.735 → 0.480 ms。戦闘 16 体では 0.045 → 0.047 ms で、少数時の改善は未確認。各条件 1 プロセスの結果であり、実ステージでの再測定が必要。
+- **Phase 16.3〜16.4**　[Inspector・Graph・Code](behavior-designer-redesign.md) で選択と下書きを共有。能力・対象選択・状態の調整値を分けた。Character の JSON・C++ 出力タブを撤去し、通常の JSON 保存と C++ 登録は維持した。
+- **16.4 後の整理**　[Toby の割り当て](../../Game/OniTaiji/Studio/StateGraphs/Toby.json)は Field が C++、Battle が Lua。両方とも同じ Behavior ID で実装を切り替えられる。[C++](../../Game/OniTaiji/src/TobyBehavior.cpp) と [Lua](../../Game/OniTaiji/Studio/Scripts/Behaviors/Toby_Battle.lua) が入力を判断し、[技とリソース](../../Game/OniTaiji/src/Toby.cpp)は C++ に集約した。ゲーム固有の宣言と Lua は Studio/Scripts/Behaviors に同名で置き、グラフからは JSON 内の ID で参照する。
+
+### 次のフェーズ案
+
+最優先は実ゲームでの読み取り専用の確認。Designer にゲーム固有の実装をリンクする必要はない。まず一体で判断の流れを追い、記録の形式が固まってから実装間の比較や再読込に進む。
+
+| Phase | 範囲 | 完了の判断 |
+|---|---|---|
+| 17.0 個体の確認 | 既存のゲーム内デバッグ UI から対象を一体選択。個体 ID、対象、現在 State、経過時間、直近の遷移理由、Behavior ID と実装種別を表示 | Toby の Field → Battle、Ninja の Follow → Battle を追える。死亡・再生成・シーン切替で古い個体を参照しない |
+| 17.1 行動の履歴 | 選択個体の遷移と Action の要求・受理・拒否・中断・完了を時系列に並べる。同じ要求の連続はまとめる | 攻撃中の競合、魔法の再使用待ち、被弾による中断を区別できる。理由を取得できない場合は推測せず未取得と示す |
+| 17.2 設定値の確認 | 判断時の設定値と観測値を並べ、編集先を示す | Ninja の追従開始・停止・合流・離脱距離と実距離、敵の攻撃距離と実際の間合いの違いを説明できる |
+| 17.3 C++・Lua の比較 | Toby の Field と Battle に同じ入力列を与え、実装を切り替えて要求順と結果を比較 | 同時押し、ロック解除、MP 不足、被弾、死亡で最初の差が分かる。MP・待ち時間・HUD 反映も照合する |
+| 18.0 ゲーム内での再試行 | 開発時に選択した一体だけ、保存済み Lua の再読込を試す。まず状態への再入場時に限定 | 構文エラーや依存不備で現行動作を失わず、修正後に再試行できる。進行中の技と Lua の self をどう扱うか仕様化する |
+
+**17.0 の実装境界**　[CharacterRuntime](../../ToyKit/include/KitCharacter/CharacterRuntime.h) の Machine() と Reason() を起点に、表示に必要な値だけをコピーする。17.1 では ActionController の Active()・History() を再利用し、開始前の拒否理由は Request の結果から補う。記録件数に上限を設け、非表示時は履歴収集を止める。F3 は性能専用のまま維持し、別ウィンドウを開くことを確認の前提にしない。
+
+### 並行して追う課題
+
+- **制作と配布**　外部編集での片方だけの改名、ID 重複、動的 Action 指定に対する診断を、保存時と配布時で比較する。旧 API の ShyNPC.lua と Watch.lua は教材としての参照先を確認してから移設を判断する。
+- **性能**　F3・F4 を閉じた状態で実ステージを複数回計測し、少数戦闘と多数戦闘の中央値・p95・Lua VM 数を比較する。17 の記録機能のオン・オフも比較対象にする。
+- **配布環境**　macOS のローカル単体起動と公開配布を区別する。署名・公証・ライセンス確認、Windows / Linux の依存ライブラリ同梱は配布先に応じて別途計画する。
 
 ## Phase 14.9 時点の振り返り
 
@@ -336,7 +380,7 @@ Character Designer 内で Behavior Designer に切り替える。ゲーム選択
 | 16.1 改善（生成・描画・Actor 更新を実施） | 計測で負荷の大きかった箇所に限定して改善 | 同じ条件で前後比較し、挙動と保存形式の回帰がない |
 | 17 ゲーム内確認 | 実ゲームで対象を選び、現在 State、遷移理由、Action 結果と拒否理由を読み取り専用で表示 | Designer では再現できないサービス依存の動作を実機で追える。書き換え・再読込は別途判断 |
 
-**別枠**　OniTaiji Player の Lua 版は保留を維持する。着手時は C++ 版を比較対象に、まず Field の入力と移動だけを置き換える。戦闘、MP 消費、技の中断、HUD への反映は比較項目とし、ゲーム内確認の前提にはしない。
+**追記**　当時保留していた Toby の Lua 版は 16.4 後に実装した。両実装の比較は冒頭の Phase 17.3 案を参照。
 
 ## Phase 16.2　性能計測と状態確認の分離
 
@@ -366,3 +410,17 @@ Apple M4 Pro、Debug、1280 × 720 の OverlaySmoke の Room に一時的な計�
 | F4 別ウィンドウのみ | 16.328 | 12.296 | 16.465 | 0.691 |
 
 GL で F4 を開いた場合、別ウィンドウの構築・描画・提示を合わせた CPU 時間の中央値は 12.296 ms だった。個々の SDL 呼び出しの内訳は未計測。実ゲームの FPS を予測する値ではない。F3 は別ウィンドウを必要としないが、オーバーレイ描画の負荷は残る。
+
+## Phase 16.5　ゲームのコンストラクタから CharacterModule を登録する
+
+目的はゲーム本編、リンク済み Designer、CharacterAPI が同じ定義を使うこと。ゲームの Application コンストラクタに Register<Toby>() を一度書く。Toby は toy::kit::CharacterModule を継承し、必要な関数だけを override する。登録対象はゲーム単位で、キャラクターを生成するたびに Application を起動しない。
+
+| 段階 | 内容 | 確認方法 |
+|---|---|---|
+| 16.5.1 | ToyKit にモジュール登録とプロジェクトごとの定義取得を追加。派生オブジェクトの構築後に RegisterActions、RegisterBehaviors、RegisterConditions を呼ぶ | 複数モジュールが共存し、再起動で二重登録されず、同一 ID の衝突を検出できる |
+| 16.5.2 | OniTaiji と StarRelay の登録を移行。シーンは実行時のサービスだけを供給し、Toby の MP は生成後の個体から参照する | 二人のプレイヤーで MP が独立し、再生成で古い HUD 参照が失効する。StarRelay の磁石も実行できる |
+| 16.5.3 | Designer と API 生成の入口を揃え、公開手順とテストを更新する | ゲーム起動前にも両ゲームの API を取得でき、生成ファイルが一致する。未リンク時は既存のカタログ表示と実行制限を保つ |
+
+**起動経路**　リンク済みゲームを識別するためのファクトリーと、キャラクター定義を分離する。ツールがゲームより先に定義を必要とした場合は、コンストラクタの登録だけを利用し、ウィンドウ初期化・ConfigureGame・シーン生成は行わない。ゲームの実体やシーンへの参照を登録情報に残さない。生成物は Studio/Generated の CharacterAPI.json と BehaviorAPI.lua を維持する。
+
+**寿命**　登録時には Action の生成方法と Behavior の必要 Action、遷移条件を定義する。個体生成時に必要な実行状態とサービスを結び付ける。TobyState の MP、待ち時間、火球などは個体ごとに持つ。HUD は読み取り専用とする。既存 ID、StateGraph、Lua の呼び出し方は変更しない。
