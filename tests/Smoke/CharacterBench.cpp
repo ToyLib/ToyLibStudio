@@ -1,5 +1,6 @@
 #include "Render/RenderBackendState.h"
 #include "TestSupport.h"
+#include "../../Game/OniTaiji/src/Cactoro.h"
 #include "ToyKit.h"
 #include "KitScript/LuaEngine.h"
 #include "KitCharacter/CharacterRuntime.h"
@@ -145,14 +146,14 @@ struct Bench : toy::Application
         Spawn(true);
         profile::active = nullptr;
         report["first_spawn_us"] = us(begin);
-        CHECK(load.catalog.calls == (count > 0));
+        CHECK(load.catalog.calls == 0); // ForRuntime は生成済み API を読まない。
         CHECK(load.declarations.calls == (count > 0));
-        CHECK(load.graph.calls == (count > 0));
+        CHECK(load.graph.calls == (count > 0 && !battle)); // Cactoro は登録済みの原本を使う。
         report["catalog_us"] = load.catalog.us;
         report["declarations_us"] = load.declarations.us;
         report["graph_us"] = load.graph.us;
         report["spawned"] = memory();
-        CHECK(LuaEngine::LiveStates() == count * (battle ? 3 : scenario == "native" ? 0 : 1));
+        CHECK(LuaEngine::LiveStates() == count * (battle || scenario == "native" ? 0 : 1));
     }
 
     void UpdateGame(float) override
@@ -259,6 +260,7 @@ struct Bench : toy::Application
 
 int main(int argc, char** argv)
 {
+    onitaiji::Cactoro::SeedRandom(160);
     CHECK(argc == 4 && std::filesystem::is_regular_file(".bench-scratch"));
     toy::RenderBackendState::Get().Set(toy::ParseRenderBackend(argv[1]));
     Bench app(argv[2], std::stoi(argv[3]));

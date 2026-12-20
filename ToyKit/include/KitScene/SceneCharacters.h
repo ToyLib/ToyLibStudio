@@ -66,6 +66,7 @@ public:
     void Clear();
 
 private:
+    void AttachEvents(IAgent& agent);
     void RemoveAutomatic(const std::string& id);
     void AddNPC(const ScenePlacement& item, std::unique_ptr<IAgent> npc);
     void PlaceCharacter(Prefab& body, const ScenePlacement& item);

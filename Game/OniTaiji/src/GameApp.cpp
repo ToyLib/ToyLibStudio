@@ -1,5 +1,6 @@
 #include "GameApp.h"
 #include "Toby.h"
+#include "Cactoro.h"
 #include "ToyLib.h"
 #include "FieldScene.h"
 #include "TitleScene.h"
@@ -9,10 +10,11 @@
 
 namespace game_entry::OniTaiji {
 
-// すべてのシーンで共有する Toby の定義を登録する。
+// すべてのシーンで共有する Toby と Cactoro の定義を登録する。
 Application::Application() : GameApplication("OniTaiji", "Oni Taiji")
 {
     Register<onitaiji::Toby>();
+    Register<onitaiji::Cactoro>();
 }
 
 // 草原と雪原を含む全シーンを登録し、ポーズメニューからの戻り先をタイトルにする。

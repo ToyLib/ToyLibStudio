@@ -21,6 +21,7 @@ public:
     const Behavior* GetBehavior() const override;
     void ReloadScripts(const CharacterRegistry& registry, const StateGraph& definition);
     void SetDialogue(bool playing);
+    void AttachSceneEvents(const std::shared_ptr<EventRouter>& router);
     void SetLeader(Prefab* leader) { context.leader = leader ? leader->GetTargetHandle() : TargetHandle{}; }
     void SetTarget(Prefab* target) { context.target = target ? target->GetTargetHandle() : TargetHandle{}; }
     void Request(Transition t) { pending = std::move(t); }
@@ -58,6 +59,10 @@ private:
     bool dialogue = false;
     ActionController controller;
     BehaviorContext context;
+    bool starting = true;
+    std::weak_ptr<EventRouter> sceneEvents;
+    std::vector<BehaviorEvent> initialEvents;
+    void PostEvent(std::string_view name, EventTarget destination);
     RuleBasedAgent agent;
     std::map<std::string, std::unique_ptr<Behavior>> behaviors;
     CharacterStateMachine machine;

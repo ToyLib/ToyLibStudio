@@ -66,7 +66,7 @@ if (!c) return nullptr;
 return toy::kit::character::CreateEnemy(*c, app, pos, target);
 ```
 
-[グラフ](../../../Game/OniTaiji/Studio/StateGraphs/Cactoro.json) が初期状態と遷移を定め、各状態の Behavior が登録済みの Action を要求する。NPC は `CreateNPC(*c, app, pos, target)` を使う。C++ で独自の行動を追加するときは、ゲームで実装を登録し、Behavior Designer でその ID を選択する。
+[CactoroStateMachine::Define](../../../Game/OniTaiji/src/Cactoro.cpp) が初期状態と遷移を定め、各状態の Behavior が登録済みの Action を要求する。NPC は `CreateNPC(*c, app, pos, target)` を使う。C++ で独自の行動を追加するときは、ゲームで実装を登録し、Behavior Designer でその ID を選択する。
 
 ### ③ 身体と行動を組み立てる
 
@@ -86,7 +86,7 @@ std::unique_ptr<toy::kit::Agent<toy::kit::Character>> MakeCactoro(
 }
 ```
 
-同じ `Cactoro.json` を使い、`Routine::Wander` を `Routine::Idle` に替えると、持ち場で待機する見張り役になる。[雪原の Dino と Orc](../../examples/character-factories/SnowEnemies.cpp) もこの組み合わせを使う。
+Behavior Designer で Patrol の Behavior を ToyKit.Idle に替えて Save overrides を押すと、持ち場で待機する見張り役になる。[雪原の Dino と Orc](../../examples/character-factories/SnowEnemies.cpp) もこの組み合わせを使う。
 
 **NPC の例** — [FieldNPCs.cpp](../../examples/character-factories/FieldNPCs.cpp) の Noriko は、相手を検知すると逃げる。
 

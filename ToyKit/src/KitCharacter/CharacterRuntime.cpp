@@ -137,14 +137,29 @@ CharacterRuntime::CharacterRuntime(Application* app, const character::CharacterD
             behaviors.emplace(row.id, std::move(behavior));
         }
         for (const auto& row : definition.transitions)
-            agent.rules.push_back({row.from, registry.conditions.at(row.condition), {row.operation, row.to, row.condition}});
+        {
+            Condition when;
+            if (row.condition.starts_with(EventPrefix))
+                when = [name = row.condition.substr(EventPrefix.size())](const Observation& info) {
+                    return info.events && info.events->contains(name);
+                };
+            else
+                when = registry.conditions.at(row.condition);
+            agent.rules.push_back({row.from, std::move(when), {row.operation, row.to, row.condition}});
+        }
+        // 初回 Enter は生成関数が個体をシーンへ渡す前に走る。
+        context.postEvent = [this](std::string_view name, EventTarget destination) {
+            PostEvent(name, destination);
+        };
         machine.Start(definition.initial, std::move(ids), [this](const auto& id, Phase phase) {
             Select(id);
             if (phase == Phase::Resume) controller.Resume(id);
             behaviors.at(id)->Lifecycle(context, phase);
+            if (phase == Phase::Exit || phase == Phase::Suspend) context.events.clear();
             if (phase == Phase::Exit) controller.Leave(body, id, false, exitReason);
             if (phase == Phase::Suspend) controller.Leave(body, id, true, "Suspend");
         });
+        starting = false;
     }
     catch (const std::exception& e)
     {
@@ -152,11 +167,40 @@ CharacterRuntime::CharacterRuntime(Application* app, const character::CharacterD
     }
 }
 
+void CharacterRuntime::PostEvent(std::string_view name, EventTarget destination)
+{
+    BehaviorEvent event{std::string(name), actorId, context.owner, destination};
+    if (destination == EventTarget::Target)
+    {
+        // プレイヤーはロック先、AI は発行時点で選んでいた標的を使う。
+        const auto* locked = body.GetLockedTarget();
+        event.targetId = locked ? Prefab::TargetId(locked) : context.target.InstanceId();
+        if (!event.targetId) return;
+    }
+    if (auto router = sceneEvents.lock()) router->Post(std::move(event));
+    else if (starting) initialEvents.push_back(std::move(event));
+}
+
+void CharacterRuntime::AttachSceneEvents(const std::shared_ptr<EventRouter>& router)
+{
+    if (!router) throw std::invalid_argument("Missing scene event router");
+    const auto id = body.GetTargetHandle().InstanceId();
+    if (auto previous = sceneEvents.lock()) previous->Detach(id);
+    sceneEvents = router;
+    router->Attach(id, [this](const std::string& name) {
+        if (body.IsActive() && !body.IsDefeated() && machine.Depth()) context.events.insert(name);
+    });
+    for (auto& event : initialEvents) router->Post(std::move(event));
+    initialEvents.clear();
+}
+
 void CharacterRuntime::Stop()
 {
     exitReason = "Stop";
     machine.Stop();
     controller.Stop(body, "Stop");
+    if (auto router = sceneEvents.lock()) router->Detach(body.GetTargetHandle().InstanceId());
+    sceneEvents.reset();
 }
 
 void CharacterRuntime::Select(const std::string& id)
@@ -235,7 +279,8 @@ void CharacterRuntime::Advance(float dt, bool runAgent)
         request = agent.Decide(machine.Current(), {body, context.target.Resolve(), machine.Elapsed(),
                                delay == context.parameters.end() ? 3.f : delay->second, dialogue, !controller.Active().empty(), attacked, context.home,
                                settings.detectionDistance, context.tuning.disengageDistance,
-                               sense ? context.traits.at("meleeReach") : 0.f, regrouping});
+                               sense ? context.traits.at("meleeReach") : 0.f, regrouping, &context.events});
+        context.events.clear();
         attacked = false;
     }
     if (pending && (!request || request->operation != Operation::Reset)) request = std::move(pending);

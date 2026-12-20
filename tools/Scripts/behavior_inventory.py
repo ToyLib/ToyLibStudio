@@ -2,6 +2,7 @@
 import argparse
 import copy
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -115,7 +116,7 @@ def inventory(root, game, scanner=None):
     rows = []
     for name, (graph_file, graph) in graphs.items():
         rules = sorted({rule["condition"] for rule in graph["transitions"]})
-        if set(rules) - conditions:
+        if any(not re.fullmatch(r"Event:[A-Za-z][A-Za-z0-9_.]*", rule) for rule in set(rules) - conditions):
             raise ValueError(f"{game}/{name}: unknown transition condition")
         states = []
         for state in graph["states"]:

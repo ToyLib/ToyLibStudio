@@ -357,7 +357,7 @@ void CheckFighters(toy::Application& app)
     };
     {
         Project game{"Game/OniTaiji"};
-        RuntimePreview test(app, game, enemy, rt::ReadDefinition(game.game / "Studio/StateGraphs/Cactoro.json"),
+        RuntimePreview test(app, game, enemy, rt::CharacterRegistry::ForProject(game.game, enemy).nativeGraphs.at(enemy.id),
                             player, Vector3(0, 0, 6));
         const auto& states = test.Machine();
         CHECK(states.Current() == "Patrol");
@@ -385,8 +385,8 @@ void CheckFighters(toy::Application& app)
     // 標準グラフを下書きのまま実行し、検知、追跡、攻撃開始を確認する。
     for (const bool patrol : {false, true})
     {
-        const auto graph = patrol ? toy::kit::PatrolStateMachine{}.Build(enemy.stateGraph)
-                                  : toy::kit::EnemyStateMachine{}.Build(enemy.stateGraph);
+        const auto graph = patrol ? toy::kit::PatrolStateMachine{}.Build(enemy.id)
+                                  : toy::kit::EnemyStateMachine{}.Build(enemy.id);
         RuntimePreview test(app, Project{"Game/OniTaiji"}, enemy, graph, player, Vector3(0, 0, 6));
         test.MoveTarget(test.Body().GetForward() * 6.f);
         sense();
@@ -598,6 +598,141 @@ void CheckRuntimeNPC(toy::Application& app)
         auto registry = rt::CharacterRegistry::ForProject(game.game, master);
         std::string last;
         registry.onResult = [&](const auto& id, auto, auto) { last = id; };
+        {
+            // Lua の発行順よりグラフ順を優先し、未採用の通知は次の状態に持ち越さない。
+            auto router = std::make_shared<EventRouter>();
+            EventRouter other;
+            int delivered = 0;
+            other.On("Done").Connect([](const auto&) { CHECK(false); });
+            router->On("Done").Connect([&](const BehaviorEvent& event) {
+                CHECK(event.sender == master.id && event.state == "Trial");
+                if (++delivered == 1) router->Post(event);
+            });
+            auto events = draft;
+            events.states.push_back({"Next", "ToyKit.Inactive", {}, {}, "C++"});
+            events.states.push_back({"Wrong", "ToyKit.Inactive", {}, {}, "C++"});
+            events.transitions = {{"Trial", "Next", "Event:Done"}, {"Trial", "Wrong", "Event:Other"},
+                                  {"Next", "Wrong", "Event:Other"}};
+            auto probe = registry;
+            probe.behaviors.at("ToyKit.Preset.Patrol").draftSource =
+                "return {onTick=function(self,ctx) ctx:emit('Other'); ctx:emit('Done'); ctx:emit('Done') end}";
+            rt::CharacterRuntime signal(&app, master, {}, &player, probe, &events);
+            signal.AttachSceneEvents(router);
+            signal.Update(.1f);
+            CHECK(signal.Machine().Current() == "Trial");
+            signal.Update(.1f);
+            CHECK(signal.Machine().Current() == "Next" && signal.Reason() == "Event:Done");
+            signal.Update(.1f);
+            CHECK(signal.Machine().Current() == "Next");
+
+            router->Dispatch();
+            CHECK(delivered == 0); // Self は Scene に漏れない。
+            struct Notify : rt::Behavior
+            {
+                void Tick(rt::BehaviorContext& ctx, float) override
+                {
+                    ctx.Emit("Done", EventTarget::Scene);
+                    ctx.Emit("Done", EventTarget::Scene);
+                }
+            };
+            auto native = events;
+            native.states.front().implementation = "C++";
+            native.states.front().behavior = "Test.Notify";
+            probe.behaviors["Test.Notify"].create = [](const auto&) { return std::make_unique<Notify>(); };
+            {
+                rt::CharacterRuntime notify(&app, master, {}, &player, probe, &native);
+                notify.AttachSceneEvents(router);
+                notify.Update(.1f);
+                notify.Update(.1f);
+                CHECK(notify.Machine().Current() == "Trial" && delivered == 0);
+            }
+            other.Dispatch();
+            router->Dispatch();
+            CHECK(delivered == 4);
+            router->Dispatch();
+            CHECK(delivered == 5);
+
+            // 同一の定義から作った個体を区別し、別シーンに通知を漏らさない。
+            for (bool lua : {false, true})
+            {
+                auto local = std::make_shared<EventRouter>();
+                auto remote = std::make_shared<EventRouter>();
+                local->On("Done").Connect([](const auto&) { CHECK(false); });
+                auto listeners = events;
+                listeners.states.front().behavior = "ToyKit.Inactive";
+                listeners.states.front().implementation = "C++";
+                auto spawn = [&](const auto& scene) {
+                    auto actor = std::make_unique<rt::CharacterRuntime>(
+                        &app, master, AgentPlacement{}, nullptr, registry, &listeners);
+                    actor->AttachSceneEvents(scene);
+                    return actor;
+                };
+                auto first = spawn(local);
+                auto second = spawn(local);
+                auto outside = spawn(remote);
+                struct Send : rt::Behavior
+                {
+                    EventTarget destination;
+                    explicit Send(EventTarget target) : destination(target) {}
+                    void Lifecycle(rt::BehaviorContext& ctx, rt::Phase phase) override
+                    {
+                        if (phase == rt::Phase::Enter) ctx.Emit("Done", destination);
+                    }
+                };
+                auto send = [&](Prefab* target, EventTarget destination) {
+                    auto spec = registry;
+                    const auto route = destination == EventTarget::Target ? "Target" : "Broadcast";
+                    spec.behaviors.at("ToyKit.Preset.Patrol").draftSource =
+                        std::string("return {onEnter=function(self,ctx) ctx:emit('Done','") + route + "') end}";
+                    spec.behaviors["Test.Notify"].create = [destination](const auto&) {
+                        return std::make_unique<Send>(destination);
+                    };
+                    auto actor = std::make_unique<rt::CharacterRuntime>(
+                        &app, master, AgentPlacement{}, target, spec, lua ? &events : &native);
+                    actor->AttachSceneEvents(local);
+                    return actor;
+                };
+                auto sender = send(&first->GetBody(), EventTarget::Target);
+                sender->SetTarget(&second->GetBody());
+                first->Update(.1f);
+                CHECK(first->Machine().Current() == "Trial");
+                local->Dispatch();
+                first->Update(.1f);
+                second->Update(.1f);
+                sender->Update(.1f);
+                CHECK(first->Machine().Current() == "Next" && first->Reason() == "Event:Done");
+                CHECK(second->Machine().Current() == "Trial" && sender->Machine().Current() == "Trial");
+
+                send(nullptr, EventTarget::Target);
+                send(&outside->GetBody(), EventTarget::Target);
+                send(&second->GetBody(), EventTarget::Target);
+                second.reset();
+                second = spawn(local);
+                local->Dispatch();
+                second->Update(.1f);
+                CHECK(second->Machine().Current() == "Trial");
+
+                auto alarm = send(nullptr, EventTarget::Broadcast);
+                local->Dispatch();
+                remote->Dispatch();
+                for (auto* actor : {sender.get(), second.get(), alarm.get()})
+                {
+                    actor->Update(.1f);
+                    CHECK(actor->Machine().Current() == "Next");
+                }
+                outside->Update(.1f);
+                CHECK(outside->Machine().Current() == "Trial");
+            }
+
+            // 通常のイベントが先に書かれても、観測条件による Reset を優先する。
+            events.transitions.push_back({"Trial", "Wrong", "ToyKit.AfterDelay", rt::Operation::Reset});
+            probe.behaviors.at("ToyKit.Preset.Patrol").draftSource =
+                "return {onEnter=function(self,ctx) ctx:emit('Done') end}";
+            probe.conditions.at("ToyKit.AfterDelay") = [](const rt::Observation&) { return true; };
+            rt::CharacterRuntime reset(&app, master, {}, &player, probe, &events);
+            reset.Update(.1f);
+            CHECK(reset.Machine().Current() == "Wrong" && reset.Reason() == "ToyKit.AfterDelay");
+        }
         rt::CharacterRuntime missing(&app, master, {}, &player, registry, &draft);
         missing.Update(.1f);
         CHECK(last == "ToyKit.Idle");
@@ -888,6 +1023,15 @@ void CheckProjectile(toy::Application& app)
 
 struct Room : IScene
 {
+    int arrivals = 0;
+    void ConfigureRuntime(runtime::CharacterRegistry& registry) override
+    {
+        // NPC の初回 Enter は生成関数がシーンに個体を返す前に走る。
+        registry.behaviors.at("OniTaiji.Master_Roam").draftSource =
+            "return {onEnter=function(self,ctx) ctx:request('ToyKit.Idle'); "
+            "ctx:emit('Ready','Scene'); ctx:emit('Other','Scene') end}";
+    }
+
     ResourcePool mp{20};
     int reads = 0;
     float ratio = .25f;
@@ -915,6 +1059,11 @@ struct Room : IScene
         });
         // Layout ファイルを持たないテストシーンで、通常の配置と同じ生成関数を呼ぶ。
         NPCs().at("Master")({.type = "Master", .position = Vector3(2, 0, 0)});
+        // 生成後に接続しても初回の配送に間に合う。再 Init で二重接続しない。
+        OnBehaviorEvent("Ready").Connect([this](const BehaviorEvent& event) {
+            CHECK(event.name == "Ready" && event.sender == "Master" && event.state == "Roam");
+            ++arrivals;
+        });
     }
 
     void DefineUI() override
@@ -1436,7 +1585,9 @@ struct SmokeApp : toy::Application
         layout.slots.push_back(slot);
         room.Hud().SetLayout(layout, {Vector2::Zero, Vector2(1280, 720)});
         CHECK(room.gauge->Ratio() == .5f);
+        CHECK(room.arrivals == 0);
         CheckStudioHud(room);
+        CHECK(room.arrivals == 1);
         CHECK(room.UseFixedCamera(Vector3(0,26,-19), Vector3::Zero));
         auto* fixed = GetCameraManager()->GetActiveCamera();
         room.hero->OnPlayModeChanged().Emit(PlayModeEvent{false});
@@ -1481,6 +1632,7 @@ struct SmokeApp : toy::Application
             room.ProcessInput({});
             CHECK(room.mp.TryConsume(5));
             room.Tick(dt);
+            CHECK(room.arrivals == 2);
             CHECK(room.gauge->Ratio() == .75f);
         }
         if (frame == 1)

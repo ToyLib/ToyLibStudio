@@ -44,6 +44,7 @@ void IScene::Tick(float deltaTime)
     mCharacters.UpdatePlayer(deltaTime);
     Update(deltaTime);
     mCharacters.Update(deltaTime);
+    mEvents->Dispatch();
     mStage.FollowBoundaryPlayer(mCharacters.Player());
     mHud.UpdateValues();
     UpdateHud();
@@ -157,6 +158,7 @@ void IScene::Unload()
     mInteractions.Clear();
     mNPCInteractions.clear();
     mCharacters.Clear();
+    mEvents = std::make_shared<EventRouter>();
     mLayoutPlayerDefault.reset();
     mPlayerRequiresCombat = false;
     mPreviewTargets.clear();

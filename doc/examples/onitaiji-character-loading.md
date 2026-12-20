@@ -10,7 +10,7 @@ Character Designer で Cactoro の行動を変えると、ゲームのどこに�
 
 | 変更したいこと | 編集する場所 | 反映のタイミング |
 |---|---|---|
-| Cactoro を徘徊から待機に変える | [Cactoro.json](../../Game/OniTaiji/Studio/Characters/Cactoro.json) の `behavior.routine` | 次にその個体を生成するとき |
+| Cactoro を徘徊から待機に変える | Behavior Designer の Patrol で ToyKit.Idle を選び Save overrides | 次にその個体を生成するとき |
 | Cactoro の出現位置や再出現までの時間を変える | [Field/Layout.json](../../Game/OniTaiji/Studio/Scenes/Field/Layout.json) の `spawners` | シーンを読み直すとき |
 | Noriko をもう1人配置する | 同じシーンの `npcs` | シーンを読み直すとき |
 | Toby のジャンプモーションを変える | [Toby.json](../../Game/OniTaiji/Studio/Characters/Toby.json) の `player.motions.jump` | プレイヤーを生成するとき |
@@ -49,8 +49,7 @@ toy::kit::StudioPaths::MountProject(*GetAssetManager(), "Game/OniTaiji");
 ```json
 {
   "id": "Cactoro",
-  "role": "Enemy",
-  "behavior": { "routine": "Wander", "trigger": "OnSight" }
+  "role": "Enemy"
 }
 ```
 
@@ -114,17 +113,9 @@ std::unique_ptr<Agent<Character>> MakeCactoro(
 
 失敗時はパスと理由を標準エラーに出し、`std::nullopt` を返す。生成関数はその場合に `nullptr` を返す。
 
-### 標準の行動を組み立てる
+### C++ のグラフから行動を組み立てる
 
-`CreateEnemy` は `c.behavior.standard` から通常行動と戦闘開始条件を取り出す。身体に敵チームと被弾判定を設定し、標準では [BuildCombatBehavior](../../ToyKit/src/KitCharacter/Routines.cpp) で AI を組み立て、固定対象またはプレイヤー陣営の索敵を設定する。
-
-| 定義 | 通常行動 | 戦闘開始条件 |
-|---|---|---|
-| [Cactoro](../../Game/OniTaiji/Studio/Characters/Cactoro.json) | Wander（徘徊） | OnSight（発見時） |
-| [Bunny](../../Game/OniTaiji/Studio/Characters/Bunny.json) | Flee（逃走） | OnDamage（被弾時） |
-| [Dino](../../Game/OniTaiji/Studio/Characters/Dino.json)・[Orc](../../Game/OniTaiji/Studio/Characters/Orc.json) | Idle（待機） | OnSight（発見時） |
-
-たとえば Cactoro を見張り役にするには、Designer の **Parameters → Standard Behavior** で Routine を Idle にし、Start combat は OnSight のまま保存する。出現時は待機し、Player または Ninja を発見すると戦闘に入る。特定の個体だけ設定を上書きする場合や独自 AI を使う場合は [KitCharacter の生成 API](../reference/toykit/05-kit-character.md) を参照。
+Cactoro は Character ID に C++ から原本を割り当てるため、Character JSON の stateGraph は省略する。生成時に原本と保存済みの差分を合わせ、すべての状態が必要とする Action を装備する。[Cactoro の Agent 判定と帰還イベント](onitaiji-npc.md) を参照。
 
 ### 出現と再出現を管理する
 

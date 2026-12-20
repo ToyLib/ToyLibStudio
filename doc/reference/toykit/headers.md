@@ -170,6 +170,7 @@
 
 | 宣言元 | 型名の手掛かり | 読み込み |
 |---|---|---|
+| [`KitSignal/EventRouter.h`](../../../ToyKit/include/KitSignal/EventRouter.h) | `EventTarget`, `BehaviorEvent`, `EventRouter` | 個別 |
 | [`KitSignal/EventTriggerComponent.h`](../../../ToyKit/include/KitSignal/EventTriggerComponent.h) | `EventTriggeredEvent`, `EventTriggerComponent` | 直接 |
 | [`KitSignal/Events.h`](../../../ToyKit/include/KitSignal/Events.h) | `CollisionEvent`, `GroundedEvent`, `AttackActiveEvent`, `DamageEvent`, `AttackReceivedEvent`, `AttackHitEvent`, `PlayModeEvent` | 直接 |
 | [`KitSignal/Signal.h`](../../../ToyKit/include/KitSignal/Signal.h) | `Signal` | 直接 |

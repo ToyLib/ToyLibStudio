@@ -647,7 +647,15 @@ void CharacterRegistry::Validate(const character::CharacterData& data, const Sta
     }
     if (data.role == character::CharacterRole::Companion) CompanionDistances(d);
     for (const auto& r : d.transitions)
-        if (!conditions.contains(r.condition)) throw std::invalid_argument(r.from + ": unknown condition " + r.condition);
+    {
+        if (r.condition.starts_with(EventPrefix))
+        {
+            if (!ValidEvent(r.condition.substr(EventPrefix.size())))
+                throw std::invalid_argument(r.from + ": invalid Behavior event " + r.condition);
+        }
+        else if (!conditions.contains(r.condition))
+            throw std::invalid_argument(r.from + ": unknown condition " + r.condition);
+    }
 }
 
 CharacterRegistry CharacterRegistry::Catalog(const std::string& game)
@@ -722,6 +730,10 @@ local Context = {}
 ---@return ActionResult
 ---@return integer? handle
 function Context:request(id, input) end
+---Notify this Agent, the scene, the current target or all Agents in the scene.
+---@param name string
+---@param target? 'Self'|'Scene'|'Target'|'Broadcast'
+function Context:emit(name, target) end
 ---@param handle integer
 ---@return 'Running'|'Suspended'|'Completed'|'Cancelled'|'Failed'|'Unknown' status
 ---@return number elapsed

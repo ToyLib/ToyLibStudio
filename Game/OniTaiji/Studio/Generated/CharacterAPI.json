@@ -368,9 +368,36 @@
     }
   ],
   "assignments": {
+    "Cactoro": "Cactoro",
     "Toby": "Toby"
   },
   "behaviors": [
+    {
+      "defaults": {},
+      "id": "OniTaiji.Cactoro.Battle",
+      "requiredActions": [
+        "ToyKit.Chase",
+        "ToyKit.Melee",
+        "ToyKit.Retreat",
+        "ToyKit.Observe",
+        "ToyKit.Strafe"
+      ]
+    },
+    {
+      "defaults": {},
+      "id": "OniTaiji.Cactoro.Patrol",
+      "requiredActions": [
+        "ToyKit.Idle",
+        "ToyKit.WalkToOffset"
+      ]
+    },
+    {
+      "defaults": {},
+      "id": "OniTaiji.Cactoro.Return",
+      "requiredActions": [
+        "ToyKit.ReturnHome"
+      ]
+    },
     {
       "defaults": {},
       "id": "OniTaiji.Toby.Battle",
@@ -619,6 +646,88 @@
     "onTick"
   ],
   "stateGraphs": {
+    "Cactoro": {
+      "agent": {
+        "detectionDistance": 37.5,
+        "policy": "Nearest",
+        "switchCooldownSec": 1.5
+      },
+      "id": "Cactoro",
+      "initial": "Patrol",
+      "states": [
+        {
+          "behavior": "OniTaiji.Cactoro.Patrol",
+          "id": "Patrol",
+          "implementation": "C++",
+          "parameterSchema": "ToyKit.Preset.Wander",
+          "parameters": {
+            "radius": 4.0
+          }
+        },
+        {
+          "behavior": "OniTaiji.Cactoro.Battle",
+          "id": "Battle",
+          "implementation": "C++",
+          "parameterSchema": "ToyKit.Battle",
+          "parameters": {
+            "approachOnAttack": 0.0,
+            "attackCooldownSec": 1.0,
+            "attackRange": 4.0,
+            "disengageDistance": 37.5,
+            "lowHpRatio": 0.4000000059604645,
+            "lowHpRetreatChance": 0.8999999761581421,
+            "maxApproach": 2.5,
+            "moveSpeed": 8.0,
+            "observeSec": 1.0,
+            "retreatChance": 0.550000011920929,
+            "retreatSec": 1.5,
+            "retreatSpeed": 6.0,
+            "strafeAfterObserveChance": 0.6000000238418579,
+            "strafeSec": 0.800000011920929,
+            "strafeSpeed": 3.0
+          }
+        },
+        {
+          "behavior": "OniTaiji.Cactoro.Return",
+          "id": "Return",
+          "implementation": "C++"
+        },
+        {
+          "behavior": "ToyKit.Inactive",
+          "id": "Dead",
+          "implementation": "C++"
+        }
+      ],
+      "transitions": [
+        {
+          "condition": "ToyKit.Defeated",
+          "from": "*",
+          "operation": "Reset",
+          "to": "Dead"
+        },
+        {
+          "condition": "ToyKit.Attacked",
+          "from": "Patrol",
+          "to": "Battle"
+        },
+        {
+          "condition": "ToyKit.TargetSeen",
+          "from": "Patrol",
+          "to": "Battle"
+        },
+        {
+          "condition": "ToyKit.TargetLost",
+          "from": "Battle",
+          "to": "Return"
+        },
+        {
+          "condition": "Event:Cactoro.Arrived",
+          "from": "Return",
+          "to": "Patrol"
+        }
+      ],
+      "version": 1
+    },
     "Toby": {
       "agent": {
         "detectionDistance": 37.5,

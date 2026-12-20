@@ -34,7 +34,7 @@ ctx:request("ToyKit." .. suffix)
     CHECK(oni.issues.empty());
     std::set<std::string> owned;
     for (const auto& [graph, users] : oni.users) CHECK(users.size() == 1);
-    for (const auto* id : {"Master", "Noriko", "Cactoro", "Bunny", "Dino", "Orc", "Ninja"})
+    for (const auto* id : {"Master", "Noriko", "Bunny", "Dino", "Orc", "Ninja"})
     {
         const auto& data = oni.characters.at(id);
         CHECK(data.stateGraph == id);
@@ -53,14 +53,18 @@ ctx:request("ToyKit." .. suffix)
             CHECK(std::ranges::is_permutation(usage.ids, spec.requiredActions));
         }
     }
-    CHECK(owned.size() == 10);
-    for (const auto* id : {"Dino", "Orc", "Cactoro", "Bunny"})
+    CHECK(owned.size() == 9);
+    const auto& cactus = oni.characters.at("Cactoro");
+    CHECK(cactus.stateGraph.empty() && oni.Id(cactus) == "Cactoro");
+    const auto& native = oni.Effective(cactus);
+    CHECK(native.transitions.back().condition == "Event:Cactoro.Arrived");
+    for (const auto& row : native.states) CHECK(row.implementation == "C++");
+    for (const auto* id : {"Dino", "Orc", "Bunny"})
     {
         const auto& states = oni.definitions.at(id).states;
         CHECK(states.at(2).behavior == "ToyKit.Preset.ReturnHome");
         if (std::string_view(id) == "Bunny") continue;
-        CHECK(states.front().behavior == (std::string_view(id) == "Cactoro" ?
-              "ToyKit.Preset.Wander" : "ToyKit.Preset.Idle"));
+        CHECK(states.front().behavior == "ToyKit.Preset.Idle");
     }
     const auto& ninja = oni.characters.at("Ninja");
     auto kit = rt::CharacterRegistry::ForProject("Game/OniTaiji", ninja);
@@ -507,12 +511,12 @@ ctx:request("ToyKit." .. suffix)
         BehaviorDraft bunny;
         auto id = bunny.Copy(temp, "Trial_Roam", registry, "OniTaiji.Bunny_Roam");
         CHECK(bunny.scripts.at(id).draftSource->find("require(") == std::string::npos);
-        auto trial = check.characters.at("Cactoro");
+        auto trial = check.characters.at("Dino");
         auto graph = check.definitions.at(trial.stateGraph);
         const auto initial = rt::DefinitionJson(graph);
         BehaviorDraft convert;
         auto& state = graph.states.front();
-        state.behavior = convert.Copy(temp, "Cactoro_Test", registry, "ToyKit.Preset.Wander");
+        state.behavior = convert.Copy(temp, "Dino_Test", registry, "ToyKit.Preset.Wander");
         state.parameters = {{"radius", 7}};
         convert.Save(temp, trial, graph, initial);
         check.Refresh(temp);
@@ -535,6 +539,7 @@ ctx:request("ToyKit." .. suffix)
     CHECK(rt::DefinitionJson(index.definitions.at("Receptionist")) == original);
     CHECK(index.definitions.contains("Copy"));
     d.states[1].parameters["watchScale"] = 2;
+    d.transitions[0].condition = "Event:LowHP";
     d.transitions[0].operation = rt::Operation::Push;
     d.transitions[1].operation = rt::Operation::Pop;
     d.transitions[1].to.clear();
@@ -547,6 +552,10 @@ ctx:request("ToyKit." .. suffix)
     CHECK(rejected);
     master.stateGraph = d.id;
     index.Validate(project, master, d);
+    auto badEvent = d;
+    badEvent.transitions.front().condition = "Event:bad name";
+    try { index.Validate(project, master, badEvent); CHECK(false); }
+    catch (const std::exception&) {}
     fs::remove(project.game / "Studio/StateGraphs/Receptionist.json");
     index.Refresh(project);
     CHECK(index.issues.size() == 2);

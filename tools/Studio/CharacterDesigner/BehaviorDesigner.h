@@ -169,6 +169,27 @@ class BehaviorDesigner
         ImGui::EndChild();
     }
 
+    // Inspector と Graph で同じ条件の表現を編集する。
+    static void Trigger(std::string& condition, const std::vector<std::string>& conditions)
+    {
+        bool event = condition.starts_with(rt::EventPrefix);
+        if (ImGui::Checkbox("Behavior event", &event))
+            condition = event ? "Event:" : conditions.front();
+        BehaviorTip("オンにすると、現在の Behavior が Emit / emit で通知した名前を次の Agent 判定で評価します。");
+        if (!event)
+        {
+            Choose("Condition", condition, conditions);
+            return;
+        }
+        auto name = condition.substr(rt::EventPrefix.size());
+        if (ImGui::InputText("Event name", &name)) condition = "Event:" + name;
+        BehaviorTip("例 Arrived。Event: は付けず、コードと同じ大文字・小文字で入力します。");
+        if (!rt::ValidEvent(name))
+            ImGui::TextWrapped("イベント名は半角英字で始め、英数字、_、. を使います。");
+        else if (ImGui::SmallButton("Copy Lua emit"))
+            ImGui::SetClipboardText(("ctx:emit(\"" + name + "\")").c_str());
+    }
+
     void Connect(const rt::CharacterRegistry& registry)
     {
         if (registry.conditions.empty() || draft.states.size() < 2) return;
@@ -179,10 +200,11 @@ class BehaviorDesigner
         }
         std::vector<std::string> conditions;
         for (const auto& [id, fn] : registry.conditions) conditions.push_back(id);
-        if (!registry.conditions.contains(linkCondition)) linkCondition = conditions.front();
+        if (!linkCondition.starts_with(rt::EventPrefix) && !registry.conditions.contains(linkCondition)) linkCondition = conditions.front();
         ImGui::TextWrapped("%s からの遷移先ノードを選択", fromNode.c_str());
-        Choose("Condition", linkCondition, conditions);
-        ImGui::BeginDisabled(fromNode == draft.states[selected].id);
+        Trigger(linkCondition, conditions);
+        ImGui::BeginDisabled(fromNode == draft.states[selected].id ||
+            (linkCondition.starts_with(rt::EventPrefix) && !rt::ValidEvent(linkCondition.substr(rt::EventPrefix.size()))));
         if (ImGui::Button("Connect"))
         {
             if (ConnectStates(draft, fromNode, draft.states[selected].id, linkCondition)) fromNode.clear();
@@ -616,6 +638,10 @@ class BehaviorDesigner
             ImGui::TextUnformatted("Companion: leaderDistance (-1 if absent)");
             ImGui::TreePop();
         }
+        ImGui::TextUnformatted("ctx:emit(\"Provoked\", \"Target\")  発行時の標的の Agent へ");
+        ImGui::TextUnformatted("ctx:emit(\"Alarm\", \"Broadcast\")  自分を含む同じシーンの全 Agent へ");
+        ImGui::TextUnformatted("ctx:emit(\"BossDefeated\", \"Scene\")  所属シーンへ通知（本編のみ）");
+        ImGui::TextUnformatted("ctx:emit(\"Arrived\")  次の Agent 判定にイベントを送る");
         ImGui::TextUnformatted("ctx:request(id [, input]) -> result, handle (継続時のみ)");
         ImGui::TextUnformatted("ctx:status(handle) -> status, elapsed, reason   ctx:cancel(handle) -> bool");
         ImGui::InputText("Search", &filter);
@@ -691,7 +717,7 @@ class BehaviorDesigner
             bool up = ImGui::SmallButton("Up");
             ImGui::EndDisabled();
             Choose("From", r.from, sources);
-            Choose("Condition", r.condition, conditions);
+            Trigger(r.condition, conditions);
             int op = int(r.operation);
             if (ImGui::Combo("Operation", &op, "Change\0Push\0Pop\0Reset\0"))
             {

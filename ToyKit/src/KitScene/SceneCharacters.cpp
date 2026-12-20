@@ -68,10 +68,18 @@ void SceneCharacters::SetPlayer(Prefab& body, bool placed)
     mScene.GetStage().ConstrainToPlayArea(body);
 }
 
+// 初回 Enter の通知もここでシーンに移す。旧 Agent は従来どおり更新する。
+void SceneCharacters::AttachEvents(IAgent& agent)
+{
+    if (auto* actor = dynamic_cast<runtime::CharacterRuntime*>(&agent))
+        actor->AttachSceneEvents(mScene.mEvents);
+}
+
 bool SceneCharacters::OwnPlayer(std::unique_ptr<IAgent> player, bool placed)
 {
     if (!player || mOwnedPlayer || Player()) return false;
     SetPlayer(player->GetBody(), placed);
+    AttachEvents(*player);
     mOwnedPlayer = std::move(player);
     return true;
 }
@@ -142,6 +150,7 @@ void SceneCharacters::AddNPC(const ScenePlacement& item, std::unique_ptr<IAgent>
     auto& body = npc->GetBody();
     PlaceCharacter(body, item);
     body.EnableSensorDebugLines();
+    AttachEvents(*npc);
     mActive->npcs.push_back(std::move(npc));
     if (auto it = mNPCSpawned.find(item.type); it != mNPCSpawned.end() && it->second)
         it->second(body);
@@ -165,6 +174,7 @@ void SceneCharacters::RegisterCompanion(std::string type, character::CompanionFa
         }
         PlaceCharacter(companion->GetBody(), item);
         companion->GetBody().EnableSensorDebugLines();
+        AttachEvents(*companion);
         mActive->companions.push_back(std::move(companion));
     });
 }
@@ -291,6 +301,7 @@ void SceneCharacters::SpawnEnemies(SpawnerDesc desc, character::EnemyFactory cre
                 create = nullptr;
                 return enemy;
             }
+            AttachEvents(*enemy);
             enemy->GetBody().EnableSensorDebugLines();
             mScene.GetStage().ConstrainToPlayArea(enemy->GetBody());
             return enemy;

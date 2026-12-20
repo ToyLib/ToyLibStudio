@@ -40,6 +40,10 @@ local Context = {}
 ---@return ActionResult
 ---@return integer? handle
 function Context:request(id, input) end
+---Notify this Agent, the scene, the current target or all Agents in the scene.
+---@param name string
+---@param target? 'Self'|'Scene'|'Target'|'Broadcast'
+function Context:emit(name, target) end
 ---@param handle integer
 ---@return 'Running'|'Suspended'|'Completed'|'Cancelled'|'Failed'|'Unknown' status
 ---@return number elapsed

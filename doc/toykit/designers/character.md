@@ -34,6 +34,67 @@
 
 同じ C++ 原本を使う別のキャラクターには反映されない。**Save As** で別 ID にした場合も差分は元の ID に残る。未リンクの Designer は生成済み API 一覧から原本と割り当てを取得する。ゲーム固有の処理を再生するにはリンク済みの Studio が必要。
 
+## Behavior からイベントで遷移する
+
+例えば巡回中の Lua が経路を一周したときに、待機へ移る設定を作る。Designer 管理のグラフに Patrol と Idle を用意し、Patrol に編集可能な Lua を割り当てる。
+
+1. **Inspector → Patrol → Transitions → Add transition** で追加した行を開く。**Behavior event** をオンにして **Event name** に `RouteCompleted` と入力する。半角英字で始め、英数字とアンダースコア、ドットを使う。大文字・小文字を区別する。
+2. **Operation** を Change、**To** を Idle にする。Graph から作る場合は Patrol を選んで **Connect from selected** を押し、Idle を選んで同じイベント名で **Connect** を押す。どちらか一方でよい。
+3. **Copy Lua emit** で `ctx:emit("RouteCompleted")` をコピーし、Lua の一周が完了した分岐に貼る。動作確認だけなら onTick 内に一時的に `if ctx:elapsed() >= 3 then ctx:emit("RouteCompleted") end` と書く。C++ の場合は `ctx.Emit("RouteCompleted");` を使う。Action の登録は不要。
+4. **Play** で動かし、次の Agent 判定で Idle に移り、Reason に `Event:RouteCompleted` が出ることを確認する。**Stop** して **Save**。遷移しないときは発行元の状態、イベント名、上位の条件を確認する。
+
+イベントはその個体と状態だけに届く。発行した瞬間には状態が変わらず、コールバックは続行する。同名の通知は一度にまとめ、Reset を優先し、同順位なら条件とイベントを区別せず上の行から判定する。採用されなかった通知も判定後に消える。Exit と Suspend で通知は破棄される。C++ 管理ではイベントの追加先は [Cactoro の Define](../../../Game/OniTaiji/src/Cactoro.cpp) のようなグラフ定義になる。
+
+### 別のキャラクターに知らせる場合
+
+受信側は Self と同じ **Behavior event** を使う。宛先を選ぶ場所は発行側のコード。以下の例では、発行元と受信者を別々に作って試せる。
+
+| 宛先 | Lua | C++（toy::kit 名前空間内） | 受信者 |
+|---|---|---|---|
+| Self（省略可） | `ctx:emit("Arrived")` | `ctx.Emit("Arrived");` | 自分の Agent |
+| Target | `ctx:emit("Provoked", "Target")` | `ctx.Emit("Provoked", EventTarget::Target);` | 発行時に選んでいた標的の Agent |
+| Broadcast | `ctx:emit("Alarm", "Broadcast")` | `ctx.Emit("Alarm", EventTarget::Broadcast);` | 配送時に同じシーンで活動中の全 Agent。発行者も含む |
+| Scene | `ctx:emit("Ready", "Scene")` | `ctx.Emit("Ready", EventTarget::Scene);` | シーンの名前別 Slot |
+
+1. 受信者の **Inspector → Transitions** で、待機から警戒へ移る条件として **Behavior event** を選び、**Event name** を `Alarm` にする。発行者自身を警戒に移したくない場合は、発行元の状態にはその規則を置かない。
+2. 発行側の Behavior で、敵を初めて見つけたときなどに Broadcast を一度発行する。毎回の Tick に書くと更新ごとに通知される。特定の相手だけに送りたい場合は Target を使い、受信側のイベント名も合わせる。
+3. 保存後、同じシーンに配置して本編で確認する。全キャラクターの更新後に名前が届き、受信者の次の Agent 判定で現在の状態の規則を評価する。受信だけでは遷移は確定しない。同名の通知が複数あっても判定は一回。Scene の Slot には転送されない。
+
+Target はロック中ならロック対象、それ以外は BehaviorContext の標的を使う。発行後に対象を変更しても宛先は変わらない。標的なし、別シーン、配送前に消滅した場合は届かない。再出現した同じ種類の個体にも届かない。
+
+Target と Broadcast の対象はシーンに接続された CharacterRuntime。停止中、非アクティブ、死亡済みの個体は除く。チームによる絞り込みは行わない。Designer の単体プレビューはシーン配送を行わない。
+
+### Scene に知らせる場合
+
+ボスを倒したらカットシーンを開始する例。発行先を省略するか `Self` を指定すると自分の Agent が判定する。`Scene` を指定すると所属シーンだけが受け取る。Scene 宛てには Inspector の Transitions を追加する必要はない。
+
+1. ボスの Dead に専用 Behavior を割り当て、Enter で一度だけ通知する。標準の Inactive は通知しない。死亡後は通常の Tick が止まるため、死亡演出の終了を待つ場合はシーン側でその時間を管理する。
+2. シーンの DefineWorld など、初期化ごとに一度呼ばれる場所で受信処理を登録する。
+3. GameFlow の該当シーンに、Signal が BossDefeated、遷移先が登録済みのカットシーンになるルートを用意する。実際の遷移は本編で確認する。Designer の単体プレビューからゲームには通知されない。
+
+Lua の Dead 用スクリプト。C++ の場合は Lifecycle の Enter で `ctx.Emit("BossDefeated", toy::kit::EventTarget::Scene);` を呼ぶ。
+
+```lua
+local Dead = {}
+function Dead:onEnter(ctx)
+    ctx:emit("BossDefeated", "Scene")
+end
+return Dead
+```
+
+シーンの受信処理。sender はキャラクター定義の ID。ここでは ID が Boss の場合だけ GameFlow に渡す。
+
+```cpp
+OnBehaviorEvent("BossDefeated").Connect([this](const toy::kit::BehaviorEvent& event) {
+    if (event.sender == "Boss" && event.state == "Dead")
+        EmitSignal("BossDefeated");
+});
+```
+
+[EventRouter](../../../ToyKit/include/KitSignal/EventRouter.h) は発行時の名前、定義 ID、ステート名をコピーする。同じ定義の個体を識別する番号は含まれない。シーンが所有する Player、NPC、Companion、Enemy の CharacterRuntime が対象。初回 Enter から受け取り、ポーズしていない更新で全キャラクターの処理後に発行順で届ける。Self と違い、同名の通知もすべて届く。
+
+[Signal](../../../ToyKit/include/KitSignal/Signal.h) の Connect はシーン終了まで有効。途中で購読を解除するときは Subscribe の戻り値を保持し、不要になった時点で手放す。配送中に同じ Signal に接続を追加しない。シーンをアンロードすると未配送分と接続が消える。
+
 ## v13 の Character Designer と Behavior Designer
 
 **Behavior Designer** を押すと、選択中のキャラクター専用の別ウィンドウが開く。

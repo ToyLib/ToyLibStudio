@@ -68,9 +68,6 @@ def main():
         settings.write_text(json.dumps(config))
         results["screen"] = config["screen"]
         project = root / "Game/OniTaiji"
-        for file in ["Studio/Scripts/Behaviors/Cactoro_Battle.lua", "../../ToyKit/Assets/Behaviors/Wander.lua"]:
-            script = project / file
-            script.write_text("math.randomseed(160)\n" + script.read_text(encoding="utf-8"), encoding="utf-8")
         graph = project / "Studio/StateGraphs/Benchmark.json"
         for n in args.counts:
             for mode in args.modes:
