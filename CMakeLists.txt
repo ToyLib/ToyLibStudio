@@ -1157,3 +1157,11 @@ foreach(game IN ITEMS StarRelay OniTaiji)
         target_link_options(${game}Standalone PRIVATE "-Wl,-headerpad_max_install_names")
     endif()
 endforeach()
+
+if(BUILD_TESTING AND TARGET PackageOniTaiji AND TARGET GameplaySmoke AND TARGET StarRelaySmoke)
+    add_custom_target(StandaloneSmoke
+        COMMAND Python3::Interpreter -B "${CMAKE_SOURCE_DIR}/tests/Smoke/standalone.py"
+                "${CMAKE_BINARY_DIR}" "$<TARGET_FILE_DIR:GameplaySmoke>"
+        DEPENDS PackageStarRelay PackageOniTaiji StarRelaySmoke GameplaySmoke
+        USES_TERMINAL VERBATIM)
+endif()

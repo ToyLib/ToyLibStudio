@@ -64,6 +64,9 @@ if(Python3_Interpreter_FOUND)
     add_test(NAME BehaviorDistributionFailures
         COMMAND Python3::Interpreter -B "${CMAKE_CURRENT_SOURCE_DIR}/Studio/behavior_distribution_test.py"
                 "$<TARGET_FILE:LuaActionScan>")
+    add_test(NAME StandaloneResources
+        COMMAND Python3::Interpreter -B "${CMAKE_CURRENT_SOURCE_DIR}/Studio/package_game_test.py"
+                "$<TARGET_FILE:LuaActionScan>")
     set(manual_sources "")
     foreach(chapter 01 02 03 04 05 06 07 08 09 10 11 12 13 Kit01 Kit02 Kit03 Kit04 Meadow SignalTap SphereDemo)
         list(APPEND manual_sources "${manual_dir}/${chapter}.cpp")
