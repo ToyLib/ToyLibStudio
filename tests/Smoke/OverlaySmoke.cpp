@@ -261,6 +261,27 @@ struct OverlaySmoke final : toy::Application
             }
             PressShortcut(SDL_SCANCODE_F2);
             break;
+        case 19:
+            CyclePerformance(*monitor);
+            CHECK(monitor->IsEnabled() && !monitor->IsProfilerVisible());
+            break;
+        case 20:
+            CyclePerformance(*monitor);
+            CHECK(monitor->IsProfilerVisible());
+            break;
+        case 21:
+        {
+            CHECK(!gui->HasMonitorWindow() && !gui->HasEditorWindow() && !gui->HasToolWindow());
+            const auto& stats = GetCompletedFrameStats();
+            CHECK(stats.DeveloperUITimeMs > 0 && stats.AuxiliaryUITimeMs == 0);
+            CHECK(stats.DeltaTimeMs > 0 && stats.FPS > 0 && stats.UpdateTotalTimeMs > 0);
+            CHECK(stats.RenderWaitTimeMs >= 0 && stats.FrameLimitTimeMs >= 0);
+            CHECK(stats.DeveloperUITimeMs + stats.UpdateTotalTimeMs + stats.RenderTimeMs +
+                  stats.RenderWaitTimeMs + stats.FrameLimitTimeMs <= stats.DeltaTimeMs + .05f);
+            CyclePerformance(*monitor);
+            CHECK(!monitor->IsEnabled());
+            break;
+        }
         case 22:
             if (auto* vk = dynamic_cast<toy::VKRenderer*>(GetRenderer()))
             {
@@ -279,6 +300,9 @@ struct OverlaySmoke final : toy::Application
         {
             CHECK(gui->HasMonitorWindow() == UsesEditorWindow());
             CHECK(!gui->HasEditorWindow());
+            const auto& stats = GetCompletedFrameStats();
+            CHECK((stats.AuxiliaryUITimeMs > 0) == UsesEditorWindow());
+            CHECK(stats.DeveloperUITimeMs >= stats.AuxiliaryUITimeMs);
             if (auto* vk = dynamic_cast<toy::VKRenderer*>(GetRenderer()))
             {
                 const auto info = vk->GetOverlayDevice();

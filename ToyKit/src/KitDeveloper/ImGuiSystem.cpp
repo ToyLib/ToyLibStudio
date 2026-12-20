@@ -564,6 +564,7 @@ bool ImGuiSystem::ProcessEvent(const SDL_Event& event)
 
 void ImGuiSystem::RenderWindow(EditorWindow& target)
 {
+    const auto begin = SDL_GetTicksNS();
     ContextScope scope;
     ImGui::SetCurrentContext(target.context);
     ImGui_ImplSDLRenderer3_NewFrame();
@@ -596,6 +597,7 @@ void ImGuiSystem::RenderWindow(EditorWindow& target)
     SDL_RenderClear(r);
     ImGui_ImplSDLRenderer3_RenderDrawData(ImGui::GetDrawData(), r);
     SDL_RenderPresent(r);
+    mApp.GetDebugStats().AuxiliaryUITimeMs += float(SDL_GetTicksNS() - begin) * 1.e-6f;
 }
 
 void ImGuiSystem::DrawEditorTools()

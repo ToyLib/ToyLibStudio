@@ -18,7 +18,7 @@ void DebugMonitor::SetEnabled(bool enabled)
         if (!gui) return;
         mPanel = gui->RegisterPanel([this] { DrawPerformance(); });
         mNextSample = mSampleCount = 0;
-        mSmoothedFPS = mApp.GetDebugStats().FPS;
+        mSmoothedFPS = mApp.GetCompletedFrameStats().FPS;
         SampleStats();
     }
     else
@@ -54,7 +54,7 @@ bool DebugMonitor::AreDebugLinesVisible() const
 void DebugMonitor::SampleStats()
 {
     mRefreshAccum = 0.0f;
-    mSnapshot = mApp.GetDebugStats();
+    mSnapshot = mApp.GetCompletedFrameStats();
     mAssetSnapshot.reset();
     if (IsEnabled()) mGpuSnapshot = mApp.GetRenderer()->GetGpuProfile();
     mSnapshot.FPS = mSmoothedFPS;
@@ -66,7 +66,7 @@ void DebugMonitor::Update()
     {
         return;
     }
-    const auto& stats = mApp.GetDebugStats();
+    const auto& stats = mApp.GetCompletedFrameStats();
     const float fps = stats.FPS;
     if (fps <= 0.0f)
     {
@@ -83,7 +83,7 @@ void DebugMonitor::Update()
     }
 
     mRefreshAccum += stats.DeltaTimeMs * 0.001f;
-    if (mRefreshAccum >= mRefreshInterval)
+    if (mRefreshAccum >= mRefreshInterval || mSnapshot.DeltaTimeMs <= 0.f)
     {
         SampleStats();
     }

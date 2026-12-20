@@ -71,6 +71,7 @@ public:
     //-----------------------------------------
     // デバッグ情報
     //-----------------------------------------
+    const DebugStats& GetCompletedFrameStats() const { return mCompletedFrameStats; }
     DebugStats&       GetDebugStats()        { return mDebugStats; }
     const DebugStats& GetDebugStats()  const { return mDebugStats; }
     bool UsesEditorWindow() const { return mDeveloperMode && mEditorWindow; }
@@ -179,6 +180,7 @@ private:
     // デバッグ情報
     //-----------------------------------------
     DebugStats mDebugStats {};
+    DebugStats mCompletedFrameStats {};
     bool mEditorWindow { false };
     bool mDeveloperMode      { false };
     bool mDebugLinesVisible { false };

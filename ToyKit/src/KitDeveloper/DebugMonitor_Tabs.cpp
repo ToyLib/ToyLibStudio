@@ -46,7 +46,11 @@ void DebugMonitor::DrawProfiler()
     DrawFPSHistory(mTextColor);
     timing("Frame", mSnapshot.DeltaTimeMs);
     timing("Update total", mSnapshot.UpdateTotalTimeMs);
-    timing("Render", mSnapshot.RenderTimeMs);
+    timing("Render CPU", mSnapshot.RenderTimeMs);
+    timing("Render wait", mSnapshot.RenderWaitTimeMs);
+    timing("FPS limiter", mSnapshot.FrameLimitTimeMs);
+    timing("Developer UI", mSnapshot.DeveloperUITimeMs);
+    timing("  of which windows", mSnapshot.AuxiliaryUITimeMs);
     DrawCount("Actors", mSnapshot.ActorCount);
     DrawCount("Draw calls", mSnapshot.DrawCallCount);
     if (ImGui::CollapsingHeader("Update breakdown", ImGuiTreeNodeFlags_DefaultOpen))
