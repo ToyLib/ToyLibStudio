@@ -15,10 +15,11 @@
 2. **Environment と Audio**　環境と音声を型付き設定で初期化する。描画、BGM、音量、再開後の復元を確認する。
 3. **HUD**　HudLayout で表示を定義する。スロットの検証、得点、残り時間、クリアと時間切れの表示を確認する。
 4. **Character と StateGraph と Behavior**　Toby と Master の定義、状態遷移、行動と必要な Action をコードに移す。C++ と Lua の行動、入力、配達、異常な定義の検出を確認する。
-5. **Lua と配布データ**　ゲーム固有の Lua を Scripts に移し、読み込みと素材コピーを更新する。生成 API、設定、Studio の残りを撤去し、起動や検査で再生成されないことを確認する。
+5. **Lua の移動と Studio の撤去**　ゲーム固有の Lua は `Game/StarRelay/Scripts/Behaviors/`、監査・補完用の生成ファイルは `tools/Generated/StarRelay/` に置く。通常ビルドで Scripts をコピーし、起動・検査で Studio が再生成されないことを確認する。
+   - **別フェーズでの検討**　Kit は既定で Studio を探索せず、Gear が編集対象を明示する方式を検討する。Phase 5 では自動探索の仕様を変更しない。
 6. **独立性と制作手順**　Kit 単体の検証と Designer 連携を分離する。実際の Application で Gear、Studio、ToyGen への不要な依存がないことを確認する。README とサンプルを C++ と Lua から始める手順に更新する。
 
-各段階で該当する回帰テストと StarRelaySmoke の GL・Vulkan、クリア・時間切れ・リスタートを確認する。最終確認はクリーンな配布データで行い、ランチャー、--game、GearDebug の後付け、OniTaiji の JSON 編集も確認する。単体配布用の main は追加しない。
+各段階で該当する回帰テストと StarRelaySmoke の GL・Vulkan、クリア・時間切れ・リスタートを確認する。最後にランチャー、--game、GearDebug の後付け、OniTaiji の JSON 編集も確認する。
 
 ## Phase 4 の分割
 
@@ -26,11 +27,11 @@
 
 | 段階 | 移行するもの | 完了の確認 |
 |---|---|---|
-| 4.1 | Toby の Courier を既存の StateMachinePreset と AssignTo で登録 | StateGraphs の Courier と Toby の割り当て欄を撤去。Field の C++ 入力と一時的な Lua 切替、配布検査を確認 |
+| 4.1 | Toby の Courier を既存の StateMachinePreset と AssignTo で登録 | StateGraphs の Courier と Toby の割り当て欄を撤去。Field の C++ 入力と一時的な Lua 切替を確認 |
 | 4.2 | Designer の編集・監査テストに必要な JSON をテスト側で構築 | ゲームの Receptionist を変更しなくても編集、差分、監査の回帰テストが成立 |
 | 4.3 | Master の Receptionist と巡回例 ReceptionistPatrol を C++ で定義 | 距離による出迎えと離脱、巡回への切替、Lua と C++ の両方を確認。状態定義 JSON を撤去 |
 | 4.4 | Toby の身体、モーション、入力の設定を C++ から生成 | プレイヤー生成、ジャンプ、磁石、衝突、再開が成立。Toby のキャラクター JSON を撤去 |
 | 4.5 | Master の身体と NPC 登録を C++ に移行 | 接地、会話、配達、診断を確認。キャラクター JSON と自動探索への依存を撤去 |
-| 4.6 | Courier・Welcome・Patrol の Lua ファイル、必要な Action、既定値の対応をコードに移行 | 行動の付随 JSON を撤去し、Lua の依存検査と配布対象の確認を維持。Scripts の配置変更は Phase 5 で実施 |
+| 4.6 | Courier・Welcome・Patrol の Lua ファイル、必要な Action、既定値の対応をコードに移行 | 行動の付随 JSON を撤去し、Lua の依存検査を維持。Scripts の配置変更は Phase 5 で実施 |
 
 現在の Designer はキャラクターの JSON と生成 API を使ってプロジェクトを検査する。移行中は各段階で必要な生成 API を更新し、Phase 5 でゲームフォルダから外す。実行時の定義は生成 API に依存させない。

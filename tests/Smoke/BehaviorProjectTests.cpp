@@ -333,9 +333,9 @@ ctx:request("ToyKit." .. suffix)
     CHECK(!runtimeOnly.actions.contains("StarRelay.Magnet"));
     auto catalog = rt::CharacterRegistry::ForProject(offline, guide);
     CHECK(catalog.offline && !catalog.actions.at("StarRelay.Magnet").handler);
-    CHECK(catalog.behaviors.at("StarRelay.Welcome").script == "Welcome.lua");
+    CHECK(catalog.behaviors.at("StarRelay.Welcome").script == "Behaviors/Welcome.lua");
     const auto& patrol = catalog.behaviors.at("StarRelay.Patrol");
-    CHECK(!patrol.create && !patrol.catalogOnly && patrol.script == "Patrol.lua");
+    CHECK(!patrol.create && !patrol.catalogOnly && patrol.script == "Behaviors/Patrol.lua");
     CHECK(patrol.defaults.at("distance") == 2 && patrol.requiredActions.at(0) == "ToyKit.WalkToOffset");
     auto probe = d;
     probe.states[1].implementation = "C++";
@@ -384,7 +384,7 @@ ctx:request("ToyKit." .. suffix)
         auto& row = graph.states.front();
         row.implementation = "Lua";
         row.behavior = edits.Copy(project, "PrivateGuide_Waiting", kit, "ToyKit.Preset.Idle");
-        const auto source = ReadScript(project.game, "Welcome.lua");
+        const auto source = ReadScript(project.game, "Behaviors/Welcome.lua");
         const auto modified = source + "\n-- only on the copy";
         edits.Edit("StarRelay.Welcome", linked.behaviors.at("StarRelay.Welcome"), source, modified);
         const auto path = project.game / "Studio/Scripts/Behaviors/PrivateGuide_Waiting.lua";
@@ -407,7 +407,7 @@ ctx:request("ToyKit." .. suffix)
         const auto privateGraph = index.definitions.at(copy.id);
         CHECK(privateGraph.states[1].behavior == "StarRelay.PrivateGuide_Greeting");
         CHECK(ReadScript(project.game, "PrivateGuide_Greeting.lua") == modified);
-        CHECK(ReadScript(project.game, "Welcome.lua") == source);
+        CHECK(ReadScript(project.game, "Behaviors/Welcome.lua") == source);
         CHECK(rt::DefinitionJson(index.definitions.at(d.id)) == rt::DefinitionJson(d));
         const auto local = rt::CharacterRegistry::ForProject(project.game, copy);
         const auto& id = privateGraph.states.front().behavior;

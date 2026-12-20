@@ -1,6 +1,8 @@
 #pragma once
 
+#include "KitCharacter/CharacterRegistry.h"
 #include <filesystem>
+#include <fstream>
 
 // Use the linked StarRelay module and its Lua implementations, but edit only test documents.
 inline void CreateDesignerFixture(const std::filesystem::path& game)
@@ -11,11 +13,13 @@ inline void CreateDesignerFixture(const std::filesystem::path& game)
     fs::create_directories(game);
     fs::copy(source, studio, fs::copy_options::recursive);
     fs::create_directories(studio / "Scripts/Behaviors");
+    fs::create_directories(game / "Scripts/Behaviors");
     for (const auto* name : {"Welcome.lua", "Patrol.lua", "Courier.lua"})
     {
-        fs::copy_file(fs::path("Game/StarRelay/Studio/Scripts/Behaviors") / name,
-                      studio / "Scripts/Behaviors" / name);
+        fs::copy_file(fs::path("Game/StarRelay/Scripts/Behaviors") / name,
+                      game / "Scripts/Behaviors" / name);
     }
     fs::create_directory(studio / "Generated");
-    fs::copy_file("Game/StarRelay/Studio/Generated/CharacterAPI.json", studio / "Generated/CharacterAPI.json");
+    std::ofstream(studio / "Generated/CharacterAPI.json")
+        << toy::kit::runtime::CharacterRegistry::Catalog("StarRelay").Metadata("StarRelay");
 }

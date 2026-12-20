@@ -133,6 +133,7 @@ def verify(package, expected):
                 actual[key] = hashlib.sha256(path.read_bytes()).hexdigest()
 
     collect(package, [("ToyKit", "Assets", "Behaviors"), ("Game", "*", "Studio", "Scripts", "Behaviors"),
+                      ("Game", "*", "Scripts", "Behaviors"),
                       *(("Game", "*", "Studio", name)
                         for name in ("Characters", "StateGraphs", "BehaviorOverrides", "Generated"))])
     for key in sorted(expected.keys() | actual.keys()):

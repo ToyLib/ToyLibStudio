@@ -30,8 +30,8 @@ def exercise(root):
                 assert all(row["file"] is None for row in actors.values())
                 assert "ToyKit.FaceTarget" in actors["Master"]["actions"]
                 assert "StarRelay.Magnet" in actors["Toby"]["actions"]
-                assert not (stage / "Game/StarRelay/Studio/Characters").exists()
-                scripts = stage / "Game/StarRelay/Studio/Scripts/Behaviors"
+                assert not (stage / "Game/StarRelay/Studio").exists()
+                scripts = stage / "Game/StarRelay/Scripts/Behaviors"
                 assert {p.name for p in scripts.iterdir()} == {"Courier.lua", "Welcome.lua", "Patrol.lua"}
             assert not list(stage.rglob("*.bak*"))
             assert not list(stage.rglob("BehaviorAPI.lua"))
@@ -53,7 +53,8 @@ def exercise(root):
             else:
                 output = root / game
             publish(stage, output, game)
-            stale = output / "Game" / game / "Studio/Scripts/Behaviors/Obsolete.lua"
+            folder = "Scripts" if game == "StarRelay" else "Studio/Scripts"
+            stale = output / "Game" / game / folder / "Behaviors/Obsolete.lua"
             stale.touch()
             replacement = Path(scratch) / "next"
             replacement.mkdir()

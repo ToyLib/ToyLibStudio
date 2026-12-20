@@ -237,7 +237,7 @@ Designer 管理のキャラクターに Waiting と Greeting を用意し、Rece
 
 - Patrol → Greeting に StarRelay.InDeliveryRange を設定する。
 - Waiting → Patrol と Patrol → Waiting に ToyKit.AfterDelay を設定する。delay が未指定なら 3 秒。どちらの状態でも接近条件を時間条件より上に置く。
-- 新しく Lua を作る場合はコードで `ctx:request("ToyKit.WalkToOffset", {x=x, z=0, speed=2})` を呼び、Parameter defaults で delay、distance、speed をそれぞれ 4、2、2 に設定する。[巡回スクリプト](../../../Game/StarRelay/Studio/Scripts/Behaviors/Patrol.lua)を参考にする。歩行は Tick で要求し、配置位置からの相対座標 x と z、速さ speed を渡す。障害物で停止しても時間条件は進む。
+- 新しく Lua を作る場合はコードで `ctx:request("ToyKit.WalkToOffset", {x=x, z=0, speed=2})` を呼び、Parameter defaults で delay、distance、speed をそれぞれ 4、2、2 に設定する。[巡回スクリプト](../../../Game/StarRelay/Scripts/Behaviors/Patrol.lua)を参考にする。歩行は Tick で要求し、配置位置からの相対座標 x と z、速さ speed を渡す。障害物で停止しても時間条件は進む。
 
 Lua ペインで `ctx:request("` と入力すると候補が表示される。選択すると入力や歩行の引数も挿入する。Insert hook は末尾でテーブルを返す標準の雛形に未定義のコールバックを追加する。Unknown Action と Go to error で該当行へ移動する。動的に生成する ID は実行時に確認する。
 

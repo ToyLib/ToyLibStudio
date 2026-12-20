@@ -12,7 +12,7 @@ StarRelayRaw と StarRelay を両方選択します。最初に勝敗条件を�
 |---|---|---|
 | 2D での入力と時間 | [Catch Bar](../toylib/first-game.md) | 自分で Sandbox にコピーする教材 |
 | 自分で更新順を決める | [StarRelayRaw](../../Game/StarRelayRaw/README.md) | [Round](../../Game/StarRelayRaw/Round.h) と [画面更新](../../Game/StarRelayRaw/GameApp.cpp) |
-| ツールで変更する | [StarRelay](../../Game/StarRelay/README.md) | [シーン定義](../../Game/StarRelay/Studio/Scenes) と [起動](../../Game/StarRelay/GameApp.cpp) |
+| C++ と Lua で制作する | [StarRelay](../../Game/StarRelay/README.md) | [シーン定義](../../Game/StarRelay/Scenes/RunScene.cpp) と [起動](../../Game/StarRelay/GameApp.cpp) |
 | 大量の粒子を扱う | [FirstLight](../../Game/FirstLight/FirstLight.cpp) | CPU と GPU の描画切り替え。[計測結果](../development/roadmap/firstlight-performance.md) |
 
 ## シミュレーションを操作する

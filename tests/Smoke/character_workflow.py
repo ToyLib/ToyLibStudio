@@ -44,7 +44,8 @@ def run(executable, backend, profile=False):
         project = root / "Game/OniTaiji/Studio"
         originals = {file: file.read_bytes()
                      for game in ("OniTaiji", "StarRelay")
-                     for folder in ("Studio/Characters", "Studio/StateGraphs", "Studio/BehaviorOverrides", "Studio/Scripts/Behaviors")
+                     for folder in ("Studio/Characters", "Studio/StateGraphs", "Studio/BehaviorOverrides",
+                                    "Studio/Scripts/Behaviors", "Scripts/Behaviors")
                      for file in (root / "Game" / game / folder).rglob("*")
                      if file.is_file()}
         subprocess.run([executable, backend, "--workflow-write"], cwd=root, check=True)
@@ -59,6 +60,8 @@ def run(executable, backend, profile=False):
         subprocess.run([executable, backend, "--workflow-read"], cwd=root, check=True)
         if profile:
             profile_field(root, executable, backend, project, layout, data)
+        if (root / "Game/StarRelay/Studio").exists():
+            raise ValueError("Character workflow created Studio in StarRelay")
         for file, content in originals.items():
             if file.read_bytes() != content:
                 raise ValueError(f"Original behavior asset changed: {file.relative_to(root)}")

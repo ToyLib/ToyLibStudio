@@ -19,6 +19,9 @@ void DeliveryRegistration()
 {
     using namespace toy::kit::character;
     const auto game = std::filesystem::path(__FILE__).parent_path().parent_path().parent_path() / "Game/StarRelay";
+    CHECK(!std::filesystem::exists(game / "Studio"));
+    CHECK(BehaviorScriptPath(game, "Behaviors/../Welcome.lua").empty());
+    CHECK(BehaviorScriptPath(game, "Behaviors//Welcome.lua").empty());
     const auto toby = game_entry::StarRelay::MakeToby();
     CHECK(toby.id == "Toby" && toby.name == "桃太郎");
     CHECK(toby.role == CharacterRole::Player && !toby.hasCombat && !toby.player.lockOn);
@@ -37,8 +40,8 @@ void DeliveryRegistration()
     CHECK(definition.initial == "Waiting" && definition.states.size() == 2);
     CHECK(definition.states.at(1).implementation == "Lua");
     registry.Validate(master, definition);
-    CHECK(registry.behaviors.at("StarRelay.Welcome").script == "Welcome.lua");
-    CHECK(registry.behaviors.at("StarRelay.Courier").script == "Courier.lua");
+    CHECK(registry.behaviors.at("StarRelay.Welcome").script == "Behaviors/Welcome.lua");
+    CHECK(registry.behaviors.at("StarRelay.Courier").script == "Behaviors/Courier.lua");
     auto missing = registry;
     auto rejects = [&](const std::string& id) {
         try

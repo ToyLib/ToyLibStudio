@@ -8,6 +8,7 @@
 
 #include <array>
 #include <string>
+#include <string_view>
 #include <filesystem>
 
 namespace toy::kit::character {
@@ -89,13 +90,18 @@ void SaveCharacter(const std::filesystem::path& directory, const CharacterData& 
 
 bool ValidMotions(const CharacterData& character, std::size_t clipCount);
 inline constexpr char BehaviorDirectory[] = "Studio/Scripts/Behaviors";
-inline bool ValidBehaviorScriptName(const std::string& script)
+inline constexpr std::string_view GameBehaviorPrefix = "Behaviors/";
+inline bool ValidBehaviorScriptName(std::string_view script)
 {
+    if (script.starts_with(GameBehaviorPrefix))
+    {
+        script.remove_prefix(GameBehaviorPrefix.size());
+    }
     return script.ends_with(".lua") && script.front() != '.' &&
            script.find_first_of("/\\:") == std::string::npos && script.find('\0') == std::string::npos;
 }
 
-// ゲーム直下を基準に、単一ファイル名だけを受け付ける。リンク経由の読み書きは禁止。
+// Behaviors/ はゲームの Scripts 基準。Designer の単一ファイル名は Studio 側に限定する。
 std::filesystem::path BehaviorScriptPath(const std::filesystem::path& game, const std::string& script);
 bool ValidId(const std::string& id);
 std::string CharacterJson(const CharacterData& character);

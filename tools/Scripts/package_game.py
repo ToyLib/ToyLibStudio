@@ -74,7 +74,8 @@ def copy_resources(root, stage, game, dependencies, backend):
     # IScene::RegisterSceneCapture falls back to these at runtime.
     tree("ToyKit/Assets/Templates/Captures")
     tree(f"Game/{game}/Assets", {"Scripts"})
-    tree(f"Game/{game}/Studio", {"Generated", "Characters", "Scripts", "StateGraphs", "BehaviorOverrides"})
+    if (root / "Game" / game / "Studio").is_dir():
+        tree(f"Game/{game}/Studio", {"Generated", "Characters", "Scripts", "StateGraphs", "BehaviorOverrides"})
     tree("Game/Settings", {"System"})
     for name in ("InputConfig", "Renderer_Settings", "Application_Settings"):
         copy(f"Game/Settings/System/{name}.json")

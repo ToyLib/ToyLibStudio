@@ -5,7 +5,7 @@ ToyKit の C++ で配置を定義するサンプル。シーンと HUD の ID �
 
 ## 単独ビルドと起動
 
-リポジトリ直下から実行する。次は単一構成の CMake を使う例。通常のゲーム一覧を変更せず、Studio 版 StarRelay、Character Designer、テストを選ぶ。描画テストにはウィンドウを開ける環境が必要。
+リポジトリ直下から実行する。次は単一構成の CMake を使う例。通常のゲーム一覧を変更せず、StarRelay、Character Designer、テストを選ぶ。描画テストにはウィンドウを開ける環境が必要。
 
 ```sh
 cmake -S . -B build/relay-clean -DTOY_STAR_RELAY_ONLY=ON -DTOY_RELAY_DESIGNER=ON -DBUILD_TESTING=ON -DCMAKE_BUILD_TYPE=Release
@@ -25,32 +25,32 @@ Toby と Master は [RunScene.cpp](Scenes/RunScene.cpp) で定義する。身体
 
 ## 巡回の制作例
 
-[Delivery.cpp](Scenes/Delivery.cpp) の `Delivery::RegisterStates()` で `.AssignTo("Master")` を `Receptionist` から `ReceptionistPatrol` に移して再ビルドする。[Patrol.lua](Studio/Scripts/Behaviors/Patrol.lua) が待機と往復を繰り返し、プレイヤーが近づくと出迎える。試した後は割り当てを `Receptionist` に戻す。
+[Delivery.cpp](Scenes/Delivery.cpp) の `Delivery::RegisterStates()` で `.AssignTo("Master")` を `Receptionist` から `ReceptionistPatrol` に移して再ビルドする。[Patrol.lua](Scripts/Behaviors/Patrol.lua) が待機と往復を繰り返し、プレイヤーが近づくと出迎える。試した後は割り当てを `Receptionist` に戻す。
 
 ## Action と Lua
 
-Kit 単体でも Gear 連携時でも [Delivery::RegisterBehaviors()](Scenes/Delivery.cpp) から同じレジストリに登録する。スクリプトは [Studio/Scripts/Behaviors](Studio/Scripts/Behaviors) 内のファイル名で指定する。個別の登録 JSON は不要。
+Kit 単体でも Gear 連携時でも [Delivery::RegisterBehaviors()](Scenes/Delivery.cpp) から同じレジストリに登録する。スクリプトは [Scripts](Scripts) からの相対パス `Behaviors/<名前>.lua`で指定する。個別の登録 JSON は不要。
 
 ```cpp
-Behavior<CourierBehavior>().Lua("Courier.lua");
-Behavior<WelcomeBehavior>().Lua("Welcome.lua");
+Behavior<CourierBehavior>().Lua("Behaviors/Courier.lua");
+Behavior<WelcomeBehavior>().Lua("Behaviors/Welcome.lua");
 LuaBehavior("StarRelay.Patrol")
-    .Script("Patrol.lua")
+    .Script("Behaviors/Patrol.lua")
     .Require("ToyKit.WalkToOffset")
     .Defaults({{"delay", 4}, {"distance", 2}, {"speed", 2}});
 ```
 
 Courier と Welcome は C++ 実装の必要 Action と既定値を Lua と共有する。Patrol は Lua 専用で、必要な Action と既定値を登録時に指定する。実装の選択は状態ごとに行う。
 
-[API 一覧](Studio/Generated/CharacterAPI.json) と [LuaLS 型定義](Studio/Generated/BehaviorAPI.lua) は登録コードから生成する。Designer 構成の通常ビルドはビルド先のコピーを更新する。登録を変更したらリポジトリ直下で次を実行して共有用ファイルも更新する。
+[API 一覧](../../tools/Generated/StarRelay/CharacterAPI.json) と [LuaLS 型定義](../../tools/Generated/StarRelay/BehaviorAPI.lua) は登録コードから生成する。Designer 構成の通常ビルドはビルド先のコピーを更新する。登録を変更したらリポジトリ直下で次を実行して共有用ファイルも更新する。
 
 ```sh
 cmake --build build/relay-clean --target CharacterAPI
-./build/relay-clean/CharacterAPI StarRelay Game/StarRelay/Studio/Generated --write
+./build/relay-clean/CharacterAPI StarRelay tools/Generated/StarRelay --write
 ctest --test-dir build/relay-clean -R CharacterAPIIndex
 ```
 
-外部エディタでは StarRelay をワークスペースとして開き、LuaLS が Studio/Generated を参照できるようにする。配布検査は API 一覧の割り当てからキャラクターごとの行動を追跡する。Magnet は RunScene が StarRelay.Pulse を提供しているときのみ発動する。
+外部エディタでは StarRelay をワークスペースとして開き、LuaLS が ../../tools/Generated/StarRelay を参照できるようにする。配布検査は API 一覧の割り当てからキャラクターごとの行動を追跡する。Magnet は RunScene が StarRelay.Pulse を提供しているときのみ発動する。
 
 ## C++ で配置を変える
 
@@ -73,10 +73,10 @@ ctest --test-dir build/relay-clean -R CharacterAPIIndex
 Run で Toby を師匠に近づけ、向きと距離を変えて確認する。
 
 1. 水平距離が 3.5 以内になると、条件 `StarRelay.InDeliveryRange` が成立して Waiting から Greeting に切り替わる。星を持っていなくても出迎える。
-2. Greeting に入ると [Welcome.lua](Studio/Scripts/Behaviors/Welcome.lua) の `onEnter` が注視時間を設定し、`onTick` が `ToyKit.FaceTarget` を要求する。既定は 1.5 秒。watchScale を 0 にすると追わない。
+2. Greeting に入ると [Welcome.lua](Scripts/Behaviors/Welcome.lua) の `onEnter` が注視時間を設定し、`onTick` が `ToyKit.FaceTarget` を要求する。既定は 1.5 秒。watchScale を 0 にすると追わない。
 3. 距離が 4 を超えるか、対象が消えると Waiting に戻る。もう一度近づくと出迎えが始まる。
 
-[GameApp.cpp](GameApp.cpp) のコンストラクタで `Register<Delivery>()` を呼ぶ。[Delivery.cpp](Scenes/Delivery.cpp) で登録するのは磁石の Action、配達と出迎えの Behavior、距離を判定する遷移条件。磁石の効果は RunScene が `StarRelay.Pulse` サービスとして提供する。[StarRelaySmoke](../../tests/Smoke/StarRelaySmoke.cpp) では一時プロジェクトで Toby を [Courier.lua](Studio/Scripts/Behaviors/Courier.lua) に、Master の Greeting を C++ に切り替えて動作を比較する。既定は Toby が C++、Master が Lua。星の所持数と受け渡し成立は RunScene が判定する。スクリプトを編集したら実行先へ反映してシーンを再起動する。
+[GameApp.cpp](GameApp.cpp) のコンストラクタで `Register<Delivery>()` を呼ぶ。[Delivery.cpp](Scenes/Delivery.cpp) で登録するのは磁石の Action、配達と出迎えの Behavior、距離を判定する遷移条件。磁石の効果は RunScene が `StarRelay.Pulse` サービスとして提供する。[StarRelaySmoke](../../tests/Smoke/StarRelaySmoke.cpp) では一時プロジェクトで Toby を [Courier.lua](Scripts/Behaviors/Courier.lua) に、Master の Greeting を C++ に切り替えて動作を比較する。既定は Toby が C++、Master が Lua。星の所持数と受け渡し成立は RunScene が判定する。スクリプトを編集したら実行先へ反映してシーンを再起動する。
 
 ## シーンの検査
 

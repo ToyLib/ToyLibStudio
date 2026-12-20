@@ -11,8 +11,9 @@ def create_designer_fixture(root):
     shutil.copytree(repo / "tests/fixtures/Designer", root / studio)
     catalog = studio / "Generated/CharacterAPI.json"
     (root / catalog).parent.mkdir()
-    shutil.copyfile(repo / catalog, root / catalog)
-    (root / studio / "Scripts/Behaviors").mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(repo / "tools/Generated/StarRelay/CharacterAPI.json", root / catalog)
+    scripts = studio.parent / "Scripts/Behaviors"
+    (root / scripts).mkdir(parents=True)
     for name in ("Welcome.lua", "Patrol.lua", "Courier.lua"):
-        script = studio / "Scripts/Behaviors" / name
+        script = scripts / name
         shutil.copyfile(repo / script, root / script)

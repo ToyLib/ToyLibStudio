@@ -53,7 +53,7 @@ def exercise(root, scanner):
     nested = guide.parent / "Party/Guide.json"
     nested.parent.mkdir()
     guide.rename(nested)
-    scripts = project / "Game/StarRelay/Studio/Scripts/Behaviors"
+    scripts = project / "Game/StarRelay/Scripts/Behaviors"
     kit = project / "ToyKit/Assets/Behaviors"
     # The active Courier is native. The registered Lua alternative can still import modules.
     courier = scripts / "Courier.lua"
@@ -73,7 +73,8 @@ local b = require 'Shared'
     def inspect():
         return manifest(project, "StarRelay", scanner)
 
-    duplicate = scripts / "Courier.json"
+    duplicate = project / "Game/StarRelay/Studio/Scripts/Behaviors/Courier.json"
+    duplicate.parent.mkdir(parents=True)
     duplicate.write_text('{"version":1,"id":"StarRelay.Courier"}')
     try:
         inspect()
@@ -88,7 +89,7 @@ local b = require 'Shared'
     assert len(report["modules"]) == 4
     for file in (leaf, scripts / "Shared.lua", kit / "Shared.lua"):
         assert file.relative_to(project).as_posix() in report["files"]
-    assert report["excludedScripts"] == ["Game/StarRelay/Studio/Scripts/Behaviors/Unused.lua"]
+    assert report["excludedScripts"] == ["Game/StarRelay/Scripts/Behaviors/Unused.lua"]
     leaf.write_text("""require('Shared')
 require(name)
 require('Bad.Path')

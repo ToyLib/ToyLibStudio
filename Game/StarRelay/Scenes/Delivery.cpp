@@ -116,10 +116,10 @@ void Delivery::RegisterActions()
 
 void Delivery::RegisterBehaviors()
 {
-    Behavior<CourierBehavior>().Lua("Courier.lua");
-    Behavior<WelcomeBehavior>().Lua("Welcome.lua");
+    Behavior<CourierBehavior>().Lua("Behaviors/Courier.lua");
+    Behavior<WelcomeBehavior>().Lua(WelcomeScript);
     LuaBehavior("StarRelay.Patrol")
-        .Script("Patrol.lua")
+        .Script("Behaviors/Patrol.lua")
         .Require("ToyKit.WalkToOffset")
         .Defaults({{"delay", 4}, {"distance", 2}, {"speed", 2}});
 }

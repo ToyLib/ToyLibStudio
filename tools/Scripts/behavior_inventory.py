@@ -31,7 +31,8 @@ def inventory(root, game, scanner=None):
     base = root / "Game" / game
     studio = base / "Studio"
     kit = root / "ToyKit/Assets/Behaviors"
-    api = read(studio / "Generated/CharacterAPI.json")
+    catalog = (studio / "Generated" if studio.is_dir() else root / "tools/Generated" / game) / "CharacterAPI.json"
+    api = read(catalog)
     if api["game"] != game or api["version"] != 1:
         raise ValueError(f"Wrong CharacterAPI for {game}")
     native = {item["id"]: item for item in api["behaviors"]}
@@ -56,14 +57,17 @@ def inventory(root, game, scanner=None):
             raise ValueError(f"Invalid preset ID: {path}")
         scripts[spec["id"]] = (path, path.with_suffix(".lua"), spec)
     directory = studio / "Scripts/Behaviors"
+    game_scripts = base / "Scripts/Behaviors"
     for name, spec in native.items():
         if "script" not in spec:
             continue
         script = spec["script"]
-        if (not script.endswith(".lua") or script.startswith(".")
-                or any(c in script for c in "/\\:\0") or name in scripts):
+        filename = script.removeprefix("Behaviors/")
+        if (not filename.endswith(".lua") or filename.startswith(".")
+                or any(c in filename for c in "/\\:\0") or name in scripts):
             raise ValueError(f"Invalid registered Lua script: {game}/{name}")
-        scripts[name] = (None, directory / script, spec)
+        folder = game_scripts if filename != script else directory
+        scripts[name] = (None, folder / filename, spec)
     for name, (manifest, spec) in definitions(directory, match_stem=False, allow_empty=True).items():
         if name in scripts:
             raise ValueError(f"Duplicate Lua behavior: {game}/{name}")
@@ -204,11 +208,11 @@ def inventory(root, game, scanner=None):
                             report("player-only", action=action, character=actor,
                                    role=roles[actor])
     declared = {path for _, path, _ in scripts.values()}
-    unbound = sorted(relative(path) for path in directory.rglob("*.lua")
+    unbound = sorted(relative(path) for folder in (directory, game_scripts) for path in folder.rglob("*.lua")
                      if path not in declared)
     return {"game": game, "graphs": rows, **({"diagnostics": diagnostics} if scanner else {}), "registeredOutsideAssignedGraphs": extra,
             "scriptsWithoutDeclaration": unbound,
-            "catalog": relative(studio / "Generated/CharacterAPI.json"),
+            "catalog": relative(catalog),
             "characters": [{"file": relative(characters[key][0]) if key in characters else None,
                             "id": key, "actions": sorted(actions)} for key, actions in sorted(equipped.items())]}
 
@@ -218,6 +222,7 @@ def verify_package(source, package, games):
     for game in games:
         for folder in ("Characters", "StateGraphs", "BehaviorOverrides"):
             groups[f"Game/{game}/Studio/{folder}"] = ("*.json",)
+        groups[f"Game/{game}/Scripts/Behaviors"] = ("*.lua",)
         groups[f"Game/{game}/Studio/Scripts/Behaviors"] = ("*.lua", "*.json")
         groups[f"Game/{game}/Studio/Generated"] = ("CharacterAPI.json", "BehaviorAPI.lua")
     for folder, patterns in groups.items():

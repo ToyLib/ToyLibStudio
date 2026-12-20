@@ -31,7 +31,7 @@ def exercise(root, scanner):
     shutil.copyfile(repo / tool, root / tool)
     create_designer_fixture(root)
 
-    welcome = root / "Game/StarRelay/Studio/Scripts/Behaviors/Welcome.lua"
+    welcome = root / "Game/StarRelay/Scripts/Behaviors/Welcome.lua"
     original = welcome.read_text()
     # Welcome inherits its dependencies from the C++ catalog. Never run the script.
     welcome.write_text('error("must not execute")\n-- ctx:request("Ignored")\n' + original.replace(

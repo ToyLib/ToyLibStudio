@@ -46,7 +46,8 @@ std::filesystem::path BehaviorScriptPath(const std::filesystem::path& game, cons
         return {};
     }
     auto file = game;
-    const auto relative = fs::path(BehaviorDirectory) / fs::path(std::u8string(script.begin(), script.end()));
+    const fs::path directory = script.starts_with(GameBehaviorPrefix) ? "Scripts" : BehaviorDirectory;
+    const auto relative = directory / fs::path(std::u8string(script.begin(), script.end()));
     for (const auto& component : relative)
     {
         file /= component;

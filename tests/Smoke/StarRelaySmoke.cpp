@@ -176,6 +176,7 @@ struct RelaySmoke final : toy::Application
     {
         namespace fs = std::filesystem;
         fs::path game = "Game/StarRelay";
+        CHECK(!fs::exists(game / "Studio"));
         if (timeout)
         {
             // Exercise the opposite language pair in a private copy of the real game.

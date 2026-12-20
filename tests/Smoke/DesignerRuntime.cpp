@@ -219,7 +219,7 @@ void CheckDesignerRuntime(toy::Application& app)
         CHECK(debug.Machine().Current() == "Waiting");
     }
     const auto gameRoot = game.game;
-    const std::string file = "Welcome.lua";
+    const std::string file = "Behaviors/Welcome.lua";
     {
         // Recreate the sample with the same creation/save operations as the editor.
         auto npc = guide;
@@ -227,7 +227,7 @@ void CheckDesignerRuntime(toy::Application& app)
         BehaviorDraft route;
         BehaviorDraft::Spec spec;
         spec.defaults = {{"delay",4},{"distance",2},{"speed",2}};
-        route.Add(game, "Route", spec, ReadScript(root, "Patrol.lua"));
+        route.Add(game, "Route", spec, ReadScript(root, "Behaviors/Patrol.lua"));
         auto graph = d;
         graph.id = npc.stateGraph = "RouteTest";
         graph.states.push_back({"Patrol","StarRelay.Route",{},{}, "Lua"});
