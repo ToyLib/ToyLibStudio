@@ -639,7 +639,7 @@ class BehaviorDesigner
         const auto& spec = it->second;
         if (script != state.behavior)
         {
-            source = spec.draftSource ? *spec.draftSource : ReadScript(project.game / "Assets", spec.script);
+            source = spec.draftSource ? *spec.draftSource : ReadScript(project.game, spec.script);
             script = state.behavior;
             editor.Open(source);
         }

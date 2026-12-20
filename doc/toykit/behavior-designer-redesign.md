@@ -80,7 +80,7 @@ Ninja の例では停止 2 m、開始 4 m、索敵再開 4 m、離脱 20 m。停
 ## データと実行
 
 - [現行の StateGraph](../../ToyKit/src/KitCharacter/StateGraph.cpp) の implementation は Lua / C++ を維持する。Preset はカタログの提供元から判別する UI 分類。例として State の behavior を ToyKit.Preset.FollowLeader、implementation を Lua、parameters を数値の差分とする。既存の C++ ToyKit.Idle も識別できる。
-- Kit の候補配置先は ToyKit/Assets/Behaviors。登録定義と Lua を一組にし、ゲームの Studio/LuaBehaviors と Assets/Scripts は既存のまま使う。両方を同じレジストリに登録し、予約 ID の上書きと重複を拒否する。Kit とゲームを別ルートで検証し、現行のパス制限を緩めない。初回の Kit Lua は単独で複製可能にし、ゲーム固有モジュールに依存させない。
+- Kit の候補配置先は ToyKit/Assets/Behaviors。登録定義と Lua を一組にし、ゲーム側も Studio/Scripts/Behaviors で同名の JSON と Lua を一組にする。両方を同じレジストリに登録し、予約 ID の上書きと重複を拒否する。Kit とゲームを別ルートで検証し、現行のパス制限を緩めない。初回の Kit Lua は単独で複製可能にし、ゲーム固有モジュールに依存させない。
 - 登録定義は ID、表示名、説明、必要 Action、必要な対象・サービス、defaults、項目メタデータを持つ。既存の数値型 BehaviorArgs を利用し、項目にラベル、単位、範囲、刻み、説明を付ける。C++ 登録からも同じ情報を生成できるようにする。情報のない既存定義には数値入力を使う。文字列・列挙・参照型は初回対象外。
 - 値は State の上書き、定義の defaults の順で解決し、Lua は ctx:param で取得する。リセットは上書きを削除する。キャラクター特性・観測値は ctx:trait で読む。Ninja の現行 FollowLeader.lua は距離を trait から読むため移行時に既存値を転記し、実行側と保存側を同時に切り替える。既存の個別 Lua の trait 参照は監査する。
 - 保存・プレビュー・Run が同じ検証を使う。欠落 ID、未知キー、非有限値、範囲違反、大小関係、必要 Action を検査。移行中の旧共有定義は全参照元を検証する。経路の有無など配置時しか確定しない項目は別途診断する。
@@ -181,7 +181,7 @@ CTest はビルド直下に StarRelay-behavior-manifest.json と OniTaiji-behavi
 - files は配布ルートからの相対パスと SHA-256。標準フォルダ内の Character（サブフォルダを含む）、全 StateGraph、Lua 宣言、原本、Kit プリセット、必要なモジュール、CharacterAPI.json を含む。登録時に読む未割り当ての宣言や C++ と切り替え可能な Lua も残す。補完用 BehaviorAPI.lua は含めない。
 - modules は直接・間接の require の参照元、行、解決先を記録する。LuaEngine と同じく同じディレクトリの英数字と下線からなる 1〜128 文字の名前に .lua を付ける。excludedScripts は宣言と require のどちらからも参照されないゲーム側 Lua。
 - diagnostics には Phase 15.0 の診断も含む。直接の require 呼び出しを静的に調べるため、条件分岐の到達性は区別しない。計算式やエスケープ付きの名前、別名への代入は未解決として扱う。未解決、無効な名前、欠落、循環はエラーになる。環境テーブル経由の間接呼び出しには対応しない。
-- --package は Game/*/Assets/Scripts、Game/*/Studio の Characters・StateGraphs・LuaBehaviors・Generated、ToyKit/Assets/Behaviors 内の欠落、内容差、余分なファイル、リンクを検査する。別ゲームの混入も検出する。複数ゲームを含む通常の開発ビルドは従来の behavior_inventory.py --package で確認する。
+- --package は Game/*/Studio/Scripts/Behaviors、Game/*/Studio の Characters・StateGraphs・Generated、ToyKit/Assets/Behaviors 内の欠落、内容差、余分なファイル、リンクを検査する。別ゲームの混入も検出する。複数ゲームを含む通常の開発ビルドは従来の behavior_inventory.py --package で確認する。
 
 この一覧の範囲は Behavior 関連の素材。実行ファイル、モデル、シーン、音声などを含めた出力と単体起動は Phase 15.2 で確認する。
 

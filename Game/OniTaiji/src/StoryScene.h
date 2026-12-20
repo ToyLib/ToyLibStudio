@@ -14,11 +14,13 @@ class StoryScene : public toy::kit::IScene
 {
 public:
     static constexpr auto SceneID = "Story";
+    // GameFlow が物語パートを識別する ID を返す。
     const char* GetSceneID() const override { return SceneID; }
 
     // タイトル / ストーリー中はポーズメニューを開かない
     bool AllowsPause() const override { return false; }
 protected:
+    // 立ち姿のキャラクターと会話 UI を用意し、Story の台本を開始する。
     void DefineWorld() override;
 
 private:

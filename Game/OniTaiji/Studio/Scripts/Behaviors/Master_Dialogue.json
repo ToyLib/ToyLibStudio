@@ -1,7 +1,6 @@
 {
   "version": 1,
-  "id": "OniTaiji.Noriko_Dialogue",
-  "script": "Scripts/Noriko_Dialogue.lua",
+  "id": "OniTaiji.Master_Dialogue",
   "requiredActions": [
     "ToyKit.Idle",
     "ToyKit.FaceTarget"

@@ -20,7 +20,7 @@ void RunOniTaijiTests()
         else
             CHECK(dynamic_cast<onitaiji::TobyBattle*>(native.get()));
 
-        CHECK(registry.behaviors.at(row.behavior).script == "Scripts/Toby_" + state + ".lua");
+        CHECK(registry.behaviors.at(row.behavior).script == "Toby_" + state + ".lua");
         row.implementation = "Lua";
         const auto script = registry.Create(row, player.id);
         CHECK(script->PrepareEnter().empty());

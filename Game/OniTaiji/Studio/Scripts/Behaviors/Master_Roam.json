@@ -1,7 +1,6 @@
 {
   "version": 1,
   "id": "OniTaiji.Master_Roam",
-  "script": "Scripts/Master_Roam.lua",
   "requiredActions": [
     "ToyKit.Idle",
     "ToyKit.FaceTarget",

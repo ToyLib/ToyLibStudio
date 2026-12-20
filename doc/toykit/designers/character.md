@@ -112,7 +112,9 @@ ctx:request(action)
 
 States で対象を選び、右ペインの **C++** または **Lua** から実装を選ぶ。Toby の Field は C++、Master の Greeting は Lua が初期値。選択後 **Play** で試し、**Save** で保存する。言語を切り替えても Action の実装と Agent の遷移ルールは変わらない。
 
-OniTaiji の Toby は Field と Battle でそれぞれ C++ と Lua を選べる。**Inspector** で Field を選び、**Lua → OniTaiji.Toby.Field** を選ぶと [Toby_Field.lua](../../../Game/OniTaiji/Assets/Scripts/Toby_Field.lua) のコピーを編集できる。Battle は **Lua → OniTaiji.Toby.Battle** で [Toby_Battle.lua](../../../Game/OniTaiji/Assets/Scripts/Toby_Battle.lua) に切り替える。C++ 版も同じ ID で選べる。**Play** は下書きを使うので、保存せずに **Reload** すると元の割り当てに戻る。
+ゲーム固有の Lua Behavior は各ゲームの `Studio/Scripts/Behaviors/` に保存する。例えば `Toby_Field.json` に登録 ID や設定を、`Toby_Field.lua` に処理を書く。JSON のファイル名から同名の Lua を読み込むため、名前を変えるときは必ず両方を変更する。State Graph は JSON 内の ID を参照する。
+
+OniTaiji の Toby は Field と Battle でそれぞれ C++ と Lua を選べる。**Inspector** で Field を選び、**Lua → OniTaiji.Toby.Field** を選ぶと [Toby_Field.lua](../../../Game/OniTaiji/Studio/Scripts/Behaviors/Toby_Field.lua) のコピーを編集できる。Battle は **Lua → OniTaiji.Toby.Battle** で [Toby_Battle.lua](../../../Game/OniTaiji/Studio/Scripts/Behaviors/Toby_Battle.lua) に切り替える。C++ 版も同じ ID で選べる。**Play** は下書きを使うので、保存せずに **Reload** すると元の割り当てに戻る。
 
 [C++ 版](../../../Game/OniTaiji/src/TobyBehavior.cpp) の `Pressed` と Lua の `input:pressed` は押した瞬間、`Down` と `input:down` は押している間に真になる。L2 を押しながら X・B・Y を同時に押すと、回復・剣攻撃・火球の順で一つだけ選ぶ。L2 を押さずに B を押すとロックを解除する。
 
@@ -142,7 +144,7 @@ Receptionist を複製する。**States → + Add state** で State ID に Patro
 
 - Patrol → Greeting に StarRelay.InDeliveryRange を設定する。
 - Waiting → Patrol と Patrol → Waiting に ToyKit.AfterDelay を設定する。delay が未指定なら 3 秒。どちらの状態でも接近条件を時間条件より上に置く。
-- 新しく Lua を作る場合はコードで `ctx:request("ToyKit.WalkToOffset", {x=x, z=0, speed=2})` を呼び、Parameter defaults で delay、distance、speed をそれぞれ 4、2、2 に設定する。[巡回スクリプト](../../../Game/StarRelay/Assets/Scripts/Patrol.lua)を参考にする。歩行は Tick で要求し、配置位置からの相対座標 x と z、速さ speed を渡す。障害物で停止しても時間条件は進む。
+- 新しく Lua を作る場合はコードで `ctx:request("ToyKit.WalkToOffset", {x=x, z=0, speed=2})` を呼び、Parameter defaults で delay、distance、speed をそれぞれ 4、2、2 に設定する。[巡回スクリプト](../../../Game/StarRelay/Studio/Scripts/Behaviors/Patrol.lua)を参考にする。歩行は Tick で要求し、配置位置からの相対座標 x と z、速さ speed を渡す。障害物で停止しても時間条件は進む。
 
 Lua ペインで `ctx:request("` と入力すると候補が表示される。選択すると入力や歩行の引数も挿入する。Insert hook は末尾でテーブルを返す標準の雛形に未定義のコールバックを追加する。Unknown Action と Go to error で該当行へ移動する。動的に生成する ID は実行時に確認する。
 

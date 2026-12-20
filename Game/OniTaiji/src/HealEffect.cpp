@@ -13,6 +13,7 @@ constexpr float kFallSpeed   = 2.5f;   // m/s。2秒で足元まで降りる
 constexpr float kRadius      = 2.0f;
 constexpr float kTurnDegSec  = 480.0f; // 1秒あたりの回転角
 
+// 回復演出に使う緑の光、粒子、表示時間を設定する。
 toy::kit::ProjectileDesc MakeHealDesc(toy::Application* app)
 {
     toy::kit::ProjectileDesc desc;
@@ -27,6 +28,7 @@ toy::kit::ProjectileDesc MakeHealDesc(toy::Application* app)
 } // namespace
 
 //-----------------------------------------------------------------------------
+// 生成直後から頭上に光が見えるよう、最初の更新を待たずに配置する。
 HealEffect::HealEffect(toy::Application* app, const Vector3& center)
     : mBody(app, MakeHealDesc(app))
 {
@@ -35,12 +37,14 @@ HealEffect::HealEffect(toy::Application* app, const Vector3& center)
 }
 
 //-----------------------------------------------------------------------------
+// 回復対象の現在位置に螺旋の中心を合わせ直す。
 void HealEffect::Update(const Vector3& center)
 {
     Place(center);
 }
 
 //-----------------------------------------------------------------------------
+// 回転角と降下量を同じ経過時間から求め、足元を基準に座標を決める。
 void HealEffect::Place(const Vector3& center)
 {
     // Projectile の経過時間を使い、寿命と螺旋の進み方を揃える。

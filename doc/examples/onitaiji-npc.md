@@ -1,17 +1,17 @@
 # OniTaiji の NPC と Enemy を編集する
 
-キャラクター定義から StateGraph、各 State の Behavior 定義、Lua の順にたどる。ゲーム固有の [Scripts](../../Game/OniTaiji/Assets/Scripts) はキャラクター名と State 名で探す。標準の [プリセット](../../ToyKit/Assets/Behaviors) は State ごとにパラメーターを設定する。
+キャラクター定義から StateGraph、各 State の Behavior 定義、Lua の順にたどる。ゲーム固有の [Scripts](../../Game/OniTaiji/Studio/Scripts/Behaviors) はキャラクター名と State 名で探す。標準の [プリセット](../../ToyKit/Assets/Behaviors) は State ごとにパラメーターを設定する。
 
 | キャラクター | 通常時の判断 | 切り替え |
 |---|---|---|
-| Master | [WatchRoute](../../Game/OniTaiji/Assets/Scripts/Master_Roam.lua) で巡回し、プレイヤーを見る | 会話中は [Dialogue](../../Game/OniTaiji/Assets/Scripts/Master_Dialogue.lua)、終了後に巡回へ戻る |
-| Noriko | [Avoid](../../Game/OniTaiji/Assets/Scripts/Noriko_Roam.lua) で逃げて振り返る | 会話中は [Dialogue](../../Game/OniTaiji/Assets/Scripts/Noriko_Dialogue.lua) |
+| Master | [WatchRoute](../../Game/OniTaiji/Studio/Scripts/Behaviors/Master_Roam.lua) で巡回し、プレイヤーを見る | 会話中は [Dialogue](../../Game/OniTaiji/Studio/Scripts/Behaviors/Master_Dialogue.lua)、終了後に巡回へ戻る |
+| Noriko | [Avoid](../../Game/OniTaiji/Studio/Scripts/Behaviors/Noriko_Roam.lua) で逃げて振り返る | 会話中は [Dialogue](../../Game/OniTaiji/Studio/Scripts/Behaviors/Noriko_Dialogue.lua) |
 | Cactoro | [Wander](../../ToyKit/Assets/Behaviors/Wander.lua) で歩行と待機を繰り返す | 発見・被弾で戦闘 |
-| Bunny | [Skittish](../../Game/OniTaiji/Assets/Scripts/Bunny_Roam.lua) で自由移動し、警戒時は逃げる | 被弾で戦闘 |
+| Bunny | [Skittish](../../Game/OniTaiji/Studio/Scripts/Behaviors/Bunny_Roam.lua) で自由移動し、警戒時は逃げる | 被弾で戦闘 |
 | Dino・Orc | [Idle](../../ToyKit/Assets/Behaviors/Idle.lua) で待機 | 発見・被弾で戦闘 |
 | Ninja | [FollowLeader](../../ToyKit/Assets/Behaviors/FollowLeader.lua) でリーダーを追う | 敵を発見すると戦闘。離れすぎたら合流を優先 |
 
-敵4種と Ninja はそれぞれ専用の Battle を持つ。敵4種は帰還時に [ReturnHome](../../ToyKit/Assets/Behaviors/ReturnHome.lua) を使う。Orc だけ攻撃間隔を変えるなら [Orc.json](../../Game/OniTaiji/Studio/Characters/Orc.json) の combat.personality.attackCooldownSec を調整する。Orc の戦闘判断は [Orc_Battle.lua](../../Game/OniTaiji/Assets/Scripts/Orc_Battle.lua) で変更する。Dino と Orc は別々の StateGraph を使う。
+敵4種と Ninja はそれぞれ専用の Battle を持つ。敵4種は帰還時に [ReturnHome](../../ToyKit/Assets/Behaviors/ReturnHome.lua) を使う。Orc だけ攻撃間隔を変えるなら [Orc.json](../../Game/OniTaiji/Studio/Characters/Orc.json) の combat.personality.attackCooldownSec を調整する。Orc の戦闘判断は [Orc_Battle.lua](../../Game/OniTaiji/Studio/Scripts/Behaviors/Orc_Battle.lua) で変更する。Dino と Orc は別々の StateGraph を使う。
 
 ## 旧 Agent 実装の参考資料
 

@@ -5,6 +5,7 @@
 namespace onitaiji {
 
 // 設定が読めない場合はステージに定義された全地点・元の再出現時間を使う。
+// ステージの敵の出現地点数と再出現までの時間を調整する倍率の組。
 struct Difficulty
 {
     double spawnPointRatio = 1.0;
@@ -14,6 +15,7 @@ struct Difficulty
     void Apply(toy::kit::SpawnerDesc& spawner) const;
 };
 
+// 設定ファイルの active が指す難易度を読み込み、不正な場合は両倍率を 1 に戻す。
 Difficulty LoadDifficulty(const std::string& path);
 
 } // namespace onitaiji

@@ -1,7 +1,6 @@
 {
   "version": 1,
-  "id": "OniTaiji.Cactoro_Battle",
-  "script": "Scripts/Cactoro_Battle.lua",
+  "id": "OniTaiji.Orc_Battle",
   "requiredActions": [
     "ToyKit.Chase",
     "ToyKit.Melee",

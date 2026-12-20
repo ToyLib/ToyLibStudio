@@ -11,6 +11,7 @@ constexpr float kFlightSec  = 1.5f;  // 飛ぶ時間
 constexpr float kBurnSec    = 0.6f;  // 命中後に燃え続ける時間
 constexpr float kExplodeSec = 0.35f; // 爆発の長さ（kBurnSec より短くする）
 
+// 発射者のノックバック設定と技の威力を、火球の光・粒子・攻撃判定に組み合わせる。
 toy::kit::ProjectileDesc MakeFireBallDesc(toy::Application* app, toy::Knockback knockback, int damage)
 {
     toy::kit::ProjectileDesc desc;
@@ -28,6 +29,7 @@ toy::kit::ProjectileDesc MakeFireBallDesc(toy::Application* app, toy::Knockback 
     return desc;
 }
 
+// 着弾時の光と粒子を設定し、粒子の放出時間から爆発の寿命を決める。
 toy::kit::ProjectileDesc MakeExplosionDesc(toy::Application* app)
 {
     toy::kit::ProjectileDesc desc;
@@ -42,6 +44,7 @@ toy::kit::ProjectileDesc MakeExplosionDesc(toy::Application* app)
 } // namespace
 
 //-----------------------------------------------------------------------------
+// 発射者と発射位置を設定し、溜めから追尾飛行までの動きを開始する。
 FireBall::FireBall(toy::Application* app, const Vector3& position, const Vector3& direction,
                    const toy::ColliderComponent* homingTarget, const toy::kit::Character& shooter,
                    float speed, int damage)
@@ -56,6 +59,7 @@ FireBall::FireBall(toy::Application* app, const Vector3& position, const Vector3
 }
 
 //-----------------------------------------------------------------------------
+// 飛行から燃焼への切り替えを管理し、キャラクターへの初回命中だけを通知する。
 bool FireBall::Update(float deltaTime, const toy::ColliderComponent* lockedTarget)
 {
     // 命中後も HasHit は真のまま。燃焼中の処理を先に済ませ、爆発や命中音を繰り返さない。
@@ -79,6 +83,7 @@ bool FireBall::Update(float deltaTime, const toy::ColliderComponent* lockedTarge
 }
 
 //-----------------------------------------------------------------------------
+// 火球が当たった位置に爆発用の Projectile を重ねる。
 void FireBall::Explode()
 {
     mExplosion = std::make_unique<toy::kit::Projectile>(mApp, MakeExplosionDesc(mApp));
@@ -87,9 +92,9 @@ void FireBall::Explode()
 }
 
 //-----------------------------------------------------------------------------
+// 未命中なら飛行寿命、命中済みなら燃焼時間を基準に回収の可否を返す。
 bool FireBall::IsFinished() const
 {
-    // 命中後も HasHit は真のまま。燃焼中の処理を先に済ませ、爆発や命中音を繰り返さない。
     // 命中後は飛行の残り時間に関係なく、燃焼が終わるまでこのオブジェクトを残す。
     if (mBurning) return mBurnRemaining <= 0.0f;
     return !mBody.HasHit() && mBody.IsExpired();

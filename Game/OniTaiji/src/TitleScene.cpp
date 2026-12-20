@@ -3,6 +3,7 @@
 
 namespace onitaiji {
 
+// タイトルの視点を固定し、決定入力を待つメニューを生成する。
 void TitleScene::DefineWorld()
 {
     // 定点カメラ（Renderer のデフォルトビューと同じアングル）
@@ -16,6 +17,7 @@ void TitleScene::DefineWorld()
     mMenu = CreateActor<toy::ChoiceListActor>(menuDesc);
 }
 
+// A または Start で確認を開き、開始が選ばれた場合だけ Start シグナルを送る。
 void TitleScene::ProcessInput(const toy::InputState& input)
 {
     // メニューを開いた後は UIStack が入力を受け取る。ここでは最初の決定だけを見る。

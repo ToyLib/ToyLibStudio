@@ -2,7 +2,8 @@
 
 namespace onitaiji {
 
-// Assets/Scripts/Toby_Field.lua
+// Studio/Scripts/Behaviors/Toby_Field.lua
+// 探索中の入力を読み、通常操作を要求してから L2 との組み合わせを判定する。
 void TobyField::Input(toy::kit::runtime::BehaviorContext& ctx, const toy::InputState& input)
 {
     // 移動・ジャンプ・対象切替は技と同じフレームでも受け付ける。
@@ -29,7 +30,8 @@ void TobyField::Input(toy::kit::runtime::BehaviorContext& ctx, const toy::InputS
         ctx.Request("OniTaiji.Toby.Fire");
 }
 
-// Assets/Scripts/Toby_Battle.lua
+// Studio/Scripts/Behaviors/Toby_Battle.lua
+// 戦闘中も探索と同じ操作順を使い、同時に複数の技が要求されるのを防ぐ。
 void TobyBattle::Input(toy::kit::runtime::BehaviorContext& ctx, const toy::InputState& input)
 {
     // 移動・ジャンプ・対象切替は技と同じフレームでも受け付ける。

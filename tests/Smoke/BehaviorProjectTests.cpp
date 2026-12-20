@@ -43,9 +43,9 @@ ctx:request("ToyKit." .. suffix)
             CHECK(row.implementation == "Lua" || row.behavior == "ToyKit.Inactive");
             const auto& spec = registry.behaviors.at(row.behavior);
             if (spec.preset) continue;
-            CHECK(spec.script == "Scripts/" + data.id + "_" + row.id + ".lua");
+            CHECK(spec.script == data.id + "_" + row.id + ".lua");
             CHECK(owned.insert(spec.script).second);
-            const auto source = ReadScript("Game/OniTaiji/Assets", spec.script);
+            const auto source = ReadScript("Game/OniTaiji", spec.script);
             CHECK(source.find("require(") == std::string::npos);
             const auto usage = ScanActions(source);
             CHECK(usage.dynamicLines.empty());
@@ -201,7 +201,7 @@ ctx:request("ToyKit." .. suffix)
         CHECK(other.behaviors.contains("OniTaiji.Ninja_Battle"));
 
         const auto file = project.game / "Studio/StateGraphs/Receptionist.json";
-        const auto manifest = project.game / "Studio/LuaBehaviors/StarRelay.Patrol.json";
+        const auto manifest = project.game / "Studio/Scripts/Behaviors/Patrol.json";
         const auto api = project.game / "Studio/Generated/CharacterAPI.json";
         CHECK(cache->Graph(file).initial == "Waiting");
         for (const auto& path : {file, manifest, api}) fs::rename(path, path.string() + ".saved");
@@ -274,11 +274,16 @@ ctx:request("ToyKit." .. suffix)
     std::ofstream(api) << rt::CharacterRegistry::Catalog("StarRelay").Metadata("Other");
     auto foreign = rt::CharacterRegistry::ForProject(offline, master);
     CHECK(!foreign.actions.contains("StarRelay.Magnet") && !foreign.catalogStatus.empty());
-    fs::create_directories(offline / "Studio/LuaBehaviors");
-    fs::create_directories(offline / "Assets/Scripts");
-    std::ofstream(offline / "Assets/Scripts/Fake.lua") << "return {}";
-    std::ofstream(offline / "Studio/LuaBehaviors/ToyKit.Preset.Fake.json")
-        << R"({"version":1,"id":"ToyKit.Preset.Fake","script":"Scripts/Fake.lua","requiredActions":[]})";
+    fs::create_directories(offline / "Studio/Scripts/Behaviors");
+    const auto pairs = offline / "Studio/Scripts/Behaviors";
+    std::ofstream(pairs / "Fake.json") << R"({"version":1,"id":"StarRelay.Test","requiredActions":[]})";
+    try { rt::CharacterRegistry::ForProject(offline, master); CHECK(false); }
+    catch (const std::invalid_argument&) {}
+    std::ofstream(pairs / "Fake.lua") << "return {}";
+    CHECK(rt::CharacterRegistry::ForProject(offline, master).behaviors.at("StarRelay.Test").script == "Fake.lua");
+    CHECK(toy::kit::character::BehaviorScriptPath(offline, "../Fake.lua").empty());
+    std::ofstream(pairs / "Fake.json")
+        << R"({"version":1,"id":"ToyKit.Preset.Fake","requiredActions":[]})";
     try { rt::CharacterRegistry::ForProject(offline, master); CHECK(false); }
     catch (const std::invalid_argument&) {}
     {
@@ -289,29 +294,29 @@ ctx:request("ToyKit." .. suffix)
         auto& row = graph.states.front();
         row.implementation = "Lua";
         row.behavior = edits.Copy(project, "PrivateMaster_Waiting", kit, "ToyKit.Preset.Idle");
-        const auto source = ReadScript(project.game / "Assets", "Scripts/Welcome.lua");
+        const auto source = ReadScript(project.game, "Welcome.lua");
         const auto modified = source + "\n-- only on the copy";
         edits.Edit("StarRelay.Welcome", linked.behaviors.at("StarRelay.Welcome"), source, modified);
-        const auto path = project.game / "Assets/Scripts/PrivateMaster_Waiting.lua";
+        const auto path = project.game / "Studio/Scripts/Behaviors/PrivateMaster_Waiting.lua";
         CHECK(!fs::exists(path));
         // A failure publishing the character must undo both Lua pairs and the new graph.
         try { edits.Save(project, copy, graph, rt::DefinitionJson(d), {}, api, false); CHECK(false); }
         catch (const std::exception&) {}
         CHECK(!fs::exists(path) && !fs::exists(project.game / "Studio/StateGraphs/PrivateMaster.json"));
-        CHECK(!fs::exists(project.game / "Studio/LuaBehaviors/StarRelay.PrivateMaster_Greeting.json"));
+        CHECK(!fs::exists(project.game / "Studio/Scripts/Behaviors/PrivateMaster_Greeting.json"));
         CHECK(copy.stateGraph == d.id);
         edits.Save(project, copy, graph, rt::DefinitionJson(d), {}, project.Characters());
         index.Refresh(project);
         CHECK(index.issues.empty() && index.characters.at(copy.id).stateGraph == copy.id);
         const auto privateGraph = index.definitions.at(copy.id);
         CHECK(privateGraph.states[1].behavior == "StarRelay.PrivateMaster_Greeting");
-        CHECK(ReadScript(project.game / "Assets", "Scripts/PrivateMaster_Greeting.lua") == modified);
-        CHECK(ReadScript(project.game / "Assets", "Scripts/Welcome.lua") == source);
+        CHECK(ReadScript(project.game, "PrivateMaster_Greeting.lua") == modified);
+        CHECK(ReadScript(project.game, "Welcome.lua") == source);
         CHECK(rt::DefinitionJson(index.definitions.at(d.id)) == rt::DefinitionJson(d));
         const auto local = rt::CharacterRegistry::ForProject(project.game, copy);
         const auto& id = privateGraph.states.front().behavior;
         CHECK(!local.behaviors.at(id).preset);
-        auto text = ReadScript(project.game / "Assets", local.behaviors.at(id).script);
+        auto text = ReadScript(project.game, local.behaviors.at(id).script);
         const auto baseline = rt::DefinitionJson(privateGraph);
         const auto& old = local.behaviors.at(id);
         BehaviorDraft update;
@@ -336,7 +341,7 @@ ctx:request("ToyKit." .. suffix)
         std::ofstream(blocker) << "busy";
         try { update.Save(project, copy, privateGraph, baseline); CHECK(false); }
         catch (const std::runtime_error&) {}
-        CHECK(ReadScript(project.game / "Assets", old.script) == text);
+        CHECK(ReadScript(project.game, old.script) == text);
         CHECK(rt::CharacterRegistry::ForProject(project.game, copy).behaviors.at(id).requiredActions == old.requiredActions);
         fs::remove(blocker);
         BehaviorDraft stale;
@@ -346,7 +351,7 @@ ctx:request("ToyKit." .. suffix)
         CHECK(updated.requiredActions == expected && updated.parameterSchema == old.parameterSchema);
         try { stale.Save(project, copy, privateGraph, baseline); CHECK(false); }
         catch (const std::runtime_error& e) { CHECK(std::string(e.what()).find("declaration") != std::string::npos); }
-        text = ReadScript(project.game / "Assets", updated.script);
+        text = ReadScript(project.game, updated.script);
         BehaviorDraft clear;
         clear.Edit(id, updated, text, LuaTemplate());
         clear.Save(project, copy, privateGraph, baseline);
@@ -358,16 +363,16 @@ ctx:request("ToyKit." .. suffix)
         std::ofstream(path, std::ios::app) << "\n-- external";
         try { conflict.Save(project, copy, privateGraph, rt::DefinitionJson(privateGraph)); CHECK(false); }
         catch (const std::runtime_error&) {}
-        CHECK(ReadScript(project.game / "Assets", local.behaviors.at(id).script).ends_with("-- external"));
+        CHECK(ReadScript(project.game, local.behaviors.at(id).script).ends_with("-- external"));
     }
     {
-        fs::create_directories(dir / "Game/OniTaiji/Studio");
+        fs::create_directories(dir / "Game/OniTaiji/Studio/Scripts");
         const Project temp{dir / "Game/OniTaiji"};
         fs::create_directories(temp.game / "Assets");
         fs::create_directories(dir / "ToyKit/Assets");
         fs::copy("ToyKit/Assets/Behaviors", dir / "ToyKit/Assets/Behaviors", fs::copy_options::recursive);
-        for (const auto* folder : {"Studio/Characters", "Studio/StateGraphs", "Studio/LuaBehaviors",
-                                   "Studio/Generated", "Assets/Scripts"})
+        for (const auto* folder : {"Studio/Characters", "Studio/StateGraphs", "Studio/Scripts/Behaviors",
+                                   "Studio/Generated"})
             fs::copy(fs::path("Game/OniTaiji") / folder, temp.game / folder, fs::copy_options::recursive);
         {
             auto actor = ninja;
@@ -399,15 +404,15 @@ ctx:request("ToyKit." .. suffix)
         BehaviorDraft edits;
         auto battle = guard.states[1].behavior;
         auto spec = registry.behaviors.at(battle);
-        auto text = ReadScript(temp.game / "Assets", spec.script);
+        auto text = ReadScript(temp.game, spec.script);
         edits.Edit(battle, spec, text, text + "\n-- Orc");
         edits.Save(temp, orc, guard, rt::DefinitionJson(guard));
         check.Refresh(temp);
         CHECK(check.issues.empty() && check.characters.at("Dino").stateGraph == "Dino");
         CHECK(check.characters.at("Orc").stateGraph == "Orc");
         CHECK(rt::DefinitionJson(check.definitions.at("Dino")) == dino);
-        CHECK(ReadScript(temp.game / "Assets", "Scripts/Dino_Battle.lua") == text);
-        CHECK(ReadScript(temp.game / "Assets", "Scripts/Orc_Battle.lua").ends_with("-- Orc"));
+        CHECK(ReadScript(temp.game, "Dino_Battle.lua") == text);
+        CHECK(ReadScript(temp.game, "Orc_Battle.lua").ends_with("-- Orc"));
         CHECK(check.definitions.at("Orc").states.back().behavior == "ToyKit.Inactive");
         // Model a pre-migration project without keeping shared definitions in the sample.
         orc.stateGraph = "Dino";
@@ -420,10 +425,10 @@ ctx:request("ToyKit." .. suffix)
         check.Refresh(temp);
         CHECK(check.issues.empty() && check.characters.at("Orc").stateGraph != "Dino");
         CHECK(rt::DefinitionJson(check.definitions.at("Dino")) == dino);
-        CHECK(ReadScript(temp.game / "Assets", "Scripts/Dino_Battle.lua") == text);
+        CHECK(ReadScript(temp.game, "Dino_Battle.lua") == text);
         auto isolated = check.definitions.at(orc.stateGraph).states[1].behavior;
         auto isolatedRegistry = rt::CharacterRegistry::ForProject(temp.game, orc);
-        CHECK(ReadScript(temp.game / "Assets", isolatedRegistry.behaviors.at(isolated).script).ends_with("-- private battle"));
+        CHECK(ReadScript(temp.game, isolatedRegistry.behaviors.at(isolated).script).ends_with("-- private battle"));
         BehaviorDraft bunny;
         auto id = bunny.Copy(temp, "Trial_Roam", registry, "OniTaiji.Bunny_Roam");
         CHECK(bunny.scripts.at(id).draftSource->find("require(") == std::string::npos);

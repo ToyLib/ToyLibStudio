@@ -1,6 +1,6 @@
 # Lua の Behavior とゲーム API
 
-[StarRelay の Welcome](../../Game/StarRelay/Assets/Scripts/Welcome.lua) では StateGraph の Behavior から `ctx:request("ToyKit.Idle")` のように登録済みの Action を要求する。[生成済みの型情報](../../Game/StarRelay/Studio/Generated/BehaviorAPI.lua) で利用可能な Action を確認できる。
+[StarRelay の Welcome](../../Game/StarRelay/Studio/Scripts/Behaviors/Welcome.lua) では StateGraph の Behavior から `ctx:request("ToyKit.Idle")` のように登録済みの Action を要求する。[生成済みの型情報](../../Game/StarRelay/Studio/Generated/BehaviorAPI.lua) で利用可能な Action を確認できる。
 
 [OniTaiji の Toby](../examples/onitaiji-player.md) は入力、技、演出まで C++ で実装している。[NPC と Enemy](../examples/onitaiji-npc.md) は Lua から ctx:trait(key) で設定を読み、ctx:canSee() と ctx:distance() で標的の視認と水平距離を調べる。標的が無効なら距離は nil。
 

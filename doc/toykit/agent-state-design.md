@@ -39,7 +39,7 @@ auto agent = std::make_unique<Agent<Character>>(app, placement, std::move(states
 
 ## Phase 8.2　C++ の徘徊と Lua の見守りを切り替える
 
-[Watch.lua](../../Game/OniTaiji/Assets/Scripts/Watch.lua) は、入場回数を `self.visits` に記録する NPC のサンプル。
+[Watch.lua](../../Game/OniTaiji/Studio/Scripts/Behaviors/Watch.lua) は、入場回数を `self.visits` に記録する NPC のサンプル。
 [GameplaySmoke.cpp](../../tests/Smoke/GameplaySmoke.cpp) の CheckLuaNPC で、OniTaiji のモデルと組み合わせている。
 以下のコードでは `npc` は NPC の CharacterData、`assets` はゲームの Assets フォルダ、`target` は追跡対象の Prefab。
 
@@ -50,7 +50,7 @@ AgentStateBuilder states("Roam");
 states.SetTarget(target.GetTargetHandle());
 states.AddState("Roam", BuildNPCBehavior(npc, Routine::Wander, nullptr));
 auto watch = npc;
-watch.behavior.script = "Scripts/Watch.lua";
+watch.behavior.script = "Watch.lua";
 states.AddState("Watch", BuildNPCBehavior(watch, Routine::Lua, nullptr, assets));
 states.AddTransition("Roam", "Watch", [](const AgentContext& ctx) {
     return ctx.Target() && GetDistanceXZ(ctx.Body(), ctx.Target()->GetPosition()) <= 6;
@@ -165,7 +165,7 @@ Field / Battle / Lua → 技・回復の要求 → 戦闘処理が検証して�
     {
       "id": "Watch",
       "behavior": "ToyKit.Lua",
-      "script": "Scripts/Watch.lua",
+      "script": "Watch.lua",
       "parameters": { "noticeDistance": 8 }
     }
   ],
@@ -181,7 +181,7 @@ Field / Battle / Lua → 技・回復の要求 → 戦闘処理が検証して�
 
 - 保存キーは名前空間付きの固定 ID。表示名は別管理。状態名は英字から始まる英数字と _、大文字小文字を区別する。全状態共通の始点は予約名 `*`。死亡などの必須条件はゲームの登録側が指定し、任意の JSON から優先度を昇格させない。
 - 読み込みを構造検査と実行環境での解決に分ける。重複 ID、初期状態の欠落、無効な参照、同一状態への明示遷移、未対応 Role、引数型・範囲、必須モーション、全 Lua パスを検査。到達不能状態や常に先行条件が勝つ行には警告する。
-- 未登録のゲーム機能は ID と元の値を保持して診断し、起動を止める。勝手に Idle へ置換しない。未解決のまま破壊的に再保存しない。Lua は既存の Assets/Scripts 配下の検査を全状態に適用する。
+- 未登録のゲーム機能は ID と元の値を保持して診断し、起動を止める。勝手に Idle へ置換しない。未解決のまま破壊的に再保存しない。Lua は既存の Studio/Scripts/Behaviors 配下の検査を全状態に適用する。
 - v9 → v10 では選択中の単一行動を Default に移す。trigger や複合パラメータを無損失で表現できない Role では変換を提供しない。逆変換は同等の単一行動だけ。旧エディタは v10 を読めないため変換前に明示する。
 
 ### 共通の登録口

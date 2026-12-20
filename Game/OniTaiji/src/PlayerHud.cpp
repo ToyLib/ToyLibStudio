@@ -3,6 +3,7 @@
 
 namespace onitaiji {
 
+// シーンが供給する現在値から HP、MP、魔法の再使用までのゲージを更新する。
 void BindPlayerHud(toy::kit::HudBindings& hud,
                    std::function<std::optional<PlayerHudValues>()> read)
 {

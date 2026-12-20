@@ -41,7 +41,7 @@ def exercise(root):
             else:
                 output = root / game
             publish(stage, output, game)
-            stale = output / "Game" / game / "Assets/Scripts/Obsolete.lua"
+            stale = output / "Game" / game / "Studio/Scripts/Behaviors/Obsolete.lua"
             stale.touch()
             replacement = Path(scratch) / "next"
             replacement.mkdir()

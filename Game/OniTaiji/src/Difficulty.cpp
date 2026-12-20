@@ -7,6 +7,7 @@
 
 namespace onitaiji {
 
+// 選択中の難易度を検証し、読み込みに失敗した場合は原因をログに残す。
 Difficulty LoadDifficulty(const std::string& path)
 {
     nlohmann::json root;
@@ -32,6 +33,7 @@ Difficulty LoadDifficulty(const std::string& path)
     }
 }
 
+// 元の並びの先頭から出現地点を残し、再出現までの時間に倍率を掛ける。
 void Difficulty::Apply(toy::kit::SpawnerDesc& spawner) const
 {
     // JSON の並び順を出現の優先順位とする。難易度を上げても既存の地点は残る。

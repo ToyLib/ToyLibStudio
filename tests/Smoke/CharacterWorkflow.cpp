@@ -78,7 +78,6 @@ void CheckSavedBehavior(toy::Application& app, const Project& project, bool writ
 
 void SaveCopies()
 {
-    const auto assets = oni.game / "Assets";
     auto hero = Open(oni, "Toby");
     hero.id = "TrialHero";
     hero.name = "Trial hero";
@@ -156,11 +155,11 @@ struct TrialField : onitaiji::FieldScene
 
 void CheckSharedModule(toy::Application& app, CharacterData npc, const CharacterData& hero)
 {
-    const auto assets = oni.game / "Assets";
-    const std::string module = "Scripts/TrialShared.lua";
+    const auto gameRoot = oni.game;
+    const std::string module = "TrialShared.lua";
     const std::string original = "return { offset = 1 }";
     const std::string broken = "return require('TrialMissing')";
-    SaveScript(assets, module, original, nullptr);
+    SaveScript(gameRoot, module, original, nullptr);
     const std::string entry = R"lua(
         local data = require("TrialShared")
         return {onEnter=function(self,ctx) self.value = ctx:param("radius") + data.offset end}
@@ -182,10 +181,10 @@ void CheckSharedModule(toy::Application& app, CharacterData npc, const Character
     preview.Request(rt::Operation::Change, "Far");
     preview.Update(.016f);
     value(8);
-    SaveScript(assets, module, broken, &original);
+    SaveScript(gameRoot, module, broken, &original);
     CHECK(!preview.Reload());
     value(8);
-    SaveScript(assets, "Scripts/TrialMissing.lua", "return { offset = 2 }", nullptr);
+    SaveScript(gameRoot, "TrialMissing.lua", "return { offset = 2 }", nullptr);
     CHECK(preview.Reload());
     value(9);
     preview.Request(rt::Operation::Change, "Near");
@@ -346,11 +345,15 @@ struct Workflow : toy::Application
         if (writing) CheckSharedModule(*this, npc, hero);
         std::string previewState;
         const auto start = Clock::now();
+        const auto luaBefore = LuaEngine::LiveStates();
         {
-            const auto luaBefore = LuaEngine::LiveStates();
-            RuntimePreview player(*this, oni, hero, rt::ReadDefinition(oni.game / "Studio/StateGraphs/Toby.json"),
-                                  hero, Vector3(0,0,5));
-            CHECK(LuaEngine::LiveStates() == luaBefore);
+            const auto graph = rt::ReadDefinition(oni.game / "Studio/StateGraphs/Toby.json");
+            RuntimePreview player(*this, oni, hero, graph, hero, Vector3(0,0,5));
+            // 非アクティブな Battle も含め、Lua を選択した State ごとに VM を持つ。
+            const auto luaCount = std::ranges::count_if(graph.states, [](const auto& state) {
+                return state.implementation == "Lua";
+            });
+            CHECK(LuaEngine::LiveStates() == luaBefore + luaCount);
             RuntimePreview guide(*this, oni, npc, rt::ReadDefinition(oni.game / "Studio/StateGraphs/TrialGuide.json"),
                                  hero, Vector3(0,0,5));
             player.SetPaused(true);
@@ -380,6 +383,7 @@ struct Workflow : toy::Application
             guide.Update(.016f);
             CHECK(guide.Machine().Current() == "Roam");
         }
+        CHECK(LuaEngine::LiveStates() == luaBefore);
         CheckSavedBehavior(*this, oni, writing);
         Switch(relay);
         CheckSavedBehavior(*this, relay, writing);

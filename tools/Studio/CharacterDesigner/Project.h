@@ -55,8 +55,8 @@ struct CharacterEntry
     std::string label;
 };
 
-std::string ReadScript(const std::filesystem::path& assets, const std::string& script);
-void SaveScript(const std::filesystem::path& assets, const std::string& script,
+std::string ReadScript(const std::filesystem::path& gameRoot, const std::string& script);
+void SaveScript(const std::filesystem::path& gameRoot, const std::string& script,
                 const std::string& source, const std::string* original);
 
 std::vector<CharacterEntry> ListCharacters(const std::filesystem::path& directory);

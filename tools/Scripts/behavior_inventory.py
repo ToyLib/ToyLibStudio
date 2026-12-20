@@ -10,15 +10,15 @@ def read(path):
     return json.loads(path.read_text(encoding="utf-8"))
 
 
-def definitions(folder, *, recursive=False):
+def definitions(folder, *, recursive=False, match_stem=True):
     result = {}
     for path in sorted(folder.glob("**/*.json" if recursive else "*.json")):
         data = read(path)
-        if data["id"] != path.stem:
+        if match_stem and data["id"] != path.stem:
             raise ValueError(f"ID mismatch: {path}")
-        if path.stem in result:
+        if data["id"] in result:
             raise ValueError(f"Duplicate ID: {path}")
-        result[path.stem] = (path, data)
+        result[data["id"]] = (path, data)
     if not result:
         raise ValueError(f"No definitions in {folder}")
     return result
@@ -45,12 +45,11 @@ def inventory(root, game, scanner=None):
         if spec["id"] != "ToyKit.Preset." + path.stem:
             raise ValueError(f"Invalid preset ID: {path}")
         scripts[spec["id"]] = (path, path.with_suffix(".lua"), spec)
-    for name, (manifest, spec) in definitions(studio / "LuaBehaviors").items():
-        script = Path(spec["script"])
-        if (name.startswith("ToyKit.Preset.") or not script.parts or script.parts[0] != "Scripts"
-                or ".." in script.parts or script.suffix != ".lua"):
+    directory = studio / "Scripts/Behaviors"
+    for name, (manifest, spec) in definitions(directory, match_stem=False).items():
+        if not name or name.startswith("ToyKit.Preset.") or "script" in spec or spec["version"] != 1:
             raise ValueError(f"Invalid game Lua entry: {game}/{name}")
-        scripts[name] = (manifest, base / "Assets" / script, spec)
+        scripts[name] = (manifest, manifest.with_suffix(".lua"), spec)
 
     def relative(path):
         if path.is_symlink() or not path.is_file() or root.resolve() not in path.resolve().parents:
@@ -149,7 +148,7 @@ def inventory(root, game, scanner=None):
                             report("player-only", action=action, character=actor,
                                    role=roles[actor])
     declared = {path for _, path, _ in scripts.values()}
-    unbound = sorted(relative(path) for path in (base / "Assets/Scripts").rglob("*.lua")
+    unbound = sorted(relative(path) for path in directory.rglob("*.lua")
                      if path not in declared)
     return {"game": game, "graphs": rows, **({"diagnostics": diagnostics} if scanner else {}), "registeredOutsideAssignedGraphs": extra,
             "scriptsWithoutDeclaration": unbound,
@@ -161,9 +160,9 @@ def inventory(root, game, scanner=None):
 def verify_package(source, package, games):
     groups = {"ToyKit/Assets/Behaviors": ("*.lua", "*.json")}
     for game in games:
-        for folder in ("Characters", "StateGraphs", "LuaBehaviors"):
+        for folder in ("Characters", "StateGraphs"):
             groups[f"Game/{game}/Studio/{folder}"] = ("*.json",)
-        groups[f"Game/{game}/Assets/Scripts"] = ("*.lua",)
+        groups[f"Game/{game}/Studio/Scripts/Behaviors"] = ("*.lua", "*.json")
         groups[f"Game/{game}/Studio/Generated"] = ("CharacterAPI.json", "BehaviorAPI.lua")
     for folder, patterns in groups.items():
         def files(root):

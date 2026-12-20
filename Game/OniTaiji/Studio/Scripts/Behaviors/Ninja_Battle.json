@@ -1,7 +1,6 @@
 {
   "version": 1,
-  "id": "OniTaiji.Bunny_Battle",
-  "script": "Scripts/Bunny_Battle.lua",
+  "id": "OniTaiji.Ninja_Battle",
   "requiredActions": [
     "ToyKit.Chase",
     "ToyKit.Melee",

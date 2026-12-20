@@ -146,7 +146,7 @@ void CheckPlayerSkills(toy::Application& app)
     rt::CharacterRegistry registry;
     std::weak_ptr<const toy::kit::runtime::AbilityResource> observer;
     onitaiji::RegisterToby(registry, &observer);
-    registry.LoadScripts("Game/OniTaiji/Assets");
+    registry.LoadScripts("Game/OniTaiji");
     rt::CharacterRuntime first(&app, toby, {}, nullptr, registry);
     auto firstMp = observer.lock();
     rt::CharacterRuntime second(&app, toby, {}, nullptr, registry);

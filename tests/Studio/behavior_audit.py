@@ -27,12 +27,12 @@ def exercise(root, scanner):
     tool = Path("tools/Scripts/behavior_inventory.py")
     (root / tool.parent).mkdir(parents=True)
     shutil.copyfile(repo / tool, root / tool)
-    for folder in ("ToyKit/Assets/Behaviors", "Game/StarRelay/Assets/Scripts",
+    for folder in ("ToyKit/Assets/Behaviors",
                    "Game/StarRelay/Studio/Characters", "Game/StarRelay/Studio/StateGraphs",
-                   "Game/StarRelay/Studio/LuaBehaviors", "Game/StarRelay/Studio/Generated"):
+                   "Game/StarRelay/Studio/Scripts/Behaviors", "Game/StarRelay/Studio/Generated"):
         shutil.copytree(repo / folder, root / folder)
 
-    welcome = root / "Game/StarRelay/Assets/Scripts/Welcome.lua"
+    welcome = root / "Game/StarRelay/Studio/Scripts/Behaviors/Welcome.lua"
     original = welcome.read_text()
     # Welcome inherits its dependencies from the C++ catalog. Never run the script.
     welcome.write_text('error("must not execute")\n-- ctx:request("Ignored")\n' + original.replace(

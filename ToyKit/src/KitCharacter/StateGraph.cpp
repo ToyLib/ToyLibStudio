@@ -118,13 +118,14 @@ CharacterRegistry CharacterRegistry::ForProject(const std::filesystem::path& gam
         catch (const std::exception& e) { registry.catalogStatus = e.what(); }
     }
     else if (it == Installers().end()) registry.catalogStatus = "Kit 標準のみ。ゲーム API 未検証";
-    registry.LoadScripts(game / "Assets");
+    registry.LoadScripts(game);
     return registry;
 }
 
 std::filesystem::path CharacterRegistry::ScriptPath(const BehaviorSpec& spec) const
 {
-    return (spec.preset ? StudioPaths::StandardRoot(assets.parent_path()) / "Behaviors" : assets) / spec.script;
+    if (spec.preset) return StudioPaths::StandardRoot(gameRoot) / "Behaviors" / spec.script;
+    return character::BehaviorScriptPath(gameRoot, spec.script);
 }
 
 CharacterDefinitions::Scripts CharacterDefinitions::ReadScripts(const std::filesystem::path& root)
@@ -132,7 +133,7 @@ CharacterDefinitions::Scripts CharacterDefinitions::ReadScripts(const std::files
     TOY_PROFILE_SCOPE(declarations);
     Scripts result;
     namespace fs = std::filesystem;
-    const auto standard = StudioPaths::StandardRoot(root.parent_path());
+    const auto standard = StudioPaths::StandardRoot(root);
     const auto presets = standard / "Behaviors";
     if (fs::is_directory(presets))
     {
@@ -162,21 +163,20 @@ CharacterDefinitions::Scripts CharacterDefinitions::ReadScripts(const std::files
             result.emplace(id, Declaration{std::move(spec)});
         }
     }
-    const auto dir = std::filesystem::weakly_canonical(root).parent_path() / "Studio/LuaBehaviors";
-    if (!std::filesystem::is_directory(dir)) return result;
-    const auto scripts = fs::weakly_canonical(root / "Scripts");
-    for (const auto& file : std::filesystem::directory_iterator(dir))
+    const auto dir = root / character::BehaviorDirectory;
+    if (!fs::is_directory(dir)) return result;
+    for (const auto& file : fs::directory_iterator(dir))
     {
         if (file.path().extension() != ".json") continue;
+        const auto script = file.path().stem().string() + ".lua";
+        const auto lua = character::BehaviorScriptPath(root, script);
+        if (file.is_symlink() || !file.is_regular_file() || lua.empty() || !fs::is_regular_file(lua))
+            throw std::invalid_argument("Invalid Lua behavior pair " + file.path().string());
         std::ifstream input(file.path());
         auto json = Json::parse(input);
         auto id = json.at("id").get<std::string>();
-        auto script = json.at("script").get<std::string>();
-        auto relative = std::filesystem::weakly_canonical(root / script).lexically_relative(scripts);
-        if (id.starts_with("ToyKit.Preset.") || json.at("version") != 1 || id.empty() || file.path().stem() != id ||
-            character::NPCScriptPath(root, script).empty() || !script.starts_with("Scripts/") || relative.empty() || *relative.begin() == ".." ||
-            relative.extension() != ".lua" || !std::filesystem::is_regular_file(root / script))
-            throw std::invalid_argument("Invalid Lua behavior " + file.path().string() + " " + script);
+        if (id.starts_with("ToyKit.Preset.") || json.at("version") != 1 || id.empty() || json.contains("script"))
+            throw std::invalid_argument("Invalid Lua behavior " + file.path().string());
         auto [it, fresh] = result.try_emplace(id);
         if (!fresh) throw std::invalid_argument("Duplicate behavior spec " + id);
         auto& spec = it->second.spec;
@@ -200,13 +200,13 @@ CharacterDefinitions::Scripts CharacterDefinitions::ReadScripts(const std::files
 
 void CharacterRegistry::LoadScripts(const std::filesystem::path& root)
 {
-    assets = root.filename().empty() ? root.parent_path() : root;
+    gameRoot = root.filename().empty() ? root.parent_path() : root;
     CharacterDefinitions local;
     auto& cache = definitions ? definitions->scripts : local.scripts;
-    const auto key = std::filesystem::absolute(assets);
+    const auto key = std::filesystem::absolute(gameRoot);
     auto found = cache.find(key);
     if (found == cache.end())
-        found = cache.emplace(key, CharacterDefinitions::ReadScripts(assets)).first;
+        found = cache.emplace(key, CharacterDefinitions::ReadScripts(gameRoot)).first;
     for (const auto& [id, declaration] : found->second)
     {
         if (!declaration.inherits)

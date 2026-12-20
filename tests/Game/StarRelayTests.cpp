@@ -23,8 +23,8 @@ void DeliveryRegistration()
     const auto registry = runtime::CharacterRegistry::ForProject(game, master);
     const auto definition = runtime::ReadDefinition(game / "Studio/StateGraphs/Receptionist.json");
     registry.Validate(master, definition);
-    CHECK(registry.behaviors.at("StarRelay.Welcome").script == "Scripts/Welcome.lua");
-    CHECK(registry.behaviors.at("StarRelay.Courier").script == "Scripts/Courier.lua");
+    CHECK(registry.behaviors.at("StarRelay.Welcome").script == "Welcome.lua");
+    CHECK(registry.behaviors.at("StarRelay.Courier").script == "Courier.lua");
     auto missing = registry;
     auto rejects = [&](const std::string& id) {
         try { missing.Validate(master, definition); }

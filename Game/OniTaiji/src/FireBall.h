@@ -30,6 +30,7 @@ public:
     bool IsFinished() const;
 
 private:
+    // 命中地点に爆発演出を生成する。ダメージは飛行中の本体が処理する。
     void Explode();
 
     toy::Application*             mApp = nullptr;

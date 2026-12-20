@@ -1,7 +1,6 @@
 {
   "version": 1,
   "id": "OniTaiji.Bunny_Roam",
-  "script": "Scripts/Bunny_Roam.lua",
   "requiredActions": [
     "ToyKit.Idle",
     "ToyKit.WalkToOffset",

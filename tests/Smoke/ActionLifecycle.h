@@ -129,19 +129,19 @@ struct Caster final : rt::Behavior
 };
 
 inline void CheckStates(toy::Application& app, character::CharacterData data,
-                        const std::filesystem::path& assets, const std::string& language)
+                        const std::filesystem::path& gameRoot, const std::string& language)
 {
     data.hp = 10;
     Counters counts;
     rt::CharacterRegistry registry;
-    registry.assets = assets;
+    registry.gameRoot = gameRoot;
     auto spec = Spell(counts);
     spec.policy.cancelOnDamage = true;
     spec.policy.resumeOnPop = true;
     registry.RegisterAction(spec);
     registry.behaviors["Test.Caster"] = {{"Test.Cast"}, [](const auto&) {
         return std::make_unique<Caster>();
-    }, "Scripts/Channel.lua"};
+    }, "Channel.lua"};
     rt::StateGraph graph{data.stateGraph, "Cast",
         {{"Cast", "Test.Caster", {}, {}, language}, {"Event", "ToyKit.Idle", {}, {}}}, {}};
     graph.transitions.push_back({"*", "Event", "Test.Defeated", rt::Operation::Reset});
@@ -171,7 +171,7 @@ inline void CheckStates(toy::Application& app, character::CharacterData data,
     {
         const auto id = actions.Active().begin()->first;
         auto broken = registry;
-        broken.behaviors.at("Test.Caster").script = "Scripts/Absent.lua";
+        broken.behaviors.at("Test.Caster").script = "Absent.lua";
         try { actor.ReloadScripts(broken, graph); CHECK(false); }
         catch (const std::runtime_error& e) { CHECK(std::string(e.what()).find("Absent.lua") != std::string::npos); }
         CHECK(actions.Active().contains(id));
@@ -201,7 +201,7 @@ inline void CheckStates(toy::Application& app, character::CharacterData data,
 }
 
 inline void CheckCombo(toy::Application& app, character::CharacterData data,
-                       const std::filesystem::path& assets, const std::string& language)
+                       const std::filesystem::path& gameRoot, const std::string& language)
 {
     struct Combat final : rt::Behavior
     {
@@ -217,7 +217,7 @@ inline void CheckCombo(toy::Application& app, character::CharacterData data,
     };
     Counters cast, stride, slash;
     rt::CharacterRegistry registry;
-    registry.assets = assets;
+    registry.gameRoot = gameRoot;
     registry.RegisterAction(Spell(cast));
     auto moving = Spell(stride, "Test.Stride");
     moving.policy.channels = {"Movement"};
@@ -229,7 +229,7 @@ inline void CheckCombo(toy::Application& app, character::CharacterData data,
     registry.onResult = [&](const auto&, auto result, const char*) { results.push_back(result); };
     registry.behaviors["Test.Combat"] = {{"Test.Cast","Test.Stride","Test.Slash"}, [](const auto&) {
         return std::make_unique<Combat>();
-    }, "Scripts/Combo.lua"};
+    }, "Combo.lua"};
     rt::StateGraph graph{data.stateGraph, "Battle", {{"Battle","Test.Combat",{}, {},language}}, {}};
     rt::CharacterRuntime actor(&app, data, {}, nullptr, registry, &graph);
     CHECK(results.size() == 4 && results.back() == rt::ActionResult::Rejected);

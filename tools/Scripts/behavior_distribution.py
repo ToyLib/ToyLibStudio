@@ -128,9 +128,9 @@ def verify(package, expected):
                 key = path.relative_to(package).as_posix()
                 actual[key] = hashlib.sha256(path.read_bytes()).hexdigest()
 
-    collect(package, [("ToyKit", "Assets", "Behaviors"), ("Game", "*", "Assets", "Scripts"),
+    collect(package, [("ToyKit", "Assets", "Behaviors"), ("Game", "*", "Studio", "Scripts", "Behaviors"),
                       *(("Game", "*", "Studio", name)
-                        for name in ("Characters", "StateGraphs", "LuaBehaviors", "Generated"))])
+                        for name in ("Characters", "StateGraphs", "Generated"))])
     for key in sorted(expected.keys() | actual.keys()):
         if key not in actual:
             issues.append(dict(code="missing-file", file=key))

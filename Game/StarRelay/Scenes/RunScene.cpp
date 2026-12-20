@@ -1,3 +1,4 @@
+#include "KitStudio/StudioPaths.h"
 #include "RunScene.h"
 #include "KitCharacter/CharacterRuntime.h"
 #include "SceneChecks.h"
@@ -173,7 +174,7 @@ void RunScene::ConfigureRuntime(runtime::CharacterRegistry& registry)
     });
     const auto assets = GetApp()->GetAssetManager()->ResolvePath(toy::Mount::Assets, {});
     RegisterDelivery(registry, assets);
-    registry.LoadScripts(assets);
+    registry.LoadScripts(toy::kit::StudioPaths::Base(*GetApp()->GetAssetManager()));
 }
 
 void RunScene::UpdateGoal(toy::TextSpriteComponent& goal) const

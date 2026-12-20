@@ -38,28 +38,15 @@ bool ValidMotions(const CharacterData& c, std::size_t clipCount)
     return true;
 }
 
-bool ValidNPCScript(const std::string& script)
-{
-    if (!script.starts_with("Scripts/") || !script.ends_with(".lua") ||
-        script.find_first_of("\\:") != std::string::npos || script.find('\0') != std::string::npos)
-        return false;
-    std::string_view path(script);
-    while (true)
-    {
-        const auto end = path.find('/');
-        const auto part = path.substr(0, end);
-        if (part.empty() || part.front() == '.' || part.back() == ' ' || part.back() == '.') return false;
-        if (end == path.npos) return true;
-        path.remove_prefix(end + 1);
-    }
-}
-
-std::filesystem::path NPCScriptPath(const std::filesystem::path& assets, const std::string& script)
+std::filesystem::path BehaviorScriptPath(const std::filesystem::path& game, const std::string& script)
 {
     namespace fs = std::filesystem;
-    if (assets.empty() || !ValidNPCScript(script)) return {};
-    auto file = assets;
-    for (const auto& component : fs::path(std::u8string(script.begin(), script.end())))
+    if (game.empty() || !script.ends_with(".lua") || script.front() == '.' ||
+        script.find_first_of("/\\:") != std::string::npos || script.find('\0') != std::string::npos)
+        return {};
+    auto file = game;
+    const auto relative = fs::path(BehaviorDirectory) / fs::path(std::u8string(script.begin(), script.end()));
+    for (const auto& component : relative)
     {
         file /= component;
         std::error_code ec;

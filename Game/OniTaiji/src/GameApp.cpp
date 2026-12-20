@@ -8,6 +8,7 @@
 
 namespace game_entry::OniTaiji {
 
+// 草原と雪原を含む全シーンを登録し、ポーズメニューからの戻り先をタイトルにする。
 std::string Application::ConfigureGame(toy::kit::GameFlow& flow)
 {
     // ここでは生成可能なシーンを登録する。登録順は再生順に影響しない。

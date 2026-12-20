@@ -13,6 +13,7 @@ namespace onitaiji {
 class HealEffect
 {
 public:
+    // 足元の座標を基準に、回復を表す光と粒子を頭上に生成する。
     HealEffect(toy::Application* app, const Vector3& center);
 
     // center: 螺旋の中心になる位置（持ち主の足元）。移動に追従する。
@@ -22,6 +23,7 @@ public:
     bool IsFinished() const { return mBody.IsExpired(); }
 
 private:
+    // 経過時間から螺旋上の位置を計算し、光源と粒子の発生位置を移す。
     void Place(const Vector3& center);
 
     toy::kit::Projectile mBody;

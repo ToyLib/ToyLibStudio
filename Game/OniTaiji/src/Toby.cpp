@@ -22,6 +22,7 @@ struct TobyState
     std::vector<std::unique_ptr<FireBall>> shots;
     std::unique_ptr<HealEffect> heal;
 
+    // 通常時の再生速度を設定し、この個体が倒れたときの後処理を接続する。
     TobyState(toy::Application* app, toy::kit::Character& body, const toy::kit::character::PlayerMotions& motions)
         : app(app), body(body), motions(motions)
     {
@@ -37,6 +38,7 @@ struct TobyState
         });
     }
 
+    // 共通の待ち時間と演出を進め、生存中は MP を毎秒 4 回復する。
     void Update(float dt)
     {
         magic.cooldown.Update(dt);
@@ -49,6 +51,7 @@ struct TobyState
         UpdateEffects(dt);
     }
 
+    // 回復の光と発射済みの火球を更新し、寿命を迎えたものを回収する。
     void UpdateEffects(float dt)
     {
         if (heal)
@@ -67,16 +70,19 @@ struct TobyState
     }
 };
 
+// 剣の一振りを管理し、命中に合わせて効果音とヒットストップを発生させる。
 class SlashAction final : public toy::kit::runtime::AttackAction
 {
     TobyState& player;
     // 購読をこの一振りに限定し、次の攻撃で命中音やヒットストップが重複するのを防ぐ。
     std::shared_ptr<void> hit;
 public:
+    // 攻撃と待機のモーション、剣の判定時間、軌跡の描画を設定する。
     explicit SlashAction(TobyState& p)
         : AttackAction({p.motions.attack, p.motions.idle, {.30f, .55f, 3.f, 2.5f}, true, toy::AnimFlags::Trail}),
           player(p) {}
 
+    // 剣を振る音を鳴らし、この攻撃が命中したときの処理を登録する。
     void OnStarted(toy::kit::Character& body) override
     {
         toy::kit::PlaySE(player.app, toy::Mount::Studio, "SE/Shake.wav", {.volume = .5f});
@@ -91,17 +97,21 @@ public:
 // MagicAction は詠唱の開始に成功したときだけ MP を消費し、共通のクールダウンを開始する。
 constexpr toy::kit::AttackTiming castTiming{.35f, .55f, 0.f, 0.f, 1.f, false};
 
+// 詠唱が発動点まで進んだときに Toby 自身を回復する。
 class HealAction final : public toy::kit::runtime::MagicAction
 {
     TobyState& player;
 public:
+    // 共通の魔法リソースに対して消費 MP 25、再使用まで 4 秒を設定する。
     explicit HealAction(TobyState& p)
         : MagicAction({14, p.motions.idle, castTiming}, p.magic, 25.f, 4.f), player(p) {}
 
+    // 詠唱開始を音で知らせる。HP の変更は発動通知まで待つ。
     void OnStarted(toy::kit::Character&) override
     {
         toy::kit::PlaySE(player.app, toy::Mount::ToyKit, "SE/Cast.wav", {.volume = .5f});
     }
+    // HP を 30 回復し、現在位置から回復の演出を始める。
     void OnActivate(toy::kit::Character& body) override
     {
         body.Heal(30);
@@ -109,15 +119,18 @@ public:
     }
 };
 
+// 詠唱開始時の相手を記録し、発動時のロック状態に応じて火球を放つ。
 class FireAction final : public toy::kit::runtime::MagicAction
 {
     TobyState& player;
     uint64_t targetId = 0;
 public:
+    // 火球の詠唱モーションと消費 MP 10、再使用まで 2 秒を設定する。
     explicit FireAction(TobyState& p)
         : MagicAction({15, p.motions.idle, castTiming, true, toy::AnimFlags::Trail}, p.magic, 10.f, 2.f),
           player(p) {}
 
+    // ロック対象の ID を記録し、相手の方向に体を向けて詠唱音を鳴らす。
     void OnStarted(toy::kit::Character& body) override
     {
         const auto* target = body.GetLockedTarget();
@@ -125,6 +138,7 @@ public:
         toy::kit::FaceTowardPointXZ(body, target->GetCenterPosition());
         toy::kit::PlaySE(player.app, toy::Mount::ToyKit, "SE/FireCast.wav", {.volume = .5f});
     }
+    // 発射位置と方向を決め、生成した火球を詠唱終了後も残る TobyState に渡す。
     void OnActivate(toy::kit::Character& body) override
     {
         const Vector3 origin = body.GetPosition() + body.GetForward() * .4f + Vector3(0, 1.6f, 0);
@@ -147,6 +161,7 @@ const bool published = [] {
     return true;
 }();
 
+// 技の実行中にも受け付ける対象切り替えとロック解除を登録する。
 void RegisterTargetActions(toy::kit::runtime::CharacterRegistry& registry)
 {
     // 切替は左右の入力を参照する。解除は入力データを必要とせず、ヒットストップ中も受け付ける。
@@ -165,6 +180,7 @@ void RegisterTargetActions(toy::kit::runtime::CharacterRegistry& registry)
     registry.RegisterAction(std::move(release));
 }
 
+// 個体ごとの TobyState を共有する斬撃・回復・火球を登録し、HUD に魔法の参照を渡す。
 void RegisterSkills(toy::kit::runtime::CharacterRegistry& registry,
                     std::weak_ptr<const toy::kit::runtime::AbilityResource>* hud)
 {
@@ -186,6 +202,7 @@ void RegisterSkills(toy::kit::runtime::CharacterRegistry& registry,
 
 } // namespace
 
+// 操作と技を登録し、探索・戦闘の Behavior と両者を切り替える条件を定義する。
 void RegisterToby(toy::kit::runtime::CharacterRegistry& registry,
                     std::weak_ptr<const toy::kit::runtime::AbilityResource>* hud)
 {

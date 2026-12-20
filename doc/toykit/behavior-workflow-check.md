@@ -76,7 +76,7 @@ python3 tests/Smoke/character_workflow.py build-release/GameplaySmoke GL --profi
 python3 tests/Smoke/character_workflow.py build-release/GameplaySmoke VK --profile
 ```
 
-check-package は画面不要。OniTaiji と StarRelay の Assets/Scripts 以下をソースと比較し、欠落、内容の相違、余分な Lua ファイルを検出する。GL / VK の制作テストではこの検査に加え、配布先から複製した Player、PlayerBattle、Watch、ShyNPC、Welcome の読み込みとトップレベルの require を実行する。新規の入口を追加したら CharacterWorkflow.cpp の一覧も更新する。RSS の取得は macOS のみで、他環境では -1 を出力する。
+check-package は画面不要。OniTaiji と StarRelay の Studio/Scripts/Behaviors 以下をソースと比較し、欠落、内容の相違、余分な Lua ファイルを検出する。GL / VK の制作テストではこの検査に加え、配布先から複製した Player、PlayerBattle、Watch、ShyNPC、Welcome の読み込みとトップレベルの require を実行する。新規の入口を追加したら CharacterWorkflow.cpp の一覧も更新する。RSS の取得は macOS のみで、他環境では -1 を出力する。
 
 ## 初回の計測値
 

@@ -18,7 +18,7 @@
 
 [実行順](../../ToyKit/src/KitCharacter/CharacterRuntime.cpp)、
 [Ninja の遷移](../../Game/OniTaiji/Studio/StateGraphs/Ninja.json)、
-[戦闘判断](../../Game/OniTaiji/Assets/Scripts/Ninja_Battle.lua)を一緒に読むと責務を追える。
+[戦闘判断](../../Game/OniTaiji/Studio/Scripts/Behaviors/Ninja_Battle.lua)を一緒に読むと責務を追える。
 剣の一撃は Action、戦闘中に回復を優先する判断は Behavior、戦闘から離脱して復帰先を変える判断は遷移規則に置く。
 
 ### 制作時に変わったこと
@@ -206,7 +206,7 @@ Step は複合 Behavior だけが使う実装詳細。Lua からも単純な C++
 |---|---|---|
 | Studio/Characters/Toby.json | 身体、モデル、モーション対応、能力値、所属、センサー、使用可能な Action と設定、行動定義 ID、個体別の値 | Character Designer |
 | Studio/StateGraphs/Courier.json | Agent の規則、開始状態、状態ごとの Behavior ID、条件・イベント、遷移操作、引数の既定値 | Behavior Designer |
-| Assets/Scripts/*.lua | Lua で書く個々の Behavior の処理 | Behavior Designer のコード画面 |
+| Studio/Scripts/Behaviors/*.lua | Lua で書く個々の Behavior の処理 | Behavior Designer のコード画面 |
 | ゲームと ToyKit の C++ | Action、条件、標準 Behavior、ゲーム固有 API の実装と登録 | C++。Studio は登録情報から候補と説明を表示 |
 
 1 キャラクターは 1 行動定義を参照し、1 状態に 1 Behavior を割り当てる。行動定義は複数キャラクターで共有可能。実行時の状態、復帰先、Lua の self、クールダウンは個体別に持つ。共有定義を読み込むときに必要な Action・センサー・モーションと個体の能力を照合する。役割だけで利用を制限しない。シーンの配置はキャラクター ID を参照する。

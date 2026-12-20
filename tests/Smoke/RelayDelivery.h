@@ -1,4 +1,5 @@
 #pragma once
+#include "KitStudio/StudioPaths.h"
 #include "TestSupport.h"
 #include "KitCharacter/CharacterRuntime.h"
 #include "../../Game/StarRelay/Scenes/RunScene.h"
@@ -13,7 +14,7 @@ inline void CheckRelayDelivery(toy::Application& app)
     CHECK(master && master->stateGraph == "Receptionist");
     runtime::CharacterRegistry registry;
     RegisterDelivery(registry, assets);
-    registry.LoadScripts(assets);
+    registry.LoadScripts(toy::kit::StudioPaths::Base(*app.GetAssetManager()));
     // The definition is shared. Reject an incompatible character before entering Waiting.
     auto invalid = registry;
     invalid.behaviors.at("StarRelay.Welcome").requiredActions.push_back("Missing.Action");

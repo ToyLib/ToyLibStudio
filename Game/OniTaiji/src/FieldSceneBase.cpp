@@ -1,3 +1,4 @@
+#include "KitStudio/StudioPaths.h"
 #include "TitleScene.h"
 #include "FieldSceneBase.h"
 #include "PlayerHud.h"
@@ -6,12 +7,14 @@
 
 namespace onitaiji {
 
+// 標準フォントで文字用の Actor を作り、HUD に表示条件と配置を登録する。
 toy::TextSpriteComponent* FieldSceneBase::CreateHudText(const std::string& id, const toy::UIRect& fallback, toy::kit::HudBindings::Visible visible)
 {
     auto font = StandardFont(24);
     return toy::kit::CreateHudText(*CreateActor<toy::Actor>(), Hud(), id, fallback, font, std::move(visible));
 }
 
+// 時計を黄色で表示し、配置指定がないときは画面右上に置く。
 toy::TextSpriteComponent* FieldSceneBase::CreateClock()
 {
     auto* text = CreateHudText("Clock", {Vector2(1100, 10), Vector2(160, 32)});
@@ -19,6 +22,7 @@ toy::TextSpriteComponent* FieldSceneBase::CreateClock()
     return text;
 }
 
+// 師匠の近くで Toby が接地し、行動できるときに会話を受け付ける。
 void FieldSceneBase::RegisterMaster(const std::string& eventID)
 {
     // 会話相手と操作キャラの役割は草原・雪原で共通。台本だけを各シーンから受け取る。
@@ -69,14 +73,15 @@ void FieldSceneBase::DefineUI()
     mConfirm = CreateActor<toy::ConfirmDialogActor>(confirmDesc);
 }
 
+// Toby の魔法を HUD から参照できるように登録し、ゲームの Lua 定義を読み込む。
 void FieldSceneBase::ConfigureRuntime(toy::kit::runtime::CharacterRegistry& registry)
 {
-    auto assets = GetApp()->GetAssetManager()->ResolvePath(toy::Mount::Assets, {});
     // Field と Battle の Lua 版は C++ 版の Action 一覧を引き継ぐため、先に C++ を登録する。
     RegisterToby(registry, &mMagic);
-    registry.LoadScripts(assets);
+    registry.LoadScripts(toy::kit::StudioPaths::Base(*GetApp()->GetAssetManager()));
 }
 
+// Toby の生成失敗時はタイトルへ戻り、生成後は致死ダメージを監視する。
 void FieldSceneBase::SpawnCharacters()
 {
     mPlayer = SpawnLayoutPlayer("Toby", {
@@ -98,6 +103,7 @@ void FieldSceneBase::SpawnCharacters()
     });
 }
 
+// 最初の敵配置で読み込んだ難易度を、以降の配置にも使う。
 void FieldSceneBase::ConfigureEnemySpawner(toy::kit::SpawnerDesc& desc)
 {
     // 難易度の読み込みは一度だけ。各 Spawner には個別に同じ倍率を適用する。

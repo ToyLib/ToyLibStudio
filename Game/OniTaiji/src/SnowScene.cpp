@@ -3,6 +3,7 @@
 
 namespace onitaiji {
 
+// 雪原のプレイ範囲を青い境界で示す。
 void SnowScene::OnLayoutLoaded()
 {
     // プレイ範囲はレイアウトの読み込み後に確定する。引数は境界の表示色。
@@ -18,6 +19,7 @@ void SnowScene::DefineWorld()
     RegisterSceneCapture("PlayerCamera");
 }
 
+// 草原への移動を確認し、承認された場合に GameFlow へ通知する項目を返す。
 std::vector<toy::kit::PauseMenuItem> SnowScene::GetPauseMenuItems()
 {
     // 草原への移動は確認後にだけ通知する。遷移先は Studio/GameFlow.json で指定する。
@@ -25,6 +27,7 @@ std::vector<toy::kit::PauseMenuItem> SnowScene::GetPauseMenuItems()
         [this] { EmitSignal("GoField"); })};
 }
 
+// ゲーム内時刻を時計に反映し、原点を通る基準線を描き直す。
 void SnowScene::Update(float /*deltaTime*/)
 {
     if (!mPlayer) return;

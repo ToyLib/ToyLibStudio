@@ -7,6 +7,7 @@
 
 namespace onitaiji {
 
+// 指定されたキャラクターを操作や AI の影響を受けない演者として登録する。
 void PrologueScene::RegisterCast(const std::string& id, toy::kit::TargetHandle& handle)
 {
     // プレイヤーも演者として配置し、操作や戦闘 AI は持たせない。
@@ -24,6 +25,7 @@ void PrologueScene::RegisterCast(const std::string& id, toy::kit::TargetHandle& 
     });
 }
 
+// 基本の環境設定に成功した場合だけ、場面に応じてセピア効果を設定する。
 bool PrologueScene::ApplyScenarioEnvironment(const std::string& id)
 {
     if (!IScene::ApplyScenarioEnvironment(id)) return false;
@@ -34,12 +36,14 @@ bool PrologueScene::ApplyScenarioEnvironment(const std::string& id)
     return true;
 }
 
+// 配役名と生成後の参照先を対応付け、レイアウトの読み込みに備える。
 void PrologueScene::DefineWorld()
 {
     RegisterCast("Toby", mHero);
     RegisterCast("Master", mMaster);
 }
 
+// 二人を映す構図と会話欄を用意する。演者が欠けている場合はタイトルへ戻る。
 void PrologueScene::DefineUI()
 {
     auto* hero = mHero.Resolve();
@@ -61,6 +65,7 @@ void PrologueScene::DefineUI()
     mDialogue = CreateDialogue("MessageBox", box);
 }
 
+// 静止時間の後に台本を開始し、再生失敗時や遷移先がない場合はタイトルへ戻る。
 void PrologueScene::Update(float dt)
 {
     // 冒頭の静止時間が 0 をまたいだフレームで一度だけ再生する。以後は会話側が進行を管理する。

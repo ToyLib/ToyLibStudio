@@ -49,8 +49,8 @@ void CheckDesignerRuntime(toy::Application& app)
         CHECK(toy::kit::LuaEngine::LiveStates() == before);
     }
     {
-        const auto root = game.game / "Assets";
-        SaveScript(root, "Scripts/Cast.lua", R"(
+        const auto root = game.game;
+        SaveScript(root, "Cast.lua", R"(
             local M = {}
             function M:onEnter(ctx)
                 local result, first = ctx:request("Test.Cast")
@@ -76,7 +76,7 @@ void CheckDesignerRuntime(toy::Application& app)
         action_tests::Counters counts;
         auto registry = rt::CharacterRegistry::ForProject(game.game, data);
         registry.RegisterAction(action_tests::Spell(counts));
-        registry.behaviors["Test.Caster"] = {{"Test.Cast"}, {}, "Scripts/Cast.lua"};
+        registry.behaviors["Test.Caster"] = {{"Test.Cast"}, {}, "Cast.lua"};
         rt::StateGraph graph{data.stateGraph, "Test", {{"Test", "Test.Caster", {}, {}, "Lua"}}, {}};
         rt::CharacterRuntime caster(&app, data, {}, nullptr, registry, &graph);
         for (int i = 0; i < 3; ++i) caster.Update(.25f);
@@ -88,10 +88,10 @@ void CheckDesignerRuntime(toy::Application& app)
         CHECK(counts.shots == 1 && counts.ends == 2);
     }
     const auto toby = index.characters.at("Toby");
-    SaveScript(game.game / "Assets", "Scripts/Channel.lua",
+    SaveScript(game.game, "Channel.lua",
         R"(return {onEnter=function(self,ctx) self.handle=select(2,ctx:request("Test.Cast")) end})", nullptr);
-    for (auto language : {"C++","Lua"}) action_tests::CheckStates(app, toby, game.game / "Assets", language);
-    SaveScript(game.game / "Assets", "Scripts/Combo.lua", R"(
+    for (auto language : {"C++","Lua"}) action_tests::CheckStates(app, toby, game.game, language);
+    SaveScript(game.game, "Combo.lua", R"(
         return {onEnter=function(self, ctx)
             ctx:request("Test.Cast")
             ctx:request("Test.Stride")
@@ -99,7 +99,7 @@ void CheckDesignerRuntime(toy::Application& app)
             ctx:request("Test.Cast")
         end}
     )", nullptr);
-    for (auto language : {"C++","Lua"}) action_tests::CheckCombo(app, toby, game.game / "Assets", language);
+    for (auto language : {"C++","Lua"}) action_tests::CheckCombo(app, toby, game.game, language);
     const auto d = index.definitions.at("Receptionist");
     {
         RuntimePreview lab(app, game, master, d, toby, Vector3(8,0,0), {}, true);
@@ -170,16 +170,16 @@ void CheckDesignerRuntime(toy::Application& app)
         debug.Update(.1f);
         CHECK(debug.Machine().Current() == "Waiting");
     }
-    const auto assets = game.game / "Assets";
-    const std::string file = "Scripts/Welcome.lua";
+    const auto gameRoot = game.game;
+    const std::string file = "Welcome.lua";
     {
         // Recreate the sample with the same creation/save operations as the editor.
         auto npc = master;
-        const auto root = game.game / "Assets";
+        const auto root = game.game;
         BehaviorDraft route;
         BehaviorDraft::Spec spec;
         spec.defaults = {{"delay",4},{"distance",2},{"speed",2}};
-        route.Add(game, "Route", spec, ReadScript(root, "Scripts/Patrol.lua"));
+        route.Add(game, "Route", spec, ReadScript(root, "Patrol.lua"));
         auto graph = d;
         graph.id = npc.stateGraph = "RouteTest";
         graph.states.push_back({"Patrol","StarRelay.Route",{},{}, "Lua"});
@@ -198,7 +198,7 @@ void CheckDesignerRuntime(toy::Application& app)
     CHECK(ConnectStates(linked, "Waiting", "Greeting", d.transitions.front().condition));
     CHECK(!ConnectStates(linked, "Waiting", "Greeting", d.transitions.front().condition));
     CHECK(!ConnectStates(linked, "Waiting", "Waiting", "invalid"));
-    auto original = ReadScript(assets, file);
+    auto original = ReadScript(gameRoot, file);
     for (auto language : {"C++", "Lua"})
     {
         auto graph = d;
@@ -216,8 +216,8 @@ void CheckDesignerRuntime(toy::Application& app)
         CHECK(preview.Machine().Current() == "Waiting");
     }
     {
-        const std::string probe = "Scripts/Probe.lua";
-        SaveScript(assets, probe, R"(
+        const std::string probe = "Probe.lua";
+        SaveScript(gameRoot, probe, R"(
             local M = {}
             function M:onEnter(ctx)
                 assert(#ctx:actions() == 1 and ctx:describe("Test.Probe").description == "probe")
@@ -275,14 +275,14 @@ void CheckDesignerRuntime(toy::Application& app)
         preview.Update(.016f);
         CHECK(preview.lastAction.find("FaceTarget") != std::string::npos);
         const std::string broken = "return require('Missing13')";
-        SaveScript(assets, file, broken, &original);
+        SaveScript(gameRoot, file, broken, &original);
         CHECK(!preview.Reload());
         preview.MoveTarget(Vector3(-2,0,0));
         preview.Update(.016f);
         CHECK(preview.Body().GetForward().x < -.99f);
         auto fixed = original;
         fixed.replace(fixed.find("1.5 *"), 3, "0.1");
-        SaveScript(assets, file, fixed, &broken);
+        SaveScript(gameRoot, file, fixed, &broken);
         CHECK(preview.Reload());
         preview.Update(.2f);
         preview.MoveTarget(Vector3(2,0,0));
@@ -318,8 +318,8 @@ void CheckDesignerRuntime(toy::Application& app)
             RuntimePreview trial(app, game, master, graph, toby, Vector3(9,0,0), {}, false, &edits);
             trial.Update(.1f);
             CHECK(trial.lastAction.find("ToyKit.Idle") != std::string::npos);
-            CHECK(!fs::exists(assets / "Scripts/ProbeIdle.lua"));
-            CHECK(!fs::exists(game.game / "Studio/LuaBehaviors/StarRelay.ProbeIdle.json"));
+            CHECK(!fs::exists(game.game / "Studio/Scripts/Behaviors/ProbeIdle.lua"));
+            CHECK(!fs::exists(game.game / "Studio/Scripts/Behaviors/ProbeIdle.json"));
         }
         designer.Open(preset);
         bool visible = true, top = true, requested = false;

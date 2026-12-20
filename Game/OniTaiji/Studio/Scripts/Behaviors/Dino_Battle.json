@@ -1,7 +1,6 @@
 {
   "version": 1,
-  "id": "OniTaiji.Orc_Battle",
-  "script": "Scripts/Orc_Battle.lua",
+  "id": "OniTaiji.Dino_Battle",
   "requiredActions": [
     "ToyKit.Chase",
     "ToyKit.Melee",

@@ -88,9 +88,9 @@ CharacterData ReadCharacter(const std::filesystem::path& file);
 void SaveCharacter(const std::filesystem::path& directory, const CharacterData& character, bool overwrite);
 
 bool ValidMotions(const CharacterData& character, std::size_t clipCount);
-bool ValidNPCScript(const std::string& script);
-// 不正な相対パスや Scripts 以下のシンボリックリンクは空パスを返す。
-std::filesystem::path NPCScriptPath(const std::filesystem::path& assets, const std::string& script);
+inline constexpr char BehaviorDirectory[] = "Studio/Scripts/Behaviors";
+// ゲーム直下を基準に、単一ファイル名だけを受け付ける。リンク経由の読み書きは禁止。
+std::filesystem::path BehaviorScriptPath(const std::filesystem::path& game, const std::string& script);
 bool ValidId(const std::string& id);
 std::string CharacterJson(const CharacterData& character);
 

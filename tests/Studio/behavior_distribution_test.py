@@ -25,7 +25,7 @@ def exercise(root, scanner):
     nested = master.parent / "Party/Master.json"
     nested.parent.mkdir()
     master.rename(nested)
-    scripts = project / "Game/StarRelay/Assets/Scripts"
+    scripts = project / "Game/StarRelay/Studio/Scripts/Behaviors"
     kit = project / "ToyKit/Assets/Behaviors"
     # The active Courier is native. The registered Lua alternative can still import modules.
     courier = scripts / "Courier.lua"
@@ -51,7 +51,7 @@ local b = require 'Shared'
     assert len(report["modules"]) == 4
     for file in (leaf, scripts / "Shared.lua", kit / "Shared.lua"):
         assert file.relative_to(project).as_posix() in report["files"]
-    assert report["excludedScripts"] == ["Game/StarRelay/Assets/Scripts/Unused.lua"]
+    assert report["excludedScripts"] == ["Game/StarRelay/Studio/Scripts/Behaviors/Unused.lua"]
     leaf.write_text("""require('Shared')
 require(name)
 require('Bad.Path')

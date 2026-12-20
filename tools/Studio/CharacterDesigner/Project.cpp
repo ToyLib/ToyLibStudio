@@ -19,9 +19,9 @@ using Json = nlohmann::json;
 
 } // namespace
 
-std::string ReadScript(const fs::path& assets, const std::string& script)
+std::string ReadScript(const fs::path& gameRoot, const std::string& script)
 {
-    const auto file = toy::kit::character::NPCScriptPath(assets, script);
+    const auto file = toy::kit::character::BehaviorScriptPath(gameRoot, script);
     std::ifstream input(file, std::ios::binary);
     if (!input) throw std::runtime_error("Cannot read " + script);
     std::string text{std::istreambuf_iterator<char>(input), {}};
@@ -53,12 +53,12 @@ static void WriteText(const fs::path& file, const std::string& source, bool repl
 }
 
 // 新規は排他作成。編集中に外部で変更されたファイルは上書きしない。
-void SaveScript(const fs::path& assets, const std::string& script, const std::string& source,
+void SaveScript(const fs::path& gameRoot, const std::string& script, const std::string& source,
                 const std::string* original)
 {
-    auto file = toy::kit::character::NPCScriptPath(assets, script);
+    auto file = toy::kit::character::BehaviorScriptPath(gameRoot, script);
     if (file.empty()) throw std::runtime_error("Invalid script path.");
-    if (original && ReadScript(assets, script) != *original)
+    if (original && ReadScript(gameRoot, script) != *original)
         throw std::runtime_error("ファイルが変更されました。開き直してください。");
     WriteText(file, source, original != nullptr);
 }
@@ -104,8 +104,8 @@ std::string BehaviorDraft::Name(const Project& project, std::string base) const
     {
         const auto name = n == 1 ? base : base + std::to_string(n);
         const auto id = project.game.filename().string() + "." + name;
-        if (!scripts.contains(id) && !fs::exists(project.game / "Studio/LuaBehaviors" / (id + ".json")) &&
-            !fs::exists(project.game / "Assets/Scripts" / (name + ".lua"))) return name;
+        if (!scripts.contains(id) && !fs::exists(project.game / toy::kit::character::BehaviorDirectory / (name + ".json")) &&
+            !fs::exists(project.game / toy::kit::character::BehaviorDirectory / (name + ".lua"))) return name;
     }
 }
 
@@ -115,7 +115,7 @@ std::string BehaviorDraft::Add(const Project& project, const std::string& name, 
     const auto id = project.game.filename().string() + "." + name;
     spec.preset = spec.catalogOnly = false;
     spec.create = {};
-    spec.script = "Scripts/" + name + ".lua";
+    spec.script = name + ".lua";
     spec.requiredActions = ScanActions(source).ids;
     spec.draftSource = std::move(source);
     scripts.emplace(id, std::move(spec));
@@ -147,7 +147,7 @@ std::string BehaviorDraft::Copy(const Project& project, const std::string& name,
         const auto module = line.substr(start, line.size() - start - 2);
         if (ValidId(module))
         {
-            const auto body = ReadScript(project.game / "Assets", "Scripts/" + module + ".lua");
+            const auto body = ReadScript(project.game, module + ".lua");
             text.replace(pos, line.size() - pos, " = (function()\n" + body + "\nend)()");
         }
     }
@@ -170,7 +170,7 @@ void BehaviorDraft::Edit(const std::string& id, Spec spec, const std::string& or
 namespace {
 Json Declaration(const std::string& id, const BehaviorDraft::Spec& spec)
 {
-    Json data{{"version", 1}, {"id", id}, {"script", spec.script},
+    Json data{{"version", 1}, {"id", id},
               {"requiredActions", spec.requiredActions}, {"defaults", spec.defaults}};
     if (!spec.description.empty()) data["description"] = spec.description;
     if (!spec.parameterSchema.empty()) data["parameterSchema"] = spec.parameterSchema;
@@ -185,7 +185,7 @@ void BehaviorDraft::Save(const Project& project, CharacterData& actor, rt::State
                          const std::string& baseline, const std::string& newGraph,
                          const fs::path& characterDirectory, bool overwriteCharacter) const
 {
-    const auto assets = project.game / "Assets";
+    const auto scriptsDir = project.game / toy::kit::character::BehaviorDirectory;
     const auto studio = project.game / "Studio";
     BehaviorIndex index;
     index.Refresh(project);
@@ -202,7 +202,7 @@ void BehaviorDraft::Save(const Project& project, CharacterData& actor, rt::State
         const auto& spec = registry.behaviors.at(id);
         if (spec.requiredActions != originalActions.at(id))
             throw std::runtime_error("Action declaration changed externally: " + id);
-        if (spec.script != scripts.at(id).script || ReadScript(assets, spec.script) != text)
+        if (spec.script != scripts.at(id).script || ReadScript(project.game, spec.script) != text)
             throw std::runtime_error("Lua changed externally: " + id);
     }
     for (auto& [id, spec] : pending.scripts)
@@ -236,12 +236,12 @@ void BehaviorDraft::Save(const Project& project, CharacterData& actor, rt::State
         if (spec.preset) continue;
         const bool staged = scripts.contains(row.behavior) && !originals.contains(row.behavior);
         // Legacy modules can also be required indirectly. Never overwrite them from the editor.
-        const bool legacyEdit = originals.contains(row.behavior) && !spec.script.starts_with("Scripts/" + actor.id + "_");
+        const bool legacyEdit = originals.contains(row.behavior) && !spec.script.starts_with(actor.id + "_");
         // Catalog-owned declarations have no writable requiredActions. Fork those on edit.
         bool catalog = false;
         if (!legacyEdit && originals.contains(row.behavior))
         {
-            std::ifstream in(studio / "LuaBehaviors" / (row.behavior + ".json"));
+            std::ifstream in((scriptsDir / spec.script).replace_extension(".json"));
             catalog = !Json::parse(in).contains("requiredActions");
         }
         if (!staged && (fork || otherFiles.contains(spec.script) || legacyEdit || catalog))
@@ -279,15 +279,15 @@ void BehaviorDraft::Save(const Project& project, CharacterData& actor, rt::State
             const auto& spec = pending.scripts.at(id);
             if (originals.contains(id))
             {
-                SaveScript(assets, spec.script, *spec.draftSource, &originals.at(id));
+                SaveScript(project.game, spec.script, *spec.draftSource, &originals.at(id));
                 replaced.push_back(id);
                 if (spec.requiredActions != originalActions.at(id))
                 {
-                    const auto file = studio / "LuaBehaviors" / (id + ".json");
+                    const auto file = (scriptsDir / spec.script).replace_extension(".json");
                     std::ifstream in(file, std::ios::binary);
                     std::string bytes{std::istreambuf_iterator<char>(in), {}};
                     auto json = Json::parse(bytes);
-                    if (json.at("requiredActions") != originalActions.at(id) || json.at("script") != spec.script)
+                    if (json.at("requiredActions") != originalActions.at(id) || json.at("id") != id)
                         throw std::runtime_error("Declaration changed externally: " + id);
                     json["requiredActions"] = spec.requiredActions;
                     WriteText(file, json.dump(2) + "\n", true);
@@ -295,9 +295,9 @@ void BehaviorDraft::Save(const Project& project, CharacterData& actor, rt::State
                 }
                 continue;
             }
-            SaveScript(assets, spec.script, *spec.draftSource, nullptr);
-            created.push_back(assets / spec.script);
-            const auto path = studio / "LuaBehaviors" / (id + ".json");
+            SaveScript(project.game, spec.script, *spec.draftSource, nullptr);
+            created.push_back(scriptsDir / spec.script);
+            const auto path = (scriptsDir / spec.script).replace_extension(".json");
             if (!JsonHelper::CreateNewFile(path, Declaration(id, spec)))
                 throw std::runtime_error("Cannot create " + path.string());
             created.push_back(path);
@@ -327,7 +327,7 @@ void BehaviorDraft::Save(const Project& project, CharacterData& actor, rt::State
         for (const auto& id : replaced)
         {
             const auto& spec = pending.scripts.at(id);
-            try { SaveScript(assets, spec.script, originals.at(id), &*spec.draftSource); }
+            try { SaveScript(project.game, spec.script, originals.at(id), &*spec.draftSource); }
             catch (...) { failed += " " + spec.script; }
         }
         if (!failed.empty()) throw std::runtime_error("Cannot restore:" + failed);

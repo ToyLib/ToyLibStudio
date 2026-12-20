@@ -1,7 +1,6 @@
 {
   "version": 1,
-  "id": "OniTaiji.Dino_Battle",
-  "script": "Scripts/Dino_Battle.lua",
+  "id": "OniTaiji.Cactoro_Battle",
   "requiredActions": [
     "ToyKit.Chase",
     "ToyKit.Melee",

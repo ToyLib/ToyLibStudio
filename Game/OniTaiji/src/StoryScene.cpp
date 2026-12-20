@@ -4,6 +4,7 @@
 
 namespace onitaiji {
 
+// 固定カメラでの演出を組み立て、台本の終了シグナルを GameFlow に渡す。
 void StoryScene::DefineWorld()
 {
     // ここで必要なのは立ち姿のアニメーションだけなので、操作用の Player は生成しない。

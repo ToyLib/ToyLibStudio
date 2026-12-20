@@ -309,7 +309,7 @@ struct CharacterRegistry
     static CharacterRegistry ForProject(const std::filesystem::path& game, const character::CharacterData& data,
                                          std::shared_ptr<CharacterDefinitions> definitions = {});
     std::shared_ptr<CharacterDefinitions> definitions;
-    std::filesystem::path assets;
+    std::filesystem::path gameRoot;
     LuaLog* console = nullptr;
     bool offline = false;
     std::string catalogStatus;

@@ -5,7 +5,7 @@
 namespace game_entry::StarRelay {
 
 inline constexpr float DeliveryRadius = 3.5f;
-inline constexpr char WelcomeScript[] = "Scripts/Welcome.lua";
+inline constexpr char WelcomeScript[] = "Studio/Scripts/Behaviors/Welcome.lua";
 inline constexpr char PulseSound[] = "SE/FireCast.wav";
 inline constexpr char HitSound[] = "SE/Hit.wav";
 inline constexpr char CollectSound[] = "SE/Cast.wav";

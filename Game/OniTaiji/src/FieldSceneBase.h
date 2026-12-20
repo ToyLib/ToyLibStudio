@@ -12,12 +12,19 @@ namespace onitaiji {
 class FieldSceneBase : public toy::kit::IScene
 {
 protected:
+    // HUD の配置 ID と、配置が未指定の場合に使う矩形を文字表示に結び付ける。
     toy::TextSpriteComponent* CreateHudText(const std::string& id, const toy::UIRect& fallback, toy::kit::HudBindings::Visible visible = {});
+    // 各フィールドの Update から時刻を書き込む表示先を作る。
     toy::TextSpriteComponent* CreateClock();
+    // 師匠に話しかけたときに開始するシナリオを指定する。
     void RegisterMaster(const std::string& eventID);
+    // 両フィールドで共用するゲージ、時計、会話、移動確認の UI を作る。
     void DefineUI() override;
+    // 操作する Toby を生成し、死亡をシーンの終了条件に結び付ける。
     void SpawnCharacters() override;
+    // キャラクター生成前に C++ と Lua の Behavior を利用可能にする。
     void ConfigureRuntime(toy::kit::runtime::CharacterRegistry&) override;
+    // 配置された敵の出現設定にシーン共通の難易度を反映する。
     void ConfigureEnemySpawner(toy::kit::SpawnerDesc& desc) override;
 
     toy::kit::Character* mPlayer = nullptr; // 本体の寿命はシーン側のランタイムが管理する。
