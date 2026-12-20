@@ -19,6 +19,7 @@
 ---| "ToyKit.Patrol" # 配置した経路を巡回する
 ---| "ToyKit.Retreat" # 戦闘対象から離脱する
 ---| "ToyKit.ReturnHome" # 出現地点に戻る
+---| "ToyKit.SelectTarget" # L2 でロック、L1 / R1 で切替、B で解除
 ---| "ToyKit.Strafe" # 対象の周りを横移動する (x の符号が左右)
 ---| "ToyKit.WalkToOffset" # 配置位置からの相対座標へ歩く (Tick)
 ---@alias ActionResult 'Started'|'Unavailable'|'Rejected'

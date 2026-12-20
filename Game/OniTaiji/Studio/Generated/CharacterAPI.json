@@ -316,6 +316,22 @@
     },
     {
       "cancelOnDamage": false,
+      "channels": [],
+      "description": "L2 でロック、L1 / R1 で切替、B で解除",
+      "duration": 0.0,
+      "id": "ToyKit.SelectTarget",
+      "interruptible": true,
+      "ongoing": false,
+      "playerOnly": true,
+      "priority": 0,
+      "provider": "ToyKit",
+      "requiresInput": true,
+      "resumeOnPop": false,
+      "service": "",
+      "walkOffset": false
+    },
+    {
+      "cancelOnDamage": false,
       "channels": [
         "Movement"
       ],
@@ -402,6 +418,16 @@
         "ToyKit.Idle",
         "ToyKit.Patrol"
       ]
+    },
+    {
+      "defaults": {},
+      "id": "ToyKit.PlayerControl",
+      "preset": true,
+      "requiredActions": [
+        "ToyKit.Move",
+        "ToyKit.Jump",
+        "ToyKit.SelectTarget"
+      ]
     }
   ],
   "conditions": [
@@ -413,7 +439,9 @@
     "ToyKit.Defeated",
     "ToyKit.Dialogue",
     "ToyKit.DialogueEnded",
+    "ToyKit.TargetLocked",
     "ToyKit.TargetLost",
+    "ToyKit.TargetReleased",
     "ToyKit.TargetSeen"
   ],
   "game": "OniTaiji",

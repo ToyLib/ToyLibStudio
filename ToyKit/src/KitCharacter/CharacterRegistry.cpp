@@ -1,4 +1,6 @@
 #include "KitCharacter/CharacterRegistry.h"
+#include "KitCharacter/StateMachinePresets.h"
+#include "KitCharacter/Control/PlayerControls.h"
 #include "KitStudio/StudioPaths.h"
 #include "Utils/JsonHelper.h"
 #include <algorithm>
@@ -86,6 +88,32 @@ void CharacterRegistry::Standard(const character::CharacterData& data)
     if (data.role == character::CharacterRole::Enemy || data.role == character::CharacterRole::Companion) CombatActions(data);
     if (data.role == character::CharacterRole::Player)
     {
+        conditions.emplace("ToyKit.TargetLocked", PlayerStateMachine::TargetLocked);
+        conditions.emplace("ToyKit.TargetReleased", PlayerStateMachine::TargetReleased);
+        RegisterAction({"ToyKit.SelectTarget", "L2 でロック、L1 / R1 で切替、B で解除",
+            [](Character& body, const ActionRequest& request) {
+                if (!request.input) return false;
+                const auto& input = *request.input;
+                if (input.Pressed(Button::B)) body.ReleaseTarget();
+                else if (input.Pressed(Button::L2)) body.TryLockOnTarget();
+                else character::SelectPlayerTarget(body, input);
+                return true;
+            }, true, true});
+        struct PlayerControl final : Behavior
+        {
+            void Input(BehaviorContext& ctx, const InputState& input) override
+            {
+                ctx.Request("ToyKit.Move", &input);
+                if (input.Pressed(Button::A)) ctx.Request("ToyKit.Jump");
+                if (input.Pressed(Button::L1) || input.Pressed(Button::R1) ||
+                    input.Pressed(Button::L2) || input.Pressed(Button::B))
+                    ctx.Request("ToyKit.SelectTarget", &input);
+            }
+        };
+        BehaviorSpec control{{"ToyKit.Move", "ToyKit.Jump", "ToyKit.SelectTarget"},
+                             [](const auto&) { return std::make_unique<PlayerControl>(); }};
+        control.preset = true;
+        behaviors.emplace("ToyKit.PlayerControl", std::move(control));
         const auto motions = data.player.motions;
         RegisterAction({"ToyKit.Move", "入力で移動する", [motions](Character& actor, const ActionRequest& request) {
             if (!request.input || actor.IsPlayingAnimationOnce()) return false;

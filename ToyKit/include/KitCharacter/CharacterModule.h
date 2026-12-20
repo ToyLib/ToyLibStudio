@@ -111,8 +111,8 @@ public:
         runtime::StateGraph& graph;
         std::size_t index;
     public:
-        explicit Row(runtime::StateGraph& graph)
-            : Transitions(graph, graph.states.back().id), graph(graph), index(graph.states.size() - 1) {}
+        Row(runtime::StateGraph& graph, std::size_t index)
+            : Transitions(graph, graph.states.at(index).id), graph(graph), index(index) {}
 
         Row& Behavior(std::string id)
         {
@@ -146,7 +146,7 @@ public:
     Row State(std::string id)
     {
         graph.states.emplace_back().id = std::move(id);
-        return Row(graph);
+        return Row(graph, graph.states.size() - 1);
     }
     Transitions From(std::string id) { return Transitions(graph, std::move(id)); }
     Transitions AnyState() { return Transitions(graph, "*"); }
@@ -183,6 +183,13 @@ protected:
     virtual void RegisterBehaviors() {}
     virtual void RegisterConditions() {}
     virtual void RegisterStates() {}
+
+    template<class T>
+    void StateMachine(const std::string& id)
+    {
+        if (!graphs.emplace(id, T{}.Build(id)).second)
+            throw std::invalid_argument("Duplicate StateGraph " + id);
+    }
 
     StateGraphBuilder Graph(const std::string& id, const std::string& initial)
     {

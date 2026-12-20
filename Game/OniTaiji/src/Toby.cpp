@@ -1,5 +1,6 @@
 #include "Toby.h"
 #include "TobyBehavior.h"
+#include "KitCharacter/StateMachinePresets.h"
 #include "FireBall.h"
 #include "HealEffect.h"
 #include "KitCharacter/Control/PlayerControls.h"
@@ -239,34 +240,31 @@ void Toby::RegisterBehaviors()
     Behavior<TobyBattle>();
 }
 
-// 技の終了後にロック状態を評価する条件をグラフに公開する。
+// 既存のグラフと同じ条件 ID で、Kit 標準の攻撃終了待ちを使う。
 void Toby::RegisterConditions()
 {
-    // ロックの変化だけでステートを抜けると、開始した技が途中で終了する。
-    // Action と攻撃モーションが両方終わってから、Agent が Field と Battle を切り替える。
-    Condition("OniTaiji.Toby.TargetLocked", [](const toy::kit::runtime::Observation& o) {
-        return o.body.IsTargetLocked() && !o.actionRunning && !o.body.IsAttacking();
-    });
-    Condition("OniTaiji.Toby.TargetReleased", [](const toy::kit::runtime::Observation& o) {
-        return !o.body.IsTargetLocked() && !o.actionRunning && !o.body.IsAttacking();
-    });
+    Condition("OniTaiji.Toby.TargetLocked", toy::kit::PlayerStateMachine::TargetLocked);
+    Condition("OniTaiji.Toby.TargetReleased", toy::kit::PlayerStateMachine::TargetReleased);
 }
 
-// 先に登録した遷移から評価する。死亡を最優先し、会話終了後は直前の状態に戻る。
+// 会話・復帰・死亡は Player の標準構成。探索と戦闘の入力だけを Toby 用に差し替える。
+class TobyStateMachine final : public toy::kit::PlayerStateMachine
+{
+public:
+    TobyStateMachine() : PlayerStateMachine("OniTaiji.Toby.TargetLocked", "OniTaiji.Toby.TargetReleased") {}
+
+private:
+    void Configure() override
+    {
+        State("Field").Behavior<TobyField>();
+        State("Battle").Behavior<TobyBattle>();
+    }
+};
+
+// 本編と Designer で共有する原本を登録する。
 void Toby::RegisterStates()
 {
-    auto graph = Graph("Toby", "Field");
-    graph.AnyState()
-        .On("ToyKit.Defeated", "Dead", toy::kit::runtime::Operation::Reset)
-        .On("ToyKit.Dialogue", "Dialogue", toy::kit::runtime::Operation::Push);
-
-    graph.From("Dialogue").On("ToyKit.DialogueEnded", "", toy::kit::runtime::Operation::Pop);
-    graph.State("Field").Behavior<TobyField>()
-        .On("OniTaiji.Toby.TargetLocked", "Battle");
-    graph.State("Battle").Behavior<TobyBattle>()
-        .On("OniTaiji.Toby.TargetReleased", "Field");
-    graph.State("Dialogue").Behavior("ToyKit.Inactive");
-    graph.State("Dead").Behavior("ToyKit.Inactive");
+    StateMachine<TobyStateMachine>("Toby");
 }
 
 } // namespace onitaiji
