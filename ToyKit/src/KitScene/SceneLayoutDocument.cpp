@@ -1,4 +1,6 @@
 #include "SceneLayoutValidation.h"
+#include "SceneLayoutJson.h"
+#include "../JsonKeys.h"
 #include "Utils/Log.h"
 #include "KitStudio/StudioPaths.h"
 #include "KitScene/SceneLayoutDocument.h"
@@ -27,6 +29,7 @@ float ReadNumber(const Json& obj, const char* key)
 SceneEffectStage ReadStage(const Json& value)
 {
     SceneEffectStage stage;
+    detail::CheckKeys(value, {"type", "intensity", "animation"});
     const auto name = value.at("type").get<std::string>();
     const auto it = std::find(std::begin(PostEffectNames), std::end(PostEffectNames), name);
     if (it == std::end(PostEffectNames))
@@ -41,6 +44,7 @@ SceneEffectStage ReadStage(const Json& value)
             throw std::invalid_argument("choose animation or intensity");
         }
         const auto& a = value.at("animation");
+        detail::CheckKeys(a, {"start", "end", "duration", "loop", "pingPong"});
         stage.animate = true;
         stage.start = ReadNumber(a, "start");
         stage.end = ReadNumber(a, "end");
@@ -72,7 +76,6 @@ Vector3 ReadVector(const Json& obj, const char* key)
     return Vector3(values[0].get<float>(), values[1].get<float>(), values[2].get<float>());
 }
 
-// 地面の定義から形状と描画設定を読み、指定された種類で利用できる項目を検証する。
 Quaternion ReadRotation(const Json& obj)
 {
     const auto& q = obj.at("rotation");
@@ -86,6 +89,10 @@ Quaternion ReadRotation(const Json& obj)
 GroundDesc ReadGround(const Json& obj)
 {
     GroundDesc ground;
+    detail::CheckKeys(obj, {"terrain", "model", "position", "rotation", "scale", "axisScale", "collision", "playArea",
+        "planeSize", "ocean", "color", "shallowColor", "waveStrength", "waveSpeed", "waveScale",
+        "windAngle", "reflectionStrength", "sunGlitterStrength", "depthColor", "depthRange",
+        "foamEnabled", "foamWidth", "foamSpeed", "foamStrength", "foamColor"});
     if (obj.contains("terrain") && (obj.contains("model") || obj.contains("planeSize")))
     {
         throw std::invalid_argument("terrain cannot be combined with model or planeSize");
@@ -204,6 +211,7 @@ GroundDesc ReadGround(const Json& obj)
 SpawnPointDesc ReadPoint(const Json& obj)
 {
     SpawnPointDesc point;
+    detail::CheckKeys(obj, {"position", "onTop", "radius", "maxAlive", "respawnDelaySec"});
     point.position = ReadVector(obj, "position");
     point.onTop = obj.at("onTop").get<bool>();
     if (obj.contains("maxAlive"))
@@ -239,6 +247,7 @@ std::vector<SpawnerDesc> ReadSpawners(const Json& root, std::string& location)
     {
         location = "spawners[" + std::to_string(result.size()) + "]";
         SpawnerDesc desc;
+        detail::CheckKeys(entry, {"type", "points", "respawnDelaySec"});
         desc.type = entry.at("type").get<std::string>();
         if (entry.contains("respawnDelaySec"))
         {
@@ -264,16 +273,14 @@ std::vector<SpawnerDesc> ReadSpawners(const Json& root, std::string& location)
 PlacementDesc ReadPlacement(const Json& obj, bool typed)
 {
     PlacementDesc item;
+    detail::CheckKeys(obj, {"position", "type", "scale", "rotation", "onTop", "patrolGroup", "patrolSpeed", "targetId",
+        "captureId", "captureTarget", "worldSurface"});
     if (typed)
     {
         item.type = obj.at("type").get<std::string>();
     }
     item.position = ReadVector(obj, "position");
     item.onTop = obj.value("onTop", item.onTop);
-    if (obj.contains("yaw"))
-    {
-        throw std::invalid_argument("use rotation [x,y,z,w] instead of placement yaw");
-    }
     if (obj.contains("rotation"))
     {
         item.rotation = ReadRotation(obj);
@@ -339,10 +346,6 @@ std::vector<PlacementDesc> ReadPlacements(const Json& root, const char* key, std
                 throw std::invalid_argument("Invalid captureId");
             }
         }
-        if (entry.contains("repeat"))
-        {
-            throw std::invalid_argument("repeat is unsupported; use individual placements");
-        }
         result.push_back(std::move(item));
     }
     return result;
@@ -390,27 +393,28 @@ static SceneLayoutDesc DecodeSceneLayout(const Json& root)
     std::string location = "root";
     try
     {
-        if (!root.is_object())
-        {
-            throw std::invalid_argument("expected object");
-        }
         SceneLayoutDesc scene;
+        detail::CheckKeys(root, {"nameBoard", "postEffect", "background2D", "playArea", "ground", "markers", "player",
+            "particles", "staticObjects", "companions", "npcs", "spawners"});
         if (root.contains("nameBoard"))
         {
             location = "nameBoard";
             const auto& board = root.at("nameBoard");
+            detail::CheckKeys(board, {"maxDistance", "fadeDistance"});
             scene.nameBoard = {ReadNumber(board, "maxDistance"), ReadNumber(board, "fadeDistance")};
         }
         if (root.contains("postEffect"))
         {
             location = "postEffect";
             const auto& post = root.at("postEffect");
+            detail::CheckKeys(post, {"stage0", "stage1"});
             scene.postEffect = {ReadStage(post.at("stage0")), ReadStage(post.at("stage1"))};
         }
         if (root.contains("background2D"))
         {
             location = "background2D";
             const auto& obj = root.at("background2D");
+            detail::CheckKeys(obj, {"enabled", "texture", "fit"});
             auto& bg = scene.background2D;
             bg.enabled = obj.at("enabled").get<bool>();
             bg.texture = obj.at("texture").get<std::string>();
@@ -426,6 +430,7 @@ static SceneLayoutDesc DecodeSceneLayout(const Json& root)
         {
             location = "playArea";
             const auto& area = root.at("playArea");
+            detail::CheckKeys(area, {"min", "max"});
             auto corner = [&](const char* key) {
                 const auto& p = area.at(key);
                 if (!p.is_array() || p.size() != 2 || !p[0].is_number() || !p[1].is_number())
@@ -457,6 +462,7 @@ static SceneLayoutDesc DecodeSceneLayout(const Json& root)
             {
                 location = "markers[" + std::to_string(scene.markers.size()) + "]";
                 auto id = item.at("id").get<std::string>();
+                detail::CheckKeys(item, {"id", "position", "yaw", "group", "wait", "route"});
                 location += " (" + id + ")";
                 MarkerDesc marker{id, ReadVector(item, "position")};
                 if (item.contains("yaw"))
@@ -478,6 +484,7 @@ static SceneLayoutDesc DecodeSceneLayout(const Json& root)
                 if (item.contains("route"))
                 {
                     const auto& route = item.at("route");
+                    detail::CheckKeys(route, {"to", "period", "phase"});
                     auto& pathDesc = marker.route.emplace();
                     pathDesc.to = route.at("to").get<std::string>();
                     if (route.contains("period"))
@@ -522,6 +529,11 @@ static SceneLayoutDesc DecodeSceneLayout(const Json& root)
 SceneLayoutDesc ParseSceneLayout(const std::string& json)
 {
     return DecodeSceneLayout(Json::parse(json));
+}
+
+std::string SceneLayoutJson(const SceneLayoutDesc& scene)
+{
+    return detail::EncodeSceneLayout(scene).dump(2) + "\n";
 }
 
 std::string SceneDirectory(const std::string& id, const std::string& assets)
@@ -576,12 +588,12 @@ std::optional<SceneLayoutDocument> LoadSceneLayout(const std::string& path, std:
     return result;
 }
 
-bool SaveSceneLayout(const SceneLayoutDocument& document, const std::string& json)
+bool SaveSceneLayout(const SceneLayoutDocument& document, const SceneLayoutDesc& scene)
 {
-    const auto root = Json::parse(json, nullptr, false);
+    Json root;
     try
     {
-        DecodeSceneLayout(root);
+        root = detail::EncodeSceneLayout(scene);
     }
     catch (const std::exception& e)
     {

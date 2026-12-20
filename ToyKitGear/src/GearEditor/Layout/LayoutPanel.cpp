@@ -274,7 +274,7 @@ bool SceneViewer::Session::Layout(SceneEditorTab tab, Application& app, float sc
     if (editor::FileButton("Save JSON + restart", editor::Action::FirstSave))
     {
         auto next = owner->CreateReload();
-        if (next && SaveSceneLayout(document, draft.Serialize().dump()))
+        if (next && draft.Save(document))
         {
             reload = std::move(next);
             resume = true;
@@ -298,7 +298,7 @@ bool SceneViewer::Session::Layout(SceneEditorTab tab, Application& app, float sc
         }
         copy.path = paths.Resolve(path).string();
         copy.isNew = true;
-        return SaveSceneLayout(copy, draft.Serialize().dump());
+        return draft.Save(copy);
     });
     ImGui::BeginDisabled(!canRestart || document.isNew);
     if (editor::FileButton("Reload"))

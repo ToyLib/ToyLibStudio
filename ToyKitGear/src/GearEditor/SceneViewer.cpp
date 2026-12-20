@@ -272,9 +272,16 @@ void SceneViewer::DrawPanel()
     ImGui::SameLine();
     if (ImGui::Button("Check"))
     {
-        const auto layout = session.dirty ? session.draft.Serialize().dump() : std::string{};
-        session.diagnostics = session.owner->CheckScene(session.dirty ? &layout : nullptr,
-            session.hud && session.hud->Dirty() ? &session.hud->hud : nullptr);
+        try
+        {
+            const auto layout = session.dirty ? session.draft.Serialize().dump() : std::string{};
+            session.diagnostics = session.owner->CheckScene(session.dirty ? &layout : nullptr,
+                session.hud && session.hud->Dirty() ? &session.hud->hud : nullptr);
+        }
+        catch (const std::exception& e)
+        {
+            session.diagnostics = {e.what()};
+        }
         ImGui::OpenPopup("Scene Check");
     }
     ImGui::SetItemTooltip("現在のシーンを検査します。Stage、Layout、HUD の下書きも含みます。保存は行いません。");

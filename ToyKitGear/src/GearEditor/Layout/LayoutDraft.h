@@ -135,8 +135,9 @@ public:
 
     explicit LayoutDraft(const SceneLayoutDocument& document)
         : nameBoard(document.desc.nameBoard), background2D(document.desc.background2D), postEffect(document.desc.postEffect),
-          playArea(document.desc.playArea), root(Json::parse(document.sourceJson))
+          playArea(document.desc.playArea)
     {
+        const auto root = Json::parse(document.sourceJson);
         if (root.contains("ground"))
         {
             for (const auto& ground : document.desc.grounds)
@@ -236,28 +237,32 @@ public:
         selected = false;
     }
 
+    bool Save(const SceneLayoutDocument& document) const
+    {
+        try
+        {
+            return SaveSceneLayout(document, ParseSceneLayout(Serialize().dump()));
+        }
+        catch (const std::exception&)
+        {
+            return false;
+        }
+    }
+
     Json Serialize() const
     {
-        auto out = root;
-        out["nameBoard"] = {{"maxDistance", nameBoard.maxDistance}, {"fadeDistance", nameBoard.fadeDistance}};
-        out["postEffect"] = {{"stage0", WriteStage(postEffect[0])}, {"stage1", WriteStage(postEffect[1])}};
-        out["background2D"] = {{"enabled", background2D.enabled}, {"texture", background2D.texture},
-                               {"fit", BackgroundFitNames[static_cast<int>(background2D.fit)]}};
+        SceneLayoutDesc settings;
+        settings.nameBoard = nameBoard;
+        settings.postEffect = postEffect;
+        settings.background2D = background2D;
+        auto out = Json::parse(SceneLayoutJson(settings));
         if (playArea)
         {
             auto& area = out["playArea"];
             area["min"] = {playArea->min.x, playArea->min.z};
             area["max"] = {playArea->max.x, playArea->max.z};
         }
-        else
-        {
-            out.erase("playArea");
-        }
-        if (grounds.empty())
-        {
-            out.erase("ground");
-        }
-        else
+        if (!grounds.empty())
         {
             out["ground"] = grounds;
         }
@@ -287,13 +292,13 @@ public:
             {
                 const char* key = g.kind == NPC ? "npcs" : g.kind == Companion ? "companions" :
                                   g.kind == Particle ? "particles" : g.kind == Marker ? "markers" : "staticObjects";
-                if (!items.empty() || out.contains(key))
+                if (!items.empty())
                 {
                     out[key] = std::move(items);
                 }
             }
         }
-        if (!spawners.empty() || out.contains("spawners"))
+        if (!spawners.empty())
         {
             out["spawners"] = std::move(spawners);
         }
@@ -301,22 +306,6 @@ public:
     }
 
 private:
-    static Json WriteStage(const SceneEffectStage& s)
-    {
-        Json value = {{"type", PostEffectNames[static_cast<int>(s.effect.type)]}};
-        if (s.animate)
-        {
-            value["animation"] = {{"start", s.start}, {"end", s.end}, {"duration", s.duration},
-                                  {"loop", s.loop}, {"pingPong", s.pingPong}};
-        }
-        else
-        {
-            value["intensity"] = s.effect.intensity;
-        }
-        return value;
-    }
-
-    Json root;
     void Append(size_t dest, Json data, Vector3 pos)
     {
         group = dest;

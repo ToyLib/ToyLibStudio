@@ -1,6 +1,6 @@
 #pragma once
 
-#include "KitScene/SceneLayoutDesc.h"
+#include "SceneLayoutValidation.h"
 #include "Utils/JsonHelper.h"
 
 namespace toy::kit::detail {
@@ -179,6 +179,38 @@ inline void EncodeSpawners(nlohmann::json& root, const SceneLayoutDesc& scene)
         }
         root["spawners"].push_back(std::move(group));
     }
+}
+
+inline nlohmann::json EncodeEffect(const SceneEffectStage& s)
+{
+    nlohmann::json value = {{"type", PostEffectNames[static_cast<int>(s.effect.type)]}};
+    if (s.animate)
+    {
+        value["animation"] = {{"start", s.start}, {"end", s.end}, {"duration", s.duration},
+                              {"loop", s.loop}, {"pingPong", s.pingPong}};
+    }
+    else
+    {
+        value["intensity"] = s.effect.intensity;
+    }
+    return value;
+}
+
+inline nlohmann::json EncodeSceneLayout(const SceneLayoutDesc& scene)
+{
+    std::string location;
+    ValidateSceneLayout(scene, location);
+    const auto& board = scene.nameBoard;
+    const auto& bg = scene.background2D;
+    nlohmann::json root = {
+        {"nameBoard", {{"maxDistance", board.maxDistance}, {"fadeDistance", board.fadeDistance}}},
+        {"postEffect", {{"stage0", EncodeEffect(scene.postEffect[0])}, {"stage1", EncodeEffect(scene.postEffect[1])}}},
+        {"background2D", {{"enabled", bg.enabled}, {"texture", bg.texture}, {"fit", BackgroundFitNames[static_cast<int>(bg.fit)]}}}
+    };
+    EncodeStage(root, scene);
+    EncodePlacements(root, scene);
+    EncodeSpawners(root, scene);
+    return root;
 }
 
 } // namespace toy::kit::detail
