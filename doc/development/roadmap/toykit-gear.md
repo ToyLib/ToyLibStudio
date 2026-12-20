@@ -14,6 +14,20 @@ ToyKit を Gear から独立させ、必要な利用者だけが GearDebug を�
 
 計測は引き続き ToyLib が担う。Kit 単体でも `GetCompletedFrameStats()` は利用できる。初回の分離では簡易 FPS 表示を二重実装しない。ToyLib RAW と ToyGen の単体利用にも新しい依存を追加しない。
 
+## Lua と制作 GUI の役割
+
+ToyKit では、ゲーム制作者が主に Lua でゲームロジックを書けるようにする。現在の Behavior・State 制御を起点に、将来はシーンやゲームルールにも対象を広げる。C++ からの実装・拡張も引き続き支える。今回の分離では Lua API の拡張や Lua だけでの作品起動は扱わない。
+
+| 担当 | 判断基準 | 例 |
+|---|---|---|
+| ToyKit | ゲームを実行するために必要な機能 | Lua 実行環境、API 登録、Behavior・State 制御、プレイヤー向けの HUD・メニュー |
+| ToyKit Gear | 制作者がゲームを編集・観察・検証するための GUI | Lua エディタ、補完候補の表示、プレビュー操作、シーン編集、デバッグ表示 |
+| ToyLib Studio | 複数の作品と制作ツールを統合する入口 | ランチャー、起動設定、Designer の登録と起動 |
+
+例えば Designer で Lua の行動をプレビューするとき、Gear が編集画面と再生操作を提供し、ToyKit が本編と同じ API で行動を実行する。GUI を使わずに書いた Lua も同じ経路で実行できるようにする。依存検査や素材の検証は画面なしで実行できる状態を保つ。
+
+この区分は今後の設計方針とする。既存の Designer 群は当面 `tools/Studio/` に置き、Phase 3〜5 では GearDebug と GearEditor の分離を優先する。
+
 ## ランチャーは ToyLib Studio が所有する
 
 ToyLib Studio は ToyLib RAW、ToyKit、ToyGen の作品と各 Designer をまとめて起動する統合アプリケーションとする。利用者の入口は従来のランチャーのまま維持する。
@@ -21,7 +35,7 @@ ToyLib Studio は ToyLib RAW、ToyKit、ToyGen の作品と各 Designer をま�
 | 担当 | 責務 |
 |---|---|
 | Studio | 作品・ツールの登録と一覧表示、起動設定、描画バックエンドの選択、`--game` による直接起動、終了後のランチャー復帰 |
-| ToyKit Gear | Studio やテスト から使える UI 基盤、デバッグ表示、編集機能を提供する |
+| ToyKit Gear | Studio やテストから使える UI 基盤、デバッグ表示、編集機能を提供する |
 | ゲーム側 | Studio の登録に使う Entry を提供する |
 
 Studio が Gear の機能を選んで組み込む。ToyKit と Gear から Studio の登録一覧やランチャーを参照しない。GearLauncher ターゲットは作らない。
@@ -32,6 +46,7 @@ Studio が Gear の機能を選んで組み込む。ToyKit と Gear から Studi
 
 ```text
 ゲーム本体 → ToyKit → ToyLib
+ToyKit → ToyKitLua
 GearDebug のテスト → ToyKitGearDebug
 ToyLib Studio（ランチャー・作品登録・起動設定）
   → 登録したゲーム + GearUI + ToyKitGearDebug + ToyKitGearEditor + StudioTools
@@ -108,6 +123,8 @@ GearUI           → ToyLib + ImGui
 - Phase 1 で追加した暫定のソース収集と検索パスを撤去する。CMake と Xcode の双方で依存方向を確認する。Gear の名前空間整理はビルド変更と別の差分にし、公開ヘッダーと開発手順を更新する。
 
 ## 完了条件
+
+- [ ] Gear・ImGui をリンクしない ToyKit のテストで Lua の行動とゲーム内 HUD が動作する。Lua の実行に Designer の起動を必要としない。
 
 - [ ] Studio で RAW・ToyKit・ToyGen の作品を一覧から起動し、終了後にランチャーへ戻れる。起動設定の保存・復元、Designer の起動、`--game` 指定時の一回実行も維持する。
 - [ ] Kit 単体と GearDebug 付きのテストをクリーンビルドし、Studio の登録処理やランチャーがリンクされないことを確認する。

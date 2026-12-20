@@ -14,6 +14,7 @@ flowchart TD
     G --> L["ToyLib"]
     K --> L
     K --> I["ToyKitImGui"]
+    K --> Lua["ToyKitLua"]
     T["StudioTools"] --> K
     T --> I
     TG["ToyGen 製ゲーム"] --> L
