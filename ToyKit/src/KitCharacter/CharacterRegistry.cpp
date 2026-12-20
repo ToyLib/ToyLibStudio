@@ -112,11 +112,11 @@ void CharacterRegistry::Standard(const CharacterDesc& data)
         return;
     }
     standardInstalled = true;
-    if (data.role == character::CharacterRole::Enemy || data.role == character::CharacterRole::Companion)
+    if (data.role == CharacterRole::Enemy || data.role == CharacterRole::Companion)
     {
         CombatActions(data);
     }
-    if (data.role == character::CharacterRole::Player)
+    if (data.role == CharacterRole::Player)
     {
         conditions.emplace("ToyKit.TargetLocked", PlayerStateMachine::TargetLocked);
         conditions.emplace("ToyKit.TargetReleased", PlayerStateMachine::TargetReleased);
@@ -190,7 +190,7 @@ void CharacterRegistry::Standard(const CharacterDesc& data)
     conditions.emplace("ToyKit.DialogueEnded", [](const Observation& o) { return !o.dialogue; });
     behaviors.emplace("ToyKit.Inactive", BehaviorSpec{{}, [](const auto&) { return std::make_unique<Behavior>(); }});
     conditions.emplace("ToyKit.AfterDelay", [](const Observation& info) { return info.elapsed >= info.delay; });
-    const int idle = data.role == character::CharacterRole::Player ? data.player.motions.idle : data.motions.idle;
+    const int idle = data.role == CharacterRole::Player ? data.player.motions.idle : data.motions.idle;
     RegisterAction({"ToyKit.Idle", "待機モーションを再生する",
         [idle](Character& actor, const ActionRequest&) {
             actor.PlayAnimation(idle);
@@ -218,7 +218,7 @@ void CharacterRegistry::Standard(const CharacterDesc& data)
             actor.PlayAnimation(clip);
             return true;
         }, false, false, {}, false, {{"Movement"}}});
-    const int walk = data.role == character::CharacterRole::Player ? data.player.motions.run : data.motions.wander;
+    const int walk = data.role == CharacterRole::Player ? data.player.motions.run : data.motions.wander;
     RegisterAction({"ToyKit.WalkToOffset", "配置位置からの相対座標へ歩く (Tick)",
         [walk, idle](Character& actor, const ActionRequest& r) {
             const auto& p = r.offset;
@@ -847,11 +847,11 @@ character::CompanionDesc CharacterRegistry::CompanionDistances(const StateGraph&
 void CharacterRegistry::Validate(const CharacterDesc& data, const StateGraph& d) const
 {
     ValidateStructure(d);
-    if (data.role == character::CharacterRole::Companion && !data.combat.enabled)
+    if (data.role == CharacterRole::Companion && !data.combat.enabled)
     {
         throw std::invalid_argument("Companion requires combat");
     }
-    if (data.role == character::CharacterRole::Enemy && !data.combat.enabled)
+    if (data.role == CharacterRole::Enemy && !data.combat.enabled)
     {
         throw std::invalid_argument("Enemy requires combat settings");
     }
@@ -874,7 +874,7 @@ void CharacterRegistry::Validate(const CharacterDesc& data, const StateGraph& d)
         }
         const auto& schema = StateParameters(row);
         if ((schema.parameterSchema == "ToyKit.Preset.FollowLeader" || spec.parameterSchema == "ToyKit.Preset.FollowLeader")
-            && data.role != character::CharacterRole::Companion)
+            && data.role != CharacterRole::Companion)
         {
             throw std::invalid_argument(row.id + "：FollowLeader は Companion 専用です。");
         }
@@ -905,13 +905,13 @@ void CharacterRegistry::Validate(const CharacterDesc& data, const StateGraph& d)
             {
                 throw std::invalid_argument(row.id + ": missing action " + action);
             }
-            if (it->second.playerOnly && data.role != character::CharacterRole::Player)
+            if (it->second.playerOnly && data.role != CharacterRole::Player)
             {
                 throw std::invalid_argument(row.id + ": player-only action " + action);
             }
         }
     }
-    if (data.role == character::CharacterRole::Companion)
+    if (data.role == CharacterRole::Companion)
     {
         CompanionDistances(d);
     }
@@ -953,9 +953,9 @@ std::optional<CharacterRegistry> CharacterRegistry::TryCatalog(const std::string
         return std::nullopt;
     }
     CharacterDesc player;
-    player.role = character::CharacterRole::Player;
+    player.role = CharacterRole::Player;
     catalog.Standard(player);
-    player.role = character::CharacterRole::Companion;
+    player.role = CharacterRole::Companion;
     catalog.CombatActions(player);
     return catalog;
 }

@@ -6,6 +6,7 @@
 #include "KitCharacter/StateMachinePresets.h"
 #include "KitCharacter/AttackAction.h"
 using toy::kit::CharacterDesc;
+using toy::kit::CharacterRole;
 using namespace toy::kit::runtime;
 
 // キャラクターの実行環境を組み立て、状態の遷移とアクションの寿命を検証する。

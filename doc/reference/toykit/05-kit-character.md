@@ -4,6 +4,8 @@
 
 キャラクター定義は `CharacterDesc`、身体の生成設定は `CharacterCreateInfo`、ゲーム内の身体は `Character` です。プレイヤー・敵・仲間・NPC は共通の CharacterRuntime で StateGraph を実行します。
 
+作品側の定義型は `toy::kit` 直下にあります。`CharacterRole` は役割、`Collider` は身体と攻撃の当たり判定、`PlayerMotions` は操作用クリップを指定します。読み込みと生成の関数は `toy::kit::character` にあります。
+
 外見は `CharacterDesc::appearance`（`AppearanceDesc`）、視界は `CharacterDesc::vision`（`VisionDesc`）で指定します。[StarRelay の Toby](../../../Game/StarRelay/Scenes/RunScene.cpp) は視野角と遮蔽判定に既定値を使い、検知距離だけを変更します。
 
 ```cpp

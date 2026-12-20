@@ -174,29 +174,28 @@ class CompanionStateMachine : public StateMachinePreset
     }
 };
 
-// Designer は同じクラスから毎回独立した構成を生成する。Role::None は全員共通。
+// Designer は同じクラスから毎回独立した構成を生成する。CharacterRole::None は全員共通。
 struct StateMachineOption
 {
     const char* name;
-    character::CharacterRole role;
+    CharacterRole role;
     runtime::StateGraph (*build)(const std::string&);
-    bool Supports(character::CharacterRole actor) const
+    bool Supports(CharacterRole actor) const
     {
-        return role == character::CharacterRole::None || role == actor;
+        return role == CharacterRole::None || role == actor;
     }
 };
 
 inline const auto& StateMachinePresets()
 {
-    using Role = character::CharacterRole;
     static const StateMachineOption options[] = {
-        {"Empty", Role::None, [](const std::string& id) { return EmptyStateMachine{}.Build(id); }},
-        {"Idle", Role::None, [](const std::string& id) { return IdleStateMachine{}.Build(id); }},
-        {"Patrol", Role::NPC, [](const std::string& id) { return NpcPatrolStateMachine{}.Build(id); }},
-        {"Patrol", Role::Enemy, [](const std::string& id) { return PatrolStateMachine{}.Build(id); }},
-        {"Player", Role::Player, [](const std::string& id) { return PlayerStateMachine{}.Build(id); }},
-        {"Companion", Role::Companion, [](const std::string& id) { return CompanionStateMachine{}.Build(id); }},
-        {"Enemy", Role::Enemy, [](const std::string& id) { return EnemyStateMachine{}.Build(id); }},
+        {"Empty", CharacterRole::None, [](const std::string& id) { return EmptyStateMachine{}.Build(id); }},
+        {"Idle", CharacterRole::None, [](const std::string& id) { return IdleStateMachine{}.Build(id); }},
+        {"Patrol", CharacterRole::NPC, [](const std::string& id) { return NpcPatrolStateMachine{}.Build(id); }},
+        {"Patrol", CharacterRole::Enemy, [](const std::string& id) { return PatrolStateMachine{}.Build(id); }},
+        {"Player", CharacterRole::Player, [](const std::string& id) { return PlayerStateMachine{}.Build(id); }},
+        {"Companion", CharacterRole::Companion, [](const std::string& id) { return CompanionStateMachine{}.Build(id); }},
+        {"Enemy", CharacterRole::Enemy, [](const std::string& id) { return EnemyStateMachine{}.Build(id); }},
     };
     return options;
 }

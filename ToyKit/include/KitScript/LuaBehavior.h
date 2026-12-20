@@ -105,7 +105,7 @@ public:
     }
 
     // 入力時点の状態を渡し、成功した場合だけジャンプ・モーション・対象操作を順に適用する。
-    bool ReadPlayerInput(auto& body, const auto& input, const character::PlayerMotions& motions)
+    bool ReadPlayerInput(auto& body, const auto& input, const PlayerMotions& motions)
     {
         mPlayer.emplace();
         auto& player = *mPlayer;
@@ -173,7 +173,7 @@ private:
     {
         bool movable, moving, airborne, locked, hitStopping;
         bool jump = false, lock = false, previous = false, next = false, release = false;
-        int character::PlayerMotions::* motion = nullptr;
+        int PlayerMotions::* motion = nullptr;
     };
     std::optional<PlayerInput> mPlayer;
     static PlayerInput& Player(lua_State* state);

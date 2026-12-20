@@ -182,7 +182,7 @@ struct CharacterDesigner::Workspace
     std::vector<std::string> models;
     std::string savedJson, saveId;
     std::string savedGraph;
-    toy::kit::character::CharacterRole savedRole{};
+    CharacterRole savedRole{};
     bool newModel = false;
     bool saveAs = false;
     std::string error;
@@ -232,7 +232,7 @@ struct CharacterDesigner::Workspace
         return names;
     }
 
-    bool IsPlayer() const { return character.role == toy::kit::character::CharacterRole::Player; }
+    bool IsPlayer() const { return character.role == CharacterRole::Player; }
 
     int IdleClip() const { return IsPlayer() ? character.player.motions.idle : character.motions.idle; }
 
@@ -386,7 +386,7 @@ struct CharacterDesigner::Workspace
         next.model = path;
         if (newModel)
         {
-            next.role = toy::kit::character::CharacterRole::NPC;
+            next.role = CharacterRole::NPC;
             next.combat.enabled = false;
             next.stateGraph = "Idle";
         }
@@ -432,7 +432,7 @@ struct CharacterDesigner::Workspace
             {
                 index = FindClip(clips, binding.key);
             }
-            if (index < 0 && next.role != toy::kit::character::CharacterRole::Player && next.UsesMotion(binding))
+            if (index < 0 && next.role != CharacterRole::Player && next.UsesMotion(binding))
             {
                 missing += std::string(" ") + binding.label;
             }
@@ -450,7 +450,7 @@ struct CharacterDesigner::Workspace
             {
                 index = FindClip(clips, binding.alias);
             }
-            if (index < 0 && next.role == toy::kit::character::CharacterRole::Player)
+            if (index < 0 && next.role == CharacterRole::Player)
             {
                 missing += std::string(" ") + binding.label;
             }
@@ -989,7 +989,7 @@ struct CharacterDesigner::Workspace
             ImGui::PushID(id.c_str());
             const auto it = registry.actions.find(id);
             const bool known = it != registry.actions.end();
-            const bool allowed = known && (!it->second.playerOnly || c.role == toy::kit::character::CharacterRole::Player);
+            const bool allowed = known && (!it->second.playerOnly || c.role == CharacterRole::Player);
             const bool available = allowed && !registry.offline && it->second.Executable();
             ImGui::BeginDisabled(behaviorScreen || !available);
             if (ImGui::SmallButton("Try"))
@@ -1040,7 +1040,7 @@ struct CharacterDesigner::Workspace
 
     void Attributes()
     {
-        if (character.role != toy::kit::character::CharacterRole::None)
+        if (character.role != CharacterRole::None)
         {
             if (IsPlayer())
             {
@@ -1461,7 +1461,6 @@ struct CharacterDesigner::Workspace
                     return;
                 }
             }
-            using toy::kit::character::CharacterRole;
             const bool canTest = character.role != CharacterRole::None;
             if (!index.Id(character).empty())
             {

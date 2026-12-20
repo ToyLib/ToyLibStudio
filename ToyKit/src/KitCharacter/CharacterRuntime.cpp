@@ -94,9 +94,9 @@ std::optional<Transition> RuleBasedAgent::Decide(const std::string& current, con
 // 個体ごとに依存アクションと振る舞いを解決し、ライフサイクル通知を接続してから初期状態に入る。
 CharacterRuntime::CharacterRuntime(Application* app, const CharacterDesc& data,
                                    const AgentPlacement& placement, Prefab* target, CharacterRegistry registry, const StateGraph* draft, character::EnemyTargeting targeting)
-    : body(app, data.role == character::CharacterRole::Companion ? character::MakeCompanionCreateInfo(data)
-                : data.role == character::CharacterRole::Player ? character::MakePlayerCreateInfo(data)
-                                                             : data.role == character::CharacterRole::Enemy
+    : body(app, data.role == CharacterRole::Companion ? character::MakeCompanionCreateInfo(data)
+                : data.role == CharacterRole::Player ? character::MakePlayerCreateInfo(data)
+                                                             : data.role == CharacterRole::Enemy
                                                                  ? character::MakeEnemyCreateInfo(data, targeting)
                                                                  : character::MakeNPCCreateInfo(data)),
       context{body, target ? target->GetTargetHandle() : TargetHandle{}, controller}
@@ -115,7 +115,7 @@ CharacterRuntime::CharacterRuntime(Application* app, const CharacterDesc& data,
     }
     context.onResult = std::move(registry.onResult);
     registry.Standard(data);
-    if (data.role == character::CharacterRole::Player)
+    if (data.role == CharacterRole::Player)
     {
         body.PlayAnimation(data.player.motions.idle);
         body.UseBehaviorMovement();
@@ -152,9 +152,9 @@ CharacterRuntime::CharacterRuntime(Application* app, const CharacterDesc& data,
         {
             throw std::invalid_argument(reason);
         }
-        if (data.role == character::CharacterRole::Enemy || data.role == character::CharacterRole::Companion)
+        if (data.role == CharacterRole::Enemy || data.role == CharacterRole::Companion)
         {
-            ConfigureCombat(data, targeting, target, data.role == character::CharacterRole::Companion
+            ConfigureCombat(data, targeting, target, data.role == CharacterRole::Companion
                 ? registry.CompanionDistances(definition) : character::CompanionDesc{});
         }
         for (const auto& bind : registry.binders)

@@ -1,6 +1,6 @@
 #pragma once
 
-namespace toy::kit::character {
+namespace toy::kit {
 
 //=============================================================================
 // PlayerMotions
@@ -16,6 +16,26 @@ struct PlayerMotions
     int hitReact   { 0 };
     int death      { 0 };
 };
+
+//=============================================================================
+// PlayerControlDesc
+//  プレイヤー専用の設定。MakePlayerCreateInfo でロックオンとカメラの設定を本体に渡す。
+//=============================================================================
+struct PlayerControlDesc
+{
+    PlayerMotions motions;
+    bool lockOn              { true };
+    float breakDistance      { 35.0f };  // この距離を超えるとロックを即時解除
+    float lostGraceSec       { 0.7f };    // 対象を見失ってから解除するまでの猶予（秒）
+
+    // カメラの壁判定は個別に指定できる。既定では周回カメラだけで有効にする。
+    bool orbitWallCollision  { true };
+    bool followWallCollision { false };
+};
+
+} // namespace toy::kit
+
+namespace toy::kit::character {
 
 // 設定キーと表示名を PlayerMotions のメンバに対応付ける。
 struct PlayerMotionBinding
@@ -38,23 +58,3 @@ inline constexpr PlayerMotionBinding PlayerMotionBindings[] = {
 };
 
 } // namespace toy::kit::character
-
-namespace toy::kit {
-
-//=============================================================================
-// PlayerControlDesc
-//  プレイヤー専用の設定。MakePlayerCreateInfo でロックオンとカメラの設定を本体に渡す。
-//=============================================================================
-struct PlayerControlDesc
-{
-    character::PlayerMotions motions;
-    bool lockOn              { true };
-    float breakDistance      { 35.0f };  // この距離を超えるとロックを即時解除
-    float lostGraceSec       { 0.7f };    // 対象を見失ってから解除するまでの猶予（秒）
-
-    // カメラの壁判定は個別に指定できる。既定では周回カメラだけで有効にする。
-    bool orbitWallCollision  { true };
-    bool followWallCollision { false };
-};
-
-} // namespace toy::kit

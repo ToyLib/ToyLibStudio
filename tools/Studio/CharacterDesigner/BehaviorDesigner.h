@@ -22,11 +22,11 @@ inline void BehaviorTip(const char* text)
 inline constexpr auto StructureTip = "C++ 定義のため構造は固定です。状態・遷移・Agent は RegisterStates または Configure で変更します。";
 
 // 新規キャラクターと既存キャラクターの両方で同じ選択肢とプレビューを使う。
-inline const toy::kit::StateMachineOption* DefaultMachine(toy::kit::character::CharacterRole role)
+inline const toy::kit::StateMachineOption* DefaultMachine(CharacterRole role)
 {
-    using Role = toy::kit::character::CharacterRole;
-    const std::string_view name = role == Role::Player ? "Player" : role == Role::Enemy ? "Enemy" :
-                                  role == Role::Companion ? "Companion" : "Idle";
+    const std::string_view name = role == CharacterRole::Player ? "Player" :
+                                  role == CharacterRole::Enemy ? "Enemy" :
+                                  role == CharacterRole::Companion ? "Companion" : "Idle";
     for (const auto& option : toy::kit::StateMachinePresets())
     {
         if (option.Supports(role) && option.name == name)
@@ -308,7 +308,6 @@ class BehaviorDesigner
     // グラフ上の状態を選択し、状態名と対応する振る舞いの編集を下書きに反映する。
     void States(const CharacterDesc& actor)
     {
-        using toy::kit::character::CharacterRole;
         if (actor.role == CharacterRole::Enemy || actor.role == CharacterRole::Companion)
         {
             if (ImGui::Selectable("Agent", editingAgent))
@@ -600,7 +599,7 @@ class BehaviorDesigner
                 {
                     continue;
                 }
-                if (id == "ToyKit.Preset.FollowLeader" && actor.role != toy::kit::character::CharacterRole::Companion)
+                if (id == "ToyKit.Preset.FollowLeader" && actor.role != CharacterRole::Companion)
                 {
                     continue;
                 }
@@ -969,7 +968,7 @@ class BehaviorDesigner
             {
                 continue;
             }
-            const bool restricted = action.playerOnly && actor.role != toy::kit::character::CharacterRole::Player;
+            const bool restricted = action.playerOnly && actor.role != CharacterRole::Player;
             const bool declared = current != registry.behaviors.end() &&
                 std::ranges::find(current->second.requiredActions, id) != current->second.requiredActions.end();
             ImGui::PushID(id.c_str());
@@ -1137,7 +1136,7 @@ class BehaviorDesigner
                 {
                     return "  未登録";
                 }
-                if (it->second.playerOnly && character.role != toy::kit::character::CharacterRole::Player)
+                if (it->second.playerOnly && character.role != CharacterRole::Player)
                 {
                     return "  Player 専用";
                 }

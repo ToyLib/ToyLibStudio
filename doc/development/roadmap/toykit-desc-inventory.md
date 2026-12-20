@@ -93,7 +93,7 @@ DefineUI の SetHudLayout と [ParseHudLayout](../../../ToyKit/src/KitUI/HUD/Hud
 | appearance の font、candidateTexture、lockedTexture、rootBone は空、fitToGroundPlane は true、toon は false、contour は 1 | appearance 内で各キー必須 | 外見と接地。空パスの指定とキー欠落は別 |
 | fontSize は 40、nameColor は赤、nameHeight は 4、useSceneNameBoard と showHpOnNameBoard は true、nameMaxDistance と nameFadeDistance は 0 | いずれも appearance 内で必須 | Show HP の編集は戦闘ありのとき。非戦闘でも設定値は保持される |
 | combat.enabled は true、combat.hp は 30、combat.damage は 10、combat.despawnOnDeath は true | combat の欠落は **戦闘なし**。指定時は hp、damage、attack の offset と scale、despawnOnDeath、knockback の enabled、distance、duration が必須 | 戦闘パラメータ編集。Companion は戦闘必須 |
-| motions は MotionDesc、player.motions は character::PlayerMotions。両方にある idle も独立 | motions は対象ロール・戦闘に応じてキー必須。Player は player.motions の全割り当ても必須 | 非 Player 読込時にロール変更用の player.motions を補完。実行仕様と編集支援の境界を見直す |
+| motions は MotionDesc、player.motions は PlayerMotions。両方にある idle も独立 | motions は対象ロール・戦闘に応じてキー必須。Player は player.motions の全割り当ても必須 | 非 Player 読込時にロール変更用の player.motions を補完。実行仕様と編集支援の境界を見直す |
 | player.lockOn は true、breakDistance は 35、lostGraceSec は 0.7、orbitWallCollision は true、followWallCollision は false | Player は player.lockOn の enabled、breakDistance、lostGraceSec が必須。壁判定 2 項目は省略可 | ParametersPanel。ロックオンとカメラの壁判定を個別に設定 |
 
 ## 現行動作を確認するテスト

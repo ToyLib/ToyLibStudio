@@ -17,7 +17,7 @@ struct TobyState
 {
     toy::Application* app;
     toy::kit::Character& body;
-    toy::kit::character::PlayerMotions motions;
+    toy::kit::PlayerMotions motions;
     toy::kit::runtime::AbilityResource magic{toy::kit::ResourcePool(100), {}};
     std::vector<std::unique_ptr<FireBall>> shots;
     std::unique_ptr<HealEffect> heal;
@@ -26,7 +26,7 @@ struct TobyState
     static std::shared_ptr<TobyState> Create(toy::Application* app, toy::kit::Character& body,
                                              const toy::kit::CharacterDesc& data)
     {
-        if (data.role != toy::kit::character::CharacterRole::Player)
+        if (data.role != toy::kit::CharacterRole::Player)
         {
             return {};
         }
@@ -34,7 +34,7 @@ struct TobyState
     }
 
     // 通常時の再生速度を設定し、この個体が倒れたときの後処理を接続する。
-    TobyState(toy::Application* app, toy::kit::Character& body, const toy::kit::character::PlayerMotions& motions)
+    TobyState(toy::Application* app, toy::kit::Character& body, const toy::kit::PlayerMotions& motions)
         : app(app), body(body), motions(motions)
     {
         body.SetAnimationSpeed(1.5f);

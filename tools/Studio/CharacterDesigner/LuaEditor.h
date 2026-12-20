@@ -70,7 +70,7 @@ public:
                 {
                     continue;
                 }
-                bool restricted = spec.playerOnly && actor.role != toy::kit::character::CharacterRole::Player;
+                bool restricted = spec.playerOnly && actor.role != toy::kit::CharacterRole::Player;
                 auto label = id + (spec.requiresInput ? "  + input" : "") + "   " + spec.description +
                              (restricted ? "  Player 専用" : "");
                 if (ImGui::Selectable(label.c_str()))

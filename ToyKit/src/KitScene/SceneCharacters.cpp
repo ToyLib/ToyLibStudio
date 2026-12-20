@@ -55,7 +55,7 @@ void SceneCharacters::Clear()
 
 void SceneCharacters::RegisterPlayer(CharacterDesc data)
 {
-    if (!character::ValidId(data.id) || data.role != character::CharacterRole::Player)
+    if (!character::ValidId(data.id) || data.role != CharacterRole::Player)
     {
         throw std::invalid_argument("Invalid Player definition: " + data.id);
     }
@@ -69,7 +69,7 @@ std::optional<CharacterDesc> SceneCharacters::LoadPlayer(const std::string& id) 
     const auto it = mPlayerDefinitions.find(id);
     if (it == mPlayerDefinitions.end())
     {
-        return character::LoadForRole(app, mPlayers.at(id).path, character::CharacterRole::Player);
+        return character::LoadForRole(app, mPlayers.at(id).path, CharacterRole::Player);
     }
     const auto& data = it->second;
     auto* assets = app.GetAssetManager();
@@ -305,7 +305,7 @@ void SceneCharacters::Refresh()
         {
             continue;
         }
-        if (entry.role == character::CharacterRole::Player)
+        if (entry.role == CharacterRole::Player)
         {
             mPlayers.emplace(id, entry);
             continue;
@@ -316,10 +316,10 @@ void SceneCharacters::Refresh()
         }
         switch (entry.role)
         {
-        case character::CharacterRole::NPC:
+        case CharacterRole::NPC:
             RegisterNPC(id, [this, path = entry.path](const PlacementDesc& item) {
                 auto* app = mScene.GetApp();
-                const auto c = character::LoadForRole(*app, path, character::CharacterRole::NPC);
+                const auto c = character::LoadForRole(*app, path, CharacterRole::NPC);
                 if (!c)
                 {
                     return;
@@ -354,10 +354,10 @@ void SceneCharacters::Refresh()
                 }
             });
             break;
-        case character::CharacterRole::Companion:
+        case CharacterRole::Companion:
             RegisterCompanion(id, character::MakeCompanionFactory(entry.path, mDefinitions));
             break;
-        case character::CharacterRole::Enemy:
+        case CharacterRole::Enemy:
             RegisterEnemy(id, character::MakeEnemyFactory(entry.path, character::EnemyTargeting::PlayerTeam, mDefinitions));
             break;
         default:

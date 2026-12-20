@@ -114,7 +114,7 @@ void CharacterRegistry::CombatActions(const CharacterDesc& data)
     });
     conditions.emplace("ToyKit.AtHome", [](const Observation& o) { return GetDistanceXZ(o.body, o.home) <= .1f; });
 
-    if (data.role == character::CharacterRole::Companion)
+    if (data.role == CharacterRole::Companion)
     {
         repeat("ToyKit.Regroup", "ToyKit.FollowLeader");
         conditions.emplace("ToyKit.Regrouping", [](const Observation& o) { return o.regrouping; });
@@ -268,7 +268,7 @@ void CharacterRuntime::ConfigureCombat(const CharacterDesc& data, character::Ene
     });
 
     const auto fallback = player ? player->GetTargetHandle() : TargetHandle{};
-    const bool ally = data.role == character::CharacterRole::Companion;
+    const bool ally = data.role == CharacterRole::Companion;
     if (ally)
     {
         context.leader = fallback;

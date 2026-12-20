@@ -9,7 +9,7 @@
 #include <string>
 #include <vector>
 
-namespace toy::kit::character {
+namespace toy::kit {
 
 // offset は元モデルの単位で、キャラクターの scale に追従する。scale の倍率は掛からない。
 struct Collider
@@ -19,11 +19,10 @@ struct Collider
 };
 
 enum class CharacterRole { None, Player, NPC, Enemy, Companion };
+
+namespace character {
 inline constexpr const char* RoleNames[] = {"None", "Player", "NPC", "Enemy", "Companion"};
-
-} // namespace toy::kit::character
-
-namespace toy::kit {
+} // namespace character
 
 // 表示設定。パスはアセットルートからの相対指定だけを受け付ける。
 struct AppearanceDesc
@@ -59,7 +58,7 @@ struct CombatDesc
     bool enabled { true };
     int hp { 30 };
     int damage { 10 };
-    character::Collider attack { {0, 0, 0.6f}, {0.6f, 1, 0.6f} };
+    Collider attack { {0, 0, 0.6f}, {0.6f, 1, 0.6f} };
     bool despawnOnDeath { true };
     toy::Knockback knockback;
 };
@@ -79,19 +78,19 @@ struct CharacterDesc
     std::string name;
     float scale    { 1 };
     float yaw      { 180 };
-    character::Collider body;
+    Collider body;
     VisionDesc vision;
     CombatDesc combat;
     std::string stateGraph;
     MotionDesc motions;
     AppearanceDesc appearance;
-    character::CharacterRole role { character::CharacterRole::None };
+    CharacterRole role { CharacterRole::None };
     PlayerControlDesc player;
 
     // 保存や検証の対象になるクリップを判定する。非戦闘 NPC でも徘徊と追跡の設定は残す。
     bool UsesMotion(const character::MotionBinding& binding) const
     {
-        return binding.AppliesTo(combat.enabled) || (role == character::CharacterRole::NPC &&
+        return binding.AppliesTo(combat.enabled) || (role == CharacterRole::NPC &&
             (binding.member == &MotionDesc::wander || binding.member == &MotionDesc::chase));
     }
 };

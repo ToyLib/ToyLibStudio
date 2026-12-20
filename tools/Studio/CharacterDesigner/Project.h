@@ -9,10 +9,9 @@
 
 namespace character_designer {
 using toy::kit::CharacterDesc;
-using toy::kit::character::Collider;
+using toy::kit::CharacterRole;
+using toy::kit::Collider;
 using toy::kit::character::ValidId;
-
-// 関数内で CharacterDesc を組み立てる C++ コード。保存対象の項目を出力する。
 
 using studio::Project;
 using studio::Utf8;

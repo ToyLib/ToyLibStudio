@@ -112,7 +112,7 @@ CharacterDesc MakeToby()
     CharacterDesc toby;
     toby.id = "Toby";
     toby.name = "桃太郎";
-    toby.role = character::CharacterRole::Player;
+    toby.role = CharacterRole::Player;
     toby.combat.enabled = false;
     toby.model = "ToyKit/Models/Hero/hero_f.gltf";
     toby.markers = {{"Camera", {0, 2.3f, 0}}};
@@ -137,7 +137,7 @@ CharacterDesc MakeMaster()
     CharacterDesc master;
     master.id = "Master";
     master.name = " 師匠";
-    master.role = character::CharacterRole::NPC;
+    master.role = CharacterRole::NPC;
     master.combat.enabled = false;
     master.model = "ToyKit/Models/RPGCharacters/Wizard.gltf";
     master.markers = {{"Camera", {0, 2.5f, 0}}};
