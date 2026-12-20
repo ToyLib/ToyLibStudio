@@ -1,5 +1,6 @@
 #pragma once
 
+#include "KitCore/ProjectPaths.h"
 #include "GearEditor/EditorPanel.h"
 #include "KitStudio/StudioPaths.h"
 #include "GearEditor/SceneViewer.h"
@@ -112,7 +113,7 @@ struct SceneViewer::Session
     }
 
     Session(IScene& owner, Application& app)
-        : owner(&owner), assetRoot(StudioPaths::Base(*app.GetAssetManager()).string()), paths(assetRoot),
+        : owner(&owner), assetRoot(ProjectPaths::Base(*app.GetAssetManager()).string()), paths(assetRoot),
           scene(LayoutSource(owner)), draft(scene),
           audio(owner.GetAudio()), files(assetRoot) {}
 

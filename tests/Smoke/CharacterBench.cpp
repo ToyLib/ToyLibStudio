@@ -63,7 +63,7 @@ struct Bench : toy::Application
     {
         CHECK(count >= 0 && count <= 128);
         CHECK(battle || scenario == "idle" || scenario == "native" || scenario == "lua");
-        StudioPaths::MountProject(*GetAssetManager(), project);
+        StudioPaths::Mount(*GetAssetManager(), project);
         samples.reserve(frames);
         breakdown.resize(detail);
         actors.reserve(count);

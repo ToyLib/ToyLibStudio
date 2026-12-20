@@ -7,6 +7,7 @@
 //=============================================================================
 
 // KitCore
+#include "KitCore/ProjectPaths.h"
 #include "KitCore/Audio.h"
 #include "KitCore/GameFlow.h"
 #include "KitCore/GameApplication.h"

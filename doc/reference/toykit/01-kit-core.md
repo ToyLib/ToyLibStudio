@@ -4,6 +4,17 @@
 
 `GameFlow` が現在のシーンを所有し、入力・更新・遷移を管理します。`IScene` の派生クラスでシーンごとの構成と振る舞いを定義します。
 
+## 作品のパス
+
+[ProjectPaths](../../../ToyKit/include/KitCore/ProjectPaths.h) は作品のルートと標準素材を扱います。
+
+| 操作 | 役割 |
+|---|---|
+| `ProjectPaths::Mount(assets, game)` | 作品の Assets、ToyKit 標準素材、実行ファイル側の ProjectShaders を登録します。Studio の設定は読みません。 |
+| `ProjectPaths::Base(assets)` | Assets の親ディレクトリを返します。作品固有の Lua はこの下の Scripts に置きます。 |
+| `ProjectPaths::StandardRoot(game)` | Game または Sandbox と同じ階層にある ToyKit/Assets を返します。 |
+| `StudioPaths::Mount(assets, game)` | 標準のマウントに加え、作品の Studio 設定に従って編集用のパスを登録します。 |
+
 ## F9 でシーンを選択する
 
 Studio 管理中のゲームを Gear フル構成かつ開発者モードで起動し、**F9** を押すと、ゲームを一時停止して **Scene Selector** を開きます。登録順に並んだシーンをクリックすると、通常のフェードを経て移動します。**Reload Current** は現在のシーンを作り直します。**F9** または **Esc** で閉じます。遷移中は開けません。

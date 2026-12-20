@@ -1,3 +1,4 @@
+#include "KitCore/ProjectPaths.h"
 #include "Utils/Log.h"
 #include "../KitUI/HUD/HudValidation.h"
 #include "KitScene/IScene.h"
@@ -103,7 +104,7 @@ HudLayout IScene::InspectHud(SceneDiagnostics& report, const HudLayout* hudDraft
         {
             return {};
         }
-        const auto base = StudioPaths::Base(report.assets);
+        const auto base = ProjectPaths::Base(report.assets);
         const StudioPaths paths(base);
         report.hudFile = (paths.Resolve(StudioPaths::Scene(id)) / "HUD.json").string();
         try

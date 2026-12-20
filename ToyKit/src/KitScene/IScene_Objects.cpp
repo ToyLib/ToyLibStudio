@@ -1,3 +1,4 @@
+#include "KitCore/ProjectPaths.h"
 #include "Utils/Log.h"
 #include "KitScene/IScene.h"
 #include "KitStudio/StudioPaths.h"
@@ -180,7 +181,7 @@ void IScene::RefreshStudioObjects()
         mStaticFactories.erase(path);
     }
     mStudioObjects.clear();
-    const StudioPaths paths(StudioPaths::Base(*mApp->GetAssetManager()).string());
+    const StudioPaths paths(ProjectPaths::Base(*mApp->GetAssetManager()).string());
     if (!paths.Enabled())
     {
         return;

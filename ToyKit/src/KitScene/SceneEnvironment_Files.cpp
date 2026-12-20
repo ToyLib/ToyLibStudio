@@ -1,3 +1,4 @@
+#include "KitCore/ProjectPaths.h"
 #include "EnvironmentJson.h"
 #include "KitScene/SceneDesc.h"
 #include "KitStudio/StudioPaths.h"
@@ -12,7 +13,7 @@ namespace toy::kit {
 
 std::vector<std::string> SceneEnvironment::Presets() const
 {
-    return ListPresets(StudioPaths::Base(*mApp.GetAssetManager()).string(), mSceneID);
+    return ListPresets(ProjectPaths::Base(*mApp.GetAssetManager()).string(), mSceneID);
 }
 
 std::vector<std::string> SceneEnvironment::ListPresets(const std::string& assets, const std::string& sceneID)
@@ -53,7 +54,7 @@ bool SceneEnvironment::CreatePreset(const std::string& id)
     {
         return false;
     }
-    const auto dir = SceneDirectory(mSceneID, StudioPaths::Base(*mApp.GetAssetManager()).string());
+    const auto dir = SceneDirectory(mSceneID, ProjectPaths::Base(*mApp.GetAssetManager()).string());
     if (!SaveAs(dir + "Environments/" + id + ".json"))
     {
         return false;
@@ -94,7 +95,7 @@ bool SceneEnvironment::SwitchPreset(const std::string& id)
         {
             return false;
         }
-        const auto assets = StudioPaths::Base(*mApp.GetAssetManager()).string();
+        const auto assets = ProjectPaths::Base(*mApp.GetAssetManager()).string();
         const auto path = mApp.GetAssetManager()->ResolveLogicalPath(SceneDirectory(mSceneID, assets)) / "Environments" / (id + ".json");
         if (!LoadFile(path.string()))
         {
@@ -201,7 +202,7 @@ bool SceneEnvironment::SaveAs(const std::string& relativePath, bool useAsCurrent
         }
 
         const auto& manager = *mApp.GetAssetManager();
-        const auto studio = StudioPaths::Base(manager);
+        const auto studio = ProjectPaths::Base(manager);
         if (studio.empty())
         {
             return false;

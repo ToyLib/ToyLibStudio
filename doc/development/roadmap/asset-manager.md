@@ -48,7 +48,7 @@ BuiltinTextures に生成処理を移し、CollectUnused は Mesh、Texture の�
 
 [利用手順](../../reference/toylib/03-asset.md) を更新。F3 の Assets を展開中だけ、他の統計と同じ 0.25 秒間隔で単独所有数を走査する。検証用の OverlaySmoke と DebugMonitor のコピーでパネルを展開し、白画像を 2 回取得した後、GL と VK の表示用データが保持 1、単独所有 1、ヒット 1、ミス 1 になることを確認した。
 
-M4 Pro / macOS の Debug で CMake・Xcode の GL＋VK と VK 専用ビルドが成功。CMake の CTest は両構成とも 22/22。StudioConfigTests では StudioPaths::MountProject で同名モデルを持つ別作品に切り替え、保持中の旧モデルと別のインスタンスを取得。MaterialSmoke、OverlaySmoke、PointComputeSmoke、FirstLightSmoke の 3 経路と UploadSmoke の VK 2 構成の計 14 実行が成功。Vulkan 同期検証のエラー、終了時の回収残件ともになし。MaterialBlend は不透明・透明の両背景で GL と VK の全画素一致。Windows・Linux と Release は今回の実機検証対象外。
+M4 Pro / macOS の Debug で CMake・Xcode の GL＋VK と VK 専用ビルドが成功。CMake の CTest は両構成とも 22/22。StudioConfigTests では StudioPaths::Mount で同名モデルを持つ別作品に切り替え、保持中の旧モデルと別のインスタンスを取得。MaterialSmoke、OverlaySmoke、PointComputeSmoke、FirstLightSmoke の 3 経路と UploadSmoke の VK 2 構成の計 14 実行が成功。Vulkan 同期検証のエラー、終了時の回収残件ともになし。MaterialBlend は不透明・透明の両背景で GL と VK の全画素一致。Windows・Linux と Release は今回の実機検証対象外。
 
 ## Phase 4 完了後の計画
 

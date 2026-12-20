@@ -9,7 +9,7 @@ struct Project
 {
     fs::path game;
     toy::kit::StudioPaths paths{game};
-    void Mount(toy::AssetManager& assets) const { toy::kit::StudioPaths::MountProject(assets, game); }
+    void Mount(toy::AssetManager& assets) const { toy::kit::StudioPaths::Mount(assets, game); }
     const toy::kit::StudioPaths& Paths() const { return paths; }
     fs::path Scenarios() const { return paths.Directory(toy::kit::StudioPaths::Scenarios); }
     fs::path Characters() const { return Paths().Directory(toy::kit::StudioPaths::Characters); }

@@ -1,3 +1,5 @@
+#include "KitCore/ProjectPaths.h"
+#include "KitStudio/StudioPaths.h"
 #include "Render/RenderBackendState.h"
 #include "ToyLib.h"
 #include "Graphics/Sprite/TextSpriteComponent.h"
@@ -182,8 +184,10 @@ struct RelaySmoke final : toy::Application
             };
             switchLanguage("Toby", "Lua");
             switchLanguage("Master", "C++");
+            toy::kit::StudioPaths::Mount(*GetAssetManager(), game);
+            return;
         }
-        toy::kit::StudioPaths::MountProject(*GetAssetManager(), game);
+        toy::kit::ProjectPaths::Mount(*GetAssetManager(), game);
     }
     void InitGame() override
     {

@@ -10,7 +10,7 @@ struct StarterSmoke final : toy::Application
     int frame = 0;
     StarterSmoke()
     {
-        toy::kit::StudioPaths::MountProject(*GetAssetManager(), "Fixtures/StarterFixture");
+        toy::kit::StudioPaths::Mount(*GetAssetManager(), "Fixtures/StarterFixture");
     }
     void InitGame() override
     {

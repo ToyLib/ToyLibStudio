@@ -1,5 +1,5 @@
 #include "TitleScene.h"
-#include "KitStudio/StudioPaths.h"
+#include "KitCore/ProjectPaths.h"
 #include "StoryScene.h"
 
 namespace onitaiji {
@@ -41,7 +41,7 @@ void StoryScene::DefineWorld()
     try
     {
         toy::kit::ScenarioCatalog scenarios;
-        scenarios.Load(toy::kit::StudioPaths::Base(*GetApp()->GetAssetManager()));
+        scenarios.Load(toy::kit::ProjectPaths::Base(*GetApp()->GetAssetManager()));
         mScenario.Play(
             *mMsgActor, scenarios.Get("Story"),
             [this](const std::string &signal) {

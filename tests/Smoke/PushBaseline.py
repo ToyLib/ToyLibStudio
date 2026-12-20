@@ -32,7 +32,7 @@ compile_source(main, "PushMain", r"""#include "KitStudio/StudioPaths.h"
 #include "Render/RenderBackendState.h"
 int main(int argc,char** argv){
  toy::RenderBackendState::Get().Set(toy::ParseRenderBackend(argv[1]));
- game_entry::FirstLight::Application app; toy::kit::StudioPaths::MountProject(*app.GetAssetManager(), "Game/FirstLight");
+ game_entry::FirstLight::Application app; toy::kit::StudioPaths::Mount(*app.GetAssetManager(), "Game/FirstLight");
  if(!app.Initialize())return 1;
  auto timer=SDL_AddTimer(30000,[](void*,SDL_TimerID,Uint32)->Uint32{
  SDL_Event e{};e.type=SDL_EVENT_QUIT;SDL_PushEvent(&e);return 0;},nullptr);

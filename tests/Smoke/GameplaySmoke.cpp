@@ -1,3 +1,4 @@
+#include "KitCore/ProjectPaths.h"
 #include "Graphics/Sprite/GroundConformSpriteComponent.h"
 #include "Graphics/Effect/ParticleComponent.h"
 #include "Environment/WeatherOverlayComponent.h"
@@ -1343,7 +1344,7 @@ void CheckOceanPanel(IScene& field, toy::Application& app)
     io.BackendFlags |= ImGuiBackendFlags_RendererHasTextures;
     io.DeltaTime = .125f;
     toy::kit::gear::StagePanel panel;
-    StudioPaths paths(StudioPaths::Base(*app.GetAssetManager()).string());
+    StudioPaths paths(ProjectPaths::Base(*app.GetAssetManager()).string());
     ImGui::NewFrame();
     ImGui::SetNextWindowSize({580, 1000});
     ImGui::Begin("Stage");
@@ -1585,7 +1586,7 @@ struct SmokeApp : toy::Application
 {
     Room room;
     int frame = 0;
-    SmokeApp() { StudioPaths::MountProject(*GetAssetManager(), "Game/OniTaiji"); }
+    SmokeApp() { StudioPaths::Mount(*GetAssetManager(), "Game/OniTaiji"); }
 
     void InitGame() override
     {

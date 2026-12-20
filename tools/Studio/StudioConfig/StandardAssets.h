@@ -1,5 +1,6 @@
 #pragma once
 
+#include "KitCore/ProjectPaths.h"
 #include "Common/Project.h"
 #include "KitStudio/StudioSettings.h"
 #include <stdexcept>
@@ -57,7 +58,7 @@ inline void CopyStandardGroup(const fs::path& game, size_t index)
         throw std::runtime_error("Studio フォルダーを確認してください。");
     }
 
-    const auto standard = StudioPaths::StandardRoot(game);
+    const auto standard = toy::kit::ProjectPaths::StandardRoot(game);
     const auto from = std::string_view(group.folder) == StudioPaths::Characters ? fs::path("Templates/Characters") : fs::path(group.folder);
     const toy::kit::StudioSettings settings(game);
     settings.Directories(); // 無効な設定で既定の保存先へ書き込まない。

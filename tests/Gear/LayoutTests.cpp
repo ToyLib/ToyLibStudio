@@ -68,7 +68,7 @@ void LayoutTopSurface()
         }
     };
     toy::Application app;
-    app.GetAssetManager()->Mount(toy::Mount::Assets, assets.string());
+    toy::kit::StudioPaths::Mount(*app.GetAssetManager(), assets);
     app.GetPhysWorld()->Terrain().SetPolygons({toy::Polygon{Vector3(0,2,0),Vector3(0,2,10),Vector3(10,2,0)}});
     Scene scene;
     scene.Init({&app});
@@ -168,8 +168,8 @@ void SceneSettingsPaths()
     const auto root = fs::temp_directory_path() / ("ToyKitSceneTest_" + std::to_string(SDL_GetTicksNS()));
     CHECK(fs::create_directory(root));
     toy::Application app;
-    app.GetAssetManager()->Mount(toy::Mount::Assets, root.string());
-    const auto path = root / "Scenes" / "Stage" / "Layout.json";
+    toy::kit::StudioPaths::Mount(*app.GetAssetManager(), root);
+    const auto path = root / "Assets" / "Scenes" / "Stage" / "Layout.json";
     Stage first;
     first.Init({&app});
     const auto* draft = first.GetSceneDesc();
@@ -498,8 +498,7 @@ void GeneratedTerrain()
         "position":[3,4,7],"scale":[2,3,1]}]})";
     struct Hills : IScene { const char* GetSceneID() const override { return "Hills"; } };
     toy::Application app;
-    app.GetAssetManager()->Mount(toy::Mount::Assets,root);
-    app.GetAssetManager()->Mount(toy::Mount::Studio,root/"Studio");
+    toy::kit::StudioPaths::Mount(*app.GetAssetManager(), root);
     Hills scene;
     scene.Init({&app});
     const auto* desc = scene.GetSceneDesc();

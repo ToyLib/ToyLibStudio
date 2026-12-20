@@ -1,5 +1,6 @@
 #pragma once
 
+#include "KitCore/ProjectPaths.h"
 #include "Project.h"
 #include "ToyLib.h"
 #include "Audio/SoundComponent.h"
@@ -215,7 +216,7 @@ private:
 
     void Scan()
     {
-        const toy::kit::StudioPaths paths(toy::kit::StudioPaths::Base(assets));
+        const toy::kit::StudioPaths paths(toy::kit::ProjectPaths::Base(assets));
         fonts = paths.AssetFiles(toy::kit::StudioPaths::Font, {".ttf", ".otf", ".ttc"});
         sounds = paths.AssetFiles(toy::kit::StudioPaths::SE, {".wav"});
         images = paths.Files(toy::kit::StudioPaths::Textures, {".png", ".jpg", ".jpeg", ".bmp"});

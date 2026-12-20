@@ -1,7 +1,6 @@
 #pragma once
 
-#include "Asset/AssetManager.h"
-#include <SDL3/SDL_filesystem.h>
+#include "KitCore/ProjectPaths.h"
 #include <algorithm>
 #include <cctype>
 #include <filesystem>
@@ -42,20 +41,10 @@ public:
         Characters, Models, Terrain, Particles, Objects, Captures, Textures, BGM, SE, Scenes, HUDs, Scenarios
     };
 
-    // ゲーム固有の Assets と Studio を兄弟ディレクトリとして登録する。
-    static void MountProject(AssetManager& assets, const Path& game)
+    // 標準の作品データに Studio 設定のディレクトリ割り当てを加える。
+    static void Mount(AssetManager& assets, const Path& game)
     {
-        assets.Mount(toy::Mount::Assets, game / toy::Mount::Assets);
-        assets.Mount(Standard, StandardRoot(game));
-        // Xcode launches from the source tree. Binaries always live beside the executable.
-        if (const char* base = SDL_GetBasePath())
-        {
-            assets.Mount(toy::Mount::Shaders, Path(base) / "ProjectShaders" / game.filename());
-        }
-        else
-        {
-            assets.Unmount(toy::Mount::Shaders);
-        }
+        ProjectPaths::Mount(assets, game);
         assets.Mount(Root, game / Root, StudioPaths(game).mStudio.directories);
     }
 
@@ -64,12 +53,6 @@ public:
     {
         std::error_code ec;
         return std::filesystem::is_directory(assets.ResolveLogicalPath(Root), ec);
-    }
-
-    // Studio/... の論理パスを結合する基点。未マウント時は既定のアセットルート。
-    static Path Base(const AssetManager& assets)
-    {
-        return assets.ResolveLogicalPath(Root).parent_path();
     }
 
     // Studio を明示して参照する場合のマウント相対パス。
@@ -96,12 +79,6 @@ public:
         });
     }
 
-    // Game/<project> と同じ配布先の ToyKit/Assets。絶対パスで開いた Designer でも共通。
-    static Path StandardRoot(const Path& game)
-    {
-        return game.parent_path().parent_path() / "ToyKit" / "Assets";
-    }
-
     explicit StudioPaths(const Path& assets);
     // ToyKit/ は共通素材、Studio/ は設定を反映した保存先、それ以外は mAssets を基準に解決する。
     Path Resolve(const Path& logical) const
@@ -111,13 +88,13 @@ public:
             const auto relative = logical.lexically_relative(Standard);
             if (logical == Standard)
             {
-                return StandardRoot(mAssets);
+                return ProjectPaths::StandardRoot(mAssets);
             }
             if (std::find(relative.begin(), relative.end(), "..") != relative.end())
             {
                 return {};
             }
-            return StandardRoot(mAssets) / relative;
+            return ProjectPaths::StandardRoot(mAssets) / relative;
         }
         if (logical.empty() || *logical.begin() != Root)
         {
@@ -199,7 +176,7 @@ public:
         {
             return result;
         }
-        const StudioPaths standard(StandardRoot(mAssets));
+        const StudioPaths standard(ProjectPaths::StandardRoot(mAssets));
         for (const auto& file : standard.Files(folder, extensions))
         {
             result.emplace_back(std::string(Standard) + "/" + file);

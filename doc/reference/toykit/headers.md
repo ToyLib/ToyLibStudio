@@ -93,6 +93,7 @@
 | [`KitCore/GameApplication.h`](../../../ToyKit/include/KitCore/GameApplication.h) | `GameApplication` | 直接 |
 | [`KitCore/GameFlow.h`](../../../ToyKit/include/KitCore/GameFlow.h) | `FlowState`, `GameFlow` | 直接 |
 | [`KitCore/KitStateMachine.h`](../../../ToyKit/include/KitCore/KitStateMachine.h) | `KitStateMachine` | 直接 |
+| [`KitCore/ProjectPaths.h`](../../../ToyKit/include/KitCore/ProjectPaths.h) | `ProjectPaths` | 直接 |
 
 ## KitGameplay
 

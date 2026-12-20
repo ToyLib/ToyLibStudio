@@ -545,7 +545,7 @@ int main(int argc, char** argv)
         toy::RenderBackendState::Get().Set(toy::ParseRenderBackend(argv[1]));
     }
     PreviewSmoke app;
-    toy::kit::StudioPaths::MountProject(*app.GetAssetManager(), "Game/StarRelay");
+    toy::kit::StudioPaths::Mount(*app.GetAssetManager(), "Game/StarRelay");
     CHECK(app.Initialize());
     app.RunLoop();
     app.Shutdown();

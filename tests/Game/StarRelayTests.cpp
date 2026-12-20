@@ -3,7 +3,7 @@
 #include "TestSupport.h"
 #include "TestBody.h"
 #include "../../Game/StarRelay/Scenes/SceneChecks.h"
-#include "KitStudio/StudioPaths.h"
+#include "KitCore/ProjectPaths.h"
 #include "KitScript/LuaBehavior.h"
 #include "KitScene/IScene.h"
 #include <algorithm>
@@ -70,7 +70,9 @@ void SceneChecks()
     using namespace game_entry::StarRelay;
     const auto game = fs::path(__FILE__).parent_path().parent_path().parent_path() / "Game/StarRelay";
     toy::Application app;
-    StudioPaths::MountProject(*app.GetAssetManager(), game);
+    ProjectPaths::Mount(*app.GetAssetManager(), game);
+    const auto base = ProjectPaths::Base(*app.GetAssetManager());
+    CHECK(character::BehaviorScriptPath(base, "Behaviors/Welcome.lua") == game / "Scripts/Behaviors/Welcome.lua");
     auto scene = MakeRunLayout();
     CHECK(scene.playArea && scene.grounds.size() == 1);
     CHECK(scene.markers.size() == 14 && scene.Markers().Routes("Spikes").size() == 3);

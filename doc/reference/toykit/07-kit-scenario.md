@@ -87,7 +87,7 @@ const bool started = mDialogue->Play("MasterTalk", {"Toby", mHero}, {"Master", m
 
 ```cpp
 // mScenarios はシーンが所有する toy::kit::ScenarioCatalog
-mScenarios.Load(toy::kit::StudioPaths::Base(*GetApp()->GetAssetManager()));
+mScenarios.Load(toy::kit::ProjectPaths::Base(*GetApp()->GetAssetManager()));
 auto* trigger = master.CreateEventTrigger({.eventID = "MasterTalk"});
 trigger->OnTriggered().Connect([this](const auto& event)
 {

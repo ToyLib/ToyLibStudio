@@ -1,3 +1,4 @@
+#include "KitCore/ProjectPaths.h"
 #include "KitCharacter/CharacterRegistry.h"
 #include "KitCharacter/StateMachinePresets.h"
 #include "KitCharacter/Control/PlayerControls.h"
@@ -409,7 +410,7 @@ std::filesystem::path CharacterRegistry::ScriptPath(const BehaviorSpec& spec) co
 {
     if (spec.preset)
     {
-        return StudioPaths::StandardRoot(gameRoot) / "Behaviors" / spec.script;
+        return ProjectPaths::StandardRoot(gameRoot) / "Behaviors" / spec.script;
     }
     return character::BehaviorScriptPath(gameRoot, spec.script);
 }
@@ -420,7 +421,7 @@ CharacterDefinitions::Scripts CharacterDefinitions::ReadScripts(const std::files
     TOY_PROFILE_SCOPE(declarations);
     Scripts result;
     namespace fs = std::filesystem;
-    const auto standard = StudioPaths::StandardRoot(root);
+    const auto standard = ProjectPaths::StandardRoot(root);
     const auto presets = standard / "Behaviors";
     if (fs::is_directory(presets))
     {

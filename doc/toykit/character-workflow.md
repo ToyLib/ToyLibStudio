@@ -140,7 +140,7 @@ class App final : public toy::Application
     std::unique_ptr<toy::kit::GameFlow> flow;
 
 public:
-    App() { toy::kit::StudioPaths::MountProject(*GetAssetManager(), "Game/Meadow"); }
+    App() { toy::kit::StudioPaths::Mount(*GetAssetManager(), "Game/Meadow"); }
     const char* GetGameWindowTitle() const override { return "Meadow"; }
 
     void InitGame() override

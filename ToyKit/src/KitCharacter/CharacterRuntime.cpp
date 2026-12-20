@@ -128,13 +128,24 @@ CharacterRuntime::CharacterRuntime(Application* app, const character::CharacterD
     {
         throw std::invalid_argument("Invalid character ID");
     }
-    const auto path = app->GetAssetManager()->ResolvePath(toy::Mount::Studio,
-        native ? "BehaviorOverrides/" + data.id + ".json" : "StateGraphs/" + id + ".json");
+    std::filesystem::path path;
     try
     {
         CharacterDefinitions local;
         auto& definitions = registry.definitions ? *registry.definitions : local;
-        const auto& definition = draft ? *draft : definitions.Graph(path, native);
+        const auto& assets = *app->GetAssetManager();
+        const auto* selected = draft;
+        if (!selected && assets.SplitPath(toy::Mount::Studio).first == toy::Mount::Studio)
+        {
+            path = assets.ResolvePath(toy::Mount::Studio,
+                native ? "BehaviorOverrides/" + data.id + ".json" : "StateGraphs/" + id + ".json");
+            selected = &definitions.Graph(path, native);
+        }
+        if (!selected && !native)
+        {
+            throw std::invalid_argument("Missing Studio mount for StateGraph " + id);
+        }
+        const auto& definition = selected ? *selected : *native;
         registry.Validate(data, definition);
         settings = definition.agent;
         if (auto reason = registry.UnlinkedDependency(definition); !reason.empty())

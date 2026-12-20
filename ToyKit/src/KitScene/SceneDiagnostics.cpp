@@ -1,3 +1,4 @@
+#include "KitCore/ProjectPaths.h"
 #include "KitStudio/TerrainAsset.h"
 #include "KitScene/SceneDiagnostics.h"
 #include "KitStudio/StudioPaths.h"
@@ -116,7 +117,7 @@ void SceneDiagnostics::CheckLayout(const SceneDesc& scene)
     }
 
     // C++ 登録も可能なため定義のない ID はシーンの登録一覧と照合する。
-    const StudioPaths paths(StudioPaths::Base(assets));
+    const StudioPaths paths(ProjectPaths::Base(assets));
     auto definitions = [&](const char* folder, const auto& ids, auto inspect) {
         if (ids.empty())
         {
@@ -144,7 +145,7 @@ void SceneDiagnostics::CheckLayout(const SceneDesc& scene)
         const auto graph = "Studio/StateGraphs/" + c.stateGraph + ".json";
         if (c.stateGraph.empty() || !std::filesystem::is_regular_file(assets.ResolveLogicalPath(graph)))
         {
-            const auto registry = runtime::CharacterRegistry::ForRuntime(StudioPaths::Base(assets), c);
+            const auto registry = runtime::CharacterRegistry::ForRuntime(ProjectPaths::Base(assets), c);
             const auto machine = registry.GraphId(c);
             if (!registry.nativeGraphs.contains(machine))
             {

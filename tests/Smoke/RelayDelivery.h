@@ -1,5 +1,5 @@
 #pragma once
-#include "KitStudio/StudioPaths.h"
+#include "KitCore/ProjectPaths.h"
 #include "TestSupport.h"
 #include "KitCharacter/CharacterRuntime.h"
 #include "../../Game/StarRelay/Scenes/RunScene.h"
@@ -11,7 +11,7 @@ inline void CheckRelayDelivery(toy::Application& app)
     using namespace game_entry::StarRelay;
     const auto master = MakeMaster();
     CHECK(master.stateGraph.empty());
-    auto registry = runtime::CharacterRegistry::ForRuntime(StudioPaths::Base(*app.GetAssetManager()), master);
+    auto registry = runtime::CharacterRegistry::ForRuntime(ProjectPaths::Base(*app.GetAssetManager()), master);
     CHECK(registry.GraphId(master) == "Receptionist");
     // The definition is shared. Reject an incompatible character before entering Waiting.
     auto invalid = registry;

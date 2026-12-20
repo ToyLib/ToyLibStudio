@@ -1,3 +1,4 @@
+#include "KitCore/ProjectPaths.h"
 #include "../SceneViewerSession.h"
 
 namespace toy::kit::gear {
@@ -290,7 +291,7 @@ bool SceneViewer::Session::Layout(SceneEditorTab tab, Application& app, float sc
     }
     files.SaveAs("Layout.json", layoutStatus, [&](const std::string& path) {
         SceneDesc copy;
-        const std::filesystem::path assets(StudioPaths::Base(*app.GetAssetManager()));
+        const std::filesystem::path assets(ProjectPaths::Base(*app.GetAssetManager()));
         if (assets.empty())
         {
             return false;

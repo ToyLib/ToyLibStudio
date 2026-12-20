@@ -210,7 +210,7 @@ void StandardAssets()
     std::ofstream(game / "Studio/Settings.json") << R"({"directories":{"models":"Art/Models"}})";
     const StudioPaths paths(game);
     toy::AssetManager assets;
-    StudioPaths::MountProject(assets, game);
+    StudioPaths::Mount(assets, game);
     const std::string hero = "ToyKit/Models/Hero/hero_f.gltf";
     const auto mesh = standard / "Models/Hero/hero_f.gltf";
     CHECK(paths.Resolve(hero) == mesh && assets.ResolveLogicalPath(hero) == mesh);
@@ -578,7 +578,7 @@ void StudioDirectorySettings()
     fs::copy_file(fixture, other / hero.model);
     const auto oldModel = assets.GetMesh(toy::Mount::Studio, "Models/Hero.gltf");
     CHECK(oldModel && assets.GetStats().meshes == 1);
-    StudioPaths::MountProject(assets, other);
+    StudioPaths::Mount(assets, other);
     CHECK(assets.GetStats().meshes == 0);
     const auto newModel = assets.GetMesh(toy::Mount::Studio, "Models/Hero.gltf");
     CHECK(newModel && newModel != oldModel);
@@ -653,7 +653,7 @@ void StudioAssetPaths()
 
     struct Town : IScene { const char* GetSceneID() const override { return "Town"; } };
     toy::Application app;
-    StudioPaths::MountProject(*app.GetAssetManager(), project);
+    StudioPaths::Mount(*app.GetAssetManager(), project);
     CHECK(app.GetAssetManager()->ResolvePath(toy::Mount::Assets, "Font/a.ttf") == assets / "Font/a.ttf");
     CHECK(app.GetAssetManager()->ResolveLogicalPath(hero.model) == project / hero.model);
     auto saveRole = [&](const char* id, CharacterRole role) {

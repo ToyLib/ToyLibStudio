@@ -235,7 +235,7 @@ void SceneCharacterLifecycle()
         }
     };
     toy::Application app;
-    app.GetAssetManager()->Mount(toy::Mount::Assets, root.string());
+    toy::kit::StudioPaths::Mount(*app.GetAssetManager(), root);
     Town scene;
     scene.Init({&app});
     CHECK(scene.guide.Resolve() && scene.guide.Resolve()->GetPosition().x == 3);

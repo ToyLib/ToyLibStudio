@@ -1,3 +1,4 @@
+#include "KitCore/ProjectPaths.h"
 #include "AudioPanel.h"
 #include "Common/SceneFileControls.h"
 #include "Engine/Core/Application.h"
@@ -69,7 +70,7 @@ void AudioPanel::DrawBGM(Application& app)
     {
         if (ImGui::IsWindowAppearing())
         {
-            const StudioPaths paths(StudioPaths::Base(*app.GetAssetManager()).string());
+            const StudioPaths paths(ProjectPaths::Base(*app.GetAssetManager()).string());
             mTracks = paths.Files(StudioPaths::BGM, {".ogg"});
         }
         if (mTracks.empty())
