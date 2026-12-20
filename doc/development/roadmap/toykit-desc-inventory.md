@@ -55,12 +55,12 @@ DefineEnvironment で SetEnvironment と SetAudio を個別に呼ぶ。[Environm
 
 | Desc の項目と初期値 | 現行 JSON の表現・省略 | [Environment](../../../ToyKitGear/src/GearEditor/Environment)・[AudioPanel](../../../ToyKitGear/src/GearEditor/AudioPanel.cpp) |
 |---|---|---|
-| hour 12、minute 0、running は true、timeScale は 60、restoreTime は false | time 内の先頭 4 項目は必須。restoreOnExit は省略可 | 時刻、進行、倍率、退場時の復元。停止と倍率ゼロは別に保持 |
-| weather は晴れ、weatherIntensity は 1、overlay は true | weather.type と overlay は必須、intensity は任意 | 天候、強度、画面効果を編集 |
+| time.hour 12、time.minute 0、time.running は true、time.scale は 60、time.restoreOnExit は false | time 内で hour、minute、running、timeScale は必須。restoreOnExit は省略可 | 時刻、進行、倍率、退場時の復元。停止と倍率ゼロは別に保持 |
+| weather.type は晴れ、weather.intensity は 1、weather.overlay は true | weather.type と overlay は必須、intensity は任意 | 天候、強度、画面効果を編集 |
 | sky は Weather、space は SpaceDomeSettings の初期値 | sky 指定時は type が必須。starDensity、starBrightness、nebulaStrength、rotationSpeed は任意。sky 省略時は weather.dome を読む | 空の種類、星と星雲、回転を編集 |
-| automaticLighting は true。ambient は各 0.5、intensity は 1 | lighting.automatic 省略時は sky が Weather の場合だけ true。ambient と directional の position、target、diffuse、specular、intensity は必須 | 空の変更時に自動照明を再設定。手動光源の位置と目標は異なる必要がある |
-| fog の近距離 0.00001、遠距離 100、色は各 0.5。fogDistanceScale は 1、weatherFogEnabled は false | fog の near、far、color は必須。distanceScale、weatherEnabled は任意 | 基準距離と天候補正を別に編集 |
-| pointLights は空。各 EnvironmentLight は有効 | 空でも pointLights 配列は必須。各要素は name、enabled、position、color、intensity、radius、attenuation の constant、linear、quadratic が必須 | 点光源編集。件数上限と数値を検査 |
+| lighting.automatic は true。lighting.ambient は各 0.5、lighting.intensity は 1 | lighting.automatic 省略時は sky が Weather の場合だけ true。ambient と directional の position、target、diffuse、specular、intensity は必須 | 空の変更時に自動照明を再設定。手動光源の位置と目標は異なる必要がある |
+| fog.base の近距離 0.00001、遠距離 100、色は各 0.5。fog.distanceScale は 1、fog.weatherEnabled は false | fog の near、far、color は必須。distanceScale、weatherEnabled は任意 | 基準距離と天候補正を別に編集 |
+| lighting.pointLights は空。各 EnvironmentLight は有効 | 空でもルート直下の pointLights 配列は必須。各要素は name、enabled、position、color、intensity、radius、attenuation の constant、linear、quadratic が必須 | 点光源編集。件数上限と数値を検査 |
 | particles は空。ParticleRef の offset は原点、scale は 1、followCamera は false | particles は任意。要素の type は必須、残りは省略可 | ParticleEditor。ID と正の倍率を検査 |
 | mode は Continue、file は空、volume は 1、fadeInSec は 0 | Audio.json の bgm 内では 4 キーすべて必須。ファイルなしと部分指定は別 | Stop と Continue では曲の入力欄を隠す。Play は曲が必要。音量 0〜1、フェードは非負 |
 

@@ -12,7 +12,7 @@ namespace toy::kit {
 
 float EnvironmentDesc::FogFar(WeatherType type) const
 {
-    return EnvironmentFogFar({fog, fogDistanceScale, sky == SkyType::Weather && weatherFogEnabled}, type);
+    return EnvironmentFogFar({fog.base, fog.distanceScale, sky == SkyType::Weather && fog.weatherEnabled}, type);
 }
 
 WeatherType SceneEnvironment::CurrentWeather() const
@@ -23,11 +23,11 @@ WeatherType SceneEnvironment::CurrentWeather() const
 namespace {
 void ApplyLighting(LightingManager& lm, const EnvironmentDesc& d)
 {
-    lm.SetAmbientColor(d.ambient);
-    lm.SetDirectionalLight(d.sun);
-    lm.SetSunIntensity(d.intensity);
-    FogInfo fog = d.fog;
-    fog.MaxDist = d.FogFar(d.weather);
+    lm.SetAmbientColor(d.lighting.ambient);
+    lm.SetDirectionalLight(d.lighting.sun);
+    lm.SetSunIntensity(d.lighting.intensity);
+    FogInfo fog = d.fog.base;
+    fog.MaxDist = d.FogFar(d.weather.type);
     lm.SetFogInfo(fog);
 }
 } // namespace
@@ -44,36 +44,36 @@ SceneEnvironment::SceneEnvironment(Application& app, std::string path,
         mPreviousEnvironment = system->Settings();
     }
     mPreviousClock = *app.GetTimeOfDaySystem();
-    mPrevious.sun = lm->GetDirectionalLight();
-    mPrevious.intensity = lm->GetSunIntensity();
-    mPrevious.ambient = lm->GetAmbientColor();
-    mPrevious.fog = lm->GetFogInfo();
-    mPrevious.running = app.GetTimeOfDaySystem()->IsRunning();
-    mPrevious.timeScale = app.GetTimeOfDaySystem()->GetTimeScale();
+    mPrevious.lighting.sun = lm->GetDirectionalLight();
+    mPrevious.lighting.intensity = lm->GetSunIntensity();
+    mPrevious.lighting.ambient = lm->GetAmbientColor();
+    mPrevious.fog.base = lm->GetFogInfo();
+    mPrevious.time.running = app.GetTimeOfDaySystem()->IsRunning();
+    mPrevious.time.scale = app.GetTimeOfDaySystem()->GetTimeScale();
     if (mPath.empty())
     {
         // 初回表示では Apply せず、現在の空や時計をそのまま保つ。
         mSettings = mPrevious;
-        mSettings.hour = app.GetTimeOfDaySystem()->GetHour();
-        mSettings.minute = app.GetTimeOfDaySystem()->GetMinute();
+        mSettings.time.hour = app.GetTimeOfDaySystem()->GetHour();
+        mSettings.time.minute = app.GetTimeOfDaySystem()->GetMinute();
         mSettings.sky = SkyType::None;
-        mSettings.overlay = false;
-        mSettings.automaticLighting = false;
+        mSettings.weather.overlay = false;
+        mSettings.lighting.automatic = false;
         if (mPreviousEnvironment)
         {
             const auto& e = *mPreviousEnvironment;
             mSettings.sky = e.sky;
             mSettings.space = e.space;
-            mSettings.automaticLighting = e.lighting.mode == LightingMode::Automatic;
-            mSettings.weatherIntensity = e.weather.intensity;
-            mSettings.overlay = e.weather.overlay;
-            mSettings.weather = e.weather.type;
-            mSettings.sun = e.lighting.sun;
-            mSettings.intensity = e.lighting.intensity;
-            mSettings.ambient = e.lighting.ambient;
-            mSettings.fog = e.fog.base;
-            mSettings.fogDistanceScale = e.fog.distanceScale;
-            mSettings.weatherFogEnabled = e.fog.weatherDistance;
+            mSettings.lighting.automatic = e.lighting.mode == LightingMode::Automatic;
+            mSettings.weather.intensity = e.weather.intensity;
+            mSettings.weather.overlay = e.weather.overlay;
+            mSettings.weather.type = e.weather.type;
+            mSettings.lighting.sun = e.lighting.sun;
+            mSettings.lighting.intensity = e.lighting.intensity;
+            mSettings.lighting.ambient = e.lighting.ambient;
+            mSettings.fog.base = e.fog.base;
+            mSettings.fog.distanceScale = e.fog.distanceScale;
+            mSettings.fog.weatherEnabled = e.fog.weatherDistance;
         }
         mSaved = mSettings;
         mInitial = mSettings;
@@ -87,14 +87,14 @@ SceneEnvironment::~SceneEnvironment()
         return;
     }
     auto* clock = mApp.GetTimeOfDaySystem();
-    if (mSettings.restoreTime)
+    if (mSettings.time.restoreOnExit)
     {
         *clock = mPreviousClock;
     }
     else
     {
-        clock->SetRunning(mPrevious.running);
-        clock->SetTimeScale(mPrevious.timeScale);
+        clock->SetRunning(mPrevious.time.running);
+        clock->SetTimeScale(mPrevious.time.scale);
     }
     auto* system = mApp.GetEnvironmentSystem();
     if (mPreviousEnvironment)
@@ -114,17 +114,17 @@ void SceneEnvironment::Apply(bool setClock)
     auto* clock = mApp.GetTimeOfDaySystem();
     if (setClock)
     {
-        clock->SetTime(d.hour, d.minute);
+        clock->SetTime(d.time.hour, d.time.minute);
     }
-    clock->SetTimeScale(d.timeScale);
-    clock->SetRunning(d.running);
+    clock->SetTimeScale(d.time.scale);
+    clock->SetRunning(d.time.running);
     EnvironmentSettings settings;
     settings.sky = d.sky;
     settings.space = d.space;
-    settings.weather = {d.weather, d.weatherIntensity, d.overlay};
-    settings.lighting = {d.automaticLighting ? LightingMode::Automatic : LightingMode::Manual,
-                         d.sun, d.ambient, d.intensity};
-    settings.fog = {d.fog, d.fogDistanceScale, d.sky == SkyType::Weather && d.weatherFogEnabled};
+    settings.weather = {d.weather.type, d.weather.intensity, d.weather.overlay};
+    settings.lighting = {d.lighting.automatic ? LightingMode::Automatic : LightingMode::Manual,
+                         d.lighting.sun, d.lighting.ambient, d.lighting.intensity};
+    settings.fog = {d.fog.base, d.fog.distanceScale, d.sky == SkyType::Weather && d.fog.weatherEnabled};
     mApp.GetEnvironmentSystem()->Configure(settings);
 }
 
@@ -177,8 +177,8 @@ void SceneEnvironment::Reset()
     mLights.clear();
     mSettings = mSaved;
     RestartParticles();
-    mSettings.pointLights.clear();
-    for (const auto& l : mSaved.pointLights)
+    mSettings.lighting.pointLights.clear();
+    for (const auto& l : mSaved.lighting.pointLights)
     {
         AddLight(l);
     }
@@ -206,7 +206,7 @@ bool SceneEnvironment::AddLight(const EnvironmentLight& light)
     l->SetConstant(p.constant);
     l->SetLinear(p.linear);
     l->SetQuadratic(p.quadratic);
-    mSettings.pointLights.push_back(light);
+    mSettings.lighting.pointLights.push_back(light);
     mLights.push_back(std::move(actor));
     return true;
 }
@@ -218,7 +218,7 @@ void SceneEnvironment::RemoveLight(size_t index)
         return;
     }
     mLights.erase(mLights.begin() + index);
-    mSettings.pointLights.erase(mSettings.pointLights.begin() + index);
+    mSettings.lighting.pointLights.erase(mSettings.lighting.pointLights.begin() + index);
 }
 
 PointLightComponent* SceneEnvironment::Light(size_t index) const
@@ -238,7 +238,7 @@ void SceneEnvironment::SyncLights()
     for (size_t i = 0; i < mLights.size(); ++i)
     {
         const auto* l = Light(i);
-        auto& entry = mSettings.pointLights[i];
+        auto& entry = mSettings.lighting.pointLights[i];
         entry.name = mLights[i]->GetActorID();
         entry.enabled = l->IsEnabled();
         entry.data = {l->GetPosition(), l->GetColor(), l->GetIntensity(), l->GetConstant(),

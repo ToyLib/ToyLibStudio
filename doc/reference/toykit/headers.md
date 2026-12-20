@@ -156,7 +156,7 @@
 | [`KitScene/SceneAudio.h`](../../../ToyKit/include/KitScene/SceneAudio.h) | `BGMMode`, `SceneAudioDesc`, `SceneAudio` | 個別 |
 | [`KitScene/SceneCharacters.h`](../../../ToyKit/include/KitScene/SceneCharacters.h) | `SceneCharacters` | 個別 |
 | [`KitScene/SceneDiagnostics.h`](../../../ToyKit/include/KitScene/SceneDiagnostics.h) | `SceneDiagnostics` | 直接 |
-| [`KitScene/SceneEnvironment.h`](../../../ToyKit/include/KitScene/SceneEnvironment.h) | `EnvironmentLight`, `SkyType`, `EnvironmentDesc`, `SceneEnvironment` | 個別 |
+| [`KitScene/SceneEnvironment.h`](../../../ToyKit/include/KitScene/SceneEnvironment.h) | `EnvironmentLight`, `SkyType`, `TimeDesc`, `WeatherDesc`, `LightingDesc`, `FogDesc`, `EnvironmentDesc`, `SceneEnvironment` | 個別 |
 | [`KitScene/SceneLayoutDesc.h`](../../../ToyKit/include/KitScene/SceneLayoutDesc.h) | `PlacementDesc`, `MarkerRoute`, `MarkerDesc`, `ResolvedMarkerRoute`, `MarkerView`, `PlayArea`, `OceanSettings`, `GroundDesc`, `BackgroundFit`, `Background2DDesc`, `SceneLayoutDesc` | 直接 |
 | [`KitScene/SceneLayoutDocument.h`](../../../ToyKit/include/KitScene/SceneLayoutDocument.h) | `SceneLayoutDocument` | 直接 |
 | [`KitScene/ScenePostEffect.h`](../../../ToyKit/include/KitScene/ScenePostEffect.h) | `SceneEffectStage`, `ScenePostEffectSettings`, `PostEffectPlayback`, `ScenePostEffect` | 個別 |

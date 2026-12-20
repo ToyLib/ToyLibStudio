@@ -90,22 +90,22 @@ void EnvironmentFog()
     using toy::kit::detail::EncodeEnvironment;
     using toy::WeatherType;
     EnvironmentDesc d;
-    d.sun.Position = Vector3::UnitY;
-    d.sun.Target = Vector3::Zero;
-    d.fog.MinDist = 2.f;
-    d.fog.MaxDist = 200.f;
+    d.lighting.sun.Position = Vector3::UnitY;
+    d.lighting.sun.Target = Vector3::Zero;
+    d.fog.base.MinDist = 2.f;
+    d.fog.base.MaxDist = 200.f;
     auto old = EncodeEnvironment(d);
     old["fog"].erase("distanceScale");
     old["fog"].erase("weatherEnabled");
     d = DecodeEnvironment(old);
-    CHECK(d.fogDistanceScale == 1.f && !d.weatherFogEnabled);
+    CHECK(d.fog.distanceScale == 1.f && !d.fog.weatherEnabled);
     CHECK(d.FogFar(WeatherType::STORM) == 200.f);
-    d.fogDistanceScale = 2.f;
+    d.fog.distanceScale = 2.f;
     CHECK(d.FogFar(WeatherType::RAIN) == 400.f);
-    d.weatherFogEnabled = true;
+    d.fog.weatherEnabled = true;
     const auto copy = DecodeEnvironment(EncodeEnvironment(d));
-    CHECK(copy.fog.MinDist == 2.f && copy.fog.MaxDist == 200.f);
-    CHECK(copy.weatherFogEnabled && copy.fogDistanceScale == 2.f);
+    CHECK(copy.fog.base.MinDist == 2.f && copy.fog.base.MaxDist == 200.f);
+    CHECK(copy.fog.weatherEnabled && copy.fog.distanceScale == 2.f);
     const float distances[] = {480, 400, 320, 240, 120, 160};
     for (int i = 0; i < 6; ++i)
     {
@@ -117,8 +117,8 @@ void EnvironmentFog()
         CHECK(d.FogFar(WeatherType::STORM) == 400.f);
     }
     d.sky = SkyType::Weather;
-    d.fog.MinDist = 150.f;
-    CHECK(d.FogFar(WeatherType::STORM) > d.fog.MinDist && d.fog.MaxDist == 200.f);
+    d.fog.base.MinDist = 150.f;
+    CHECK(d.FogFar(WeatherType::STORM) > d.fog.base.MinDist && d.fog.base.MaxDist == 200.f);
     for (auto invalid : {nlohmann::json{{"distanceScale", 0}},
                          nlohmann::json{{"distanceScale", 5.1}},
                          nlohmann::json{{"weatherEnabled", 1}}})
@@ -152,12 +152,34 @@ void CodeEnvironmentValidation()
         return false;
     };
     CHECK(!rejects({}));
-    CHECK(rejects({.hour = 24}));
-    CHECK(rejects({.weatherIntensity = 1.1f}));
-    CHECK(rejects({.fogDistanceScale = 5.1f}));
+    CHECK(rejects({.time = {.hour = 24}}));
+    CHECK(rejects({.weather = {.intensity = 1.1f}}));
+    CHECK(rejects({.fog = {.distanceScale = 5.1f}}));
     EnvironmentDesc invalid;
-    invalid.sun.Position = invalid.sun.Target;
+    invalid.lighting.sun.Position = invalid.lighting.sun.Target;
     CHECK(rejects(invalid));
+}
+
+void EnvironmentDefaults()
+{
+    using toy::kit::detail::EncodeEnvironment;
+    using toy::kit::detail::DecodeEnvironment;
+    EnvironmentDesc d;
+    CHECK(d.time.hour == 12 && d.time.minute == 0 && d.time.scale == 60);
+    CHECK(d.time.running && !d.time.restoreOnExit);
+    CHECK(d.weather.type == toy::WeatherType::CLEAR && d.weather.intensity == 1 && d.weather.overlay);
+    CHECK(d.lighting.automatic && d.lighting.intensity == 1 && d.lighting.pointLights.empty());
+    CHECK(d.fog.distanceScale == 1 && !d.fog.weatherEnabled);
+    d.time = {.hour = 14, .minute = 43, .scale = 0, .running = false};
+    d.lighting.pointLights.push_back({.name = "Lamp", .enabled = false});
+    const auto json = EncodeEnvironment(d);
+    CHECK(json.at("time").at("timeScale") == 0);
+    CHECK(!json.at("lighting").contains("pointLights"));
+    CHECK(json.at("pointLights").at(0).at("name") == "Lamp");
+    const auto copy = DecodeEnvironment(json);
+    CHECK(copy.time.hour == 14 && copy.time.minute == 43 && !copy.time.running && copy.time.scale == 0);
+    CHECK(!copy.lighting.pointLights.at(0).enabled);
+    CHECK(EncodeEnvironment(copy) == json);
 }
 
 void EnvironmentSkies()
@@ -165,46 +187,46 @@ void EnvironmentSkies()
     using toy::kit::detail::EncodeEnvironment;
     using toy::kit::detail::DecodeEnvironment;
     EnvironmentDesc d;
-    d.sun.Position = Vector3::UnitY;
-    d.sun.Target = Vector3::Zero;
-    d.fog.MinDist = 1;
-    d.fog.MaxDist = 100;
+    d.lighting.sun.Position = Vector3::UnitY;
+    d.lighting.sun.Target = Vector3::Zero;
+    d.fog.base.MinDist = 1;
+    d.fog.base.MaxDist = 100;
     auto root = EncodeEnvironment(d);
     root.erase("sky");
     root["lighting"].erase("automatic");
     root["weather"].erase("intensity");
     root["time"].erase("restoreOnExit");
-    CHECK(DecodeEnvironment(root).automaticLighting);
+    CHECK(DecodeEnvironment(root).lighting.automatic);
     CHECK(DecodeEnvironment(root).sky == SkyType::Weather);
     root["weather"]["dome"] = false;
     const auto noDome = DecodeEnvironment(root);
-    CHECK(noDome.sky == SkyType::None && !noDome.automaticLighting);
+    CHECK(noDome.sky == SkyType::None && !noDome.lighting.automatic);
     EnvironmentDesc code;
     code.sky = SkyType::None;
-    CHECK(code.automaticLighting);
+    CHECK(code.lighting.automatic);
     auto manual = root;
     manual["lighting"]["automatic"] = true;
-    CHECK(DecodeEnvironment(manual).automaticLighting);
+    CHECK(DecodeEnvironment(manual).lighting.automatic);
 
     root["sky"] = {{"type", "Space"}, {"rotationSpeed", -0.25}};
     d = DecodeEnvironment(root);
     CHECK(d.sky == SkyType::Space && d.space.rotationSpeed == -0.25f);
     CHECK(d.space.starDensity == toy::SpaceDomeSettings{}.starDensity);
-    CHECK(!d.automaticLighting && !d.restoreTime && d.weatherIntensity == 1.f);
-    d.automaticLighting = true;
-    d.restoreTime = true;
-    d.weatherIntensity = .25f;
+    CHECK(!d.lighting.automatic && !d.time.restoreOnExit && d.weather.intensity == 1.f);
+    d.lighting.automatic = true;
+    d.time.restoreOnExit = true;
+    d.weather.intensity = .25f;
     d.space.starDensity = 0.4f;
     d.space.starBrightness = 1.5f;
     d.space.nebulaStrength = 0.8f;
-    d.weather = toy::WeatherType::SNOW;
+    d.weather.type = toy::WeatherType::SNOW;
     auto saved = EncodeEnvironment(d);
     CHECK(saved["weather"]["dome"] == false);
     CHECK(!saved.contains("bgm"));
     CHECK(!saved.contains("nameBoard"));
     CHECK(!saved.contains("postEffect"));
     const auto copy = DecodeEnvironment(saved);
-    CHECK(copy.automaticLighting && copy.restoreTime && copy.weatherIntensity == .25f);
+    CHECK(copy.lighting.automatic && copy.time.restoreOnExit && copy.weather.intensity == .25f);
     for (float intensity : {-.1f, 1.1f})
     {
         auto bad = saved;
@@ -220,7 +242,7 @@ void EnvironmentSkies()
         }
         CHECK(rejected);
     }
-    CHECK(copy.sky == SkyType::Space && copy.weather == toy::WeatherType::SNOW);
+    CHECK(copy.sky == SkyType::Space && copy.weather.type == toy::WeatherType::SNOW);
     CHECK(copy.space.starDensity == 0.4f && copy.space.starBrightness == 1.5f);
     CHECK(copy.space.nebulaStrength == 0.8f && copy.space.rotationSpeed == -0.25f);
     for (const auto& invalid : {nlohmann::json{{"type", "Unknown"}},
@@ -245,6 +267,7 @@ void RunEnvironmentTests()
 {
     SceneAudioFiles();
     EnvironmentPresets();
+    EnvironmentDefaults();
     EnvironmentSkies();
     CodeEnvironmentValidation();
     EnvironmentFog();

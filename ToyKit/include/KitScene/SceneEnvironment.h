@@ -28,34 +28,55 @@ struct EnvironmentLight
 using SkyType = SkyMode;
 inline constexpr const char* SkyNames[] = {"None", "Weather", "Space"};
 
-struct EnvironmentDesc
+struct TimeDesc
 {
-    std::vector<ParticleRef> particles;
-    int hour            { 12 };
-    int minute          { 0 };
-    float timeScale     { 60 };
-    bool running        { true };
+    int hour { 12 };
+    int minute { 0 };
+    float scale { 60 };
+    bool running { true };
     // true は日付・秒まで復元する。false は時刻を引き継ぐ。速度と進行の有無は常に復元する。
-    bool restoreTime = false;
-    bool automaticLighting = true;
-    float weatherIntensity = 1.f;
-    WeatherType weather { WeatherType::CLEAR };
-    SkyType sky         { SkyType::Weather };
-    SpaceDomeSettings space;
+    bool restoreOnExit { false };
+};
+
+struct WeatherDesc
+{
+    WeatherType type { WeatherType::CLEAR };
+    float intensity { 1.f };
     bool overlay { true };
+};
+
+struct LightingDesc
+{
     // 自動制御中も手動設定は変更せず、自動制御を解除したときに復元する。
+    bool automatic { true };
     DirectionalLight sun;
     float intensity { 1 };
     Vector3 ambient { 0.5f, 0.5f, 0.5f };
-    FogInfo fog; // 保存する基準距離。倍率は描画に渡すときだけ適用する。
-    float fogDistanceScale { 1.f };
-    bool weatherFogEnabled { false };
+    std::vector<EnvironmentLight> pointLights;
+};
+
+struct FogDesc
+{
+    FogInfo base; // 保存する基準距離。倍率は描画に渡すときだけ適用する。
+    float distanceScale { 1.f };
+    bool weatherEnabled { false };
+};
+
+struct EnvironmentDesc
+{
+    TimeDesc time;
+    WeatherDesc weather;
+    SkyType sky { SkyType::Weather };
+    SpaceDomeSettings space;
+    LightingDesc lighting;
+    FogDesc fog;
+    std::vector<ParticleRef> particles;
+
     float FogFactor(WeatherType type) const
     {
-        return sky == SkyType::Weather && weatherFogEnabled ? WeatherFogFactor(type) : 1.f;
+        return sky == SkyType::Weather && fog.weatherEnabled ? WeatherFogFactor(type) : 1.f;
     }
     float FogFar(WeatherType type) const;
-    std::vector<EnvironmentLight> pointLights;
 };
 
 inline constexpr const char* WeatherNames[] = {"SIMPLE", "CLEAR", "CLOUDY", "RAIN", "STORM", "SNOW"};

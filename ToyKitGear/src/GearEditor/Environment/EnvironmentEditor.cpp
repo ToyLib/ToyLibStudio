@@ -58,27 +58,27 @@ void EditEnvironment(SceneEnvironment& env, TimeOfDaySystem& clock)
     auto& d = env.Settings();
     ImGui::Text("Now %02d:%02d", clock.GetHour(), clock.GetMinute());
     ImGui::SameLine();
-    bool changed = ImGui::Checkbox("Running", &d.running);
+    bool changed = ImGui::Checkbox("Running", &d.time.running);
     ImGui::SetItemTooltip("ゲーム内の時刻を進めます。オフにすると現在の時刻で止まります。");
     bool setClock = false;
     if (ImGui::CollapsingHeader("Time & weather", ImGuiTreeNodeFlags_DefaultOpen))
     {
-        int minutes = d.hour * 60 + d.minute;
+        int minutes = d.time.hour * 60 + d.time.minute;
         char label[16];
-        std::snprintf(label, sizeof(label), "%02d:%02d", d.hour, d.minute);
+        std::snprintf(label, sizeof(label), "%02d:%02d", d.time.hour, d.time.minute);
         if (ImGui::SliderInt("Start", &minutes, 0, 1439, label, ImGuiSliderFlags_AlwaysClamp))
         {
-            d.hour = minutes / 60;
-            d.minute = minutes % 60;
+            d.time.hour = minutes / 60;
+            d.time.minute = minutes % 60;
             setClock = true;
         }
-        changed |= ImGui::DragFloat("Time scale", &d.timeScale, 10, 0, 86400, "%.1f", ImGuiSliderFlags_AlwaysClamp);
-        changed |= ImGui::Checkbox("Restore time on exit", &d.restoreTime);
+        changed |= ImGui::DragFloat("Time scale", &d.time.scale, 10, 0, 86400, "%.1f", ImGuiSliderFlags_AlwaysClamp);
+        changed |= ImGui::Checkbox("Restore time on exit", &d.time.restoreOnExit);
         int sky = static_cast<int>(d.sky);
         if (ImGui::Combo("Sky", &sky, SkyNames, IM_ARRAYSIZE(SkyNames)))
         {
             d.sky = static_cast<SkyType>(sky);
-            d.automaticLighting = d.sky == SkyType::Weather;
+            d.lighting.automatic = d.sky == SkyType::Weather;
             changed = true;
         }
         if (d.sky == SkyType::Space)
@@ -93,58 +93,58 @@ void EditEnvironment(SceneEnvironment& env, TimeOfDaySystem& clock)
         }
         else
         {
-            int type = static_cast<int>(d.weather);
+            int type = static_cast<int>(d.weather.type);
             if (ImGui::Combo("Weather", &type, WeatherNames, IM_ARRAYSIZE(WeatherNames)))
             {
-                d.weather = static_cast<WeatherType>(type);
+                d.weather.type = static_cast<WeatherType>(type);
                 changed = true;
             }
-            changed |= ImGui::Checkbox("Overlay", &d.overlay);
-            changed |= ImGui::SliderFloat("Rain / snow / mist", &d.weatherIntensity, 0, 1, "%.2f", ImGuiSliderFlags_AlwaysClamp);
+            changed |= ImGui::Checkbox("Overlay", &d.weather.overlay);
+            changed |= ImGui::SliderFloat("Rain / snow / mist", &d.weather.intensity, 0, 1, "%.2f", ImGuiSliderFlags_AlwaysClamp);
         }
     }
     if (ImGui::CollapsingHeader("Fog distance", ImGuiTreeNodeFlags_DefaultOpen))
     {
-        changed |= ImGui::DragFloatRange2("Base near / far", &d.fog.MinDist, &d.fog.MaxDist,
+        changed |= ImGui::DragFloatRange2("Base near / far", &d.fog.base.MinDist, &d.fog.base.MaxDist,
                                          .1f, 0, 100000, "%.3f", nullptr, ImGuiSliderFlags_AlwaysClamp);
         ImGui::SetItemTooltip("霧の開始距離と基準終了距離。倍率は終了距離だけに掛かります。");
-        changed |= ImGui::SliderFloat("Distance scale", &d.fogDistanceScale, .1f, 5.f,
+        changed |= ImGui::SliderFloat("Distance scale", &d.fog.distanceScale, .1f, 5.f,
                                       "%.2fx", ImGuiSliderFlags_AlwaysClamp);
         ImGui::BeginDisabled(d.sky != SkyType::Weather);
-        changed |= ImGui::Checkbox("Weather fog", &d.weatherFogEnabled);
+        changed |= ImGui::Checkbox("Weather fog", &d.fog.weatherEnabled);
         ImGui::EndDisabled();
         if (d.sky != SkyType::Weather)
         {
             ImGui::TextDisabled("Weather fog requires Sky = Weather.");
         }
-        const auto type = changed || setClock ? d.weather : env.CurrentWeather();
+        const auto type = changed || setClock ? d.weather.type : env.CurrentWeather();
         const float factor = d.FogFactor(type);
-        const float far = d.fogDistanceScale * factor * d.fog.MaxDist;
+        const float far = d.fog.distanceScale * factor * d.fog.base.MaxDist;
         ImGui::TextWrapped("Scale x weather x far: %.2f x %.2f x %.2f = %.2f",
-                           d.fogDistanceScale, factor, d.fog.MaxDist, far);
-        if (d.fog.MinDist < d.fog.MaxDist)
+                           d.fog.distanceScale, factor, d.fog.base.MaxDist, far);
+        if (d.fog.base.MinDist < d.fog.base.MaxDist)
         {
-            if (far <= d.fog.MinDist)
+            if (far <= d.fog.base.MinDist)
             {
                 ImGui::TextColored({1,.6f,.3f,1}, "Far clamped above near");
             }
-            ImGui::Text("Effective range: %.3f - %.3f", d.fog.MinDist, d.FogFar(type));
+            ImGui::Text("Effective range: %.3f - %.3f", d.fog.base.MinDist, d.FogFar(type));
         }
     }
     if (ImGui::CollapsingHeader("Manual lighting & fog"))
     {
-        changed |= ImGui::Checkbox("Automatic lighting", &d.automaticLighting);
-        ImGui::BeginDisabled(d.automaticLighting);
-        changed |= ImGui::ColorEdit3("Ambient", &d.ambient.x);
-        changed |= ImGui::DragFloat3("Sun position", &d.sun.Position.x, 0.1f);
-        changed |= ImGui::DragFloat3("Sun target", &d.sun.Target.x, 0.1f);
-        changed |= ImGui::ColorEdit3("Diffuse", &d.sun.DiffuseColor.x);
-        changed |= ImGui::ColorEdit3("Specular", &d.sun.SpecColor.x);
-        changed |= ImGui::DragFloat("Sun intensity", &d.intensity, 0.01f, 0, 100, "%.2f", ImGuiSliderFlags_AlwaysClamp);
-        changed |= ImGui::ColorEdit3("Fog color", &d.fog.Color.x);
+        changed |= ImGui::Checkbox("Automatic lighting", &d.lighting.automatic);
+        ImGui::BeginDisabled(d.lighting.automatic);
+        changed |= ImGui::ColorEdit3("Ambient", &d.lighting.ambient.x);
+        changed |= ImGui::DragFloat3("Sun position", &d.lighting.sun.Position.x, 0.1f);
+        changed |= ImGui::DragFloat3("Sun target", &d.lighting.sun.Target.x, 0.1f);
+        changed |= ImGui::ColorEdit3("Diffuse", &d.lighting.sun.DiffuseColor.x);
+        changed |= ImGui::ColorEdit3("Specular", &d.lighting.sun.SpecColor.x);
+        changed |= ImGui::DragFloat("Sun intensity", &d.lighting.intensity, 0.01f, 0, 100, "%.2f", ImGuiSliderFlags_AlwaysClamp);
+        changed |= ImGui::ColorEdit3("Fog color", &d.fog.base.Color.x);
         ImGui::EndDisabled();
     }
-    if (d.sun.Position == d.sun.Target || d.fog.MinDist >= d.fog.MaxDist)
+    if (d.lighting.sun.Position == d.lighting.sun.Target || d.fog.base.MinDist >= d.fog.base.MaxDist)
     {
         ImGui::TextColored({1,0.6f,0.3f,1}, "Check sun direction and fog range");
     }
@@ -356,7 +356,7 @@ void EnvironmentEditor::DrawContents(Application& app, SceneEnvironment& env)
             ++dynamic;
         }
     }
-    const auto count = env.Settings().pointLights.size();
+    const auto count = env.Settings().lighting.pointLights.size();
     ImGui::Text("Fixed %d   Dynamic %d   Free %d / %d", used - dynamic, dynamic,
                 std::max(0, kMaxScenePointLights - used), kMaxScenePointLights);
     ImGui::BeginDisabled(count >= kMaxScenePointLights || used >= kMaxScenePointLights);
@@ -410,7 +410,7 @@ void EnvironmentEditor::DrawContents(Application& app, SceneEnvironment& env)
         ImGui::PopID();
         if (remove)
         {
-            for (size_t j = 0; j < env.Settings().pointLights.size(); ++j)
+            for (size_t j = 0; j < env.Settings().lighting.pointLights.size(); ++j)
             {
                 if (env.Light(j) == light)
                 {

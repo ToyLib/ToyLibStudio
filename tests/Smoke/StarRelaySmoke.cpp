@@ -21,13 +21,13 @@ struct RelayProbe
         CHECK(scene.GetSceneLayoutDesc() && !scene.GetLayoutDocument());
         auto* env = scene.GetEnvironment();
         CHECK(env && env->IsCodeDefined() && env->Path().empty() && !env->SupportsPresets());
-        const auto& sky = env->Settings();
-        CHECK(sky.hour == 14 && sky.minute == 43 && !sky.running && sky.timeScale == 0.f);
+        const auto& settings = env->Settings();
+        CHECK(settings.time.hour == 14 && settings.time.minute == 43 && !settings.time.running && settings.time.scale == 0.f);
         const auto* clock = scene.GetApp()->GetTimeOfDaySystem();
         CHECK(clock->GetHour() == 14 && clock->GetMinute() == 43 && !clock->IsRunning());
         CHECK(!scene.GetApp()->GetAudioSystem()->IsPlaying(toy::MusicLayer::Scene));
-        CHECK(sky.sky == toy::SkyMode::Weather && sky.weather == toy::WeatherType::CLEAR);
-        CHECK(sky.fog.MaxDist == 200.f && sky.sun.Position == Vector3(0, 10, -20));
+        CHECK(settings.sky == toy::SkyMode::Weather && settings.weather.type == toy::WeatherType::CLEAR);
+        CHECK(settings.fog.base.MaxDist == 200.f && settings.lighting.sun.Position == Vector3(0, 10, -20));
         CHECK(scene.GetAudio().IsCodeDefined() && scene.GetAudio().Path().empty());
         CHECK(scene.GetAudio().Settings().mode == toy::kit::BGMMode::Stop);
         CHECK(scene.stars.size() == 8 && scene.spikes.size() == 3);

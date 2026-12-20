@@ -831,11 +831,11 @@ void CheckSkyAndWeather(toy::Application& app)
     {
         toy::kit::SceneEnvironment scene(app, "");
         auto& d = scene.Settings();
-        d.restoreTime = true;
-        d.hour = 22;
+        d.time.restoreOnExit = true;
+        d.time.hour = 22;
         d.sky = toy::SkyMode::Space;
-        d.automaticLighting = false;
-        d.intensity = .35f;
+        d.lighting.automatic = false;
+        d.lighting.intensity = .35f;
         scene.Apply(true);
         CHECK(clock->GetHour() == 22 && lights->GetSunIntensity() == .35f);
         CHECK(env->State().overlay.rain == 0);
@@ -845,7 +845,7 @@ void CheckSkyAndWeather(toy::Application& app)
     env->Clear();
     {
         toy::kit::SceneEnvironment scene(app, "");
-        scene.Settings().hour = 17;
+        scene.Settings().time.hour = 17;
         scene.Apply(true);
     }
     CHECK(clock->GetHour() == 17 && !env->Active());
@@ -1440,11 +1440,11 @@ void CheckFieldBoundary(toy::Application& app)
     CHECK(env);
     auto& settings = env->Settings();
     settings.sky = SkyType::Weather;
-    settings.weather = toy::WeatherType::RAIN;
-    settings.fog.MinDist = 2.f;
-    settings.fog.MaxDist = 200.f;
-    settings.fogDistanceScale = 2.f;
-    settings.weatherFogEnabled = true;
+    settings.weather.type = toy::WeatherType::RAIN;
+    settings.fog.base.MinDist = 2.f;
+    settings.fog.base.MaxDist = 200.f;
+    settings.fog.distanceScale = 2.f;
+    settings.fog.weatherEnabled = true;
     env->Apply(false);
     env->Apply(false);
     auto lights = app.GetRenderer()->GetLightingManager();
@@ -1452,7 +1452,7 @@ void CheckFieldBoundary(toy::Application& app)
     app.GetEnvironmentSystem()->SetWeather(toy::WeatherType::STORM);
     env->Update(0);
     CHECK(std::abs(lights->GetFogMaxDist() - 120.f) < .001f);
-    CHECK(settings.fog.MaxDist == 200.f && lights->GetFogMinDist() == 2.f);
+    CHECK(settings.fog.base.MaxDist == 200.f && lights->GetFogMinDist() == 2.f);
     CHECK(std::abs(area.min.x + 99.f) < .001f && std::abs(area.max.z - 99.f) < .001f);
     // 中心だけでなく、足元の前後左右も地形上に残ることを確認する。
     for (float x : {-150.f, 0.f, 150.f})

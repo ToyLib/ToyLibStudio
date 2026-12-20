@@ -33,13 +33,13 @@ protected:
         if (GetEnvironment()) return;
         auto& env = EnsureEnvironment();
         auto& settings = env.Settings();
-        settings.hour = 10;
-        settings.minute = 0;
-        settings.running = false;
+        settings.time.hour = 10;
+        settings.time.minute = 0;
+        settings.time.running = false;
         settings.sky = toy::SkyMode::Weather;
-        settings.automaticLighting = true;
-        settings.overlay = true;
-        settings.weather = toy::WeatherType::CLEAR;
+        settings.lighting.automatic = true;
+        settings.weather.overlay = true;
+        settings.weather.type = toy::WeatherType::CLEAR;
         env.Apply(true);
     }
 
