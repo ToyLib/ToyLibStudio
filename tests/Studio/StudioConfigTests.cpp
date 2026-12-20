@@ -677,7 +677,7 @@ void StudioAssetPaths()
     auto peaceful = hero;
     peaceful.id = "Peaceful";
     peaceful.role = CharacterRole::Player;
-    peaceful.hasCombat = false;
+    peaceful.combat.enabled = false;
     SaveCharacter(paths.Directory(StudioPaths::Characters), peaceful, false);
     town.RefreshCharacters();
     CHECK(town.Players().contains("Peaceful") && !town.PlayerIssue("Peaceful"));
@@ -688,7 +688,7 @@ void StudioAssetPaths()
             data.id = "Player";
             data.name = "Local";
             data.role = CharacterRole::Player;
-            data.hasCombat = false;
+            data.combat.enabled = false;
             RegisterPlayer(std::move(data));
         }
     } local;

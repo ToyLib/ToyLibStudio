@@ -847,11 +847,11 @@ character::CompanionDesc CharacterRegistry::CompanionDistances(const StateGraph&
 void CharacterRegistry::Validate(const CharacterDesc& data, const StateGraph& d) const
 {
     ValidateStructure(d);
-    if (data.role == character::CharacterRole::Companion && !data.hasCombat)
+    if (data.role == character::CharacterRole::Companion && !data.combat.enabled)
     {
         throw std::invalid_argument("Companion requires combat");
     }
-    if (data.role == character::CharacterRole::Enemy && !data.hasCombat)
+    if (data.role == character::CharacterRole::Enemy && !data.combat.enabled)
     {
         throw std::invalid_argument("Enemy requires combat settings");
     }

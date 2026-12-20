@@ -138,13 +138,13 @@ Json Encode(const CharacterDesc& c)
         player["lockOn"] = {{"enabled", c.player.lockOn}, {"breakDistance", c.player.breakDistance},
                             {"lostGraceSec", c.player.lostGraceSec}};
     }
-    if (c.hasCombat)
+    if (c.combat.enabled)
     {
         auto& combat = data["combat"];
-        combat = {{"hp", c.hp}, {"damage", c.damage}, {"attack", Box(c.attack)}};
-        combat["despawnOnDeath"] = c.despawnOnDeath;
-        combat["knockback"] = {{"enabled", c.knockback.enabled}, {"distance", c.knockback.distance},
-                               {"duration", c.knockback.duration}};
+        combat = {{"hp", c.combat.hp}, {"damage", c.combat.damage}, {"attack", Box(c.combat.attack)}};
+        combat["despawnOnDeath"] = c.combat.despawnOnDeath;
+        combat["knockback"] = {{"enabled", c.combat.knockback.enabled}, {"distance", c.combat.knockback.distance},
+                               {"duration", c.combat.knockback.duration}};
     }
     return data;
 }
@@ -239,7 +239,7 @@ CharacterDesc Decode(const Json& data)
     c.footstepVolume = Number(data.at("footstepVolume"), 0.f, 1.f);
     c.footstepSound = AssetPath(data.at("footstepSound"), true);
     c.role = ReadEnum<CharacterRole>(data, "role", RoleNames);
-    c.hasCombat = data.contains("combat");
+    c.combat.enabled = data.contains("combat");
     data.at("enableGroundPose").get_to(c.enableGroundPose);
 
     if (data.contains("stateGraph"))
@@ -250,7 +250,7 @@ CharacterDesc Decode(const Json& data)
             throw std::runtime_error("Invalid state graph ID");
         }
     }
-    if (c.role == CharacterRole::Companion && !c.hasCombat)
+    if (c.role == CharacterRole::Companion && !c.combat.enabled)
     {
         throw std::runtime_error("Companion requires combat.");
     }
@@ -298,17 +298,17 @@ CharacterDesc Decode(const Json& data)
     source.at("toon").get_to(look.toon);
     look.contour = Number(source.at("contour"), .9f, 1.2f);
 
-    if (c.hasCombat)
+    if (c.combat.enabled)
     {
         const auto& combat = data.at("combat");
-        c.hp = Number(combat.at("hp"), 1, 500);
-        c.damage = Number(combat.at("damage"), 1, 100);
-        c.attack = ReadBox(combat.at("attack"));
-        combat.at("despawnOnDeath").get_to(c.despawnOnDeath);
+        c.combat.hp = Number(combat.at("hp"), 1, 500);
+        c.combat.damage = Number(combat.at("damage"), 1, 100);
+        c.combat.attack = ReadBox(combat.at("attack"));
+        combat.at("despawnOnDeath").get_to(c.combat.despawnOnDeath);
         const auto& kb = combat.at("knockback");
-        kb.at("enabled").get_to(c.knockback.enabled);
-        c.knockback.distance = Number(kb.at("distance"), 0.f, 20.f);
-        c.knockback.duration = Number(kb.at("duration"), 0.01f, 5.f);
+        kb.at("enabled").get_to(c.combat.knockback.enabled);
+        c.combat.knockback.distance = Number(kb.at("distance"), 0.f, 20.f);
+        c.combat.knockback.duration = Number(kb.at("duration"), 0.01f, 5.f);
         for (auto key : {"personality", "style", "disengage", "approachOnAttack", "maxApproach"})
         {
             if (combat.contains(key))
@@ -346,7 +346,7 @@ CharacterDesc Decode(const Json& data)
         // Designer で Player に Role を切り替える場合に備え、読み込み済みの有効なクリップで補う。
         const auto& m = c.motions;
         c.player.motions = {m.idle, m.flee, m.idle, m.flee, m.idle, m.idle, m.idle};
-        if (c.hasCombat)
+        if (c.combat.enabled)
         {
             c.player.motions = {m.idle, m.chase, m.idle, m.strafe, m.attack, m.hitReact, m.death};
         }

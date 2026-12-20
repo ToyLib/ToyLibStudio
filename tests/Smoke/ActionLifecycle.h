@@ -137,7 +137,7 @@ struct Caster final : rt::Behavior
 inline void CheckStates(toy::Application& app, CharacterDesc data,
                         const std::filesystem::path& gameRoot, const std::string& language)
 {
-    data.hp = 10;
+    data.combat.hp = 10;
     Counters counts;
     rt::CharacterRegistry registry;
     registry.gameRoot = gameRoot;

@@ -387,7 +387,7 @@ struct CharacterDesigner::Workspace
         if (newModel)
         {
             next.role = toy::kit::character::CharacterRole::NPC;
-            next.hasCombat = false;
+            next.combat.enabled = false;
             next.stateGraph = "Idle";
         }
         bool removedRoot = false;
@@ -834,11 +834,11 @@ struct CharacterDesigner::Workspace
                 }
                 if (role == CharacterRole::Enemy && !index.Id(c).empty())
                 {
-                    c.hasCombat = true;
+                    c.combat.enabled = true;
                 }
                 if (role == CharacterRole::Companion)
                 {
-                    c.hasCombat = true;
+                    c.combat.enabled = true;
                 }
                 clip = IdleClip();
                 skin->Animation()->Play(clip);
@@ -848,7 +848,7 @@ struct CharacterDesigner::Workspace
         BehaviorTip("役割に応じて使用可能な Action とプリセットが変わります。");
         const bool combatRequired = c.role == CharacterRole::Companion || c.role == CharacterRole::Enemy;
         ImGui::BeginDisabled(combatRequired);
-        ImGui::Checkbox("Combat stats", &c.hasCombat);
+        ImGui::Checkbox("Combat stats", &c.combat.enabled);
         ImGui::EndDisabled();
         BehaviorTip(combatRequired ? "Enemy と Companion は戦闘設定が必須です。" :
             "HP、攻撃力、攻撃判定を設定します。戦わない NPC はオフにします。");
@@ -873,9 +873,9 @@ struct CharacterDesigner::Workspace
             return;
         }
         ColliderEditor("Body", "体の当たり判定です。", c.body, defaults.body);
-        if (c.hasCombat)
+        if (c.combat.enabled)
         {
-            ColliderEditor("Attack", "攻撃が当たる範囲です。攻撃モーション中だけ有効になります。", c.attack, defaults.attack);
+            ColliderEditor("Attack", "攻撃が当たる範囲です。攻撃モーション中だけ有効になります。", c.combat.attack, defaults.combat.attack);
         }
     }
 
@@ -1046,7 +1046,7 @@ struct CharacterDesigner::Workspace
             {
                 parameters::Player(character);
             }
-            if (character.hasCombat)
+            if (character.combat.enabled)
             {
                 parameters::Stats(character);
             }
@@ -1060,7 +1060,7 @@ struct CharacterDesigner::Workspace
     bool CanShowAttack() const
     {
         using namespace toy::kit::character;
-        return character.hasCombat;
+        return character.combat.enabled;
     }
 
     void GuideControls()
@@ -1344,7 +1344,7 @@ struct CharacterDesigner::Workspace
             }
             const bool inactive = runtimeTest && !runtimeTest->Body().IsAttackColliderActive();
             const auto color = inactive ? IM_COL32(255, 112, 86, 100) : AttackColor;
-            guides.Box(ColliderBounds(meshBounds, c.scale, c.attack), color);
+            guides.Box(ColliderBounds(meshBounds, c.scale, c.combat.attack), color);
         }
     }
 

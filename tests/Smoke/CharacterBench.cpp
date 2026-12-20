@@ -151,7 +151,7 @@ struct Bench : toy::Application
 #endif
         CHECK(!IsDeveloperMode());
         auto hero = ReadCharacter(project / "Studio/Characters/Toby.json");
-        hero.hp = 1000000;
+        hero.combat.hp = 1000000;
         auto desc = MakePlayerCreateInfo(hero);
         desc.enablePlayerControl = desc.enableLockOnCombat = desc.useGravity = false;
         target = std::make_unique<Character>(this, desc);

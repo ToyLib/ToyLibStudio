@@ -119,7 +119,7 @@ public:
         {
             dirty = true;
         }
-        if (c.hasCombat)
+        if (c.combat.enabled)
         {
             ImGui::Checkbox("Show HP", &look.showHpOnNameBoard);
         }
@@ -185,9 +185,9 @@ public:
             dirty = false;
         }
         std::string text = c.name;
-        if (!text.empty() && c.hasCombat && look.showHpOnNameBoard)
+        if (!text.empty() && c.combat.enabled && look.showHpOnNameBoard)
         {
-            text += "  HP " + std::to_string(c.hp) + "/" + std::to_string(c.hp);
+            text += "  HP " + std::to_string(c.combat.hp) + "/" + std::to_string(c.combat.hp);
         }
         board->SetDistanceFade(look.useSceneNameBoard ? 0.f : look.nameMaxDistance, look.nameFadeDistance);
         board->SetText(text);

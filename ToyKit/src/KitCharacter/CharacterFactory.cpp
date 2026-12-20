@@ -58,16 +58,16 @@ CharacterCreateInfo MakeCharacterCreateInfo(const CharacterDesc& c)
 {
     CharacterCreateInfo body;
     ApplyBody(c, body);
-    body.maxHp = c.hp;
+    body.maxHp = c.combat.hp;
     body.showHpOnNameBoard = c.appearance.showHpOnNameBoard;
-    if (c.hasCombat)
+    if (c.combat.enabled)
     {
         body.enableAttackCollider = true;
-        body.attackColliderOffset = XYZ(c.attack.offset);
-        body.attackColliderScale = XYZ(c.attack.scale);
-        body.attackDamage = c.damage;
-        body.despawnOnDeath = c.despawnOnDeath;
-        body.knockback = c.knockback;
+        body.attackColliderOffset = XYZ(c.combat.attack.offset);
+        body.attackColliderScale = XYZ(c.combat.attack.scale);
+        body.attackDamage = c.combat.damage;
+        body.despawnOnDeath = c.combat.despawnOnDeath;
+        body.knockback = c.combat.knockback;
     }
     return body;
 }

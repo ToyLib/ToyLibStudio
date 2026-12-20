@@ -46,13 +46,13 @@ void CharacterFileFormat()
     using namespace toy::kit::character;
     CharacterDesc c;
     c.stateGraph = "Idle";
-    CHECK(c.hasCombat && c.appearance.showHpOnNameBoard && c.player.lockOn);
+    CHECK(c.combat.enabled && c.appearance.showHpOnNameBoard && c.player.lockOn);
     CHECK(c.appearance.fitToGroundPlane);
     c.appearance.fitToGroundPlane = false;
     c.id = "Guide";
     c.model = "Guide.gltf";
     c.role = CharacterRole::NPC;
-    c.hasCombat = false;
+    c.combat.enabled = false;
     c.appearance.toon = true;
     c.appearance.contour = 1.001f;
     CHECK(!nlohmann::json::parse(CharacterJson(c)).contains("markers"));
@@ -60,7 +60,7 @@ void CharacterFileFormat()
     const auto saved = nlohmann::json::parse(CharacterJson(c));
     CHECK(!saved.contains("combat"));
     const auto npc = ParseCharacter(saved.dump());
-    CHECK(!npc.hasCombat && npc.appearance.showHpOnNameBoard);
+    CHECK(!npc.combat.enabled && npc.appearance.showHpOnNameBoard);
     const auto body = MakeCharacterCreateInfo(npc);
     CHECK(!body.fitToGroundPlane);
     CHECK(body.toonRender && body.contourFactor == 1.001f);
@@ -128,7 +128,7 @@ void CharacterFileFormat()
     data["motions"].erase("wander");
     CHECK(rejected(data));
 
-    c.hasCombat = true;
+    c.combat.enabled = true;
     for (auto key : {"style", "personality", "disengage", "approachOnAttack", "maxApproach"})
     {
         auto data = nlohmann::json::parse(CharacterJson(c));

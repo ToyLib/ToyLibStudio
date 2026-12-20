@@ -17,7 +17,7 @@ std::unique_ptr<TypedAgent<Character>> CreateCompanion(const CharacterDesc& c, t
                                            const Vector3& pos, Prefab& leader,
                                            std::shared_ptr<runtime::CharacterDefinitions> definitions)
 {
-    if (!c.hasCombat)
+    if (!c.combat.enabled)
     {
         return nullptr;
     }

@@ -239,7 +239,7 @@ void CharacterRuntime::ConfigureCombat(const CharacterDesc& data, character::Ene
     context.traits["meleeReach"] = 0.f;
     body.PlayAnimation(data.motions.idle);
     auto attacker = std::make_shared<TargetHandle>();
-    body.OnDamaged().Connect([this, attacker, clips = data.motions, despawn = data.despawnOnDeath](const DamageEvent& e) {
+    body.OnDamaged().Connect([this, attacker, clips = data.motions, despawn = data.combat.despawnOnDeath](const DamageEvent& e) {
         body.SetAttackColliderActive(false);
         if (e.remainingHp == 0)
         {

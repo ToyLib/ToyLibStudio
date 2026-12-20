@@ -53,6 +53,17 @@ struct VisionDesc
     bool requireLOS { false };
 };
 
+// 戦闘設定の有効性と役割は独立。非戦闘プレイヤーも hp を使う。
+struct CombatDesc
+{
+    bool enabled { true };
+    int hp { 30 };
+    int damage { 10 };
+    character::Collider attack { {0, 0, 0.6f}, {0.6f, 1, 0.6f} };
+    bool despawnOnDeath { true };
+    toy::Knockback knockback;
+};
+
 //=============================================================================
 // CharacterDesc
 //  C++ と JSON で共有する作品のキャラクター定義。外見や当たり判定に加え、役割ごとの操作や行動設定を保持する。
@@ -66,17 +77,11 @@ struct CharacterDesc
     bool enableGroundPose { false };
     std::string id;
     std::string name;
-    // 戦闘の数値（HP、攻撃力、攻撃判定、戦闘の性格）を持つか。敵か NPC かの扱いは生成するコードが決める。
-    bool hasCombat { true };
     float scale    { 1 };
     float yaw      { 180 };
     character::Collider body;
-    character::Collider attack     { {0, 0, 0.6f}, {0.6f, 1, 0.6f} };
     VisionDesc vision;
-    int hp              { 30 };
-    bool despawnOnDeath { true };
-    toy::Knockback knockback;
-    int damage { 10 };
+    CombatDesc combat;
     std::string stateGraph;
     character::CharacterMotions motions;
     AppearanceDesc appearance;
@@ -86,7 +91,7 @@ struct CharacterDesc
     // 保存や検証の対象になるクリップを判定する。非戦闘 NPC でも徘徊と追跡の設定は残す。
     bool UsesMotion(const character::MotionBinding& binding) const
     {
-        return binding.AppliesTo(hasCombat) || (role == character::CharacterRole::NPC &&
+        return binding.AppliesTo(combat.enabled) || (role == character::CharacterRole::NPC &&
             (binding.member == &character::CharacterMotions::wander || binding.member == &character::CharacterMotions::chase));
     }
 };

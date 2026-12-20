@@ -41,7 +41,7 @@ Character* IScene::SpawnLayoutPlayer(const std::string& fallback, const PlayerSp
         return nullptr;
     }
     // カタログ走査後に定義が編集された場合も生成前に確認する。
-    if (desc.requiresCombat && !data->hasCombat)
+    if (desc.requiresCombat && !data->combat.enabled)
     {
         toy::LogError("Scene %s [%s]: Player requires combat", GetSceneID(), id.c_str());
         return nullptr;

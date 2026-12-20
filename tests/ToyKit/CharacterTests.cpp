@@ -116,6 +116,39 @@ void CharacterAppearanceAndVision()
     }
 }
 
+void CharacterCombatSettings()
+{
+    using namespace toy::kit::character;
+    CharacterDesc c;
+    c.id = "Hero";
+    c.model = "Hero.gltf";
+    c.role = CharacterRole::Player;
+    CHECK(c.combat.enabled && c.combat.hp == 30 && c.combat.damage == 10 && c.combat.despawnOnDeath);
+    c.combat.enabled = false;
+    const auto peaceful = nlohmann::json::parse(CharacterJson(c));
+    CHECK(!peaceful.contains("combat"));
+    const auto loaded = ParseCharacter(peaceful.dump());
+    CHECK(!loaded.combat.enabled);
+    const auto player = MakePlayerCreateInfo(loaded);
+    CHECK(player.maxHp == 30 && !player.enableAttackCollider);
+    c.combat.hp = 42;
+    CHECK(MakePlayerCreateInfo(c).maxHp == 42);
+    c.role = CharacterRole::NPC;
+    CHECK(MakeNPCCreateInfo(c).maxHp == 0);
+
+    c.role = CharacterRole::Player;
+    c.combat.enabled = true;
+    c.combat.damage = 17;
+    c.combat.attack.offset[2] = 1.5f;
+    const auto json = nlohmann::json::parse(CharacterJson(c));
+    CHECK(!json.at("combat").contains("enabled"));
+    for (const auto& body : {MakePlayerCreateInfo(c), MakePlayerCreateInfo(ParseCharacter(json.dump()))})
+    {
+        CHECK(body.maxHp == 42 && body.attackDamage == 17);
+        CHECK(body.enableAttackCollider && body.attackColliderOffset.z == 1.5f);
+    }
+}
+
 void CharacterFootsteps()
 {
     using namespace toy::kit::character;
@@ -130,7 +163,7 @@ void CharacterFootsteps()
         c.role = role;
         if (role == CharacterRole::Companion)
         {
-            c.hasCombat = true;
+            c.combat.enabled = true;
         }
         auto data = nlohmann::json::parse(CharacterJson(c));
         const auto loaded = ParseCharacter(data.dump());
@@ -198,7 +231,7 @@ void AttackKnockback()
     c.id = "Test";
     c.model = "Test.gltf";
     c.role = CharacterRole::Enemy;
-    c.knockback = {false, 3.0f, 0.3f};
+    c.combat.knockback = {false, 3.0f, 0.3f};
     auto data = nlohmann::json::parse(CharacterJson(c));
     const auto disabled = MakeCharacterCreateInfo(ParseCharacter(data.dump()));
     CHECK(!disabled.knockback.enabled);
@@ -236,7 +269,7 @@ void DespawnOnDeath()
     c.id = "Test";
     c.model = "Test.gltf";
     c.role = CharacterRole::Enemy;
-    c.despawnOnDeath = false;
+    c.combat.despawnOnDeath = false;
     auto data = nlohmann::json::parse(CharacterJson(c));
     const auto desc = MakeCharacterCreateInfo(ParseCharacter(data.dump()));
     CHECK(!desc.despawnOnDeath);
@@ -257,7 +290,7 @@ void DespawnOnDeath()
 
     data["combat"]["despawnOnDeath"] = true;
     Body removed(app);
-    removed.BeginDying(ParseCharacter(data.dump()).despawnOnDeath);
+    removed.BeginDying(ParseCharacter(data.dump()).combat.despawnOnDeath);
     app.GetActorManager()->Update(1.0f, false);
     app.GetActorManager()->Update(1.0f, false);
     CHECK(removed.IsDespawned() && removed.CanCollect());
@@ -270,6 +303,7 @@ void RunCharacterTests()
     MeleeApproach();
     CharacterGroundPose();
     CharacterAppearanceAndVision();
+    CharacterCombatSettings();
     CharacterFootsteps();
     HitStopTiming();
     KnockbackMotion();

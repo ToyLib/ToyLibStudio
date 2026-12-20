@@ -70,7 +70,7 @@ if (!c)
 | `c->body` | 体の当たり判定 |
 | `c->vision.fov`、`c->vision.distance`、`c->vision.nearDistance`、`c->vision.requireLOS` | 視野角、索敵距離、全方向検知、遮蔽判定 |
 | `c->motions` | 各動作で再生するクリップ |
-| `c->hp`、`c->damage`、`c->attack` | HP、攻撃力、攻撃判定 |
+| `c->combat.hp`、`c->combat.damage`、`c->combat.attack` | HP、攻撃力、攻撃判定 |
 | `c->stateGraph` | 状態グラフの参照先。C++ 側で行動を定義する個体では省略できる。
 
 ファイル名と ID の不一致やモデルの欠落、無効なクリップ番号などは `LoadCharacter` がログに残し、`std::nullopt` を返す。OniTaiji はその個体の生成を見送り、敵の場合は該当するスポーナーでの生成をシーン再読込まで停止する。
@@ -153,11 +153,15 @@ Studio をマウントした作品では [IScene](../../../ToyKit/src/KitScene/S
 
 ## 3. C++ でキャラクターの設定を変更する
 
+`CharacterDesc::combat` は `CombatDesc` で、既定では戦闘が有効です。`combat.enabled = false` にすると攻撃判定を生成しません。プレイヤーはその場合も `combat.hp` を使い、NPC は HP 0 で生成されます。
+
+JSON では `combat` オブジェクトの有無が有効・無効を表します。無効時は HP を含む戦闘設定を保存しないため、再読込すると HP は既定の 30 に戻ります。
+
 生成前に `CharacterDesc` をコピーし、個体ごとの値を変えられる。行動定義は参照先のグラフを使用する。
 
 ```cpp
 auto guard = *c;
-guard.hp = 120;
+guard.combat.hp = 120;
 return toy::kit::character::CreateEnemy(guard, app, pos, target);
 ```
 
