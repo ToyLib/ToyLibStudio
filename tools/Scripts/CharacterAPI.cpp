@@ -2,7 +2,7 @@
 #include <fstream>
 #include <iostream>
 
-int main(int argc, char** argv)
+int main(int argc, char** argv) try
 {
     if (argc != 4) return 2;
     const auto catalog = toy::kit::runtime::CharacterRegistry::Catalog(argv[1]);
@@ -19,4 +19,9 @@ int main(int argc, char** argv)
     };
     return write("CharacterAPI.json", catalog.Metadata(argv[1])) &&
            write("BehaviorAPI.lua", catalog.LuaAnnotations()) ? 0 : 1;
+}
+catch (const std::exception& error)
+{
+    std::cerr << "CharacterAPI: " << error.what() << '\n';
+    return 1;
 }

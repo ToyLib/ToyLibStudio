@@ -1,6 +1,6 @@
 # Lua Behavior の振り返りと次の開発計画
 
-**現在地は Phase 16.4 と、その後の Toby・Lua 配置の整理まで。** ここから先は提案。Phase 14.9 以前の節は当時の設計判断を残した記録で、現行の操作は[制作手順](designers/character.md)を参照する。
+**現在地は Phase 16.5。** [登録の手順](#phase-165ゲームのコンストラクタから-charactermodule-を登録する)を参照。Phase 17 以降は提案。Phase 14.9 以前の節は当時の設計判断を残した記録で、現行の操作は[制作手順](designers/character.md)を参照する。
 
 ## Phase 16.4 時点の振り返り
 
@@ -37,7 +37,7 @@ StarRelay で試した「ゲームが C++ で技を登録し、制作者が状�
 | 17.0 個体の確認 | 既存のゲーム内デバッグ UI から対象を一体選択。個体 ID、対象、現在 State、経過時間、直近の遷移理由、Behavior ID と実装種別を表示 | Toby の Field → Battle、Ninja の Follow → Battle を追える。死亡・再生成・シーン切替で古い個体を参照しない |
 | 17.1 行動の履歴 | 選択個体の遷移と Action の要求・受理・拒否・中断・完了を時系列に並べる。同じ要求の連続はまとめる | 攻撃中の競合、魔法の再使用待ち、被弾による中断を区別できる。理由を取得できない場合は推測せず未取得と示す |
 | 17.2 設定値の確認 | 判断時の設定値と観測値を並べ、編集先を示す | Ninja の追従開始・停止・合流・離脱距離と実距離、敵の攻撃距離と実際の間合いの違いを説明できる |
-| 17.3 C++・Lua の比較 | Toby の Field と Battle に同じ入力列を与え、実装を切り替えて要求順と結果を比較 | 同時押し、ロック解除、MP 不足、被弾、死亡で最初の差が分かる。MP・待ち時間・HUD 反映も照合する |
+| 17.3 C++・Lua の比較 | 既存の GameplaySmoke による Field・Battle の入力要求順の比較を、実際の技の発動と中断の比較に広げる | 同時押し、ロック解除、MP 不足、被弾、死亡で最初の差が分かる。MP・待ち時間・HUD 反映も照合する |
 | 18.0 ゲーム内での再試行 | 開発時に選択した一体だけ、保存済み Lua の再読込を試す。まず状態への再入場時に限定 | 構文エラーや依存不備で現行動作を失わず、修正後に再試行できる。進行中の技と Lua の self をどう扱うか仕様化する |
 
 **17.0 の実装境界**　[CharacterRuntime](../../ToyKit/include/KitCharacter/CharacterRuntime.h) の Machine() と Reason() を起点に、表示に必要な値だけをコピーする。17.1 では ActionController の Active()・History() を再利用し、開始前の拒否理由は Request の結果から補う。記録件数に上限を設け、非表示時は履歴収集を止める。F3 は性能専用のまま維持し、別ウィンドウを開くことを確認の前提にしない。
@@ -424,3 +424,26 @@ GL で F4 を開いた場合、別ウィンドウの構築・描画・提示を�
 **起動経路**　リンク済みゲームを識別するためのファクトリーと、キャラクター定義を分離する。ツールがゲームより先に定義を必要とした場合は、コンストラクタの登録だけを利用し、ウィンドウ初期化・ConfigureGame・シーン生成は行わない。ゲームの実体やシーンへの参照を登録情報に残さない。生成物は Studio/Generated の CharacterAPI.json と BehaviorAPI.lua を維持する。
 
 **寿命**　登録時には Action の生成方法と Behavior の必要 Action、遷移条件を定義する。個体生成時に必要な実行状態とサービスを結び付ける。TobyState の MP、待ち時間、火球などは個体ごとに持つ。HUD は読み取り専用とする。既存 ID、StateGraph、Lua の呼び出し方は変更しない。
+
+### 16.5.1〜16.5.3 の実装結果
+
+ゲーム側の登録箇所は [Application のコンストラクタ](../../Game/OniTaiji/src/GameApp.cpp) に集約した。シーン登録は従来どおり ConfigureGame が担当する。
+
+```cpp
+Application::Application() : GameApplication("OniTaiji", "Oni Taiji")
+{
+    Register<onitaiji::Toby>();
+}
+```
+
+1. [CharacterModule](../../ToyKit/include/KitCharacter/CharacterModule.h) を継承し、必要な関数だけをオーバーライドする。RegisterActions で Action を登録し、RegisterBehaviors で C++ の型と必要 Action を対応付け、RegisterConditions で遷移条件を登録する。ID は既存の JSON・Lua と同じ完全名を指定する。
+2. コンストラクタで Register を呼ぶ。複数のモジュールを追加でき、ゲーム再起動時に同じ型は重ねない。登録用オブジェクトは登録終了時に破棄される。コールバックにモジュールの this を保存しない。
+3. 個体ごとの値は [Toby の実装](../../Game/OniTaiji/src/Toby.cpp) のように ResidentActions で生成する。シーンは生成後に Toby::Magic から HUD 用の弱参照を受け取る。[StarRelay](../../Game/StarRelay/Scenes/Delivery.cpp) のようにシーンの機能が必要な場合は ConfigureRuntime でサービスを渡す。
+
+### Designer が登録を取得する経路
+
+- **リンク済み Studio**　GameFactories.h の生成時に Game の Entry.h から Application の型を取得する。ゲーム名ごとの表に保持するのは起動用の関数とモジュールの登録関数。Designer は [ForProject](../../ToyKit/src/KitCharacter/StateGraph.cpp) で個別の Registry を組み立てる。最初の参照時に未登録なら Application を一時構築するため、ゲーム固有のウィンドウ操作やシーン初期化はコンストラクタに書かない。
+- **API 生成ツール**　ランチャーを使わず、[同じ Entry.h から生成した入口](../../cmake/CharacterProject.cpp.in) をリンクする。Catalog から CharacterAPI.json と BehaviorAPI.lua を生成する。CMake の通常ビルドは出力先のコピーを更新する。ソース側を更新するときはリポジトリ直下から `build/CharacterAPI OniTaiji Game/OniTaiji/Studio/Generated --write` を実行する。ビルドディレクトリ名は環境に合わせる。
+- **未リンクの Designer**　生成済み一覧から候補と依存情報を復元する。ゲーム固有の C++ 実装が必要なプレビューでは未リンクの依存先を表示する。実際のサービスの挙動確認は Phase 17 で扱う。
+
+既存の二作品では新しいクラスの追加に伴う API 用のソース列挙が不要になった。新規ゲームを CharacterAPI の出力対象に加える場合は CMake 側の対象と生成先の設定が必要。

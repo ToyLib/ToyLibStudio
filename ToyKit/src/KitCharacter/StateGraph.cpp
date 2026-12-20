@@ -12,6 +12,7 @@ using Json = nlohmann::json;
 struct ProjectModules
 {
     void (*load)() = nullptr;
+    bool loading = false;
     std::vector<CharacterRegistry::Module> modules;
 };
 
@@ -25,9 +26,24 @@ bool InstallModules(const std::string& game, CharacterRegistry& registry)
 {
     const auto it = Projects().find(game);
     if (it == Projects().end()) return false;
-    const auto& project = it->second;
-    if (project.modules.empty() && project.load) project.load();
-    if (project.modules.empty()) throw std::logic_error("Missing character modules: " + game);
+    auto& project = it->second;
+    if (project.loading) throw std::logic_error("Recursive character registration: " + game);
+    if (project.modules.empty() && project.load)
+    {
+        // Designer がゲームより先に開く場合。失敗したコンストラクタの途中結果は残さない。
+        project.loading = true;
+        try { project.load(); }
+        catch (...)
+        {
+            project.modules.clear();
+            project.loading = false;
+            throw;
+        }
+        project.loading = false;
+        project.load = nullptr;
+    }
+    // モジュールのないゲームは標準機能と生成済み一覧だけで編集できる。
+    if (project.modules.empty()) return false;
     for (auto install : project.modules) install(registry);
     return true;
 }

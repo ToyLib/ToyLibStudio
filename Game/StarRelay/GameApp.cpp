@@ -3,11 +3,6 @@
 
 namespace game_entry::StarRelay {
 
-// Designer と API 生成ツールがゲーム開始前に登録処理を見つけるための入口。
-namespace {
-const bool linked = Application::LinkCharacters<Application>("StarRelay");
-}
-
 Application::Application() : GameApplication("StarRelay", DisplayName)
 {
     Register<Delivery>();

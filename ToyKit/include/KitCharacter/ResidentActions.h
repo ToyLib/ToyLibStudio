@@ -26,8 +26,9 @@ public:
 
     void Install(auto makeService)
     {
-        registry.binders.emplace_back([makeService, entries = factories](CharacterRegistry& bound, Application* app,
-                                                           Character& body, const character::CharacterData& data) -> CharacterRegistry::Resident {
+        registry.binders.emplace_back([makeService, entries = factories](
+            CharacterRegistry& bound, Application* app, Character& body,
+            const character::CharacterData& data) -> CharacterRegistry::Resident {
             std::shared_ptr<Service> service = makeService(app, body, data);
             if (!service) return {}; // Unbound actions are rejected if the character requests them.
             for (const auto& [id, factory] : entries)

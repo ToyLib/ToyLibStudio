@@ -2,6 +2,7 @@
 
 // Generated from Game/*/Entry.h, Sandbox/*/Entry.h and tools/Studio/*/Entry.h.
 #include "KitLauncher/Launcher.h"
+#include "KitCore/GameApplication.h"
 @includes@
 #include <algorithm>
 #include <array>
@@ -26,6 +27,7 @@ inline constexpr int VirtualHeight = toy::Application::DefaultVirtualHeight;
 @priority_defaults@
 namespace
 {
+@character_links@
 template <typename Game, int Width, int Height>
 std::unique_ptr<toy::Application> CreateGame()
 {

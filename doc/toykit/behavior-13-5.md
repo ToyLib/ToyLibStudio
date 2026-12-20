@@ -12,7 +12,7 @@
 
 ゲーム開発者は C++ で Action の説明と処理を一度登録する。制作者は C++ または Lua で、それをいつ、どの順番で要求するかを書く。Designer では State ごとに実装を選ぶ。Lua ファイルを追加するたびに C++ の橋渡しクラスを書いたりゲームを再ビルドしたりする必要をなくす。
 
-現状は [Registry::Standard](../../ToyKit/src/KitCharacter/CharacterRuntime.cpp) と [RegisterDelivery](../../Game/StarRelay/Scenes/Delivery.cpp) が Action を登録し、Lua 用には別途 WelcomeAPI を公開している。[RunScene](../../Game/StarRelay/Scenes/RunScene.cpp) と Designer で Magnet の登録が重複する。まずこの二重管理を解消する。
+13.5 着手時は [Registry::Standard](../../ToyKit/src/KitCharacter/CharacterRuntime.cpp) と 旧 RegisterDelivery（[現行の Delivery](../../Game/StarRelay/Scenes/Delivery.cpp)） が Action を登録し、Lua 用には別途 WelcomeAPI を公開している。[RunScene](../../Game/StarRelay/Scenes/RunScene.cpp) と Designer で Magnet の登録が重複する。まずこの二重管理を解消する。
 
 ## 名前と責務
 

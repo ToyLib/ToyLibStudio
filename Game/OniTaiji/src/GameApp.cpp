@@ -9,11 +9,6 @@
 
 namespace game_entry::OniTaiji {
 
-// Designer と API 生成ツールがゲーム開始前に登録処理を見つけるための入口。
-namespace {
-const bool linked = Application::LinkCharacters<Application>("OniTaiji");
-}
-
 // すべてのシーンで共有する Toby の定義を登録する。
 Application::Application() : GameApplication("OniTaiji", "Oni Taiji")
 {

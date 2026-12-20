@@ -769,7 +769,9 @@ foreach(game IN ITEMS StarRelay OniTaiji)
         continue()
     endif()
     file(GLOB_RECURSE project_sources CONFIGURE_DEPENDS "${game_dir}/${game}/*.cpp")
-    add_library(${game}Project OBJECT EXCLUDE_FROM_ALL ${project_sources})
+    configure_file(cmake/CharacterProject.cpp.in "${GAME_GENERATED_DIR}/${game}Characters.cpp" @ONLY)
+    add_library(${game}Project OBJECT EXCLUDE_FROM_ALL ${project_sources}
+        "${GAME_GENERATED_DIR}/${game}Characters.cpp")
     target_include_directories(${game}Project PRIVATE "${game_dir}/${game}" "${game_dir}")
     target_link_libraries(${game}Project PRIVATE ToyKit)
     use_toylib_pch(${game}Project)
@@ -994,9 +996,10 @@ add_custom_command(
 
 if(NOT CMAKE_CROSSCOMPILING AND TARGET StudioDocuments)
     add_executable(CharacterAPI tools/Scripts/CharacterAPI.cpp)
-    target_link_libraries(CharacterAPI PRIVATE ToyKit StarRelayProject)
+    target_link_libraries(CharacterAPI PRIVATE ToyKit)
+    target_sources(CharacterAPI PRIVATE $<TARGET_OBJECTS:StarRelayProject>)
     if(NOT TOY_STAR_RELAY_ONLY)
-        target_link_libraries(CharacterAPI PRIVATE OniTaijiProject)
+        target_sources(CharacterAPI PRIVATE $<TARGET_OBJECTS:OniTaijiProject>)
         set(oni_api "Game/OniTaiji/Studio/Generated")
         add_custom_target(GenerateOniTaijiAPI ALL
             COMMAND CharacterAPI OniTaiji "$<TARGET_FILE_DIR:${GAME_TARGET}>/${oni_api}" --write

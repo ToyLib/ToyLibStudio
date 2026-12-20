@@ -51,6 +51,7 @@ function(generate_game_factories entries tool_dir output)
     set(includes "")
     set(factories "")
     set(priority_defaults "")
+    set(character_links "")
     foreach(path IN LISTS entries)
         get_filename_component(folder "${path}" DIRECTORY)
         get_filename_component(id "${folder}" NAME)
@@ -69,6 +70,10 @@ function(generate_game_factories entries tool_dir output)
         endif()
         string(APPEND includes "#include \"${entry}\"\n")
         string(APPEND priority_defaults "namespace game_entry::${id} { using namespace toy::launcher_defaults; }\n")
+        if(group STREQUAL "Game")
+            string(APPEND character_links
+                "const bool link_${id} = toy::kit::GameApplication::LinkCharacters<game_entry::${id}::Application>(\"${id}\");\n")
+        endif()
         string(APPEND factories
             "        {\"${id}\", game_entry::${id}::DisplayName,\n"
             "         CreateGame<game_entry::${id}::Application, game_entry::${id}::VirtualWidth, game_entry::${id}::VirtualHeight>, game_entry::${id}::ListPriority, ${is_tool}, game_entry::${id}::SeparatorBefore,\n"

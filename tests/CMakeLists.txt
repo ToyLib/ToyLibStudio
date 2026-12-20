@@ -27,7 +27,7 @@ target_link_libraries(ToyKitTests PRIVATE ToyKitImGui ToyGen)
 add_regression_tests(Studio StudioDocuments AssetBrowser StudioConfig CharacterDesigner Scenario Environment)
 target_link_libraries(StudioTests PRIVATE ToyKit ToyKitImGui)
 add_regression_tests(Game ToyKit OniTaiji StarRelay StarRelayRaw)
-target_link_libraries(GameTests PRIVATE StarRelayProject OniTaijiProject)
+target_sources(GameTests PRIVATE $<TARGET_OBJECTS:StarRelayProject> $<TARGET_OBJECTS:OniTaijiProject>)
 
 add_executable(StarRelayRawSmoke EXCLUDE_FROM_ALL Smoke/StarRelayRawSmoke.cpp
     ../Game/StarRelayRaw/GameApp.cpp)

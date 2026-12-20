@@ -41,6 +41,19 @@ int main()
     try { CharacterModule::Install<Skills>(probe); CHECK(false); }
     catch (const std::invalid_argument&) {}
 
+    // 登録途中で失敗した場合に不完全な一覧を公開せず、次回は最初からやり直す。
+    static int attempts = 0;
+    CharacterRegistry::Link("Retry", [] {
+        CharacterRegistry::AddModule("Retry", &CharacterModule::Install<Skills>);
+        if (!attempts++) throw std::runtime_error("interrupted");
+        CharacterRegistry::AddModule("Retry", &CharacterModule::Install<Rules>);
+    });
+    bool interrupted = false;
+    try { CharacterRegistry::Catalog("Retry"); }
+    catch (const std::runtime_error&) { interrupted = true; }
+    CHECK(interrupted && CharacterRegistry::Catalog("Retry").conditions.contains("Probe.Ready"));
+    CHECK(attempts == 2);
+
     AbilityResource magic{toy::kit::ResourcePool(25), {}};
     CHECK(!magic.TryUse(10, 2, [] { return false; }));
     CHECK(magic.pool.Value() == 25 && magic.cooldown.IsReady());

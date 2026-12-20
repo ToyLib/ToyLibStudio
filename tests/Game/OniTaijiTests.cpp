@@ -1,4 +1,5 @@
 #include "TestSupport.h"
+#include "../../Game/OniTaiji/Entry.h"
 #include "../../Game/OniTaiji/src/TobyBehavior.h"
 
 namespace tests {
@@ -9,6 +10,14 @@ void RunOniTaijiTests()
     const auto registry = toy::kit::runtime::CharacterRegistry::ForProject(game, player);
     const auto graph = toy::kit::runtime::ReadDefinition(game / "Studio/StateGraphs/Toby.json");
     registry.Validate(player, graph);
+    // Designer が先に取得した登録内容と、ゲーム起動後の登録内容が一致する。
+    CHECK(!registry.offline && registry.actions.contains("OniTaiji.Toby.Slash"));
+    CHECK(!registry.actions.contains("StarRelay.Magnet"));
+    const auto before = registry.Metadata("OniTaiji");
+    {
+        game_entry::OniTaiji::Application gameApp;
+    }
+    CHECK(toy::kit::runtime::CharacterRegistry::ForProject(game, player).Metadata("OniTaiji") == before);
 
     // Designer で保存した割り当てにかかわらず、各 ID から C++ 版と Lua 版を生成できる。
     for (const std::string state : {"Field", "Battle"})
