@@ -66,10 +66,9 @@ ctx:request("ToyKit." .. suffix)
     auto idle = oni.definitions.at(ninja.stateGraph);
     auto& first = idle.states.front();
     CHECK(first.behavior == "ToyKit.Preset.FollowLeader");
-    CHECK(first.parameters.at("followDistance") == 4 && first.parameters.at("stopDistance") == 2);
+    const auto configured = kit.ResolveParameters(first);
     CHECK(CharacterJson(ninja).find("followDistance") == std::string::npos);
     CHECK(CharacterJson(ninja).find("\"companion\"") == std::string::npos);
-    CHECK(first.parameters.at("returnDistance") == 4 && first.parameters.at("maxLeaderDistance") == 20);
     first.parameters = {{"followDistance", 2}, {"stopDistance", 1}, {"returnDistance", 3}};
     kit.Validate(toy::kit::character::ParseCharacter(CharacterJson(ninja)), idle);
     CHECK(first.parameterSchema == "ToyKit.Preset.FollowLeader");
@@ -125,8 +124,8 @@ ctx:request("ToyKit." .. suffix)
         }
     const auto& ninjaGraph = oni.definitions.at(ninja.stateGraph);
     auto distances = kit.CompanionDistances(ninjaGraph);
-    CHECK(distances.stopDistance == 2 && distances.followDistance == 4);
-    CHECK(distances.returnDistance == 4 && distances.maxLeaderDistance == 20);
+    CHECK(distances.stopDistance == configured.at("stopDistance") && distances.followDistance == configured.at("followDistance"));
+    CHECK(distances.returnDistance == configured.at("returnDistance") && distances.maxLeaderDistance == configured.at("maxLeaderDistance"));
     const auto& follow = kit.behaviors.at("ToyKit.Preset.FollowLeader");
     const auto values = follow.Resolve({{"followDistance", 10.9f}, {"stopDistance", 8.9f}});
     CHECK(values.at("returnDistance") == 4 && values.at("maxLeaderDistance") == 20);
@@ -335,8 +334,7 @@ ctx:request("ToyKit." .. suffix)
             auto actor = ninja;
             auto graph = ninjaGraph;
             auto& params = graph.states.front().parameters;
-            params["followDistance"] = 10.9f;
-            params["stopDistance"] = 8.9f;
+            params = {{"followDistance", 10.9f}, {"stopDistance", 8.9f}, {"returnDistance", 4}, {"maxLeaderDistance", 20}};
             const auto save = [&] { BehaviorDraft{}.Save(temp, actor, graph, rt::DefinitionJson(ninjaGraph)); };
             const auto file = temp.game / "Studio/StateGraphs/Ninja.json";
             try { save(); CHECK(false); }

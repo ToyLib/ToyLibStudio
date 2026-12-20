@@ -167,8 +167,7 @@ void StateParameterPanel()
     auto actor = index.characters.at("Ninja");
     auto graph = index.definitions.at("Ninja");
     auto& follow = graph.states.front();
-    follow.parameters["followDistance"] = 10.9f;
-    follow.parameters["stopDistance"] = 8.9f;
+    follow.parameters = {{"followDistance", 10.9f}, {"stopDistance", 8.9f}, {"returnDistance", 4}, {"maxLeaderDistance", 20}};
     const auto draw = [&] {
         BehaviorDesigner designer;
         designer.Open(graph);

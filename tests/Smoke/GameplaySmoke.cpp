@@ -314,8 +314,7 @@ void CheckFighters(toy::Application& app)
     {
         Project game{"Game/OniTaiji"};
         auto graph = rt::ReadDefinition(game.game / "Studio/StateGraphs/Ninja.json");
-        graph.states.front().parameters["returnDistance"] = 8;
-        graph.states.front().parameters["maxLeaderDistance"] = 12;
+        graph.states.front().parameters = {{"followDistance", 4}, {"stopDistance", 2}, {"returnDistance", 8}, {"maxLeaderDistance", 12}};
         RuntimePreview test(app, game, ally, graph, player, Vector3(0, 0, 1));
         const auto& states = test.Machine();
         CHECK(states.Current() == "Follow");
