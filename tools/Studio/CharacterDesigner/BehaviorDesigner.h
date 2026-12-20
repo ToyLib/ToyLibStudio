@@ -254,9 +254,6 @@ class BehaviorDesigner
                 ImGui::TreePop();
             }
         }
-        if (spec.parameterSchema == "ToyKit.Preset.FollowLeader")
-            ImGui::TextWrapped("Character / Companion    合流 %.1f m    離脱 %.1f m",
-                               actor.companion.returnDistance, actor.companion.maxLeaderDistance);
         if (spec.parameterSchema == "ToyKit.Preset.Patrol" || row.behavior == "ToyKit.Patrol")
             ImGui::TextWrapped("Preview では仮の2地点を使用します。実際の経路は Layout で設定します。");
         if (kind == Kind::Lua)

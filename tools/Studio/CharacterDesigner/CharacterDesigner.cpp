@@ -695,17 +695,7 @@ struct CharacterDesigner::Workspace
             if (character.hasCombat) parameters::Stats(character);
             const bool ally = character.role == toy::kit::character::CharacterRole::Companion;
             const auto registry = rt::CharacterRegistry::ForProject(project.game, character);
-            if (ally)
-            {
-                const auto graph = index.definitions.find(character.stateGraph);
-                const bool stateFollow = graph != index.definitions.end() &&
-                    std::ranges::any_of(graph->second.states, [&](const auto& row) {
-                        auto spec = registry.behaviors.find(row.behavior);
-                        return spec != registry.behaviors.end() &&
-                               spec->second.parameterSchema == "ToyKit.Preset.FollowLeader";
-                    });
-                parameters::Companion(character, stateFollow);
-            }
+            if (ally) ImGui::TextWrapped("追従・合流・離脱距離は Behavior Designer の FollowLeader で設定します。");
             if (ally || character.role == toy::kit::character::CharacterRole::Enemy)
             {
                 if (ImGui::CollapsingHeader("Targeting")) parameters::Targeting(character.behavior);

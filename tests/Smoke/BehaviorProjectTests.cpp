@@ -68,10 +68,10 @@ ctx:request("ToyKit." .. suffix)
     CHECK(first.behavior == "ToyKit.Preset.FollowLeader");
     CHECK(first.parameters.at("followDistance") == 4 && first.parameters.at("stopDistance") == 2);
     CHECK(CharacterJson(ninja).find("followDistance") == std::string::npos);
-    auto nearby = ninja;
-    nearby.companion.returnDistance = 3;
-    first.parameters = {{"followDistance", 2}, {"stopDistance", 1}};
-    kit.Validate(toy::kit::character::ParseCharacter(CharacterJson(nearby)), idle);
+    CHECK(CharacterJson(ninja).find("\"companion\"") == std::string::npos);
+    CHECK(first.parameters.at("returnDistance") == 4 && first.parameters.at("maxLeaderDistance") == 20);
+    first.parameters = {{"followDistance", 2}, {"stopDistance", 1}, {"returnDistance", 3}};
+    kit.Validate(toy::kit::character::ParseCharacter(CharacterJson(ninja)), idle);
     first.parameters.clear();
     first.behavior = "ToyKit.Preset.Idle";
     CHECK(kit.behaviors.at(first.behavior).preset);
@@ -114,12 +114,13 @@ ctx:request("ToyKit." .. suffix)
             std::ofstream(file) << rt::DefinitionJson(graph);
             CHECK(rt::DefinitionJson(rt::ReadDefinition(file)) == rt::DefinitionJson(graph));
         }
-    auto distances = ninja.companion;
+    const auto& ninjaGraph = oni.definitions.at(ninja.stateGraph);
+    auto distances = kit.CompanionDistances(ninjaGraph);
     CHECK(distances.IsValid() && distances.stopDistance == 2 && distances.followDistance == 4);
     CHECK(distances.returnDistance == 4 && distances.maxLeaderDistance == 20);
     distances.stopDistance = distances.followDistance;
     CHECK(!distances.IsValid());
-    distances = ninja.companion;
+    distances = kit.CompanionDistances(ninjaGraph);
     distances.returnDistance = distances.maxLeaderDistance;
     CHECK(!distances.IsValid());
     const auto& rules = oni.definitions.at(ninja.stateGraph).transitions;
@@ -318,6 +319,28 @@ ctx:request("ToyKit." .. suffix)
         for (const auto* folder : {"Studio/Characters", "Studio/StateGraphs", "Studio/LuaBehaviors",
                                    "Studio/Generated", "Assets/Scripts"})
             fs::copy(fs::path("Game/OniTaiji") / folder, temp.game / folder, fs::copy_options::recursive);
+        {
+            auto actor = ninja;
+            auto graph = ninjaGraph;
+            auto& params = graph.states.front().parameters;
+            params["followDistance"] = 10.9f;
+            params["stopDistance"] = 8.9f;
+            const auto save = [&] { BehaviorDraft{}.Save(temp, actor, graph, rt::DefinitionJson(ninjaGraph)); };
+            const auto file = temp.game / "Studio/StateGraphs/Ninja.json";
+            try { save(); CHECK(false); }
+            catch (const std::invalid_argument& e) { CHECK(std::string(e.what()).find("合流") != std::string::npos); }
+            CHECK(rt::DefinitionJson(rt::ReadDefinition(file)) == rt::DefinitionJson(ninjaGraph));
+            params["returnDistance"] = 12;
+            params["maxLeaderDistance"] = 12;
+            try { kit.Validate(actor, graph); CHECK(false); } catch (const std::invalid_argument&) {}
+            params["maxLeaderDistance"] = 18;
+            save();
+            CHECK(rt::DefinitionJson(rt::ReadDefinition(file)) == rt::DefinitionJson(graph));
+            graph.states.push_back(graph.states.front());
+            graph.states.back().id = "FollowAgain";
+            graph.states.back().parameters["returnDistance"] = 13;
+            try { kit.Validate(actor, graph); CHECK(false); } catch (const std::invalid_argument&) {}
+        }
         BehaviorIndex check;
         check.Refresh(temp);
         auto orc = check.characters.at("Orc");

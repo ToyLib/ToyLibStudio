@@ -72,10 +72,6 @@
     },
     "style": "Aggressive"
   },
-  "companion": {
-    "maxLeaderDistance": 20.0,
-    "returnDistance": 4.0
-  },
   "enableGroundPose": false,
   "flee": {
     "fleeDurationMax": 2.5,

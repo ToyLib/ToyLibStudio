@@ -118,13 +118,6 @@ std::string CharacterCpp(const CharacterData& c, bool includeDefaults)
                    preset.*p.member);
     }
 
-    if (c.role == CharacterRole::Companion)
-    {
-        assign("companion.followDistance", c.companion.followDistance, defaults.companion.followDistance);
-        assign("companion.stopDistance", c.companion.stopDistance, defaults.companion.stopDistance);
-        assign("companion.maxLeaderDistance", c.companion.maxLeaderDistance, defaults.companion.maxLeaderDistance);
-        assign("companion.returnDistance", c.companion.returnDistance, defaults.companion.returnDistance);
-    }
     if (c.role == CharacterRole::Companion || c.role == CharacterRole::Enemy)
     {
         const auto& t = c.behavior.targeting;

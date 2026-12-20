@@ -141,19 +141,6 @@ Json Encode(const CharacterData& c)
                             {"lostGraceSec", c.player.lostGraceSec}};
     }
     const auto& b = c.behavior;
-    if (c.role == CharacterRole::Companion)
-    {
-        const auto& f = c.companion;
-        auto& settings = data["companion"];
-        settings = {{"maxLeaderDistance", f.maxLeaderDistance}, {"returnDistance", f.returnDistance}};
-        // v12 FollowLeader reads its thresholds from the state. Preserve custom legacy trait values.
-        if (f.followDistance != CompanionDesc{}.followDistance ||
-            f.stopDistance != CompanionDesc{}.stopDistance)
-        {
-            settings["followDistance"] = f.followDistance;
-            settings["stopDistance"] = f.stopDistance;
-        }
-    }
     if (c.role == CharacterRole::Companion || c.role == CharacterRole::Enemy)
     {
         data["targeting"] = {{"policy", TargetPolicyNames[static_cast<int>(b.targeting.policy)]},
@@ -273,26 +260,8 @@ CharacterData Decode(const Json& data)
     auto& b = c.behavior;
     c.stateGraph = data.at("stateGraph").get<std::string>();
     if (!ValidId(c.stateGraph)) throw std::runtime_error("Invalid state graph ID");
-    if (c.role == CharacterRole::Companion)
-    {
-        if (!c.hasCombat)
-        {
-            throw std::runtime_error("Companion requires combat.");
-        }
-        const auto& f = data.at("companion");
-        const bool hasFollow = f.contains("followDistance") || f.contains("stopDistance");
-        if (hasFollow)
-        {
-            c.companion.followDistance = Number(f.at("followDistance"), 0.f, 100.f);
-            c.companion.stopDistance = Number(f.at("stopDistance"), 0.f, 100.f);
-        }
-        c.companion.maxLeaderDistance = Number(f.at("maxLeaderDistance"), 0.f, 100.f);
-        c.companion.returnDistance = Number(f.at("returnDistance"), 0.f, 100.f);
-        if (hasFollow ? !c.companion.IsValid() : !c.companion.ValidRegroup())
-        {
-            throw std::runtime_error("Invalid companion distances.");
-        }
-    }
+    if (c.role == CharacterRole::Companion && !c.hasCombat)
+        throw std::runtime_error("Companion requires combat.");
     if (c.role == CharacterRole::Companion || c.role == CharacterRole::Enemy)
     {
         const auto& t = data.at("targeting");

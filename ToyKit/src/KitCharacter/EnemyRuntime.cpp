@@ -34,7 +34,7 @@ void CharacterRegistry::CombatActions(const character::CharacterData& data)
     if (data.role == character::CharacterRole::Companion)
     {
         RegisterAction({"ToyKit.FollowLeader", "リーダーの停止距離まで走る",
-            [clips, style, stop = data.companion.stopDistance](Character& body, const ActionRequest& r) {
+            [clips, style, stop = character::CompanionDesc{}.stopDistance](Character& body, const ActionRequest& r) {
                 if (!Valid(r.leader) || r.dt <= 0) return false;
                 const auto& goal = r.leader->GetPosition();
                 FaceTowardPointXZ(body, goal);
@@ -116,7 +116,7 @@ void CharacterRegistry::CombatActions(const character::CharacterData& data)
 }
 
 void CharacterRuntime::ConfigureCombat(const character::CharacterData& data, character::EnemyTargeting targeting,
-                                      Prefab* player)
+                                      Prefab* player, character::CompanionDesc distances)
 {
     const auto& ai = data.behavior;
     for (const auto& p : character::CombatParameters)
@@ -154,11 +154,11 @@ void CharacterRuntime::ConfigureCombat(const character::CharacterData& data, cha
     {
         context.leader = fallback;
         context.traits["leaderDistance"] = -1.f;
-        context.traits["companion.followDistance"] = data.companion.followDistance;
-        context.traits["companion.stopDistance"] = data.companion.stopDistance;
+        context.traits["companion.followDistance"] = distances.followDistance;
+        context.traits["companion.stopDistance"] = distances.stopDistance;
     }
     if (ally || targeting == character::EnemyTargeting::PlayerTeam) context.target = {};
-    sense = [this, ally, distances = data.companion, returning = false, targeting, fallback, attacker, cooldown = 0.f, policy = ai.targeting,
+    sense = [this, ally, distances, returning = false, targeting, fallback, attacker, cooldown = 0.f, policy = ai.targeting,
              range = ai.disengageDistance, style = ai.personality](float dt) mutable {
         if (ally)
         {

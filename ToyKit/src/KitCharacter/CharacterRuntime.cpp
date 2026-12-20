@@ -175,7 +175,6 @@ CharacterRuntime::CharacterRuntime(Application* app, const character::CharacterD
         context.traits[std::string("flee.") + p.key] = data.behavior.flee.*p.member;
     context.traits["hasPatrol"] = registry.services.contains("Patrol") ? 1.f : 0.f;
     context.home = placement.position;
-    if (data.role == character::CharacterRole::Enemy || data.role == character::CharacterRole::Companion) ConfigureCombat(data, targeting, target);
     body.SetPosition(placement.position);
     body.SetRotation(placement.rotation);
     if (placement.scale) body.SetScale(*placement.scale);
@@ -198,6 +197,9 @@ CharacterRuntime::CharacterRuntime(Application* app, const character::CharacterD
         registry.Validate(data, definition);
         if (auto reason = registry.UnlinkedDependency(definition); !reason.empty())
             throw std::invalid_argument(reason);
+        if (data.role == character::CharacterRole::Enemy || data.role == character::CharacterRole::Companion)
+            ConfigureCombat(data, targeting, target, data.role == character::CharacterRole::Companion
+                ? registry.CompanionDistances(definition) : character::CompanionDesc{});
         if (registry.bind) resident = registry.bind(registry, app, body, data);
         for (const auto& [id, users] : registry.CollectActionUsers(definition))
         {

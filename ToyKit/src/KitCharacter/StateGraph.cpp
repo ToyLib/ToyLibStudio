@@ -282,11 +282,42 @@ std::string CharacterRegistry::UnlinkedDependency(const StateGraph& d) const
     return {};
 }
 
+// Sensing runs during Battle too. All FollowLeader states share the regroup thresholds.
+character::CompanionDesc CharacterRegistry::CompanionDistances(const StateGraph& graph) const
+{
+    std::optional<character::CompanionDesc> resolved;
+    for (const auto& row : graph.states)
+    {
+        const auto& spec = behaviors.at(row.behavior);
+        if (spec.parameterSchema != "ToyKit.Preset.FollowLeader") continue;
+        const auto value = [&](const char* key) {
+            if (auto it = row.parameters.find(key); it != row.parameters.end()) return it->second;
+            if (auto it = spec.defaults.find(key); it != spec.defaults.end()) return it->second;
+            throw std::invalid_argument(row.id + ": missing FollowLeader parameter " + key);
+        };
+        character::CompanionDesc f;
+        f.followDistance = value("followDistance");
+        f.stopDistance = value("stopDistance");
+        f.returnDistance = value("returnDistance");
+        f.maxLeaderDistance = value("maxLeaderDistance");
+        if (f.stopDistance >= f.followDistance)
+            throw std::invalid_argument(row.id + "：停止距離を追従開始距離より小さくしてください。");
+        if (f.followDistance > f.returnDistance)
+            throw std::invalid_argument(row.id + "：合流距離を追従開始距離以上にしてください。");
+        if (!f.IsValid())
+            throw std::invalid_argument(row.id + "：離脱距離を合流距離より大きく、100 m 以下にしてください。");
+        if (resolved && (resolved->returnDistance != f.returnDistance || resolved->maxLeaderDistance != f.maxLeaderDistance))
+            throw std::invalid_argument(row.id + "：すべての追従ステートで合流・離脱距離を揃えてください。");
+        if (!resolved || row.id == graph.initial) resolved = f;
+    }
+    return resolved.value_or(character::CompanionDesc{});
+}
+
 void CharacterRegistry::Validate(const character::CharacterData& data, const StateGraph& d) const
 {
     Structure(d);
-    if (data.role == character::CharacterRole::Companion && (!data.hasCombat || !data.companion.ValidRegroup()))
-        throw std::invalid_argument("Companion requires combat and valid follow distances");
+    if (data.role == character::CharacterRole::Companion && !data.hasCombat)
+        throw std::invalid_argument("Companion requires combat");
     if (data.role == character::CharacterRole::Enemy && !data.hasCombat)
         throw std::invalid_argument("Enemy requires combat settings");
     if (d.id != data.stateGraph) throw std::invalid_argument("Expected behavior " + data.stateGraph);
@@ -301,14 +332,8 @@ void CharacterRegistry::Validate(const character::CharacterData& data, const Sta
         const auto value = [&](const char* key) {
             return row.parameters.contains(key) ? row.parameters.at(key) : spec.defaults.at(key);
         };
-        if (spec.parameterSchema == "ToyKit.Preset.FollowLeader")
-        {
-            auto distances = data.companion;
-            distances.followDistance = value("followDistance");
-            distances.stopDistance = value("stopDistance");
-            if (data.role != character::CharacterRole::Companion || !distances.IsValid())
-                throw std::invalid_argument(row.id + ": Companion requires Stop < Follow <= Return < Max");
-        }
+        if (spec.parameterSchema == "ToyKit.Preset.FollowLeader" && data.role != character::CharacterRole::Companion)
+            throw std::invalid_argument(row.id + "：FollowLeader は Companion 専用です。");
         if (spec.parameterSchema == "ToyKit.Preset.Wander" &&
             (value("waitMin") > value("waitMax") || value("walkMin") > value("walkMax")))
             throw std::invalid_argument(row.id + ": Wander requires min <= max");
@@ -328,6 +353,7 @@ void CharacterRegistry::Validate(const character::CharacterData& data, const Sta
                 throw std::invalid_argument(row.id + ": invalid parameter " + key);
         }
     }
+    if (data.role == character::CharacterRole::Companion) CompanionDistances(d);
     for (const auto& r : d.transitions)
         if (!conditions.contains(r.condition)) throw std::invalid_argument(r.from + ": unknown condition " + r.condition);
 }

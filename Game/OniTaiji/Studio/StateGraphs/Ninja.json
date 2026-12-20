@@ -9,6 +9,8 @@
       "implementation": "Lua",
       "parameters": {
         "followDistance": 4.0,
+        "maxLeaderDistance": 20.0,
+        "returnDistance": 4.0,
         "stopDistance": 2.0
       }
     },

@@ -313,8 +313,10 @@ void CheckFighters(toy::Application& app)
     app.GetActorManager()->Finalize();
     {
         Project game{"Game/OniTaiji"};
-        RuntimePreview test(app, game, ally, rt::ReadDefinition(game.game / "Studio/StateGraphs/Ninja.json"),
-                            player, Vector3(0, 0, 1));
+        auto graph = rt::ReadDefinition(game.game / "Studio/StateGraphs/Ninja.json");
+        graph.states.front().parameters["returnDistance"] = 8;
+        graph.states.front().parameters["maxLeaderDistance"] = 12;
+        RuntimePreview test(app, game, ally, graph, player, Vector3(0, 0, 1));
         const auto& states = test.Machine();
         CHECK(states.Current() == "Follow");
         test.PlaceEnemy();
@@ -322,7 +324,7 @@ void CheckFighters(toy::Application& app)
         test.Update(dt);
         test.Update(dt);
         CHECK(states.Current() == "Battle" && states.Depth() == 1);
-        test.MoveTarget(Vector3(30, 0, 0));
+        test.MoveTarget(Vector3(15, 0, 0));
         test.Update(dt);
         test.Update(dt);
         CHECK(states.Current() == "Follow");
@@ -334,7 +336,7 @@ void CheckFighters(toy::Application& app)
         sense();
         test.Update(dt);
         CHECK(states.Current() == "Follow"); // Still outside the regroup radius.
-        test.MoveTarget(Vector3(0, 0, 1));
+        test.MoveTarget(Vector3(0, 0, 6));
         test.PlaceEnemy();
         sense();
         test.Update(dt);
