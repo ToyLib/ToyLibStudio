@@ -4,6 +4,7 @@
 #include "Engine/Core/Application.h"
 #include "Audio/AudioSystem.h"
 #include "Asset/AssetManager.h"
+#include <limits>
 
 namespace toy::kit::gear {
 
@@ -92,7 +93,7 @@ void AudioPanel::DrawBGM(Application& app)
     {
         audioSystem.SetLayerVolume(MusicLayer::Preview, bgm.volume);
     }
-    ImGui::DragFloat("Fade In (sec)", &bgm.fadeInSec, .1f, 0, 60, "%.1f", ImGuiSliderFlags_AlwaysClamp);
+    ImGui::DragFloat("Fade In (sec)", &bgm.fadeInSec, .1f, 0, std::numeric_limits<float>::max(), "%.1f", ImGuiSliderFlags_AlwaysClamp);
     ImGui::SetItemTooltip("曲の再生開始から設定音量に達するまでの秒数です。");
     ImGui::BeginDisabled(bgm.file.empty());
     if (ImGui::Button("Preview##bgm"))

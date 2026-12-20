@@ -32,20 +32,66 @@ bool Valid(const SceneAudioDesc& bgm)
            bgm.file.find('\\') == std::string::npos;
 }
 
-Json Encode(const SceneAudioDesc& bgm)
+SceneAudioDesc Decode(const Json& root)
 {
-    return {{"bgm", {{"mode", BGMModeNames[static_cast<int>(bgm.mode)]}, {"file", bgm.file},
-                     {"volume", bgm.volume}, {"fadeInSec", bgm.fadeInSec}}}};
+    const auto& bgm = root.at("bgm");
+    const auto mode = bgm.at("mode").get<std::string>();
+    const auto it = std::find(std::begin(BGMModeNames), std::end(BGMModeNames), mode);
+    if (it == std::end(BGMModeNames))
+    {
+        throw std::invalid_argument("Unknown BGM mode: " + mode);
+    }
+
+    SceneAudioDesc desc;
+    desc.mode = static_cast<BGMMode>(it - std::begin(BGMModeNames));
+    desc.file = bgm.value("file", desc.file);
+    auto readNumber = [&](const char* key, float& value) {
+        if (const auto field = bgm.find(key); field != bgm.end())
+        {
+            if (!field->is_number())
+            {
+                throw std::invalid_argument(std::string(key) + " must be a number");
+            }
+            field->get_to(value);
+        }
+    };
+    readNumber("volume", desc.volume);
+    readNumber("fadeInSec", desc.fadeInSec);
+    return desc;
+}
+
+Json Encode(const SceneAudioDesc& desc)
+{
+    // モードを切り替えても選択済みの曲と調整値を復元できるようにする。
+    const SceneAudioDesc defaults;
+    Json bgm = {{"mode", BGMModeNames[static_cast<size_t>(desc.mode)]}};
+    if (!desc.file.empty())
+    {
+        bgm["file"] = desc.file;
+    }
+    if (desc.volume != defaults.volume)
+    {
+        bgm["volume"] = desc.volume;
+    }
+    if (desc.fadeInSec != defaults.fadeInSec)
+    {
+        bgm["fadeInSec"] = desc.fadeInSec;
+    }
+    return {{"bgm", std::move(bgm)}};
 }
 } // namespace
 
 // 保存済みの BGM/... と Studio/BGM/... を API 境界で分ける。
 bool SceneAudioDesc::Play(AudioSystem& audio, MusicLayer layer) const
 {
+    if (mode != BGMMode::Play || !Valid(*this))
+    {
+        return false;
+    }
     const bool studio = file.starts_with(StudioPaths::Prefix(StudioPaths::BGM));
     const auto path = studio ? file.substr(file.find('/') + 1) : file;
-    return !path.empty() && audio.PlayMusic(layer, studio ? Mount::Studio : Mount::Assets, path,
-                                             {.volume = volume, .fadeInSec = fadeInSec});
+    return audio.PlayMusic(layer, studio ? Mount::Studio : Mount::Assets, path,
+                            {.volume = volume, .fadeInSec = fadeInSec});
 }
 
 void SceneAudio::InitFromCode(AudioSystem* audioSystem, SceneAudioDesc settings)
@@ -96,16 +142,7 @@ bool SceneAudio::Reload()
             return false;
         }
         const auto root = Json::parse(input);
-        const auto& b = root.at("bgm");
-        const auto mode = b.at("mode").get<std::string>();
-        const auto it = std::find(std::begin(BGMModeNames), std::end(BGMModeNames), mode);
-        if (it == std::end(BGMModeNames))
-        {
-            return false;
-        }
-        SceneAudioDesc next{static_cast<BGMMode>(it - std::begin(BGMModeNames)),
-                                b.at("file").get<std::string>(), b.at("volume").get<float>(),
-                                b.at("fadeInSec").get<float>()};
+        const auto next = Decode(root);
         if (!Valid(next))
         {
             return false;

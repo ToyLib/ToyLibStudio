@@ -1,8 +1,5 @@
 {
   "bgm": {
-    "mode": "Stop",
-    "file": "",
-    "volume": 1.0,
-    "fadeInSec": 0.0
+    "mode": "Stop"
   }
 }

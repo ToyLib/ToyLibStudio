@@ -236,6 +236,8 @@ ToyKit の [SceneEnvironment](../../../ToyKit/include/KitScene/SceneEnvironment.
 
 **Preview** で選択した曲を先頭から試聴できます。試聴中は Volume の変更をすぐに反映します。**Stop**、タブ切り替え、エディタを閉じる操作で元の曲の続きに戻ります。**Save** でシーンに反映します。
 
+`bgm.mode` は必須です。`Stop` と `Continue` はモードだけで指定できます。たとえば停止する場合は `{"bgm":{"mode":"Stop"}}` です。`Play` は `file` も必要です。`volume` は省略時に 1、`fadeInSec` は 0 になります。保存時は固定の既定値を省きます。モードを切り替えても、選択済みの曲や調整した値は保持されます。
+
 以下は [Field](../../../Game/OniTaiji/Studio/Scenes/Field/Audio.json) の設定例です。[SceneAudio](../../../ToyKit/include/KitScene/SceneAudio.h) はシーン開始時に `Audio.json` を読み込みます。ファイルがなければ直前の曲を継続します。環境プリセットを切り替えても曲は変わりません。
 
 ```json
@@ -243,7 +245,6 @@ ToyKit の [SceneEnvironment](../../../ToyKit/include/KitScene/SceneEnvironment.
   "bgm": {
     "mode": "Play",
     "file": "Studio/BGM/MusMus-BGM-161.ogg",
-    "volume": 1.0,
     "fadeInSec": 1.0
   }
 }

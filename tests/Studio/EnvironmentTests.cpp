@@ -34,10 +34,50 @@ void SceneAudioFiles()
     CHECK(other.Reload() && other.Settings().mode == BGMMode::Stop);
     CHECK(audio.Save({BGMMode::Continue}));
     CHECK(other.Reload() && other.Settings().mode == BGMMode::Continue);
-    std::ofstream(file) << R"({"bgm":{"mode":"Stop"}})";
-    CHECK(!other.Reload() && other.Settings() == SceneAudioDesc{});
-    std::ofstream(file) << R"({"bgm":{"mode":"Unknown"}})";
-    CHECK(!other.Reload() && other.Settings().mode == BGMMode::Continue);
+    // 同じ指定を C++、手書きの JSON、Gear の保存・別名保存から渡す。
+    struct AudioScene final : IScene
+    {
+        const char* GetSceneID() const override { return "AudioTest"; }
+        SceneAudioDesc desc;
+        void DefineEnvironment() override { SetAudio(desc); }
+    };
+    toy::Application app;
+    auto compare = [&](const SceneAudioDesc& desc, const std::string& text) {
+        AudioScene scene;
+        scene.desc = desc;
+        scene.Init({&app});
+        CHECK(scene.GetAudio().IsCodeDefined() && scene.GetAudio().Settings() == desc);
+        scene.Unload();
+        std::ofstream(file) << text;
+        CHECK(other.Reload() && other.Settings() == desc);
+        CHECK(other.Save(desc));
+        const auto saved = nlohmann::json::parse(std::ifstream(file));
+        CHECK(saved == nlohmann::json::parse(text));
+        const auto copy = dir / "Copy.json";
+        CHECK(SceneAudio::SaveAs(copy.string(), desc));
+        CHECK(nlohmann::json::parse(std::ifstream(copy)) == saved);
+        fs::remove(copy);
+        CHECK(other.Reload() && other.Settings() == desc);
+    };
+    compare({BGMMode::Stop}, R"({"bgm":{"mode":"Stop"}})");
+    compare({BGMMode::Continue}, R"({"bgm":{"mode":"Continue"}})");
+    compare({BGMMode::Play, "BGM/A.ogg"}, R"({"bgm":{"mode":"Play","file":"BGM/A.ogg"}})");
+    compare({BGMMode::Play, "Studio/BGM/A.ogg", 0},
+            R"({"bgm":{"mode":"Play","file":"Studio/BGM/A.ogg","volume":0}})");
+    compare({BGMMode::Stop, play.file, .5f, 1},
+            R"({"bgm":{"mode":"Stop","file":"Studio/BGM/Music.ogg","volume":0.5,"fadeInSec":1}})");
+    auto resume = other.Settings();
+    resume.mode = BGMMode::Play;
+    CHECK(resume == play && other.Save(resume));
+    for (const auto* invalid : {
+             R"({"bgm":{}})", R"({"bgm":{"mode":"Unknown"}})", R"({"bgm":{"mode":"Play"}})",
+             R"({"bgm":{"mode":"Play","file":""}})", R"({"bgm":{"mode":"Stop","file":null}})",
+             R"({"bgm":{"mode":"Stop","volume":false}})", R"({"bgm":{"mode":"Continue","volume":2}})",
+             R"({"bgm":{"mode":"Play","file":"BGM/A.ogg","fadeInSec":-1}})"})
+    {
+        std::ofstream(file) << invalid;
+        CHECK(!other.Reload() && other.Settings() == play);
+    }
     CHECK(!other.Save(play));
     fs::remove_all(dir);
 }
