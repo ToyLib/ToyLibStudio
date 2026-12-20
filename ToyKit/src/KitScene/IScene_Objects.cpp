@@ -80,7 +80,7 @@ SceneCaptureData& IScene::RegisterSceneCapture(const std::string& id)
         throw std::invalid_argument("Duplicate static type: " + type);
     }
     auto& data = mCapturePresets.emplace(id, ReadCapture(file)).first->second;
-    RegisterStaticObject(type, [this, id](const ScenePlacement& item) {
+    RegisterStaticObject(type, [this, id](const PlacementDesc& item) {
         auto instance = mCapturePresets.at(id);
         instance.surface = item.worldSurface.value_or(instance.surface);
         auto* actor = CreateActor<Actor>();
@@ -165,7 +165,7 @@ void IScene::RefreshStudioObjects()
     mParticleFactories.clear();
     for (const auto& id : ParticleIds(*mApp))
     {
-        mParticleFactories.emplace(id, [this](const ScenePlacement& item) {
+        mParticleFactories.emplace(id, [this](const PlacementDesc& item) {
             auto definition = LoadParticle(*mApp, item.type);
             if (definition.id.empty())
             {
@@ -197,7 +197,7 @@ void IScene::RefreshStudioObjects()
             {
                 continue;
             }
-            RegisterStaticObject(type, [this, object](const ScenePlacement& item) {
+            RegisterStaticObject(type, [this, object](const PlacementDesc& item) {
                 auto* actor = CreateActor<toy::Actor>();
                 PlaceObject(*actor, object, item);
                 BindPreview(item.position, actor);
@@ -216,7 +216,7 @@ void IScene::RefreshStudioObjects()
         {
             continue;
         }
-        RegisterStaticObject(path, [this](const ScenePlacement& item) {
+        RegisterStaticObject(path, [this](const PlacementDesc& item) {
             const auto [meshMount, meshRelative] = mApp->GetAssetManager()->SplitPath(item.type);
             auto mesh = mApp->GetAssetManager()->GetMesh(meshMount, meshRelative);
             if (!mesh)

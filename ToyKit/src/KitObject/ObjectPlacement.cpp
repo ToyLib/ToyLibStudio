@@ -243,7 +243,7 @@ void ApplyObjectMesh(MeshComponent& mesh, const ObjectData& data)
     }
 }
 
-void PlaceObject(Actor& actor, const ObjectData& data, const ScenePlacement& item)
+void PlaceObject(Actor& actor, const ObjectData& data, const PlacementDesc& item)
 {
     auto* assets = actor.GetApp()->GetAssetManager();
     Cube bounds;

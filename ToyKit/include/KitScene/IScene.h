@@ -143,7 +143,7 @@ public:
         const auto* layout = GetSceneLayoutDesc();
         return layout ? layout->Markers() : MarkerView{};
     }
-    const SceneMarker* FindMarker(std::string_view id) const { return Markers().Find(id); }
+    const MarkerDesc* FindMarker(std::string_view id) const { return Markers().Find(id); }
     const std::optional<PlayArea>& GetTerrainArea() const { return mStage.GetTerrainArea(); }
     const std::optional<PlayArea>& GetPlayArea() const { return mStage.GetPlayArea(); }
     const SceneLayoutDesc* GetSceneLayoutDesc() const { return LayoutDesc(mLayout); }

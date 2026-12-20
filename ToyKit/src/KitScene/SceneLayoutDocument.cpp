@@ -295,9 +295,9 @@ std::vector<SpawnerDesc> ReadSpawners(const Json& root, std::string& location)
     return result;
 }
 
-ScenePlacement ReadPlacement(const Json& obj, bool typed)
+PlacementDesc ReadPlacement(const Json& obj, bool typed)
 {
-    ScenePlacement item;
+    PlacementDesc item;
     if (typed)
     {
         item.type = obj.at("type").get<std::string>();
@@ -328,9 +328,9 @@ ScenePlacement ReadPlacement(const Json& obj, bool typed)
     return item;
 }
 
-std::vector<ScenePlacement> ReadPlacements(const Json& root, const char* key, std::string& location)
+std::vector<PlacementDesc> ReadPlacements(const Json& root, const char* key, std::string& location)
 {
-    std::vector<ScenePlacement> result;
+    std::vector<PlacementDesc> result;
     if (!root.contains(key))
     {
         return result;
@@ -402,7 +402,7 @@ std::vector<ScenePlacement> ReadPlacements(const Json& root, const char* key, st
 
 } // namespace
 
-const SceneMarker* MarkerView::Find(std::string_view id) const
+const MarkerDesc* MarkerView::Find(std::string_view id) const
 {
     for (const auto& marker : mMarkers)
     {
@@ -414,7 +414,7 @@ const SceneMarker* MarkerView::Find(std::string_view id) const
     return nullptr;
 }
 
-const SceneMarker* MarkerView::Destination(const SceneMarker& start) const
+const MarkerDesc* MarkerView::Destination(const MarkerDesc& start) const
 {
     if (!start.route || start.route->to.empty() || start.route->to == start.id)
     {
@@ -538,7 +538,7 @@ static std::optional<SceneLayoutDocument> ParseScene(const std::string& path, co
                     throw std::invalid_argument("yaw must be a finite number");
                 }
                 location += " (" + id + ")";
-                SceneMarker marker{id, ReadVector(item, "position"), item.value("yaw", 0.f)};
+                MarkerDesc marker{id, ReadVector(item, "position"), item.value("yaw", 0.f)};
                 if (item.contains("group"))
                 {
                     marker.group = item.at("group").get<std::string>();

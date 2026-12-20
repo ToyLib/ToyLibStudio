@@ -28,7 +28,7 @@ public:
     SceneCharacters(const SceneCharacters&) = delete;
     SceneCharacters& operator=(const SceneCharacters&) = delete;
 
-    using PlacementFactory = std::function<void(const ScenePlacement&)>;
+    using PlacementFactory = std::function<void(const PlacementDesc&)>;
     using EnemyFactory = std::function<void(const SpawnerDesc&)>;
 
     void RegisterNPC(std::string type, character::NPCFactory create);
@@ -70,8 +70,8 @@ public:
 private:
     void AttachEvents(IAgent& agent);
     void RemoveAutomatic(const std::string& id);
-    void AddNPC(const ScenePlacement& item, std::unique_ptr<IAgent> npc);
-    void PlaceCharacter(Prefab& body, const ScenePlacement& item);
+    void AddNPC(const PlacementDesc& item, std::unique_ptr<IAgent> npc);
+    void PlaceCharacter(Prefab& body, const PlacementDesc& item);
     void SpawnEnemies(SpawnerDesc desc, character::EnemyFactory create);
 
     IScene& mScene;

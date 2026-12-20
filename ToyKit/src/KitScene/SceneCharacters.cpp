@@ -83,7 +83,7 @@ std::optional<character::CharacterData> SceneCharacters::LoadPlayer(const std::s
     return data;
 }
 
-void SceneCharacters::PlaceCharacter(Prefab& body, const ScenePlacement& item)
+void SceneCharacters::PlaceCharacter(Prefab& body, const PlacementDesc& item)
 {
     body.SetPosition(item.position);
     body.SetRotation(item.rotation);
@@ -212,12 +212,12 @@ void SceneCharacters::RegisterEnemy(std::string type, EnemyFactory fn)
 
 void SceneCharacters::RegisterNPC(std::string type, character::NPCFactory create)
 {
-    RegisterNPC(std::move(type), [this, create = std::move(create)](const ScenePlacement& item) {
+    RegisterNPC(std::move(type), [this, create = std::move(create)](const PlacementDesc& item) {
         AddNPC(item, create(mScene.GetApp(), item.position, Player()));
     });
 }
 
-void SceneCharacters::AddNPC(const ScenePlacement& item, std::unique_ptr<IAgent> npc)
+void SceneCharacters::AddNPC(const PlacementDesc& item, std::unique_ptr<IAgent> npc)
 {
     if (!npc)
     {
@@ -240,7 +240,7 @@ void SceneCharacters::AddNPC(const ScenePlacement& item, std::unique_ptr<IAgent>
 
 void SceneCharacters::RegisterCompanion(std::string type, character::CompanionFactory create)
 {
-    RegisterCompanion(std::move(type), [this, create = std::move(create)](const ScenePlacement& item) {
+    RegisterCompanion(std::move(type), [this, create = std::move(create)](const PlacementDesc& item) {
         auto* player = Player();
         if (!player)
         {
@@ -317,7 +317,7 @@ void SceneCharacters::Refresh()
         switch (entry.role)
         {
         case character::CharacterRole::NPC:
-            RegisterNPC(id, [this, path = entry.path](const ScenePlacement& item) {
+            RegisterNPC(id, [this, path = entry.path](const PlacementDesc& item) {
                 auto* app = mScene.GetApp();
                 const auto c = character::LoadForRole(*app, path, character::CharacterRole::NPC);
                 if (!c)

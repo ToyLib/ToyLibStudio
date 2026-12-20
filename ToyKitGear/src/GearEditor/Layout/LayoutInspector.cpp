@@ -167,7 +167,7 @@ void SceneViewer::Session::Inspector(float scale)
         ImGui::SetItemTooltip("自動生成 NPC 用。マーカーが 2 個以上あるグループを配置順に巡回します。");
         if (data.contains("patrolGroup"))
         {
-            float speed = data.value("patrolSpeed", ScenePlacement{}.patrolSpeed);
+            float speed = data.value("patrolSpeed", PlacementDesc{}.patrolSpeed);
             ImGui::SetNextItemWidth(100 * scale);
             if (ImGui::InputFloat("Patrol speed", &speed) && speed > 0 && std::isfinite(speed))
             {

@@ -151,7 +151,7 @@ public:
             toy::kit::SceneLayoutDesc layout;
             for (float x : {-3.f, 3.f})
             {
-                toy::kit::SceneMarker point;
+                toy::kit::MarkerDesc point;
                 point.group = "Preview";
                 point.position = Vector3(x, 0, 0);
                 point.wait = .5f;

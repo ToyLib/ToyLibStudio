@@ -721,7 +721,7 @@ void StudioAssetPaths()
         int calls = 0;
         void DefineWorld() override
         {
-            RegisterNPC("Guide", [this](const ScenePlacement&) { ++calls; });
+            RegisterNPC("Guide", [this](const PlacementDesc&) { ++calls; });
         }
     } custom;
     custom.Init({&app});
@@ -729,7 +729,7 @@ void StudioAssetPaths()
     custom.RefreshCharacters();
     CHECK(!custom.Enemies().contains("Scout"));
     CHECK(!custom.CharacterNames().contains("Guide"));
-    custom.NPCs().at("Guide")(ScenePlacement{});
+    custom.NPCs().at("Guide")(PlacementDesc{});
     CHECK(custom.calls == 1);
     custom.Unload();
     town.RefreshCharacters();

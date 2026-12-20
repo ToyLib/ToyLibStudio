@@ -314,7 +314,7 @@ void ManagedPlayer()
         }
         void DefineUI() override
         {
-            const ScenePlacement placement{.type = "Guide", .position = Vector3(1, 0, 0)};
+            const PlacementDesc placement{.type = "Guide", .position = Vector3(1, 0, 0)};
             NPCs().at("Guide")(placement);
         }
         void Update(float dt) override { log += 'S'; effect.Update(dt); }

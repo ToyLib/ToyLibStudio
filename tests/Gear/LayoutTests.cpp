@@ -52,7 +52,7 @@ void LayoutTopSurface()
         using IScene::UseFixedCamera;
         void DefineWorld() override
         {
-            auto box = [this](const ScenePlacement& item) {
+            auto box = [this](const PlacementDesc& item) {
                 auto* actor = CreateActor<toy::Actor>();
                 actor->SetPosition(item.position);
                 auto* c = actor->CreateComponent<toy::ColliderComponent>();
@@ -63,7 +63,7 @@ void LayoutTopSurface()
             };
             RegisterStaticObject("Box", box);
             RegisterStaticObject("Wall", box);
-            RegisterNPC("Guide", [](const ScenePlacement&) {});
+            RegisterNPC("Guide", [](const PlacementDesc&) {});
             RegisterEnemy("Scout", [](const SpawnerDesc& d) { CHECK(d.points.front().onTop == true); });
         }
     };
@@ -151,7 +151,7 @@ void SceneSettingsPaths()
             CHECK(!GetSceneLayoutDesc());
             CHECK(!Markers().Find("Eye") && Markers().Group("Town").empty());
             CHECK(Markers().Routes("Spikes").empty());
-            RegisterStaticObject("Tree", [this](const ScenePlacement&) { CHECK(phase++ == 0); });
+            RegisterStaticObject("Tree", [this](const PlacementDesc&) { CHECK(phase++ == 0); });
         }
         mutable int checks = 0;
         void ValidateLayout(const SceneLayoutDesc&, SceneDiagnostics&) const override { ++checks; }

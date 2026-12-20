@@ -17,6 +17,6 @@ void ApplyObjectMesh(MeshComponent& mesh, const ObjectData& data);
 
 // Actor の所有権は呼び出し側に残す。配置のスケールは定義値を上書きし、回転は定義値と合成する。
 // 素材を取得できない場合は Actor を変更せずに戻る。成功時は表示用のコンポーネントを新たに追加する。
-void PlaceObject(Actor& actor, const ObjectData& data, const ScenePlacement& item);
+void PlaceObject(Actor& actor, const ObjectData& data, const PlacementDesc& item);
 
 } // namespace toy::kit

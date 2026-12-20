@@ -12,7 +12,7 @@
 namespace toy::kit {
 
 // 座標はワールド座標。yaw は度数法で指定し、未指定のスケールは生成側の既定値を使う。
-struct ScenePlacement
+struct PlacementDesc
 {
     std::string type;
     Vector3 position    { Vector3::Zero };
@@ -36,7 +36,7 @@ struct MarkerRoute
 };
 
 // ワールド座標上の名前付き地点。用途は参照側が決める。
-struct SceneMarker
+struct MarkerDesc
 {
     std::string id;
     Vector3 position { Vector3::Zero };
@@ -58,23 +58,23 @@ class MarkerView
 {
 public:
     static constexpr size_t MinPatrolPoints = 2;
-    explicit MarkerView(std::span<const SceneMarker> markers = {}) : mMarkers(markers) {}
+    explicit MarkerView(std::span<const MarkerDesc> markers = {}) : mMarkers(markers) {}
 
-    const SceneMarker* Find(std::string_view id) const;
+    const MarkerDesc* Find(std::string_view id) const;
     // 同じグループを Layout の記載順に列挙する。空文字列を渡した場合は 0 件。
     auto Group(std::string name) const
     {
-        return std::views::filter(mMarkers, [name = std::move(name)](const SceneMarker& marker) {
+        return std::views::filter(mMarkers, [name = std::move(name)](const MarkerDesc& marker) {
             return !name.empty() && marker.group == name;
         });
     }
     // 終点はグループをまたいで ID で検索する。経路なし、自己参照、該当なしの場合は nullptr。
-    const SceneMarker* Destination(const SceneMarker& start) const;
+    const MarkerDesc* Destination(const MarkerDesc& start) const;
     // 指定グループを始点とし、終点を解決できた経路だけを返す。位置と周期は呼び出し時のコピー。
     std::vector<ResolvedMarkerRoute> Routes(const std::string& group) const;
 
 private:
-    std::span<const SceneMarker> mMarkers;
+    std::span<const MarkerDesc> mMarkers;
 };
 
 // ID を持たないシーンや不正な ID では空文字列を返す。
@@ -144,17 +144,17 @@ struct Background2DDesc
 //=============================================================================
 struct SceneLayoutDesc
 {
-    std::vector<SceneMarker> markers;
+    std::vector<MarkerDesc> markers;
     MarkerView Markers() const { return MarkerView(markers); }
-    const SceneMarker* FindMarker(std::string_view id) const { return Markers().Find(id); }
+    const MarkerDesc* FindMarker(std::string_view id) const { return Markers().Find(id); }
     NameBoardDistance nameBoard;
     Background2DDesc background2D;
     ScenePostEffectSettings postEffect{};
     std::vector<GroundDesc> grounds;
     std::optional<PlayArea> playArea; // 省略時は ground の Auto から計算
-    std::optional<ScenePlacement> player; // type 省略時はゲーム指定の既定キャラクター
-    std::vector<ScenePlacement> staticObjects, particles;
-    std::vector<ScenePlacement> npcs, companions;
+    std::optional<PlacementDesc> player; // type 省略時はゲーム指定の既定キャラクター
+    std::vector<PlacementDesc> staticObjects, particles;
+    std::vector<PlacementDesc> npcs, companions;
     std::vector<SpawnerDesc> spawners;
 };
 

@@ -15,7 +15,7 @@
 }
 ```
 
-- ToyKit の `SceneLayoutDesc` に `SceneMarker` の配列を持たせる。位置はワールド座標。向きは既存の配置と同じ度数の `yaw` を任意指定し、省略時は 0 度とする。
+- ToyKit の `SceneLayoutDesc` に `MarkerDesc` の配列を持たせる。位置はワールド座標。向きは既存の配置と同じ度数の `yaw` を任意指定し、省略時は 0 度とする。
 - ID はシーン内で一意とする。空白だけの ID、重複、不正な座標は `ParseScene` で検出し、保存時にも同じ検証を使う。
 - `IScene::FindMarker(id)` は未配置なら `nullptr` を返す。レイアウト再読み込みをまたいで戻り値を保持しない。実行用 Actor は生成しない。
 

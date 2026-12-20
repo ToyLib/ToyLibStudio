@@ -147,7 +147,7 @@ void IScene::ApplyLayout()
             }
         }
     }
-    auto resolve = [this](ScenePlacement& item) {
+    auto resolve = [this](PlacementDesc& item) {
         if (item.onTop)
         {
             SnapToTop(item.position);

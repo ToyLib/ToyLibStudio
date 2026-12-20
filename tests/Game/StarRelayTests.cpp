@@ -106,7 +106,7 @@ void SceneChecks()
     scene.grounds.front().model = "ToyKit/Terrain/Missing.glb";
     scene.npcs.clear();
     scene.markers.clear();
-    SceneMarker start{"Spike", Vector3(30,0,0)};
+    MarkerDesc start{"Spike", Vector3(30,0,0)};
     start.group = "Spikes";
     scene.markers.push_back(start);
     report.CheckLayout(scene);

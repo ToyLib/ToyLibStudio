@@ -83,7 +83,7 @@ SceneLayoutDesc MakeRunLayout()
     layout.postEffect[0].effect = {toy::PostEffectType::Sepia, .3f};
     layout.playArea = PlayArea{Vector3(-16, 0, -9), Vector3(16, 0, 9)};
     layout.grounds.push_back({.model = "ToyKit/Terrain/Field.glb"});
-    layout.player = ScenePlacement{.type = "Toby", .position = Vector3(0, 0, -3), .onTop = true};
+    layout.player = PlacementDesc{.type = "Toby", .position = Vector3(0, 0, -3), .onTop = true};
     layout.npcs.push_back({.type = "Master", .rotation = Quaternion(Vector3::UnitY, Math::Pi), .onTop = true});
 
     // X と Z で位置を指定し、高さは OnLayoutLoaded で地形に合わせる。

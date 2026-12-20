@@ -212,7 +212,7 @@ void SceneCharacterLifecycle()
                 guide = agent->GetBody().GetTargetHandle();
                 return agent;
             });
-            RegisterCompanion("Ally", [this](const ScenePlacement& item) { allies.push_back(item.position.x); });
+            RegisterCompanion("Ally", [this](const PlacementDesc& item) { allies.push_back(item.position.x); });
             RegisterNPCInteraction("Guide", {
                 .radius = 1.f, .prompt = "Visit",
                 .available = [this] { return ready; },

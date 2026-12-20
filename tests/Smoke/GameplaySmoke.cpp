@@ -1414,7 +1414,7 @@ void CheckFieldBoundary(toy::Application& app)
     CHECK(field.GetSceneLayoutDesc() && !field.GetSceneLayoutDesc()->playArea);
     CHECK(field.StaticObjects().contains("Object/Tree"));
     const auto& objects = field.GetSceneLayoutDesc()->staticObjects;
-    const auto tree = std::ranges::find(objects, "Object/Tree", &ScenePlacement::type);
+    const auto tree = std::ranges::find(objects, "Object/Tree", &PlacementDesc::type);
     CHECK(tree != objects.end());
     const auto* preview = field.FindPreviewTarget(tree->position);
     CHECK(preview && preview->actor.Resolve());

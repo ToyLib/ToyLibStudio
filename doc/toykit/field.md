@@ -454,7 +454,7 @@ OniTaiji では **F9** で [Scene Selector](../reference/toykit/01-kit-core.md) 
 この例では `Application_Settings.json` の `developerMode.enabled` を有効にします。`DefineWorld()` で配置する種類を登録します。以下は静的オブジェクトだけを扱う例です。第 3 節の `mStaticObjects` を使い、シーン名とファイル名を自作のものに合わせます。
 
 ```cpp
-RegisterStaticObject("Brick", [this](const toy::kit::ScenePlacement& item) {
+RegisterStaticObject("Brick", [this](const toy::kit::PlacementDesc& item) {
     mStaticObjects.push_back(toy::kit::MakeStaticObject(GetApp(), {
         .desc = {.model = "Studio/Objects/brick.glb", .actorScale = item.scale.value_or(1.0f)},
         .position = item.position,
@@ -463,7 +463,7 @@ RegisterStaticObject("Brick", [this](const toy::kit::ScenePlacement& item) {
 });
 ```
 
-- `RegisterNPC` は `const ScenePlacement&`、`RegisterEnemy` は `const SpawnerDesc&` を受け取る生成関数を登録します。名前は配置 JSON の `type` と一致させます。未登録の種類はログを出して生成をスキップします。
+- `RegisterNPC` は `const PlacementDesc&`、`RegisterEnemy` は `const SpawnerDesc&` を受け取る生成関数を登録します。名前は配置 JSON の `type` と一致させます。未登録の種類はログを出して生成をスキップします。
 - 静的オブジェクトは読み込み時に生成します。`SpawnCharacters()` で Player を作った後に NPC、仲間、敵の順で生成します。既存の個体をその場でプレビューするには、生成時に `BindPreview(item.position, object)` を呼びます。参照先はシーン終了まで保持します。
 - `SetInitialScene(std::make_unique<MeadowScene>())` や `RequestChange(std::make_unique<MeadowScene>())` のように具体型で渡すと、引数なしで構築できるシーンの再起動方法が自動登録されます。引数が必要なシーンや、渡す前に `unique_ptr<IScene>` に変換する場合は `SetReloadFactory([id] { return std::make_unique<StageScene>(id); });` のように再生成方法を指定します。再起動方法や保存先がない場合も **Save As...** が使えます。
 

@@ -21,7 +21,7 @@ struct ScenarioRoute
 
 struct ScenarioCamera
 {
-    std::string position; // SceneMarker ID
+    std::string position; // MarkerDesc ID
     std::string actor;    // シーンが割り当てる演者 ID
     std::string marker;   // CharacterMarker ID（省略時は演者の原点）
     std::array<float, 3> offset {};
