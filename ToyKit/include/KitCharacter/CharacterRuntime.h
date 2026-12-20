@@ -59,7 +59,10 @@ private:
     bool dialogue = false;
     ActionController controller;
     BehaviorContext context;
+    bool starting = true;
+    std::weak_ptr<EventRouter> sceneEvents;
     std::vector<BehaviorEvent> initialEvents;
+    void PostEvent(std::string_view name, EventTarget destination);
     RuleBasedAgent agent;
     std::map<std::string, std::unique_ptr<Behavior>> behaviors;
     CharacterStateMachine machine;

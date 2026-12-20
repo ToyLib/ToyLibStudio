@@ -638,6 +638,8 @@ class BehaviorDesigner
             ImGui::TextUnformatted("Companion: leaderDistance (-1 if absent)");
             ImGui::TreePop();
         }
+        ImGui::TextUnformatted("ctx:emit(\"Provoked\", \"Target\")  発行時の標的の Agent へ");
+        ImGui::TextUnformatted("ctx:emit(\"Alarm\", \"Broadcast\")  自分を含む同じシーンの全 Agent へ");
         ImGui::TextUnformatted("ctx:emit(\"BossDefeated\", \"Scene\")  所属シーンへ通知（本編のみ）");
         ImGui::TextUnformatted("ctx:emit(\"Arrived\")  次の Agent 判定にイベントを送る");
         ImGui::TextUnformatted("ctx:request(id [, input]) -> result, handle (継続時のみ)");

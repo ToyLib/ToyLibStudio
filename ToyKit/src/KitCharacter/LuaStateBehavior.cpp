@@ -43,9 +43,13 @@ class LuaStateBehavior final : public Behavior
         size_t size = 0;
         const char* target = luaL_optlstring(L, 3, "Self", &size);
         const std::string_view destination(target, size);
-        if (destination != "Self" && destination != "Scene")
-            return luaL_error(L, "Event target must be Self or Scene");
-        self.context->Emit(name, destination == "Scene" ? EventTarget::Scene : EventTarget::Self);
+        EventTarget route;
+        if (destination == "Self") route = EventTarget::Self;
+        else if (destination == "Scene") route = EventTarget::Scene;
+        else if (destination == "Target") route = EventTarget::Target;
+        else if (destination == "Broadcast") route = EventTarget::Broadcast;
+        else return luaL_error(L, "Event target must be Self, Scene, Target or Broadcast");
+        self.context->Emit(name, route);
         return 0;
     }
     static int Request(lua_State* L)
