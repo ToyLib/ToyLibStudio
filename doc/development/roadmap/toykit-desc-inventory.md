@@ -1,6 +1,6 @@
 # ToyKit の定義と入力経路
 
-[再整理計画](toykit-desc.md)の基準は 178dc470。まず Kit の利用者が指定したい内容を決め、それを保存できる JSON を設計する。Phase 1 の観測結果をもとに、型名と参照先を Phase 2.7 時点に更新した。表中の「必須」は現行 JSON の読み込み条件に限る。C++ の初期値は、単独で有効な定義を作れる保証ではない。
+[再整理計画](toykit-desc.md)の基準は 178dc470。まず Kit の利用者が指定したい内容を決め、それを保存できる JSON を設計する。Phase 1 の観測結果をもとに、型名、参照先と検証経路を Phase 3.2 時点に更新した。表中の「必須」は現行 JSON の読み込み条件に限る。C++ の初期値は、単独で有効な定義を作れる保証ではない。
 
 ## 入力経路の対称性
 
@@ -8,7 +8,7 @@
 
 | 対象 | 共通に扱える範囲 | 残る差と次の検証 |
 |---|---|---|
-| 配置 | 海でも衝突・範囲算入・色を明示できる | Phase 3.1 で省略時の解決を統一。保存後の種別変更でも明示値を保持。配置全体の検証は 3.2 |
+| 配置 | 海でも衝突・範囲算入・色を明示できる | Phase 3.1 で省略時の解決を統一。保存後の種別変更でも明示値を保持。Phase 3.2 で配置全体の意味検証を共通化 |
 | 環境 | 空と自動照明を独立に明示できる | 空だけを変えると C++ は照明を維持し、JSON の省略時と Gear の空変更時は空に連動する |
 | 音声 | Stop を保存した完全な JSON は再読込できる | C++ の Stop に相当する最小の JSON は拒否される。曲情報が必要なモードを決める |
 | HUD | widget なしと空の widget を区別して保存できる | 枠だけと標準部品は別の意図。省略規則を変えるときも統合しない |
@@ -18,7 +18,7 @@
 
 | Kit で表したい意図 | 現状の差 | 次の判断 |
 |---|---|---|
-| 地形の種類と必要な上書きだけを指定する | 3 項目の未指定と明示値を分離済み | 配置全体の意味検証を共通化する |
+| 地形の種類と必要な上書きだけを指定する | 3 項目の未指定と明示値を分離済み | 保存時の未指定の維持を Phase 4 でも確認する |
 | 空を選び、必要なら照明を個別に指定する | 空を変えても C++ の自動照明は初期値のまま。JSON 省略時と Gear の切替時は空に連動 | 自動追従と明示的な照明設定をどう保持するか決める |
 | 曲を停止する | C++ は Stop だけで表現可能。JSON は無関係な曲情報も要求 | モードごとの必要情報を定義してから保存形式を決める |
 | HUD の枠だけを置く、または標準部品を作る | widget の未指定と空指定で生成の有無が変わる | この区別を維持し、標準スタイルの重複だけを省く |
@@ -43,7 +43,7 @@
 
 ## 配置
 
-[SceneLayoutDesc](../../../ToyKit/include/KitScene/SceneLayoutDesc.h) を DefineWorld から SetLayout に渡す。Phase 1 では [SetLayout](../../../ToyKit/src/KitScene/IScene_Layout.cpp) が sourcePath、sourceJson、newLayout をクリアしていた。Phase 2.1 で SceneLayoutDocument に分離。[Layout.json の読み込み](../../../ToyKit/src/KitScene/SceneLayoutDocument.cpp)は ParseSceneLayout で構文と値を検査する。SetLayout 自体は同じ検査を通らない。[Gear Layout](../../../ToyKitGear/src/GearEditor/Layout) は LayoutDraft の JSON を Serialize し、SaveSceneLayout で再検査・競合確認する。
+[SceneLayoutDesc](../../../ToyKit/include/KitScene/SceneLayoutDesc.h) を DefineWorld から SetLayout に渡す。[SetLayout](../../../ToyKit/src/KitScene/IScene_Layout.cpp) と [ParseSceneLayout](../../../ToyKit/src/KitScene/SceneLayoutDocument.cpp) は、配置を適用する前に [ValidateSceneLayout](../../../ToyKit/src/KitScene/SceneLayoutValidation.cpp) で数値、パス、役割別の制約、ID の重複と参照を検査する。JSON の型、必須キー、指定の有無で決まる制約は読み込み時に検査する。[Gear Layout](../../../ToyKitGear/src/GearEditor/Layout) は LayoutDraft を JSON に変換し、診断と保存時に同じ検証を通す。ファイルの競合検出は SceneLayoutDocument が担う。作品固有の検査やアセットの存在確認は従来どおりシーンの診断で行う。
 
 | Desc の項目と初期値 | 現行 JSON の表現・省略 | Gear の操作と制約 |
 |---|---|---|
@@ -109,6 +109,8 @@ DefineUI の SetHudLayout と [ParseHudLayout](../../../ToyKit/src/KitUI/HUD/Hud
 | player.lockOn は true、breakDistance は 35、lostGraceSec は 0.7、orbitWallCollision は true、followWallCollision は false | Player は player.lockOn の enabled、breakDistance、lostGraceSec が必須。壁判定 2 項目は省略可 | ParametersPanel。ロックオンとカメラの壁判定を個別に設定 |
 
 ## 現行動作を確認するテスト
+
+- [CheckLayoutRoutes](../../../tests/Gear/LayoutTests.cpp) で地形、背景、マーカー経路、プレイヤー、NPC 巡回、スポナーの不正値を比較する。C++ 定義を拒否した場合、既存の Layout.json は適用しない。
 
 - [LayoutTests](../../../tests/Gear/LayoutTests.cpp) で通常平面、海の省略、海の明示指定を比較。C++ と JSON の解決値、Gear 保存後に種別を変更したときの追従を確認する。
 - [EnvironmentTests](../../../tests/Studio/EnvironmentTests.cpp) で空と自動照明の組合せ、Stop だけを書いた JSON の拒否、失敗時の設定保持を確認する。

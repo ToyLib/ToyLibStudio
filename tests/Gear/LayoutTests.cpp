@@ -133,6 +133,51 @@ void DistantTerrain()
     CHECK(world.Terrain().HighestAt(Vector3(1000001, 10, 1000001), hit) && hit.y == 2);
 }
 
+// 有効な Layout.json が存在しても、不正な C++ 定義をファイルで置き換えない。
+void CheckLayoutRoutes(toy::Application& app)
+{
+    struct CodeScene final : IScene
+    {
+        const char* GetSceneID() const override { return "Stage"; }
+        SceneLayoutDesc layout;
+        bool applied = false;
+        void DefineWorld() override { SetLayout(layout); }
+        void OnLayoutLoaded() override { applied = true; }
+    };
+    auto reject = [&](SceneLayoutDesc layout, const std::string& draft, const std::string& expected) {
+        std::string reason;
+        CHECK(!ParseSceneLayout("Layout.json", draft, reason));
+        CHECK(reason.find(expected) != std::string::npos);
+        CodeScene scene;
+        scene.layout = std::move(layout);
+        scene.Init({&app});
+        CHECK(scene.LayoutBlocked() && !scene.applied);
+        CHECK(!scene.GetSceneLayoutDesc() && !scene.GetLayoutDocument());
+        const auto issues = scene.CheckScene();
+        CHECK(issues.size() == 1 && issues.front().find(reason) != std::string::npos);
+        CHECK(scene.CheckScene(&draft) == issues);
+        scene.Unload();
+    };
+    reject({.grounds = {{.planeSize = 0}}}, R"({"ground":[{"planeSize":0}]})", "planeSize");
+    reject({.background2D = {true, "../sky.png"}},
+           R"({"background2D":{"enabled":true,"texture":"../sky.png","fit":"Cover"}})", "background2D");
+    reject({.markers = {{.id = "Eye", .route = MarkerRoute{"Missing"}}}},
+           R"({"markers":[{"id":"Eye","position":[0,0,0],"route":{"to":"Missing"}}]})", "destination");
+    reject({.player = PlacementDesc{.scale = 0}}, R"({"player":{"position":[0,0,0],"scale":0}})", "scale");
+    reject({.npcs = {{.type = "Guard", .patrolGroup = "Town"}}},
+           R"({"npcs":[{"type":"Guard","position":[0,0,0],"patrolGroup":"Town"}]})", "patrol");
+    reject({.spawners = {{"Guard", 1, {{.maxAlive = 0}}}}},
+           R"({"spawners":[{"type":"Guard","respawnDelaySec":1,"points":[{"position":[0,0,0],"onTop":false,"maxAlive":0}]}]})",
+           "maxAlive");
+
+    CodeScene valid;
+    valid.layout.markers = {{.id = "Eye", .route = MarkerRoute{"Gate"}}, {.id = "Gate"}};
+    valid.Init({&app});
+    CHECK(!valid.LayoutBlocked() && valid.applied && !valid.GetLayoutDocument());
+    CHECK(valid.FindMarker("Gate") && valid.CheckScene().empty());
+    valid.Unload();
+}
+
 // シーン設定から参照するアセットが、プロジェクト内の正しい場所に解決されることを確認する。
 void SceneSettingsPaths()
 {
@@ -233,6 +278,7 @@ void SceneSettingsPaths()
     CHECK(again && again->CanReload());
     CHECK(dynamic_cast<Stage*>(again->CreateReload().get()));
     first.Unload();
+    CheckLayoutRoutes(app);
 
     Stage second;
     second.Init({&app});

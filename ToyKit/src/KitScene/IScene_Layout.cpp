@@ -1,5 +1,7 @@
 #include "KitScene/IScene.h"
 #include "PlaceRegistered.h"
+#include "SceneLayoutValidation.h"
+#include <stdexcept>
 #include "Asset/AssetManager.h"
 #include "KitPrefab/Prefab.h"
 #include "Physics/PhysWorld.h"
@@ -83,7 +85,18 @@ bool IScene::SnapToTop(Vector3& position, const Vector3* source) const
 
 void IScene::SetLayout(SceneLayoutDesc layout)
 {
-    mLayout = std::move(layout);
+    mLayoutError.clear();
+    std::string location;
+    try
+    {
+        detail::ValidateSceneLayout(layout, location);
+        mLayout = std::move(layout);
+    }
+    catch (const std::invalid_argument& e)
+    {
+        mLayout = std::monostate{};
+        mLayoutError = location + ": " + e.what();
+    }
 }
 
 void IScene::ReadLayout(const std::string& dir)

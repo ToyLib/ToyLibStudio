@@ -142,7 +142,7 @@ void IScene::InitScene()
     mLayoutPath.clear();
     mLayoutError.clear();
     DefineWorld();
-    if (!GetSceneLayoutDesc() && !dir.empty())
+    if (!GetSceneLayoutDesc() && mLayoutError.empty() && !dir.empty())
     {
         ReadLayout(dir);
     }

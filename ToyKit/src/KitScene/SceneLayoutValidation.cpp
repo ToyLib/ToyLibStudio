@@ -1,0 +1,242 @@
+#include "SceneLayoutValidation.h"
+#include "KitStudio/StudioPaths.h"
+
+#include <algorithm>
+#include <cmath>
+#include <filesystem>
+#include <stdexcept>
+#include <unordered_set>
+
+namespace toy::kit::detail {
+namespace {
+
+void Require(bool valid, const std::string& reason)
+{
+    if (!valid)
+    {
+        throw std::invalid_argument(reason);
+    }
+}
+
+void Number(float value, const char* key, bool positive = false)
+{
+    if (!std::isfinite(value) || (positive ? value <= 0 : value < 0))
+    {
+        throw std::invalid_argument(std::string(key) + (positive ? " must be positive" : " must be a finite non-negative number"));
+    }
+}
+
+void Vector(const Vector3& v, const char* key)
+{
+    if (!std::isfinite(v.x) || !std::isfinite(v.y) || !std::isfinite(v.z))
+    {
+        throw std::invalid_argument(std::string(key) + " must contain finite numbers");
+    }
+}
+
+void Transform(const Vector3& position, const Quaternion& q)
+{
+    Vector(position, "position");
+    Require(std::isfinite(q.x) && std::isfinite(q.y) && std::isfinite(q.z) && std::isfinite(q.w),
+            "rotation must contain finite numbers");
+}
+
+bool RelativeAsset(const std::string& file)
+{
+    const std::filesystem::path path(file);
+    return path.has_filename() && !path.has_root_path() && file.find_first_of("\\:") == std::string::npos &&
+           file.find('\0') == std::string::npos && std::ranges::find(path, "..") == path.end();
+}
+
+void Ground(const GroundDesc& g)
+{
+    Transform(g.position, g.rotation);
+    Number(g.scale, "scale", true);
+    Vector(g.axisScale, "scale");
+    Require(g.axisScale.x > 0 && g.axisScale.y > 0 && g.axisScale.z > 0, "scale must be positive");
+    if (!g.planeSize)
+    {
+        Require(!g.ocean, "ocean requires planeSize");
+        Require(g.terrain.empty() || g.model.empty(), "terrain cannot be combined with model or planeSize");
+        Require(g.terrain.empty() || g.terrain.ends_with(".terrain.json"), "expected .terrain.json");
+        Require(RelativeAsset(g.terrain.empty() ? g.model : g.terrain), "expected a relative mesh path within the asset mount");
+        return;
+    }
+    Require(g.model.empty() && g.terrain.empty() && g.scale == 1 && g.axisScale == Vector3(1,1,1) &&
+            g.rotation.x == 0 && g.rotation.y == 0 && g.rotation.z == 0 && std::abs(g.rotation.w) == 1,
+            "planeSize cannot be combined with terrain, model, rotation or scale");
+    Number(*g.planeSize, "planeSize", true);
+    Vector(g.ResolvePlaneColor(), "color");
+    const auto& sea = g.oceanSettings;
+    Vector(sea.shallowColor, "shallowColor");
+    Number(sea.waveStrength, "waveStrength");
+    Number(sea.waveSpeed, "waveSpeed");
+    Number(sea.waveScale, "waveScale", true);
+    Require(std::isfinite(sea.windAngle), "windAngle must be a finite angle in degrees");
+    Require(sea.reflectionStrength >= 0 && sea.reflectionStrength <= 1, "reflectionStrength must be between 0 and 1");
+    Number(sea.sunGlitterStrength, "sunGlitterStrength");
+    const auto& shore = sea.shore;
+    Number(shore.depthRange, "depthRange", true);
+    Number(shore.foamWidth, "foamWidth", true);
+    Number(shore.foamSpeed, "foamSpeed");
+    Require(shore.foamStrength >= 0 && shore.foamStrength <= 1, "foamStrength must be between 0 and 1");
+    Vector(shore.foamColor, "foamColor");
+}
+
+bool ValidName(const std::string& name)
+{
+    return name.find_first_not_of(" \t\r\n\f\v") != std::string::npos && name.find('\0') == std::string::npos;
+}
+
+void Markers(const std::vector<MarkerDesc>& markers, std::string& location)
+{
+    std::unordered_set<std::string> ids;
+    for (size_t i = 0; i < markers.size(); ++i)
+    {
+        const auto& m = markers[i];
+        location = "markers[" + std::to_string(i) + "]";
+        Require(ValidName(m.id), "invalid marker ID");
+        Require(ids.insert(m.id).second, "duplicate marker ID: " + m.id);
+        location += " (" + m.id + ")";
+        Vector(m.position, "position");
+        Require(std::isfinite(m.yaw), "yaw must be a finite number");
+        Require(m.group.empty() || ValidName(m.group), "invalid marker group");
+        Number(m.wait, "wait");
+        if (m.route)
+        {
+            Number(m.route->period, "route period", true);
+            Require(std::isfinite(m.route->phase), "route phase must be a finite number");
+        }
+    }
+    for (const auto& m : markers)
+    {
+        if (m.route)
+        {
+            location = "markers (" + m.id + ").route";
+            const auto& to = m.route->to;
+            Require(to != m.id && ids.contains(to), "invalid route destination: " + to);
+        }
+    }
+}
+
+void Placement(const PlacementDesc& item)
+{
+    Transform(item.position, item.rotation);
+    if (item.scale)
+    {
+        Number(*item.scale, "scale", true);
+    }
+}
+
+void Placements(const SceneLayoutDesc& scene, std::string& location)
+{
+    if (scene.player)
+    {
+        location = "player";
+        Placement(*scene.player);
+        Require(scene.player->type.empty() || StudioPaths::ValidId(scene.player->type), "invalid player character ID");
+    }
+    std::unordered_set<std::string> targets{"Player"}, captures;
+    auto check = [&](const std::vector<PlacementDesc>& entries, std::string_view key) {
+        for (size_t i = 0; i < entries.size(); ++i)
+        {
+            const auto& item = entries[i];
+            location = std::string(key) + "[" + std::to_string(i) + "]";
+            Require(!item.type.empty(), "empty type");
+            Placement(item);
+            if (!item.targetId.empty())
+            {
+                Require(StudioPaths::ValidId(item.targetId) && item.targetId != "Player" &&
+                        !item.type.starts_with("Capture/") && key != "particles", "Invalid targetId");
+                Require(targets.insert(item.targetId).second, "Duplicate targetId: " + item.targetId);
+            }
+            if (!item.captureId.empty())
+            {
+                Require(key == "staticObjects" && item.type.starts_with("Capture/") &&
+                        StudioPaths::ValidId(item.captureId), "Invalid captureId");
+                Require(captures.insert(item.captureId).second, "Duplicate captureId: " + item.captureId);
+            }
+            if (key == "npcs" && !item.patrolGroup.empty())
+            {
+                Number(item.patrolSpeed, "patrolSpeed", true);
+                location = "npcs (" + item.type + ").patrolGroup";
+                Require(std::ranges::distance(scene.Markers().Group(item.patrolGroup)) >= MarkerView::MinPatrolPoints,
+                        "patrol requires two or more markers: " + item.patrolGroup);
+            }
+        }
+    };
+    check(scene.particles, "particles");
+    check(scene.staticObjects, "staticObjects");
+    check(scene.companions, "companions");
+    check(scene.npcs, "npcs");
+    location = "capture targets";
+    for (const auto& item : scene.staticObjects)
+    {
+        Require(targets.contains(item.captureTarget), "Unknown captureTarget: " + item.captureTarget);
+    }
+}
+
+} // namespace
+
+void ValidateSpawners(const std::vector<SpawnerDesc>& spawners, std::string& location)
+{
+    for (size_t i = 0; i < spawners.size(); ++i)
+    {
+        const auto& spawner = spawners[i];
+        const auto prefix = "spawners[" + std::to_string(i) + "]";
+        location = prefix;
+        Require(!spawner.type.empty(), "empty type");
+        Number(spawner.respawnDelaySec, "respawnDelaySec");
+        for (size_t j = 0; j < spawner.points.size(); ++j)
+        {
+            location = prefix + ".points[" + std::to_string(j) + "]";
+            const auto& point = spawner.points[j];
+            Vector(point.position, "position");
+            Require(point.maxAlive > 0, "maxAlive must be a positive integer");
+            Number(point.radius, "radius");
+            if (point.respawnDelaySec)
+            {
+                Number(*point.respawnDelaySec, "respawnDelaySec");
+            }
+        }
+    }
+}
+
+void ValidateSceneLayout(const SceneLayoutDesc& scene, std::string& location)
+{
+    location = "nameBoard";
+    Number(scene.nameBoard.maxDistance, "maxDistance");
+    Number(scene.nameBoard.fadeDistance, "fadeDistance");
+    location = "postEffect";
+    for (const auto& stage : scene.postEffect)
+    {
+        Require(static_cast<size_t>(stage.effect.type) < std::size(PostEffectNames), "unknown postEffect type");
+        auto intensity = [](float v) { Require(v >= 0 && v <= 1, "postEffect intensity must be between 0 and 1"); };
+        if (stage.animate)
+        {
+            intensity(stage.start);
+            intensity(stage.end);
+            Number(stage.duration, "postEffect duration", true);
+        }
+        else
+        {
+            intensity(stage.effect.intensity);
+        }
+    }
+    location = "background2D";
+    const auto& bg = scene.background2D;
+    Require(static_cast<size_t>(bg.fit) < std::size(BackgroundFitNames), "fit must be Cover, Contain or Stretch");
+    Require((!bg.enabled && bg.texture.empty()) || RelativeAsset(bg.texture), "expected a relative background texture path");
+    location = "playArea";
+    Require(!scene.playArea || scene.playArea->Valid(), "expected finite min < max on X and Z");
+    for (size_t i = 0; i < scene.grounds.size(); ++i)
+    {
+        location = "ground[" + std::to_string(i) + "]";
+        Ground(scene.grounds[i]);
+    }
+    Markers(scene.markers, location);
+    Placements(scene, location);
+    ValidateSpawners(scene.spawners, location);
+}
+
+} // namespace toy::kit::detail

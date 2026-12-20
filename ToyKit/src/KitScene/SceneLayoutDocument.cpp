@@ -1,3 +1,4 @@
+#include "SceneLayoutValidation.h"
 #include "Utils/Log.h"
 #include "KitStudio/StudioPaths.h"
 #include "KitScene/SceneLayoutDocument.h"
@@ -7,19 +8,18 @@
 #include <fstream>
 #include <filesystem>
 #include <stdexcept>
-#include <unordered_set>
 
 namespace toy::kit {
 namespace {
 
 using Json = nlohmann::json;
 
-float ReadNonNegative(const Json& obj, const char* key)
+float ReadNumber(const Json& obj, const char* key)
 {
     const auto& value = obj.at(key);
-    if (!value.is_number() || !std::isfinite(value.get<float>()) || value.get<float>() < 0)
+    if (!value.is_number())
     {
-        throw std::invalid_argument(std::string(key) + " must be a finite non-negative number");
+        throw std::invalid_argument(std::string(key) + " must be a number");
     }
     return value.get<float>();
 }
@@ -34,14 +34,6 @@ SceneEffectStage ReadStage(const Json& value)
         throw std::invalid_argument("unknown postEffect type");
     }
     stage.effect.type = static_cast<PostEffectType>(it - std::begin(PostEffectNames));
-    auto strength = [](const Json& obj, const char* key) {
-        const float f = ReadNonNegative(obj, key);
-        if (f > 1)
-        {
-            throw std::invalid_argument("postEffect intensity exceeds 1");
-        }
-        return f;
-    };
     if (value.contains("animation"))
     {
         if (value.contains("intensity"))
@@ -50,19 +42,15 @@ SceneEffectStage ReadStage(const Json& value)
         }
         const auto& a = value.at("animation");
         stage.animate = true;
-        stage.start = strength(a, "start");
-        stage.end = strength(a, "end");
-        stage.duration = ReadNonNegative(a, "duration");
-        if (stage.duration == 0)
-        {
-            throw std::invalid_argument("postEffect duration must be positive");
-        }
+        stage.start = ReadNumber(a, "start");
+        stage.end = ReadNumber(a, "end");
+        stage.duration = ReadNumber(a, "duration");
         stage.loop = a.value("loop", false);
         stage.pingPong = a.value("pingPong", false);
     }
     else
     {
-        stage.effect.intensity = strength(value, "intensity");
+        stage.effect.intensity = ReadNumber(value, "intensity");
     }
     return stage;
 }
@@ -76,9 +64,9 @@ Vector3 ReadVector(const Json& obj, const char* key)
     }
     for (const auto& v : values)
     {
-        if (!v.is_number() || !std::isfinite(v.get<float>()))
+        if (!v.is_number())
         {
-            throw std::invalid_argument(std::string(key) + " must contain finite numbers");
+            throw std::invalid_argument(std::string(key) + " must contain numbers");
         }
     }
     return Vector3(values[0].get<float>(), values[1].get<float>(), values[2].get<float>());
@@ -106,77 +94,52 @@ GroundDesc ReadGround(const Json& obj)
         }
         if (obj.contains("waveStrength"))
         {
-            sea.waveStrength = ReadNonNegative(obj, "waveStrength");
+            sea.waveStrength = ReadNumber(obj, "waveStrength");
         }
         if (obj.contains("waveSpeed"))
         {
-            sea.waveSpeed = ReadNonNegative(obj, "waveSpeed");
+            sea.waveSpeed = ReadNumber(obj, "waveSpeed");
         }
         if (obj.contains("waveScale"))
         {
-            sea.waveScale = ReadNonNegative(obj, "waveScale");
-        }
-        if (sea.waveScale == 0.f)
-        {
-            throw std::invalid_argument("waveScale must be positive");
+            sea.waveScale = ReadNumber(obj, "waveScale");
         }
         if (obj.contains("windAngle"))
         {
-            const auto& angle = obj.at("windAngle");
-            if (!angle.is_number() || !std::isfinite(angle.get<float>()))
-            {
-                throw std::invalid_argument("windAngle must be a finite angle in degrees");
-            }
-            sea.windAngle = angle.get<float>();
+            sea.windAngle = ReadNumber(obj, "windAngle");
         }
         if (obj.contains("reflectionStrength"))
         {
-            sea.reflectionStrength = ReadNonNegative(obj, "reflectionStrength");
-        }
-        if (sea.reflectionStrength > 1.f)
-        {
-            throw std::invalid_argument("reflectionStrength must be between 0 and 1");
+            sea.reflectionStrength = ReadNumber(obj, "reflectionStrength");
         }
         if (obj.contains("sunGlitterStrength"))
         {
-            sea.sunGlitterStrength = ReadNonNegative(obj, "sunGlitterStrength");
+            sea.sunGlitterStrength = ReadNumber(obj, "sunGlitterStrength");
         }
         auto& shore = sea.shore;
         shore.depthColor = obj.value("depthColor", false);
         shore.foamEnabled = obj.value("foamEnabled", false);
         if (obj.contains("depthRange"))
         {
-            shore.depthRange = ReadNonNegative(obj, "depthRange");
+            shore.depthRange = ReadNumber(obj, "depthRange");
         }
         if (obj.contains("foamWidth"))
         {
-            shore.foamWidth = ReadNonNegative(obj, "foamWidth");
+            shore.foamWidth = ReadNumber(obj, "foamWidth");
         }
         if (obj.contains("foamSpeed"))
         {
-            shore.foamSpeed = ReadNonNegative(obj, "foamSpeed");
+            shore.foamSpeed = ReadNumber(obj, "foamSpeed");
         }
         if (obj.contains("foamStrength"))
         {
-            shore.foamStrength = ReadNonNegative(obj, "foamStrength");
+            shore.foamStrength = ReadNumber(obj, "foamStrength");
         }
         if (obj.contains("foamColor"))
         {
             shore.foamColor = ReadVector(obj, "foamColor");
         }
-        if (shore.depthRange <= 0 || shore.foamWidth <= 0)
-        {
-            throw std::invalid_argument("depthRange and foamWidth must be positive");
-        }
-        if (shore.foamStrength > 1.f)
-        {
-            throw std::invalid_argument("foamStrength must be between 0 and 1");
-        }
-        ground.planeSize = ReadNonNegative(obj, "planeSize");
-        if (*ground.planeSize <= 0)
-        {
-            throw std::invalid_argument("planeSize must be positive");
-        }
+        ground.planeSize = ReadNumber(obj, "planeSize");
         if (obj.contains("color"))
         {
             ground.planeColor = ReadVector(obj, "color");
@@ -191,17 +154,9 @@ GroundDesc ReadGround(const Json& obj)
         const bool generated = obj.contains("terrain");
         auto& file = generated ? ground.terrain : ground.model;
         file = obj.at(generated ? "terrain" : "model").get<std::string>();
-        if (generated && !file.ends_with(".terrain.json"))
+        if (file.empty())
         {
-            throw std::invalid_argument("expected .terrain.json");
-        }
-        const std::filesystem::path path(file);
-        if (path.empty() || path.has_root_path() || !path.has_filename() ||
-            file.find_first_of("\\:") != std::string::npos ||
-            file.find('\0') != std::string::npos ||
-            std::find(path.begin(), path.end(), "..") != path.end())
-        {
-            throw std::invalid_argument("expected a relative mesh path within the asset mount");
+            throw std::invalid_argument("empty ground path");
         }
     }
     if (obj.contains("position"))
@@ -215,10 +170,6 @@ GroundDesc ReadGround(const Json& obj)
     if (obj.contains("scale"))
     {
         ground.axisScale = ReadVector(obj, "scale");
-    }
-    if (ground.axisScale.x <= 0 || ground.axisScale.y <= 0 || ground.axisScale.z <= 0)
-    {
-        throw std::invalid_argument("scale must be positive");
     }
     if (obj.contains("collision"))
     {
@@ -244,7 +195,7 @@ SpawnPointDesc ReadPoint(const Json& obj)
     if (obj.contains("maxAlive"))
     {
         const auto& count = obj.at("maxAlive");
-        if (!count.is_number_unsigned() || count == 0)
+        if (!count.is_number_unsigned())
         {
             throw std::invalid_argument("maxAlive must be a positive integer");
         }
@@ -252,11 +203,11 @@ SpawnPointDesc ReadPoint(const Json& obj)
     }
     if (obj.contains("radius"))
     {
-        point.radius = ReadNonNegative(obj, "radius");
+        point.radius = ReadNumber(obj, "radius");
     }
     if (obj.contains("respawnDelaySec"))
     {
-        point.respawnDelaySec = ReadNonNegative(obj, "respawnDelaySec");
+        point.respawnDelaySec = ReadNumber(obj, "respawnDelaySec");
     }
     return point;
 }
@@ -275,11 +226,7 @@ std::vector<SpawnerDesc> ReadSpawners(const Json& root, std::string& location)
         location = "spawners[" + std::to_string(result.size()) + "]";
         SpawnerDesc desc;
         desc.type = entry.at("type").get<std::string>();
-        if (desc.type.empty())
-        {
-            throw std::invalid_argument("empty type");
-        }
-        desc.respawnDelaySec = ReadNonNegative(entry, "respawnDelaySec");
+        desc.respawnDelaySec = ReadNumber(entry, "respawnDelaySec");
 
         const auto& points = entry.at("points");
         if (!points.is_array())
@@ -303,10 +250,6 @@ PlacementDesc ReadPlacement(const Json& obj, bool typed)
     if (typed)
     {
         item.type = obj.at("type").get<std::string>();
-        if (item.type.empty())
-        {
-            throw std::invalid_argument("empty type");
-        }
     }
     item.position = ReadVector(obj, "position");
     item.onTop = obj.value("onTop", false);
@@ -321,11 +264,7 @@ PlacementDesc ReadPlacement(const Json& obj, bool typed)
     }
     if (obj.contains("scale"))
     {
-        item.scale = ReadNonNegative(obj, "scale");
-        if (*item.scale == 0)
-        {
-            throw std::invalid_argument("scale must be positive");
-        }
+        item.scale = ReadNumber(obj, "scale");
     }
     return item;
 }
@@ -357,18 +296,13 @@ std::vector<PlacementDesc> ReadPlacements(const Json& root, const char* key, std
             }
             if (entry.contains("patrolSpeed"))
             {
-                item.patrolSpeed = ReadNonNegative(entry, "patrolSpeed");
-            }
-            if (item.patrolSpeed == 0)
-            {
-                throw std::invalid_argument("patrolSpeed must be positive");
+                item.patrolSpeed = ReadNumber(entry, "patrolSpeed");
             }
         }
         if (entry.contains("targetId"))
         {
             item.targetId = entry.at("targetId").get<std::string>();
-            if (!StudioPaths::ValidId(item.targetId) || item.targetId == "Player" ||
-                item.type.starts_with("Capture/") || std::string_view(key) == "particles")
+            if (item.targetId.empty())
             {
                 throw std::invalid_argument("Invalid targetId");
             }
@@ -384,13 +318,9 @@ std::vector<PlacementDesc> ReadPlacements(const Json& root, const char* key, std
         if (std::string_view(key) == "staticObjects" && entry.contains("captureId"))
         {
             item.captureId = entry.at("captureId").get<std::string>();
-            if (!item.type.starts_with("Capture/") || !StudioPaths::ValidId(item.captureId))
+            if (item.captureId.empty())
             {
                 throw std::invalid_argument("Invalid captureId");
-            }
-            if (std::any_of(result.begin(), result.end(), [&](const auto& p) { return p.captureId == item.captureId; }))
-            {
-                throw std::invalid_argument("Duplicate captureId: " + item.captureId);
             }
         }
         if (entry.contains("repeat"))
@@ -453,7 +383,7 @@ static std::optional<SceneLayoutDocument> ParseScene(const std::string& path, co
         {
             location = "nameBoard";
             const auto& board = root.at("nameBoard");
-            scene.nameBoard = {ReadNonNegative(board, "maxDistance"), ReadNonNegative(board, "fadeDistance")};
+            scene.nameBoard = {ReadNumber(board, "maxDistance"), ReadNumber(board, "fadeDistance")};
         }
         if (root.contains("postEffect"))
         {
@@ -475,17 +405,6 @@ static std::optional<SceneLayoutDocument> ParseScene(const std::string& path, co
                 throw std::invalid_argument("fit must be Cover, Contain or Stretch");
             }
             bg.fit = static_cast<BackgroundFit>(it - std::begin(BackgroundFitNames));
-            if (bg.enabled || !bg.texture.empty())
-            {
-                const std::filesystem::path file(bg.texture);
-                if (!file.has_filename() || file.has_root_path() ||
-                    bg.texture.find_first_of("\\:") != std::string::npos ||
-                    bg.texture.find('\0') != std::string::npos ||
-                    std::ranges::find(file, "..") != file.end())
-                {
-                    throw std::invalid_argument("expected a relative background texture path");
-                }
-            }
         }
         if (root.contains("playArea"))
         {
@@ -500,10 +419,6 @@ static std::optional<SceneLayoutDocument> ParseScene(const std::string& path, co
                 return Vector3(p[0].get<float>(), 0, p[1].get<float>());
             };
             scene.playArea = PlayArea{corner("min"), corner("max")};
-            if (!scene.playArea->Valid())
-            {
-                throw std::invalid_argument("expected finite min < max on X and Z");
-            }
         }
         if (root.contains("ground"))
         {
@@ -522,37 +437,23 @@ static std::optional<SceneLayoutDocument> ParseScene(const std::string& path, co
         if (root.contains("markers"))
         {
             location = "markers";
-            std::unordered_set<std::string> ids;
             for (const auto& item : root.at("markers").get_ref<const Json::array_t&>())
             {
                 location = "markers[" + std::to_string(scene.markers.size()) + "]";
                 auto id = item.at("id").get<std::string>();
-                if (id.find_first_not_of(" \t\r\n\f\v") == std::string::npos || id.find('\0') != std::string::npos)
-                {
-                    throw std::invalid_argument("invalid marker ID");
-                }
-                if (!ids.insert(id).second)
-                {
-                    throw std::invalid_argument("duplicate marker ID: " + id);
-                }
-                if (item.contains("yaw") && (!item.at("yaw").is_number() || !std::isfinite(item.at("yaw").get<float>())))
-                {
-                    throw std::invalid_argument("yaw must be a finite number");
-                }
                 location += " (" + id + ")";
-                MarkerDesc marker{id, ReadVector(item, "position"), item.value("yaw", 0.f)};
+                MarkerDesc marker{id, ReadVector(item, "position"), item.contains("yaw") ? ReadNumber(item, "yaw") : 0.f};
                 if (item.contains("group"))
                 {
                     marker.group = item.at("group").get<std::string>();
-                    if (marker.group.find_first_not_of(" \t\r\n\f\v") == std::string::npos ||
-                        marker.group.find('\0') != std::string::npos)
+                    if (marker.group.empty())
                     {
                         throw std::invalid_argument("invalid marker group");
                     }
                 }
                 if (item.contains("wait"))
                 {
-                    marker.wait = ReadNonNegative(item, "wait");
+                    marker.wait = ReadNumber(item, "wait");
                 }
                 if (item.contains("route"))
                 {
@@ -561,35 +462,14 @@ static std::optional<SceneLayoutDocument> ParseScene(const std::string& path, co
                     pathDesc.to = route.at("to").get<std::string>();
                     if (route.contains("period"))
                     {
-                        pathDesc.period = ReadNonNegative(route, "period");
-                    }
-                    if (pathDesc.period == 0)
-                    {
-                        throw std::invalid_argument("route period must be positive");
+                        pathDesc.period = ReadNumber(route, "period");
                     }
                     if (route.contains("phase"))
                     {
-                        if (!route.at("phase").is_number() || !std::isfinite(route.at("phase").get<float>()))
-                        {
-                            throw std::invalid_argument("route phase must be a finite number");
-                        }
-                        pathDesc.phase = route.at("phase").get<float>();
+                        pathDesc.phase = ReadNumber(route, "phase");
                     }
                 }
                 scene.markers.push_back(std::move(marker));
-            }
-            for (const auto& marker : scene.markers)
-            {
-                if (!marker.route)
-                {
-                    continue;
-                }
-                location = "markers (" + marker.id + ").route";
-                const auto& to = marker.route->to;
-                if (to == marker.id || !ids.contains(to))
-                {
-                    throw std::invalid_argument("invalid route destination: " + to);
-                }
             }
         }
         location = "player";
@@ -597,50 +477,20 @@ static std::optional<SceneLayoutDocument> ParseScene(const std::string& path, co
         {
             const auto& player = root.at("player");
             scene.player = ReadPlacement(player, player.contains("type"));
-            if (player.contains("type") && !StudioPaths::ValidId(scene.player->type))
+            if (player.contains("type") && scene.player->type.empty())
             {
-                throw std::invalid_argument("invalid player character ID");
+                throw std::invalid_argument("empty type");
             }
         }
         scene.particles = ReadPlacements(root, "particles", location);
         scene.staticObjects = ReadPlacements(root, "staticObjects", location);
         scene.companions = ReadPlacements(root, "companions", location);
         scene.npcs = ReadPlacements(root, "npcs", location);
-        location = "capture targets";
-        std::unordered_set<std::string> targets{"Player"};
-        for (const auto* group : {&scene.staticObjects, &scene.companions, &scene.npcs})
-        {
-            for (const auto& item : *group)
-            {
-                if (!item.targetId.empty() && !targets.insert(item.targetId).second)
-                {
-                    throw std::invalid_argument("Duplicate targetId: " + item.targetId);
-                }
-            }
-        }
-        for (const auto& item : scene.staticObjects)
-        {
-            if (!targets.contains(item.captureTarget))
-            {
-                throw std::invalid_argument("Unknown captureTarget: " + item.captureTarget);
-            }
-        }
-        for (const auto& npc : scene.npcs)
-        {
-            if (npc.patrolGroup.empty())
-            {
-                continue;
-            }
-            location = "npcs (" + npc.type + ").patrolGroup";
-            if (std::ranges::distance(scene.Markers().Group(npc.patrolGroup)) < MarkerView::MinPatrolPoints)
-            {
-                throw std::invalid_argument("patrol requires two or more markers: " + npc.patrolGroup);
-            }
-        }
         if (root.contains("spawners"))
         {
             scene.spawners = ReadSpawners(root, location);
         }
+        detail::ValidateSceneLayout(scene, location);
         return SceneLayoutDocument{std::move(scene), path, root.dump()};
     }
     catch (const std::exception& e)
@@ -747,7 +597,9 @@ std::optional<std::vector<SpawnerDesc>> LoadSpawners(const std::string& path)
     std::string location;
     try
     {
-        return ReadSpawners(root, location);
+        auto result = ReadSpawners(root, location);
+        detail::ValidateSpawners(result, location);
+        return result;
     }
     catch (const std::exception& e)
     {
