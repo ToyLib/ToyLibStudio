@@ -92,6 +92,23 @@ static void TestPlaybackBoundaries(toy::AssetManager& assets, const std::filesys
     scrub.Seek(1.f);
     CHECK(scrub.GetNormalizedTime() == 0.f);
 
+    // Synchronized players reuse evaluation but retain independent playback and storage.
+    toy::AnimationPlayer a(mesh), b(mesh);
+    for (auto* p : {&a, &b}) { p->Play(0); p->Update(1.f); }
+    a.Update(.25f);
+    b.Update(1.f);
+    CHECK(a.Palette().data() != b.Palette().data() && a.Pose().data() != b.Pose().data());
+    CHECK(a.Palette()[0].GetTranslation().z == 3.f && b.Palette()[0].GetTranslation().z == 3.f);
+    a.Update(0.f);
+    b.Update(0.f);
+    CHECK(a.GetNormalizedTime() == .625f && b.GetNormalizedTime() == 0.f);
+    CHECK(a.Palette()[0].GetTranslation().z == 3.f && b.Palette()[0].GetTranslation().z == 1.f);
+    b.Update(1.25f);
+    a.Update(0.f);
+    b.FixTranslation("Joint");
+    b.Update(0.f);
+    CHECK(a.GetNormalizedTime() == b.GetNormalizedTime());
+    CHECK(a.Palette()[0].GetTranslation().z == 3.f && b.Palette()[0].GetTranslation().z == 1.f);
     toy::AnimationPlayer other(mesh);
     other.PlayOnce(0, 1, toy::AnimFlags::Trail);
     other.SetSpeed(.5f);
