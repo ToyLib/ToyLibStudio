@@ -1252,6 +1252,18 @@ void CheckMenus(toy::Application& app)
     CHECK(app.GetPhysWorld()->Terrain().HighestAt(Vector3(6,5,3), hit) && hit.y == -2);
     CHECK(!app.GetPhysWorld()->Terrain().HighestAt(Vector3(16,5,3), hit));
     CHECK(app.GetPhysWorld()->Terrain().HighestAt(Vector3(14.5f,5,3), hit));
+    GroundDesc sea = plane;
+    sea.ocean = true;
+    CHECK(!run->PlaceGround(sea));
+    CHECK(!app.GetPhysWorld()->Terrain().HighestAt(Vector3(6,5,3), hit));
+    sea.collision = true;
+    CHECK(!run->PlaceGround(sea));
+    CHECK(app.GetPhysWorld()->Terrain().HighestAt(Vector3(6,5,3), hit) && hit.y == -2);
+    sea.collision = false;
+    sea.autoPlayArea = true;
+    area = run->PlaceGround(sea);
+    CHECK(area && area->min == Vector3(-4,0,-6) && area->max == Vector3(14,0,12));
+    CHECK(!app.GetPhysWorld()->Terrain().HighestAt(Vector3(6,5,3), hit));
     plane.planeSize = 1;
     area = run->GetStage().PlaceGround(plane);
     CHECK(area && area->Valid() && std::abs(area->max.x - area->min.x - .8f) < .0001f);

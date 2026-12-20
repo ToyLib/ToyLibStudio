@@ -172,10 +172,6 @@ GroundDesc ReadGround(const Json& obj)
         {
             throw std::invalid_argument("foamStrength must be between 0 and 1");
         }
-        if (ground.ocean)
-        {
-            ground.planeColor = Vector3(.015f, .12f, .26f);
-        }
         ground.planeSize = ReadNonNegative(obj, "planeSize");
         if (*ground.planeSize <= 0)
         {
@@ -224,13 +220,19 @@ GroundDesc ReadGround(const Json& obj)
     {
         throw std::invalid_argument("scale must be positive");
     }
-    ground.collision = obj.value("collision", !ground.ocean);
-    const auto area = obj.value("playArea", ground.ocean ? "None" : "Auto");
-    if (area != "Auto" && area != "None")
+    if (obj.contains("collision"))
     {
-        throw std::invalid_argument("expected Auto or None");
+        ground.collision = obj.at("collision").get<bool>();
     }
-    ground.autoPlayArea = area == "Auto";
+    if (obj.contains("playArea"))
+    {
+        const auto area = obj.at("playArea").get<std::string>();
+        if (area != "Auto" && area != "None")
+        {
+            throw std::invalid_argument("expected Auto or None");
+        }
+        ground.autoPlayArea = area == "Auto";
+    }
     return ground;
 }
 

@@ -128,7 +128,7 @@ Ground 一覧で GLB を選択し、**Terrain Edit...** でモデルの上面図
 
 ### 水平な地形を追加する
 
-**F10 → Stage → Ground → + Add → Plane** でモデルファイルなしの正方形を追加できます。追加時は原点を中心とする一辺 2000 の平面で、Collision はオフ、Play Area は None です。**Position X/Z** で中心の水平位置、**Height** で標高（ワールド Y）を指定します。Plane Size が一辺の長さ、Color が RGB です。地形用の平面はカメラに追従しません。回転と倍率は指定できません。
+**F10 → Stage → Ground → + Add → Plane** でモデルファイルなしの正方形を追加できます。追加時は原点を中心とする一辺 2000 の平面で、Collision は Default (On)、Play Area は Default (Auto) です。**Position X/Z** で中心の水平位置、**Height** で標高（ワールド Y）を指定します。Plane Size が一辺の長さ、Color が RGB です。地形用の平面はカメラに追従しません。回転と倍率は指定できません。
 
 ```json
 {
@@ -144,7 +144,7 @@ Ground 一覧で GLB を選択し、**Terrain Edit...** でモデルの上面図
 
 ### 平面を海に切り替える
 
-**Stage → Ground → + Add → Ocean** で海を追加します。既存の平面は一覧で選び、**Ocean** をオンにすると海に切り替えられます。**Save JSON + restart** で反映します。**Position X/Z** が海面の中心の水平位置、**Height** が海面の標高、Deep Color が水の基本色です。Plane と Ocean はどちらも `position` に X、Y、Z の順で保存します。以前の色や Collision、Play Area の明示設定は切り替えても残ります。
+**Stage → Ground → + Add → Ocean** で海を追加します。既存の平面は一覧で選び、**Ocean** をオンにすると海に切り替えられます。**Save JSON + restart** で反映します。**Position X/Z** が海面の中心の水平位置、**Height** が海面の標高、Deep Color が水の基本色です。Plane と Ocean はどちらも `position` に X、Y、Z の順で保存します。以前の色や Collision、Play Area の明示設定は切り替えても残ります。Collision と Play Area は **Default** に戻すと地形種別に追従します。色は **Override Color** で上書きし、解除すると通常平面は白、海は深い青に戻ります。
 
 ```json
 { "planeSize": 2000, "ocean": true, "position": [0, -7, 0],
@@ -176,6 +176,8 @@ Depth Color と Shore Foam は同じシーンの Ground に地形モデルがあ
 海の JSON で Collision と Play Area を省略するとオフと None になります。OniTaiji の Field は海面の Collision をオフにし、海岸に向かって低くなる `Studio/Terrain/FieldIsland.glb` で接地を判定します。波と反射の調整方法は [OceanComponent](../reference/toylib/07-environment.md#海) を参照してください。
 
 ### コードから地形を作る場合
+
+`GroundDesc` の `collision`、`autoPlayArea`、`planeColor` は省略できます。実際の値は `ResolveCollision()`、`ResolveAutoPlayArea()`、`ResolvePlaneColor()` で取得します。`if (ground.collision)` は指定の有無を調べるため、明示した false でも成立します。衝突が有効かどうかは `if (ground.ResolveCollision())` で判定してください。
 
 固定の平面には `GroundDesc::planeSize` を指定します。複数の地形をまとめて登録する場合は Layout の `ground` 配列を使います。
 

@@ -304,7 +304,8 @@ void SceneSettingsPaths()
     const auto single = LoadSceneLayout(path.string());
     CHECK(single && single->desc.grounds.size() == 1);
     const auto& ground = single->desc.grounds.front();
-    CHECK(ground.collision && ground.autoPlayArea && ground.axisScale == Vector3(1, 1, 1));
+    CHECK(!ground.collision.has_value() && !ground.autoPlayArea.has_value());
+    CHECK(ground.ResolveCollision() && ground.ResolveAutoPlayArea() && ground.axisScale == Vector3(1, 1, 1));
     gear::LayoutDraft edit(*single);
     edit.background2D = {true, "Studio/Textures/Sky.png", BackgroundFit::Contain};
     edit.grounds.push_back({{"model", "Terrain/B.glb"}, {"position", {1, 2, 3}},
@@ -315,7 +316,7 @@ void SceneSettingsPaths()
     CHECK(multiple && multiple->desc.grounds.size() == 2);
     CHECK(multiple->desc.background2D == edit.background2D);
     const auto& extra = multiple->desc.grounds.back();
-    CHECK(!extra.collision && !extra.autoPlayArea);
+    CHECK(extra.collision == false && extra.autoPlayArea == false);
     CHECK(extra.position == Vector3(1, 2, 3) && extra.axisScale == Vector3(2, 3, 4));
     CHECK(std::abs(extra.rotation.y - 0.707107f) < 0.0001f);
     gear::LayoutDraft restored(*multiple);
@@ -327,18 +328,19 @@ void SceneSettingsPaths()
     CHECK(mixed && mixed->desc.grounds.size() == 2 && !mixed->desc.grounds.front().planeSize);
     const auto& plane = mixed->desc.grounds.back();
     CHECK(plane.planeSize == 80 && plane.position == Vector3(2,-3,4));
-    CHECK(plane.planeColor == Vector3(.25f,.5f,1) && plane.collision && !plane.autoPlayArea);
+    CHECK(plane.planeColor == Vector3(.25f,.5f,1) && plane.ResolveCollision() && !plane.ResolveAutoPlayArea());
     restored.grounds.back() = {{"planeSize", 2000}, {"ocean", true}};
     CHECK(SaveSceneLayout(*mixed, restored.Serialize().dump()));
     const auto sea = LoadSceneLayout(path.string());
     CHECK(sea && sea->desc.grounds.size() == 2);
     const auto& ocean = sea->desc.grounds.back();
-    CHECK(ocean.ocean && !ocean.collision && !ocean.autoPlayArea);
-    CHECK(ocean.planeColor == Vector3(.015f, .12f, .26f));
-    // C++ のメンバ初期値と JSON の海専用の省略値を区別して記録する。
     const GroundDesc codeOcean{.planeSize = 2000.f, .ocean = true};
-    CHECK(codeOcean.collision && codeOcean.autoPlayArea);
-    CHECK(codeOcean.planeColor == Vector3(1, 1, 1));
+    for (const auto* desc : {&codeOcean, &ocean})
+    {
+        CHECK(desc->ocean && !desc->collision.has_value() && !desc->autoPlayArea.has_value());
+        CHECK(!desc->planeColor && desc->ResolvePlaneColor() == Vector3(.015f, .12f, .26f));
+        CHECK(!desc->ResolveCollision() && !desc->ResolveAutoPlayArea());
+    }
     std::string groundError;
     const auto planes = ParseSceneLayout("Layout.json", R"({"ground":[
         {"planeSize":10},
@@ -347,7 +349,7 @@ void SceneSettingsPaths()
     CHECK(planes && planes->desc.grounds.size() == 2);
     for (const auto& entry : planes->desc.grounds)
     {
-        CHECK(entry.collision && entry.autoPlayArea && entry.planeColor == Vector3(1, 1, 1));
+        CHECK(entry.ResolveCollision() && entry.ResolveAutoPlayArea() && entry.ResolvePlaneColor() == Vector3(1, 1, 1));
     }
     CHECK(!SaveSceneLayout(*sea, R"({"ground":[{"model":"x.glb","ocean":true}]})"));
     CHECK(!ocean.oceanSettings.shore.depthColor && !ocean.oceanSettings.shore.foamEnabled);
@@ -379,6 +381,29 @@ void SceneSettingsPaths()
     }
     CHECK(!SaveSceneLayout(*tuned, R"({"ground":[{"planeSize":1,"ocean":true,"reflectionStrength":2}]})"));
     CHECK(!SaveSceneLayout(*tuned, R"({"ground":[{"planeSize":1,"ocean":true,"waveScale":0}]})"));
+    // 海の既定値と同じ値を明示した場合も、保存後に通常平面に戻すと違いが出る。
+    gear::LayoutDraft draftSea(*tuned);
+    draftSea.AddGround({{"planeSize", 20}, {"ocean", true}, {"collision", false},
+                        {"playArea", "None"}, {"color", {.015, .12, .26}}});
+    CHECK(SaveSceneLayout(*tuned, draftSea.Serialize().dump()));
+    const auto reopened = LoadSceneLayout(path.string());
+    CHECK(reopened && reopened->desc.grounds.size() == 3);
+    gear::LayoutDraft asPlanes(*reopened);
+    for (auto index : {1, 2})
+    {
+        asPlanes.grounds[index]["ocean"] = false;
+    }
+    CHECK(SaveSceneLayout(*reopened, asPlanes.Serialize().dump()));
+    const auto changed = LoadSceneLayout(path.string());
+    CHECK(changed && changed->desc.grounds.size() == 3);
+    const auto& inherited = changed->desc.grounds[1];
+    const auto& fixed = changed->desc.grounds[2];
+    CHECK(!inherited.collision.has_value() && !inherited.autoPlayArea.has_value() && !inherited.planeColor);
+    CHECK(inherited.ResolveCollision() && inherited.ResolveAutoPlayArea());
+    CHECK(inherited.ResolvePlaneColor() == Vector3(1, 1, 1));
+    CHECK(fixed.collision == false && fixed.autoPlayArea == false);
+    CHECK(!fixed.ResolveCollision() && !fixed.ResolveAutoPlayArea());
+    CHECK(fixed.ResolvePlaneColor() == codeOcean.ResolvePlaneColor());
     restored.grounds.pop_back();
     CHECK(restored.Serialize().at("ground").at(0).at("tag") == "keep");
     restored.grounds.clear();

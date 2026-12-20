@@ -90,7 +90,7 @@ public:
             for (size_t i = 0; i < draft.grounds.size(); ++i)
             {
                 const auto& entry = draft.grounds[i];
-                if (entry.value("ocean",false) && entry.value("playArea","None") == "Auto")
+                if (entry.value("ocean",false) && entry.contains("playArea") && entry.at("playArea") == "Auto")
                 {
                     ImGui::TextColored({1,.75f,.35f,1},"Ground %zu: Auto includes the entire ocean.",i+1);
                 }
@@ -154,7 +154,7 @@ private:
             if (AssetChoices(paths,file,terrain))
             {
                 draft.AddGround({{terrain ? "terrain" : "model",file},{"position",{0,0,0}},
-                                 {"rotation",{0,0,0}},{"scale",{1,1,1}},{"collision",true},{"playArea","Auto"}});
+                                 {"rotation",{0,0,0}},{"scale",{1,1,1}}});
             }
             ImGui::EndMenu();
         }
@@ -163,8 +163,7 @@ private:
         {
             if (ImGui::MenuItem(ocean ? "Ocean" : "Plane"))
             {
-                LayoutDraft::Json entry = {{"planeSize",2000.f},{"position",{0,0,0}},
-                                           {"collision",false},{"playArea","None"}};
+                LayoutDraft::Json entry = {{"planeSize",2000.f},{"position",{0,0,0}}};
                 if (ocean)
                 {
                     entry["ocean"] = true;
@@ -281,10 +280,16 @@ private:
             else if (preview && entry.value("ocean",false))
             {
                 // 選択を移しても、既存の海のアニメーションと下書きの色を維持する。
-                OceanControls(entry,entry.value("color",std::array<float,3>{.015f,.12f,.26f}),preview,false);
+                OceanControls(entry,PlaneColor(entry, true),preview,false);
             }
         }
         return dirty;
+    }
+
+    static std::array<float, 3> PlaneColor(const LayoutDraft::Json& entry, bool ocean)
+    {
+        const auto rgb = GroundDesc{.ocean = ocean}.ResolvePlaneColor();
+        return entry.value("color", std::array<float, 3>{rgb.x, rgb.y, rgb.z});
     }
 
     // 地面の種類に応じて形状、衝突、移動範囲への参加を編集する。
@@ -319,15 +324,28 @@ private:
                 entry["ocean"] = ocean;
                 dirty = true;
             }
-            const std::array<float, 3> initial = ocean
-                ? std::array<float, 3>{.015f, .12f, .26f}
-                : std::array<float, 3>{1, 1, 1};
-            auto color = entry.value("color", initial);
+            auto color = PlaneColor(entry, ocean);
+            bool customColor = entry.contains("color");
+            if (ImGui::Checkbox("Override Color", &customColor))
+            {
+                if (customColor)
+                {
+                    entry["color"] = color;
+                }
+                else
+                {
+                    entry.erase("color");
+                    color = PlaneColor(entry, ocean);
+                }
+                dirty = true;
+            }
+            ImGui::BeginDisabled(!customColor);
             if (ImGui::ColorEdit3(ocean ? "Deep Color" : "Color", color.data()))
             {
                 entry["color"] = color;
                 dirty = true;
             }
+            ImGui::EndDisabled();
             if (ocean)
             {
                 if (OceanControls(entry, color, preview, true))
@@ -385,17 +403,34 @@ private:
             vector("Scale", "scale", .01f, true);
             ImGui::SetItemTooltip("各軸の倍率を指定します。1 が元のサイズです。");
         }
-        bool collision = entry.value("collision", !ocean);
-        if (ImGui::Checkbox("Collision", &collision))
+        const GroundDesc defaults{.ocean = ocean};
+        const char* collisions[] = {defaults.ResolveCollision() ? "Default (On)" : "Default (Off)", "On", "Off"};
+        int collision = !entry.contains("collision") ? 0 : entry.at("collision").get<bool>() ? 1 : 2;
+        if (ImGui::Combo("Collision", &collision, collisions, 3))
         {
-            entry["collision"] = collision;
+            if (collision == 0)
+            {
+                entry.erase("collision");
+            }
+            else
+            {
+                entry["collision"] = collision == 1;
+            }
             dirty = true;
         }
         ImGui::SetItemTooltip("この地形の当たり判定を有効にします。");
-        int area = entry.value("playArea", ocean ? "None" : "Auto") == "Auto" ? 0 : 1;
-        if (ImGui::Combo("Play Area", &area, "Auto\0None\0"))
+        const char* areas[] = {defaults.ResolveAutoPlayArea() ? "Default (Auto)" : "Default (None)", "Auto", "None"};
+        int area = !entry.contains("playArea") ? 0 : entry.at("playArea") == "Auto" ? 1 : 2;
+        if (ImGui::Combo("Play Area", &area, areas, 3))
         {
-            entry["playArea"] = area == 0 ? "Auto" : "None";
+            if (area == 0)
+            {
+                entry.erase("playArea");
+            }
+            else
+            {
+                entry["playArea"] = area == 1 ? "Auto" : "None";
+            }
             dirty = true;
         }
         ImGui::SetItemTooltip("Auto の全地形を囲む範囲を再起動時に計算します。Collision がオフでも対象です。海や遠景を除くには None を選びます。");

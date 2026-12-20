@@ -4,6 +4,7 @@
 
 #include "Environment/OceanShoreSettings.h"
 #include "KitSpawn/Spawner.h"
+#include <optional>
 #include <ranges>
 #include <span>
 #include <string_view>
@@ -118,13 +119,21 @@ struct GroundDesc
     Quaternion rotation { Quaternion::Identity };
     float scale         { 1.0f };
     Vector3 axisScale   { 1, 1, 1 };
-    bool collision      { true };
-    bool autoPlayArea   { true };
+    // 未指定なら地形種別に追従する。実行とプレビューでは Resolve 系の値を使う。
+    std::optional<bool> collision;
+    std::optional<bool> autoPlayArea;
     std::optional<float> planeSize; // model の代わりに固定の水平面を生成
     OceanSettings oceanSettings;
     bool ocean { false };
-    Vector3 planeColor { 1, 1, 1 };
+    std::optional<Vector3> planeColor;
     std::string terrain; // Terrain Designer asset, exclusive with model and planeSize
+
+    bool ResolveCollision() const { return collision.value_or(!ocean); }
+    bool ResolveAutoPlayArea() const { return autoPlayArea.value_or(!ocean); }
+    Vector3 ResolvePlaneColor() const
+    {
+        return planeColor.value_or(ocean ? Vector3(.015f, .12f, .26f) : Vector3(1, 1, 1));
+    }
 };
 
 enum class BackgroundFit { Cover, Contain, Stretch };

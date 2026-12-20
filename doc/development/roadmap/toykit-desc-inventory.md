@@ -2,13 +2,13 @@
 
 [再整理計画](toykit-desc.md)の基準は 178dc470。まず Kit の利用者が指定したい内容を決め、それを保存できる JSON を設計する。Phase 1 の観測結果をもとに、型名と参照先を Phase 2.7 時点に更新した。表中の「必須」は現行 JSON の読み込み条件に限る。C++ の初期値は、単独で有効な定義を作れる保証ではない。
 
-## Phase 2.7　入力経路の対称性
+## 入力経路の対称性
 
 同じ値を明示した場合と、省略した場合を分けて比較する。型の統一だけでは、入力時の補完や保存時の情報欠落は解消しない。
 
 | 対象 | 共通に扱える範囲 | 残る差と次の検証 |
 |---|---|---|
-| 配置 | 海でも衝突・範囲算入・色を明示できる | 省略時の値が異なる。SetLayout と JSON の検証を揃え、Gear で地形を切り替えた後も明示値が残るか調べる |
+| 配置 | 海でも衝突・範囲算入・色を明示できる | Phase 3.1 で省略時の解決を統一。保存後の種別変更でも明示値を保持。配置全体の検証は 3.2 |
 | 環境 | 空と自動照明を独立に明示できる | 空だけを変えると C++ は照明を維持し、JSON の省略時と Gear の空変更時は空に連動する |
 | 音声 | Stop を保存した完全な JSON は再読込できる | C++ の Stop に相当する最小の JSON は拒否される。曲情報が必要なモードを決める |
 | HUD | widget なしと空の widget を区別して保存できる | 枠だけと標準部品は別の意図。省略規則を変えるときも統合しない |
@@ -18,7 +18,7 @@
 
 | Kit で表したい意図 | 現状の差 | 次の判断 |
 |---|---|---|
-| 地形の種類と必要な上書きだけを指定する | 海の衝突・範囲算入・色は入力経路で異なる。平面追加時の Gear の値も独自 | 種類を変えると追従する値と固定値を区別する。平面の作成プリセットも別に扱う |
+| 地形の種類と必要な上書きだけを指定する | 3 項目の未指定と明示値を分離済み | 配置全体の意味検証を共通化する |
 | 空を選び、必要なら照明を個別に指定する | 空を変えても C++ の自動照明は初期値のまま。JSON 省略時と Gear の切替時は空に連動 | 自動追従と明示的な照明設定をどう保持するか決める |
 | 曲を停止する | C++ は Stop だけで表現可能。JSON は無関係な曲情報も要求 | モードごとの必要情報を定義してから保存形式を決める |
 | HUD の枠だけを置く、または標準部品を作る | widget の未指定と空指定で生成の有無が変わる | この区別を維持し、標準スタイルの重複だけを省く |
@@ -49,7 +49,7 @@
 |---|---|---|
 | grounds は空。GroundDesc の model、terrain、planeSize は未指定 | ground 配列。各要素は model、terrain、planeSize のいずれか一つ | StagePanel で追加。terrain は .terrain.json、planeSize は正 |
 | position は原点、rotation は単位回転、scale と axisScale は等倍 | position、rotation は度数の XYZ、scale は三軸で axisScale に入る。単一倍率 scale に直接対応するキーはない | 地形の変換。平面の rotation と scale は JSON で禁止 |
-| collision と autoPlayArea は true、planeColor は白 | collision、playArea、color。通常は true、Auto、白。ocean が true なら false、None、RGB (0.015, 0.12, 0.26) | モデル追加は true、Auto。Plane と Ocean の追加はともに false、None を明記。読み込み時の省略とは別 |
+| collision、autoPlayArea、planeColor は未指定。ResolveCollision、ResolveAutoPlayArea、ResolvePlaneColor で解決 | collision、playArea、color。通常は true、Auto、白。ocean が true なら false、None、RGB (0.015, 0.12, 0.26) | 新規追加時は 3 項目とも未指定。Default と Override Color で明示指定を解除できる |
 | ocean は false。波の強さ 0.22、速度と倍率 1、風向 0、反射 0.75、日光 1 | ocean は平面専用。shallowColor、waveStrength、waveSpeed、waveScale、windAngle、reflectionStrength、sunGlitterStrength は省略可 | 海面編集。waveScale は正。深い部分の色は planeColor |
 | oceanSettings.shore の深度色と泡は無効 | depthColor、depthRange、foamEnabled、foamWidth、foamSpeed、foamStrength、foamColor は平面直下。省略可 | 海岸編集。深度範囲と泡幅は正、泡強度は 0〜1 |
 | playArea は未指定で地形から算出 | 指定時は min、max の XZ 二要素が必須 | 自動と手動の切替。各軸 min < max |
@@ -110,7 +110,7 @@ DefineUI の SetHudLayout と [ParseHudLayout](../../../ToyKit/src/KitUI/HUD/Hud
 
 ## 現行動作を確認するテスト
 
-- [LayoutTests](../../../tests/Gear/LayoutTests.cpp) で通常平面、海の省略、海の明示指定を比較。C++ と JSON の色・衝突・範囲の差を記録する。
+- [LayoutTests](../../../tests/Gear/LayoutTests.cpp) で通常平面、海の省略、海の明示指定を比較。C++ と JSON の解決値、Gear 保存後に種別を変更したときの追従を確認する。
 - [EnvironmentTests](../../../tests/Studio/EnvironmentTests.cpp) で空と自動照明の組合せ、Stop だけを書いた JSON の拒否、失敗時の設定保持を確認する。
 - [HudEditorTests](../../../tests/Gear/HudEditorTests.cpp) で widget の有無が保存・再読込を通じて維持されることを確認する。
 - [CharacterDesignerTests](../../../tests/Studio/CharacterDesignerTests.cpp) で C++ 初期値、非戦闘 NPC の保存・再読込、非戦闘 Player の HP の差を確認する。

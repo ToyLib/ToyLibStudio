@@ -171,11 +171,11 @@ std::optional<PlayArea> SceneStage::PlaceGrounds(std::span<const GroundDesc> gro
     std::vector<OceanComponent*> oceans;
     std::vector<Polygon> seabed;
     auto collect = [&](const GroundDesc& desc, const std::vector<Polygon>& part) {
-        if (desc.collision)
+        if (desc.ResolveCollision())
         {
             polygons.insert(polygons.end(), part.begin(), part.end());
         }
-        if (!desc.autoPlayArea)
+        if (!desc.ResolveAutoPlayArea())
         {
             return;
         }
@@ -228,8 +228,8 @@ std::optional<PlayArea> SceneStage::PlaceGrounds(std::span<const GroundDesc> gro
             }
             plane->SetFollowCamera(false);
             plane->SetSize(*desc.planeSize);
-            plane->SetColor(desc.planeColor);
-            if (desc.collision || desc.autoPlayArea)
+            plane->SetColor(desc.ResolvePlaneColor());
+            if (desc.ResolveCollision() || desc.ResolveAutoPlayArea())
             {
                 collect(desc, plane->GetGroundPolygons());
             }
@@ -298,7 +298,7 @@ std::optional<PlayArea> SceneStage::PlaceGrounds(std::span<const GroundDesc> gro
         }
 
         // 海があるときは衝突や移動範囲に使わない地形も海底の計算に必要になる。
-        if (!desc.collision && !desc.autoPlayArea && !hasOcean)
+        if (!desc.ResolveCollision() && !desc.ResolveAutoPlayArea() && !hasOcean)
         {
             continue;
         }
