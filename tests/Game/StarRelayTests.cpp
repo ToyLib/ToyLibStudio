@@ -28,7 +28,10 @@ void DeliveryRegistration()
     player.Validate(toby, courier);
     const auto master = ReadCharacter(game / "Studio/Characters/Master.json");
     const auto registry = runtime::CharacterRegistry::ForProject(game, master);
-    const auto definition = runtime::ReadDefinition(game / "Studio/StateGraphs/Receptionist.json");
+    CHECK(master.stateGraph.empty() && registry.GraphId(master) == "Receptionist");
+    const auto& definition = registry.nativeGraphs.at("Receptionist");
+    CHECK(definition.initial == "Waiting" && definition.states.size() == 2);
+    CHECK(definition.states.at(1).implementation == "Lua");
     registry.Validate(master, definition);
     CHECK(registry.behaviors.at("StarRelay.Welcome").script == "Welcome.lua");
     CHECK(registry.behaviors.at("StarRelay.Courier").script == "Courier.lua");

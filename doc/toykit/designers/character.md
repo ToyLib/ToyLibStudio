@@ -117,7 +117,7 @@ OnBehaviorEvent("BossDefeated").Connect([this](const toy::kit::BehaviorEvent& ev
 
 
 
-[StarRelay のビルドと起動](../../../Game/StarRelay/README.md)はこの形式を使う。キャラクターと行動定義は別々に保存する。以下の例は Master を選んで始める。Character JSON は v13 のみ読み込める。
+[StarRelay](../../../Game/StarRelay/README.md) の Master は C++ で状態と遷移を定義する。Designer では実装やパラメーターを試せる。以下の構造編集と複製の操作は Designer 管理のキャラクターで行う。Character JSON は v13 のみ読み込める。
 
 1. **Character Designer → Attributes** で `State Machine` を選ぶ。**Actions** には保存済みグラフから自動装備する動作と使用元の State が並ぶ。**Try** はその動作だけを実行する。複数のステートで使用する場合、一覧の先頭のステートの設定を使う。動作の不足はキャラクター、定義、状態、動作 ID とともに表示する。星やラウンドが必要な磁石の Try は無効。プレビューで Behavior から要求すると Rejected になり、実際の効果は Run で確認する。
 2. **Behavior Designer** でキャラクターの State を編集する。Designer 管理の場合、**Save As** で新規キャラクターを作ると、専用グラフとゲーム側の Lua も複製する。Kit のプリセットと C++ 実装は参照を維持する。別名のグラフを作りたい場合は **More → Duplicate graph... → Duplicate & save** で自動採番し、割り当てとキャラクター設定も保存する。
@@ -221,7 +221,7 @@ OniTaiji の Toby は Field と Battle でそれぞれ C++ と Lua を選べる�
 
 ### Master で巡回を試す（Phase 13.6）
 
-1. StarRelay の Master を選び、Attributes の **State Graph** を ReceptionistPatrol に変更する。既定の Receptionist に戻すには試行後に選び直す。キャラクターを保存しなければ本編の割り当ては変わらない。
+1. [巡回の制作例](../../../Game/StarRelay/README.md#巡回の制作例) に沿って C++ の割り当てを ReceptionistPatrol に変更し、再ビルドする。別ビルドの Designer で確認する場合は生成 API も更新する。StarRelay の Master を開く。
 2. **Behavior Designer → States** で Patrol を選ぶ。Patrol の distance は X 方向の移動距離、speed は毎秒の速さ、delay は滞在秒数。Graph で全体図も表示できる。
 3. **Play** で標的を遠くに置く。Waiting で 3 秒待ち、Patrol で 4 秒間往復する。標的が水平距離 3.5 以内に入れば Greeting に切り替わり、4 を超えると Waiting に戻る。Live State Graph で現在地と直前の経路を確認する。
 4. **Auto Agent** を外すと自動判定だけが止まる。Manual Transition の **Queue transition** で一度だけ要求し、Pause と Step で追跡する。Push と Pop の復帰先は Stack に表示される。**Pin state** は現在と違う状態を選ぶと次の更新で Reset し、復帰先を破棄する。Off に戻すまで自動・手動遷移を止める。入力と Tick は続く。
@@ -229,7 +229,7 @@ OniTaiji の Toby は Field と Battle でそれぞれ C++ と Lua を選べる�
 
 ### グラフを自分で作る
 
-Receptionist を複製する。**States → + Add state** で State ID に Patrol を入力して **Add**、Behavior に StarRelay.Patrol を選択する。**Graph** で始点を選び **Connect from selected**、終点をクリックして Condition を選び **Connect** を押す。新しい接続は Change で追加される。Transitions で Push、Pop、Reset、全状態に適用する * や優先順を設定できる。
+Designer 管理のキャラクターに Waiting と Greeting を用意し、Receptionist と同じ出迎えの遷移を設定する。**States → + Add state** で State ID に Patrol を入力して **Add**、Behavior に StarRelay.Patrol を選択する。**Graph** で始点を選び **Connect from selected**、終点をクリックして Condition を選び **Connect** を押す。新しい接続は Change で追加される。Transitions で Push、Pop、Reset、全状態に適用する * や優先順を設定できる。
 
 - Patrol → Greeting に StarRelay.InDeliveryRange を設定する。
 - Waiting → Patrol と Patrol → Waiting に ToyKit.AfterDelay を設定する。delay が未指定なら 3 秒。どちらの状態でも接近条件を時間条件より上に置く。

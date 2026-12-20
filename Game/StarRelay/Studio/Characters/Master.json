@@ -19,7 +19,6 @@
     "toon": false,
     "useSceneNameBoard": true
   },
-  "stateGraph": "Receptionist",
   "body": {
     "offset": [
       0.0,

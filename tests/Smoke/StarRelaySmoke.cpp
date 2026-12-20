@@ -182,19 +182,19 @@ struct RelaySmoke final : toy::Application
             alternate = dir;
             fs::copy(game, dir / "StarRelay", fs::copy_options::recursive);
             game = dir / "StarRelay";
-            // C++ 定義の Toby は実装だけを差し替え、原本の遷移を使う。
             const auto overrides = game / "Studio/BehaviorOverrides";
             fs::create_directories(overrides);
-            const auto courier = toy::kit::runtime::CharacterRegistry::Catalog("StarRelay").nativeGraphs.at("Courier");
-            auto alternateCourier = courier;
-            alternateCourier.states.front().implementation = "Lua";
-            const auto patch = overrides / "Toby.json";
-            std::ofstream(patch) << toy::kit::runtime::BehaviorOverrides(courier, alternateCourier);
-            CHECK(toy::kit::runtime::ApplyOverrides(courier, patch).states.front().implementation == "Lua");
-            const auto graphs = game / "Studio/StateGraphs";
-            auto receptionist = toy::kit::runtime::ReadDefinition(graphs / "Receptionist.json");
-            receptionist.states.back().implementation = "C++";
-            toy::kit::runtime::WriteDefinition(graphs, receptionist, true);
+            const auto catalog = toy::kit::runtime::CharacterRegistry::Catalog("StarRelay");
+            auto switchLanguage = [&](const std::string& actor, const std::string& language) {
+                const auto& original = catalog.nativeGraphs.at(catalog.assignments.at(actor));
+                auto alternateGraph = original;
+                alternateGraph.states.back().implementation = language;
+                const auto patch = overrides / (actor + ".json");
+                std::ofstream(patch) << toy::kit::runtime::BehaviorOverrides(original, alternateGraph);
+                CHECK(toy::kit::runtime::ApplyOverrides(original, patch).states.back().implementation == language);
+            };
+            switchLanguage("Toby", "Lua");
+            switchLanguage("Master", "C++");
         }
         toy::kit::StudioPaths::MountProject(*GetAssetManager(), game);
     }

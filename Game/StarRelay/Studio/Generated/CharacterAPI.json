@@ -295,6 +295,7 @@
     }
   ],
   "assignments": {
+    "Master": "Receptionist",
     "Toby": "Courier"
   },
   "behaviors": [
@@ -555,6 +556,100 @@
         }
       ],
       "transitions": [],
+      "version": 1
+    },
+    "Receptionist": {
+      "agent": {
+        "detectionDistance": 37.5,
+        "policy": "Nearest",
+        "switchCooldownSec": 1.5
+      },
+      "id": "Receptionist",
+      "initial": "Waiting",
+      "states": [
+        {
+          "behavior": "ToyKit.Idle",
+          "id": "Waiting",
+          "implementation": "C++"
+        },
+        {
+          "behavior": "StarRelay.Welcome",
+          "id": "Greeting",
+          "implementation": "Lua"
+        }
+      ],
+      "transitions": [
+        {
+          "condition": "StarRelay.InDeliveryRange",
+          "from": "Waiting",
+          "to": "Greeting"
+        },
+        {
+          "condition": "StarRelay.LeftDeliveryRange",
+          "from": "Greeting",
+          "to": "Waiting"
+        }
+      ],
+      "version": 1
+    },
+    "ReceptionistPatrol": {
+      "agent": {
+        "detectionDistance": 37.5,
+        "policy": "Nearest",
+        "switchCooldownSec": 1.5
+      },
+      "id": "ReceptionistPatrol",
+      "initial": "Waiting",
+      "states": [
+        {
+          "behavior": "ToyKit.Idle",
+          "id": "Waiting",
+          "implementation": "C++",
+          "parameters": {
+            "delay": 3.0
+          }
+        },
+        {
+          "behavior": "StarRelay.Patrol",
+          "id": "Patrol",
+          "implementation": "Lua",
+          "parameters": {
+            "delay": 4.0
+          }
+        },
+        {
+          "behavior": "StarRelay.Welcome",
+          "id": "Greeting",
+          "implementation": "Lua"
+        }
+      ],
+      "transitions": [
+        {
+          "condition": "StarRelay.InDeliveryRange",
+          "from": "Waiting",
+          "to": "Greeting"
+        },
+        {
+          "condition": "StarRelay.InDeliveryRange",
+          "from": "Patrol",
+          "to": "Greeting"
+        },
+        {
+          "condition": "StarRelay.LeftDeliveryRange",
+          "from": "Greeting",
+          "to": "Waiting"
+        },
+        {
+          "condition": "ToyKit.AfterDelay",
+          "from": "Waiting",
+          "to": "Patrol"
+        },
+        {
+          "condition": "ToyKit.AfterDelay",
+          "from": "Patrol",
+          "to": "Waiting"
+        }
+      ],
       "version": 1
     }
   },

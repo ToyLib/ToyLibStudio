@@ -78,6 +78,35 @@ class CourierStateMachine final : public StateMachinePreset
     }
 };
 
+// 巡回時も、待ち時間の満了よりプレイヤーへの出迎えを優先する。
+template<bool patrol>
+class ReceptionistStateMachine final : public StateMachinePreset
+{
+    void Define() override
+    {
+        InitialState("Waiting");
+        State("Waiting").Behavior("ToyKit.Idle");
+        if constexpr (patrol)
+        {
+            State("Waiting").Parameters({{"delay", 3}});
+            State("Patrol").Lua("StarRelay.Patrol").Parameters({{"delay", 4}});
+        }
+        State("Greeting").Lua("StarRelay.Welcome");
+
+        From("Waiting").On("StarRelay.InDeliveryRange", "Greeting");
+        if constexpr (patrol)
+        {
+            From("Patrol").On("StarRelay.InDeliveryRange", "Greeting");
+        }
+        From("Greeting").On("StarRelay.LeftDeliveryRange", "Waiting");
+        if constexpr (patrol)
+        {
+            From("Waiting").On("ToyKit.AfterDelay", "Patrol");
+            From("Patrol").On("ToyKit.AfterDelay", "Waiting");
+        }
+    }
+};
+
 } // namespace
 
 void Delivery::RegisterActions()
@@ -106,5 +135,7 @@ void Delivery::RegisterConditions()
 void Delivery::RegisterStates()
 {
     StateMachine<CourierStateMachine>("Courier").AssignTo("Toby");
+    StateMachine<ReceptionistStateMachine<false>>("Receptionist").AssignTo("Master");
+    StateMachine<ReceptionistStateMachine<true>>("ReceptionistPatrol");
 }
 } // namespace game_entry::StarRelay

@@ -4,7 +4,7 @@
 
 ## 13.6　Studio 内で振る舞いを作って試す（実装済み）
 
-[巡回例と操作手順](designers/character.md) ｜ [巡回用のグラフ](../../Game/StarRelay/Studio/StateGraphs/ReceptionistPatrol.json) ｜ [制作・再読込テスト](../../tests/Smoke/DesignerRuntime.cpp)
+[巡回例と操作手順](designers/character.md) ｜ [巡回用のグラフ](../../Game/StarRelay/Scenes/Delivery.cpp) ｜ [制作・再読込テスト](../../tests/Smoke/DesignerRuntime.cpp)
 
 巡回例では Master に ToyKit.WalkToOffset を装備し、初期割り当ては Receptionist を維持した。歩行は Tick ごとにそのフレーム分の移動を要求する。13.7 の継続型 Action とは寿命が異なる。
 
