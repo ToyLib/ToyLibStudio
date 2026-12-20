@@ -181,7 +181,7 @@ void CheckPlayerSkills(toy::Application& app)
 }
 
 // Compare the requests before actual Actions can consume MP or change the target.
-void CheckPlayerInputParity(toy::kit::Character& body, const toy::kit::character::CharacterData& player)
+void CheckPlayerInputParity(const toy::AssetManager& assets, toy::kit::Character& body, const toy::kit::character::CharacterData& player)
 {
     namespace rt = toy::kit::runtime;
     using toy::Button;
@@ -215,7 +215,7 @@ void CheckPlayerInputParity(toy::kit::Character& body, const toy::kit::character
     CHECK(first->Update(body, .01f) == rt::ActionStatus::Completed);
     CHECK(second->Update(body, .01f) == rt::ActionStatus::Running);
 
-    const auto registry = rt::CharacterRegistry::ForRuntime("Game/OniTaiji", player);
+    const auto registry = rt::CharacterRegistry::ForRuntime(assets, player);
     CHECK(registry.binders.size() == 1);
     for (const auto* state : {"Field", "Battle"})
     {
@@ -297,7 +297,7 @@ void CheckPlayerDesigner(toy::Application& app, bool lua)
     RuntimePreview test(app, game, toby, graph, toby, Vector3(0,0,2), {}, false, &edits);
     if (lua)
     {
-        CheckPlayerInputParity(test.Body(), toby);
+        CheckPlayerInputParity(*app.GetAssetManager(), test.Body(), toby);
     }
     const auto& states = test.Machine();
     CHECK(states.Current() == "Field");

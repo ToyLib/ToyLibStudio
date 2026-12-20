@@ -1,5 +1,5 @@
 #include "KitCore/ProjectPaths.h"
-#include "KitStudio/StudioPaths.h"
+#include "KitCharacter/CharacterCatalog.h"
 #include "Render/RenderBackendState.h"
 #include "ToyLib.h"
 #include "Graphics/Sprite/TextSpriteComponent.h"
@@ -165,27 +165,23 @@ struct RelaySmoke final : toy::Application
         CHECK(!fs::exists(game / "Studio"));
         if (timeout)
         {
-            // Exercise the opposite language pair in a private copy of the real game.
-            auto dir = fs::current_path() / ("RelayPair-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+            // 古いビルドの Studio を一時コピーで再現する。再開後も作品の定義だけを使う。
+            auto dir = fs::current_path() / ("RelayStale-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
             CHECK(fs::create_directory(dir));
             alternate = dir;
             fs::copy(game, dir / "StarRelay", fs::copy_options::recursive);
             game = dir / "StarRelay";
-            const auto overrides = game / "Studio/BehaviorOverrides";
-            fs::create_directories(overrides);
-            const auto catalog = toy::kit::runtime::CharacterRegistry::Catalog("StarRelay");
-            auto switchLanguage = [&](const std::string& actor, const std::string& language) {
-                const auto& original = catalog.nativeGraphs.at(catalog.assignments.at(actor));
-                auto alternateGraph = original;
-                alternateGraph.states.back().implementation = language;
-                const auto patch = overrides / (actor + ".json");
-                std::ofstream(patch) << toy::kit::runtime::BehaviorOverrides(original, alternateGraph);
-                CHECK(toy::kit::runtime::ApplyOverrides(original, patch).states.back().implementation == language);
-            };
-            switchLanguage("Toby", "Lua");
-            switchLanguage("Master", "C++");
-            toy::kit::StudioPaths::Mount(*GetAssetManager(), game);
-            return;
+            const auto studio = game / "Studio";
+            auto extra = game_entry::StarRelay::MakeMaster();
+            extra.id = "OldGuide";
+            extra.stateGraph = "OldGuide";
+            toy::kit::character::SaveCharacter(studio / "Characters", extra, false);
+            CHECK(toy::kit::character::ScanCharacters(game).contains(extra.id));
+            fs::create_directories(studio / "Scripts/Behaviors");
+            std::ofstream(studio / "Scripts/Behaviors/Welcome.json") << "broken";
+            fs::create_directories(studio / "BehaviorOverrides");
+            std::ofstream(studio / "BehaviorOverrides/Toby.json") << "broken";
+            std::ofstream(studio / "BehaviorOverrides/Master.json") << "broken";
         }
         toy::kit::ProjectPaths::Mount(*GetAssetManager(), game);
     }

@@ -98,7 +98,7 @@ Run で Toby を師匠に近づけ、向きと距離を変えて確認する。
 2. Greeting に入ると [Welcome.lua](Scripts/Behaviors/Welcome.lua) の `onEnter` が注視時間を設定し、`onTick` が `ToyKit.FaceTarget` を要求する。既定は 1.5 秒。watchScale を 0 にすると追わない。
 3. 距離が 4 を超えるか、対象が消えると Waiting に戻る。もう一度近づくと出迎えが始まる。
 
-[GameApp.cpp](GameApp.cpp) のコンストラクタで `Register<Delivery>()` を呼ぶ。[Delivery.cpp](Scenes/Delivery.cpp) で登録するのは磁石の Action、配達と出迎えの Behavior、距離を判定する遷移条件。磁石の効果は RunScene が `StarRelay.Pulse` サービスとして提供する。[StarRelaySmoke](../../tests/Smoke/StarRelaySmoke.cpp) では一時プロジェクトで Toby を [Courier.lua](Scripts/Behaviors/Courier.lua) に、Master の Greeting を C++ に切り替えて動作を比較する。既定は Toby が C++、Master が Lua。星の所持数と受け渡し成立は RunScene が判定する。スクリプトを編集したら実行先へ反映してシーンを再起動する。
+[GameApp.cpp](GameApp.cpp) のコンストラクタで `Register<Delivery>()` を呼ぶ。[Delivery.cpp](Scenes/Delivery.cpp) で登録するのは磁石の Action、配達と出迎えの Behavior、距離を判定する遷移条件。磁石の効果は RunScene が `StarRelay.Pulse` サービスとして提供する。[StarRelaySmoke](../../tests/Smoke/StarRelaySmoke.cpp) では Master の Greeting をメモリ上で C++ と Lua に切り替えて動作を比較する。時間切れのテストでは、一時コピーに古い Studio の NPC・Lua 宣言・行動差分を置き、再開後も無視されることを確認する。既定は Toby が C++、Master が Lua。星の所持数と受け渡し成立は RunScene が判定する。スクリプトを編集したら実行先へ反映してシーンを再起動する。
 
 ## シーンの検査
 

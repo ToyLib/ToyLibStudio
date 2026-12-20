@@ -1,5 +1,6 @@
 #include "Utils/Log.h"
 #include "KitCore/ProjectPaths.h"
+#include "KitStudio/StudioPaths.h"
 #include "KitCharacter/CharacterFactory.h"
 #include "KitCharacter/CharacterRuntime.h"
 #include "KitCharacter/CharacterCatalog.h"
@@ -86,7 +87,12 @@ std::optional<CharacterData> LoadCharacter(toy::Application& app, const std::fil
     const fs::path root = ProjectPaths::Base(*assets);
     try
     {
-        auto c = ReadCharacterAsset(root, relativePath);
+        const auto path = relativePath.lexically_normal();
+        if (!path.empty() && *path.begin() == StudioPaths::Root && !StudioPaths::IsManaged(*assets))
+        {
+            throw std::runtime_error("Character requires a Studio project");
+        }
+        auto c = ReadCharacterAsset(root, path);
         const auto [meshMount, meshRelative] = assets->SplitPath(c.model);
         auto mesh = assets->GetMesh(meshMount, meshRelative);
         if (!mesh || !ValidMotions(c, mesh->GetAnimationClips().size()))
@@ -144,7 +150,7 @@ static std::unique_ptr<TypedAgent<Character>> MakeEnemy(const CharacterData& c, 
     const Vector3& pos, Prefab* target, EnemyTargeting targeting,
     const std::shared_ptr<runtime::CharacterDefinitions>& definitions = {})
 {
-    auto registry = runtime::CharacterRegistry::ForRuntime(ProjectPaths::Base(*app->GetAssetManager()), c, definitions);
+    auto registry = runtime::CharacterRegistry::ForRuntime(*app->GetAssetManager(), c, definitions);
     return std::make_unique<runtime::CharacterRuntime>(app, c, AgentPlacement{pos}, target,
                                                         std::move(registry), nullptr, targeting);
 }
@@ -175,7 +181,7 @@ std::unique_ptr<TypedAgent<Character>> CreateEnemy(const CharacterData& c, toy::
 std::unique_ptr<IAgent> CreateNPC(const CharacterData& c, toy::Application* app,
                                   const Vector3& pos, Prefab* target)
 {
-    auto registry = runtime::CharacterRegistry::ForRuntime(ProjectPaths::Base(*app->GetAssetManager()), c);
+    auto registry = runtime::CharacterRegistry::ForRuntime(*app->GetAssetManager(), c);
     return std::make_unique<runtime::CharacterRuntime>(app, c, AgentPlacement{pos}, target, std::move(registry));
 }
 

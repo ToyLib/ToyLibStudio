@@ -83,7 +83,7 @@ struct Bench : toy::Application
                 data.stateGraph = "Benchmark";
             }
             const auto loaded = split ? Clock::now() : Clock::time_point{};
-            auto registry = rt::CharacterRegistry::ForRuntime(project, data, definitions);
+            auto registry = rt::CharacterRegistry::ForRuntime(*GetAssetManager(), data, definitions);
             CHECK(!registry.offline && registry.catalogStatus.empty());
             if (!battle && scenario != "idle")
             {

@@ -291,12 +291,13 @@ static bool RegisterProject(CharacterRegistry& registry, const std::filesystem::
     return linked;
 }
 
-CharacterRegistry CharacterRegistry::ForRuntime(const std::filesystem::path& game, const character::CharacterData& data,
+CharacterRegistry CharacterRegistry::ForRuntime(const AssetManager& assets, const character::CharacterData& data,
                                                   std::shared_ptr<CharacterDefinitions> definitions)
 {
     CharacterRegistry registry;
+    const auto game = ProjectPaths::Base(assets);
     RegisterProject(registry, game, data, std::move(definitions));
-    registry.LoadScripts(game);
+    registry.LoadScripts(game, StudioPaths::IsManaged(assets));
     return registry;
 }
 
@@ -402,7 +403,7 @@ CharacterRegistry CharacterRegistry::ForProject(const std::filesystem::path& gam
     {
         registry.catalogStatus = "Kit 標準のみ。ゲーム API 未検証";
     }
-    registry.LoadScripts(game);
+    registry.LoadScripts(game, true);
     return registry;
 }
 
@@ -416,7 +417,7 @@ std::filesystem::path CharacterRegistry::ScriptPath(const BehaviorSpec& spec) co
 }
 
 // プロジェクトで定義されたスクリプトを読み込み、振る舞いの識別子から参照できるようにする。
-CharacterDefinitions::Scripts CharacterDefinitions::ReadScripts(const std::filesystem::path& root)
+CharacterDefinitions::Scripts CharacterDefinitions::ReadScripts(const std::filesystem::path& root, bool studio)
 {
     TOY_PROFILE_SCOPE(declarations);
     Scripts result;
@@ -462,6 +463,10 @@ CharacterDefinitions::Scripts CharacterDefinitions::ReadScripts(const std::files
             }
             result.emplace(id, Declaration{std::move(spec)});
         }
+    }
+    if (!studio)
+    {
+        return result;
     }
     const auto dir = root / character::BehaviorDirectory;
     if (!fs::is_directory(dir))
@@ -517,16 +522,16 @@ CharacterDefinitions::Scripts CharacterDefinitions::ReadScripts(const std::files
     return result;
 }
 
-void CharacterRegistry::LoadScripts(const std::filesystem::path& root)
+void CharacterRegistry::LoadScripts(const std::filesystem::path& root, bool studio)
 {
     gameRoot = root.filename().empty() ? root.parent_path() : root;
     CharacterDefinitions local;
     auto& cache = definitions ? definitions->scripts : local.scripts;
-    const auto key = std::filesystem::absolute(gameRoot);
+    const auto key = std::pair{std::filesystem::absolute(gameRoot), studio};
     auto found = cache.find(key);
     if (found == cache.end())
     {
-        found = cache.emplace(key, CharacterDefinitions::ReadScripts(gameRoot)).first;
+        found = cache.emplace(key, CharacterDefinitions::ReadScripts(gameRoot, studio)).first;
     }
     for (const auto& [id, declaration] : found->second)
     {

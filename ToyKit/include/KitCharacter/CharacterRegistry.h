@@ -2,6 +2,8 @@
 #include "KitCharacter/CharacterBehavior.h"
 #include <any>
 
+namespace toy { class AssetManager; }
+
 namespace toy::kit::runtime {
 
 class CharacterDefinitions;
@@ -54,8 +56,8 @@ struct CharacterRegistry
     using Module = void (*)(CharacterRegistry&);
     static bool Link(const std::string& game, void (*load)());
     static void AddModule(const std::string& game, Module module);
-    // 本編はリンク済みの登録と実行データだけを使う。
-    static CharacterRegistry ForRuntime(const std::filesystem::path& game, const character::CharacterData& data,
+    // 本編は作品がマウントした入力だけを使い、Generated は参照しない。
+    static CharacterRegistry ForRuntime(const AssetManager& assets, const character::CharacterData& data,
                                          std::shared_ptr<CharacterDefinitions> definitions = {});
     // 制作時のみ Generated の照合と未リンク API の復元を行う。
     static CharacterRegistry ForProject(const std::filesystem::path& game, const character::CharacterData& data,
@@ -71,7 +73,6 @@ struct CharacterRegistry
     std::string Metadata(const std::string& game) const;
     std::string LuaAnnotations() const;
     std::filesystem::path ScriptPath(const BehaviorSpec& spec) const;
-    void LoadScripts(const std::filesystem::path& root);
     std::unique_ptr<Behavior> Create(const character::StateDefinition& row, const std::string& actor) const;
     void Standard(const character::CharacterData& data);
     void CombatActions(const character::CharacterData& data);
@@ -90,6 +91,9 @@ struct CharacterRegistry
     std::map<std::string, BehaviorSpec> behaviors;
     std::map<std::string, Condition> conditions;
     std::map<std::string, ActionSpec> actions;
+
+private:
+    void LoadScripts(const std::filesystem::path& root, bool studio);
 };
 
 // One snapshot per scene. Refresh invalidates definitions for future spawns only.
@@ -109,8 +113,8 @@ private:
         bool inherits = false;
     };
     using Scripts = std::map<std::string, Declaration>;
-    static Scripts ReadScripts(const std::filesystem::path& root);
-    std::map<std::filesystem::path, Scripts> scripts;
+    static Scripts ReadScripts(const std::filesystem::path& root, bool studio);
+    std::map<std::pair<std::filesystem::path, bool>, Scripts> scripts;
     std::set<std::filesystem::path> verified;
     std::map<std::filesystem::path, StateGraph> graphs;
 };

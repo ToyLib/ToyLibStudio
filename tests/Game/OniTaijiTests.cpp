@@ -1,3 +1,4 @@
+#include "KitStudio/StudioPaths.h"
 #include "TestSupport.h"
 #include "KitCharacter/StateMachinePresets.h"
 #include "../../Game/OniTaiji/Entry.h"
@@ -7,11 +8,13 @@ namespace tests {
 void RunOniTaijiTests()
 {
     const auto game = std::filesystem::path(__FILE__).parent_path().parent_path().parent_path() / "Game/OniTaiji";
+    toy::AssetManager assets;
+    toy::kit::StudioPaths::Mount(assets, game);
     // Designer に提示する全候補が実際の役割で初期化できることを確認する。
     for (const auto* name : {"Toby", "Master", "Orc", "Ninja"})
     {
         const auto actor = toy::kit::character::ReadCharacter(game / "Studio/Characters" / (std::string(name) + ".json"));
-        const auto kit = toy::kit::runtime::CharacterRegistry::ForRuntime(game, actor);
+        const auto kit = toy::kit::runtime::CharacterRegistry::ForRuntime(assets, actor);
         std::set<std::string> choices;
         for (const auto& preset : toy::kit::StateMachinePresets())
         {

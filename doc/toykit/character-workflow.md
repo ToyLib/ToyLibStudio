@@ -20,7 +20,7 @@
 
 まず `Game/Meadow/` を作り、第 3・4 節の完成コードを順に `Entry.h` へ保存します。まだ起動せず、この節で素材の保存先を作ります。
 
-ゲーム直下に `Studio/` があると Studio 管理中です。導入前は各 Designer のゲーム一覧に表示されず、開発者モードでも F9・F10 のシーンツールは開きません。**Studio Config** のみ、未導入ゲームを選んで管理を開始できます。ゲームを選ぶだけではフォルダーは作成されません。
+Designer はゲーム直下の `Studio/` を検出します。ゲーム中にもその定義を使う場合は、`GameApplication` の第3引数に `toy::kit::StudioPaths::Mount` を指定します。導入前は各 Designer のゲーム一覧に表示されず、開発者モードでも F9・F10 のシーンツールは開きません。**Studio Config** のみ、未導入ゲームを選んで管理を開始できます。ゲームを選ぶだけではフォルダーは作成されません。
 
 [環境構築](../setup/README.md) を済ませ、**ToyLib Game Launcher → ToyLib Studio → Studio Config** で未導入の **Meadow** を選びます。**Studio 管理を開始…** で作成先を確認して **作成** を押すと、`Game/Meadow/Studio/` に標準フォルダーと `Settings.json` ができます。ビルド先から起動するとコピー側に作成されるため、開発中はリポジトリ直下で起動してください。ランチャーで **ToyLib Studio → Character Designer** を開き、**Meadow** を選びます。候補が 1 件なら自動で開きます。空の Studio でも選択でき、初回に以下の 11 フォルダが作成されます。
 

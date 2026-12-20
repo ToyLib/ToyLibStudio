@@ -4,6 +4,8 @@
 
 キャラクター定義は `CharacterData`、身体の生成設定は `CharacterDesc`、ゲーム内の身体は `Character` です。プレイヤー・敵・仲間・NPC は共通の CharacterRuntime で StateGraph を実行します。
 
+ゲーム中は `CharacterRegistry::ForRuntime(*app.GetAssetManager(), data)` で登録済みの行動と標準プリセットを取得します。Kit 単体では C++ で登録したキャラクターと作品の `Scripts/` を使います。`StudioPaths::Mount` を指定した作品では、さらに Studio のキャラクター定義、Lua 宣言、状態グラフ、行動の差分を利用できます。Designer は `ForProject(game, data)` に作品パスを渡し、編集用に生成した API も照合します。
+
 | 決める内容 | 場所 |
 |---|---|
 | モデル、大きさ、向き、見た目、コライダー、モーション、HP、攻撃力、視界、役割、グラフ ID と調整値 | キャラクターJSON（Character Designer で編集） |
@@ -121,7 +123,7 @@ std::unique_ptr<toy::kit::IAgent> MakeNoriko(
 
 ### ④ 生成関数を登録し、シーンに配置する
 
-[IScene](../../../ToyKit/src/KitScene/SceneCharacters.cpp) が `SpawnCharacters()` の直前に [ScanCharacters](../../../ToyKit/include/KitCharacter/CharacterCatalog.h) を実行し、Studio/Characters の定義を Role 別に登録する。Player は `Players()` の選択候補になり、None は対象外。独自の処理は `DefineWorld()` で同じ ID に手動登録する。**Refresh Assets** は自動登録の候補だけを更新する。
+Studio をマウントした作品では [IScene](../../../ToyKit/src/KitScene/SceneCharacters.cpp) が `SpawnCharacters()` の直前に [ScanCharacters](../../../ToyKit/include/KitCharacter/CharacterCatalog.h) を実行し、Studio/Characters の定義を Role 別に登録する。Player は `Players()` の選択候補になり、None は対象外。独自の処理は `DefineWorld()` で同じ ID に手動登録する。**Refresh Assets** は自動登録の候補だけを更新する。
 
 [Field/Layout.json](../../../Game/OniTaiji/Studio/Scenes/Field/Layout.json) の `spawners` には Cactoro、`npcs` には Noriko、`companions` には Ninja がある。[FieldSceneBase](../../../Game/OniTaiji/src/FieldSceneBase.cpp) がプレイヤーを生成し、`SetPlayer` で Agent を渡す。
 

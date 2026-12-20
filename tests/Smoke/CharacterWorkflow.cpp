@@ -370,7 +370,7 @@ struct Workflow : toy::Application
             }
             CHECK(graph.states.at(1).implementation == "Lua");
             const auto before = LuaEngine::LiveStates();
-            auto registry = rt::CharacterRegistry::ForRuntime(oni.game, toby);
+            auto registry = rt::CharacterRegistry::ForRuntime(*GetAssetManager(), toby);
             rt::CharacterRuntime actor(this, toby, {}, nullptr, registry);
             CHECK(LuaEngine::LiveStates() == before + 1);
         }

@@ -22,11 +22,13 @@ void DeliveryRegistration()
     CHECK(!std::filesystem::exists(game / "Studio"));
     CHECK(BehaviorScriptPath(game, "Behaviors/../Welcome.lua").empty());
     CHECK(BehaviorScriptPath(game, "Behaviors//Welcome.lua").empty());
+    toy::AssetManager assets;
+    ProjectPaths::Mount(assets, game);
     const auto toby = game_entry::StarRelay::MakeToby();
     CHECK(toby.id == "Toby" && toby.name == "桃太郎");
     CHECK(toby.role == CharacterRole::Player && !toby.hasCombat && !toby.player.lockOn);
     CHECK(toby.player.motions.jump == 4 && toby.player.motions.run == 11);
-    const auto player = runtime::CharacterRegistry::ForRuntime(game, toby);
+    const auto player = runtime::CharacterRegistry::ForRuntime(assets, toby);
     CHECK(toby.stateGraph.empty() && player.GraphId(toby) == "Courier");
     const auto& courier = player.nativeGraphs.at("Courier");
     CHECK(courier.initial == "Field" && courier.states.size() == 1 && courier.transitions.empty());
@@ -34,7 +36,7 @@ void DeliveryRegistration()
     player.Validate(toby, courier);
     const auto master = game_entry::StarRelay::MakeMaster();
     CHECK(master.id == "Master" && master.role == CharacterRole::NPC && !master.hasCombat);
-    const auto registry = runtime::CharacterRegistry::ForRuntime(game, master);
+    const auto registry = runtime::CharacterRegistry::ForRuntime(assets, master);
     CHECK(master.stateGraph.empty() && registry.GraphId(master) == "Receptionist");
     const auto& definition = registry.nativeGraphs.at("Receptionist");
     CHECK(definition.initial == "Waiting" && definition.states.size() == 2);

@@ -2,6 +2,7 @@
 #include "KitCharacter/CharacterRuntime.h"
 #include "Utils/Log.h"
 #include "KitCore/ProjectPaths.h"
+#include "KitStudio/StudioPaths.h"
 #include "KitBehavior/PatrolBehavior.h"
 #include "KitScene/SceneCharacters.h"
 #include "KitScene/IScene.h"
@@ -292,7 +293,12 @@ void SceneCharacters::Refresh()
     {
         mPlayers.emplace(id, character::CharacterEntry{data.name, data.role, {}, data.hasCombat});
     }
-    const auto catalog = character::ScanCharacters(ProjectPaths::Base(*app->GetAssetManager()).string());
+    const auto& assets = *app->GetAssetManager();
+    if (!StudioPaths::IsManaged(assets))
+    {
+        return;
+    }
+    const auto catalog = character::ScanCharacters(ProjectPaths::Base(assets));
     for (const auto& [id, entry] : catalog)
     {
         if (mPlayerDefinitions.contains(id))
@@ -320,7 +326,7 @@ void SceneCharacters::Refresh()
                 }
                 try
                 {
-                    auto registry = runtime::CharacterRegistry::ForRuntime(ProjectPaths::Base(*app->GetAssetManager()), *c, mDefinitions);
+                    auto registry = runtime::CharacterRegistry::ForRuntime(*app->GetAssetManager(), *c, mDefinitions);
                     mScene.ConfigureRuntime(registry);
                     if (!item.patrolGroup.empty())
                     {

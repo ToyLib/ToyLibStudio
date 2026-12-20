@@ -149,7 +149,7 @@ void SceneDiagnostics::CheckLayout(const SceneDesc& scene)
         const auto graph = "Studio/StateGraphs/" + c.stateGraph + ".json";
         if (c.stateGraph.empty() || !std::filesystem::is_regular_file(assets.ResolveLogicalPath(graph)))
         {
-            const auto registry = runtime::CharacterRegistry::ForRuntime(ProjectPaths::Base(assets), c);
+            const auto registry = runtime::CharacterRegistry::ForRuntime(assets, c);
             const auto machine = registry.GraphId(c);
             if (!registry.nativeGraphs.contains(machine))
             {

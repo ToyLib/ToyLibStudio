@@ -1,6 +1,5 @@
 #include "Utils/Log.h"
 #include "KitCharacter/CharacterRuntime.h"
-#include "KitCore/ProjectPaths.h"
 #include "KitScene/IScene.h"
 #include "KitPrefab/Prefab.h"
 
@@ -51,7 +50,7 @@ Character* IScene::SpawnLayoutPlayer(const std::string& fallback, const PlayerSp
     std::unique_ptr<IAgent> player;
     try
     {
-        auto registry = runtime::CharacterRegistry::ForRuntime(ProjectPaths::Base(*mApp->GetAssetManager()), *data, mCharacters.Definitions());
+        auto registry = runtime::CharacterRegistry::ForRuntime(*mApp->GetAssetManager(), *data, mCharacters.Definitions());
         ConfigureRuntime(registry);
         player = std::make_unique<runtime::CharacterRuntime>(mApp, *data, placement, nullptr, std::move(registry));
     }

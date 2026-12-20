@@ -135,7 +135,7 @@ CharacterRuntime::CharacterRuntime(Application* app, const character::CharacterD
         auto& definitions = registry.definitions ? *registry.definitions : local;
         const auto& assets = *app->GetAssetManager();
         const auto* selected = draft;
-        if (!selected && assets.SplitPath(toy::Mount::Studio).first == toy::Mount::Studio)
+        if (!selected && StudioPaths::IsManaged(assets))
         {
             path = assets.ResolvePath(toy::Mount::Studio,
                 native ? "BehaviorOverrides/" + data.id + ".json" : "StateGraphs/" + id + ".json");
