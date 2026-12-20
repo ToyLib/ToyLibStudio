@@ -192,6 +192,7 @@ CharacterRuntime::CharacterRuntime(Application* app, const character::CharacterD
     try
     {
         StateGraph loaded;
+        if (!draft && registry.definitions) draft = &registry.definitions->Graph(path);
         if (!draft) loaded = ReadDefinition(path);
         const auto& definition = draft ? *draft : loaded;
         registry.Validate(data, definition);

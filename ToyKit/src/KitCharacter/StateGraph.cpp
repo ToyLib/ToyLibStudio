@@ -51,15 +51,18 @@ void CharacterRegistry::Publish(std::string game, Install install)
     Installers().insert_or_assign(std::move(game), std::move(install));
 }
 
-CharacterRegistry CharacterRegistry::ForProject(const std::filesystem::path& game, const character::CharacterData& data)
+CharacterRegistry CharacterRegistry::ForProject(const std::filesystem::path& game, const character::CharacterData& data,
+                                                  std::shared_ptr<CharacterDefinitions> definitions)
 {
     CharacterRegistry registry;
+    registry.definitions = std::move(definitions);
     const auto it = Installers().find(game.filename().string());
     if (it != Installers().end()) it->second(registry, game / "Assets");
     registry.Standard(data);
-    const auto file = game / "Studio/Generated/CharacterAPI.json";
+    const auto file = std::filesystem::absolute(game / "Studio/Generated/CharacterAPI.json");
     const auto name = game.filename().string();
-    if (std::filesystem::exists(file))
+    const bool verified = it != Installers().end() && registry.definitions && registry.definitions->verified.contains(file);
+    if (!verified && std::filesystem::exists(file))
     {
         TOY_PROFILE_SCOPE(catalog);
         try
@@ -72,6 +75,8 @@ CharacterRegistry CharacterRegistry::ForProject(const std::filesystem::path& gam
             {
                 if (json != Json::parse(Catalog(name).Metadata(name)))
                     registry.catalogStatus = "API 一覧が古いためリンク済みの登録を使用します";
+                else if (registry.definitions)
+                    registry.definitions->verified.insert(file);
             }
             else
             {
@@ -116,12 +121,12 @@ std::filesystem::path CharacterRegistry::ScriptPath(const BehaviorSpec& spec) co
     return (spec.preset ? StudioPaths::StandardRoot(assets.parent_path()) / "Behaviors" : assets) / spec.script;
 }
 
-void CharacterRegistry::LoadScripts(const std::filesystem::path& root)
+CharacterDefinitions::Scripts CharacterDefinitions::ReadScripts(const std::filesystem::path& root)
 {
     TOY_PROFILE_SCOPE(declarations);
-    assets = root.filename().empty() ? root.parent_path() : root;
+    Scripts result;
     namespace fs = std::filesystem;
-    const auto standard = StudioPaths::StandardRoot(assets.parent_path());
+    const auto standard = StudioPaths::StandardRoot(root.parent_path());
     const auto presets = standard / "Behaviors";
     if (fs::is_directory(presets))
     {
@@ -132,13 +137,13 @@ void CharacterRegistry::LoadScripts(const std::filesystem::path& root)
             if (file.path().extension() != ".json") continue;
             const auto name = file.path().stem().string();
             const auto id = "ToyKit.Preset." + name;
-            BehaviorSpec spec;
+            CharacterRegistry::BehaviorSpec spec;
             spec.preset = true;
             spec.parameterSchema = id;
             spec.script = name + ".lua";
-            const auto lua = ScriptPath(spec);
+            const auto lua = presets / spec.script;
             if (!StudioPaths::ValidId(name) || file.is_symlink() || !file.is_regular_file() ||
-                fs::is_symlink(lua) || !fs::is_regular_file(lua) || behaviors.contains(id))
+                fs::is_symlink(lua) || !fs::is_regular_file(lua) || result.contains(id))
                 throw std::invalid_argument("Invalid or duplicate preset " + id);
             std::ifstream in(file.path());
             const auto json = Json::parse(in);
@@ -148,11 +153,12 @@ void CharacterRegistry::LoadScripts(const std::filesystem::path& root)
             spec.defaults = json.value("defaults", character::BehaviorArgs{});
             ReadFields(json, spec);
             if (spec.fields.size() != spec.defaults.size()) throw std::invalid_argument("Missing preset fields " + id);
-            behaviors.emplace(id, std::move(spec));
+            result.emplace(id, Declaration{std::move(spec)});
         }
     }
     const auto dir = std::filesystem::weakly_canonical(root).parent_path() / "Studio/LuaBehaviors";
-    if (!std::filesystem::is_directory(dir)) return;
+    if (!std::filesystem::is_directory(dir)) return result;
+    const auto scripts = fs::weakly_canonical(root / "Scripts");
     for (const auto& file : std::filesystem::directory_iterator(dir))
     {
         if (file.path().extension() != ".json") continue;
@@ -160,27 +166,19 @@ void CharacterRegistry::LoadScripts(const std::filesystem::path& root)
         auto json = Json::parse(input);
         auto id = json.at("id").get<std::string>();
         auto script = json.at("script").get<std::string>();
-        auto scripts = std::filesystem::weakly_canonical(root / "Scripts");
         auto relative = std::filesystem::weakly_canonical(root / script).lexically_relative(scripts);
         if (id.starts_with("ToyKit.Preset.") || json.at("version") != 1 || id.empty() || file.path().stem() != id ||
             character::NPCScriptPath(root, script).empty() || !script.starts_with("Scripts/") || relative.empty() || *relative.begin() == ".." ||
             relative.extension() != ".lua" || !std::filesystem::is_regular_file(root / script))
             throw std::invalid_argument("Invalid Lua behavior " + file.path().string() + " " + script);
-        auto [it, fresh] = behaviors.try_emplace(id);
-        auto& spec = it->second;
-        if (spec.preset || !spec.script.empty() || (!fresh && (json.contains("requiredActions") || json.contains("defaults"))))
-            throw std::invalid_argument("Duplicate behavior spec " + id);
-        if (fresh)
+        auto [it, fresh] = result.try_emplace(id);
+        if (!fresh) throw std::invalid_argument("Duplicate behavior spec " + id);
+        auto& spec = it->second.spec;
+        it->second.inherits = !json.contains("requiredActions");
+        if (it->second.inherits && json.contains("defaults"))
+            throw std::invalid_argument("Missing Behavior spec " + id);
+        if (!it->second.inherits)
         {
-            if (!json.contains("requiredActions"))
-            {
-                if (!catalogStatus.empty() && !offline)
-                {
-                    behaviors.erase(it);
-                    continue;
-                }
-                throw std::invalid_argument("Missing Behavior spec " + id);
-            }
             json.at("requiredActions").get_to(spec.requiredActions);
             spec.defaults = json.value("defaults", character::BehaviorArgs{});
             ReadFields(json, spec);
@@ -191,6 +189,43 @@ void CharacterRegistry::LoadScripts(const std::filesystem::path& root)
         }
         spec.script = script;
     }
+    return result;
+}
+
+void CharacterRegistry::LoadScripts(const std::filesystem::path& root)
+{
+    assets = root.filename().empty() ? root.parent_path() : root;
+    CharacterDefinitions local;
+    auto& cache = definitions ? definitions->scripts : local.scripts;
+    const auto key = std::filesystem::absolute(assets);
+    auto found = cache.find(key);
+    if (found == cache.end())
+        found = cache.emplace(key, CharacterDefinitions::ReadScripts(assets)).first;
+    for (const auto& [id, declaration] : found->second)
+    {
+        if (!declaration.inherits)
+        {
+            if (!behaviors.emplace(id, declaration.spec).second)
+                throw std::invalid_argument("Duplicate behavior spec " + id);
+            continue;
+        }
+        auto it = behaviors.find(id);
+        if (it == behaviors.end())
+        {
+            if (!catalogStatus.empty() && !offline) continue;
+            throw std::invalid_argument("Missing Behavior spec " + id);
+        }
+        if (it->second.preset || !it->second.script.empty())
+            throw std::invalid_argument("Duplicate behavior spec " + id);
+        it->second.script = declaration.spec.script;
+    }
+}
+
+const StateGraph& CharacterDefinitions::Graph(const std::filesystem::path& file)
+{
+    const auto key = std::filesystem::absolute(file);
+    if (auto it = graphs.find(key); it != graphs.end()) return it->second;
+    return graphs.emplace(key, ReadDefinition(file)).first->second;
 }
 
 std::unique_ptr<Behavior> CharacterRegistry::Create(const character::StateDefinition& row, const std::string& actor) const

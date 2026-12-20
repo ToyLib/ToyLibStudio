@@ -255,6 +255,8 @@ StateGraph ReadDefinition(const std::filesystem::path& file);
 std::string DefinitionJson(const StateGraph& definition);
 void WriteDefinition(const std::filesystem::path& directory, const StateGraph& definition, bool overwrite);
 
+class CharacterDefinitions;
+
 struct CharacterRegistry
 {
     struct Field
@@ -291,7 +293,9 @@ struct CharacterRegistry
     bool standardInstalled = false;
     using Install = std::function<void(CharacterRegistry&, const std::filesystem::path&)>;
     static void Publish(std::string game, Install install);
-    static CharacterRegistry ForProject(const std::filesystem::path& game, const character::CharacterData& data);
+    static CharacterRegistry ForProject(const std::filesystem::path& game, const character::CharacterData& data,
+                                         std::shared_ptr<CharacterDefinitions> definitions = {});
+    std::shared_ptr<CharacterDefinitions> definitions;
     std::filesystem::path assets;
     LuaLog* console = nullptr;
     bool offline = false;
@@ -312,6 +316,28 @@ struct CharacterRegistry
     std::map<std::string, BehaviorSpec> behaviors;
     std::map<std::string, Condition> conditions;
     std::map<std::string, ActionSpec> actions;
+};
+
+// One snapshot per scene. Refresh invalidates definitions for future spawns only.
+// Never cache native handlers, actor bindings, Lua VMs or mutable editor drafts.
+class CharacterDefinitions
+{
+public:
+    void Clear() { scripts.clear(); verified.clear(); graphs.clear(); }
+    const StateGraph& Graph(const std::filesystem::path& file);
+
+private:
+    friend struct CharacterRegistry;
+    struct Declaration
+    {
+        CharacterRegistry::BehaviorSpec spec;
+        bool inherits = false;
+    };
+    using Scripts = std::map<std::string, Declaration>;
+    static Scripts ReadScripts(const std::filesystem::path& root);
+    std::map<std::filesystem::path, Scripts> scripts;
+    std::set<std::filesystem::path> verified;
+    std::map<std::filesystem::path, StateGraph> graphs;
 };
 
 class CharacterRuntime final : public TypedAgent<Character>

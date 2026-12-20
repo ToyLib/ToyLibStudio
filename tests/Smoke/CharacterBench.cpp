@@ -43,6 +43,7 @@ struct Bench : toy::Application
     const int count;
     const bool battle;
     const std::filesystem::path project = "Game/OniTaiji";
+    std::shared_ptr<rt::CharacterDefinitions> definitions = std::make_shared<rt::CharacterDefinitions>();
     std::unique_ptr<Character> target;
     std::vector<std::unique_ptr<rt::CharacterRuntime>> actors;
     Json report;
@@ -77,7 +78,7 @@ struct Bench : toy::Application
             auto data = ReadCharacter(project / "Studio/Characters" / (battle ? "Cactoro.json" : "Master.json"));
             if (!battle) data.stateGraph = "Benchmark";
             const auto loaded = split ? Clock::now() : Clock::time_point{};
-            auto registry = rt::CharacterRegistry::ForProject(project, data);
+            auto registry = rt::CharacterRegistry::ForProject(project, data, definitions);
             CHECK(!registry.offline && registry.catalogStatus.empty());
             if (!battle && scenario != "idle")
                 registry.services["Patrol"] = [this, clip=data.motions.wander, direction=1.f]
@@ -144,6 +145,9 @@ struct Bench : toy::Application
         Spawn(true);
         profile::active = nullptr;
         report["first_spawn_us"] = us(begin);
+        CHECK(load.catalog.calls == (count > 0));
+        CHECK(load.declarations.calls == (count > 0));
+        CHECK(load.graph.calls == (count > 0));
         report["catalog_us"] = load.catalog.us;
         report["declarations_us"] = load.declarations.us;
         report["graph_us"] = load.graph.us;
