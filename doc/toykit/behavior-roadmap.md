@@ -23,7 +23,7 @@ StarRelay で試した「ゲームが C++ で技を登録し、制作者が状�
 
 - **Phase 1〜12.5**　Lua 実行、API 登録、状態遷移の試作を経て、Agent・StateMachine・Behavior・Action を分離。StarRelay を新構成の最初の実例にした。
 - **Phase 13〜14.10**　C++ と Lua から同じ登録済み Action を要求できる。標準プリセットを用意し、[必要な Action の抽出](behavior-action-inference.md)と[自動装備](behavior-auto-equip.md)で二重入力を減らした。動的に組み立てた ID は静的解析だけでは確定できない。
-- **Phase 15**　依存診断、配布対象の列挙、単体配布を整備。Designer の API 一覧に載ることと、ゲーム固有サービスを使って実行できることは別々に検証する。
+- **Phase 15**　依存診断、配布対象の列挙を整備。Designer の API 一覧に載ることと、ゲーム固有サービスを使って実行できることは別々に検証する。
 - **Phase 16.0〜16.2**　生成・描画・Actor 更新・床候補を最適化し、性能表示を F3 に集約。[床候補の比較](character-benchmark.md)では戦闘 128 体の Actor 中央値が 0.735 → 0.480 ms。戦闘 16 体では 0.045 → 0.047 ms で、少数時の改善は未確認。各条件 1 プロセスの結果であり、実ステージでの再測定が必要。
 - **Phase 16.3〜16.4**　[Inspector・Graph・Code](behavior-designer-redesign.md) で選択と下書きを共有。能力・対象選択・状態の調整値を分けた。Character の JSON・C++ 出力タブを撤去し、通常の JSON 保存と C++ 登録は維持した。
 - **16.8 後の整理**　[Toby の割り当て](../../Game/OniTaiji/src/Toby.cpp)は Field、Battle ともに C++。両方とも同じ Behavior ID で実装を切り替えられる。[C++](../../Game/OniTaiji/src/TobyBehavior.cpp) と [Lua](../../Game/OniTaiji/Studio/Scripts/Behaviors/Toby_Battle.lua) が入力を判断し、[技とリソース](../../Game/OniTaiji/src/Toby.cpp)は C++ に集約した。ゲーム固有の宣言と Lua は Studio/Scripts/Behaviors に同名で置き、グラフからは JSON 内の ID で参照する。
@@ -369,13 +369,13 @@ Character Designer 内で Behavior Designer に切り替える。ゲーム選択
 
 ## Phase 15 以降の進捗と提案
 
-既定の 15（配布）と 16（性能）を維持する。Phase 15.0 の[依存診断](behavior-designer-redesign.md#phase-150-lua-依存診断)と Phase 15.1 の[配布対象一覧](behavior-designer-redesign.md#phase-151-配布対象一覧)、Phase 15.2 の[単体配布](behavior-designer-redesign.md#phase-152-単体配布)を実装済み。Phase 16.0 の[計測方法と基準値](character-benchmark.md)を記録した。Phase 16.1 では[生成処理の最適化](character-benchmark.md#phase-161生成処理の最適化)、[描画と Actor 更新の最適化](character-benchmark.md#phase-161描画と-actor-更新の最適化)、[戦闘時の接地判定の最適化](character-benchmark.md#phase-161戦闘時の接地判定の最適化)、[床候補の空間分割](character-benchmark.md#phase-161床候補の空間分割)を実施した。
+既定の 15（配布）と 16（性能）を維持する。Phase 15.0 の[依存診断](behavior-designer-redesign.md#phase-150-lua-依存診断)と Phase 15.1 の[配布対象一覧](behavior-designer-redesign.md#phase-151-配布対象一覧)を実装済み。Phase 15.2 の[単体配布](behavior-designer-redesign.md#phase-152-単体配布)は素材の検証のみ維持する。Phase 16.0 の[計測方法と基準値](character-benchmark.md)を記録した。Phase 16.1 では[生成処理の最適化](character-benchmark.md#phase-161生成処理の最適化)、[描画と Actor 更新の最適化](character-benchmark.md#phase-161描画と-actor-更新の最適化)、[戦闘時の接地判定の最適化](character-benchmark.md#phase-161戦闘時の接地判定の最適化)、[床候補の空間分割](character-benchmark.md#phase-161床候補の空間分割)を実施した。
 
 | フェーズ | 作業 | 完了条件 |
 |---|---|---|
 | 15.0 依存診断（実装済み） | 14.8 の解析を再利用し、Lua 原本・宣言・Action カタログを読み取り専用で照合。動的指定は要確認として分ける | 外部編集による追加・削除、未登録、役割違反をファイルと State 付きで報告。既存の両ゲームと異常系を CI で検証 |
 | 15.1 配布対象の確定（実装済み） | 選択ゲーム、Kit プリセット、未割り当て宣言、関連 Lua と必要モジュールを列挙。解決できない依存を明示 | 未割り当てでも起動に必要なものを落とさず、欠落・古いコピー・混入を検出 |
-| 15.2 単体配布（実装済み） | 空の出力先にゲームごとに出力し、開発ツリーを参照できない場所から起動 | StarRelay の受付・巡回、OniTaiji の戦闘・追従が動き、再出力で古いファイルが残らない |
+| 15.2 配布素材の検証 | StandaloneResources | 素材選定・再出力・出力先の保護を確認する |
 | 16.0 性能の基準（実測済み） | 同一機材・配置・ビルド条件で個体数を増やし、生成・更新・描画・Lua メモリを分けて測る | 平常時、多数戦闘、再出現の中央値・上位遅延・メモリ推移を再現できる |
 | 16.1 改善（生成・描画・Actor 更新を実施） | 計測で負荷の大きかった箇所に限定して改善 | 同じ条件で前後比較し、挙動と保存形式の回帰がない |
 | 17 ゲーム内確認 | 実ゲームで対象を選び、現在 State、遷移理由、Action 結果と拒否理由を読み取り専用で表示 | Designer では再現できないサービス依存の動作を実機で追える。書き換え・再読込は別途判断 |
@@ -456,7 +456,7 @@ Application::Application() : GameApplication("OniTaiji", "Oni Taiji")
 |---|---|---|
 | A　登録の有無を判定 | ゲームのコンストラクタを通して登録されたモジュールを調べる。未登録なら自動生成と照合をスキップする。登録中の例外は失敗として扱う | オプションの自動処理と、誤ったゲーム名をエラーにする従来の明示的な --write / --check を区別する |
 | B　ビルドを統合 | ActiveGames.txt を再解析せず、選択済みの launcher_entries から Game 直下の Entry.h を抽出する。ツールと Sandbox は除外し、ToyGen 専用作品は既存の分類を利用する。同じ候補一覧からリンク対象、生成処理、ゲーム別の CTest を作る | 一覧の増減で CMake が再構成され、空でもビルドできる。StarRelay 限定ビルドは既存の選択を優先する |
-| C　回帰確認 | 通常構成、ゲームの追加・除外、モジュールなし、ソースの不一致を確認し手順を更新する | 非選択作品を CharacterAPI にリンクしない。単体配布とゲーム固有テストの対象は独立させる |
+| C　回帰確認 | 通常構成、ゲームの追加・除外、モジュールなし、ソースの不一致を確認し手順を更新する | 非選択作品を CharacterAPI にリンクしない。ゲーム固有テストの対象は独立させる |
 
 通常ビルドは実行先の Game/<ゲーム名>/Studio/Generated に CharacterAPI.json と BehaviorAPI.lua を出力する。ソース側のファイルは自動で書き換えず、既存の --check 相当の検査で差分を検出する。選択から外したゲームのファイルは削除しない。クロスコンパイル時はターゲット用の生成ツールをホストで実行しない。
 
@@ -467,7 +467,7 @@ Application::Application() : GameApplication("OniTaiji", "Oni Taiji")
 3. Application のコンストラクタで `Register<Hero>()` などを呼び、通常ビルドまたは `cmake --build build --target GenerateCharacterAPI` を実行する。Studio を起動せずに出力できる。PrepareRun でもリソースコピー後に生成する。
 4. ソース側の一覧を新規作成・更新するときだけ、リポジトリ直下から `build/CharacterAPI MyGame Game/MyGame/Studio/Generated --write` を実行する。MyGame は実際のゲーム名に置き換える。自動生成された `MyGameAPIIndex` テストはソース側と登録内容の不一致を検出する。
 
-[選択処理](../../cmake/CharacterAPI.cmake)はビルド時のリンク範囲を決め、Register は実行時に公開する機能を決める。Studio と CharacterAPI は別の実行ファイルであり、Registry を直接共有しない。API 出力が不要な作品ではファイルを作らず、対応する検査がある場合は Skipped とする。単体配布の対象追加は別途行う。
+[選択処理](../../cmake/CharacterAPI.cmake)はビルド時のリンク範囲を決め、Register は実行時に公開する機能を決める。Studio と CharacterAPI は別の実行ファイルであり、Registry を直接共有しない。API 出力が不要な作品ではファイルを作らず、対応する検査がある場合は Skipped とする。
 
 一時プロジェクトで任意の名前の .cpp を使う新規ゲーム、モジュールなし、Raw、ToyGen を混在させた。対象の除外・再追加、対象ゼロ、StarRelay 限定構成、生成済み一覧の差分検出を確認した。
 
@@ -490,20 +490,17 @@ Application::Application() : GameApplication("OniTaiji", "Oni Taiji")
 
 ゲームは CharacterModule で C++ の実装を ToyKit に登録する。本編の ForRuntime はその登録と標準機能、ゲームの JSON・Lua から個体の動作を組み立てる。Designer の ForProject は同じ登録処理に加えてカタログを照合し、ゲームをリンクしていない場合も編集用の定義を復元する。復元した定義だけではゲーム固有の C++ 処理を実行できない。
 
-Studio を省いたネイティブビルドでは次のように対象を選べる。通常の CMake ビルドでは TOY_BUILD_STUDIO は ON。Xcode プロジェクトは引き続き Studio を含む。
+制作ツールを省く場合も、作品の指定には GameApp の `--game` を使う。通常の CMake ビルドでは TOY_BUILD_STUDIO は ON。
 
 ```sh
 cmake -S . -B build/game -DTOY_BUILD_STUDIO=OFF -DBUILD_TESTING=OFF
-cmake --build build/game --target StarRelayStandalone OniTaijiStandalone
+cmake --build build/game --target GameApp
+build/game/GameApp --game StarRelay
 cmake --build build/game --target GenerateCharacterAPI
-cmake --build build/game --target PackageStarRelay PackageOniTaiji
 ```
 
-- Standalone は本編の実行ファイルを作る。API 生成は不要。
 - GenerateCharacterAPI は任意。ActiveGames.txt で選択したゲームの登録から ToyKit の CharacterAPIExporter がビルド先の一覧を作る。ソース側を更新するときだけ、例えば単一構成のビルドならリポジトリ直下で `build/game/CharacterAPI OniTaiji Game/OniTaiji/Studio/Generated --write` を実行する。照合だけなら `--check` を使う。
-- Package は Python でソース側のカタログを使って依存関係を確認し、実行ファイルと必要なアセットをまとめる。Game 配下の Studio フォルダには実行用の Characters、StateGraphs、Scripts/Behaviors もあるため、フォルダごと削除しない。Generated は配布しない。
-
-macOS の Debug で通常構成の CTest 42 件と Studio 無効構成の 36 件が成功。Xcode の Studio もビルドした。Studio 無効構成で作った両ゲームの配布物を一時フォルダに移し、Generated が存在しない状態で単体起動と終了、StarRelaySmoke と GameplaySmoke を確認した。
+- Game 配下の Studio フォルダには実行用の Characters、StateGraphs、Scripts/Behaviors もあるため、フォルダごと削除しない。
 
 ## Phase 16.7　Action・Behavior を継承と override、型の一行登録に揃える
 

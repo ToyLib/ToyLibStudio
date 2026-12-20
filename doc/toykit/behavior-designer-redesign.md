@@ -187,32 +187,29 @@ CTest はビルド直下に StarRelay-behavior-manifest.json と OniTaiji-behavi
 
 ### Phase 15.2 単体配布
 
-CMake と Python 3.9 以上を使う。以下は単一構成の Release ビルド例。通常のゲームビルドでは配布先を更新しない。
+単体実行ファイルの生成と配布用の CMake ターゲットは撤去した。開発時に作品を指定するには、登録済みの作品 ID を GameApp に渡す。
 
 ~~~sh
-cmake -S . -B build/release -DCMAKE_BUILD_TYPE=Release
-cmake --build build/release --target PackageStarRelay PackageOniTaiji -j 8
-build/release/standalone/StarRelay/StarRelay
-build/release/standalone/OniTaiji/OniTaiji
+cmake --build build --target GameApp
+build/GameApp --game StarRelay
+build/GameApp --game OniTaiji
 ~~~
 
-各ターゲットは選択したゲームの Entry.h から直接起動する。ビルド先の standalone/<ゲーム名> フォルダを丸ごと移動できる。実行時の基準は実行ファイルの場所。OpenGL が有効なら GL、Vulkan 専用構成なら VK で起動する。developerMode と editorWindow は配布先の設定だけで無効にする。
-
-[配布スクリプト](../../tools/Scripts/package_game.py) は Phase 15.1 の一覧を検査し、選択ゲームの Assets と Studio、Kit 共通素材、設定、シェーダーを作業用フォルダに集める。Behavior 関連のファイルは一覧のパスとハッシュを照合する。シーン用の Captures はゲームと Kit の両方が必要。キャラクターの作成用ひな形、補完用 Lua、バックアップは含めない。
+別途用意した単体バイナリを入力とする[配布スクリプト](../../tools/Scripts/package_game.py) は Phase 15.1 の一覧を検査し、選択ゲームの Assets と Studio、Kit 共通素材、設定、シェーダーを作業用フォルダに集める。Behavior 関連のファイルは一覧のパスとハッシュを照合する。シーン用の Captures はゲームと Kit の両方が必要。キャラクターの作成用ひな形、補完用 Lua、バックアップは含めない。
 
 再出力時は同じゲームの .toy-distribution がある出力先をフォルダごと置き換える。手動で追加したファイルも消えるため、保存データや編集原本は置かない。別のゲームや識別ファイルがない空でないフォルダは上書きしない。
 
 macOS では Homebrew からリンクした動的ライブラリを lib に集め、参照を相対化してアドホック署名する。確認範囲は Apple Silicon のローカル実行。公開配布向けの署名、公証、ライセンス表記の確認は別途必要。Windows と Linux の外部ライブラリの同梱は未対応。Vulkan 実行には対応ドライバーが必要。
 
-#### 配布検証
+#### 素材の検証
 
 ~~~sh
-cmake -S . -B build/release -DBUILD_TESTING=ON -DCMAKE_BUILD_TYPE=Release
-cmake --build build/release --target StandaloneSmoke -j 8
-ctest --test-dir build/release -R StandaloneResources --output-on-failure
+cmake -S . -B build -DBUILD_TESTING=ON
+cmake --build build --target LuaActionScan
+ctest --test-dir build -R StandaloneResources --output-on-failure
 ~~~
 
-StandaloneResources は画面なしで素材の選定、再出力、既存フォルダの保護を検証する。StandaloneSmoke は実ウィンドウを使用し、両ゲームを再出力して一時ディレクトリに複製する。専用実行ファイルを --smoke で起動して終了を確認し、同じ素材で StarRelaySmoke と GameplaySmoke を実行する。macOS では sandbox-exec でリポジトリの読み取りを禁止し、専用実行ファイルでは /opt/homebrew の読み取りも禁止する。
+StandaloneResources は画面なしで素材の選定、再出力、既存フォルダの保護を検証する。ゲームの実行ファイルは使わない。
 
 ## Phase 16.3　Inspector・Graph・Code の切り替え
 

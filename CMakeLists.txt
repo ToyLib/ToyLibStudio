@@ -769,18 +769,19 @@ if(Python3_Interpreter_FOUND)
     target_link_libraries(LuaActionScan PRIVATE ToyKit)
 endif()
 
-# 単体配布とゲーム固有テストは Studio の選択から独立させる。
-set(standalone_games StarRelay)
-if(NOT TOY_STAR_RELAY_ONLY)
-    list(APPEND standalone_games OniTaiji)
-endif()
-
 include(cmake/CharacterAPI.cmake)
 set(character_api_games "")
 if(NOT CMAKE_CROSSCOMPILING)
     collect_character_api_games("${launcher_entries}" "${game_dir}" "${generated_projects}" character_api_games)
 endif()
-set(character_projects ${standalone_games} ${character_api_games})
+set(character_projects ${character_api_games})
+# ゲーム固有のテストは Studio の作品選択に依存させない。
+if(BUILD_TESTING)
+    list(APPEND character_projects StarRelay)
+    if(NOT TOY_STAR_RELAY_ONLY)
+        list(APPEND character_projects OniTaiji)
+    endif()
+endif()
 list(REMOVE_DUPLICATES character_projects)
 foreach(game IN LISTS character_projects)
     file(GLOB_RECURSE project_sources CONFIGURE_DEPENDS "${game_dir}/${game}/*.cpp")
@@ -1152,38 +1153,6 @@ if(BUILD_TESTING)
 endif()
 
 endif() # NOT TOY_STAR_RELAY_ONLY
-
-# A direct entry point links only the selected game, never the Studio launcher.
-foreach(game IN LISTS standalone_games)
-    add_executable(${game}Standalone EXCLUDE_FROM_ALL cmake/StandaloneMain.cpp)
-    target_link_libraries(${game}Standalone PRIVATE ${game}Project)
-    target_include_directories(${game}Standalone PRIVATE "${game_dir}/${game}" "${game_dir}")
-    target_compile_definitions(${game}Standalone PRIVATE TOY_GAME_ID=${game})
-    target_link_libraries(${game}Standalone PRIVATE ToyKit)
-    use_toylib_pch(${game}Standalone)
-    add_dependencies(${game}Standalone VulkanShaders)
-    if(Python3_Interpreter_FOUND)
-        add_custom_target(Package${game}
-            COMMAND Python3::Interpreter -B "${CMAKE_SOURCE_DIR}/tools/Scripts/package_game.py"
-                --game "${game}" --binary "$<TARGET_FILE:${game}Standalone>"
-                --scanner "$<TARGET_FILE:LuaActionScan>"
-                --backend "$<IF:$<BOOL:${TOY_ENABLE_OPENGL}>,GL,VK>"
-                --output "${CMAKE_BINARY_DIR}/standalone/${game}"
-            DEPENDS ${game}Standalone LuaActionScan
-            VERBATIM)
-    endif()
-    if(APPLE)
-        target_link_options(${game}Standalone PRIVATE "-Wl,-headerpad_max_install_names")
-    endif()
-endforeach()
-
-if(BUILD_TESTING AND TARGET PackageOniTaiji AND TARGET GameplaySmoke AND TARGET StarRelaySmoke)
-    add_custom_target(StandaloneSmoke
-        COMMAND Python3::Interpreter -B "${CMAKE_SOURCE_DIR}/tests/Smoke/standalone.py"
-                "${CMAKE_BINARY_DIR}" "$<TARGET_FILE_DIR:GameplaySmoke>"
-        DEPENDS PackageStarRelay PackageOniTaiji StarRelaySmoke GameplaySmoke
-        USES_TERMINAL VERBATIM)
-endif()
 
 if(BUILD_TESTING AND TOY_CHARACTER_PROFILE AND NOT TOY_STAR_RELAY_ONLY)
     add_executable(CharacterBench EXCLUDE_FROM_ALL tests/Smoke/CharacterBench.cpp)
