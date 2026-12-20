@@ -4,7 +4,7 @@
 #include "Common/Project.h"
 #include "Common/PreviewGuides.h"
 #include "Common/DesignerControls.h"
-#include "../../../ToyKit/src/KitEditor/Layout/TerrainEditor.h"
+#include "../../../ToyKitGear/src/GearEditor/Layout/TerrainEditor.h"
 #include "Camera/CameraManager.h"
 #include "Graphics/Mesh/MeshComponent.h"
 #include "Render/LightingManager.h"

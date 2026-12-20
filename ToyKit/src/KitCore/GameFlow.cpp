@@ -1,7 +1,7 @@
 #include "Utils/Log.h"
 #include "KitCore/GameFlow.h"
 #include "KitStudio/StudioPaths.h"
-#include "KitEditor/SceneViewer.h"
+#include "GearEditor/SceneViewer.h"
 #include "KitScene/IScene.h"
 #include "Input/ToolShortcuts.h"
 #include "Render/IRenderer.h"

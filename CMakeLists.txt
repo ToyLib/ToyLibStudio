@@ -77,6 +77,9 @@ file(
     GLOB_RECURSE TOYKIT_SOURCES
     CONFIGURE_DEPENDS
     "${CMAKE_SOURCE_DIR}/${TOYKIT_PATH}/src/*.cpp"
+    # 分離中は移動した実装も従来どおり ToyKit でビルドする。
+    "${CMAKE_SOURCE_DIR}/ToyKitGear/src/*.cpp"
+    "${CMAKE_SOURCE_DIR}/Studio/Launcher/*.cpp"
 )
 
 option(TOY_BUILD_STUDIO "Build the Studio authoring tools and add them to the launcher" ON)
@@ -142,7 +145,7 @@ add_library(
 # Dear ImGui (ランチャーと Scene Viewer 用)
 # ============================================================
 
-set(IMGUI_DIR "${CMAKE_SOURCE_DIR}/${TOYKIT_PATH}/External/imgui")
+set(IMGUI_DIR "${CMAKE_SOURCE_DIR}/ToyKitGear/External/imgui")
 set(
     IMGUI_SOURCES
     "${IMGUI_DIR}/imgui.cpp"
@@ -197,11 +200,13 @@ if(TOY_CHARACTER_PROFILE)
         ToyKit/src/KitScript/LuaEngine.cpp
         APPEND PROPERTY COMPILE_DEFINITIONS TOY_CHARACTER_PROFILE)
 endif()
-target_include_directories(ToyKit PUBLIC "${CMAKE_SOURCE_DIR}/${TOYKIT_PATH}/include")
+target_include_directories(ToyKit PUBLIC "${CMAKE_SOURCE_DIR}/${TOYKIT_PATH}/include"
+    "${CMAKE_SOURCE_DIR}/ToyKitGear/include"
+    "${CMAKE_SOURCE_DIR}/Studio")
 target_link_libraries(ToyKit PUBLIC ToyLib PRIVATE ToyKitImGui ToyKitLua)
 
 # ランチャーだけがゲームとツール両方の Entry.h を参照する。
-set(registration "${CMAKE_SOURCE_DIR}/${GAME_PATH}/RegisterGame.cpp")
+set(registration "${CMAKE_SOURCE_DIR}/Studio/RegisterGame.cpp")
 add_executable(${GAME_TARGET} "${GAME_MAIN}" "${registration}")
 
 function(use_toylib_pch target)
@@ -220,7 +225,7 @@ set_target_properties(
 # macOS: ランチャーのタイトルバーの設定 (Objective-C++)
 if(APPLE)
     enable_language(OBJCXX)
-    set(MAC_WINDOW_SOURCE "${CMAKE_SOURCE_DIR}/${TOYKIT_PATH}/src/KitLauncher/MacWindow.mm")
+    set(MAC_WINDOW_SOURCE "${CMAKE_SOURCE_DIR}/Studio/Launcher/MacWindow.mm")
     target_sources(ToyKit PRIVATE "${MAC_WINDOW_SOURCE}")
     set_source_files_properties("${MAC_WINDOW_SOURCE}" PROPERTIES COMPILE_OPTIONS "-fobjc-arc" SKIP_PRECOMPILE_HEADERS ON)
     target_link_libraries(ToyKit PRIVATE "-framework AppKit")

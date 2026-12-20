@@ -6,6 +6,27 @@
 統合は入口、直接はその include 先、個別はその他のヘッダーです。内部用の型も含みます。
 
 
+## GearDebug
+
+| 宣言元 | 型名の手掛かり | 読み込み |
+|---|---|---|
+| [`GearDebug/DebugMonitor.h`](../../../ToyKitGear/include/GearDebug/DebugMonitor.h) | `DebugMonitor` | 個別 |
+
+## GearEditor
+
+| 宣言元 | 型名の手掛かり | 読み込み |
+|---|---|---|
+| [`GearEditor/EditorPanel.h`](../../../ToyKitGear/include/GearEditor/EditorPanel.h) | — | 個別 |
+| [`GearEditor/Environment/EnvironmentEditor.h`](../../../ToyKitGear/include/GearEditor/Environment/EnvironmentEditor.h) | `EnvironmentEditor` | 個別 |
+| [`GearEditor/SceneViewer.h`](../../../ToyKitGear/include/GearEditor/SceneViewer.h) | `SceneViewer` | 個別 |
+
+## GearUI
+
+| 宣言元 | 型名の手掛かり | 読み込み |
+|---|---|---|
+| [`GearUI/EditorUI.h`](../../../ToyKitGear/include/GearUI/EditorUI.h) | `Action` | 個別 |
+| [`GearUI/ImGuiSystem.h`](../../../ToyKitGear/include/GearUI/ImGuiSystem.h) | `ImGuiSystem` | 個別 |
+
 ## KitBehavior
 
 | 宣言元 | 型名の手掛かり | 読み込み |
@@ -70,22 +91,6 @@
 | [`KitCore/GameFlow.h`](../../../ToyKit/include/KitCore/GameFlow.h) | `FlowState`, `GameFlow` | 直接 |
 | [`KitCore/KitStateMachine.h`](../../../ToyKit/include/KitCore/KitStateMachine.h) | `KitStateMachine` | 直接 |
 
-## KitDeveloper
-
-| 宣言元 | 型名の手掛かり | 読み込み |
-|---|---|---|
-| [`KitDeveloper/DebugMonitor.h`](../../../ToyKit/include/KitDeveloper/DebugMonitor.h) | `DebugMonitor` | 個別 |
-| [`KitDeveloper/EditorUI.h`](../../../ToyKit/include/KitDeveloper/EditorUI.h) | `Action` | 個別 |
-| [`KitDeveloper/ImGuiSystem.h`](../../../ToyKit/include/KitDeveloper/ImGuiSystem.h) | `ImGuiSystem` | 個別 |
-
-## KitEditor
-
-| 宣言元 | 型名の手掛かり | 読み込み |
-|---|---|---|
-| [`KitEditor/EditorPanel.h`](../../../ToyKit/include/KitEditor/EditorPanel.h) | — | 個別 |
-| [`KitEditor/Environment/EnvironmentEditor.h`](../../../ToyKit/include/KitEditor/Environment/EnvironmentEditor.h) | `EnvironmentEditor` | 個別 |
-| [`KitEditor/SceneViewer.h`](../../../ToyKit/include/KitEditor/SceneViewer.h) | `SceneViewer` | 個別 |
-
 ## KitGameplay
 
 | 宣言元 | 型名の手掛かり | 読み込み |
@@ -96,12 +101,6 @@
 | [`KitGameplay/ResourcePool.h`](../../../ToyKit/include/KitGameplay/ResourcePool.h) | `ResourcePool` | 直接 |
 | [`KitGameplay/TargetSelector.h`](../../../ToyKit/include/KitGameplay/TargetSelector.h) | `TargetPolicy`, `TargetSelector` | 直接 |
 | [`KitGameplay/TimedRound.h`](../../../ToyKit/include/KitGameplay/TimedRound.h) | `TimedRound` | 直接 |
-
-## KitLauncher
-
-| 宣言元 | 型名の手掛かり | 読み込み |
-|---|---|---|
-| [`KitLauncher/Launcher.h`](../../../ToyKit/include/KitLauncher/Launcher.h) | `GameRegistration`, `GameBadge` | 個別 |
 
 ## KitObject
 
@@ -199,6 +198,12 @@
 | [`KitUI/HUD/HudWidgets.h`](../../../ToyKit/include/KitUI/HUD/HudWidgets.h) | `HudGaugeDesc`, `HudGauge` | 直接 |
 | [`KitUI/PauseMenu.h`](../../../ToyKit/include/KitUI/PauseMenu.h) | `PauseMenuItem`, `PauseMenuDesc` | 個別 |
 | [`KitUI/StandardUI.h`](../../../ToyKit/include/KitUI/StandardUI.h) | `StandardUI`, `ResultDesc` | 直接 |
+
+## Launcher
+
+| 宣言元 | 型名の手掛かり | 読み込み |
+|---|---|---|
+| [`Launcher/Launcher.h`](../../../Studio/Launcher/Launcher.h) | `GameRegistration`, `GameBadge` | 個別 |
 
 ## ToyKit
 

@@ -1,4 +1,4 @@
-#include "KitLauncher/Launcher.h"
+#include "Launcher/Launcher.h"
 #include "KitStudio/StudioPaths.h"
 #include "GameFactories.h" // ビルド時に Game、Sandbox、tools/Studio の Entry.h から生成する一覧
 

@@ -1,7 +1,7 @@
 #include "HudEditor.h"
 #include "KitStudio/StudioPaths.h"
 #include "Engine/Core/Application.h"
-#include "KitDeveloper/EditorUI.h"
+#include "GearUI/EditorUI.h"
 #include <imgui.h>
 #include <imgui_stdlib.h>
 #include <SDL3/SDL.h>

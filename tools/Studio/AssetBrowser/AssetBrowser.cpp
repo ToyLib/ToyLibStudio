@@ -1,7 +1,7 @@
 #include "Entry.h"
 #include "Thumbnails.h"
 #include "CharacterDesigner/Project.h"
-#include "KitDeveloper/ImGuiSystem.h"
+#include "GearUI/ImGuiSystem.h"
 #include "KitStudio/AssetLaunch.h"
 #include "Engine/Core/ApplicationEntry.h"
 #include "Camera/CameraManager.h"

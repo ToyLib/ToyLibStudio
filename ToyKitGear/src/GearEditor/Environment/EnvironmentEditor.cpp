@@ -1,6 +1,6 @@
 #include "Environment/EnvironmentSystem.h"
 #include "KitStudio/StudioPaths.h"
-#include "KitEditor/Environment/EnvironmentEditor.h"
+#include "GearEditor/Environment/EnvironmentEditor.h"
 #include "Engine/Core/Application.h"
 #include "Engine/Core/Actor.h"
 #include "Graphics/Light/PointLightComponent.h"

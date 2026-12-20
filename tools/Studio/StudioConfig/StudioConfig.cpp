@@ -1,5 +1,5 @@
 #include "Entry.h"
-#include "KitDeveloper/ImGuiSystem.h"
+#include "GearUI/ImGuiSystem.h"
 #include "KitStudio/StudioSettings.h"
 #include "Projects.h"
 #include "StandardAssets.h"

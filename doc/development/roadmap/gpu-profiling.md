@@ -23,7 +23,7 @@ Queue と Restore は独立した GPU 行にしない。計測のために描画
 
 ## Phase 0　能力調査と比較基準
 
-- [Draw](../../../ToyLib/src/Render/IRenderer_DrawPass.cpp)、[VK のフレーム処理](../../../ToyLib/src/Render/VK/VKRenderer_Frame.cpp)、GL の Swap、[F3](../../../ToyKit/src/KitDeveloper/DebugMonitor.cpp) の順序を記録。描画をスキップした更新と送信済みフレームを区別する。
+- [Draw](../../../ToyLib/src/Render/IRenderer_DrawPass.cpp)、[VK のフレーム処理](../../../ToyLib/src/Render/VK/VKRenderer_Frame.cpp)、GL の Swap、[F3](../../../ToyKitGear/src/GearDebug/DebugMonitor.cpp) の順序を記録。描画をスキップした更新と送信済みフレームを区別する。
 - VK は使用キューファミリーの timestampValidBits、timestampPeriod、GL は QueryCounter、64 bit 取得、カウンター有効ビット数と実測値を確認。M4 Pro の MoltenVK と GL 4.1 で、短い区間が同値になる頻度、結果の遅延、並列に保持できるフレーム数を調べる。
 - Release の Field と First Light で解像度、VSync、シードと計測区間を固定。ウォームアップ後の CPU フレーム時間、Render、待ちの中央値と p95、描画回数、基準画像を保存する。
 

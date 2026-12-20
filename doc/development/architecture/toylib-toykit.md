@@ -51,7 +51,7 @@ flowchart TD
 |---|---|
 | ToyLib | Renderer と任意の追加描画、Application と任意の UI 拡張。ImGui に依存しない |
 | ToyKitImGui | Dear ImGui 本体と SDL3、SDL Renderer、OpenGL、Vulkan バックエンド |
-| ToyKit | KitDeveloper、KitLauncher、ゲーム機能。ToyKitImGui を内部で利用 |
+| ToyKit | ToyKitGear、Studio/Launcher、ゲーム機能。ToyKitImGui を内部で利用 |
 | GameProjects | 新規ゲームの既定。ToyKit と ToyGen を利用可能 |
 | GeneratedProjects | ToyGen 専用の作品。ToyKit への依存を検出するため、対象のフォルダ名を `generated_projects` で指定 |
 | StudioDocuments | Character Designer と Scenario Designer のデータ処理 |

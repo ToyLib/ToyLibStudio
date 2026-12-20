@@ -1,4 +1,4 @@
-#include "../../ToyKit/src/KitEditor/HUD/HudEditor.h"
+#include "../../ToyKitGear/src/GearEditor/HUD/HudEditor.h"
 #include "KitScene/SceneDiagnostics.h"
 #include "ScenarioDesigner/Document.h"
 #include "KitScenario/ScenarioPlayer.h"
@@ -16,7 +16,7 @@
 #include "KitCore/GameApplication.h"
 #include "FlowDesigner/SceneFolders.h"
 #include "KitObject/ObjectData.h"
-#include "../../ToyKit/src/KitEditor/Layout/LayoutDraft.h"
+#include "../../ToyKitGear/src/GearEditor/Layout/LayoutDraft.h"
 #include "KitCharacter/CharacterFile.h"
 #include "KitCharacter/CharacterFactory.h"
 #include <fstream>

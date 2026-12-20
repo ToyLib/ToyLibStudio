@@ -15,8 +15,8 @@
 #include "ToyLib.h"
 #include "Asset/Geometry/Mesh.h"
 #include "Render/LightingManager.h"
-#include "KitDeveloper/ImGuiSystem.h"
-#include "KitDeveloper/EditorUI.h"
+#include "GearUI/ImGuiSystem.h"
+#include "GearUI/EditorUI.h"
 #include "Animation/AnimationPlayer.h"
 #include "Asset/Animation/AnimationClip.h"
 #include <SDL3/SDL.h>

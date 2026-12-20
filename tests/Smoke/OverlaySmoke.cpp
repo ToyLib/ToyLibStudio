@@ -2,7 +2,7 @@
 #include "TestSupport.h"
 #include "../../ToyLib/src/Input/InputDevices.h"
 #include "KitCore/GameFlow.h"
-#include "KitDeveloper/DebugMonitor.h"
+#include "GearDebug/DebugMonitor.h"
 #include "KitStudio/StudioPaths.h"
 #include "Render/RenderBackendState.h"
 #include "Render/VK/VKRenderer.h"

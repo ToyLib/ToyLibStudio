@@ -81,6 +81,9 @@ file(
     GLOB_RECURSE TOYKIT_SOURCES
     CONFIGURE_DEPENDS
     "${CMAKE_SOURCE_DIR}/${TOYKIT_PATH}/src/*.cpp"
+    # 分離中は移動した実装も従来どおり ToyKit でビルドする。
+    "${CMAKE_SOURCE_DIR}/ToyKitGear/src/*.cpp"
+    "${CMAKE_SOURCE_DIR}/Studio/Launcher/*.cpp"
 )
 
 # Game
@@ -91,7 +94,7 @@ file(
 )
 
 # Dear ImGui (ToyKit の起動画面・開発ツールが使う)
-set(IMGUI_DIR "${CMAKE_SOURCE_DIR}/${TOYKIT_PATH}/External/imgui")
+set(IMGUI_DIR "${CMAKE_SOURCE_DIR}/ToyKitGear/External/imgui")
 set(
     IMGUI_SOURCES
     "${IMGUI_DIR}/imgui.cpp"
@@ -157,7 +160,7 @@ set_target_properties(
 # macOS: 起動画面のタイトルバーの設定 (Objective-C++)
 if(APPLE)
     enable_language(OBJCXX)
-    set(MAC_WINDOW_SOURCE "${CMAKE_SOURCE_DIR}/${TOYKIT_PATH}/src/KitLauncher/MacWindow.mm")
+    set(MAC_WINDOW_SOURCE "${CMAKE_SOURCE_DIR}/Studio/Launcher/MacWindow.mm")
     target_sources(${PROJECT_NAME} PRIVATE "${MAC_WINDOW_SOURCE}")
     set_source_files_properties("${MAC_WINDOW_SOURCE}" PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
     target_link_libraries(${PROJECT_NAME} PRIVATE "-framework AppKit")
@@ -176,6 +179,8 @@ target_include_directories(
     "${IMGUI_DIR}/backends"
     "${IMGUI_DIR}/misc/cpp"
     "${CMAKE_SOURCE_DIR}/${TOYKIT_PATH}/include"
+    "${CMAKE_SOURCE_DIR}/ToyKitGear/include"
+    "${CMAKE_SOURCE_DIR}/Studio"
     "${CMAKE_SOURCE_DIR}/${GAME_PATH}"
 )
 

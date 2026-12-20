@@ -3,7 +3,7 @@
 #include "LauncherWindow.h"
 #include "ActiveGames.h"
 #include <algorithm>
-#include "../KitDeveloper/ImeOverlay.h"
+#include "../../ToyKitGear/src/GearUI/ImeOverlay.h"
 #include "SettingsPanel.h"
 
 #if defined(__APPLE__)

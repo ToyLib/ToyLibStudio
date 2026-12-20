@@ -19,7 +19,7 @@
 #include "ToyLib.h"
 #include "Render/RenderBackendState.h"
 #include "../../ToyLib/src/Render/FrameQueueBuilder.h"
-#include "../../ToyKit/src/KitEditor/Layout/StagePanel.h"
+#include "../../ToyKitGear/src/GearEditor/Layout/StagePanel.h"
 #include "../../tools/Studio/CharacterDesigner/RuntimePreview.h"
 #include "../../tools/Studio/CharacterDesigner/BehaviorDesigner.h"
 #include <imgui.h>

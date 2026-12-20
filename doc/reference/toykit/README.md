@@ -39,9 +39,9 @@ ToyKit は ToyLib の Actor、Component、UI を組み合わせて、シーン�
 
 | 宣言 | ヘッダー |
 |---|---|
-| `GameRegistration`、`CreateLauncherApplication`、`TOYLIB_REGISTER_LAUNCHER` | [KitLauncher/Launcher.h](../../../ToyKit/include/KitLauncher/Launcher.h) |
-| `ImGuiSystem` | [KitDeveloper/ImGuiSystem.h](../../../ToyKit/include/KitDeveloper/ImGuiSystem.h) |
-| `DebugMonitor` | [KitDeveloper/DebugMonitor.h](../../../ToyKit/include/KitDeveloper/DebugMonitor.h) |
+| `GameRegistration`、`CreateLauncherApplication`、`TOYLIB_REGISTER_LAUNCHER` | [Launcher/Launcher.h](../../../Studio/Launcher/Launcher.h) |
+| `ImGuiSystem` | [GearUI/ImGuiSystem.h](../../../ToyKitGear/include/GearUI/ImGuiSystem.h) |
+| `DebugMonitor` | [GearDebug/DebugMonitor.h](../../../ToyKitGear/include/GearDebug/DebugMonitor.h) |
 
 [UI の有効化とパネルの登録例](../toylib/12-engine-developer.md#imgui-の開発用パネル) · [追加描画と移行手順](../../development/roadmap/toykit-imgui-overlay.md)
 
@@ -50,7 +50,7 @@ ToyKit は ToyLib の Actor、Component、UI を組み合わせて、シーン�
 公開ヘッダーは `ToyKit/include/<モジュール>`、実装と非公開ヘッダーは `ToyKit/src/<モジュール>` に置きます。ゲーム共通の素材は `ToyKit/Assets`、新規ゲームのひな形は `ToyKit/Templates` にあります。
 
 - アプリケーションとシーン遷移は KitCore、シーンの構築・配置・環境・診断は KitScene です。
-- Studio のパスと設定は KitStudio、プレイ中の編集画面は KitEditor です。
+- Studio のパスと設定は KitStudio、プレイ中の編集画面は GearEditor です。
 - KitPrefab が本体の共通基盤です。具体的な本体は KitCharacter、KitObject、KitProjectile、演出用の粒子は KitParticle にあります。
 - 行動制御は KitBehavior、キャラクター固有の操作と戦闘は KitCharacter の Control と Behavior にあります。
 - 計時・リソース・インタラクションは KitGameplay、出現管理は KitSpawn、イベントは KitSignal にあります。

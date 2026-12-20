@@ -3,7 +3,7 @@
 #include "KitUI/HUD/HudLayout.h"
 #include "../../ToyKit/src/KitUI/HUD/HudWidgetBinding.h"
 #include <imgui.h>
-#include "../../ToyKit/src/KitEditor/HUD/HudEditor.h"
+#include "../../ToyKitGear/src/GearEditor/HUD/HudEditor.h"
 #include "KitStudio/StudioPaths.h"
 #include "KitScene/IScene.h"
 #include <fstream>

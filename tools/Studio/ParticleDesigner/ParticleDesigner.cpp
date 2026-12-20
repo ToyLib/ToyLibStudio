@@ -7,8 +7,8 @@
 #include "Common/PreviewGuides.h"
 #include "KitParticle/ParticleDefinition.h"
 #include "ToyLib.h"
-#include "KitDeveloper/ImGuiSystem.h"
-#include "KitDeveloper/EditorUI.h"
+#include "GearUI/ImGuiSystem.h"
+#include "GearUI/EditorUI.h"
 #include "Graphics/Effect/ParticleComponent.h"
 #include "Render/LightingManager.h"
 #include <imgui.h>

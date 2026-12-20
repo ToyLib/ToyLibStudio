@@ -36,7 +36,7 @@ ImGuiSystem と DebugMonitor は toy 名前空間のまま、ヘッダーを Kit
 
 ### P3 バックエンドとビルド
 
-ImGui 本体は ToyKit/External/imgui に置く。CMake で imgui.h を直接使うターゲットは ToyKitImGui をリンクする。Renderer の ImGui 専用 API は廃止し、[ToyKit の描画実装](../../../ToyKit/src/KitDeveloper/ImGuiRenderer.cpp) がバックエンドを管理する。
+ImGui 本体は ToyKit/External/imgui に置く。CMake で imgui.h を直接使うターゲットは ToyKitImGui をリンクする。Renderer の ImGui 専用 API は廃止し、[ToyKit の描画実装](../../../ToyKitGear/src/GearUI/ImGuiRenderer.cpp) がバックエンドを管理する。
 
 Submit に共通の描画コンテキストを渡す代わりに、Vulkan では GetOverlayDevice と GetOverlayFrame から Renderer 所有のハンドルを借りる。デバイス情報の世代変更に追従し、フレームのコマンドバッファはその描画中だけ使う。
 

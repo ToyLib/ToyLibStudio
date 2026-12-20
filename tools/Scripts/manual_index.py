@@ -14,8 +14,13 @@ def inventory(library):
             "`tools/Scripts/manual_index.py` で更新します。型名はファイル内の宣言を探す手掛かりです。自由関数やメンバー、条件付き宣言の詳細はヘッダーを開いてください。",
             "統合は入口、直接はその include 先、個別はその他のヘッダーです。内部用の型も含みます。", ""]
     group = None
-    for path in sorted(base.rglob("*.h"), key=lambda f: f.relative_to(base).parts):
-        key = path.relative_to(base).as_posix()
+    headers = {p.relative_to(base): p for p in base.rglob("*.h")}
+    if library == "ToyKit":
+        gear = ROOT / "ToyKitGear/include"
+        headers.update({p.relative_to(gear): p for p in gear.rglob("*.h")})
+        headers[Path("Launcher/Launcher.h")] = ROOT / "Studio/Launcher/Launcher.h"
+    for relative, path in sorted(headers.items()):
+        key = relative.as_posix()
         folder = key.split("/")[0] if "/" in key else library
         if group != folder:
             group = folder
@@ -24,7 +29,7 @@ def inventory(library):
         names = re.findall(r'^(?:class|struct|enum(?: class)?|using)\s+(\w+)\b(?![ \t]*;)', source, re.M)
         names = ", ".join("`" + name + "`" for name in dict.fromkeys(names) if name != "namespace")
         access = "統合" if path == umbrella else "直接" if key in includes else "個別"
-        rows.append(f"| [`{key}`](../../../{library}/include/{key}) | {names or '—'} | {access} |")
+        rows.append(f"| [`{key}`](../../../{path.relative_to(ROOT).as_posix()}) | {names or '—'} | {access} |")
     return "\n".join(rows).replace("\n## ", "\n\n## ") + "\n"
 
 

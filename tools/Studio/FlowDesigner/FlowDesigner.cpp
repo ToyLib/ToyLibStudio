@@ -1,7 +1,7 @@
 #include "Entry.h"
 #include "KitStudio/AssetLaunch.h"
 #include "SceneFolders.h"
-#include "KitDeveloper/ImGuiSystem.h"
+#include "GearUI/ImGuiSystem.h"
 #include <imgui.h>
 #include <imgui_stdlib.h>
 #include <optional>

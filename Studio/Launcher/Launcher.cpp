@@ -1,9 +1,9 @@
 #include "KitStudio/AssetLaunch.h"
-#include "KitLauncher/Launcher.h"
+#include "Launcher/Launcher.h"
 #include "Utils/Log.h"
 #include "KitStudio/StudioPaths.h"
 #include "LauncherWindow.h"
-#include "KitDeveloper/ImGuiSystem.h"
+#include "GearUI/ImGuiSystem.h"
 #include "Render/RenderBackendState.h"
 #include "Utils/JsonHelper.h"
 

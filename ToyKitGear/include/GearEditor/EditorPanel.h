@@ -1,6 +1,6 @@
 #pragma once
 
-#include "KitDeveloper/ImGuiSystem.h"
+#include "GearUI/ImGuiSystem.h"
 #include <utility>
 
 namespace toy::kit {

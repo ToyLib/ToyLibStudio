@@ -1,7 +1,7 @@
 #pragma once
 #include "KitStudio/StudioPaths.h"
 
-#include "KitDeveloper/EditorUI.h"
+#include "GearUI/EditorUI.h"
 #include "KitScene/SceneDesc.h"
 #include "KitScene/SceneEnvironment.h"
 #include <imgui.h>

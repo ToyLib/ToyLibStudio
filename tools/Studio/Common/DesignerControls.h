@@ -2,7 +2,7 @@
 
 #include "Engine/Core/Application.h"
 #include "Input/ToolShortcuts.h"
-#include "KitEditor/EditorPanel.h"
+#include "GearEditor/EditorPanel.h"
 
 namespace studio {
 

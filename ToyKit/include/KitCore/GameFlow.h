@@ -2,7 +2,7 @@
 
 #include "KitScene/IScene.h"
 #include "KitUI/PauseMenu.h"
-#include "KitDeveloper/ImGuiSystem.h"
+#include "GearUI/ImGuiSystem.h"
 #include "UI/UIScreen.h"
 #include <memory>
 #include "KitCore/FlowDefinition.h"

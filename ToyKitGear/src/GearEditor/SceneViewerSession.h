@@ -1,15 +1,15 @@
 #pragma once
 
-#include "KitEditor/EditorPanel.h"
+#include "GearEditor/EditorPanel.h"
 #include "KitStudio/StudioPaths.h"
-#include "KitEditor/SceneViewer.h"
+#include "GearEditor/SceneViewer.h"
 #include "Layout/LayoutDraft.h"
 #include "Layout/LayoutOverview.h"
 #include "HUD/HudEditor.h"
 #include "Layout/StagePanel.h"
 #include "Common/SceneFileControls.h"
 #include "AudioPanel.h"
-#include "KitEditor/Environment/EnvironmentEditor.h"
+#include "GearEditor/Environment/EnvironmentEditor.h"
 #include "UI/UIStack.h"
 #include "KitScene/IScene.h"
 #include "Engine/Core/Application.h"

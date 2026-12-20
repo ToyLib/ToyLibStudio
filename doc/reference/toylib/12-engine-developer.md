@@ -16,7 +16,7 @@ F11 と F12 は未割り当てです。
 
 ToyKit のランチャーの **設定 → Application → 開発機能 → 開発者モード (Developer Mode)** をオンにして保存し、ゲームを起動します。**F3** で性能表示、**F4** で Debug Monitor、Studio 管理中の ToyKit ゲームでは **F9** で [Scene Selector](../toykit/01-kit-core.md)、**F10** で Scene Editor を開けます。ビルド構成の Debug / Release とは独立した起動設定です。
 
-統計とデバッグ描画は ToyLib の `Engine/Developer/`、ImGui のパネルとモニターは ToyKit の `KitDeveloper/` にあります。
+統計とデバッグ描画は ToyLib の `Engine/Developer/`、ImGui のパネルとモニターは ToyKit の `GearUI/` にあります。
 
 ## 共通ログ
 
@@ -101,7 +101,7 @@ ToyKit の `ImGuiSystem` は開発者モード有効時に `InitGame()` の後�
 
 `DebugStats::DeltaTimeMs` と `FPS` は実際のフレーム間隔から算出します。ゲーム更新には従来どおり最大 25 ms の時間刻みを使用します。
 
-[Application.h](../../../ToyLib/include/Engine/Core/Application.h) · [DebugStats.h](../../../ToyLib/include/Engine/Developer/DebugStats.h) · [DebugMonitor.h](../../../ToyKit/include/KitDeveloper/DebugMonitor.h) · [DebugWireframeComponent.h](../../../ToyLib/include/Engine/Developer/DebugWireframeComponent.h)
+[Application.h](../../../ToyLib/include/Engine/Core/Application.h) · [DebugStats.h](../../../ToyLib/include/Engine/Developer/DebugStats.h) · [DebugMonitor.h](../../../ToyKitGear/include/GearDebug/DebugMonitor.h) · [DebugWireframeComponent.h](../../../ToyLib/include/Engine/Developer/DebugWireframeComponent.h)
 
 ### GPU 時間の読み方
 
@@ -134,11 +134,11 @@ GameApp はランチャー経由と `--game` のどちらでも UI を登録し�
 
 ToyLib 単体では `DebugStats` の収集と `DebugDraw` は利用できます。F3・F4 のパネルと F2 の音量操作には ToyKit の UI が必要です。開発者モードでは `app.SetDebugLinesVisible(true)` でデバッグ線を表示できます。
 
-[ImGuiSystem.h](../../../ToyKit/include/KitDeveloper/ImGuiSystem.h) の `RegisterPanel()` に描画処理を登録します。返されたハンドルをパネルの所有者が保持し、閉じるときに `reset()` します。最後のハンドルを破棄すると登録が解除されます。
+[ImGuiSystem.h](../../../ToyKitGear/include/GearUI/ImGuiSystem.h) の `RegisterPanel()` に描画処理を登録します。返されたハンドルをパネルの所有者が保持し、閉じるときに `reset()` します。最後のハンドルを破棄すると登録が解除されます。
 
 ```cpp
 #include "ToyLib.h"
-#include "KitDeveloper/ImGuiSystem.h"
+#include "GearUI/ImGuiSystem.h"
 #include <imgui.h>
 
 class StatsPanel
@@ -198,7 +198,7 @@ private:
 
 Studio 管理中のゲームを開発者モードで起動し、**F10** で Scene Editor を開いて **Environment** タブを選びます。別のシーンを編集するときは **F9** で Scene Selector を開き、移動先で再び **F10 → Environment** を選びます。
 
-[EnvironmentEditor](../../../ToyKit/include/KitEditor/Environment/EnvironmentEditor.h) は SceneViewer の編集中だけ存在します。Environment タブを開くと `IScene::EnsureEnvironment()` から編集対象を取得します。
+[EnvironmentEditor](../../../ToyKitGear/include/GearEditor/Environment/EnvironmentEditor.h) は SceneViewer の編集中だけ存在します。Environment タブを開くと `IScene::EnsureEnvironment()` から編集対象を取得します。
 
 ToyKit の [SceneEnvironment](../../../ToyKit/include/KitScene/SceneEnvironment.h) は天候や照明などの環境設定を管理します。`GetSceneID()` でシーン ID を返すと、`Studio/Scenes/<ID>/Environment.json` があれば自動で読み込みます。[Field](../../../Game/OniTaiji/Studio/Scenes/Field/Environment.json) と [SnowField](../../../Game/OniTaiji/Studio/Scenes/Snow/Environment.json) が設定例です。読み込みに失敗した場合は false が返ります。実行中は Application の EnvironmentSystem から天候を変更できます。
 

@@ -2,7 +2,7 @@
 #include "Entry.h"
 #include "Document.h"
 #include "Common/Project.h"
-#include "KitDeveloper/ImGuiSystem.h"
+#include "GearUI/ImGuiSystem.h"
 #include <imgui.h>
 #include <imgui_stdlib.h>
 #include <algorithm>

@@ -10,6 +10,7 @@
 		B70F00000000000000000002 /* ToyLib/src/Engine/Core/main.cpp in Sources */ = {isa = PBXBuildFile; fileRef = B70F00000000000000000001 /* ToyLib/src/Engine/Core/main.cpp */; };
 		B70F0000000000000000000C /* libToyLib.a in Frameworks */ = {isa = PBXBuildFile; fileRef = B70F0000000000000000000B /* libToyLib.a */; };
 		B70F00000000000000000016 /* libToyKit.a in Frameworks */ = {isa = PBXBuildFile; fileRef = B70F00000000000000000015 /* libToyKit.a */; };
+		B70F00100000000000000005 /* RegisterGame.cpp in Sources */ = {isa = PBXBuildFile; fileRef = B70F00100000000000000004 /* RegisterGame.cpp */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -54,6 +55,7 @@
 		B70F00000000000000000001 /* ToyLib/src/Engine/Core/main.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = ToyLib/src/Engine/Core/main.cpp; sourceTree = SOURCE_ROOT; };
 		B70F0000000000000000000B /* libToyLib.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = libToyLib.a; sourceTree = BUILT_PRODUCTS_DIR; };
 		B70F00000000000000000015 /* libToyKit.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = libToyKit.a; sourceTree = BUILT_PRODUCTS_DIR; };
+		B70F00100000000000000004 /* RegisterGame.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = RegisterGame.cpp; sourceTree = "<group>"; };
 		FC82D5A2F6514B32BFAC5097 /* cmake/ToyLibStudio.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = cmake/ToyLibStudio.xcconfig; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
@@ -121,6 +123,16 @@
 			path = ToyGen;
 			sourceTree = "<group>";
 		};
+		B70F00100000000000000001 /* ToyKitGear */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = ToyKitGear;
+			sourceTree = "<group>";
+		};
+		B70F00100000000000000002 /* Launcher */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Launcher;
+			sourceTree = "<group>";
+		};
 		EB00A52F99114C91A80340D5 /* Sandbox */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = Sandbox;
@@ -157,6 +169,8 @@
 				7A1C5E0130D0000000000001 /* tools */,
 				7EF13EA430C18ADC007FC7B5 /* ToyGen */,
 				7EE8FF072EE1D352002844FB /* ToyKit */,
+				B70F00100000000000000001 /* ToyKitGear */,
+				B70F00100000000000000003 /* Studio */,
 				7EDCE9852ED72FC00069EE3D /* ToyLib */,
 				7EDCE9BE2ED72FD00069EE3D /* Frameworks */,
 				7EDCE8A12ED72F7F0069EE3D /* Products */,
@@ -182,6 +196,15 @@
 			children = (
 			);
 			name = Frameworks;
+			sourceTree = "<group>";
+		};
+		B70F00100000000000000003 /* Studio */ = {
+			isa = PBXGroup;
+			children = (
+				B70F00100000000000000002 /* Launcher */,
+				B70F00100000000000000004 /* RegisterGame.cpp */,
+			);
+			path = Studio;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -247,6 +270,8 @@
 			);
 			fileSystemSynchronizedGroups = (
 				7EE8FF072EE1D352002844FB /* ToyKit */,
+				B70F00100000000000000001 /* ToyKitGear */,
+				B70F00100000000000000002 /* Launcher */,
 			);
 			name = ToyKit;
 			productName = ToyKit;
@@ -332,6 +357,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				B70F00100000000000000005 /* RegisterGame.cpp in Sources */,
 				B70F00000000000000000002 /* ToyLib/src/Engine/Core/main.cpp in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -518,9 +544,11 @@
 					"$(inherited)",
 					"$(SRCROOT)/ToyGen/include",
 					"$(SRCROOT)/ToyKit/include",
-					"$(SRCROOT)/ToyKit/External/imgui",
-					"$(SRCROOT)/ToyKit/External/imgui/backends",
-					"$(SRCROOT)/ToyKit/External/imgui/misc/cpp",
+					"$(SRCROOT)/ToyKitGear/include",
+					"$(SRCROOT)/Studio",
+					"$(SRCROOT)/ToyKitGear/External/imgui",
+					"$(SRCROOT)/ToyKitGear/External/imgui/backends",
+					"$(SRCROOT)/ToyKitGear/External/imgui/misc/cpp",
 					"$(SRCROOT)/Game",
 					"$(SRCROOT)/Sandbox",
 					"$(SRCROOT)/tools/Studio",
@@ -557,9 +585,11 @@
 					"$(inherited)",
 					"$(SRCROOT)/ToyGen/include",
 					"$(SRCROOT)/ToyKit/include",
-					"$(SRCROOT)/ToyKit/External/imgui",
-					"$(SRCROOT)/ToyKit/External/imgui/backends",
-					"$(SRCROOT)/ToyKit/External/imgui/misc/cpp",
+					"$(SRCROOT)/ToyKitGear/include",
+					"$(SRCROOT)/Studio",
+					"$(SRCROOT)/ToyKitGear/External/imgui",
+					"$(SRCROOT)/ToyKitGear/External/imgui/backends",
+					"$(SRCROOT)/ToyKitGear/External/imgui/misc/cpp",
 					"$(SRCROOT)/Game",
 					"$(SRCROOT)/Sandbox",
 					"$(SRCROOT)/tools/Studio",
@@ -607,10 +637,12 @@
 				HEADER_SEARCH_PATHS = (
 					"$(inherited)",
 					"$(SRCROOT)/ToyKit/include",
+					"$(SRCROOT)/ToyKitGear/include",
+					"$(SRCROOT)/Studio",
 					"$(SRCROOT)/ToyKit/External/lua",
-					"$(SRCROOT)/ToyKit/External/imgui",
-					"$(SRCROOT)/ToyKit/External/imgui/backends",
-					"$(SRCROOT)/ToyKit/External/imgui/misc/cpp",
+					"$(SRCROOT)/ToyKitGear/External/imgui",
+					"$(SRCROOT)/ToyKitGear/External/imgui/backends",
+					"$(SRCROOT)/ToyKitGear/External/imgui/misc/cpp",
 				);
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
@@ -624,10 +656,12 @@
 				HEADER_SEARCH_PATHS = (
 					"$(inherited)",
 					"$(SRCROOT)/ToyKit/include",
+					"$(SRCROOT)/ToyKitGear/include",
+					"$(SRCROOT)/Studio",
 					"$(SRCROOT)/ToyKit/External/lua",
-					"$(SRCROOT)/ToyKit/External/imgui",
-					"$(SRCROOT)/ToyKit/External/imgui/backends",
-					"$(SRCROOT)/ToyKit/External/imgui/misc/cpp",
+					"$(SRCROOT)/ToyKitGear/External/imgui",
+					"$(SRCROOT)/ToyKitGear/External/imgui/backends",
+					"$(SRCROOT)/ToyKitGear/External/imgui/misc/cpp",
 				);
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
