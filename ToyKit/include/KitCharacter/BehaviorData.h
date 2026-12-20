@@ -41,25 +41,19 @@ struct StateDefinition
     std::string parameterSchema{}; // Empty means use the assigned Behavior's declaration.
 };
 
-struct BehaviorData
+struct AgentSettings
 {
-    float disengageDistance         { 37.5f };
-    toy::kit::FleeBehaviorDesc flee { MakeDefaultFleeDesc() };
-    CombatPersonality personality;
     TargetingDesc targeting;
-    CombatStyle style { CombatStyle::Custom };
-    // C++ からプリセットの数値を直接調整した場合も、保存時に上書きしない。
-    // 選択中のプリセットと実際の設定が異なる場合、表示用のスタイルは Custom になる。
-    CombatStyle GetCombatStyle() const
-    {
-        return personality == MakeCombatPersonality(style, personality) ? style : CombatStyle::Custom;
-    }
+    float detectionDistance = 37.5f;
+};
 
-    void SetCombatStyle(CombatStyle value)
-    {
-        personality = MakeCombatPersonality(value, personality);
-        style = value;
-    }
+// Built on state entry. Actions receive a read-only view for this request.
+struct StateTuning
+{
+    CombatPersonality combat;
+    float disengageDistance = 37.5f;
+    float fleeSpeed = MakeDefaultFleeDesc().moveSpeed;
+    float followSpeed = 8.f;
 };
 
 // JSON とスライダーが同じ項目と範囲を使うようにする。
@@ -72,7 +66,7 @@ struct BehaviorParameter
     float T::* member;
     float min;
     float max;
-    const char* help; // Character Designer のツールチップに表示する説明
+    const char* help; // Behavior Designer のツールチップに表示する説明
 };
 
 inline constexpr BehaviorParameter<toy::kit::FleeBehaviorDesc> FleeParameters[] = {

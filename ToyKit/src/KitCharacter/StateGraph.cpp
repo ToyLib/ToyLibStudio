@@ -34,6 +34,11 @@ void ReadFields(const Json& json, CharacterRegistry::BehaviorSpec& spec)
 
 void Structure(const StateGraph& d)
 {
+    const auto& t = d.agent.targeting;
+    if (!(t.switchCooldownSec >= 0 && t.switchCooldownSec <= 10) ||
+        !(d.agent.detectionDistance >= 1 && d.agent.detectionDistance <= 100) ||
+        (t.policy != TargetPolicy::Nearest && t.policy != TargetPolicy::LowestHp))
+        throw std::invalid_argument("Agent の検知距離は 1〜100 m、切替間隔は 0〜10 秒で指定してください。");
     if (!StudioPaths::ValidId(d.id)) throw std::invalid_argument("Invalid definition ID: " + d.id);
     std::set<std::string> ids;
     for (const auto& row : d.states)
@@ -241,9 +246,41 @@ std::unique_ptr<Behavior> CharacterRegistry::Create(const character::StateDefini
     return spec.create(ResolveParameters(row));
 }
 
+const std::map<std::string, CharacterRegistry::BehaviorSpec>& CharacterRegistry::StandardSchemas()
+{
+    static const auto schemas = [] {
+        std::map<std::string, BehaviorSpec> result;
+        auto& battle = result["ToyKit.Battle"];
+        battle.parameterSchema = "ToyKit.Battle";
+        const character::CombatPersonality style;
+        for (const auto& p : character::CombatParameters)
+        {
+            battle.defaults[p.key] = style.*p.member;
+            battle.fields[p.key] = {p.label, "", p.min, p.max, .01f};
+        }
+        battle.defaults["disengageDistance"] = character::StateTuning{}.disengageDistance;
+        battle.fields["disengageDistance"] = {"戦闘終了距離", "m", 1, 100, .1f};
+        battle.defaults["approachOnAttack"] = style.approachOnAttack;
+        battle.fields["approachOnAttack"] = {"攻撃時に踏み込む", "", 0, 1, 1};
+        battle.defaults["maxApproach"] = style.maxApproach;
+        battle.fields["maxApproach"] = {"最大踏み込み距離", "m", 0, 20, .1f};
+        auto& flee = result["ToyKit.Flee"];
+        flee.parameterSchema = "ToyKit.Flee";
+        const auto defaults = character::MakeDefaultFleeDesc();
+        for (const auto& p : character::FleeParameters)
+        {
+            flee.defaults[p.key] = defaults.*p.member;
+            flee.fields[p.key] = {p.label, "", p.min, p.max, .01f};
+        }
+        return result;
+    }();
+    return schemas;
+}
+
 const CharacterRegistry::BehaviorSpec& CharacterRegistry::StateParameters(const character::StateDefinition& row) const
 {
     if (row.parameterSchema.empty()) return behaviors.at(row.behavior);
+    if (auto it = StandardSchemas().find(row.parameterSchema); it != StandardSchemas().end()) return it->second;
     const auto it = behaviors.find(row.parameterSchema);
     if (it == behaviors.end() || !it->second.preset || it->second.defaults.empty())
         throw std::invalid_argument(row.id + "：不明なステートパラメーター定義 " + row.parameterSchema);
@@ -288,6 +325,17 @@ CharacterRegistry::BehaviorSpec::ParameterIssue(const character::BehaviorArgs& o
             }
         }
     }
+    if (parameterSchema == "ToyKit.Flee")
+    {
+        const auto args = Resolve(overrides);
+        if (args.at("fleeDurationMin") > args.at("fleeDurationMax"))
+            return Issue{"fleeDurationMin", "逃走時間の下限は上限以下にしてください。"};
+        if (args.at("observeDurationMin") > args.at("observeDurationMax"))
+            return Issue{"observeDurationMin", "観察時間の下限は上限以下にしてください。"};
+    }
+    if (parameterSchema == "ToyKit.Battle" && overrides.contains("approachOnAttack") &&
+        overrides.at("approachOnAttack") != 0 && overrides.at("approachOnAttack") != 1)
+        return Issue{"approachOnAttack", "踏み込みは 0 または 1 を指定してください。"};
     if (parameterSchema == "ToyKit.Preset.FollowLeader")
     {
         const auto args = Resolve(overrides);
@@ -396,7 +444,12 @@ void CharacterRegistry::Validate(const character::CharacterData& data, const Sta
         if ((schema.parameterSchema == "ToyKit.Preset.FollowLeader" || spec.parameterSchema == "ToyKit.Preset.FollowLeader")
             && data.role != character::CharacterRole::Companion)
             throw std::invalid_argument(row.id + "：FollowLeader は Companion 専用です。");
-        if (auto issue = schema.ParameterIssue(row.parameters))
+        auto stateValues = row.parameters;
+        if (StandardSchemas().contains(row.parameterSchema))
+            std::erase_if(stateValues, [&](const auto& item) {
+                return !schema.defaults.contains(item.first) && spec.defaults.contains(item.first);
+            });
+        if (auto issue = schema.ParameterIssue(stateValues))
             throw std::invalid_argument(row.id + "：" + issue->message);
         if (&schema != &spec)
         {
@@ -425,6 +478,15 @@ StateGraph ReadDefinition(const std::filesystem::path& file)
     if (!input) throw std::runtime_error("Missing behavior " + file.string());
     const auto root = Json::parse(input);
     StateGraph d;
+    if (root.contains("agent"))
+    {
+        const auto& a = root.at("agent");
+        const auto policy = a.at("policy").get<std::string>();
+        if (policy == "LowestHp") d.agent.targeting.policy = TargetPolicy::LowestHp;
+        else if (policy != "Nearest") throw std::invalid_argument("Unknown Agent policy: " + policy);
+        d.agent.targeting.switchCooldownSec = a.at("switchCooldownSec").get<float>();
+        d.agent.detectionDistance = a.at("detectionDistance").get<float>();
+    }
     d.id = root.at("id");
     if (root.at("version") != 1 || file.stem() != d.id) throw std::invalid_argument("Invalid version or ID: " + d.id);
     d.initial = root.at("initial");
@@ -445,6 +507,9 @@ StateGraph ReadDefinition(const std::filesystem::path& file)
 std::string DefinitionJson(const StateGraph& d)
 {
     Json root{{"id", d.id}, {"version", 1}, {"initial", d.initial}, {"states", Json::array()}, {"transitions", Json::array()}};
+    const auto& t = d.agent.targeting;
+    root["agent"] = {{"policy", t.policy == TargetPolicy::Nearest ? "Nearest" : "LowestHp"},
+                     {"switchCooldownSec", t.switchCooldownSec}, {"detectionDistance", d.agent.detectionDistance}};
     for (const auto& row : d.states)
     {
         Json s{{"id", row.id}, {"behavior", row.behavior}, {"implementation", row.implementation}};

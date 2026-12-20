@@ -6,7 +6,18 @@
     {
       "id": "Roam",
       "behavior": "OniTaiji.Noriko_Roam",
-      "implementation": "Lua"
+      "implementation": "Lua",
+      "parameterSchema": "ToyKit.Flee",
+      "parameters": {
+        "fleeDurationMax": 2.5,
+        "fleeDurationMin": 1.0,
+        "loseDistance": 22.0,
+        "moveSpeed": 4.0,
+        "observeDurationMax": 2.0,
+        "observeDurationMin": 0.5,
+        "resumeFleeDistance": 10.0,
+        "stopRange": 0.0
+      }
     },
     {
       "id": "Dialogue",

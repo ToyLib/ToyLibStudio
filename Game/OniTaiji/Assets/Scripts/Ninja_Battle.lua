@@ -13,12 +13,12 @@ end
 local function afterAttack(self, ctx, distance)
     local status = ctx:status(self.attack)
     if status == "Running" then return end
-    if status ~= "Completed" or distance > 2 * ctx:trait("combat.attackRange") then
+    if status ~= "Completed" or distance > 2 * ctx:param("attackRange") then
         chase(self)
         return
     end
-    local low = ctx:trait("healthRatio") <= ctx:trait("combat.lowHpRatio")
-    local chance = ctx:trait(low and "combat.lowHpRetreatChance" or "combat.retreatChance")
+    local low = ctx:trait("healthRatio") <= ctx:param("lowHpRatio")
+    local chance = ctx:param(low and "lowHpRetreatChance" or "retreatChance")
     if math.random() < chance then
         self.mode, self.time = "retreat", 0
     else
@@ -36,21 +36,21 @@ function Battle:onTick(ctx, dt)
     self.time = self.time + dt
     if self.mode == "attack" then
         afterAttack(self, ctx, distance)
-    elseif self.mode == "retreat" and self.time >= ctx:trait("combat.retreatSec") then
+    elseif self.mode == "retreat" and self.time >= ctx:param("retreatSec") then
         self.mode, self.time = "observe", 0
-    elseif self.mode == "observe" and self.time >= ctx:trait("combat.observeSec") then
-        if math.random() < ctx:trait("combat.strafeAfterObserveChance") then
+    elseif self.mode == "observe" and self.time >= ctx:param("observeSec") then
+        if math.random() < ctx:param("strafeAfterObserveChance") then
             strafe(self)
         else
             chase(self)
         end
-    elseif self.mode == "strafe" and self.time >= ctx:trait("combat.strafeSec") then
+    elseif self.mode == "strafe" and self.time >= ctx:param("strafeSec") then
         chase(self)
     end
 
     if self.mode == "chase" then
         ctx:request("ToyKit.Chase")
-        if self.time >= ctx:trait("combat.attackCooldownSec") and distance <= ctx:trait("meleeReach") then
+        if self.time >= ctx:param("attackCooldownSec") and distance <= ctx:trait("meleeReach") then
             local result, handle = ctx:request("ToyKit.Melee")
             if result == "Started" then self.mode, self.attack = "attack", handle end
         end

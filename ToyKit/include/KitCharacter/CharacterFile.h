@@ -68,7 +68,6 @@ struct CharacterData
     bool despawnOnDeath { true };
     toy::Knockback knockback;
     int damage { 10 };
-    BehaviorData behavior;
     std::string stateGraph;
     CharacterMotions motions;
     Appearance appearance;

@@ -11,7 +11,25 @@
     {
       "id": "Battle",
       "behavior": "OniTaiji.Orc_Battle",
-      "implementation": "Lua"
+      "implementation": "Lua",
+      "parameterSchema": "ToyKit.Battle",
+      "parameters": {
+        "attackCooldownSec": 1.600000023841858,
+        "attackRange": 4.0,
+        "lowHpRatio": 0.4000000059604645,
+        "lowHpRetreatChance": 0.30000001192092896,
+        "moveSpeed": 5.0,
+        "observeSec": 1.0,
+        "retreatChance": 0.15000000596046448,
+        "retreatSec": 1.5,
+        "retreatSpeed": 6.0,
+        "strafeAfterObserveChance": 0.6000000238418579,
+        "strafeSec": 0.800000011920929,
+        "strafeSpeed": 2.0,
+        "approachOnAttack": 1,
+        "maxApproach": 1.5,
+        "disengageDistance": 30.0
+      }
     },
     {
       "id": "Return",
@@ -55,5 +73,10 @@
       "from": "Return",
       "to": "Idle"
     }
-  ]
+  ],
+  "agent": {
+    "policy": "Nearest",
+    "switchCooldownSec": 1.5,
+    "detectionDistance": 30.0
+  }
 }

@@ -33,7 +33,6 @@
     ]
   },
   "combat": {
-    "approachOnAttack": false,
     "attack": {
       "offset": [
         0.0,
@@ -48,29 +47,12 @@
     },
     "damage": 10,
     "despawnOnDeath": true,
-    "disengage": 37.5,
     "hp": 30,
     "knockback": {
       "distance": 0.800000011920929,
       "duration": 0.10000000149011612,
       "enabled": true
-    },
-    "maxApproach": 2.5,
-    "personality": {
-      "attackCooldownSec": 1.0,
-      "attackRange": 4.0,
-      "lowHpRatio": 0.4000000059604645,
-      "lowHpRetreatChance": 0.8999999761581421,
-      "moveSpeed": 8.0,
-      "observeSec": 1.0,
-      "retreatChance": 0.550000011920929,
-      "retreatSec": 1.5,
-      "retreatSpeed": 6.0,
-      "strafeAfterObserveChance": 0.6000000238418579,
-      "strafeSec": 0.800000011920929,
-      "strafeSpeed": 3.0
-    },
-    "style": "Balanced"
+    }
   },
   "enableGroundPose": false,
   "footstepSound": "",
@@ -105,11 +87,7 @@
   "name": "サボテンくん",
   "role": "Enemy",
   "scale": 1.0,
-  "targeting": {
-    "policy": "Nearest",
-    "switchCooldownSec": 1.5
-  },
-  "version": 12,
+  "version": 13,
   "vision": {
     "distance": 17.799999237060547,
     "fov": 56.0,

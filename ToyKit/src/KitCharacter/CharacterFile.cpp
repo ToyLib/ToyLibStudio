@@ -76,7 +76,7 @@ bool ValidId(const std::string& id)
 
 namespace {
 using Json = nlohmann::json;
-constexpr int RuntimeVersion = 12;
+constexpr int RuntimeVersion = 13;
 
 Json Box(const Collider& collider)
 {
@@ -140,35 +140,14 @@ Json Encode(const CharacterData& c)
         player["lockOn"] = {{"enabled", c.player.lockOn}, {"breakDistance", c.player.breakDistance},
                             {"lostGraceSec", c.player.lostGraceSec}};
     }
-    const auto& b = c.behavior;
-    if (c.role == CharacterRole::Companion || c.role == CharacterRole::Enemy)
-    {
-        data["targeting"] = {{"policy", TargetPolicyNames[static_cast<int>(b.targeting.policy)]},
-                             {"switchCooldownSec", b.targeting.switchCooldownSec}};
-    }
-    for (const auto& p : FleeParameters)
-    {
-        data["flee"][p.key] = b.flee.*p.member;
-    }
     if (c.hasCombat)
     {
         auto& combat = data["combat"];
-        combat = {{"hp", c.hp}, {"damage", c.damage}, {"attack", Box(c.attack)}, {"disengage", b.disengageDistance}};
+        combat = {{"hp", c.hp}, {"damage", c.damage}, {"attack", Box(c.attack)}};
         combat["despawnOnDeath"] = c.despawnOnDeath;
         combat["knockback"] = {{"enabled", c.knockback.enabled}, {"distance", c.knockback.distance},
                                {"duration", c.knockback.duration}};
-        combat["approachOnAttack"] = b.personality.approachOnAttack;
-        combat["maxApproach"] = b.personality.maxApproach;
-        combat["style"] = CombatStyleNames[static_cast<int>(b.GetCombatStyle())];
-        for (const auto& p : CombatParameters)
-        {
-            combat["personality"][p.key] = b.personality.*p.member;
-        }
     }
-    const auto defaults = MakeDefaultFleeDesc();
-    if (std::ranges::all_of(FleeParameters, [&](const auto& p) {
-            return b.flee.*p.member == defaults.*p.member;
-        })) data.erase("flee");
     return data;
 }
 
@@ -228,7 +207,7 @@ CharacterData Decode(const Json& data)
     const auto& version = data.at("version");
     if (!version.is_number_integer() || version != RuntimeVersion)
     {
-        throw std::runtime_error("Unsupported character version. Expected 12.");
+        throw std::runtime_error("Unsupported character version. Expected 13.");
     }
 
     CharacterData c;
@@ -257,17 +236,12 @@ CharacterData Decode(const Json& data)
     c.hasCombat = data.contains("combat");
     data.at("enableGroundPose").get_to(c.enableGroundPose);
 
-    auto& b = c.behavior;
     c.stateGraph = data.at("stateGraph").get<std::string>();
     if (!ValidId(c.stateGraph)) throw std::runtime_error("Invalid state graph ID");
     if (c.role == CharacterRole::Companion && !c.hasCombat)
         throw std::runtime_error("Companion requires combat.");
-    if (c.role == CharacterRole::Companion || c.role == CharacterRole::Enemy)
-    {
-        const auto& t = data.at("targeting");
-        b.targeting.policy = ReadEnum<TargetPolicy>(t, "policy", TargetPolicyNames);
-        b.targeting.switchCooldownSec = Number(t.at("switchCooldownSec"), 0.f, 10.f);
-    }
+    if (data.contains("targeting") || data.contains("flee"))
+        throw std::runtime_error("Move targeting and flee settings to StateGraph");
     data.at("id").get_to(c.id);
     data.at("name").get_to(c.name);
     if (!ValidId(c.id) || c.name.find('\0') != std::string::npos)
@@ -308,20 +282,6 @@ CharacterData Decode(const Json& data)
     source.at("toon").get_to(look.toon);
     look.contour = Number(source.at("contour"), .9f, 1.2f);
 
-    if (data.contains("flee"))
-    {
-        const auto& flee = data.at("flee");
-        for (const auto& p : FleeParameters)
-        {
-            b.flee.*p.member = Number(flee.at(p.key), p.min, p.max);
-        }
-        if (b.flee.fleeDurationMin > b.flee.fleeDurationMax ||
-            b.flee.observeDurationMin > b.flee.observeDurationMax)
-        {
-            throw std::runtime_error("Invalid duration range.");
-        }
-
-    }
     if (c.hasCombat)
     {
         const auto& combat = data.at("combat");
@@ -333,28 +293,8 @@ CharacterData Decode(const Json& data)
         kb.at("enabled").get_to(c.knockback.enabled);
         c.knockback.distance = Number(kb.at("distance"), 0.f, 20.f);
         c.knockback.duration = Number(kb.at("duration"), 0.01f, 5.f);
-        combat.at("approachOnAttack").get_to(b.personality.approachOnAttack);
-        b.personality.maxApproach = Number(combat.at("maxApproach"), 0.f, 20.f);
-        b.disengageDistance = Number(combat.at("disengage"), 1.f, 100.f);
-        const auto style = ReadEnum<CombatStyle>(combat, "style", CombatStyleNames);
-        // プリセットでは個体固有の値だけ指定してもよい。
-        if (style == CombatStyle::Custom || combat.contains("personality"))
-        {
-            const auto& values = combat.at("personality");
-            if (!values.is_object())
-            {
-                throw std::runtime_error("Invalid combat.personality");
-            }
-            for (const auto& p : CombatParameters)
-            {
-                if (style != CombatStyle::Custom && !values.contains(p.key))
-                {
-                    continue;
-                }
-                b.personality.*p.member = Number(values.at(p.key), p.min, p.max);
-            }
-        }
-        b.SetCombatStyle(style);
+        for (auto key : {"personality", "style", "disengage", "approachOnAttack", "maxApproach"})
+            if (combat.contains(key)) throw std::runtime_error("Move combat settings to Battle state");
     }
 
     const auto& motions = data.at("motions");

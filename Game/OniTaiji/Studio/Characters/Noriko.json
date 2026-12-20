@@ -33,16 +33,6 @@
     ]
   },
   "enableGroundPose": true,
-  "flee": {
-    "fleeDurationMax": 2.5,
-    "fleeDurationMin": 1.0,
-    "loseDistance": 22.0,
-    "moveSpeed": 4.0,
-    "observeDurationMax": 2.0,
-    "observeDurationMin": 0.5,
-    "resumeFleeDistance": 10.0,
-    "stopRange": 0.0
-  },
   "footstepSound": "",
   "footstepVolume": 1.0,
   "id": "Noriko",
@@ -66,7 +56,7 @@
   "name": "海苔子",
   "role": "NPC",
   "scale": 1.0,
-  "version": 12,
+  "version": 13,
   "vision": {
     "distance": 10.0,
     "fov": 60.0,

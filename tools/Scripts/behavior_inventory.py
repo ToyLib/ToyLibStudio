@@ -1,4 +1,4 @@
-"""Inventory direct v12 StateGraph dependencies. Never execute project Lua."""
+"""Inventory direct v13 StateGraph dependencies. Never execute project Lua."""
 import argparse
 import json
 import subprocess
@@ -66,8 +66,8 @@ def inventory(root, game, scanner=None):
     roles = {name: actor["role"] for name, (_, actor) in characters.items()}
     users = {key: [] for key in graphs}
     for name, (_, actor) in characters.items():
-        if actor["version"] != 12 or actor.get("stateGraph") not in graphs:
-            raise ValueError(f"Expected v12 character with a graph: {game}/{name}")
+        if actor["version"] != 13 or actor.get("stateGraph") not in graphs:
+            raise ValueError(f"Expected v13 character with a graph: {game}/{name}")
         users[actor["stateGraph"]].append(name)
 
     diagnostics = []

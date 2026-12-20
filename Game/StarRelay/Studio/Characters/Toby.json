@@ -83,7 +83,7 @@
   },
   "role": "Player",
   "scale": 1.0,
-  "version": 12,
+  "version": 13,
   "vision": {
     "distance": 40.0,
     "fov": 60.0,

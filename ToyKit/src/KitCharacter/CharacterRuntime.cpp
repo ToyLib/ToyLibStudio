@@ -116,12 +116,12 @@ void CharacterRegistry::Standard(const character::CharacterData& data)
         return true;
     }});
     RegisterAction({"ToyKit.Patrol", "配置した経路を巡回する", {}, false, false, "Patrol"});
-    RegisterAction({"ToyKit.Flee", "対象に背を向けて逃げる", [clip = data.motions.flee, speed = data.behavior.flee.moveSpeed]
+    RegisterAction({"ToyKit.Flee", "対象に背を向けて逃げる", [clip = data.motions.flee]
         (Character& actor, const ActionRequest& r) {
             if (!r.target || r.dt <= 0) return false;
             const auto direction = DirectionAwayFromPointXZ(actor, r.target->GetPosition());
             FaceDirectionXZ(actor, direction);
-            MoveInDirectionXZ(actor, direction, speed, r.dt);
+            MoveInDirectionXZ(actor, direction, r.State().fleeSpeed, r.dt);
             actor.PlayAnimation(clip);
             return true;
         }, false, false, {}, false, {{"Movement"}}});
@@ -171,8 +171,6 @@ CharacterRuntime::CharacterRuntime(Application* app, const character::CharacterD
     body.OnDamaged().Connect([this](const DamageEvent& e) {
         controller.Damaged(body, e.remainingHp == 0);
     });
-    for (const auto& p : character::FleeParameters)
-        context.traits[std::string("flee.") + p.key] = data.behavior.flee.*p.member;
     context.traits["hasPatrol"] = registry.services.contains("Patrol") ? 1.f : 0.f;
     context.home = placement.position;
     body.SetPosition(placement.position);
@@ -195,6 +193,7 @@ CharacterRuntime::CharacterRuntime(Application* app, const character::CharacterD
         if (!draft) loaded = ReadDefinition(path);
         const auto& definition = draft ? *draft : loaded;
         registry.Validate(data, definition);
+        settings = definition.agent;
         if (auto reason = registry.UnlinkedDependency(definition); !reason.empty())
             throw std::invalid_argument(reason);
         if (data.role == character::CharacterRole::Enemy || data.role == character::CharacterRole::Companion)
@@ -218,7 +217,7 @@ CharacterRuntime::CharacterRuntime(Application* app, const character::CharacterD
             ids.insert(row.id);
             const auto& spec = registry.behaviors.at(row.behavior);
             auto& binding = bindings[row.id];
-            binding = {spec.requiredActions, registry.ResolveParameters(row)};
+            binding = {spec.requiredActions, registry.ResolveParameters(row), registry.StateParameters(row).parameterSchema};
             auto behavior = registry.Create(row, actorId);
             if (!behavior) throw std::runtime_error("Cannot create " + row.behavior);
             if (auto error = behavior->PrepareEnter(); !error.empty()) throw std::runtime_error(row.id + ": " + error);
@@ -253,6 +252,25 @@ void CharacterRuntime::Select(const std::string& id)
     context.owner = id;
     context.allowed = binding.actions;
     context.parameters = binding.args;
+    auto& tuning = context.tuning;
+    tuning = {};
+    tuning.disengageDistance = settings.detectionDistance;
+    if (binding.schema == "ToyKit.Battle")
+    {
+        for (const auto& p : character::CombatParameters)
+            tuning.combat.*p.member = binding.args.at(p.key);
+        tuning.combat.approachOnAttack = binding.args.at("approachOnAttack") != 0;
+        tuning.combat.maxApproach = binding.args.at("maxApproach");
+        tuning.disengageDistance = binding.args.at("disengageDistance");
+    }
+    else if (binding.schema == "ToyKit.Flee") tuning.fleeSpeed = binding.args.at("moveSpeed");
+    else if (binding.schema == "ToyKit.Preset.FollowLeader") tuning.followSpeed = binding.args.at("followSpeed");
+    if (sense)
+    {
+        const auto* target = context.target.Resolve();
+        context.traits["meleeReach"] = target
+            ? tuning.combat.AttackStartRange(body.MeleeReach(target->GetBodyCollider())) : 0.f;
+    }
     context.elapsed = machine.Elapsed();
 }
 
@@ -297,7 +315,8 @@ void CharacterRuntime::Advance(float dt, bool runAgent)
         TOY_PROFILE_SCOPE(decide);
         const auto delay = context.parameters.find("delay");
         request = agent.Decide(machine.Current(), {body, context.target.Resolve(), machine.Elapsed(),
-                               delay == context.parameters.end() ? 3.f : delay->second, dialogue, !controller.Active().empty(), attacked, context.home});
+                               delay == context.parameters.end() ? 3.f : delay->second, dialogue, !controller.Active().empty(), attacked, context.home,
+                               settings.detectionDistance, context.tuning.disengageDistance});
         attacked = false;
     }
     if (pending && (!request || request->operation != Operation::Reset)) request = std::move(pending);

@@ -29,6 +29,7 @@ struct AttackSpec
     bool targetRequired = false;
     AnimFlags flags = AnimFlags::None;
     bool useContextTarget = false;
+    bool useStateApproach = false;
 };
 
 class AttackAction : public ActionInstance
@@ -41,6 +42,12 @@ public:
         if (attack.targetRequired && !body.TryLockOnTarget()) return false;
         const auto* target = attack.useContextTarget && request.target ? request.target->GetBodyCollider() : nullptr;
         if (attack.useContextTarget && !target) return false;
+        if (attack.useStateApproach)
+        {
+            const auto& style = request.State().combat;
+            if (style.ApproachDistance() > 0)
+                attack.timing = AttackTiming{.30f, .55f, style.attackRange, style.ApproachDistance()};
+        }
         if (!Begin(body, target)) return false;
         // Actor notifications only mark the frame. Spawn effects on the runtime update.
         activation = body.OnAttackActive().Subscribe([this](const AttackActiveEvent& e) {

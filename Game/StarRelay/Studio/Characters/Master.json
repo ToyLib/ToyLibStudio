@@ -56,7 +56,7 @@
   "name": " 師匠",
   "role": "NPC",
   "scale": 1.0,
-  "version": 12,
+  "version": 13,
   "vision": {
     "distance": 15.0,
     "fov": 60.0,

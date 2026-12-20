@@ -153,6 +153,7 @@ public:
         if (enemy) enemy->SetCollisionEnabled(false);
     }
     toy::kit::Character& Body() const { return actor->GetBody(); }
+    float AttackRange() const { return actor->AttackRange(); }
     const auto& Machine() const { return actor->Machine(); }
     toy::SimulationMode Mode() const { return mode; }
     void SetPaused(bool paused) { mode = paused ? toy::SimulationMode::Paused : toy::SimulationMode::Running; }

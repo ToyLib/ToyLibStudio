@@ -649,7 +649,6 @@ struct CharacterDesigner::Workspace
         const auto& d = index.definitions.at(c.stateGraph);
         if (ImGui::Button("Open Behavior Designer")) OpenBehavior();
         const auto users = registry.CollectActionUsers(d);
-        if (users.contains("ToyKit.Flee")) parameters::Flee(c.behavior);
         ImGui::SeparatorText("Actions");
         if (designer.Dirty()) ImGui::TextDisabled("保存済みの行動を表示しています。");
         if (registry.offline) ImGui::TextWrapped("ゲーム未リンクのため Action Lab と単体試行は利用できません。");
@@ -691,14 +690,8 @@ struct CharacterDesigner::Workspace
         {
             if (IsPlayer()) parameters::Player(character);
             if (character.hasCombat) parameters::Stats(character);
-            const bool ally = character.role == toy::kit::character::CharacterRole::Companion;
+            ImGui::TextWrapped("対象選択と行動の調整は Behavior Designer の Agent と State parameters で行います。");
             const auto registry = rt::CharacterRegistry::ForProject(project.game, character);
-            if (ally) ImGui::TextWrapped("追従・合流・離脱距離は Behavior Designer の FollowLeader で設定します。");
-            if (ally || character.role == toy::kit::character::CharacterRole::Enemy)
-            {
-                if (ImGui::CollapsingHeader("Targeting")) parameters::Targeting(character.behavior);
-                if (ImGui::CollapsingHeader("Combat")) parameters::Combat(character.behavior);
-            }
             Assignment(registry);
             return;
         }
@@ -905,7 +898,7 @@ struct CharacterDesigner::Workspace
         if (showBody) guides.Box(ColliderBounds(meshBounds, c.scale, c.body), BodyColor);
         if (showAttack && CanShowAttack())
         {
-            if (runtimeTest) guides.Range(c.behavior.personality.attackRange);
+            if (runtimeTest) guides.Range(runtimeTest->AttackRange());
             const bool inactive = runtimeTest && !runtimeTest->Body().IsAttackColliderActive();
             const auto color = inactive ? IM_COL32(255, 112, 86, 100) : AttackColor;
             guides.Box(ColliderBounds(meshBounds, c.scale, c.attack), color);

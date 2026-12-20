@@ -314,7 +314,7 @@ void CheckFighters(toy::Application& app)
     {
         Project game{"Game/OniTaiji"};
         auto graph = rt::ReadDefinition(game.game / "Studio/StateGraphs/Ninja.json");
-        graph.states.front().parameters = {{"followDistance", 4}, {"stopDistance", 2}, {"returnDistance", 8}, {"maxLeaderDistance", 12}};
+        graph.states.front().parameters = {{"followSpeed", 6}, {"followDistance", 4}, {"stopDistance", 2}, {"returnDistance", 8}, {"maxLeaderDistance", 12}};
         RuntimePreview test(app, game, ally, graph, player, Vector3(0, 0, 1));
         const auto& states = test.Machine();
         CHECK(states.Current() == "Follow");
@@ -329,7 +329,7 @@ void CheckFighters(toy::Application& app)
         CHECK(states.Current() == "Follow");
         const auto before = test.Body().GetPosition();
         test.Update(dt);
-        CHECK(std::abs(GetDistanceXZ(test.Body(), before) - ally.behavior.personality.moveSpeed * dt) < .001f);
+        CHECK(std::abs(GetDistanceXZ(test.Body(), before) - 6.f * dt) < .001f);
         test.MoveTarget(Vector3(10, 0, 0));
         test.PlaceEnemy();
         sense();
@@ -429,7 +429,8 @@ void CheckRuntimeNPC(toy::Application& app)
     }
     Character player(&app, MakePlayerDesc(load("Toby")));
     auto noriko = ParseCharacter(CharacterJson(load("Noriko")));
-    CHECK(noriko.behavior.flee.moveSpeed == 4 && noriko.behavior.flee.stopRange == 0);
+    auto roam = rt::ReadDefinition("Game/OniTaiji/Studio/StateGraphs/Noriko.json").states.front();
+    CHECK(roam.parameters.at("moveSpeed") == 4 && roam.parameters.at("stopRange") == 0);
     auto npc = CreateNPC(noriko, &app, Vector3::Zero, &player);
     auto* actor = dynamic_cast<rt::CharacterRuntime*>(npc.get());
     CHECK(actor && actor->Machine().Current() == "Roam");

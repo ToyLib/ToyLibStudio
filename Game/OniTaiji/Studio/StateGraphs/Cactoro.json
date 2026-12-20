@@ -14,7 +14,25 @@
     {
       "id": "Battle",
       "behavior": "OniTaiji.Cactoro_Battle",
-      "implementation": "Lua"
+      "implementation": "Lua",
+      "parameterSchema": "ToyKit.Battle",
+      "parameters": {
+        "attackCooldownSec": 1.0,
+        "attackRange": 4.0,
+        "lowHpRatio": 0.4000000059604645,
+        "lowHpRetreatChance": 0.8999999761581421,
+        "moveSpeed": 8.0,
+        "observeSec": 1.0,
+        "retreatChance": 0.550000011920929,
+        "retreatSec": 1.5,
+        "retreatSpeed": 6.0,
+        "strafeAfterObserveChance": 0.6000000238418579,
+        "strafeSec": 0.800000011920929,
+        "strafeSpeed": 3.0,
+        "approachOnAttack": 0,
+        "maxApproach": 2.5,
+        "disengageDistance": 37.5
+      }
     },
     {
       "id": "Return",
@@ -58,5 +76,10 @@
       "from": "Return",
       "to": "Patrol"
     }
-  ]
+  ],
+  "agent": {
+    "policy": "Nearest",
+    "switchCooldownSec": 1.5,
+    "detectionDistance": 37.5
+  }
 }

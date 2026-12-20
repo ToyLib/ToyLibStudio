@@ -9,13 +9,6 @@ namespace character_designer::parameters {
 using namespace toy::kit::character;
 inline constexpr auto clamp = ImGuiSliderFlags_AlwaysClamp;
 
-inline bool ParameterSlider(auto& desc, const auto& p)
-{
-    const bool changed = ImGui::SliderFloat(p.label, &(desc.*p.member), p.min, p.max, "%.2f", clamp);
-    ImGui::SetItemTooltip("%s", p.help);
-    return changed;
-}
-
 inline void Player(CharacterData& c)
 {
     ImGui::SeparatorText("Player");
@@ -30,27 +23,6 @@ inline void Player(CharacterData& c)
         ImGui::SliderFloat("Lost grace (s)", &c.player.lostGraceSec, 0, 5, "%.2f", clamp);
     }
     if (!c.hasCombat) ImGui::TextWrapped("Combat stats がオフのため、通常攻撃は無効です。");
-}
-
-inline void Flee(BehaviorData& b)
-{
-    ImGui::SeparatorText("Flee and observe");
-    auto& f = b.flee;
-    for (const auto& p : FleeParameters)
-    {
-        if (!ParameterSlider(f, p)) continue;
-        // 最小値・最大値が逆転したら、操作中の端を優先して反対側を合わせる。
-        auto pair = [&](float& low, float& high)
-        {
-            if (low <= high) return;
-            if (&(f.*p.member) == &low) high = low;
-            else low = high;
-        };
-        pair(f.fleeDurationMin, f.fleeDurationMax);
-        pair(f.observeDurationMin, f.observeDurationMax);
-    }
-    if (f.stopRange >= f.resumeFleeDistance || f.resumeFleeDistance >= f.loseDistance)
-        ImGui::TextWrapped("逃走を繰り返すには、Stop range < Resume distance < Lose distance になるように設定してください。");
 }
 
 inline void Stats(CharacterData& c)
@@ -71,8 +43,11 @@ inline void Stats(CharacterData& c)
     ImGui::SliderFloat("Knockback duration (s)", &c.knockback.duration, 0.01f, 5, "%.2f", clamp);
 }
 
-inline void Targeting(BehaviorData& b)
+inline void Targeting(AgentSettings& b)
 {
+    ImGui::SeparatorText("Agent / Targeting");
+    ImGui::SliderFloat("Detection distance (m)", &b.detectionDistance, 1, 100, "%.1f", clamp);
+    ImGui::SetItemTooltip("新しく対象を選ぶ距離の上限です。視野は Character の Sensor で設定します。");
     auto& t = b.targeting;
     using namespace toy::kit;
     if (ImGui::BeginCombo("Target policy", TargetPolicyNames[static_cast<int>(t.policy)]))
@@ -84,39 +59,6 @@ inline void Targeting(BehaviorData& b)
     }
     ImGui::SliderFloat("Switch cooldown (s)", &t.switchCooldownSec, 0, 10, "%.2f", clamp);
     ImGui::SetItemTooltip("反撃先を変更後、別の相手に切り替えない時間です。");
-}
-
-inline void Combat(BehaviorData& b)
-{
-    if (ImGui::BeginCombo("Combat Style", CombatStyleNames[static_cast<int>(b.style)]))
-    {
-        for (auto style : {CombatStyle::Aggressive, CombatStyle::Balanced, CombatStyle::Defensive, CombatStyle::Custom})
-        {
-            if (ImGui::Selectable(CombatStyleNames[static_cast<int>(style)], style == b.style))
-                b.SetCombatStyle(style);
-        }
-        ImGui::EndCombo();
-    }
-    ImGui::SetItemTooltip("攻撃重視 / バランス / 生存重視 / 個別設定。攻撃範囲と移動速度は維持します。");
-    ImGui::SliderFloat("Disengage", &b.disengageDistance, 1, 100, "%.1f", clamp);
-    ImGui::SetItemTooltip("相手がこの距離以上離れると、戦闘をやめます。");
-    if (b.disengageDistance <= b.personality.attackRange)
-        ImGui::TextWrapped("戦闘をやめる距離（Disengage）が攻撃開始距離以下です。");
-    ImGui::SeparatorText("Attack");
-    ImGui::Checkbox("Approach on attack", &b.personality.approachOnAttack);
-    ImGui::SetItemTooltip("攻撃時に相手へ踏み込みます。OFF では攻撃が届くまで歩いて近づきます。");
-    if (b.personality.approachOnAttack)
-    {
-        ImGui::SliderFloat("Max approach", &b.personality.maxApproach, 0, 20, "%.2f", clamp);
-        ImGui::SetItemTooltip("攻撃時に踏み込める最大距離です。すでに届く場合は踏み込みません。");
-    }
-    for (const auto& p : CombatParameters)
-    {
-        if (p.member == &CombatPersonality::retreatSpeed) ImGui::SeparatorText("Retreat and strafe");
-        if (p.member == &CombatPersonality::retreatChance) ImGui::SeparatorText("After attack");
-        if (!ParameterSlider(b.personality, p)) continue;
-        b.style = b.GetCombatStyle();
-    }
 }
 
 } // namespace character_designer::parameters

@@ -32,16 +32,6 @@
     ]
   },
   "enableGroundPose": false,
-  "flee": {
-    "fleeDurationMax": 2.5,
-    "fleeDurationMin": 1.0,
-    "loseDistance": 30.0,
-    "moveSpeed": 6.0,
-    "observeDurationMax": 2.0,
-    "observeDurationMin": 0.5,
-    "resumeFleeDistance": 10.0,
-    "stopRange": 4.0
-  },
   "footstepSound": "ToyKit/SE/Walk.wav",
   "footstepVolume": 1.0,
   "id": "Toby",
@@ -93,7 +83,7 @@
   "role": "Player",
   "scale": 1.0,
   "stateGraph": "Toby",
-  "version": 12,
+  "version": 13,
   "vision": {
     "distance": 40.0,
     "fov": 60.0,

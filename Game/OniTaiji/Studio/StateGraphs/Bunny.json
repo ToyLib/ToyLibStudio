@@ -6,12 +6,41 @@
     {
       "id": "Roam",
       "behavior": "OniTaiji.Bunny_Roam",
-      "implementation": "Lua"
+      "implementation": "Lua",
+      "parameterSchema": "ToyKit.Flee",
+      "parameters": {
+        "fleeDurationMax": 2.5,
+        "fleeDurationMin": 1.0,
+        "loseDistance": 30.0,
+        "moveSpeed": 6.0,
+        "observeDurationMax": 2.0,
+        "observeDurationMin": 0.5,
+        "resumeFleeDistance": 10.0,
+        "stopRange": 4.0
+      }
     },
     {
       "id": "Battle",
       "behavior": "OniTaiji.Bunny_Battle",
-      "implementation": "Lua"
+      "implementation": "Lua",
+      "parameterSchema": "ToyKit.Battle",
+      "parameters": {
+        "attackCooldownSec": 1.7999999523162842,
+        "attackRange": 4.0,
+        "lowHpRatio": 0.6000000238418579,
+        "lowHpRetreatChance": 1.0,
+        "moveSpeed": 8.0,
+        "observeSec": 1.7999999523162842,
+        "retreatChance": 0.8500000238418579,
+        "retreatSec": 2.0,
+        "retreatSpeed": 6.0,
+        "strafeAfterObserveChance": 0.800000011920929,
+        "strafeSec": 0.800000011920929,
+        "strafeSpeed": 3.0,
+        "approachOnAttack": 1,
+        "maxApproach": 3.0,
+        "disengageDistance": 30.0
+      }
     },
     {
       "id": "Return",
@@ -49,5 +78,10 @@
       "from": "Return",
       "to": "Roam"
     }
-  ]
+  ],
+  "agent": {
+    "policy": "Nearest",
+    "switchCooldownSec": 1.5,
+    "detectionDistance": 30.0
+  }
 }

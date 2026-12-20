@@ -32,8 +32,8 @@ local function start(self, mode, duration)
 end
 
 local function duration(ctx, key)
-    local low = ctx:trait("flee." .. key .. "DurationMin")
-    local high = ctx:trait("flee." .. key .. "DurationMax")
+    local low = ctx:param(key .. "DurationMin")
+    local high = ctx:param(key .. "DurationMax")
     return low + math.random() * (high - low)
 end
 
@@ -44,8 +44,8 @@ end
 
 function Skittish:onTick(ctx, dt)
     local d = ctx:distance()
-    local close = d and d <= ctx:trait("flee.stopRange")
-    local near = d and d <= ctx:trait("flee.resumeFleeDistance")
+    local close = d and d <= ctx:param("stopRange")
+    local near = d and d <= ctx:param("resumeFleeDistance")
     local safe = ctx:param("safeDistance")
     if self.mode == "roam" then
         if not close and ctx:canSee() then
@@ -62,7 +62,7 @@ function Skittish:onTick(ctx, dt)
         elseif ctx:offsetDistance() <= 0.1 then
             self:onEnter(ctx)
         end
-    elseif not d or d > ctx:trait("flee.loseDistance") then
+    elseif not d or d > ctx:param("loseDistance") then
         start(self, "return", 0)
     elseif close then
         self:onEnter(ctx)

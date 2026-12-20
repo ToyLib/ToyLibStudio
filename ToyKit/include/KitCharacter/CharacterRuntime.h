@@ -58,6 +58,7 @@ struct Observation
     bool actionRunning = false;
     bool attacked = false;
     Vector3 home = Vector3::Zero;
+    float detectionDistance = 37.5f, disengageDistance = 37.5f;
 };
 
 using Condition = std::function<bool(const Observation&)>;
@@ -90,6 +91,12 @@ struct ActionRequest
     float dt = 0;
     WalkOffset offset{};
     const Prefab* leader = nullptr;
+    const character::StateTuning* tuning = nullptr;
+    const character::StateTuning& State() const
+    {
+        static const character::StateTuning defaults;
+        return tuning ? *tuning : defaults;
+    }
 };
 using ActionHandler = std::function<bool(Character&, const ActionRequest&)>;
 
@@ -202,6 +209,7 @@ struct BehaviorContext
     float dt = 0;
     character::BehaviorArgs traits;
     TargetHandle leader;
+    character::StateTuning tuning{};
     float Elapsed() const { return elapsed; }
     float Param(const std::string& key) const { return parameters.at(key); }
     ActionResult Request(const std::string& id, const InputState* input = nullptr, WalkOffset offset = {}) const
@@ -219,7 +227,7 @@ struct BehaviorContext
         ActionHandle handle = 0;
         const char* reason = "undeclared Action";
         auto result = std::ranges::find(allowed, id) == allowed.end() ? ActionResult::Unavailable :
-                      controller.Request(body, {id, input, target.Resolve(), home, dt, offset, leader.Resolve()}, reason, owner, handle);
+                      controller.Request(body, {id, input, target.Resolve(), home, dt, offset, leader.Resolve(), &tuning}, reason, owner, handle);
         if (onResult) onResult(id, result, reason);
         return {result, handle};
     }
@@ -249,6 +257,7 @@ struct StateGraph
     std::string id, initial;
     std::vector<character::StateDefinition> states;
     std::vector<TransitionRule> transitions;
+    character::AgentSettings agent{};
 };
 
 StateGraph ReadDefinition(const std::filesystem::path& file);
@@ -316,6 +325,7 @@ struct CharacterRegistry
     using ActionUsers = std::map<std::string, std::vector<std::string>>;
     ActionUsers CollectActionUsers(const StateGraph& definition) const;
     std::string UnlinkedDependency(const StateGraph& definition) const;
+    static const std::map<std::string, BehaviorSpec>& StandardSchemas();
     const BehaviorSpec& StateParameters(const character::StateDefinition& row) const;
     character::BehaviorArgs ResolveParameters(const character::StateDefinition& row) const;
     character::CompanionDesc CompanionDistances(const StateGraph& definition) const;
@@ -369,14 +379,17 @@ public:
     void SetTarget(Prefab* target) { context.target = target ? target->GetTargetHandle() : TargetHandle{}; }
     void Request(Transition t) { pending = std::move(t); }
     const std::string& Reason() const { return reason; }
+    float AttackRange() const { return context.tuning.combat.attackRange; }
     const CharacterStateMachine& Machine() const { return machine; }
 private:
     const char* exitReason = "Exit";
     std::string actorId;
+    character::AgentSettings settings;
     struct Binding
     {
         std::vector<std::string> actions;
         character::BehaviorArgs args;
+        std::string schema{};
     };
     std::map<std::string, Binding> bindings;
     void Select(const std::string& id);

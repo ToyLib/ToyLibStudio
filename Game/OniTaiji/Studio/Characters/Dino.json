@@ -33,7 +33,6 @@
     ]
   },
   "combat": {
-    "approachOnAttack": true,
     "attack": {
       "offset": [
         0.0,
@@ -48,29 +47,12 @@
     },
     "damage": 10,
     "despawnOnDeath": true,
-    "disengage": 40.0,
     "hp": 30,
     "knockback": {
       "distance": 1.5,
       "duration": 0.20000000298023224,
       "enabled": true
-    },
-    "maxApproach": 2.0,
-    "personality": {
-      "attackCooldownSec": 0.5,
-      "attackRange": 4.0,
-      "lowHpRatio": 0.20000000298023224,
-      "lowHpRetreatChance": 0.44999998807907104,
-      "moveSpeed": 9.0,
-      "observeSec": 0.30000001192092896,
-      "retreatChance": 0.15000000596046448,
-      "retreatSec": 0.6000000238418579,
-      "retreatSpeed": 6.0,
-      "strafeAfterObserveChance": 0.25,
-      "strafeSec": 0.800000011920929,
-      "strafeSpeed": 3.0
-    },
-    "style": "Aggressive"
+    }
   },
   "enableGroundPose": false,
   "footstepSound": "",
@@ -105,11 +87,7 @@
   "name": "ディノ",
   "role": "Enemy",
   "scale": 1.0,
-  "targeting": {
-    "policy": "Nearest",
-    "switchCooldownSec": 1.5
-  },
-  "version": 12,
+  "version": 13,
   "vision": {
     "distance": 20.0,
     "fov": 90.0,

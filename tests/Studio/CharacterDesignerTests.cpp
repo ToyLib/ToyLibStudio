@@ -68,7 +68,7 @@ void CharacterFileFormat()
     actor.SetPosition(Vector3(5, 1, 0));
     actor.SetRotation(Quaternion(Vector3::UnitY, Math::Pi));
     CHECK((actor.LocalToWorldPoint(Vector3(0, 2.5f, 1)) - Vector3(5, 6, -2)).Length() < .001f);
-    CHECK(saved.at("version") == 12);
+    CHECK(saved.at("version") == 13);
     CHECK(CharacterJson(ParseCharacter(saved.dump())) == CharacterJson(c));
 
     auto rejected = [](const nlohmann::json& data) {
@@ -88,7 +88,7 @@ void CharacterFileFormat()
     bad = saved;
     bad["markers"][0]["position"] = {0, 1};
     CHECK(rejected(bad));
-    for (int version : {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 13})
+    for (int version : {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 14})
     {
         auto data = saved;
         data["version"] = version;
@@ -105,7 +105,14 @@ void CharacterFileFormat()
     CHECK(rejected(data));
 
     c.hasCombat = true;
-    for (const auto* key : {"knockback", "approachOnAttack", "maxApproach", "despawnOnDeath"})
+    for (auto key : {"style", "personality", "disengage", "approachOnAttack", "maxApproach"})
+    {
+        auto data = nlohmann::json::parse(CharacterJson(c));
+        CHECK(!data["combat"].contains(key));
+        data["combat"][key] = 1;
+        CHECK(rejected(data));
+    }
+    for (const auto* key : {"knockback", "damage", "hp", "despawnOnDeath"})
     {
         auto combat = nlohmann::json::parse(CharacterJson(c));
         combat["combat"].erase(key);
@@ -137,7 +144,7 @@ void PlayerCameraSettings()
         }
 }
 
-void BehaviorDataRoundTrip()
+void GraphAssignmentRoundTrip()
 {
     using namespace toy::kit::character;
     CharacterData c;
@@ -145,9 +152,8 @@ void BehaviorDataRoundTrip()
     c.model = "Scout.gltf";
     c.role = CharacterRole::Enemy;
     c.stateGraph = "Scout";
-    c.behavior.disengageDistance = 42;
     const auto loaded = ParseCharacter(CharacterJson(c));
-    CHECK(loaded.stateGraph == c.stateGraph && loaded.behavior.disengageDistance == 42);
+    CHECK(loaded.stateGraph == c.stateGraph);
 }
 
 void StateParameterPanel()
@@ -325,7 +331,7 @@ void ProjectCharacterRoundTrip()
             const auto original = nlohmann::json::parse(std::ifstream(file.path()));
             const auto result = nlohmann::json::parse(saved);
             CHECK(result.at("version") == original.at("version"));
-            if (original.at("version") == 12)
+            if (original.at("version") == 13)
             {
                 CHECK(result.at("stateGraph") == original.at("stateGraph"));
                 CHECK(!original.contains("actions") && !result.contains("actions"));
@@ -341,7 +347,7 @@ void RunCharacterDesignerTests()
     MarkerEditing();
     CharacterFileFormat();
     PlayerCameraSettings();
-    BehaviorDataRoundTrip();
+    GraphAssignmentRoundTrip();
     LuaEditing();
     ProjectCharacterRoundTrip();
 }

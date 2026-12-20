@@ -44,12 +44,7 @@ void EventTriggers()
 void MeleeApproach()
 {
     using namespace toy::kit::character;
-    CharacterData c;
-    c.stateGraph = "Idle";
-    c.id = "Test";
-    c.model = "Test.gltf";
-    c.role = CharacterRole::Enemy;
-    auto& style = c.behavior.personality;
+    CombatPersonality style;
     toy::Application app;
     Body fighter(app), target(app);
     target.SetPosition(Vector3(0, 0, 3));
@@ -69,9 +64,7 @@ void MeleeApproach()
     CHECK(ctx.TargetDistance() == 2.0f);
 
     style.approachOnAttack = true;
-    c.behavior.SetCombatStyle(CombatStyle::Aggressive);
-    auto data = nlohmann::json::parse(CharacterJson(c));
-    CHECK(ParseCharacter(data.dump()).behavior.personality.ApproachDistance() == 0.5f);
+    CHECK(MakeCombatPersonality(CombatStyle::Aggressive, style).ApproachDistance() == 0.5f);
 }
 
 void CharacterGroundPose()
