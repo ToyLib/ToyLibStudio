@@ -3,6 +3,16 @@
 
 namespace game_entry::StarRelay {
 
+// Designer と API 生成ツールがゲーム開始前に登録処理を見つけるための入口。
+namespace {
+const bool linked = Application::LinkCharacters<Application>("StarRelay");
+}
+
+Application::Application() : GameApplication("StarRelay", DisplayName)
+{
+    Register<Delivery>();
+}
+
 std::string Application::ConfigureGame(toy::kit::GameFlow& flow)
 {
     // 「Run」という ID でシーンを登録します。実際のゲームの処理は Scenes/RunScene.cpp にあります。

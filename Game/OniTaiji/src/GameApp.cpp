@@ -1,4 +1,5 @@
 #include "GameApp.h"
+#include "Toby.h"
 #include "ToyLib.h"
 #include "FieldScene.h"
 #include "TitleScene.h"
@@ -7,6 +8,17 @@
 #include "SnowScene.h"
 
 namespace game_entry::OniTaiji {
+
+// Designer と API 生成ツールがゲーム開始前に登録処理を見つけるための入口。
+namespace {
+const bool linked = Application::LinkCharacters<Application>("OniTaiji");
+}
+
+// すべてのシーンで共有する Toby の定義を登録する。
+Application::Application() : GameApplication("OniTaiji", "Oni Taiji")
+{
+    Register<onitaiji::Toby>();
+}
 
 // 草原と雪原を含む全シーンを登録し、ポーズメニューからの戻り先をタイトルにする。
 std::string Application::ConfigureGame(toy::kit::GameFlow& flow)

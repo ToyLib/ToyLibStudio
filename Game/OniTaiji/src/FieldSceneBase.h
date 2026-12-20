@@ -22,8 +22,6 @@ protected:
     void DefineUI() override;
     // 操作する Toby を生成し、死亡をシーンの終了条件に結び付ける。
     void SpawnCharacters() override;
-    // キャラクター生成前に C++ と Lua の Behavior を利用可能にする。
-    void ConfigureRuntime(toy::kit::runtime::CharacterRegistry&) override;
     // 配置された敵の出現設定にシーン共通の難易度を反映する。
     void ConfigureEnemySpawner(toy::kit::SpawnerDesc& desc) override;
 

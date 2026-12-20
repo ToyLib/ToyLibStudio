@@ -1,4 +1,3 @@
-#include "KitStudio/StudioPaths.h"
 #include "TitleScene.h"
 #include "FieldSceneBase.h"
 #include "PlayerHud.h"
@@ -73,14 +72,6 @@ void FieldSceneBase::DefineUI()
     mConfirm = CreateActor<toy::ConfirmDialogActor>(confirmDesc);
 }
 
-// Toby の魔法を HUD から参照できるように登録し、ゲームの Lua 定義を読み込む。
-void FieldSceneBase::ConfigureRuntime(toy::kit::runtime::CharacterRegistry& registry)
-{
-    // Field と Battle の Lua 版は C++ 版の Action 一覧を引き継ぐため、先に C++ を登録する。
-    RegisterToby(registry, &mMagic);
-    registry.LoadScripts(toy::kit::StudioPaths::Base(*GetApp()->GetAssetManager()));
-}
-
 // Toby の生成失敗時はタイトルへ戻り、生成後は致死ダメージを監視する。
 void FieldSceneBase::SpawnCharacters()
 {
@@ -94,6 +85,7 @@ void FieldSceneBase::SpawnCharacters()
         RequestChange(TitleScene::SceneID);
         return;
     }
+    mMagic = Toby::Magic(*PlayerRuntime());
     mPlayer->EnableSensorDebugLines();
 
     // 死亡時の演技は TobyState が担当する。シーン側では GameFlow に終了を伝える。

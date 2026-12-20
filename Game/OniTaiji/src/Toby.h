@@ -1,12 +1,24 @@
 #pragma once
 #include "KitCharacter/AttackAction.h"
+#include "KitCharacter/CharacterModule.h"
 
 namespace onitaiji {
 
-// Player の Action・Behavior・遷移条件を同じレジストリに登録する。
-// hud はプレイヤー生成時に書き込むため、呼び出し元は生成まで参照先を保持する。
-// Designer のプレビューなど、魔法ゲージを表示しない場合は省略できる。
-void RegisterToby(toy::kit::runtime::CharacterRegistry& registry,
-                    std::weak_ptr<const toy::kit::runtime::AbilityResource>* hud = nullptr);
+// Toby の機能を定義する。MP や飛行中の火球は個体ごとの TobyState が持つ。
+class Toby final : public toy::kit::CharacterModule
+{
+public:
+    // 生成済みのプレイヤーから HUD 用の読み取り専用参照を取得する。
+    static std::weak_ptr<const toy::kit::runtime::AbilityResource> Magic(
+        const toy::kit::runtime::CharacterRuntime& player);
+
+private:
+    // 対象操作と、個体の状態を使う三つの技を登録する。
+    void RegisterActions() override;
+    // 探索と戦闘の C++ 実装、Lua と共通の必要 Action を登録する。
+    void RegisterBehaviors() override;
+    // 技を中断せずに探索と戦闘を切り替えられる条件を登録する。
+    void RegisterConditions() override;
+};
 
 } // namespace onitaiji

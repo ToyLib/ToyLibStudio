@@ -9,7 +9,7 @@ class Application final : public toy::kit::GameApplication
 {
 public:
     // プロジェクトの識別名とウィンドウに表示するタイトルを設定する。
-    Application() : toy::kit::GameApplication("OniTaiji", "Oni Taiji") {}
+    Application();
 
 private:
     // シーンとポーズメニューを登録し、初期シーンの選択を GameFlow に委ねる。

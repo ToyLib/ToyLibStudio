@@ -5,7 +5,13 @@
 
 namespace game_entry::StarRelay {
 
-void RegisterDelivery(toy::kit::runtime::CharacterRegistry& registry, const std::filesystem::path& assets);
+// 配達で使うキャラクターの定義。磁石の実行時サービスは RunScene から受け取る。
+class Delivery final : public toy::kit::CharacterModule
+{
+    void RegisterActions() override;
+    void RegisterBehaviors() override;
+    void RegisterConditions() override;
+};
 
 class RunScene final : public toy::kit::IScene
 {

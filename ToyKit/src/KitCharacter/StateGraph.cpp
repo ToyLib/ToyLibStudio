@@ -9,11 +9,6 @@
 namespace toy::kit::runtime {
 namespace {
 using Json = nlohmann::json;
-auto& Installers()
-{
-    static std::map<std::string, CharacterRegistry::Install> installers;
-    return installers;
-}
 struct ProjectModules
 {
     void (*load)() = nullptr;
@@ -26,12 +21,15 @@ auto& Projects()
     return projects;
 }
 
-void EnsureModules(const std::string& game)
+bool InstallModules(const std::string& game, CharacterRegistry& registry)
 {
     const auto it = Projects().find(game);
-    if (it == Projects().end() || !it->second.modules.empty() || !it->second.load) return;
-    it->second.load();
-    if (it->second.modules.empty()) throw std::logic_error("Missing character modules: " + game);
+    if (it == Projects().end()) return false;
+    const auto& project = it->second;
+    if (project.modules.empty() && project.load) project.load();
+    if (project.modules.empty()) throw std::logic_error("Missing character modules: " + game);
+    for (auto install : project.modules) install(registry);
+    return true;
 }
 
 constexpr const char* Names[]{"Change", "Push", "Pop", "Reset"};
@@ -85,14 +83,6 @@ void CharacterRegistry::AddModule(const std::string& game, Module module)
     auto& modules = Projects()[game].modules;
     if (std::find(modules.begin(), modules.end(), module) != modules.end()) return;
     modules.push_back(module);
-    Installers()[game] = [game](CharacterRegistry& registry, const auto&) {
-        for (auto install : Projects().at(game).modules) install(registry);
-    };
-}
-
-void CharacterRegistry::Publish(std::string game, Install install)
-{
-    Installers().insert_or_assign(std::move(game), std::move(install));
 }
 
 CharacterRegistry CharacterRegistry::ForProject(const std::filesystem::path& game, const character::CharacterData& data,
@@ -100,13 +90,11 @@ CharacterRegistry CharacterRegistry::ForProject(const std::filesystem::path& gam
 {
     CharacterRegistry registry;
     registry.definitions = std::move(definitions);
-    EnsureModules(game.filename().string());
-    const auto it = Installers().find(game.filename().string());
-    if (it != Installers().end()) it->second(registry, game / "Assets");
+    const bool linked = InstallModules(game.filename().string(), registry);
     registry.Standard(data);
     const auto file = std::filesystem::absolute(game / "Studio/Generated/CharacterAPI.json");
     const auto name = game.filename().string();
-    const bool verified = it != Installers().end() && registry.definitions && registry.definitions->verified.contains(file);
+    const bool verified = linked && registry.definitions && registry.definitions->verified.contains(file);
     if (!verified && std::filesystem::exists(file))
     {
         TOY_PROFILE_SCOPE(catalog);
@@ -116,7 +104,7 @@ CharacterRegistry CharacterRegistry::ForProject(const std::filesystem::path& gam
             const auto json = Json::parse(input);
             if (json.at("version") != 1 || json.at("game") != name)
                 throw std::invalid_argument("API version or game mismatch");
-            if (it != Installers().end())
+            if (linked)
             {
                 if (json != Json::parse(Catalog(name).Metadata(name)))
                     registry.catalogStatus = "API 一覧が古いためリンク済みの登録を使用します";
@@ -156,7 +144,7 @@ CharacterRegistry CharacterRegistry::ForProject(const std::filesystem::path& gam
         }
         catch (const std::exception& e) { registry.catalogStatus = e.what(); }
     }
-    else if (it == Installers().end()) registry.catalogStatus = "Kit 標準のみ。ゲーム API 未検証";
+    else if (!linked) registry.catalogStatus = "Kit 標準のみ。ゲーム API 未検証";
     registry.LoadScripts(game);
     return registry;
 }
@@ -582,8 +570,7 @@ namespace toy::kit::runtime {
 CharacterRegistry CharacterRegistry::Catalog(const std::string& game)
 {
     CharacterRegistry catalog;
-    EnsureModules(game);
-    Installers().at(game)(catalog, {});
+    if (!InstallModules(game, catalog)) throw std::invalid_argument("Unknown game: " + game);
     character::CharacterData player;
     player.role = character::CharacterRole::Player;
     catalog.Standard(player);

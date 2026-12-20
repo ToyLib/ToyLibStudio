@@ -143,14 +143,11 @@ void CheckPlayerSkills(toy::Application& app)
 {
     namespace rt = toy::kit::runtime;
     const auto toby = character::ReadCharacter("Game/OniTaiji/Studio/Characters/Toby.json");
-    rt::CharacterRegistry registry;
-    std::weak_ptr<const toy::kit::runtime::AbilityResource> observer;
-    onitaiji::RegisterToby(registry, &observer);
-    registry.LoadScripts("Game/OniTaiji");
+    auto registry = rt::CharacterRegistry::ForProject("Game/OniTaiji", toby);
     rt::CharacterRuntime first(&app, toby, {}, nullptr, registry);
-    auto firstMp = observer.lock();
+    auto firstMp = onitaiji::Toby::Magic(first).lock();
     rt::CharacterRuntime second(&app, toby, {}, nullptr, registry);
-    auto secondMp = observer.lock();
+    auto secondMp = onitaiji::Toby::Magic(second).lock();
     CHECK(firstMp && secondMp && firstMp != secondMp);
     const auto heal = toy::InputState::FromPressed({toy::Button::L2, toy::Button::X});
     const auto fire = toy::InputState::FromPressed({toy::Button::L2, toy::Button::Y});

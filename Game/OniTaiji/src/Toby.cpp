@@ -155,14 +155,10 @@ public:
     }
 };
 
-// ゲームをリンクした Designer と API 一覧の生成処理にも、本編と同じ登録処理を提供する。
-const bool published = [] {
-    toy::kit::runtime::CharacterRegistry::Publish("OniTaiji", [](auto& registry, const auto&) { RegisterToby(registry); });
-    return true;
-}();
+} // namespace
 
 // 技の実行中にも受け付ける対象切り替えとロック解除を登録する。
-void RegisterTargetActions(toy::kit::runtime::CharacterRegistry& registry)
+void Toby::RegisterActions()
 {
     // 切替は左右の入力を参照する。解除は入力データを必要とせず、ヒットストップ中も受け付ける。
     toy::kit::runtime::ActionSpec select{"OniTaiji.Toby.SelectTarget", "L1 / R1 で対象切替",
@@ -171,56 +167,54 @@ void RegisterTargetActions(toy::kit::runtime::CharacterRegistry& registry)
             return true;
         }, true, true};
     select.allowWhileBusy = true;
-    registry.RegisterAction(std::move(select));
+    Action(std::move(select));
     toy::kit::runtime::ActionSpec release{"OniTaiji.Toby.Release", "ロック解除", [](toy::kit::Character& body, const auto&) {
         body.ReleaseTarget();
         return true;
     }, true};
     release.allowWhileBusy = release.allowDuringHitStop = true;
-    registry.RegisterAction(std::move(release));
-}
+    Action(std::move(release));
 
-// 個体ごとの TobyState を共有する斬撃・回復・火球を登録し、HUD に魔法の参照を渡す。
-void RegisterSkills(toy::kit::runtime::CharacterRegistry& registry,
-                    std::weak_ptr<const toy::kit::runtime::AbilityResource>* hud)
-{
     // 三つの技は移動と上半身を占有する。同時に実行せず、被弾したら中断する。
-    toy::kit::runtime::ResidentActions<TobyState> skills(registry);
+    toy::kit::runtime::ResidentActions<TobyState> skills(Registry());
     const toy::kit::runtime::ActionPolicy policy{{"Movement", "UpperBody"}, 1, false, false, true};
     skills.Add<SlashAction>({.id = "OniTaiji.Toby.Slash", .description = "剣攻撃", .playerOnly = true, .policy = policy});
     skills.Add<FireAction>({.id = "OniTaiji.Toby.Fire", .description = "火球", .playerOnly = true, .policy = policy});
     skills.Add<HealAction>({.id = "OniTaiji.Toby.Heal", .description = "回復", .playerOnly = true, .policy = policy});
-    skills.Install([hud](auto* app, toy::kit::Character& body, const auto& data) -> std::shared_ptr<TobyState> {
+    skills.Install([](auto* app, toy::kit::Character& body, const auto& data) -> std::shared_ptr<TobyState> {
         if (data.role != toy::kit::character::CharacterRole::Player) return {};
-        auto player = std::make_shared<TobyState>(app, body, data.player.motions);
-        // 所有権は TobyState と共有し、HUD に公開するのは読み取り専用の magic だけ。
-        if (hud)
-            *hud = std::shared_ptr<const toy::kit::runtime::AbilityResource>(player, &player->magic);
-        return player;
+        return std::make_shared<TobyState>(app, body, data.player.motions);
     });
 }
 
-} // namespace
-
-// 操作と技を登録し、探索・戦闘の Behavior と両者を切り替える条件を定義する。
-void RegisterToby(toy::kit::runtime::CharacterRegistry& registry,
-                    std::weak_ptr<const toy::kit::runtime::AbilityResource>* hud)
+// 所有権は個体に残し、再生成時には古い HUD 参照が失効するようにする。
+std::weak_ptr<const toy::kit::runtime::AbilityResource> Toby::Magic(
+    const toy::kit::runtime::CharacterRuntime& player)
 {
-    RegisterTargetActions(registry);
-    RegisterSkills(registry, hud);
+    auto state = player.ResidentState<TobyState>();
+    if (!state) return {};
+    return std::shared_ptr<const toy::kit::runtime::AbilityResource>(state, &state->magic);
+}
 
+// 探索と戦闘は同じ技を使うが、それぞれ独立して Lua 版を選べる。
+void Toby::RegisterBehaviors()
+{
     // Lua 版も同じ ID でこの Action 一覧を使う。どちらを実行するかは Toby.json の各ステートで選ぶ。
     const std::vector<std::string> required{"ToyKit.Move", "ToyKit.Jump", "OniTaiji.Toby.SelectTarget",
         "OniTaiji.Toby.Release", "OniTaiji.Toby.Heal", "OniTaiji.Toby.Slash", "OniTaiji.Toby.Fire"};
-    registry.RegisterBehavior<TobyField>("OniTaiji.Toby.Field", required);
-    registry.RegisterBehavior<TobyBattle>("OniTaiji.Toby.Battle", required);
+    Behavior<TobyField>("OniTaiji.Toby.Field", required);
+    Behavior<TobyBattle>("OniTaiji.Toby.Battle", required);
+}
 
+// 技の終了後にロック状態を評価する条件をグラフに公開する。
+void Toby::RegisterConditions()
+{
     // ロックの変化だけでステートを抜けると、開始した技が途中で終了する。
     // Action と攻撃モーションが両方終わってから、Agent が Field と Battle を切り替える。
-    registry.conditions.emplace("OniTaiji.Toby.TargetLocked", [](const toy::kit::runtime::Observation& o) {
+    Condition("OniTaiji.Toby.TargetLocked", [](const toy::kit::runtime::Observation& o) {
         return o.body.IsTargetLocked() && !o.actionRunning && !o.body.IsAttacking();
     });
-    registry.conditions.emplace("OniTaiji.Toby.TargetReleased", [](const toy::kit::runtime::Observation& o) {
+    Condition("OniTaiji.Toby.TargetReleased", [](const toy::kit::runtime::Observation& o) {
         return !o.body.IsTargetLocked() && !o.actionRunning && !o.body.IsAttacking();
     });
 }

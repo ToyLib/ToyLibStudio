@@ -220,11 +220,8 @@ void SceneCharacters::Refresh()
                 if (!c) return;
                 try
                 {
-                    runtime::CharacterRegistry registry;
-                    registry.definitions = mDefinitions;
+                    auto registry = runtime::CharacterRegistry::ForProject(StudioPaths::Base(*app->GetAssetManager()), *c, mDefinitions);
                     mScene.ConfigureRuntime(registry);
-                    if (registry.behaviors.empty())
-                        registry = runtime::CharacterRegistry::ForProject(StudioPaths::Base(*app->GetAssetManager()), *c, mDefinitions);
                     if (!item.patrolGroup.empty())
                     {
                         const auto* layout = mScene.GetSceneDesc();

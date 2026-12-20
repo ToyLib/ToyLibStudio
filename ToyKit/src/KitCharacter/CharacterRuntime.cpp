@@ -199,7 +199,11 @@ CharacterRuntime::CharacterRuntime(Application* app, const character::CharacterD
         if (data.role == character::CharacterRole::Enemy || data.role == character::CharacterRole::Companion)
             ConfigureCombat(data, targeting, target, data.role == character::CharacterRole::Companion
                 ? registry.CompanionDistances(definition) : character::CompanionDesc{});
-        if (registry.bind) resident = registry.bind(registry, app, body, data);
+        for (const auto& bind : registry.binders)
+        {
+            auto resident = bind(registry, app, body, data);
+            if (resident.update) residents.push_back(std::move(resident));
+        }
         for (const auto& [id, users] : registry.CollectActionUsers(definition))
         {
             auto spec = registry.actions.at(id);
@@ -297,6 +301,11 @@ void CharacterRuntime::SetDialogue(bool playing)
     }
 }
 
+void CharacterRuntime::UpdateResidents(float dt)
+{
+    for (const auto& resident : residents) resident.update(dt);
+}
+
 void CharacterRuntime::Advance(float dt, bool runAgent)
 {
     if (!machine.Depth() || dt <= 0) return;
@@ -323,7 +332,7 @@ void CharacterRuntime::Advance(float dt, bool runAgent)
     pending.reset();
     if (body.IsDefeated() && (!request || request->operation != Operation::Reset))
     {
-        if (resident) resident(dt);
+        UpdateResidents(dt);
         return;
     }
     if (request)
@@ -333,7 +342,7 @@ void CharacterRuntime::Advance(float dt, bool runAgent)
         reason = machine.Apply(*request) ? request->reason : "Transition rejected: " + request->reason;
         exitReason = "Exit";
     }
-    if (body.IsDefeated()) { if (resident) resident(dt); return; }
+    if (body.IsDefeated()) { UpdateResidents(dt); return; }
     controller.Flush(context);
     context.dt = dt;
     {
@@ -345,7 +354,7 @@ void CharacterRuntime::Advance(float dt, bool runAgent)
         TOY_PROFILE_SCOPE(actionUpdate);
         controller.Update(body, dt);
     }
-    if (resident) resident(dt);
+    UpdateResidents(dt);
     machine.Advance(dt);
     context.elapsed = machine.Elapsed();
 }

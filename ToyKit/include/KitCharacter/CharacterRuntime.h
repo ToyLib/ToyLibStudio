@@ -2,6 +2,7 @@
 #include "KitBehavior/Agent.h"
 #include "KitCharacter/CharacterFactory.h"
 #include <algorithm>
+#include <any>
 #include <cstdint>
 #include <deque>
 #include <functional>
@@ -301,14 +302,17 @@ struct CharacterRegistry
             throw std::invalid_argument("Invalid or duplicate Behavior " + id);
     }
     // Bind per-body services only when instantiating the graph. Catalogs stay inert.
-    using Resident = std::function<void(float)>;
-    std::function<Resident(CharacterRegistry&, Application*, Character&, const character::CharacterData&)> bind;
+    struct Resident
+    {
+        std::any state;
+        std::function<void(float)> update;
+    };
+    using Bind = std::function<Resident(CharacterRegistry&, Application*, Character&, const character::CharacterData&)>;
+    std::vector<Bind> binders;
     bool standardInstalled = false;
     using Module = void (*)(CharacterRegistry&);
     static bool Link(const std::string& game, void (*load)());
     static void AddModule(const std::string& game, Module module);
-    using Install = std::function<void(CharacterRegistry&, const std::filesystem::path&)>;
-    static void Publish(std::string game, Install install);
     static CharacterRegistry ForProject(const std::filesystem::path& game, const character::CharacterData& data,
                                          std::shared_ptr<CharacterDefinitions> definitions = {});
     std::shared_ptr<CharacterDefinitions> definitions;
@@ -382,6 +386,14 @@ public:
     void SetTarget(Prefab* target) { context.target = target ? target->GetTargetHandle() : TargetHandle{}; }
     void Request(Transition t) { pending = std::move(t); }
     const std::string& Reason() const { return reason; }
+    // 型が一致する個体固有の状態だけを読み取り専用で公開する。
+    template<class T>
+    std::shared_ptr<const T> ResidentState() const
+    {
+        for (const auto& resident : residents)
+            if (auto state = std::any_cast<std::shared_ptr<T>>(&resident.state)) return *state;
+        return {};
+    }
     float AttackRange() const { return context.tuning.combat.attackRange; }
     const CharacterStateMachine& Machine() const { return machine; }
 private:
@@ -397,7 +409,8 @@ private:
     std::map<std::string, Binding> bindings;
     void Select(const std::string& id);
     Character body;
-    CharacterRegistry::Resident resident;
+    std::vector<CharacterRegistry::Resident> residents;
+    void UpdateResidents(float dt);
     void ConfigureCombat(const character::CharacterData& data, character::EnemyTargeting targeting,
                          Prefab* player, character::CompanionDesc distances);
     std::function<void(float)> sense;

@@ -763,13 +763,17 @@ if(Python3_Interpreter_FOUND)
     target_link_libraries(LuaActionScan PRIVATE ToyKit)
 endif()
 
-# ゲーム全体をリンクしないツールとテストでも、Player と各 Action を一緒に組み込む。
-set(ONITAIJI_TOBY_SOURCES
-    "${CMAKE_CURRENT_SOURCE_DIR}/Game/OniTaiji/src/Toby.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/Game/OniTaiji/src/TobyBehavior.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/Game/OniTaiji/src/FireBall.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/Game/OniTaiji/src/HealEffect.cpp"
-)
+# API 生成とテストにも単体版と同じ Application とモジュールをリンクする。
+foreach(game IN ITEMS StarRelay OniTaiji)
+    if(TOY_STAR_RELAY_ONLY AND NOT game STREQUAL "StarRelay")
+        continue()
+    endif()
+    file(GLOB_RECURSE project_sources CONFIGURE_DEPENDS "${game_dir}/${game}/*.cpp")
+    add_library(${game}Project OBJECT EXCLUDE_FROM_ALL ${project_sources})
+    target_include_directories(${game}Project PRIVATE "${game_dir}/${game}" "${game_dir}")
+    target_link_libraries(${game}Project PRIVATE ToyKit)
+    use_toylib_pch(${game}Project)
+endforeach()
 
 if(BUILD_TESTING)
     enable_testing()
@@ -989,10 +993,10 @@ add_custom_command(
 )
 
 if(NOT CMAKE_CROSSCOMPILING AND TARGET StudioDocuments)
-    add_executable(CharacterAPI tools/Scripts/CharacterAPI.cpp Game/StarRelay/Scenes/Delivery.cpp)
-    target_link_libraries(CharacterAPI PRIVATE ToyKit)
+    add_executable(CharacterAPI tools/Scripts/CharacterAPI.cpp)
+    target_link_libraries(CharacterAPI PRIVATE ToyKit StarRelayProject)
     if(NOT TOY_STAR_RELAY_ONLY)
-        target_sources(CharacterAPI PRIVATE ${ONITAIJI_TOBY_SOURCES})
+        target_link_libraries(CharacterAPI PRIVATE OniTaijiProject)
         set(oni_api "Game/OniTaiji/Studio/Generated")
         add_custom_target(GenerateOniTaijiAPI ALL
             COMMAND CharacterAPI OniTaiji "$<TARGET_FILE_DIR:${GAME_TARGET}>/${oni_api}" --write
@@ -1012,9 +1016,9 @@ endif()
 
 if(BUILD_TESTING)
     if(TARGET StudioDocuments)
-        add_executable(BehaviorProjectTests tests/Smoke/BehaviorProjectTests.cpp Game/StarRelay/Scenes/Delivery.cpp)
+        add_executable(BehaviorProjectTests tests/Smoke/BehaviorProjectTests.cpp)
         target_include_directories(BehaviorProjectTests PRIVATE tests/Common)
-        target_link_libraries(BehaviorProjectTests PRIVATE StudioDocuments)
+        target_link_libraries(BehaviorProjectTests PRIVATE StudioDocuments StarRelayProject)
         add_test(NAME BehaviorProjectTests COMMAND BehaviorProjectTests WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}")
     endif()
     add_executable(CharacterRuntimeTests tests/Smoke/CharacterRuntimeTests.cpp)
@@ -1022,8 +1026,8 @@ if(BUILD_TESTING)
     target_link_libraries(CharacterRuntimeTests PRIVATE ToyKit)
     add_test(NAME CharacterRuntimeTests COMMAND CharacterRuntimeTests
         WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}")
-    add_executable(StarRelaySmoke EXCLUDE_FROM_ALL tests/Smoke/StarRelaySmoke.cpp
-        Game/StarRelay/Scenes/RunScene.cpp Game/StarRelay/Scenes/Delivery.cpp)
+    add_executable(StarRelaySmoke EXCLUDE_FROM_ALL tests/Smoke/StarRelaySmoke.cpp)
+    target_link_libraries(StarRelaySmoke PRIVATE StarRelayProject)
     target_include_directories(StarRelaySmoke PRIVATE tests/Common)
     add_dependencies(StarRelaySmoke CopyRuntimeResources)
     if(TARGET StudioDocuments)
@@ -1071,14 +1075,8 @@ if(BUILD_TESTING)
 
     add_executable(GameplaySmoke EXCLUDE_FROM_ALL tests/Smoke/GameplaySmoke.cpp
         tests/Smoke/CharacterWorkflow.cpp
-        Game/StarRelay/Scenes/Delivery.cpp
-        Game/StarRelay/Scenes/RunScene.cpp
-        tools/Studio/CharacterDesigner/Project.cpp
-        Game/OniTaiji/src/FieldScene.cpp
-        ${ONITAIJI_TOBY_SOURCES}
-        Game/OniTaiji/src/FieldSceneBase.cpp
-        Game/OniTaiji/src/Difficulty.cpp
-        Game/OniTaiji/src/PlayerHud.cpp)
+        tools/Studio/CharacterDesigner/Project.cpp)
+    target_link_libraries(GameplaySmoke PRIVATE StarRelayProject OniTaijiProject)
     target_include_directories(GameplaySmoke PRIVATE tests/Common tools/Studio)
     target_link_libraries(GameplaySmoke PRIVATE ToyKit ToyKitImGui)
     add_dependencies(GameplaySmoke VulkanShaders CopyRuntimeResources)
@@ -1148,8 +1146,8 @@ foreach(game IN ITEMS StarRelay OniTaiji)
     if(TOY_STAR_RELAY_ONLY AND NOT game STREQUAL "StarRelay")
         continue()
     endif()
-    file(GLOB_RECURSE standalone_sources CONFIGURE_DEPENDS "${game_dir}/${game}/*.cpp")
-    add_executable(${game}Standalone EXCLUDE_FROM_ALL cmake/StandaloneMain.cpp ${standalone_sources})
+    add_executable(${game}Standalone EXCLUDE_FROM_ALL cmake/StandaloneMain.cpp)
+    target_link_libraries(${game}Standalone PRIVATE ${game}Project)
     target_include_directories(${game}Standalone PRIVATE "${game_dir}/${game}" "${game_dir}")
     target_compile_definitions(${game}Standalone PRIVATE TOY_GAME_ID=${game})
     target_link_libraries(${game}Standalone PRIVATE ToyKit)
@@ -1179,8 +1177,8 @@ if(BUILD_TESTING AND TARGET PackageOniTaiji AND TARGET GameplaySmoke AND TARGET 
 endif()
 
 if(BUILD_TESTING AND TOY_CHARACTER_PROFILE AND NOT TOY_STAR_RELAY_ONLY)
-    add_executable(CharacterBench EXCLUDE_FROM_ALL tests/Smoke/CharacterBench.cpp
-        ${ONITAIJI_TOBY_SOURCES})
+    add_executable(CharacterBench EXCLUDE_FROM_ALL tests/Smoke/CharacterBench.cpp)
+    target_link_libraries(CharacterBench PRIVATE OniTaijiProject)
     target_compile_definitions(CharacterBench PRIVATE TOY_CHARACTER_PROFILE)
     target_include_directories(CharacterBench PRIVATE tests/Common)
     target_link_libraries(CharacterBench PRIVATE ToyKit)

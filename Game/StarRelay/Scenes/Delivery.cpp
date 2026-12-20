@@ -34,26 +34,26 @@ class WelcomeBehavior final : public runtime::Behavior
     }
 };
 
-const bool published = [] {
-    runtime::CharacterRegistry::Publish("StarRelay", RegisterDelivery);
-    return true;
-}();
 } // namespace
 
-void RegisterDelivery(toy::kit::runtime::CharacterRegistry& registry, const std::filesystem::path&)
+void Delivery::RegisterActions()
 {
-    registry.RegisterAction({"StarRelay.Magnet", "磁石と無敵を発動する", {}, true, false, "StarRelay.Pulse"});
-    registry.behaviors.emplace("StarRelay.Courier", runtime::CharacterRegistry::BehaviorSpec{
-        {"ToyKit.Move", "ToyKit.Jump", "StarRelay.Magnet"}, [](const auto&) { return std::make_unique<CourierBehavior>(); }});
-    registry.behaviors.emplace("StarRelay.Welcome", runtime::CharacterRegistry::BehaviorSpec{
-        {"ToyKit.Idle", "ToyKit.FaceTarget"}, [](const auto&) {
-            return std::make_unique<WelcomeBehavior>();
-        }, {}, {{"watchScale", 1.f}}});
-    registry.conditions.emplace("StarRelay.InDeliveryRange", [](const runtime::Observation& info) {
+    Action({"StarRelay.Magnet", "磁石と無敵を発動する", {}, true, false, "StarRelay.Pulse"});
+}
+
+void Delivery::RegisterBehaviors()
+{
+    Behavior<CourierBehavior>("StarRelay.Courier", {"ToyKit.Move", "ToyKit.Jump", "StarRelay.Magnet"});
+    Behavior<WelcomeBehavior>("StarRelay.Welcome", {"ToyKit.Idle", "ToyKit.FaceTarget"}, {{"watchScale", 1.f}});
+}
+
+void Delivery::RegisterConditions()
+{
+    Condition("StarRelay.InDeliveryRange", [](const runtime::Observation& info) {
         return info.target && info.target->IsActive() &&
                NearXZ(info.body.GetPosition(), info.target->GetPosition(), DeliveryRadius);
     });
-    registry.conditions.emplace("StarRelay.LeftDeliveryRange", [](const runtime::Observation& info) {
+    Condition("StarRelay.LeftDeliveryRange", [](const runtime::Observation& info) {
         return !info.target || !info.target->IsActive() ||
                !NearXZ(info.body.GetPosition(), info.target->GetPosition(), 4.f);
     });
