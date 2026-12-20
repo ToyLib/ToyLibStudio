@@ -37,10 +37,8 @@ void FieldScene::Update(float /*deltaTime*/)
 
     auto h = GetApp()->GetTimeOfDaySystem()->GetHour();
     auto m = GetApp()->GetTimeOfDaySystem()->GetMinute();
-    (void)m;
 
-    // 現在の表示は 1 時間刻みで、分は 00 に固定している。
-    mTextComp->SetFormat("時刻 {:02} : {:02}  \n", h, 0);
+    mTextComp->SetFormat("時刻 {:02} : {:02}  \n", h, m);
 
     // 地面付近と高さ 5 の二段に、原点を通る X・Z 方向の基準線を描く。
     toy::DebugDraw::Clear();

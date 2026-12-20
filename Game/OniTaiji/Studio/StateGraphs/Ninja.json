@@ -1,5 +1,4 @@
 {
-  "version": 1,
   "id": "Ninja",
   "agent": {
     "policy": "Nearest",
@@ -9,15 +8,15 @@
   "initial": "Follow",
   "states": [
     {
-      "id": "Follow",
       "behavior": "ToyKit.Preset.FollowLeader",
+      "id": "Follow",
       "implementation": "Lua",
       "parameterSchema": "ToyKit.Preset.FollowLeader",
       "parameters": {
-        "followDistance": 4.0,
-        "maxLeaderDistance": 20.0,
-        "returnDistance": 4.0,
-        "stopDistance": 2.0
+        "followDistance": 13.600000381469727,
+        "maxLeaderDistance": 19.200000762939453,
+        "returnDistance": 14.399999618530273,
+        "stopDistance": 5.800000190734863
       }
     },
     {
@@ -44,35 +43,33 @@
       }
     },
     {
-      "id": "Dead",
       "behavior": "ToyKit.Inactive",
+      "id": "Dead",
       "implementation": "C++"
     }
   ],
   "transitions": [
     {
-      "from": "*",
-      "to": "Dead",
       "condition": "ToyKit.Defeated",
-      "operation": "Reset"
+      "from": "*",
+      "operation": "Reset",
+      "to": "Dead"
     },
     {
-      "from": "Follow",
-      "to": "Battle",
       "condition": "ToyKit.Attacked",
-      "operation": "Change"
-    },
-    {
       "from": "Follow",
-      "to": "Battle",
-      "condition": "ToyKit.TargetSeen",
-      "operation": "Change"
+      "to": "Battle"
     },
     {
-      "from": "Battle",
-      "to": "Follow",
+      "condition": "ToyKit.TargetSeen",
+      "from": "Follow",
+      "to": "Battle"
+    },
+    {
       "condition": "ToyKit.TargetLost",
-      "operation": "Change"
+      "from": "Battle",
+      "to": "Follow"
     }
-  ]
+  ],
+  "version": 1
 }
