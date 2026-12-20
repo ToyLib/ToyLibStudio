@@ -22,7 +22,7 @@ cmake -DID=MyGame -P cmake/NewGame.cmake
 
 | Game/MyGame 内のファイル | 役割 |
 |---|---|
-| Entry.h | 表示名 DisplayName と、GameApplication の第3引数で指定する `toy::kit::StudioPaths::Mount` |
+| Entry.h | 表示名 DisplayName と、ランチャーと GameApplication が共有する ProjectMount |
 | GameApp.cpp | シーン登録、開始シーン、ポーズメニュー |
 | Scenes/RunScene.h | 制限時間、クリア条件、カメラ、HUD への値の設定 |
 | Studio/Scenes/Run/Layout.json | 地形、範囲、Player と Master の配置。F10 の Layout で変更 |

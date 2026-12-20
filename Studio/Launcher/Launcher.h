@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Engine/Core/ApplicationEntry.h"
+#include "KitCore/ProjectPaths.h"
 #include "Render/RenderBackendState.h"
 
 #include <filesystem>
@@ -27,6 +28,8 @@ struct GameRegistration
     bool vulkanOnly { false };
     // ビルド時に作品ごとに固定する。第2引数はツールから指定された編集対象のシーン ID。
     void (*setup)(Application&, std::string) { nullptr };
+    // Entry.h の ProjectMount を再マウントと Studio 表示に共有する。
+    decltype(&kit::ProjectPaths::Mount) mount { kit::ProjectPaths::Mount };
 
     // GL を組み込んでいない場合と Vulkan 専用作品では Vulkan を使う。
     // 両対応の作品は起動ボタンの選択を優先し、指定のない直接起動には設定値を使う。
@@ -46,19 +49,16 @@ struct GameRegistration
     }
 };
 
-// 一覧を開くたびにゲーム ID から行末のラベルを取得する。表示しない場合は nullptr。
-using GameBadge = const char* (*)(std::string_view id);
-
 // 起動画面でゲームを選んで生成する。ゲームの終了後は起動画面に戻る
 // --game <id> が指定されていれば、起動画面を出さずに生成し、終了したらアプリも終わる
 std::unique_ptr<Application> CreateLauncherApplication(
     std::span<const GameRegistration> games, LaunchMode& mode,
-    const char* title = "ToyLib Game Launcher", GameBadge badge = nullptr);
+    const char* title = "ToyLib Game Launcher");
 
 } // namespace toy
 
 //-------------------------------------------------------------
-// TOYLIB_REGISTER_LAUNCHER(games [, title [, badge]])
+// TOYLIB_REGISTER_LAUNCHER(games [, title])
 // ・起動時に CreateLauncherApplication へ渡す作品一覧とタイトルを登録する。
 // ・games は toy::GameRegistration の配列
 //-------------------------------------------------------------

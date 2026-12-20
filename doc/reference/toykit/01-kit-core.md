@@ -15,7 +15,7 @@
 | `ProjectPaths::StandardRoot(game)` | Game または Sandbox と同じ階層にある ToyKit/Assets を返します。 |
 | `StudioPaths::Mount(assets, game)` | 標準のマウントに加え、作品の Studio 設定に従って編集用のパスを登録します。 |
 
-`GameApplication` は既定で `ProjectPaths::Mount` を使います。Studio を使用する作品は、[OniTaiji](../../../Game/OniTaiji/src/GameApp.cpp) のようにコンストラクタの第3引数に `toy::kit::StudioPaths::Mount` を指定します。この場合のみ `Studio/GameFlow.json` が開始シーンの指定に優先します。ランチャーでの起動と作品の直接生成で同じ指定を使います。
+`GameApplication` は既定で `ProjectPaths::Mount` を使います。Studio を使用する作品は、[Entry.h](../../../Game/OniTaiji/Entry.h) で `inline constexpr auto& ProjectMount = toy::kit::StudioPaths::Mount;` を宣言し、[コンストラクタ](../../../Game/OniTaiji/src/GameApp.cpp)の第3引数に `ProjectMount` を指定します。この場合のみ `Studio/GameFlow.json` が開始シーンの指定に優先します。ランチャーでの起動と作品の直接生成で同じ指定を使います。
 
 ## F9 でシーンを選択する
 

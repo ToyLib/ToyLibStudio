@@ -7,6 +7,7 @@
 #include "KitCore/GameApplication.h"
 #include "Asset/AssetManager.h"
 #include <array>
+#include <chrono>
 #include <fstream>
 
 namespace
@@ -63,6 +64,8 @@ LaunchRequest RunLauncherWindow(std::span<const LaunchRow> games, std::span<cons
 {
     CHECK(games.size() == 3 && games[1].id == "StarRelay");
     CHECK(tools.size() == 1);
+    CHECK(games[0].badge && std::string_view(games[0].badge) == "Studio");
+    CHECK(!games[1].badge && !games[2].badge);
     lastSelected = selected;
     cancelled = selection.row < 0;
     return selection;
@@ -77,7 +80,7 @@ void RunLaunchModeTests()
     static const GameRegistration games[] = {
         {.id = "OniTaiji", .label = "Oni", .create = []() -> std::unique_ptr<Application> {
             return std::make_unique<Game>(kit::StudioPaths::Mount);
-        }, .setup = launcher::SetupGame},
+        }, .setup = launcher::SetupGame, .mount = kit::StudioPaths::Mount},
         {.id = "StarRelay", .label = "Star", .create = CreateGame},
         {.id = "StarRelayRaw", .label = "Raw", .create = []() -> std::unique_ptr<Application> { return std::make_unique<Application>(); }, .setup = launcher::SetupGame},
         {.id = "Designer", .label = "Tool", .create = CreateGame, .isTool = true, .setup = launcher::SetupTool},
@@ -144,7 +147,7 @@ void RunLaunchModeTests()
 
     namespace fs = std::filesystem;
     const auto cwd = fs::current_path();
-    const auto root = fs::temp_directory_path() / ("Launcher_" + std::to_string(SDL_GetTicksNS()));
+    const auto root = fs::temp_directory_path() / ("Launcher_" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
     const auto project = root / "Game/OniTaiji";
     const auto studio = project / "Studio";
     fs::create_directories(studio);
@@ -166,6 +169,29 @@ void RunLaunchModeTests()
         start(std::move(app), developer, expected);
     };
     const auto layout = "Studio/Scenes/Run/Layout.json";
+    // 同じ ID でも登録元が Sandbox なら Game 側の古いファイルを使わない。
+    {
+        auto sandbox = std::to_array(games);
+        sandbox[0].sandbox = true;
+        sandbox[1].sandbox = true;
+        const auto folder = root / "Sandbox/OniTaiji";
+        fs::create_directories(folder / "Studio/Scenes/Run");
+        std::ofstream(folder / layout) << "{}";
+        selection = {.row = 0};
+        auto fromList = CreateLauncherApplication(sandbox, mode);
+        CHECK(fromList && fromList->GetAssetManager()->ResolvePath(Mount::Studio, {}) == "Sandbox/OniTaiji/Studio");
+        options.nextGame = "OniTaiji";
+        launcher::AssetLaunch::Current() = {project, layout};
+        start(CreateLauncherApplication(sandbox, mode), true, "Title");
+        options.nextGame = "OniTaiji";
+        launcher::AssetLaunch::Current() = {folder, layout};
+        start(CreateLauncherApplication(sandbox, mode), true, "Run");
+        options.nextGame = "StarRelay";
+        auto kitOnly = CreateLauncherApplication(sandbox, mode);
+        CHECK(kitOnly && kit::ProjectPaths::Base(*kitOnly->GetAssetManager()) == "Sandbox/StarRelay");
+        CHECK(kitOnly->GetAssetManager()->SplitPath(Mount::Studio).first != Mount::Studio);
+        CHECK(!fs::exists(root / "Sandbox/StarRelay/Studio"));
+    }
     start(launch({"--game", "OniTaiji"}), false, "Title");
     CHECK(fs::is_empty(studio));
     fs::create_directories(studio / "Scenes/Run");

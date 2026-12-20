@@ -28,6 +28,10 @@
 
 [登録コードの生成](../../cmake/GenerateGameFactories.cmake)で `Entry.h` ごとに初期化処理を決めます。Kit 単体の作品は `Entry.h` の先頭付近に `// @project ToyKit` を1行で記載します。ToyGen 専用作品は `// @project ToyGen` を使います。指定のない既存作品には Studio が開発機能を登録します。開発機能の実装は [Studio 側](../../Studio/Launcher/SceneSetup.h) に置きます。
 
+Studio のデータを使う作品は [OniTaiji の Entry.h](../../Game/OniTaiji/Entry.h) のように、作品の名前空間で `inline constexpr auto& ProjectMount = toy::kit::StudioPaths::Mount;` を宣言します。同じ `ProjectMount` を `GameApplication` の第3引数に渡します。省略時は `ProjectPaths::Mount` が使われます。
+
+一覧の **Studio** はこの登録を示します。古い Studio フォルダが残っていても表示は変わりません。Sandbox の作品にも同じ登録が適用されます。
+
 AssetBrowser からシーンの Layout.json を開くと、編集機能のある作品では開発者モードでフェードイン後に Stage を一度だけ開きます。ファイルがない場合、未登録のシーン、GameFlow.json の対象外、編集不可のときは通常の開始シーンに戻ります。
 
 ### 描画 API を選ぶ

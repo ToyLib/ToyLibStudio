@@ -81,9 +81,14 @@ const GameRegistration* FindGame(std::span<const GameRegistration> games, std::s
     return nullptr;
 }
 
+bool UsesStudio(const GameRegistration& game)
+{
+    return !game.isTool && game.mount == kit::StudioPaths::Mount;
+}
+
 const GameRegistration* SelectGame(std::span<const GameRegistration> games,
-                                   const GameRegistration* initialGame, bool& cancelled,
-                                   const char* title, GameBadge badge, launcher::LaunchRequest& request)
+                                   std::string_view initialGame, bool& cancelled,
+                                   const char* title, launcher::LaunchRequest& request)
 {
     // ゲーム、ツールの順に並べる
     std::vector<const GameRegistration*> rows;
@@ -96,12 +101,13 @@ const GameRegistration* SelectGame(std::span<const GameRegistration> games,
         {
             continue;
         }
-        if (&game == initialGame)
+        if (game.id == initialGame)
         {
             selected = static_cast<int>(rows.size());
         }
         rows.push_back(&game);
-        labels.push_back({game.id, game.label.data(), badge ? badge(game.id) : nullptr, false, game.frameworkBadge, game.sandbox, game.vulkanOnly});
+        labels.push_back({game.id, game.label.data(), UsesStudio(game) ? "Studio" : nullptr,
+                          false, game.frameworkBadge, game.sandbox, game.vulkanOnly});
     }
     for (const auto& game : games)
     {
@@ -118,25 +124,41 @@ const GameRegistration* SelectGame(std::span<const GameRegistration> games,
 
 std::unique_ptr<Application> CreateGameApplication(
     const GameRegistration& game, RenderBackendType backend = RenderBackendType::Unknown,
-    std::string stage = {})
+    launcher::AssetLaunch asset = {})
 {
     // 前のゲームで決まった値が残るので、起動のたびに設定ファイルから読み直す
     RenderBackendState::Get().Set(game.ResolveBackend(ReadPreferredBackend(), backend));
+    // Designer は生成時から選択されたアセットを参照できる。
+    if (game.isTool)
+    {
+        launcher::AssetLaunch::Current() = std::move(asset);
+    }
     auto app = game.create();
     if (!app)
     {
+        launcher::AssetLaunch::Current() = {};
         return nullptr;
     }
+    std::string stage;
     if (!game.isTool)
     {
-        // Entry.h の所属先を使い、以前のビルドで残った同名フォルダは参照しない。
         auto& assets = *app->GetAssetManager();
         const auto directory = game.ProjectDirectory();
+        // Game と Sandbox で基点が変わる場合も、作品の登録と同じマウントを使う。
         if (kit::ProjectPaths::Base(assets) != directory)
         {
-            const auto mount = assets.SplitPath(Mount::Studio).first == Mount::Studio
-                ? kit::StudioPaths::Mount : kit::ProjectPaths::Mount;
-            mount(assets, directory);
+            game.mount(assets, directory);
+        }
+        // macOS の /var と /private/var のように同じ作品を指す別表記も受け付ける。
+        std::error_code ec;
+        if (UsesStudio(game) && game.setup && !asset.game.empty() &&
+            std::filesystem::equivalent(asset.game, directory, ec))
+        {
+            const auto id = asset.logical.parent_path().filename().string();
+            if (kit::StudioPaths::ValidId(id) && asset.logical == kit::StudioPaths::Scene(id) / "Layout.json")
+            {
+                stage = id;
+            }
         }
     }
 
@@ -150,7 +172,7 @@ std::unique_ptr<Application> CreateGameApplication(
 } // namespace
 
 std::unique_ptr<Application> CreateLauncherApplication(
-    std::span<const GameRegistration> games, LaunchMode& mode, const char* title, GameBadge badge)
+    std::span<const GameRegistration> games, LaunchMode& mode, const char* title)
 {
     auto& options = GetLaunchOptions();
     const auto nextGame = std::exchange(options.nextGame, {});
@@ -171,20 +193,7 @@ std::unique_ptr<Application> CreateLauncherApplication(
         if (auto* next = FindGame(games, nextGame))
         {
             mode = requested->empty() ? LaunchMode::ReturnToLauncher : LaunchMode::RunOnce;
-            if (next->isTool)
-            {
-                launcher::AssetLaunch::Current() = std::move(asset);
-            }
-            else if (next->setup && !asset.game.empty() && std::filesystem::absolute(asset.game).lexically_normal() ==
-                     std::filesystem::absolute(next->ProjectDirectory()).lexically_normal())
-            {
-                const auto id = asset.logical.parent_path().filename().string();
-                if (kit::StudioPaths::ValidId(id) && asset.logical == kit::StudioPaths::Scene(id) / "Layout.json")
-                {
-                    return CreateGameApplication(*next, RenderBackendType::Unknown, id);
-                }
-            }
-            return CreateGameApplication(*next);
+            return CreateGameApplication(*next, RenderBackendType::Unknown, std::move(asset));
         }
     }
 
@@ -198,10 +207,10 @@ std::unique_ptr<Application> CreateLauncherApplication(
         }
     }
 
-    static const GameRegistration* lastGame = nullptr;
+    static std::string lastGame;
     bool cancelled = false;
     launcher::LaunchRequest request;
-    const GameRegistration* choice = SelectGame(games, lastGame, cancelled, title, badge, request);
+    const GameRegistration* choice = SelectGame(games, lastGame, cancelled, title, request);
     if (cancelled)
     {
         mode = LaunchMode::Cancelled;
@@ -214,7 +223,7 @@ std::unique_ptr<Application> CreateLauncherApplication(
     // ツールから戻ったときは、前に選んだゲームを保つ
     if (!choice->isTool)
     {
-        lastGame = choice;
+        lastGame = choice->id;
     }
     mode = LaunchMode::ReturnToLauncher;
     return CreateGameApplication(*choice, request.backend);

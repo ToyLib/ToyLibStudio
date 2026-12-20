@@ -5,13 +5,14 @@
 
 namespace game_entry::@id@
 {
+inline constexpr auto& ProjectMount = toy::kit::StudioPaths::Mount;
 inline constexpr char DisplayName[] = "@id@";
 
 // Studio 版の入口です。次は GameApp.cpp で最初のシーンを確認しましょう。
 class Application final : public toy::kit::GameApplication
 {
 public:
-    Application() : GameApplication("@id@", DisplayName, toy::kit::StudioPaths::Mount) {}
+    Application() : GameApplication("@id@", DisplayName, ProjectMount) {}
 
 private:
     std::string ConfigureGame(toy::kit::GameFlow& flow) override;

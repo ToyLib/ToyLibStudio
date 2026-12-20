@@ -16,6 +16,7 @@ namespace toygen { class App; }
 
 namespace toy::launcher_defaults
 {
+inline constexpr auto& ProjectMount = toy::kit::ProjectPaths::Mount;
 inline constexpr auto ListPriority = std::nullopt;
 inline constexpr bool VulkanOnly = false;
 inline constexpr bool SeparatorBefore = false;

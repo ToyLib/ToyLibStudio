@@ -20,7 +20,7 @@
 
 まず `Game/Meadow/` を作り、第 3・4 節の完成コードを順に `Entry.h` へ保存します。まだ起動せず、この節で素材の保存先を作ります。
 
-Designer はゲーム直下の `Studio/` を検出します。ゲーム中にもその定義を使う場合は、`GameApplication` の第3引数に `toy::kit::StudioPaths::Mount` を指定します。導入前は各 Designer のゲーム一覧に表示されず、開発者モードでも F9・F10 のシーンツールは開きません。**Studio Config** のみ、未導入ゲームを選んで管理を開始できます。ゲームを選ぶだけではフォルダーは作成されません。
+Designer はゲーム直下の `Studio/` を検出します。ゲーム中にもその定義を使う場合は、[Entry.h の ProjectMount](../setup/launcher.md#作品ごとの開発機能) を `GameApplication` の第3引数に指定します。導入前は各 Designer のゲーム一覧に表示されず、開発者モードでも F9・F10 のシーンツールは開きません。**Studio Config** のみ、未導入ゲームを選んで管理を開始できます。ゲームを選ぶだけではフォルダーは作成されません。
 
 [環境構築](../setup/README.md) を済ませ、**ToyLib Game Launcher → ToyLib Studio → Studio Config** で未導入の **Meadow** を選びます。**Studio 管理を開始…** で作成先を確認して **作成** を押すと、`Game/Meadow/Studio/` に標準フォルダーと `Settings.json` ができます。ビルド先から起動するとコピー側に作成されるため、開発中はリポジトリ直下で起動してください。ランチャーで **ToyLib Studio → Character Designer** を開き、**Meadow** を選びます。候補が 1 件なら自動で開きます。空の Studio でも選択でき、初回に以下の 11 フォルダが作成されます。
 
@@ -131,38 +131,28 @@ struct MeadowScene final : public toy::kit::IScene
 
 ## 4. GameFlow で起動する
 
-`Entry.h` に次を追記します。Scene Selector の F9 と Scene Editor の F10 は `GameFlow` が処理するため、編集中も入力を渡します。
+`Entry.h` に次を追記します。ランチャーとゲームの両方が同じ `ProjectMount` を使い、GearEditor が F9 と F10 を処理します。
 
 ```cpp
-namespace meadow {
-class App final : public toy::Application
-{
-    std::unique_ptr<toy::kit::GameFlow> flow;
-
-public:
-    App() { toy::kit::StudioPaths::Mount(*GetAssetManager(), "Game/Meadow"); }
-    const char* GetGameWindowTitle() const override { return "Meadow"; }
-
-    void InitGame() override
-    {
-        flow = std::make_unique<toy::kit::GameFlow>(this);
-        flow->RegisterScene<MeadowScene>();
-        flow->SetInitialScene("Meadow");
-    }
-
-    void ProcessInput(const toy::InputState& input) override
-    {
-        flow->ProcessInput(input);
-    }
-
-    void UpdateGame(float dt) override { flow->Update(dt); }
-    void ShutdownGame() override { if (flow) flow->Shutdown(); }
-};
-} // namespace meadow
+#include "KitCore/GameApplication.h"
+#include "KitStudio/StudioPaths.h"
 
 namespace game_entry::Meadow {
-using Application = meadow::App;
 inline constexpr char DisplayName[] = "Meadow";
+inline constexpr auto& ProjectMount = toy::kit::StudioPaths::Mount;
+
+class Application final : public toy::kit::GameApplication
+{
+public:
+    Application() : GameApplication("Meadow", DisplayName, ProjectMount) {}
+
+private:
+    std::string ConfigureGame(toy::kit::GameFlow& flow) override
+    {
+        flow.RegisterScene<meadow::MeadowScene>();
+        return meadow::MeadowScene::SceneID;
+    }
+};
 }
 ```
 
@@ -170,7 +160,7 @@ inline constexpr char DisplayName[] = "Meadow";
 
 ### 他のゲームに組み込むときの確認点
 
-- `GameFlow::ProcessInput()` に編集中も入力を渡します。**F9** で [Scene Selector](../reference/toykit/01-kit-core.md) が開きます。**Reload Current** で現在のシーンを再読み込みできます。
+- `GameApplication` が入力を GameFlow に渡します。**F9** で [Scene Selector](../reference/toykit/01-kit-core.md) が開きます。**Reload Current** で現在のシーンを再読み込みできます。
 - `GetSceneID()` には英字で始まる半角英数字とアンダースコアの ID を返します。`SetEnvironment()` を省略すると `DefineEnvironment()` の直後に `Environment.json` が読み込まれます。ファイルがない場合の初期値は `DefineWorld()` に置き、[地面と空の例](field.md) のように `if (GetEnvironment()) return;` を入れると保存値を優先できます。
 - タイトルを含む全シーンで F10 を押すと Layout が開きます。地形は Stage、配置は Layout、天候や音楽は Environment で編集します。配置する種類が未登録の場合は対応する追加ボタンが無効になります。ボタンにカーソルを合わせると理由が分かります。
 
@@ -246,7 +236,7 @@ Environment の **Reset** は最後に保存・読み込みした値（初回保
 ## 8. 同じ地形で夜のシーンを作る
 
 1. Environment の **Save As...** に `MeadowNight` を入力します。Stage または Layout のどちらか一方でも同じ ID に **Save As...** します。これで環境と地形・配置の 2 ファイルができます。既存のファイルは上書きできません。
-2. ゲーム側で `GetSceneID()` が `MeadowNight` を返すシーンを用意し、`flow->RegisterScene<MeadowNightScene>("MeadowNight");` を追加します。ゲームを起動し、**F9 → MeadowNight** を選択します。複製直後はまだ Meadow を編集中です。夜の設定を保存する前に、保存先が `Studio/Scenes/MeadowNight/` になっていることを確認します。
+2. ゲーム側で `GetSceneID()` が `MeadowNight` を返すシーンを用意し、`flow.RegisterScene<meadow::MeadowNightScene>("MeadowNight");` を追加します。ゲームを起動し、**F9 → MeadowNight** を選択します。複製直後はまだ Meadow を編集中です。夜の設定を保存する前に、保存先が `Studio/Scenes/MeadowNight/` になっていることを確認します。
 3. Start を夜に変更し、**Add point light** で Guide の近くに明かりを置いて保存します。固定光源は Layout の移動に追従しないので、Guide を移したら位置を調整します。
 
 夜の草原でも同じ曲を流すなら **Play** で同じファイルを指定します。昼から移動したときは再生位置を保ち、夜から直接起動しても曲が流れます。会話シーンで直前の曲を引き継ぐなら **Continue**、タイトルで無音にするなら **Stop** を選びます。実例は OniTaiji の [Field](../../Game/OniTaiji/Studio/Scenes/Field/Environment.json)、[Story](../../Game/OniTaiji/Studio/Scenes/Story/Environment.json)、[Title](../../Game/OniTaiji/Studio/Scenes/Title/Environment.json) です。
