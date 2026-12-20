@@ -90,11 +90,14 @@ struct HudAssignment
     std::string source;
 };
 HudAssignment LoadHudAssignment(const std::filesystem::path& assets, const std::string& sceneID);
+void SaveHudAssignment(const std::filesystem::path& assets, const std::string& sceneID,
+                       const HudAssignment& original, const std::string& hudID);
 HudLayoutDesc LoadSceneHud(const std::filesystem::path& assets, const std::string& sceneID);
 
 HudLayoutDesc ParseHudLayout(const std::string& json);
 HudLayoutDesc LoadHudLayout(const std::filesystem::path& file);
 std::string HudLayoutJson(const HudLayoutDesc& hud);
+void SaveHudLayout(const std::filesystem::path& file, const HudLayoutDesc& hud, const std::string& original);
 
 struct HudImage
 {

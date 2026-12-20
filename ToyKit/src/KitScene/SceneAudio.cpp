@@ -1,8 +1,8 @@
+#include "../JsonDocument.h"
 #include "KitScene/SceneAudio.h"
 #include "../JsonKeys.h"
 #include "KitStudio/StudioPaths.h"
 #include "Audio/AudioSystem.h"
-#include "Utils/JsonHelper.h"
 #include "Utils/Log.h"
 #include <algorithm>
 #include <cmath>
@@ -199,20 +199,9 @@ bool SceneAudio::Save(const SceneAudioDesc& settings)
             return false;
         }
     }
-    else
+    else if (!detail::ReplaceJsonIfUnchanged(mPath, mSource, root))
     {
-        std::ifstream input(mPath);
-        if (!input)
-        {
-            return false;
-        }
-        const auto current = Json::parse(input, nullptr, false);
-        input.close();
-        if (current.is_discarded() || current.dump() != mSource ||
-            !JsonHelper::ReplaceWithBackup(mPath, root))
-        {
-            return false;
-        }
+        return false;
     }
     mSettings = settings;
     mSource = root.dump();

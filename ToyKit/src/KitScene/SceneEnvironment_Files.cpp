@@ -1,3 +1,4 @@
+#include "../JsonDocument.h"
 #include "KitCore/ProjectPaths.h"
 #include "EnvironmentJson.h"
 #include "RuntimeSceneDirectory.h"
@@ -270,20 +271,8 @@ bool SceneEnvironment::Save()
     SyncLights();
     try
     {
-        std::ifstream in(mPath);
-        if (!in)
-        {
-            return false;
-        }
-        auto root = nlohmann::json::parse(in);
-        in.close();
-        // 読み込み後に外部で変更された設定を上書きしない。空白や改行の違いは比較から除く。
-        if (root.dump() != mSource)
-        {
-            return false;
-        }
-        root = detail::EncodeEnvironment(mSettings);
-        if (!JsonHelper::ReplaceWithBackup(mPath, root))
+        const auto root = detail::EncodeEnvironment(mSettings);
+        if (!detail::ReplaceJsonIfUnchanged(mPath, mSource, root))
         {
             return false;
         }

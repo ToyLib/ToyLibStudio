@@ -1,6 +1,7 @@
 #include "KitUI/HUD/HudLayoutDesc.h"
 #include "HudValidation.h"
 #include "../../JsonKeys.h"
+#include "../../JsonDocument.h"
 #include "Engine/Core/Application.h"
 #include "UI/MessageBoxActor.h"
 #include "KitStudio/StudioPaths.h"
@@ -529,6 +530,7 @@ HudAssignment LoadHudAssignment(const std::filesystem::path& assets, const std::
     }
     result.source.assign(std::istreambuf_iterator<char>(input), {});
     const auto data = Json::parse(result.source);
+    detail::CheckKeys(data, {"version", "hudID"});
     if (data.at("version") != 1)
     {
         throw std::runtime_error("Unsupported scene HUD version");
@@ -539,6 +541,35 @@ HudAssignment LoadHudAssignment(const std::filesystem::path& assets, const std::
         throw std::runtime_error("Invalid scene HUD ID");
     }
     return result;
+}
+
+void SaveHudAssignment(const std::filesystem::path& assets, const std::string& sceneID,
+                       const HudAssignment& original, const std::string& hudID)
+{
+    if (!StudioPaths::ValidId(hudID))
+    {
+        throw std::runtime_error("Invalid HUD ID");
+    }
+    const auto current = LoadHudAssignment(assets, sceneID);
+    if (current.path != original.path || current.source != original.source)
+    {
+        throw std::runtime_error("Scene HUD changed on disk. Reload before assigning.");
+    }
+    const auto target = StudioPaths(assets).Resolve(StudioPaths::HUD(hudID));
+    if (hudID != sceneID || std::filesystem::exists(target))
+    {
+        LoadHudLayout(target);
+    }
+    if (current.hudID != hudID)
+    {
+        const Json data = {{"version", 1}, {"hudID", hudID}};
+        const bool saved = current.source.empty() ? JsonHelper::CreateNewFile(current.path, data)
+            : detail::ReplaceJsonIfUnchanged(current.path, current.source, data, detail::SourceComparison::Text);
+        if (!saved)
+        {
+            throw std::runtime_error("Cannot save scene HUD assignment");
+        }
+    }
 }
 
 HudLayoutDesc LoadSceneHud(const std::filesystem::path& assets, const std::string& sceneID)
@@ -562,11 +593,26 @@ HudLayoutDesc LoadHudLayout(const std::filesystem::path& file)
     return ParseHudLayout(std::string(std::istreambuf_iterator<char>(input), {}));
 }
 
-std::string HudLayoutJson(const HudLayoutDesc& hud)
+static Json EncodeHudLayout(const HudLayoutDesc& hud)
 {
     detail::ValidateHudLayout(hud);
-    Json data = {{"version", 1}, {"id", hud.id}, {"slots", WriteSlots(hud.slots)}};
-    return data.dump(2) + "\n";
+    return {{"version", 1}, {"id", hud.id}, {"slots", WriteSlots(hud.slots)}};
+}
+
+std::string HudLayoutJson(const HudLayoutDesc& hud)
+{
+    return EncodeHudLayout(hud).dump(2) + "\n";
+}
+
+void SaveHudLayout(const std::filesystem::path& file, const HudLayoutDesc& hud, const std::string& original)
+{
+    const auto data = EncodeHudLayout(hud);
+    const bool saved = original.empty() ? JsonHelper::CreateNewFile(file, data)
+        : detail::ReplaceJsonIfUnchanged(file, original, data, detail::SourceComparison::Text);
+    if (!saved)
+    {
+        throw std::runtime_error("Cannot save HUD. Check for external changes and reload.");
+    }
 }
 
 void HudBindings::Bind(std::string id, HudSlotType type, UIRect fallback, Apply apply, Visible visible, Show show)

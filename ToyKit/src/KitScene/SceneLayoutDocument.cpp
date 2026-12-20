@@ -1,10 +1,10 @@
+#include "../JsonDocument.h"
 #include "SceneLayoutValidation.h"
 #include "SceneLayoutJson.h"
 #include "../JsonKeys.h"
 #include "Utils/Log.h"
 #include "KitStudio/StudioPaths.h"
 #include "KitScene/SceneLayoutDocument.h"
-#include "Utils/JsonHelper.h"
 
 #include <algorithm>
 #include <fstream>
@@ -606,19 +606,7 @@ bool SaveSceneLayout(const SceneLayoutDocument& document, const SceneLayoutDesc&
         return JsonHelper::CreateNewFile(document.path, root);
     }
 
-    std::ifstream input(document.path);
-    if (!input)
-    {
-        return false;
-    }
-    auto current = Json::parse(input, nullptr, false);
-    input.close();
-    if (current.is_discarded() || current.dump() != document.sourceJson)
-    {
-        return false;
-    }
-
-    return JsonHelper::ReplaceWithBackup(document.path, root);
+    return detail::ReplaceJsonIfUnchanged(document.path, document.sourceJson, root);
 }
 
 std::optional<std::vector<SpawnerDesc>> LoadSpawners(const std::string& path)

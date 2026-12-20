@@ -1,6 +1,5 @@
 #include "HudEditor.h"
 #include "KitStudio/StudioPaths.h"
-#include "Utils/JsonHelper.h"
 #include <algorithm>
 #include <fstream>
 #include <stdexcept>
@@ -9,7 +8,6 @@ namespace toy::kit::gear {
 
 namespace {
 namespace fs = std::filesystem;
-using Json = nlohmann::json;
 std::string Read(const fs::path& file)
 {
     std::ifstream stream(file, std::ios::binary);
@@ -58,31 +56,7 @@ void HudEditor::Assign(const std::string& hudID)
     {
         throw std::runtime_error("Save or reload HUD before assigning.");
     }
-    if (!StudioPaths::ValidId(hudID))
-    {
-        throw std::runtime_error("Invalid HUD ID");
-    }
-    auto current = LoadHudAssignment(assetRoot, scene);
-    if (current.source != assignment.source)
-    {
-        throw std::runtime_error("Scene HUD changed on disk. Reload before assigning.");
-    }
-    const auto target = StudioPaths(assetRoot).Resolve(StudioPaths::HUD(hudID));
-    if (hudID != scene || fs::exists(target))
-    {
-        LoadHudLayout(target);
-    }
-    if (current.hudID != hudID)
-    {
-        auto data = current.source.empty() ? Json{{"version", 1}} : Json::parse(current.source);
-        data["hudID"] = hudID;
-        const bool saved = current.source.empty() ? JsonHelper::CreateNewFile(current.path, data)
-                                                  : JsonHelper::ReplaceWithBackup(current.path, data);
-        if (!saved)
-        {
-            throw std::runtime_error("Cannot save scene HUD assignment");
-        }
-    }
+    SaveHudAssignment(assetRoot, scene, assignment, hudID);
     Reload();
 }
 
@@ -142,25 +116,7 @@ void HudEditor::Save()
     {
         throw std::runtime_error("Scene HUD changed on disk. Reload before saving.");
     }
-    auto data = Json::parse(HudLayoutJson(hud));
-    if (original.empty())
-    {
-        if (!JsonHelper::CreateNewFile(file, data))
-        {
-            throw std::runtime_error("Cannot create HUD file");
-        }
-    }
-    else
-    {
-        if (Read(file) != original)
-        {
-            throw std::runtime_error("HUD changed on disk. Reload before saving.");
-        }
-        if (!JsonHelper::ReplaceWithBackup(file, data))
-        {
-            throw std::runtime_error("HUD backup or save failed");
-        }
-    }
+    SaveHudLayout(file, hud, original);
     original = Read(file);
     dirty = failed = false;
     status = "HUD saved.";

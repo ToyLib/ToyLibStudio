@@ -3,7 +3,6 @@
 #include "KitStudio/StudioPaths.h"
 #include "KitCharacter/CharacterFile.h"
 #include "Utils/JsonHelper.h"
-#include <cstdio>
 #include <algorithm>
 #include <cmath>
 #include <limits>
@@ -447,7 +446,6 @@ void SaveCharacter(const std::filesystem::path& directory, const CharacterDesc& 
 {
     const auto data = Encode(c);
     Decode(data);
-    std::filesystem::create_directories(directory);
     const auto file = directory / (c.id + ".json");
     if (std::filesystem::exists(file))
     {
@@ -457,21 +455,9 @@ void SaveCharacter(const std::filesystem::path& directory, const CharacterDesc& 
         }
         return;
     }
-    const auto text = data.dump(2) + "\n";
-#ifdef _WIN32
-    auto* out = _wfopen(file.c_str(), L"wbx");
-#else
-    auto* out = std::fopen(file.c_str(), "wbx");
-#endif
-    if (!out)
+    if (!JsonHelper::CreateNewFile(file, data))
     {
         throw std::runtime_error("Cannot create character file.");
-    }
-    const bool written = std::fwrite(text.data(), 1, text.size(), out) == text.size();
-    if (std::fclose(out) != 0 || !written)
-    {
-        std::filesystem::remove(file);
-        throw std::runtime_error("Failed to write character file.");
     }
 }
 } // namespace toy::kit::character
