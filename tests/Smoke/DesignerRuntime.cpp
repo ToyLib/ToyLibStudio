@@ -1,3 +1,4 @@
+#include "DesignerFixture.h"
 #include "ActionLifecycle.h"
 #include "ToyLib.h"
 #include "ToyKit.h"
@@ -7,28 +8,47 @@
 #include <chrono>
 #include <fstream>
 
+namespace
+{
+struct PreviewProject
+{
+    std::filesystem::path dir = std::filesystem::temp_directory_path() /
+        ("ToyPreview-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+
+    PreviewProject()
+    {
+        namespace fs = std::filesystem;
+        CHECK(fs::create_directory(dir));
+        fs::create_directories(dir / "ToyKit/Assets");
+        fs::copy("ToyKit/Assets/Behaviors", dir / "ToyKit/Assets/Behaviors", fs::copy_options::recursive);
+        CreateDesignerFixture(dir / "Game/StarRelay");
+    }
+
+    ~PreviewProject()
+    {
+        std::error_code ec;
+        std::filesystem::remove_all(dir, ec);
+    }
+};
+}
+
 // Designer で指定できる設定を実際のシーンに適用し、実行時の状態に反映されることを確認する。
 void CheckDesignerRuntime(toy::Application& app)
 {
     using namespace character_designer;
     namespace fs = std::filesystem;
-    auto dir = fs::temp_directory_path() / ("ToyPreview-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
-    CHECK(fs::create_directory(dir));
-    struct Cleanup { fs::path path; ~Cleanup() { std::error_code ec; fs::remove_all(path, ec); } } cleanup{dir};
-    fs::create_directories(dir / "Game");
-    fs::create_directories(dir / "ToyKit/Assets");
-    fs::copy("ToyKit/Assets/Behaviors", dir / "ToyKit/Assets/Behaviors", fs::copy_options::recursive);
-    fs::copy("Game/StarRelay", dir / "Game/StarRelay", fs::copy_options::recursive);
+    PreviewProject fixture;
+    const auto& dir = fixture.dir;
     Project game{dir / "Game/StarRelay"};
     BehaviorIndex index;
     index.Refresh(game);
     CHECK(index.issues.empty());
-    auto master = index.characters.at("Master");
-    action_tests::Check(app, master);
+    auto guide = index.characters.at("Guide");
+    action_tests::Check(app, guide);
     {
         // Exercise the native-only path with no scripts, manifests or preset directory.
         const int before = toy::kit::LuaEngine::LiveStates();
-        auto data = master;
+        auto data = guide;
         auto offline = dir / "NativeOnly";
         fs::create_directories(offline / "Studio/Generated");
         std::ofstream(offline / "Studio/Generated/CharacterAPI.json") <<
@@ -76,7 +96,7 @@ void CheckDesignerRuntime(toy::Application& app)
             end
             return M
         )", nullptr);
-        auto data = master;
+        auto data = guide;
         action_tests::Counters counts;
         auto registry = rt::CharacterRegistry::ForProject(game.game, data);
         registry.RegisterAction(action_tests::Spell(counts));
@@ -120,9 +140,9 @@ void CheckDesignerRuntime(toy::Application& app)
     {
         action_tests::CheckCombo(app, toby, game.game, language);
     }
-    const auto d = index.definitions.at("Receptionist");
+    const auto d = index.definitions.at("TestGreeting");
     {
-        RuntimePreview lab(app, game, master, d, toby, Vector3(8,0,0), {}, true);
+        RuntimePreview lab(app, game, guide, d, toby, Vector3(8,0,0), {}, true);
         lab.SetPaused(true);
         lab.QueueSample("Preview.Cast");
         lab.QueueSample("Preview.Stride");
@@ -145,8 +165,8 @@ void CheckDesignerRuntime(toy::Application& app)
         CHECK(lab.Actions().Active().empty() && lab.Actions().History().size() == 3);
     }
     {
-        auto npc = master;
-        npc.stateGraph = "ReceptionistPatrol";
+        auto npc = guide;
+        npc.stateGraph = "TestPatrol";
         const auto& patrol = index.definitions.at(npc.stateGraph);
         index.Validate(game, npc, patrol);
         RuntimePreview view(app, game, npc, patrol, toby, Vector3(10,0,0));
@@ -181,7 +201,7 @@ void CheckDesignerRuntime(toy::Application& app)
         CHECK(machine.Current() == "Greeting");
     }
     {
-        RuntimePreview debug(app, game, master, d, toby, Vector3(2,0,0));
+        RuntimePreview debug(app, game, guide, d, toby, Vector3(2,0,0));
         debug.SetAgent(false);
         debug.Update(.01f);
         CHECK(debug.Machine().Current() == "Waiting");
@@ -202,7 +222,7 @@ void CheckDesignerRuntime(toy::Application& app)
     const std::string file = "Welcome.lua";
     {
         // Recreate the sample with the same creation/save operations as the editor.
-        auto npc = master;
+        auto npc = guide;
         const auto root = game.game;
         BehaviorDraft route;
         BehaviorDraft::Spec spec;
@@ -234,7 +254,7 @@ void CheckDesignerRuntime(toy::Application& app)
     {
         auto graph = d;
         graph.states.back().implementation = language;
-        RuntimePreview preview(app, game, master, graph, toby, Vector3(2,0,0));
+        RuntimePreview preview(app, game, guide, graph, toby, Vector3(2,0,0));
         preview.Update(.016f);
         CHECK(preview.Machine().Current() == "Greeting");
         CHECK(preview.Body().GetForward().x > .99f);
@@ -269,12 +289,12 @@ void CheckDesignerRuntime(toy::Application& app)
             return M
         )", nullptr);
         int calls = 0;
-        auto registry = rt::CharacterRegistry::ForProject(game.game, master);
+        auto registry = rt::CharacterRegistry::ForProject(game.game, guide);
         toy::kit::LuaLog console;
         registry.console = &console;
         registry.RegisterAction({"Test.Probe", "probe", [&](auto&, const auto&) { ++calls; return true; }});
         registry.behaviors["Test.State"] = {{"Test.Probe"}, {}, probe};
-        auto data = master;
+        auto data = guide;
         rt::StateGraph graph{data.stateGraph, "Test", {{"Test", "Test.State", {}, {}, "Lua"}}, {}};
         rt::CharacterRuntime a(&app, data, {}, nullptr, registry, &graph);
         rt::CharacterRuntime b(&app, data, {}, nullptr, registry, &graph);
@@ -289,7 +309,7 @@ void CheckDesignerRuntime(toy::Application& app)
         CHECK(b.GetBehavior()->Diagnostic().empty());
     }
     {
-        RuntimePreview preview(app, game, master, d, toby, Vector3(8,0,0));
+        RuntimePreview preview(app, game, guide, d, toby, Vector3(8,0,0));
         preview.SetPaused(true);
         preview.MoveTarget(Vector3(2,0,0));
         preview.Update(.1f);
@@ -339,17 +359,17 @@ void CheckDesignerRuntime(toy::Application& app)
         auto preset = d;
         preset.states.front().implementation = "Lua";
         preset.states.front().behavior = "ToyKit.Preset.Idle";
-        index.Validate(game, master, preset);
+        index.Validate(game, guide, preset);
         {
             BehaviorDraft edits;
-            auto registry = rt::CharacterRegistry::ForProject(game.game, master);
+            auto registry = rt::CharacterRegistry::ForProject(game.game, guide);
             auto graph = preset;
             auto& row = graph.states.front();
             row.behavior = edits.Copy(game, "ProbeIdle", registry, row.behavior);
             CHECK(!edits.scripts.at(row.behavior).preset);
             edits.scripts.at(row.behavior).draftSource =
                 "return {onTick=function(self,ctx) ctx:request('ToyKit.Idle') end}";
-            RuntimePreview trial(app, game, master, graph, toby, Vector3(9,0,0), {}, false, &edits);
+            RuntimePreview trial(app, game, guide, graph, toby, Vector3(9,0,0), {}, false, &edits);
             trial.Update(.1f);
             CHECK(trial.lastAction.find("ToyKit.Idle") != std::string::npos);
             CHECK(!fs::exists(game.game / "Studio/Scripts/Behaviors/ProbeIdle.lua"));
@@ -366,8 +386,8 @@ void CheckDesignerRuntime(toy::Application& app)
             ImGui::NewFrame();
             ImGui::SetNextWindowSize({800,1000});
             ImGui::Begin("Behavior Designer");
-            designer.Draw(game, index, master, &visible,
-                [&](const auto& c, const auto& draft) { requested = c.id == "Master" && draft.id == d.id; });
+            designer.Draw(game, index, guide, &visible,
+                [&](const auto& c, const auto& draft) { requested = c.id == "Guide" && draft.id == d.id; });
             if (frame == 0)
             {
                 ImGui::ActivateItemByID(ImGui::GetID("Play"));
@@ -404,8 +424,8 @@ void CheckDesignerRuntime(toy::Application& app)
             ImGui::NewFrame();
             ImGui::SetNextWindowSize({1050,720});
             ImGui::Begin("Tool");
-            designer.Draw(game, index, master, frame < 3 ? &visible : nullptr, [&](const auto& actor, const auto& draft) {
-                CHECK(actor.id == master.id && actor.stateGraph == draft.id);
+            designer.Draw(game, index, guide, frame < 3 ? &visible : nullptr, [&](const auto& actor, const auto& draft) {
+                CHECK(actor.id == guide.id && actor.stateGraph == draft.id);
                 requested = designer.Edits().scripts.contains(draft.states.front().behavior);
             });
             if (frame == 0)
@@ -429,7 +449,7 @@ void CheckDesignerRuntime(toy::Application& app)
         }
         CHECK(requested && designer.Dirty());
         {
-            RuntimePreview lab(app, game, master, d, toby, Vector3(8,0,0), {}, true);
+            RuntimePreview lab(app, game, guide, d, toby, Vector3(8,0,0), {}, true);
             for (int frame = 0; frame < 5; ++frame)
             {
                 ImGui::NewFrame();
@@ -456,23 +476,24 @@ void CheckDesignerRuntime(toy::Application& app)
     }
     // Restart from disk, then run the exact same definition through gameplay.
     index.Refresh(game);
-    auto registry = rt::CharacterRegistry::ForProject(game.game, master);
-    toy::kit::Character target(&app, toy::kit::character::MakeNPCDesc(master));
+    auto registry = rt::CharacterRegistry::ForProject(game.game, guide);
+    toy::kit::Character target(&app, toy::kit::character::MakeNPCDesc(guide));
     target.SetPosition(Vector3(2,0,0));
-    rt::CharacterRuntime actor(&app, master, {}, &target, registry, &index.definitions.at("Receptionist"));
+    rt::CharacterRuntime actor(&app, guide, {}, &target, registry, &index.definitions.at("TestGreeting"));
     actor.Update(.2f);
     CHECK(actor.GetBody().GetForward().x > .99f);
     target.SetPosition(Vector3(-2,0,0));
     actor.Update(.016f);
     CHECK(actor.GetBody().GetForward().x > .99f);
-    CHECK(!rt::CharacterRegistry::ForProject(dir / "Other", master).behaviors.contains("StarRelay.Welcome"));
+    CHECK(!rt::CharacterRegistry::ForProject(dir / "Other", guide).behaviors.contains("StarRelay.Welcome"));
 }
 
 void CompareCourier(toy::Application& app, const toy::InputState& input)
 {
     using namespace character_designer;
     CHECK(input.Pressed(toy::Button::A) && input.Pressed(toy::Button::Y));
-    Project game{"Game/StarRelay"};
+    PreviewProject fixture;
+    Project game{fixture.dir / "Game/StarRelay"};
     BehaviorIndex index;
     index.Refresh(game);
     auto& graph = index.definitions.at("Courier");
@@ -480,7 +501,7 @@ void CompareCourier(toy::Application& app, const toy::InputState& input)
     for (auto language : {"C++", "Lua"})
     {
         graph.states.front().implementation = language;
-        RuntimePreview view(app, game, toby, graph, index.characters.at("Master"), Vector3(5,0,0));
+        RuntimePreview view(app, game, toby, graph, index.characters.at("Guide"), Vector3(5,0,0));
         view.ProcessInput(input);
         CHECK(!view.Body().IsGrounded() && view.Body().GetVerticalVelocity() == 0);
         CHECK(view.lastAction.find("StarRelay.Magnet  /  Rejected") != std::string::npos);

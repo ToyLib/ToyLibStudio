@@ -1,3 +1,4 @@
+#include "DesignerFixture.h"
 #include "TestSupport.h"
 #include "KitCharacter/StateMachinePresets.h"
 #include "CharacterDesigner/Project.h"
@@ -133,11 +134,11 @@ ctx:request("ToyKit." .. suffix)
     auto dir = fs::temp_directory_path() / ("ToyBehavior-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
     CHECK(fs::create_directory(dir));
     struct Cleanup { fs::path path; ~Cleanup() { std::error_code ec; fs::remove_all(path, ec); } } cleanup{dir};
-    fs::copy("Game/StarRelay", dir / "StarRelay", fs::copy_options::recursive);
+    CreateDesignerFixture(dir / "StarRelay");
     const Project project{dir / "StarRelay"};
     BehaviorIndex index;
     index.Refresh(project);
-    CHECK(index.issues.empty() && index.users.at("Receptionist").size() == 1);
+    CHECK(index.issues.empty() && index.users.at("TestGreeting").size() == 1);
     // Freeze state ordering, implementations, parameters and transition priority before the UI migration.
     for (const auto* game : {&oni, &index})
     {
@@ -223,18 +224,18 @@ ctx:request("ToyKit." .. suffix)
     const auto& rules = oni.definitions.at(ninja.stateGraph).transitions;
     CHECK(rules.size() == 4 && rules.front().operation == rt::Operation::Reset);
     CHECK(rules[1].condition == "ToyKit.Attacked" && rules[2].condition == "ToyKit.TargetSeen");
-    auto master = index.characters.at("Master");
-    auto d = index.definitions.at("Receptionist");
+    auto guide = index.characters.at("Guide");
+    auto d = index.definitions.at("TestGreeting");
     BehaviorDraft probeDraft;
     const auto probeId = probeDraft.Add(project, "Probe", {}, LuaTemplate());
-    const auto linked = rt::CharacterRegistry::ForProject(project.game, master);
+    const auto linked = rt::CharacterRegistry::ForProject(project.game, guide);
     CHECK(linked.catalogStatus.empty());
     {
         auto cache = std::make_shared<rt::CharacterDefinitions>();
         auto create = [&](const auto& data) {
             return rt::CharacterRegistry::ForProject(project.game, data, cache);
         };
-        auto first = create(master);
+        auto first = create(guide);
         first.services["Patrol"] = [](auto&, const auto&) { return true; };
         first.behaviors.at("StarRelay.Patrol").defaults.at("delay") = 99;
         auto second = create(index.characters.at("Toby"));
@@ -247,7 +248,7 @@ ctx:request("ToyKit." .. suffix)
         CHECK(!other.behaviors.contains("StarRelay.Patrol"));
         CHECK(other.behaviors.contains("OniTaiji.Ninja_Battle"));
 
-        const auto file = project.game / "Studio/StateGraphs/Receptionist.json";
+        const auto file = project.game / "Studio/StateGraphs/TestGreeting.json";
         const auto manifest = project.game / "Studio/Scripts/Behaviors/Patrol.json";
         const auto api = project.game / "Studio/Generated/CharacterAPI.json";
         CHECK(cache->Graph(file).initial == "Waiting");
@@ -256,10 +257,10 @@ ctx:request("ToyKit." .. suffix)
             fs::rename(path, path.string() + ".saved");
         }
         CHECK(cache->Graph(file).initial == "Waiting");
-        CHECK(create(master).behaviors.contains("StarRelay.Patrol"));
-        CHECK(!rt::CharacterRegistry::ForProject(project.game, master).behaviors.contains("StarRelay.Patrol"));
+        CHECK(create(guide).behaviors.contains("StarRelay.Patrol"));
+        CHECK(!rt::CharacterRegistry::ForProject(project.game, guide).behaviors.contains("StarRelay.Patrol"));
         cache->Clear();
-        CHECK(!create(master).behaviors.contains("StarRelay.Patrol"));
+        CHECK(!create(guide).behaviors.contains("StarRelay.Patrol"));
         bool failed = false;
         try
         {
@@ -279,7 +280,7 @@ ctx:request("ToyKit." .. suffix)
         failed = false;
         try
         {
-            create(master);
+            create(guide);
         }
         catch (const std::exception&)
         {
@@ -291,14 +292,14 @@ ctx:request("ToyKit." .. suffix)
             fs::remove(path);
             fs::rename(path.string() + ".saved", path);
         }
-        CHECK(create(master).behaviors.contains("StarRelay.Patrol"));
+        CHECK(create(guide).behaviors.contains("StarRelay.Patrol"));
         CHECK(cache->Graph(file).initial == "Waiting");
     }
     CHECK(!linked.CollectActionUsers(d).contains("ToyKit.WalkToOffset"));
-    auto patrolMaster = master;
-    patrolMaster.stateGraph = "ReceptionistPatrol";
-    const auto& route = index.definitions.at(patrolMaster.stateGraph);
-    linked.Validate(patrolMaster, route);
+    auto patrolGuide = guide;
+    patrolGuide.stateGraph = "TestPatrol";
+    const auto& route = index.definitions.at(patrolGuide.stateGraph);
+    linked.Validate(patrolGuide, route);
     CHECK(linked.CollectActionUsers(route).at("ToyKit.WalkToOffset") == std::vector<std::string>{"Patrol"});
     const auto player = rt::CharacterRegistry::ForProject(project.game, index.characters.at("Toby"));
     for (std::string code : {"ctx:request(\"Toy", "ctx:request('Toy')", "ctx:request(\"Toy\", input)"})
@@ -317,16 +318,16 @@ ctx:request("ToyKit." .. suffix)
     auto staged = linked;
     probeDraft.Apply(staged);
     CHECK(staged.behaviors.at(probeId).requiredActions.empty());
-    auto lua = staged.Create({"Test", probeId, {}, {}, "Lua"}, master.id);
+    auto lua = staged.Create({"Test", probeId, {}, {}, "Lua"}, guide.id);
     CHECK(lua->PrepareEnter().empty());
     auto offline = dir / "Offline";
     fs::create_directories(offline / "Studio/Generated");
     const auto api = offline / "Studio/Generated/CharacterAPI.json";
     std::ofstream(api) << rt::CharacterRegistry::Catalog("StarRelay").Metadata("Offline");
-    const auto runtimeOnly = rt::CharacterRegistry::ForRuntime(offline, master);
+    const auto runtimeOnly = rt::CharacterRegistry::ForRuntime(offline, guide);
     CHECK(!runtimeOnly.offline && runtimeOnly.catalogStatus.empty());
     CHECK(!runtimeOnly.actions.contains("StarRelay.Magnet"));
-    auto catalog = rt::CharacterRegistry::ForProject(offline, master);
+    auto catalog = rt::CharacterRegistry::ForProject(offline, guide);
     CHECK(catalog.offline && !catalog.actions.at("StarRelay.Magnet").handler);
     CHECK(catalog.behaviors.contains("StarRelay.Welcome"));
     auto probe = d;
@@ -339,47 +340,47 @@ ctx:request("ToyKit." .. suffix)
     catalog.behaviors.at(probe.states.front().behavior).requiredActions.push_back("StarRelay.Magnet");
     CHECK(catalog.UnlinkedDependency(probe).find("Action StarRelay.Magnet") != std::string::npos);
     std::ofstream(api) << rt::CharacterRegistry::Catalog("StarRelay").Metadata("Other");
-    auto foreign = rt::CharacterRegistry::ForProject(offline, master);
+    auto foreign = rt::CharacterRegistry::ForProject(offline, guide);
     CHECK(!foreign.actions.contains("StarRelay.Magnet") && !foreign.catalogStatus.empty());
     std::ofstream(api) << "{";
-    CHECK(rt::CharacterRegistry::ForRuntime(offline, master).catalogStatus.empty());
-    CHECK(!rt::CharacterRegistry::ForProject(offline, master).catalogStatus.empty());
+    CHECK(rt::CharacterRegistry::ForRuntime(offline, guide).catalogStatus.empty());
+    CHECK(!rt::CharacterRegistry::ForProject(offline, guide).catalogStatus.empty());
     fs::create_directories(offline / "Studio/Scripts/Behaviors");
     const auto pairs = offline / "Studio/Scripts/Behaviors";
     std::ofstream(pairs / "Fake.json") << R"({"version":1,"id":"StarRelay.Test","requiredActions":[]})";
     try
     {
-        rt::CharacterRegistry::ForProject(offline, master);
+        rt::CharacterRegistry::ForProject(offline, guide);
         CHECK(false);
     }
     catch (const std::invalid_argument&)
     {
     }
     std::ofstream(pairs / "Fake.lua") << "return {}";
-    CHECK(rt::CharacterRegistry::ForProject(offline, master).behaviors.at("StarRelay.Test").script == "Fake.lua");
+    CHECK(rt::CharacterRegistry::ForProject(offline, guide).behaviors.at("StarRelay.Test").script == "Fake.lua");
     CHECK(toy::kit::character::BehaviorScriptPath(offline, "../Fake.lua").empty());
     std::ofstream(pairs / "Fake.json")
         << R"({"version":1,"id":"ToyKit.Preset.Fake","requiredActions":[]})";
     try
     {
-        rt::CharacterRegistry::ForProject(offline, master);
+        rt::CharacterRegistry::ForProject(offline, guide);
         CHECK(false);
     }
     catch (const std::invalid_argument&)
     {
     }
     {
-        auto copy = master;
-        copy.id = "PrivateMaster";
+        auto copy = guide;
+        copy.id = "PrivateGuide";
         BehaviorDraft edits;
         auto graph = d;
         auto& row = graph.states.front();
         row.implementation = "Lua";
-        row.behavior = edits.Copy(project, "PrivateMaster_Waiting", kit, "ToyKit.Preset.Idle");
+        row.behavior = edits.Copy(project, "PrivateGuide_Waiting", kit, "ToyKit.Preset.Idle");
         const auto source = ReadScript(project.game, "Welcome.lua");
         const auto modified = source + "\n-- only on the copy";
         edits.Edit("StarRelay.Welcome", linked.behaviors.at("StarRelay.Welcome"), source, modified);
-        const auto path = project.game / "Studio/Scripts/Behaviors/PrivateMaster_Waiting.lua";
+        const auto path = project.game / "Studio/Scripts/Behaviors/PrivateGuide_Waiting.lua";
         CHECK(!fs::exists(path));
         // A failure publishing the character must undo both Lua pairs and the new graph.
         try
@@ -390,15 +391,15 @@ ctx:request("ToyKit." .. suffix)
         catch (const std::exception&)
         {
         }
-        CHECK(!fs::exists(path) && !fs::exists(project.game / "Studio/StateGraphs/PrivateMaster.json"));
-        CHECK(!fs::exists(project.game / "Studio/Scripts/Behaviors/PrivateMaster_Greeting.json"));
+        CHECK(!fs::exists(path) && !fs::exists(project.game / "Studio/StateGraphs/PrivateGuide.json"));
+        CHECK(!fs::exists(project.game / "Studio/Scripts/Behaviors/PrivateGuide_Greeting.json"));
         CHECK(copy.stateGraph == d.id);
         edits.Save(project, copy, graph, rt::DefinitionJson(d), {}, project.Characters());
         index.Refresh(project);
         CHECK(index.issues.empty() && index.characters.at(copy.id).stateGraph == copy.id);
         const auto privateGraph = index.definitions.at(copy.id);
-        CHECK(privateGraph.states[1].behavior == "StarRelay.PrivateMaster_Greeting");
-        CHECK(ReadScript(project.game, "PrivateMaster_Greeting.lua") == modified);
+        CHECK(privateGraph.states[1].behavior == "StarRelay.PrivateGuide_Greeting");
+        CHECK(ReadScript(project.game, "PrivateGuide_Greeting.lua") == modified);
         CHECK(ReadScript(project.game, "Welcome.lua") == source);
         CHECK(rt::DefinitionJson(index.definitions.at(d.id)) == rt::DefinitionJson(d));
         const auto local = rt::CharacterRegistry::ForProject(project.game, copy);
@@ -438,7 +439,7 @@ ctx:request("ToyKit." .. suffix)
         catch (const std::invalid_argument&)
         {
         }
-        const auto blocker = project.game / "Studio/StateGraphs/PrivateMaster.json.tmp";
+        const auto blocker = project.game / "Studio/StateGraphs/PrivateGuide.json.tmp";
         std::ofstream(blocker) << "busy";
         try
         {
@@ -692,13 +693,13 @@ ctx:request("ToyKit." .. suffix)
         }
     }
     auto original = rt::DefinitionJson(d);
-    master.id = "SecondMaster";
-    SaveCharacter(project.Characters(), master, false);
+    guide.id = "SecondGuide";
+    SaveCharacter(project.Characters(), guide, false);
     index.Refresh(project);
     CHECK(index.users.at(d.id).size() == 2);
     d.id = "Copy";
     index.Save(project, d, false);
-    CHECK(rt::DefinitionJson(index.definitions.at("Receptionist")) == original);
+    CHECK(rt::DefinitionJson(index.definitions.at("TestGreeting")) == original);
     CHECK(index.definitions.contains("Copy"));
     d.states[1].parameters["watchScale"] = 2;
     d.transitions[0].condition = "Event:LowHP";
@@ -707,7 +708,7 @@ ctx:request("ToyKit." .. suffix)
     d.transitions[1].to.clear();
     index.Save(project, d, true);
     CHECK(rt::DefinitionJson(index.definitions.at("Copy")) == rt::DefinitionJson(d));
-    CHECK(rt::DefinitionJson(index.definitions.at("Receptionist")) == original);
+    CHECK(rt::DefinitionJson(index.definitions.at("TestGreeting")) == original);
     bool rejected = false;
     try
     {
@@ -718,19 +719,19 @@ ctx:request("ToyKit." .. suffix)
         rejected = true;
     }
     CHECK(rejected);
-    master.stateGraph = d.id;
-    index.Validate(project, master, d);
+    guide.stateGraph = d.id;
+    index.Validate(project, guide, d);
     auto badEvent = d;
     badEvent.transitions.front().condition = "Event:bad name";
     try
     {
-        index.Validate(project, master, badEvent);
+        index.Validate(project, guide, badEvent);
         CHECK(false);
     }
     catch (const std::exception&)
     {
     }
-    fs::remove(project.game / "Studio/StateGraphs/Receptionist.json");
+    fs::remove(project.game / "Studio/StateGraphs/TestGreeting.json");
     index.Refresh(project);
     CHECK(index.issues.size() == 2);
     index.Refresh(Project{dir / "Other"});

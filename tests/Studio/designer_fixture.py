@@ -1,0 +1,17 @@
+"""Assemble editable Designer documents with the current module catalog and Lua code."""
+from pathlib import Path
+import shutil
+
+
+def create_designer_fixture(root):
+    repo = Path(__file__).resolve().parents[2]
+    kit = Path("ToyKit/Assets/Behaviors")
+    shutil.copytree(repo / kit, root / kit)
+    studio = Path("Game/StarRelay/Studio")
+    shutil.copytree(repo / "tests/fixtures/Designer", root / studio)
+    catalog = studio / "Generated/CharacterAPI.json"
+    (root / catalog).parent.mkdir()
+    shutil.copyfile(repo / catalog, root / catalog)
+    for name in ("Welcome.lua", "Patrol.lua", "Courier.lua"):
+        script = studio / "Scripts/Behaviors" / name
+        shutil.copyfile(repo / script, root / script)

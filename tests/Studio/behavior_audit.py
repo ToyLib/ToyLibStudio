@@ -6,6 +6,8 @@ import subprocess
 import sys
 import tempfile
 
+from designer_fixture import create_designer_fixture
+
 
 def check(root, scanner, expected):
     def snapshot():
@@ -27,10 +29,7 @@ def exercise(root, scanner):
     tool = Path("tools/Scripts/behavior_inventory.py")
     (root / tool.parent).mkdir(parents=True)
     shutil.copyfile(repo / tool, root / tool)
-    for folder in ("ToyKit/Assets/Behaviors",
-                   "Game/StarRelay/Studio/Characters", "Game/StarRelay/Studio/StateGraphs",
-                   "Game/StarRelay/Studio/Scripts/Behaviors", "Game/StarRelay/Studio/Generated"):
-        shutil.copytree(repo / folder, root / folder)
+    create_designer_fixture(root)
 
     welcome = root / "Game/StarRelay/Studio/Scripts/Behaviors/Welcome.lua"
     original = welcome.read_text()
@@ -38,15 +37,15 @@ def exercise(root, scanner):
     welcome.write_text('error("must not execute")\n-- ctx:request("Ignored")\n' + original.replace(
         'ctx:request("ToyKit.FaceTarget")', 'ctx:request("Missing")\n        ctx:request("ToyKit.Move", input)'))
     issues = check(root, scanner, 1)
-    greeting = [d for d in issues if d["graph"] == "Receptionist" and d["state"] == "Greeting"]
+    greeting = [d for d in issues if d["graph"] == "TestGreeting" and d["state"] == "Greeting"]
     assert {(d["code"], d["action"]) for d in greeting} == {
         ("unused-declaration", "ToyKit.FaceTarget"), ("undeclared-action", "Missing"),
         ("unknown-action", "Missing"), ("undeclared-action", "ToyKit.Move"),
         ("player-only", "ToyKit.Move")}
     assert all(d["script"] == welcome.relative_to(root).as_posix() for d in greeting)
-    assert any(d.get("character") == "Master" and d["role"] == "NPC" for d in greeting)
-    assert any(d["graph"] == "ReceptionistPatrol" for d in issues)
-    assert not any(d["graph"] == "ReceptionistPatrol" and d["code"] == "player-only" for d in issues)
+    assert any(d.get("character") == "Guide" and d["role"] == "NPC" for d in greeting)
+    assert any(d["graph"] == "TestPatrol" for d in issues)
+    assert not any(d["graph"] == "TestPatrol" and d["code"] == "player-only" for d in issues)
 
     welcome.write_text(original)
     # Also audit presets and declarations outside all selected graphs.

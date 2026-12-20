@@ -370,9 +370,9 @@ void ProjectCharacterRoundTrip()
     using namespace toy::kit::character;
     namespace fs = std::filesystem;
     const auto games = fs::path(__FILE__).parent_path().parent_path().parent_path() / "Game";
-    for (const char* game : {"OniTaiji", "StarRelay"})
+    for (const auto& folder : {games / "OniTaiji/Studio/Characters", games.parent_path() / "tests/fixtures/Designer/Characters"})
     {
-        for (const auto& file : fs::directory_iterator(games / game / "Studio/Characters"))
+        for (const auto& file : fs::directory_iterator(folder))
         {
             if (file.path().extension() != ".json")
             {

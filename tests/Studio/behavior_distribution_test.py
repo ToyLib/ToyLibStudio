@@ -4,6 +4,8 @@ import shutil
 import sys
 import tempfile
 
+from designer_fixture import create_designer_fixture
+
 repo = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(repo / "tools/Scripts"))
 from behavior_distribution import manifest, verify
@@ -11,19 +13,22 @@ from behavior_distribution import manifest, verify
 
 def exercise(root, scanner):
     """ゲームごとの配布物を一時領域に再現し、依存ファイルの不足を検出できるか確認する。"""
+    fixture = root / "fixture"
+    create_designer_fixture(fixture)
     for game in ("StarRelay", "OniTaiji"):
-        report = manifest(repo, game, scanner)
+        source = fixture if game == "StarRelay" else repo
+        report = manifest(source, game, scanner)
         assert not report["diagnostics"], report["diagnostics"]
         package = root / game
         for name in report["files"]:
             (package / name).parent.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(repo / name, package / name)
+            shutil.copyfile(source / name, package / name)
         assert not verify(package, report["files"])
         catalog = Path(f"Game/{game}/Studio/Generated/CharacterAPI.json")
         assert not (package / catalog).parent.exists()
         # Recreate the authoring workspace for the following inventory checks.
         (package / catalog).parent.mkdir()
-        shutil.copyfile(repo / catalog, package / catalog)
+        shutil.copyfile(source / catalog, package / catalog)
         assert manifest(package, game, scanner) == dict(report, excludedScripts=[])
         if game == "OniTaiji":
             graph = "Game/OniTaiji/Studio/StateGraphs/Toby.json"
@@ -44,10 +49,10 @@ def exercise(root, scanner):
                 assert "Invalid override state" in str(error)
 
     project = root / "StarRelay"
-    master = project / "Game/StarRelay/Studio/Characters/Master.json"
-    nested = master.parent / "Party/Master.json"
+    guide = project / "Game/StarRelay/Studio/Characters/Guide.json"
+    nested = guide.parent / "Party/Guide.json"
     nested.parent.mkdir()
-    master.rename(nested)
+    guide.rename(nested)
     scripts = project / "Game/StarRelay/Studio/Scripts/Behaviors"
     kit = project / "ToyKit/Assets/Behaviors"
     # The active Courier is native. The registered Lua alternative can still import modules.

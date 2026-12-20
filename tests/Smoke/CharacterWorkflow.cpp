@@ -1,3 +1,4 @@
+#include "DesignerFixture.h"
 #include "RelayDelivery.h"
 #include "TestSupport.h"
 #include "ToyKit.h"
@@ -44,7 +45,7 @@ void CheckSavedBehavior(toy::Application& app, const Project& project, bool writ
     const std::string name = "TrialPreset";
     if (write)
     {
-        auto data = Open(project, "Master");
+        auto data = Open(project, field ? "Master" : "Guide");
         data.id = name;
         auto registry = rt::CharacterRegistry::ForProject(project.game, data);
         BehaviorDraft edits;
@@ -431,12 +432,19 @@ struct Workflow : toy::Application
         }
         CHECK(LuaEngine::LiveStates() == luaBefore);
         CheckSavedBehavior(*this, oni, writing);
-        Switch(relay);
-        CheckSavedBehavior(*this, relay, writing);
+        const fs::path trialPath = "Designer/StarRelay";
+        if (writing)
         {
-            const auto other = Open(relay, "Toby");
-            CHECK(!rt::CharacterRegistry::ForProject(relay.game, other).behaviors.contains("OniTaiji.Toby.Field"));
+            CreateDesignerFixture(trialPath);
         }
+        const Project trial{trialPath};
+        Switch(trial);
+        CheckSavedBehavior(*this, trial, writing);
+        {
+            const auto other = Open(trial, "Toby");
+            CHECK(!rt::CharacterRegistry::ForProject(trial.game, other).behaviors.contains("OniTaiji.Toby.Field"));
+        }
+        Switch(relay);
         const auto deliveryStart = Clock::now();
         CheckDelivery(*this);
         const auto deliveryTime = Clock::now() - deliveryStart;
