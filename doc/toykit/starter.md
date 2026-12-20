@@ -25,12 +25,12 @@ cmake -DID=MyGame -P cmake/NewGame.cmake
 | Entry.h | 表示名 DisplayName と、ランチャーと GameApplication が共有する ProjectMount |
 | GameApp.cpp | シーン登録、開始シーン、ポーズメニュー |
 | Scenes/RunScene.h | 制限時間、クリア条件、カメラ、HUD への値の設定 |
-| Studio/Scenes/Run/Layout.json | 地形、範囲、Player と Master の配置。F10 の Layout で変更 |
-| Studio/Scenes/Run/Environment.json | 天候、時刻、照明 |
-| Studio/Scenes/Run/Audio.json | 開始時の BGM 設定 |
-| Studio/HUDs/Run.json | Goal の位置・フォント・色 |
-| Studio/StateGraphs | Toby と Master の状態定義 |
-| Studio/Characters | Toby、Master の定義。モデルとフォントは [ToyKit 標準アセット](standard-assets.md) を参照 |
+| KitGear/Scenes/Run/Layout.json | 地形、範囲、Player と Master の配置。F10 の Layout で変更 |
+| KitGear/Scenes/Run/Environment.json | 天候、時刻、照明 |
+| KitGear/Scenes/Run/Audio.json | 開始時の BGM 設定 |
+| KitGear/HUDs/Run.json | Goal の位置・フォント・色 |
+| KitGear/StateGraphs | Toby と Master の状態定義 |
+| KitGear/Characters | Toby、Master の定義。モデルとフォントは [ToyKit 標準アセット](standard-assets.md) を参照 |
 
 最初の変更例として Layout で師匠を移動して保存し、シーンを再読み込みします。判定は NPC に追従します。RunScene の TimedRound に渡す秒数を変えたときは再ビルドします。
 

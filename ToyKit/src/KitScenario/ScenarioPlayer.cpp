@@ -1,7 +1,7 @@
 #include "Utils/Log.h"
 #include "KitScenario/ScenarioPlayer.h"
 #include "UI/MessageBoxActor.h"
-#include "KitStudio/StudioPaths.h"
+#include "KitStudio/GearPaths.h"
 #include "json.hpp"
 #include <cmath>
 #include <fstream>
@@ -106,7 +106,7 @@ ScenarioDesc ParseScenario(const std::string& json)
         if (item.contains("environment"))
         {
             auto preset = Required(item.at("environment"), "id");
-            if (!StudioPaths::ValidId(preset))
+            if (!GearPaths::ValidId(preset))
             {
                 throw std::runtime_error("Invalid environment ID: " + preset);
             }
@@ -175,7 +175,7 @@ void ScenarioCatalog::Load(const std::filesystem::path& assets)
     namespace fs = std::filesystem;
     mEntries.clear();
     std::map<std::string, fs::path> sources;
-    for (const auto& file : fs::recursive_directory_iterator(StudioPaths(assets).Resolve(StudioPaths::Folder(StudioPaths::Scenarios))))
+    for (const auto& file : fs::recursive_directory_iterator(GearPaths(assets).Resolve(GearPaths::Folder(GearPaths::Scenarios))))
     {
         if (!file.is_regular_file() || file.path().extension() != ".json")
         {

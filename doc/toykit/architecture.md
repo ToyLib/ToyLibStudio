@@ -10,7 +10,7 @@ ToyKitでの「ゲームを作る」流れの全体像をまとめる。個々�
 
 `toy::kit::GameApplication` に Game 配下のプロジェクト名と任意のウィンドウタイトルを渡す。
 既定では `ProjectPaths::Mount` が Assets、ToyKit 標準素材、Shaders を登録する。エンジン初期化後に `ConfigureGame` を一度呼ぶ。
-Studio の JSON を使う作品は [Entry.h の ProjectMount](../setup/launcher.md#作品ごとの開発機能) を宣言し、`GameApplication("Example", "Example Game", ProjectMount)` と指定する。Gear の有無とマウントの指定は独立している。
+KitGear の JSON を使う作品は [Entry.h の ProjectMount](../setup/launcher.md#作品ごとの開発機能) を宣言し、`GameApplication("Example", "Example Game", ProjectMount)` と指定する。Gear の有無とマウントの指定は独立している。
 
 ```cpp
 #include "KitCore/GameApplication.h"
@@ -62,7 +62,7 @@ private:
 
 [SceneCharacters](../../ToyKit/src/KitScene/SceneCharacters.cpp) が所有する Agent は、プレイヤー、ゲーム側の `Update()`、NPC、仲間、敵の順で更新します。退出時は NPC・仲間・敵を先に破棄し、プレイヤーを破棄してから `UnloadScene()` を呼びます。ゲームが所有を続ける場合は `SetCharacterPlayer(player->GetBody())` で参照だけを渡します。
 
-Scene Editor で `RefreshCharacters()` を呼ぶと、Studio のキャラクター定義から自動登録した項目を読み直します。手動登録した生成関数と配置済みの個体は維持されます。
+Scene Editor で `RefreshCharacters()` を呼ぶと、KitGear のキャラクター定義から自動登録した項目を読み直します。手動登録した生成関数と配置済みの個体は維持されます。
 
 ## 3. 身体と行動の組み合わせ
 

@@ -2,14 +2,14 @@
 
 [Designer 一覧](README.md)
 
-ランチャーの **ToyLib Studio → Scenario Designer** を選びます。リポジトリ直下からは `./build/GameApp --game ScenarioDesigner` でも起動できます。
+ランチャーの **ToyKit Gear → Scenario Designer** を選びます。リポジトリ直下からは `./build/GameApp --game ScenarioDesigner` でも起動できます。
 
 ## 新規イベントを作る
 
 1. **GAME** で保存先のゲームを選び、**New Event** を押します。
 2. `VillageTalk` などのイベント ID を入力して **Create** を押します。先頭は半角英字で、以降は半角英数字と連続しないアンダースコアを使えます。
 3. 開始ノード `start` の **TEXT** に最初のセリフを入力します。ここまでは下書きなので、ファイルは作成されません。
-4. **Save** を押すと `Game/<ゲーム名>/Studio/Scenarios/<イベントID>.json` が作成されます。同名ファイルやサブフォルダ内も含めた有効なイベント ID の重複がある場合は保存しません。ゲーム側で使うときはトリガーの `eventID` に同じ ID を指定してください。
+4. **Save** を押すと `Game/<ゲーム名>/KitGear/Scenarios/<イベントID>.json` が作成されます。同名ファイルやサブフォルダ内も含めた有効なイベント ID の重複がある場合は保存しません。ゲーム側で使うときはトリガーの `eventID` に同じ ID を指定してください。
 
 ## 既存の会話を編集する
 
@@ -60,6 +60,6 @@
 
 ## ファイルと保存
 
-`Game/<ゲーム名>/Studio/Scenarios/` のサブフォルダを含めて既存の JSON を読み込みます。既存のイベント ID は編集できません。無効なファイルや重複したイベント ID は一覧にエラーを表示します。
+`Game/<ゲーム名>/KitGear/Scenarios/` のサブフォルダを含めて既存の JSON を読み込みます。既存のイベント ID は編集できません。無効なファイルや重複したイベント ID は一覧にエラーを表示します。
 
 保存前に [KitScenario](../../../doc/reference/toykit/07-kit-scenario.md) の形式で検証し、変更前の内容を同じ場所に `.bak01` などの連番で残します。外部で変更されたファイルは上書きしません。**Reload** は一覧とファイルを読み直します。ゲームやイベントの切り替えと再読み込みでは未保存の変更を破棄するか確認します。アプリを閉じる前には **Save** を押してください。

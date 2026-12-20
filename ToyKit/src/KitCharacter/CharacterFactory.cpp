@@ -1,7 +1,7 @@
 #include "CharacterValidation.h"
 #include "Utils/Log.h"
 #include "KitCore/ProjectPaths.h"
-#include "KitStudio/StudioPaths.h"
+#include "KitStudio/GearPaths.h"
 #include "KitCharacter/CharacterFactory.h"
 #include "KitCharacter/CharacterRuntime.h"
 #include "KitCharacter/CharacterCatalog.h"
@@ -89,9 +89,9 @@ std::optional<CharacterDesc> LoadCharacter(toy::Application& app, const std::fil
     try
     {
         const auto path = relativePath.lexically_normal();
-        if (!path.empty() && *path.begin() == StudioPaths::Root && !StudioPaths::IsManaged(*assets))
+        if (!path.empty() && *path.begin() == GearPaths::Root && !GearPaths::IsManaged(*assets))
         {
-            throw std::runtime_error("Character requires a Studio project");
+            throw std::runtime_error("Character requires a KitGear project");
         }
         auto c = ReadCharacterAsset(root, path);
         const auto [meshMount, meshRelative] = assets->SplitPath(c.model);

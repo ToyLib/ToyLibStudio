@@ -2,7 +2,7 @@
 
 #include "KitCore/ProjectPaths.h"
 #include "GearEditor/EditorPanel.h"
-#include "KitStudio/StudioPaths.h"
+#include "KitStudio/GearPaths.h"
 #include "GearEditor/SceneViewer.h"
 #include "Layout/LayoutPreview.h"
 #include "Layout/LayoutOverview.h"
@@ -34,7 +34,7 @@ struct SceneViewer::Session
 {
     IScene* owner { nullptr };
     const std::string assetRoot;
-    const StudioPaths paths;
+    const GearPaths paths;
     const SceneLayoutDocument& document;
     LayoutDraft draft;
     std::unique_ptr<HudEditor> hud;

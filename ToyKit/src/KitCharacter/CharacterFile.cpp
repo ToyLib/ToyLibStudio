@@ -1,7 +1,7 @@
 #include "../ProjectDefaultsJson.h"
 #include "CharacterValidation.h"
 #include "../JsonKeys.h"
-#include "KitStudio/StudioPaths.h"
+#include "KitStudio/GearPaths.h"
 #include "KitCharacter/CharacterFile.h"
 #include "Utils/JsonHelper.h"
 #include <algorithm>
@@ -66,7 +66,7 @@ std::filesystem::path BehaviorScriptPath(const std::filesystem::path& game, cons
 
 bool ValidId(const std::string& id)
 {
-    return StudioPaths::ValidId(id);
+    return GearPaths::ValidId(id);
 }
 
 namespace {

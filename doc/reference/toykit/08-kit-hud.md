@@ -1,6 +1,6 @@
 # KitUI/HUD のレイアウト JSON（v1 案）
 
-HUD Designer とゲームが共有する配置データです。1 ファイルは 1 レイアウトで、保存先は `Game/<ゲーム名>/Studio/HUDs/<ID>.json` です。実例は [OniTaiji の Field.json](../../../Game/OniTaiji/Studio/HUDs/Field.json) にあります。F10 の HUD タブで表示枠を編集できます。OniTaiji の Field と Snow ではステータスパネル、HP、MP、魔法ゲージ、時計が枠に追従します。Field の操作案内と会話ボックスも同じ配置を使い、それぞれ通常の表示条件を満たしたときに確認できます。
+HUD Designer とゲームが共有する配置データです。1 ファイルは 1 レイアウトで、保存先は `Game/<ゲーム名>/KitGear/HUDs/<ID>.json` です。実例は [OniTaiji の Field.json](../../../Game/OniTaiji/KitGear/HUDs/Field.json) にあります。F10 の HUD タブで表示枠を編集できます。OniTaiji の Field と Snow ではステータスパネル、HP、MP、魔法ゲージ、時計が枠に追従します。Field の操作案内と会話ボックスも同じ配置を使い、それぞれ通常の表示条件を満たしたときに確認できます。
 
 ## ゲームの値を表示する
 
@@ -12,7 +12,7 @@ HUD Designer とゲームが共有する配置データです。1 ファイル�
 2. ゲーム画面の枠をドラッグして移動します。選択中の枠の四隅と各辺の中央にあるハンドルでサイズを調整します。重なった位置では選択中の枠を優先し、未選択なら面積の小さい枠を拾います。空白をクリックすると選択を解除します。
 3. **Slots** の一覧から親パネルや子を直接選べます。親を動かすと子も追従します。**Inspector** で Anchor、Offset、Size を数値指定できます。**IDs** をオフにすると選択枠だけに ID と寸法が表示されます。
 4. 新規の枠は **Screen** を選び、種類と ID を指定して **+ Slot** で追加します。Panel、Image、MessageBox の選択中は **+ Child** でその子に追加します。保存ファイルがないシーンでも有効なシーン ID があれば開始できます。
-5. **Save HUD** で `Studio/HUDs/<HUD ID>.json` に保存します。既存ファイルは連番のバックアップを残し、外部で変更された場合は上書きしません。**Reload** は HUD だけを読み直します。タブを移動しても下書きは残りますが、F10 やウィンドウを閉じると未保存の変更は破棄されます。
+5. **Save HUD** で `KitGear/HUDs/<HUD ID>.json` に保存します。既存ファイルは連番のバックアップを残し、外部で変更された場合は上書きしません。**Reload** は HUD だけを読み直します。タブを移動しても下書きは残りますが、F10 やウィンドウを閉じると未保存の変更は破棄されます。
 
 画面内表示では **Tab** で操作パネルだけを隠せます。**Guides** がオンなら、パネルに隠れていた場所でも枠の選択・移動やハンドルでのリサイズを続けられます。もう一度 **Tab** を押すと、選択と下書きを保ったままパネルが戻ります。
 
@@ -28,7 +28,7 @@ HUD の保存は Stage と Layout から独立しています。シーン再起�
 
 共有中に **Save HUD** を押すと、参照中の HUD ファイルを更新します。他のシーンにも次回読み込み時に反映されます。割り当て先に同じ ID と型の UI があるときにその配置を使います。会話用の MessageBox が登録されていない場合、子の背景画像はゲーム中は隠れ、HUD 編集中のみ確認できます。
 
-割り当て先の `Studio/Scenes/Snow/HUD.json` に `{"version": 1, "hudID": "Field"}` を保存します。HUD ID は `Studio/HUDs` 直下のファイル名から拡張子を除いた値です。割り当てがないシーンでは従来どおりシーン名と同名の HUD を使います。
+割り当て先の `KitGear/Scenes/Snow/HUD.json` に `{"version": 1, "hudID": "Field"}` を保存します。HUD ID は `KitGear/HUDs` 直下のファイル名から拡張子を除いた値です。割り当てがないシーンでは従来どおりシーン名と同名の HUD を使います。
 
 ## 親子関係を変更する
 
@@ -57,7 +57,7 @@ HUD タブで MessageBox を選ぶと **Sample Text** の先頭ページをゲ�
 ## 画像を重ねる
 
 1. **Screen** または親にする枠 を選択し、種類を **Image** にして ID を入力します。**+ Slot** または **+ Child** で 128×128 の枠を作ります。
-2. **Texture** で `Studio/Textures/` 以下の PNG、JPEG、BMP を選びます。サブフォルダも対象です。ファイルを追加したら **Refresh** で候補を更新できます。**(None)** は画像だけを外し、枠は残します。
+2. **Texture** で `KitGear/Textures/` 以下の PNG、JPEG、BMP を選びます。サブフォルダも対象です。ファイルを追加したら **Refresh** で候補を更新できます。**(None)** は画像だけを外し、枠は残します。
 3. **Draw Order** は大きいほど手前です。初期値は 100 です。OniTaiji のステータス背景は 90、ゲージの下地は 91、残量は 92、文字は 93 です。背景より奥なら 89、文字より手前なら 94 など、重なりを明確にしたい画像には異なる値を指定します。子の描画順も画面全体で比較します。
 4. 画像は枠の幅と高さに合わせて伸縮します。**Guides** をオフにすると編集枠を隠して確認できます。再びオンにするとドラッグ操作ができます。重なった画像は **Slots** の一覧から個別に選べます。
 5. **Save HUD** を押すと通常のゲーム画面にも反映されます。Image はシーン側で自動描画され、個別の `Hud().Bind` は不要です。
@@ -67,7 +67,7 @@ HUD タブで MessageBox を選ぶと **Sample Text** の先頭ページをゲ�
   "id": "StatusIcon",
   "type": "Image",
   "layout": { "anchor": "TopLeft", "offset": [12, 12], "size": [48, 48] },
-  "texture": "Studio/Textures/UI/lockon.png",
+  "texture": "KitGear/Textures/UI/lockon.png",
   "drawOrder": 94
 }
 ```

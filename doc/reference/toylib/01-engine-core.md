@@ -24,7 +24,7 @@ ToyLib の `main()` は `CreateUserApplication(toy::LaunchMode& mode)` を呼び
 
 ゲームを追加するには、`Game/<ID>/Entry.h` を置きます。たとえば [Fermat の Entry.h](../../../Game/Fermat/Entry.h) は `game_entry::Fermat::Application` を起動クラスの型エイリアス、`DisplayName` を表示名として公開します。`ListPriority` は省略できます。未指定のゲームは指定済みのゲームより後に並び、同順位ではフォルダ名順になります。フォルダ名と名前空間の末尾は同じ C++ 識別子にしてください。CMake と Xcode は同じ生成処理を使い、ビルド時に一覧とファクトリを生成します。
 
-開発ツールは `tools/Studio/<ID>/Entry.h` に同じ形で置くと、ランチャーの左で **ToyLib Studio** を選んだときに右の一覧に並びます（例: [ToyKit Character Designer](../../toykit/designers/character.md)）。
+開発ツールは `tools/Studio/<ID>/Entry.h` に同じ形で置くと、ランチャーの左で **ToyKit Gear** を選んだときに右の一覧に並びます（例: [ToyKit Character Designer](../../toykit/designers/character.md)）。
 
 ### ゲームごとの描画 API
 
@@ -47,7 +47,7 @@ inline constexpr int VirtualWidth = 320;
 inline constexpr int VirtualHeight = 240;
 ```
 
-幅と高さには正の整数を指定します。省略した値は幅 1280、高さ 720 です。ランチャーでの選択と `--game` の直接起動の両方で、生成したファクトリが `Application::SetInitialVirtualResolution(width, height)` を呼び、レンダラーの初期化前に反映します。Studio 管理の有無には依存しません。独自の起動処理では `Initialize()` の前に同じ API を呼べます。
+幅と高さには正の整数を指定します。省略した値は幅 1280、高さ 720 です。ランチャーでの選択と `--game` の直接起動の両方で、生成したファクトリが `Application::SetInitialVirtualResolution(width, height)` を呼び、レンダラーの初期化前に反映します。KitGear 管理の有無には依存しません。独自の起動処理では `Initialize()` の前に同じ API を呼べます。
 
 仮想解像度はゲーム UI の配置や入力の基準です。ウィンドウの大きさや 3D の描画解像度は変わりません。画面内の開発パネルには独立した 1280×720 基準の倍率を使います。
 

@@ -34,7 +34,7 @@ void FieldScene::DefineWorld()
 }
 ```
 
-同じ ID では、ゲームの `Studio/Captures/<ID>.json` を [ToyKit の標準定義](../../../ToyKit/Assets/Templates/Captures) より優先します。登録を繰り返すと同じ定義への参照が返ります。解像度や更新頻度、板のサイズ、反転、色などは [SceneCaptureData](../../../ToyKit/include/KitObject/SceneCaptureData.h) で生成前に調整できます。ID が不正、定義が見つからない、または読み込めない場合は例外になります。
+同じ ID では、ゲームの `KitGear/Captures/<ID>.json` を [ToyKit の標準定義](../../../ToyKit/Assets/Templates/Captures) より優先します。登録を繰り返すと同じ定義への参照が返ります。解像度や更新頻度、板のサイズ、反転、色などは [SceneCaptureData](../../../ToyKit/include/KitObject/SceneCaptureData.h) で生成前に調整できます。ID が不正、定義が見つからない、または読み込めない場合は例外になります。
 
 定義は各 Captures ディレクトリの直下に `<ID>.json` として置きます。`ToyKit.SceneCapture.1` の `surface` には `tint`（RGB）と `scanlineStrength`（0〜1）も必ず指定します。無着色なら `[1, 1, 1]`、標準の走査線強度は `1` です。固定配置では `attachment` を省略できます。追従させる場合は [PlayerCamera.json](../../../ToyKit/Assets/Templates/Captures/PlayerCamera.json) と同じ項目をすべて記述し、ボーンを使わない場合も `"bone": ""` とします。
 
@@ -57,7 +57,7 @@ void FieldScene::DefineWorld()
 
 **HUD → Image → Source** で映像を選びます。
 
-- **SceneCapture / Presets** は Layout への配置なしでカメラを生成します。例として雪原の [Snow.json](../../../Game/OniTaiji/Studio/HUDs/Snow.json) は `"capturePreset": "PlayerCamera"` を使います。同じプリセットの Image は 1 台のカメラを共有し、最後の表示が消えると解放します。追従型は Player に紐付き、固定型は原点から撮影します。生成後は `HudCaptureActor(preset)` で取得できます。
+- **SceneCapture / Presets** は Layout への配置なしでカメラを生成します。例として雪原の [Snow.json](../../../Game/OniTaiji/KitGear/HUDs/Snow.json) は `"capturePreset": "PlayerCamera"` を使います。同じプリセットの Image は 1 台のカメラを共有し、最後の表示が消えると解放します。追従型は Player に紐付き、固定型は原点から撮影します。生成後は `HudCaptureActor(preset)` で取得できます。
 - **SceneCapture / Instances** は `"captureId": "EntranceMirror"` のように Layout の配置名で映像を共有します。カメラは追加されません。撮影位置や追従先を個別に選びたい場合はこちらを使います。
 
 HUD は撮影テクスチャを直接表示します。板の Surface エフェクトは適用されません。画像ファイル、プリセット、配置名はスロットごとに一つだけ指定します。
@@ -68,4 +68,4 @@ HUD は撮影テクスチャを直接表示します。板の Surface エフェ�
 
 ## 配置 API の選択
 
-[ObjectPlacement.h](../../../ToyKit/include/KitObject/ObjectPlacement.h) の ApplyObjectMesh はメッシュに定義を適用します。既存 Actor に配置情報も反映する場合は PlaceObject を使用します。[Brick の保存例](../../../Game/OniTaiji/Studio/Objects/Brick.json) と [Designer の操作](../../toykit/designers/object.md) を参照してください。
+[ObjectPlacement.h](../../../ToyKit/include/KitObject/ObjectPlacement.h) の ApplyObjectMesh はメッシュに定義を適用します。既存 Actor に配置情報も反映する場合は PlaceObject を使用します。[Brick の保存例](../../../Game/OniTaiji/KitGear/Objects/Brick.json) と [Designer の操作](../../toykit/designers/object.md) を参照してください。

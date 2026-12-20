@@ -1,16 +1,16 @@
 #pragma once
 
 #include "KitScene/SceneLayoutDesc.h"
-#include "KitStudio/StudioPaths.h"
+#include "KitStudio/GearPaths.h"
 
 namespace toy::kit::detail {
 
 inline std::string RuntimeSceneDirectory(const AssetManager& assets, const std::string& id)
 {
     auto dir = SceneDirectory(id);
-    if (!dir.empty() && StudioPaths::IsManaged(assets))
+    if (!dir.empty() && GearPaths::IsManaged(assets))
     {
-        return std::string(StudioPaths::Root) + "/" + dir;
+        return std::string(GearPaths::Root) + "/" + dir;
     }
     return dir;
 }

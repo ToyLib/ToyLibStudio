@@ -7,7 +7,7 @@ ToyLib から ToyKit に ImGui を移した P1〜P4 の記録。以下の所属�
 - ToyLib、ToyGen、ToyKit の単体利用では ImGui のヘッダー、実装、リンクが不要になる。ToyLib から ToyKit への依存を作らない。
 - 既存の GameApp はゲーム画面への重ね描きと別ウィンドウ表示の両方を維持する。別ウィンドウの初期化に失敗した場合も画面内で編集できる。
 - ランチャー、設定、各 Designer、ゲームの直接起動、ランチャーへの復帰を維持する。ゲームの C++ コードに ImGui の初期化を追加しない。
-- 開発者モードでは GearDebug 登録時に F3・F4、GearEditor 登録時に Studio 管理中のゲームで F9・F10 が使える。F9 は Scene Selector、環境編集は F10 → Environment。F8 の音量調整は現在どおり開発者モードに依存させない。
+- 開発者モードでは GearDebug 登録時に F3・F4、GearEditor 登録時に KitGear 管理中のゲームで F9・F10 が使える。F9 は Scene Selector、環境編集は F10 → Environment。F8 の音量調整は現在どおり開発者モードに依存させない。
 
 今回の対象は依存関係の整理。StudioApp の新設、任意の描画パスへの挿入、複数オーバーレイの管理は含めない。
 

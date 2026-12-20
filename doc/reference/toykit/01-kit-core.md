@@ -10,20 +10,20 @@
 
 | 操作 | 役割 |
 |---|---|
-| `ProjectPaths::Mount(assets, game)` | 作品の Assets、ToyKit 標準素材、実行ファイル側の ProjectShaders を登録します。Studio の設定は読みません。 |
+| `ProjectPaths::Mount(assets, game)` | 作品の Assets、ToyKit 標準素材、実行ファイル側の ProjectShaders を登録します。KitGear の設定は読みません。 |
 | `ProjectPaths::Base(assets)` | Assets の親ディレクトリを返します。作品固有の Lua はこの下の Scripts に置きます。 |
 | `ProjectPaths::StandardRoot(game)` | Game または Sandbox と同じ階層にある ToyKit/Assets を返します。 |
-| `StudioPaths::Mount(assets, game)` | 標準のマウントに加え、作品の Studio 設定に従って編集用のパスを登録します。 |
+| `GearPaths::Mount(assets, game)` | 標準のマウントに加え、作品の KitGear 設定に従って編集用のパスを登録します。 |
 
-`GameApplication` は既定で `ProjectPaths::Mount` を使います。Studio を使用する作品は、[Entry.h](../../../Game/OniTaiji/Entry.h) で `inline constexpr auto& ProjectMount = toy::kit::StudioPaths::Mount;` を宣言し、[コンストラクタ](../../../Game/OniTaiji/src/GameApp.cpp)の第3引数に `ProjectMount` を指定します。この場合のみ `Studio/GameFlow.json` が開始シーンの指定に優先します。ランチャーでの起動と作品の直接生成で同じ指定を使います。
+`GameApplication` は既定で `ProjectPaths::Mount` を使います。KitGear を使用する作品は、[Entry.h](../../../Game/OniTaiji/Entry.h) で `inline constexpr auto& ProjectMount = toy::kit::GearPaths::Mount;` を宣言し、[コンストラクタ](../../../Game/OniTaiji/src/GameApp.cpp)の第3引数に `ProjectMount` を指定します。この場合のみ `KitGear/GameFlow.json` が開始シーンの指定に優先します。ランチャーでの起動と作品の直接生成で同じ指定を使います。
 
 ## F9 でシーンを選択する
 
-Studio 管理中のゲームを Gear フル構成かつ開発者モードで起動し、**F9** を押すと、ゲームを一時停止して **Scene Selector** を開きます。登録順に並んだシーンをクリックすると、通常のフェードを経て移動します。**Reload Current** は現在のシーンを作り直します。**F9** または **Esc** で閉じます。遷移中は開けません。
+KitGear 管理中のゲームを Gear フル構成かつ開発者モードで起動し、**F9** を押すと、ゲームを一時停止して **Scene Selector** を開きます。登録順に並んだシーンをクリックすると、通常のフェードを経て移動します。**Reload Current** は現在のシーンを作り直します。**F9** または **Esc** で閉じます。遷移中は開けません。
 
-[OniTaiji の GameApp](../../../Game/OniTaiji/src/GameApp.cpp) は `ConfigureGame` で各シーンを登録し、[Game Flow Designer](../../toykit/designers/flow.md) で作成した `Studio/GameFlow.json` から初期シーンと遷移先を読み込みます。登録と通常の遷移は開発者モードがオフでも使えます。既存の `unique_ptr` を渡す方法も使えますが、F9 の移動先には明示的に登録した ID だけが並びます。保存先を決める `GetSceneID()` と同じ ID にしておくと、配置ファイルとの対応が分かりやすくなります。
+[OniTaiji の GameApp](../../../Game/OniTaiji/src/GameApp.cpp) は `ConfigureGame` で各シーンを登録し、[Game Flow Designer](../../toykit/designers/flow.md) で作成した `KitGear/GameFlow.json` から初期シーンと遷移先を読み込みます。登録と通常の遷移は開発者モードがオフでも使えます。既存の `unique_ptr` を渡す方法も使えますが、F9 の移動先には明示的に登録した ID だけが並びます。保存先を決める `GetSceneID()` と同じ ID にしておくと、配置ファイルとの対応が分かりやすくなります。
 
-Studio のランチャーまたは `--game` で、Studio 管理中の作品を Gear フルかつ開発者モードで起動すると、[Studio の起動処理](../../../Studio/Launcher/SceneSetup.h) が`ConfigureGame` で登録した有効な Studio ID ごとにシーンフォルダを作ります。未訪問のシーンも [Game Flow Designer の追加候補](../../toykit/designers/flow.md#登録したシーンをフローに追加する) に表示できます。既存のファイルやフローは変更しません。Kit 単体と Gear Debug ではフォルダを作成しません。
+Studio のランチャーまたは `--game` で、KitGear 管理中の作品を Gear フルかつ開発者モードで起動すると、[Studio の起動処理](../../../Studio/Launcher/SceneSetup.h) が`ConfigureGame` で登録した有効なシーン ID ごとにシーンフォルダを作ります。未訪問のシーンも [Game Flow Designer の追加候補](../../toykit/designers/flow.md#登録したシーンをフローに追加する) に表示できます。既存のファイルやフローは変更しません。Kit 単体と Gear Debug ではフォルダを作成しません。
 
 `GameApplication::SetInitialSceneSelector` に登録した関数は、`ConfigureGame` の後に一度だけ呼ばれます。戻り値の登録 ID が有効で、フロー定義がある場合はその定義にも含まれていれば、今回だけそのシーンから始まります。それ以外は通常の開始シーンを使います。フロー定義が必須の作品では、この指定を使う場合も定義が必要です。
 

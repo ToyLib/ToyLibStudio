@@ -58,7 +58,7 @@ public:
         {
             Scan();
         }
-        ImGui::TextWrapped("画像は Studio/Textures、足音は Studio/SE から選びます。None で設定を解除できます。");
+        ImGui::TextWrapped("画像は KitGear/Textures、足音は KitGear/SE から選びます。None で設定を解除できます。");
         ImGui::SeparatorText("Sound");
         soundPanelVisible = true;
         if (Pick("Footstep WAV", c.footstepSound, sounds))
@@ -216,10 +216,10 @@ private:
 
     void Scan()
     {
-        const toy::kit::StudioPaths paths(toy::kit::ProjectPaths::Base(assets));
-        fonts = paths.AssetFiles(toy::kit::StudioPaths::Font, {".ttf", ".otf", ".ttc"});
-        sounds = paths.AssetFiles(toy::kit::StudioPaths::SE, {".wav"});
-        images = paths.Files(toy::kit::StudioPaths::Textures, {".png", ".jpg", ".jpeg", ".bmp"});
+        const toy::kit::GearPaths paths(toy::kit::ProjectPaths::Base(assets));
+        fonts = paths.AssetFiles(toy::kit::GearPaths::Font, {".ttf", ".otf", ".ttc"});
+        sounds = paths.AssetFiles(toy::kit::GearPaths::SE, {".wav"});
+        images = paths.Files(toy::kit::GearPaths::Textures, {".png", ".jpg", ".jpeg", ".bmp"});
         dirty = true;
     }
 

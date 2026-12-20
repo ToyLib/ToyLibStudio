@@ -9,7 +9,7 @@ namespace game_entry::@id@ {
 // プレイヤーが動き始めてから制限時間内に師匠へ届ける、最初のプレイシーンです。
 struct RunScene final : toy::kit::IScene
 {
-    // Run は Studio/Scenes/Run/ の配置と Studio/HUDs/Run.json を選ぶ名前です。
+    // Run は KitGear/Scenes/Run/ の配置と KitGear/HUDs/Run.json を選ぶ名前です。
     static constexpr auto SceneID = "Run";
     const char* GetSceneID() const override { return SceneID; }
 

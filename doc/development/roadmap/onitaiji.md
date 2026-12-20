@@ -8,7 +8,7 @@
 
 鬼の呪いで各地の守護獣が暴れ出した。桃太郎は師匠と雪原へ向かい、雪猿と戦う。勝利すると呪いが解け、雪猿は旅の仲間になる。最初の版では、雪猿が桃太郎の隣に歩み寄る場面で救出の成功を見せ、クリア画面からタイトルに戻る。鬼ヶ島への出発は次の物語に残す。
 
-[現在の GameFlow](../../../Game/OniTaiji/Studio/GameFlow.json) には Title → Prologue → Field → Snow の経路があり、Snow からは草原への帰還と敗北時のタイトル復帰がある。この流れを土台に、ボス戦、勝利後の会話、再挑戦を加える。
+[現在の GameFlow](../../../Game/OniTaiji/KitGear/GameFlow.json) には Title → Prologue → Field → Snow の経路があり、Snow からは草原への帰還と敗北時のタイトル復帰がある。この流れを土台に、ボス戦、勝利後の会話、再挑戦を加える。
 
 | 場面 | プレイヤーがすること | 進行の案 |
 |---|---|---|
@@ -54,7 +54,7 @@
 | 山岳 | 妖雉（キジ） | 飛行して遠距離から援護する |
 | 鬼ヶ島 | 鬼の大将 | 桃太郎、犬・猿・キジ、師匠で挑む最終決戦 |
 
-鬼ヶ島には [現 Field の地形と海面設定](../../../Game/OniTaiji/Studio/Scenes/Field/Layout.json) を流用する。草原の導入を残せるよう、`Studio/Terrain/FieldIsland.glb` を共有し、配置と環境は別シーンに分ける。海岸から石垣と松明をたどって鬼の砦へ進む。砦は [Prefab 計画](object-prefabs.md) と合わせ、Medieval Village MegaKit の部材で試す。砂漠は追加ステージの候補として残す。
+鬼ヶ島には [現 Field の地形と海面設定](../../../Game/OniTaiji/KitGear/Scenes/Field/Layout.json) を流用する。草原の導入を残せるよう、`KitGear/Terrain/FieldIsland.glb` を共有し、配置と環境は別シーンに分ける。海岸から石垣と松明をたどって鬼の砦へ進む。砦は [Prefab 計画](object-prefabs.md) と合わせ、Medieval Village MegaKit の部材で試す。砂漠は追加ステージの候補として残す。
 
 ## ToyKit の開発で確かめたいこと
 

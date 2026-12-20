@@ -48,7 +48,7 @@ void CheckGear(toy::Application& app, ExpectedUI expected)
     }
     CHECK(ui);
     // 作品のビルド選択や実ファイルに依存せず、管理対象のプロジェクトを模擬する。
-    app.GetAssetManager()->Mount(toy::Mount::Studio, std::filesystem::current_path());
+    app.GetAssetManager()->Mount(toy::Mount::KitGear, std::filesystem::current_path());
     app.SetDeveloperMode(false);
     CHECK(!ui->CanEditScenes());
     app.SetDeveloperMode(true);
@@ -64,8 +64,10 @@ LaunchRequest RunLauncherWindow(std::span<const LaunchRow> games, std::span<cons
 {
     CHECK(games.size() == 3 && games[1].id == "StarRelay");
     CHECK(tools.size() == 1);
-    CHECK(games[0].badge && std::string_view(games[0].badge) == "Studio");
+    CHECK(games[0].badge && std::string_view(games[0].badge) == "Gear");
     CHECK(!games[1].badge && !games[2].badge);
+    CHECK(games[1].frameworkBadge && std::string_view(games[1].frameworkBadge) == "ToyKit");
+    CHECK(!games[2].frameworkBadge);
     lastSelected = selected;
     cancelled = selection.row < 0;
     return selection;
@@ -79,9 +81,9 @@ void RunLaunchModeTests()
     using namespace toy;
     static const GameRegistration games[] = {
         {.id = "OniTaiji", .label = "Oni", .create = []() -> std::unique_ptr<Application> {
-            return std::make_unique<Game>(kit::StudioPaths::Mount);
-        }, .setup = launcher::SetupGame, .mount = kit::StudioPaths::Mount},
-        {.id = "StarRelay", .label = "Star", .create = CreateGame},
+            return std::make_unique<Game>(kit::GearPaths::Mount);
+        }, .setup = launcher::SetupGame, .mount = kit::GearPaths::Mount},
+        {.id = "StarRelay", .label = "Star", .create = CreateGame, .frameworkBadge = "ToyKit"},
         {.id = "StarRelayRaw", .label = "Raw", .create = []() -> std::unique_ptr<Application> { return std::make_unique<Application>(); }, .setup = launcher::SetupGame},
         {.id = "Designer", .label = "Tool", .create = CreateGame, .isTool = true, .setup = launcher::SetupTool},
     };
@@ -114,7 +116,7 @@ void RunLaunchModeTests()
         CHECK(mode == (args.size() ? LaunchMode::RunOnce : LaunchMode::ReturnToLauncher));
         CHECK(args.size() ? lastSelected == -1 : lastSelected >= 0);
         CHECK(!app->GetApplicationUI());
-        CHECK(app->GetAssetManager()->SplitPath(Mount::Studio).first != Mount::Studio);
+        CHECK(app->GetAssetManager()->SplitPath(Mount::KitGear).first != Mount::KitGear);
     };
     relay({});
     relay({"--game", "StarRelay"});
@@ -149,7 +151,7 @@ void RunLaunchModeTests()
     const auto cwd = fs::current_path();
     const auto root = fs::temp_directory_path() / ("Launcher_" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
     const auto project = root / "Game/OniTaiji";
-    const auto studio = project / "Studio";
+    const auto studio = project / "KitGear";
     fs::create_directories(studio);
     fs::current_path(root);
     auto start = [](std::unique_ptr<Application> app, bool developer, const char* expected) {
@@ -168,18 +170,18 @@ void RunLaunchModeTests()
         CHECK(launcher::AssetLaunch::Current().game.empty());
         start(std::move(app), developer, expected);
     };
-    const auto layout = "Studio/Scenes/Run/Layout.json";
+    const auto layout = "KitGear/Scenes/Run/Layout.json";
     // 同じ ID でも登録元が Sandbox なら Game 側の古いファイルを使わない。
     {
         auto sandbox = std::to_array(games);
         sandbox[0].sandbox = true;
         sandbox[1].sandbox = true;
         const auto folder = root / "Sandbox/OniTaiji";
-        fs::create_directories(folder / "Studio/Scenes/Run");
+        fs::create_directories(folder / "KitGear/Scenes/Run");
         std::ofstream(folder / layout) << "{}";
         selection = {.row = 0};
         auto fromList = CreateLauncherApplication(sandbox, mode);
-        CHECK(fromList && fromList->GetAssetManager()->ResolvePath(Mount::Studio, {}) == "Sandbox/OniTaiji/Studio");
+        CHECK(fromList && fromList->GetAssetManager()->ResolvePath(Mount::KitGear, {}) == "Sandbox/OniTaiji/KitGear");
         options.nextGame = "OniTaiji";
         launcher::AssetLaunch::Current() = {project, layout};
         start(CreateLauncherApplication(sandbox, mode), true, "Title");
@@ -189,23 +191,23 @@ void RunLaunchModeTests()
         options.nextGame = "StarRelay";
         auto kitOnly = CreateLauncherApplication(sandbox, mode);
         CHECK(kitOnly && kit::ProjectPaths::Base(*kitOnly->GetAssetManager()) == "Sandbox/StarRelay");
-        CHECK(kitOnly->GetAssetManager()->SplitPath(Mount::Studio).first != Mount::Studio);
-        CHECK(!fs::exists(root / "Sandbox/StarRelay/Studio"));
+        CHECK(kitOnly->GetAssetManager()->SplitPath(Mount::KitGear).first != Mount::KitGear);
+        CHECK(!fs::exists(root / "Sandbox/StarRelay/KitGear"));
     }
     start(launch({"--game", "OniTaiji"}), false, "Title");
     CHECK(fs::is_empty(studio));
     fs::create_directories(studio / "Scenes/Run");
     std::ofstream(project / layout) << "{}";
     options.nextGame = "Designer";
-    launcher::AssetLaunch::Current() = {project, "Studio/GameFlow.json"};
+    launcher::AssetLaunch::Current() = {project, "KitGear/GameFlow.json"};
     CHECK(launch({}) && options.nextGame.empty());
-    CHECK(launcher::AssetLaunch::Current().logical == "Studio/GameFlow.json");
+    CHECK(launcher::AssetLaunch::Current().logical == "KitGear/GameFlow.json");
     options.nextGame = "OniTaiji";
     launcher::AssetLaunch::Current() = {root / "Sandbox/OniTaiji", layout};
     auto mismatch = launch({});
     CHECK(mismatch && launcher::AssetLaunch::Current().game.empty());
     start(std::move(mismatch), true, "Title");
-    const auto stale = root / "Game/StarRelay/Studio";
+    const auto stale = root / "Game/StarRelay/KitGear";
     fs::create_directories(stale);
     std::ofstream(stale / "GameFlow.json") << "broken";
     std::ofstream(stale / "Settings.json") << "broken";
@@ -214,7 +216,7 @@ void RunLaunchModeTests()
     launcher::AssetLaunch::Current() = {root / "Game/StarRelay", layout};
     auto plain = launch({});
     CHECK(plain && !plain->GetApplicationUI() && launcher::AssetLaunch::Current().game.empty());
-    CHECK(!kit::StudioPaths::IsManaged(*plain->GetAssetManager()));
+    CHECK(!kit::GearPaths::IsManaged(*plain->GetAssetManager()));
     CHECK(kit::ProjectPaths::Base(*plain->GetAssetManager()) == "Game/StarRelay");
     start(std::move(plain), true, "Title");
     CHECK(!fs::exists(stale / "Scenes"));
@@ -223,14 +225,14 @@ void RunLaunchModeTests()
     CHECK(!launch({"--game"}) && options.nextGame.empty());
     CHECK(launcher::AssetLaunch::Current().game.empty());
     edit(layout, false, "Title");
-    edit("Studio/Other/Run/Layout.json", true, "Title");
+    edit("KitGear/Other/Run/Layout.json", true, "Title");
     edit(layout, true, "Run");
     CHECK(fs::is_directory(studio / "Scenes/Unvisited") && !fs::exists(studio / "Invalid"));
     CHECK(fs::file_size(project / layout) == 2);
-    edit("Studio/Scenes/Unvisited/Layout.json", true, "Title");
+    edit("KitGear/Scenes/Unvisited/Layout.json", true, "Title");
     fs::create_directories(studio / "Scenes/Unknown");
     std::ofstream(studio / "Scenes/Unknown/Layout.json") << "{}";
-    edit("Studio/Scenes/Unknown/Layout.json", true, "Title");
+    edit("KitGear/Scenes/Unknown/Layout.json", true, "Title");
     kit::FlowDefinition definition;
     definition.initial = "Unvisited";
     definition.scenes["Unvisited"] = {};

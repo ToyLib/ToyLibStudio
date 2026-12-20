@@ -34,7 +34,7 @@ ToyKit は ToyLib の Actor、Component、UI を組み合わせて、シーン�
 | 作品の開始時に失敗 | [GameApplication](../../../ToyKit/include/KitCore/GameApplication.h) | ConfigureGame が返す ID が登録済みか。初期シーンを作れない場合は例外 |
 | 制限時間が減らない | [TimedRound](../../../ToyKit/include/KitGameplay/TimedRound.h) | Ready で Start し、Update に秒数を渡したか |
 | 演出が見えない | [ParticleDefinition](../../../ToyKit/include/KitParticle/ParticleDefinition.h) | Attach の戻り値と配置先 Actor の寿命を確認 |
-| 設定が別の場所に保存された | [StudioPaths](../../../ToyKit/include/KitStudio/StudioPaths.h) | プロジェクトと実行時の作業ディレクトリを確認 |
+| 設定が別の場所に保存された | [GearPaths](../../../ToyKit/include/KitStudio/GearPaths.h) | プロジェクトと実行時の作業ディレクトリを確認 |
 
 ## 開発機能とランチャー
 
@@ -52,7 +52,7 @@ ToyKit は ToyLib の Actor、Component、UI を組み合わせて、シーン�
 公開ヘッダーは `ToyKit/include/<モジュール>`、実装と非公開ヘッダーは `ToyKit/src/<モジュール>` に置きます。ゲーム共通の素材は `ToyKit/Assets`、新規ゲームのひな形は `ToyKit/Templates` にあります。
 
 - アプリケーションとシーン遷移は KitCore、シーンの構築・配置・環境・診断は KitScene です。
-- Studio のパスと設定は KitStudio、プレイ中の編集画面は GearEditor です。
+- KitGear のパスと設定は KitStudio、プレイ中の編集画面は GearEditor です。
 - KitPrefab が本体の共通基盤です。具体的な本体は KitCharacter、KitObject、KitProjectile、演出用の粒子は KitParticle にあります。
 - 行動制御は KitBehavior、キャラクター固有の操作と戦闘は KitCharacter の Control と Behavior にあります。
 - 計時・リソース・インタラクションは KitGameplay、出現管理は KitSpawn、イベントは KitSignal にあります。

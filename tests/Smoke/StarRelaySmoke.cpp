@@ -162,7 +162,7 @@ struct RelaySmoke final : toy::Application
     {
         namespace fs = std::filesystem;
         fs::path game = "Game/StarRelay";
-        CHECK(!fs::exists(game / "Studio"));
+        CHECK(!fs::exists(game / "KitGear"));
         if (timeout)
         {
             // 古いビルドの Studio を一時コピーで再現する。再開後も作品の定義だけを使う。
@@ -171,7 +171,7 @@ struct RelaySmoke final : toy::Application
             alternate = dir;
             fs::copy(game, dir / "StarRelay", fs::copy_options::recursive);
             game = dir / "StarRelay";
-            const auto studio = game / "Studio";
+            const auto studio = game / "KitGear";
             for (const auto& root : {studio, game / "Assets"})
             {
                 const auto dir = root / "Scenes/Run/Environments";
@@ -205,7 +205,7 @@ struct RelaySmoke final : toy::Application
             toy::kit::SceneEnvironment probe(*this, "", "Run");
             CHECK(probe.Presets() == std::vector<std::string>({"Default", "Local"}));
             CHECK(!probe.SwitchPreset("Old"));
-            CHECK(!probe.SaveAs("Studio/Scenes/Run/Environments/Unexpected.json", false));
+            CHECK(!probe.SaveAs("KitGear/Scenes/Run/Environments/Unexpected.json", false));
         }
         CheckRelayDelivery(*this);
         GetActorManager()->Finalize();

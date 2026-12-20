@@ -162,7 +162,7 @@ struct Application::Workspace
                 app.GetRenderer()->WaitIdle();
                 mesh->SetMesh(nullptr);
                 skin->SetMesh(nullptr);
-                for (auto mount : {toy::Mount::Studio, toy::Mount::ToyKit})
+                for (auto mount : {toy::Mount::KitGear, toy::Mount::ToyKit})
                 {
                     app.GetAssetManager()->UnloadData(mount);
                 }
@@ -601,7 +601,7 @@ struct Application::Workspace
             ImGui::TextWrapped("Destination: %s",Utf8(library->Logical(target)).c_str());
             if (ImGui::BeginCombo("##target","Choose Project folder"))
             {
-                if (ImGui::Selectable("Studio",target == library->root))
+                if (ImGui::Selectable("KitGear",target == library->root))
                 {
                     target = library->root;
                 }
@@ -822,7 +822,7 @@ struct Application::Workspace
         float left = std::min(230.f,size.x*.22f), right = std::min(280.f,size.x*.29f);
         ImGui::BeginChild("Folders",{left,h},ImGuiChildFlags_Borders);
         ImGui::SeparatorText("Project");
-        Tree(library->root,"Studio");
+        Tree(library->root,"KitGear");
         ImGui::SeparatorText("Shared");
         Tree(library->kit,"Kit");
         Tree(library->engine,"Engine");
@@ -857,7 +857,7 @@ struct Application::Workspace
             ImGui::SetCursorPos({std::max(10.f,(vp->WorkSize.x-400)/2),vp->WorkSize.y*.18f});
             ImGui::BeginChild("Games",{400,-42});
             ImGui::SeparatorText("Asset Browser");
-            ImGui::TextUnformatted("Select a game to manage its Studio folder.");
+            ImGui::TextUnformatted("Select a game to manage its KitGear folder.");
             ImGui::Spacing();
             for (const auto& game : games)
             {
@@ -868,7 +868,7 @@ struct Application::Workspace
             }
             if (games.empty())
             {
-                ImGui::TextWrapped("Create a Studio folder with Studio Config first.");
+                ImGui::TextWrapped("Create a KitGear folder with Studio Config first.");
             }
             if (ImGui::Button("Refresh"))
             {

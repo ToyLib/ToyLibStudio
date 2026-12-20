@@ -3,7 +3,7 @@
 #include <stdexcept>
 
 namespace studio::assets {
-using Paths = toy::kit::StudioPaths;
+using Paths = toy::kit::GearPaths;
 
 std::string Lower(std::string text)
 {
@@ -48,7 +48,7 @@ Library::Library(const Path& game)
 {
     if (!project.Paths().Enabled() || fs::is_symlink(root) || fs::is_symlink(project.game))
     {
-        throw std::runtime_error("Select a game with a local Studio directory.");
+        throw std::runtime_error("Select a game with a local KitGear directory.");
     }
     Refresh();
 }
@@ -109,7 +109,7 @@ Path Library::Logical(const Path& file) const
     }
     if (!Inside(file, root))
     {
-        throw std::runtime_error("Outside Studio.");
+        throw std::runtime_error("Outside KitGear.");
     }
     Path best = root, logical = Paths::Root;
     for (auto name : Paths::Folders)
@@ -132,31 +132,31 @@ std::string Library::Designer(const Path& file) const
     }
     auto logical = Logical(file);
     auto folder = logical.parent_path();
-    if (logical == "Studio/GameFlow.json")
+    if (logical == "KitGear/GameFlow.json")
     {
         return "FlowDesigner";
     }
-    if (folder == "Studio/Characters")
+    if (folder == "KitGear/Characters")
     {
         return "CharacterDesigner";
     }
-    if (folder == "Studio/Scenarios")
+    if (folder == "KitGear/Scenarios")
     {
         return "ScenarioDesigner";
     }
-    if (Inside(folder,"Studio/Terrain") && Utf8(file).ends_with(".terrain.json"))
+    if (Inside(folder,"KitGear/Terrain") && Utf8(file).ends_with(".terrain.json"))
     {
         return "TerrainDesigner";
     }
-    if (Inside(folder,"Studio/Objects"))
+    if (Inside(folder,"KitGear/Objects"))
     {
         return "ObjectDesigner";
     }
-    if (Inside(folder,"Studio/Particles"))
+    if (Inside(folder,"KitGear/Particles"))
     {
         return "ParticleDesigner";
     }
-    if (folder.parent_path() == "Studio/Scenes" && file.filename() == "Layout.json")
+    if (folder.parent_path() == "KitGear/Scenes" && file.filename() == "Layout.json")
     {
         return Utf8(project.game.filename());
     }

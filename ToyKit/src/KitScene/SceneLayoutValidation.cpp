@@ -1,5 +1,5 @@
 #include "SceneLayoutValidation.h"
-#include "KitStudio/StudioPaths.h"
+#include "KitStudio/GearPaths.h"
 
 #include <algorithm>
 #include <cmath>
@@ -145,7 +145,7 @@ void Placements(const SceneLayoutDesc& scene, std::string& location)
     {
         location = "player";
         Placement(*scene.player, location);
-        Require(scene.player->type.empty() || StudioPaths::ValidId(scene.player->type), "invalid player character ID");
+        Require(scene.player->type.empty() || GearPaths::ValidId(scene.player->type), "invalid player character ID");
     }
     std::unordered_set<std::string> targets{"Player"}, captures;
     auto check = [&](const std::vector<PlacementDesc>& entries, std::string_view key) {
@@ -157,13 +157,13 @@ void Placements(const SceneLayoutDesc& scene, std::string& location)
             Placement(item, key);
             if (!item.targetId.empty())
             {
-                Require(StudioPaths::ValidId(item.targetId) && item.targetId != "Player" &&
+                Require(GearPaths::ValidId(item.targetId) && item.targetId != "Player" &&
                         !item.type.starts_with("Capture/") && key != "particles", "Invalid targetId");
                 Require(targets.insert(item.targetId).second, "Duplicate targetId: " + item.targetId);
             }
             if (!item.captureId.empty())
             {
-                Require(StudioPaths::ValidId(item.captureId), "Invalid captureId");
+                Require(GearPaths::ValidId(item.captureId), "Invalid captureId");
                 Require(captures.insert(item.captureId).second, "Duplicate captureId: " + item.captureId);
             }
             if (!item.patrolGroup.empty())

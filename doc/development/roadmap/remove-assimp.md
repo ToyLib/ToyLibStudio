@@ -126,7 +126,7 @@ macOS・Apple M4 Pro、1280 × 720。検証用ビルドで画面提示直前に 
 #### 5-1. 対応形式の整理
 
 - [x] Game・ToyKit の管理対象91件はすべて glTF / GLB。OBJ・DAE・FBX の素材やパス参照は見つからなかった。
-- [x] StudioPaths::Meshes、CharacterDesigner の一覧とファイル選択を glTF / GLB に集約。Stage、ObjectDesigner、シーンの静的オブジェクト自動登録も共通の一覧を使う。既存の設定や配置 ID は自動変換しない。
+- [x] GearPaths::Meshes、CharacterDesigner の一覧とファイル選択を glTF / GLB に集約。Stage、ObjectDesigner、シーンの静的オブジェクト自動登録も共通の一覧を使う。既存の設定や配置 ID は自動変換しない。
 
 #### 5-2. 旧ローダーの削除
 

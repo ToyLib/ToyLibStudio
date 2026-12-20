@@ -15,7 +15,7 @@
 #include "KitCore/KitStateMachine.h"
 
 // KitStudio
-#include "KitStudio/StudioPaths.h"
+#include "KitStudio/GearPaths.h"
 
 // KitScene
 #include "KitScene/IScene.h"

@@ -157,7 +157,7 @@ void DrawPreview(auto draw)
 void CheckPlayerSkills(toy::Application& app)
 {
     namespace rt = toy::kit::runtime;
-    const auto toby = character::ReadCharacter("Game/OniTaiji/Studio/Characters/Toby.json");
+    const auto toby = character::ReadCharacter("Game/OniTaiji/KitGear/Characters/Toby.json");
     auto registry = rt::CharacterRegistry::ForProject("Game/OniTaiji", toby);
     rt::CharacterRuntime first(&app, toby, {}, nullptr, registry);
     auto firstMp = onitaiji::Toby::Magic(first).lock();
@@ -285,7 +285,7 @@ void CheckPlayerDesigner(toy::Application& app, bool lua)
 {
     using namespace toy::kit::character;
     using namespace character_designer;
-    auto toby = ReadCharacter("Game/OniTaiji/Studio/Characters/Toby.json");
+    auto toby = ReadCharacter("Game/OniTaiji/KitGear/Characters/Toby.json");
     Project game{"Game/OniTaiji"};
     BehaviorIndex index;
     index.Refresh(game);
@@ -334,7 +334,7 @@ void CheckPlayerDesigner(toy::Application& app, bool lua)
     CHECK(!target->GetStatus() && lowest.Select(test.Body()).Resolve() == target);
     // HP がない相手は有効だが、最大の int 値を持つ相手よりも後に選ぶ。
     {
-        auto other = MakeEnemyCreateInfo(ReadCharacter("Game/OniTaiji/Studio/Characters/Orc.json"), EnemyTargeting::Fixed);
+        auto other = MakeEnemyCreateInfo(ReadCharacter("Game/OniTaiji/KitGear/Characters/Orc.json"), EnemyTargeting::Fixed);
         other.parameters.SetInt("maxHp", std::numeric_limits<int>::max());
         Character far(&app, other);
         far.BindStatus(registry.status);
@@ -401,7 +401,7 @@ void CheckPlayerDesigner(toy::Application& app, bool lua)
 void CheckStatusTraits(toy::Application& app)
 {
     namespace rt = toy::kit::runtime;
-    auto data = character::ReadCharacter("Game/OniTaiji/Studio/Characters/Orc.json");
+    auto data = character::ReadCharacter("Game/OniTaiji/KitGear/Characters/Orc.json");
     auto hasText = [&](const std::string& text) {
         for (const auto& handle : app.GetActorManager()->ActorsWith<toy::TextBillboardComponent>())
         {
@@ -487,15 +487,15 @@ void CheckFighters(toy::Application& app)
 {
     using namespace toy::kit::character;
     using namespace character_designer;
-    const auto enemy = ReadCharacter("Game/OniTaiji/Studio/Characters/Cactoro.json");
-    const auto ally = ReadCharacter("Game/OniTaiji/Studio/Characters/Ninja.json");
+    const auto enemy = ReadCharacter("Game/OniTaiji/KitGear/Characters/Cactoro.json");
+    const auto ally = ReadCharacter("Game/OniTaiji/KitGear/Characters/Ninja.json");
     // 役割が変わると、使えなくなった候補をその役割の既定グラフに戻す。
     const toy::kit::StateMachineOption* choice = nullptr;
     DrawPreview([&] { MachinePicker(enemy, choice); });
     CHECK(choice && std::string(choice->name) == "Enemy");
     DrawPreview([&] { MachinePicker(ally, choice); });
     CHECK(std::string(choice->name) == "Companion");
-    const auto player = ReadCharacter("Game/OniTaiji/Studio/Characters/Toby.json");
+    const auto player = ReadCharacter("Game/OniTaiji/KitGear/Characters/Toby.json");
     constexpr float dt = 1.f / 60;
     auto sense = [&] {
         for (int i = 0; i < 3; ++i)
@@ -575,7 +575,7 @@ void CheckFighters(toy::Application& app)
     app.GetActorManager()->Finalize();
     for (const std::string id : {"Cactoro", "Dino", "Orc", "Bunny"})
     {
-        auto data = ReadCharacter("Game/OniTaiji/Studio/Characters/" + id + ".json");
+        auto data = ReadCharacter("Game/OniTaiji/KitGear/Characters/" + id + ".json");
         Character target(&app, MakePlayerCreateInfo(player));
         auto agent = CreateEnemy(data, &app, Vector3::Zero, &target);
         auto* actor = dynamic_cast<rt::CharacterRuntime*>(agent.get());
@@ -608,7 +608,7 @@ void CheckFighters(toy::Application& app)
     app.GetActorManager()->Finalize();
     {
         Project game{"Game/OniTaiji"};
-        auto graph = rt::ReadDefinition(game.game / "Studio/StateGraphs/Ninja.json");
+        auto graph = rt::ReadDefinition(game.game / "KitGear/StateGraphs/Ninja.json");
         graph.states.front().parameters = {{"followSpeed", 6}, {"followDistance", 4}, {"stopDistance", 2}, {"returnDistance", 8}, {"maxLeaderDistance", 12}};
         graph.states.at(1).parameters["attackRange"] = 3.75f;
         {
@@ -668,7 +668,7 @@ void CheckFighters(toy::Application& app)
 
     {
         Project game{"Game/OniTaiji"};
-        auto graph = rt::ReadDefinition(game.game / "Studio/StateGraphs/Ninja.json");
+        auto graph = rt::ReadDefinition(game.game / "KitGear/StateGraphs/Ninja.json");
         graph.states.front().behavior = "ToyKit.Preset.FollowLeader";
         graph.states.front().parameters = {{"followDistance", 3}, {"stopDistance", 1}};
         RuntimePreview test(app, game, ally, graph, player, Vector3(3, 0, 0));
@@ -717,7 +717,7 @@ void CheckRuntimeNPC(toy::Application& app)
     using namespace toy::kit::character;
     namespace rt = toy::kit::runtime;
     const auto load = [](std::string name) {
-        return ReadCharacter("Game/OniTaiji/Studio/Characters/" + name + ".json");
+        return ReadCharacter("Game/OniTaiji/KitGear/Characters/" + name + ".json");
     };
     for (const auto* id : {"Toby", "Master"})
     {
@@ -734,7 +734,7 @@ void CheckRuntimeNPC(toy::Application& app)
     }
     Character player(&app, MakePlayerCreateInfo(load("Toby")));
     auto noriko = ParseCharacter(CharacterJson(load("Noriko")));
-    auto roam = rt::ReadDefinition("Game/OniTaiji/Studio/StateGraphs/Noriko.json").states.front();
+    auto roam = rt::ReadDefinition("Game/OniTaiji/KitGear/StateGraphs/Noriko.json").states.front();
     CHECK(roam.parameters.at("moveSpeed") == 4 && roam.parameters.at("stopRange") == 0);
     auto npc = CreateNPC(noriko, &app, Vector3::Zero, &player);
     auto* actor = dynamic_cast<rt::CharacterRuntime*>(npc.get());
@@ -1193,7 +1193,7 @@ void CheckProjectile(toy::Application& app)
     TestProjectile hit(&app, desc);
     hit.StartMotion(Vector3::UnitX, {.speed = 1});
     hit.OnUpdate(.1f);
-    const auto orc = character::ReadCharacter("Game/OniTaiji/Studio/Characters/Orc.json");
+    const auto orc = character::ReadCharacter("Game/OniTaiji/KitGear/Characters/Orc.json");
     Character receiver(&app, character::MakeEnemyCreateInfo(orc, character::EnemyTargeting::Fixed));
     int received = 0;
     receiver.OnAttackReceived().Connect([&](const AttackReceivedEvent& e) {
@@ -1520,7 +1520,7 @@ void CheckOceanPanel(IScene& field, toy::Application& app)
     io.BackendFlags |= ImGuiBackendFlags_RendererHasTextures;
     io.DeltaTime = .125f;
     toy::kit::gear::StagePanel panel;
-    StudioPaths paths(ProjectPaths::Base(*app.GetAssetManager()).string());
+    GearPaths paths(ProjectPaths::Base(*app.GetAssetManager()).string());
     ImGui::NewFrame();
     ImGui::SetNextWindowSize({580, 1000});
     ImGui::Begin("Stage");
@@ -1572,7 +1572,7 @@ void CheckFieldBoundary(toy::Application& app)
         Character* hero = nullptr;
         void DefineWorld() override
         {
-            CHECK(LoadEnvironment("Studio/Scenes/Field/Environment.json"));
+            CHECK(LoadEnvironment("KitGear/Scenes/Field/Environment.json"));
             RegisterSceneCapture("FieldMirror").camera.width = 256;
             RegisterSceneCapture("FieldWater");
         }
@@ -1602,7 +1602,7 @@ void CheckFieldBoundary(toy::Application& app)
     toy::RenderQueue shadows;
     shadow->GatherRenderItems(shadows);
     CHECK(shadows.Items().size() == 1);
-    const auto treeDef = ReadObject(app.GetAssetManager()->ResolvePath(toy::Mount::Studio, "Objects/Tree.json"));
+    const auto treeDef = ReadObject(app.GetAssetManager()->ResolvePath(toy::Mount::KitGear, "Objects/Tree.json"));
     CHECK(treeDef.simpleShadow && treeDef.shadowMode == SimpleShadowMode::Directional);
     CHECK(actor->GetScale() == .02f && actor->GetComponent<toy::GravityComponent>());
     auto* collider = actor->GetComponent<toy::ColliderComponent>();
@@ -1794,7 +1794,7 @@ struct SmokeApp : toy::Application
 {
     Room room;
     int frame = 0;
-    SmokeApp() { StudioPaths::Mount(*GetAssetManager(), "Game/OniTaiji"); }
+    SmokeApp() { GearPaths::Mount(*GetAssetManager(), "Game/OniTaiji"); }
 
     void InitGame() override
     {
@@ -1810,14 +1810,14 @@ struct SmokeApp : toy::Application
             using toy::MusicLayer;
             const std::string path = "BGM/MusMus-BGM-112.ogg";
             auto assets = GetAssetManager()->GetMusic(toy::Mount::Assets, path);
-            auto studio = GetAssetManager()->GetMusic(toy::Mount::Studio, path);
+            auto studio = GetAssetManager()->GetMusic(toy::Mount::KitGear, path);
             CHECK(assets && studio && assets != studio);
             auto& audio = *GetAudioSystem();
             SceneAudioDesc song{BGMMode::Play, path, 0, 0};
             const auto baseline = assets.use_count();
             CHECK(song.Play(audio, MusicLayer::Scene));
             CHECK(assets.use_count() == baseline + 1);
-            song.file = "Studio/" + path;
+            song.file = "KitGear/" + path;
             const auto beforePreview = studio.use_count();
             CHECK(song.Play(audio, MusicLayer::Preview));
             CHECK(studio.use_count() == beforePreview + 1);

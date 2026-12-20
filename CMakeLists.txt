@@ -131,7 +131,7 @@ if(TOY_BUILD_GAMEAPP)
                 list(APPEND GAME_SOURCES ${sources})
             endif()
             file(GLOB resources RELATIVE "${CMAKE_SOURCE_DIR}" CONFIGURE_DEPENDS
-                "${folder}/Assets" "${folder}/Scripts" "${folder}/Studio")
+                "${folder}/Assets" "${folder}/Scripts" "${folder}/KitGear")
             list(APPEND GAME_ASSET_PATHS ${resources})
         endif()
     endforeach()
@@ -1055,7 +1055,7 @@ if(NOT CMAKE_CROSSCOMPILING)
     endif()
     if(TOY_BUILD_STUDIO AND NOT TOY_KIT_GAME)
         configure_character_api("${character_api_games}" "${GAME_TARGET}" "${game_dir}")
-        # Studio/Generated のコピーが新しい生成結果を上書きしないよう順序を固定する。
+        # KitGear/Generated のコピーが新しい生成結果を上書きしないよう順序を固定する。
         add_dependencies(GenerateCharacterAPI CopyRuntimeResources)
         add_dependencies(PrepareRun GenerateCharacterAPI)
     else()

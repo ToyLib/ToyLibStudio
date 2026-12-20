@@ -1,6 +1,6 @@
 # KitScenario でセリフとナレーションを再生する
 
-会話の例は [MasterTalk.json](../../../Game/OniTaiji/Studio/Scenarios/MasterTalk.json)、ナレーションの例は [Story.json](../../../Game/OniTaiji/Studio/Scenarios/Story.json) を参照してください。
+会話の例は [MasterTalk.json](../../../Game/OniTaiji/KitGear/Scenarios/MasterTalk.json)、ナレーションの例は [Story.json](../../../Game/OniTaiji/KitGear/Scenarios/Story.json) を参照してください。
 
 ```json
 {
@@ -98,7 +98,7 @@ trigger->OnTriggered().Connect([this](const auto& event)
 });
 ```
 
-`ScenarioCatalog::Load` は `Studio/Scenarios/` 以下の JSON をサブフォルダも含めて読み込みます。形式が不正なファイルはログに記録して除外し、重複した ID は無効にします。`Get` は未登録または無効な ID に対して例外を投げます。Field ではシーンを読み直すと変更が反映されます。
+`ScenarioCatalog::Load` は `KitGear/Scenarios/` 以下の JSON をサブフォルダも含めて読み込みます。形式が不正なファイルはログに記録して除外し、重複した ID は無効にします。`Get` は未登録または無効な ID に対して例外を投げます。Field ではシーンを読み直すと変更が反映されます。
 
 `LoadScenario` は読み込み失敗時や未定義の分岐先がある場合に例外を投げます。直接再生する例は [StoryScene.cpp](../../../Game/OniTaiji/src/StoryScene.cpp) にあります。再生中はプレイヤーとボックスを保持し、同じプレイヤーで別の会話を開始しないでください。中断時は先に `ScenarioPlayer::Cancel()` で進行を止めてからボックスを閉じます。
 
@@ -117,7 +117,7 @@ trigger->OnTriggered().Connect([this](const auto& event)
 
 ## セリフに合わせてカメラを切り替える
 
-[Prologue.json](../../../Game/OniTaiji/Studio/Scenarios/Prologue.json) の会話ノードには、任意で `camera` を追加できます。
+[Prologue.json](../../../Game/OniTaiji/KitGear/Scenarios/Prologue.json) の会話ノードには、任意で `camera` を追加できます。
 
 ```json
 {
@@ -150,7 +150,7 @@ mShot->CameraHandler(*this, {{"Toby", mHero}, {"Master", mMaster}})
 
 ### キャラクターの固定 Marker
 
-[桃太郎の定義](../../../Game/OniTaiji/Studio/Characters/Toby.json) では、次のように顔の中心を指定しています。
+[桃太郎の定義](../../../Game/OniTaiji/KitGear/Characters/Toby.json) では、次のように顔の中心を指定しています。
 
 ```json
 {

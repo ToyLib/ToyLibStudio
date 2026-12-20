@@ -11,9 +11,9 @@ Character Designer で Cactoro の行動を変えると、ゲームのどこに�
 | 変更したいこと | 編集する場所 | 反映のタイミング |
 |---|---|---|
 | Cactoro を徘徊から待機に変える | Behavior Designer の Patrol で ToyKit.Idle を選び Save overrides | 次にその個体を生成するとき |
-| Cactoro の出現位置や再出現までの時間を変える | [Field/Layout.json](../../Game/OniTaiji/Studio/Scenes/Field/Layout.json) の `spawners` | シーンを読み直すとき |
+| Cactoro の出現位置や再出現までの時間を変える | [Field/Layout.json](../../Game/OniTaiji/KitGear/Scenes/Field/Layout.json) の `spawners` | シーンを読み直すとき |
 | Noriko をもう1人配置する | 同じシーンの `npcs` | シーンを読み直すとき |
-| Toby のジャンプモーションを変える | [Toby.json](../../Game/OniTaiji/Studio/Characters/Toby.json) の `player.motions.jump` | プレイヤーを生成するとき |
+| Toby のジャンプモーションを変える | [Toby.json](../../Game/OniTaiji/KitGear/Characters/Toby.json) の `player.motions.jump` | プレイヤーを生成するとき |
 | Toby の魔法や入力の組み合わせを変える | [Toby.cpp](../../Game/OniTaiji/src/Toby.cpp) の各 Action と [TobyBehavior.cpp](../../Game/OniTaiji/src/TobyBehavior.cpp) | 再ビルド後 |
 
 **すでに生成された個体は、JSON を保存してもその場では変わらない。** 確実に確認するには、保存後に対象のシーンを読み直す。開発中は Designer とゲームの両方をリポジトリのルートから起動すると、同じファイルを参照できる。ビルド先から起動する場合は [PrepareRun](../setup/README.md) でアセットを反映する。
@@ -23,10 +23,10 @@ Character Designer で Cactoro の行動を変えると、ゲームのどこに�
 [Entry.h](../../Game/OniTaiji/Entry.h) は Studio の入口で、ゲームの C++ 実装は `src` にまとめている。[GameApp.h](../../Game/OniTaiji/src/GameApp.h) でプロジェクト名 `OniTaiji` を渡すと、[GameApplication](../../ToyKit/src/KitCore/GameApplication.cpp) が次のようにアセットの基準ディレクトリを設定する。
 
 ```cpp
-toy::kit::StudioPaths::Mount(*GetAssetManager(), "Game/OniTaiji");
+toy::kit::GearPaths::Mount(*GetAssetManager(), "Game/OniTaiji");
 ```
 
-以下は [Field/Layout.json](../../Game/OniTaiji/Studio/Scenes/Field/Layout.json) から、プレイヤー、NPC 1人、敵の出現地点1か所を抜き出した例。座標や向きはシーンが持つ。
+以下は [Field/Layout.json](../../Game/OniTaiji/KitGear/Scenes/Field/Layout.json) から、プレイヤー、NPC 1人、敵の出現地点1か所を抜き出した例。座標や向きはシーンが持つ。
 
 ```json
 {
@@ -44,7 +44,7 @@ toy::kit::StudioPaths::Mount(*GetAssetManager(), "Game/OniTaiji");
 }
 ```
 
-同じ Cactoro について、[Characters/Cactoro.json](../../Game/OniTaiji/Studio/Characters/Cactoro.json) は次の情報を持つ。ここでは身体や外見などを省略した。
+同じ Cactoro について、[Characters/Cactoro.json](../../Game/OniTaiji/KitGear/Characters/Cactoro.json) は次の情報を持つ。ここでは身体や外見などを省略した。
 
 ```json
 {
@@ -73,7 +73,7 @@ toy::kit::StudioPaths::Mount(*GetAssetManager(), "Game/OniTaiji");
 
 プレイヤーを先に作る理由は、NPC の追従・逃走先や敵の反撃先の候補として 登録済みの本体を渡すため。[SceneCharacters](../../ToyKit/src/KitScene/SceneCharacters.cpp) がこの受け渡しを担当する。
 
-[ToyKit の自動登録処理](../../ToyKit/src/KitScene/SceneCharacters.cpp) は Studio/Characters を調べ、Role に応じた生成関数を登録する。メッシュは生成時に読み込む。[雪原](../../Game/OniTaiji/src/SnowScene.cpp) でも同じ候補を使い、配置は [Snow/Layout.json](../../Game/OniTaiji/Studio/Scenes/Snow/Layout.json) に分けて保存する。
+[ToyKit の自動登録処理](../../ToyKit/src/KitScene/SceneCharacters.cpp) は KitGear/Characters を調べ、Role に応じた生成関数を登録する。メッシュは生成時に読み込む。[雪原](../../Game/OniTaiji/src/SnowScene.cpp) でも同じ候補を使い、配置は [Snow/Layout.json](../../Game/OniTaiji/KitGear/Scenes/Snow/Layout.json) に分けて保存する。
 
 ## 3. Cactoro が1体出現するまで
 
@@ -83,7 +83,7 @@ Field/Layout.json の spawners[].type = "Cactoro"
   → FieldSceneBase::ConfigureEnemySpawner
   → 出現地点の地面の高さを取得
   → MakeEnemyFactory が返した生成関数(app, pos, player)
-      → LoadCharacter(*app, "Studio/Characters/Cactoro.json")
+      → LoadCharacter(*app, "KitGear/Characters/Cactoro.json")
       → CreateEnemy(c, app, pos, player, factory)
   → 敵のグループに追加
 ```
@@ -98,7 +98,7 @@ using namespace toy::kit::character;
 std::unique_ptr<Agent<Character>> MakeCactoro(
     toy::Application* app, const Vector3& pos, toy::kit::Prefab* target)
 {
-    const auto loaded = LoadCharacter(*app, "Studio/Characters/Cactoro.json");
+    const auto loaded = LoadCharacter(*app, "KitGear/Characters/Cactoro.json");
     if (!loaded) return nullptr;
     return CreateEnemy(*loaded, app, pos, target);
 }
@@ -128,12 +128,12 @@ Cactoro は Character ID に C++ から原本を割り当てるため、Characte
 `MakeNPCFactory` は Role が NPC か確認する。手動登録用の [MakeNoriko](character-factories/FieldNPCs.cpp) も読み込み手順は同じ。最後に `CreateNPC` を呼ぶ。
 
 ```cpp
-const auto loaded = toy::kit::character::LoadCharacter(*app, "Studio/Characters/Noriko.json");
+const auto loaded = toy::kit::character::LoadCharacter(*app, "KitGear/Characters/Noriko.json");
 if (!loaded) return nullptr;
 return toy::kit::character::CreateNPC(*loaded, app, pos, target);
 ```
 
-[Noriko.json](../../Game/OniTaiji/Studio/Characters/Noriko.json) の Routine は Flee。`CreateNPC` は `Character` に逃走用の `FleeBehavior` を組み合わせ、プレイヤーを対象に設定する。Idle を選ぶと待機する。
+[Noriko.json](../../Game/OniTaiji/KitGear/Characters/Noriko.json) の Routine は Flee。`CreateNPC` は `Character` に逃走用の `FleeBehavior` を組み合わせ、プレイヤーを対象に設定する。Idle を選ぶと待機する。
 
 通常フィールドには `type: Noriko` の配置が2件あるため、同じ定義から2人生成される。それぞれに `PlaceCharacter` で位置、回転、指定があればスケールを適用し、ToyKit が保持する。片方の位置だけを変えたい場合はシーンの該当する配置を編集する。
 
@@ -177,7 +177,7 @@ RegisterEnemy("Cactoro", MakeCactoro);
 
 ## 味方の Ninja
 
-[Ninja.json](../../Game/OniTaiji/Studio/Characters/Ninja.json) の Role は `Companion`。ToyKit が `MakeCompanionFactory` で登録し、Field の `companions` から生成する。個別の ID 判定は不要。[StateGraph](../../Game/OniTaiji/Studio/StateGraphs/Ninja.json) で Follow、Battle、Dead を切り替える。Follow は [FollowLeader.lua](../../ToyKit/Assets/Behaviors/FollowLeader.lua)、Battle は専用の [Ninja_Battle.lua](../../Game/OniTaiji/Studio/Scripts/Behaviors/Ninja_Battle.lua) を使う。Dead は C++ の ToyKit.Inactive。
+[Ninja.json](../../Game/OniTaiji/KitGear/Characters/Ninja.json) の Role は `Companion`。ToyKit が `MakeCompanionFactory` で登録し、Field の `companions` から生成する。個別の ID 判定は不要。[StateGraph](../../Game/OniTaiji/KitGear/StateGraphs/Ninja.json) で Follow、Battle、Dead を切り替える。Follow は [FollowLeader.lua](../../ToyKit/Assets/Behaviors/FollowLeader.lua)、Battle は専用の [Ninja_Battle.lua](../../Game/OniTaiji/KitGear/Scripts/Behaviors/Ninja_Battle.lua) を使う。Dead は C++ の ToyKit.Inactive。
 
 リーダーの水平距離は ctx:trait("leaderDistance")、攻撃対象との距離は ctx:distance() で取得する。リーダー不在時は前者が -1 になり、その場で待機する。攻撃対象がいないときは後者が nil になる。
 

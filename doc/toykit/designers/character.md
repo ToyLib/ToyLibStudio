@@ -4,9 +4,9 @@
 
 [Designer 一覧](README.md)
 
-ランチャーの **ToyLib Studio → Character Designer** を開く。`Game/<ゲーム名>/Studio/` または `Sandbox/<ゲーム名>/Studio/` があるゲームが対象になる。1件なら自動的に開き、複数なら **Select game** で選ぶ。候補がなければフォルダを作って **Refresh** を押す。空のフォルダでも始められる。選択時に不足している [Studio の標準フォルダ](../../../doc/toykit/character-workflow.md) を作成する。
+ランチャーの **ToyKit Gear → Character Designer** を開く。`Game/<ゲーム名>/KitGear/` または `Sandbox/<ゲーム名>/KitGear/` があるゲームが対象になる。1件なら自動的に開き、複数なら **Select game** で選ぶ。候補がなければフォルダを作って **Refresh** を押す。空のフォルダでも始められる。選択時に不足している [Studio の標準フォルダ](../../../doc/toykit/character-workflow.md) を作成する。
 
-開いた後は、パネル上部の **Game** でゲームを切り替える。ゲーム直下の `Assets/` と `Studio/` を別々にマウントする。モデルや画像には `Studio/Models/oni.glb` のようなパスを、フォントには `Assets/` からの相対パスを使う。`Game/` は作業ディレクトリから探すので、開発中はリポジトリのルートから起動する。
+開いた後は、パネル上部の **Game** でゲームを切り替える。ゲーム直下の `Assets/` と `KitGear/` を別々にマウントする。モデルや画像には `KitGear/Models/oni.glb` のようなパスを、フォントには `Assets/` からの相対パスを使う。`Game/` は作業ディレクトリから探すので、開発中はリポジトリのルートから起動する。
 
 ## State Machine Preset からグラフを作る
 
@@ -35,7 +35,7 @@ OniTaiji では **Integer parameters** の `maxHp` から生成時に `hp` を�
 **Attributes → State Machine** で定義元を確認する。C++ の AssignTo で指定されたキャラクターは割り当てが固定される。指定がなければ C++ 定義または Designer 定義を選択できる。操作できない項目にカーソルを合わせると、理由と変更方法が表示される。
 
 1. **Open Behavior Designer** を押す。タイトルの **[C++]** は原本をゲーム側で管理する印。Graph のノードは選択できる。状態の追加・削除・改名、初期状態、遷移、Agent は C++ の RegisterStates または Configure で変更する。
-2. Inspector で状態を選び、Behavior とパラメーターを調整する。**Play** で下書きを確認し、**Save overrides** で `Studio/BehaviorOverrides/<キャラクターID>.json` に差分を保存する。Lua のコードを編集した場合はスクリプトも保存される。
+2. Inspector で状態を選び、Behavior とパラメーターを調整する。**Play** で下書きを確認し、**Save overrides** で `KitGear/BehaviorOverrides/<キャラクターID>.json` に差分を保存する。Lua のコードを編集した場合はスクリプトも保存される。
 3. 未保存の変更は **Reload** で破棄できる。保存済みの変更をすべて戻すには **More → Reset overrides** を選び、原本を確認してから **Save overrides** を押す。差分がなくなると差分ファイルを取り除く。
 
 同じ C++ 原本を使う別のキャラクターには反映されない。**Save As** で別 ID にした場合も差分は元の ID に残る。未リンクの Designer は生成済み API 一覧から原本と割り当てを取得する。ゲーム固有の処理を再生するにはリンク済みの Studio が必要。
@@ -209,9 +209,9 @@ States で対象を選び、右ペインの **C++** または **Lua** から実�
 
 [StarRelay](../../../Game/StarRelay/README.md#action-と-lua) は Kit の CharacterModule で Lua ファイルを登録する。Gear は同じ登録情報を使い、ゲーム未リンク時は生成 API から読み取る。コード登録済みの Lua を編集すると、保存時に編集用のコピーを作る。
 
-Designer で作成した Lua Behavior は各ゲームの `Studio/Scripts/Behaviors/` に保存する。例えば `Toby_Field.json` に登録 ID や設定を、`Toby_Field.lua` に処理を書く。JSON のファイル名から同名の Lua を読み込むため、名前を変えるときは必ず両方を変更する。State Graph は JSON 内の ID を参照する。
+Designer で作成した Lua Behavior は各ゲームの `KitGear/Scripts/Behaviors/` に保存する。例えば `Toby_Field.json` に登録 ID や設定を、`Toby_Field.lua` に処理を書く。JSON のファイル名から同名の Lua を読み込むため、名前を変えるときは必ず両方を変更する。State Graph は JSON 内の ID を参照する。
 
-OniTaiji の Toby は Field と Battle でそれぞれ C++ と Lua を選べる。**Inspector** で Field を選び、**Lua → OniTaiji.Toby.Field** を選ぶと [Toby_Field.lua](../../../Game/OniTaiji/Studio/Scripts/Behaviors/Toby_Field.lua) のコピーを編集できる。Battle は **Lua → OniTaiji.Toby.Battle** で [Toby_Battle.lua](../../../Game/OniTaiji/Studio/Scripts/Behaviors/Toby_Battle.lua) に切り替える。C++ 版も同じ ID で選べる。**Play** は下書きを使うので、保存せずに **Reload** すると元の割り当てに戻る。
+OniTaiji の Toby は Field と Battle でそれぞれ C++ と Lua を選べる。**Inspector** で Field を選び、**Lua → OniTaiji.Toby.Field** を選ぶと [Toby_Field.lua](../../../Game/OniTaiji/KitGear/Scripts/Behaviors/Toby_Field.lua) のコピーを編集できる。Battle は **Lua → OniTaiji.Toby.Battle** で [Toby_Battle.lua](../../../Game/OniTaiji/KitGear/Scripts/Behaviors/Toby_Battle.lua) に切り替える。C++ 版も同じ ID で選べる。**Play** は下書きを使うので、保存せずに **Reload** すると元の割り当てに戻る。
 
 [C++ 版](../../../Game/OniTaiji/src/TobyBehavior.cpp) の `Pressed` と Lua の `input:pressed` は押した瞬間、`Down` と `input:down` は押している間に真になる。L2 を押しながら X・B・Y を同時に押すと、回復・剣攻撃・火球の順で一つだけ選ぶ。L2 を押さずに B を押すとロックを解除する。
 
@@ -259,9 +259,9 @@ Lua ペインで `ctx:request("` と入力すると候補が表示される。�
 
 ## 既存のキャラクターを編集する
 
-1. パネル上部の **編集中** の一覧で ID と表示名を見てキャラクターを選ぶ。一覧には `Studio/Characters` 以下の `.json` が並ぶ。外部で追加したファイルは **Refresh** で一覧を更新して選ぶ。未保存の変更があれば切り替え前に確認が出る。
+1. パネル上部の **編集中** の一覧で ID と表示名を見てキャラクターを選ぶ。一覧には `KitGear/Characters` 以下の `.json` が並ぶ。外部で追加したファイルは **Refresh** で一覧を更新して選ぶ。未保存の変更があれば切り替え前に確認が出る。
 2. **Character** で名前や大きさ、**Collider** で体と攻撃の判定、**Sensor** で検知範囲を調整する。**JSON** で保存する内容を確認できる。
-3. **Save** で保存先を確認し、**Save** または **Overwrite** を押す。保存先は選択中のゲームの `Studio/Characters/<ID>.json`。サブフォルダの定義を開いて **Save** すると同じ場所に保存する。ID はフォルダをまたいで重複させない。上書き前のファイルは `.json.bak01`、`.json.bak02` の順に残る。
+3. **Save** で保存先を確認し、**Save** または **Overwrite** を押す。保存先は選択中のゲームの `KitGear/Characters/<ID>.json`。サブフォルダの定義を開いて **Save** すると同じ場所に保存する。ID はフォルダをまたいで重複させない。上書き前のファイルは `.json.bak01`、`.json.bak02` の順に残る。
 4. 複製したい場合は **Save As** で未使用の ID を入力する。保存後は新しい ID の編集に切り替わる。元の JSON は残る。
 
 **Character → Align to ground** をオンにすると斜面に合わせて体が傾く。オフでは直立を保つ。新規作成時はオフ。Role を変更しても設定は維持される。
@@ -278,7 +278,7 @@ Lua ペインで `ctx:request("` と入力すると候補が表示される。�
 
 ## 新しいモデルから作成する
 
-1. **New** で `Studio/Models/` または [ToyKit 標準アセット](../../../doc/toykit/standard-assets.md) のアニメーション付きモデル（glTF、GLB）を選ぶ。選んだモデルの論理パスを JSON に保存する。
+1. **New** で `KitGear/Models/` または [ToyKit 標準アセット](../../../doc/toykit/standard-assets.md) のアニメーション付きモデル（glTF、GLB）を選ぶ。選んだモデルの論理パスを JSON に保存する。
 2. **ID**、**Name**、**Role** を設定する。State Machine を割り当てる前なら **None** のまま下書きを保存できる。動作テストには実行用の Role を選ぶ。**Melee attack** は NPC と None ではオフ、Enemy と Companion ではオンに固定される。Player だけが切り替えられる。オフにすると攻撃判定、Hit parameters、Knockback の設定は削除され、再度オンにすると標準設定になる。Integer parameters は維持される。**Animation** で各動作に使うクリップを確認し、**Save** で保存する。
 3. 既存キャラクターのモデルだけを変更するには **Character → Open Model...** で **New** と同じ候補から選ぶ。現在のモデルが強調表示され、**Browse...** からファイルも選べる。名前や能力値を維持し、同名のクリップとルートボーンを引き継ぐ。同名のクリップがなければアクションのキー名で検索し、見つからない場合は共通クリップに 0 番を仮に割り当て、Player 専用の上書きは **Default** に戻す。ルートボーンが見つからないときは移動の補正を解除する。保存前に **Animation**、大きさ、当たり判定を確認する。
 
@@ -302,13 +302,13 @@ Lua ペインで `ctx:request("` と入力すると候補が表示される。�
 
 **Rendering** の **Toon** で陰影を段階的に描画する。**Outline width** は輪郭用モデルの拡大率で、Toon のオン・オフに関係なく −10〜20%（倍率 0.9〜1.2）で調整できる。0% 以下では輪郭を描画しない。細い線は 0.1%、太めの線は 1% を目安に、プレビューを見ながら調整する。
 
-**Sound → Footstep WAV** で `Studio/SE/` または `ToyKit/SE/` 以下の WAV を選ぶと、プレーヤーや NPC が地上を移動している間、キャラクターの位置から繰り返し再生される。歩くテンポに合わせた音源を使う。**Footstep Volume** でキャラクターごとに音量を 0〜100%（初期値 100%）で調整できる。**Preview** で距離減衰なしのループ試聴を開始し、再生中もスライダーで音量を調整できる。**Stop** で試聴を終了する。**None** で無音に戻せる。追加した WAV が見つからないときは **Refresh assets** を押す。
+**Sound → Footstep WAV** で `KitGear/SE/` または `ToyKit/SE/` 以下の WAV を選ぶと、プレーヤーや NPC が地上を移動している間、キャラクターの位置から繰り返し再生される。歩くテンポに合わせた音源を使う。**Footstep Volume** でキャラクターごとに音量を 0〜100%（初期値 100%）で調整できる。**Preview** で距離減衰なしのループ試聴を開始し、再生中もスライダーで音量を調整できる。**Stop** で試聴を終了する。**None** で無音に戻せる。追加した WAV が見つからないときは **Refresh assets** を押す。
 
 - **Name board** で **Font** を選び、名前・文字サイズ・表示の高さ・色を調整する。名前は **Character** タブと共通。作品が HP を定義している場合は **Show HP** で名前の横に HP を表示できる。編集中は満タンの表示幅を確認し、Play 中は個体の現在 HP と最大 HP を表示する。HP 未設定なら数値は表示しない。**Font** を **None** にするとネームボードを非表示にできる。
 - **Use Scene Settings** は既定でオン。OniTaiji では各フィールドの **F10 → Stage → Name board** で距離を一括調整する。変更は即時反映され、**Save JSON + restart** で各フィールドの Layout.json に保存する。**Revert All** で最後の保存状態に戻せる。シーン設定がない場合とデザイナーの単体プレビューでは距離制限なし。キャラクターごとに指定する場合はチェックを外す。
 - **Max Distance** はカメラからネームボードの中心までの表示限界。0 なら常時表示。**Fade Distance** は限界の手前で透明になる幅（最大で表示限界まで）。0 なら即座に切り替わる。例えば 30 と 5 の場合は距離 25 まで通常表示、25〜30 でフェードし、30 以上で消える。
 - **Lock-on** で候補の画像を **Candidate**、ロック中の画像を **Locked** に指定する。どちらも **None** で個別に非表示にできる。**Preview** で足元に表示する画像を切り替える。プレビューの選択は保存されない。
-- 画像は `Studio/Textures/`、フォントは `Assets/` 以下から選ぶ。フォント（TTF・OTF・TTC）や画像（PNG・JPEG・BMP）を追加したら **Refresh assets** で一覧を更新する。JSON には素材の相対パスを保存する。
+- 画像は `KitGear/Textures/`、フォントは `Assets/` 以下から選ぶ。フォント（TTF・OTF・TTC）や画像（PNG・JPEG・BMP）を追加したら **Refresh assets** で一覧を更新する。JSON には素材の相対パスを保存する。
 
 ## モーションをアクションに割り当てる
 

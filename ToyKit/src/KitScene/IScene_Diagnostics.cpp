@@ -4,7 +4,7 @@
 #include "Utils/Log.h"
 #include "KitScene/IScene.h"
 #include "KitScene/SceneDiagnostics.h"
-#include "KitStudio/StudioPaths.h"
+#include "KitStudio/GearPaths.h"
 #include "Asset/AssetManager.h"
 #include <filesystem>
 
@@ -121,17 +121,17 @@ HudLayoutDesc IScene::InspectHud(SceneDiagnostics& report, const HudLayoutDesc* 
     else
     {
         const std::string id = GetSceneID();
-        if (!StudioPaths::ValidId(id) || report.assets.SplitPath(toy::Mount::Studio).first != toy::Mount::Studio)
+        if (!GearPaths::ValidId(id) || report.assets.SplitPath(toy::Mount::KitGear).first != toy::Mount::KitGear)
         {
             return {};
         }
         const auto base = ProjectPaths::Base(report.assets);
-        const StudioPaths paths(base);
-        report.hudFile = (paths.Resolve(StudioPaths::Scene(id)) / "HUD.json").string();
+        const GearPaths paths(base);
+        report.hudFile = (paths.Resolve(GearPaths::Scene(id)) / "HUD.json").string();
         try
         {
             const auto assignment = LoadHudAssignment(base, id);
-            report.hudFile = paths.Resolve(StudioPaths::HUD(assignment.hudID)).string();
+            report.hudFile = paths.Resolve(GearPaths::HUD(assignment.hudID)).string();
             if (assignment.hudID != id || std::filesystem::exists(report.hudFile))
             {
                 hud = LoadHudLayout(report.hudFile);

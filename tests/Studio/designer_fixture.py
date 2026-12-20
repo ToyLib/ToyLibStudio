@@ -7,7 +7,7 @@ def create_designer_fixture(root):
     repo = Path(__file__).resolve().parents[2]
     kit = Path("ToyKit/Assets/Behaviors")
     shutil.copytree(repo / kit, root / kit)
-    studio = Path("Game/StarRelay/Studio")
+    studio = Path("Game/StarRelay/KitGear")
     shutil.copytree(repo / "tests/fixtures/Designer", root / studio)
     catalog = studio / "Generated/CharacterAPI.json"
     (root / catalog).parent.mkdir()

@@ -5,7 +5,7 @@
 #include "LayoutDraft.h"
 #include "LayoutRotation.h"
 #include "TerrainEditor.h"
-#include "KitStudio/StudioPaths.h"
+#include "KitStudio/GearPaths.h"
 #include <imgui.h>
 #include <algorithm>
 #include <array>
@@ -23,7 +23,7 @@ class StagePanel
 {
 public:
     // この描画で下書きが変更されたかを返す。ファイルへの保存は呼び出し側が行う。
-    bool Draw(LayoutDraft& draft, const StudioPaths& paths, IScene& scene, AssetManager& assets)
+    bool Draw(LayoutDraft& draft, const GearPaths& paths, IScene& scene, AssetManager& assets)
     {
         bool dirty = BackgroundControls(draft.desc.background2D, paths, scene);
         dirty |= EditPostEffect(draft.desc.postEffect, scene.GetPostEffect());
@@ -134,7 +134,7 @@ private:
         return source && source->ocean ? scene.GetStage().FindOcean(*source) : nullptr;
     }
 
-    bool AddGroundMenu(LayoutDraft& draft, const StudioPaths& paths)
+    bool AddGroundMenu(LayoutDraft& draft, const GearPaths& paths)
     {
         if (ImGui::Button("+ Add"))
         {
@@ -237,7 +237,7 @@ private:
         ImGui::EndListBox();
     }
 
-    bool Grounds(LayoutDraft& draft, const StudioPaths& paths, IScene& scene, AssetManager& assets)
+    bool Grounds(LayoutDraft& draft, const GearPaths& paths, IScene& scene, AssetManager& assets)
     {
         bool dirty = AddGroundMenu(draft,paths);
         ImGui::SameLine();
@@ -293,7 +293,7 @@ private:
     }
 
     // 地面の種類に応じて形状、衝突、移動範囲への参加を編集する。
-    bool GroundInspector(GroundDesc& entry, const StudioPaths& paths, AssetManager& assets,
+    bool GroundInspector(GroundDesc& entry, const GearPaths& paths, AssetManager& assets,
                          OceanComponent* preview)
     {
         bool dirty = false;
@@ -553,7 +553,7 @@ private:
     std::optional<Background2DDesc> previewBackground;
     bool imageLoaded = true;
 
-    bool BackgroundControls(Background2DDesc& bg, const StudioPaths& paths, IScene& scene)
+    bool BackgroundControls(Background2DDesc& bg, const GearPaths& paths, IScene& scene)
     {
         ImGui::SeparatorText("Background 2D");
         ImGui::PushID("Background2D");
@@ -563,10 +563,10 @@ private:
             if (ImGui::IsWindowAppearing())
             {
                 const std::initializer_list<std::string_view> images = {".png", ".jpg", ".jpeg", ".bmp"};
-                textures = paths.AssetFiles(StudioPaths::Textures, images);
+                textures = paths.AssetFiles(GearPaths::Textures, images);
                 if (paths.Enabled())
                 {
-                    const auto local = StudioPaths(paths.Resolve("Assets")).Files(nullptr, images);
+                    const auto local = GearPaths(paths.Resolve("Assets")).Files(nullptr, images);
                     textures.insert(textures.end(), local.begin(), local.end());
                 }
             }
@@ -724,7 +724,7 @@ private:
 
     std::vector<std::string> terrains, meshes;
 
-    bool AssetPicker(const StudioPaths& paths, const char* label, std::string& selected, bool terrain)
+    bool AssetPicker(const GearPaths& paths, const char* label, std::string& selected, bool terrain)
     {
         if (!ImGui::BeginCombo(label,selected.c_str()))
         {
@@ -735,12 +735,12 @@ private:
         return changed;
     }
 
-    bool AssetChoices(const StudioPaths& paths, std::string& selected, bool terrain)
+    bool AssetChoices(const GearPaths& paths, std::string& selected, bool terrain)
     {
         auto& files = terrain ? terrains : meshes;
         if (ImGui::IsWindowAppearing())
         {
-            files = terrain ? TerrainAsset::List(paths) : paths.Meshes(paths.Enabled() ? StudioPaths::Terrain : nullptr);
+            files = terrain ? TerrainAsset::List(paths) : paths.Meshes(paths.Enabled() ? GearPaths::Terrain : nullptr);
             if (!terrain && !paths.Enabled())
             {
                 std::stable_partition(files.begin(),files.end(),[](const auto& path) {

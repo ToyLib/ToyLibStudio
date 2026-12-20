@@ -21,14 +21,14 @@ struct GameRegistration
     std::string_view label; // 一覧の表示名 (終端のある文字列を指すこと)
     std::unique_ptr<Application> (*create)();
     std::optional<int> priority; // 並び順 (一覧を作る側で並べ替える)
-    bool isTool { false };         // ゲーム一覧ではなく、メニューの「ToyLib Studio」に出す
+    bool isTool { false };         // ゲーム一覧ではなく、メニューの「ToyKit Gear」に出す
     bool separatorBefore { false }; // ツール項目の前に区切り線を表示する
     const char* frameworkBadge { nullptr }; // 制作に使用したライブラリの表示名
     bool sandbox { false };
     bool vulkanOnly { false };
     // ビルド時に作品ごとに固定する。第2引数はツールから指定された編集対象のシーン ID。
     void (*setup)(Application&, std::string) { nullptr };
-    // Entry.h の ProjectMount を再マウントと Studio 表示に共有する。
+    // Entry.h の ProjectMount を再マウントと Gear バッジ表示に共有する。
     decltype(&kit::ProjectPaths::Mount) mount { kit::ProjectPaths::Mount };
 
     // GL を組み込んでいない場合と Vulkan 専用作品では Vulkan を使う。

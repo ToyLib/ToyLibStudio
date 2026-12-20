@@ -1,0 +1,39 @@
+{
+  "format": "ToyKit.Particle.1",
+  "id": "FireBall",
+  "mode": "Spark",
+  "texture": "KitGear/Textures/Magic/fire.png",
+  "maxParticles": 200,
+  "particleLife": 0.8,
+  "componentLife": 0,
+  "size": 2.5,
+  "spawnRatePerSec": 4,
+  "spawnRampSec": 0,
+  "spread": 1.4,
+  "gravity": 0,
+  "lift": 2,
+  "warmStart": true,
+  "additiveBlend": true,
+  "emitterOffset": [
+    0,
+    0,
+    0
+  ],
+  "fieldExtent": [
+    20,
+    12,
+    20
+  ],
+  "wind": [
+    0,
+    0,
+    0
+  ],
+  "respawnTop": true,
+  "tint": [
+    1,
+    1,
+    1
+  ],
+  "opacity": 1
+}

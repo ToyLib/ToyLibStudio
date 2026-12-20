@@ -65,7 +65,7 @@ void DeliveryRegistration()
 {
     using namespace toy::kit::character;
     const auto game = std::filesystem::path(__FILE__).parent_path().parent_path().parent_path() / "Game/StarRelay";
-    CHECK(!std::filesystem::exists(game / "Studio"));
+    CHECK(!std::filesystem::exists(game / "KitGear"));
     CHECK(LoadProjectDefaults(game / "Assets/Defaults.json") == ProjectDefaults{});
     CHECK(BehaviorScriptPath(game, "Behaviors/../Welcome.lua").empty());
     CHECK(BehaviorScriptPath(game, "Behaviors//Welcome.lua").empty());

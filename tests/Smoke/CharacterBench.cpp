@@ -63,7 +63,7 @@ struct Bench : toy::Application
     {
         CHECK(count >= 0 && count <= 128);
         CHECK(battle || scenario == "idle" || scenario == "native" || scenario == "lua");
-        StudioPaths::Mount(*GetAssetManager(), project);
+        GearPaths::Mount(*GetAssetManager(), project);
         samples.reserve(frames);
         breakdown.resize(detail);
         actors.reserve(count);
@@ -77,7 +77,7 @@ struct Bench : toy::Application
         for (int i = 0; i < count; ++i)
         {
             const auto start = split ? Clock::now() : Clock::time_point{};
-            auto data = ReadCharacter(project / "Studio/Characters" / (battle ? "Cactoro.json" : "Master.json"));
+            auto data = ReadCharacter(project / "KitGear/Characters" / (battle ? "Cactoro.json" : "Master.json"));
             if (!battle)
             {
                 data.stateGraph = "Benchmark";
@@ -150,7 +150,7 @@ struct Bench : toy::Application
         }
 #endif
         CHECK(!IsDeveloperMode());
-        auto hero = ReadCharacter(project / "Studio/Characters/Toby.json");
+        auto hero = ReadCharacter(project / "KitGear/Characters/Toby.json");
         hero.parameters.SetInt("maxHp", 1000000);
         auto desc = MakePlayerCreateInfo(hero);
         desc.enablePlayerControl = desc.enableLockOnCombat = desc.useGravity = false;

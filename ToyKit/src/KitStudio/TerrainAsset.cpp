@@ -37,7 +37,7 @@ void Write(const fs::path& file, const std::string& data)
 std::string Base(const fs::path& file)
 {
     if (!file.filename().string().ends_with(".terrain.json") ||
-        !StudioPaths::ValidId(file.stem().stem().string()))
+        !GearPaths::ValidId(file.stem().stem().string()))
     {
         throw std::runtime_error("Expected Name.terrain.json");
     }
@@ -45,9 +45,9 @@ std::string Base(const fs::path& file)
 }
 } // namespace
 
-std::vector<std::string> TerrainAsset::List(const StudioPaths& paths)
+std::vector<std::string> TerrainAsset::List(const GearPaths& paths)
 {
-    auto files = paths.Files(StudioPaths::Terrain,{".json"});
+    auto files = paths.Files(GearPaths::Terrain,{".json"});
     std::erase_if(files,[](const auto& file) { return !file.ends_with(".terrain.json"); });
     return files;
 }

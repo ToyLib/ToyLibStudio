@@ -506,7 +506,7 @@ void DrawMenu(LauncherState& state, bool unsaved)
         }
     };
     category(Category::Games, "ゲーム");
-    category(Category::Studio, "ToyLib Studio");
+    category(Category::Studio, "ToyKit Gear");
     ImGui::Spacing();
     ImGui::Separator();
     ImGui::Spacing();

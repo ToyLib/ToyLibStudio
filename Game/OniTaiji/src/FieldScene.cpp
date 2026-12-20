@@ -25,7 +25,7 @@ void FieldScene::DefineWorld()
 // 雪原への移動を確認し、承認された場合に GameFlow へ通知する項目を返す。
 std::vector<toy::kit::PauseMenuItem> FieldScene::GetPauseMenuItems()
 {
-    // 雪原への移動は確認後にだけ通知する。遷移先は Studio/GameFlow.json で指定する。
+    // 雪原への移動は確認後にだけ通知する。遷移先は KitGear/GameFlow.json で指定する。
     return {toy::kit::ConfirmedPauseItem(*mConfirm, "雪原へ移動", "雪原へ移動しますか？",
         [this] { EmitSignal("GoSnow"); })};
 }

@@ -43,7 +43,7 @@ Designer の検査用に更新していた生成 API は Phase 5 でゲームフ
 | 段階 | 作業と完了条件 |
 |---|---|
 | 7.1 | 起動ごとの Gear 選択、後付け専用の分岐・ビルド・テストを撤去する。StarRelay は直接起動・一覧・ツールからの遷移でも Gear を使わない。 |
-| 7.2 | Assets・Scripts・Shaders の基点を Studio マウントから独立させる。 |
+| 7.2 | Assets・Scripts・Shaders の基点を KitGear マウントから独立させる。 |
 | 7.3 | Studio 使用作品を明示し、Kit の既定の探索を撤去する。OniTaiji・CoolClock・Starter の既存データを確認する。Kit API の追加は事前に判断する。 |
 | 7.4 | Character・Lua 宣言・BehaviorOverrides の暗黙の探索を整理し、古い Studio が StarRelay に影響しないことを検証する。 |
 | 7.5 | ランチャーの作品別構成を登録情報に集約し、再マウントやツール連携を含めて起動経路を統一する。 |

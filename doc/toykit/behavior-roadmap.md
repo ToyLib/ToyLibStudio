@@ -17,7 +17,7 @@ StarRelay で試した「ゲームが C++ で技を登録し、制作者が状�
 | 戦闘中に次に何をするか | Inspector で Preset・C++・Lua を選択し、Lua は Code で編集 | Behavior が入力・観測値・設定を基に Action を要求する |
 | 技は実行できるか、どの時点で効果が出るか | ToyKit またはゲームの C++ Action | ActionController が競合と寿命を管理し、技が消費・発動を処理する |
 
-例えば [Ninja](../../Game/OniTaiji/Studio/StateGraphs/Ninja.json) の Follow → Battle はグラフの遷移。戦闘中に HP が減ったときに後退しやすくする判断は [Battle の Lua](../../Game/OniTaiji/Studio/Scripts/Behaviors/Ninja_Battle.lua) にある。追跡・後退・横移動はこの Behavior 内の短い動作で、それぞれを独立した State にする必要はない。
+例えば [Ninja](../../Game/OniTaiji/KitGear/StateGraphs/Ninja.json) の Follow → Battle はグラフの遷移。戦闘中に HP が減ったときに後退しやすくする判断は [Battle の Lua](../../Game/OniTaiji/KitGear/Scripts/Behaviors/Ninja_Battle.lua) にある。追跡・後退・横移動はこの Behavior 内の短い動作で、それぞれを独立した State にする必要はない。
 
 ### 実装の到達点
 
@@ -26,7 +26,7 @@ StarRelay で試した「ゲームが C++ で技を登録し、制作者が状�
 - **Phase 15**　依存診断、配布対象の列挙を整備。Designer の API 一覧に載ることと、ゲーム固有サービスを使って実行できることは別々に検証する。
 - **Phase 16.0〜16.2**　生成・描画・Actor 更新・床候補を最適化し、性能表示を F3 に集約。[床候補の比較](character-benchmark.md)では戦闘 128 体の Actor 中央値が 0.735 → 0.480 ms。戦闘 16 体では 0.045 → 0.047 ms で、少数時の改善は未確認。各条件 1 プロセスの結果であり、実ステージでの再測定が必要。
 - **Phase 16.3〜16.4**　[Inspector・Graph・Code](behavior-designer-redesign.md) で選択と下書きを共有。能力・対象選択・状態の調整値を分けた。Character の JSON・C++ 出力タブを撤去し、通常の JSON 保存と C++ 登録は維持した。
-- **16.8 後の整理**　[Toby の割り当て](../../Game/OniTaiji/src/Toby.cpp)は Field、Battle ともに C++。両方とも同じ Behavior ID で実装を切り替えられる。[C++](../../Game/OniTaiji/src/TobyBehavior.cpp) と [Lua](../../Game/OniTaiji/Studio/Scripts/Behaviors/Toby_Battle.lua) が入力を判断し、[技とリソース](../../Game/OniTaiji/src/Toby.cpp)は C++ に集約した。ゲーム固有の宣言と Lua は Studio/Scripts/Behaviors に同名で置き、グラフからは JSON 内の ID で参照する。
+- **16.8 後の整理**　[Toby の割り当て](../../Game/OniTaiji/src/Toby.cpp)は Field、Battle ともに C++。両方とも同じ Behavior ID で実装を切り替えられる。[C++](../../Game/OniTaiji/src/TobyBehavior.cpp) と [Lua](../../Game/OniTaiji/KitGear/Scripts/Behaviors/Toby_Battle.lua) が入力を判断し、[技とリソース](../../Game/OniTaiji/src/Toby.cpp)は C++ に集約した。ゲーム固有の宣言と Lua は KitGear/Scripts/Behaviors に同名で置き、グラフからは JSON 内の ID で参照する。
 
 ### 次のフェーズ案
 
@@ -61,8 +61,8 @@ StarRelay で試した「ゲームが C++ で技を登録し、制作者が状�
 | CharacterRuntime | 観測・外部要求・遷移・Behavior 更新をつなぎ、個体ごとの実行状態を保持する | Agent の Reset を優先し、それ以外では保留中の外部要求を優先 |
 
 [実行順](../../ToyKit/src/KitCharacter/CharacterRuntime.cpp)、
-[Ninja の遷移](../../Game/OniTaiji/Studio/StateGraphs/Ninja.json)、
-[戦闘判断](../../Game/OniTaiji/Studio/Scripts/Behaviors/Ninja_Battle.lua)を一緒に読むと責務を追える。
+[Ninja の遷移](../../Game/OniTaiji/KitGear/StateGraphs/Ninja.json)、
+[戦闘判断](../../Game/OniTaiji/KitGear/Scripts/Behaviors/Ninja_Battle.lua)を一緒に読むと責務を追える。
 剣の一撃は Action、戦闘中に回復を優先する判断は Behavior、戦闘から離脱して復帰先を変える判断は遷移規則に置く。
 
 ### 制作時に変わったこと
@@ -123,7 +123,7 @@ Scene
 
 ### 一回の切替を追う
 
-1. [Toby.json](../../Game/OniTaiji/Studio/Characters/Toby.json) を読み、ゲームと Role に対応する `CharacterStateRegistry`（撤去済み） で行動・条件の ID を解決する。AgentStateBuilder は組み立て時に使う。個体初期化後に Field に入る。
+1. [Toby.json](../../Game/OniTaiji/KitGear/Characters/Toby.json) を読み、ゲームと Role に対応する `CharacterStateRegistry`（撤去済み） で行動・条件の ID を解決する。AgentStateBuilder は組み立て時に使う。個体初期化後に Field に入る。
 2. 通常の入力は現在の状態だけが受け取る。Field で対象をロックすると、更新の末尾に Battle が予約される。次の更新開始時に条件を再確認し、解除済みなら予約を取り消す。
 3. 遷移先の準備に成功したら Field の OnExit、Battle の初回だけ OnStart、毎回 OnEnter、OnUpdate の順に呼ぶ。切替前の入力は再送しない。状態の更新後、Agent が常駐処理を一度だけ進める。
 4. Battle の 旧 `PlayerBattle.lua` は入力から技名を返す。[PlayerCombat](../../Game/OniTaiji/src/Toby.cpp) が残量と待ち時間を検査し、発動通知に合わせて実行する。常駐する Player.lua と状態の Lua は別の実行環境。
@@ -248,9 +248,9 @@ Step は複合 Behavior だけが使う実装詳細。Lua からも単純な C++
 
 | 保存先 | 定義するもの | 編集場所 |
 |---|---|---|
-| Studio/Characters/Toby.json | 身体、モデル、モーション対応、能力値、所属、センサー、使用可能な Action と設定、行動定義 ID、個体別の値 | Character Designer |
+| KitGear/Characters/Toby.json | 身体、モデル、モーション対応、能力値、所属、センサー、使用可能な Action と設定、行動定義 ID、個体別の値 | Character Designer |
 | [Delivery.cpp](../../Game/StarRelay/Scenes/Delivery.cpp) | Courier の開始状態、Behavior、Toby への割り当て | C++ |
-| Studio/Scripts/Behaviors/*.lua | Lua で書く個々の Behavior の処理 | Behavior Designer のコード画面 |
+| KitGear/Scripts/Behaviors/*.lua | Lua で書く個々の Behavior の処理 | Behavior Designer のコード画面 |
 | ゲームと ToyKit の C++ | Action、条件、標準 Behavior、ゲーム固有 API の実装と登録 | C++。Studio は登録情報から候補と説明を表示 |
 
 1 キャラクターは 1 行動定義を参照し、1 状態に 1 Behavior を割り当てる。行動定義は複数キャラクターで共有可能。実行時の状態、復帰先、Lua の self、クールダウンは個体別に持つ。共有定義を読み込むときに必要な Action・センサー・モーションと個体の能力を照合する。役割だけで利用を制限しない。シーンの配置はキャラクター ID を参照する。
@@ -421,7 +421,7 @@ GL で F4 を開いた場合、別ウィンドウの構築・描画・提示を�
 | 16.5.2 | OniTaiji と StarRelay の登録を移行。シーンは実行時のサービスだけを供給し、Toby の MP は生成後の個体から参照する | 二人のプレイヤーで MP が独立し、再生成で古い HUD 参照が失効する。StarRelay の磁石も実行できる |
 | 16.5.3 | Designer と API 生成の入口を揃え、公開手順とテストを更新する | ゲーム起動前にも両ゲームの API を取得でき、生成ファイルが一致する。未リンク時は既存のカタログ表示と実行制限を保つ |
 
-**起動経路**　リンク済みゲームを識別するためのファクトリーと、キャラクター定義を分離する。ツールがゲームより先に定義を必要とした場合は、コンストラクタの登録だけを利用し、ウィンドウ初期化・ConfigureGame・シーン生成は行わない。ゲームの実体やシーンへの参照を登録情報に残さない。生成物は Studio/Generated の CharacterAPI.json と BehaviorAPI.lua を維持する。
+**起動経路**　リンク済みゲームを識別するためのファクトリーと、キャラクター定義を分離する。ツールがゲームより先に定義を必要とした場合は、コンストラクタの登録だけを利用し、ウィンドウ初期化・ConfigureGame・シーン生成は行わない。ゲームの実体やシーンへの参照を登録情報に残さない。生成物は KitGear/Generated の CharacterAPI.json と BehaviorAPI.lua を維持する。
 
 **寿命**　登録時には Action の生成方法と Behavior の必要 Action、遷移条件を定義する。個体生成時に必要な実行状態とサービスを結び付ける。TobyState の MP、待ち時間、火球などは個体ごとに持つ。HUD は読み取り専用とする。既存 ID、StateGraph、Lua の呼び出し方は変更しない。
 
@@ -443,7 +443,7 @@ Application::Application() : GameApplication("OniTaiji", DisplayName, ProjectMou
 ### Designer が登録を取得する経路
 
 - **リンク済み Studio**　GameFactories.h の生成時に Game の Entry.h から Application の型を取得する。ゲーム名ごとの表に保持するのは起動用の関数とモジュールの登録関数。Designer は [ForProject](../../ToyKit/src/KitCharacter/CharacterRegistry.cpp) で個別の Registry を組み立てる。最初の参照時に未登録なら Application を一時構築するため、ゲーム固有のウィンドウ操作やシーン初期化はコンストラクタに書かない。
-- **API 生成ツール**　ランチャーを使わず、[同じ Entry.h から生成した入口](../../cmake/CharacterProject.cpp.in) をリンクする。Catalog から CharacterAPI.json と BehaviorAPI.lua を生成する。CMake の通常ビルドは出力先のコピーを更新する。ソース側を更新するときはリポジトリ直下から `build/CharacterAPI OniTaiji Game/OniTaiji/Studio/Generated --write` を実行する。ビルドディレクトリ名は環境に合わせる。
+- **API 生成ツール**　ランチャーを使わず、[同じ Entry.h から生成した入口](../../cmake/CharacterProject.cpp.in) をリンクする。Catalog から CharacterAPI.json と BehaviorAPI.lua を生成する。CMake の通常ビルドは出力先のコピーを更新する。ソース側を更新するときはリポジトリ直下から `build/CharacterAPI OniTaiji Game/OniTaiji/KitGear/Generated --write` を実行する。ビルドディレクトリ名は環境に合わせる。
 - **未リンクの Designer**　生成済み一覧から候補と依存情報を復元する。ゲーム固有の C++ 実装が必要なプレビューでは未リンクの依存先を表示する。実際のサービスの挙動確認は Phase 17 で扱う。
 
 16.5.3 まで個別指定していた新規ゲームのリンク対象と出力先も、16.5.4 で自動化した。
@@ -458,14 +458,14 @@ Application::Application() : GameApplication("OniTaiji", DisplayName, ProjectMou
 | B　ビルドを統合 | ActiveGames.txt を再解析せず、選択済みの launcher_entries から Game 直下の Entry.h を抽出する。ツールと Sandbox は除外し、ToyGen 専用作品は既存の分類を利用する。同じ候補一覧からリンク対象、生成処理、ゲーム別の CTest を作る | 一覧の増減で CMake が再構成され、空でもビルドできる。StarRelay 限定ビルドは既存の選択を優先する |
 | C　回帰確認 | 通常構成、ゲームの追加・除外、モジュールなし、ソースの不一致を確認し手順を更新する | 非選択作品を CharacterAPI にリンクしない。ゲーム固有テストの対象は独立させる |
 
-通常ビルドは実行先の Game/<ゲーム名>/Studio/Generated に CharacterAPI.json と BehaviorAPI.lua を出力する。ソース側のファイルは自動で書き換えず、既存の --check 相当の検査で差分を検出する。選択から外したゲームのファイルは削除しない。クロスコンパイル時はターゲット用の生成ツールをホストで実行しない。
+通常ビルドは実行先の Game/<ゲーム名>/KitGear/Generated に CharacterAPI.json と BehaviorAPI.lua を出力する。ソース側のファイルは自動で書き換えず、既存の --check 相当の検査で差分を検出する。選択から外したゲームのファイルは削除しない。クロスコンパイル時はターゲット用の生成ツールをホストで実行しない。
 
 ### 16.5.4 の実装結果と追加手順
 
 1. Game 直下にゲームのフォルダを作り、[ActiveGames.txt](../../Game/ActiveGames.txt) にフォルダ名を一行追加する。フォルダ名は C++ の識別子にできる名前を使う。
 2. ゲーム直下の Entry.h から `game_entry::<ゲーム名>::Application` とランチャーの表示名を参照できるようにする。GameApplication に渡すプロジェクト名もフォルダ名に揃える。モジュールのファイル名は自由で、サブフォルダ内の .cpp も収集する。
 3. Application のコンストラクタで `Register<Hero>()` などを呼び、通常ビルドまたは `cmake --build build --target GenerateCharacterAPI` を実行する。Studio を起動せずに出力できる。PrepareRun でもリソースコピー後に生成する。
-4. ソース側の一覧を新規作成・更新するときだけ、リポジトリ直下から `build/CharacterAPI MyGame Game/MyGame/Studio/Generated --write` を実行する。MyGame は実際のゲーム名に置き換える。自動生成された `MyGameAPIIndex` テストはソース側と登録内容の不一致を検出する。
+4. ソース側の一覧を新規作成・更新するときだけ、リポジトリ直下から `build/CharacterAPI MyGame Game/MyGame/KitGear/Generated --write` を実行する。MyGame は実際のゲーム名に置き換える。自動生成された `MyGameAPIIndex` テストはソース側と登録内容の不一致を検出する。
 
 [選択処理](../../cmake/CharacterAPI.cmake)はビルド時のリンク範囲を決め、Register は実行時に公開する機能を決める。Studio と CharacterAPI は別の実行ファイルであり、Registry を直接共有しない。API 出力が不要な作品ではファイルを作らず、対応する検査がある場合は Skipped とする。
 
@@ -473,7 +473,7 @@ Application::Application() : GameApplication("OniTaiji", DisplayName, ProjectMou
 
 ## Phase 16.6　ToyKit の実行基盤と Studio の制作機能を分ける
 
-実行データの形式と解釈は ToyKit が定義する。Studio はゲームの C++ 登録を参照して JSON と Lua を作成・検証し、同じ ToyKit でプレビューする。手書きのデータにも同じ検証と実行規約を適用する。既存の Studio/ は実行データの保存先として維持する。ディレクトリ名とエディタのリンク有無は独立している。
+実行データの形式と解釈は ToyKit が定義する。Studio はゲームの C++ 登録を参照して JSON と Lua を作成・検証し、同じ ToyKit でプレビューする。手書きのデータにも同じ検証と実行規約を適用する。既存の KitGear/ は実行データの保存先として維持する。ディレクトリ名とエディタのリンク有無は独立している。
 
 | 段階 | 現状と変更 | 完了条件 |
 |---|---|---|
@@ -499,8 +499,8 @@ build/game/GameApp --game StarRelay
 cmake --build build/game --target GenerateCharacterAPI
 ```
 
-- GenerateCharacterAPI は任意。ActiveGames.txt で選択したゲームの登録から ToyKit の CharacterAPIExporter がビルド先の一覧を作る。ソース側を更新するときだけ、例えば単一構成のビルドならリポジトリ直下で `build/game/CharacterAPI OniTaiji Game/OniTaiji/Studio/Generated --write` を実行する。照合だけなら `--check` を使う。
-- Game 配下の Studio フォルダには実行用の Characters、StateGraphs、Scripts/Behaviors もあるため、フォルダごと削除しない。
+- GenerateCharacterAPI は任意。ActiveGames.txt で選択したゲームの登録から ToyKit の CharacterAPIExporter がビルド先の一覧を作る。ソース側を更新するときだけ、例えば単一構成のビルドならリポジトリ直下で `build/game/CharacterAPI OniTaiji Game/OniTaiji/KitGear/Generated --write` を実行する。照合だけなら `--check` を使う。
+- Game 配下の KitGear フォルダには実行用の Characters、StateGraphs、Scripts/Behaviors もあるため、フォルダごと削除しない。
 
 ## Phase 16.7　Action・Behavior を継承と override、型の一行登録に揃える
 
@@ -633,7 +633,7 @@ CharacterModule の `StateMachine<T>("GraphId").AssignTo("CharacterId")` で割�
 | Designer で C++ 原本を選択 | 選択可 | 閲覧のみ | 個別の差分 |
 | Designer のグラフ | 選択可 | 編集可 | 従来のグラフ保存 |
 
-差分は Studio/BehaviorOverrides/<キャラクターID>.json にバージョンと対象グラフ ID、状態 ID ごとの変更項目だけを保存する。未変更の値は再ビルド後の原本を引き継ぐ。パラメーターの削除は null で表す。構造キー、不明な状態、割り当ての競合は検出する。Lua の保存と外部変更検査も維持する。共有原本を複製せず、他キャラクターに波及させない。C++ 原本をグラフ全体の JSON として保存する旧ルートを廃止する。
+差分は KitGear/BehaviorOverrides/<キャラクターID>.json にバージョンと対象グラフ ID、状態 ID ごとの変更項目だけを保存する。未変更の値は再ビルド後の原本を引き継ぐ。パラメーターの削除は null で表す。構造キー、不明な状態、割り当ての競合は検出する。Lua の保存と外部変更検査も維持する。共有原本を複製せず、他キャラクターに波及させない。C++ 原本をグラフ全体の JSON として保存する旧ルートを廃止する。
 
 | 段階 | 作業と確認 |
 |---|---|

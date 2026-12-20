@@ -4,15 +4,15 @@
 
 ## Toby を生成する
 
-[FieldSceneBase](../../Game/OniTaiji/src/FieldSceneBase.cpp) はレイアウトから [Toby](../../Game/OniTaiji/Studio/Characters/Toby.json) を生成する。キャラクター定義にモーションを保存し、ステートマシンの割り当てはゲーム側で管理する。状態と遷移は [Toby::RegisterStates](../../Game/OniTaiji/src/Toby.cpp) で編集する。
+[FieldSceneBase](../../Game/OniTaiji/src/FieldSceneBase.cpp) はレイアウトから [Toby](../../Game/OniTaiji/KitGear/Characters/Toby.json) を生成する。キャラクター定義にモーションを保存し、ステートマシンの割り当てはゲーム側で管理する。状態と遷移は [Toby::RegisterStates](../../Game/OniTaiji/src/Toby.cpp) で編集する。
 
 [GameApp.cpp](../../Game/OniTaiji/src/GameApp.cpp) のコンストラクタが `Register<onitaiji::Toby>()` を呼ぶ。[Toby](../../Game/OniTaiji/src/Toby.h) は [CharacterModule](../../ToyKit/include/KitCharacter/CharacterModule.h) を継承し、[Toby.cpp](../../Game/OniTaiji/src/Toby.cpp) で Action、Behavior、遷移条件を定義する。[ResidentActions](../../ToyKit/include/KitCharacter/ResidentActions.h) が個体ごとに TobyState を作る。シーンは MP と共有クールダウンを読み取り専用の弱参照で取得し、HP は Character から読む。HP 未設定なら HP ゲージだけが非表示になり、MP と魔法の待ち時間は表示を続ける。Lua を割り当てたステートでは個別の Lua 環境を使う。
 
 ## ステートマシンの原本
 
-Toby は [PlayerStateMachine](../../ToyKit/include/KitCharacter/StateMachinePresets.h) を継承する。TobyStateMachine の Configure で探索と戦闘の Behavior だけを変更し、Toby::RegisterStates から `StateMachine<TobyStateMachine>("Toby").AssignTo("Toby");` で登録する。会話の割り込みと復帰、死亡時のリセットは Kit の標準構成を使う。初期状態は Field。Field と Battle は TobyField と TobyBattle、Dialogue と Dead は ToyKit.Inactive を使う。標準構成では `Studio/StateGraphs/Toby.json` は不要。Toby の Lua 版は Designer で切り替えるための候補として残している。
+Toby は [PlayerStateMachine](../../ToyKit/include/KitCharacter/StateMachinePresets.h) を継承する。TobyStateMachine の Configure で探索と戦闘の Behavior だけを変更し、Toby::RegisterStates から `StateMachine<TobyStateMachine>("Toby").AssignTo("Toby");` で登録する。会話の割り込みと復帰、死亡時のリセットは Kit の標準構成を使う。初期状態は Field。Field と Battle は TobyField と TobyBattle、Dialogue と Dead は ToyKit.Inactive を使う。標準構成では `KitGear/StateGraphs/Toby.json` は不要。Toby の Lua 版は Designer で切り替えるための候補として残している。
 
-AssignTo の引数はキャラクター ID。Character JSON の stateGraph は省略する。Designer の Graph は閲覧専用で、**Save overrides** は `Studio/BehaviorOverrides/Toby.json` に変更した Behavior とパラメーターだけを保存する。例えば Battle を同じ ID の Lua 版へ切り替えると、Battle の implementation だけが差分になる。原本に戻すには **More → Reset overrides** の後、**Save overrides** を押す。
+AssignTo の引数はキャラクター ID。Character JSON の stateGraph は省略する。Designer の Graph は閲覧専用で、**Save overrides** は `KitGear/BehaviorOverrides/Toby.json` に変更した Behavior とパラメーターだけを保存する。例えば Battle を同じ ID の Lua 版へ切り替えると、Battle の implementation だけが差分になる。原本に戻すには **More → Reset overrides** の後、**Save overrides** を押す。
 
 ## 入力から Action を選ぶ
 
@@ -48,7 +48,7 @@ Field と Battle の C++ 版は [TobyBehavior.h](../../Game/OniTaiji/src/TobyBeh
 2. `Toby::RegisterActions()` に `Action<新しい技の型>();` を一行追加する。個体のデータは `State()` で参照する。登録時は個体がないので、コンストラクタや ID、説明の取得中に State を読まない。
 3. [TobyBehavior.h](../../Game/OniTaiji/src/TobyBehavior.h) の `TobyBehavior::RequiredActions()` に技の ID を追加する。入力条件は使うステートの C++ と Lua のそれぞれに書く。
 
-公開する ID や説明が変わった場合はビルド済みの `build/CharacterAPI OniTaiji Game/OniTaiji/Studio/Generated --write` で一覧を更新する。
+公開する ID や説明が変わった場合はビルド済みの `build/CharacterAPI OniTaiji Game/OniTaiji/KitGear/Generated --write` で一覧を更新する。
 
 ## 動作確認
 

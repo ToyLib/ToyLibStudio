@@ -22,7 +22,7 @@ def exercise(root):
             copy_resources(repo, stage, game, data, "GL")
             assert (stage / "ToyKit/Assets/Templates/Captures/Mirror.json").is_file()
             if game == "OniTaiji":
-                assert (stage / "Game/OniTaiji/Studio/Captures/FieldMirror.json").is_file()
+                assert (stage / "Game/OniTaiji/KitGear/Captures/FieldMirror.json").is_file()
             if game == "StarRelay":
                 report = inventory(repo, game)
                 actors = {row["id"]: row for row in report["characters"]}
@@ -30,7 +30,7 @@ def exercise(root):
                 assert all(row["file"] is None for row in actors.values())
                 assert "ToyKit.FaceTarget" in actors["Master"]["actions"]
                 assert "StarRelay.Magnet" in actors["Toby"]["actions"]
-                assert not (stage / "Game/StarRelay/Studio").exists()
+                assert not (stage / "Game/StarRelay/KitGear").exists()
                 scripts = stage / "Game/StarRelay/Scripts/Behaviors"
                 assert {p.name for p in scripts.iterdir()} == {"Courier.lua", "Welcome.lua", "Patrol.lua"}
             assert not list(stage.rglob("*.bak*"))
@@ -53,7 +53,7 @@ def exercise(root):
             else:
                 output = root / game
             publish(stage, output, game)
-            folder = "Scripts" if game == "StarRelay" else "Studio/Scripts"
+            folder = "Scripts" if game == "StarRelay" else "KitGear/Scripts"
             stale = output / "Game" / game / folder / "Behaviors/Obsolete.lua"
             stale.touch()
             replacement = Path(scratch) / "next"

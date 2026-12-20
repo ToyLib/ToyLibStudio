@@ -2,7 +2,7 @@
 
 namespace onitaiji {
 
-// Studio/Scripts/Behaviors/Toby_Field.lua
+// KitGear/Scripts/Behaviors/Toby_Field.lua
 // 探索中の入力を読み、通常操作を要求してから L2 との組み合わせを判定する。
 void TobyField::Input(toy::kit::runtime::BehaviorContext& ctx, const toy::InputState& input)
 {
@@ -42,7 +42,7 @@ void TobyField::Input(toy::kit::runtime::BehaviorContext& ctx, const toy::InputS
     }
 }
 
-// Studio/Scripts/Behaviors/Toby_Battle.lua
+// KitGear/Scripts/Behaviors/Toby_Battle.lua
 // 戦闘中も探索と同じ操作順を使い、同時に複数の技が要求されるのを防ぐ。
 void TobyBattle::Input(toy::kit::runtime::BehaviorContext& ctx, const toy::InputState& input)
 {

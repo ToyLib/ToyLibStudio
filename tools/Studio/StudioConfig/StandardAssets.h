@@ -6,7 +6,7 @@
 #include <stdexcept>
 
 namespace studio::config {
-using toy::kit::StudioPaths;
+using toy::kit::GearPaths;
 
 // 複製単位を固定し、モデルが相対パスで参照するファイルもまとめて扱う。
 struct AssetGroup
@@ -17,9 +17,9 @@ struct AssetGroup
 };
 
 inline const AssetGroup StandardGroups[] = {
-    {"主人公のひな形  Toby", StudioPaths::Characters, {"Toby.json"}},
-    {"NPC のひな形  Master", StudioPaths::Characters, {"Master.json"}},
-    {"主人公モデル一式（男女各7色）", StudioPaths::Models,
+    {"主人公のひな形  Toby", GearPaths::Characters, {"Toby.json"}},
+    {"NPC のひな形  Master", GearPaths::Characters, {"Master.json"}},
+    {"主人公モデル一式（男女各7色）", GearPaths::Models,
      {"Hero/hero_f.gltf", "Hero/AceRTP_heroFUVW.png",
       "Hero/hero_f_original.gltf", "Hero/AceRTP_heroFUV0.png",
       "Hero/hero_f_blue.gltf", "Hero/AceRTP_heroFUVB.png",
@@ -35,14 +35,14 @@ inline const AssetGroup StandardGroups[] = {
       "Hero/hero_m_white.gltf", "Hero/AceRTP_heroMUVW.png",
       "Hero/hero_m_yellow.gltf", "Hero/AceRTP_heroMUVY.png",
       "Hero/hero_f.bin", "Hero/hero_m.bin", "Hero/AceRTP_shieldUV.png", "Hero/AceRTP_swordUV.png"}},
-    {"木の画像  Tree", StudioPaths::Textures, {"Field/tree.png"}},
-    {"師匠モデル", StudioPaths::Models, {"RPGCharacters/Wizard.gltf"}},
-    {"動物モデル  猫", StudioPaths::Models, {"Animals/cat.glb"}},
-    {"動物モデル  狼", StudioPaths::Models, {"Animals/wolf.glb"}},
-    {"地形  Field", StudioPaths::Terrain, {"Field.glb"}},
-    {"フォント  Rounded M+ 1c Bold", StudioPaths::Font, {"rounded-mplus-1c-bold.ttf"}},
-    {"フォント  Hermit Bold", StudioPaths::Font, {"Hermit-Bold.otf"}},
-    {"効果音一式", StudioPaths::SE, {"Cast.wav", "FireCast.wav", "Hit.wav", "Walk.wav", "MenuDecide.wav", "MenuCancel.wav"}},
+    {"木の画像  Tree", GearPaths::Textures, {"Field/tree.png"}},
+    {"師匠モデル", GearPaths::Models, {"RPGCharacters/Wizard.gltf"}},
+    {"動物モデル  猫", GearPaths::Models, {"Animals/cat.glb"}},
+    {"動物モデル  狼", GearPaths::Models, {"Animals/wolf.glb"}},
+    {"地形  Field", GearPaths::Terrain, {"Field.glb"}},
+    {"フォント  Rounded M+ 1c Bold", GearPaths::Font, {"rounded-mplus-1c-bold.ttf"}},
+    {"フォント  Hermit Bold", GearPaths::Font, {"Hermit-Bold.otf"}},
+    {"効果音一式", GearPaths::SE, {"Cast.wav", "FireCast.wav", "Hit.wav", "Walk.wav", "MenuDecide.wav", "MenuCancel.wav"}},
 };
 
 inline void CopyStandardGroup(const fs::path& game, size_t index)
@@ -52,17 +52,17 @@ inline void CopyStandardGroup(const fs::path& game, size_t index)
         throw std::out_of_range("Unknown asset group");
     }
     const auto& group = StandardGroups[index];
-    const auto studio = game / StudioPaths::Root;
+    const auto studio = game / GearPaths::Root;
     if (fs::is_symlink(studio) || !fs::is_directory(studio))
     {
-        throw std::runtime_error("Studio フォルダーを確認してください。");
+        throw std::runtime_error("KitGear フォルダーを確認してください。");
     }
 
     const auto standard = toy::kit::ProjectPaths::StandardRoot(game);
-    const auto from = std::string_view(group.folder) == StudioPaths::Characters ? fs::path("Templates/Characters") : fs::path(group.folder);
+    const auto from = std::string_view(group.folder) == GearPaths::Characters ? fs::path("Templates/Characters") : fs::path(group.folder);
     const toy::kit::StudioSettings settings(game);
     settings.Directories(); // 無効な設定で既定の保存先へ書き込まない。
-    const bool font = std::string_view(group.folder) == StudioPaths::Font;
+    const bool font = std::string_view(group.folder) == GearPaths::Font;
     const auto value = font ? std::string(group.folder) : settings.Value(group.folder);
     const fs::path to(std::u8string(value.begin(), value.end()));
 
@@ -95,10 +95,10 @@ inline void CopyStandardGroup(const fs::path& game, size_t index)
     };
     for (const auto& file : group.files)
     {
-        enqueue(from / file, fs::path(font ? "Assets" : StudioPaths::Root) / to / file);
-        if (std::string_view(group.folder) == StudioPaths::Characters)
+        enqueue(from / file, fs::path(font ? "Assets" : GearPaths::Root) / to / file);
+        if (std::string_view(group.folder) == GearPaths::Characters)
         {
-            enqueue("Templates/StateGraphs" / file, fs::path(StudioPaths::Root) / "StateGraphs" / file);
+            enqueue("Templates/StateGraphs" / file, fs::path(GearPaths::Root) / "StateGraphs" / file);
         }
     }
     size_t copied = 0;

@@ -1,5 +1,5 @@
 #include "KitCore/FlowDefinition.h"
-#include "KitStudio/StudioPaths.h"
+#include "KitStudio/GearPaths.h"
 #include "Utils/JsonHelper.h"
 #include <cmath>
 #include <fstream>
@@ -19,7 +19,7 @@ void FlowDefinition::Validate() const
     }
     for (const auto& [id, node] : scenes)
     {
-        if (!StudioPaths::ValidId(id) || !std::isfinite(node.x) || !std::isfinite(node.y))
+        if (!GearPaths::ValidId(id) || !std::isfinite(node.x) || !std::isfinite(node.y))
         {
             throw std::runtime_error("Invalid scene: " + id);
         }

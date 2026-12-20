@@ -56,7 +56,7 @@ struct PostEffectDesc
 `intensity` でクロスフェードする」か、各項の係数に `intensity` を掛けて 0 のとき恒等になるように
 作られているかのどちらか。どちらの方式でも呼び出し側からは同じ挙動に見えるので、
 **`intensity` を毎フレーム 0→1 でアニメーションさせて「フェードイン」させる、といった使い方をして問題ない**
-（[Title の Layout.json](../../Game/OniTaiji/Studio/Scenes/Title/Layout.json) の CRT の例を参照）。
+（[Title の Layout.json](../../Game/OniTaiji/KitGear/Scenes/Title/Layout.json) の CRT の例を参照）。
 
 ---
 

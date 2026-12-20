@@ -4,7 +4,7 @@
 #include "../../JsonDocument.h"
 #include "Engine/Core/Application.h"
 #include "UI/MessageBoxActor.h"
-#include "KitStudio/StudioPaths.h"
+#include "KitStudio/GearPaths.h"
 #include "json.hpp"
 #include <algorithm>
 #include <array>
@@ -457,7 +457,7 @@ static void ValidateSlots(const HudLayoutDesc& hud)
             if (!slot.texture.empty())
             {
                 const auto& path = slot.texture;
-                if (!path.starts_with(StudioPaths::Prefix(StudioPaths::Textures)) || path.ends_with('/') ||
+                if (!path.starts_with(GearPaths::Prefix(GearPaths::Textures)) || path.ends_with('/') ||
                     path.find_first_of("\\:") != std::string::npos || path.find('\0') != std::string::npos ||
                     path.find("/../") != std::string::npos || path.ends_with("/.."))
                 {
@@ -466,8 +466,8 @@ static void ValidateSlots(const HudLayoutDesc& hud)
             }
             const auto& slice = slot.nineSlice;
             auto edge = [](int n) { return n >= 0 && n <= 16384; };
-            if ((!slot.capturePreset.empty() && (!StudioPaths::ValidId(slot.capturePreset) || !slot.captureId.empty())) ||
-                (!slot.captureId.empty() && !StudioPaths::ValidId(slot.captureId)) ||
+            if ((!slot.capturePreset.empty() && (!GearPaths::ValidId(slot.capturePreset) || !slot.captureId.empty())) ||
+                (!slot.captureId.empty() && !GearPaths::ValidId(slot.captureId)) ||
                 ((!slot.capturePreset.empty() || !slot.captureId.empty()) && (!slot.texture.empty() || slice != HudNineSlice{})) ||
                 !edge(slice.left) || !edge(slice.top) || !edge(slice.right) || !edge(slice.bottom) ||
                 !(slice.cornerScale >= .01f && slice.cornerScale <= 100.f))
@@ -533,11 +533,11 @@ HudLayoutDesc ParseHudLayout(const std::string& json)
 
 HudAssignment LoadHudAssignment(const std::filesystem::path& assets, const std::string& sceneID)
 {
-    if (!StudioPaths::ValidId(sceneID))
+    if (!GearPaths::ValidId(sceneID))
     {
         throw std::runtime_error("Invalid HUD scene ID");
     }
-    HudAssignment result{StudioPaths(assets).Resolve(StudioPaths::Scene(sceneID)) / "HUD.json", sceneID, {}};
+    HudAssignment result{GearPaths(assets).Resolve(GearPaths::Scene(sceneID)) / "HUD.json", sceneID, {}};
     if (!std::filesystem::exists(result.path))
     {
         return result;
@@ -555,7 +555,7 @@ HudAssignment LoadHudAssignment(const std::filesystem::path& assets, const std::
         throw std::runtime_error("Unsupported scene HUD version");
     }
     result.hudID = data.at("hudID").get<std::string>();
-    if (!StudioPaths::ValidId(result.hudID))
+    if (!GearPaths::ValidId(result.hudID))
     {
         throw std::runtime_error("Invalid scene HUD ID");
     }
@@ -565,7 +565,7 @@ HudAssignment LoadHudAssignment(const std::filesystem::path& assets, const std::
 void SaveHudAssignment(const std::filesystem::path& assets, const std::string& sceneID,
                        const HudAssignment& original, const std::string& hudID)
 {
-    if (!StudioPaths::ValidId(hudID))
+    if (!GearPaths::ValidId(hudID))
     {
         throw std::runtime_error("Invalid HUD ID");
     }
@@ -574,7 +574,7 @@ void SaveHudAssignment(const std::filesystem::path& assets, const std::string& s
     {
         throw std::runtime_error("Scene HUD changed on disk. Reload before assigning.");
     }
-    const auto target = StudioPaths(assets).Resolve(StudioPaths::HUD(hudID));
+    const auto target = GearPaths(assets).Resolve(GearPaths::HUD(hudID));
     if (hudID != sceneID || std::filesystem::exists(target))
     {
         LoadHudLayout(target);
@@ -594,7 +594,7 @@ void SaveHudAssignment(const std::filesystem::path& assets, const std::string& s
 HudLayoutDesc LoadSceneHud(const std::filesystem::path& assets, const std::string& sceneID)
 {
     const auto assignment = LoadHudAssignment(assets, sceneID);
-    const auto path = StudioPaths(assets).Resolve(StudioPaths::HUD(assignment.hudID));
+    const auto path = GearPaths(assets).Resolve(GearPaths::HUD(assignment.hudID));
     if (assignment.hudID == sceneID && !std::filesystem::exists(path))
     {
         return {};

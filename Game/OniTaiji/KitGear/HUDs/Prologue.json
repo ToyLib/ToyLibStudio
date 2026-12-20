@@ -1,0 +1,56 @@
+{
+  "id": "Prologue",
+  "slots": [
+    {
+      "children": [
+        {
+          "drawOrder": 100,
+          "id": "frame",
+          "layout": {
+            "anchor": "Center",
+            "offset": [
+              5.388671875,
+              2.033203125
+            ],
+            "size": [
+              828.06640625,
+              210.37109375
+            ]
+          },
+          "texture": "KitGear/Textures/UI/messageframe.png",
+          "type": "Image"
+        }
+      ],
+      "id": "MessageBox",
+      "layout": {
+        "anchor": "Center",
+        "offset": [
+          -0.625,
+          259.66015625
+        ],
+        "size": [
+          795.25,
+          147.015625
+        ]
+      },
+      "padding": {
+        "bottomRight": [
+          16.0,
+          16.0
+        ],
+        "topLeft": [
+          16.0,
+          16.0
+        ]
+      },
+      "showBackground": true,
+      "showBorder": false,
+      "textOffset": [
+        0.0,
+        0.0
+      ],
+      "type": "MessageBox"
+    }
+  ],
+  "version": 1
+}

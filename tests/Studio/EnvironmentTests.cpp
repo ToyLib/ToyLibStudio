@@ -1,7 +1,7 @@
 #include "TestSupport.h"
 #include "ScenarioDesigner/Document.h"
 #include "../../ToyKit/src/KitScene/EnvironmentJson.h"
-#include "KitStudio/StudioPaths.h"
+#include "KitStudio/GearPaths.h"
 #include "KitScene/IScene.h"
 #include "KitUI/HUD/HudLayoutDesc.h"
 #include "../../ToyKitGear/src/GearEditor/Layout/LayoutDraft.h"
@@ -20,7 +20,7 @@ void ProjectSceneRoundTrips()
     const auto root = fs::path(__FILE__).parent_path().parent_path().parent_path();
     for (const auto& project : {root / "Game/OniTaiji", root / "Game/CoolClock", root / "ToyKit/Templates/Starter"})
     {
-        const auto studio = project / "Studio";
+        const auto studio = project / "KitGear";
         for (const auto& file : fs::recursive_directory_iterator(studio / "Scenes"))
         {
             const auto& path = file.path();
@@ -82,14 +82,14 @@ void SceneAudioFiles()
     SceneAudio audio;
     audio.Init(nullptr, file.string());
     CHECK(audio.Settings().mode == BGMMode::Continue);
-    SceneAudioDesc play{BGMMode::Play, "Studio/BGM/Music.ogg", .5f, 1.f};
+    SceneAudioDesc play{BGMMode::Play, "KitGear/BGM/Music.ogg", .5f, 1.f};
     CHECK(audio.Save(play));
     CHECK(!SceneAudio::SaveAs(file.string(), play));
     SceneAudio other;
     other.Init(nullptr, file.string());
     CHECK(other.Settings() == play);
     CHECK(!audio.Save({BGMMode::Play, ""}));
-    CHECK(!audio.Save({BGMMode::Play, "Studio/BGM/../other.ogg"}));
+    CHECK(!audio.Save({BGMMode::Play, "KitGear/BGM/../other.ogg"}));
     CHECK(!audio.Save({BGMMode::Play, play.file, 2}));
     CHECK(!audio.Save({BGMMode::Play, play.file, 1, -1}));
     CHECK(audio.Save({BGMMode::Stop}));
@@ -128,10 +128,10 @@ void SceneAudioFiles()
     compare({BGMMode::Continue}, "{}");
     CHECK(ParseSceneAudio(R"({"mode":"Continue"})") == SceneAudioDesc{});
     compare({BGMMode::Play, "BGM/A.ogg"}, R"({"mode":"Play","file":"BGM/A.ogg"})");
-    compare({BGMMode::Play, "Studio/BGM/A.ogg", 0},
-            R"({"mode":"Play","file":"Studio/BGM/A.ogg","volume":0})");
+    compare({BGMMode::Play, "KitGear/BGM/A.ogg", 0},
+            R"({"mode":"Play","file":"KitGear/BGM/A.ogg","volume":0})");
     compare({BGMMode::Stop, play.file, .5f, 1},
-            R"({"mode":"Stop","file":"Studio/BGM/Music.ogg","volume":0.5,"fadeInSec":1})");
+            R"({"mode":"Stop","file":"KitGear/BGM/Music.ogg","volume":0.5,"fadeInSec":1})");
     auto resume = other.Settings();
     resume.mode = BGMMode::Play;
     CHECK(resume == play && other.Save(resume));
@@ -152,7 +152,7 @@ void EnvironmentPresets()
 {
     namespace fs = std::filesystem;
     const auto root = fs::temp_directory_path() / ("PresetTest_" + std::to_string(SDL_GetTicksNS()));
-    const auto scenes = root / "Studio/Scenes";
+    const auto scenes = root / "KitGear/Scenes";
     const auto dir = scenes / "Field/Environments";
     fs::create_directories(dir);
     fs::create_directories(scenes / "Snow/Environments");
@@ -175,7 +175,7 @@ void EnvironmentPresets()
     CHECK(choices.at("Night") == shared && choices.at("Storm").front() == "Snow");
 
     scenario_designer::Document draft;
-    draft.New(root / "Studio/Scenarios", "Dusk");
+    draft.New(root / "KitGear/Scenarios", "Dusk");
     auto& node = draft.data["nodes"][0];
     node["text"] = "Good evening";
     node["environment"]["id"] = "Night";

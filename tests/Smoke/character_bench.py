@@ -69,7 +69,7 @@ def main():
         settings.write_text(json.dumps(config))
         results["screen"] = config["screen"]
         project = root / "Game/OniTaiji"
-        graph = project / "Studio/StateGraphs/Benchmark.json"
+        graph = project / "KitGear/StateGraphs/Benchmark.json"
         for n in args.counts:
             for mode in args.modes:
                 if not n and mode != args.modes[0]:

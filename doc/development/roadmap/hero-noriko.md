@@ -6,7 +6,7 @@ macOS・Apple M4 Pro、1280 × 720。OpenGL と Vulkan のそれぞれで、同�
 
 ![Noriko の待機・歩行と norikotest2 の Action](noriko-render-comparison.png)
 
-OniTaiji の Assets/Field と Studio/Models/Field にある noriko.glb はバイト単位で同一。両パスで IDLE 中央の新旧差は GL 38画素、VK 42画素、最大1階調だった。以下は Assets/Field で各クリップの25%、50%、75%を調べた結果。各列は3時点での最大値。
+OniTaiji の Assets/Field と KitGear/Models/Field にある noriko.glb はバイト単位で同一。両パスで IDLE 中央の新旧差は GL 38画素、VK 42画素、最大1階調だった。以下は Assets/Field で各クリップの25%、50%、75%を調べた結果。各列は3時点での最大値。
 
 | ファイル | モーション | GL 差分画素数 | VK 差分画素数 | 最大色差 |
 |---|---|---:|---:|---:|

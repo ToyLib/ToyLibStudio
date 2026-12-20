@@ -9,7 +9,7 @@
 #include <utility>
 
 namespace studio {
-using toy::kit::StudioPaths;
+using toy::kit::GearPaths;
 using toy::kit::StudioSettings;
 
 struct StudioConfig::Workspace
@@ -42,13 +42,13 @@ struct StudioConfig::Workspace
         error = false;
         try
         {
-            if (!fs::is_directory(game / StudioPaths::Root))
+            if (!fs::is_directory(game / GearPaths::Root))
             {
                 uninitialized = true;
                 return;
             }
             settings.emplace(game);
-            for (auto folder : StudioPaths::Folders)
+            for (auto folder : GearPaths::Folders)
             {
                 settings->Value(folder);
             }
@@ -128,21 +128,21 @@ struct StudioConfig::Workspace
     void InitializePanel()
     {
         ImGui::Separator();
-        ImGui::TextColored(warning, "このゲームは Studio 未導入です。");
-        const auto target = Utf8(game / StudioPaths::Root);
+        ImGui::TextColored(warning, "このゲームは KitGear 未導入です。");
+        const auto target = Utf8(game / GearPaths::Root);
         ImGui::TextWrapped("作成先  %s", target.c_str());
         ImGui::TextWrapped("標準フォルダーと Settings.json を作成し、各 Designer の一覧に追加します。");
         ImGui::TextDisabled("Assets やゲームコードは変更しません。");
-        if (ImGui::Button("Studio 管理を開始…"))
+        if (ImGui::Button("KitGear 管理を開始…"))
         {
-            ImGui::OpenPopup("Studio の作成");
+            ImGui::OpenPopup("KitGear の作成");
         }
-        if (ImGui::BeginPopupModal("Studio の作成", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
+        if (ImGui::BeginPopupModal("KitGear の作成", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
         {
-            ImGui::TextUnformatted("この場所に Studio を作成しますか？");
+            ImGui::TextUnformatted("この場所に KitGear を作成しますか？");
             ImGui::TextUnformatted(target.c_str());
             ImGui::Separator();
-            for (auto folder : StudioPaths::Folders)
+            for (auto folder : GearPaths::Folders)
             {
                 ImGui::BulletText("%s", folder);
             }
@@ -154,7 +154,7 @@ struct StudioConfig::Workspace
                     Open(game);
                     if (settings)
                     {
-                        status = "Studio を作成しました。";
+                        status = "KitGear を作成しました。";
                     }
                 }
                 catch (const std::exception& e)
@@ -184,12 +184,12 @@ struct StudioConfig::Workspace
         }
         const float unit = ImGui::GetFontSize();
         ImGui::TableSetupColumn("標準名", ImGuiTableColumnFlags_WidthFixed, unit * 7);
-        ImGui::TableSetupColumn("Studio からの相対パス", ImGuiTableColumnFlags_WidthStretch);
+        ImGui::TableSetupColumn("KitGear からの相対パス", ImGuiTableColumnFlags_WidthStretch);
         ImGui::TableSetupColumn("状態", ImGuiTableColumnFlags_WidthFixed, unit * 6);
         ImGui::TableSetupColumn("操作", ImGuiTableColumnFlags_WidthFixed, unit * 6);
         ImGui::TableSetupScrollFreeze(0, 1);
         ImGui::TableHeadersRow();
-        for (auto folder : StudioPaths::Folders)
+        for (auto folder : GearPaths::Folders)
         {
             ImGui::PushID(folder);
             ImGui::TableNextRow();
@@ -252,7 +252,7 @@ struct StudioConfig::Workspace
             {
                 std::error_code ec;
                 auto label = Utf8(path.filename());
-                if (!fs::is_directory(path / StudioPaths::Root, ec))
+                if (!fs::is_directory(path / GearPaths::Root, ec))
                 {
                     label += "  (未導入)";
                 }

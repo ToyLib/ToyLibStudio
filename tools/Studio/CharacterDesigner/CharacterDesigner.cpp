@@ -292,7 +292,7 @@ struct CharacterDesigner::Workspace
         auto reply = std::make_unique<std::promise<std::string>>();
         selection = reply->get_future();
         static constexpr SDL_DialogFileFilter filter{"Animated model", "gltf;glb"};
-        SDL_ShowOpenFileDialog(Selected, reply.release(), nullptr, &filter, 1, Utf8(project.Paths().Directory(toy::kit::StudioPaths::Models)).c_str(), false);
+        SDL_ShowOpenFileDialog(Selected, reply.release(), nullptr, &filter, 1, Utf8(project.Paths().Directory(toy::kit::GearPaths::Models)).c_str(), false);
     }
 
     void Refresh()
@@ -514,7 +514,7 @@ struct CharacterDesigner::Workspace
         }
         if (ImGui::IsWindowAppearing())
         {
-            models = project.Paths().Meshes(toy::kit::StudioPaths::Models);
+            models = project.Paths().Meshes(toy::kit::GearPaths::Models);
         }
         if (ImGui::Selectable("Browse..."))
         {
@@ -523,7 +523,7 @@ struct CharacterDesigner::Workspace
         ImGui::Separator();
         if (models.empty())
         {
-            ImGui::TextDisabled("Place animated models in %s", Utf8(project.Paths().Directory(toy::kit::StudioPaths::Models)).c_str());
+            ImGui::TextDisabled("Place animated models in %s", Utf8(project.Paths().Directory(toy::kit::GearPaths::Models)).c_str());
         }
         for (const auto& model : models)
         {
@@ -1719,7 +1719,7 @@ void CharacterDesigner::Open(const fs::path& game)
     std::error_code ec;
     if (!project.Paths().EnsureDirectories(ec))
     {
-        mGameList->error = "Studio フォルダを準備できません。 " + ec.message();
+        mGameList->error = "KitGear フォルダを準備できません。 " + ec.message();
         ShowGameList();
         return;
     }
@@ -1741,7 +1741,7 @@ void CharacterDesigner::ShowGameList()
             }
             if (mGameList->games.empty())
             {
-                ImGui::TextUnformatted("Game または Sandbox の作品内に Studio を作成して Refresh を押してください。");
+                ImGui::TextUnformatted("Game または Sandbox の作品内に KitGear を作成して Refresh を押してください。");
             }
             for (const auto& game : mGameList->games)
             {
@@ -1835,7 +1835,7 @@ void CharacterDesigner::UpdateGame(float deltaTime)
         mWorkspace->appearance.RemoveActors();
         mWorkspace.reset();
         GetAssetManager()->UnloadData(toy::Mount::Assets);
-        GetAssetManager()->UnloadData(toy::kit::StudioPaths::Root);
+        GetAssetManager()->UnloadData(toy::kit::GearPaths::Root);
         Open(game);
     }
     if (!mWorkspace)

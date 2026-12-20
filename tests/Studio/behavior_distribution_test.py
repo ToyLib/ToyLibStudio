@@ -24,19 +24,19 @@ def exercise(root, scanner):
             (package / name).parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(source / name, package / name)
         assert not verify(package, report["files"])
-        catalog = Path(f"Game/{game}/Studio/Generated/CharacterAPI.json")
+        catalog = Path(f"Game/{game}/KitGear/Generated/CharacterAPI.json")
         assert not (package / catalog).parent.exists()
         # Recreate the authoring workspace for the following inventory checks.
         (package / catalog).parent.mkdir()
         shutil.copyfile(source / catalog, package / catalog)
         assert manifest(package, game, scanner) == dict(report, excludedScripts=[])
         if game == "OniTaiji":
-            graph = "Game/OniTaiji/Studio/StateGraphs/Toby.json"
+            graph = "Game/OniTaiji/KitGear/StateGraphs/Toby.json"
             (package / graph).unlink(missing_ok=True)
             native = manifest(package, game, scanner)
             assert not native["diagnostics"], native["diagnostics"]
             assert set(native["files"]) == set(report["files"]) - {graph}
-            patch = "Game/OniTaiji/Studio/BehaviorOverrides/Toby.json"
+            patch = "Game/OniTaiji/KitGear/BehaviorOverrides/Toby.json"
             (package / patch).parent.mkdir(exist_ok=True)
             (package / patch).write_text('{"version":1,"graph":"Toby","states":{"Battle":{"implementation":"Lua"}}}')
             edited = manifest(package, game, scanner)
@@ -49,7 +49,7 @@ def exercise(root, scanner):
                 assert "Invalid override state" in str(error)
 
     project = root / "StarRelay"
-    guide = project / "Game/StarRelay/Studio/Characters/Guide.json"
+    guide = project / "Game/StarRelay/KitGear/Characters/Guide.json"
     nested = guide.parent / "Party/Guide.json"
     nested.parent.mkdir()
     guide.rename(nested)
@@ -73,7 +73,7 @@ local b = require 'Shared'
     def inspect():
         return manifest(project, "StarRelay", scanner)
 
-    duplicate = project / "Game/StarRelay/Studio/Scripts/Behaviors/Courier.json"
+    duplicate = project / "Game/StarRelay/KitGear/Scripts/Behaviors/Courier.json"
     duplicate.parent.mkdir(parents=True)
     duplicate.write_text('{"version":1,"id":"StarRelay.Courier"}')
     try:
@@ -100,7 +100,7 @@ require("Shared" .. suffix)
         (1, "circular-require"), (2, "dynamic-require"), (3, "invalid-module"),
         (4, "missing-module"), (5, "dynamic-require")]
     courier.unlink()
-    foreign = project / "Game/OniTaiji/Studio/Characters/Toby.json"
+    foreign = project / "Game/OniTaiji/KitGear/Characters/Toby.json"
     foreign.parent.mkdir(parents=True)
     foreign.write_text("{}")
     assert {(d["code"], Path(d["file"]).name) for d in verify(project, report["files"])} == {

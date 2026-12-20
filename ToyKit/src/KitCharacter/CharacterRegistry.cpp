@@ -3,7 +3,7 @@
 #include "KitCharacter/CharacterRegistry.h"
 #include "KitCharacter/StateMachinePresets.h"
 #include "KitCharacter/Control/PlayerControls.h"
-#include "KitStudio/StudioPaths.h"
+#include "KitStudio/GearPaths.h"
 #include "Utils/JsonHelper.h"
 #include <algorithm>
 #include <fstream>
@@ -298,7 +298,7 @@ CharacterRegistry CharacterRegistry::ForRuntime(const AssetManager& assets, cons
     CharacterRegistry registry;
     const auto game = ProjectPaths::Base(assets);
     RegisterProject(registry, game, data, std::move(definitions));
-    registry.LoadScripts(game, StudioPaths::IsManaged(assets));
+    registry.LoadScripts(game, GearPaths::IsManaged(assets));
     return registry;
 }
 
@@ -307,7 +307,7 @@ CharacterRegistry CharacterRegistry::ForProject(const std::filesystem::path& gam
 {
     CharacterRegistry registry;
     const bool linked = RegisterProject(registry, game, data, std::move(definitions));
-    const auto file = std::filesystem::absolute(game / "Studio/Generated/CharacterAPI.json");
+    const auto file = std::filesystem::absolute(game / "KitGear/Generated/CharacterAPI.json");
     const auto name = game.filename().string();
     const bool verified = linked && registry.definitions && registry.definitions->verified.contains(file);
     if (!verified && std::filesystem::exists(file))
@@ -444,7 +444,7 @@ CharacterDefinitions::Scripts CharacterDefinitions::ReadScripts(const std::files
             spec.parameterSchema = id;
             spec.script = name + ".lua";
             const auto lua = presets / spec.script;
-            if (!StudioPaths::ValidId(name) || file.is_symlink() || !file.is_regular_file() ||
+            if (!GearPaths::ValidId(name) || file.is_symlink() || !file.is_regular_file() ||
                 fs::is_symlink(lua) || !fs::is_regular_file(lua) || result.contains(id))
             {
                 throw std::invalid_argument("Invalid or duplicate preset " + id);

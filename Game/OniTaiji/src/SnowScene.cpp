@@ -22,7 +22,7 @@ void SnowScene::DefineWorld()
 // 草原への移動を確認し、承認された場合に GameFlow へ通知する項目を返す。
 std::vector<toy::kit::PauseMenuItem> SnowScene::GetPauseMenuItems()
 {
-    // 草原への移動は確認後にだけ通知する。遷移先は Studio/GameFlow.json で指定する。
+    // 草原への移動は確認後にだけ通知する。遷移先は KitGear/GameFlow.json で指定する。
     return {toy::kit::ConfirmedPauseItem(*mConfirm, "草原へ移動", "草原へ移動しますか？",
         [this] { EmitSignal("GoField"); })};
 }

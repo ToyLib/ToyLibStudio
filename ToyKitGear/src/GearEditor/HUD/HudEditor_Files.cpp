@@ -1,5 +1,5 @@
 #include "HudEditor.h"
-#include "KitStudio/StudioPaths.h"
+#include "KitStudio/GearPaths.h"
 #include <algorithm>
 #include <fstream>
 #include <stdexcept>
@@ -23,7 +23,7 @@ std::string Read(const fs::path& file)
 HudEditor::HudEditor(const fs::path& assets, const std::string& sceneID)
     : assetRoot(assets)
 {
-    if (!StudioPaths::ValidId(sceneID))
+    if (!GearPaths::ValidId(sceneID))
     {
         status = "A valid scene ID is required.";
         failed = true;
@@ -37,11 +37,11 @@ std::vector<std::string> HudEditor::AvailableHuds() const
 {
     std::vector<std::string> ids;
     std::error_code ec;
-    for (fs::directory_iterator it(StudioPaths(assetRoot).Resolve(StudioPaths::Folder(StudioPaths::HUDs)), ec), end; !ec && it != end; it.increment(ec))
+    for (fs::directory_iterator it(GearPaths(assetRoot).Resolve(GearPaths::Folder(GearPaths::HUDs)), ec), end; !ec && it != end; it.increment(ec))
     {
         const auto& path = it->path();
         const auto id = path.stem().string();
-        if (path.extension() == ".json" && id != scene && StudioPaths::ValidId(id) && it->is_regular_file(ec))
+        if (path.extension() == ".json" && id != scene && GearPaths::ValidId(id) && it->is_regular_file(ec))
         {
             ids.push_back(id);
         }
@@ -76,7 +76,7 @@ void HudEditor::Reload()
         RefreshTextures();
         // 読み込み失敗時に現在の編集内容が消えないよう、割り当てとレイアウトを揃えてから入れ替える。
         auto nextAssignment = LoadHudAssignment(assetRoot, scene);
-        auto nextFile = StudioPaths(assetRoot).Resolve(StudioPaths::HUD(nextAssignment.hudID));
+        auto nextFile = GearPaths(assetRoot).Resolve(GearPaths::HUD(nextAssignment.hudID));
         const bool exists = fs::exists(nextFile);
         if (!ready)
         {

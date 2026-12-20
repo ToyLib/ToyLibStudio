@@ -132,9 +132,9 @@ def verify(package, expected):
                 key = path.relative_to(package).as_posix()
                 actual[key] = hashlib.sha256(path.read_bytes()).hexdigest()
 
-    collect(package, [("ToyKit", "Assets", "Behaviors"), ("Game", "*", "Studio", "Scripts", "Behaviors"),
+    collect(package, [("ToyKit", "Assets", "Behaviors"), ("Game", "*", "KitGear", "Scripts", "Behaviors"),
                       ("Game", "*", "Scripts", "Behaviors"),
-                      *(("Game", "*", "Studio", name)
+                      *(("Game", "*", "KitGear", name)
                         for name in ("Characters", "StateGraphs", "BehaviorOverrides", "Generated"))])
     for key in sorted(expected.keys() | actual.keys()):
         if key not in actual:

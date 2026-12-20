@@ -9,7 +9,7 @@ inline void CreateDesignerFixture(const std::filesystem::path& game)
 {
     namespace fs = std::filesystem;
     const auto source = fs::path(__FILE__).parent_path().parent_path() / "fixtures/Designer";
-    const auto studio = game / "Studio";
+    const auto studio = game / "KitGear";
     fs::create_directories(game);
     fs::copy(source, studio, fs::copy_options::recursive);
     fs::create_directories(studio / "Scripts/Behaviors");

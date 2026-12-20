@@ -11,16 +11,16 @@ struct SceneFolders
 
     void Refresh(const std::filesystem::path& game)
     {
-        using toy::kit::StudioPaths;
+        using toy::kit::GearPaths;
         namespace fs = std::filesystem;
-        const auto dir = StudioPaths(game).Directory(StudioPaths::Scenes);
+        const auto dir = GearPaths(game).Directory(GearPaths::Scenes);
         std::vector<std::string> found;
         if (fs::exists(dir))
         {
             for (const auto& entry : fs::directory_iterator(dir))
             {
                 auto id = studio::Utf8(entry.path().filename());
-                if (StudioPaths::ValidId(id) && !entry.is_symlink() && entry.is_directory())
+                if (GearPaths::ValidId(id) && !entry.is_symlink() && entry.is_directory())
                 {
                     found.push_back(std::move(id));
                 }

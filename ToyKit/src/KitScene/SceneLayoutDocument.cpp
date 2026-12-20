@@ -4,7 +4,7 @@
 #include "SceneLayoutJson.h"
 #include "../JsonKeys.h"
 #include "Utils/Log.h"
-#include "KitStudio/StudioPaths.h"
+#include "KitStudio/GearPaths.h"
 #include "KitScene/SceneLayoutDocument.h"
 
 #include <algorithm>
@@ -523,8 +523,8 @@ std::string SceneDirectory(const std::string& id, const std::string& assets)
         return {};
     }
     std::error_code ec;
-    const bool studio = !assets.empty() && std::filesystem::is_directory(std::filesystem::path(assets) / StudioPaths::Root, ec);
-    return (studio ? StudioPaths::Prefix(StudioPaths::Scenes) : std::string(StudioPaths::Scenes) + "/") + id + "/";
+    const bool studio = !assets.empty() && std::filesystem::is_directory(std::filesystem::path(assets) / GearPaths::Root, ec);
+    return (studio ? GearPaths::Prefix(GearPaths::Scenes) : std::string(GearPaths::Scenes) + "/") + id + "/";
 }
 
 std::optional<SceneLayoutDocument> ParseSceneLayoutDocument(const std::string& path, const std::string& json, std::string& error)

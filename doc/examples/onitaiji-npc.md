@@ -1,17 +1,17 @@
 # OniTaiji の NPC と Enemy を編集する
 
-キャラクター定義から StateGraph、各 State の Behavior 定義、Lua の順にたどる。ゲーム固有の [Scripts](../../Game/OniTaiji/Studio/Scripts/Behaviors) はキャラクター名と State 名で探す。標準の [プリセット](../../ToyKit/Assets/Behaviors) は State ごとにパラメーターを設定する。
+キャラクター定義から StateGraph、各 State の Behavior 定義、Lua の順にたどる。ゲーム固有の [Scripts](../../Game/OniTaiji/KitGear/Scripts/Behaviors) はキャラクター名と State 名で探す。標準の [プリセット](../../ToyKit/Assets/Behaviors) は State ごとにパラメーターを設定する。
 
 | キャラクター | 通常時の判断 | 切り替え |
 |---|---|---|
-| Master | [WatchRoute](../../Game/OniTaiji/Studio/Scripts/Behaviors/Master_Roam.lua) で巡回し、プレイヤーを見る | 会話中は [Dialogue](../../Game/OniTaiji/Studio/Scripts/Behaviors/Master_Dialogue.lua)、終了後に巡回へ戻る |
-| Noriko | [Avoid](../../Game/OniTaiji/Studio/Scripts/Behaviors/Noriko_Roam.lua) で逃げて振り返る | 会話中は [Dialogue](../../Game/OniTaiji/Studio/Scripts/Behaviors/Noriko_Dialogue.lua) |
+| Master | [WatchRoute](../../Game/OniTaiji/KitGear/Scripts/Behaviors/Master_Roam.lua) で巡回し、プレイヤーを見る | 会話中は [Dialogue](../../Game/OniTaiji/KitGear/Scripts/Behaviors/Master_Dialogue.lua)、終了後に巡回へ戻る |
+| Noriko | [Avoid](../../Game/OniTaiji/KitGear/Scripts/Behaviors/Noriko_Roam.lua) で逃げて振り返る | 会話中は [Dialogue](../../Game/OniTaiji/KitGear/Scripts/Behaviors/Noriko_Dialogue.lua) |
 | Cactoro | [C++ の Patrol](../../Game/OniTaiji/src/Cactoro.cpp) で歩行と待機を繰り返す | 発見・被弾で戦闘 |
-| Bunny | [Skittish](../../Game/OniTaiji/Studio/Scripts/Behaviors/Bunny_Roam.lua) で自由移動し、警戒時は逃げる | 被弾で戦闘 |
+| Bunny | [Skittish](../../Game/OniTaiji/KitGear/Scripts/Behaviors/Bunny_Roam.lua) で自由移動し、警戒時は逃げる | 被弾で戦闘 |
 | Dino・Orc | [Idle](../../ToyKit/Assets/Behaviors/Idle.lua) で待機 | 発見・被弾で戦闘 |
 | Ninja | [FollowLeader](../../ToyKit/Assets/Behaviors/FollowLeader.lua) でリーダーを追う | 敵を発見すると戦闘。離れすぎたら合流を優先 |
 
-敵4種と Ninja はそれぞれ専用の Battle を持つ。Bunny、Dino、Orc は帰還時に [ReturnHome](../../ToyKit/Assets/Behaviors/ReturnHome.lua) を使う。Orc だけ攻撃間隔を変えるなら [Orc.json](../../Game/OniTaiji/Studio/Characters/Orc.json) の combat.personality.attackCooldownSec を調整する。Orc の戦闘判断は [Orc_Battle.lua](../../Game/OniTaiji/Studio/Scripts/Behaviors/Orc_Battle.lua) で変更する。Dino と Orc は別々の StateGraph を使う。
+敵4種と Ninja はそれぞれ専用の Battle を持つ。Bunny、Dino、Orc は帰還時に [ReturnHome](../../ToyKit/Assets/Behaviors/ReturnHome.lua) を使う。Orc だけ攻撃間隔を変えるなら [Orc.json](../../Game/OniTaiji/KitGear/Characters/Orc.json) の combat.personality.attackCooldownSec を調整する。Orc の戦闘判断は [Orc_Battle.lua](../../Game/OniTaiji/KitGear/Scripts/Behaviors/Orc_Battle.lua) で変更する。Dino と Orc は別々の StateGraph を使う。
 
 ## Cactoro で Agent の判定を追う
 
@@ -41,8 +41,8 @@ Cactoro・Bunny・Dino・Orc はすべて `Agent<Character>`。見た目や当�
 
 | 作りたいもの | 最初に見る場所 |
 |---|---|
-| 既存の敵を追加したい | [Field/Layout.json](../../Game/OniTaiji/Studio/Scenes/Field/Layout.json) の `points` |
-| 雪原の敵を追加したい | [Snow/Layout.json](../../Game/OniTaiji/Studio/Scenes/Snow/Layout.json) の `points` |
+| 既存の敵を追加したい | [Field/Layout.json](../../Game/OniTaiji/KitGear/Scenes/Field/Layout.json) の `points` |
+| 雪原の敵を追加したい | [Snow/Layout.json](../../Game/OniTaiji/KitGear/Scenes/Snow/Layout.json) の `points` |
 | 見つけたら攻撃する敵 | [FieldEnemies.cpp](character-factories/FieldEnemies.cpp) の `MakeCactoro` |
 | 普段は逃げ、被弾したら反撃する敵 | [FieldEnemies.cpp](character-factories/FieldEnemies.cpp) の `MakeBunny` |
 | 行動の順番や確率を変えたい | [Routines.cpp](../../ToyKit/src/KitCharacter/Routines.cpp) の `AddRoamingPattern` と [CombatBehavior.cpp](../../ToyKit/src/KitCharacter/Behavior/CombatBehavior.cpp) |
@@ -58,7 +58,7 @@ Cactoro・Bunny・Dino・Orc はすべて `Agent<Character>`。見た目や当�
 
 ## 1. まず既存の NPC を配置する
 
-[通常フィールド](../../Game/OniTaiji/src/FieldScene.cpp) と[雪原](../../Game/OniTaiji/src/SnowScene.cpp) はどちらも Studio/Characters 以下の NPC と Enemy を自動登録する。
+[通常フィールド](../../Game/OniTaiji/src/FieldScene.cpp) と[雪原](../../Game/OniTaiji/src/SnowScene.cpp) はどちらも KitGear/Characters 以下の NPC と Enemy を自動登録する。
 配置はシーンの JSON の `spawners` に種類別に指定する。
 
 ```json
@@ -77,8 +77,8 @@ Ninja は HP が 0 になると攻撃判定を閉じて死亡モーションに�
 
 ## 2. 既存の行動で新しい敵を作る
 
-1. Character Designer で [Bunny.json](../../Game/OniTaiji/Studio/Characters/Bunny.json) を選び、名前を「斥候」にする。Behavior Designer の Roam → State parameters で逃走速度などの数値を調整する。
-2. **Save As** で ID に `Scout` を指定し、`Game/OniTaiji/Studio/Characters/Scout.json` に複製する。
+1. Character Designer で [Bunny.json](../../Game/OniTaiji/KitGear/Characters/Bunny.json) を選び、名前を「斥候」にする。Behavior Designer の Roam → State parameters で逃走速度などの数値を調整する。
+2. **Save As** で ID に `Scout` を指定し、`Game/OniTaiji/KitGear/Characters/Scout.json` に複製する。
 3. Role が Enemy であることを確認し、ゲームの **F10 → Layout → Refresh Assets** で候補を更新する。
 4. **+ Spawn** から Scout を選び、座標を調整して **Save JSON + restart** で保存する。
 
@@ -166,7 +166,7 @@ flowchart LR
 ```
 
 離脱確率は通常55%、HPが40%以下なら90%。戦闘終了距離 `combat.disengageDistance` は Cactoro が 37.5m、Bunny が 30m。
-[戦闘設定の既定値](../../ToyKit/include/KitCharacter/Behavior/CombatBehaviorDesc.h) と [Cactoro の設定](../../Game/OniTaiji/Studio/Characters/Cactoro.json) を合わせて確認する。
+[戦闘設定の既定値](../../ToyKit/include/KitCharacter/Behavior/CombatBehaviorDesc.h) と [Cactoro の設定](../../Game/OniTaiji/KitGear/Characters/Cactoro.json) を合わせて確認する。
 
 ### Bunny の逃走と反撃
 
@@ -183,7 +183,7 @@ flowchart LR
 
 ### 非戦闘 NPC の Noriko
 
-[Noriko.json](../../Game/OniTaiji/Studio/Characters/Noriko.json) は両ステージで共有する。Noriko は `Agent<Character>` として生成し、シーンでは [IAgent](../../ToyKit/include/KitBehavior/IAgent.h) 経由で更新する。
+[Noriko.json](../../Game/OniTaiji/KitGear/Characters/Noriko.json) は両ステージで共有する。Noriko は `Agent<Character>` として生成し、シーンでは [IAgent](../../ToyKit/include/KitBehavior/IAgent.h) 経由で更新する。
 
 - `CreateNPC` は地形用の判定だけを付ける。敵チームと被弾判定のフラグを持たないので、Player のロックオンや攻撃の対象にならない。
 - 逃走型では `CreateNPC` が [FleeBehavior](../../ToyKit/src/KitBehavior/FleeBehavior.cpp) に Player を渡してから Agent を生成する。

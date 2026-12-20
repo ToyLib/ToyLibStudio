@@ -41,11 +41,11 @@ def run(executable, backend, profile=False):
         (root / ".workflow-scratch").touch()
         for folder in ("ToyLib", "ToyKit", "Game/Settings", "Game/OniTaiji", "Game/StarRelay"):
             shutil.copytree(base / folder, root / folder, ignore=shutil.ignore_patterns("*.bak*"))
-        project = root / "Game/OniTaiji/Studio"
+        project = root / "Game/OniTaiji/KitGear"
         originals = {file: file.read_bytes()
                      for game in ("OniTaiji", "StarRelay")
-                     for folder in ("Studio/Characters", "Studio/StateGraphs", "Studio/BehaviorOverrides",
-                                    "Studio/Scripts/Behaviors", "Scripts/Behaviors")
+                     for folder in ("KitGear/Characters", "KitGear/StateGraphs", "KitGear/BehaviorOverrides",
+                                    "KitGear/Scripts/Behaviors", "Scripts/Behaviors")
                      for file in (root / "Game" / game / folder).rglob("*")
                      if file.is_file()}
         subprocess.run([executable, backend, "--workflow-write"], cwd=root, check=True)
@@ -54,8 +54,8 @@ def run(executable, backend, profile=False):
         if profile:
             data = json.loads(layout.read_text(encoding="utf-8"))
             profile_field(root, executable, backend, project, layout, data)
-        if (root / "Game/StarRelay/Studio").exists():
-            raise ValueError("Character workflow created Studio in StarRelay")
+        if (root / "Game/StarRelay/KitGear").exists():
+            raise ValueError("Character workflow created KitGear in StarRelay")
         for file, content in originals.items():
             if file.read_bytes() != content:
                 raise ValueError(f"Original behavior asset changed: {file.relative_to(root)}")

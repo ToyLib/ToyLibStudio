@@ -1,11 +1,11 @@
 #pragma once
 
-#include "KitStudio/StudioPaths.h"
+#include "KitStudio/GearPaths.h"
 #include "Utils/JsonHelper.h"
 
 namespace toy::kit {
 
-// ゲーム直下の Studio/Settings.json。未知の項目は編集時にも保持する。
+// ゲーム直下の KitGear/Settings.json。未知の項目は編集時にも保持する。
 class StudioSettings
 {
 public:

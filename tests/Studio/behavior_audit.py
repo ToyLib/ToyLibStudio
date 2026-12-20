@@ -30,7 +30,7 @@ def exercise(root, scanner):
     (root / tool.parent).mkdir(parents=True)
     shutil.copyfile(repo / tool, root / tool)
     create_designer_fixture(root)
-    characters = root / "Game/StarRelay/Studio/Characters"
+    characters = root / "Game/StarRelay/KitGear/Characters"
     draft = json.loads((characters / "Guide.json").read_text())
     draft.update(id="Draft", role="None")
     draft.pop("stateGraph", None)

@@ -1,0 +1,102 @@
+{
+  "appearance": {
+    "candidateTexture": "KitGear/Textures/UI/candidate.png",
+    "contour": 1.0,
+    "font": "ToyKit/Font/rounded-mplus-1c-bold.ttf",
+    "fontSize": 40,
+    "fitToGroundPlane": true,
+    "lockedTexture": "KitGear/Textures/UI/lockon.png",
+    "nameColor": [
+      1.0,
+      0.0,
+      0.0
+    ],
+    "nameFadeDistance": 0.0,
+    "nameHeight": 4.0,
+    "nameMaxDistance": 0.0,
+    "rootBone": "",
+    "showHpOnNameBoard": true,
+    "toon": false,
+    "useSceneNameBoard": true
+  },
+  "stateGraph": "Bunny",
+  "body": {
+    "offset": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "scale": [
+      0.3400000035762787,
+      0.8199999928474426,
+      0.8899999856948853
+    ]
+  },
+  "combat": {
+    "attack": {
+      "offset": [
+        0.0,
+        0.0,
+        0.6000000238418579
+      ],
+      "scale": [
+        0.6000000238418579,
+        1.0,
+        0.6000000238418579
+      ]
+    },
+    "hitParameters": {
+      "damage": 10
+    },
+    "knockback": {
+      "distance": 1.2000000476837158,
+      "duration": 0.15000000596046448,
+      "enabled": false
+    }
+  },
+  "enableGroundPose": false,
+  "footstepSound": "",
+  "footstepVolume": 1.0,
+  "id": "Bunny",
+  "markers": [
+    {
+      "id": "Camera",
+      "position": [
+        0,
+        2.45,
+        0
+      ]
+    }
+  ],
+  "model": "ToyKit/Models/Monsters/Big/Bunny.gltf",
+  "motions": {
+    "alert": 3,
+    "attack": 8,
+    "chase": 9,
+    "combatObserve": 3,
+    "death": 0,
+    "flee": 9,
+    "hitReact": 2,
+    "idle": 3,
+    "observe": 3,
+    "retreat": 9,
+    "returnHome": 10,
+    "strafe": 10,
+    "wander": 10
+  },
+  "name": "ウサギ団",
+  "parameters": {
+    "despawnOnDeath": 1,
+    "maxHp": 30
+  },
+  "role": "Enemy",
+  "scale": 1.0,
+  "version": 13,
+  "vision": {
+    "distance": 15.0,
+    "fov": 60.0,
+    "nearDistance": 4.0,
+    "requireLOS": false
+  },
+  "yaw": 180.0
+}

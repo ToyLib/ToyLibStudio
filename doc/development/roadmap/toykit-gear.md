@@ -60,7 +60,7 @@ GearUI     → ToyLib + GearImGui
 - **GearUI** は内部ターゲット。ImGui の初期化、描画、入力、IME、パネル登録を共用する。Debug と Editor が同時に有効でもゲーム側の UI を一度だけ取り付ける。Editor 専用の別ウィンドウ処理は依存を調べて分ける。
 - **GearDebug** は DebugMonitor、F3・F4、統計の表示と GPU 計測の操作を担当する。Editor、Launcher、StudioDocuments、Designer のいずれにも依存させない。
 - **GearEditor** は SceneViewer、Scene Selector、F9・F10、編集時の入力制御と再読み込みを担当する。既存の StudioTools と StudioDocuments は最初は維持する。
-- **KitStudio** はファイルごとに判断する。StudioPaths のマウント・ID 検証や TerrainAsset など、ゲームも読むものは Kit に残す。AssetLaunch の起動要求は起動側で解釈し、必要な初期シーンなどを Kit に渡す。既存のファイル形式とプロジェクトパスを維持する。
+- **KitStudio** はファイルごとに判断する。GearPaths のマウント・ID 検証や TerrainAsset など、ゲームも読むものは Kit に残す。AssetLaunch の起動要求は起動側で解釈し、必要な初期シーンなどを Kit に渡す。既存のファイル形式とプロジェクトパスを維持する。
 
 CMake と Xcode のターゲット名は機能別ディレクトリ名に揃え、外部ライブラリの Dear ImGui は `GearImGui` とする。Gear の名前空間は `toy::kit::gear`。実装ファイル内では `namespace gear = toy::kit::gear;` と短縮できる。旧名前空間からの転送は設けない。
 
@@ -133,7 +133,7 @@ Gear フルは GearUI を共有する GearDebug と GearEditor の両方を指�
 
 #### 4.1　Studio で作品ごとの開発機能を登録する
 
-[StarRelay 移行計画](star-relay-cpp-desc.md#phase-7-の分割) に従い、一覧・直接起動・AssetBrowser からの遷移で同じ構成を使う。StarRelay は開発 UI を登録しない。OniTaiji は開発者モードと Studio 管理対象の条件を満たす場合にシーンを編集できる。
+[StarRelay 移行計画](star-relay-cpp-desc.md#phase-7-の分割) に従い、一覧・直接起動・AssetBrowser からの遷移で同じ構成を使う。StarRelay は開発 UI を登録しない。OniTaiji は開発者モードと KitGear 管理対象の条件を満たす場合にシーンを編集できる。
 
 #### 4.2　GameFlow が公開する操作と通知を決める
 
@@ -156,7 +156,7 @@ Gear フルは GearUI を共有する GearDebug と GearEditor の両方を指�
 
 #### 4.5　制作ツールからの起動を通常プレイから分ける
 
-- [Studio の起動処理](../../../Studio/Launcher/SceneSetup.h) は、Gear フル・開発者モード・Studio 管理中の条件がそろった場合だけ未訪問シーンのフォルダを準備する。Studio Config の保存先を使い、既存ファイルを保持する。
+- [Studio の起動処理](../../../Studio/Launcher/SceneSetup.h) は、Gear フル・開発者モード・KitGear 管理中の条件がそろった場合だけ未訪問シーンのフォルダを準備する。Studio Config の保存先を使い、既存ファイルを保持する。
 - [AssetLaunch](../../../Studio/Launcher/AssetLaunch.h) は Studio が管理する。ゲーム宛ての編集要求はランチャーで消費し、Designer 宛ての選択は対象ツールに引き渡す。対象作品、論理パス、Layout.json の存在を確認し、編集可能な場合だけ開始シーンを指定する。
 - [GameApplication](../../../ToyKit/src/KitCore/GameApplication.cpp) はシーン登録後に起動側の指定を一度だけ受け取り、登録内容と GameFlow.json に従って開始先を決める。GearEditor は指定 ID が最初の Ready と一致した場合だけ Stage を開く。
 - LaunchModeTests・StudioConfigTests で通常起動、無効な要求、保存先、次回起動への持ち越しを検証する。OverlaySmoke は初回 Stage 表示と再読み込み後の非表示も確認する。

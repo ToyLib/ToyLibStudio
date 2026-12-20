@@ -12,7 +12,7 @@ void RunAssetBrowserTests()
     CHECK(fs::create_directory(base));
     struct Cleanup { Path path; ~Cleanup() { std::error_code ec; fs::remove_all(path, ec); } } cleanup{base};
     const auto game = base / "Game/Example";
-    const auto root = game / "Studio";
+    const auto root = game / "KitGear";
     fs::create_directories(root / "Art/Images");
     std::ofstream(root / "Settings.json") << R"({"directories":{"textures":"Art/Images"}})";
     fs::create_directories(base / "ToyKit/Assets");
@@ -28,7 +28,7 @@ void RunAssetBrowserTests()
     CHECK(lib.Designer(source).empty());
     auto dir = lib.Create(root / "Art/Images","Terrain");
     auto file = lib.Create(dir,"Grass.PNG",source);
-    CHECK(lib.Logical(file) == "Studio/Textures/Terrain/Grass.PNG");
+    CHECK(lib.Logical(file) == "KitGear/Textures/Terrain/Grass.PNG");
     CHECK(lib.Logical(source) == "ToyKit/Grass.PNG");
     auto rejects = [](auto fn) {
         try

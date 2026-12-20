@@ -12,7 +12,7 @@ CharacterDesc ReadCharacter(const std::filesystem::path& file);
 void SaveCharacter(const std::filesystem::path& directory, const CharacterDesc& character, bool overwrite);
 
 bool ValidMotions(const CharacterDesc& character, std::size_t clipCount);
-inline constexpr char BehaviorDirectory[] = "Studio/Scripts/Behaviors";
+inline constexpr char BehaviorDirectory[] = "KitGear/Scripts/Behaviors";
 inline constexpr std::string_view GameBehaviorPrefix = "Behaviors/";
 inline bool ValidBehaviorScriptName(std::string_view script)
 {

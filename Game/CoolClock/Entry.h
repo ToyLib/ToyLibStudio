@@ -1,11 +1,11 @@
 #pragma once
 
 #include "KitCore/GameApplication.h"
-#include "KitStudio/StudioPaths.h"
+#include "KitStudio/GearPaths.h"
 
 namespace game_entry::CoolClock
 {
-inline constexpr auto& ProjectMount = toy::kit::StudioPaths::Mount;
+inline constexpr auto& ProjectMount = toy::kit::GearPaths::Mount;
 inline constexpr char DisplayName[] = "Cool Clock";
 inline constexpr int VirtualWidth = 1280;
 inline constexpr int VirtualHeight = 720;

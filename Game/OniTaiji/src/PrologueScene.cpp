@@ -1,5 +1,5 @@
 #include "TitleScene.h"
-#include "KitStudio/StudioPaths.h"
+#include "KitStudio/GearPaths.h"
 #include "PrologueScene.h"
 #include "CastActor.h"
 #include "KitCharacter/CharacterFactory.h"
@@ -14,7 +14,7 @@ void PrologueScene::RegisterCast(const std::string& id, toy::kit::TargetHandle& 
     RegisterNPC(id, [id, &handle](toy::Application* app, const Vector3& pos, toy::kit::Prefab*)
         -> std::unique_ptr<toy::kit::IAgent>
     {
-        auto data = toy::kit::character::LoadCharacter(*app, toy::kit::StudioPaths::Character(id));
+        auto data = toy::kit::character::LoadCharacter(*app, toy::kit::GearPaths::Character(id));
         if (!data)
         {
             return nullptr;

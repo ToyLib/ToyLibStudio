@@ -97,10 +97,12 @@ function(generate_game_factories entries tool_dir output)
                 "const bool link_${id} = toy::kit::GameApplication::LinkCharacters<game_entry::${id}::Application>(\"${id}\");\n")
         endif()
         read_project_kind("${path}" kind)
+        set(kit_badge nullptr)
         if(is_tool)
             set(setup toy::launcher::SetupTool)
         elseif(kind STREQUAL "ToyKit")
             set(setup nullptr)
+            set(kit_badge "\"ToyKit\"")
         else()
             set(setup toy::launcher::SetupGame)
         endif()
@@ -111,7 +113,7 @@ function(generate_game_factories entries tool_dir output)
         string(APPEND factories
             "        {\"${id}\", game_entry::${id}::DisplayName,\n"
             "         CreateGame<game_entry::${id}::Application, game_entry::${id}::VirtualWidth, game_entry::${id}::VirtualHeight>, game_entry::${id}::ListPriority, ${is_tool}, game_entry::${id}::SeparatorBefore,\n"
-            "         std::is_base_of_v<toygen::App, game_entry::${id}::Application> ? \"ToyGen\" : nullptr, ${sandbox}, game_entry::${id}::VulkanOnly, ${setup}, game_entry::${id}::ProjectMount},\n"
+            "         std::is_base_of_v<toygen::App, game_entry::${id}::Application> ? \"ToyGen\" : ${kit_badge}, ${sandbox}, game_entry::${id}::VulkanOnly, ${setup}, game_entry::${id}::ProjectMount},\n"
         )
     endforeach()
 

@@ -18,7 +18,7 @@
 
 ## 1. 空と地面を置く
 
-このガイドでは、原点から出発して 30 秒以内にゴールへ向かうステージを作ります。以下はシーンに追加するコードの抜粋です。`Studio/Terrain/ground.glb` などは仮の素材名です。自分のゲームのアセットパスを設定し、地面、障害物、パーティクルの各ファイル名を手元の素材に合わせてください。
+このガイドでは、原点から出発して 30 秒以内にゴールへ向かうステージを作ります。以下はシーンに追加するコードの抜粋です。`KitGear/Terrain/ground.glb` などは仮の素材名です。自分のゲームのアセットパスを設定し、地面、障害物、パーティクルの各ファイル名を手元の素材に合わせてください。
 
 ```cpp
 #include "ToyKit.h"
@@ -55,7 +55,7 @@ protected:
 <a id="ground"></a>
 ### Stage で背景画像を設定する
 
-**F10 → Stage → Background 2D** の **Texture** で、ゲームの `Assets/`、`Studio/Textures/`、`ToyKit/Textures/` から画像を選びます。選択すると **Enabled** がオンになり、その場で確認できます。オフにしても画像の指定は残ります。
+**F10 → Stage → Background 2D** の **Texture** で、ゲームの `Assets/`、`KitGear/Textures/`、`ToyKit/Textures/` から画像を選びます。選択すると **Enabled** がオンになり、その場で確認できます。オフにしても画像の指定は残ります。
 
 **Fit** は中央を基準に、**Cover** で画面を埋め、**Contain** で画像全体を収めます。どちらも縦横比を保ちます。**Stretch** は画面の幅と高さに合わせて伸縮します。空は背景の後に描かれるため、画像を覆う場合は **Environment → Sky** を確認してください。背景の設定は空や天候を変更しません。
 
@@ -69,34 +69,34 @@ protected:
 
 ### Stage で地形を登録する
 
-1. 移動できる地面を `Studio/Terrain/` に置きます。**F10 → Stage → Ground → + Add → Mesh** を開くと、このフォルダ以下の GLB、glTF が並びます。外部テクスチャなどはモデルからの相対位置を保ちます。
+1. 移動できる地面を `KitGear/Terrain/` に置きます。**F10 → Stage → Ground → + Add → Mesh** を開くと、このフォルダ以下の GLB、glTF が並びます。外部テクスチャなどはモデルからの相対位置を保ちます。
 2. **Position** はワールド座標、**Rotation (deg)** は XYZ 軸の回転角、**Scale** は各軸の正の倍率です。**Collision** をオンにしたメッシュのポリゴンをまとめて地形として登録します。
 3. **Play Area** を **Auto** にした地形全体の XZ 外接矩形から各辺を 1 単位内側に寄せます。余白は X、Z それぞれの幅の 10% が上限です。手動指定の範囲と地形の当たり判定は変わりません。離れた地面の間も矩形に含まれます。見えるだけの遠景は Collision をオフ、Play Area を **None** にします。
 4. 一覧で行を選ぶと、その地形だけの設定が下に表示されます。**Duplicate** は同じアセットを参照する配置を複製します。**Remove** は選択した配置だけを取り除きます。**Save JSON + restart** で地形を作り直します。編集中の描画、当たり判定、Ground Snap は再起動前の地形を使います。
 
-`Studio/Scenes/Meadow/Layout.json` の例です。`ground` は 1 件でも配列で指定します。省略した位置と回転はゼロ、倍率は 1、Collision はオン、Play Area は Auto です。
+`KitGear/Scenes/Meadow/Layout.json` の例です。`ground` は 1 件でも配列で指定します。省略した位置と回転はゼロ、倍率は 1、Collision はオン、Play Area は Auto です。
 
 ```json
 {
   "ground": [
-    { "model": "Studio/Terrain/ground.glb" },
-    { "model": "Studio/Terrain/hills.glb", "position": [0, 0, 80],
+    { "model": "KitGear/Terrain/ground.glb" },
+    { "model": "KitGear/Terrain/hills.glb", "position": [0, 0, 80],
       "rotation": [0, 45, 0], "scale": [2, 1, 2],
       "collision": false, "playArea": "None" }
   ]
 }
 ```
 
-OniTaiji の [Field](../../Game/OniTaiji/Studio/Scenes/Field/Layout.json) と [Snow](../../Game/OniTaiji/Studio/Scenes/Snow/Layout.json) はシーンごとに別の地形を指定しています。境界線を描く場合は、地形の読み込み後に呼ばれる `OnLayoutLoaded()` で `CreatePlayAreaBoundary` を呼びます。
+OniTaiji の [Field](../../Game/OniTaiji/KitGear/Scenes/Field/Layout.json) と [Snow](../../Game/OniTaiji/KitGear/Scenes/Snow/Layout.json) はシーンごとに別の地形を指定しています。境界線を描く場合は、地形の読み込み後に呼ばれる `OnLayoutLoaded()` で `CreatePlayAreaBoundary` を呼びます。
 
 ### Terrain Designer でテクスチャから地形を作る
 
-1. ランチャーから **Terrain Designer** を開き、**Game** で Studio を導入したプロジェクトを選びます。
-2. **New Terrain...** で名前、X/Z のサイズ、解像度、テクスチャを指定し、**Create** を押します。名前は半角英字で始め、英数字とアンダースコアを使います。テクスチャ候補の先頭には `Studio/Terrain/Textures/` と `ToyKit/Terrain/Textures/` の地形用素材が並びます。通常の `Studio/Textures/` と `ToyKit/Textures/` も選べます。
+1. ランチャーから **Terrain Designer** を開き、**Game** で KitGear を導入したプロジェクトを選びます。
+2. **New Terrain...** で名前、X/Z のサイズ、解像度、テクスチャを指定し、**Create** を押します。名前は半角英字で始め、英数字とアンダースコアを使います。テクスチャ候補の先頭には `KitGear/Terrain/Textures/` と `ToyKit/Terrain/Textures/` の地形用素材が並びます。通常の `KitGear/Textures/` と `ToyKit/Textures/` も選べます。
 3. **Material** で色、UV の繰り返し回数、光沢を調整します。サイズ・解像度を変更するときは **Resize...** で高さを再サンプリングします。ブラシの履歴は消え、解像度を下げると細部が失われます。
 4. 上面図をドラッグして起伏を付けます。**+ Raise** は盛り上げ、**- Lower** は掘り下げです。Shift を押している間は方向が反転します。**Smooth** は段差を緩め、**Flatten** は指定した高さに近づけ、**Restore** は編集開始時の形に戻します。ホイールで半径、**Strength** で強さ、**Falloff** で中心からの減衰を調整します。**Undo / Redo** は最大 32 操作です。
 5. 3D ビューはドラッグで回転、ホイールで拡大縮小、**Fit** で視点を戻します。**Wire grid** と **Slope** は地形を間引いた確認用の格子です。**Sea level** は高さの目安を示す青い格子で、海面の設定は Stage で行います。
-6. **Save** で `Studio/Terrain/Field.terrain.json` と `Field.height` を保存します。この 2 ファイルを対で管理してください。テクスチャは参照先に残します。GLB は不要です。
+6. **Save** で `KitGear/Terrain/Field.terrain.json` と `Field.height` を保存します。この 2 ファイルを対で管理してください。テクスチャは参照先に残します。GLB は不要です。
 
 サイズは X と Z で個別指定でき、解像度は 33、65、129、257 の各軸同数です。上面図の表示は最大 129 × 129 に間引きます。ブラシ、3D 描画、接地判定には指定した解像度を使います。高さファイルは +Z 側の行から X 昇順に並べたリトルエンディアンの float32 です。
 
@@ -107,7 +107,7 @@ OniTaiji の [Field](../../Game/OniTaiji/Studio/Scenes/Field/Layout.json) と [S
 ```json
 {
   "ground": [
-    { "terrain": "Studio/Terrain/Field.terrain.json", "collision": true, "playArea": "Auto" }
+    { "terrain": "KitGear/Terrain/Field.terrain.json", "collision": true, "playArea": "Auto" }
   ]
 }
 ```
@@ -173,7 +173,7 @@ Ground 一覧で GLB を選択し、**Terrain Edit...** でモデルの上面図
 
 Depth Color と Shore Foam は同じシーンの Ground に地形モデルがあるときに使えます。地形モデルを変更したときは保存して再起動すると高さマップが更新されます。OniTaiji の Field では Depth Range を 2.4、Foam Width を 0.45 に設定しています。
 
-海の JSON で Collision と Play Area を省略するとオフと None になります。OniTaiji の Field は海面の Collision をオフにし、海岸に向かって低くなる `Studio/Terrain/FieldIsland.glb` で接地を判定します。波と反射の調整方法は [OceanComponent](../reference/toylib/07-environment.md#海) を参照してください。
+海の JSON で Collision と Play Area を省略するとオフと None になります。OniTaiji の Field は海面の Collision をオフにし、海岸に向かって低くなる `KitGear/Terrain/FieldIsland.glb` で接地を判定します。波と反射の調整方法は [OceanComponent](../reference/toylib/07-environment.md#海) を参照してください。
 
 ### コードから地形を作る場合
 
@@ -206,7 +206,7 @@ Custom bounds を外すと、各地形の **Play Area** が **Auto** のもの�
 コードで地面を置く場合は `PlaceGround()` の戻り値を `SetPlayArea()` に渡します。地面を遠景まで描きたい場合は、地面を配置してから遊べる範囲を手動で指定します。
 
 ```cpp
-PlaceGround({.model = "Studio/Terrain/ground.glb"});
+PlaceGround({.model = "KitGear/Terrain/ground.glb"});
 SetPlayArea(toy::kit::PlayArea{
     .min = Vector3(-80.0f, 0.0f, -60.0f),
     .max = Vector3( 80.0f, 0.0f,  60.0f),
@@ -248,7 +248,7 @@ std::vector<std::unique_ptr<toy::kit::StaticObject>> mStaticObjects;
 // DefineWorld() の中
 mStaticObjects.push_back(toy::kit::MakeStaticObject(GetApp(), {
     .desc = {
-        .model = "Studio/Objects/brick.glb",
+        .model = "KitGear/Objects/brick.glb",
         .actorScale = 1.0f,
         .colliderFlags = toy::C_GROUND | toy::C_WALL,
     },
@@ -267,7 +267,7 @@ C++ で独自のエフェクトを組み立てる場合は、[KitObject](../refe
 ```cpp
 const toy::kit::EffectActorDesc flame{
     .particles = toy::kit::EffectActorDesc::Particles{
-        .texture = "Studio/Textures/Field/fire.png",
+        .texture = "KitGear/Textures/Field/fire.png",
         .desc = {
             .mode = toy::ParticleMode::Smoke,
             .maxParticles = 10,
@@ -442,12 +442,12 @@ const char* GetSceneID() const override { return "Meadow"; }
 
 | 設定 | ゲームの Assets からの相対パス | 読み込み |
 |---|---|---|
-| Audio | `Studio/Scenes/Meadow/Audio.json` | `SetAudio()` を省略した場合に `DefineEnvironment()` の直後に読み込み |
-| Environment | `Studio/Scenes/Meadow/Environment.json` | `SetEnvironment()` を省略した場合に `DefineEnvironment()` の直後に読み込み |
-| Stage・Layout | `Studio/Scenes/Meadow/Layout.json` | `DefineWorld()` の直後、`SpawnCharacters()` の前に自動読み込み |
+| Audio | `KitGear/Scenes/Meadow/Audio.json` | `SetAudio()` を省略した場合に `DefineEnvironment()` の直後に読み込み |
+| Environment | `KitGear/Scenes/Meadow/Environment.json` | `SetEnvironment()` を省略した場合に `DefineEnvironment()` の直後に読み込み |
+| Stage・Layout | `KitGear/Scenes/Meadow/Layout.json` | `DefineWorld()` の直後、`SpawnCharacters()` の前に自動読み込み |
 
 - **Save** はシーン ID から保存先を決めます。JSON がない場合、Environment は最初にエディタを開いた時点の設定、Layout は空の配置から始めます。保存すると次回から読み込まれます。既存ファイルの上書き前にはバックアップを作成します。
-- **Save As...** は対象の JSON（Stage と Layout は共通）を別の ID に新規保存します。たとえば `MeadowNight` なら `Studio/Scenes/MeadowNight/` に保存します。既存ファイルは上書きしません。元のシーン ID は変わりません。
+- **Save As...** は対象の JSON（Stage と Layout は共通）を別の ID に新規保存します。たとえば `MeadowNight` なら `KitGear/Scenes/MeadowNight/` に保存します。既存ファイルは上書きしません。元のシーン ID は変わりません。
 - ID を指定しないシーンは従来どおりコードで設定できます。Environment を別名保存しても次回はコードの設定で開始します。環境は `LoadEnvironment(file)` で指定できます。
 - 起動時に実行用の Assets コピーを参照している場合、再ビルド前に編集した JSON をソース側にも反映してください。
 
@@ -455,14 +455,14 @@ OniTaiji では **F9** で [Scene Selector](../reference/toykit/01-kit-core.md) 
 
 当たり判定を付ける場合は、ランチャーの [Object Designer](designers/object.md) でモデルと箱の大きさを調整して保存します。**F10 → Layout → Refresh Assets → + Static** で `Object/<ID>` を選びます。モデルだけを選んだ場合は定義の当たり判定や音を使いません。
 
-表示だけの小物は `Studio/Objects/` にモデルを置き、**Layout → + Static** から選択します。ファイルの Assets 相対パスが配置の `type` になります。起動中に追加したら **Refresh Assets** で更新します。自動登録したメッシュには当たり判定や演出は付きません。OniTaiji では [Object/Campfire](../../Game/OniTaiji/Studio/Objects/Campfire.json) で炎と燃焼音を含む焚き火、[Object/Brick](../../Game/OniTaiji/Studio/Objects/Brick.json) で上に乗れる煉瓦を配置できます。
+表示だけの小物は `KitGear/Objects/` にモデルを置き、**Layout → + Static** から選択します。ファイルの Assets 相対パスが配置の `type` になります。起動中に追加したら **Refresh Assets** で更新します。自動登録したメッシュには当たり判定や演出は付きません。OniTaiji では [Object/Campfire](../../Game/OniTaiji/KitGear/Objects/Campfire.json) で炎と燃焼音を含む焚き火、[Object/Brick](../../Game/OniTaiji/KitGear/Objects/Brick.json) で上に乗れる煉瓦を配置できます。
 
 この例では `Application_Settings.json` の `developerMode.enabled` を有効にします。`DefineWorld()` で配置する種類を登録します。以下は静的オブジェクトだけを扱う例です。第 3 節の `mStaticObjects` を使い、シーン名とファイル名を自作のものに合わせます。
 
 ```cpp
 RegisterStaticObject("Brick", [this](const toy::kit::PlacementDesc& item) {
     mStaticObjects.push_back(toy::kit::MakeStaticObject(GetApp(), {
-        .desc = {.model = "Studio/Objects/brick.glb", .actorScale = item.scale.value_or(1.0f)},
+        .desc = {.model = "KitGear/Objects/brick.glb", .actorScale = item.scale.value_or(1.0f)},
         .position = item.position,
         .rotation = item.rotation,
     }));
@@ -475,13 +475,13 @@ RegisterStaticObject("Brick", [this](const toy::kit::PlacementDesc& item) {
 
 ### シーンごとの環境プリセット
 
-Studio 管理中のゲームを開発者モードで起動し、**F10 → Environment** を開きます。シーン ID があるとプリセット欄が表示されます。
+KitGear 管理中のゲームを開発者モードで起動し、**F10 → Environment** を開きます。シーン ID があるとプリセット欄が表示されます。
 
 1. **+ Preset** で現在の設定を複製します。例えば `Night` を入力して **Create** を押すと、編集中の変更を含めて新規保存し、そのプリセットに切り替わります。元のファイルは変わりません。
 2. 時刻・天候・照明などを調整し、**Save** で選択中のファイルを更新します。**Reload** と **Revert** も選択中の設定が対象です。**Save As...** は別シーン用の標準環境を作る既存の操作です。
 3. **Preset** で環境を即時に切り替えます。変更を残したい場合は切り替え前に **Save** してください。シーンの再起動時は常に **Default** から始まります。
 
-`Default` は従来の `Studio/Scenes/<SceneID>/Environment.json`、追加分は `Studio/Scenes/<SceneID>/Environments/<PresetID>.json` です。標準ファイルがない場合、Default には編集開始時の設定を使います。追加 ID は英字で始まる英数字と単独のアンダースコアで指定し、同名ファイルは上書きできません。
+`Default` は従来の `KitGear/Scenes/<SceneID>/Environment.json`、追加分は `KitGear/Scenes/<SceneID>/Environments/<PresetID>.json` です。標準ファイルがない場合、Default には編集開始時の設定を使います。追加 ID は英字で始まる英数字と単独のアンダースコアで指定し、同名ファイルは上書きできません。
 
 ゲーム側では読み込み済みの環境に対して `env->SwitchPreset("Night")` または `env->SwitchPreset("Default")` を呼びます。読み込みに失敗した場合は現在の設定を維持し、`false` を返します。切り替え時に固定ライトとパーティクルを再設定するので、各ライトへのポインタは取得し直してください。
 
@@ -489,7 +489,7 @@ Studio 管理中のゲームを開発者モードで起動し、**F10 → Enviro
 
 シーン曲は [Audio → BGM](../reference/toylib/12-engine-developer.md#bgm) で設定します。OniTaiji の Prologue と Field は同じ曲を指定しているため、移動時には曲の続きを再生します。Snow では別の曲に切り替わります。タイトルでは停止し、Story は直前の状態を維持します。[演出中の一時的な曲変更](../reference/toylib/10-audio.md#bgm-と全体設定)もできます。
 
-OniTaiji の Story では、21 時の嵐を [Environment.json](../../Game/OniTaiji/Studio/Scenes/Story/Environment.json) に、Sepia → OldFilm を [Layout.json](../../Game/OniTaiji/Studio/Scenes/Story/Layout.json) に設定しています。イベント中の一時変更は次のように指定できます。
+OniTaiji の Story では、21 時の嵐を [Environment.json](../../Game/OniTaiji/KitGear/Scenes/Story/Environment.json) に、Sepia → OldFilm を [Layout.json](../../Game/OniTaiji/KitGear/Scenes/Story/Layout.json) に設定しています。イベント中の一時変更は次のように指定できます。
 
 ```cpp
 // 例：イベント開始時に夜明けの晴天へ切り替える。

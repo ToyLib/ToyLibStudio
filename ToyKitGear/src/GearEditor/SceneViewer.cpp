@@ -2,7 +2,7 @@
 #include "Input/ToolShortcuts.h"
 #include "Camera/CameraManager.h"
 #include "SceneViewerSession.h"
-#include "KitStudio/StudioPaths.h"
+#include "KitStudio/GearPaths.h"
 
 namespace toy::kit::gear {
 
@@ -43,7 +43,7 @@ SceneViewer::SceneViewer(Application& app, GameFlow& flow, std::string stage)
 
 bool SceneViewer::Available() const
 {
-    return mFlow && GetApp()->IsDeveloperMode() && StudioPaths::IsManaged(*GetApp()->GetAssetManager());
+    return mFlow && GetApp()->IsDeveloperMode() && GearPaths::IsManaged(*GetApp()->GetAssetManager());
 }
 
 bool SceneViewer::HandleInput(const InputState& input)

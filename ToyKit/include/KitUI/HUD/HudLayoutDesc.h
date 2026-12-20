@@ -86,7 +86,7 @@ struct HudLayoutDesc
     std::map<std::string, UIRect> Resolve(const UIRect& root) const;
 };
 
-// Studio/Scenes/<scene>/HUD.json がなければシーンと同名の HUD を使う。
+// KitGear/Scenes/<scene>/HUD.json がなければシーンと同名の HUD を使う。
 struct HudAssignment
 {
     std::filesystem::path path;

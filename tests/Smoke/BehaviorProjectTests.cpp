@@ -1,4 +1,4 @@
-#include "KitStudio/StudioPaths.h"
+#include "KitStudio/GearPaths.h"
 #include "DesignerFixture.h"
 #include "TestSupport.h"
 #include "KitCharacter/StateMachinePresets.h"
@@ -233,7 +233,7 @@ ctx:request("ToyKit." .. suffix)
     CHECK(linked.catalogStatus.empty());
     {
         // A Designer-authored pair exercises manifest caching independently of the linked module.
-        const auto scripts = project.game / "Studio/Scripts/Behaviors";
+        const auto scripts = project.game / "KitGear/Scripts/Behaviors";
         const auto manifest = scripts / "CacheProbe.json";
         std::ofstream(manifest) << R"({"version":1,"id":"StarRelay.CacheProbe","requiredActions":[]})";
         std::ofstream(scripts / "CacheProbe.lua") << "return {}";
@@ -254,8 +254,8 @@ ctx:request("ToyKit." .. suffix)
         CHECK(!other.behaviors.contains("StarRelay.Patrol"));
         CHECK(other.behaviors.contains("OniTaiji.Ninja_Battle"));
 
-        const auto file = project.game / "Studio/StateGraphs/TestGreeting.json";
-        const auto api = project.game / "Studio/Generated/CharacterAPI.json";
+        const auto file = project.game / "KitGear/StateGraphs/TestGreeting.json";
+        const auto api = project.game / "KitGear/Generated/CharacterAPI.json";
         CHECK(cache->Graph(file).initial == "Waiting");
         for (const auto& path : {file, manifest, api})
         {
@@ -326,11 +326,11 @@ ctx:request("ToyKit." .. suffix)
     auto lua = staged.Create({"Test", probeId, {}, {}, "Lua"}, guide.id);
     CHECK(lua->PrepareEnter().empty());
     auto offline = dir / "Offline";
-    fs::create_directories(offline / "Studio/Generated");
-    const auto api = offline / "Studio/Generated/CharacterAPI.json";
+    fs::create_directories(offline / "KitGear/Generated");
+    const auto api = offline / "KitGear/Generated/CharacterAPI.json";
     std::ofstream(api) << rt::CharacterRegistry::Catalog("StarRelay").Metadata("Offline");
     toy::AssetManager assets;
-    toy::kit::StudioPaths::Mount(assets, offline);
+    toy::kit::GearPaths::Mount(assets, offline);
     const auto runtimeOnly = rt::CharacterRegistry::ForRuntime(assets, guide);
     CHECK(!runtimeOnly.offline && runtimeOnly.catalogStatus.empty());
     CHECK(!runtimeOnly.actions.contains("StarRelay.Magnet"));
@@ -355,8 +355,8 @@ ctx:request("ToyKit." .. suffix)
     std::ofstream(api) << "{";
     CHECK(rt::CharacterRegistry::ForRuntime(assets, guide).catalogStatus.empty());
     CHECK(!rt::CharacterRegistry::ForProject(offline, guide).catalogStatus.empty());
-    fs::create_directories(offline / "Studio/Scripts/Behaviors");
-    const auto pairs = offline / "Studio/Scripts/Behaviors";
+    fs::create_directories(offline / "KitGear/Scripts/Behaviors");
+    const auto pairs = offline / "KitGear/Scripts/Behaviors";
     std::ofstream(pairs / "Fake.json") << R"({"version":1,"id":"StarRelay.Test","requiredActions":[]})";
     try
     {
@@ -371,7 +371,7 @@ ctx:request("ToyKit." .. suffix)
     // 同じ作品でも、Studio 宣言を含むキャッシュを Kit 単体に持ち込まない。
     auto cache = std::make_shared<rt::CharacterDefinitions>();
     CHECK(rt::CharacterRegistry::ForRuntime(assets, guide, cache).behaviors.contains("StarRelay.Test"));
-    assets.Unmount(toy::Mount::Studio);
+    assets.Unmount(toy::Mount::KitGear);
     CHECK(!rt::CharacterRegistry::ForRuntime(assets, guide, cache).behaviors.contains("StarRelay.Test"));
     CHECK(toy::kit::character::BehaviorScriptPath(offline, "../Fake.lua").empty());
     std::ofstream(pairs / "Fake.json")
@@ -395,7 +395,7 @@ ctx:request("ToyKit." .. suffix)
         const auto source = ReadScript(project.game, "Behaviors/Welcome.lua");
         const auto modified = source + "\n-- only on the copy";
         edits.Edit("StarRelay.Welcome", linked.behaviors.at("StarRelay.Welcome"), source, modified);
-        const auto path = project.game / "Studio/Scripts/Behaviors/PrivateGuide_Waiting.lua";
+        const auto path = project.game / "KitGear/Scripts/Behaviors/PrivateGuide_Waiting.lua";
         CHECK(!fs::exists(path));
         // A failure publishing the character must undo both Lua pairs and the new graph.
         try
@@ -406,8 +406,8 @@ ctx:request("ToyKit." .. suffix)
         catch (const std::exception&)
         {
         }
-        CHECK(!fs::exists(path) && !fs::exists(project.game / "Studio/StateGraphs/PrivateGuide.json"));
-        CHECK(!fs::exists(project.game / "Studio/Scripts/Behaviors/PrivateGuide_Greeting.json"));
+        CHECK(!fs::exists(path) && !fs::exists(project.game / "KitGear/StateGraphs/PrivateGuide.json"));
+        CHECK(!fs::exists(project.game / "KitGear/Scripts/Behaviors/PrivateGuide_Greeting.json"));
         CHECK(copy.stateGraph == d.id);
         edits.Save(project, copy, graph, rt::DefinitionJson(d), {}, project.Characters());
         index.Refresh(project);
@@ -454,7 +454,7 @@ ctx:request("ToyKit." .. suffix)
         catch (const std::invalid_argument&)
         {
         }
-        const auto blocker = project.game / "Studio/StateGraphs/PrivateGuide.json.tmp";
+        const auto blocker = project.game / "KitGear/StateGraphs/PrivateGuide.json.tmp";
         std::ofstream(blocker) << "busy";
         try
         {
@@ -502,19 +502,19 @@ ctx:request("ToyKit." .. suffix)
         CHECK(ReadScript(project.game, local.behaviors.at(id).script).ends_with("-- external"));
     }
     {
-        fs::create_directories(dir / "Game/OniTaiji/Studio/Scripts");
+        fs::create_directories(dir / "Game/OniTaiji/KitGear/Scripts");
         const Project temp{dir / "Game/OniTaiji"};
         fs::create_directories(temp.game / "Assets");
         fs::create_directories(dir / "ToyKit/Assets");
         fs::copy("ToyKit/Assets/Behaviors", dir / "ToyKit/Assets/Behaviors", fs::copy_options::recursive);
-        for (const auto* folder : {"Studio/Characters", "Studio/StateGraphs", "Studio/Scripts/Behaviors",
-                                   "Studio/Generated"})
+        for (const auto* folder : {"KitGear/Characters", "KitGear/StateGraphs", "KitGear/Scripts/Behaviors",
+                                   "KitGear/Generated"})
         {
             fs::copy(fs::path("Game/OniTaiji") / folder, temp.game / folder, fs::copy_options::recursive);
         }
         {
             // 未リンクの Designer でも一覧から C++ 原本を開ける。編集するまでファイルは不要。
-            const auto path = temp.game / "Studio/StateGraphs/Toby.json";
+            const auto path = temp.game / "KitGear/StateGraphs/Toby.json";
             fs::remove(path);
             BehaviorIndex native;
             native.Refresh(temp);
@@ -535,7 +535,7 @@ ctx:request("ToyKit." .. suffix)
             auto graph = native.definitions.at("Toby");
             const auto original = rt::DefinitionJson(graph);
             CHECK(!fs::exists(path));
-            const auto patch = temp.game / "Studio/BehaviorOverrides/Toby.json";
+            const auto patch = temp.game / "KitGear/BehaviorOverrides/Toby.json";
             graph.agent.detectionDistance = 25.f;
             try
             {
@@ -590,7 +590,7 @@ ctx:request("ToyKit." .. suffix)
             auto& params = graph.states.front().parameters;
             params = {{"followDistance", 10.9f}, {"stopDistance", 8.9f}, {"returnDistance", 4}, {"maxLeaderDistance", 20}};
             const auto save = [&] { BehaviorDraft{}.Save(temp, actor, graph, rt::DefinitionJson(ninjaGraph)); };
-            const auto file = temp.game / "Studio/StateGraphs/Ninja.json";
+            const auto file = temp.game / "KitGear/StateGraphs/Ninja.json";
             try
             {
                 save();
@@ -746,7 +746,7 @@ ctx:request("ToyKit." .. suffix)
     catch (const std::exception&)
     {
     }
-    fs::remove(project.game / "Studio/StateGraphs/TestGreeting.json");
+    fs::remove(project.game / "KitGear/StateGraphs/TestGreeting.json");
     index.Refresh(project);
     CHECK(index.issues.size() == 2);
     index.Refresh(Project{dir / "Other"});

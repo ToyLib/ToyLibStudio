@@ -4,7 +4,7 @@
 #include "Common/DesignerControls.h"
 #include "Entry.h"
 #include "Common/Project.h"
-#include "KitStudio/StudioPaths.h"
+#include "KitStudio/GearPaths.h"
 #include "Common/PreviewGuides.h"
 #include "KitObject/ObjectPlacement.h"
 #include "ToyLib.h"
@@ -72,12 +72,12 @@ struct ObjectDesigner::Workspace
     void Refresh()
     {
         auto paths = project.Paths();
-        definitions = paths.Files(StudioPaths::Objects, {".json"});
-        models = paths.Meshes(StudioPaths::Objects);
-        auto shared = paths.Meshes(StudioPaths::Models);
+        definitions = paths.Files(GearPaths::Objects, {".json"});
+        models = paths.Meshes(GearPaths::Objects);
+        auto shared = paths.Meshes(GearPaths::Models);
         models.insert(models.end(), shared.begin(), shared.end());
-        textures = paths.AssetFiles(StudioPaths::Textures, {".png", ".jpg", ".jpeg", ".bmp"});
-        sounds = paths.AssetFiles(StudioPaths::SE, {".wav"});
+        textures = paths.AssetFiles(GearPaths::Textures, {".png", ".jpg", ".jpeg", ".bmp"});
+        sounds = paths.AssetFiles(GearPaths::SE, {".wav"});
     }
 
     void Message(std::string message = {}, bool error = false)
@@ -195,10 +195,10 @@ struct ObjectDesigner::Workspace
             fresh.model = path;
         }
         auto stem = fs::path(path).stem().string();
-        if (StudioPaths::ValidId(stem))
+        if (GearPaths::ValidId(stem))
         {
             fresh.id = stem;
-            const auto dir = project.Paths().Directory(StudioPaths::Objects);
+            const auto dir = project.Paths().Directory(GearPaths::Objects);
             for (int suffix = 2; fs::exists(dir / (fresh.id + ".json")); ++suffix)
             {
                 fresh.id = stem + std::to_string(suffix);
@@ -221,7 +221,7 @@ struct ObjectDesigner::Workspace
             audio->Stop();
             actor->DestroyActor();
             app.GetAssetManager()->UnloadData(toy::Mount::Assets);
-            app.GetAssetManager()->UnloadData(toy::kit::StudioPaths::Root);
+            app.GetAssetManager()->UnloadData(toy::kit::GearPaths::Root);
         }
         project = next;
         project.Mount(*app.GetAssetManager());
@@ -260,12 +260,12 @@ struct ObjectDesigner::Workspace
 
     void Save(const std::string& id, bool copy)
     {
-        if (!StudioPaths::ValidId(id))
+        if (!GearPaths::ValidId(id))
         {
             throw std::runtime_error("Use letters, digits and _ starting with a letter.");
         }
         Refresh();
-        auto file = copy || opened.empty() ? project.Paths().Directory(StudioPaths::Objects) / (id + ".json") : opened;
+        auto file = copy || opened.empty() ? project.Paths().Directory(GearPaths::Objects) / (id + ".json") : opened;
         for (const auto& path : definitions)
         {
             if (fs::path(path).stem() == id && (copy || project.Paths().Resolve(path) != opened))
@@ -334,7 +334,7 @@ struct ObjectDesigner::Workspace
         }
         if (!actor)
         {
-            ImGui::TextWrapped("Create a Studio folder in the Game or Sandbox project and reopen the Game list.");
+            ImGui::TextWrapped("Create a KitGear folder in the Game or Sandbox project and reopen the Game list.");
             return;
         }
         if (ImGui::BeginCombo("Object", opened.empty() ? "New object" : draft.id.c_str()))
@@ -407,7 +407,7 @@ struct ObjectDesigner::Workspace
         if (ImGui::BeginPopupModal("Save As", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
         {
             ImGui::InputText("New ID", &saveId);
-            ImGui::Text("%s/%s.json", Utf8(project.Paths().Directory(StudioPaths::Objects).lexically_relative(project.game)).c_str(), saveId.c_str());
+            ImGui::Text("%s/%s.json", Utf8(project.Paths().Directory(GearPaths::Objects).lexically_relative(project.game)).c_str(), saveId.c_str());
             if (failed)
             {
                 ImGui::TextWrapped("%s", status.c_str());
@@ -446,7 +446,7 @@ struct ObjectDesigner::Workspace
         ImGui::BeginDisabled(!opened.empty());
         ImGui::InputText("ID", &draft.id);
         ImGui::EndDisabled();
-        if (opened.empty() && !StudioPaths::ValidId(draft.id))
+        if (opened.empty() && !GearPaths::ValidId(draft.id))
         {
             ImGui::TextDisabled("ID: letters, digits and _ starting with a letter");
         }

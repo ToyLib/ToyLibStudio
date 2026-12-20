@@ -8,7 +8,7 @@ namespace toy {
 
 namespace Mount {
 inline constexpr char Assets[] = "Assets";
-inline constexpr char Studio[] = "Studio";
+inline constexpr char KitGear[] = "KitGear";
 inline constexpr char ToyKit[] = "ToyKit";
 inline constexpr char Shaders[] = "Shaders";
 } // namespace Mount

@@ -160,7 +160,7 @@ int main()
 {
     toy::RenderBackendState::Get().Set(toy::ParseRenderBackend("VK"));
     Probe app;
-    toy::kit::StudioPaths::Mount(*app.GetAssetManager(), "Game/OniTaiji");
+    toy::kit::GearPaths::Mount(*app.GetAssetManager(), "Game/OniTaiji");
     if (!app.Initialize())
     {
         return 1;

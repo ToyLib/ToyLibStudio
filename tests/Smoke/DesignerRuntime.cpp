@@ -67,8 +67,8 @@ void CheckDesignerRuntime(toy::Application& app)
         const int before = toy::kit::LuaEngine::LiveStates();
         auto data = guide;
         auto offline = dir / "NativeOnly";
-        fs::create_directories(offline / "Studio/Generated");
-        std::ofstream(offline / "Studio/Generated/CharacterAPI.json") <<
+        fs::create_directories(offline / "KitGear/Generated");
+        std::ofstream(offline / "KitGear/Generated/CharacterAPI.json") <<
             rt::CharacterRegistry::Catalog("StarRelay").Metadata("NativeOnly");
         auto native = rt::CharacterRegistry::ForProject(offline, data);
         CHECK(native.offline && native.behaviors.at("StarRelay.Welcome").catalogOnly);
@@ -389,8 +389,8 @@ void CheckDesignerRuntime(toy::Application& app)
             RuntimePreview trial(app, game, guide, graph, toby, Vector3(9,0,0), {}, false, &edits);
             trial.Update(.1f);
             CHECK(trial.lastAction.find("ToyKit.Idle") != std::string::npos);
-            CHECK(!fs::exists(game.game / "Studio/Scripts/Behaviors/ProbeIdle.lua"));
-            CHECK(!fs::exists(game.game / "Studio/Scripts/Behaviors/ProbeIdle.json"));
+            CHECK(!fs::exists(game.game / "KitGear/Scripts/Behaviors/ProbeIdle.lua"));
+            CHECK(!fs::exists(game.game / "KitGear/Scripts/Behaviors/ProbeIdle.json"));
         }
         designer.Open(preset);
         bool visible = true, top = true, requested = false;
@@ -561,7 +561,7 @@ int main(int argc, char** argv)
         toy::RenderBackendState::Get().Set(toy::ParseRenderBackend(argv[1]));
     }
     PreviewSmoke app;
-    toy::kit::StudioPaths::Mount(*app.GetAssetManager(), "Game/StarRelay");
+    toy::kit::GearPaths::Mount(*app.GetAssetManager(), "Game/StarRelay");
     CHECK(app.Initialize());
     app.RunLoop();
     app.Shutdown();

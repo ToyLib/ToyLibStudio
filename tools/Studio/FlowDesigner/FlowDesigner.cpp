@@ -9,7 +9,7 @@
 
 namespace flow_designer {
 using toy::kit::FlowDefinition;
-using toy::kit::StudioPaths;
+using toy::kit::GearPaths;
 using studio::Utf8;
 namespace fs = std::filesystem;
 
@@ -31,7 +31,7 @@ struct FlowDesigner::Workspace
         panel = toy::kit::gear::ImGuiSystem::Get(app)->RegisterPanel([this] { Draw(); });
         if (games.empty())
         {
-            status = "No Studio projects found.";
+            status = "No KitGear projects found.";
             return;
         }
         auto& launch = toy::launcher::AssetLaunch::Current();
@@ -43,7 +43,7 @@ struct FlowDesigner::Workspace
         }
         for (const auto& path : games)
         {
-            if (fs::exists(path / "Studio/GameFlow.json"))
+            if (fs::exists(path / "KitGear/GameFlow.json"))
             {
                 Open(path);
                 return;
@@ -52,7 +52,7 @@ struct FlowDesigner::Workspace
         Open(games.front());
     }
 
-    fs::path File() const { return game / "Studio/GameFlow.json"; }
+    fs::path File() const { return game / "KitGear/GameFlow.json"; }
 
     void RefreshFolders()
     {
@@ -177,7 +177,7 @@ struct FlowDesigner::Workspace
             }
         }
         ImGui::InputTextWithHint("##id", "Registered scene ID", &newID);
-        ImGui::BeginDisabled(!StudioPaths::ValidId(newID) || flow.scenes.count(newID));
+        ImGui::BeginDisabled(!GearPaths::ValidId(newID) || flow.scenes.count(newID));
         if (ImGui::Button("Add scene"))
         {
             AddScene(newID);

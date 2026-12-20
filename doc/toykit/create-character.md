@@ -25,8 +25,8 @@
 
 ## 共通の準備
 
-1. 対象ゲームの `Studio/Models/` にアニメーション付きモデルを用意する。既存の Player と同じモデルでもよい。B は先に下記のモジュールを登録してビルドする。
-2. ランチャーの **ToyLib Studio → Character Designer** でゲームを選び、**New** からモデルを開く。**ID** は A なら `GuideHero`、B なら `CodeHero`。半角英字で始め、半角英数字とアンダースコアを使う。**Name** は自由な表示名、**Role** は **Player** にする。
+1. 対象ゲームの `KitGear/Models/` にアニメーション付きモデルを用意する。既存の Player と同じモデルでもよい。B は先に下記のモジュールを登録してビルドする。
+2. ランチャーの **ToyKit Gear → Character Designer** でゲームを選び、**New** からモデルを開く。**ID** は A なら `GuideHero`、B なら `CodeHero`。半角英字で始め、半角英数字とアンダースコアを使う。**Name** は自由な表示名、**Role** は **Player** にする。
 3. **Animation** で待機・移動・ジャンプなどにモデルのクリップを割り当てる。ここで選ぶのは見た目の動き。どのボタンでジャンプするかは Behavior が決める。
 4. **Attributes → State Machine** を開く。ここから先は選んだ方法に沿って保存する。
 
@@ -35,7 +35,7 @@
 ### 1　専用のグラフを作る
 
 1. **State Machine → New from preset** を選び、**State Machine Preset** を **Player** にする。既存の C++ 原本を選ぶと構造が固定されるので、ここでは新規作成を使う。
-2. 親画面の **Save** で ID を確認し、保存する。`Studio/Characters/GuideHero.json` の `stateGraph` が `Studio/StateGraphs/` 内の専用グラフを指す。以降はこのグラフを編集する。
+2. 親画面の **Save** で ID を確認し、保存する。`KitGear/Characters/GuideHero.json` の `stateGraph` が `KitGear/StateGraphs/` 内の専用グラフを指す。以降はこのグラフを編集する。
 3. **Open Behavior Designer → Graph** で初期状態の星が Field にあり、Field と Battle の間を行き来できることを確認する。Dialogue は会話中の割り込み、Dead は死亡時の移動先。
 
 ### 2　状態ごとに Behavior を確認する
@@ -61,7 +61,7 @@
 
 たとえば「戦闘中はジャンプを禁止する」なら、Field を残し、Battle だけ次の Behavior に替える。対象操作を残しておくと戦闘から戻れる。
 
-1. ゲームの `Studio/Scripts/Behaviors/` に次の同名の二つのファイルを置く。既存の ID と重複させない。
+1. ゲームの `KitGear/Scripts/Behaviors/` に次の同名の二つのファイルを置く。既存の ID と重複させない。
 2. Designer でゲームを開き直し、**Battle → Behavior → Lua** で `GuideHero.Battle` を選ぶ。**Code → API Reference** で呼び出す Action を確認する。
 3. **Play → Stop → Save** の後、本編で Field と Battle の両方を試す。Jump は Field が使い続けるので親の一覧には残る。使用元の違いを確認する。
 
@@ -199,11 +199,11 @@ OniTaiji を開き、既存の Toby で試す。Toby はグラフ ID とキャ�
 | 1 | [Toby.cpp](../../Game/OniTaiji/src/Toby.cpp) の RegisterActions | SelectTarget、Release、Slash、Fire、Heal を登録 |
 | 2 | [TobyBehavior.h](../../Game/OniTaiji/src/TobyBehavior.h) と [TobyBehavior.cpp](../../Game/OniTaiji/src/TobyBehavior.cpp) | 標準の Move、Jump を加えた七つを宣言。入力に応じて要求 |
 | 3 | Toby.cpp の RegisterBehaviors、RegisterConditions、RegisterStates | Field と Battle を登録し、ロック条件と原本を結び付けて Toby に割り当てる |
-| 4 | [Lua の宣言](../../Game/OniTaiji/Studio/Scripts/Behaviors/Toby_Battle.json) と [Lua 本体](../../Game/OniTaiji/Studio/Scripts/Behaviors/Toby_Battle.lua) | 同じ Behavior ID の C++ 版から必要な Action の宣言を引き継ぐ |
+| 4 | [Lua の宣言](../../Game/OniTaiji/KitGear/Scripts/Behaviors/Toby_Battle.json) と [Lua 本体](../../Game/OniTaiji/KitGear/Scripts/Behaviors/Toby_Battle.lua) | 同じ Behavior ID の C++ 版から必要な Action の宣言を引き継ぐ |
 
 1. **Toby → Open Behavior Designer → Battle → Lua** で `OniTaiji.Toby.Battle` を選ぶ。Field は C++ のままにする。
 2. **Code** で B 単独の解除と L2＋B の剣攻撃を比較する。C++ の `ctx.Request("OniTaiji.Toby.Release")` と Lua の `ctx:request("OniTaiji.Toby.Release")` は同じ Action に届く。
-3. **Save overrides** を押す。初期構成からこの変更だけを行うと、`Studio/BehaviorOverrides/Toby.json` に Battle の実装種別だけが差分として残る。Lua 本文を編集した場合はスクリプトも保存対象になる。
+3. **Save overrides** を押す。初期構成からこの変更だけを行うと、`KitGear/BehaviorOverrides/Toby.json` に Battle の実装種別だけが差分として残る。Lua 本文を編集した場合はスクリプトも保存対象になる。
 4. 開き直し、Field が C++、Battle が Lua であることを確認する。本編でロックし、L2＋B で剣攻撃、攻撃終了後に B 単独で解除して Field に戻ることを確かめる。
 5. Battle だけを戻すなら同じ ID の C++ 版を選び直して保存する。**More → Reset overrides → Save overrides** はそのキャラクターの全状態の差分を消す。Lua の本文を以前の版に戻す操作は含まれない。
 
@@ -228,8 +228,8 @@ OniTaiji を開き、既存の Toby で試す。Toby はグラフ ID とキャ�
 
 ```sh
 cmake --build build/game --target GenerateCharacterAPI
-build/game/CharacterAPI OniTaiji Game/OniTaiji/Studio/Generated --write
-build/game/CharacterAPI OniTaiji Game/OniTaiji/Studio/Generated --check
+build/game/CharacterAPI OniTaiji Game/OniTaiji/KitGear/Generated --write
+build/game/CharacterAPI OniTaiji Game/OniTaiji/KitGear/Generated --check
 ```
 
 最初のコマンドはビルド先の一覧を生成する。次の二つでゲーム側の `CharacterAPI.json` を更新、照合する。一覧を渡すと定義と割り当てを参照できる。ゲーム固有の C++ の実行にはリンク済みの Studio または本編を使う。本編は生成一覧に依存しない。

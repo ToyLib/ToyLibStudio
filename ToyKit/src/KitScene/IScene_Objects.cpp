@@ -1,7 +1,7 @@
 #include "KitCore/ProjectPaths.h"
 #include "Utils/Log.h"
 #include "KitScene/IScene.h"
-#include "KitStudio/StudioPaths.h"
+#include "KitStudio/GearPaths.h"
 #include "Asset/AssetManager.h"
 #include "Asset/Geometry/Mesh.h"
 #include "Graphics/Mesh/MeshComponent.h"
@@ -54,7 +54,7 @@ void IScene::UpdateParticles(float deltaTime)
 
 SceneCaptureData& IScene::RegisterSceneCapture(const std::string& id)
 {
-    if (!StudioPaths::ValidId(id))
+    if (!GearPaths::ValidId(id))
     {
         throw std::invalid_argument("Invalid capture ID: " + id);
     }
@@ -64,7 +64,7 @@ SceneCaptureData& IScene::RegisterSceneCapture(const std::string& id)
     }
 
     auto& assets = *mApp->GetAssetManager();
-    auto file = assets.ResolveLogicalPath(StudioPaths::Folder(StudioPaths::Captures) / (id + ".json"));
+    auto file = assets.ResolveLogicalPath(GearPaths::Folder(GearPaths::Captures) / (id + ".json"));
     if (!std::filesystem::exists(file))
     {
         file = assets.ResolvePath(toy::Mount::ToyKit, "Templates/Captures/" + id + ".json");
@@ -182,12 +182,12 @@ void IScene::RefreshStudioObjects()
         mStaticFactories.erase(path);
     }
     mStudioObjects.clear();
-    if (!StudioPaths::IsManaged(*mApp->GetAssetManager()))
+    if (!GearPaths::IsManaged(*mApp->GetAssetManager()))
     {
         return;
     }
-    const StudioPaths paths(ProjectPaths::Base(*mApp->GetAssetManager()));
-    for (const auto& file : paths.Files(StudioPaths::Objects, {".json"}))
+    const GearPaths paths(ProjectPaths::Base(*mApp->GetAssetManager()));
+    for (const auto& file : paths.Files(GearPaths::Objects, {".json"}))
     {
         try
         {
@@ -209,7 +209,7 @@ void IScene::RefreshStudioObjects()
             toy::LogError("%s: %s", file.c_str(), e.what());
         }
     }
-    for (const auto& path : paths.Meshes(StudioPaths::Objects))
+    for (const auto& path : paths.Meshes(GearPaths::Objects))
     {
         // 相対パスを配置 ID に使う。独自動作を登録済みならそちらを優先する。
         if (mStaticFactories.contains(path))

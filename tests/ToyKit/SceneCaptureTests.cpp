@@ -6,7 +6,7 @@
 #include "Physics/PhysicsQueries.h"
 #include "TestSupport.h"
 #include "TestBody.h"
-#include "KitStudio/StudioPaths.h"
+#include "KitStudio/GearPaths.h"
 #include "KitObject/SceneCaptureData.h"
 #include "KitScene/IScene.h"
 #include "KitCore/GameFlow.h"
@@ -25,7 +25,7 @@ void CaptureAssets()
     auto root = fs::temp_directory_path() / ("CaptureAssets_" + std::to_string(SDL_GetTicksNS()));
     fs::create_directories(root);
     const auto repo = fs::path(__FILE__).parent_path().parent_path().parent_path();
-    for (const auto* folder : {"ToyKit/Assets/Templates/Captures", "Game/OniTaiji/Studio/Captures"})
+    for (const auto* folder : {"ToyKit/Assets/Templates/Captures", "Game/OniTaiji/KitGear/Captures"})
     {
         for (const auto& entry : fs::directory_iterator(repo / folder))
         {
@@ -177,7 +177,7 @@ void SceneCharacterLifecycle()
 {
     namespace fs = std::filesystem;
     const auto root = fs::temp_directory_path() / ("SceneCharacters_" + std::to_string(SDL_GetTicksNS()));
-    const auto dir = root / "Studio/Scenes/Town";
+    const auto dir = root / "KitGear/Scenes/Town";
     fs::create_directories(dir);
     std::ofstream(dir / "Layout.json") << R"({
         "npcs":[{"type":"Guide","position":[-3,0,0]}, {"type":"Guide","position":[3,0,0]},
@@ -235,7 +235,7 @@ void SceneCharacterLifecycle()
         }
     };
     toy::Application app;
-    toy::kit::StudioPaths::Mount(*app.GetAssetManager(), root);
+    toy::kit::GearPaths::Mount(*app.GetAssetManager(), root);
     Town scene;
     scene.Init({&app});
     CHECK(scene.guide.Resolve() && scene.guide.Resolve()->GetPosition().x == 3);

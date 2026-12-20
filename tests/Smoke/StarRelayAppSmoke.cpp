@@ -14,7 +14,7 @@ int main(int argc, char** argv)
         toy::RenderBackendState::Get().Set(toy::ParseRenderBackend(argv[1]));
     }
     Application app;
-    CHECK(app.GetAssetManager()->SplitPath(toy::Mount::Studio).first != toy::Mount::Studio);
+    CHECK(app.GetAssetManager()->SplitPath(toy::Mount::KitGear).first != toy::Mount::KitGear);
     app.SetInitialVirtualResolution(VirtualWidth, VirtualHeight);
     CHECK(!app.GetApplicationUI());
     auto& flow = app.GetGameFlow();
@@ -42,6 +42,6 @@ int main(int argc, char** argv)
     app.RunLoop();
     app.Shutdown();
     CHECK(ready == 2 && !flow.CurrentScene());
-    CHECK(!std::filesystem::exists("Game/StarRelay/Studio"));
+    CHECK(!std::filesystem::exists("Game/StarRelay/KitGear"));
     std::cout << "StarRelay application passed\n";
 }

@@ -1,7 +1,7 @@
 #include "EnvironmentJson.h"
 #include "../JsonKeys.h"
 #include "KitParticle/ParticleJson.h"
-#include "KitStudio/StudioPaths.h"
+#include "KitStudio/GearPaths.h"
 #include <algorithm>
 #include <cmath>
 #include <stdexcept>
@@ -57,7 +57,7 @@ void detail::ValidateEnvironment(const EnvironmentDesc& d)
             d.fog.base.MaxDist > d.fog.base.MinDist && range(d.fog.distanceScale, .1f, 5.f), "fog range");
     for (const auto& particle : d.particles)
     {
-        Require(StudioPaths::ValidId(particle.type) && vector(particle.offset) &&
+        Require(GearPaths::ValidId(particle.type) && vector(particle.offset) &&
                 std::isfinite(particle.scale) && particle.scale > 0, "particle");
     }
     Require(d.lighting.pointLights.size() <= kMaxScenePointLights, "pointLights");

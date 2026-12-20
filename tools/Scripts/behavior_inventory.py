@@ -29,7 +29,7 @@ def definitions(folder, *, recursive=False, match_stem=True, allow_empty=False):
 def inventory(root, game, scanner=None):
     """キャラクター定義から振る舞いとスクリプトの参照をたどり、公開 API との不整合を報告する。"""
     base = root / "Game" / game
-    studio = base / "Studio"
+    studio = base / "KitGear"
     kit = root / "ToyKit/Assets/Behaviors"
     catalog = (studio / "Generated" if studio.is_dir() else root / "tools/Generated" / game) / "CharacterAPI.json"
     api = read(catalog)
@@ -223,10 +223,10 @@ def verify_package(source, package, games):
     groups = {"ToyKit/Assets/Behaviors": ("*.lua", "*.json")}
     for game in games:
         for folder in ("Characters", "StateGraphs", "BehaviorOverrides"):
-            groups[f"Game/{game}/Studio/{folder}"] = ("*.json",)
+            groups[f"Game/{game}/KitGear/{folder}"] = ("*.json",)
         groups[f"Game/{game}/Scripts/Behaviors"] = ("*.lua",)
-        groups[f"Game/{game}/Studio/Scripts/Behaviors"] = ("*.lua", "*.json")
-        groups[f"Game/{game}/Studio/Generated"] = ("CharacterAPI.json", "BehaviorAPI.lua")
+        groups[f"Game/{game}/KitGear/Scripts/Behaviors"] = ("*.lua", "*.json")
+        groups[f"Game/{game}/KitGear/Generated"] = ("CharacterAPI.json", "BehaviorAPI.lua")
     for folder, patterns in groups.items():
         def files(root):
             return {p.relative_to(root) for pattern in patterns for p in (root / folder).rglob(pattern)}

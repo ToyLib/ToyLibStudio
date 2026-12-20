@@ -2,14 +2,14 @@
 
 [Designer 一覧](README.md)
 
-ランチャーの **ToyLib Studio → Particle Designer** でゲームを選びます。候補には `Game/<ゲーム名>/Studio/` または `Sandbox/<ゲーム名>/Studio/` があるゲームが並びます。
+ランチャーの **ToyKit Gear → Particle Designer** でゲームを選びます。候補には `Game/<ゲーム名>/KitGear/` または `Sandbox/<ゲーム名>/KitGear/` があるゲームが並びます。
 
 ## 作成と確認
 
-1. `Studio/Textures/` に PNG、JPEG、BMP のいずれかを置きます。サブフォルダも検索します。
+1. `KitGear/Textures/` に PNG、JPEG、BMP のいずれかを置きます。サブフォルダも検索します。
 2. **New** で新規作成するか、**Particle** で既存の定義を選びます。**Texture** と **Mode** を選択します。
 3. ドラッグで視点を回転し、ホイールで拡大します。見失ったら **Frame effect** を押します。値を変えると再生が始まります。短い演出は **Play / Restart** で繰り返し確認できます。**Pause / Resume** で一時停止・再開、**Stop** で新規発生を停止、**Clear** で即時消去します。
-4. **ID** に英字で始まる英数字とアンダースコアの名前を付けて **Save** します。保存先は `Studio/Particles/<ID>.json` です。既存の演出を元に別の演出を作るには **Save As...** を使います。
+4. **ID** に英字で始まる英数字とアンダースコアの名前を付けて **Save** します。保存先は `KitGear/Particles/<ID>.json` です。既存の演出を元に別の演出を作るには **Save As...** を使います。
 
 | Mode | 動き | OniTaiji の例 |
 |---|---|---|

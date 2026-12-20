@@ -1,6 +1,6 @@
 #pragma once
 
-#include "KitStudio/StudioPaths.h"
+#include "KitStudio/GearPaths.h"
 
 namespace studio {
 namespace fs = std::filesystem;
@@ -8,11 +8,11 @@ namespace fs = std::filesystem;
 struct Project
 {
     fs::path game;
-    toy::kit::StudioPaths paths{game};
-    void Mount(toy::AssetManager& assets) const { toy::kit::StudioPaths::Mount(assets, game); }
-    const toy::kit::StudioPaths& Paths() const { return paths; }
-    fs::path Scenarios() const { return paths.Directory(toy::kit::StudioPaths::Scenarios); }
-    fs::path Characters() const { return Paths().Directory(toy::kit::StudioPaths::Characters); }
+    toy::kit::GearPaths paths{game};
+    void Mount(toy::AssetManager& assets) const { toy::kit::GearPaths::Mount(assets, game); }
+    const toy::kit::GearPaths& Paths() const { return paths; }
+    fs::path Scenarios() const { return paths.Directory(toy::kit::GearPaths::Scenarios); }
+    fs::path Characters() const { return Paths().Directory(toy::kit::GearPaths::Characters); }
 };
 
 inline std::string Utf8(const fs::path& path)
@@ -47,7 +47,7 @@ inline std::vector<fs::path> ProjectFolders(const fs::path& root)
     return folders;
 }
 
-// 全 Designer は Studio 管理中のゲームだけを列挙する。導入操作は Studio Config が担当。
+// 全 Designer は KitGear 管理中のゲームだけを列挙する。導入操作は Studio Config が担当。
 inline std::vector<fs::path> FindGames(const fs::path& root = {})
 {
     std::vector<fs::path> games;

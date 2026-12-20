@@ -14,12 +14,12 @@ ToyKit の [UI を登録したアプリ](12-engine-developer.md#imgui-の開発�
 
 ## BGM と全体設定
 
-[AudioSystem](../../../ToyLib/include/Audio/AudioSystem.h) は Application が初期化・終了します。[AssetManager](03-asset.md) と同じくマウントと相対パスを別々に指定します。Studio の Audio.json は従来どおり `BGM/...` を Assets、`Studio/BGM/...` を Studio として読み込みます。
+[AudioSystem](../../../ToyLib/include/Audio/AudioSystem.h) は Application が初期化・終了します。[AssetManager](03-asset.md) と同じくマウントと相対パスを別々に指定します。KitGear の Audio.json は従来どおり `BGM/...` を Assets、`KitGear/BGM/...` を KitGear として読み込みます。
 
 ```cpp
 auto* audio = GetApp()->GetAudioSystem();
 audio->PlayMusic(toy::MusicLayer::Scene, toy::Mount::Assets, "BGM/Field.ogg");
-audio->PlayMusic(toy::MusicLayer::Override, toy::Mount::Studio, "BGM/Battle.ogg",
+audio->PlayMusic(toy::MusicLayer::Override, toy::Mount::KitGear, "BGM/Battle.ogg",
                  {.volume = 0.8f, .fadeInSec = 1.0f});
 
 // 戦闘終了時に元の曲へ戻す。

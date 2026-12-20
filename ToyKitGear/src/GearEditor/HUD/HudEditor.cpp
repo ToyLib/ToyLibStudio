@@ -1,5 +1,5 @@
 #include "HudEditor.h"
-#include "KitStudio/StudioPaths.h"
+#include "KitStudio/GearPaths.h"
 #include "Engine/Core/Application.h"
 #include "GearUI/EditorUI.h"
 #include <imgui.h>
@@ -287,7 +287,7 @@ bool HudEditor::Reparent(std::string id, std::string parentID, const UIRect& scr
 
 void HudEditor::AddSlot()
 {
-    if (!StudioPaths::ValidId(newId) || Find(hud.slots, newId))
+    if (!GearPaths::ValidId(newId) || Find(hud.slots, newId))
     {
         status = "Use a unique ID starting with a letter (A-Z, a-z, 0-9, _).";
         failed = true;

@@ -280,7 +280,7 @@ void BehaviorDraft::Save(const Project& project, CharacterDesc& actor, rt::State
                          std::optional<bool> expectedNative) const
 {
     const auto scriptsDir = project.game / toy::kit::character::BehaviorDirectory;
-    const auto studio = project.game / "Studio";
+    const auto studio = project.game / "KitGear";
     BehaviorIndex index;
     index.Refresh(project);
     const bool fresh = baseline.empty();
@@ -592,12 +592,12 @@ std::vector<CharacterEntry> ListCharacters(const fs::path& directory)
     return entries;
 }
 
-// 選択した実ファイルを、キャラクター定義に保存する Studio/Models または ToyKit/Models の論理パスに戻す。
+// 選択した実ファイルを、キャラクター定義に保存する KitGear/Models または ToyKit/Models の論理パスに戻す。
 // ファイルダイアログから直接選んだ場合も、解決後の拡張子と配置先をここで検査する。
 std::string ModelPath(const fs::path& game, const fs::path& file)
 {
-    const toy::kit::StudioPaths paths(game);
-    using toy::kit::StudioPaths;
+    const toy::kit::GearPaths paths(game);
+    using toy::kit::GearPaths;
     const auto model = fs::canonical(file);
     const auto ext = StringUtil::ToLower(Utf8(model.extension()));
     if (ext != ".gltf" && ext != ".glb")
@@ -606,9 +606,9 @@ std::string ModelPath(const fs::path& game, const fs::path& file)
     }
     if (fs::is_regular_file(model))
     {
-        for (const auto* mount : {StudioPaths::Root, StudioPaths::Standard})
+        for (const auto* mount : {GearPaths::Root, GearPaths::Standard})
         {
-            const auto prefix = fs::path(mount) / StudioPaths::Models;
+            const auto prefix = fs::path(mount) / GearPaths::Models;
             const auto root = paths.Resolve(prefix);
             if (!fs::is_directory(root))
             {
@@ -676,7 +676,7 @@ void BehaviorIndex::Validate(const Project& project, const CharacterDesc& c, con
 void BehaviorIndex::Refresh(const Project& project)
 {
     *this = {};
-    const auto dir = project.game / "Studio/StateGraphs";
+    const auto dir = project.game / "KitGear/StateGraphs";
     std::set<std::string> found;
     const auto files = fs::is_directory(dir) ? fs::recursive_directory_iterator(dir) : fs::recursive_directory_iterator{};
     for (const auto& file : files)
@@ -750,7 +750,7 @@ void BehaviorIndex::Refresh(const Project& project)
             if (nativeOnly.contains(id))
             {
                 personal.emplace(c.id, rt::ApplyOverrides(definitions.at(id),
-                                                          project.game / "Studio/BehaviorOverrides" / (c.id + ".json")));
+                                                          project.game / "KitGear/BehaviorOverrides" / (c.id + ".json")));
             }
             Validate(project, c, Effective(c));
         }
@@ -776,7 +776,7 @@ void BehaviorIndex::Save(const Project& project, const rt::StateGraph& d, bool o
     {
         Validate(project, characters.at(id), d);
     }
-    rt::WriteDefinition(project.game / "Studio/StateGraphs", d, overwrite);
+    rt::WriteDefinition(project.game / "KitGear/StateGraphs", d, overwrite);
     Refresh(project);
 }
 

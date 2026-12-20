@@ -9,7 +9,7 @@
 #include "Physics/PhysicsQueries.h"
 #include "TestSupport.h"
 #include "TestBody.h"
-#include "KitStudio/StudioPaths.h"
+#include "KitStudio/GearPaths.h"
 #include "KitObject/SceneCaptureData.h"
 #include "KitScene/IScene.h"
 #include "KitCore/GameFlow.h"
@@ -42,7 +42,7 @@ void LayoutTopSurface()
 {
     namespace fs = std::filesystem;
     const auto assets = fs::temp_directory_path() / ("ToyKitTop_" + std::to_string(SDL_GetTicksNS()));
-    const auto dir = assets / "Studio/Scenes/Top";
+    const auto dir = assets / "KitGear/Scenes/Top";
     fs::create_directories(dir);
     std::ofstream(dir / "Layout.json") << R"({
         "nameBoard":{"maxDistance":30,"fadeDistance":5},
@@ -85,7 +85,7 @@ void LayoutTopSurface()
         }
     };
     toy::Application app;
-    toy::kit::StudioPaths::Mount(*app.GetAssetManager(), assets);
+    toy::kit::GearPaths::Mount(*app.GetAssetManager(), assets);
     app.GetPhysWorld()->Terrain().SetPolygons({toy::Polygon{Vector3(0,2,0),Vector3(0,2,10),Vector3(10,2,0)}});
     Scene scene;
     scene.Init({&app});
@@ -370,7 +370,7 @@ void SceneSettingsPaths()
     const auto root = fs::temp_directory_path() / ("ToyKitSceneTest_" + std::to_string(SDL_GetTicksNS()));
     CHECK(fs::create_directory(root));
     toy::Application app;
-    toy::kit::StudioPaths::Mount(*app.GetAssetManager(), root);
+    toy::kit::GearPaths::Mount(*app.GetAssetManager(), root);
     const auto path = root / "Assets" / "Scenes" / "Stage" / "Layout.json";
     Stage first;
     first.Init({&app});
@@ -551,7 +551,7 @@ void SceneSettingsPaths()
     CHECK(!ground.collision.has_value() && !ground.autoPlayArea.has_value());
     CHECK(ground.ResolveCollision() && ground.ResolveAutoPlayArea() && ground.axisScale == Vector3(1, 1, 1));
     gear::LayoutDraft edit(*single);
-    edit.desc.background2D = {true, "Studio/Textures/Sky.png", BackgroundFit::Contain};
+    edit.desc.background2D = {true, "KitGear/Textures/Sky.png", BackgroundFit::Contain};
     edit.AddGround({.model="Terrain/B.glb", .position=Vector3(1,2,3),
                     .rotation=Quaternion(0,.70710678f,0,.70710678f), .scale=1.5f,
                     .axisScale=Vector3(2,3,4), .collision=false, .autoPlayArea=false});
@@ -701,7 +701,7 @@ void GroundSelection()
     CHECK(draft.groundSources[0] == &scene.desc.grounds[1]);
     CHECK(draft.groundSources[1] == nullptr);
     CHECK(draft.desc.grounds[1].model == "B.glb");
-    draft.AddGround({.terrain="Studio/Terrain/Hill.terrain.json"});
+    draft.AddGround({.terrain="KitGear/Terrain/Hill.terrain.json"});
     CHECK(draft.groundIndex == 2);
     draft.RemoveGround();
     CHECK(draft.groundIndex == 1);
@@ -757,13 +757,13 @@ void GeneratedTerrain()
 {
     namespace fs = std::filesystem;
     const auto root = fs::temp_directory_path()/("ToyTerrain_" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
-    const auto dir = root/"Studio/Scenes/Hills";
+    const auto dir = root/"KitGear/Scenes/Hills";
     fs::create_directories(dir);
-    StudioPaths paths(root);
-    const std::string logical = "Studio/Terrain/Hill.terrain.json";
+    GearPaths paths(root);
+    const std::string logical = "KitGear/Terrain/Hill.terrain.json";
     const auto file = paths.Resolve(logical);
     TerrainAsset asset;
-    asset.texture = "Studio/Textures/Grass.png";
+    asset.texture = "KitGear/Textures/Grass.png";
     asset.color = {.5f,.6f,.7f};
     asset.repeat = {4,6};
     asset.grid = {20,10,33,std::vector<float>(33*33)};
@@ -802,16 +802,16 @@ void GeneratedTerrain()
     loaded.grid.heights[16*33+16] = 2;
     loaded.Save(file,true);
     CHECK(rejects([&] { asset.Save(file,true); }));
-    const auto copy = paths.Resolve("Studio/Terrain/Other.terrain.json");
+    const auto copy = paths.Resolve("KitGear/Terrain/Other.terrain.json");
     asset.Save(copy,false);
     CHECK(TerrainAsset::Load(copy).grid.heights[16*33+16] == 1);
 
     // Headless runtime still uses the height field when no texture backend is available.
-    std::ofstream(dir/"Layout.json") << R"({"ground":[{"terrain":"Studio/Terrain/Hill.terrain.json",
+    std::ofstream(dir/"Layout.json") << R"({"ground":[{"terrain":"KitGear/Terrain/Hill.terrain.json",
         "position":[3,4,7],"axisScale":[2,3,1]}]})";
     struct Hills : IScene { const char* GetSceneID() const override { return "Hills"; } };
     toy::Application app;
-    toy::kit::StudioPaths::Mount(*app.GetAssetManager(), root);
+    toy::kit::GearPaths::Mount(*app.GetAssetManager(), root);
     Hills scene;
     scene.Init({&app});
     const auto* desc = scene.GetSceneLayoutDesc();
@@ -836,8 +836,8 @@ void TerrainEditing()
     namespace fs = std::filesystem;
     const auto repo = fs::path(__FILE__).parent_path().parent_path().parent_path();
     const auto root = fs::temp_directory_path() / ("TerrainEdit_" + std::to_string(SDL_GetTicksNS()));
-    for (auto file : {"Game/OniTaiji/Studio/Terrain/FieldIsland.glb",
-                      "Game/OniTaiji/Studio/Terrain/Snow.glb", "ToyKit/Assets/Terrain/Field.glb"})
+    for (auto file : {"Game/OniTaiji/KitGear/Terrain/FieldIsland.glb",
+                      "Game/OniTaiji/KitGear/Terrain/Snow.glb", "ToyKit/Assets/Terrain/Field.glb"})
     {
         gear::TerrainMesh mesh(repo / file);
         CHECK(!mesh.EditedCopy());
@@ -873,9 +873,9 @@ void TerrainEditing()
         gear::TerrainMesh edited(copy);
         CHECK(edited.EditedCopy() && edited.vertices[i].y == 32);
         toy::AssetManager assets;
-        assets.Mount(toy::Mount::Studio, root);
+        assets.Mount(toy::Mount::KitGear, root);
         const auto name = copy.filename().string();
-        const auto runtime = assets.GetMesh(toy::Mount::Studio, name);
+        const auto runtime = assets.GetMesh(toy::Mount::KitGear, name);
         CHECK(runtime);
         auto height = [&](const auto& loaded) {
             toy::TerrainCollision terrain;
@@ -887,8 +887,8 @@ void TerrainEditing()
         CHECK(std::abs(height(runtime)-32) < .001f);
         edited.Brush(gear::TerrainMesh::RaiseLower,p.x,p.z,1,-1,0);
         edited.Save(copy,true);
-        assets.InvalidateMesh("Studio/" + name);
-        const auto updated = assets.GetMesh(toy::Mount::Studio, name);
+        assets.InvalidateMesh("KitGear/" + name);
+        const auto updated = assets.GetMesh(toy::Mount::KitGear, name);
         CHECK(updated && updated != runtime);
         CHECK(std::abs(height(updated)-31) < .001f);
         CHECK(std::abs(height(runtime)-32) < .001f);
@@ -967,7 +967,7 @@ void RunLayoutTests()
         std::string error;
         for (auto fit : {BackgroundFit::Cover, BackgroundFit::Contain, BackgroundFit::Stretch})
         {
-            draft.desc.background2D = {true, "Studio/Textures/Forest.jpg", fit};
+            draft.desc.background2D = {true, "KitGear/Textures/Forest.jpg", fit};
             auto json = nlohmann::json::parse(SceneLayoutJson(draft.desc));
             auto loaded = ParseSceneLayoutDocument("Layout.json", json.dump(), error);
             CHECK(loaded && loaded->desc.nameBoard.maxDistance == 30 && loaded->desc.nameBoard.fadeDistance == 5);
@@ -980,7 +980,7 @@ void RunLayoutTests()
         CHECK(disabled && disabled->desc.background2D == draft.desc.background2D);
         auto& bg = saved["background2D"];
         bg["enabled"] = true;
-        for (auto path : {"", "../outside.jpg", "/outside.jpg", "Studio/Textures/../outside.jpg"})
+        for (auto path : {"", "../outside.jpg", "/outside.jpg", "KitGear/Textures/../outside.jpg"})
         {
             bg["texture"] = path;
             CHECK(!ParseSceneLayoutDocument("Layout.json", saved.dump(), error));

@@ -2,7 +2,7 @@
 #include "ScenarioDesigner/Document.h"
 #include "KitScenario/ScenarioPlayer.h"
 #include "TestBody.h"
-#include "KitStudio/StudioPaths.h"
+#include "KitStudio/GearPaths.h"
 #include "KitScene/IScene.h"
 #include <fstream>
 #include <filesystem>
@@ -15,7 +15,7 @@ using namespace toy::kit;
 void Scenarios()
 {
     const auto dir = std::filesystem::path(__FILE__).parent_path().parent_path().parent_path()
-        / "Game/OniTaiji/Studio/Scenarios";
+        / "Game/OniTaiji/KitGear/Scenarios";
     ScenarioCatalog catalog;
     catalog.Load(dir.parent_path().parent_path());
     const auto& intro = catalog.Get("Prologue");
@@ -93,7 +93,7 @@ void ScenarioEvents()
 {
     namespace fs = std::filesystem;
     const auto assets = fs::temp_directory_path() / ("ScenarioEvents_" + std::to_string(SDL_GetTicksNS()));
-    const auto dir = assets / "Studio/Scenarios/Field";
+    const auto dir = assets / "KitGear/Scenarios/Field";
     fs::create_directories(dir);
     const auto file = dir / "renamed.json";
     std::ofstream(file) << R"({"eventID":"Talk","start":"a","nodes":[{"id":"a","text":"Hello"}]})";
@@ -159,7 +159,7 @@ void ScenarioCameraEditing()
     const auto dir = fs::temp_directory_path() / ("CameraEdit_" + std::to_string(SDL_GetTicksNS()));
     fs::create_directories(dir);
     const auto file = dir / "Prologue.json";
-    fs::copy_file(assets / "Studio/Scenarios/Prologue.json", file);
+    fs::copy_file(assets / "KitGear/Scenarios/Prologue.json", file);
     Document draft;
     draft.Open(file);
     CHECK(!draft.Dirty());
@@ -194,7 +194,7 @@ void ScenarioEditing()
     fs::create_directories(dir / "Field");
     const auto file = dir / "Field/renamed.json";
     const auto source = fs::path(__FILE__).parent_path().parent_path().parent_path() /
-        "Game/OniTaiji/Studio/Scenarios/MasterTalk.json";
+        "Game/OniTaiji/KitGear/Scenarios/MasterTalk.json";
     fs::copy_file(source, file);
     auto entries = Scan(dir);
     CHECK(entries.size() == 1 && entries[0].id == "MasterTalk" && entries[0].error.empty());
@@ -269,7 +269,7 @@ void NewScenarioAndPreview()
     namespace fs = std::filesystem;
     using namespace scenario_designer;
     const auto assets = fs::temp_directory_path() / ("ScenarioNew_" + std::to_string(SDL_GetTicksNS()));
-    const auto dir = assets / "Studio/Scenarios";
+    const auto dir = assets / "KitGear/Scenarios";
     auto rejects = [](auto action) {
         try
         {
@@ -334,7 +334,7 @@ void NewScenarioAndPreview()
     fs::remove_all(assets);
 
     draft.Open(fs::path(__FILE__).parent_path().parent_path().parent_path() /
-        "Game/OniTaiji/Studio/Scenarios/MasterTalk.json");
+        "Game/OniTaiji/KitGear/Scenarios/MasterTalk.json");
     preview.Start(draft.data, "offer");
     preview.Advance(1);
     CHECK(preview.Node() == "later");

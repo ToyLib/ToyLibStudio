@@ -1,4 +1,4 @@
-#include "KitStudio/StudioPaths.h"
+#include "KitStudio/GearPaths.h"
 #include "FieldNPCs.h"
 #include "KitCharacter/CharacterFactory.h"
 
@@ -7,7 +7,7 @@ namespace onitaiji {
 std::unique_ptr<toy::kit::IAgent> MakeNoriko(
     toy::Application* app, const Vector3& pos, toy::kit::Prefab* target)
 {
-    const auto loaded = toy::kit::character::LoadCharacter(*app, toy::kit::StudioPaths::Character("Noriko"));
+    const auto loaded = toy::kit::character::LoadCharacter(*app, toy::kit::GearPaths::Character("Noriko"));
     if (!loaded)
     {
         return nullptr;

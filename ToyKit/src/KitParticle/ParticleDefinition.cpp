@@ -3,7 +3,7 @@
 #include "KitParticle/ParticleJson.h"
 #include "Graphics/Effect/ParticleComponent.h"
 #include "Asset/AssetManager.h"
-#include "KitStudio/StudioPaths.h"
+#include "KitStudio/GearPaths.h"
 #include "Engine/Core/Actor.h"
 #include "Engine/Core/Application.h"
 #include <fstream>
@@ -49,7 +49,7 @@ ParticleDefinition Decode(const Json& j)
     ValidateId(p.id);
     p.texture = j.at("texture").get<std::string>();
     const fs::path path(p.texture);
-    Check(p.texture.starts_with(StudioPaths::Prefix(StudioPaths::Textures)) && path.has_filename() &&
+    Check(p.texture.starts_with(GearPaths::Prefix(GearPaths::Textures)) && path.has_filename() &&
           path.lexically_normal() == path && p.texture.find_first_of("\\:") == std::string::npos &&
           p.texture.find('\0') == std::string::npos, "Invalid particle texture");
     auto& d = p.desc;
@@ -147,12 +147,12 @@ void SaveParticle(const fs::path& file, const ParticleDefinition& p, const std::
 std::vector<std::string> ParticleIds(Application& app)
 {
     std::vector<std::string> ids;
-    if (!StudioPaths::IsManaged(*app.GetAssetManager()))
+    if (!GearPaths::IsManaged(*app.GetAssetManager()))
     {
         return ids;
     }
-    const StudioPaths paths(ProjectPaths::Base(*app.GetAssetManager()));
-    for (const auto& file : paths.Files(StudioPaths::Particles,{".json"}))
+    const GearPaths paths(ProjectPaths::Base(*app.GetAssetManager()));
+    for (const auto& file : paths.Files(GearPaths::Particles,{".json"}))
     {
         try
         {
@@ -176,13 +176,13 @@ ParticleDefinition LoadParticle(Application& app, const std::string& id)
     try
     {
         ValidateId(id);
-        Check(StudioPaths::IsManaged(*app.GetAssetManager()), "Particle requires a Studio project");
+        Check(GearPaths::IsManaged(*app.GetAssetManager()), "Particle requires a KitGear project");
         const fs::path assets(ProjectPaths::Base(*app.GetAssetManager()));
-        const StudioPaths paths(assets);
-        auto file = paths.Directory(StudioPaths::Particles) / (id + ".json");
+        const GearPaths paths(assets);
+        auto file = paths.Directory(GearPaths::Particles) / (id + ".json");
         if (!fs::exists(file))
         {
-            for (const auto& rel : paths.Files(StudioPaths::Particles,{".json"}))
+            for (const auto& rel : paths.Files(GearPaths::Particles,{".json"}))
             {
                 if (fs::path(rel).stem() == id)
                 {

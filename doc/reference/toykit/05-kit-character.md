@@ -45,7 +45,7 @@ body.SetHitReceiver([](toy::kit::Character& target, const toy::IntParameters& hi
 
 [OniTaiji の規則](../../../Game/OniTaiji/src/CharacterStatus.h) は正の `maxHp` から `hp` を初期化し、正の `damage` を引きます。`despawnOnDeath` は 0 で残留、1 で退場です。これらのキーの意味は作品が決めます。
 
-ゲーム中は `CharacterRegistry::ForRuntime(*app.GetAssetManager(), data)` で登録済みの行動と標準プリセットを取得します。Kit 単体では C++ で登録したキャラクターと作品の `Scripts/` を使います。`StudioPaths::Mount` を指定した作品では、さらに Studio のキャラクター定義、Lua 宣言、状態グラフ、行動の差分を利用できます。Designer は `ForProject(game, data)` に作品パスを渡し、編集用に生成した API も照合します。
+ゲーム中は `CharacterRegistry::ForRuntime(*app.GetAssetManager(), data)` で登録済みの行動と標準プリセットを取得します。Kit 単体では C++ で登録したキャラクターと作品の `Scripts/` を使います。`GearPaths::Mount` を指定した作品では、さらに KitGear のキャラクター定義、Lua 宣言、状態グラフ、行動の差分を利用できます。Designer は `ForProject(game, data)` に作品パスを渡し、編集用に生成した API も照合します。
 
 | 決める内容 | 場所 |
 |---|---|
@@ -66,7 +66,7 @@ body.SetHitReceiver([](toy::kit::Character& target, const toy::IntParameters& hi
 
 ## 1. ゲームとCharacter Designerの関係
 
-Character Designer で保存する v13 の JSON では、外部の行動定義を使う場合に `stateGraph` を指定する。Behavior Designer で編集したグラフは `Studio/StateGraphs/<ID>.json` に保存される。
+Character Designer で保存する v13 の JSON では、外部の行動定義を使う場合に `stateGraph` を指定する。Behavior Designer で編集したグラフは `KitGear/StateGraphs/<ID>.json` に保存される。
 
 `appearance` の `font` と `nameHeight` はネームボードのフォントと表示高さ、`candidateTexture` と `lockedTexture` はロックオン候補と確定時の画像を指定する。`appearance.fitToGroundPlane`（既定値 `true`）を有効にすると、両方のマークが地面より高く頭の高さ以下にある表示中の Plane / Ocean に頂点ごとに追従する。物理判定には影響しない。素材のパスを空文字にすると該当する表示を無効にできる。次の表示設定もファイルに保存する。
 
@@ -85,10 +85,10 @@ OniTaiji のCactoroを例に、**定義を読む → 行動を決める → 身�
 
 ### ① キャラクターの定義を読む
 
-Character Designer で Cactoro を選んで **Save** を押すと、[Cactoro.json](../../../Game/OniTaiji/Studio/Characters/Cactoro.json) に保存される。生成関数の中で、`Studio/` で始まるパスを指定する。
+Character Designer で Cactoro を選んで **Save** を押すと、[Cactoro.json](../../../Game/OniTaiji/KitGear/Characters/Cactoro.json) に保存される。生成関数の中で、`KitGear/` で始まるパスを指定する。
 
 ```cpp
-auto c = toy::kit::character::LoadCharacter(*app, "Studio/Characters/Cactoro.json");
+auto c = toy::kit::character::LoadCharacter(*app, "KitGear/Characters/Cactoro.json");
 if (!c)
 {
     return nullptr;
@@ -128,7 +128,7 @@ std::unique_ptr<toy::kit::TypedAgent<toy::kit::Character>> MakeCactoro(
     toy::Application* app, const Vector3& pos, toy::kit::Prefab* target)
 {
     using namespace toy::kit::character;
-    auto c = LoadCharacter(*app, "Studio/Characters/Cactoro.json");
+    auto c = LoadCharacter(*app, "KitGear/Characters/Cactoro.json");
     if (!c)
     {
         return nullptr;
@@ -147,7 +147,7 @@ std::unique_ptr<toy::kit::IAgent> MakeNoriko(
     toy::Application* app, const Vector3& pos, toy::kit::Prefab* target)
 {
     using namespace toy::kit::character;
-    auto c = LoadCharacter(*app, "Studio/Characters/Noriko.json");
+    auto c = LoadCharacter(*app, "KitGear/Characters/Noriko.json");
     if (!c)
     {
         return nullptr;
@@ -167,9 +167,9 @@ std::unique_ptr<toy::kit::IAgent> MakeNoriko(
 
 ### ④ 生成関数を登録し、シーンに配置する
 
-Studio をマウントした作品では [IScene](../../../ToyKit/src/KitScene/SceneCharacters.cpp) が `SpawnCharacters()` の直前に [ScanCharacters](../../../ToyKit/include/KitCharacter/CharacterCatalog.h) を実行し、Studio/Characters の定義を Role 別に登録する。Player は `Players()` の選択候補になり、None は対象外。独自の処理は `DefineWorld()` で同じ ID に手動登録する。**Refresh Assets** は自動登録の候補だけを更新する。
+KitGear をマウントした作品では [IScene](../../../ToyKit/src/KitScene/SceneCharacters.cpp) が `SpawnCharacters()` の直前に [ScanCharacters](../../../ToyKit/include/KitCharacter/CharacterCatalog.h) を実行し、KitGear/Characters の定義を Role 別に登録する。Player は `Players()` の選択候補になり、None は対象外。独自の処理は `DefineWorld()` で同じ ID に手動登録する。**Refresh Assets** は自動登録の候補だけを更新する。
 
-[Field/Layout.json](../../../Game/OniTaiji/Studio/Scenes/Field/Layout.json) の `spawners` には Cactoro、`npcs` には Noriko、`companions` には Ninja がある。[FieldSceneBase](../../../Game/OniTaiji/src/FieldSceneBase.cpp) がプレイヤーを生成し、`SetPlayer` で Agent を渡す。
+[Field/Layout.json](../../../Game/OniTaiji/KitGear/Scenes/Field/Layout.json) の `spawners` には Cactoro、`npcs` には Noriko、`companions` には Ninja がある。[FieldSceneBase](../../../Game/OniTaiji/src/FieldSceneBase.cpp) がプレイヤーを生成し、`SetPlayer` で Agent を渡す。
 
 例えばCactoroをもう1体出すなら、シーン側に出現地点を追加する。すべてのCactoroの索敵距離を調整するなら、Character Designer で `Cactoro.json` を編集する。新しい種類を追加する手順は [OniTaiji の実践ガイド](../../examples/onitaiji-npc.md) を参照。
 
@@ -241,7 +241,7 @@ return toy::kit::character::CreateEnemy(guard, app, pos, target);
 
 ## 4. 別のゲームをCharacter Designerで編集する
 
-`Game/<ゲーム名>/Studio/` を作成する。Designer でゲームを選ぶと不足している標準フォルダが作成される。一覧には `Studio/Characters/` 以下の `.json` をパス順に表示する。モデルは **New** または **Open Model...** から選び、同じモデルを複数の ID で利用できる。保存先は `Studio/Characters/<ID>.json`。操作は [Character Designer の使い方](../../toykit/designers/character.md) を参照。
+`Game/<ゲーム名>/KitGear/` を作成する。Designer でゲームを選ぶと不足している標準フォルダが作成される。一覧には `KitGear/Characters/` 以下の `.json` をパス順に表示する。モデルは **New** または **Open Model...** から選び、同じモデルを複数の ID で利用できる。保存先は `KitGear/Characters/<ID>.json`。操作は [Character Designer の使い方](../../toykit/designers/character.md) を参照。
 
 ゲームごとの設定ファイルは不要。表示名はゲームのフォルダ名から決まり、AI テストの相手は **テスト相手** で選ぶ。見た目やモーションを引き継ぐ場合は、既存のキャラクターを **Save As** で複製する。
 
@@ -249,6 +249,6 @@ return toy::kit::character::CreateEnemy(guard, app, pos, target);
 
 `CreateCompanion(c, app, position, leader)` に読み込み済みの定義とリーダーの Prefab 参照を渡す。ファイルから生成する場合は `MakeCompanionFactory(path)` が Role を確認する。リーダーと戦闘対象は別々の TargetHandle で保持する。
 
-[Ninja.json](../../../Game/OniTaiji/Studio/Characters/Ninja.json) の身体・戦闘設定と [Ninja のグラフ](../../../Game/OniTaiji/Studio/StateGraphs/Ninja.json) の追従・戦闘・帰還を合わせて参照する。
+[Ninja.json](../../../Game/OniTaiji/KitGear/Characters/Ninja.json) の身体・戦闘設定と [Ninja のグラフ](../../../Game/OniTaiji/KitGear/StateGraphs/Ninja.json) の追従・戦闘・帰還を合わせて参照する。
 
 `targeting` は動的索敵を使う Enemy と共通。LowestHp は残り HP の絶対値を比較する。

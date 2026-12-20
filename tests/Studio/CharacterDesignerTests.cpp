@@ -586,7 +586,7 @@ void ProjectCharacterRoundTrip()
     using namespace toy::kit::character;
     namespace fs = std::filesystem;
     const auto root = fs::path(__FILE__).parent_path().parent_path().parent_path();
-    for (const auto& folder : {root / "Game/OniTaiji/Studio/Characters", root / "ToyKit/Assets/Templates/Characters",
+    for (const auto& folder : {root / "Game/OniTaiji/KitGear/Characters", root / "ToyKit/Assets/Templates/Characters",
                                root / "tests/fixtures/Designer/Characters"})
     {
         for (const auto& file : fs::directory_iterator(folder))

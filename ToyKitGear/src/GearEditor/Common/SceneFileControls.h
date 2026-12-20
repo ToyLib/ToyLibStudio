@@ -1,5 +1,5 @@
 #pragma once
-#include "KitStudio/StudioPaths.h"
+#include "KitStudio/GearPaths.h"
 
 #include "GearUI/EditorUI.h"
 #include "KitScene/SceneLayoutDesc.h"
@@ -126,7 +126,7 @@ public:
 
 private:
     const std::string assetRoot;
-    const StudioPaths paths{assetRoot};
+    const GearPaths paths{assetRoot};
     std::string saveID;
     bool saveFailed { false };
     std::string environmentStatus, lastPreset;

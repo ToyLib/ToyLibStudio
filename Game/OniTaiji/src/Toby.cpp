@@ -113,10 +113,10 @@ public:
     // 剣を振る音を鳴らし、この攻撃が命中したときの処理を登録する。
     void OnStarted(toy::kit::Character& body) override
     {
-        toy::kit::PlaySE(State().app, toy::Mount::Studio, "SE/Shake.wav", {.volume = .5f});
+        toy::kit::PlaySE(State().app, toy::Mount::KitGear, "SE/Shake.wav", {.volume = .5f});
         hit = body.OnAttackHit().Subscribe([&body, app = State().app](const auto&) {
             body.StartHitStop(.08f);
-            toy::kit::PlaySE(app, toy::Mount::Studio, "SE/Attack.wav", {.volume = 1.f});
+            toy::kit::PlaySE(app, toy::Mount::KitGear, "SE/Attack.wav", {.volume = 1.f});
         });
     }
 };

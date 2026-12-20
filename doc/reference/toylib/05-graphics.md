@@ -55,7 +55,7 @@ HUD の文字には `TextSpriteComponent`、Actor の頭上などに置く文字
 
 | API | 挙動 |
 |---|---|
-| `toy::kit::LoadParticle(app, id)` | Studio/Particles から ID に対応する定義を読み込みます。 |
+| `toy::kit::LoadParticle(app, id)` | KitGear/Particles から ID に対応する定義を読み込みます。 |
 | `toy::kit::ParticleDefinition::Attach(actor)` | テクスチャと設定を適用し、再生を開始します。 |
 | `ParticleComponent::Configure(desc)` | 設定を検証して停止状態にします。失敗時は false を返し、直前の状態を保持します。 |
 | `Play()` / `Restart()` | 開始または一時停止から復帰します。Restart は初期配置からやり直します。 |
@@ -86,7 +86,7 @@ if (smoke->Configure(desc)) smoke->Play();
 
 ## 使用例
 
-[Particle Designer](../../toykit/designers/particle.md) で保存した定義を ID で指定します。例えば `Explosion` は `Studio/Particles/Explosion.json` に対応します。
+[Particle Designer](../../toykit/designers/particle.md) で保存した定義を ID で指定します。例えば `Explosion` は `KitGear/Particles/Explosion.json` に対応します。
 
 ```cpp
 #include "ToyLib.h"

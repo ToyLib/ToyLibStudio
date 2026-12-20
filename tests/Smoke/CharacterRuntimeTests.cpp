@@ -15,7 +15,7 @@ int main()
     using namespace toy::kit::character;
     for (const auto* name : {"Toby", "Master"})
     {
-        const auto data = ReadCharacter(std::filesystem::path("Game/OniTaiji/Studio/Characters") /
+        const auto data = ReadCharacter(std::filesystem::path("Game/OniTaiji/KitGear/Characters") /
                                         (std::string(name) + ".json"));
         auto copy = ParseCharacter(CharacterJson(data));
         // C++ で割り当てる Toby と JSON で指定する Master の両方を往復する。

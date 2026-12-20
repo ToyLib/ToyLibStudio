@@ -1262,7 +1262,7 @@ public:
         ImGui::BeginDisabled(!validation.empty());
         const bool save = ImGui::Button(creating ? "Save & assign" : nativeSource ? "Save overrides" : "Save");
         BehaviorTip(!validation.empty() ? validation.c_str() : nativeSource ?
-            "このキャラクターの Behavior とパラメーターの変更だけを Studio/BehaviorOverrides に保存します。C++ 原本は変わりません。" :
+            "このキャラクターの Behavior とパラメーターの変更だけを KitGear/BehaviorOverrides に保存します。C++ 原本は変わりません。" :
             creating || shared ? "専用グラフを作成し、キャラクターの割り当ても保存します。" :
                                  "StateGraphs のグラフと使用中の Lua を保存します。");
         ImGui::EndDisabled();

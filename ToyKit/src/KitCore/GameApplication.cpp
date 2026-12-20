@@ -1,5 +1,5 @@
 #include "KitCore/GameApplication.h"
-#include "KitStudio/StudioPaths.h"
+#include "KitStudio/GearPaths.h"
 #include "Audio/AudioSystem.h"
 #include <stdexcept>
 #include <utility>
@@ -17,8 +17,8 @@ void GameApplication::InitGame()
 {
     auto initial = ConfigureGame(mFlow);
     const auto& assets = *GetAssetManager();
-    const auto file = StudioPaths::IsManaged(assets)
-        ? assets.ResolvePath(toy::Mount::Studio, "GameFlow.json") : std::filesystem::path{};
+    const auto file = GearPaths::IsManaged(assets)
+        ? assets.ResolvePath(toy::Mount::KitGear, "GameFlow.json") : std::filesystem::path{};
     auto select = std::exchange(mSelectInitial, {});
     const auto requested = select ? select(mFlow) : std::string{};
     const bool overrideInitial = !requested.empty() && mFlow.HasScene(requested);
@@ -38,7 +38,7 @@ void GameApplication::InitGame()
     }
     if (initial.empty())
     {
-        throw std::runtime_error(file.empty() ? "No initial scene or Studio project for " + mProject
+        throw std::runtime_error(file.empty() ? "No initial scene or KitGear project for " + mProject
                                               : "Missing required flow: " + file.string());
     }
     if (overrideInitial)

@@ -1,7 +1,7 @@
 #include "KitCore/ProjectPaths.h"
 #include "KitStudio/TerrainAsset.h"
 #include "KitScene/SceneDiagnostics.h"
-#include "KitStudio/StudioPaths.h"
+#include "KitStudio/GearPaths.h"
 #include "KitCharacter/CharacterFile.h"
 #include "KitCharacter/CharacterRegistry.h"
 #include "KitObject/ObjectData.h"
@@ -110,18 +110,18 @@ void SceneDiagnostics::CheckLayout(const SceneLayoutDesc& scene)
         {
             objects.insert(item.type.substr(7));
         }
-        else if (item.type.starts_with("Studio/") || item.type.starts_with("ToyKit/"))
+        else if (item.type.starts_with("KitGear/") || item.type.starts_with("ToyKit/"))
         {
             Asset(layoutFile, item.type, item.type);
         }
     }
 
     // C++ 登録も可能なため定義のない ID はシーンの登録一覧と照合する。
-    if (!StudioPaths::IsManaged(assets))
+    if (!GearPaths::IsManaged(assets))
     {
         return;
     }
-    const StudioPaths paths(ProjectPaths::Base(assets));
+    const GearPaths paths(ProjectPaths::Base(assets));
     auto definitions = [&](const char* folder, const auto& ids, auto inspect) {
         if (ids.empty())
         {
@@ -144,9 +144,9 @@ void SceneDiagnostics::CheckLayout(const SceneLayoutDesc& scene)
             }
         }
     };
-    definitions(StudioPaths::Characters, characters, [&](const auto& file, const auto& id) {
+    definitions(GearPaths::Characters, characters, [&](const auto& file, const auto& id) {
         const auto c = character::ReadCharacter(assets.ResolveLogicalPath(file));
-        const auto graph = "Studio/StateGraphs/" + c.stateGraph + ".json";
+        const auto graph = "KitGear/StateGraphs/" + c.stateGraph + ".json";
         if (c.stateGraph.empty() || !std::filesystem::is_regular_file(assets.ResolveLogicalPath(graph)))
         {
             const auto registry = runtime::CharacterRegistry::ForRuntime(assets, c);
@@ -162,7 +162,7 @@ void SceneDiagnostics::CheckLayout(const SceneLayoutDesc& scene)
         Asset(file, id, c.appearance.lockedTexture);
         Asset(file, id, c.footstepSound);
     });
-    definitions(StudioPaths::Objects, objects, [&](const auto& file, const auto& id) {
+    definitions(GearPaths::Objects, objects, [&](const auto& file, const auto& id) {
         const auto object = ReadObject(assets.ResolveLogicalPath(file));
         Asset(file, id, object.IsBillboard() ? object.texture : object.model);
         Asset(file, id, object.sound);
@@ -171,7 +171,7 @@ void SceneDiagnostics::CheckLayout(const SceneLayoutDesc& scene)
             particles.insert(ref.type);
         }
     });
-    definitions(StudioPaths::Particles, particles, [&](const auto& file, const auto& id) {
+    definitions(GearPaths::Particles, particles, [&](const auto& file, const auto& id) {
         Asset(file, id, ReadParticle(assets.ResolveLogicalPath(file)).texture);
     });
 }

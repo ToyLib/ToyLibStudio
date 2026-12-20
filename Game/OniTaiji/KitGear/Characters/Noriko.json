@@ -1,0 +1,67 @@
+{
+  "appearance": {
+    "candidateTexture": "",
+    "contour": 1.0,
+    "font": "ToyKit/Font/rounded-mplus-1c-bold.ttf",
+    "fontSize": 40,
+    "fitToGroundPlane": true,
+    "lockedTexture": "",
+    "nameColor": [
+      1.0,
+      0.0,
+      0.0
+    ],
+    "nameFadeDistance": 0.0,
+    "nameHeight": 3.0,
+    "nameMaxDistance": 0.0,
+    "rootBone": "Hip",
+    "showHpOnNameBoard": true,
+    "toon": false,
+    "useSceneNameBoard": true
+  },
+  "stateGraph": "Noriko",
+  "body": {
+    "offset": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "scale": [
+      0.699999988079071,
+      1.0,
+      0.699999988079071
+    ]
+  },
+  "enableGroundPose": true,
+  "footstepSound": "",
+  "footstepVolume": 1.0,
+  "id": "Noriko",
+  "markers": [
+    {
+      "id": "Camera",
+      "position": [
+        0,
+        1.89,
+        0
+      ]
+    }
+  ],
+  "model": "KitGear/Models/Field/noriko.glb",
+  "motions": {
+    "chase": 1,
+    "flee": 1,
+    "idle": 0,
+    "wander": 1
+  },
+  "name": "海苔子",
+  "role": "NPC",
+  "scale": 1.0,
+  "version": 13,
+  "vision": {
+    "distance": 10.0,
+    "fov": 60.0,
+    "nearDistance": 4.0,
+    "requireLOS": false
+  },
+  "yaw": 180.0
+}

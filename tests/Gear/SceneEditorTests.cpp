@@ -62,7 +62,7 @@ void RunSceneEditorTests()
     CHECK(app.GetUIStack()->IsEmpty());
     app.SetDeveloperMode(true);
     const auto studio = std::filesystem::temp_directory_path() / ("SceneTools_" + std::to_string(SDL_GetTicksNS()));
-    app.GetAssetManager()->Mount(toy::Mount::Studio, studio);
+    app.GetAssetManager()->Mount(toy::Mount::KitGear, studio);
     press(SDL_SCANCODE_F9);
     press(SDL_SCANCODE_F10);
     CHECK(app.GetUIStack()->IsEmpty() && !app.GetUIStack()->IsGamePaused());

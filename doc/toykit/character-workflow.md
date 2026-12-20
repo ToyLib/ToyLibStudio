@@ -9,22 +9,22 @@
 | 作業するタイミング | 作るもの | 担当する内容 |
 |---|---|---|
 | ゲームを立ち上げるとき | `Entry.h` | プレイヤーの選択、入力、更新 |
-| 種類を増やすとき | Character Designer で `Studio/Characters/<ID>.json` | モデル、モーション、能力、Role、標準行動 |
-| 景色を決めるとき | Environment で `Studio/Scenes/Meadow/Environment.json` | 時刻、天候、照明、霧 |
-| 曲を決めるとき | Audio で `Studio/Scenes/Meadow/Audio.json` | BGM、音量、フェードイン |
-| ステージを作るとき | Stage と Layout で `Studio/Scenes/Meadow/Layout.json` | 地形、出現位置、向き、数、再出現の間隔 |
+| 種類を増やすとき | Character Designer で `KitGear/Characters/<ID>.json` | モデル、モーション、能力、Role、標準行動 |
+| 景色を決めるとき | Environment で `KitGear/Scenes/Meadow/Environment.json` | 時刻、天候、照明、霧 |
+| 曲を決めるとき | Audio で `KitGear/Scenes/Meadow/Audio.json` | BGM、音量、フェードイン |
+| ステージを作るとき | Stage と Layout で `KitGear/Scenes/Meadow/Layout.json` | 地形、出現位置、向き、数、再出現の間隔 |
 
 **標準の NPC と Enemy は、初期実装の後は JSON の保存と配置だけで追加できます。** すでに対応済みのゲームで作業する場合は [環境の調整](#environment) または [配置の手順](#place) へ進んでください。
 
-## 1. Studio を用意する
+## 1. KitGear を用意する
 
 まず `Game/Meadow/` を作り、第 3・4 節の完成コードを順に `Entry.h` へ保存します。まだ起動せず、この節で素材の保存先を作ります。
 
-Designer はゲーム直下の `Studio/` を検出します。ゲーム中にもその定義を使う場合は、[Entry.h の ProjectMount](../setup/launcher.md#作品ごとの開発機能) を `GameApplication` の第3引数に指定します。導入前は各 Designer のゲーム一覧に表示されず、開発者モードでも F9・F10 のシーンツールは開きません。**Studio Config** のみ、未導入ゲームを選んで管理を開始できます。ゲームを選ぶだけではフォルダーは作成されません。
+Designer はゲーム直下の `KitGear/` を検出します。ゲーム中にもその定義を使う場合は、[Entry.h の ProjectMount](../setup/launcher.md#作品ごとの開発機能) を `GameApplication` の第3引数に指定します。導入前は各 Designer のゲーム一覧に表示されず、開発者モードでも F9・F10 のシーンツールは開きません。**Studio Config** のみ、未導入ゲームを選んで管理を開始できます。ゲームを選ぶだけではフォルダーは作成されません。
 
-[環境構築](../setup/README.md) を済ませ、**ToyLib Game Launcher → ToyLib Studio → Studio Config** で未導入の **Meadow** を選びます。**Studio 管理を開始…** で作成先を確認して **作成** を押すと、`Game/Meadow/Studio/` に標準フォルダーと `Settings.json` ができます。ビルド先から起動するとコピー側に作成されるため、開発中はリポジトリ直下で起動してください。ランチャーで **ToyLib Studio → Character Designer** を開き、**Meadow** を選びます。候補が 1 件なら自動で開きます。空の Studio でも選択でき、初回に以下の 11 フォルダが作成されます。
+[環境構築](../setup/README.md) を済ませ、**ToyLib Game Launcher → ToyKit Gear → Studio Config** で未導入の **Meadow** を選びます。**KitGear 管理を開始…** で作成先を確認して **作成** を押すと、`Game/Meadow/KitGear/` に標準フォルダーと `Settings.json` ができます。ビルド先から起動するとコピー側に作成されるため、開発中はリポジトリ直下で起動してください。ランチャーで **ToyKit Gear → Character Designer** を開き、**Meadow** を選びます。候補が 1 件なら自動で開きます。空の KitGear でも選択でき、初回に以下の 11 フォルダが作成されます。
 
-| Studio 以下 | 置くもの | 使う場所 |
+| KitGear 以下 | 置くもの | 使う場所 |
 |---|---|---|
 | `Characters/` | キャラクター定義 JSON | Designer の「編集中」、Layout の NPC、仲間、敵 |
 | `Models/` | アニメーション付きモデルと関連ファイル | Designer → New |
@@ -38,15 +38,15 @@ Designer はゲーム直下の `Studio/` を検出します。ゲーム中にも
 | `HUDs/` | HUD の定義 | HUD Designer |
 | `Scenarios/` | イベントと会話 | Scenario Designer | F10 の保存先 |
 
-この例では地面を `Studio/Terrain/ground.glb`、キャラクターのモデルを `Studio/Models/` に置きます。音楽を使う場合は `Studio/BGM/Meadow.ogg` を用意します。モデルが参照する画像や BIN はモデルとの相対位置を保ちます。素材はサブフォルダに分けられます。候補を開き直すか、Layout の **Refresh Assets** を押すと追加した素材を選べます。
+この例では地面を `KitGear/Terrain/ground.glb`、キャラクターのモデルを `KitGear/Models/` に置きます。音楽を使う場合は `KitGear/BGM/Meadow.ogg` を用意します。モデルが参照する画像や BIN はモデルとの相対位置を保ちます。素材はサブフォルダに分けられます。候補を開き直すか、Layout の **Refresh Assets** を押すと追加した素材を選べます。
 
-**ゲーム直下の `Assets/` と `Studio/` を別々にマウントします。** JSON やコードでは `Studio/` から始まる相対パスを使います。フォント、ゲーム専用の UI や Settings は従来どおり Assets 直下に置けます。Studio のないゲームでは従来の読み込み先を使います。既存ゲームに Studio を追加する場合は、定義とシーン設定もまとめて移し、参照パスを更新してください。
+**ゲーム直下の `Assets/` と `KitGear/` を別々にマウントします。** JSON やコードでは `KitGear/` から始まる相対パスを使います。フォント、ゲーム専用の UI や Settings は従来どおり Assets 直下に置けます。KitGear のないゲームでは従来の読み込み先を使います。既存ゲームに Studio を追加する場合は、定義とシーン設定もまとめて移し、参照パスを更新してください。
 
 ### ゲームごとに保存先を変える場合
 
-**ToyLib Game Launcher → ToyLib Studio → Studio Config** でゲームを選択します。各行に保存先を入力し、**保存** を押します。既存ファイルを更新する場合は同じ場所にバックアップを残します。**標準に戻す** はその行だけ、**すべて標準に戻す** は全項目の変更を取り消す操作です。標準構成への変更も保存するまで反映されません。
+**ToyLib Game Launcher → ToyKit Gear → Studio Config** でゲームを選択します。各行に保存先を入力し、**保存** を押します。既存ファイルを更新する場合は同じ場所にバックアップを残します。**標準に戻す** はその行だけ、**すべて標準に戻す** は全項目の変更を取り消す操作です。標準構成への変更も保存するまで反映されません。
 
-`Game/Meadow/Studio/Settings.json` は任意です。変更するフォルダーだけを `Studio/` からの相対パスで指定します。
+`Game/Meadow/KitGear/Settings.json` は任意です。変更するフォルダーだけを `KitGear/` からの相対パスで指定します。
 
 ```json
 {
@@ -60,26 +60,26 @@ Designer はゲーム直下の `Studio/` を検出します。ゲーム中にも
 
 キーは `characters`、`models`、`textures`、`particles`、`se`、`terrain`、`objects`、`bgm`、`scenes`、`huds`、`scenarios` です。未指定の項目には標準名を使います。区切りは `/` を使い、絶対パスや `..` は指定できません。設定の読み込みや検証に失敗するとログを出し、標準構成で開きます。
 
-上の例では実ファイルを `Studio/Art/Models/Guide.glb` に置き、コードや JSON は引き続き `Studio/Models/Guide.glb` を参照します。既存ファイルは自動で移動しません。ゲームと Designer を閉じてから設定とファイル配置を揃え、起動し直してください。
+上の例では実ファイルを `KitGear/Art/Models/Guide.glb` に置き、コードや JSON は引き続き `KitGear/Models/Guide.glb` を参照します。既存ファイルは自動で移動しません。ゲームと Designer を閉じてから設定とファイル配置を揃え、起動し直してください。
 
-ここではゲーム名とシーン ID がどちらも `Meadow` です。前者は `Game/` 直下のフォルダー、後者は `Studio/Scenes/` 内の保存先を決めます。
+ここではゲーム名とシーン ID がどちらも `Meadow` です。前者は `Game/` 直下のフォルダー、後者は `KitGear/Scenes/` 内の保存先を決めます。
 
-この例では Hero の開始地点を読むため、最初の `Studio/Scenes/Meadow/Layout.json` に以下を保存します。`Environment.json` は後でエディタから作成します。地面が原点を含む想定です。地形に合わせて player の座標を変更してください。
+この例では Hero の開始地点を読むため、最初の `KitGear/Scenes/Meadow/Layout.json` に以下を保存します。`Environment.json` は後でエディタから作成します。地面が原点を含む想定です。地形に合わせて player の座標を変更してください。
 
 ```json
 {
-  "ground": [{ "model": "Studio/Terrain/ground.glb" }],
+  "ground": [{ "model": "KitGear/Terrain/ground.glb" }],
   "player": { "type": "Hero", "position": [0, 2, 0] },
   "npcs": [],
   "spawners": []
 }
 ```
 
-**Designer とゲームは同じ作業ディレクトリから起動します。** 開発中はリポジトリ直下を使うと、双方が同じ `Game/Meadow/Studio/` を参照できます。ビルド先で起動するとコピー側を編集することがあります。再ビルド前に保存先を確認してください。
+**Designer とゲームは同じ作業ディレクトリから起動します。** 開発中はリポジトリ直下を使うと、双方が同じ `Game/Meadow/KitGear/` を参照できます。ビルド先で起動するとコピー側を編集することがあります。再ビルド前に保存先を確認してください。
 
 ## 2. まず 3 種類を Designer で作る
 
-ランチャーの **ToyLib Studio → Character Designer** で **Meadow** を選びます。候補にない場合は `Studio/` を作成して **Refresh** を押します。**New** でモデルを開き、**Animation** でクリップを割り当て、**Test Character** で動作を確認して **Save** します。同じモデルを使う場合は **Save As** で複製できます。
+ランチャーの **ToyKit Gear → Character Designer** で **Meadow** を選びます。候補にない場合は `KitGear/` を作成して **Refresh** を押します。**New** でモデルを開き、**Animation** でクリップを割り当て、**Test Character** で動作を確認して **Save** します。同じモデルを使う場合は **Save As** で複製できます。
 
 **Character → Role** を選び、Guide と Scout の行動は**Behavior Designer → Inspector** で設定します。
 
@@ -135,11 +135,11 @@ struct MeadowScene final : public toy::kit::IScene
 
 ```cpp
 #include "KitCore/GameApplication.h"
-#include "KitStudio/StudioPaths.h"
+#include "KitStudio/GearPaths.h"
 
 namespace game_entry::Meadow {
 inline constexpr char DisplayName[] = "Meadow";
-inline constexpr auto& ProjectMount = toy::kit::StudioPaths::Mount;
+inline constexpr auto& ProjectMount = toy::kit::GearPaths::Mount;
 
 class Application final : public toy::kit::GameApplication
 {
@@ -166,7 +166,7 @@ private:
 
 ### F10 で地形を選ぶ
 
-**F10 → Stage → Ground** を開き、**Mesh** に `Studio/Terrain/ground.glb` が表示されることを確認します。別の地形を試すには、ファイルを `Studio/Terrain/` に置き、Mesh の一覧を開き直して選択します。最初の JSON に `ground` がない場合もこの操作で追加できます。
+**F10 → Stage → Ground** を開き、**Mesh** に `KitGear/Terrain/ground.glb` が表示されることを確認します。別の地形を試すには、ファイルを `KitGear/Terrain/` に置き、Mesh の一覧を開き直して選択します。最初の JSON に `ground` がない場合もこの操作で追加できます。
 
 まず **Collision** をオン、**Play Area** を **Auto** にします。変更したら **Save JSON + restart** で反映し、Hero が地面に立つことを確認します。変更前の地形で **Ground Snap** しないよう、NPC の配置は再起動後に行います。[複数の地形と移動範囲の設定](field.md#ground) も参照してください。
 
@@ -178,8 +178,8 @@ private:
 1. **Time & weather** で **Running** をオフにし、**Start** を朝 8 時にします。保存される開始時刻は Start です。**Now** はプレイ中の時刻を示します。
 2. **Dome** をオンにして晴天を選びます。霧の距離を **Fog distance** で変え、遠くの地面の見え方を確認します。光の色を手動で決めたい場合は Dome をオフにします。
 3. **Stage → Name board** で **Max Distance** を 30、**Fade Distance** を 5 にします。カメラから離れると最後の 5 の範囲で名前が薄くなり、30 で消えます。常時表示は Max Distance を 0 にします。Designer で **Use Scene Settings** を外したキャラクターは個別設定を使います。
-4. 音源を用意した場合は **Audio → BGM → Play** で `Studio/BGM/Meadow.ogg` を選び、**Fade In (sec)** を 1 にします。**Preview** で聴きながら **Volume** を調整します。実際の音量は F2 の BGM 音量との掛け算です。試聴の **Stop** は元の曲に戻す操作です。
-5. **Environment → Save** を押し、`Game/Meadow/Studio/Scenes/Meadow/Environment.json` ができたことを確認します。BGM は **Audio → Save** で `Audio.json` に保存して適用します。Name board は Stage と一緒に保存します。
+4. 音源を用意した場合は **Audio → BGM → Play** で `KitGear/BGM/Meadow.ogg` を選び、**Fade In (sec)** を 1 にします。**Preview** で聴きながら **Volume** を調整します。実際の音量は F2 の BGM 音量との掛け算です。試聴の **Stop** は元の曲に戻す操作です。
+5. **Environment → Save** を押し、`Game/Meadow/KitGear/Scenes/Meadow/Environment.json` ができたことを確認します。BGM は **Audio → Save** で `Audio.json` に保存して適用します。Name board は Stage と一緒に保存します。
 
 **Environment、Audio、HUD の変更は先に保存するか Revert で破棄します。** Stage と Layout は下書きを共有し、どちらから保存してもシーンが再起動します。
 
@@ -192,11 +192,11 @@ private:
 4. **Save JSON + restart** で保存します。再起動後、Guide がその場に立ち、Scout が徘徊することを確認します。
 5. Designer で Scout を **Save As** して ID を `Guard` に変え、Behavior Designer で初期状態の Behavior を Idle にして保存します。ゲームで **F10 → Layout → Refresh Assets → + Spawn** を開き、Guard が追加されていれば、再ビルドなしで種類を増やせています。
 
-保存後の `Studio/Scenes/Meadow/Layout.json` は次のようになります。座標は一例です。
+保存後の `KitGear/Scenes/Meadow/Layout.json` は次のようになります。座標は一例です。
 
 ```json
 {
-  "ground": [{ "model": "Studio/Terrain/ground.glb" }],
+  "ground": [{ "model": "KitGear/Terrain/ground.glb" }],
   "player": { "type": "Hero", "position": [0, 2, 0] },
   "npcs": [{ "type": "Guide", "position": [3, 0, 0] }],
   "spawners": [
@@ -205,7 +205,7 @@ private:
 }
 ```
 
-同じ Scout をもう 1 体置くなら出現地点を追加します。すべての Scout の能力を調整するなら `Studio/Characters/Scout.json` を Designer で編集します。1 体だけ別の能力にするなら Guard のように別 ID を作ります。
+同じ Scout をもう 1 体置くなら出現地点を追加します。すべての Scout の能力を調整するなら `KitGear/Characters/Scout.json` を Designer で編集します。1 体だけ別の能力にするなら Guard のように別 ID を作ります。
 
 ## 7. ゲームを終了して保存結果を確かめる
 
@@ -216,7 +216,7 @@ private:
 | F10 が開かない | `developerMode.enabled` と App から GameFlow への入力。シーン遷移の終了を待ってから試す |
 | 配置を追加できない | 対応する生成関数の登録、Designer の Role、Refresh Assets の実行を確認する |
 | Stage と Layout の保存・再起動ができない | シーン ID、起動ログの JSON 読み込みエラー、[再起動方法の登録](field.md#シーン-id-と保存先)を確認する |
-| 曲が一覧にない | ゲームの `Studio/BGM/` 以下に Ogg Vorbis の `.ogg` を置き、曲一覧を開き直す |
+| 曲が一覧にない | ゲームの `KitGear/BGM/` 以下に Ogg Vorbis の `.ogg` を置き、曲一覧を開き直す |
 | 再ビルド後に設定が戻る | 実行先のコピーだけに保存していないか確認し、変更した JSON と素材をソース側にも反映する |
 
 ### 編集を続けるとき
@@ -236,10 +236,10 @@ Environment の **Revert** は最後に保存・読み込みした値（初回�
 ## 8. 同じ地形で夜のシーンを作る
 
 1. Environment の **Save As...** に `MeadowNight` を入力します。Stage または Layout のどちらか一方でも同じ ID に **Save As...** します。これで環境と地形・配置の 2 ファイルができます。既存のファイルは上書きできません。
-2. ゲーム側で `GetSceneID()` が `MeadowNight` を返すシーンを用意し、`flow.RegisterScene<meadow::MeadowNightScene>("MeadowNight");` を追加します。ゲームを起動し、**F9 → MeadowNight** を選択します。複製直後はまだ Meadow を編集中です。夜の設定を保存する前に、保存先が `Studio/Scenes/MeadowNight/` になっていることを確認します。
+2. ゲーム側で `GetSceneID()` が `MeadowNight` を返すシーンを用意し、`flow.RegisterScene<meadow::MeadowNightScene>("MeadowNight");` を追加します。ゲームを起動し、**F9 → MeadowNight** を選択します。複製直後はまだ Meadow を編集中です。夜の設定を保存する前に、保存先が `KitGear/Scenes/MeadowNight/` になっていることを確認します。
 3. Start を夜に変更し、**Add point light** で Guide の近くに明かりを置いて保存します。固定光源は Layout の移動に追従しないので、Guide を移したら位置を調整します。
 
-夜の草原でも同じ曲を流すなら **Play** で同じファイルを指定します。昼から移動したときは再生位置を保ち、夜から直接起動しても曲が流れます。会話シーンで直前の曲を引き継ぐなら **Continue**、タイトルで無音にするなら **Stop** を選びます。実例は OniTaiji の [Field](../../Game/OniTaiji/Studio/Scenes/Field/Environment.json)、[Story](../../Game/OniTaiji/Studio/Scenes/Story/Environment.json)、[Title](../../Game/OniTaiji/Studio/Scenes/Title/Environment.json) です。
+夜の草原でも同じ曲を流すなら **Play** で同じファイルを指定します。昼から移動したときは再生位置を保ち、夜から直接起動しても曲が流れます。会話シーンで直前の曲を引き継ぐなら **Continue**、タイトルで無音にするなら **Stop** を選びます。実例は OniTaiji の [Field](../../Game/OniTaiji/KitGear/Scenes/Field/Environment.json)、[Story](../../Game/OniTaiji/KitGear/Scenes/Story/Environment.json)、[Title](../../Game/OniTaiji/KitGear/Scenes/Title/Environment.json) です。
 
 ## 9. ゲーム固有のルールを足す
 

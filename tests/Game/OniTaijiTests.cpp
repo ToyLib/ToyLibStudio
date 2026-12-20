@@ -1,4 +1,4 @@
-#include "KitStudio/StudioPaths.h"
+#include "KitStudio/GearPaths.h"
 #include "TestSupport.h"
 #include "KitCharacter/StateMachinePresets.h"
 #include "../../Game/OniTaiji/Entry.h"
@@ -9,11 +9,11 @@ void RunOniTaijiTests()
 {
     const auto game = std::filesystem::path(__FILE__).parent_path().parent_path().parent_path() / "Game/OniTaiji";
     toy::AssetManager assets;
-    toy::kit::StudioPaths::Mount(assets, game);
+    toy::kit::GearPaths::Mount(assets, game);
     // Designer に提示する全候補が実際の役割で初期化できることを確認する。
     for (const auto* name : {"Toby", "Master", "Orc", "Ninja"})
     {
-        const auto actor = toy::kit::character::ReadCharacter(game / "Studio/Characters" / (std::string(name) + ".json"));
+        const auto actor = toy::kit::character::ReadCharacter(game / "KitGear/Characters" / (std::string(name) + ".json"));
         const auto kit = toy::kit::runtime::CharacterRegistry::ForRuntime(assets, actor);
         const auto designer = toy::kit::runtime::CharacterRegistry::ForProject(game, actor);
         CHECK(kit.status.read && kit.status.read == designer.status.read);
@@ -64,7 +64,7 @@ void RunOniTaijiTests()
     CHECK(swimmer.states.size() == 5 && swimmer.transitions.size() == 7);
     CHECK(swimmer.states.front().behavior == "ToyKit.Idle" && swimmer.states.back().implementation == "Lua");
 
-    const auto player = toy::kit::character::ReadCharacter(game / "Studio/Characters/Toby.json");
+    const auto player = toy::kit::character::ReadCharacter(game / "KitGear/Characters/Toby.json");
     const auto registry = toy::kit::runtime::CharacterRegistry::ForProject(game, player);
     CHECK(player.stateGraph.empty() && registry.GraphId(player) == "Toby");
     CHECK(toy::kit::character::CharacterJson(player).find("stateGraph") == std::string::npos);
@@ -83,8 +83,8 @@ void RunOniTaijiTests()
     const auto before = registry.Metadata("OniTaiji");
     {
         game_entry::OniTaiji::Application gameApp;
-        CHECK(gameApp.GetAssetManager()->ResolvePath(toy::Mount::Studio, "GameFlow.json")
-              == "Game/OniTaiji/Studio/GameFlow.json");
+        CHECK(gameApp.GetAssetManager()->ResolvePath(toy::Mount::KitGear, "GameFlow.json")
+              == "Game/OniTaiji/KitGear/GameFlow.json");
     }
     CHECK(toy::kit::runtime::CharacterRegistry::ForProject(game, player).Metadata("OniTaiji") == before);
 

@@ -66,7 +66,7 @@ void CheckSavedBehavior(toy::Application& app, const Project& project, bool writ
     }
     const auto data = Open(project, name);
     CHECK(data.stateGraph == name);
-    const auto graph = rt::ReadDefinition(project.game / "Studio/StateGraphs/TrialPreset.json");
+    const auto graph = rt::ReadDefinition(project.game / "KitGear/StateGraphs/TrialPreset.json");
     const auto registry = rt::CharacterRegistry::ForProject(project.game, data);
     CHECK(!registry.offline && registry.behaviors.at("ToyKit.Preset.Idle").preset);
     CHECK(!registry.behaviors.contains(field ? "StarRelay.TrialPreset_Move" : "OniTaiji.TrialPreset_Move"));
@@ -556,7 +556,7 @@ void CheckSceneRoutes(toy::Application& app, bool writing)
     env.lighting.pointLights.emplace_back().data.intensity = 2.5f;
     if (writing)
     {
-        const auto studio = oni.game / "Studio";
+        const auto studio = oni.game / "KitGear";
         const auto dir = studio / "Scenes/RouteProbe";
         CHECK(fs::create_directory(dir));
         std::ofstream(dir / "Environment.json") << EnvironmentJson(env);
@@ -578,7 +578,7 @@ void CheckSceneRoutes(toy::Application& app, bool writing)
 
 void EditTrialField()
 {
-    const auto doc = LoadSceneLayout((oni.game / "Studio/Scenes/Field/Layout.json").string());
+    const auto doc = LoadSceneLayout((oni.game / "KitGear/Scenes/Field/Layout.json").string());
     CHECK(doc && doc->desc.player && doc->desc.player->type == "Toby");
     gear::LayoutDraft edit(*doc);
     edit.desc.player->type = "TrialHero";
@@ -606,7 +606,7 @@ struct TrialField : onitaiji::FieldScene
         // 本編と同じ生成関数を通し、各種の最初の個体だけを観測する。
         for (std::string id : {"Ninja", "TrialFollower"})
         {
-            auto create = MakeCompanionFactory(StudioPaths::Character(id));
+            auto create = MakeCompanionFactory(GearPaths::Character(id));
             RegisterCompanion(id, [this, id, create](toy::Application* app, const Vector3& pos, Prefab& leader) {
                 auto agent = create(app, pos, leader);
                 CHECK(agent);
@@ -616,7 +616,7 @@ struct TrialField : onitaiji::FieldScene
         }
         for (std::string id : {"Cactoro", "Bunny"})
         {
-            auto create = MakeEnemyFactory(StudioPaths::Character(id), EnemyTargeting::PlayerTeam);
+            auto create = MakeEnemyFactory(GearPaths::Character(id), EnemyTargeting::PlayerTeam);
             RegisterEnemy(id, [this, id, create](toy::Application* app, const Vector3& pos, Prefab* target) {
                 auto agent = create(app, pos, target);
                 ++enemyCount;
@@ -756,7 +756,7 @@ struct Workflow : toy::Application
         GetRenderer()->WaitIdle();
         GetActorManager()->Finalize();
         GetAssetManager()->UnloadData(toy::Mount::Assets);
-        GetAssetManager()->UnloadData(StudioPaths::Root);
+        GetAssetManager()->UnloadData(GearPaths::Root);
         project.Mount(*GetAssetManager());
     }
 
@@ -890,7 +890,7 @@ struct Workflow : toy::Application
                 return state.implementation == "Lua";
             });
             CHECK(LuaEngine::LiveStates() == luaBefore + luaCount);
-            RuntimePreview guide(*this, oni, npc, rt::ReadDefinition(oni.game / "Studio/StateGraphs/TrialGuide.json"),
+            RuntimePreview guide(*this, oni, npc, rt::ReadDefinition(oni.game / "KitGear/StateGraphs/TrialGuide.json"),
                                  hero, Vector3(0,0,5));
             CHECK(guide.Body().GetInt("visits") == -1);
             guide.Body().SetInt("visits", 10);

@@ -10,11 +10,11 @@ ToyKit の UI を登録したゲームでは、ゲーム画面で **F1** を押�
 | F3 / F4 | 性能表示 / Debug Monitor | 開発者モード |
 | F5 / F6 | デバッグ線 / コライダー表示 | 開発者モード |
 | F7 / F8 | 影 / VSync | 開発者モード |
-| F9 / F10 | Scene Selector / Scene Editor | 開発者モードかつ Studio 管理中 |
+| F9 / F10 | Scene Selector / Scene Editor | 開発者モードかつ KitGear 管理中 |
 
 F11 と F12 は未割り当てです。
 
-ToyKit のランチャーの **設定 → Application → 開発機能 → 開発者モード (Developer Mode)** をオンにして保存し、ゲームを起動します。**F3** で性能表示、**F4** で Debug Monitor、Studio 管理中の ToyKit ゲームでは **F9** で [Scene Selector](../toykit/01-kit-core.md)、**F10** で Scene Editor を開けます。ビルド構成の Debug / Release とは独立した起動設定です。
+ToyKit のランチャーの **設定 → Application → 開発機能 → 開発者モード (Developer Mode)** をオンにして保存し、ゲームを起動します。**F3** で性能表示、**F4** で Debug Monitor、KitGear 管理中の ToyKit ゲームでは **F9** で [Scene Selector](../toykit/01-kit-core.md)、**F10** で Scene Editor を開けます。ビルド構成の Debug / Release とは独立した起動設定です。
 
 統計とデバッグ描画は ToyLib の `Engine/Developer/`、ImGui のパネルとモニターは ToyKit Gear の `GearUI/` と `GearDebug/` にあります。
 
@@ -140,7 +140,7 @@ GameApp は一覧と `--game` で同じ[作品ごとの開発機能](../../setup
 
 `GameApplication` では `flow` に `app.GetGameFlow()` を渡します。独自の GameFlow を使う場合は、そのフローを破棄する前に `flow.Shutdown()` を呼んでください。シーンを解放する前に一覧と編集セッションが閉じます。GameFlow のない ToyLib アプリには F9・F10 を登録しません。
 
-DebugMonitor と SceneViewer はそれぞれ必要な ImGuiSystem を取り付けます。同一アプリでは UI を共有するので、両方を使うときも ImGuiSystem の個別登録は不要です。F9・F10 は開発者モードで Studio 管理下のシーンに使えます。
+DebugMonitor と SceneViewer はそれぞれ必要な ImGuiSystem を取り付けます。同一アプリでは UI を共有するので、両方を使うときも ImGuiSystem の個別登録は不要です。F9・F10 は開発者モードで KitGear 管理下のシーンに使えます。
 
 自作パネルだけなら `GearUI`、F3・F4 には `GearDebug`、シーン編集には `GearEditor` をリンクします。Debug と Editor はそれぞれ GearUI を依存先に含みます。[ビルド構成](../../development/architecture/toylib-toykit.md#cmake-のビルド単位)も参照してください。ToyLib 単体でも `DebugStats` の収集と `DebugDraw` を利用できます。
 
@@ -206,11 +206,11 @@ private:
 
 ## Environment Editor
 
-Studio 管理中のゲームを開発者モードで起動し、**F10** で Scene Editor を開いて **Environment** タブを選びます。別のシーンを編集するときは **F9** で Scene Selector を開き、移動先で再び **F10 → Environment** を選びます。
+KitGear 管理中のゲームを開発者モードで起動し、**F10** で Scene Editor を開いて **Environment** タブを選びます。別のシーンを編集するときは **F9** で Scene Selector を開き、移動先で再び **F10 → Environment** を選びます。
 
 [EnvironmentEditor](../../../ToyKitGear/include/GearEditor/Environment/EnvironmentEditor.h) は SceneViewer の編集中だけ存在します。Environment タブを開くと `IScene::EnsureEnvironment()` から編集対象を取得します。
 
-ToyKit の [SceneEnvironment](../../../ToyKit/include/KitScene/SceneEnvironment.h) は天候や照明などの環境設定を管理します。`GetSceneID()` でシーン ID を返すと、`Studio/Scenes/<ID>/Environment.json` があれば自動で読み込みます。[Field](../../../Game/OniTaiji/Studio/Scenes/Field/Environment.json) と [SnowField](../../../Game/OniTaiji/Studio/Scenes/Snow/Environment.json) が設定例です。読み込みに失敗した場合は false が返ります。実行中は Application の EnvironmentSystem から天候を変更できます。
+ToyKit の [SceneEnvironment](../../../ToyKit/include/KitScene/SceneEnvironment.h) は天候や照明などの環境設定を管理します。`GetSceneID()` でシーン ID を返すと、`KitGear/Scenes/<ID>/Environment.json` があれば自動で読み込みます。[Field](../../../Game/OniTaiji/KitGear/Scenes/Field/Environment.json) と [SnowField](../../../Game/OniTaiji/KitGear/Scenes/Snow/Environment.json) が設定例です。読み込みに失敗した場合は false が返ります。実行中は Application の EnvironmentSystem から天候を変更できます。
 
 - **Time & weather** の Start は保存する開始時刻です。操作すると現在時刻にも反映します。Now は進行中の時刻で、保存しても Start に上書きしません。Running を外すと時計だけが止まります。
 - **Fog distance** で霧の開始距離と基準終了距離を指定します。終了距離は **Distance scale × 天候係数 × 基準終了距離** で計算し、**Effective range** に表示します。開始距離は変わりません。終了距離が開始距離以下になる場合は、開始距離をわずかに上回る値に補正します。
@@ -224,7 +224,7 @@ ToyKit の [SceneEnvironment](../../../ToyKit/include/KitScene/SceneEnvironment.
 
 ### BGM
 
-**F10 → Audio → BGM** でシーン開始時の音楽を設定します。**Music** を開くたびに、ゲームの `Studio/BGM/` 以下にある Ogg Vorbis（`.ogg`）のファイルをサブフォルダーも含めて一覧にします。
+**F10 → Audio → BGM** でシーン開始時の音楽を設定します。**Music** を開くたびに、ゲームの `KitGear/BGM/` 以下にある Ogg Vorbis（`.ogg`）のファイルをサブフォルダーも含めて一覧にします。
 
 | Mode | シーン開始時の動作 |
 |---|---|
@@ -238,12 +238,12 @@ ToyKit の [SceneEnvironment](../../../ToyKit/include/KitScene/SceneEnvironment.
 
 `mode` の省略時は `Continue` です。`Stop` と `Continue` はモードだけで指定できます。たとえば停止する場合は `{"mode":"Stop"}` です。`Play` は `file` も必要です。`volume` は省略時に 1、`fadeInSec` は 0 になります。保存時は固定の既定値を省きます。モードを切り替えても、選択済みの曲や調整した値は保持されます。
 
-以下は [Field](../../../Game/OniTaiji/Studio/Scenes/Field/Audio.json) の設定例です。[SceneAudio](../../../ToyKit/include/KitScene/SceneAudio.h) はシーン開始時に `Audio.json` を読み込みます。ファイルがなければ直前の曲を継続します。環境プリセットを切り替えても曲は変わりません。
+以下は [Field](../../../Game/OniTaiji/KitGear/Scenes/Field/Audio.json) の設定例です。[SceneAudio](../../../ToyKit/include/KitScene/SceneAudio.h) はシーン開始時に `Audio.json` を読み込みます。ファイルがなければ直前の曲を継続します。環境プリセットを切り替えても曲は変わりません。
 
 ```json
 {
   "mode": "Play",
-  "file": "Studio/BGM/MusMus-BGM-161.ogg",
+  "file": "KitGear/BGM/MusMus-BGM-161.ogg",
   "fadeInSec": 1.0
 }
 ```
@@ -257,7 +257,7 @@ Stage の **Post Effect** で Stage 0 → Stage 1 の順に画面効果を設定
 - 設定を変更した段は先頭から再生します。段ごとの **Play** は先頭から再生、**Stop** は現在値で停止、**Reset** は開始値に戻して停止します。Stage でのプレビューはゲームの再生位置に影響しません。
 - 再生はシーンの更新時間に従い、ゲーム内時計の Running や Time scale には影響されません。Stage の保存先は `Layout.json` です。再生位置と停止状態は保存しません。
 
-[タイトル画面の設定](../../../Game/OniTaiji/Studio/Scenes/Title/Layout.json) では CRT が 1 秒で消えます。次の例では CRT を固定し、10 秒で白黒からカラーに戻します。
+[タイトル画面の設定](../../../Game/OniTaiji/KitGear/Scenes/Title/Layout.json) では CRT が 1 秒で消えます。次の例では CRT を固定し、10 秒で白黒からカラーに戻します。
 
 ```json
 {

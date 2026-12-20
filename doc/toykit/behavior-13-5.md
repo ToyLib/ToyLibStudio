@@ -4,7 +4,7 @@
 
 ## 実装結果
 
-[操作ガイド](designers/character.md) と [生成手順](../../Game/StarRelay/README.md) を参照。旧状態定義と混ざらないよう Lua 宣言は Studio/Scripts/Behaviors に分けた。登録の差分は JSON 全体を比較する。Designer の API Reference は Copy でコードをコピーし、編集位置に貼り付ける。サービス依存の Action は直接の Try を無効にし、Behavior からの要求は必要なサービス名とともに Rejected と表示する。
+[操作ガイド](designers/character.md) と [生成手順](../../Game/StarRelay/README.md) を参照。旧状態定義と混ざらないよう Lua 宣言は KitGear/Scripts/Behaviors に分けた。登録の差分は JSON 全体を比較する。Designer の API Reference は Copy でコードをコピーし、編集位置に貼り付ける。サービス依存の Action は直接の Try を無効にし、Behavior からの要求は必要なサービス名とともに Rejected と表示する。
 
 [本編テスト](../../tests/Smoke/StarRelaySmoke.cpp) はクリア経路を既定の言語、時間切れ経路を入れ替えた構成で実行する。[Designer テスト](../../tests/Smoke/DesignerRuntime.cpp) は同じボタン入力で要求順と採否、注視時間と復帰、個体間の分離を確認する。
 
@@ -102,7 +102,7 @@ return Welcome
 
 ## データと Designer
 
-StarRelay は一括移行し、旧キーの併読は設けない。キャラクター v12 の stateGraph が Studio/StateGraphs/<id>.json を指す。StateGraph は初版を v1 とする。以下は Receptionist の State 1 件の例。
+StarRelay は一括移行し、旧キーの併読は設けない。キャラクター v12 の stateGraph が KitGear/StateGraphs/<id>.json を指す。StateGraph は初版を v1 とする。以下は Receptionist の State 1 件の例。
 
 ```json
 {
@@ -123,7 +123,7 @@ Character Designer で State Graph と装備 Action を選ぶ。Behavior Designe
 
 | 利用先 | 手段 |
 |---|---|
-| Designer | ゲームのビルド時に登録処理だけを実行して Studio/Generated/CharacterAPI.json を出力。未リンク時はこの一覧で検索・検証・雛形挿入を提供 |
+| Designer | ゲームのビルド時に登録処理だけを実行して KitGear/Generated/CharacterAPI.json を出力。未リンク時はこの一覧で検索・検証・雛形挿入を提供 |
 | 外部エディタ | 同じ出力処理から LuaLS 用の型注釈付き BehaviorAPI.lua を生成。Action ID の文字列候補、引数、結果、フック例を補完。ゲームの読み込み対象から除外 |
 | 実行中の Lua | ctx:actions() で宣言・装備済み ID の一覧、ctx:describe(id) で説明を取得。返すのはコピー。実行の成否は request の結果で判断 |
 | 本編・実行プレビュー | リンク済みの実登録を使用。メタデータ単独では C++ の処理を実行できない |

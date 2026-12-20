@@ -24,7 +24,7 @@ UI を開いている間の入力のルールをまとめる。画像アセッ�
 
 ## ToyKit の HUD 部品
 
-### Studio の定義から生成する
+### KitGear の定義から生成する
 
 F10 → HUD で Panel、Text、Gauge の枠を選び、**Create widget** をオンにする。
 操作説明などは Text の **Fixed text** にチェックを入れて入力する。スコアなどゲームが更新する文はオフにしておく。
@@ -41,7 +41,7 @@ void DefineUI() override
 }
 ```
 
-`BindGauge` に返す値は 0〜1 の割合。数値や色も更新するときは部品と Studio の設定色を受け取る。例は [Onitaiji のゲージ](../../Game/OniTaiji/src/PlayerHud.cpp) を参照。
+`BindGauge` に返す値は 0〜1 の割合。数値や色も更新するときは部品と KitGear の設定色を受け取る。例は [Onitaiji のゲージ](../../Game/OniTaiji/src/PlayerHud.cpp) を参照。
 
 ```cpp
 Hud().BindGauge("PlayerHP", [this](toy::kit::HudGauge& gauge, const Vector3& normal) {

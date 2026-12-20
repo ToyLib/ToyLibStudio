@@ -1,5 +1,5 @@
 #include "HudEditor.h"
-#include "KitStudio/StudioPaths.h"
+#include "KitStudio/GearPaths.h"
 #include <imgui.h>
 #include <imgui_stdlib.h>
 #include <SDL3/SDL.h>
@@ -52,7 +52,7 @@ void HudEditor::WidgetInspector(HudSlotDesc& slot)
     {
         if (ImGui::IsWindowAppearing())
         {
-            fonts = StudioPaths(assetRoot).AssetFiles(StudioPaths::Font, {".ttf", ".otf", ".ttc"});
+            fonts = GearPaths(assetRoot).AssetFiles(GearPaths::Font, {".ttf", ".otf", ".ttc"});
         }
         for (const auto& font : fonts)
         {
@@ -94,8 +94,8 @@ void HudEditor::WidgetInspector(HudSlotDesc& slot)
 void HudEditor::RefreshTextures()
 {
     measuredTexture.clear();
-    const StudioPaths paths(assetRoot);
-    textures = paths.Files(StudioPaths::Textures, {".png", ".jpg", ".jpeg", ".bmp"});
+    const GearPaths paths(assetRoot);
+    textures = paths.Files(GearPaths::Textures, {".png", ".jpg", ".jpeg", ".bmp"});
 }
 
 // 画像スロットの表示元と、サイズ変更時に維持する画像の縁を設定する。
@@ -162,10 +162,10 @@ void HudEditor::ImageInspector(HudSlotDesc& slot)
         return;
     }
     const auto display = [](const std::string& path) {
-        static const auto prefix = StudioPaths::Prefix(StudioPaths::Textures);
+        static const auto prefix = GearPaths::Prefix(GearPaths::Textures);
         return path.starts_with(prefix) ? path.c_str() + prefix.size() : path.c_str();
     };
-    ImGui::TextDisabled("Texture   /   Studio/Textures");
+    ImGui::TextDisabled("Texture   /   KitGear/Textures");
     ImGui::SetNextItemWidth(-100);
     if (ImGui::BeginCombo("##texture", slot.texture.empty() ? "(None)" : display(slot.texture)))
     {
@@ -219,7 +219,7 @@ void HudEditor::ImageInspector(HudSlotDesc& slot)
         sourceWidth = sourceHeight = 0;
         if (!slot.texture.empty())
         {
-            if (auto* surface = IMG_Load((StudioPaths(assetRoot).Resolve(slot.texture)).string().c_str()))
+            if (auto* surface = IMG_Load((GearPaths(assetRoot).Resolve(slot.texture)).string().c_str()))
             {
                 sourceWidth = surface->w;
                 sourceHeight = surface->h;

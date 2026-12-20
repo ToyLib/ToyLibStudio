@@ -3,7 +3,7 @@
 #include "GearDebug/DebugMonitor.h"
 #include "GearEditor/SceneViewer.h"
 #include "KitCore/GameApplication.h"
-#include "KitStudio/StudioPaths.h"
+#include "KitStudio/GearPaths.h"
 #include "Utils/Log.h"
 
 namespace toy::launcher {
@@ -13,7 +13,7 @@ inline void AttachSceneEditor(kit::GameApplication& app, std::string stage = {})
 {
     if (!stage.empty())
     {
-        const auto layout = kit::StudioPaths::Scene(stage) / "Layout.json";
+        const auto layout = kit::GearPaths::Scene(stage) / "Layout.json";
         std::error_code ec;
         if (!std::filesystem::is_regular_file(app.GetAssetManager()->ResolveLogicalPath(layout), ec))
         {
@@ -30,11 +30,11 @@ inline void AttachSceneEditor(kit::GameApplication& app, std::string stage = {})
         }
         for (const auto& id : flow.RegisteredSceneIDs())
         {
-            if (!kit::StudioPaths::ValidId(id))
+            if (!kit::GearPaths::ValidId(id))
             {
                 continue;
             }
-            const auto dir = app.GetAssetManager()->ResolveLogicalPath(kit::StudioPaths::Scene(id));
+            const auto dir = app.GetAssetManager()->ResolveLogicalPath(kit::GearPaths::Scene(id));
             std::error_code ec;
             std::filesystem::create_directories(dir, ec);
             if (ec)

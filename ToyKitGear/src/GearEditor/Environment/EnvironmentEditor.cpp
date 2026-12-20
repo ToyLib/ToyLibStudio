@@ -1,6 +1,6 @@
 #include "GearEditor/Environment/ParticleEditor.h"
 #include "Environment/EnvironmentSystem.h"
-#include "KitStudio/StudioPaths.h"
+#include "KitStudio/GearPaths.h"
 #include "GearEditor/Environment/EnvironmentEditor.h"
 #include "Engine/Core/Application.h"
 #include "Engine/Core/Actor.h"
@@ -241,7 +241,7 @@ void EnvironmentEditor::DrawPresets(SceneEnvironment& env)
         {
             mCreateFailed = false;
         }
-        const bool valid = StudioPaths::ValidId(mNewPreset) && mNewPreset != "Default";
+        const bool valid = GearPaths::ValidId(mNewPreset) && mNewPreset != "Default";
         ImGui::TextDisabled("英字で始まる英数字と _ を使用。連続する _ と Default は使用不可。");
         if (valid)
         {

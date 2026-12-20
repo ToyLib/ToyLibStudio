@@ -96,11 +96,11 @@ struct TerrainDesigner::Workspace
         files = TerrainAsset::List(project.Paths());
         const std::initializer_list<std::string_view> images = {".png",".jpg",".jpeg",".bmp"};
         const auto& paths = project.Paths();
-        textures = paths.AssetFiles(StudioPaths::Terrain,images);
+        textures = paths.AssetFiles(GearPaths::Terrain,images);
         std::erase_if(textures,[](const auto& file) {
-            return !file.starts_with("ToyKit/Terrain/Textures/") && !file.starts_with("Studio/Terrain/Textures/");
+            return !file.starts_with("ToyKit/Terrain/Textures/") && !file.starts_with("KitGear/Terrain/Textures/");
         });
-        const auto general = paths.AssetFiles(StudioPaths::Textures,images);
+        const auto general = paths.AssetFiles(GearPaths::Textures,images);
         textures.insert(textures.end(),general.begin(),general.end());
     }
 
@@ -194,11 +194,11 @@ struct TerrainDesigner::Workspace
     {
         Try([&] {
             const auto& name = targetId.empty() ? id : targetId;
-            if (copy && !StudioPaths::ValidId(name))
+            if (copy && !GearPaths::ValidId(name))
             {
                 throw std::runtime_error("Use an ID starting with a letter.");
             }
-            const auto target = copy ? (project.Paths().Relative(StudioPaths::Terrain)/(name+".terrain.json")).generic_string() : opened;
+            const auto target = copy ? (project.Paths().Relative(GearPaths::Terrain)/(name+".terrain.json")).generic_string() : opened;
             draft.Surface(*app.GetAssetManager());
             draft.Save(project.Paths().Resolve(target),!copy);
             opened = target;
@@ -282,9 +282,9 @@ struct TerrainDesigner::Workspace
         Texture(newTexture);
         if (textures.empty())
         {
-            ImGui::TextWrapped("Add an image to Studio/Textures.");
+            ImGui::TextWrapped("Add an image to KitGear/Textures.");
         }
-        const bool valid = StudioPaths::ValidId(newName);
+        const bool valid = GearPaths::ValidId(newName);
         if (!valid)
         {
             ImGui::TextDisabled("Start with a letter. Use letters, digits and _.");
@@ -430,7 +430,7 @@ struct TerrainDesigner::Workspace
         if (ImGui::BeginPopupModal("Save As",nullptr,ImGuiWindowFlags_AlwaysAutoResize))
         {
             ImGui::InputText("Name",&copyName);
-            ImGui::BeginDisabled(!StudioPaths::ValidId(copyName));
+            ImGui::BeginDisabled(!GearPaths::ValidId(copyName));
             if (ImGui::Button("Save copy"))
             {
                 Save(true,copyName);

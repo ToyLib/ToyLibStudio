@@ -1,4 +1,4 @@
-#include "KitStudio/StudioPaths.h"
+#include "KitStudio/GearPaths.h"
 #include "SnowEnemies.h"
 #include "KitCharacter/CharacterFactory.h"
 
@@ -8,7 +8,7 @@ namespace onitaiji {
 std::unique_ptr<toy::kit::TypedAgent<toy::kit::Character>> MakeDino(
     toy::Application* app, const Vector3& pos, toy::kit::Prefab* target)
 {
-    const auto loaded = toy::kit::character::LoadCharacter(*app, toy::kit::StudioPaths::Character("Dino"));
+    const auto loaded = toy::kit::character::LoadCharacter(*app, toy::kit::GearPaths::Character("Dino"));
     if (!loaded)
     {
         return nullptr;
@@ -22,7 +22,7 @@ std::unique_ptr<toy::kit::TypedAgent<toy::kit::Character>> MakeDino(
 std::unique_ptr<toy::kit::TypedAgent<toy::kit::Character>> MakeOrc(
     toy::Application* app, const Vector3& pos, toy::kit::Prefab* target)
 {
-    const auto loaded = toy::kit::character::LoadCharacter(*app, toy::kit::StudioPaths::Character("Orc"));
+    const auto loaded = toy::kit::character::LoadCharacter(*app, toy::kit::GearPaths::Character("Orc"));
     if (!loaded)
     {
         return nullptr;

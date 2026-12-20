@@ -2,7 +2,7 @@
 #include "KitCore/ProjectPaths.h"
 #include "EnvironmentJson.h"
 #include "RuntimeSceneDirectory.h"
-#include "KitStudio/StudioPaths.h"
+#include "KitStudio/GearPaths.h"
 #include "Engine/Core/Application.h"
 #include "Asset/AssetManager.h"
 #include "Utils/Log.h"
@@ -31,7 +31,7 @@ std::vector<std::string> PresetNames(const fs::path& dir)
             continue;
         }
         auto id = file.stem().string();
-        if (id != "Default" && StudioPaths::ValidId(id))
+        if (id != "Default" && GearPaths::ValidId(id))
         {
             ids.push_back(std::move(id));
         }
@@ -59,12 +59,12 @@ std::vector<std::string> SceneEnvironment::ListPresets(const std::string& assets
     {
         return {};
     }
-    return PresetNames(StudioPaths(assets).Resolve(directory) / "Environments");
+    return PresetNames(GearPaths(assets).Resolve(directory) / "Environments");
 }
 
 bool SceneEnvironment::CreatePreset(const std::string& id)
 {
-    if (!SupportsPresets() || id == "Default" || !StudioPaths::ValidId(id))
+    if (!SupportsPresets() || id == "Default" || !GearPaths::ValidId(id))
     {
         return false;
     }
@@ -163,8 +163,8 @@ namespace {
 // Studio とゲームの各マウント内だけに新規作成する。途中のリンクもたどらない。
 fs::path ResolveNewFile(const AssetManager& assets, const fs::path& file, const fs::path& project)
 {
-    const bool inStudio = *file.begin() == StudioPaths::Root;
-    if (inStudio && !StudioPaths::IsManaged(assets))
+    const bool inStudio = *file.begin() == GearPaths::Root;
+    if (inStudio && !GearPaths::IsManaged(assets))
     {
         return {};
     }

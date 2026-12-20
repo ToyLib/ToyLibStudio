@@ -1,7 +1,7 @@
 #include "Launcher/AssetLaunch.h"
 #include "Launcher/Launcher.h"
 #include "Utils/Log.h"
-#include "KitStudio/StudioPaths.h"
+#include "KitStudio/GearPaths.h"
 #include "LauncherWindow.h"
 #include "Render/RenderBackendState.h"
 #include "Utils/JsonHelper.h"
@@ -83,7 +83,7 @@ const GameRegistration* FindGame(std::span<const GameRegistration> games, std::s
 
 bool UsesStudio(const GameRegistration& game)
 {
-    return !game.isTool && game.mount == kit::StudioPaths::Mount;
+    return !game.isTool && game.mount == kit::GearPaths::Mount;
 }
 
 const GameRegistration* SelectGame(std::span<const GameRegistration> games,
@@ -106,7 +106,7 @@ const GameRegistration* SelectGame(std::span<const GameRegistration> games,
             selected = static_cast<int>(rows.size());
         }
         rows.push_back(&game);
-        labels.push_back({game.id, game.label.data(), UsesStudio(game) ? "Studio" : nullptr,
+        labels.push_back({game.id, game.label.data(), UsesStudio(game) ? "Gear" : nullptr,
                           false, game.frameworkBadge, game.sandbox, game.vulkanOnly});
     }
     for (const auto& game : games)
@@ -155,7 +155,7 @@ std::unique_ptr<Application> CreateGameApplication(
             std::filesystem::equivalent(asset.game, directory, ec))
         {
             const auto id = asset.logical.parent_path().filename().string();
-            if (kit::StudioPaths::ValidId(id) && asset.logical == kit::StudioPaths::Scene(id) / "Layout.json")
+            if (kit::GearPaths::ValidId(id) && asset.logical == kit::GearPaths::Scene(id) / "Layout.json")
             {
                 stage = id;
             }

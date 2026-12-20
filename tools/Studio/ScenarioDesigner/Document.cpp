@@ -2,7 +2,7 @@
 #include "KitCharacter/CharacterCatalog.h"
 #include "KitScene/SceneLayoutDocument.h"
 #include "KitScene/SceneEnvironment.h"
-#include "KitStudio/StudioPaths.h"
+#include "KitStudio/GearPaths.h"
 #include "Utils/JsonHelper.h"
 #include <algorithm>
 #include <fstream>
@@ -13,8 +13,8 @@ namespace scenario_designer {
 EnvironmentOptions ScanEnvironments(const fs::path& assets)
 {
     EnvironmentOptions options;
-    const toy::kit::StudioPaths paths(assets);
-    const auto root = paths.Directory(toy::kit::StudioPaths::Scenes);
+    const toy::kit::GearPaths paths(assets);
+    const auto root = paths.Directory(toy::kit::GearPaths::Scenes);
     std::error_code ec;
     for (fs::directory_iterator it(root, ec), end; !ec && it != end; it.increment(ec))
     {
@@ -41,8 +41,8 @@ EnvironmentOptions ScanEnvironments(const fs::path& assets)
 CameraOptions CameraOptions::Scan(const fs::path& assets)
 {
     CameraOptions options;
-    const toy::kit::StudioPaths paths(assets);
-    for (const auto& file : paths.Files(toy::kit::StudioPaths::Scenes, {".json"}))
+    const toy::kit::GearPaths paths(assets);
+    for (const auto& file : paths.Files(toy::kit::GearPaths::Scenes, {".json"}))
     {
         const fs::path path(std::u8string(file.begin(), file.end()));
         if (path.filename() != "Layout.json")
@@ -150,7 +150,7 @@ std::vector<Entry> Scan(const fs::path& root)
 namespace {
 void CheckNew(const fs::path& root, const std::string& id)
 {
-    if (!toy::kit::StudioPaths::ValidId(id))
+    if (!toy::kit::GearPaths::ValidId(id))
     {
         throw std::runtime_error("Start with a letter. Use A-Z, a-z, 0-9 and single underscores.");
     }

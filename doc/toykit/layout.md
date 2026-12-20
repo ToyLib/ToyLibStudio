@@ -1,6 +1,6 @@
 # 2　師匠を移動する
 
-[Studio 目次](README.md) · [初期配置](../../ToyKit/Templates/Starter/Studio/Scenes/Run/Layout.json)
+[Studio 目次](README.md) · [初期配置](../../ToyKit/Templates/Starter/KitGear/Scenes/Run/Layout.json)
 
 目的は、コードの判定座標を書き換えずに、ゴールまでの道のりを長くすることです。
 
@@ -14,6 +14,6 @@
 
 - 開かないときは開発者モードとゲーム側のフォーカスを確認し、画面遷移が終わってから押します。
 - `Layout の Player と Master を確認してください` と表示されたら、Player の Toby と NPC の Master を確認します。見た目だけの小物を置いても NPC の判定は発生しません。
-- 確認するファイルは作品の `Studio/Scenes/Run/Layout.json` です。ビルド先のコピーとソースの保存先を区別します。
+- 確認するファイルは作品の `KitGear/Scenes/Run/Layout.json` です。ビルド先のコピーとソースの保存先を区別します。
 
 [次へ　演出を足す](designers/README.md)

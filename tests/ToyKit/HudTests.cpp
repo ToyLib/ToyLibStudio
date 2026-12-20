@@ -2,7 +2,7 @@
 #include "Asset/Font/TextFont.h"
 #include "KitUI/HUD/HudLayoutDesc.h"
 #include "../../ToyKit/src/KitUI/HUD/HudWidgetBinding.h"
-#include "KitStudio/StudioPaths.h"
+#include "KitStudio/GearPaths.h"
 #include "KitScene/IScene.h"
 #include <fstream>
 #include <filesystem>

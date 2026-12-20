@@ -1,0 +1,102 @@
+{
+  "appearance": {
+    "candidateTexture": "KitGear/Textures/UI/candidate.png",
+    "contour": 1.0,
+    "font": "ToyKit/Font/rounded-mplus-1c-bold.ttf",
+    "fontSize": 40,
+    "fitToGroundPlane": true,
+    "lockedTexture": "KitGear/Textures/UI/lockon.png",
+    "nameColor": [
+      1.0,
+      0.0,
+      0.0
+    ],
+    "nameFadeDistance": 0.0,
+    "nameHeight": 4.199999809265137,
+    "nameMaxDistance": 0.0,
+    "rootBone": "",
+    "showHpOnNameBoard": true,
+    "toon": false,
+    "useSceneNameBoard": true
+  },
+  "stateGraph": "Dino",
+  "body": {
+    "offset": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "scale": [
+      0.3799999952316284,
+      1.0,
+      0.8700000047683716
+    ]
+  },
+  "combat": {
+    "attack": {
+      "offset": [
+        0.0,
+        0.0,
+        0.6000000238418579
+      ],
+      "scale": [
+        0.6000000238418579,
+        1.0,
+        0.6000000238418579
+      ]
+    },
+    "hitParameters": {
+      "damage": 10
+    },
+    "knockback": {
+      "distance": 1.5,
+      "duration": 0.20000000298023224,
+      "enabled": true
+    }
+  },
+  "enableGroundPose": false,
+  "footstepSound": "",
+  "footstepVolume": 1.0,
+  "id": "Dino",
+  "markers": [
+    {
+      "id": "Camera",
+      "position": [
+        0,
+        2.45,
+        0
+      ]
+    }
+  ],
+  "model": "ToyKit/Models/Monsters/Big/Dino.gltf",
+  "motions": {
+    "alert": 3,
+    "attack": 8,
+    "chase": 9,
+    "combatObserve": 3,
+    "death": 0,
+    "flee": 9,
+    "hitReact": 2,
+    "idle": 3,
+    "observe": 3,
+    "retreat": 9,
+    "returnHome": 10,
+    "strafe": 10,
+    "wander": 10
+  },
+  "name": "ディノ",
+  "parameters": {
+    "despawnOnDeath": 1,
+    "maxHp": 30
+  },
+  "role": "Enemy",
+  "scale": 1.0,
+  "version": 13,
+  "vision": {
+    "distance": 20.0,
+    "fov": 90.0,
+    "nearDistance": 4.0,
+    "requireLOS": false
+  },
+  "yaw": 180.0
+}

@@ -2,7 +2,7 @@
 
 #include "Asset/Material/Material.h"
 #include "Environment/TerrainData.h"
-#include "KitStudio/StudioPaths.h"
+#include "KitStudio/GearPaths.h"
 #include <array>
 
 namespace toy::kit {
@@ -19,7 +19,7 @@ struct TerrainAsset
     void Save(const std::filesystem::path& file, bool overwrite);
     std::shared_ptr<Material> Surface(AssetManager& assets) const;
     std::shared_ptr<VertexArray> Geometry() const { return grid.Geometry(repeat[0],repeat[1]); }
-    static std::vector<std::string> List(const StudioPaths& paths);
+    static std::vector<std::string> List(const GearPaths& paths);
 private:
     std::string originalJson, originalHeight;
     std::filesystem::path source;

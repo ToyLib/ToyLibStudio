@@ -12,7 +12,7 @@ struct StarterSmoke final : toy::Application
     int frame = 0;
     StarterSmoke()
     {
-        toy::kit::StudioPaths::Mount(*GetAssetManager(), "Fixtures/StarterFixture");
+        toy::kit::GearPaths::Mount(*GetAssetManager(), "Fixtures/StarterFixture");
     }
     void InitGame() override
     {
@@ -61,7 +61,7 @@ int main(int argc, char** argv)
     }
     {
         game_entry::StarterFixture::Application project;
-        CHECK(project.GetAssetManager()->ResolvePath(toy::Mount::Studio, {}) == "Game/StarterFixture/Studio");
+        CHECK(project.GetAssetManager()->ResolvePath(toy::Mount::KitGear, {}) == "Game/StarterFixture/KitGear");
     }
     StarterSmoke app;
     if (!app.Initialize())

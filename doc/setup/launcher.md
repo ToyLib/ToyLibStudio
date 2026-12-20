@@ -28,9 +28,9 @@
 
 [登録コードの生成](../../cmake/GenerateGameFactories.cmake)で `Entry.h` ごとに初期化処理を決めます。Kit 単体の作品は `Entry.h` の先頭付近に `// @project ToyKit` を1行で記載します。ToyGen 専用作品は `// @project ToyGen` を使います。指定のない既存作品には Studio が開発機能を登録します。開発機能の実装は [Studio 側](../../Studio/Launcher/SceneSetup.h) に置きます。
 
-Studio のデータを使う作品は [OniTaiji の Entry.h](../../Game/OniTaiji/Entry.h) のように、作品の名前空間で `inline constexpr auto& ProjectMount = toy::kit::StudioPaths::Mount;` を宣言します。同じ `ProjectMount` を `GameApplication` の第3引数に渡します。省略時は `ProjectPaths::Mount` が使われます。
+KitGear のデータを使う作品は [OniTaiji の Entry.h](../../Game/OniTaiji/Entry.h) のように、作品の名前空間で `inline constexpr auto& ProjectMount = toy::kit::GearPaths::Mount;` を宣言します。同じ `ProjectMount` を `GameApplication` の第3引数に渡します。省略時は `ProjectPaths::Mount` が使われます。
 
-一覧の **Studio** はこの登録を示します。古い Studio フォルダが残っていても表示は変わりません。Sandbox の作品にも同じ登録が適用されます。
+一覧の **Gear** はこの登録を示します。ToyKit 単体の作品には **ToyKit**、ToyGen の作品には **ToyGen** が表示されます。古い KitGear フォルダが残っていても表示は変わりません。Sandbox の作品にも同じ登録が適用されます。
 
 AssetBrowser からシーンの Layout.json を開くと、編集機能のある作品では開発者モードでフェードイン後に Stage を一度だけ開きます。ファイルがない場合、未登録のシーン、GameFlow.json の対象外、編集不可のときは通常の開始シーンに戻ります。
 
@@ -42,12 +42,12 @@ Vulkan 専用作品は **VK** だけを表示し、通常起動・直接起動�
 
 ### 次回のビルド対象を選ぶ
 
-ゲーム一覧のチェック欄は作業ディレクトリから見て `Game/*/Entry.h` または `Sandbox/*/Entry.h` が1件以上ある場合だけ表示されます。リポジトリ直下で `./build/GameApp` を起動すると表示され、`build/` 内で `./GameApp` を起動すると非表示になります。チェックを変更すると、ソース側の `Game/ActiveGames.txt` にフォルダ名が1行ずつ自動保存されます。ランチャーを終了し、IDE または `cmake --build build --target PrepareRun` でビルドしてください。起動中のゲーム一覧は変わりません。ToyLib Studio のツールは常に使えます。
+ゲーム一覧のチェック欄は作業ディレクトリから見て `Game/*/Entry.h` または `Sandbox/*/Entry.h` が1件以上ある場合だけ表示されます。リポジトリ直下で `./build/GameApp` を起動すると表示され、`build/` 内で `./GameApp` を起動すると非表示になります。チェックを変更すると、ソース側の `Game/ActiveGames.txt` にフォルダ名が1行ずつ自動保存されます。ランチャーを終了し、IDE または `cmake --build build --target PrepareRun` でビルドしてください。起動中のゲーム一覧は変わりません。左ペインの **ToyKit Gear** にあるツールは常に使えます。
 
 - 初回は全作品が未選択です。灰色の未ビルド作品にもチェックを入れられます。新作も初期状態は未選択です。「全選択」と「全解除」は「ビルド済みのみ表示」で隠れた作品にも適用されます。
 - 「次回追加」は再ビルド後に起動できます。「次回除外」は再ビルドまで起動できます。上下キーで起動可能な作品を選び、Enter またはタイトルのクリックで起動します。
 - 「全解除」は空ファイルを保存し、ツールだけを残します。ファイルを削除しても全作品が未選択になります。設定は Git 管理外で、同じソースを使うビルド間で共有されます。
-- CMake は選択したゲームだけをコンパイル・リンクし、各作品の `Assets` と `Studio` をコピーします。以前コピーしたファイルは削除しません。ソースのルートを作業ディレクトリにしてください。
+- CMake は選択したゲームだけをコンパイル・リンクし、各作品の `Assets` と `KitGear` をコピーします。以前コピーしたファイルは削除しません。ソースのルートを作業ディレクトリにしてください。
 - 付属の `ToyLibStudio.xcodeproj` では共有 Scheme の `ToyLibStudio` を選んで ⌘R でビルドします。Build の Pre-action が毎回 `Game/ActiveGames.txt` から `cmake/ActiveGames.xcconfig` を生成し、未選択作品の C++ ソースをコンパイル・リンク対象から外します。生成ファイルは Git 管理外です。コマンドラインでも `xcodebuild -project ToyLibStudio.xcodeproj -scheme ToyLibStudio -configuration Debug build` のように Scheme を指定してください。
 
 ### Sandbox で試作する
@@ -58,7 +58,7 @@ Vulkan 専用作品は **VK** だけを表示し、通常起動・直接起動�
 2. ランチャーの「ゲーム」一覧でオレンジ色の Sandbox 表示がある作品を選び、再ビルドします。選択は `Game/ActiveGames.txt` に共通の ID で保存されます。
 3. Git で共有したくなったら、作品フォルダごと `Game/MyTrial/` に移動して再ビルドします。選択状態は維持されます。`Game/`、`Sandbox/`、`tools/Studio/` を通して ID は一意にしてください。
 
-ランチャーは `Entry.h` の場所を基に、ゲーム初期化前に作品の `Assets/` と `Studio/` をマウントします。例えば `Sandbox/MyTrial/Assets/pin.wav` は `GetAssetManager()->GetSoundEffect(toy::Mount::Assets, "pin.wav")` で読み込みます。作品内のコードで `Sandbox/MyTrial/` や `Game/MyTrial/` を直接指定すると、移動したときに参照が切れます。Studio Config と各 Designer からも試作を開けます。
+ランチャーは `Entry.h` の場所を基に、ゲーム初期化前に作品の `Assets/` と `KitGear/` をマウントします。例えば `Sandbox/MyTrial/Assets/pin.wav` は `GetAssetManager()->GetSoundEffect(toy::Mount::Assets, "pin.wav")` で読み込みます。作品内のコードで `Sandbox/MyTrial/` や `Game/MyTrial/` を直接指定すると、移動したときに参照が切れます。Studio Config と各 Designer からも試作を開けます。
 
 ### 作品専用の Compute Shader をビルドする
 

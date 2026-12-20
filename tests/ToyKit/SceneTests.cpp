@@ -54,7 +54,7 @@ void GameApplicationLifecycle()
     CHECK(!app.GetApplicationUI());
     CHECK(std::string(app.GetGameWindowTitle()) == "Example Game");
     CHECK(std::filesystem::path(app.GetAssetManager()->GetAssetsPath()) == "Game/Example/Assets");
-    CHECK(app.GetAssetManager()->SplitPath(toy::Mount::Studio).first != toy::Mount::Studio);
+    CHECK(app.GetAssetManager()->SplitPath(toy::Mount::KitGear).first != toy::Mount::KitGear);
     app.InitGame();
     CHECK(app.created == 1 && !app.room->Restart());
     app.UpdateGame(2);
@@ -105,7 +105,7 @@ void CodeLayout()
     std::ofstream(file.parent_path() / "Audio.json")
         << R"({"mode":"Continue","file":"","volume":0.5,"fadeInSec":0})";
     toy::Application app;
-    app.GetAssetManager()->Mount(toy::Mount::Studio, root);
+    app.GetAssetManager()->Mount(toy::Mount::KitGear, root);
     GameFlow flow(&app);
     CHECK(flow.RegisterScene<Room>("Room"));
     CHECK(flow.SetInitialScene("Room"));
@@ -140,7 +140,7 @@ void FlowFiles()
 {
     namespace fs = std::filesystem;
     const auto sample = fs::path(__FILE__).parent_path().parent_path().parent_path()
-        / "Game/OniTaiji/Studio/GameFlow.json";
+        / "Game/OniTaiji/KitGear/GameFlow.json";
     auto flow = FlowDefinition::Load(sample);
     const auto dir = fs::temp_directory_path() / ("FlowTest_" + std::to_string(SDL_GetTicksNS()));
     const auto file = dir / "GameFlow.json";
