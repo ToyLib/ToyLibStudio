@@ -22,7 +22,7 @@
 | 空を選び、必要なら照明を個別に指定する | 明示した Auto と Manual は空の変更後も保持 | Phase 4 で空の保存形式を点検する |
 | 曲を停止する | C++ と JSON で Stop のみ指定可能 | 保存済みの曲と音量は Play に戻すまで適用しない |
 | HUD の枠だけを置く、または標準部品を作る | widget の未指定と空指定で生成の有無が変わる | Gear の上書き保存で既定に戻したスタイルを削除済み |
-| キャラクターの役割と能力を指定する | 戦闘の有無、HP 表示の設定値、ロックオンは独立。非戦闘でも保持する値がある | 実際の表示条件とデータの初期値を分ける。役割変更時の補完を実行仕様に含めるか決める |
+| キャラクターの役割と能力を指定する | ロックオンの既定は戦闘の有無に追従する。HP 表示は独立。非戦闘でも保持する値がある | 実際の表示条件とデータの初期値を分ける。役割変更時の補完を実行仕様に含めるか決める |
 
 ## 公開型の棚卸し
 
@@ -105,8 +105,8 @@ DefineUI の SetHudLayout と [ParseHudLayout](../../../ToyKit/src/KitUI/HUD/Hud
 | appearance の font、candidateTexture、lockedTexture、rootBone は空、fitToGroundPlane は true、toon は false、contour は 1 | appearance 内で各キー必須 | 外見と接地。空パスの指定とキー欠落は別 |
 | fontSize は 40、nameColor は赤、nameHeight は 4、useSceneNameBoard と showHpOnNameBoard は true、nameMaxDistance と nameFadeDistance は 0 | いずれも appearance 内で必須 | Show HP は戦闘の有無に依存せず、作品が HP を返すときだけ表示する |
 | combat は未指定、parameters は空 | combat の欠落は **戦闘なし**。空のオブジェクトは標準の攻撃判定とノックバック。attack、knockback、hitParameters はそれぞれ省略可 | CombatRequirementFor を共有。None と NPC は不可、Player は任意、Enemy と Companion は必須 |
-| motions は MotionDesc、player.motions は PlayerMotions。両方にある idle も独立 | motions は対象ロール・戦闘に応じてキー必須。Player は player.motions の全割り当ても必須 | 非 Player 読込時にロール変更用の player.motions を補完。実行仕様と編集支援の境界を見直す |
-| player.lockOn は true、breakDistance は 35、lostGraceSec は 0.7、orbitWallCollision は true、followWallCollision は false | Player は player.lockOn の enabled、breakDistance、lostGraceSec が必須。壁判定 2 項目は省略可 | ParametersPanel。ロックオンとカメラの壁判定を個別に設定 |
+| motions は MotionDesc、player.motions は PlayerMotions | player.motions は省略時に全クリップ 0。指定時は 7 項目必須 | Designer で Player に変更した時だけ共通クリップから補完する |
+| player と lockOn は未指定。breakDistance は 35、lostGraceSec は 0.7、orbitWallCollision は true、followWallCollision は false | Player だけが player を指定可能。lockOn.enabled の省略時は combat の有無に追従し、距離と猶予は個別に指定可能 | Default / On / Off を選択。Reset player settings は操作設定全体を解除する |
 
 ## ステータスの移行対象
 

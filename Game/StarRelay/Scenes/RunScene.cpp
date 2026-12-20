@@ -123,11 +123,11 @@ CharacterDesc MakeToby()
     toby.appearance.toon = true;
     toby.appearance.contour = 1.01f;
     toby.footstepSound = "ToyKit/SE/Walk.wav";
-    toby.player.lockOn = false;
-    toby.player.motions = {.idle = 17, .run = 11, .jump = 4, .lockOnMove = 19,
-                           .attack = 13, .hitReact = 2, .death = 0};
-    toby.motions.idle = toby.player.motions.idle;
-    toby.motions.flee = toby.player.motions.run;
+    auto& motions = toby.player.emplace().motions;
+    motions = {.idle = 17, .run = 11, .jump = 4, .lockOnMove = 19,
+               .attack = 13, .hitReact = 2, .death = 0};
+    toby.motions.idle = motions.idle;
+    toby.motions.flee = motions.run;
     return toby;
 }
 

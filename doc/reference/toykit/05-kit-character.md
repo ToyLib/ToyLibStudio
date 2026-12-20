@@ -176,9 +176,22 @@ Studio をマウントした作品では [IScene](../../../ToyKit/src/KitScene/S
 
 ## 3. C++ でキャラクターの設定を変更する
 
-`CharacterDesc::motions` と `player.motions` は別々に設定します。プレイヤーの初期姿勢は `player.motions.idle`、NPC は `motions.idle` を使います。Player の JSON には操作用の 7 クリップをすべて保存し、共通側も役割と戦闘設定に応じて保存します。
+`CharacterDesc::player` は Player だけが指定できる `std::optional<PlayerControlDesc>` です。省略してもプレイヤーの移動とカメラ操作は有効です。`ResolvePlayer()` は未指定なら標準設定を返し、定義を変更しません。周回カメラの壁判定はオン、追従カメラはオフです。
 
-Player 以外の JSON を読み込むと、Designer で役割を変更できるように、共通クリップから操作用の値を補います。例えば走行には戦闘時は `chase`、非戦闘時は `flee` を使います。C++ で直接構築した定義にはこの読み込み時の補完は適用されません。
+ロックオンの実効値は `ResolveLockOn()` で取得します。`player`、`player.lockOn`、`player.lockOn.enabled` のどれを省略しても近接攻撃ありでオン、なしでオフになります。明示した真偽値は近接攻撃の有無を変更しても維持されます。解除距離は 35（1〜100）、見失い猶予は 0.7 秒（0〜5 秒）が既定です。
+
+次の C++ と JSON は、ロックオンの有効化を既定に任せて解除距離だけを変更します。
+
+```cpp
+desc.role = toy::kit::CharacterRole::Player;
+desc.player.emplace().breakDistance = 25.f;
+```
+
+```json
+{"role": "Player", "player": {"lockOn": {"breakDistance": 25}}}
+```
+
+プレイヤーの初期姿勢は `ResolvePlayer().motions.idle`、NPC は `motions.idle` を使います。JSON の `player.motions` は省略時に全クリップが 0 になり、指定時は 7 項目すべてが必要です。Designer で別の役割から Player に変更すると、共通クリップから操作用の初期値を作ります。走行には戦闘時は `chase`、非戦闘時は `flee` を使います。
 
 `CharacterDesc::combat` は `std::optional<CombatDesc>` です。未指定なら攻撃判定を生成しません。`desc.combat.emplace();` と JSON の `"combat": {}` はどちらも標準の攻撃判定、ノックバック（距離 1.2、時間 0.15 秒）、空の命中パラメーターを使います。HP の有無は作品の状態参照で決まります。
 

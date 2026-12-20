@@ -171,7 +171,10 @@ void CheckCharacterRoutes(toy::Application& app, bool writing)
         direct.role = role;
         direct.model = source.model;
         direct.motions = source.motions;
-        direct.player.motions = source.player.motions;
+        if (role == CharacterRole::Player)
+        {
+            direct.player.emplace().motions = source.ResolvePlayer().motions;
+        }
         direct.stateGraph = source.stateGraph;
         if (combat)
         {
@@ -199,9 +202,9 @@ void CheckCharacterRoutes(toy::Application& app, bool writing)
         }
         if (role == CharacterRole::Player)
         {
-            direct.player.breakDistance = 29;
-            direct.player.orbitWallCollision = false;
-            direct.player.followWallCollision = true;
+            direct.player->breakDistance = 29;
+            direct.player->orbitWallCollision = false;
+            direct.player->followWallCollision = true;
         }
         if (writing)
         {
@@ -254,11 +257,13 @@ void CheckCharacterRoutes(toy::Application& app, bool writing)
             }
             if (role == CharacterRole::Player)
             {
-                CHECK(data->player.breakDistance == 29);
-                CHECK(!data->player.orbitWallCollision && data->player.followWallCollision);
+                CHECK(data->player && !data->player->lockOn.has_value());
+                CHECK(data->ResolveLockOn() == combat && MakePlayerCreateInfo(*data).enableLockOnCombat == combat);
+                CHECK(data->player->breakDistance == 29);
+                CHECK(!data->player->orbitWallCollision && data->player->followWallCollision);
                 for (const auto& binding : PlayerMotionBindings)
                 {
-                    CHECK(data->player.motions.*binding.member == direct.player.motions.*binding.member);
+                    CHECK(data->player->motions.*binding.member == direct.player->motions.*binding.member);
                 }
             }
             auto registry = rt::CharacterRegistry::ForRuntime(*app.GetAssetManager(), *data);
@@ -342,7 +347,7 @@ void SaveCopies()
     hero.stateGraph = rt::CharacterRegistry::ForProject(oni.game, hero).GraphId(hero);
     hero.id = "TrialHero";
     hero.name = "Trial hero";
-    hero.player.breakDistance = 17;
+    hero.player->breakDistance = 17;
     SaveCharacter(oni.Characters(), hero, false);
 
     auto follower = Open(oni, "Ninja");

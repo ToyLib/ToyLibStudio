@@ -28,9 +28,10 @@ bool ValidMotions(const CharacterDesc& c, std::size_t clipCount)
     }
     if (c.role == CharacterRole::Player)
     {
+        const auto control = c.ResolvePlayer();
         for (const auto& binding : PlayerMotionBindings)
         {
-            if (static_cast<std::size_t>(c.player.motions.*binding.member) >= clipCount)
+            if (static_cast<std::size_t>(control.motions.*binding.member) >= clipCount)
             {
                 return false;
             }
@@ -136,17 +137,27 @@ Json Encode(const CharacterDesc& c)
             data["motions"][binding.key] = c.motions.*binding.member;
         }
     }
-    if (c.role == CharacterRole::Player)
+    if (c.player)
     {
+        const auto& control = *c.player;
         auto& player = data["player"];
-        player["orbitWallCollision"] = c.player.orbitWallCollision;
-        player["followWallCollision"] = c.player.followWallCollision;
+        player["orbitWallCollision"] = control.orbitWallCollision;
+        player["followWallCollision"] = control.followWallCollision;
         for (const auto& binding : PlayerMotionBindings)
         {
-            player["motions"][binding.key] = c.player.motions.*binding.member;
+            player["motions"][binding.key] = control.motions.*binding.member;
         }
-        player["lockOn"] = {{"enabled", c.player.lockOn}, {"breakDistance", c.player.breakDistance},
-                            {"lostGraceSec", c.player.lostGraceSec}};
+        const PlayerControlDesc defaults;
+        if (control.lockOn.has_value() || control.breakDistance != defaults.breakDistance ||
+            control.lostGraceSec != defaults.lostGraceSec)
+        {
+            auto& lock = player["lockOn"];
+            lock = {{"breakDistance", control.breakDistance}, {"lostGraceSec", control.lostGraceSec}};
+            if (control.lockOn.has_value())
+            {
+                lock["enabled"] = *control.lockOn;
+            }
+        }
     }
     WriteParameters(data, "parameters", c.parameters);
     if (c.combat)
@@ -354,39 +365,38 @@ CharacterDesc Decode(const Json& data)
         }
     }
 
+    if (data.contains("player"))
+    {
+        const auto& player = data.at("player");
+        auto& control = c.player.emplace();
+        control.orbitWallCollision = player.value("orbitWallCollision", control.orbitWallCollision);
+        control.followWallCollision = player.value("followWallCollision", control.followWallCollision);
+        if (player.contains("motions"))
+        {
+            const auto& clips = player.at("motions");
+            for (const auto& binding : PlayerMotionBindings)
+            {
+                control.motions.*binding.member = Number(clips.at(binding.key), 0, std::numeric_limits<int>::max());
+            }
+        }
+        if (player.contains("lockOn"))
+        {
+            const auto& lock = player.at("lockOn");
+            if (lock.contains("enabled"))
+            {
+                control.lockOn = lock.at("enabled").get<bool>();
+            }
+            control.breakDistance = lock.value("breakDistance", control.breakDistance);
+            control.lostGraceSec = lock.value("lostGraceSec", control.lostGraceSec);
+        }
+    }
     detail::ValidateCharacterBody(c);
-
     const auto& motions = data.at("motions");
     for (const auto& binding : MotionBindings)
     {
         if (c.UsesMotion(binding))
         {
             c.motions.*binding.member = Number(motions.at(binding.key), 0, std::numeric_limits<int>::max());
-        }
-    }
-    if (c.role == CharacterRole::Player)
-    {
-        const auto& player = data.at("player");
-        c.player.orbitWallCollision = player.value("orbitWallCollision", c.player.orbitWallCollision);
-        c.player.followWallCollision = player.value("followWallCollision", c.player.followWallCollision);
-        const auto& playerMotions = player.at("motions");
-        for (const auto& binding : PlayerMotionBindings)
-        {
-            c.player.motions.*binding.member = Number(playerMotions.at(binding.key), 0, std::numeric_limits<int>::max());
-        }
-        const auto& lock = player.at("lockOn");
-        lock.at("enabled").get_to(c.player.lockOn);
-        c.player.breakDistance = Number(lock.at("breakDistance"), 1.f, 100.f);
-        c.player.lostGraceSec = Number(lock.at("lostGraceSec"), 0.f, 5.f);
-    }
-    else
-    {
-        // Designer で Player に Role を切り替える場合に備え、読み込み済みの有効なクリップで補う。
-        const auto& m = c.motions;
-        c.player.motions = {m.idle, m.flee, m.idle, m.flee, m.idle, m.idle, m.idle};
-        if (c.combat)
-        {
-            c.player.motions = {m.idle, m.chase, m.idle, m.strafe, m.attack, m.hitReact, m.death};
         }
     }
     return c;

@@ -134,7 +134,7 @@ CharacterRuntime::CharacterRuntime(Application* app, const CharacterDesc& data,
     registry.Standard(data);
     if (data.role == CharacterRole::Player)
     {
-        body.PlayAnimation(data.player.motions.idle);
+        body.PlayAnimation(data.ResolvePlayer().motions.idle);
         body.UseBehaviorMovement();
         character::BindPlayerCamera(app, body);
     }

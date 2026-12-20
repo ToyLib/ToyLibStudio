@@ -1,5 +1,7 @@
 #pragma once
 
+#include <optional>
+
 namespace toy::kit {
 
 //=============================================================================
@@ -24,7 +26,7 @@ struct PlayerMotions
 struct PlayerControlDesc
 {
     PlayerMotions motions;
-    bool lockOn              { true };
+    std::optional<bool> lockOn; // 未指定時は近接攻撃の有無に追従する。
     float breakDistance      { 35.0f };  // この距離を超えるとロックを即時解除
     float lostGraceSec       { 0.7f };    // 対象を見失ってから解除するまでの猶予（秒）
 

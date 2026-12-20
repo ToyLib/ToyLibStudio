@@ -333,7 +333,8 @@ Lua ペインで `ctx:request("` と入力すると候補が表示される。�
 
 - **Companion** の追従と帰還の距離は Behavior Designer の **State parameters** で設定する。**Melee attack** が必須で、選択時にオンになる。
 - **Player** の壁判定は **Orbit wall collision**（自由移動、既定オン）と **Follow wall collision**（ロックオン、既定オフ）で個別に設定する。
-- **Player** は **Lock on** で対象選択を有効にする。**Break distance** は解除距離、**Lost grace (s)** は見失ってから解除するまでの秒数。オフにすると距離と猶予の欄は隠れる。移動とカメラ操作は引き続き使える。
+- **Lock on** の **Default** は **Melee attack** に連動する。**On** と **Off** は近接攻撃の設定を変えても維持される。**Break distance** は解除距離、**Lost grace (s)** は見失ってから解除するまでの秒数。オフにすると距離と猶予の欄は隠れる。移動とカメラ操作は引き続き使える。
+- **Reset player settings** は操作用の全クリップ、壁判定、ロックオンの指定をまとめて解除する。操作用のクリップはすべて 0 に戻る。別の役割に切り替えたときも Player 専用設定は解除される。
 
 ### 戦闘設定と対象選択
 

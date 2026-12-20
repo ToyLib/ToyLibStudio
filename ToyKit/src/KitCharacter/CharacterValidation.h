@@ -29,6 +29,26 @@ inline void ValidateCharacterBody(const CharacterDesc& desc)
     {
         throw std::invalid_argument(std::string(role) + " does not allow combat");
     }
+    if (desc.player)
+    {
+        if (desc.role != CharacterRole::Player)
+        {
+            throw std::invalid_argument(std::string(role) + " does not allow player settings");
+        }
+        const auto& control = *desc.player;
+        if (!(control.breakDistance >= 1.f && control.breakDistance <= 100.f &&
+              control.lostGraceSec >= 0.f && control.lostGraceSec <= 5.f))
+        {
+            throw std::runtime_error("Invalid lock-on distance or grace period.");
+        }
+        for (const auto& binding : character::PlayerMotionBindings)
+        {
+            if (control.motions.*binding.member < 0)
+            {
+                throw std::runtime_error("Invalid player motion clip.");
+            }
+        }
+    }
     ValidateCollider(desc.body);
     if (desc.combat)
     {

@@ -103,7 +103,7 @@ CharacterDesc の parameters に作品が名前付き整数の初期値を定義
 | 3.6.1 | 役割と能力の共通検証 | Player は戦闘任意、NPC は非戦闘、Enemy と Companion は戦闘必須。定義の読込・保存、生成、行動グラフ、Designer で同じ制約を使う。未設定の編集状態と実行を区別する |
 | 3.6.2 | ステータスと命中処理の分離 | 下記の順に作品へ移行する。CharacterDesc とその JSON に HP、攻撃力、死亡時の退場設定の専用フィールドを持たせない |
 | 3.6.3 | 戦闘の有無 | std::optional<CombatDesc> に統一。省略は攻撃判定なし、空オブジェクトは標準の攻撃判定。生成・保存・読込で本体と攻撃判定、ノックバックの範囲を共通検証 |
-| 3.6.4 | PlayerControlDesc | Player だけが操作を上書き可能。player と lockOn を optional にし、ロックオン省略時は戦闘の有無に追従する案。明示した true / false を保持 |
+| 3.6.4 | PlayerControlDesc | Player だけが操作を上書き可能。player と lockOn を optional に統一し、ResolvePlayer() と ResolveLockOn() を共有。未指定は近接攻撃の有無に追従し、明示した true / false を保持 |
 | 3.6.5 | モーション | Player 専用の指定を優先。未指定時の idle、run、jump、lockOnMove、attack、hitReact、death はモデルごとのクリップ範囲と使用箇所を確認して補完規則を決める。明示 0 を保持 |
 | 3.6.6 | 外見・視界・当たり判定 | 固定既定値の重複を省き、値の範囲と生成設定を共通検証 |
 | 3.6.7 | Designer | 役割変更時の編集支援とプレビューを整理。実行経路の Designer 専用補完を撤去 |

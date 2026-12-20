@@ -136,6 +136,51 @@ void CharacterRoleRequirements()
     }
 }
 
+void PlayerValidation()
+{
+    using namespace toy::kit::character;
+    CharacterDesc c;
+    c.id = "Hero";
+    c.model = "Hero.gltf";
+    auto reject = [](const CharacterDesc& invalid, const nlohmann::json& input) {
+        auto reason = [](auto action) -> std::string {
+            try
+            {
+                action();
+            }
+            catch (const std::exception& e)
+            {
+                return e.what();
+            }
+            return {};
+        };
+        const auto error = reason([&] { MakeCharacterCreateInfo(invalid); });
+        CHECK(!error.empty());
+        CHECK(reason([&] { CharacterJson(invalid); }) == error);
+        CHECK(reason([&] { ParseCharacter(input.dump()); }) == error);
+    };
+    for (auto role : {CharacterRole::None, CharacterRole::NPC, CharacterRole::Enemy, CharacterRole::Companion})
+    {
+        c.role = role;
+        if (CombatRequirementFor(role) == CombatRequirement::Required)
+        {
+            c.combat.emplace();
+        }
+        auto input = nlohmann::json::parse(CharacterJson(c));
+        input["player"] = nlohmann::json::object();
+        auto invalid = c;
+        invalid.player.emplace();
+        reject(invalid, input);
+    }
+    c.role = CharacterRole::Player;
+    auto input = nlohmann::json::parse(CharacterJson(c));
+    input["player"]["lockOn"]["breakDistance"] = c.player.emplace().breakDistance = 0;
+    reject(c, input);
+    input["player"]["lockOn"] = {{"lostGraceSec", 6}};
+    c.player.emplace().lostGraceSec = 6;
+    reject(c, input);
+}
+
 void CharacterGroundPose()
 {
     using namespace toy::kit::character;
@@ -144,11 +189,14 @@ void CharacterGroundPose()
     c.id = "Slope";
     c.model = "Slope.gltf";
     c.motions.idle = 3;
-    c.player.motions.idle = 7;
     CHECK(!c.enableGroundPose);
     for (auto role : {CharacterRole::NPC, CharacterRole::Player})
     {
         c.role = role;
+        if (role == CharacterRole::Player)
+        {
+            c.player.emplace().motions.idle = 7;
+        }
         for (bool enabled : {false, true})
         {
             c.enableGroundPose = enabled;
@@ -235,30 +283,21 @@ void CharacterMotionAssignments()
     c.model = "Runner.gltf";
     c.role = CharacterRole::Player;
     CHECK(c.motions.idle == 3 && c.motions.flee == 9);
-    CHECK(c.player.motions.idle == 0 && c.player.motions.run == 0);
+    CHECK(c.ResolvePlayer().motions.idle == 0 && c.ResolvePlayer().motions.run == 0);
     c.motions = MotionDesc{.idle = 5, .flee = 6};
-    c.player.motions = {.idle = 17, .run = 11, .jump = 4, .lockOnMove = 19,
+    c.player.emplace().motions = {.idle = 17, .run = 11, .jump = 4, .lockOnMove = 19,
                         .attack = 13, .hitReact = 2, .death = 0};
     const auto json = nlohmann::json::parse(CharacterJson(c));
     CHECK(json.at("motions").size() == 2 && json.at("player").at("motions").size() == 7);
     const auto player = ParseCharacter(json.dump());
     CHECK(player.motions.idle == 5 && player.motions.flee == 6);
-    CHECK(player.player.motions.run == 11 && MakePlayerCreateInfo(player).idleClip == 17);
+    CHECK(player.player->motions.run == 11 && MakePlayerCreateInfo(player).idleClip == 17);
     CHECK(!ValidMotions(player, 19) && ValidMotions(player, 20));
 
-    // Designer がロールを切り替える際の補完は、プレイヤー以外の読み込み時だけ行う。
+    c.player.reset();
     c.role = CharacterRole::NPC;
     const auto peaceful = ParseCharacter(CharacterJson(c));
-    CHECK(MakeNPCCreateInfo(peaceful).idleClip == 5);
-    CHECK(peaceful.player.motions.idle == 5 && peaceful.player.motions.run == 6);
-    CHECK(peaceful.player.motions.lockOnMove == 6 && peaceful.player.motions.attack == 5);
-    c.role = CharacterRole::Enemy;
-    c.combat.emplace();
-    c.motions.chase = 12;
-    c.motions.strafe = 14;
-    const auto armed = ParseCharacter(CharacterJson(c));
-    CHECK(armed.player.motions.run == 12 && armed.player.motions.lockOnMove == 14);
-    CHECK(armed.player.motions.attack == c.motions.attack);
+    CHECK(!peaceful.player && MakeNPCCreateInfo(peaceful).idleClip == 5);
 }
 
 void CharacterFootsteps()
@@ -427,6 +466,7 @@ void RunCharacterTests()
     EventTriggers();
     MeleeApproach();
     CharacterRoleRequirements();
+    PlayerValidation();
     CharacterGroundPose();
     CharacterAppearanceAndVision();
     CharacterCombatSettings();

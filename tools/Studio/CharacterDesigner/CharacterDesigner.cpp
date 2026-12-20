@@ -234,7 +234,7 @@ struct CharacterDesigner::Workspace
 
     bool IsPlayer() const { return character.role == CharacterRole::Player; }
 
-    int IdleClip() const { return IsPlayer() ? character.player.motions.idle : character.motions.idle; }
+    int IdleClip() const { return IsPlayer() ? character.ResolvePlayer().motions.idle : character.motions.idle; }
 
     void Load(const CharacterDesc& next)
     {
@@ -437,23 +437,26 @@ struct CharacterDesigner::Workspace
             }
             next.motions.*binding.member = std::max(index, 0);
         }
-        for (const auto& binding : toy::kit::character::PlayerMotionBindings)
+        if (next.player)
         {
-            const int old = character.player.motions.*binding.member;
-            int index = previousClip(old);
-            if (index < 0)
+            for (const auto& binding : toy::kit::character::PlayerMotionBindings)
             {
-                index = FindClip(clips, binding.key);
+                const int old = character.player->motions.*binding.member;
+                int index = previousClip(old);
+                if (index < 0)
+                {
+                    index = FindClip(clips, binding.key);
+                }
+                if (index < 0 && binding.alias)
+                {
+                    index = FindClip(clips, binding.alias);
+                }
+                if (index < 0)
+                {
+                    missing += std::string(" ") + binding.label;
+                }
+                next.player->motions.*binding.member = std::max(index, 0);
             }
-            if (index < 0 && binding.alias)
-            {
-                index = FindClip(clips, binding.alias);
-            }
-            if (index < 0 && next.role == CharacterRole::Player)
-            {
-                missing += std::string(" ") + binding.label;
-            }
-            next.player.motions.*binding.member = std::max(index, 0);
         }
         if (newModel && ValidId(next.id) && std::any_of(entries.begin(), entries.end(),
             [&](const auto& entry) { return entry.file.stem() == next.id; }))
@@ -826,19 +829,10 @@ struct CharacterDesigner::Workspace
                 {
                     continue;
                 }
-                c.role = role;
+                parameters::ChangeRole(c, role);
                 if (newPreset)
                 {
                     newPreset = DefaultMachine(role);
-                }
-                const auto requirement = CombatRequirementFor(role);
-                if (requirement == toy::kit::CombatRequirement::Forbidden)
-                {
-                    c.combat.reset();
-                }
-                else if (requirement == toy::kit::CombatRequirement::Required && !c.combat)
-                {
-                    c.combat.emplace();
                 }
                 clip = IdleClip();
                 skin->Animation()->Play(clip);
@@ -1178,7 +1172,9 @@ struct CharacterDesigner::Workspace
         {
             if (IsPlayer())
             {
-                character.player.motions = defaults.player.motions;
+                auto control = character.ResolvePlayer();
+                control.motions = defaults.ResolvePlayer().motions;
+                character.player = control;
             }
             else
             {
@@ -1196,6 +1192,7 @@ struct CharacterDesigner::Workspace
         ImGui::TableHeadersRow();
         auto row = [&](const auto& binding, int& index)
         {
+            bool changed = false;
             ImGui::PushID(binding.key);
             ImGui::TableNextRow();
             ImGui::TableNextColumn();
@@ -1210,6 +1207,7 @@ struct CharacterDesigner::Workspace
                     if (ImGui::Selectable(label(i).c_str(), index == i))
                     {
                         index = i;
+                        changed = true;
                         preview(index, binding.once);
                     }
                     if (i == index)
@@ -1225,12 +1223,17 @@ struct CharacterDesigner::Workspace
                 preview(index, binding.once);
             }
             ImGui::PopID();
+            return changed;
         };
         if (IsPlayer())
         {
+            auto control = character.ResolvePlayer();
             for (const auto& binding : toy::kit::character::PlayerMotionBindings)
             {
-                row(binding, character.player.motions.*binding.member);
+                if (row(binding, control.motions.*binding.member))
+                {
+                    character.player = control;
+                }
             }
         }
         else
@@ -1244,7 +1247,7 @@ struct CharacterDesigner::Workspace
             }
         }
         ImGui::EndTable();
-        if (IsPlayer() && character.player.motions.jump == character.player.motions.idle)
+        if (IsPlayer() && character.ResolvePlayer().motions.jump == IdleClip())
         {
             ImGui::TextWrapped("Jump と Idle が同じです。ジャンプ用のクリップを確認してください。");
         }

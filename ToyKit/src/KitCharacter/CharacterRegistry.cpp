@@ -163,7 +163,7 @@ void CharacterRegistry::Standard(const CharacterDesc& data)
                              [](const auto&) { return std::make_unique<PlayerControl>(); }};
         control.preset = true;
         behaviors.emplace("ToyKit.PlayerControl", std::move(control));
-        const auto motions = data.player.motions;
+        const auto motions = data.ResolvePlayer().motions;
         RegisterAction({"ToyKit.Move", "入力で移動する",
             [motions](Character& actor, const ActionRequest& request) {
                 if (!request.input || actor.IsPlayingAnimationOnce())
@@ -191,7 +191,7 @@ void CharacterRegistry::Standard(const CharacterDesc& data)
     conditions.emplace("ToyKit.DialogueEnded", [](const Observation& o) { return !o.dialogue; });
     behaviors.emplace("ToyKit.Inactive", BehaviorSpec{{}, [](const auto&) { return std::make_unique<Behavior>(); }});
     conditions.emplace("ToyKit.AfterDelay", [](const Observation& info) { return info.elapsed >= info.delay; });
-    const int idle = data.role == CharacterRole::Player ? data.player.motions.idle : data.motions.idle;
+    const int idle = data.role == CharacterRole::Player ? data.ResolvePlayer().motions.idle : data.motions.idle;
     RegisterAction({"ToyKit.Idle", "待機モーションを再生する",
         [idle](Character& actor, const ActionRequest&) {
             actor.PlayAnimation(idle);
@@ -219,7 +219,7 @@ void CharacterRegistry::Standard(const CharacterDesc& data)
             actor.PlayAnimation(clip);
             return true;
         }, false, false, {}, false, {{"Movement"}}});
-    const int walk = data.role == CharacterRole::Player ? data.player.motions.run : data.motions.wander;
+    const int walk = data.role == CharacterRole::Player ? data.ResolvePlayer().motions.run : data.motions.wander;
     RegisterAction({"ToyKit.WalkToOffset", "配置位置からの相対座標へ歩く (Tick)",
         [walk, idle](Character& actor, const ActionRequest& r) {
             const auto& p = r.offset;

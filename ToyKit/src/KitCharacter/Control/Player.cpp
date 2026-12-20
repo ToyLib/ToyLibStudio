@@ -8,18 +8,19 @@ namespace toy::kit::character {
 CharacterCreateInfo MakePlayerCreateInfo(const CharacterDesc& c)
 {
     auto desc = MakeCharacterCreateInfo(c);
-    desc.idleClip = c.player.motions.idle;
+    const auto control = c.ResolvePlayer();
+    desc.idleClip = control.motions.idle;
     desc.colliderFlags = toy::C_FOOT | toy::C_BODY | toy::C_PLAYER_TEAM;
     desc.enablePlayerControl = true;
-    desc.enableLockOnCombat = c.player.lockOn;
+    desc.enableLockOnCombat = c.ResolveLockOn();
     desc.preferNearestLockOnTarget = true;
     desc.autoRetargetOnDefeat = true;
     desc.visionFilter = EnemyBodyFilter();
-    desc.lockBreakDist = c.player.breakDistance;
-    desc.lockLostGraceSec = c.player.lostGraceSec;
+    desc.lockBreakDist = control.breakDistance;
+    desc.lockLostGraceSec = control.lostGraceSec;
     desc.freezeCameraYInAir = true;
-    desc.orbitWallCollision = c.player.orbitWallCollision;
-    desc.followWallCollision = c.player.followWallCollision;
+    desc.orbitWallCollision = control.orbitWallCollision;
+    desc.followWallCollision = control.followWallCollision;
     return desc;
 }
 

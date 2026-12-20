@@ -4,6 +4,7 @@
 #include "KitScript/LuaBehavior.h"
 #include <SDL3/SDL.h>
 #include "CharacterDesigner/Project.h"
+#include "CharacterDesigner/ParametersPanel.h"
 #include "CharacterDesigner/LuaEditor.h"
 #include <imgui_stdlib.h>
 #include "CharacterDesigner/BehaviorDesigner.h"
@@ -47,7 +48,7 @@ void CharacterFileFormat()
     using namespace toy::kit::character;
     CharacterDesc c;
     c.stateGraph = "Idle";
-    CHECK(!c.combat && c.appearance.showHpOnNameBoard && c.player.lockOn);
+    CHECK(!c.combat && c.appearance.showHpOnNameBoard && !c.player);
     CHECK(c.appearance.fitToGroundPlane);
     c.appearance.fitToGroundPlane = false;
     c.id = "Guide";
@@ -205,6 +206,79 @@ void NonCombatPlayerParameters()
     CHECK(saved.parameters == direct.parameters);
 }
 
+void PlayerOverrides()
+{
+    using namespace toy::kit::character;
+    using character_designer::parameters::ChangeRole;
+    CharacterDesc c;
+    c.id = "Hero";
+    c.model = "Hero.gltf";
+    c.role = CharacterRole::Player;
+    for (bool combat : {false, true})
+    {
+        if (combat)
+        {
+            c.combat.emplace();
+        }
+        c.player.reset();
+        const auto input = nlohmann::json::parse(CharacterJson(c));
+        CHECK(!input.contains("player"));
+        const auto omitted = ParseCharacter(input.dump());
+        CHECK(!omitted.player && MakePlayerCreateInfo(omitted).enableLockOnCombat == combat);
+        ImGui::NewFrame();
+        ImGui::Begin("Player settings");
+        character_designer::parameters::Player(c);
+        ImGui::End();
+        ImGui::Render();
+        CHECK(!c.player);
+
+        auto empty = input;
+        empty["player"] = nlohmann::json::object();
+        const auto defaults = ParseCharacter(empty.dump());
+        CHECK(defaults.player && defaults.ResolveLockOn() == combat);
+        CHECK(!nlohmann::json::parse(CharacterJson(defaults)).at("player").contains("lockOn"));
+        for (auto mode : {std::optional<bool>{}, std::optional<bool>{false}, std::optional<bool>{true}})
+        {
+            auto& control = c.player.emplace();
+            control.lockOn = mode;
+            control.breakDistance = 23;
+            control.lostGraceSec = 0;
+            const auto saved = nlohmann::json::parse(CharacterJson(c));
+            CHECK(saved.at("player").at("lockOn").contains("enabled") == mode.has_value());
+            auto loaded = ParseCharacter(saved.dump());
+            CHECK(loaded.player && loaded.player->lockOn == mode);
+            for (const auto& body : {MakePlayerCreateInfo(c), MakePlayerCreateInfo(loaded)})
+            {
+                CHECK(body.enableLockOnCombat == mode.value_or(combat));
+                CHECK(body.lockBreakDist == 23 && body.lockLostGraceSec == 0);
+            }
+            if (combat)
+            {
+                loaded.combat.reset();
+            }
+            else
+            {
+                loaded.combat.emplace();
+            }
+            CHECK(loaded.ResolveLockOn() == mode.value_or(!combat));
+        }
+    }
+    ChangeRole(c, CharacterRole::NPC);
+    CHECK(!c.player && !c.combat && !c.ResolveLockOn());
+    c.motions.idle = 5;
+    c.motions.flee = 6;
+    ChangeRole(c, CharacterRole::Player);
+    CHECK(c.player->motions.idle == 5 && c.player->motions.run == 6);
+    CHECK(c.player->motions.lockOnMove == 6 && c.player->motions.attack == 5);
+    ChangeRole(c, CharacterRole::Enemy);
+    CHECK(!c.player && c.combat);
+    c.motions.chase = 12;
+    c.motions.strafe = 14;
+    ChangeRole(c, CharacterRole::Player);
+    CHECK(c.player->motions.run == 12 && c.player->motions.lockOnMove == 14);
+    CHECK(c.player->motions.attack == c.motions.attack && c.ResolveLockOn());
+}
+
 void PlayerCameraSettings()
 {
     using namespace toy::kit::character;
@@ -213,6 +287,7 @@ void PlayerCameraSettings()
     player.id = "Hero";
     player.model = "Hero.gltf";
     player.role = CharacterRole::Player;
+    player.player.emplace();
     auto json = nlohmann::json::parse(CharacterJson(player));
     json["player"].erase("orbitWallCollision");
     json["player"].erase("followWallCollision");
@@ -222,8 +297,8 @@ void PlayerCameraSettings()
     {
         for (bool follow : {false, true})
         {
-            player.player.orbitWallCollision = orbit;
-            player.player.followWallCollision = follow;
+            player.player->orbitWallCollision = orbit;
+            player.player->followWallCollision = follow;
             const auto loaded = ParseCharacter(CharacterJson(player));
             const auto desc = MakePlayerCreateInfo(loaded);
             CHECK(desc.orbitWallCollision == orbit && desc.followWallCollision == follow);
@@ -424,6 +499,7 @@ void LuaEditing()
             number |= vertex.col == IM_COL32(145, 158, 180, 255);
         }
     }
+    PlayerOverrides();
     StateParameterPanel();
     BehaviorViews();
     ImGui::DestroyContext(context);

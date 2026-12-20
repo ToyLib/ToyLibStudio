@@ -104,7 +104,17 @@ struct CharacterDesc
     MotionDesc motions;
     AppearanceDesc appearance;
     CharacterRole role { CharacterRole::None };
-    PlayerControlDesc player;
+    std::optional<PlayerControlDesc> player;
+
+    PlayerControlDesc ResolvePlayer() const
+    {
+        return player.value_or(PlayerControlDesc{});
+    }
+
+    bool ResolveLockOn() const
+    {
+        return role == CharacterRole::Player && ResolvePlayer().lockOn.value_or(combat.has_value());
+    }
 
     // 保存や検証の対象になるクリップを判定する。非戦闘 NPC でも徘徊と追跡の設定は残す。
     bool UsesMotion(const character::MotionBinding& binding) const

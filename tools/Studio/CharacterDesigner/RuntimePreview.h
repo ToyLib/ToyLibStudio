@@ -49,7 +49,7 @@ public:
             edits->Apply(registry);
         }
         auto desc = MakeNPCCreateInfo(other);
-        if (c.role == CharacterRole::Player && c.player.lockOn)
+        if (c.ResolveLockOn())
         {
             desc = MakeCharacterCreateInfo(other);
             desc.colliderFlags = toy::C_FOOT | toy::C_HURTBOX | toy::C_ENEMY_TEAM;
@@ -64,12 +64,12 @@ public:
         target = std::make_unique<toy::kit::Character>(&app, desc);
         target->BindStatus(registry.status);
         target->SetPosition(position);
-        target->PlayAnimation(other.role == CharacterRole::Player ? other.player.motions.idle : other.motions.idle);
+        target->PlayAnimation(other.role == CharacterRole::Player ? other.ResolvePlayer().motions.idle : other.motions.idle);
         if (c.role == CharacterRole::Companion)
         {
             desc.colliderFlags = toy::C_FOOT | toy::C_ENEMY_TEAM | toy::C_HURTBOX;
             enemy = std::make_unique<toy::kit::Character>(&app, desc);
-            enemy->PlayAnimation(other.role == CharacterRole::Player ? other.player.motions.idle : other.motions.idle);
+            enemy->PlayAnimation(other.role == CharacterRole::Player ? other.ResolvePlayer().motions.idle : other.motions.idle);
             RemoveEnemy();
         }
         if (actionLab)
