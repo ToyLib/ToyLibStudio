@@ -34,6 +34,17 @@
 
 同じ C++ 原本を使う別のキャラクターには反映されない。**Save As** で別 ID にした場合も差分は元の ID に残る。未リンクの Designer は生成済み API 一覧から原本と割り当てを取得する。ゲーム固有の処理を再生するにはリンク済みの Studio が必要。
 
+## Behavior からイベントで遷移する
+
+例えば巡回中の Lua が経路を一周したときに、待機へ移る設定を作る。Designer 管理のグラフに Patrol と Idle を用意し、Patrol に編集可能な Lua を割り当てる。
+
+1. **Inspector → Patrol → Transitions → Add transition** で追加した行を開く。**Behavior event** をオンにして **Event name** に `RouteCompleted` と入力する。半角英字で始め、英数字とアンダースコア、ドットを使う。大文字・小文字を区別する。
+2. **Operation** を Change、**To** を Idle にする。Graph から作る場合は Patrol を選んで **Connect from selected** を押し、Idle を選んで同じイベント名で **Connect** を押す。どちらか一方でよい。
+3. **Copy Lua emit** で `ctx:emit("RouteCompleted")` をコピーし、Lua の一周が完了した分岐に貼る。動作確認だけなら onTick 内に一時的に `if ctx:elapsed() >= 3 then ctx:emit("RouteCompleted") end` と書く。C++ の場合は `ctx.Emit("RouteCompleted");` を使う。Action の登録は不要。
+4. **Play** で動かし、次の Agent 判定で Idle に移り、Reason に `Event:RouteCompleted` が出ることを確認する。**Stop** して **Save**。遷移しないときは発行元の状態、イベント名、上位の条件を確認する。
+
+イベントはその個体と状態だけに届く。発行した瞬間には状態が変わらず、コールバックは続行する。同名の通知は一度にまとめ、Reset を優先し、同順位なら条件とイベントを区別せず上の行から判定する。採用されなかった通知も判定後に消える。Exit と Suspend で通知は破棄される。C++ 管理ではイベントの追加先は [Cactoro の Define](../../../Game/OniTaiji/src/Cactoro.cpp) のようなグラフ定義になる。
+
 ## v13 の Character Designer と Behavior Designer
 
 **Behavior Designer** を押すと、選択中のキャラクター専用の別ウィンドウが開く。

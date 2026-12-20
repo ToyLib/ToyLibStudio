@@ -146,9 +146,9 @@ struct Bench : toy::Application
         Spawn(true);
         profile::active = nullptr;
         report["first_spawn_us"] = us(begin);
-        CHECK(load.catalog.calls == (count > 0));
+        CHECK(load.catalog.calls == 0); // ForRuntime は生成済み API を読まない。
         CHECK(load.declarations.calls == (count > 0));
-        CHECK(load.graph.calls == (count > 0));
+        CHECK(load.graph.calls == (count > 0 && !battle)); // Cactoro は登録済みの原本を使う。
         report["catalog_us"] = load.catalog.us;
         report["declarations_us"] = load.declarations.us;
         report["graph_us"] = load.graph.us;

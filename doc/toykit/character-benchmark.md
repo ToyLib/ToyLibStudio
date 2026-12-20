@@ -12,7 +12,7 @@ python3 -B tests/Smoke/character_bench.py build/phase160/CharacterBench build/ba
 
 [ランナー](../../tests/Smoke/character_bench.py) はビルド先のデータを一時コピーし、条件ごとに別プロセスを実行する。実ウィンドウが必要。短い再測定には `--counts 16 64 --modes native lua` を使える。バックエンドは `--backend GL` または `--backend VK`。比較するときは同じバックエンド、解像度、機材、ビルド条件で実行し、他の高負荷処理を止める。
 
-ゲーム固有の登録は OniTaiji の C++ 実装をリンクする。オフライン用のカタログに切り替わった場合や登録内容が生成済み API と一致しない場合は計測を中止する。
+ゲーム固有の登録は OniTaiji の C++ 実装をリンクする。ForRuntime では生成済み API を読まない。登録内容の照合は別途 CharacterAPI の --check で行う。
 
 [計測本体](../../tests/Smoke/CharacterBench.cpp) は固定カメラと重力なしの平面を使う。全ケースで中央に操作とロックオンを切った Toby を置く。個体数は Toby を除く。0 体は全ケース共通の基準。ゲーム本編のステージ、UI、スポーナーの待ち時間は含まない。
 
@@ -71,7 +71,7 @@ python3 -B tests/Smoke/character_bench.py build/phase160/CharacterBench build/ba
 
 - 自動配置の Player・NPC・Enemy・Companion が対象。再出現時も同じ定義を参照する。宣言やグラフを外部編集したら、Layout の **Refresh Assets** またはシーン再読み込みでキャッシュを破棄する。Refresh Assets は次の生成から反映し、既存個体を置き換えない。
 - Designer の下書きやキャッシュを渡さない ForProject は都度読み込む。独自の一括生成では同じ `std::shared_ptr<runtime::CharacterDefinitions>` を ForProject の第 3 引数に渡せる。生成の合間に Clear() で無効化する。
-- ベンチマークでは初回生成の内訳を追加し、1 体以上では API 照合、宣言読み込み、グラフ読み込みがそれぞれ 1 回になることを確認する。catalog_us と declarations_us は registry_us に、graph_us は runtime_us に含まれる。
+- ベンチマークでは初回生成の内訳を追加し、現行版では API 照合は 0 回、1 体以上で宣言読み込みは 1 回。グラフ JSON の読み込みは Cactoro で 0 回、それ以外は 1 体以上で 1 回になることを確認する。catalog_us と declarations_us は registry_us に、graph_us は runtime_us に含まれる。
 
 ### 128 体での比較
 
