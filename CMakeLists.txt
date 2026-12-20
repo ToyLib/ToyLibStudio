@@ -77,48 +77,51 @@ file(
     GLOB_RECURSE TOYKIT_SOURCES
     CONFIGURE_DEPENDS
     "${CMAKE_SOURCE_DIR}/${TOYKIT_PATH}/src/*.cpp"
-    # 分離中は Gear の実装も従来どおり ToyKit でビルドする。
-    "${CMAKE_SOURCE_DIR}/ToyKitGear/src/*.cpp"
 )
 
+option(TOY_BUILD_GAMEAPP "Build the Studio launcher and registered games" ON)
+option(TOY_BUILD_GEAR_DEBUG "Build GearDebug without GameApp" OFF)
 option(TOY_BUILD_STUDIO "Build the Studio authoring tools and add them to the launcher" ON)
-if(TOY_BUILD_STUDIO)
-    file(GLOB_RECURSE TOOL_SOURCES CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/${TOOLS_PATH}/*.cpp")
+if(TOY_BUILD_GAMEAPP)
+    if(TOY_BUILD_STUDIO)
+        file(GLOB_RECURSE TOOL_SOURCES CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/${TOOLS_PATH}/*.cpp")
+    endif()
+
+    include(cmake/GenerateGameFactories.cmake)
+    set(GAME_GENERATED_DIR "${CMAKE_CURRENT_BINARY_DIR}/generated")
+    set(game_dir "${CMAKE_CURRENT_SOURCE_DIR}/${GAME_PATH}")
+    set(sandbox_dir "${CMAKE_CURRENT_SOURCE_DIR}/Sandbox")
+    set(tool_dir "${CMAKE_CURRENT_SOURCE_DIR}/${TOOLS_PATH}")
+    option(TOY_STAR_RELAY_ONLY "Build Studio StarRelay without other games and editor frontends" OFF)
+    option(TOY_RELAY_DESIGNER "Include character and behavior editing in the StarRelay build" OFF)
+    if(TOY_STAR_RELAY_ONLY)
+        set(launcher_entries "${game_dir}/StarRelay/Entry.h")
+        if(TOY_BUILD_STUDIO AND TOY_RELAY_DESIGNER)
+            list(APPEND launcher_entries "${tool_dir}/CharacterDesigner/Entry.h")
+        endif()
+    elseif(NOT TOY_BUILD_STUDIO)
+        collect_launcher_entries("${game_dir}" "" launcher_entries)
+    else()
+        collect_launcher_entries("${game_dir}" "${tool_dir}" launcher_entries)
+    endif()
+    generate_game_factories("${launcher_entries}" "${tool_dir}" "${GAME_GENERATED_DIR}/GameFactories.h")
+
+    # Registration, compilation and resource copies use the same selection.
+    set(GAME_SOURCES "")
+    set(GAME_ASSET_PATHS "")
+    foreach(entry IN LISTS launcher_entries)
+        get_filename_component(folder "${entry}" DIRECTORY)
+        get_filename_component(parent "${folder}" DIRECTORY)
+        if(parent STREQUAL game_dir OR parent STREQUAL sandbox_dir)
+            file(GLOB_RECURSE sources CONFIGURE_DEPENDS "${folder}/*.cpp")
+            list(APPEND GAME_SOURCES ${sources})
+            file(GLOB resources RELATIVE "${CMAKE_SOURCE_DIR}" CONFIGURE_DEPENDS
+                "${folder}/Assets" "${folder}/Studio")
+            list(APPEND GAME_ASSET_PATHS ${resources})
+        endif()
+    endforeach()
 endif()
 
-include(cmake/GenerateGameFactories.cmake)
-set(GAME_GENERATED_DIR "${CMAKE_CURRENT_BINARY_DIR}/generated")
-set(game_dir "${CMAKE_CURRENT_SOURCE_DIR}/${GAME_PATH}")
-set(sandbox_dir "${CMAKE_CURRENT_SOURCE_DIR}/Sandbox")
-set(tool_dir "${CMAKE_CURRENT_SOURCE_DIR}/${TOOLS_PATH}")
-option(TOY_STAR_RELAY_ONLY "Build Studio StarRelay without other games and editor frontends" OFF)
-option(TOY_RELAY_DESIGNER "Include character and behavior editing in the StarRelay build" OFF)
-if(TOY_STAR_RELAY_ONLY)
-    set(launcher_entries "${game_dir}/StarRelay/Entry.h")
-    if(TOY_BUILD_STUDIO AND TOY_RELAY_DESIGNER)
-        list(APPEND launcher_entries "${tool_dir}/CharacterDesigner/Entry.h")
-    endif()
-elseif(NOT TOY_BUILD_STUDIO)
-    collect_launcher_entries("${game_dir}" "" launcher_entries)
-else()
-    collect_launcher_entries("${game_dir}" "${tool_dir}" launcher_entries)
-endif()
-generate_game_factories("${launcher_entries}" "${tool_dir}" "${GAME_GENERATED_DIR}/GameFactories.h")
-
-# Registration, compilation and resource copies use the same selection.
-set(GAME_SOURCES "")
-set(GAME_ASSET_PATHS "")
-foreach(entry IN LISTS launcher_entries)
-    get_filename_component(folder "${entry}" DIRECTORY)
-    get_filename_component(parent "${folder}" DIRECTORY)
-    if(parent STREQUAL game_dir OR parent STREQUAL sandbox_dir)
-        file(GLOB_RECURSE sources CONFIGURE_DEPENDS "${folder}/*.cpp")
-        list(APPEND GAME_SOURCES ${sources})
-        file(GLOB resources RELATIVE "${CMAKE_SOURCE_DIR}" CONFIGURE_DEPENDS
-            "${folder}/Assets" "${folder}/Studio")
-        list(APPEND GAME_ASSET_PATHS ${resources})
-    endif()
-endforeach()
 
 # ============================================================
 # GLAD
@@ -141,24 +144,10 @@ add_library(
 )
 
 # ============================================================
-# Dear ImGui (ランチャーと Scene Viewer 用)
+# Renderer backends
 # ============================================================
 
-set(IMGUI_DIR "${CMAKE_SOURCE_DIR}/ToyKitGear/External/imgui")
-set(
-    IMGUI_SOURCES
-    "${IMGUI_DIR}/imgui.cpp"
-    "${IMGUI_DIR}/imgui_draw.cpp"
-    "${IMGUI_DIR}/imgui_tables.cpp"
-    "${IMGUI_DIR}/imgui_widgets.cpp"
-    "${IMGUI_DIR}/backends/imgui_impl_vulkan.cpp"
-    "${IMGUI_DIR}/backends/imgui_impl_sdl3.cpp"
-    "${IMGUI_DIR}/backends/imgui_impl_sdlrenderer3.cpp"
-    "${IMGUI_DIR}/misc/cpp/imgui_stdlib.cpp"
-)
-if(TOY_ENABLE_OPENGL)
-    list(APPEND IMGUI_SOURCES "${IMGUI_DIR}/backends/imgui_impl_opengl3.cpp")
-else()
+if(NOT TOY_ENABLE_OPENGL)
     list(FILTER TOYLIB_SOURCES EXCLUDE REGEX "/(Render/GL/|Asset/Geometry/GL/|Graphics/Effect/GLParticleBackend[.]cpp$)")
 endif()
 
@@ -177,13 +166,6 @@ set_property(SOURCE
     ToyLib/src/Render/VK/Pipeline/VKPipeline.cpp
     ToyLib/src/Render/VK/Pipeline/VKComputePipeline.cpp
     APPEND PROPERTY COMPILE_DEFINITIONS "$<$<CONFIG:Debug>:TOY_SHADER_REFLECTION=1>")
-add_library(ToyKitImGui STATIC ${IMGUI_SOURCES})
-target_include_directories(ToyKitImGui PUBLIC
-    "${IMGUI_DIR}" "${IMGUI_DIR}/backends" "${IMGUI_DIR}/misc/cpp")
-target_link_libraries(ToyKitImGui PRIVATE SDL3::SDL3 Vulkan::Vulkan)
-if(MSVC)
-    target_compile_options(ToyKitImGui PRIVATE /utf-8)
-endif()
 # External/lua には単体実行用の lua.c と luac.c を含めない。
 set(LUA_DIR "${CMAKE_SOURCE_DIR}/${TOYKIT_PATH}/External/lua")
 file(GLOB LUA_SOURCES CONFIGURE_DEPENDS "${LUA_DIR}/*.c")
@@ -199,19 +181,8 @@ if(TOY_CHARACTER_PROFILE)
         ToyKit/src/KitScript/LuaEngine.cpp
         APPEND PROPERTY COMPILE_DEFINITIONS TOY_CHARACTER_PROFILE)
 endif()
-target_include_directories(ToyKit PUBLIC "${CMAKE_SOURCE_DIR}/${TOYKIT_PATH}/include"
-    "${CMAKE_SOURCE_DIR}/ToyKitGear/include")
-target_link_libraries(ToyKit PUBLIC ToyLib PRIVATE ToyKitImGui ToyKitLua)
-
-# ランチャーは制作ツールを無効にした構成でも GameApp が所有する。
-add_executable(${GAME_TARGET}
-    "${GAME_MAIN}"
-    Studio/RegisterGame.cpp
-    Studio/Launcher/Launcher.cpp
-    Studio/Launcher/LauncherWindow.cpp
-    Studio/Launcher/SettingsFile.cpp
-    Studio/Launcher/SettingsPanel.cpp
-)
+target_include_directories(ToyKit PUBLIC "${CMAKE_SOURCE_DIR}/${TOYKIT_PATH}/include")
+target_link_libraries(ToyKit PUBLIC ToyLib PRIVATE ToyKitLua)
 
 function(use_toylib_pch target)
     target_precompile_headers(${target} PRIVATE "${CMAKE_SOURCE_DIR}/${TOYLIB_PATH}/include/ToyLib.h")
@@ -219,20 +190,32 @@ endfunction()
 use_toylib_pch(ToyLib)
 use_toylib_pch(ToyKit)
 
-# 開発中はソースのルートを作業ディレクトリにして起動し、設定やアセットを直接読み書きする
-set_target_properties(
-    ${GAME_TARGET}
-    PROPERTIES
-    VS_DEBUGGER_WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
-)
+# ランチャーは制作ツールを無効にした構成でも GameApp が所有する。
+if(TOY_BUILD_GAMEAPP)
+    add_executable(${GAME_TARGET}
+        "${GAME_MAIN}"
+        Studio/RegisterGame.cpp
+        Studio/Launcher/Launcher.cpp
+        Studio/Launcher/LauncherWindow.cpp
+        Studio/Launcher/SettingsFile.cpp
+        Studio/Launcher/SettingsPanel.cpp
+    )
 
-# macOS: ランチャーのタイトルバーの設定 (Objective-C++)
-if(APPLE)
-    enable_language(OBJCXX)
-    set(MAC_WINDOW_SOURCE "${CMAKE_SOURCE_DIR}/Studio/Launcher/MacWindow.mm")
-    target_sources(${GAME_TARGET} PRIVATE "${MAC_WINDOW_SOURCE}")
-    set_source_files_properties("${MAC_WINDOW_SOURCE}" PROPERTIES COMPILE_OPTIONS "-fobjc-arc" SKIP_PRECOMPILE_HEADERS ON)
-    target_link_libraries(${GAME_TARGET} PRIVATE "-framework AppKit")
+    # 開発中はソースのルートを作業ディレクトリにして起動し、設定やアセットを直接読み書きする
+    set_target_properties(
+        ${GAME_TARGET}
+        PROPERTIES
+        VS_DEBUGGER_WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
+    )
+
+    # macOS: ランチャーのタイトルバーの設定 (Objective-C++)
+    if(APPLE)
+        enable_language(OBJCXX)
+        set(MAC_WINDOW_SOURCE "${CMAKE_SOURCE_DIR}/Studio/Launcher/MacWindow.mm")
+        target_sources(${GAME_TARGET} PRIVATE "${MAC_WINDOW_SOURCE}")
+        set_source_files_properties("${MAC_WINDOW_SOURCE}" PROPERTIES COMPILE_OPTIONS "-fobjc-arc" SKIP_PRECOMPILE_HEADERS ON)
+        target_link_libraries(${GAME_TARGET} PRIVATE "-framework AppKit")
+    endif()
 endif()
 
 # ============================================================
@@ -245,15 +228,17 @@ target_include_directories(
     "${CMAKE_SOURCE_DIR}/${TOYLIB_PATH}/include"
     "${CMAKE_SOURCE_DIR}/${TOYLIB_PATH}/External"
 )
-target_include_directories(
-    ${GAME_TARGET}
-    PRIVATE
-    "${CMAKE_SOURCE_DIR}/Studio"
-    "${game_dir}"
-    "${sandbox_dir}"
-    "$<$<BOOL:${TOY_BUILD_STUDIO}>:${tool_dir}>"
-    "${GAME_GENERATED_DIR}"
-)
+if(TOY_BUILD_GAMEAPP)
+    target_include_directories(
+        ${GAME_TARGET}
+        PRIVATE
+        "${CMAKE_SOURCE_DIR}/Studio"
+        "${game_dir}"
+        "${sandbox_dir}"
+        "$<$<BOOL:${TOY_BUILD_STUDIO}>:${tool_dir}>"
+        "${GAME_GENERATED_DIR}"
+    )
+endif()
 
 # ============================================================
 # Linux SDL3 fallback
@@ -520,11 +505,9 @@ if(WIN32)
             /MP
         )
 
-        target_link_options(
-            ${GAME_TARGET}
-            PRIVATE
-            /SUBSYSTEM:CONSOLE
-        )
+        if(TOY_BUILD_GAMEAPP)
+            target_link_options(${GAME_TARGET} PRIVATE /SUBSYSTEM:CONSOLE)
+        endif()
 
     endif()
 
@@ -552,7 +535,7 @@ if(WIN32)
 
     foreach(dll ${DLL_FILES})
 
-        if(EXISTS "${dll}")
+        if(TOY_BUILD_GAMEAPP AND EXISTS "${dll}")
 
             add_custom_command(
                 TARGET ${GAME_TARGET}
@@ -677,18 +660,30 @@ elseif(APPLE)
         ${OPENAL_LIBRARY}
     )
 
-    set_target_properties(
-        ${GAME_TARGET}
-        PROPERTIES
-        BUILD_WITH_INSTALL_RPATH TRUE
-        INSTALL_RPATH "@executable_path/../lib;/opt/homebrew/lib;/usr/local/lib"
-    )
+    if(TOY_BUILD_GAMEAPP)
+        set_target_properties(${GAME_TARGET} PROPERTIES BUILD_WITH_INSTALL_RPATH TRUE
+            INSTALL_RPATH "@executable_path/../lib;/opt/homebrew/lib;/usr/local/lib")
+    endif()
 
 endif()
 
-add_subdirectory(ToyGen)
-include(cmake/ProjectTargets.cmake)
-target_link_libraries(${GAME_TARGET} PRIVATE ToyKitImGui)
+if(TOY_BUILD_GAMEAPP OR TOY_BUILD_GEAR_DEBUG)
+    include(cmake/GearTargets.cmake)
+endif()
+# ライブラリの検証だけならゲーム登録やシェーダーの生成は不要。
+if(NOT TOY_BUILD_GAMEAPP)
+    if(BUILD_TESTING)
+        enable_testing()
+        add_subdirectory(tests)
+    endif()
+    if(NOT (BUILD_TESTING AND TOY_BUILD_GEAR_DEBUG))
+        return()
+    endif()
+else()
+    add_subdirectory(ToyGen)
+    include(cmake/ProjectTargets.cmake)
+    target_link_libraries(${GAME_TARGET} PRIVATE ToyKitGearDebug ToyKitGearEditor ToyKit ToyGen)
+endif()
 
 # ============================================================
 # Vulkan shader compiler
@@ -768,38 +763,40 @@ message(
     "Vulkan shader compiler: ${GLSLC_EXECUTABLE}"
 )
 
-find_package(Python3 3.9 QUIET COMPONENTS Interpreter)
-if(Python3_Interpreter_FOUND)
-    add_executable(LuaActionScan EXCLUDE_FROM_ALL tests/Studio/LuaActionScan.cpp)
-    target_include_directories(LuaActionScan PRIVATE "${CMAKE_SOURCE_DIR}/tools/Shared")
-    target_link_libraries(LuaActionScan PRIVATE ToyKit)
-endif()
-
-include(cmake/CharacterAPI.cmake)
-set(character_api_games "")
-if(NOT CMAKE_CROSSCOMPILING)
-    collect_character_api_games("${launcher_entries}" "${game_dir}" "${generated_projects}" character_api_games)
-endif()
-set(character_projects ${character_api_games})
-# ゲーム固有のテストは Studio の作品選択に依存させない。
-if(BUILD_TESTING)
-    list(APPEND character_projects StarRelay)
-    if(NOT TOY_STAR_RELAY_ONLY)
-        list(APPEND character_projects OniTaiji)
+if(TOY_BUILD_GAMEAPP)
+    find_package(Python3 3.9 QUIET COMPONENTS Interpreter)
+    if(Python3_Interpreter_FOUND)
+        add_executable(LuaActionScan EXCLUDE_FROM_ALL tests/Studio/LuaActionScan.cpp)
+        target_include_directories(LuaActionScan PRIVATE "${CMAKE_SOURCE_DIR}/tools/Shared")
+        target_link_libraries(LuaActionScan PRIVATE ToyKit)
     endif()
-endif()
-list(REMOVE_DUPLICATES character_projects)
-foreach(game IN LISTS character_projects)
-    file(GLOB_RECURSE project_sources CONFIGURE_DEPENDS "${game_dir}/${game}/*.cpp")
-    configure_file(cmake/CharacterProject.cpp.in "${GAME_GENERATED_DIR}/${game}Characters.cpp" @ONLY)
-    add_library(${game}Project OBJECT EXCLUDE_FROM_ALL ${project_sources}
-        "${GAME_GENERATED_DIR}/${game}Characters.cpp")
-    target_include_directories(${game}Project PRIVATE "${game_dir}/${game}" "${game_dir}")
-    target_link_libraries(${game}Project PRIVATE ToyKit ToyGen)
-    use_toylib_pch(${game}Project)
-endforeach()
 
-if(BUILD_TESTING)
+    include(cmake/CharacterAPI.cmake)
+    set(character_api_games "")
+    if(NOT CMAKE_CROSSCOMPILING)
+        collect_character_api_games("${launcher_entries}" "${game_dir}" "${generated_projects}" character_api_games)
+    endif()
+    set(character_projects ${character_api_games})
+    # ゲーム固有のテストは Studio の作品選択に依存させない。
+    if(BUILD_TESTING)
+        list(APPEND character_projects StarRelay)
+        if(NOT TOY_STAR_RELAY_ONLY)
+            list(APPEND character_projects OniTaiji)
+        endif()
+    endif()
+    list(REMOVE_DUPLICATES character_projects)
+    foreach(game IN LISTS character_projects)
+        file(GLOB_RECURSE project_sources CONFIGURE_DEPENDS "${game_dir}/${game}/*.cpp")
+        configure_file(cmake/CharacterProject.cpp.in "${GAME_GENERATED_DIR}/${game}Characters.cpp" @ONLY)
+        add_library(${game}Project OBJECT EXCLUDE_FROM_ALL ${project_sources}
+            "${GAME_GENERATED_DIR}/${game}Characters.cpp")
+        target_include_directories(${game}Project PRIVATE "${game_dir}/${game}" "${game_dir}")
+        target_link_libraries(${game}Project PRIVATE ToyKit ToyGen)
+        use_toylib_pch(${game}Project)
+    endforeach()
+endif()
+
+if(BUILD_TESTING AND TOY_BUILD_GAMEAPP)
     enable_testing()
     if(NOT TOY_STAR_RELAY_ONLY)
         add_subdirectory(tests)
@@ -882,10 +879,9 @@ add_custom_target(
     ${VK_SHADER_SPV_FILES}
 )
 
-add_dependencies(
-    ${GAME_TARGET}
-    VulkanShaders
-)
+if(TOY_BUILD_GAMEAPP)
+    add_dependencies(${GAME_TARGET} VulkanShaders)
+endif()
 
 # ============================================================
 # Runtime resources
@@ -972,6 +968,16 @@ add_custom_target(
 # Publish the shader binaries only after glslc has finished, including parallel builds.
 add_dependencies(CopyRuntimeResources VulkanShaders)
 
+if(BUILD_TESTING AND TARGET ToyKitGearDebug)
+    add_executable(GearDebugSmoke EXCLUDE_FROM_ALL tests/Smoke/GearDebugSmoke.cpp)
+    target_include_directories(GearDebugSmoke PRIVATE tests/Common)
+    target_link_libraries(GearDebugSmoke PRIVATE ToyKitGearDebug)
+    add_dependencies(GearDebugSmoke VulkanShaders CopyRuntimeResources)
+endif()
+if(NOT TOY_BUILD_GAMEAPP)
+    return()
+endif()
+
 # ============================================================
 # PrepareRun
 #
@@ -1052,8 +1058,7 @@ if(BUILD_TESTING)
     if(TARGET StudioDocuments)
         target_sources(StarRelaySmoke PRIVATE tests/Smoke/DesignerRuntime.cpp)
         target_compile_definitions(StarRelaySmoke PRIVATE TOY_TEST_RELAY_DESIGNER=1)
-        target_link_libraries(StarRelaySmoke PRIVATE StudioDocuments)
-        target_include_directories(StarRelaySmoke PRIVATE $<TARGET_PROPERTY:ToyKitImGui,INTERFACE_INCLUDE_DIRECTORIES>)
+        target_link_libraries(StarRelaySmoke PRIVATE StudioDocuments ToyKitGearEditor)
     else()
         target_link_libraries(StarRelaySmoke PRIVATE ToyKit)
     endif()
@@ -1087,20 +1092,15 @@ if(BUILD_TESTING)
     target_link_libraries(UploadSmoke PRIVATE ToyLib)
     add_dependencies(UploadSmoke VulkanShaders CopyRuntimeResources)
 
-    add_executable(GearDebugSmoke EXCLUDE_FROM_ALL tests/Smoke/GearDebugSmoke.cpp)
-    target_include_directories(GearDebugSmoke PRIVATE tests/Common)
-    target_link_libraries(GearDebugSmoke PRIVATE ToyKit)
-    add_dependencies(GearDebugSmoke VulkanShaders CopyRuntimeResources)
-
     add_executable(OverlaySmoke EXCLUDE_FROM_ALL tests/Smoke/OverlaySmoke.cpp)
     target_include_directories(OverlaySmoke PRIVATE tests/Common)
-    target_link_libraries(OverlaySmoke PRIVATE ToyKit ToyKitImGui)
+    target_link_libraries(OverlaySmoke PRIVATE ToyKitGearDebug ToyKitGearEditor)
     add_dependencies(OverlaySmoke VulkanShaders CopyRuntimeResources)
 
     if(TARGET StudioDocuments)
         add_executable(GameplaySmoke EXCLUDE_FROM_ALL tests/Smoke/GameplaySmoke.cpp
             tests/Smoke/CharacterWorkflow.cpp)
-        target_link_libraries(GameplaySmoke PRIVATE StarRelayProject OniTaijiProject StudioDocuments ToyKitImGui)
+        target_link_libraries(GameplaySmoke PRIVATE StarRelayProject OniTaijiProject StudioDocuments ToyKitGearEditor)
         target_include_directories(GameplaySmoke PRIVATE tests/Common)
         add_dependencies(GameplaySmoke VulkanShaders CopyRuntimeResources)
     endif()

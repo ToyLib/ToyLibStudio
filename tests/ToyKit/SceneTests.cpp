@@ -1,4 +1,3 @@
-#include "../../ToyLib/src/Input/InputDevices.h"
 #include "TestSupport.h"
 #include "TestBody.h"
 #include "KitGameplay/Cooldown.h"
@@ -10,8 +9,6 @@
 #include <cmath>
 #include "Input/Shortcuts.h"
 #include "KitCore/GameApplication.h"
-#include "GearEditor/SceneViewer.h"
-#include "GearDebug/DebugMonitor.h"
 #include "KitScene/IScene.h"
 #include <optional>
 #include "KitObject/EffectActor.h"
@@ -176,102 +173,6 @@ void SceneFlowLifecycle()
     CHECK(direct.IsSceneReady());
     direct.Shutdown();
     CHECK(events.size() == 5);
-}
-
-void SceneSelection()
-{
-    struct Room : IScene
-    {
-        int* visits;
-        explicit Room(int* count) : visits(count) {}
-        void SpawnCharacters() override { ++*visits; }
-        using IScene::EmitSignal;
-        bool Go(const std::string& id) { return RequestChange(id); }
-    };
-    int visits = 0;
-    Room* room = nullptr;
-    toy::Application app;
-    GameFlow flow(&app);
-    CHECK(flow.RegisterScene("Room", [&] {
-        auto next = std::make_unique<Room>(&visits);
-        room = next.get();
-        return next;
-    }));
-    CHECK(flow.RegisterScene<IScene>("Lobby"));
-    CHECK(!flow.RegisterScene<IScene>("Room"));
-    CHECK(!flow.RegisterScene<IScene>(""));
-    CHECK(!flow.SetInitialScene("Unknown"));
-    FlowDefinition definition;
-    definition.initial = "Room";
-    definition.scenes["Room"].routes.push_back({"Exit", "Lobby"});
-    definition.scenes["Lobby"] = {};
-    CHECK(flow.StartFlow(definition) && visits == 1 && room->CanReload());
-    flow.Update(2);
-    auto press = [&](SDL_Scancode key) {
-        toy::detail::InputDevices devices;
-        toy::InputState input;
-        bool down[SDL_SCANCODE_COUNT]{};
-        down[key] = true;
-        devices.SampleKeyboard(input, down, {});
-        auto* gui = app.GetApplicationUI();
-        if (gui && gui->ProcessInput(input))
-        {
-            return true;
-        }
-        flow.ProcessInput(input);
-        return false;
-    };
-    press(SDL_SCANCODE_F9);
-    CHECK(app.GetUIStack()->IsEmpty());
-    app.SetDeveloperMode(true);
-    const auto studio = std::filesystem::temp_directory_path() / ("SceneTools_" + std::to_string(SDL_GetTicksNS()));
-    app.GetAssetManager()->Mount(toy::Mount::Studio, studio);
-    press(SDL_SCANCODE_F9);
-    press(SDL_SCANCODE_F10);
-    CHECK(app.GetUIStack()->IsEmpty() && !app.GetUIStack()->IsGamePaused());
-    CHECK(!std::filesystem::exists(studio));
-    std::filesystem::create_directory(studio);
-    flow.ProcessInput({});
-    press(SDL_SCANCODE_F9);
-    CHECK(app.GetUIStack()->IsEmpty());
-    toy::DebugMonitor::Attach(app);
-    auto* ui = app.GetApplicationUI();
-    press(SDL_SCANCODE_F9);
-    press(SDL_SCANCODE_F10);
-    CHECK(app.GetUIStack()->IsEmpty());
-    auto& viewer = toy::kit::SceneViewer::Attach(app, flow);
-    CHECK(ui && ui == app.GetApplicationUI());
-    CHECK(press(SDL_SCANCODE_F9));
-    CHECK(!app.GetUIStack()->IsEmpty() && app.GetUIStack()->IsGamePaused());
-    CHECK(press(SDL_SCANCODE_F10));
-    CHECK(!viewer.HasSession());
-    CHECK(press(SDL_SCANCODE_ESCAPE));
-    CHECK(app.GetUIStack()->IsEmpty() && !app.GetUIStack()->IsGamePaused());
-    press(SDL_SCANCODE_F9);
-    CHECK(!room->Go("Unknown") && !app.GetUIStack()->IsEmpty());
-    CHECK(!room->EmitSignal("Missing"));
-    CHECK(room->EmitSignal("Exit"));
-    CHECK(app.GetUIStack()->IsEmpty() && !app.GetUIStack()->IsGamePaused());
-    auto finish = [&] {
-        for (int i = 0; i < 5; ++i)
-        {
-            flow.Update(2);
-        }
-    };
-    finish();
-    CHECK(!flow.EmitSignal("Exit"));
-    CHECK(flow.RequestChange("Room"));
-    finish();
-    CHECK(visits == 2);
-    flow.RequestChange(room->CreateReload());
-    finish();
-    CHECK(visits == 3);
-    CHECK(press(SDL_SCANCODE_F9));
-    CHECK(!app.GetUIStack()->IsEmpty());
-    flow.Shutdown();
-    CHECK(!app.GetUIStack()->IsGamePaused() && !flow.RequestChange("Room"));
-    CHECK(!press(SDL_SCANCODE_F9) && !press(SDL_SCANCODE_F10));
-    std::filesystem::remove_all(studio);
 }
 
 void InteractionSelection()
@@ -651,7 +552,6 @@ void RunSceneTests()
     GameApplicationLifecycle();
     FlowFiles();
     SceneFlowLifecycle();
-    SceneSelection();
     InteractionSelection();
     ManagedPlayer();
     SceneActorLifetime();

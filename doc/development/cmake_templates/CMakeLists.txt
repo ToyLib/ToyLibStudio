@@ -81,8 +81,6 @@ file(
     GLOB_RECURSE TOYKIT_SOURCES
     CONFIGURE_DEPENDS
     "${CMAKE_SOURCE_DIR}/${TOYKIT_PATH}/src/*.cpp"
-    # 分離中は移動した実装も従来どおり ToyKit でビルドする。
-    "${CMAKE_SOURCE_DIR}/ToyKitGear/src/*.cpp"
 )
 
 # Game
@@ -90,32 +88,19 @@ file(
     GLOB_RECURSE GAME_SOURCES
     CONFIGURE_DEPENDS
     "${CMAKE_SOURCE_DIR}/${GAME_PATH}/*.cpp"
-    "${CMAKE_SOURCE_DIR}/Studio/Launcher/*.cpp"
 )
 
-# Dear ImGui (Studio の起動画面・開発ツールが使う)
-set(IMGUI_DIR "${CMAKE_SOURCE_DIR}/ToyKitGear/External/imgui")
-set(
-    IMGUI_SOURCES
-    "${IMGUI_DIR}/imgui.cpp"
-    "${IMGUI_DIR}/imgui_draw.cpp"
-    "${IMGUI_DIR}/imgui_tables.cpp"
-    "${IMGUI_DIR}/imgui_widgets.cpp"
-    "${IMGUI_DIR}/backends/imgui_impl_vulkan.cpp"
-    "${IMGUI_DIR}/backends/imgui_impl_sdl3.cpp"
-    "${IMGUI_DIR}/backends/imgui_impl_sdlrenderer3.cpp"
-    "${IMGUI_DIR}/misc/cpp/imgui_stdlib.cpp"
-)
-if(TOY_ENABLE_OPENGL)
-    list(APPEND IMGUI_SOURCES "${IMGUI_DIR}/backends/imgui_impl_opengl3.cpp")
-else()
+# ゲーム側のアプリ生成関数を使う。Studio のランチャーと Gear は含めない。
+set(LUA_DIR "${CMAKE_SOURCE_DIR}/${TOYKIT_PATH}/External/lua")
+file(GLOB LUA_SOURCES CONFIGURE_DEPENDS "${LUA_DIR}/*.c")
+if(NOT TOY_ENABLE_OPENGL)
     list(FILTER TOYLIB_SOURCES EXCLUDE REGEX "/(Render/GL/|Asset/Geometry/GL/|Graphics/Effect/GLParticleBackend[.]cpp$)")
 endif()
 
 
 set(
     SOURCES
-    ${IMGUI_SOURCES}
+    ${LUA_SOURCES}
     ${TOYLIB_SOURCES}
     ${TOYKIT_SOURCES}
     ${GAME_SOURCES}
@@ -157,15 +142,6 @@ set_target_properties(
     VS_DEBUGGER_WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
 )
 
-# macOS: 起動画面のタイトルバーの設定 (Objective-C++)
-if(APPLE)
-    enable_language(OBJCXX)
-    set(MAC_WINDOW_SOURCE "${CMAKE_SOURCE_DIR}/Studio/Launcher/MacWindow.mm")
-    target_sources(${PROJECT_NAME} PRIVATE "${MAC_WINDOW_SOURCE}")
-    set_source_files_properties("${MAC_WINDOW_SOURCE}" PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
-    target_link_libraries(${PROJECT_NAME} PRIVATE "-framework AppKit")
-endif()
-
 # ============================================================
 # Include directories
 # ============================================================
@@ -175,12 +151,8 @@ target_include_directories(
     PRIVATE
     "${CMAKE_SOURCE_DIR}/${TOYLIB_PATH}/include"
     "${CMAKE_SOURCE_DIR}/${TOYLIB_PATH}/External"
-    "${IMGUI_DIR}"
-    "${IMGUI_DIR}/backends"
-    "${IMGUI_DIR}/misc/cpp"
+    "${LUA_DIR}"
     "${CMAKE_SOURCE_DIR}/${TOYKIT_PATH}/include"
-    "${CMAKE_SOURCE_DIR}/ToyKitGear/include"
-    "${CMAKE_SOURCE_DIR}/Studio"
     "${CMAKE_SOURCE_DIR}/${GAME_PATH}"
 )
 

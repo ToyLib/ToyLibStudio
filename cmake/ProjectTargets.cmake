@@ -30,7 +30,6 @@ if(GAME_SOURCES)
 endif()
 
 if(NOT TOY_BUILD_STUDIO OR (TOY_STAR_RELAY_ONLY AND NOT TOY_RELAY_DESIGNER))
-    target_link_libraries(${GAME_TARGET} PRIVATE ToyGen ToyKit)
     return()
 endif()
 
@@ -52,7 +51,7 @@ use_toylib_pch(StudioDocuments)
 
 add_library(StudioTools OBJECT ${TOOL_SOURCES})
 target_include_directories(StudioTools PRIVATE "${CMAKE_SOURCE_DIR}/Studio")
-target_link_libraries(StudioTools PRIVATE StudioDocuments ToyKitImGui)
+target_link_libraries(StudioTools PRIVATE StudioDocuments ToyKitGearEditor)
 use_toylib_pch(StudioTools)
 
-target_link_libraries(${GAME_TARGET} PRIVATE StudioTools StudioDocuments ToyGen ToyKit)
+target_link_libraries(${GAME_TARGET} PRIVATE StudioTools StudioDocuments)
