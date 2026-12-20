@@ -229,5 +229,5 @@ FieldScene::~FieldScene() = default;
 ## 8. 新しいキャラクターを追加するとき
 
 1. Character Designer でモデル、当たり判定、地面への姿勢追従を設定します。
-2. 役割を選び、Parameters で行動を設定します。標準の行動で足りない場合は [Action の組み合わせ](../examples/onitaiji-npc.md)を検討します。
+2. 役割を選び、Behavior Designer で行動を設定します。標準の行動で足りない場合は [Action の組み合わせ](../examples/onitaiji-npc.md)を検討します。
 3. Test Character で動きを確認し、Layout に配置します。プレイヤーは `SpawnCharacters()` で生成します。

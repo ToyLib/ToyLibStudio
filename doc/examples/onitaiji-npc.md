@@ -59,7 +59,7 @@ Ninja は HP が 0 になると攻撃判定を閉じて死亡モーションに�
 
 ## 2. 既存の行動で新しい敵を作る
 
-1. Character Designer で [Bunny.json](../../Game/OniTaiji/Studio/Characters/Bunny.json) を選び、名前を「斥候」にする。Parameters で逃走速度などの数値を調整する。
+1. Character Designer で [Bunny.json](../../Game/OniTaiji/Studio/Characters/Bunny.json) を選び、名前を「斥候」にする。Behavior Designer の Roam → State parameters で逃走速度などの数値を調整する。
 2. **Save As** で ID に `Scout` を指定し、`Game/OniTaiji/Studio/Characters/Scout.json` に複製する。
 3. Role が Enemy であることを確認し、ゲームの **F10 → Layout → Refresh Assets** で候補を更新する。
 4. **+ Spawn** から Scout を選び、座標を調整して **Save JSON + restart** で保存する。
@@ -161,7 +161,7 @@ flowchart LR
 | 戦闘中に30m以上離れる | `Return` を経由して元の場所へ戻る。次に発見したときは再び逃走型として判断する |
 
 逃走速度や停止距離は [BehaviorData.h](../../ToyKit/include/KitCharacter/BehaviorData.h)、
-警戒確率や帰還の距離は `AddRoamingPattern`、反撃開始時の戦闘の数値は Character Designer の Parameters タブで調整する。
+警戒確率や帰還の距離は `AddRoamingPattern`、反撃開始時の戦闘の数値は Behavior Designer の Battle → State parametersで調整する。
 
 ### 非戦闘 NPC の Noriko
 

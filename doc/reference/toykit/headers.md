@@ -38,7 +38,7 @@
 | [`KitCharacter/AttackAction.h`](../../../ToyKit/include/KitCharacter/AttackAction.h) | `AbilityResource`, `AttackSpec`, `AttackAction`, `MagicAction` | 個別 |
 | [`KitCharacter/Behavior/CombatBehavior.h`](../../../ToyKit/include/KitCharacter/Behavior/CombatBehavior.h) | `CombatState`, `AfterAttack`, `CombatBehavior` | 直接 |
 | [`KitCharacter/Behavior/CombatBehaviorDesc.h`](../../../ToyKit/include/KitCharacter/Behavior/CombatBehaviorDesc.h) | `CombatTrigger`, `CombatStyle`, `CombatPersonality`, `TargetingDesc`, `CombatBehaviorDesc` | 個別 |
-| [`KitCharacter/BehaviorData.h`](../../../ToyKit/include/KitCharacter/BehaviorData.h) | `CompanionDesc`, `BehaviorArgs`, `StateDefinition`, `BehaviorData`, `BehaviorParameter` | 個別 |
+| [`KitCharacter/BehaviorData.h`](../../../ToyKit/include/KitCharacter/BehaviorData.h) | `CompanionDesc`, `BehaviorArgs`, `StateDefinition`, `AgentSettings`, `StateTuning`, `BehaviorParameter` | 個別 |
 | [`KitCharacter/Character.h`](../../../ToyKit/include/KitCharacter/Character.h) | `Character` | 直接 |
 | [`KitCharacter/CharacterCatalog.h`](../../../ToyKit/include/KitCharacter/CharacterCatalog.h) | `CharacterEntry`, `CharacterCatalog` | 直接 |
 | [`KitCharacter/CharacterCombat.h`](../../../ToyKit/include/KitCharacter/CharacterCombat.h) | `AttackTiming`, `CharacterCombat` | 個別 |

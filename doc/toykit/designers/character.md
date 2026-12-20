@@ -6,7 +6,7 @@
 
 開いた後は、パネル上部の **Game** でゲームを切り替える。ゲーム直下の `Assets/` と `Studio/` を別々にマウントする。モデルや画像には `Studio/Models/oni.glb` のようなパスを、フォントには `Assets/` からの相対パスを使う。`Game/` は作業ディレクトリから探すので、開発中はリポジトリのルートから起動する。
 
-## v12 の Character Designer と Behavior Designer
+## v13 の Character Designer と Behavior Designer
 
 **Behavior Designer** を押すと、選択中のキャラクター専用の別ウィンドウが開く。
 **Show Behavior Designer** で前面に戻せる。3D 表示は元の画面を使い、
@@ -28,9 +28,9 @@
 
 
 
-[StarRelay のビルドと起動](../../../Game/StarRelay/README.md)はこの形式を使う。キャラクターと行動定義は別々に保存する。以下の例は Master を選んで始める。Character JSON は v12 のみ読み込める。
+[StarRelay のビルドと起動](../../../Game/StarRelay/README.md)はこの形式を使う。キャラクターと行動定義は別々に保存する。以下の例は Master を選んで始める。Character JSON は v13 のみ読み込める。
 
-1. **Character Designer → Parameters** で `State Graph` を選ぶ。**Actions** には保存済みグラフから自動装備する動作と使用元の State が並ぶ。**Try** はその動作だけを実行する。動作の不足はキャラクター、定義、状態、動作 ID とともに表示する。星やラウンドが必要な磁石の Try は無効。プレビューで Behavior から要求すると Rejected になり、実際の効果は Run で確認する。
+1. **Character Designer → Attributes** で `State Graph` を選ぶ。**Actions** には保存済みグラフから自動装備する動作と使用元の State が並ぶ。**Try** はその動作だけを実行する。複数のステートで使用する場合、一覧の先頭のステートの設定を使う。動作の不足はキャラクター、定義、状態、動作 ID とともに表示する。星やラウンドが必要な磁石の Try は無効。プレビューで Behavior から要求すると Rejected になり、実際の効果は Run で確認する。
 2. **Behavior Designer** でキャラクターの State を編集する。**Save As** で新規キャラクターを作ると、専用グラフとゲーム側の Lua も複製する。Kit のプリセットと C++ 実装は参照を維持する。別名のグラフを作りたい場合は **More → Duplicate graph... → Duplicate & save** で自動採番し、割り当てとキャラクター設定も保存する。
 3. **States** で編集する状態を選ぶ。右クリックで **Set initial**（初期状態は * 印）、**Rename**、**Delete** を選べる。初期状態と遷移で参照中の状態は削除できない。改名すると初期状態と遷移先も更新される。Greeting の `watchScale` は注視時間に掛ける倍率。**Transitions** では条件と遷移操作を編集する。Change は切替、Push は割り込み、Pop は復帰、Reset は復帰先の破棄を伴う切替。Reset が優先され、同じ優先度では上の行から判定する。
 4. **Play** は親で選択中のキャラクターを下書きで動かす。**Save** は選択したグラフと使用中のスクリプトをまとめて保存する。画面を往復しても未保存の設定は残る。**Test Character** は保存済みの行動定義を使う。
@@ -48,7 +48,7 @@
 
 StarRelay の Master は Receptionist では Idle と FaceTarget を使う。
 ReceptionistPatrol に替えると Patrol から WalkToOffset が加わる。
-v12 の古い Character JSON に残った `actions` は読み飛ばし、再保存時に取り除く。
+
 Behavior の依存だけが変わった場合、キャラクターの再保存は不要。
 
 ### C++ だけで組み立てる
@@ -126,7 +126,7 @@ States で対象を選び、右ペインの **C++** または **Lua** から実�
 
 ### Master で巡回を試す（Phase 13.6）
 
-1. StarRelay の Master を選び、Parameters の **State Graph** を ReceptionistPatrol に変更する。既定の Receptionist に戻すには試行後に選び直す。キャラクターを保存しなければ本編の割り当ては変わらない。
+1. StarRelay の Master を選び、Attributes の **State Graph** を ReceptionistPatrol に変更する。既定の Receptionist に戻すには試行後に選び直す。キャラクターを保存しなければ本編の割り当ては変わらない。
 2. **Behavior Designer → States** で Patrol を選ぶ。Patrol の distance は X 方向の移動距離、speed は毎秒の速さ、delay は滞在秒数。Graph で全体図も表示できる。
 3. **Play** で標的を遠くに置く。Waiting で 3 秒待ち、Patrol で 4 秒間往復する。標的が水平距離 3.5 以内に入れば Greeting に切り替わり、4 を超えると Waiting に戻る。Live State Graph で現在地と直前の経路を確認する。
 4. **Auto Agent** を外すと自動判定だけが止まる。Manual Transition の **Queue transition** で一度だけ要求し、Pause と Step で追跡する。Push と Pop の復帰先は Stack に表示される。**Pin state** は現在と違う状態を選ぶと次の更新で Reset し、復帰先を破棄する。Off に戻すまで自動・手動遷移を止める。入力と Tick は続く。
@@ -144,7 +144,7 @@ Lua ペインで `ctx:request("` と入力すると候補が表示される。�
 
 ### Action Lab と継続 Action の確認（Phase 13.7）
 
-StarRelay の Master または Toby を開き、**Parameters → Actions → Action Lab** を選ぶ。試行用のキャラクターにだけタイマーを登録する。保存済みの Action、State Graph、ゲームの MP や演出には影響しない。
+StarRelay の Master または Toby を開き、**Attributes → Actions → Action Lab** を選ぶ。試行用のキャラクターにだけタイマーを登録する。保存済みの Action、State Graph、ゲームの MP や演出には影響しない。
 
 1. **Pause** して Cast と Stride を押す。次の **Step** で UpperBody と Movement が同時に動き出す。Ongoing Actions に所有状態、チャネル、優先度、経過時間を表示する。進捗バーは登録された目安の秒数がある場合だけ表示する。
 2. Slash を押して Step。優先度の高い Slash が Cast を中断する。Stride の経過時間は維持される。Action history に Cast の Cancelled と理由 Preempted が残る。
@@ -167,13 +167,9 @@ StarRelay の Master または Toby を開き、**Parameters → Actions → Act
 
 **+ Marker** は現在のカメラ注視高さに地点を追加する。**Duplicate** は同じ位置に別 ID で複製し、**Delete** は選択中の地点を削除する。座標は Actor の足元を基準とし、ボーンには追従しない。名前の変更や削除はシナリオの `lookAt.marker` に自動反映されない。参照先を確認し、通常の **Save** で保存する。
 
-## キャラクター定義を C++ で使う
+## キャラクター定義をゲームで使う
 
-1. **C++** タブで編集中の定義を確認する。タブが隠れているときはタブ列の右端の矢印で移動する。保存前の変更も反映される。
-2. **Copy to clipboard** で `CharacterData c` の宣言と設定をコピーする。通常は ToyKit の既定値を省略する。既定値も明記したい場合は **Include defaults** をオンにする。
-3. `KitCharacter/CharacterFactory.h` をインクルードした生成関数の中で、`LoadCharacter` から `const auto& c = *loaded;` までを置き換える。後続の `CreateEnemy(c, ...)`、`CreateNPC(c, ...)` はそのまま使う。
-
-出力対象はキャラクター JSON に保存する設定。モデル・画像などは引き続き Studio から読み込む。コードに貼り付けた後の変更は自動同期されないため、再度コピーしてビルドする。手動設定例は [Cactoro と Bunny](../../../doc/examples/character-factories/FieldEnemies.cpp)、[Noriko](../../../doc/examples/character-factories/FieldNPCs.cpp)、[Dino と Orc](../../../doc/examples/character-factories/SnowEnemies.cpp)、[Toby](../../../Game/OniTaiji/Actors/OnitaijiPlayer.cpp) を参照。
+**Save** で Character JSON を保存する。C++ からは [CharacterFile.h](../../../ToyKit/include/KitCharacter/CharacterFile.h) の LoadCharacter で同じ定義を読み込める。行動や対象選択は Behavior Designer の **Save** で StateGraph に保存する。JSON と C++ の出力タブは廃止した。
 
 ## 新しいモデルから作成する
 
@@ -189,7 +185,7 @@ StarRelay の Master または Toby を開き、**Parameters → Actions → Act
 
 `Application_Settings.json` の `developerMode.enabled` と `developerMode.editorWindow` が両方とも `true` なら、操作パネルは Scene Editor と同じ別ウィンドウに開く。閉じたときはプレビューの **Controls** ボタンで再表示できる。どちらかが無効な場合やウィンドウを作成できない場合は、プレビューの右側に表示する。
 
-- **Animation** でクリップの再生と速度を調整する。**Parameters** で標準の行動が使う数値を編集する。
+- **Animation** でクリップの再生と速度を調整する。**Attributes** で能力値を、**Behavior Designer** で行動を編集する。
 - プレビューをドラッグすると回転し、ホイールでズームする。**Camera** で高さの調整と視点のリセットができる。
 - **Grid** は1単位ごとの地面の目盛り、**Axes** は原点からの正方向を赤（X）、緑（Y）、青（Z）で示す。**Top view** では索敵範囲全体を真上から確認できる。
 
@@ -226,35 +222,37 @@ StarRelay の Master または Toby を開き、**Parameters → Actions → Act
 - **Once** は攻撃・被弾・死亡を1回再生し、プレビューでは最終姿勢を保持する。**Loop** はそれ以外の動きを繰り返す。プレビューの再生速度は保存されない。
 - **Reset assignments** でモーションだけを読み込み時またはモデル選択時の値に戻せる。**Save** で保存する。
 
-## Parameters で数値を調整する
+## Attributes で数値を調整する
 
-**Character → Role** で役割を選び、隣の **Parameters** タブを開く。上部に現在の Role と役割ごとの設定が表示される。状態ごとの行動と遷移は **Behavior Designer** で編集する。
+**Character → Role** で役割を選び、隣の **Attributes** タブを開く。Role に応じて能力値や操作設定が表示される。状態ごとの行動と遷移は **Behavior Designer** で編集する。
 
 - **Companion** の追従と帰還の距離は Behavior Designer の **State parameters** で設定する。**Combat stats** が必須で、選択時にオンになる。
 - **Player** の壁判定は **Orbit wall collision**（自由移動、既定オン）と **Follow wall collision**（ロックオン、既定オフ）で個別に設定する。
 - **Player** は **Lock on** で対象選択を有効にする。**Break distance** は解除距離、**Lost grace (s)** は見失ってから解除するまでの秒数。オフにすると距離と猶予の欄は隠れる。移動とカメラ操作は引き続き使える。
 
-### 戦闘設定
+### 戦闘設定と対象選択
 
-**Character → Combat stats** がオンのとき、次の見出しをクリックして開閉できる。標準の NPC は戦闘に入らないため、戦闘関連の設定は初期状態で閉じている。
+| 場所 | 編集する項目 | 保存先 |
+|---|---|---|
+| Character Designer → Attributes | Combat stats が有効なキャラクターの HP・Damage・Knockback、敵と味方の Despawn on death | Character |
+| Behavior Designer → Inspector → Agent | Enemy と Companion の対象選択、被弾後の切替間隔、新規に対象を選ぶ距離の上限。視野は Character の Sensor で確認する | StateGraph の agent |
+| Inspector → State parameters → Battle | 追跡速度、攻撃開始距離、踏み込み、攻撃間隔、戦闘終了距離、後退や横移動の時間と確率 | 選択中の State |
+| Inspector → State parameters → Flee | 逃走速度、対象を見失う距離、停止・再開距離、逃走と観察の時間 | 選択中の State |
+| Inspector → State parameters → FollowLeader | 追従速度と追従開始・停止・合流・離脱距離 | 選択中の State |
 
-- **Combat stats** で HP、Damage、Knockback を設定する。
-- **Targeting** は Enemy と Companion の対象選択と切り替え間隔を設定する。
-- 敵と味方の **Despawn on death** は、死亡モーション後に退場するかを指定する。初期値はオン。オフでは倒れた姿のまま残り、衝突判定と行動を停止する。明示的に退場するまで同じ生成枠での再出現はない。
-- **Combat stats** の **Damage** の下で **Knockback** をオンにすると、このキャラクターの攻撃が命中したときに相手を押し出す。**Knockback distance** で距離、**Knockback duration (s)** で移動時間を指定する。壁に当たると途中で止まる。オフにしても距離と時間は保存される。
-- **Combat** で追跡速度、攻撃開始距離、クールダウン、戦闘終了距離、離脱や横移動の速度・時間・確率を調整する。確率と低HPの境界は0〜1で、0.25は25%を表す。**Attack range** は攻撃開始距離の上限。味方と敵は自分の攻撃判定が相手の本体に届くまで追跡する。**Approach on attack** をオンにすると、**Max approach** の範囲で足りない距離だけ攻撃中に踏み込み、攻撃後に戻る。
+例えば Ninja の接敵前の移動は Follow の追従速度、戦闘中の移動は Battle の Chase speed で変える。Agent で対象を選ぶ距離を短くしても、戦闘終了距離は変わらない。戦闘開始と終了が繰り返される場合は、戦闘終了距離を検知距離以上にする。
+
+**Battle** と **Flee** には Behavior 固有の項目も並ぶ。Bunny の Roam では Flee に加えて徘徊半径 radius を調整できる。Lua では `ctx:param("moveSpeed")`、C++ では `ctx.Param("moveSpeed")` で現在のステートの値を読む。HP 比率などの観測値は引き続き `ctx:trait("healthRatio")` で取得する。
+
 ### Combat Style
 
-**Combat stats** を有効にした Enemy、Companion、NPC は、**Parameters → Combat → Combat Style** で戦闘中の行動を選べる。戦闘を始める条件は変更しない。OniTaiji の Ninja はゲーム内でこの設定を使う。通常の NPC プレビューは戦闘を行わない。
+**Battle → Combat Style** で次の数値をまとめて設定できる。保存するのは適用した数値で、個別の調整もできる。攻撃範囲、追跡・後退・横移動の速度、横移動時間、踏み込み設定は維持する。
 
 | スタイル | 攻撃までの待ち時間 | 後退率（通常 / 低 HP） | 低 HP の境界 | 後退 / 観察時間 | 観察後の横移動率 |
 |---|---|---|---|---|---|
 | Aggressive（攻撃重視） | 0.5 秒 | 15% / 45% | 20% | 0.6 / 0.3 秒 | 25% |
 | Balanced（バランス） | 1.0 秒 | 55% / 90% | 40% | 1.5 / 1.0 秒 | 60% |
 | Defensive（生存重視） | 1.8 秒 | 85% / 100% | 60% | 2.0 / 1.8 秒 | 80% |
-| Custom（個別設定） | 現在値 | 現在値 | 現在値 | 現在値 | 現在値 |
-
-表の値をスライダーで変更すると Custom に切り替わる。攻撃範囲、追跡・後退・横移動の速度、横移動時間はスタイルを変更しても維持する。JSON の `combat.style` がない既存データは Custom として読み込む。プリセット指定時は表の項目にプリセット値を優先するので、JSON でこれらの数値を直接編集するときは `"style": "Custom"` にする。
 
 ## 保存とゲームへの反映
 
@@ -264,4 +262,4 @@ OniTaiji の通常フィールドと雪原では、保存後に **F10 → Layout
 
 ## 既存の設定を引き継ぐ
 
-同じモデルの設定を引き継ぐには一覧から元のキャラクターを開き、**Save As** で複製する。新規作成は ToyKit の標準値から始まる。ゲームと Designer が読み込むのは、現行の保存項目を含む JSON v12 のみ。旧形式の自動変換は行わない。
+同じモデルの設定を引き継ぐには一覧から元のキャラクターを開き、**Save As** で複製する。新規作成は ToyKit の標準値から始まる。ゲームと Designer が読み込むのは、現行の保存項目を含む JSON v13 のみ。旧形式の自動変換は行わない。

@@ -79,7 +79,7 @@
 
 ランチャーの **ToyLib Studio → Character Designer** で **Meadow** を選びます。候補にない場合は `Studio/` を作成して **Refresh** を押します。**New** でモデルを開き、**Animation** でクリップを割り当て、**Test Character** で動作を確認して **Save** します。同じモデルを使う場合は **Save As** で複製できます。
 
-**Character → Role** を選び、Guide と Scout の行動は隣の **Parameters → Standard Behavior** で設定します。
+**Character → Role** を選び、Guide と Scout の行動は**Behavior Designer → Inspector** で設定します。
 
 | ID | Role | 最初に試す設定 | 使われる場所 |
 |---|---|---|---|
