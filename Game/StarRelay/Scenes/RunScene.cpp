@@ -109,8 +109,35 @@ SceneDesc MakeRunLayout()
     return layout;
 }
 
+character::CharacterData MakeToby()
+{
+    character::CharacterData toby;
+    toby.id = "Toby";
+    toby.name = "桃太郎";
+    toby.role = character::CharacterRole::Player;
+    toby.hasCombat = false;
+    toby.model = "ToyKit/Models/Hero/hero_f.gltf";
+    toby.markers = {{"Camera", {0, 2.3f, 0}}};
+    toby.body.scale = {.5f, 1.f, .4f};
+    toby.sight = 40;
+    toby.nearDistance = 20;
+    toby.appearance.font = "ToyKit/Font/rounded-mplus-1c-bold.ttf";
+    toby.appearance.nameHeight = 3.5f;
+    toby.appearance.showHpOnNameBoard = false;
+    toby.appearance.toon = true;
+    toby.appearance.contour = 1.01f;
+    toby.footstepSound = "ToyKit/SE/Walk.wav";
+    toby.player.lockOn = false;
+    toby.player.motions = {.idle = 17, .run = 11, .jump = 4, .lockOnMove = 19,
+                           .attack = 13, .hitReact = 2, .death = 0};
+    toby.motions.idle = toby.player.motions.idle;
+    toby.motions.flee = toby.player.motions.run;
+    return toby;
+}
+
 void RunScene::DefineWorld()
 {
+    RegisterPlayer(MakeToby());
     SetLayout(MakeRunLayout());
 }
 
@@ -170,8 +197,7 @@ void RunScene::MoveSpikes()
 
 void RunScene::SpawnCharacters()
 {
-    // Layout の Player を使い、キャラクター指定がない場合は Toby を選びます。
-    hero = SpawnLayoutPlayer("Toby");
+    hero = SpawnLayoutPlayer();
     if (hero)
     {
         hero->SetFootstepLoop(true);

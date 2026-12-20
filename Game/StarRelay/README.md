@@ -19,7 +19,7 @@ cd build/relay-clean
 
 リポジトリ直下で `./build/relay-clean/GameApp --game CharacterDesigner` を実行して StarRelay を選ぶ。**Master → Behavior Designer → States → Greeting** から、引数と Lua を編集できる。[操作ガイド](../../doc/toykit/designers/character.md)も参照。ビルド先で起動した場合はコピーの編集になり、再ビルドで上書きされるので注意。
 
-- [Toby](Studio/Characters/Toby.json) の状態は [Delivery.cpp](Scenes/Delivery.cpp) の `CourierStateMachine` で定義し、`AssignTo("Toby")` で割り当てる。Field の入力から移動、ジャンプ、磁石を要求する。
+- Toby の身体・モーション・入力設定は [RunScene.cpp](Scenes/RunScene.cpp) の `MakeToby()` で作り、`DefineWorld()` で `RegisterPlayer` に渡す。状態は [Delivery.cpp](Scenes/Delivery.cpp) の `CourierStateMachine` で定義し、`AssignTo("Toby")` で割り当てる。Field の入力から移動、ジャンプ、磁石を要求する。
 - [Master](Studio/Characters/Master.json) には [Delivery.cpp](Scenes/Delivery.cpp) の `Receptionist` を割り当てる。Waiting と Greeting の遷移は `ReceptionistStateMachine` で定義する。
 - 各状態の Behavior が必要な Action を宣言し、キャラクター生成時に自動装備する。未登録の Action は生成時にエラーになる。配置には従来と同じキャラクター ID を使う。
 
@@ -63,7 +63,7 @@ Run で Toby を師匠に近づけ、向きと距離を変えて確認する。
 2. Greeting に入ると [Welcome.lua](Studio/Scripts/Behaviors/Welcome.lua) の `onEnter` が注視時間を設定し、`onTick` が `ToyKit.FaceTarget` を要求する。既定は 1.5 秒。watchScale を 0 にすると追わない。
 3. 距離が 4 を超えるか、対象が消えると Waiting に戻る。もう一度近づくと出迎えが始まる。
 
-[GameApp.cpp](GameApp.cpp) のコンストラクタで `Register<Delivery>()` を呼ぶ。[Delivery.cpp](Scenes/Delivery.cpp) で登録するのは磁石の Action、配達と出迎えの Behavior、距離を判定する遷移条件。磁石の効果は RunScene が `StarRelay.Pulse` サービスとして提供する。States → Implementation で [Courier.lua](Studio/Scripts/Behaviors/Courier.lua) と Welcome.lua をそれぞれ C++ 実装に切り替えて比較できる。既定は Toby が C++、Master が Lua。星の所持数と受け渡し成立は RunScene が判定する。スクリプトを編集したら実行先へ反映してシーンを再起動する。
+[GameApp.cpp](GameApp.cpp) のコンストラクタで `Register<Delivery>()` を呼ぶ。[Delivery.cpp](Scenes/Delivery.cpp) で登録するのは磁石の Action、配達と出迎えの Behavior、距離を判定する遷移条件。磁石の効果は RunScene が `StarRelay.Pulse` サービスとして提供する。[StarRelaySmoke](../../tests/Smoke/StarRelaySmoke.cpp) では一時プロジェクトで Toby を [Courier.lua](Studio/Scripts/Behaviors/Courier.lua) に、Master の Greeting を C++ に切り替えて動作を比較する。既定は Toby が C++、Master が Lua。星の所持数と受け渡し成立は RunScene が判定する。スクリプトを編集したら実行先へ反映してシーンを再起動する。
 
 ## シーンの検査
 

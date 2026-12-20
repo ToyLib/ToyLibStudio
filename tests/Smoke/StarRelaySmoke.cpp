@@ -34,6 +34,7 @@ struct RelayProbe
         CHECK(scene.GetAudio().Settings().mode == toy::kit::BGMMode::Stop);
         CHECK(scene.stars.size() == 8 && scene.spikes.size() == 3);
         CHECK(!scene.LayoutBlocked() && scene.NPCs().contains("Master"));
+        CHECK(scene.Players().at("Toby").path.empty() && !scene.PlayerIssue("Toby"));
         CHECK(scene.HasCodeHud() && !scene.Hud().Empty());
         scene.ReloadHud();
         CHECK(scene.Hud().Panel("Header") && scene.Hud().Panel("Footer") && scene.Hud().Gauge("Pulse"));

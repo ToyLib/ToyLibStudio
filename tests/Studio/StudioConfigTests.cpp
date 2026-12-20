@@ -681,6 +681,23 @@ void StudioAssetPaths()
     SaveCharacter(paths.Directory(StudioPaths::Characters), peaceful, false);
     town.RefreshCharacters();
     CHECK(town.Players().contains("Peaceful") && !town.PlayerIssue("Peaceful"));
+    struct CodePlayerTown : Town {
+        void DefineWorld() override
+        {
+            CharacterData data;
+            data.id = "Player";
+            data.name = "Local";
+            data.role = CharacterRole::Player;
+            data.hasCombat = false;
+            RegisterPlayer(std::move(data));
+        }
+    } local;
+    local.Init({&app});
+    CHECK(local.Players().at("Player").name == "Local");
+    local.RefreshCharacters();
+    CHECK(local.Players().at("Player").path.empty() && !local.Players().at("Player").hasCombat);
+    CHECK(local.Players().contains("Peaceful") && !local.PlayerIssue("Player"));
+    local.Unload();
     struct Battle : Town {
         void SpawnCharacters() override
         {

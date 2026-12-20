@@ -239,7 +239,7 @@ Lua ペインで `ctx:request("` と入力すると候補が表示される。�
 
 ### Action Lab と継続 Action の確認（Phase 13.7）
 
-StarRelay の Master または Toby を開き、**Attributes → Actions → Action Lab** を選ぶ。試行用のキャラクターにだけタイマーを登録する。保存済みの Action、State Graph、ゲームの MP や演出には影響しない。
+StarRelay の Master を開き、**Attributes → Actions → Action Lab** を選ぶ。試行用のキャラクターにだけタイマーを登録する。保存済みの Action、State Graph、ゲームの MP や演出には影響しない。
 
 1. **Pause** して Cast と Stride を押す。次の **Step** で UpperBody と Movement が同時に動き出す。Ongoing Actions に所有状態、チャネル、優先度、経過時間を表示する。進捗バーは登録された目安の秒数がある場合だけ表示する。
 2. Slash を押して Step。優先度の高い Slash が Cast を中断する。Stride の経過時間は維持される。Action history に Cast の Cancelled と理由 Preempted が残る。

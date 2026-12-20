@@ -234,6 +234,9 @@ protected:
     void BindPreview(const Vector3& position, Actor* actor);
     void BindPreview(const Vector3& position, Prefab* prefab);
 
+    // DefineWorld で登録する。再走査時も同じ ID の JSON より優先する。
+    void RegisterPlayer(character::CharacterData data) { mCharacters.RegisterPlayer(std::move(data)); }
+
     // SpawnCharacters で呼ぶ。player.type が空なら fallback、player 自体がなければ
     // 座標・向き・スケールにも desc.fallbackPlacement を使う。
     // 既に Player がいる場合や、指定した定義が見つからない・戦闘要件を満たさない場合は nullptr。

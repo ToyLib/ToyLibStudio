@@ -35,7 +35,7 @@ Character* IScene::SpawnLayoutPlayer(const std::string& fallback, const PlayerSp
         toy::LogError("Scene %s [%s]: %s", GetSceneID(), id.c_str(), issue);
         return nullptr;
     }
-    auto data = character::LoadForRole(*mApp, Players().at(id).path, character::CharacterRole::Player);
+    auto data = mCharacters.LoadPlayer(id);
     if (!data)
     {
         return nullptr;

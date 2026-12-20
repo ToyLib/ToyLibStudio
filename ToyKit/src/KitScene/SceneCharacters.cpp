@@ -8,6 +8,7 @@
 #include "KitCharacter/CharacterCatalog.h"
 #include "PlaceRegistered.h"
 #include "Asset/AssetManager.h"
+#include "Asset/Animation/AnimationClip.h"
 
 namespace toy::kit::detail {
 
@@ -44,10 +45,41 @@ void SceneCharacters::Clear()
     }
     mNPCSpawned.clear();
     mPlayers.clear();
+    mPlayerDefinitions.clear();
     mActive.reset();
     mDefinitions->Clear();
     mPlayer = {};
     mOwnedPlayer.reset();
+}
+
+void SceneCharacters::RegisterPlayer(character::CharacterData data)
+{
+    if (!character::ValidId(data.id) || data.role != character::CharacterRole::Player)
+    {
+        throw std::invalid_argument("Invalid Player definition: " + data.id);
+    }
+    const auto id = data.id;
+    mPlayerDefinitions.insert_or_assign(id, std::move(data));
+}
+
+std::optional<character::CharacterData> SceneCharacters::LoadPlayer(const std::string& id) const
+{
+    auto& app = *mScene.GetApp();
+    const auto it = mPlayerDefinitions.find(id);
+    if (it == mPlayerDefinitions.end())
+    {
+        return character::LoadForRole(app, mPlayers.at(id).path, character::CharacterRole::Player);
+    }
+    const auto& data = it->second;
+    auto* assets = app.GetAssetManager();
+    const auto [mount, path] = assets->SplitPath(data.model);
+    const auto mesh = assets->GetMesh(mount, path);
+    if (!mesh || !character::ValidMotions(data, mesh->GetAnimationClips().size()))
+    {
+        toy::LogError("%s: Invalid player model or animation", id.c_str());
+        return std::nullopt;
+    }
+    return data;
 }
 
 void SceneCharacters::PlaceCharacter(Prefab& body, const ScenePlacement& item)
@@ -256,9 +288,17 @@ void SceneCharacters::Refresh()
         RemoveAutomatic(id);
     }
     mPlayers.clear();
+    for (const auto& [id, data] : mPlayerDefinitions)
+    {
+        mPlayers.emplace(id, character::CharacterEntry{data.name, data.role, {}, data.hasCombat});
+    }
     const auto catalog = character::ScanCharacters(StudioPaths::Base(*app->GetAssetManager()).string());
     for (const auto& [id, entry] : catalog)
     {
+        if (mPlayerDefinitions.contains(id))
+        {
+            continue;
+        }
         if (entry.role == character::CharacterRole::Player)
         {
             mPlayers.emplace(id, entry);

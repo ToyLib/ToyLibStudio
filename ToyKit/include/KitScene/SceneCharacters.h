@@ -38,6 +38,8 @@ public:
     void RegisterCompanion(std::string type, PlacementFactory fn);
     void RegisterEnemy(std::string type, EnemyFactory fn);
 
+    void RegisterPlayer(character::CharacterData data);
+    std::optional<character::CharacterData> LoadPlayer(const std::string& id) const;
     const auto& Players() const { return mPlayers; }
     void OnNPCSpawned(std::string type, std::function<void(Prefab&)> callback)
     {
@@ -75,6 +77,7 @@ private:
     IScene& mScene;
     std::shared_ptr<runtime::CharacterDefinitions> mDefinitions;
     character::CharacterCatalog mPlayers;
+    std::map<std::string, character::CharacterData> mPlayerDefinitions;
     std::map<std::string, std::function<void(Prefab&)>> mNPCSpawned;
     std::map<std::string, PlacementFactory> mNPCFactories, mCompanionFactories;
     std::map<std::string, EnemyFactory> mEnemyFactories;
