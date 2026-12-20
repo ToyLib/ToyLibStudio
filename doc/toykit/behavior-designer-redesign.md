@@ -147,7 +147,7 @@ python3 tools/Scripts/behavior_inventory.py --game OniTaiji
 - graphs は State ごとの実装、必要 Action、Lua 宣言・スクリプト、グラフの使用者、遷移条件を記録する。OniTaiji は8キャラ・8グラフ、StarRelay は2キャラ・3グラフ。未割り当ての ReceptionistPatrol も含む。
 - registeredOutsideAssignedGraphs は割り当て済みグラフから直接使われない登録済み Lua。現状のレジストリは登録時に各スクリプトの存在を検査する。scriptsWithoutDeclaration は登録定義を持たない Lua で、旧形式のテスト用ファイルも含む。
 - --package は指定した出力先とソースのキャラクター、グラフ、登録定義、Lua、生成 API を比較する。追加・欠落・内容の不一致があれば失敗する。古いビルド先で差分が出たら、新しいビルド先で再確認する。
-- 動的な require の追跡、シーン別の到達可能性、配布ファイルの絞り込みと収集は Phase 15.1 以降で扱う。
+- ゲーム別の絞り込みには下記の配布対象一覧を使う。
 
 ### Phase 15.0 Lua 依存診断
 
@@ -165,3 +165,22 @@ python3 tools/Scripts/behavior_inventory.py --game StarRelay --scanner build/pha
 
 - `error` があれば終了コード 1。宣言にない呼び出し、使われなくなった宣言、未登録 Action、Player 専用 Action の誤用を確認する。JSON の装備一覧は宣言に基づくため、診断を解消してから配布に使う。
 - `review` だけなら終了コード 0。動的な呼び出しは行番号と `-- @action` 注釈の有無を表示する。動的指定があるファイルでは未使用に見える宣言も要確認とする。計算結果や require 先のコードは解析しない。
+
+### Phase 15.1 配布対象一覧
+
+[behavior_distribution.py](../../tools/Scripts/behavior_distribution.py) は選択したゲームの Behavior 関連ファイルを読み取り専用で調べる。CMake の BUILD_TESTING=ON と Python 3 が必要。ゲームをビルドしてカタログを更新しておく。
+
+~~~sh
+cmake --build build/phase1456 --target LuaActionScan
+ctest --test-dir build/phase1456 -R BehaviorDistribution --output-on-failure
+python3 -B tools/Scripts/behavior_distribution.py --game StarRelay --scanner build/phase1456/tests/LuaActionScan --package /path/to/StarRelay
+~~~
+
+CTest はビルド直下に StarRelay-behavior-manifest.json と OniTaiji-behavior-manifest.json を生成する。手動実行は --package を省くと原本だけを検査し、--output で JSON の保存先を指定できる。終了コード 0 かつ complete が true の一覧を使う。
+
+- files は配布ルートからの相対パスと SHA-256。標準フォルダ内の Character（サブフォルダを含む）、全 StateGraph、Lua 宣言、原本、Kit プリセット、必要なモジュール、CharacterAPI.json を含む。登録時に読む未割り当ての宣言や C++ と切り替え可能な Lua も残す。補完用 BehaviorAPI.lua は含めない。
+- modules は直接・間接の require の参照元、行、解決先を記録する。LuaEngine と同じく同じディレクトリの英数字と下線からなる 1〜128 文字の名前に .lua を付ける。excludedScripts は宣言と require のどちらからも参照されないゲーム側 Lua。
+- diagnostics には Phase 15.0 の診断も含む。直接の require 呼び出しを静的に調べるため、条件分岐の到達性は区別しない。計算式やエスケープ付きの名前、別名への代入は未解決として扱う。未解決、無効な名前、欠落、循環はエラーになる。環境テーブル経由の間接呼び出しには対応しない。
+- --package は Game/*/Assets/Scripts、Game/*/Studio の Characters・StateGraphs・LuaBehaviors・Generated、ToyKit/Assets/Behaviors 内の欠落、内容差、余分なファイル、リンクを検査する。別ゲームの混入も検出する。複数ゲームを含む通常の開発ビルドは従来の behavior_inventory.py --package で確認する。
+
+この一覧の範囲は Behavior 関連の素材。実行ファイル、モデル、シーン、音声などを含めた出力と単体起動は Phase 15.2 で確認する。
