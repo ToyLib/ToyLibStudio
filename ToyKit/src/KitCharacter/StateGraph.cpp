@@ -238,7 +238,29 @@ std::unique_ptr<Behavior> CharacterRegistry::Create(const character::StateDefini
         lua->CaptureConsole(console);
         return lua;
     }
-    return spec.create(spec.Resolve(row.parameters));
+    return spec.create(ResolveParameters(row));
+}
+
+const CharacterRegistry::BehaviorSpec& CharacterRegistry::StateParameters(const character::StateDefinition& row) const
+{
+    if (row.parameterSchema.empty()) return behaviors.at(row.behavior);
+    const auto it = behaviors.find(row.parameterSchema);
+    if (it == behaviors.end() || !it->second.preset || it->second.defaults.empty())
+        throw std::invalid_argument(row.id + "：不明なステートパラメーター定義 " + row.parameterSchema);
+    return it->second;
+}
+
+character::BehaviorArgs CharacterRegistry::ResolveParameters(const character::StateDefinition& row) const
+{
+    const auto& schema = StateParameters(row);
+    auto args = schema.Resolve(row.parameters);
+    // Behavior-specific fallbacks must not overwrite the state's values.
+    if (row.behavior != row.parameterSchema && !row.parameterSchema.empty())
+    {
+        const auto& defaults = behaviors.at(row.behavior).defaults;
+        args.insert(defaults.begin(), defaults.end());
+    }
+    return args;
 }
 
 character::BehaviorArgs CharacterRegistry::BehaviorSpec::Resolve(const character::BehaviorArgs& overrides) const
@@ -339,7 +361,7 @@ character::CompanionDesc CharacterRegistry::CompanionDistances(const StateGraph&
     std::optional<character::CompanionDesc> resolved;
     for (const auto& row : graph.states)
     {
-        const auto& spec = behaviors.at(row.behavior);
+        const auto& spec = StateParameters(row);
         if (spec.parameterSchema != "ToyKit.Preset.FollowLeader") continue;
         const auto args = spec.Resolve(row.parameters);
         character::CompanionDesc f;
@@ -370,10 +392,19 @@ void CharacterRegistry::Validate(const character::CharacterData& data, const Sta
             (row.implementation == "C++" && !spec.create && !spec.catalogOnly) ||
             (row.implementation != "Lua" && row.implementation != "C++"))
             throw std::invalid_argument(row.id + ": missing implementation " + row.implementation);
-        if (spec.parameterSchema == "ToyKit.Preset.FollowLeader" && data.role != character::CharacterRole::Companion)
+        const auto& schema = StateParameters(row);
+        if ((schema.parameterSchema == "ToyKit.Preset.FollowLeader" || spec.parameterSchema == "ToyKit.Preset.FollowLeader")
+            && data.role != character::CharacterRole::Companion)
             throw std::invalid_argument(row.id + "：FollowLeader は Companion 専用です。");
-        if (auto issue = spec.ParameterIssue(row.parameters))
+        if (auto issue = schema.ParameterIssue(row.parameters))
             throw std::invalid_argument(row.id + "：" + issue->message);
+        if (&schema != &spec)
+        {
+            auto shared = schema.Resolve(row.parameters);
+            std::erase_if(shared, [&](const auto& pair) { return !spec.defaults.contains(pair.first); });
+            if (auto issue = spec.ParameterIssue(shared))
+                throw std::invalid_argument(row.id + "：" + issue->message);
+        }
         for (const auto& action : spec.requiredActions)
         {
             const auto it = actions.find(action);
@@ -398,7 +429,8 @@ StateGraph ReadDefinition(const std::filesystem::path& file)
     if (root.at("version") != 1 || file.stem() != d.id) throw std::invalid_argument("Invalid version or ID: " + d.id);
     d.initial = root.at("initial");
     for (const auto& r : root.at("states").get_ref<const Json::array_t&>())
-        d.states.push_back({r.at("id"), r.at("behavior"), {}, r.value("parameters", character::BehaviorArgs{}), r.value("implementation", "C++")});
+        d.states.push_back({r.at("id"), r.at("behavior"), {}, r.value("parameters", character::BehaviorArgs{}), r.value("implementation", "C++"),
+                            r.value("parameterSchema", "")});
     for (const auto& r : root.at("transitions").get_ref<const Json::array_t&>())
     {
         auto op = r.value("operation", "Change");
@@ -416,6 +448,7 @@ std::string DefinitionJson(const StateGraph& d)
     for (const auto& row : d.states)
     {
         Json s{{"id", row.id}, {"behavior", row.behavior}, {"implementation", row.implementation}};
+        if (!row.parameterSchema.empty()) s["parameterSchema"] = row.parameterSchema;
         if (!row.parameters.empty()) s["parameters"] = row.parameters;
         root["states"].push_back(s);
     }

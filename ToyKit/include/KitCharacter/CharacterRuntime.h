@@ -316,6 +316,8 @@ struct CharacterRegistry
     using ActionUsers = std::map<std::string, std::vector<std::string>>;
     ActionUsers CollectActionUsers(const StateGraph& definition) const;
     std::string UnlinkedDependency(const StateGraph& definition) const;
+    const BehaviorSpec& StateParameters(const character::StateDefinition& row) const;
+    character::BehaviorArgs ResolveParameters(const character::StateDefinition& row) const;
     character::CompanionDesc CompanionDistances(const StateGraph& definition) const;
     void Validate(const character::CharacterData& data, const StateGraph& definition) const;
     std::map<std::string, BehaviorSpec> behaviors;

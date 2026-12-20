@@ -38,6 +38,7 @@ struct StateDefinition
     std::string script;
     BehaviorArgs parameters;
     std::string implementation = "C++";
+    std::string parameterSchema{}; // Empty means use the assigned Behavior's declaration.
 };
 
 struct BehaviorData

@@ -7,6 +7,7 @@
       "id": "Follow",
       "behavior": "ToyKit.Preset.FollowLeader",
       "implementation": "Lua",
+      "parameterSchema": "ToyKit.Preset.FollowLeader",
       "parameters": {
         "followDistance": 4.0,
         "maxLeaderDistance": 20.0,

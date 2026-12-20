@@ -72,7 +72,16 @@ ctx:request("ToyKit." .. suffix)
     CHECK(first.parameters.at("returnDistance") == 4 && first.parameters.at("maxLeaderDistance") == 20);
     first.parameters = {{"followDistance", 2}, {"stopDistance", 1}, {"returnDistance", 3}};
     kit.Validate(toy::kit::character::ParseCharacter(CharacterJson(ninja)), idle);
+    CHECK(first.parameterSchema == "ToyKit.Preset.FollowLeader");
+    first.behavior = "ToyKit.Idle";
+    first.implementation = "C++";
+    kit.Validate(ninja, idle);
+    CHECK(kit.ResolveParameters(first).at("returnDistance") == 3);
+    CHECK(kit.ResolveParameters(first).at("delay") == 3);
+    CHECK(kit.CompanionDistances(idle).returnDistance == 3);
+    first.parameterSchema.clear();
     first.parameters.clear();
+    first.implementation = "Lua";
     first.behavior = "ToyKit.Preset.Idle";
     CHECK(kit.behaviors.at(first.behavior).preset);
     kit.Validate(ninja, idle);
