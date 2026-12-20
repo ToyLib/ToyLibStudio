@@ -18,6 +18,8 @@ toby.appearance.toon = true;
 
 個体の保持値と命中時の通知には同じ `toy::IntParameters` を使います。近接は `desc.combat.hitParameters`、飛び道具は `ProjectileDesc::hitParameters` で指定し、直接通知は `body.ReceiveHit({{"damage", 10}, {"fire", 2}})` で送れます。どの経路でも一度に全キーを渡します。命中情報は個体の保持値に自動で書き込まれません。
 
+JSON の `combat` には必須の `attack` と `knockback`、任意の `hitParameters` を指定します。空の `parameters` と `combat.hitParameters` は保存時に省略されます。`hp` や `damage` をキャラクター直下や `combat` 直下に書くと読み込みエラーになります。
+
 ```cpp
 body.SetHitReceiver([](toy::kit::Character& target, const toy::IntParameters& hit) {
     const auto status = target.GetStatus();
@@ -36,7 +38,7 @@ body.SetHitReceiver([](toy::kit::Character& target, const toy::IntParameters& hi
 
 | 決める内容 | 場所 |
 |---|---|
-| モデル、大きさ、向き、見た目、コライダー、モーション、HP、命中パラメーター、視界、役割、グラフ ID と調整値 | `CharacterDesc`（C++ で直接定義、または Character Designer で JSON を編集） |
+| モデル、大きさ、向き、見た目、コライダー、モーション、個体値、命中パラメーター、視界、役割、グラフ ID と調整値 | `CharacterDesc`（C++ で直接定義、または Character Designer で JSON を編集） |
 | 生成関数の選択、配置、標準設定の上書き、独自の行動 | ゲームのコード |
 | 身体と行動を組み合わせて個体を生成する処理 | ToyKit の `SpawnLayoutPlayer` / `CreateEnemy` / `CreateNPC` |
 | 配置する種類、座標、敵の再出現までの時間 | `SceneLayoutDesc`（C++ で直接定義、または Scene Viewer で JSON を編集） |
@@ -61,7 +63,7 @@ Character Designer で保存する v13 の JSON では、外部の行動定義�
 |---|---|---|
 | `fontSize` | 1〜256 の整数 | 40 |
 | `nameColor` | RGB の配列。各成分は 0〜1 | `[1, 0, 0]` |
-| `showHpOnNameBoard` | 敵の名前に HP を併記するか | `true` |
+| `showHpOnNameBoard` | HP がある個体の名前に HP を併記するか | `true` |
 
 `vision` はプレイヤーのロックオンと敵・NPC の索敵に共通の設定。視野角 `fov` と最大距離 `distance` に加え、`nearDistance`（全方向の検知半径、0〜50）と `requireLOS`（壁や地面による遮蔽判定）を指定できる。検知対象のマスクはゲーム側で決める。
 

@@ -86,8 +86,8 @@ Designer はゲーム直下の `Studio/` を検出します。ゲーム中にも
 | ID | Role | 最初に試す設定 | 使われる場所 |
 |---|---|---|---|
 | Hero | Player | 移動、ジャンプ、攻撃のモーション | player.type で定義を選び、初期位置を player から取得 |
-| Guide | NPC | Combat stats をオフ、State Machine Preset を Idle | **+ NPC** で 1 人ずつ配置 |
-| Scout | Enemy | Combat stats をオン、State Machine Preset を Enemy | **+ Spawn** で出現地点を配置 |
+| Guide | NPC | Melee attack はオフに固定、State Machine Preset を Idle | **+ NPC** で 1 人ずつ配置 |
+| Scout | Enemy | Melee attack はオンに固定、State Machine Preset を Enemy | **+ Spawn** で出現地点を配置 |
 
 ID はファイル名の拡張子を除いた部分と一致させます。表示名は日本語でも構いません。たとえば ID が `Guide`、Name が「案内人」なら、配置に保存されるのは `Guide` です。Role が None の定義は候補に出ません。
 

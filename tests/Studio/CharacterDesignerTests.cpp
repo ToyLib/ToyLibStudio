@@ -154,23 +154,36 @@ void CharacterFileFormat()
         invalidHit["combat"]["hitParameters"]["value"] = value;
         CHECK(rejected(invalidHit));
     }
-    for (auto key : {"hp", "despawnOnDeath", "damage", "style", "personality", "disengage", "approachOnAttack", "maxApproach"})
+    // 作品のキーは両方の名前付き領域で自由に使える。旧配置は保存前に拒否する。
+    const auto valid = nlohmann::json::parse(encoded);
+    for (const auto* key : {"hp", "maxHp", "damage", "attackDamage", "despawnOnDeath", "hitParameters"})
     {
-        auto data = nlohmann::json::parse(CharacterJson(c));
-        CHECK(!data["combat"].contains(key));
-        data["combat"][key] = 1;
-        CHECK(rejected(data));
+        auto misplaced = valid;
+        misplaced[key] = 1;
+        CHECK(rejected(misplaced));
+        named.parameters.SetInt(key, -1);
+        named.combat.hitParameters.SetInt(key, 0);
     }
-    for (const auto* key : {"knockback"})
+    const auto roundTrip = ParseCharacter(CharacterJson(named));
+    CHECK(roundTrip.parameters == named.parameters);
+    CHECK(roundTrip.combat.hitParameters == named.combat.hitParameters);
+    for (const auto* key : {"hp", "maxHp", "despawnOnDeath", "damage", "attackDamage", "parameters",
+                            "enabled", "style", "personality", "disengage", "approachOnAttack", "maxApproach"})
     {
-        auto combat = nlohmann::json::parse(CharacterJson(c));
-        combat["combat"].erase(key);
-        CHECK(rejected(combat));
+        auto invalid = valid;
+        invalid["combat"][key] = 1;
+        CHECK(rejected(invalid));
+    }
+    for (const auto* key : {"attack", "knockback"})
+    {
+        auto missing = valid;
+        missing["combat"].erase(key);
+        CHECK(rejected(missing));
     }
 }
 
 // 戦闘を省略しても作品が定義した個体値は保存される。
-void NonCombatPlayerHp()
+void NonCombatPlayerParameters()
 {
     using namespace toy::kit::character;
     CharacterDesc player;
@@ -415,8 +428,9 @@ void ProjectCharacterRoundTrip()
 {
     using namespace toy::kit::character;
     namespace fs = std::filesystem;
-    const auto games = fs::path(__FILE__).parent_path().parent_path().parent_path() / "Game";
-    for (const auto& folder : {games / "OniTaiji/Studio/Characters", games.parent_path() / "tests/fixtures/Designer/Characters"})
+    const auto root = fs::path(__FILE__).parent_path().parent_path().parent_path();
+    for (const auto& folder : {root / "Game/OniTaiji/Studio/Characters", root / "ToyKit/Assets/Templates/Characters",
+                               root / "tests/fixtures/Designer/Characters"})
     {
         for (const auto& file : fs::directory_iterator(folder))
         {
@@ -427,18 +441,21 @@ void ProjectCharacterRoundTrip()
             const auto c = ReadCharacter(file.path());
             const auto saved = CharacterJson(c);
             CHECK(CharacterJson(ParseCharacter(saved)) == saved);
-            const auto original = nlohmann::json::parse(std::ifstream(file.path()));
+            auto original = nlohmann::json::parse(std::ifstream(file.path()));
             const auto result = nlohmann::json::parse(saved);
-            CHECK(result.at("version") == original.at("version"));
-            if (original.at("version") == 13)
+            // Marker coordinates are stored as floats in the descriptor.
+            if (original.contains("markers"))
             {
-                CHECK(result.contains("stateGraph") == original.contains("stateGraph"));
-                if (original.contains("stateGraph"))
+                for (auto& marker : original.at("markers"))
                 {
-                    CHECK(result.at("stateGraph") == original.at("stateGraph"));
+                    for (auto& coordinate : marker.at("position"))
+                    {
+                        coordinate = coordinate.get<float>();
+                    }
                 }
-                CHECK(!original.contains("actions") && !result.contains("actions"));
             }
+            CHECK(result == original);
+            CHECK(!result.contains("actions"));
         }
     }
 }
@@ -449,7 +466,7 @@ void RunCharacterDesignerTests()
 {
     MarkerEditing();
     CharacterFileFormat();
-    NonCombatPlayerHp();
+    NonCombatPlayerParameters();
     PlayerCameraSettings();
     GraphAssignmentRoundTrip();
     LuaEditing();

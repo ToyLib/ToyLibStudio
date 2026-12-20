@@ -19,7 +19,7 @@ public:
     // 対象のポインタを保持せず、生成時の個体 ID だけを記録する。
     FireBall(toy::Application* app, const Vector3& position, const Vector3& direction,
              const toy::ColliderComponent* homingTarget, const toy::kit::Character& shooter,
-             float speed, int damage);
+             float speed, const toy::IntParameters& hitParameters);
 
     // lockedTarget: 持ち主が今ロックしている相手（無ければ nullptr）。
     // 発射時の相手と同じ間だけ追尾する。
@@ -30,7 +30,7 @@ public:
     bool IsFinished() const;
 
 private:
-    // 命中地点に爆発演出を生成する。ダメージは飛行中の本体が処理する。
+    // 命中地点に爆発演出を生成する。命中パラメーターは飛行中の本体だけが通知する。
     void Explode();
 
     toy::Application*             mApp = nullptr;

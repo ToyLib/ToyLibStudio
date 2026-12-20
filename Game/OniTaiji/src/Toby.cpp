@@ -198,7 +198,8 @@ public:
             direction = body.GetForward();
         }
         direction.Normalize();
-        State().shots.push_back(std::make_unique<FireBall>(State().app, origin, direction, target, body, 25.f, 6));
+        const toy::IntParameters hit{{"damage", 6}};
+        State().shots.push_back(std::make_unique<FireBall>(State().app, origin, direction, target, body, 25.f, hit));
     }
 };
 

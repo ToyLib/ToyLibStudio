@@ -110,13 +110,13 @@ DefineUI の SetHudLayout と [ParseHudLayout](../../../ToyKit/src/KitUI/HUD/Hud
 
 ## ステータスの移行対象
 
-Phase 3.6.2a の調査結果。以下は移行前の動作と依存先。
+Phase 3.6.2e で確認した責務と経路。
 
-- [Character](../../../ToyKit/src/KitCharacter/Character.cpp) は OnAttackReceived の後で自ら HP を減らし、減少した場合だけ近接攻撃元へ OnAttackHit を通知する。既存通知にゲーム側の減算を追加すると二重適用になる。無効化・命中のみ・ダメージ確定を分けて検証する。[Projectile](../../../ToyKit/src/KitProjectile/Projectile.cpp) の攻撃元と命中経路も対象。
-- [CharacterRuntime](../../../ToyKit/src/KitCharacter/CharacterRuntime.cpp) は被ダメージ通知と IsDefeated に依存する。[EnemyRuntime](../../../ToyKit/src/KitCharacter/EnemyRuntime.cpp) は HP 比率と死亡時の退場、[TargetSelector](../../../ToyKit/src/KitGameplay/TargetSelector.cpp) は残り HP、CombatBehavior と Routines は負傷状態を参照する。死亡時の入力停止、ロック解除、会話・行動遷移を維持する。
-- [OniTaiji](../../../Game/OniTaiji/Studio/Characters) の最大 HP / 攻撃力は Toby と Ninja が 100 / 10、Orc が 50 / 15、Bunny、Cactoro、Dino が 30 / 10。Ninja は死亡後も退場しない。Master と Noriko は非戦闘。[FieldSceneBase](../../../Game/OniTaiji/src/FieldSceneBase.cpp) の HUD と [Toby](../../../Game/OniTaiji/src/Toby.cpp) の被弾・死亡処理も移行する。
-- [StarRelay](../../../Game/StarRelay/Scenes/RunScene.cpp) のトゲは残り時間を 3 秒減らす。パルス中・被弾保護中は無効で、重なったトゲも一度だけ処理する。HP による生死判定は不要。
-- CharacterPresentation と Designer の AppearancePanel は HP 表示条件が異なる。ParametersPanel、RuntimePreview、CharacterWorkflow、CharacterBench の数値依存を点検する。Kit の定義の往復と、作品側の個体状態の検証を分ける。
+- [Character](../../../ToyKit/src/KitCharacter/Character.cpp) は近接、[Projectile](../../../ToyKit/src/KitProjectile/Projectile.cpp)、直接通知のいずれでも命中パラメーターを受信処理に渡す。未登録なら HP の減算は行わない。
+- [OniTaiji の状態規則](../../../Game/OniTaiji/src/CharacterStatus.h) が個体の maxHp から hp を初期化し、damage を解釈する。[キャラクター定義](../../../Game/OniTaiji/Studio/Characters) の最大 HP / 近接攻撃力は Toby と Ninja が 100 / 10、Orc が 50 / 15、Bunny、Cactoro、Dino が 30 / 10。Ninja は撃破後も退場しない。Master と Noriko は非戦闘。
+- Designer の外見表示は初期状態、Play と本編は現在の状態を参照する。HP がなければ HP 表示を省く。敵・仲間の healthRatio は C++ ではキーなし、Lua では nil になる。
+- [StarRelay](../../../Game/StarRelay/Scenes/RunScene.cpp) のトゲは残り時間を 3 秒減らす。HP による生死判定は不要。
+- CharacterDesignerTests で作品、テンプレート、テスト用の計 12 件を読み書きし、マーカー座標の float 精度を考慮して全項目を比較する。
 
 ## 現行動作を確認するテスト
 

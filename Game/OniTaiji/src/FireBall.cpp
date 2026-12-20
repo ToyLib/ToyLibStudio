@@ -11,8 +11,8 @@ constexpr float kFlightSec  = 1.5f;  // 飛ぶ時間
 constexpr float kBurnSec    = 0.6f;  // 命中後に燃え続ける時間
 constexpr float kExplodeSec = 0.35f; // 爆発の長さ（kBurnSec より短くする）
 
-// 発射者のノックバック設定と技の威力を、火球の光・粒子・攻撃判定に組み合わせる。
-toy::kit::ProjectileDesc MakeFireBallDesc(toy::Application* app, toy::Knockback knockback, int damage)
+// 発射者のノックバック設定と技の命中パラメーターを、火球の光・粒子・攻撃判定に組み合わせる。
+toy::kit::ProjectileDesc MakeFireBallDesc(toy::Application* app, toy::Knockback knockback, const toy::IntParameters& hitParameters)
 {
     toy::kit::ProjectileDesc desc;
     const auto p = toy::kit::LoadParticle(*app, "FireBall");
@@ -27,8 +27,8 @@ toy::kit::ProjectileDesc MakeFireBallDesc(toy::Application* app, toy::Knockback 
 
     desc.colliderHalfSize = 0.5f;
     desc.colliderFlags    = toy::C_PLAYER_TEAM | toy::C_HITBOX;
-    desc.knockback = knockback;
-    desc.hitParameters    = {{"damage", damage}};
+    desc.knockback       = knockback;
+    desc.hitParameters   = hitParameters;
     return desc;
 }
 
@@ -53,9 +53,9 @@ toy::kit::ProjectileDesc MakeExplosionDesc(toy::Application* app)
 // 発射者と発射位置を設定し、溜めから追尾飛行までの動きを開始する。
 FireBall::FireBall(toy::Application* app, const Vector3& position, const Vector3& direction,
                    const toy::ColliderComponent* homingTarget, const toy::kit::Character& shooter,
-                   float speed, int damage)
+                   float speed, const toy::IntParameters& hitParameters)
     : mApp(app)
-    , mBody(app, MakeFireBallDesc(app, shooter.GetAttackKnockback(), damage))
+    , mBody(app, MakeFireBallDesc(app, shooter.GetAttackKnockback(), hitParameters))
 {
     mBody.SetShooter(shooter);
     mBody.SetPosition(position);

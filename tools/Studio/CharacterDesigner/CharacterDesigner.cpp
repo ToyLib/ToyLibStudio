@@ -845,11 +845,11 @@ struct CharacterDesigner::Workspace
         BehaviorTip("役割に応じて使用可能な Action とプリセットが変わります。");
         const auto requirement = CombatRequirementFor(c.role);
         ImGui::BeginDisabled(requirement != toy::kit::CombatRequirement::Optional);
-        ImGui::Checkbox("Combat stats", &c.combat.enabled);
+        ImGui::Checkbox("Melee attack", &c.combat.enabled);
         ImGui::EndDisabled();
-        BehaviorTip(requirement == toy::kit::CombatRequirement::Required ? "この役割は戦闘設定が必須です。" :
-                    requirement == toy::kit::CombatRequirement::Forbidden ? "この役割では戦闘設定を使えません。" :
-                    "プレイヤーの戦闘設定を切り替えます。");
+        BehaviorTip(requirement == toy::kit::CombatRequirement::Required ? "この役割は近接攻撃の判定が必須です。" :
+                    requirement == toy::kit::CombatRequirement::Forbidden ? "この役割では近接攻撃の判定を使えません。" :
+                    "近接攻撃の判定を切り替えます。個体のパラメーターは保持されます。");
         ImGui::Checkbox("Align to ground", &c.enableGroundPose);
         ImGui::SetItemTooltip("オンにすると、斜面に合わせて体が傾きます。オフでは直立を保ちます。");
         ImGui::SliderFloat("Scale", &c.scale, 0.1f, 6, "%.2f", ImGuiSliderFlags_AlwaysClamp);
@@ -1047,7 +1047,7 @@ struct CharacterDesigner::Workspace
             }
             if (character.combat.enabled)
             {
-                parameters::Stats(character);
+                parameters::Knockback(character.combat.knockback);
                 parameters::Integers("Hit parameters", character.combat.hitParameters, hitParameterName);
             }
             ImGui::TextWrapped("対象選択と行動の調整は Behavior Designer の Agent と State parameters で行います。");

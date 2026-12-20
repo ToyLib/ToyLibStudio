@@ -63,20 +63,20 @@ inline void Player(CharacterDesc& c)
     }
     if (!c.combat.enabled)
     {
-        ImGui::TextWrapped("Combat stats がオフのため、通常攻撃は無効です。");
+        ImGui::TextWrapped("Melee attack がオフのため、通常攻撃は無効です。");
     }
 }
 
-inline void Stats(CharacterDesc& c)
+inline void Knockback(toy::Knockback& knockback)
 {
-    ImGui::Checkbox("Knockback", &c.combat.knockback.enabled);
-    ImGui::SetItemTooltip("攻撃が命中したときに相手を押し出します。");
-    if (!c.combat.knockback.enabled)
+    ImGui::Checkbox("Knockback", &knockback.enabled);
+    ImGui::SetItemTooltip("命中で相手の HP が減ったときに押し出します。");
+    if (!knockback.enabled)
     {
         return;
     }
-    ImGui::SliderFloat("Knockback distance", &c.combat.knockback.distance, 0, 20, "%.2f", clamp);
-    ImGui::SliderFloat("Knockback duration (s)", &c.combat.knockback.duration, 0.01f, 5, "%.2f", clamp);
+    ImGui::SliderFloat("Knockback distance", &knockback.distance, 0, 20, "%.2f", clamp);
+    ImGui::SliderFloat("Knockback duration (s)", &knockback.duration, 0.01f, 5, "%.2f", clamp);
 }
 
 inline void Targeting(AgentSettings& b)

@@ -28,6 +28,8 @@
 
 **Attributes → Integer parameters** で Key に名前を入力し、Add parameter で追加します。値は符号付き整数で、Remove で項目を削除できます。戦闘の有無に関係なく使えます。Lua の `ctx:getInt(key)` と `ctx:setInt(key, value)` は個体の値を読み書きします。ステートごとの設定は `ctx:param(key)` で読みます。
 
+OniTaiji では **Integer parameters** の `maxHp` から生成時に `hp` を満タンにします。外見プレビューも満タンで表示します。`despawnOnDeath` は撃破後に残す場合は 0、退場させる場合は 1 です。
+
 **Attributes → Hit parameters** では近接攻撃で相手に渡す整数を同じ手順で編集します。空なら JSON では省略されます。OniTaiji の攻撃力はここに `damage` という名前で登録します。
 
 **Attributes → State Machine** で定義元を確認する。C++ の AssignTo で指定されたキャラクターは割り当てが固定される。指定がなければ C++ 定義または Designer 定義を選択できる。操作できない項目にカーソルを合わせると、理由と変更方法が表示される。
@@ -277,7 +279,7 @@ Lua ペインで `ctx:request("` と入力すると候補が表示される。�
 ## 新しいモデルから作成する
 
 1. **New** で `Studio/Models/` または [ToyKit 標準アセット](../../../doc/toykit/standard-assets.md) のアニメーション付きモデル（glTF、GLB）を選ぶ。選んだモデルの論理パスを JSON に保存する。
-2. **ID**、**Name**、**Role** を設定する。**Combat stats** は NPC と None ではオフ、Enemy と Companion ではオンに固定される。Player だけが切り替えられる。**Animation** で各動作に使うクリップを確認し、**Save** で保存する。
+2. **ID**、**Name**、**Role** を設定する。**Melee attack** は NPC と None ではオフ、Enemy と Companion ではオンに固定される。Player だけが切り替えられる。**Animation** で各動作に使うクリップを確認し、**Save** で保存する。
 3. 既存キャラクターのモデルだけを変更するには **Character → Open Model...** で **New** と同じ候補から選ぶ。現在のモデルが強調表示され、**Browse...** からファイルも選べる。名前や能力値を維持し、同名のクリップとルートボーンを引き継ぐ。同名のクリップがなければアクションのキー名で検索し、見つからない場合は 0 番を仮に割り当てる。ルートボーンが見つからないときは移動の補正を解除する。保存前に **Animation**、大きさ、当たり判定を確認する。
 
 新しいゲームに導入する場合は [キャラクターの制作と配置](../../../doc/toykit/character-workflow.md) を参照。ゲーム側の初期実装を済ませると、[Scene Editor で NPC と敵を配置](../../../doc/toykit/character-workflow.md#place)できる。
@@ -329,7 +331,7 @@ Lua ペインで `ctx:request("` と入力すると候補が表示される。�
 
 **Character → Role** で役割を選び、隣の **Attributes** タブを開く。Role に応じて能力値や操作設定が表示される。状態ごとの行動と遷移は **Behavior Designer** で編集する。
 
-- **Companion** の追従と帰還の距離は Behavior Designer の **State parameters** で設定する。**Combat stats** が必須で、選択時にオンになる。
+- **Companion** の追従と帰還の距離は Behavior Designer の **State parameters** で設定する。**Melee attack** が必須で、選択時にオンになる。
 - **Player** の壁判定は **Orbit wall collision**（自由移動、既定オン）と **Follow wall collision**（ロックオン、既定オフ）で個別に設定する。
 - **Player** は **Lock on** で対象選択を有効にする。**Break distance** は解除距離、**Lost grace (s)** は見失ってから解除するまでの秒数。オフにすると距離と猶予の欄は隠れる。移動とカメラ操作は引き続き使える。
 
@@ -337,7 +339,7 @@ Lua ペインで `ctx:request("` と入力すると候補が表示される。�
 
 | 場所 | 編集する項目 | 保存先 |
 |---|---|---|
-| Character Designer → Attributes | Integer parameters と、Combat stats が有効なキャラクターの Hit parameters・Knockback | Character |
+| Character Designer → Attributes | Integer parameters と、Melee attack が有効なキャラクターの Hit parameters・Knockback | Character |
 | Behavior Designer → Inspector → Agent | Enemy と Companion の対象選択、被弾後の切替間隔、新規に対象を選ぶ距離の上限。視野は Character の Sensor で確認する | StateGraph の agent |
 | Inspector → State parameters → Battle | 追跡速度、攻撃開始距離、踏み込み、攻撃間隔、戦闘終了距離、後退や横移動の時間と確率 | 選択中の State |
 | Inspector → State parameters → Flee | 逃走速度、対象を見失う距離、停止・再開距離、逃走と観察の時間 | 選択中の State |

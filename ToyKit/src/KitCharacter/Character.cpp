@@ -689,7 +689,7 @@ void Character::HandleCollision(const CollisionEvent& event)
         return; // 同じチームからの攻撃は無視
     }
 
-    // 攻撃コライダーが接触し続けている間は、一度だけダメージを適用する。
+    // 攻撃コライダーが接触し続けている間は、一度だけ命中を通知する。
     if (std::find(mCurrentHitboxes.begin(), mCurrentHitboxes.end(), other) != mCurrentHitboxes.end())
     {
         return;

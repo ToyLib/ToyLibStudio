@@ -37,19 +37,8 @@
   "id": "Toby",
   "model": "ToyKit/Models/Hero/hero_f.gltf",
   "motions": {
-    "alert": 17,
-    "attack": 13,
-    "chase": 11,
-    "combatObserve": 17,
-    "death": 0,
     "flee": 11,
-    "hitReact": 2,
-    "idle": 17,
-    "observe": 17,
-    "retreat": 11,
-    "returnHome": 18,
-    "strafe": 19,
-    "wander": 18
+    "idle": 17
   },
   "name": "Toby",
   "player": {

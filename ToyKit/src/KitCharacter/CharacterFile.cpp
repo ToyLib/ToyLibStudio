@@ -233,6 +233,15 @@ CharacterDesc Decode(const Json& data)
         throw std::runtime_error("Unsupported character version. Expected 13.");
     }
 
+    // 旧フィールドや配置先の誤りを読み飛ばすと、Designer の再保存時に値を失う。
+    for (const auto* key : {"hp", "maxHp", "despawnOnDeath", "damage", "attackDamage", "hitParameters"})
+    {
+        if (data.contains(key))
+        {
+            throw std::runtime_error(std::string("Invalid character field: ") + key +
+                                     ". Use parameters or combat.hitParameters.");
+        }
+    }
     CharacterDesc c;
     c.parameters = ReadParameters(data, "parameters");
     c.model = AssetPath(data.at("model"), false);
@@ -323,13 +332,13 @@ CharacterDesc Decode(const Json& data)
     if (c.combat.enabled)
     {
         const auto& combat = data.at("combat");
-        if (combat.contains("hp") || combat.contains("despawnOnDeath"))
+        for (const auto& [key, value] : combat.get_ref<const Json::object_t&>())
         {
-            throw std::runtime_error("Move character status to parameters");
-        }
-        if (combat.contains("damage"))
-        {
-            throw std::runtime_error("Replace combat.damage with combat.hitParameters");
+            if (key != "attack" && key != "hitParameters" && key != "knockback")
+            {
+                throw std::runtime_error("Invalid combat field: " + key +
+                                         ". Expected attack, hitParameters or knockback.");
+            }
         }
         c.combat.hitParameters = ReadParameters(combat, "hitParameters");
         c.combat.attack = ReadBox(combat.at("attack"));
@@ -337,13 +346,6 @@ CharacterDesc Decode(const Json& data)
         kb.at("enabled").get_to(c.combat.knockback.enabled);
         c.combat.knockback.distance = Number(kb.at("distance"), 0.f, 20.f);
         c.combat.knockback.duration = Number(kb.at("duration"), 0.01f, 5.f);
-        for (auto key : {"personality", "style", "disengage", "approachOnAttack", "maxApproach"})
-        {
-            if (combat.contains(key))
-            {
-                throw std::runtime_error("Move combat settings to Battle state");
-            }
-        }
     }
 
     const auto& motions = data.at("motions");

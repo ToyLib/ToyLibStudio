@@ -49,7 +49,7 @@ DefineWorld、DefineEnvironment、DefineUI から各定義を独立に渡す。�
 | 段階 | 対象 | 確認事項 |
 |---|---|---|
 | 2.6.1 | appearance を AppearanceDesc に改名し、vision に VisionDesc を追加。fov、distance、nearDistance、requireLOS をまとめる | 視野角は度。生成時のセンサー設定と Designer のガイド、JSON の値を一致させる |
-| 2.6.2 | combat に CombatDesc を置き、enabled、hp、damage、despawnOnDeath、attack、knockback を集約 | enabled は既定で true。非戦闘プレイヤーと NPC の HP の違いを維持する |
+| 2.6.2 | combat に CombatDesc を置き、enabled、hp、damage、despawnOnDeath、attack、knockback を集約 | enabled は既定で true。当時の hp、damage、despawnOnDeath は 3.6.2 で撤去済み |
 | 2.6.3 | motions を MotionDesc に整理し、player の PlayerControlDesc と操作専用のモーションを区別 | 共通クリップと操作用クリップの補完規則は Phase 3 で判断する |
 | 2.6.4 | CharacterRole と各公開定義型の名前空間を統一し、旧参照を再点検 | 旧名の別名や互換ラッパーを残さない |
 | 2.6.5 | C++、JSON、Designer の同等性を検証 | 同じキャラクターの生成結果、編集・保存・再読込、役割ごとの挙動を比較する |
@@ -120,7 +120,7 @@ CharacterDesc の parameters に作品が名前付き整数の初期値を定義
 | 3.6.2b | 個体の parameters と命中時の hitParameters を toy::IntParameters で共有する。Character::SetHitReceiver で受信処理を登録する。未登録なら減算しない。OniTaiji は本編と Designer で同じ受信処理を使う |
 | 3.6.2c | OniTaiji が parameters.maxHp から個体の hp を初期化し、被弾・回復・撃破と despawnOnDeath の解釈を所有する。Kit は CharacterStatusRules で状態を参照し、未登録なら HP なし、未撃破とする。専用の HP と退場の定義・保存・編集欄はこの段階で撤去する。StarRelay はタイムペナルティを維持し、HP 管理を要求しない |
 | 3.6.2d | AI、Lua、ターゲット選択、ロックオン、HUD、ネームボードが作品の判定・表示値と一致することを検証する。HP がない個体を HP 0 の死亡状態と混同しない。Designer は作品の規則がない場合に架空の HP を作らない。編集時は満タン表示、Play 時は本編と同じ個体値を使う。敵・仲間の healthRatio は HP 未設定なら C++ でキーなし、Lua で nil。OniTaiji の HP 非表示は MP や待ち時間に影響しない |
-| 3.6.2e | 作品、テンプレート、テスト、資料の旧形式を再点検する。二重管理や旧形式の読み替えを残さない |
+| 3.6.2e | 作品、テンプレート、テスト用の 12 件を往復検証。旧配置の状態値は読み込み時に拒否し、火球も名前付き整数を渡す。資料と Designer の表示を更新 |
 | 3.6.2f | C++、JSON、Designer で同一の身体・攻撃判定を生成し、同じ作品側の規則で命中結果が一致することを確認する。保存・再読込と行動遷移、複数個体、HP を使わない作品も検証する |
 
 parameters は文字列から int 全域への対応。JSON は直下のオブジェクトで、空なら省略する。Character の GetInt と Lua の ctx:getInt は未定義ならそれぞれ std::nullopt と nil を返す。SetInt と ctx:setInt は追加・更新する。Behavior の ctx:param は従来通り状態ごとの設定を参照する。個体の変更を定義や他個体へ書き戻さない。
