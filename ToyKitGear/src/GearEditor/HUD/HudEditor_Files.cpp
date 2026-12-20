@@ -49,22 +49,28 @@ void MergeSlots(Json& edited, const std::map<std::string, Json>& index)
             {
                 layout.erase(key);
             }
-            if (!item.contains("nineSlice") && item.at("type") == "Image")
+            // Kit が既定値を省略しても、以前の指定が残らないようにする。
+            for (auto key : {"texture", "captureId", "capturePreset", "drawOrder", "showBackground",
+                             "showBorder", "textOffset", "label"})
             {
-                target.erase("nineSlice");
+                target.erase(key);
             }
-            target.erase("label");
-            if (item.contains("widget") && target.contains("widget"))
-            {
-                for (auto key : {"color", "alpha", "font", "fontSize", "text"})
+            auto clearStyle = [&](const char* name, std::initializer_list<const char*> keys) {
+                if (!item.contains(name))
                 {
-                    target["widget"].erase(key);
+                    target.erase(name);
                 }
-            }
-            else
-            {
-                target.erase("widget");
-            }
+                else if (target.contains(name))
+                {
+                    for (auto key : keys)
+                    {
+                        target[name].erase(key);
+                    }
+                }
+            };
+            clearStyle("widget", {"color", "alpha", "font", "fontSize", "text"});
+            clearStyle("nineSlice", {"enabled", "border", "cornerScale"});
+            clearStyle("padding", {"topLeft", "bottomRight"});
             target.merge_patch(item);
             item = std::move(target);
         }

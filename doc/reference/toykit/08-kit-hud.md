@@ -40,7 +40,7 @@ HUD の保存は Stage と Layout から独立しています。シーン再起�
 
 MessageBox を選び、Inspector の **Default Background**（標準背景）と **Default Border**（標準枠線）を個別に切り替えます。例えば子画像で枠を描く場合は背景だけをオンにします。どちらをオフにしても本文、送りマーク、選択肢、子画像はそのまま表示されます。
 
-JSON には `showBackground` と `showBorder` を保存します。各項目の既定値はオンです。
+`showBackground` と `showBorder` の既定値はオンです。オフにした項目だけを JSON に保存します。
 
 ### 本文のプレビュー
 
@@ -121,14 +121,18 @@ Image の JSON に `"nineSlice": {"enabled": true, "border": [24, 24, 24, 24], "
 ## widget
 
 Panel、Text、Gauge の枠に `widget` を追加すると ToyKit が部品を生成します。同じ ID を C++ で登録した場合はそちらを優先します。
-次の例は Text の枠に追加するフィールドです。
+
+| C++ の指定 | JSON の指定 | 動作 |
+|---|---|---|
+| `widget` を省略 | キーなし | 枠だけを配置 |
+| `slot.widget.emplace()` | `"widget": {}` | 標準スタイルの部品を生成 |
+| Text の `slot.widget->text = ""` | `"widget": {"text": ""}` | 固定文として空文字を指定 |
+
+Kit と Gear は保存時に既定のフォント、サイズ、白色、不透明度を省きます。次の例は標準スタイルの Text に固定文を設定します。
 
 ```json
 {
   "widget": {
-    "font": "ToyKit/Font/rounded-mplus-1c-bold.ttf",
-    "fontSize": 22,
-    "color": [1, 1, 1],
     "text": "星を集めよう"
   }
 }

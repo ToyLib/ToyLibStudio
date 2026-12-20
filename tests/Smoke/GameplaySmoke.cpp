@@ -1143,6 +1143,19 @@ struct Room : IScene
 void CheckStudioHud(Room& room)
 {
     auto& hud = room.Hud();
+    const toy::UIRect root{Vector2::Zero, Vector2(1280,720)};
+    // 枠だけの Text と標準部品を、直接指定と保存後の両方で生成する。
+    HudLayoutDesc simple{"Minimal", {
+        {.id = "Frame", .type = HudSlotType::Text, .layout = {.size = Vector2(200, 30)}},
+        {.id = "Value", .type = HudSlotType::Text, .layout = {.size = Vector2(200, 30)}, .widget = HudWidgetStyle{}}
+    }};
+    for (const auto& input : {simple, ParseHudLayout(HudLayoutJson(simple))})
+    {
+        hud.SetLayout(input, root);
+        CHECK(!hud.Text("Frame") && hud.Text("Value"));
+        CHECK(hud.Text("Value")->GetFont()->GetPointSize() == HudWidgetStyle{}.fontSize);
+        hud.SetLayout({}, root);
+    }
     auto layout = ParseHudLayout(R"({
         "version":1, "id":"Test", "slots":[
             {"id":"Bar","type":"Panel","widget":{"alpha":0.5},"layout":{"offset":[10,20],"size":[600,80]},
@@ -1152,7 +1165,6 @@ void CheckStudioHud(Room& room)
              ]},
             {"id":"MP","type":"Gauge","widget":{},"layout":{"size":[200,26]}}
         ]})");
-    const toy::UIRect root{Vector2::Zero, Vector2(1280,720)};
     hud.SetLayout(layout, root);
     CHECK(hud.Panel("Bar") && hud.Panel("Bar")->GetAlpha() == .5f);
     CHECK(!hud.Text("Bar") && !hud.Gauge("MP") && room.gauge->Ratio() == .5f);

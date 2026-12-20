@@ -84,11 +84,12 @@ HudWidgetStyle ReadWidget(const Json& data, const HudSlotDesc& slot)
     }
     if (data.contains("alpha"))
     {
-        style.alpha = data.at("alpha").get<float>();
-        if (slot.type != HudSlotType::Panel)
+        const auto& alpha = data.at("alpha");
+        if (slot.type != HudSlotType::Panel || !alpha.is_number())
         {
             invalid();
         }
+        style.alpha = alpha.get<float>();
     }
     if (data.contains("text"))
     {
@@ -132,7 +133,10 @@ std::vector<HudSlotDesc> ReadSlots(const Json& items)
         }
         auto& layout = slot.layout;
         const auto& source = item.at("layout");
-        layout.anchor = Decode<UIAnchor>(source.value("anchor", "TopLeft"), anchors);
+        if (source.contains("anchor"))
+        {
+            layout.anchor = Decode<UIAnchor>(source.at("anchor").get<std::string>(), anchors);
+        }
         if (source.contains("pivot"))
         {
             layout.pivot = Decode<UIAnchor>(source.at("pivot").get<std::string>(), anchors);
@@ -141,7 +145,10 @@ std::vector<HudSlotDesc> ReadSlots(const Json& items)
         {
             layout.offset = Pair(source.at("offset"));
         }
-        layout.stretch = Decode<UIStretch>(source.value("stretch", "None"), stretches);
+        if (source.contains("stretch"))
+        {
+            layout.stretch = Decode<UIStretch>(source.at("stretch").get<std::string>(), stretches);
+        }
         if (source.contains("stretchMargin"))
         {
             layout.stretchMargin = Pair(source.at("stretchMargin"));
@@ -149,9 +156,9 @@ std::vector<HudSlotDesc> ReadSlots(const Json& items)
         layout.size = Pair(source.at("size"));
         if (slot.type == HudSlotType::Image)
         {
-            slot.texture = item.value("texture", "");
-            slot.captureId = item.value("captureId", "");
-            slot.capturePreset = item.value("capturePreset", "");
+            slot.texture = item.value("texture", slot.texture);
+            slot.captureId = item.value("captureId", slot.captureId);
+            slot.capturePreset = item.value("capturePreset", slot.capturePreset);
             if ((!slot.capturePreset.empty() || !slot.captureId.empty()) && item.contains("nineSlice"))
             {
                 throw std::runtime_error("Invalid HUD capture source: " + slot.id);
@@ -177,7 +184,15 @@ std::vector<HudSlotDesc> ReadSlots(const Json& items)
                 slice.top = edges[1].get<int>();
                 slice.right = edges[2].get<int>();
                 slice.bottom = edges[3].get<int>();
-                slice.cornerScale = data.value("cornerScale", 1.f);
+                if (data.contains("cornerScale"))
+                {
+                    const auto& scale = data.at("cornerScale");
+                    if (!scale.is_number())
+                    {
+                        throw std::runtime_error("Invalid slice corner scale: " + slot.id);
+                    }
+                    slice.cornerScale = scale.get<float>();
+                }
             }
             if (item.contains("drawOrder"))
             {
@@ -197,8 +212,8 @@ std::vector<HudSlotDesc> ReadSlots(const Json& items)
             {
                 throw std::invalid_argument("showFrame is unsupported; use showBackground and showBorder");
             }
-            style.showBackground = item.value("showBackground", true);
-            style.showBorder = item.value("showBorder", true);
+            style.showBackground = item.value("showBackground", style.showBackground);
+            style.showBorder = item.value("showBorder", style.showBorder);
             if (item.contains("padding"))
             {
                 const auto& pad = item.at("padding");
@@ -237,21 +252,31 @@ std::vector<HudSlotDesc> ReadSlots(const Json& items)
 // 子階層を保ったまま各スロットを JSON に戻し、種類固有の設定も対応する要素へ書き出す。
 Json WriteSlots(const std::vector<HudSlotDesc>& slots)
 {
+    const HudSlotDesc defaults;
+    const HudWidgetStyle widgetDefaults;
+    auto differs = [](Vector2 a, Vector2 b) { return a.x != b.x || a.y != b.y; };
     Json entries = Json::array();
     for (const auto& slot : slots)
     {
         const auto& l = slot.layout;
-        Json layout = {{"anchor", anchors.at(static_cast<size_t>(l.anchor))},
-                       {"offset", {l.offset.x, l.offset.y}}, {"size", {l.size.x, l.size.y}}};
+        Json layout = {{"size", {l.size.x, l.size.y}}};
+        if (l.anchor != defaults.layout.anchor)
+        {
+            layout["anchor"] = anchors.at(static_cast<size_t>(l.anchor));
+        }
+        if (differs(l.offset, defaults.layout.offset))
+        {
+            layout["offset"] = {l.offset.x, l.offset.y};
+        }
         if (l.pivot)
         {
             layout["pivot"] = anchors.at(static_cast<size_t>(*l.pivot));
         }
-        if (l.stretch != UIStretch::None)
+        if (l.stretch != defaults.layout.stretch)
         {
             layout["stretch"] = stretches.at(static_cast<size_t>(l.stretch));
         }
-        if (l.stretchMargin.x != 0 || l.stretchMargin.y != 0)
+        if (differs(l.stretchMargin, defaults.layout.stretchMargin))
         {
             layout["stretchMargin"] = {l.stretchMargin.x, l.stretchMargin.y};
         }
@@ -266,39 +291,71 @@ Json WriteSlots(const std::vector<HudSlotDesc>& slots)
             {
                 entry["captureId"] = slot.captureId;
             }
-            else
+            else if (!slot.texture.empty())
             {
                 entry["texture"] = slot.texture;
             }
-            entry["drawOrder"] = slot.drawOrder;
-            const auto& s = slot.nineSlice;
-            if (s != HudNineSlice{})
+            if (slot.drawOrder != defaults.drawOrder)
             {
-                entry["nineSlice"] = {{"enabled", s.enabled}, {"border", {s.left,s.top,s.right,s.bottom}},
-                                      {"cornerScale", s.cornerScale}};
+                entry["drawOrder"] = slot.drawOrder;
+            }
+            const auto& s = slot.nineSlice;
+            if (s != defaults.nineSlice)
+            {
+                auto& slice = entry["nineSlice"];
+                slice["border"] = {s.left, s.top, s.right, s.bottom};
+                // nineSlice 自体を指定した場合は enabled の省略が有効を表す。
+                if (!s.enabled)
+                {
+                    slice["enabled"] = false;
+                }
+                if (s.cornerScale != defaults.nineSlice.cornerScale)
+                {
+                    slice["cornerScale"] = s.cornerScale;
+                }
             }
         }
         if (slot.type == HudSlotType::MessageBox)
         {
             const auto& style = slot.message;
-            entry["showBackground"] = style.showBackground;
-            entry["showBorder"] = style.showBorder;
-            entry["padding"] = {{"topLeft", {style.start.x, style.start.y}},
-                                {"bottomRight", {style.end.x, style.end.y}}};
-            entry["textOffset"] = {style.textOffset.x, style.textOffset.y};
+            const auto& base = defaults.message;
+            if (style.showBackground != base.showBackground)
+            {
+                entry["showBackground"] = style.showBackground;
+            }
+            if (style.showBorder != base.showBorder)
+            {
+                entry["showBorder"] = style.showBorder;
+            }
+            if (differs(style.start, base.start) || differs(style.end, base.end))
+            {
+                entry["padding"] = {{"topLeft", {style.start.x, style.start.y}},
+                                    {"bottomRight", {style.end.x, style.end.y}}};
+            }
+            if (differs(style.textOffset, base.textOffset))
+            {
+                entry["textOffset"] = {style.textOffset.x, style.textOffset.y};
+            }
         }
         if (slot.widget)
         {
             const auto& w = *slot.widget;
-            auto& data = entry["widget"];
-            data["color"] = {w.color.x, w.color.y, w.color.z};
-            if (slot.type == HudSlotType::Panel)
+            // 空のオブジェクトも標準部品の生成指定。枠だけの場合はキーを作らない。
+            auto& data = entry["widget"] = Json::object();
+            if (w.color != widgetDefaults.color)
+            {
+                data["color"] = {w.color.x, w.color.y, w.color.z};
+            }
+            if (w.alpha != widgetDefaults.alpha)
             {
                 data["alpha"] = w.alpha;
             }
-            else
+            if (w.font != widgetDefaults.font)
             {
                 data["font"] = w.font;
+            }
+            if (w.fontSize != widgetDefaults.fontSize)
+            {
                 data["fontSize"] = w.fontSize;
             }
             if (w.text)
@@ -345,6 +402,7 @@ void detail::ValidateHudLayout(const HudLayoutDesc& hud)
     {
         throw std::runtime_error("Missing HUD ID");
     }
+    const HudWidgetStyle widgetDefaults;
     std::set<std::string> ids;
     auto visit = [&](auto&& self, const HudSlotDesc& slot) -> void {
         if (slot.id.empty())
@@ -379,7 +437,8 @@ void detail::ValidateHudLayout(const HudLayoutDesc& hud)
             auto invalid = [&] { throw std::runtime_error("Invalid HUD widget: " + slot.id); };
             auto unit = [](float v) { return v >= 0 && v <= 1; };
             if (slot.type == HudSlotType::Image || slot.type == HudSlotType::MessageBox ||
-                (style.text && slot.type != HudSlotType::Text) || (style.alpha != 1 && slot.type != HudSlotType::Panel) ||
+                (style.text && slot.type != HudSlotType::Text) || (style.alpha != widgetDefaults.alpha && slot.type != HudSlotType::Panel) ||
+                (slot.type == HudSlotType::Panel && (style.font != widgetDefaults.font || style.fontSize != widgetDefaults.fontSize)) ||
                 !unit(style.alpha) || !unit(style.color.x) || !unit(style.color.y) || !unit(style.color.z) ||
                 style.fontSize < 1 || style.fontSize > 256)
             {
@@ -408,7 +467,7 @@ void detail::ValidateHudLayout(const HudLayoutDesc& hud)
             auto edge = [](int n) { return n >= 0 && n <= 16384; };
             if ((!slot.capturePreset.empty() && (!StudioPaths::ValidId(slot.capturePreset) || !slot.captureId.empty())) ||
                 (!slot.captureId.empty() && !StudioPaths::ValidId(slot.captureId)) ||
-                ((!slot.capturePreset.empty() || !slot.captureId.empty()) && (!slot.texture.empty() || slice.enabled)) ||
+                ((!slot.capturePreset.empty() || !slot.captureId.empty()) && (!slot.texture.empty() || slice != HudNineSlice{})) ||
                 !edge(slice.left) || !edge(slice.top) || !edge(slice.right) || !edge(slice.bottom) ||
                 !(slice.cornerScale >= .01f && slice.cornerScale <= 100.f))
             {
@@ -500,10 +559,9 @@ HudLayoutDesc LoadHudLayout(const std::filesystem::path& file)
 
 std::string HudLayoutJson(const HudLayoutDesc& hud)
 {
+    detail::ValidateHudLayout(hud);
     Json data = {{"version", 1}, {"id", hud.id}, {"slots", WriteSlots(hud.slots)}};
-    auto json = data.dump(2) + "\n";
-    ParseHudLayout(json);
-    return json;
+    return data.dump(2) + "\n";
 }
 
 void HudBindings::Bind(std::string id, HudSlotType type, UIRect fallback, Apply apply, Visible visible, Show show)
