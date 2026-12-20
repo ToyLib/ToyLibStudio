@@ -1,10 +1,10 @@
 #include "Utils/Log.h"
 #include "KitStudio/StudioPaths.h"
 #include "KitCharacter/CharacterFactory.h"
+#include "KitCharacter/CharacterRuntime.h"
 #include "KitCharacter/CharacterCatalog.h"
-#include "KitCharacter/Behavior/CombatBehavior.h"
-#include "KitBehavior/MakeAgent.h"
 #include "Asset/Animation/AnimationClip.h"
+#include "Asset/AssetManager.h"
 
 namespace toy::kit::character {
 namespace {
@@ -115,11 +115,12 @@ std::optional<CharacterData> LoadForRole(toy::Application& app, const std::files
     return c;
 }
 
-CompanionFactory MakeCompanionFactory(std::filesystem::path path)
+CompanionFactory MakeCompanionFactory(std::filesystem::path path,
+                                      std::shared_ptr<runtime::CharacterDefinitions> definitions)
 {
-    return [path = std::move(path)](toy::Application* app, const Vector3& pos, Prefab& leader) {
+    return [path = std::move(path), definitions = std::move(definitions)](toy::Application* app, const Vector3& pos, Prefab& leader) {
         auto c = LoadForRole(*app, path, CharacterRole::Companion);
-        return c ? CreateCompanion(*c, app, pos, leader) : nullptr;
+        return c ? CreateCompanion(*c, app, pos, leader, definitions) : nullptr;
     };
 }
 
@@ -131,144 +132,48 @@ NPCFactory MakeNPCFactory(std::filesystem::path path)
     };
 }
 
-// 生成時の設定は一時オブジェクトの場合があるため、被弾通知にはクリップ番号を値で渡す。
-std::unique_ptr<Agent<Character>> MakeCombatAgent(toy::Application* app, const Vector3& position,
-                                                 const CharacterDesc& bodyDesc, const CharacterMotions& motions,
-                                                 std::unique_ptr<IBehavior> behavior)
-{
-    auto agent = toy::kit::MakeAgent(app, bodyDesc, std::move(behavior), position);
-    auto& body = agent->GetBody();
-    // 初回の待機は既定のクリップ0（死亡）からブレンドせず、指定した姿勢で出現させる。
-    body.PlayAnimation(motions.idle);
-    body.OnDamaged().Connect([&body, deathClip = motions.death, hitReactClip = motions.hitReact,
-                              despawnOnDeath = bodyDesc.despawnOnDeath]
-                             (const toy::kit::DamageEvent& event)
-    {
-        body.SetAttackColliderActive(false);
-        if (event.remainingHp == 0)
-        {
-            body.PlayAnimationOnce(deathClip, -1); // 遷移先なしで最後のポーズを保持する。
-            body.BeginDying(despawnOnDeath);
-        }
-        else
-        {
-            body.PlayAnimationOnce(hitReactClip);
-        }
-        body.StartHitStop(0.08f);
-    });
-    return agent;
-}
-
-CombatBehaviorDesc MakeCombatBehaviorDesc(const CharacterData& c, RoutineData settings)
-{
-    const auto& b = c.behavior;
-    // 戦闘の数値がないキャラクターは、指定されても戦闘に入らない。
-    const auto trigger = c.hasCombat ? settings.trigger : CombatTrigger::None;
-    if (trigger != settings.trigger)
-    {
-        toy::LogWarn("%s : no combat values, combat is disabled", c.id.c_str());
-    }
-
-    CombatBehaviorDesc ai;
-    ai.motions = c.motions;
-    if (!c.hasCombat)
-    {
-        // 非戦闘用JSONで検証済みのクリップは idle と flee のみ。
-        auto& motions = ai.motions;
-        for (const auto& binding : MotionBindings)
-        {
-            if (!binding.AppliesTo(false))
-            {
-                motions.*binding.member = motions.idle;
-            }
-        }
-        motions.wander = motions.returnHome = motions.flee;
-    }
-    if (settings.routine == Routine::Flee)
-    {
-        ai.roaming = b.flee;
-    }
-    if (settings.routine == Routine::Wander || settings.routine == Routine::Flee)
-    {
-        ai.wanderRadius = b.wanderRadius;
-    }
-    ai.trigger = trigger;
-    ai.targeting = b.targeting;
-    ai.disengageDistance = b.disengageDistance;
-    ai.personality = b.personality;
-    return ai;
-}
-
-//=============================================================================
-// 敵の生成
-//  本体の所属と視界を設定してから行動を組み合わせる。
-//  独自の生成関数を使う場合は、追跡対象の設定もその関数に任せる。
-//=============================================================================
-static std::unique_ptr<Agent<Character>> CreateEnemyImpl(const CharacterData& c, const RoutineData& settings,
-                                              toy::Application* app, const Vector3& pos, toy::kit::Prefab* target,
-                                              const EnemyBehaviorFactory& factory, EnemyTargeting targeting)
+CharacterDesc MakeEnemyDesc(const CharacterData& c, EnemyTargeting targeting)
 {
     auto body = MakeCharacterDesc(c);
     ConfigureAIBody(body, EnemyVisionFilter(targeting));
     body.colliderFlags |= toy::C_HURTBOX | toy::C_ENEMY_TEAM;
-    const auto ai = MakeCombatBehaviorDesc(c, settings);
-    body.enableAttackCollider = ai.trigger != CombatTrigger::None;
-
-    std::unique_ptr<IBehavior> behavior;
-    if (factory)
-    {
-        behavior = factory(ai, target);
-    }
-    else
-    {
-        auto combat = BuildCombatBehavior(ai);
-        if (targeting == EnemyTargeting::PlayerTeam)
-        {
-            combat->EnablePlayerTeamTargeting(target);
-        }
-        else
-        {
-            combat->SetTarget(target);
-        }
-        behavior = std::move(combat);
-    }
-    return MakeCombatAgent(app, pos, body, ai.motions, std::move(behavior));
+    return body;
 }
 
-EnemyFactory MakeEnemyFactory(std::filesystem::path path, EnemyTargeting targeting)
+static std::unique_ptr<TypedAgent<Character>> MakeEnemy(const CharacterData& c, toy::Application* app,
+    const Vector3& pos, Prefab* target, EnemyTargeting targeting,
+    const std::shared_ptr<runtime::CharacterDefinitions>& definitions = {})
 {
-    return [path = std::move(path), targeting](toy::Application* app, const Vector3& pos, Prefab* target) {
+    auto registry = runtime::CharacterRegistry::ForRuntime(StudioPaths::Base(*app->GetAssetManager()), c, definitions);
+    return std::make_unique<runtime::CharacterRuntime>(app, c, AgentPlacement{pos}, target,
+                                                        std::move(registry), nullptr, targeting);
+}
+
+EnemyFactory MakeEnemyFactory(std::filesystem::path path, EnemyTargeting targeting,
+                              std::shared_ptr<runtime::CharacterDefinitions> definitions)
+{
+    return [path = std::move(path), targeting, definitions = std::move(definitions)](toy::Application* app, const Vector3& pos, Prefab* target) {
         auto c = LoadForRole(*app, path, CharacterRole::Enemy);
-        return c ? CreateEnemyImpl(*c, c->behavior.standard, app, pos, target, {}, targeting) : nullptr;
+        try { return c ? MakeEnemy(*c, app, pos, target, targeting, definitions) : nullptr; }
+        catch (const std::exception& e)
+        {
+            toy::LogError("[Enemy] %s: %s", path.string().c_str(), e.what());
+            return std::unique_ptr<TypedAgent<Character>>{};
+        }
     };
 }
 
-std::unique_ptr<Agent<Character>> CreateEnemy(const CharacterData& c, toy::Application* app,
-                                   const Vector3& pos, toy::kit::Prefab* target,
-                                   const EnemyBehaviorFactory& factory)
+std::unique_ptr<TypedAgent<Character>> CreateEnemy(const CharacterData& c, toy::Application* app,
+                                                    const Vector3& pos, Prefab* target)
 {
-    return CreateEnemyImpl(c, c.behavior.standard, app, pos, target, factory, EnemyTargeting::Fixed);
-}
-
-std::unique_ptr<Agent<Character>> CreateEnemy(const CharacterData& c, const RoutineData& settings, toy::Application* app,
-                                        const Vector3& pos, toy::kit::Prefab* target)
-{
-    return CreateEnemyImpl(c, settings, app, pos, target, {}, EnemyTargeting::Fixed);
+    return MakeEnemy(c, app, pos, target, EnemyTargeting::Fixed);
 }
 
 std::unique_ptr<IAgent> CreateNPC(const CharacterData& c, toy::Application* app,
-                               const Vector3& pos, toy::kit::Prefab* target)
+                                  const Vector3& pos, Prefab* target)
 {
-    return CreateNPC(c, c.behavior.standard.routine, app, pos, target);
+    auto registry = runtime::CharacterRegistry::ForRuntime(StudioPaths::Base(*app->GetAssetManager()), c);
+    return std::make_unique<runtime::CharacterRuntime>(app, c, AgentPlacement{pos}, target, std::move(registry));
 }
 
-std::unique_ptr<IAgent> CreateNPC(const CharacterData& c, Routine routine, toy::Application* app,
-                              const Vector3& pos, toy::kit::Prefab* target)
-{
-    auto body = MakeNPCDesc(c);
-    auto behavior = BuildNPCBehavior(c, routine, target);
-    auto npc = toy::kit::MakeAgent(app, body, std::move(behavior), pos);
-    npc->GetBody().PlayAnimation(c.motions.idle);
-    return npc;
-}
 } // namespace toy::kit::character

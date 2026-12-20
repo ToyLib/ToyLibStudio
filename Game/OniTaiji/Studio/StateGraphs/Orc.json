@@ -1,0 +1,82 @@
+{
+  "version": 1,
+  "id": "Orc",
+  "initial": "Idle",
+  "states": [
+    {
+      "id": "Idle",
+      "behavior": "ToyKit.Preset.Idle",
+      "implementation": "Lua"
+    },
+    {
+      "id": "Battle",
+      "behavior": "OniTaiji.Orc_Battle",
+      "implementation": "Lua",
+      "parameterSchema": "ToyKit.Battle",
+      "parameters": {
+        "attackCooldownSec": 1.600000023841858,
+        "attackRange": 4.0,
+        "lowHpRatio": 0.4000000059604645,
+        "lowHpRetreatChance": 0.30000001192092896,
+        "moveSpeed": 5.0,
+        "observeSec": 1.0,
+        "retreatChance": 0.15000000596046448,
+        "retreatSec": 1.5,
+        "retreatSpeed": 6.0,
+        "strafeAfterObserveChance": 0.6000000238418579,
+        "strafeSec": 0.800000011920929,
+        "strafeSpeed": 2.0,
+        "approachOnAttack": 1,
+        "maxApproach": 1.5,
+        "disengageDistance": 30.0
+      }
+    },
+    {
+      "id": "Return",
+      "behavior": "ToyKit.Preset.ReturnHome",
+      "implementation": "Lua"
+    },
+    {
+      "id": "Dead",
+      "behavior": "ToyKit.Inactive",
+      "implementation": "C++"
+    }
+  ],
+  "transitions": [
+    {
+      "condition": "ToyKit.Defeated",
+      "operation": "Reset",
+      "from": "*",
+      "to": "Dead"
+    },
+    {
+      "condition": "ToyKit.Attacked",
+      "operation": "Change",
+      "from": "Idle",
+      "to": "Battle"
+    },
+    {
+      "condition": "ToyKit.TargetSeen",
+      "operation": "Change",
+      "from": "Idle",
+      "to": "Battle"
+    },
+    {
+      "condition": "ToyKit.TargetLost",
+      "operation": "Change",
+      "from": "Battle",
+      "to": "Return"
+    },
+    {
+      "condition": "ToyKit.AtHome",
+      "operation": "Change",
+      "from": "Return",
+      "to": "Idle"
+    }
+  ],
+  "agent": {
+    "policy": "Nearest",
+    "switchCooldownSec": 1.5,
+    "detectionDistance": 30.0
+  }
+}

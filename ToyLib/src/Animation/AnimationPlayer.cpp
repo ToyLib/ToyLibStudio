@@ -20,6 +20,19 @@ namespace
         return duration - time <= tolerance ? 0.0f : time;
     }
 
+    // Keep one exact loop sample per simulation thread. Never retain a Mesh or
+    // expose a shared palette: trails and interrupted fades use the player's copy.
+    struct LoopSample
+    {
+        std::weak_ptr<Mesh> mesh;
+        uint32_t revision = 0;
+        int clip = -1;
+        float time = 0;
+        std::string fixedNode;
+        LocalPose pose;
+        SkinningPalette palette;
+    };
+
 } // namespace
 
 void PoseBlender::Mix(LocalPose& pose, const LocalPose& target, float weight)
@@ -220,14 +233,39 @@ void AnimationPlayer::Update(float dt)
     const float length = clip.mDurationSeconds;
     const float time = mState.loop ? LoopTime(mState.time, length) : mState.time;
     mState.progress = mState.finished ? 1.f : (length > 0.f ? time / length : 0.f);
-    AnimationSampler::SampleClip(rig, clip, time, fixed, mPose);
-    applyFade(0.f);
-    if (mFade.source >= 0)
+    if (mState.loop && mFade.source < 0)
     {
-        mFade.sourceTime += step;
-        mFade.elapsed += fadeStep;
+        static thread_local LoopSample last;
+        if (last.clip == mState.clip && last.time == time && last.revision == revision &&
+            last.fixedNode == mFixedNode && last.mesh.lock() == mMesh)
+        {
+            mPose = last.pose;
+            mPalette = last.palette;
+        }
+        else
+        {
+            AnimationSampler::SampleClip(rig, clip, time, fixed, mPose);
+            SkeletonEvaluator::Evaluate(rig, mPose, mPalette);
+            last.pose = mPose;
+            last.palette = mPalette;
+            last.fixedNode = mFixedNode;
+            last.clip = mState.clip;
+            last.time = time;
+            last.revision = revision;
+            last.mesh = mMesh;
+        }
     }
-    SkeletonEvaluator::Evaluate(rig, mPose, mPalette);
+    else
+    {
+        AnimationSampler::SampleClip(rig, clip, time, fixed, mPose);
+        applyFade(0.f);
+        if (mFade.source >= 0)
+        {
+            mFade.sourceTime += step;
+            mFade.elapsed += fadeStep;
+        }
+        SkeletonEvaluator::Evaluate(rig, mPose, mPalette);
+    }
     if (!mState.finished) mState.time = mState.loop ? LoopTime(time + step, length) : time + step;
 }
 } // namespace toy

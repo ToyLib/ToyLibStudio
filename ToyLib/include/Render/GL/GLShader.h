@@ -4,6 +4,7 @@
 #include "glad/glad.h"
 
 #include <string>
+#include <map>
 #include <fstream>
 #include <sstream>
 #include <iostream>
@@ -94,6 +95,9 @@ private:
     GLuint mShaderProgramID {};   // リンク済みプログラム
     
     static GLuint sCurrentShaderID; // 同値スキップ用
+
+    std::map<std::string, GLint, std::less<>> mUniformLocations;
+    GLint UniformLocation(const char* name);
 
     Matrix4 mLastViewProj      {};
     bool    mHasLastViewProj   { false };

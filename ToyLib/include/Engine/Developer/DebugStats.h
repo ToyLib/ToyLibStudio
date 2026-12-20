@@ -22,6 +22,10 @@ struct DebugStats
 
     float PhysicsTimeMs      { 0.0f };
     float RenderTimeMs       { 0.0f };
+    float RenderWaitTimeMs   { 0.0f };
+    float FrameLimitTimeMs   { 0.0f };
+    float DeveloperUITimeMs  { 0.0f }; // CPU UI construction, including auxiliary windows
+    float AuxiliaryUITimeMs  { 0.0f }; // subset including SDL_RenderPresent
     
     float UpdateGameTimeMs   { 0.0f };
     float ActorUpdateTimeMs  { 0.0f };

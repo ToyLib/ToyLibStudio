@@ -1,105 +1,77 @@
 #include "TestSupport.h"
-#include "KitCharacter/Control/PlayerControls.h"
-#include "../../Game/OniTaiji/Actors/PlayerActions.h"
-#include "TestBody.h"
-#include "KitCharacter/Character.h"
+#include "KitCharacter/StateMachinePresets.h"
+#include "../../Game/OniTaiji/Entry.h"
+#include "../../Game/OniTaiji/src/TobyBehavior.h"
 
 namespace tests {
-namespace {
-using namespace toy::kit;
-
-// 描画環境なしで、入力の順序と移動モーションを実際の処理に通す。
-void PlayerControls()
-{
-    using toy::Button;
-    using onitaiji::PlayerAction;
-    using namespace toy::kit::character;
-    struct Buttons
-    {
-        std::vector<Button> pressed;
-        bool held = false;
-        bool Pressed(Button b) const { return std::ranges::find(pressed, b) != pressed.end(); }
-        bool Down(Button b) const { return b == Button::L2 && held; }
-    };
-    struct Player
-    {
-        bool locked = true, stopped = false, defeated = false, once = false;
-        float velocity = 0;
-        int clip = -1;
-        bool IsDefeated() const { return defeated; }
-        bool IsMovable() const { return !stopped && !defeated; }
-        bool IsHitStopping() const { return stopped; }
-        bool IsPlayingAnimationOnce() const { return once; }
-        bool IsMoving() const { return true; }
-        bool IsTargetLocked() const { return locked; }
-        float GetVerticalVelocity() const { return velocity; }
-        void Jump() { velocity = 1; }
-        void PlayAnimation(int id) { clip = id; }
-        void PlayAnimationOnce(int id, int) { clip = id; }
-        void SetAnimationSpeed(float) {}
-        void ReleaseTarget() { locked = false; }
-        void TryLockOnTarget() { locked = true; }
-        void SelectPrevTarget() { locked = true; }
-        void SelectNextTarget() { locked = true; }
-    } body;
-    PlayerMotions motions{.idle = 1, .run = 2, .jump = 3, .lockOnMove = 4};
-    int actions = 0;
-    auto action = [&] { ++actions; return true; };
-    const Buttons b{{Button::B}}, attack{{Button::B}, true};
-    StandardPlayerInput(body, attack, motions, [] { return false; });
-    CHECK(!body.locked && body.clip == motions.run);
-    body.locked = true;
-    auto oni = [&](const Buttons& keys) { return onitaiji::HandlePlayerInput(body, keys, motions); };
-    CHECK(oni(attack) == PlayerAction::Slash);
-    CHECK(body.locked && body.clip == motions.lockOnMove);
-    CHECK(oni({{Button::B, Button::X, Button::Y}, true}) == PlayerAction::Heal);
-    CHECK(oni({{Button::B, Button::Y}, true}) == PlayerAction::Slash);
-    CHECK(oni({{Button::Y}, true}) == PlayerAction::Fire);
-    CHECK(oni({{Button::Y}}) == PlayerAction::None);
-    body.stopped = true;
-    CHECK(oni(attack) == PlayerAction::None);
-    CHECK(body.locked && actions == 0);
-    CHECK(oni(b) == PlayerAction::None);
-    CHECK(!body.locked);
-    body.locked = true;
-    StandardPlayerInput(body, b, motions, action);
-    CHECK(!body.locked && actions == 0);
-    body.stopped = false;
-    StandardPlayerInput(body, Buttons{{Button::R1, Button::A}}, motions, action);
-    CHECK(body.locked && body.clip == motions.jump && actions == 0);
-    body.velocity = 0;
-    StandardPlayerInput(body, Buttons{}, motions, action);
-    CHECK(actions == 1 && body.clip == motions.jump); // 独自技の開始後に移動で上書きしない
-    body.defeated = true;
-    CHECK(oni(attack) == PlayerAction::None);
-    StandardPlayerInput(body, b, motions, action);
-    CHECK(body.locked && actions == 1);
-}
-
-void SpellCancellation()
-{
-    using namespace onitaiji;
-    SpellRequests spells;
-    spells.Begin(Spell::Fire);
-    spells.Cancel();
-    spells.Activate(SpellRequests::FireClip);
-    CHECK(!spells.TakeFire());
-    spells.Begin(Spell::Heal);
-    spells.Activate(SpellRequests::HealClip);
-    spells.Cancel();
-    CHECK(!spells.TakeHeal());
-    spells.Begin(Spell::Heal);
-    spells.Activate(SpellRequests::FireClip);
-    CHECK(!spells.TakeFire() && !spells.TakeHeal());
-    spells.Begin(Spell::Fire);
-    spells.Activate(SpellRequests::FireClip);
-    CHECK(spells.TakeFire() && !spells.TakeFire());
-}
-} // namespace
-
 void RunOniTaijiTests()
 {
-    PlayerControls();
-    SpellCancellation();
+    const auto game = std::filesystem::path(__FILE__).parent_path().parent_path().parent_path() / "Game/OniTaiji";
+    // Designer に提示する全候補が実際の役割で初期化できることを確認する。
+    for (const auto* name : {"Toby", "Master", "Orc", "Ninja"})
+    {
+        const auto actor = toy::kit::character::ReadCharacter(game / "Studio/Characters" / (std::string(name) + ".json"));
+        const auto kit = toy::kit::runtime::CharacterRegistry::ForRuntime(game, actor);
+        std::set<std::string> choices;
+        for (const auto& preset : toy::kit::StateMachinePresets())
+        {
+            if (!preset.Supports(actor.role)) continue;
+            CHECK(choices.insert(preset.name).second);
+            auto graph = preset.build(kit.GraphId(actor));
+            kit.Validate(actor, graph);
+            for (const auto& row : graph.states)
+                CHECK(kit.Create(row, actor.id)->PrepareEnter().empty());
+            graph.states.clear();
+            CHECK(!preset.build(kit.GraphId(actor)).states.empty());
+        }
+        CHECK(choices.contains("Empty") && choices.contains("Idle"));
+        CHECK(choices.size() == (actor.id == "Orc" ? 4 : 3));
+    }
+    struct Swimmer final : toy::kit::PlayerStateMachine
+    {
+        void Configure() override
+        {
+            State("Field").Behavior("ToyKit.Idle").On("EnterWater", "Swim");
+            State("Swim").Lua("Game.Swim").On("LeaveWater", "Field");
+        }
+    };
+    const auto swimmer = Swimmer{}.Build("Swimmer");
+    CHECK(swimmer.states.size() == 5 && swimmer.transitions.size() == 7);
+    CHECK(swimmer.states.front().behavior == "ToyKit.Idle" && swimmer.states.back().implementation == "Lua");
+
+    const auto player = toy::kit::character::ReadCharacter(game / "Studio/Characters/Toby.json");
+    const auto registry = toy::kit::runtime::CharacterRegistry::ForProject(game, player);
+    CHECK(player.stateGraph.empty() && registry.GraphId(player) == "Toby");
+    CHECK(toy::kit::character::CharacterJson(player).find("stateGraph") == std::string::npos);
+    const auto& native = registry.nativeGraphs.at("Toby");
+    registry.Validate(player, native);
+    for (const auto& state : native.states) CHECK(state.implementation == "C++");
+    CHECK(native.initial == "Field" && native.states.size() == 4);
+    CHECK(native.transitions.front().operation == toy::kit::runtime::Operation::Reset);
+    CHECK(native.transitions.at(2).operation == toy::kit::runtime::Operation::Pop);
+    // Designer が先に取得した登録内容と、ゲーム起動後の登録内容が一致する。
+    CHECK(!registry.offline && registry.actions.contains("OniTaiji.Toby.Slash"));
+    CHECK(!registry.actions.contains("StarRelay.Magnet"));
+    const auto before = registry.Metadata("OniTaiji");
+    {
+        game_entry::OniTaiji::Application gameApp;
+    }
+    CHECK(toy::kit::runtime::CharacterRegistry::ForProject(game, player).Metadata("OniTaiji") == before);
+
+    // Designer で保存した割り当てにかかわらず、各 ID から C++ 版と Lua 版を生成できる。
+    for (const std::string state : {"Field", "Battle"})
+    {
+        toy::kit::character::StateDefinition row{state, "OniTaiji.Toby." + state, {}, {}};
+        const auto native = registry.Create(row, player.id);
+        if (state == "Field")
+            CHECK(dynamic_cast<onitaiji::TobyField*>(native.get()));
+        else
+            CHECK(dynamic_cast<onitaiji::TobyBattle*>(native.get()));
+
+        CHECK(registry.behaviors.at(row.behavior).script == "Toby_" + state + ".lua");
+        row.implementation = "Lua";
+        const auto script = registry.Create(row, player.id);
+        CHECK(script->PrepareEnter().empty());
+    }
 }
 } // namespace tests

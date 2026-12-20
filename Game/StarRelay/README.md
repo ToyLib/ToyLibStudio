@@ -3,15 +3,59 @@
 Studio のプロジェクトは `StarRelay`、シーンと HUD の ID は `Run`。
 ビルド先で `./GameApp --game StarRelay` を実行する。
 
-## Studio での編集
+## 単独ビルドと起動
 
-- `Characters/Toby.json` はプレイヤー、`Characters/Master.json` は星の届け先。プレイヤーを替えるには、Character Designer で Player 役の定義を保存し、F10 → Layout → Player → Player character で選び、Save JSON + restart を押す。未指定時は Toby を使う。
-- `Scenes/Run/Layout.json` の player で開始地点を指定する。npcs に Master を最低 1 人配置する。
+リポジトリ直下から実行する。次は単一構成の CMake を使う例。通常のゲーム一覧を変更せず、Studio 版 StarRelay、Character Designer、テストを選ぶ。描画テストにはウィンドウを開ける環境が必要。
+
+```sh
+cmake -S . -B build/relay-clean -DTOY_STAR_RELAY_ONLY=ON -DTOY_RELAY_DESIGNER=ON -DBUILD_TESTING=ON -DCMAKE_BUILD_TYPE=Release
+cmake --build build/relay-clean -j 10
+ctest --test-dir build/relay-clean --output-on-failure
+cd build/relay-clean
+./GameApp --game StarRelay
+```
+
+## キャラクターと行動定義
+
+リポジトリ直下で `./build/relay-clean/GameApp --game CharacterDesigner` を実行して StarRelay を選ぶ。**Master → Behavior Designer → States → Greeting** から、引数と Lua を編集できる。[操作ガイド](../../doc/toykit/designers/character.md)も参照。ビルド先で起動した場合はコピーの編集になり、再ビルドで上書きされるので注意。
+
+- [Toby](Studio/Characters/Toby.json) の `stateGraph` は [Courier](Studio/StateGraphs/Courier.json) を参照する。Field の入力から移動、ジャンプ、磁石を要求する。
+- [Master](Studio/Characters/Master.json) は [Receptionist](Studio/StateGraphs/Receptionist.json) を参照する。Waiting と Greeting の切り替えはこのファイルにある。
+- 各状態の Behavior が必要な Action を宣言し、キャラクター生成時に自動装備する。未登録の Action は生成時にエラーになる。配置には従来と同じキャラクター ID を使う。
+
+## 巡回の制作例
+
+Master の State Graph を [ReceptionistPatrol](Studio/StateGraphs/ReceptionistPatrol.json) に切り替えると、[Patrol.lua](Studio/Scripts/Behaviors/Patrol.lua) で往復と出迎えを試せる。既定は Receptionist のまま。手順は [Character Designer](../../doc/toykit/designers/character.md) を参照。
+
+## Action と Lua
+
+[API 一覧](Studio/Generated/CharacterAPI.json) と [LuaLS 型定義](Studio/Generated/BehaviorAPI.lua) は登録コードから生成する。Designer 構成の通常ビルドはビルド先のコピーを更新する。登録を変更したらリポジトリ直下で次を実行して共有用ファイルも更新する。
+
+```sh
+cmake --build build/relay-clean --target CharacterAPI
+./build/relay-clean/CharacterAPI StarRelay Game/StarRelay/Studio/Generated --write
+ctest --test-dir build/relay-clean -R CharacterAPIIndex
+```
+
+外部エディタでは StarRelay をワークスペースとして開き、LuaLS が Studio/Generated を参照できるようにする。ゲームをリンクしていない Designer ではこの一覧を使って編集する。Magnet は RunScene が StarRelay.Pulse を提供しているときのみ発動する。
+
+## Studio でのシーン編集
+
 - F10 → Layout → + Marker で **Group** を `Stars` にすると星が増え、必要な回収数も変わる。ID は自由に付けられる。
 - トゲを増やすには終点と始点を追加し、始点の **Group** を `Spikes` にして **Route to** で終点を選ぶ。終点の Group は空欄でよい。**Period (s)** は往復にかかる秒数、**Phase (deg)** は開始位相（0 で中点から終点へ、90 で終点から出発）。**Save JSON + restart** で反映する。
 - **F10 → Stage → Custom bounds** でプレイ範囲を設定する（初期値は X ±16、Z ±9）。**Layout → Top View** の水色の枠内に星とトゲを置く。高さは地形に合わせる。
 - 固定カメラを変えるときは **Layout → + Marker** で `CameraEye`（視点）と `CameraTarget`（注視点）を追加する。Group は空欄でよい。片方がない場合や同じ座標の場合は地形の原点付近を見下ろす既定の構図を使う。
 - `Scenes/Run/Environment.json` で時刻や照明を、`HUDs/Run.json` で表示位置や色、フォントを調整する。Controls の操作説明は F10 → HUD の Fixed text で編集できる。Score、Goal、Pulse の値と Deliver の表示条件はゲーム側で更新する。Header と Footer の子要素は親からの相対位置で指定する。
+
+## 師匠の出迎えを試す
+
+Run で Toby を師匠に近づけ、向きと距離を変えて確認する。
+
+1. 水平距離が 3.5 以内になると、条件 `StarRelay.InDeliveryRange` が成立して Waiting から Greeting に切り替わる。星を持っていなくても出迎える。
+2. Greeting に入ると [Welcome.lua](Studio/Scripts/Behaviors/Welcome.lua) の `onEnter` が注視時間を設定し、`onTick` が `ToyKit.FaceTarget` を要求する。既定は 1.5 秒。watchScale を 0 にすると追わない。
+3. 距離が 4 を超えるか、対象が消えると Waiting に戻る。もう一度近づくと出迎えが始まる。
+
+[GameApp.cpp](GameApp.cpp) のコンストラクタで `Register<Delivery>()` を呼ぶ。[Delivery.cpp](Scenes/Delivery.cpp) で登録するのは磁石の Action、配達と出迎えの Behavior、距離を判定する遷移条件。磁石の効果は RunScene が `StarRelay.Pulse` サービスとして提供する。States → Implementation で [Courier.lua](Studio/Scripts/Behaviors/Courier.lua) と Welcome.lua をそれぞれ C++ 実装に切り替えて比較できる。既定は Toby が C++、Master が Lua。星の所持数と受け渡し成立は RunScene が判定する。スクリプトを編集したら実行先へ反映してシーンを再起動する。
 
 ## シーンの検査
 

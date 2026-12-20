@@ -1,6 +1,12 @@
 #include "KitBehavior/FleeBehavior.h"
 #include "TestSupport.h"
+#include "KitScript/LuaBehavior.h"
+#include <SDL3/SDL.h>
 #include "CharacterDesigner/Project.h"
+#include "CharacterDesigner/LuaEditor.h"
+#include <imgui_stdlib.h>
+#include "CharacterDesigner/BehaviorDesigner.h"
+#include <chrono>
 #include "CharacterDesigner/MarkerPanel.h"
 #include "TestBody.h"
 #include "KitCharacter/CharacterFile.h"
@@ -39,6 +45,7 @@ void CharacterFileFormat()
 {
     using namespace toy::kit::character;
     CharacterData c;
+    c.stateGraph = "Idle";
     CHECK(c.appearance.fitToGroundPlane);
     c.appearance.fitToGroundPlane = false;
     c.id = "Guide";
@@ -52,18 +59,16 @@ void CharacterFileFormat()
     const auto saved = nlohmann::json::parse(CharacterJson(c));
     const auto body = MakeCharacterDesc(ParseCharacter(saved.dump()));
     CHECK(!body.fitToGroundPlane);
-    CHECK(character_designer::CharacterCpp(c).find("c.appearance.fitToGroundPlane = false") != std::string::npos);
     CHECK(body.toonRender && body.contourFactor == 1.001f);
     CHECK(body.markers.size() == 1 && body.markers.front().id == "Head");
     CHECK(body.markers.front().position[1] == 2.5f);
-    CHECK(character_designer::CharacterCpp(c).find("c.markers.push_back") != std::string::npos);
     toy::Application app;
     Body actor(app);
     actor.SetScale(2.f);
     actor.SetPosition(Vector3(5, 1, 0));
     actor.SetRotation(Quaternion(Vector3::UnitY, Math::Pi));
     CHECK((actor.LocalToWorldPoint(Vector3(0, 2.5f, 1)) - Vector3(5, 6, -2)).Length() < .001f);
-    CHECK(saved.at("version") == 9);
+    CHECK(saved.at("version") == 13);
     CHECK(CharacterJson(ParseCharacter(saved.dump())) == CharacterJson(c));
 
     auto rejected = [](const nlohmann::json& data) {
@@ -83,24 +88,39 @@ void CharacterFileFormat()
     bad = saved;
     bad["markers"][0]["position"] = {0, 1};
     CHECK(rejected(bad));
-    for (int version : {1, 2, 3, 4, 5, 6, 7, 8, 10})
+    for (int version : {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 14})
     {
         auto data = saved;
         data["version"] = version;
         CHECK(rejected(data));
     }
-    for (const auto* key : {"version", "enableGroundPose", "chase", "footstepVolume", "footstepSound"})
+    for (const auto* key : {"version", "enableGroundPose", "footstepVolume", "footstepSound"})
     {
         auto data = saved;
         data.erase(key);
         CHECK(rejected(data));
     }
+    auto assigned = saved;
+    assigned.erase("stateGraph");
+    auto unresolved = ParseCharacter(assigned.dump());
+    CHECK(unresolved.stateGraph.empty());
+    try { toy::kit::runtime::CharacterRegistry{}.GraphId(unresolved); CHECK(false); }
+    catch (const std::invalid_argument&) {}
+    assigned["stateGraph"] = "";
+    CHECK(rejected(assigned));
     auto data = saved;
     data["motions"].erase("wander");
     CHECK(rejected(data));
 
     c.hasCombat = true;
-    for (const auto* key : {"knockback", "approachOnAttack", "maxApproach", "despawnOnDeath"})
+    for (auto key : {"style", "personality", "disengage", "approachOnAttack", "maxApproach"})
+    {
+        auto data = nlohmann::json::parse(CharacterJson(c));
+        CHECK(!data["combat"].contains(key));
+        data["combat"][key] = 1;
+        CHECK(rejected(data));
+    }
+    for (const auto* key : {"knockback", "damage", "hp", "despawnOnDeath"})
     {
         auto combat = nlohmann::json::parse(CharacterJson(c));
         combat["combat"].erase(key);
@@ -112,6 +132,7 @@ void PlayerCameraSettings()
 {
     using namespace toy::kit::character;
     CharacterData player;
+    player.stateGraph = "Idle";
     player.id = "Hero";
     player.model = "Hero.gltf";
     player.role = CharacterRole::Player;
@@ -128,101 +149,225 @@ void PlayerCameraSettings()
             const auto loaded = ParseCharacter(CharacterJson(player));
             const auto desc = MakePlayerDesc(loaded);
             CHECK(desc.orbitWallCollision == orbit && desc.followWallCollision == follow);
-            const auto code = character_designer::CharacterCpp(loaded);
-            CHECK((code.find("player.orbitWallCollision") != std::string::npos) == !orbit);
-            CHECK((code.find("player.followWallCollision") != std::string::npos) == follow);
         }
 }
 
-void BehaviorDataRoundTrip()
+void GraphAssignmentRoundTrip()
 {
     using namespace toy::kit::character;
     CharacterData c;
     c.id = "Scout";
     c.model = "Scout.gltf";
     c.role = CharacterRole::Enemy;
-    c.behavior.standard = {Routine::Flee, CombatTrigger::OnDamage};
-    c.behavior.wanderRadius = 7;
-    c.behavior.disengageDistance = 42;
-    const auto json = nlohmann::json::parse(CharacterJson(c));
-    CHECK(json.at("wanderRadius") == 7 && json.at("combat").at("disengage") == 42);
-    const auto loaded = ParseCharacter(json.dump());
-    const auto ai = MakeCombatBehaviorDesc(loaded, loaded.behavior.standard);
-    CHECK(ai.roaming && ai.wanderRadius == 7 && ai.disengageDistance == 42);
-    CHECK(ai.trigger == CombatTrigger::OnDamage);
-    const auto idle = MakeCombatBehaviorDesc(loaded, {Routine::Idle, CombatTrigger::OnSight});
-    CHECK(!idle.roaming && idle.wanderRadius == 0 && idle.trigger == CombatTrigger::OnSight);
-    CHECK(loaded.behavior.standard.routine == Routine::Flee);
-    const auto code = character_designer::CharacterCpp(loaded);
-    CHECK(code.find("c.behavior.wanderRadius = ") != std::string::npos);
-    CHECK(code.find("c.behavior.disengageDistance = ") != std::string::npos);
-
-    c.hasCombat = false;
-    CHECK(MakeCombatBehaviorDesc(c, c.behavior.standard).trigger == CombatTrigger::None);
+    c.stateGraph = "Scout";
+    const auto loaded = ParseCharacter(CharacterJson(c));
+    CHECK(loaded.stateGraph == c.stateGraph);
 }
 
-void NPCRoutines()
+void StateParameterPanel()
+{
+    using namespace character_designer;
+    namespace fs = std::filesystem;
+    const Project project{fs::path(__FILE__).parent_path().parent_path().parent_path() / "Game/OniTaiji"};
+    BehaviorIndex index;
+    index.Refresh(project);
+    auto actor = index.characters.at("Ninja");
+    auto graph = index.definitions.at("Ninja");
+    auto& follow = graph.states.front();
+    follow.parameters = {{"followDistance", 10.9f}, {"stopDistance", 8.9f}, {"returnDistance", 4}, {"maxLeaderDistance", 20}};
+    const auto draw = [&] {
+        BehaviorDesigner designer;
+        designer.Open(graph, index.nativeOnly.contains(graph.id));
+        const auto path = fs::temp_directory_path() /
+            ("ToyStatePanel-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+        ImGui::NewFrame();
+        ImGui::SetNextWindowSize({880, 670});
+        ImGui::Begin("Behavior test");
+        ImGui::LogToFile(0, path.string().c_str());
+        designer.Draw(project, index, actor, nullptr, [](const auto&, const auto&) {});
+        ImGui::LogFinish();
+        ImGui::End();
+        ImGui::Render();
+        std::ifstream file(path);
+        std::string log{std::istreambuf_iterator<char>(file), {}};
+        file.close();
+        fs::remove(path);
+        return log;
+    };
+    const auto invalid = draw();
+    CHECK(invalid.find("保存・再生できません") != std::string::npos);
+    CHECK(invalid.find("合流距離を追従開始距離") != std::string::npos);
+    follow.parameters["returnDistance"] = 12;
+    follow.behavior = "ToyKit.Idle";
+    follow.implementation = "C++";
+    const auto corrected = draw();
+    CHECK(corrected.find("保存・再生できません") == std::string::npos);
+    CHECK(corrected.find("State parameters") < corrected.find("10.900"));
+    CHECK(corrected.find("10.900") != std::string::npos && corrected.find("12.000") != std::string::npos);
+    actor = index.characters.at("Toby");
+    graph = index.Effective(actor);
+    const auto locked = draw();
+    CHECK(locked.find("Save overrides") != std::string::npos);
+    CHECK(locked.find("Add transition") == std::string::npos);
+    CHECK(locked.find("TargetLocked") != std::string::npos);
+}
+
+void BehaviorViews()
+{
+    using namespace character_designer;
+    namespace fs = std::filesystem;
+    const Project project{fs::path(__FILE__).parent_path().parent_path().parent_path() / "Game/OniTaiji"};
+    BehaviorIndex index;
+    index.Refresh(project);
+    auto actor = index.characters.at("Ninja");
+    auto graph = index.definitions.at("Ninja");
+    std::swap(graph.states[0], graph.states[1]); // Start on the editable Battle script.
+    BehaviorDesigner designer;
+    designer.Open(graph);
+    auto& io = ImGui::GetIO();
+    io.ConfigMacOSXBehaviors = false;
+    auto frame = [&](const char* next = nullptr) {
+        ImGui::NewFrame();
+        ImGui::SetNextWindowPos({0, 0});
+        ImGui::SetNextWindowSize({880, 660});
+        ImGui::Begin("Behavior views");
+        designer.Draw(project, index, actor, nullptr, [](const auto&, const auto&) {});
+        if (next) ImGui::ActivateItemByID(ImGui::GetID(next));
+        ImGui::End();
+        ImGui::Render();
+    };
+    auto pane = [](std::string_view name) -> ImGuiWindow* {
+        for (auto* window : ImGui::GetCurrentContext()->Windows)
+            if (window->Active && std::string_view(window->Name).find(name) != std::string_view::npos)
+                return window;
+        return nullptr;
+    };
+    frame();
+    auto* states = pane("State list");
+    CHECK(states);
+    ImGui::ActivateItemByID(states->GetID("Agent"));
+    frame();
+    auto* settingsPane = pane("Behavior settings");
+    CHECK(settingsPane && !settingsPane->DC.ChildWindows.Size);
+    ImGui::ActivateItemByID(settingsPane->GetID("Target policy"));
+    frame();
+    CHECK(!designer.Dirty());
+    io.AddKeyEvent(ImGuiKey_Escape, true);
+    frame();
+    io.AddKeyEvent(ImGuiKey_Escape, false);
+    frame("Graph");
+    CHECK(pane("State list"));
+    frame("Code");
+    CHECK(pane("Graph rules"));
+    frame("API Reference");
+    CHECK(!pane("State list") && pane("Behavior settings"));
+    frame();
+    CHECK(pane("Code reference"));
+    auto* settings = pane("Behavior settings");
+    CHECK(settings && settings->DC.ChildWindows.Size);
+    const auto input = settings->DC.ChildWindows.back()->ChildId;
+    ImGui::ActivateItemByID(input);
+    frame();
+    CHECK(ImGui::GetActiveID() == input);
+    io.AddInputCharactersUTF8("x");
+    frame();
+    const auto& edits = designer.Edits();
+    const auto& id = graph.states.front().behavior;
+    CHECK(edits.scripts.contains(id));
+    const auto draft = edits.scripts.at(id).draftSource;
+    io.AddKeyEvent(ImGuiKey_Escape, true);
+    frame();
+    CHECK(pane("State list") && edits.scripts.at(id).draftSource == draft);
+    io.AddKeyEvent(ImGuiKey_Escape, false);
+    frame("Code");
+    frame();
+    ImGui::ActivateItemByID(input);
+    frame();
+    CHECK(ImGui::GetActiveID() == input);
+    frame(); // Register the active editor’s shortcut routing.
+    io.AddKeyEvent(ImGuiMod_Ctrl, true);
+    io.AddKeyEvent(ImGuiKey_Z, true);
+    frame();
+    CHECK(!edits.scripts.contains(id) || edits.scripts.at(id).draftSource != draft);
+    io.AddKeyEvent(ImGuiKey_Z, false);
+    io.AddKeyEvent(ImGuiMod_Ctrl, false);
+    frame("Back");
+    frame();
+    CHECK(pane("State list"));
+}
+
+void LuaEditing()
+{
+    using namespace character_designer;
+    LuaSource source;
+    source.Check(LuaTemplate());
+    CHECK(source.error.empty());
+    source.Check("local x = 1\nlocal = 2");
+    CHECK(source.errorLine == 2);
+    std::string text = "local x = 1 --[=[\n日本語]=]\nerror('never run')\n";
+    source.Check(text);
+    CHECK(source.error.empty());
+    source.Highlight(text);
+    CHECK(source.lines.size() == 4);
+    CHECK(source.lines[1].spans.at(0).kind == LuaSource::Kind::Comment);
+
+    auto* previous = ImGui::GetCurrentContext();
+    auto* context = ImGui::CreateContext();
+    ImGui::SetCurrentContext(context);
+    auto& io = ImGui::GetIO();
+    io.IniFilename = nullptr;
+    io.DisplaySize = {900, 700};
+    unsigned char* pixels;
+    int width, height;
+    io.Fonts->GetTexDataAsRGBA32(&pixels, &width, &height);
+    LuaEditor editor;
+    editor.Open(text);
+    ImGui::NewFrame();
+    ImGui::SetNextWindowSize({800, 500});
+    ImGui::Begin("Lua test");
+    editor.Draw(text, 250);
+    ImGui::End();
+    ImGui::Render();
+    bool keyword = false, number = false;
+    for (auto* list : ImGui::GetDrawData()->CmdLists)
+        for (const auto& vertex : list->VtxBuffer)
+        {
+            keyword |= vertex.col == IM_COL32(209, 157, 255, 255);
+            number |= vertex.col == IM_COL32(145, 158, 180, 255);
+        }
+    StateParameterPanel();
+    BehaviorViews();
+    ImGui::DestroyContext(context);
+    ImGui::SetCurrentContext(previous);
+    CHECK(keyword && number);
+}
+
+void ProjectCharacterRoundTrip()
 {
     using namespace toy::kit::character;
-    CharacterData c;
-    c.id = "Villager";
-    c.model = "Villager.gltf";
-    c.role = CharacterRole::NPC;
-    c.hasCombat = false;
-    c.motions.idle = 0;
-    c.motions.flee = 1;
-    c.motions.wander = 2;
-    c.motions.chase = 3;
-    c.behavior.wanderRadius = 3;
-    c.behavior.chase.moveSpeed = 2;
-    c.behavior.chase.stopRange = 1;
-    CHECK(!BuildNPCBehavior(c, Routine::Idle, nullptr));
-    CHECK(dynamic_cast<FleeBehavior*>(BuildNPCBehavior(c, Routine::Flee, nullptr).get()));
-
-    toy::Application app;
-    Body walker(app);
-    const Vector3 home(12, 0, 9);
-    walker.SetPosition(home);
-    c.behavior.standard.routine = Routine::Wander;
-    auto data = ParseCharacter(CharacterJson(c));
-    auto wander = BuildNPCBehavior(data, data.behavior.standard.routine, nullptr);
-    CHECK(wander);
-    wander->OnStart(walker);
-    wander->OnUpdate(walker, 2.0f);
-    wander->OnUpdate(walker, 3.0f);
-    CHECK(std::abs(GetDistanceXZ(walker, home) - 3.0f) < 0.001f);
-    wander->OnUpdate(walker, 0.1f);
-    CHECK(walker.blends == std::vector<int>({0, 2, 0}));
-
-    Body follower(app), target(app);
-    follower.SetupSensor(90, 10, EnemyVisionFilter(EnemyTargeting::Fixed), false, 2);
-    target.SetPosition(Vector3(0, 0, 5));
-    target.AddCollider(0, toy::C_BODY | toy::C_PLAYER_TEAM, 5);
-    c.behavior.standard.routine = Routine::Chase;
-    auto json = nlohmann::json::parse(CharacterJson(c));
-    data = ParseCharacter(json.dump());
-    CHECK(ValidMotions(data, 4) && !ValidMotions(data, 3));
-    auto chase = BuildNPCBehavior(data, data.behavior.standard.routine, &target);
-    CHECK(chase);
-    chase->OnStart(follower);
-    follower.Scan();
-    chase->OnUpdate(follower, 0.1f);
-    chase->OnUpdate(follower, 1.0f);
-    CHECK(follower.GetPosition().z == 2 && follower.blends.back() == 3);
-    CHECK(!MakeNPCDesc(data).enableAttackCollider);
-    const auto code = character_designer::CharacterCpp(data);
-    CHECK(code.find("Routine::Chase") != std::string::npos);
-    CHECK(code.find("c.behavior.chase.moveSpeed") != std::string::npos);
-    CHECK(code.find("c.motions.wander") != std::string::npos);
-    CHECK(code.find("c.motions.chase") != std::string::npos);
-
-    json["role"] = "Enemy";
-    json["behavior"]["routine"] = "Chase";
-    bool rejected = false;
-    try { ParseCharacter(json.dump()); }
-    catch (const std::runtime_error&) { rejected = true; }
-    CHECK(rejected);
+    namespace fs = std::filesystem;
+    const auto games = fs::path(__FILE__).parent_path().parent_path().parent_path() / "Game";
+    for (const char* game : {"OniTaiji", "StarRelay"})
+    {
+        for (const auto& file : fs::directory_iterator(games / game / "Studio/Characters"))
+        {
+            if (file.path().extension() != ".json") continue;
+            const auto c = ReadCharacter(file.path());
+            const auto saved = CharacterJson(c);
+            CHECK(CharacterJson(ParseCharacter(saved)) == saved);
+            const auto original = nlohmann::json::parse(std::ifstream(file.path()));
+            const auto result = nlohmann::json::parse(saved);
+            CHECK(result.at("version") == original.at("version"));
+            if (original.at("version") == 13)
+            {
+                CHECK(result.contains("stateGraph") == original.contains("stateGraph"));
+                if (original.contains("stateGraph")) CHECK(result.at("stateGraph") == original.at("stateGraph"));
+                CHECK(!original.contains("actions") && !result.contains("actions"));
+            }
+        }
+    }
 }
+
 } // namespace
 
 void RunCharacterDesignerTests()
@@ -230,7 +375,8 @@ void RunCharacterDesignerTests()
     MarkerEditing();
     CharacterFileFormat();
     PlayerCameraSettings();
-    BehaviorDataRoundTrip();
-    NPCRoutines();
+    GraphAssignmentRoundTrip();
+    LuaEditing();
+    ProjectCharacterRoundTrip();
 }
 } // namespace tests

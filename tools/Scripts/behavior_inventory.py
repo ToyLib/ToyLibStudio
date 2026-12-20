@@ -1,0 +1,243 @@
+"""Inventory direct v13 StateGraph dependencies. Never execute project Lua."""
+import argparse
+import copy
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+
+def read(path):
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def definitions(folder, *, recursive=False, match_stem=True, allow_empty=False):
+    result = {}
+    for path in sorted(folder.glob("**/*.json" if recursive else "*.json")):
+        data = read(path)
+        if match_stem and data["id"] != path.stem:
+            raise ValueError(f"ID mismatch: {path}")
+        if data["id"] in result:
+            raise ValueError(f"Duplicate ID: {path}")
+        result[data["id"]] = (path, data)
+    if not result and not allow_empty:
+        raise ValueError(f"No definitions in {folder}")
+    return result
+
+
+def inventory(root, game, scanner=None):
+    base = root / "Game" / game
+    studio = base / "Studio"
+    kit = root / "ToyKit/Assets/Behaviors"
+    api = read(studio / "Generated/CharacterAPI.json")
+    if api["game"] != game or api["version"] != 1:
+        raise ValueError(f"Wrong CharacterAPI for {game}")
+    native = {item["id"]: item for item in api["behaviors"]}
+    actions = {item["id"] for item in api["actions"]}
+    player_only = {item["id"] for item in api["actions"] if item.get("playerOnly")}
+    conditions = set(api["conditions"])
+    graphs = definitions(studio / "StateGraphs", allow_empty=True)
+    for key, graph in api.get("stateGraphs", {}).items():
+        if graph["id"] != key or graph["version"] != 1:
+            raise ValueError(f"Invalid native graph: {game}/{key}")
+        if key in graphs:
+            raise ValueError(f"StateGraph JSON conflicts with C++: {game}/{key}")
+        graphs[key] = (None, graph)
+    characters = definitions(studio / "Characters", recursive=True)
+    scripts = {}
+    if not kit.is_dir():
+        raise ValueError(f"Missing Kit presets: {kit}")
+    for path in sorted(kit.glob("*.json")):
+        spec = read(path)
+        if spec["id"] != "ToyKit.Preset." + path.stem:
+            raise ValueError(f"Invalid preset ID: {path}")
+        scripts[spec["id"]] = (path, path.with_suffix(".lua"), spec)
+    directory = studio / "Scripts/Behaviors"
+    for name, (manifest, spec) in definitions(directory, match_stem=False).items():
+        if not name or name.startswith("ToyKit.Preset.") or "script" in spec or spec["version"] != 1:
+            raise ValueError(f"Invalid game Lua entry: {game}/{name}")
+        scripts[name] = (manifest, manifest.with_suffix(".lua"), spec)
+
+    def relative(path):
+        if path.is_symlink() or not path.is_file() or root.resolve() not in path.resolve().parents:
+            raise ValueError(f"Missing or invalid file: {path}")
+        return path.relative_to(root).as_posix()
+
+    def requirements(key, spec):
+        # Lua alternatives to C++ behaviors inherit their native contract.
+        if key in native:
+            return native[key]["requiredActions"]
+        return spec.get("requiredActions")
+
+    roles = {name: actor["role"] for name, (_, actor) in characters.items()}
+    users = {key: [] for key in graphs}
+    assignments = api.get("assignments", {})
+    overrides = {}
+    for name, (_, actor) in characters.items():
+        key = assignments.get(name, actor.get("stateGraph"))
+        if actor["version"] != 13 or key not in graphs:
+            raise ValueError(f"Expected v13 character with a graph: {game}/{name}")
+        if name in assignments and key not in api.get("stateGraphs", {}):
+            raise ValueError(f"Missing C++ StateGraph: {game}/{name}")
+        patch = studio / "BehaviorOverrides" / f"{name}.json"
+        if key in api.get("stateGraphs", {}) and patch.exists():
+            path = relative(patch)
+            delta = read(patch)
+            if set(delta) != {"version", "graph", "states"} or delta["version"] != 1 or not isinstance(delta["states"], dict):
+                raise ValueError(f"Invalid overrides: {path}")
+            if delta["graph"] == key:
+                graph = copy.deepcopy(graphs[key][1])
+                states = {row["id"]: row for row in graph["states"]}
+                for state, changes in delta["states"].items():
+                    if state not in states or not isinstance(changes, dict) or set(changes) - {"behavior", "implementation", "parameters", "parameterSchema"}:
+                        raise ValueError(f"Invalid override state: {path}/{state}")
+                    row = states[state]
+                    for field, value in changes.items():
+                        if field != "parameters":
+                            row[field] = value
+                        else:
+                            for param, number in value.items():
+                                args = row.setdefault("parameters", {})
+                                if number is None:
+                                    args.pop(param, None)
+                                else:
+                                    args[param] = number
+                key = f"{key}@{name}"
+                graphs[key] = (None, graph)
+                users[key] = []
+                overrides[key] = path
+        users[key].append(name)
+
+    diagnostics = []
+    references = {key: [] for key in scripts}
+    equipped = {name: set() for name in characters}
+    used = set()
+    rows = []
+    for name, (graph_file, graph) in graphs.items():
+        rules = sorted({rule["condition"] for rule in graph["transitions"]})
+        if set(rules) - conditions:
+            raise ValueError(f"{game}/{name}: unknown transition condition")
+        states = []
+        for state in graph["states"]:
+            key = state["behavior"]
+            language = state.get("implementation", "C++")
+            entry = {"state": state["id"], "behavior": key, "implementation": language}
+            if language == "Lua" and key in scripts:
+                manifest, script, spec = scripts[key]
+                entry.update(declaration=relative(manifest), script=relative(script))
+                references[key].append((name, state["id"]))
+                if users[name]:
+                    used.add(key)
+            elif language == "C++" and key in native:
+                spec = native[key]
+            else:
+                raise ValueError(f"{game}/{name}: unresolved {language} behavior {key}")
+            required = requirements(key, spec)
+            # The audit below reports all Lua errors together, including unused declarations.
+            audit = scanner and language == "Lua"
+            if audit and required is None:
+                required = []
+            if not audit and (required is None or set(required) - actions):
+                raise ValueError(f"{game}/{name}: invalid action dependencies for {key}")
+            for actor in users[name]:
+                if not audit and roles[actor] != "Player" and player_only.intersection(required):
+                    raise ValueError(f"{game}/{actor}/{state['id']}: player-only action in {key}")
+                equipped[actor].update(required)
+            entry["requiredActions"] = sorted(required)
+            states.append(entry)
+        rows.append({"graph": relative(graph_file) if graph_file else None,
+                     **({"nativeId": graph["id"]} if not graph_file else {}),
+                     **({"override": overrides[name]} if name in overrides else {}),
+                     "characters": users[name], "conditions": rules, "states": states})
+
+    # The registry scans every declaration, including optional implementations.
+    extra = [{"behavior": key, "declaration": relative(manifest), "script": relative(path)}
+             for key, (manifest, path, _) in sorted(scripts.items()) if key not in used]
+    if scanner:
+        sources = {key: path.read_text(encoding="utf-8") for key, (_, path, _) in scripts.items()}
+        result = subprocess.run([scanner], input=json.dumps(sources), text=True,
+                                stdout=subprocess.PIPE, check=True)
+        scans = json.loads(result.stdout)
+        for key, (manifest, path, spec) in sorted(scripts.items()):
+            usage = scans[key]
+            required = requirements(key, spec)
+            declared_ids = set(required or [])
+            found = set(usage["actions"])
+            dynamic = usage["dynamicLines"]
+            for graph, state_id in references[key] or [(None, None)]:
+                def report(code, severity="error", **details):
+                    diagnostics.append(dict(severity=severity, code=code, behavior=key,
+                                            script=relative(path), declaration=relative(manifest),
+                                            graph=graph, state=state_id, **details))
+
+                if key in native and "requiredActions" in spec:
+                    report("duplicate-contract")
+                if required is None:
+                    report("missing-declaration")
+                if dynamic:
+                    report("dynamic-request", "review", lines=dynamic, annotated=usage["annotated"])
+                for action in sorted(found - declared_ids):
+                    report("undeclared-action", action=action)
+                for action in sorted(declared_ids - found):
+                    # A computed request may still consume the declared action.
+                    report("unused-declaration", "review" if dynamic else "error", action=action)
+                for action in sorted((declared_ids | found) - actions):
+                    report("unknown-action", action=action)
+                for actor in users.get(graph, []):
+                    if roles[actor] != "Player":
+                        for action in sorted((declared_ids | found) & player_only):
+                            report("player-only", action=action, character=actor,
+                                   role=roles[actor])
+    declared = {path for _, path, _ in scripts.values()}
+    unbound = sorted(relative(path) for path in directory.rglob("*.lua")
+                     if path not in declared)
+    return {"game": game, "graphs": rows, **({"diagnostics": diagnostics} if scanner else {}), "registeredOutsideAssignedGraphs": extra,
+            "scriptsWithoutDeclaration": unbound,
+            "catalog": relative(studio / "Generated/CharacterAPI.json"),
+            "characters": [{"file": relative(file),
+                            "actions": sorted(equipped[key])} for key, (file, _) in characters.items()]}
+
+
+def verify_package(source, package, games):
+    groups = {"ToyKit/Assets/Behaviors": ("*.lua", "*.json")}
+    for game in games:
+        for folder in ("Characters", "StateGraphs", "BehaviorOverrides"):
+            groups[f"Game/{game}/Studio/{folder}"] = ("*.json",)
+        groups[f"Game/{game}/Studio/Scripts/Behaviors"] = ("*.lua", "*.json")
+        groups[f"Game/{game}/Studio/Generated"] = ("CharacterAPI.json", "BehaviorAPI.lua")
+    for folder, patterns in groups.items():
+        def files(root):
+            return {p.relative_to(root) for pattern in patterns for p in (root / folder).rglob(pattern)}
+        expected, actual = files(source), files(package)
+        if expected != actual:
+            raise ValueError(f"Missing or unexpected files: {sorted(map(str, expected ^ actual))}")
+        for path in sorted(expected):
+            shipped = package / path
+            if shipped.is_symlink() or shipped.read_bytes() != (source / path).read_bytes():
+                raise ValueError(f"Stale behavior asset: {path}")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--game", choices=["OniTaiji", "StarRelay"])
+    parser.add_argument("--scanner", type=Path, help="Audit Lua sources with the LuaActionScan executable")
+    parser.add_argument("--package", type=Path, help="Compare a runtime directory against the source")
+    parser.add_argument("--output", type=Path)
+    args = parser.parse_args()
+    root = Path(__file__).resolve().parents[2]
+    games = [args.game] if args.game else ["OniTaiji", "StarRelay"]
+    data = {"version": 1, "scope": "direct-state-dependencies",
+            "games": [inventory(root, game, args.scanner) for game in games]}
+    if args.package:
+        verify_package(root, args.package, games)
+    text = json.dumps(data, indent=2, ensure_ascii=False)
+    if args.output:
+        args.output.write_text(text + "\n", encoding="utf-8")
+    else:
+        print(text)
+    failed = False
+    for game in data["games"]:
+        for issue in game.get("diagnostics", []):
+            print(game["game"], json.dumps(issue, ensure_ascii=False), file=sys.stderr)
+            failed |= issue["severity"] == "error"
+    sys.exit(1 if failed else 0)

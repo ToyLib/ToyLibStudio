@@ -70,6 +70,134 @@ void Contacts()
     CHECK(world.GetColliderCount() == 1);
 }
 
+void GroundCandidates()
+{
+    Application app;
+    auto& world = *app.GetPhysWorld();
+    Actor player(&app), first(&app), second(&app);
+    auto* foot = Box(player, C_BODY, 0);
+    auto* a = Box(first, C_WALL, 0);
+    auto* b = Box(second, C_GROUND, 0);
+    auto check = [&](ColliderComponent* expected, ColliderComponent* ray) {
+        GroundHit hit;
+        CHECK(world.Ground().SampleFoot(foot, {.allOf = C_GROUND}, hit) == (expected != nullptr));
+        CHECK(hit.collider.Resolve() == expected);
+        CHECK(world.Ground().RayDown(Vector3(0,3,0), 4, {.allOf = C_GROUND}, hit) == (ray != nullptr));
+        CHECK(hit.collider.Resolve() == ray);
+    };
+    check(b, b);
+    a->AddFlag(C_GROUND);
+    check(a, b); // At equal height SampleFoot keeps the first and RayDown the last.
+    a->SetEnabled(false);
+    check(b, b);
+    a->SetEnabled(true);
+    check(a, b);
+    first.SetPosition(Vector3(24, 0, -8));
+    first.ComputeWorldTransform();
+    check(b, b);
+    first.SetPosition(Vector3::Zero);
+    first.ComputeWorldTransform();
+    check(a, b);
+    // The global bucket and local cells must also preserve equal-height ties.
+    first.SetScale(50);
+    first.SetPosition(Vector3(0, -49, 0));
+    first.ComputeWorldTransform();
+    check(a, b);
+    first.SetScale(1);
+    first.SetPosition(Vector3::Zero);
+    first.ComputeWorldTransform();
+    a->RemoveFlag(C_GROUND);
+    check(b, b);
+    b->SetFlags(C_WALL);
+    check(nullptr, nullptr);
+    a->SetFlags(C_GROUND);
+    check(a, a);
+    world.RemoveCollider(a);
+    check(nullptr, nullptr);
+    world.AddCollider(a);
+    check(a, a);
+}
+
+void GroundGrid()
+{
+    Application app;
+    auto& ground = app.GetPhysWorld()->Ground();
+    auto check = [&](float x, float z, ColliderComponent* expected) {
+        GroundHit hit;
+        const Vector3 origin(x, 100, z);
+        CHECK(ground.HighestAt(origin, hit) == (expected != nullptr));
+        CHECK(hit.collider.Resolve() == expected);
+        CHECK(ground.RayDown(origin, 200, {}, hit) == (expected != nullptr));
+        CHECK(hit.collider.Resolve() == expected);
+        CHECK(ground.SweepDown(100, -100, x, z, {}, hit, nullptr) == (expected != nullptr));
+        CHECK(hit.collider.Resolve() == expected);
+    };
+    {
+        Actor floor(&app);
+        auto* c = Box(floor, C_GROUND, -1.005f);
+        check(0, 0, c); // Edge tolerance crosses the zero cell boundary.
+        check(.02f, 0, nullptr);
+        c->SetEnabled(false);
+        floor.SetPosition(Vector3(-12, 0, -16));
+        floor.ComputeWorldTransform();
+        c->SetEnabled(true);
+        check(0, 0, nullptr);
+        check(-12, -16, c);
+        floor.SetScale(50);
+        floor.ComputeWorldTransform();
+        check(32, 25, c);
+        floor.SetScale(1);
+        floor.SetPosition(Vector3(2.8f, 0, 0));
+        floor.SetRotation(Quaternion::FromEulerDegrees(Vector3(0, 45, 0)));
+        floor.ComputeWorldTransform();
+        check(32, 25, nullptr);
+        check(4.1f, 0, c);
+        floor.SetRotation(Quaternion::FromEulerDegrees(Vector3(0, 0, 40)));
+        floor.ComputeWorldTransform();
+        const auto box = c->GetBoundingVolume()->GetOBB();
+        // The accepted XZ projection extends past the tilted box's top edge.
+        const float shift = box->axisY.x;
+        floor.SetPosition(Vector3(2.8f - shift, 0, 0));
+        floor.ComputeWorldTransform();
+        check(4.05f, 0, c);
+    }
+    check(4.05f, 0, nullptr);
+}
+
+void FootSupport()
+{
+    Application app;
+    auto& ground = app.GetPhysWorld()->Ground();
+    Actor player(&app), left(&app), right(&app), front(&app), center(&app);
+    auto* foot = Box(player, C_FOOT | C_GROUND, 0);
+    auto pad = [](Actor& actor, const Vector3& pos) {
+        auto* c = Box(actor, C_GROUND, 0);
+        actor.SetScale(.2f);
+        actor.SetPosition(pos);
+        actor.ComputeWorldTransform();
+        return c;
+    };
+    GroundHit hit;
+    const auto sample = [&] { return ground.SampleFoot(foot, {.allOf = C_GROUND}, hit); };
+    pad(left, Vector3(-1, -.4f, 0));
+    auto* middle = pad(right, Vector3(1, 0, 0));
+    CHECK(!sample()); // Only two supports, and the foot cannot support itself.
+    pad(front, Vector3(0, .4f, 1));
+    CHECK(sample() && hit.collider.Resolve() == middle);
+    auto* base = pad(center, Vector3(0, -.6f, 0));
+    CHECK(sample() && hit.collider.Resolve() == base);
+    center.SetPosition(Vector3(5, 0, 0));
+    center.ComputeWorldTransform();
+    CHECK(sample() && hit.collider.Resolve() == middle);
+
+    Polygon floor;
+    floor.a = Vector3(-4, .9f, -4);
+    floor.b = Vector3(0, .9f, 4);
+    floor.c = Vector3(4, .9f, -4);
+    app.GetPhysWorld()->Terrain().SetPolygons({floor});
+    CHECK(sample() && hit.source == GroundSource::Terrain && std::abs(hit.y - .9f) < .001f);
+}
+
 void Queries()
 {
     Application app;
@@ -107,6 +235,9 @@ void Queries()
 void RunPhysicsTests()
 {
     Contacts();
+    GroundCandidates();
+    GroundGrid();
+    FootSupport();
     Queries();
 }
 } // namespace tests

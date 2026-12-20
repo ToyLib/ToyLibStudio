@@ -1,8 +1,8 @@
 #include "Camera/CameraManager.h"
+#include "KitCharacter/CharacterRuntime.h"
 #include "Utils/Log.h"
 #include "KitStudio/StudioPaths.h"
 #include "KitBehavior/PatrolBehavior.h"
-#include "KitBehavior/MakeAgent.h"
 #include "KitScene/SceneCharacters.h"
 #include "KitScene/IScene.h"
 #include "KitCharacter/CharacterCatalog.h"
@@ -14,21 +14,29 @@ namespace toy::kit::detail {
 struct SceneCharacters::Active
 {
     std::vector<std::unique_ptr<IAgent>> npcs;
-    std::vector<std::unique_ptr<Agent<Character>>> companions;
-    std::vector<Spawner<Agent<Character>>> spawners;
-    SpawnGroup<Agent<Character>> enemies{{
+    std::vector<std::unique_ptr<TypedAgent<Character>>> companions;
+    std::vector<Spawner<TypedAgent<Character>>> spawners;
+    SpawnGroup<TypedAgent<Character>> enemies{{
         .spawnFadeSec = 0.5f, .despawnDelaySec = 0.5f, .despawnFadeSec = 1.5f
     }};
 };
 
-SceneCharacters::SceneCharacters(IScene& scene) : mScene(scene) {}
+SceneCharacters::SceneCharacters(IScene& scene) : mScene(scene), mDefinitions(std::make_shared<runtime::CharacterDefinitions>()) {}
 SceneCharacters::~SceneCharacters() = default;
 
 void SceneCharacters::Clear()
 {
+    if (mActive)
+    {
+        for (auto& npc : mActive->npcs) npc->Stop();
+        for (auto& companion : mActive->companions) companion->Stop();
+        mActive->enemies.StopAll();
+    }
+    if (mOwnedPlayer) mOwnedPlayer->Stop();
     mNPCSpawned.clear();
     mPlayers.clear();
     mActive.reset();
+    mDefinitions->Clear();
     mPlayer = {};
     mOwnedPlayer.reset();
 }
@@ -73,6 +81,11 @@ void SceneCharacters::ProcessPlayerInput(const InputState& input)
     if (mOwnedPlayer) mOwnedPlayer->ProcessInput(input);
 }
 
+runtime::CharacterRuntime* SceneCharacters::PlayerRuntime()
+{
+    return dynamic_cast<runtime::CharacterRuntime*>(mOwnedPlayer.get());
+}
+
 void SceneCharacters::UpdatePlayer(float dt)
 {
     if (mOwnedPlayer) mOwnedPlayer->Update(dt);
@@ -87,6 +100,15 @@ void SceneCharacters::RemoveAutomatic(const std::string& id)
     mNPCFactories.erase(id);
     mCompanionFactories.erase(id);
     mEnemyFactories.erase(id);
+}
+
+void SceneCharacters::SetNPCDialogue(Prefab* speaker, bool playing)
+{
+    if (!mActive || !speaker) return;
+    for (auto& npc : mActive->npcs)
+        if (&npc->GetBody() == speaker)
+            if (auto* actor = dynamic_cast<runtime::CharacterRuntime*>(npc.get()))
+                actor->SetDialogue(playing);
 }
 
 void SceneCharacters::RegisterNPC(std::string type, PlacementFactory fn)
@@ -169,6 +191,8 @@ void SceneCharacters::Refresh()
     {
         mActive = std::make_unique<Active>();
     }
+    // Existing spawners retain the same cache object across a refresh.
+    mDefinitions->Clear();
     while (!mCharacterNames.empty())
     {
         const auto id = mCharacterNames.begin()->first;
@@ -194,27 +218,38 @@ void SceneCharacters::Refresh()
                 auto* app = mScene.GetApp();
                 const auto c = character::LoadForRole(*app, path, character::CharacterRole::NPC);
                 if (!c) return;
-                if (item.patrolGroup.empty())
+                try
                 {
-                    AddNPC(item, character::CreateNPC(*c, app, item.position, Player()));
-                    return;
+                    auto registry = runtime::CharacterRegistry::ForRuntime(StudioPaths::Base(*app->GetAssetManager()), *c, mDefinitions);
+                    mScene.ConfigureRuntime(registry);
+                    if (!item.patrolGroup.empty())
+                    {
+                        const auto* layout = mScene.GetSceneDesc();
+                        if (!layout) return;
+                        auto route = std::make_shared<PatrolBehavior>(*layout, item.patrolGroup,
+                            [speed = item.patrolSpeed](Prefab& body, const Vector3& goal, float dt) {
+                                return static_cast<Character&>(body).WalkToward(goal, speed, dt);
+                            });
+                        registry.services["Patrol"] = [route, clips = c->motions](Character& body, const auto& r) {
+                            route->OnUpdate(body, r.dt);
+                            body.PlayAnimation(route->Waiting() ? clips.idle : clips.wander);
+                            return true;
+                        };
+                    }
+                    AddNPC(item, std::make_unique<runtime::CharacterRuntime>(app, *c,
+                        AgentPlacement{item.position, item.rotation, item.scale}, Player(), std::move(registry)));
                 }
-                const auto* scene = mScene.GetSceneDesc();
-                if (!scene) return;
-                auto patrol = std::make_unique<PatrolBehavior>(*scene, item.patrolGroup,
-                    [speed = item.patrolSpeed](Prefab& body, const Vector3& target, float dt) {
-                        return static_cast<Character&>(body).WalkToward(target, speed, dt);
-                    }, c->motions.wander, c->motions.idle);
-                auto npc = MakeAgent(app, character::MakeNPCDesc(*c), std::move(patrol), item.position);
-                npc->GetBody().PlayAnimation(c->motions.idle);
-                AddNPC(item, std::move(npc));
+                catch (const std::exception& e)
+                {
+                    toy::LogError("NPC %s: %s", item.type.c_str(), e.what());
+                }
             });
             break;
         case character::CharacterRole::Companion:
-            RegisterCompanion(id, character::MakeCompanionFactory(entry.path));
+            RegisterCompanion(id, character::MakeCompanionFactory(entry.path, mDefinitions));
             break;
         case character::CharacterRole::Enemy:
-            RegisterEnemy(id, character::MakeEnemyFactory(entry.path, character::EnemyTargeting::PlayerTeam));
+            RegisterEnemy(id, character::MakeEnemyFactory(entry.path, character::EnemyTargeting::PlayerTeam, mDefinitions));
             break;
         default:
             continue;
@@ -240,7 +275,7 @@ void SceneCharacters::SpawnEnemies(SpawnerDesc desc, character::EnemyFactory cre
         {
             if (!create)
             {
-                return std::unique_ptr<Agent<Character>>{};
+                return std::unique_ptr<TypedAgent<Character>>{};
             }
             if (onTop)
             {

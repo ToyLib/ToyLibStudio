@@ -1,0 +1,193 @@
+#pragma once
+#include "KitCharacter/CharacterModule.h"
+
+namespace toy::kit {
+
+// 実行中の状態は持たない。毎回原本を組み立て、ゲーム側の差分を適用する。
+class StateMachinePreset
+{
+public:
+    virtual ~StateMachinePreset() = default;
+    runtime::StateGraph Build(const std::string& id)
+    {
+        graph = {};
+        graph.id = id;
+        Define();
+        Configure();
+        runtime::ValidateStructure(graph);
+        return std::move(graph);
+    }
+
+protected:
+    virtual void Define() = 0;
+    virtual void Configure() {}
+    void InitialState(std::string id) { graph.initial = std::move(id); }
+    character::AgentSettings& Agent() { return graph.agent; }
+
+    // 既存状態の差し替えでは、パラメーターと遷移順を保持する。
+    StateGraphBuilder::Row State(std::string id)
+    {
+        for (std::size_t i = 0; i < graph.states.size(); ++i)
+            if (graph.states[i].id == id) return {graph, i};
+        return StateGraphBuilder(graph).State(std::move(id));
+    }
+    StateGraphBuilder::Transitions AnyState() { return StateGraphBuilder(graph).AnyState(); }
+    StateGraphBuilder::Transitions From(std::string id) { return StateGraphBuilder(graph).From(std::move(id)); }
+
+    void Defeat()
+    {
+        AnyState().On("ToyKit.Defeated", "Dead", runtime::Operation::Reset);
+        State("Dead").Behavior("ToyKit.Inactive");
+    }
+
+    void DialogueAndDefeat()
+    {
+        AnyState().On("ToyKit.Defeated", "Dead", runtime::Operation::Reset)
+                  .On("ToyKit.Dialogue", "Dialogue", runtime::Operation::Push);
+        State("Dialogue").Behavior("ToyKit.Inactive").On("ToyKit.DialogueEnded", "", runtime::Operation::Pop);
+        State("Dead").Behavior("ToyKit.Inactive");
+    }
+
+private:
+    runtime::StateGraph graph;
+};
+
+class EmptyStateMachine : public StateMachinePreset
+{
+    void Define() final
+    {
+        InitialState("Main");
+        State("Main").Behavior("ToyKit.Inactive");
+    }
+};
+
+class IdleStateMachine : public StateMachinePreset
+{
+    void Define() final
+    {
+        InitialState("Idle");
+        State("Idle").Behavior("ToyKit.Idle");
+        DialogueAndDefeat();
+    }
+};
+
+class PlayerStateMachine : public StateMachinePreset
+{
+public:
+    // ゲームが独自の条件を登録している場合は ID を指定できる。
+    PlayerStateMachine(std::string locked = "ToyKit.TargetLocked", std::string released = "ToyKit.TargetReleased")
+        : locked(std::move(locked)), released(std::move(released)) {}
+
+    // 技の途中でロックが変わっても、実行と攻撃モーションが終わるまで遷移を待つ。
+    static bool TargetLocked(const runtime::Observation& o)
+    {
+        return o.body.IsTargetLocked() && !o.actionRunning && !o.body.IsAttacking();
+    }
+    static bool TargetReleased(const runtime::Observation& o)
+    {
+        return !o.body.IsTargetLocked() && !o.actionRunning && !o.body.IsAttacking();
+    }
+
+private:
+    std::string locked, released;
+    void Define() final
+    {
+        InitialState("Field");
+        State("Field").Behavior("ToyKit.PlayerControl");
+        State("Battle").Behavior("ToyKit.PlayerControl");
+        DialogueAndDefeat();
+        From("Field").On(locked, "Battle");
+        From("Battle").On(released, "Field");
+    }
+};
+
+// 戦闘センサーを持たない NPC は巡回と会話だけを使う。
+class NpcPatrolStateMachine : public StateMachinePreset
+{
+    void Define() final
+    {
+        InitialState("Patrol");
+        State("Patrol").Behavior("ToyKit.Patrol");
+        DialogueAndDefeat();
+    }
+};
+
+class PatrolStateMachine : public StateMachinePreset
+{
+    void Define() final
+    {
+        InitialState("Patrol");
+        State("Patrol").Behavior("ToyKit.Patrol");
+        State("Alert").Behavior("ToyKit.Watch");
+        State("Battle").Behavior("ToyKit.BasicMelee");
+        State("Return").Lua("ToyKit.Preset.ReturnHome");
+        Defeat();
+        From("Patrol").On("ToyKit.Attacked", "Battle").On("ToyKit.TargetSeen", "Alert");
+        From("Alert").On("ToyKit.TargetLost", "Return").On("ToyKit.Attacked", "Battle")
+                     .On("ToyKit.AfterDelay", "Battle");
+        From("Battle").On("ToyKit.TargetLost", "Return");
+        From("Return").On("ToyKit.Attacked", "Battle").On("ToyKit.AtHome", "Patrol");
+    }
+};
+
+class EnemyStateMachine : public StateMachinePreset
+{
+    void Define() final
+    {
+        InitialState("Idle");
+        State("Idle").Behavior("ToyKit.Idle");
+        State("Chase").Behavior("ToyKit.Pursue");
+        State("Battle").Behavior("ToyKit.BasicMelee");
+        State("Return").Lua("ToyKit.Preset.ReturnHome");
+        Defeat();
+        From("Idle").On("ToyKit.Attacked", "Chase").On("ToyKit.TargetSeen", "Chase");
+        From("Chase").On("ToyKit.TargetLost", "Return").On("ToyKit.InMeleeRange", "Battle");
+        From("Battle").On("ToyKit.TargetLost", "Return");
+        From("Return").On("ToyKit.Attacked", "Chase").On("ToyKit.AtHome", "Idle");
+    }
+};
+
+class CompanionStateMachine : public StateMachinePreset
+{
+    void Define() final
+    {
+        InitialState("Follow");
+        State("Follow").Lua("ToyKit.Preset.FollowLeader");
+        State("Battle").Behavior("ToyKit.BasicMelee");
+        State("Return").Behavior("ToyKit.Regroup");
+        Defeat();
+        From("Follow").On("ToyKit.Regrouping", "Return").On("ToyKit.Attacked", "Battle")
+                      .On("ToyKit.TargetSeen", "Battle");
+        From("Battle").On("ToyKit.Regrouping", "Return").On("ToyKit.TargetLost", "Follow");
+        From("Return").On("ToyKit.Regrouped", "Follow");
+    }
+};
+
+// Designer は同じクラスから毎回独立した構成を生成する。Role::None は全員共通。
+struct StateMachineOption
+{
+    const char* name;
+    character::CharacterRole role;
+    runtime::StateGraph (*build)(const std::string&);
+    bool Supports(character::CharacterRole actor) const
+    {
+        return role == character::CharacterRole::None || role == actor;
+    }
+};
+
+inline const auto& StateMachinePresets()
+{
+    using Role = character::CharacterRole;
+    static const StateMachineOption options[] = {
+        {"Empty", Role::None, [](const std::string& id) { return EmptyStateMachine{}.Build(id); }},
+        {"Idle", Role::None, [](const std::string& id) { return IdleStateMachine{}.Build(id); }},
+        {"Patrol", Role::NPC, [](const std::string& id) { return NpcPatrolStateMachine{}.Build(id); }},
+        {"Patrol", Role::Enemy, [](const std::string& id) { return PatrolStateMachine{}.Build(id); }},
+        {"Player", Role::Player, [](const std::string& id) { return PlayerStateMachine{}.Build(id); }},
+        {"Companion", Role::Companion, [](const std::string& id) { return CompanionStateMachine{}.Build(id); }},
+        {"Enemy", Role::Enemy, [](const std::string& id) { return EnemyStateMachine{}.Build(id); }},
+    };
+    return options;
+}
+
+} // namespace toy::kit

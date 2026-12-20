@@ -1,4 +1,22 @@
-# Onitaiji の NPC を作る — Cactoro と Bunny の Behavior 実践ガイド
+# OniTaiji の NPC と Enemy を編集する
+
+キャラクター定義から StateGraph、各 State の Behavior 定義、Lua の順にたどる。ゲーム固有の [Scripts](../../Game/OniTaiji/Studio/Scripts/Behaviors) はキャラクター名と State 名で探す。標準の [プリセット](../../ToyKit/Assets/Behaviors) は State ごとにパラメーターを設定する。
+
+| キャラクター | 通常時の判断 | 切り替え |
+|---|---|---|
+| Master | [WatchRoute](../../Game/OniTaiji/Studio/Scripts/Behaviors/Master_Roam.lua) で巡回し、プレイヤーを見る | 会話中は [Dialogue](../../Game/OniTaiji/Studio/Scripts/Behaviors/Master_Dialogue.lua)、終了後に巡回へ戻る |
+| Noriko | [Avoid](../../Game/OniTaiji/Studio/Scripts/Behaviors/Noriko_Roam.lua) で逃げて振り返る | 会話中は [Dialogue](../../Game/OniTaiji/Studio/Scripts/Behaviors/Noriko_Dialogue.lua) |
+| Cactoro | [Wander](../../ToyKit/Assets/Behaviors/Wander.lua) で歩行と待機を繰り返す | 発見・被弾で戦闘 |
+| Bunny | [Skittish](../../Game/OniTaiji/Studio/Scripts/Behaviors/Bunny_Roam.lua) で自由移動し、警戒時は逃げる | 被弾で戦闘 |
+| Dino・Orc | [Idle](../../ToyKit/Assets/Behaviors/Idle.lua) で待機 | 発見・被弾で戦闘 |
+| Ninja | [FollowLeader](../../ToyKit/Assets/Behaviors/FollowLeader.lua) でリーダーを追う | 敵を発見すると戦闘。離れすぎたら合流を優先 |
+
+敵4種と Ninja はそれぞれ専用の Battle を持つ。敵4種は帰還時に [ReturnHome](../../ToyKit/Assets/Behaviors/ReturnHome.lua) を使う。Orc だけ攻撃間隔を変えるなら [Orc.json](../../Game/OniTaiji/Studio/Characters/Orc.json) の combat.personality.attackCooldownSec を調整する。Orc の戦闘判断は [Orc_Battle.lua](../../Game/OniTaiji/Studio/Scripts/Behaviors/Orc_Battle.lua) で変更する。Dino と Orc は別々の StateGraph を使う。
+
+## 旧 Agent 実装の参考資料
+
+以下は移行前の例。現行の編集には上の対応表を使う。
+
 
 Cactoro・Bunny・Dino・Orc はすべて `Agent<Character>`。見た目や当たり判定は
 `CharacterDesc`、行動の順序と判断条件は Behavior、配置と毎フレームの更新は Scene が担当する。
@@ -22,14 +40,14 @@ Cactoro・Bunny・Dino・Orc はすべて `Agent<Character>`。見た目や当�
 
 ## 1. まず既存の NPC を配置する
 
-[通常フィールド](../../Game/OniTaiji/Scenes/FieldScene.cpp) と[雪原](../../Game/OniTaiji/Scenes/SnowScene.cpp) はどちらも Studio/Characters 以下の NPC と Enemy を自動登録する。
+[通常フィールド](../../Game/OniTaiji/src/FieldScene.cpp) と[雪原](../../Game/OniTaiji/src/SnowScene.cpp) はどちらも Studio/Characters 以下の NPC と Enemy を自動登録する。
 配置はシーンの JSON の `spawners` に種類別に指定する。
 
 ```json
 { "type": "Cactoro", "respawnDelaySec": 15, "points": [{ "onTop": true, "position": [8, 0, 18] }] }
 ```
 
-[FieldSceneBase](../../Game/OniTaiji/Scenes/FieldSceneBase.cpp) が難易度を適用し、[ToyKit](../../ToyKit/src/KitScene/SceneCharacters.cpp) が各地点の地面の高さを求めて登録済みの生成関数を呼ぶ。
+[FieldSceneBase](../../Game/OniTaiji/src/FieldSceneBase.cpp) が難易度を適用し、[ToyKit](../../ToyKit/src/KitScene/SceneCharacters.cpp) が各地点の地面の高さを求めて登録済みの生成関数を呼ぶ。
 
 通常フィールドと雪原では `MakeEnemyFactory(path, EnemyTargeting::PlayerTeam)` を使う。待機・徘徊・帰還中は、視界にいる Player と Ninja のうち現在の対象を優先し、対象がいなければ `targeting.policy` に従って選ぶ（既定は最寄り）。戦闘・逃走中は視界から外れても追跡や逃走を続け、撃破・退場・距離超過で通常行動に戻って再索敵する。
 
@@ -41,7 +59,7 @@ Ninja は HP が 0 になると攻撃判定を閉じて死亡モーションに�
 
 ## 2. 既存の行動で新しい敵を作る
 
-1. Character Designer で [Bunny.json](../../Game/OniTaiji/Studio/Characters/Bunny.json) を選び、名前を「斥候」にする。Parameters で逃走速度などの数値を調整する。
+1. Character Designer で [Bunny.json](../../Game/OniTaiji/Studio/Characters/Bunny.json) を選び、名前を「斥候」にする。Behavior Designer の Roam → State parameters で逃走速度などの数値を調整する。
 2. **Save As** で ID に `Scout` を指定し、`Game/OniTaiji/Studio/Characters/Scout.json` に複製する。
 3. Role が Enemy であることを確認し、ゲームの **F10 → Layout → Refresh Assets** で候補を更新する。
 4. **+ Spawn** から Scout を選び、座標を調整して **Save JSON + restart** で保存する。
@@ -143,7 +161,7 @@ flowchart LR
 | 戦闘中に30m以上離れる | `Return` を経由して元の場所へ戻る。次に発見したときは再び逃走型として判断する |
 
 逃走速度や停止距離は [BehaviorData.h](../../ToyKit/include/KitCharacter/BehaviorData.h)、
-警戒確率や帰還の距離は `AddRoamingPattern`、反撃開始時の戦闘の数値は Character Designer の Parameters タブで調整する。
+警戒確率や帰還の距離は `AddRoamingPattern`、反撃開始時の戦闘の数値は Behavior Designer の Battle → State parametersで調整する。
 
 ### 非戦闘 NPC の Noriko
 

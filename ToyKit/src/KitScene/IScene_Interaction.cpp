@@ -13,7 +13,12 @@ void IScene::ProcessPlayerInput(const InputState& input, bool interactPressed)
     if (!mApp) return;
     if (auto* ui = mApp->GetUIStack(); ui && ui->IsGamePaused()) return;
     // 決定したフレームの入力をジャンプなどへ重ねて渡さない。
-    if (interactPressed && mInteractions.TryInteract(mCharacters.Player())) return;
+    if (interactPressed && mInteractions.TryInteract(mCharacters.Player()))
+    {
+        SyncPlayerDialogue();
+        return;
+    }
+    SyncPlayerDialogue();
     mCharacters.ProcessPlayerInput(input);
 }
 
@@ -71,8 +76,14 @@ void IScene::BindTalks()
             },
             .onInteract = [this, dialogue, npc = target, talk = std::move(desc)] {
                 if (auto* player = mCharacters.Player())
+                {
                     dialogue->Play(talk.scenario, {talk.playerRole, player->GetTargetHandle()},
-                                   {talk.npcRole, npc}, talk.onEnd);
+                                   {talk.npcRole, npc}, [this, npc, end = talk.onEnd](const std::string& result) {
+                                       mCharacters.SetNPCDialogue(npc.Resolve(), false);
+                                       if (end) end(result);
+                                   });
+                    if (dialogue->IsPlaying()) mCharacters.SetNPCDialogue(npc.Resolve(), true);
+                }
             }
         });
     }

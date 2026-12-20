@@ -61,6 +61,169 @@ static inline void NormalizeAxes_Up(const OBB& obb, Vector3& ax, Vector3& ay, Ve
 //  - 成功したら true
 //  - startY/endY の区間内だけを許可（RayDown / SweepDown で共通）
 //=============================================================
+namespace {
+constexpr float kFloorEdge = .01f;
+struct FloorTop
+{
+    Vector3 ax, ay, az, topC, radius;
+
+    bool Prepare(const ColliderComponent* c, float cosMaxSlope)
+    {
+        return c && c->GetEnabled() && Load(c) && ay.y >= cosMaxSlope;
+    }
+
+    bool Load(const ColliderComponent* c)
+    {
+        const auto* bv = c->GetBoundingVolume();
+        if (!bv) return false;
+        const auto obb = bv->GetOBB();
+        if (!obb) return false;
+        NormalizeAxes_Up(*obb, ax, ay, az);
+        radius = obb->radius;
+        topC = obb->pos + ay * radius.y;
+        return true;
+    }
+
+    bool Sample(const ColliderComponent* c, float x, float z, float startY, float endY,
+                GroundHit& outHit) const
+    {
+        // (x,z) を上面座標( ax, az )へ
+        const Vector3 p(x, topC.y, z);
+        const Vector3 d = p - topC;
+
+        const float u = Vector3::Dot(d, ax);
+        const float v = Vector3::Dot(d, az);
+
+        const float eps = kFloorEdge;
+        if (fabsf(u) > radius.x + eps || fabsf(v) > radius.z + eps)
+        {
+            return false;
+        }
+
+        // 上面平面上の y
+        const float y = topC.y + ax.y * u + az.y * v;
+
+        // 区間外
+        if (y > startY || y < endY)
+        {
+            return false;
+        }
+
+        outHit.hit      = true;
+        outHit.y        = y;
+        outHit.pos      = Vector3(x, y, z);
+        outHit.normal   = ay;
+        outHit.source   = GroundSource::Collider;
+        outHit.collider = c->GetHandle();
+
+        // distance は呼び出し側の定義に合わせてセット（RayDownのとき使う）
+        outHit.distance = std::max(0.0f, startY - y);
+
+        return true;
+    }
+};
+// XZ grid. Clamp distant coordinates into edge cells instead of overflowing.
+constexpr float kCellSize = 4.f;
+int Cell(float x)
+{
+    if (!std::isfinite(x)) return 0;
+    return static_cast<int>(std::floor(std::clamp(x / kCellSize, -1.e8f, 1.e8f)));
+}
+
+uint64_t CellKey(int x, int z)
+{
+    return (uint64_t(uint32_t(x)) << 32) | uint32_t(z);
+}
+} // namespace
+
+void ColliderRegistry::RefreshGround(Slot& slot)
+{
+    if (!slot.collider->HasFlag(C_GROUND)) return SetCells(slot, {});
+
+    // Invert FloorTop::Sample's XZ projection. A tilted box's world AABB
+    // can be narrower than the accepted region. Include the edge tolerance.
+    const Cells global{.global = true};
+    FloorTop top;
+    if (!top.Load(slot.collider)) return SetCells(slot, global);
+    const auto& a = top.ax;
+    const auto& b = top.az;
+    const float det = std::abs(a.x * b.z - a.z * b.x);
+    if (!(det > .1f)) return SetCells(slot, global);
+    const float u = std::abs(top.radius.x) + kFloorEdge + .001f;
+    const float v = std::abs(top.radius.z) + kFloorEdge + .001f;
+    const float dx = (std::abs(b.z) * u + std::abs(a.z) * v) / det;
+    const float dz = (std::abs(b.x) * u + std::abs(a.x) * v) / det;
+    const auto& p = top.topC;
+    if (!std::isfinite(dx + dz) || !std::isfinite(p.x) || !std::isfinite(p.z))
+        return SetCells(slot, global);
+    Cells cells{Cell(p.x - dx), Cell(p.x + dx), Cell(p.z - dz), Cell(p.z + dz)};
+    const int64_t area = int64_t(cells.right - cells.left + 1) * (cells.farZ - cells.nearZ + 1);
+    SetCells(slot, area > 64 ? global : cells);
+}
+
+void ColliderRegistry::SetCells(Slot& slot, Cells cells)
+{
+    if (slot.cells == cells) return;
+    const auto insert = [&slot](Bucket& bucket) {
+        auto pos = std::lower_bound(bucket.begin(), bucket.end(), slot.id,
+            [](const Slot* item, uint64_t id) { return item->id < id; });
+        bucket.insert(pos, &slot);
+    };
+    const auto update = [&](Cells range, bool add) {
+        if (range.global)
+        {
+            if (add) insert(mLargeFloors);
+            else std::erase(mLargeFloors, &slot);
+            return;
+        }
+        for (int x = range.left; x <= range.right; ++x)
+            for (int z = range.nearZ; z <= range.farZ; ++z)
+            {
+                const auto key = CellKey(x, z);
+                if (add) insert(mFloorCells[key]);
+                else
+                {
+                    auto it = mFloorCells.find(key);
+                    std::erase(it->second, &slot);
+                    if (it->second.empty()) mFloorCells.erase(it);
+                }
+            }
+    };
+    update(slot.cells, false);
+    update(cells, true);
+    slot.cells = cells;
+}
+
+std::span<ColliderRegistry::Slot* const> ColliderRegistry::GroundCandidates(
+    std::span<const Vector3> points, Bucket& scratch) const
+{
+    // Buckets remain in registration order even when moving floors re-enter.
+    // Borrow a single bucket directly, merging only when the query spans several.
+    const Bucket* first = mLargeFloors.empty() ? nullptr : &mLargeFloors;
+    std::array<uint64_t, 5> keys{};
+    size_t count = 0;
+    for (const auto& point : points)
+    {
+        const auto key = CellKey(Cell(point.x), Cell(point.z));
+        if (std::find(keys.begin(), keys.begin() + count, key) != keys.begin() + count) continue;
+        if (count < keys.size()) keys[count++] = key;
+        const auto it = mFloorCells.find(key);
+        if (it == mFloorCells.end()) continue;
+        if (!first)
+        {
+            first = &it->second;
+            continue;
+        }
+        if (scratch.empty()) scratch = *first;
+        scratch.insert(scratch.end(), it->second.begin(), it->second.end());
+    }
+    if (!first) return {};
+    if (scratch.empty()) return *first;
+    std::sort(scratch.begin(), scratch.end(), [](auto* a, auto* b) { return a->id < b->id; });
+    scratch.erase(std::unique(scratch.begin(), scratch.end()), scratch.end());
+    return scratch;
+}
+
 bool GroundQueries::TryGetColliderTopHitAtXZ(const ColliderComponent* c,
                                              float x,
                                              float z,
@@ -71,75 +234,32 @@ bool GroundQueries::TryGetColliderTopHitAtXZ(const ColliderComponent* c,
 {
     outHit = GroundHit{};
 
-    if (!c || !c->GetEnabled())
+    FloorTop top;
+    return top.Prepare(c, cosMaxSlope) && top.Sample(c, x, z, startY, endY, outHit);
+}
+
+void GroundQueries::SampleFloorColliders(const FootPoints& points, float startY, float endY,
+                                         ColliderFilter filter, const ColliderComponent* foot,
+                                         FootHits& hits) const
+{
+    const float cosMaxSlope = cosf(Math::ToRadians(mMaxGroundSlopeDeg));
+    // Each moving collider has one current top face for all five support points.
+    ColliderRegistry::Bucket scratch;
+    for (const auto* slot : mRegistry.GroundCandidates(points, scratch))
     {
-        return false;
+        const auto* c = slot->collider;
+        if (c == foot || !filter.Matches(c->GetFlags())) continue;
+        FloorTop top;
+        if (!top.Prepare(c, cosMaxSlope)) continue;
+        for (size_t i = 0; i < points.size(); ++i)
+        {
+            GroundHit h;
+            if (top.Sample(c, points[i].x, points[i].z, startY, endY, h) &&
+                (!hits[i].hit || h.y > hits[i].y))
+                hits[i] = h;
+        }
     }
 
-    if (!c->HasFlag(C_GROUND))
-    {
-        return false;
-    }
-
-    const auto bv = c->GetBoundingVolume();
-    if (!bv)
-    {
-        return false;
-    }
-
-    const auto obbSP = bv->GetOBB();
-    if (!obbSP)
-    {
-        return false;
-    }
-
-    const OBB& obb = *obbSP;
-
-    Vector3 ax, ay, az;
-    NormalizeAxes_Up(obb, ax, ay, az);
-
-    // 傾斜がキツい面は床扱いしない
-    if (ay.y < cosMaxSlope)
-    {
-        return false;
-    }
-
-    // 上面中心（上向き ay で）
-    const Vector3 topC = obb.pos + ay * obb.radius.y;
-
-    // (x,z) を上面座標( ax, az )へ
-    const Vector3 p(x, topC.y, z);
-    const Vector3 d = p - topC;
-
-    const float u = Vector3::Dot(d, ax);
-    const float v = Vector3::Dot(d, az);
-
-    const float eps = 0.01f;
-    if (fabsf(u) > obb.radius.x + eps || fabsf(v) > obb.radius.z + eps)
-    {
-        return false;
-    }
-
-    // 上面平面上の y
-    const float y = topC.y + ax.y * u + az.y * v;
-
-    // 区間外
-    if (y > startY || y < endY)
-    {
-        return false;
-    }
-
-    outHit.hit      = true;
-    outHit.y        = y;
-    outHit.pos      = Vector3(x, y, z);
-    outHit.normal   = ay;
-    outHit.source   = GroundSource::Collider;
-    outHit.collider = c->GetHandle();
-
-    // distance は呼び出し側の定義に合わせてセット（RayDownのとき使う）
-    outHit.distance = std::max(0.0f, startY - y);
-
-    return true;
 }
 
 //=============================================================
@@ -175,8 +295,10 @@ bool GroundQueries::HighestAt(const Vector3& pos, GroundHit& outHit, const Actor
     const float cosMaxSlope = cosf(Math::ToRadians(mMaxGroundSlopeDeg));
 
     // Collider床：上面サンプル
-    for (const ColliderComponent* c : mRegistry.Items())
+    ColliderRegistry::Bucket scratch;
+    for (const auto* slot : mRegistry.GroundCandidates(std::span(&pos, 1), scratch))
     {
+        const auto* c = slot->collider;
         if (ignore && c && c->GetOwner() == ignore)
         {
             continue;
@@ -236,8 +358,10 @@ bool GroundQueries::RayDown(const Vector3& origin,
     const float cosMaxSlope = cosf(Math::ToRadians(mMaxGroundSlopeDeg));
 
     // Collider床
-    for (const ColliderComponent* c : mRegistry.Items())
+    ColliderRegistry::Bucket scratch;
+    for (const auto* slot : mRegistry.GroundCandidates(std::span(&origin, 1), scratch))
     {
+        const auto* c = slot->collider;
         if (!c || !c->GetEnabled())
         {
             continue;
@@ -311,8 +435,11 @@ bool GroundQueries::SweepDown(float startY,
     const float cosMaxSlope = cosf(Math::ToRadians(mMaxGroundSlopeDeg));
 
     // Collider床
-    for (const ColliderComponent* c : mRegistry.Items())
+    const Vector3 point(x, startY, z);
+    ColliderRegistry::Bucket scratch;
+    for (const auto* slot : mRegistry.GroundCandidates(std::span(&point, 1), scratch))
     {
+        const auto* c = slot->collider;
         if (!c || c == ignore)
         {
             continue;

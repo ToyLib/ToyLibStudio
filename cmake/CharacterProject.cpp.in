@@ -1,0 +1,9 @@
+// Tools without the Studio launcher use the same Entry.h as GameFactories.h.
+#include "@game@/Entry.h"
+#include "KitCore/GameApplication.h"
+
+namespace {
+// A raw or ToyGen entry is linked, but has no CharacterModule to export.
+const bool linked = toy::kit::GameApplication::LinkCharacters<game_entry::@game@::Application>("@game@")
+    || toy::kit::runtime::CharacterRegistry::Link("@game@", nullptr);
+}

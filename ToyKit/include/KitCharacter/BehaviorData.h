@@ -1,13 +1,13 @@
 #pragma once
 
+#include <string>
+#include <map>
+#include <vector>
+
 #include "KitCharacter/Behavior/CombatBehaviorDesc.h"
-#include "KitBehavior/ChaseBehaviorDesc.h"
 #include "KitBehavior/FleeBehaviorDesc.h"
 
 namespace toy::kit::character {
-
-// Chase は戦闘に移らず対象を追う NPC 専用の行動。
-enum class Routine { Idle, Wander, Flee, Chase };
 
 // 逃走パターンの距離と時間。クリップは CharacterMotions から各 Action に渡す。
 inline toy::kit::FleeBehaviorDesc MakeDefaultFleeDesc()
@@ -20,45 +20,41 @@ inline toy::kit::FleeBehaviorDesc MakeDefaultFleeDesc()
     return desc;
 }
 
-// 平常時の行動と戦闘開始条件。敵の生成時にはこの組だけを上書きできる。
-struct RoutineData
+// 追従の開始と停止、戦闘を切り上げてから合流するまでの距離をそれぞれ指定する。
+struct CompanionDesc
 {
-    Routine routine       { Routine::Idle };
-    CombatTrigger trigger { CombatTrigger::None };
+    float followDistance    { 4.f };
+    float stopDistance      { 2.f };
+    float maxLeaderDistance { 20.f };
+    float returnDistance    { 4.f };
 };
 
-//=============================================================================
-// BehaviorData
-//  Character Designer とゲームで共有する行動設定。
-//  standard で平常時の行動と戦闘開始条件を選び、各行動の速度や距離は個別に設定する。
-//=============================================================================
-struct BehaviorData
+using BehaviorArgs = std::map<std::string, float>;
+
+struct StateDefinition
 {
-    float wanderRadius              { 4 };
-    float disengageDistance         { 37.5f };
-    toy::kit::FleeBehaviorDesc flee { MakeDefaultFleeDesc() };
-    ChaseBehaviorDesc chase;
-    CombatPersonality personality;
-    RoutineData standard;
+    std::string id;
+    std::string behavior;
+    std::string script;
+    BehaviorArgs parameters;
+    std::string implementation = "C++";
+    std::string parameterSchema{}; // Empty means use the assigned Behavior's declaration.
+};
+
+struct AgentSettings
+{
     TargetingDesc targeting;
-    CombatStyle style { CombatStyle::Custom };
-
-    // C++ からプリセットの数値を直接調整した場合も、保存時に上書きしない。
-    // 選択中のプリセットと実際の設定が異なる場合、表示用のスタイルは Custom になる。
-    CombatStyle GetCombatStyle() const
-    {
-        return personality == MakeCombatPersonality(style, personality) ? style : CombatStyle::Custom;
-    }
-
-    void SetCombatStyle(CombatStyle value)
-    {
-        personality = MakeCombatPersonality(value, personality);
-        style = value;
-    }
+    float detectionDistance = 37.5f;
 };
 
-inline constexpr const char* RoutineNames[] = {"Idle", "Wander", "Flee", "Chase"};
-inline constexpr const char* TriggerNames[] = {"None", "OnSight", "OnDamage"};
+// Built on state entry. Actions receive a read-only view for this request.
+struct StateTuning
+{
+    CombatPersonality combat;
+    float disengageDistance = 37.5f;
+    float fleeSpeed = MakeDefaultFleeDesc().moveSpeed;
+    float followSpeed = 8.f;
+};
 
 // JSON とスライダーが同じ項目と範囲を使うようにする。
 // クリップ番号は CharacterMotions を正とし、ここでは行動の調整値だけを扱う。
@@ -70,14 +66,7 @@ struct BehaviorParameter
     float T::* member;
     float min;
     float max;
-    const char* help; // Character Designer のツールチップに表示する説明
-};
-
-inline constexpr BehaviorParameter<ChaseBehaviorDesc> ChaseParameters[] = {
-    {"moveSpeed", "Chase speed", &ChaseBehaviorDesc::moveSpeed, .1f, 20, "追いかける速度です。"},
-    {"stopRange", "Stop range", &ChaseBehaviorDesc::stopRange, 0, 25, "対象にこの距離まで近づくと待機します。"},
-    {"loseDistance", "Lose distance", &ChaseBehaviorDesc::loseDistance, 1, 120, "追跡をやめる基準距離です。"},
-    {"loseRangeMultiplier", "Lose multiplier", &ChaseBehaviorDesc::loseRangeMultiplier, 1, 5, "基準距離に掛ける倍率です。"},
+    const char* help; // Behavior Designer のツールチップに表示する説明
 };
 
 inline constexpr BehaviorParameter<toy::kit::FleeBehaviorDesc> FleeParameters[] = {

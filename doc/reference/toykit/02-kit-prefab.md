@@ -41,7 +41,7 @@ ball.UpdateMotion(dt, shooter.GetLockedTarget());
 - 直進だけなら `ball.StartMotion(direction, {.speed = 25.f});` と `ball.UpdateMotion(dt);` で使えます。
 - `chargeSec` は発射待ちの秒数で、寿命に含まれます。発射待ちの間は当たり判定を止め、待ち時間が終わった次の更新から移動します。
 - `homingRate` が正なら、発射待ちの間は対象を向き、移動中は徐々に旋回します。初期対象の個体 ID だけを保持し、ロック解除中や別の対象を選んでいる間は直進します。
-- 命中後と寿命切れには移動と当たり判定が止まります。回収と命中時の演出は [FireBall.cpp](../../../Game/OniTaiji/Actors/FireBall.cpp) のようにゲーム側で行います。
+- 命中後と寿命切れには移動と当たり判定が止まります。回収と命中時の演出は [FireBall.cpp](../../../Game/OniTaiji/src/FireBall.cpp) のようにゲーム側で行います。
 
 ## 使用例
 

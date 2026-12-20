@@ -91,7 +91,7 @@ macOS Debug で TestRPG を含む GameApp のビルド成功、CTest 1/1 成功�
 `Humanoid` がロックオンを有効にした個体ごとに Controller を持つ。Controller は候補一覧、選択中の TargetHandle、Free / Locked / Retargeting、猶予タイマーを管理する。入力、カメラ、移動、攻撃モーション、状態変更の Signal は Humanoid に残す。更新と入力時の候補再取得が同じ選択処理を通るようにする。
 
 - 左右切り替えには投影済みの画面 X、最寄り判定にはワールド距離を使う。対象の一時的な視界外と、破棄済み Handle を区別する。
-- [OnitaijiPlayer](../../../Game/OniTaiji/Actors/OnitaijiPlayer.cpp) の GetLockedTarget 利用箇所と、OrbitMove の中心 Actor を点検する。対象が消滅したら古い Collider を読まず、カメラ・移動側の参照も解除する。
+- [Toby](../../../Game/OniTaiji/src/Toby.cpp) の GetLockedTarget 利用箇所と、OrbitMove の中心 Actor を点検する。対象が消滅したら古い Collider を読まず、カメラ・移動側の参照も解除する。
 - 破棄と同じフレームに入力があった場合、同一座標への再生成、見失い猶予中の再検知をテストする。
 
 #### Phase 3a の実行記録

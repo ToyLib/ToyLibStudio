@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "id": "Noriko",
+  "initial": "Roam",
+  "states": [
+    {
+      "id": "Roam",
+      "behavior": "OniTaiji.Noriko_Roam",
+      "implementation": "Lua",
+      "parameterSchema": "ToyKit.Flee",
+      "parameters": {
+        "fleeDurationMax": 2.5,
+        "fleeDurationMin": 1.0,
+        "loseDistance": 22.0,
+        "moveSpeed": 4.0,
+        "observeDurationMax": 2.0,
+        "observeDurationMin": 0.5,
+        "resumeFleeDistance": 10.0,
+        "stopRange": 0.0
+      }
+    },
+    {
+      "id": "Dialogue",
+      "behavior": "OniTaiji.Noriko_Dialogue",
+      "implementation": "Lua"
+    }
+  ],
+  "transitions": [
+    {
+      "condition": "ToyKit.Dialogue",
+      "operation": "Push",
+      "from": "Roam",
+      "to": "Dialogue"
+    },
+    {
+      "condition": "ToyKit.DialogueEnded",
+      "operation": "Pop",
+      "from": "Dialogue"
+    }
+  ]
+}

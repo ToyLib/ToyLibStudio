@@ -1,0 +1,275 @@
+#pragma once
+#include "KitBehavior/Agent.h"
+#include "KitCharacter/CharacterFactory.h"
+#include <algorithm>
+#include <cstdint>
+#include <deque>
+#include <functional>
+#include <map>
+#include <optional>
+#include <vector>
+#include <set>
+#include <stdexcept>
+
+namespace toy::kit { class LuaLog; }
+namespace toy::kit::runtime {
+
+enum class Operation { Change, Push, Pop, Reset };
+struct Transition
+{
+    Operation operation;
+    std::string to;
+    std::string reason{};
+};
+
+enum class Phase { Enter, Suspend, Resume, Exit };
+
+// One instance per state. Suspended states keep their local data and clocks.
+class CharacterStateMachine
+{
+public:
+    using Notify = std::function<void(const std::string&, Phase)>;
+    void Start(std::string initial, std::set<std::string> ids, Notify notify);
+    bool Apply(const Transition& transition);
+    void Advance(float dt) { frames.back().elapsed += dt; }
+    void Stop();
+    const std::string& Current() const { return frames.back().id; }
+    float Elapsed() const { return frames.back().elapsed; }
+    std::string ReturnTo() const { return frames.size() < 2 ? "" : frames[frames.size()-2].id; }
+    std::vector<std::string> Stack() const
+    {
+        std::vector<std::string> ids;
+        for (const auto& frame : frames) ids.push_back(frame.id);
+        return ids;
+    }
+    size_t Depth() const { return frames.size(); }
+private:
+    struct Frame { std::string id; float elapsed = 0; };
+    std::vector<Frame> frames;
+    std::set<std::string> states;
+    Notify notify;
+};
+
+struct Observation
+{
+    const Character& body;
+    const Prefab* target;
+    float elapsed;
+    float delay = 3.f;
+    bool dialogue = false;
+    bool actionRunning = false;
+    bool attacked = false;
+    Vector3 home = Vector3::Zero;
+    float detectionDistance = 37.5f, disengageDistance = 37.5f;
+    float meleeReach = 0.f;
+    bool regrouping = false;
+};
+
+using Condition = std::function<bool(const Observation&)>;
+struct Rule
+{
+    std::string from;
+    Condition when;
+    Transition request;
+};
+
+class RuleBasedAgent
+{
+public:
+    std::vector<Rule> rules;
+    std::optional<Transition> Decide(const std::string& current, const Observation& info) const;
+};
+
+enum class ActionResult { Started, Unavailable, Rejected };
+struct WalkOffset
+{
+    float x = 0, z = 0, speed = 2;
+    float stopDistance = -1; // use the character default when omitted
+};
+struct ActionRequest
+{
+    std::string id;
+    const InputState* input = nullptr;
+    const Prefab* target = nullptr;
+    Vector3 home = Vector3::Zero;
+    float dt = 0;
+    WalkOffset offset{};
+    const Prefab* leader = nullptr;
+    const character::StateTuning* tuning = nullptr;
+    const character::StateTuning& State() const
+    {
+        static const character::StateTuning defaults;
+        return tuning ? *tuning : defaults;
+    }
+};
+using ActionHandler = std::function<bool(Character&, const ActionRequest&)>;
+
+using ActionHandle = std::int64_t; // 0 means there is no ongoing execution.
+enum class ActionStatus { Unknown, Running, Suspended, Completed, Cancelled, Failed };
+const char* StatusName(ActionStatus status);
+
+struct ActionRun
+{
+    ActionHandle handle = 0;
+    std::string owner, id;
+    ActionStatus status = ActionStatus::Running;
+    float elapsed = 0;
+    std::string reason;
+};
+
+// One instance per accepted request. Only Start borrows the input/target.
+class ActionInstance
+{
+public:
+    virtual ~ActionInstance() = default;
+    virtual void Start(Character&, const ActionRequest&) {}
+    virtual bool TryStart(Character& body, const ActionRequest& request)
+    {
+        Start(body, request);
+        return true;
+    }
+    virtual ActionStatus Update(Character&, float dt) = 0;
+    // Return a declared Action ID to request on the owner's next update.
+    virtual std::string Finish(Character&, const ActionRun&) noexcept { return {}; }
+};
+
+struct ActionPolicy
+{
+    std::set<std::string> channels;
+    int priority = 0;
+    bool interruptible = true;
+    bool resumeOnPop = false;
+    bool cancelOnDamage = false;
+    float duration = 0; // Optional estimate for the inspector, never a timeout.
+};
+
+struct ActionSpec
+{
+    std::string id, description;
+    ActionHandler handler;
+    bool playerOnly = false;
+    bool requiresInput = false;
+    std::string service{};
+    bool walkOffset = false;
+    ActionPolicy policy{};
+    std::function<std::unique_ptr<ActionInstance>()> create{};
+    // Side-effect-free preflight, checked before acquiring any channel.
+    std::function<bool(const Character&, const ActionRequest&)> canStart{};
+    bool catalogOngoing = false;
+    bool allowWhileBusy = false;
+    bool allowDuringHitStop = false;
+    bool Ongoing() const { return bool(create) || catalogOngoing; }
+    bool Executable() const { return bool(handler) || bool(create); }
+};
+
+class ActionController
+{
+public:
+    std::map<std::string, ActionSpec> actions;
+    ActionResult Request(Character& body, const ActionRequest& request, const char*& reason,
+                         const std::string& owner, ActionHandle& handle);
+    const ActionRun* Find(ActionHandle handle, const std::string& owner) const;
+    bool Cancel(Character&, ActionHandle, const std::string& owner);
+    void Update(Character& body, float dt);
+    void Stop(Character& body, const char* reason);
+    void Leave(Character&, const std::string& owner, bool suspend, const char* reason);
+    void Resume(const std::string& owner);
+    void Damaged(Character&, bool lethal);
+    struct Execution
+    {
+        ActionRun run;
+        std::unique_ptr<ActionInstance> instance;
+    };
+    void Flush(struct BehaviorContext& context);
+    const auto& Active() const { return active; }
+    const auto& History() const { return history; }
+private:
+    std::map<ActionHandle, Execution> active;
+    std::deque<ActionRun> history;
+    void End(Character&, ActionHandle, ActionStatus, const char*);
+    bool dispatching = false;
+    bool damagePending = false, deathPending = false;
+    void ResolveDamage(Character&);
+    std::vector<std::pair<std::string, std::string>> deferred;
+};
+
+struct ActionReceipt
+{
+    ActionResult result;
+    ActionHandle handle;
+};
+
+struct BehaviorContext
+{
+    Character& body;
+    TargetHandle target;
+    ActionController& controller;
+    std::string owner;
+    std::function<void(const std::string&, ActionResult, const char*)> onResult{};
+    float elapsed = 0;
+    std::vector<std::string> allowed;
+    character::BehaviorArgs parameters;
+    Vector3 home = Vector3::Zero;
+    float dt = 0;
+    character::BehaviorArgs traits;
+    TargetHandle leader;
+    character::StateTuning tuning{};
+    float Elapsed() const { return elapsed; }
+    float Param(const std::string& key) const { return parameters.at(key); }
+    ActionResult Request(const std::string& id, const InputState* input = nullptr, WalkOffset offset = {}) const
+    {
+        return Start(id, input, offset).result;
+    }
+    ActionRun Inspect(ActionHandle handle) const
+    {
+        auto run = controller.Find(handle, owner);
+        return run ? *run : ActionRun{0, {}, {}, ActionStatus::Unknown};
+    }
+    bool Cancel(ActionHandle handle) const { return controller.Cancel(body, handle, owner); }
+    ActionReceipt Start(const std::string& id, const InputState* input = nullptr, WalkOffset offset = {}) const
+    {
+        ActionHandle handle = 0;
+        const char* reason = "undeclared Action";
+        auto result = std::ranges::find(allowed, id) == allowed.end() ? ActionResult::Unavailable :
+                      controller.Request(body, {id, input, target.Resolve(), home, dt, offset, leader.Resolve(), &tuning}, reason, owner, handle);
+        if (onResult) onResult(id, result, reason);
+        return {result, handle};
+    }
+};
+
+class Behavior : public IBehavior
+{
+public:
+    virtual std::vector<std::string> InspectSelf() const { return {}; }
+    virtual void CaptureConsole(toy::kit::LuaLog*) {}
+    virtual std::string Diagnostic() const { return {}; }
+    virtual void Lifecycle(BehaviorContext&, Phase) {}
+    virtual void Input(BehaviorContext&, const InputState&) {}
+    virtual void Tick(BehaviorContext&, float) {}
+};
+
+std::unique_ptr<Behavior> MakeLuaStateBehavior(const std::filesystem::path& file, std::string label,
+                                               std::optional<std::string> source = {});
+
+struct StateGraph
+{
+    struct TransitionRule
+    {
+        std::string from, to, condition;
+        Operation operation = Operation::Change;
+    };
+    std::string id, initial;
+    std::vector<character::StateDefinition> states;
+    std::vector<TransitionRule> transitions;
+    character::AgentSettings agent{};
+};
+
+void ValidateStructure(const StateGraph& definition);
+StateGraph ParseDefinition(const std::string& json, const std::string& expectedId);
+StateGraph ReadDefinition(const std::filesystem::path& file);
+std::string BehaviorOverrides(const StateGraph& original, const StateGraph& edited);
+StateGraph ApplyOverrides(const StateGraph& original, const std::filesystem::path& file);
+std::string DefinitionJson(const StateGraph& definition);
+void WriteDefinition(const std::filesystem::path& directory, const StateGraph& definition, bool overwrite);
+
+} // namespace toy::kit::runtime

@@ -1,0 +1,151 @@
+#pragma once
+#include "KitCharacter/CharacterRuntime.h"
+#include "KitCharacter/CharacterModule.h"
+#include "KitGameplay/Cooldown.h"
+#include "KitGameplay/ResourcePool.h"
+
+namespace toy::kit::runtime {
+
+// Share one pool and one cooldown across any set of skills.
+struct AbilityResource
+{
+    ResourcePool pool;
+    Cooldown cooldown;
+
+    bool TryUse(float cost, float seconds, auto start)
+    {
+        auto remaining = pool;
+        if (!cooldown.IsReady() || !std::isfinite(seconds) || seconds < 0 ||
+            !remaining.TryConsume(cost) || !start()) return false;
+        pool = remaining;
+        cooldown.Start(seconds);
+        return true;
+    }
+};
+
+struct AttackSpec
+{
+    int clip, idle;
+    AttackTiming timing;
+    bool targetRequired = false;
+    AnimFlags flags = AnimFlags::None;
+    bool useContextTarget = false;
+    bool useStateApproach = false;
+};
+
+class AttackAction : public ActionInstance
+{
+public:
+    explicit AttackAction(AttackSpec spec) : attack(spec) {}
+    bool TryStart(Character& body, const ActionRequest& request) final
+    {
+        if (!body.IsMovable() || body.IsDefeated()) return false;
+        if (attack.targetRequired && !body.TryLockOnTarget()) return false;
+        const auto* target = attack.useContextTarget && request.target ? request.target->GetBodyCollider() : nullptr;
+        if (attack.useContextTarget && !target) return false;
+        if (attack.useStateApproach)
+        {
+            const auto& style = request.State().combat;
+            if (style.ApproachDistance() > 0)
+                attack.timing = AttackTiming{.30f, .55f, style.attackRange, style.ApproachDistance()};
+        }
+        if (!Begin(body, target)) return false;
+        // Actor notifications only mark the frame. Spawn effects on the runtime update.
+        activation = body.OnAttackActive().Subscribe([this](const AttackActiveEvent& e) {
+            if (e.clipIndex == attack.clip) pending = true;
+        });
+        OnStarted(body);
+        return true;
+    }
+    ActionStatus Update(Character& body, float) final
+    {
+        if (pending)
+        {
+            activation.reset();
+            pending = false;
+            OnActivate(body);
+        }
+        return body.IsAttacking() ? ActionStatus::Running : ActionStatus::Completed;
+    }
+    std::string Finish(Character& body, const ActionRun& run) noexcept final
+    {
+        activation.reset();
+        if (run.status != ActionStatus::Completed && body.IsAttacking())
+        {
+            body.CancelAttack();
+            if (!body.IsDefeated())
+            {
+                body.SetMovable(true);
+                body.PlayAnimation(attack.idle);
+            }
+        }
+        return {};
+    }
+protected:
+    void SetAttack(AttackSpec spec) { attack = spec; }
+    virtual bool Begin(Character& body, const ColliderComponent* target)
+    {
+        return body.PlayAttack(attack.clip, attack.idle, attack.timing, attack.flags, target);
+    }
+    virtual void OnStarted(Character&) {}
+    virtual void OnActivate(Character&) {}
+private:
+    AttackSpec attack;
+    bool pending = false;
+    std::shared_ptr<void> activation;
+};
+
+} // namespace toy::kit::runtime
+
+namespace toy::kit {
+
+// 移動と上半身を占有し、他の技との競合を防ぐ。被弾時は中断する。
+template<class Data>
+class PlayerAttack : public ResidentAction<Data>, public runtime::AttackAction
+{
+public:
+    PlayerAttack() : runtime::AttackAction({}) {}
+    bool PlayerOnly() const final { return true; }
+    runtime::ActionSpec Definition() const final
+    {
+        auto spec = ActionDefinition::Definition();
+        spec.policy.channels = {"Movement", "UpperBody"};
+        spec.policy.priority = 1;
+        spec.policy.interruptible = false;
+        spec.policy.cancelOnDamage = true;
+        return spec;
+    }
+
+    void Bind(Data& data) final
+    {
+        state = &data;
+        SetAttack(Motion());
+    }
+
+protected:
+    Data& State() const { return *state; }
+    virtual runtime::AttackSpec Motion() const = 0;
+
+private:
+    Data* state = nullptr;
+};
+
+// 詠唱を開始できたときだけ共有リソースを消費する。
+template<class Data>
+class MagicAction : public PlayerAttack<Data>
+{
+protected:
+    virtual runtime::AbilityResource& Resource() const = 0;
+    virtual float Cost() const = 0;
+    virtual float CooldownSeconds() const = 0;
+
+private:
+    bool Begin(Character& body, const ColliderComponent* target) final
+    {
+        return Resource().TryUse(Cost(), CooldownSeconds(), [&] {
+            return runtime::AttackAction::Begin(body, target);
+        });
+    }
+};
+
+} // namespace toy::kit

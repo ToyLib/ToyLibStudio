@@ -29,6 +29,15 @@ static void DrawCount(const char* label, unsigned long long value)
 
 void DebugMonitor::DrawMainTab()
 {
+    DrawCount("Actors", mSnapshot.ActorCount);
+    DrawCount("Colliders", mSnapshot.ColliderCount);
+    ImGui::SeparatorText("Render settings");
+    DrawRendererSettings();
+}
+
+void DebugMonitor::DrawProfiler()
+{
+    ImGui::TextWrapped("%s  %s", mBackendName.c_str(), mDeviceName.c_str());
     const auto timing = [](const char* label, float ms) {
         ImGui::TextUnformatted(label);
         ImGui::SameLine(170);
@@ -37,10 +46,13 @@ void DebugMonitor::DrawMainTab()
     DrawFPSHistory(mTextColor);
     timing("Frame", mSnapshot.DeltaTimeMs);
     timing("Update total", mSnapshot.UpdateTotalTimeMs);
-    timing("Render", mSnapshot.RenderTimeMs);
-    ImGui::Separator();
+    timing("Render CPU", mSnapshot.RenderTimeMs);
+    timing("Render wait", mSnapshot.RenderWaitTimeMs);
+    timing("FPS limiter", mSnapshot.FrameLimitTimeMs);
+    timing("Developer UI", mSnapshot.DeveloperUITimeMs);
+    timing("  of which windows", mSnapshot.AuxiliaryUITimeMs);
     DrawCount("Actors", mSnapshot.ActorCount);
-    DrawCount("Colliders", mSnapshot.ColliderCount);
+    DrawCount("Draw calls", mSnapshot.DrawCallCount);
     if (ImGui::CollapsingHeader("Update breakdown", ImGuiTreeNodeFlags_DefaultOpen))
     {
         timing("Game", mSnapshot.UpdateGameTimeMs);
@@ -51,13 +63,8 @@ void DebugMonitor::DrawMainTab()
         timing("Time of day", mSnapshot.TimeOfDayTimeMs);
         timing("Debug stats", mSnapshot.DebugStatsTimeMs);
     }
-}
-
-void DebugMonitor::DrawRenderTab()
-{
-    DrawRendererSettings();
-    ImGui::Separator();
-    DrawCount("Draw calls", mSnapshot.DrawCallCount);
+    if (ImGui::CollapsingHeader("GPU", ImGuiTreeNodeFlags_DefaultOpen)) DrawGpuProfile();
+    if (!ImGui::CollapsingHeader("Draw breakdown")) return;
     DrawCount("  Shadow calls", mSnapshot.ShadowDrawCallCount);
     DrawCount("Queue items", mSnapshot.DrawObjectCount);
     DrawCount("Captures", mSnapshot.CaptureCount);

@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "id": "OniTaiji.Master_Dialogue",
+  "requiredActions": [
+    "ToyKit.Idle",
+    "ToyKit.FaceTarget"
+  ],
+  "defaults": {}
+}

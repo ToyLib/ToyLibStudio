@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "id": "OniTaiji.Ninja_Battle",
+  "requiredActions": [
+    "ToyKit.Chase",
+    "ToyKit.Melee",
+    "ToyKit.Retreat",
+    "ToyKit.Observe",
+    "ToyKit.Strafe"
+  ],
+  "defaults": {}
+}

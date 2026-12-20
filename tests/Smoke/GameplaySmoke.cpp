@@ -2,10 +2,14 @@
 #include "Graphics/Effect/ParticleComponent.h"
 #include "Environment/WeatherOverlayComponent.h"
 #include "Environment/EnvironmentSystem.h"
-// ビルド先で GameplaySmoke を実行する。OniTaiji の素材だけを借り、ゲーム側の実装はリンクしない。
+// ビルド先で実行し、OniTaiji の実際の Player と Designer の両方を検証する。
 #include "TestSupport.h"
 #include "ToyKit.h"
+#include "../../Game/OniTaiji/src/CastActor.h"
 #include "KitScene/SceneAudio.h"
+#include "KitCharacter/CharacterFactory.h"
+#include "KitCharacter/Behavior/CombatBehavior.h"
+#include "KitSpawn/Spawner.h"
 #include <cstdlib>
 #include "KitObject/ObjectPlacement.h"
 #include "Asset/Geometry/VertexArray.h"
@@ -16,6 +20,10 @@
 #include "Render/RenderBackendState.h"
 #include "../../ToyLib/src/Render/FrameQueueBuilder.h"
 #include "../../ToyKit/src/KitEditor/Layout/StagePanel.h"
+#include "../../tools/Studio/CharacterDesigner/RuntimePreview.h"
+#include "../../tools/Studio/CharacterDesigner/BehaviorDesigner.h"
+#include <imgui.h>
+#include "../../Game/OniTaiji/src/FieldSceneBase.h"
 #include <iostream>
 
 namespace {
@@ -27,6 +35,601 @@ struct TestProjectile : Projectile
     using Projectile::GetActor;
     using Projectile::OnUpdate;
 };
+
+// 保存済みのキャラクター定義は変更せず、ゲームと同じマウントと生成経路を通す。
+void CheckPlayerCombat(toy::Application& app)
+{
+    struct Field : onitaiji::FieldSceneBase
+    {
+        using FieldSceneBase::PlayerRuntime;
+        using FieldSceneBase::mPlayer;
+        using FieldSceneBase::mMagic;
+        using FieldSceneBase::mConfirm;
+    } field;
+    const auto layout = ParseHudLayout(R"({"version":1,"id":"Combat","slots":[
+        {"id":"PlayerHP","type":"Gauge","widget":{},"layout":{"size":[200,20]}},
+        {"id":"PlayerMP","type":"Gauge","widget":{},"layout":{"size":[200,20]}},
+        {"id":"MagicCooldown","type":"Gauge","widget":{},"layout":{"size":[200,20]}}
+    ]})");
+    const toy::UIRect root{Vector2::Zero, Vector2(1280,720)};
+    auto gauge = [&](const char* id) { return field.Hud().Gauge(id); };
+    auto cast = [&] {
+        field.ProcessInput(toy::InputState::FromPressed({toy::Button::L2, toy::Button::X}));
+        field.ProcessInput(toy::InputState::FromPressed({toy::Button::L2, toy::Button::X}));
+        CHECK(field.mMagic.lock()->pool.Value() == 75);
+        field.mPlayer->OnAttackActive().Emit({14});
+        field.mPlayer->OnAttackActive().Emit({14});
+    };
+    field.Init({&app});
+    CHECK(field.mPlayer && !field.mMagic.expired());
+    auto previous = field.mMagic;
+    auto& runtime = *field.PlayerRuntime();
+    const auto& states = runtime.Machine();
+    CHECK(states.Current() == "Field");
+    runtime.Request({toy::kit::runtime::Operation::Change, "Battle", "test"});
+    field.Tick(.01f);
+    CHECK(states.Current() == "Battle");
+    runtime.SetDialogue(true);
+    CHECK(states.Current() == "Dialogue" && states.Elapsed() == 0);
+    runtime.SetDialogue(false);
+    CHECK(states.Current() == "Battle");
+    CHECK(previous.lock() == field.mMagic.lock());
+    field.Tick(.01f);
+    field.Tick(.01f);
+    CHECK(states.Current() == "Field");
+    // HUD がない間にも詠唱でき、停止中は発動と自然回復を進めない。
+    field.mPlayer->TakeDamage(70);
+    cast();
+    field.mConfirm->Show("Pause", [](bool) {});
+    CHECK(app.GetUIStack()->IsGamePaused());
+    field.Tick(1);
+    CHECK(field.mPlayer->GetHp() == 30 && previous.lock()->pool.Value() == 75);
+    CHECK(previous.lock()->cooldown.Progress() == 0);
+    field.mConfirm->Hide();
+    field.Hud().SetLayout(layout, root);
+    field.Tick(.5f);
+    CHECK(states.Current() == "Field");
+    CHECK(field.mPlayer->GetHp() == 60 && gauge("PlayerHP")->Ratio() == .6f);
+    CHECK(gauge("PlayerMP")->Ratio() == .77f && gauge("MagicCooldown")->Ratio() == .125f);
+    field.Tick(.5f);
+    CHECK(states.Current() == "Field" && previous.lock() == field.mMagic.lock());
+    CHECK(field.mPlayer->GetHp() == 60 && gauge("PlayerMP")->Ratio() == .79f);
+    field.mPlayer->Despawn();
+    field.Tick(.1f);
+    CHECK(!gauge("PlayerHP")->IsVisible() && !gauge("PlayerMP")->IsVisible());
+    field.Unload();
+    CHECK(previous.expired());
+
+    field.Init({&app});
+    field.Hud().SetLayout(layout, root);
+    field.Tick(.1f);
+    CHECK(gauge("PlayerHP")->IsVisible() && gauge("PlayerHP")->Ratio() == 1);
+    CHECK(gauge("PlayerMP")->Ratio() == 1 && gauge("MagicCooldown")->Ratio() == 1);
+    field.mPlayer->TakeDamage(70);
+    cast();
+    field.mPlayer->TakeDamage(30);
+    field.Tick(.5f);
+    CHECK(field.mPlayer->IsDefeated() && gauge("PlayerHP")->Ratio() == 0);
+    CHECK(field.PlayerRuntime()->Machine().Current() == "Dead");
+    field.Tick(.1f);
+    CHECK(field.PlayerRuntime()->Machine().Current() == "Dead");
+    CHECK(gauge("PlayerMP")->Ratio() == .75f);
+    field.Unload();
+}
+
+void DrawPreview(auto draw)
+{
+    auto* previous = ImGui::GetCurrentContext();
+    auto* ui = ImGui::CreateContext();
+    ImGui::SetCurrentContext(ui);
+    auto& io = ImGui::GetIO();
+    io.IniFilename = nullptr;
+    io.DisplaySize = {800, 900};
+    unsigned char* pixels;
+    int width, height;
+    io.Fonts->GetTexDataAsRGBA32(&pixels, &width, &height);
+    ImGui::NewFrame();
+    ImGui::SetNextWindowSize({640, 800});
+    ImGui::Begin("Character preview");
+    draw();
+    ImGui::End();
+    ImGui::Render();
+    CHECK(ImGui::GetDrawData()->TotalVtxCount > 0);
+    ImGui::DestroyContext(ui);
+    ImGui::SetCurrentContext(previous);
+}
+
+// Two instances from one registry must have separate cooldowns and cast subscriptions.
+void CheckPlayerSkills(toy::Application& app)
+{
+    namespace rt = toy::kit::runtime;
+    const auto toby = character::ReadCharacter("Game/OniTaiji/Studio/Characters/Toby.json");
+    auto registry = rt::CharacterRegistry::ForProject("Game/OniTaiji", toby);
+    rt::CharacterRuntime first(&app, toby, {}, nullptr, registry);
+    auto firstMp = onitaiji::Toby::Magic(first).lock();
+    rt::CharacterRuntime second(&app, toby, {}, nullptr, registry);
+    auto secondMp = onitaiji::Toby::Magic(second).lock();
+    CHECK(firstMp && secondMp && firstMp != secondMp);
+    const auto heal = toy::InputState::FromPressed({toy::Button::L2, toy::Button::X});
+    const auto fire = toy::InputState::FromPressed({toy::Button::L2, toy::Button::Y});
+    auto& body = first.GetBody();
+    first.ProcessInput(fire);
+    CHECK(first.Actions().Active().empty() && firstMp->pool.Value() == 100);
+    body.TakeDamage(70);
+    first.ProcessInput(heal);
+    CHECK(firstMp->pool.Value() == 75 && secondMp->pool.Value() == 100);
+    body.OnAttackActive().Emit({15});
+    first.Update(.25f);
+    CHECK(body.GetHp() == 30 && firstMp->pool.Value() == 76);
+    body.OnAttackActive().Emit({14});
+    first.SetDialogue(true);
+    first.SetDialogue(false);
+    first.Update(.25f);
+    CHECK(first.Actions().Active().empty() && body.GetHp() == 30);
+    first.ProcessInput(heal);
+    CHECK(first.Actions().Active().empty() && firstMp->pool.Value() == 77);
+    first.Update(3.5f);
+    CHECK(firstMp->cooldown.IsReady());
+    first.ProcessInput(heal);
+    CHECK(firstMp->pool.Value() == 66);
+    body.OnAttackActive().Emit({14});
+    body.TakeDamage(1);
+    first.Update(.01f);
+    CHECK(body.GetHp() == 29 && first.Actions().Active().empty());
+    CHECK(secondMp->pool.Value() == 100 && secondMp->cooldown.IsReady());
+}
+
+// Compare the requests before actual Actions can consume MP or change the target.
+void CheckPlayerInputParity(toy::kit::Character& body, const toy::kit::character::CharacterData& player)
+{
+    namespace rt = toy::kit::runtime;
+    using toy::Button;
+    // Registration must not start an action. Each request gets a fresh body-bound instance.
+    struct TwoFrames final : toy::kit::Action
+    {
+        std::string Id() const override { return "Probe.TwoFrames"; }
+        std::string Description() const override { return "finish on second update"; }
+        int remaining = 0;
+        void Start() override { remaining = 2; }
+        void Update(float) override { if (--remaining == 0) Finish(); }
+    };
+    struct Probe final : toy::kit::CharacterModule
+    {
+        void RegisterActions() override { Action<TwoFrames>(); }
+    };
+    rt::CharacterRegistry actions;
+    toy::kit::CharacterModule::Install<Probe>(actions);
+    const auto& spec = actions.actions.at("Probe.TwoFrames");
+    CHECK(spec.Ongoing());
+    auto first = spec.create();
+    auto second = spec.create();
+    CHECK(first->TryStart(body, {}) && second->TryStart(body, {}));
+    CHECK(first->Update(body, .01f) == rt::ActionStatus::Running);
+    CHECK(first->Update(body, .01f) == rt::ActionStatus::Completed);
+    CHECK(second->Update(body, .01f) == rt::ActionStatus::Running);
+
+    const auto registry = rt::CharacterRegistry::ForRuntime("Game/OniTaiji", player);
+    CHECK(registry.binders.size() == 1);
+    for (const auto* state : {"Field", "Battle"})
+    {
+        toy::kit::character::StateDefinition row{state, std::string("OniTaiji.Toby.") + state, {}, {}};
+        auto native = registry.Create(row, player.id);
+        row.implementation = "Lua";
+        auto script = registry.Create(row, player.id);
+        CHECK(script->PrepareEnter().empty());
+        rt::ActionController controller;
+        rt::BehaviorContext ctx{body, {}, controller};
+        ctx.owner = state;
+        ctx.allowed = registry.behaviors.at(row.behavior).requiredActions;
+        using Requests = std::vector<std::pair<std::string, bool>>;
+        Requests log;
+        for (const auto& id : ctx.allowed)
+            controller.actions.emplace(id, rt::ActionSpec{id, id, [&](auto&, const auto& request) {
+                log.emplace_back(request.id, request.input != nullptr);
+                return true;
+            }});
+        auto compare = [&](std::initializer_list<Button> keys, std::initializer_list<std::string> actions) {
+            const auto input = toy::InputState::FromPressed(keys);
+            Requests expected;
+            for (const auto& id : actions)
+                expected.emplace_back(id, registry.actions.at(id).requiresInput);
+
+            log.clear();
+            native->Input(ctx, input);
+            CHECK(log == expected);
+            log.clear();
+            script->Input(ctx, input);
+            CHECK(script->Diagnostic().empty() && log == expected);
+        };
+        compare({}, {"ToyKit.Move"});
+        compare({Button::Y}, {"ToyKit.Move"});
+        compare({Button::A, Button::R1}, {"ToyKit.Move", "ToyKit.Jump", "OniTaiji.Toby.SelectTarget"});
+        compare({Button::A, Button::L1, Button::R1}, {"ToyKit.Move", "ToyKit.Jump", "OniTaiji.Toby.SelectTarget"});
+        compare({Button::B}, {"ToyKit.Move", "OniTaiji.Toby.Release"});
+        compare({Button::L2, Button::X, Button::B, Button::Y}, {"ToyKit.Move", "OniTaiji.Toby.Heal"});
+        compare({Button::L2, Button::B, Button::Y}, {"ToyKit.Move", "OniTaiji.Toby.Slash"});
+        compare({Button::L2, Button::L2, Button::B, Button::Y}, {"ToyKit.Move", "OniTaiji.Toby.Slash"});
+        compare({Button::L2, Button::Y}, {"ToyKit.Move", "OniTaiji.Toby.Fire"});
+        compare({Button::L2, Button::Y, Button::Y}, {"ToyKit.Move"});
+        compare({Button::L1, Button::L2, Button::B}, {"ToyKit.Move", "OniTaiji.Toby.SelectTarget", "OniTaiji.Toby.Slash"});
+    }
+}
+
+void CheckPlayerDesigner(toy::Application& app, bool lua)
+{
+    using namespace toy::kit::character;
+    using namespace character_designer;
+    auto toby = ReadCharacter("Game/OniTaiji/Studio/Characters/Toby.json");
+    Project game{"Game/OniTaiji"};
+    BehaviorIndex index;
+    index.Refresh(game);
+    auto graph = index.Effective(toby);
+    // 保存済みの割り当てを変えず、両ステートを C++ と Lua でそれぞれ試す。
+    BehaviorDraft edits;
+    auto registry = rt::CharacterRegistry::ForProject(game.game, toby);
+    for (auto& row : graph.states)
+    {
+        if (row.id != "Field" && row.id != "Battle") continue;
+        row.behavior = "OniTaiji.Toby." + row.id;
+        row.implementation = lua ? "Lua" : "C++";
+        if (!lua) continue;
+        const auto id = edits.Copy(game, edits.Name(game, toby.id + "_" + row.id), registry, row.behavior);
+        CHECK(edits.scripts.at(id).requiredActions == registry.behaviors.at(row.behavior).requiredActions);
+        row.behavior = id;
+    }
+    RuntimePreview test(app, game, toby, graph, toby, Vector3(0,0,2), {}, false, &edits);
+    if (lua) CheckPlayerInputParity(test.Body(), toby);
+    const auto& states = test.Machine();
+    CHECK(states.Current() == "Field");
+    for (int i = 0; i < 3; ++i)
+    {
+        app.GetActorManager()->Update(.016f, false);
+        app.GetPhysWorld()->Step();
+    }
+    // 初期フレームの描画前なので、候補のスクリーン投影用に正面のカメラを設定する。
+    auto* renderer = app.GetRenderer();
+    const auto view = renderer->GetViewMatrix(), projection = renderer->GetProjectionMatrix();
+    renderer->SetViewMatrix(Matrix4::CreateLookAt(Vector3(0, 3, -6), Vector3(0, 1, 3), Vector3::UnitY));
+    renderer->SetProjectionMatrix(Matrix4::CreatePerspectiveFOV(Math::ToRadians(60.f), 1280, 720, .1f, 100.f));
+    CHECK(test.Body().HasSensorHit());
+    CHECK(test.Body().TryLockOnTarget());
+    app.GetActorManager()->Update(.016f, false);
+    CHECK(app.GetCameraManager()->GetActiveCamera() == test.Body().GetFollowCamera());
+    test.Update(.016f);
+    CHECK(states.Current() == "Battle");
+    // A second sample keeps L2 held while Y is newly pressed.
+    const auto fire = toy::InputState::FromPressed({toy::Button::L2, toy::Button::L2, toy::Button::Y});
+    CHECK(fire.Down(toy::Button::L2) && !fire.Pressed(toy::Button::L2));
+    test.ProcessInput(fire);
+    CHECK(test.Body().IsAttacking() && test.Actions().Active().size() == 1);
+    auto* actors = app.GetActorManager();
+    const auto count = actors->GetCount();
+    test.Body().OnAttackActive().Emit({15});
+    test.Body().OnAttackActive().Emit({15});
+    CHECK(actors->GetCount() == count);
+    test.Update(.016f);
+    CHECK(actors->GetCount() == count + 1);
+    test.Body().OnAttackActive().Emit({15});
+    test.Update(.016f);
+    CHECK(actors->GetCount() == count + 1);
+    DrawPreview([&] { bool top = true; test.Controls(top); });
+    test.Body().ReleaseTarget();
+    app.GetActorManager()->Update(.016f, false);
+    CHECK(app.GetCameraManager()->GetActiveCamera() == test.Body().GetOrbitCamera());
+    renderer->SetViewMatrix(view);
+    renderer->SetProjectionMatrix(projection);
+    test.Update(.016f);
+    test.Update(.016f);
+    CHECK(states.Current() == "Battle");
+    for (int frame = 0; frame < 150; ++frame)
+    {
+        app.GetActorManager()->Update(.016f, false);
+        test.Update(.016f);
+    }
+    CHECK(states.Current() == "Field" && test.Actions().Active().empty());
+    test.ProcessInput(toy::InputState::FromPressed({toy::Button::L2, toy::Button::B}));
+    CHECK(test.Body().IsAttacking());
+    test.Body().TakeDamage(1);
+    test.Update(.016f);
+    CHECK(test.Actions().Active().empty());
+}
+
+void CheckFighters(toy::Application& app)
+{
+    using namespace toy::kit::character;
+    using namespace character_designer;
+    const auto enemy = ReadCharacter("Game/OniTaiji/Studio/Characters/Cactoro.json");
+    const auto ally = ReadCharacter("Game/OniTaiji/Studio/Characters/Ninja.json");
+    // 役割が変わると、使えなくなった候補をその役割の既定グラフに戻す。
+    const toy::kit::StateMachineOption* choice = nullptr;
+    DrawPreview([&] { MachinePicker(enemy, choice); });
+    CHECK(choice && std::string(choice->name) == "Enemy");
+    DrawPreview([&] { MachinePicker(ally, choice); });
+    CHECK(std::string(choice->name) == "Companion");
+    const auto player = ReadCharacter("Game/OniTaiji/Studio/Characters/Toby.json");
+    constexpr float dt = 1.f / 60;
+    auto sense = [&] {
+        for (int i = 0; i < 3; ++i)
+        {
+            app.GetActorManager()->Update(dt, false);
+            app.GetPhysWorld()->Step();
+        }
+    };
+    {
+        Project game{"Game/OniTaiji"};
+        RuntimePreview test(app, game, enemy, rt::ReadDefinition(game.game / "Studio/StateGraphs/Cactoro.json"),
+                            player, Vector3(0, 0, 6));
+        const auto& states = test.Machine();
+        CHECK(states.Current() == "Patrol");
+        test.MoveTarget(test.Body().GetForward() * 6.f);
+        sense();
+        test.Update(dt);
+        CHECK(states.Current() == "Battle");
+        DrawPreview([&] { bool top = true; test.Controls(top); });
+        test.Body().SetPosition(Vector3(0, 0, 2));
+        test.MoveTarget(Vector3(0, 0, 48));
+        test.Update(dt);
+        CHECK(states.Current() == "Return");
+        for (int i = 0; i < 45; ++i) test.Update(dt);
+        CHECK(states.Current() == "Patrol");
+        const auto time = states.Elapsed();
+        test.Body().TakeDamage(1);
+        test.Update(dt);
+        CHECK(states.Elapsed() == time);
+        test.Body().TakeDamage(10000);
+        CHECK(states.Current() == "Dead" && !test.Body().IsAttackColliderActive());
+        test.Update(1);
+        CHECK(states.Elapsed() == 0);
+    }
+    app.GetActorManager()->Finalize();
+    // 標準グラフを下書きのまま実行し、検知、追跡、攻撃開始を確認する。
+    for (const bool patrol : {false, true})
+    {
+        const auto graph = patrol ? toy::kit::PatrolStateMachine{}.Build(enemy.stateGraph)
+                                  : toy::kit::EnemyStateMachine{}.Build(enemy.stateGraph);
+        RuntimePreview test(app, Project{"Game/OniTaiji"}, enemy, graph, player, Vector3(0, 0, 6));
+        test.MoveTarget(test.Body().GetForward() * 6.f);
+        sense();
+        test.Update(dt);
+        CHECK(test.Machine().Current() == (patrol ? "Alert" : "Chase"));
+        test.MoveTarget(test.Body().GetForward() * 1.5f);
+        sense();
+        for (int i = 0; i < 90 && !test.Body().IsAttacking(); ++i) test.Update(dt);
+        CHECK(test.Machine().Current() == "Battle" && test.Body().IsAttacking());
+        test.Body().TakeDamage(10000);
+        CHECK(test.Machine().Current() == "Dead");
+    }
+    app.GetActorManager()->Finalize();
+    {
+        auto graph = toy::kit::CompanionStateMachine{}.Build(ally.stateGraph);
+        RuntimePreview test(app, Project{"Game/OniTaiji"}, ally, graph, player, Vector3(0, 0, 1));
+        test.PlaceEnemy();
+        sense();
+        test.Update(dt);
+        CHECK(test.Machine().Current() == "Battle");
+        test.MoveTarget(Vector3(25, 0, 0));
+        test.Update(dt);
+        CHECK(test.Machine().Current() == "Return");
+        test.MoveTarget(Vector3(10, 0, 0));
+        test.Update(dt);
+        CHECK(test.Machine().Current() == "Return");
+        test.MoveTarget(Vector3(2, 0, 0));
+        test.Update(dt);
+        CHECK(test.Machine().Current() == "Follow");
+    }
+    app.GetActorManager()->Finalize();
+    for (const std::string id : {"Cactoro", "Dino", "Orc", "Bunny"})
+    {
+        auto data = ReadCharacter("Game/OniTaiji/Studio/Characters/" + id + ".json");
+        Character target(&app, MakePlayerDesc(player));
+        auto agent = CreateEnemy(data, &app, Vector3::Zero, &target);
+        auto* actor = dynamic_cast<rt::CharacterRuntime*>(agent.get());
+        CHECK(actor);
+        auto& body = actor->GetBody();
+        target.SetPosition(body.GetForward() * 1.5f);
+        sense();
+        actor->Update(dt);
+        if (id == "Bunny")
+        {
+            CHECK(actor->Machine().Current() == "Roam");
+            body.TakeDamage(1);
+        }
+        bool struck = false;
+        for (int frame = 0; frame < 360; ++frame)
+        {
+            app.GetActorManager()->Update(dt, false);
+            actor->Update(dt);
+            CHECK(actor->GetBehavior()->Diagnostic().empty());
+            if (body.IsAttackColliderActive()) { struck = true; break; }
+        }
+        CHECK(actor->Machine().Current() == "Battle" && struck);
+        body.TakeDamage(10000);
+        CHECK(actor->Machine().Current() == "Dead" && !body.IsAttackColliderActive());
+    }
+    app.GetActorManager()->Finalize();
+    {
+        Project game{"Game/OniTaiji"};
+        auto graph = rt::ReadDefinition(game.game / "Studio/StateGraphs/Ninja.json");
+        graph.states.front().parameters = {{"followSpeed", 6}, {"followDistance", 4}, {"stopDistance", 2}, {"returnDistance", 8}, {"maxLeaderDistance", 12}};
+        graph.states.at(1).parameters["attackRange"] = 3.75f;
+        {
+            RuntimePreview trial(app, game, ally, graph, player, Vector3(0, 0, 1), "ToyKit.Chase");
+            CHECK(trial.AttackRange() == 3.75f);
+        }
+        RuntimePreview test(app, game, ally, graph, player, Vector3(0, 0, 1));
+        const auto& states = test.Machine();
+        CHECK(states.Current() == "Follow");
+        test.PlaceEnemy();
+        sense();
+        test.Update(dt);
+        test.Update(dt);
+        CHECK(states.Current() == "Battle" && states.Depth() == 1);
+        CHECK(test.AttackRange() == 3.75f);
+        test.MoveTarget(Vector3(15, 0, 0));
+        test.Update(dt);
+        test.Update(dt);
+        CHECK(states.Current() == "Follow");
+        const auto before = test.Body().GetPosition();
+        test.Update(dt);
+        CHECK(std::abs(GetDistanceXZ(test.Body(), before) - 6.f * dt) < .001f);
+        test.MoveTarget(Vector3(10, 0, 0));
+        test.PlaceEnemy();
+        sense();
+        test.Update(dt);
+        CHECK(states.Current() == "Follow"); // Still outside the regroup radius.
+        test.MoveTarget(Vector3(0, 0, 6));
+        test.PlaceEnemy();
+        sense();
+        test.Update(dt);
+        test.Update(dt);
+        CHECK(states.Current() == "Battle");
+        test.RemoveEnemy();
+        sense();
+        test.Update(dt);
+        test.Update(dt);
+        CHECK(states.Current() == "Follow");
+        test.SetTargetPresent(false);
+        const auto stopped = test.Body().GetPosition();
+        test.PlaceEnemy();
+        sense();
+        test.Update(dt);
+        CHECK(states.Current() == "Follow" && GetDistanceXZ(test.Body(), stopped) < .001f);
+        test.SetTargetPresent(true);
+        sense();
+        for (int frame = 0; frame < 360 && !test.Body().IsAttackColliderActive(); ++frame)
+        {
+            app.GetActorManager()->Update(dt, false);
+            test.Update(dt);
+        }
+        CHECK(states.Current() == "Battle" && test.Body().IsAttackColliderActive());
+        test.Body().TakeDamage(10000);
+        CHECK(states.Current() == "Dead" && !test.Body().IsAttackColliderActive());
+    }
+    app.GetActorManager()->Finalize();
+
+    {
+        Project game{"Game/OniTaiji"};
+        auto graph = rt::ReadDefinition(game.game / "Studio/StateGraphs/Ninja.json");
+        graph.states.front().behavior = "ToyKit.Preset.FollowLeader";
+        graph.states.front().parameters = {{"followDistance", 3}, {"stopDistance", 1}};
+        RuntimePreview test(app, game, ally, graph, player, Vector3(3, 0, 0));
+        test.Update(dt);
+        CHECK(GetDistanceXZ(test.Body(), Vector3::Zero) < .001f);
+        test.MoveTarget(Vector3(3.5f, 0, 0));
+        for (int i = 0; i < 60; ++i) test.Update(dt);
+        CHECK(std::abs(test.Body().GetPosition().x - 2.5f) < .001f);
+        test.SetTargetPresent(false);
+        test.Update(dt);
+        CHECK(test.lastAction.find("ToyKit.Idle") != std::string::npos);
+    }
+    app.GetActorManager()->Finalize();
+    using Fighter = TypedAgent<Character>;
+    SpawnGroup<Fighter> group;
+    rt::CharacterRuntime* live = nullptr;
+    int count = 0;
+    Spawner<Fighter> spawner(.1f, [&](const Vector3& position) {
+        auto agent = CreateEnemy(enemy, &app, position, nullptr);
+        live = dynamic_cast<rt::CharacterRuntime*>(agent.get());
+        ++count;
+        return agent;
+    });
+    spawner.AddPoint({.position = Vector3(3, 0, 2)});
+    spawner.Update(dt, group);
+    CHECK(count == 1 && live);
+    group.Update(dt);
+    CHECK(live->Machine().Elapsed() == dt);
+    live->GetBody().TakeDamage(10000);
+    CHECK(live->Machine().Current() == "Dead");
+    live->GetBody().Despawn();
+    spawner.Update(.2f, group);
+    CHECK(count == 2);
+    group.Update(dt);
+    CHECK(live->Machine().Current() == "Patrol" && live->Machine().Elapsed() == dt);
+    CHECK(live->Reason() == "Initial");
+    group.StopAll();
+}
+
+void CheckRuntimeNPC(toy::Application& app)
+{
+    using namespace toy::kit::character;
+    namespace rt = toy::kit::runtime;
+    const auto load = [](std::string name) {
+        return ReadCharacter("Game/OniTaiji/Studio/Characters/" + name + ".json");
+    };
+    for (const auto* id : {"Toby", "Master"})
+    {
+        toy::kit::TargetHandle handle;
+        {
+            const Vector3 pos(1, 0, 3);
+            onitaiji::CastActor cast(&app, MakeNPCDesc(load(id)), pos);
+            handle = cast.GetBody().GetTargetHandle();
+            cast.Update(.016f);
+            CHECK(!cast.GetBehavior() && handle.Resolve() == &cast.GetBody());
+            CHECK((cast.GetBody().GetPosition() - pos).Length() < .001f);
+        }
+        CHECK(!handle.Resolve());
+    }
+    Character player(&app, MakePlayerDesc(load("Toby")));
+    auto noriko = ParseCharacter(CharacterJson(load("Noriko")));
+    auto roam = rt::ReadDefinition("Game/OniTaiji/Studio/StateGraphs/Noriko.json").states.front();
+    CHECK(roam.parameters.at("moveSpeed") == 4 && roam.parameters.at("stopRange") == 0);
+    auto npc = CreateNPC(noriko, &app, Vector3::Zero, &player);
+    auto* actor = dynamic_cast<rt::CharacterRuntime*>(npc.get());
+    CHECK(actor && actor->Machine().Current() == "Roam");
+    auto& body = actor->GetBody();
+    player.SetPosition(body.GetForward() * 3.f);
+    for (int i = 0; i < 3; ++i)
+    {
+        app.GetActorManager()->Update(.016f, false);
+        app.GetPhysWorld()->Step();
+    }
+    CHECK(body.CanSee(player));
+    const auto before = GetDistanceXZ(body, player.GetPosition());
+    actor->Update(.1f);
+    CHECK(actor->GetBehavior()->Diagnostic().empty());
+    CHECK(GetDistanceXZ(body, player.GetPosition()) > before);
+    auto master = load("Master");
+    {
+        character_designer::Project game{"Game/OniTaiji"};
+        rt::StateGraph draft{master.stateGraph, "Trial", {{"Trial", "ToyKit.Preset.Patrol", {}, {}, "Lua"}}, {}};
+        character_designer::RuntimePreview preview(app, game, master, draft, load("Toby"), Vector3(8,0,0));
+        preview.Update(.1f);
+        CHECK(preview.Body().GetPosition().x < 0);
+        auto registry = rt::CharacterRegistry::ForProject(game.game, master);
+        std::string last;
+        registry.onResult = [&](const auto& id, auto, auto) { last = id; };
+        rt::CharacterRuntime missing(&app, master, {}, &player, registry, &draft);
+        missing.Update(.1f);
+        CHECK(last == "ToyKit.Idle");
+        draft.states.front().behavior = "ToyKit.Preset.Idle";
+        last.clear();
+        rt::CharacterRuntime idle(&app, master, {}, &player, registry, &draft);
+        idle.Update(.1f);
+        CHECK(last == "ToyKit.Idle");
+        draft.states.front().behavior = "ToyKit.Preset.Wander";
+        draft.states.front().parameters = {{"radius", 2}, {"waitMin", 0}, {"waitMax", 0},
+                                           {"walkMin", 1}, {"walkMax", 1}};
+        auto walker = master;
+        rt::CharacterRuntime wander(&app, walker, {}, &player, registry, &draft);
+        for (int i = 0; i < 10; ++i) wander.Update(.1f);
+        CHECK(GetDistanceXZ(wander.GetBody(), Vector3::Zero) > 1.5f);
+        for (int i = 0; i < 20; ++i) wander.Update(.1f);
+        CHECK(wander.GetBehavior()->Diagnostic().empty());
+    }
+    auto registry = rt::CharacterRegistry::ForProject("Game/OniTaiji", master);
+    int waypoint = 0;
+    registry.services["Patrol"] = [&](Character&, const auto&) { ++waypoint; return true; };
+    rt::CharacterRuntime guide(&app, master, {}, &player, std::move(registry));
+    guide.Update(.1f);
+    CHECK(waypoint == 1);
+    guide.SetDialogue(true);
+    guide.Update(.5f);
+    CHECK(guide.Machine().Current() == "Dialogue" && waypoint == 1);
+    guide.SetDialogue(false);
+    CHECK(guide.Machine().Current() == "Roam" && guide.Machine().Elapsed() == .1f);
+    guide.Update(.1f);
+    CHECK(waypoint == 2);
+}
 
 void CheckSkyAndWeather(toy::Application& app)
 {
@@ -283,29 +886,6 @@ void CheckProjectile(toy::Application& app)
     CHECK(expired.IsExpired() && !expired.HasHit() && expired.GetPosition() == Vector3::Zero);
 }
 
-// 初回の操作可能フレームで一度だけ、MP を消費して踏み込む。
-struct Hero : character::StandardPlayerBehavior
-{
-    ResourcePool& mp;
-    Hero(const character::PlayerMotions& motions, ResourcePool& pool)
-        : StandardPlayerBehavior(motions, true), mp(pool) {}
-
-    void OnPlayerStart() override
-    {
-        CHECK(mBody->GetPosition() == Vector3(1, 0, 0));
-        CHECK(mBody->GetScale() == 1.25f);
-        CHECK(Vector3::Transform(Vector3::UnitZ, mBody->GetRotation()).z < -.99f);
-    }
-
-    bool TryAction(const toy::InputState& input) override
-    {
-        if (mp.Value() != mp.Max() || !mp.TryConsume(5)) return StandardPlayerBehavior::TryAction(input);
-        mBody->PlayAttack(mMotions.attack, {.blendIn = .1f, .blendOut = .2f, .next = mMotions.idle},
-                          {.3f, .55f, 3.f, 2.f});
-        return true;
-    }
-};
-
 struct Room : IScene
 {
     ResourcePool mp{20};
@@ -314,6 +894,7 @@ struct Room : IScene
     HudGauge* gauge = nullptr;
     Character* hero = nullptr;
     DialogueController* dialogue = nullptr;
+    using IScene::PlayerRuntime;
     using IScene::ProcessPlayerInput;
     using IScene::CurrentInteraction;
     using IScene::UseFixedCamera;
@@ -323,8 +904,10 @@ struct Room : IScene
         CHECK(NPCs().contains("Master") && !SpawnLayoutPlayer("Master"));
         hero = SpawnLayoutPlayer("Toby", {
             .requiresCombat = true,
-            .fallbackPlacement = {Vector3(1, 0, 0), Quaternion(Vector3::UnitY, Math::ToRadians(180.f)), 1.25f},
-            .behavior = [this](const auto& control, CharacterDesc&) { return std::make_unique<Hero>(control.motions, mp); }});
+            .fallbackPlacement = {Vector3(1, 0, 0), Quaternion(Vector3::UnitY, Math::ToRadians(180.f)), 1.25f}});
+        CHECK(hero && hero->GetPosition() == Vector3(1, 0, 0));
+        CHECK(hero->GetScale() == 1.25f);
+        CHECK(Vector3::Transform(Vector3::UnitZ, hero->GetRotation()).z < -.99f);
         CHECK(hero && !SpawnLayoutPlayer("Toby"));
         RegisterNPCTalk("Master", {
             .scenario = "MasterTalk", .playerRole = "Toby",
@@ -595,10 +1178,12 @@ void CheckFieldBoundary(toy::Application& app)
 {
     struct Field : IScene
     {
-        const char* GetSceneID() const override { return "Field"; }
+        // FieldMirror と FieldWater を配置した検証用レイアウト。
+        const char* GetSceneID() const override { return "FieldGround"; }
         Character* hero = nullptr;
         void DefineWorld() override
         {
+            CHECK(LoadEnvironment("Studio/Scenes/Field/Environment.json"));
             RegisterSceneCapture("FieldMirror").camera.width = 256;
             RegisterSceneCapture("FieldWater");
         }
@@ -808,6 +1393,19 @@ struct SmokeApp : toy::Application
             CHECK(!song.Play(audio, MusicLayer::Scene));
             audio.SetMusicEnabled(true);
         }
+        CheckPlayerCombat(*this);
+        GetActorManager()->Finalize();
+        CheckPlayerSkills(*this);
+        GetActorManager()->Finalize();
+        CheckPlayerDesigner(*this, false);
+        GetActorManager()->Finalize();
+        CheckPlayerDesigner(*this, true);
+        GetActorManager()->Finalize();
+        CheckFighters(*this);
+        GetActorManager()->Finalize();
+        CheckRuntimeNPC(*this);
+        GetActorManager()->Finalize();
+        GetActorManager()->Finalize();
         CheckSkyAndWeather(*this);
         CheckFootPlane(*this);
         CheckSimpleShadow(*this);
@@ -846,6 +1444,10 @@ struct SmokeApp : toy::Application
 
         // 攻撃の進捗で判定を開き、復帰ブレンド中には操作を戻して判定を閉じる。
         room.ProcessInput({});
+        CHECK(room.mp.TryConsume(5));
+        room.hero->SetAnimationSpeed(1.f);
+        CHECK(room.hero->PlayAttack(13, {.blendIn = .1f, .blendOut = .2f, .next = 17},
+                                   {.3f, .55f, 3.f, 2.f}));
         auto* actor = room.hero->GetActorHandle().Resolve();
         CHECK(actor);
         auto* skin = actor->GetComponent<toy::SkeletalMeshComponent>();
@@ -877,6 +1479,7 @@ struct SmokeApp : toy::Application
             environment.RestartParticles();
             GetEnvironmentSystem()->SetWeather(toy::WeatherType::RAIN);
             room.ProcessInput({});
+            CHECK(room.mp.TryConsume(5));
             room.Tick(dt);
             CHECK(room.gauge->Ratio() == .75f);
         }
@@ -886,6 +1489,7 @@ struct SmokeApp : toy::Application
             room.ProcessPlayerInput({}, true);
             CHECK(!room.CurrentInteraction());
             CHECK(room.dialogue->IsPlaying() && GetUIStack()->IsGamePaused());
+            CHECK(room.PlayerRuntime()->Machine().Current() == "Dialogue" && room.PlayerRuntime()->Machine().Elapsed() == 0);
         }
         if (frame == 2)
         {
@@ -929,9 +1533,13 @@ struct SmokeApp : toy::Application
 };
 } // namespace
 
+int CharacterWorkflow(bool writing);
+
 int main(int argc, char** argv)
 {
     if (argc > 1) toy::RenderBackendState::Get().Set(toy::ParseRenderBackend(argv[1]));
+    if (argc == 3 && std::string_view(argv[2]) == "--workflow-write") return CharacterWorkflow(true);
+    if (argc == 3 && std::string_view(argv[2]) == "--workflow-read") return CharacterWorkflow(false);
     SmokeApp app;
     if (!app.Initialize()) return 1;
     app.RunLoop();

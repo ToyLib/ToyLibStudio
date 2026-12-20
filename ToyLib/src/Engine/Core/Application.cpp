@@ -252,7 +252,13 @@ void Application::RunLoop()
         mRenderer->BeginResourceUpdates();
         ProcessInput();
         UpdateFrame();
-        if (mApplicationUI) mApplicationUI->Render();
+        mDebugStats.DeveloperUITimeMs = mDebugStats.AuxiliaryUITimeMs = 0.f;
+        if (mApplicationUI)
+        {
+            const auto begin = SDL_GetTicksNS();
+            mApplicationUI->Render();
+            mDebugStats.DeveloperUITimeMs = float(SDL_GetTicksNS() - begin) * 1.e-6f;
+        }
         mRenderer->EndResourceUpdates();
         {
             // 描画時間の計測開始
@@ -269,6 +275,7 @@ void Application::RunLoop()
             //   見えなくなるため、レンダラー側で計測した待ち時間を差し引く。
             float waitMs = mRenderer ? mRenderer->GetFrameWaitTimeMs() : 0.0f;
 
+            mDebugStats.RenderWaitTimeMs = waitMs;
             mDebugStats.RenderTimeMs = static_cast<float>(renderMs) - waitMs;
         }
 
@@ -485,7 +492,7 @@ void Application::ProcessInput()
     {
         mApplicationUI->ProcessInput(state);
     }
-    mActorManager->ProcessInput(state, uiCaptured);
+    if (GetSimulationMode() != SimulationMode::Paused) mActorManager->ProcessInput(state, uiCaptured);
 
     if (uiCaptured) ProcessCapturedInput(state);
     else ProcessInput(state);
@@ -525,6 +532,7 @@ void Application::UpdateFrame()
 {
 
     Uint64 now = SDL_GetTicksNS();
+    const Uint64 beforeLimit = now;
 
     //==========================================================
     // FPS Limit
@@ -547,6 +555,24 @@ void Application::UpdateFrame()
     const float frameSeconds =
         static_cast<float>(now - mTicksCount) / 1'000'000'000.0f;
 
+    // Update が前回の値を上書きする前に、同じ区間の描画回数と実測間隔を確定する。
+    const auto render = mRenderer ? mRenderer->GetRenderStats() : RenderStats{};
+    mDebugStats.DrawCallCount       = render.main.drawCallCount;
+    mDebugStats.DrawObjectCount     = render.main.queuedItemCount;
+    mDebugStats.OffDrawCallCount    = render.capture.drawCallCount;
+    mDebugStats.OffDrawObjectCount  = render.capture.queuedItemCount;
+    mDebugStats.ShadowDrawCallCount = render.shadowDrawCallCount;
+    mDebugStats.CaptureCount        = render.captureCount;
+    // 起動直後と更新を止めた直後は、対応する Update がないため履歴に入れない。
+    if (mDebugStats.DeltaTimeMs > 0.f)
+    {
+        mCompletedFrameStats = mDebugStats;
+        mCompletedFrameStats.DeltaTimeMs = frameSeconds * 1000.f;
+        mCompletedFrameStats.FPS = frameSeconds > 0.f ? 1.f / frameSeconds : 0.f;
+        mCompletedFrameStats.FrameLimitTimeMs = float(now - beforeLimit) * 1.e-6f;
+    }
+    else mCompletedFrameStats = {};
+
     // 統計には実測時間を使い、ゲーム更新だけに上限を設ける。
     float deltaTime = frameSeconds;
     if (deltaTime > 0.025f)
@@ -559,6 +585,8 @@ void Application::UpdateFrame()
     
     if (mIsPause)
     {
+        mDebugStats.DeltaTimeMs = 0.f;
+        mDebugStats.FPS = 0.f;
         return;
     }
 
@@ -574,8 +602,11 @@ void Application::UpdateFrame()
     // UI（PausesGame な UIScreen）によるゲームの一時停止
     //  - 止める：TimeOfDay / 物理 / 通常 Actor（Scene の Update は GameFlow 側で止める）
     //  - 動かす：UIScreen / SetUpdateWhilePaused の Actor / UpdateGame フック / サウンド
-    const bool uiPaused = mUIStack->IsGamePaused();
-    const float environmentDt = mUIStack->EnvironmentDeltaTime(deltaTime);
+    // UpdateGame が Step 要求を消費する前に、このフレームの物理・Actor 更新を確定する。
+    const auto mode = GetSimulationMode();
+    const float simulationDt = mode == SimulationMode::Step ? SimulationStepSeconds : deltaTime;
+    const bool uiPaused = mUIStack->IsGamePaused() || mode == SimulationMode::Paused;
+    const float environmentDt = mode == SimulationMode::Paused ? 0.f : mUIStack->EnvironmentDeltaTime(simulationDt);
 
     //==========================================================
     // TimeOfDay
@@ -583,7 +614,7 @@ void Application::UpdateFrame()
     Uint64 todBegin = SDL_GetPerformanceCounter();
     if (!uiPaused)
     {
-        mTimeOfDaySys->Update(deltaTime);
+        mTimeOfDaySys->Update(simulationDt);
     }
     Uint64 todEnd = SDL_GetPerformanceCounter();
     mDebugStats.TimeOfDayTimeMs = ToMs(todBegin, todEnd);
@@ -612,7 +643,7 @@ void Application::UpdateFrame()
     //==========================================================
     Uint64 actorBegin = SDL_GetPerformanceCounter();
 
-    mActorManager->Update(deltaTime, uiPaused, environmentDt);
+    mActorManager->Update(simulationDt, uiPaused, environmentDt);
     // Actor がこのフレームに変更した時刻・天候も、空・照明・画面効果にまとめて反映する。
     // 会話中も雲や降水は動かす。通常のポーズ中は設定の変更だけを反映する。
     mEnvironment->Update(environmentDt);
@@ -657,13 +688,6 @@ void Application::UpdateFrame()
 
     stats.ActorCount       = static_cast<int>(mActorManager->GetCount());
     stats.ColliderCount    = mPhysWorld ? static_cast<int>(mPhysWorld->GetColliderCount()) : 0;
-    const auto render = mRenderer ? mRenderer->GetRenderStats() : RenderStats{};
-    stats.DrawCallCount       = render.main.drawCallCount;
-    stats.DrawObjectCount     = render.main.queuedItemCount;
-    stats.OffDrawCallCount    = render.capture.drawCallCount;
-    stats.OffDrawObjectCount  = render.capture.queuedItemCount;
-    stats.ShadowDrawCallCount = render.shadowDrawCallCount;
-    stats.CaptureCount        = render.captureCount;
     stats.ScreenW          = mScreenWidth;
     stats.ScreenH          = mScreenHeight;
 

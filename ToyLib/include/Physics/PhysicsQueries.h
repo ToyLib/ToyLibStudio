@@ -5,6 +5,7 @@
 #include "Physics/ColliderFlags.h"
 #include "Asset/Geometry/Polygon.h"
 
+#include <array>
 #include <cfloat>
 #include <cstdint>
 #include <unordered_map>
@@ -211,15 +212,11 @@ private:
     const ColliderRegistry& mRegistry;
     PhysicsStats& mStats;
     const TerrainCollision& mTerrain;
-    bool SampleGroundAtPoint(const Vector3& samplePos,   // xz is important
-                             float startY,
-                             float maxDist,
-                             ColliderFilter filter,
-                             const ColliderComponent* ignore,
-                             GroundHit& outHit) const;
-
-    void BuildFootSamplePoints(const ColliderComponent* foot,
-                               std::vector<Vector3>& outPoints) const;
+    using FootPoints = std::array<Vector3, 5>;
+    using FootHits = std::array<GroundHit, 5>;
+    void SampleFloorColliders(const FootPoints& points, float startY, float endY,
+                              ColliderFilter filter, const ColliderComponent* foot,
+                              FootHits& hits) const;
 
     bool TryGetColliderTopHitAtXZ(const ColliderComponent* c,
                                   float x,

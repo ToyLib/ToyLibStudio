@@ -1,0 +1,67 @@
+#pragma once
+#include "KitCharacter/CharacterRegistry.h"
+
+namespace toy::kit::runtime {
+
+class CharacterRuntime final : public TypedAgent<Character>
+{
+public:
+    CharacterRuntime(Application* app, const character::CharacterData& data, const AgentPlacement& placement,
+                     Prefab* target, CharacterRegistry registry, const StateGraph* draft = nullptr,
+                     character::EnemyTargeting targeting = character::EnemyTargeting::Fixed);
+    ~CharacterRuntime() override { Stop(); }
+    void Update(float dt) override { Advance(dt, true); }
+    void Advance(float dt, bool runAgent);
+    void ProcessInput(const InputState&) override;
+    void Stop() override;
+    const ActionController& Actions() const { return controller; }
+    Character& GetBody() override { return body; }
+    const Character& GetBody() const override { return body; }
+    Behavior* GetBehavior() override;
+    const Behavior* GetBehavior() const override;
+    void ReloadScripts(const CharacterRegistry& registry, const StateGraph& definition);
+    void SetDialogue(bool playing);
+    void SetLeader(Prefab* leader) { context.leader = leader ? leader->GetTargetHandle() : TargetHandle{}; }
+    void SetTarget(Prefab* target) { context.target = target ? target->GetTargetHandle() : TargetHandle{}; }
+    void Request(Transition t) { pending = std::move(t); }
+    const std::string& Reason() const { return reason; }
+    // 型が一致する個体固有の状態だけを読み取り専用で公開する。
+    template<class T>
+    std::shared_ptr<const T> ResidentState() const
+    {
+        for (const auto& resident : residents)
+            if (auto state = std::any_cast<std::shared_ptr<T>>(&resident.state)) return *state;
+        return {};
+    }
+    float AttackRange() const { return context.tuning.combat.attackRange; }
+    const CharacterStateMachine& Machine() const { return machine; }
+private:
+    const char* exitReason = "Exit";
+    std::string actorId;
+    character::AgentSettings settings;
+    struct Binding
+    {
+        std::vector<std::string> actions;
+        character::BehaviorArgs args;
+        std::string schema{};
+    };
+    std::map<std::string, Binding> bindings;
+    void Select(const std::string& id);
+    Character body;
+    std::vector<CharacterRegistry::Resident> residents;
+    void UpdateResidents(float dt);
+    void ConfigureCombat(const character::CharacterData& data, character::EnemyTargeting targeting,
+                         Prefab* player, character::CompanionDesc distances);
+    std::function<void(float)> sense;
+    bool regrouping = false;
+    bool attacked = false;
+    bool dialogue = false;
+    ActionController controller;
+    BehaviorContext context;
+    RuleBasedAgent agent;
+    std::map<std::string, std::unique_ptr<Behavior>> behaviors;
+    CharacterStateMachine machine;
+    std::optional<Transition> pending;
+    std::string reason = "Initial";
+};
+} // namespace toy::kit::runtime

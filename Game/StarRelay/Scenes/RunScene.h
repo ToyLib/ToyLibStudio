@@ -5,6 +5,14 @@
 
 namespace game_entry::StarRelay {
 
+// 配達で使うキャラクターの定義。磁石の実行時サービスは RunScene から受け取る。
+class Delivery final : public toy::kit::CharacterModule
+{
+    void RegisterActions() override;
+    void RegisterBehaviors() override;
+    void RegisterConditions() override;
+};
+
 class RunScene final : public toy::kit::IScene
 {
 public:
@@ -13,6 +21,7 @@ public:
     const char* GetSceneID() const override { return SceneID; }
 
 private:
+    friend struct RelayProbe;
     struct Star
     {
         float initialX; // 磁石で動いた後も、星ごとの揺れのタイミングを保ちます。
@@ -42,6 +51,7 @@ private:
     // 師匠との距離は RegisterNPCInteraction の radius で判定します。
     bool CanDeliver() const { return round.Playing() && !stars.empty() && collected == stars.size(); }
 
+    void ConfigureRuntime(toy::kit::runtime::CharacterRegistry&) override;
     void SpawnCharacters() override;
     void DefineUI() override;
     void ProcessInput(const toy::InputState& input) override;

@@ -45,6 +45,7 @@ public:
     void SetColor(const Vector3& color);
     ~HudGauge() override;
     float Ratio() const;
+    bool IsVisible() const;
 
 private:
     void Place(const UIRect& rect);

@@ -14,7 +14,7 @@
 | 3 | 静的配置データのJSON読み込み | `StaticObjectPlacement` と `MakeStaticObjects()` が配置の入口として揃っています。最初はこの配置データに絞って外部ファイルから読み込み、必須フィールドや不正行の報告方法を決めます。 |
 | 実例が増えてから | Behavior と一時オブジェクトの共通化 | TestRPG の Stan はゲーム側に追従 Behavior を持ち、魔法と回復エフェクトはシーンがそれぞれ期限切れを回収します。同じ契約の利用箇所が増えた段階で、共通の追従 Behavior や寿命回収を検討します。 |
 
-根拠となる実装とサンプルは [GameFlow.cpp](../../../ToyKit/src/KitCore/GameFlow.cpp)、[OniTaiji の終了処理](../../../Game/OniTaiji/GameApp.cpp)、TestRPG の終了処理（旧 `Game/TestRPG/TestRPG.cpp`）、[Signal.h](../../../ToyKit/include/KitSignal/Signal.h)、[FieldScene.cpp](../../../Game/OniTaiji/Scenes/FieldScene.cpp)、OutdoorScene.cpp（旧 `Game/TestRPG/Scenes/OutdoorScene.cpp`）、Stan.cpp（旧 `Game/TestRPG/Actors/Stan.cpp`） を参照してください。
+根拠となる実装とサンプルは [GameFlow.cpp](../../../ToyKit/src/KitCore/GameFlow.cpp)、[OniTaiji の終了処理](../../../Game/OniTaiji/src/GameApp.cpp)、TestRPG の終了処理（旧 `Game/TestRPG/TestRPG.cpp`）、[Signal.h](../../../ToyKit/include/KitSignal/Signal.h)、[FieldScene.cpp](../../../Game/OniTaiji/src/FieldScene.cpp)、OutdoorScene.cpp（旧 `Game/TestRPG/Scenes/OutdoorScene.cpp`）、Stan.cpp（旧 `Game/TestRPG/Actors/Stan.cpp`） を参照してください。
 
 Lua やホットリロードは、設計方針にある長期候補です。着手する場合は、Prefab の生存を確認できるハンドル、購読解除、安定したデータ読み込みを先に試すと、公開する操作と寿命の境界を決めやすくなります。 [ToyKit 設計方針](../design/toykit.md)
 

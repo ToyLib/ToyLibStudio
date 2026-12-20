@@ -65,7 +65,7 @@
 |---|---|---|
 | [`Engine/Core/Actor.h`](../../../ToyLib/include/Engine/Core/Actor.h) | `ActorHandle`, `Actor`, `StandaloneActor` | 直接 |
 | [`Engine/Core/ActorManager.h`](../../../ToyLib/include/Engine/Core/ActorManager.h) | `ActorManager` | 直接 |
-| [`Engine/Core/Application.h`](../../../ToyLib/include/Engine/Core/Application.h) | `Application` | 直接 |
+| [`Engine/Core/Application.h`](../../../ToyLib/include/Engine/Core/Application.h) | `SimulationMode`, `Application` | 直接 |
 | [`Engine/Core/ApplicationEntry.h`](../../../ToyLib/include/Engine/Core/ApplicationEntry.h) | `LaunchMode`, `LaunchOptions` | 直接 |
 | [`Engine/Core/Component.h`](../../../ToyLib/include/Engine/Core/Component.h) | `Component` | 直接 |
 | [`Engine/Core/ComponentCollection.h`](../../../ToyLib/include/Engine/Core/ComponentCollection.h) | `ComponentCollection` | 個別 |

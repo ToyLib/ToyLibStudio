@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "id": "Master",
+  "initial": "Roam",
+  "states": [
+    {
+      "id": "Roam",
+      "behavior": "OniTaiji.Master_Roam",
+      "implementation": "Lua"
+    },
+    {
+      "id": "Dialogue",
+      "behavior": "OniTaiji.Master_Dialogue",
+      "implementation": "Lua"
+    }
+  ],
+  "transitions": [
+    {
+      "condition": "ToyKit.Dialogue",
+      "operation": "Push",
+      "from": "Roam",
+      "to": "Dialogue"
+    },
+    {
+      "condition": "ToyKit.DialogueEnded",
+      "operation": "Pop",
+      "from": "Dialogue"
+    }
+  ]
+}

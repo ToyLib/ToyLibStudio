@@ -13,6 +13,9 @@
 
 #include "glad/glad.h"
 #include <algorithm>
+#include <array>
+#include <cstring>
+#include <vector>
 
 namespace toy {
 
@@ -31,30 +34,24 @@ static constexpr GLuint kBonePaletteBinding = 0;
 
 // GL コンテキストに属するので、GLRenderer::Shutdown で必ず解放する
 // （起動画面に戻って起動し直すと、別のコンテキストになる）
-static GLuint s_boneUBO = 0;
+struct BoneSlot
+{
+    GLuint ubo = 0;
+    std::vector<Matrix4> matrices;
+};
+
+// 本体と装備のパレットが交互に来るため、直近の数種類を保持する。
+static std::array<BoneSlot, 8> s_boneSlots;
+static size_t s_nextBoneSlot = 0;
 
 void ReleaseBonePaletteUBO()
 {
-    if (s_boneUBO != 0)
+    for (auto& slot : s_boneSlots)
     {
-        glDeleteBuffers(1, &s_boneUBO);
-        s_boneUBO = 0;
+        if (slot.ubo) glDeleteBuffers(1, &slot.ubo);
+        slot = {};
     }
-}
-
-static GLuint GetOrCreateBoneUBO()
-{
-    if (s_boneUBO == 0)
-    {
-        glGenBuffers(1, &s_boneUBO);
-        glBindBuffer(GL_UNIFORM_BUFFER, s_boneUBO);
-        glBufferData(GL_UNIFORM_BUFFER,
-                     kBonePaletteMax * 16 * static_cast<GLsizeiptr>(sizeof(float)),
-                     nullptr,
-                     GL_DYNAMIC_DRAW);
-        glBindBuffer(GL_UNIFORM_BUFFER, 0);
-    }
-    return s_boneUBO;
+    s_nextBoneSlot = 0;
 }
 
 static void UploadBonePalette(const Matrix4* palette, size_t count)
@@ -75,7 +72,23 @@ static void UploadBonePalette(const Matrix4* palette, size_t count)
     }
 
     const size_t uploadCount = std::min(count, static_cast<size_t>(kBonePaletteMax));
-    GLuint ubo = GetOrCreateBoneUBO();
+    static_assert(sizeof(Matrix4) == 16 * sizeof(float));
+    // 同じアドレスでもフレームや残像ごとに中身が変わる。
+    for (const auto& slot : s_boneSlots)
+    {
+        if (slot.ubo && slot.matrices.size() == uploadCount &&
+            std::memcmp(slot.matrices.data(), palette, uploadCount * sizeof(Matrix4)) == 0)
+        {
+            glBindBufferBase(GL_UNIFORM_BUFFER, kBonePaletteBinding, slot.ubo);
+            return;
+        }
+    }
+
+    auto& slot = s_boneSlots[s_nextBoneSlot];
+    s_nextBoneSlot = (s_nextBoneSlot + 1) % s_boneSlots.size();
+    slot.matrices.assign(palette, palette + uploadCount);
+    if (!slot.ubo) glGenBuffers(1, &slot.ubo);
+    const GLuint ubo = slot.ubo;
     glBindBuffer(GL_UNIFORM_BUFFER, ubo);
 
     // オーファニング: 同一バッファをスキンメッシュ数×カスケード数ぶん

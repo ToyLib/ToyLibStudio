@@ -2,6 +2,8 @@
 #include "KitCharacter/CharacterFile.h"
 #include "Utils/JsonHelper.h"
 #include <cstdio>
+#include <algorithm>
+#include <cmath>
 #include <limits>
 #include <unordered_set>
 #include <type_traits>
@@ -36,6 +38,24 @@ bool ValidMotions(const CharacterData& c, std::size_t clipCount)
     return true;
 }
 
+std::filesystem::path BehaviorScriptPath(const std::filesystem::path& game, const std::string& script)
+{
+    namespace fs = std::filesystem;
+    if (game.empty() || !script.ends_with(".lua") || script.front() == '.' ||
+        script.find_first_of("/\\:") != std::string::npos || script.find('\0') != std::string::npos)
+        return {};
+    auto file = game;
+    const auto relative = fs::path(BehaviorDirectory) / fs::path(std::u8string(script.begin(), script.end()));
+    for (const auto& component : relative)
+    {
+        file /= component;
+        std::error_code ec;
+        const auto status = fs::symlink_status(file, ec);
+        if (fs::is_symlink(status) || (ec && ec != std::errc::no_such_file_or_directory)) return {};
+    }
+    return file;
+}
+
 bool ValidId(const std::string& id)
 {
     return StudioPaths::ValidId(id);
@@ -43,7 +63,7 @@ bool ValidId(const std::string& id)
 
 namespace {
 using Json = nlohmann::json;
-constexpr int CharacterVersion = 9;
+constexpr int RuntimeVersion = 13;
 
 Json Box(const Collider& collider)
 {
@@ -67,7 +87,7 @@ Enum ReadEnum(const Json& object, const char* key, const char* const (&names)[N]
 Json Encode(const CharacterData& c)
 {
     Json data = {
-        {"version", CharacterVersion}, {"role", RoleNames[static_cast<int>(c.role)]}, {"id", c.id}, {"name", c.name}, {"model", c.model},
+        {"version", RuntimeVersion}, {"role", RoleNames[static_cast<int>(c.role)]}, {"id", c.id}, {"name", c.name}, {"model", c.model},
         {"enableGroundPose", c.enableGroundPose},
         {"footstepSound", c.footstepSound}, {"footstepVolume", c.footstepVolume},
         {"scale", c.scale}, {"yaw", c.yaw},
@@ -75,6 +95,7 @@ Json Encode(const CharacterData& c)
         {"vision", {{"fov", c.fov}, {"distance", c.sight},
                     {"nearDistance", c.nearDistance}, {"requireLOS", c.requireLOS}}}
     };
+    if (!c.stateGraph.empty()) data["stateGraph"] = c.stateGraph;
     for (const auto& marker : c.markers)
         data["markers"].push_back({{"id", marker.id}, {"position", marker.position}});
     const auto& look = c.appearance;
@@ -107,48 +128,13 @@ Json Encode(const CharacterData& c)
         player["lockOn"] = {{"enabled", c.player.lockOn}, {"breakDistance", c.player.breakDistance},
                             {"lostGraceSec", c.player.lostGraceSec}};
     }
-    const auto& b = c.behavior;
-    data["behavior"] = {
-        {"routine", RoutineNames[static_cast<int>(b.standard.routine)]},
-        {"trigger", TriggerNames[static_cast<int>(b.standard.trigger)]}
-    };
-    if (c.role == CharacterRole::Companion)
-    {
-        const auto& f = c.companion;
-        data["companion"] = {{"followDistance", f.followDistance}, {"stopDistance", f.stopDistance},
-                             {"maxLeaderDistance", f.maxLeaderDistance}, {"returnDistance", f.returnDistance}};
-    }
-    if (c.role == CharacterRole::Companion || c.role == CharacterRole::Enemy)
-    {
-        data["targeting"] = {{"policy", TargetPolicyNames[static_cast<int>(b.targeting.policy)]},
-                             {"switchCooldownSec", b.targeting.switchCooldownSec}};
-    }
-    data["wanderRadius"] = b.wanderRadius;
-    if (c.role == CharacterRole::NPC)
-    {
-        for (const auto& p : ChaseParameters)
-        {
-            data["chase"][p.key] = b.chase.*p.member;
-        }
-    }
-    for (const auto& p : FleeParameters)
-    {
-        data["flee"][p.key] = b.flee.*p.member;
-    }
     if (c.hasCombat)
     {
         auto& combat = data["combat"];
-        combat = {{"hp", c.hp}, {"damage", c.damage}, {"attack", Box(c.attack)}, {"disengage", b.disengageDistance}};
+        combat = {{"hp", c.hp}, {"damage", c.damage}, {"attack", Box(c.attack)}};
         combat["despawnOnDeath"] = c.despawnOnDeath;
         combat["knockback"] = {{"enabled", c.knockback.enabled}, {"distance", c.knockback.distance},
                                {"duration", c.knockback.duration}};
-        combat["approachOnAttack"] = b.personality.approachOnAttack;
-        combat["maxApproach"] = b.personality.maxApproach;
-        combat["style"] = CombatStyleNames[static_cast<int>(b.GetCombatStyle())];
-        for (const auto& p : CombatParameters)
-        {
-            combat["personality"][p.key] = b.personality.*p.member;
-        }
     }
     return data;
 }
@@ -207,9 +193,9 @@ std::string AssetPath(const Json& value, bool allowEmpty)
 CharacterData Decode(const Json& data)
 {
     const auto& version = data.at("version");
-    if (!version.is_number_integer() || version != CharacterVersion)
+    if (!version.is_number_integer() || version != RuntimeVersion)
     {
-        throw std::runtime_error("Unsupported character version. Expected " + std::to_string(CharacterVersion) + ".");
+        throw std::runtime_error("Unsupported character version. Expected 13.");
     }
 
     CharacterData c;
@@ -238,36 +224,15 @@ CharacterData Decode(const Json& data)
     c.hasCombat = data.contains("combat");
     data.at("enableGroundPose").get_to(c.enableGroundPose);
 
-    auto& b = c.behavior;
-    const auto& behavior = data.at("behavior");
-    b.standard.routine = ReadEnum<Routine>(behavior, "routine", RoutineNames);
-    b.standard.trigger = ReadEnum<CombatTrigger>(behavior, "trigger", TriggerNames);
-    if (c.role != CharacterRole::NPC && b.standard.routine == Routine::Chase)
+    if (data.contains("stateGraph"))
     {
-        throw std::runtime_error("Chase routine requires NPC role.");
+        c.stateGraph = data.at("stateGraph").get<std::string>();
+        if (!ValidId(c.stateGraph)) throw std::runtime_error("Invalid state graph ID");
     }
-    if (c.role == CharacterRole::Companion)
-    {
-        if (!c.hasCombat || b.standard.routine != Routine::Idle || b.standard.trigger != CombatTrigger::OnSight)
-        {
-            throw std::runtime_error("Companion requires combat, Idle and OnSight.");
-        }
-        const auto& f = data.at("companion");
-        c.companion.followDistance = Number(f.at("followDistance"), 0.f, 100.f);
-        c.companion.stopDistance = Number(f.at("stopDistance"), 0.f, 100.f);
-        c.companion.maxLeaderDistance = Number(f.at("maxLeaderDistance"), 0.f, 100.f);
-        c.companion.returnDistance = Number(f.at("returnDistance"), 0.f, 100.f);
-        if (!c.companion.IsValid())
-        {
-            throw std::runtime_error("Invalid companion distances.");
-        }
-    }
-    if (c.role == CharacterRole::Companion || c.role == CharacterRole::Enemy)
-    {
-        const auto& t = data.at("targeting");
-        b.targeting.policy = ReadEnum<TargetPolicy>(t, "policy", TargetPolicyNames);
-        b.targeting.switchCooldownSec = Number(t.at("switchCooldownSec"), 0.f, 10.f);
-    }
+    if (c.role == CharacterRole::Companion && !c.hasCombat)
+        throw std::runtime_error("Companion requires combat.");
+    if (data.contains("targeting") || data.contains("flee"))
+        throw std::runtime_error("Move targeting and flee settings to StateGraph");
     data.at("id").get_to(c.id);
     data.at("name").get_to(c.name);
     if (!ValidId(c.id) || c.name.find('\0') != std::string::npos)
@@ -308,25 +273,6 @@ CharacterData Decode(const Json& data)
     source.at("toon").get_to(look.toon);
     look.contour = Number(source.at("contour"), .9f, 1.2f);
 
-    b.wanderRadius = Number(data.at("wanderRadius"), .01f, 25.f);
-    if (c.role == CharacterRole::NPC)
-    {
-        for (const auto& p : ChaseParameters)
-        {
-            b.chase.*p.member = Number(data.at("chase").at(p.key), p.min, p.max);
-        }
-    }
-    const auto& flee = data.at("flee");
-    for (const auto& p : FleeParameters)
-    {
-        b.flee.*p.member = Number(flee.at(p.key), p.min, p.max);
-    }
-    if (b.flee.fleeDurationMin > b.flee.fleeDurationMax ||
-        b.flee.observeDurationMin > b.flee.observeDurationMax)
-    {
-        throw std::runtime_error("Invalid duration range.");
-    }
-
     if (c.hasCombat)
     {
         const auto& combat = data.at("combat");
@@ -338,28 +284,8 @@ CharacterData Decode(const Json& data)
         kb.at("enabled").get_to(c.knockback.enabled);
         c.knockback.distance = Number(kb.at("distance"), 0.f, 20.f);
         c.knockback.duration = Number(kb.at("duration"), 0.01f, 5.f);
-        combat.at("approachOnAttack").get_to(b.personality.approachOnAttack);
-        b.personality.maxApproach = Number(combat.at("maxApproach"), 0.f, 20.f);
-        b.disengageDistance = Number(combat.at("disengage"), 1.f, 100.f);
-        const auto style = ReadEnum<CombatStyle>(combat, "style", CombatStyleNames);
-        // プリセットでは個体固有の値だけ指定してもよい。
-        if (style == CombatStyle::Custom || combat.contains("personality"))
-        {
-            const auto& values = combat.at("personality");
-            if (!values.is_object())
-            {
-                throw std::runtime_error("Invalid combat.personality");
-            }
-            for (const auto& p : CombatParameters)
-            {
-                if (style != CombatStyle::Custom && !values.contains(p.key))
-                {
-                    continue;
-                }
-                b.personality.*p.member = Number(values.at(p.key), p.min, p.max);
-            }
-        }
-        b.SetCombatStyle(style);
+        for (auto key : {"personality", "style", "disengage", "approachOnAttack", "maxApproach"})
+            if (combat.contains(key)) throw std::runtime_error("Move combat settings to Battle state");
     }
 
     const auto& motions = data.at("motions");

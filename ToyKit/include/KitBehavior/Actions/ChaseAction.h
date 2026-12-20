@@ -29,6 +29,11 @@ public:
         }
     }
 
+    void OnResume(const ActionContext& ctx) override
+    {
+        ctx.body.CrossFadeAnimation(mCurrentClip >= 0 ? mCurrentClip : mRunClip, mBlendSec);
+    }
+
     void OnUpdate(const ActionContext& ctx, float dt) override
     {
         if (!ctx.target)

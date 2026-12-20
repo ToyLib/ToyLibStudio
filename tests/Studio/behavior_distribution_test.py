@@ -1,0 +1,98 @@
+"""Validate candidate manifests and strict package comparisons on disposable files."""
+from pathlib import Path
+import shutil
+import sys
+import tempfile
+
+repo = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(repo / "tools/Scripts"))
+from behavior_distribution import manifest, verify
+
+
+def exercise(root, scanner):
+    for game in ("StarRelay", "OniTaiji"):
+        report = manifest(repo, game, scanner)
+        assert not report["diagnostics"], report["diagnostics"]
+        package = root / game
+        for name in report["files"]:
+            (package / name).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(repo / name, package / name)
+        assert not verify(package, report["files"])
+        catalog = Path(f"Game/{game}/Studio/Generated/CharacterAPI.json")
+        assert not (package / catalog).parent.exists()
+        # Recreate the authoring workspace for the following inventory checks.
+        (package / catalog).parent.mkdir()
+        shutil.copyfile(repo / catalog, package / catalog)
+        assert manifest(package, game, scanner) == dict(report, excludedScripts=[])
+        if game == "OniTaiji":
+            graph = "Game/OniTaiji/Studio/StateGraphs/Toby.json"
+            (package / graph).unlink(missing_ok=True)
+            native = manifest(package, game, scanner)
+            assert not native["diagnostics"], native["diagnostics"]
+            assert set(native["files"]) == set(report["files"]) - {graph}
+            patch = "Game/OniTaiji/Studio/BehaviorOverrides/Toby.json"
+            (package / patch).parent.mkdir(exist_ok=True)
+            (package / patch).write_text('{"version":1,"graph":"Toby","states":{"Battle":{"implementation":"Lua"}}}')
+            edited = manifest(package, game, scanner)
+            assert not edited["diagnostics"] and patch in edited["files"]
+            (package / patch).write_text('{"version":1,"graph":"Toby","states":{"Battle":{"transitions":[]}}}')
+            try:
+                manifest(package, game, scanner)
+                raise AssertionError("Structural edit in BehaviorOverrides")
+            except ValueError as error:
+                assert "Invalid override state" in str(error)
+
+    project = root / "StarRelay"
+    master = project / "Game/StarRelay/Studio/Characters/Master.json"
+    nested = master.parent / "Party/Master.json"
+    nested.parent.mkdir()
+    master.rename(nested)
+    scripts = project / "Game/StarRelay/Studio/Scripts/Behaviors"
+    kit = project / "ToyKit/Assets/Behaviors"
+    # The active Courier is native. The registered Lua alternative can still import modules.
+    courier = scripts / "Courier.lua"
+    courier.write_text("""-- require("Comment")
+local example = [=[require("String")]=]
+local a = require -- literal
+  ("Shared")
+local b = require 'Shared'
+""" + courier.read_text())
+    (scripts / "Shared.lua").write_text("return require [[Leaf]]")
+    leaf = scripts / "Leaf.lua"
+    leaf.write_text("return {}")
+    (kit / "Idle.lua").write_text('local a = require("Shared")\n' + (kit / "Idle.lua").read_text())
+    (kit / "Shared.lua").write_text("return {}")
+    (scripts / "Unused.lua").write_text("return {}")
+
+    def inspect():
+        return manifest(project, "StarRelay", scanner)
+
+    report = inspect()
+    assert not report["diagnostics"], report["diagnostics"]
+    assert nested.relative_to(project).as_posix() in report["files"]
+    assert len(report["modules"]) == 4
+    for file in (leaf, scripts / "Shared.lua", kit / "Shared.lua"):
+        assert file.relative_to(project).as_posix() in report["files"]
+    assert report["excludedScripts"] == ["Game/StarRelay/Studio/Scripts/Behaviors/Unused.lua"]
+    leaf.write_text("""require('Shared')
+require(name)
+require('Bad.Path')
+require('Missing')
+require("Shared" .. suffix)
+""")
+    assert [(d["line"], d["code"]) for d in inspect()["diagnostics"]] == [
+        (1, "circular-require"), (2, "dynamic-require"), (3, "invalid-module"),
+        (4, "missing-module"), (5, "dynamic-require")]
+    courier.unlink()
+    foreign = project / "Game/OniTaiji/Studio/Characters/Toby.json"
+    foreign.parent.mkdir(parents=True)
+    foreign.write_text("{}")
+    assert {(d["code"], Path(d["file"]).name) for d in verify(project, report["files"])} == {
+        ("missing-file", "Courier.lua"), ("stale-file", "Leaf.lua"),
+        ("unexpected-file", "Unused.lua"), ("unexpected-file", "Toby.json"),
+        ("unexpected-file", "CharacterAPI.json")}
+
+
+if __name__ == "__main__":
+    with tempfile.TemporaryDirectory() as scratch:
+        exercise(Path(scratch), sys.argv[1])

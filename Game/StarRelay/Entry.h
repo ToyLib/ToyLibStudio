@@ -14,7 +14,7 @@ inline constexpr int ListPriority = 2;
 class Application final : public toy::kit::GameApplication
 {
 public:
-    Application() : GameApplication("StarRelay", DisplayName) {}
+    Application();
 
 private:
     std::string ConfigureGame(toy::kit::GameFlow& flow) override;

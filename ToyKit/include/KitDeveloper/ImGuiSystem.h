@@ -39,9 +39,13 @@ public:
     // draw と close は両方必須。外部ウィンドウの終了要求時に登録中の各ツールの close を呼ぶ。
     // ゲーム画面に表示する場合は draw のみを使う。ハンドルの破棄では close は呼ばれない。
     [[nodiscard]] PanelHandle RegisterEditorPanel(std::string title, DrawPanel draw, DrawPanel close);
+    // 共用 Editor と同時表示する独立枠（1つ）。失敗時は次の入力準備で fallback を呼ぶ。
+    [[nodiscard]] PanelHandle OpenToolWindow(std::string title, DrawPanel draw, DrawPanel close, DrawPanel fallback);
+    void RaiseToolWindow();
+    bool HasToolWindow() const { return bool(mToolWindow); }
     // 画面内の編集パネルだけを隠す。HUD の直接操作など、独立したパネルは継続する。
     bool HasMonitorWindow() const { return bool(mMonitorWindow); }
-    bool HasAuxiliaryWindow() const override { return HasEditorWindow() || HasMonitorWindow(); }
+    bool HasAuxiliaryWindow() const override { return HasEditorWindow() || HasMonitorWindow() || HasToolWindow(); }
     bool IsEditorHidden() const { return mEditorHidden; }
     bool HasEditorWindow() const override { return bool(mEditor); }
 
@@ -76,6 +80,9 @@ private:
     std::string mEditorWindowTitle { "Editor" };
     std::unique_ptr<EditorWindow> mEditor;
     std::vector<EditorPanel> mTools;
+    EditorPanel mTool;
+    DrawPanel mToolFallback;
+    std::unique_ptr<EditorWindow> mToolWindow;
     std::weak_ptr<const DrawPanel> mActiveTool;
     bool mEditorHidden { false };
     bool mFallback { false };

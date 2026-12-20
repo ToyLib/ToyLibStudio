@@ -198,7 +198,7 @@ std::unique_ptr<toy::kit::Agent<toy::kit::Character>> MakeWalker(
 
 ## 7. Scene への組み込み
 
-[FieldSceneBase](../../Game/OniTaiji/Scenes/FieldSceneBase.cpp) では `SpawnCharacters()` でプレイヤーを生成し、`SetPlayer` で Agent を渡します。ToyKit が所有と入力転送、更新を担当します。
+[FieldSceneBase](../../Game/OniTaiji/src/FieldSceneBase.cpp) では `SpawnCharacters()` でプレイヤーを生成し、`SetPlayer` で Agent を渡します。ToyKit が所有と入力転送、更新を担当します。
 
 [ToyKit](../../ToyKit/src/KitScene/SceneCharacters.cpp) は Studio から自動登録した NPC・仲間・敵を Layout に従って生成します。`IScene::Tick` でゲーム側の更新後に各 Agent を更新し、`UnloadScene` の前に破棄します。独自の Agent 生成関数を `RegisterNPC`、`RegisterCompanion`、`RegisterEnemy` に渡した場合も同じ管理を利用できます。
 
@@ -229,5 +229,5 @@ FieldScene::~FieldScene() = default;
 ## 8. 新しいキャラクターを追加するとき
 
 1. Character Designer でモデル、当たり判定、地面への姿勢追従を設定します。
-2. 役割を選び、Parameters で行動を設定します。標準の行動で足りない場合は [Action の組み合わせ](../examples/onitaiji-npc.md)を検討します。
+2. 役割を選び、Behavior Designer で行動を設定します。標準の行動で足りない場合は [Action の組み合わせ](../examples/onitaiji-npc.md)を検討します。
 3. Test Character で動きを確認し、Layout に配置します。プレイヤーは `SpawnCharacters()` で生成します。

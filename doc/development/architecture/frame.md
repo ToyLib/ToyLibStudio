@@ -2,7 +2,7 @@
 
 [全体構成](toylib-toykit.md) · [設計判断](../design/runtime.md)
 
-[Application.cpp](../../../ToyLib/src/Engine/Core/Application.cpp) の `RunLoop` を起点に、通常時の主要な呼び出しを示します。ゲーム側は [OniTaiji](../../../Game/OniTaiji/GameApp.cpp) の例です。
+[Application.cpp](../../../ToyLib/src/Engine/Core/Application.cpp) の `RunLoop` を起点に、通常時の主要な呼び出しを示します。ゲーム側は [OniTaiji](../../../Game/OniTaiji/src/GameApp.cpp) の例です。
 
 ```mermaid
 sequenceDiagram

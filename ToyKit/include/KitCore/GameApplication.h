@@ -2,13 +2,31 @@
 
 #include "Engine/Core/Application.h"
 #include "KitCore/GameFlow.h"
+#include "KitCharacter/CharacterModule.h"
 
 namespace toy::kit {
 
 // Game/<project> の Assets と Studio を使用するシーンベースのゲーム。
 class GameApplication : public toy::Application
 {
+public:
+    // ツールが先に開いた場合だけコンストラクタを実行する。InitGame は呼ばない。
+    template<class T>
+    static bool LinkCharacters(const std::string& project)
+    {
+        if constexpr (std::is_base_of_v<GameApplication, T>)
+            return runtime::CharacterRegistry::Link(project, [] { T application; });
+        return false;
+    }
+
 protected:
+    // 型だけを登録する。Application が再生成されても同じ定義を重ねない。
+    template<class T>
+    void Register()
+    {
+        runtime::CharacterRegistry::AddModule(mProject, &CharacterModule::Install<T>);
+    }
+
     explicit GameApplication(const std::string& project, std::string title = {});
 
     // エンジン初期化後にシーンとメニューを登録し、最初のシーンの登録 ID を返す。
@@ -25,6 +43,7 @@ protected:
     void ShutdownGame() final;
 
 private:
+    std::string mProject;
     std::string mTitle;
     GameFlow mFlow;
 };

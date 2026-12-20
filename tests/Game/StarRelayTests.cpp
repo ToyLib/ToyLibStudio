@@ -1,7 +1,12 @@
+#include "../../Game/StarRelay/Scenes/RunScene.h"
+#include "KitCharacter/CharacterRuntime.h"
 #include "TestSupport.h"
+#include "TestBody.h"
 #include "../../Game/StarRelay/Scenes/SceneChecks.h"
 #include "KitStudio/StudioPaths.h"
+#include "KitScript/LuaBehavior.h"
 #include "KitScene/IScene.h"
+#include <algorithm>
 #include <fstream>
 #include <filesystem>
 #include "Utils/JsonHelper.h"
@@ -9,6 +14,32 @@
 namespace tests {
 namespace {
 using namespace toy::kit;
+
+void DeliveryRegistration()
+{
+    using namespace toy::kit::character;
+    const auto game = std::filesystem::path(__FILE__).parent_path().parent_path().parent_path() / "Game/StarRelay";
+    const auto master = ReadCharacter(game / "Studio/Characters/Master.json");
+    const auto registry = runtime::CharacterRegistry::ForProject(game, master);
+    const auto definition = runtime::ReadDefinition(game / "Studio/StateGraphs/Receptionist.json");
+    registry.Validate(master, definition);
+    CHECK(registry.behaviors.at("StarRelay.Welcome").script == "Welcome.lua");
+    CHECK(registry.behaviors.at("StarRelay.Courier").script == "Courier.lua");
+    auto missing = registry;
+    auto rejects = [&](const std::string& id) {
+        try { missing.Validate(master, definition); }
+        catch (const std::invalid_argument& e) { return std::string(e.what()).find(id) != std::string::npos; }
+        return false;
+    };
+    missing.behaviors.erase("StarRelay.Welcome");
+    CHECK(rejects("StarRelay.Welcome"));
+    missing = registry;
+    missing.conditions.erase("StarRelay.InDeliveryRange");
+    CHECK(rejects("StarRelay.InDeliveryRange"));
+    auto lua = registry.Create(definition.states.at(1), master.id);
+    CHECK(lua->PrepareEnter().empty());
+    CHECK(!runtime::MakeLuaStateBehavior(game / "MissingAssets/Welcome.lua", "Master")->PrepareEnter().empty());
+}
 
 void SceneChecks()
 {
@@ -75,6 +106,7 @@ void SceneChecks()
 
 void RunStarRelayTests()
 {
+    DeliveryRegistration();
     SceneChecks();
 }
 } // namespace tests

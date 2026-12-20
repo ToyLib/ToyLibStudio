@@ -14,6 +14,7 @@
 #include <imgui_impl_sdlrenderer3.h>
 #include <algorithm>
 #include <cmath>
+#include <utility>
 
 namespace toy {
 namespace {
@@ -162,7 +163,7 @@ struct ImGuiSystem::EditorWindow
         }
     }
 
-    EditorWindow(SDL_Window* game, const std::string& title, const std::string& font, bool isMonitor = false)
+    EditorWindow(SDL_Window* game, const std::string& title, const std::string& font, bool isMonitor = false, int editorWidth = 560)
         : monitor(isMonitor)
     {
         ContextScope scope;
@@ -176,7 +177,7 @@ struct ImGuiSystem::EditorWindow
         const bool bounded = SDL_GetDisplayUsableBounds(display, &bounds);
         const int top = Scaled(32);
         const int gap = Scaled(8);
-        const int w = Scaled(monitor ? 360 : 560);
+        const int w = Scaled(monitor ? 360 : editorWidth);
         const int h = monitor ? Scaled(520) : bounded ? std::clamp(bounds.h - top, Scaled(440), Scaled(720)) : Scaled(720);
         window = SDL_CreateWindow(title.c_str(), w, h,
             SDL_WINDOW_HIDDEN | SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY);
@@ -332,8 +333,41 @@ ImGuiSystem::PanelHandle ImGuiSystem::RegisterEditorPanel(std::string title, Dra
     return handle;
 }
 
+ImGuiSystem::PanelHandle ImGuiSystem::OpenToolWindow(std::string title, DrawPanel draw,
+                                                      DrawPanel close, DrawPanel fallback)
+{
+    if (!draw || !close || !fallback || !mTool.draw.expired()) return {};
+    auto handle = std::make_shared<const DrawPanel>(std::move(draw));
+    mTool = {std::move(title), handle, std::move(close)};
+    mToolFallback = std::move(fallback);
+    return handle;
+}
+
+void ImGuiSystem::RaiseToolWindow()
+{
+    if (mToolWindow) SDL_RaiseWindow(mToolWindow->window);
+}
+
 void ImGuiSystem::PrepareInput()
 {
+    if (mTool.draw.expired())
+    {
+        mToolWindow.reset();
+        mTool = {};
+        mToolFallback = {};
+    }
+    else if (mToolFallback)
+    {
+        auto fallback = std::exchange(mToolFallback, {});
+        mToolWindow = std::make_unique<EditorWindow>(mApp.GetSDLWindow(), mTool.title, mPanelFallbackFont, false, 1050);
+        if (!mToolWindow->ready)
+        {
+            toy::LogWarn("%s: %s. Using parent panel.", mTool.title.c_str(), SDL_GetError());
+            mToolWindow.reset();
+            mTool = {};
+            fallback();
+        }
+    }
     std::erase_if(mTools, [](const auto& tool) { return tool.draw.expired(); });
     if (mTools.empty())
     {
@@ -399,12 +433,19 @@ void ImGuiSystem::PrepareInput()
 bool ImGuiSystem::ProcessEvent(const SDL_Event& event)
 {
     const auto* eventWindow = SDL_GetWindowFromEvent(&event);
-    auto* target = mMonitorWindow && eventWindow == mMonitorWindow->window ? mMonitorWindow.get()
+    auto* target = mToolWindow && eventWindow == mToolWindow->window ? mToolWindow.get()
+                 : mMonitorWindow && eventWindow == mMonitorWindow->window ? mMonitorWindow.get()
                  : mEditor && eventWindow == mEditor->window ? mEditor.get() : nullptr;
     if (target)
     {
         if (event.type == SDL_EVENT_WINDOW_CLOSE_REQUESTED)
         {
+            if (target == mToolWindow.get())
+            {
+                auto close = mTool.close;
+                if (!mTool.draw.expired()) close();
+                return true;
+            }
             if (target->monitor)
             {
                 mMonitor->SetDetailsEnabled(false);
@@ -523,6 +564,7 @@ bool ImGuiSystem::ProcessEvent(const SDL_Event& event)
 
 void ImGuiSystem::RenderWindow(EditorWindow& target)
 {
+    const auto begin = SDL_GetTicksNS();
     ContextScope scope;
     ImGui::SetCurrentContext(target.context);
     ImGui_ImplSDLRenderer3_NewFrame();
@@ -533,6 +575,18 @@ void ImGuiSystem::RenderWindow(EditorWindow& target)
     io.DisplayFramebufferScale = {io.DisplayFramebufferScale.x * scale, io.DisplayFramebufferScale.y * scale};
     ImGui::NewFrame();
     if (target.monitor) mMonitor->DrawPanel(true);
+    else if (&target == mToolWindow.get())
+    {
+        if (auto draw = mTool.draw.lock())
+        {
+            ImGui::SetNextWindowPos({0, 0});
+            ImGui::SetNextWindowSize(io.DisplaySize);
+            if (ImGui::Begin("Tool", nullptr, ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoMove |
+                             ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoSavedSettings))
+                (*draw)();
+            ImGui::End();
+        }
+    }
     else DrawEditorTools();
     target.ime.Draw();
     ImGui::Render();
@@ -543,6 +597,7 @@ void ImGuiSystem::RenderWindow(EditorWindow& target)
     SDL_RenderClear(r);
     ImGui_ImplSDLRenderer3_RenderDrawData(ImGui::GetDrawData(), r);
     SDL_RenderPresent(r);
+    mApp.GetDebugStats().AuxiliaryUITimeMs += float(SDL_GetTicksNS() - begin) * 1.e-6f;
 }
 
 void ImGuiSystem::DrawEditorTools()
@@ -649,6 +704,7 @@ void ImGuiSystem::Render()
     {
         RenderWindow(*mEditor);
     }
+    if (mToolWindow && !mToolFallback && !mTool.draw.expired()) RenderWindow(*mToolWindow);
     if (mMonitorWindow && mMonitor->IsDetailsEnabled())
     {
         RenderWindow(*mMonitorWindow);
@@ -733,6 +789,9 @@ bool ImGuiSystem::WantsKeyboard() const { return mBackend && mBackend->keyboard;
 
 void ImGuiSystem::Shutdown()
 {
+    mTool = {};
+    mToolFallback = {};
+    mToolWindow.reset();
     mMonitorOverlay.reset();
     mMonitorWindow.reset();
     mMonitor.reset();

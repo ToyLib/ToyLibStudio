@@ -133,6 +133,8 @@ public:
     void BindGauge(std::string id, GaugeUpdate update);
     void BindGauge(std::string id, std::function<float()> ratio);
     void UpdateValues();
+    void ShowGaugeWhen(std::string id, Visible condition)
+    { gaugeConditions.insert_or_assign(std::move(id), std::move(condition)); }
     void ShowTextWhen(std::string id, std::function<bool(TextSpriteComponent&)> condition)
     { textConditions.insert_or_assign(std::move(id), std::move(condition)); }
 
@@ -198,6 +200,7 @@ private:
         std::function<void(const Widget&)> update;
     };
     std::map<std::string, ValueBinding> values;
+    std::map<std::string, Visible> gaugeConditions;
     std::map<std::string, std::function<bool(TextSpriteComponent&)>> textConditions;
     const Widget* FindWidget(const std::string& id) const;
     void SyncWidgets();

@@ -10,6 +10,10 @@
 
 namespace toy {
 
+// ツールのプレビュー用。UI と UpdateGame は実時間で動かす。
+enum class SimulationMode { Running, Paused, Step };
+inline constexpr float SimulationStepSeconds = 1.f / 60.f;
+
 
 //=============================================================================
 // Application
@@ -67,6 +71,7 @@ public:
     //-----------------------------------------
     // デバッグ情報
     //-----------------------------------------
+    const DebugStats& GetCompletedFrameStats() const { return mCompletedFrameStats; }
     DebugStats&       GetDebugStats()        { return mDebugStats; }
     const DebugStats& GetDebugStats()  const { return mDebugStats; }
     bool UsesEditorWindow() const { return mDeveloperMode && mEditorWindow; }
@@ -83,6 +88,7 @@ protected:
     //-----------------------------------------
     // ゲーム側でオーバーライドするフック関数
     //-----------------------------------------
+    virtual SimulationMode GetSimulationMode() const { return SimulationMode::Running; }
     virtual void UpdateGame(float deltaTime) { }
     // nullptr の場合は "ToyLib Game" を使用する。
     virtual const char* GetGameWindowTitle() const { return nullptr; }
@@ -174,6 +180,7 @@ private:
     // デバッグ情報
     //-----------------------------------------
     DebugStats mDebugStats {};
+    DebugStats mCompletedFrameStats {};
     bool mEditorWindow { false };
     bool mDeveloperMode      { false };
     bool mDebugLinesVisible { false };

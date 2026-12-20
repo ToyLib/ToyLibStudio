@@ -29,13 +29,21 @@ if(GAME_SOURCES)
     target_link_libraries(${GAME_TARGET} PRIVATE GameProjects)
 endif()
 
+if(NOT TOY_BUILD_STUDIO OR (TOY_STAR_RELAY_ONLY AND NOT TOY_RELAY_DESIGNER))
+    target_link_libraries(${GAME_TARGET} PRIVATE ToyGen ToyKit)
+    return()
+endif()
+
 # Designer のデータ処理は UI やランチャーを必要としない。
 set(studio_root "${CMAKE_SOURCE_DIR}/${TOOLS_PATH}")
 set(documents
     "${studio_root}/AssetBrowser/Library.cpp"
-    "${studio_root}/CharacterDesigner/CharacterCpp.cpp"
     "${studio_root}/CharacterDesigner/Project.cpp"
     "${studio_root}/ScenarioDesigner/Document.cpp")
+if(TOY_STAR_RELAY_ONLY)
+    list(FILTER TOOL_SOURCES INCLUDE REGEX "/CharacterDesigner/")
+    list(FILTER documents INCLUDE REGEX "/CharacterDesigner/")
+endif()
 list(REMOVE_ITEM TOOL_SOURCES ${documents})
 add_library(StudioDocuments STATIC ${documents})
 target_include_directories(StudioDocuments PUBLIC "${studio_root}")

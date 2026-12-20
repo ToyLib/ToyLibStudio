@@ -41,21 +41,6 @@ struct Appearance
 enum class CharacterRole { None, Player, NPC, Enemy, Companion };
 inline constexpr const char* RoleNames[] = {"None", "Player", "NPC", "Enemy", "Companion"};
 
-// 追従の開始と停止、戦闘を切り上げてから合流するまでの距離をそれぞれ指定する。
-struct CompanionDesc
-{
-    float followDistance    { 4.f };
-    float stopDistance      { 2.f };
-    float maxLeaderDistance { 20.f };
-    float returnDistance    { 4.f };
-
-    bool IsValid() const
-    {
-        return stopDistance >= 0 && stopDistance < followDistance && followDistance < maxLeaderDistance
-            && returnDistance >= followDistance && returnDistance < maxLeaderDistance && maxLeaderDistance <= 100.f;
-    }
-};
-
 //=============================================================================
 // CharacterData
 //  キャラクター定義ファイルの内容。外見や当たり判定に加え、役割ごとの操作や行動設定を保持する。
@@ -83,12 +68,11 @@ struct CharacterData
     bool despawnOnDeath { true };
     toy::Knockback knockback;
     int damage { 10 };
-    BehaviorData behavior;
+    std::string stateGraph;
     CharacterMotions motions;
     Appearance appearance;
     CharacterRole role { CharacterRole::None };
     PlayerControlDesc player;
-    CompanionDesc companion;
 
     // 保存や検証の対象になるクリップを判定する。非戦闘 NPC でも徘徊と追跡の設定は残す。
     bool UsesMotion(const MotionBinding& binding) const
@@ -104,6 +88,9 @@ CharacterData ReadCharacter(const std::filesystem::path& file);
 void SaveCharacter(const std::filesystem::path& directory, const CharacterData& character, bool overwrite);
 
 bool ValidMotions(const CharacterData& character, std::size_t clipCount);
+inline constexpr char BehaviorDirectory[] = "Studio/Scripts/Behaviors";
+// ゲーム直下を基準に、単一ファイル名だけを受け付ける。リンク経由の読み書きは禁止。
+std::filesystem::path BehaviorScriptPath(const std::filesystem::path& game, const std::string& script);
 bool ValidId(const std::string& id);
 std::string CharacterJson(const CharacterData& character);
 

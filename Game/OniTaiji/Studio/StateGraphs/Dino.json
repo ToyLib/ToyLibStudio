@@ -1,0 +1,82 @@
+{
+  "version": 1,
+  "id": "Dino",
+  "initial": "Idle",
+  "states": [
+    {
+      "id": "Idle",
+      "behavior": "ToyKit.Preset.Idle",
+      "implementation": "Lua"
+    },
+    {
+      "id": "Battle",
+      "behavior": "OniTaiji.Dino_Battle",
+      "implementation": "Lua",
+      "parameterSchema": "ToyKit.Battle",
+      "parameters": {
+        "attackCooldownSec": 0.5,
+        "attackRange": 4.0,
+        "lowHpRatio": 0.20000000298023224,
+        "lowHpRetreatChance": 0.44999998807907104,
+        "moveSpeed": 9.0,
+        "observeSec": 0.30000001192092896,
+        "retreatChance": 0.15000000596046448,
+        "retreatSec": 0.6000000238418579,
+        "retreatSpeed": 6.0,
+        "strafeAfterObserveChance": 0.25,
+        "strafeSec": 0.800000011920929,
+        "strafeSpeed": 3.0,
+        "approachOnAttack": 1,
+        "maxApproach": 2.0,
+        "disengageDistance": 40.0
+      }
+    },
+    {
+      "id": "Return",
+      "behavior": "ToyKit.Preset.ReturnHome",
+      "implementation": "Lua"
+    },
+    {
+      "id": "Dead",
+      "behavior": "ToyKit.Inactive",
+      "implementation": "C++"
+    }
+  ],
+  "transitions": [
+    {
+      "condition": "ToyKit.Defeated",
+      "operation": "Reset",
+      "from": "*",
+      "to": "Dead"
+    },
+    {
+      "condition": "ToyKit.Attacked",
+      "operation": "Change",
+      "from": "Idle",
+      "to": "Battle"
+    },
+    {
+      "condition": "ToyKit.TargetSeen",
+      "operation": "Change",
+      "from": "Idle",
+      "to": "Battle"
+    },
+    {
+      "condition": "ToyKit.TargetLost",
+      "operation": "Change",
+      "from": "Battle",
+      "to": "Return"
+    },
+    {
+      "condition": "ToyKit.AtHome",
+      "operation": "Change",
+      "from": "Return",
+      "to": "Idle"
+    }
+  ],
+  "agent": {
+    "policy": "Nearest",
+    "switchCooldownSec": 1.5,
+    "detectionDistance": 40.0
+  }
+}

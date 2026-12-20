@@ -19,10 +19,6 @@
     "toon": false,
     "useSceneNameBoard": true
   },
-  "behavior": {
-    "routine": "Idle",
-    "trigger": "None"
-  },
   "body": {
     "offset": [
       0.0,
@@ -36,7 +32,6 @@
     ]
   },
   "combat": {
-    "approachOnAttack": false,
     "attack": {
       "offset": [
         0.0,
@@ -51,41 +46,14 @@
     },
     "damage": 10,
     "despawnOnDeath": true,
-    "disengage": 37.5,
     "hp": 100,
     "knockback": {
       "distance": 1.2000000476837158,
       "duration": 0.15000000596046448,
       "enabled": true
-    },
-    "maxApproach": 2.5,
-    "personality": {
-      "attackCooldownSec": 1.0,
-      "attackRange": 4.0,
-      "lowHpRatio": 0.4000000059604645,
-      "lowHpRetreatChance": 0.8999999761581421,
-      "moveSpeed": 8.0,
-      "observeSec": 1.0,
-      "retreatChance": 0.550000011920929,
-      "retreatSec": 1.5,
-      "retreatSpeed": 6.0,
-      "strafeAfterObserveChance": 0.6000000238418579,
-      "strafeSec": 0.800000011920929,
-      "strafeSpeed": 3.0
-    },
-    "style": "Custom"
+    }
   },
   "enableGroundPose": false,
-  "flee": {
-    "fleeDurationMax": 2.5,
-    "fleeDurationMin": 1.0,
-    "loseDistance": 30.0,
-    "moveSpeed": 6.0,
-    "observeDurationMax": 2.0,
-    "observeDurationMin": 0.5,
-    "resumeFleeDistance": 10.0,
-    "stopRange": 4.0
-  },
   "footstepSound": "ToyKit/SE/Walk.wav",
   "footstepVolume": 1.0,
   "id": "Toby",
@@ -136,13 +104,12 @@
   },
   "role": "Player",
   "scale": 1.0,
-  "version": 9,
+  "version": 13,
   "vision": {
     "distance": 40.0,
     "fov": 60.0,
     "nearDistance": 20.0,
     "requireLOS": false
   },
-  "wanderRadius": 4.0,
   "yaw": 180.0
 }

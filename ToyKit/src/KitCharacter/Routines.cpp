@@ -1,13 +1,11 @@
 #include "KitCharacter/Behavior/CombatBehavior.h"
-#include "KitCharacter/CharacterFactory.h"
-#include "KitBehavior/ChaseBehavior.h"
-#include "KitBehavior/FleeBehavior.h"
 #include "KitBehavior/Actions/FleeAction.h"
 #include "KitBehavior/Actions/IdleAction.h"
 #include "KitBehavior/Actions/ObserveAction.h"
 #include "KitBehavior/Actions/ReturnAction.h"
 #include "KitBehavior/Actions/WanderAction.h"
 #include "KitCharacter/Character.h"
+#include "Utils/Log.h"
 
 namespace toy::kit::character {
 
@@ -199,41 +197,6 @@ std::unique_ptr<CombatBehavior> BuildCombatBehavior(const CombatBehaviorDesc& co
     }
     routine.add(*behavior);
     return behavior;
-}
-
-// 非戦闘 NPC の Idle は本体だけで待機できるため、行動を生成しない。
-std::unique_ptr<IBehavior> BuildNPCBehavior(const CharacterData& c, Routine routine, Prefab* target)
-{
-    switch (routine)
-    {
-    case Routine::Idle:
-        return nullptr;
-    case Routine::Wander:
-    {
-        auto ai = std::make_unique<CompositeBehavior<Routine>>(Routine::Idle);
-        AddWanderCycle(*ai, c.motions, 0.5f, c.behavior.wanderRadius);
-        return ai;
-    }
-    case Routine::Flee:
-    {
-        auto desc = c.behavior.flee;
-        desc.idleAnim = c.motions.idle;
-        desc.fleeAnim = c.motions.flee;
-        auto ai = std::make_unique<FleeBehavior>(desc);
-        ai->SetTarget(target);
-        return ai;
-    }
-    case Routine::Chase:
-    {
-        auto desc = c.behavior.chase;
-        desc.idleAnim = c.motions.idle;
-        desc.chaseAnim = c.motions.chase;
-        auto ai = std::make_unique<ChaseBehavior>(desc);
-        ai->SetTarget(target);
-        return ai;
-    }
-    }
-    return nullptr;
 }
 
 } // namespace toy::kit::character

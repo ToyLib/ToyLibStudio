@@ -21,16 +21,21 @@ function(add_regression_tests module dependency)
 endfunction()
 
 add_regression_tests(ToyLib ToyLib Runtime Render Gltf Input Actor Physics UI)
-add_regression_tests(ToyKit ToyKit ActiveGames Scene Character Behavior Sensor LockOn Layout Hud)
+add_regression_tests(ToyKit ToyKit ActiveGames Scene Character Behavior LuaEngine Sensor LockOn Layout Hud)
+set_tests_properties(LuaEngineTests PROPERTIES TIMEOUT 10)
 target_link_libraries(ToyKitTests PRIVATE ToyKitImGui ToyGen)
-add_regression_tests(Studio StudioDocuments AssetBrowser StudioConfig CharacterDesigner Scenario Environment)
-target_link_libraries(StudioTests PRIVATE ToyKit ToyKitImGui)
+if(TARGET StudioDocuments)
+    add_regression_tests(Studio StudioDocuments AssetBrowser StudioConfig CharacterDesigner Scenario Environment)
+    target_link_libraries(StudioTests PRIVATE ToyKit ToyKitImGui)
+endif()
 add_regression_tests(Game ToyKit OniTaiji StarRelay StarRelayRaw)
+target_sources(GameTests PRIVATE $<TARGET_OBJECTS:StarRelayProject> $<TARGET_OBJECTS:OniTaijiProject>)
 
 add_executable(StarRelayRawSmoke EXCLUDE_FROM_ALL Smoke/StarRelayRawSmoke.cpp
     ../Game/StarRelayRaw/GameApp.cpp)
 target_link_libraries(StarRelayRawSmoke PRIVATE ToyLib)
 
+add_test(NAME ActiveCharacterAPI COMMAND "${CMAKE_COMMAND}" -P "${CMAKE_CURRENT_SOURCE_DIR}/ActiveCharacterAPI.cmake")
 add_test(NAME ActiveGamesXcode COMMAND "${CMAKE_COMMAND}" -P "${CMAKE_CURRENT_SOURCE_DIR}/ActiveGamesXcode.cmake")
 add_test(NAME ProjectShaders COMMAND "${CMAKE_COMMAND}" "-DGLSLC_EXECUTABLE=${GLSLC_EXECUTABLE}"
     -P "${CMAKE_CURRENT_SOURCE_DIR}/ProjectShaders.cmake")
@@ -41,11 +46,30 @@ target_link_libraries(ManualSmoke PRIVATE ToyLib)
 add_test(NAME ManualRound COMMAND ManualSmoke)
 
 # Keep Python optional for normal game builds.
-find_package(Python3 QUIET COMPONENTS Interpreter)
 if(Python3_Interpreter_FOUND)
     set(manual_dir "${CMAKE_CURRENT_BINARY_DIR}/manual")
     set(manual_docs "${CMAKE_CURRENT_SOURCE_DIR}/../doc")
     set(manual_tools "${CMAKE_CURRENT_SOURCE_DIR}/../tools/Scripts")
+    set_property(TARGET LuaActionScan PROPERTY EXCLUDE_FROM_ALL FALSE)
+    add_test(NAME BehaviorInventory
+        COMMAND Python3::Interpreter "${manual_tools}/behavior_inventory.py"
+                --scanner "$<TARGET_FILE:LuaActionScan>"
+                --output "${CMAKE_BINARY_DIR}/behavior-dependencies.json")
+    add_test(NAME BehaviorAuditFailures
+        COMMAND Python3::Interpreter "${CMAKE_CURRENT_SOURCE_DIR}/Studio/behavior_audit.py"
+                "$<TARGET_FILE:LuaActionScan>")
+    foreach(game IN ITEMS StarRelay OniTaiji)
+        add_test(NAME BehaviorDistribution${game}
+            COMMAND Python3::Interpreter -B "${manual_tools}/behavior_distribution.py"
+                    --game "${game}" --scanner "$<TARGET_FILE:LuaActionScan>"
+                    --output "${CMAKE_BINARY_DIR}/${game}-behavior-manifest.json")
+    endforeach()
+    add_test(NAME BehaviorDistributionFailures
+        COMMAND Python3::Interpreter -B "${CMAKE_CURRENT_SOURCE_DIR}/Studio/behavior_distribution_test.py"
+                "$<TARGET_FILE:LuaActionScan>")
+    add_test(NAME StandaloneResources
+        COMMAND Python3::Interpreter -B "${CMAKE_CURRENT_SOURCE_DIR}/Studio/package_game_test.py"
+                "$<TARGET_FILE:LuaActionScan>")
     set(manual_sources "")
     foreach(chapter 01 02 03 04 05 06 07 08 09 10 11 12 13 Kit01 Kit02 Kit03 Kit04 Meadow SignalTap SphereDemo)
         list(APPEND manual_sources "${manual_dir}/${chapter}.cpp")

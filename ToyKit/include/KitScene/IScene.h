@@ -28,12 +28,12 @@
 namespace toy { class NineSliceSpriteComponent; }
 
 namespace toy::kit {
+namespace runtime { struct CharacterRegistry; }
 
 struct PlayerSpawnDesc
 {
     bool requiresCombat { false };
     AgentPlacement fallbackPlacement {};
-    character::PlayerBehaviorFactory behavior {};
 };
 
 // シナリオの役名は実際のプレイヤーや NPC のモデルと独立して指定できる。
@@ -251,6 +251,8 @@ protected:
         return mCharacters.OwnPlayer(std::move(player)) ? body : nullptr;
     }
 
+    runtime::CharacterRuntime* PlayerRuntime() { return mCharacters.PlayerRuntime(); }
+    AgentStates* PlayerStates() { return mCharacters.PlayerStates(); }
     // ゲーム側が所有・更新する場合は本体だけを登録する。
     void SetCharacterPlayer(Prefab& body) { mCharacters.SetPlayer(body); }
     void RegisterInteraction(Prefab& target, InteractionDesc desc)
@@ -360,6 +362,7 @@ protected:
     virtual void DefineEnvironment() {}
     virtual bool ApplyScenarioEnvironment(const std::string& id) { return EnsureEnvironment().SwitchPreset(id); }
     virtual void DefineWorld() {}
+    virtual void ConfigureRuntime(runtime::CharacterRegistry&) {}
     // 地形と静的オブジェクトの構築後、キャラクター生成前に境界線などを設定する。
     // Layout.json が未作成でも新規の空 Layout があれば呼ばれる。必須マーカーの有無は個別に確認する。
     virtual void OnLayoutLoaded() {}
@@ -424,6 +427,7 @@ private:
     std::vector<std::pair<std::string, std::unique_ptr<DialogueController>>> mDialogues;
     std::vector<std::pair<TargetHandle, NPCTalkDesc>> mPendingTalks;
     void BindTalks();
+    void SyncPlayerDialogue();
     toy::MessageBoxActor* mHudSample = nullptr;
     toy::Actor* mHudImageActor = nullptr;
     std::vector<toy::NineSliceSpriteComponent*> mHudSprites;

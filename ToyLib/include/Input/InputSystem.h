@@ -1,4 +1,5 @@
 #pragma once
+#include <initializer_list>
 #include "Utils/MathUtil.h"
 #include <array>
 #include <cstdint>
@@ -70,6 +71,7 @@ public:
     bool Released(Code code) const { return State(code) == ButtonState::Released; }
 
 private:
+    friend struct InputState;
     friend class detail::InputDevices;
     friend class detail::InputRouter;
     void Advance(Code code, bool down)
@@ -91,6 +93,7 @@ public:
     const Vector2& Wheel() const { return mWheelDelta; }
 
 private:
+    friend struct InputState;
     friend class detail::InputDevices;
     friend class detail::InputRouter;
     Vector2 mPosition{Vector2::Zero}, mDelta{Vector2::Zero}, mWheelDelta{Vector2::Zero};
@@ -117,6 +120,13 @@ private:
 // 論理ボタンと各入力機器の状態を同じフレームで参照するための入力データ。
 struct InputState : ButtonStates<Button>
 {
+    static InputState FromPressed(std::initializer_list<Button> buttons)
+    {
+        InputState input;
+        for (auto button : buttons) input.Advance(button, true);
+        return input;
+    }
+
     ButtonStates<Key> Keyboard;
     MouseState Mouse;
     GamepadState Gamepad;

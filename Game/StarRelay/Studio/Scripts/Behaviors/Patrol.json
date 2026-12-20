@@ -1,0 +1,6 @@
+{
+  "version": 1,
+  "id": "StarRelay.Patrol",
+  "requiredActions": ["ToyKit.WalkToOffset"],
+  "defaults": { "delay": 4, "distance": 2, "speed": 2 }
+}

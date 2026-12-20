@@ -19,10 +19,7 @@
     "toon": false,
     "useSceneNameBoard": true
   },
-  "behavior": {
-    "routine": "Flee",
-    "trigger": "OnDamage"
-  },
+  "stateGraph": "Bunny",
   "body": {
     "offset": [
       0.0,
@@ -36,7 +33,6 @@
     ]
   },
   "combat": {
-    "approachOnAttack": true,
     "attack": {
       "offset": [
         0.0,
@@ -51,46 +47,26 @@
     },
     "damage": 10,
     "despawnOnDeath": true,
-    "disengage": 30.0,
     "hp": 30,
     "knockback": {
       "distance": 1.2000000476837158,
       "duration": 0.15000000596046448,
       "enabled": false
-    },
-    "maxApproach": 3.0,
-    "personality": {
-      "attackCooldownSec": 1.7999999523162842,
-      "attackRange": 4.0,
-      "lowHpRatio": 0.6000000238418579,
-      "lowHpRetreatChance": 1.0,
-      "moveSpeed": 8.0,
-      "observeSec": 1.7999999523162842,
-      "retreatChance": 0.8500000238418579,
-      "retreatSec": 2.0,
-      "retreatSpeed": 6.0,
-      "strafeAfterObserveChance": 0.800000011920929,
-      "strafeSec": 0.800000011920929,
-      "strafeSpeed": 3.0
-    },
-    "style": "Defensive"
+    }
   },
   "enableGroundPose": false,
-  "flee": {
-    "fleeDurationMax": 2.5,
-    "fleeDurationMin": 1.0,
-    "loseDistance": 30.0,
-    "moveSpeed": 6.0,
-    "observeDurationMax": 2.0,
-    "observeDurationMin": 0.5,
-    "resumeFleeDistance": 10.0,
-    "stopRange": 4.0
-  },
   "footstepSound": "",
   "footstepVolume": 1.0,
   "id": "Bunny",
   "markers": [
-    { "id": "Camera", "position": [0, 2.45, 0] }
+    {
+      "id": "Camera",
+      "position": [
+        0,
+        2.45,
+        0
+      ]
+    }
   ],
   "model": "ToyKit/Models/Monsters/Big/Bunny.gltf",
   "motions": {
@@ -111,17 +87,12 @@
   "name": "ウサギ団",
   "role": "Enemy",
   "scale": 1.0,
-  "targeting": {
-    "policy": "Nearest",
-    "switchCooldownSec": 1.5
-  },
-  "version": 9,
+  "version": 13,
   "vision": {
     "distance": 15.0,
     "fov": 60.0,
     "nearDistance": 4.0,
     "requireLOS": false
   },
-  "wanderRadius": 3.0,
   "yaw": 180.0
 }

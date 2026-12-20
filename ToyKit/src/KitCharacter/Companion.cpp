@@ -1,88 +1,26 @@
+#include "KitCharacter/CharacterRuntime.h"
+#include "KitStudio/StudioPaths.h"
 #include "KitCharacter/Companion.h"
 #include "KitCharacter/CharacterFactory.h"
-#include "KitCharacter/Behavior/CombatBehavior.h"
 
 namespace toy::kit::character {
-namespace {
-
-class FollowLeaderAction final : public IAction
+CharacterDesc MakeCompanionDesc(const CharacterData& c)
 {
-public:
-    FollowLeaderAction(TargetHandle leader, const CombatBehaviorDesc& desc, CompanionDesc distances)
-        : mLeader(leader), mDistances(distances), mIdle(desc.motions.idle),
-          mRun(desc.motions.chase), mSpeed(desc.personality.moveSpeed) {}
-
-    void OnEnter(const ActionContext&) override { mClip = -1; mFollowing = false; }
-
-    void OnUpdate(const ActionContext& ctx, float dt) override
-    {
-        const auto* leader = mLeader.Resolve();
-        // 境界付近で走行と待機を繰り返さないよう、追従の開始距離と停止距離を分ける。
-        mFollowing = leader && leader->IsActive() && !leader->IsDefeated() &&
-            GetDistanceXZ(ctx.body, leader->GetPosition()) > (mFollowing ? mDistances.stopDistance : mDistances.followDistance);
-        if (mFollowing)
-        {
-            FaceTowardPointXZ(ctx.body, leader->GetPosition());
-            MoveTowardPointXZ(ctx.body, leader->GetPosition(), mSpeed, dt, mDistances.stopDistance);
-        }
-        const int clip = mFollowing ? mRun : mIdle;
-        if (clip != mClip)
-        {
-            ctx.body.CrossFadeAnimation(clip, 0.2f);
-        }
-        mClip = clip;
-    }
-
-private:
-    TargetHandle mLeader;
-    CompanionDesc mDistances;
-    int mIdle, mRun;
-    float mSpeed;
-    bool mFollowing { false };
-    int mClip       { -1 };
-};
-
-class CompanionBehavior final : public CombatBehavior
-{
-public:
-    CompanionBehavior(Prefab& leader, const CombatBehaviorDesc& desc, CompanionDesc distances)
-        : CombatBehavior(desc, CombatState::Idle), mLeader(leader.GetTargetHandle()), mDistances(distances)
-    {
-        EnableEnemyTeamTargeting();
-        AddAction(CombatState::Idle, std::make_unique<FollowLeaderAction>(mLeader, desc, distances));
-        AddSightTrigger(*this, {CombatState::Idle}, desc.disengageDistance);
-    }
-
-    void OnUpdate(Prefab& body, float dt) override
-    {
-        const auto* leader = mLeader.Resolve();
-        // 離れすぎたら合流するまで索敵を止める。
-        mReturning = !leader || !leader->IsActive() || leader->IsDefeated() ||
-            GetDistanceXZ(body, leader->GetPosition()) > (mReturning ? mDistances.returnDistance : mDistances.maxLeaderDistance);
-        UpdateCombat(body, dt, !mReturning);
-    }
-
-private:
-    TargetHandle mLeader;
-    CompanionDesc mDistances;
-    bool mReturning { false };
-};
-} // namespace
-
-std::unique_ptr<Agent<Character>> CreateCompanion(const CharacterData& c, toy::Application* app,
-                                           const Vector3& pos, Prefab& leader)
-{
-    if (!c.hasCombat || !c.companion.IsValid())
-    {
-        return nullptr;
-    }
     auto body = MakeCharacterDesc(c);
     body.colliderFlags = toy::C_PLAYER_TEAM | toy::C_BODY | toy::C_FOOT | toy::C_GROUND | toy::C_WALL;
     body.enableVision = true;
     body.visionFilter = EnemyBodyFilter();
 
-    const auto ai = MakeCombatBehaviorDesc(c, {Routine::Idle, CombatTrigger::OnSight});
-    return MakeCombatAgent(app, pos, body, c.motions, std::make_unique<CompanionBehavior>(leader, ai, c.companion));
+    return body;
+}
+
+std::unique_ptr<TypedAgent<Character>> CreateCompanion(const CharacterData& c, toy::Application* app,
+                                           const Vector3& pos, Prefab& leader,
+                                           std::shared_ptr<runtime::CharacterDefinitions> definitions)
+{
+    if (!c.hasCombat) return nullptr;
+    auto registry = runtime::CharacterRegistry::ForRuntime(StudioPaths::Base(*app->GetAssetManager()), c, std::move(definitions));
+    return std::make_unique<runtime::CharacterRuntime>(app, c, AgentPlacement{pos}, &leader, std::move(registry));
 }
 
 } // namespace toy::kit::character

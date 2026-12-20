@@ -86,15 +86,24 @@ uint64_t ColliderHandle::Id() const
 void ColliderRegistry::Add(ColliderComponent* c)
 {
     if (!c || Contains(c)) return;
-    auto slot = std::make_shared<ColliderHandle::Slot>(ColliderHandle::Slot{c, mNextId++});
+    auto slot = std::make_shared<ColliderHandle::Slot>(ColliderHandle::Slot{c, mNextId++, *this});
     mSlots.emplace(c, slot);
     c->mHandle = ColliderHandle(slot);
     mItems.push_back(c);
+    if (c->HasFlag(C_GROUND)) RefreshGround(*slot);
+}
+
+void ColliderHandle::RefreshGround() const
+{
+    if (auto slot = mSlot.lock()) slot->registry.RefreshGround(*slot);
 }
 
 bool ColliderRegistry::Remove(ColliderComponent* c)
 {
-    if (!mSlots.erase(c)) return false;
+    auto it = mSlots.find(c);
+    if (it == mSlots.end()) return false;
+    SetCells(*it->second, {});
+    mSlots.erase(it);
     std::erase(mItems, c);
     return true;
 }

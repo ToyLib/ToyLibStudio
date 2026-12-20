@@ -294,29 +294,31 @@ bool Character::MoveUntilWall(Vector3 step)
     return true;
 }
 
-void Character::PlayAttack(int clipIndex, int returnClipIndex, AttackTiming timing, toy::AnimFlags flags,
+bool Character::PlayAttack(int clipIndex, int returnClipIndex, AttackTiming timing, toy::AnimFlags flags,
                           const toy::ColliderComponent* target)
 {
-    PlayAttack(clipIndex, toy::OnceOptions{.next = returnClipIndex}, timing, flags, target);
+    return PlayAttack(clipIndex, toy::OnceOptions{.next = returnClipIndex}, timing, flags, target);
 }
 
-void Character::PlayAttack(int clipIndex, toy::OnceOptions options, AttackTiming timing, toy::AnimFlags flags,
+bool Character::PlayAttack(int clipIndex, toy::OnceOptions options, AttackTiming timing, toy::AnimFlags flags,
                            const toy::ColliderComponent* target)
 {
-    if (!mMesh)
+    if (!mMesh || !mMesh->GetMesh() || clipIndex < 0 ||
+        static_cast<size_t>(clipIndex) >= mMesh->GetMesh()->GetAnimationClips().size())
     {
-        return;
+        return false;
     }
 
     PlayAnimationOnce(clipIndex, options, flags);
     const auto* anim = mMesh->Animation();
     if (!anim || anim->CurrentClip() != clipIndex || anim->IsLooping())
     {
-        return;
+        return false;
     }
 
     mMovable = false;
     mCombat.BeginAttack(*this, clipIndex, timing, target ? target : GetLockedTarget());
+    return true;
 }
 
 float Character::MeleeReach(const toy::ColliderComponent* collider) const
@@ -460,6 +462,16 @@ void Character::SetupGravity(const CharacterDesc& desc)
     mGravity->SetJumpSpeed(desc.jumpSpeed);
 
     TrackGravity(mGravity);
+}
+
+void Character::UseBehaviorMovement()
+{
+    if (mDirMove) mDirMove->UseExternalInput(true);
+}
+
+void Character::ApplyMovementInput(const toy::InputState& input)
+{
+    if (mDirMove) mDirMove->ApplyInput(input);
 }
 
 void Character::SetupMove()

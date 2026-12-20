@@ -1,0 +1,445 @@
+#include "ActionLifecycle.h"
+#include "ToyLib.h"
+#include "ToyKit.h"
+#include "TestSupport.h"
+#include "CharacterDesigner/RuntimePreview.h"
+#include "CharacterDesigner/BehaviorDesigner.h"
+#include <chrono>
+#include <fstream>
+
+void CheckDesignerRuntime(toy::Application& app)
+{
+    using namespace character_designer;
+    namespace fs = std::filesystem;
+    auto dir = fs::temp_directory_path() / ("ToyPreview-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+    CHECK(fs::create_directory(dir));
+    struct Cleanup { fs::path path; ~Cleanup() { std::error_code ec; fs::remove_all(path, ec); } } cleanup{dir};
+    fs::create_directories(dir / "Game");
+    fs::create_directories(dir / "ToyKit/Assets");
+    fs::copy("ToyKit/Assets/Behaviors", dir / "ToyKit/Assets/Behaviors", fs::copy_options::recursive);
+    fs::copy("Game/StarRelay", dir / "Game/StarRelay", fs::copy_options::recursive);
+    Project game{dir / "Game/StarRelay"};
+    BehaviorIndex index;
+    index.Refresh(game);
+    CHECK(index.issues.empty());
+    auto master = index.characters.at("Master");
+    action_tests::Check(app, master);
+    {
+        // Exercise the native-only path with no scripts, manifests or preset directory.
+        const int before = toy::kit::LuaEngine::LiveStates();
+        auto data = master;
+        auto offline = dir / "NativeOnly";
+        fs::create_directories(offline / "Studio/Generated");
+        std::ofstream(offline / "Studio/Generated/CharacterAPI.json") <<
+            rt::CharacterRegistry::Catalog("StarRelay").Metadata("NativeOnly");
+        auto native = rt::CharacterRegistry::ForProject(offline, data);
+        CHECK(native.offline && native.behaviors.at("StarRelay.Welcome").catalogOnly);
+        CHECK(native.behaviors.at("ToyKit.Patrol").preset);
+        CHECK(native.behaviors.at("ToyKit.Idle").preset && native.behaviors.at("ToyKit.Inactive").preset);
+        int visits = 0;
+        native.services["Patrol"] = [&](auto&, const auto&) { ++visits; return true; };
+        rt::StateGraph graph{data.stateGraph, "Waiting",
+            {{"Waiting", "ToyKit.Idle", {}, {{"delay", .1f}}}, {"Route", "ToyKit.Patrol", {}, {}}},
+            {{"Waiting", "Route", "ToyKit.AfterDelay"}}};
+        rt::CharacterRuntime actor(&app, data, {}, nullptr, native, &graph);
+        for (int i = 0; i < 6; ++i) actor.Update(.05f);
+        CHECK(actor.Machine().Current() == "Route" && visits > 0);
+        CHECK(actor.Actions().actions.contains("ToyKit.Idle"));
+        CHECK(!actor.Actions().actions.contains("ToyKit.FaceTarget"));
+        CHECK(toy::kit::LuaEngine::LiveStates() == before);
+    }
+    {
+        const auto root = game.game;
+        SaveScript(root, "Cast.lua", R"(
+            local M = {}
+            function M:onEnter(ctx)
+                local result, first = ctx:request("Test.Cast")
+                assert(result == "Started" and ctx:status(first) == "Running")
+                local rejected, none = ctx:request("Test.Cast")
+                assert(rejected == "Rejected" and none == nil)
+                assert(ctx:cancel(first) and ctx:status(first) == "Cancelled")
+                local result, second = ctx:request("Test.Cast")
+                assert(second ~= first and not ctx:cancel(first))
+                self.handle = second
+            end
+            function M:onTick(ctx, dt)
+                local status, elapsed = ctx:status(self.handle)
+                if ctx:elapsed() >= 0.5 then
+                    assert(status == "Completed" and elapsed == 0.5)
+                else
+                    assert(status == "Running")
+                end
+            end
+            return M
+        )", nullptr);
+        auto data = master;
+        action_tests::Counters counts;
+        auto registry = rt::CharacterRegistry::ForProject(game.game, data);
+        registry.RegisterAction(action_tests::Spell(counts));
+        registry.behaviors["Test.Caster"] = {{"Test.Cast"}, {}, "Cast.lua"};
+        rt::StateGraph graph{data.stateGraph, "Test", {{"Test", "Test.Caster", {}, {}, "Lua"}}, {}};
+        rt::CharacterRuntime caster(&app, data, {}, nullptr, registry, &graph);
+        for (int i = 0; i < 3; ++i) caster.Update(.25f);
+        CHECK(caster.GetBehavior()->Diagnostic().empty());
+        registry.behaviors.at("Test.Caster").requiredActions.push_back("ToyKit.Idle");
+        try { caster.ReloadScripts(registry, graph); CHECK(false); }
+        catch (const std::runtime_error& e) { CHECK(std::string(e.what()).find("Stop and Play") != std::string::npos); }
+        CHECK(caster.Actions().actions.size() == 1);
+        CHECK(counts.shots == 1 && counts.ends == 2);
+    }
+    const auto toby = index.characters.at("Toby");
+    SaveScript(game.game, "Channel.lua",
+        R"(return {onEnter=function(self,ctx) self.handle=select(2,ctx:request("Test.Cast")) end})", nullptr);
+    for (auto language : {"C++","Lua"}) action_tests::CheckStates(app, toby, game.game, language);
+    SaveScript(game.game, "Combo.lua", R"(
+        return {onEnter=function(self, ctx)
+            ctx:request("Test.Cast")
+            ctx:request("Test.Stride")
+            ctx:request("Test.Slash")
+            ctx:request("Test.Cast")
+        end}
+    )", nullptr);
+    for (auto language : {"C++","Lua"}) action_tests::CheckCombo(app, toby, game.game, language);
+    const auto d = index.definitions.at("Receptionist");
+    {
+        RuntimePreview lab(app, game, master, d, toby, Vector3(8,0,0), {}, true);
+        lab.SetPaused(true);
+        lab.QueueSample("Preview.Cast");
+        lab.QueueSample("Preview.Stride");
+        lab.Update(1);
+        CHECK(lab.Actions().Active().empty());
+        lab.Step();
+        lab.Update(1);
+        CHECK(lab.Actions().Active().size() == 2);
+        CHECK(lab.Actions().Active().begin()->second.run.elapsed == toy::SimulationStepSeconds);
+        lab.QueueSample("Preview.Slash");
+        lab.Step();
+        lab.Update(1);
+        CHECK(lab.Actions().Active().size() == 2);
+        CHECK(lab.Actions().History().back().reason == "Preempted");
+        lab.SetPaused(false);
+        for (int i = 0; i < 250; ++i) lab.Update(.02f);
+        CHECK(lab.Actions().Active().empty() && lab.Actions().History().size() == 3);
+    }
+    {
+        auto npc = master;
+        npc.stateGraph = "ReceptionistPatrol";
+        const auto& patrol = index.definitions.at(npc.stateGraph);
+        index.Validate(game, npc, patrol);
+        RuntimePreview view(app, game, npc, patrol, toby, Vector3(10,0,0));
+        const auto& machine = view.Machine();
+        auto advance = [&](int steps) { while (steps--) view.Update(.125f); };
+        for (int round = 0; round < 2; ++round)
+        {
+            advance(round == 0 ? 24 : 23);
+            CHECK(machine.Current() == "Waiting");
+            advance(10);
+            CHECK(machine.Current() == "Patrol" && view.Body().GetPosition().x > 1.9f);
+            CHECK(!view.Console().empty() && view.Console().back() == "Patrol started");
+            advance(23);
+            CHECK(machine.Current() == "Waiting" && std::abs(view.Body().GetPosition().x) < .06f);
+        }
+        advance(24);
+        CHECK(machine.Current() == "Patrol");
+        view.MoveTarget(Vector3(1,0,0));
+        advance(1);
+        CHECK(machine.Current() == "Greeting");
+        view.MoveTarget(Vector3(10,0,0));
+        advance(1);
+        CHECK(machine.Current() == "Waiting");
+        advance(23);
+        view.MoveTarget(Vector3(1,0,0));
+        advance(1);
+        CHECK(machine.Current() == "Greeting");
+    }
+    {
+        RuntimePreview debug(app, game, master, d, toby, Vector3(2,0,0));
+        debug.SetAgent(false);
+        debug.Update(.01f);
+        CHECK(debug.Machine().Current() == "Waiting");
+        debug.Request(rt::Operation::Push, "Greeting");
+        debug.Update(.01f);
+        CHECK(debug.Machine().Stack().size() == 2 && !debug.InspectSelf().empty());
+        debug.MoveTarget(Vector3(9,0,0));
+        debug.SetAgent(true);
+        debug.Pin("Greeting");
+        debug.Update(.1f);
+        CHECK(debug.Machine().Current() == "Greeting" && debug.Machine().Elapsed() > .1f);
+        debug.Pin({});
+        debug.Request(rt::Operation::Pop, "");
+        debug.Update(.1f);
+        CHECK(debug.Machine().Current() == "Waiting");
+    }
+    const auto gameRoot = game.game;
+    const std::string file = "Welcome.lua";
+    {
+        // Recreate the sample with the same creation/save operations as the editor.
+        auto npc = master;
+        const auto root = game.game;
+        BehaviorDraft route;
+        BehaviorDraft::Spec spec;
+        spec.defaults = {{"delay",4},{"distance",2},{"speed",2}};
+        route.Add(game, "Route", spec, ReadScript(root, "Patrol.lua"));
+        auto graph = d;
+        graph.id = npc.stateGraph = "RouteTest";
+        graph.states.push_back({"Patrol","StarRelay.Route",{},{}, "Lua"});
+        CHECK(ConnectStates(graph, "Patrol", "Greeting", "StarRelay.InDeliveryRange"));
+        CHECK(ConnectStates(graph, "Waiting", "Patrol", "ToyKit.AfterDelay"));
+        CHECK(ConnectStates(graph, "Patrol", "Waiting", "ToyKit.AfterDelay"));
+        route.Save(game, npc, graph, {}, graph.id);
+        index.Refresh(game);
+        CHECK(index.definitions.at(graph.id).states.back().behavior == "StarRelay.Route");
+        RuntimePreview view(app, game, npc, index.definitions.at(graph.id), toby, Vector3(10,0,0));
+        for (int i = 0; i < 28; ++i) view.Update(.125f);
+        CHECK(view.Machine().Current() == "Patrol" && view.Body().GetPosition().x > .9f);
+    }
+    auto linked = d;
+    linked.transitions.clear();
+    CHECK(ConnectStates(linked, "Waiting", "Greeting", d.transitions.front().condition));
+    CHECK(!ConnectStates(linked, "Waiting", "Greeting", d.transitions.front().condition));
+    CHECK(!ConnectStates(linked, "Waiting", "Waiting", "invalid"));
+    auto original = ReadScript(gameRoot, file);
+    for (auto language : {"C++", "Lua"})
+    {
+        auto graph = d;
+        graph.states.back().implementation = language;
+        RuntimePreview preview(app, game, master, graph, toby, Vector3(2,0,0));
+        preview.Update(.016f);
+        CHECK(preview.Machine().Current() == "Greeting");
+        CHECK(preview.Body().GetForward().x > .99f);
+        for (int i = 0; i < 100; ++i) preview.Update(.016f);
+        preview.MoveTarget(Vector3(-2,0,0));
+        preview.Update(.016f);
+        CHECK(preview.Body().GetForward().x > .99f);
+        preview.SetTargetPresent(false);
+        preview.Update(.016f);
+        CHECK(preview.Machine().Current() == "Waiting");
+    }
+    {
+        const std::string probe = "Probe.lua";
+        SaveScript(gameRoot, probe, R"(
+            local M = {}
+            function M:onEnter(ctx)
+                assert(#ctx:actions() == 1 and ctx:describe("Test.Probe").description == "probe")
+                assert(ctx:request("ToyKit.Idle") == "Unavailable")
+                print("probe")
+                self.saved = ctx
+                self.n = 0
+            end
+            function M:onTick(ctx, dt)
+                self.n = self.n + 1
+                if self.n == 1 then assert(ctx:request("Test.Probe") == "Started") end
+                if self.n == 2 then self.saved:request("Test.Probe") end
+                if self.n == 3 then ctx:request("Test.Probe") end
+            end
+            return M
+        )", nullptr);
+        int calls = 0;
+        auto registry = rt::CharacterRegistry::ForProject(game.game, master);
+        toy::kit::LuaLog console;
+        registry.console = &console;
+        registry.RegisterAction({"Test.Probe", "probe", [&](auto&, const auto&) { ++calls; return true; }});
+        registry.behaviors["Test.State"] = {{"Test.Probe"}, {}, probe};
+        auto data = master;
+        rt::StateGraph graph{data.stateGraph, "Test", {{"Test", "Test.State", {}, {}, "Lua"}}, {}};
+        rt::CharacterRuntime a(&app, data, {}, nullptr, registry, &graph);
+        rt::CharacterRuntime b(&app, data, {}, nullptr, registry, &graph);
+        CHECK(console.Lines().size() == 2 && console.Lines().front() == "probe");
+        a.Update(.1f);
+        b.Update(.1f);
+        CHECK(calls == 2);
+        a.Update(.1f);
+        a.Update(.1f);
+        CHECK(calls == 2);
+        CHECK(a.GetBehavior()->Diagnostic().find("Expired ToyKit.Context") != std::string::npos);
+        CHECK(b.GetBehavior()->Diagnostic().empty());
+    }
+    {
+        RuntimePreview preview(app, game, master, d, toby, Vector3(8,0,0));
+        preview.SetPaused(true);
+        preview.MoveTarget(Vector3(2,0,0));
+        preview.Update(.1f);
+        CHECK(preview.Machine().Current() == "Waiting" && preview.Machine().Elapsed() == 0);
+        preview.Request(rt::Operation::Push, "Greeting");
+        preview.Step();
+        preview.Update(.1f);
+        CHECK(preview.Machine().ReturnTo() == "Waiting");
+        CHECK(preview.Machine().Elapsed() == toy::SimulationStepSeconds);
+        CHECK(preview.Body().GetForward().x > .99f);
+        CHECK(!preview.Reload());
+        preview.Request(rt::Operation::Pop, "");
+        preview.Step();
+        preview.Update(.1f);
+        CHECK(preview.Machine().Current() == "Waiting");
+        preview.SetPaused(false);
+        preview.Update(.016f);
+        CHECK(preview.lastAction.find("FaceTarget") != std::string::npos);
+        const std::string broken = "return require('Missing13')";
+        SaveScript(gameRoot, file, broken, &original);
+        CHECK(!preview.Reload());
+        preview.MoveTarget(Vector3(-2,0,0));
+        preview.Update(.016f);
+        CHECK(preview.Body().GetForward().x < -.99f);
+        auto fixed = original;
+        fixed.replace(fixed.find("1.5 *"), 3, "0.1");
+        SaveScript(gameRoot, file, fixed, &broken);
+        CHECK(preview.Reload());
+        preview.Update(.2f);
+        preview.MoveTarget(Vector3(2,0,0));
+        preview.Update(.016f);
+        CHECK(preview.Body().GetForward().x < -.99f);
+        preview.SetTargetPresent(false);
+        preview.Update(.016f);
+        CHECK(preview.Machine().Current() == "Waiting");
+
+        auto* old = ImGui::GetCurrentContext();
+        auto* ui = ImGui::CreateContext();
+        ImGui::SetCurrentContext(ui);
+        auto& io = ImGui::GetIO();
+        io.IniFilename = nullptr;
+        io.DisplaySize = {900, 1100};
+        unsigned char* pixels;
+        int w, h;
+        io.Fonts->GetTexDataAsRGBA32(&pixels, &w, &h);
+        BehaviorDesigner designer;
+        auto preset = d;
+        preset.states.front().implementation = "Lua";
+        preset.states.front().behavior = "ToyKit.Preset.Idle";
+        index.Validate(game, master, preset);
+        {
+            BehaviorDraft edits;
+            auto registry = rt::CharacterRegistry::ForProject(game.game, master);
+            auto graph = preset;
+            auto& row = graph.states.front();
+            row.behavior = edits.Copy(game, "ProbeIdle", registry, row.behavior);
+            CHECK(!edits.scripts.at(row.behavior).preset);
+            edits.scripts.at(row.behavior).draftSource =
+                "return {onTick=function(self,ctx) ctx:request('ToyKit.Idle') end}";
+            RuntimePreview trial(app, game, master, graph, toby, Vector3(9,0,0), {}, false, &edits);
+            trial.Update(.1f);
+            CHECK(trial.lastAction.find("ToyKit.Idle") != std::string::npos);
+            CHECK(!fs::exists(game.game / "Studio/Scripts/Behaviors/ProbeIdle.lua"));
+            CHECK(!fs::exists(game.game / "Studio/Scripts/Behaviors/ProbeIdle.json"));
+        }
+        designer.Open(preset);
+        bool visible = true, top = true, requested = false;
+        for (int frame = 0; frame < 4; ++frame)
+        {
+            if (frame == 2) designer.Open(d);
+            ImGui::NewFrame();
+            ImGui::SetNextWindowSize({800,1000});
+            ImGui::Begin("Behavior Designer");
+            designer.Draw(game, index, master, &visible,
+                [&](const auto& c, const auto& draft) { requested = c.id == "Master" && draft.id == d.id; });
+            if (frame == 0) ImGui::ActivateItemByID(ImGui::GetID("Play"));
+            if (frame == 2) ImGui::ActivateItemByID(ImGui::GetID("Close"));
+            preview.Controls(top);
+            ImGui::End();
+            ImGui::Render();
+            CHECK(ImGui::GetDrawData()->TotalVtxCount > 0);
+        }
+        CHECK(requested && !visible);
+
+        // Convert a preset, close the tool, then test the draft in a fresh ImGui context.
+        designer.Open(preset);
+        visible = true;
+        requested = false;
+        for (int frame = 0; frame < 5; ++frame)
+        {
+            if (frame == 3)
+            {
+                CHECK(!visible && designer.Dirty() && designer.Edits().scripts.size() == 1);
+                ImGui::DestroyContext(ui);
+                ui = ImGui::CreateContext();
+                ImGui::SetCurrentContext(ui);
+                auto& fresh = ImGui::GetIO();
+                fresh.IniFilename = nullptr;
+                fresh.DisplaySize = {1050, 720};
+                fresh.Fonts->GetTexDataAsRGBA32(&pixels, &w, &h);
+                visible = true;
+            }
+            ImGui::NewFrame();
+            ImGui::SetNextWindowSize({1050,720});
+            ImGui::Begin("Tool");
+            designer.Draw(game, index, master, frame < 3 ? &visible : nullptr, [&](const auto& actor, const auto& draft) {
+                CHECK(actor.id == master.id && actor.stateGraph == draft.id);
+                requested = designer.Edits().scripts.contains(draft.states.front().behavior);
+            });
+            if (frame == 0)
+            {
+                auto& children = ImGui::GetCurrentWindow()->DC.ChildWindows;
+                CHECK(!children.empty());
+                auto* settings = children.back();
+                settings->StateStorage.SetInt(settings->GetID("Preset options"), 1);
+                ImGui::ActivateItemByID(settings->GetID("Convert to Lua"));
+            }
+            if (frame == 1) ImGui::ActivateItemByID(ImGui::GetID("Close"));
+            if (frame == 3) ImGui::ActivateItemByID(ImGui::GetID("Play"));
+            ImGui::End();
+            ImGui::Render();
+        }
+        CHECK(requested && designer.Dirty());
+        {
+            RuntimePreview lab(app, game, master, d, toby, Vector3(8,0,0), {}, true);
+            for (int frame = 0; frame < 5; ++frame)
+            {
+                ImGui::NewFrame();
+                ImGui::SetNextWindowSize({800,1000});
+                ImGui::Begin("Channel inspector");
+                lab.Controls(top);
+                if (frame == 0) ImGui::ActivateItemByID(ImGui::GetID("Cast"));
+                if (frame == 2) ImGui::ActivateItemByID(ImGui::GetID("Slash"));
+                ImGui::End();
+                ImGui::Render();
+                lab.Update(.1f);
+            }
+            CHECK(lab.Actions().History().size() == 1 && lab.Actions().History().back().id == "Preview.Cast");
+            CHECK(lab.Actions().Active().begin()->second.run.id == "Preview.Slash");
+        }
+        ImGui::DestroyContext(ui);
+        ImGui::SetCurrentContext(old);
+    }
+    // Restart from disk, then run the exact same definition through gameplay.
+    index.Refresh(game);
+    auto registry = rt::CharacterRegistry::ForProject(game.game, master);
+    toy::kit::Character target(&app, toy::kit::character::MakeNPCDesc(master));
+    target.SetPosition(Vector3(2,0,0));
+    rt::CharacterRuntime actor(&app, master, {}, &target, registry, &index.definitions.at("Receptionist"));
+    actor.Update(.2f);
+    CHECK(actor.GetBody().GetForward().x > .99f);
+    target.SetPosition(Vector3(-2,0,0));
+    actor.Update(.016f);
+    CHECK(actor.GetBody().GetForward().x > .99f);
+    CHECK(!rt::CharacterRegistry::ForProject(dir / "Other", master).behaviors.contains("StarRelay.Welcome"));
+}
+
+void CompareCourier(toy::Application& app, const toy::InputState& input)
+{
+    using namespace character_designer;
+    CHECK(input.Pressed(toy::Button::A) && input.Pressed(toy::Button::Y));
+    Project game{"Game/StarRelay"};
+    BehaviorIndex index;
+    index.Refresh(game);
+    auto& graph = index.definitions.at("Courier");
+    auto& toby = index.characters.at("Toby");
+    for (auto language : {"C++", "Lua"})
+    {
+        graph.states.front().implementation = language;
+        RuntimePreview view(app, game, toby, graph, index.characters.at("Master"), Vector3(5,0,0));
+        view.ProcessInput(input);
+        CHECK(!view.Body().IsGrounded() && view.Body().GetVerticalVelocity() == 0);
+        CHECK(view.lastAction.find("StarRelay.Magnet  /  Rejected") != std::string::npos);
+        CHECK(view.lastAction.find("StarRelay.Pulse") != std::string::npos);
+        auto registry = rt::CharacterRegistry::ForProject(game.game, toby);
+        int count = 0;
+        registry.services.emplace("StarRelay.Pulse", [&](auto&, const auto&) { return ++count == 1; });
+        using Result = rt::ActionResult;
+        std::vector<std::pair<std::string, Result>> actual;
+        registry.onResult = [&](auto id, auto result, const char*) { actual.emplace_back(id, result); };
+        rt::CharacterRuntime actor(&app, toby, {}, nullptr, registry, &graph);
+        actor.ProcessInput(input);
+        const decltype(actual) expected{{"ToyKit.Move", Result::Started}, {"ToyKit.Jump", Result::Rejected},
+                                        {"StarRelay.Magnet", Result::Started}};
+        CHECK(actual == expected && count == 1);
+    }
+}

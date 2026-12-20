@@ -1,3 +1,4 @@
+#include "KitCharacter/CharacterRuntime.h"
 #include "Utils/Log.h"
 #include "KitScene/IScene.h"
 #include "KitScene/SceneDiagnostics.h"
@@ -15,8 +16,18 @@ namespace toy::kit {
 
 IScene::IScene() = default;
 
+void IScene::SyncPlayerDialogue()
+{
+    bool playing = false;
+    for (const auto& entry : mDialogues)
+        if (entry.second->IsPlaying()) { playing = true; break; }
+    if (auto* player = PlayerRuntime()) player->SetDialogue(playing);
+    else if (auto* states = PlayerStates(); states && states->HasStates()) states->SetDialogue(playing);
+}
+
 void IScene::Tick(float deltaTime)
 {
+    SyncPlayerDialogue();
     const auto* ui = mApp->GetUIStack();
     const bool paused = ui && ui->IsGamePaused();
     if (!paused) mPostEffect.Update(deltaTime);

@@ -3,6 +3,11 @@
 
 namespace game_entry::StarRelay {
 
+Application::Application() : GameApplication("StarRelay", DisplayName)
+{
+    Register<Delivery>();
+}
+
 std::string Application::ConfigureGame(toy::kit::GameFlow& flow)
 {
     // 「Run」という ID でシーンを登録します。実際のゲームの処理は Scenes/RunScene.cpp にあります。

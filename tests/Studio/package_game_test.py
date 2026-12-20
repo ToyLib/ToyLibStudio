@@ -1,0 +1,56 @@
+"""Regression checks for staging and replacing standalone runtime data without a GPU."""
+import json
+from pathlib import Path
+import sys
+import tempfile
+
+repo = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(repo / "tools/Scripts"))
+from package_game import copy_resources, manifest, publish, verify
+
+
+def exercise(root):
+    output = root / "game"
+    output.mkdir()
+    for game in ("StarRelay", "OniTaiji"):
+        data = manifest(repo, game, Path(sys.argv[1]))
+        assert not data["diagnostics"]
+        with tempfile.TemporaryDirectory(dir=root) as scratch:
+            stage = Path(scratch) / "new"
+            stage.mkdir()
+            copy_resources(repo, stage, game, data, "GL")
+            assert (stage / "ToyKit/Assets/Templates/Captures/Mirror.json").is_file()
+            if game == "OniTaiji":
+                assert (stage / "Game/OniTaiji/Studio/Captures/FieldMirror.json").is_file()
+            assert not list(stage.rglob("*.bak*"))
+            assert not list(stage.rglob("BehaviorAPI.lua"))
+            assert not list(stage.rglob("CharacterAPI.json"))
+            assert {p.name for p in (stage / "Game").iterdir()} == {"Settings", game}
+            for folder in ("Game/Settings/System", "ToyLib/Settings"):
+                settings = json.loads((stage / folder / "Application_Settings.json").read_text())
+                assert not settings["developerMode"]["enabled"]
+            # Refuse to replace an unrelated directory or a different game.
+            if game == "StarRelay":
+                (output / "unrelated").touch()
+            try:
+                publish(stage, output, game)
+                raise AssertionError("unexpected overwrite")
+            except ValueError:
+                pass
+            if game == "StarRelay":
+                (output / "unrelated").unlink()
+            else:
+                output = root / game
+            publish(stage, output, game)
+            stale = output / "Game" / game / "Studio/Scripts/Behaviors/Obsolete.lua"
+            stale.touch()
+            replacement = Path(scratch) / "next"
+            replacement.mkdir()
+            copy_resources(repo, replacement, game, data, "GL")
+            publish(replacement, output, game)
+            assert not stale.exists()
+            assert not verify(output, data["files"])
+
+
+with tempfile.TemporaryDirectory() as scratch:
+    exercise(Path(scratch))

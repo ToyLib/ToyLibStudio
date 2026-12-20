@@ -44,11 +44,7 @@ void EventTriggers()
 void MeleeApproach()
 {
     using namespace toy::kit::character;
-    CharacterData c;
-    c.id = "Test";
-    c.model = "Test.gltf";
-    c.role = CharacterRole::Enemy;
-    auto& style = c.behavior.personality;
+    CombatPersonality style;
     toy::Application app;
     Body fighter(app), target(app);
     target.SetPosition(Vector3(0, 0, 3));
@@ -68,15 +64,14 @@ void MeleeApproach()
     CHECK(ctx.TargetDistance() == 2.0f);
 
     style.approachOnAttack = true;
-    c.behavior.SetCombatStyle(CombatStyle::Aggressive);
-    auto data = nlohmann::json::parse(CharacterJson(c));
-    CHECK(ParseCharacter(data.dump()).behavior.personality.ApproachDistance() == 0.5f);
+    CHECK(MakeCombatPersonality(CombatStyle::Aggressive, style).ApproachDistance() == 0.5f);
 }
 
 void CharacterGroundPose()
 {
     using namespace toy::kit::character;
     CharacterData c;
+    c.stateGraph = "Idle";
     c.id = "Slope";
     c.model = "Slope.gltf";
     c.motions.idle = 3;
@@ -101,6 +96,7 @@ void CharacterFootsteps()
 {
     using namespace toy::kit::character;
     CharacterData c;
+    c.stateGraph = "Idle";
     c.id = "Test";
     c.model = "Test.gltf";
     c.footstepSound = "SE/Walk.wav";
@@ -111,8 +107,6 @@ void CharacterFootsteps()
         if (role == CharacterRole::Companion)
         {
             c.hasCombat = true;
-            c.behavior.standard.routine = Routine::Idle;
-            c.behavior.standard.trigger = CombatTrigger::OnSight;
         }
         auto data = nlohmann::json::parse(CharacterJson(c));
         const auto loaded = ParseCharacter(data.dump());
@@ -169,6 +163,7 @@ void AttackKnockback()
 {
     using namespace toy::kit::character;
     CharacterData c;
+    c.stateGraph = "Idle";
     c.id = "Test";
     c.model = "Test.gltf";
     c.role = CharacterRole::Enemy;
@@ -200,6 +195,7 @@ void DespawnOnDeath()
 {
     using namespace toy::kit::character;
     CharacterData c;
+    c.stateGraph = "Idle";
     c.id = "Test";
     c.model = "Test.gltf";
     c.role = CharacterRole::Enemy;

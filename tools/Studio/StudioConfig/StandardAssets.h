@@ -71,13 +71,18 @@ inline void CopyStandardGroup(const fs::path& game, size_t index)
 
     // 全ファイルの競合を先に確認する。コピー中に失敗した場合は作成済みの分だけ戻す。
     std::vector<std::pair<fs::path, fs::path>> copies;
-    for (const auto& file : group.files)
-    {
-        const auto source = checked(standard, from / file);
-        const auto target = checked(game, fs::path(font ? "Assets" : StudioPaths::Root) / to / file);
+    auto enqueue = [&](const fs::path& sourcePath, const fs::path& targetPath) {
+        const auto source = checked(standard, sourcePath);
+        const auto target = checked(game, targetPath);
         if (!fs::is_regular_file(source)) throw std::runtime_error("標準素材がありません。 " + Utf8(source));
         if (fs::exists(target)) throw std::runtime_error("同名のファイルがあります。 " + Utf8(target));
         copies.emplace_back(source, target);
+    };
+    for (const auto& file : group.files)
+    {
+        enqueue(from / file, fs::path(font ? "Assets" : StudioPaths::Root) / to / file);
+        if (std::string_view(group.folder) == StudioPaths::Characters)
+            enqueue("Templates/StateGraphs" / file, fs::path(StudioPaths::Root) / "StateGraphs" / file);
     }
     size_t copied = 0;
     try

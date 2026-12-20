@@ -105,6 +105,7 @@ void HudGauge::Show(bool visible)
 }
 
 HudGauge::~HudGauge() = default;
+bool HudGauge::IsVisible() const { return mState->visible; }
 float HudGauge::Ratio() const { return mState->ratio; }
 
 void HudGauge::UpdateFill()
@@ -277,7 +278,11 @@ void HudBindings::SyncWidgets()
         else if (slot->type == HudSlotType::Gauge)
         {
             if (!w.gauge)
-                w.gauge = owner->CreateComponent<HudGauge>(*this, id, HudGaugeDesc{.font = font, .color = style.color});
+                w.gauge = owner->CreateComponent<HudGauge>(*this, id, HudGaugeDesc{.font = font, .color = style.color},
+                    [this, id] {
+                        const auto it = gaugeConditions.find(id);
+                        return it == gaugeConditions.end() || !it->second || it->second();
+                    });
             w.gauge->SetFont(font);
             w.gauge->SetColor(style.color);
         }

@@ -84,8 +84,8 @@
 #include "KitCharacter/Character.h"
 #include "KitCharacter/CharacterCatalog.h"
 #include "KitCharacter/CharacterFactory.h"
+#include "KitCharacter/StateMachinePresets.h"
 #include "KitCharacter/Control/PlayerControls.h"
-#include "KitCharacter/Behavior/StandardPlayerBehavior.h"
 #include "KitCharacter/Behavior/CombatBehavior.h"
 
 // KitScenario

@@ -1,5 +1,7 @@
 # 新しいゲームで最初のシーンを作る
 
+[Player を作る二つの方法](create-character.md) で、Action の登録から Behavior、ステートマシン、実機確認までを順に試せます。
+
 [制作ガイド](README.md) · [Character Designer の操作](designers/character.md) · [フィールドの作り方](field.md)
 
 草原を歩くゲーム **Meadow** を例に、案内役の Guide を 1 人、敵の Scout を 1 体配置します。Character Designer で登場人物を作り、ゲーム内の **F10 → Scene Editor** で朝の光、音楽、ネームボード、出現位置を調整します。ゲームを起動し直して、同じ草原から遊び始められたら完成です。
@@ -79,13 +81,13 @@
 
 ランチャーの **ToyLib Studio → Character Designer** で **Meadow** を選びます。候補にない場合は `Studio/` を作成して **Refresh** を押します。**New** でモデルを開き、**Animation** でクリップを割り当て、**Test Character** で動作を確認して **Save** します。同じモデルを使う場合は **Save As** で複製できます。
 
-**Character → Role** を選び、Guide と Scout の行動は隣の **Parameters → Standard Behavior** で設定します。
+**Character → Role** を選び、Guide と Scout の行動は**Behavior Designer → Inspector** で設定します。
 
 | ID | Role | 最初に試す設定 | 使われる場所 |
 |---|---|---|---|
 | Hero | Player | 移動、ジャンプ、攻撃のモーション | player.type で定義を選び、初期位置を player から取得 |
-| Guide | NPC | Combat stats をオフ、Routine を Idle | **+ NPC** で 1 人ずつ配置 |
-| Scout | Enemy | Combat stats をオン、Wander と OnSight | **+ Spawn** で出現地点を配置 |
+| Guide | NPC | Combat stats をオフ、State Machine Preset を Idle | **+ NPC** で 1 人ずつ配置 |
+| Scout | Enemy | Combat stats をオン、State Machine Preset を Enemy | **+ Spawn** で出現地点を配置 |
 
 ID はファイル名の拡張子を除いた部分と一致させます。表示名は日本語でも構いません。たとえば ID が `Guide`、Name が「案内人」なら、配置に保存されるのは `Guide` です。Role が None の定義は候補に出ません。
 
@@ -198,7 +200,7 @@ inline constexpr char DisplayName[] = "Meadow";
 2. **+ NPC → Guide** を選び、Hero から少し離れた場所に移動します。**Ground Snap** で地面に合わせます。
 3. **+ Spawn → Scout** を選び、別の位置に移動します。新しい行は選択中の座標を引き継ぐので、Guide と重ならないようにします。
 4. **Save JSON + restart** で保存します。再起動後、Guide がその場に立ち、Scout が徘徊することを確認します。
-5. Designer で Scout を **Save As** して ID を `Guard` に変え、Routine を Idle にして保存します。ゲームで **F10 → Layout → Refresh Assets → + Spawn** を開き、Guard が追加されていれば、再ビルドなしで種類を増やせています。
+5. Designer で Scout を **Save As** して ID を `Guard` に変え、Behavior Designer で初期状態の Behavior を Idle にして保存します。ゲームで **F10 → Layout → Refresh Assets → + Spawn** を開き、Guard が追加されていれば、再ビルドなしで種類を増やせています。
 
 保存後の `Studio/Scenes/Meadow/Layout.json` は次のようになります。座標は一例です。
 

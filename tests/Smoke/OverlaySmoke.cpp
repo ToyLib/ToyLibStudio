@@ -17,6 +17,15 @@ struct OverlaySmoke final : toy::Application
     toy::kit::GameFlow flow{this};
     toy::ImGuiSystem::PanelHandle panel;
     toy::ImGuiSystem::PanelHandle borderProbe;
+    toy::ImGuiSystem::PanelHandle child;
+    int childDraws = 0;
+    void OpenChild()
+    {
+        child = toy::ImGuiSystem::Get(*this)->OpenToolWindow("Behavior window probe",
+            [this] { ++childDraws; ImGui::TextUnformatted("Draft"); },
+            [this] { child.reset(); }, [] { CHECK(false); });
+        CHECK(child);
+    }
     int borderChecks = 0;
     int frame = 0;
     int draws = 0;
@@ -68,17 +77,30 @@ struct OverlaySmoke final : toy::Application
         CHECK(SDL_PushEvent(&key));
     }
 
-    void CloseMonitorWindow()
+    void CloseWindow(std::string_view title)
     {
         int count = 0;
         auto windows = SDL_GetWindows(&count);
         SDL_Event close{};
         close.type = SDL_EVENT_WINDOW_CLOSE_REQUESTED;
         for (int i = 0; i < count; ++i)
-            if (std::string_view(SDL_GetWindowTitle(windows[i])) == "Debug Monitor (F4)")
+            if (std::string_view(SDL_GetWindowTitle(windows[i])) == title)
                 close.window.windowID = SDL_GetWindowID(windows[i]);
         SDL_free(windows);
         CHECK(close.window.windowID && SDL_PushEvent(&close));
+    }
+
+    void CyclePerformance(toy::DebugMonitor& monitor)
+    {
+        toy::detail::InputDevices devices;
+        toy::InputState input;
+        bool down[SDL_SCANCODE_COUNT]{};
+        down[SDL_SCANCODE_F3] = true;
+        for (int i = 0; i < 2; ++i)
+        {
+            devices.SampleKeyboard(input, down, {});
+            monitor.ProcessInput(input);
+        }
     }
 
     void CheckColliderShortcut(toy::DebugMonitor& monitor)
@@ -125,8 +147,9 @@ struct OverlaySmoke final : toy::Application
         {
         case 0:
             CheckColliderShortcut(*monitor);
-            monitor->SetEnabled(true);
-            monitor->SetDetailsEnabled(true);
+            CyclePerformance(*monitor);
+            CHECK(monitor->IsEnabled() && !monitor->IsProfilerVisible());
+            CHECK(!monitor->IsDetailsEnabled() && !gui->HasMonitorWindow());
             GetRenderer()->SetGpuProfileMode(toy::GpuProfileMode::Passes);
             panel = gui->RegisterPanel([this] {
                 CHECK(ImGui::GetIO().BackendRendererUserData);
@@ -150,12 +173,20 @@ struct OverlaySmoke final : toy::Application
             CHECK(flow.IsSceneSelectorOpen());
             PressShortcut(SDL_SCANCODE_F2);
             break;
+        case 2:
+            CHECK(!gui->HasMonitorWindow());
+            CyclePerformance(*monitor);
+            CHECK(monitor->IsProfilerVisible() && !monitor->IsDetailsEnabled());
+            monitor->SetDetailsEnabled(true);
+            break;
         case 3:
+            OpenChild();
             PressShortcut(SDL_SCANCODE_F1);
             CHECK(draws > 0 && monitor->IsEnabled() && monitor->IsDetailsEnabled());
             CHECK(gui->HasMonitorWindow() == UsesEditorWindow());
-            monitor->SetEnabled(false);
-            CHECK(monitor->IsDetailsEnabled());
+            CyclePerformance(*monitor);
+            CHECK(!monitor->IsEnabled() && !monitor->IsProfilerVisible() && monitor->IsDetailsEnabled());
+            CHECK(GetRenderer()->GetGpuProfile().mode == toy::GpuProfileMode::Off);
             flow.ToggleSceneSelector();
             flow.ToggleSceneEditor();
             CHECK(flow.IsSceneEditorOpen());
@@ -169,22 +200,32 @@ struct OverlaySmoke final : toy::Application
             });
             break;
         case 6:
+            CHECK(gui->HasToolWindow() && childDraws > 0);
+            gui->RaiseToolWindow();
+            CloseWindow("Behavior window probe");
             PressShortcut(SDL_SCANCODE_F1);
             CHECK(!monitor->IsEnabled() && monitor->IsDetailsEnabled());
             CHECK(gui->HasMonitorWindow() == UsesEditorWindow());
             monitor->SetEnabled(true);
+            CyclePerformance(*monitor);
+            CHECK(monitor->IsProfilerVisible());
+            GetRenderer()->SetGpuProfileMode(toy::GpuProfileMode::Passes);
             CHECK(gui->HasEditorWindow() == UsesEditorWindow());
             PressTab();
             CHECK(SDL_SetWindowSize(GetSDLWindow(), 960, 540));
             break;
         case 10:
+            CHECK(!child && !gui->HasToolWindow());
+            OpenChild();
             CHECK(gui->IsEditorHidden() == !UsesEditorWindow());
             CHECK(flow.IsSceneEditorOpen());
             PressTab();
             CHECK(SDL_SetWindowSize(GetSDLWindow(), 1024, 576));
             break;
         case 12:
-            if (UsesEditorWindow()) CloseMonitorWindow();
+            CHECK(gui->HasToolWindow());
+            child.reset();
+            if (UsesEditorWindow()) CloseWindow("Debug Monitor (F4)");
             break;
         case 14:
         {
@@ -199,6 +240,7 @@ struct OverlaySmoke final : toy::Application
             break;
         }
         case 18:
+            CHECK(!gui->HasToolWindow());
             CHECK(!gui->HasMonitorWindow());
             CHECK(gui->IsEditorHidden() == !UsesEditorWindow());
             if (auto* vk = dynamic_cast<toy::VKRenderer*>(GetRenderer()))
@@ -219,6 +261,27 @@ struct OverlaySmoke final : toy::Application
             }
             PressShortcut(SDL_SCANCODE_F2);
             break;
+        case 19:
+            CyclePerformance(*monitor);
+            CHECK(monitor->IsEnabled() && !monitor->IsProfilerVisible());
+            break;
+        case 20:
+            CyclePerformance(*monitor);
+            CHECK(monitor->IsProfilerVisible());
+            break;
+        case 21:
+        {
+            CHECK(!gui->HasMonitorWindow() && !gui->HasEditorWindow() && !gui->HasToolWindow());
+            const auto& stats = GetCompletedFrameStats();
+            CHECK(stats.DeveloperUITimeMs > 0 && stats.AuxiliaryUITimeMs == 0);
+            CHECK(stats.DeltaTimeMs > 0 && stats.FPS > 0 && stats.UpdateTotalTimeMs > 0);
+            CHECK(stats.RenderWaitTimeMs >= 0 && stats.FrameLimitTimeMs >= 0);
+            CHECK(stats.DeveloperUITimeMs + stats.UpdateTotalTimeMs + stats.RenderTimeMs +
+                  stats.RenderWaitTimeMs + stats.FrameLimitTimeMs <= stats.DeltaTimeMs + .05f);
+            CyclePerformance(*monitor);
+            CHECK(!monitor->IsEnabled());
+            break;
+        }
         case 22:
             if (auto* vk = dynamic_cast<toy::VKRenderer*>(GetRenderer()))
             {
@@ -237,6 +300,9 @@ struct OverlaySmoke final : toy::Application
         {
             CHECK(gui->HasMonitorWindow() == UsesEditorWindow());
             CHECK(!gui->HasEditorWindow());
+            const auto& stats = GetCompletedFrameStats();
+            CHECK((stats.AuxiliaryUITimeMs > 0) == UsesEditorWindow());
+            CHECK(stats.DeveloperUITimeMs >= stats.AuxiliaryUITimeMs);
             if (auto* vk = dynamic_cast<toy::VKRenderer*>(GetRenderer()))
             {
                 const auto info = vk->GetOverlayDevice();

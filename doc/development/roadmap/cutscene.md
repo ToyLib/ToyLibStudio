@@ -1,6 +1,6 @@
 # 会話演出から ToyLib へ移す機能
 
-基準は `68839661` の [DialogueShot](../../../Game/OniTaiji/Scenes/FieldSceneBase.cpp)。草原と雪原で師匠に話しかけたときの挙動を保ちながら、以下の順で小さく移す。各段階でゲームを起動できる状態にする。
+基準は `68839661` の [DialogueShot](../../../Game/OniTaiji/src/FieldSceneBase.cpp)。草原と雪原で師匠に話しかけたときの挙動を保ちながら、以下の順で小さく移す。各段階でゲームを起動できる状態にする。
 
 ## 1. 補間の進行とイージング（実装済み）
 

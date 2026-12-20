@@ -19,10 +19,7 @@
     "toon": false,
     "useSceneNameBoard": true
   },
-  "behavior": {
-    "routine": "Idle",
-    "trigger": "OnSight"
-  },
+  "stateGraph": "Dino",
   "body": {
     "offset": [
       0.0,
@@ -36,7 +33,6 @@
     ]
   },
   "combat": {
-    "approachOnAttack": true,
     "attack": {
       "offset": [
         0.0,
@@ -51,46 +47,26 @@
     },
     "damage": 10,
     "despawnOnDeath": true,
-    "disengage": 40.0,
     "hp": 30,
     "knockback": {
       "distance": 1.5,
       "duration": 0.20000000298023224,
       "enabled": true
-    },
-    "maxApproach": 2.0,
-    "personality": {
-      "attackCooldownSec": 0.5,
-      "attackRange": 4.0,
-      "lowHpRatio": 0.20000000298023224,
-      "lowHpRetreatChance": 0.44999998807907104,
-      "moveSpeed": 9.0,
-      "observeSec": 0.30000001192092896,
-      "retreatChance": 0.15000000596046448,
-      "retreatSec": 0.6000000238418579,
-      "retreatSpeed": 6.0,
-      "strafeAfterObserveChance": 0.25,
-      "strafeSec": 0.800000011920929,
-      "strafeSpeed": 3.0
-    },
-    "style": "Aggressive"
+    }
   },
   "enableGroundPose": false,
-  "flee": {
-    "fleeDurationMax": 2.5,
-    "fleeDurationMin": 1.0,
-    "loseDistance": 30.0,
-    "moveSpeed": 6.0,
-    "observeDurationMax": 2.0,
-    "observeDurationMin": 0.5,
-    "resumeFleeDistance": 10.0,
-    "stopRange": 4.0
-  },
   "footstepSound": "",
   "footstepVolume": 1.0,
   "id": "Dino",
   "markers": [
-    { "id": "Camera", "position": [0, 2.45, 0] }
+    {
+      "id": "Camera",
+      "position": [
+        0,
+        2.45,
+        0
+      ]
+    }
   ],
   "model": "ToyKit/Models/Monsters/Big/Dino.gltf",
   "motions": {
@@ -111,17 +87,12 @@
   "name": "ディノ",
   "role": "Enemy",
   "scale": 1.0,
-  "targeting": {
-    "policy": "Nearest",
-    "switchCooldownSec": 1.5
-  },
-  "version": 9,
+  "version": 13,
   "vision": {
     "distance": 20.0,
     "fov": 90.0,
     "nearDistance": 4.0,
     "requireLOS": false
   },
-  "wanderRadius": 4.0,
   "yaw": 180.0
 }

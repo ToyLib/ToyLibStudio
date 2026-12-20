@@ -3,12 +3,13 @@
 #include "KitEditor/EditorPanel.h"
 #include "Entry.h"
 #include "Project.h"
-#include "BehaviorTest.h"
-#include "PlayerTest.h"
+#include "ParametersPanel.h"
+#include <cmath>
+#include "RuntimePreview.h"
+#include "BehaviorDesigner.h"
 #include "AppearancePanel.h"
 #include "MarkerPanel.h"
 #include "KitCharacter/CharacterDesc.h"
-#include "ParametersPanel.h"
 #include "Physics/PhysWorld.h"
 #include "Guides.h"
 #include "ToyLib.h"
@@ -65,9 +66,72 @@ struct CharacterDesigner::Workspace
     AppearancePanel appearance{app};
     MarkerPanel markers;
     bool markersTabActive = false;
-    std::unique_ptr<BehaviorTest> test;
-    std::unique_ptr<PlayerTest> playerTest;
-    PlayerTestMode playerMode = PlayerTestMode::Free;
+    BehaviorIndex index;
+    std::unique_ptr<RuntimePreview> runtimeTest;
+    // 生成失敗時だけ親の操作パネル内に同じ編集画面を表示する。
+    bool behaviorScreen = false;
+    toy::ImGuiSystem::PanelHandle behaviorWindow;
+
+    void StopRuntime()
+    {
+        targetPosition = runtimeTest->TargetPosition();
+        StopTest();
+    }
+
+    void CloseBehavior()
+    {
+        if (runtimeTest) StopRuntime();
+        behaviorScreen = false;
+        behaviorWindow.reset();
+    }
+
+    void DrawBehavior()
+    {
+        if (runtimeTest)
+        {
+            ImGui::SeparatorText("Runtime Preview");
+            if (ImGui::Button(behaviorScreen ? "Stop" : "Stop test"))
+            {
+                StopRuntime();
+                return;
+            }
+            runtimeTest->Controls(testTop);
+            if (behaviorScreen)
+            {
+                designer.PreviewCode(project, character);
+                runtimeTest->UpdateDraft(designer.Edits());
+            }
+            return;
+        }
+        try
+        {
+            designer.Draw(project, index, character, behaviorWindow ? nullptr : &behaviorScreen,
+                [this](const auto& c, const auto& d) {
+                    StartRuntime(c, d);
+                    if (!error.empty()) designer.ReportError(error);
+                },
+                opened, savedJson, [this] { RememberCharacter(); });
+        }
+        catch (const std::exception& e) { designer.ReportError(e.what()); }
+        if (!behaviorScreen) CloseBehavior();
+    }
+
+    BehaviorDesigner designer;
+    const toy::kit::StateMachineOption* newPreset = nullptr;
+
+    void OpenBehavior()
+    {
+        auto* gui = toy::ImGuiSystem::Get(app);
+        if (behaviorWindow) { gui->RaiseToolWindow(); return; }
+        if (opened.empty() || newPreset) { error = "最初にキャラクターを保存して専用グラフを作成してください。"; return; }
+        if (!index.definitions.contains(index.Id(character))) { error = "Missing " + character.stateGraph; return; }
+        error.clear();
+        if (!designer.Dirty()) designer.Open(index.Effective(character), index.nativeOnly.contains(index.Id(character)));
+        behaviorScreen = true;
+        behaviorWindow = gui->OpenToolWindow("Behavior Designer — " + character.id + (index.nativeOnly.contains(index.Id(character)) ? " [C++]" : ""),
+            [this] { DrawBehavior(); }, [this] { CloseBehavior(); },
+            [this] { behaviorWindow.reset(); });
+    }
     Vector3 targetPosition{0, 0, 8};
     bool testTop = true;
     float testRadius = 18;
@@ -80,6 +144,8 @@ struct CharacterDesigner::Workspace
     fs::path opened, pending, targetFile, pendingModel;
     std::vector<std::string> models;
     std::string savedJson, saveId;
+    std::string savedGraph;
+    toy::kit::character::CharacterRole savedRole{};
     bool newModel = false;
     bool saveAs = false;
     std::string error;
@@ -90,8 +156,6 @@ struct CharacterDesigner::Workspace
     float angle = 0;
     float height = 1.6f;
     float distance = 8;
-    std::string copyStatus;
-    bool includeDefaults = false;
 
     Workspace(CharacterDesigner& owner, const Project& folders) : app(owner), project(folders)
     {
@@ -183,6 +247,7 @@ struct CharacterDesigner::Workspace
     {
         try
         {
+            index.Refresh(project);
             entries = ListCharacters(project.Characters());
             if (std::none_of(entries.begin(), entries.end(), [&](const auto& e) { return e.file == targetFile; }))
                 targetFile.clear();
@@ -197,6 +262,21 @@ struct CharacterDesigner::Workspace
         return c;
     }
 
+    void RememberCharacter()
+    {
+        savedJson = toy::kit::character::CharacterJson(character);
+        savedGraph = character.stateGraph;
+        savedRole = character.role;
+    }
+
+    void UnsavedStatus() const
+    {
+        if (!skin->GetMesh() || savedJson == toy::kit::character::CharacterJson(character)) return;
+        const bool structure = savedRole != character.role || savedGraph != character.stateGraph;
+        ImGui::TextColored({1, .8f, .35f, 1}, "%s", savedJson.empty() ? "未保存のキャラクター" :
+            structure ? "未保存  行動の構造変更あり" : "未保存  キャラクターの設定値");
+    }
+
     void OpenCharacter(const fs::path& file)
     {
         try
@@ -204,7 +284,8 @@ struct CharacterDesigner::Workspace
             Load(Read(file));
             if (!error.empty()) return;
             opened = file;
-            savedJson = toy::kit::character::CharacterJson(character);
+            newPreset = nullptr;
+            RememberCharacter();
         }
         catch (const std::exception& e) { error = Utf8(file.filename()) + "  " + e.what(); }
     }
@@ -218,6 +299,12 @@ struct CharacterDesigner::Workspace
             throw std::runtime_error("アニメーション付きのモデルを選択してください。");
         auto next = newModel ? CharacterData{} : character;
         next.model = path;
+        if (newModel)
+        {
+            next.role = toy::kit::character::CharacterRole::NPC;
+            next.hasCombat = false;
+            next.stateGraph = "Idle";
+        }
         bool removedRoot = false;
         if (!newModel && !next.appearance.rootBone.empty())
         {
@@ -269,6 +356,7 @@ struct CharacterDesigner::Workspace
         if (newModel)
         {
             opened.clear();
+            newPreset = DefaultMachine(character.role);
             savedJson.clear();
         }
         if (!missing.empty()) status = "クリップ 0 を仮に割り当てました。Animation で確認してください。" + missing;
@@ -277,6 +365,7 @@ struct CharacterDesigner::Workspace
 
     void SwitchCharacter()
     {
+        designer = {};
         if (!pending.empty()) OpenCharacter(pending);
         else if (pendingModel.empty()) ChooseModel(true);
         else
@@ -337,24 +426,33 @@ struct CharacterDesigner::Workspace
             ImGui::EndCombo();
         }
         if (toy::editor::FileButton("New", toy::editor::Action::First)) ImGui::OpenPopup("New model");
+        BehaviorTip("モデルを選び、新しいキャラクターと専用のステートマシンを作成します。");
         ModelPopup("New model", false, [&](const fs::path& path) {
             pending.clear();
             pendingModel = path;
             change = true;
         });
         const bool validMarkers = MarkerPanel::Valid(character.markers);
-        ImGui::BeginDisabled(!skin->GetMesh() || !validMarkers);
+        const char* reason = !skin->GetMesh() ? "先にモデルを選択してください。" :
+            !validMarkers ? "Markers の ID と座標を確認してください。" :
+            designer.Dirty() ? "Behavior Designer の下書きを保存または破棄してください。" : nullptr;
+        ImGui::BeginDisabled(reason != nullptr);
         ImGui::BeginDisabled(!ValidId(character.id));
         if (toy::editor::FileButton("Save", toy::editor::Action::NextSave)) { saveAs = false; saveId = character.id; ImGui::OpenPopup("Save character"); }
+        BehaviorTip(reason ? reason : !ValidId(character.id) ? "半角英字から始まる ID を入力してください。" :
+                    "キャラクター設定を保存します。Behavior の下書きは Behavior Designer で保存します。");
         ImGui::EndDisabled();
         if (toy::editor::FileButton("Save As...")) { saveAs = true; saveId.clear(); ImGui::OpenPopup("Save character"); }
+        BehaviorTip(reason ? reason : "新しい ID で保存します。C++ 定義の個別差分は元の ID に残ります。");
         ImGui::EndDisabled();
         if (toy::editor::FileButton("Refresh")) { error.clear(); Refresh(); }
+        BehaviorTip("キャラクターとステートマシンの一覧をディスクから再取得します。");
+        if (designer.Dirty()) ImGui::TextWrapped("Behavior Designer で下書きを保存または破棄してください。");
         if (!validMarkers)
             ImGui::TextColored({1, .55f, .3f, 1}, "Markers の ID（空欄・重複）と座標を確認してください。");
         if (change)
         {
-            if (skin->GetMesh() && savedJson != toy::kit::character::CharacterJson(character))
+            if (designer.Dirty() || (skin->GetMesh() && savedJson != toy::kit::character::CharacterJson(character)))
                 ImGui::OpenPopup("Unsaved changes");
             else SwitchCharacter();
         }
@@ -384,6 +482,12 @@ struct CharacterDesigner::Workspace
             });
             if (!valid) ImGui::TextUnformatted("半角英字で始まる有効な ID を入力してください。");
             else ImGui::Text("%s.json を保存します。", saveId.c_str());
+            if (index.assignments.contains(saveId))
+                ImGui::TextWrapped("この ID のステートマシンは C++ の AssignTo で固定されています。");
+            else if (!newPreset && index.nativeOnly.contains(index.Id(character)))
+                ImGui::TextWrapped("C++ 原本を参照します。別の ID に保存する場合、元のキャラクターの差分は引き継ぎません。");
+            else if (!index.Id(character).empty() && (newPreset || saveAs || opened.empty()))
+                ImGui::TextWrapped("専用の State Graph を作成し、ゲーム側の Lua も複製します。");
             if (ec) ImGui::TextUnformatted("保存先を確認できません。");
             else if (duplicate || (saveAs && exists)) ImGui::TextUnformatted("既存の ID です。別の ID を指定してください。");
             else if (exists) ImGui::TextUnformatted("上書き前に元のファイルをバックアップします。");
@@ -394,10 +498,38 @@ struct CharacterDesigner::Workspace
                 {
                     auto copy = character;
                     copy.id = saveId;
-                    toy::kit::character::SaveCharacter(directory, copy, exists);
-                    character.id = saveId;
+                    if (exists && !saveAs && !savedJson.empty() &&
+                        toy::kit::character::CharacterJson(Read(file)) != savedJson)
+                        throw std::runtime_error("キャラクターが外部で変更されています。再読込してください。");
+                    if (index.assignments.contains(saveId) || (!newPreset && index.nativeOnly.contains(index.Id(character))))
+                    {
+                        copy.stateGraph = index.assignments.contains(saveId) ? "" : index.Id(character);
+                        index.Validate(project, copy, index.Effective(copy));
+                        toy::kit::character::SaveCharacter(directory, copy, exists);
+                    }
+                    else if (newPreset)
+                    {
+                        const auto graph = newPreset->build(saveId);
+                        BehaviorDraft{}.Save(project, copy, graph, {}, {}, directory, exists);
+                    }
+                    else
+                    {
+                        const auto& graph = index.definitions.at(copy.stateGraph);
+                        const auto& users = index.users[copy.stateGraph];
+                        const bool assignedElsewhere = std::ranges::any_of(users, [&](const auto& id) { return id != saveId; });
+                        if (saveAs || opened.empty() || assignedElsewhere)
+                            BehaviorDraft{}.Save(project, copy, graph, rt::DefinitionJson(graph), {}, directory, exists);
+                        else
+                        {
+                            index.Validate(project, copy, graph);
+                            toy::kit::character::SaveCharacter(directory, copy, exists);
+                        }
+                    }
+                    character = copy;
+                    newPreset = nullptr;
+                    designer = {};
                     opened = file;
-                    savedJson = toy::kit::character::CharacterJson(character);
+                    RememberCharacter();
                     error.clear();
                     status = "保存しました。 " + Utf8(file);
                     Refresh();
@@ -417,7 +549,9 @@ struct CharacterDesigner::Workspace
     {
         auto& c = character;
         ImGui::TextWrapped("Model  %s", c.model.c_str());
+        ImGui::BeginDisabled(behaviorScreen);
         if (ImGui::Button("Open Model...")) ImGui::OpenPopup("Replace model");
+        ImGui::EndDisabled();
         ImGui::SetItemTooltip("モデルだけを差し替えます。名前と能力値を維持し、\nクリップは名前で照合します。");
         ModelPopup("Replace model", !!skin->GetMesh(), [&](const fs::path& file) {
             if (file.empty()) { ChooseModel(!skin->GetMesh()); return; }
@@ -430,8 +564,11 @@ struct CharacterDesigner::Workspace
             ImGui::TextWrapped("New でモデルフォルダー内のアニメーション付きモデルを選択してください。");
             return;
         }
+        ImGui::BeginDisabled(behaviorScreen || designer.Dirty() || (!opened.empty() && index.assignments.contains(c.id)));
         ImGui::InputText("ID", &c.id);
-        ImGui::SetItemTooltip("ファイル名になる識別子です（<ID>.json）。\n半角英字で始め、半角英数字と _ を使います。");
+        ImGui::EndDisabled();
+        BehaviorTip(index.assignments.contains(c.id) ? "C++ の割り当てに使う ID です。別キャラクターを作る場合は Save As を使います。" :
+            "ファイル名になる識別子です。半角英字で始め、半角英数字と _ を使います。");
         ImGui::InputText("Name", &c.name);
         ImGui::SetItemTooltip("ネームボードに表示する名前です。");
         using namespace toy::kit::character;
@@ -439,24 +576,27 @@ struct CharacterDesigner::Workspace
         {
             for (auto role : {CharacterRole::None, CharacterRole::Player, CharacterRole::NPC, CharacterRole::Enemy, CharacterRole::Companion})
             {
+                if (!index.Id(c).empty() && role == CharacterRole::None) continue;
                 if (!ImGui::Selectable(RoleNames[static_cast<int>(role)], role == c.role)) continue;
                 c.role = role;
+                if (newPreset) newPreset = DefaultMachine(role);
+                if (role == CharacterRole::Enemy && !index.Id(c).empty()) c.hasCombat = true;
                 if (role == CharacterRole::Companion)
                 {
                     c.hasCombat = true;
-                    c.behavior.standard = {Routine::Idle, CombatTrigger::OnSight};
                 }
                 clip = IdleClip();
                 skin->Animation()->Play(clip);
-                if (role != CharacterRole::NPC && c.behavior.standard.routine == Routine::Chase)
-                    c.behavior.standard.routine = Routine::Idle;
             }
             ImGui::EndCombo();
         }
-        ImGui::BeginDisabled(c.role == CharacterRole::Companion);
+        BehaviorTip("役割に応じて使用可能な Action とプリセットが変わります。");
+        const bool combatRequired = c.role == CharacterRole::Companion || c.role == CharacterRole::Enemy;
+        ImGui::BeginDisabled(combatRequired);
         ImGui::Checkbox("Combat stats", &c.hasCombat);
         ImGui::EndDisabled();
-        ImGui::SetItemTooltip("HP、攻撃力、攻撃判定、戦闘の性格を持たせます。\n戦わない NPC はオフにします。");
+        BehaviorTip(combatRequired ? "Enemy と Companion は戦闘設定が必須です。" :
+            "HP、攻撃力、攻撃判定を設定します。戦わない NPC はオフにします。");
         ImGui::Checkbox("Align to ground", &c.enableGroundPose);
         ImGui::SetItemTooltip("オンにすると、斜面に合わせて体が傾きます。オフでは直立を保ちます。");
         ImGui::SliderFloat("Scale", &c.scale, 0.1f, 6, "%.2f", ImGuiSliderFlags_AlwaysClamp);
@@ -492,39 +632,119 @@ struct CharacterDesigner::Workspace
         ImGui::SetItemTooltip("オンにすると、近距離でも壁や地面に遮られた相手を検知しません。\nガイドは遮蔽物を考慮しません。");
     }
 
-    void Parameters() { parameters::Draw(character, defaults); }
-
-    void Json() { Source(false); }
-    void Cpp() { Source(true); }
-
-    void Source(bool cpp)
+    void StartRuntime(const CharacterData& data, const rt::StateGraph& definition, std::string action = {}, bool actionLab = false)
     {
-        if (ImGui::IsWindowAppearing()) copyStatus.clear();
-        if (!ValidId(character.id))
+        try
         {
-            ImGui::TextWrapped("Character タブで有効な ID を入力してください。");
+            const auto other = targetFile.empty() ? data : Read(targetFile);
+            app.GetRenderer()->WaitIdle();
+            runtimeTest = std::make_unique<RuntimePreview>(app, project, data, definition, other, targetPosition, action, actionLab,
+                behaviorScreen ? &designer.Edits() : nullptr);
+            skin->SetVisible(false);
+            error.clear();
+        }
+        catch (const std::exception& e) { error = e.what(); }
+    }
+
+    void Assignment(const rt::CharacterRegistry& registry)
+    {
+        auto& c = character;
+        const bool assigned = index.assignments.contains(c.id);
+        const auto label = index.Id(c) + (index.nativeOnly.contains(index.Id(c)) ? " [C++]" : " [Designer]");
+        ImGui::BeginDisabled(assigned || behaviorScreen || designer.Dirty());
+        if (ImGui::BeginCombo("State Machine", newPreset && !assigned ? "New from preset" : label.c_str()))
+        {
+            if (opened.empty() && ImGui::Selectable("New from preset", newPreset != nullptr))
+                newPreset = DefaultMachine(c.role);
+            for (const auto& [id, d] : index.definitions)
+                if (ImGui::Selectable((index.nativeOnly.contains(id) ? id + " (C++)" : id).c_str(), !newPreset && id == c.stateGraph))
+                {
+                    c.stateGraph = id;
+                    newPreset = nullptr;
+                }
+            ImGui::EndCombo();
+        }
+        BehaviorTip(assigned ? "C++ の AssignTo がこの ID に割り当てています。変更はゲームの RegisterStates で行います。" :
+            behaviorScreen || designer.Dirty() ? "Behavior Designer の編集を保存または破棄し、ウィンドウを閉じてください。" :
+            "C++ は構造固定、Designer は構造も編集できます。キャラクターの保存で割り当てを確定します。");
+        ImGui::EndDisabled();
+        if (assigned)
+        {
+            ImGui::TextDisabled("C++  /  割り当て固定");
+            BehaviorTip("AssignTo で指定されています。Behavior とパラメーターは Behavior Designer で調整できます。");
+        }
+        if (newPreset && !assigned)
+        {
+            MachinePicker(c, newPreset);
+            ImGui::TextWrapped("キャラクターの保存時に専用グラフを作成します。");
             return;
         }
-        if (cpp)
-        {
-            ImGui::TextWrapped("KitCharacter/CharacterFactory.h をインクルードし、関数内の JSON 読み込み部分と置き換えます。");
-            if (ImGui::Checkbox("Include defaults", &includeDefaults)) copyStatus.clear();
-            ImGui::SetItemTooltip("ToyKit の初期値と同じ項目も出力します。");
-        }
-        auto text = cpp ? CharacterCpp(character, includeDefaults) : CharacterJson(character);
-        if (ImGui::Button("Copy to clipboard"))
-            copyStatus = SDL_SetClipboardText(text.c_str())
-                ? (cpp ? "C++ をコピーしました。" : "JSON をコピーしました。") : SDL_GetError();
+        if (!index.nativeOnly.contains(index.Id(c)) && std::ranges::any_of(index.users[c.stateGraph], [&](const auto& id) { return id != c.id; }))
+            ImGui::TextWrapped("他のキャラクターが使用中のため、保存時にグラフと Lua を複製します。");
+        if (!index.definitions.contains(index.Id(c))) { ImGui::TextWrapped("Missing: %s", index.Id(c).c_str()); return; }
+        const auto& d = index.Effective(c);
+        if (ImGui::Button("Open Behavior Designer")) OpenBehavior();
+        BehaviorTip(index.nativeOnly.contains(index.Id(c)) ? "C++ のステート構造を確認し、このキャラクター専用の差分を編集します。" :
+            "ステート、遷移、Behavior を編集します。");
+        const auto users = registry.CollectActionUsers(d);
+        ImGui::SeparatorText("Actions");
+        if (designer.Dirty()) ImGui::TextDisabled("保存済みの行動を表示しています。");
+        if (registry.offline) ImGui::TextWrapped("ゲーム未リンクのため Action Lab と単体試行は利用できません。");
+        ImGui::BeginDisabled(behaviorScreen || registry.offline);
+        if (ImGui::Button("Action Lab")) StartRuntime(c, d, {}, true);
+        BehaviorTip(registry.offline ? "ゲームの C++ 実装が未リンクです。リンク済みの Studio で試してください。" :
+                    behaviorScreen ? "先に Behavior Designer を閉じてください。" : "Action の競合や中断を個別に試します。");
+        ImGui::EndDisabled();
         ImGui::SameLine();
-        ImGui::TextUnformatted(copyStatus.c_str());
-        ImGui::InputTextMultiline("##source", &text, {-1, -1}, ImGuiInputTextFlags_ReadOnly);
+        ImGui::TextDisabled("継続・競合の単体テスト");
+        for (const auto& [id, states] : users)
+        {
+            ImGui::PushID(id.c_str());
+            const auto it = registry.actions.find(id);
+            const bool known = it != registry.actions.end();
+            const bool allowed = known && (!it->second.playerOnly || c.role == toy::kit::character::CharacterRole::Player);
+            const bool available = allowed && !registry.offline && it->second.Executable();
+            ImGui::BeginDisabled(behaviorScreen || !available);
+            if (ImGui::SmallButton("Try")) StartRuntime(c, d, id);
+            BehaviorTip(behaviorScreen ? "先に Behavior Designer を閉じてください。" :
+                        registry.offline ? "ゲームの実装が未リンクです。" : !known ? "未登録の Action です。" :
+                        !allowed ? "Player 専用です。" : !available ? "個体やシーンの実装が必要なため、単体では実行できません。" :
+                        "この Action だけを試します。複数の状態で使う場合は最初の状態の設定を使います。");
+            ImGui::EndDisabled();
+            ImGui::SameLine();
+            ImGui::TextUnformatted(id.c_str());
+            if (known && ImGui::IsItemHovered()) ImGui::SetTooltip("%s", it->second.description.c_str());
+            std::string list;
+            for (const auto& state : states) list += (list.empty() ? "" : ", ") + state;
+            ImGui::TextWrapped("  %s", list.c_str());
+            if (!known) ImGui::TextDisabled("未登録");
+            else if (!allowed) ImGui::TextDisabled("Player 専用");
+            else if (!available && !registry.offline)
+                ImGui::TextWrapped("単体試行不可。必要な実装  %s",
+                    it->second.service.empty() ? id.c_str() : it->second.service.c_str());
+            ImGui::PopID();
+        }
+        try { index.Validate(project, c, d); }
+        catch (const std::exception& e) { ImGui::TextWrapped("%s", e.what()); }
+    }
+
+    void Attributes()
+    {
+        if (character.role != toy::kit::character::CharacterRole::None)
+        {
+            if (IsPlayer()) parameters::Player(character);
+            if (character.hasCombat) parameters::Stats(character);
+            ImGui::TextWrapped("対象選択と行動の調整は Behavior Designer の Agent と State parameters で行います。");
+            const auto registry = rt::CharacterRegistry::ForProject(project.game, character);
+            Assignment(registry);
+            return;
+        }
     }
 
     bool CanShowAttack() const
     {
         using namespace toy::kit::character;
-        return character.hasCombat && (!test || character.role == CharacterRole::Companion || (character.role == CharacterRole::Enemy &&
-               character.behavior.standard.trigger != CombatTrigger::None));
+        return character.hasCombat;
     }
 
     void GuideControls()
@@ -543,7 +763,7 @@ struct CharacterDesigner::Workspace
         }
         ImGui::SameLine();
         toggle("Sensor", showSensor, VisionColor);
-        if (!test && !playerTest)
+        if (!runtimeTest)
         {
             ImGui::SameLine();
             if (ImGui::Checkbox("Top view", &top) && top) showSensor = true;
@@ -558,7 +778,7 @@ struct CharacterDesigner::Workspace
             ImGui::SameLine();
             ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(NearColor), "Near  %.1f", NearRadius(character));
         }
-        if (!test && !playerTest && ImGui::TreeNode("Camera"))
+        if (!runtimeTest && ImGui::TreeNode("Camera"))
         {
             ImGui::BeginDisabled(top);
             ImGui::SliderFloat("Height", &height, -2, 8, "%.1f");
@@ -654,107 +874,19 @@ struct CharacterDesigner::Workspace
             ImGui::TextWrapped("Jump と Idle が同じです。ジャンプ用のクリップを確認してください。");
     }
 
-    void StartTest()
-    {
-        if (!skin->GetMesh()) return;
-        error.clear();
-        if (character.role == toy::kit::character::CharacterRole::Companion && !character.companion.IsValid())
-        {
-            error = "Companion: Stop < Follow <= Return < Max にしてください。";
-            return;
-        }
-        CharacterData target;
-        if (!IsPlayer() || playerMode != PlayerTestMode::Free)
-        {
-            try { target = targetFile.empty() ? character : Read(targetFile); }
-            catch (const std::exception& e) { error = e.what(); return; }
-            if (IsPlayer() && playerMode == PlayerTestMode::Enemy &&
-                target.role != toy::kit::character::CharacterRole::Enemy)
-            {
-                error = "テスト相手に Role が Enemy のキャラクターを選んでください。";
-                return;
-            }
-            const auto [meshMount, meshRelative] = app.GetAssetManager()->SplitPath(target.model);
-            const auto mesh = app.GetAssetManager()->GetMesh(meshMount, meshRelative);
-            if (!mesh || !ValidMotions(target, mesh->GetAnimationClips().size()))
-            {
-                error = "テスト相手のモデルまたはモーションを読み込めませんでした。";
-                return;
-            }
-        }
-        app.GetRenderer()->WaitIdle();
-        test.reset();
-        playerTest.reset();
-        if (IsPlayer()) playerTest = std::make_unique<PlayerTest>(app, character, playerMode, target);
-        else test = std::make_unique<BehaviorTest>(app, character, targetPosition, target);
-        skin->SetVisible(false);
-    }
-
     void StopTest()
     {
         app.GetRenderer()->WaitIdle();
-        test.reset();
-        playerTest.reset();
+        runtimeTest.reset();
         skin->SetVisible(true);
     }
 
-    void TestControls()
-    {
-        if (ImGui::Button("Stop test")) { StopTest(); return; }
-        ImGui::SameLine();
-        if (ImGui::Button("Restart")) { StartTest(); return; }
-        if (!error.empty()) ImGui::TextWrapped("%s", error.c_str());
-        if (playerTest)
-        {
-            playerTest->DrawStatus();
-            GuideControls();
-            return;
-        }
-        ImGui::SameLine();
-        ImGui::Checkbox("Top view", &testTop);
-        // 選び直した動き方は、最初の状態から確認できるように生成し直す。
-        if (parameters::BehaviorControls(character)) StartTest();
-        if (!test) return;
-        ImGui::SeparatorText(character.role == toy::kit::character::CharacterRole::Companion ? "Leader" : "Target");
-        ImGui::TextWrapped("Top view ではクリックまたはドラッグでプレイヤーを移動できます。ホイールでズームします。");
-        bool moved = ImGui::SliderFloat("Target X", &targetPosition.x, -48, 48, "%.1f", ImGuiSliderFlags_AlwaysClamp);
-        moved |= ImGui::SliderFloat("Target Z", &targetPosition.z, -48, 48, "%.1f", ImGuiSliderFlags_AlwaysClamp);
-        auto place = [&](const char* label, float z)
-        {
-            if (ImGui::Button(label))
-            {
-                targetPosition = test->Body().GetPosition() + test->Body().GetForward() * z;
-                moved = true;
-            }
-        };
-        place("Close", 1);
-        ImGui::SameLine();
-        place("In front", std::min(8.f, character.sight * .7f));
-        ImGui::SameLine();
-        place("Behind", -7);
-        ImGui::SameLine();
-        place("Far", character.sight + 5);
-        if (moved)
-        {
-            test->MoveTarget(targetPosition);
-            targetPosition = test->TargetPosition();
-        }
-        if (testTop)
-            ImGui::SliderFloat("View radius", &testRadius, 5, 70, "%.1f", ImGuiSliderFlags_AlwaysClamp);
-        test->DrawStatus();
-        if (CanShowAttack() && showAttack)
-            ImGui::TextWrapped("円は攻撃開始距離の上限（%.2f）を示します。箱は攻撃の当たり判定で、有効な間は明るくなります。",
-                               character.behavior.personality.attackRange);
-        ImGui::SeparatorText("Guides");
-        GuideControls();
-    }
-
-    void TestViewport(const ImVec2& size, float width, const Matrix4& projection)
+    void TestViewport(const ImVec2& size, float width, const Matrix4& projection, auto* preview, const std::string& label)
     {
         const auto& io = ImGui::GetIO();
-        const auto& body = test->Body();
+        const auto& body = preview->Body();
         const float w = size.x - width;
-        ImGui::Text("%s   /   %s", test->StateName(), testTop ? "クリックでターゲットを移動" : "ドラッグで回転");
+        ImGui::Text("%s   /   %s", label.c_str(), testTop ? "クリックでターゲットを移動" : "ドラッグで回転");
         const auto area = ImGui::GetContentRegionAvail();
         ImGui::InvisibleButton("Test area", {std::max(area.x, 1.f), std::max(area.y, 1.f)});
         Matrix4 view;
@@ -765,12 +897,12 @@ struct CharacterDesigner::Workspace
             const float scale = std::max(projection.mat[0][0] * size.x / w, projection.mat[1][1]);
             const float elevation = testRadius * scale;
             view = Matrix4::CreateLookAt(Vector3(0, elevation, 0), Vector3::Zero, Vector3::UnitZ);
-            if (ImGui::IsItemActive())
+            if (preview->HasTarget() && ImGui::IsItemActive())
             {
                 const float x = (2 * io.MousePos.x - w) / (size.x * projection.mat[0][0]);
                 const float z = (1 - 2 * io.MousePos.y / size.y) / projection.mat[1][1];
-                test->MoveTarget(Vector3(x * elevation, 0, z * elevation));
-                targetPosition = test->TargetPosition();
+                preview->MoveTarget(Vector3(x * elevation, 0, z * elevation));
+                targetPosition = preview->TargetPosition();
             }
         }
         else
@@ -785,11 +917,14 @@ struct CharacterDesigner::Workspace
         Guides world{view, projection, size, ImGui::GetWindowDrawList()};
         if (showGrid) world.Grid(48);
         if (showAxes) world.Axes();
-        const auto target = test->TargetPosition();
-        constexpr auto color = IM_COL32(255, 136, 210, 255);
-        world.Line(target - Vector3::UnitX, target + Vector3::UnitX, color);
-        world.Line(target - Vector3::UnitZ, target + Vector3::UnitZ, color);
-        world.Line(target, target + Vector3(0, 3.5f, 0), color);
+        if (preview->HasTarget())
+        {
+            const auto target = preview->TargetPosition();
+            constexpr auto color = IM_COL32(255, 136, 210, 255);
+            world.Line(target - Vector3::UnitX, target + Vector3::UnitX, color);
+            world.Line(target - Vector3::UnitZ, target + Vector3::UnitZ, color);
+            world.Line(target, target + Vector3(0, 3.5f, 0), color);
+        }
         if (body.IsDespawned()) return;
         // 本体のローカル座標で作った判定と視野を、移動・回転後の位置に重ねる。
         Guides local{body.GetWorldTransform() * view, projection, size, world.draw};
@@ -807,9 +942,8 @@ struct CharacterDesigner::Workspace
         if (showBody) guides.Box(ColliderBounds(meshBounds, c.scale, c.body), BodyColor);
         if (showAttack && CanShowAttack())
         {
-            if (test) guides.Range(c.behavior.personality.attackRange);
-            const bool inactive = (test && !test->AttackActive()) ||
-                                  (playerTest && !playerTest->Body().IsAttackColliderActive());
+            if (runtimeTest) guides.Range(runtimeTest->AttackRange());
+            const bool inactive = runtimeTest && !runtimeTest->Body().IsAttackColliderActive();
             const auto color = inactive ? IM_COL32(255, 112, 86, 100) : AttackColor;
             guides.Box(ColliderBounds(meshBounds, c.scale, c.attack), color);
         }
@@ -821,8 +955,9 @@ struct CharacterDesigner::Workspace
             [this] { DrawControls(); }, [this] { controls.reset(); });
     }
 
-    static float PanelWidth(float width)
+    float PanelWidth(float width) const
     {
+        if (behaviorScreen && !behaviorWindow && !runtimeTest) return std::min(1050.f, width * .84f);
         return std::min(480.f, width * .46f);
     }
 
@@ -836,7 +971,7 @@ struct CharacterDesigner::Workspace
             {
                 const bool current = game.filename() == project.game.filename();
                 if (!ImGui::Selectable(Utf8(game.filename()).c_str(), current) || current) continue;
-                if (skin->GetMesh() && savedJson != toy::kit::character::CharacterJson(character))
+                if (designer.Dirty() || (skin->GetMesh() && savedJson != toy::kit::character::CharacterJson(character)))
                 {
                     selectedGame = game;
                     confirm = true;
@@ -870,46 +1005,63 @@ struct CharacterDesigner::Workspace
             ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings;
         if (ImGui::Begin("Character Designer controls", nullptr, flags))
         {
-            if (test || playerTest)
+            UnsavedStatus();
+            if (runtimeTest || (behaviorScreen && !behaviorWindow))
             {
-                TestControls();
+                if (behaviorWindow)
+                {
+                    ImGui::TextWrapped("プレビューの操作は Behavior Designer で行います。");
+                    if (ImGui::Button("Show Behavior Designer")) OpenBehavior();
+                }
+                else DrawBehavior();
                 ImGui::End();
                 return;
             }
-            if (!selection.valid()) GameSelector();
-            if (!Files()) { ImGui::End(); return; }
+            if (behaviorWindow)
+            {
+                ImGui::TextWrapped("対象の変更やキャラクターの保存は Behavior Designer を閉じてから行えます。");
+            }
+            else
+            {
+                if (!selection.valid()) GameSelector();
+                if (!Files()) { ImGui::End(); return; }
+            }
             using toy::kit::character::CharacterRole;
             const bool canTest = character.role != CharacterRole::None;
-            if (IsPlayer())
+            if (!index.Id(character).empty())
             {
-                int mode = static_cast<int>(playerMode);
-                const char* modes[] = {"Free", "Dummy", "Enemy"};
-                if (ImGui::Combo("Player test", &mode, modes, IM_ARRAYSIZE(modes)))
-                    playerMode = static_cast<PlayerTestMode>(mode);
-            }
-            ImGui::BeginDisabled(!skin->GetMesh() || !canTest);
-            ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x * .46f);
-            ImGui::BeginDisabled(IsPlayer() && playerMode == PlayerTestMode::Free);
-            const auto targetLabel = targetFile.empty() ? std::string("Current") : Utf8(targetFile.stem());
-            if (ImGui::BeginCombo("テスト相手", targetLabel.c_str()))
-            {
-                if (ImGui::Selectable("Current", targetFile.empty())) targetFile.clear();
-                for (const auto& entry : entries)
-                    if (ImGui::Selectable(entry.label.c_str(), entry.file == targetFile)) targetFile = entry.file;
-                ImGui::EndCombo();
-            }
-            ImGui::EndDisabled();
-            ImGui::SameLine();
-            if (ImGui::Button("Test Character"))
-            {
-                StartTest();
+                const char* label = behaviorWindow ? "Show Behavior Designer" :
+                    designer.Dirty() ? "Behavior Designer *" : "Behavior Designer";
+                if (ImGui::Button(label)) OpenBehavior();
+                BehaviorTip("現在のステートマシンを開きます。C++ 定義では構造は閲覧専用です。");
+                ImGui::SameLine();
+                std::string blocked;
+                if (newPreset || !index.definitions.contains(index.Id(character))) blocked = "保存済みグラフを選択してください。";
+                else
+                {
+                    try
+                    {
+                        const auto registry = rt::CharacterRegistry::ForProject(project.game, character);
+                        blocked = registry.UnlinkedDependency(index.Effective(character));
+                    }
+                    catch (const std::exception& e) { blocked = e.what(); }
+                }
+                ImGui::BeginDisabled(behaviorScreen || !blocked.empty());
+                if (ImGui::Button("Test Character")) StartRuntime(character, index.Effective(character));
+                BehaviorTip(behaviorScreen ? "Behavior Designer を閉じてください。" : !blocked.empty() ? blocked.c_str() :
+                    "保存済みのグラフとキャラクター専用の設定で試します。");
                 ImGui::EndDisabled();
-                ImGui::End();
-                return;
+                const auto labelTarget = targetFile.empty() ? std::string("Current") : Utf8(targetFile.stem());
+                if (ImGui::BeginCombo("Test target", labelTarget.c_str()))
+                {
+                    if (ImGui::Selectable("Current", targetFile.empty())) targetFile.clear();
+                    for (const auto& entry : entries)
+                        if (ImGui::Selectable(entry.label.c_str(), entry.file == targetFile)) targetFile = entry.file;
+                    ImGui::EndCombo();
+                }
+                if (!blocked.empty()) ImGui::TextWrapped("%s", blocked.c_str());
+                for (const auto& issue : index.issues) ImGui::TextWrapped("%s", issue.c_str());
             }
-            if (ImGui::IsItemHovered())
-                ImGui::SetTooltip("%s", IsPlayer() ? "ToyKit 標準のプレイヤー操作を試します。" : "Parameters の標準行動を試します。");
-            ImGui::EndDisabled();
             if (!canTest) ImGui::TextWrapped("動作テストには Character で Role を選んでください。");
             if (!error.empty()) ImGui::TextWrapped("%s", error.c_str());
             else if (!status.empty()) ImGui::TextWrapped("%s", status.c_str());
@@ -930,14 +1082,12 @@ struct CharacterDesigner::Workspace
                     ImGui::EndTabItem();
                 };
                 tab("Character", &Workspace::Inspector);
-                tab("Parameters", &Workspace::Parameters);
+                tab("Attributes", &Workspace::Attributes);
                 tab("Appearance", &Workspace::Appearance);
                 tab("Animation", &Workspace::Animations);
                 tab("Markers", &Workspace::Markers);
                 tab("Collider", &Workspace::Colliders);
                 tab("Sensor", &Workspace::Sensor);
-                tab("JSON", &Workspace::Json);
-                tab("C++", &Workspace::Cpp);
                 ImGui::EndTabBar();
             }
         }
@@ -956,20 +1106,9 @@ struct CharacterDesigner::Workspace
         auto projection = app.GetRenderer()->GetProjectionMatrix();
         projection.mat[2][0] = -width / size.x;
         app.GetRenderer()->SetProjectionMatrix(projection);
-        if (playerTest)
+        if (runtimeTest)
         {
-            // カメラのビューは Character 側で更新する。編集用の視点で上書きしない。
-            const auto view = app.GetRenderer()->GetViewMatrix();
-            Guides world{view, projection, size, ImGui::GetWindowDrawList()};
-            if (showGrid) world.Grid(48);
-            if (showAxes) world.Axes();
-            Guides local{playerTest->Body().GetWorldTransform() * view, projection, size, world.draw};
-            DrawGuides(local, false);
-            return;
-        }
-        if (test)
-        {
-            TestViewport(size, width, projection);
+            TestViewport(size, width, projection, runtimeTest.get(), runtimeTest->Machine().Current());
             return;
         }
         Matrix4 view;
@@ -1087,11 +1226,17 @@ void CharacterDesigner::InitGame()
     else ShowGameList();
 }
 
+toy::SimulationMode CharacterDesigner::GetSimulationMode() const
+{
+    if (mWorkspace && mWorkspace->runtimeTest) return mWorkspace->runtimeTest->Mode();
+    return toy::SimulationMode::Running;
+}
+
 void CharacterDesigner::ProcessInput(const toy::InputState& input)
 {
-    if (!mWorkspace || !mWorkspace->playerTest) return;
+    if (!mWorkspace || !mWorkspace->runtimeTest) return;
     if (SDL_GetKeyboardFocus() != GetSDLWindow() || toy::ImGuiSystem::Get(*this)->WantsKeyboard()) return;
-    mWorkspace->playerTest->ProcessInput(input);
+    if (mWorkspace->runtimeTest) mWorkspace->runtimeTest->ProcessInput(input);
 }
 
 void CharacterDesigner::UpdateGame(float deltaTime)
@@ -1116,9 +1261,8 @@ void CharacterDesigner::UpdateGame(float deltaTime)
         Open(game);
     }
     if (!mWorkspace) return;
-    mWorkspace->appearance.Update(mWorkspace->character, !mWorkspace->test && !mWorkspace->playerTest && mWorkspace->skin->GetMesh());
-    if (mWorkspace->test) mWorkspace->test->Update(deltaTime);
-    if (mWorkspace->playerTest) mWorkspace->playerTest->Update(deltaTime);
+    mWorkspace->appearance.Update(mWorkspace->character, !mWorkspace->runtimeTest && mWorkspace->skin->GetMesh());
+    if (mWorkspace->runtimeTest) mWorkspace->runtimeTest->Update(deltaTime);
 }
 
 void CharacterDesigner::ShutdownGame()

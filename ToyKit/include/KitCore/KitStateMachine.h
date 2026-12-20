@@ -94,6 +94,7 @@ public:
     // 毎フレーム呼ぶ（OnUpdate の deltaTime をそのまま渡す）
     //-------------------------------------------------------------------------
     void Update(float deltaTime);
+    void ApplyPending(); // 入退場のみ。タイマー・onUpdate は進めない。
 
     //-------------------------------------------------------------------------
     // 情報取得
@@ -183,7 +184,7 @@ void KitStateMachine<T>::To(T nextState)
 }
 
 template<typename T>
-void KitStateMachine<T>::Update(float deltaTime)
+void KitStateMachine<T>::ApplyPending()
 {
     assert(mStarted && "KitStateMachine::Update() の前に Start() を呼んでください");
 
@@ -196,7 +197,12 @@ void KitStateMachine<T>::Update(float deltaTime)
             ApplyTransition(mPending);
         }
     }
+}
 
+template<typename T>
+void KitStateMachine<T>::Update(float deltaTime)
+{
+    ApplyPending();
     // onEnter では経過時間が 0、最初の onUpdate では今回の deltaTime になる。
     mTimer += deltaTime;
 

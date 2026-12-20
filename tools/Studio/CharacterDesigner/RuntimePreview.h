@@ -1,0 +1,346 @@
+#pragma once
+#include "Project.h"
+#include "KitBehavior/PatrolBehavior.h"
+#include "KitScene/SceneDesc.h"
+#include "Physics/ColliderFlags.h"
+#include "StateGraphView.h"
+#include "ActionInspector.h"
+#include "KitCharacter/CharacterFactory.h"
+#include "KitScript/LuaEngine.h"
+#include "Engine/Core/Application.h"
+#include "Camera/CameraManager.h"
+
+namespace character_designer {
+
+// One sandbox per test. Use a separate target and the same runtime as Run.
+class RuntimePreview final
+{
+    toy::SimulationMode mode = toy::SimulationMode::Running;
+    toy::CameraManager& cameras;
+    toy::CameraHandle previous;
+    std::unique_ptr<toy::kit::Character> target, enemy;
+    toy::kit::LuaLog console;
+    bool autoAgent = true;
+    std::string pinned;
+    ActionLab lab;
+    std::unique_ptr<rt::CharacterRuntime> actor;
+    std::string single, previousState;
+    bool stepped = false, present = true;
+    std::string selected, reloadStatus;
+    rt::StateGraph definition;
+    rt::CharacterRegistry registry;
+    bool hasScripts = false, sampleRoute = false;
+    std::vector<std::string> ids;
+    std::vector<std::string> history, actions;
+    int operation = 0;
+public:
+    std::string lastAction;
+    RuntimePreview(toy::Application& app, const Project& project, CharacterData c,
+                   rt::StateGraph draft, const CharacterData& other, Vector3 position, std::string action = {}, bool actionLab = false,
+                   const BehaviorDraft* edits = nullptr)
+        : cameras(*app.GetCameraManager()), previous(cameras.ActiveHandle()), single(std::move(action))
+    {
+        using namespace toy::kit::character;
+        registry = rt::CharacterRegistry::ForProject(project.game, c);
+        c.stateGraph = registry.GraphId(c);
+        if (edits) edits->Apply(registry);
+        auto desc = MakeNPCDesc(other);
+        if (c.role == CharacterRole::Player && c.player.lockOn)
+        {
+            desc = MakeCharacterDesc(other);
+            desc.colliderFlags = toy::C_FOOT | toy::C_HURTBOX | toy::C_ENEMY_TEAM;
+            desc.enableAttackCollider = false;
+        }
+        if (c.role == CharacterRole::Companion || c.role == CharacterRole::Enemy || c.role == CharacterRole::NPC)
+        {
+            desc = MakeCharacterDesc(other);
+            desc.colliderFlags = toy::C_FOOT | toy::C_BODY | toy::C_PLAYER_TEAM;
+            desc.enableAttackCollider = false;
+        }
+        target = std::make_unique<toy::kit::Character>(&app, desc);
+        target->SetPosition(position);
+        target->PlayAnimation(other.role == CharacterRole::Player ? other.player.motions.idle : other.motions.idle);
+        if (c.role == CharacterRole::Companion)
+        {
+            desc.colliderFlags = toy::C_FOOT | toy::C_ENEMY_TEAM | toy::C_HURTBOX;
+            desc.maxHp = 100;
+            enemy = std::make_unique<toy::kit::Character>(&app, desc);
+            enemy->PlayAnimation(other.role == CharacterRole::Player ? other.player.motions.idle : other.motions.idle);
+            RemoveEnemy();
+        }
+        if (actionLab) lab.Install(c, registry, draft);
+        else if (!single.empty())
+        {
+            struct Trial final : rt::Behavior
+            {
+                std::string id;
+                bool needsInput, walk;
+                Trial(std::string name, bool input, bool move) : id(std::move(name)), needsInput(input), walk(move) {}
+                void Lifecycle(rt::BehaviorContext& ctx, rt::Phase phase) override
+                {
+                    if (phase == rt::Phase::Enter && !needsInput && !walk) ctx.Request(id);
+                }
+                void Tick(rt::BehaviorContext& ctx, float) override
+                {
+                    if (walk) ctx.Request(id, nullptr, {2,0,2});
+                }
+                void Input(rt::BehaviorContext& ctx, const toy::InputState& input) override
+                {
+                    if (needsInput) ctx.Request(id, &input);
+                }
+            };
+            registry.behaviors["Preview.Single"] = {{single}, [id = single, spec = registry.actions.at(single)](const auto&) {
+                return std::make_unique<Trial>(id, spec.requiresInput, spec.walkOffset);
+            }};
+            // Use the first listed owner, matching the order shown next to Try.
+            StateDefinition trial{"Trial", "Preview.Single", {}, {}};
+            for (const auto& row : draft.states)
+            {
+                auto it = registry.behaviors.find(row.behavior);
+                if (it == registry.behaviors.end() ||
+                    std::ranges::find(it->second.requiredActions, single) == it->second.requiredActions.end()) continue;
+                const auto& schema = registry.StateParameters(row);
+                if (registry.StandardSchemas().contains(schema.parameterSchema) ||
+                    schema.parameterSchema == "ToyKit.Preset.FollowLeader")
+                {
+                    trial.parameterSchema = schema.parameterSchema;
+                    trial.parameters = schema.Resolve(row.parameters);
+                    std::erase_if(trial.parameters, [&](const auto& item) { return !schema.defaults.contains(item.first); });
+                }
+                break;
+            }
+            draft = {c.stateGraph, "Trial", {std::move(trial)}, {}, draft.agent};
+        }
+        definition = draft;
+        for (const auto& s : draft.states)
+        {
+            ids.push_back(s.id);
+            if (s.implementation == "Lua") hasScripts = true;
+        }
+        selected = draft.initial;
+        sampleRoute = std::ranges::any_of(draft.states, [&](const auto& state) {
+            auto it = registry.behaviors.find(state.behavior);
+            return state.behavior == "ToyKit.Patrol" || (it != registry.behaviors.end() &&
+                it->second.parameterSchema == "ToyKit.Preset.Patrol");
+        });
+        if (sampleRoute)
+        {
+            toy::kit::SceneDesc layout;
+            for (float x : {-3.f, 3.f})
+            {
+                toy::kit::SceneMarker point;
+                point.group = "Preview";
+                point.position = Vector3(x, 0, 0);
+                point.wait = .5f;
+                layout.markers.push_back(point);
+            }
+            auto route = std::make_shared<toy::kit::PatrolBehavior>(layout, "Preview",
+                [](toy::kit::Prefab& body, const Vector3& goal, float dt) {
+                    return static_cast<toy::kit::Character&>(body).WalkToward(goal, 2.f, dt);
+                }, c.motions.wander, c.motions.idle);
+            registry.services["Patrol"] = [route](auto& body, const auto& request) {
+                route->OnUpdate(body, request.dt);
+                return true;
+            };
+        }
+        registry.console = &console;
+        registry.onResult = [this](const std::string& id, rt::ActionResult result, const char* reason) {
+            const auto label = result == rt::ActionResult::Started ? "Started" :
+                               result == rt::ActionResult::Rejected ? "Rejected" : "Unavailable";
+            lastAction = actor ? actor->Machine().Current() + " / " : "";
+            lastAction += id + "  /  " + label;
+            if (auto it = registry.actions.find(id); it != registry.actions.end() && !it->second.Executable())
+                lastAction += " (requires " + it->second.service + ")";
+            else if (*reason) lastAction += std::string(" (") + reason + ")";
+            if (actions.empty() || actions.back() != lastAction)
+            {
+                if (actions.size() == 6) actions.erase(actions.begin());
+                actions.push_back(lastAction);
+            }
+        };
+        actor = std::make_unique<rt::CharacterRuntime>(&app, c, toy::kit::AgentPlacement{}, target.get(),
+                                                       registry, &draft);
+        Body().SetPositionBoundsXZ(Vector3(-48,0,-48), Vector3(48,0,48));
+    }
+    ~RuntimePreview()
+    {
+        actor->Stop();
+        cameras.Activate(previous);
+        Body().SetCollisionEnabled(false);
+        target->SetCollisionEnabled(false);
+        if (enemy) enemy->SetCollisionEnabled(false);
+    }
+    toy::kit::Character& Body() const { return actor->GetBody(); }
+    float AttackRange() const { return actor->AttackRange(); }
+    const auto& Machine() const { return actor->Machine(); }
+    toy::SimulationMode Mode() const { return mode; }
+    void SetPaused(bool paused) { mode = paused ? toy::SimulationMode::Paused : toy::SimulationMode::Running; }
+    void Step() { if (mode == toy::SimulationMode::Paused) mode = toy::SimulationMode::Step; }
+    void Update(float dt)
+    {
+        if (mode == toy::SimulationMode::Paused) return;
+        if (mode == toy::SimulationMode::Step)
+        {
+            dt = toy::SimulationStepSeconds;
+            SetPaused(true);
+        }
+        stepped = false;
+        auto from = Machine().Current();
+        actor->Advance(dt, autoAgent && pinned.empty());
+        if (from != Machine().Current())
+        {
+            previousState = from;
+            if (history.size() == 12) history.erase(history.begin());
+            history.push_back(from + " -> " + Machine().Current() + "  /  " + actor->Reason());
+        }
+    }
+    void ProcessInput(const toy::InputState& input)
+    {
+        if (Mode() == toy::SimulationMode::Paused) return;
+        if (Mode() == toy::SimulationMode::Step && std::exchange(stepped, true)) return;
+        actor->ProcessInput(input);
+    }
+    void PlaceEnemy()
+    {
+        enemy->Heal(enemy->GetMaxHp());
+        enemy->SetPosition(Body().GetPosition() + Body().GetForward() * 6.f);
+        enemy->SetCollisionEnabled(true);
+        enemy->SetVisible(true);
+    }
+    void RemoveEnemy()
+    {
+        enemy->SetCollisionEnabled(false);
+        enemy->SetVisible(false);
+        if (actor) actor->SetTarget(nullptr);
+    }
+    void MoveTarget(Vector3 p) { target->SetPosition(p); }
+    Vector3 TargetPosition() const { return target->GetPosition(); }
+    bool HasTarget() const { return present; }
+    void SetTargetPresent(bool value)
+    {
+        present = value;
+        if (enemy) actor->SetLeader(present ? target.get() : nullptr);
+        else actor->SetTarget(present ? target.get() : nullptr);
+        target->SetVisible(present);
+        target->SetCollisionEnabled(present);
+    }
+    void Pin(std::string id)
+    {
+        pinned = std::move(id);
+        if (!pinned.empty() && pinned != Machine().Current())
+            actor->Request({rt::Operation::Reset, pinned, "Pin"});
+    }
+    void SetAgent(bool enabled) { autoAgent = enabled; }
+    auto InspectSelf() const { return actor->GetBehavior()->InspectSelf(); }
+    const auto& Console() const { return console.Lines(); }
+    void Request(rt::Operation op, const std::string& state)
+    {
+        if (!pinned.empty()) return;
+        actor->Request({op, state, "Preview"});
+    }
+    void UpdateDraft(const BehaviorDraft& edits)
+    {
+        for (const auto& [id, spec] : edits.scripts) registry.behaviors[id] = spec;
+    }
+    bool Reload()
+    {
+        try
+        {
+            actor->ReloadScripts(registry, definition);
+            reloadStatus = "Lua reloaded";
+            return true;
+        }
+        catch (const std::exception& e)
+        {
+            reloadStatus = std::string("前の版を継続中  ") + e.what();
+            return false;
+        }
+    }
+    void QueueSample(std::string id) { lab.pending.push_back(std::move(id)); }
+    const rt::ActionController& Actions() const { return actor->Actions(); }
+
+    void Controls(bool& top)
+    {
+        const bool paused = mode != toy::SimulationMode::Running;
+        if (ImGui::Button(paused ? "Resume" : "Pause")) SetPaused(!paused);
+        ImGui::SameLine();
+        ImGui::BeginDisabled(!paused);
+        if (ImGui::Button("Step")) Step();
+        ImGui::EndDisabled();
+        if (sampleRoute) ImGui::TextDisabled("Patrol preview: X -3 m / +3 m");
+        ImGui::SameLine();
+        ImGui::Checkbox("Top view", &top);
+        ImGui::Text("State   %s   %.2f s", Machine().Current().c_str(), Machine().Elapsed());
+        ImGui::TextWrapped("Reason   %s", actor->Reason().c_str());
+        ImGui::Text("Resume   %s", Machine().Depth() > 1 ? Machine().ReturnTo().c_str() : "-");
+        ImGui::TextWrapped("Action   %s", lastAction.empty() ? "-" : lastAction.c_str());
+        if (auto error = actor->GetBehavior()->Diagnostic(); !error.empty())
+            ImGui::TextWrapped("%s", error.c_str());
+        lab.Draw(Actions());
+        if (ImGui::TreeNode("Recent actions"))
+        {
+            for (auto i = actions.rbegin(); i != actions.rend(); ++i) ImGui::TextUnformatted(i->c_str());
+            ImGui::TreePop();
+        }
+        if (enemy)
+        {
+            if (ImGui::Button("Place enemy in front")) PlaceEnemy();
+            if (ImGui::Button("Remove enemy")) RemoveEnemy();
+        }
+        if (ImGui::Checkbox(enemy ? "Leader present" : "Target present", &present)) SetTargetPresent(present);
+        if (present)
+        {
+            auto p = TargetPosition();
+            float pos[] = {p.x, p.z};
+            if (ImGui::DragFloat2(enemy ? "Leader XZ" : "Target XZ", pos, .1f, -48.f, 48.f)) MoveTarget(Vector3(pos[0], 0, pos[1]));
+        }
+        if (hasScripts && ImGui::Button("Reload Lua")) Reload();
+        if (!reloadStatus.empty()) ImGui::TextWrapped("%s", reloadStatus.c_str());
+        if (lab.enabled || !single.empty()) return;
+        if (hasScripts && ImGui::CollapsingHeader("Lua Inspector"))
+        {
+            ImGui::SeparatorText("self");
+            for (const auto& field : InspectSelf()) ImGui::TextWrapped("%s", field.c_str());
+            ImGui::SeparatorText("print");
+            if (ImGui::SmallButton("Clear console")) console.Clear();
+            ImGui::BeginChild("console", {0,120}, ImGuiChildFlags_Borders);
+            for (const auto& line : Console()) ImGui::TextWrapped("%s", line.c_str());
+            ImGui::EndChild();
+        }
+        ImGui::SeparatorText("State machine");
+        ImGui::BeginDisabled(!pinned.empty());
+        ImGui::Checkbox("Auto Agent", &autoAgent);
+        ImGui::EndDisabled();
+        if (ImGui::BeginCombo("Pin state", pinned.empty() ? "Off" : pinned.c_str()))
+        {
+            if (ImGui::Selectable("Off", pinned.empty())) Pin({});
+            for (const auto& id : ids)
+                if (ImGui::Selectable(id.c_str(), pinned == id)) Pin(id);
+            ImGui::EndCombo();
+        }
+        ImGui::TextWrapped("別の状態に固定すると Reset で復帰先を破棄します。固定中は自動・手動の遷移を停止します。");
+        std::string stack;
+        for (const auto& id : Machine().Stack()) stack += (stack.empty() ? "" : " > ") + id;
+        ImGui::TextWrapped("Stack   %s", stack.c_str());
+        if (ImGui::CollapsingHeader("Live State Graph"))
+            DrawGraph(definition, Machine().Current(), previousState, actor->Reason());
+        ImGui::SeparatorText("Manual Transition");
+        ImGui::TextDisabled("次の更新で一度だけ実行。グラフには保存されません。");
+        ImGui::BeginDisabled(!pinned.empty());
+        ImGui::Combo("Operation", &operation, "Change\0Push\0Pop\0Reset\0");
+        const bool pop = operation == int(rt::Operation::Pop);
+        if (!pop && ImGui::BeginCombo("To", selected.c_str()))
+        {
+            for (const auto& id : ids)
+                if (ImGui::Selectable(id.c_str(), selected == id)) selected = id;
+            ImGui::EndCombo();
+        }
+        ImGui::BeginDisabled(pop ? Machine().Depth() == 1 : selected == Machine().Current() && operation != 3);
+        if (ImGui::Button("Queue transition")) Request(rt::Operation(operation), pop ? "" : selected);
+        ImGui::EndDisabled();
+        ImGui::EndDisabled();
+        ImGui::SeparatorText("Transition history");
+        for (auto i = history.rbegin(); i != history.rend(); ++i) ImGui::TextWrapped("%s", i->c_str());
+    }
+};
+} // namespace character_designer
