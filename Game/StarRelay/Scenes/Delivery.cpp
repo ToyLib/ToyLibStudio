@@ -8,8 +8,23 @@ namespace {
 using namespace toy::kit;
 using namespace toy::kit::character;
 
-class CourierBehavior final : public runtime::Behavior
+// シーンが提供するサービスの名前だけを登録する。
+class MagnetAction final : public toy::kit::ServiceAction
 {
+    std::string Id() const override { return "StarRelay.Magnet"; }
+    std::string Description() const override { return "磁石と無敵を発動する"; }
+    bool PlayerOnly() const override { return true; }
+    std::string Service() const override { return "StarRelay.Pulse"; }
+};
+
+class CourierBehavior final : public toy::kit::Behavior
+{
+    std::string Id() const override { return "StarRelay.Courier"; }
+    std::vector<std::string> RequiredActions() const override
+    {
+        return {"ToyKit.Move", "ToyKit.Jump", "StarRelay.Magnet"};
+    }
+
     void Input(runtime::BehaviorContext& ctx, const toy::InputState& input) override
     {
         ctx.Request("ToyKit.Move", &input);
@@ -18,8 +33,12 @@ class CourierBehavior final : public runtime::Behavior
     }
 };
 
-class WelcomeBehavior final : public runtime::Behavior
+class WelcomeBehavior final : public toy::kit::Behavior
 {
+    std::string Id() const override { return "StarRelay.Welcome"; }
+    std::vector<std::string> RequiredActions() const override { return {"ToyKit.Idle", "ToyKit.FaceTarget"}; }
+    character::BehaviorArgs Defaults() const override { return {{"watchScale", 1.f}}; }
+
     float duration = 0;
     void Lifecycle(runtime::BehaviorContext& ctx, runtime::Phase phase) override
     {
@@ -38,13 +57,13 @@ class WelcomeBehavior final : public runtime::Behavior
 
 void Delivery::RegisterActions()
 {
-    Action({"StarRelay.Magnet", "磁石と無敵を発動する", {}, true, false, "StarRelay.Pulse"});
+    Action<MagnetAction>();
 }
 
 void Delivery::RegisterBehaviors()
 {
-    Behavior<CourierBehavior>("StarRelay.Courier", {"ToyKit.Move", "ToyKit.Jump", "StarRelay.Magnet"});
-    Behavior<WelcomeBehavior>("StarRelay.Welcome", {"ToyKit.Idle", "ToyKit.FaceTarget"}, {{"watchScale", 1.f}});
+    Behavior<CourierBehavior>();
+    Behavior<WelcomeBehavior>();
 }
 
 void Delivery::RegisterConditions()
