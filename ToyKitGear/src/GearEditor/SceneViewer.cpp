@@ -191,7 +191,7 @@ void SceneViewer::SetPaused(bool paused)
             {
                 if (row.Changed())
                 {
-                    mSession->Preview(row);
+                    mSession->preview.Apply(row);
                 }
             }
         }

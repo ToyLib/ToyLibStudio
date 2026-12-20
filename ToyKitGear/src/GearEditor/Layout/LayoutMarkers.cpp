@@ -73,7 +73,7 @@ void SceneViewer::DrawMarker()
             {
                 row.Move(next);
                 session.dirty = true;
-                session.Preview(row);
+                session.preview.Apply(row);
             }
             if (!ImGui::IsMouseDown(ImGuiMouseButton_Left))
             {

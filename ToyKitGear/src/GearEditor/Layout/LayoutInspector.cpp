@@ -327,7 +327,7 @@ void SceneViewer::Session::Inspector(float scale)
     if (before != row.Snapshot())
     {
         dirty = true;
-        Preview(row);
+        preview.Apply(row);
     }
     ImGui::BeginDisabled(overhead);
     ImGui::SetNextItemWidth(150 * scale);
@@ -348,13 +348,7 @@ void SceneViewer::Session::Inspector(float scale)
         if (remove)
         {
             // 下書きから削除する前に、プレビューで移動した実行中の個体を元の姿勢に戻す。
-            if (row.source && originals.contains(row.source))
-            {
-                if (auto* target = owner->FindPreviewTarget(*row.source))
-                {
-                    target->set(originals.at(row.source));
-                }
-            }
+            preview.Restore(row.source);
             draft.Delete();
             dirty = true;
         }

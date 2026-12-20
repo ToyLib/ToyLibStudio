@@ -4,7 +4,7 @@
 #include "GearEditor/EditorPanel.h"
 #include "KitStudio/StudioPaths.h"
 #include "GearEditor/SceneViewer.h"
-#include "Layout/LayoutDraft.h"
+#include "Layout/LayoutPreview.h"
 #include "Layout/LayoutOverview.h"
 #include "HUD/HudEditor.h"
 #include "Layout/StagePanel.h"
@@ -38,7 +38,7 @@ struct SceneViewer::Session
     const SceneLayoutDocument& document;
     LayoutDraft draft;
     std::unique_ptr<HudEditor> hud;
-    std::unordered_map<const Vector3*, IScene::PreviewTransform> originals;
+    LayoutPreview preview;
     Matrix4 view   { Matrix4::Identity };
     LayoutOverview overview;
     struct PlacementDrag
@@ -112,7 +112,7 @@ struct SceneViewer::Session
     Session(IScene& owner, Application& app)
         : owner(&owner), assetRoot(ProjectPaths::Base(*app.GetAssetManager()).string()), paths(assetRoot),
           document(LayoutSource(owner)), draft(document, owner.GetLayoutDocument() ? owner.GetSceneLayoutDesc() : nullptr),
-          audio(owner.GetAudio()), files(assetRoot) {}
+          preview(owner), audio(owner.GetAudio()), files(assetRoot) {}
 
     void Restore()
     {
@@ -120,14 +120,7 @@ struct SceneViewer::Session
         {
             stagePanel.Restore(*owner, draft.Source());
         }
-        for (const auto& [key, transform] : originals)
-        {
-            if (auto* target = owner->FindPreviewTarget(*key))
-            {
-                target->set(transform);
-            }
-        }
-        originals.clear();
+        preview.RestoreAll();
     }
 
     Vector3 PlacementPosition(const LayoutDraft::Row& row) const
@@ -138,45 +131,6 @@ struct SceneViewer::Session
             owner->SnapToTop(p, row.source);
         }
         return p;
-    }
-
-    void Preview(const LayoutDraft::Row& row)
-    {
-        if (!row.source)
-        {
-            return;
-        }
-        auto* target = owner->FindPreviewTarget(*row.source);
-        if (!target)
-        {
-            return;
-        }
-        auto t = originals.try_emplace(row.source, target->get()).first->second;
-        const bool onTop = row.OnTop();
-        if (onTop || (row.Placement() && std::get<PlacementDesc>(row.initial).onTop) || (row.kind == LayoutDraft::Enemy && std::get<SpawnPointDesc>(row.initial).onTop) || row.Position() != *row.source)
-        {
-            t.position = row.Position();
-        }
-        if (const auto* p = row.Placement())
-        {
-            const auto rotation = p->rotation;
-            auto initial = std::get<PlacementDesc>(row.initial).rotation;
-            if (rotation.x != initial.x || rotation.y != initial.y || rotation.z != initial.z || rotation.w != initial.w)
-            {
-                // 配置前にモデル自身に設定された回転を維持する。
-                initial.Conjugate();
-                t.rotation = Quaternion::Concatenate(Quaternion::Concatenate(t.rotation, initial), rotation);
-            }
-            if (p->scale)
-            {
-                t.scale = *p->scale;
-            }
-        }
-        target->set(t);
-        if (onTop && owner->SnapToTop(t.position, row.source))
-        {
-            target->set(t);
-        }
     }
 
     void AddMenu(const char* title, LayoutDraft::Kind kind, const auto& registry);

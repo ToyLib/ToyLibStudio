@@ -13,7 +13,7 @@
 #include "KitObject/SceneCaptureData.h"
 #include "KitScene/IScene.h"
 #include "KitCore/GameFlow.h"
-#include "../../ToyKitGear/src/GearEditor/Layout/LayoutDraft.h"
+#include "../../ToyKitGear/src/GearEditor/Layout/LayoutPreview.h"
 #include "../../ToyKitGear/src/GearEditor/Layout/LayoutOverview.h"
 #include "KitCharacter/CharacterFactory.h"
 #include <fstream>
@@ -107,6 +107,27 @@ void LayoutTopSurface()
     gear::LayoutDraft areaDraft(*scene.GetLayoutDocument(), layout);
     CHECK(areaDraft.Current().source == &layout->player->position);
     CHECK(areaDraft.Current().Position().y == -10 && !areaDraft.Current().Changed());
+    gear::LayoutPreview preview(scene);
+    auto& box = areaDraft.groups.at(4).rows.at(0);
+    const auto* target = scene.FindPreviewTarget(*box.source);
+    CHECK(target && target->get().position.y == 6);
+    box.Placement()->onTop = false;
+    box.Move(Vector3(3,9,3));
+    preview.Apply(box);
+    CHECK(target->get().position.y == 9);
+    box.Placement()->scale = -1;
+    box.Move(Vector3(3,10,3));
+    preview.Apply(box);
+    CHECK(target->get().position.y == 9);
+    box.Revert();
+    preview.Apply(box);
+    CHECK(target->get().position.y == 6 && box.Position().y == -30);
+    box.Placement()->onTop = false;
+    preview.Apply(box);
+    CHECK(target->get().position.y == -30);
+    preview.RestoreAll();
+    CHECK(target->get().position.y == 6);
+    box.Revert();
     areaDraft.desc.playArea->min.x = 16;
     CHECK(!areaDraft.Save(*scene.GetLayoutDocument()));
     areaDraft.desc.playArea.reset();
