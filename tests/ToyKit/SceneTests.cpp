@@ -103,7 +103,7 @@ void CodeLayout()
     std::ofstream(file) << "broken";
     std::ofstream(file.parent_path() / "HUD.json") << "broken";
     std::ofstream(file.parent_path() / "Audio.json")
-        << R"({"bgm":{"mode":"Continue","file":"","volume":0.5,"fadeInSec":0}})";
+        << R"({"mode":"Continue","file":"","volume":0.5,"fadeInSec":0})";
     toy::Application app;
     app.GetAssetManager()->Mount(toy::Mount::Studio, root);
     GameFlow flow(&app);

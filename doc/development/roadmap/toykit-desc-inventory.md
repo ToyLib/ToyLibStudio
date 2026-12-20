@@ -75,7 +75,7 @@ DefineEnvironment で SetEnvironment と SetAudio を個別に呼ぶ。[Environm
 | fog.base の近距離 0.00001、遠距離 100、色は各 0.5。fog.distanceScale は 1、fog.weatherEnabled は false | base 内で near、far、color を指定。distanceScale、weatherEnabled は base の外。各項目を省略可 | 基準距離と天候補正を別に編集 |
 | lighting.pointLights は空。各 EnvironmentLight は有効 | lighting.pointLights の各要素は name、enabled、data。位置、色、減衰などは data にまとめ、個別に省略可 | 点光源編集。件数上限と数値を検査 |
 | particles は空。ParticleRef の offset は原点、scale は 1、followCamera は false | particles は任意。要素の type は必須、残りは省略可 | ParticleEditor。ID と正の倍率を検査 |
-| mode は Continue、file は空、volume は 1、fadeInSec は 0 | bgm.mode は必須。Play のみ file も必須。volume と fadeInSec は省略時に Desc の初期値を使用 | Stop と Continue では曲の入力欄を隠す。Play は曲が必要。音量 0〜1、フェードは非負 |
+| mode は Continue、file は空、volume は 1、fadeInSec は 0 | mode 省略時は Continue。Play のみ file が必須。volume と fadeInSec は省略時に Desc の初期値を使用 | Stop と Continue では曲の入力欄を隠す。Play は曲が必要。音量 0〜1、フェードは非負 |
 
 ## HUD
 

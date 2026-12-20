@@ -1,4 +1,5 @@
 #include "KitScene/SceneAudio.h"
+#include "../JsonKeys.h"
 #include "KitStudio/StudioPaths.h"
 #include "Audio/AudioSystem.h"
 #include "Utils/JsonHelper.h"
@@ -32,18 +33,20 @@ bool Valid(const SceneAudioDesc& bgm)
            bgm.file.find('\\') == std::string::npos;
 }
 
-SceneAudioDesc Decode(const Json& root)
+SceneAudioDesc Decode(const Json& bgm)
 {
-    const auto& bgm = root.at("bgm");
-    const auto mode = bgm.at("mode").get<std::string>();
-    const auto it = std::find(std::begin(BGMModeNames), std::end(BGMModeNames), mode);
-    if (it == std::end(BGMModeNames))
-    {
-        throw std::invalid_argument("Unknown BGM mode: " + mode);
-    }
-
+    detail::CheckKeys(bgm, {"mode", "file", "volume", "fadeInSec"});
     SceneAudioDesc desc;
-    desc.mode = static_cast<BGMMode>(it - std::begin(BGMModeNames));
+    if (bgm.contains("mode"))
+    {
+        const auto mode = bgm.at("mode").get<std::string>();
+        const auto it = std::find(std::begin(BGMModeNames), std::end(BGMModeNames), mode);
+        if (it == std::end(BGMModeNames))
+        {
+            throw std::invalid_argument("Unknown BGM mode: " + mode);
+        }
+        desc.mode = static_cast<BGMMode>(it - std::begin(BGMModeNames));
+    }
     desc.file = bgm.value("file", desc.file);
     auto readNumber = [&](const char* key, float& value) {
         if (const auto field = bgm.find(key); field != bgm.end())
@@ -68,7 +71,11 @@ Json Encode(const SceneAudioDesc& desc)
 {
     // モードを切り替えても選択済みの曲と調整値を復元できるようにする。
     const SceneAudioDesc defaults;
-    Json bgm = {{"mode", BGMModeNames[static_cast<size_t>(desc.mode)]}};
+    Json bgm = Json::object();
+    if (desc.mode != defaults.mode)
+    {
+        bgm["mode"] = BGMModeNames[static_cast<size_t>(desc.mode)];
+    }
     if (!desc.file.empty())
     {
         bgm["file"] = desc.file;
@@ -81,7 +88,7 @@ Json Encode(const SceneAudioDesc& desc)
     {
         bgm["fadeInSec"] = desc.fadeInSec;
     }
-    return {{"bgm", std::move(bgm)}};
+    return bgm;
 }
 } // namespace
 

@@ -61,21 +61,22 @@ void SceneAudioFiles()
         fs::remove(copy);
         CHECK(other.Reload() && other.Settings() == desc);
     };
-    compare({BGMMode::Stop}, R"({"bgm":{"mode":"Stop"}})");
-    compare({BGMMode::Continue}, R"({"bgm":{"mode":"Continue"}})");
-    compare({BGMMode::Play, "BGM/A.ogg"}, R"({"bgm":{"mode":"Play","file":"BGM/A.ogg"}})");
+    compare({BGMMode::Stop}, R"({"mode":"Stop"})");
+    compare({BGMMode::Continue}, "{}");
+    CHECK(ParseSceneAudio(R"({"mode":"Continue"})") == SceneAudioDesc{});
+    compare({BGMMode::Play, "BGM/A.ogg"}, R"({"mode":"Play","file":"BGM/A.ogg"})");
     compare({BGMMode::Play, "Studio/BGM/A.ogg", 0},
-            R"({"bgm":{"mode":"Play","file":"Studio/BGM/A.ogg","volume":0}})");
+            R"({"mode":"Play","file":"Studio/BGM/A.ogg","volume":0})");
     compare({BGMMode::Stop, play.file, .5f, 1},
-            R"({"bgm":{"mode":"Stop","file":"Studio/BGM/Music.ogg","volume":0.5,"fadeInSec":1}})");
+            R"({"mode":"Stop","file":"Studio/BGM/Music.ogg","volume":0.5,"fadeInSec":1})");
     auto resume = other.Settings();
     resume.mode = BGMMode::Play;
     CHECK(resume == play && other.Save(resume));
     for (const auto* invalid : {
-             R"({"bgm":{}})", R"({"bgm":{"mode":"Unknown"}})", R"({"bgm":{"mode":"Play"}})",
-             R"({"bgm":{"mode":"Play","file":""}})", R"({"bgm":{"mode":"Stop","file":null}})",
-             R"({"bgm":{"mode":"Stop","volume":false}})", R"({"bgm":{"mode":"Continue","volume":2}})",
-             R"({"bgm":{"mode":"Play","file":"BGM/A.ogg","fadeInSec":-1}})"})
+             R"({"bgm":{}})", R"({"mode":"Unknown"})", R"({"mode":"Play"})",
+             R"({"mode":"Play","file":""})", R"({"mode":"Stop","file":null})",
+             R"({"mode":"Stop","volume":false})", R"({"mode":"Continue","volume":2})",
+             R"({"mode":"Play","file":"BGM/A.ogg","fadeInSec":-1})"})
     {
         std::ofstream(file) << invalid;
         CHECK(!other.Reload() && other.Settings() == play);
