@@ -58,6 +58,7 @@ public:
     void SetNPCDialogue(Prefab* speaker, bool playing);
     AgentStates* PlayerStates() { return mOwnedPlayer ? mOwnedPlayer->States() : nullptr; }
     void Refresh();
+    const auto& Definitions() const { return mDefinitions; }
 
     // NPC、仲間、敵の出現地点の順に登録済みの生成関数へ渡す。プレイヤーは別途 SetPlayer で指定する。
     void PlaceLayout(const SceneDesc& layout);
@@ -71,6 +72,7 @@ private:
     void SpawnEnemies(SpawnerDesc desc, character::EnemyFactory create);
 
     IScene& mScene;
+    std::shared_ptr<runtime::CharacterDefinitions> mDefinitions;
     character::CharacterCatalog mPlayers;
     std::map<std::string, std::function<void(Prefab&)>> mNPCSpawned;
     std::map<std::string, PlacementFactory> mNPCFactories, mCompanionFactories;

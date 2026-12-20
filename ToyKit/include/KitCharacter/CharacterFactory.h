@@ -19,7 +19,8 @@ std::optional<CharacterData> LoadForRole(toy::Application& app, const std::files
 using NPCFactory = std::function<std::unique_ptr<IAgent>(toy::Application*, const Vector3&, Prefab*)>;
 using EnemyFactory = std::function<std::unique_ptr<TypedAgent<Character>>(toy::Application*, const Vector3&, toy::kit::Prefab*)>;
 using CompanionFactory = std::function<std::unique_ptr<TypedAgent<Character>>(toy::Application*, const Vector3&, Prefab&)>;
-CompanionFactory MakeCompanionFactory(std::filesystem::path path);
+CompanionFactory MakeCompanionFactory(std::filesystem::path path,
+                                      std::shared_ptr<runtime::CharacterDefinitions> definitions = {});
 NPCFactory MakeNPCFactory(std::filesystem::path path);
 // 標準 AI の追跡対象。Fixed は指定した個体に固定し、PlayerTeam はプレイヤー陣営から選び直す。
 enum class EnemyTargeting { Fixed, PlayerTeam };
@@ -39,7 +40,8 @@ inline toy::ColliderFilter EnemyVisionFilter(EnemyTargeting targeting)
     return { .anyOf = toy::C_BODY };
 }
 
-EnemyFactory MakeEnemyFactory(std::filesystem::path path, EnemyTargeting targeting = EnemyTargeting::Fixed);
+EnemyFactory MakeEnemyFactory(std::filesystem::path path, EnemyTargeting targeting = EnemyTargeting::Fixed,
+                              std::shared_ptr<runtime::CharacterDefinitions> definitions = {});
 
 // 身体と戦闘能力を反映する。所属チーム、索敵・ロックオンの有効化は呼び出し側で決める。
 toy::kit::CharacterDesc MakeCharacterDesc(const CharacterData& c);

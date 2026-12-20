@@ -131,6 +131,54 @@ ctx:request("ToyKit." .. suffix)
     const auto probeId = probeDraft.Add(project, "Probe", {}, LuaTemplate());
     const auto linked = rt::CharacterRegistry::ForProject(project.game, master);
     CHECK(linked.catalogStatus.empty());
+    {
+        auto cache = std::make_shared<rt::CharacterDefinitions>();
+        auto create = [&](const auto& data) {
+            return rt::CharacterRegistry::ForProject(project.game, data, cache);
+        };
+        auto first = create(master);
+        first.services["Patrol"] = [](auto&, const auto&) { return true; };
+        first.behaviors.at("StarRelay.Patrol").defaults.at("delay") = 99;
+        auto second = create(index.characters.at("Toby"));
+        CHECK(!first.actions.contains("ToyKit.Move") && second.actions.contains("ToyKit.Move"));
+        CHECK(!second.services.contains("Patrol"));
+        CHECK(second.behaviors.at("StarRelay.Patrol").defaults.at("delay") == 4);
+        CHECK(second.behaviors.at("StarRelay.Courier").create);
+        CHECK(!second.behaviors.at("StarRelay.Courier").script.empty());
+        auto other = rt::CharacterRegistry::ForProject("Game/OniTaiji", ninja, cache);
+        CHECK(!other.behaviors.contains("StarRelay.Patrol"));
+        CHECK(other.behaviors.contains("OniTaiji.Ninja_Battle"));
+
+        const auto file = project.game / "Studio/StateGraphs/Receptionist.json";
+        const auto manifest = project.game / "Studio/LuaBehaviors/StarRelay.Patrol.json";
+        const auto api = project.game / "Studio/Generated/CharacterAPI.json";
+        CHECK(cache->Graph(file).initial == "Waiting");
+        for (const auto& path : {file, manifest, api}) fs::rename(path, path.string() + ".saved");
+        CHECK(cache->Graph(file).initial == "Waiting");
+        CHECK(create(master).behaviors.contains("StarRelay.Patrol"));
+        CHECK(!rt::CharacterRegistry::ForProject(project.game, master).behaviors.contains("StarRelay.Patrol"));
+        cache->Clear();
+        CHECK(!create(master).behaviors.contains("StarRelay.Patrol"));
+        bool failed = false;
+        try { cache->Graph(file); } catch (const std::runtime_error&) { failed = true; }
+        CHECK(failed);
+        auto revised = d;
+        revised.initial = "Greeting";
+        std::ofstream(file) << rt::DefinitionJson(revised);
+        CHECK(cache->Graph(file).initial == "Greeting");
+        cache->Clear();
+        std::ofstream(manifest) << "{}";
+        failed = false;
+        try { create(master); } catch (const std::exception&) { failed = true; }
+        CHECK(failed);
+        for (const auto& path : {file, manifest, api})
+        {
+            fs::remove(path);
+            fs::rename(path.string() + ".saved", path);
+        }
+        CHECK(create(master).behaviors.contains("StarRelay.Patrol"));
+        CHECK(cache->Graph(file).initial == "Waiting");
+    }
     CHECK(!linked.CollectActionUsers(d).contains("ToyKit.WalkToOffset"));
     auto patrolMaster = master;
     patrolMaster.stateGraph = "ReceptionistPatrol";

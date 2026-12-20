@@ -115,11 +115,12 @@ std::optional<CharacterData> LoadForRole(toy::Application& app, const std::files
     return c;
 }
 
-CompanionFactory MakeCompanionFactory(std::filesystem::path path)
+CompanionFactory MakeCompanionFactory(std::filesystem::path path,
+                                      std::shared_ptr<runtime::CharacterDefinitions> definitions)
 {
-    return [path = std::move(path)](toy::Application* app, const Vector3& pos, Prefab& leader) {
+    return [path = std::move(path), definitions = std::move(definitions)](toy::Application* app, const Vector3& pos, Prefab& leader) {
         auto c = LoadForRole(*app, path, CharacterRole::Companion);
-        return c ? CreateCompanion(*c, app, pos, leader) : nullptr;
+        return c ? CreateCompanion(*c, app, pos, leader, definitions) : nullptr;
     };
 }
 
@@ -140,18 +141,20 @@ CharacterDesc MakeEnemyDesc(const CharacterData& c, EnemyTargeting targeting)
 }
 
 static std::unique_ptr<TypedAgent<Character>> MakeEnemy(const CharacterData& c, toy::Application* app,
-    const Vector3& pos, Prefab* target, EnemyTargeting targeting)
+    const Vector3& pos, Prefab* target, EnemyTargeting targeting,
+    const std::shared_ptr<runtime::CharacterDefinitions>& definitions = {})
 {
-    auto registry = runtime::CharacterRegistry::ForProject(StudioPaths::Base(*app->GetAssetManager()), c);
+    auto registry = runtime::CharacterRegistry::ForProject(StudioPaths::Base(*app->GetAssetManager()), c, definitions);
     return std::make_unique<runtime::CharacterRuntime>(app, c, AgentPlacement{pos}, target,
                                                         std::move(registry), nullptr, targeting);
 }
 
-EnemyFactory MakeEnemyFactory(std::filesystem::path path, EnemyTargeting targeting)
+EnemyFactory MakeEnemyFactory(std::filesystem::path path, EnemyTargeting targeting,
+                              std::shared_ptr<runtime::CharacterDefinitions> definitions)
 {
-    return [path = std::move(path), targeting](toy::Application* app, const Vector3& pos, Prefab* target) {
+    return [path = std::move(path), targeting, definitions = std::move(definitions)](toy::Application* app, const Vector3& pos, Prefab* target) {
         auto c = LoadForRole(*app, path, CharacterRole::Enemy);
-        try { return c ? MakeEnemy(*c, app, pos, target, targeting) : nullptr; }
+        try { return c ? MakeEnemy(*c, app, pos, target, targeting, definitions) : nullptr; }
         catch (const std::exception& e)
         {
             toy::LogError("[Enemy] %s: %s", path.string().c_str(), e.what());

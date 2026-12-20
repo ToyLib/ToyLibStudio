@@ -40,9 +40,10 @@ Character* IScene::SpawnLayoutPlayer(const std::string& fallback, const PlayerSp
     try
     {
         runtime::CharacterRegistry registry;
+        registry.definitions = mCharacters.Definitions();
         ConfigureRuntime(registry);
         if (registry.behaviors.empty())
-            registry = runtime::CharacterRegistry::ForProject(StudioPaths::Base(*mApp->GetAssetManager()), *data);
+            registry = runtime::CharacterRegistry::ForProject(StudioPaths::Base(*mApp->GetAssetManager()), *data, mCharacters.Definitions());
         player = std::make_unique<runtime::CharacterRuntime>(mApp, *data, placement, nullptr, std::move(registry));
     }
     catch (const std::exception& e)

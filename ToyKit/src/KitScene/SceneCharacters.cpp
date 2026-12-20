@@ -21,7 +21,7 @@ struct SceneCharacters::Active
     }};
 };
 
-SceneCharacters::SceneCharacters(IScene& scene) : mScene(scene) {}
+SceneCharacters::SceneCharacters(IScene& scene) : mScene(scene), mDefinitions(std::make_shared<runtime::CharacterDefinitions>()) {}
 SceneCharacters::~SceneCharacters() = default;
 
 void SceneCharacters::Clear()
@@ -36,6 +36,7 @@ void SceneCharacters::Clear()
     mNPCSpawned.clear();
     mPlayers.clear();
     mActive.reset();
+    mDefinitions->Clear();
     mPlayer = {};
     mOwnedPlayer.reset();
 }
@@ -190,6 +191,8 @@ void SceneCharacters::Refresh()
     {
         mActive = std::make_unique<Active>();
     }
+    // Existing spawners retain the same cache object across a refresh.
+    mDefinitions->Clear();
     while (!mCharacterNames.empty())
     {
         const auto id = mCharacterNames.begin()->first;
@@ -218,9 +221,10 @@ void SceneCharacters::Refresh()
                 try
                 {
                     runtime::CharacterRegistry registry;
+                    registry.definitions = mDefinitions;
                     mScene.ConfigureRuntime(registry);
                     if (registry.behaviors.empty())
-                        registry = runtime::CharacterRegistry::ForProject(StudioPaths::Base(*app->GetAssetManager()), *c);
+                        registry = runtime::CharacterRegistry::ForProject(StudioPaths::Base(*app->GetAssetManager()), *c, mDefinitions);
                     if (!item.patrolGroup.empty())
                     {
                         const auto* layout = mScene.GetSceneDesc();
@@ -245,10 +249,10 @@ void SceneCharacters::Refresh()
             });
             break;
         case character::CharacterRole::Companion:
-            RegisterCompanion(id, character::MakeCompanionFactory(entry.path));
+            RegisterCompanion(id, character::MakeCompanionFactory(entry.path, mDefinitions));
             break;
         case character::CharacterRole::Enemy:
-            RegisterEnemy(id, character::MakeEnemyFactory(entry.path, character::EnemyTargeting::PlayerTeam));
+            RegisterEnemy(id, character::MakeEnemyFactory(entry.path, character::EnemyTargeting::PlayerTeam, mDefinitions));
             break;
         default:
             continue;

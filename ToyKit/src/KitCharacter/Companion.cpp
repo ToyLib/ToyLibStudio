@@ -15,10 +15,11 @@ CharacterDesc MakeCompanionDesc(const CharacterData& c)
 }
 
 std::unique_ptr<TypedAgent<Character>> CreateCompanion(const CharacterData& c, toy::Application* app,
-                                           const Vector3& pos, Prefab& leader)
+                                           const Vector3& pos, Prefab& leader,
+                                           std::shared_ptr<runtime::CharacterDefinitions> definitions)
 {
     if (!c.hasCombat || !c.companion.ValidRegroup()) return nullptr;
-    auto registry = runtime::CharacterRegistry::ForProject(StudioPaths::Base(*app->GetAssetManager()), c);
+    auto registry = runtime::CharacterRegistry::ForProject(StudioPaths::Base(*app->GetAssetManager()), c, std::move(definitions));
     return std::make_unique<runtime::CharacterRuntime>(app, c, AgentPlacement{pos}, &leader, std::move(registry));
 }
 
