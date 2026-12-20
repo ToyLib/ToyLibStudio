@@ -1,4 +1,4 @@
-#include "KitCharacter/CharacterRuntime.h"
+#include "KitCharacter/CharacterBehavior.h"
 #include <atomic>
 #include "../CharacterProfile.h"
 

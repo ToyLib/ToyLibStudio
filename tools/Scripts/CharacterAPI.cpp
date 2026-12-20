@@ -1,4 +1,4 @@
-#include "KitCharacter/CharacterRuntime.h"
+#include "KitCharacter/CharacterRegistry.h"
 #include <fstream>
 #include <iostream>
 

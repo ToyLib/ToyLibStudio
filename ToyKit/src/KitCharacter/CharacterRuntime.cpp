@@ -1,11 +1,8 @@
 #include "KitCharacter/CharacterRuntime.h"
 #include "../CharacterProfile.h"
 #include "KitStudio/StudioPaths.h"
-#include "Utils/JsonHelper.h"
-#include <fstream>
 #include "Utils/Log.h"
 #include "Input/InputSystem.h"
-#include "KitGameplay/MovementUtil.h"
 #include <algorithm>
 
 namespace toy::kit::runtime {
@@ -65,97 +62,6 @@ std::optional<Transition> RuleBasedAgent::Decide(const std::string& current, con
                 (r.from == "*" || r.from == current) && r.request.to != current && r.when(info))
                 return r.request;
     return {};
-}
-
-void CharacterRegistry::RegisterAction(ActionSpec spec)
-{
-    const auto id = spec.id;
-    if (id.find('.') == std::string::npos || id.starts_with('.') || id.ends_with('.') ||
-        spec.description.empty() || (!spec.Executable() && !spec.catalogOngoing && spec.service.empty()) ||
-        (spec.Ongoing() && (spec.handler || !spec.service.empty())) ||
-        spec.policy.channels.contains("") || !std::isfinite(spec.policy.duration) || spec.policy.duration < 0 ||
-        !actions.emplace(id, std::move(spec)).second)
-        throw std::invalid_argument("Invalid or duplicate Action " + id);
-}
-
-void CharacterRegistry::Standard(const character::CharacterData& data)
-{
-    if (standardInstalled) return;
-    standardInstalled = true;
-    if (data.role == character::CharacterRole::Enemy || data.role == character::CharacterRole::Companion) CombatActions(data);
-    if (data.role == character::CharacterRole::Player)
-    {
-        const auto motions = data.player.motions;
-        RegisterAction({"ToyKit.Move", "入力で移動する", [motions](Character& actor, const ActionRequest& request) {
-            if (!request.input || actor.IsPlayingAnimationOnce()) return false;
-            actor.ApplyMovementInput(*request.input);
-            actor.PlayAnimation(actor.GetVerticalVelocity() != 0.f ? motions.jump :
-                                actor.IsMoving() ? (actor.IsTargetLocked() ? motions.lockOnMove : motions.run) : motions.idle);
-            return true;
-        }, true, true, {}, false, {{"Movement"}}});
-        RegisterAction({"ToyKit.Jump", "ジャンプする", [motions](Character& actor, const ActionRequest&) {
-            if (!actor.IsGrounded() || actor.GetVerticalVelocity() != 0.f || actor.IsPlayingAnimationOnce()) return false;
-            actor.Jump();
-            actor.PlayAnimation(motions.jump);
-            return true;
-        }, true, false, {}, false, {{"Movement"}}});
-    }
-    conditions.emplace("ToyKit.Defeated", [](const Observation& o) { return o.body.IsDefeated(); });
-    conditions.emplace("ToyKit.Dialogue", [](const Observation& o) { return o.dialogue; });
-    conditions.emplace("ToyKit.DialogueEnded", [](const Observation& o) { return !o.dialogue; });
-    behaviors.emplace("ToyKit.Inactive", BehaviorSpec{{}, [](const auto&) { return std::make_unique<Behavior>(); }});
-    conditions.emplace("ToyKit.AfterDelay", [](const Observation& info) { return info.elapsed >= info.delay; });
-    const int idle = data.role == character::CharacterRole::Player ? data.player.motions.idle : data.motions.idle;
-    RegisterAction({"ToyKit.Idle", "待機モーションを再生する", [idle](Character& actor, const ActionRequest&) {
-        actor.PlayAnimation(idle);
-        return true;
-    }});
-    RegisterAction({"ToyKit.FaceTarget", "対象の方向を向く", [](Character& actor, const ActionRequest& request) {
-        if (!request.target || !request.target->IsActive()) return false;
-        FaceTowardPointXZ(actor, request.target->GetPosition());
-        return true;
-    }});
-    RegisterAction({"ToyKit.Patrol", "配置した経路を巡回する", {}, false, false, "Patrol"});
-    RegisterAction({"ToyKit.Flee", "対象に背を向けて逃げる", [clip = data.motions.flee]
-        (Character& actor, const ActionRequest& r) {
-            if (!r.target || r.dt <= 0) return false;
-            const auto direction = DirectionAwayFromPointXZ(actor, r.target->GetPosition());
-            FaceDirectionXZ(actor, direction);
-            MoveInDirectionXZ(actor, direction, r.State().fleeSpeed, r.dt);
-            actor.PlayAnimation(clip);
-            return true;
-        }, false, false, {}, false, {{"Movement"}}});
-    const int walk = data.role == character::CharacterRole::Player ? data.player.motions.run : data.motions.wander;
-    RegisterAction({"ToyKit.WalkToOffset", "配置位置からの相対座標へ歩く (Tick)",
-        [walk, idle](Character& actor, const ActionRequest& r) {
-            const auto& p = r.offset;
-            if (!(r.dt > 0 && p.speed > 0) || !std::isfinite(p.x) || !std::isfinite(p.z) ||
-                !std::isfinite(p.speed) || actor.IsPlayingAnimationOnce()) return false;
-            const bool arrived = actor.WalkToward(r.home + Vector3(p.x, 0, p.z), p.speed, r.dt);
-            actor.PlayAnimation(arrived ? idle : walk);
-            return true;
-        }, false, false, {}, true, {{"Movement"}}});
-    struct IdleBehavior final : Behavior
-    {
-        void Lifecycle(BehaviorContext& ctx, Phase phase) override
-        {
-            if (phase == Phase::Enter || phase == Phase::Resume) ctx.Request("ToyKit.Idle");
-        }
-    };
-    behaviors.emplace("ToyKit.Idle", CharacterRegistry::BehaviorSpec{{"ToyKit.Idle"}, [](const auto&) {
-        return std::make_unique<IdleBehavior>();
-    }, {}, {{"delay", 3.f}}});
-    struct Patrol final : Behavior
-    {
-        void Tick(BehaviorContext& ctx, float) override
-        {
-            ctx.Request(ctx.traits.at("hasPatrol") ? "ToyKit.Patrol" : "ToyKit.Idle");
-        }
-    };
-    behaviors.emplace("ToyKit.Patrol", BehaviorSpec{{"ToyKit.Idle", "ToyKit.Patrol"},
-        [](const auto&) { return std::make_unique<Patrol>(); }});
-    for (const auto* id : {"ToyKit.Idle", "ToyKit.Inactive", "ToyKit.Patrol"})
-        behaviors.at(id).preset = true;
 }
 
 CharacterRuntime::CharacterRuntime(Application* app, const character::CharacterData& data,

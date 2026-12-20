@@ -1,5 +1,5 @@
 #pragma once
-#include "KitCharacter/CharacterRuntime.h"
+#include "KitCharacter/CharacterRegistry.h"
 
 namespace toy::kit::runtime {
 

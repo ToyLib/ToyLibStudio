@@ -1,4 +1,4 @@
-#include "KitCharacter/CharacterRuntime.h"
+#include "KitCharacter/CharacterBehavior.h"
 #include "KitScript/LuaEngine.h"
 #include "Input/InputSystem.h"
 #include "KitGameplay/MovementUtil.h"

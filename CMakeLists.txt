@@ -193,6 +193,7 @@ option(TOY_CHARACTER_PROFILE "Instrument character simulation and Lua heap for C
 if(TOY_CHARACTER_PROFILE)
     set_property(SOURCE ToyKit/src/KitCharacter/CharacterRuntime.cpp
         ToyKit/src/KitCharacter/ActionController.cpp ToyKit/src/KitCharacter/StateGraph.cpp
+        ToyKit/src/KitCharacter/CharacterRegistry.cpp
         ToyKit/src/KitScript/LuaEngine.cpp
         APPEND PROPERTY COMPILE_DEFINITIONS TOY_CHARACTER_PROFILE)
 endif()
