@@ -156,7 +156,7 @@ Python 3 と BUILD_TESTING=ON の CMake ビルドで利用する。下記は単�
 ~~~sh
 cmake --build build/phase1456 --target LuaActionScan
 ctest --test-dir build/phase1456 -R 'BehaviorInventory|BehaviorAuditFailures' --output-on-failure
-python3 tools/Scripts/behavior_inventory.py --game StarRelay --scanner build/phase1456/tests/LuaActionScan --output build/phase1456/starrelay-audit.json
+python3 tools/Scripts/behavior_inventory.py --game StarRelay --scanner build/phase1456/LuaActionScan --output build/phase1456/starrelay-audit.json
 ~~~
 
 `--scanner` を指定すると、Designer と同じ ScanActions が登録済みのゲーム Lua と Kit プリセットを読み取る。対象には未割り当ての宣言も含む。C++ と同名の Lua は CharacterAPI.json の Behavior から必要 Action を引き継ぐ。カタログは事前にゲームのビルドで更新しておく。スクリプトは実行せず、宣言や原本も修正しない。省略時は従来の一覧生成だけを行う。
@@ -173,7 +173,7 @@ python3 tools/Scripts/behavior_inventory.py --game StarRelay --scanner build/pha
 ~~~sh
 cmake --build build/phase1456 --target LuaActionScan
 ctest --test-dir build/phase1456 -R BehaviorDistribution --output-on-failure
-python3 -B tools/Scripts/behavior_distribution.py --game StarRelay --scanner build/phase1456/tests/LuaActionScan --package /path/to/StarRelay
+python3 -B tools/Scripts/behavior_distribution.py --game StarRelay --scanner build/phase1456/LuaActionScan --package /path/to/StarRelay
 ~~~
 
 CTest はビルド直下に StarRelay-behavior-manifest.json と OniTaiji-behavior-manifest.json を生成する。手動実行は --package を省くと原本だけを検査し、--output で JSON の保存先を指定できる。終了コード 0 かつ complete が true の一覧を使う。

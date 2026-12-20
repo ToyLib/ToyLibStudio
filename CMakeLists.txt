@@ -749,6 +749,13 @@ message(
     "Vulkan shader compiler: ${GLSLC_EXECUTABLE}"
 )
 
+find_package(Python3 3.9 QUIET COMPONENTS Interpreter)
+if(Python3_Interpreter_FOUND)
+    add_executable(LuaActionScan EXCLUDE_FROM_ALL tests/Studio/LuaActionScan.cpp)
+    target_include_directories(LuaActionScan PRIVATE "${tool_dir}")
+    target_link_libraries(LuaActionScan PRIVATE ToyKit)
+endif()
+
 if(BUILD_TESTING)
     enable_testing()
     if(NOT TOY_STAR_RELAY_ONLY)
@@ -1136,6 +1143,16 @@ foreach(game IN ITEMS StarRelay OniTaiji)
     target_link_libraries(${game}Standalone PRIVATE ToyKit)
     use_toylib_pch(${game}Standalone)
     add_dependencies(${game}Standalone VulkanShaders)
+    if(Python3_Interpreter_FOUND)
+        add_custom_target(Package${game}
+            COMMAND Python3::Interpreter -B "${CMAKE_SOURCE_DIR}/tools/Scripts/package_game.py"
+                --game "${game}" --binary "$<TARGET_FILE:${game}Standalone>"
+                --scanner "$<TARGET_FILE:LuaActionScan>"
+                --backend "$<IF:$<BOOL:${TOY_ENABLE_OPENGL}>,GL,VK>"
+                --output "${CMAKE_BINARY_DIR}/standalone/${game}"
+            DEPENDS ${game}Standalone LuaActionScan
+            VERBATIM)
+    endif()
     if(APPLE)
         target_link_options(${game}Standalone PRIVATE "-Wl,-headerpad_max_install_names")
     endif()

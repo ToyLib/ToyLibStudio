@@ -43,13 +43,11 @@ target_link_libraries(ManualSmoke PRIVATE ToyLib)
 add_test(NAME ManualRound COMMAND ManualSmoke)
 
 # Keep Python optional for normal game builds.
-find_package(Python3 QUIET COMPONENTS Interpreter)
 if(Python3_Interpreter_FOUND)
     set(manual_dir "${CMAKE_CURRENT_BINARY_DIR}/manual")
     set(manual_docs "${CMAKE_CURRENT_SOURCE_DIR}/../doc")
     set(manual_tools "${CMAKE_CURRENT_SOURCE_DIR}/../tools/Scripts")
-    add_executable(LuaActionScan Studio/LuaActionScan.cpp)
-    target_link_libraries(LuaActionScan PRIVATE StudioDocuments)
+    set_property(TARGET LuaActionScan PROPERTY EXCLUDE_FROM_ALL FALSE)
     add_test(NAME BehaviorInventory
         COMMAND Python3::Interpreter "${manual_tools}/behavior_inventory.py"
                 --scanner "$<TARGET_FILE:LuaActionScan>"
