@@ -65,5 +65,6 @@
 - [ToDo](roadmap/todo.md)
 - [ImGui を ToyKit に移した結果](roadmap/toykit-imgui-overlay.md)
 - [ToyKit と ToyKit Gear の分離計画](roadmap/toykit-gear.md)
+- [ToyKit の Desc 再整理計画](roadmap/toykit-desc.md)
 - [ToyKit の機能候補](roadmap/toykit.md)
 - [ゲーム UI の設計整理](roadmap/ui-system.md)
