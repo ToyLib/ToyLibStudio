@@ -18,6 +18,7 @@ public:
     // center: 螺旋の中心になる位置（持ち主の足元）。移動に追従する。
     void Update(const Vector3& center);
 
+    // 終了時刻は光と粒子を管理する Projectile の寿命に合わせる。
     bool IsFinished() const { return mBody.IsExpired(); }
 
 private:

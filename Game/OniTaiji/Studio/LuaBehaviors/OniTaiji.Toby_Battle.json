@@ -1,0 +1,15 @@
+{
+  "defaults": {},
+  "id": "OniTaiji.Toby_Battle",
+  "requiredActions": [
+    "ToyKit.Move",
+    "ToyKit.Jump",
+    "OniTaiji.SelectTarget",
+    "OniTaiji.Release",
+    "OniTaiji.Heal",
+    "OniTaiji.Slash",
+    "OniTaiji.Fire"
+  ],
+  "script": "Scripts/Toby_Battle.lua",
+  "version": 1
+}

@@ -43,6 +43,8 @@ void HealEffect::Update(const Vector3& center)
 //-----------------------------------------------------------------------------
 void HealEffect::Place(const Vector3& center)
 {
+    // Projectile の経過時間を使い、寿命と螺旋の進み方を揃える。
+    // 中心だけを毎回足元に合わせるため、移動中も同じ半径でプレイヤーを囲む。
     const float elapsed = mBody.GetElapsed();
     const float angle   = Math::ToRadians(kTurnDegSec * elapsed);
     mBody.SetPosition(center + Vector3(std::sin(angle) * kRadius,

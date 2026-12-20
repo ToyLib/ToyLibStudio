@@ -14,7 +14,7 @@ Character Designer で Cactoro の行動を変えると、ゲームのどこに�
 | Cactoro の出現位置や再出現までの時間を変える | [Field/Layout.json](../../Game/OniTaiji/Studio/Scenes/Field/Layout.json) の `spawners` | シーンを読み直すとき |
 | Noriko をもう1人配置する | 同じシーンの `npcs` | シーンを読み直すとき |
 | Toby のジャンプモーションを変える | [Toby.json](../../Game/OniTaiji/Studio/Characters/Toby.json) の `player.motions.jump` | プレイヤーを生成するとき |
-| Toby の魔法や入力の組み合わせを変える | [OnitaijiPlayer.cpp](../../Game/OniTaiji/Actors/OnitaijiPlayer.cpp) の各 Action と [PlayerBehavior.h](../../Game/OniTaiji/Actors/PlayerBehavior.h) | 再ビルド後 |
+| Toby の魔法や入力の組み合わせを変える | [OnitaijiPlayer.cpp](../../Game/OniTaiji/Actors/OnitaijiPlayer.cpp) の各 Action と [PlayerBehavior.cpp](../../Game/OniTaiji/Actors/PlayerBehavior.cpp) | 再ビルド後 |
 
 **すでに生成された個体は、JSON を保存してもその場では変わらない。** 確実に確認するには、保存後に対象のシーンを読み直す。開発中は Designer とゲームの両方をリポジトリのルートから起動すると、同じファイルを参照できる。ビルド先から起動する場合は [PrepareRun](../setup/README.md) でアセットを反映する。
 
@@ -150,7 +150,7 @@ return toy::kit::character::CreateNPC(*loaded, app, pos, target);
 
 [FieldSceneBase](../../Game/OniTaiji/Scenes/FieldSceneBase.cpp) が `SpawnLayoutPlayer` で配置された Player を生成する。省略時は Toby を使う。`ConfigureRuntime` で登録した Behavior と Action を [Player.json](../../Game/OniTaiji/Studio/StateGraphs/Player.json) と Toby の定義に照らして検証する。別のモデルには combat と専用技のクリップ互換性が必要になる。
 
-[PlayerBehavior](../../Game/OniTaiji/Actors/PlayerBehavior.h) が入力を解釈する。剣、火球、回復の具体的な処理は [Toby の実装](onitaiji-player.md) を参照。
+[PlayerBehavior](../../Game/OniTaiji/Actors/PlayerBehavior.cpp) が入力を解釈する。剣、火球、回復の具体的な処理は [Toby の実装](onitaiji-player.md) を参照。
 
 ## 6. 生成した後の入力と更新
 

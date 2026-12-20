@@ -5,6 +5,7 @@
 
 namespace onitaiji {
 
+// 配置された Toby と Master を演者にして、ナレーションから会話までを再生する。
 class PrologueScene final : public toy::kit::IScene
 {
 public:

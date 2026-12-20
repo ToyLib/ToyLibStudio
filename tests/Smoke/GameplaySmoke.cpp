@@ -144,8 +144,9 @@ void CheckPlayerSkills(toy::Application& app)
     namespace rt = toy::kit::runtime;
     const auto toby = character::ReadCharacter("Game/OniTaiji/Studio/Characters/Toby.json");
     rt::CharacterRegistry registry;
-    onitaiji::MagicObserver observer;
+    std::weak_ptr<const toy::kit::runtime::AbilityResource> observer;
     onitaiji::RegisterPlayer(registry, &observer);
+    registry.LoadScripts("Game/OniTaiji/Assets");
     rt::CharacterRuntime first(&app, toby, {}, nullptr, registry);
     auto firstMp = observer.lock();
     rt::CharacterRuntime second(&app, toby, {}, nullptr, registry);
@@ -180,14 +181,79 @@ void CheckPlayerSkills(toy::Application& app)
     CHECK(secondMp->pool.Value() == 100 && secondMp->cooldown.IsReady());
 }
 
-void CheckPlayerDesigner(toy::Application& app)
+// Compare the requests before actual Actions can consume MP or change the target.
+void CheckPlayerInputParity(toy::kit::Character& body, const toy::kit::character::CharacterData& player)
+{
+    namespace rt = toy::kit::runtime;
+    using toy::Button;
+    const auto registry = rt::CharacterRegistry::ForProject("Game/OniTaiji", player);
+    for (const auto* state : {"Field", "Battle"})
+    {
+        toy::kit::character::StateDefinition row{state, std::string("OniTaiji.") + state, {}, {}};
+        auto native = registry.Create(row, player.id);
+        row.implementation = "Lua";
+        auto script = registry.Create(row, player.id);
+        CHECK(script->PrepareEnter().empty());
+        rt::ActionController controller;
+        rt::BehaviorContext ctx{body, {}, controller};
+        ctx.owner = state;
+        ctx.allowed = registry.behaviors.at(row.behavior).requiredActions;
+        using Requests = std::vector<std::pair<std::string, bool>>;
+        Requests log;
+        for (const auto& id : ctx.allowed)
+            controller.actions.emplace(id, rt::ActionSpec{id, id, [&](auto&, const auto& request) {
+                log.emplace_back(request.id, request.input != nullptr);
+                return true;
+            }});
+        auto compare = [&](std::initializer_list<Button> keys, std::initializer_list<std::string> actions) {
+            const auto input = toy::InputState::FromPressed(keys);
+            Requests expected;
+            for (const auto& id : actions)
+                expected.emplace_back(id, registry.actions.at(id).requiresInput);
+
+            log.clear();
+            native->Input(ctx, input);
+            CHECK(log == expected);
+            log.clear();
+            script->Input(ctx, input);
+            CHECK(script->Diagnostic().empty() && log == expected);
+        };
+        compare({}, {"ToyKit.Move"});
+        compare({Button::Y}, {"ToyKit.Move"});
+        compare({Button::A, Button::R1}, {"ToyKit.Move", "ToyKit.Jump", "OniTaiji.SelectTarget"});
+        compare({Button::A, Button::L1, Button::R1}, {"ToyKit.Move", "ToyKit.Jump", "OniTaiji.SelectTarget"});
+        compare({Button::B}, {"ToyKit.Move", "OniTaiji.Release"});
+        compare({Button::L2, Button::X, Button::B, Button::Y}, {"ToyKit.Move", "OniTaiji.Heal"});
+        compare({Button::L2, Button::B, Button::Y}, {"ToyKit.Move", "OniTaiji.Slash"});
+        compare({Button::L2, Button::L2, Button::B, Button::Y}, {"ToyKit.Move", "OniTaiji.Slash"});
+        compare({Button::L2, Button::Y}, {"ToyKit.Move", "OniTaiji.Fire"});
+        compare({Button::L2, Button::Y, Button::Y}, {"ToyKit.Move"});
+        compare({Button::L1, Button::L2, Button::B}, {"ToyKit.Move", "OniTaiji.SelectTarget", "OniTaiji.Slash"});
+    }
+}
+
+void CheckPlayerDesigner(toy::Application& app, bool lua)
 {
     using namespace toy::kit::character;
     using namespace character_designer;
     auto toby = ReadCharacter("Game/OniTaiji/Studio/Characters/Toby.json");
     Project game{"Game/OniTaiji"};
-    RuntimePreview test(app, game, toby, rt::ReadDefinition(game.game / "Studio/StateGraphs/Player.json"),
-                        toby, Vector3(0,0,2));
+    auto graph = rt::ReadDefinition(game.game / "Studio/StateGraphs/Player.json");
+    // 保存済みの割り当てを変えず、両ステートを C++ と Lua でそれぞれ試す。
+    BehaviorDraft edits;
+    auto registry = rt::CharacterRegistry::ForProject(game.game, toby);
+    for (auto& row : graph.states)
+    {
+        if (row.id != "Field" && row.id != "Battle") continue;
+        row.behavior = "OniTaiji." + row.id;
+        row.implementation = lua ? "Lua" : "C++";
+        if (!lua) continue;
+        const auto id = edits.Copy(game, edits.Name(game, toby.id + "_" + row.id), registry, row.behavior);
+        CHECK(edits.scripts.at(id).requiredActions == registry.behaviors.at(row.behavior).requiredActions);
+        row.behavior = id;
+    }
+    RuntimePreview test(app, game, toby, graph, toby, Vector3(0,0,2), {}, false, &edits);
+    if (lua) CheckPlayerInputParity(test.Body(), toby);
     const auto& states = test.Machine();
     CHECK(states.Current() == "Field");
     for (int i = 0; i < 3; ++i)
@@ -206,7 +272,10 @@ void CheckPlayerDesigner(toy::Application& app)
     CHECK(app.GetCameraManager()->GetActiveCamera() == test.Body().GetFollowCamera());
     test.Update(.016f);
     CHECK(states.Current() == "Battle");
-    test.ProcessInput(toy::InputState::FromPressed({toy::Button::L2, toy::Button::Y}));
+    // A second sample keeps L2 held while Y is newly pressed.
+    const auto fire = toy::InputState::FromPressed({toy::Button::L2, toy::Button::L2, toy::Button::Y});
+    CHECK(fire.Down(toy::Button::L2) && !fire.Pressed(toy::Button::L2));
+    test.ProcessInput(fire);
     CHECK(test.Body().IsAttacking() && test.Actions().Active().size() == 1);
     auto* actors = app.GetActorManager();
     const auto count = actors->GetCount();
@@ -1261,7 +1330,9 @@ struct SmokeApp : toy::Application
         GetActorManager()->Finalize();
         CheckPlayerSkills(*this);
         GetActorManager()->Finalize();
-        CheckPlayerDesigner(*this);
+        CheckPlayerDesigner(*this, false);
+        GetActorManager()->Finalize();
+        CheckPlayerDesigner(*this, true);
         GetActorManager()->Finalize();
         CheckFighters(*this);
         GetActorManager()->Finalize();

@@ -9,6 +9,7 @@
 
 namespace onitaiji {
 
+// 固定カメラでキャラクターを映し、Story シナリオの選択肢と会話を再生する。
 class StoryScene : public toy::kit::IScene
 {
 public:

@@ -5,7 +5,8 @@
 
 namespace onitaiji {
 
-// A scenario owns the animation and movement of its cast. No gameplay state is started.
+// シナリオ専用の演者。通常の NPC と同じ配置・参照の仕組みを使い、移動と演技は台本に任せる。
+// 入力や AI で台本の指示を上書きしないよう、Behavior を生成せず更新も行わない。
 class CastActor final : public toy::kit::TypedAgent<toy::kit::Character>
 {
     toy::kit::Character body;

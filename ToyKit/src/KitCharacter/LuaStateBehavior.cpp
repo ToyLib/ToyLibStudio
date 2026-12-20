@@ -75,13 +75,17 @@ class LuaStateBehavior final : public Behavior
         lua_pushboolean(L, Get(L).context->Cancel(luaL_checkinteger(L, 2)));
         return 1;
     }
-    static int Pressed(lua_State* L)
+    template<auto query>
+    static int ButtonQuery(lua_State* L)
     {
-        static constexpr const char* buttons[]{"A","B","X","Y","L1","L2","R1","R2","Start","Select",
-            "DPadUp","DPadDown","DPadLeft","DPadRight","Up","Left","Down","Right", nullptr};
-        static_assert(std::size(buttons) == int(Button::Count) + 1);
-        auto& self = Get(L, 1, InputType);
-        lua_pushboolean(L, self.input->Pressed(Button(luaL_checkoption(L, 2, nullptr, buttons))));
+        static const auto names = [] {
+            std::array<const char*, size_t(Button::Count) + 1> result{};
+            for (size_t i = 0; i < size_t(Button::Count); ++i) result[i] = InputName(Button(i));
+            return result;
+        }();
+        const auto* input = Get(L, 1, InputType).input;
+        const auto button = Button(luaL_checkoption(L, 2, nullptr, names.data()));
+        lua_pushboolean(L, (input->*query)(button));
         return 1;
     }
     static int Param(lua_State* L)
@@ -223,7 +227,10 @@ public:
             {"describe", Describe}, {"elapsed", [](lua_State* s) {
                 lua_pushnumber(s, Get(s).context->Elapsed()); return 1;
             }}, {nullptr, nullptr}};
-        static const luaL_Reg inputs[]{{"pressed", Pressed}, {nullptr, nullptr}};
+        static const luaL_Reg inputs[]{
+            {"pressed", ButtonQuery<&InputState::Pressed>},
+            {"down", ButtonQuery<&InputState::Down>},
+            {nullptr, nullptr}};
         Register(L, ContextType, methods);
         Register(L, InputType, inputs);
         return {};

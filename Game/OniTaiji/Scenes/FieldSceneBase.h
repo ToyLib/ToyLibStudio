@@ -20,14 +20,16 @@ protected:
     void ConfigureRuntime(toy::kit::runtime::CharacterRegistry&) override;
     void ConfigureEnemySpawner(toy::kit::SpawnerDesc& desc) override;
 
-    toy::kit::Character* mPlayer = nullptr; // SetPlayer でシーンに登録した本体
+    toy::kit::Character* mPlayer = nullptr; // 本体の寿命はシーン側のランタイムが管理する。
 
     toy::TextSpriteComponent* mTextComp = nullptr;
     toy::ConfirmDialogActor* mConfirm = nullptr;
 
-    MagicObserver mMagic;
+    // 再生成で古いプレイヤーが破棄されたら HUD からも参照できなくなる。
+    std::weak_ptr<const toy::kit::runtime::AbilityResource> mMagic;
 
 private:
+    // 初めて敵を配置するときに読み込み、同じシーン内の全 Spawner に適用する。
     std::optional<Difficulty> mDifficulty;
 };
 

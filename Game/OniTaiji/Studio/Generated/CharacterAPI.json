@@ -360,8 +360,8 @@
         "ToyKit.Jump",
         "OniTaiji.SelectTarget",
         "OniTaiji.Release",
-        "OniTaiji.Slash",
         "OniTaiji.Heal",
+        "OniTaiji.Slash",
         "OniTaiji.Fire"
       ]
     },
@@ -373,8 +373,8 @@
         "ToyKit.Jump",
         "OniTaiji.SelectTarget",
         "OniTaiji.Release",
-        "OniTaiji.Slash",
         "OniTaiji.Heal",
+        "OniTaiji.Slash",
         "OniTaiji.Fire"
       ]
     },

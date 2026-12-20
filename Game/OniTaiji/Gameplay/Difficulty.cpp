@@ -14,6 +14,7 @@ Difficulty LoadDifficulty(const std::string& path)
 
     try
     {
+        // active で選んだ設定を一組として検証する。片方だけ不正でも両方を既定値に戻す。
         const auto& preset = root.at(root.at("active").get<std::string>());
         const auto& ratio = preset.at("spawnPointRatio");
         const auto& scale = preset.at("respawnTimeScale");
@@ -34,6 +35,7 @@ Difficulty LoadDifficulty(const std::string& path)
 void Difficulty::Apply(toy::kit::SpawnerDesc& spawner) const
 {
     // JSON の並び順を出現の優先順位とする。難易度を上げても既存の地点は残る。
+    // 端数は切り上げる。地点があれば正の比率で最低 1 地点、0 なら出現なし。
     const auto count = static_cast<size_t>(std::ceil(spawner.points.size() * spawnPointRatio));
     spawner.points.resize(count);
 

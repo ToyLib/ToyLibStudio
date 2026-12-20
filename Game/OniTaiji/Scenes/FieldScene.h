@@ -4,6 +4,7 @@
 
 namespace onitaiji {
 
+// 草原の会話・鏡面と水面用のキャプチャ・雪原への移動メニューを設定する。
 class FieldScene : public FieldSceneBase
 {
 public:

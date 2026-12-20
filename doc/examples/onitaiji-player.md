@@ -2,13 +2,13 @@
 
 ## Toby を生成する
 
-[FieldSceneBase](../../Game/OniTaiji/Scenes/FieldSceneBase.cpp) はレイアウトから [Toby](../../Game/OniTaiji/Studio/Characters/Toby.json) を生成する。キャラクター定義にはモーション、使用可能な Action、参照する StateGraph の ID を保存する。状態と遷移は [Player.json](../../Game/OniTaiji/Studio/StateGraphs/Player.json) で編集する。
+[FieldSceneBase](../../Game/OniTaiji/Scenes/FieldSceneBase.cpp) はレイアウトから [Toby](../../Game/OniTaiji/Studio/Characters/Toby.json) を生成する。キャラクター定義にはモーションと参照する StateGraph の ID を保存する。状態と遷移は [Player.json](../../Game/OniTaiji/Studio/StateGraphs/Player.json) で編集する。
 
-[RegisterPlayer](../../Game/OniTaiji/Actors/OnitaijiPlayer.cpp) がゲーム側の Behavior、Action、遷移条件を登録する。[ResidentActions](../../ToyKit/include/KitCharacter/ResidentActions.h) が個体ごとに PlayerState を作る。シーンは MP と共有クールダウンを読み取り専用の弱参照で取得し、HP は Character から読む。Toby は Lua 環境を生成しない。
+[RegisterPlayer](../../Game/OniTaiji/Actors/OnitaijiPlayer.cpp) がゲーム側の Behavior、Action、遷移条件を登録する。[ResidentActions](../../ToyKit/include/KitCharacter/ResidentActions.h) が個体ごとに PlayerState を作る。シーンは MP と共有クールダウンを読み取り専用の弱参照で取得し、HP は Character から読む。Lua を割り当てたステートでは個別の Lua 環境を使う。
 
 ## 入力から Action を選ぶ
 
-Field と Battle はどちらも C++ の Behavior で、[PlayerBehavior](../../Game/OniTaiji/Actors/PlayerBehavior.h) を共有する。片方の操作だけ変える場合は、RegisterPlayer で対応する ID に別の Behavior を割り当てる。
+Field と Battle の C++ 版は [PlayerBehavior.h](../../Game/OniTaiji/Actors/PlayerBehavior.h) に宣言し、[PlayerBehavior.cpp](../../Game/OniTaiji/Actors/PlayerBehavior.cpp) にそれぞれの入力処理を実装する。Behavior Designer でステートごとに Lua 版に切り替えられる。
 
 | 入力 | 要求する Action |
 | --- | --- |
@@ -34,7 +34,7 @@ Field と Battle はどちらも C++ の Behavior で、[PlayerBehavior](../../G
 2. CharacterCombat が判定期間を管理する。対応クリップの発動通知を受けた Action が次の更新で一度だけ OnActivate を実行する。発動前の被弾や会話、死亡で中断した場合は予約を破棄する。
 3. PlayerState は発射済みの弾と回復演出を状態遷移後も更新する。MP は最大 100、生存中は毎秒 4 回復する。ゲームの一時停止中は常駐処理も止まる。
 
-技を追加するときはクラスを実装し、RegisterPlayer の `skills.Add` と Behavior の必要 Action 一覧、Toby の `actions` に同じ ID を追加する。入力条件は PlayerBehavior に書く。公開する ID や説明が変わった場合はビルド済みの `build/CharacterAPI OniTaiji Game/OniTaiji/Studio/Generated --write` で一覧を更新する。
+技を追加するときはクラスを実装し、RegisterSkills の `skills.Add` と RegisterPlayer の必要 Action 一覧に同じ ID を追加する。入力条件は PlayerBehavior に書く。公開する ID や説明が変わった場合はビルド済みの `build/CharacterAPI OniTaiji Game/OniTaiji/Studio/Generated --write` で一覧を更新する。
 
 ## 動作確認
 

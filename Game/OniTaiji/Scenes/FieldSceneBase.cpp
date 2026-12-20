@@ -21,6 +21,7 @@ toy::TextSpriteComponent* FieldSceneBase::CreateClock()
 
 void FieldSceneBase::RegisterMaster(const std::string& eventID)
 {
+    // 会話相手と操作キャラの役割は草原・雪原で共通。台本だけを各シーンから受け取る。
     RegisterNPCTalk("Master", {
         .scenario = eventID,
         .playerRole = "Toby",
@@ -38,6 +39,7 @@ void FieldSceneBase::RegisterMaster(const std::string& eventID)
 //-----------------------------------------------------------------------------
 void FieldSceneBase::DefineUI()
 {
+    // HUD 更新のたびに、HP はキャラクター本体、MP と待ち時間は同じ個体の魔法から取得する。
     BindPlayerHud(Hud(), [this]() -> std::optional<PlayerHudValues> {
         const auto magic = mMagic.lock();
         auto* runtime = PlayerRuntime();
@@ -70,6 +72,7 @@ void FieldSceneBase::DefineUI()
 void FieldSceneBase::ConfigureRuntime(toy::kit::runtime::CharacterRegistry& registry)
 {
     auto assets = GetApp()->GetAssetManager()->ResolvePath(toy::Mount::Assets, {});
+    // Field と Battle の Lua 版は C++ 版の Action 一覧を引き継ぐため、先に C++ を登録する。
     RegisterPlayer(registry, &mMagic);
     registry.LoadScripts(assets);
 }
@@ -80,6 +83,7 @@ void FieldSceneBase::SpawnCharacters()
         .requiresCombat = true,
         .fallbackPlacement = {Vector3(0, 30, 0), Quaternion(Vector3::UnitY, Math::ToRadians(180.f))},
     });
+    // 操作対象が生成できない状態で進行しない。Update 側もシーン切替までの間は処理を止める。
     if (!mPlayer)
     {
         RequestChange(TitleScene::SceneID);
@@ -87,6 +91,7 @@ void FieldSceneBase::SpawnCharacters()
     }
     mPlayer->EnableSensorDebugLines();
 
+    // 死亡時の演技は PlayerState が担当する。シーン側では GameFlow に終了を伝える。
     mPlayer->OnDamaged().Connect([this](const toy::kit::DamageEvent& damage)
     {
         if (damage.remainingHp == 0) EmitSignal("Dead");
@@ -95,6 +100,7 @@ void FieldSceneBase::SpawnCharacters()
 
 void FieldSceneBase::ConfigureEnemySpawner(toy::kit::SpawnerDesc& desc)
 {
+    // 難易度の読み込みは一度だけ。各 Spawner には個別に同じ倍率を適用する。
     if (!mDifficulty)
         mDifficulty = LoadDifficulty(GetApp()->GetAssetManager()->ResolvePath(toy::Mount::Assets, "Settings/Difficulty.json").string());
     mDifficulty->Apply(desc);

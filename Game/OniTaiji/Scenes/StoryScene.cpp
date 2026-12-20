@@ -6,6 +6,7 @@ namespace onitaiji {
 
 void StoryScene::DefineWorld()
 {
+    // ここで必要なのは立ち姿のアニメーションだけなので、操作用の Player は生成しない。
     auto a = CreateActor<toy::Actor>();
     auto mesh = a->CreateComponent<toy::SkeletalMeshComponent>();
     mesh->SetMesh(GetApp()->GetAssetManager()->GetMesh(toy::Mount::ToyKit, "Models/Hero/hero_m.gltf"));
@@ -42,6 +43,7 @@ void StoryScene::DefineWorld()
         scenarios.Load(toy::kit::StudioPaths::Base(*GetApp()->GetAssetManager()));
         mScenario.Play(*mMsgActor, scenarios.Get("Story"), [this](const std::string& signal)
         {
+            // 台本の終了シグナルに遷移先がなければ、入力待ちのまま残らずタイトルに戻る。
             if (!EmitSignal(signal)) RequestChange(TitleScene::SceneID);
         }, {}, EnvironmentHandler());
     }

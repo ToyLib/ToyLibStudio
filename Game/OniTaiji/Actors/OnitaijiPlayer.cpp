@@ -9,26 +9,26 @@
 #include "Physics/ColliderComponent.h"
 
 namespace onitaiji {
-namespace rt = toy::kit::runtime;
 namespace {
-using toy::kit::Character;
-using toy::kit::PlaySE;
 
-// Individual casts end with their Action. Resources and spawned effects outlive a state.
+// PlayerState はプレイヤー 1 体につき一つ。技ごとに作り直す Action より長く生きる。
+// Field から Battle に移っても MP、魔法の待ち時間、発射済みの火球を引き継ぐ。
 struct PlayerState
 {
     toy::Application* app;
-    Character& body;
+    toy::kit::Character& body;
     toy::kit::character::PlayerMotions motions;
-    rt::AbilityResource magic{toy::kit::ResourcePool(100), {}};
+    toy::kit::runtime::AbilityResource magic{toy::kit::ResourcePool(100), {}};
     std::vector<std::unique_ptr<FireBall>> shots;
     std::unique_ptr<HealEffect> heal;
 
-    PlayerState(toy::Application* app, Character& body, const toy::kit::character::PlayerMotions& motions)
+    PlayerState(toy::Application* app, toy::kit::Character& body, const toy::kit::character::PlayerMotions& motions)
         : app(app), body(body), motions(motions)
     {
         body.SetAnimationSpeed(1.5f);
         body.OnDamaged().Connect([&body, death = motions.death](const auto& event) {
+            // 致死ダメージの瞬間に攻撃判定とロックを解除し、死亡モーションを通常速度で流す。
+            // シーンの遷移先は FieldSceneBase が送る Dead シグナルで決まる。
             if (event.remainingHp != 0) return;
             body.SetAnimationSpeed(1.f);
             body.SetAttackColliderActive(false);
@@ -45,58 +45,71 @@ struct PlayerState
             magic.pool.Restore(4.f * dt);
             if (!body.IsHitStopping()) body.SetAnimationSpeed(1.5f);
         }
+        // 発動済みの演出は、プレイヤーが倒れた後もそれぞれの寿命まで更新する。
+        UpdateEffects(dt);
+    }
+
+    void UpdateEffects(float dt)
+    {
         if (heal)
         {
             heal->Update(body.GetPosition());
             if (heal->IsFinished()) heal.reset();
         }
+
+        // FireBall::Update が true を返すのはキャラクターへの命中を検出した一度だけ。
         for (auto& shot : shots)
-            if (shot->Update(dt, body.GetLockedTarget()))
-                PlaySE(app, toy::Mount::ToyKit, "SE/Hit.wav", {.volume = 1.f});
+        {
+            if (!shot->Update(dt, body.GetLockedTarget())) continue;
+            toy::kit::PlaySE(app, toy::Mount::ToyKit, "SE/Hit.wav", {.volume = 1.f});
+        }
         std::erase_if(shots, [](const auto& shot) { return shot->IsFinished(); });
     }
 };
 
-class SlashAction final : public rt::AttackAction
+class SlashAction final : public toy::kit::runtime::AttackAction
 {
     PlayerState& player;
+    // 購読をこの一振りに限定し、次の攻撃で命中音やヒットストップが重複するのを防ぐ。
     std::shared_ptr<void> hit;
 public:
     explicit SlashAction(PlayerState& p)
         : AttackAction({p.motions.attack, p.motions.idle, {.30f, .55f, 3.f, 2.5f}, true, toy::AnimFlags::Trail}),
           player(p) {}
 
-    void OnStarted(Character& body) override
+    void OnStarted(toy::kit::Character& body) override
     {
-        PlaySE(player.app, toy::Mount::Studio, "SE/Shake.wav", {.volume = .5f});
+        toy::kit::PlaySE(player.app, toy::Mount::Studio, "SE/Shake.wav", {.volume = .5f});
         hit = body.OnAttackHit().Subscribe([&body, app = player.app](const auto&) {
             body.StartHitStop(.08f);
-            PlaySE(app, toy::Mount::Studio, "SE/Attack.wav", {.volume = 1.f});
+            toy::kit::PlaySE(app, toy::Mount::Studio, "SE/Attack.wav", {.volume = 1.f});
         });
     }
 };
 
+// 回復と火球は詠唱モーションの発動通知で効果を出す。最後の false で近接判定を無効にする。
+// MagicAction は詠唱の開始に成功したときだけ MP を消費し、共通のクールダウンを開始する。
 constexpr toy::kit::AttackTiming castTiming{.35f, .55f, 0.f, 0.f, 1.f, false};
 
-class HealAction final : public rt::MagicAction
+class HealAction final : public toy::kit::runtime::MagicAction
 {
     PlayerState& player;
 public:
     explicit HealAction(PlayerState& p)
         : MagicAction({14, p.motions.idle, castTiming}, p.magic, 25.f, 4.f), player(p) {}
 
-    void OnStarted(Character&) override
+    void OnStarted(toy::kit::Character&) override
     {
-        PlaySE(player.app, toy::Mount::ToyKit, "SE/Cast.wav", {.volume = .5f});
+        toy::kit::PlaySE(player.app, toy::Mount::ToyKit, "SE/Cast.wav", {.volume = .5f});
     }
-    void OnActivate(Character& body) override
+    void OnActivate(toy::kit::Character& body) override
     {
         body.Heal(30);
         player.heal = std::make_unique<HealEffect>(player.app, body.GetPosition());
     }
 };
 
-class FireAction final : public rt::MagicAction
+class FireAction final : public toy::kit::runtime::MagicAction
 {
     PlayerState& player;
     uint64_t targetId = 0;
@@ -105,19 +118,22 @@ public:
         : MagicAction({15, p.motions.idle, castTiming, true, toy::AnimFlags::Trail}, p.magic, 10.f, 2.f),
           player(p) {}
 
-    void OnStarted(Character& body) override
+    void OnStarted(toy::kit::Character& body) override
     {
         const auto* target = body.GetLockedTarget();
         targetId = toy::kit::Prefab::TargetId(target);
         toy::kit::FaceTowardPointXZ(body, target->GetCenterPosition());
-        PlaySE(player.app, toy::Mount::ToyKit, "SE/FireCast.wav", {.volume = .5f});
+        toy::kit::PlaySE(player.app, toy::Mount::ToyKit, "SE/FireCast.wav", {.volume = .5f});
     }
-    void OnActivate(Character& body) override
+    void OnActivate(toy::kit::Character& body) override
     {
         const Vector3 origin = body.GetPosition() + body.GetForward() * .4f + Vector3(0, 1.6f, 0);
-        // A lost or changed target means a straight shot, never a retargeted cast.
+        // 詠唱中にロックが外れたり別の敵に変わったりした場合は、正面へ直進させる。
+        // 詠唱開始時のポインタを保持せず、発動時の対象と個体 ID で照合する。
         const auto* target = body.GetLockedTarget();
-        if (!targetId || toy::kit::Prefab::TargetId(target) != targetId) target = nullptr;
+        const bool sameTarget = targetId != 0 && toy::kit::Prefab::TargetId(target) == targetId;
+        if (!sameTarget) target = nullptr;
+
         Vector3 direction = target ? target->GetCenterPosition() - origin : body.GetForward();
         if (direction.LengthSq() < Math::NearZeroEpsilon) direction = body.GetForward();
         direction.Normalize();
@@ -125,49 +141,69 @@ public:
     }
 };
 
+// ゲームをリンクした Designer と API 一覧の生成処理にも、本編と同じ登録処理を提供する。
 const bool published = [] {
-    rt::CharacterRegistry::Publish("OniTaiji", [](auto& registry, const auto&) { RegisterPlayer(registry); });
+    toy::kit::runtime::CharacterRegistry::Publish("OniTaiji", [](auto& registry, const auto&) { RegisterPlayer(registry); });
     return true;
 }();
-} // namespace
 
-void RegisterPlayer(rt::CharacterRegistry& registry, MagicObserver* hud)
+void RegisterTargetActions(toy::kit::runtime::CharacterRegistry& registry)
 {
-    rt::ActionSpec select{"OniTaiji.SelectTarget", "L1 / R1 で対象切替",
-        [](Character& body, const rt::ActionRequest& r) {
+    // 切替は左右の入力を参照する。解除は入力データを必要とせず、ヒットストップ中も受け付ける。
+    toy::kit::runtime::ActionSpec select{"OniTaiji.SelectTarget", "L1 / R1 で対象切替",
+        [](toy::kit::Character& body, const toy::kit::runtime::ActionRequest& r) {
             toy::kit::character::SelectPlayerTarget(body, *r.input);
             return true;
         }, true, true};
     select.allowWhileBusy = true;
     registry.RegisterAction(std::move(select));
-    rt::ActionSpec release{"OniTaiji.Release", "ロック解除", [](Character& body, const auto&) {
+    toy::kit::runtime::ActionSpec release{"OniTaiji.Release", "ロック解除", [](toy::kit::Character& body, const auto&) {
         body.ReleaseTarget();
         return true;
     }, true};
     release.allowWhileBusy = release.allowDuringHitStop = true;
     registry.RegisterAction(std::move(release));
+}
 
-    rt::ResidentActions<PlayerState> skills(registry);
-    const rt::ActionPolicy policy{{"Movement", "UpperBody"}, 1, false, false, true};
+void RegisterSkills(toy::kit::runtime::CharacterRegistry& registry,
+                    std::weak_ptr<const toy::kit::runtime::AbilityResource>* hud)
+{
+    // 三つの技は移動と上半身を占有する。同時に実行せず、被弾したら中断する。
+    toy::kit::runtime::ResidentActions<PlayerState> skills(registry);
+    const toy::kit::runtime::ActionPolicy policy{{"Movement", "UpperBody"}, 1, false, false, true};
     skills.Add<SlashAction>({.id = "OniTaiji.Slash", .description = "剣攻撃", .playerOnly = true, .policy = policy});
     skills.Add<FireAction>({.id = "OniTaiji.Fire", .description = "火球", .playerOnly = true, .policy = policy});
     skills.Add<HealAction>({.id = "OniTaiji.Heal", .description = "回復", .playerOnly = true, .policy = policy});
-    skills.Install([hud](auto* app, Character& body, const auto& data) -> std::shared_ptr<PlayerState> {
+    skills.Install([hud](auto* app, toy::kit::Character& body, const auto& data) -> std::shared_ptr<PlayerState> {
         if (data.role != toy::kit::character::CharacterRole::Player) return {};
         auto player = std::make_shared<PlayerState>(app, body, data.player.motions);
-        if (hud) *hud = std::shared_ptr<const rt::AbilityResource>(player, &player->magic);
+        // 所有権は PlayerState と共有し、HUD に公開するのは読み取り専用の magic だけ。
+        if (hud)
+            *hud = std::shared_ptr<const toy::kit::runtime::AbilityResource>(player, &player->magic);
         return player;
     });
+}
 
+} // namespace
+
+void RegisterPlayer(toy::kit::runtime::CharacterRegistry& registry,
+                    std::weak_ptr<const toy::kit::runtime::AbilityResource>* hud)
+{
+    RegisterTargetActions(registry);
+    RegisterSkills(registry, hud);
+
+    // Lua 版も同じ ID でこの Action 一覧を使う。どちらを実行するかは Player.json の各ステートで選ぶ。
     const std::vector<std::string> required{"ToyKit.Move", "ToyKit.Jump", "OniTaiji.SelectTarget",
-        "OniTaiji.Release", "OniTaiji.Slash", "OniTaiji.Heal", "OniTaiji.Fire"};
-    registry.RegisterBehavior<PlayerBehavior>("OniTaiji.Field", required);
-    registry.RegisterBehavior<PlayerBehavior>("OniTaiji.Battle", required);
-    // Keep the first attack owned by Field until its animation finishes.
-    registry.conditions.emplace("OniTaiji.TargetLocked", [](const rt::Observation& o) {
+        "OniTaiji.Release", "OniTaiji.Heal", "OniTaiji.Slash", "OniTaiji.Fire"};
+    registry.RegisterBehavior<PlayerField>("OniTaiji.Field", required);
+    registry.RegisterBehavior<PlayerBattle>("OniTaiji.Battle", required);
+
+    // ロックの変化だけでステートを抜けると、開始した技が途中で終了する。
+    // Action と攻撃モーションが両方終わってから、Agent が Field と Battle を切り替える。
+    registry.conditions.emplace("OniTaiji.TargetLocked", [](const toy::kit::runtime::Observation& o) {
         return o.body.IsTargetLocked() && !o.actionRunning && !o.body.IsAttacking();
     });
-    registry.conditions.emplace("OniTaiji.TargetReleased", [](const rt::Observation& o) {
+    registry.conditions.emplace("OniTaiji.TargetReleased", [](const toy::kit::runtime::Observation& o) {
         return !o.body.IsTargetLocked() && !o.actionRunning && !o.body.IsAttacking();
     });
 }

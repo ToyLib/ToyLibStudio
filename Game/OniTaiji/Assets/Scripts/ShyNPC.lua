@@ -1,4 +1,5 @@
 -- 近づきすぎると後ずさりし、離れるとついてくる。
+-- この例は onUpdate と self の操作 API を使う。現在の Roam 用スクリプトは onTick と ctx を使う。
 parameters = {
     escapeDistance = 3,
     followDistance = 7,
@@ -22,6 +23,7 @@ function onUpdate(self, dt)
     end
 
     self:lookAtTarget()
+    -- 移動量が境界までの距離を超えないよう、残り距離を dt で割って速度の上限にする。
     if distance < parameters.escapeDistance then
         changeState(self, "Backing away")
         self:moveForward(-math.min(parameters.escapeSpeed, (parameters.escapeDistance - distance) / dt))

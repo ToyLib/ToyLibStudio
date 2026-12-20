@@ -522,7 +522,8 @@ class BehaviorDesigner
     {
         ImGui::PushTextWrapPos(0.f);
         ImGui::TextUnformatted("onEnter / onSuspend / onResume / onExit (ctx)");
-        ImGui::TextUnformatted("onInput(ctx, input)   onTick(ctx, dt)   input:pressed(button)");
+        ImGui::TextUnformatted("onInput(ctx, input)   onTick(ctx, dt)");
+        ImGui::TextWrapped("input:pressed(button)  押した瞬間 / input:down(button)  押している間");
         ImGui::TextUnformatted("ctx:elapsed()   ctx:param(key)   ctx:actions()   ctx:describe(id)");
         ImGui::TextUnformatted("ctx:distance()   ctx:canSee()   ctx:offsetDistance([x, z])   ctx:trait(key)");
         if (ImGui::TreeNode("State parameters"))

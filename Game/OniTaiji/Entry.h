@@ -4,7 +4,7 @@
 
 namespace game_entry::OniTaiji
 {
-using Application = onitaiji::GameApp;
+// Studio の一覧表示と仮想画面の設定。起動する Application は GameApp.h で定義する。
 inline constexpr char DisplayName[] = "Oni Taiji";
 inline constexpr int VirtualWidth = 1280;
 inline constexpr int VirtualHeight = 720;

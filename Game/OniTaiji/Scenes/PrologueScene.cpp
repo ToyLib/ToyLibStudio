@@ -18,6 +18,7 @@ void PrologueScene::RegisterCast(const std::string& id, toy::kit::TargetHandle& 
         auto desc = toy::kit::character::MakeNPCDesc(*data);
         desc.displayName.clear();
         auto actor = std::make_unique<CastActor>(app, desc, pos);
+        // レイアウトから実際に生成された個体を、後続の DefineUI で引けるようにする。
         handle = actor->GetBody().GetTargetHandle();
         return actor;
     });
@@ -49,6 +50,7 @@ void PrologueScene::DefineUI()
         RequestChange(TitleScene::SceneID);
         return;
     }
+    // レイアウトのカメラマーカーを優先し、使えない場合は二人の中点を基準に撮る。
     const auto center = (hero->GetPosition() + master->GetPosition()) * .5f;
     if (!UseFixedCamera("OpeningEye", "OpeningTarget"))
         UseFixedCamera(center + Vector3(7.f, 3.f, 1.f), center + Vector3(0, 1.f, 0));
@@ -61,17 +63,16 @@ void PrologueScene::DefineUI()
 
 void PrologueScene::Update(float dt)
 {
+    // 冒頭の静止時間が 0 をまたいだフレームで一度だけ再生する。以後は会話側が進行を管理する。
     if (!mDialogue || mIntroSeconds <= 0.f) return;
     mIntroSeconds -= dt;
     if (mIntroSeconds > 0.f) return;
 
-    if (!mDialogue->Play("Prologue", {"Toby", mHero}, {"Master", mMaster},
+    const bool started = mDialogue->Play("Prologue", {"Toby", mHero}, {"Master", mMaster},
         [this](const std::string& signal) {
             if (!EmitSignal(signal)) RequestChange(TitleScene::SceneID);
-        }, {.duration = 1.f}))
-    {
-        RequestChange(TitleScene::SceneID);
-    }
+        }, {.duration = 1.f});
+    if (!started) RequestChange(TitleScene::SceneID);
 }
 
 } // namespace onitaiji

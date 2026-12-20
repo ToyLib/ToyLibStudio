@@ -3,29 +3,20 @@
 
 namespace onitaiji {
 
-// Field と Battle で共通のボタン割り当て。技は同時押しでも一つだけ選ぶ。
-inline void RequestPlayerActions(auto& ctx, const toy::InputState& input)
+// Field と Battle は別々に差し替えられる。各 Input は対応する Lua の onInput と同じ順で判断する。
+// ここでは要求する技を選び、MP やクールダウンによる実行可否は Action 側で判定する。
+// Assets/Scripts/PlayerField.lua
+class PlayerField final : public toy::kit::runtime::Behavior
 {
-    using toy::Button;
-    ctx.Request("ToyKit.Move", &input);
-    if (input.Pressed(Button::A)) ctx.Request("ToyKit.Jump");
-    if (input.Pressed(Button::L1) || input.Pressed(Button::R1)) ctx.Request("OniTaiji.SelectTarget", &input);
-    if (!input.Down(Button::L2))
-    {
-        if (input.Pressed(Button::B)) ctx.Request("OniTaiji.Release");
-        return;
-    }
-    if (input.Pressed(Button::X)) ctx.Request("OniTaiji.Heal");
-    else if (input.Pressed(Button::B)) ctx.Request("OniTaiji.Slash");
-    else if (input.Pressed(Button::Y)) ctx.Request("OniTaiji.Fire");
-}
+public:
+    void Input(toy::kit::runtime::BehaviorContext& ctx, const toy::InputState& input) override;
+};
 
-class PlayerBehavior final : public toy::kit::runtime::Behavior
+// Assets/Scripts/PlayerBattle.lua
+class PlayerBattle final : public toy::kit::runtime::Behavior
 {
-    void Input(toy::kit::runtime::BehaviorContext& ctx, const toy::InputState& input) override
-    {
-        RequestPlayerActions(ctx, input);
-    }
+public:
+    void Input(toy::kit::runtime::BehaviorContext& ctx, const toy::InputState& input) override;
 };
 
 } // namespace onitaiji

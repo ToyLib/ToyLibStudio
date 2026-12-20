@@ -589,6 +589,10 @@ local Input = {}
 ---@param button string
 ---@return boolean
 function Input:pressed(button) end
+---True on the initial press and while held.
+---@param button string
+---@return boolean
+function Input:down(button) end
 
 ---@class BehaviorContext
 local Context = {}

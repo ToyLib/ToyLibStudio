@@ -4,6 +4,7 @@
 
 namespace onitaiji {
 
+// 雪原専用の会話とカメラを登録する。プレイヤー生成と HUD は草原と共通。
 class SnowScene : public FieldSceneBase
 {
 public:

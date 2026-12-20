@@ -1,0 +1,5 @@
+{
+  "version": 1,
+  "id": "OniTaiji.Field",
+  "script": "Scripts/PlayerField.lua"
+}

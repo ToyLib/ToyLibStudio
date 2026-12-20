@@ -10,6 +10,7 @@ struct Difficulty
     double spawnPointRatio = 1.0;
     float respawnTimeScale = 1.0f;
 
+    // 配置数と待ち時間を直接変更する。元のステージ設定から作った記述子ごとに一度だけ呼ぶ。
     void Apply(toy::kit::SpawnerDesc& spawner) const;
 };
 

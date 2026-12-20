@@ -1,0 +1,37 @@
+-- C++ 版は Actors/PlayerBehavior.cpp の PlayerBattle。
+---@type StateBehavior
+local PlayerBattle = {}
+
+---@param ctx BehaviorContext
+---@param input InputState
+function PlayerBattle:onInput(ctx, input)
+    -- 入力はこのコールバックの間だけ有効。移動と対象切替には入力そのものを渡す。
+    -- 移動・ジャンプ・対象切替は技と同じフレームでも受け付ける。
+    ctx:request("ToyKit.Move", input)
+    if input:pressed("A") then
+        ctx:request("ToyKit.Jump")
+    end
+    if input:pressed("L1") or input:pressed("R1") then
+        ctx:request("OniTaiji.SelectTarget", input)
+    end
+
+    -- L2 を押していないときの B はロック解除。
+    if not input:down("L2") then
+        if input:pressed("B") then
+            ctx:request("OniTaiji.Release")
+        end
+        return
+    end
+
+    -- MP 不足などで要求が拒否されても、同じ入力で次の技に切り替えない。
+    -- 同時押しでは回復、剣攻撃、火球の順に一つだけ選ぶ。
+    if input:pressed("X") then
+        ctx:request("OniTaiji.Heal")
+    elseif input:pressed("B") then
+        ctx:request("OniTaiji.Slash")
+    elseif input:pressed("Y") then
+        ctx:request("OniTaiji.Fire")
+    end
+end
+
+return PlayerBattle

@@ -8,13 +8,6 @@ void TitleScene::DefineWorld()
     // 定点カメラ（Renderer のデフォルトビューと同じアングル）
     UseFixedCamera(Vector3(0.0f, 0.5f, -3.0f), Vector3(0.0f, 0.0f, 10.0f));
 
-/*
-    // テスト用スプライト
-    auto a = CreateActor<toy::Actor>();
-    auto sp = a->CreateComponent<toy::SpriteComponent>(1000);
-    sp->SetTexture(GetApp()->GetAssetManager()->GetTexture(toy::Mount::Assets, "UI/target3.png"));
-    a->SetPosition(Vector3(100.0f, 100.0f,0));
-*/
     // 開始確認メニュー（A / Start で開く）
     auto menuDesc = toy::kit::StandardUI::Menu();
     menuDesc.layout.anchor = toy::UIAnchor::Bottom;
@@ -25,21 +18,14 @@ void TitleScene::DefineWorld()
 
 void TitleScene::ProcessInput(const toy::InputState& input)
 {
-    // メニュー表示中は UIStack が入力を占有するので、ここには来ない
-    if (input.Pressed(toy::Button::A)
-        || input.Pressed(toy::Button::Start))
-    {
-        mMenu->Show({ "次へ進む", "やめる" },
-                    [this](int index)
-                    {
-                        if (index == 0)
-                        {
-                            // 直接シーンを指定する場合は、下の EmitSignal を次の行に置き換える。
-                            // RequestChange("Field");
-                            EmitSignal("Start");
-                        }
-                    });
-    }
+    // メニューを開いた後は UIStack が入力を受け取る。ここでは最初の決定だけを見る。
+    const bool openMenu = input.Pressed(toy::Button::A) || input.Pressed(toy::Button::Start);
+    if (!openMenu) return;
+
+    mMenu->Show({ "次へ進む", "やめる" }, [this](int index) {
+        // 「やめる」はタイトルに留まり、次のシーンへの遷移を要求しない。
+        if (index == 0) EmitSignal("Start");
+    });
 }
 
 } // namespace onitaiji

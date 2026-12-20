@@ -4,24 +4,26 @@
 namespace tests {
 void RunOniTaijiTests()
 {
-    using toy::Button;
-    auto requests = [](std::initializer_list<Button> keys) {
-        struct Recorder {
-            std::vector<std::string> ids;
-            void Request(std::string id, const toy::InputState* = nullptr) { ids.push_back(id); }
-        } recorder;
-        onitaiji::RequestPlayerActions(recorder, toy::InputState::FromPressed(keys));
-        return recorder.ids;
-    };
-    using List = std::vector<std::string>;
-    CHECK((requests({Button::L2, Button::B, Button::X, Button::Y}) == List{"ToyKit.Move", "OniTaiji.Heal"}));
-    CHECK((requests({Button::L2, Button::B, Button::Y}) == List{"ToyKit.Move", "OniTaiji.Slash"}));
-    CHECK((requests({Button::L2, Button::Y}) == List{"ToyKit.Move", "OniTaiji.Fire"}));
-    CHECK((requests({Button::B}) == List{"ToyKit.Move", "OniTaiji.Release"}));
-    CHECK((requests({Button::R1, Button::A}) == List{"ToyKit.Move", "ToyKit.Jump", "OniTaiji.SelectTarget"}));
-    CHECK(requests({Button::Y}) == List{"ToyKit.Move"});
-    CHECK(requests({}) == List{"ToyKit.Move"});
-    CHECK((requests({Button::L1, Button::L2, Button::B}) ==
-           List{"ToyKit.Move", "OniTaiji.SelectTarget", "OniTaiji.Slash"}));
+    const auto game = std::filesystem::path(__FILE__).parent_path().parent_path().parent_path() / "Game/OniTaiji";
+    const auto player = toy::kit::character::ReadCharacter(game / "Studio/Characters/Toby.json");
+    const auto registry = toy::kit::runtime::CharacterRegistry::ForProject(game, player);
+    const auto graph = toy::kit::runtime::ReadDefinition(game / "Studio/StateGraphs/Player.json");
+    registry.Validate(player, graph);
+
+    // Designer で保存した割り当てにかかわらず、各 ID から C++ 版と Lua 版を生成できる。
+    for (const std::string state : {"Field", "Battle"})
+    {
+        toy::kit::character::StateDefinition row{state, "OniTaiji." + state, {}, {}};
+        const auto native = registry.Create(row, player.id);
+        if (state == "Field")
+            CHECK(dynamic_cast<onitaiji::PlayerField*>(native.get()));
+        else
+            CHECK(dynamic_cast<onitaiji::PlayerBattle*>(native.get()));
+
+        CHECK(registry.behaviors.at(row.behavior).script == "Scripts/Player" + state + ".lua");
+        row.implementation = "Lua";
+        const auto script = registry.Create(row, player.id);
+        CHECK(script->PrepareEnter().empty());
+    }
 }
 } // namespace tests

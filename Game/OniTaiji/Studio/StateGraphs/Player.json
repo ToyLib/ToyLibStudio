@@ -1,18 +1,61 @@
 {
-  "version": 1,
+  "agent": {
+    "detectionDistance": 37.5,
+    "policy": "Nearest",
+    "switchCooldownSec": 1.5
+  },
   "id": "Player",
   "initial": "Field",
   "states": [
-    { "id": "Field", "behavior": "OniTaiji.Field", "implementation": "C++" },
-    { "id": "Battle", "behavior": "OniTaiji.Battle", "implementation": "C++" },
-    { "id": "Dialogue", "behavior": "ToyKit.Inactive", "implementation": "C++" },
-    { "id": "Dead", "behavior": "ToyKit.Inactive", "implementation": "C++" }
+    {
+      "behavior": "OniTaiji.Field",
+      "id": "Field",
+      "implementation": "C++"
+    },
+    {
+      "behavior": "OniTaiji.Toby_Battle",
+      "id": "Battle",
+      "implementation": "Lua"
+    },
+    {
+      "behavior": "ToyKit.Inactive",
+      "id": "Dialogue",
+      "implementation": "C++"
+    },
+    {
+      "behavior": "ToyKit.Inactive",
+      "id": "Dead",
+      "implementation": "C++"
+    }
   ],
   "transitions": [
-    { "from": "*", "to": "Dead", "condition": "ToyKit.Defeated", "operation": "Reset" },
-    { "from": "*", "to": "Dialogue", "condition": "ToyKit.Dialogue", "operation": "Push" },
-    { "from": "Dialogue", "condition": "ToyKit.DialogueEnded", "operation": "Pop" },
-    { "from": "Field", "to": "Battle", "condition": "OniTaiji.TargetLocked" },
-    { "from": "Battle", "to": "Field", "condition": "OniTaiji.TargetReleased" }
-  ]
+    {
+      "condition": "ToyKit.Defeated",
+      "from": "*",
+      "operation": "Reset",
+      "to": "Dead"
+    },
+    {
+      "condition": "ToyKit.Dialogue",
+      "from": "*",
+      "operation": "Push",
+      "to": "Dialogue"
+    },
+    {
+      "condition": "ToyKit.DialogueEnded",
+      "from": "Dialogue",
+      "operation": "Pop"
+    },
+    {
+      "condition": "OniTaiji.TargetLocked",
+      "from": "Field",
+      "to": "Battle"
+    },
+    {
+      "condition": "OniTaiji.TargetReleased",
+      "from": "Battle",
+      "to": "Field"
+    }
+  ],
+  "version": 1
 }

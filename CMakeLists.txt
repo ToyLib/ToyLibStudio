@@ -763,6 +763,14 @@ if(Python3_Interpreter_FOUND)
     target_link_libraries(LuaActionScan PRIVATE ToyKit)
 endif()
 
+# ゲーム全体をリンクしないツールとテストでも、Player と各 Action を一緒に組み込む。
+set(ONITAIJI_PLAYER_SOURCES
+    "${CMAKE_CURRENT_SOURCE_DIR}/Game/OniTaiji/Actors/OnitaijiPlayer.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/Game/OniTaiji/Actors/PlayerBehavior.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/Game/OniTaiji/Actors/FireBall.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/Game/OniTaiji/Actors/HealEffect.cpp"
+)
+
 if(BUILD_TESTING)
     enable_testing()
     if(NOT TOY_STAR_RELAY_ONLY)
@@ -984,8 +992,7 @@ if(NOT CMAKE_CROSSCOMPILING AND TARGET StudioDocuments)
     add_executable(CharacterAPI tools/Scripts/CharacterAPI.cpp Game/StarRelay/Scenes/Delivery.cpp)
     target_link_libraries(CharacterAPI PRIVATE ToyKit)
     if(NOT TOY_STAR_RELAY_ONLY)
-        target_sources(CharacterAPI PRIVATE Game/OniTaiji/Actors/OnitaijiPlayer.cpp
-            Game/OniTaiji/Actors/FireBall.cpp Game/OniTaiji/Actors/HealEffect.cpp)
+        target_sources(CharacterAPI PRIVATE ${ONITAIJI_PLAYER_SOURCES})
         set(oni_api "Game/OniTaiji/Studio/Generated")
         add_custom_target(GenerateOniTaijiAPI ALL
             COMMAND CharacterAPI OniTaiji "$<TARGET_FILE_DIR:${GAME_TARGET}>/${oni_api}" --write
@@ -1068,9 +1075,7 @@ if(BUILD_TESTING)
         Game/StarRelay/Scenes/RunScene.cpp
         tools/Studio/CharacterDesigner/Project.cpp
         Game/OniTaiji/Scenes/FieldScene.cpp
-        Game/OniTaiji/Actors/OnitaijiPlayer.cpp
-        Game/OniTaiji/Actors/FireBall.cpp
-        Game/OniTaiji/Actors/HealEffect.cpp
+        ${ONITAIJI_PLAYER_SOURCES}
         Game/OniTaiji/Scenes/FieldSceneBase.cpp
         Game/OniTaiji/Gameplay/Difficulty.cpp
         Game/OniTaiji/UI/PlayerHud.cpp)
@@ -1175,8 +1180,7 @@ endif()
 
 if(BUILD_TESTING AND TOY_CHARACTER_PROFILE AND NOT TOY_STAR_RELAY_ONLY)
     add_executable(CharacterBench EXCLUDE_FROM_ALL tests/Smoke/CharacterBench.cpp
-        Game/OniTaiji/Actors/OnitaijiPlayer.cpp
-        Game/OniTaiji/Actors/FireBall.cpp Game/OniTaiji/Actors/HealEffect.cpp)
+        ${ONITAIJI_PLAYER_SOURCES})
     target_compile_definitions(CharacterBench PRIVATE TOY_CHARACTER_PROFILE)
     target_include_directories(CharacterBench PRIVATE tests/Common)
     target_link_libraries(CharacterBench PRIVATE ToyKit)

@@ -1,4 +1,5 @@
--- Roaming is interrupted by the alert, flight and observation modes below.
+-- Bunny は相手を見つけてもすぐには戦わない。Roam 内で徘徊・警戒・逃走を切り替える。
+-- 被弾して Battle に入る処理は Studio/StateGraphs/Bunny.json の Attacked 遷移に任せる。
 local function rest(self, ctx)
     self.goal = nil
     self.left = 1 + math.random()
@@ -6,6 +7,7 @@ local function rest(self, ctx)
 end
 
 local function roam(self, ctx, dt)
+    -- self.left は休憩または歩行の残り時間。目標点の有無で次の区間を決める。
     if self.left <= 0 then
         if self.goal then
             rest(self, ctx)
@@ -17,6 +19,7 @@ local function roam(self, ctx, dt)
         end
     end
     if self.goal then
+        -- 目標は出現地点からの相対座標。残り時間に合わせて毎フレーム速度を補正する。
         local distance = ctx:offsetDistance(self.goal.x, self.goal.z)
         self.goal.speed = math.max(0.01, distance / math.max(dt, self.left))
         ctx:request("ToyKit.WalkToOffset", self.goal)
@@ -27,6 +30,7 @@ end
 ---@type StateBehavior
 local Skittish = {}
 
+-- 警戒・逃走・観察の時間は徘徊用の self.left と分けて管理する。
 local function start(self, mode, duration)
     self.mode, self.timer = mode, duration
 end
@@ -42,51 +46,83 @@ function Skittish:onEnter(ctx)
     rest(self, ctx)
 end
 
-function Skittish:onTick(ctx, dt)
-    local d = ctx:distance()
-    local close = d and d <= ctx:param("stopRange")
-    local near = d and d <= ctx:param("resumeFleeDistance")
+local function reactToTarget(self, ctx, near)
+    -- 近距離では必ず逃げる。遠くても負傷中は警戒より逃走を選びやすい。
+    local chance = ctx:trait("healthRatio") < 1 and 0.95 or 0.70
+    if near or math.random() < chance then
+        start(self, "run", duration(ctx, "flee"))
+    else
+        start(self, "alert", 0.5 + math.random() * 0.5)
+    end
+end
+
+local function updateMode(self, ctx, distance, close)
+    local near = distance and distance <= ctx:param("resumeFleeDistance")
     local safe = ctx:param("safeDistance")
+
     if self.mode == "roam" then
-        if not close and ctx:canSee() then
-            local chance = ctx:trait("healthRatio") < 1 and 0.95 or 0.70
-            if near or math.random() < chance then
-                start(self, "run", duration(ctx, "flee"))
-            else
-                start(self, "alert", 0.5 + math.random() * 0.5)
-            end
-        end
-    elseif self.mode == "return" then
-        if d and d <= safe then
+        if not close and ctx:canSee() then reactToTarget(self, ctx, near) end
+        return
+    end
+
+    -- 帰還中は相手の再接近を優先する。出現地点まで戻れたら休憩からやり直す。
+    if self.mode == "return" then
+        if distance and distance <= safe then
             start(self, "watch", duration(ctx, "observe"))
         elseif ctx:offsetDistance() <= 0.1 then
             self:onEnter(ctx)
         end
-    elseif not d or d > ctx:param("loseDistance") then
-        start(self, "return", 0)
-    elseif close then
-        self:onEnter(ctx)
-    elseif self.timer <= 0 then
-        if self.mode == "run" then
-            start(self, "watch", duration(ctx, "observe"))
-        elseif near then
-            start(self, "run", duration(ctx, "flee"))
-        elseif self.mode == "alert" then
-            start(self, "watch", duration(ctx, "observe"))
-        elseif d > safe then
-            start(self, "return", 0)
-        end
-    end
-
-    if self.mode == "roam" then
-        if close then ctx:request("ToyKit.Idle") else roam(self, ctx, dt) end
         return
     end
+
+    -- 見失ったときと至近距離に入ったときは、現在の動作の終了を待たずに切り替える。
+    if not distance or distance > ctx:param("loseDistance") then
+        start(self, "return", 0)
+        return
+    end
+    if close then
+        self:onEnter(ctx)
+        return
+    end
+    if self.timer > 0 then return end
+
+    -- 逃走直後は一度観察する。観察後、近ければ再び逃げ、安全圏を越えたら帰る。
+    if self.mode == "run" then
+        start(self, "watch", duration(ctx, "observe"))
+    elseif near then
+        start(self, "run", duration(ctx, "flee"))
+    elseif self.mode == "alert" then
+        start(self, "watch", duration(ctx, "observe"))
+    elseif distance > safe then
+        start(self, "return", 0)
+    end
+end
+
+function Skittish:onTick(ctx, dt)
+    local distance = ctx:distance()
+    local close = distance and distance <= ctx:param("stopRange")
+    updateMode(self, ctx, distance, close)
+
+    if self.mode == "roam" then
+        -- 至近距離では立ち止まり、徘徊の残り時間も進めない。
+        if close then
+            ctx:request("ToyKit.Idle")
+        else
+            roam(self, ctx, dt)
+        end
+        return
+    end
+
     self.timer = self.timer - dt
-    if self.mode == "return" then ctx:request("ToyKit.ReturnHome")
-    elseif self.mode == "run" then ctx:request("ToyKit.Flee")
-    elseif self.mode == "alert" then ctx:request("ToyKit.Alert")
-    else ctx:request("ToyKit.Observe") end
+    if self.mode == "return" then
+        ctx:request("ToyKit.ReturnHome")
+    elseif self.mode == "run" then
+        ctx:request("ToyKit.Flee")
+    elseif self.mode == "alert" then
+        ctx:request("ToyKit.Alert")
+    else
+        ctx:request("ToyKit.Observe")
+    end
 end
 
 return Skittish
