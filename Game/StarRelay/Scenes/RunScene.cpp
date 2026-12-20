@@ -234,21 +234,20 @@ HudLayoutDesc MakeRunHud()
     auto rect = [](float x, float y, float width, float height) {
         return toy::UILayout{.offset = Vector2(x, y), .size = Vector2(width, height)};
     };
-    HudSlotDesc header{.id = "Header", .layout = rect(0, 0, 1280, 68), .widget = panel};
-    header.children = {
-        {.id = "Score", .type = HudSlotType::Text, .layout = rect(28, 18, 470, 34),
-         .widget = HudWidgetStyle{.color = Gold}},
-        {.id = "Goal", .type = HudSlotType::Text, .layout = rect(500, 18, 455, 34),
-         .widget = HudWidgetStyle{.color = Mint}},
-        {.id = "Pulse", .type = HudSlotType::Gauge, .layout = rect(968, 18, 285, 32),
-         .label = "磁石", .widget = HudWidgetStyle{.color = Mint}}
+    auto text = [](const char* id, toy::UILayout layout, HudWidgetStyle style = {}) {
+        return HudSlotDesc{.id = id, .type = HudSlotType::Text, .layout = layout, .widget = style};
     };
-    HudSlotDesc footer{.id = "Footer", .layout = rect(0, 650, 1280, 70), .widget = panel};
-    footer.children.push_back({.id = "Controls", .type = HudSlotType::Text,
-                               .layout = rect(28, 19, 1220, 34), .widget = HudWidgetStyle{}});
-    HudSlotDesc deliver{.id = "Deliver", .type = HudSlotType::Text,
-                    .layout = rect(515, 570, 360, 40), .widget = HudWidgetStyle{}};
-    return {RunScene::SceneID, {header, footer, deliver}};
+    return {RunScene::SceneID, {
+        {.id = "Header", .layout = rect(0, 0, 1280, 68), .children = {
+            text("Score", rect(28, 18, 470, 34), {.color = Gold}),
+            text("Goal", rect(500, 18, 455, 34), {.color = Mint}),
+            {.id = "Pulse", .type = HudSlotType::Gauge, .layout = rect(968, 18, 285, 32),
+             .label = "磁石", .widget = HudWidgetStyle{.color = Mint}}
+        }, .widget = panel},
+        {.id = "Footer", .layout = rect(0, 650, 1280, 70),
+         .children = {text("Controls", rect(28, 19, 1220, 34))}, .widget = panel},
+        text("Deliver", rect(515, 570, 360, 40))
+    }};
 }
 
 void RunScene::DefineUI()
