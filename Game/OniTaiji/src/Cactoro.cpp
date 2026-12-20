@@ -176,13 +176,13 @@ void CactoroStateMachine::Define()
 {
     InitialState("Patrol");
     Agent().detectionDistance = 37.5f;
-    State("Patrol").Behavior<Patrol>().Parameters({{"radius", 4}}, "ToyKit.Preset.Wander");
+    State("Patrol").Behavior<Patrol>().Parameters({{"radius", 4.0f}}, "ToyKit.Preset.Wander");
     State("Battle").Behavior<Battle>().Parameters({
-        {"attackCooldownSec", 1}, {"attackRange", 4}, {"moveSpeed", 8},
+        {"attackCooldownSec", 1.0f}, {"attackRange", 4.0f}, {"moveSpeed", 8.0f},
         {"lowHpRatio", .4f}, {"lowHpRetreatChance", .9f}, {"retreatChance", .55f},
-        {"retreatSec", 1.5f}, {"retreatSpeed", 6}, {"observeSec", 1},
-        {"strafeAfterObserveChance", .6f}, {"strafeSec", .8f}, {"strafeSpeed", 3},
-        {"approachOnAttack", 0}, {"maxApproach", 2.5f}, {"disengageDistance", 37.5f}
+        {"retreatSec", 1.5f}, {"retreatSpeed", 6.0f}, {"observeSec", 1.0f},
+        {"strafeAfterObserveChance", .6f}, {"strafeSec", .8f}, {"strafeSpeed", 3.0f},
+        {"approachOnAttack", 0.0f}, {"maxApproach", 2.5f}, {"disengageDistance", 37.5f}
     }, "ToyKit.Battle");
     State("Return").Behavior<ReturnHome>();
     Defeat();
