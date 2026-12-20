@@ -130,6 +130,8 @@ std::unique_ptr<toy::kit::GameFlow> StartGame(toy::Application& app)
 
 焚き火や噴水を専用の Actor で作る場合は、ActorManager に登録した Actor に `SetEnvironmentEffect(true)` を指定します。配下の全 Component が会話中も更新されるので、戦闘や移動を担当する Actor とは分けてください。常時更新の `SetUpdateWhilePaused(true)` と併用すると、通常のポーズ中も動きます。
 
+`EnvironmentDesc::ResolveAutomaticLighting()` は実際に自動照明を使うかを返します。`lighting.automatic` は `std::optional<bool>` です。未指定時は空に追従し、明示した true と false は空を変えても保持します。`lighting.automatic.reset()` で未指定に戻せます。天候による霧の距離補正は照明指定から独立し、Weather 以外では設定を保持したまま停止します。
+
 | Environment.json の項目 | 省略時 | 用途 |
 |---|---|---|
 | `time.restoreOnExit` | false | シーン終了時に時計を復元 |

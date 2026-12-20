@@ -114,7 +114,11 @@ void EnvironmentFog()
     for (auto sky : {SkyType::None, SkyType::Space})
     {
         d.sky = sky;
-        CHECK(d.FogFar(WeatherType::STORM) == 400.f);
+        auto restored = DecodeEnvironment(EncodeEnvironment(d));
+        CHECK(restored.fog.weatherEnabled && restored.FogFactor(WeatherType::STORM) == 1.f);
+        CHECK(restored.FogFar(WeatherType::STORM) == 400.f);
+        restored.sky = SkyType::Weather;
+        CHECK(std::abs(restored.FogFar(WeatherType::STORM) - 120.f) < .001f);
     }
     d.sky = SkyType::Weather;
     d.fog.base.MinDist = 150.f;
@@ -168,7 +172,7 @@ void EnvironmentDefaults()
     CHECK(d.time.hour == 12 && d.time.minute == 0 && d.time.scale == 60);
     CHECK(d.time.running && !d.time.restoreOnExit);
     CHECK(d.weather.type == toy::WeatherType::CLEAR && d.weather.intensity == 1 && d.weather.overlay);
-    CHECK(d.lighting.automatic && d.lighting.intensity == 1 && d.lighting.pointLights.empty());
+    CHECK(!d.lighting.automatic.has_value() && d.ResolveAutomaticLighting() && d.lighting.intensity == 1 && d.lighting.pointLights.empty());
     CHECK(d.fog.distanceScale == 1 && !d.fog.weatherEnabled);
     d.time = {.hour = 14, .minute = 43, .scale = 0, .running = false};
     d.lighting.pointLights.push_back({.name = "Lamp", .enabled = false});
@@ -191,28 +195,42 @@ void EnvironmentSkies()
     d.lighting.sun.Target = Vector3::Zero;
     d.fog.base.MinDist = 1;
     d.fog.base.MaxDist = 100;
+    for (auto sky : {SkyType::Weather, SkyType::None, SkyType::Space})
+    {
+        for (auto mode : {std::optional<bool>{}, std::optional{true}, std::optional{false}})
+        {
+            auto code = d;
+            code.sky = sky;
+            code.lighting.automatic = mode;
+            const auto saved = EncodeEnvironment(code);
+            CHECK(saved.at("lighting").contains("automatic") == mode.has_value());
+            auto loaded = DecodeEnvironment(saved);
+            CHECK(loaded.lighting.automatic == mode);
+            CHECK(code.ResolveAutomaticLighting() == mode.value_or(sky == SkyType::Weather));
+            CHECK(loaded.ResolveAutomaticLighting() == code.ResolveAutomaticLighting());
+            loaded.sky = sky == SkyType::Weather ? SkyType::Space : SkyType::Weather;
+            CHECK(loaded.ResolveAutomaticLighting() == mode.value_or(sky != SkyType::Weather));
+        }
+    }
     auto root = EncodeEnvironment(d);
     root.erase("sky");
-    root["lighting"].erase("automatic");
     root["weather"].erase("intensity");
     root["time"].erase("restoreOnExit");
-    CHECK(DecodeEnvironment(root).lighting.automatic);
+    CHECK(DecodeEnvironment(root).ResolveAutomaticLighting());
     CHECK(DecodeEnvironment(root).sky == SkyType::Weather);
     root["weather"]["dome"] = false;
     const auto noDome = DecodeEnvironment(root);
-    CHECK(noDome.sky == SkyType::None && !noDome.lighting.automatic);
-    EnvironmentDesc code;
-    code.sky = SkyType::None;
-    CHECK(code.lighting.automatic);
+    CHECK(noDome.sky == SkyType::None && !noDome.ResolveAutomaticLighting());
+
     auto manual = root;
     manual["lighting"]["automatic"] = true;
-    CHECK(DecodeEnvironment(manual).lighting.automatic);
+    CHECK(DecodeEnvironment(manual).ResolveAutomaticLighting());
 
     root["sky"] = {{"type", "Space"}, {"rotationSpeed", -0.25}};
     d = DecodeEnvironment(root);
     CHECK(d.sky == SkyType::Space && d.space.rotationSpeed == -0.25f);
     CHECK(d.space.starDensity == toy::SpaceDomeSettings{}.starDensity);
-    CHECK(!d.lighting.automatic && !d.time.restoreOnExit && d.weather.intensity == 1.f);
+    CHECK(!d.ResolveAutomaticLighting() && !d.time.restoreOnExit && d.weather.intensity == 1.f);
     d.lighting.automatic = true;
     d.time.restoreOnExit = true;
     d.weather.intensity = .25f;
@@ -226,7 +244,7 @@ void EnvironmentSkies()
     CHECK(!saved.contains("nameBoard"));
     CHECK(!saved.contains("postEffect"));
     const auto copy = DecodeEnvironment(saved);
-    CHECK(copy.lighting.automatic && copy.time.restoreOnExit && copy.weather.intensity == .25f);
+    CHECK(copy.lighting.automatic == true && copy.time.restoreOnExit && copy.weather.intensity == .25f);
     for (float intensity : {-.1f, 1.1f})
     {
         auto bad = saved;

@@ -26,6 +26,7 @@
 #include <imgui.h>
 #include "../../Game/OniTaiji/src/FieldSceneBase.h"
 #include <iostream>
+#include <filesystem>
 
 namespace {
 using namespace toy::kit;
@@ -1450,6 +1451,30 @@ void CheckFieldBoundary(toy::Application& app)
     // 基準距離を維持し、ゲーム中の天候変更にも倍率を一度だけ適用する。
     auto* env = field.GetEnvironment();
     CHECK(env);
+    // Gear と同じ上書き保存で、明示した false から Default に戻せることを確認する。
+    {
+        namespace fs = std::filesystem;
+        const auto dir = fs::temp_directory_path() / ("ToyLighting_" + std::to_string(SDL_GetTicksNS()));
+        CHECK(fs::create_directory(dir));
+        struct Cleanup { fs::path dir; ~Cleanup() { std::error_code ec; fs::remove_all(dir, ec); } } cleanup{dir};
+        const auto file = dir / "Environment.json";
+        fs::copy_file(env->Path(), file);
+        SceneEnvironment edited(app, file.string());
+        CHECK(edited.Reload());
+        auto& draft = edited.Settings();
+        draft.sky = SkyType::Weather;
+        draft.lighting.automatic = false;
+        CHECK(edited.Save() && edited.Reload());
+        CHECK(draft.lighting.automatic == false);
+        CHECK(app.GetEnvironmentSystem()->Settings().lighting.mode == toy::LightingMode::Manual);
+        draft.lighting.automatic.reset();
+        CHECK(edited.HasUnsavedChanges() && edited.Save() && edited.Reload());
+        CHECK(!draft.lighting.automatic.has_value() && !edited.HasUnsavedChanges());
+        CHECK(app.GetEnvironmentSystem()->Settings().lighting.mode == toy::LightingMode::Automatic);
+        draft.sky = SkyType::Space;
+        edited.Apply(false);
+        CHECK(app.GetEnvironmentSystem()->Settings().lighting.mode == toy::LightingMode::Manual);
+    }
     auto& settings = env->Settings();
     settings.sky = SkyType::Weather;
     settings.weather.type = toy::WeatherType::RAIN;

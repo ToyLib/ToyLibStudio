@@ -10,9 +10,21 @@
 
 namespace toy::kit {
 
+namespace {
+EnvironmentSettings::Fog ResolveFog(const EnvironmentDesc& d)
+{
+    return {d.fog.base, d.fog.distanceScale, d.sky == SkyType::Weather && d.fog.weatherEnabled};
+}
+} // namespace
+
+float EnvironmentDesc::FogFactor(WeatherType type) const
+{
+    return ResolveFog(*this).weatherDistance ? WeatherFogFactor(type) : 1.f;
+}
+
 float EnvironmentDesc::FogFar(WeatherType type) const
 {
-    return EnvironmentFogFar({fog.base, fog.distanceScale, sky == SkyType::Weather && fog.weatherEnabled}, type);
+    return EnvironmentFogFar(ResolveFog(*this), type);
 }
 
 WeatherType SceneEnvironment::CurrentWeather() const
@@ -58,7 +70,6 @@ SceneEnvironment::SceneEnvironment(Application& app, std::string path,
         mSettings.time.minute = app.GetTimeOfDaySystem()->GetMinute();
         mSettings.sky = SkyType::None;
         mSettings.weather.overlay = false;
-        mSettings.lighting.automatic = false;
         if (mPreviousEnvironment)
         {
             const auto& e = *mPreviousEnvironment;
@@ -122,9 +133,9 @@ void SceneEnvironment::Apply(bool setClock)
     settings.sky = d.sky;
     settings.space = d.space;
     settings.weather = {d.weather.type, d.weather.intensity, d.weather.overlay};
-    settings.lighting = {d.lighting.automatic ? LightingMode::Automatic : LightingMode::Manual,
+    settings.lighting = {d.ResolveAutomaticLighting() ? LightingMode::Automatic : LightingMode::Manual,
                          d.lighting.sun, d.lighting.ambient, d.lighting.intensity};
-    settings.fog = {d.fog.base, d.fog.distanceScale, d.sky == SkyType::Weather && d.fog.weatherEnabled};
+    settings.fog = ResolveFog(d);
     mApp.GetEnvironmentSystem()->Configure(settings);
 }
 

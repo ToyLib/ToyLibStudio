@@ -123,8 +123,10 @@ EnvironmentDesc detail::DecodeEnvironment(const Json& root)
     d.weather.overlay = sky.at("overlay").get<bool>();
 
     const auto& lighting = root.at("lighting");
-    // 自動照明の指定を省いたファイルでは、天候の空を選んだときだけ照明も連動する。
-    d.lighting.automatic = lighting.value("automatic", d.sky == SkyType::Weather);
+    if (lighting.contains("automatic"))
+    {
+        d.lighting.automatic = lighting.at("automatic").get<bool>();
+    }
     d.lighting.ambient = ReadVector(lighting.at("ambient"));
     const auto& sun = lighting.at("directional");
     d.lighting.sun.Position = ReadVector(sun.at("position"));
@@ -178,7 +180,7 @@ Json detail::EncodeEnvironment(const EnvironmentDesc& d)
                           {"attenuation", {{"constant", p.constant}, {"linear", p.linear}, {"quadratic", p.quadratic}}}});
     }
     const auto& s = d.lighting.sun;
-    return {
+    Json root = {
         {"particles", d.particles},
         {"time", {{"restoreOnExit", d.time.restoreOnExit}, {"hour", d.time.hour}, {"minute", d.time.minute},
                   {"running", d.time.running}, {"timeScale", d.time.scale}}},
@@ -187,7 +189,7 @@ Json detail::EncodeEnvironment(const EnvironmentDesc& d)
                  {"nebulaStrength", d.space.nebulaStrength}, {"rotationSpeed", d.space.rotationSpeed}}},
         {"weather", {{"intensity", d.weather.intensity}, {"type", WeatherNames[static_cast<int>(d.weather.type)]},
                      {"dome", d.sky == SkyType::Weather}, {"overlay", d.weather.overlay}}},
-        {"lighting", {{"automatic", d.lighting.automatic}, {"ambient", vec(d.lighting.ambient)}, {"directional", {
+        {"lighting", {{"ambient", vec(d.lighting.ambient)}, {"directional", {
             {"position", vec(s.Position)}, {"target", vec(s.Target)}, {"diffuse", vec(s.DiffuseColor)},
             {"specular", vec(s.SpecColor)}, {"intensity", d.lighting.intensity}}}}},
 
@@ -195,6 +197,11 @@ Json detail::EncodeEnvironment(const EnvironmentDesc& d)
                  {"distanceScale", d.fog.distanceScale}, {"weatherEnabled", d.fog.weatherEnabled}}},
         {"pointLights", lights}
     };
+    if (d.lighting.automatic.has_value())
+    {
+        root["lighting"]["automatic"] = *d.lighting.automatic;
+    }
+    return root;
 }
 
 } // namespace toy::kit

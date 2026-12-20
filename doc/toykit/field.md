@@ -502,7 +502,7 @@ GetPostEffect().SetPostEffectOverride(effect);
 
 - **Restore time on exit** をオンにするとシーン終了時に日付と秒まで復元します。オフなら時刻は引き継ぎます。どちらも進行速度と実行状態は元に戻ります。
 - **Rain / snow / mist** で画面効果の量を調整します。視程は **Fog distance** で別に設定します。
-- **Manual lighting & fog → Automatic lighting** をオフにすると天候の空でも手動照明を使えます。Sky の種類を変更すると、その種類の初期値に切り替わります。
+- **Manual lighting & fog → Lighting** の **Default** は Weather で自動、None と Space で手動です。**Auto** または **Manual** を選ぶと Sky を変更しても指定を維持します。Default に戻して保存すると JSON の指定も解除されます。
 
 **F4 → Environment** では現在の時刻や照明、霧の有効距離を確認できます。**Sun / Moon Preview** をオンにすると太陽と月を横から見た図が表示されます。
 

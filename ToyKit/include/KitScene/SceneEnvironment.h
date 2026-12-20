@@ -48,7 +48,7 @@ struct WeatherDesc
 struct LightingDesc
 {
     // 自動制御中も手動設定は変更せず、自動制御を解除したときに復元する。
-    bool automatic { true };
+    std::optional<bool> automatic; // 未指定なら空の種類に追従する。
     DirectionalLight sun;
     float intensity { 1 };
     Vector3 ambient { 0.5f, 0.5f, 0.5f };
@@ -72,10 +72,12 @@ struct EnvironmentDesc
     FogDesc fog;
     std::vector<ParticleRef> particles;
 
-    float FogFactor(WeatherType type) const
+    bool ResolveAutomaticLighting() const
     {
-        return sky == SkyType::Weather && fog.weatherEnabled ? WeatherFogFactor(type) : 1.f;
+        return lighting.automatic.value_or(sky == SkyType::Weather);
     }
+
+    float FogFactor(WeatherType type) const;
     float FogFar(WeatherType type) const;
 };
 

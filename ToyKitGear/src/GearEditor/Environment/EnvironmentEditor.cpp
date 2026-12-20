@@ -29,7 +29,7 @@ void ShowEnvironment(Application& app, LightingManager& lighting)
     const bool automatic = system.Active() && system.Settings().lighting.mode == LightingMode::Automatic;
     ImGui::TextDisabled("Environment");
     ImGui::SameLine();
-    ImGui::TextColored({0.40f, 0.86f, 0.80f, 1}, automatic ? "AUTO / Weather" : "Scene settings");
+    ImGui::TextColored({0.40f, 0.86f, 0.80f, 1}, automatic ? "Automatic lighting" : "Scene settings");
     if (!ImGui::CollapsingHeader("Environment details (read only)"))
     {
         return;
@@ -78,7 +78,6 @@ void EditEnvironment(SceneEnvironment& env, TimeOfDaySystem& clock)
         if (ImGui::Combo("Sky", &sky, SkyNames, IM_ARRAYSIZE(SkyNames)))
         {
             d.sky = static_cast<SkyType>(sky);
-            d.lighting.automatic = d.sky == SkyType::Weather;
             changed = true;
         }
         if (d.sky == SkyType::Space)
@@ -133,8 +132,22 @@ void EditEnvironment(SceneEnvironment& env, TimeOfDaySystem& clock)
     }
     if (ImGui::CollapsingHeader("Manual lighting & fog"))
     {
-        changed |= ImGui::Checkbox("Automatic lighting", &d.lighting.automatic);
-        ImGui::BeginDisabled(d.lighting.automatic);
+        int mode = !d.lighting.automatic.has_value() ? 0 : *d.lighting.automatic ? 1 : 2;
+        if (ImGui::Combo("Lighting", &mode, "Default\0Auto\0Manual\0"))
+        {
+            if (mode == 0)
+            {
+                d.lighting.automatic.reset();
+            }
+            else
+            {
+                d.lighting.automatic = mode == 1;
+            }
+            changed = true;
+        }
+        const bool automatic = d.ResolveAutomaticLighting();
+        ImGui::TextDisabled("Effective lighting: %s", automatic ? "Auto" : "Manual");
+        ImGui::BeginDisabled(automatic);
         changed |= ImGui::ColorEdit3("Ambient", &d.lighting.ambient.x);
         changed |= ImGui::DragFloat3("Sun position", &d.lighting.sun.Position.x, 0.1f);
         changed |= ImGui::DragFloat3("Sun target", &d.lighting.sun.Target.x, 0.1f);

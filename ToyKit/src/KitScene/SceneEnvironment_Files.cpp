@@ -276,7 +276,13 @@ bool SceneEnvironment::Save()
         {
             return false;
         }
-        root.merge_patch(detail::EncodeEnvironment(mSettings));
+        auto patch = detail::EncodeEnvironment(mSettings);
+        // merge_patch は省略したキーを保持する。Default に戻した指定は削除する。
+        if (!mSettings.lighting.automatic.has_value())
+        {
+            patch["lighting"]["automatic"] = nullptr;
+        }
+        root.merge_patch(patch);
         detail::DecodeEnvironment(root);
         if (!JsonHelper::ReplaceWithBackup(mPath, root))
         {

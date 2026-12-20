@@ -1,6 +1,6 @@
 # ToyKit の定義と入力経路
 
-[再整理計画](toykit-desc.md)の基準は 178dc470。まず Kit の利用者が指定したい内容を決め、それを保存できる JSON を設計する。Phase 1 の観測結果をもとに、型名、参照先と検証経路を Phase 3.2 時点に更新した。表中の「必須」は現行 JSON の読み込み条件に限る。C++ の初期値は、単独で有効な定義を作れる保証ではない。
+[再整理計画](toykit-desc.md)の基準は 178dc470。まず Kit の利用者が指定したい内容を決め、それを保存できる JSON を設計する。Phase 1 の観測結果をもとに、型名、参照先と検証経路を Phase 3.3 時点に更新した。表中の「必須」は現行 JSON の読み込み条件に限る。C++ の初期値は、単独で有効な定義を作れる保証ではない。
 
 ## 入力経路の対称性
 
@@ -9,7 +9,7 @@
 | 対象 | 共通に扱える範囲 | 残る差と次の検証 |
 |---|---|---|
 | 配置 | 海でも衝突・範囲算入・色を明示できる | Phase 3.1 で省略時の解決を統一。保存後の種別変更でも明示値を保持。Phase 3.2 で配置全体の意味検証を共通化 |
-| 環境 | 空と自動照明を独立に明示できる | 空だけを変えると C++ は照明を維持し、JSON の省略時と Gear の空変更時は空に連動する |
+| 環境 | 空と自動照明を独立に明示できる | Phase 3.3 で未指定時だけ空に追従。上書き保存で明示指定を解除できる |
 | 音声 | Stop を保存した完全な JSON は再読込できる | C++ の Stop に相当する最小の JSON は拒否される。曲情報が必要なモードを決める |
 | HUD | widget なしと空の widget を区別して保存できる | 枠だけと標準部品は別の意図。省略規則を変えるときも統合しない |
 | キャラクター | 4 役でモーション、設定値、生成時 HP と初期状態を比較。非戦闘 Player は既定 HP で一致 | 非戦闘 Player の HP を 73 にすると直接生成は 73、保存後は 30。戦闘の有無と HP の保存を分けるか判断する |
@@ -19,7 +19,7 @@
 | Kit で表したい意図 | 現状の差 | 次の判断 |
 |---|---|---|
 | 地形の種類と必要な上書きだけを指定する | 3 項目の未指定と明示値を分離済み | 保存時の未指定の維持を Phase 4 でも確認する |
-| 空を選び、必要なら照明を個別に指定する | 空を変えても C++ の自動照明は初期値のまま。JSON 省略時と Gear の切替時は空に連動 | 自動追従と明示的な照明設定をどう保持するか決める |
+| 空を選び、必要なら照明を個別に指定する | 明示した Auto と Manual は空の変更後も保持 | Phase 4 で空の保存形式を点検する |
 | 曲を停止する | C++ は Stop だけで表現可能。JSON は無関係な曲情報も要求 | モードごとの必要情報を定義してから保存形式を決める |
 | HUD の枠だけを置く、または標準部品を作る | widget の未指定と空指定で生成の有無が変わる | この区別を維持し、標準スタイルの重複だけを省く |
 | キャラクターの役割と能力を指定する | 戦闘の有無、HP 表示の設定値、ロックオンは独立。非戦闘でも保持する値がある | 実際の表示条件とデータの初期値を分ける。役割変更時の補完を実行仕様に含めるか決める |
@@ -71,7 +71,7 @@ DefineEnvironment で SetEnvironment と SetAudio を個別に呼ぶ。[Environm
 | time.hour 12、time.minute 0、time.running は true、time.scale は 60、time.restoreOnExit は false | time 内で hour、minute、running、timeScale は必須。restoreOnExit は省略可 | 時刻、進行、倍率、退場時の復元。停止と倍率ゼロは別に保持 |
 | weather.type は晴れ、weather.intensity は 1、weather.overlay は true | weather.type と overlay は必須、intensity は任意 | 天候、強度、画面効果を編集 |
 | sky は Weather、space は SpaceDomeSettings の初期値 | sky 指定時は type が必須。starDensity、starBrightness、nebulaStrength、rotationSpeed は任意。sky 省略時は weather.dome を読む | 空の種類、星と星雲、回転を編集 |
-| lighting.automatic は true。lighting.ambient は各 0.5、lighting.intensity は 1 | lighting.automatic 省略時は sky が Weather の場合だけ true。ambient と directional の position、target、diffuse、specular、intensity は必須 | 空の変更時に自動照明を再設定。手動光源の位置と目標は異なる必要がある |
+| lighting.automatic は未指定。ResolveAutomaticLighting() は Weather のときだけ既定で true。lighting.ambient は各 0.5、lighting.intensity は 1 | lighting.automatic 省略時は sky が Weather の場合だけ true。ambient と directional の position、target、diffuse、specular、intensity は必須 | Default、Auto、Manual から選ぶ。手動光源の位置と目標は異なる必要がある |
 | fog.base の近距離 0.00001、遠距離 100、色は各 0.5。fog.distanceScale は 1、fog.weatherEnabled は false | fog の near、far、color は必須。distanceScale、weatherEnabled は任意 | 基準距離と天候補正を別に編集 |
 | lighting.pointLights は空。各 EnvironmentLight は有効 | 空でもルート直下の pointLights 配列は必須。各要素は name、enabled、position、color、intensity、radius、attenuation の constant、linear、quadratic が必須 | 点光源編集。件数上限と数値を検査 |
 | particles は空。ParticleRef の offset は原点、scale は 1、followCamera は false | particles は任意。要素の type は必須、残りは省略可 | ParticleEditor。ID と正の倍率を検査 |
@@ -113,7 +113,7 @@ DefineUI の SetHudLayout と [ParseHudLayout](../../../ToyKit/src/KitUI/HUD/Hud
 - [CheckLayoutRoutes](../../../tests/Gear/LayoutTests.cpp) で地形、背景、マーカー経路、プレイヤー、NPC 巡回、スポナーの不正値を比較する。C++ 定義を拒否した場合、既存の Layout.json は適用しない。
 
 - [LayoutTests](../../../tests/Gear/LayoutTests.cpp) で通常平面、海の省略、海の明示指定を比較。C++ と JSON の解決値、Gear 保存後に種別を変更したときの追従を確認する。
-- [EnvironmentTests](../../../tests/Studio/EnvironmentTests.cpp) で空と自動照明の組合せ、Stop だけを書いた JSON の拒否、失敗時の設定保持を確認する。
+- [EnvironmentTests](../../../tests/Studio/EnvironmentTests.cpp) で空と照明指定の全 9 通り、天候による霧の補正、Stop だけを書いた JSON の拒否、失敗時の設定保持を確認する。
 - [HudEditorTests](../../../tests/Gear/HudEditorTests.cpp) で widget の有無が保存・再読込を通じて維持されることを確認する。
 - [CharacterDesignerTests](../../../tests/Studio/CharacterDesignerTests.cpp) で C++ 初期値、非戦闘 NPC の保存・再読込、非戦闘 Player の HP の差を確認する。
 - [CharacterWorkflow](../../../tests/Smoke/CharacterWorkflow.cpp) で C++ 直接指定、JSON 変換、Designer のファイル編集・再読込を比較する。Player のカメラ壁判定は両方とも既定値を反転して保存漏れを検出する。
