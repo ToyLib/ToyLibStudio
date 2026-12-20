@@ -106,7 +106,7 @@ CharacterDesc の parameters に作品が名前付き整数の初期値を定義
 | 3.6.4 | PlayerControlDesc | Player だけが操作を上書き可能。player と lockOn を optional に統一し、ResolvePlayer() と ResolveLockOn() を共有。未指定は近接攻撃の有無に追従し、明示した true / false を保持 |
 | 3.6.5 | モーション | PlayerMotionDesc の上書きを優先。ResolvePlayerMotions() で共通設定から補完し、明示 0 を保持。保存・再読込とモデルの範囲を検証。[補完規則](../../reference/toykit/05-kit-character.md) |
 | 3.6.6 | 外見・視界・当たり判定 | scale、yaw、body、vision、appearance の省略時は Desc 初期値を使用。生成・保存・読込で範囲を共通検証。直接生成の視野角と距離も 60 度・15 に統一 |
-| 3.6.7 | Designer | 役割変更時の編集支援とプレビューを整理。実行経路の Designer 専用補完を撤去 |
+| 3.6.7 | Designer | 役割と近接攻撃の切替で制約を共有。範囲外のクリップは自動補完せず、保存・プレビュー前に該当行を表示。プレビューも Kit の割り当てとモーション解決を使用 |
 | 3.6.8 | 全経路比較 | 全役割の正例・負例、攻撃判定・操作・初期状態、保存・再読込・役割変更を比較。StarRelay と OniTaiji の回帰を確認 |
 
 公開 API や既定値の変更は段階ごとに実装前に判断する。型・JSON の変更と同時に既存作品、テスト、資料を移行し、旧フィールドや恒久的な互換分岐を残さない。現在の型で未指定を表せない項目は、対応する段階まで新しい省略規則を適用しない。

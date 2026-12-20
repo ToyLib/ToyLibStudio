@@ -17,6 +17,8 @@ using studio::Project;
 using studio::Utf8;
 using studio::FindGames;
 
+std::string MotionIssue(const CharacterDesc& data, std::size_t clipCount);
+
 namespace rt = toy::kit::runtime;
 struct BehaviorIndex
 {

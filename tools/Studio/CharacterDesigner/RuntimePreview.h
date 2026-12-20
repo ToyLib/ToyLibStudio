@@ -9,6 +9,8 @@
 #include "KitScript/LuaEngine.h"
 #include "Engine/Core/Application.h"
 #include "Camera/CameraManager.h"
+#include "Asset/AssetManager.h"
+#include "Asset/Geometry/Mesh.h"
 
 namespace character_designer {
 
@@ -36,40 +38,51 @@ class RuntimePreview final
 public:
     std::string lastAction;
     // 編集中のキャラクターを動かすため、プロジェクトの定義を使ってプレビュー用の実行環境を構築する。
-    RuntimePreview(toy::Application& app, const Project& project, CharacterDesc c,
+    RuntimePreview(toy::Application& app, const Project& project, const CharacterDesc& c,
                    rt::StateGraph draft, const CharacterDesc& other, Vector3 position, std::string action = {}, bool actionLab = false,
                    const BehaviorDraft* edits = nullptr)
         : cameras(*app.GetCameraManager()), previous(cameras.ActiveHandle()), single(std::move(action))
     {
         using namespace toy::kit::character;
+        auto checkClips = [&](const CharacterDesc& data) {
+            auto* assets = app.GetAssetManager();
+            const auto [mount, path] = assets->SplitPath(data.model);
+            const auto mesh = assets->GetMesh(mount, path);
+            if (!mesh)
+            {
+                throw std::runtime_error("モデルを読み込めません。 " + data.model);
+            }
+            if (const auto issue = MotionIssue(data, mesh->GetAnimationClips().size()); !issue.empty())
+            {
+                throw std::runtime_error(data.model + "  " + issue);
+            }
+        };
+        checkClips(c);
+        if (&other != &c)
+        {
+            checkClips(other);
+        }
         registry = rt::CharacterRegistry::ForProject(project.game, c);
-        c.stateGraph = registry.GraphId(c);
         if (edits)
         {
             edits->Apply(registry);
         }
-        auto desc = MakeNPCCreateInfo(other);
-        if (c.ResolveLockOn())
-        {
-            desc = MakeCharacterCreateInfo(other);
-            desc.colliderFlags = toy::C_FOOT | toy::C_HURTBOX | toy::C_ENEMY_TEAM;
-            desc.enableAttackCollider = false;
-        }
-        if (c.role == CharacterRole::Companion || c.role == CharacterRole::Enemy || c.role == CharacterRole::NPC)
-        {
-            desc = MakeCharacterCreateInfo(other);
-            desc.colliderFlags = toy::C_FOOT | toy::C_BODY | toy::C_PLAYER_TEAM;
-            desc.enableAttackCollider = false;
-        }
+        // 相手は操作や自律行動を持たない。ロックオンを切っても近接攻撃は当たる。
+        auto desc = MakeCharacterCreateInfo(other);
+        desc.enableAttackCollider = false;
+        desc.colliderFlags = c.role == CharacterRole::Player
+            ? toy::C_FOOT | toy::C_HURTBOX | toy::C_ENEMY_TEAM
+            : toy::C_FOOT | toy::C_BODY | toy::C_PLAYER_TEAM;
+        const int idle = other.role == CharacterRole::Player ? other.ResolvePlayerMotions().idle : other.motions.idle;
         target = std::make_unique<toy::kit::Character>(&app, desc);
         target->BindStatus(registry.status);
         target->SetPosition(position);
-        target->PlayAnimation(other.role == CharacterRole::Player ? other.ResolvePlayerMotions().idle : other.motions.idle);
+        target->PlayAnimation(idle);
         if (c.role == CharacterRole::Companion)
         {
             desc.colliderFlags = toy::C_FOOT | toy::C_ENEMY_TEAM | toy::C_HURTBOX;
             enemy = std::make_unique<toy::kit::Character>(&app, desc);
-            enemy->PlayAnimation(other.role == CharacterRole::Player ? other.ResolvePlayerMotions().idle : other.motions.idle);
+            enemy->PlayAnimation(idle);
             RemoveEnemy();
         }
         if (actionLab)
@@ -129,7 +142,7 @@ public:
                 }
                 break;
             }
-            draft = {c.stateGraph, "Trial", {std::move(trial)}, {}, draft.agent};
+            draft = {registry.GraphId(c), "Trial", {std::move(trial)}, {}, draft.agent};
         }
         definition = draft;
         for (const auto& s : draft.states)
@@ -157,10 +170,12 @@ public:
                 point.wait = .5f;
                 layout.markers.push_back(point);
             }
+            const auto player = c.ResolvePlayerMotions();
+            const bool controlled = c.role == CharacterRole::Player;
             auto route = std::make_shared<toy::kit::PatrolBehavior>(layout, "Preview",
                 [](toy::kit::Prefab& body, const Vector3& goal, float dt) {
                     return static_cast<toy::kit::Character&>(body).WalkToward(goal, 2.f, dt);
-                }, c.motions.wander, c.motions.idle);
+                }, controlled ? player.run : c.motions.wander, controlled ? player.idle : c.motions.idle);
             registry.services["Patrol"] = [route](auto& body, const auto& request) {
                 route->OnUpdate(body, request.dt);
                 return true;
@@ -268,8 +283,9 @@ public:
             actor->SetTarget(nullptr);
         }
     }
-    void MoveTarget(Vector3 p) { target->SetPosition(p); }
-    Vector3 TargetPosition() const { return target->GetPosition(); }
+    toy::kit::Character& TargetBody() const { return *target; }
+    void MoveTarget(Vector3 p) { TargetBody().SetPosition(p); }
+    Vector3 TargetPosition() const { return TargetBody().GetPosition(); }
     bool HasTarget() const { return present; }
     void SetTargetPresent(bool value)
     {

@@ -298,6 +298,46 @@ void PlayerOverrides()
     CHECK(c.ResolvePlayerMotions().attack == c.motions.attack && c.ResolveLockOn());
 }
 
+void RoleEditing()
+{
+    using namespace character_designer;
+    using namespace toy::kit::character;
+    CharacterDesc c;
+    c.id = "Small";
+    c.model = "Small.gltf";
+    c.role = CharacterRole::NPC;
+    c.motions.idle = c.motions.wander = 1;
+    c.motions.flee = c.motions.chase = 0;
+    c.parameters.SetInt("score", 42);
+    const auto original = CharacterJson(c);
+    CHECK(MotionIssue(c, 2).empty());
+    parameters::SetMelee(c, true);
+    CHECK(!c.combat);
+    parameters::ChangeRole(c, CharacterRole::Player);
+    CHECK(!c.player && MotionIssue(c, 2).empty());
+    c.player.emplace().motions.jump = 0;
+    c.player->lockOn = false;
+    parameters::ChangeRole(c, CharacterRole::Player);
+    CHECK(c.player && c.ResolvePlayerMotions().jump == 0);
+    parameters::SetMelee(c, true);
+    CHECK(c.combat && !c.ResolveLockOn());
+    CHECK(MotionIssue(c, 2).find("Common / Attack (8)") != std::string::npos);
+    CHECK(c.motions.attack == 8 && c.ResolvePlayerMotions().attack == 8);
+    c.combat->hitParameters.SetInt("force", 7);
+    parameters::ChangeRole(c, CharacterRole::Enemy);
+    CHECK(!c.player && c.combat);
+    parameters::SetMelee(c, false);
+    parameters::ChangeRole(c, CharacterRole::Companion);
+    CHECK(c.combat && c.combat->hitParameters.GetInt("force") == 7);
+    parameters::ChangeRole(c, CharacterRole::NPC);
+    CHECK(!c.combat && MotionIssue(c, 2).empty() && CharacterJson(c) == original);
+    parameters::ChangeRole(c, CharacterRole::Player);
+    c.player.emplace().motions.jump = 2;
+    CHECK(MotionIssue(c, 2).find("Player / Jump (2)") != std::string::npos);
+    c.player->motions.jump.reset();
+    CHECK(MotionIssue(c, 2).empty() && c.ResolvePlayerMotions().jump == 1);
+}
+
 void PlayerCameraSettings()
 {
     using namespace toy::kit::character;
@@ -569,6 +609,7 @@ void RunCharacterDesignerTests()
     MarkerEditing();
     CharacterFileFormat();
     NonCombatPlayerParameters();
+    RoleEditing();
     PlayerCameraSettings();
     GraphAssignmentRoundTrip();
     LuaEditing();

@@ -1238,7 +1238,7 @@ public:
     // 選択中のキャラクターに対して、状態グラフと各状態で使う振る舞いを同じ下書き上で編集する。
     void Draw(const Project& project, BehaviorIndex& index, CharacterDesc& character,
               bool* inlineVisible, auto&& preview, const std::filesystem::path& opened = {},
-              const std::string& baseline = {}, std::function<void()> remember = {})
+              const std::string& baseline = {}, std::function<void()> remember = {}, std::string validation = {})
     {
         const bool shared = !nativeSource && std::ranges::any_of(index.users[draft.id], [&](const auto& owner) { return owner != character.id; });
         if (inlineVisible)
@@ -1251,7 +1251,6 @@ public:
         }
         auto registry = rt::CharacterRegistry::ForProject(project.game, character);
         edits.Apply(registry);
-        std::string validation;
         try
         {
             registry.Validate(character, draft);
@@ -1394,7 +1393,9 @@ public:
         if (ImGui::BeginPopupModal("Duplicate graph", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
         {
             ImGui::TextUnformatted("行動と Lua を複製して割り当て、キャラクター設定も保存します。");
+            ImGui::BeginDisabled(!validation.empty());
             bool confirm = ImGui::Button("Duplicate & save");
+            ImGui::EndDisabled();
             ImGui::SameLine();
             if (ImGui::Button("Cancel") || confirm)
             {

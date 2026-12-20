@@ -323,10 +323,13 @@ Lua ペインで `ctx:request("` と入力すると候補が表示される。�
 | Retreat / Combat watch / Strafe | 戦闘中の離脱・様子見・横移動 |
 | Hit reaction / Death | 被弾・死亡 |
 
+- **Role** や **Melee attack** を変更すると、必要なクリップが増えることがある。範囲外の番号は該当行とともに表示される。例えば **Common / Attack (8)** と表示されたら **Common** の **Attack** でモデルにあるクリップを選ぶ。修正すると保存・再生が可能になる。
 - Player の各行で **Default** を選ぶと、その項目の上書きだけを解除する。表示される番号は現在の実効値。**Common** で補完元を変更できる。番号 0 を選ぶと明示した値として保存する。[操作用クリップの補完規則](../../reference/toykit/05-kit-character.md) を参照。
 - NPC には **Idle / Wander / Flee / Chase** の4行が表示される。敵は行動パターンで使用するアクションだけをゲーム内で再生する。
 - **Once** は攻撃・被弾・死亡を1回再生し、プレビューでは最終姿勢を保持する。**Loop** はそれ以外の動きを繰り返す。プレビューの再生速度は保存されない。
 - **Reset assignments** でモーションだけを読み込み時またはモデル選択時の値に戻せる。**Save** で保存する。
+
+**Test Character** と Behavior Designer の **Play** では、操作するキャラクターと **Test target** の両方でクリップ範囲を検査する。Player のテスト相手には被弾判定があり、ロックオンをオフにしても近接攻撃を試せる。相手は自分から攻撃しない。
 
 ## Attributes で数値を調整する
 

@@ -42,7 +42,7 @@ struct ActionLab
     rt::ActionHandle cancel = 0;
     bool enabled = false;
 
-    void Install(CharacterDesc& data, rt::CharacterRegistry& registry, rt::StateGraph& graph)
+    void Install(const CharacterDesc& data, rt::CharacterRegistry& registry, rt::StateGraph& graph)
     {
         enabled = true;
         std::vector<std::string> required;
@@ -59,7 +59,7 @@ struct ActionLab
         registry.behaviors["Preview.Driver"] = {std::move(required), [this](const auto&) {
             return std::make_unique<Driver>(*this);
         }};
-        graph = {data.stateGraph, "Lab", {{"Lab", "Preview.Driver", {}, {}}}, {}};
+        graph = {registry.GraphId(data), "Lab", {{"Lab", "Preview.Driver", {}, {}}}, {}};
     }
 
     void Draw(const rt::ActionController& controller)

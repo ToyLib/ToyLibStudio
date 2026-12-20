@@ -19,6 +19,41 @@ using Json = nlohmann::json;
 
 } // namespace
 
+// 判定は Kit と共有し、編集画面では修正する行とクリップ番号を示す。
+std::string MotionIssue(const CharacterDesc& data, std::size_t clipCount)
+{
+    using namespace toy::kit::character;
+    if (ValidMotions(data, clipCount))
+    {
+        return {};
+    }
+    std::string issue = "Animation で範囲外のクリップを変更してください。";
+    auto report = [&](const char* group, const char* label, int clip) {
+        if (static_cast<std::size_t>(clip) >= clipCount)
+        {
+            issue += std::string(" ") + group + label + " (" + std::to_string(clip) + ")";
+        }
+    };
+    for (const auto& binding : MotionBindings)
+    {
+        if (data.UsesMotion(binding))
+        {
+            report(data.role == CharacterRole::Player ? "Common / " : "", binding.label, data.motions.*binding.member);
+        }
+    }
+    if (data.role == CharacterRole::Player && data.player)
+    {
+        for (const auto& binding : PlayerMotionBindings)
+        {
+            if (const auto clip = data.player->motions.*binding.setting)
+            {
+                report("Player / ", binding.label, *clip);
+            }
+        }
+    }
+    return issue;
+}
+
 std::string ReadScript(const fs::path& gameRoot, const std::string& script)
 {
     const auto file = toy::kit::character::BehaviorScriptPath(gameRoot, script);

@@ -126,7 +126,7 @@ struct CharacterDesigner::Workspace
                 opened, savedJson,
                 [this] {
                     RememberCharacter();
-                });
+                }, ClipIssue());
         }
         catch (const std::exception& e)
         {
@@ -246,9 +246,9 @@ struct CharacterDesigner::Workspace
             error = "キャラクターを読み込めませんでした。 " + path;
             return;
         }
-        if (!toy::kit::character::ValidMotions(next, mesh->GetAnimationClips().size()))
+        if (const auto issue = MotionIssue(next, mesh->GetAnimationClips().size()); !issue.empty())
         {
-            error = "割り当てたクリップが見つかりません。 " + path;
+            error = path + "  " + issue;
             return;
         }
         error.clear();
@@ -256,14 +256,6 @@ struct CharacterDesigner::Workspace
         app.GetRenderer()->WaitIdle();
         character = next;
         markers.selected = 0;
-        // 非戦闘の JSON に省略されたクリップも、後で戦闘を有効にできるようにする。
-        for (const auto& binding : toy::kit::character::MotionBindings)
-        {
-            if (size_t(character.motions.*binding.member) >= mesh->GetAnimationClips().size())
-            {
-                character.motions.*binding.member = 0;
-            }
-        }
         defaults = character;
         appearance.Reload();
         skin->SetMesh(mesh);
@@ -603,7 +595,8 @@ struct CharacterDesigner::Workspace
             change = true;
         });
         const bool validMarkers = MarkerPanel::Valid(character.markers);
-        const char* reason = !skin->GetMesh() ? "先にモデルを選択してください。" :
+        const auto clips = ClipIssue();
+        const char* reason = !clips.empty() ? clips.c_str() :
             !validMarkers ? "Markers の ID と座標を確認してください。" :
             designer.Dirty() ? "Behavior Designer の下書きを保存または破棄してください。" : nullptr;
         ImGui::BeginDisabled(reason != nullptr);
@@ -724,7 +717,10 @@ struct CharacterDesigner::Workspace
             {
                 try
                 {
-                    CheckClips(character);
+                    if (const auto issue = ClipIssue(); !issue.empty())
+                    {
+                        throw std::runtime_error(issue);
+                    }
                     auto copy = character;
                     copy.id = saveId;
                     if (exists && !saveAs && !savedJson.empty() &&
@@ -852,14 +848,7 @@ struct CharacterDesigner::Workspace
         bool melee = c.combat.has_value();
         if (ImGui::Checkbox("Melee attack", &melee))
         {
-            if (melee)
-            {
-                c.combat.emplace();
-            }
-            else
-            {
-                c.combat.reset();
-            }
+            parameters::SetMelee(c, melee);
         }
         ImGui::EndDisabled();
         BehaviorTip(requirement == toy::kit::CombatRequirement::Required ? "この役割は近接攻撃の判定が必須です。" :
@@ -906,28 +895,19 @@ struct CharacterDesigner::Workspace
         ImGui::SetItemTooltip("オンにすると、近距離でも壁や地面に遮られた相手を検知しません。\nガイドは遮蔽物を考慮しません。");
     }
 
-    void CheckClips(const CharacterDesc& data) const
+    std::string ClipIssue() const
     {
-        const auto [mount, path] = app.GetAssetManager()->SplitPath(data.model);
-        const auto mesh = app.GetAssetManager()->GetMesh(mount, path);
-        if (!mesh || !toy::kit::character::ValidMotions(data, mesh->GetAnimationClips().size()))
-        {
-            throw std::runtime_error("割り当てたクリップが見つかりません。 " + data.model);
-        }
+        const auto mesh = skin->GetMesh();
+        return mesh ? MotionIssue(character, mesh->GetAnimationClips().size()) : "先にモデルを選択してください。";
     }
 
     void StartRuntime(const CharacterDesc& data, const rt::StateGraph& definition, std::string action = {}, bool actionLab = false)
     {
         try
         {
-            CheckClips(data);
-            const auto other = targetFile.empty() ? data : Read(targetFile);
-            if (!targetFile.empty())
-            {
-                CheckClips(other);
-            }
+            const auto selected = targetFile.empty() ? std::nullopt : std::optional{Read(targetFile)};
             app.GetRenderer()->WaitIdle();
-            runtimeTest = std::make_unique<RuntimePreview>(app, project, data, definition, other, targetPosition, action, actionLab,
+            runtimeTest = std::make_unique<RuntimePreview>(app, project, data, definition, selected ? *selected : data, targetPosition, action, actionLab,
                 behaviorScreen ? &designer.Edits() : nullptr);
             skin->SetVisible(false);
             error.clear();
@@ -1517,6 +1497,7 @@ struct CharacterDesigner::Workspace
                 }
             }
             const bool canTest = character.role != CharacterRole::None;
+            const auto clipIssue = ClipIssue();
             if (!index.Id(character).empty())
             {
                 const char* label = behaviorWindow ? "Show Behavior Designer" :
@@ -1544,7 +1525,7 @@ struct CharacterDesigner::Workspace
                         blocked = e.what();
                     }
                 }
-                ImGui::BeginDisabled(behaviorScreen || !blocked.empty());
+                ImGui::BeginDisabled(behaviorScreen || !blocked.empty() || !clipIssue.empty());
                 if (ImGui::Button("Test Character"))
                 {
                     StartRuntime(character, index.Effective(character));
@@ -1576,6 +1557,10 @@ struct CharacterDesigner::Workspace
                 {
                     ImGui::TextWrapped("%s", issue.c_str());
                 }
+            }
+            if (skin->GetMesh() && !clipIssue.empty())
+            {
+                ImGui::TextWrapped("%s", clipIssue.c_str());
             }
             if (!canTest)
             {

@@ -150,6 +150,25 @@ void CheckMeleeRoute(toy::Application& app, const CharacterDesc& player, const C
     CHECK(!other.IsDefeated() && second.Machine().Current() == initial);
 }
 
+void CheckPreviewRoute(toy::Application& app, CharacterDesc hero, const CharacterDesc& enemy)
+{
+    hero.player->lockOn = false;
+    const auto before = CharacterJson(hero);
+    const auto registry = rt::CharacterRegistry::ForProject(oni.game, hero);
+    const auto& graph = registry.nativeGraphs.at(registry.GraphId(hero));
+    RuntimePreview preview(app, oni, hero, graph, enemy, Vector3(0, 0, 2));
+    auto& target = preview.TargetBody();
+    CHECK(!hero.ResolveLockOn() && target.GetBodyCollider()->HasFlag(toy::C_HURTBOX));
+    CHECK(target.GetBodyCollider()->HasFlag(toy::C_ENEMY_TEAM) && !AttackCollider(target));
+    auto& body = preview.Body();
+    body.SetAttackColliderActive(true);
+    auto* attack = AttackCollider(body);
+    CHECK(attack && target.GetStatus()->hp == 73);
+    target.OnCollision().Emit({attack});
+    CHECK(target.GetStatus()->hp == 54);
+    CHECK(CharacterJson(hero) == before && !enemy.parameters.GetInt("hp"));
+}
+
 // モデルとグラフは実作品から借り、各経路の期待値は JSON への変換前に決める。
 void CheckCharacterRoutes(toy::Application& app, bool writing)
 {
@@ -343,6 +362,7 @@ void CheckCharacterRoutes(toy::Application& app, bool writing)
     }
     for (size_t i = 0; i < players.size(); ++i)
     {
+        CheckPreviewRoute(app, players[i], enemies[i]);
         CheckMeleeRoute(app, players[i], enemies[i], 73);
         CheckMeleeRoute(app, players[i], enemiesWithoutHp[i], 0);
     }

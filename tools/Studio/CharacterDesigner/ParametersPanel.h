@@ -48,24 +48,32 @@ inline void Integers(const char* title, toy::IntParameters& parameters, std::str
     ImGui::PopID();
 }
 
-inline void ChangeRole(CharacterDesc& c, toy::kit::CharacterRole role)
+// 役割変更とチェックボックスで同じ制約を使い、既存の攻撃設定は可能な限り維持する。
+inline void SetMelee(CharacterDesc& c, bool requested)
 {
     using namespace toy::kit;
+    const auto requirement = CombatRequirementFor(c.role);
+    const bool enabled = requirement == CombatRequirement::Required ||
+                         (requirement == CombatRequirement::Optional && requested);
+    if (!enabled)
+    {
+        c.combat.reset();
+    }
+    else if (!c.combat)
+    {
+        c.combat.emplace();
+    }
+}
+
+inline void ChangeRole(CharacterDesc& c, CharacterRole role)
+{
     if (role == c.role)
     {
         return;
     }
     c.player.reset();
     c.role = role;
-    const auto requirement = CombatRequirementFor(role);
-    if (requirement == CombatRequirement::Forbidden)
-    {
-        c.combat.reset();
-    }
-    else if (requirement == CombatRequirement::Required && !c.combat)
-    {
-        c.combat.emplace();
-    }
+    SetMelee(c, c.combat.has_value());
 }
 
 inline void Player(CharacterDesc& c)
