@@ -1,5 +1,7 @@
 # ToyKit Studio でゲームを作る
 
+[Player を作る二つの方法](create-character.md) で、Action の登録から Behavior、ステートマシン、実機確認までを順に試せます。
+
 [総合目次](../README.md) · [セットアップ](../setup/README.md) · [ToyKit API](../reference/toykit/README.md)
 
 最初の作品は **15 秒で師匠に話しかけるゲーム** です。最初の 2 章は C++ を書かずに進められます。RAW の履修も不要です。

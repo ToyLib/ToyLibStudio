@@ -1,5 +1,7 @@
 # ToyKit Character Designer でキャラクターを作る
 
+[Player を作る二つの方法](../create-character.md) で、Action の登録から Behavior、ステートマシン、実機確認までを順に試せます。
+
 [Designer 一覧](README.md)
 
 ランチャーの **ToyLib Studio → Character Designer** を開く。`Game/<ゲーム名>/Studio/` または `Sandbox/<ゲーム名>/Studio/` があるゲームが対象になる。1件なら自動的に開き、複数なら **Select game** で選ぶ。候補がなければフォルダを作って **Refresh** を押す。空のフォルダでも始められる。選択時に不足している [Studio の標準フォルダ](../../../doc/toykit/character-workflow.md) を作成する。
@@ -79,7 +81,7 @@ Behavior の依存だけが変わった場合、キャラクターの再保存�
 
 ### C++ だけで組み立てる
 
-新規キャラクターを保存すると、専用グラフの初期状態は **ToyKit.Idle [C++]** になる。**Preset** で **[C++]** 表示の Idle、Patrol、Inactive を選べる。ゲームが登録した実装は **C++** から選ぶ。全 State を C++ にすれば、このグラフ用の Lua ファイルも Lua 実行環境も不要。Studio 本体には Lua が同梱されている。
+新規キャラクターで **Idle** のステートマシンプリセットを選んで保存すると、専用グラフの初期状態は **ToyKit.Idle [C++]** を使う。**Preset** で **[C++]** 表示の Idle、Patrol、Inactive を選べる。ゲームが登録した実装は **C++** から選ぶ。全 State を C++ にすれば、このグラフ用の Lua ファイルも Lua 実行環境も不要。Studio 本体には Lua が同梱されている。
 
 例として Waiting に ToyKit.Idle、Route に ToyKit.Patrol を設定する。Waiting の delay を 3 秒にし、ToyKit.AfterDelay で Route へ Change する。Play では仮の2地点を往復する。実際の巡回には NPC の配置でグループを指定する。
 

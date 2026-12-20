@@ -1,5 +1,7 @@
 # OniTaiji の Player を実装する
 
+[Player を作る二つの方法](../toykit/create-character.md) で、Action の登録から Behavior、ステートマシン、実機確認までを順に試せます。
+
 ## Toby を生成する
 
 [FieldSceneBase](../../Game/OniTaiji/src/FieldSceneBase.cpp) はレイアウトから [Toby](../../Game/OniTaiji/Studio/Characters/Toby.json) を生成する。キャラクター定義にモーションを保存し、ステートマシンの割り当てはゲーム側で管理する。状態と遷移は [Toby::RegisterStates](../../Game/OniTaiji/src/Toby.cpp) で編集する。
