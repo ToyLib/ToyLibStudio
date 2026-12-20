@@ -50,15 +50,9 @@ def run(executable, backend, profile=False):
                      if file.is_file()}
         subprocess.run([executable, backend, "--workflow-write"], cwd=root, check=True)
         layout = project / "Scenes/Field/Layout.json"
-        data = json.loads(layout.read_text(encoding="utf-8"))
-        if data["player"]["type"] != "Toby":
-            raise ValueError("Expected Toby in Field")
-        data["player"]["type"] = "TrialHero"
-        next(n for n in data["npcs"] if n["type"] == "Noriko")["type"] = "TrialGuide"
-        data["companions"].append({"type": "TrialFollower", "position": [-3, 0, 0], "onTop": True})
-        layout.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
         subprocess.run([executable, backend, "--workflow-read"], cwd=root, check=True)
         if profile:
+            data = json.loads(layout.read_text(encoding="utf-8"))
             profile_field(root, executable, backend, project, layout, data)
         if (root / "Game/StarRelay/Studio").exists():
             raise ValueError("Character workflow created Studio in StarRelay")

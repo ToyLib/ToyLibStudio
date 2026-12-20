@@ -1,3 +1,4 @@
+#include "Render/RenderBackendState.h"
 #include "Entry.h"
 #include "Scenes/RunScene.h"
 #include "TestSupport.h"
@@ -52,8 +53,12 @@ struct StarterSmoke final : toy::Application
     void ShutdownGame() override { flow.Shutdown(); }
 };
 
-int main()
+int main(int argc, char** argv)
 {
+    if (argc > 1)
+    {
+        toy::RenderBackendState::Get().Set(toy::ParseRenderBackend(argv[1]));
+    }
     {
         game_entry::StarterFixture::Application project;
         CHECK(project.GetAssetManager()->ResolvePath(toy::Mount::Studio, {}) == "Game/StarterFixture/Studio");

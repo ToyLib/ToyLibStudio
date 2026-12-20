@@ -1,4 +1,6 @@
+#include "Graphics/Light/PointLightComponent.h"
 #include "DesignerFixture.h"
+#include "../../ToyKitGear/src/GearEditor/Layout/LayoutDraft.h"
 #include "RelayDelivery.h"
 #include "TestSupport.h"
 #include "ToyKit.h"
@@ -531,6 +533,73 @@ void SaveCopies()
     }
 }
 
+// 同じシーンを C++ で起動し、次のプロセスでディスクから再生成する。
+void CheckSceneRoutes(toy::Application& app, bool writing)
+{
+    struct Probe : IScene
+    {
+        const char* GetSceneID() const override { return "RouteProbe"; }
+        bool code = false;
+        EnvironmentDesc environment;
+        SceneAudioDesc audio{.mode=BGMMode::Stop, .volume=0};
+        HudLayoutDesc hud{"RouteProbe", {
+            {.id="Title", .type=HudSlotType::Text, .layout={.size=Vector2(200,40)},
+             .widget=HudWidgetStyle{.text="Ready"}}
+        }};
+        void DefineEnvironment() override
+        {
+            if (code)
+            {
+                SetEnvironment(environment);
+                SetAudio(audio);
+            }
+        }
+        void DefineUI() override { if (code) SetHudLayout(hud); }
+    } scene;
+    scene.code = writing;
+    auto& env = scene.environment;
+    env.time = {.hour=17, .minute=23, .running=false, .restoreOnExit=true};
+    env.lighting.automatic = false;
+    env.lighting.pointLights.emplace_back().data.intensity = 2.5f;
+    if (writing)
+    {
+        const auto studio = oni.game / "Studio";
+        const auto dir = studio / "Scenes/RouteProbe";
+        CHECK(fs::create_directory(dir));
+        std::ofstream(dir / "Environment.json") << EnvironmentJson(env);
+        CHECK(SceneAudio::SaveAs((dir / "Audio.json").string(), scene.audio));
+        SaveHudLayout(studio / "HUDs/RouteProbe.json", scene.hud, {});
+    }
+    scene.Init({&app});
+    auto* live = scene.GetEnvironment();
+    CHECK(live && live->IsCodeDefined() == writing && live->Settings() == env);
+    CHECK(!live->Settings().ResolveAutomaticLighting() && live->Light(0)->GetIntensity() == 2.5f);
+    CHECK(app.GetTimeOfDaySystem()->GetHour() == 17 && app.GetTimeOfDaySystem()->GetMinute() == 23);
+    CHECK(scene.GetAudio().IsCodeDefined() == writing && scene.GetAudio().Settings() == scene.audio);
+    CHECK(scene.HasCodeHud() == writing && scene.Hud().Layout() == scene.hud);
+    CHECK(scene.Hud().Text("Title") && scene.Hud().Text("Title")->GetText() == "Ready");
+    CHECK(scene.CheckScene().empty());
+    scene.Unload();
+    app.GetActorManager()->Finalize();
+}
+
+void EditTrialField()
+{
+    const auto doc = LoadSceneLayout((oni.game / "Studio/Scenes/Field/Layout.json").string());
+    CHECK(doc && doc->desc.player && doc->desc.player->type == "Toby");
+    gear::LayoutDraft edit(*doc);
+    edit.desc.player->type = "TrialHero";
+    auto guide = std::ranges::find(edit.desc.npcs, "Noriko", &PlacementDesc::type);
+    CHECK(guide != edit.desc.npcs.end());
+    guide->type = "TrialGuide";
+    edit.Add(gear::LayoutDraft::Companion, "TrialFollower");
+    edit.Current().Move(Vector3(-3, 0, 0));
+    edit.Current().Placement()->onTop = true;
+    CHECK(edit.Save(*doc));
+    const auto reopened = LoadSceneLayout(doc->path);
+    CHECK(reopened && reopened->desc == edit.desc);
+}
+
 struct TrialField : onitaiji::FieldScene
 {
     int guides = 0, enemyCount = 0;
@@ -780,6 +849,7 @@ struct Workflow : toy::Application
                 }
             }
         }
+        CheckSceneRoutes(*this, writing);
         CheckCharacterRoutes(*this, writing);
         // 一時プロジェクトで Toby の差分だけを保存し、再起動後も本編が Lua 版を選ぶことを確認する。
         {
@@ -891,6 +961,7 @@ struct Workflow : toy::Application
         std::cout << "preview and project switch ms " << std::chrono::duration<double, std::milli>(Clock::now()-start-deliveryTime).count() << '\n';
         if (writing)
         {
+            EditTrialField();
             return;
         }
         TrialField field;
