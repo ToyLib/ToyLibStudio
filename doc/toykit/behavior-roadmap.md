@@ -1,6 +1,6 @@
 # Lua Behavior の振り返りと次の開発計画
 
-**現在地は Phase 16.5.4。** [登録の手順](#phase-165ゲームのコンストラクタから-charactermodule-を登録する)を参照。Phase 17 以降は提案。Phase 14.9 以前の節は当時の設計判断を残した記録で、現行の操作は[制作手順](designers/character.md)を参照する。
+**現在地は Phase 16.6。** [登録の手順](#phase-165ゲームのコンストラクタから-charactermodule-を登録する)を参照。Phase 17 以降は提案。Phase 14.9 以前の節は当時の設計判断を残した記録で、現行の操作は[制作手順](designers/character.md)を参照する。
 
 ## Phase 16.4 時点の振り返り
 
@@ -485,3 +485,22 @@ Application::Application() : GameApplication("OniTaiji", "Oni Taiji")
 | 16.6.5 検証 | 壊れたカタログ、カタログなし、未リンク編集、配布と再起動を検証し、ビルド手順を更新する | 通常の CTest、Studio 無効ビルド、両ゲームの単体起動を確認する |
 
 開発時の依存監査はソース側の Generated を引き続き使用する。配布先での参照は不要にする。Registry の登録元は CharacterModule のまま。既存の Action ID、JSON 形式、Lua API、ActiveGames の選択方法は変更しない。
+
+### Phase 16.6 の利用手順と検証結果
+
+ゲームは CharacterModule で C++ の実装を ToyKit に登録する。本編の ForRuntime はその登録と標準機能、ゲームの JSON・Lua から個体の動作を組み立てる。Designer の ForProject は同じ登録処理に加えてカタログを照合し、ゲームをリンクしていない場合も編集用の定義を復元する。復元した定義だけではゲーム固有の C++ 処理を実行できない。
+
+Studio を省いたネイティブビルドでは次のように対象を選べる。通常の CMake ビルドでは TOY_BUILD_STUDIO は ON。Xcode プロジェクトは引き続き Studio を含む。
+
+```sh
+cmake -S . -B build/game -DTOY_BUILD_STUDIO=OFF -DBUILD_TESTING=OFF
+cmake --build build/game --target StarRelayStandalone OniTaijiStandalone
+cmake --build build/game --target GenerateCharacterAPI
+cmake --build build/game --target PackageStarRelay PackageOniTaiji
+```
+
+- Standalone は本編の実行ファイルを作る。API 生成は不要。
+- GenerateCharacterAPI は任意。ActiveGames.txt で選択したゲームの登録から ToyKit の CharacterAPIExporter がビルド先の一覧を作る。ソース側を更新するときだけ、例えば単一構成のビルドならリポジトリ直下で `build/game/CharacterAPI OniTaiji Game/OniTaiji/Studio/Generated --write` を実行する。照合だけなら `--check` を使う。
+- Package は Python でソース側のカタログを使って依存関係を確認し、実行ファイルと必要なアセットをまとめる。Game 配下の Studio フォルダには実行用の Characters、StateGraphs、Scripts/Behaviors もあるため、フォルダごと削除しない。Generated は配布しない。
+
+macOS の Debug で通常構成の CTest 42 件と Studio 無効構成の 36 件が成功。Xcode の Studio もビルドした。Studio 無効構成で作った両ゲームの配布物を一時フォルダに移し、Generated が存在しない状態で単体起動と終了、StarRelaySmoke と GameplaySmoke を確認した。

@@ -178,7 +178,7 @@ python3 -B tools/Scripts/behavior_distribution.py --game StarRelay --scanner bui
 
 CTest はビルド直下に StarRelay-behavior-manifest.json と OniTaiji-behavior-manifest.json を生成する。手動実行は --package を省くと原本だけを検査し、--output で JSON の保存先を指定できる。終了コード 0 かつ complete が true の一覧を使う。
 
-- files は配布ルートからの相対パスと SHA-256。標準フォルダ内の Character（サブフォルダを含む）、全 StateGraph、Lua 宣言、原本、Kit プリセット、必要なモジュール、CharacterAPI.json を含む。登録時に読む未割り当ての宣言や C++ と切り替え可能な Lua も残す。補完用 BehaviorAPI.lua は含めない。
+- files は配布ルートからの相対パスと SHA-256。標準フォルダ内の Character（サブフォルダを含む）、全 StateGraph、Lua 宣言、原本、Kit プリセット、必要なモジュールを含む。登録時に読む未割り当ての宣言や C++ と切り替え可能な Lua も残す。Phase 16.6 以降、CharacterAPI.json は配布前の依存監査だけで使う。補完用 BehaviorAPI.lua とともに配布対象から外し、Generated 内の混入を検出する。
 - modules は直接・間接の require の参照元、行、解決先を記録する。LuaEngine と同じく同じディレクトリの英数字と下線からなる 1〜128 文字の名前に .lua を付ける。excludedScripts は宣言と require のどちらからも参照されないゲーム側 Lua。
 - diagnostics には Phase 15.0 の診断も含む。直接の require 呼び出しを静的に調べるため、条件分岐の到達性は区別しない。計算式やエスケープ付きの名前、別名への代入は未解決として扱う。未解決、無効な名前、欠落、循環はエラーになる。環境テーブル経由の間接呼び出しには対応しない。
 - --package は Game/*/Studio/Scripts/Behaviors、Game/*/Studio の Characters・StateGraphs・Generated、ToyKit/Assets/Behaviors 内の欠落、内容差、余分なファイル、リンクを検査する。別ゲームの混入も検出する。複数ゲームを含む通常の開発ビルドは従来の behavior_inventory.py --package で確認する。
