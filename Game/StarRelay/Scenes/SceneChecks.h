@@ -10,7 +10,7 @@ inline constexpr char PulseSound[] = "SE/FireCast.wav";
 inline constexpr char HitSound[] = "SE/Hit.wav";
 inline constexpr char CollectSound[] = "SE/Cast.wav";
 
-// F10 の Check で、配置を変えたあともクリアできるか確認します。
+// シーンの診断で、配置を変えたあともクリアできるか確認します。
 // 師匠や星がない場合は BlockLayout、既定のカメラで続行できる場合などは Report を使います。
 inline void CheckRunLayout(const toy::kit::SceneDesc& scene, const std::optional<toy::kit::PlayArea>& terrain,
                            toy::kit::SceneDiagnostics& report)

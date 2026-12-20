@@ -1,6 +1,6 @@
 #include "RunScene.h"
 #include "KitCharacter/CharacterRuntime.h"
-#include "KitStudio/StudioPaths.h"
+#include "Asset/AssetManager.h"
 #include "SceneChecks.h"
 #include "ToyKit.h"
 #include "ToyLib.h"
@@ -171,7 +171,8 @@ void RunScene::ValidateLayout(const SceneDesc& scene, SceneDiagnostics& report) 
     {
         report.BlockLayout("Master", "delivery NPC definition required");
     }
-    const auto welcome = character::BehaviorScriptPath(StudioPaths::Base(report.assets), WelcomeScript);
+    const auto game = report.assets.ResolvePath(toy::Mount::Assets, {}).parent_path();
+    const auto welcome = character::BehaviorScriptPath(game, WelcomeScript);
     std::error_code ec;
     if (!std::filesystem::is_regular_file(welcome, ec))
     {

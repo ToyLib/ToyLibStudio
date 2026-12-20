@@ -1,10 +1,12 @@
 #include "TestSupport.h"
+#include "../../Game/StarRelay/Entry.h"
 #include "Launcher/Launcher.h"
 #include "Launcher/LauncherWindow.h"
 #include "GearUI/ImGuiSystem.h"
 #include "Launcher/AssetLaunch.h"
 #include "KitCore/GameApplication.h"
 #include "Asset/AssetManager.h"
+#include <array>
 #include <fstream>
 
 namespace
@@ -91,6 +93,26 @@ void RunLaunchModeTests()
         CHECK(app && mode == LaunchMode::RunOnce && lastSelected == -1);
         CheckGear(*app, expected);
     };
+    // 実際の StarRelay を一覧と --game の両方から生成する。後半の編集テストは専用の Game を使う。
+    auto entries = std::to_array(games);
+    entries[1].create = []() -> std::unique_ptr<Application> {
+        return std::make_unique<game_entry::StarRelay::Application>();
+    };
+    auto relay = [&](std::initializer_list<const char*> args, GearMode expected) {
+        selection = {.row = 1};
+        lastSelected = -1;
+        options.arguments = {args.begin(), args.size()};
+        auto app = CreateLauncherApplication(entries, mode);
+        options.arguments = {};
+        CHECK(dynamic_cast<game_entry::StarRelay::Application*>(app.get()));
+        CHECK(mode == (args.size() ? LaunchMode::RunOnce : LaunchMode::ReturnToLauncher));
+        CHECK(args.size() ? lastSelected == -1 : lastSelected >= 0);
+        CheckGear(*app, expected);
+    };
+    relay({}, GearMode::Off);
+    relay({"--game", "StarRelay"}, GearMode::Off);
+    relay({"--game=StarRelay", "--gear=debug"}, GearMode::Debug);
+
     direct({"--game", "StarRelay"}, GearMode::Off);
     direct({"--game=OniTaiji"}, GearMode::Full);
     // Full でも GameFlow のない ToyLib アプリにはシーン編集を登録しない。

@@ -1,19 +1,43 @@
 # Star Relay
 
-ToyKit の C++ で配置を定義するサンプル。シーンと HUD の ID は `Run`。
-ビルド先で `./GameApp --game StarRelay` を実行する。
+[GameApp.cpp](GameApp.cpp) で `Run` シーンとキャラクターの登録を行う。配置・表示・入力は C++、師匠の出迎えは Lua で実装している。ゲーム固有のデータは `Assets/` と `Scripts/` に置き、モデルや音声は ToyKit 標準素材を使う。
 
-## 単独ビルドと起動
+## ビルドと起動
 
-リポジトリ直下から実行する。次は単一構成の CMake を使う例。通常のゲーム一覧を変更せず、StarRelay、Character Designer、テストを選ぶ。描画テストにはウィンドウを開ける環境が必要。
+リポジトリ直下から単一構成の CMake で実行する。次の構成は通常のゲーム選択を変更せず、StarRelay だけをランチャーに登録する。
 
 ```sh
-cmake -S . -B build/relay-clean -DTOY_STAR_RELAY_ONLY=ON -DTOY_RELAY_DESIGNER=ON -DBUILD_TESTING=ON -DCMAKE_BUILD_TYPE=Release
-cmake --build build/relay-clean -j 10
-ctest --test-dir build/relay-clean --output-on-failure
+cmake -S . -B build/relay-clean -DTOY_STAR_RELAY_ONLY=ON -DTOY_RELAY_DESIGNER=OFF -DBUILD_TESTING=ON
+cmake --build build/relay-clean --target PrepareRun -j 8
 cd build/relay-clean
 ./GameApp --game StarRelay
 ```
+
+引数なしの `./GameApp` でも一覧から選べる。StarRelay は既定で Gear を取り付けない。開発者モードで `./GameApp --game StarRelay --gear debug` を実行すると F3 でモニターを表示できる。ランチャーは Studio が提供し、ゲーム側の登録コードはどちらの起動方法でも共通。
+
+## 最初に変更するところ
+
+1. [RunScene.cpp](Scenes/RunScene.cpp) の `MakeRunLayout()` で `Star01` の座標を変更する。リポジトリ直下から `cmake --build build/relay-clean --target PrepareRun` を実行し、星の位置を確認する。
+2. [Welcome.lua](Scripts/Behaviors/Welcome.lua) の `self.duration` の係数を 1.5 から 3 に変更する。ビルド先から起動する場合は `cmake --build build/relay-clean --target CopyRuntimeResources` で反映し、ゲームを再起動する。師匠に近づいて左右に動き、注視時間を確認する。
+3. 行動を追加するときは [Delivery.cpp](Scenes/Delivery.cpp) で必要な Action、既定値、状態遷移を登録する。登録を変えたら下記の生成 API も更新する。
+
+## 独立性の確認
+
+次のコマンドはリポジトリ直下から実行する。描画テストはウィンドウを開ける環境で実行する。
+
+```sh
+cmake --build build/relay-clean -j 8
+ctest --test-dir build/relay-clean --output-on-failure
+```
+
+| テスト | 確認する内容 |
+|---|---|
+| StarRelayAppSmoke | 本編の Application を Kit 単体で起動し、Run の生成・診断・再開・終了を確認 |
+| StarRelayDebugSmoke | 同じ Application に GearDebug を取り付け、開発者モードで F3 を確認 |
+| StarRelaySmoke | 仮想ゲームパッドで移動・配達・時間切れ・再開を確認 |
+| StarRelayDesignerSmoke | Designer 用の一時プロジェクトで編集・プレビューも確認 |
+
+Designer 連携を試す場合は別のビルド先で `TOY_STAR_RELAY_ONLY=ON`、`TOY_BUILD_STUDIO=ON`、`TOY_RELAY_DESIGNER=ON`、`BUILD_TESTING=ON` を指定する。Kit 単体だけを確認する場合は `--target StarRelayAppSmoke` でビルドし、ビルド先から `./StarRelayAppSmoke GL` または `./StarRelayAppSmoke VK` を実行する。これは動作確認後に自動終了するテスト。
 
 ## キャラクターと行動定義
 
@@ -29,7 +53,7 @@ Toby と Master は [RunScene.cpp](Scenes/RunScene.cpp) で定義する。身体
 
 ## Action と Lua
 
-Kit 単体でも Gear 連携時でも [Delivery::RegisterBehaviors()](Scenes/Delivery.cpp) から同じレジストリに登録する。スクリプトは [Scripts](Scripts) からの相対パス `Behaviors/<名前>.lua`で指定する。個別の登録 JSON は不要。
+Kit 単体でも Gear 連携時でも [Delivery::RegisterBehaviors()](Scenes/Delivery.cpp) から同じレジストリに登録する。スクリプトは [Scripts](Scripts) からの相対パス `Behaviors/<名前>.lua` で指定する。個別の登録 JSON は不要。
 
 ```cpp
 Behavior<CourierBehavior>().Lua("Behaviors/Courier.lua");
@@ -80,7 +104,7 @@ Run で Toby を師匠に近づけ、向きと距離を変えて確認する。
 
 ## シーンの検査
 
-開発者モードで `./GameApp --game StarRelay --gear full` を実行すると **F10 → Check** で実行中の配置と HUD を検査できる。C++ で指定した設定の編集タブは無効になる。師匠がいない、星がゼロ、プレイヤー・師匠・星・トゲの巡回端点が範囲外、トゲに終点がない、カメラの指定が不完全、といった場合は定義元と対象 ID を表示する。HUD は 7 枠の ID・型と widget 設定 を確認する。ゲーム固有の条件は [SceneChecks.h](Scenes/SceneChecks.h) にまとめている。
+`StarRelayAppSmoke` は初回と再開後に `CheckScene()` で配置と HUD を検査する。師匠がいない、星がゼロ、プレイヤー・師匠・星・トゲの巡回端点が範囲外、トゲに終点がない、カメラの指定が不完全、といった場合は定義元と対象 ID を表示する。HUD は 7 枠の ID・型と widget 設定を確認する。ゲーム固有の条件は [SceneChecks.h](Scenes/SceneChecks.h) にまとめている。
 
 ## 時間の調整
 
