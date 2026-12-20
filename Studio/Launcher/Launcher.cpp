@@ -3,7 +3,8 @@
 #include "Utils/Log.h"
 #include "KitStudio/StudioPaths.h"
 #include "LauncherWindow.h"
-#include "GearUI/ImGuiSystem.h"
+#include "GearDebug/DebugMonitor.h"
+#include "GearEditor/SceneViewer.h"
 #include "Render/RenderBackendState.h"
 #include "Utils/JsonHelper.h"
 
@@ -98,7 +99,11 @@ std::unique_ptr<Application> CreateGameApplication(
     }
     if (app)
     {
-        ImGuiSystem::Attach(*app);
+        DebugMonitor::Attach(*app);
+        if (!game.isTool)
+        {
+            kit::SceneViewer::Attach(*app);
+        }
     }
     return app;
 }

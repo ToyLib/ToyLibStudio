@@ -1,6 +1,5 @@
 #include "Input/ToolShortcuts.h"
 #include "KitCore/GameFlow.h"
-#include "KitStudio/StudioPaths.h"
 #include <imgui.h>
 #include <algorithm>
 
@@ -18,8 +17,7 @@ void GameFlow::ToggleSceneSelector()
         return;
     }
     auto* gui = ImGuiSystem::Get(*mApp);
-    if (!gui || !mApp->IsDeveloperMode() || !mCurrentScene || mState != FlowState::Running || mPendingScene ||
-        !StudioPaths::IsManaged(*mApp->GetAssetManager()))
+    if (!gui || !gui->CanEditScenes() || !mCurrentScene || mState != FlowState::Running || mPendingScene)
     {
         return;
     }

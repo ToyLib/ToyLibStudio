@@ -26,6 +26,7 @@
 |---|---|---|
 | [`GearUI/EditorUI.h`](../../../ToyKitGear/include/GearUI/EditorUI.h) | `Action` | 個別 |
 | [`GearUI/ImGuiSystem.h`](../../../ToyKitGear/include/GearUI/ImGuiSystem.h) | `ImGuiSystem` | 個別 |
+| [`GearUI/ImeOverlay.h`](../../../ToyKitGear/include/GearUI/ImeOverlay.h) | `ImeOverlay` | 個別 |
 
 ## KitBehavior
 

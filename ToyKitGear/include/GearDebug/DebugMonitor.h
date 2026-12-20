@@ -20,21 +20,23 @@ class Application;
 //  開発者モードで ImGuiSystem が所有する監視パネル。
 //  Actor として登録しないため、計測対象の個体数や更新順に影響しない。
 //=============================================================================
-class DebugMonitor
+class DebugMonitor final : public ImGuiSystem::Monitor
 {
 public:
+    static void Attach(Application& app);
+    static DebugMonitor* Get(const Application& app);
     explicit DebugMonitor(Application& app);
-    ~DebugMonitor();
+    ~DebugMonitor() override;
     DebugMonitor(const DebugMonitor&) = delete;
     DebugMonitor& operator=(const DebugMonitor&) = delete;
 
-    void Update();
-    void ProcessInput(const struct InputState& state);
+    void Update() override;
+    void ProcessInput(const struct InputState& state) override;
 
     // F3 と F4 は独立した表示先で、同じフレーム統計を使う。
     void SetEnabled(bool enabled);
-    void SetDetailsEnabled(bool enabled);
-    bool IsDetailsEnabled() const { return mDetailsEnabled; }
+    void SetDetailsEnabled(bool enabled) override;
+    bool IsDetailsEnabled() const override { return mDetailsEnabled; }
     bool IsProfilerVisible() const { return mProfilerVisible; }
     bool IsEnabled() const { return bool(mPanel); }
 
@@ -48,11 +50,10 @@ private:
     using DrawTab = void (DebugMonitor::*)();
     DrawTab mSelectedTab = &DebugMonitor::DrawMainTab;
 
-    friend class ImGuiSystem;
     bool mDetailsEnabled{};
     bool mProfilerVisible{};
     void DrawPerformance();
-    void DrawPanel(bool external);
+    void DrawPanel(bool external) override;
     void DrawMainTab();
     void DrawProfiler();
     void DrawGpuProfile();

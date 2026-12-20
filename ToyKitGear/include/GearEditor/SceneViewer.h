@@ -16,6 +16,7 @@ class IScene;
 class SceneViewer final : public toy::UIScreen
 {
 public:
+    static void Attach(toy::Application& app);
     explicit SceneViewer(toy::Application* app);
     ~SceneViewer() override;
 

@@ -9,6 +9,19 @@
 
 namespace toy {
 
+void DebugMonitor::Attach(Application& app)
+{
+    ImGuiSystem::Attach(app).RegisterMonitor([](Application& owner) -> std::unique_ptr<ImGuiSystem::Monitor> {
+        return std::make_unique<DebugMonitor>(owner);
+    });
+}
+
+DebugMonitor* DebugMonitor::Get(const Application& app)
+{
+    auto* ui = ImGuiSystem::Get(app);
+    return ui ? dynamic_cast<DebugMonitor*>(ui->GetMonitor()) : nullptr;
+}
+
 void DebugMonitor::SetEnabled(bool enabled)
 {
     if (enabled == IsEnabled())

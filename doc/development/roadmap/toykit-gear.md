@@ -108,6 +108,14 @@ GearUI           → ToyLib + ImGui
 
 **完了条件**　Editor を登録しないテスト構成でも F3・F4 が動くことを確認する。
 
+#### Phase 3 の確認手順
+
+`BUILD_TESTING=ON` の通常構成で `cmake --build build --target GearDebugSmoke OverlaySmoke GameplaySmoke` を実行する。ビルド先のリソースをテスト用に複製し、そのディレクトリから各実行ファイルに `GL` または `VK` を渡す。
+
+- [GearDebugSmoke](../../../tests/Smoke/GearDebugSmoke.cpp) は DebugMonitor だけを登録する。開発者モードで F3・F4 の同時表示と個別終了を確認する。開発者モードを無効にした場合はモニターを生成しない。
+- [OverlaySmoke](../../../tests/Smoke/OverlaySmoke.cpp) は SceneViewer も登録する。開発者モードで画面内と別ウィンドウの両方を試す。別ウィンドウは描画を間引くため、F4 再表示後の複数フレームで描画時間を確認する。
+- 現段階では Gear の実装を ToyKit の静的ライブラリに含める。独立ターゲットへの移行は Phase 5 で行う。
+
 ### Phase 4 — GearEditor の分離と GameFlow の依存解消
 
 - [GameFlow.h](../../../ToyKit/include/KitCore/GameFlow.h) から ImGuiSystem::PanelHandle と編集 UI の所有を外す。[GameFlow.cpp](../../../ToyKit/src/KitCore/GameFlow.cpp) の F9・F10 処理、Viewer の生成・再表示を GearEditor に移す。

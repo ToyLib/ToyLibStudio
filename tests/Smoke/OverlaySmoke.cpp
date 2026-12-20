@@ -3,6 +3,7 @@
 #include "../../ToyLib/src/Input/InputDevices.h"
 #include "KitCore/GameFlow.h"
 #include "GearDebug/DebugMonitor.h"
+#include "GearEditor/SceneViewer.h"
 #include "KitStudio/StudioPaths.h"
 #include "Render/RenderBackendState.h"
 #include "Render/VK/VKRenderer.h"
@@ -30,6 +31,7 @@ struct OverlaySmoke final : toy::Application
     int frame = 0;
     int draws = 0;
     int hiddenDraws = 0;
+    bool monitorWindowRendered = false;
     uint64_t generation = 0;
     VkDevice device{};
     bool vsync{};
@@ -37,7 +39,8 @@ struct OverlaySmoke final : toy::Application
     OverlaySmoke()
     {
         SetInitialVirtualResolution(320, 240);
-        toy::ImGuiSystem::Attach(*this);
+        toy::DebugMonitor::Attach(*this);
+        toy::kit::SceneViewer::Attach(*this);
         toy::kit::StudioPaths::MountProject(*GetAssetManager(), "Game/OniTaiji");
     }
 
@@ -147,12 +150,19 @@ struct OverlaySmoke final : toy::Application
         }
         flow.Update(dt);
         auto* gui = toy::ImGuiSystem::Get(*this);
-        CHECK(gui && gui->GetDebugMonitor());
-        auto* monitor = gui->GetDebugMonitor();
+        auto* monitor = toy::DebugMonitor::Get(*this);
+        CHECK(gui && monitor);
         // Scene updates reapply their own settings. Keep both stages active across resizes.
         if (toy::RenderBackendState::Get().IsVK())
         {
             GetRenderer()->SetPostEffect({{toy::PostEffectType::Sepia}, {toy::PostEffectType::CRT}});
+        }
+        // 別ウィンドウは 10〜30 Hz で描画する。F4 再表示後の複数フレームを観測する。
+        if (frame >= 24)
+        {
+            const auto& stats = GetCompletedFrameStats();
+            CHECK(stats.DeveloperUITimeMs >= stats.AuxiliaryUITimeMs);
+            monitorWindowRendered |= stats.AuxiliaryUITimeMs > 0;
         }
         switch (frame++)
         {
@@ -331,9 +341,7 @@ struct OverlaySmoke final : toy::Application
         {
             CHECK(gui->HasMonitorWindow() == UsesEditorWindow());
             CHECK(!gui->HasEditorWindow());
-            const auto& stats = GetCompletedFrameStats();
-            CHECK((stats.AuxiliaryUITimeMs > 0) == UsesEditorWindow());
-            CHECK(stats.DeveloperUITimeMs >= stats.AuxiliaryUITimeMs);
+            CHECK(monitorWindowRendered == UsesEditorWindow());
             if (auto* vk = dynamic_cast<toy::VKRenderer*>(GetRenderer()))
             {
                 const auto info = vk->GetOverlayDevice();

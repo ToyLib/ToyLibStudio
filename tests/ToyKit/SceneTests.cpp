@@ -9,6 +9,8 @@
 #include <cmath>
 #include "Input/Shortcuts.h"
 #include "KitCore/GameApplication.h"
+#include "GearEditor/SceneViewer.h"
+#include "GearDebug/DebugMonitor.h"
 #include "KitScene/IScene.h"
 #include <optional>
 #include "KitObject/EffectActor.h"
@@ -49,6 +51,7 @@ void GameApplicationLifecycle()
         }
     };
     App app;
+    CHECK(!app.GetApplicationUI());
     CHECK(std::string(app.GetGameWindowTitle()) == "Example Game");
     CHECK(std::filesystem::path(app.GetAssetManager()->GetAssetsPath()) == "Game/Example/Assets");
     app.InitGame();
@@ -143,9 +146,12 @@ void SceneSelection()
     flow.ProcessInput({});
     flow.ToggleSceneSelector();
     CHECK(!flow.IsSceneSelectorOpen());
-    toy::ImGuiSystem::Attach(app);
+    toy::DebugMonitor::Attach(app);
     auto* ui = app.GetApplicationUI();
-    toy::ImGuiSystem::Attach(app);
+    flow.ToggleSceneSelector();
+    flow.ToggleSceneEditor();
+    CHECK(!flow.IsSceneSelectorOpen() && !flow.IsSceneEditorOpen());
+    toy::kit::SceneViewer::Attach(app);
     CHECK(ui && ui == app.GetApplicationUI());
     flow.ToggleSceneSelector();
     CHECK(flow.IsSceneSelectorOpen() && app.GetUIStack()->IsGamePaused());

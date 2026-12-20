@@ -1,10 +1,8 @@
 #include "Input/ToolShortcuts.h"
-#include "KitStudio/StudioPaths.h"
 #include "Utils/Log.h"
 #include "GearUI/ImGuiSystem.h"
-#include "ImeOverlay.h"
+#include "GearUI/ImeOverlay.h"
 #include "ImGuiRenderer.h"
-#include "GearDebug/DebugMonitor.h"
 #include "Asset/AssetManager.h"
 #include "Engine/Core/Application.h"
 #include "Audio/AudioSystem.h"
@@ -256,12 +254,19 @@ struct ImGuiSystem::EditorWindow
     }
 };
 
-void ImGuiSystem::Attach(Application& app)
+ImGuiSystem& ImGuiSystem::Attach(Application& app)
 {
-    if (!Get(app))
+    if (auto* ui = Get(app))
     {
-        app.InstallUI(std::unique_ptr<ImGuiSystem>(new ImGuiSystem(app)));
+        return *ui;
     }
+    app.InstallUI(std::unique_ptr<ImGuiSystem>(new ImGuiSystem(app)));
+    return *Get(app);
+}
+
+bool ImGuiSystem::CanEditScenes() const
+{
+    return mEditorAvailable && mApp.IsDeveloperMode() && mEditorAvailable(mApp);
 }
 
 ImGuiSystem* ImGuiSystem::Get(const Application& app)
@@ -286,9 +291,9 @@ void ImGuiSystem::Initialize()
 
 void ImGuiSystem::OnGameStarted()
 {
-    if (mApp.IsDeveloperMode())
+    if (mMonitorFactory && mApp.IsDeveloperMode())
     {
-        mMonitor = std::make_unique<DebugMonitor>(mApp);
+        mMonitor = mMonitorFactory(mApp);
     }
 }
 
@@ -734,7 +739,7 @@ void ImGuiSystem::RenderHelp()
     {
         if (ImGui::IsWindowAppearing())
         {
-            mHelpStudio = mMonitor && kit::StudioPaths::IsManaged(*mApp.GetAssetManager());
+            mHelpStudio = CanEditScenes();
         }
         for (const auto& binding : shortcut::All)
         {

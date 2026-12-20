@@ -65,7 +65,7 @@ Windows の未処理例外、多重起動防止、コマンドライン引数の
 | `DebugMonitor::SetCollidersVisible(visible)` | コライダーの境界表示を切り替えます。状態は `AreCollidersVisible()` で確認できます。 |
 | `DebugWireframeComponent` | デバッグ表示に使うワイヤフレーム Component です。 |
 
-ToyKit の `ImGuiSystem` は開発者モード有効時に `InitGame()` の後で `DebugMonitor` を生成します。`gui->GetDebugMonitor()` は生成前と開発者モード無効時に `nullptr` を返します。モニターは Actor 数に含まれず、UI のポーズ中も統計を更新します。
+`toy::DebugMonitor::Attach(app)` で登録すると、開発者モード有効時に `InitGame()` の後でモニターが生成されます。`toy::DebugMonitor::Get(app)` は未登録時、生成前、開発者モード無効時、終了処理後に `nullptr` を返します。モニターは Actor 数に含まれず、UI のポーズ中も統計を更新します。
 
 **F3** を押すたびに **Compact → Profiler → 非表示** と切り替わります。どちらもゲーム画面内でドラッグして移動できます。性能を調べるときは、まず F4 やエディタの別ウィンドウを閉じてください。
 
@@ -130,9 +130,17 @@ void DrawForward(const toy::Actor& actor)
 
 ## ImGui の開発用パネル
 
-GameApp はランチャー経由と `--game` のどちらでも UI を登録します。`toy::kit::GameApplication` も自動で登録します。独自の `toy::Application` に組み込む場合は ToyKit をリンクし、コンストラクタで `toy::ImGuiSystem::Attach(*this);` を呼びます。登録は同じアプリに対して繰り返しても一度だけです。ImGui の API を直接使うターゲットには `target_link_libraries(MyGame PRIVATE ToyKit ToyKitImGui)` を指定します。
+GameApp はランチャー経由と `--game` のどちらでも開発機能を登録します。`toy::kit::GameApplication` 単体では UI を自動登録しません。独自の起動処理では `app.Initialize()` の前に必要な機能を登録します。
 
-ToyLib 単体では `DebugStats` の収集と `DebugDraw` は利用できます。F3・F4 のパネルと F2 の音量操作には ToyKit の UI が必要です。開発者モードでは `app.SetDebugLinesVisible(true)` でデバッグ線を表示できます。
+| 使う機能 | 登録方法 |
+|---|---|
+| 自作パネル、F1・F2 | `toy::ImGuiSystem::Attach(app);` |
+| F3・F4 とデバッグ操作 | `toy::DebugMonitor::Attach(app);` |
+| F9・F10 のシーン編集 | [SceneViewer](../../../ToyKitGear/include/GearEditor/SceneViewer.h) の `toy::kit::SceneViewer::Attach(app);` |
+
+DebugMonitor と SceneViewer はそれぞれ必要な ImGuiSystem を取り付けます。同一アプリでは UI を共有するので、両方を使うときも ImGuiSystem の個別登録は不要です。F9・F10 は開発者モードで Studio 管理下のシーンに使えます。
+
+現在は各機能を ToyKit に含めています。ImGui の API を直接使うターゲットには `target_link_libraries(MyGame PRIVATE ToyKit ToyKitImGui)` を指定します。ToyLib 単体でも `DebugStats` の収集と `DebugDraw` を利用できます。
 
 [ImGuiSystem.h](../../../ToyKitGear/include/GearUI/ImGuiSystem.h) の `RegisterPanel()` に描画処理を登録します。返されたハンドルをパネルの所有者が保持し、閉じるときに `reset()` します。最後のハンドルを破棄すると登録が解除されます。
 

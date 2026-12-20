@@ -10,7 +10,6 @@
 namespace toy {
 
 class Application;
-class DebugMonitor;
 
 //=============================================================================
 // ImGuiSystem
@@ -23,10 +22,28 @@ public:
     using DrawPanel = std::function<void()>;
     using PanelHandle = std::shared_ptr<const DrawPanel>;
 
-    // ランチャーと GameApplication のどちらから登録しても同じインスタンスを使う。
-    static void Attach(Application& app);
+    // 起動側が Initialize 前に必要な機能を登録する。複数回呼んでも UI は共有する。
+    static ImGuiSystem& Attach(Application& app);
     static ImGuiSystem* Get(const Application& app);
-    DebugMonitor* GetDebugMonitor() const { return mMonitor.get(); }
+
+    // GearUI がウィンドウを管理し、登録されたモニターが入力と表示内容を担当する。
+    struct Monitor
+    {
+        virtual ~Monitor() = default;
+        virtual void ProcessInput(const InputState&) = 0;
+        virtual void Update() = 0;
+        virtual bool IsDetailsEnabled() const = 0;
+        virtual void SetDetailsEnabled(bool enabled) = 0;
+        virtual void DrawPanel(bool external) = 0;
+    };
+    using MonitorFactory = std::unique_ptr<Monitor> (*)(Application&);
+    void RegisterMonitor(MonitorFactory factory) { mMonitorFactory = factory; }
+    Monitor* GetMonitor() const { return mMonitor.get(); }
+
+    using EditorAvailable = bool (*)(Application&);
+    void RegisterSceneEditor(EditorAvailable available) { mEditorAvailable = available; }
+    bool CanEditScenes() const;
+
     ~ImGuiSystem() override;
 
     // 最初のパネルを描画する前に、標準フォントにない文字用のフォントを指定する。
@@ -69,7 +86,9 @@ private:
     void Update() override;
     void Render() override;
     void Shutdown() override;
-    std::unique_ptr<DebugMonitor> mMonitor;
+    MonitorFactory mMonitorFactory{};
+    std::unique_ptr<Monitor> mMonitor;
+    EditorAvailable mEditorAvailable{};
 
     struct EditorPanel
     {

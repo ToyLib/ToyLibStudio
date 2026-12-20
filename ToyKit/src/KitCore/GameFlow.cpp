@@ -1,6 +1,5 @@
 #include "Utils/Log.h"
 #include "KitCore/GameFlow.h"
-#include "KitStudio/StudioPaths.h"
 #include "GearEditor/SceneViewer.h"
 #include "KitScene/IScene.h"
 #include "Input/ToolShortcuts.h"
@@ -297,7 +296,8 @@ void GameFlow::UnloadCurrentScene()
 
 void GameFlow::EnableSceneEditor()
 {
-    if (!mViewer && mState != FlowState::Stopped && ImGuiSystem::Get(*mApp) && StudioPaths::IsManaged(*mApp->GetAssetManager()))
+    auto* ui = ImGuiSystem::Get(*mApp);
+    if (!mViewer && mState != FlowState::Stopped && ui && ui->CanEditScenes())
     {
         mViewer = mApp->GetActorManager()->Create<SceneViewer>();
     }
@@ -332,12 +332,11 @@ void GameFlow::ToggleSceneEditor()
 
 void GameFlow::ProcessInput(const InputState& input)
 {
-    const bool developer = mApp->IsDeveloperMode() && ImGuiSystem::Get(*mApp);
-    const bool select = developer && input.Keyboard.Pressed(shortcut::Selector.key) &&
-                        StudioPaths::IsManaged(*mApp->GetAssetManager());
+    auto* gui = ImGuiSystem::Get(*mApp);
+    const bool select = input.Keyboard.Pressed(shortcut::Selector.key);
     if (IsSceneSelectorOpen())
     {
-        if (!developer || select || input.Keyboard.Pressed(toy::Key::Escape))
+        if (!gui || !mApp->IsDeveloperMode() || select || input.Keyboard.Pressed(toy::Key::Escape))
         {
             CloseSceneSelector();
         }
@@ -347,13 +346,12 @@ void GameFlow::ProcessInput(const InputState& input)
     {
         return;
     }
-    if (select)
+    if (select && gui && gui->CanEditScenes())
     {
         ToggleSceneSelector();
         return;
     }
-    if (developer && input.Keyboard.Pressed(shortcut::Editor.key) &&
-        StudioPaths::IsManaged(*mApp->GetAssetManager()))
+    if (input.Keyboard.Pressed(shortcut::Editor.key) && gui && gui->CanEditScenes())
     {
         ToggleSceneEditor();
         return;

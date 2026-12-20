@@ -11,7 +11,6 @@ namespace toy::kit {
 GameApplication::GameApplication(const std::string& project, std::string title)
     : mProject(project), mTitle(title.empty() ? project : std::move(title)), mFlow(this)
 {
-    ImGuiSystem::Attach(*this);
     StudioPaths::MountProject(*GetAssetManager(), std::filesystem::path("Game") / project);
 }
 

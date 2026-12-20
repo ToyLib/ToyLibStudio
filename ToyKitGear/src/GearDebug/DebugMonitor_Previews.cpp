@@ -56,7 +56,10 @@ struct DebugMonitor::PreviewData
     Vector3 owner = Vector3::Zero;
 };
 
-DebugMonitor::~DebugMonitor() = default;
+DebugMonitor::~DebugMonitor()
+{
+    SetEnabled(false);
+}
 
 DebugMonitor::DebugMonitor(Application& app)
     : mPreview(std::make_unique<PreviewData>()), mApp(app)

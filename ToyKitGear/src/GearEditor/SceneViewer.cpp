@@ -1,7 +1,15 @@
 #include "Camera/CameraManager.h"
 #include "SceneViewerSession.h"
+#include "KitStudio/StudioPaths.h"
 
 namespace toy::kit {
+
+void SceneViewer::Attach(toy::Application& app)
+{
+    ImGuiSystem::Attach(app).RegisterSceneEditor([](Application& owner) {
+        return StudioPaths::IsManaged(*owner.GetAssetManager());
+    });
+}
 
 SceneViewer::SceneViewer(toy::Application* app) : UIScreen(app)
 {

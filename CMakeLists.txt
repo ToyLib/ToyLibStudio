@@ -1087,6 +1087,11 @@ if(BUILD_TESTING)
     target_link_libraries(UploadSmoke PRIVATE ToyLib)
     add_dependencies(UploadSmoke VulkanShaders CopyRuntimeResources)
 
+    add_executable(GearDebugSmoke EXCLUDE_FROM_ALL tests/Smoke/GearDebugSmoke.cpp)
+    target_include_directories(GearDebugSmoke PRIVATE tests/Common)
+    target_link_libraries(GearDebugSmoke PRIVATE ToyKit)
+    add_dependencies(GearDebugSmoke VulkanShaders CopyRuntimeResources)
+
     add_executable(OverlaySmoke EXCLUDE_FROM_ALL tests/Smoke/OverlaySmoke.cpp)
     target_include_directories(OverlaySmoke PRIVATE tests/Common)
     target_link_libraries(OverlaySmoke PRIVATE ToyKit ToyKitImGui)
