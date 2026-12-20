@@ -225,3 +225,16 @@ Behavior Designer のウィンドウは一つのまま、作業内容に応じ�
 | 16.3.3 | 操作説明と回帰テストを更新 | 状態選択、接続、Lua 下書きと履歴、エラー表示、保存・再読込、プレビューを検証する |
 
 C++ と配布プリセットは Code の対象外。標準 Lua は Inspector の読み取り専用表示か Convert to Lua を使う。Code からも同じ Play を開始でき、Stop 後は元の編集画面を使う。別スクリプトを開く場合と明示的な Reload では編集履歴を初期化する。
+
+## Phase 16.4　能力・判断・行動の編集場所を分ける
+
+同じ値を二つの画面で編集させない。Character は個体の性能、Agent はステートをまたぐ対象選択、State はその場面での行動方針を所有する。
+
+|段階|変更と完了条件|
+|---|---|
+|16.4.1|Character Designer の Parameters を Attributes に改名。JSON・C++ タブ、コピー、生成器と専用テストを削除。通常の JSON 保存・読込、C++ Behavior 登録は維持する。|
+|16.4.2|Character に HP、Damage、攻撃判定、Knockback、死亡処理、Player 操作を残す。StateGraph の agent に対象選択方針、切替間隔、検知距離を置く。Battle に追跡・攻撃開始・踏み込み・離脱・横移動・戦闘終了、Flee に逃走の速度・距離・時間を置く。Follow の移動速度も戦闘から独立させる。|
+|16.4.3|Inspector の States の上に Agent の編集入口を置く。Battle と Flee は Behavior から独立した標準の State parameters として選択し、C++ と Lua は解決済みの同じ値を使う。Action とセンサーも遷移時に設定を切り替える。|
+|16.4.4|既存のゲームデータと Lua を一括移行。旧設定を読む代替経路は残さず、旧形式の誤読を防ぐ。保存と再読込、範囲エラー、プレビューとゲームの移動・戦闘を確認し、操作説明を更新する。|
+
+検知距離と戦闘終了距離は独立させ、移行時は従来の終了距離をそれぞれの初期値にする。実行時に変化する HP 比率、実際の間合いなどは観測値として扱う。Graph と Code は Inspector と同じ下書きを参照し、Agent と State の変更を Behavior Designer の Save でまとめて保存する。
