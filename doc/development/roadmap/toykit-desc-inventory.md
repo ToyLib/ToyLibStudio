@@ -57,7 +57,7 @@
 | PlacementDesc は単位回転、onTop は false、scale は未指定 | rotation は [x,y,z,w]、onTop と正の scale は任意 | 角度、接地、倍率。角度を編集した場合だけ Quaternion に変換 |
 | patrolGroup は空、patrolSpeed は 2。targetId と captureId は空、captureTarget は Player、worldSurface は未指定 | npcs の巡回設定、対象 ID、staticObjects の Capture 用設定。省略可 | 巡回・キャプチャ編集。参照先、ID 重複、速度を検査 |
 | markers は空。yaw と wait は 0、group と route は未指定 | id と position は必須。route 指定時は to が必須。period は 6 秒、phase は 0 度 | マーカー編集。重複、自己参照、終点欠落を拒否 |
-| spawners は空。SpawnerDesc の respawnDelaySec にメンバ初期値なし | type、respawnDelaySec、points が必須 | 敵の出現設定。単純なデフォルト初期化で待ち時間を読み出さない |
+| spawners は空。SpawnerDesc の respawnDelaySec は 10 秒 | type、points が必須。待ち時間は省略可 | 地点で未指定なら種類の待ち時間を継承。明示した 0 秒を保持 |
 | SpawnPointDesc は onTop が false、maxAlive が 1、radius が 3、待ち時間は種類から継承 | position と onTop は必須。他は任意 | 地点ごとに上書き・待ち時間の継承。maxAlive は正整数 |
 | nameBoard の距離は両方 0。background2D は無効、空、Cover | 指定時は nameBoard の maxDistance、fadeDistance、background2D の enabled、texture、fit が必須 | 名前表示距離と背景を編集。距離は非負、fit は列挙値 |
 | postEffect は 2 段、アニメーションなし | 指定時は stage0 と stage1 に type、intensity または animation。後者は start、end、duration が必須、loop と pingPong は false | 効果とアニメーションを編集。強度 0〜1、時間は正 |
@@ -130,5 +130,4 @@ DefineUI の SetHudLayout と [ParseHudLayout](../../../ToyKit/src/KitUI/HUD/Hud
 
 ## Phase 4 に引き継ぐ表現上の差
 
-- SpawnerDesc の respawnDelaySec は JSON では必須で、C++ の単純なデフォルト初期化では値が定まらない。既定値を設ける場合は別途判断する。
 - HUD の nineSlice はブロックの有無に意味がある。未指定は無効、border だけを指定すると有効。固定の既定値を省く処理でこの区別を失わない。

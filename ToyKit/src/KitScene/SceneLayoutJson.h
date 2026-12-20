@@ -158,4 +158,27 @@ inline void EncodePlacements(nlohmann::json& root, const SceneLayoutDesc& scene)
     }
 }
 
+inline void EncodeSpawners(nlohmann::json& root, const SceneLayoutDesc& scene)
+{
+    for (const auto& spawner : scene.spawners)
+    {
+        nlohmann::json group = {{"type", spawner.type}, {"points", nlohmann::json::array()}};
+        if (spawner.respawnDelaySec != SpawnerDesc{}.respawnDelaySec)
+        {
+            group["respawnDelaySec"] = spawner.respawnDelaySec;
+        }
+        for (const auto& point : spawner.points)
+        {
+            nlohmann::json item = {{"position", LayoutVector(point.position)}, {"onTop", point.onTop},
+                                   {"radius", point.radius}, {"maxAlive", point.maxAlive}};
+            if (point.respawnDelaySec)
+            {
+                item["respawnDelaySec"] = *point.respawnDelaySec;
+            }
+            group["points"].push_back(std::move(item));
+        }
+        root["spawners"].push_back(std::move(group));
+    }
+}
+
 } // namespace toy::kit::detail

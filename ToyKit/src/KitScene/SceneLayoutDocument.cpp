@@ -240,7 +240,10 @@ std::vector<SpawnerDesc> ReadSpawners(const Json& root, std::string& location)
         location = "spawners[" + std::to_string(result.size()) + "]";
         SpawnerDesc desc;
         desc.type = entry.at("type").get<std::string>();
-        desc.respawnDelaySec = ReadNumber(entry, "respawnDelaySec");
+        if (entry.contains("respawnDelaySec"))
+        {
+            desc.respawnDelaySec = ReadNumber(entry, "respawnDelaySec");
+        }
 
         const auto& points = entry.at("points");
         if (!points.is_array())

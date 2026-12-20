@@ -343,7 +343,7 @@ void SceneViewer::Session::Inspector(float scale)
         {
             data["maxAlive"] = std::clamp(count, 1, 1000);
         }
-        number("respawnDelaySec", "Respawn (sec)", group.spawner.at("respawnDelaySec").get<float>(), 0.1f, 0);
+        number("respawnDelaySec", "Respawn (sec)", group.spawner.value("respawnDelaySec", SpawnerDesc{}.respawnDelaySec), 0.1f, 0);
         ImGui::SameLine();
         if (ImGui::Button("Use group delay"))
         {

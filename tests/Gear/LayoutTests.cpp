@@ -153,6 +153,17 @@ void CheckLayoutRoutes(toy::Application& app)
         const auto other = Quaternion::FromEulerDegrees(Vector3(a[0], a[1], a[2]));
         CHECK(std::abs(std::abs(q.x*other.x + q.y*other.y + q.z*other.z + q.w*other.w) - 1) < .00001f);
     }
+    SceneLayoutDesc spawn;
+    auto& group = spawn.spawners.emplace_back();
+    group.type = "Scout";
+    group.points.resize(2);
+    group.points[1].respawnDelaySec = 0;
+    auto groups = nlohmann::json::object();
+    toy::kit::detail::EncodeSpawners(groups, spawn);
+    CHECK(!groups.at("spawners")[0].contains("respawnDelaySec"));
+    const auto decoded = ParseSceneLayout(groups.dump()).spawners.at(0);
+    CHECK(decoded.respawnDelaySec == 10 && !decoded.points[0].respawnDelaySec);
+    CHECK(decoded.points[1].respawnDelaySec == 0);
     SceneLayoutDesc placements;
     placements.player.emplace().rotation = Quaternion::FromEulerDegrees(Vector3(20,30,40));
     placements.markers = {{.id="Start", .yaw=90, .group="Path", .route=MarkerRoute{"End",4,30}, .wait=2},

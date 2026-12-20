@@ -22,7 +22,7 @@ struct SpawnPointDesc
 struct SpawnerDesc
 {
     std::string type;
-    float respawnDelaySec;
+    float respawnDelaySec { 10.f };
     std::vector<SpawnPointDesc> points;
 };
 

@@ -201,7 +201,7 @@ public:
         }
         if (dest == groups.size())
         {
-            groups.push_back({Enemy, type, {}, {{"type", type}, {"respawnDelaySec", 10.0}}});
+            groups.push_back({Enemy, type, {}, {{"type", type}}});
         }
         Json data = Json::object();
         if (kind != Enemy && kind != Marker)
