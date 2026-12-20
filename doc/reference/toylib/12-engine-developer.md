@@ -188,7 +188,8 @@ private:
 - Environment に移っても注視位置と配置の下書きを保ちます。**Play** でゲームのカメラと配置に戻り、**Pause** で下書きを再表示します。
 - 閉じると未保存の配置は破棄され、環境のプレビューはゲームに残ります。Stage と Layout は同じ下書きと `Layout.json` を共有します。保存や再読み込みでシーンを再起動する前に、必要な環境変更を Environment の **Save** で保存してください。
 - **F10** で Scene Editor を開いている間は、ゲーム画面の外周に赤い枠が表示されます。Tab でパネルを隠したときや別ウィンドウで編集するときも表示され、エディタを閉じると消えます。
-- 画面内表示の Scene Editor、Object Designer、Particle Designer、Character Designer では **Tab** で操作パネルを隠し、もう一度押すと戻せます。Scene Editor の **Layout** と **HUD** ではガイドを残し、Top View の配置点や HUD の枠・ハンドルを引き続き操作できます。各 Designer ではグリッド、軸、選択枠なども一緒に隠れます。別ウィンドウ表示中、文字入力中、ポップアップ表示中は切り替わりません。
+- Object Designer、Particle Designer、Character Designer、Terrain Designer では **F10** で操作パネルの表示を切り替えます。別ウィンドウを × で閉じた後も、プレビューで **F10** を押すか **Controls (F10)** をクリックすると再表示できます。
+- 画面内表示の Scene Editor と上記の Designer では **Tab** で操作パネルを隠し、もう一度押すと戻せます。Scene Editor の **Layout** と **HUD** ではガイドを残し、Top View の配置点や HUD の枠・ハンドルを引き続き操作できます。各 Designer ではグリッド、軸、選択枠なども一緒に隠れます。別ウィンドウ表示中、文字入力中、ポップアップ表示中は **Tab** では切り替わりません。
 - エディタや外部 Debug Monitor にフォーカスがある間は F3・F4・F9・F10 だけを配信します。ゲームパッドは診断用の表示を更新します。エディタのマウス座標はウィンドウ内の論理座標で扱います。
 - 別ウィンドウはゲーム本体を表示しているディスプレイの DPI 設定に合わせて開きます。異なる表示倍率のディスプレイへ移動すると、移動先の倍率に合わせて UI とマウス座標を調整します。
 - `RegisterEditorPanel(title, draw, close)` で登録したツールは、別ウィンドウ時に専用の ImGui コンテキストと SDL Renderer を使用します。ゲーム側の OpenGL / Vulkan に依存しません。初期化できない場合はゲーム画面内表示に戻ります。

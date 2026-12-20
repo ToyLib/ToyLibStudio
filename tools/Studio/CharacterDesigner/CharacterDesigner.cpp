@@ -1,6 +1,6 @@
 #include "KitStudio/AssetLaunch.h"
 #include "Camera/CameraManager.h"
-#include "KitEditor/EditorPanel.h"
+#include "Common/DesignerControls.h"
 #include "Entry.h"
 #include "Project.h"
 #include "ParametersPanel.h"
@@ -1654,7 +1654,7 @@ struct CharacterDesigner::Workspace
         ImGui::SetNextWindowSize({size.x - width, size.y});
         if (ImGui::Begin("Viewport", nullptr, flags))
         {
-            if (!controls && ImGui::Button("Controls"))
+            if (!controls && ImGui::Button("Controls (F10)"))
             {
                 OpenControls();
             }
@@ -1797,6 +1797,7 @@ void CharacterDesigner::UpdateGame(float deltaTime)
     {
         return;
     }
+    studio::UpdateControlsShortcut(*this, mWorkspace->controls, [this] { mWorkspace->OpenControls(); });
     mWorkspace->appearance.Update(mWorkspace->character, !mWorkspace->runtimeTest && mWorkspace->skin->GetMesh());
     if (mWorkspace->runtimeTest)
     {

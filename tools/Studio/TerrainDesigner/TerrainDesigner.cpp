@@ -2,7 +2,7 @@
 #include "Entry.h"
 #include "Common/Project.h"
 #include "Common/PreviewGuides.h"
-#include "KitEditor/EditorPanel.h"
+#include "Common/DesignerControls.h"
 #include "../../../ToyKit/src/KitEditor/Layout/TerrainEditor.h"
 #include "Camera/CameraManager.h"
 #include "Graphics/Mesh/MeshComponent.h"
@@ -534,7 +534,7 @@ struct TerrainDesigner::Workspace
         if (ImGui::Begin("Terrain preview",nullptr,ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove |
                          ImGuiWindowFlags_NoBackground | ImGuiWindowFlags_NoSavedSettings))
         {
-            if (!controls && ImGui::Button("Controls"))
+            if (!controls && ImGui::Button("Controls (F10)"))
             {
                 ShowControls();
             }
@@ -593,6 +593,7 @@ void TerrainDesigner::InitGame()
 
 void TerrainDesigner::UpdateGame(float)
 {
+    studio::UpdateControlsShortcut(*this, mWorkspace->controls, [this] { mWorkspace->ShowControls(); });
     mWorkspace->Update();
 }
 

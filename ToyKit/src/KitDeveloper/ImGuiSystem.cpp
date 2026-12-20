@@ -796,7 +796,7 @@ void ImGuiSystem::Render()
     if (!mEditor && !mTools.empty() && !io.WantTextInput && !io.KeyMods &&
         ImGui::IsKeyPressed(ImGuiKey_Tab, false) && !ImGui::IsPopupOpen(nullptr, ImGuiPopupFlags_AnyPopup))
     {
-        mEditorHidden = !mEditorHidden;
+        ToggleEditorOverlay();
     }
 
     // コールバック中に追加されたパネルは次フレームから。解除済みのものは呼ばない。

@@ -1,6 +1,6 @@
 #include "KitStudio/AssetLaunch.h"
 #include "Camera/CameraManager.h"
-#include "KitEditor/EditorPanel.h"
+#include "Common/DesignerControls.h"
 #include "Entry.h"
 #include "Common/Project.h"
 #include "KitStudio/StudioPaths.h"
@@ -531,7 +531,7 @@ struct ParticleDesigner::Workspace
         if (ImGui::Begin("Particle preview", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove |
                          ImGuiWindowFlags_NoBackground | ImGuiWindowFlags_NoSavedSettings))
         {
-            if (!controls && ImGui::Button("Controls"))
+            if (!controls && ImGui::Button("Controls (F10)"))
             {
                 ShowControls();
             }
@@ -586,6 +586,7 @@ void ParticleDesigner::InitGame()
 
 void ParticleDesigner::UpdateGame(float)
 {
+    studio::UpdateControlsShortcut(*this, mWorkspace->controls, [this] { mWorkspace->ShowControls(); });
     if (!mWorkspace->nextGame.empty())
     {
         mWorkspace->Try([this] { mWorkspace->SwitchGame(); });

@@ -46,6 +46,7 @@ public:
     // 画面内の編集パネルだけを隠す。HUD の直接操作など、独立したパネルは継続する。
     bool HasMonitorWindow() const { return bool(mMonitorWindow); }
     bool HasAuxiliaryWindow() const override { return HasEditorWindow() || HasMonitorWindow() || HasToolWindow(); }
+    void ToggleEditorOverlay() { mEditorHidden = !mEditorHidden; }
     bool IsEditorHidden() const { return mEditorHidden; }
     bool HasEditorWindow() const override { return bool(mEditor); }
 

@@ -278,7 +278,7 @@ StarRelay の Master または Toby を開き、**Attributes → Actions → Act
 
 ## 操作パネルとプレビュー
 
-`Application_Settings.json` の `developerMode.enabled` と `developerMode.editorWindow` が両方とも `true` なら、操作パネルは Scene Editor と同じ別ウィンドウに開く。閉じたときはプレビューの **Controls** ボタンで再表示できる。どちらかが無効な場合やウィンドウを作成できない場合は、プレビューの右側に表示する。
+`Application_Settings.json` の `developerMode.enabled` と `developerMode.editorWindow` が両方とも `true` なら、操作パネルは Scene Editor と同じ別ウィンドウに開く。**F10** で操作パネルの表示を切り替えられる。別ウィンドウを × で閉じたときも、プレビューの **F10** キーまたは **Controls (F10)** ボタンで再表示できる。どちらかが無効な場合やウィンドウを作成できない場合は、プレビューの右側に表示する。
 
 - **Animation** でクリップの再生と速度を調整する。**Attributes** で能力値を、**Behavior Designer** で行動を編集する。
 - プレビューをドラッグすると回転し、ホイールでズームする。**Camera** で高さの調整と視点のリセットができる。
