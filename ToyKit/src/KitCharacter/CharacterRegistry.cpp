@@ -1,4 +1,4 @@
-#include "CharacterRoleValidation.h"
+#include "CharacterValidation.h"
 #include "KitCore/ProjectPaths.h"
 #include "KitCharacter/CharacterRegistry.h"
 #include "KitCharacter/StateMachinePresets.h"
@@ -848,7 +848,7 @@ character::CompanionDesc CharacterRegistry::CompanionDistances(const StateGraph&
 void CharacterRegistry::Validate(const CharacterDesc& data, const StateGraph& d) const
 {
     ValidateStructure(d);
-    toy::kit::detail::ValidateCharacterRole(data);
+    toy::kit::detail::ValidateCharacterBody(data);
     if (const auto expected = GraphId(data); d.id != expected)
     {
         throw std::invalid_argument("Expected behavior " + expected);

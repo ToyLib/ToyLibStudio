@@ -26,7 +26,7 @@ void DeliveryRegistration()
     ProjectPaths::Mount(assets, game);
     const auto toby = game_entry::StarRelay::MakeToby();
     CHECK(toby.id == "Toby" && toby.name == "桃太郎");
-    CHECK(toby.role == CharacterRole::Player && !toby.combat.enabled && !toby.player.lockOn);
+    CHECK(toby.role == CharacterRole::Player && !toby.combat.has_value() && !toby.player.lockOn);
     CHECK(toby.player.motions.jump == 4 && toby.player.motions.run == 11);
     const auto player = runtime::CharacterRegistry::ForRuntime(assets, toby);
     CHECK(toby.stateGraph.empty() && player.GraphId(toby) == "Courier");
@@ -35,7 +35,7 @@ void DeliveryRegistration()
     CHECK(courier.states.front().behavior == "StarRelay.Courier" && courier.states.front().implementation == "C++");
     player.Validate(toby, courier);
     const auto master = game_entry::StarRelay::MakeMaster();
-    CHECK(master.id == "Master" && master.role == CharacterRole::NPC && !master.combat.enabled);
+    CHECK(master.id == "Master" && master.role == CharacterRole::NPC && !master.combat.has_value());
     const auto registry = runtime::CharacterRegistry::ForRuntime(assets, master);
     CHECK(master.stateGraph.empty() && registry.GraphId(master) == "Receptionist");
     const auto& definition = registry.nativeGraphs.at("Receptionist");

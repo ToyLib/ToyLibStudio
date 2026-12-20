@@ -535,7 +535,6 @@ void StudioDirectorySettings()
     CharacterDesc hero;
     hero.stateGraph = "Idle";
     hero.id = "Hero";
-    hero.combat.enabled = false;
     hero.model = "Studio/Models/Hero.gltf";
     const auto mesh = studio / "Art/Models/Hero.gltf";
     std::ofstream(mesh) << "mesh";
@@ -642,7 +641,6 @@ void StudioAssetPaths()
     CharacterDesc hero;
     hero.stateGraph = "Idle";
     hero.id = "Hero";
-    hero.combat.enabled = false;
     hero.model = "Studio/Models/Hero.gltf";
     std::ofstream(project / hero.model) << "model";
     SaveCharacter(paths.Directory(StudioPaths::Characters) / "Party", hero, false);
@@ -662,7 +660,10 @@ void StudioAssetPaths()
         auto c = hero;
         c.id = id;
         c.role = role;
-        c.combat.enabled = role != CharacterRole::NPC;
+        if (role != CharacterRole::NPC)
+        {
+            c.combat.emplace();
+        }
         SaveCharacter(paths.Directory(StudioPaths::Characters), c, false);
     };
     saveRole("Guide", CharacterRole::NPC);
@@ -680,7 +681,6 @@ void StudioAssetPaths()
     auto peaceful = hero;
     peaceful.id = "Peaceful";
     peaceful.role = CharacterRole::Player;
-    peaceful.combat.enabled = false;
     SaveCharacter(paths.Directory(StudioPaths::Characters), peaceful, false);
     town.RefreshCharacters();
     CHECK(town.Players().contains("Peaceful") && !town.PlayerIssue("Peaceful"));
@@ -691,7 +691,6 @@ void StudioAssetPaths()
             data.id = "Player";
             data.name = "Local";
             data.role = CharacterRole::Player;
-            data.combat.enabled = false;
             RegisterPlayer(std::move(data));
         }
     } local;

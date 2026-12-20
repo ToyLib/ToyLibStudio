@@ -115,7 +115,7 @@ void CheckMeleeRoute(toy::Application& app, const CharacterDesc& player, const C
     attacker.SetAttackColliderActive(true);
     auto* attack = AttackCollider(attacker);
     CHECK(attack && attack->GetEnabled() && attack->HasFlag(toy::C_PLAYER_TEAM));
-    CHECK(attack->GetHitParameters() == player.combat.hitParameters);
+    CHECK(attack->GetHitParameters() == player.combat->hitParameters);
     CHECK(attack->GetKnockback().distance == 2.5f);
     CHECK(target.GetBodyCollider()->HasFlag(toy::C_ENEMY_TEAM));
     int received = 0;
@@ -124,7 +124,7 @@ void CheckMeleeRoute(toy::Application& app, const CharacterDesc& player, const C
         ++received;
         if (received == 1)
         {
-            CHECK(hit.attacker == attacker.GetBodyCollider()->GetOwner() && hit.parameters == player.combat.hitParameters);
+            CHECK(hit.attacker == attacker.GetBodyCollider()->GetOwner() && hit.parameters == player.combat->hitParameters);
         }
     });
     attacker.OnAttackHit().Connect([&](const AttackHitEvent& hit) {
@@ -173,7 +173,10 @@ void CheckCharacterRoutes(toy::Application& app, bool writing)
         direct.motions = source.motions;
         direct.player.motions = source.player.motions;
         direct.stateGraph = source.stateGraph;
-        direct.combat.enabled = combat;
+        if (combat)
+        {
+            direct.combat.emplace();
+        }
         if (writing)
         {
             SaveCharacter(scratch.Characters(), direct, false);
@@ -187,11 +190,12 @@ void CheckCharacterRoutes(toy::Application& app, bool writing)
         direct.vision = {83, 23, 2, true};
         direct.appearance.nameHeight = 5.5f;
         direct.body.offset[1] = 0.25f;
-        if (direct.combat.enabled)
+        const bool standard = role == CharacterRole::Companion;
+        if (direct.combat && !standard)
         {
-            direct.combat.attack.offset[2] = 1.25f;
-            direct.combat.hitParameters = {{"damage", 19}, {"fire", 4}};
-            direct.combat.knockback.distance = 2.5f;
+            direct.combat->attack.offset[2] = 1.25f;
+            direct.combat->hitParameters = {{"damage", 19}, {"fire", 4}};
+            direct.combat->knockback.distance = 2.5f;
         }
         if (role == CharacterRole::Player)
         {
@@ -210,7 +214,12 @@ void CheckCharacterRoutes(toy::Application& app, bool writing)
             edited.player = direct.player;
             SaveCharacter(scratch.Characters(), edited, true);
         }
-        auto json = ParseCharacter(CharacterJson(direct));
+        auto input = nlohmann::json::parse(CharacterJson(direct));
+        if (standard)
+        {
+            input["combat"] = nlohmann::json::object();
+        }
+        auto json = ParseCharacter(input.dump());
         auto saved = Open(scratch, id);
         const Routes routes{direct, json, saved};
         if (role == CharacterRole::Player && combat)
@@ -230,11 +239,11 @@ void CheckCharacterRoutes(toy::Application& app, bool writing)
             CHECK(data->vision.fov == 83 && data->vision.distance == 23 &&
                   data->vision.nearDistance == 2 && data->vision.requireLOS);
             CHECK(data->appearance.nameHeight == 5.5f && data->body.offset[1] == 0.25f);
-            CHECK(data->combat.enabled == direct.combat.enabled);
-            if (data->combat.enabled)
+            CHECK(data->combat.has_value() == direct.combat.has_value());
+            if (data->combat)
             {
-                CHECK(data->combat.attack.offset == direct.combat.attack.offset);
-                CHECK(data->combat.hitParameters == direct.combat.hitParameters && data->combat.knockback.distance == 2.5f);
+                CHECK(data->combat->attack.offset == direct.combat->attack.offset);
+                CHECK(data->combat->hitParameters == direct.combat->hitParameters && data->combat->knockback.distance == direct.combat->knockback.distance);
             }
             for (const auto& binding : MotionBindings)
             {
@@ -271,7 +280,10 @@ void CheckCharacterRoutes(toy::Application& app, bool writing)
             if (attack)
             {
                 CHECK(Bounds(*attack) == attackBounds);
-                CHECK(attack->GetHitParameters() == direct.combat.hitParameters);
+                CHECK(attack->GetHitParameters() == direct.combat->hitParameters);
+                const auto& kb = attack->GetKnockback();
+                CHECK(kb.enabled == direct.combat->knockback.enabled);
+                CHECK(kb.distance == direct.combat->knockback.distance && kb.duration == direct.combat->knockback.duration);
             }
             CHECK(data->parameters == direct.parameters);
             CHECK(!data->parameters.GetInt("hp") && body.GetInt("score") == 0);

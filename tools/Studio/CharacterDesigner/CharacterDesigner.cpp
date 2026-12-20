@@ -387,7 +387,6 @@ struct CharacterDesigner::Workspace
         if (newModel)
         {
             next.role = CharacterRole::NPC;
-            next.combat.enabled = false;
             next.stateGraph = "Idle";
         }
         bool removedRoot = false;
@@ -833,9 +832,13 @@ struct CharacterDesigner::Workspace
                     newPreset = DefaultMachine(role);
                 }
                 const auto requirement = CombatRequirementFor(role);
-                if (requirement != toy::kit::CombatRequirement::Optional)
+                if (requirement == toy::kit::CombatRequirement::Forbidden)
                 {
-                    c.combat.enabled = requirement == toy::kit::CombatRequirement::Required;
+                    c.combat.reset();
+                }
+                else if (requirement == toy::kit::CombatRequirement::Required && !c.combat)
+                {
+                    c.combat.emplace();
                 }
                 clip = IdleClip();
                 skin->Animation()->Play(clip);
@@ -845,11 +848,22 @@ struct CharacterDesigner::Workspace
         BehaviorTip("役割に応じて使用可能な Action とプリセットが変わります。");
         const auto requirement = CombatRequirementFor(c.role);
         ImGui::BeginDisabled(requirement != toy::kit::CombatRequirement::Optional);
-        ImGui::Checkbox("Melee attack", &c.combat.enabled);
+        bool melee = c.combat.has_value();
+        if (ImGui::Checkbox("Melee attack", &melee))
+        {
+            if (melee)
+            {
+                c.combat.emplace();
+            }
+            else
+            {
+                c.combat.reset();
+            }
+        }
         ImGui::EndDisabled();
         BehaviorTip(requirement == toy::kit::CombatRequirement::Required ? "この役割は近接攻撃の判定が必須です。" :
                     requirement == toy::kit::CombatRequirement::Forbidden ? "この役割では近接攻撃の判定を使えません。" :
-                    "近接攻撃の判定を切り替えます。個体のパラメーターは保持されます。");
+                    "オフにすると攻撃判定、Hit parameters、Knockback の設定を削除します。個体のパラメーターは保持します。");
         ImGui::Checkbox("Align to ground", &c.enableGroundPose);
         ImGui::SetItemTooltip("オンにすると、斜面に合わせて体が傾きます。オフでは直立を保ちます。");
         ImGui::SliderFloat("Scale", &c.scale, 0.1f, 6, "%.2f", ImGuiSliderFlags_AlwaysClamp);
@@ -871,9 +885,9 @@ struct CharacterDesigner::Workspace
             return;
         }
         ColliderEditor("Body", "体の当たり判定です。", c.body, defaults.body);
-        if (c.combat.enabled)
+        if (c.combat)
         {
-            ColliderEditor("Attack", "攻撃が当たる範囲です。攻撃モーション中だけ有効になります。", c.combat.attack, defaults.combat.attack);
+            ColliderEditor("Attack", "攻撃が当たる範囲です。攻撃モーション中だけ有効になります。", c.combat->attack, toy::kit::CombatDesc{}.attack);
         }
     }
 
@@ -1045,22 +1059,16 @@ struct CharacterDesigner::Workspace
             {
                 parameters::Player(character);
             }
-            if (character.combat.enabled)
+            if (character.combat)
             {
-                parameters::Knockback(character.combat.knockback);
-                parameters::Integers("Hit parameters", character.combat.hitParameters, hitParameterName);
+                parameters::Knockback(character.combat->knockback);
+                parameters::Integers("Hit parameters", character.combat->hitParameters, hitParameterName);
             }
             ImGui::TextWrapped("対象選択と行動の調整は Behavior Designer の Agent と State parameters で行います。");
             const auto registry = rt::CharacterRegistry::ForProject(project.game, character);
             Assignment(registry);
             return;
         }
-    }
-
-    bool CanShowAttack() const
-    {
-        using namespace toy::kit::character;
-        return character.combat.enabled;
     }
 
     void GuideControls()
@@ -1072,7 +1080,7 @@ struct CharacterDesigner::Workspace
             ImGui::PopStyleColor();
         };
         toggle("Body", showBody, BodyColor);
-        if (CanShowAttack())
+        if (character.combat)
         {
             ImGui::SameLine();
             toggle("Attack", showAttack, AttackColor);
@@ -1336,7 +1344,7 @@ struct CharacterDesigner::Workspace
         {
             guides.Box(ColliderBounds(meshBounds, c.scale, c.body), BodyColor);
         }
-        if (showAttack && CanShowAttack())
+        if (showAttack && c.combat)
         {
             if (runtimeTest)
             {
@@ -1344,7 +1352,7 @@ struct CharacterDesigner::Workspace
             }
             const bool inactive = runtimeTest && !runtimeTest->Body().IsAttackColliderActive();
             const auto color = inactive ? IM_COL32(255, 112, 86, 100) : AttackColor;
-            guides.Box(ColliderBounds(meshBounds, c.scale, c.combat.attack), color);
+            guides.Box(ColliderBounds(meshBounds, c.scale, c.combat->attack), color);
         }
     }
 

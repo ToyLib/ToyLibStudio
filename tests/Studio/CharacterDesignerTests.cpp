@@ -47,13 +47,12 @@ void CharacterFileFormat()
     using namespace toy::kit::character;
     CharacterDesc c;
     c.stateGraph = "Idle";
-    CHECK(c.combat.enabled && c.appearance.showHpOnNameBoard && c.player.lockOn);
+    CHECK(!c.combat && c.appearance.showHpOnNameBoard && c.player.lockOn);
     CHECK(c.appearance.fitToGroundPlane);
     c.appearance.fitToGroundPlane = false;
     c.id = "Guide";
     c.model = "Guide.gltf";
     c.role = CharacterRole::NPC;
-    c.combat.enabled = false;
     c.appearance.toon = true;
     c.appearance.contour = 1.001f;
     CHECK(!nlohmann::json::parse(CharacterJson(c)).contains("markers"));
@@ -61,7 +60,7 @@ void CharacterFileFormat()
     const auto saved = nlohmann::json::parse(CharacterJson(c));
     CHECK(!saved.contains("combat"));
     const auto npc = ParseCharacter(saved.dump());
-    CHECK(!npc.combat.enabled && npc.appearance.showHpOnNameBoard);
+    CHECK(!npc.combat.has_value() && npc.appearance.showHpOnNameBoard);
     const auto body = MakeCharacterCreateInfo(npc);
     CHECK(!body.fitToGroundPlane);
     CHECK(body.toonRender && body.contourFactor == 1.001f);
@@ -130,16 +129,16 @@ void CharacterFileFormat()
     CHECK(rejected(data));
 
     c.role = CharacterRole::Enemy;
-    c.combat.enabled = true;
+    c.combat.emplace();
     CHECK(!saved.contains("parameters"));
     auto named = c;
     named.parameters = {{"hp", 0}, {"強さ", -1}, {"low", std::numeric_limits<int>::min()},
                         {"high", std::numeric_limits<int>::max()}};
-    named.combat.hitParameters = named.parameters;
+    named.combat->hitParameters = named.parameters;
     const auto encoded = CharacterJson(named);
     const auto decoded = ParseCharacter(encoded);
     CHECK(decoded.parameters == named.parameters);
-    CHECK(decoded.combat.hitParameters == named.parameters);
+    CHECK(decoded.combat->hitParameters == named.parameters);
     CHECK(MakeCharacterCreateInfo(decoded).hitParameters == named.parameters);
     CHECK(CharacterJson(decoded) == encoded);
     CHECK(MakeCharacterCreateInfo(decoded).parameters == named.parameters);
@@ -162,11 +161,11 @@ void CharacterFileFormat()
         misplaced[key] = 1;
         CHECK(rejected(misplaced));
         named.parameters.SetInt(key, -1);
-        named.combat.hitParameters.SetInt(key, 0);
+        named.combat->hitParameters.SetInt(key, 0);
     }
     const auto roundTrip = ParseCharacter(CharacterJson(named));
     CHECK(roundTrip.parameters == named.parameters);
-    CHECK(roundTrip.combat.hitParameters == named.combat.hitParameters);
+    CHECK(roundTrip.combat->hitParameters == named.combat->hitParameters);
     for (const auto* key : {"hp", "maxHp", "despawnOnDeath", "damage", "attackDamage", "parameters",
                             "enabled", "style", "personality", "disengage", "approachOnAttack", "maxApproach"})
     {
@@ -174,10 +173,18 @@ void CharacterFileFormat()
         invalid["combat"][key] = 1;
         CHECK(rejected(invalid));
     }
+    for (const auto& value : {nlohmann::json(nullptr), nlohmann::json(false), nlohmann::json::array()})
+    {
+        auto invalid = valid;
+        invalid["combat"] = value;
+        CHECK(rejected(invalid));
+    }
     for (const auto* key : {"attack", "knockback"})
     {
         auto missing = valid;
         missing["combat"].erase(key);
+        CHECK(CharacterJson(ParseCharacter(missing.dump())) == encoded);
+        missing["combat"][key] = nlohmann::json::object();
         CHECK(rejected(missing));
     }
 }
@@ -190,7 +197,6 @@ void NonCombatPlayerParameters()
     player.id = "Hero";
     player.model = "Hero.gltf";
     player.role = CharacterRole::Player;
-    player.combat.enabled = false;
     player.parameters.SetInt("maxHp", 73);
     const auto direct = MakePlayerCreateInfo(player);
     const auto saved = MakePlayerCreateInfo(ParseCharacter(CharacterJson(player)));
@@ -232,6 +238,7 @@ void GraphAssignmentRoundTrip()
     c.id = "Scout";
     c.model = "Scout.gltf";
     c.role = CharacterRole::Enemy;
+    c.combat.emplace();
     c.stateGraph = "Scout";
     const auto loaded = ParseCharacter(CharacterJson(c));
     CHECK(loaded.stateGraph == c.stateGraph);

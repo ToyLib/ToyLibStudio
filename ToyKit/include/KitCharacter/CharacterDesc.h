@@ -6,6 +6,7 @@
 #include "KitCharacter/Control/PlayerControlDesc.h"
 
 #include <array>
+#include <optional>
 #include <stdexcept>
 #include "Utils/IntParameters.h"
 #include <string>
@@ -75,7 +76,6 @@ struct VisionDesc
 // 攻撃判定と相手へ渡す値。個体の状態は parameters で独立して指定する。
 struct CombatDesc
 {
-    bool enabled { true };
     IntParameters hitParameters;
     Collider attack { {0, 0, 0.6f}, {0.6f, 1, 0.6f} };
     toy::Knockback knockback;
@@ -99,7 +99,7 @@ struct CharacterDesc
     float yaw      { 180 };
     Collider body;
     VisionDesc vision;
-    CombatDesc combat;
+    std::optional<CombatDesc> combat;
     std::string stateGraph;
     MotionDesc motions;
     AppearanceDesc appearance;
@@ -109,7 +109,7 @@ struct CharacterDesc
     // 保存や検証の対象になるクリップを判定する。非戦闘 NPC でも徘徊と追跡の設定は残す。
     bool UsesMotion(const character::MotionBinding& binding) const
     {
-        return binding.AppliesTo(combat.enabled) || (role == CharacterRole::NPC &&
+        return binding.AppliesTo(combat.has_value()) || (role == CharacterRole::NPC &&
             (binding.member == &MotionDesc::wander || binding.member == &MotionDesc::chase));
     }
 };

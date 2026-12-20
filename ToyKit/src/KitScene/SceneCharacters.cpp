@@ -291,7 +291,7 @@ void SceneCharacters::Refresh()
     mPlayers.clear();
     for (const auto& [id, data] : mPlayerDefinitions)
     {
-        mPlayers.emplace(id, character::CharacterEntry{data.name, data.role, {}, data.combat.enabled});
+        mPlayers.emplace(id, character::CharacterEntry{data.name, data.role, {}, data.combat.has_value()});
     }
     const auto& assets = *app->GetAssetManager();
     if (!StudioPaths::IsManaged(assets))

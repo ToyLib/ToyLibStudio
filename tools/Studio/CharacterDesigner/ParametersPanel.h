@@ -61,7 +61,7 @@ inline void Player(CharacterDesc& c)
         ImGui::SliderFloat("Break distance", &c.player.breakDistance, 1, 100, "%.1f", clamp);
         ImGui::SliderFloat("Lost grace (s)", &c.player.lostGraceSec, 0, 5, "%.2f", clamp);
     }
-    if (!c.combat.enabled)
+    if (!c.combat)
     {
         ImGui::TextWrapped("Melee attack がオフのため、通常攻撃は無効です。");
     }

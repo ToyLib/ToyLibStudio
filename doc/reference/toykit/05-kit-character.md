@@ -16,9 +16,9 @@ toby.appearance.toon = true;
 
 作品独自の整数は `CharacterDesc::parameters` に指定します。例えば `toby.parameters = {{"strength", 12}};` に対応する JSON は直下の `"parameters": {"strength": 12}` です。空なら省略します。生成した各個体が初期値のコピーを持ち、C++ では `body.GetInt("strength")` と `body.SetInt("strength", 15)`、Lua では `ctx:getInt("strength")` と `ctx:setInt("strength", 15)` で同じ値を扱えます。未設定なら C++ では `std::nullopt`、Lua では `nil` です。ステートが変わっても個体の値は残ります。
 
-個体の保持値と命中時の通知には同じ `toy::IntParameters` を使います。近接は `desc.combat.hitParameters`、飛び道具は `ProjectileDesc::hitParameters` で指定し、直接通知は `body.ReceiveHit({{"damage", 10}, {"fire", 2}})` で送れます。どの経路でも一度に全キーを渡します。命中情報は個体の保持値に自動で書き込まれません。
+個体の保持値と命中時の通知には同じ `toy::IntParameters` を使います。近接は `desc.combat->hitParameters`、飛び道具は `ProjectileDesc::hitParameters` で指定し、直接通知は `body.ReceiveHit({{"damage", 10}, {"fire", 2}})` で送れます。どの経路でも一度に全キーを渡します。命中情報は個体の保持値に自動で書き込まれません。
 
-JSON の `combat` には必須の `attack` と `knockback`、任意の `hitParameters` を指定します。空の `parameters` と `combat.hitParameters` は保存時に省略されます。`hp` や `damage` をキャラクター直下や `combat` 直下に書くと読み込みエラーになります。
+JSON の `combat` では `attack`、`knockback`、`hitParameters` を個別に省略できます。`attack` を書く場合は `offset` と `scale`、`knockback` を書く場合は `enabled`、`distance`、`duration` をまとめて指定します。保存時は攻撃判定とノックバックの値を書き出します。空の `parameters` と `combat.hitParameters` は保存時に省略されます。`hp` や `damage` をキャラクター直下や `combat` 直下に書くと読み込みエラーになります。
 
 ```cpp
 body.SetHitReceiver([](toy::kit::Character& target, const toy::IntParameters& hit) {
@@ -93,7 +93,7 @@ if (!c)
 | `c->vision.fov`、`c->vision.distance`、`c->vision.nearDistance`、`c->vision.requireLOS` | 視野角、索敵距離、全方向検知、遮蔽判定 |
 | `c->motions` | [MotionDesc](../../../ToyKit/include/KitCharacter/MotionDesc.h) で指定する共通の動作クリップ |
 | `c->player` | [PlayerControlDesc](../../../ToyKit/include/KitCharacter/Control/PlayerControlDesc.h) で指定する操作専用のクリップ、ロックオン、カメラの壁判定 |
-| `c->parameters`、`c->combat.hitParameters`、`c->combat.attack` | 個体値、命中パラメーター、攻撃判定 |
+| `c->parameters`、`c->combat->hitParameters`、`c->combat->attack` | 個体値、命中パラメーター、攻撃判定 |
 | `c->stateGraph` | 状態グラフの参照先。C++ 側で行動を定義する個体では省略できる。
 
 ファイル名と ID の不一致やモデルの欠落、無効なクリップ番号などは `LoadCharacter` がログに残し、`std::nullopt` を返す。OniTaiji はその個体の生成を見送り、敵の場合は該当するスポーナーでの生成をシーン再読込まで停止する。
@@ -180,16 +180,16 @@ Studio をマウントした作品では [IScene](../../../ToyKit/src/KitScene/S
 
 Player 以外の JSON を読み込むと、Designer で役割を変更できるように、共通クリップから操作用の値を補います。例えば走行には戦闘時は `chase`、非戦闘時は `flee` を使います。C++ で直接構築した定義にはこの読み込み時の補完は適用されません。
 
-`CharacterDesc::combat` は `CombatDesc` で、既定では戦闘が有効です。`combat.enabled = false` にすると攻撃判定を生成しません。HP の有無は作品の状態参照で決まります。
+`CharacterDesc::combat` は `std::optional<CombatDesc>` です。未指定なら攻撃判定を生成しません。`desc.combat.emplace();` と JSON の `"combat": {}` はどちらも標準の攻撃判定、ノックバック（距離 1.2、時間 0.15 秒）、空の命中パラメーターを使います。HP の有無は作品の状態参照で決まります。
 
 `toy::kit::CombatRequirementFor(role)` は Kit と Character Designer が共有する制約を返します。
 
 | Role | CombatRequirement | C++ での指定 |
 |---|---|---|
-| None | Forbidden | `combat.enabled = false`。編集・保存用で、CharacterRuntime は生成できません |
-| NPC | Forbidden | `combat.enabled = false` |
+| None | Forbidden | 未指定。編集・保存用で、CharacterRuntime は生成できません |
+| NPC | Forbidden | 未指定 |
 | Player | Optional | 戦闘の有無を選べます |
-| Enemy、Companion | Required | `combat.enabled = true`（現行の初期値） |
+| Enemy、Companion | Required | `desc.combat.emplace();` などで指定 |
 
 定義の役割と戦闘設定が矛盾すると、読み書き、生成設定への変換、行動グラフの検証でエラーになります。演出で `MakeNPCCreateInfo()` を使う場合は、元の役割で定義を検証してから非戦闘の身体を作ります。
 

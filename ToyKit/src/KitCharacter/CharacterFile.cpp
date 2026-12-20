@@ -1,4 +1,4 @@
-#include "CharacterRoleValidation.h"
+#include "CharacterValidation.h"
 #include "KitStudio/StudioPaths.h"
 #include "KitCharacter/CharacterFile.h"
 #include "Utils/JsonHelper.h"
@@ -100,7 +100,7 @@ void WriteParameters(Json& data, const char* key, const IntParameters& parameter
 
 Json Encode(const CharacterDesc& c)
 {
-    detail::ValidateCharacterRole(c);
+    detail::ValidateCharacterBody(c);
     Json data = {
         {"version", RuntimeVersion}, {"role", RoleNames[static_cast<int>(c.role)]}, {"id", c.id}, {"name", c.name}, {"model", c.model},
         {"enableGroundPose", c.enableGroundPose},
@@ -149,13 +149,13 @@ Json Encode(const CharacterDesc& c)
                             {"lostGraceSec", c.player.lostGraceSec}};
     }
     WriteParameters(data, "parameters", c.parameters);
-    if (c.combat.enabled)
+    if (c.combat)
     {
         auto& combat = data["combat"];
-        combat = {{"attack", Box(c.combat.attack)}};
-        WriteParameters(combat, "hitParameters", c.combat.hitParameters);
-        combat["knockback"] = {{"enabled", c.combat.knockback.enabled}, {"distance", c.combat.knockback.distance},
-                               {"duration", c.combat.knockback.duration}};
+        combat = {{"attack", Box(c.combat->attack)}};
+        WriteParameters(combat, "hitParameters", c.combat->hitParameters);
+        combat["knockback"] = {{"enabled", c.combat->knockback.enabled}, {"distance", c.combat->knockback.distance},
+                               {"duration", c.combat->knockback.duration}};
     }
     return data;
 }
@@ -201,8 +201,8 @@ Collider ReadBox(const Json& box)
     }
     for (size_t i = 0; i < 3; ++i)
     {
-        result.offset[i] = Number(offset.at(i), -20.f, 20.f);
-        result.scale[i] = Number(scale.at(i), .01f, 10.f);
+        result.offset[i] = offset.at(i).get<float>();
+        result.scale[i] = scale.at(i).get<float>();
     }
     return result;
 }
@@ -273,7 +273,6 @@ CharacterDesc Decode(const Json& data)
     c.footstepVolume = Number(data.at("footstepVolume"), 0.f, 1.f);
     c.footstepSound = AssetPath(data.at("footstepSound"), true);
     c.role = ReadEnum<CharacterRole>(data, "role", RoleNames);
-    c.combat.enabled = data.contains("combat");
     data.at("enableGroundPose").get_to(c.enableGroundPose);
 
     if (data.contains("stateGraph"))
@@ -284,7 +283,6 @@ CharacterDesc Decode(const Json& data)
             throw std::runtime_error("Invalid state graph ID");
         }
     }
-    detail::ValidateCharacterRole(c);
     if (data.contains("targeting") || data.contains("flee"))
     {
         throw std::runtime_error("Move targeting and flee settings to StateGraph");
@@ -329,8 +327,9 @@ CharacterDesc Decode(const Json& data)
     source.at("toon").get_to(look.toon);
     look.contour = Number(source.at("contour"), .9f, 1.2f);
 
-    if (c.combat.enabled)
+    if (data.contains("combat"))
     {
+        c.combat.emplace();
         const auto& combat = data.at("combat");
         for (const auto& [key, value] : combat.get_ref<const Json::object_t&>())
         {
@@ -340,13 +339,22 @@ CharacterDesc Decode(const Json& data)
                                          ". Expected attack, hitParameters or knockback.");
             }
         }
-        c.combat.hitParameters = ReadParameters(combat, "hitParameters");
-        c.combat.attack = ReadBox(combat.at("attack"));
-        const auto& kb = combat.at("knockback");
-        kb.at("enabled").get_to(c.combat.knockback.enabled);
-        c.combat.knockback.distance = Number(kb.at("distance"), 0.f, 20.f);
-        c.combat.knockback.duration = Number(kb.at("duration"), 0.01f, 5.f);
+        c.combat->hitParameters = ReadParameters(combat, "hitParameters");
+        if (combat.contains("attack"))
+        {
+            c.combat->attack = ReadBox(combat.at("attack"));
+        }
+        if (combat.contains("knockback"))
+        {
+            const auto& kb = combat.at("knockback");
+            auto& target = c.combat->knockback;
+            kb.at("enabled").get_to(target.enabled);
+            target.distance = kb.at("distance").get<float>();
+            target.duration = kb.at("duration").get<float>();
+        }
     }
+
+    detail::ValidateCharacterBody(c);
 
     const auto& motions = data.at("motions");
     for (const auto& binding : MotionBindings)
@@ -376,7 +384,7 @@ CharacterDesc Decode(const Json& data)
         // Designer で Player に Role を切り替える場合に備え、読み込み済みの有効なクリップで補う。
         const auto& m = c.motions;
         c.player.motions = {m.idle, m.flee, m.idle, m.flee, m.idle, m.idle, m.idle};
-        if (c.combat.enabled)
+        if (c.combat)
         {
             c.player.motions = {m.idle, m.chase, m.idle, m.strafe, m.attack, m.hitReact, m.death};
         }

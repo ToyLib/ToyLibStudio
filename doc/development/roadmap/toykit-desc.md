@@ -49,7 +49,7 @@ DefineWorld、DefineEnvironment、DefineUI から各定義を独立に渡す。�
 | 段階 | 対象 | 確認事項 |
 |---|---|---|
 | 2.6.1 | appearance を AppearanceDesc に改名し、vision に VisionDesc を追加。fov、distance、nearDistance、requireLOS をまとめる | 視野角は度。生成時のセンサー設定と Designer のガイド、JSON の値を一致させる |
-| 2.6.2 | combat に CombatDesc を置き、enabled、hp、damage、despawnOnDeath、attack、knockback を集約 | enabled は既定で true。当時の hp、damage、despawnOnDeath は 3.6.2 で撤去済み |
+| 2.6.2 | combat に CombatDesc を置き、enabled、hp、damage、despawnOnDeath、attack、knockback を集約 | hp、damage、despawnOnDeath は 3.6.2、enabled は 3.6.3 で撤去済み |
 | 2.6.3 | motions を MotionDesc に整理し、player の PlayerControlDesc と操作専用のモーションを区別 | 共通クリップと操作用クリップの補完規則は Phase 3 で判断する |
 | 2.6.4 | CharacterRole と各公開定義型の名前空間を統一し、旧参照を再点検 | 旧名の別名や互換ラッパーを残さない |
 | 2.6.5 | C++、JSON、Designer の同等性を検証 | 同じキャラクターの生成結果、編集・保存・再読込、役割ごとの挙動を比較する |
@@ -102,7 +102,7 @@ CharacterDesc の parameters に作品が名前付き整数の初期値を定義
 |---|---|---|
 | 3.6.1 | 役割と能力の共通検証 | Player は戦闘任意、NPC は非戦闘、Enemy と Companion は戦闘必須。定義の読込・保存、生成、行動グラフ、Designer で同じ制約を使う。未設定の編集状態と実行を区別する |
 | 3.6.2 | ステータスと命中処理の分離 | 下記の順に作品へ移行する。CharacterDesc とその JSON に HP、攻撃力、死亡時の退場設定の専用フィールドを持たせない |
-| 3.6.3 | 戦闘の有無 | optional な CombatDesc とし、enabled を撤去。省略は攻撃判定なし、空オブジェクトは標準の攻撃判定。ノックバックを含む物理設定を検証 |
+| 3.6.3 | 戦闘の有無 | std::optional<CombatDesc> に統一。省略は攻撃判定なし、空オブジェクトは標準の攻撃判定。生成・保存・読込で本体と攻撃判定、ノックバックの範囲を共通検証 |
 | 3.6.4 | PlayerControlDesc | Player だけが操作を上書き可能。player と lockOn を optional にし、ロックオン省略時は戦闘の有無に追従する案。明示した true / false を保持 |
 | 3.6.5 | モーション | Player 専用の指定を優先。未指定時の idle、run、jump、lockOnMove、attack、hitReact、death はモデルごとのクリップ範囲と使用箇所を確認して補完規則を決める。明示 0 を保持 |
 | 3.6.6 | 外見・視界・当たり判定 | 固定既定値の重複を省き、値の範囲と生成設定を共通検証 |

@@ -266,12 +266,11 @@ int main()
     CharacterDesc npc;
     npc.stateGraph = "Probe";
     npc.role = CharacterRole::NPC;
-    npc.combat.enabled = false;
     StateGraph graph{"Probe", "Wait", {{"Wait","Test.Wait",{},{}}, {"Later","Test.Wait",{},{}}}, {}};
     registration.behaviors.at("Test.Wait").requiredActions = {"Test.Action", "Test.Action"};
     registration.Validate(npc, graph);
     auto invalidNpc = npc;
-    invalidNpc.combat.enabled = true;
+    invalidNpc.combat.emplace();
     try
     {
         registration.Validate(invalidNpc, graph);

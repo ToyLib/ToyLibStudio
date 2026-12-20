@@ -83,21 +83,31 @@ void CharacterRoleRequirements()
         c.id = "Probe";
         c.model = "Probe.gltf";
         c.role = role;
-        c.combat.enabled = requirement == CombatRequirement::Required;
+        if (requirement == CombatRequirement::Required)
+        {
+            c.combat.emplace();
+        }
         const auto valid = nlohmann::json::parse(CharacterJson(c));
         const auto loaded = ParseCharacter(valid.dump());
-        CHECK(loaded.role == role && loaded.combat.enabled == c.combat.enabled);
+        CHECK(loaded.role == role && loaded.combat.has_value() == c.combat.has_value());
         if (role == CharacterRole::Player)
         {
-            c.combat.enabled = true;
-            CHECK(ParseCharacter(CharacterJson(c)).combat.enabled);
+            c.combat.emplace();
+            CHECK(ParseCharacter(CharacterJson(c)).combat.has_value());
             continue;
         }
 
         // 正しい定義を出発点に、戦闘の有無だけを反転して各経路の診断を比較する。
-        c.combat.enabled = !c.combat.enabled;
+        if (c.combat)
+        {
+            c.combat.reset();
+        }
+        else
+        {
+            c.combat.emplace();
+        }
         auto invalid = valid;
-        if (c.combat.enabled)
+        if (c.combat)
         {
             auto armed = c;
             armed.role = CharacterRole::Enemy;
@@ -132,7 +142,6 @@ void CharacterGroundPose()
     CharacterDesc c;
     c.stateGraph = "Idle";
     c.id = "Slope";
-    c.combat.enabled = false;
     c.model = "Slope.gltf";
     c.motions.idle = 3;
     c.player.motions.idle = 7;
@@ -157,7 +166,6 @@ void CharacterAppearanceAndVision()
     using namespace toy::kit::character;
     CharacterDesc c;
     c.id = "Guide";
-    c.combat.enabled = false;
     c.model = "Guide.gltf";
     c.role = CharacterRole::NPC;
     CHECK(c.vision.fov == 60 && c.vision.distance == 15 && c.vision.nearDistance == 4 && !c.vision.requireLOS);
@@ -184,12 +192,11 @@ void CharacterCombatSettings()
     c.id = "Hero";
     c.model = "Hero.gltf";
     c.role = CharacterRole::Player;
-    CHECK(c.combat.enabled && c.combat.hitParameters.values.empty() && c.parameters.values.empty());
-    c.combat.enabled = false;
+    CHECK(!c.combat && c.parameters.values.empty());
     const auto peaceful = nlohmann::json::parse(CharacterJson(c));
     CHECK(!peaceful.contains("combat"));
     const auto loaded = ParseCharacter(peaceful.dump());
-    CHECK(!loaded.combat.enabled);
+    CHECK(!loaded.combat.has_value());
     const auto player = MakePlayerCreateInfo(loaded);
     CHECK(!player.enableAttackCollider);
     c.parameters.SetInt("maxHp", 42);
@@ -198,14 +205,24 @@ void CharacterCombatSettings()
     CHECK(MakeNPCCreateInfo(c).parameters == c.parameters);
 
     c.role = CharacterRole::Player;
-    c.combat.enabled = true;
-    c.combat.hitParameters = {{"force", 17}, {"fire", -2}};
-    c.combat.attack.offset[2] = 1.5f;
+    c.combat.emplace();
+    auto standard = nlohmann::json::parse(CharacterJson(c));
+    standard["combat"] = nlohmann::json::object();
+    const auto fromEmpty = ParseCharacter(standard.dump());
+    CHECK(CharacterJson(fromEmpty) == CharacterJson(c));
+    for (const auto& body : {MakePlayerCreateInfo(c), MakePlayerCreateInfo(fromEmpty)})
+    {
+        CHECK(body.enableAttackCollider && body.hitParameters.values.empty());
+        CHECK(body.attackColliderOffset.z == .6f && body.attackColliderScale.x == .6f);
+        CHECK(body.knockback.enabled && body.knockback.distance == 1.2f && body.knockback.duration == .15f);
+    }
+    c.combat->hitParameters = {{"force", 17}, {"fire", -2}};
+    c.combat->attack.offset[2] = 1.5f;
     const auto json = nlohmann::json::parse(CharacterJson(c));
     CHECK(!json.at("combat").contains("enabled"));
     for (const auto& body : {MakePlayerCreateInfo(c), MakePlayerCreateInfo(ParseCharacter(json.dump()))})
     {
-        CHECK(body.parameters == c.parameters && body.hitParameters == c.combat.hitParameters);
+        CHECK(body.parameters == c.parameters && body.hitParameters == c.combat->hitParameters);
         CHECK(body.enableAttackCollider && body.attackColliderOffset.z == 1.5f);
     }
 }
@@ -217,7 +234,6 @@ void CharacterMotionAssignments()
     c.id = "Runner";
     c.model = "Runner.gltf";
     c.role = CharacterRole::Player;
-    c.combat.enabled = false;
     CHECK(c.motions.idle == 3 && c.motions.flee == 9);
     CHECK(c.player.motions.idle == 0 && c.player.motions.run == 0);
     c.motions = MotionDesc{.idle = 5, .flee = 6};
@@ -237,7 +253,7 @@ void CharacterMotionAssignments()
     CHECK(peaceful.player.motions.idle == 5 && peaceful.player.motions.run == 6);
     CHECK(peaceful.player.motions.lockOnMove == 6 && peaceful.player.motions.attack == 5);
     c.role = CharacterRole::Enemy;
-    c.combat.enabled = true;
+    c.combat.emplace();
     c.motions.chase = 12;
     c.motions.strafe = 14;
     const auto armed = ParseCharacter(CharacterJson(c));
@@ -257,7 +273,14 @@ void CharacterFootsteps()
     for (auto role : {CharacterRole::Player, CharacterRole::NPC, CharacterRole::Companion})
     {
         c.role = role;
-        c.combat.enabled = role != CharacterRole::NPC;
+        if (role == CharacterRole::NPC)
+        {
+            c.combat.reset();
+        }
+        else
+        {
+            c.combat.emplace();
+        }
         auto data = nlohmann::json::parse(CharacterJson(c));
         const auto loaded = ParseCharacter(data.dump());
         CHECK(loaded.footstepSound == c.footstepSound);
@@ -324,7 +347,7 @@ void AttackKnockback()
     c.id = "Test";
     c.model = "Test.gltf";
     c.role = CharacterRole::Enemy;
-    c.combat.knockback = {false, 3.0f, 0.3f};
+    c.combat.emplace().knockback = {false, 3.0f, 0.3f};
     auto data = nlohmann::json::parse(CharacterJson(c));
     const auto disabled = MakeCharacterCreateInfo(ParseCharacter(data.dump()));
     CHECK(!disabled.knockback.enabled);
@@ -341,17 +364,38 @@ void AttackKnockback()
     CHECK(hitbox->GetKnockback().distance == 3.0f);
     CHECK(hitbox->GetKnockback().duration == 0.3f);
 
-    data["combat"]["knockback"]["duration"] = -1;
-    bool rejected = false;
-    try
-    {
-        ParseCharacter(data.dump());
-    }
-    catch (const std::runtime_error&)
-    {
-        rejected = true;
-    }
-    CHECK(rejected);
+    auto error = [](auto action) -> std::string {
+        try
+        {
+            action();
+        }
+        catch (const std::runtime_error& e)
+        {
+            return e.what();
+        }
+        return {};
+    };
+    auto reject = [&](auto change) {
+        auto invalid = c;
+        auto json = nlohmann::json::parse(CharacterJson(c));
+        change(*invalid.combat, json["combat"]);
+        const auto message = error([&] { MakeCharacterCreateInfo(invalid); });
+        CHECK(!message.empty());
+        CHECK(error([&] { CharacterJson(invalid); }) == message);
+        CHECK(error([&] { ParseCharacter(json.dump()); }) == message);
+    };
+    reject([](CombatDesc& combat, auto& json) {
+        json["knockback"]["duration"] = combat.knockback.duration = 0.f;
+    });
+    reject([](CombatDesc& combat, auto& json) {
+        json["knockback"]["distance"] = combat.knockback.distance = 21.f;
+    });
+    reject([](CombatDesc& combat, auto& json) {
+        json["attack"]["offset"][1] = combat.attack.offset[1] = -21.f;
+    });
+    reject([](CombatDesc& combat, auto& json) {
+        json["attack"]["scale"][2] = combat.attack.scale[2] = 0.f;
+    });
 }
 
 void DespawnOnDeath()

@@ -1,4 +1,4 @@
-#include "CharacterRoleValidation.h"
+#include "CharacterValidation.h"
 #include "Utils/Log.h"
 #include "KitCore/ProjectPaths.h"
 #include "KitStudio/StudioPaths.h"
@@ -17,7 +17,7 @@ Vector3 XYZ(const std::array<float, 3>& v)
 
 void ApplyBody(const CharacterDesc& c, CharacterCreateInfo& body)
 {
-    detail::ValidateCharacterRole(c);
+    detail::ValidateCharacterBody(c);
     body.model = c.model;
     body.parameters = c.parameters;
     body.markers = c.markers;
@@ -62,13 +62,13 @@ CharacterCreateInfo MakeCharacterCreateInfo(const CharacterDesc& c)
 {
     CharacterCreateInfo body;
     ApplyBody(c, body);
-    if (c.combat.enabled)
+    if (c.combat)
     {
         body.enableAttackCollider = true;
-        body.attackColliderOffset = XYZ(c.combat.attack.offset);
-        body.attackColliderScale = XYZ(c.combat.attack.scale);
-        body.hitParameters = c.combat.hitParameters;
-        body.knockback = c.combat.knockback;
+        body.attackColliderOffset = XYZ(c.combat->attack.offset);
+        body.attackColliderScale = XYZ(c.combat->attack.scale);
+        body.hitParameters = c.combat->hitParameters;
+        body.knockback = c.combat->knockback;
     }
     return body;
 }

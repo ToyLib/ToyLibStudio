@@ -104,7 +104,7 @@ DefineUI の SetHudLayout と [ParseHudLayout](../../../ToyKit/src/KitUI/HUD/Hud
 | vision.fov は 60 度、vision.distance は 15、vision.nearDistance は 4、vision.requireLOS は false | vision の fov、distance、nearDistance、requireLOS が必須 | 視野・距離・遮蔽判定を設定 |
 | appearance の font、candidateTexture、lockedTexture、rootBone は空、fitToGroundPlane は true、toon は false、contour は 1 | appearance 内で各キー必須 | 外見と接地。空パスの指定とキー欠落は別 |
 | fontSize は 40、nameColor は赤、nameHeight は 4、useSceneNameBoard と showHpOnNameBoard は true、nameMaxDistance と nameFadeDistance は 0 | いずれも appearance 内で必須 | Show HP は戦闘の有無に依存せず、作品が HP を返すときだけ表示する |
-| combat.enabled は true、parameters と combat.hitParameters は空 | combat の欠落は **戦闘なし**。hitParameters は省略可能。combat 指定時は attack の offset と scale、knockback の enabled、distance、duration が必須 | CombatRequirementFor を共有。None と NPC は不可、Player は任意、Enemy と Companion は必須 |
+| combat は未指定、parameters は空 | combat の欠落は **戦闘なし**。空のオブジェクトは標準の攻撃判定とノックバック。attack、knockback、hitParameters はそれぞれ省略可 | CombatRequirementFor を共有。None と NPC は不可、Player は任意、Enemy と Companion は必須 |
 | motions は MotionDesc、player.motions は PlayerMotions。両方にある idle も独立 | motions は対象ロール・戦闘に応じてキー必須。Player は player.motions の全割り当ても必須 | 非 Player 読込時にロール変更用の player.motions を補完。実行仕様と編集支援の境界を見直す |
 | player.lockOn は true、breakDistance は 35、lostGraceSec は 0.7、orbitWallCollision は true、followWallCollision は false | Player は player.lockOn の enabled、breakDistance、lostGraceSec が必須。壁判定 2 項目は省略可 | ParametersPanel。ロックオンとカメラの壁判定を個別に設定 |
 
@@ -120,7 +120,7 @@ Phase 3.6.2e で確認した責務と経路。
 
 ## 現行動作を確認するテスト
 
-- [CharacterRoleRequirements](../../../tests/ToyKit/CharacterTests.cpp) で 5 役の戦闘あり・なしを比較する。None は非戦闘の編集用定義。C++ の combat.enabled の初期値と JSON の省略規則の統一は 3.6.3 で扱う。
+- [CharacterRoleRequirements](../../../tests/ToyKit/CharacterTests.cpp) で 5 役の戦闘あり・なしを比較する。None は非戦闘の編集用定義。C++ と JSON の両方で未指定なら攻撃判定なし。
 
 - [CheckLayoutRoutes](../../../tests/Gear/LayoutTests.cpp) で地形、背景、マーカー経路、プレイヤー、NPC 巡回、スポナーの不正値を比較する。C++ 定義を拒否した場合、既存の Layout.json は適用しない。
 
