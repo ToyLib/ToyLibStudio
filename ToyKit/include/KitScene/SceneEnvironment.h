@@ -20,6 +20,7 @@ namespace toy::kit {
 // シーンに保存する点光源 1 灯分の設定。光源の値を残したまま enabled で点灯を切り替える。
 struct EnvironmentLight
 {
+    bool operator==(const EnvironmentLight&) const = default;
     std::string name    { "Point light" };
     bool enabled        { true };
     PointLightData data { Vector3::Zero, Vector3(1, 1, 1), 3, 1, 0.09f, 0.032f, 28 };
@@ -30,6 +31,7 @@ inline constexpr const char* SkyNames[] = {"None", "Weather", "Space"};
 
 struct TimeDesc
 {
+    bool operator==(const TimeDesc&) const = default;
     int hour { 12 };
     int minute { 0 };
     float scale { 60 };
@@ -40,6 +42,7 @@ struct TimeDesc
 
 struct WeatherDesc
 {
+    bool operator==(const WeatherDesc&) const = default;
     WeatherType type { WeatherType::CLEAR };
     float intensity { 1.f };
     bool overlay { true };
@@ -47,6 +50,7 @@ struct WeatherDesc
 
 struct LightingDesc
 {
+    bool operator==(const LightingDesc&) const = default;
     // 自動制御中も手動設定は変更せず、自動制御を解除したときに復元する。
     std::optional<bool> automatic; // 未指定なら空の種類に追従する。
     DirectionalLight sun;
@@ -57,6 +61,7 @@ struct LightingDesc
 
 struct FogDesc
 {
+    bool operator==(const FogDesc&) const = default;
     FogInfo base; // 保存する基準距離。倍率は描画に渡すときだけ適用する。
     float distanceScale { 1.f };
     bool weatherEnabled { false };
@@ -64,6 +69,7 @@ struct FogDesc
 
 struct EnvironmentDesc
 {
+    bool operator==(const EnvironmentDesc&) const = default;
     TimeDesc time;
     WeatherDesc weather;
     SkyType sky { SkyType::Weather };
@@ -103,7 +109,7 @@ public:
     static std::vector<std::string> ListPresets(const std::string& assets, const std::string& sceneID);
     bool CreatePreset(const std::string& id);
     bool SwitchPreset(const std::string& id);
-    bool HasUnsavedChanges();
+    bool HasUnsavedChanges() const { return mSettings != mSaved; }
     bool Reload();
     bool Save();
     // Assets からの相対パス。既存のファイルは上書きしない。
@@ -124,7 +130,7 @@ public:
     void RemoveLight(size_t index);
     PointLightComponent* Light(size_t index) const;
     bool Owns(const PointLightComponent* light) const;
-    void SyncLights();
+    void ApplyLight(size_t index);
 
 private:
     friend class IScene;

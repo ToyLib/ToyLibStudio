@@ -268,7 +268,7 @@ bool SceneViewer::Session::Layout(SceneEditorTab tab, Application& app, float sc
     }
     ImGui::EndChild();
     ImGui::Separator();
-    const bool unsavedTabs = (hud && hud->Dirty()) || audio.Dirty();
+    const bool unsavedTabs = EnvironmentDirty() || (hud && hud->Dirty()) || audio.Dirty();
     const bool canRestart = !unsavedTabs && !document.path.empty() && owner->CanReload();
     ImGui::BeginDisabled(!canRestart || (!dirty && !document.isNew));
     if (editor::FileButton("Save JSON + restart", editor::Action::FirstSave))
@@ -315,7 +315,7 @@ bool SceneViewer::Session::Layout(SceneEditorTab tab, Application& app, float sc
     ImGui::EndDisabled();
     if (ImGui::IsItemHovered(ImGuiHoveredFlags_ForTooltip | ImGuiHoveredFlags_AllowWhenDisabled))
     {
-        ImGui::SetTooltip("%s", unsavedTabs ? "Audio と HUD の未保存の変更を保存または破棄してください。" :
+        ImGui::SetTooltip("%s", unsavedTabs ? "Environment、Audio、HUD の未保存の変更を保存または破棄してください。" :
             !canRestart || document.isNew ? "再読み込み可能な保存済みシーンが必要です。" :
             "未保存の変更を破棄し、ファイルからシーンを読み直します。");
     }
@@ -338,7 +338,7 @@ bool SceneViewer::Session::Layout(SceneEditorTab tab, Application& app, float sc
     }
     else if (unsavedTabs)
     {
-        ImGui::TextDisabled("Save or reset changes in Audio and HUD before restarting.");
+        ImGui::TextDisabled("Save or revert changes in Environment, Audio and HUD before restarting.");
     }
     else if (!canRestart)
     {
@@ -347,7 +347,7 @@ bool SceneViewer::Session::Layout(SceneEditorTab tab, Application& app, float sc
     }
     else
     {
-        ImGui::TextDisabled("Stage and Layout share Layout.json. Save Environment first.");
+        ImGui::TextDisabled("Stage and Layout share Layout.json.");
     }
     return resume;
 }

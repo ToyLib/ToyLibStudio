@@ -120,19 +120,6 @@ bool SceneEnvironment::SwitchPreset(const std::string& id)
     return true;
 }
 
-bool SceneEnvironment::HasUnsavedChanges()
-{
-    SyncLights();
-    try
-    {
-        return detail::EncodeEnvironment(mSettings) != detail::EncodeEnvironment(mSaved);
-    }
-    catch (const std::invalid_argument&)
-    {
-        return true; // 編集途中の不正な設定は未保存として扱う。
-    }
-}
-
 void SceneEnvironment::InitFromCode(EnvironmentDesc settings)
 {
     detail::ValidateEnvironment(settings);
@@ -237,7 +224,6 @@ bool SceneEnvironment::SaveAs(const std::string& relativePath, bool useAsCurrent
             return false;
         }
 
-        SyncLights();
         const auto root = detail::EncodeEnvironment(mSettings);
         if (!JsonHelper::CreateNewFile(path, root))
         {
@@ -268,7 +254,6 @@ bool SceneEnvironment::SaveAs(const std::string& relativePath, bool useAsCurrent
 
 bool SceneEnvironment::Save()
 {
-    SyncLights();
     try
     {
         const auto root = detail::EncodeEnvironment(mSettings);

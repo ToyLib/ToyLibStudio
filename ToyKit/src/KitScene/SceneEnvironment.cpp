@@ -206,10 +206,21 @@ bool SceneEnvironment::AddLight(const EnvironmentLight& light)
     }
     // 固定光源は更新不要。シーンが直接所有し、削除時に照明リストから即座に外す。
     auto actor = std::make_unique<Actor>(&mApp);
+    actor->CreateComponent<PointLightComponent>();
+    mSettings.lighting.pointLights.push_back(light);
+    mLights.push_back(std::move(actor));
+    ApplyLight(mLights.size() - 1);
+    return true;
+}
+
+void SceneEnvironment::ApplyLight(size_t index)
+{
+    const auto& light = mSettings.lighting.pointLights.at(index);
+    auto& actor = mLights.at(index);
     actor->SetActorID(light.name);
     const auto& p = light.data;
     actor->SetPosition(p.position);
-    auto* l = actor->CreateComponent<PointLightComponent>();
+    auto* l = Light(index);
     l->SetEnabled(light.enabled);
     l->SetColor(p.color);
     l->SetIntensity(p.intensity);
@@ -217,9 +228,6 @@ bool SceneEnvironment::AddLight(const EnvironmentLight& light)
     l->SetConstant(p.constant);
     l->SetLinear(p.linear);
     l->SetQuadratic(p.quadratic);
-    mSettings.lighting.pointLights.push_back(light);
-    mLights.push_back(std::move(actor));
-    return true;
 }
 
 void SceneEnvironment::RemoveLight(size_t index)
@@ -242,19 +250,6 @@ bool SceneEnvironment::Owns(const PointLightComponent* light) const
     return std::any_of(mLights.begin(), mLights.end(), [light](const auto& actor) {
         return actor.get() == light->GetOwner();
     });
-}
-
-void SceneEnvironment::SyncLights()
-{
-    for (size_t i = 0; i < mLights.size(); ++i)
-    {
-        const auto* l = Light(i);
-        auto& entry = mSettings.lighting.pointLights[i];
-        entry.name = mLights[i]->GetActorID();
-        entry.enabled = l->IsEnabled();
-        entry.data = {l->GetPosition(), l->GetColor(), l->GetIntensity(), l->GetConstant(),
-                      l->GetLinear(), l->GetQuadratic(), l->GetRadius()};
-    }
 }
 
 } // namespace toy::kit

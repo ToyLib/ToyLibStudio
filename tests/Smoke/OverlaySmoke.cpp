@@ -1,3 +1,4 @@
+#include "KitScene/SceneEnvironment.h"
 // 実ウィンドウでメイン画面と Scene Editor の併用、再作成、終了を検証する。
 #include "TestSupport.h"
 #include "../../ToyLib/src/Input/InputDevices.h"
@@ -78,8 +79,13 @@ struct OverlaySmoke final : toy::Application
         CHECK(!viewer->HasSession());
         flow.Update(2.f);
         CHECK(viewer->HasSession() && GetUIStack()->IsGamePaused());
+        auto& environment = flow.CurrentScene()->EnsureEnvironment();
+        const auto baseline = environment.Settings();
+        environment.Settings().time.hour = (baseline.time.hour + 1) % 24;
+        CHECK(environment.HasUnsavedChanges());
         PressEditorKey(SDL_SCANCODE_F10);
         CHECK(!viewer->HasSession());
+        CHECK(environment.Settings() == baseline && !environment.HasUnsavedChanges());
         if (auto* vk = dynamic_cast<toy::VKRenderer*>(GetRenderer()))
         {
             const auto info = vk->GetOverlayDevice();

@@ -104,6 +104,12 @@ struct SceneViewer::Session
         return source ? *source : empty;
     }
 
+    bool EnvironmentDirty() const
+    {
+        const auto* env = owner->GetEnvironment();
+        return env && !env->IsCodeDefined() && env->HasUnsavedChanges();
+    }
+
     bool HasCodeLayout() const
     {
         return owner->GetSceneLayoutDesc() && !owner->GetLayoutDocument();

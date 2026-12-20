@@ -167,54 +167,28 @@ void EditEnvironment(SceneEnvironment& env, TimeOfDaySystem& clock)
     }
 }
 
-void EditLight(PointLightComponent& light, bool fixed)
+void EditLight(EnvironmentLight& light)
 {
-    bool enabled = light.IsEnabled();
-    if (ImGui::Checkbox("Enabled", &enabled))
-    {
-        light.SetEnabled(enabled);
-    }
-    if (fixed)
-    {
-        auto name = light.GetOwner()->GetActorID();
-        if (ImGui::InputText("Name", &name))
-        {
-            light.GetOwner()->SetActorID(name);
-        }
-        auto pos = light.GetPosition();
-        if (ImGui::DragFloat3("Position", &pos.x, 0.1f))
-        {
-            light.GetOwner()->SetPosition(pos);
-        }
-    }
-    else
-    {
-        ShowVector("Position", light.GetPosition());
-    }
-
+    ImGui::Checkbox("Enabled", &light.enabled);
+    ImGui::InputText("Name", &light.name);
+    auto& p = light.data;
+    ImGui::DragFloat3("Position", &p.position.x, .1f);
     ImGui::PushItemWidth(210);
-    const auto& c = light.GetColor();
-    float rgb[] = {c.x, c.y, c.z};
+    float rgb[] = {p.color.x, p.color.y, p.color.z};
     if (ImGui::ColorEdit3("Color", rgb, ImGuiColorEditFlags_Float | ImGuiColorEditFlags_HDR))
-    {
-        light.SetColor(Vector3(std::max(0.f, rgb[0]), std::max(0.f, rgb[1]), std::max(0.f, rgb[2])));
-    }
-
-    // HDR や大きなステージ向けに上限を固定しない。定数項は減衰式のゼロ除算を防ぐ。
-    auto edit = [&](const char* name, float value, float speed, float minimum, auto setter)
-    {
+        p.color = Vector3(std::max(0.f, rgb[0]), std::max(0.f, rgb[1]), std::max(0.f, rgb[2]));
+    auto edit = [](const char* name, float& field, float speed, float minimum = 0.f) {
+        float value = field;
         if (ImGui::DragFloat(name, &value, speed, 0, 0, "%.3f") && std::isfinite(value))
-        {
-            (light.*setter)(std::max(minimum, value));
-        }
+            field = std::max(minimum, value);
     };
-    edit("Intensity", light.GetIntensity(), 0.05f, 0, &PointLightComponent::SetIntensity);
-    edit("Radius", light.GetRadius(), 0.2f, 0, &PointLightComponent::SetRadius);
+    edit("Intensity", p.intensity, .05f);
+    edit("Radius", p.radius, .2f);
     if (ImGui::TreeNode("Attenuation"))
     {
-        edit("Constant", light.GetConstant(), 0.01f, 0.001f, &PointLightComponent::SetConstant);
-        edit("Linear", light.GetLinear(), 0.001f, 0, &PointLightComponent::SetLinear);
-        edit("Quadratic", light.GetQuadratic(), 0.001f, 0, &PointLightComponent::SetQuadratic);
+        edit("Constant", p.constant, .01f, .001f);
+        edit("Linear", p.linear, .001f);
+        edit("Quadratic", p.quadratic, .001f);
         ImGui::TreePop();
     }
     ImGui::PopItemWidth();
@@ -403,11 +377,24 @@ void EnvironmentEditor::DrawContents(Application& app, SceneEnvironment& env)
         {
             if (!fixed(light))
             {
-                ImGui::TextDisabled("Dynamic / not saved");
+                ImGui::TextDisabled("Dynamic / read only");
+                ShowVector("Position", light->GetPosition());
+                ShowVector("Color", light->GetColor());
+                ImGui::Text("%s  Intensity %.3f  Radius %.3f", light->IsEnabled() ? "On" : "Off",
+                            light->GetIntensity(), light->GetRadius());
+                ImGui::Text("Attenuation %.3f / %.3f / %.3f", light->GetConstant(), light->GetLinear(), light->GetQuadratic());
             }
-            EditLight(*light, fixed(light));
-            if (fixed(light))
+            else
             {
+                auto& entries = env.Settings().lighting.pointLights;
+                for (size_t j = 0; j < entries.size(); ++j)
+                {
+                    if (env.Light(j) != light) continue;
+                    const auto before = entries[j];
+                    EditLight(entries[j]);
+                    if (before != entries[j]) env.ApplyLight(j);
+                    break;
+                }
                 remove = ImGui::Button("Remove light");
                 ImGui::SetItemTooltip("この固定ライトを環境設定から削除します。");
             }

@@ -11,6 +11,7 @@ namespace toy {
 //-------------------------------------------------------------
 struct PointLightData
 {
+    bool operator==(const PointLightData&) const = default;
     Vector3 position  { Vector3::Zero };
     Vector3 color     { Vector3::Zero };
     float   intensity { 0.0f };
@@ -55,6 +56,7 @@ struct SceneLightData
 //-------------------------------------------------------------
 struct DirectionalLight
 {
+    bool operator==(const DirectionalLight&) const = default;
     Vector3 Target       { Vector3::Zero };     // 光の向く先
     Vector3 Position     { Vector3::UnitZ };    // 光源の見かけの位置
     Vector3 DiffuseColor { 0.5f, 0.5f, 0.5f }; // 拡散光
@@ -81,6 +83,7 @@ struct DirectionalLight
 //-------------------------------------------------------------
 struct FogInfo
 {
+    bool operator==(const FogInfo&) const = default;
     float MaxDist { 100.0f };          // 完全に霧に包まれる距離
     float MinDist { 0.00001f };        // 霧の開始距離
     Vector3 Color { 0.5f, 0.5f, 0.5f }; // 霧の色

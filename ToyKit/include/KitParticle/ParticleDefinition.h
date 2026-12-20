@@ -16,6 +16,7 @@ inline constexpr const char* ParticleModes[] = {"Spark", "Water", "Smoke", "Snow
 // 配置ごとの指定。type で共有する定義を選び、位置や倍率は取り付け先に合わせて調整する。
 struct ParticleRef
 {
+    bool operator==(const ParticleRef&) const = default;
     std::string type;
     Vector3 offset    { Vector3::Zero };
     float scale       { 1 };

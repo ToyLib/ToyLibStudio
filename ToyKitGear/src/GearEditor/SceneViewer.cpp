@@ -219,6 +219,10 @@ void SceneViewer::Close()
         mSession->owner->Hud().SetImagePreview(false);
         mSession->owner->ReloadHud();
     }
+    if (mSession->EnvironmentDirty())
+    {
+        mSession->owner->GetEnvironment()->Reset();
+    }
     mEditBorder.reset();
     mPanel.reset();
     SetPaused(false);
@@ -305,9 +309,10 @@ void SceneViewer::DrawPanel()
         ImGui::SetItemTooltip("環境をプレビューしながらゲームの進行を再開・一時停止します。");
     }
     ImGui::SameLine();
+    const bool envDirty = session.EnvironmentDirty();
     const bool hudDirty = session.hud && session.hud->Dirty();
-    bool close = ImGui::Button((session.dirty || session.audio.Dirty() || hudDirty) ? "Discard & close" : "Close");
-    ImGui::SetItemTooltip("エディタを閉じます。Stage、Layout、Audio、HUD の未保存の変更は破棄されます。");
+    bool close = ImGui::Button((session.dirty || session.audio.Dirty() || envDirty || hudDirty) ? "Discard & close" : "Close");
+    ImGui::SetItemTooltip("エディタを閉じます。Stage、Layout、Environment、Audio、HUD の未保存の変更は破棄されます。");
     ImGui::Separator();
 
     const float tabWidth = (ImGui::GetContentRegionAvail().x - 4 * ImGui::GetStyle().ItemSpacing.x) / 5;
@@ -328,7 +333,7 @@ void SceneViewer::DrawPanel()
     ImGui::SameLine();
     const auto* env = session.owner->GetEnvironment();
     ImGui::BeginDisabled(env && env->IsCodeDefined());
-    tab("Environment", SceneEditorTab::Environment, "時刻、天候、照明 などを編集します。環境設定は個別に保存します。");
+    tab(envDirty ? "Environment *" : "Environment", SceneEditorTab::Environment, "時刻、天候、照明 などを編集します。環境設定は個別に保存します。");
     ImGui::EndDisabled();
     ImGui::SameLine();
     ImGui::BeginDisabled(session.owner->GetAudio().IsCodeDefined());

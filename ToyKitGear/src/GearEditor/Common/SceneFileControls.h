@@ -108,7 +108,7 @@ public:
             }
             ImGui::SetItemTooltip("未保存の環境設定を破棄し、保存ファイルから読み直します。");
         }
-        if (editor::FileButton("Reset"))
+        if (editor::FileButton("Revert"))
         {
             environment.Reset();
             environmentStatus = saved ? "Restored last saved settings" : "Restored initial settings";
