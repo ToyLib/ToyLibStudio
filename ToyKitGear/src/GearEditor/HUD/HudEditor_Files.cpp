@@ -3,7 +3,6 @@
 #include "Utils/JsonHelper.h"
 #include <algorithm>
 #include <fstream>
-#include <map>
 #include <stdexcept>
 
 namespace toy::kit::gear {
@@ -19,66 +18,6 @@ std::string Read(const fs::path& file)
         throw std::runtime_error("Cannot read HUD file");
     }
     return std::string(std::istreambuf_iterator<char>(stream), {});
-}
-
-// 親を変えても元のスロットに付いていた独自フィールドを ID で引き継ぐ。
-void IndexSlots(const Json& slots, std::map<std::string, Json>& index)
-{
-    for (const auto& item : slots)
-    {
-        auto& copy = index[item.at("id").get<std::string>()];
-        copy = item;
-        copy.erase("children");
-        if (item.contains("children"))
-        {
-            IndexSlots(item.at("children"), index);
-        }
-    }
-}
-
-void MergeSlots(Json& edited, const std::map<std::string, Json>& index)
-{
-    for (auto& item : edited)
-    {
-        const auto old = index.find(item.at("id").get<std::string>());
-        if (old != index.end())
-        {
-            auto target = old->second;
-            auto& layout = target.at("layout");
-            for (auto key : {"anchor", "pivot", "offset", "size", "stretch", "stretchMargin"})
-            {
-                layout.erase(key);
-            }
-            // Kit が既定値を省略しても、以前の指定が残らないようにする。
-            for (auto key : {"texture", "captureId", "capturePreset", "drawOrder", "showBackground",
-                             "showBorder", "textOffset", "label"})
-            {
-                target.erase(key);
-            }
-            auto clearStyle = [&](const char* name, std::initializer_list<const char*> keys) {
-                if (!item.contains(name))
-                {
-                    target.erase(name);
-                }
-                else if (target.contains(name))
-                {
-                    for (auto key : keys)
-                    {
-                        target[name].erase(key);
-                    }
-                }
-            };
-            clearStyle("widget", {"color", "alpha", "font", "fontSize", "text"});
-            clearStyle("nineSlice", {"enabled", "border", "cornerScale"});
-            clearStyle("padding", {"topLeft", "bottomRight"});
-            target.merge_patch(item);
-            item = std::move(target);
-        }
-        if (item.contains("children"))
-        {
-            MergeSlots(item["children"], index);
-        }
-    }
 }
 
 } // namespace
@@ -217,13 +156,7 @@ void HudEditor::Save()
         {
             throw std::runtime_error("HUD changed on disk. Reload before saving.");
         }
-        auto merged = Json::parse(original);
-        std::map<std::string, Json> index;
-        IndexSlots(merged.at("slots"), index);
-        MergeSlots(data.at("slots"), index);
-        merged["slots"] = std::move(data.at("slots"));
-        ParseHudLayout(merged.dump());
-        if (!JsonHelper::ReplaceWithBackup(file, merged))
+        if (!JsonHelper::ReplaceWithBackup(file, data))
         {
             throw std::runtime_error("HUD backup or save failed");
         }

@@ -28,7 +28,7 @@ void HudImages()
           {"id":"frame","type":"Panel","layout":{"offset":[10,20],"size":[300,200]},
            "children":[
               {"id":"icon","type":"Image","texture":"Studio/Textures/UI/lockon.png","drawOrder":120,
-               "layout":{"offset":[20,30],"size":[64,64]},"keep":true}
+               "layout":{"offset":[20,30],"size":[64,64]}}
            ]},
           {"id":"bg","type":"Image","texture":"Studio/Textures/Field/tree.png",
            "layout":{"size":[300,200]}},
@@ -73,7 +73,7 @@ void HudImages()
     CHECK(!images[0].nineSlice.enabled && images[0].captureId == "PlayerCamera");
     const auto storedIcon = Json::parse(std::ifstream(path))["slots"][0]["children"][0];
     CHECK(!storedIcon.contains("texture") && !storedIcon.contains("drawOrder") && !storedIcon.contains("nineSlice"));
-    CHECK(Json::parse(std::ifstream(path))["slots"][0]["children"][0]["keep"] == true);
+    CHECK(Json::parse(std::ifstream(path)) == Json::parse(HudLayoutJson(editor.hud)));
     editor.hud.slots[0].children[0].captureId.clear();
     editor.hud.slots[1].texture.clear();
     editor.Save();
@@ -206,7 +206,7 @@ void HudHierarchy()
     std::ofstream(path) << R"({
         "version":1, "id":"Hierarchy", "slots":[
           {"id":"picture","type":"Image","texture":"Studio/Textures/UI/messagebox.png",
-           "drawOrder":80,"keep":true,"layout":{"anchor":"Center","size":[760,180]},
+           "drawOrder":80,"layout":{"anchor":"Center","size":[760,180]},
            "children":[{"id":"caption","type":"Text","layout":{"size":[80,20]}}]},
           {"id":"dialog","type":"MessageBox","layout":{"anchor":"Bottom","offset":[-110,-24],"size":[720,160]}}
         ]})";
@@ -304,7 +304,7 @@ void HudHierarchy()
     CHECK(after.at("caption").Left() == before.at("caption").Left());
     CHECK(after.at("picture").Top() == before.at("picture").Top());
     CHECK(after.at("picture").size.x == 760);
-    CHECK(nlohmann::json::parse(std::ifstream(path))["slots"][0]["children"][0]["keep"] == true);
+    CHECK(nlohmann::json::parse(std::ifstream(path)) == nlohmann::json::parse(HudLayoutJson(editor.hud)));
     editor.hud.slots.at(0).layout.offset.x += 25;
     CHECK(editor.hud.Resolve(root).at("caption").Left() == before.at("caption").Left() + 25);
     CHECK(editor.Reparent("picture", "", root));
@@ -401,8 +401,23 @@ void HudEditing()
     const auto file = dir / "Field.json";
     const auto source = fs::path(__FILE__).parent_path().parent_path() / "fixtures/HudLayout.json";
     auto json = nlohmann::json::parse(std::ifstream(source));
-    json["slots"][0]["children"][0]["style"] = "custom";
     fs::create_directories(dir);
+    auto invalid = json;
+    invalid["slots"][0]["children"][0]["style"] = "custom";
+    std::ofstream(file) << invalid.dump();
+    std::string reason;
+    try
+    {
+        ParseHudLayout(invalid.dump());
+    }
+    catch (const std::invalid_argument& e)
+    {
+        reason = e.what();
+    }
+    CHECK(reason.find("style") != std::string::npos);
+    gear::HudEditor rejected(assets, "Field");
+    CHECK(nlohmann::json::parse(std::ifstream(file)) == invalid);
+    CHECK(!fs::exists(file.string() + ".bak01"));
     std::ofstream(file) << json.dump();
     gear::HudEditor editor(assets, "Field");
     HudBindings bindings;
@@ -524,7 +539,7 @@ void HudEditing()
     editor.Save();
     CHECK(fs::exists(file.string() + ".bak01"));
     auto saved = nlohmann::json::parse(std::ifstream(file));
-    CHECK(saved["slots"][0]["children"][0]["style"] == "custom");
+    CHECK(saved == nlohmann::json::parse(HudLayoutJson(editor.hud)));
     editor.Reload();
     CHECK(editor.hud.Resolve(root).at("PlayerHP").size.x == 328);
     editor.Preview(bindings, viewport);

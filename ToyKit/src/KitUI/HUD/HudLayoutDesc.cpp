@@ -1,5 +1,6 @@
 #include "KitUI/HUD/HudLayoutDesc.h"
 #include "HudValidation.h"
+#include "../../JsonKeys.h"
 #include "Engine/Core/Application.h"
 #include "UI/MessageBoxActor.h"
 #include "KitStudio/StudioPaths.h"
@@ -65,6 +66,7 @@ HudWidgetStyle ReadWidget(const Json& data, const HudSlotDesc& slot)
     {
         invalid();
     }
+    detail::CheckKeys(data, {"color", "alpha", "text", "font", "fontSize"});
     HudWidgetStyle style;
     if (data.contains("color"))
     {
@@ -123,6 +125,9 @@ std::vector<HudSlotDesc> ReadSlots(const Json& items)
     {
         auto& slot = slots.emplace_back();
         slot.id = Id(item);
+        detail::CheckKeys(item, {"id", "type", "layout", "texture", "captureId", "capturePreset", "nineSlice",
+                                 "drawOrder", "showBackground", "showBorder", "padding", "textOffset",
+                                 "widget", "label", "children"});
         try
         {
             slot.type = Decode<HudSlotType>(item.at("type").get<std::string>(), types);
@@ -133,6 +138,7 @@ std::vector<HudSlotDesc> ReadSlots(const Json& items)
         }
         auto& layout = slot.layout;
         const auto& source = item.at("layout");
+        detail::CheckKeys(source, {"anchor", "pivot", "offset", "stretch", "stretchMargin", "size"});
         if (source.contains("anchor"))
         {
             layout.anchor = Decode<UIAnchor>(source.at("anchor").get<std::string>(), anchors);
@@ -166,6 +172,7 @@ std::vector<HudSlotDesc> ReadSlots(const Json& items)
             if (item.contains("nineSlice"))
             {
                 const auto& data = item.at("nineSlice");
+                detail::CheckKeys(data, {"enabled", "border", "cornerScale"});
                 auto& slice = slot.nineSlice;
                 slice.enabled = data.value("enabled", true);
                 const auto& edges = data.at("border");
@@ -208,15 +215,12 @@ std::vector<HudSlotDesc> ReadSlots(const Json& items)
         if (slot.type == HudSlotType::MessageBox)
         {
             auto& style = slot.message;
-            if (item.contains("showFrame"))
-            {
-                throw std::invalid_argument("showFrame is unsupported; use showBackground and showBorder");
-            }
             style.showBackground = item.value("showBackground", style.showBackground);
             style.showBorder = item.value("showBorder", style.showBorder);
             if (item.contains("padding"))
             {
                 const auto& pad = item.at("padding");
+                detail::CheckKeys(pad, {"topLeft", "bottomRight"});
                 style.start = Pair(pad.at("topLeft"));
                 style.end = Pair(pad.at("bottomRight"));
             }
@@ -497,6 +501,7 @@ void detail::ValidateHudLayout(const HudLayoutDesc& hud)
 HudLayoutDesc ParseHudLayout(const std::string& json)
 {
     const auto data = Json::parse(json);
+    detail::CheckKeys(data, {"version", "id", "slots"});
     if (data.at("version") != 1)
     {
         throw std::runtime_error("Unsupported HUD version");
