@@ -9,7 +9,8 @@ ToyKitでの「ゲームを作る」流れの全体像をまとめる。個々�
 ## シーンを使うゲームの起動
 
 `toy::kit::GameApplication` に Game 配下のプロジェクト名と任意のウィンドウタイトルを渡す。
-コンストラクタで Assets と Studio をマウントし、エンジン初期化後に `ConfigureGame` を一度呼ぶ。
+既定では `ProjectPaths::Mount` が Assets、ToyKit 標準素材、Shaders を登録する。エンジン初期化後に `ConfigureGame` を一度呼ぶ。
+Studio の JSON を使う作品は `KitStudio/StudioPaths.h` をインクルードし、`GameApplication("Example", "Example Game", toy::kit::StudioPaths::Mount)` と指定する。Gear の有無とマウントの指定は独立している。
 
 ```cpp
 #include "KitCore/GameApplication.h"

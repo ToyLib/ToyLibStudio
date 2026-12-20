@@ -430,7 +430,7 @@ GL で F4 を開いた場合、別ウィンドウの構築・描画・提示を�
 ゲーム側の登録箇所は [Application のコンストラクタ](../../Game/OniTaiji/src/GameApp.cpp) に集約した。シーン登録は従来どおり ConfigureGame が担当する。
 
 ```cpp
-Application::Application() : GameApplication("OniTaiji", "Oni Taiji")
+Application::Application() : GameApplication("OniTaiji", "Oni Taiji", toy::kit::StudioPaths::Mount)
 {
     Register<onitaiji::Toby>();
 }

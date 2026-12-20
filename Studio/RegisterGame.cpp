@@ -7,7 +7,7 @@ const char* StudioBadge(std::string_view id)
 {
     std::error_code ec;
     const auto item = std::find_if(games.begin(), games.end(), [id](const auto& game) { return game.id == id; });
-    if (item == games.end())
+    if (item == games.end() || !item->setup)
     {
         return nullptr;
     }

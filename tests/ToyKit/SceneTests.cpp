@@ -53,6 +53,7 @@ void GameApplicationLifecycle()
     CHECK(!app.GetApplicationUI());
     CHECK(std::string(app.GetGameWindowTitle()) == "Example Game");
     CHECK(std::filesystem::path(app.GetAssetManager()->GetAssetsPath()) == "Game/Example/Assets");
+    CHECK(app.GetAssetManager()->SplitPath(toy::Mount::Studio).first != toy::Mount::Studio);
     app.InitGame();
     CHECK(app.created == 1 && !app.room->Restart());
     app.UpdateGame(2);

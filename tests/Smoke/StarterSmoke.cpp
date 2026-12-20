@@ -1,3 +1,4 @@
+#include "Entry.h"
 #include "Scenes/RunScene.h"
 #include "TestSupport.h"
 #include <iostream>
@@ -27,6 +28,7 @@ struct StarterSmoke final : toy::Application
             std::cerr << issue << '\n';
         }
         CHECK(scene->GetEnvironment() && issues.empty() && scene->player && scene->Hud().Text("Goal"));
+        CHECK(scene->GetAudio().Settings().mode == toy::kit::BGMMode::Stop);
         CHECK(!scene->LayoutBlocked() && scene->round.Remaining() == 15);
     }
     void ProcessInput(const toy::InputState& input) override { flow.ProcessInput(input); }
@@ -52,6 +54,10 @@ struct StarterSmoke final : toy::Application
 
 int main()
 {
+    {
+        game_entry::StarterFixture::Application project;
+        CHECK(project.GetAssetManager()->ResolvePath(toy::Mount::Studio, {}) == "Game/StarterFixture/Studio");
+    }
     StarterSmoke app;
     if (!app.Initialize())
     {

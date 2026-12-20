@@ -117,6 +117,10 @@ void SceneDiagnostics::CheckLayout(const SceneDesc& scene)
     }
 
     // C++ 登録も可能なため定義のない ID はシーンの登録一覧と照合する。
+    if (!StudioPaths::IsManaged(assets))
+    {
+        return;
+    }
     const StudioPaths paths(ProjectPaths::Base(assets));
     auto definitions = [&](const char* folder, const auto& ids, auto inspect) {
         if (ids.empty())

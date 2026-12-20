@@ -17,7 +17,8 @@ int lastSelected = -1;
 
 struct Game : toy::kit::GameApplication
 {
-    Game() : GameApplication("Example") {}
+    explicit Game(decltype(toy::kit::ProjectPaths::Mount)& mount = toy::kit::ProjectPaths::Mount)
+        : GameApplication("Example", {}, mount) {}
     using GameApplication::InitGame;
     using GameApplication::ShutdownGame;
 
@@ -74,7 +75,9 @@ void RunLaunchModeTests()
 {
     using namespace toy;
     static const GameRegistration games[] = {
-        {.id = "OniTaiji", .label = "Oni", .create = CreateGame, .setup = launcher::SetupGame},
+        {.id = "OniTaiji", .label = "Oni", .create = []() -> std::unique_ptr<Application> {
+            return std::make_unique<Game>(kit::StudioPaths::Mount);
+        }, .setup = launcher::SetupGame},
         {.id = "StarRelay", .label = "Star", .create = CreateGame},
         {.id = "StarRelayRaw", .label = "Raw", .create = []() -> std::unique_ptr<Application> { return std::make_unique<Application>(); }, .setup = launcher::SetupGame},
         {.id = "Designer", .label = "Tool", .create = CreateGame, .isTool = true, .setup = launcher::SetupTool},
@@ -108,6 +111,7 @@ void RunLaunchModeTests()
         CHECK(mode == (args.size() ? LaunchMode::RunOnce : LaunchMode::ReturnToLauncher));
         CHECK(args.size() ? lastSelected == -1 : lastSelected >= 0);
         CHECK(!app->GetApplicationUI());
+        CHECK(app->GetAssetManager()->SplitPath(Mount::Studio).first != Mount::Studio);
     };
     relay({});
     relay({"--game", "StarRelay"});
@@ -175,11 +179,19 @@ void RunLaunchModeTests()
     auto mismatch = launch({});
     CHECK(mismatch && launcher::AssetLaunch::Current().game.empty());
     start(std::move(mismatch), true, "Title");
+    const auto stale = root / "Game/StarRelay/Studio";
+    fs::create_directories(stale);
+    std::ofstream(stale / "GameFlow.json") << "broken";
+    std::ofstream(stale / "Settings.json") << "broken";
+    start(launch({"--game", "StarRelay"}), true, "Title");
     options.nextGame = "StarRelay";
     launcher::AssetLaunch::Current() = {root / "Game/StarRelay", layout};
     auto plain = launch({});
     CHECK(plain && !plain->GetApplicationUI() && launcher::AssetLaunch::Current().game.empty());
+    CHECK(!kit::StudioPaths::IsManaged(*plain->GetAssetManager()));
+    CHECK(kit::ProjectPaths::Base(*plain->GetAssetManager()) == "Game/StarRelay");
     start(std::move(plain), true, "Title");
+    CHECK(!fs::exists(stale / "Scenes"));
     options.nextGame = "OniTaiji";
     launcher::AssetLaunch::Current() = {project, layout};
     CHECK(!launch({"--game"}) && options.nextGame.empty());

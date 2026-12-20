@@ -100,7 +100,7 @@ HudLayout IScene::InspectHud(SceneDiagnostics& report, const HudLayout* hudDraft
     else
     {
         const std::string id = GetSceneID();
-        if (!StudioPaths::ValidId(id))
+        if (!StudioPaths::ValidId(id) || report.assets.SplitPath(toy::Mount::Studio).first != toy::Mount::Studio)
         {
             return {};
         }

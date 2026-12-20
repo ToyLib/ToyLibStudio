@@ -2,13 +2,14 @@
 
 #include "Engine/Core/Application.h"
 #include "KitCore/GameFlow.h"
+#include "KitCore/ProjectPaths.h"
 #include "KitCharacter/CharacterModule.h"
 #include <functional>
 #include <utility>
 
 namespace toy::kit {
 
-// Game/<project> の Assets と Studio を使用するシーンベースのゲーム。
+// Game/<project> を基点とするシーンベースのゲーム。
 class GameApplication : public toy::Application
 {
 public:
@@ -37,10 +38,12 @@ protected:
         runtime::CharacterRegistry::AddModule(mProject, &CharacterModule::Install<T>);
     }
 
-    explicit GameApplication(const std::string& project, std::string title = {});
+    // Studio の定義を使う作品は第3引数に StudioPaths::Mount を指定する。
+    explicit GameApplication(const std::string& project, std::string title = {},
+                             void (&mount)(AssetManager&, const std::filesystem::path&) = ProjectPaths::Mount);
 
     // エンジン初期化後にシーンとメニューを登録し、最初のシーンの登録 ID を返す。
-    // Studio/GameFlow.json があればそちらを優先。空文字を返すとファイル必須。
+    // Studio 使用時は GameFlow.json を優先。空文字を返すとファイル必須。
     // 例：flow.RegisterScene<RunScene>(); で登録し、RunScene::SceneID を返す。
     // 初期シーンを生成できない場合は InitGame が std::runtime_error を送出する。
     virtual std::string ConfigureGame(GameFlow& flow) = 0;

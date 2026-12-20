@@ -52,7 +52,7 @@ public:
     static bool IsManaged(const AssetManager& assets)
     {
         std::error_code ec;
-        return std::filesystem::is_directory(assets.ResolveLogicalPath(Root), ec);
+        return assets.SplitPath(Root).first == Root && std::filesystem::is_directory(assets.ResolvePath(Root, {}), ec);
     }
 
     // Studio を明示して参照する場合のマウント相対パス。

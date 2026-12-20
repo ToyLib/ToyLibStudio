@@ -1,4 +1,5 @@
 #include "GameApp.h"
+#include "KitStudio/StudioPaths.h"
 #include "Toby.h"
 #include "Cactoro.h"
 #include "ToyLib.h"
@@ -11,7 +12,7 @@
 namespace game_entry::OniTaiji {
 
 // すべてのシーンで共有する Toby と Cactoro の定義を登録する。
-Application::Application() : GameApplication("OniTaiji", "Oni Taiji")
+Application::Application() : GameApplication("OniTaiji", "Oni Taiji", toy::kit::StudioPaths::Mount)
 {
     Register<onitaiji::Toby>();
     Register<onitaiji::Cactoro>();

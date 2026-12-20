@@ -63,6 +63,8 @@ void RunOniTaijiTests()
     const auto before = registry.Metadata("OniTaiji");
     {
         game_entry::OniTaiji::Application gameApp;
+        CHECK(gameApp.GetAssetManager()->ResolvePath(toy::Mount::Studio, "GameFlow.json")
+              == "Game/OniTaiji/Studio/GameFlow.json");
     }
     CHECK(toy::kit::runtime::CharacterRegistry::ForProject(game, player).Metadata("OniTaiji") == before);
 

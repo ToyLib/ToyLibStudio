@@ -445,7 +445,7 @@ void FlowSceneFolders()
     namespace fs = std::filesystem;
     struct App : GameApplication
     {
-        explicit App(const fs::path& game) : GameApplication(game.string()) {}
+        explicit App(const fs::path& game) : GameApplication(game.string(), {}, StudioPaths::Mount) {}
         using GameApplication::InitGame;
         using GameApplication::ShutdownGame;
         std::string ConfigureGame(GameFlow& flow) override
@@ -461,6 +461,7 @@ void FlowSceneFolders()
     const auto maps = studio / "Maps";
     auto run = [&](bool developer, bool editor) {
         App app(game);
+        CHECK(app.GetAssetManager()->ResolvePath(toy::Mount::Studio, {}) == studio);
         if (editor)
         {
             toy::launcher::AttachSceneEditor(app);

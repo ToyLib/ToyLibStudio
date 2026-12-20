@@ -130,7 +130,14 @@ std::unique_ptr<Application> CreateGameApplication(
     if (!game.isTool)
     {
         // Entry.h の所属先を使い、以前のビルドで残った同名フォルダは参照しない。
-        kit::StudioPaths::Mount(*app->GetAssetManager(), game.ProjectDirectory());
+        auto& assets = *app->GetAssetManager();
+        const auto directory = game.ProjectDirectory();
+        if (kit::ProjectPaths::Base(assets) != directory)
+        {
+            const auto mount = assets.SplitPath(Mount::Studio).first == Mount::Studio
+                ? kit::StudioPaths::Mount : kit::ProjectPaths::Mount;
+            mount(assets, directory);
+        }
     }
 
     if (game.setup)

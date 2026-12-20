@@ -146,13 +146,12 @@ void SaveParticle(const fs::path& file, const ParticleDefinition& p, const std::
 
 std::vector<std::string> ParticleIds(Application& app)
 {
-    const fs::path assets(ProjectPaths::Base(*app.GetAssetManager()));
-    const StudioPaths paths(assets);
     std::vector<std::string> ids;
-    if (!paths.Enabled())
+    if (!StudioPaths::IsManaged(*app.GetAssetManager()))
     {
         return ids;
     }
+    const StudioPaths paths(ProjectPaths::Base(*app.GetAssetManager()));
     for (const auto& file : paths.Files(StudioPaths::Particles,{".json"}))
     {
         try
@@ -177,6 +176,7 @@ ParticleDefinition LoadParticle(Application& app, const std::string& id)
     try
     {
         ValidateId(id);
+        Check(StudioPaths::IsManaged(*app.GetAssetManager()), "Particle requires a Studio project");
         const fs::path assets(ProjectPaths::Base(*app.GetAssetManager()));
         const StudioPaths paths(assets);
         auto file = paths.Directory(StudioPaths::Particles) / (id + ".json");

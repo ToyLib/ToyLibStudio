@@ -6,21 +6,24 @@
 
 namespace toy::kit {
 
-GameApplication::GameApplication(const std::string& project, std::string title)
+GameApplication::GameApplication(const std::string& project, std::string title,
+                                 void (&mount)(AssetManager&, const std::filesystem::path&))
     : mProject(project), mTitle(title.empty() ? project : std::move(title)), mFlow(this)
 {
-    StudioPaths::Mount(*GetAssetManager(), std::filesystem::path("Game") / project);
+    mount(*GetAssetManager(), std::filesystem::path("Game") / project);
 }
 
 void GameApplication::InitGame()
 {
     auto initial = ConfigureGame(mFlow);
-    const auto file = GetAssetManager()->ResolvePath(toy::Mount::Studio, "GameFlow.json");
+    const auto& assets = *GetAssetManager();
+    const auto file = StudioPaths::IsManaged(assets)
+        ? assets.ResolvePath(toy::Mount::Studio, "GameFlow.json") : std::filesystem::path{};
     auto select = std::exchange(mSelectInitial, {});
     const auto requested = select ? select(mFlow) : std::string{};
     const bool overrideInitial = !requested.empty() && mFlow.HasScene(requested);
     // 定義ファイルがある場合は、フロー内のシーンだけを開始候補にする。
-    if (StudioPaths::IsManaged(*GetAssetManager()) && std::filesystem::exists(file))
+    if (!file.empty() && std::filesystem::exists(file))
     {
         auto definition = FlowDefinition::Load(file);
         if (overrideInitial && definition.scenes.contains(requested))
@@ -35,7 +38,8 @@ void GameApplication::InitGame()
     }
     if (initial.empty())
     {
-        throw std::runtime_error("Missing required flow: " + file.string());
+        throw std::runtime_error(file.empty() ? "No initial scene or Studio project for " + mProject
+                                              : "Missing required flow: " + file.string());
     }
     if (overrideInitial)
     {

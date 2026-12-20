@@ -1,6 +1,7 @@
 #pragma once
 
 #include "KitCore/GameApplication.h"
+#include "KitStudio/StudioPaths.h"
 
 namespace game_entry::CoolClock
 {
@@ -14,7 +15,7 @@ inline constexpr int ListPriority = 10;
 class Application final : public toy::kit::GameApplication
 {
 public:
-    Application() : GameApplication("CoolClock", DisplayName) {}
+    Application() : GameApplication("CoolClock", DisplayName, toy::kit::StudioPaths::Mount) {}
 
 private:
     std::string ConfigureGame(toy::kit::GameFlow& flow) override;

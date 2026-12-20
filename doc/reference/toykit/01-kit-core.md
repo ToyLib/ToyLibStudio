@@ -15,6 +15,8 @@
 | `ProjectPaths::StandardRoot(game)` | Game または Sandbox と同じ階層にある ToyKit/Assets を返します。 |
 | `StudioPaths::Mount(assets, game)` | 標準のマウントに加え、作品の Studio 設定に従って編集用のパスを登録します。 |
 
+`GameApplication` は既定で `ProjectPaths::Mount` を使います。Studio を使用する作品は、[OniTaiji](../../../Game/OniTaiji/src/GameApp.cpp) のようにコンストラクタの第3引数に `toy::kit::StudioPaths::Mount` を指定します。この場合のみ `Studio/GameFlow.json` が開始シーンの指定に優先します。ランチャーでの起動と作品の直接生成で同じ指定を使います。
+
 ## F9 でシーンを選択する
 
 Studio 管理中のゲームを Gear フル構成かつ開発者モードで起動し、**F9** を押すと、ゲームを一時停止して **Scene Selector** を開きます。登録順に並んだシーンをクリックすると、通常のフェードを経て移動します。**Reload Current** は現在のシーンを作り直します。**F9** または **Esc** で閉じます。遷移中は開けません。

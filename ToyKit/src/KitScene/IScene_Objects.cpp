@@ -181,11 +181,11 @@ void IScene::RefreshStudioObjects()
         mStaticFactories.erase(path);
     }
     mStudioObjects.clear();
-    const StudioPaths paths(ProjectPaths::Base(*mApp->GetAssetManager()).string());
-    if (!paths.Enabled())
+    if (!StudioPaths::IsManaged(*mApp->GetAssetManager()))
     {
         return;
     }
+    const StudioPaths paths(ProjectPaths::Base(*mApp->GetAssetManager()));
     for (const auto& file : paths.Files(StudioPaths::Objects, {".json"}))
     {
         try

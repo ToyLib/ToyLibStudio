@@ -1,6 +1,7 @@
 #pragma once
 
 #include "KitCore/GameApplication.h"
+#include "KitStudio/StudioPaths.h"
 
 namespace game_entry::@id@
 {
@@ -10,7 +11,7 @@ inline constexpr char DisplayName[] = "@id@";
 class Application final : public toy::kit::GameApplication
 {
 public:
-    Application() : GameApplication("@id@", DisplayName) {}
+    Application() : GameApplication("@id@", DisplayName, toy::kit::StudioPaths::Mount) {}
 
 private:
     std::string ConfigureGame(toy::kit::GameFlow& flow) override;
