@@ -183,7 +183,32 @@ void CheckPlayerInputParity(toy::kit::Character& body, const toy::kit::character
 {
     namespace rt = toy::kit::runtime;
     using toy::Button;
-    const auto registry = rt::CharacterRegistry::ForProject("Game/OniTaiji", player);
+    // Registration must not start an action. Each request gets a fresh body-bound instance.
+    struct TwoFrames final : toy::kit::Action
+    {
+        std::string Id() const override { return "Probe.TwoFrames"; }
+        std::string Description() const override { return "finish on second update"; }
+        int remaining = 0;
+        void Start() override { remaining = 2; }
+        void Update(float) override { if (--remaining == 0) Finish(); }
+    };
+    struct Probe final : toy::kit::CharacterModule
+    {
+        void RegisterActions() override { Action<TwoFrames>(); }
+    };
+    rt::CharacterRegistry actions;
+    toy::kit::CharacterModule::Install<Probe>(actions);
+    const auto& spec = actions.actions.at("Probe.TwoFrames");
+    CHECK(spec.Ongoing());
+    auto first = spec.create();
+    auto second = spec.create();
+    CHECK(first->TryStart(body, {}) && second->TryStart(body, {}));
+    CHECK(first->Update(body, .01f) == rt::ActionStatus::Running);
+    CHECK(first->Update(body, .01f) == rt::ActionStatus::Completed);
+    CHECK(second->Update(body, .01f) == rt::ActionStatus::Running);
+
+    const auto registry = rt::CharacterRegistry::ForRuntime("Game/OniTaiji", player);
+    CHECK(registry.binders.size() == 1);
     for (const auto* state : {"Field", "Battle"})
     {
         toy::kit::character::StateDefinition row{state, std::string("OniTaiji.Toby.") + state, {}, {}};

@@ -1,6 +1,6 @@
 # Lua Behavior の振り返りと次の開発計画
 
-**現在地は Phase 16.6。** [登録の手順](#phase-165ゲームのコンストラクタから-charactermodule-を登録する)を参照。Phase 17 以降は提案。Phase 14.9 以前の節は当時の設計判断を残した記録で、現行の操作は[制作手順](designers/character.md)を参照する。
+**現在地は Phase 16.7。** [登録の手順](#phase-167の登録手順)を参照。Phase 17 以降は提案。Phase 14.9 以前の節は当時の設計判断を残した記録で、現行の操作は[制作手順](designers/character.md)を参照する。
 
 ## Phase 16.4 時点の振り返り
 
@@ -438,7 +438,7 @@ Application::Application() : GameApplication("OniTaiji", "Oni Taiji")
 
 1. [CharacterModule](../../ToyKit/include/KitCharacter/CharacterModule.h) を継承し、必要な関数だけをオーバーライドする。RegisterActions で Action を登録し、RegisterBehaviors で C++ の型と必要 Action を対応付け、RegisterConditions で遷移条件を登録する。ID は既存の JSON・Lua と同じ完全名を指定する。
 2. コンストラクタで Register を呼ぶ。複数のモジュールを追加でき、ゲーム再起動時に同じ型は重ねない。登録用オブジェクトは登録終了時に破棄される。コールバックにモジュールの this を保存しない。
-3. 個体ごとの値は [Toby の実装](../../Game/OniTaiji/src/Toby.cpp) のように ResidentActions で生成する。シーンは生成後に Toby::Magic から HUD 用の弱参照を受け取る。[StarRelay](../../Game/StarRelay/Scenes/Delivery.cpp) のようにシーンの機能が必要な場合は ConfigureRuntime でサービスを渡す。
+3. 個体ごとの値は [Toby の実装](../../Game/OniTaiji/src/Toby.cpp) のように状態型の Create で生成する。シーンは生成後に Toby::Magic から HUD 用の弱参照を受け取る。[StarRelay](../../Game/StarRelay/Scenes/Delivery.cpp) のようにシーンの機能が必要な場合は ConfigureRuntime でサービスを渡す。
 
 ### Designer が登録を取得する経路
 
@@ -516,3 +516,22 @@ macOS の Debug で通常構成の CTest 42 件と Studio 無効構成の 36 件
 | 16.7.3 | 単体テスト、両ゲームのカタログ照合、Studio 有無のビルドとゲームの動作で確認し、登録手順を更新する |
 
 登録時は引数なしの一時インスタンスから定義だけを読む。コンストラクタと定義取得は副作用を持たず、個体やシーンを参照しない。実行時は個体ごとに共有データを一度生成し、技ごとに新しい実行インスタンスを作る。ActionSpec、ActionPolicy、ResidentActions は Kit 内部で扱う。Behavior の必要 Action は C++ 側で明示し、同一 ID の Lua 版も引き続き利用する。ID、実行順、JSON、Designer と API 出力形式は変更しない。
+
+### Phase 16.7の登録手順
+
+1. [CharacterModule.h](../../ToyKit/include/KitCharacter/CharacterModule.h) の基底クラスを選ぶ。Action は `Id()` と `Description()`、Behavior は `Id()` と `RequiredActions()` を override する。
+2. 下表の実行処理や設定を同じクラスに書く。必要な Action の ID を Behavior に列挙する。登録だけでは各 Behavior に使用権限は付かない。
+3. モジュールの `RegisterActions()` に `Action<ReleaseAction>();`、`RegisterBehaviors()` に `Behavior<TobyField>();` のように一行ずつ追加する。新規モジュールならゲームのコンストラクタに `Register<onitaiji::Toby>();` のように一度だけ登録する。
+4. ビルド後に Designer でステートに割り当てる。未リンク環境に渡す場合は Phase 16.6 の手順で API 一覧を更新する。
+
+| 基底クラス（toy::kit） | 実装する内容 |
+|---|---|
+| InstantAction | Execute で処理して成功可否を返す。入力を必須にする場合は RequiresInput も指定 |
+| Action | Start で開始し、Update(float) から Finish() を呼んで終了。実行中のキャラクターは Body() で取得 |
+| ServiceAction | Service でシーンが提供するサービス名を返す。[StarRelay の磁石](../../Game/StarRelay/Scenes/Delivery.cpp)を参照 |
+| PlayerAttack&lt;状態型&gt;、MagicAction&lt;状態型&gt; | Motion と技固有の効果を指定。[Toby の追加手順](../examples/onitaiji-player.md)を参照 |
+| Behavior | Input、Tick、Lifecycle の必要な処理を実装。既定値が必要なら Defaults を指定 |
+
+同じ状態型の技は一つの個体内で状態を共有する。状態型の Create が対象外の個体に空のポインタを返すと、その技は実行できない。ゲーム固有の C++ 実装が未リンクの場合、Designer は従来どおり一覧と依存関係だけを復元する。
+
+macOS で通常構成 42 件、Studio 無効構成 36 件の CTest と Xcode Debug ビルドが成功。GameplaySmoke と StarRelaySmoke は OpenGL、Vulkan の両方で確認した。
