@@ -2,7 +2,7 @@
 
 [開発者向け目次](../README.md) · [1 フレームの処理順](frame.md) · [設計判断](../design/runtime.md)
 
-ToyLib がフレームを進め、ゲーム側がその中で ToyKit を呼び出します。たとえば OniTaiji でタイトルからフィールドへの遷移を追うときは、[GameApp.cpp](../../../Game/OniTaiji/GameApp.cpp) のシーン登録から読み始めます。
+ToyLib がフレームを進め、ゲーム側がその中で ToyKit を呼び出します。たとえば OniTaiji でタイトルからフィールドへの遷移を追うときは、[GameApp.cpp](../../../Game/OniTaiji/src/GameApp.cpp) のシーン登録から読み始めます。
 
 ## コードの依存関係
 

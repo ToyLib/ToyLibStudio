@@ -1,7 +1,7 @@
 #pragma once
 
-#include "../Gameplay/Difficulty.h"
-#include "../Actors/Toby.h"
+#include "Difficulty.h"
+#include "Toby.h"
 #include "ToyKit.h"
 #include "KitScene/SceneDesc.h"
 #include "KitScenario/DialogueController.h"

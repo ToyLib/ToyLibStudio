@@ -765,10 +765,10 @@ endif()
 
 # ゲーム全体をリンクしないツールとテストでも、Player と各 Action を一緒に組み込む。
 set(ONITAIJI_TOBY_SOURCES
-    "${CMAKE_CURRENT_SOURCE_DIR}/Game/OniTaiji/Actors/Toby.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/Game/OniTaiji/Actors/TobyBehavior.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/Game/OniTaiji/Actors/FireBall.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/Game/OniTaiji/Actors/HealEffect.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/Game/OniTaiji/src/Toby.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/Game/OniTaiji/src/TobyBehavior.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/Game/OniTaiji/src/FireBall.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/Game/OniTaiji/src/HealEffect.cpp"
 )
 
 if(BUILD_TESTING)
@@ -1074,11 +1074,11 @@ if(BUILD_TESTING)
         Game/StarRelay/Scenes/Delivery.cpp
         Game/StarRelay/Scenes/RunScene.cpp
         tools/Studio/CharacterDesigner/Project.cpp
-        Game/OniTaiji/Scenes/FieldScene.cpp
+        Game/OniTaiji/src/FieldScene.cpp
         ${ONITAIJI_TOBY_SOURCES}
-        Game/OniTaiji/Scenes/FieldSceneBase.cpp
-        Game/OniTaiji/Gameplay/Difficulty.cpp
-        Game/OniTaiji/UI/PlayerHud.cpp)
+        Game/OniTaiji/src/FieldSceneBase.cpp
+        Game/OniTaiji/src/Difficulty.cpp
+        Game/OniTaiji/src/PlayerHud.cpp)
     target_include_directories(GameplaySmoke PRIVATE tests/Common tools/Studio)
     target_link_libraries(GameplaySmoke PRIVATE ToyKit ToyKitImGui)
     add_dependencies(GameplaySmoke VulkanShaders CopyRuntimeResources)

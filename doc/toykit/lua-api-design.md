@@ -77,7 +77,7 @@ Phase 7 で追加した登録方法と Studio の使い方は [API 登録手順]
 | ToyKit / LuaBehavior | `self` の寿命、対象ハンドル、基本操作、引数・戻り値の検査、パラメータ、プレビュー。ゲーム固有の構造体を外す |
 | ToyKit / Player 操作・戦闘通知 | [ReadPlayerInput](../../ToyKit/include/KitScript/LuaBehavior.h) の状態取得と要求適用、共通 Signal の値コピー。通知は明示的に接続し、既存のゲーム側接続と二重発火させない |
 | OniTaiji / PlayerScript.h | `PlayerSettings`、`CombatState`、`AttackPlan`、`ReadPlayerSettings`、`PlanAttack`、`MpRegen` の固有項目と Lua 変換。技名、詠唱イベント、弾と回復演出の要求を所有 |
-| OniTaiji / `PlayerActions.h`・[Toby.cpp](../../Game/OniTaiji/Actors/Toby.cpp) | 技の既定値、MP 再確認、実行順、死亡時のキャンセル、素材の許可リスト、Actor 生成。既存の実行処理を再利用 |
+| OniTaiji / `PlayerActions.h`・[Toby.cpp](../../Game/OniTaiji/src/Toby.cpp) | 技の既定値、MP 再確認、実行順、死亡時のキャンセル、素材の許可リスト、Actor 生成。既存の実行処理を再利用 |
 | Studio | 標準の利用条件とゲームが提供する機能の一覧を表示。ゲーム未接続時は対応外の機能を明示。OniTaiji の実装をリンクしない |
 
 依存は Game → ToyKit、Studio → ToyKit。ゲームが Behavior の生成時に必要な操作と拡張を渡す。Lua からゲームや C++ の生ポインタは見えない。

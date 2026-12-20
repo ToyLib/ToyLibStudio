@@ -5,7 +5,7 @@
 #include "Utils/JsonHelper.h"
 #include "../../tools/Studio/CharacterDesigner/Project.h"
 #include "../../tools/Studio/CharacterDesigner/RuntimePreview.h"
-#include "../../Game/OniTaiji/Scenes/FieldScene.h"
+#include "../../Game/OniTaiji/src/FieldScene.h"
 #include "../../Game/StarRelay/Scenes/RunScene.h"
 #include "../../Game/StarRelay/Scenes/SceneChecks.h"
 #include <algorithm>

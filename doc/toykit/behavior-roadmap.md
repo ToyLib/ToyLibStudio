@@ -82,7 +82,7 @@ Scene
 1. [Toby.json](../../Game/OniTaiji/Studio/Characters/Toby.json) を読み、ゲームと Role に対応する `CharacterStateRegistry`（撤去済み） で行動・条件の ID を解決する。AgentStateBuilder は組み立て時に使う。個体初期化後に Field に入る。
 2. 通常の入力は現在の状態だけが受け取る。Field で対象をロックすると、更新の末尾に Battle が予約される。次の更新開始時に条件を再確認し、解除済みなら予約を取り消す。
 3. 遷移先の準備に成功したら Field の OnExit、Battle の初回だけ OnStart、毎回 OnEnter、OnUpdate の順に呼ぶ。切替前の入力は再送しない。状態の更新後、Agent が常駐処理を一度だけ進める。
-4. Battle の 旧 `PlayerBattle.lua` は入力から技名を返す。[PlayerCombat](../../Game/OniTaiji/Actors/Toby.cpp) が残量と待ち時間を検査し、発動通知に合わせて実行する。常駐する Player.lua と状態の Lua は別の実行環境。
+4. Battle の 旧 `PlayerBattle.lua` は入力から技名を返す。[PlayerCombat](../../Game/OniTaiji/src/Toby.cpp) が残量と待ち時間を検査し、発動通知に合わせて実行する。常駐する Player.lua と状態の Lua は別の実行環境。
 5. 通常の優先順は必須条件 → 強制切替 → 全状態共通条件 → 明示要求 → 状態別条件。Toby は死亡が最優先。会話開始時は決定入力を消費し、入退場だけを即時適用する。会話終了時は直前の状態に戻り、死亡していれば Dead を優先する。
 
 ## Phase 1〜8 で得たもの
@@ -159,7 +159,7 @@ Phase 8.7 の確認範囲は CMake・Xcode、CTest 31 件、OpenGL・Vulkan の 
 
 ### 現状の分岐
 
-- [Player](../../Game/OniTaiji/Actors/Toby.cpp) は C++ / Lua の入力を 旧 `HandlePlayerInput` で扱い、移動などを実行しつつ技名を返す。PlayerCombat::Attack がロックオン、技の準備、詠唱の記録、PlayAttack、演出通知を担当する。
+- [Player](../../Game/OniTaiji/src/Toby.cpp) は C++ / Lua の入力を 旧 `HandlePlayerInput` で扱い、移動などを実行しつつ技名を返す。PlayerCombat::Attack がロックオン、技の準備、詠唱の記録、PlayAttack、演出通知を担当する。
 - [AI の AttackAction](../../ToyKit/src/KitCharacter/Behavior/CombatBehavior.cpp) は間合いを再確認して向きを変える。踏み込み時は PlayAttack、踏み込みなしではアニメーションと攻撃判定を直接操作する。後者はモーション全体で判定が開く。
 - [IAction](../../ToyKit/include/KitBehavior/IAction.h) は CompositeBehavior 内の手順を表す。追跡や徘徊のような判断を含む手順と、一撃の実行が混在している。PlayerAction は技を表す列挙値で、IAction の実装ではない。
 
@@ -311,7 +311,7 @@ Character Designer 内で Behavior Designer に切り替える。ゲーム選択
 ## Phase 14.10　旧仕様と未使用コードの整理
 
 [撤去範囲](behavior-cleanup.md)に沿い、Character JSON は v12、シーンでの行動は CharacterRuntime に統一した。
-[OniTaiji のプロローグ](../../Game/OniTaiji/Scenes/PrologueScene.cpp) の演者はシナリオだけが操作する。
+[OniTaiji のプロローグ](../../Game/OniTaiji/src/PrologueScene.cpp) の演者はシナリオだけが操作する。
 
 | 段階 | 作業 | 完了条件 |
 |---|---|---|

@@ -1,5 +1,5 @@
 #include "TestSupport.h"
-#include "../../Game/OniTaiji/Actors/TobyBehavior.h"
+#include "../../Game/OniTaiji/src/TobyBehavior.h"
 
 namespace tests {
 void RunOniTaijiTests()

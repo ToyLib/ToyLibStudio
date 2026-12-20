@@ -88,4 +88,4 @@ void UpdateMagic(float dt)
 }
 ```
 
-[Cooldown](../../../ToyKit/include/KitGameplay/Cooldown.h) の `Progress()` は開始時に 0、使用可能時に 1 です。未使用時や待ち時間ゼロでも 1 を返します。[OniTaiji](../../../Game/OniTaiji/Actors/Toby.cpp) では火球と回復で同じタイマーを使い、死亡中は MP の回復を止めます。
+[Cooldown](../../../ToyKit/include/KitGameplay/Cooldown.h) の `Progress()` は開始時に 0、使用可能時に 1 です。未使用時や待ち時間ゼロでも 1 を返します。[OniTaiji](../../../Game/OniTaiji/src/Toby.cpp) では火球と回復で同じタイマーを使い、死亡中は MP の回復を止めます。

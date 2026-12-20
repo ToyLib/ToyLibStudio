@@ -2,13 +2,13 @@
 
 ## Toby を生成する
 
-[FieldSceneBase](../../Game/OniTaiji/Scenes/FieldSceneBase.cpp) はレイアウトから [Toby](../../Game/OniTaiji/Studio/Characters/Toby.json) を生成する。キャラクター定義にはモーションと参照する StateGraph の ID を保存する。状態と遷移は [Toby.json](../../Game/OniTaiji/Studio/StateGraphs/Toby.json) で編集する。
+[FieldSceneBase](../../Game/OniTaiji/src/FieldSceneBase.cpp) はレイアウトから [Toby](../../Game/OniTaiji/Studio/Characters/Toby.json) を生成する。キャラクター定義にはモーションと参照する StateGraph の ID を保存する。状態と遷移は [Toby.json](../../Game/OniTaiji/Studio/StateGraphs/Toby.json) で編集する。
 
-[RegisterToby](../../Game/OniTaiji/Actors/Toby.cpp) がゲーム側の Behavior、Action、遷移条件を登録する。[ResidentActions](../../ToyKit/include/KitCharacter/ResidentActions.h) が個体ごとに TobyState を作る。シーンは MP と共有クールダウンを読み取り専用の弱参照で取得し、HP は Character から読む。Lua を割り当てたステートでは個別の Lua 環境を使う。
+[RegisterToby](../../Game/OniTaiji/src/Toby.cpp) がゲーム側の Behavior、Action、遷移条件を登録する。[ResidentActions](../../ToyKit/include/KitCharacter/ResidentActions.h) が個体ごとに TobyState を作る。シーンは MP と共有クールダウンを読み取り専用の弱参照で取得し、HP は Character から読む。Lua を割り当てたステートでは個別の Lua 環境を使う。
 
 ## 入力から Action を選ぶ
 
-Field と Battle の C++ 版は [TobyBehavior.h](../../Game/OniTaiji/Actors/TobyBehavior.h) に宣言し、[TobyBehavior.cpp](../../Game/OniTaiji/Actors/TobyBehavior.cpp) にそれぞれの入力処理を実装する。Behavior Designer でステートごとに Lua 版に切り替えられる。
+Field と Battle の C++ 版は [TobyBehavior.h](../../Game/OniTaiji/src/TobyBehavior.h) に宣言し、[TobyBehavior.cpp](../../Game/OniTaiji/src/TobyBehavior.cpp) にそれぞれの入力処理を実装する。Behavior Designer でステートごとに Lua 版に切り替えられる。
 
 | 入力 | 要求する Action |
 | --- | --- |
@@ -22,7 +22,7 @@ Field と Battle の C++ 版は [TobyBehavior.h](../../Game/OniTaiji/Actors/Toby
 
 ## 技を変更する
 
-[Toby.cpp](../../Game/OniTaiji/Actors/Toby.cpp) の各クラスで設定と発動効果をまとめている。
+[Toby.cpp](../../Game/OniTaiji/src/Toby.cpp) の各クラスで設定と発動効果をまとめている。
 
 | クラス | モーション | 消費 MP | 共有の待ち時間 | 効果 |
 | --- | --- | ---: | ---: | --- |

@@ -90,9 +90,6 @@
 		};
 		7EDCE8F52ED72FC00069EE3D /* Game */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
-			explicitFileTypes = {
-				OniTaiji/Scenes/TitleScene.cpp = sourcecode.cpp.cpp;
-			};
 			path = Game;
 			sourceTree = "<group>";
 		};

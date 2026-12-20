@@ -12,14 +12,14 @@
 
 ### 1. HUD 部品を切り出す
 
-- [x] [PlayerHud.cpp](../../../Game/OniTaiji/UI/PlayerHud.cpp) のゲージとパネルを KitUI/HUD に移す。テキストは会話ヒントで試す。既存の HudBindings とスロット ID を使う。
+- [x] [PlayerHud.cpp](../../../Game/OniTaiji/src/PlayerHud.cpp) のゲージとパネルを KitUI/HUD に移す。テキストは会話ヒントで試す。既存の HudBindings とスロット ID を使う。
 - [x] 配置、表示切り替え、割合計算を部品に持たせる。HP 警告色、魔法の準備表示、フォント指定はゲーム側に残す。
 - [x] StudioTests で最大値 0、空ゲージ、非表示中の値変更、配置の再適用、Actor 破棄後の通知抑止と同じ ID の再登録を検証する。利用例は [UI 利用ガイド](../../toykit/ui.md) を参照。
 - [ ] 実機で HUD エディタの再配置とシーン再入場後の描画を目視確認する。
 
 ### 2. 標準プレイヤー操作を部分的に使えるようにする
 
-- [x] [標準操作](../../../ToyKit/src/KitCharacter/Control/Player.cpp) と [独自操作](../../../Game/OniTaiji/Actors/Toby.cpp) の差をテストに記録する。特に標準の B は解除、OniTaiji の L2＋B は攻撃になる。
+- [x] [標準操作](../../../ToyKit/src/KitCharacter/Control/Player.cpp) と [独自操作](../../../Game/OniTaiji/src/Toby.cpp) の差をテストに記録する。特に標準の B は解除、OniTaiji の L2＋B は攻撃になる。
 - [x] 初期姿勢、移動アニメーション、ターゲット操作を個別に呼べるようにする。既存の CreatePlayer の既定動作と Behavior 全体の差し替えを維持する。
 - [x] OniTaiji で魔法と近接攻撃の入力、発動予約、死亡時の予約取消をゲーム側に残す。ヒットストップ中の解除と、発動前に倒れた場合に魔法が出ないことを確認する。
 
@@ -27,7 +27,7 @@
 
 ### 3. 会話の開始から終了までをまとめる
 
-- [x] [FieldSceneBase](../../../Game/OniTaiji/Scenes/FieldSceneBase.cpp) と [PrologueScene](../../../Game/OniTaiji/Scenes/PrologueScene.cpp) に共通する ScenarioPlayer、DialogueShot、環境制御の接続を KitScenario に移す。
+- [x] [FieldSceneBase](../../../Game/OniTaiji/src/FieldSceneBase.cpp) と [PrologueScene](../../../Game/OniTaiji/src/PrologueScene.cpp) に共通する ScenarioPlayer、DialogueShot、環境制御の接続を KitScenario に移す。
 - [x] 登場人物、選択肢の有無、開始タイミング、終了シグナルの解釈、失敗時の遷移先は呼び出し側に残す。
 - [x] 自動開始と話しかけの両方で、カメラ復帰後に終了処理が一度だけ走ることを確認する。登場人物の欠落、読み込み失敗、途中退出でもカメラや停止状態が残らないようにする。
 
@@ -43,7 +43,7 @@
 
 ### 5. 飛翔体と小さな共通処理を個別に評価する
 
-- [x] [FireBall](../../../Game/OniTaiji/Actors/FireBall.cpp) の直進・追尾・発射待ちを KitPrefab で試す。対象変更時の直進、待機中の衝突無効、命中と寿命切れを確認する。爆発や効果音はゲーム側に残す。
+- [x] [FireBall](../../../Game/OniTaiji/src/FireBall.cpp) の直進・追尾・発射待ちを KitPrefab で試す。対象変更時の直進、待機中の衝突無効、命中と寿命切れを確認する。爆発や効果音はゲーム側に残す。
 - [x] Cooldown と ResourcePool は魔法で試し、消費失敗、回復上限、待ち時間の終了をテストする。魔法間での待ち時間共有は OniTaiji が決める。
 - [x] Field と Snow の確認付き移動を一つの関数にまとめる。キャンセルでメニューに戻り、承認時だけ一度遷移することを確認する。移動先と文言は各シーンに残す。
 

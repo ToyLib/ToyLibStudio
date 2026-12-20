@@ -5,7 +5,7 @@
 // ビルド先で実行し、OniTaiji の実際の Player と Designer の両方を検証する。
 #include "TestSupport.h"
 #include "ToyKit.h"
-#include "../../Game/OniTaiji/Scenes/CastActor.h"
+#include "../../Game/OniTaiji/src/CastActor.h"
 #include "KitScene/SceneAudio.h"
 #include "KitCharacter/CharacterFactory.h"
 #include "KitCharacter/Behavior/CombatBehavior.h"
@@ -22,7 +22,7 @@
 #include "../../ToyKit/src/KitEditor/Layout/StagePanel.h"
 #include "../../tools/Studio/CharacterDesigner/RuntimePreview.h"
 #include <imgui.h>
-#include "../../Game/OniTaiji/Scenes/FieldSceneBase.h"
+#include "../../Game/OniTaiji/src/FieldSceneBase.h"
 #include <iostream>
 
 namespace {

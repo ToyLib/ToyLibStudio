@@ -16,7 +16,7 @@
 | シーンを入れ替えるフレーム | `UpdateGame()` 内で旧 Actor の破棄を予約し、新シーンを初期化する。初期化直後の物理処理では、旧 Actor のコライダーがまだ登録されている。Actor の破棄は物理処理より後なので、新旧の当たり判定が同フレームに混在し得る。 |
 | フェードとゲーム進行 | 非通常状態では `IScene` への入力と更新が止まる。通常 Actor の入力・更新や物理、時刻は `Application` が別に処理するため、UIのポーズなどが掛かっていなければ続く。 |
 
-[GameFlow.cpp](../../../ToyKit/src/KitCore/GameFlow.cpp) · [IScene.cpp](../../../ToyKit/src/KitScene/IScene.cpp) · [Application.cpp](../../../ToyLib/src/Engine/Core/Application.cpp) · [PhysWorld_Collision.cpp](../../../ToyLib/src/Physics/PhysWorld_Collision.cpp) · [OniTaiji の終了処理](../../../Game/OniTaiji/GameApp.cpp) · TestRPG の終了処理（旧 `Game/TestRPG/TestRPG.cpp`） · OutdoorScene.cpp（旧 `Game/TestRPG/Scenes/OutdoorScene.cpp`）
+[GameFlow.cpp](../../../ToyKit/src/KitCore/GameFlow.cpp) · [IScene.cpp](../../../ToyKit/src/KitScene/IScene.cpp) · [Application.cpp](../../../ToyLib/src/Engine/Core/Application.cpp) · [PhysWorld_Collision.cpp](../../../ToyLib/src/Physics/PhysWorld_Collision.cpp) · [OniTaiji の終了処理](../../../Game/OniTaiji/src/GameApp.cpp) · TestRPG の終了処理（旧 `Game/TestRPG/TestRPG.cpp`） · OutdoorScene.cpp（旧 `Game/TestRPG/Scenes/OutdoorScene.cpp`）
 
 ## APIと状態遷移
 

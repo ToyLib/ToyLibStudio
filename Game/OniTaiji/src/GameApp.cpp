@@ -1,10 +1,10 @@
 #include "GameApp.h"
 #include "ToyLib.h"
-#include "Scenes/FieldScene.h"
-#include "Scenes/TitleScene.h"
-#include "Scenes/StoryScene.h"
-#include "Scenes/PrologueScene.h"
-#include "Scenes/SnowScene.h"
+#include "FieldScene.h"
+#include "TitleScene.h"
+#include "StoryScene.h"
+#include "PrologueScene.h"
+#include "SnowScene.h"
 
 namespace game_entry::OniTaiji {
 

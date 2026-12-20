@@ -1,4 +1,4 @@
--- C++ 版は Actors/TobyBehavior.cpp の TobyField。
+-- C++ 版は src/TobyBehavior.cpp の TobyField。
 ---@type StateBehavior
 local TobyField = {}
 

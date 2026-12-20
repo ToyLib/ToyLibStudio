@@ -12,11 +12,11 @@ UI を開いている間の入力のルールをまとめる。画像アセッ�
   [UIStack.h](../../ToyLib/include/UI/UIStack.h)（入力の配送）/
   [UILayout.h](../../ToyLib/include/UI/UILayout.h)（配置）/
   [UIFrame.h](../../ToyLib/include/UI/UIFrame.h)（背景・枠線）
-- 使用例: [TitleScene.cpp](../../Game/OniTaiji/Scenes/TitleScene.cpp)（選択肢）/
-  [StoryScene.cpp](../../Game/OniTaiji/Scenes/StoryScene.cpp)（選択肢付きメッセージ）/
-  [FieldScene.cpp](../../Game/OniTaiji/Scenes/FieldScene.cpp)・
-  [SnowScene.cpp](../../Game/OniTaiji/Scenes/SnowScene.cpp)（ポーズメニューの項目 + 確認ダイアログ）/
-  [GameApp.cpp](../../Game/OniTaiji/GameApp.cpp)（ポーズメニューの有効化）
+- 使用例: [TitleScene.cpp](../../Game/OniTaiji/src/TitleScene.cpp)（選択肢）/
+  [StoryScene.cpp](../../Game/OniTaiji/src/StoryScene.cpp)（選択肢付きメッセージ）/
+  [FieldScene.cpp](../../Game/OniTaiji/src/FieldScene.cpp)・
+  [SnowScene.cpp](../../Game/OniTaiji/src/SnowScene.cpp)（ポーズメニューの項目 + 確認ダイアログ）/
+  [GameApp.cpp](../../Game/OniTaiji/src/GameApp.cpp)（ポーズメニューの有効化）
 - ポーズメニュー: [PauseMenu.h](../../ToyKit/include/KitUI/PauseMenu.h) /
   [GameFlow.h](../../ToyKit/include/KitCore/GameFlow.h)（ToyKit の標準機能）
 
@@ -41,7 +41,7 @@ void DefineUI() override
 }
 ```
 
-`BindGauge` に返す値は 0〜1 の割合。数値や色も更新するときは部品と Studio の設定色を受け取る。例は [Onitaiji のゲージ](../../Game/OniTaiji/UI/PlayerHud.cpp) を参照。
+`BindGauge` に返す値は 0〜1 の割合。数値や色も更新するときは部品と Studio の設定色を受け取る。例は [Onitaiji のゲージ](../../Game/OniTaiji/src/PlayerHud.cpp) を参照。
 
 ```cpp
 Hud().BindGauge("PlayerHP", [this](toy::kit::HudGauge& gauge, const Vector3& normal) {
@@ -131,7 +131,7 @@ if (auto* gauge = Hud().Gauge("Pulse"))
 （モンスターは動き、時間も進む）。会話中も背景のキャラを動かしておきたい場合はこのままでよい。
 
 UI を開いている間ゲームを止めたい場合は、各部品の `Desc.pauseGame = true` にする
-（[FieldScene.cpp](../../Game/OniTaiji/Scenes/FieldScene.cpp) の確認ダイアログが例）。
+（[FieldScene.cpp](../../Game/OniTaiji/src/FieldScene.cpp) の確認ダイアログが例）。
 
 ```cpp
 toy::ConfirmDialogActor::Desc confirmDesc;
@@ -201,10 +201,10 @@ mMsg->Show("こんにちは。\nここは ToyLib の村です。",
 
 ## 4. 選択肢付きメッセージ（`ShowWithChoices`）
 
-以下の遷移例では [GameApp](../../Game/OniTaiji/GameApp.cpp) でシーンを ID 登録しておく。
+以下の遷移例では [GameApp](../../Game/OniTaiji/src/GameApp.cpp) でシーンを ID 登録しておく。
 
 メッセージを読み終えたところで選択肢を出したい場合は、メッセージに選択肢リストを渡しておき、
-`ShowWithChoices()` で開く（[StoryScene.cpp](../../Game/OniTaiji/Scenes/StoryScene.cpp)）。
+`ShowWithChoices()` で開く（[StoryScene.cpp](../../Game/OniTaiji/src/StoryScene.cpp)）。
 
 ```cpp
 // DefineUI() など：選択肢リストを作ってメッセージに渡す
@@ -236,7 +236,7 @@ mMsg->ShowWithChoices(story, { "次へ進む", "もう一度読む" },
 
 ## 5. 選択肢リスト（`ChoiceListActor`）
 
-メッセージと関係なく、単独のメニューとして使う場合（[TitleScene.cpp](../../Game/OniTaiji/Scenes/TitleScene.cpp)）。
+メッセージと関係なく、単独のメニューとして使う場合（[TitleScene.cpp](../../Game/OniTaiji/src/TitleScene.cpp)）。
 
 ```cpp
 // DefineWorld() / DefineUI() など
@@ -266,7 +266,7 @@ mMenu->Show({ "次へ進む", "やめる" },
 
 ## 6. 確認ダイアログ（`ConfirmDialogActor`）
 
-「はい / いいえ」を聞くだけの画面中央のダイアログ（[FieldScene.cpp](../../Game/OniTaiji/Scenes/FieldScene.cpp)）。
+「はい / いいえ」を聞くだけの画面中央のダイアログ（[FieldScene.cpp](../../Game/OniTaiji/src/FieldScene.cpp)）。
 
 ```cpp
 // DefineUI()

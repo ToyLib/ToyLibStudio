@@ -1,4 +1,4 @@
--- C++ 版は Actors/TobyBehavior.cpp の TobyBattle。
+-- C++ 版は src/TobyBehavior.cpp の TobyBattle。
 ---@type StateBehavior
 local TobyBattle = {}
 

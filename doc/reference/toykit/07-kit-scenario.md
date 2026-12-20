@@ -79,7 +79,7 @@ const bool started = mDialogue->Play("MasterTalk", {"Toby", mHero}, {"Master", m
 - カメラ復帰中も `IsPlaying()` は true です。復帰後に一度だけ終了シグナルが届きます。会話中はゲームが一時停止し、B での終了は無効です。
 - `Cancel()` とシーン退出では終了シグナルを送らず、選択肢とメッセージを閉じてカメラを戻します。シーンが所有するため、退出後はポインターを使えません。
 
-自動開始は [PrologueScene](../../../Game/OniTaiji/Scenes/PrologueScene.cpp)、話しかけでの開始は [FieldSceneBase](../../../Game/OniTaiji/Scenes/FieldSceneBase.cpp) を参照してください。
+自動開始は [PrologueScene](../../../Game/OniTaiji/src/PrologueScene.cpp)、話しかけでの開始は [FieldSceneBase](../../../Game/OniTaiji/src/FieldSceneBase.cpp) を参照してください。
 
 ## ScenarioPlayer を直接使う場合
 
@@ -100,7 +100,7 @@ trigger->OnTriggered().Connect([this](const auto& event)
 
 `ScenarioCatalog::Load` は `Studio/Scenarios/` 以下の JSON をサブフォルダも含めて読み込みます。形式が不正なファイルはログに記録して除外し、重複した ID は無効にします。`Get` は未登録または無効な ID に対して例外を投げます。Field ではシーンを読み直すと変更が反映されます。
 
-`LoadScenario` は読み込み失敗時や未定義の分岐先がある場合に例外を投げます。直接再生する例は [StoryScene.cpp](../../../Game/OniTaiji/Scenes/StoryScene.cpp) にあります。再生中はプレイヤーとボックスを保持し、同じプレイヤーで別の会話を開始しないでください。中断時は先に `ScenarioPlayer::Cancel()` で進行を止めてからボックスを閉じます。
+`LoadScenario` は読み込み失敗時や未定義の分岐先がある場合に例外を投げます。直接再生する例は [StoryScene.cpp](../../../Game/OniTaiji/src/StoryScene.cpp) にあります。再生中はプレイヤーとボックスを保持し、同じプレイヤーで別の会話を開始しないでください。中断時は先に `ScenarioPlayer::Cancel()` で進行を止めてからボックスを閉じます。
 
 ## セリフに合わせて環境を切り替える
 

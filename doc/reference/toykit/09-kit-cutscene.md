@@ -37,4 +37,4 @@ mDialogue->Show("次の村まで一緒に行こう。", [this] {
 | targetHeight | 1.25 | 注視点の高さ |
 | duration | 0.6 | 片道の秒数。振り向きは最初の半分で完了 |
 
-実際のシナリオとの連携は [OniTaiji の FieldSceneBase](../../../Game/OniTaiji/Scenes/FieldSceneBase.cpp) を参照してください。
+実際のシナリオとの連携は [OniTaiji の FieldSceneBase](../../../Game/OniTaiji/src/FieldSceneBase.cpp) を参照してください。

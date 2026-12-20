@@ -14,13 +14,13 @@ Character Designer で Cactoro の行動を変えると、ゲームのどこに�
 | Cactoro の出現位置や再出現までの時間を変える | [Field/Layout.json](../../Game/OniTaiji/Studio/Scenes/Field/Layout.json) の `spawners` | シーンを読み直すとき |
 | Noriko をもう1人配置する | 同じシーンの `npcs` | シーンを読み直すとき |
 | Toby のジャンプモーションを変える | [Toby.json](../../Game/OniTaiji/Studio/Characters/Toby.json) の `player.motions.jump` | プレイヤーを生成するとき |
-| Toby の魔法や入力の組み合わせを変える | [Toby.cpp](../../Game/OniTaiji/Actors/Toby.cpp) の各 Action と [TobyBehavior.cpp](../../Game/OniTaiji/Actors/TobyBehavior.cpp) | 再ビルド後 |
+| Toby の魔法や入力の組み合わせを変える | [Toby.cpp](../../Game/OniTaiji/src/Toby.cpp) の各 Action と [TobyBehavior.cpp](../../Game/OniTaiji/src/TobyBehavior.cpp) | 再ビルド後 |
 
 **すでに生成された個体は、JSON を保存してもその場では変わらない。** 確実に確認するには、保存後に対象のシーンを読み直す。開発中は Designer とゲームの両方をリポジトリのルートから起動すると、同じファイルを参照できる。ビルド先から起動する場合は [PrepareRun](../setup/README.md) でアセットを反映する。
 
 ## 1. 配置の type、定義の id、役割の role を区別する
 
-[GameApp のコンストラクタ](../../Game/OniTaiji/GameApp.cpp) がアセットの基準ディレクトリを設定する。
+[Entry.h](../../Game/OniTaiji/Entry.h) は Studio の入口で、ゲームの C++ 実装は `src` にまとめている。[GameApp.h](../../Game/OniTaiji/src/GameApp.h) でプロジェクト名 `OniTaiji` を渡すと、[GameApplication](../../ToyKit/src/KitCore/GameApplication.cpp) が次のようにアセットの基準ディレクトリを設定する。
 
 ```cpp
 toy::kit::StudioPaths::MountProject(*GetAssetManager(), "Game/OniTaiji");
@@ -74,7 +74,7 @@ toy::kit::StudioPaths::MountProject(*GetAssetManager(), "Game/OniTaiji");
 
 プレイヤーを先に作る理由は、NPC の追従・逃走先や敵の反撃先の候補として 登録済みの本体を渡すため。[SceneCharacters](../../ToyKit/src/KitScene/SceneCharacters.cpp) がこの受け渡しを担当する。
 
-[ToyKit の自動登録処理](../../ToyKit/src/KitScene/SceneCharacters.cpp) は Studio/Characters を調べ、Role に応じた生成関数を登録する。メッシュは生成時に読み込む。[雪原](../../Game/OniTaiji/Scenes/SnowScene.cpp) でも同じ候補を使い、配置は [Snow/Layout.json](../../Game/OniTaiji/Studio/Scenes/Snow/Layout.json) に分けて保存する。
+[ToyKit の自動登録処理](../../ToyKit/src/KitScene/SceneCharacters.cpp) は Studio/Characters を調べ、Role に応じた生成関数を登録する。メッシュは生成時に読み込む。[雪原](../../Game/OniTaiji/src/SnowScene.cpp) でも同じ候補を使い、配置は [Snow/Layout.json](../../Game/OniTaiji/Studio/Scenes/Snow/Layout.json) に分けて保存する。
 
 ## 3. Cactoro が1体出現するまで
 
@@ -128,7 +128,7 @@ std::unique_ptr<Agent<Character>> MakeCactoro(
 
 ### 出現と再出現を管理する
 
-[FieldSceneBase::ConfigureEnemySpawner](../../Game/OniTaiji/Scenes/FieldSceneBase.cpp) はスポーナー設定のコピーに難易度設定を適用する。出現地点ごとに地面の高さを調べ、Y 座標を地面の高さ + 0.2 に合わせてから生成関数を呼ぶ。再出現時も同じ関数を通るため、再びキャラクター JSON を読み込む。
+[FieldSceneBase::ConfigureEnemySpawner](../../Game/OniTaiji/src/FieldSceneBase.cpp) はスポーナー設定のコピーに難易度設定を適用する。出現地点ごとに地面の高さを調べ、Y 座標を地面の高さ + 0.2 に合わせてから生成関数を呼ぶ。再出現時も同じ関数を通るため、再びキャラクター JSON を読み込む。
 
 地面を取得できない場合は生成を見送り、後の更新で再試行する。生成関数が `nullptr` を返した場合は、そのスポーナーでの生成関数の呼び出しをシーン再読み込みまで止める。定義を修正したらシーンを読み直す。
 
@@ -148,13 +148,13 @@ return toy::kit::character::CreateNPC(*loaded, app, pos, target);
 
 ## 5. Toby の状態と操作を結び付ける
 
-[FieldSceneBase](../../Game/OniTaiji/Scenes/FieldSceneBase.cpp) が `SpawnLayoutPlayer` で配置された Player を生成する。省略時は Toby を使う。`ConfigureRuntime` で登録した Behavior と Action を [Toby.json](../../Game/OniTaiji/Studio/StateGraphs/Toby.json) と Toby の定義に照らして検証する。別のモデルには combat と専用技のクリップ互換性が必要になる。
+[FieldSceneBase](../../Game/OniTaiji/src/FieldSceneBase.cpp) が `SpawnLayoutPlayer` で配置された Player を生成する。省略時は Toby を使う。`ConfigureRuntime` で登録した Behavior と Action を [Toby.json](../../Game/OniTaiji/Studio/StateGraphs/Toby.json) と Toby の定義に照らして検証する。別のモデルには combat と専用技のクリップ互換性が必要になる。
 
-[TobyBehavior](../../Game/OniTaiji/Actors/TobyBehavior.cpp) が入力を解釈する。剣、火球、回復の具体的な処理は [Toby の実装](onitaiji-player.md) を参照。
+[TobyBehavior](../../Game/OniTaiji/src/TobyBehavior.cpp) が入力を解釈する。剣、火球、回復の具体的な処理は [Toby の実装](onitaiji-player.md) を参照。
 
 ## 6. 生成した後の入力と更新
 
-[FieldSceneBase](../../Game/OniTaiji/Scenes/FieldSceneBase.cpp) が `SpawnLayoutPlayer` を呼び、ToyKit が入力と更新を担当する。
+[FieldSceneBase](../../Game/OniTaiji/src/FieldSceneBase.cpp) が `SpawnLayoutPlayer` を呼び、ToyKit が入力と更新を担当する。
 
 - `IScene::ProcessInput(input)` は師匠との会話を開始したフレームを除き、CharacterRuntime に入力を渡す。Toby の移動は TobyBehavior が ToyKit.Move を要求して行う。
 - `IScene::Tick` はプレイヤー、シーンの `Update(dt)`、NPC、仲間、敵グループの順で更新する。
@@ -174,7 +174,7 @@ return toy::kit::character::CreateNPC(*loaded, app, pos, target);
 
 ### 特定の ID に独自の生成処理を使う
 
-対象シーンの `DefineWorld()` で、自動登録より前に手動登録する。例えば [手動生成の作例](character-factories/) の FieldEnemies.cpp と FieldEnemies.h をゲームの Actors にコピーし、`../Actors/FieldEnemies.h` をインクルードして、次のように書く。
+対象シーンの `DefineWorld()` で、自動登録より前に手動登録する。例えば [手動生成の作例](character-factories/) の FieldEnemies.cpp と FieldEnemies.h をゲームの `src` にコピーし、対象シーンの .cpp に `#include "FieldEnemies.h"` を追加して、次のように書く。
 
 ```cpp
 RegisterEnemy("Cactoro", MakeCactoro);
