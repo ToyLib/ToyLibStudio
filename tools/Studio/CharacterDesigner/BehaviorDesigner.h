@@ -1,5 +1,6 @@
 #pragma once
 #include "Project.h"
+#include "KitCharacter/StateMachinePresets.h"
 #include "ParametersPanel.h"
 #include "StateGraphView.h"
 #include "LuaEditor.h"
@@ -10,12 +11,47 @@
 
 namespace character_designer {
 
+// 新規キャラクターと既存キャラクターの両方で同じ選択肢とプレビューを使う。
+inline const toy::kit::StateMachineOption* DefaultMachine(toy::kit::character::CharacterRole role)
+{
+    using Role = toy::kit::character::CharacterRole;
+    const std::string_view name = role == Role::Player ? "Player" : role == Role::Enemy ? "Enemy" :
+                                  role == Role::Companion ? "Companion" : "Idle";
+    for (const auto& option : toy::kit::StateMachinePresets())
+        if (option.Supports(role) && option.name == name) return &option;
+    throw std::logic_error("Missing default State Machine preset");
+}
+
+inline void MachinePicker(const CharacterData& actor, const toy::kit::StateMachineOption*& selected)
+{
+    if (!selected || !selected->Supports(actor.role)) selected = DefaultMachine(actor.role);
+    if (ImGui::BeginCombo("State Machine Preset", selected->name))
+    {
+        for (const auto& option : toy::kit::StateMachinePresets())
+            if (option.Supports(actor.role) && ImGui::Selectable(option.name, selected == &option))
+                selected = &option;
+        ImGui::EndCombo();
+    }
+    const auto graph = selected->build("Preview");
+    std::string states;
+    for (const auto& row : graph.states)
+    {
+        if (!states.empty()) states += "  /  ";
+        if (row.id == graph.initial) states += "* ";
+        states += row.id;
+    }
+    ImGui::TextWrapped("%s", states.c_str());
+    ImGui::TextDisabled("* 初期状態    遷移 %d 件", int(graph.transitions.size()));
+}
+
 // The character and the definition have independent save boundaries. The test
 // character is only a viewport choice and never enters the definition JSON.
 class BehaviorDesigner
 {
     rt::StateGraph draft;
     bool nativeSource = false;
+    bool creating = false;
+    const toy::kit::StateMachineOption* selectedPreset = nullptr;
     std::string saved, stateID, message, operationError;
 
     static void ErrorText(const std::string& text)
@@ -699,10 +735,11 @@ class BehaviorDesigner
 public:
     void ReportError(const std::string& text) { operationError = text; }
     const BehaviorDraft& Edits() const { return edits; }
-    bool Dirty() const { return !edits.scripts.empty() || Changed(); }
+    bool Dirty() const { return creating || !edits.scripts.empty() || Changed(); }
     void Open(const rt::StateGraph& d, bool native = false)
     {
         nativeSource = native;
+        creating = false;
         Switch(Mode::Inspector);
         editingAgent = false;
         inspectorScroll = 0.f;
@@ -753,12 +790,13 @@ public:
         try { registry.Validate(character, draft); }
         catch (const std::exception& e) { validation = e.what(); }
         ImGui::BeginDisabled(!validation.empty());
-        const bool save = ImGui::Button(nativeSource ? "Save as JSON" : "Save");
+        const bool save = ImGui::Button(creating ? "Save & assign" : nativeSource ? "Save as JSON" : "Save");
         ImGui::EndDisabled();
         if (save)
         {
-            Save(project, index, character, shared ? opened : std::filesystem::path{}, baseline);
-            if (shared && remember) remember();
+            const bool assignNew = creating;
+            Save(project, index, character, (creating || shared) ? opened : std::filesystem::path{}, baseline);
+            if (remember && !opened.empty() && (shared || assignNew)) remember();
             return;
         }
         ImGui::SameLine();
@@ -800,8 +838,12 @@ public:
         if (ImGui::Button("More")) ImGui::OpenPopup("Options");
         bool duplicate = false;
         bool restore = false;
+        bool choose = false;
         if (ImGui::BeginPopup("Options"))
         {
+            choose = ImGui::MenuItem("New from preset...", nullptr, false, !opened.empty() && !Dirty());
+            if (Dirty() && ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
+                ImGui::SetTooltip("先に保存または Reload してください。");
             if (!nativeSource && registry.nativeGraphs.contains(draft.id))
             {
                 restore = ImGui::MenuItem("Load C++ graph", nullptr, false, !Dirty());
@@ -812,6 +854,29 @@ public:
             duplicate = ImGui::MenuItem("Duplicate graph...", nullptr, false, !opened.empty() && validation.empty());
             ImGui::EndPopup();
         }
+        if (choose)
+        {
+            selectedPreset = DefaultMachine(character.role);
+            ImGui::OpenPopup("New State Graph");
+        }
+        if (ImGui::BeginPopupModal("New State Graph", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
+        {
+            MachinePicker(character, selectedPreset);
+            ImGui::TextUnformatted("新しい下書きを作成します。保存時に専用の JSON を作り、割り当てを変更します。");
+            const bool create = ImGui::Button("Create draft");
+            ImGui::SameLine();
+            if (ImGui::Button("Cancel") || create) ImGui::CloseCurrentPopup();
+            ImGui::EndPopup();
+            if (create)
+            {
+                // 保存までは元の ID で試行し、Reload で元のグラフに戻せるようにする。
+                const auto baselineJson = saved;
+                Open(selectedPreset->build(draft.id), nativeSource);
+                saved = baselineJson;
+                creating = true;
+                return;
+            }
+        }
         if (restore)
         {
             // JSON を基準に差分と外部変更を検出する。Reload で元の JSON に戻せる。
@@ -821,7 +886,8 @@ public:
             message = "C++ 原本を読み込みました。Save で JSON に反映します。";
             return;
         }
-        if (nativeSource) ImGui::TextDisabled("C++ StateGraph  /  保存すると JSON が優先されます。");
+        if (creating) ImGui::TextWrapped("新規グラフ  /  保存すると専用の JSON とキャラクター設定を保存します。");
+        else if (nativeSource) ImGui::TextDisabled("C++ StateGraph  /  保存すると JSON が優先されます。");
         if (duplicate) ImGui::OpenPopup("Duplicate graph");
         if (ImGui::BeginPopupModal("Duplicate graph", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
         {
@@ -837,7 +903,7 @@ public:
                 return;
             }
         }
-        if (shared) ImGui::TextWrapped("Save で専用の行動を作成し、キャラクター設定も保存します。");
+        if (shared && !creating) ImGui::TextWrapped("Save で専用の行動を作成し、キャラクター設定も保存します。");
         if (!validation.empty()) ErrorText("保存・再生できません  " + validation);
         if (!operationError.empty())
         {

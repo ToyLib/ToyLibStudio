@@ -1,4 +1,5 @@
 #include "TestSupport.h"
+#include "KitCharacter/StateMachinePresets.h"
 #include "CharacterDesigner/Project.h"
 #include "../../tools/Shared/LuaAssist.h"
 #include <chrono>
@@ -431,6 +432,26 @@ ctx:request("ToyKit." .. suffix)
         }
         BehaviorIndex check;
         check.Refresh(temp);
+        // More → New from preset: a draft never mutates the assigned graph.
+        auto actor = check.characters.at("Ninja");
+        const auto before = rt::DefinitionJson(check.definitions.at(actor.stateGraph));
+        auto preset = toy::kit::CompanionStateMachine{}.Build(actor.stateGraph);
+        preset.states.front().parameters["followSpeed"] = 5.f;
+        BehaviorDraft{}.Save(temp, actor, preset, before, {}, temp.Characters(), true, false);
+        check.Refresh(temp);
+        CHECK(check.issues.empty() && actor.stateGraph != "Ninja");
+        CHECK(check.characters.at("Ninja").stateGraph == actor.stateGraph);
+        CHECK(rt::DefinitionJson(check.definitions.at("Ninja")) == before);
+        CHECK(check.definitions.at(actor.stateGraph).states.front().parameters.at("followSpeed") == 5.f);
+        CHECK(check.definitions.at(actor.stateGraph).states.at(2).id == "Return");
+        // Initial creation uses the same definition and does not require a previous graph.
+        auto fresh = check.characters.at("Master");
+        fresh.id = "NewPatrol";
+        auto patrol = toy::kit::NpcPatrolStateMachine{}.Build(fresh.id);
+        BehaviorDraft{}.Save(temp, fresh, patrol, {}, {}, temp.Characters());
+        check.Refresh(temp);
+        CHECK(check.issues.empty() && check.characters.at(fresh.id).stateGraph == fresh.id);
+        CHECK(check.definitions.at(fresh.id).initial == "Patrol");
         auto orc = check.characters.at("Orc");
         auto guard = check.definitions.at("Orc");
         const auto dino = rt::DefinitionJson(check.definitions.at("Dino"));

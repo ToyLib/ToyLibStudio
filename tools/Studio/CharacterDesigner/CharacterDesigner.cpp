@@ -117,13 +117,13 @@ struct CharacterDesigner::Workspace
     }
 
     BehaviorDesigner designer;
-    bool newIdle = false;
+    const toy::kit::StateMachineOption* newPreset = nullptr;
 
     void OpenBehavior()
     {
         auto* gui = toy::ImGuiSystem::Get(app);
         if (behaviorWindow) { gui->RaiseToolWindow(); return; }
-        if (opened.empty() || newIdle) { error = "最初にキャラクターを保存して専用グラフを作成してください。"; return; }
+        if (opened.empty() || newPreset) { error = "最初にキャラクターを保存して専用グラフを作成してください。"; return; }
         if (!index.definitions.contains(character.stateGraph)) { error = "Missing " + character.stateGraph; return; }
         error.clear();
         if (!designer.Dirty()) designer.Open(index.definitions.at(character.stateGraph), index.nativeOnly.contains(character.stateGraph));
@@ -284,7 +284,7 @@ struct CharacterDesigner::Workspace
             Load(Read(file));
             if (!error.empty()) return;
             opened = file;
-            newIdle = false;
+            newPreset = nullptr;
             RememberCharacter();
         }
         catch (const std::exception& e) { error = Utf8(file.filename()) + "  " + e.what(); }
@@ -356,7 +356,7 @@ struct CharacterDesigner::Workspace
         if (newModel)
         {
             opened.clear();
-            newIdle = true;
+            newPreset = DefaultMachine(character.role);
             savedJson.clear();
         }
         if (!missing.empty()) status = "クリップ 0 を仮に割り当てました。Animation で確認してください。" + missing;
@@ -474,7 +474,7 @@ struct CharacterDesigner::Workspace
             });
             if (!valid) ImGui::TextUnformatted("半角英字で始まる有効な ID を入力してください。");
             else ImGui::Text("%s.json を保存します。", saveId.c_str());
-            if (!character.stateGraph.empty() && (newIdle || saveAs || opened.empty()))
+            if (!character.stateGraph.empty() && (newPreset || saveAs || opened.empty()))
                 ImGui::TextWrapped("専用の State Graph を作成し、ゲーム側の Lua も複製します。");
             if (ec) ImGui::TextUnformatted("保存先を確認できません。");
             else if (duplicate || (saveAs && exists)) ImGui::TextUnformatted("既存の ID です。別の ID を指定してください。");
@@ -489,9 +489,9 @@ struct CharacterDesigner::Workspace
                     if (exists && !saveAs && !savedJson.empty() &&
                         toy::kit::character::CharacterJson(Read(file)) != savedJson)
                         throw std::runtime_error("キャラクターが外部で変更されています。再読込してください。");
-                    if (newIdle)
+                    if (newPreset)
                     {
-                        rt::StateGraph graph{saveId, "Idle", {{"Idle", "ToyKit.Idle", {}, {}, "C++"}}, {}};
+                        const auto graph = newPreset->build(saveId);
                         BehaviorDraft{}.Save(project, copy, graph, {}, {}, directory, exists);
                     }
                     else
@@ -508,7 +508,7 @@ struct CharacterDesigner::Workspace
                         }
                     }
                     character = copy;
-                    newIdle = false;
+                    newPreset = nullptr;
                     designer = {};
                     opened = file;
                     RememberCharacter();
@@ -560,6 +560,7 @@ struct CharacterDesigner::Workspace
                 if (!c.stateGraph.empty() && role == CharacterRole::None) continue;
                 if (!ImGui::Selectable(RoleNames[static_cast<int>(role)], role == c.role)) continue;
                 c.role = role;
+                if (newPreset) newPreset = DefaultMachine(role);
                 if (role == CharacterRole::Enemy && !c.stateGraph.empty()) c.hasCombat = true;
                 if (role == CharacterRole::Companion)
                 {
@@ -627,20 +628,23 @@ struct CharacterDesigner::Workspace
     {
         auto& c = character;
         ImGui::BeginDisabled(behaviorScreen || designer.Dirty());
-        if (ImGui::BeginCombo("State Graph", c.stateGraph.c_str()))
+        if (ImGui::BeginCombo("State Graph", newPreset ? "New from preset" : c.stateGraph.c_str()))
         {
+            if (opened.empty() && ImGui::Selectable("New from preset", newPreset != nullptr))
+                newPreset = DefaultMachine(c.role);
             for (const auto& [id, d] : index.definitions)
-                if (ImGui::Selectable((index.nativeOnly.contains(id) ? id + " (C++)" : id).c_str(), !newIdle && id == c.stateGraph))
+                if (ImGui::Selectable((index.nativeOnly.contains(id) ? id + " (C++)" : id).c_str(), !newPreset && id == c.stateGraph))
                 {
                     c.stateGraph = id;
-                    newIdle = false;
+                    newPreset = nullptr;
                 }
             ImGui::EndCombo();
         }
         ImGui::EndDisabled();
-        if (newIdle)
+        if (newPreset)
         {
-            ImGui::TextWrapped("保存時に C++ の Idle プリセットを使う専用グラフを作成します。");
+            MachinePicker(c, newPreset);
+            ImGui::TextWrapped("キャラクターの保存時に専用グラフを作成します。");
             return;
         }
         if (std::ranges::any_of(index.users[c.stateGraph], [&](const auto& id) { return id != c.id; }))
@@ -992,7 +996,7 @@ struct CharacterDesigner::Workspace
                 if (ImGui::Button(label)) OpenBehavior();
                 ImGui::SameLine();
                 std::string blocked;
-                if (newIdle || !index.definitions.contains(character.stateGraph)) blocked = "保存済みグラフを選択してください。";
+                if (newPreset || !index.definitions.contains(character.stateGraph)) blocked = "保存済みグラフを選択してください。";
                 else
                 {
                     try
