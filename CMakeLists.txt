@@ -189,6 +189,12 @@ add_library(ToyKitLua STATIC ${LUA_SOURCES})
 target_include_directories(ToyKitLua PUBLIC "${LUA_DIR}")
 
 add_library(ToyKit STATIC ${TOYKIT_SOURCES})
+option(TOY_CHARACTER_PROFILE "Instrument character simulation and Lua heap for CharacterBench" OFF)
+if(TOY_CHARACTER_PROFILE)
+    set_property(SOURCE ToyKit/src/KitCharacter/CharacterRuntime.cpp
+        ToyKit/src/KitCharacter/ActionController.cpp ToyKit/src/KitScript/LuaEngine.cpp
+        APPEND PROPERTY COMPILE_DEFINITIONS TOY_CHARACTER_PROFILE)
+endif()
 target_include_directories(ToyKit PUBLIC "${CMAKE_SOURCE_DIR}/${TOYKIT_PATH}/include")
 target_link_libraries(ToyKit PUBLIC ToyLib PRIVATE ToyKitImGui ToyKitLua)
 

@@ -1,4 +1,5 @@
 #include "KitCharacter/CharacterRuntime.h"
+#include "../CharacterProfile.h"
 #include "KitStudio/StudioPaths.h"
 #include "Utils/JsonHelper.h"
 #include <fstream>
@@ -285,11 +286,13 @@ void CharacterRuntime::Advance(float dt, bool runAgent)
     if (sense && !body.IsDefeated())
     {
         if (!body.IsMovable() || body.IsPlayingAnimationOnce()) return;
+        TOY_PROFILE_SCOPE(sense);
         sense(dt);
     }
     std::optional<Transition> request;
     if (runAgent)
     {
+        TOY_PROFILE_SCOPE(decide);
         const auto delay = context.parameters.find("delay");
         request = agent.Decide(machine.Current(), {body, context.target.Resolve(), machine.Elapsed(),
                                delay == context.parameters.end() ? 3.f : delay->second, dialogue, !controller.Active().empty(), attacked, context.home});
@@ -304,6 +307,7 @@ void CharacterRuntime::Advance(float dt, bool runAgent)
     }
     if (request)
     {
+        TOY_PROFILE_SCOPE(transition);
         exitReason = request->operation == Operation::Reset ? "Reset" : "Exit";
         reason = machine.Apply(*request) ? request->reason : "Transition rejected: " + request->reason;
         exitReason = "Exit";
@@ -311,9 +315,15 @@ void CharacterRuntime::Advance(float dt, bool runAgent)
     if (body.IsDefeated()) { if (resident) resident(dt); return; }
     controller.Flush(context);
     context.dt = dt;
-    GetBehavior()->Tick(context, dt);
+    {
+        TOY_PROFILE_SCOPE(behavior);
+        GetBehavior()->Tick(context, dt);
+    }
     context.dt = 0;
-    controller.Update(body, dt);
+    {
+        TOY_PROFILE_SCOPE(actionUpdate);
+        controller.Update(body, dt);
+    }
     if (resident) resident(dt);
     machine.Advance(dt);
     context.elapsed = machine.Elapsed();

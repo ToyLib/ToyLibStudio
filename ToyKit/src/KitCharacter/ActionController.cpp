@@ -1,5 +1,6 @@
 #include "KitCharacter/CharacterRuntime.h"
 #include <atomic>
+#include "../CharacterProfile.h"
 
 namespace toy::kit::runtime {
 namespace {
@@ -21,6 +22,7 @@ const char* StatusName(ActionStatus status)
 ActionResult ActionController::Request(Character& body, const ActionRequest& request, const char*& reason,
                                        const std::string& owner, ActionHandle& handle)
 {
+    TOY_PROFILE_SCOPE(request);
     handle = 0;
     if (dispatching) { reason = "inside Action callback"; return ActionResult::Rejected; }
     const auto it = actions.find(request.id);

@@ -3,6 +3,24 @@
 #include <lua.hpp>
 #include <fstream>
 #include <atomic>
+#include "../CharacterProfile.h"
+#ifdef TOY_CHARACTER_PROFILE
+#include <unordered_set>
+namespace toy::kit::profile {
+static thread_local std::unordered_set<lua_State*> states;
+std::size_t LuaBytes()
+{
+    std::size_t bytes = 0;
+    for (auto* state : states)
+        bytes += std::size_t(lua_gc(state, LUA_GCCOUNT)) * 1024 + lua_gc(state, LUA_GCCOUNTB);
+    return bytes;
+}
+void CollectLua()
+{
+    for (auto* state : states) lua_gc(state, LUA_GCCOLLECT);
+}
+}
+#endif
 
 namespace toy::kit {
 
@@ -148,6 +166,9 @@ lua_State* NewState()
 {
     auto* state = luaL_newstate();
     if (state) ++liveStates;
+#ifdef TOY_CHARACTER_PROFILE
+    if (state) profile::states.insert(state);
+#endif
     return state;
 }
 }
@@ -178,6 +199,9 @@ std::string LuaEngine::CheckSyntax(std::string_view source)
 
 void LuaEngine::Close::operator()(lua_State* state) const
 {
+#ifdef TOY_CHARACTER_PROFILE
+    profile::states.erase(state);
+#endif
     lua_close(state);
     --liveStates;
 }
