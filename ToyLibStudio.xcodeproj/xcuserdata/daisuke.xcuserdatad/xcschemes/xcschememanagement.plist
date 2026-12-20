@@ -4,27 +4,27 @@
 <dict>
 	<key>SchemeUserState</key>
 	<dict>
-		<key>GearUI.xcscheme_^#shared#^_</key>
+		<key>GearDebug.xcscheme_^#shared#^_</key>
 		<dict>
 			<key>orderHint</key>
 			<integer>1</integer>
 		</dict>
-		<key>ToyKit.xcscheme_^#shared#^_</key>
+		<key>GearEditor.xcscheme_^#shared#^_</key>
 		<dict>
 			<key>orderHint</key>
 			<integer>2</integer>
 		</dict>
-		<key>GearDebug.xcscheme_^#shared#^_</key>
+		<key>GearImGui.xcscheme_^#shared#^_</key>
 		<dict>
 			<key>orderHint</key>
 			<integer>3</integer>
 		</dict>
-		<key>GearEditor.xcscheme_^#shared#^_</key>
+		<key>GearUI.xcscheme_^#shared#^_</key>
 		<dict>
 			<key>orderHint</key>
 			<integer>4</integer>
 		</dict>
-		<key>GearImGui.xcscheme_^#shared#^_</key>
+		<key>ToyKit.xcscheme_^#shared#^_</key>
 		<dict>
 			<key>orderHint</key>
 			<integer>5</integer>

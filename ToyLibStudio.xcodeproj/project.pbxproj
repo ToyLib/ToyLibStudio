@@ -7,14 +7,14 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		B70F00000000000000000002 /* ToyLib/src/Engine/Core/main.cpp in Sources */ = {isa = PBXBuildFile; fileRef = B70F00000000000000000001 /* ToyLib/src/Engine/Core/main.cpp */; };
-		B70F0000000000000000000C /* libToyLib.a in Frameworks */ = {isa = PBXBuildFile; fileRef = B70F0000000000000000000B /* libToyLib.a */; };
-		B70F00000000000000000016 /* libToyKit.a in Frameworks */ = {isa = PBXBuildFile; fileRef = B70F00000000000000000015 /* libToyKit.a */; };
-		B70F00100000000000000005 /* RegisterGame.cpp in Sources */ = {isa = PBXBuildFile; fileRef = B70F00100000000000000004 /* RegisterGame.cpp */; };
 		B70500000000000000000066 /* libGearImGui.a in Frameworks */ = {isa = PBXBuildFile; fileRef = B70500000000000000000065 /* libGearImGui.a */; };
 		B705000000000000000000CA /* libGearUI.a in Frameworks */ = {isa = PBXBuildFile; fileRef = B705000000000000000000C9 /* libGearUI.a */; };
 		B7050000000000000000012E /* libGearDebug.a in Frameworks */ = {isa = PBXBuildFile; fileRef = B7050000000000000000012D /* libGearDebug.a */; };
 		B70500000000000000000192 /* libGearEditor.a in Frameworks */ = {isa = PBXBuildFile; fileRef = B70500000000000000000191 /* libGearEditor.a */; };
+		B70F00000000000000000002 /* ToyLib/src/Engine/Core/main.cpp in Sources */ = {isa = PBXBuildFile; fileRef = B70F00000000000000000001 /* ToyLib/src/Engine/Core/main.cpp */; };
+		B70F0000000000000000000C /* libToyLib.a in Frameworks */ = {isa = PBXBuildFile; fileRef = B70F0000000000000000000B /* libToyLib.a */; };
+		B70F00000000000000000016 /* libToyKit.a in Frameworks */ = {isa = PBXBuildFile; fileRef = B70F00000000000000000015 /* libToyKit.a */; };
+		B70F00100000000000000005 /* RegisterGame.cpp in Sources */ = {isa = PBXBuildFile; fileRef = B70F00100000000000000004 /* RegisterGame.cpp */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -126,15 +126,15 @@
 /* Begin PBXFileReference section */
 		7DC342BD222BF0087E0AE103 /* cmake/RenderBackends.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = cmake/RenderBackends.xcconfig; sourceTree = "<group>"; };
 		7EDCE8A02ED72F7F0069EE3D /* ToyLibStudio */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.executable"; includeInIndex = 0; path = ToyLibStudio; sourceTree = BUILT_PRODUCTS_DIR; };
+		B70500000000000000000065 /* libGearImGui.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = libGearImGui.a; sourceTree = BUILT_PRODUCTS_DIR; };
+		B705000000000000000000C9 /* libGearUI.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = libGearUI.a; sourceTree = BUILT_PRODUCTS_DIR; };
+		B7050000000000000000012D /* libGearDebug.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = libGearDebug.a; sourceTree = BUILT_PRODUCTS_DIR; };
+		B70500000000000000000191 /* libGearEditor.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = libGearEditor.a; sourceTree = BUILT_PRODUCTS_DIR; };
 		B70F00000000000000000001 /* ToyLib/src/Engine/Core/main.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = ToyLib/src/Engine/Core/main.cpp; sourceTree = SOURCE_ROOT; };
 		B70F0000000000000000000B /* libToyLib.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = libToyLib.a; sourceTree = BUILT_PRODUCTS_DIR; };
 		B70F00000000000000000015 /* libToyKit.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = libToyKit.a; sourceTree = BUILT_PRODUCTS_DIR; };
 		B70F00100000000000000004 /* RegisterGame.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = RegisterGame.cpp; sourceTree = "<group>"; };
 		FC82D5A2F6514B32BFAC5097 /* cmake/ToyLibStudio.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = cmake/ToyLibStudio.xcconfig; sourceTree = SOURCE_ROOT; };
-		B70500000000000000000065 /* libGearImGui.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = libGearImGui.a; sourceTree = BUILT_PRODUCTS_DIR; };
-		B705000000000000000000C9 /* libGearUI.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = libGearUI.a; sourceTree = BUILT_PRODUCTS_DIR; };
-		B7050000000000000000012D /* libGearDebug.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = libGearDebug.a; sourceTree = BUILT_PRODUCTS_DIR; };
-		B70500000000000000000191 /* libGearEditor.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = libGearEditor.a; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -201,16 +201,6 @@
 			path = ToyGen;
 			sourceTree = "<group>";
 		};
-		B70F00100000000000000002 /* Launcher */ = {
-			isa = PBXFileSystemSynchronizedRootGroup;
-			path = Launcher;
-			sourceTree = "<group>";
-		};
-		EB00A52F99114C91A80340D5 /* Sandbox */ = {
-			isa = PBXFileSystemSynchronizedRootGroup;
-			path = Sandbox;
-			sourceTree = "<group>";
-		};
 		B70500000000000000000000 /* include */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = include;
@@ -234,6 +224,16 @@
 		B70500000000000000000004 /* src/GearEditor */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = src/GearEditor;
+			sourceTree = "<group>";
+		};
+		B70F00100000000000000002 /* Launcher */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Launcher;
+			sourceTree = "<group>";
+		};
+		EB00A52F99114C91A80340D5 /* Sandbox */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Sandbox;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -304,15 +304,6 @@
 			name = Frameworks;
 			sourceTree = "<group>";
 		};
-		B70F00100000000000000003 /* Studio */ = {
-			isa = PBXGroup;
-			children = (
-				B70F00100000000000000002 /* Launcher */,
-				B70F00100000000000000004 /* RegisterGame.cpp */,
-			);
-			path = Studio;
-			sourceTree = "<group>";
-		};
 		B70F00100000000000000001 /* ToyKitGear */ = {
 			isa = PBXGroup;
 			children = (
@@ -323,6 +314,15 @@
 				B70500000000000000000004 /* src/GearEditor */,
 			);
 			path = ToyKitGear;
+			sourceTree = "<group>";
+		};
+		B70F00100000000000000003 /* Studio */ = {
+			isa = PBXGroup;
+			children = (
+				B70F00100000000000000002 /* Launcher */,
+				B70F00100000000000000004 /* RegisterGame.cpp */,
+			);
+			path = Studio;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -361,43 +361,6 @@
 			productName = ToyLibStudio;
 			productReference = 7EDCE8A02ED72F7F0069EE3D /* ToyLibStudio */;
 			productType = "com.apple.product-type.tool";
-		};
-		B70F0000000000000000000A /* ToyLib */ = {
-			isa = PBXNativeTarget;
-			buildConfigurationList = B70F00000000000000000010 /* Build configuration list for PBXNativeTarget "ToyLib" */;
-			buildPhases = (
-				B70F0000000000000000000F /* Sources */,
-			);
-			buildRules = (
-			);
-			dependencies = (
-			);
-			fileSystemSynchronizedGroups = (
-				7EDCE9852ED72FC00069EE3D /* ToyLib */,
-			);
-			name = ToyLib;
-			productName = ToyLib;
-			productReference = B70F0000000000000000000B /* libToyLib.a */;
-			productType = "com.apple.product-type.library.static";
-		};
-		B70F00000000000000000014 /* ToyKit */ = {
-			isa = PBXNativeTarget;
-			buildConfigurationList = B70F0000000000000000001A /* Build configuration list for PBXNativeTarget "ToyKit" */;
-			buildPhases = (
-				B70F00000000000000000019 /* Sources */,
-			);
-			buildRules = (
-			);
-			dependencies = (
-				B70F0000000000000000000E /* PBXTargetDependency */,
-			);
-			fileSystemSynchronizedGroups = (
-				7EE8FF072EE1D352002844FB /* ToyKit */,
-			);
-			name = ToyKit;
-			productName = ToyKit;
-			productReference = B70F00000000000000000015 /* libToyKit.a */;
-			productType = "com.apple.product-type.library.static";
 		};
 		B70500000000000000000064 /* GearImGui */ = {
 			isa = PBXNativeTarget;
@@ -475,6 +438,43 @@
 			name = GearEditor;
 			productName = GearEditor;
 			productReference = B70500000000000000000191 /* libGearEditor.a */;
+			productType = "com.apple.product-type.library.static";
+		};
+		B70F0000000000000000000A /* ToyLib */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = B70F00000000000000000010 /* Build configuration list for PBXNativeTarget "ToyLib" */;
+			buildPhases = (
+				B70F0000000000000000000F /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				7EDCE9852ED72FC00069EE3D /* ToyLib */,
+			);
+			name = ToyLib;
+			productName = ToyLib;
+			productReference = B70F0000000000000000000B /* libToyLib.a */;
+			productType = "com.apple.product-type.library.static";
+		};
+		B70F00000000000000000014 /* ToyKit */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = B70F0000000000000000001A /* Build configuration list for PBXNativeTarget "ToyKit" */;
+			buildPhases = (
+				B70F00000000000000000019 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				B70F0000000000000000000E /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				7EE8FF072EE1D352002844FB /* ToyKit */,
+			);
+			name = ToyKit;
+			productName = ToyKit;
+			productReference = B70F00000000000000000015 /* libToyKit.a */;
 			productType = "com.apple.product-type.library.static";
 		};
 /* End PBXNativeTarget section */
@@ -565,20 +565,6 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		B70F0000000000000000000F /* Sources */ = {
-			isa = PBXSourcesBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-		B70F00000000000000000019 /* Sources */ = {
-			isa = PBXSourcesBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
 		B70500000000000000000069 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -607,24 +593,23 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		B70F0000000000000000000F /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B70F00000000000000000019 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
-		B70F0000000000000000000D /* PBXTargetDependency */ = {
-			isa = PBXTargetDependency;
-			target = B70F0000000000000000000A /* ToyLib */;
-			targetProxy = 7E34845F30D2780D00F1591E /* PBXContainerItemProxy */;
-		};
-		B70F0000000000000000000E /* PBXTargetDependency */ = {
-			isa = PBXTargetDependency;
-			target = B70F0000000000000000000A /* ToyLib */;
-			targetProxy = 7E34845E30D2780D00F1591E /* PBXContainerItemProxy */;
-		};
-		B70F00000000000000000017 /* PBXTargetDependency */ = {
-			isa = PBXTargetDependency;
-			target = B70F00000000000000000014 /* ToyKit */;
-			targetProxy = 7E34845D30D2780D00F1591E /* PBXContainerItemProxy */;
-		};
 		B70500000000000000000070 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = B70500000000000000000064 /* GearImGui */;
@@ -674,6 +659,21 @@
 			isa = PBXTargetDependency;
 			target = B70F00000000000000000014 /* ToyKit */;
 			targetProxy = B705000000000000000001A2 /* PBXContainerItemProxy */;
+		};
+		B70F0000000000000000000D /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = B70F0000000000000000000A /* ToyLib */;
+			targetProxy = 7E34845F30D2780D00F1591E /* PBXContainerItemProxy */;
+		};
+		B70F0000000000000000000E /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = B70F0000000000000000000A /* ToyLib */;
+			targetProxy = 7E34845E30D2780D00F1591E /* PBXContainerItemProxy */;
+		};
+		B70F00000000000000000017 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = B70F00000000000000000014 /* ToyKit */;
+			targetProxy = 7E34845D30D2780D00F1591E /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -894,52 +894,6 @@
 			};
 			name = Release;
 		};
-		B70F00000000000000000011 /* Debug */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				SKIP_INSTALL = YES;
-				USE_HEADERMAP = NO;
-			};
-			name = Debug;
-		};
-		B70F00000000000000000012 /* Release */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				SKIP_INSTALL = YES;
-				USE_HEADERMAP = NO;
-			};
-			name = Release;
-		};
-		B70F0000000000000000001B /* Debug */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				HEADER_SEARCH_PATHS = (
-					"$(inherited)",
-					"$(SRCROOT)/ToyKit/include",
-					"$(SRCROOT)/ToyKit/External/lua",
-				);
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				SKIP_INSTALL = YES;
-				USE_HEADERMAP = NO;
-			};
-			name = Debug;
-		};
-		B70F0000000000000000001C /* Release */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				HEADER_SEARCH_PATHS = (
-					"$(inherited)",
-					"$(SRCROOT)/ToyKit/include",
-					"$(SRCROOT)/ToyKit/External/lua",
-				);
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				SKIP_INSTALL = YES;
-				USE_HEADERMAP = NO;
-			};
-			name = Release;
-		};
 		B7050000000000000000006B /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -1070,6 +1024,52 @@
 			};
 			name = Release;
 		};
+		B70F00000000000000000011 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				USE_HEADERMAP = NO;
+			};
+			name = Debug;
+		};
+		B70F00000000000000000012 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				USE_HEADERMAP = NO;
+			};
+			name = Release;
+		};
+		B70F0000000000000000001B /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				HEADER_SEARCH_PATHS = (
+					"$(inherited)",
+					"$(SRCROOT)/ToyKit/include",
+					"$(SRCROOT)/ToyKit/External/lua",
+				);
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				USE_HEADERMAP = NO;
+			};
+			name = Debug;
+		};
+		B70F0000000000000000001C /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				HEADER_SEARCH_PATHS = (
+					"$(inherited)",
+					"$(SRCROOT)/ToyKit/include",
+					"$(SRCROOT)/ToyKit/External/lua",
+				);
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				USE_HEADERMAP = NO;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -1087,24 +1087,6 @@
 			buildConfigurations = (
 				7EDCE8A82ED72F7F0069EE3D /* Debug */,
 				7EDCE8A92ED72F7F0069EE3D /* Release */,
-			);
-			defaultConfigurationIsVisible = 0;
-			defaultConfigurationName = Release;
-		};
-		B70F00000000000000000010 /* Build configuration list for PBXNativeTarget "ToyLib" */ = {
-			isa = XCConfigurationList;
-			buildConfigurations = (
-				B70F00000000000000000011 /* Debug */,
-				B70F00000000000000000012 /* Release */,
-			);
-			defaultConfigurationIsVisible = 0;
-			defaultConfigurationName = Release;
-		};
-		B70F0000000000000000001A /* Build configuration list for PBXNativeTarget "ToyKit" */ = {
-			isa = XCConfigurationList;
-			buildConfigurations = (
-				B70F0000000000000000001B /* Debug */,
-				B70F0000000000000000001C /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
@@ -1141,6 +1123,24 @@
 			buildConfigurations = (
 				B70500000000000000000197 /* Debug */,
 				B70500000000000000000198 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		B70F00000000000000000010 /* Build configuration list for PBXNativeTarget "ToyLib" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B70F00000000000000000011 /* Debug */,
+				B70F00000000000000000012 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		B70F0000000000000000001A /* Build configuration list for PBXNativeTarget "ToyKit" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B70F0000000000000000001B /* Debug */,
+				B70F0000000000000000001C /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
