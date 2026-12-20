@@ -6,6 +6,7 @@
 #include "KitCore/ProjectPaths.h"
 #include "KitScript/LuaBehavior.h"
 #include "KitScene/IScene.h"
+#include "KitCharacter/CharacterFile.h"
 #include <algorithm>
 #include <fstream>
 #include <filesystem>
@@ -25,6 +26,7 @@ void DeliveryRegistration()
     toy::AssetManager assets;
     ProjectPaths::Mount(assets, game);
     const auto toby = game_entry::StarRelay::MakeToby();
+    CHECK(character::ParseCharacter(character::CharacterJson(toby)) == toby);
     CHECK(toby.id == "Toby" && toby.name == "桃太郎");
     CHECK(toby.role == CharacterRole::Player && !toby.combat.has_value() && toby.player && !toby.player->lockOn.has_value() && !toby.ResolveLockOn());
     CHECK(!toby.player->motions.idle && !toby.player->motions.run);
@@ -38,6 +40,7 @@ void DeliveryRegistration()
     CHECK(courier.states.front().behavior == "StarRelay.Courier" && courier.states.front().implementation == "C++");
     player.Validate(toby, courier);
     const auto master = game_entry::StarRelay::MakeMaster();
+    CHECK(character::ParseCharacter(character::CharacterJson(master)) == master);
     CHECK(master.id == "Master" && master.role == CharacterRole::NPC && !master.combat.has_value());
     const auto registry = runtime::CharacterRegistry::ForRuntime(assets, master);
     CHECK(master.stateGraph.empty() && registry.GraphId(master) == "Receptionist");
@@ -84,6 +87,8 @@ void SceneChecks()
     CHECK(scene.player && scene.player->type == "Toby" && scene.player->onTop);
     CHECK(scene.npcs.size() == 1 && scene.npcs.front().onTop);
     auto hud = MakeRunHud();
+    CHECK(ParseSceneLayout(SceneLayoutJson(scene)) == scene);
+    CHECK(ParseHudLayout(HudLayoutJson(hud)) == hud);
     const auto rects = hud.Resolve({Vector2::Zero, Vector2(1280, 720)});
     CHECK(rects.size() == 7 && rects.at("Controls").pos.y == 669);
     CHECK(rects.at("Pulse").size.x == 285 && rects.at("Deliver").pos.x == 515);
