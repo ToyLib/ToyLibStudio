@@ -190,4 +190,4 @@ RegisterEnemy("Cactoro", MakeCactoro);
 
 リーダーの水平距離は ctx:trait("leaderDistance")、攻撃対象との距離は ctx:distance() で取得する。リーダー不在時は前者が -1 になり、その場で待機する。攻撃対象がいないときは後者が nil になる。
 
-Ninja はリーダーから 4 m を超えると走り出し、2 m で止まる。戦闘中に 20 m を超えて離れたら 4 m 以内に戻るまで索敵を休む。追従開始と停止は Behavior Designer の Follow、視界、攻撃、戦闘スタイル、離脱と合流、反撃先の変更間隔は [Character Designer](../toykit/designers/character.md) で調整できる。
+Ninja はリーダーから 4 m を超えると走り出し、2 m で止まる。戦闘中に 20 m を超えて離れたら 4 m 以内に戻るまで索敵を休む。停止・追従開始・合流・離脱は Behavior Designer の Follow → State parameters、視界、攻撃、戦闘スタイル、反撃先の変更間隔は [Character Designer](../toykit/designers/character.md) で調整できる。

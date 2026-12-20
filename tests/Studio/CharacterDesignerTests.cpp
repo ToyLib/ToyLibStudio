@@ -4,6 +4,8 @@
 #include <SDL3/SDL.h>
 #include "CharacterDesigner/Project.h"
 #include "CharacterDesigner/LuaEditor.h"
+#include <imgui_stdlib.h>
+#include "CharacterDesigner/BehaviorDesigner.h"
 #include <chrono>
 #include "CharacterDesigner/MarkerPanel.h"
 #include "TestBody.h"
@@ -155,6 +157,49 @@ void BehaviorDataRoundTrip()
     CHECK(code.find("c.behavior.disengageDistance = ") != std::string::npos);
 }
 
+void StateParameterPanel()
+{
+    using namespace character_designer;
+    namespace fs = std::filesystem;
+    const Project project{fs::path(__FILE__).parent_path().parent_path().parent_path() / "Game/OniTaiji"};
+    BehaviorIndex index;
+    index.Refresh(project);
+    auto actor = index.characters.at("Ninja");
+    auto graph = index.definitions.at("Ninja");
+    auto& follow = graph.states.front();
+    follow.parameters["followDistance"] = 10.9f;
+    follow.parameters["stopDistance"] = 8.9f;
+    const auto draw = [&] {
+        BehaviorDesigner designer;
+        designer.Open(graph);
+        const auto path = fs::temp_directory_path() /
+            ("ToyStatePanel-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+        ImGui::NewFrame();
+        ImGui::SetNextWindowSize({880, 670});
+        ImGui::Begin("Behavior test");
+        ImGui::LogToFile(0, path.string().c_str());
+        designer.Draw(project, index, actor, nullptr, [](const auto&, const auto&) {});
+        ImGui::LogFinish();
+        ImGui::End();
+        ImGui::Render();
+        std::ifstream file(path);
+        std::string log{std::istreambuf_iterator<char>(file), {}};
+        file.close();
+        fs::remove(path);
+        return log;
+    };
+    const auto invalid = draw();
+    CHECK(invalid.find("保存・再生できません") != std::string::npos);
+    CHECK(invalid.find("合流距離を追従開始距離") != std::string::npos);
+    follow.parameters["returnDistance"] = 12;
+    follow.behavior = "ToyKit.Idle";
+    follow.implementation = "C++";
+    const auto corrected = draw();
+    CHECK(corrected.find("保存・再生できません") == std::string::npos);
+    CHECK(corrected.find("State parameters") < corrected.find("10.900"));
+    CHECK(corrected.find("10.900") != std::string::npos && corrected.find("12.000") != std::string::npos);
+}
+
 void LuaEditing()
 {
     using namespace character_designer;
@@ -194,6 +239,7 @@ void LuaEditing()
             keyword |= vertex.col == IM_COL32(209, 157, 255, 255);
             number |= vertex.col == IM_COL32(145, 158, 180, 255);
         }
+    StateParameterPanel();
     ImGui::DestroyContext(context);
     ImGui::SetCurrentContext(previous);
     CHECK(keyword && number);

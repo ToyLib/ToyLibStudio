@@ -155,8 +155,6 @@ class BehaviorDesigner
 
     void Parameters(const rt::CharacterRegistry::BehaviorSpec& spec)
     {
-        if (!spec.description.empty()) ImGui::TextWrapped("%s", spec.description.c_str());
-        if (spec.catalogOnly && kind == Kind::Native) ImGui::TextWrapped("ゲーム未リンク。設定のみ編集できます。");
         auto& values = draft.states[selected].parameters;
         const auto issue = spec.ParameterIssue(values);
         const auto resolved = spec.Resolve(values);
@@ -192,10 +190,56 @@ class BehaviorDesigner
             if (!follow || std::ranges::find(order, key) == order.end()) fieldRow(key, initial);
     }
 
+    void StateParameters(const rt::CharacterRegistry& registry, const CharacterData& actor)
+    {
+        auto& row = draft.states[selected];
+        const auto label = [](const std::string& id) -> std::string {
+            if (id.empty()) return "Auto  (Behavior)";
+            if (id == "ToyKit.Preset.FollowLeader") return "追従  /  FollowLeader";
+            if (id == "ToyKit.Preset.Wander") return "徘徊  /  Wander";
+            if (id == "ToyKit.Idle") return "待機  /  Idle";
+            return id;
+        };
+        ImGui::SetNextItemWidth(-1);
+        if (ImGui::BeginCombo("##StateSchema", label(row.parameterSchema).c_str()))
+        {
+            const auto option = [&](const std::string& id) {
+                if (!ImGui::Selectable(label(id).c_str(), id == row.parameterSchema) || id == row.parameterSchema) return;
+                row.parameterSchema = id;
+                const auto it = registry.behaviors.find(id.empty() ? row.behavior : id);
+                if (it != registry.behaviors.end())
+                    std::erase_if(row.parameters, [&](const auto& pair) { return !it->second.defaults.contains(pair.first); });
+            };
+            option({});
+            for (const auto& [id, spec] : registry.behaviors)
+            {
+                if (!spec.preset || spec.defaults.empty()) continue;
+                if (id == "ToyKit.Preset.FollowLeader" && actor.role != toy::kit::character::CharacterRole::Companion) continue;
+                option(id);
+            }
+            ImGui::EndCombo();
+        }
+        if (ImGui::IsItemHovered()) ImGui::SetTooltip("定義を変更すると、共通する項目だけを引き継ぎます。");
+        const auto it = registry.behaviors.find(row.parameterSchema.empty() ? row.behavior : row.parameterSchema);
+        if (it == registry.behaviors.end()) return;
+        if (row.parameterSchema.empty())
+            ImGui::TextDisabled("Auto は選択中の Behavior の定義を使います。");
+        else
+            ImGui::TextDisabled("Behavior を変更しても設定値を保持します。");
+        Parameters(it->second);
+    }
+
     void Inspector(const Project& project, const rt::CharacterRegistry& registry, const CharacterData& actor)
     {
         auto& row = draft.states[selected];
         ImGui::SeparatorText(row.id.c_str());
+        if (ImGui::CollapsingHeader("State parameters", ImGuiTreeNodeFlags_DefaultOpen))
+        {
+            ImGui::PushID(row.id.c_str());
+            StateParameters(registry, actor);
+            ImGui::PopID();
+        }
+        ImGui::SeparatorText("Behavior");
         auto current = registry.behaviors.find(row.behavior);
         const auto assigned = current != registry.behaviors.end() && current->second.preset ? Kind::Preset :
             row.implementation == "C++" ? Kind::Native : Kind::Lua;
@@ -206,7 +250,8 @@ class BehaviorDesigner
         ImGui::SameLine();
         if (ImGui::RadioButton("Lua", kind == Kind::Lua)) kind = Kind::Lua;
         if (kind != assigned) ImGui::TextWrapped("候補を選ぶと %s を変更します。", row.behavior.c_str());
-        if (!row.parameters.empty()) ImGui::TextDisabled("異なるパラメーター定義に変更すると設定値をリセットします。");
+        if (row.parameterSchema.empty() && !row.parameters.empty())
+            ImGui::TextDisabled("Auto では異なる定義を選ぶと設定値をリセットします。");
         ImGui::SetNextItemWidth(-1);
         if (ImGui::BeginCombo("##Behavior", kind == assigned ? row.behavior.c_str() : "Select Behavior"))
         {
@@ -230,8 +275,8 @@ class BehaviorDesigner
                     }
                     row.behavior = next;
                     row.implementation = kind == Kind::Native || (spec.preset && spec.create) ? "C++" : "Lua";
-                    if (current == registry.behaviors.end() || spec.parameterSchema.empty() ||
-                        current->second.parameterSchema != spec.parameterSchema)
+                    if (row.parameterSchema.empty() && (current == registry.behaviors.end() ||
+                        spec.parameterSchema.empty() || current->second.parameterSchema != spec.parameterSchema))
                         row.parameters.clear();
                     current = registry.behaviors.find(id);
                 }
@@ -252,7 +297,8 @@ class BehaviorDesigner
         const auto& spec = current->second;
         if (kind != (spec.preset ? Kind::Preset : row.implementation == "C++" ? Kind::Native : Kind::Lua)) return;
 
-        Parameters(spec);
+        if (!spec.description.empty()) ImGui::TextWrapped("%s", spec.description.c_str());
+        if (spec.catalogOnly && kind == Kind::Native) ImGui::TextWrapped("ゲーム未リンク。設定のみ編集できます。");
         if (spec.preset && !spec.script.empty() && ImGui::CollapsingHeader("Preset options"))
         {
             if (copyName.empty() && ValidId(actor.id))
@@ -324,7 +370,7 @@ class BehaviorDesigner
             auto& row = draft.states[selected];
             row.behavior = id;
             row.implementation = "Lua";
-            row.parameters.clear();
+            if (row.parameterSchema.empty()) row.parameters.clear();
             message = "下書き " + id;
             newDefaults.clear();
             parameterName.clear();
@@ -341,6 +387,26 @@ class BehaviorDesigner
         ImGui::TextUnformatted("onInput(ctx, input)   onTick(ctx, dt)   input:pressed(button)");
         ImGui::TextUnformatted("ctx:elapsed()   ctx:param(key)   ctx:actions()   ctx:describe(id)");
         ImGui::TextUnformatted("ctx:distance()   ctx:canSee()   ctx:offsetDistance([x, z])   ctx:trait(key)");
+        if (ImGui::TreeNode("State parameters"))
+        {
+            const auto& row = draft.states[selected];
+            if (registry.behaviors.contains(row.behavior) &&
+                (row.parameterSchema.empty() || registry.behaviors.contains(row.parameterSchema)))
+            {
+                const auto args = registry.ResolveParameters(row);
+                if (args.empty()) ImGui::TextDisabled("No parameters");
+                for (const auto& [key, value] : args)
+                {
+                    ImGui::PushID(key.c_str());
+                    const auto call = "ctx:param(\"" + key + "\")";
+                    if (ImGui::SmallButton("Copy")) ImGui::SetClipboardText(call.c_str());
+                    ImGui::SameLine();
+                    ImGui::Text("%s = %.3f", call.c_str(), value);
+                    ImGui::PopID();
+                }
+            }
+            ImGui::TreePop();
+        }
         if (ImGui::TreeNode("Character traits"))
         {
             ImGui::TextUnformatted("hasPatrol (0/1)   healthRatio, meleeReach (Enemy / Companion)");

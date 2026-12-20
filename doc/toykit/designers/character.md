@@ -50,16 +50,26 @@ Behavior の依存だけが変わった場合、キャラクターの再保存�
 
 例として Waiting に ToyKit.Idle、Route に ToyKit.Patrol を設定する。Waiting の delay を 3 秒にし、ToyKit.AfterDelay で Route へ Change する。Play では仮の2地点を往復する。実際の巡回には NPC の配置でグループを指定する。
 
+### ステートのパラメーター
+
+左の **States** で状態を選ぶ。右の **State parameters** で値を設定し、その下の **Behavior** で実装を選ぶ。定義と上書き値は StateGraph の各状態に保存する。
+
+- **追従、徘徊、待機** などの定義を選ぶと、Preset・C++・Lua を差し替えても設定を保持する。定義自体を変更すると新しい定義にもある項目だけを引き継ぐ。
+- **Auto (Behavior)** は割り当てた Behavior の項目を表示する。異なる定義の Behavior に変更すると上書き値をリセットする。固有のパラメーターを編集したいときに使う。
+- 値はステートの上書き、選択した定義の既定値、Behavior 固有の既定値の順で決まる。**Reset** はその項目の上書きを外す。C++ の生成関数には解決済みの数値が渡る。Lua は **API Reference → State parameters** で値を確認し、`ctx:param("followDistance")` などの呼び出しをコピーできる。どの項目を使うかは実装が決める。
+
+Ninja の Follow では **停止 < 追従開始 ≦ 合流 < 離脱** にする。離脱距離を超えると戦闘を中断し、合流距離以内に戻るまで索敵を休む。複数の追従ステートがあれば合流と離脱はそれぞれ同じ値にする。停止 8.9 m、追従開始 10.9 m の場合、合流 12 m、離脱 20 m などが使える。条件を満たさないと画面上部と該当項目に理由が表示される。修正後に **Save** で保存する。
+
 ### プリセットを試す
 
-左の **States** で状態を選び、右の **Preset** から候補を選択する。幅が狭い場合は上下に並ぶ。種類のボタンだけでは割り当ては変わらない。候補の確定で元の State の設定差分が消える。**Reset** で項目ごとに標準値に戻せる。**Preset options → View source (read only)** では [標準 Lua](../../../ToyKit/Assets/Behaviors) の実装を読める。
+左の **States** で状態を選び、右の **Preset** から候補を選択する。幅が狭い場合は上下に並ぶ。種類のボタンだけでは割り当ては変わらない。**Reset** で項目ごとに標準値に戻せる。**Preset options → View source (read only)** では [標準 Lua](../../../ToyKit/Assets/Behaviors) の実装を読める。
 
 | 作品 / キャラクター / State | 選ぶプリセット | Play で確認すること |
 |---|---|---|
 | StarRelay / Master / Waiting | ToyKit.Preset.Idle | 標的が遠い間は待機。遷移条件はそのまま |
 | OniTaiji / Cactoro / Patrol | ToyKit.Preset.Wander | 標的を外して移動半径と待機・歩行時間の変化を確認 |
 | OniTaiji / Master / Roam | ToyKit.Preset.Patrol | 仮の2地点を往復。本編では Layout の巡回グループを使用し、未指定なら待機 |
-| OniTaiji / Ninja / Follow | ToyKit.Preset.FollowLeader | 開始 3 m、停止 1 m に設定し、Leader XZ を変更。合流・離脱距離はキャラクター側で設定 |
+| OniTaiji / Ninja / Follow | ToyKit.Preset.FollowLeader | 開始 3 m、停止 1 m に設定し、Leader XZ を変更。合流・離脱距離も State parameters で設定 |
 
 敵4種の Return は **ToyKit.Preset.ReturnHome** で出現地点に戻る。到着後の遷移先は各キャラクターの **ToyKit.AtHome** で決める。
 
@@ -213,7 +223,7 @@ StarRelay の Master または Toby を開き、**Parameters → Actions → Act
 
 **Character → Role** で役割を選び、隣の **Parameters** タブを開く。上部に現在の Role と役割ごとの設定が表示される。状態ごとの行動と遷移は **Behavior Designer** で編集する。
 
-- **Companion** は追従と帰還の距離を設定する。**Combat stats** が必須で、選択時にオンになる。
+- **Companion** の追従と帰還の距離は Behavior Designer の **State parameters** で設定する。**Combat stats** が必須で、選択時にオンになる。
 - **Player** の壁判定は **Orbit wall collision**（自由移動、既定オン）と **Follow wall collision**（ロックオン、既定オフ）で個別に設定する。
 - **Player** は **Lock on** で対象選択を有効にする。**Break distance** は解除距離、**Lost grace (s)** は見失ってから解除するまでの秒数。オフにすると距離と猶予の欄は隠れる。移動とカメラ操作は引き続き使える。
 
