@@ -1173,7 +1173,9 @@ if(BUILD_TESTING AND TARGET PackageOniTaiji AND TARGET GameplaySmoke AND TARGET 
 endif()
 
 if(BUILD_TESTING AND TOY_CHARACTER_PROFILE AND NOT TOY_STAR_RELAY_ONLY)
-    add_executable(CharacterBench EXCLUDE_FROM_ALL tests/Smoke/CharacterBench.cpp)
+    add_executable(CharacterBench EXCLUDE_FROM_ALL tests/Smoke/CharacterBench.cpp
+        Game/OniTaiji/Actors/OnitaijiPlayer.cpp
+        Game/OniTaiji/Actors/FireBall.cpp Game/OniTaiji/Actors/HealEffect.cpp)
     target_compile_definitions(CharacterBench PRIVATE TOY_CHARACTER_PROFILE)
     target_include_directories(CharacterBench PRIVATE tests/Common)
     target_link_libraries(CharacterBench PRIVATE ToyKit)

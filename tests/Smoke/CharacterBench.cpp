@@ -78,6 +78,7 @@ struct Bench : toy::Application
             if (!battle) data.stateGraph = "Benchmark";
             const auto loaded = split ? Clock::now() : Clock::time_point{};
             auto registry = rt::CharacterRegistry::ForProject(project, data);
+            CHECK(!registry.offline && registry.catalogStatus.empty());
             if (!battle && scenario != "idle")
                 registry.services["Patrol"] = [this, clip=data.motions.wander, direction=1.f]
                     (Character& body, const rt::ActionRequest& r) mutable {
@@ -161,9 +162,7 @@ struct Bench : toy::Application
             return;
         }
         if (frame == warm / 2 && count && (scenario == "native" || scenario == "lua"))
-        {
             CHECK(actors.front()->GetBody().GetPosition().x > -22.2f);
-        }
         const int index = frame - warm - frames;
         if (index >= 0)
         {
