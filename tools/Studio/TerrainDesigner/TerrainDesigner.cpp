@@ -27,9 +27,11 @@ struct TerrainDesigner::Workspace
     std::function<void()> pending;
     TerrainAsset draft;
     TerrainEditor editor;
+    std::optional<TerrainEditor::BrushPreview> brush;
     MeshComponent* preview{};
     bool requestNew{}, dirty{}, rebuild{}, failed{}, wire{}, sea{}, slope{};
-    bool geometryChanged{};
+    bool geometryChanged{}, relief{true};
+    float lightAngle{135.f};
     uint64_t nextPreview{};
     float seaLevel{}, angle{35}, yaw{}, pitch{.75f}, distance{300};
     float dimensions[2]{200,200};
@@ -99,6 +101,25 @@ struct TerrainDesigner::Workspace
         textures.insert(textures.end(),general.begin(),general.end());
     }
 
+    void UpdateLighting()
+    {
+        const auto lights = app.GetRenderer()->GetLightingManager();
+        if (relief)
+        {
+            const float azimuth = Math::ToRadians(lightAngle);
+            lights->SetAmbientColor(Vector3(.22f,.24f,.28f));
+            lights->SetDirectionalLight({
+                .Position = Vector3(std::cos(azimuth),.45f,std::sin(azimuth)),
+                .DiffuseColor = Vector3(1.1f,1.08f,1.04f), .SpecColor = Vector3::Zero});
+        }
+        else
+        {
+            lights->SetAmbientColor(Vector3(.65f,.65f,.65f));
+            lights->SetDirectionalLight({
+                .Position = Vector3(-4,8,5), .DiffuseColor = Vector3(.65f,.62f,.58f), .SpecColor = Vector3(.2f,.2f,.2f)});
+        }
+    }
+
     void Update()
     {
         if (!nextGame.empty())
@@ -132,8 +153,14 @@ struct TerrainDesigner::Workspace
             nextPreview = SDL_GetTicks()+50;
             rebuild = false;
             Try([&] {
-                auto surface = draft.Surface(*app.GetAssetManager());
-                auto geometry = geometryChanged ? draft.Geometry() : preview->GetVertexArray(0);
+                auto surface = relief ? std::make_shared<Material>() : draft.Surface(*app.GetAssetManager());
+                if (relief)
+                {
+                    surface->SetDiffuseColor(Vector3(.76f,.76f,.74f));
+                }
+                auto geometry = geometryChanged
+                    ? draft.grid.Geometry(draft.repeat[0],draft.repeat[1],relief ? 2.f : 1.f)
+                    : preview->GetVertexArray(0);
                 app.GetRenderer()->WaitIdle();
                 preview->SetGeometry(geometry,surface);
                 preview->SetVisible(true);
@@ -431,6 +458,7 @@ struct TerrainDesigner::Workspace
 
     void Controls()
     {
+        brush.reset();
         const auto size = ImGui::GetIO().DisplaySize;
         if (!ImGuiSystem::Get(app)->HasEditorWindow())
         {
@@ -463,13 +491,51 @@ struct TerrainDesigner::Workspace
                     }
                 }
                 ImGui::SeparatorText("Sculpt / Top view");
-                if (editor.Sculpt(draft.grid,std::clamp(ImGui::GetContentRegionAvail().x,100.f,370.f)))
+                if (editor.Sculpt(draft.grid,std::clamp(ImGui::GetContentRegionAvail().x,100.f,370.f),yaw,brush))
                 {
                     geometryChanged = dirty = rebuild = true;
                 }
             }
         }
         ImGui::End();
+    }
+
+    void DrawBrush(const studio::PreviewGuides& world, const TerrainEditor::BrushPreview& cursor)
+    {
+        const auto& grid = draft.grid;
+        const float cells = float(grid.resolution-1);
+        const auto [x,z,r,color] = cursor;
+        auto surface = [&](float px, float pz) {
+            const float y = grid.SampleGrid((.5f+px/grid.width)*cells,(.5f-pz/grid.depth)*cells);
+            return Vector3(px,y,pz);
+        };
+        const float w = grid.width*.5f, d = grid.depth*.5f;
+        auto inside = [&](Vector3 p) {
+            return std::abs(p.x) <= w && std::abs(p.z) <= d;
+        };
+
+        // Sample more densely on large brushes to follow ridges between grid cells.
+        const int segments = std::clamp(int(8*r*cells/std::min(grid.width,grid.depth)),64,1024);
+        auto previous = surface(x+r,z);
+        for (int i = 1; i <= segments; ++i)
+        {
+            const float theta = Math::ToRadians(360.f*i/segments);
+            const auto point = surface(x+r*std::cos(theta),z+r*std::sin(theta));
+            if (inside(previous) && inside(point))
+            {
+                world.Line(previous,point,color);
+            }
+            previous = point;
+        }
+        const auto center = surface(x,z);
+        if (inside(center))
+        {
+            for (float arm : {-r*.18f,r*.18f})
+            {
+                world.Line(center,surface(std::clamp(x+arm,-w,w),z),color);
+                world.Line(center,surface(x,std::clamp(z+arm,-d,d)),color);
+            }
+        }
     }
 
     void Guides(const studio::PreviewGuides& world)
@@ -514,6 +580,10 @@ struct TerrainDesigner::Workspace
                 world.Line(Vector3(-grid.width/2,seaLevel,z),Vector3(grid.width/2,seaLevel,z),IM_COL32(55,170,255,160));
             }
         }
+        if (controls && brush)
+        {
+            DrawBrush(world,*brush);
+        }
     }
 
     void Viewport()
@@ -543,11 +613,29 @@ struct TerrainDesigner::Workspace
                 Fit();
             }
             ImGui::SameLine();
+            if (ImGui::Checkbox("Relief",&relief))
+            {
+                UpdateLighting();
+                if (!draft.grid.heights.empty())
+                {
+                    geometryChanged = rebuild = true;
+                }
+            }
+            ImGui::SetItemTooltip("Show slopes with a matte surface and stronger shading. Turn off to see the material.");
+            ImGui::SameLine();
             ImGui::Checkbox("Wire grid",&wire);
             ImGui::SameLine();
             ImGui::Checkbox("Sea level",&sea);
             ImGui::SameLine();
             ImGui::Checkbox("Slope",&slope);
+            if (relief)
+            {
+                ImGui::SetNextItemWidth(160);
+                if (ImGui::SliderFloat("Light direction",&lightAngle,0,360,"%.0f deg"))
+                {
+                    UpdateLighting();
+                }
+            }
             if (sea)
             {
                 ImGui::DragFloat("Water Y",&seaLevel,.1f);
@@ -561,7 +649,7 @@ struct TerrainDesigner::Workspace
             ImGui::InvisibleButton("Orbit",{std::max(1.f,area.x),std::max(1.f,area.y)});
             if (ImGui::IsItemActive())
             {
-                yaw += io.MouseDelta.x*.01f;
+                yaw -= io.MouseDelta.x*.01f;
                 pitch = std::clamp(pitch+io.MouseDelta.y*.01f,.02f,1.56f);
             }
             if (ImGui::IsItemHovered())
@@ -585,10 +673,8 @@ TerrainDesigner::~TerrainDesigner() = default;
 void TerrainDesigner::InitGame()
 {
     GetRenderer()->SetClearColor(Vector3(.07f, .095f, .13f));
-    GetRenderer()->GetLightingManager()->SetAmbientColor(Vector3(.65f,.65f,.65f));
-    GetRenderer()->GetLightingManager()->SetDirectionalLight({
-        .Position = Vector3(-4,8,5), .DiffuseColor = Vector3(.65f,.62f,.58f), .SpecColor = Vector3(.2f,.2f,.2f)});
     mWorkspace = std::make_unique<Workspace>(*this);
+    mWorkspace->UpdateLighting();
 }
 
 void TerrainDesigner::UpdateGame(float)

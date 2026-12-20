@@ -4,6 +4,7 @@
 #include "KitStudio/TerrainAsset.h"
 #include <imgui.h>
 #include <memory>
+#include <optional>
 #include <cstdio>
 
 namespace toy::kit {
@@ -11,6 +12,14 @@ namespace toy::kit {
 // 地形編集の入力をブラシ操作に変換し、編集中のメッシュとプレビューを管理する。
 class TerrainEditor
 {
+public:
+    struct BrushPreview
+    {
+        float x, z, radius;
+        ImU32 color;
+    };
+
+private:
     std::unique_ptr<TerrainMesh> mesh;
     TerrainAsset asset;
     bool changed{};
@@ -22,7 +31,7 @@ class TerrainEditor
     float radius{}, strength{.4f}, level{};
 
     // メッシュを編集領域へ投影し、ポインター位置からブラシが作用する地形上の点を求める。
-    void Canvas(float side)
+    void Canvas(float side, float yaw = 0, std::optional<BrushPreview>* preview = nullptr)
     {
         const auto origin = ImGui::GetCursorScreenPos();
         ImGui::InvisibleButton("##terrain", {side,side});
@@ -33,14 +42,20 @@ class TerrainEditor
         const bool lowering = sculpt && (lower != io.KeyShift);
         const auto lo = mesh->low, hi = mesh->high;
         const float span = std::max(hi.x-lo.x, hi.z-lo.z);
-        const float scale = side/span;
+        // Rotate the top view with the preview camera and fit all four corners.
+        const float cYaw = std::cos(yaw), sYaw = std::sin(yaw);
+        const float w = hi.x-lo.x, d = hi.z-lo.z;
+        const float scale = side/std::max(w*std::abs(cYaw)+d*std::abs(sYaw),
+                                          w*std::abs(sYaw)+d*std::abs(cYaw));
         const ImVec2 center(origin.x+side*.5f, origin.y+side*.5f);
         const float cx = (lo.x+hi.x)*.5f, cz = (lo.z+hi.z)*.5f;
         auto project = [&](Vector3 p) {
-            return ImVec2(center.x+(p.x-cx)*scale, center.y+(p.z-cz)*scale);
+            const float dx = p.x-cx, dz = p.z-cz;
+            return ImVec2(center.x+(cYaw*dx-sYaw*dz)*scale, center.y+(sYaw*dx+cYaw*dz)*scale);
         };
         const auto mouse = io.MousePos;
-        float x = cx+(mouse.x-center.x)/scale, z = cz+(mouse.y-center.y)/scale;
+        const float mx = (mouse.x-center.x)/scale, my = (mouse.y-center.y)/scale;
+        const float x = cx+cYaw*mx+sYaw*my, z = cz-sYaw*mx+cYaw*my;
         if (hover && io.MouseWheel)
         {
             radius = std::clamp(radius * std::pow(1.1f,io.MouseWheel),span*.005f,span*.5f);
@@ -120,7 +135,13 @@ class TerrainEditor
         {
             draw->AddCircle(mouse,radius*scale,IM_COL32_BLACK,64,3);
             const auto color = lowering ? IM_COL32(255,158,70,255) : IM_COL32(85,224,255,255);
-            draw->AddCircle(mouse,radius*scale,sculpt ? color : IM_COL32_WHITE,64,1.5f);
+            const auto outline = sculpt ? color : IM_COL32_WHITE;
+            draw->AddCircle(mouse,radius*scale,outline,64,1.5f);
+            if (preview)
+            {
+                // TerrainMesh flips world Z for the downward canvas axis.
+                *preview = BrushPreview{x,-z,radius,outline};
+            }
             if (sculpt)
             {
                 const float r = ImGui::GetFontSize()*.65f;
@@ -201,10 +222,10 @@ public:
         falloff = 2;
     }
 
-    bool Sculpt(TerrainData& grid, float side)
+    bool Sculpt(TerrainData& grid, float side, float yaw, std::optional<BrushPreview>& preview)
     {
         ImGui::PushItemWidth(165);
-        Canvas(side);
+        Canvas(side,yaw,&preview);
         BrushControls(true);
         ImGui::PopItemWidth();
         if (!changed)

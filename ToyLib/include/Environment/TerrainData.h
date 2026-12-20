@@ -24,6 +24,22 @@ struct TerrainData
         }
     }
 
+    // Fractional column and row, clamped to the terrain edges.
+    float SampleGrid(float u, float v) const
+    {
+        u = std::clamp(u,0.f,float(resolution-1));
+        v = std::clamp(v,0.f,float(resolution-1));
+        const unsigned x = std::min(unsigned(u),resolution-2);
+        const unsigned z = std::min(unsigned(v),resolution-2);
+        const float dx = u-x, dz = v-z;
+        const unsigned i = z*resolution+x;
+        const float a = heights[i], b = heights[i+1];
+        const float c = heights[i+resolution], d = heights[i+resolution+1];
+        return dx+dz <= 1
+                         ? a+(b-a)*dx+(c-a)*dz
+                         : d+(c-d)*(1-dx)+(b-d)*(1-dz);
+    }
+
     // Sample the two triangles of the old grid so resizing keeps the surface at shared points.
     TerrainData Resized(float newWidth, float newDepth, unsigned n) const
     {
@@ -40,15 +56,7 @@ struct TerrainData
             for (unsigned col = 0; col < n; ++col)
             {
                 const float u = col*step, v = row*step;
-                const unsigned x = std::min(unsigned(u),resolution-2);
-                const unsigned z = std::min(unsigned(v),resolution-2);
-                const float dx = u-x, dz = v-z;
-                const unsigned i = z*resolution+x;
-                const float a = heights[i], b = heights[i+1];
-                const float c = heights[i+resolution], d = heights[i+resolution+1];
-                result.heights[row*n+col] = dx+dz <= 1
-                                                    ? a+(b-a)*dx+(c-a)*dz
-                                                    : d+(c-d)*(1-dx)+(b-d)*(1-dz);
+                result.heights[row*n+col] = SampleGrid(u,v);
             }
         }
         return result;
@@ -76,7 +84,7 @@ struct TerrainData
         return result;
     }
 
-    std::shared_ptr<VertexArray> Geometry(float repeatX, float repeatZ) const
+    std::shared_ptr<VertexArray> Geometry(float repeatX, float repeatZ, float normalStrength = 1.f) const
     {
         Validate();
         auto indices = Indices();
@@ -100,6 +108,9 @@ struct TerrainData
         for (unsigned i = 0; i < count; ++i)
         {
             const auto p = Point(i);
+            // Exaggerate slopes for shading only, keeping positions and brush hits unchanged.
+            sums[i].x *= normalStrength;
+            sums[i].z *= normalStrength;
             const auto n = Vector3::Normalize(sums[i]);
             positions.insert(positions.end(), {p.x,p.y,p.z});
             normals.insert(normals.end(), {n.x,n.y,n.z});
