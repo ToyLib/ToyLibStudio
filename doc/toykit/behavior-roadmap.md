@@ -325,7 +325,7 @@ Character Designer 内で Behavior Designer に切り替える。ゲーム選択
 
 ## Phase 15 以降の進捗と提案
 
-既定の 15（配布）と 16（性能）を維持する。Phase 15.0 の[依存診断](behavior-designer-redesign.md#phase-150-lua-依存診断)と Phase 15.1 の[配布対象一覧](behavior-designer-redesign.md#phase-151-配布対象一覧)、Phase 15.2 の[単体配布](behavior-designer-redesign.md#phase-152-単体配布)を実装済み。Phase 16.0 の[計測方法と基準値](character-benchmark.md)を記録した。Phase 16.1 では[生成処理の最適化](character-benchmark.md#phase-161生成処理の最適化)と[描画と Actor 更新の最適化](character-benchmark.md#phase-161描画と-actor-更新の最適化)を実施した。
+既定の 15（配布）と 16（性能）を維持する。Phase 15.0 の[依存診断](behavior-designer-redesign.md#phase-150-lua-依存診断)と Phase 15.1 の[配布対象一覧](behavior-designer-redesign.md#phase-151-配布対象一覧)、Phase 15.2 の[単体配布](behavior-designer-redesign.md#phase-152-単体配布)を実装済み。Phase 16.0 の[計測方法と基準値](character-benchmark.md)を記録した。Phase 16.1 では[生成処理の最適化](character-benchmark.md#phase-161生成処理の最適化)、[描画と Actor 更新の最適化](character-benchmark.md#phase-161描画と-actor-更新の最適化)、[戦闘時の接地判定の最適化](character-benchmark.md#phase-161戦闘時の接地判定の最適化)を実施した。
 
 | フェーズ | 作業 | 完了条件 |
 |---|---|---|
