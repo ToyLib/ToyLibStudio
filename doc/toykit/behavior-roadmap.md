@@ -623,3 +623,22 @@ void Hero::RegisterStates()
 - [Designer の操作](designers/character.md)で展開した JSON は独立したコピー。元のプリセットやゲーム側の Configure の変更は自動反映されない。
 
 16.9.4 の検証では、Toby の生成済み StateGraph が 16.8.5 と一致した。macOS の通常構成 42 件、Studio 無効構成 36 件の CTest、Xcode Debug ビルドが成功した。OpenGL と Vulkan の GameplaySmoke でプリセット選択、追跡、警戒、攻撃開始、死亡、合流を、StarRelaySmoke で既存ゲームの動作を確認した。
+
+## Phase 16.10　C++ の割り当てとキャラクター別 Behavior 差分
+
+CharacterModule の `StateMachine<T>("GraphId").AssignTo("CharacterId")` で割り当てを登録する。割り当てがある場合は Character JSON の stateGraph を省略し、Registry がキャラクター ID から解決する。C++ の指定を最優先し、同じ ID の StateGraphs JSON では構造を置き換えない。割り当てのないキャラクターは Designer で選ぶ。構造の所有者はグラフの定義元で決まる。
+
+| 管理 | 割り当て | 構造・初期状態・遷移・Agent | Behavior とパラメーター |
+|---|---|---|---|
+| C++ から指定 | C++ 固定 | 閲覧のみ | 個別の差分 |
+| Designer で C++ 原本を選択 | 選択可 | 閲覧のみ | 個別の差分 |
+| Designer のグラフ | 選択可 | 編集可 | 従来のグラフ保存 |
+
+差分は Studio/BehaviorOverrides/<キャラクターID>.json にバージョンと対象グラフ ID、状態 ID ごとの変更項目だけを保存する。未変更の値は再ビルド後の原本を引き継ぐ。パラメーターの削除は null で表す。構造キー、不明な状態、割り当ての競合は検出する。Lua の保存と外部変更検査も維持する。共有原本を複製せず、他キャラクターに波及させない。C++ 原本をグラフ全体の JSON として保存する旧ルートを廃止する。
+
+| 段階 | 作業と確認 |
+|---|---|
+| 16.10.1 | 登録・カタログ・本編の解決、差分の生成・適用、構造変更の拒否を実装 |
+| 16.10.2 | Designer の割り当て表示と編集制限、差分保存・再読込・原本へ戻す操作を統合 |
+| 16.10.3 | Toby の割り当てを C++ に移行。未リンク編集、依存監査と配布、キャラクター複製を対応 |
+| 16.10.4 | 通常と Studio 無効のビルド、ゲーム動作、差分の分離・保存・再読込を検証し手順を更新 |
