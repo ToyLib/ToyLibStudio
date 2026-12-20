@@ -1,6 +1,6 @@
 #include "../SceneViewerSession.h"
 
-namespace toy::kit {
+namespace toy::kit::gear {
 
 // 選択中の配置を種類別に編集する。リセット用の初期値と、このフレームの変更検出用の値を分けて保持する。
 void SceneViewer::Session::Inspector(float scale)
@@ -412,4 +412,4 @@ void SceneViewer::Session::Inspector(float scale)
     ImGui::PopID();
 }
 
-} // namespace toy::kit
+} // namespace toy::kit::gear

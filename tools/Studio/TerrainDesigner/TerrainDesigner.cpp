@@ -12,6 +12,8 @@
 #include <functional>
 #include <imgui_stdlib.h>
 
+namespace gear = toy::kit::gear;
+
 namespace terrain_designer {
 using namespace toy;
 using namespace toy::kit;
@@ -27,8 +29,8 @@ struct TerrainDesigner::Workspace
     std::string opened, id, status, newTexture, newName, copyName;
     std::function<void()> pending;
     TerrainAsset draft;
-    TerrainEditor editor;
-    std::optional<TerrainEditor::BrushPreview> brush;
+    gear::TerrainEditor editor;
+    std::optional<gear::TerrainEditor::BrushPreview> brush;
     MeshComponent* preview{};
     bool requestNew{}, dirty{}, rebuild{}, failed{}, wire{}, sea{}, slope{};
     bool geometryChanged{}, relief{true}, painting{}, orbiting{};
@@ -37,7 +39,7 @@ struct TerrainDesigner::Workspace
     float seaLevel{}, angle{35}, yaw{}, pitch{.75f}, distance{300};
     float dimensions[2]{200,200};
     int resolution{2};
-    ImGuiSystem::PanelHandle viewport, controls;
+    gear::ImGuiSystem::PanelHandle viewport, controls;
 
     explicit Workspace(TerrainDesigner& owner) : app(owner)
     {
@@ -53,12 +55,12 @@ struct TerrainDesigner::Workspace
         preview->SetToonRender(false);
         preview->SetEnableShadow(false);
         ShowControls();
-        viewport = ImGuiSystem::Get(app)->RegisterPanel([this] { Viewport(); });
+        viewport = gear::ImGuiSystem::Get(app)->RegisterPanel([this] { Viewport(); });
     }
 
     void ShowControls()
     {
-        controls = RegisterStudioPanel(*ImGuiSystem::Get(app),"ToyKit Terrain Designer",
+        controls = gear::RegisterStudioPanel(*gear::ImGuiSystem::Get(app),"ToyKit Terrain Designer",
             [this] { Controls(); },[this] { controls.reset(); });
     }
 
@@ -461,7 +463,7 @@ struct TerrainDesigner::Workspace
     {
         brush.reset();
         const auto size = ImGui::GetIO().DisplaySize;
-        if (!ImGuiSystem::Get(app)->HasEditorWindow())
+        if (!gear::ImGuiSystem::Get(app)->HasEditorWindow())
         {
             ImGui::SetNextWindowPos({size.x-Width(),0});
             ImGui::SetNextWindowSize({Width(),size.y});
@@ -501,7 +503,7 @@ struct TerrainDesigner::Workspace
         ImGui::End();
     }
 
-    void DrawBrush(const studio::PreviewGuides& world, const TerrainEditor::BrushPreview& cursor)
+    void DrawBrush(const studio::PreviewGuides& world, const gear::TerrainEditor::BrushPreview& cursor)
     {
         const auto& grid = draft.grid;
         const float cells = float(grid.resolution-1);
@@ -585,7 +587,7 @@ struct TerrainDesigner::Workspace
 
     void Viewport()
     {
-        if (ImGuiSystem::Get(app)->IsEditorHidden())
+        if (gear::ImGuiSystem::Get(app)->IsEditorHidden())
         {
             return;
         }
@@ -595,7 +597,7 @@ struct TerrainDesigner::Workspace
         {
             return;
         }
-        const float width = controls && !ImGuiSystem::Get(app)->HasEditorWindow() ? Width() : 0;
+        const float width = controls && !gear::ImGuiSystem::Get(app)->HasEditorWindow() ? Width() : 0;
         ImGui::SetNextWindowPos({0,0});
         ImGui::SetNextWindowSize({size.x-width,size.y});
         if (ImGui::Begin("Terrain preview",nullptr,ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove |

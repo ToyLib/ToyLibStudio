@@ -51,7 +51,7 @@ std::string Destination(const Json& route)
 
 struct ScenarioDesigner::Workspace
 {
-    toy::ImGuiSystem::PanelHandle panel;
+    toy::kit::gear::ImGuiSystem::PanelHandle panel;
     std::vector<fs::path> games = studio::FindGames();
     fs::path game, scenarioDirectory;
     std::vector<Entry> entries;
@@ -68,7 +68,7 @@ struct ScenarioDesigner::Workspace
 
     explicit Workspace(ScenarioDesigner& app)
     {
-        panel = toy::ImGuiSystem::Get(app)->RegisterPanel([this] { Draw(); });
+        panel = toy::kit::gear::ImGuiSystem::Get(app)->RegisterPanel([this] { Draw(); });
         if (!games.empty())
         {
             Try([&] {

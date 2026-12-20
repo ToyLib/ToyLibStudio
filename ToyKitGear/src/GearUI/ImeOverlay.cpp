@@ -1,6 +1,6 @@
 #include "GearUI/ImeOverlay.h"
 
-namespace toy {
+namespace toy::kit::gear {
 namespace {
 
 // UTF-8 の継続バイトを飛ばし、指定文字数に対応するバイト位置を終端までの範囲で返す。
@@ -135,4 +135,4 @@ void ImeOverlay::Draw() const
     }
 }
 
-} // namespace toy
+} // namespace toy::kit::gear

@@ -64,7 +64,7 @@ public:
 
     bool Initialize(const char* title)
     {
-        ImeOverlay::SetHint();
+        kit::gear::ImeOverlay::SetHint();
         mSdlInitialized = SDL_Init(SDL_INIT_VIDEO);
         if (!mSdlInitialized)
         {
@@ -191,7 +191,7 @@ public:
     }
 
 private:
-    ImeOverlay mIme;
+    kit::gear::ImeOverlay mIme;
     SDL_Window* mWindow       { nullptr };
     SDL_Renderer* mRenderer   { nullptr };
     bool mSdlInitialized      { false };

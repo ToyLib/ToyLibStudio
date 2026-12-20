@@ -3,7 +3,7 @@
 #include <imgui.h>
 #include <algorithm>
 
-namespace toy::editor {
+namespace toy::kit::gear::editor {
 
 // ファイル操作は New → Save → Save As → Reload/Refresh → Reset の順に並べる。
 enum class Action { First, Next, FirstSave, NextSave };
@@ -37,4 +37,4 @@ inline bool FileButton(const char* label, Action action = Action::Next)
     return clicked;
 }
 
-} // namespace toy::editor
+} // namespace toy::kit::gear::editor

@@ -17,7 +17,7 @@
 #include <cmath>
 #include <cstdio>
 
-namespace toy {
+namespace toy::kit::gear {
 
 namespace {
 struct PreviewSwitch
@@ -511,4 +511,4 @@ void DebugMonitor::DrawCameraTab()
     }
 }
 
-} // namespace toy
+} // namespace toy::kit::gear

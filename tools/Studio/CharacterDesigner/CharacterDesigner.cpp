@@ -28,6 +28,8 @@
 #include <future>
 #include <vector>
 
+namespace gear = toy::kit::gear;
+
 namespace character_designer {
 namespace fs = std::filesystem;
 
@@ -51,7 +53,7 @@ struct CharacterDesigner::GameList
     std::vector<fs::path> games;
     fs::path selected;
     std::string error;
-    toy::ImGuiSystem::PanelHandle panel;
+    gear::ImGuiSystem::PanelHandle panel;
 };
 
 struct CharacterDesigner::Workspace
@@ -61,8 +63,8 @@ struct CharacterDesigner::Workspace
     std::vector<fs::path> games; // 一覧を開いたときに調べ直す。
     fs::path selectedGame, nextGame; // nextGame は UpdateGame で開く。
     toy::SkeletalMeshComponent* skin;
-    toy::ImGuiSystem::PanelHandle panel;
-    toy::ImGuiSystem::PanelHandle controls;
+    gear::ImGuiSystem::PanelHandle panel;
+    gear::ImGuiSystem::PanelHandle controls;
     CharacterData defaults; // 開いた定義、またはモデルを選び直した直後の値。
     bool showGrid = true;
     bool showAxes = true;
@@ -74,7 +76,7 @@ struct CharacterDesigner::Workspace
     std::unique_ptr<RuntimePreview> runtimeTest;
     // 生成失敗時だけ親の操作パネル内に同じ編集画面を表示する。
     bool behaviorScreen = false;
-    toy::ImGuiSystem::PanelHandle behaviorWindow;
+    gear::ImGuiSystem::PanelHandle behaviorWindow;
 
     void StopRuntime()
     {
@@ -141,7 +143,7 @@ struct CharacterDesigner::Workspace
 
     void OpenBehavior()
     {
-        auto* gui = toy::ImGuiSystem::Get(app);
+        auto* gui = gear::ImGuiSystem::Get(app);
         if (behaviorWindow)
         {
             gui->RaiseToolWindow();
@@ -213,7 +215,7 @@ struct CharacterDesigner::Workspace
             }
         }
         OpenControls();
-        panel = toy::ImGuiSystem::Get(app)->RegisterPanel([this] { Draw(); });
+        panel = gear::ImGuiSystem::Get(app)->RegisterPanel([this] { Draw(); });
     }
 
     std::vector<std::string> ClipNames(const std::string& model)
@@ -582,7 +584,7 @@ struct CharacterDesigner::Workspace
             }
             ImGui::EndCombo();
         }
-        if (toy::editor::FileButton("New", toy::editor::Action::First))
+        if (gear::editor::FileButton("New", gear::editor::Action::First))
         {
             ImGui::OpenPopup("New model");
         }
@@ -598,7 +600,7 @@ struct CharacterDesigner::Workspace
             designer.Dirty() ? "Behavior Designer の下書きを保存または破棄してください。" : nullptr;
         ImGui::BeginDisabled(reason != nullptr);
         ImGui::BeginDisabled(!ValidId(character.id));
-        if (toy::editor::FileButton("Save", toy::editor::Action::NextSave))
+        if (gear::editor::FileButton("Save", gear::editor::Action::NextSave))
         {
             saveAs = false;
             saveId = character.id;
@@ -607,7 +609,7 @@ struct CharacterDesigner::Workspace
         BehaviorTip(reason ? reason : !ValidId(character.id) ? "半角英字から始まる ID を入力してください。" :
                     "キャラクター設定を保存します。Behavior の下書きは Behavior Designer で保存します。");
         ImGui::EndDisabled();
-        if (toy::editor::FileButton("Save As..."))
+        if (gear::editor::FileButton("Save As..."))
         {
             saveAs = true;
             saveId.clear();
@@ -615,7 +617,7 @@ struct CharacterDesigner::Workspace
         }
         BehaviorTip(reason ? reason : "新しい ID で保存します。C++ 定義の個別差分は元の ID に残ります。");
         ImGui::EndDisabled();
-        if (toy::editor::FileButton("Refresh"))
+        if (gear::editor::FileButton("Refresh"))
         {
             error.clear();
             Refresh();
@@ -1348,7 +1350,7 @@ struct CharacterDesigner::Workspace
 
     void OpenControls()
     {
-        controls = toy::kit::RegisterStudioPanel(*toy::ImGuiSystem::Get(app), "ToyKit Character Designer",
+        controls = gear::RegisterStudioPanel(*gear::ImGuiSystem::Get(app), "ToyKit Character Designer",
             [this] { DrawControls(); }, [this] { controls.reset(); });
     }
 
@@ -1414,7 +1416,7 @@ struct CharacterDesigner::Workspace
     void DrawControls()
     {
         // 別ウィンドウでは共通エディタがツールバー下の描画領域を指定する。
-        if (!toy::ImGuiSystem::Get(app)->HasEditorWindow())
+        if (!gear::ImGuiSystem::Get(app)->HasEditorWindow())
         {
             const auto size = ImGui::GetIO().DisplaySize;
             const float w = PanelWidth(size.x);
@@ -1638,7 +1640,7 @@ struct CharacterDesigner::Workspace
 
     void Draw()
     {
-        if (toy::ImGuiSystem::Get(app)->IsEditorHidden())
+        if (gear::ImGuiSystem::Get(app)->IsEditorHidden())
         {
             return;
         }
@@ -1647,7 +1649,7 @@ struct CharacterDesigner::Workspace
         {
             return;
         }
-        const float width = controls && !toy::ImGuiSystem::Get(app)->HasEditorWindow() ? PanelWidth(size.x) : 0;
+        const float width = controls && !gear::ImGuiSystem::Get(app)->HasEditorWindow() ? PanelWidth(size.x) : 0;
         constexpr auto flags = ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove |
             ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoBackground;
         ImGui::SetNextWindowPos({0, 0});
@@ -1685,7 +1687,7 @@ void CharacterDesigner::Open(const fs::path& game)
 
 void CharacterDesigner::ShowGameList()
 {
-    mGameList->panel = toy::ImGuiSystem::Get(*this)->RegisterPanel([this]
+    mGameList->panel = gear::ImGuiSystem::Get(*this)->RegisterPanel([this]
     {
         ImGui::SetNextWindowPos({24, 24}, ImGuiCond_Appearing);
         if (ImGui::Begin("Select game", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
@@ -1762,7 +1764,7 @@ void CharacterDesigner::ProcessInput(const toy::InputState& input)
     {
         return;
     }
-    if (SDL_GetKeyboardFocus() != GetSDLWindow() || toy::ImGuiSystem::Get(*this)->WantsKeyboard())
+    if (SDL_GetKeyboardFocus() != GetSDLWindow() || gear::ImGuiSystem::Get(*this)->WantsKeyboard())
     {
         return;
     }

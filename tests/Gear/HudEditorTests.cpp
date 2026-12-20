@@ -10,6 +10,8 @@
 #include <filesystem>
 #include "Utils/JsonHelper.h"
 
+namespace gear = toy::kit::gear;
+
 namespace tests {
 namespace {
 using namespace toy::kit;
@@ -33,7 +35,7 @@ void HudImages()
           {"id":"empty","type":"Image","layout":{"size":[20,20]}}
         ]})");
     std::ofstream(path) << data.dump();
-    HudEditor editor(assets, "Images");
+    gear::HudEditor editor(assets, "Images");
     HudBindings bindings;
     const auto root = toy::GetUIRootRect(nullptr);
     editor.Preview(bindings, root);
@@ -126,7 +128,7 @@ void StudioHudWidgets()
     fs::create_directories(game / "Studio/HUDs");
     const auto file = game / "Studio/HUDs/Run.json";
     fs::copy_file(fs::path(__FILE__).parent_path().parent_path().parent_path() / "Game/StarRelay/Studio/HUDs/Run.json", file);
-    HudEditor editor(game, "Run");
+    gear::HudEditor editor(game, "Run");
     auto& controls = editor.hud.slots.at(1).children.at(0);
     CHECK(controls.widget && !controls.widget->text);
     controls.widget->fontSize = 28;
@@ -175,11 +177,11 @@ void HudHierarchy()
            "children":[{"id":"caption","type":"Text","layout":{"size":[80,20]}}]},
           {"id":"dialog","type":"MessageBox","layout":{"anchor":"Bottom","offset":[-110,-24],"size":[720,160]}}
         ]})";
-    HudEditor editor(assets, "Hierarchy");
+    gear::HudEditor editor(assets, "Hierarchy");
     const toy::UIRect root{Vector2(-160,0),Vector2(1600,720)};
     // 伸縮する子を別の親に移しても、表示矩形と固定サイズの設定は変えない。
     {
-        HudEditor nested(assets, "Hierarchy");
+        gear::HudEditor nested(assets, "Hierarchy");
         auto& caption = nested.hud.slots.front().children.front().layout;
         caption.stretch = toy::UIStretch::Both;
         caption.stretchMargin = Vector2(20, 15);
@@ -302,7 +304,7 @@ void HudAssignmentTests()
         {"id":"DialogueBox","type":"MessageBox","layout":{"size":[720,160]},"children":[
           {"id":"MboxPics","type":"Image","texture":"Studio/Textures/UI/messagebox.png",
            "nineSlice":{"border":[24,24,24,24]},"layout":{"size":[760,180]}}]}]})";
-    HudEditor snow(assets, "Snow");
+    gear::HudEditor snow(assets, "Snow");
     CHECK(snow.AvailableHuds() == std::vector<std::string>{"Field"});
     CHECK(LoadSceneHud(assets, "Snow").id == "Snow");
     const auto mapping = assets / "Studio/Scenes/Snow/HUD.json";
@@ -310,7 +312,7 @@ void HudAssignmentTests()
     snow.Assign("Field");
     CHECK(fs::exists(mapping) && !fs::exists(dir / "Snow.json.bak01"));
     CHECK(LoadSceneHud(assets, "Snow").id == "Field");
-    HudEditor reopened(assets, "Snow");
+    gear::HudEditor reopened(assets, "Snow");
     CHECK(reopened.hud.slots.at(0).children.at(0).nineSlice.enabled);
     HudBindings hud;
     const auto root = toy::GetUIRootRect(nullptr);
@@ -344,7 +346,7 @@ void HudAssignmentTests()
     snow.Reload();
     CHECK(snow.hud.id == "Snow");
     std::ofstream(mapping) << R"({"version":1,"hudID":"Missing"})";
-    HudEditor broken(assets, "Snow");
+    gear::HudEditor broken(assets, "Snow");
     broken.Assign("Field");
     CHECK(broken.Reparent("MboxPics", "", root));
     CHECK(rejects([&] { broken.Assign("Snow"); }));
@@ -364,7 +366,7 @@ void HudEditing()
     json["slots"][0]["children"][0]["style"] = "custom";
     fs::create_directories(dir);
     std::ofstream(file) << json.dump();
-    HudEditor editor(assets, "Field");
+    gear::HudEditor editor(assets, "Field");
     HudBindings bindings;
     toy::UIRect live;
     int updates = 0;
@@ -463,21 +465,21 @@ void HudEditing()
     auto& panel = editor.hud.slots.at(0);
     const auto root = toy::GetUIRootRect(nullptr);
     const auto before = panel.layout.Resolve(root);
-    HudDrag move{before, root, before.pos};
+    gear::HudDrag move{before, root, before.pos};
     move.Apply(panel.layout, Vector2(820, 552));
     auto rects = editor.hud.Resolve(root);
     CHECK(rects.at("PlayerHP").Left() == 832 && rects.at("PlayerMP").Top() == 589);
     CHECK(panel.layout.offset.x == -120 && panel.layout.offset.y == -70);
 
     const auto moved = rects.at("PlayerStatus");
-    HudDrag corner{moved, root, moved.pos, -1, -1};
+    gear::HudDrag corner{moved, root, moved.pos, -1, -1};
     corner.Apply(panel.layout, Vector2(800, 540));
     const auto resized = panel.layout.Resolve(root);
     CHECK(resized.size.x == 360 && resized.size.y == 110);
     CHECK(resized.Right() == moved.Right() && resized.Bottom() == moved.Bottom());
     CHECK(corner.Bounds(Vector2(1500, 900)).size.x == 1);
     auto& hp = panel.children.at(0).layout;
-    HudDrag right{hp.Resolve(resized), resized, Vector2::Zero, 1, 0};
+    gear::HudDrag right{hp.Resolve(resized), resized, Vector2::Zero, 1, 0};
     right.Apply(hp, Vector2(12, 40));
     CHECK(hp.size.x == 328 && hp.size.y == 26 && hp.offset.x == 12);
 
@@ -501,7 +503,7 @@ void HudEditing()
     }
     CHECK(conflict && LoadHudLayout(file).Resolve(root).at("PlayerHP").size.x == 316);
 
-    HudEditor fresh(assets, "Snow");
+    gear::HudEditor fresh(assets, "Snow");
     CHECK(fresh.hud.id == "Snow" && fresh.hud.slots.empty());
     fresh.hud.slots.push_back(editor.hud.slots.front());
     fresh.Save();
@@ -512,7 +514,7 @@ void HudEditing()
     stretch.anchor = toy::UIAnchor::BottomRight;
     stretch.stretch = toy::UIStretch::Horizontal;
     stretch.size = Vector2(100, 24);
-    HudDrag left{stretch.Resolve(root), root, Vector2::Zero, -1, 0};
+    gear::HudDrag left{stretch.Resolve(root), root, Vector2::Zero, -1, 0};
     left.Apply(stretch, Vector2(50, 0));
     CHECK(stretch.Resolve(root).Left() == 50 && stretch.Resolve(root).Right() == 1280);
 }

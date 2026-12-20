@@ -6,7 +6,7 @@
 
 namespace studio {
 
-inline void UpdateControlsShortcut(toy::Application& app, toy::ImGuiSystem::PanelHandle& controls,
+inline void UpdateControlsShortcut(toy::Application& app, toy::kit::gear::ImGuiSystem::PanelHandle& controls,
                                    auto openControls)
 {
     if (!app.GetInputSystem()->State().Keyboard.Pressed(toy::shortcut::Editor.key))
@@ -14,7 +14,7 @@ inline void UpdateControlsShortcut(toy::Application& app, toy::ImGuiSystem::Pane
         return;
     }
 
-    auto* gui = toy::ImGuiSystem::Get(app);
+    auto* gui = toy::kit::gear::ImGuiSystem::Get(app);
     if (!controls)
     {
         openControls();

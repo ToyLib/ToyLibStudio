@@ -172,7 +172,7 @@ std::unique_ptr<Application> CreateGameApplication(
     const auto gear = game.isTool ? GearMode::Debug : launcher::ResolveGear(game.id, requested);
     if (gear == GearMode::Debug || gear == GearMode::Full)
     {
-        DebugMonitor::Attach(*app);
+        kit::gear::DebugMonitor::Attach(*app);
     }
     if (gear == GearMode::Full)
     {

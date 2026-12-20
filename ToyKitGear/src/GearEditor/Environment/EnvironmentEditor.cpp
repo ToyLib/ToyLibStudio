@@ -1,3 +1,4 @@
+#include "GearEditor/Environment/ParticleEditor.h"
 #include "Environment/EnvironmentSystem.h"
 #include "KitStudio/StudioPaths.h"
 #include "GearEditor/Environment/EnvironmentEditor.h"
@@ -14,7 +15,7 @@
 #include <cmath>
 #include <utility>
 
-namespace toy::kit {
+namespace toy::kit::gear {
 namespace {
 
 void ShowVector(const char* name, const Vector3& v)
@@ -424,4 +425,4 @@ void EnvironmentEditor::DrawContents(Application& app, SceneEnvironment& env)
     ImGui::Separator();
 }
 
-} // namespace toy::kit
+} // namespace toy::kit::gear

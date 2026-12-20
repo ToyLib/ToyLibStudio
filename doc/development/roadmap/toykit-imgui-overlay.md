@@ -30,7 +30,7 @@ P1〜P4 実装済み。基点は `main` の `7f401cb8`、作業ブランチは `
 
 ### P2 アプリへの取り付け
 
-[Application の UI 契約](../../../ToyLib/include/Engine/Core/IApplicationUI.h) はイベント処理から終了処理までをまとめる。当時は GameApplication とランチャー経由で自動的に UI が有効になった。現在は [Gear 分離計画](toykit-gear.md) に沿って起動側で機能を選択する。独自の Application に開発パネルが必要なら、Initialize 前に `toy::ImGuiSystem::Attach(app)` を呼ぶ。旧 GetImGuiSystem の呼び出しは `toy::ImGuiSystem::Get(app)` に置き換え、未装着なら nullptr を扱う。
+[Application の UI 契約](../../../ToyLib/include/Engine/Core/IApplicationUI.h) はイベント処理から終了処理までをまとめる。当時は GameApplication とランチャー経由で自動的に UI が有効になった。現在は [Gear 分離計画](toykit-gear.md) に沿って起動側で機能を選択する。独自の Application に開発パネルが必要なら、Initialize 前に `toy::kit::gear::ImGuiSystem::Attach(app)` を呼ぶ。旧 GetImGuiSystem の呼び出しは `toy::kit::gear::ImGuiSystem::Get(app)` に置き換え、未装着なら nullptr を扱う。
 
 ImGuiSystem と DebugMonitor は toy 名前空間のまま、ヘッダーを KitDeveloper 配下へ移した。ランチャーもこの段階で ToyKit に移し、ToyLib から UI 実装への依存を解消した。
 

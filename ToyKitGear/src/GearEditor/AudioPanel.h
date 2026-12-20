@@ -5,7 +5,7 @@
 
 namespace toy { class Application; }
 
-namespace toy::kit {
+namespace toy::kit::gear {
 
 // 編集中の BGM 設定を手元に持つ。Dirty はシーンが保持している保存済み設定との差を表す。
 class AudioPanel
@@ -24,4 +24,4 @@ private:
     std::string mStatus;
 };
 
-} // namespace toy::kit
+} // namespace toy::kit::gear

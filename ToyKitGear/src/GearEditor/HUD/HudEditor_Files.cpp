@@ -6,7 +6,7 @@
 #include <map>
 #include <stdexcept>
 
-namespace toy::kit {
+namespace toy::kit::gear {
 
 namespace {
 namespace fs = std::filesystem;
@@ -227,4 +227,4 @@ void HudEditor::Save()
     status = "HUD saved.";
 }
 
-} // namespace toy::kit
+} // namespace toy::kit::gear

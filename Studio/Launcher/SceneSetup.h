@@ -19,10 +19,10 @@ inline void AttachSceneEditor(kit::GameApplication& app, std::string stage = {})
             stage.clear();
         }
     }
-    kit::SceneViewer::Attach(app, app.GetGameFlow(), stage);
+    kit::gear::SceneViewer::Attach(app, app.GetGameFlow(), stage);
     // 開発者モードと登録シーンが確定するのは ConfigureGame の後。
     app.SetInitialSceneSelector([&app, stage = std::move(stage)](const kit::GameFlow& flow) {
-        auto* ui = ImGuiSystem::Get(app);
+        auto* ui = kit::gear::ImGuiSystem::Get(app);
         if (!ui || !ui->CanEditScenes())
         {
             return std::string{};

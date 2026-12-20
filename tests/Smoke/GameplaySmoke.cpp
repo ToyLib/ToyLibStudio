@@ -1313,7 +1313,7 @@ void CheckOcean(toy::Application& app)
 void CheckOceanPanel(IScene& field, toy::Application& app)
 {
     const auto& scene = *field.GetSceneDesc();
-    LayoutDraft draft(scene);
+    toy::kit::gear::LayoutDraft draft(scene);
     const auto it = std::find_if(scene.grounds.begin(), scene.grounds.end(),
                                  [](const auto& ground) { return ground.ocean; });
     CHECK(it != scene.grounds.end());
@@ -1342,7 +1342,7 @@ void CheckOceanPanel(IScene& field, toy::Application& app)
     io.DisplaySize = {600, 1100};
     io.BackendFlags |= ImGuiBackendFlags_RendererHasTextures;
     io.DeltaTime = .125f;
-    StagePanel panel;
+    toy::kit::gear::StagePanel panel;
     StudioPaths paths(StudioPaths::Base(*app.GetAssetManager()).string());
     ImGui::NewFrame();
     ImGui::SetNextWindowSize({580, 1000});

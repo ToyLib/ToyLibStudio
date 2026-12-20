@@ -5,7 +5,7 @@
 #include <algorithm>
 #include <map>
 
-namespace toy::kit {
+namespace toy::kit::gear {
 
 //=============================================================================
 // LayoutDraft
@@ -339,4 +339,4 @@ private:
     }
 };
 
-} // namespace toy::kit
+} // namespace toy::kit::gear

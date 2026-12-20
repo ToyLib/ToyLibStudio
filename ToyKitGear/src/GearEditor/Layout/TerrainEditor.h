@@ -7,7 +7,7 @@
 #include <optional>
 #include <cstdio>
 
-namespace toy::kit {
+namespace toy::kit::gear {
 
 // 地形編集の入力をブラシ操作に変換し、編集中のメッシュとプレビューを管理する。
 class TerrainEditor
@@ -410,4 +410,4 @@ public:
         return saved;
     }
 };
-} // namespace toy::kit
+} // namespace toy::kit::gear

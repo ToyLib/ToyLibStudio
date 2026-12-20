@@ -4,7 +4,7 @@
 namespace tests {
 void RunCameraDiagramTests()
 {
-    using toy::monitor::CameraDiagram;
+    using toy::kit::gear::monitor::CameraDiagram;
     auto projection = Matrix4::CreatePerspectiveFOV(Math::ToRadians(90.f), 2, 1, 1, 100);
     const auto view = CameraDiagram::Make(Matrix4::Identity, projection, 8.f);
     CHECK(view && view->perspective && view->depth == 10.f);

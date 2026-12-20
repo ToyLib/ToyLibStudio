@@ -25,7 +25,7 @@
 #include <cstdio>
 #include <limits>
 
-namespace toy::kit {
+namespace toy::kit::gear {
 
 // 編集値とプレイ中の座標は分ける。重力などで JSON から移動済みの個体も
 // キャンセル時には Viewer を開いた時点の位置に戻す。
@@ -173,4 +173,4 @@ struct SceneViewer::Session
     bool Layout(SceneEditorTab tab, Application& app, float scale);
 };
 
-} // namespace toy::kit
+} // namespace toy::kit::gear

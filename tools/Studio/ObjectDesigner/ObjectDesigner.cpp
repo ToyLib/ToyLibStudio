@@ -1,3 +1,4 @@
+#include "GearEditor/Environment/ParticleEditor.h"
 #include "Launcher/AssetLaunch.h"
 #include "Camera/CameraManager.h"
 #include "Common/DesignerControls.h"
@@ -15,6 +16,8 @@
 #include <imgui.h>
 #include <imgui_stdlib.h>
 #include <functional>
+
+namespace gear = toy::kit::gear;
 
 namespace object_designer {
 namespace fs = std::filesystem;
@@ -44,7 +47,7 @@ struct ObjectDesigner::Workspace
     Vector3 target = Vector3::Zero;
     float lightAzimuth = -38.66f, lightElevation = 51.33f;
     float yaw = .55f, pitch = .3f, distance = 5;
-    ImGuiSystem::PanelHandle panel, controls;
+    gear::ImGuiSystem::PanelHandle panel, controls;
 
     explicit Workspace(ObjectDesigner& owner) : app(owner), games(FindGames())
     {
@@ -57,12 +60,12 @@ struct ObjectDesigner::Workspace
             nextGame = games.front();
         }
         ShowControls();
-        panel = toy::ImGuiSystem::Get(app)->RegisterPanel([this] { Viewport(); });
+        panel = gear::ImGuiSystem::Get(app)->RegisterPanel([this] { Viewport(); });
     }
 
     void ShowControls()
     {
-        controls = toy::kit::RegisterStudioPanel(*toy::ImGuiSystem::Get(app), "ToyKit Object Designer",
+        controls = gear::RegisterStudioPanel(*gear::ImGuiSystem::Get(app), "ToyKit Object Designer",
             [this] { Controls(); }, [this] { controls.reset(); });
     }
 
@@ -354,7 +357,7 @@ struct ObjectDesigner::Workspace
             }
             ImGui::EndCombo();
         }
-        if (toy::editor::FileButton("New", toy::editor::Action::First))
+        if (gear::editor::FileButton("New", gear::editor::Action::First))
         {
             ImGui::OpenPopup("Choose asset");
         }
@@ -383,12 +386,12 @@ struct ObjectDesigner::Workspace
             ImGui::EndPopup();
         }
         ImGui::BeginDisabled(!HasVisual());
-        if (toy::editor::FileButton("Save", toy::editor::Action::NextSave))
+        if (gear::editor::FileButton("Save", gear::editor::Action::NextSave))
         {
             Try([&] { Save(draft.id, false); });
         }
         ImGui::SetItemTooltip("新規作成時は設定したフォルダーに <ID>.json として保存します。\n上書きする前にバックアップを作成します。");
-        if (toy::editor::FileButton("Save As..."))
+        if (gear::editor::FileButton("Save As..."))
         {
             saveId.clear();
             Message();
@@ -396,7 +399,7 @@ struct ObjectDesigner::Workspace
         }
         ImGui::EndDisabled();
         ImGui::BeginDisabled(opened.empty());
-        if (toy::editor::FileButton("Reload"))
+        if (gear::editor::FileButton("Reload"))
         {
             Change([this] { Load(ReadObject(opened), opened); });
         }
@@ -644,7 +647,7 @@ struct ObjectDesigner::Workspace
             }
             ImGui::EndDisabled();
         }
-        if (EditParticles(app, draft.particles, false))
+        if (gear::EditParticles(app, draft.particles, false))
         {
             RefreshEffects();
         }
@@ -657,7 +660,7 @@ struct ObjectDesigner::Workspace
 
     void Controls()
     {
-        if (!toy::ImGuiSystem::Get(app)->HasEditorWindow())
+        if (!gear::ImGuiSystem::Get(app)->HasEditorWindow())
         {
             const auto size = ImGui::GetIO().DisplaySize;
             ImGui::SetNextWindowPos({size.x - Width(), 0});
@@ -685,7 +688,7 @@ struct ObjectDesigner::Workspace
 
     void Viewport()
     {
-        if (toy::ImGuiSystem::Get(app)->IsEditorHidden())
+        if (gear::ImGuiSystem::Get(app)->IsEditorHidden())
         {
             return;
         }
@@ -695,7 +698,7 @@ struct ObjectDesigner::Workspace
         {
             return;
         }
-        const float width = controls && !toy::ImGuiSystem::Get(app)->HasEditorWindow() ? Width() : 0;
+        const float width = controls && !gear::ImGuiSystem::Get(app)->HasEditorWindow() ? Width() : 0;
         ImGui::SetNextWindowPos({0,0});
         ImGui::SetNextWindowSize({size.x - width, size.y});
         if (ImGui::Begin("Object preview", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove |

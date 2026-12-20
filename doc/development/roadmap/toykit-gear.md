@@ -1,6 +1,6 @@
 # ToyKit と ToyKit Gear の分離計画
 
-設計案。以下のターゲットとビルド設定は移行後の提案であり、現行のコマンドではない。
+ビルド手順は [CMake のビルド単位](../architecture/toylib-toykit.md#cmake-のビルド単位) を参照。
 
 ## 目標
 
@@ -62,7 +62,7 @@ GearUI           → ToyLib + ImGui
 - **ToyKitGearEditor** は SceneViewer、Scene Selector、F9・F10、編集時の入力制御と再読み込みを担当する。既存の StudioTools と StudioDocuments は最初は維持する。
 - **KitStudio** はファイルごとに判断する。StudioPaths のマウント・ID 検証や TerrainAsset など、ゲームも読むものは Kit に残す。AssetLaunch の起動要求は起動側で解釈し、必要な初期シーンなどを Kit に渡す。既存のファイル形式とプロジェクトパスを維持する。
 
-新規の公開 API は `toy::kit::gear` を候補とする。実装内では `namespace gear = toy::kit::gear;` を使える。既存の `toy::ImGuiSystem` などの移動時は利用箇所を更新し、互換ヘッダーが必要なら Gear 側に置く。
+Gear の名前空間は `toy::kit::gear`。実装ファイル内では `namespace gear = toy::kit::gear;` と短縮できる。旧名前空間からの転送は設けない。
 
 ## 作品の起動方法
 
@@ -114,7 +114,7 @@ GearUI           → ToyLib + ImGui
 
 - [GearDebugSmoke](../../../tests/Smoke/GearDebugSmoke.cpp) は DebugMonitor だけを登録する。開発者モードで F3・F4 の同時表示と個別終了を確認する。開発者モードを無効にした場合はモニターを生成しない。
 - [OverlaySmoke](../../../tests/Smoke/OverlaySmoke.cpp) は SceneViewer も登録する。開発者モードで画面内と別ウィンドウの両方を試す。別ウィンドウは描画を間引くため、F4 再表示後の複数フレームで描画時間を確認する。
-- 現段階では Gear の実装を ToyKit の静的ライブラリに含める。独立ターゲットへの移行は Phase 5 で行う。
+- Phase 3 時点の一時的な一括ビルドは Phase 5 で撤去。
 
 ### Phase 4 — GearEditor の分離と GameFlow の依存解消
 
@@ -150,7 +150,7 @@ Gear フルは GearUI を共有する GearDebug と GearEditor の両方を指�
 
 - GearEditor の [SceneSelector](../../../ToyKitGear/include/GearEditor/SceneSelector.h) が選択画面、パネル、未保存確認を所有する。SceneViewer が保持し、一覧の表示中だけ GameFlow の通知を購読する。遷移予約成立時と終了時に閉じて購読を解除する。
 - GameFlow の公開ヘッダーから F9 専用 API と ImGui の型を削除。入力判定は 4.4 で移す。
-- SceneTests で F9・Esc と遷移・終了時の解放、OverlaySmoke で登録順、再読み込み、別シーンへの移動、未保存確認のキャンセルと破棄を検証する。
+- SceneEditorTests で F9・Esc と遷移・終了時の解放、OverlaySmoke で登録順、再読み込み、別シーンへの移動、未保存確認のキャンセルと破棄を検証する。
 
 #### 4.4　F10 と編集セッションの寿命を GearEditor に移す
 
@@ -179,13 +179,17 @@ Gear フルは GearUI を共有する GearDebug と GearEditor の両方を指�
 - [ProjectTargets.cmake](../../../cmake/ProjectTargets.cmake) の Studio 無効時の分岐、ランチャー登録、macOS の MacWindow・AppKit、テスト、サンプルも点検する。制作ツール無効時にもランチャーを維持する。
 - Phase 1 で追加した暫定のソース収集と検索パスを撤去する。CMake と Xcode の双方で依存方向を確認する。Gear の名前空間整理はビルド変更と別の差分にし、公開ヘッダーと開発手順を更新する。
 
+ビルド分離後の検証では Kit 単体と GearDebug のコンパイル引数・リンクマップを確認。SceneCaptureTests、HudTests、SceneTests は Kit 単体、CameraDiagramTests は GearDebug、SceneEditorTests、HudEditorTests、LayoutTests は Gear、ActiveGamesTests と LaunchModeTests はランチャー構成で実行する。
+
+macOS の検証では、テスト専用の入力で OniTaiji、StarRelay、StarRelayRaw、Minesweeper を順に選んでランチャーへの復帰を確認。GL・Vulkan で初回のレイアウト保存と再読み込みを確認し、別ウィンドウ用レンダラーの初期化を失敗させた場合もゲーム内に編集画面が表示された。設定の保存・復元はテスト用の設定ファイルで確認した。
+
 ## 完了条件
 
-- [ ] Gear・ImGui をリンクしない ToyKit のテストで Lua の行動とゲーム内 HUD が動作する。Lua の実行に Designer の起動を必要としない。
+- [x] Gear・ImGui をリンクしない ToyKit のテストで Lua の行動とゲーム内 HUD が動作する。Lua の実行に Designer の起動を必要としない。
 
-- [ ] Studio で RAW・ToyKit・ToyGen の作品を一覧から起動し、終了後にランチャーへ戻れる。起動設定の保存・復元、Designer の起動、`--game` 指定時の一回実行も維持する。
-- [ ] Kit 単体と GearDebug 付きのテストをクリーンビルドし、Studio の登録処理やランチャーがリンクされないことを確認する。
-- [ ] Kit 単体はコンパイル引数、リンクマップ、公開ヘッダーに Gear・ImGui がない。GearDebug だけの構成には Editor・Launcher・Designer がない。テストを有効にしても成立する。
-- [ ] SceneTests・HudTests の UI 依存部分と ActiveGamesTests を対応する構成に分ける。OverlaySmoke で F3・F4 の同時表示、個別終了、開発者モード無効時の非表示を検証する。利用できない操作は F1 ヘルプにも出さない。
-- [ ] Studio では F9・F10、編集保存・再読み込み、別ウィンドウ失敗時の画面内表示、ランチャー復帰を確認する。GameplaySmoke と既存の Designer 連携テストを通す。
-- [ ] OpenGL・Vulkan の両方で表示と終了を確認する。
+- [x] Studio で RAW・ToyKit・ToyGen の作品を一覧から起動し、終了後にランチャーへ戻れる。起動設定の保存・復元、Designer の起動、`--game` 指定時の一回実行も維持する。
+- [x] Kit 単体と GearDebug 付きのテストをクリーンビルドし、Studio の登録処理やランチャーがリンクされないことを確認する。
+- [x] Kit 単体はコンパイル引数、リンクマップ、公開ヘッダーに Gear・ImGui がない。GearDebug だけの構成には Editor・Launcher・Designer がない。テストを有効にしても成立する。
+- [x] SceneTests・HudTests の UI 依存部分と ActiveGamesTests を対応する構成に分ける。OverlaySmoke で F3・F4 の同時表示、個別終了、開発者モード無効時の非表示を検証する。利用できない操作は F1 ヘルプにも出さない。
+- [x] Studio では F9・F10、編集保存・再読み込み、別ウィンドウ失敗時の画面内表示、ランチャー復帰を確認する。GameplaySmoke と既存の Designer 連携テストを通す。
+- [x] OpenGL・Vulkan の両方で表示と終了を確認する。

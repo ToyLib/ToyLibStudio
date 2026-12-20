@@ -4,9 +4,9 @@
 
 namespace toy { class Application; }
 
-namespace toy::kit {
+namespace toy::kit { class SceneEnvironment; }
 
-class SceneEnvironment;
+namespace toy::kit::gear {
 
 // SceneViewer のセッション単位でプリセット編集の状態だけを保持する。
 class EnvironmentEditor
@@ -21,4 +21,4 @@ private:
     bool mCreateFailed = false, mSwitchFailed = false;
 };
 
-} // namespace toy::kit
+} // namespace toy::kit::gear

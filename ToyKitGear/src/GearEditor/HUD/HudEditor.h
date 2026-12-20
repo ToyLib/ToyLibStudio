@@ -5,7 +5,7 @@
 
 namespace toy { class Application; }
 
-namespace toy::kit {
+namespace toy::kit::gear {
 
 // ドラッグ開始時の矩形を基準に計算する。辺の指定がない場合は移動。
 struct HudDrag
@@ -65,4 +65,4 @@ private:
     int sourceWidth = 0, sourceHeight = 0;
     bool showGuides = true;
 };
-} // namespace toy::kit
+} // namespace toy::kit::gear

@@ -10,7 +10,7 @@
 #include <imgui_impl_vulkan.h>
 #include <algorithm>
 
-namespace toy {
+namespace toy::kit::gear {
 
 static ImGui_ImplVulkan_PipelineInfo OverlayPipeline(const VkFormat& color, VkFormat depth)
 {
@@ -115,4 +115,4 @@ void ImGuiRenderer::Shutdown()
 #endif
 }
 
-} // namespace toy
+} // namespace toy::kit::gear

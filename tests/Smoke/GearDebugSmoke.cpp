@@ -6,6 +6,8 @@
 #include "Render/RenderBackendState.h"
 #include <iostream>
 
+namespace gear = toy::kit::gear;
+
 namespace {
 struct DebugApp final : toy::Application
 {
@@ -22,13 +24,13 @@ struct DebugApp final : toy::Application
 
     void InitGame() override
     {
-        CHECK(!toy::DebugMonitor::Get(*this));
+        CHECK(!gear::DebugMonitor::Get(*this));
     }
 
     void UpdateGame(float) override
     {
-        auto* gui = toy::ImGuiSystem::Get(*this);
-        auto* monitor = toy::DebugMonitor::Get(*this);
+        auto* gui = gear::ImGuiSystem::Get(*this);
+        auto* monitor = gear::DebugMonitor::Get(*this);
         CHECK(gui && !gui->CanEditScenes() && !gui->HasEditorWindow());
         CHECK(bool(monitor) == IsDeveloperMode());
         switch (frame++)
@@ -68,13 +70,13 @@ int main(int argc, char** argv)
         toy::RenderBackendState::Get().Set(toy::ParseRenderBackend(argv[1]));
     }
     DebugApp app;
-    toy::DebugMonitor::Attach(app);
+    gear::DebugMonitor::Attach(app);
     auto* ui = app.GetApplicationUI();
-    toy::DebugMonitor::Attach(app);
+    gear::DebugMonitor::Attach(app);
     CHECK(ui && app.GetApplicationUI() == ui);
     CHECK(app.Initialize());
     app.RunLoop();
     app.Shutdown();
-    CHECK(app.frame >= 8 && !toy::DebugMonitor::Get(app));
+    CHECK(app.frame >= 8 && !gear::DebugMonitor::Get(app));
     std::cout << "GearDebugSmoke passed (developer=" << app.IsDeveloperMode() << ")\n";
 }

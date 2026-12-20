@@ -11,7 +11,7 @@
 #include <filesystem>
 #include <limits>
 
-namespace toy::kit {
+namespace toy::kit::gear {
 
 //=============================================================================
 // StagePanel
@@ -737,4 +737,4 @@ private:
     }
 };
 
-} // namespace toy::kit
+} // namespace toy::kit::gear

@@ -14,18 +14,20 @@
 #include <iostream>
 #include <string_view>
 
+namespace gear = toy::kit::gear;
+
 namespace {
 struct OverlaySmoke final : toy::Application
 {
     toy::kit::GameFlow flow{this};
-    toy::kit::SceneViewer* viewer{};
-    toy::ImGuiSystem::PanelHandle panel;
-    toy::ImGuiSystem::PanelHandle borderProbe;
-    toy::ImGuiSystem::PanelHandle child;
+    gear::SceneViewer* viewer{};
+    gear::ImGuiSystem::PanelHandle panel;
+    gear::ImGuiSystem::PanelHandle borderProbe;
+    gear::ImGuiSystem::PanelHandle child;
     int childDraws = 0;
     void OpenChild()
     {
-        child = toy::ImGuiSystem::Get(*this)->OpenToolWindow("Behavior window probe",
+        child = gear::ImGuiSystem::Get(*this)->OpenToolWindow("Behavior window probe",
             [this] { ++childDraws; ImGui::TextUnformatted("Draft"); },
             [this] { child.reset(); }, [] { CHECK(false); });
         CHECK(child);
@@ -42,8 +44,8 @@ struct OverlaySmoke final : toy::Application
     OverlaySmoke()
     {
         SetInitialVirtualResolution(320, 240);
-        toy::DebugMonitor::Attach(*this);
-        viewer = &toy::kit::SceneViewer::Attach(*this, flow, "Room");
+        gear::DebugMonitor::Attach(*this);
+        viewer = &gear::SceneViewer::Attach(*this, flow, "Room");
         toy::kit::StudioPaths::MountProject(*GetAssetManager(), "Game/OniTaiji");
     }
 
@@ -119,7 +121,7 @@ struct OverlaySmoke final : toy::Application
         CHECK(GetApplicationUI()->ProcessInput(input));
     }
 
-    void CyclePerformance(toy::DebugMonitor& monitor)
+    void CyclePerformance(gear::DebugMonitor& monitor)
     {
         toy::detail::InputDevices devices;
         toy::InputState input;
@@ -132,7 +134,7 @@ struct OverlaySmoke final : toy::Application
         }
     }
 
-    void CheckColliderShortcut(toy::DebugMonitor& monitor)
+    void CheckColliderShortcut(gear::DebugMonitor& monitor)
     {
         // SDL_PushEvent では物理キー状態が変わらないため、押下と長押しを直接サンプリングする。
         toy::detail::InputDevices devices;
@@ -168,8 +170,8 @@ struct OverlaySmoke final : toy::Application
             CHECK(!vk->GetOverlayFrame().commands);
         }
         flow.Update(frame >= 27 ? 2.f : dt);
-        auto* gui = toy::ImGuiSystem::Get(*this);
-        auto* monitor = toy::DebugMonitor::Get(*this);
+        auto* gui = gear::ImGuiSystem::Get(*this);
+        auto* monitor = gear::DebugMonitor::Get(*this);
         CHECK(gui && monitor);
         // Scene updates reapply their own settings. Keep both stages active across resizes.
         if (toy::RenderBackendState::Get().IsVK())
@@ -207,7 +209,7 @@ struct OverlaySmoke final : toy::Application
                     CHECK(volume && volume->WasActive);
                 }
                 ++draws;
-                if (toy::ImGuiSystem::Get(*this)->IsEditorHidden())
+                if (gear::ImGuiSystem::Get(*this)->IsEditorHidden())
                 {
                     ++hiddenDraws;
                 }

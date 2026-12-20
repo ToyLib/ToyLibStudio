@@ -7,7 +7,7 @@
 #include <cmath>
 #include <cstdio>
 
-namespace toy {
+namespace toy::kit::gear {
 
 void DebugMonitor::Attach(Application& app)
 {
@@ -438,4 +438,4 @@ void DebugMonitor::ProcessInput(const InputState& state)
     }
 }
 
-} // namespace toy
+} // namespace toy::kit::gear

@@ -9,7 +9,7 @@
 #include <string>
 #include <utility>
 
-namespace toy::kit {
+namespace toy::kit::gear {
 
 //=============================================================================
 // SceneFileControls
@@ -132,4 +132,4 @@ private:
     std::string environmentStatus, lastPreset;
 };
 
-} // namespace toy::kit
+} // namespace toy::kit::gear

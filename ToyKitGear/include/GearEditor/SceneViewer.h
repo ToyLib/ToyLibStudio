@@ -5,9 +5,9 @@
 #include "GearUI/ImGuiSystem.h"
 #include <memory>
 
-namespace toy::kit {
+namespace toy::kit { class IScene; }
 
-class IScene;
+namespace toy::kit::gear {
 
 //=============================================================================
 // SceneViewer
@@ -46,4 +46,4 @@ private:
     ImGuiSystem::PanelHandle mEditBorder;
 };
 
-} // namespace toy::kit
+} // namespace toy::kit::gear

@@ -62,7 +62,7 @@ static void Reveal(const Path& folder)
 struct Application::Workspace
 {
     Application& app;
-    toy::ImGuiSystem::PanelHandle panel;
+    toy::kit::gear::ImGuiSystem::PanelHandle panel;
     toy::SoundComponent* audio;
     toy::MeshComponent* mesh;
     toy::SkeletalMeshComponent* skin;
@@ -91,7 +91,7 @@ struct Application::Workspace
             part->SetEnableShadow(false);
             part->SetToonRender(false);
         }
-        panel = toy::ImGuiSystem::Get(app)->RegisterPanel([this] { Draw(); });
+        panel = toy::kit::gear::ImGuiSystem::Get(app)->RegisterPanel([this] { Draw(); });
     }
 
     template<class F> bool Try(F fn)

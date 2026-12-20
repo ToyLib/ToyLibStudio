@@ -6,7 +6,7 @@
 #include <cmath>
 #include <optional>
 
-namespace toy::monitor {
+namespace toy::kit::gear::monitor {
 
 // 画面中心をずらした投影にも対応する。描画距離全体ではなく、注視点付近までを図示する。
 struct CameraDiagram
@@ -76,4 +76,4 @@ struct CameraDiagram
                     : Vector2(point.x, point.z);
     }
 };
-} // namespace toy::monitor
+} // namespace toy::kit::gear::monitor

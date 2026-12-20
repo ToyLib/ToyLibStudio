@@ -2,9 +2,11 @@
 
 #include <cstdint>
 
-namespace toy {
-class IRenderer;
-class VKRenderer;
+namespace toy { class IRenderer; }
+
+namespace toy { class VKRenderer; }
+
+namespace toy::kit::gear {
 
 // 所有する ImGui コンテキストが選択されている間だけ呼ぶ。
 class ImGuiRenderer
@@ -19,4 +21,4 @@ private:
     VKRenderer* mVulkan = nullptr;
     std::uint64_t mGeneration = 0;
 };
-} // namespace toy
+} // namespace toy::kit::gear

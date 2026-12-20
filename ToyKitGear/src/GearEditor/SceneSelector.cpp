@@ -5,7 +5,7 @@
 #include <imgui.h>
 #include <algorithm>
 
-namespace toy::kit {
+namespace toy::kit::gear {
 
 SceneSelector::SceneSelector(toy::Application* app) : mScreen(app)
 {
@@ -140,4 +140,4 @@ void SceneSelector::Draw(GameFlow& flow, const SceneViewer& viewer)
         }
     }
 }
-} // namespace toy::kit
+} // namespace toy::kit::gear

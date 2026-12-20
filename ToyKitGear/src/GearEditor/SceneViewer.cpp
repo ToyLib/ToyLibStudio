@@ -4,7 +4,7 @@
 #include "SceneViewerSession.h"
 #include "KitStudio/StudioPaths.h"
 
-namespace toy::kit {
+namespace toy::kit::gear {
 
 SceneViewer& SceneViewer::Attach(Application& app, GameFlow& flow, std::string stage)
 {
@@ -93,7 +93,7 @@ void SceneViewer::Open(IScene& owner, bool stage)
     owner.RefreshStudioObjects();
     owner.RefreshCharacters();
     mSession = std::make_unique<Session>(owner, *GetApp());
-    mPanel = toy::kit::RegisterStudioPanel(*gui, "Scene Editor",
+    mPanel = RegisterStudioPanel(*gui, "Scene Editor",
         [this] { DrawPanel(); }, [this] { Close(); });
     // 操作パネルの表示先やポーズ状態に関係なく、ゲーム画面に編集状態を示す。
     mEditBorder = gui->RegisterPanel([] {
@@ -217,7 +217,7 @@ void SceneViewer::DrawPanel()
         return;
     }
     auto& session = *mSession;
-    const bool separate = toy::ImGuiSystem::Get(*GetApp())->HasEditorWindow();
+    const bool separate = ImGuiSystem::Get(*GetApp())->HasEditorWindow();
     // 共通フレームのウィンドウ座標を使う。縮小時も中央の注視点を隠さず、
     // 左側の F3 パネルにはフォントや余白の変更を持ち越さない。
     const auto size = ImGui::GetIO().DisplaySize;
@@ -376,8 +376,8 @@ void SceneViewer::DrawPanel()
     }
     if (!mMarker)
     {
-        mMarker = toy::ImGuiSystem::Get(*GetApp())->RegisterPanel([this] { DrawMarker(); });
+        mMarker = ImGuiSystem::Get(*GetApp())->RegisterPanel([this] { DrawMarker(); });
     }
 }
 
-} // namespace toy::kit
+} // namespace toy::kit::gear

@@ -39,5 +39,4 @@ ParticleDefinition ReadParticle(const std::filesystem::path& file);
 void SaveParticle(const std::filesystem::path& file, const ParticleDefinition& value, const std::string& original);
 ParticleDefinition LoadParticle(Application& app, const std::string& id);
 std::vector<std::string> ParticleIds(Application& app);
-bool EditParticles(Application& app, std::vector<ParticleRef>& refs, bool environment);
 }

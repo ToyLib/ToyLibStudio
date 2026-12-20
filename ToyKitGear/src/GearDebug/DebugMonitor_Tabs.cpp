@@ -18,7 +18,7 @@
 #include <cxxabi.h>
 #endif
 
-namespace toy {
+namespace toy::kit::gear {
 
 static void DrawCount(const char* label, unsigned long long value)
 {
@@ -574,4 +574,4 @@ void DebugMonitor::DrawAssetsTab()
     DrawCount("Load failures", assets.failures);
 }
 
-} // namespace toy
+} // namespace toy::kit::gear

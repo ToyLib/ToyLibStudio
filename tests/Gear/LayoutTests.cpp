@@ -19,6 +19,8 @@
 #include <filesystem>
 #include "Utils/JsonHelper.h"
 
+namespace gear = toy::kit::gear;
+
 namespace tests {
 namespace {
 using namespace toy::kit;
@@ -89,7 +91,7 @@ void LayoutTopSurface()
     CHECK(!scene.UseFixedCamera("Eye", "Eye") && !scene.UseFixedCamera("Missing", "Target"));
     CHECK(scene.UseFixedCamera(Vector3(1,2,3), Vector3::Zero));
     CHECK(app.GetCameraManager()->GetActiveCamera() == camera && camera->GetCameraTarget() == Vector3::Zero);
-    LayoutDraft areaDraft(*layout);
+    gear::LayoutDraft areaDraft(*layout);
     areaDraft.playArea->min.x = 16;
     CHECK(!SaveSceneLayout(*layout, areaDraft.Serialize().dump()));
     areaDraft.playArea.reset();
@@ -97,7 +99,7 @@ void LayoutTopSurface()
     CHECK(layout->npcs[0].position.y == 12 && layout->npcs[1].position.y == 9 && layout->npcs[2].position.y == 2);
     auto p = layout->staticObjects[0].position;
     CHECK(scene.SnapToTop(p, &layout->staticObjects[0].position) && p.y == 6);
-    auto saved = LayoutDraft(*layout).Serialize();
+    auto saved = gear::LayoutDraft(*layout).Serialize();
     CHECK(saved["player"]["position"][1] == -10 && saved["player"]["onTop"] == true);
     CHECK(saved["staticObjects"][0]["position"][1] == -30);
     scene.Unload();
@@ -176,9 +178,9 @@ void SceneSettingsPaths()
     first.ReloadHud();
     CHECK(first.checks == 1 && !first.LayoutBlocked());
     CHECK(!first.FindMarker("Eye"));
-    LayoutDraft markers(*draft);
+    gear::LayoutDraft markers(*draft);
     CHECK(!markers.Serialize().contains("markers"));
-    markers.Add(LayoutDraft::Marker, {});
+    markers.Add(gear::LayoutDraft::Marker, {});
     markers.Current().Move(Vector3(1, 4.5f, -3));
     markers.Current().data["id"] = "Eye";
     markers.Current().data["yaw"] = 90;
@@ -265,13 +267,13 @@ void SceneSettingsPaths()
     CHECK(loaded->npcs.size() == 1 && loaded->npcs[0].patrolGroup == "Town" && loaded->npcs[0].patrolSpeed == 3);
     CHECK(second.FindMarker("Gate")->wait == .5f);
     CHECK(!second.FindMarker("Missing"));
-    LayoutDraft reloaded(*loaded);
+    gear::LayoutDraft reloaded(*loaded);
     CHECK(reloaded.Serialize() == json);
-    const auto patrols = reloaded.PatrolGroups(LayoutDraft::PatrolFilter::Assigned);
+    const auto patrols = reloaded.PatrolGroups(gear::LayoutDraft::PatrolFilter::Assigned);
     CHECK(patrols.size() == 1 && patrols.at("Town") == std::vector<Vector3>({Vector3(3,0,1), Vector3(1,0,1)}));
     for (auto& group : reloaded.groups)
     {
-        if (group.kind != LayoutDraft::Marker)
+        if (group.kind != gear::LayoutDraft::Marker)
         {
             continue;
         }
@@ -279,7 +281,7 @@ void SceneSettingsPaths()
         CHECK(reloaded.PatrolGroups().at("Town").back() == Vector3(7,0,1));
         group.rows.back().data["group"] = "Spikes";
         CHECK(reloaded.PatrolGroups().contains("Spikes"));
-        CHECK(reloaded.PatrolGroups(LayoutDraft::PatrolFilter::Assigned).empty());
+        CHECK(reloaded.PatrolGroups(gear::LayoutDraft::PatrolFilter::Assigned).empty());
     }
     CHECK(second.FindMarker("House")->position == Vector3(1,0,1));
     CHECK(!SaveSceneLayout(*loaded, R"({"markers":[{"id":"A","position":[0,1]}]})"));
@@ -302,7 +304,7 @@ void SceneSettingsPaths()
     CHECK(single && single->grounds.size() == 1);
     const auto& ground = single->grounds.front();
     CHECK(ground.collision && ground.autoPlayArea && ground.axisScale == Vector3(1, 1, 1));
-    LayoutDraft edit(*single);
+    gear::LayoutDraft edit(*single);
     edit.background2D = {true, "Studio/Textures/Sky.png", BackgroundFit::Contain};
     edit.grounds.push_back({{"model", "Terrain/B.glb"}, {"position", {1, 2, 3}},
                             {"rotation", {0, 90, 0}}, {"scale", {2, 3, 4}},
@@ -315,7 +317,7 @@ void SceneSettingsPaths()
     CHECK(!extra.collision && !extra.autoPlayArea);
     CHECK(extra.position == Vector3(1, 2, 3) && extra.axisScale == Vector3(2, 3, 4));
     CHECK(std::abs(extra.rotation.y - 0.707107f) < 0.0001f);
-    LayoutDraft restored(*multiple);
+    gear::LayoutDraft restored(*multiple);
     restored.grounds.pop_back();
     restored.grounds.push_back({{"planeSize", 80}, {"color", {0.25, 0.5, 1}},
                                 {"position", {2,-3,4}}, {"playArea", "None"}});
@@ -375,7 +377,7 @@ void GroundSelection()
     scene.sourceJson = R"({"ground":[{"model":"A.glb","tag":"kept"},{"planeSize":20,"ocean":true}]})";
     scene.grounds.resize(2);
     scene.grounds[1].ocean = true;
-    LayoutDraft draft(scene);
+    gear::LayoutDraft draft(scene);
     CHECK(draft.groundIndex == 0);
     draft.AddGround(draft.grounds[0]);
     CHECK(draft.groundIndex == 2 && draft.groundSources[2] == nullptr);
@@ -422,7 +424,7 @@ void TerrainPreviewInput()
     auto* previous = ImGui::GetCurrentContext();
     auto* context = ImGui::CreateContext();
     ImGui::SetCurrentContext(context);
-    TerrainEditor editor;
+    gear::TerrainEditor editor;
     editor.Start(grid);
     auto cursor = editor.Cursor(target.x,target.z);
     editor.SculptAt(grid,cursor,true);
@@ -452,9 +454,9 @@ void GeneratedTerrain()
     asset.color = {.5f,.6f,.7f};
     asset.repeat = {4,6};
     asset.grid = {20,10,33,std::vector<float>(33*33)};
-    TerrainMesh brush(asset.grid);
+    gear::TerrainMesh brush(asset.grid);
     brush.BeginStroke();
-    brush.Brush(TerrainMesh::RaiseLower,0,0,4,1,0);
+    brush.Brush(gear::TerrainMesh::RaiseLower,0,0,4,1,0);
     brush.Undo();
     CHECK(brush.Heights() == asset.grid.heights);
     brush.Redo();
@@ -502,7 +504,7 @@ void GeneratedTerrain()
     scene.Init({&app});
     const auto* desc = scene.GetSceneDesc();
     CHECK(desc && desc->grounds.size() == 1 && desc->grounds[0].terrain == logical);
-    CHECK(LayoutDraft(*desc).Serialize()["ground"][0]["terrain"] == logical);
+    CHECK(gear::LayoutDraft(*desc).Serialize()["ground"][0]["terrain"] == logical);
     CHECK(std::abs(scene.TerrainPoint(3,7).y-10) < .001f);
     CHECK(scene.GetTerrainArea() && scene.GetTerrainArea()->min == Vector3(-16,0,3));
     CHECK(scene.GetPlayArea() && scene.GetPlayArea()->max == Vector3(22,0,11));
@@ -523,23 +525,23 @@ void TerrainEditing()
     for (auto file : {"Game/OniTaiji/Studio/Terrain/FieldIsland.glb",
                       "Game/OniTaiji/Studio/Terrain/Snow.glb", "ToyKit/Assets/Terrain/Field.glb"})
     {
-        TerrainMesh mesh(repo / file);
+        gear::TerrainMesh mesh(repo / file);
         CHECK(!mesh.EditedCopy());
         const auto i = mesh.vertices.size()/2;
         const auto p = mesh.vertices[i];
         mesh.BeginStroke();
-        mesh.Brush(TerrainMesh::RaiseLower,p.x,p.z,10,.5f,0);
+        mesh.Brush(gear::TerrainMesh::RaiseLower,p.x,p.z,10,.5f,0);
         CHECK(mesh.vertices[i].y == p.y + .5f);
-        mesh.Brush(TerrainMesh::RaiseLower,p.x,p.z,10,-1,0);
+        mesh.Brush(gear::TerrainMesh::RaiseLower,p.x,p.z,10,-1,0);
         CHECK(mesh.vertices[i].y < p.y);
         mesh.Undo();
         CHECK(mesh.vertices[i] == p);
-        mesh.Brush(TerrainMesh::Flatten,p.x,p.z,1,1,32);
-        mesh.Brush(TerrainMesh::Smooth,p.x,p.z,1,.5f,0);
+        mesh.Brush(gear::TerrainMesh::Flatten,p.x,p.z,1,1,32);
+        mesh.Brush(gear::TerrainMesh::Smooth,p.x,p.z,1,.5f,0);
         CHECK(mesh.vertices[i].y < 32);
-        mesh.Brush(TerrainMesh::Restore,p.x,p.z,1,1,0);
+        mesh.Brush(gear::TerrainMesh::Restore,p.x,p.z,1,1,0);
         CHECK(std::abs(mesh.vertices[i].y-p.y) < .00001f);
-        mesh.Brush(TerrainMesh::Flatten,p.x,p.z,1,1,32);
+        mesh.Brush(gear::TerrainMesh::Flatten,p.x,p.z,1,1,32);
         const auto copy = root / fs::path(file).filename();
         mesh.Save(copy);
         mesh.Reset();
@@ -554,7 +556,7 @@ void TerrainEditing()
             rejected = true;
         }
         CHECK(rejected);
-        TerrainMesh edited(copy);
+        gear::TerrainMesh edited(copy);
         CHECK(edited.EditedCopy() && edited.vertices[i].y == 32);
         toy::AssetManager assets;
         assets.Mount(toy::Mount::Studio, root);
@@ -569,7 +571,7 @@ void TerrainEditing()
             return hit.y;
         };
         CHECK(std::abs(height(runtime)-32) < .001f);
-        edited.Brush(TerrainMesh::RaiseLower,p.x,p.z,1,-1,0);
+        edited.Brush(gear::TerrainMesh::RaiseLower,p.x,p.z,1,-1,0);
         edited.Save(copy,true);
         assets.InvalidateMesh("Studio/" + name);
         const auto updated = assets.GetMesh(toy::Mount::Studio, name);
@@ -594,13 +596,13 @@ void TerrainEditing()
 void RunLayoutTests()
 {
     {
-        LayoutDraft draft(SceneDesc{.sourceJson = "{}"});
+        gear::LayoutDraft draft(SceneDesc{.sourceJson = "{}"});
         draft.postEffect[0] = {{toy::PostEffectType::CRT, 1}, true, 0, 1, 2, true, true};
         draft.postEffect[1].effect = {toy::PostEffectType::Bloom, .25f};
         auto saved = draft.Serialize();
         std::string error;
         auto loaded = ParseSceneLayout("Layout.json", saved.dump(), error);
-        CHECK(loaded && LayoutDraft(*loaded).Serialize() == saved);
+        CHECK(loaded && gear::LayoutDraft(*loaded).Serialize() == saved);
         ScenePostEffect effect;
         effect.SetSettings(loaded->postEffect);
         effect.Update(1);
@@ -640,7 +642,7 @@ void RunLayoutTests()
     }
     {
         SceneDesc scene{.sourceJson = "{}"};
-        LayoutDraft draft(scene);
+        gear::LayoutDraft draft(scene);
         CHECK(!draft.background2D.enabled);
         draft.nameBoard = {30, 5};
         auto invalid = draft.Serialize();
@@ -655,7 +657,7 @@ void RunLayoutTests()
             auto loaded = ParseSceneLayout("Layout.json", json.dump(), error);
             CHECK(loaded && loaded->nameBoard.maxDistance == 30 && loaded->nameBoard.fadeDistance == 5);
             CHECK(loaded && loaded->background2D == draft.background2D);
-            CHECK(LayoutDraft(*loaded).Serialize() == json);
+            CHECK(gear::LayoutDraft(*loaded).Serialize() == json);
         }
         draft.background2D.enabled = false;
         auto saved = draft.Serialize();
@@ -675,10 +677,10 @@ void RunLayoutTests()
         CHECK(!ParseSceneLayout("Layout.json", saved.dump(), error));
     }
     {
-        LayoutDraft draft(SceneDesc{.sourceJson = "{}"});
-        draft.Add(LayoutDraft::Marker, {});
+        gear::LayoutDraft draft(SceneDesc{.sourceJson = "{}"});
+        draft.Add(gear::LayoutDraft::Marker, {});
         draft.Current().Move(Vector3(80, 25, 30));
-        LayoutOverview camera;
+        gear::LayoutOverview camera;
         const PlayArea area{Vector3(-16,0,-9), Vector3(16,0,9)};
         for (float shift : {0.f, .4f, -.4f})
         {

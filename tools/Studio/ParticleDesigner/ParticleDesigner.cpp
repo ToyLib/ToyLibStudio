@@ -15,6 +15,8 @@
 #include <imgui_stdlib.h>
 #include <functional>
 
+namespace gear = toy::kit::gear;
+
 namespace particle_designer {
 namespace fs = std::filesystem;
 using namespace toy;
@@ -38,7 +40,7 @@ struct ParticleDesigner::Workspace
     ParticleComponent* preview = nullptr;
     Vector3 target = Vector3::Zero;
     float yaw = .55f, pitch = .3f, distance = 5;
-    ImGuiSystem::PanelHandle panel, controls;
+    gear::ImGuiSystem::PanelHandle panel, controls;
 
     explicit Workspace(ParticleDesigner& owner) : app(owner), games(FindGames())
     {
@@ -51,12 +53,12 @@ struct ParticleDesigner::Workspace
             nextGame = games.front();
         }
         ShowControls();
-        panel = toy::ImGuiSystem::Get(app)->RegisterPanel([this] { Viewport(); });
+        panel = gear::ImGuiSystem::Get(app)->RegisterPanel([this] { Viewport(); });
     }
 
     void ShowControls()
     {
-        controls = toy::kit::RegisterStudioPanel(*toy::ImGuiSystem::Get(app), "ToyKit Particle Designer",
+        controls = gear::RegisterStudioPanel(*gear::ImGuiSystem::Get(app), "ToyKit Particle Designer",
             [this] { Controls(); }, [this] { controls.reset(); });
     }
 
@@ -272,17 +274,17 @@ struct ParticleDesigner::Workspace
             }
             ImGui::EndCombo();
         }
-        if (toy::editor::FileButton("New", toy::editor::Action::First))
+        if (gear::editor::FileButton("New", gear::editor::Action::First))
         {
             Change([this] { New(); });
         }
         ImGui::BeginDisabled(draft.texture.empty());
-        if (toy::editor::FileButton("Save", toy::editor::Action::NextSave))
+        if (gear::editor::FileButton("Save", gear::editor::Action::NextSave))
         {
             Try([&] { Save(draft.id, false); });
         }
         ImGui::SetItemTooltip("新規作成時は設定したフォルダーに <ID>.json として保存します。\n上書きする前にバックアップを作成します。");
-        if (toy::editor::FileButton("Save As..."))
+        if (gear::editor::FileButton("Save As..."))
         {
             saveId.clear();
             Message();
@@ -290,7 +292,7 @@ struct ParticleDesigner::Workspace
         }
         ImGui::EndDisabled();
         ImGui::BeginDisabled(opened.empty());
-        if (toy::editor::FileButton("Reload"))
+        if (gear::editor::FileButton("Reload"))
         {
             Change([this] { Load(ReadParticle(opened), opened); });
         }
@@ -487,7 +489,7 @@ struct ParticleDesigner::Workspace
 
     void Controls()
     {
-        if (!toy::ImGuiSystem::Get(app)->HasEditorWindow())
+        if (!gear::ImGuiSystem::Get(app)->HasEditorWindow())
         {
             const auto size = ImGui::GetIO().DisplaySize;
             ImGui::SetNextWindowPos({size.x - Width(), 0});
@@ -515,7 +517,7 @@ struct ParticleDesigner::Workspace
 
     void Viewport()
     {
-        if (toy::ImGuiSystem::Get(app)->IsEditorHidden())
+        if (gear::ImGuiSystem::Get(app)->IsEditorHidden())
         {
             return;
         }
@@ -525,7 +527,7 @@ struct ParticleDesigner::Workspace
         {
             return;
         }
-        const float width = controls && !toy::ImGuiSystem::Get(app)->HasEditorWindow() ? Width() : 0;
+        const float width = controls && !gear::ImGuiSystem::Get(app)->HasEditorWindow() ? Width() : 0;
         ImGui::SetNextWindowPos({0,0});
         ImGui::SetNextWindowSize({size.x - width, size.y});
         if (ImGui::Begin("Particle preview", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove |

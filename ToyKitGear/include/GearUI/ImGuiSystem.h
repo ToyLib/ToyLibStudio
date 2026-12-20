@@ -7,9 +7,9 @@
 #include <vector>
 #include <string>
 
-namespace toy {
+namespace toy { class Application; }
 
-class Application;
+namespace toy::kit::gear {
 
 //=============================================================================
 // ImGuiSystem
@@ -129,4 +129,4 @@ private:
     std::unique_ptr<Backend> mBackend;
 };
 
-} // namespace toy
+} // namespace toy::kit::gear

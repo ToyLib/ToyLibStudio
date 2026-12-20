@@ -1,6 +1,6 @@
 #include "../SceneViewerSession.h"
 
-namespace toy::kit {
+namespace toy::kit::gear {
 
 void SceneViewer::Session::AddMenu(const char* title, LayoutDraft::Kind kind, const auto& registry)
 {
@@ -165,7 +165,7 @@ void SceneViewer::Session::Placements(Application& app, float scale)
         ImGui::SliderFloat("Zoom", &overview.zoom, .25f, 10.f, "%.2fx", ImGuiSliderFlags_AlwaysClamp);
         const auto width = ImGui::GetIO().DisplaySize.x;
         float shift = 0;
-        if (!toy::ImGuiSystem::Get(app)->HasEditorWindow() && width > 0)
+        if (!ImGuiSystem::Get(app)->HasEditorWindow() && width > 0)
         {
             const auto left = ImGui::GetWindowPos().x;
             const auto right = left + ImGui::GetWindowWidth();
@@ -351,4 +351,4 @@ bool SceneViewer::Session::Layout(SceneEditorTab tab, Application& app, float sc
     return resume;
 }
 
-} // namespace toy::kit
+} // namespace toy::kit::gear

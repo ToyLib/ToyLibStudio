@@ -24,6 +24,8 @@
 #include <filesystem>
 #include "Utils/JsonHelper.h"
 
+namespace gear = toy::kit::gear;
+
 namespace tests {
 namespace {
 using namespace toy::kit;
@@ -239,12 +241,12 @@ void StandardAssets()
     blank.sourcePath = (game / "Studio/Scenes/Run/Layout.json").string();
     blank.newLayout = true;
     fs::create_directories(fs::path(blank.sourcePath).parent_path());
-    LayoutDraft draft(blank);
-    draft.Add(LayoutDraft::Player, "Toby");
+    gear::LayoutDraft draft(blank);
+    draft.Add(gear::LayoutDraft::Player, "Toby");
     CHECK(SaveSceneLayout(blank, draft.Serialize().dump()));
     auto loaded = LoadSceneDesc(blank.sourcePath);
     CHECK(loaded && loaded->player && loaded->player->type == "Toby");
-    CHECK(LayoutDraft(*loaded).Serialize()["player"]["type"] == "Toby");
+    CHECK(gear::LayoutDraft(*loaded).Serialize()["player"]["type"] == "Toby");
 
     for (size_t i = 0; i < std::size(StandardGroups); ++i)
     {
@@ -338,9 +340,9 @@ void StandardAssets()
     CHECK(ObjectJson(ReadObject(treeFile)) == updated);
 
     // 空のプロジェクトに標準のプレイヤー、NPC、地形、ゲージを追加する。
-    LayoutDraft example(*loaded);
-    example.Add(LayoutDraft::Static, "Object/Tree");
-    example.Add(LayoutDraft::NPC, "Master");
+    gear::LayoutDraft example(*loaded);
+    example.Add(gear::LayoutDraft::Static, "Object/Tree");
+    example.Add(gear::LayoutDraft::NPC, "Master");
     example.Current().Move(Vector3(3,0,0));
     example.grounds.push_back({{"model", "ToyKit/Terrain/Field.glb"}});
     CHECK(SaveSceneLayout(*loaded, example.Serialize().dump()));
@@ -348,7 +350,7 @@ void StandardAssets()
     CHECK(loaded && loaded->grounds.size() == 1 && loaded->npcs.size() == 1);
     CHECK(loaded->staticObjects.size() == 1 && loaded->staticObjects.front().type == "Object/Tree");
     fs::create_directories(game / "Studio/HUDs");
-    HudEditor editor(game, "Run");
+    gear::HudEditor editor(game, "Run");
     editor.hud = ParseHudLayout(R"({"version":1,"id":"Run","slots":[
         {"id":"Energy","type":"Gauge","widget":{},"layout":{"size":[200,24]}}]})");
     editor.Save();
@@ -563,7 +565,7 @@ void StudioDirectorySettings()
     catalog.Load(game);
     CHECK(catalog.Get("Talk").start == "a");
     std::ofstream(studio / "UI/Field.json") << R"({"version":1,"id":"Field","slots":[]})";
-    HudEditor editor(game, "Snow");
+    gear::HudEditor editor(game, "Snow");
     editor.Assign("Field");
     CHECK(fs::is_regular_file(studio / "Maps/Snow/HUD.json"));
     CHECK(LoadSceneHud(game, "Snow").id == "Field");
@@ -767,10 +769,10 @@ void StudioAssetPaths()
     CHECK(invalid(savedFx));
     town.RefreshStudioObjects();
     CHECK(town.Particles().contains("Fire"));
-    LayoutDraft placement(*town.GetSceneDesc());
-    placement.Add(LayoutDraft::Companion,"Ally");
+    gear::LayoutDraft placement(*town.GetSceneDesc());
+    placement.Add(gear::LayoutDraft::Companion,"Ally");
     CHECK(placement.Serialize().at("companions")[0].at("type") == "Ally");
-    placement.Add(LayoutDraft::Particle,"Fire");
+    placement.Add(gear::LayoutDraft::Particle,"Fire");
     placement.Current().Move(Vector3(1,2,3));
     placement.Duplicate();
     CHECK(placement.Serialize().at("particles").size() == 2);
@@ -781,7 +783,7 @@ void StudioAssetPaths()
     CHECK(layout && SaveSceneLayout(*layout, placement.Serialize().dump()));
     const auto roundTrip = LoadSceneDesc(layoutFile.string());
     CHECK(roundTrip && roundTrip->particles.size() == 1 && roundTrip->particles[0].position == Vector3(1,2,3));
-    CHECK(LayoutDraft(*roundTrip).Serialize() == placement.Serialize());
+    CHECK(gear::LayoutDraft(*roundTrip).Serialize() == placement.Serialize());
     const auto rock = project / "Studio/Objects/Rock.glb";
     std::ofstream(rock) << "mesh";
     town.RefreshStudioObjects();

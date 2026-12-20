@@ -10,7 +10,7 @@
 #include <stdexcept>
 #include <string_view>
 
-namespace toy::kit {
+namespace toy::kit::gear {
 
 namespace {
 constexpr const char* kinds[] = {"Panel", "Gauge", "Text", "MessageBox", "Image"};
@@ -757,4 +757,4 @@ void HudEditor::DrawCanvas(const UIRect& root, Vector2 toolMouse, bool focused)
     }
 }
 
-} // namespace toy::kit
+} // namespace toy::kit::gear

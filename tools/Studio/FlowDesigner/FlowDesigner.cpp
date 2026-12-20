@@ -24,11 +24,11 @@ struct FlowDesigner::Workspace
     bool dirty = false, loaded = false, moving = false, panning = false;
     int connecting = -1;
     ImVec2 pan{};
-    toy::ImGuiSystem::PanelHandle panel;
+    toy::kit::gear::ImGuiSystem::PanelHandle panel;
 
     explicit Workspace(FlowDesigner& app)
     {
-        panel = toy::ImGuiSystem::Get(app)->RegisterPanel([this] { Draw(); });
+        panel = toy::kit::gear::ImGuiSystem::Get(app)->RegisterPanel([this] { Draw(); });
         if (games.empty())
         {
             status = "No Studio projects found.";

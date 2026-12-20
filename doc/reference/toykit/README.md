@@ -6,6 +6,8 @@
 
 ToyKit は ToyLib の Actor、Component、UI を組み合わせて、シーンとゲーム内のオブジェクトを組み立てるための C++ ツールキットです。通常は [`ToyKit.h`](../../../ToyKit/include/ToyKit.h) をインクルードします。名前空間は `toy::kit` です。
 
+開発用 UI は `toy::kit::gear` にあります。使う機能のヘッダーを個別に読み込み、[対応するターゲット](../../development/architecture/toylib-toykit.md#cmake-のビルド単位)をリンクします。登録例は [ImGui の開発用パネル](../toylib/12-engine-developer.md#imgui-の開発用パネル) にあります。
+
 地面の配置からキャラクターの操作、クリア・敗北時の遷移までの手順は [ToyKitでフィールドを作り、ステージを進める](../../toykit/field.md) を参照してください。
 
 | 章 | 内容 |

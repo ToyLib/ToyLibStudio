@@ -4,7 +4,7 @@
 #include "KitScene/IScene.h"
 #include <algorithm>
 
-namespace toy::kit {
+namespace toy::kit::gear {
 
 // XZ 平面を真上から見る。+X が右、+Z が上。エディタが覆う左右の幅は画面比率で渡す。
 struct LayoutOverview
@@ -72,4 +72,4 @@ struct LayoutOverview
     }
 };
 
-} // namespace toy::kit
+} // namespace toy::kit::gear

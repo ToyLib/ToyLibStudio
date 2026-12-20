@@ -11,9 +11,9 @@
 #include <array>
 #include <string>
 
-namespace toy {
+namespace toy { class Application; }
 
-class Application;
+namespace toy::kit::gear {
 
 //=============================================================================
 // DebugMonitor
@@ -100,4 +100,4 @@ private:
     Vector2 mPanelPosition { 248.f, 10.f };
 };
 
-} // namespace toy
+} // namespace toy::kit::gear

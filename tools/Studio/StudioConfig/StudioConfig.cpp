@@ -14,7 +14,7 @@ using toy::kit::StudioSettings;
 
 struct StudioConfig::Workspace
 {
-    toy::ImGuiSystem::PanelHandle panel;
+    toy::kit::gear::ImGuiSystem::PanelHandle panel;
     std::vector<fs::path> games = config::Projects();
     fs::path game, pending;
     std::optional<StudioSettings> settings;
@@ -30,7 +30,7 @@ struct StudioConfig::Workspace
         {
             Open(games.front());
         }
-        panel = toy::ImGuiSystem::Get(app)->RegisterPanel([this] { Draw(); });
+        panel = toy::kit::gear::ImGuiSystem::Get(app)->RegisterPanel([this] { Draw(); });
     }
 
     void Open(fs::path next)

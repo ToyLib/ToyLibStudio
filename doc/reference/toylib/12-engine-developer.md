@@ -65,7 +65,7 @@ Windows の未処理例外、多重起動防止、コマンドライン引数の
 | `DebugMonitor::SetCollidersVisible(visible)` | コライダーの境界表示を切り替えます。状態は `AreCollidersVisible()` で確認できます。 |
 | `DebugWireframeComponent` | デバッグ表示に使うワイヤフレーム Component です。 |
 
-`toy::DebugMonitor::Attach(app)` で登録すると、開発者モード有効時に `InitGame()` の後でモニターが生成されます。`toy::DebugMonitor::Get(app)` は未登録時、生成前、開発者モード無効時、終了処理後に `nullptr` を返します。モニターは Actor 数に含まれず、UI のポーズ中も統計を更新します。
+`toy::kit::gear::DebugMonitor::Attach(app)` で登録すると、開発者モード有効時に `InitGame()` の後でモニターが生成されます。`toy::kit::gear::DebugMonitor::Get(app)` は未登録時、生成前、開発者モード無効時、終了処理後に `nullptr` を返します。モニターは Actor 数に含まれず、UI のポーズ中も統計を更新します。
 
 **F3** を押すたびに **Compact → Profiler → 非表示** と切り替わります。どちらもゲーム画面内でドラッグして移動できます。性能を調べるときは、まず F4 やエディタの別ウィンドウを閉じてください。
 
@@ -134,15 +134,15 @@ GameApp はランチャー経由と `--game` のどちらでも[今回の Gear �
 
 | 使う機能 | 登録方法 |
 |---|---|
-| 自作パネル、F1・F2 | `toy::ImGuiSystem::Attach(app);` |
-| F3・F4 とデバッグ操作 | `toy::DebugMonitor::Attach(app);` |
-| F9・F10 のシーン編集 | [SceneViewer](../../../ToyKitGear/include/GearEditor/SceneViewer.h) の `toy::kit::SceneViewer::Attach(app, flow);` |
+| 自作パネル、F1・F2 | `toy::kit::gear::ImGuiSystem::Attach(app);` |
+| F3・F4 とデバッグ操作 | `toy::kit::gear::DebugMonitor::Attach(app);` |
+| F9・F10 のシーン編集 | [SceneViewer](../../../ToyKitGear/include/GearEditor/SceneViewer.h) の `toy::kit::gear::SceneViewer::Attach(app, flow);` |
 
 `GameApplication` では `flow` に `app.GetGameFlow()` を渡します。独自の GameFlow を使う場合は、そのフローを破棄する前に `flow.Shutdown()` を呼んでください。シーンを解放する前に一覧と編集セッションが閉じます。GameFlow のない ToyLib アプリには F9・F10 を登録しません。
 
 DebugMonitor と SceneViewer はそれぞれ必要な ImGuiSystem を取り付けます。同一アプリでは UI を共有するので、両方を使うときも ImGuiSystem の個別登録は不要です。F9・F10 は開発者モードで Studio 管理下のシーンに使えます。
 
-現在は各機能を ToyKit に含めています。ImGui の API を直接使うターゲットには `target_link_libraries(MyGame PRIVATE ToyKit ToyKitImGui)` を指定します。ToyLib 単体でも `DebugStats` の収集と `DebugDraw` を利用できます。
+自作パネルだけなら `GearUI`、F3・F4 には `ToyKitGearDebug`、シーン編集には `ToyKitGearEditor` をリンクします。Debug と Editor はそれぞれ GearUI を依存先に含みます。[ビルド構成](../../development/architecture/toylib-toykit.md#cmake-のビルド単位)も参照してください。ToyLib 単体でも `DebugStats` の収集と `DebugDraw` を利用できます。
 
 [ImGuiSystem.h](../../../ToyKitGear/include/GearUI/ImGuiSystem.h) の `RegisterPanel()` に描画処理を登録します。返されたハンドルをパネルの所有者が保持し、閉じるときに `reset()` します。最後のハンドルを破棄すると登録が解除されます。
 
@@ -156,7 +156,7 @@ class StatsPanel
 public:
     void Open(toy::Application& app)
     {
-        auto* gui = toy::ImGuiSystem::Get(app);
+        auto* gui = toy::kit::gear::ImGuiSystem::Get(app);
         if (!gui) return;
         mPanel = gui->RegisterPanel([&app]
         {
@@ -169,7 +169,7 @@ public:
     void Close() { mPanel.reset(); }
 
 private:
-    toy::ImGuiSystem::PanelHandle mPanel;
+    toy::kit::gear::ImGuiSystem::PanelHandle mPanel;
 };
 ```
 

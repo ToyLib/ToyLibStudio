@@ -27,7 +27,7 @@ Vulkan バックエンドには Vulkan 1.4 以上のローダーとドライバ�
 
 ビルドには Vulkan 1.4 以上のヘッダーが必要です。本体と作品の Vulkan シェーダーは GLSL 460 で記述し、SPIR-V 1.6 で出力します。CMake・Xcode ともに `--target-env=vulkan1.4 --target-spv=spv1.6` を扱える `glslc` が必要です。
 
-ビルドには C++20 対応コンパイラと CMake が必要です。既定では CMake は OpenGL・Vulkan とその開発ファイルを参照し、Vulkan シェーダーのコンパイルに shaderc の `glslc` を使います。SDL3、SDL3_image、SDL3_ttf、OpenAL はOS 別の手順でインストールします。glad、stb_vorbis、nlohmann/json、Dear ImGui はリポジトリに含まれています。Dear ImGui は `ToyKitGear/External/imgui` にあり、ToyLib・ToyGen だけをビルドするときはコンパイルされません。
+ビルドには C++20 対応コンパイラと CMake が必要です。既定では CMake は OpenGL・Vulkan とその開発ファイルを参照し、Vulkan シェーダーのコンパイルに shaderc の `glslc` を使います。SDL3、SDL3_image、SDL3_ttf、OpenAL はOS 別の手順でインストールします。glad、stb_vorbis、nlohmann/json、Dear ImGui はリポジトリに含まれています。Dear ImGui は `ToyKitGear/External/imgui` にあり、ToyLib・ToyGen・ToyKit の各単体ビルドには含まれません。[Kit 単体と GearDebug の構成例](../development/architecture/toylib-toykit.md#cmake-のビルド単位)も参照してください。
 
 ## Vulkan 専用ビルド
 

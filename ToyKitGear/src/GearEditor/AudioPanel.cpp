@@ -4,7 +4,7 @@
 #include "Audio/AudioSystem.h"
 #include "Asset/AssetManager.h"
 
-namespace toy::kit {
+namespace toy::kit::gear {
 
 void AudioPanel::Draw(Application& app, SceneFileControls& files)
 {
@@ -128,4 +128,4 @@ void AudioPanel::DrawBGM(Application& app)
     }
 }
 
-} // namespace toy::kit
+} // namespace toy::kit::gear

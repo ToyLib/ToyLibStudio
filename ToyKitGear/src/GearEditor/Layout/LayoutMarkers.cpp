@@ -1,7 +1,7 @@
 #include "Camera/CameraManager.h"
 #include "../SceneViewerSession.h"
 
-namespace toy::kit {
+namespace toy::kit::gear {
 
 // 編集対象を画面座標に投影し、マーカーの選択やドラッグを配置データに反映する。
 void SceneViewer::DrawMarker()
@@ -225,4 +225,4 @@ void SceneViewer::DrawMarker()
     }
 }
 
-} // namespace toy::kit
+} // namespace toy::kit::gear

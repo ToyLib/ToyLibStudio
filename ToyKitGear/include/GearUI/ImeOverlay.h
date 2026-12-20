@@ -4,7 +4,7 @@
 #include <imgui.h>
 #include <string>
 
-namespace toy {
+namespace toy::kit::gear {
 
 //=============================================================================
 // ImeOverlay
@@ -30,4 +30,4 @@ private:
     decltype(ImGuiPlatformIO::Platform_SetImeDataFn) mSetImeData { nullptr };
 };
 
-} // namespace toy
+} // namespace toy::kit::gear

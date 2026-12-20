@@ -63,12 +63,12 @@ void RunSceneEditorTests()
     flow.ProcessInput({});
     press(SDL_SCANCODE_F9);
     CHECK(app.GetUIStack()->IsEmpty());
-    toy::DebugMonitor::Attach(app);
+    toy::kit::gear::DebugMonitor::Attach(app);
     auto* ui = app.GetApplicationUI();
     press(SDL_SCANCODE_F9);
     press(SDL_SCANCODE_F10);
     CHECK(app.GetUIStack()->IsEmpty());
-    auto& viewer = toy::kit::SceneViewer::Attach(app, flow);
+    auto& viewer = toy::kit::gear::SceneViewer::Attach(app, flow);
     CHECK(ui && ui == app.GetApplicationUI());
     CHECK(press(SDL_SCANCODE_F9));
     CHECK(!app.GetUIStack()->IsEmpty() && app.GetUIStack()->IsGamePaused());

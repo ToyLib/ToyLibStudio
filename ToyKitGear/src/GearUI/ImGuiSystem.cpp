@@ -14,7 +14,7 @@
 #include <cmath>
 #include <utility>
 
-namespace toy {
+namespace toy::kit::gear {
 namespace {
 
 // ランチャーや独自のコンテキストを持つツールと共存する。
@@ -894,4 +894,4 @@ void ImGuiSystem::Shutdown()
     mBackend.reset();
 }
 
-} // namespace toy
+} // namespace toy::kit::gear

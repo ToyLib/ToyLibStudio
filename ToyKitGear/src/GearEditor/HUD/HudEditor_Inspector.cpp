@@ -6,7 +6,7 @@
 #include <SDL3_image/SDL_image.h>
 #include <algorithm>
 
-namespace toy::kit {
+namespace toy::kit::gear {
 
 void HudEditor::WidgetInspector(HudSlot& slot)
 {
@@ -252,4 +252,4 @@ void HudEditor::ImageInspector(HudSlot& slot)
     }
 }
 
-} // namespace toy::kit
+} // namespace toy::kit::gear

@@ -36,7 +36,7 @@ std::unique_ptr<toy::Application> CreateGame()
 
 void CheckGear(toy::Application& app, GearMode expected)
 {
-    auto* ui = toy::ImGuiSystem::Get(app);
+    auto* ui = toy::kit::gear::ImGuiSystem::Get(app);
     if (expected == GearMode::Off)
     {
         CHECK(!app.GetApplicationUI());

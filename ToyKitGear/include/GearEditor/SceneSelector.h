@@ -6,9 +6,10 @@
 #include <optional>
 #include <string>
 
-namespace toy::kit {
+namespace toy::kit { class GameFlow; }
 
-class GameFlow;
+namespace toy::kit::gear {
+
 class SceneViewer;
 
 // F9 の一覧は編集セッションとは別のモーダル画面。開いている間だけフローを購読する。
@@ -29,4 +30,4 @@ private:
     std::optional<std::string> mConfirmScene;
 };
 
-} // namespace toy::kit
+} // namespace toy::kit::gear
