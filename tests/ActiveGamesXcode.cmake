@@ -34,6 +34,28 @@ file(WRITE "${game}/ActiveGames.txt" " Second\r\n")
 check_patterns(" Game/First/*.cpp")
 file(WRITE "${game}/ActiveGames.txt" "First\nSecond\n")
 check_patterns("")
+
+# 同じ作品 ID のまま Entry.h を入れ替えて、生成される初期化処理が宣言に従うことを確認。
+function(check_setup plain edited)
+    file(WRITE "${game}/${plain}/Entry.h" "// @project ToyKit\n")
+    file(WRITE "${game}/${edited}/Entry.h" "")
+    set(header "${root}/GameFactories.h")
+    execute_process(COMMAND "${CMAKE_COMMAND}" "-DGAME_SOURCE_DIR=${game}"
+        "-DTOOL_SOURCE_DIR=${root}/tools" "-DGAME_FACTORIES_HEADER=${header}"
+        -P "${CMAKE_CURRENT_LIST_DIR}/../cmake/GenerateGameFactories.cmake"
+        RESULT_VARIABLE status)
+    if(NOT status EQUAL 0)
+        message(FATAL_ERROR "Factory generation failed")
+    endif()
+    file(READ "${header}" factories)
+    if(NOT factories MATCHES "${plain}::VulkanOnly, nullptr" OR
+       NOT factories MATCHES "${edited}::VulkanOnly, toy::launcher::SetupGame" OR
+       NOT factories MATCHES "Editor::VulkanOnly, toy::launcher::SetupTool")
+        message(FATAL_ERROR "Unexpected setup for ${plain} and ${edited}")
+    endif()
+endfunction()
+check_setup(First Second)
+check_setup(Second First)
 file(WRITE "${game}/ActiveGames.txt" "")
 check_patterns("${all}")
 

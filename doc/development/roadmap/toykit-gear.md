@@ -118,27 +118,22 @@ CMake と Xcode のターゲット名は機能別ディレクトリ名に揃え�
 
 ### Phase 4 — GearEditor の分離と GameFlow の依存解消
 
-まず Phase 3 の登録 API を使って、同じ GameApp で Gear の有無を比較できるようにする。次に F9・F10 の処理を段階的に移す。各段階はビルドと回帰テストが通る単位で区切る。
+Phase 3 の登録 API を使って、作品ごとの構成を固定する。次に F9・F10 の処理を段階的に移す。各段階はビルドと回帰テストが通る単位で区切る。
 
 標準アセットの所属は保留とする。今回の作業では素材の配置、マウント名、保存形式を変更しない。名前空間とビルドターゲットの整理は Phase 5 で扱う。
 
-#### 作品ごとの既定構成
+#### 作品ごとの構成
 
-| 作品 | 既定 | 検証する使い方 |
+| 作品 | 構成 | 検証する使い方 |
 |---|---|---|
-| [StarRelay](../../../Game/StarRelay/GameApp.cpp) | Kit 単体 | 同じゲームに GearDebug だけ、または Gear フルを後付けできる |
+| [StarRelay](../../../Game/StarRelay/GameApp.cpp) | Kit 単体 | Gear を使わずプレイと再開ができる |
 | [OniTaiji](../../../Game/OniTaiji/src/GameApp.cpp) | Gear フル | 複数シーンを編集し、保存・再読み込み後にプレイへ戻れる |
 
 Gear フルは GearUI を共有する GearDebug と GearEditor の両方を指す。Designer 群は引き続き Studio から別途起動する。両作品ともゲームロジックから Gear を参照せず、Lua、レイアウト、HUD、シーン定義は ToyKit が読み込む。
 
-#### 4.1　Studio で作品ごとの Gear 構成を選ぶ
+#### 4.1　Studio で作品ごとの開発機能を登録する
 
-- Studio がアプリの初期化前に、作品の既定値と今回の起動指定から登録する機能を決める。ランチャーと `--game` は同じ既定値を使う。次回ビルドの作品選択を管理する `ActiveGames.txt` とは独立させる。
-- StarRelay は通常起動時に ImGuiSystem を取り付けない。起動ごとの上書きにはランチャーの「作品の既定 / なし / Debug / Full」と [`--gear none|debug|full`](../../setup/launcher.md#今回使う-gear-を選ぶ) を使う。作品のソースや設定ファイルを書き換えず、次の起動に持ち越さない。
-- AssetBrowser からシーン編集を明示的に要求した場合は、その起動に限り Gear フルを選ぶ。開発者モードと Studio 管理対象の条件は維持する。
-- Phase 4 の Kit 単体は、起動したゲームに Gear を登録しない状態を指す。Gear・ImGui をリンクしない構成の検証は Phase 5 で行う。
-
-確認項目は既定値、上書き、ランチャー復帰後のリセット、開発者モード無効時の制限。StarRelayRaw、他作品、Designer の既存の起動方法も維持する。
+[StarRelay 移行計画](star-relay-cpp-desc.md#phase-7-の分割) に従い、一覧・直接起動・AssetBrowser からの遷移で同じ構成を使う。StarRelay は開発 UI を登録しない。OniTaiji は開発者モードと Studio 管理対象の条件を満たす場合にシーンを編集できる。
 
 #### 4.2　GameFlow が公開する操作と通知を決める
 
@@ -172,7 +167,7 @@ Gear フルは GearUI を共有する GearDebug と GearEditor の両方を指�
 
 - [x] ToyKit と両作品のゲームコードが Gear や ImGui を参照しない。
 - [ ] ランチャーと `--game` の両方で、StarRelay は Kit 単体、OniTaiji は Gear フルで起動する。
-- [ ] StarRelay は Kit 単体でプレイ・HUD・ポーズ・リスタートが動作する。開発者モードで GearDebug を追加すると F3・F4 が使え、Gear フルにすると F9・F10 も使える。次の通常起動では Kit 単体に戻る。
+- [ ] StarRelay は Kit 単体でプレイ・HUD・ポーズ・リスタートが動作する。ツールからの遷移でも開発 UI を登録しない。
 - [ ] OniTaiji は開発者モードで F3・F4・F9・F10 が使える。未保存変更の確認、シーン遷移、編集後のゲーム復帰を検証する。Gear を外したテストでもゲーム進行が成立する。
 
 ### Phase 5 — ターゲットの完全分離・名前空間整理・最終検証

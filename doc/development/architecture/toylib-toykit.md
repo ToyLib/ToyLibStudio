@@ -77,8 +77,9 @@ cmake --build build/debug-ui --target GearDebugSmoke
 | GearDebug | GearUI と ToyKit を使うデバッグ表示 |
 | GearEditor | GearUI と ToyKit を使うシーン選択・編集 |
 | GameApp | Studio/Launcher、Studio/RegisterGame.cpp と main。制作ツール無効時も作品選択と `--game` を提供 |
+| KitProjects | `Entry.h` に `// @project ToyKit` を指定した作品。ToyKit のみをリンクし、Studio の開発 UI を登録しない |
 | GameProjects | 新規ゲームの既定。ToyKit と ToyGen を利用可能 |
-| GeneratedProjects | ToyGen 専用の作品。ToyKit への依存を検出するため、対象のフォルダ名を `generated_projects` で指定 |
+| GeneratedProjects | ToyGen 専用の作品。ToyKit への依存を検出するため、`Entry.h` に `// @project ToyGen` を指定 |
 | StudioDocuments | Character Designer と Scenario Designer のデータ処理 |
 | StudioTools | Studio の画面とプレビュー。StudioDocuments と GearEditor を利用 |
 

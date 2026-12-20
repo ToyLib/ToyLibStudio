@@ -7,13 +7,13 @@
 リポジトリ直下から単一構成の CMake で実行する。次の構成は通常のゲーム選択を変更せず、StarRelay だけをランチャーに登録する。
 
 ```sh
-cmake -S . -B build/relay-clean -DTOY_STAR_RELAY_ONLY=ON -DTOY_RELAY_DESIGNER=OFF -DBUILD_TESTING=ON
+cmake -S . -B build/relay-clean -DTOY_KIT_GAME=StarRelay -DBUILD_TESTING=ON
 cmake --build build/relay-clean --target PrepareRun -j 8
 cd build/relay-clean
 ./GameApp --game StarRelay
 ```
 
-引数なしの `./GameApp` でも一覧から選べる。StarRelay は既定で Gear を取り付けない。開発者モードで `./GameApp --game StarRelay --gear debug` を実行すると F3 でモニターを表示できる。ランチャーは Studio が提供し、ゲーム側の登録コードはどちらの起動方法でも共通。
+引数なしの `./GameApp` でも一覧から選べる。StarRelay は Kit 単体で動作し、GearDebug と GearEditor は使用しない。ランチャーは Studio が提供し、ゲーム側の登録コードはどちらの起動方法でも共通。
 
 ## 最初に変更するところ
 
@@ -33,11 +33,9 @@ ctest --test-dir build/relay-clean --output-on-failure
 | テスト | 確認する内容 |
 |---|---|
 | StarRelayAppSmoke | 本編の Application を Kit 単体で起動し、Run の生成・診断・再開・終了を確認 |
-| StarRelayDebugSmoke | 同じ Application に GearDebug を取り付け、開発者モードで F3 を確認 |
 | StarRelaySmoke | 仮想ゲームパッドで移動・配達・時間切れ・再開を確認 |
-| StarRelayDesignerSmoke | Designer 用の一時プロジェクトで編集・プレビューも確認 |
 
-Designer 連携を試す場合は別のビルド先で `TOY_STAR_RELAY_ONLY=ON`、`TOY_BUILD_STUDIO=ON`、`TOY_RELAY_DESIGNER=ON`、`BUILD_TESTING=ON` を指定する。Kit 単体だけを確認する場合は `--target StarRelayAppSmoke` でビルドし、ビルド先から `./StarRelayAppSmoke GL` または `./StarRelayAppSmoke VK` を実行する。これは動作確認後に自動終了するテスト。
+Kit 単体だけを確認する場合は `--target StarRelayAppSmoke` でビルドし、ビルド先から `./StarRelayAppSmoke GL` または `./StarRelayAppSmoke VK` を実行する。これは動作確認後に自動終了するテスト。
 
 ## キャラクターと行動定義
 

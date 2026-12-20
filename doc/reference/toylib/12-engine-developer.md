@@ -16,7 +16,7 @@ F11 と F12 は未割り当てです。
 
 ToyKit のランチャーの **設定 → Application → 開発機能 → 開発者モード (Developer Mode)** をオンにして保存し、ゲームを起動します。**F3** で性能表示、**F4** で Debug Monitor、Studio 管理中の ToyKit ゲームでは **F9** で [Scene Selector](../toykit/01-kit-core.md)、**F10** で Scene Editor を開けます。ビルド構成の Debug / Release とは独立した起動設定です。
 
-統計とデバッグ描画は ToyLib の `Engine/Developer/`、ImGui のパネルとモニターは ToyKit の `GearUI/` にあります。
+統計とデバッグ描画は ToyLib の `Engine/Developer/`、ImGui のパネルとモニターは ToyKit Gear の `GearUI/` と `GearDebug/` にあります。
 
 ## 共通ログ
 
@@ -130,7 +130,7 @@ void DrawForward(const toy::Actor& actor)
 
 ## ImGui の開発用パネル
 
-GameApp はランチャー経由と `--game` のどちらでも[今回の Gear 指定](../../setup/launcher.md#今回使う-gear-を選ぶ)に従います。StarRelay の既定では開発 UI は無効です。`toy::kit::GameApplication` 単体では UI を自動登録しません。独自の起動処理では `app.Initialize()` の前に必要な機能を登録します。
+GameApp は一覧と `--game` で同じ[作品ごとの開発機能](../../setup/launcher.md#作品ごとの開発機能)を使います。StarRelay は開発 UI を登録しません。独自の起動処理では `app.Initialize()` の前に必要な機能を登録します。
 
 | 使う機能 | 登録方法 |
 |---|---|

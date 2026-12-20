@@ -18,27 +18,17 @@
 
 登録後は [環境構築](README.md) と同じ手順で `PrepareRun` を再ビルドし、実行ファイルのあるディレクトリで起動します。制作ガイドの例では、`--game StarRelayRaw` または `--game SphereDemo` を指定します。
 
-### 今回使う Gear を選ぶ
+### 作品ごとの開発機能
 
-ゲーム一覧の「今回の起動」で Gear を選びます。タイトル、Enter、GL・VK ボタンのどれで起動しても同じ指定が使われます。一覧に戻ると「作品の既定」に戻ります。次回ビルドのチェック欄や `ActiveGames.txt` には影響しません。
+一覧と `--game` は同じ構成で起動します。次回ビルドのチェック欄は作品の選択に使います。
 
-| 選択 | コマンドライン | 動作 |
-|---|---|---|
-| 作品の既定 | 指定なし | StarRelay は「なし」、OniTaiji と他の作品は Full |
-| なし | `--gear none` | 開発用 UI を登録しない。ゲーム内 HUD やポーズメニューは利用可能 |
-| Debug | `--gear debug` | F1・F2 と、開発者モードで F3〜F8 を利用可能 |
-| Full | `--gear full` | Debug に加え、開発者モードの Studio 管理下の GameApplication で F9・F10 を利用可能 |
+- StarRelay は Kit 単体で動作します。ゲーム内 HUD とポーズメニューを使えます。
+- OniTaiji は GearDebug と GearEditor を使います。開発者モードで F3〜F8 とシーン編集の F9・F10 を使えます。
+- StarRelayRaw など GameFlow のない ToyLib 作品はデバッグ表示のみ使えます。
 
-StarRelayRaw など GameFlow を持たない ToyLib アプリでは、Full を選んでもシーン編集は登録されず、Debug と同じ機能が使えます。
+[登録コードの生成](../../cmake/GenerateGameFactories.cmake)で `Entry.h` ごとに初期化処理を決めます。Kit 単体の作品は `Entry.h` の先頭付近に `// @project ToyKit` を1行で記載します。ToyGen 専用作品は `// @project ToyGen` を使います。指定のない既存作品には Studio が開発機能を登録します。開発機能の実装は [Studio 側](../../Studio/Launcher/SceneSetup.h) に置きます。
 
-```sh
-./build/GameApp --game StarRelay
-./build/GameApp --game StarRelay --gear debug
-./build/GameApp --game StarRelay --gear full
-./build/GameApp --game OniTaiji --gear none
-```
-
-`--gear` は `--game` と組み合わせて使います。`--gear=full` の形式でも指定できます。Designer はゲーム用の指定にかかわらず必要な UI を登録します。AssetBrowser からシーンの Layout.json を編集する場合は、その起動だけ Full になります。開発者モードで編集可能なシーンに限り、フェードイン後に Stage を一度だけ開きます。ファイルがない場合、未登録のシーン、GameFlow.json の対象外、編集不可のときは通常の開始シーンに戻ります。
+AssetBrowser からシーンの Layout.json を開くと、編集機能のある作品では開発者モードでフェードイン後に Stage を一度だけ開きます。ファイルがない場合、未登録のシーン、GameFlow.json の対象外、編集不可のときは通常の開始シーンに戻ります。
 
 ### 描画 API を選ぶ
 

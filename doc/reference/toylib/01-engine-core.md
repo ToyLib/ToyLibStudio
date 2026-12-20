@@ -16,7 +16,7 @@
 | `void RunLoop()` | 入力処理、フレーム更新、描画を繰り返します。 |
 | `void Shutdown()` | `ShutdownGame()` を呼び、ゲームのデータやサブシステムを解放します。 |
 
-ToyLib の `main()` は実行ファイル名を除く引数を `GetLaunchOptions().arguments` に渡します。Studio 側で `--game` と [`--gear`](../../setup/launcher.md#今回使う-gear-を選ぶ) を解釈します。
+ToyLib の `main()` は実行ファイル名を除く引数を `GetLaunchOptions().arguments` に渡します。Studio 側で [`--game`](../../setup/launcher.md#起動するゲーム) を解釈します。
 
 ToyLib の `main()` は `CreateUserApplication(toy::LaunchMode& mode)` を呼び、インスタンスの生成と初期化に成功するとメインループへ進みます。ループ終了後は `Shutdown()` を呼びます。`mode` が `toy::LaunchMode::ReturnToLauncher` の場合は、ゲームを破棄してから再びファクトリを呼びます。実行ファイルごとにファクトリを1つ定義します。
 

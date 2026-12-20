@@ -11,10 +11,6 @@
 
 #include "../../ToyLib/src/Input/InputRouter.h"
 
-#if TOY_TEST_RELAY_DESIGNER
-void CompareCourier(toy::Application&, const toy::InputState&);
-#endif
-
 namespace game_entry::StarRelay {
 struct RelayProbe
 {
@@ -76,14 +72,6 @@ struct RelayProbe
             router.Update();
             scene.ProcessInput(input.State());
         };
-#if TOY_TEST_RELAY_DESIGNER
-        CHECK(SDL_SetJoystickVirtualButton(pad, SDL_GAMEPAD_BUTTON_SOUTH, true));
-        CHECK(SDL_SetJoystickVirtualButton(pad, SDL_GAMEPAD_BUTTON_NORTH, true));
-        SDL_UpdateJoysticks();
-        router.BeginFrame();
-        router.Update();
-        CompareCourier(*scene.GetApp(), input.State());
-#endif
         press(false, false, false);
         CHECK(scene.hero->IsGrounded());
         press(true, true, false);
@@ -152,10 +140,6 @@ struct RelayProbe
 };
 }
 
-#if TOY_TEST_RELAY_DESIGNER
-void CheckDesignerRuntime(toy::Application& app);
-#endif
-
 struct RelaySmoke final : toy::Application
 {
     toy::kit::GameFlow flow{this};
@@ -209,10 +193,6 @@ struct RelaySmoke final : toy::Application
         {
             GetRenderer()->SetVSync(false);
         }
-#endif
-#if TOY_TEST_RELAY_DESIGNER
-        CheckDesignerRuntime(*this);
-        GetActorManager()->Finalize();
 #endif
         CheckRelayDelivery(*this);
         GetActorManager()->Finalize();

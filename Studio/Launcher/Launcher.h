@@ -7,6 +7,7 @@
 #include <memory>
 #include <optional>
 #include <span>
+#include <string>
 #include <string_view>
 
 namespace toy
@@ -24,6 +25,8 @@ struct GameRegistration
     const char* frameworkBadge { nullptr }; // 制作に使用したライブラリの表示名
     bool sandbox { false };
     bool vulkanOnly { false };
+    // ビルド時に作品ごとに固定する。第2引数はツールから指定された編集対象のシーン ID。
+    void (*setup)(Application&, std::string) { nullptr };
 
     // GL を組み込んでいない場合と Vulkan 専用作品では Vulkan を使う。
     // 両対応の作品は起動ボタンの選択を優先し、指定のない直接起動には設定値を使う。

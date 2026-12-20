@@ -2,7 +2,7 @@
 #include "../../Game/StarRelay/Entry.h"
 #include "Launcher/Launcher.h"
 #include "Launcher/LauncherWindow.h"
-#include "GearUI/ImGuiSystem.h"
+#include "Launcher/SceneSetup.h"
 #include "Launcher/AssetLaunch.h"
 #include "KitCore/GameApplication.h"
 #include "Asset/AssetManager.h"
@@ -11,7 +11,7 @@
 
 namespace
 {
-using toy::launcher::GearMode;
+enum class ExpectedUI { Off, Debug, Full };
 toy::launcher::LaunchRequest selection;
 int lastSelected = -1;
 
@@ -36,10 +36,10 @@ std::unique_ptr<toy::Application> CreateGame()
     return std::make_unique<Game>();
 }
 
-void CheckGear(toy::Application& app, GearMode expected)
+void CheckGear(toy::Application& app, ExpectedUI expected)
 {
     auto* ui = toy::kit::gear::ImGuiSystem::Get(app);
-    if (expected == GearMode::Off)
+    if (expected == ExpectedUI::Off)
     {
         CHECK(!app.GetApplicationUI());
         return;
@@ -50,11 +50,11 @@ void CheckGear(toy::Application& app, GearMode expected)
     app.SetDeveloperMode(false);
     CHECK(!ui->CanEditScenes());
     app.SetDeveloperMode(true);
-    CHECK(ui->CanEditScenes() == (expected == GearMode::Full));
+    CHECK(ui->CanEditScenes() == (expected == ExpectedUI::Full));
 }
 }
 
-// ウィンドウを開かずに、選択行と今回の Gear 指定を起動処理へ渡す。
+// ウィンドウを開かずに、選択行を起動処理へ渡す。
 namespace toy::launcher
 {
 LaunchRequest RunLauncherWindow(std::span<const LaunchRow> games, std::span<const LaunchRow> tools,
@@ -74,10 +74,10 @@ void RunLaunchModeTests()
 {
     using namespace toy;
     static const GameRegistration games[] = {
-        {.id = "OniTaiji", .label = "Oni", .create = CreateGame},
+        {.id = "OniTaiji", .label = "Oni", .create = CreateGame, .setup = launcher::SetupGame},
         {.id = "StarRelay", .label = "Star", .create = CreateGame},
-        {.id = "StarRelayRaw", .label = "Raw", .create = []() -> std::unique_ptr<Application> { return std::make_unique<Application>(); }},
-        {.id = "Designer", .label = "Tool", .create = CreateGame, .isTool = true},
+        {.id = "StarRelayRaw", .label = "Raw", .create = []() -> std::unique_ptr<Application> { return std::make_unique<Application>(); }, .setup = launcher::SetupGame},
+        {.id = "Designer", .label = "Tool", .create = CreateGame, .isTool = true, .setup = launcher::SetupTool},
     };
     auto& options = GetLaunchOptions();
     auto mode = LaunchMode::Cancelled;
@@ -88,7 +88,7 @@ void RunLaunchModeTests()
         options.arguments = {};
         return app;
     };
-    auto direct = [&](std::initializer_list<const char*> args, GearMode expected) {
+    auto direct = [&](std::initializer_list<const char*> args, ExpectedUI expected) {
         auto app = launch(args);
         CHECK(app && mode == LaunchMode::RunOnce && lastSelected == -1);
         CheckGear(*app, expected);
@@ -98,7 +98,7 @@ void RunLaunchModeTests()
     entries[1].create = []() -> std::unique_ptr<Application> {
         return std::make_unique<game_entry::StarRelay::Application>();
     };
-    auto relay = [&](std::initializer_list<const char*> args, GearMode expected) {
+    auto relay = [&](std::initializer_list<const char*> args) {
         selection = {.row = 1};
         lastSelected = -1;
         options.arguments = {args.begin(), args.size()};
@@ -107,42 +107,41 @@ void RunLaunchModeTests()
         CHECK(dynamic_cast<game_entry::StarRelay::Application*>(app.get()));
         CHECK(mode == (args.size() ? LaunchMode::RunOnce : LaunchMode::ReturnToLauncher));
         CHECK(args.size() ? lastSelected == -1 : lastSelected >= 0);
-        CheckGear(*app, expected);
+        CHECK(!app->GetApplicationUI());
     };
-    relay({}, GearMode::Off);
-    relay({"--game", "StarRelay"}, GearMode::Off);
-    relay({"--game=StarRelay", "--gear=debug"}, GearMode::Debug);
+    relay({});
+    relay({"--game", "StarRelay"});
 
-    direct({"--game", "StarRelay"}, GearMode::Off);
-    direct({"--game=OniTaiji"}, GearMode::Full);
-    // Full でも GameFlow のない ToyLib アプリにはシーン編集を登録しない。
-    direct({"--game", "StarRelayRaw"}, GearMode::Debug);
-    direct({"--game", "StarRelayRaw", "--gear", "full"}, GearMode::Debug);
-    direct({"--game", "StarRelay", "--gear", "debug"}, GearMode::Debug);
-    direct({"--gear=full", "--game=StarRelay"}, GearMode::Full);
-    direct({"--game", "OniTaiji", "--gear=none"}, GearMode::Off);
-    direct({"--game", "Designer"}, GearMode::Debug);
-    CHECK(!launch({"--game", "StarRelay", "--gear", "bad"}));
-    CHECK(!launch({"--gear", "full"}));
-    CHECK(!launch({"--game=StarRelay", "--gear"}));
+    // Gear 以外の初期化処理でも同じ起動経路を使える。
+    entries[0].setup = [](Application& app, std::string stage) {
+        CHECK(stage.empty());
+        app.SetDeveloperMode(true);
+    };
+    selection = {.row = 0};
+    auto alternative = CreateLauncherApplication(entries, mode);
+    CHECK(alternative && alternative->IsDeveloperMode() && !alternative->GetApplicationUI());
 
-    auto window = [&](int row, GearMode requested, GearMode expected) {
-        selection = {.row = row, .gear = requested};
+    direct({"--game=OniTaiji"}, ExpectedUI::Full);
+    direct({"--game", "StarRelayRaw"}, ExpectedUI::Debug);
+    direct({"--game", "Designer"}, ExpectedUI::Debug);
+    CHECK(!launch({"--game"}));
+    CHECK(!launch({"--game="}));
+
+    auto window = [&](int row, ExpectedUI expected) {
+        selection = {.row = row};
         auto app = launch({});
         CHECK(app && mode == LaunchMode::ReturnToLauncher);
         CheckGear(*app, expected);
     };
-    window(0, GearMode::Default, GearMode::Full);
-    window(1, GearMode::Debug, GearMode::Debug);
-    window(1, GearMode::Full, GearMode::Full);
-    window(1, GearMode::Default, GearMode::Off);
+    window(0, ExpectedUI::Full);
+    window(1, ExpectedUI::Off);
+    window(3, ExpectedUI::Debug);
     CHECK(lastSelected == 1);
-    window(3, GearMode::Off, GearMode::Debug);
 
     namespace fs = std::filesystem;
     const auto cwd = fs::current_path();
     const auto root = fs::temp_directory_path() / ("Launcher_" + std::to_string(SDL_GetTicksNS()));
-    const auto project = root / "Game/StarRelay";
+    const auto project = root / "Game/OniTaiji";
     const auto studio = project / "Studio";
     fs::create_directories(studio);
     fs::current_path(root);
@@ -155,16 +154,15 @@ void RunLaunchModeTests()
         game.ShutdownGame();
     };
     auto edit = [&](std::string logical, bool developer, const char* expected) {
-        options.nextGame = "StarRelay";
-        launcher::AssetLaunch::Current() = {fs::absolute("Game/StarRelay"), logical};
+        options.nextGame = "OniTaiji";
+        launcher::AssetLaunch::Current() = {fs::absolute("Game/OniTaiji"), logical};
         auto app = launch({});
         CHECK(app && lastSelected == -1 && options.nextGame.empty());
         CHECK(launcher::AssetLaunch::Current().game.empty());
         start(std::move(app), developer, expected);
     };
     const auto layout = "Studio/Scenes/Run/Layout.json";
-    start(launch({"--game", "StarRelay"}), true, "Title");
-    start(launch({"--game", "StarRelay", "--gear", "debug"}), true, "Title");
+    start(launch({"--game", "OniTaiji"}), false, "Title");
     CHECK(fs::is_empty(studio));
     fs::create_directories(studio / "Scenes/Run");
     std::ofstream(project / layout) << "{}";
@@ -172,17 +170,22 @@ void RunLaunchModeTests()
     launcher::AssetLaunch::Current() = {project, "Studio/GameFlow.json"};
     CHECK(launch({}) && options.nextGame.empty());
     CHECK(launcher::AssetLaunch::Current().logical == "Studio/GameFlow.json");
-    options.nextGame = "StarRelay";
-    launcher::AssetLaunch::Current() = {root / "Sandbox/StarRelay", layout};
+    options.nextGame = "OniTaiji";
+    launcher::AssetLaunch::Current() = {root / "Sandbox/OniTaiji", layout};
     auto mismatch = launch({});
-    CHECK(mismatch && !mismatch->GetApplicationUI() && launcher::AssetLaunch::Current().game.empty());
+    CHECK(mismatch && launcher::AssetLaunch::Current().game.empty());
+    start(std::move(mismatch), true, "Title");
     options.nextGame = "StarRelay";
+    launcher::AssetLaunch::Current() = {root / "Game/StarRelay", layout};
+    auto plain = launch({});
+    CHECK(plain && !plain->GetApplicationUI() && launcher::AssetLaunch::Current().game.empty());
+    start(std::move(plain), true, "Title");
+    options.nextGame = "OniTaiji";
     launcher::AssetLaunch::Current() = {project, layout};
-    CHECK(!launch({"--gear", "bad"}) && options.nextGame.empty());
+    CHECK(!launch({"--game"}) && options.nextGame.empty());
     CHECK(launcher::AssetLaunch::Current().game.empty());
     edit(layout, false, "Title");
     edit("Studio/Other/Run/Layout.json", true, "Title");
-    CHECK(!fs::exists(studio / "Scenes/Unvisited"));
     edit(layout, true, "Run");
     CHECK(fs::is_directory(studio / "Scenes/Unvisited") && !fs::exists(studio / "Invalid"));
     CHECK(fs::file_size(project / layout) == 2);
@@ -199,10 +202,10 @@ void RunLaunchModeTests()
     definition.scenes["Run"] = {};
     definition.Save(studio / "GameFlow.json", &original);
     edit(layout, true, "Run");
-    start(launch({"--game", "StarRelay"}), true, "Unvisited");
+    start(launch({"--game", "OniTaiji"}), true, "Unvisited");
     fs::current_path(cwd);
     fs::remove_all(root);
-    window(1, GearMode::Default, GearMode::Off);
+    window(1, ExpectedUI::Off);
 
     selection = {};
     CHECK(!launch({}) && mode == LaunchMode::Cancelled && lastSelected == 1);

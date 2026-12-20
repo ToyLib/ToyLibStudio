@@ -1,4 +1,4 @@
-# Use the launcher's resolved selection, including the StarRelay-only override.
+# Use the launcher's resolved selection, including the single-game override.
 function(collect_character_api_games entries game_dir toygen_projects output)
     set(games "")
     foreach(entry IN LISTS entries)

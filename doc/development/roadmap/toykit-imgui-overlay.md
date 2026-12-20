@@ -21,7 +21,7 @@ ToyLib から ToyKit に ImGui を移した P1〜P4 の記録。以下の所属�
 | GearUI | ImGuiSystem、EditorUI、IME、音量パネル、描画と入力の管理 |
 | GearDebug | DebugMonitor と計測表示 |
 | GearEditor | SceneViewer とシーン選択・編集 |
-| Studio | ランチャー、設定画面、各 Designer、起動時の Gear 構成の選択 |
+| Studio | ランチャー、設定画面、各 Designer、作品別の開発機能の登録 |
 
 ## 追加描画と移行手順
 

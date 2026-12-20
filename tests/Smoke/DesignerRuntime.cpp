@@ -1,3 +1,4 @@
+#include "Render/RenderBackendState.h"
 #include "DesignerFixture.h"
 #include "ActionLifecycle.h"
 #include "ToyLib.h"
@@ -518,4 +519,34 @@ void CompareCourier(toy::Application& app, const toy::InputState& input)
                                         {"StarRelay.Magnet", Result::Started}};
         CHECK(actual == expected && count == 1);
     }
+}
+
+namespace
+{
+struct PreviewSmoke final : toy::Application
+{
+    void InitGame() override
+    {
+        CheckDesignerRuntime(*this);
+        GetActorManager()->Finalize();
+        CompareCourier(*this, toy::InputState::FromPressed({toy::Button::A, toy::Button::Y}));
+        GetActorManager()->Finalize();
+        SDL_Event quit{};
+        quit.type = SDL_EVENT_QUIT;
+        CHECK(SDL_PushEvent(&quit));
+    }
+};
+}
+
+int main(int argc, char** argv)
+{
+    if (argc > 1)
+    {
+        toy::RenderBackendState::Get().Set(toy::ParseRenderBackend(argv[1]));
+    }
+    PreviewSmoke app;
+    toy::kit::StudioPaths::MountProject(*app.GetAssetManager(), "Game/StarRelay");
+    CHECK(app.Initialize());
+    app.RunLoop();
+    app.Shutdown();
 }
