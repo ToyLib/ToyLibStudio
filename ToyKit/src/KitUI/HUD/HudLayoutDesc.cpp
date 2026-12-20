@@ -1,5 +1,4 @@
 #include "KitUI/HUD/HudLayoutDesc.h"
-#include "HudValidation.h"
 #include "../../JsonKeys.h"
 #include "../../JsonDocument.h"
 #include "Engine/Core/Application.h"
@@ -401,7 +400,7 @@ std::map<std::string, UIRect> HudLayoutDesc::Resolve(const UIRect& root) const
 
 const char* HudSlotTypeName(HudSlotType type) { return types.at(static_cast<size_t>(type)); }
 
-void detail::ValidateHudLayout(const HudLayoutDesc& hud)
+void ValidateHudLayout(const HudLayoutDesc& hud)
 {
     if (hud.id.empty())
     {
@@ -508,7 +507,7 @@ HudLayoutDesc ParseHudLayout(const std::string& json)
         throw std::runtime_error("Unsupported HUD version");
     }
     HudLayoutDesc hud{Id(data), ReadSlots(data.at("slots"))};
-    detail::ValidateHudLayout(hud);
+    ValidateHudLayout(hud);
     return hud;
 }
 
@@ -595,7 +594,7 @@ HudLayoutDesc LoadHudLayout(const std::filesystem::path& file)
 
 static Json EncodeHudLayout(const HudLayoutDesc& hud)
 {
-    detail::ValidateHudLayout(hud);
+    ValidateHudLayout(hud);
     return {{"version", 1}, {"id", hud.id}, {"slots", WriteSlots(hud.slots)}};
 }
 

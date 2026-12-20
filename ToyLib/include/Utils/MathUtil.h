@@ -107,6 +107,7 @@ namespace Math
 class Vector2
 {
 public:
+    bool operator==(const Vector2&) const = default;
     float x;
     float y;
 
@@ -904,6 +905,7 @@ public:
 class Quaternion
 {
 public:
+    bool operator==(const Quaternion&) const = default;
     float x;
     float y;
     float z;

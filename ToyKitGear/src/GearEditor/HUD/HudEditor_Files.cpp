@@ -52,12 +52,21 @@ std::vector<std::string> HudEditor::AvailableHuds() const
 
 void HudEditor::Assign(const std::string& hudID)
 {
-    if (dirty)
+    if (Dirty())
     {
         throw std::runtime_error("Save or reload HUD before assigning.");
     }
     SaveHudAssignment(assetRoot, scene, assignment, hudID);
     Reload();
+}
+
+void HudEditor::Revert()
+{
+    if (!ready) return;
+    hud = baseline;
+    selected.clear();
+    CancelDrag();
+    Changed();
 }
 
 void HudEditor::Reload()
@@ -95,7 +104,8 @@ void HudEditor::Reload()
         original = std::move(source);
         selected.clear();
         drag.reset();
-        dirty = failed = false;
+        baseline = hud;
+        failed = false;
         ready = previewPending = true;
         status = original.empty() ? "Add a slot to create this HUD." : "";
     }
@@ -118,7 +128,8 @@ void HudEditor::Save()
     }
     SaveHudLayout(file, hud, original);
     original = Read(file);
-    dirty = failed = false;
+    baseline = hud;
+    failed = false;
     status = "HUD saved.";
 }
 

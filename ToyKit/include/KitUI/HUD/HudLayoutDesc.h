@@ -20,6 +20,7 @@ const char* HudSlotTypeName(HudSlotType type);
 
 struct HudMessageStyle
 {
+    bool operator==(const HudMessageStyle&) const = default;
     bool showBackground = true;
     bool showBorder = true;
     Vector2 start{16,16}, end{16,16}; // 左上、右下の余白
@@ -45,6 +46,7 @@ class HudGauge;
 // widget がある場合だけ実体を自動生成する。text 省略時はゲームが表示内容を更新する。
 struct HudWidgetStyle
 {
+    bool operator==(const HudWidgetStyle&) const = default;
     std::string font = StandardUI::FontPath;
     int fontSize = StandardUI::MenuFontSize;
     Vector3 color{1, 1, 1};
@@ -54,6 +56,7 @@ struct HudWidgetStyle
 
 struct HudSlotDesc
 {
+    bool operator==(const HudSlotDesc&) const = default;
     std::string id;
     HudSlotType type = HudSlotType::Panel;
     UILayout layout;
@@ -75,6 +78,7 @@ struct HudSlotDesc
 
 struct HudLayoutDesc
 {
+    bool operator==(const HudLayoutDesc&) const = default;
     std::string id;
     std::vector<HudSlotDesc> slots;
 
@@ -94,6 +98,7 @@ void SaveHudAssignment(const std::filesystem::path& assets, const std::string& s
                        const HudAssignment& original, const std::string& hudID);
 HudLayoutDesc LoadSceneHud(const std::filesystem::path& assets, const std::string& sceneID);
 
+void ValidateHudLayout(const HudLayoutDesc& hud);
 HudLayoutDesc ParseHudLayout(const std::string& json);
 HudLayoutDesc LoadHudLayout(const std::filesystem::path& file);
 std::string HudLayoutJson(const HudLayoutDesc& hud);
@@ -173,6 +178,7 @@ public:
         }
         return it->second.type;
     }
+    const HudLayoutDesc& Layout() const { return current; }
     void SetLayout(HudLayoutDesc layout, const UIRect& root);
     void Resize(const UIRect& root);
 

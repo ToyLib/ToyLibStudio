@@ -49,6 +49,14 @@ void HudImages()
     editor.Preview(bindings, root);
     CHECK(!bindings.ImagesChanged());
 
+    CHECK(!editor.Dirty());
+    const auto baseline = editor.hud;
+    editor.hud.slots.front().id.clear();
+    CHECK(editor.Dirty());
+    editor.Preview(bindings, root);
+    CHECK(bindings.Layout() == baseline);
+    editor.Revert();
+    CHECK(!editor.Dirty() && editor.hud == baseline);
     auto& icon = editor.hud.slots.at(0).children.at(0);
     icon.texture = "Studio/Textures/UI/candidate.png";
     icon.drawOrder = 80;

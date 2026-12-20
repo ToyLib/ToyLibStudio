@@ -63,6 +63,7 @@ struct UIRect
 
 struct UILayout
 {
+    bool operator==(const UILayout&) const = default;
     UIAnchor anchor { UIAnchor::TopLeft };
     std::optional<UIAnchor> pivot;          // 未指定なら anchor と同じ
 

@@ -202,7 +202,7 @@ void HudDrag::Apply(UILayout& layout, Vector2 cursor) const
 
 void HudEditor::Changed()
 {
-    dirty = previewPending = true;
+    previewPending = true;
     failed = false;
     status.clear();
 }
@@ -213,8 +213,19 @@ void HudEditor::Preview(HudBindings& bindings, const UIRect& root)
     {
         return;
     }
-    if (previewPending)
+    if (previewPending || hud != bindings.Layout())
     {
+        try
+        {
+            ValidateHudLayout(hud);
+        }
+        catch (const std::exception& e)
+        {
+            failed = true;
+            status = e.what();
+            bindings.Resize(root);
+            return;
+        }
         bindings.SetLayout(hud, root);
         previewPending = false;
     }
@@ -311,7 +322,7 @@ void HudEditor::DrawPanel(const UIRect& screen)
 {
     if (!scene.empty())
     {
-        ImGui::BeginDisabled(dirty);
+        ImGui::BeginDisabled(Dirty());
         ImGui::SetNextItemWidth(-115);
         const auto local = scene + " (Scene Default)";
         if (ImGui::BeginCombo("##sceneHUD", candidate == scene ? local.c_str() : candidate.c_str()))
@@ -346,7 +357,7 @@ void HudEditor::DrawPanel(const UIRect& screen)
         ImGui::SetItemTooltip("現在のシーンに選択した HUD を割り当てて保存します。");
         ImGui::EndDisabled();
         ImGui::EndDisabled();
-        if (dirty)
+        if (Dirty())
         {
             ImGui::TextDisabled("Save or reload before switching HUD.");
         }
@@ -359,7 +370,7 @@ void HudEditor::DrawPanel(const UIRect& screen)
             ImGui::TextColored({1,.8f,.4f,1}, "共有中。Save HUD で参照元の HUD も更新されます。");
         }
     }
-    ImGui::BeginDisabled(!dirty || !ready);
+    ImGui::BeginDisabled(!Dirty() || !ready);
     if (editor::FileButton("Save HUD", editor::Action::FirstSave))
     {
         try
@@ -372,11 +383,15 @@ void HudEditor::DrawPanel(const UIRect& screen)
             status = e.what();
         }
     }
+    if (editor::FileButton("Revert"))
+    {
+        Revert();
+    }
     ImGui::EndDisabled();
     ImGui::BeginDisabled(scene.empty());
     if (editor::FileButton("Reload"))
     {
-        if (dirty)
+        if (Dirty())
         {
             ImGui::OpenPopup("Reload HUD?");
         }

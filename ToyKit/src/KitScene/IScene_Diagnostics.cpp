@@ -2,7 +2,6 @@
 #include "EnvironmentJson.h"
 #include "SceneLayoutValidation.h"
 #include "Utils/Log.h"
-#include "../KitUI/HUD/HudValidation.h"
 #include "KitScene/IScene.h"
 #include "KitScene/SceneDiagnostics.h"
 #include "KitStudio/StudioPaths.h"
@@ -93,7 +92,7 @@ void IScene::InspectLayout(SceneDiagnostics& report, const SceneLayoutDesc* layo
 
 void IScene::SetHudLayout(HudLayoutDesc layout)
 {
-    detail::ValidateHudLayout(layout);
+    ValidateHudLayout(layout);
     mCodeHud = std::move(layout);
 }
 
@@ -105,7 +104,7 @@ HudLayoutDesc IScene::InspectHud(SceneDiagnostics& report, const HudLayoutDesc* 
         report.hudFile = hudDraft->id + ".json";
         try
         {
-            detail::ValidateHudLayout(*hudDraft);
+            ValidateHudLayout(*hudDraft);
             hud = *hudDraft;
         }
         catch (const std::exception& e)

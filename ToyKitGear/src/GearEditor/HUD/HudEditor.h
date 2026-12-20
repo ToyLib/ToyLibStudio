@@ -31,7 +31,8 @@ public:
     void DrawCanvas(const UIRect& root, Vector2 toolMouse, bool focused);
     void Preview(HudBindings& bindings, const UIRect& root);
     void CancelDrag() { drag.reset(); }
-    bool Dirty() const { return dirty; }
+    bool Dirty() const { return ready && hud != baseline; }
+    void Revert();
 
     void Reload();
     void Assign(const std::string& hudID);
@@ -45,7 +46,8 @@ private:
     std::string scene, candidate;
     HudAssignment assignment;
     std::string original, selected, status, newId;
-    bool dirty = false, ready = false, failed = false;
+    HudLayoutDesc baseline;
+    bool ready = false, failed = false;
     bool previewPending = false;
     bool showNames = true;
     bool showSample = true;
