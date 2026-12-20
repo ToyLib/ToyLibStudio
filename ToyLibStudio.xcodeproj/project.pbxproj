@@ -11,10 +11,10 @@
 		B70F0000000000000000000C /* libToyLib.a in Frameworks */ = {isa = PBXBuildFile; fileRef = B70F0000000000000000000B /* libToyLib.a */; };
 		B70F00000000000000000016 /* libToyKit.a in Frameworks */ = {isa = PBXBuildFile; fileRef = B70F00000000000000000015 /* libToyKit.a */; };
 		B70F00100000000000000005 /* RegisterGame.cpp in Sources */ = {isa = PBXBuildFile; fileRef = B70F00100000000000000004 /* RegisterGame.cpp */; };
-		B70500000000000000000066 /* libToyKitImGui.a in Frameworks */ = {isa = PBXBuildFile; fileRef = B70500000000000000000065 /* libToyKitImGui.a */; };
+		B70500000000000000000066 /* libGearImGui.a in Frameworks */ = {isa = PBXBuildFile; fileRef = B70500000000000000000065 /* libGearImGui.a */; };
 		B705000000000000000000CA /* libGearUI.a in Frameworks */ = {isa = PBXBuildFile; fileRef = B705000000000000000000C9 /* libGearUI.a */; };
-		B7050000000000000000012E /* libToyKitGearDebug.a in Frameworks */ = {isa = PBXBuildFile; fileRef = B7050000000000000000012D /* libToyKitGearDebug.a */; };
-		B70500000000000000000192 /* libToyKitGearEditor.a in Frameworks */ = {isa = PBXBuildFile; fileRef = B70500000000000000000191 /* libToyKitGearEditor.a */; };
+		B7050000000000000000012E /* libGearDebug.a in Frameworks */ = {isa = PBXBuildFile; fileRef = B7050000000000000000012D /* libGearDebug.a */; };
+		B70500000000000000000192 /* libGearEditor.a in Frameworks */ = {isa = PBXBuildFile; fileRef = B70500000000000000000191 /* libGearEditor.a */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -44,7 +44,7 @@
 			containerPortal = 7EDCE8982ED72F7F0069EE3D /* Project object */;
 			proxyType = 1;
 			remoteGlobalIDString = B70500000000000000000064;
-			remoteInfo = ToyKitImGui;
+			remoteInfo = GearImGui;
 		};
 		B705000000000000000000D5 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
@@ -58,7 +58,7 @@
 			containerPortal = 7EDCE8982ED72F7F0069EE3D /* Project object */;
 			proxyType = 1;
 			remoteGlobalIDString = B70500000000000000000064;
-			remoteInfo = ToyKitImGui;
+			remoteInfo = GearImGui;
 		};
 		B705000000000000000000DA /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
@@ -72,7 +72,7 @@
 			containerPortal = 7EDCE8982ED72F7F0069EE3D /* Project object */;
 			proxyType = 1;
 			remoteGlobalIDString = B7050000000000000000012C;
-			remoteInfo = ToyKitGearDebug;
+			remoteInfo = GearDebug;
 		};
 		B7050000000000000000013C /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
@@ -93,7 +93,7 @@
 			containerPortal = 7EDCE8982ED72F7F0069EE3D /* Project object */;
 			proxyType = 1;
 			remoteGlobalIDString = B70500000000000000000190;
-			remoteInfo = ToyKitGearEditor;
+			remoteInfo = GearEditor;
 		};
 		B705000000000000000001A0 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
@@ -131,10 +131,10 @@
 		B70F00000000000000000015 /* libToyKit.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = libToyKit.a; sourceTree = BUILT_PRODUCTS_DIR; };
 		B70F00100000000000000004 /* RegisterGame.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = RegisterGame.cpp; sourceTree = "<group>"; };
 		FC82D5A2F6514B32BFAC5097 /* cmake/ToyLibStudio.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = cmake/ToyLibStudio.xcconfig; sourceTree = SOURCE_ROOT; };
-		B70500000000000000000065 /* libToyKitImGui.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = libToyKitImGui.a; sourceTree = BUILT_PRODUCTS_DIR; };
+		B70500000000000000000065 /* libGearImGui.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = libGearImGui.a; sourceTree = BUILT_PRODUCTS_DIR; };
 		B705000000000000000000C9 /* libGearUI.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = libGearUI.a; sourceTree = BUILT_PRODUCTS_DIR; };
-		B7050000000000000000012D /* libToyKitGearDebug.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = libToyKitGearDebug.a; sourceTree = BUILT_PRODUCTS_DIR; };
-		B70500000000000000000191 /* libToyKitGearEditor.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = libToyKitGearEditor.a; sourceTree = BUILT_PRODUCTS_DIR; };
+		B7050000000000000000012D /* libGearDebug.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = libGearDebug.a; sourceTree = BUILT_PRODUCTS_DIR; };
+		B70500000000000000000191 /* libGearEditor.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = libGearEditor.a; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -243,10 +243,10 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				B70500000000000000000066 /* libToyKitImGui.a in Frameworks */,
+				B70500000000000000000066 /* libGearImGui.a in Frameworks */,
 				B705000000000000000000CA /* libGearUI.a in Frameworks */,
-				B7050000000000000000012E /* libToyKitGearDebug.a in Frameworks */,
-				B70500000000000000000192 /* libToyKitGearEditor.a in Frameworks */,
+				B7050000000000000000012E /* libGearDebug.a in Frameworks */,
+				B70500000000000000000192 /* libGearEditor.a in Frameworks */,
 				B70F00000000000000000016 /* libToyKit.a in Frameworks */,
 				B70F0000000000000000000C /* libToyLib.a in Frameworks */,
 			);
@@ -287,10 +287,10 @@
 			isa = PBXGroup;
 			children = (
 				7EDCE8A02ED72F7F0069EE3D /* ToyLibStudio */,
-				B70500000000000000000065 /* libToyKitImGui.a */,
+				B70500000000000000000065 /* libGearImGui.a */,
 				B705000000000000000000C9 /* libGearUI.a */,
-				B7050000000000000000012D /* libToyKitGearDebug.a */,
-				B70500000000000000000191 /* libToyKitGearEditor.a */,
+				B7050000000000000000012D /* libGearDebug.a */,
+				B70500000000000000000191 /* libGearEditor.a */,
 				B70F00000000000000000015 /* libToyKit.a */,
 				B70F0000000000000000000B /* libToyLib.a */,
 			);
@@ -399,9 +399,9 @@
 			productReference = B70F00000000000000000015 /* libToyKit.a */;
 			productType = "com.apple.product-type.library.static";
 		};
-		B70500000000000000000064 /* ToyKitImGui */ = {
+		B70500000000000000000064 /* GearImGui */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = B7050000000000000000006A /* Build configuration list for PBXNativeTarget "ToyKitImGui" */;
+			buildConfigurationList = B7050000000000000000006A /* Build configuration list for PBXNativeTarget "GearImGui" */;
 			buildPhases = (
 				B70500000000000000000069 /* Sources */,
 			);
@@ -412,9 +412,9 @@
 			fileSystemSynchronizedGroups = (
 				B70500000000000000000001 /* External/imgui */,
 			);
-			name = ToyKitImGui;
-			productName = ToyKitImGui;
-			productReference = B70500000000000000000065 /* libToyKitImGui.a */;
+			name = GearImGui;
+			productName = GearImGui;
+			productReference = B70500000000000000000065 /* libGearImGui.a */;
 			productType = "com.apple.product-type.library.static";
 		};
 		B705000000000000000000C8 /* GearUI */ = {
@@ -437,9 +437,9 @@
 			productReference = B705000000000000000000C9 /* libGearUI.a */;
 			productType = "com.apple.product-type.library.static";
 		};
-		B7050000000000000000012C /* ToyKitGearDebug */ = {
+		B7050000000000000000012C /* GearDebug */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = B70500000000000000000132 /* Build configuration list for PBXNativeTarget "ToyKitGearDebug" */;
+			buildConfigurationList = B70500000000000000000132 /* Build configuration list for PBXNativeTarget "GearDebug" */;
 			buildPhases = (
 				B70500000000000000000131 /* Sources */,
 			);
@@ -452,14 +452,14 @@
 			fileSystemSynchronizedGroups = (
 				B70500000000000000000003 /* src/GearDebug */,
 			);
-			name = ToyKitGearDebug;
-			productName = ToyKitGearDebug;
-			productReference = B7050000000000000000012D /* libToyKitGearDebug.a */;
+			name = GearDebug;
+			productName = GearDebug;
+			productReference = B7050000000000000000012D /* libGearDebug.a */;
 			productType = "com.apple.product-type.library.static";
 		};
-		B70500000000000000000190 /* ToyKitGearEditor */ = {
+		B70500000000000000000190 /* GearEditor */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = B70500000000000000000196 /* Build configuration list for PBXNativeTarget "ToyKitGearEditor" */;
+			buildConfigurationList = B70500000000000000000196 /* Build configuration list for PBXNativeTarget "GearEditor" */;
 			buildPhases = (
 				B70500000000000000000195 /* Sources */,
 			);
@@ -472,9 +472,9 @@
 			fileSystemSynchronizedGroups = (
 				B70500000000000000000004 /* src/GearEditor */,
 			);
-			name = ToyKitGearEditor;
-			productName = ToyKitGearEditor;
-			productReference = B70500000000000000000191 /* libToyKitGearEditor.a */;
+			name = GearEditor;
+			productName = GearEditor;
+			productReference = B70500000000000000000191 /* libGearEditor.a */;
 			productType = "com.apple.product-type.library.static";
 		};
 /* End PBXNativeTarget section */
@@ -507,10 +507,10 @@
 			projectRoot = "";
 			targets = (
 				7EDCE89F2ED72F7F0069EE3D /* ToyLibStudio */,
-				B70500000000000000000064 /* ToyKitImGui */,
+				B70500000000000000000064 /* GearImGui */,
 				B705000000000000000000C8 /* GearUI */,
-				B7050000000000000000012C /* ToyKitGearDebug */,
-				B70500000000000000000190 /* ToyKitGearEditor */,
+				B7050000000000000000012C /* GearDebug */,
+				B70500000000000000000190 /* GearEditor */,
 				B70F00000000000000000014 /* ToyKit */,
 				B70F0000000000000000000A /* ToyLib */,
 			);
@@ -627,7 +627,7 @@
 		};
 		B70500000000000000000070 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
-			target = B70500000000000000000064 /* ToyKitImGui */;
+			target = B70500000000000000000064 /* GearImGui */;
 			targetProxy = B70500000000000000000071 /* PBXContainerItemProxy */;
 		};
 		B705000000000000000000D4 /* PBXTargetDependency */ = {
@@ -637,7 +637,7 @@
 		};
 		B705000000000000000000D7 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
-			target = B70500000000000000000064 /* ToyKitImGui */;
+			target = B70500000000000000000064 /* GearImGui */;
 			targetProxy = B705000000000000000000D8 /* PBXContainerItemProxy */;
 		};
 		B705000000000000000000D9 /* PBXTargetDependency */ = {
@@ -647,7 +647,7 @@
 		};
 		B70500000000000000000138 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
-			target = B7050000000000000000012C /* ToyKitGearDebug */;
+			target = B7050000000000000000012C /* GearDebug */;
 			targetProxy = B70500000000000000000139 /* PBXContainerItemProxy */;
 		};
 		B7050000000000000000013B /* PBXTargetDependency */ = {
@@ -662,7 +662,7 @@
 		};
 		B7050000000000000000019C /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
-			target = B70500000000000000000190 /* ToyKitGearEditor */;
+			target = B70500000000000000000190 /* GearEditor */;
 			targetProxy = B7050000000000000000019D /* PBXContainerItemProxy */;
 		};
 		B7050000000000000000019F /* PBXTargetDependency */ = {
@@ -1109,7 +1109,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		B7050000000000000000006A /* Build configuration list for PBXNativeTarget "ToyKitImGui" */ = {
+		B7050000000000000000006A /* Build configuration list for PBXNativeTarget "GearImGui" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				B7050000000000000000006B /* Debug */,
@@ -1127,7 +1127,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		B70500000000000000000132 /* Build configuration list for PBXNativeTarget "ToyKitGearDebug" */ = {
+		B70500000000000000000132 /* Build configuration list for PBXNativeTarget "GearDebug" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				B70500000000000000000133 /* Debug */,
@@ -1136,7 +1136,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		B70500000000000000000196 /* Build configuration list for PBXNativeTarget "ToyKitGearEditor" */ = {
+		B70500000000000000000196 /* Build configuration list for PBXNativeTarget "GearEditor" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				B70500000000000000000197 /* Debug */,

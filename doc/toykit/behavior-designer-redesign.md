@@ -206,10 +206,10 @@ macOS では Homebrew からリンクした動的ライブラリを lib に集�
 ~~~sh
 cmake -S . -B build -DBUILD_TESTING=ON
 cmake --build build --target LuaActionScan
-ctest --test-dir build -R StandaloneResources --output-on-failure
+ctest --test-dir build -R GamePackageResources --output-on-failure
 ~~~
 
-StandaloneResources は画面なしで素材の選定、再出力、既存フォルダの保護を検証する。ゲームの実行ファイルは使わない。
+GamePackageResources は画面なしで素材の選定、再出力、既存フォルダの保護を検証する。ゲームの実行ファイルは使わない。
 
 ## Phase 16.3　Inspector・Graph・Code の切り替え
 

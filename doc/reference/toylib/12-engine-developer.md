@@ -142,7 +142,7 @@ GameApp はランチャー経由と `--game` のどちらでも[今回の Gear �
 
 DebugMonitor と SceneViewer はそれぞれ必要な ImGuiSystem を取り付けます。同一アプリでは UI を共有するので、両方を使うときも ImGuiSystem の個別登録は不要です。F9・F10 は開発者モードで Studio 管理下のシーンに使えます。
 
-自作パネルだけなら `GearUI`、F3・F4 には `ToyKitGearDebug`、シーン編集には `ToyKitGearEditor` をリンクします。Debug と Editor はそれぞれ GearUI を依存先に含みます。[ビルド構成](../../development/architecture/toylib-toykit.md#cmake-のビルド単位)も参照してください。ToyLib 単体でも `DebugStats` の収集と `DebugDraw` を利用できます。
+自作パネルだけなら `GearUI`、F3・F4 には `GearDebug`、シーン編集には `GearEditor` をリンクします。Debug と Editor はそれぞれ GearUI を依存先に含みます。[ビルド構成](../../development/architecture/toylib-toykit.md#cmake-のビルド単位)も参照してください。ToyLib 単体でも `DebugStats` の収集と `DebugDraw` を利用できます。
 
 [ImGuiSystem.h](../../../ToyKitGear/include/GearUI/ImGuiSystem.h) の `RegisterPanel()` に描画処理を登録します。返されたハンドルをパネルの所有者が保持し、閉じるときに `reset()` します。最後のハンドルを破棄すると登録が解除されます。
 

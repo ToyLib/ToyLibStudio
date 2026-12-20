@@ -9,7 +9,7 @@ ToyKit を Gear から独立させ、必要な利用者だけが GearDebug を�
 | 構成 | 構成要素 | 起動と確認項目 |
 |---|---|---|
 | Kit 単体 | ToyKit | シーン遷移・入力・HUD・Lua をテスト。F3・F4 の表示なし |
-| Kit + GearDebug | ToyKit、ToyKitGearDebug | 開発者モードで F3 の簡易表示・プロファイラーと F4 の詳細モニターを利用。F9・F10 や Designer は不要 |
+| Kit + GearDebug | ToyKit、GearDebug | 開発者モードで F3 の簡易表示・プロファイラーと F4 の詳細モニターを利用。F9・F10 や Designer は不要 |
 | Studio | Studio のランチャー、ToyKit、GearDebug、編集ツール | ランチャーと直接起動を維持。GearEditor を有効にした管理対象のゲームで、開発者モード時に F9・F10 が使える |
 
 計測は引き続き ToyLib が担う。Kit 単体でも `GetCompletedFrameStats()` は利用できる。初回の分離では簡易 FPS 表示を二重実装しない。ToyLib RAW と ToyGen の単体利用にも新しい依存を追加しない。
@@ -47,22 +47,22 @@ Studio が Gear の機能を選んで組み込む。ToyKit と Gear から Studi
 ```text
 ゲーム本体 → ToyKit → ToyLib
 ToyKit → ToyKitLua
-GearDebug のテスト → ToyKitGearDebug
+GearDebug のテスト → GearDebug
 ToyLib Studio（ランチャー・作品登録・起動設定）
-  → 登録したゲーム + GearUI + ToyKitGearDebug + ToyKitGearEditor + StudioTools
+  → 登録したゲーム + GearUI + GearDebug + GearEditor + StudioTools
 
-ToyKitGearDebug  → GearUI + ToyKit
-ToyKitGearEditor → GearUI + ToyKit
-GearUI           → ToyLib + ImGui
+GearDebug  → GearUI + ToyKit
+GearEditor → GearUI + ToyKit
+GearUI     → ToyLib + GearImGui
 ```
 
 - **ToyKit** はゲームの実行、シーン遷移、プロジェクトの読み込み、Lua を担当する。公開ヘッダーも実装も Gear と ImGui を参照しない。
 - **GearUI** は内部ターゲット。ImGui の初期化、描画、入力、IME、パネル登録を共用する。Debug と Editor が同時に有効でもゲーム側の UI を一度だけ取り付ける。Editor 専用の別ウィンドウ処理は依存を調べて分ける。
-- **ToyKitGearDebug** は DebugMonitor、F3・F4、統計の表示と GPU 計測の操作を担当する。Editor、Launcher、StudioDocuments、Designer のいずれにも依存させない。
-- **ToyKitGearEditor** は SceneViewer、Scene Selector、F9・F10、編集時の入力制御と再読み込みを担当する。既存の StudioTools と StudioDocuments は最初は維持する。
+- **GearDebug** は DebugMonitor、F3・F4、統計の表示と GPU 計測の操作を担当する。Editor、Launcher、StudioDocuments、Designer のいずれにも依存させない。
+- **GearEditor** は SceneViewer、Scene Selector、F9・F10、編集時の入力制御と再読み込みを担当する。既存の StudioTools と StudioDocuments は最初は維持する。
 - **KitStudio** はファイルごとに判断する。StudioPaths のマウント・ID 検証や TerrainAsset など、ゲームも読むものは Kit に残す。AssetLaunch の起動要求は起動側で解釈し、必要な初期シーンなどを Kit に渡す。既存のファイル形式とプロジェクトパスを維持する。
 
-Gear の名前空間は `toy::kit::gear`。実装ファイル内では `namespace gear = toy::kit::gear;` と短縮できる。旧名前空間からの転送は設けない。
+CMake と Xcode のターゲット名は機能別ディレクトリ名に揃え、外部ライブラリの Dear ImGui は `GearImGui` とする。Gear の名前空間は `toy::kit::gear`。実装ファイル内では `namespace gear = toy::kit::gear;` と短縮できる。旧名前空間からの転送は設けない。
 
 ## 作品の起動方法
 
@@ -78,7 +78,7 @@ Gear の名前空間は `toy::kit::gear`。実装ファイル内では `namespac
 
 移動前に [既存の ImGui 移行記録](toykit-imgui-overlay.md) と現行テストを基に、起動・終了、F3・F4 の独立操作、F9・F10 の排他、編集終了とゲーム復帰の挙動を記録する。
 
-| 現在 | 移動先 | 対象 |
+| 移動前 | 移動先 | 対象 |
 |---|---|---|
 | ToyKit の KitDeveloper | ToyKitGear の GearUI | ImGuiSystem、描画、IME などの共通処理 |
 | ToyKit の KitDeveloper | ToyKitGear の GearDebug | DebugMonitor、プレビュー、計測表示 |
@@ -166,7 +166,9 @@ Gear フルは GearUI を共有する GearDebug と GearEditor の両方を指�
 - [GameApplication](../../../ToyKit/src/KitCore/GameApplication.cpp) はシーン登録後に起動側の指定を一度だけ受け取り、登録内容と GameFlow.json に従って開始先を決める。GearEditor は指定 ID が最初の Ready と一致した場合だけ Stage を開く。
 - LaunchModeTests・StudioConfigTests で通常起動、無効な要求、保存先、次回起動への持ち越しを検証する。OverlaySmoke は初回 Stage 表示と再読み込み後の非表示も確認する。
 
-#### Phase 4 の完了条件
+#### Phase 4 の作品別動作確認
+
+未チェックの項目は一連の操作を通して確認する。末尾の全体完了条件とは別に記録する。
 
 - [x] ToyKit と両作品のゲームコードが Gear や ImGui を参照しない。
 - [ ] ランチャーと `--game` の両方で、StarRelay は Kit 単体、OniTaiji は Gear フルで起動する。
@@ -175,7 +177,7 @@ Gear フルは GearUI を共有する GearDebug と GearEditor の両方を指�
 
 ### Phase 5 — ターゲットの完全分離・名前空間整理・最終検証
 
-- [CMakeLists.txt](../../../CMakeLists.txt) の ToyKit 全体の再帰収集から Gear と Studio のソースを分ける。ToyKit のリンクから ToyKitImGui を外し、ImGui ターゲットと関連する include 設定は必要な構成だけで生成する。
+- [CMakeLists.txt](../../../CMakeLists.txt) の ToyKit 全体の再帰収集から Gear と Studio のソースを分ける。ToyKit のリンクから GearImGui を外し、ImGui ターゲットと関連する include 設定は必要な構成だけで生成する。
 - [ProjectTargets.cmake](../../../cmake/ProjectTargets.cmake) の Studio 無効時の分岐、ランチャー登録、macOS の MacWindow・AppKit、テスト、サンプルも点検する。制作ツール無効時にもランチャーを維持する。
 - Phase 1 で追加した暫定のソース収集と検索パスを撤去する。CMake と Xcode の双方で依存方向を確認する。Gear の名前空間整理はビルド変更と別の差分にし、公開ヘッダーと開発手順を更新する。
 
@@ -186,7 +188,6 @@ macOS の検証では、テスト専用の入力で OniTaiji、StarRelay、StarR
 ## 完了条件
 
 - [x] Gear・ImGui をリンクしない ToyKit のテストで Lua の行動とゲーム内 HUD が動作する。Lua の実行に Designer の起動を必要としない。
-
 - [x] Studio で RAW・ToyKit・ToyGen の作品を一覧から起動し、終了後にランチャーへ戻れる。起動設定の保存・復元、Designer の起動、`--game` 指定時の一回実行も維持する。
 - [x] Kit 単体と GearDebug 付きのテストをクリーンビルドし、Studio の登録処理やランチャーがリンクされないことを確認する。
 - [x] Kit 単体はコンパイル引数、リンクマップ、公開ヘッダーに Gear・ImGui がない。GearDebug だけの構成には Editor・Launcher・Designer がない。テストを有効にしても成立する。

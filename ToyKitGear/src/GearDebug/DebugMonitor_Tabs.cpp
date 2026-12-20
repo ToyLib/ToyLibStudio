@@ -43,7 +43,7 @@ void DebugMonitor::DrawProfiler()
         ImGui::SameLine(170);
         ImGui::Text("%9.3f ms", ms);
     };
-    DrawFPSHistory(mTextColor);
+    DrawFPSHistory();
     timing("Frame", mSnapshot.DeltaTimeMs);
     timing("Update total", mSnapshot.UpdateTotalTimeMs);
     timing("Render CPU", mSnapshot.RenderTimeMs);

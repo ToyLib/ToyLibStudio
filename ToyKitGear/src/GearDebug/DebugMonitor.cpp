@@ -9,6 +9,8 @@
 
 namespace toy::kit::gear {
 
+static constexpr ImVec4 FPSColor { 0.4f, 0.86f, 0.8f, 1.f };
+
 void DebugMonitor::Attach(Application& app)
 {
     ImGuiSystem::Attach(app).RegisterMonitor([](Application& owner) -> std::unique_ptr<ImGuiSystem::Monitor> {
@@ -114,13 +116,13 @@ void DebugMonitor::Update()
     }
 
     mRefreshAccum += stats.DeltaTimeMs * 0.001f;
-    if (mRefreshAccum >= mRefreshInterval || mSnapshot.DeltaTimeMs <= 0.f)
+    if (mRefreshAccum >= RefreshInterval || mSnapshot.DeltaTimeMs <= 0.f)
     {
         SampleStats();
     }
 }
 
-void DebugMonitor::DrawFPSHistory(const Vector3& color) const
+void DebugMonitor::DrawFPSHistory() const
 {
     if (mSampleCount < 2)
     {
@@ -130,7 +132,7 @@ void DebugMonitor::DrawFPSHistory(const Vector3& color) const
     const float top = std::max(60.0f, std::ceil(*high / 30.0f) * 30.0f);
     // 一周後は次の書き込み先が最古のサンプル。右端を常に最新にする。
     const int oldest = mSampleCount == HistorySize ? mNextSample : 0;
-    ImGui::PushStyleColor(ImGuiCol_PlotLines, ImVec4(color.x, color.y, color.z, 1));
+    ImGui::PushStyleColor(ImGuiCol_PlotLines, FPSColor);
     ImGui::PlotLines("##fps", mFPSHistory.data(), mSampleCount, oldest, nullptr,
                      0.0f, top, {-1, 60});
     ImGui::PopStyleColor();
@@ -276,7 +278,7 @@ void DebugMonitor::DrawPerformance()
                            ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoFocusOnAppearing;
     if (ImGui::Begin(mProfilerVisible ? "###Profiler" : "###PerformanceMonitor", nullptr, flags))
     {
-        ImGui::TextColored({mTextColor.x, mTextColor.y, mTextColor.z, 1}, "%.1f FPS", mSnapshot.FPS);
+        ImGui::TextColored(FPSColor, "%.1f FPS", mSnapshot.FPS);
         ImGui::SameLine();
         ImGui::TextDisabled("F3  %s", mProfilerVisible ? "Profiler" : "Compact");
         if (mProfilerVisible)

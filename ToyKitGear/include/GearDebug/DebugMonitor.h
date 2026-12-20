@@ -44,8 +44,6 @@ public:
     bool AreCollidersVisible() const;
     bool AreDebugLinesVisible() const;
 
-    void SetTextColor(const Vector3& color) { mTextColor = color; }
-
 private:
     using DrawTab = void (DebugMonitor::*)();
     DrawTab mSelectedTab = &DebugMonitor::DrawMainTab;
@@ -77,7 +75,7 @@ private:
     char mActorSearch[96]{};
     int mActorFilter{};
     void SampleStats();
-    void DrawFPSHistory(const Vector3& color) const;
+    void DrawFPSHistory() const;
     void DrawRendererSettings();
 
     Application& mApp;
@@ -89,10 +87,9 @@ private:
     int mNextSample    { 0 };
     int mSampleCount   { 0 };
     float mSmoothedFPS { 0.0f };
-    Vector3 mTextColor { 0.4f, 0.86f, 0.8f };
 
     float mRefreshAccum { 0.0f };
-    static constexpr float mRefreshInterval { 0.25f };
+    static constexpr float RefreshInterval { 0.25f };
     std::string mBackendName;
     std::string mDeviceName;
     ImGuiSystem::PanelHandle mPanel;

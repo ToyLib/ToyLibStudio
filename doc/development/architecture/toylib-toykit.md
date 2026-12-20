@@ -13,12 +13,12 @@ flowchart TD
     G["ゲーム固有の GameApp・シーン"] --> K["ToyKit"]
     G --> L["ToyLib"]
     K --> L
-    D["ToyKitGearDebug"] --> K
-    A["ToyKitGearEditor"] --> K
+    D["GearDebug"] --> K
+    A["GearEditor"] --> K
     D --> U["GearUI"]
     A --> U
     U --> L
-    U --> I["ToyKitImGui"]
+    U --> I["GearImGui"]
     K --> Lua["ToyKitLua"]
     T["StudioTools"] --> K
     T --> A
@@ -64,22 +64,22 @@ ctest --test-dir build/debug-ui --output-on-failure
 cmake --build build/debug-ui --target GearDebugSmoke
 ```
 
-[GearTargets.cmake](../../../cmake/GearTargets.cmake) は GameApp または GearDebug を有効にしたときだけ読み込みます。GameApp は Debug と Editor の両方をリンクし、起動時に作品ごとの登録を選びます。Xcode でも ToyKit、ToyKitImGui、GearUI、ToyKitGearDebug、ToyKitGearEditor は別々の静的ライブラリです。
+[GearTargets.cmake](../../../cmake/GearTargets.cmake) は GameApp または GearDebug を有効にしたときだけ読み込みます。GameApp は Debug と Editor の両方をリンクし、起動時に作品ごとの登録を選びます。Xcode でも ToyKit、GearImGui、GearUI、GearDebug、GearEditor は別々の静的ライブラリです。
 
 [ProjectTargets.cmake](../../../cmake/ProjectTargets.cmake) でゲームとツールを分けています。ランチャー登録は GameApp で一度だけコンパイルします。
 
 | ターゲット | 内容 |
 |---|---|
 | ToyLib | Renderer と任意の追加描画、Application と任意の UI 拡張。ImGui に依存しない |
-| ToyKitImGui | Dear ImGui 本体と SDL3、SDL Renderer、OpenGL、Vulkan バックエンド |
+| GearImGui | Dear ImGui 本体と SDL3、SDL Renderer、OpenGL、Vulkan バックエンド |
 | ToyKit | シーン・ゲーム内 UI・Lua などの実行機能。ToyLib と ToyKitLua を利用 |
-| GearUI | ToyLib と ToyKitImGui を使うパネル・入力・描画の共通処理 |
-| ToyKitGearDebug | GearUI と ToyKit を使うデバッグ表示 |
-| ToyKitGearEditor | GearUI と ToyKit を使うシーン選択・編集 |
+| GearUI | ToyLib と GearImGui を使うパネル・入力・描画の共通処理 |
+| GearDebug | GearUI と ToyKit を使うデバッグ表示 |
+| GearEditor | GearUI と ToyKit を使うシーン選択・編集 |
 | GameApp | Studio/Launcher、Studio/RegisterGame.cpp と main。制作ツール無効時も作品選択と `--game` を提供 |
 | GameProjects | 新規ゲームの既定。ToyKit と ToyGen を利用可能 |
 | GeneratedProjects | ToyGen 専用の作品。ToyKit への依存を検出するため、対象のフォルダ名を `generated_projects` で指定 |
 | StudioDocuments | Character Designer と Scenario Designer のデータ処理 |
-| StudioTools | Studio の画面とプレビュー。StudioDocuments と ToyKitGearEditor を利用 |
+| StudioTools | Studio の画面とプレビュー。StudioDocuments と GearEditor を利用 |
 
 [回帰テスト](../../../tests/CMakeLists.txt) は `-DBUILD_TESTING=ON` で有効になります。ToyLibTests は ToyLib、ToyKitTests と GameTests は ToyKit、StudioTests は StudioDocuments をリンクします。LauncherTests は画面選択をテスト用の関数に差し替え、作品選択と起動モードを検証します。通常のビルド後に `ctest --test-dir build --output-on-failure` で全分類を実行できます。GearDebugTests はカメラ表示、GearTests はシーン選択・HUD 編集・レイアウトを検証します。ToyKitTests のリンクに Gear や ImGui は含まれません。画面を使う GameplaySmoke、StarterSmoke、[OverlaySmoke](../roadmap/toykit-imgui-overlay.md) は個別にビルドして、実行ファイルのあるディレクトリで起動します。

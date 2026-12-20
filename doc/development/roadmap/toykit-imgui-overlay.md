@@ -1,13 +1,13 @@
-# ImGui を ToyKit に移した結果
+# ImGui の移行記録と Gear の動作確認
 
-P1〜P4 実装済み。基点は `main` の `7f401cb8`、作業ブランチは `codex/toykit-imgui-overlay`。利用方法は [開発機能リファレンス](../../reference/toylib/12-engine-developer.md) を参照。
+ToyLib から ToyKit に ImGui を移した P1〜P4 の記録。以下の所属と利用方法は [Gear 分離後の構成](toykit-gear.md) に更新済み。基点は `main` の `7f401cb8`、作業ブランチは `codex/toykit-imgui-overlay`。利用方法は [開発機能リファレンス](../../reference/toylib/12-engine-developer.md) を参照。
 
 ## 維持する動作
 
-- ToyLib と ToyGen の単体利用では ImGui のヘッダー、実装、リンクが不要になる。ToyLib から ToyKit への依存を作らない。
+- ToyLib、ToyGen、ToyKit の単体利用では ImGui のヘッダー、実装、リンクが不要になる。ToyLib から ToyKit への依存を作らない。
 - 既存の GameApp はゲーム画面への重ね描きと別ウィンドウ表示の両方を維持する。別ウィンドウの初期化に失敗した場合も画面内で編集できる。
 - ランチャー、設定、各 Designer、ゲームの直接起動、ランチャーへの復帰を維持する。ゲームの C++ コードに ImGui の初期化を追加しない。
-- F3 は開発者モード、F9 と F10 はさらに Studio 管理中のゲームに限定する。F9 は Scene Selector、環境編集は F10 → Environment。F8 の音量調整は現在どおり開発者モードに依存させない。
+- 開発者モードでは GearDebug 登録時に F3・F4、GearEditor 登録時に Studio 管理中のゲームで F9・F10 が使える。F9 は Scene Selector、環境編集は F10 → Environment。F8 の音量調整は現在どおり開発者モードに依存させない。
 
 今回の対象は依存関係の整理。StudioApp の新設、任意の描画パスへの挿入、複数オーバーレイの管理は含めない。
 
@@ -16,11 +16,12 @@ P1〜P4 実装済み。基点は `main` の `7f401cb8`、作業ブランチは `
 | 所属 | 担当 |
 |---|---|
 | ToyLib | Application と SDL イベントループ、入力、ゲーム UI、DebugStats、DebugDraw、GL/Vulkan のフレーム管理、任意の追加描画呼び出し |
-| ToyKit | アプリに取り付ける UI 実装、ImGuiSystem、DebugMonitor、EditorUI、IME、音量パネル、ランチャーと設定画面、ImGui 用 GL/Vulkan/SDL バックエンド |
-| Studio | 各 Designer の画面と編集ロジック。既存の ImGui 呼び出しは ToyKit 側の UI 用ターゲットを通じてビルドする |
-| GameApp | アプリ生成時に ToyKit の UI を取り付ける。ToyGen 製ゲームも GameApp 経由なら同じ機能を使える |
-
-「ToyKit に閉じ込める」範囲は ImGui の配布、ビルド、初期化、描画、終了処理とする。Studio の画面を描くコードまで ToyKit に移す必要はない。ToyLib 単体のアプリは UI 実装なしでも起動でき、その場合に F3 と F8 のパネルは提供しない。
+| ToyKit | ゲーム進行とシーン遷移。GameFlow が編集側にも状態を通知する |
+| GearImGui | Dear ImGui 本体と GL・Vulkan・SDL バックエンド |
+| GearUI | ImGuiSystem、EditorUI、IME、音量パネル、描画と入力の管理 |
+| GearDebug | DebugMonitor と計測表示 |
+| GearEditor | SceneViewer とシーン選択・編集 |
+| Studio | ランチャー、設定画面、各 Designer、起動時の Gear 構成の選択 |
 
 ## 追加描画と移行手順
 
@@ -30,13 +31,11 @@ P1〜P4 実装済み。基点は `main` の `7f401cb8`、作業ブランチは `
 
 ### P2 アプリへの取り付け
 
-[Application の UI 契約](../../../ToyLib/include/Engine/Core/IApplicationUI.h) はイベント処理から終了処理までをまとめる。当時は GameApplication とランチャー経由で自動的に UI が有効になった。現在は [Gear 分離計画](toykit-gear.md) に沿って起動側で機能を選択する。独自の Application に開発パネルが必要なら、Initialize 前に `toy::kit::gear::ImGuiSystem::Attach(app)` を呼ぶ。旧 GetImGuiSystem の呼び出しは `toy::kit::gear::ImGuiSystem::Get(app)` に置き換え、未装着なら nullptr を扱う。
-
-ImGuiSystem と DebugMonitor は toy 名前空間のまま、ヘッダーを KitDeveloper 配下へ移した。ランチャーもこの段階で ToyKit に移し、ToyLib から UI 実装への依存を解消した。
+[Application の UI 契約](../../../ToyLib/include/Engine/Core/IApplicationUI.h) はイベント処理から終了処理までをまとめる。起動側が Initialize 前に機能を登録する。自作パネルには `toy::kit::gear::ImGuiSystem::Attach(app)`、F3・F4 には `toy::kit::gear::DebugMonitor::Attach(app)`、F9・F10 には `toy::kit::gear::SceneViewer::Attach(app, flow)` を使う。各機能は同じ ImGuiSystem を共有する。
 
 ### P3 バックエンドとビルド
 
-ImGui 本体は ToyKit/External/imgui に置く。CMake で imgui.h を直接使うターゲットは ToyKitImGui をリンクする。Renderer の ImGui 専用 API は廃止し、[ToyKit の描画実装](../../../ToyKitGear/src/GearUI/ImGuiRenderer.cpp) がバックエンドを管理する。
+ImGui 本体は `ToyKitGear/External/imgui/` に置き、[GearImGui](../../../cmake/GearTargets.cmake) としてビルドする。[GearUI の描画実装](../../../ToyKitGear/src/GearUI/ImGuiRenderer.cpp) がバックエンドを管理する。
 
 Submit に共通の描画コンテキストを渡す代わりに、Vulkan では GetOverlayDevice と GetOverlayFrame から Renderer 所有のハンドルを借りる。デバイス情報の世代変更に追従し、フレームのコマンドバッファはその描画中だけ使う。
 
