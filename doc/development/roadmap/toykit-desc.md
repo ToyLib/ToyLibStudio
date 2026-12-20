@@ -26,9 +26,21 @@ C++ API ────────────────────┐
 - 比較対象は配置、表示、音声、行動などの実行結果。デバッグ表示、編集操作や C++ のコールバック自体は JSON 化しない。行動は登録済みの識別子と引数で参照する。
 - [Kit と Gear の分離](toykit-gear.md)を維持する。Studio の暗黙探索、Gear の後付け、作品名による CMake 分岐は導入しない。Lua からの Desc 構築、標準素材の配布先変更は今回の範囲外とする。
 
-## Phase 2 の命名候補
+## Phase 2 の型構成と実施順
 
-SceneDesc は初期配置を表す SceneLayoutDesc、SceneAudioSettings は SceneAudioDesc、HudLayout は HudLayoutDesc を候補にする。EnvironmentDesc は現名を維持する。character::CharacterData と生成用 CharacterDesc は、入力と生成設定の境界を決めてから命名する。いずれも Phase 1 では改名しない。
+DefineWorld、DefineEnvironment、DefineUI から各定義を独立に渡す。全体を包む SceneDesc は設けない。Desc は制作者が記述する定義、CreateInfo は生成時の引数、Document は保存と競合検出に使う文書、Draft は Gear の編集途中の内容とする。表示用の Style と実行中の State は用途に応じて維持する。
+
+| 段階 | 変更内容 | 確認事項 |
+|---|---|---|
+| 2.1 | SceneDesc を SceneLayoutDesc に改名し、保存先、比較用 JSON、新規状態を Kit の SceneLayoutDocument に分離 | C++ 定義は文書不要。未作成時の背景、初回保存、外部変更の検出、プレビューと再開を維持 |
+| 2.2 | ScenePlacement を PlacementDesc、SceneMarker を MarkerDesc に整理 | GroundDesc、SpawnerDesc、Background2DDesc は維持。配置とマーカーの参照を確認 |
+| 2.3 | SceneAudioSettings を SceneAudioDesc、HudLayout を HudLayoutDesc、HudSlot を HudSlotDesc に変更 | HudWidgetStyle は維持。枠のみと標準部品生成を区別 |
+| 2.4 | EnvironmentDesc の時刻、天候、照明、霧を TimeDesc、WeatherDesc、LightingDesc、FogDesc に整理 | 自動と手動の切替、時刻の復元、保存結果を確認 |
+| 2.5 | 生成用 CharacterDesc を CharacterCreateInfo、作品用 character::CharacterData を toy::kit::CharacterDesc に変更 | CharacterFactory を変換の境界にしてプレイヤーと NPC の生成を確認 |
+| 2.6 | 外見、視界、戦闘、モーション、操作を AppearanceDesc、VisionDesc、CombatDesc、MotionDesc、PlayerControlDesc に整理 | 戦闘・操作の省略可否と意味は Phase 3 の判断に残す |
+| 2.7 | 全利用箇所、公開ヘッダ、ビルド設定、資料、テストを点検 | 旧型名・互換エイリアスを残さず、Kit 単体と Gear の双方を検証 |
+
+各段階で呼び出し側も同時に移行する。Phase 2 は現在の動作、既定値、JSON 形式を維持する。新しい公開 API が必要な場合は追加前に判断する。
 
 ## 既定値の扱い
 
