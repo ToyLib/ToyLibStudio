@@ -87,7 +87,7 @@ Enum ReadEnum(const Json& object, const char* key, const char* const (&names)[N]
 Json Encode(const CharacterData& c)
 {
     Json data = {
-        {"version", RuntimeVersion}, {"stateGraph", c.stateGraph}, {"role", RoleNames[static_cast<int>(c.role)]}, {"id", c.id}, {"name", c.name}, {"model", c.model},
+        {"version", RuntimeVersion}, {"role", RoleNames[static_cast<int>(c.role)]}, {"id", c.id}, {"name", c.name}, {"model", c.model},
         {"enableGroundPose", c.enableGroundPose},
         {"footstepSound", c.footstepSound}, {"footstepVolume", c.footstepVolume},
         {"scale", c.scale}, {"yaw", c.yaw},
@@ -95,6 +95,7 @@ Json Encode(const CharacterData& c)
         {"vision", {{"fov", c.fov}, {"distance", c.sight},
                     {"nearDistance", c.nearDistance}, {"requireLOS", c.requireLOS}}}
     };
+    if (!c.stateGraph.empty()) data["stateGraph"] = c.stateGraph;
     for (const auto& marker : c.markers)
         data["markers"].push_back({{"id", marker.id}, {"position", marker.position}});
     const auto& look = c.appearance;
@@ -223,8 +224,11 @@ CharacterData Decode(const Json& data)
     c.hasCombat = data.contains("combat");
     data.at("enableGroundPose").get_to(c.enableGroundPose);
 
-    c.stateGraph = data.at("stateGraph").get<std::string>();
-    if (!ValidId(c.stateGraph)) throw std::runtime_error("Invalid state graph ID");
+    if (data.contains("stateGraph"))
+    {
+        c.stateGraph = data.at("stateGraph").get<std::string>();
+        if (!ValidId(c.stateGraph)) throw std::runtime_error("Invalid state graph ID");
+    }
     if (c.role == CharacterRole::Companion && !c.hasCombat)
         throw std::runtime_error("Companion requires combat.");
     if (data.contains("targeting") || data.contains("flee"))

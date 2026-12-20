@@ -90,13 +90,17 @@ CharacterRuntime::CharacterRuntime(Application* app, const character::CharacterD
         body.UseBehaviorMovement();
         character::BindPlayerCamera(app, body);
     }
+    const auto id = registry.GraphId(data);
+    const auto source = registry.nativeGraphs.find(id);
+    const auto* native = source == registry.nativeGraphs.end() ? nullptr : &source->second;
+    if (native && !character::ValidId(data.id)) throw std::invalid_argument("Invalid character ID");
     const auto path = app->GetAssetManager()->ResolvePath(toy::Mount::Studio,
-        "StateGraphs/" + data.stateGraph + ".json");
+        native ? "BehaviorOverrides/" + data.id + ".json" : "StateGraphs/" + id + ".json");
     try
     {
         CharacterDefinitions local;
         auto& definitions = registry.definitions ? *registry.definitions : local;
-        const auto& definition = draft ? *draft : definitions.Graph(path, registry.nativeGraphs);
+        const auto& definition = draft ? *draft : definitions.Graph(path, native);
         registry.Validate(data, definition);
         settings = definition.agent;
         if (auto reason = registry.UnlinkedDependency(definition); !reason.empty())

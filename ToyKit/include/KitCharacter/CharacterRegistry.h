@@ -82,6 +82,8 @@ struct CharacterRegistry
     character::BehaviorArgs ResolveParameters(const character::StateDefinition& row) const;
     character::CompanionDesc CompanionDistances(const StateGraph& definition) const;
     void Validate(const character::CharacterData& data, const StateGraph& definition) const;
+    std::map<std::string, std::string> assignments;
+    std::string GraphId(const character::CharacterData& data) const;
     std::map<std::string, StateGraph> nativeGraphs;
     std::map<std::string, BehaviorSpec> behaviors;
     std::map<std::string, Condition> conditions;
@@ -95,7 +97,7 @@ class CharacterDefinitions
 public:
     void Clear() { scripts.clear(); verified.clear(); graphs.clear(); }
     const StateGraph& Graph(const std::filesystem::path& file,
-                            const std::map<std::string, StateGraph>& native = {});
+                            const StateGraph* native = nullptr);
 
 private:
     friend struct CharacterRegistry;

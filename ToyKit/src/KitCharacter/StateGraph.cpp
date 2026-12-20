@@ -95,6 +95,64 @@ std::string DefinitionJson(const StateGraph& d)
     return root.dump(2);
 }
 
+// C++ の構造と Agent を保ち、状態ごとの実装・設定だけを記録する。
+std::string BehaviorOverrides(const StateGraph& original, const StateGraph& edited)
+{
+    auto check = original;
+    Json changes = Json::object();
+    for (auto& base : check.states)
+    {
+        const auto it = std::ranges::find(edited.states, base.id, &character::StateDefinition::id);
+        if (it == edited.states.end()) throw std::invalid_argument("Missing native state: " + base.id);
+        Json row = Json::object();
+        if (base.behavior != it->behavior) row["behavior"] = it->behavior;
+        if (base.implementation != it->implementation) row["implementation"] = it->implementation;
+        if (base.parameterSchema != it->parameterSchema) row["parameterSchema"] = it->parameterSchema;
+        for (const auto& [key, value] : it->parameters)
+            if (!base.parameters.contains(key) || base.parameters.at(key) != value) row["parameters"][key] = value;
+        for (const auto& [key, value] : base.parameters)
+            if (!it->parameters.contains(key)) row["parameters"][key] = nullptr;
+        if (!row.empty()) changes[base.id] = std::move(row);
+        base = *it;
+    }
+    if (DefinitionJson(check) != DefinitionJson(edited))
+        throw std::invalid_argument("C++ で定義されたステート構造・遷移・Agent は変更できません。");
+    return Json{{"version", 1}, {"graph", original.id}, {"states", changes}}.dump(2) + "\n";
+}
+
+StateGraph ApplyOverrides(const StateGraph& original, const std::filesystem::path& file)
+{
+    if (std::filesystem::symlink_status(file).type() == std::filesystem::file_type::not_found) return original;
+    if (std::filesystem::is_symlink(file) || !std::filesystem::is_regular_file(file))
+        throw std::runtime_error("Invalid override file: " + file.string());
+    std::ifstream input(file);
+    const auto root = Json::parse(input);
+    if (root.size() != 3 || root.at("version") != 1 || !root.at("states").is_object())
+        throw std::invalid_argument("Invalid Behavior overrides: " + file.string());
+    // Designer で別の原本に切り替えたときは、以前の原本の設定を流用しない。
+    if (root.at("graph").get<std::string>() != original.id) return original;
+    auto graph = original;
+    for (const auto& [id, patch] : root.at("states").items())
+    {
+        auto row = std::ranges::find(graph.states, id, &character::StateDefinition::id);
+        if (row == graph.states.end() || !patch.is_object()) throw std::invalid_argument("Invalid override state: " + id);
+        for (const auto& [key, value] : patch.items())
+        {
+            if (key == "behavior") value.get_to(row->behavior);
+            else if (key == "implementation") value.get_to(row->implementation);
+            else if (key == "parameterSchema") value.get_to(row->parameterSchema);
+            else if (key == "parameters" && value.is_object())
+            {
+                for (const auto& [name, parameter] : value.items())
+                    if (parameter.is_null()) row->parameters.erase(name);
+                    else row->parameters[name] = parameter.get<float>();
+            }
+            else throw std::invalid_argument("Invalid override field: " + id + "." + key);
+        }
+    }
+    return graph;
+}
+
 void WriteDefinition(const std::filesystem::path& dir, const StateGraph& d, bool overwrite)
 {
     ValidateStructure(d);

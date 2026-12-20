@@ -3,7 +3,7 @@
 #include "KitCharacter/CharacterAPIExporter.h"
 #include <fstream>
 #include <chrono>
-#include "KitCharacter/CharacterModule.h"
+#include "KitCharacter/StateMachinePresets.h"
 #include "KitCharacter/AttackAction.h"
 using namespace toy::kit::runtime;
 
@@ -49,6 +49,7 @@ int main()
         void RegisterBehaviors() override { Behavior<Wait>(); }
         void RegisterStates() override
         {
+            StateMachine<toy::kit::IdleStateMachine>("Common").AssignTo("One").AssignTo("Two");
             auto graph = Graph("Probe", "Waiting");
             graph.Agent().detectionDistance = 20.f;
             graph.State("Waiting").Behavior<Wait>().Parameters({{"seconds", 3.f}}).On("Probe.Ready", "Done");
@@ -100,20 +101,30 @@ int main()
         CHECK(CharacterAPIExporter::Verify("Probe", dir));
         CharacterDefinitions cache;
         const auto path = dir / "Probe.json";
-        auto graph = cache.Graph(path, probe.nativeGraphs);
+        CharacterData one;
+        one.id = "One";
+        one.stateGraph = "Other";
+        CHECK(probe.GraphId(one) == "Common" && probe.assignments.at("Two") == "Common");
+        const auto& original = probe.nativeGraphs.at("Probe");
+        auto graph = cache.Graph(path, &original);
         CHECK(graph.agent.detectionDistance == 20.f && graph.states.front().parameters.at("seconds") == 3.f);
         CHECK(graph.states.front().behavior == "Probe.Wait" && graph.transitions.front().to == "Done");
         graph.initial = "Done";
-        WriteDefinition(dir, graph, false);
+        try { BehaviorOverrides(original, graph); CHECK(false); }
+        catch (const std::invalid_argument&) {}
+        graph = original;
+        graph.states.front().parameters.clear();
+        graph.states.front().implementation = "Lua";
+        std::ofstream(path) << BehaviorOverrides(original, graph);
         cache.Clear();
-        CHECK(cache.Graph(path, probe.nativeGraphs).initial == "Done");
-        cache.Clear();
-        std::ofstream(path) << "{";
-        bool rejected = false;
-        try { cache.Graph(path, probe.nativeGraphs); }
-        catch (const std::exception&) { rejected = true; }
-        CHECK(rejected);
-
+        CHECK(DefinitionJson(cache.Graph(path, &original)) == DefinitionJson(graph));
+        auto updated = original;
+        updated.states.front().parameters["newKey"] = 10;
+        CHECK(ApplyOverrides(updated, path).states.front().parameters.at("newKey") == 10);
+        CHECK(cache.Graph(dir / "Second.json", &original).states.front().implementation == "C++");
+        std::ofstream(path) << R"({"version":1,"graph":"Probe","states":{"Waiting":{"initial":"Done"}}})";
+        try { ApplyOverrides(original, path); CHECK(false); }
+        catch (const std::invalid_argument&) {}
         const auto lua = dir / "BehaviorAPI.lua";
         std::ofstream(lua) << "stale";
         bool stale = false;

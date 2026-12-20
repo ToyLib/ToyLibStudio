@@ -251,6 +251,13 @@ CharacterRegistry CharacterRegistry::ForProject(const std::filesystem::path& gam
                 if (json.contains("stateGraphs"))
                     for (const auto& [id, graph] : json.at("stateGraphs").items())
                         copy.nativeGraphs.emplace(id, ParseDefinition(graph.dump(), id));
+                if (json.contains("assignments"))
+                {
+                    json.at("assignments").get_to(copy.assignments);
+                    for (const auto& [actor, id] : copy.assignments)
+                        if (!character::ValidId(actor) || !copy.nativeGraphs.contains(id))
+                            throw std::invalid_argument("Invalid StateMachine assignment: " + actor);
+                }
                 for (const auto& a : json.at("actions"))
                 {
                     std::string id = a.at("id");
@@ -391,15 +398,19 @@ void CharacterRegistry::LoadScripts(const std::filesystem::path& root)
 }
 
 const StateGraph& CharacterDefinitions::Graph(const std::filesystem::path& file,
-                                              const std::map<std::string, StateGraph>& native)
+                                              const StateGraph* native)
 {
     const auto key = std::filesystem::absolute(file);
     if (auto it = graphs.find(key); it != graphs.end()) return it->second;
-    // JSON が存在する場合は読み込みエラーも含めて優先する。シーン内では同じ選択を維持する。
-    if (auto it = native.find(file.stem().string()); it != native.end() &&
-        std::filesystem::symlink_status(file).type() == std::filesystem::file_type::not_found)
-        return graphs.emplace(key, it->second).first->second;
-    return graphs.emplace(key, ReadDefinition(file)).first->second;
+    return graphs.emplace(key, native ? ApplyOverrides(*native, file) : ReadDefinition(file)).first->second;
+}
+
+std::string CharacterRegistry::GraphId(const character::CharacterData& data) const
+{
+    if (const auto it = assignments.find(data.id); it != assignments.end()) return it->second;
+    if (!character::ValidId(data.stateGraph))
+        throw std::invalid_argument(data.id + ": State Machine が未設定です。C++ の AssignTo と Character の設定を確認してください。");
+    return data.stateGraph;
 }
 
 std::unique_ptr<Behavior> CharacterRegistry::Create(const character::StateDefinition& row, const std::string& actor) const
@@ -599,7 +610,7 @@ void CharacterRegistry::Validate(const character::CharacterData& data, const Sta
         throw std::invalid_argument("Companion requires combat");
     if (data.role == character::CharacterRole::Enemy && !data.hasCombat)
         throw std::invalid_argument("Enemy requires combat settings");
-    if (d.id != data.stateGraph) throw std::invalid_argument("Expected behavior " + data.stateGraph);
+    if (const auto expected = GraphId(data); d.id != expected) throw std::invalid_argument("Expected behavior " + expected);
     for (const auto& row : d.states)
     {
         if (!behaviors.contains(row.behavior)) throw std::invalid_argument(row.id + ": unknown behavior " + row.behavior);
@@ -663,6 +674,7 @@ std::string CharacterRegistry::Metadata(const std::string& game) const
 {
     Json out{{"version", 1}, {"game", game}, {"actions", Json::array()}, {"behaviors", Json::array()},
              {"conditions", Json::array()}, {"hooks", {"onEnter","onSuspend","onResume","onExit","onInput","onTick"}}};
+    if (!assignments.empty()) out["assignments"] = assignments;
     for (const auto& [id, graph] : nativeGraphs)
         out["stateGraphs"][id] = Json::parse(DefinitionJson(graph));
     for (const auto& [id, spec] : actions)

@@ -175,7 +175,11 @@ public:
             if (registry.nativeGraphs.contains(id))
                 throw std::invalid_argument("Duplicate StateGraph " + id);
         }
+        for (const auto& [actor, id] : base.assignments)
+            if (registry.assignments.contains(actor))
+                throw std::invalid_argument("Duplicate StateMachine assignment: " + actor);
         registry.nativeGraphs.merge(base.graphs);
+        registry.assignments.merge(base.assignments);
     }
 
 protected:
@@ -184,11 +188,24 @@ protected:
     virtual void RegisterConditions() {}
     virtual void RegisterStates() {}
 
+    struct Assignment
+    {
+        CharacterModule& owner;
+        std::string graph;
+        Assignment& AssignTo(const std::string& actor)
+        {
+            if (!character::ValidId(actor) || !owner.assignments.emplace(actor, graph).second)
+                throw std::invalid_argument("Invalid or duplicate StateMachine assignment: " + actor);
+            return *this;
+        }
+    };
+
     template<class T>
-    void StateMachine(const std::string& id)
+    Assignment StateMachine(const std::string& id)
     {
         if (!graphs.emplace(id, T{}.Build(id)).second)
             throw std::invalid_argument("Duplicate StateGraph " + id);
+        return {*this, id};
     }
 
     StateGraphBuilder Graph(const std::string& id, const std::string& initial)
@@ -244,6 +261,7 @@ protected:
     }
 
 private:
+    std::map<std::string, std::string> assignments;
     std::map<std::string, runtime::StateGraph> graphs;
     runtime::CharacterRegistry* destination = nullptr;
 };
