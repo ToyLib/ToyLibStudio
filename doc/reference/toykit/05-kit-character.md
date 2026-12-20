@@ -27,7 +27,7 @@ toby.appearance.toon = true;
 | JSON 入出力 | [CharacterFile.h](../../../ToyKit/include/KitCharacter/CharacterFile.h) |
 | JSON の検証、保存、バックアップ | [CharacterFile.cpp](../../../ToyKit/src/KitCharacter/CharacterFile.cpp) |
 | 定義の読み込み、敵・NPCの生成 | [CharacterFactory.cpp](../../../ToyKit/src/KitCharacter/CharacterFactory.cpp) |
-| 行動パラメーターとモーションの対応 | [BehaviorData.h](../../../ToyKit/include/KitCharacter/BehaviorData.h)、[CharacterMotions.h](../../../ToyKit/include/KitCharacter/CharacterMotions.h) |
+| 行動パラメーターとモーションの対応 | [BehaviorData.h](../../../ToyKit/include/KitCharacter/BehaviorData.h)、[MotionDesc.h](../../../ToyKit/include/KitCharacter/MotionDesc.h) |
 | 敵と仲間の初期姿勢、被弾・死亡 | [EnemyRuntime.cpp](../../../ToyKit/src/KitCharacter/EnemyRuntime.cpp) |
 | 状態ごとの Behavior と Action の実行 | [CharacterRuntime.cpp](../../../ToyKit/src/KitCharacter/CharacterRuntime.cpp) |
 
@@ -69,7 +69,8 @@ if (!c)
 | `c->id`、`c->name`、`c->model`、`c->appearance` | 識別、表示名、モデル、ネームボードやロックオン画像 |
 | `c->body` | 体の当たり判定 |
 | `c->vision.fov`、`c->vision.distance`、`c->vision.nearDistance`、`c->vision.requireLOS` | 視野角、索敵距離、全方向検知、遮蔽判定 |
-| `c->motions` | 各動作で再生するクリップ |
+| `c->motions` | [MotionDesc](../../../ToyKit/include/KitCharacter/MotionDesc.h) で指定する共通の動作クリップ |
+| `c->player` | [PlayerControlDesc](../../../ToyKit/include/KitCharacter/Control/PlayerControlDesc.h) で指定する操作専用のクリップ、ロックオン、カメラの壁判定 |
 | `c->combat.hp`、`c->combat.damage`、`c->combat.attack` | HP、攻撃力、攻撃判定 |
 | `c->stateGraph` | 状態グラフの参照先。C++ 側で行動を定義する個体では省略できる。
 
@@ -152,6 +153,10 @@ Studio をマウントした作品では [IScene](../../../ToyKit/src/KitScene/S
 [Designer のプレビュー](../../toykit/designers/character.md) では Kit 標準の Action を試せる。ゲーム固有の C++ 実装は本編で確認する。
 
 ## 3. C++ でキャラクターの設定を変更する
+
+`CharacterDesc::motions` と `player.motions` は別々に設定します。プレイヤーの初期姿勢は `player.motions.idle`、NPC は `motions.idle` を使います。Player の JSON には操作用の 7 クリップをすべて保存し、共通側も役割と戦闘設定に応じて保存します。
+
+Player 以外の JSON を読み込むと、Designer で役割を変更できるように、共通クリップから操作用の値を補います。例えば走行には戦闘時は `chase`、非戦闘時は `flee` を使います。C++ で直接構築した定義にはこの読み込み時の補完は適用されません。
 
 `CharacterDesc::combat` は `CombatDesc` で、既定では戦闘が有効です。`combat.enabled = false` にすると攻撃判定を生成しません。プレイヤーはその場合も `combat.hp` を使い、NPC は HP 0 で生成されます。
 

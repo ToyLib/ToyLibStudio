@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <optional>
 #include "KitBehavior/FleeBehaviorDesc.h"
-#include "KitCharacter/CharacterMotions.h"
+#include "KitCharacter/MotionDesc.h"
 #include "KitGameplay/TargetSelector.h"
 
 namespace toy::kit::character {
@@ -118,7 +118,7 @@ struct CombatBehaviorDesc
     CombatPersonality personality;
 
     // 戦闘と通常行動で待機を共有する。攻撃終了後もこの待機へ戻る。
-    CharacterMotions motions;
+    MotionDesc motions;
     float animBlendSec { 0.5f };
 
     // 平常時は逃走設定を優先し、未指定なら半径に応じて徘徊または待機する。

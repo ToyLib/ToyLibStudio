@@ -83,7 +83,7 @@ Ninja は HP が 0 になると攻撃判定を閉じて死亡モーションに�
 4. **+ Spawn** から Scout を選び、座標を調整して **Save JSON + restart** で保存する。
 
 **モデルを替えるとき**は、Cactoro と Bunny が共有する Death=0、HitReact=2、Idle=3、Punch=8、Run=9、Walk=10 を照合する。
-被弾・死亡・歩行も含め、各クリップは Character Designer の Animation タブまたは `CharacterMotions` でモデルごとに指定する。
+被弾・死亡・歩行も含め、各クリップは Character Designer の Animation タブまたは `MotionDesc` でモデルごとに指定する。
 向きは Actor の +Z が前方。見た目が逆向きなら `yawOffsetDeg` を確認する。
 
 ## 3. 行動と遷移を組み立てる

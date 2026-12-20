@@ -1,13 +1,13 @@
 #pragma once
 
-namespace toy::kit::character {
+namespace toy::kit {
 
 //=============================================================================
-// CharacterMotions
+// MotionDesc
 //  行動ごとに再生するクリップ ID。モデルのアニメーション構成に合わせて既定値を上書きする。
 //  非戦闘 NPC が使うのは idle、wander、flee、chase の 4 種類。
 //=============================================================================
-struct CharacterMotions
+struct MotionDesc
 {
     int idle          { 3 };
     int wander        { 10 };
@@ -24,35 +24,39 @@ struct CharacterMotions
     int death         { 0 };
 };
 
-// Character Designer、JSON、コード生成で同じ対応表を使う。key は JSON と C++ のメンバー名を兼ねる。
+} // namespace toy::kit
+
+namespace toy::kit::character {
+
+// Character Designer と JSON で共通のクリップ対応表。
 struct MotionBinding
 {
     const char* key;
     const char* label;
-    int CharacterMotions::* member;
+    int MotionDesc::* member;
     bool once { false };
 
     // 戦闘設定の有無だけで共通項目を絞る。NPC 固有の項目を含める場合は CharacterDesc::UsesMotion を使う。
     bool AppliesTo(bool hasCombat) const
     {
-        return hasCombat || member == &CharacterMotions::idle || member == &CharacterMotions::flee;
+        return hasCombat || member == &MotionDesc::idle || member == &MotionDesc::flee;
     }
 };
 
 inline constexpr MotionBinding MotionBindings[] = {
-    {"idle", "Idle", &CharacterMotions::idle},
-    {"wander", "Wander", &CharacterMotions::wander},
-    {"returnHome", "Return", &CharacterMotions::returnHome},
-    {"alert", "Alert", &CharacterMotions::alert},
-    {"flee", "Flee", &CharacterMotions::flee},
-    {"observe", "Observe", &CharacterMotions::observe},
-    {"chase", "Chase", &CharacterMotions::chase},
-    {"attack", "Attack", &CharacterMotions::attack, true},
-    {"retreat", "Retreat", &CharacterMotions::retreat},
-    {"combatObserve", "Combat watch", &CharacterMotions::combatObserve},
-    {"strafe", "Strafe", &CharacterMotions::strafe},
-    {"hitReact", "Hit reaction", &CharacterMotions::hitReact, true},
-    {"death", "Death", &CharacterMotions::death, true},
+    {"idle", "Idle", &MotionDesc::idle},
+    {"wander", "Wander", &MotionDesc::wander},
+    {"returnHome", "Return", &MotionDesc::returnHome},
+    {"alert", "Alert", &MotionDesc::alert},
+    {"flee", "Flee", &MotionDesc::flee},
+    {"observe", "Observe", &MotionDesc::observe},
+    {"chase", "Chase", &MotionDesc::chase},
+    {"attack", "Attack", &MotionDesc::attack, true},
+    {"retreat", "Retreat", &MotionDesc::retreat},
+    {"combatObserve", "Combat watch", &MotionDesc::combatObserve},
+    {"strafe", "Strafe", &MotionDesc::strafe},
+    {"hitReact", "Hit reaction", &MotionDesc::hitReact, true},
+    {"death", "Death", &MotionDesc::death, true},
 };
 
 } // namespace toy::kit::character

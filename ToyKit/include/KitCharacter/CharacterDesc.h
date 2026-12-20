@@ -2,7 +2,7 @@
 
 #include "Physics/Knockback.h"
 #include "KitCharacter/CharacterMarker.h"
-#include "KitCharacter/CharacterMotions.h"
+#include "KitCharacter/MotionDesc.h"
 #include "KitCharacter/Control/PlayerControlDesc.h"
 
 #include <array>
@@ -83,16 +83,16 @@ struct CharacterDesc
     VisionDesc vision;
     CombatDesc combat;
     std::string stateGraph;
-    character::CharacterMotions motions;
+    MotionDesc motions;
     AppearanceDesc appearance;
     character::CharacterRole role { character::CharacterRole::None };
-    character::PlayerControlDesc player;
+    PlayerControlDesc player;
 
     // 保存や検証の対象になるクリップを判定する。非戦闘 NPC でも徘徊と追跡の設定は残す。
     bool UsesMotion(const character::MotionBinding& binding) const
     {
         return binding.AppliesTo(combat.enabled) || (role == character::CharacterRole::NPC &&
-            (binding.member == &character::CharacterMotions::wander || binding.member == &character::CharacterMotions::chase));
+            (binding.member == &MotionDesc::wander || binding.member == &MotionDesc::chase));
     }
 };
 

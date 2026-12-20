@@ -74,7 +74,6 @@
 | [`KitCharacter/CharacterFile.h`](../../../ToyKit/include/KitCharacter/CharacterFile.h) | — | 個別 |
 | [`KitCharacter/CharacterMarker.h`](../../../ToyKit/include/KitCharacter/CharacterMarker.h) | `CharacterMarker` | 個別 |
 | [`KitCharacter/CharacterModule.h`](../../../ToyKit/include/KitCharacter/CharacterModule.h) | `ActionDefinition`, `ResidentAction`, `InstantAction`, `ServiceAction`, `Action`, `Behavior`, `StateGraphBuilder`, `CharacterModule` | 個別 |
-| [`KitCharacter/CharacterMotions.h`](../../../ToyKit/include/KitCharacter/CharacterMotions.h) | `CharacterMotions`, `MotionBinding` | 個別 |
 | [`KitCharacter/CharacterRegistry.h`](../../../ToyKit/include/KitCharacter/CharacterRegistry.h) | `CharacterRegistry`, `CharacterDefinitions` | 個別 |
 | [`KitCharacter/CharacterRuntime.h`](../../../ToyKit/include/KitCharacter/CharacterRuntime.h) | `CharacterRuntime` | 個別 |
 | [`KitCharacter/Companion.h`](../../../ToyKit/include/KitCharacter/Companion.h) | — | 個別 |
@@ -82,6 +81,7 @@
 | [`KitCharacter/Control/PlayerControls.h`](../../../ToyKit/include/KitCharacter/Control/PlayerControls.h) | — | 直接 |
 | [`KitCharacter/LockOnController.h`](../../../ToyKit/include/KitCharacter/LockOnController.h) | `LockOnController` | 個別 |
 | [`KitCharacter/MotionController.h`](../../../ToyKit/include/KitCharacter/MotionController.h) | `MotionController` | 個別 |
+| [`KitCharacter/MotionDesc.h`](../../../ToyKit/include/KitCharacter/MotionDesc.h) | `MotionDesc`, `MotionBinding` | 個別 |
 | [`KitCharacter/ResidentActions.h`](../../../ToyKit/include/KitCharacter/ResidentActions.h) | `ResidentActions` | 個別 |
 | [`KitCharacter/StateMachinePresets.h`](../../../ToyKit/include/KitCharacter/StateMachinePresets.h) | `StateMachinePreset`, `EmptyStateMachine`, `IdleStateMachine`, `PlayerStateMachine`, `NpcPatrolStateMachine`, `PatrolStateMachine`, `EnemyStateMachine`, `CompanionStateMachine`, `StateMachineOption` | 直接 |
 

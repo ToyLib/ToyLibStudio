@@ -149,6 +149,40 @@ void CharacterCombatSettings()
     }
 }
 
+void CharacterMotionAssignments()
+{
+    using namespace toy::kit::character;
+    CharacterDesc c;
+    c.id = "Runner";
+    c.model = "Runner.gltf";
+    c.role = CharacterRole::Player;
+    c.combat.enabled = false;
+    CHECK(c.motions.idle == 3 && c.motions.flee == 9);
+    CHECK(c.player.motions.idle == 0 && c.player.motions.run == 0);
+    c.motions = MotionDesc{.idle = 5, .flee = 6};
+    c.player.motions = {.idle = 17, .run = 11, .jump = 4, .lockOnMove = 19,
+                        .attack = 13, .hitReact = 2, .death = 0};
+    const auto json = nlohmann::json::parse(CharacterJson(c));
+    CHECK(json.at("motions").size() == 2 && json.at("player").at("motions").size() == 7);
+    const auto player = ParseCharacter(json.dump());
+    CHECK(player.motions.idle == 5 && player.motions.flee == 6);
+    CHECK(player.player.motions.run == 11 && MakePlayerCreateInfo(player).idleClip == 17);
+    CHECK(!ValidMotions(player, 19) && ValidMotions(player, 20));
+
+    // Designer がロールを切り替える際の補完は、プレイヤー以外の読み込み時だけ行う。
+    c.role = CharacterRole::NPC;
+    const auto peaceful = ParseCharacter(CharacterJson(c));
+    CHECK(MakeNPCCreateInfo(peaceful).idleClip == 5);
+    CHECK(peaceful.player.motions.idle == 5 && peaceful.player.motions.run == 6);
+    CHECK(peaceful.player.motions.lockOnMove == 6 && peaceful.player.motions.attack == 5);
+    c.combat.enabled = true;
+    c.motions.chase = 12;
+    c.motions.strafe = 14;
+    const auto armed = ParseCharacter(CharacterJson(c));
+    CHECK(armed.player.motions.run == 12 && armed.player.motions.lockOnMove == 14);
+    CHECK(armed.player.motions.attack == c.motions.attack);
+}
+
 void CharacterFootsteps()
 {
     using namespace toy::kit::character;
@@ -304,6 +338,7 @@ void RunCharacterTests()
     CharacterGroundPose();
     CharacterAppearanceAndVision();
     CharacterCombatSettings();
+    CharacterMotionAssignments();
     CharacterFootsteps();
     HitStopTiming();
     KnockbackMotion();

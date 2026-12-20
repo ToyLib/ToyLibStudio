@@ -37,13 +37,17 @@ inline constexpr PlayerMotionBinding PlayerMotionBindings[] = {
     {"death", "Death", &PlayerMotions::death, true, "Dead"},
 };
 
+} // namespace toy::kit::character
+
+namespace toy::kit {
+
 //=============================================================================
 // PlayerControlDesc
 //  プレイヤー専用の設定。MakePlayerCreateInfo でロックオンとカメラの設定を本体に渡す。
 //=============================================================================
 struct PlayerControlDesc
 {
-    PlayerMotions motions;
+    character::PlayerMotions motions;
     bool lockOn              { true };
     float breakDistance      { 35.0f };  // この距離を超えるとロックを即時解除
     float lostGraceSec       { 0.7f };    // 対象を見失ってから解除するまでの猶予（秒）
@@ -53,4 +57,4 @@ struct PlayerControlDesc
     bool followWallCollision { false };
 };
 
-} // namespace toy::kit::character
+} // namespace toy::kit

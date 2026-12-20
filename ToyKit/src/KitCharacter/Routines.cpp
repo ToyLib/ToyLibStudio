@@ -21,14 +21,14 @@ struct RoutineBlock
 
 // NPC と敵で待機・歩行の周期を共有する。逃走型は中断条件が異なる。
 template<class State>
-void AddWanderActions(CompositeBehavior<State>& ai, const CharacterMotions& motions, float blend, float radius)
+void AddWanderActions(CompositeBehavior<State>& ai, const MotionDesc& motions, float blend, float radius)
 {
     ai.AddAction(State::Idle, std::make_unique<IdleAction>(motions.idle, blend), 1.0f, 2.0f);
     ai.AddAction(State::Wander, std::make_unique<WanderAction>(motions.wander, blend, radius), 2.0f, 3.0f);
 }
 
 template<class State>
-void AddWanderCycle(CompositeBehavior<State>& ai, const CharacterMotions& motions, float blend, float radius)
+void AddWanderCycle(CompositeBehavior<State>& ai, const MotionDesc& motions, float blend, float radius)
 {
     AddWanderActions(ai, motions, blend, radius);
     const auto elapsed = [](const ActionContext& ctx) { return ctx.elapsedTime >= ctx.duration; };
@@ -37,7 +37,7 @@ void AddWanderCycle(CompositeBehavior<State>& ai, const CharacterMotions& motion
 }
 
 void AddRoamingPattern(CombatBehavior& ai, const toy::kit::FleeBehaviorDesc& desc,
-                       const CharacterMotions& motions, float radius)
+                       const MotionDesc& motions, float radius)
 {
     using State = CombatState;
     constexpr float immediateFleeChance = 0.70f;

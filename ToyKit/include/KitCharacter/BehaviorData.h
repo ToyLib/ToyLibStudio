@@ -9,7 +9,7 @@
 
 namespace toy::kit::character {
 
-// 逃走パターンの距離と時間。クリップは CharacterMotions から各 Action に渡す。
+// 逃走パターンの距離と時間。クリップは MotionDesc から各 Action に渡す。
 inline toy::kit::FleeBehaviorDesc MakeDefaultFleeDesc()
 {
     toy::kit::FleeBehaviorDesc desc;
@@ -57,7 +57,7 @@ struct StateTuning
 };
 
 // JSON とスライダーが同じ項目と範囲を使うようにする。
-// クリップ番号は CharacterMotions を正とし、ここでは行動の調整値だけを扱う。
+// クリップ番号は MotionDesc を正とし、ここでは行動の調整値だけを扱う。
 template<class T>
 struct BehaviorParameter
 {
