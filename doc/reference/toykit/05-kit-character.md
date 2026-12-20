@@ -14,6 +14,17 @@ toby.vision = {.distance = 40, .nearDistance = 20};
 toby.appearance.toon = true;
 ```
 
+JSON でも `scale`、`yaw`、`body`、`vision`、`appearance` は全体または項目ごとに省略できます。省略時は C++ のメンバ初期値を使います。例えば上の設定に対応する JSON の抜粋は次のとおりです。
+
+```json
+{
+  "vision": {"distance": 40, "nearDistance": 20},
+  "appearance": {"toon": true}
+}
+```
+
+Designer で保存すると、この 5 項目は 0 や false も含めてすべて書き出されます。モデルの倍率は 1（0.1〜6）、向きは 180 度（−180〜180）が既定です。`body.offset` は原点、`body.scale` は各軸 1 です。配列を指定するときは XYZ の 3 要素が必要です。攻撃判定を `combat.attack` に書く場合は引き続き offset と scale の両方を指定します。
+
 作品独自の整数は `CharacterDesc::parameters` に指定します。例えば `toby.parameters = {{"strength", 12}};` に対応する JSON は直下の `"parameters": {"strength": 12}` です。空なら省略します。生成した各個体が初期値のコピーを持ち、C++ では `body.GetInt("strength")` と `body.SetInt("strength", 15)`、Lua では `ctx:getInt("strength")` と `ctx:setInt("strength", 15)` で同じ値を扱えます。未設定なら C++ では `std::nullopt`、Lua では `nil` です。ステートが変わっても個体の値は残ります。
 
 個体の保持値と命中時の通知には同じ `toy::IntParameters` を使います。近接は `desc.combat->hitParameters`、飛び道具は `ProjectileDesc::hitParameters` で指定し、直接通知は `body.ReceiveHit({{"damage", 10}, {"fire", 2}})` で送れます。どの経路でも一度に全キーを渡します。命中情報は個体の保持値に自動で書き込まれません。
@@ -65,7 +76,7 @@ Character Designer で保存する v13 の JSON では、外部の行動定義�
 | `nameColor` | RGB の配列。各成分は 0〜1 | `[1, 0, 0]` |
 | `showHpOnNameBoard` | HP がある個体の名前に HP を併記するか | `true` |
 
-`vision` はプレイヤーのロックオンと敵・NPC の索敵に共通の設定。視野角 `fov` と最大距離 `distance` に加え、`nearDistance`（全方向の検知半径、0〜50）と `requireLOS`（壁や地面による遮蔽判定）を指定できる。検知対象のマスクはゲーム側で決める。
+`vision` はプレイヤーのロックオンと敵・NPC の索敵に共通の設定。視野角 `fov` と最大距離 `distance` に加え、`nearDistance`（全方向の検知半径、0〜50）と `requireLOS`（壁や地面による遮蔽判定）を指定できる。`CharacterDesc` と `CharacterCreateInfo` の既定値は視野角 60 度、最大距離 15、全方向検知半径 4、遮蔽判定なし。検知対象のマスクはゲーム側で決める。
 
 <a id="from-json"></a>
 ## 2. JSON から敵・NPC を組み立てて配置する

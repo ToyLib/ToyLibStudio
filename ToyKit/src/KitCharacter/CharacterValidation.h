@@ -1,9 +1,26 @@
 #pragma once
 
 #include "KitCharacter/CharacterDesc.h"
+#include <filesystem>
 #include <stdexcept>
 
 namespace toy::kit::detail {
+
+inline void ValidateCharacterAsset(const std::string& text)
+{
+    const std::filesystem::path path(text);
+    if (text.find('\0') != std::string::npos || path.has_root_path())
+    {
+        throw std::runtime_error("Invalid character asset path: " + text);
+    }
+    for (const auto& part : path)
+    {
+        if (part == "..")
+        {
+            throw std::runtime_error("Invalid character asset path: " + text);
+        }
+    }
+}
 
 inline void ValidateCollider(const Collider& box)
 {
@@ -48,6 +65,32 @@ inline void ValidateCharacterBody(const CharacterDesc& desc)
                 throw std::runtime_error("Invalid player motion clip.");
             }
         }
+    }
+    const auto range = [](const char* field, float value, float low, float high) {
+        if (!(value >= low && value <= high))
+        {
+            throw std::runtime_error(std::string("Invalid character field: ") + field);
+        }
+    };
+    range("scale", desc.scale, .1f, 6.f);
+    range("yaw", desc.yaw, -180.f, 180.f);
+    range("vision.fov", desc.vision.fov, 1.f, 180.f);
+    range("vision.distance", desc.vision.distance, 1.f, 50.f);
+    range("vision.nearDistance", desc.vision.nearDistance, 0.f, 50.f);
+    const auto& look = desc.appearance;
+    ValidateCharacterAsset(desc.model);
+    ValidateCharacterAsset(desc.footstepSound);
+    ValidateCharacterAsset(look.font);
+    ValidateCharacterAsset(look.candidateTexture);
+    ValidateCharacterAsset(look.lockedTexture);
+    range("appearance.fontSize", look.fontSize, 1, 256);
+    range("appearance.nameHeight", look.nameHeight, -5.f, 30.f);
+    range("appearance.nameMaxDistance", look.nameMaxDistance, 0.f, 1000.f);
+    range("appearance.nameFadeDistance", look.nameFadeDistance, 0.f, 1000.f);
+    range("appearance.contour", look.contour, .9f, 1.2f);
+    for (float component : look.nameColor)
+    {
+        range("appearance.nameColor", component, 0.f, 1.f);
     }
     ValidateCollider(desc.body);
     if (desc.combat)

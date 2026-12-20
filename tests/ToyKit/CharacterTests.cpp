@@ -233,6 +233,94 @@ void CharacterAppearanceAndVision()
     }
 }
 
+void CharacterBodyDefaults()
+{
+    using namespace toy::kit::character;
+    CharacterDesc c;
+    c.id = "Guide";
+    c.model = "Guide.gltf";
+    c.role = CharacterRole::NPC;
+    const auto full = CharacterJson(c);
+    auto input = nlohmann::json::parse(full);
+    for (const auto* key : {"scale", "yaw", "appearance", "body", "vision"})
+    {
+        input.erase(key);
+    }
+    CHECK(CharacterJson(ParseCharacter(input.dump())) == full);
+    const CharacterCreateInfo raw;
+    CHECK(raw.visionFovDeg == c.vision.fov && raw.visionMaxDist == c.vision.distance);
+    CHECK(raw.visionNearDist == c.vision.nearDistance && raw.visionRequireLOS == c.vision.requireLOS);
+
+    input["yaw"] = c.yaw = 0;
+    input["appearance"] = {{"fitToGroundPlane", false}, {"showHpOnNameBoard", false},
+                           {"nameHeight", 0}, {"contour", .9f}};
+    c.appearance.fitToGroundPlane = false;
+    c.appearance.showHpOnNameBoard = false;
+    c.appearance.nameHeight = 0;
+    c.appearance.contour = .9f;
+    input["vision"] = {{"nearDistance", 0}, {"requireLOS", true}};
+    c.vision.nearDistance = 0;
+    c.vision.requireLOS = true;
+    c.body.scale = {.5f, 1, .25f};
+    input["body"] = {{"scale", c.body.scale}};
+    const auto loaded = ParseCharacter(input.dump());
+    CHECK(CharacterJson(loaded) == CharacterJson(c));
+    for (const auto& info : {MakeNPCCreateInfo(c), MakeNPCCreateInfo(loaded)})
+    {
+        CHECK(info.yawOffsetDeg == 0 && info.scale == 1 && info.nameYOffset == 0);
+        CHECK(!info.fitToGroundPlane && !info.showHpOnNameBoard && info.contourFactor == .9f);
+        CHECK(info.visionFovDeg == 60 && info.visionMaxDist == 15 && info.visionNearDist == 0 && info.visionRequireLOS);
+        CHECK(info.colliderScale.x == .5f && info.colliderScale.z == .25f && info.colliderOffset.y == 0);
+    }
+}
+
+void CharacterBodyValidation()
+{
+    using namespace toy::kit::character;
+    CharacterDesc valid;
+    valid.id = "Guide";
+    valid.model = "Guide.gltf";
+    valid.role = CharacterRole::NPC;
+    const auto original = nlohmann::json::parse(CharacterJson(valid));
+    auto reason = [](auto action) -> std::string {
+        try
+        {
+            action();
+        }
+        catch (const std::exception& e)
+        {
+            return e.what();
+        }
+        return {};
+    };
+    auto reject = [&](auto change) {
+        auto c = valid;
+        auto input = original;
+        change(c, input);
+        const auto message = reason([&] { MakeNPCCreateInfo(c); });
+        CHECK(!message.empty());
+        CHECK(reason([&] { CharacterJson(c); }) == message);
+        CHECK(reason([&] { ParseCharacter(input.dump()); }) == message);
+    };
+    reject([](auto& c, auto& j) { j["scale"] = c.scale = 0; });
+    reject([](auto& c, auto& j) { j["yaw"] = c.yaw = 181; });
+    reject([](auto& c, auto& j) { j["body"]["offset"][1] = c.body.offset[1] = 21; });
+    reject([](auto& c, auto& j) { j["body"]["scale"][2] = c.body.scale[2] = 0; });
+    reject([](auto& c, auto& j) { j["vision"]["fov"] = c.vision.fov = 181; });
+    reject([](auto& c, auto& j) { j["vision"]["distance"] = c.vision.distance = 0; });
+    reject([](auto& c, auto& j) { j["vision"]["nearDistance"] = c.vision.nearDistance = -1; });
+    reject([](auto& c, auto& j) { j["appearance"]["fontSize"] = c.appearance.fontSize = 257; });
+    reject([](auto& c, auto& j) { j["appearance"]["nameColor"][0] = c.appearance.nameColor[0] = 2; });
+    reject([](auto& c, auto& j) { j["appearance"]["nameHeight"] = c.appearance.nameHeight = -6; });
+    reject([](auto& c, auto& j) { j["appearance"]["nameMaxDistance"] = c.appearance.nameMaxDistance = -1; });
+    reject([](auto& c, auto& j) { j["appearance"]["nameFadeDistance"] = c.appearance.nameFadeDistance = 1001; });
+    reject([](auto& c, auto& j) { j["appearance"]["contour"] = c.appearance.contour = 1.3f; });
+    reject([](auto& c, auto& j) { j["appearance"]["font"] = c.appearance.font = "../font.ttf"; });
+    reject([](auto& c, auto& j) { j["appearance"]["lockedTexture"] = c.appearance.lockedTexture = "/lock.png"; });
+    valid.vision.distance = std::numeric_limits<float>::quiet_NaN();
+    CHECK(!reason([&] { MakeNPCCreateInfo(valid); }).empty());
+}
+
 void CharacterCombatSettings()
 {
     using namespace toy::kit::character;
@@ -537,6 +625,8 @@ void RunCharacterTests()
     PlayerValidation();
     CharacterGroundPose();
     CharacterAppearanceAndVision();
+    CharacterBodyDefaults();
+    CharacterBodyValidation();
     CharacterCombatSettings();
     CharacterMotionAssignments();
     PlayerMotionOverrides();

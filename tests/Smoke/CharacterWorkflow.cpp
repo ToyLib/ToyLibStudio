@@ -218,6 +218,10 @@ void CheckCharacterRoutes(toy::Application& app, bool writing)
             SaveCharacter(scratch.Characters(), edited, true);
         }
         auto input = nlohmann::json::parse(CharacterJson(direct));
+        input.erase("scale");
+        input.erase("yaw");
+        input["body"].erase("scale");
+        input["appearance"] = {{"nameHeight", 5.5f}};
         if (standard)
         {
             input["combat"] = nlohmann::json::object();
@@ -242,6 +246,8 @@ void CheckCharacterRoutes(toy::Application& app, bool writing)
             CHECK(data->vision.fov == 83 && data->vision.distance == 23 &&
                   data->vision.nearDistance == 2 && data->vision.requireLOS);
             CHECK(data->appearance.nameHeight == 5.5f && data->body.offset[1] == 0.25f);
+            CHECK(data->appearance.fitToGroundPlane && data->appearance.showHpOnNameBoard);
+            CHECK(data->scale == 1 && data->yaw == 180 && data->body.scale == direct.body.scale);
             CHECK(data->combat.has_value() == direct.combat.has_value());
             if (data->combat)
             {

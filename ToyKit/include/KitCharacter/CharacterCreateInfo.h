@@ -1,8 +1,6 @@
 #pragma once
 
-#include "Physics/Knockback.h"
-#include "KitCharacter/CharacterMarker.h"
-#include "Utils/IntParameters.h"
+#include "KitCharacter/CharacterDesc.h"
 #include "Utils/MathUtil.h"
 #include "Physics/ColliderFlags.h"
 
@@ -121,11 +119,11 @@ struct CharacterCreateInfo
     // Prefab の視界センサー。Character はロックオン時もこの設定を使う。
     // 追跡や逃走を視認から始める場合は、対象のコライダーが visionFilter を通るように設定する。
     bool     enableVision     { false };
-    float    visionFovDeg     { 90.0f };
-    float    visionMaxDist    { 30.0f };
-    float    visionNearDist   { 4.0f };
+    float    visionFovDeg     { VisionDesc{}.fov };
+    float    visionMaxDist    { VisionDesc{}.distance };
+    float    visionNearDist   { VisionDesc{}.nearDistance };
     toy::ColliderFilter visionFilter {};
-    bool     visionRequireLOS { false };
+    bool     visionRequireLOS { VisionDesc{}.requireLOS };
 
     // ロックオンなしでも移動入力とプレイヤーカメラを利用する。
     bool enablePlayerControl { false };

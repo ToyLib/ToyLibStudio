@@ -47,12 +47,12 @@ public:
         ImGui::SeparatorText("Rendering");
         ImGui::Checkbox("Toon", &look.toon);
         ImGui::SetItemTooltip("陰影を段階的に描画します。輪郭は Toon がオフでも表示できます。");
-        float width = std::max(0.f, (look.contour - 1.f) * 100.f);
-        if (ImGui::DragFloat("Outline width", &width, .01f, 0.f, 20.f, "%.2f%%", ImGuiSliderFlags_AlwaysClamp))
+        float width = (look.contour - 1.f) * 100.f;
+        if (ImGui::DragFloat("Outline width", &width, .01f, -10.f, 20.f, "%.2f%%", ImGuiSliderFlags_AlwaysClamp))
         {
             look.contour = 1.f + width / 100.f;
         }
-        ImGui::SetItemTooltip("輪郭用のモデルを拡大する割合です。0%% で非表示。0.1〜1%% から試してください。");
+        ImGui::SetItemTooltip("輪郭用のモデルの拡縮率です。0%% 以下で非表示。0.1〜1%% から試してください。");
         ImGui::SeparatorText("Assets");
         if (ImGui::Button("Refresh assets"))
         {

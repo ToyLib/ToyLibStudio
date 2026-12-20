@@ -94,16 +94,16 @@ DefineUI の SetHudLayout と [ParseHudLayout](../../../ToyKit/src/KitUI/HUD/Hud
 
 作品定義は [CharacterDesc](../../../ToyKit/include/KitCharacter/CharacterDesc.h)。DefineWorld で RegisterPlayer に渡すと ID と Player ロールを検査する。StarRelay の NPC は登録した生成関数から CreateNPC に渡す。[CharacterFactory](../../../ToyKit/include/KitCharacter/CharacterFactory.h) が生成用の CharacterCreateInfo に変換する。生成設定は [CharacterCreateInfo.h](../../../ToyKit/include/KitCharacter/CharacterCreateInfo.h) に分離した。
 
-ファイルは [CharacterFile.cpp](../../../ToyKit/src/KitCharacter/CharacterFile.cpp) の Decode が形式と範囲、UsesMotion が必要なモーションを判定する。編集は Gear のゲーム内パネルとは別の [Studio CharacterDesigner](../../../tools/Studio/CharacterDesigner) が担当し、SaveCharacter を使う。
+ファイルは [CharacterFile.cpp](../../../ToyKit/src/KitCharacter/CharacterFile.cpp) の Decode が形式を検査し、[CharacterValidation](../../../ToyKit/src/KitCharacter/CharacterValidation.h) が生成・保存・読込で同じ範囲を検査する。UsesMotion が必要なモーションを判定する。編集は Gear のゲーム内パネルとは別の [Studio CharacterDesigner](../../../tools/Studio/CharacterDesigner) が担当し、SaveCharacter を使う。
 
 | 定義の項目と初期値 | 現行 JSON の表現・省略 | Designer の操作と制約 |
 |---|---|---|
 | id、name、model は空、role は None、stateGraph は空 | version 13、id、name、model、role が必須。stateGraph は任意 | 作品内 ID、モデル、役割、行動を設定。行動グラフは別定義 |
 | markers は空、footstepSound は空、footstepVolume は 1、enableGroundPose は false | markers は任意。各 id、position は必須。足音と接地の 3 キーは必須 | MarkerPanel、AppearancePanel。マーカーの重複、音量を検査 |
-| scale は 1、yaw は 180、body の offset は原点、scale は各 1 | scale、yaw、body.offset、body.scale が必須 | モデル倍率、向き、当たり判定。モデル倍率は 0.1〜6 |
-| vision.fov は 60 度、vision.distance は 15、vision.nearDistance は 4、vision.requireLOS は false | vision の fov、distance、nearDistance、requireLOS が必須 | 視野・距離・遮蔽判定を設定 |
-| appearance の font、candidateTexture、lockedTexture、rootBone は空、fitToGroundPlane は true、toon は false、contour は 1 | appearance 内で各キー必須 | 外見と接地。空パスの指定とキー欠落は別 |
-| fontSize は 40、nameColor は赤、nameHeight は 4、useSceneNameBoard と showHpOnNameBoard は true、nameMaxDistance と nameFadeDistance は 0 | いずれも appearance 内で必須 | Show HP は戦闘の有無に依存せず、作品が HP を返すときだけ表示する |
+| scale は 1、yaw は 180、body の offset は原点、scale は各 1 | 各項目と body 全体を省略可。指定する配列は 3 要素 | モデル倍率、向き、当たり判定。モデル倍率は 0.1〜6 |
+| vision.fov は 60 度、vision.distance は 15、vision.nearDistance は 4、vision.requireLOS は false | vision 全体と各項目を省略可。CharacterCreateInfo も同じ既定値 | 視野・距離・遮蔽判定を設定 |
+| appearance の font、candidateTexture、lockedTexture、rootBone は空、fitToGroundPlane は true、toon は false、contour は 1 | appearance 全体と各項目を省略可 | 外見と接地。空パスは表示なし |
+| fontSize は 40、nameColor は赤、nameHeight は 4、useSceneNameBoard と showHpOnNameBoard は true、nameMaxDistance と nameFadeDistance は 0 | 各項目を省略可。保存時は 0、false を含めて出力 | Show HP は戦闘の有無に依存せず、作品が HP を返すときだけ表示する |
 | combat は未指定、parameters は空 | combat の欠落は **戦闘なし**。空のオブジェクトは標準の攻撃判定とノックバック。attack、knockback、hitParameters はそれぞれ省略可 | CombatRequirementFor を共有。None と NPC は不可、Player は任意、Enemy と Companion は必須 |
 | motions は MotionDesc、player.motions は PlayerMotionDesc | 操作用の 7 項目は個別に省略可。明示 0 を保持し、上書きがなければ player.motions を省略 | ResolvePlayerMotions() を共有。Default で項目ごとに共通設定に戻す |
 | player と lockOn は未指定。breakDistance は 35、lostGraceSec は 0.7、orbitWallCollision は true、followWallCollision は false | Player だけが player を指定可能。lockOn.enabled の省略時は combat の有無に追従し、距離と猶予は個別に指定可能 | Default / On / Off を選択。Reset player settings は操作設定全体を解除する |

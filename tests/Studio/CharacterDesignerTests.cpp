@@ -89,6 +89,24 @@ void CharacterFileFormat()
     };
     auto bad = saved;
     bad["appearance"].erase("fitToGroundPlane");
+    CHECK(ParseCharacter(bad.dump()).appearance.fitToGroundPlane);
+    for (const auto* group : {"body", "vision", "appearance"})
+    {
+        bad = saved;
+        bad[group] = nullptr;
+        CHECK(rejected(bad));
+    }
+    bad = saved;
+    bad["appearance"]["nameColor"] = {1, 0};
+    CHECK(rejected(bad));
+    bad = saved;
+    bad["appearance"]["fontSize"] = 20.5;
+    CHECK(rejected(bad));
+    bad = saved;
+    bad["body"]["scale"] = {1, 1, 1, 1};
+    CHECK(rejected(bad));
+    bad = saved;
+    bad["vision"]["requireLOS"] = 0;
     CHECK(rejected(bad));
     bad = saved;
     bad["markers"].push_back(saved.at("markers").at(0));

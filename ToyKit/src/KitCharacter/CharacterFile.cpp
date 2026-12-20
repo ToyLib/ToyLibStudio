@@ -204,38 +204,65 @@ IntParameters ReadParameters(const Json& data, const char* key)
     return result;
 }
 
-Collider ReadBox(const Json& box)
+std::array<float, 3> ReadTriple(const Json& values, const char* key)
 {
-    Collider result;
-    const auto& offset = box.at("offset");
-    const auto& scale = box.at("scale");
-    if (!offset.is_array() || !scale.is_array() || offset.size() != 3 || scale.size() != 3)
+    if (!values.is_array() || values.size() != 3)
     {
-        throw std::runtime_error("Expected XYZ collider values.");
+        throw std::runtime_error(std::string("Expected three numbers for ") + key);
     }
-    for (size_t i = 0; i < 3; ++i)
-    {
-        result.offset[i] = offset.at(i).get<float>();
-        result.scale[i] = scale.at(i).get<float>();
-    }
-    return result;
+    return values.get<std::array<float, 3>>();
 }
 
-// アセットルートの外を指すパスは受け付けない。
-std::string AssetPath(const Json& value, bool allowEmpty)
+void ReadBody(const Json& box, Collider& body)
 {
-    const auto text = value.get<std::string>();
-    const std::filesystem::path path(text);
-    bool outside = path.has_root_path() || (text.empty() && !allowEmpty);
-    for (const auto& part : path)
+    const auto& fields = box.get_ref<const Json::object_t&>();
+    for (const auto& [key, value] : fields)
     {
-        outside = outside || part == "..";
+        if (key == "offset")
+        {
+            body.offset = ReadTriple(value, "body.offset");
+        }
+        else if (key == "scale")
+        {
+            body.scale = ReadTriple(value, "body.scale");
+        }
+        else
+        {
+            throw std::runtime_error("Unknown body field: " + key);
+        }
     }
-    if (outside)
+}
+
+void ReadVision(const Json& source, VisionDesc& vision)
+{
+    vision.fov = source.value("fov", vision.fov);
+    vision.distance = source.value("distance", vision.distance);
+    vision.nearDistance = source.value("nearDistance", vision.nearDistance);
+    vision.requireLOS = source.value("requireLOS", vision.requireLOS);
+}
+
+void ReadAppearance(const Json& source, AppearanceDesc& look)
+{
+    look.font = source.value("font", look.font);
+    look.candidateTexture = source.value("candidateTexture", look.candidateTexture);
+    look.fitToGroundPlane = source.value("fitToGroundPlane", look.fitToGroundPlane);
+    look.lockedTexture = source.value("lockedTexture", look.lockedTexture);
+    look.rootBone = source.value("rootBone", look.rootBone);
+    if (source.contains("fontSize"))
     {
-        throw std::runtime_error("Invalid asset path: " + text);
+        look.fontSize = Number(source.at("fontSize"), std::numeric_limits<int>::min(), std::numeric_limits<int>::max());
     }
-    return text;
+    if (source.contains("nameColor"))
+    {
+        look.nameColor = ReadTriple(source.at("nameColor"), "appearance.nameColor");
+    }
+    look.showHpOnNameBoard = source.value("showHpOnNameBoard", look.showHpOnNameBoard);
+    look.nameHeight = source.value("nameHeight", look.nameHeight);
+    look.useSceneNameBoard = source.value("useSceneNameBoard", look.useSceneNameBoard);
+    look.nameMaxDistance = source.value("nameMaxDistance", look.nameMaxDistance);
+    look.nameFadeDistance = source.value("nameFadeDistance", look.nameFadeDistance);
+    look.toon = source.value("toon", look.toon);
+    look.contour = source.value("contour", look.contour);
 }
 
 // キャラクター定義を内部表現に変換し、役割や戦闘設定に応じて必要なモーションを検証する。
@@ -258,7 +285,11 @@ CharacterDesc Decode(const Json& data)
     }
     CharacterDesc c;
     c.parameters = ReadParameters(data, "parameters");
-    c.model = AssetPath(data.at("model"), false);
+    data.at("model").get_to(c.model);
+    if (c.model.empty())
+    {
+        throw std::runtime_error("Empty character model path.");
+    }
     if (data.contains("markers"))
     {
         std::unordered_set<std::string> ids;
@@ -285,7 +316,7 @@ CharacterDesc Decode(const Json& data)
         }
     }
     c.footstepVolume = Number(data.at("footstepVolume"), 0.f, 1.f);
-    c.footstepSound = AssetPath(data.at("footstepSound"), true);
+    data.at("footstepSound").get_to(c.footstepSound);
     c.role = ReadEnum<CharacterRole>(data, "role", RoleNames);
     data.at("enableGroundPose").get_to(c.enableGroundPose);
 
@@ -307,39 +338,20 @@ CharacterDesc Decode(const Json& data)
     {
         throw std::runtime_error("Invalid character ID or name.");
     }
-    c.scale = Number(data.at("scale"), .1f, 6.f);
-    c.yaw = Number(data.at("yaw"), -180.f, 180.f);
-    c.body = ReadBox(data.at("body"));
-    const auto& vision = data.at("vision");
-    c.vision.fov = Number(vision.at("fov"), 1.f, 180.f);
-    c.vision.distance = Number(vision.at("distance"), 1.f, 50.f);
-    c.vision.nearDistance = Number(vision.at("nearDistance"), 0.f, 50.f);
-    vision.at("requireLOS").get_to(c.vision.requireLOS);
-
-    const auto& source = data.at("appearance");
-    auto& look = c.appearance;
-    look.font = AssetPath(source.at("font"), true);
-    look.candidateTexture = AssetPath(source.at("candidateTexture"), true);
-    source.at("fitToGroundPlane").get_to(look.fitToGroundPlane);
-    look.lockedTexture = AssetPath(source.at("lockedTexture"), true);
-    source.at("rootBone").get_to(look.rootBone);
-    look.fontSize = Number(source.at("fontSize"), 1, 256);
-    const auto& rgb = source.at("nameColor");
-    if (!rgb.is_array() || rgb.size() != 3)
+    c.scale = data.value("scale", c.scale);
+    c.yaw = data.value("yaw", c.yaw);
+    if (data.contains("body"))
     {
-        throw std::runtime_error("Expected RGB nameColor.");
+        ReadBody(data.at("body"), c.body);
     }
-    for (size_t i = 0; i < 3; ++i)
+    if (data.contains("vision"))
     {
-        look.nameColor[i] = Number(rgb.at(i), 0.f, 1.f);
+        ReadVision(data.at("vision"), c.vision);
     }
-    source.at("showHpOnNameBoard").get_to(look.showHpOnNameBoard);
-    look.nameHeight = Number(source.at("nameHeight"), -5.f, 30.f);
-    source.at("useSceneNameBoard").get_to(look.useSceneNameBoard);
-    look.nameMaxDistance = Number(source.at("nameMaxDistance"), 0.f, 1000.f);
-    look.nameFadeDistance = Number(source.at("nameFadeDistance"), 0.f, 1000.f);
-    source.at("toon").get_to(look.toon);
-    look.contour = Number(source.at("contour"), .9f, 1.2f);
+    if (data.contains("appearance"))
+    {
+        ReadAppearance(data.at("appearance"), c.appearance);
+    }
 
     if (data.contains("combat"))
     {
@@ -356,7 +368,9 @@ CharacterDesc Decode(const Json& data)
         c.combat->hitParameters = ReadParameters(combat, "hitParameters");
         if (combat.contains("attack"))
         {
-            c.combat->attack = ReadBox(combat.at("attack"));
+            const auto& attack = combat.at("attack");
+            c.combat->attack.offset = ReadTriple(attack.at("offset"), "combat.attack.offset");
+            c.combat->attack.scale = ReadTriple(attack.at("scale"), "combat.attack.scale");
         }
         if (combat.contains("knockback"))
         {
