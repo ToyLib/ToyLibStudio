@@ -293,6 +293,15 @@ void CharacterBodyValidation()
         }
         return {};
     };
+    for (const auto* path : {"/typo", "/body/typo", "/vision/typo", "/appearance/typo", "/motions/typo"})
+    {
+        auto invalid = original;
+        invalid[nlohmann::json::json_pointer(path)] = 1;
+        CHECK(reason([&] { ParseCharacter(invalid.dump()); }).find("typo") != std::string::npos);
+    }
+    auto arbitrary = original;
+    arbitrary["parameters"]["typo"] = 42;
+    CHECK(ParseCharacter(arbitrary.dump()).parameters.GetInt("typo") == 42);
     auto reject = [&](auto change) {
         auto c = valid;
         auto input = original;

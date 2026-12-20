@@ -1,4 +1,5 @@
 #include "CharacterValidation.h"
+#include "../JsonKeys.h"
 #include "KitStudio/StudioPaths.h"
 #include "KitCharacter/CharacterFile.h"
 #include "Utils/JsonHelper.h"
@@ -215,26 +216,20 @@ std::array<float, 3> ReadTriple(const Json& values, const char* key)
 
 void ReadBody(const Json& box, Collider& body)
 {
-    const auto& fields = box.get_ref<const Json::object_t&>();
-    for (const auto& [key, value] : fields)
+    detail::CheckKeys(box, {"offset", "scale"});
+    if (box.contains("offset"))
     {
-        if (key == "offset")
-        {
-            body.offset = ReadTriple(value, "body.offset");
-        }
-        else if (key == "scale")
-        {
-            body.scale = ReadTriple(value, "body.scale");
-        }
-        else
-        {
-            throw std::runtime_error("Unknown body field: " + key);
-        }
+        body.offset = ReadTriple(box.at("offset"), "body.offset");
+    }
+    if (box.contains("scale"))
+    {
+        body.scale = ReadTriple(box.at("scale"), "body.scale");
     }
 }
 
 void ReadVision(const Json& source, VisionDesc& vision)
 {
+    detail::CheckKeys(source, {"fov", "distance", "nearDistance", "requireLOS"});
     vision.fov = source.value("fov", vision.fov);
     vision.distance = source.value("distance", vision.distance);
     vision.nearDistance = source.value("nearDistance", vision.nearDistance);
@@ -243,6 +238,9 @@ void ReadVision(const Json& source, VisionDesc& vision)
 
 void ReadAppearance(const Json& source, AppearanceDesc& look)
 {
+    detail::CheckKeys(source, {"font", "candidateTexture", "lockedTexture", "fitToGroundPlane", "rootBone",
+                               "fontSize", "nameColor", "showHpOnNameBoard", "nameHeight", "useSceneNameBoard",
+                               "nameMaxDistance", "nameFadeDistance", "toon", "contour"});
     look.font = source.value("font", look.font);
     look.candidateTexture = source.value("candidateTexture", look.candidateTexture);
     look.fitToGroundPlane = source.value("fitToGroundPlane", look.fitToGroundPlane);
@@ -274,15 +272,9 @@ CharacterDesc Decode(const Json& data)
         throw std::runtime_error("Unsupported character version. Expected 13.");
     }
 
-    // 旧フィールドや配置先の誤りを読み飛ばすと、Designer の再保存時に値を失う。
-    for (const auto* key : {"hp", "maxHp", "despawnOnDeath", "damage", "attackDamage", "hitParameters"})
-    {
-        if (data.contains(key))
-        {
-            throw std::runtime_error(std::string("Invalid character field: ") + key +
-                                     ". Use parameters or combat.hitParameters.");
-        }
-    }
+    detail::CheckKeys(data, {"version", "id", "role", "name", "model", "scale", "yaw", "markers", "stateGraph",
+                             "enableGroundPose", "footstepVolume", "footstepSound", "body", "vision", "appearance",
+                             "motions", "combat", "player", "parameters"});
     CharacterDesc c;
     c.parameters = ReadParameters(data, "parameters");
     data.at("model").get_to(c.model);
@@ -295,6 +287,7 @@ CharacterDesc Decode(const Json& data)
         std::unordered_set<std::string> ids;
         for (const auto& entry : data.at("markers").get_ref<const Json::array_t&>())
         {
+            detail::CheckKeys(entry, {"id", "position"});
             CharacterMarker marker;
             marker.id = entry.at("id").get<std::string>();
             if (marker.id.find_first_not_of(" \t\r\n\f\v") == std::string::npos ||
@@ -328,10 +321,6 @@ CharacterDesc Decode(const Json& data)
             throw std::runtime_error("Invalid state graph ID");
         }
     }
-    if (data.contains("targeting") || data.contains("flee"))
-    {
-        throw std::runtime_error("Move targeting and flee settings to StateGraph");
-    }
     data.at("id").get_to(c.id);
     data.at("name").get_to(c.name);
     if (!ValidId(c.id) || c.name.find('\0') != std::string::npos)
@@ -357,24 +346,19 @@ CharacterDesc Decode(const Json& data)
     {
         c.combat.emplace();
         const auto& combat = data.at("combat");
-        for (const auto& [key, value] : combat.get_ref<const Json::object_t&>())
-        {
-            if (key != "attack" && key != "hitParameters" && key != "knockback")
-            {
-                throw std::runtime_error("Invalid combat field: " + key +
-                                         ". Expected attack, hitParameters or knockback.");
-            }
-        }
+        detail::CheckKeys(combat, {"attack", "hitParameters", "knockback"});
         c.combat->hitParameters = ReadParameters(combat, "hitParameters");
         if (combat.contains("attack"))
         {
             const auto& attack = combat.at("attack");
+            detail::CheckKeys(attack, {"offset", "scale"});
             c.combat->attack.offset = ReadTriple(attack.at("offset"), "combat.attack.offset");
             c.combat->attack.scale = ReadTriple(attack.at("scale"), "combat.attack.scale");
         }
         if (combat.contains("knockback"))
         {
             const auto& kb = combat.at("knockback");
+            detail::CheckKeys(kb, {"enabled", "distance", "duration"});
             auto& target = c.combat->knockback;
             kb.at("enabled").get_to(target.enabled);
             target.distance = kb.at("distance").get<float>();
@@ -385,6 +369,7 @@ CharacterDesc Decode(const Json& data)
     if (data.contains("player"))
     {
         const auto& player = data.at("player");
+        detail::CheckKeys(player, {"orbitWallCollision", "followWallCollision", "motions", "lockOn"});
         auto& control = c.player.emplace();
         control.orbitWallCollision = player.value("orbitWallCollision", control.orbitWallCollision);
         control.followWallCollision = player.value("followWallCollision", control.followWallCollision);
@@ -404,6 +389,7 @@ CharacterDesc Decode(const Json& data)
         if (player.contains("lockOn"))
         {
             const auto& lock = player.at("lockOn");
+            detail::CheckKeys(lock, {"enabled", "breakDistance", "lostGraceSec"});
             if (lock.contains("enabled"))
             {
                 control.lockOn = lock.at("enabled").get<bool>();
@@ -414,6 +400,13 @@ CharacterDesc Decode(const Json& data)
     }
     detail::ValidateCharacterBody(c);
     const auto& motions = data.at("motions");
+    for (const auto& [key, value] : motions.get_ref<const Json::object_t&>())
+    {
+        if (std::ranges::find(MotionBindings, key, &MotionBinding::key) == std::end(MotionBindings))
+        {
+            throw std::invalid_argument("Unknown motion: " + key);
+        }
+    }
     for (const auto& binding : MotionBindings)
     {
         if (c.UsesMotion(binding))

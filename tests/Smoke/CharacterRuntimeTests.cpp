@@ -23,7 +23,15 @@ int main()
         CHECK(copy.stateGraph.empty() == (data.id == "Toby"));
         auto legacy = CharacterJson(data);
         legacy.insert(legacy.find('{') + 1, R"("actions":["Obsolete"],)");
-        CHECK(CharacterJson(ParseCharacter(legacy)) == CharacterJson(data));
+        try
+        {
+            ParseCharacter(legacy);
+            CHECK(false);
+        }
+        catch (const std::invalid_argument& e)
+        {
+            CHECK(std::string(e.what()).find("actions") != std::string::npos);
+        }
         CHECK(CharacterJson(copy).find("\"actions\"") == std::string::npos);
     }
     CharacterRegistry::Link("WithoutModules", [] {});
