@@ -1,6 +1,6 @@
 # ToyKit の定義と入力経路
 
-[再整理計画](toykit-desc.md)の基準は 178dc470。まず Kit の利用者が指定したい内容を決め、それを保存できる JSON を設計する。Phase 1 の観測結果をもとに、型名、参照先と検証経路を Phase 3.7 時点に更新した。表中の「必須」は現行 JSON の読み込み条件に限る。C++ の初期値は、単独で有効な定義を作れる保証ではない。
+[再整理計画](toykit-desc.md)の基準は 178dc470。まず Kit の利用者が指定したい内容を決め、それを保存できる JSON を設計する。Phase 1 の観測結果をもとに、型名、参照先と検証経路を Phase 4.8 時点に更新した。表中の「必須」は現行 JSON の読み込み条件に限る。C++ の初期値は、単独で有効な定義を作れる保証ではない。
 
 ## 入力経路の対称性
 
@@ -14,11 +14,25 @@
 | HUD | widget なしと空の widget を区別して保存できる | Phase 3.5 で固定の既定値を省略。空の widget、固定の空文字、明示した pivot を保持 |
 | キャラクター | 5 役割と戦闘・操作の有無を比較。None は行動未割り当てで保存でき、実行対象外 | 登録がない作品の HP なしと、撃破済みの HP 0 を区別する |
 
+## ファイルを介さない変換 API
+
+| 定義 | JSON から Desc | Desc から JSON |
+|---|---|---|
+| 配置 | ParseSceneLayout | SceneLayoutJson |
+| 環境 | ParseEnvironment | EnvironmentJson |
+| 音声 | ParseSceneAudio | SceneAudioJson |
+| HUD | ParseHudLayout | HudLayoutJson |
+| キャラクター | character::ParseCharacter | character::CharacterJson |
+
+名前空間は toy::kit。ParseSceneLayoutDocument は編集対象のパスと原文も必要な場合に使う。SaveSceneLayout は文書と変更後の SceneLayoutDesc を受け取る。HUD の割り当ては SaveHudAssignment、定義は SaveHudLayout が扱う。
+
+固定項目の未知キーは拒否する。キャラクターの parameters と combat.hitParameters では任意の名前を使える。ファイルを更新する場合、配置・環境・音声は JSON の内容、HUD とその割り当ては読み込み時の原文で競合を確認する。新規保存時は既存ファイルを置き換えない。
+
 ## 指定の意図と保存時の注意点
 
 | Kit で表したい意図 | 指定時の動作 | 保存・再編集 |
 |---|---|---|
-| 地形の種類と必要な上書きだけを指定する | 3 項目の未指定と明示値を分離済み | 保存時の未指定の維持を Phase 4 でも確認する |
+| 地形の種類と必要な上書きだけを指定する | 3 項目の未指定と明示値を分離済み | 保存後に通常平面と海を切り替えても、未指定だけが追従する |
 | 空を選び、必要なら照明を個別に指定する | 明示した Auto と Manual は空の変更後も保持 | 空は sky に集約。天候を変更しても空は変わらない |
 | 曲を停止する | C++ と JSON で Stop のみ指定可能 | 保存済みの曲と音量は Play に戻すまで適用しない |
 | HUD の枠だけを置く、または標準部品を作る | widget の未指定と空指定で生成の有無が変わる | Gear の上書き保存で既定に戻したスタイルを削除済み |
@@ -79,7 +93,7 @@ DefineEnvironment で SetEnvironment と SetAudio を個別に呼ぶ。[Environm
 
 ## HUD
 
-DefineUI の SetHudLayout と [ParseHudLayout](../../../ToyKit/src/KitUI/HUD/HudLayoutDesc.cpp) が ValidateHudLayout を使う。[HudLayoutDesc](../../../ToyKit/include/KitUI/HUD/HudLayoutDesc.h) は表示定義。シーンから HUD への割り当て、保存先、原文は HudAssignment が管理する。[HudEditor](../../../ToyKitGear/src/GearEditor/HUD) は HudLayoutJson で保存する。
+DefineUI の SetHudLayout と [ParseHudLayout](../../../ToyKit/src/KitUI/HUD/HudLayoutDesc.cpp) が ValidateHudLayout を使う。[HudLayoutDesc](../../../ToyKit/include/KitUI/HUD/HudLayoutDesc.h) は表示定義。シーンから HUD への割り当て、保存先、原文は HudAssignment が管理する。[HudEditor](../../../ToyKitGear/src/GearEditor/HUD) は SaveHudLayout を通して Kit と同じ形式で保存する。
 
 | Desc の項目と初期値 | 現行 JSON の表現・省略 | Gear の操作と制約 |
 |---|---|---|
@@ -128,6 +142,10 @@ DefineUI の SetHudLayout と [ParseHudLayout](../../../ToyKit/src/KitUI/HUD/Hud
 - [CharacterDesignerTests](../../../tests/Studio/CharacterDesignerTests.cpp) で C++ 初期値、非戦闘 NPC の保存・再読込、非戦闘 Player の個体値の一致を確認する。
 - [CharacterWorkflow](../../../tests/Smoke/CharacterWorkflow.cpp) で C++ 直接指定、JSON 変換、Designer のファイル編集・再読込を比較する。Player のカメラ壁判定は両方とも既定値を反転して保存漏れを検出する。
 
-## Phase 4 に引き継ぐ表現上の差
+- [ProjectSceneRoundTrips](../../../tests/Studio/EnvironmentTests.cpp) で OniTaiji、CoolClock、Starter の配置・環境・音声・HUD を再変換し、配置は Gear の下書きから復元した定義も比較する。
+
+## Phase 5 の編集経路で維持する規則
+
+- LayoutDraft の行は現在も JSON を編集用に保持する。型付きの下書きに移す際も、編集中の不完全な入力は実行用の Desc と分離し、保存・診断で Kit の検証を通す。
 
 - HUD の nineSlice はブロックの有無に意味がある。未指定は無効、border だけを指定すると有効。固定の既定値を省く処理でこの区別を失わない。

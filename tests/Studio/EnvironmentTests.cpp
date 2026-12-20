@@ -3,6 +3,8 @@
 #include "../../ToyKit/src/KitScene/EnvironmentJson.h"
 #include "KitStudio/StudioPaths.h"
 #include "KitScene/IScene.h"
+#include "KitUI/HUD/HudLayoutDesc.h"
+#include "../../ToyKitGear/src/GearEditor/Layout/LayoutDraft.h"
 #include <fstream>
 #include <filesystem>
 #include "Utils/JsonHelper.h"
@@ -10,6 +12,62 @@
 namespace tests {
 namespace {
 using namespace toy::kit;
+
+// 同梱作品とテンプレートの実ファイルを変更せず、保存形式と再編集後の定義を比較する。
+void ProjectSceneRoundTrips()
+{
+    namespace fs = std::filesystem;
+    const auto root = fs::path(__FILE__).parent_path().parent_path().parent_path();
+    for (const auto& project : {root / "Game/OniTaiji", root / "Game/CoolClock", root / "ToyKit/Templates/Starter"})
+    {
+        const auto studio = project / "Studio";
+        for (const auto& file : fs::recursive_directory_iterator(studio / "Scenes"))
+        {
+            const auto& path = file.path();
+            if (path.extension() != ".json")
+            {
+                continue;
+            }
+            std::ifstream input(path);
+            const std::string text(std::istreambuf_iterator<char>(input), {});
+            if (path.filename() == "Layout.json")
+            {
+                const auto document = LoadSceneLayout(path.string());
+                CHECK(document);
+                const auto encoded = SceneLayoutJson(document->desc);
+                CHECK(SceneLayoutJson(ParseSceneLayout(encoded)) == encoded);
+                const gear::LayoutDraft draft(*document);
+                CHECK(SceneLayoutJson(ParseSceneLayout(draft.Serialize().dump())) == encoded);
+            }
+            else if (path.filename() == "Environment.json" || path.parent_path().filename() == "Environments")
+            {
+                const auto encoded = EnvironmentJson(ParseEnvironment(text));
+                CHECK(EnvironmentJson(ParseEnvironment(encoded)) == encoded);
+            }
+            else if (path.filename() == "Audio.json")
+            {
+                const auto audio = ParseSceneAudio(text);
+                CHECK(ParseSceneAudio(SceneAudioJson(audio)) == audio);
+            }
+            else if (path.filename() == "HUD.json")
+            {
+                const auto scene = path.parent_path().filename().string();
+                CHECK(!LoadSceneHud(project, scene).id.empty());
+            }
+        }
+        if (fs::exists(studio / "HUDs"))
+        {
+            for (const auto& file : fs::directory_iterator(studio / "HUDs"))
+            {
+                if (file.path().extension() == ".json")
+                {
+                    const auto encoded = HudLayoutJson(LoadHudLayout(file.path()));
+                    CHECK(HudLayoutJson(ParseHudLayout(encoded)) == encoded);
+                }
+            }
+        }
+    }
+}
 
 void SceneAudioFiles()
 {
@@ -343,6 +401,7 @@ void EnvironmentSkies()
 
 void RunEnvironmentTests()
 {
+    ProjectSceneRoundTrips();
     SceneAudioFiles();
     EnvironmentPresets();
     EnvironmentDefaults();

@@ -81,7 +81,7 @@ C++ で書いた Desc、JSON から復元した Desc、Gear で編集した Desc
 | 3.4 | SceneAudioDesc | Play のみ曲を必須とし、Stop と Continue はモードだけで指定可能にする案を検証 |
 | 3.5 | HudLayoutDesc | 枠のみと標準部品を区別し、スタイルの省略規則を揃える |
 | 3.6 | CharacterDesc | ゲーム固有のステータスを作品側に移し、Kit の役割・攻撃判定・操作を整理する。下記の 8 段階で C++、JSON、Designer の指定と生成結果を揃える |
-| 3.7 | 全体 | 配置の既定値を Desc から参照。空は sky.type に統一し、sky 省略時は Weather。保存形式の残課題を[棚卸し資料](toykit-desc-inventory.md)に記録 |
+| 3.7 | 全体 | 配置の既定値を Desc から参照。空と天候を分離し、sky 省略時は Weather。保存形式の残課題を[棚卸し資料](toykit-desc-inventory.md)に記録 |
 
 各段階で同一の定義を C++、JSON、Gear から与える。省略、明示、無効な組み合わせを比較し、実行とプレビューの結果、保存・再読込後の指定状態、条件変更後の追従を確認する。対象ごとの共通化を先に行い、変換処理全体の集約は Phase 4、編集経路全体の整理は Phase 5 で行う。
 
@@ -161,6 +161,13 @@ C++ と Gear が扱う定義を先に決め、その定義を往復できる JSO
 | 4.6 | キャラクター | 役割、攻撃判定、操作とモーション、名前付き整数を往復 |
 | 4.7 | 文書管理 | 競合、別名保存、失敗時の復元を確認し、重複した保存処理を撤去 |
 | 4.8 | 全経路 | C++ 直接、JSON 読込、C++ から保存・再読込、Gear 編集・再起動で指定状態、実行結果、不正値の診断を比較 |
+
+### Phase 4 で確定した保存形式
+
+- 地形の scale は均一倍率、axisScale は三軸倍率。地形・配置の rotation は Quaternion の [x,y,z,w]。マーカーの yaw は度数を維持する。スポナーの待ち時間は省略時に 10 秒、地点の未指定は種類から継承する。
+- 環境では sky は列挙名、space は独立した設定。time.scale、lighting.sun、lighting.intensity、lighting.pointLights、fog.base を Desc に合わせた。音声の mode は直下で省略時に Continue となる。
+- Layout、環境、音声、HUD、キャラクターの固定項目では未知キーを拒否する。自由な名前は parameters と combat.hitParameters で使える。旧形式の読み替えは設けず、同梱ファイルを移行した。
+- [公開変換 API と検証範囲](toykit-desc-inventory.md)を参照。Gear の下書き自体を型付きにする作業は Phase 5 で扱う。
 
 ## 実施順と完了条件
 
