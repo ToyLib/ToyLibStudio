@@ -59,8 +59,11 @@ void SceneChecks()
     CHECK(scene.markers.size() == 14 && scene.Markers().Routes("Spikes").size() == 3);
     CHECK(scene.player && scene.player->type == "Toby" && scene.player->onTop);
     CHECK(scene.npcs.size() == 1 && scene.npcs.front().onTop);
-    auto hud = LoadSceneHud(game, "Run");
-    SceneDiagnostics report{*app.GetAssetManager(), "Run (C++ Layout)", "HUDs/Run.json"};
+    auto hud = MakeRunHud();
+    const auto rects = hud.Resolve({Vector2::Zero, Vector2(1280, 720)});
+    CHECK(rects.size() == 7 && rects.at("Controls").pos.y == 669);
+    CHECK(rects.at("Pulse").size.x == 285 && rects.at("Deliver").pos.x == 515);
+    SceneDiagnostics report{*app.GetAssetManager(), "Run (C++ Layout)", "Run (C++ HUD)"};
     report.CheckLayout(scene);
     HudBindings bindings;
     bindings.BindText("Score", [] { return "Score"; });
@@ -97,14 +100,14 @@ void SceneChecks()
     score.widget->font = "ToyKit/Font/Missing.ttf";
     report.CheckHud(hud, bindings);
     CheckRunHud(hud, report);
-    CHECK(has("Run.json", "Score", "expected Text, got Gauge"));
-    CHECK(has("Run.json", "Score", "Missing.ttf"));
+    CHECK(has("Run (C++ HUD)", "Score", "expected Text, got Gauge"));
+    CHECK(has("Run (C++ HUD)", "Score", "Missing.ttf"));
     score.type = HudSlotType::Text;
     score.widget.reset();
     bindings.BindGauge("Missing", [] { return 1.f; });
     report.CheckHud(hud, bindings);
-    CHECK(has("Run.json", "Score", "enable Create widget"));
-    CHECK(has("Run.json", "Missing", "missing HUD slot"));
+    CHECK(has("Run (C++ HUD)", "Score", "enable Create widget"));
+    CHECK(has("Run (C++ HUD)", "Missing", "missing HUD slot"));
 
     std::string error;
     CHECK(!ParseSceneLayout("Layout.json", R"({"markers":[{"id":"RouteA","position":[0,0,0],

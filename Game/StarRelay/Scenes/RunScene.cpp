@@ -11,7 +11,7 @@ namespace game_entry::StarRelay
 {
 using namespace toy::kit;
 
-// 星とトゲの配置は MakeRunLayout、表示枠は HUDs/Run.json で決まります。
+// 星とトゲの配置は MakeRunLayout、表示枠は MakeRunHud で決まります。
 // まず OnLayoutLoaded で星を配置し、UpdateStars で拾い、DefineUI で個数を表示する流れを追ってみましょう。
 
 namespace {
@@ -191,9 +191,34 @@ void RunScene::SpawnCharacters()
     }
 }
 
+HudLayout MakeRunHud()
+{
+    // 子の位置は親パネルの左上から測る。文字は Kit 標準のフォントとサイズを使う。
+    const HudWidgetStyle panel{.color = Vector3(.035f, .055f, .14f), .alpha = .92f};
+    auto rect = [](float x, float y, float width, float height) {
+        return toy::UILayout{.offset = Vector2(x, y), .size = Vector2(width, height)};
+    };
+    HudSlot header{.id = "Header", .layout = rect(0, 0, 1280, 68), .widget = panel};
+    header.children = {
+        {.id = "Score", .type = HudSlotType::Text, .layout = rect(28, 18, 470, 34),
+         .widget = HudWidgetStyle{.color = Gold}},
+        {.id = "Goal", .type = HudSlotType::Text, .layout = rect(500, 18, 455, 34),
+         .widget = HudWidgetStyle{.color = Mint}},
+        {.id = "Pulse", .type = HudSlotType::Gauge, .layout = rect(968, 18, 285, 32),
+         .label = "磁石", .widget = HudWidgetStyle{.color = Mint}}
+    };
+    HudSlot footer{.id = "Footer", .layout = rect(0, 650, 1280, 70), .widget = panel};
+    footer.children.push_back({.id = "Controls", .type = HudSlotType::Text,
+                               .layout = rect(28, 19, 1220, 34), .widget = HudWidgetStyle{}});
+    HudSlot deliver{.id = "Deliver", .type = HudSlotType::Text,
+                    .layout = rect(515, 570, 360, 40), .widget = HudWidgetStyle{}};
+    return {RunScene::SceneID, {header, footer, deliver}};
+}
+
 void RunScene::DefineUI()
 {
-    // HUD の ID に「何を表示するか」を結び付けます。位置やフォントは Studio 側で調整できます。
+    SetHudLayout(MakeRunHud());
+    // HUD の ID に「何を表示するか」を結び付けます。
     // 例えば Score の関数は表示を更新するときに呼ばれ、回収済みの星と配置総数を読み取ります。
     CreateInteractionHint("Deliver");
     Hud().BindText("Score", [this](auto& score, const Vector3&) {

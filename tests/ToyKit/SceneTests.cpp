@@ -75,6 +75,14 @@ void CodeLayout()
     {
         const char* GetSceneID() const override { return "Room"; }
         void DefineEnvironment() override { SetAudio({.mode = BGMMode::Stop}); }
+        void DefineUI() override
+        {
+            HudSlot slot{.id = "Panel", .layout = {.size = Vector2(100, 40)}};
+            SetHudLayout({"Room", {slot}});
+            Hud().Bind("Panel", HudSlotType::Panel, {}, [](const toy::UIRect& rect, const std::string&) {
+                CHECK(rect.size.x == 100 && rect.size.y == 40);
+            });
+        }
         void DefineWorld() override
         {
             SceneDesc layout;
@@ -91,6 +99,7 @@ void CodeLayout()
     const auto file = root / "Scenes/Room/Layout.json";
     fs::create_directories(file.parent_path());
     std::ofstream(file) << "broken";
+    std::ofstream(file.parent_path() / "HUD.json") << "broken";
     std::ofstream(file.parent_path() / "Audio.json")
         << R"({"bgm":{"mode":"Continue","file":"","volume":0.5,"fadeInSec":0}})";
     toy::Application app;
@@ -100,6 +109,8 @@ void CodeLayout()
     CHECK(flow.SetInitialScene("Room"));
     auto* room = flow.CurrentScene();
     CHECK(room && !room->LayoutBlocked() && room->FindMarker("Start"));
+    CHECK(room->HasCodeHud() && room->CheckScene().empty());
+    room->ReloadHud();
     auto& audio = room->GetAudio();
     CHECK(audio.IsCodeDefined() && audio.Settings().mode == BGMMode::Stop);
     CHECK(!audio.Reload() && !audio.Save({}));

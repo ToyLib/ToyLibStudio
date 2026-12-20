@@ -1,4 +1,5 @@
 #include "Utils/Log.h"
+#include "../KitUI/HUD/HudValidation.h"
 #include "KitScene/IScene.h"
 #include "KitScene/SceneDiagnostics.h"
 #include "KitStudio/StudioPaths.h"
@@ -81,35 +82,49 @@ void IScene::InspectLayout(SceneDiagnostics& report, const std::string* layoutDr
     }
 }
 
+void IScene::SetHudLayout(HudLayout layout)
+{
+    detail::ValidateHudLayout(layout);
+    mCodeHud = std::move(layout);
+}
+
 HudLayout IScene::InspectHud(SceneDiagnostics& report, const HudLayout* hudDraft) const
 {
-    const std::string id = GetSceneID();
-    if (!StudioPaths::ValidId(id))
-    {
-        return {};
-    }
-    const auto base = StudioPaths::Base(report.assets);
-    const StudioPaths paths(base);
-    report.hudFile = (paths.Resolve(StudioPaths::Scene(id)) / "HUD.json").string();
     HudLayout hud;
-    try
+    if (mCodeHud)
     {
-        const auto assignment = LoadHudAssignment(base, id);
-        report.hudFile = paths.Resolve(StudioPaths::HUD(assignment.hudID)).string();
-        if (hudDraft)
-        {
-            HudLayoutJson(*hudDraft); // 保存時と同じ形式検査
-            hud = *hudDraft;
-        }
-        else if (assignment.hudID != id || std::filesystem::exists(report.hudFile))
-        {
-            hud = LoadHudLayout(report.hudFile);
-        }
+        report.hudFile = mCodeHud->id + " (C++ HUD)";
+        hud = *mCodeHud;
     }
-    catch (const std::exception& e)
+    else
     {
-        report.Report(report.hudFile, id, e.what());
-        return {};
+        const std::string id = GetSceneID();
+        if (!StudioPaths::ValidId(id))
+        {
+            return {};
+        }
+        const auto base = StudioPaths::Base(report.assets);
+        const StudioPaths paths(base);
+        report.hudFile = (paths.Resolve(StudioPaths::Scene(id)) / "HUD.json").string();
+        try
+        {
+            const auto assignment = LoadHudAssignment(base, id);
+            report.hudFile = paths.Resolve(StudioPaths::HUD(assignment.hudID)).string();
+            if (hudDraft)
+            {
+                detail::ValidateHudLayout(*hudDraft);
+                hud = *hudDraft;
+            }
+            else if (assignment.hudID != id || std::filesystem::exists(report.hudFile))
+            {
+                hud = LoadHudLayout(report.hudFile);
+            }
+        }
+        catch (const std::exception& e)
+        {
+            report.Report(report.hudFile, id, e.what());
+            return {};
+        }
     }
     report.CheckHud(hud, mHud);
     auto checkCaptures = [&](auto&& self, const std::vector<HudSlot>& slots) -> void {

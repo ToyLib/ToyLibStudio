@@ -120,7 +120,19 @@ void SceneViewer::SelectTab(SceneEditorTab tab)
     }
     if (mSession->HasCodeLayout() && (tab == SceneEditorTab::Stage || tab == SceneEditorTab::Layout))
     {
-        tab = SceneEditorTab::HUD;
+        if (!mSession->owner->HasCodeHud())
+        {
+            tab = SceneEditorTab::HUD;
+        }
+        else if (!mSession->owner->GetAudio().IsCodeDefined())
+        {
+            tab = SceneEditorTab::Audio;
+        }
+        else
+        {
+            const auto* env = mSession->owner->GetEnvironment();
+            tab = env && env->IsCodeDefined() ? SceneEditorTab::Check : SceneEditorTab::Environment;
+        }
     }
     if (tab != SceneEditorTab::Environment)
     {
@@ -322,16 +334,22 @@ void SceneViewer::DrawPanel()
     tab(session.audio.Dirty() ? "Audio *" : "Audio", SceneEditorTab::Audio, "シーンの BGM を試聴し、Audio.json に保存します。");
     ImGui::EndDisabled();
     ImGui::SameLine();
+    ImGui::BeginDisabled(session.owner->HasCodeHud());
     tab(hudDirty ? "HUD *" : "HUD", SceneEditorTab::HUD, "ゲーム画面上で HUD の表示枠を移動・リサイズします。");
+    ImGui::EndDisabled();
     ImGui::PopStyleColor();
     ImGui::PopStyleVar();
     ImGui::Separator();
 
-    if (session.HasCodeLayout() || (env && env->IsCodeDefined()) || session.owner->GetAudio().IsCodeDefined())
+    if (session.HasCodeLayout() || session.owner->HasCodeHud() || (env && env->IsCodeDefined()) || session.owner->GetAudio().IsCodeDefined())
     {
         ImGui::TextDisabled("Disabled tabs are defined in C++.");
     }
-    if (mTab == SceneEditorTab::HUD)
+    if (mTab == SceneEditorTab::Check)
+    {
+        ImGui::TextWrapped("Use Check to inspect the scene. Edit the definitions in C++ and rebuild to apply changes.");
+    }
+    else if (mTab == SceneEditorTab::HUD)
     {
         session.hud->DrawPanel(GetUIRootRect(GetApp()->GetRenderer()));
     }

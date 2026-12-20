@@ -17,6 +17,21 @@ void HudLayouts()
     const auto path = std::filesystem::path(__FILE__).parent_path().parent_path() / "fixtures/HudLayout.json";
     const auto hud = LoadHudLayout(path);
     CHECK(hud.id == "Field");
+    struct CodeHud : IScene { using IScene::SetHudLayout; };
+    CodeHud scene;
+    scene.SetHudLayout(hud);
+    auto duplicate = hud;
+    duplicate.slots.push_back(hud.slots.front());
+    bool duplicateRejected = false;
+    try
+    {
+        scene.SetHudLayout(std::move(duplicate));
+    }
+    catch (const std::runtime_error&)
+    {
+        duplicateRejected = true;
+    }
+    CHECK(duplicateRejected);
     const auto& panel = hud.slots.front();
     CHECK(panel.type == HudSlotType::Panel && panel.children.size() == 3);
     CHECK(panel.children[2].type == HudSlotType::Gauge && panel.children[2].label == "魔法");

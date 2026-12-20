@@ -192,6 +192,7 @@ void IScene::Unload()
     }
     mResultMenu = nullptr;
     mHud = {};
+    mCodeHud.reset();
     mHudSample = nullptr;
     mHudImageActor = nullptr;
     mHudSprites.clear();

@@ -101,7 +101,8 @@ public:
     // Layout の読込エラーや BlockLayout の報告があっても、編集・エラー表示のため初期化は続く。
     // ゲーム開始を止める場合は ProcessInput と Update でこの値を確認する。
     bool LayoutBlocked() const { return mLayoutBlocked; }
-    // HUD の割り当てと部品を再読込し、登録済みのバインドを適用する。Layout の再検査は行わない。
+    bool HasCodeHud() const { return mCodeHud.has_value(); }
+    // C++ 定義を再適用するか、ファイルから再読込する。登録済みのバインドは維持する。
     void ReloadHud();
     // Layout と HUD をまとめて検査する。未保存の変更だけを引数で渡せる。
     // 下書きはプレイ中の配置や LayoutBlocked() の結果には反映しない。
@@ -380,6 +381,8 @@ protected:
     virtual void SpawnCharacters() {}
     // NPC 配置後、HUD 読込前に呼ばれる。ここで会話枠を作り、HUD のスロット ID に値をバインドする。
     virtual void DefineUI() {}
+    // DefineUI で指定した場合、割り当てと HUD の JSON は参照しない。
+    void SetHudLayout(HudLayout layout);
 
     // 呼び出し時点でシーン所有の Player・NPC は解放済み。本体へのポインタは参照しない。
     virtual void UnloadScene() {}
@@ -433,6 +436,7 @@ private:
     std::unique_ptr<SceneEnvironment> mEnvironment;
     void UpdateHud();
     HudBindings mHud;
+    std::optional<HudLayout> mCodeHud;
     std::vector<std::pair<std::string, std::unique_ptr<DialogueController>>> mDialogues;
     std::vector<std::pair<TargetHandle, NPCTalkDesc>> mPendingTalks;
     void BindTalks();

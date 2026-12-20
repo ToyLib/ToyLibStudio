@@ -53,9 +53,7 @@ ctest --test-dir build/relay-clean -R CharacterAPIIndex
 
 ## HUD
 
-開発者モードで `./GameApp --game StarRelay --gear full` を実行すると F10 で編集できる。C++ で指定した Stage、Layout、Environment、Audio は編集対象外。
-
-- `Studio/HUDs/Run.json` で表示位置や色、フォントを調整する。Controls の操作説明は F10 → HUD の Fixed text で編集できる。Score、Goal、Pulse の値と Deliver の表示条件はゲーム側で更新する。Header と Footer の子要素は親からの相対位置で指定する。
+[MakeRunHud()](Scenes/RunScene.cpp) で 7 個の枠を作り、`DefineUI()` から `SetHudLayout()` に渡す。Header と Footer の子要素は親の左上からの相対位置で指定する。色とサイズは各枠の `widget`、Controls の操作説明や Score・Goal・Pulse の更新は `DefineUI()`、Deliver の表示条件は `CanDeliver()` で調整する。変更後は再ビルドする。
 
 ## 師匠の出迎えを試す
 
@@ -69,7 +67,7 @@ Run で Toby を師匠に近づけ、向きと距離を変えて確認する。
 
 ## シーンの検査
 
-**F10 → Check** で実行中の配置と HUD の下書き を確認できる。師匠がいない、星がゼロ、プレイヤー・師匠・星・トゲの巡回端点が範囲外、トゲに終点がない、カメラの指定が不完全、といった場合は定義元と対象 ID を表示する。HUD は 7 枠の ID・型と Create widget を確認する。ゲーム固有の条件は [SceneChecks.h](Scenes/SceneChecks.h) にまとめている。
+開発者モードで `./GameApp --game StarRelay --gear full` を実行すると **F10 → Check** で実行中の配置と HUD を検査できる。C++ で指定した設定の編集タブは無効になる。師匠がいない、星がゼロ、プレイヤー・師匠・星・トゲの巡回端点が範囲外、トゲに終点がない、カメラの指定が不完全、といった場合は定義元と対象 ID を表示する。HUD は 7 枠の ID・型と widget 設定 を確認する。ゲーム固有の条件は [SceneChecks.h](Scenes/SceneChecks.h) にまとめている。
 
 ## 時間の調整
 

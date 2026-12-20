@@ -6,6 +6,7 @@
 namespace game_entry::StarRelay {
 
 toy::kit::SceneDesc MakeRunLayout();
+toy::kit::HudLayout MakeRunHud();
 
 // 配達で使うキャラクターの定義。磁石の実行時サービスは RunScene から受け取る。
 class Delivery final : public toy::kit::CharacterModule
@@ -19,7 +20,7 @@ class Delivery final : public toy::kit::CharacterModule
 class RunScene final : public toy::kit::IScene
 {
 public:
-    // シーン登録と HUD の読み込みに使う名前です。
+    // シーン登録と HUD の ID に使う名前です。
     static constexpr auto SceneID = "Run";
     const char* GetSceneID() const override { return SceneID; }
 

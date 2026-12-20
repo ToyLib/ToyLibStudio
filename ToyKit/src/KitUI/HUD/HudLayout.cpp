@@ -1,4 +1,5 @@
 #include "KitUI/HUD/HudLayout.h"
+#include "HudValidation.h"
 #include "Engine/Core/Application.h"
 #include "UI/MessageBoxActor.h"
 #include "KitStudio/StudioPaths.h"
@@ -60,7 +61,7 @@ Vector2 Pair(const Json& value)
 HudWidgetStyle ReadWidget(const Json& data, const HudSlot& slot)
 {
     auto invalid = [&] { throw std::runtime_error("Invalid HUD widget: " + slot.id); };
-    if (!data.is_object() || slot.type == HudSlotType::Image || slot.type == HudSlotType::MessageBox)
+    if (!data.is_object())
     {
         invalid();
     }
@@ -84,17 +85,13 @@ HudWidgetStyle ReadWidget(const Json& data, const HudSlot& slot)
     if (data.contains("alpha"))
     {
         style.alpha = data.at("alpha").get<float>();
-        if (slot.type != HudSlotType::Panel || !(style.alpha >= 0 && style.alpha <= 1))
+        if (slot.type != HudSlotType::Panel)
         {
             invalid();
         }
     }
     if (data.contains("text"))
     {
-        if (slot.type != HudSlotType::Text)
-        {
-            invalid();
-        }
         style.text = data.at("text").get<std::string>();
     }
     if (slot.type == HudSlotType::Panel && (data.contains("font") || data.contains("fontSize")))
@@ -113,28 +110,18 @@ HudWidgetStyle ReadWidget(const Json& data, const HudSlot& slot)
     if (data.contains("font"))
     {
         style.font = data.at("font").get<std::string>();
-        const std::filesystem::path path(style.font);
-        if (path.has_root_path() || !path.has_filename() || style.font.find_first_of("\\:") != std::string::npos ||
-            style.font.find('\0') != std::string::npos || std::find(path.begin(), path.end(), "..") != path.end())
-        {
-            invalid();
-        }
     }
     return style;
 }
 
-// HUD の子階層を再帰的に復元する。ID の集合は全階層で共有し、別の親に属する重複も検出する。
-std::vector<HudSlot> ReadSlots(const Json& items, std::set<std::string>& ids)
+// HUD の子階層を再帰的に復元する。全階層の ID と値は復元後に C++ 定義と共通の規則で検査する。
+std::vector<HudSlot> ReadSlots(const Json& items)
 {
     std::vector<HudSlot> slots;
     for (const auto& item : items.get_ref<const Json::array_t&>())
     {
         auto& slot = slots.emplace_back();
         slot.id = Id(item);
-        if (!ids.insert(slot.id).second)
-        {
-            throw std::runtime_error("Duplicate HUD slot: " + slot.id);
-        }
         try
         {
             slot.type = Decode<HudSlotType>(item.at("type").get<std::string>(), types);
@@ -160,34 +147,14 @@ std::vector<HudSlot> ReadSlots(const Json& items, std::set<std::string>& ids)
             layout.stretchMargin = Pair(source.at("stretchMargin"));
         }
         layout.size = Pair(source.at("size"));
-        if (layout.size.x <= 0 || layout.size.y <= 0)
-        {
-            throw std::runtime_error("Invalid HUD size: " + slot.id);
-        }
         if (slot.type == HudSlotType::Image)
         {
             slot.texture = item.value("texture", "");
             slot.captureId = item.value("captureId", "");
             slot.capturePreset = item.value("capturePreset", "");
-            if (!slot.capturePreset.empty() && (!StudioPaths::ValidId(slot.capturePreset) ||
-                !slot.texture.empty() || !slot.captureId.empty() || item.contains("nineSlice")))
-            {
-                throw std::runtime_error("Invalid HUD capture preset: " + slot.id);
-            }
-            if (!slot.captureId.empty() && (!StudioPaths::ValidId(slot.captureId) ||
-                !slot.texture.empty() || item.contains("nineSlice")))
+            if ((!slot.capturePreset.empty() || !slot.captureId.empty()) && item.contains("nineSlice"))
             {
                 throw std::runtime_error("Invalid HUD capture source: " + slot.id);
-            }
-            if (!slot.texture.empty())
-            {
-                const auto& path = slot.texture;
-                if (!path.starts_with(StudioPaths::Prefix(StudioPaths::Textures)) || path.ends_with('/') ||
-                    path.find_first_of("\\:") != std::string::npos || path.find('\0') != std::string::npos ||
-                    path.find("/../") != std::string::npos || path.ends_with("/.."))
-                {
-                    throw std::runtime_error("Invalid HUD texture: " + slot.id);
-                }
             }
             if (item.contains("nineSlice"))
             {
@@ -211,10 +178,6 @@ std::vector<HudSlot> ReadSlots(const Json& items, std::set<std::string>& ids)
                 slice.right = edges[2].get<int>();
                 slice.bottom = edges[3].get<int>();
                 slice.cornerScale = data.value("cornerScale", 1.f);
-                if (!(slice.cornerScale >= .01f && slice.cornerScale <= 100.f))
-                {
-                    throw std::runtime_error("Invalid slice scale: " + slot.id);
-                }
             }
             if (item.contains("drawOrder"))
             {
@@ -241,10 +204,6 @@ std::vector<HudSlot> ReadSlots(const Json& items, std::set<std::string>& ids)
                 const auto& pad = item.at("padding");
                 style.start = Pair(pad.at("topLeft"));
                 style.end = Pair(pad.at("bottomRight"));
-                if (style.start.x < 0 || style.start.y < 0 || style.end.x < 0 || style.end.y < 0)
-                {
-                    throw std::runtime_error("Negative message padding: " + slot.id);
-                }
             }
             if (item.contains("textOffset"))
             {
@@ -269,7 +228,7 @@ std::vector<HudSlot> ReadSlots(const Json& items, std::set<std::string>& ids)
             {
                 throw std::runtime_error("Invalid HUD parent: " + slot.id);
             }
-            slot.children = ReadSlots(item.at("children"), ids);
+            slot.children = ReadSlots(item.at("children"));
         }
     }
     return slots;
@@ -380,6 +339,102 @@ std::map<std::string, UIRect> HudLayout::Resolve(const UIRect& root) const
 
 const char* HudSlotTypeName(HudSlotType type) { return types.at(static_cast<size_t>(type)); }
 
+void detail::ValidateHudLayout(const HudLayout& hud)
+{
+    if (hud.id.empty())
+    {
+        throw std::runtime_error("Missing HUD ID");
+    }
+    std::set<std::string> ids;
+    auto visit = [&](auto&& self, const HudSlot& slot) -> void {
+        if (slot.id.empty())
+        {
+            throw std::runtime_error("Missing HUD ID");
+        }
+        if (!ids.insert(slot.id).second)
+        {
+            throw std::runtime_error("Duplicate HUD slot: " + slot.id);
+        }
+        const auto& layout = slot.layout;
+        auto finite = [](Vector2 v) { return std::isfinite(v.x) && std::isfinite(v.y); };
+        if (static_cast<size_t>(slot.type) >= types.size() ||
+            static_cast<size_t>(layout.anchor) >= anchors.size() ||
+            (layout.pivot && static_cast<size_t>(*layout.pivot) >= anchors.size()) ||
+            static_cast<size_t>(layout.stretch) >= stretches.size() ||
+            !finite(layout.size) || !finite(layout.offset) || !finite(layout.stretchMargin))
+        {
+            throw std::runtime_error("Invalid HUD layout: " + slot.id);
+        }
+        if (layout.size.x <= 0 || layout.size.y <= 0)
+        {
+            throw std::runtime_error("Invalid HUD size: " + slot.id);
+        }
+        if ((!slot.CanParent() && !slot.children.empty()) || (slot.type != HudSlotType::Gauge && !slot.label.empty()))
+        {
+            throw std::runtime_error("Invalid HUD slot: " + slot.id);
+        }
+        if (slot.widget)
+        {
+            const auto& style = *slot.widget;
+            auto invalid = [&] { throw std::runtime_error("Invalid HUD widget: " + slot.id); };
+            auto unit = [](float v) { return v >= 0 && v <= 1; };
+            if (slot.type == HudSlotType::Image || slot.type == HudSlotType::MessageBox ||
+                (style.text && slot.type != HudSlotType::Text) || (style.alpha != 1 && slot.type != HudSlotType::Panel) ||
+                !unit(style.alpha) || !unit(style.color.x) || !unit(style.color.y) || !unit(style.color.z) ||
+                style.fontSize < 1 || style.fontSize > 256)
+            {
+                invalid();
+            }
+            const std::filesystem::path path(style.font);
+            if (path.has_root_path() || !path.has_filename() || style.font.find_first_of("\\:") != std::string::npos ||
+                style.font.find('\0') != std::string::npos || std::find(path.begin(), path.end(), "..") != path.end())
+            {
+                invalid();
+            }
+        }
+        if (slot.type == HudSlotType::Image)
+        {
+            if (!slot.texture.empty())
+            {
+                const auto& path = slot.texture;
+                if (!path.starts_with(StudioPaths::Prefix(StudioPaths::Textures)) || path.ends_with('/') ||
+                    path.find_first_of("\\:") != std::string::npos || path.find('\0') != std::string::npos ||
+                    path.find("/../") != std::string::npos || path.ends_with("/.."))
+                {
+                    throw std::runtime_error("Invalid HUD texture: " + slot.id);
+                }
+            }
+            const auto& slice = slot.nineSlice;
+            auto edge = [](int n) { return n >= 0 && n <= 16384; };
+            if ((!slot.capturePreset.empty() && (!StudioPaths::ValidId(slot.capturePreset) || !slot.captureId.empty())) ||
+                (!slot.captureId.empty() && !StudioPaths::ValidId(slot.captureId)) ||
+                ((!slot.capturePreset.empty() || !slot.captureId.empty()) && (!slot.texture.empty() || slice.enabled)) ||
+                !edge(slice.left) || !edge(slice.top) || !edge(slice.right) || !edge(slice.bottom) ||
+                !(slice.cornerScale >= .01f && slice.cornerScale <= 100.f))
+            {
+                throw std::runtime_error("Invalid HUD image: " + slot.id);
+            }
+        }
+        if (slot.type == HudSlotType::MessageBox)
+        {
+            const auto& m = slot.message;
+            if (!finite(m.textOffset) || !finite(m.start) || !finite(m.end) ||
+                m.start.x < 0 || m.start.y < 0 || m.end.x < 0 || m.end.y < 0)
+            {
+                throw std::runtime_error("Invalid message padding: " + slot.id);
+            }
+        }
+        for (const auto& child : slot.children)
+        {
+            self(self, child);
+        }
+    };
+    for (const auto& slot : hud.slots)
+    {
+        visit(visit, slot);
+    }
+}
+
 HudLayout ParseHudLayout(const std::string& json)
 {
     const auto data = Json::parse(json);
@@ -387,8 +442,9 @@ HudLayout ParseHudLayout(const std::string& json)
     {
         throw std::runtime_error("Unsupported HUD version");
     }
-    std::set<std::string> ids;
-    return {Id(data), ReadSlots(data.at("slots"), ids)};
+    HudLayout hud{Id(data), ReadSlots(data.at("slots"))};
+    detail::ValidateHudLayout(hud);
+    return hud;
 }
 
 HudAssignment LoadHudAssignment(const std::filesystem::path& assets, const std::string& sceneID)

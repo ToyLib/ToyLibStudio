@@ -70,6 +70,7 @@ struct OverlaySmoke final : toy::Application
                 SetAudio({.mode = toy::kit::BGMMode::Continue});
             }
             void DefineWorld() override { SetLayout({}); }
+            void DefineUI() override { SetHudLayout({.id = "Lobby"}); }
         };
         CHECK(flow.RegisterScene<CodeLobby>("Lobby"));
         CHECK((flow.RegisteredSceneIDs() == std::vector<std::string>{"Room", "Lobby"}));

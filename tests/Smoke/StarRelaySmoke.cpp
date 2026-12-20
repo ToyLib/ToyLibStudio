@@ -1,5 +1,6 @@
 #include "Render/RenderBackendState.h"
 #include "ToyLib.h"
+#include "Graphics/Sprite/TextSpriteComponent.h"
 #include "ToyKit.h"
 #include "TestSupport.h"
 #include "../../Game/StarRelay/Scenes/RunScene.h"
@@ -32,6 +33,11 @@ struct RelayProbe
         CHECK(scene.GetAudio().Settings().mode == toy::kit::BGMMode::Stop);
         CHECK(scene.stars.size() == 8 && scene.spikes.size() == 3);
         CHECK(!scene.LayoutBlocked() && scene.NPCs().contains("Master"));
+        CHECK(scene.HasCodeHud() && !scene.Hud().Empty());
+        scene.ReloadHud();
+        CHECK(scene.Hud().Panel("Header") && scene.Hud().Panel("Footer") && scene.Hud().Gauge("Pulse"));
+        CHECK(scene.Hud().Text("Controls") && scene.Hud().Text("Deliver") && scene.Hud().Text("Goal"));
+        CHECK(scene.Hud().Text("Score") && scene.Hud().Text("Score")->GetText().find("0 / 8") != std::string::npos);
         CHECK(scene.CheckScene().empty());
         CHECK(scene.hero && scene.collected == 0 && scene.pulseCooldown.IsReady());
         CHECK(scene.round.Status() == toy::kit::TimedRound::State::Ready);
@@ -134,6 +140,8 @@ struct RelayProbe
             press(false, true, true);
             CHECK(scene.round.Status() == State::Cleared && !scene.pulse.IsActive());
         }
+        scene.Hud().UpdateValues();
+        CHECK(scene.Hud().Text("Goal")->GetText().starts_with(timeout ? "時間切れ" : "お届け成功"));
         router.Shutdown();
         SDL_CloseJoystick(pad);
         CHECK(SDL_DetachVirtualJoystick(id));
