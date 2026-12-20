@@ -1,7 +1,7 @@
 #pragma once
 #include <filesystem>
 
-namespace toy::kit {
+namespace toy::launcher {
 // One-shot selection handed to the next Studio tool by the launcher.
 struct AssetLaunch
 {

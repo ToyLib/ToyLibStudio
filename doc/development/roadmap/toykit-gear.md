@@ -161,9 +161,10 @@ Gear フルは GearUI を共有する GearDebug と GearEditor の両方を指�
 
 #### 4.5　制作ツールからの起動を通常プレイから分ける
 
-- [GameApplication.cpp](../../../ToyKit/src/KitCore/GameApplication.cpp) の未訪問シーン用データ生成を制作側へ移す。Kit 単体の通常起動では Designer 用のファイルを作らない。プロジェクトのマウント、GameFlow.json の読み込み、通常の開始シーン決定は Kit に残す。
-- AssetBrowser からの編集要求は Studio が解釈し、対象シーンへの遷移後に GearEditor が Stage を一度だけ開く。無効な対象や編集不可のときは通常起動に戻し、次の作品へ要求を持ち越さない。
-- 最後に CMake・Xcode のビルドと回帰テストを実行する。OpenGL・Vulkan で GearDebugSmoke、OverlaySmoke、GameplaySmoke と両作品の起動を確認する。
+- [Studio の起動処理](../../../Studio/Launcher/SceneSetup.h) は、Gear フル・開発者モード・Studio 管理中の条件がそろった場合だけ未訪問シーンのフォルダを準備する。Studio Config の保存先を使い、既存ファイルを保持する。
+- [AssetLaunch](../../../Studio/Launcher/AssetLaunch.h) は Studio が管理する。ゲーム宛ての編集要求はランチャーで消費し、Designer 宛ての選択は対象ツールに引き渡す。対象作品、論理パス、Layout.json の存在を確認し、編集可能な場合だけ開始シーンを指定する。
+- [GameApplication](../../../ToyKit/src/KitCore/GameApplication.cpp) はシーン登録後に起動側の指定を一度だけ受け取り、登録内容と GameFlow.json に従って開始先を決める。GearEditor は指定 ID が最初の Ready と一致した場合だけ Stage を開く。
+- LaunchModeTests・StudioConfigTests で通常起動、無効な要求、保存先、次回起動への持ち越しを検証する。OverlaySmoke は初回 Stage 表示と再読み込み後の非表示も確認する。
 
 #### Phase 4 の完了条件
 

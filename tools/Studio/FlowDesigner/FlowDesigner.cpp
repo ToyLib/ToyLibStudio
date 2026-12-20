@@ -1,5 +1,5 @@
 #include "Entry.h"
-#include "KitStudio/AssetLaunch.h"
+#include "Launcher/AssetLaunch.h"
 #include "SceneFolders.h"
 #include "GearUI/ImGuiSystem.h"
 #include <imgui.h>
@@ -34,7 +34,7 @@ struct FlowDesigner::Workspace
             status = "No Studio projects found.";
             return;
         }
-        auto& launch = toy::kit::AssetLaunch::Current();
+        auto& launch = toy::launcher::AssetLaunch::Current();
         if (!launch.game.empty())
         {
             Open(launch.game);

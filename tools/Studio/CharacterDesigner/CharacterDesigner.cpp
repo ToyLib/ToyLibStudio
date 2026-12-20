@@ -1,4 +1,4 @@
-#include "KitStudio/AssetLaunch.h"
+#include "Launcher/AssetLaunch.h"
 #include "Camera/CameraManager.h"
 #include "Common/DesignerControls.h"
 #include "Entry.h"
@@ -196,7 +196,7 @@ struct CharacterDesigner::Workspace
     {
         skin = app.GetActorManager()->Create<toy::Actor>()->CreateComponent<toy::SkeletalMeshComponent>();
         Refresh();
-        const auto& launch = toy::kit::AssetLaunch::Current();
+        const auto& launch = toy::launcher::AssetLaunch::Current();
         if (launch.game == project.game)
         {
             OpenCharacter(project.Paths().Resolve(launch.logical));
@@ -1731,7 +1731,7 @@ void CharacterDesigner::InitGame()
     mGameList = std::make_unique<GameList>();
     mGameList->games = FindGames();
     // 1つだけならすぐに開く。
-    auto& launch = toy::kit::AssetLaunch::Current();
+    auto& launch = toy::launcher::AssetLaunch::Current();
     if (!launch.game.empty())
     {
         Open(launch.game);

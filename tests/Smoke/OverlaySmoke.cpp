@@ -43,7 +43,7 @@ struct OverlaySmoke final : toy::Application
     {
         SetInitialVirtualResolution(320, 240);
         toy::DebugMonitor::Attach(*this);
-        viewer = &toy::kit::SceneViewer::Attach(*this, flow);
+        viewer = &toy::kit::SceneViewer::Attach(*this, flow, "Room");
         toy::kit::StudioPaths::MountProject(*GetAssetManager(), "Game/OniTaiji");
     }
 
@@ -62,7 +62,11 @@ struct OverlaySmoke final : toy::Application
         CHECK(flow.RegisterScene<toy::kit::IScene>("Lobby"));
         CHECK((flow.RegisteredSceneIDs() == std::vector<std::string>{"Room", "Lobby"}));
         CHECK(flow.SetInitialScene("Room"));
+        CHECK(!viewer->HasSession());
         flow.Update(2.f);
+        CHECK(viewer->HasSession() && GetUIStack()->IsGamePaused());
+        PressEditorKey(SDL_SCANCODE_F10);
+        CHECK(!viewer->HasSession());
         if (auto* vk = dynamic_cast<toy::VKRenderer*>(GetRenderer()))
         {
             const auto info = vk->GetOverlayDevice();
@@ -397,7 +401,7 @@ struct OverlaySmoke final : toy::Application
             panel.reset();
             break;
         case 37:
-            CHECK(flow.IsSceneReady() && flow.CurrentRegisteredID() == "Room");
+            CHECK(flow.IsSceneReady() && flow.CurrentRegisteredID() == "Room" && !viewer->HasSession());
             PressEditorKey(SDL_SCANCODE_F9);
             break;
         // 再表示直後は ImGui の自動サイズ調整でリストがクリップされるため、2 フレーム描画してから選択する。
@@ -427,7 +431,7 @@ struct OverlaySmoke final : toy::Application
         }
         case 50:
         {
-            CHECK(flow.IsSceneReady() && flow.CurrentRegisteredID() == "Room");
+            CHECK(flow.IsSceneReady() && flow.CurrentRegisteredID() == "Room" && !viewer->HasSession());
             PressEditorKey(SDL_SCANCODE_F10);
             PressEditorKey(SDL_SCANCODE_F9);
             CHECK(viewer->HasSession() && GetUIStack()->IsGamePaused());

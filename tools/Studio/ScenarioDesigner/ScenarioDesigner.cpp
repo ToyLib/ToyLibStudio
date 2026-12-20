@@ -1,4 +1,4 @@
-#include "KitStudio/AssetLaunch.h"
+#include "Launcher/AssetLaunch.h"
 #include "Entry.h"
 #include "Document.h"
 #include "Common/Project.h"
@@ -72,7 +72,7 @@ struct ScenarioDesigner::Workspace
         if (!games.empty())
         {
             Try([&] {
-                auto& launch = toy::kit::AssetLaunch::Current();
+                auto& launch = toy::launcher::AssetLaunch::Current();
                 if (!launch.game.empty())
                 {
                     Switch(launch.game, studio::Project{launch.game}.Paths().Resolve(launch.logical));

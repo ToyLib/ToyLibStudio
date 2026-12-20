@@ -2,7 +2,7 @@
 #include "Thumbnails.h"
 #include "CharacterDesigner/Project.h"
 #include "GearUI/ImGuiSystem.h"
-#include "KitStudio/AssetLaunch.h"
+#include "Launcher/AssetLaunch.h"
 #include "Engine/Core/ApplicationEntry.h"
 #include "Camera/CameraManager.h"
 #include "Graphics/Mesh/SkeletalMeshComponent.h"
@@ -16,7 +16,7 @@
 namespace game_entry::AssetBrowser {
 using namespace studio::assets;
 using studio::Utf8;
-using toy::kit::AssetLaunch;
+using toy::launcher::AssetLaunch;
 namespace fs = std::filesystem;
 
 static void SDLCALL FileChosen(void* data, const char* const* paths, int)

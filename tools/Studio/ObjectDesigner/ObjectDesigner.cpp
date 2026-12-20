@@ -1,4 +1,4 @@
-#include "KitStudio/AssetLaunch.h"
+#include "Launcher/AssetLaunch.h"
 #include "Camera/CameraManager.h"
 #include "Common/DesignerControls.h"
 #include "Entry.h"
@@ -48,9 +48,9 @@ struct ObjectDesigner::Workspace
 
     explicit Workspace(ObjectDesigner& owner) : app(owner), games(FindGames())
     {
-        if (!toy::kit::AssetLaunch::Current().game.empty())
+        if (!toy::launcher::AssetLaunch::Current().game.empty())
         {
-            nextGame = toy::kit::AssetLaunch::Current().game;
+            nextGame = toy::launcher::AssetLaunch::Current().game;
         }
         else if (games.size() == 1)
         {
@@ -232,7 +232,7 @@ struct ObjectDesigner::Workspace
         baseline = ObjectJson(draft);
         Message();
         Refresh();
-        auto launch = std::exchange(toy::kit::AssetLaunch::Current(), {});
+        auto launch = std::exchange(toy::launcher::AssetLaunch::Current(), {});
         if (launch.game == project.game)
         {
             auto file = project.Paths().Resolve(launch.logical);

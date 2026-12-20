@@ -1,4 +1,4 @@
-#include "KitStudio/AssetLaunch.h"
+#include "Launcher/AssetLaunch.h"
 #include "Entry.h"
 #include "TerrainPick.h"
 #include "Common/Project.h"
@@ -41,9 +41,9 @@ struct TerrainDesigner::Workspace
 
     explicit Workspace(TerrainDesigner& owner) : app(owner)
     {
-        if (!toy::kit::AssetLaunch::Current().game.empty())
+        if (!toy::launcher::AssetLaunch::Current().game.empty())
         {
-            nextGame = toy::kit::AssetLaunch::Current().game;
+            nextGame = toy::launcher::AssetLaunch::Current().game;
         }
         else if (games.size() == 1)
         {
@@ -141,7 +141,7 @@ struct TerrainDesigner::Workspace
                 draft = {};
                 Refresh();
                 newTexture = textures.empty() ? "" : textures.front();
-                auto launch = std::exchange(toy::kit::AssetLaunch::Current(), {});
+                auto launch = std::exchange(toy::launcher::AssetLaunch::Current(), {});
                 if (launch.game == project.game)
                 {
                     Set(TerrainAsset::Load(project.Paths().Resolve(launch.logical)), studio::Utf8(launch.logical));

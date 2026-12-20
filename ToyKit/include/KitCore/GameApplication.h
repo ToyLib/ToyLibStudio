@@ -3,6 +3,8 @@
 #include "Engine/Core/Application.h"
 #include "KitCore/GameFlow.h"
 #include "KitCharacter/CharacterModule.h"
+#include <functional>
+#include <utility>
 
 namespace toy::kit {
 
@@ -11,6 +13,10 @@ class GameApplication : public toy::Application
 {
 public:
     GameFlow& GetGameFlow() { return mFlow; }
+
+    // ConfigureGame の後に一度だけ呼ぶ。空または未登録の ID は通常の開始シーンに戻す。
+    using InitialSceneSelector = std::function<std::string(const GameFlow&)>;
+    void SetInitialSceneSelector(InitialSceneSelector select) { mSelectInitial = std::move(select); }
 
     // ツールが先に開いた場合だけコンストラクタを実行する。InitGame は呼ばない。
     template<class T>
@@ -50,6 +56,7 @@ private:
     std::string mProject;
     std::string mTitle;
     GameFlow mFlow;
+    InitialSceneSelector mSelectInitial;
 };
 
 } // namespace toy::kit

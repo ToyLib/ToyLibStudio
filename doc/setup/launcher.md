@@ -38,7 +38,7 @@ StarRelayRaw など GameFlow を持たない ToyLib アプリでは、Full を�
 ./build/GameApp --game OniTaiji --gear none
 ```
 
-`--gear` は `--game` と組み合わせて使います。`--gear=full` の形式でも指定できます。Designer はゲーム用の指定にかかわらず必要な UI を登録します。AssetBrowser からシーンの Layout.json を編集する場合は、その起動だけ Full になります。
+`--gear` は `--game` と組み合わせて使います。`--gear=full` の形式でも指定できます。Designer はゲーム用の指定にかかわらず必要な UI を登録します。AssetBrowser からシーンの Layout.json を編集する場合は、その起動だけ Full になります。開発者モードで編集可能なシーンに限り、フェードイン後に Stage を一度だけ開きます。ファイルがない場合、未登録のシーン、GameFlow.json の対象外、編集不可のときは通常の開始シーンに戻ります。
 
 ### 描画 API を選ぶ
 

@@ -1,17 +1,17 @@
-#include "KitStudio/AssetLaunch.h"
+#include "Launcher/AssetLaunch.h"
 #include "Launcher/Launcher.h"
 #include "Utils/Log.h"
 #include "KitStudio/StudioPaths.h"
 #include "LauncherWindow.h"
 #include "GearDebug/DebugMonitor.h"
-#include "GearEditor/SceneViewer.h"
-#include "KitCore/GameApplication.h"
+#include "Launcher/SceneSetup.h"
 #include "Render/RenderBackendState.h"
 #include "Utils/JsonHelper.h"
 
 #include <iostream>
 #include <string>
 #include <vector>
+#include <utility>
 
 namespace toy
 {
@@ -178,7 +178,7 @@ std::unique_ptr<Application> CreateGameApplication(
     {
         if (auto* gameApp = dynamic_cast<kit::GameApplication*>(app.get()))
         {
-            kit::SceneViewer::Attach(*app, gameApp->GetGameFlow(), std::move(stage));
+            launcher::AttachSceneEditor(*gameApp, std::move(stage));
         }
     }
     return app;
@@ -189,37 +189,41 @@ std::unique_ptr<Application> CreateGameApplication(
 std::unique_ptr<Application> CreateLauncherApplication(
     std::span<const GameRegistration> games, LaunchMode& mode, const char* title, GameBadge badge)
 {
+    auto& options = GetLaunchOptions();
+    const auto nextGame = std::exchange(options.nextGame, {});
+    auto asset = std::exchange(launcher::AssetLaunch::Current(), {});
     if (games.empty())
     {
         toy::LogError("[Launch] No games are registered");
         return nullptr;
     }
 
-    auto& options = GetLaunchOptions();
     const auto command = ParseCommandLine(options.arguments);
     if (!command)
     {
         return nullptr;
     }
-    if (!options.nextGame.empty())
+    if (!nextGame.empty())
     {
-        auto* next = FindGame(games, options.nextGame);
-        options.nextGame.clear();
-        if (next)
+        if (auto* next = FindGame(games, nextGame))
         {
             mode = command->game.empty() ? LaunchMode::ReturnToLauncher : LaunchMode::RunOnce;
-            const auto& asset = kit::AssetLaunch::Current();
-            const bool editScene = !next->isTool && asset.game.filename() == next->id &&
-                                   asset.logical.filename() == "Layout.json";
-            if (editScene)
+            if (next->isTool)
             {
-                return CreateGameApplication(*next, GearMode::Full, RenderBackendType::Unknown,
-                                             asset.logical.parent_path().filename().string());
+                launcher::AssetLaunch::Current() = std::move(asset);
+            }
+            else if (!asset.game.empty() && std::filesystem::absolute(asset.game).lexically_normal() ==
+                     std::filesystem::absolute(next->ProjectDirectory()).lexically_normal())
+            {
+                const auto id = asset.logical.parent_path().filename().string();
+                if (kit::StudioPaths::ValidId(id) && asset.logical == kit::StudioPaths::Scene(id) / "Layout.json")
+                {
+                    return CreateGameApplication(*next, GearMode::Full, RenderBackendType::Unknown, id);
+                }
             }
             return CreateGameApplication(*next, GearMode::Default);
         }
     }
-    kit::AssetLaunch::Current() = {};
 
     // 名前が見つからないときは、起動画面から選べるようにする
     if (!command->game.empty())

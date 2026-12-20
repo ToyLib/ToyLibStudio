@@ -2,9 +2,10 @@
 #include "Launcher/Launcher.h"
 #include "Launcher/LauncherWindow.h"
 #include "GearUI/ImGuiSystem.h"
-#include "KitStudio/AssetLaunch.h"
+#include "Launcher/AssetLaunch.h"
 #include "KitCore/GameApplication.h"
 #include "Asset/AssetManager.h"
+#include <fstream>
 
 namespace
 {
@@ -12,13 +13,24 @@ using toy::launcher::GearMode;
 toy::launcher::LaunchRequest selection;
 int lastSelected = -1;
 
+struct Game : toy::kit::GameApplication
+{
+    Game() : GameApplication("Example") {}
+    using GameApplication::InitGame;
+    using GameApplication::ShutdownGame;
+
+    std::string ConfigureGame(toy::kit::GameFlow& flow) override
+    {
+        for (auto id : {"Title", "Run", "Unvisited", "../Invalid"})
+        {
+            CHECK(flow.RegisterScene<toy::kit::IScene>(id));
+        }
+        return "Title";
+    }
+};
+
 std::unique_ptr<toy::Application> CreateGame()
 {
-    struct Game : toy::kit::GameApplication
-    {
-        Game() : GameApplication("Example") {}
-        std::string ConfigureGame(toy::kit::GameFlow&) override { return {}; }
-    };
     return std::make_unique<Game>();
 }
 
@@ -105,13 +117,70 @@ void RunLaunchModeTests()
     CHECK(lastSelected == 1);
     window(3, GearMode::Off, GearMode::Debug);
 
+    namespace fs = std::filesystem;
+    const auto cwd = fs::current_path();
+    const auto root = fs::temp_directory_path() / ("Launcher_" + std::to_string(SDL_GetTicksNS()));
+    const auto project = root / "Game/StarRelay";
+    const auto studio = project / "Studio";
+    fs::create_directories(studio);
+    fs::current_path(root);
+    auto start = [](std::unique_ptr<Application> app, bool developer, const char* expected) {
+        CHECK(app);
+        auto& game = dynamic_cast<Game&>(*app);
+        game.SetDeveloperMode(developer);
+        game.InitGame();
+        CHECK(game.GetGameFlow().CurrentRegisteredID() == expected);
+        game.ShutdownGame();
+    };
+    auto edit = [&](std::string logical, bool developer, const char* expected) {
+        options.nextGame = "StarRelay";
+        launcher::AssetLaunch::Current() = {fs::absolute("Game/StarRelay"), logical};
+        auto app = launch({});
+        CHECK(app && lastSelected == -1 && options.nextGame.empty());
+        CHECK(launcher::AssetLaunch::Current().game.empty());
+        start(std::move(app), developer, expected);
+    };
+    const auto layout = "Studio/Scenes/Run/Layout.json";
+    start(launch({"--game", "StarRelay"}), true, "Title");
+    start(launch({"--game", "StarRelay", "--gear", "debug"}), true, "Title");
+    CHECK(fs::is_empty(studio));
+    fs::create_directories(studio / "Scenes/Run");
+    std::ofstream(project / layout) << "{}";
+    options.nextGame = "Designer";
+    launcher::AssetLaunch::Current() = {project, "Studio/GameFlow.json"};
+    CHECK(launch({}) && options.nextGame.empty());
+    CHECK(launcher::AssetLaunch::Current().logical == "Studio/GameFlow.json");
     options.nextGame = "StarRelay";
-    kit::AssetLaunch::Current() = {"Game/StarRelay", "Studio/Scenes/Run/Layout.json"};
-    auto edit = launch({});
-    CHECK(edit && lastSelected == -1 && options.nextGame.empty());
-    CheckGear(*edit, GearMode::Full);
+    launcher::AssetLaunch::Current() = {root / "Sandbox/StarRelay", layout};
+    auto mismatch = launch({});
+    CHECK(mismatch && !mismatch->GetApplicationUI() && launcher::AssetLaunch::Current().game.empty());
+    options.nextGame = "StarRelay";
+    launcher::AssetLaunch::Current() = {project, layout};
+    CHECK(!launch({"--gear", "bad"}) && options.nextGame.empty());
+    CHECK(launcher::AssetLaunch::Current().game.empty());
+    edit(layout, false, "Title");
+    edit("Studio/Other/Run/Layout.json", true, "Title");
+    CHECK(!fs::exists(studio / "Scenes/Unvisited"));
+    edit(layout, true, "Run");
+    CHECK(fs::is_directory(studio / "Scenes/Unvisited") && !fs::exists(studio / "Invalid"));
+    CHECK(fs::file_size(project / layout) == 2);
+    edit("Studio/Scenes/Unvisited/Layout.json", true, "Title");
+    fs::create_directories(studio / "Scenes/Unknown");
+    std::ofstream(studio / "Scenes/Unknown/Layout.json") << "{}";
+    edit("Studio/Scenes/Unknown/Layout.json", true, "Title");
+    kit::FlowDefinition definition;
+    definition.initial = "Unvisited";
+    definition.scenes["Unvisited"] = {};
+    definition.Save(studio / "GameFlow.json", nullptr);
+    edit(layout, true, "Unvisited");
+    auto original = definition;
+    definition.scenes["Run"] = {};
+    definition.Save(studio / "GameFlow.json", &original);
+    edit(layout, true, "Run");
+    start(launch({"--game", "StarRelay"}), true, "Unvisited");
+    fs::current_path(cwd);
+    fs::remove_all(root);
     window(1, GearMode::Default, GearMode::Off);
-    CHECK(kit::AssetLaunch::Current().game.empty());
 
     selection = {};
     CHECK(!launch({}) && mode == LaunchMode::Cancelled && lastSelected == 1);

@@ -51,6 +51,7 @@ target_link_libraries(StudioDocuments PUBLIC ToyKit)
 use_toylib_pch(StudioDocuments)
 
 add_library(StudioTools OBJECT ${TOOL_SOURCES})
+target_include_directories(StudioTools PRIVATE "${CMAKE_SOURCE_DIR}/Studio")
 target_link_libraries(StudioTools PRIVATE StudioDocuments ToyKitImGui)
 use_toylib_pch(StudioTools)
 

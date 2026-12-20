@@ -1,3 +1,4 @@
+#include "../../Studio/Launcher/SceneSetup.h"
 #include "../../ToyKitGear/src/GearEditor/HUD/HudEditor.h"
 #include "KitScene/SceneDiagnostics.h"
 #include "ScenarioDesigner/Document.h"
@@ -456,14 +457,18 @@ void FlowSceneFolders()
     const auto game = fs::temp_directory_path() / ("FlowDirs_" + std::to_string(SDL_GetTicksNS()));
     const auto studio = game / "Studio";
     const auto maps = studio / "Maps";
-    auto run = [&](bool developer) {
+    auto run = [&](bool developer, bool editor) {
         App app(game);
+        if (editor)
+        {
+            toy::launcher::AttachSceneEditor(app);
+        }
         app.SetDeveloperMode(developer);
         app.InitGame();
         app.ShutdownGame();
     };
     fs::create_directories(game / "Assets");
-    run(true);
+    run(true, true);
     CHECK(!fs::exists(studio) && !fs::exists(game / "Scenes"));
     fs::create_directories(studio);
     std::ofstream(studio / "Settings.json") << R"({"directories":{"scenes":"Maps"}})";
@@ -471,13 +476,15 @@ void FlowSceneFolders()
     flow.initial = "Title";
     flow.scenes["Title"].routes.push_back({"Retry", "Title"});
     flow.Save(studio / "GameFlow.json", nullptr);
-    run(false);
+    run(false, true);
     CHECK(!fs::exists(maps));
-    run(true);
+    run(true, false);
+    CHECK(!fs::exists(maps));
+    run(true, true);
     CHECK(fs::is_directory(maps / "Title") && fs::is_empty(maps / "Ending"));
     CHECK(!fs::exists(studio / "Outside") && !fs::exists(studio / "Scenes"));
     std::ofstream(maps / "Title/Keep.txt") << "keep";
-    run(true);
+    run(true, true);
     CHECK(fs::file_size(maps / "Title/Keep.txt") == 4);
     fs::create_directories(maps / "Invalid ID");
     std::ofstream(maps / "File") << "ignore";
