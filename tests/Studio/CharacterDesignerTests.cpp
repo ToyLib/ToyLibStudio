@@ -59,11 +59,9 @@ void CharacterFileFormat()
     const auto saved = nlohmann::json::parse(CharacterJson(c));
     const auto body = MakeCharacterDesc(ParseCharacter(saved.dump()));
     CHECK(!body.fitToGroundPlane);
-    CHECK(character_designer::CharacterCpp(c).find("c.appearance.fitToGroundPlane = false") != std::string::npos);
     CHECK(body.toonRender && body.contourFactor == 1.001f);
     CHECK(body.markers.size() == 1 && body.markers.front().id == "Head");
     CHECK(body.markers.front().position[1] == 2.5f);
-    CHECK(character_designer::CharacterCpp(c).find("c.markers.push_back") != std::string::npos);
     toy::Application app;
     Body actor(app);
     actor.SetScale(2.f);
@@ -136,9 +134,6 @@ void PlayerCameraSettings()
             const auto loaded = ParseCharacter(CharacterJson(player));
             const auto desc = MakePlayerDesc(loaded);
             CHECK(desc.orbitWallCollision == orbit && desc.followWallCollision == follow);
-            const auto code = character_designer::CharacterCpp(loaded);
-            CHECK((code.find("player.orbitWallCollision") != std::string::npos) == !orbit);
-            CHECK((code.find("player.followWallCollision") != std::string::npos) == follow);
         }
 }
 
@@ -153,8 +148,6 @@ void BehaviorDataRoundTrip()
     c.behavior.disengageDistance = 42;
     const auto loaded = ParseCharacter(CharacterJson(c));
     CHECK(loaded.stateGraph == c.stateGraph && loaded.behavior.disengageDistance == 42);
-    const auto code = character_designer::CharacterCpp(loaded);
-    CHECK(code.find("c.behavior.disengageDistance = ") != std::string::npos);
 }
 
 void StateParameterPanel()
@@ -336,7 +329,6 @@ void ProjectCharacterRoundTrip()
             {
                 CHECK(result.at("stateGraph") == original.at("stateGraph"));
                 CHECK(!original.contains("actions") && !result.contains("actions"));
-                CHECK(character_designer::CharacterCpp(c).find(c.stateGraph) != std::string::npos);
             }
         }
     }

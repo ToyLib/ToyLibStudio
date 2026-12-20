@@ -38,7 +38,6 @@ endif()
 set(studio_root "${CMAKE_SOURCE_DIR}/${TOOLS_PATH}")
 set(documents
     "${studio_root}/AssetBrowser/Library.cpp"
-    "${studio_root}/CharacterDesigner/CharacterCpp.cpp"
     "${studio_root}/CharacterDesigner/Project.cpp"
     "${studio_root}/ScenarioDesigner/Document.cpp")
 if(TOY_STAR_RELAY_ONLY)

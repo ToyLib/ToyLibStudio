@@ -156,8 +156,6 @@ struct CharacterDesigner::Workspace
     float angle = 0;
     float height = 1.6f;
     float distance = 8;
-    std::string copyStatus;
-    bool includeDefaults = false;
 
     Workspace(CharacterDesigner& owner, const Project& folders) : app(owner), project(folders)
     {
@@ -687,7 +685,7 @@ struct CharacterDesigner::Workspace
         catch (const std::exception& e) { ImGui::TextWrapped("%s", e.what()); }
     }
 
-    void Parameters()
+    void Attributes()
     {
         if (!character.stateGraph.empty())
         {
@@ -704,32 +702,6 @@ struct CharacterDesigner::Workspace
             Assignment(registry);
             return;
         }
-    }
-
-    void Json() { Source(false); }
-    void Cpp() { Source(true); }
-
-    void Source(bool cpp)
-    {
-        if (ImGui::IsWindowAppearing()) copyStatus.clear();
-        if (!ValidId(character.id))
-        {
-            ImGui::TextWrapped("Character タブで有効な ID を入力してください。");
-            return;
-        }
-        if (cpp)
-        {
-            ImGui::TextWrapped("KitCharacter/CharacterFactory.h をインクルードし、関数内の JSON 読み込み部分と置き換えます。");
-            if (ImGui::Checkbox("Include defaults", &includeDefaults)) copyStatus.clear();
-            ImGui::SetItemTooltip("ToyKit の初期値と同じ項目も出力します。");
-        }
-        auto text = cpp ? CharacterCpp(character, includeDefaults) : CharacterJson(character);
-        if (ImGui::Button("Copy to clipboard"))
-            copyStatus = SDL_SetClipboardText(text.c_str())
-                ? (cpp ? "C++ をコピーしました。" : "JSON をコピーしました。") : SDL_GetError();
-        ImGui::SameLine();
-        ImGui::TextUnformatted(copyStatus.c_str());
-        ImGui::InputTextMultiline("##source", &text, {-1, -1}, ImGuiInputTextFlags_ReadOnly);
     }
 
     bool CanShowAttack() const
@@ -1070,14 +1042,12 @@ struct CharacterDesigner::Workspace
                     ImGui::EndTabItem();
                 };
                 tab("Character", &Workspace::Inspector);
-                tab("Parameters", &Workspace::Parameters);
+                tab("Attributes", &Workspace::Attributes);
                 tab("Appearance", &Workspace::Appearance);
                 tab("Animation", &Workspace::Animations);
                 tab("Markers", &Workspace::Markers);
                 tab("Collider", &Workspace::Colliders);
                 tab("Sensor", &Workspace::Sensor);
-                tab("JSON", &Workspace::Json);
-                tab("C++", &Workspace::Cpp);
                 ImGui::EndTabBar();
             }
         }
