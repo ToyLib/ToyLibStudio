@@ -357,7 +357,7 @@ void CheckFighters(toy::Application& app)
     };
     {
         Project game{"Game/OniTaiji"};
-        RuntimePreview test(app, game, enemy, rt::ReadDefinition(game.game / "Studio/StateGraphs/Cactoro.json"),
+        RuntimePreview test(app, game, enemy, rt::CharacterRegistry::ForProject(game.game, enemy).nativeGraphs.at(enemy.id),
                             player, Vector3(0, 0, 6));
         const auto& states = test.Machine();
         CHECK(states.Current() == "Patrol");
@@ -385,8 +385,8 @@ void CheckFighters(toy::Application& app)
     // 標準グラフを下書きのまま実行し、検知、追跡、攻撃開始を確認する。
     for (const bool patrol : {false, true})
     {
-        const auto graph = patrol ? toy::kit::PatrolStateMachine{}.Build(enemy.stateGraph)
-                                  : toy::kit::EnemyStateMachine{}.Build(enemy.stateGraph);
+        const auto graph = patrol ? toy::kit::PatrolStateMachine{}.Build(enemy.id)
+                                  : toy::kit::EnemyStateMachine{}.Build(enemy.id);
         RuntimePreview test(app, Project{"Game/OniTaiji"}, enemy, graph, player, Vector3(0, 0, 6));
         test.MoveTarget(test.Body().GetForward() * 6.f);
         sense();
@@ -615,6 +615,15 @@ void CheckRuntimeNPC(toy::Application& app)
             CHECK(signal.Machine().Current() == "Next" && signal.Reason() == "Event:Done");
             signal.Update(.1f);
             CHECK(signal.Machine().Current() == "Next");
+
+            // 通常のイベントが先に書かれても、観測条件による Reset を優先する。
+            events.transitions.push_back({"Trial", "Wrong", "ToyKit.AfterDelay", rt::Operation::Reset});
+            probe.behaviors.at("ToyKit.Preset.Patrol").draftSource =
+                "return {onEnter=function(self,ctx) ctx:emit('Done') end}";
+            probe.conditions.at("ToyKit.AfterDelay") = [](const rt::Observation&) { return true; };
+            rt::CharacterRuntime reset(&app, master, {}, &player, probe, &events);
+            reset.Update(.1f);
+            CHECK(reset.Machine().Current() == "Wrong" && reset.Reason() == "ToyKit.AfterDelay");
         }
         rt::CharacterRuntime missing(&app, master, {}, &player, registry, &draft);
         missing.Update(.1f);

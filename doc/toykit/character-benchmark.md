@@ -20,7 +20,7 @@ python3 -B tests/Smoke/character_bench.py build/phase160/CharacterBench build/ba
 |---|---|
 | idle | Master が Lua 版 Idle を毎 Tick 要求する |
 | native / lua | 同じ Master を同じグリッドに配置。C++ の ToyKit.Patrol と Lua の ToyKit.Preset.Patrol が同じサービスを呼び、配置位置の左右 1 単位を速度 2 で往復する。移動と呼び出し回数を検査する |
-| battle | Cactoro を中心から螺旋状に配置。各個体が実際のグラフを持ち、開始時に Battle を要求する。固定標的の HP を増やし、攻撃判定の発生と終了時の状態を確認する。戦闘と Wander の乱数シードは一時コピーで 160 に固定する |
+| battle | Cactoro を中心から螺旋状に配置。各個体が実際のグラフを持ち、開始時に Battle を要求する。固定標的の HP を増やし、攻撃判定の発生と終了時の状態を確認する。C++ の巡回と戦闘の乱数シードを計測開始時に 160 に固定する。Phase 16.11 以降の Cactoro は Lua VM を作らない |
 
 ## 計測値の読み方
 
