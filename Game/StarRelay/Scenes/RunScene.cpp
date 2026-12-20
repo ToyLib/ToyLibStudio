@@ -64,46 +64,44 @@ void MakeToken(toy::Actor& actor, Token token)
 void RunScene::DefineEnvironment()
 {
     // 晴れた午後の光に固定し、前のシーンの曲は引き継がない。
-    EnvironmentDesc environment;
-    environment.time = {.hour = 14, .minute = 43, .scale = 0, .running = false};
-    environment.lighting.sun.Position = Vector3(0, 10, -20);
-    environment.lighting.sun.DiffuseColor = Vector3(.8f, .8f, .8f);
-    environment.fog.base = {.MaxDist = 200.f, .MinDist = .001f, .Color = Vector3(.4f, .4f, .4f)};
-    SetEnvironment(std::move(environment));
+    SetEnvironment({
+        .time = {.hour = 14, .minute = 43, .scale = 0, .running = false},
+        .lighting = {.sun = {.Position = Vector3(0, 10, -20), .DiffuseColor = Vector3(.8f, .8f, .8f)}},
+        .fog = {.base = {.MaxDist = 200.f, .MinDist = .001f, .Color = Vector3(.4f, .4f, .4f)}}
+    });
     SetAudio({.mode = BGMMode::Stop});
 }
 
 SceneLayoutDesc MakeRunLayout()
 {
-    SceneLayoutDesc layout;
-    layout.nameBoard = {.maxDistance = 30.f, .fadeDistance = 5.f};
-    layout.postEffect[0].effect = {toy::PostEffectType::Sepia, .3f};
-    layout.playArea = PlayArea{Vector3(-16, 0, -9), Vector3(16, 0, 9)};
-    layout.grounds.push_back({.model = "ToyKit/Terrain/Field.glb"});
-    layout.player = PlacementDesc{.type = "Toby", .position = Vector3(0, 0, -3), .onTop = true};
-    layout.npcs.push_back({.type = "Master", .rotation = Quaternion(Vector3::UnitY, Math::Pi), .onTop = true});
-
-    // X と Z で位置を指定し、高さは OnLayoutLoaded で地形に合わせる。
-    auto star = [&](const char* id, float x, float z) {
-        layout.markers.push_back({.id = id, .position = Vector3(x, 0, z), .group = "Stars"});
+    // 星の高さは OnLayoutLoaded で地形に合わせる。
+    auto star = [](const char* id, float x, float z) {
+        return MarkerDesc{.id = id, .position = Vector3(x, 0, z), .group = "Stars"};
     };
-    star("Star01", -13,  7);
-    star("Star02",  -4,  7);
-    star("Star03",   6,  6);
-    star("Star04",  13,  2);
-    star("Star05",  11, -6);
-    star("Star06",   3, -7);
-    star("Star07",  -7, -6);
-    star("Star08", -13, -1);
+    SceneLayoutDesc layout{
+        .markers = {
+            star("Star01", -13,  7), star("Star02", -4,  7),
+            star("Star03",   6,  6), star("Star04", 13,  2),
+            star("Star05",  11, -6), star("Star06",  3, -7),
+            star("Star07",  -7, -6), star("Star08", -13, -1)
+        },
+        .nameBoard = {.maxDistance = 30.f, .fadeDistance = 5.f},
+        .grounds = {{.model = "ToyKit/Terrain/Field.glb"}},
+        .playArea = PlayArea{Vector3(-16, 0, -9), Vector3(16, 0, 9)},
+        .player = PlacementDesc{.type = "Toby", .position = Vector3(0, 0, -3), .onTop = true},
+        .npcs = {{.type = "Master", .rotation = Quaternion(Vector3::UnitY, Math::Pi), .onTop = true}}
+    };
+    layout.postEffect[0].effect = {toy::PostEffectType::Sepia, .3f};
 
-    auto spike = [&](const std::string& id, Vector3 start, Vector3 end, float period, float phase) {
+    auto spike = [&](const std::string& id, Vector3 start, Vector3 end, float period,
+                     float phase = MarkerRoute{}.phase) {
         layout.markers.push_back({.id = id + "A", .position = start, .group = "Spikes",
                                   .route = MarkerRoute{id + "B", period, phase}});
         layout.markers.push_back({.id = id + "B", .position = end});
     };
-    spike("Spike1", Vector3(-9, 0, -7), Vector3(-9, 0, 7), 5.235988f, 0);
+    spike("Spike1", Vector3(-9, 0, -7), Vector3(-9, 0, 7), 5.235988f);
     spike("Spike2", Vector3( 9, 0, -7), Vector3( 9, 0, 7), 4.188790f, 90);
-    spike("Spike3", Vector3(-13, 0, 4), Vector3(13, 0, 4), 6.283185f, 0);
+    spike("Spike3", Vector3(-13, 0, 4), Vector3(13, 0, 4), 6.283185f);
     return layout;
 }
 
