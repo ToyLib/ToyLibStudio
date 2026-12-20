@@ -1,6 +1,7 @@
 #pragma once
 
-#include "LuaAssist.h"
+#include "Project.h"
+#include "../../Shared/LuaAssist.h"
 #include <imgui.h>
 #include <imgui_internal.h>
 #include <imgui_stdlib.h>

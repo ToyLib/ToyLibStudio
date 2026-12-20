@@ -1,6 +1,6 @@
 #pragma once
 #include "LuaSource.h"
-#include "Project.h"
+#include "KitCharacter/CharacterBehavior.h"
 
 namespace character_designer {
 struct ActionLiteral
@@ -9,7 +9,7 @@ struct ActionLiteral
     int line;
     bool closed;
 
-    std::string Complete(std::string_view text, const rt::ActionSpec& spec) const
+    std::string Complete(std::string_view text, const toy::kit::runtime::ActionSpec& spec) const
     {
         std::string result = spec.id;
         result += text[begin - 1];

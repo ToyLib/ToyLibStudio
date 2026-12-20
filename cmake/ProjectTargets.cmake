@@ -29,7 +29,7 @@ if(GAME_SOURCES)
     target_link_libraries(${GAME_TARGET} PRIVATE GameProjects)
 endif()
 
-if(TOY_STAR_RELAY_ONLY AND NOT TOY_RELAY_DESIGNER)
+if(NOT TOY_BUILD_STUDIO OR (TOY_STAR_RELAY_ONLY AND NOT TOY_RELAY_DESIGNER))
     target_link_libraries(${GAME_TARGET} PRIVATE ToyGen ToyKit)
     return()
 endif()

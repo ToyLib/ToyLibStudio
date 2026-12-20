@@ -14,7 +14,12 @@ endfunction()
 
 # Link all candidates before asking their constructors which ones have modules.
 function(configure_character_api games launcher game_dir)
-    add_custom_target(GenerateCharacterAPI ALL DEPENDS CharacterAPI ${launcher})
+    if(launcher)
+        add_custom_target(GenerateCharacterAPI ALL DEPENDS CharacterAPI ${launcher})
+    else()
+        add_custom_target(GenerateCharacterAPI DEPENDS CharacterAPI)
+        set(launcher CharacterAPI)
+    endif()
     foreach(game IN LISTS games)
         target_sources(CharacterAPI PRIVATE $<TARGET_OBJECTS:${game}Project>)
         set(output "$<TARGET_FILE_DIR:${launcher}>/Game/${game}/Studio/Generated")

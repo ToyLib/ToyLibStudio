@@ -1,5 +1,5 @@
 // Batch interface for behavior_inventory.py. Never load or execute the project.
-#include "CharacterDesigner/LuaAssist.h"
+#include "LuaAssist.h"
 #include "Utils/JsonHelper.h"
 #include <iostream>
 

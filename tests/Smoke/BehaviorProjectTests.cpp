@@ -1,6 +1,6 @@
 #include "TestSupport.h"
 #include "CharacterDesigner/Project.h"
-#include "CharacterDesigner/LuaAssist.h"
+#include "../../tools/Shared/LuaAssist.h"
 #include <chrono>
 #include <fstream>
 using namespace character_designer;
