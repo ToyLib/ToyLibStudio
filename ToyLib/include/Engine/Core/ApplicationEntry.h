@@ -1,6 +1,7 @@
 #pragma once
 
 #include <memory>
+#include <span>
 #include <string>
 #include "Engine/Core/Application.h"
 
@@ -13,10 +14,10 @@ enum class LaunchMode
     Cancelled
 };
 
-// 起動時のコマンドライン指定。main() で解析した結果をアプリケーションの生成時に参照する。
+// main の引数を起動側に渡す。作品や開発機能の選択は Studio が解釈する。
 struct LaunchOptions
 {
-    std::string game; // --game で指定された名前 (指定が無ければ空)
+    std::span<const char* const> arguments; // 実行ファイル名を除く
     std::string nextGame; // アプリ終了後に直接開く登録 ID
 };
 

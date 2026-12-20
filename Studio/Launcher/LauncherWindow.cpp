@@ -223,6 +223,7 @@ struct LauncherState
     bool scrollToSelected { true };
 
     // この操作は、未保存の設定があれば確認してから行う
+    GearMode gear { GearMode::Default };
     LaunchRequest launchRequest;
     bool exitRequest  { false };
 
@@ -335,6 +336,20 @@ void DrawLaunchList(std::span<const LaunchRow> labels, int offset, int& selected
         {
             ImGui::TextWrapped("ゲーム一覧を読み込めません。ソースと ActiveGames.txt を確認してください。");
         }
+    }
+    if (games && !labels.empty())
+    {
+        static constexpr const char* modes[] = {"作品の既定", "なし", "Debug", "Full"};
+        int index = static_cast<int>(state.gear);
+        ImGui::AlignTextToFramePadding();
+        ImGui::TextUnformatted("今回の起動");
+        ImGui::SameLine();
+        ImGui::SetNextItemWidth(ImGui::GetFontSize() * 9);
+        if (ImGui::Combo("Gear", &index, modes, IM_ARRAYSIZE(modes)))
+        {
+            state.gear = static_cast<GearMode>(index);
+        }
+        ImGui::SetItemTooltip("なし: 開発 UI を使わない\nDebug: F3・F4 など\nFull: Debug とシーン編集 (F9・F10)");
     }
     ImGui::BeginChild(games ? "games" : "tools", ImVec2(0.f, -ImGui::GetTextLineHeightWithSpacing()),
                       ImGuiChildFlags_Borders);
@@ -453,6 +468,12 @@ void DrawLaunchList(std::span<const LaunchRow> labels, int offset, int& selected
         if (sandbox)
         {
             drawBadge("Sandbox", IM_COL32(96, 53, 21, 255), IM_COL32(255, 189, 116, 255));
+        }
+        if (games && !pending)
+        {
+            const auto gear = ResolveGear(item.id, state.gear);
+            drawBadge(gear == GearMode::Off ? "Gear なし" : gear == GearMode::Debug ? "Debug" : "Full",
+                      IM_COL32(45, 59, 79, 255), IM_COL32(170, 206, 252, 255));
         }
         drawBadge(item.badge, IM_COL32(25, 72, 66, 255), IM_COL32(139, 239, 208, 255));
         drawBadge(item.frameworkBadge, IM_COL32(55, 46, 105, 255), IM_COL32(209, 201, 255, 255));
@@ -701,6 +722,10 @@ LaunchRequest RunLauncherWindow(std::span<const LaunchRow> labels, std::span<con
                 if (!cancelled)
                 {
                     result = state.launchRequest;
+                    if (result.row < static_cast<int>(labels.size()))
+                    {
+                        result.gear = state.gear;
+                    }
                 }
             }
             // 確認の表示が遅れないように、描き続ける

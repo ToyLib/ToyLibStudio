@@ -6,6 +6,18 @@
 
 namespace toy::launcher
 {
+enum class GearMode { Default, Off, Debug, Full };
+
+// 作品の既定値は Studio 側で管理し、ゲーム本体や次回ビルドの設定には持ち込まない。
+constexpr GearMode ResolveGear(std::string_view id, GearMode requested)
+{
+    if (requested != GearMode::Default)
+    {
+        return requested;
+    }
+    return id == "StarRelay" ? GearMode::Off : GearMode::Full;
+}
+
 struct LaunchRow
 {
     std::string_view id;
@@ -21,6 +33,7 @@ struct LaunchRequest
 {
     int row { -1 };
     RenderBackendType backend { RenderBackendType::Unknown };
+    GearMode gear { GearMode::Default };
 };
 
 //=============================================================================

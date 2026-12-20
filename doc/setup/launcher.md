@@ -18,6 +18,26 @@
 
 登録後は [環境構築](README.md) と同じ手順で `PrepareRun` を再ビルドし、実行ファイルのあるディレクトリで起動します。制作ガイドの例では、`--game StarRelayRaw` または `--game SphereDemo` を指定します。
 
+### 今回使う Gear を選ぶ
+
+ゲーム一覧の「今回の起動」で Gear を選びます。タイトル、Enter、GL・VK ボタンのどれで起動しても同じ指定が使われます。一覧に戻ると「作品の既定」に戻ります。次回ビルドのチェック欄や `ActiveGames.txt` には影響しません。
+
+| 選択 | コマンドライン | 動作 |
+|---|---|---|
+| 作品の既定 | 指定なし | StarRelay は「なし」、OniTaiji と他の作品は Full |
+| なし | `--gear none` | 開発用 UI を登録しない。ゲーム内 HUD やポーズメニューは利用可能 |
+| Debug | `--gear debug` | F1・F2 と、開発者モードで F3〜F8 を利用可能 |
+| Full | `--gear full` | Debug に加え、開発者モードの Studio 管理作品で F9・F10 を利用可能 |
+
+```sh
+./build/GameApp --game StarRelay
+./build/GameApp --game StarRelay --gear debug
+./build/GameApp --game StarRelay --gear full
+./build/GameApp --game OniTaiji --gear none
+```
+
+`--gear` は `--game` と組み合わせて使います。`--gear=full` の形式でも指定できます。Designer はゲーム用の指定にかかわらず必要な UI を登録します。AssetBrowser からシーンの Layout.json を編集する場合は、その起動だけ Full になります。
+
 ### 描画 API を選ぶ
 
 ゲーム名の右の **GL**（OpenGL）または **VK**（Vulkan）で、今回だけ描画 API を指定して起動できます。タイトルをクリックするか Enter を押すと、設定の `renderer_backend` を使います。`--game <ID>` で直接起動するときも同じです。ボタンによる選択は設定ファイルに保存されません。

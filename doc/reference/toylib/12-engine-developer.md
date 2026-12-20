@@ -130,7 +130,7 @@ void DrawForward(const toy::Actor& actor)
 
 ## ImGui の開発用パネル
 
-GameApp はランチャー経由と `--game` のどちらでも開発機能を登録します。`toy::kit::GameApplication` 単体では UI を自動登録しません。独自の起動処理では `app.Initialize()` の前に必要な機能を登録します。
+GameApp はランチャー経由と `--game` のどちらでも[今回の Gear 指定](../../setup/launcher.md#今回使う-gear-を選ぶ)に従います。StarRelay の既定では開発 UI は無効です。`toy::kit::GameApplication` 単体では UI を自動登録しません。独自の起動処理では `app.Initialize()` の前に必要な機能を登録します。
 
 | 使う機能 | 登録方法 |
 |---|---|

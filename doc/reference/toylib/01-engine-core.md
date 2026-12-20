@@ -10,11 +10,13 @@
 |---|---|
 | `CreateUserApplication(toy::LaunchMode& mode)` | ゲーム側が定義するファクトリです。起動する `Application` 派生インスタンスを `std::unique_ptr<toy::Application>` で返します。生成できない場合は `nullptr` を返します。選択を取り消した場合は `mode` を `toy::LaunchMode::Cancelled` にすると正常終了します。 |
 | `TOYLIB_REGISTER_APP(AppType, ...)` | 起動アプリが固定の場合に、`CreateUserApplication(toy::LaunchMode& mode)` を定義するためのマクロです。追加引数は派生クラスのコンストラクタに渡ります。 |
-| `TOYLIB_REGISTER_LAUNCHER(games)` | ToyKit の起動画面でゲームを選ぶマクロです（`Launcher/Launcher.h`）。`games` は `toy::GameRegistration`（起動ID、表示名、生成関数、優先度）の配列です。`--game <ID>` を指定すると、起動画面を出さずにそのゲームを起動し、終了するとアプリも終わります。 |
+| `TOYLIB_REGISTER_LAUNCHER(games)` | Studio の起動画面でゲームを選ぶマクロです（`Launcher/Launcher.h`）。`games` は `toy::GameRegistration`（起動ID、表示名、生成関数、優先度）の配列です。`--game <ID>` を指定すると、起動画面を出さずにそのゲームを起動し、終了するとアプリも終わります。 |
 | `InstallUI(ui)` / `GetApplicationUI()` | 初期化前に任意の [IApplicationUI](../../../ToyLib/include/Engine/Core/IApplicationUI.h) を一度だけ渡します。所有者は Application です。未登録なら取得結果は `nullptr` です。 |
 | `bool Initialize()` | SDL、レンダラー、各サブシステムを初期化し、`InitGame()` を呼びます。成功時に `true` を返します。 |
 | `void RunLoop()` | 入力処理、フレーム更新、描画を繰り返します。 |
 | `void Shutdown()` | `ShutdownGame()` を呼び、ゲームのデータやサブシステムを解放します。 |
+
+ToyLib の `main()` は実行ファイル名を除く引数を `GetLaunchOptions().arguments` に渡します。Studio 側で `--game` と [`--gear`](../../setup/launcher.md#今回使う-gear-を選ぶ) を解釈します。
 
 ToyLib の `main()` は `CreateUserApplication(toy::LaunchMode& mode)` を呼び、インスタンスの生成と初期化に成功するとメインループへ進みます。ループ終了後は `Shutdown()` を呼びます。`mode` が `toy::LaunchMode::ReturnToLauncher` の場合は、ゲームを破棄してから再びファクトリを呼びます。実行ファイルごとにファクトリを1つ定義します。
 

@@ -17,6 +17,71 @@ namespace toy
 namespace
 {
 
+using launcher::GearMode;
+
+struct CommandLine
+{
+    std::string_view game;
+    GearMode gear { GearMode::Default };
+};
+
+// IDE が追加する引数は無視する。指定の誤りで意図しない開発機能を起動しない。
+std::optional<CommandLine> ParseCommandLine(std::span<const char* const> args)
+{
+    CommandLine result;
+    for (size_t i = 0; i < args.size(); ++i)
+    {
+        const std::string_view arg = args[i];
+        const auto split = arg.find('=');
+        const auto key = arg.substr(0, split);
+        if (key != "--game" && key != "--gear")
+        {
+            continue;
+        }
+        std::string_view value;
+        if (split != std::string_view::npos)
+        {
+            value = arg.substr(split + 1);
+        }
+        else if (i + 1 < args.size())
+        {
+            value = args[++i];
+        }
+        if (value.empty() || value.starts_with("--"))
+        {
+            std::cerr << "[Launch] " << key << " requires a value\n";
+            return std::nullopt;
+        }
+        if (key == "--game")
+        {
+            result.game = value;
+        }
+        else if (value == "none")
+        {
+            result.gear = GearMode::Off;
+        }
+        else if (value == "debug")
+        {
+            result.gear = GearMode::Debug;
+        }
+        else if (value == "full")
+        {
+            result.gear = GearMode::Full;
+        }
+        else
+        {
+            std::cerr << "[Launch] --gear expects none, debug or full\n";
+            return std::nullopt;
+        }
+    }
+    if (result.game.empty() && result.gear != GearMode::Default)
+    {
+        std::cerr << "[Launch] --gear requires --game <ID>\n";
+        return std::nullopt;
+    }
+    return result;
+}
+
 // ランチャーでもゲームと同じ上書き設定を反映して描画 API を選ぶ。
 RenderBackendType ReadPreferredBackend()
 {
@@ -52,7 +117,7 @@ const GameRegistration* FindGame(std::span<const GameRegistration> games, std::s
 
 const GameRegistration* SelectGame(std::span<const GameRegistration> games,
                                    const GameRegistration* initialGame, bool& cancelled,
-                                   const char* title, GameBadge badge, RenderBackendType& backend)
+                                   const char* title, GameBadge badge, launcher::LaunchRequest& request)
 {
     // ゲーム、ツールの順に並べる
     std::vector<const GameRegistration*> rows;
@@ -81,29 +146,35 @@ const GameRegistration* SelectGame(std::span<const GameRegistration> games,
         }
     }
 
-    const auto request = launcher::RunLauncherWindow(labels, tools, selected, cancelled, title);
-    backend = request.backend;
+    request = launcher::RunLauncherWindow(labels, tools, selected, cancelled, title);
     return request.row < 0 ? nullptr : rows[request.row];
 }
 
 std::unique_ptr<Application> CreateGameApplication(
-    const GameRegistration& game, RenderBackendType requested = RenderBackendType::Unknown)
+    const GameRegistration& game, GearMode requested, RenderBackendType backend = RenderBackendType::Unknown)
 {
     // 前のゲームで決まった値が残るので、起動のたびに設定ファイルから読み直す
-    RenderBackendState::Get().Set(game.ResolveBackend(ReadPreferredBackend(), requested));
+    RenderBackendState::Get().Set(game.ResolveBackend(ReadPreferredBackend(), backend));
     auto app = game.create();
-    if (app && !game.isTool)
+    if (!app)
+    {
+        return nullptr;
+    }
+    if (!game.isTool)
     {
         // Entry.h の所属先を使い、以前のビルドで残った同名フォルダは参照しない。
         kit::StudioPaths::MountProject(*app->GetAssetManager(), game.ProjectDirectory());
     }
-    if (app)
+
+    // Designer は画面表示に UI が必須。ゲーム用の指定は適用しない。
+    const auto gear = game.isTool ? GearMode::Debug : launcher::ResolveGear(game.id, requested);
+    if (gear == GearMode::Debug || gear == GearMode::Full)
     {
         DebugMonitor::Attach(*app);
-        if (!game.isTool)
-        {
-            kit::SceneViewer::Attach(*app);
-        }
+    }
+    if (gear == GearMode::Full)
+    {
+        kit::SceneViewer::Attach(*app);
     }
     return app;
 }
@@ -120,33 +191,40 @@ std::unique_ptr<Application> CreateLauncherApplication(
     }
 
     auto& options = GetLaunchOptions();
+    const auto command = ParseCommandLine(options.arguments);
+    if (!command)
+    {
+        return nullptr;
+    }
     if (!options.nextGame.empty())
     {
         auto* next = FindGame(games, options.nextGame);
         options.nextGame.clear();
         if (next)
         {
-            mode = options.game.empty() ? LaunchMode::ReturnToLauncher : LaunchMode::RunOnce;
-            return CreateGameApplication(*next);
+            mode = command->game.empty() ? LaunchMode::ReturnToLauncher : LaunchMode::RunOnce;
+            const auto& asset = kit::AssetLaunch::Current();
+            const bool editScene = !next->isTool && asset.game.filename() == next->id &&
+                                   asset.logical.filename() == "Layout.json";
+            return CreateGameApplication(*next, editScene ? GearMode::Full : GearMode::Default);
         }
     }
     kit::AssetLaunch::Current() = {};
 
     // 名前が見つからないときは、起動画面から選べるようにする
-    const std::string& requested = GetLaunchOptions().game;
-    if (!requested.empty())
+    if (!command->game.empty())
     {
-        if (const GameRegistration* game = FindGame(games, requested))
+        if (const GameRegistration* game = FindGame(games, command->game))
         {
             mode = LaunchMode::RunOnce;
-            return CreateGameApplication(*game);
+            return CreateGameApplication(*game, command->gear);
         }
     }
 
     static const GameRegistration* lastGame = nullptr;
     bool cancelled = false;
-    RenderBackendType backend = RenderBackendType::Unknown;
-    const GameRegistration* choice = SelectGame(games, lastGame, cancelled, title, badge, backend);
+    launcher::LaunchRequest request;
+    const GameRegistration* choice = SelectGame(games, lastGame, cancelled, title, badge, request);
     if (cancelled)
     {
         mode = LaunchMode::Cancelled;
@@ -162,7 +240,7 @@ std::unique_ptr<Application> CreateLauncherApplication(
         lastGame = choice;
     }
     mode = LaunchMode::ReturnToLauncher;
-    return CreateGameApplication(*choice, backend);
+    return CreateGameApplication(*choice, request.gear, request.backend);
 }
 
 } // namespace toy

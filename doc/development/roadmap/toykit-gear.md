@@ -134,8 +134,8 @@ Gear フルは GearUI を共有する GearDebug と GearEditor の両方を指�
 #### 4.1　Studio で作品ごとの Gear 構成を選ぶ
 
 - Studio がアプリの初期化前に、作品の既定値と今回の起動指定から登録する機能を決める。ランチャーと `--game` は同じ既定値を使う。次回ビルドの作品選択を管理する `ActiveGames.txt` とは独立させる。
-- StarRelay は通常起動時に ImGuiSystem を取り付けない。起動ごとの上書きには、ランチャーの「既定 / なし / Debug / Full」と `GameApp --game StarRelay --gear debug` のような指定を候補とする。操作方法は未確定。作品のソースや設定ファイルを書き換えず、次の起動に持ち越さない。
-- AssetBrowser からシーン編集を明示的に要求した場合は、その起動に限り Gear フルを選ぶ案とする。開発者モードと Studio 管理対象の条件は維持する。
+- StarRelay は通常起動時に ImGuiSystem を取り付けない。起動ごとの上書きにはランチャーの「作品の既定 / なし / Debug / Full」と [`--gear none|debug|full`](../../setup/launcher.md#今回使う-gear-を選ぶ) を使う。作品のソースや設定ファイルを書き換えず、次の起動に持ち越さない。
+- AssetBrowser からシーン編集を明示的に要求した場合は、その起動に限り Gear フルを選ぶ。開発者モードと Studio 管理対象の条件は維持する。
 - Phase 4 の Kit 単体は、起動したゲームに Gear を登録しない状態を指す。Gear・ImGui をリンクしない構成の検証は Phase 5 で行う。
 
 確認項目は既定値、上書き、ランチャー復帰後のリセット、開発者モード無効時の制限。StarRelayRaw、他作品、Designer の既存の起動方法も維持する。
