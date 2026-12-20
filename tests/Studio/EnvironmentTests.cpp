@@ -37,7 +37,7 @@ void ProjectSceneRoundTrips()
                 const auto encoded = SceneLayoutJson(document->desc);
                 CHECK(SceneLayoutJson(ParseSceneLayout(encoded)) == encoded);
                 const gear::LayoutDraft draft(*document);
-                CHECK(SceneLayoutJson(ParseSceneLayout(draft.Serialize().dump())) == encoded);
+                CHECK(SceneLayoutJson(draft.desc) == encoded);
             }
             else if (path.filename() == "Environment.json" || path.parent_path().filename() == "Environments")
             {

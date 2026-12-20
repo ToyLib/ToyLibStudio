@@ -1,4 +1,5 @@
 #pragma once
+#include <tuple>
 #include "Graphics/Billboard/NameBoardDistance.h"
 #include "KitScene/ScenePostEffect.h"
 
@@ -15,6 +16,15 @@ namespace toy::kit {
 // 座標はワールド座標。回転は Quaternion、未指定のスケールは生成側の既定値を使う。
 struct PlacementDesc
 {
+    bool operator==(const PlacementDesc& other) const
+    {
+        auto fields = [](const PlacementDesc& p) {
+            return std::tie(p.type, p.position, p.rotation.x, p.rotation.y, p.rotation.z, p.rotation.w,
+                            p.scale, p.onTop, p.patrolGroup, p.patrolSpeed, p.targetId, p.captureTarget,
+                            p.worldSurface, p.captureId);
+        };
+        return fields(*this) == fields(other);
+    }
     std::string type;
     Vector3 position    { Vector3::Zero };
     Quaternion rotation { Quaternion::Identity };
@@ -31,6 +41,7 @@ struct PlacementDesc
 // 始点マーカーから終点までの往復。周期は秒、開始位相は度。
 struct MarkerRoute
 {
+    bool operator==(const MarkerRoute&) const = default;
     std::string to;
     float period { 6.f };
     float phase { 0.f };
@@ -39,6 +50,7 @@ struct MarkerRoute
 // ワールド座標上の名前付き地点。用途は参照側が決める。
 struct MarkerDesc
 {
+    bool operator==(const MarkerDesc&) const = default;
     std::string id;
     Vector3 position { Vector3::Zero };
     float yaw { 0.f }; // Y 軸周りの角度（度）

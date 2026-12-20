@@ -245,7 +245,7 @@ void StandardAssets()
     CHECK(draft.Save(blank));
     auto loaded = LoadSceneLayout(blank.path);
     CHECK(loaded && loaded->desc.player && loaded->desc.player->type == "Toby");
-    CHECK(gear::LayoutDraft(*loaded).Serialize()["player"]["type"] == "Toby");
+    CHECK(gear::LayoutDraft(*loaded).desc.player->type == "Toby");
 
     for (size_t i = 0; i < std::size(StandardGroups); ++i)
     {
@@ -343,7 +343,7 @@ void StandardAssets()
     example.Add(gear::LayoutDraft::Static, "Object/Tree");
     example.Add(gear::LayoutDraft::NPC, "Master");
     example.Current().Move(Vector3(3,0,0));
-    example.grounds.push_back({{"model", "ToyKit/Terrain/Field.glb"}});
+    example.AddGround({.model="ToyKit/Terrain/Field.glb"});
     CHECK(example.Save(*loaded));
     loaded = LoadSceneLayout(blank.path);
     CHECK(loaded && loaded->desc.grounds.size() == 1 && loaded->desc.npcs.size() == 1);
@@ -790,20 +790,20 @@ void StudioAssetPaths()
     CHECK(town.Particles().contains("Fire"));
     gear::LayoutDraft placement(*town.GetLayoutDocument());
     placement.Add(gear::LayoutDraft::Companion,"Ally");
-    CHECK(placement.Serialize().at("companions")[0].at("type") == "Ally");
+    CHECK(placement.desc.companions[0].type == "Ally");
     placement.Add(gear::LayoutDraft::Particle,"Fire");
     placement.Current().Move(Vector3(1,2,3));
     placement.Duplicate();
-    CHECK(placement.Serialize().at("particles").size() == 2);
+    CHECK(placement.desc.particles.size() == 2);
     placement.Delete();
-    CHECK(placement.Serialize().at("particles")[0].at("type") == "Fire");
+    CHECK(placement.desc.particles[0].type == "Fire");
     const auto layoutFile = project / "Studio/Scenes/Town/Layout.json";
     const auto layout = LoadSceneLayout(layoutFile.string());
     CHECK(layout && placement.Save(*layout));
     const auto roundTrip = LoadSceneLayout(layoutFile.string());
     CHECK(roundTrip && roundTrip->desc.particles.size() == 1 && roundTrip->desc.particles[0].position == Vector3(1,2,3));
-    CHECK(gear::LayoutDraft(*roundTrip).Serialize().dump() == roundTrip->sourceJson);
-    CHECK(SceneLayoutJson(roundTrip->desc) == SceneLayoutJson(ParseSceneLayout(placement.Serialize().dump())));
+    CHECK(SceneLayoutJson(gear::LayoutDraft(*roundTrip).desc) == SceneLayoutJson(ParseSceneLayout(roundTrip->sourceJson)));
+    CHECK(SceneLayoutJson(roundTrip->desc) == SceneLayoutJson(placement.desc));
     const auto rock = project / "Studio/Objects/Rock.glb";
     std::ofstream(rock) << "mesh";
     town.RefreshStudioObjects();

@@ -138,7 +138,8 @@ void IScene::InitScene()
         const auto path = dir.empty() ? std::string{} : mApp->GetAssetManager()->ResolveLogicalPath(dir + "Audio.json").string();
         mAudio.Init(mApp->GetAudioSystem(), path);
     }
-    mLayout = std::monostate{};
+    mLayout.reset();
+    mLayoutDocument.reset();
     mLayoutPath.clear();
     mLayoutError.clear();
     DefineWorld();

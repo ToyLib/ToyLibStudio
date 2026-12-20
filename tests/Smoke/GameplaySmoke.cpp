@@ -1482,7 +1482,7 @@ void CheckOcean(toy::Application& app)
 void CheckOceanPanel(IScene& field, toy::Application& app)
 {
     const auto& scene = *field.GetSceneLayoutDesc();
-    toy::kit::gear::LayoutDraft draft(*field.GetLayoutDocument());
+    toy::kit::gear::LayoutDraft draft(*field.GetLayoutDocument(), &scene);
     const auto it = std::find_if(scene.grounds.begin(), scene.grounds.end(),
                                  [](const auto& ground) { return ground.ocean; });
     CHECK(it != scene.grounds.end());
@@ -1491,7 +1491,7 @@ void CheckOceanPanel(IScene& field, toy::Application& app)
     auto* ocean = target->actor.Resolve()->GetComponent<toy::OceanComponent>();
     CHECK(ocean && ocean->HasHeightMap());
     CHECK(field.GetStage().FindOcean(*it) == ocean);
-    draft.nameBoard = {73, 7};
+    draft.desc.nameBoard = {73, 7};
     auto sample = [&] {
         toy::RenderQueue queue;
         ocean->GatherRenderItems(queue);
@@ -1499,10 +1499,17 @@ void CheckOceanPanel(IScene& field, toy::Application& app)
     };
     const auto original = sample();
     CHECK(original.mapExtent.x > 0 && original.depthRange > 0 && original.foamStrength > 0);
-    auto& entry = draft.grounds[it - scene.grounds.begin()];
-    entry.update({{"foamSpeed", 2}, {"foamWidth", .73}, {"depthRange", 5},
-                  {"waveStrength", .37}, {"waveSpeed", 2}, {"windAngle", 90},
-                  {"reflectionStrength", .35}, {"waveScale", 1.5}, {"sunGlitterStrength", 2}});
+    auto& entry = draft.desc.grounds[it - scene.grounds.begin()];
+    auto& settings = entry.oceanSettings;
+    settings.shore.foamSpeed = 2;
+    settings.shore.foamWidth = .73f;
+    settings.shore.depthRange = 5;
+    settings.waveStrength = .37f;
+    settings.waveSpeed = 2;
+    settings.windAngle = 90;
+    settings.reflectionStrength = .35f;
+    settings.waveScale = 1.5f;
+    settings.sunGlitterStrength = 2;
     auto* previous = ImGui::GetCurrentContext();
     auto* context = ImGui::CreateContext();
     ImGui::SetCurrentContext(context);

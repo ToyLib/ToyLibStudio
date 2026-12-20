@@ -56,11 +56,11 @@ struct SceneViewer::Session
 
     const std::optional<PlayArea>& PreviewArea() const
     {
-        if (draft.playArea && draft.playArea->Valid())
+        if (draft.desc.playArea && draft.desc.playArea->Valid())
         {
-            return draft.playArea;
+            return draft.desc.playArea;
         }
-        if (!draft.playArea && document.desc.playArea)
+        if (!draft.desc.playArea && document.desc.playArea)
         {
             return owner->GetStage().GetTerrainArea();
         }
@@ -111,14 +111,14 @@ struct SceneViewer::Session
 
     Session(IScene& owner, Application& app)
         : owner(&owner), assetRoot(ProjectPaths::Base(*app.GetAssetManager()).string()), paths(assetRoot),
-          document(LayoutSource(owner)), draft(document),
+          document(LayoutSource(owner)), draft(document, owner.GetLayoutDocument() ? owner.GetSceneLayoutDesc() : nullptr),
           audio(owner.GetAudio()), files(assetRoot) {}
 
     void Restore()
     {
         if (!HasCodeLayout())
         {
-            stagePanel.Restore(*owner, document.desc);
+            stagePanel.Restore(*owner, draft.Source());
         }
         for (const auto& [key, transform] : originals)
         {
@@ -133,7 +133,7 @@ struct SceneViewer::Session
     Vector3 PlacementPosition(const LayoutDraft::Row& row) const
     {
         auto p = row.Position();
-        if (row.data.value("onTop", false))
+        if (row.OnTop())
         {
             owner->SnapToTop(p, row.source);
         }
@@ -152,22 +152,25 @@ struct SceneViewer::Session
             return;
         }
         auto t = originals.try_emplace(row.source, target->get()).first->second;
-        const bool onTop = row.data.value("onTop", false);
-        if (onTop || row.initial.value("onTop", false) || row.Position() != *row.source)
+        const bool onTop = row.OnTop();
+        if (onTop || (row.Placement() && std::get<PlacementDesc>(row.initial).onTop) || (row.kind == LayoutDraft::Enemy && std::get<SpawnPointDesc>(row.initial).onTop) || row.Position() != *row.source)
         {
             t.position = row.Position();
         }
-        const auto rotation = LayoutRotation(row.data);
-        auto initial = LayoutRotation(row.initial);
-        if (rotation.x != initial.x || rotation.y != initial.y || rotation.z != initial.z || rotation.w != initial.w)
+        if (const auto* p = row.Placement())
         {
-            // 配置前にモデル自身に設定された回転を維持する。
-            initial.Conjugate();
-            t.rotation = Quaternion::Concatenate(Quaternion::Concatenate(t.rotation, initial), rotation);
-        }
-        if (row.data.contains("scale"))
-        {
-            t.scale = row.data.at("scale").get<float>();
+            const auto rotation = p->rotation;
+            auto initial = std::get<PlacementDesc>(row.initial).rotation;
+            if (rotation.x != initial.x || rotation.y != initial.y || rotation.z != initial.z || rotation.w != initial.w)
+            {
+                // 配置前にモデル自身に設定された回転を維持する。
+                initial.Conjugate();
+                t.rotation = Quaternion::Concatenate(Quaternion::Concatenate(t.rotation, initial), rotation);
+            }
+            if (p->scale)
+            {
+                t.scale = *p->scale;
+            }
         }
         target->set(t);
         if (onTop && owner->SnapToTop(t.position, row.source))

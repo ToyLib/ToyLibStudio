@@ -9,7 +9,6 @@
 #include "KitUI/PauseMenu.h"
 
 #include "KitScene/SceneLayoutDocument.h"
-#include <variant>
 #include "KitScene/SceneStage.h"
 #include "KitUI/HUD/HudLayoutDesc.h"
 #include "UI/MessageBoxActor.h"
@@ -81,15 +80,6 @@ struct SceneContext
 //============================================================
 class IScene
 {
-    static auto* LayoutDesc(auto& layout)
-    {
-        if (auto* document = std::get_if<SceneLayoutDocument>(&layout))
-        {
-            return &document->desc;
-        }
-        return std::get_if<SceneLayoutDesc>(&layout);
-    }
-
 public:
     IScene();
     virtual ~IScene();
@@ -153,9 +143,9 @@ public:
     const MarkerDesc* FindMarker(std::string_view id) const { return Markers().Find(id); }
     const std::optional<PlayArea>& GetTerrainArea() const { return mStage.GetTerrainArea(); }
     const std::optional<PlayArea>& GetPlayArea() const { return mStage.GetPlayArea(); }
-    const SceneLayoutDesc* GetSceneLayoutDesc() const { return LayoutDesc(mLayout); }
+    const SceneLayoutDesc* GetSceneLayoutDesc() const { return mLayout ? &*mLayout : nullptr; }
     // C++ 定義、シーン ID なし、読み込み失敗の場合は文書を持たない。
-    const SceneLayoutDocument* GetLayoutDocument() const { return std::get_if<SceneLayoutDocument>(&mLayout); }
+    const SceneLayoutDocument* GetLayoutDocument() const { return mLayoutDocument ? &*mLayoutDocument : nullptr; }
     using PlacementFactory = detail::SceneCharacters::PlacementFactory;
     using EnemyFactory = detail::SceneCharacters::EnemyFactory;
     const auto& Particles() const { return mParticleFactories; }
@@ -445,7 +435,9 @@ private:
     SceneStage mStage{*this};
     SceneAudio mAudio;
     ScenePostEffect mPostEffect;
-    std::variant<std::monostate, SceneLayoutDesc, SceneLayoutDocument> mLayout;
+    // 接地などで実行用の座標だけを変更する。保存・編集には読み込み時の値を使う。
+    std::optional<SceneLayoutDesc> mLayout;
+    std::optional<SceneLayoutDocument> mLayoutDocument;
 
     std::optional<std::string> mLayoutPlayerDefault;
     bool mPlayerRequiresCombat { false };

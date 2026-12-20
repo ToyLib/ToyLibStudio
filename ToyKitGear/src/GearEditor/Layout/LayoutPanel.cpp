@@ -93,9 +93,9 @@ void SceneViewer::Session::Rows()
             {
                 const auto& r = g.rows[j];
                 const auto pos = PlacementPosition(r);
-                const auto type = r.data.value(g.kind == LayoutDraft::Marker ? "id" : "type", g.name);
+                const auto type = r.Label(g.name);
                 const bool missing = (g.kind == LayoutDraft::Player && owner->LayoutPlayerDefault() &&
-                                      owner->PlayerIssue(r.data.value("type", *owner->LayoutPlayerDefault()))) ||
+                                      owner->PlayerIssue(r.Label(*owner->LayoutPlayerDefault()))) ||
                                      (g.kind == LayoutDraft::Particle && !owner->Particles().contains(type)) ||
                                      (g.kind == LayoutDraft::Static && !owner->StaticObjects().contains(type)) ||
                                      (g.kind == LayoutDraft::Companion && !owner->Companions().contains(type)) ||
@@ -103,7 +103,7 @@ void SceneViewer::Session::Rows()
                                      (g.kind == LayoutDraft::Enemy && !owner->Enemies().contains(g.name));
                 char text[192];
                 std::snprintf(text, sizeof(text), "%c %02zu  %-16s %8.2f %8.2f %8.2f###row",
-                    missing ? '!' : !r.source ? '+' : r.initial != r.data ? '*' : ' ', j + 1,
+                    missing ? '!' : !r.source ? '+' : r.Changed() ? '*' : ' ', j + 1,
                     type.c_str(), pos.x, pos.y, pos.z);
                 ImGui::PushID(r.editId);
                 const bool active = draft.selected && draft.group == i && draft.index == j;
@@ -323,7 +323,7 @@ bool SceneViewer::Session::Layout(SceneEditorTab tab, Application& app, float sc
     if (editor::FileButton("Reset All"))
     {
         Restore();
-        draft = LayoutDraft(document);
+        draft.RevertAll(document);
         dirty = failed = reveal = false;
         layoutStatus.clear();
     }

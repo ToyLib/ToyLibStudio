@@ -12,6 +12,7 @@ namespace toy::kit {
 // 出現地点ごとに maxAlive 個の生成枠を確保し、各枠で再出現までの時間を管理する。
 struct SpawnPointDesc
 {
+    bool operator==(const SpawnPointDesc&) const = default;
     Vector3 position;
     size_t maxAlive { 1 };
     float radius    { 3.0f }; // 複数体の場合は中心からこの距離の円周上に等間隔で配置

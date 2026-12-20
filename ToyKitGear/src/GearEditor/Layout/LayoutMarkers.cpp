@@ -211,14 +211,14 @@ void SceneViewer::DrawMarker()
             }
             const auto p = screen(point.screen);
             draw->AddCircle(p, 7, color, 0, 2);
-            const float yaw = Math::ToRadians(row.data.value("yaw", MarkerDesc{}.yaw));
+            const float yaw = Math::ToRadians(row.MarkerData().yaw);
             const auto tip = renderer->WorldToScreen(pos + Vector3(std::sin(yaw), 0, std::cos(yaw)));
             if (tip.visible)
             {
                 draw->AddLine(p, screen(tip.screen), color, 2);
                 draw->AddCircleFilled(screen(tip.screen), 3, color);
             }
-            const auto& id = row.data.at("id").get_ref<const std::string&>();
+            const auto& id = row.MarkerData().id;
             draw->AddText({p.x + 11, p.y - 21}, IM_COL32_BLACK, id.c_str());
             draw->AddText({p.x + 10, p.y - 22}, color, id.c_str());
         }

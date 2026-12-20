@@ -1,6 +1,5 @@
 #pragma once
 
-#include "Utils/JsonHelper.h"
 #include "Utils/MathUtil.h"
 #include <imgui.h>
 #include <algorithm>
@@ -8,16 +7,6 @@
 #include <cmath>
 
 namespace toy::kit::gear {
-
-inline Quaternion LayoutRotation(const nlohmann::json& entry)
-{
-    if (!entry.contains("rotation"))
-    {
-        return Quaternion::Identity;
-    }
-    const auto& q = entry.at("rotation");
-    return Quaternion(q.at(0), q.at(1), q.at(2), q.at(3));
-}
 
 // Quaternion::FromEulerDegrees の逆変換。Y が ±90 度の場合は Z を 0 に固定する。
 inline std::array<float, 3> LayoutAngles(Quaternion q)
@@ -43,15 +32,14 @@ inline std::array<float, 3> LayoutAngles(Quaternion q)
             Math::ToDegrees(std::atan2(2 * (q.z*q.w - q.x*q.y), 1 - 2 * (q.y*q.y + q.z*q.z)))};
 }
 
-inline bool EditLayoutRotation(nlohmann::json& entry)
+inline bool EditLayoutRotation(Quaternion& rotation)
 {
-    auto angles = LayoutAngles(LayoutRotation(entry));
+    auto angles = LayoutAngles(rotation);
     if (!ImGui::DragFloat3("Rotation (deg)", angles.data(), .5f))
     {
         return false;
     }
-    const auto q = Quaternion::FromEulerDegrees(Vector3(angles[0], angles[1], angles[2]));
-    entry["rotation"] = {q.x, q.y, q.z, q.w};
+    rotation = Quaternion::FromEulerDegrees(Vector3(angles[0], angles[1], angles[2]));
     return true;
 }
 

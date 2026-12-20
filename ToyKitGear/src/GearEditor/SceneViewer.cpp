@@ -142,7 +142,7 @@ void SceneViewer::SelectTab(SceneEditorTab tab)
     {
         if (mTab == SceneEditorTab::Stage)
         {
-            mSession->stagePanel.Restore(*mSession->owner, mSession->document.desc);
+            mSession->stagePanel.Restore(*mSession->owner, mSession->draft.Source());
         }
         mSession->RestoreOverview(*GetApp()->GetRenderer());
         GetApp()->GetAudioSystem()->StopMusic(toy::MusicLayer::Preview);
@@ -189,7 +189,7 @@ void SceneViewer::SetPaused(bool paused)
         {
             for (const auto& row : group.rows)
             {
-                if (row.data != row.initial)
+                if (row.Changed())
                 {
                     mSession->Preview(row);
                 }
@@ -272,27 +272,10 @@ void SceneViewer::DrawPanel()
     ImGui::SameLine();
     if (ImGui::Button("Check"))
     {
-        std::optional<SceneLayoutDesc> layout;
-        std::string layoutError;
-        if (session.dirty)
-        {
-            try
-            {
-                layout = ParseSceneLayout(session.draft.Serialize().dump());
-            }
-            catch (const std::exception& e)
-            {
-                layoutError = e.what();
-            }
-        }
         session.diagnostics = session.owner->CheckScene({
-            .layout = layout ? &*layout : nullptr,
+            .layout = session.dirty ? &session.draft.desc : nullptr,
             .audio = session.audio.Dirty() ? &session.audio.Draft() : nullptr,
             .hud = session.hud && session.hud->Dirty() ? &session.hud->hud : nullptr});
-        if (!layoutError.empty())
-        {
-            session.diagnostics.insert(session.diagnostics.begin(), layoutError);
-        }
         ImGui::OpenPopup("Scene Check");
     }
     ImGui::SetItemTooltip("現在のシーンを検査します。Stage、Layout、Environment、Audio、HUD の下書きも含みます。保存は行いません。");

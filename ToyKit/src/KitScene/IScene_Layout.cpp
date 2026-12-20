@@ -94,7 +94,7 @@ void IScene::SetLayout(SceneLayoutDesc layout)
     }
     catch (const std::invalid_argument& e)
     {
-        mLayout = std::monostate{};
+        mLayout.reset();
         mLayoutError = location + ": " + e.what();
     }
 }
@@ -106,11 +106,13 @@ void IScene::ReadLayout(const std::string& dir)
     if (!std::filesystem::exists(path, ec) && !ec)
     {
         // 初回保存まではファイルを作らない。
-        mLayout = SceneLayoutDocument{.path = path.string(), .isNew = true};
+        mLayout.emplace();
+        mLayoutDocument = SceneLayoutDocument{.path = path.string(), .isNew = true};
     }
     else if (auto document = LoadSceneLayout(path.string(), &mLayoutError))
     {
-        mLayout = std::move(*document);
+        mLayout = document->desc;
+        mLayoutDocument = std::move(*document);
     }
     else
     {
@@ -120,7 +122,7 @@ void IScene::ReadLayout(const std::string& dir)
 
 void IScene::ApplyLayout()
 {
-    auto* layout = LayoutDesc(mLayout);
+    auto* layout = &mLayout.value();
     mStage.ApplyLayout(*layout);
     if (!layout->staticObjects.empty() || !layout->particles.empty())
     {

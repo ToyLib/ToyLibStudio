@@ -104,15 +104,17 @@ void LayoutTopSurface()
     CHECK(!scene.UseFixedCamera("Eye", "Eye") && !scene.UseFixedCamera("Missing", "Target"));
     CHECK(scene.UseFixedCamera(Vector3(1,2,3), Vector3::Zero));
     CHECK(app.GetCameraManager()->GetActiveCamera() == camera && camera->GetCameraTarget() == Vector3::Zero);
-    gear::LayoutDraft areaDraft(*scene.GetLayoutDocument());
-    areaDraft.playArea->min.x = 16;
-    CHECK(!SaveJsonDraft(*scene.GetLayoutDocument(), areaDraft.Serialize().dump()));
-    areaDraft.playArea.reset();
-    CHECK(!areaDraft.Serialize().contains("playArea"));
+    gear::LayoutDraft areaDraft(*scene.GetLayoutDocument(), layout);
+    CHECK(areaDraft.Current().source == &layout->player->position);
+    CHECK(areaDraft.Current().Position().y == -10 && !areaDraft.Current().Changed());
+    areaDraft.desc.playArea->min.x = 16;
+    CHECK(!areaDraft.Save(*scene.GetLayoutDocument()));
+    areaDraft.desc.playArea.reset();
+    CHECK(!areaDraft.desc.playArea);
     CHECK(layout->npcs[0].position.y == 12 && layout->npcs[1].position.y == 9 && layout->npcs[2].position.y == 2);
     auto p = layout->staticObjects[0].position;
     CHECK(scene.SnapToTop(p, &layout->staticObjects[0].position) && p.y == 6);
-    auto saved = gear::LayoutDraft(*scene.GetLayoutDocument()).Serialize();
+    auto saved = nlohmann::json::parse(SceneLayoutJson(areaDraft.desc));
     CHECK(saved["player"]["position"][1] == -10 && saved["player"]["onTop"] == true);
     CHECK(saved["staticObjects"][0]["position"][1] == -30);
     scene.Unload();
@@ -299,20 +301,37 @@ void SceneSettingsPaths()
     CHECK(!identity.selected && identity.groups[identity.group].rows.front().editId == secondId);
     identity.Add(gear::LayoutDraft::NPC, "Third");
     CHECK(identity.Current().editId != firstId && identity.Current().editId != secondId);
+    auto& remaining = identity.groups[identity.group].rows.front();
+    remaining.Move(Vector3(8,2,4));
+    CHECK(remaining.Changed() && identity.desc.npcs.front().position == Vector3(8,2,4));
+    remaining.Revert();
+    CHECK(!remaining.Changed() && identity.desc.npcs.front().position.x == 1);
+    identity.RevertAll(*draft);
+    CHECK(identity.desc.npcs.empty() && !identity.selected);
+    identity.Add(gear::LayoutDraft::Enemy, "Scout");
+    CHECK(!identity.Current().Point().respawnDelaySec);
+    identity.Current().Point().respawnDelaySec = 0;
+    identity.Duplicate();
+    identity.Current().Point().respawnDelaySec.reset();
+    const auto spawn = ParseSceneLayout(SceneLayoutJson(identity.desc)).spawners.at(0);
+    CHECK(spawn.respawnDelaySec == SpawnerDesc{}.respawnDelaySec);
+    CHECK(spawn.points[0].respawnDelaySec == 0 && !spawn.points[1].respawnDelaySec);
+    identity.Current().Revert();
+    CHECK(identity.Current().Point().respawnDelaySec == 0);
     gear::LayoutDraft markers(*draft);
-    CHECK(!markers.Serialize().contains("markers"));
+    CHECK(markers.desc.markers.empty());
     markers.Add(gear::LayoutDraft::Marker, {});
     markers.Current().Move(Vector3(1, 4.5f, -3));
-    markers.Current().data["id"] = "Eye";
-    markers.Current().data["yaw"] = 90;
+    markers.Current().MarkerData().id = "Eye";
+    markers.Current().MarkerData().yaw = 90;
     markers.Duplicate();
-    CHECK(markers.Current().data.at("id") != "Eye");
-    markers.Current().data["id"] = "Eye";
-    CHECK(!SaveJsonDraft(*draft, markers.Serialize().dump()));
-    markers.Current().data["id"] = "  ";
-    CHECK(!SaveJsonDraft(*draft, markers.Serialize().dump()));
+    CHECK(markers.Current().MarkerData().id != "Eye");
+    markers.Current().MarkerData().id = "Eye";
+    CHECK(!markers.Save(*draft));
+    markers.Current().MarkerData().id = "  ";
+    CHECK(!markers.Save(*draft));
     markers.Delete();
-    auto json = markers.Serialize();
+    auto json = nlohmann::json::parse(SceneLayoutJson(markers.desc));
     CHECK(json.at("markers").size() == 1);
     auto& points = json["markers"];
     points[0]["group"] = "Spikes";
@@ -361,7 +380,7 @@ void SceneSettingsPaths()
     second.Init({&app});
     const auto* loaded = second.GetLayoutDocument();
     CHECK(loaded && !loaded->isNew && loaded->desc.player);
-    CHECK(second.GetSceneLayoutDesc() == &loaded->desc);
+    CHECK(second.GetSceneLayoutDesc() != &loaded->desc);
     CHECK(second.phase == 3);
     const auto* eye = second.FindMarker("Eye");
     CHECK(eye && eye->position == Vector3(1, 4.5f, -3) && eye->yaw == 90);
@@ -392,7 +411,7 @@ void SceneSettingsPaths()
     CHECK(second.FindMarker("Gate")->wait == .5f);
     CHECK(!second.FindMarker("Missing"));
     gear::LayoutDraft reloaded(*loaded);
-    CHECK(SceneLayoutJson(ParseSceneLayout(reloaded.Serialize().dump())) == SceneLayoutJson(ParseSceneLayout(json.dump())));
+    CHECK(SceneLayoutJson(reloaded.desc) == SceneLayoutJson(ParseSceneLayout(json.dump())));
     const auto patrols = reloaded.PatrolGroups(gear::LayoutDraft::PatrolFilter::Assigned);
     CHECK(patrols.size() == 1 && patrols.at("Town") == std::vector<Vector3>({Vector3(3,0,1), Vector3(1,0,1)}));
     for (auto& group : reloaded.groups)
@@ -403,7 +422,7 @@ void SceneSettingsPaths()
         }
         group.rows.back().Move(Vector3(7,0,1));
         CHECK(reloaded.PatrolGroups().at("Town").back() == Vector3(7,0,1));
-        group.rows.back().data["group"] = "Spikes";
+        group.rows.back().MarkerData().group = "Spikes";
         CHECK(reloaded.PatrolGroups().contains("Spikes"));
         CHECK(reloaded.PatrolGroups(gear::LayoutDraft::PatrolFilter::Assigned).empty());
     }
@@ -434,30 +453,31 @@ void SceneSettingsPaths()
     CHECK(!ground.collision.has_value() && !ground.autoPlayArea.has_value());
     CHECK(ground.ResolveCollision() && ground.ResolveAutoPlayArea() && ground.axisScale == Vector3(1, 1, 1));
     gear::LayoutDraft edit(*single);
-    edit.background2D = {true, "Studio/Textures/Sky.png", BackgroundFit::Contain};
-    edit.grounds.push_back({{"model", "Terrain/B.glb"}, {"position", {1, 2, 3}},
-                            {"rotation", {0, .70710678, 0, .70710678}}, {"axisScale", {2, 3, 4}}, {"scale", 1.5},
-                            {"collision", false}, {"playArea", "None"}});
-    CHECK(SaveJsonDraft(*single, edit.Serialize().dump()));
+    edit.desc.background2D = {true, "Studio/Textures/Sky.png", BackgroundFit::Contain};
+    edit.AddGround({.model="Terrain/B.glb", .position=Vector3(1,2,3),
+                    .rotation=Quaternion(0,.70710678f,0,.70710678f), .scale=1.5f,
+                    .axisScale=Vector3(2,3,4), .collision=false, .autoPlayArea=false});
+    CHECK(edit.Save(*single));
     const auto multiple = LoadSceneLayout(path.string());
     CHECK(multiple && multiple->desc.grounds.size() == 2);
-    CHECK(multiple->desc.background2D == edit.background2D);
+    CHECK(multiple->desc.background2D == edit.desc.background2D);
     const auto& extra = multiple->desc.grounds.back();
     CHECK(extra.collision == false && extra.autoPlayArea == false);
     CHECK(extra.scale == 1.5f && extra.position == Vector3(1, 2, 3) && extra.axisScale == Vector3(2, 3, 4));
     CHECK(std::abs(extra.rotation.y - 0.707107f) < 0.0001f);
     gear::LayoutDraft restored(*multiple);
-    restored.grounds.pop_back();
-    restored.grounds.push_back({{"planeSize", 80}, {"color", {0.25, 0.5, 1}},
-                                {"position", {2,-3,4}}, {"playArea", "None"}});
-    CHECK(SaveJsonDraft(*multiple, restored.Serialize().dump()));
+    restored.groundIndex = 1;
+    restored.RemoveGround();
+    restored.AddGround({.position=Vector3(2,-3,4), .autoPlayArea=false, .planeSize=80,
+                        .planeColor=Vector3(.25f,.5f,1)});
+    CHECK(restored.Save(*multiple));
     const auto mixed = LoadSceneLayout(path.string());
     CHECK(mixed && mixed->desc.grounds.size() == 2 && !mixed->desc.grounds.front().planeSize);
     const auto& plane = mixed->desc.grounds.back();
     CHECK(plane.planeSize == 80 && plane.position == Vector3(2,-3,4));
     CHECK(plane.planeColor == Vector3(.25f,.5f,1) && plane.ResolveCollision() && !plane.ResolveAutoPlayArea());
-    restored.grounds.back() = {{"planeSize", 2000}, {"ocean", true}};
-    CHECK(SaveJsonDraft(*mixed, restored.Serialize().dump()));
+    restored.desc.grounds.back() = {.planeSize=2000, .ocean=true};
+    CHECK(restored.Save(*mixed));
     const auto sea = LoadSceneLayout(path.string());
     CHECK(sea && sea->desc.grounds.size() == 2);
     const auto& ocean = sea->desc.grounds.back();
@@ -481,13 +501,21 @@ void SceneSettingsPaths()
     CHECK(!SaveJsonDraft(*sea, R"({"ground":[{"model":"x.glb","ocean":true}]})"));
     CHECK(!ocean.oceanSettings.shore.depthColor && !ocean.oceanSettings.shore.foamEnabled);
     CHECK(ocean.oceanSettings.waveSpeed == 1 && ocean.oceanSettings.waveStrength == .22f);
-    restored.grounds.back().update({{"waveSpeed", 0}, {"waveStrength", .4}, {"waveScale", 2},
-                                    {"depthColor", true}, {"depthRange", 3}, {"foamEnabled", true},
-                                    {"foamWidth", .7}, {"foamSpeed", 0}, {"foamStrength", .3},
-                                    {"foamColor", {.8,.9,1}},
-                                    {"windAngle", -90}, {"reflectionStrength", .6},
-                                    {"sunGlitterStrength", 1.5}, {"shallowColor", {.1,.4,.7}}});
-    CHECK(SaveJsonDraft(*sea, restored.Serialize().dump()));
+    auto& seaDraft = restored.desc.grounds.back().oceanSettings;
+    seaDraft.waveSpeed = 0;
+    seaDraft.waveStrength = .4f;
+    seaDraft.waveScale = 2;
+    seaDraft.windAngle = -90;
+    seaDraft.reflectionStrength = .6f;
+    seaDraft.sunGlitterStrength = 1.5f;
+    seaDraft.shallowColor = Vector3(.1f,.4f,.7f);
+    seaDraft.shore.depthColor = seaDraft.shore.foamEnabled = true;
+    seaDraft.shore.depthRange = 3;
+    seaDraft.shore.foamWidth = .7f;
+    seaDraft.shore.foamSpeed = 0;
+    seaDraft.shore.foamStrength = .3f;
+    seaDraft.shore.foamColor = Vector3(.8f,.9f,1);
+    CHECK(restored.Save(*sea));
     const auto tuned = LoadSceneLayout(path.string());
     CHECK(tuned && tuned->desc.grounds.size() == 2);
     const auto& settings = tuned->desc.grounds.back().oceanSettings;
@@ -502,7 +530,7 @@ void SceneSettingsPaths()
     for (const auto* key : {"waveSpeed", "waveStrength", "waveScale", "sunGlitterStrength", "reflectionStrength",
                             "foamWidth", "depthRange", "foamStrength", "foamSpeed"})
     {
-        auto invalid = restored.Serialize();
+        auto invalid = nlohmann::json::parse(SceneLayoutJson(restored.desc));
         invalid["ground"][1][key] = -1;
         CHECK(!SaveJsonDraft(*tuned, invalid.dump()));
     }
@@ -510,17 +538,17 @@ void SceneSettingsPaths()
     CHECK(!SaveJsonDraft(*tuned, R"({"ground":[{"planeSize":1,"ocean":true,"waveScale":0}]})"));
     // 海の既定値と同じ値を明示した場合も、保存後に通常平面に戻すと違いが出る。
     gear::LayoutDraft draftSea(*tuned);
-    draftSea.AddGround({{"planeSize", 20}, {"ocean", true}, {"collision", false},
-                        {"playArea", "None"}, {"color", {.015, .12, .26}}});
-    CHECK(SaveJsonDraft(*tuned, draftSea.Serialize().dump()));
+    draftSea.AddGround({.collision=false, .autoPlayArea=false, .planeSize=20,
+                        .ocean=true, .planeColor=Vector3(.015f,.12f,.26f)});
+    CHECK(draftSea.Save(*tuned));
     const auto reopened = LoadSceneLayout(path.string());
     CHECK(reopened && reopened->desc.grounds.size() == 3);
     gear::LayoutDraft asPlanes(*reopened);
     for (auto index : {1, 2})
     {
-        asPlanes.grounds[index]["ocean"] = false;
+        asPlanes.desc.grounds[index].ocean = false;
     }
-    CHECK(SaveJsonDraft(*reopened, asPlanes.Serialize().dump()));
+    CHECK(asPlanes.Save(*reopened));
     const auto changed = LoadSceneLayout(path.string());
     CHECK(changed && changed->desc.grounds.size() == 3);
     const auto& inherited = changed->desc.grounds[1];
@@ -531,10 +559,10 @@ void SceneSettingsPaths()
     CHECK(fixed.collision == false && fixed.autoPlayArea == false);
     CHECK(!fixed.ResolveCollision() && !fixed.ResolveAutoPlayArea());
     CHECK(fixed.ResolvePlaneColor() == codeOcean.ResolvePlaneColor());
-    restored.grounds.pop_back();
-    CHECK(restored.Serialize().at("ground").at(0).at("model") == "Terrain/A.glb");
-    restored.grounds.clear();
-    CHECK(!restored.Serialize().contains("ground"));
+    restored.RemoveGround();
+    CHECK(restored.desc.grounds.front().model == "Terrain/A.glb");
+    restored.RemoveGround();
+    CHECK(restored.desc.grounds.empty());
     CHECK(fs::exists(path.string() + ".bak01"));
     second.Unload();
     fs::remove_all(root);
@@ -542,28 +570,26 @@ void SceneSettingsPaths()
 void GroundSelection()
 {
     SceneLayoutDocument scene;
-    scene.sourceJson = R"({"ground":[{"model":"A.glb","tag":"kept"},{"planeSize":20,"ocean":true}]})";
-    scene.desc.grounds.resize(2);
-    scene.desc.grounds[1].ocean = true;
+    scene.desc.grounds = {{.model="A.glb"}, {.planeSize=20, .ocean=true}};
     gear::LayoutDraft draft(scene);
     CHECK(draft.groundIndex == 0);
-    draft.AddGround(draft.grounds[0]);
+    draft.AddGround(draft.desc.grounds[0]);
     CHECK(draft.groundIndex == 2 && draft.groundSources[2] == nullptr);
-    draft.grounds[2]["model"] = "B.glb";
-    CHECK(draft.grounds[0]["model"] == "A.glb");
+    draft.desc.grounds[2].model = "B.glb";
+    CHECK(draft.desc.grounds[0].model == "A.glb");
     draft.groundIndex = 0;
     draft.RemoveGround();
     CHECK(draft.groundSources[0] == &scene.desc.grounds[1]);
     CHECK(draft.groundSources[1] == nullptr);
-    CHECK(draft.Serialize()["ground"][1]["tag"] == "kept");
-    draft.AddGround({{"terrain","Studio/Terrain/Hill.terrain.json"}});
+    CHECK(draft.desc.grounds[1].model == "B.glb");
+    draft.AddGround({.terrain="Studio/Terrain/Hill.terrain.json"});
     CHECK(draft.groundIndex == 2);
     draft.RemoveGround();
     CHECK(draft.groundIndex == 1);
     draft.RemoveGround();
     draft.RemoveGround();
     CHECK(draft.groundIndex == 0 && draft.groundSources.empty());
-    CHECK(!draft.Serialize().contains("ground"));
+    CHECK(draft.desc.grounds.empty());
 }
 
 void TerrainPreviewInput()
@@ -672,8 +698,8 @@ void GeneratedTerrain()
     const auto* desc = scene.GetSceneLayoutDesc();
     CHECK(desc && desc->grounds.size() == 1 && desc->grounds[0].terrain == logical);
     const auto* document = scene.GetLayoutDocument();
-    CHECK(document && &document->desc == desc);
-    CHECK(gear::LayoutDraft(*document).Serialize()["ground"][0]["terrain"] == logical);
+    CHECK(document && &document->desc != desc);
+    CHECK(gear::LayoutDraft(*document).desc.grounds[0].terrain == logical);
     CHECK(std::abs(scene.TerrainPoint(3,7).y-10) < .001f);
     CHECK(scene.GetTerrainArea() && scene.GetTerrainArea()->min == Vector3(-16,0,3));
     CHECK(scene.GetPlayArea() && scene.GetPlayArea()->max == Vector3(22,0,11));
@@ -766,12 +792,12 @@ void RunLayoutTests()
 {
     {
         gear::LayoutDraft draft(SceneLayoutDocument{});
-        draft.postEffect[0] = {{toy::PostEffectType::CRT, 1}, true, 0, 1, 2, true, true};
-        draft.postEffect[1].effect = {toy::PostEffectType::Bloom, .25f};
-        auto saved = draft.Serialize();
+        draft.desc.postEffect[0] = {{toy::PostEffectType::CRT, 1}, true, 0, 1, 2, true, true};
+        draft.desc.postEffect[1].effect = {toy::PostEffectType::Bloom, .25f};
+        auto saved = nlohmann::json::parse(SceneLayoutJson(draft.desc));
         std::string error;
         auto loaded = ParseSceneLayoutDocument("Layout.json", saved.dump(), error);
-        CHECK(loaded && gear::LayoutDraft(*loaded).Serialize() == saved);
+        CHECK(loaded && nlohmann::json::parse(SceneLayoutJson(gear::LayoutDraft(*loaded).desc)) == saved);
         ScenePostEffect effect;
         effect.SetSettings(loaded->desc.postEffect);
         effect.Update(1);
@@ -783,7 +809,7 @@ void RunLayoutTests()
         effect.SetPostEffectOverride(std::nullopt);
         CHECK(effect.Current().stage0.intensity == .75f);
         PostEffectPlayback preview;
-        effect.Preview(preview.Sample(draft.postEffect, .5f));
+        effect.Preview(preview.Sample(draft.desc.postEffect, .5f));
         CHECK(effect.Current().stage0.intensity == .25f);
         effect.Preview(std::nullopt);
         CHECK(effect.Current().stage0.intensity == .75f);
@@ -792,8 +818,8 @@ void RunLayoutTests()
         CHECK(effect.Current().stage0.intensity == .75f);
         effect.RestartStage(0);
         CHECK(effect.Current().stage0.intensity == 0);
-        draft.postEffect[0].loop = false;
-        effect.SetSettings(draft.postEffect);
+        draft.desc.postEffect[0].loop = false;
+        effect.SetSettings(draft.desc.postEffect);
         effect.Update(3);
         CHECK(effect.Current().stage0.intensity == 1);
 
@@ -812,26 +838,26 @@ void RunLayoutTests()
     {
         SceneLayoutDocument scene;
         gear::LayoutDraft draft(scene);
-        CHECK(!draft.background2D.enabled);
-        draft.nameBoard = {30, 5};
-        auto invalid = draft.Serialize();
+        CHECK(!draft.desc.background2D.enabled);
+        draft.desc.nameBoard = {30, 5};
+        auto invalid = nlohmann::json::parse(SceneLayoutJson(draft.desc));
         invalid["nameBoard"]["fadeDistance"] = -1;
         std::string boardError;
         CHECK(!ParseSceneLayoutDocument("Layout.json", invalid.dump(), boardError));
         std::string error;
         for (auto fit : {BackgroundFit::Cover, BackgroundFit::Contain, BackgroundFit::Stretch})
         {
-            draft.background2D = {true, "Studio/Textures/Forest.jpg", fit};
-            auto json = draft.Serialize();
+            draft.desc.background2D = {true, "Studio/Textures/Forest.jpg", fit};
+            auto json = nlohmann::json::parse(SceneLayoutJson(draft.desc));
             auto loaded = ParseSceneLayoutDocument("Layout.json", json.dump(), error);
             CHECK(loaded && loaded->desc.nameBoard.maxDistance == 30 && loaded->desc.nameBoard.fadeDistance == 5);
-            CHECK(loaded && loaded->desc.background2D == draft.background2D);
-            CHECK(gear::LayoutDraft(*loaded).Serialize() == json);
+            CHECK(loaded && loaded->desc.background2D == draft.desc.background2D);
+            CHECK(nlohmann::json::parse(SceneLayoutJson(gear::LayoutDraft(*loaded).desc)) == json);
         }
-        draft.background2D.enabled = false;
-        auto saved = draft.Serialize();
+        draft.desc.background2D.enabled = false;
+        auto saved = nlohmann::json::parse(SceneLayoutJson(draft.desc));
         auto disabled = ParseSceneLayoutDocument("Layout.json", saved.dump(), error);
-        CHECK(disabled && disabled->desc.background2D == draft.background2D);
+        CHECK(disabled && disabled->desc.background2D == draft.desc.background2D);
         auto& bg = saved["background2D"];
         bg["enabled"] = true;
         for (auto path : {"", "../outside.jpg", "/outside.jpg", "Studio/Textures/../outside.jpg"})

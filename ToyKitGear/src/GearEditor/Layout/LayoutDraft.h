@@ -1,47 +1,85 @@
 #pragma once
 
 #include "KitScene/SceneLayoutDocument.h"
-#include "Utils/JsonHelper.h"
+#include <variant>
 #include <algorithm>
 #include <map>
 
 namespace toy::kit::gear {
 
-//=============================================================================
-// LayoutDraft
-//  シーンの配置を直接書き換えず、編集用の行に元の JSON と配置への参照を保持する。
-//  行を移動しても source は元の配置を指す。複製・保存時にはゲーム固有の属性も引き継ぐ。
-//=============================================================================
+// 編集値は desc に集約する。行は配列の再確保をまたいで添字で編集先を引く。
 class LayoutDraft
 {
 public:
-    using Json = nlohmann::json;
     enum Kind { Player, NPC, Companion, Static, Particle, Enemy, Marker };
+    using Value = std::variant<PlacementDesc, MarkerDesc, SpawnPointDesc>;
+
     struct Row
     {
-        Json data;
-        Json initial;
+        Value initial;
         const Vector3* source;
-        int editId; // セッション内で一意。行を削除しても残りの行の ID は変更しない。
+        int editId;
+        SceneLayoutDesc* desc;
+        Kind kind;
+        size_t index, spawnerIndex;
 
-        Vector3 Position() const
+        PlacementDesc* Placement() const
         {
-            const auto& p = data.at("position");
-            return Vector3(p[0].get<float>(), p[1].get<float>(), p[2].get<float>());
+            switch (kind)
+            {
+            case Player: return &desc->player.value();
+            case NPC: return &desc->npcs.at(index);
+            case Companion: return &desc->companions.at(index);
+            case Particle: return &desc->particles.at(index);
+            case Static: return &desc->staticObjects.at(index);
+            default: return nullptr;
+            }
         }
 
-        // いずれかの成分が非有限なら、部分的な書き換えを避けて現在の座標を維持する。
+        MarkerDesc& MarkerData() const { return desc->markers.at(index); }
+        SpawnPointDesc& Point() const { return desc->spawners.at(spawnerIndex).points.at(index); }
+
+        const std::string& Label(const std::string& fallback) const
+        {
+            if (kind == Marker) return MarkerData().id;
+            const auto* p = Placement();
+            return p && !p->type.empty() ? p->type : fallback;
+        }
+
+        Value Snapshot() const
+        {
+            if (kind == Marker) return MarkerData();
+            if (kind == Enemy) return Point();
+            return *Placement();
+        }
+
+        void Revert()
+        {
+            if (kind == Marker) MarkerData() = std::get<MarkerDesc>(initial);
+            else if (kind == Enemy) Point() = std::get<SpawnPointDesc>(initial);
+            else *Placement() = std::get<PlacementDesc>(initial);
+        }
+
+        bool Changed() const
+        {
+            if (kind == Marker) return MarkerData() != std::get<MarkerDesc>(initial);
+            if (kind == Enemy) return Point() != std::get<SpawnPointDesc>(initial);
+            return *Placement() != std::get<PlacementDesc>(initial);
+        }
+
+        bool OnTop() const { return kind == Enemy ? Point().onTop : kind != Marker && Placement()->onTop; }
+        Vector3 Position() const
+        {
+            if (kind == Marker) return MarkerData().position;
+            return kind == Enemy ? Point().position : Placement()->position;
+        }
+
         void Move(Vector3 p)
         {
-            if (!std::isfinite(p.x) || !std::isfinite(p.y) || !std::isfinite(p.z))
-            {
-                return;
-            }
-            auto number = [](float value) {
-                double rounded = std::round(double(value) * 1000) / 1000;
-                return static_cast<float>(rounded) == value ? rounded : double(value);
-            };
-            data["position"] = {number(p.x), number(p.y), number(p.z)};
+            if (!std::isfinite(p.x) || !std::isfinite(p.y) || !std::isfinite(p.z)) return;
+            if (kind == Marker) MarkerData().position = p;
+            else if (kind == Enemy) Point().position = p;
+            else Placement()->position = p;
         }
     };
     struct Group
@@ -49,81 +87,53 @@ public:
         Kind kind;
         std::string name;
         std::vector<Row> rows;
-        Json spawner;
+        size_t spawnerIndex{};
     };
-    // 候補一覧と Top View は未保存の移動・追加・削除を同じ順序で反映する。
+
     enum class PatrolFilter { All, Assigned };
     std::map<std::string, std::vector<Vector3>> PatrolGroups(PatrolFilter filter = PatrolFilter::All) const
     {
         std::map<std::string, std::vector<Vector3>> result;
         if (filter == PatrolFilter::Assigned)
         {
-            for (const auto& g : groups)
+            for (const auto& npc : desc.npcs)
             {
-                if (g.kind == NPC)
-                {
-                    for (const auto& row : g.rows)
-                    {
-                        if (row.data.contains("patrolGroup"))
-                        {
-                            result.try_emplace(row.data.at("patrolGroup").get<std::string>());
-                        }
-                    }
-                }
-            }
-            if (result.empty())
-            {
-                return result;
+                if (!npc.patrolGroup.empty()) result.try_emplace(npc.patrolGroup);
             }
         }
-        for (const auto& g : groups)
+        for (const auto& marker : desc.markers)
         {
-            if (g.kind != Marker)
-            {
-                continue;
-            }
-            for (const auto& row : g.rows)
-            {
-                const auto name = row.data.value("group", std::string{});
-                if (name.empty() || (filter == PatrolFilter::Assigned && !result.contains(name)))
-                {
-                    continue;
-                }
-                result[name].push_back(row.Position());
-            }
+            if (!marker.group.empty() && (filter == PatrolFilter::All || result.contains(marker.group)))
+                result[marker.group].push_back(marker.position);
         }
         std::erase_if(result, [](const auto& pair) { return pair.second.size() < MarkerView::MinPatrolPoints; });
         return result;
     }
 
-    NameBoardDistance nameBoard;
-    Background2DDesc background2D;
-    ScenePostEffectSettings postEffect{};
-    std::optional<PlayArea> playArea;
+    SceneLayoutDesc desc;
     // 元の地形の順番を保持し、削除で行が詰まっても別の海を変更しない。
     std::vector<const GroundDesc*> groundSources;
-    std::vector<Json> grounds;
     size_t groundIndex{};
 
-    void AddGround(Json entry)
+    void AddGround(GroundDesc entry)
     {
-        groundIndex = grounds.size();
-        grounds.push_back(std::move(entry));
-        groundSources.resize(grounds.size(), nullptr);
+        groundIndex = desc.grounds.size();
+        desc.grounds.push_back(std::move(entry));
+        groundSources.resize(desc.grounds.size(), nullptr);
     }
 
     void RemoveGround()
     {
-        if (groundIndex >= grounds.size())
+        if (groundIndex >= desc.grounds.size())
         {
             return;
         }
-        grounds.erase(grounds.begin()+groundIndex);
+        desc.grounds.erase(desc.grounds.begin()+groundIndex);
         if (groundIndex < groundSources.size())
         {
             groundSources.erase(groundSources.begin()+groundIndex);
         }
-        if (groundIndex && groundIndex == grounds.size())
+        if (groundIndex && groundIndex == desc.grounds.size())
         {
             --groundIndex;
         }
@@ -134,198 +144,135 @@ public:
     size_t index  { 0 };
     bool selected           { false };
 
-    explicit LayoutDraft(const SceneLayoutDocument& document)
-        : nameBoard(document.desc.nameBoard), background2D(document.desc.background2D), postEffect(document.desc.postEffect),
-          playArea(document.desc.playArea)
+    LayoutDraft(const LayoutDraft&) = delete;
+    LayoutDraft& operator=(const LayoutDraft&) = delete;
+    explicit LayoutDraft(const SceneLayoutDocument& document, const SceneLayoutDesc* runtime = nullptr)
+        : source(runtime ? runtime : &document.desc)
     {
-        const auto root = Json::parse(document.sourceJson);
-        if (root.contains("ground"))
-        {
-            for (const auto& ground : document.desc.grounds)
-            {
-                groundSources.push_back(&ground);
-            }
-            root.at("ground").get_to(grounds);
-        }
-        groups.push_back({Player, "Player", {}, {}});
-        if (document.desc.player)
-        {
-            groups.back().rows.push_back({root.at("player"), root.at("player"), &document.desc.player->position, nextId++});
-        }
-
-        auto placements = [&](Kind kind, const char* key, const char* name, const auto& items) {
-            groups.push_back({kind, name, {}, {}});
-            if (!root.contains(key))
-            {
-                return;
-            }
-            auto& rows = groups.back().rows;
-            for (const auto& entry : root.at(key))
-            {
-                rows.push_back({entry, entry, &items.at(rows.size()).position, nextId++});
-            }
-        };
-        placements(NPC, "npcs", "NPCs", document.desc.npcs);
-        placements(Particle, "particles", "Particles", document.desc.particles);
-        placements(Companion, "companions", "Companions", document.desc.companions);
-        placements(Static, "staticObjects", "Static objects", document.desc.staticObjects);
-        groups.push_back({Marker, "Markers", {}, {}});
-        for (size_t i = 0; i < document.desc.markers.size(); ++i)
-        {
-            const auto& item = root.at("markers").at(i);
-            groups.back().rows.push_back({item, item, &document.desc.markers[i].position, nextId++});
-        }
-        for (size_t i = 0; i < document.desc.spawners.size(); ++i)
-        {
-            const auto& src = document.desc.spawners[i];
-            const auto& obj = root.at("spawners").at(i);
-            groups.push_back({Enemy, src.type, {}, obj});
-            for (size_t j = 0; j < src.points.size(); ++j)
-            {
-                const auto& point = obj.at("points").at(j);
-                groups.back().rows.push_back({point, point, &src.points[j].position, nextId++});
-            }
-        }
+        RevertAll(document);
     }
 
+    void RevertAll(const SceneLayoutDocument& document)
+    {
+        groups.clear();
+        groundSources.clear();
+        group = index = groundIndex = 0;
+        selected = false;
+        desc = document.desc;
+        const auto& src = document.desc;
+        const auto& live = *source;
+        for (const auto& ground : live.grounds) groundSources.push_back(&ground);
+        groups.push_back({Player, "Player", {}});
+        if (src.player) Track(*src.player, &live.player->position, groups.back());
+        auto add = [&](Kind kind, const std::string& name, const auto& items, const auto& targets, size_t spawner = 0) {
+            groups.push_back({kind, name, {}, spawner});
+            for (size_t i = 0; i < items.size(); ++i) Track(items[i], &targets.at(i).position, groups.back());
+        };
+        add(NPC, "NPCs", src.npcs, live.npcs);
+        add(Particle, "Particles", src.particles, live.particles);
+        add(Companion, "Companions", src.companions, live.companions);
+        add(Static, "Static objects", src.staticObjects, live.staticObjects);
+        add(Marker, "Markers", src.markers, live.markers);
+        for (size_t i = 0; i < src.spawners.size(); ++i)
+            add(Enemy, src.spawners[i].type, src.spawners[i].points, live.spawners.at(i).points, i);
+    }
+
+    const SceneLayoutDesc& Source() const { return *source; }
     Row& Current() { return groups.at(group).rows.at(index); }
 
     void Add(Kind kind, const std::string& type)
     {
+        if (kind == Player && desc.player) return;
         const Vector3 pos = selected ? Current().Position() : Vector3::Zero;
-        size_t dest = 0;
-        for (; dest < groups.size(); ++dest)
+        auto it = std::ranges::find_if(groups, [&](const Group& g) {
+            return g.kind == kind && (kind != Enemy || g.name == type);
+        });
+        group = it - groups.begin();
+        if (it == groups.end())
         {
-            if (groups[dest].kind == kind && (kind != Enemy || groups[dest].name == type))
-            {
-                break;
-            }
+            groups.push_back({Enemy, type, {}, desc.spawners.size()});
+            desc.spawners.push_back({.type=type});
         }
-        if (dest == groups.size())
-        {
-            groups.push_back({Enemy, type, {}, {{"type", type}}});
-        }
-        Json data = Json::object();
-        if (kind != Enemy && kind != Marker)
-        {
-            data["type"] = type;
-            if (kind == Static && type.starts_with("Capture/"))
-            {
-                data["worldSurface"] = true;
-            }
-        }
-        else if (kind == Enemy)
-        {
-            data["onTop"] = false;
-        }
-        Append(dest, data, pos);
+        if (kind == Enemy) Append(SpawnPointDesc{.position=pos});
+        else if (kind == Marker) Append(MarkerDesc{.position=pos});
+        else Append(PlacementDesc{.type=type, .position=pos});
     }
 
     void Duplicate()
     {
-        auto pos = Current().Position();
-        pos.x += 1.0f;
-        auto copy = Current().data;
-        copy.erase("captureId");
-        copy.erase("targetId");
-        Append(group, copy, pos);
+        if (groups.at(group).kind == Player) return;
+        auto copy = Current().Snapshot();
+        std::visit([](auto& item) { item.position.x += 1.f; }, copy);
+        if (auto* p = std::get_if<PlacementDesc>(&copy))
+        {
+            p->captureId.clear();
+            p->targetId.clear();
+        }
+        Append(std::move(copy));
     }
 
     void Delete()
     {
-        auto& rows = groups.at(group).rows;
-        rows.erase(rows.begin() + index);
+        auto& g = groups.at(group);
+        if (g.kind == Player) desc.player.reset();
+        else if (g.kind == Marker) desc.markers.erase(desc.markers.begin()+index);
+        else if (g.kind == Enemy)
+        {
+            auto& points = desc.spawners.at(g.spawnerIndex).points;
+            points.erase(points.begin()+index);
+        }
+        else
+        {
+            auto& items = Placements(g.kind);
+            items.erase(items.begin()+index);
+        }
+        g.rows.erase(g.rows.begin()+index);
+        for (size_t i=index; i<g.rows.size(); ++i) g.rows[i].index = i;
         selected = false;
     }
 
-    bool Save(const SceneLayoutDocument& document) const
-    {
-        try
-        {
-            return SaveSceneLayout(document, ParseSceneLayout(Serialize().dump()));
-        }
-        catch (const std::exception&)
-        {
-            return false;
-        }
-    }
-
-    Json Serialize() const
-    {
-        SceneLayoutDesc settings;
-        settings.nameBoard = nameBoard;
-        settings.postEffect = postEffect;
-        settings.background2D = background2D;
-        auto out = Json::parse(SceneLayoutJson(settings));
-        if (playArea)
-        {
-            auto& area = out["playArea"];
-            area["min"] = {playArea->min.x, playArea->min.z};
-            area["max"] = {playArea->max.x, playArea->max.z};
-        }
-        if (!grounds.empty())
-        {
-            out["ground"] = grounds;
-        }
-        Json spawners = Json::array();
-        for (const auto& g : groups)
-        {
-            if (g.kind == Player)
-            {
-                if (!g.rows.empty())
-                {
-                    out["player"] = g.rows.front().data;
-                }
-                continue;
-            }
-            Json items = Json::array();
-            for (const auto& r : g.rows)
-            {
-                items.push_back(r.data);
-            }
-            if (g.kind == Enemy)
-            {
-                auto spawner = g.spawner;
-                spawner["points"] = std::move(items);
-                spawners.push_back(std::move(spawner));
-            }
-            else
-            {
-                const char* key = g.kind == NPC ? "npcs" : g.kind == Companion ? "companions" :
-                                  g.kind == Particle ? "particles" : g.kind == Marker ? "markers" : "staticObjects";
-                if (!items.empty())
-                {
-                    out[key] = std::move(items);
-                }
-            }
-        }
-        if (!spawners.empty())
-        {
-            out["spawners"] = std::move(spawners);
-        }
-        return out;
-    }
+    bool Save(const SceneLayoutDocument& document) const { return SaveSceneLayout(document, desc); }
 
 private:
+    const SceneLayoutDesc* source;
     int nextId = 1;
-    void Append(size_t dest, Json data, Vector3 pos)
+
+    std::vector<PlacementDesc>& Placements(Kind kind)
     {
-        group = dest;
-        auto& rows = groups[group].rows;
-        if (groups[group].kind == Marker)
+        switch (kind)
         {
+        case NPC: return desc.npcs;
+        case Companion: return desc.companions;
+        case Particle: return desc.particles;
+        case Static: return desc.staticObjects;
+        default: throw std::logic_error("Expected placement list");
+        }
+    }
+
+    void Track(Value value, const Vector3* source, Group& g)
+    {
+        g.rows.push_back({std::move(value), source, nextId++, &desc, g.kind, g.rows.size(), g.spawnerIndex});
+    }
+
+    void Append(Value value)
+    {
+        auto& g = groups.at(group);
+        if (g.kind == Marker)
+        {
+            auto& marker = std::get<MarkerDesc>(value);
             size_t n = 1;
-            std::string id;
             do
             {
-                id = "Marker" + std::to_string(n++);
-            } while (std::ranges::any_of(rows, [&](const Row& row) { return row.data.at("id") == id; }));
-            data["id"] = id;
+                marker.id = "Marker" + std::to_string(n++);
+            } while (desc.FindMarker(marker.id));
+            desc.markers.push_back(marker);
         }
-        index = rows.size();
-        rows.push_back({std::move(data), {}, nullptr, nextId++});
-        Current().Move(pos);
-        Current().initial = Current().data;
+        else if (g.kind == Enemy)
+            desc.spawners.at(g.spawnerIndex).points.push_back(std::get<SpawnPointDesc>(value));
+        else if (g.kind == Player) desc.player = std::get<PlacementDesc>(value);
+        else Placements(g.kind).push_back(std::get<PlacementDesc>(value));
+        index = g.rows.size();
+        Track(std::move(value), nullptr, g);
         selected = true;
     }
 };

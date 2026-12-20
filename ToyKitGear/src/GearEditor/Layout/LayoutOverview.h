@@ -42,12 +42,9 @@ struct LayoutOverview
                 include(row.Position());
             }
         }
-        for (const auto& ground : draft.grounds)
+        for (const auto& ground : draft.desc.grounds)
         {
-            if (ground.contains("position"))
-            {
-                include(LayoutDraft::Row{ground, {}, nullptr}.Position());
-            }
+            include(ground.position);
         }
         if (!bounds)
         {
