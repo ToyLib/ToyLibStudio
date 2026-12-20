@@ -61,11 +61,15 @@ void LayoutTopSurface()
     })";
     struct Scene : IScene
     {
+        const SceneLayoutDesc* fromCode = nullptr;
+        std::vector<Vector3> created;
         const char* GetSceneID() const override { return "Top"; }
         using IScene::UseFixedCamera;
         void DefineWorld() override
         {
+            if (fromCode) SetLayout(*fromCode);
             auto box = [this](const PlacementDesc& item) {
+                created.push_back(item.position);
                 auto* actor = CreateActor<toy::Actor>();
                 actor->SetPosition(item.position);
                 auto* c = actor->CreateComponent<toy::ColliderComponent>();
@@ -85,6 +89,24 @@ void LayoutTopSurface()
     app.GetPhysWorld()->Terrain().SetPolygons({toy::Polygon{Vector3(0,2,0),Vector3(0,2,10),Vector3(10,2,0)}});
     Scene scene;
     scene.Init({&app});
+    // JSON の省略規則は C++ の初期値から独立に検証する。
+    SceneLayoutDesc direct;
+    direct.nameBoard = {30, 5};
+    direct.playArea = PlayArea{Vector3(-16,0,-9), Vector3(16,0,9)};
+    direct.markers = {{.id="Eye", .position=Vector3(0,5,1)}, {.id="Target", .position=Vector3(1,2,3)}};
+    direct.player = PlacementDesc{.position=Vector3(1,-10,1), .onTop=true};
+    direct.staticObjects = {
+        {.type="Box", .position=Vector3(1,-30,1), .onTop=true},
+        {.type="Box", .position=Vector3(1,4,1)},
+        {.type="Wall", .position=Vector3(1,20,1)}
+    };
+    direct.npcs = {
+        {.type="Guide", .position=Vector3(1,12,1)},
+        {.type="Guide", .position=Vector3(40,9,40), .onTop=true},
+        {.type="Guide", .position=Vector3(4,-3,1), .onTop=true}
+    };
+    direct.spawners = {{"Scout", 1, {{.position=Vector3(1,0,1), .onTop=true}}}};
+    CHECK(scene.GetLayoutDocument() && scene.GetLayoutDocument()->desc == direct);
     auto* layout = scene.GetSceneLayoutDesc();
     CHECK(layout && layout->staticObjects[0].position.y == 6);
     CHECK(layout->player->position.y == 7);
@@ -138,14 +160,33 @@ void LayoutTopSurface()
     auto saved = nlohmann::json::parse(SceneLayoutJson(areaDraft.desc));
     CHECK(saved["player"]["position"][1] == -10 && saved["player"]["onTop"] == true);
     CHECK(saved["staticObjects"][0]["position"][1] == -30);
+    const auto resolved = *layout;
+    CHECK(scene.created.size() == 3);
     CHECK(areaDraft.Save(*scene.GetLayoutDocument()));
     scene.Unload();
     CHECK(!stage.GetPlayArea() && !app.GetNameBoardDistance());
+    // 編集後のファイルが存在していても C++ は元の範囲と生成結果を使う。
+    Scene coded;
+    coded.fromCode = &direct;
+    coded.Init({&app});
+    CHECK(!coded.GetLayoutDocument() && coded.GetSceneLayoutDesc());
+    CHECK(*coded.GetSceneLayoutDesc() == resolved && coded.created == scene.created);
+    CHECK(coded.GetPlayArea() == direct.playArea);
+    coded.Unload();
+
     Scene restarted;
     restarted.Init({&app});
     CHECK(restarted.GetLayoutDocument() && restarted.GetLayoutDocument()->desc == areaDraft.desc);
     CHECK(restarted.GetSceneLayoutDesc()->player->position.y == 7);
     CHECK(restarted.GetSceneLayoutDesc()->staticObjects[0].position.y == 6);
+    CHECK(restarted.created == scene.created && !restarted.GetPlayArea());
+    gear::LayoutDraft stale(*restarted.GetLayoutDocument(), restarted.GetSceneLayoutDesc());
+    stale.desc.player->position.x = 9;
+    const auto external = SceneLayoutJson(direct);
+    std::ofstream(dir / "Layout.json") << external;
+    CHECK(!stale.Save(*restarted.GetLayoutDocument()));
+    std::ifstream current(dir / "Layout.json");
+    CHECK(std::string(std::istreambuf_iterator<char>(current), {}) == external);
     restarted.Unload();
     // シーン外で登録された地形は解除しない。
     toy::GroundHit hit;
