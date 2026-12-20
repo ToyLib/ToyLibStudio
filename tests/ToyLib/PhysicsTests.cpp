@@ -104,6 +104,40 @@ void GroundCandidates()
     check(a, a);
 }
 
+void FootSupport()
+{
+    Application app;
+    auto& ground = app.GetPhysWorld()->Ground();
+    Actor player(&app), left(&app), right(&app), front(&app), center(&app);
+    auto* foot = Box(player, C_FOOT | C_GROUND, 0);
+    auto pad = [](Actor& actor, const Vector3& pos) {
+        auto* c = Box(actor, C_GROUND, 0);
+        actor.SetScale(.2f);
+        actor.SetPosition(pos);
+        actor.ComputeWorldTransform();
+        return c;
+    };
+    GroundHit hit;
+    const auto sample = [&] { return ground.SampleFoot(foot, {.allOf = C_GROUND}, hit); };
+    pad(left, Vector3(-1, -.4f, 0));
+    auto* middle = pad(right, Vector3(1, 0, 0));
+    CHECK(!sample()); // Only two supports, and the foot cannot support itself.
+    pad(front, Vector3(0, .4f, 1));
+    CHECK(sample() && hit.collider.Resolve() == middle);
+    auto* base = pad(center, Vector3(0, -.6f, 0));
+    CHECK(sample() && hit.collider.Resolve() == base);
+    center.SetPosition(Vector3(5, 0, 0));
+    center.ComputeWorldTransform();
+    CHECK(sample() && hit.collider.Resolve() == middle);
+
+    Polygon floor;
+    floor.a = Vector3(-4, .9f, -4);
+    floor.b = Vector3(0, .9f, 4);
+    floor.c = Vector3(4, .9f, -4);
+    app.GetPhysWorld()->Terrain().SetPolygons({floor});
+    CHECK(sample() && hit.source == GroundSource::Terrain && std::abs(hit.y - .9f) < .001f);
+}
+
 void Queries()
 {
     Application app;
@@ -142,6 +176,7 @@ void RunPhysicsTests()
 {
     Contacts();
     GroundCandidates();
+    FootSupport();
     Queries();
 }
 } // namespace tests

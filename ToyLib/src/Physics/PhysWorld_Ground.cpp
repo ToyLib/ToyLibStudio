@@ -61,6 +61,65 @@ static inline void NormalizeAxes_Up(const OBB& obb, Vector3& ax, Vector3& ay, Ve
 //  - 成功したら true
 //  - startY/endY の区間内だけを許可（RayDown / SweepDown で共通）
 //=============================================================
+namespace {
+struct FloorTop
+{
+    Vector3 ax, ay, az, topC, radius;
+
+    bool Prepare(const ColliderComponent* c, float cosMaxSlope)
+    {
+        if (!c || !c->GetEnabled() || !c->HasFlag(C_GROUND)) return false;
+        const auto* bv = c->GetBoundingVolume();
+        if (!bv) return false;
+        const auto obb = bv->GetOBB();
+        if (!obb) return false;
+        NormalizeAxes_Up(*obb, ax, ay, az);
+        if (ay.y < cosMaxSlope) return false;
+        radius = obb->radius;
+        topC = obb->pos + ay * radius.y;
+        return true;
+    }
+
+    bool Sample(const ColliderComponent* c, float x, float z, float startY, float endY,
+                GroundHit& outHit) const
+    {
+        // (x,z) を上面座標( ax, az )へ
+        const Vector3 p(x, topC.y, z);
+        const Vector3 d = p - topC;
+
+        const float u = Vector3::Dot(d, ax);
+        const float v = Vector3::Dot(d, az);
+
+        const float eps = 0.01f;
+        if (fabsf(u) > radius.x + eps || fabsf(v) > radius.z + eps)
+        {
+            return false;
+        }
+
+        // 上面平面上の y
+        const float y = topC.y + ax.y * u + az.y * v;
+
+        // 区間外
+        if (y > startY || y < endY)
+        {
+            return false;
+        }
+
+        outHit.hit      = true;
+        outHit.y        = y;
+        outHit.pos      = Vector3(x, y, z);
+        outHit.normal   = ay;
+        outHit.source   = GroundSource::Collider;
+        outHit.collider = c->GetHandle();
+
+        // distance は呼び出し側の定義に合わせてセット（RayDownのとき使う）
+        outHit.distance = std::max(0.0f, startY - y);
+
+        return true;
+    }
+};
+} // namespace
+
 bool GroundQueries::TryGetColliderTopHitAtXZ(const ColliderComponent* c,
                                              float x,
                                              float z,
@@ -71,75 +130,30 @@ bool GroundQueries::TryGetColliderTopHitAtXZ(const ColliderComponent* c,
 {
     outHit = GroundHit{};
 
-    if (!c || !c->GetEnabled())
+    FloorTop top;
+    return top.Prepare(c, cosMaxSlope) && top.Sample(c, x, z, startY, endY, outHit);
+}
+
+void GroundQueries::SampleFloorColliders(const FootPoints& points, float startY, float endY,
+                                         ColliderFilter filter, const ColliderComponent* foot,
+                                         FootHits& hits) const
+{
+    const float cosMaxSlope = cosf(Math::ToRadians(mMaxGroundSlopeDeg));
+    // Each moving collider has one current top face for all five support points.
+    for (const auto* c : mRegistry.GroundItems())
     {
-        return false;
+        if (c == foot || !filter.Matches(c->GetFlags())) continue;
+        FloorTop top;
+        if (!top.Prepare(c, cosMaxSlope)) continue;
+        for (size_t i = 0; i < points.size(); ++i)
+        {
+            GroundHit h;
+            if (top.Sample(c, points[i].x, points[i].z, startY, endY, h) &&
+                (!hits[i].hit || h.y > hits[i].y))
+                hits[i] = h;
+        }
     }
 
-    if (!c->HasFlag(C_GROUND))
-    {
-        return false;
-    }
-
-    const auto bv = c->GetBoundingVolume();
-    if (!bv)
-    {
-        return false;
-    }
-
-    const auto obbSP = bv->GetOBB();
-    if (!obbSP)
-    {
-        return false;
-    }
-
-    const OBB& obb = *obbSP;
-
-    Vector3 ax, ay, az;
-    NormalizeAxes_Up(obb, ax, ay, az);
-
-    // 傾斜がキツい面は床扱いしない
-    if (ay.y < cosMaxSlope)
-    {
-        return false;
-    }
-
-    // 上面中心（上向き ay で）
-    const Vector3 topC = obb.pos + ay * obb.radius.y;
-
-    // (x,z) を上面座標( ax, az )へ
-    const Vector3 p(x, topC.y, z);
-    const Vector3 d = p - topC;
-
-    const float u = Vector3::Dot(d, ax);
-    const float v = Vector3::Dot(d, az);
-
-    const float eps = 0.01f;
-    if (fabsf(u) > obb.radius.x + eps || fabsf(v) > obb.radius.z + eps)
-    {
-        return false;
-    }
-
-    // 上面平面上の y
-    const float y = topC.y + ax.y * u + az.y * v;
-
-    // 区間外
-    if (y > startY || y < endY)
-    {
-        return false;
-    }
-
-    outHit.hit      = true;
-    outHit.y        = y;
-    outHit.pos      = Vector3(x, y, z);
-    outHit.normal   = ay;
-    outHit.source   = GroundSource::Collider;
-    outHit.collider = c->GetHandle();
-
-    // distance は呼び出し側の定義に合わせてセット（RayDownのとき使う）
-    outHit.distance = std::max(0.0f, startY - y);
-
-    return true;
 }
 
 //=============================================================
