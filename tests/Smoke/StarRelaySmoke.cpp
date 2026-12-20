@@ -172,6 +172,12 @@ struct RelaySmoke final : toy::Application
             fs::copy(game, dir / "StarRelay", fs::copy_options::recursive);
             game = dir / "StarRelay";
             const auto studio = game / "Studio";
+            for (const auto& root : {studio, game / "Assets"})
+            {
+                const auto dir = root / "Scenes/Run/Environments";
+                fs::create_directories(dir);
+                std::ofstream(dir / (root == studio ? "Old.json" : "Local.json")) << "{}";
+            }
             auto extra = game_entry::StarRelay::MakeMaster();
             extra.id = "OldGuide";
             extra.stateGraph = "OldGuide";
@@ -194,6 +200,13 @@ struct RelaySmoke final : toy::Application
             GetRenderer()->SetVSync(false);
         }
 #endif
+        if (timeout)
+        {
+            toy::kit::SceneEnvironment probe(*this, "", "Run");
+            CHECK(probe.Presets() == std::vector<std::string>({"Default", "Local"}));
+            CHECK(!probe.SwitchPreset("Old"));
+            CHECK(!probe.SaveAs("Studio/Scenes/Run/Environments/Unexpected.json", false));
+        }
         CheckRelayDelivery(*this);
         GetActorManager()->Finalize();
         CHECK(flow.RegisterScene("Run", [this] {

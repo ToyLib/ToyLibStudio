@@ -1,6 +1,6 @@
 #include "KitCore/ProjectPaths.h"
 #include "EnvironmentJson.h"
-#include "KitScene/SceneDesc.h"
+#include "RuntimeSceneDirectory.h"
 #include "KitStudio/StudioPaths.h"
 #include "Engine/Core/Application.h"
 #include "Asset/AssetManager.h"
@@ -11,21 +11,12 @@
 
 namespace toy::kit {
 
-std::vector<std::string> SceneEnvironment::Presets() const
-{
-    return ListPresets(ProjectPaths::Base(*mApp.GetAssetManager()).string(), mSceneID);
-}
+namespace {
+namespace fs = std::filesystem;
 
-std::vector<std::string> SceneEnvironment::ListPresets(const std::string& assets, const std::string& sceneID)
+std::vector<std::string> PresetNames(const fs::path& dir)
 {
-    namespace fs = std::filesystem;
-    const auto directory = SceneDirectory(sceneID, assets);
-    if (directory.empty() || assets.empty())
-    {
-        return {};
-    }
     std::vector<std::string> ids{"Default"};
-    const auto dir = StudioPaths(assets).Resolve(directory) / "Environments";
     std::error_code ec;
     if (fs::is_symlink(dir, ec))
     {
@@ -47,6 +38,28 @@ std::vector<std::string> SceneEnvironment::ListPresets(const std::string& assets
     std::sort(ids.begin() + 1, ids.end());
     return ids;
 }
+} // namespace
+
+std::vector<std::string> SceneEnvironment::Presets() const
+{
+    const auto& assets = *mApp.GetAssetManager();
+    const auto dir = detail::RuntimeSceneDirectory(assets, mSceneID);
+    if (dir.empty())
+    {
+        return {};
+    }
+    return PresetNames(assets.ResolveLogicalPath(dir) / "Environments");
+}
+
+std::vector<std::string> SceneEnvironment::ListPresets(const std::string& assets, const std::string& sceneID)
+{
+    const auto directory = SceneDirectory(sceneID, assets);
+    if (directory.empty() || assets.empty())
+    {
+        return {};
+    }
+    return PresetNames(StudioPaths(assets).Resolve(directory) / "Environments");
+}
 
 bool SceneEnvironment::CreatePreset(const std::string& id)
 {
@@ -54,8 +67,8 @@ bool SceneEnvironment::CreatePreset(const std::string& id)
     {
         return false;
     }
-    const auto dir = SceneDirectory(mSceneID, ProjectPaths::Base(*mApp.GetAssetManager()).string());
-    if (!SaveAs(dir + "Environments/" + id + ".json"))
+    const auto dir = detail::RuntimeSceneDirectory(*mApp.GetAssetManager(), mSceneID);
+    if (dir.empty() || !SaveAs(dir + "Environments/" + id + ".json"))
     {
         return false;
     }
@@ -95,8 +108,8 @@ bool SceneEnvironment::SwitchPreset(const std::string& id)
         {
             return false;
         }
-        const auto assets = ProjectPaths::Base(*mApp.GetAssetManager()).string();
-        const auto path = mApp.GetAssetManager()->ResolveLogicalPath(SceneDirectory(mSceneID, assets)) / "Environments" / (id + ".json");
+        const auto& assets = *mApp.GetAssetManager();
+        const auto path = assets.ResolveLogicalPath(detail::RuntimeSceneDirectory(assets, mSceneID)) / "Environments" / (id + ".json");
         if (!LoadFile(path.string()))
         {
             return false;
@@ -152,12 +165,15 @@ bool SceneEnvironment::LoadFile(const std::string& path)
 }
 
 namespace {
-namespace fs = std::filesystem;
-
 // Studio とゲームの各マウント内だけに新規作成する。途中のリンクもたどらない。
-fs::path ResolveNewFile(const AssetManager& assets, const fs::path& file, const fs::path& studio)
+fs::path ResolveNewFile(const AssetManager& assets, const fs::path& file, const fs::path& project)
 {
-    auto path = *file.begin() == StudioPaths::Root ? studio : fs::path(assets.GetAssetsPath());
+    const bool inStudio = *file.begin() == StudioPaths::Root;
+    if (inStudio && !StudioPaths::IsManaged(assets))
+    {
+        return {};
+    }
+    auto path = inStudio ? project : fs::path(assets.GetAssetsPath());
     const auto relative = assets.ResolveLogicalPath(file).lexically_relative(path);
     if (relative.empty())
     {
@@ -202,12 +218,12 @@ bool SceneEnvironment::SaveAs(const std::string& relativePath, bool useAsCurrent
         }
 
         const auto& manager = *mApp.GetAssetManager();
-        const auto studio = ProjectPaths::Base(manager);
-        if (studio.empty())
+        const auto project = ProjectPaths::Base(manager);
+        if (project.empty())
         {
             return false;
         }
-        const auto path = ResolveNewFile(manager, file, studio);
+        const auto path = ResolveNewFile(manager, file, project);
         if (path.empty())
         {
             return false;
@@ -226,7 +242,7 @@ bool SceneEnvironment::SaveAs(const std::string& relativePath, bool useAsCurrent
             return true;
         }
         mPath = path.string();
-        if (file == SceneDirectory(mSceneID, studio.string()) + "Environment.json")
+        if (file == detail::RuntimeSceneDirectory(manager, mSceneID) + "Environment.json")
         {
             mDefaultPath = mPath;
             mInitial.reset();

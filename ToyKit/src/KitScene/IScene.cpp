@@ -4,7 +4,7 @@
 #include "KitScene/SceneDiagnostics.h"
 #include "Camera/FixedCameraComponent.h"
 #include "Camera/CameraManager.h"
-#include "KitStudio/StudioPaths.h"
+#include "RuntimeSceneDirectory.h"
 #include "KitCore/GameFlow.h"
 #include "KitScenario/DialogueController.h"
 #include "UI/UIStack.h"
@@ -122,8 +122,7 @@ bool IScene::UseFixedCamera(const std::string& eyeID, const std::string& targetI
 void IScene::InitScene()
 {
     const auto& assets = *mApp->GetAssetManager();
-    const auto dir = StudioPaths::IsManaged(assets)
-        ? SceneDirectory(GetSceneID(), ProjectPaths::Base(assets).string()) : SceneDirectory(GetSceneID());
+    const auto dir = detail::RuntimeSceneDirectory(assets, GetSceneID());
     DefineEnvironment();
     if (!mEnvironment && !dir.empty())
     {
