@@ -1,7 +1,9 @@
+-- 戦闘中の Toby の入力を Action の要求に変換する。技を実行できるかは各 Action が判定する。
 -- C++ 版は src/TobyBehavior.cpp の TobyBattle。
 ---@type StateBehavior
 local TobyBattle = {}
 
+-- 移動と対象選択を先に処理し、L2 の押下中だけ X・B・Y を技の入力として扱う。
 ---@param ctx BehaviorContext
 ---@param input InputState
 function TobyBattle:onInput(ctx, input)

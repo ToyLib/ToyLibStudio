@@ -1,3 +1,4 @@
+-- Noriko の会話開始時の姿勢を整える。台詞の進行はシナリオ側に任せる。
 ---@type StateBehavior
 local Talk = {}
 

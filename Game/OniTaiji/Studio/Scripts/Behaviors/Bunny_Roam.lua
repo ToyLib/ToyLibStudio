@@ -1,11 +1,14 @@
 -- Bunny は相手を見つけてもすぐには戦わない。Roam 内で徘徊・警戒・逃走を切り替える。
 -- 被弾して Battle に入る処理は Studio/StateGraphs/Bunny.json の Attacked 遷移に任せる。
+
+-- 歩行目標を消し、次の行き先を決めるまで 1〜2 秒休む。
 local function rest(self, ctx)
     self.goal = nil
     self.left = 1 + math.random()
     ctx:request("ToyKit.Idle")
 end
 
+-- 休憩と出現地点を中心とした円周上の目標への歩行を交互に繰り返す。
 local function roam(self, ctx, dt)
     -- self.left は休憩または歩行の残り時間。目標点の有無で次の区間を決める。
     if self.left <= 0 then
@@ -35,17 +38,20 @@ local function start(self, mode, duration)
     self.mode, self.timer = mode, duration
 end
 
+-- 逃走や観察の継続時間を、ステートに設定した最小値と最大値の間から選ぶ。
 local function duration(ctx, key)
     local low = ctx:param(key .. "DurationMin")
     local high = ctx:param(key .. "DurationMax")
     return low + math.random() * (high - low)
 end
 
+-- 徘徊に入るときも帰還を終えたときも、まず足を止めて次の歩行を待つ。
 function Skittish:onEnter(ctx)
     self.mode = "roam"
     rest(self, ctx)
 end
 
+-- 相手を見つけた瞬間の距離と負傷の有無から、逃げるか警戒するかを決める。
 local function reactToTarget(self, ctx, near)
     -- 近距離では必ず逃げる。遠くても負傷中は警戒より逃走を選びやすい。
     local chance = ctx:trait("healthRatio") < 1 and 0.95 or 0.70
@@ -56,6 +62,7 @@ local function reactToTarget(self, ctx, near)
     end
 end
 
+-- 相手との距離と動作の残り時間を調べ、徘徊・警戒・逃走・観察・帰還を切り替える。
 local function updateMode(self, ctx, distance, close)
     local near = distance and distance <= ctx:param("resumeFleeDistance")
     local safe = ctx:param("safeDistance")
@@ -98,6 +105,7 @@ local function updateMode(self, ctx, distance, close)
     end
 end
 
+-- 動作を選んでから、その動作のタイマーだけを進める。至近距離では徘徊を一時停止する。
 function Skittish:onTick(ctx, dt)
     local distance = ctx:distance()
     local close = distance and distance <= ctx:param("stopRange")

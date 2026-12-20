@@ -1,3 +1,4 @@
+-- Noriko は相手に気づくと距離を取り、振り返って様子を見る。再び近づかれたら逃げ直す。
 ---@type StateBehavior
 local Avoid = {}
 
@@ -8,11 +9,13 @@ local function duration(ctx, name)
     return min + math.random() * (max - min)
 end
 
+-- 待機から開始し、相手が見えるまでは逃走を始めない。
 function Avoid:onEnter(ctx)
     self.mode = "waiting"
     ctx:request("ToyKit.Idle")
 end
 
+-- 相手を見失った場合や停止範囲に入った場合は、逃走・観察の残り時間にかかわらず待機に戻す。
 local function updateMode(self, ctx, distance)
     -- stopRange が 0 のときは至近距離でも逃走を止めない。
     local stop = ctx:param("stopRange")
@@ -38,6 +41,7 @@ local function updateMode(self, ctx, distance)
     end
 end
 
+-- 逃走と観察の残り時間を更新し、現在の動作に合わせて移動や向き直りを要求する。
 function Avoid:onTick(ctx, dt)
     local distance = ctx:distance()
     updateMode(self, ctx, distance)
