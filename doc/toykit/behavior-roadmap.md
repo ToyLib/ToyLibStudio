@@ -325,7 +325,7 @@ Character Designer 内で Behavior Designer に切り替える。ゲーム選択
 
 ## Phase 15 以降の進捗と提案
 
-既定の 15（配布）と 16（性能）を維持する。Phase 15.0 の[依存診断](behavior-designer-redesign.md#phase-150-lua-依存診断)と Phase 15.1 の[配布対象一覧](behavior-designer-redesign.md#phase-151-配布対象一覧)、Phase 15.2 の[単体配布](behavior-designer-redesign.md#phase-152-単体配布)を実装済み。Phase 16.0 の[計測方法と基準値](character-benchmark.md)を記録した。Phase 16.1 では[生成処理の最適化](character-benchmark.md#phase-161生成処理の最適化)を実施した。
+既定の 15（配布）と 16（性能）を維持する。Phase 15.0 の[依存診断](behavior-designer-redesign.md#phase-150-lua-依存診断)と Phase 15.1 の[配布対象一覧](behavior-designer-redesign.md#phase-151-配布対象一覧)、Phase 15.2 の[単体配布](behavior-designer-redesign.md#phase-152-単体配布)を実装済み。Phase 16.0 の[計測方法と基準値](character-benchmark.md)を記録した。Phase 16.1 では[生成処理の最適化](character-benchmark.md#phase-161生成処理の最適化)と[描画と Actor 更新の最適化](character-benchmark.md#phase-161描画と-actor-更新の最適化)を実施した。
 
 | フェーズ | 作業 | 完了条件 |
 |---|---|---|
@@ -333,7 +333,7 @@ Character Designer 内で Behavior Designer に切り替える。ゲーム選択
 | 15.1 配布対象の確定（実装済み） | 選択ゲーム、Kit プリセット、未割り当て宣言、関連 Lua と必要モジュールを列挙。解決できない依存を明示 | 未割り当てでも起動に必要なものを落とさず、欠落・古いコピー・混入を検出 |
 | 15.2 単体配布（実装済み） | 空の出力先にゲームごとに出力し、開発ツリーを参照できない場所から起動 | StarRelay の受付・巡回、OniTaiji の戦闘・追従が動き、再出力で古いファイルが残らない |
 | 16.0 性能の基準（実測済み） | 同一機材・配置・ビルド条件で個体数を増やし、生成・更新・描画・Lua メモリを分けて測る | 平常時、多数戦闘、再出現の中央値・上位遅延・メモリ推移を再現できる |
-| 16.1 改善（生成処理を実施） | 計測で負荷の大きかった箇所に限定して改善 | 同じ条件で前後比較し、挙動と保存形式の回帰がない |
+| 16.1 改善（生成・描画・Actor 更新を実施） | 計測で負荷の大きかった箇所に限定して改善 | 同じ条件で前後比較し、挙動と保存形式の回帰がない |
 | 17 ゲーム内確認 | 実ゲームで対象を選び、現在 State、遷移理由、Action 結果と拒否理由を読み取り専用で表示 | Designer では再現できないサービス依存の動作を実機で追える。書き換え・再読込は別途判断 |
 
 **別枠**　OniTaiji Player の Lua 版は保留を維持する。着手時は C++ 版を比較対象に、まず Field の入力と移動だけを置き換える。戦闘、MP 消費、技の中断、HUD への反映は比較項目とし、ゲーム内確認の前提にはしない。
