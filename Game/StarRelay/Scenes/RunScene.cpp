@@ -109,41 +109,33 @@ SceneLayoutDesc MakeRunLayout()
 
 CharacterDesc MakeToby()
 {
-    CharacterDesc toby;
-    toby.id = "Toby";
-    toby.name = "桃太郎";
-    toby.role = CharacterRole::Player;
-    toby.model = "ToyKit/Models/Hero/hero_f.gltf";
-    toby.markers = {{"Camera", {0, 2.3f, 0}}};
-    toby.body.scale = {.5f, 1.f, .4f};
-    toby.vision = {.distance = 40, .nearDistance = 20};
-    toby.appearance.font = "ToyKit/Font/rounded-mplus-1c-bold.ttf";
-    toby.appearance.nameHeight = 3.5f;
-    toby.appearance.showHpOnNameBoard = false;
-    toby.appearance.toon = true;
-    toby.appearance.contour = 1.01f;
-    toby.footstepSound = "ToyKit/SE/Walk.wav";
-    toby.motions.idle = 17;
-    toby.motions.flee = 11;
-    toby.player.emplace().motions = {.jump = 4, .lockOnMove = 19, .attack = 13, .hitReact = 2, .death = 0};
-    return toby;
+    return {
+        .model = "ToyKit/Models/Hero/hero_f.gltf",
+        .markers = {{"Camera", {0, 2.3f, 0}}},
+        .footstepSound = "ToyKit/SE/Walk.wav",
+        .id = "Toby", .name = "桃太郎",
+        .body = {.scale = {.5f, 1.f, .4f}},
+        .vision = {.distance = 40, .nearDistance = 20},
+        .motions = {.idle = 17, .flee = 11},
+        .appearance = {.font = StandardUI::FontPath, .nameHeight = 3.5f, .toon = true,
+                       .contour = 1.01f, .showHpOnNameBoard = false},
+        .role = CharacterRole::Player,
+        // 非戦闘時の走りは flee を使う。死亡はクリップ 0 を明示する。
+        .player = PlayerControlDesc{.motions = {.jump = 4, .lockOnMove = 19, .attack = 13, .hitReact = 2, .death = 0}}
+    };
 }
 
 CharacterDesc MakeMaster()
 {
-    CharacterDesc master;
-    master.id = "Master";
-    master.name = " 師匠";
-    master.role = CharacterRole::NPC;
-    master.model = "ToyKit/Models/RPGCharacters/Wizard.gltf";
-    master.markers = {{"Camera", {0, 2.5f, 0}}};
-    master.body.offset = {0, .36f, -.22f};
-    master.body.scale = {.37f, .86f, .46f};
-    master.appearance.font = "ToyKit/Font/rounded-mplus-1c-bold.ttf";
-    master.appearance.showHpOnNameBoard = false;
-    master.motions.idle = 1;
-    master.motions.wander = 14;
-    return master;
+    return {
+        .model = "ToyKit/Models/RPGCharacters/Wizard.gltf",
+        .markers = {{"Camera", {0, 2.5f, 0}}},
+        .id = "Master", .name = " 師匠",
+        .body = {.offset = {0, .36f, -.22f}, .scale = {.37f, .86f, .46f}},
+        .motions = {.idle = 1, .wander = 14},
+        .appearance = {.font = StandardUI::FontPath, .showHpOnNameBoard = false},
+        .role = CharacterRole::NPC
+    };
 }
 
 void RunScene::DefineWorld()
