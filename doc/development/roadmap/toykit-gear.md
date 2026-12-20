@@ -10,7 +10,7 @@ ToyKit を Gear から独立させ、必要な利用者だけが GearDebug を�
 |---|---|---|
 | Kit 単体 | ToyKit | シーン遷移・入力・HUD・Lua をテスト。F3・F4 の表示なし |
 | Kit + GearDebug | ToyKit、ToyKitGearDebug | 開発者モードで F3 の簡易表示・プロファイラーと F4 の詳細モニターを利用。F9・F10 や Designer は不要 |
-| Studio | Studio のランチャー、ToyKit、GearDebug、編集ツール | ランチャーと直接起動を維持。開発者モードかつ管理対象のゲームで F9・F10 が使える |
+| Studio | Studio のランチャー、ToyKit、GearDebug、編集ツール | ランチャーと直接起動を維持。GearEditor を有効にした管理対象のゲームで、開発者モード時に F9・F10 が使える |
 
 計測は引き続き ToyLib が担う。Kit 単体でも `GetCompletedFrameStats()` は利用できる。初回の分離では簡易 FPS 表示を二重実装しない。ToyLib RAW と ToyGen の単体利用にも新しい依存を追加しない。
 
@@ -118,11 +118,55 @@ GearUI           → ToyLib + ImGui
 
 ### Phase 4 — GearEditor の分離と GameFlow の依存解消
 
-- [GameFlow.h](../../../ToyKit/include/KitCore/GameFlow.h) から ImGuiSystem::PanelHandle と編集 UI の所有を外す。[GameFlow.cpp](../../../ToyKit/src/KitCore/GameFlow.cpp) の F9・F10 処理、Viewer の生成・再表示を GearEditor に移す。
-- Kit はシーン一覧、現在のシーン、遷移要求、破棄前通知など編集側が必要とする操作だけを提供する。入力を消費したフレームでゲーム側が同じ入力を処理しないようにする。
-- シーン変更・再読み込み・終了時に古いシーンを参照しないことを検証する。GameApplication にある Designer 用の未訪問シーン生成は通常起動から分離する。
+まず Phase 3 の登録 API を使って、同じ GameApp で Gear の有無を比較できるようにする。次に F9・F10 の処理を段階的に移す。各段階はビルドと回帰テストが通る単位で区切る。
 
-**完了条件**　Kit のコードが編集 UI や ImGui を参照せず、Studio で F9・F10 と編集後のゲーム復帰が機能する。
+標準アセットの所属は保留とする。今回の作業では素材の配置、マウント名、保存形式を変更しない。名前空間とビルドターゲットの整理は Phase 5 で扱う。
+
+#### 作品ごとの既定構成
+
+| 作品 | 既定 | 検証する使い方 |
+|---|---|---|
+| [StarRelay](../../../Game/StarRelay/GameApp.cpp) | Kit 単体 | 同じゲームに GearDebug だけ、または Gear フルを後付けできる |
+| [OniTaiji](../../../Game/OniTaiji/src/GameApp.cpp) | Gear フル | 複数シーンを編集し、保存・再読み込み後にプレイへ戻れる |
+
+Gear フルは GearUI を共有する GearDebug と GearEditor の両方を指す。Designer 群は引き続き Studio から別途起動する。両作品ともゲームロジックから Gear を参照せず、Lua、レイアウト、HUD、シーン定義は ToyKit が読み込む。
+
+#### 4.1　Studio で作品ごとの Gear 構成を選ぶ
+
+- Studio がアプリの初期化前に、作品の既定値と今回の起動指定から登録する機能を決める。ランチャーと `--game` は同じ既定値を使う。次回ビルドの作品選択を管理する `ActiveGames.txt` とは独立させる。
+- StarRelay は通常起動時に ImGuiSystem を取り付けない。起動ごとの上書きには、ランチャーの「既定 / なし / Debug / Full」と `GameApp --game StarRelay --gear debug` のような指定を候補とする。操作方法は未確定。作品のソースや設定ファイルを書き換えず、次の起動に持ち越さない。
+- AssetBrowser からシーン編集を明示的に要求した場合は、その起動に限り Gear フルを選ぶ案とする。開発者モードと Studio 管理対象の条件は維持する。
+- Phase 4 の Kit 単体は、起動したゲームに Gear を登録しない状態を指す。Gear・ImGui をリンクしない構成の検証は Phase 5 で行う。
+
+確認項目は既定値、上書き、ランチャー復帰後のリセット、開発者モード無効時の制限。StarRelayRaw、他作品、Designer の既存の起動方法も維持する。
+
+#### 4.2　GameFlow が公開する操作と通知を決める
+
+- [GameFlow.h](../../../ToyKit/include/KitCore/GameFlow.h) の `RegisteredSceneIDs()`、`RequestChange()`、`RequestRestart()` を優先して使う。現在のシーンと登録 ID、遷移の可否を読み取る方法を整える。登録名とシーン自身の ID が異なる場合も扱う。
+- 遷移確定時、シーンが操作可能になった時、終了時に GearEditor が必要な処理を実行できるようにする。通知に ImGui や編集画面の型を含めない。登録解除の責任と順序を決め、Gear 未登録でも通常のシーン遷移が成立することをテストする。
+
+#### 4.3　F9 のシーン選択を GearEditor に移す
+
+- [SceneSelector.cpp](../../../ToyKitGear/src/GearEditor/SceneSelector.cpp) にある GameFlow のメンバー関数を GearEditor 側のクラスに移す。選択用 UIScreen、パネルのハンドル、未保存確認の状態も移し、Kit の公開ヘッダーから ImGui の型を外す。
+- 登録順、現在のシーンの再読み込み、別シーンへの遷移、未保存時の破棄・キャンセル、Esc での復帰を確認する。キャンセルした場合は編集内容を保持する。
+
+#### 4.4　F10 と編集セッションの寿命を GearEditor に移す
+
+- [GameFlow.cpp](../../../ToyKit/src/KitCore/GameFlow.cpp) から SceneViewer の生成・開閉・破棄と F9・F10 の入力判定を移す。GearEditor が選択画面と編集画面を調整し、消費した入力がポーズやゲーム操作にも届かないようにする。
+- 遷移が確定したら旧シーンの破棄前に編集を閉じる。遷移失敗時は編集中の状態を保つ。再読み込み、連続した遷移要求、アプリ終了時に古いシーンや解除済みパネルを参照しないことを確認する。
+
+#### 4.5　制作ツールからの起動を通常プレイから分ける
+
+- [GameApplication.cpp](../../../ToyKit/src/KitCore/GameApplication.cpp) の未訪問シーン用データ生成を制作側へ移す。Kit 単体の通常起動では Designer 用のファイルを作らない。プロジェクトのマウント、GameFlow.json の読み込み、通常の開始シーン決定は Kit に残す。
+- AssetBrowser からの編集要求は Studio が解釈し、対象シーンへの遷移後に GearEditor が Stage を一度だけ開く。無効な対象や編集不可のときは通常起動に戻し、次の作品へ要求を持ち越さない。
+- 最後に CMake・Xcode のビルドと回帰テストを実行する。OpenGL・Vulkan で GearDebugSmoke、OverlaySmoke、GameplaySmoke と両作品の起動を確認する。
+
+#### Phase 4 の完了条件
+
+- [ ] ToyKit と両作品のゲームコードが Gear や ImGui を参照しない。
+- [ ] ランチャーと `--game` の両方で、StarRelay は Kit 単体、OniTaiji は Gear フルで起動する。
+- [ ] StarRelay は Kit 単体でプレイ・HUD・ポーズ・リスタートが動作する。開発者モードで GearDebug を追加すると F3・F4 が使え、Gear フルにすると F9・F10 も使える。次の通常起動では Kit 単体に戻る。
+- [ ] OniTaiji は開発者モードで F3・F4・F9・F10 が使える。未保存変更の確認、シーン遷移、編集後のゲーム復帰を検証する。Gear を外したテストでもゲーム進行が成立する。
 
 ### Phase 5 — ターゲットの完全分離・名前空間整理・最終検証
 
