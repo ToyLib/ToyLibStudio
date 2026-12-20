@@ -91,7 +91,24 @@ public:
             registry.behaviors["Preview.Single"] = {{single}, [id = single, spec = registry.actions.at(single)](const auto&) {
                 return std::make_unique<Trial>(id, spec.requiresInput, spec.walkOffset);
             }};
-            draft = {c.stateGraph, "Trial", {{"Trial", "Preview.Single", {}, {}}}, {}};
+            // Use the first listed owner, matching the order shown next to Try.
+            StateDefinition trial{"Trial", "Preview.Single", {}, {}};
+            for (const auto& row : draft.states)
+            {
+                auto it = registry.behaviors.find(row.behavior);
+                if (it == registry.behaviors.end() ||
+                    std::ranges::find(it->second.requiredActions, single) == it->second.requiredActions.end()) continue;
+                const auto& schema = registry.StateParameters(row);
+                if (registry.StandardSchemas().contains(schema.parameterSchema) ||
+                    schema.parameterSchema == "ToyKit.Preset.FollowLeader")
+                {
+                    trial.parameterSchema = schema.parameterSchema;
+                    trial.parameters = schema.Resolve(row.parameters);
+                    std::erase_if(trial.parameters, [&](const auto& item) { return !schema.defaults.contains(item.first); });
+                }
+                break;
+            }
+            draft = {c.stateGraph, "Trial", {std::move(trial)}, {}, draft.agent};
         }
         definition = draft;
         for (const auto& s : draft.states)

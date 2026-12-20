@@ -315,6 +315,11 @@ void CheckFighters(toy::Application& app)
         Project game{"Game/OniTaiji"};
         auto graph = rt::ReadDefinition(game.game / "Studio/StateGraphs/Ninja.json");
         graph.states.front().parameters = {{"followSpeed", 6}, {"followDistance", 4}, {"stopDistance", 2}, {"returnDistance", 8}, {"maxLeaderDistance", 12}};
+        graph.states.at(1).parameters["attackRange"] = 3.75f;
+        {
+            RuntimePreview trial(app, game, ally, graph, player, Vector3(0, 0, 1), "ToyKit.Chase");
+            CHECK(trial.AttackRange() == 3.75f);
+        }
         RuntimePreview test(app, game, ally, graph, player, Vector3(0, 0, 1));
         const auto& states = test.Machine();
         CHECK(states.Current() == "Follow");
@@ -323,6 +328,7 @@ void CheckFighters(toy::Application& app)
         test.Update(dt);
         test.Update(dt);
         CHECK(states.Current() == "Battle" && states.Depth() == 1);
+        CHECK(test.AttackRange() == 3.75f);
         test.MoveTarget(Vector3(15, 0, 0));
         test.Update(dt);
         test.Update(dt);

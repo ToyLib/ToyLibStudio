@@ -339,7 +339,7 @@ CharacterRegistry::BehaviorSpec::ParameterIssue(const character::BehaviorArgs& o
     if (parameterSchema == "ToyKit.Preset.FollowLeader")
     {
         const auto args = Resolve(overrides);
-        for (const auto* key : {"followDistance", "stopDistance", "returnDistance", "maxLeaderDistance"})
+        for (const auto* key : {"followSpeed", "followDistance", "stopDistance", "returnDistance", "maxLeaderDistance"})
             if (!args.contains(key)) return Issue{key, std::string("追従パラメーターがありません。") + key};
         if (args.at("stopDistance") >= args.at("followDistance"))
             return Issue{"stopDistance", "停止距離を追従開始距離より小さくしてください。"};

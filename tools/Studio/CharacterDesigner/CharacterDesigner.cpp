@@ -666,6 +666,7 @@ struct CharacterDesigner::Workspace
             const bool available = allowed && !registry.offline && it->second.Executable();
             ImGui::BeginDisabled(behaviorScreen || !available);
             if (ImGui::SmallButton("Try")) StartRuntime(c, d, id);
+            if (!states.empty()) ImGui::SetItemTooltip("設定元  %s", states.front().c_str());
             ImGui::EndDisabled();
             ImGui::SameLine();
             ImGui::TextUnformatted(id.c_str());
