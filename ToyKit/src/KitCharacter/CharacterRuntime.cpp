@@ -94,10 +94,9 @@ CharacterRuntime::CharacterRuntime(Application* app, const character::CharacterD
         "StateGraphs/" + data.stateGraph + ".json");
     try
     {
-        StateGraph loaded;
-        if (!draft && registry.definitions) draft = &registry.definitions->Graph(path);
-        if (!draft) loaded = ReadDefinition(path);
-        const auto& definition = draft ? *draft : loaded;
+        CharacterDefinitions local;
+        auto& definitions = registry.definitions ? *registry.definitions : local;
+        const auto& definition = draft ? *draft : definitions.Graph(path, registry.nativeGraphs);
         registry.Validate(data, definition);
         settings = definition.agent;
         if (auto reason = registry.UnlinkedDependency(definition); !reason.empty())

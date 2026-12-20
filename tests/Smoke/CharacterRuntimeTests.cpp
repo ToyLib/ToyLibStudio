@@ -47,6 +47,13 @@ int main()
     struct Rules : toy::kit::CharacterModule
     {
         void RegisterBehaviors() override { Behavior<Wait>(); }
+        void RegisterStates() override
+        {
+            auto graph = Graph("Probe", "Waiting");
+            graph.Agent().detectionDistance = 20.f;
+            graph.State("Waiting").Behavior<Wait>().Parameters({{"seconds", 3.f}}).On("Probe.Ready", "Done");
+            graph.State("Done").Behavior("ToyKit.Inactive");
+        }
         void RegisterConditions() override { Condition("Probe.Ready", [](const Observation&) { return true; }); }
     };
     using toy::kit::CharacterModule;
@@ -64,6 +71,23 @@ int main()
     try { CharacterModule::Install<Skills>(probe); CHECK(false); }
     catch (const std::invalid_argument&) {}
 
+    struct Invalid : CharacterModule
+    {
+        void RegisterStates() override
+        {
+            Graph("Invalid", "A").State("A").Behavior<Wait>().On("Probe.Ready", "Missing");
+        }
+    };
+    try { CharacterModule::Install<Invalid>(probe); CHECK(false); }
+    catch (const std::invalid_argument&) {}
+    CHECK(!probe.nativeGraphs.contains("Invalid"));
+    struct Duplicate : CharacterModule
+    {
+        void RegisterStates() override { Graph("Probe", "A").State("A").Behavior<Wait>(); }
+    };
+    try { CharacterModule::Install<Duplicate>(probe); CHECK(false); }
+    catch (const std::invalid_argument&) {}
+
     // Studio なしで登録したモジュールから出力し、照合時は壊れたファイルを変更しない。
     {
         namespace fs = std::filesystem;
@@ -74,6 +98,22 @@ int main()
         CHECK(!fs::exists(dir));
         CHECK(CharacterAPIExporter::Export("Probe", dir));
         CHECK(CharacterAPIExporter::Verify("Probe", dir));
+        CharacterDefinitions cache;
+        const auto path = dir / "Probe.json";
+        auto graph = cache.Graph(path, probe.nativeGraphs);
+        CHECK(graph.agent.detectionDistance == 20.f && graph.states.front().parameters.at("seconds") == 3.f);
+        CHECK(graph.states.front().behavior == "Probe.Wait" && graph.transitions.front().to == "Done");
+        graph.initial = "Done";
+        WriteDefinition(dir, graph, false);
+        cache.Clear();
+        CHECK(cache.Graph(path, probe.nativeGraphs).initial == "Done");
+        cache.Clear();
+        std::ofstream(path) << "{";
+        bool rejected = false;
+        try { cache.Graph(path, probe.nativeGraphs); }
+        catch (const std::exception&) { rejected = true; }
+        CHECK(rejected);
+
         const auto lua = dir / "BehaviorAPI.lua";
         std::ofstream(lua) << "stale";
         bool stale = false;

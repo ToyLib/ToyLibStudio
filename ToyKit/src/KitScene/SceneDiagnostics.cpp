@@ -2,6 +2,7 @@
 #include "KitScene/SceneDiagnostics.h"
 #include "KitStudio/StudioPaths.h"
 #include "KitCharacter/CharacterFile.h"
+#include "KitCharacter/CharacterRegistry.h"
 #include "KitObject/ObjectData.h"
 #include <algorithm>
 #include <set>
@@ -85,7 +86,13 @@ void SceneDiagnostics::CheckLayout(const SceneDesc& scene)
     };
     definitions(StudioPaths::Characters, characters, [&](const auto& file, const auto& id) {
         const auto c = character::ReadCharacter(assets.ResolveLogicalPath(file));
-        if (!c.stateGraph.empty()) Asset(file, id, "Studio/StateGraphs/" + c.stateGraph + ".json");
+        if (!c.stateGraph.empty())
+        {
+            const auto graph = "Studio/StateGraphs/" + c.stateGraph + ".json";
+            if (!std::filesystem::is_regular_file(assets.ResolveLogicalPath(graph)) &&
+                !runtime::CharacterRegistry::ForRuntime(StudioPaths::Base(assets), c).nativeGraphs.contains(c.stateGraph))
+                Asset(file, id, graph);
+        }
         Asset(file, id, c.model);
         Asset(file, id, c.appearance.font);
         Asset(file, id, c.appearance.candidateTexture);

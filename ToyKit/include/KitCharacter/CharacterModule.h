@@ -85,6 +85,73 @@ public:
 };
 
 
+// グラフは Registry が所有する。遷移の優先順位は On を呼んだ順。
+class StateGraphBuilder
+{
+    runtime::StateGraph& graph;
+public:
+    explicit StateGraphBuilder(runtime::StateGraph& graph) : graph(graph) {}
+
+    class Transitions
+    {
+        runtime::StateGraph& graph;
+        std::string from;
+    public:
+        Transitions(runtime::StateGraph& graph, std::string from) : graph(graph), from(std::move(from)) {}
+        Transitions& On(std::string condition, std::string to,
+                        runtime::Operation operation = runtime::Operation::Change)
+        {
+            graph.transitions.push_back({from, std::move(to), std::move(condition), operation});
+            return *this;
+        }
+    };
+
+    class Row : public Transitions
+    {
+        runtime::StateGraph& graph;
+        std::size_t index;
+    public:
+        explicit Row(runtime::StateGraph& graph)
+            : Transitions(graph, graph.states.back().id), graph(graph), index(graph.states.size() - 1) {}
+
+        Row& Behavior(std::string id)
+        {
+            graph.states[index].behavior = std::move(id);
+            graph.states[index].implementation = "C++";
+            return *this;
+        }
+
+        template<class T>
+        Row& Behavior()
+        {
+            const T instance;
+            return Behavior(static_cast<const toy::kit::Behavior&>(instance).Id());
+        }
+
+        Row& Lua(std::string id)
+        {
+            graph.states[index].behavior = std::move(id);
+            graph.states[index].implementation = "Lua";
+            return *this;
+        }
+
+        Row& Parameters(character::BehaviorArgs values, std::string schema = {})
+        {
+            graph.states[index].parameters = std::move(values);
+            graph.states[index].parameterSchema = std::move(schema);
+            return *this;
+        }
+    };
+
+    Row State(std::string id)
+    {
+        graph.states.emplace_back().id = std::move(id);
+        return Row(graph);
+    }
+    Transitions AnyState() { return Transitions(graph, "*"); }
+    character::AgentSettings& Agent() { return graph.agent; }
+};
+
 // 登録中だけ存在する定義。実行時のコールバックには this やシーンを保持しない。
 class CharacterModule
 {
@@ -100,12 +167,30 @@ public:
         base.RegisterActions();
         base.RegisterBehaviors();
         base.RegisterConditions();
+        base.RegisterStates();
+        for (const auto& [id, graph] : base.graphs)
+        {
+            runtime::ValidateStructure(graph);
+            if (registry.nativeGraphs.contains(id))
+                throw std::invalid_argument("Duplicate StateGraph " + id);
+        }
+        registry.nativeGraphs.merge(base.graphs);
     }
 
 protected:
     virtual void RegisterActions() {}
     virtual void RegisterBehaviors() {}
     virtual void RegisterConditions() {}
+    virtual void RegisterStates() {}
+
+    StateGraphBuilder Graph(const std::string& id, const std::string& initial)
+    {
+        auto [it, added] = graphs.try_emplace(id);
+        if (!added) throw std::invalid_argument("Duplicate StateGraph " + id);
+        it->second.id = id;
+        it->second.initial = initial;
+        return StateGraphBuilder(it->second);
+    }
 
     runtime::CharacterRegistry& Registry() const { return *destination; }
     template<class T>
@@ -151,6 +236,7 @@ protected:
     }
 
 private:
+    std::map<std::string, runtime::StateGraph> graphs;
     runtime::CharacterRegistry* destination = nullptr;
 };
 

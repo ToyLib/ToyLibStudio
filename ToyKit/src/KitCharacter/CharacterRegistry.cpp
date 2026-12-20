@@ -359,10 +359,15 @@ void CharacterRegistry::LoadScripts(const std::filesystem::path& root)
     }
 }
 
-const StateGraph& CharacterDefinitions::Graph(const std::filesystem::path& file)
+const StateGraph& CharacterDefinitions::Graph(const std::filesystem::path& file,
+                                              const std::map<std::string, StateGraph>& native)
 {
     const auto key = std::filesystem::absolute(file);
     if (auto it = graphs.find(key); it != graphs.end()) return it->second;
+    // JSON が存在する場合は読み込みエラーも含めて優先する。シーン内では同じ選択を維持する。
+    if (auto it = native.find(file.stem().string()); it != native.end() &&
+        std::filesystem::symlink_status(file).type() == std::filesystem::file_type::not_found)
+        return graphs.emplace(key, it->second).first->second;
     return graphs.emplace(key, ReadDefinition(file)).first->second;
 }
 
