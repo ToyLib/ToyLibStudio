@@ -357,11 +357,7 @@ void SceneViewer::Session::Inspector(float scale)
     }
     else
     {
-        if (group.kind != LayoutDraft::Particle)
-        {
-            number("yaw", "Yaw", 0, 0.5f, std::numeric_limits<float>::lowest());
-            ImGui::SameLine();
-        }
+        EditLayoutRotation(data);
         auto* target = row.source ? owner->FindPreviewTarget(*row.source) : nullptr;
         number("scale", "Scale", target ? target->get().scale : 1.f, 0.001f, 0.001f);
         if (!data.contains("scale") && !target)

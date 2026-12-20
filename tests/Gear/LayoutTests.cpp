@@ -153,6 +153,19 @@ void CheckLayoutRoutes(toy::Application& app)
         const auto other = Quaternion::FromEulerDegrees(Vector3(a[0], a[1], a[2]));
         CHECK(std::abs(std::abs(q.x*other.x + q.y*other.y + q.z*other.z + q.w*other.w) - 1) < .00001f);
     }
+    SceneLayoutDesc placements;
+    placements.player.emplace().rotation = Quaternion::FromEulerDegrees(Vector3(20,30,40));
+    placements.markers = {{.id="Start", .yaw=90, .group="Path", .route=MarkerRoute{"End",4,30}, .wait=2},
+                          {.id="End", .group="Path"}};
+    placements.npcs.push_back({.type="Guard", .scale=2, .patrolGroup="Path", .patrolSpeed=3});
+    placements.staticObjects.push_back({.type="Capture/Test", .worldSurface=false, .captureId="Screen"});
+    auto entries = nlohmann::json::object();
+    toy::kit::detail::EncodePlacements(entries, placements);
+    const auto parsed = ParseSceneLayout(entries.dump());
+    CHECK(parsed.player->rotation.z == placements.player->rotation.z && !parsed.player->scale);
+    CHECK(parsed.markers[0].route->phase == 30 && parsed.markers[0].yaw == 90 && parsed.markers[0].wait == 2);
+    CHECK(parsed.markers[1].id == "End" && parsed.npcs[0].patrolSpeed == 3 && parsed.npcs[0].scale == 2);
+    CHECK(parsed.staticObjects[0].worldSurface == false && parsed.staticObjects[0].captureId == "Screen");
     SceneLayoutDesc stage;
     stage.grounds.push_back({.model="A.glb", .rotation=Quaternion::FromEulerDegrees(Vector3(10,20,30)), .scale=2, .axisScale=Vector3(2,3,4)});
     stage.grounds.push_back({.collision=false, .planeSize=20, .ocean=true});

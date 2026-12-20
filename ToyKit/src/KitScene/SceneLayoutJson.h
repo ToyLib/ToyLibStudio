@@ -89,4 +89,73 @@ inline void EncodeStage(nlohmann::json& root, const SceneLayoutDesc& scene)
     }
 }
 
+inline nlohmann::json EncodePlacement(const PlacementDesc& p)
+{
+    nlohmann::json item = {{"position", LayoutVector(p.position)}, {"rotation", LayoutRotation(p.rotation)},
+                           {"onTop", p.onTop}};
+    if (!p.type.empty())
+    {
+        item["type"] = p.type;
+    }
+    if (p.scale)
+    {
+        item["scale"] = *p.scale;
+    }
+    if (!p.patrolGroup.empty())
+    {
+        item["patrolGroup"] = p.patrolGroup;
+        item["patrolSpeed"] = p.patrolSpeed;
+    }
+    if (!p.targetId.empty())
+    {
+        item["targetId"] = p.targetId;
+    }
+    if (p.type.starts_with("Capture/"))
+    {
+        item["captureTarget"] = p.captureTarget;
+        if (p.worldSurface)
+        {
+            item["worldSurface"] = *p.worldSurface;
+        }
+        if (!p.captureId.empty())
+        {
+            item["captureId"] = p.captureId;
+        }
+    }
+    return item;
+}
+
+inline void EncodePlacements(nlohmann::json& root, const SceneLayoutDesc& scene)
+{
+    if (scene.player)
+    {
+        root["player"] = EncodePlacement(*scene.player);
+    }
+    auto group = [&](const char* key, const auto& items) {
+        for (const auto& item : items)
+        {
+            root[key].push_back(EncodePlacement(item));
+        }
+    };
+    group("staticObjects", scene.staticObjects);
+    group("particles", scene.particles);
+    group("companions", scene.companions);
+    group("npcs", scene.npcs);
+    for (const auto& marker : scene.markers)
+    {
+        nlohmann::json item = {{"id", marker.id}, {"position", LayoutVector(marker.position)},
+                               {"yaw", marker.yaw}, {"wait", marker.wait}};
+        if (!marker.group.empty())
+        {
+            item["group"] = marker.group;
+        }
+        if (marker.route)
+        {
+            const auto& route = *marker.route;
+            item["route"] = {{"to", route.to}, {"period", route.period}, {"phase", route.phase}};
+        }
+        root["markers"].push_back(std::move(item));
+    }
+}
+
 } // namespace toy::kit::detail

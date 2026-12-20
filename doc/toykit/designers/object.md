@@ -43,12 +43,12 @@ Layout の `staticObjects` に保存される例です。
 ```json
 {
   "staticObjects": [
-    { "type": "Object/StepBlock", "position": [3, 0, 2], "yaw": 90 }
+    { "type": "Object/StepBlock", "position": [3, 0, 2], "rotation": [0, 0.70710678, 0, 0.70710678] }
   ]
 }
 ```
 
-配置の yaw は定義の回転に加わります。配置側で scale を指定した個体はその値を使い、省略した個体は定義の Scale に従います。
+配置の rotation（Quaternion の x, y, z, w） は定義の回転に加わります。配置側で scale を指定した個体はその値を使い、省略した個体は定義の Scale に従います。
 
 ## 調整できる項目
 

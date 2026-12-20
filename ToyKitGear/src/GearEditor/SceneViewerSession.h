@@ -156,10 +156,13 @@ struct SceneViewer::Session
         {
             t.position = row.Position();
         }
-        const float delta = row.data.value("yaw", 0.f) - row.initial.value("yaw", 0.f);
-        if (delta != 0)
+        const auto rotation = LayoutRotation(row.data);
+        auto initial = LayoutRotation(row.initial);
+        if (rotation.x != initial.x || rotation.y != initial.y || rotation.z != initial.z || rotation.w != initial.w)
         {
-            t.rotation = Quaternion::Concatenate(t.rotation, Quaternion(Vector3::UnitY, Math::ToRadians(delta)));
+            // 配置前にモデル自身に設定された回転を維持する。
+            initial.Conjugate();
+            t.rotation = Quaternion::Concatenate(Quaternion::Concatenate(t.rotation, initial), rotation);
         }
         if (row.data.contains("scale"))
         {

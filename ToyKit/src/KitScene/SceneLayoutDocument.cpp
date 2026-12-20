@@ -269,12 +269,11 @@ PlacementDesc ReadPlacement(const Json& obj, bool typed)
     item.onTop = obj.value("onTop", item.onTop);
     if (obj.contains("yaw"))
     {
-        const auto& yaw = obj.at("yaw");
-        if (!yaw.is_number() || !std::isfinite(yaw.get<float>()))
-        {
-            throw std::invalid_argument("yaw must be a finite number");
-        }
-        item.rotation = Quaternion(Vector3::UnitY, Math::ToRadians(yaw.get<float>()));
+        throw std::invalid_argument("use rotation [x,y,z,w] instead of placement yaw");
+    }
+    if (obj.contains("rotation"))
+    {
+        item.rotation = ReadRotation(obj);
     }
     if (obj.contains("scale"))
     {
@@ -456,7 +455,11 @@ static SceneLayoutDesc DecodeSceneLayout(const Json& root)
                 location = "markers[" + std::to_string(scene.markers.size()) + "]";
                 auto id = item.at("id").get<std::string>();
                 location += " (" + id + ")";
-                MarkerDesc marker{id, ReadVector(item, "position"), item.contains("yaw") ? ReadNumber(item, "yaw") : 0.f};
+                MarkerDesc marker{id, ReadVector(item, "position")};
+                if (item.contains("yaw"))
+                {
+                    marker.yaw = ReadNumber(item, "yaw");
+                }
                 if (item.contains("group"))
                 {
                     marker.group = item.at("group").get<std::string>();

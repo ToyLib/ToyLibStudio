@@ -30,7 +30,7 @@ toy::kit::StudioPaths::Mount(*GetAssetManager(), "Game/OniTaiji");
 
 ```json
 {
-  "player": { "position": [0, 30, 0], "yaw": 180 },
+  "player": { "position": [0, 30, 0], "rotation": [0, 1, 0, 0] },
   "npcs": [
     { "type": "Noriko", "position": [-30, 3, 10] }
   ],

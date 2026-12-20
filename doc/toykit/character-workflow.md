@@ -69,7 +69,7 @@ Designer はゲーム直下の `Studio/` を検出します。ゲーム中にも
 ```json
 {
   "ground": [{ "model": "Studio/Terrain/ground.glb" }],
-  "player": { "type": "Hero", "position": [0, 2, 0], "yaw": 0 },
+  "player": { "type": "Hero", "position": [0, 2, 0] },
   "npcs": [],
   "spawners": []
 }
@@ -197,7 +197,7 @@ private:
 ```json
 {
   "ground": [{ "model": "Studio/Terrain/ground.glb" }],
-  "player": { "type": "Hero", "position": [0, 2, 0], "yaw": 0 },
+  "player": { "type": "Hero", "position": [0, 2, 0] },
   "npcs": [{ "type": "Guide", "position": [3, 0, 0] }],
   "spawners": [
     { "type": "Scout", "points": [{ "onTop": true, "position": [10, 0, 5] }], "respawnDelaySec": 10 }

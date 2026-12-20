@@ -41,7 +41,7 @@
       -3
     ],
     "onTop": true,
-    "yaw": 0
+    "rotation": [0, 0.0, 0, 1.0]
   },
   "npcs": [
     {
@@ -52,7 +52,7 @@
         3
       ],
       "onTop": true,
-      "yaw": 180
+      "rotation": [0, 1.0, 0, 0.0]
     }
   ]
 }

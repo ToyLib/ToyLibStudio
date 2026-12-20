@@ -12,7 +12,7 @@
 
 namespace toy::kit {
 
-// 座標はワールド座標。yaw は度数法で指定し、未指定のスケールは生成側の既定値を使う。
+// 座標はワールド座標。回転は Quaternion、未指定のスケールは生成側の既定値を使う。
 struct PlacementDesc
 {
     std::string type;

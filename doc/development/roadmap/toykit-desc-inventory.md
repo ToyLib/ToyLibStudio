@@ -54,7 +54,7 @@
 | oceanSettings.shore の深度色と泡は無効 | depthColor、depthRange、foamEnabled、foamWidth、foamSpeed、foamStrength、foamColor は平面直下。省略可 | 海岸編集。深度範囲と泡幅は正、泡強度は 0〜1 |
 | playArea は未指定で地形から算出 | 指定時は min、max の XZ 二要素が必須 | 自動と手動の切替。各軸 min < max |
 | player は任意。staticObjects、particles、npcs、companions は空 | 各配置の position は必須。type は player だけ省略可 | LayoutInspector で種類・位置を編集。player の省略時はゲーム側の指定を参照 |
-| PlacementDesc は単位回転、onTop は false、scale は未指定 | yaw は Y 軸の度数のみ、onTop と正の scale は任意 | yaw、接地、倍率。任意の Quaternion をそのまま保存できない |
+| PlacementDesc は単位回転、onTop は false、scale は未指定 | rotation は [x,y,z,w]、onTop と正の scale は任意 | 角度、接地、倍率。角度を編集した場合だけ Quaternion に変換 |
 | patrolGroup は空、patrolSpeed は 2。targetId と captureId は空、captureTarget は Player、worldSurface は未指定 | npcs の巡回設定、対象 ID、staticObjects の Capture 用設定。省略可 | 巡回・キャプチャ編集。参照先、ID 重複、速度を検査 |
 | markers は空。yaw と wait は 0、group と route は未指定 | id と position は必須。route 指定時は to が必須。period は 6 秒、phase は 0 度 | マーカー編集。重複、自己参照、終点欠落を拒否 |
 | spawners は空。SpawnerDesc の respawnDelaySec にメンバ初期値なし | type、respawnDelaySec、points が必須 | 敵の出現設定。単純なデフォルト初期化で待ち時間を読み出さない |
@@ -130,6 +130,5 @@ DefineUI の SetHudLayout と [ParseHudLayout](../../../ToyKit/src/KitUI/HUD/Hud
 
 ## Phase 4 に引き継ぐ表現上の差
 
-- 配置の回転は C++ の Quaternion に対して JSON は yaw のみ。任意の回転を保存できるか、変換時に区別する必要がある。
 - SpawnerDesc の respawnDelaySec は JSON では必須で、C++ の単純なデフォルト初期化では値が定まらない。既定値を設ける場合は別途判断する。
 - HUD の nineSlice はブロックの有無に意味がある。未指定は無効、border だけを指定すると有効。固定の既定値を省く処理でこの区別を失わない。
