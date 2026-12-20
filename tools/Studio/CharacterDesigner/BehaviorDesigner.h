@@ -1162,9 +1162,9 @@ class BehaviorDesigner
     }
 
     void Save(const Project& project, BehaviorIndex& index, CharacterDesc& character,
-              const std::filesystem::path& file, const std::string& baseline)
+              const std::filesystem::path& file, const std::optional<CharacterDesc>& baseline)
     {
-        if (!file.empty() && toy::kit::character::CharacterJson(toy::kit::character::ReadCharacter(file)) != baseline)
+        if (!file.empty() && toy::kit::character::ReadCharacter(file) != baseline)
         {
             throw std::runtime_error("キャラクターが外部で変更されています。再読込してください。");
         }
@@ -1238,7 +1238,7 @@ public:
     // 選択中のキャラクターに対して、状態グラフと各状態で使う振る舞いを同じ下書き上で編集する。
     void Draw(const Project& project, BehaviorIndex& index, CharacterDesc& character,
               bool* inlineVisible, auto&& preview, const std::filesystem::path& opened = {},
-              const std::string& baseline = {}, std::function<void()> remember = {}, std::string validation = {})
+              const std::optional<CharacterDesc>& baseline = {}, std::function<void()> remember = {}, std::string validation = {})
     {
         const bool shared = !nativeSource && std::ranges::any_of(index.users[draft.id], [&](const auto& owner) { return owner != character.id; });
         if (inlineVisible)

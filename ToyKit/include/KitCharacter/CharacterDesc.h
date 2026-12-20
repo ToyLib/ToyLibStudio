@@ -17,6 +17,7 @@ namespace toy::kit {
 // offset は元モデルの単位で、キャラクターの scale に追従する。scale の倍率は掛からない。
 struct Collider
 {
+    bool operator==(const Collider&) const = default;
     std::array<float, 3> offset { 0, 0, 0 };
     std::array<float, 3> scale  { 1, 1, 1 };
 };
@@ -48,6 +49,7 @@ inline constexpr const char* RoleNames[] = {"None", "Player", "NPC", "Enemy", "C
 // 表示設定。パスはアセットルートからの相対指定だけを受け付ける。
 struct AppearanceDesc
 {
+    bool operator==(const AppearanceDesc&) const = default;
     std::string font;
     std::string candidateTexture;
     std::string lockedTexture;
@@ -67,6 +69,7 @@ struct AppearanceDesc
 // fov は度数。nearDistance の範囲内は向きにかかわらず検知する。
 struct VisionDesc
 {
+    bool operator==(const VisionDesc&) const = default;
     float fov { 60 };
     float distance { 15 };
     float nearDistance { 4 };
@@ -76,6 +79,7 @@ struct VisionDesc
 // 攻撃判定と相手へ渡す値。個体の状態は parameters で独立して指定する。
 struct CombatDesc
 {
+    bool operator==(const CombatDesc&) const = default;
     IntParameters hitParameters;
     Collider attack { {0, 0, 0.6f}, {0.6f, 1, 0.6f} };
     toy::Knockback knockback;
@@ -87,6 +91,7 @@ struct CombatDesc
 //=============================================================================
 struct CharacterDesc
 {
+    bool operator==(const CharacterDesc&) const = default;
     std::string model;
     IntParameters parameters;
     std::vector<CharacterMarker> markers;

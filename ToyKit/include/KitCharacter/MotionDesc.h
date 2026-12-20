@@ -9,6 +9,7 @@ namespace toy::kit {
 //=============================================================================
 struct MotionDesc
 {
+    bool operator==(const MotionDesc&) const = default;
     int idle          { 3 };
     int wander        { 10 };
     int returnHome    { 10 };

@@ -156,6 +156,12 @@ void CharacterFileFormat()
     named.combat->hitParameters = named.parameters;
     const auto encoded = CharacterJson(named);
     const auto decoded = ParseCharacter(encoded);
+    CHECK(decoded == named);
+    auto edited = decoded;
+    edited.combat.reset();
+    CHECK(edited != decoded);
+    edited.combat = decoded.combat;
+    CHECK(edited == decoded);
     CHECK(decoded.parameters == named.parameters);
     CHECK(decoded.combat->hitParameters == named.parameters);
     CHECK(MakeCharacterCreateInfo(decoded).hitParameters == named.parameters);

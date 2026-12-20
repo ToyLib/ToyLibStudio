@@ -10,6 +10,7 @@ namespace toy::kit {
 //=============================================================================
 struct PlayerMotionDesc
 {
+    bool operator==(const PlayerMotionDesc&) const = default;
     std::optional<int> idle;
     std::optional<int> run;
     std::optional<int> jump;
@@ -37,6 +38,7 @@ struct PlayerMotions
 //=============================================================================
 struct PlayerControlDesc
 {
+    bool operator==(const PlayerControlDesc&) const = default;
     PlayerMotionDesc motions;
     std::optional<bool> lockOn; // 未指定時は近接攻撃の有無に追従する。
     float breakDistance      { 35.0f };  // この距離を超えるとロックを即時解除

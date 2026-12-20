@@ -123,7 +123,7 @@ struct CharacterDesigner::Workspace
                         designer.ReportError(error);
                     }
                 },
-                opened, savedJson,
+                opened, savedCharacter,
                 [this] {
                     RememberCharacter();
                 }, ClipIssue());
@@ -180,9 +180,8 @@ struct CharacterDesigner::Workspace
     std::vector<CharacterEntry> entries;
     fs::path opened, pending, targetFile, pendingModel;
     std::vector<std::string> models;
-    std::string savedJson, saveId, parameterName, hitParameterName;
-    std::string savedGraph;
-    CharacterRole savedRole{};
+    std::optional<CharacterDesc> savedCharacter;
+    std::string saveId, parameterName, hitParameterName;
     bool newModel = false;
     bool saveAs = false;
     std::string error;
@@ -279,11 +278,11 @@ struct CharacterDesigner::Workspace
         ImGui::SetItemTooltip("判定の箱をずらす量です（X, Y, Z）。\n元モデルの単位で指定し、キャラクターの Scale に合わせて変わります。");
         ImGui::DragFloat3("Scale", collider.scale.data(), .01f, .01f, 10, "%.2f", ImGuiSliderFlags_AlwaysClamp);
         ImGui::SetItemTooltip("モデルの大きさから求めた箱に掛ける倍率です（X: 幅, Y: 高さ, Z: 奥行き）。");
-        if (ImGui::SmallButton("Reset collider"))
+        if (ImGui::SmallButton("Revert collider"))
         {
             collider = defaults;
         }
-        ImGui::SetItemTooltip("キャラクターを開いた時点（モデルを選び直した場合はその直後）の値に戻します。");
+        ImGui::SetItemTooltip("最後に読み込み、モデル選択、または保存した時点の値に戻します。");
         ImGui::TreePop();
     }
 
@@ -325,19 +324,18 @@ struct CharacterDesigner::Workspace
 
     void RememberCharacter()
     {
-        savedJson = toy::kit::character::CharacterJson(character);
-        savedGraph = character.stateGraph;
-        savedRole = character.role;
+        savedCharacter = character;
+        defaults = character;
     }
 
     void UnsavedStatus() const
     {
-        if (!skin->GetMesh() || savedJson == toy::kit::character::CharacterJson(character))
+        if (!skin->GetMesh() || savedCharacter == character)
         {
             return;
         }
-        const bool structure = savedRole != character.role || savedGraph != character.stateGraph;
-        ImGui::TextColored({1, .8f, .35f, 1}, "%s", savedJson.empty() ? "未保存のキャラクター" :
+        const bool structure = savedCharacter && (savedCharacter->role != character.role || savedCharacter->stateGraph != character.stateGraph);
+        ImGui::TextColored({1, .8f, .35f, 1}, "%s", !savedCharacter ? "未保存のキャラクター" :
             structure ? "未保存  行動の構造変更あり" : "未保存  キャラクターの設定値");
     }
 
@@ -470,7 +468,7 @@ struct CharacterDesigner::Workspace
         {
             opened.clear();
             newPreset = character.role == CharacterRole::None ? nullptr : DefaultMachine(character.role);
-            savedJson.clear();
+            savedCharacter.reset();
         }
         if (!missing.empty())
         {
@@ -634,7 +632,7 @@ struct CharacterDesigner::Workspace
         }
         if (change)
         {
-            if (designer.Dirty() || (skin->GetMesh() && savedJson != toy::kit::character::CharacterJson(character)))
+            if (designer.Dirty() || (skin->GetMesh() && savedCharacter != character))
             {
                 ImGui::OpenPopup("Unsaved changes");
             }
@@ -723,8 +721,8 @@ struct CharacterDesigner::Workspace
                     }
                     auto copy = character;
                     copy.id = saveId;
-                    if (exists && !saveAs && !savedJson.empty() &&
-                        toy::kit::character::CharacterJson(Read(file)) != savedJson)
+                    if (exists && !saveAs && savedCharacter &&
+                        Read(file) != *savedCharacter)
                     {
                         throw std::runtime_error("キャラクターが外部で変更されています。再読込してください。");
                     }
@@ -881,7 +879,7 @@ struct CharacterDesigner::Workspace
         ColliderEditor("Body", "体の当たり判定です。", c.body, defaults.body);
         if (c.combat)
         {
-            ColliderEditor("Attack", "攻撃が当たる範囲です。攻撃モーション中だけ有効になります。", c.combat->attack, toy::kit::CombatDesc{}.attack);
+            ColliderEditor("Attack", "攻撃が当たる範囲です。攻撃モーション中だけ有効になります。", c.combat->attack, defaults.combat.value_or(toy::kit::CombatDesc{}).attack);
         }
     }
 
@@ -1182,14 +1180,15 @@ struct CharacterDesigner::Workspace
             ImGui::EndCombo();
         }
         ImGui::SeparatorText("Action assignments");
-        if (ImGui::Button("Reset assignments"))
+        if (ImGui::Button("Revert assignments"))
         {
             character.motions = defaults.motions;
             if (IsPlayer() && (character.player || defaults.player))
             {
                 auto control = character.ResolvePlayer();
                 control.motions = defaults.ResolvePlayer().motions;
-                character.player = control;
+                if (!defaults.player && control == toy::kit::PlayerControlDesc{}) character.player.reset();
+                else character.player = control;
             }
             preview(IdleClip(), false);
         }
@@ -1419,7 +1418,7 @@ struct CharacterDesigner::Workspace
                 {
                     continue;
                 }
-                if (designer.Dirty() || (skin->GetMesh() && savedJson != toy::kit::character::CharacterJson(character)))
+                if (designer.Dirty() || (skin->GetMesh() && savedCharacter != character))
                 {
                     selectedGame = game;
                     confirm = true;
