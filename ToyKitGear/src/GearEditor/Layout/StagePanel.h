@@ -3,6 +3,7 @@
 #include "Environment/OceanComponent.h"
 #include "KitScene/IScene.h"
 #include "LayoutDraft.h"
+#include "LayoutRotation.h"
 #include "TerrainEditor.h"
 #include "KitStudio/StudioPaths.h"
 #include <imgui.h>
@@ -153,8 +154,7 @@ private:
             std::string file;
             if (AssetChoices(paths,file,terrain))
             {
-                draft.AddGround({{terrain ? "terrain" : "model",file},{"position",{0,0,0}},
-                                 {"rotation",{0,0,0}},{"scale",{1,1,1}}});
+                draft.AddGround({{terrain ? "terrain" : "model",file}});
             }
             ImGui::EndMenu();
         }
@@ -398,9 +398,16 @@ private:
         if (!plane)
         {
             vector("Position", "position", .1f);
-            vector("Rotation (deg)", "rotation", 1);
+            dirty |= EditLayoutRotation(entry);
             ImGui::SetItemTooltip("X、Y、Z 軸まわりの回転角を度単位で指定します。");
-            vector("Scale", "scale", .01f, true);
+            float uniform = entry.value("scale", GroundDesc{}.scale);
+            if (ImGui::DragFloat("Scale", &uniform, .01f, .001f, std::numeric_limits<float>::max(),
+                                  "%.3f", ImGuiSliderFlags_AlwaysClamp))
+            {
+                entry["scale"] = uniform;
+                dirty = true;
+            }
+            vector("Axis scale", "axisScale", .01f, true);
             ImGui::SetItemTooltip("各軸の倍率を指定します。1 が元のサイズです。");
         }
         const GroundDesc defaults{.ocean = ocean};

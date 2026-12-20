@@ -1,0 +1,92 @@
+#pragma once
+
+#include "KitScene/SceneLayoutDesc.h"
+#include "Utils/JsonHelper.h"
+
+namespace toy::kit::detail {
+
+inline nlohmann::json LayoutVector(const Vector3& v)
+{
+    return {v.x, v.y, v.z};
+}
+
+inline nlohmann::json LayoutRotation(const Quaternion& q)
+{
+    return {q.x, q.y, q.z, q.w};
+}
+
+inline nlohmann::json EncodeGround(const GroundDesc& ground)
+{
+    nlohmann::json item = {{"position", LayoutVector(ground.position)}};
+    if (ground.collision)
+    {
+        item["collision"] = *ground.collision;
+    }
+    if (ground.autoPlayArea)
+    {
+        item["playArea"] = *ground.autoPlayArea ? "Auto" : "None";
+    }
+    if (!ground.planeSize)
+    {
+        if (ground.terrain.empty())
+        {
+            item["model"] = ground.model;
+        }
+        else
+        {
+            item["terrain"] = ground.terrain;
+        }
+        item["scale"] = ground.scale;
+        item["axisScale"] = LayoutVector(ground.axisScale);
+        item["rotation"] = LayoutRotation(ground.rotation);
+        return item;
+    }
+
+    item["planeSize"] = *ground.planeSize;
+    if (ground.planeColor)
+    {
+        item["color"] = LayoutVector(*ground.planeColor);
+    }
+    // 通常平面に戻しても、編集した海の設定は保持する。
+    const auto& sea = ground.oceanSettings;
+    const auto& shore = sea.shore;
+    const GroundDesc defaults;
+    const auto& base = defaults.oceanSettings;
+    auto field = [&](const char* key, auto value, auto initial) {
+        if (value != initial)
+        {
+            item[key] = value;
+        }
+    };
+    field("ocean", ground.ocean, defaults.ocean);
+    field("shallowColor", LayoutVector(sea.shallowColor), LayoutVector(base.shallowColor));
+    field("waveStrength", sea.waveStrength, base.waveStrength);
+    field("waveSpeed", sea.waveSpeed, base.waveSpeed);
+    field("waveScale", sea.waveScale, base.waveScale);
+    field("windAngle", sea.windAngle, base.windAngle);
+    field("reflectionStrength", sea.reflectionStrength, base.reflectionStrength);
+    field("sunGlitterStrength", sea.sunGlitterStrength, base.sunGlitterStrength);
+    field("depthColor", shore.depthColor, base.shore.depthColor);
+    field("depthRange", shore.depthRange, base.shore.depthRange);
+    field("foamEnabled", shore.foamEnabled, base.shore.foamEnabled);
+    field("foamWidth", shore.foamWidth, base.shore.foamWidth);
+    field("foamSpeed", shore.foamSpeed, base.shore.foamSpeed);
+    field("foamStrength", shore.foamStrength, base.shore.foamStrength);
+    field("foamColor", LayoutVector(shore.foamColor), LayoutVector(base.shore.foamColor));
+    return item;
+}
+
+inline void EncodeStage(nlohmann::json& root, const SceneLayoutDesc& scene)
+{
+    if (scene.playArea)
+    {
+        const auto& area = *scene.playArea;
+        root["playArea"] = {{"min", {area.min.x, area.min.z}}, {"max", {area.max.x, area.max.z}}};
+    }
+    for (const auto& ground : scene.grounds)
+    {
+        root["ground"].push_back(EncodeGround(ground));
+    }
+}
+
+} // namespace toy::kit::detail

@@ -73,6 +73,16 @@ Vector3 ReadVector(const Json& obj, const char* key)
 }
 
 // 地面の定義から形状と描画設定を読み、指定された種類で利用できる項目を検証する。
+Quaternion ReadRotation(const Json& obj)
+{
+    const auto& q = obj.at("rotation");
+    if (!q.is_array() || q.size() != 4 || !std::ranges::all_of(q, [](const auto& v) { return v.is_number(); }))
+    {
+        throw std::invalid_argument("rotation requires [x,y,z,w]");
+    }
+    return Quaternion(q[0], q[1], q[2], q[3]);
+}
+
 GroundDesc ReadGround(const Json& obj)
 {
     GroundDesc ground;
@@ -82,7 +92,7 @@ GroundDesc ReadGround(const Json& obj)
     }
     if (obj.contains("planeSize"))
     {
-        if (obj.contains("model") || obj.contains("rotation") || obj.contains("scale"))
+        if (obj.contains("model") || obj.contains("rotation") || obj.contains("scale") || obj.contains("axisScale"))
         {
             throw std::invalid_argument("planeSize cannot be combined with model, rotation or scale");
         }
@@ -165,11 +175,15 @@ GroundDesc ReadGround(const Json& obj)
     }
     if (obj.contains("rotation"))
     {
-        ground.rotation = Quaternion::FromEulerDegrees(ReadVector(obj, "rotation"));
+        ground.rotation = ReadRotation(obj);
     }
     if (obj.contains("scale"))
     {
-        ground.axisScale = ReadVector(obj, "scale");
+        ground.scale = ReadNumber(obj, "scale");
+    }
+    if (obj.contains("axisScale"))
+    {
+        ground.axisScale = ReadVector(obj, "axisScale");
     }
     if (obj.contains("collision"))
     {

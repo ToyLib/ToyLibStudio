@@ -48,7 +48,7 @@
 | Desc の項目と初期値 | 現行 JSON の表現・省略 | Gear の操作と制約 |
 |---|---|---|
 | grounds は空。GroundDesc の model、terrain、planeSize は未指定 | ground 配列。各要素は model、terrain、planeSize のいずれか一つ | StagePanel で追加。terrain は .terrain.json、planeSize は正 |
-| position は原点、rotation は単位回転、scale と axisScale は等倍 | position、rotation は度数の XYZ、scale は三軸で axisScale に入る。単一倍率 scale に直接対応するキーはない | 地形の変換。平面の rotation と scale は JSON で禁止 |
+| position は原点、rotation は単位回転、scale と axisScale は等倍 | rotation は Quaternion [x,y,z,w]、scale は均一倍率、axisScale は三軸倍率 | 地形の変換。平面の rotation と scale は JSON で禁止 |
 | collision、autoPlayArea、planeColor は未指定。ResolveCollision、ResolveAutoPlayArea、ResolvePlaneColor で解決 | collision、playArea、color。通常は true、Auto、白。ocean が true なら false、None、RGB (0.015, 0.12, 0.26) | 新規追加時は 3 項目とも未指定。Default と Override Color で明示指定を解除できる |
 | ocean は false。波の強さ 0.22、速度と倍率 1、風向 0、反射 0.75、日光 1 | ocean は平面専用。shallowColor、waveStrength、waveSpeed、waveScale、windAngle、reflectionStrength、sunGlitterStrength は省略可 | 海面編集。waveScale は正。深い部分の色は planeColor |
 | oceanSettings.shore の深度色と泡は無効 | depthColor、depthRange、foamEnabled、foamWidth、foamSpeed、foamStrength、foamColor は平面直下。省略可 | 海岸編集。深度範囲と泡幅は正、泡強度は 0〜1 |

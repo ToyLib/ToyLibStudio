@@ -1,4 +1,6 @@
 #include <chrono>
+#include "../../ToyKit/src/KitScene/SceneLayoutJson.h"
+#include "../../ToyKitGear/src/GearEditor/Layout/LayoutRotation.h"
 #include "KitStudio/TerrainAsset.h"
 #include "../../ToyKitGear/src/GearEditor/Layout/TerrainEditor.h"
 #include "../../tools/Studio/TerrainDesigner/TerrainPick.h"
@@ -144,6 +146,26 @@ void CheckLayoutRoutes(toy::Application& app)
         void DefineWorld() override { SetLayout(layout); }
         void OnLayoutLoaded() override { applied = true; }
     };
+    for (const auto angles : {Vector3(20, 50, -10), Vector3(15, 90, 30), Vector3(20, -90, 50), Vector3(0, 180, 0)})
+    {
+        const auto q = Quaternion::FromEulerDegrees(angles);
+        const auto a = gear::LayoutAngles(q);
+        const auto other = Quaternion::FromEulerDegrees(Vector3(a[0], a[1], a[2]));
+        CHECK(std::abs(std::abs(q.x*other.x + q.y*other.y + q.z*other.z + q.w*other.w) - 1) < .00001f);
+    }
+    SceneLayoutDesc stage;
+    stage.grounds.push_back({.model="A.glb", .rotation=Quaternion::FromEulerDegrees(Vector3(10,20,30)), .scale=2, .axisScale=Vector3(2,3,4)});
+    stage.grounds.push_back({.collision=false, .planeSize=20, .ocean=true});
+    stage.grounds.back().oceanSettings.waveStrength = 0;
+    stage.playArea = PlayArea{Vector3(-1,0,-2), Vector3(3,0,4)};
+    auto encoded = nlohmann::json::object();
+    toy::kit::detail::EncodeStage(encoded, stage);
+    const auto restored = ParseSceneLayout(encoded.dump());
+    CHECK(restored.grounds[0].scale == 2 && restored.grounds[0].axisScale == Vector3(2,3,4));
+    CHECK(restored.grounds[0].rotation.x == stage.grounds[0].rotation.x);
+    CHECK(restored.grounds[1].collision == false && !restored.grounds[1].autoPlayArea);
+    CHECK(!restored.grounds[1].planeColor && restored.grounds[1].oceanSettings.waveStrength == 0);
+    CHECK(restored.playArea && restored.playArea->max.z == 4);
     CHECK(ParseSceneLayout(R"({"ground":[{"planeSize":8}]})").grounds.at(0).planeSize == 8);
     auto reject = [&](SceneLayoutDesc layout, const std::string& draft, const std::string& expected) {
         std::string reason;
@@ -366,7 +388,7 @@ void SceneSettingsPaths()
     gear::LayoutDraft edit(*single);
     edit.background2D = {true, "Studio/Textures/Sky.png", BackgroundFit::Contain};
     edit.grounds.push_back({{"model", "Terrain/B.glb"}, {"position", {1, 2, 3}},
-                            {"rotation", {0, 90, 0}}, {"scale", {2, 3, 4}},
+                            {"rotation", {0, .70710678, 0, .70710678}}, {"axisScale", {2, 3, 4}}, {"scale", 1.5},
                             {"collision", false}, {"playArea", "None"}});
     CHECK(SaveSceneLayout(*single, edit.Serialize().dump()));
     const auto multiple = LoadSceneLayout(path.string());
@@ -374,7 +396,7 @@ void SceneSettingsPaths()
     CHECK(multiple->desc.background2D == edit.background2D);
     const auto& extra = multiple->desc.grounds.back();
     CHECK(extra.collision == false && extra.autoPlayArea == false);
-    CHECK(extra.position == Vector3(1, 2, 3) && extra.axisScale == Vector3(2, 3, 4));
+    CHECK(extra.scale == 1.5f && extra.position == Vector3(1, 2, 3) && extra.axisScale == Vector3(2, 3, 4));
     CHECK(std::abs(extra.rotation.y - 0.707107f) < 0.0001f);
     gear::LayoutDraft restored(*multiple);
     restored.grounds.pop_back();
@@ -593,7 +615,7 @@ void GeneratedTerrain()
 
     // Headless runtime still uses the height field when no texture backend is available.
     std::ofstream(dir/"Layout.json") << R"({"ground":[{"terrain":"Studio/Terrain/Hill.terrain.json",
-        "position":[3,4,7],"scale":[2,3,1]}]})";
+        "position":[3,4,7],"axisScale":[2,3,1]}]})";
     struct Hills : IScene { const char* GetSceneID() const override { return "Hills"; } };
     toy::Application app;
     toy::kit::StudioPaths::Mount(*app.GetAssetManager(), root);

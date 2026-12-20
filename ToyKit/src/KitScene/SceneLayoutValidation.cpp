@@ -52,8 +52,8 @@ void Ground(const GroundDesc& g)
 {
     Transform(g.position, g.rotation);
     Number(g.scale, "scale", true);
-    Vector(g.axisScale, "scale");
-    Require(g.axisScale.x > 0 && g.axisScale.y > 0 && g.axisScale.z > 0, "scale must be positive");
+    Vector(g.axisScale, "axisScale");
+    Require(g.axisScale.x > 0 && g.axisScale.y > 0 && g.axisScale.z > 0, "axisScale must be positive");
     if (!g.planeSize)
     {
         Require(!g.ocean, "ocean requires planeSize");
