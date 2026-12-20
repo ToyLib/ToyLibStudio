@@ -35,6 +35,8 @@ bool GLShader::Load(const std::string& vertName, const std::string& fragName)
     mShaderProgramID = glCreateProgram();
     glAttachShader(mShaderProgramID, mVertexShaderID);
     glAttachShader(mShaderProgramID, mFragShaderID);
+    mUniformLocations.clear();
+    mHasLastViewProj = false;
     glLinkProgram(mShaderProgramID);
 
     // リンクエラーがないかチェック
@@ -97,6 +99,8 @@ bool GLShader::LoadWithTransformFeedback(
         );
     }
 
+    mUniformLocations.clear();
+    mHasLastViewProj = false;
     glLinkProgram(mShaderProgramID);
 
     if (!IsValidProgram())
@@ -111,9 +115,20 @@ bool GLShader::LoadWithTransformFeedback(
     return true;
 }
 
-// GL リソース解放
+// 未使用の uniform (-1) もリンク単位で記録する。
+GLint GLShader::UniformLocation(const char* name)
+{
+    const auto it = mUniformLocations.find(name);
+    if (it != mUniformLocations.end()) return it->second;
+    const GLint loc = glGetUniformLocation(mShaderProgramID, name);
+    mUniformLocations.emplace(name, loc);
+    return loc;
+}
+
 void GLShader::Unload()
 {
+    mUniformLocations.clear();
+    mHasLastViewProj = false;
     // 次に作るコンテキストで同じ ID が使われるので、記録を残さない
     if (sCurrentShaderID == mShaderProgramID)
     {
@@ -145,7 +160,8 @@ void GLShader::SetActive()
 // 4x4 行列を uniform に送る
 void GLShader::SetMatrixUniform(const char* name, const Matrix4& matrix)
 {
-    GLint loc = glGetUniformLocation(mShaderProgramID, name);
+    const GLint loc = UniformLocation(name);
+    if (loc < 0) return;
     glUniformMatrix4fv(loc, 1, GL_TRUE, matrix.GetAsFloatPtr());
 }
 
@@ -166,56 +182,64 @@ void GLShader::SetViewProjUniformIfChanged(const Matrix4& matrix)
 // 4x4 行列配列を uniform に送る（スキンメッシュのボーン行列など）
 void GLShader::SetMatrixUniforms(const char* name, const Matrix4* matrices, unsigned count)
 {
-    GLint loc = glGetUniformLocation(mShaderProgramID, name);
+    const GLint loc = UniformLocation(name);
+    if (loc < 0) return;
     glUniformMatrix4fv(loc, count, GL_TRUE, matrices[0].GetAsFloatPtr());
 }
 
 // vec3 を uniform に送る
 void GLShader::SetVectorUniform(const char* name, const Vector3& vector)
 {
-    GLint loc = glGetUniformLocation(mShaderProgramID, name);
+    const GLint loc = UniformLocation(name);
+    if (loc < 0) return;
     glUniform3fv(loc, 1, vector.GetAsFloatPtr());
 }
 
 // vec2 を uniform に送る
 void GLShader::SetVector2Uniform(const char* name, const Vector2& vector)
 {
-    GLint loc = glGetUniformLocation(mShaderProgramID, name);
+    const GLint loc = UniformLocation(name);
+    if (loc < 0) return;
     glUniform2fv(loc, 1, vector.GetAsFloatPtr());
 }
 
 // vec4 を uniform に送る
 void GLShader::SetVector4Uniform(const char* name, float x, float y, float z, float w)
 {
-    GLint loc = glGetUniformLocation(mShaderProgramID, name);
+    const GLint loc = UniformLocation(name);
+    if (loc < 0) return;
     glUniform4f(loc, x, y, z, w);
 }
 
 // float を uniform に送る
 void GLShader::SetFloatUniform(const char* name, float value)
 {
-    GLint loc = glGetUniformLocation(mShaderProgramID, name);
+    const GLint loc = UniformLocation(name);
+    if (loc < 0) return;
     glUniform1f(loc, value);
 }
 
 // bool を uniform に送る（内部的には int として送る）
 void GLShader::SetBooleanUniform(const char *name, bool value)
 {
-    GLint loc = glGetUniformLocation(mShaderProgramID, name);
+    const GLint loc = UniformLocation(name);
+    if (loc < 0) return;
     glUniform1i(loc, value);
 }
 
 // sampler 用のテクスチャユニット番号を送る
 void GLShader::SetTextureUniform(const char* name, GLuint textureUnit)
 {
-    GLint loc = glGetUniformLocation(mShaderProgramID, name);
+    const GLint loc = UniformLocation(name);
+    if (loc < 0) return;
     glUniform1i(loc, textureUnit);
 }
 
 // int を uniform に送る
 void GLShader::SetIntUniform(const char* name, int value)
 {
-    GLint loc = glGetUniformLocation(mShaderProgramID, name);
+    const GLint loc = UniformLocation(name);
+    if (loc < 0) return;
     glUniform1i(loc, value);
 }
 
