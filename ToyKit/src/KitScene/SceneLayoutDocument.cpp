@@ -99,75 +99,14 @@ GroundDesc ReadGround(const Json& obj)
     }
     if (obj.contains("planeSize"))
     {
-        if (obj.contains("model") || obj.contains("rotation") || obj.contains("scale") || obj.contains("axisScale"))
+        if (obj.contains("model"))
         {
-            throw std::invalid_argument("planeSize cannot be combined with model, rotation or scale");
-        }
-        ground.ocean = obj.value("ocean", ground.ocean);
-        auto& sea = ground.oceanSettings;
-        if (obj.contains("shallowColor"))
-        {
-            sea.shallowColor = ReadVector(obj, "shallowColor");
-        }
-        if (obj.contains("waveStrength"))
-        {
-            sea.waveStrength = ReadNumber(obj, "waveStrength");
-        }
-        if (obj.contains("waveSpeed"))
-        {
-            sea.waveSpeed = ReadNumber(obj, "waveSpeed");
-        }
-        if (obj.contains("waveScale"))
-        {
-            sea.waveScale = ReadNumber(obj, "waveScale");
-        }
-        if (obj.contains("windAngle"))
-        {
-            sea.windAngle = ReadNumber(obj, "windAngle");
-        }
-        if (obj.contains("reflectionStrength"))
-        {
-            sea.reflectionStrength = ReadNumber(obj, "reflectionStrength");
-        }
-        if (obj.contains("sunGlitterStrength"))
-        {
-            sea.sunGlitterStrength = ReadNumber(obj, "sunGlitterStrength");
-        }
-        auto& shore = sea.shore;
-        shore.depthColor = obj.value("depthColor", shore.depthColor);
-        shore.foamEnabled = obj.value("foamEnabled", shore.foamEnabled);
-        if (obj.contains("depthRange"))
-        {
-            shore.depthRange = ReadNumber(obj, "depthRange");
-        }
-        if (obj.contains("foamWidth"))
-        {
-            shore.foamWidth = ReadNumber(obj, "foamWidth");
-        }
-        if (obj.contains("foamSpeed"))
-        {
-            shore.foamSpeed = ReadNumber(obj, "foamSpeed");
-        }
-        if (obj.contains("foamStrength"))
-        {
-            shore.foamStrength = ReadNumber(obj, "foamStrength");
-        }
-        if (obj.contains("foamColor"))
-        {
-            shore.foamColor = ReadVector(obj, "foamColor");
+            throw std::invalid_argument("planeSize cannot be combined with model");
         }
         ground.planeSize = ReadNumber(obj, "planeSize");
-        if (obj.contains("color"))
-        {
-            ground.planeColor = ReadVector(obj, "color");
-        }
     }
     else
     {
-        if (obj.contains("ocean"))
-        {
-            throw std::invalid_argument("ocean requires planeSize");
-        }
         const bool generated = obj.contains("terrain");
         auto& file = generated ? ground.terrain : ground.model;
         file = obj.at(generated ? "terrain" : "model").get<std::string>();
@@ -175,6 +114,63 @@ GroundDesc ReadGround(const Json& obj)
         {
             throw std::invalid_argument("empty ground path");
         }
+    }
+    ground.ocean = obj.value("ocean", ground.ocean);
+    auto& sea = ground.oceanSettings;
+    if (obj.contains("shallowColor"))
+    {
+        sea.shallowColor = ReadVector(obj, "shallowColor");
+    }
+    if (obj.contains("waveStrength"))
+    {
+        sea.waveStrength = ReadNumber(obj, "waveStrength");
+    }
+    if (obj.contains("waveSpeed"))
+    {
+        sea.waveSpeed = ReadNumber(obj, "waveSpeed");
+    }
+    if (obj.contains("waveScale"))
+    {
+        sea.waveScale = ReadNumber(obj, "waveScale");
+    }
+    if (obj.contains("windAngle"))
+    {
+        sea.windAngle = ReadNumber(obj, "windAngle");
+    }
+    if (obj.contains("reflectionStrength"))
+    {
+        sea.reflectionStrength = ReadNumber(obj, "reflectionStrength");
+    }
+    if (obj.contains("sunGlitterStrength"))
+    {
+        sea.sunGlitterStrength = ReadNumber(obj, "sunGlitterStrength");
+    }
+    auto& shore = sea.shore;
+    shore.depthColor = obj.value("depthColor", shore.depthColor);
+    shore.foamEnabled = obj.value("foamEnabled", shore.foamEnabled);
+    if (obj.contains("depthRange"))
+    {
+        shore.depthRange = ReadNumber(obj, "depthRange");
+    }
+    if (obj.contains("foamWidth"))
+    {
+        shore.foamWidth = ReadNumber(obj, "foamWidth");
+    }
+    if (obj.contains("foamSpeed"))
+    {
+        shore.foamSpeed = ReadNumber(obj, "foamSpeed");
+    }
+    if (obj.contains("foamStrength"))
+    {
+        shore.foamStrength = ReadNumber(obj, "foamStrength");
+    }
+    if (obj.contains("foamColor"))
+    {
+        shore.foamColor = ReadVector(obj, "foamColor");
+    }
+    if (obj.contains("color"))
+    {
+        ground.planeColor = ReadVector(obj, "color");
     }
     if (obj.contains("position"))
     {

@@ -57,6 +57,8 @@ void Ground(const GroundDesc& g)
     if (!g.planeSize)
     {
         Require(!g.ocean, "ocean requires planeSize");
+        Require(!g.planeColor, "color requires planeSize");
+        Require(g.oceanSettings == OceanSettings{}, "oceanSettings requires planeSize");
         Require(g.terrain.empty() || g.model.empty(), "terrain cannot be combined with model or planeSize");
         Require(g.terrain.empty() || g.terrain.ends_with(".terrain.json"), "expected .terrain.json");
         Require(RelativeAsset(g.terrain.empty() ? g.model : g.terrain), "expected a relative mesh path within the asset mount");

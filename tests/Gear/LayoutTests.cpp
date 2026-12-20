@@ -308,6 +308,13 @@ void CheckLayoutRoutes(toy::Application& app)
            R"({"particles":[{"type":"Fire","position":[0,0,0],"captureTarget":"Other"}]})", "captureTarget");
     const auto defaults = ParseSceneLayout(R"({"player":{"position":[0,0,0],"patrolSpeed":2,"captureTarget":"Player"}})");
     CHECK(defaults.player == PlacementDesc{});
+    reject({.grounds = {{.model="Box.glb", .planeColor=Vector3(1,1,1)}}},
+           R"({"ground":[{"model":"Box.glb","color":[1,1,1]}]})", "color");
+    reject({.grounds = {{.model="Box.glb", .oceanSettings={.waveSpeed=0}}}},
+           R"({"ground":[{"model":"Box.glb","waveSpeed":0}]})", "oceanSettings");
+    reject({.grounds = {{.scale=2, .planeSize=5}}},
+           R"({"ground":[{"planeSize":5,"scale":2}]})", "scale");
+    CHECK(ParseSceneLayout(R"({"ground":[{"planeSize":5,"scale":1}]})").grounds.front().scale == 1);
     reject({.grounds = {{.planeSize = 0}}}, R"({"ground":[{"planeSize":0}]})", "planeSize");
     reject({.background2D = {true, "../sky.png"}},
            R"({"background2D":{"enabled":true,"texture":"../sky.png","fit":"Cover"}})", "background2D");
@@ -660,6 +667,27 @@ void SceneSettingsPaths()
 }
 void GroundSelection()
 {
+    // 既定値と同じ明示値も、再読込後の種類切替では固定される。
+    for (bool ocean : {false, true})
+    {
+        for (auto flag : {std::optional<bool>{}, std::optional{false}, std::optional{true}})
+        {
+            SceneLayoutDocument original;
+            gear::LayoutDraft edit(original);
+            edit.AddGround({.collision=flag, .autoPlayArea=flag, .planeSize=10, .ocean=ocean});
+            auto saved = ParseSceneLayout(SceneLayoutJson(edit.desc));
+            CHECK(saved == edit.desc);
+            auto& plane = saved.grounds.front();
+            for (bool mode : {ocean, !ocean})
+            {
+                plane.ocean = mode;
+                CHECK(plane.ResolveCollision() == flag.value_or(!mode));
+                CHECK(plane.ResolveAutoPlayArea() == flag.value_or(!mode));
+                CHECK(ParseSceneLayout(SceneLayoutJson(saved)) == saved);
+            }
+        }
+    }
+
     SceneLayoutDocument scene;
     scene.desc.grounds = {{.model="A.glb"}, {.planeSize=20, .ocean=true}};
     gear::LayoutDraft draft(scene);
