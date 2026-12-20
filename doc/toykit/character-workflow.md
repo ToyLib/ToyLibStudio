@@ -181,7 +181,7 @@ private:
 4. 音源を用意した場合は **Audio → BGM → Play** で `Studio/BGM/Meadow.ogg` を選び、**Fade In (sec)** を 1 にします。**Preview** で聴きながら **Volume** を調整します。実際の音量は F2 の BGM 音量との掛け算です。試聴の **Stop** は元の曲に戻す操作です。
 5. **Environment → Save** を押し、`Game/Meadow/Studio/Scenes/Meadow/Environment.json` ができたことを確認します。BGM は **Audio → Save** で `Audio.json` に保存して適用します。Name board は Stage と一緒に保存します。
 
-**Environment と Audio の変更は先に保存します。** Stage と Layout は下書きを共有し、どちらから保存してもシーンが再起動し、未保存の環境調整が失われます。
+**Environment、Audio、HUD の変更は先に保存するか Revert で破棄します。** Stage と Layout は下書きを共有し、どちらから保存してもシーンが再起動します。
 
 <a id="place"></a>
 ## 6. NPC と敵を配置する
@@ -221,7 +221,7 @@ private:
 
 ### 編集を続けるとき
 
-Environment の **Reset** は最後に保存・読み込みした値（初回保存前なら初期値）に戻します。**Reload** はディスクの設定を読み直します。どちらも未保存の環境変更は破棄されます。以下は **Layout** タブの操作です。
+Environment の **Revert** は最後に保存・読み込みした値（初回保存前なら初期値）に戻します。**Reload** はディスクの設定を読み直します。どちらも未保存の環境変更は破棄されます。以下は **Layout** タブの操作です。
 
 
 | やりたいこと | 操作 |

@@ -274,10 +274,11 @@ void SceneViewer::DrawPanel()
         ImGui::SetItemTooltip("Tab で操作パネルを非表示・再表示します。Top View の配置点や HUD の枠・ハンドルは引き続き操作できます。");
     }
     ImGui::SameLine();
+    const bool layoutDirty = session.LayoutDirty();
     if (ImGui::Button("Check"))
     {
         session.diagnostics = session.owner->CheckScene({
-            .layout = session.dirty ? &session.draft.desc : nullptr,
+            .layout = layoutDirty ? &session.draft.desc : nullptr,
             .audio = session.audio.Dirty() ? &session.audio.Draft() : nullptr,
             .hud = session.hud && session.hud->Dirty() ? &session.hud->hud : nullptr});
         ImGui::OpenPopup("Scene Check");
@@ -311,7 +312,7 @@ void SceneViewer::DrawPanel()
     ImGui::SameLine();
     const bool envDirty = session.EnvironmentDirty();
     const bool hudDirty = session.hud && session.hud->Dirty();
-    bool close = ImGui::Button((session.dirty || session.audio.Dirty() || envDirty || hudDirty) ? "Discard & close" : "Close");
+    bool close = ImGui::Button((layoutDirty || session.audio.Dirty() || envDirty || hudDirty) ? "Discard & close" : "Close");
     ImGui::SetItemTooltip("エディタを閉じます。Stage、Layout、Environment、Audio、HUD の未保存の変更は破棄されます。");
     ImGui::Separator();
 
@@ -326,9 +327,9 @@ void SceneViewer::DrawPanel()
         ImGui::SetItemTooltip("%s", help);
     };
     ImGui::BeginDisabled(session.HasCodeLayout());
-    tab(session.dirty ? "Stage *" : "Stage", SceneEditorTab::Stage, "2D 背景、地形のモデルや当たり判定を編集します。Layout と一緒に保存します。");
+    tab(layoutDirty ? "Stage *" : "Stage", SceneEditorTab::Stage, "2D 背景、地形のモデルや当たり判定を編集します。Layout と一緒に保存します。");
     ImGui::SameLine();
-    tab(session.dirty ? "Layout *" : "Layout", SceneEditorTab::Layout, "キャラクターやオブジェクトの配置を編集します。Stage と一緒に保存します。");
+    tab(layoutDirty ? "Layout *" : "Layout", SceneEditorTab::Layout, "キャラクターやオブジェクトの配置を編集します。Stage と一緒に保存します。");
     ImGui::EndDisabled();
     ImGui::SameLine();
     const auto* env = session.owner->GetEnvironment();

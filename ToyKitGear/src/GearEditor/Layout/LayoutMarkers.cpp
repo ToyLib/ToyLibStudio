@@ -72,7 +72,6 @@ void SceneViewer::DrawMarker()
             if (next != row.Position())
             {
                 row.Move(next);
-                session.dirty = true;
                 session.preview.Apply(row);
             }
             if (!ImGui::IsMouseDown(ImGuiMouseButton_Left))

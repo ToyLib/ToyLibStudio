@@ -18,6 +18,7 @@ enum class PostEffectType
 
 struct PostEffectStage
 {
+    bool operator==(const PostEffectStage&) const = default;
     PostEffectType type { PostEffectType::None };
     float intensity     { 1.0f };   // 0..1 想定（CRT/セピアの強さ等）
 };

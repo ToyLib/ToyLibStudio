@@ -36,7 +36,7 @@ public:
         const auto& initial = std::get<PlacementDesc>(row.initial);
         const auto& q = p->rotation;
         auto base = initial.rotation;
-        const bool rotate = q.x != base.x || q.y != base.y || q.z != base.z || q.w != base.w;
+        const bool rotate = q != base;
         const bool move = p->position != initial.position || p->onTop != initial.onTop;
         if (!move && !rotate && p->scale == initial.scale)
         {

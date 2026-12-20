@@ -15,6 +15,7 @@ inline constexpr const char* PostEffectNames[] = {
 
 struct SceneEffectStage
 {
+    bool operator==(const SceneEffectStage&) const = default;
     PostEffectStage effect;
     bool animate   { false };
     float start    { 1 };

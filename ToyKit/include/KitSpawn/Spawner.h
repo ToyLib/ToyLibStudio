@@ -22,6 +22,7 @@ struct SpawnPointDesc
 
 struct SpawnerDesc
 {
+    bool operator==(const SpawnerDesc&) const = default;
     std::string type;
     float respawnDelaySec { 10.f };
     std::vector<SpawnPointDesc> points;

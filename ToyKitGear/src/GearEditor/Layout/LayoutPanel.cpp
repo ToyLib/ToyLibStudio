@@ -29,7 +29,7 @@ void SceneViewer::Session::AddMenu(const char* title, LayoutDraft::Kind kind, co
                 if (ImGui::MenuItem(id.c_str()))
                 {
                     draft.Add(kind, "Capture/" + id);
-                    dirty = reveal = true;
+                    reveal = true;
                 }
             }
             ImGui::EndMenu();
@@ -67,7 +67,7 @@ void SceneViewer::Session::AddMenu(const char* title, LayoutDraft::Kind kind, co
                 continue;
             }
             draft.Add(kind, type);
-            dirty = reveal = true;
+            reveal = true;
         }
         ImGui::EndPopup();
     }
@@ -187,7 +187,7 @@ void SceneViewer::Session::Placements(Application& app, float scale)
     if (ImGui::Button("+ Marker"))
     {
         draft.Add(LayoutDraft::Marker, {});
-        dirty = reveal = true;
+        reveal = true;
     }
     ImGui::SetItemTooltip("選択中の配置の座標に、未選択なら原点に地点を追加します。");
     AddMenu("+ Companion", LayoutDraft::Companion, owner->Companions());
@@ -259,7 +259,6 @@ bool SceneViewer::Session::Layout(SceneEditorTab tab, Application& app, float sc
         if (stagePanel.Draw(draft, paths, *owner, *app.GetAssetManager()))
         {
             fit = true;
-            dirty = true;
         }
     }
     else
@@ -270,7 +269,7 @@ bool SceneViewer::Session::Layout(SceneEditorTab tab, Application& app, float sc
     ImGui::Separator();
     const bool unsavedTabs = EnvironmentDirty() || (hud && hud->Dirty()) || audio.Dirty();
     const bool canRestart = !unsavedTabs && !document.path.empty() && owner->CanReload();
-    ImGui::BeginDisabled(!canRestart || (!dirty && !document.isNew));
+    ImGui::BeginDisabled(!canRestart || (!LayoutDirty() && !document.isNew));
     if (editor::FileButton("Save JSON + restart", editor::Action::FirstSave))
     {
         auto next = owner->CreateReload();
@@ -320,11 +319,11 @@ bool SceneViewer::Session::Layout(SceneEditorTab tab, Application& app, float sc
             "未保存の変更を破棄し、ファイルからシーンを読み直します。");
     }
     // Stage と Layout は同じ下書きを共有する。実行中の表示を戻してから下書きを作り直す。
-    if (editor::FileButton("Reset All"))
+    if (editor::FileButton("Revert All"))
     {
         Restore();
         draft.RevertAll(document);
-        dirty = failed = reveal = false;
+        failed = reveal = false;
         layoutStatus.clear();
     }
     ImGui::SetItemTooltip("Stage と Layout の変更をすべて編集開始時の状態に戻します。");

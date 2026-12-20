@@ -328,7 +328,15 @@ void SceneSettingsPaths()
     remaining.Revert();
     CHECK(!remaining.Changed() && identity.desc.npcs.front().position.x == 1);
     identity.RevertAll(*draft);
-    CHECK(identity.desc.npcs.empty() && !identity.selected);
+    CHECK(identity.desc == draft->desc && !identity.selected);
+    identity.AddGround({.planeSize=32});
+    const auto implicit = identity.desc;
+    identity.desc.grounds.front().collision = true;
+    CHECK(identity.desc != implicit);
+    identity.desc.grounds.front().collision.reset();
+    CHECK(identity.desc == implicit);
+    identity.RemoveGround();
+    CHECK(identity.desc == draft->desc);
     identity.Add(gear::LayoutDraft::Enemy, "Scout");
     CHECK(!identity.Current().Point().respawnDelaySec);
     identity.Current().Point().respawnDelaySec = 0;

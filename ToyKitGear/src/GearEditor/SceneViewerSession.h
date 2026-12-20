@@ -85,7 +85,7 @@ struct SceneViewer::Session
     float angle    { 0 };
     float distance { 18 };
     bool failed    { false };
-    bool dirty     { false };
+    bool LayoutDirty() const { return draft.desc != document.desc; }
     bool reveal    { false };
     std::unique_ptr<IScene> reload;
 

@@ -289,7 +289,7 @@ void SceneViewer::Session::Inspector(float scale)
     {
         auto& point = row.Point();
         auto& delay = draft.desc.spawners.at(group.spawnerIndex).respawnDelaySec;
-        dirty |= number("Group respawn (sec)", delay, .1f, 0);
+        number("Group respawn (sec)", delay, .1f, 0);
         number("Radius", point.radius, .1f, 0);
         ImGui::SameLine();
         int count = static_cast<int>(point.maxAlive);
@@ -326,7 +326,6 @@ void SceneViewer::Session::Inspector(float scale)
     }
     if (before != row.Snapshot())
     {
-        dirty = true;
         preview.Apply(row);
     }
     ImGui::BeginDisabled(overhead);
@@ -350,12 +349,11 @@ void SceneViewer::Session::Inspector(float scale)
             // 下書きから削除する前に、プレビューで移動した実行中の個体を元の姿勢に戻す。
             preview.Restore(row.source);
             draft.Delete();
-            dirty = true;
         }
         else if (copy)
         {
             draft.Duplicate();
-            dirty = reveal = true;
+            reveal = true;
         }
     }
     ImGui::PopID();

@@ -1,5 +1,4 @@
 #pragma once
-#include <tuple>
 #include "Graphics/Billboard/NameBoardDistance.h"
 #include "KitScene/ScenePostEffect.h"
 
@@ -16,15 +15,7 @@ namespace toy::kit {
 // 座標はワールド座標。回転は Quaternion、未指定のスケールは生成側の既定値を使う。
 struct PlacementDesc
 {
-    bool operator==(const PlacementDesc& other) const
-    {
-        auto fields = [](const PlacementDesc& p) {
-            return std::tie(p.type, p.position, p.rotation.x, p.rotation.y, p.rotation.z, p.rotation.w,
-                            p.scale, p.onTop, p.patrolGroup, p.patrolSpeed, p.targetId, p.captureTarget,
-                            p.worldSurface, p.captureId);
-        };
-        return fields(*this) == fields(other);
-    }
+    bool operator==(const PlacementDesc&) const = default;
     std::string type;
     Vector3 position    { Vector3::Zero };
     Quaternion rotation { Quaternion::Identity };
@@ -96,6 +87,7 @@ std::string SceneDirectory(const std::string& id, const std::string& assets = {}
 // ワールド座標の XZ 矩形。移動制限と境界表示で共有し、Y は使わない。
 struct PlayArea
 {
+    bool operator==(const PlayArea&) const = default;
     Vector3 min;
     Vector3 max;
     bool Valid() const
@@ -107,6 +99,7 @@ struct PlayArea
 
 struct OceanSettings
 {
+    bool operator==(const OceanSettings&) const = default;
     Vector3 shallowColor { .035f, .48f, .52f };
     float waveStrength { .22f };
     float waveSpeed { 1.f };
@@ -126,6 +119,7 @@ struct OceanSettings
 // 地形 1 件の配置設定。歩行範囲の自動計算から外したい地形は autoPlayArea を false にする。
 struct GroundDesc
 {
+    bool operator==(const GroundDesc&) const = default;
     std::string model;
     Vector3 position    { Vector3::Zero };
     Quaternion rotation { Quaternion::Identity };
@@ -165,6 +159,7 @@ struct Background2DDesc
 //=============================================================================
 struct SceneLayoutDesc
 {
+    bool operator==(const SceneLayoutDesc&) const = default;
     std::vector<MarkerDesc> markers;
     MarkerView Markers() const { return MarkerView(markers); }
     const MarkerDesc* FindMarker(std::string_view id) const { return Markers().Find(id); }

@@ -7,6 +7,7 @@ namespace toy {
 // 海面と地形の高低差を使って、浅瀬の色と波打ち際の泡を別々に調整する。
 struct OceanShoreSettings
 {
+    bool operator==(const OceanShoreSettings&) const = default;
     bool depthColor { false };
     float depthRange { 4.f };
     bool foamEnabled { false };
