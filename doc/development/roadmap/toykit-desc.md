@@ -121,7 +121,7 @@ CharacterDesc の parameters に作品が名前付き整数の初期値を定義
 | 3.6.2c | OniTaiji が parameters.maxHp から個体の hp を初期化し、被弾・回復・撃破と despawnOnDeath の解釈を所有する。Kit は CharacterStatusRules で状態を参照し、未登録なら HP なし、未撃破とする。専用の HP と退場の定義・保存・編集欄はこの段階で撤去する。StarRelay はタイムペナルティを維持し、HP 管理を要求しない |
 | 3.6.2d | AI、Lua、ターゲット選択、ロックオン、HUD、ネームボードが作品の判定・表示値と一致することを検証する。HP がない個体を HP 0 の死亡状態と混同しない。Designer は作品の規則がない場合に架空の HP を作らない。編集時は満タン表示、Play 時は本編と同じ個体値を使う。敵・仲間の healthRatio は HP 未設定なら C++ でキーなし、Lua で nil。OniTaiji の HP 非表示は MP や待ち時間に影響しない |
 | 3.6.2e | 作品、テンプレート、テスト用の 12 件を往復検証。旧配置の状態値は読み込み時に拒否し、火球も名前付き整数を渡す。資料と Designer の表示を更新 |
-| 3.6.2f | C++、JSON、Designer で同一の身体・攻撃判定を生成し、同じ作品側の規則で命中結果が一致することを確認する。保存・再読込と行動遷移、複数個体、HP を使わない作品も検証する |
+| 3.6.2f | [CharacterWorkflow](../../../tests/Smoke/CharacterWorkflow.cpp) で C++、JSON、Designer 保存後の本体・攻撃判定の範囲を比較。保存直後と再起動後に、近接の重複接触、双方への通知、撃破遷移、別個体の独立性、HP なしの動作を検証 |
 
 parameters は文字列から int 全域への対応。JSON は直下のオブジェクトで、空なら省略する。Character の GetInt と Lua の ctx:getInt は未定義ならそれぞれ std::nullopt と nil を返す。SetInt と ctx:setInt は追加・更新する。Behavior の ctx:param は従来通り状態ごとの設定を参照する。個体の変更を定義や他個体へ書き戻さない。
 

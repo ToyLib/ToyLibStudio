@@ -11,6 +11,7 @@
 #include "../../Game/StarRelay/Scenes/RunScene.h"
 #include "../../Game/StarRelay/Scenes/SceneChecks.h"
 #include <algorithm>
+#include <array>
 #include <chrono>
 #include <fstream>
 #include <iostream>
@@ -79,18 +80,91 @@ void CheckSavedBehavior(toy::Application& app, const Project& project, bool writ
     CHECK(std::ranges::find(fields, "radius = " + std::to_string(radius)) != fields.end());
 }
 
+toy::ColliderComponent* AttackCollider(Character& body)
+{
+    toy::ColliderComponent* attack = nullptr;
+    for (auto* collider : body.GetBodyCollider()->GetOwner()->GetAllComponents<toy::ColliderComponent>())
+    {
+        if (collider->HasFlag(toy::C_HITBOX))
+        {
+            CHECK(!attack);
+            attack = collider;
+        }
+    }
+    return attack;
+}
+
+auto Bounds(const toy::ColliderComponent& collider)
+{
+    const auto box = collider.GetBoundingVolume()->GetAABB();
+    return std::array{box->min.x, box->min.y, box->min.z, box->max.x, box->max.y, box->max.z};
+}
+
+// 接触は物理判定後と同じ通知を使い、実際に生成された攻撃判定から値を渡す。
+void CheckMeleeRoute(toy::Application& app, const CharacterDesc& player, const CharacterDesc& enemy, int hp)
+{
+    auto registry = [&](const CharacterDesc& data) {
+        return rt::CharacterRegistry::ForRuntime(*app.GetAssetManager(), data);
+    };
+    rt::CharacterRuntime hero(&app, player, {}, nullptr, registry(player));
+    rt::CharacterRuntime first(&app, enemy, {}, nullptr, registry(enemy));
+    rt::CharacterRuntime second(&app, enemy, {}, nullptr, registry(enemy));
+    auto& attacker = hero.GetBody();
+    auto& target = first.GetBody();
+    auto& other = second.GetBody();
+    attacker.SetAttackColliderActive(true);
+    auto* attack = AttackCollider(attacker);
+    CHECK(attack && attack->GetEnabled() && attack->HasFlag(toy::C_PLAYER_TEAM));
+    CHECK(attack->GetHitParameters() == player.combat.hitParameters);
+    CHECK(attack->GetKnockback().distance == 2.5f);
+    CHECK(target.GetBodyCollider()->HasFlag(toy::C_ENEMY_TEAM));
+    int received = 0;
+    int confirmed = 0;
+    target.OnAttackReceived().Connect([&](const AttackReceivedEvent& hit) {
+        ++received;
+        if (received == 1)
+        {
+            CHECK(hit.attacker == attacker.GetBodyCollider()->GetOwner() && hit.parameters == player.combat.hitParameters);
+        }
+    });
+    attacker.OnAttackHit().Connect([&](const AttackHitEvent& hit) {
+        ++confirmed;
+        CHECK(hit.target == target.GetBodyCollider()->GetOwner() && hit.damage == 19 && hit.remainingHp == hp - 19);
+    });
+    const auto initial = second.Machine().Current();
+    CHECK(first.Machine().Current() == initial);
+    target.OnCollision().Emit({attack});
+    target.OnCollision().Emit({attack});
+    CHECK(received == 1 && confirmed == (hp ? 1 : 0));
+    if (hp)
+    {
+        CHECK(target.GetStatus()->hp == hp - 19);
+        target.ReceiveHit({{"damage", hp}});
+        CHECK(target.IsDefeated() && first.Machine().Current() == "Dead");
+        CHECK(!target.IsAttackColliderActive() && other.GetStatus()->hp == hp);
+    }
+    else
+    {
+        CHECK(!target.GetStatus() && !target.IsDefeated() && first.Machine().Current() == initial);
+    }
+    CHECK(!other.IsDefeated() && second.Machine().Current() == initial);
+}
+
 // モデルとグラフは実作品から借り、各経路の期待値は JSON への変換前に決める。
 void CheckCharacterRoutes(toy::Application& app, bool writing)
 {
+    using Routes = std::array<CharacterDesc, 3>;
+    Routes players, enemies, enemiesWithoutHp;
     struct Case { const char* id; CharacterRole role; bool combat; int hp; };
     for (const auto& [id, role, combat, hp] : {
              Case{"Toby", CharacterRole::Player, true, 73},
              Case{"Toby", CharacterRole::Player, false, 30},
              Case{"Noriko", CharacterRole::NPC, false, 0},
              Case{"Orc", CharacterRole::Enemy, true, 73},
+             Case{"Orc", CharacterRole::Enemy, true, 0},
              Case{"Ninja", CharacterRole::Companion, true, 73}})
     {
-        const Project scratch{combat ? "CombatActors" : "PeacefulActors"};
+        const Project scratch{!hp && combat ? "NoHealthActors" : combat ? "CombatActors" : "PeacefulActors"};
         const auto source = Open(oni, id);
         CharacterDesc direct;
         direct.id = id;
@@ -115,6 +189,7 @@ void CheckCharacterRoutes(toy::Application& app, bool writing)
         direct.body.offset[1] = 0.25f;
         if (direct.combat.enabled)
         {
+            direct.combat.attack.offset[2] = 1.25f;
             direct.combat.hitParameters = {{"damage", 19}, {"fire", 4}};
             direct.combat.knockback.distance = 2.5f;
         }
@@ -137,9 +212,20 @@ void CheckCharacterRoutes(toy::Application& app, bool writing)
         }
         auto json = ParseCharacter(CharacterJson(direct));
         auto saved = Open(scratch, id);
-        std::string initial;
-        for (const auto* data : {&direct, &json, &saved})
+        const Routes routes{direct, json, saved};
+        if (role == CharacterRole::Player && combat)
         {
+            players = routes;
+        }
+        if (role == CharacterRole::Enemy)
+        {
+            (hp ? enemies : enemiesWithoutHp) = routes;
+        }
+        std::string initial;
+        std::array<float, 6> bodyBounds{}, attackBounds{};
+        for (const auto& route : routes)
+        {
+            const auto* data = &route;
             CHECK(data->role == role && data->stateGraph == direct.stateGraph);
             CHECK(data->vision.fov == 83 && data->vision.distance == 23 &&
                   data->vision.nearDistance == 2 && data->vision.requireLOS);
@@ -147,6 +233,7 @@ void CheckCharacterRoutes(toy::Application& app, bool writing)
             CHECK(data->combat.enabled == direct.combat.enabled);
             if (data->combat.enabled)
             {
+                CHECK(data->combat.attack.offset == direct.combat.attack.offset);
                 CHECK(data->combat.hitParameters == direct.combat.hitParameters && data->combat.knockback.distance == 2.5f);
             }
             for (const auto& binding : MotionBindings)
@@ -168,6 +255,24 @@ void CheckCharacterRoutes(toy::Application& app, bool writing)
             auto registry = rt::CharacterRegistry::ForRuntime(*app.GetAssetManager(), *data);
             rt::CharacterRuntime actor(&app, *data, {}, nullptr, registry);
             auto& body = actor.GetBody();
+            const auto* collider = body.GetBodyCollider();
+            CHECK(collider);
+            auto* attack = AttackCollider(body);
+            CHECK((attack != nullptr) == combat);
+            if (data == &routes.front())
+            {
+                bodyBounds = Bounds(*collider);
+                if (attack)
+                {
+                    attackBounds = Bounds(*attack);
+                }
+            }
+            CHECK(Bounds(*collider) == bodyBounds);
+            if (attack)
+            {
+                CHECK(Bounds(*attack) == attackBounds);
+                CHECK(attack->GetHitParameters() == direct.combat.hitParameters);
+            }
             CHECK(data->parameters == direct.parameters);
             CHECK(!data->parameters.GetInt("hp") && body.GetInt("score") == 0);
             body.SetInt("score", 20);
@@ -189,7 +294,7 @@ void CheckCharacterRoutes(toy::Application& app, bool writing)
                 body.ReceiveHit({{"damage", 3}});
                 CHECK(!body.GetInt("hp") && !body.IsDefeated());
             }
-            if (data == &direct)
+            if (data == &routes.front())
             {
                 initial = actor.Machine().Current();
                 CHECK(!initial.empty());
@@ -211,6 +316,11 @@ void CheckCharacterRoutes(toy::Application& app, bool writing)
                 CHECK(calls == 3 && body.IsDefeated() && body.GetStatus()->hp == 0);
             }
         }
+    }
+    for (size_t i = 0; i < players.size(); ++i)
+    {
+        CheckMeleeRoute(app, players[i], enemies[i], 73);
+        CheckMeleeRoute(app, players[i], enemiesWithoutHp[i], 0);
     }
 }
 
