@@ -392,22 +392,34 @@ ctx:request("ToyKit." .. suffix)
             auto graph = native.definitions.at("Toby");
             const auto original = rt::DefinitionJson(graph);
             CHECK(!fs::exists(path));
+            const auto patch = temp.game / "Studio/BehaviorOverrides/Toby.json";
             graph.agent.detectionDistance = 25.f;
+            try { BehaviorDraft{}.Save(temp, actor, graph, original); CHECK(false); }
+            catch (const std::invalid_argument&) {}
+            CHECK(!fs::exists(patch) && !fs::exists(path));
+            graph = native.definitions.at("Toby");
+            graph.states.front().implementation = "Lua";
             BehaviorDraft{}.Save(temp, actor, graph, original, {}, {}, false, true);
             native.Refresh(temp);
-            CHECK(!native.nativeOnly.contains("Toby"));
-            CHECK(native.definitions.at("Toby").agent.detectionDistance == 25.f);
+            CHECK(native.nativeOnly.contains("Toby") && !fs::exists(path) && fs::exists(patch));
+            CHECK(native.Effective(actor).states.front().implementation == "Lua");
+            CHECK(native.definitions.at("Toby").states.front().implementation == "C++");
             const auto registry = rt::CharacterRegistry::ForProject(temp.game, actor);
             CHECK(registry.offline && rt::DefinitionJson(registry.nativeGraphs.at("Toby")) == original);
+            auto other = actor;
+            other.id = "Another";
+            other.stateGraph = "Toby";
+            CHECK(native.Effective(other).states.front().implementation == "C++");
             try { BehaviorDraft{}.Save(temp, actor, graph, original, {}, {}, false, true); CHECK(false); }
             catch (const std::runtime_error&) {}
+            try { native.Save(temp, registry.nativeGraphs.at("Toby"), false); CHECK(false); }
+            catch (const std::runtime_error&) {}
             BehaviorDraft{}.Save(temp, actor, registry.nativeGraphs.at("Toby"), rt::DefinitionJson(graph));
-            CHECK(rt::DefinitionJson(rt::ReadDefinition(path)) == original);
+            CHECK(!fs::exists(patch));
             std::ofstream(path) << "{";
             native.Refresh(temp);
-            CHECK(!native.issues.empty() && !native.definitions.contains("Toby"));
+            CHECK(!native.issues.empty() && native.nativeOnly.contains("Toby"));
             fs::remove(path);
-            native.Save(temp, registry.nativeGraphs.at("Toby"), false);
         }
         {
             auto actor = ninja;

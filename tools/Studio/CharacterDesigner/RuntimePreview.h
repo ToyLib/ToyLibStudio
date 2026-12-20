@@ -42,6 +42,7 @@ public:
     {
         using namespace toy::kit::character;
         registry = rt::CharacterRegistry::ForProject(project.game, c);
+        c.stateGraph = registry.GraphId(c);
         if (edits) edits->Apply(registry);
         auto desc = MakeNPCDesc(other);
         if (c.role == CharacterRole::Player && c.player.lockOn)

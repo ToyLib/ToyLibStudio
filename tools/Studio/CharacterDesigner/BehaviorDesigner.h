@@ -11,6 +11,14 @@
 
 namespace character_designer {
 
+// 無効状態でも理由を読めるようにする。
+inline void BehaviorTip(const char* text)
+{
+    if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled | ImGuiHoveredFlags_DelayShort))
+        ImGui::SetTooltip("%s", text);
+}
+inline constexpr auto StructureTip = "C++ 定義のため構造は固定です。状態・遷移・Agent は RegisterStates または Configure で変更します。";
+
 // 新規キャラクターと既存キャラクターの両方で同じ選択肢とプレビューを使う。
 inline const toy::kit::StateMachineOption* DefaultMachine(toy::kit::character::CharacterRole role)
 {
@@ -119,6 +127,7 @@ class BehaviorDesigner
         if (ImGui::RadioButton("Inspector", mode == Mode::Inspector)) Switch(Mode::Inspector);
         ImGui::SameLine();
         if (ImGui::RadioButton("Graph", mode == Mode::Graph)) Switch(Mode::Graph);
+        BehaviorTip(nativeSource ? StructureTip : "状態を選択して遷移を追加・編集します。");
         ImGui::SameLine();
         ImGui::BeginDisabled(!editable);
         if (ImGui::RadioButton("Code", mode == Mode::Code)) Switch(Mode::Code);
@@ -147,7 +156,12 @@ class BehaviorDesigner
         if (ImGui::BeginChild("Graph rules", {0, -footer}, ImGuiChildFlags_Borders))
         {
             ImGui::SeparatorText(draft.states[selected].id.c_str());
-            Connect(registry);
+            if (!nativeSource) Connect(registry);
+            else
+            {
+                ImGui::TextDisabled("C++  /  Graph は閲覧専用");
+                BehaviorTip(StructureTip);
+            }
             ImGui::SeparatorText("Transitions");
             Rules(registry);
         }
@@ -187,7 +201,7 @@ class BehaviorDesigner
         }
         else editingAgent = false;
         ImGui::SeparatorText("States");
-        ImGui::BeginDisabled(!fromNode.empty());
+        ImGui::BeginDisabled(nativeSource || !fromNode.empty());
         bool prompt = false;
         if (ImGui::Button("+ Add state"))
         {
@@ -195,6 +209,7 @@ class BehaviorDesigner
             stateID.clear();
             prompt = true;
         }
+        BehaviorTip(nativeSource ? StructureTip : "状態を追加します。追加後に Behavior と遷移を設定してください。");
         ImGui::EndDisabled();
         int erase = -1;
         for (int i = 0; i < int(draft.states.size()); ++i)
@@ -202,22 +217,27 @@ class BehaviorDesigner
             const auto& id = draft.states[i].id;
             const auto label = (draft.initial == id ? "* " : "  ") + id;
             if (ImGui::Selectable(label.c_str(), !editingAgent && i == selected)) { selected = i; editingAgent = false; }
+            BehaviorTip(nativeSource ? "選択して Behavior とパラメーターを編集できます。初期状態・名前・削除は C++ 側で管理します。" :
+                                       "選択して編集します。右クリックで初期状態の指定、名前変更、削除ができます。");
             if (ImGui::BeginPopupContextItem())
             {
                 selected = i;
                 editingAgent = false;
-                ImGui::BeginDisabled(!fromNode.empty());
+                ImGui::BeginDisabled(nativeSource || !fromNode.empty());
                 if (ImGui::MenuItem("Set initial")) draft.initial = id;
+                if (nativeSource) BehaviorTip(StructureTip);
                 if (ImGui::MenuItem("Rename"))
                 {
                     renaming = true;
                     stateID = id;
                     prompt = true;
                 }
+                if (nativeSource) BehaviorTip(StructureTip);
                 const bool referenced = id == draft.initial || std::ranges::any_of(draft.transitions,
                     [&](const auto& r) { return r.from == id || r.to == id; });
                 if (ImGui::MenuItem("Delete", nullptr, false, !referenced)) erase = i;
-                if (referenced && ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
+                if (nativeSource) BehaviorTip(StructureTip);
+                if (!nativeSource && referenced && ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
                     ImGui::SetTooltip("初期状態と遷移の参照を外してください。");
                 ImGui::EndDisabled();
                 ImGui::EndPopup();
@@ -397,10 +417,13 @@ class BehaviorDesigner
             row.implementation == "C++" ? Kind::Native : Kind::Lua;
         if (browsing != row.id) { browsing = row.id; kind = assigned; copyName.clear(); }
         if (ImGui::RadioButton("Preset", kind == Kind::Preset)) kind = Kind::Preset;
+        BehaviorTip("ToyKit 標準の振る舞いを選び、設定値を調整します。");
         ImGui::SameLine();
         if (ImGui::RadioButton("C++", kind == Kind::Native)) kind = Kind::Native;
+        BehaviorTip("ゲーム側で登録した振る舞いを選びます。実装は C++ 側で変更します。");
         ImGui::SameLine();
         if (ImGui::RadioButton("Lua", kind == Kind::Lua)) kind = Kind::Lua;
+        BehaviorTip("Lua の振る舞いを選び、コードを編集できます。");
         if (kind != assigned) ImGui::TextWrapped("候補を選ぶと %s を変更します。", row.behavior.c_str());
         if (row.parameterSchema.empty() && !row.parameters.empty())
             ImGui::TextDisabled("Auto では異なる定義を選ぶと設定値をリセットします。");
@@ -417,7 +440,7 @@ class BehaviorDesigner
                 {
                     auto next = id;
                     copyName.clear();
-                    if (kind == Kind::Lua && !edits.scripts.contains(id))
+                    if (kind == Kind::Lua && !nativeSource && !edits.scripts.contains(id))
                     {
                         try
                         {
@@ -621,6 +644,20 @@ class BehaviorDesigner
 
     void Rules(const rt::CharacterRegistry& registry)
     {
+        if (nativeSource)
+        {
+            ImGui::TextDisabled("C++  /  遷移は閲覧専用");
+            BehaviorTip(StructureTip);
+            constexpr const char* operations[] = {"Change", "Push", "Pop", "Reset"};
+            for (const auto& rule : draft.transitions)
+            {
+                if (rule.from != "*" && rule.from != draft.states[selected].id) continue;
+                ImGui::TextWrapped("%s%s  →  %s %s", rule.from == "*" ? "[All] " : "",
+                    rule.condition.c_str(), operations[int(rule.operation)], rule.to.c_str());
+                BehaviorTip(StructureTip);
+            }
+            return;
+        }
         std::vector<std::string> ids, conditions;
         for (const auto& s : draft.states) ids.push_back(s.id);
         auto sources = ids;
@@ -723,12 +760,12 @@ class BehaviorDesigner
         const auto previous = selected;
         const auto previousMode = mode;
         const bool wasAgent = editingAgent;
-        Open(index.definitions.at(character.stateGraph), index.nativeOnly.contains(character.stateGraph));
+        Open(index.Effective(character), index.nativeOnly.contains(index.Id(character)));
         Switch(previousMode);
         editingAgent = wasAgent;
         selected = previous;
         message = "Saved";
-        if (!index.characters.contains(character.id) || index.characters.at(character.id).stateGraph != draft.id)
+        if (!index.characters.contains(character.id) || index.Id(index.characters.at(character.id)) != draft.id)
             message += " / Character の Save で割り当てを保存してください。";
     }
 
@@ -778,7 +815,7 @@ public:
               bool* inlineVisible, auto&& preview, const std::filesystem::path& opened = {},
               const std::string& baseline = {}, std::function<void()> remember = {})
     {
-        const bool shared = std::ranges::any_of(index.users[draft.id], [&](const auto& owner) { return owner != character.id; });
+        const bool shared = !nativeSource && std::ranges::any_of(index.users[draft.id], [&](const auto& owner) { return owner != character.id; });
         if (inlineVisible)
         {
             if (ImGui::Button("Close")) *inlineVisible = false;
@@ -790,7 +827,11 @@ public:
         try { registry.Validate(character, draft); }
         catch (const std::exception& e) { validation = e.what(); }
         ImGui::BeginDisabled(!validation.empty());
-        const bool save = ImGui::Button(creating ? "Save & assign" : nativeSource ? "Save as JSON" : "Save");
+        const bool save = ImGui::Button(creating ? "Save & assign" : nativeSource ? "Save overrides" : "Save");
+        BehaviorTip(!validation.empty() ? validation.c_str() : nativeSource ?
+            "このキャラクターの Behavior とパラメーターの変更だけを Studio/BehaviorOverrides に保存します。C++ 原本は変わりません。" :
+            creating || shared ? "専用グラフを作成し、キャラクターの割り当ても保存します。" :
+                                 "StateGraphs のグラフと使用中の Lua を保存します。");
         ImGui::EndDisabled();
         if (save)
         {
@@ -801,6 +842,7 @@ public:
         }
         ImGui::SameLine();
         bool reload = ImGui::Button("Reload");
+        BehaviorTip("未保存の変更を破棄し、保存済みの設定を再読込します。");
         if (reload && Dirty())
         {
             ImGui::OpenPopup("Discard changes?");
@@ -818,13 +860,15 @@ public:
         if (reload)
         {
             index.Refresh(project);
-            Open(index.definitions.at(draft.id), index.nativeOnly.contains(draft.id));
+            Open(index.Effective(character), index.nativeOnly.contains(index.Id(character)));
             return;
         }
         const auto blocked = registry.UnlinkedDependency(draft);
         ImGui::SameLine();
         ImGui::BeginDisabled(!validation.empty() || !blocked.empty());
         bool play = ImGui::Button("Play");
+        BehaviorTip(!validation.empty() ? validation.c_str() : !blocked.empty() ? blocked.c_str() :
+            "保存前の Behavior と設定でキャラクターを再生します。");
         ImGui::EndDisabled();
         if (play)
         {
@@ -836,22 +880,22 @@ public:
         Reference(registry, character);
         ImGui::SameLine();
         if (ImGui::Button("More")) ImGui::OpenPopup("Options");
+        BehaviorTip(nativeSource ? "C++ 原本の設定に戻すには Reset overrides を選びます。" : "プリセットからの作成、グラフの複製を行います。");
         bool duplicate = false;
         bool restore = false;
         bool choose = false;
         if (ImGui::BeginPopup("Options"))
         {
-            choose = ImGui::MenuItem("New from preset...", nullptr, false, !opened.empty() && !Dirty());
-            if (Dirty() && ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
-                ImGui::SetTooltip("先に保存または Reload してください。");
-            if (!nativeSource && registry.nativeGraphs.contains(draft.id))
+            choose = ImGui::MenuItem("New from preset...", nullptr, false, !nativeSource && !opened.empty() && !Dirty());
+            BehaviorTip(nativeSource ? StructureTip : Dirty() ? "先に保存または Reload してください。" : "プリセットから別のグラフを作成します。");
+            if (nativeSource && registry.nativeGraphs.contains(draft.id))
             {
-                restore = ImGui::MenuItem("Load C++ graph", nullptr, false, !Dirty());
-                if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
-                    ImGui::SetTooltip(Dirty() ? "先に保存または Reload してください。" :
-                                              "C++ 原本を下書きに読み込みます。保存するまで JSON は変更しません。");
+                restore = ImGui::MenuItem("Reset overrides", nullptr, false, !Dirty());
+                BehaviorTip(Dirty() ? "先に保存または Reload してください。" :
+                    "全ステートを C++ 原本に戻します。Save overrides を押すまで保存済みの差分は残ります。");
             }
-            duplicate = ImGui::MenuItem("Duplicate graph...", nullptr, false, !opened.empty() && validation.empty());
+            duplicate = ImGui::MenuItem("Duplicate graph...", nullptr, false, !nativeSource && !opened.empty() && validation.empty());
+            BehaviorTip(nativeSource ? StructureTip : "現在のグラフを複製して割り当てます。");
             ImGui::EndPopup();
         }
         if (choose)
@@ -879,15 +923,15 @@ public:
         }
         if (restore)
         {
-            // JSON を基準に差分と外部変更を検出する。Reload で元の JSON に戻せる。
+            // 基準は保存済みの差分を適用した状態のままにする。
             const auto baselineJson = saved;
-            Open(registry.nativeGraphs.at(draft.id));
+            Open(registry.nativeGraphs.at(draft.id), true);
             saved = baselineJson;
-            message = "C++ 原本を読み込みました。Save で JSON に反映します。";
+            message = "C++ 原本を読み込みました。Save overrides で差分を解除します。";
             return;
         }
         if (creating) ImGui::TextWrapped("新規グラフ  /  保存すると専用の JSON とキャラクター設定を保存します。");
-        else if (nativeSource) ImGui::TextDisabled("C++ StateGraph  /  保存すると JSON が優先されます。");
+        else if (nativeSource) ImGui::TextDisabled("C++  /  構造固定  ·  Behavior とパラメーターのみ編集可能");
         if (duplicate) ImGui::OpenPopup("Duplicate graph");
         if (ImGui::BeginPopupModal("Duplicate graph", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
         {
@@ -955,7 +999,14 @@ public:
                     inspectorScroll = ImGui::GetScrollY();
                     if (editingAgent)
                     {
+                        ImGui::BeginDisabled(nativeSource);
                         parameters::Targeting(draft.agent);
+                        ImGui::EndDisabled();
+                        if (nativeSource)
+                        {
+                            ImGui::TextDisabled("C++  /  Agent は閲覧専用");
+                            BehaviorTip(StructureTip);
+                        }
                         ImGui::TextWrapped("全ステートで共有します。戦闘を終了する距離は Battle の State parameters で調整します。");
                     }
                     else

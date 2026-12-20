@@ -124,11 +124,11 @@ struct CharacterDesigner::Workspace
         auto* gui = toy::ImGuiSystem::Get(app);
         if (behaviorWindow) { gui->RaiseToolWindow(); return; }
         if (opened.empty() || newPreset) { error = "最初にキャラクターを保存して専用グラフを作成してください。"; return; }
-        if (!index.definitions.contains(character.stateGraph)) { error = "Missing " + character.stateGraph; return; }
+        if (!index.definitions.contains(index.Id(character))) { error = "Missing " + character.stateGraph; return; }
         error.clear();
-        if (!designer.Dirty()) designer.Open(index.definitions.at(character.stateGraph), index.nativeOnly.contains(character.stateGraph));
+        if (!designer.Dirty()) designer.Open(index.Effective(character), index.nativeOnly.contains(index.Id(character)));
         behaviorScreen = true;
-        behaviorWindow = gui->OpenToolWindow("Behavior Designer — " + character.id,
+        behaviorWindow = gui->OpenToolWindow("Behavior Designer — " + character.id + (index.nativeOnly.contains(index.Id(character)) ? " [C++]" : ""),
             [this] { DrawBehavior(); }, [this] { CloseBehavior(); },
             [this] { behaviorWindow.reset(); });
     }
@@ -474,7 +474,11 @@ struct CharacterDesigner::Workspace
             });
             if (!valid) ImGui::TextUnformatted("半角英字で始まる有効な ID を入力してください。");
             else ImGui::Text("%s.json を保存します。", saveId.c_str());
-            if (!character.stateGraph.empty() && (newPreset || saveAs || opened.empty()))
+            if (index.assignments.contains(saveId))
+                ImGui::TextWrapped("この ID のステートマシンは C++ の AssignTo で固定されています。");
+            else if (!newPreset && index.nativeOnly.contains(index.Id(character)))
+                ImGui::TextWrapped("C++ 原本を参照します。別の ID に保存する場合、元のキャラクターの差分は引き継ぎません。");
+            else if (!index.Id(character).empty() && (newPreset || saveAs || opened.empty()))
                 ImGui::TextWrapped("専用の State Graph を作成し、ゲーム側の Lua も複製します。");
             if (ec) ImGui::TextUnformatted("保存先を確認できません。");
             else if (duplicate || (saveAs && exists)) ImGui::TextUnformatted("既存の ID です。別の ID を指定してください。");
@@ -489,7 +493,13 @@ struct CharacterDesigner::Workspace
                     if (exists && !saveAs && !savedJson.empty() &&
                         toy::kit::character::CharacterJson(Read(file)) != savedJson)
                         throw std::runtime_error("キャラクターが外部で変更されています。再読込してください。");
-                    if (newPreset)
+                    if (index.assignments.contains(saveId) || (!newPreset && index.nativeOnly.contains(index.Id(character))))
+                    {
+                        copy.stateGraph = index.assignments.contains(saveId) ? "" : index.Id(character);
+                        index.Validate(project, copy, index.Effective(copy));
+                        toy::kit::character::SaveCharacter(directory, copy, exists);
+                    }
+                    else if (newPreset)
                     {
                         const auto graph = newPreset->build(saveId);
                         BehaviorDraft{}.Save(project, copy, graph, {}, {}, directory, exists);
@@ -546,10 +556,11 @@ struct CharacterDesigner::Workspace
             ImGui::TextWrapped("New でモデルフォルダー内のアニメーション付きモデルを選択してください。");
             return;
         }
-        ImGui::BeginDisabled(behaviorScreen);
+        ImGui::BeginDisabled(behaviorScreen || designer.Dirty() || (!opened.empty() && index.assignments.contains(c.id)));
         ImGui::InputText("ID", &c.id);
         ImGui::EndDisabled();
-        ImGui::SetItemTooltip("ファイル名になる識別子です（<ID>.json）。\n半角英字で始め、半角英数字と _ を使います。");
+        BehaviorTip(index.assignments.contains(c.id) ? "C++ の割り当てに使う ID です。別キャラクターを作る場合は Save As を使います。" :
+            "ファイル名になる識別子です。半角英字で始め、半角英数字と _ を使います。");
         ImGui::InputText("Name", &c.name);
         ImGui::SetItemTooltip("ネームボードに表示する名前です。");
         using namespace toy::kit::character;
@@ -557,11 +568,11 @@ struct CharacterDesigner::Workspace
         {
             for (auto role : {CharacterRole::None, CharacterRole::Player, CharacterRole::NPC, CharacterRole::Enemy, CharacterRole::Companion})
             {
-                if (!c.stateGraph.empty() && role == CharacterRole::None) continue;
+                if (!index.Id(c).empty() && role == CharacterRole::None) continue;
                 if (!ImGui::Selectable(RoleNames[static_cast<int>(role)], role == c.role)) continue;
                 c.role = role;
                 if (newPreset) newPreset = DefaultMachine(role);
-                if (role == CharacterRole::Enemy && !c.stateGraph.empty()) c.hasCombat = true;
+                if (role == CharacterRole::Enemy && !index.Id(c).empty()) c.hasCombat = true;
                 if (role == CharacterRole::Companion)
                 {
                     c.hasCombat = true;
@@ -627,8 +638,10 @@ struct CharacterDesigner::Workspace
     void Assignment(const rt::CharacterRegistry& registry)
     {
         auto& c = character;
-        ImGui::BeginDisabled(behaviorScreen || designer.Dirty());
-        if (ImGui::BeginCombo("State Graph", newPreset ? "New from preset" : c.stateGraph.c_str()))
+        const bool assigned = index.assignments.contains(c.id);
+        const auto label = index.Id(c) + (index.nativeOnly.contains(index.Id(c)) ? " [C++]" : " [Designer]");
+        ImGui::BeginDisabled(assigned || behaviorScreen || designer.Dirty());
+        if (ImGui::BeginCombo("State Machine", newPreset && !assigned ? "New from preset" : label.c_str()))
         {
             if (opened.empty() && ImGui::Selectable("New from preset", newPreset != nullptr))
                 newPreset = DefaultMachine(c.role);
@@ -640,24 +653,36 @@ struct CharacterDesigner::Workspace
                 }
             ImGui::EndCombo();
         }
+        BehaviorTip(assigned ? "C++ の AssignTo がこの ID に割り当てています。変更はゲームの RegisterStates で行います。" :
+            behaviorScreen || designer.Dirty() ? "Behavior Designer の編集を保存または破棄し、ウィンドウを閉じてください。" :
+            "C++ は構造固定、Designer は構造も編集できます。キャラクターの保存で割り当てを確定します。");
         ImGui::EndDisabled();
-        if (newPreset)
+        if (assigned)
+        {
+            ImGui::TextDisabled("C++  /  割り当て固定");
+            BehaviorTip("AssignTo で指定されています。Behavior とパラメーターは Behavior Designer で調整できます。");
+        }
+        if (newPreset && !assigned)
         {
             MachinePicker(c, newPreset);
             ImGui::TextWrapped("キャラクターの保存時に専用グラフを作成します。");
             return;
         }
-        if (std::ranges::any_of(index.users[c.stateGraph], [&](const auto& id) { return id != c.id; }))
+        if (!index.nativeOnly.contains(index.Id(c)) && std::ranges::any_of(index.users[c.stateGraph], [&](const auto& id) { return id != c.id; }))
             ImGui::TextWrapped("他のキャラクターが使用中のため、保存時にグラフと Lua を複製します。");
-        if (!index.definitions.contains(c.stateGraph)) { ImGui::TextWrapped("Missing: %s", c.stateGraph.c_str()); return; }
-        const auto& d = index.definitions.at(c.stateGraph);
+        if (!index.definitions.contains(index.Id(c))) { ImGui::TextWrapped("Missing: %s", index.Id(c).c_str()); return; }
+        const auto& d = index.Effective(c);
         if (ImGui::Button("Open Behavior Designer")) OpenBehavior();
+        BehaviorTip(index.nativeOnly.contains(index.Id(c)) ? "C++ のステート構造を確認し、このキャラクター専用の差分を編集します。" :
+            "ステート、遷移、Behavior を編集します。");
         const auto users = registry.CollectActionUsers(d);
         ImGui::SeparatorText("Actions");
         if (designer.Dirty()) ImGui::TextDisabled("保存済みの行動を表示しています。");
         if (registry.offline) ImGui::TextWrapped("ゲーム未リンクのため Action Lab と単体試行は利用できません。");
         ImGui::BeginDisabled(behaviorScreen || registry.offline);
         if (ImGui::Button("Action Lab")) StartRuntime(c, d, {}, true);
+        BehaviorTip(registry.offline ? "ゲームの C++ 実装が未リンクです。リンク済みの Studio で試してください。" :
+                    behaviorScreen ? "先に Behavior Designer を閉じてください。" : "Action の競合や中断を個別に試します。");
         ImGui::EndDisabled();
         ImGui::SameLine();
         ImGui::TextDisabled("継続・競合の単体テスト");
@@ -670,7 +695,10 @@ struct CharacterDesigner::Workspace
             const bool available = allowed && !registry.offline && it->second.Executable();
             ImGui::BeginDisabled(behaviorScreen || !available);
             if (ImGui::SmallButton("Try")) StartRuntime(c, d, id);
-            if (!states.empty()) ImGui::SetItemTooltip("設定元  %s", states.front().c_str());
+            BehaviorTip(behaviorScreen ? "先に Behavior Designer を閉じてください。" :
+                        registry.offline ? "ゲームの実装が未リンクです。" : !known ? "未登録の Action です。" :
+                        !allowed ? "Player 専用です。" : !available ? "個体やシーンの実装が必要なため、単体では実行できません。" :
+                        "この Action だけを試します。複数の状態で使う場合は最初の状態の設定を使います。");
             ImGui::EndDisabled();
             ImGui::SameLine();
             ImGui::TextUnformatted(id.c_str());
@@ -691,7 +719,7 @@ struct CharacterDesigner::Workspace
 
     void Attributes()
     {
-        if (!character.stateGraph.empty())
+        if (!index.Id(character).empty())
         {
             if (IsPlayer()) parameters::Player(character);
             if (character.hasCombat) parameters::Stats(character);
@@ -989,25 +1017,28 @@ struct CharacterDesigner::Workspace
             }
             using toy::kit::character::CharacterRole;
             const bool canTest = character.role != CharacterRole::None;
-            if (!character.stateGraph.empty())
+            if (!index.Id(character).empty())
             {
                 const char* label = behaviorWindow ? "Show Behavior Designer" :
                     designer.Dirty() ? "Behavior Designer *" : "Behavior Designer";
                 if (ImGui::Button(label)) OpenBehavior();
+                BehaviorTip("現在のステートマシンを開きます。C++ 定義では構造は閲覧専用です。");
                 ImGui::SameLine();
                 std::string blocked;
-                if (newPreset || !index.definitions.contains(character.stateGraph)) blocked = "保存済みグラフを選択してください。";
+                if (newPreset || !index.definitions.contains(index.Id(character))) blocked = "保存済みグラフを選択してください。";
                 else
                 {
                     try
                     {
                         const auto registry = rt::CharacterRegistry::ForProject(project.game, character);
-                        blocked = registry.UnlinkedDependency(index.definitions.at(character.stateGraph));
+                        blocked = registry.UnlinkedDependency(index.Effective(character));
                     }
                     catch (const std::exception& e) { blocked = e.what(); }
                 }
                 ImGui::BeginDisabled(behaviorScreen || !blocked.empty());
-                if (ImGui::Button("Test Character")) StartRuntime(character, index.definitions.at(character.stateGraph));
+                if (ImGui::Button("Test Character")) StartRuntime(character, index.Effective(character));
+                BehaviorTip(behaviorScreen ? "Behavior Designer を閉じてください。" : !blocked.empty() ? blocked.c_str() :
+                    "保存済みのグラフとキャラクター専用の設定で試します。");
                 ImGui::EndDisabled();
                 const auto labelTarget = targetFile.empty() ? std::string("Current") : Utf8(targetFile.stem());
                 if (ImGui::BeginCombo("Test target", labelTarget.c_str()))

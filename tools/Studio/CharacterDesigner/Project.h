@@ -22,7 +22,20 @@ namespace rt = toy::kit::runtime;
 struct BehaviorIndex
 {
     std::map<std::string, rt::StateGraph> definitions;
-    std::set<std::string> nativeOnly; // JSON が存在せず C++ 原本を表示中の ID
+    std::set<std::string> nativeOnly;
+    std::map<std::string, std::string> assignments;
+    std::map<std::string, rt::StateGraph> personal;
+    const std::string& Id(const CharacterData& c) const
+    {
+        const auto it = assignments.find(c.id);
+        return it == assignments.end() ? c.stateGraph : it->second;
+    }
+    const rt::StateGraph& Effective(const CharacterData& c) const
+    {
+        const auto it = personal.find(c.id);
+        if (it != personal.end() && it->second.id == Id(c)) return it->second;
+        return definitions.at(Id(c));
+    }
     std::map<std::string, CharacterData> characters;
     std::map<std::string, std::vector<std::string>> users;
     std::vector<std::string> issues;

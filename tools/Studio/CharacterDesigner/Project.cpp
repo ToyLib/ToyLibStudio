@@ -194,9 +194,21 @@ void BehaviorDraft::Save(const Project& project, CharacterData& actor, rt::State
     const bool native = index.nativeOnly.contains(graph.id);
     if (expectedNative && native != *expectedNative)
         throw std::runtime_error("State Graph source changed externally: " + graph.id);
-    if (!fresh && (!index.definitions.contains(graph.id) ||
-        rt::DefinitionJson(index.definitions.at(graph.id)) != baseline))
-        throw std::runtime_error("State Graph changed externally: " + graph.id);
+    const bool assigned = index.assignments.contains(actor.id);
+    if (assigned && (index.Id(actor) != graph.id || fresh))
+        throw std::runtime_error("C++ の AssignTo でステートマシンが固定されています。");
+    if (native && !fresh && (!newGraph.empty() || !characterDirectory.empty() || graph.id != index.Id(actor)))
+        throw std::runtime_error("C++ 原本を複製・変更できません。");
+    if (!ValidId(actor.id)) throw std::invalid_argument("Invalid character ID");
+    const auto overrides = studio / "BehaviorOverrides" / (actor.id + ".json");
+    if (!fresh)
+    {
+        const auto& original = index.definitions.at(graph.id);
+        const auto current = native ? rt::ApplyOverrides(original, overrides) : original;
+        if (rt::DefinitionJson(current) != baseline)
+            throw std::runtime_error("State Graph changed externally: " + graph.id);
+        if (native) rt::BehaviorOverrides(original, graph); // Reject structural edits before publishing Lua.
+    }
 
     auto data = actor;
     auto pending = *this;
@@ -214,7 +226,7 @@ void BehaviorDraft::Save(const Project& project, CharacterData& actor, rt::State
     pending.Apply(registry);
     const auto& owners = index.users[graph.id];
     const bool foreign = std::ranges::any_of(owners, [&](const auto& id) { return id != data.id; });
-    const bool fork = fresh || foreign || !newGraph.empty() || !characterDirectory.empty();
+    const bool fork = fresh || (!native && foreign) || !newGraph.empty() || !characterDirectory.empty();
     if (fork)
     {
         const auto base = newGraph.empty() ? data.id : newGraph;
@@ -228,6 +240,12 @@ void BehaviorDraft::Save(const Project& project, CharacterData& actor, rt::State
     std::set<std::string> otherFiles;
     for (const auto& [id, other] : index.definitions)
         if (id != graph.id)
+            for (const auto& row : other.states)
+                if (row.implementation == "Lua" && registry.behaviors.contains(row.behavior))
+                    otherFiles.insert(registry.behaviors.at(row.behavior).script);
+
+    for (const auto& [owner, other] : index.personal)
+        if (owner != actor.id)
             for (const auto& row : other.states)
                 if (row.implementation == "Lua" && registry.behaviors.contains(row.behavior))
                     otherFiles.insert(registry.behaviors.at(row.behavior).script);
@@ -309,8 +327,19 @@ void BehaviorDraft::Save(const Project& project, CharacterData& actor, rt::State
         index.Validate(project, data, graph);
         if (!characterDirectory.empty() && !fork)
             throw std::logic_error("Saving a character and graph requires a new graph");
-        rt::WriteDefinition(studio / "StateGraphs", graph, !fork && !native);
-        if (fork || native) created.push_back(studio / "StateGraphs" / (graph.id + ".json"));
+        if (native && !fork)
+        {
+            const auto& original = index.definitions.at(graph.id);
+            const auto patch = rt::BehaviorOverrides(original, graph);
+            if (rt::DefinitionJson(graph) == rt::DefinitionJson(original))
+            {
+                if (fs::exists(overrides)) fs::remove(overrides);
+            }
+            else WriteText(overrides, patch, fs::exists(overrides));
+            return;
+        }
+        rt::WriteDefinition(studio / "StateGraphs", graph, !fork);
+        if (fork) created.push_back(studio / "StateGraphs" / (graph.id + ".json"));
         if (!characterDirectory.empty())
             toy::kit::character::SaveCharacter(characterDirectory, data, overwriteCharacter);
     }
@@ -435,14 +464,15 @@ void BehaviorIndex::Refresh(const Project& project)
         try { definitions.emplace(id, rt::ReadDefinition(file.path())); }
         catch (const std::exception& e) { issues.push_back(id + ": " + e.what()); }
     }
-    // 読み取りに失敗した JSON も優先する。C++ 定義で破損を隠さない。
+    // 同名 JSON があっても C++ が構造を所有する。
     try
     {
         const auto registry = rt::CharacterRegistry::ForProject(project.game, {});
+        assignments = registry.assignments;
         for (const auto& [id, graph] : registry.nativeGraphs)
         {
-            if (found.contains(id)) continue;
-            definitions.emplace(id, graph);
+            if (found.contains(id)) issues.push_back(id + ": C++ 原本と同名の StateGraphs JSON は使用されません。");
+            definitions.insert_or_assign(id, graph);
             nativeOnly.insert(id);
         }
     }
@@ -455,9 +485,13 @@ void BehaviorIndex::Refresh(const Project& project)
             auto c = toy::kit::character::ReadCharacter(entry.file);
             if (entry.file.stem() != c.id || !characters.emplace(c.id, c).second)
                 throw std::runtime_error("Duplicate or mismatched character ID: " + c.id);
-            users[c.stateGraph].push_back(c.id);
-            if (!definitions.contains(c.stateGraph)) throw std::runtime_error(c.id + ": missing " + c.stateGraph);
-            Validate(project, c, definitions.at(c.stateGraph));
+            const auto& id = Id(c);
+            users[id].push_back(c.id);
+            if (!definitions.contains(id)) throw std::runtime_error(c.id + ": missing State Machine " + id);
+            if (nativeOnly.contains(id))
+                personal.emplace(c.id, rt::ApplyOverrides(definitions.at(id),
+                    project.game / "Studio/BehaviorOverrides" / (c.id + ".json")));
+            Validate(project, c, Effective(c));
         }
         catch (const std::exception& e) { issues.push_back(Utf8(entry.file.filename()) + ": " + e.what()); }
     }
@@ -466,7 +500,8 @@ void BehaviorIndex::Refresh(const Project& project)
 void BehaviorIndex::Save(const Project& project, const rt::StateGraph& d, bool overwrite)
 {
     Refresh(project);
-    if (overwrite != (definitions.contains(d.id) && !nativeOnly.contains(d.id))) throw std::runtime_error("Definition changed or duplicate ID: " + d.id);
+    if (nativeOnly.contains(d.id)) throw std::runtime_error("C++ StateGraph is read-only: " + d.id);
+    if (overwrite != definitions.contains(d.id)) throw std::runtime_error("Definition changed or duplicate ID: " + d.id);
     for (const auto& id : users[d.id]) Validate(project, characters.at(id), d);
     rt::WriteDefinition(project.game / "Studio/StateGraphs", d, overwrite);
     Refresh(project);
