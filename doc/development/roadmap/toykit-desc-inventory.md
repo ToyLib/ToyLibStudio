@@ -1,6 +1,18 @@
-# Phase 1　ToyKit の定義と入力経路
+# ToyKit の定義と入力経路
 
-[再整理計画](toykit-desc.md)の基準は 178dc470。まず Kit の利用者が指定したい内容を決め、それを保存できる JSON を設計する。以下は変更前の観測結果。表中の「必須」は現行 JSON の読み込み条件に限る。C++ の初期値は、単独で有効な定義を作れる保証ではない。
+[再整理計画](toykit-desc.md)の基準は 178dc470。まず Kit の利用者が指定したい内容を決め、それを保存できる JSON を設計する。Phase 1 の観測結果をもとに、型名と参照先を Phase 2.7 時点に更新した。表中の「必須」は現行 JSON の読み込み条件に限る。C++ の初期値は、単独で有効な定義を作れる保証ではない。
+
+## Phase 2.7　入力経路の対称性
+
+同じ値を明示した場合と、省略した場合を分けて比較する。型の統一だけでは、入力時の補完や保存時の情報欠落は解消しない。
+
+| 対象 | 共通に扱える範囲 | 残る差と次の検証 |
+|---|---|---|
+| 配置 | 海でも衝突・範囲算入・色を明示できる | 省略時の値が異なる。SetLayout と JSON の検証を揃え、Gear で地形を切り替えた後も明示値が残るか調べる |
+| 環境 | 空と自動照明を独立に明示できる | 空だけを変えると C++ は照明を維持し、JSON の省略時と Gear の空変更時は空に連動する |
+| 音声 | Stop を保存した完全な JSON は再読込できる | C++ の Stop に相当する最小の JSON は拒否される。曲情報が必要なモードを決める |
+| HUD | widget なしと空の widget を区別して保存できる | 枠だけと標準部品は別の意図。省略規則を変えるときも統合しない |
+| キャラクター | 4 役でモーション、設定値、生成時 HP と初期状態を比較。非戦闘 Player は既定 HP で一致 | 非戦闘 Player の HP を 73 にすると直接生成は 73、保存後は 30。戦闘の有無と HP の保存を分けるか判断する |
 
 ## 最初に決めること
 
@@ -14,7 +26,7 @@
 
 ## 公開型の棚卸し
 
-[ToyKit/include](../../../ToyKit/include) の名前が Desc で終わる構造体は Phase 1 で 27 件、Phase 2.6.3 で入れ子を含めて 40 件。下表は Phase 2.6.3 時点の用途別一覧。型名だけで保存対象を決めない。
+[ToyKit/include](../../../ToyKit/include) の名前が Desc で終わる構造体は Phase 1 で 27 件、Phase 2.7 で入れ子を含めて 40 件。下表は Phase 2.7 時点の用途別一覧。型名だけで保存対象を決めない。
 
 | 用途 | 型 |
 |---|---|
@@ -101,6 +113,7 @@ DefineUI の SetHudLayout と [ParseHudLayout](../../../ToyKit/src/KitUI/HUD/Hud
 - [LayoutTests](../../../tests/Gear/LayoutTests.cpp) で通常平面、海の省略、海の明示指定を比較。C++ と JSON の色・衝突・範囲の差を記録する。
 - [EnvironmentTests](../../../tests/Studio/EnvironmentTests.cpp) で空と自動照明の組合せ、Stop だけを書いた JSON の拒否、失敗時の設定保持を確認する。
 - [HudEditorTests](../../../tests/Gear/HudEditorTests.cpp) で widget の有無が保存・再読込を通じて維持されることを確認する。
-- [CharacterDesignerTests](../../../tests/Studio/CharacterDesignerTests.cpp) で C++ 初期値と非戦闘 NPC の保存・再読込を確認する。
+- [CharacterDesignerTests](../../../tests/Studio/CharacterDesignerTests.cpp) で C++ 初期値、非戦闘 NPC の保存・再読込、非戦闘 Player の HP の差を確認する。
+- [CharacterWorkflow](../../../tests/Smoke/CharacterWorkflow.cpp) で C++ 直接指定、JSON 変換、Designer のファイル編集・再読込を比較する。Player のカメラ壁判定は両方とも既定値を反転して保存漏れを検出する。
 
 差を解消する段階では、該当テストを新しい Desc の仕様に合わせた同等性テストに更新する。差の維持を目的とした互換分岐は設けない。

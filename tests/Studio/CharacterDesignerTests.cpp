@@ -144,6 +144,23 @@ void CharacterFileFormat()
     }
 }
 
+// Phase 3 で戦闘を省略したときの HP の扱いを統一するための比較。
+void NonCombatPlayerHp()
+{
+    using namespace toy::kit::character;
+    CharacterDesc player;
+    player.id = "Hero";
+    player.model = "Hero.gltf";
+    player.role = CharacterRole::Player;
+    player.combat.enabled = false;
+    player.combat.hp = 73;
+    const auto direct = MakePlayerCreateInfo(player);
+    const auto saved = MakePlayerCreateInfo(ParseCharacter(CharacterJson(player)));
+    CHECK(!direct.enableAttackCollider && !saved.enableAttackCollider);
+    CHECK(direct.maxHp == 73);
+    CHECK(saved.maxHp == CharacterDesc{}.combat.hp);
+}
+
 void PlayerCameraSettings()
 {
     using namespace toy::kit::character;
@@ -407,6 +424,7 @@ void RunCharacterDesignerTests()
 {
     MarkerEditing();
     CharacterFileFormat();
+    NonCombatPlayerHp();
     PlayerCameraSettings();
     GraphAssignmentRoundTrip();
     LuaEditing();

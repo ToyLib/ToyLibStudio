@@ -114,7 +114,8 @@ void CheckCharacterRoutes(toy::Application& app, bool writing)
         if (role == CharacterRole::Player)
         {
             direct.player.breakDistance = 29;
-            direct.player.followWallCollision = false;
+            direct.player.orbitWallCollision = false;
+            direct.player.followWallCollision = true;
         }
         if (writing)
         {
@@ -149,7 +150,8 @@ void CheckCharacterRoutes(toy::Application& app, bool writing)
             }
             if (role == CharacterRole::Player)
             {
-                CHECK(data->player.breakDistance == 29 && !data->player.followWallCollision);
+                CHECK(data->player.breakDistance == 29);
+                CHECK(!data->player.orbitWallCollision && data->player.followWallCollision);
                 for (const auto& binding : PlayerMotionBindings)
                 {
                     CHECK(data->player.motions.*binding.member == direct.player.motions.*binding.member);
