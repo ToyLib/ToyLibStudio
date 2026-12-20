@@ -77,6 +77,16 @@ public:
         return usage;
     }
 
+    bool ExitRequested() const
+    {
+        if (!ImGui::IsKeyPressed(ImGuiKey_Escape, false)) return false;
+        // Let another field (e.g. API search) process its own Escape. The Lua
+        // widget would otherwise revert the entire buffer to its focus snapshot.
+        if (ImGui::GetActiveID() && ImGui::GetActiveID() != inputId) return false;
+        if (inputId && ImGui::GetActiveID() == inputId) ImGui::ClearActiveID();
+        return true;
+    }
+
     void Draw(std::string& text, float height)
     {
         ImGui::PushID(mDocument);
@@ -87,6 +97,7 @@ public:
         const float width = ImGui::GetContentRegionAvail().x;
         const auto padding = ImGui::GetStyle().FramePadding;
         const auto id = ImGui::GetID("##source");
+        inputId = id;
         const int children = parent->DC.ChildWindows.Size;
         ImGui::SetCursorScreenPos({origin.x + gutter, origin.y});
         ImGui::PushStyleColor(ImGuiCol_FrameBg, IM_COL32(25, 30, 40, 255));
@@ -166,6 +177,15 @@ public:
             }
         }
 
+        if (cursor != std::string::npos && !mSource.lines.empty())
+        {
+            const auto pos = std::min(cursor, text.size());
+            const auto next = std::upper_bound(mSource.lines.begin(), mSource.lines.end(), pos,
+                [](size_t p, const LuaSource::Line& line) { return p < line.offset; });
+            const auto column = ImTextCountCharsFromUtf8(text.data() + (next - 1)->offset, text.data() + pos);
+            ImGui::TextDisabled("Ln %d  Col %d", int(next - mSource.lines.begin()), column + 1);
+            ImGui::SameLine();
+        }
         if (!mSource.error.empty())
         {
             if (mSource.errorLine > 0)
@@ -180,6 +200,7 @@ public:
     }
 
 private:
+    ImGuiID inputId = 0;
     size_t cursor = std::string::npos;
     int seek = -1;
     void Jump(int line)

@@ -45,6 +45,9 @@ class BehaviorDesigner
     enum class Mode { Inspector, Graph, Code };
     Mode mode = Mode::Inspector;
     bool renaming = false;
+    bool showReference = false;
+    bool resetScroll = false;
+    float inspectorScroll = 0.f;
     bool CanEditCode(const rt::CharacterRegistry& registry) const
     {
         const auto& row = draft.states[selected];
@@ -58,12 +61,21 @@ class BehaviorDesigner
         if (mode == next) return;
         fromNode.clear();
         mode = next;
+        resetScroll = true;
+        if (mode == Mode::Code) kind = Kind::Lua;
     }
 
     void Modes(const rt::CharacterRegistry& registry)
     {
         const bool editable = CanEditCode(registry);
         if (!editable && mode == Mode::Code) Switch(Mode::Inspector);
+        if (mode == Mode::Code)
+        {
+            const bool escape = ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows) &&
+                !ImGui::IsPopupOpen(nullptr, ImGuiPopupFlags_AnyPopup) && editor.ExitRequested();
+            if (ImGui::Button("Back") || escape) Switch(Mode::Inspector);
+            ImGui::SameLine();
+        }
         if (ImGui::RadioButton("Inspector", mode == Mode::Inspector)) Switch(Mode::Inspector);
         ImGui::SameLine();
         if (ImGui::RadioButton("Graph", mode == Mode::Graph)) Switch(Mode::Graph);
@@ -379,6 +391,8 @@ class BehaviorDesigner
             ImGui::TextWrapped("Preview では仮の2地点を使用します。実際の経路は Layout で設定します。");
         if (kind == Kind::Lua)
         {
+            if (ImGui::Button("Expand code")) Switch(Mode::Code);
+            ImGui::SameLine();
             try { Code(project, registry, actor); }
             catch (const std::exception& e) { message = e.what(); }
         }
@@ -431,8 +445,21 @@ class BehaviorDesigner
 
     void Reference(const rt::CharacterRegistry& registry, const CharacterData& actor)
     {
+        if (mode == Mode::Code)
+        {
+            if (ImGui::Button(showReference ? "Hide API Reference" : "API Reference"))
+                showReference = !showReference;
+            return;
+        }
         if (ImGui::SmallButton("API Reference")) ImGui::OpenPopup("State API");
         if (!ImGui::BeginPopup("State API")) return;
+        ReferenceContents(registry, actor);
+        ImGui::EndPopup();
+    }
+
+    void ReferenceContents(const rt::CharacterRegistry& registry, const CharacterData& actor)
+    {
+        ImGui::PushTextWrapPos(0.f);
         ImGui::TextUnformatted("onEnter / onSuspend / onResume / onExit (ctx)");
         ImGui::TextUnformatted("onInput(ctx, input)   onTick(ctx, dt)   input:pressed(button)");
         ImGui::TextUnformatted("ctx:elapsed()   ctx:param(key)   ctx:actions()   ctx:describe(id)");
@@ -492,7 +519,7 @@ class BehaviorDesigner
             ImGui::TextUnformatted(code.c_str());
             ImGui::PopID();
         }
-        ImGui::EndPopup();
+        ImGui::PopTextWrapPos();
     }
 
     void Rules(const rt::CharacterRegistry& registry)
@@ -562,6 +589,7 @@ class BehaviorDesigner
             message = toy::kit::LuaEngine::CheckSyntax(source);
             if (message.empty()) message = "Syntax OK";
         }
+        if (ImGui::GetContentRegionAvail().x > 360.f) ImGui::SameLine();
         const auto before = source;
         const auto& usage = editor.Assist(source, registry, character);
         for (int line : usage.dynamicLines)
@@ -583,7 +611,8 @@ class BehaviorDesigner
                 ImGui::TreePop();
             }
         }
-        editor.Draw(source, std::max(160.f, ImGui::GetContentRegionAvail().y - 48.f));
+        const float available = ImGui::GetContentRegionAvail().y - ImGui::GetFrameHeightWithSpacing();
+        editor.Draw(source, std::max(160.f, available));
         if (source != before) edits.Edit(script, spec, before, source);
     }
 
@@ -611,6 +640,9 @@ public:
     void Open(const rt::StateGraph& d)
     {
         Switch(Mode::Inspector);
+        inspectorScroll = 0.f;
+        resetScroll = true;
+        showReference = false;
         browsing.clear();
         draft = d;
         saved = rt::DefinitionJson(d);
@@ -750,21 +782,40 @@ public:
                 if (!narrow) ImGui::SameLine();
             }
             // Keep the same child and input IDs when expanding the Lua editor.
-            if (ImGui::BeginChild("Behavior settings", {0, -footer}, ImGuiChildFlags_Borders))
+            const bool reference = mode == Mode::Code && showReference;
+            const bool side = reference && width >= 640.f;
+            const float paneWidth = side ? width - std::clamp(width * .35f, 290.f, 470.f)
+                                           - ImGui::GetStyle().ItemSpacing.x : 0.f;
+            const float paneHeight = reference && !side ? ImGui::GetContentRegionAvail().y * .62f : -footer;
+            if (resetScroll)
+            {
+                ImGui::SetNextWindowScroll({0.f, mode == Mode::Inspector ? inspectorScroll : 0.f});
+                resetScroll = false;
+            }
+            if (ImGui::BeginChild("Behavior settings", {paneWidth, paneHeight}, ImGuiChildFlags_Borders))
             {
                 if (mode == Mode::Code)
                 {
-                    ImGui::SeparatorText(draft.states[selected].id.c_str());
+                    ImGui::TextDisabled("%s / %s", character.id.c_str(), draft.states[selected].id.c_str());
+                    ImGui::SameLine();
                     try { Code(project, registry, character); }
                     catch (const std::exception& e) { ReportError(e.what()); }
                 }
                 else
                 {
+                    inspectorScroll = ImGui::GetScrollY();
                     Inspector(project, registry, character);
                     if (ImGui::CollapsingHeader("Transitions", ImGuiTreeNodeFlags_DefaultOpen)) Rules(registry);
                 }
             }
             ImGui::EndChild();
+            if (reference)
+            {
+                if (side) ImGui::SameLine();
+                if (ImGui::BeginChild("Code reference", {0, -footer}, ImGuiChildFlags_Borders))
+                    ReferenceContents(registry, character);
+                ImGui::EndChild();
+            }
         }
 
         ImGui::Text("%s%s", character.id.c_str(), Dirty() ? " *" : "");
