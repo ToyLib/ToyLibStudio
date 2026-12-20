@@ -263,7 +263,7 @@ void CheckPlayerDesigner(toy::Application& app, bool lua)
     Project game{"Game/OniTaiji"};
     BehaviorIndex index;
     index.Refresh(game);
-    auto graph = index.definitions.at(toby.stateGraph);
+    auto graph = index.Effective(toby);
     // 保存済みの割り当てを変えず、両ステートを C++ と Lua でそれぞれ試す。
     BehaviorDraft edits;
     auto registry = rt::CharacterRegistry::ForProject(game.game, toby);

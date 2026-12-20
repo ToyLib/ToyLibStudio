@@ -30,6 +30,17 @@ def exercise(root, scanner):
             native = manifest(package, game, scanner)
             assert not native["diagnostics"], native["diagnostics"]
             assert set(native["files"]) == set(report["files"]) - {graph}
+            patch = "Game/OniTaiji/Studio/BehaviorOverrides/Toby.json"
+            (package / patch).parent.mkdir(exist_ok=True)
+            (package / patch).write_text('{"version":1,"graph":"Toby","states":{"Battle":{"implementation":"Lua"}}}')
+            edited = manifest(package, game, scanner)
+            assert not edited["diagnostics"] and patch in edited["files"]
+            (package / patch).write_text('{"version":1,"graph":"Toby","states":{"Battle":{"transitions":[]}}}')
+            try:
+                manifest(package, game, scanner)
+                raise AssertionError("Structural edit in BehaviorOverrides")
+            except ValueError as error:
+                assert "Invalid override state" in str(error)
 
     project = root / "StarRelay"
     master = project / "Game/StarRelay/Studio/Characters/Master.json"

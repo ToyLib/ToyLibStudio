@@ -17,12 +17,12 @@ void RunOniTaijiTests()
         {
             if (!preset.Supports(actor.role)) continue;
             CHECK(choices.insert(preset.name).second);
-            auto graph = preset.build(actor.stateGraph);
+            auto graph = preset.build(kit.GraphId(actor));
             kit.Validate(actor, graph);
             for (const auto& row : graph.states)
                 CHECK(kit.Create(row, actor.id)->PrepareEnter().empty());
             graph.states.clear();
-            CHECK(!preset.build(actor.stateGraph).states.empty());
+            CHECK(!preset.build(kit.GraphId(actor)).states.empty());
         }
         CHECK(choices.contains("Empty") && choices.contains("Idle"));
         CHECK(choices.size() == (actor.id == "Orc" ? 4 : 3));
@@ -41,6 +41,8 @@ void RunOniTaijiTests()
 
     const auto player = toy::kit::character::ReadCharacter(game / "Studio/Characters/Toby.json");
     const auto registry = toy::kit::runtime::CharacterRegistry::ForProject(game, player);
+    CHECK(player.stateGraph.empty() && registry.GraphId(player) == "Toby");
+    CHECK(toy::kit::character::CharacterJson(player).find("stateGraph") == std::string::npos);
     const auto& native = registry.nativeGraphs.at("Toby");
     registry.Validate(player, native);
     for (const auto& state : native.states) CHECK(state.implementation == "C++");

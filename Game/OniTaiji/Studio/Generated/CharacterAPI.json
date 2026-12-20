@@ -367,6 +367,9 @@
       "walkOffset": true
     }
   ],
+  "assignments": {
+    "Toby": "Toby"
+  },
   "behaviors": [
     {
       "defaults": {},

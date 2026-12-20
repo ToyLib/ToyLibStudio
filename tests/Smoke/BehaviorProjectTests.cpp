@@ -389,6 +389,12 @@ ctx:request("ToyKit." .. suffix)
             native.Refresh(temp);
             CHECK(native.issues.empty() && native.nativeOnly.contains("Toby"));
             auto actor = native.characters.at("Toby");
+            CHECK(actor.stateGraph.empty() && native.assignments.at(actor.id) == "Toby");
+            auto redirected = actor;
+            redirected.stateGraph = "Ninja";
+            CHECK(native.Id(redirected) == "Toby");
+            try { BehaviorDraft{}.Save(temp, redirected, ninjaGraph, rt::DefinitionJson(ninjaGraph)); CHECK(false); }
+            catch (const std::runtime_error&) {}
             auto graph = native.definitions.at("Toby");
             const auto original = rt::DefinitionJson(graph);
             CHECK(!fs::exists(path));
@@ -403,6 +409,8 @@ ctx:request("ToyKit." .. suffix)
             native.Refresh(temp);
             CHECK(native.nativeOnly.contains("Toby") && !fs::exists(path) && fs::exists(patch));
             CHECK(native.Effective(actor).states.front().implementation == "Lua");
+            CHECK(native.Effective(actor).transitions.size() == graph.transitions.size());
+            CHECK(actor.stateGraph.empty());
             CHECK(native.definitions.at("Toby").states.front().implementation == "C++");
             const auto registry = rt::CharacterRegistry::ForProject(temp.game, actor);
             CHECK(registry.offline && rt::DefinitionJson(registry.nativeGraphs.at("Toby")) == original);

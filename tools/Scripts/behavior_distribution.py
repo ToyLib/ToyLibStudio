@@ -54,6 +54,8 @@ def resolve(root, report):
         scripts.add(entry["script"])
 
     for graph in report["graphs"]:
+        if "override" in graph:
+            files.add(graph["override"])
         if graph["graph"] is not None:
             files.add(graph["graph"])
         for state in graph["states"]:
@@ -130,7 +132,7 @@ def verify(package, expected):
 
     collect(package, [("ToyKit", "Assets", "Behaviors"), ("Game", "*", "Studio", "Scripts", "Behaviors"),
                       *(("Game", "*", "Studio", name)
-                        for name in ("Characters", "StateGraphs", "Generated"))])
+                        for name in ("Characters", "StateGraphs", "BehaviorOverrides", "Generated"))])
     for key in sorted(expected.keys() | actual.keys()):
         if key not in actual:
             issues.append(dict(code="missing-file", file=key))

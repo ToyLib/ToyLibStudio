@@ -79,6 +79,7 @@ void CheckSavedBehavior(toy::Application& app, const Project& project, bool writ
 void SaveCopies()
 {
     auto hero = Open(oni, "Toby");
+    hero.stateGraph = rt::CharacterRegistry::ForProject(oni.game, hero).GraphId(hero);
     hero.id = "TrialHero";
     hero.name = "Trial hero";
     hero.player.breakDistance = 17;
@@ -349,7 +350,7 @@ struct Workflow : toy::Application
         {
             BehaviorIndex graphs;
             graphs.Refresh(oni);
-            const auto& graph = graphs.definitions.at(hero.stateGraph);
+            const auto& graph = graphs.Effective(hero);
             RuntimePreview player(*this, oni, hero, graph, hero, Vector3(0,0,5));
             // 非アクティブな Battle も含め、Lua を選択した State ごとに VM を持つ。
             const auto luaCount = std::ranges::count_if(graph.states, [](const auto& state) {

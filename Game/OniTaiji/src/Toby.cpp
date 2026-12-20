@@ -264,7 +264,7 @@ private:
 // 本編と Designer で共有する原本を登録する。
 void Toby::RegisterStates()
 {
-    StateMachine<TobyStateMachine>("Toby");
+    StateMachine<TobyStateMachine>("Toby").AssignTo("Toby");
 }
 
 } // namespace onitaiji

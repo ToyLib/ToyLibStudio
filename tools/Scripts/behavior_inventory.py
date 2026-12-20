@@ -1,5 +1,6 @@
 """Inventory direct v13 StateGraph dependencies. Never execute project Lua."""
 import argparse
+import copy
 import json
 import subprocess
 import sys
@@ -39,8 +40,9 @@ def inventory(root, game, scanner=None):
     for key, graph in api.get("stateGraphs", {}).items():
         if graph["id"] != key or graph["version"] != 1:
             raise ValueError(f"Invalid native graph: {game}/{key}")
-        if key not in graphs:
-            graphs[key] = (None, graph)
+        if key in graphs:
+            raise ValueError(f"StateGraph JSON conflicts with C++: {game}/{key}")
+        graphs[key] = (None, graph)
     characters = definitions(studio / "Characters", recursive=True)
     scripts = {}
     if not kit.is_dir():
@@ -69,10 +71,42 @@ def inventory(root, game, scanner=None):
 
     roles = {name: actor["role"] for name, (_, actor) in characters.items()}
     users = {key: [] for key in graphs}
+    assignments = api.get("assignments", {})
+    overrides = {}
     for name, (_, actor) in characters.items():
-        if actor["version"] != 13 or actor.get("stateGraph") not in graphs:
+        key = assignments.get(name, actor.get("stateGraph"))
+        if actor["version"] != 13 or key not in graphs:
             raise ValueError(f"Expected v13 character with a graph: {game}/{name}")
-        users[actor["stateGraph"]].append(name)
+        if name in assignments and key not in api.get("stateGraphs", {}):
+            raise ValueError(f"Missing C++ StateGraph: {game}/{name}")
+        patch = studio / "BehaviorOverrides" / f"{name}.json"
+        if key in api.get("stateGraphs", {}) and patch.exists():
+            path = relative(patch)
+            delta = read(patch)
+            if set(delta) != {"version", "graph", "states"} or delta["version"] != 1 or not isinstance(delta["states"], dict):
+                raise ValueError(f"Invalid overrides: {path}")
+            if delta["graph"] == key:
+                graph = copy.deepcopy(graphs[key][1])
+                states = {row["id"]: row for row in graph["states"]}
+                for state, changes in delta["states"].items():
+                    if state not in states or not isinstance(changes, dict) or set(changes) - {"behavior", "implementation", "parameters", "parameterSchema"}:
+                        raise ValueError(f"Invalid override state: {path}/{state}")
+                    row = states[state]
+                    for field, value in changes.items():
+                        if field != "parameters":
+                            row[field] = value
+                        else:
+                            for param, number in value.items():
+                                args = row.setdefault("parameters", {})
+                                if number is None:
+                                    args.pop(param, None)
+                                else:
+                                    args[param] = number
+                key = f"{key}@{name}"
+                graphs[key] = (None, graph)
+                users[key] = []
+                overrides[key] = path
+        users[key].append(name)
 
     diagnostics = []
     references = {key: [] for key in scripts}
@@ -112,7 +146,8 @@ def inventory(root, game, scanner=None):
             entry["requiredActions"] = sorted(required)
             states.append(entry)
         rows.append({"graph": relative(graph_file) if graph_file else None,
-                     **({"nativeId": name} if not graph_file else {}),
+                     **({"nativeId": graph["id"]} if not graph_file else {}),
+                     **({"override": overrides[name]} if name in overrides else {}),
                      "characters": users[name], "conditions": rules, "states": states})
 
     # The registry scans every declaration, including optional implementations.
@@ -166,7 +201,7 @@ def inventory(root, game, scanner=None):
 def verify_package(source, package, games):
     groups = {"ToyKit/Assets/Behaviors": ("*.lua", "*.json")}
     for game in games:
-        for folder in ("Characters", "StateGraphs"):
+        for folder in ("Characters", "StateGraphs", "BehaviorOverrides"):
             groups[f"Game/{game}/Studio/{folder}"] = ("*.json",)
         groups[f"Game/{game}/Studio/Scripts/Behaviors"] = ("*.lua", "*.json")
         groups[f"Game/{game}/Studio/Generated"] = ("CharacterAPI.json", "BehaviorAPI.lua")
