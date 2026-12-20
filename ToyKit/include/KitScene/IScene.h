@@ -125,7 +125,7 @@ public:
     {
         return [this](const std::string& id) { return ApplyScenarioEnvironment(id); };
     }
-    // 標準パスの配置は DefineWorld の直後に読み込む。
+    // DefineWorld の直後に C++ または標準パスの配置を適用する。
     // レイアウトの再読み込み後は ID から取得し直す。
     MarkerView Markers() const { return mLayout ? mLayout->Markers() : MarkerView{}; }
     const SceneMarker* FindMarker(std::string_view id) const { return Markers().Find(id); }
@@ -364,6 +364,8 @@ protected:
     virtual void DefineEnvironment() {}
     virtual bool ApplyScenarioEnvironment(const std::string& id) { return EnsureEnvironment().SwitchPreset(id); }
     virtual void DefineWorld() {}
+    // DefineWorld 内で初期配置を指定する。指定した場合は Layout.json を読み書きしない。
+    void SetLayout(SceneDesc layout);
     virtual void ConfigureRuntime(runtime::CharacterRegistry&) {}
     // 地形と静的オブジェクトの構築後、キャラクター生成前に境界線などを設定する。
     // Layout.json が未作成でも新規の空 Layout があれば呼ばれる。必須マーカーの有無は個別に確認する。
@@ -402,7 +404,8 @@ private:
         return next;
     }
 
-    bool ReadLayout(const std::string& dir);
+    void ReadLayout(const std::string& dir);
+    void ApplyLayout();
     bool mLayoutBlocked = false;
     void InspectLayout(SceneDiagnostics& report, const std::string* layoutDraft) const;
     HudLayout InspectHud(SceneDiagnostics& report, const HudLayout* hudDraft) const;

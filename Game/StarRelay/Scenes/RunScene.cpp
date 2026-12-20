@@ -11,7 +11,7 @@ namespace game_entry::StarRelay
 {
 using namespace toy::kit;
 
-// Studio 版では、星の数や位置は Layout.json、表示枠は HUDs/Run.json で決まります。
+// 星とトゲの配置は MakeRunLayout、表示枠は HUDs/Run.json で決まります。
 // まず OnLayoutLoaded で星を配置し、UpdateStars で拾い、DefineUI で個数を表示する流れを追ってみましょう。
 
 namespace {
@@ -60,6 +60,45 @@ void MakeToken(toy::Actor& actor, Token token)
 }
 } // namespace
 
+SceneDesc MakeRunLayout()
+{
+    SceneDesc layout;
+    layout.nameBoard = {.maxDistance = 30.f, .fadeDistance = 5.f};
+    layout.postEffect[0].effect = {toy::PostEffectType::Sepia, .3f};
+    layout.playArea = PlayArea{Vector3(-16, 0, -9), Vector3(16, 0, 9)};
+    layout.grounds.push_back({.model = "ToyKit/Terrain/Field.glb"});
+    layout.player = ScenePlacement{.type = "Toby", .position = Vector3(0, 0, -3), .onTop = true};
+    layout.npcs.push_back({.type = "Master", .rotation = Quaternion(Vector3::UnitY, Math::Pi), .onTop = true});
+
+    // X と Z で位置を指定し、高さは OnLayoutLoaded で地形に合わせる。
+    auto star = [&](const char* id, float x, float z) {
+        layout.markers.push_back({.id = id, .position = Vector3(x, 0, z), .group = "Stars"});
+    };
+    star("Star01", -13,  7);
+    star("Star02",  -4,  7);
+    star("Star03",   6,  6);
+    star("Star04",  13,  2);
+    star("Star05",  11, -6);
+    star("Star06",   3, -7);
+    star("Star07",  -7, -6);
+    star("Star08", -13, -1);
+
+    auto spike = [&](const std::string& id, Vector3 start, Vector3 end, float period, float phase) {
+        layout.markers.push_back({.id = id + "A", .position = start, .group = "Spikes",
+                                  .route = MarkerRoute{id + "B", period, phase}});
+        layout.markers.push_back({.id = id + "B", .position = end});
+    };
+    spike("Spike1", Vector3(-9, 0, -7), Vector3(-9, 0, 7), 5.235988f, 0);
+    spike("Spike2", Vector3( 9, 0, -7), Vector3( 9, 0, 7), 4.188790f, 90);
+    spike("Spike3", Vector3(-13, 0, 4), Vector3(13, 0, 4), 6.283185f, 0);
+    return layout;
+}
+
+void RunScene::DefineWorld()
+{
+    SetLayout(MakeRunLayout());
+}
+
 void RunScene::ValidateLayout(const SceneDesc& scene, SceneDiagnostics& report) const
 {
     // 配置の検査に加え、ゲーム中にコードから読み込む素材もチェック対象にします。
@@ -83,7 +122,7 @@ void RunScene::ValidateHud(const HudLayout& hud, SceneDiagnostics& report) const
 void RunScene::OnLayoutLoaded()
 {
     CreatePlayAreaBoundary(Mint);
-    // F10 の Layout で Stars グループにマーカーを 1 個足すと、必要な星も 1 個増えます。
+    // MakeRunLayout の Stars グループにマーカーを 1 個足すと、必要な星も 1 個増えます。
     // X と Z はマーカーから読み、Y はその場所の地面から 1 だけ上に合わせます。
     for (const auto& marker : Markers().Group("Stars"))
     {

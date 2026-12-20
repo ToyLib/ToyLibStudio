@@ -118,6 +118,10 @@ void SceneViewer::SelectTab(SceneEditorTab tab)
     {
         return;
     }
+    if (mSession->HasCodeLayout() && (tab == SceneEditorTab::Stage || tab == SceneEditorTab::Layout))
+    {
+        tab = SceneEditorTab::HUD;
+    }
     if (tab != SceneEditorTab::Environment)
     {
         SetPaused(true);
@@ -303,9 +307,11 @@ void SceneViewer::DrawPanel()
         }
         ImGui::SetItemTooltip("%s", help);
     };
+    ImGui::BeginDisabled(session.HasCodeLayout());
     tab(session.dirty ? "Stage *" : "Stage", SceneEditorTab::Stage, "2D 背景、地形のモデルや当たり判定を編集します。Layout と一緒に保存します。");
     ImGui::SameLine();
     tab(session.dirty ? "Layout *" : "Layout", SceneEditorTab::Layout, "キャラクターやオブジェクトの配置を編集します。Stage と一緒に保存します。");
+    ImGui::EndDisabled();
     ImGui::SameLine();
     tab("Environment", SceneEditorTab::Environment, "時刻、天候、照明 などを編集します。環境設定は個別に保存します。");
     ImGui::SameLine();
@@ -316,6 +322,10 @@ void SceneViewer::DrawPanel()
     ImGui::PopStyleVar();
     ImGui::Separator();
 
+    if (session.HasCodeLayout())
+    {
+        ImGui::TextDisabled("Stage and Layout are defined in C++.");
+    }
     if (mTab == SceneEditorTab::HUD)
     {
         session.hud->DrawPanel(GetUIRootRect(GetApp()->GetRenderer()));

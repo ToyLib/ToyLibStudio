@@ -18,6 +18,8 @@ struct RelayProbe
 {
     static void Ready(RunScene& scene)
     {
+        CHECK(scene.GetSceneDesc() && scene.GetSceneDesc()->sourcePath.empty());
+        CHECK(scene.stars.size() == 8 && scene.spikes.size() == 3);
         CHECK(!scene.LayoutBlocked() && scene.NPCs().contains("Master"));
         CHECK(scene.CheckScene().empty());
         CHECK(scene.hero && scene.collected == 0 && scene.pulseCooldown.IsReady());

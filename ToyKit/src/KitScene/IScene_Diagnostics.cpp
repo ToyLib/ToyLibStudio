@@ -11,6 +11,10 @@ void IScene::InspectLayout(SceneDiagnostics& report, const std::string* layoutDr
 {
     const std::string id = GetSceneID();
     report.layoutFile = mLayout ? mLayout->sourcePath : mLayoutPath;
+    if (mLayout && report.layoutFile.empty())
+    {
+        report.layoutFile = id + " (C++ Layout)";
+    }
     std::string error = mLayoutError;
     std::optional<SceneDesc> draft;
     const auto* layout = GetSceneDesc();

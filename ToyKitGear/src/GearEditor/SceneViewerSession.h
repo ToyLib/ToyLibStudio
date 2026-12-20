@@ -98,11 +98,17 @@ struct SceneViewer::Session
     static const SceneDesc& LayoutSource(IScene& owner)
     {
         static const SceneDesc empty{.sourceJson = "{}"};
-        if (const auto* layout = owner.GetSceneDesc())
+        if (const auto* layout = owner.GetSceneDesc(); layout && !layout->sourcePath.empty())
         {
             return *layout;
         }
         return empty;
+    }
+
+    bool HasCodeLayout() const
+    {
+        const auto* layout = owner->GetSceneDesc();
+        return layout && layout->sourcePath.empty();
     }
 
     Session(IScene& owner, Application& app)
@@ -112,7 +118,10 @@ struct SceneViewer::Session
 
     void Restore()
     {
-        stagePanel.Restore(*owner, scene);
+        if (!HasCodeLayout())
+        {
+            stagePanel.Restore(*owner, scene);
+        }
         for (const auto& [key, transform] : originals)
         {
             if (auto* target = owner->FindPreviewTarget(*key))

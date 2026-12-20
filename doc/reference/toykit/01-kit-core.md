@@ -37,6 +37,7 @@ F10 の編集中に移動や再読み込みを選ぶと、下書きを破棄す�
 | `RequestChange(next)` | 次のシーンへのフェード付き遷移を予約します。複数の要求は最後の行き先を使い、進行中の暗転は維持します。`nullptr` は無視されます。 |
 | `GameFlow::Shutdown()` | ポーズメニューを閉じて破棄を予約し、遷移予約を取り消して現在のシーンを一度だけ終了します。 |
 | `IScene::DefineEnvironment()` / `DefineWorld()` / `SpawnCharacters()` / `DefineUI()` | シーン開始時にこの順に呼ぶ構築フックです。必要なフェーズをオーバーライドします。 |
+| `IScene::SetLayout(SceneDesc)` | `DefineWorld()` 内で初期配置を渡す protected 関数です。既存の Layout.json は無視し、Gear の Stage・Layout 編集を無効にします。省略時は従来のファイル読み込みを使います。[StarRelay の例](../../../Game/StarRelay/Scenes/RunScene.cpp) |
 | `IScene::CreateActor<T>(args...)` | `ActorManager` に生成を依頼し、シーンの終了処理に `ActorHandle` を登録します。 |
 | `IScene::UnloadScene()` | シーン独自の終了処理を行います。続いて、登録された Actor の破棄が予約されます。 |
 

@@ -134,14 +134,18 @@ void IScene::InitScene()
     const auto audioPath = dir.empty() ? std::string{} : mApp->GetAssetManager()->ResolveLogicalPath(dir + "Audio.json").string();
     mAudio.Init(mApp->GetAudioSystem(), audioPath);
     DefineEnvironment();
+    mLayout.reset();
+    mLayoutPath.clear();
+    mLayoutError.clear();
     DefineWorld();
-    if (!dir.empty())
+    if (!mLayout && !dir.empty())
     {
         ReadLayout(dir);
-        if (mLayout)
-        {
-            mPostEffect.SetSettings(mLayout->postEffect);
-        }
+    }
+    if (mLayout)
+    {
+        ApplyLayout();
+        mPostEffect.SetSettings(mLayout->postEffect);
     }
     RefreshCharacters();
     SceneDiagnostics report{*mApp->GetAssetManager()};

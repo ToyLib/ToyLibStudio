@@ -7,6 +7,7 @@
 #include "Render/VK/VKRenderer.h"
 #include "Physics/BoundingVolumeComponent.h"
 #include <cmath>
+#include <fstream>
 #include "Input/Shortcuts.h"
 #include "KitCore/GameApplication.h"
 #include "KitScene/IScene.h"
@@ -66,6 +67,42 @@ void GameApplicationLifecycle()
     CHECK(app.created == 2 && app.room->inputs == 0);
     app.ShutdownGame();
     CHECK(!app.GetUIStack()->IsGamePaused());
+}
+
+void CodeLayout()
+{
+    struct Room : IScene
+    {
+        const char* GetSceneID() const override { return "Room"; }
+        void DefineWorld() override
+        {
+            SceneDesc layout;
+            layout.markers.push_back({.id = "Start", .position = Vector3(1, 0, 2)});
+            SetLayout(std::move(layout));
+        }
+        void OnLayoutLoaded() override
+        {
+            CHECK(FindMarker("Start") && FindMarker("Start")->position == Vector3(1, 0, 2));
+        }
+    };
+    namespace fs = std::filesystem;
+    const auto root = fs::temp_directory_path() / ("CodeLayout_" + std::to_string(SDL_GetTicksNS()));
+    const auto file = root / "Scenes/Room/Layout.json";
+    fs::create_directories(file.parent_path());
+    std::ofstream(file) << "broken";
+    toy::Application app;
+    app.GetAssetManager()->Mount(toy::Mount::Studio, root);
+    GameFlow flow(&app);
+    CHECK(flow.RegisterScene<Room>("Room"));
+    CHECK(flow.SetInitialScene("Room"));
+    const auto* room = flow.CurrentScene();
+    CHECK(room && !room->LayoutBlocked() && room->FindMarker("Start"));
+    const auto* layout = room->GetSceneDesc();
+    CHECK(layout && layout->sourcePath.empty() && layout->sourceJson.empty() && !layout->newLayout);
+    CHECK(!SaveSceneLayout(*layout, "{}"));
+    CHECK(fs::file_size(file) == 6);
+    flow.Shutdown();
+    fs::remove_all(root);
 }
 
 void FlowFiles()
@@ -550,6 +587,7 @@ void StandaloneEffectActor()
 void RunSceneTests()
 {
     GameApplicationLifecycle();
+    CodeLayout();
     FlowFiles();
     SceneFlowLifecycle();
     InteractionSelection();

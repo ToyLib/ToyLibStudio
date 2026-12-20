@@ -1,6 +1,6 @@
 # Star Relay
 
-Studio のプロジェクトは `StarRelay`、シーンと HUD の ID は `Run`。
+ToyKit の C++ で配置を定義するサンプル。シーンと HUD の ID は `Run`。
 ビルド先で `./GameApp --game StarRelay` を実行する。
 
 ## 単独ビルドと起動
@@ -39,12 +39,18 @@ ctest --test-dir build/relay-clean -R CharacterAPIIndex
 
 外部エディタでは StarRelay をワークスペースとして開き、LuaLS が Studio/Generated を参照できるようにする。ゲームをリンクしていない Designer ではこの一覧を使って編集する。Magnet は RunScene が StarRelay.Pulse を提供しているときのみ発動する。
 
-## Studio でのシーン編集
+## C++ で配置を変える
 
-- F10 → Layout → + Marker で **Group** を `Stars` にすると星が増え、必要な回収数も変わる。ID は自由に付けられる。
-- トゲを増やすには終点と始点を追加し、始点の **Group** を `Spikes` にして **Route to** で終点を選ぶ。終点の Group は空欄でよい。**Period (s)** は往復にかかる秒数、**Phase (deg)** は開始位相（0 で中点から終点へ、90 で終点から出発）。**Save JSON + restart** で反映する。
-- **F10 → Stage → Custom bounds** でプレイ範囲を設定する（初期値は X ±16、Z ±9）。**Layout → Top View** の水色の枠内に星とトゲを置く。高さは地形に合わせる。
-- 固定カメラを変えるときは **Layout → + Marker** で `CameraEye`（視点）と `CameraTarget`（注視点）を追加する。Group は空欄でよい。片方がない場合や同じ座標の場合は地形の原点付近を見下ろす既定の構図を使う。
+[RunScene.cpp](Scenes/RunScene.cpp) の `MakeRunLayout()` で初期配置を作り、`DefineWorld()` から `SetLayout()` に渡す。変更後は再ビルドする。
+
+- `star(id, x, z)` を追加すると必要な回収数が増える。高さは地形に合わせる。
+- `spike(id, start, end, period, phase)` で往復経路を作る。周期は秒、開始位相は度。ID は重複させない。
+- `layout.playArea` は X ±16、Z ±9。固定カメラを変えるには `layout.markers` に異なる座標の `CameraEye` と `CameraTarget` を追加する。
+
+## 残りのシーン設定
+
+開発者モードで `./GameApp --game StarRelay --gear full` を実行すると F10 で編集できる。C++ で指定した Stage と Layout は編集対象外。
+
 - `Scenes/Run/Environment.json` で時刻や照明を、`HUDs/Run.json` で表示位置や色、フォントを調整する。Controls の操作説明は F10 → HUD の Fixed text で編集できる。Score、Goal、Pulse の値と Deliver の表示条件はゲーム側で更新する。Header と Footer の子要素は親からの相対位置で指定する。
 
 ## 師匠の出迎えを試す
@@ -59,7 +65,7 @@ Run で Toby を師匠に近づけ、向きと距離を変えて確認する。
 
 ## シーンの検査
 
-**F10 → Check** で保存前の配置と HUD を確認できる。師匠がいない、星がゼロ、プレイヤー・師匠・星・トゲの巡回端点が範囲外、トゲに終点がない、カメラの指定が不完全、といった場合はファイル名と対象 ID を表示する。HUD は 7 枠の ID・型と Create widget を確認する。ゲーム固有の条件は [SceneChecks.h](Scenes/SceneChecks.h) にまとめている。
+**F10 → Check** で実行中の配置と HUD の下書き を確認できる。師匠がいない、星がゼロ、プレイヤー・師匠・星・トゲの巡回端点が範囲外、トゲに終点がない、カメラの指定が不完全、といった場合は定義元と対象 ID を表示する。HUD は 7 枠の ID・型と Create widget を確認する。ゲーム固有の条件は [SceneChecks.h](Scenes/SceneChecks.h) にまとめている。
 
 ## 時間の調整
 

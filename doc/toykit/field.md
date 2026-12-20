@@ -191,7 +191,7 @@ SetPlayArea(PlaceGround(floor));
 
 ## 2. 移動範囲と境界表示を設定する
 
-**F10 → Stage → Custom bounds** で **Min X/Z** と **Max X/Z** を指定できます。各軸で Min が Max より小さくなるようにします。**Layout → Top View** で下書きの枠を確認し、**Save JSON + restart** で移動制限と境界表示に反映します。例は [Star Relay](../../Game/StarRelay/Studio/Scenes/Run/Layout.json) の `Layout.json` です。
+**F10 → Stage → Custom bounds** で **Min X/Z** と **Max X/Z** を指定できます。各軸で Min が Max より小さくなるようにします。**Layout → Top View** で下書きの枠を確認し、**Save JSON + restart** で移動制限と境界表示に反映します。C++ で範囲を設定する例は [Star Relay の MakeRunLayout](../../Game/StarRelay/Scenes/RunScene.cpp) です。
 
 ```json
 {

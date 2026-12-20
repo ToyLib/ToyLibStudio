@@ -81,8 +81,15 @@ bool IScene::SnapToTop(Vector3& position, const Vector3* source) const
     return true;
 }
 
-// レイアウトを読み込み、シーンの初期配置に使えるかを返す。
-bool IScene::ReadLayout(const std::string& dir)
+void IScene::SetLayout(SceneDesc layout)
+{
+    layout.sourcePath.clear();
+    layout.sourceJson.clear();
+    layout.newLayout = false;
+    mLayout = std::move(layout);
+}
+
+void IScene::ReadLayout(const std::string& dir)
 {
     const auto path = mApp->GetAssetManager()->ResolveLogicalPath(dir) / "Layout.json";
     std::error_code ec;
@@ -98,11 +105,11 @@ bool IScene::ReadLayout(const std::string& dir)
     {
         mLayoutPath = path.string();
         mLayout = LoadSceneDesc(mLayoutPath, &mLayoutError);
-        if (!mLayout)
-        {
-            return false;
-        }
     }
+}
+
+void IScene::ApplyLayout()
+{
     mStage.ApplyLayout(*mLayout);
     if (!mLayout->staticObjects.empty() || !mLayout->particles.empty())
     {
@@ -165,7 +172,6 @@ bool IScene::ReadLayout(const std::string& dir)
         resolve(item);
     }
     detail::PlaceRegistered(mLayout->particles, mParticleFactories);
-    return true;
 }
 
 } // namespace toy::kit

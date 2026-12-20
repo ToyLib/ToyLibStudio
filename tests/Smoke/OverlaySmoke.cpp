@@ -61,7 +61,12 @@ struct OverlaySmoke final : toy::Application
         }
 #endif
         CHECK(flow.RegisterScene<toy::kit::IScene>("Room"));
-        CHECK(flow.RegisterScene<toy::kit::IScene>("Lobby"));
+        struct CodeLobby final : toy::kit::IScene
+        {
+            const char* GetSceneID() const override { return "Lobby"; }
+            void DefineWorld() override { SetLayout({}); }
+        };
+        CHECK(flow.RegisterScene<CodeLobby>("Lobby"));
         CHECK((flow.RegisteredSceneIDs() == std::vector<std::string>{"Room", "Lobby"}));
         CHECK(flow.SetInitialScene("Room"));
         CHECK(!viewer->HasSession());
@@ -427,11 +432,17 @@ struct OverlaySmoke final : toy::Application
             CHECK(!GetUIStack()->IsGamePaused());
             PressEditorKey(SDL_SCANCODE_F10);
             CHECK(viewer->HasSession() && !flow.RequestChange("Missing") && viewer->HasSession());
+            break;
+        }
+        case 46:
+        {
+            // C++ の配置を JSON 下書きに変換せず、他のタブを描画してから閉じる。
+            CHECK(viewer->HasSession() && flow.CurrentScene()->GetSceneDesc()->sourceJson.empty());
             CHECK(flow.RequestChange("Lobby") && !viewer->HasSession());
             CHECK(flow.RequestChange("Room") && !GetUIStack()->IsGamePaused());
             break;
         }
-        case 50:
+        case 51:
         {
             CHECK(flow.IsSceneReady() && flow.CurrentRegisteredID() == "Room" && !viewer->HasSession());
             PressEditorKey(SDL_SCANCODE_F10);
@@ -466,6 +477,6 @@ int main(int argc, char** argv)
     }
     app.RunLoop();
     app.Shutdown();
-    CHECK(app.frame >= 51 && app.draws >= 12);
+    CHECK(app.frame >= 52 && app.draws >= 12);
     std::cout << "OverlaySmoke passed (" << (app.UsesEditorWindow() ? "window" : "overlay") << ")\n";
 }
