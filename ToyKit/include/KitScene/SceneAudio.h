@@ -19,6 +19,9 @@ struct SceneAudioDesc
     float fadeInSec { 0 };
 };
 
+SceneAudioDesc ParseSceneAudio(const std::string& json);
+std::string SceneAudioJson(const SceneAudioDesc& desc);
+
 // 通常曲はシーンをまたいで継続できる。試聴と一時上書きは保存しない。
 class SceneAudio
 {

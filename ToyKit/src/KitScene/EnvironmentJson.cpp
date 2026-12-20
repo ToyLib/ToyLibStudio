@@ -201,4 +201,14 @@ Json detail::EncodeEnvironment(const EnvironmentDesc& d)
     return root;
 }
 
+EnvironmentDesc ParseEnvironment(const std::string& json)
+{
+    return detail::DecodeEnvironment(Json::parse(json));
+}
+
+std::string EnvironmentJson(const EnvironmentDesc& desc)
+{
+    detail::ValidateEnvironment(desc);
+    return detail::EncodeEnvironment(desc).dump(2) + "\n";
+}
 } // namespace toy::kit

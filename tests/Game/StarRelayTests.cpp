@@ -134,7 +134,7 @@ void SceneChecks()
     CHECK(has("Run (C++ HUD)", "Missing", "missing HUD slot"));
 
     std::string error;
-    CHECK(!ParseSceneLayout("Layout.json", R"({"markers":[{"id":"RouteA","position":[0,0,0],
+    CHECK(!ParseSceneLayoutDocument("Layout.json", R"({"markers":[{"id":"RouteA","position":[0,0,0],
           "route":{"to":"Gone"}}]})", error));
     CHECK(error.find("RouteA") != std::string::npos && error.find("Gone") != std::string::npos);
 }

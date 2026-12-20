@@ -24,7 +24,7 @@ void IScene::InspectLayout(SceneDiagnostics& report, const std::string* layoutDr
     if (layoutDraft)
     {
         // 下書きの解析に失敗した場合も、読み込み済みのレイアウトに戻さず下書きのエラーを報告する。
-        draft = ParseSceneLayout(report.layoutFile, *layoutDraft, error);
+        draft = ParseSceneLayoutDocument(report.layoutFile, *layoutDraft, error);
         layout = draft ? &draft->desc : nullptr;
     }
     if (!error.empty())

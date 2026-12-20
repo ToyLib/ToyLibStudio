@@ -369,7 +369,7 @@ std::vector<ResolvedMarkerRoute> MarkerView::Routes(const std::string& group) co
 }
 
 // エラー時にファイル名と該当箇所を報告できるように location を記録する。
-static std::optional<SceneLayoutDocument> ParseScene(const std::string& path, const Json& root, std::string* error = nullptr)
+static SceneLayoutDesc DecodeSceneLayout(const Json& root)
 {
     std::string location = "root";
     try
@@ -491,21 +491,17 @@ static std::optional<SceneLayoutDocument> ParseScene(const std::string& path, co
             scene.spawners = ReadSpawners(root, location);
         }
         detail::ValidateSceneLayout(scene, location);
-        return SceneLayoutDocument{std::move(scene), path, root.dump()};
+        return scene;
     }
     catch (const std::exception& e)
     {
-        const auto reason = location + ": " + e.what();
-        if (error)
-        {
-            *error = reason;
-        }
-        else
-        {
-            toy::LogError("[Scene] %s %s", path.c_str(), reason.c_str());
-        }
-        return std::nullopt;
+        throw std::invalid_argument(location + ": " + e.what());
     }
+}
+
+SceneLayoutDesc ParseSceneLayout(const std::string& json)
+{
+    return DecodeSceneLayout(Json::parse(json));
 }
 
 std::string SceneDirectory(const std::string& id, const std::string& assets)
@@ -521,12 +517,13 @@ std::string SceneDirectory(const std::string& id, const std::string& assets)
     return (studio ? StudioPaths::Prefix(StudioPaths::Scenes) : std::string(StudioPaths::Scenes) + "/") + id + "/";
 }
 
-std::optional<SceneLayoutDocument> ParseSceneLayout(const std::string& path, const std::string& json, std::string& error)
+std::optional<SceneLayoutDocument> ParseSceneLayoutDocument(const std::string& path, const std::string& json, std::string& error)
 {
     error.clear();
     try
     {
-        return ParseScene(path, Json::parse(json), &error);
+        const auto root = Json::parse(json);
+        return SceneLayoutDocument{DecodeSceneLayout(root), path, root.dump()};
     }
     catch (const std::exception& e)
     {
@@ -542,7 +539,7 @@ std::optional<SceneLayoutDocument> LoadSceneLayout(const std::string& path, std:
     std::optional<SceneLayoutDocument> result;
     if (input)
     {
-        result = ParseSceneLayout(path, std::string(std::istreambuf_iterator<char>(input), {}), reason);
+        result = ParseSceneLayoutDocument(path, std::string(std::istreambuf_iterator<char>(input), {}), reason);
     }
     else
     {
@@ -562,8 +559,13 @@ std::optional<SceneLayoutDocument> LoadSceneLayout(const std::string& path, std:
 bool SaveSceneLayout(const SceneLayoutDocument& document, const std::string& json)
 {
     const auto root = Json::parse(json, nullptr, false);
-    if (root.is_discarded() || !ParseScene(document.path, root))
+    try
     {
+        DecodeSceneLayout(root);
+    }
+    catch (const std::exception& e)
+    {
+        toy::LogError("[Scene] %s %s", document.path.c_str(), e.what());
         return false;
     }
 

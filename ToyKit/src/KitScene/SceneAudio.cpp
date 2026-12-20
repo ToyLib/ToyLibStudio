@@ -57,6 +57,10 @@ SceneAudioDesc Decode(const Json& root)
     };
     readNumber("volume", desc.volume);
     readNumber("fadeInSec", desc.fadeInSec);
+    if (!Valid(desc))
+    {
+        throw std::invalid_argument("Invalid BGM settings");
+    }
     return desc;
 }
 
@@ -80,6 +84,20 @@ Json Encode(const SceneAudioDesc& desc)
     return {{"bgm", std::move(bgm)}};
 }
 } // namespace
+
+SceneAudioDesc ParseSceneAudio(const std::string& json)
+{
+    return Decode(Json::parse(json));
+}
+
+std::string SceneAudioJson(const SceneAudioDesc& desc)
+{
+    if (!Valid(desc))
+    {
+        throw std::invalid_argument("Invalid BGM settings");
+    }
+    return Encode(desc).dump(2) + "\n";
+}
 
 // 保存済みの BGM/... と Studio/BGM/... を API 境界で分ける。
 bool SceneAudioDesc::Play(AudioSystem& audio, MusicLayer layer) const
@@ -143,10 +161,6 @@ bool SceneAudio::Reload()
         }
         const auto root = Json::parse(input);
         const auto next = Decode(root);
-        if (!Valid(next))
-        {
-            return false;
-        }
         mSettings = next;
         mSource = root.dump();
         Apply();

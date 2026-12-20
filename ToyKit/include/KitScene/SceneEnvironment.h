@@ -81,6 +81,9 @@ struct EnvironmentDesc
     float FogFar(WeatherType type) const;
 };
 
+EnvironmentDesc ParseEnvironment(const std::string& json);
+std::string EnvironmentJson(const EnvironmentDesc& desc);
+
 inline constexpr const char* WeatherNames[] = {"SIMPLE", "CLEAR", "CLOUDY", "RAIN", "STORM", "SNOW"};
 
 //=============================================================================

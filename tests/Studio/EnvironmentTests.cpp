@@ -43,6 +43,8 @@ void SceneAudioFiles()
     };
     toy::Application app;
     auto compare = [&](const SceneAudioDesc& desc, const std::string& text) {
+        CHECK(ParseSceneAudio(text) == desc);
+        CHECK(ParseSceneAudio(SceneAudioJson(desc)) == desc);
         AudioScene scene;
         scene.desc = desc;
         scene.Init({&app});
@@ -244,7 +246,8 @@ void EnvironmentSkies()
             code.lighting.automatic = mode;
             const auto saved = EncodeEnvironment(code);
             CHECK(saved.at("lighting").contains("automatic") == mode.has_value());
-            auto loaded = DecodeEnvironment(saved);
+            CHECK(nlohmann::json::parse(EnvironmentJson(code)) == saved);
+            auto loaded = ParseEnvironment(saved.dump());
             CHECK(loaded.lighting.automatic == mode);
             CHECK(code.ResolveAutomaticLighting() == mode.value_or(sky == SkyType::Weather));
             CHECK(loaded.ResolveAutomaticLighting() == code.ResolveAutomaticLighting());

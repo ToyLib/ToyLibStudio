@@ -126,15 +126,15 @@ void CaptureAssets()
         {"type":"Capture/Monitor","captureId":"North","worldSurface":false,"position":[0,2,0]},
         {"type":"Capture/Monitor","captureId":"South","position":[0,2,4]}]})");
     std::string error;
-    auto scene = ParseSceneLayout("Layout.json", layout.dump(), error);
+    auto scene = ParseSceneLayoutDocument("Layout.json", layout.dump(), error);
     CHECK(scene && scene->desc.staticObjects.at(1).captureId == "South");
     CHECK(scene->desc.staticObjects.at(0).worldSurface == false && !scene->desc.staticObjects.at(1).worldSurface.has_value());
     layout["staticObjects"][0]["captureTarget"] = "Guide";
-    CHECK(!ParseSceneLayout("Layout.json", layout.dump(), error));
+    CHECK(!ParseSceneLayoutDocument("Layout.json", layout.dump(), error));
     layout["npcs"] = nlohmann::json::parse(R"([{"type":"Wizard","targetId":"Guide","position":[0,0,0]}])");
-    CHECK(ParseSceneLayout("Layout.json", layout.dump(), error));
+    CHECK(ParseSceneLayoutDocument("Layout.json", layout.dump(), error));
     layout["staticObjects"][1]["captureId"] = "North";
-    CHECK(!ParseSceneLayout("Layout.json", layout.dump(), error));
+    CHECK(!ParseSceneLayoutDocument("Layout.json", layout.dump(), error));
 }
 
 void CapturePoses()

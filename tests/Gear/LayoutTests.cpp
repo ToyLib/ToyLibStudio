@@ -144,10 +144,21 @@ void CheckLayoutRoutes(toy::Application& app)
         void DefineWorld() override { SetLayout(layout); }
         void OnLayoutLoaded() override { applied = true; }
     };
+    CHECK(ParseSceneLayout(R"({"ground":[{"planeSize":8}]})").grounds.at(0).planeSize == 8);
     auto reject = [&](SceneLayoutDesc layout, const std::string& draft, const std::string& expected) {
         std::string reason;
-        CHECK(!ParseSceneLayout("Layout.json", draft, reason));
+        CHECK(!ParseSceneLayoutDocument("Layout.json", draft, reason));
         CHECK(reason.find(expected) != std::string::npos);
+        std::string directError;
+        try
+        {
+            ParseSceneLayout(draft);
+        }
+        catch (const std::invalid_argument& e)
+        {
+            directError = e.what();
+        }
+        CHECK(directError == reason);
         CodeScene scene;
         scene.layout = std::move(layout);
         scene.Init({&app});
@@ -388,7 +399,7 @@ void SceneSettingsPaths()
         CHECK(!desc->ResolveCollision() && !desc->ResolveAutoPlayArea());
     }
     std::string groundError;
-    const auto planes = ParseSceneLayout("Layout.json", R"({"ground":[
+    const auto planes = ParseSceneLayoutDocument("Layout.json", R"({"ground":[
         {"planeSize":10},
         {"planeSize":10,"ocean":true,"collision":true,"playArea":"Auto","color":[1,1,1]}
     ]})", groundError);
@@ -689,7 +700,7 @@ void RunLayoutTests()
         draft.postEffect[1].effect = {toy::PostEffectType::Bloom, .25f};
         auto saved = draft.Serialize();
         std::string error;
-        auto loaded = ParseSceneLayout("Layout.json", saved.dump(), error);
+        auto loaded = ParseSceneLayoutDocument("Layout.json", saved.dump(), error);
         CHECK(loaded && gear::LayoutDraft(*loaded).Serialize() == saved);
         ScenePostEffect effect;
         effect.SetSettings(loaded->desc.postEffect);
@@ -718,15 +729,15 @@ void RunLayoutTests()
 
         auto& post = saved["postEffect"];
         post["stage0"]["animation"]["duration"] = 0;
-        CHECK(!ParseSceneLayout("Layout.json", saved.dump(), error));
+        CHECK(!ParseSceneLayoutDocument("Layout.json", saved.dump(), error));
         post["stage0"]["animation"]["duration"] = 2;
         post["stage0"]["intensity"] = 1;
-        CHECK(!ParseSceneLayout("Layout.json", saved.dump(), error));
+        CHECK(!ParseSceneLayoutDocument("Layout.json", saved.dump(), error));
         post["stage0"].erase("intensity");
         post["stage1"]["intensity"] = 2;
-        CHECK(!ParseSceneLayout("Layout.json", saved.dump(), error));
+        CHECK(!ParseSceneLayoutDocument("Layout.json", saved.dump(), error));
         post.erase("stage1");
-        CHECK(!ParseSceneLayout("Layout.json", saved.dump(), error));
+        CHECK(!ParseSceneLayoutDocument("Layout.json", saved.dump(), error));
     }
     {
         SceneLayoutDocument scene;
@@ -736,33 +747,33 @@ void RunLayoutTests()
         auto invalid = draft.Serialize();
         invalid["nameBoard"]["fadeDistance"] = -1;
         std::string boardError;
-        CHECK(!ParseSceneLayout("Layout.json", invalid.dump(), boardError));
+        CHECK(!ParseSceneLayoutDocument("Layout.json", invalid.dump(), boardError));
         std::string error;
         for (auto fit : {BackgroundFit::Cover, BackgroundFit::Contain, BackgroundFit::Stretch})
         {
             draft.background2D = {true, "Studio/Textures/Forest.jpg", fit};
             auto json = draft.Serialize();
-            auto loaded = ParseSceneLayout("Layout.json", json.dump(), error);
+            auto loaded = ParseSceneLayoutDocument("Layout.json", json.dump(), error);
             CHECK(loaded && loaded->desc.nameBoard.maxDistance == 30 && loaded->desc.nameBoard.fadeDistance == 5);
             CHECK(loaded && loaded->desc.background2D == draft.background2D);
             CHECK(gear::LayoutDraft(*loaded).Serialize() == json);
         }
         draft.background2D.enabled = false;
         auto saved = draft.Serialize();
-        auto disabled = ParseSceneLayout("Layout.json", saved.dump(), error);
+        auto disabled = ParseSceneLayoutDocument("Layout.json", saved.dump(), error);
         CHECK(disabled && disabled->desc.background2D == draft.background2D);
         auto& bg = saved["background2D"];
         bg["enabled"] = true;
         for (auto path : {"", "../outside.jpg", "/outside.jpg", "Studio/Textures/../outside.jpg"})
         {
             bg["texture"] = path;
-            CHECK(!ParseSceneLayout("Layout.json", saved.dump(), error));
+            CHECK(!ParseSceneLayoutDocument("Layout.json", saved.dump(), error));
         }
         bg["texture"] = "bg1.jpg";
         bg["fit"] = "unknown";
-        CHECK(!ParseSceneLayout("Layout.json", saved.dump(), error));
+        CHECK(!ParseSceneLayoutDocument("Layout.json", saved.dump(), error));
         bg.erase("fit");
-        CHECK(!ParseSceneLayout("Layout.json", saved.dump(), error));
+        CHECK(!ParseSceneLayoutDocument("Layout.json", saved.dump(), error));
     }
     {
         gear::LayoutDraft draft(SceneLayoutDocument{});
