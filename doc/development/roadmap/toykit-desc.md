@@ -205,6 +205,15 @@ Kit の Desc を編集の正本とする。Document は読み込み時の定義�
 - 環境は固定光源のみ編集可能。実行中に変化した光量を保存しないこと、シーン編集終了時に未保存の環境変更を破棄することを確認した。
 - CTest は 47 件成功。StarRelayRawAPIIndex は対象モジュールがないためスキップ。OpenGL と Vulkan でキャラクター編集、OverlaySmoke、GameplaySmoke、DesignerPreviewSmoke、StarRelay のクリアと時間切れを確認した。
 
+## Phase 6　StarRelay の C++ 定義を簡素化する（完了）
+
+[RunScene.cpp](../../../Game/StarRelay/Scenes/RunScene.cpp) の DefineEnvironment、MakeRunLayout、MakeToby、MakeMaster、MakeRunHud を対象にした。空行・コメント行を除くと合計 99 行から 88 行になった。Kit の API と既定値は変更していない。
+
+- キャラクターは標準フォントを参照し、役割・外見・操作をまとめて初期化する。Toby は非戦闘のため run は flee を継承する。death は省略すると idle の 17 になるので 0 を明示する。
+- 星の ID と順序は維持し、トゲの位相は MarkerRoute の初期値を使う。開始時刻、前の曲の停止、移動範囲と接地は作品の指定として残す。
+- HUD の文字枠は共通の text 関数で生成する。標準スタイルでも widget 自体は自動生成に必要なので保持する。
+- 変更前後で配置・HUD・両キャラクターの Kit 出力が一致した。[StarRelayTests](../../../tests/Game/StarRelayTests.cpp) で各定義の往復を検証し、OpenGL と Vulkan でクリア・時間切れの両方を確認した。
+
 ## 実施順と完了条件
 
 | Phase | 作業 | 完了条件 |
