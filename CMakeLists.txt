@@ -1171,3 +1171,11 @@ if(BUILD_TESTING AND TARGET PackageOniTaiji AND TARGET GameplaySmoke AND TARGET 
         DEPENDS PackageStarRelay PackageOniTaiji StarRelaySmoke GameplaySmoke
         USES_TERMINAL VERBATIM)
 endif()
+
+if(BUILD_TESTING AND TOY_CHARACTER_PROFILE AND NOT TOY_STAR_RELAY_ONLY)
+    add_executable(CharacterBench EXCLUDE_FROM_ALL tests/Smoke/CharacterBench.cpp)
+    target_compile_definitions(CharacterBench PRIVATE TOY_CHARACTER_PROFILE)
+    target_include_directories(CharacterBench PRIVATE tests/Common)
+    target_link_libraries(CharacterBench PRIVATE ToyKit)
+    add_dependencies(CharacterBench CopyRuntimeResources)
+endif()
