@@ -470,3 +470,18 @@ Application::Application() : GameApplication("OniTaiji", "Oni Taiji")
 [選択処理](../../cmake/CharacterAPI.cmake)はビルド時のリンク範囲を決め、Register は実行時に公開する機能を決める。Studio と CharacterAPI は別の実行ファイルであり、Registry を直接共有しない。API 出力が不要な作品ではファイルを作らず、対応する検査がある場合は Skipped とする。単体配布の対象追加は別途行う。
 
 一時プロジェクトで任意の名前の .cpp を使う新規ゲーム、モジュールなし、Raw、ToyGen を混在させた。対象の除外・再追加、対象ゼロ、StarRelay 限定構成、生成済み一覧の差分検出を確認した。
+
+## Phase 16.6　ToyKit の実行基盤と Studio の制作機能を分ける
+
+実行データの形式と解釈は ToyKit が定義する。Studio はゲームの C++ 登録を参照して JSON と Lua を作成・検証し、同じ ToyKit でプレビューする。手書きのデータにも同じ検証と実行規約を適用する。既存の Studio/ は実行データの保存先として維持する。ディレクトリ名とエディタのリンク有無は独立している。
+
+| 段階 | 現状と変更 | 完了条件 |
+|---|---|---|
+| 16.6.0 調査 | CharacterRuntime.h に登録・個体・共通型が混在し、StateGraph.cpp がカタログ照合と出力も担当。ゲームと Designer が ForProject を共用し、配布一覧にもカタログが入る | 以降の責務と検証範囲を定義する |
+| 16.6.1 登録 | 共通型、CharacterRegistry、個体の CharacterRuntime を分ける。グラフの読み書きは StateGraph.cpp に残す | CharacterModule と登録処理を個体実装から独立して利用できる |
+| 16.6.2 出力 | ToyKit に CharacterAPIExporter を置く。専用 CLI は引数と終了コードを担当する | 出力と読み取り専用の照合を Studio なしで利用でき、両ゲームの生成内容が一致する |
+| 16.6.3 ビルド | TOY_BUILD_STUDIO=OFF で制作ツールを除外する。API ツールのビルドを StudioDocuments から独立させる | 通常版の編集機能を維持し、無効時は単体ゲームと API ツールを Studio なしでビルドできる |
+| 16.6.4 実行 | ゲームの生成経路を ForRuntime に統一し、生成済みカタログの照合・未リンク時の復元は ForProject に限定。配布対象から Generated を外す | プレイヤー、NPC、敵、仲間が C++ 登録と実行データだけで動く。未登録の機能は実行時検証で検出する |
+| 16.6.5 検証 | 壊れたカタログ、カタログなし、未リンク編集、配布と再起動を検証し、ビルド手順を更新する | 通常の CTest、Studio 無効ビルド、両ゲームの単体起動を確認する |
+
+開発時の依存監査はソース側の Generated を引き続き使用する。配布先での参照は不要にする。Registry の登録元は CharacterModule のまま。既存の Action ID、JSON 形式、Lua API、ActiveGames の選択方法は変更しない。
