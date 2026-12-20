@@ -60,9 +60,10 @@ private:
     using Cells = ColliderHandle::Cells;
     void RefreshGround(Slot& slot);
     void SetCells(Slot& slot, Cells cells);
-    std::vector<Slot*> GroundCandidates(std::span<const Vector3> points) const;
-    std::unordered_map<uint64_t, std::vector<Slot*>> mFloorCells;
-    std::vector<Slot*> mLargeFloors;
+    using Bucket = std::vector<Slot*>;
+    std::span<Slot* const> GroundCandidates(std::span<const Vector3> points, Bucket& scratch) const;
+    std::unordered_map<uint64_t, Bucket> mFloorCells;
+    Bucket mLargeFloors;
     std::vector<ColliderComponent*> mItems;
     std::unordered_map<const ColliderComponent*, std::shared_ptr<ColliderHandle::Slot>> mSlots;
     uint64_t mNextId = 1;

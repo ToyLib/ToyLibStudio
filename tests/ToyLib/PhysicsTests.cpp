@@ -92,6 +92,20 @@ void GroundCandidates()
     check(b, b);
     a->SetEnabled(true);
     check(a, b);
+    first.SetPosition(Vector3(24, 0, -8));
+    first.ComputeWorldTransform();
+    check(b, b);
+    first.SetPosition(Vector3::Zero);
+    first.ComputeWorldTransform();
+    check(a, b);
+    // The global bucket and local cells must also preserve equal-height ties.
+    first.SetScale(50);
+    first.SetPosition(Vector3(0, -49, 0));
+    first.ComputeWorldTransform();
+    check(a, b);
+    first.SetScale(1);
+    first.SetPosition(Vector3::Zero);
+    first.ComputeWorldTransform();
     a->RemoveFlag(C_GROUND);
     check(b, b);
     b->SetFlags(C_WALL);
