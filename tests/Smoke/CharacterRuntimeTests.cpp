@@ -1,5 +1,8 @@
 #include "KitCharacter/CharacterRuntime.h"
 #include "TestSupport.h"
+#include "KitCharacter/CharacterAPIExporter.h"
+#include <fstream>
+#include <chrono>
 #include "KitCharacter/CharacterModule.h"
 #include "KitCharacter/AttackAction.h"
 #include "KitCharacter/ResidentActions.h"
@@ -47,6 +50,27 @@ int main()
     CHECK(probe.behaviors.at("Probe.Wait").requiredActions.at(0) == "Probe.Go");
     try { CharacterModule::Install<Skills>(probe); CHECK(false); }
     catch (const std::invalid_argument&) {}
+
+    // Studio なしで登録したモジュールから出力し、照合時は壊れたファイルを変更しない。
+    {
+        namespace fs = std::filesystem;
+        using toy::kit::CharacterAPIExporter;
+        const auto dir = fs::temp_directory_path() /
+            ("ToyApi-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+        CHECK(!CharacterAPIExporter::Export("WithoutModules", dir));
+        CHECK(!fs::exists(dir));
+        CHECK(CharacterAPIExporter::Export("Probe", dir));
+        CHECK(CharacterAPIExporter::Verify("Probe", dir));
+        const auto lua = dir / "BehaviorAPI.lua";
+        std::ofstream(lua) << "stale";
+        bool stale = false;
+        try { CharacterAPIExporter::Verify("Probe", dir); }
+        catch (const std::runtime_error&) { stale = true; }
+        CHECK(stale && fs::file_size(lua) == 5);
+        CHECK(CharacterAPIExporter::Export("Probe", dir));
+        CHECK(CharacterAPIExporter::Verify("Probe", dir));
+        fs::remove_all(dir);
+    }
 
     // 登録途中で失敗した場合に不完全な一覧を公開せず、次回は最初からやり直す。
     static int attempts = 0;
