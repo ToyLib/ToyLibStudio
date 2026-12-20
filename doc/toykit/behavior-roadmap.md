@@ -574,3 +574,25 @@ void Toby::RegisterStates()
 ### 16.8.5　Toby の標準構成を C++ に統一
 
 同名の StateGraph JSON を外し、Field と Battle は型で登録する。Dialogue と Dead を含め、全状態と遷移は Toby::RegisterStates が提供する。キャラクターの外観やモーションの JSON は維持する。Lua 版は Designer の選択肢として残す。配布物の一時コピーから Generated、Toby のグラフ JSON、Toby の Lua 版と宣言を除いて単体起動を確認した。通常構成の CTest 42 件、Studio 無効構成の 36 件と OpenGL・Vulkan の保存・再起動テストが成功した。
+
+## Phase 16.9　ステートマシンのプリセットと Designer への展開
+
+実行は既存の CharacterStateMachine と Agent に任せる。ToyKit のプリセットは StateGraph を組み立てるクラスとする。基本構成を作ってから Configure() を一度呼び、派生クラスでは State("Field").Behavior<TobyField>() のように同じ ID の行だけを差し替える。新しい ID は追加し、遷移やパラメーターも編集できる。通常の Graph() の重複検出は維持する。CharacterModule から StateMachine<T>("ID") の一行で登録する。
+
+| プリセット | 初期構成と対象 |
+|---|---|
+| Empty | 編集を開始できるよう Main に Inactive を割り当てる |
+| Idle | 待機、会話への割り込みと復帰、死亡 |
+| Patrol | 巡回、警戒、戦闘、帰還、死亡。戦闘用センサーがない NPC は巡回と会話、死亡を使う |
+| Player | Field、Battle、Dialogue、Dead。攻撃中のロック切替で技を中断しない |
+| Enemy | Idle、Chase、Battle、Return、Dead。追跡から近接攻撃に移る |
+| Companion | Follow、Battle、Return、Dead。離脱時はリーダーに合流する |
+
+Designer とゲームは同じ生成処理を使う。Role に適合する候補と状態を提示し、選択した構成を独立した下書きに展開する。元のグラフや C++ 原本は書き換えず、既存編集の保護、保存時検証、共有時の複製は通常のグラフと共通にする。JSON に継承関係を保存しない。
+
+| 段階 | 作業と確認 |
+|---|---|
+| 16.9.1 | 継承・一行登録、Player、Idle、Empty と Toby の移行。従来の状態、優先順、会話復帰、攻撃終了待ちを確認 |
+| 16.9.2 | Patrol、Enemy、Companion と標準行動・条件、Role 別の候補一覧。全組み合わせの構造・依存を検証 |
+| 16.9.3 | Character Designer の新規作成と Behavior Designer の下書き展開・保存、再読込を実装 |
+| 16.9.4 | 生成 API、Studio 有無のビルド、実行テストと手順書を更新 |
