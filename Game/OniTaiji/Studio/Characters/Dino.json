@@ -45,8 +45,10 @@
         0.6000000238418579
       ]
     },
-    "damage": 10,
     "despawnOnDeath": true,
+    "hitParameters": {
+      "damage": 10
+    },
     "hp": 30,
     "knockback": {
       "distance": 1.5,

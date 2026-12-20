@@ -184,7 +184,7 @@ void CharacterCombatSettings()
     c.id = "Hero";
     c.model = "Hero.gltf";
     c.role = CharacterRole::Player;
-    CHECK(c.combat.enabled && c.combat.hp == 30 && c.combat.damage == 10 && c.combat.despawnOnDeath);
+    CHECK(c.combat.enabled && c.combat.hp == 30 && c.combat.hitParameters.values.empty() && c.combat.despawnOnDeath);
     c.combat.enabled = false;
     const auto peaceful = nlohmann::json::parse(CharacterJson(c));
     CHECK(!peaceful.contains("combat"));
@@ -199,13 +199,13 @@ void CharacterCombatSettings()
 
     c.role = CharacterRole::Player;
     c.combat.enabled = true;
-    c.combat.damage = 17;
+    c.combat.hitParameters = {{"force", 17}, {"fire", -2}};
     c.combat.attack.offset[2] = 1.5f;
     const auto json = nlohmann::json::parse(CharacterJson(c));
     CHECK(!json.at("combat").contains("enabled"));
     for (const auto& body : {MakePlayerCreateInfo(c), MakePlayerCreateInfo(ParseCharacter(json.dump()))})
     {
-        CHECK(body.maxHp == 42 && body.attackDamage == 17);
+        CHECK(body.maxHp == 42 && body.hitParameters == c.combat.hitParameters);
         CHECK(body.enableAttackCollider && body.attackColliderOffset.z == 1.5f);
     }
 }

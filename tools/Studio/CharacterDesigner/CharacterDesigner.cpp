@@ -180,7 +180,7 @@ struct CharacterDesigner::Workspace
     std::vector<CharacterEntry> entries;
     fs::path opened, pending, targetFile, pendingModel;
     std::vector<std::string> models;
-    std::string savedJson, saveId;
+    std::string savedJson, saveId, parameterName, hitParameterName;
     std::string savedGraph;
     CharacterRole savedRole{};
     bool newModel = false;
@@ -1038,6 +1038,7 @@ struct CharacterDesigner::Workspace
 
     void Attributes()
     {
+        parameters::Integers("Integer parameters", character.parameters, parameterName);
         if (character.role != CharacterRole::None)
         {
             if (IsPlayer())
@@ -1047,6 +1048,7 @@ struct CharacterDesigner::Workspace
             if (character.combat.enabled)
             {
                 parameters::Stats(character);
+                parameters::Integers("Hit parameters", character.combat.hitParameters, hitParameterName);
             }
             ImGui::TextWrapped("対象選択と行動の調整は Behavior Designer の Agent と State parameters で行います。");
             const auto registry = rt::CharacterRegistry::ForProject(project.game, character);

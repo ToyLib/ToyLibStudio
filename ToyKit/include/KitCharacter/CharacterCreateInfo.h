@@ -7,6 +7,7 @@
 #include "Physics/ColliderFlags.h"
 
 #include <cstdint>
+#include "Utils/IntParameters.h"
 #include <string>
 
 namespace toy::kit {
@@ -19,6 +20,7 @@ struct CharacterCreateInfo
 {
     // メッシュ
     std::string model;
+    IntParameters parameters;
     std::vector<CharacterMarker> markers;
     bool        isRightHanded { false }; // 右手座標系モデル対応（GetMesh に渡す）
     int         meshDrawOrder { 100 };
@@ -45,10 +47,9 @@ struct CharacterCreateInfo
     Vector3 attackColliderScale  { Vector3::One };
     bool despawnOnDeath          { true };
     toy::Knockback knockback;
-    int     attackDamage         { 1 }; // TakeDamage(amount) に渡すダメージ量
-                                       // （攻撃種別ごとの差はまだ無く、Character単位で1種類のみ）
+    IntParameters hitParameters;
 
-    // HP（0のままなら「HPを持たない」扱い。TakeDamage は検知ログのみになる）
+    // HP（0のままなら「HPを持たない」扱い）
     int maxHp { 0 };
 
     // 重力（GravityComponent 自体の既定値と揃えてある）

@@ -6,6 +6,8 @@
 #include "KitCharacter/CharacterCreateInfo.h"
 #include "ToyLib.h"
 
+#include <functional>
+#include <optional>
 #include <vector>
 
 namespace toy { struct InputState; }
@@ -66,7 +68,17 @@ public:
     // AnimFlags::Trail を付けて再生したときの残像の見た目
     void SetTrailStyle(const toy::TrailStyle& style);
 
-    void TakeDamage(int amount) override;
+    // 作品固有の個体値。未設定と明示した 0 を区別する。
+    std::optional<int> GetInt(const std::string& key) const
+    {
+        return mDesc.parameters.GetInt(key);
+    }
+    void SetInt(const std::string& key, int value) { mDesc.parameters.SetInt(key, value); }
+
+    // 個体ごとに作品の受信処理を指定する。未登録なら HP を変更しない。
+    using HitReceiver = std::function<void(int& hp, const IntParameters& hit)>;
+    void SetHitReceiver(HitReceiver receiver);
+    void ReceiveHit(const IntParameters& hit) override;
     TargetHandle GetDamageSource() const override { return GetTargetHandle(); }
     bool IsPlayerTeamBody() const;
     bool IsEnemyTeamBody() const;
@@ -139,7 +151,7 @@ private:
     void SetupMove();
     void SetupCamera(const CharacterCreateInfo& desc);
 
-    void ApplyDamage(int amount, const Vector3& hitDirection, TargetHandle attacker = {},
+    void DispatchHit(const AttackReceivedEvent& hit, const Vector3& hitDirection, TargetHandle attacker = {},
                      toy::Knockback knockback = {false});
     friend class detail::CharacterCombat;
     void StopAttacking() override;
@@ -174,6 +186,7 @@ private:
     bool                  mPlayModeEventEmitted { false }; // 初回は値に関わらず必ず1回通知する
 
     int mHp { 0 };
+    HitReceiver mReceiveHit;
     ActorHandle mNameActor;
     toy::SoundComponent* mFootstepSound { nullptr };
     std::optional<Vector3> mFootstepPosition;

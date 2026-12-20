@@ -80,7 +80,7 @@ void CheckPlayerCombat(toy::Application& app)
     field.Tick(.01f);
     CHECK(states.Current() == "Field");
     // HUD がない間にも詠唱でき、停止中は発動と自然回復を進めない。
-    field.mPlayer->TakeDamage(70);
+    field.mPlayer->ReceiveHit({{"damage", 70}});
     cast();
     field.mConfirm->Show("Pause", [](bool) {});
     CHECK(app.GetUIStack()->IsGamePaused());
@@ -107,9 +107,9 @@ void CheckPlayerCombat(toy::Application& app)
     field.Tick(.1f);
     CHECK(gauge("PlayerHP")->IsVisible() && gauge("PlayerHP")->Ratio() == 1);
     CHECK(gauge("PlayerMP")->Ratio() == 1 && gauge("MagicCooldown")->Ratio() == 1);
-    field.mPlayer->TakeDamage(70);
+    field.mPlayer->ReceiveHit({{"damage", 70}});
     cast();
-    field.mPlayer->TakeDamage(30);
+    field.mPlayer->ReceiveHit({{"damage", 30}});
     field.Tick(.5f);
     CHECK(field.mPlayer->IsDefeated() && gauge("PlayerHP")->Ratio() == 0);
     CHECK(field.PlayerRuntime()->Machine().Current() == "Dead");
@@ -157,7 +157,7 @@ void CheckPlayerSkills(toy::Application& app)
     auto& body = first.GetBody();
     first.ProcessInput(fire);
     CHECK(first.Actions().Active().empty() && firstMp->pool.Value() == 100);
-    body.TakeDamage(70);
+    body.ReceiveHit({{"damage", 70}});
     first.ProcessInput(heal);
     CHECK(firstMp->pool.Value() == 75 && secondMp->pool.Value() == 100);
     body.OnAttackActive().Emit({15});
@@ -175,7 +175,7 @@ void CheckPlayerSkills(toy::Application& app)
     first.ProcessInput(heal);
     CHECK(firstMp->pool.Value() == 66);
     body.OnAttackActive().Emit({14});
-    body.TakeDamage(1);
+    body.ReceiveHit({{"damage", 1}});
     first.Update(.01f);
     CHECK(body.GetHp() == 29 && first.Actions().Active().empty());
     CHECK(secondMp->pool.Value() == 100 && secondMp->cooldown.IsReady());
@@ -217,7 +217,8 @@ void CheckPlayerInputParity(const toy::AssetManager& assets, toy::kit::Character
     CHECK(second->Update(body, .01f) == rt::ActionStatus::Running);
 
     const auto registry = rt::CharacterRegistry::ForRuntime(assets, player);
-    CHECK(registry.binders.size() == 1);
+    // Toby の常駐処理と全個体共通の被弾処理をそれぞれ一度だけ登録する。
+    CHECK(registry.binders.size() == 2);
     for (const auto* state : {"Field", "Battle"})
     {
         toy::kit::character::StateDefinition row{state, std::string("OniTaiji.Toby.") + state, {}, {}};
@@ -350,7 +351,7 @@ void CheckPlayerDesigner(toy::Application& app, bool lua)
     CHECK(states.Current() == "Field" && test.Actions().Active().empty());
     test.ProcessInput(toy::InputState::FromPressed({toy::Button::L2, toy::Button::B}));
     CHECK(test.Body().IsAttacking());
-    test.Body().TakeDamage(1);
+    test.Body().ReceiveHit({{"damage", 1}});
     test.Update(.016f);
     CHECK(test.Actions().Active().empty());
 }
@@ -398,10 +399,10 @@ void CheckFighters(toy::Application& app)
         }
         CHECK(states.Current() == "Patrol");
         const auto time = states.Elapsed();
-        test.Body().TakeDamage(1);
+        test.Body().ReceiveHit({{"damage", 1}});
         test.Update(dt);
         CHECK(states.Elapsed() == time);
-        test.Body().TakeDamage(10000);
+        test.Body().ReceiveHit({{"damage", 10000}});
         CHECK(states.Current() == "Dead" && !test.Body().IsAttackColliderActive());
         test.Update(1);
         CHECK(states.Elapsed() == 0);
@@ -424,7 +425,7 @@ void CheckFighters(toy::Application& app)
             test.Update(dt);
         }
         CHECK(test.Machine().Current() == "Battle" && test.Body().IsAttacking());
-        test.Body().TakeDamage(10000);
+        test.Body().ReceiveHit({{"damage", 10000}});
         CHECK(test.Machine().Current() == "Dead");
     }
     app.GetActorManager()->Finalize();
@@ -460,7 +461,7 @@ void CheckFighters(toy::Application& app)
         if (id == "Bunny")
         {
             CHECK(actor->Machine().Current() == "Roam");
-            body.TakeDamage(1);
+            body.ReceiveHit({{"damage", 1}});
         }
         bool struck = false;
         for (int frame = 0; frame < 360; ++frame)
@@ -475,7 +476,7 @@ void CheckFighters(toy::Application& app)
             }
         }
         CHECK(actor->Machine().Current() == "Battle" && struck);
-        body.TakeDamage(10000);
+        body.ReceiveHit({{"damage", 10000}});
         CHECK(actor->Machine().Current() == "Dead" && !body.IsAttackColliderActive());
     }
     app.GetActorManager()->Finalize();
@@ -534,7 +535,7 @@ void CheckFighters(toy::Application& app)
             test.Update(dt);
         }
         CHECK(states.Current() == "Battle" && test.Body().IsAttackColliderActive());
-        test.Body().TakeDamage(10000);
+        test.Body().ReceiveHit({{"damage", 10000}});
         CHECK(states.Current() == "Dead" && !test.Body().IsAttackColliderActive());
     }
     app.GetActorManager()->Finalize();
@@ -573,7 +574,7 @@ void CheckFighters(toy::Application& app)
     CHECK(count == 1 && live);
     group.Update(dt);
     CHECK(live->Machine().Elapsed() == dt);
-    live->GetBody().TakeDamage(10000);
+    live->GetBody().ReceiveHit({{"damage", 10000}});
     CHECK(live->Machine().Current() == "Dead");
     live->GetBody().Despawn();
     spawner.Update(.2f, group);
@@ -1062,9 +1063,25 @@ void CheckProjectile(toy::Application& app)
     CHECK(ball.HasHit() && !ball.HasHitCharacter() && !collider->GetEnabled());
     CHECK(ball.GetPosition() == Vector3::UnitZ);
 
+    desc.hitParameters = {{"damage", 7}, {"fire", 2}};
     TestProjectile hit(&app, desc);
     hit.StartMotion(Vector3::UnitX, {.speed = 1});
     hit.OnUpdate(.1f);
+    const auto orc = character::ReadCharacter("Game/OniTaiji/Studio/Characters/Orc.json");
+    Character receiver(&app, character::MakeEnemyCreateInfo(orc, character::EnemyTargeting::Fixed));
+    int received = 0;
+    receiver.OnAttackReceived().Connect([&](const AttackReceivedEvent& e) {
+        CHECK(e.parameters == desc.hitParameters);
+        ++received;
+    });
+    receiver.SetHitReceiver([](int& hp, const toy::IntParameters& hit) {
+        hp -= hit.GetInt("damage").value() + hit.GetInt("fire").value();
+    });
+    auto* projectile = hit.GetActor()->GetComponent<toy::ColliderComponent>();
+    receiver.OnCollision().Emit({projectile});
+    receiver.OnCollision().Emit({projectile});
+    CHECK(received == 1 && receiver.GetHp() == orc.combat.hp - 9);
+
     toy::Actor enemy(&app);
     auto* hurt = enemy.CreateComponent<toy::ColliderComponent>();
     hurt->SetFlags(toy::C_ENEMY_TEAM | toy::C_HURTBOX);

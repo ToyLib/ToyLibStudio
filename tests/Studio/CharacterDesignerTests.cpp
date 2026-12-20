@@ -1,3 +1,4 @@
+#include <limits>
 #include "KitBehavior/FleeBehavior.h"
 #include "TestSupport.h"
 #include "KitScript/LuaBehavior.h"
@@ -130,14 +131,47 @@ void CharacterFileFormat()
 
     c.role = CharacterRole::Enemy;
     c.combat.enabled = true;
-    for (auto key : {"style", "personality", "disengage", "approachOnAttack", "maxApproach"})
+    CHECK(!saved.contains("parameters"));
+    auto named = c;
+    named.parameters = {{"hp", 0}, {"強さ", -1}, {"low", std::numeric_limits<int>::min()},
+                        {"high", std::numeric_limits<int>::max()}};
+    named.combat.hitParameters = named.parameters;
+    const auto encoded = CharacterJson(named);
+    const auto decoded = ParseCharacter(encoded);
+    CHECK(decoded.parameters == named.parameters);
+    CHECK(decoded.combat.hitParameters == named.parameters);
+    CHECK(MakeCharacterCreateInfo(decoded).hitParameters == named.parameters);
+    CHECK(CharacterJson(decoded) == encoded);
+    CHECK(MakeCharacterCreateInfo(decoded).parameters == named.parameters);
+    auto malformed = saved;
+    malformed["parameters"] = nlohmann::json::array();
+    CHECK(rejected(malformed));
+    for (const auto& value : nlohmann::json::array({true, "1", 1.0, 2147483648LL, -2147483649LL, nullptr}))
+    {
+        malformed["parameters"] = {{"value", value}};
+        CHECK(rejected(malformed));
+        auto invalidHit = nlohmann::json::parse(encoded);
+        invalidHit["combat"]["hitParameters"]["value"] = value;
+        CHECK(rejected(invalidHit));
+    }
+    auto health = nlohmann::json::parse(CharacterJson(c));
+    for (int hp : {501, 1000000, std::numeric_limits<int>::max()})
+    {
+        health["combat"]["hp"] = hp;
+        const auto loaded = ParseCharacter(health.dump());
+        CHECK(loaded.combat.hp == hp && MakeCharacterCreateInfo(loaded).maxHp == hp);
+        CHECK(ParseCharacter(CharacterJson(loaded)).combat.hp == hp);
+    }
+    health["combat"]["hp"] = static_cast<unsigned long long>(std::numeric_limits<int>::max()) + 1;
+    CHECK(rejected(health));
+    for (auto key : {"damage", "style", "personality", "disengage", "approachOnAttack", "maxApproach"})
     {
         auto data = nlohmann::json::parse(CharacterJson(c));
         CHECK(!data["combat"].contains(key));
         data["combat"][key] = 1;
         CHECK(rejected(data));
     }
-    for (const auto* key : {"knockback", "damage", "hp", "despawnOnDeath"})
+    for (const auto* key : {"knockback", "hp", "despawnOnDeath"})
     {
         auto combat = nlohmann::json::parse(CharacterJson(c));
         combat["combat"].erase(key);

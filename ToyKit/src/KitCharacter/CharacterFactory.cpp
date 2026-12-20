@@ -19,6 +19,7 @@ void ApplyBody(const CharacterDesc& c, CharacterCreateInfo& body)
 {
     detail::ValidateCharacterRole(c);
     body.model = c.model;
+    body.parameters = c.parameters;
     body.markers = c.markers;
     body.idleClip = c.motions.idle;
     body.enableGroundPose = c.enableGroundPose;
@@ -67,7 +68,7 @@ CharacterCreateInfo MakeCharacterCreateInfo(const CharacterDesc& c)
         body.enableAttackCollider = true;
         body.attackColliderOffset = XYZ(c.combat.attack.offset);
         body.attackColliderScale = XYZ(c.combat.attack.scale);
-        body.attackDamage = c.combat.damage;
+        body.hitParameters = c.combat.hitParameters;
         body.despawnOnDeath = c.combat.despawnOnDeath;
         body.knockback = c.combat.knockback;
     }

@@ -13,6 +13,7 @@
 #include <chrono>
 #include <fstream>
 #include <iostream>
+#include <limits>
 #ifdef __APPLE__
 #include <mach/mach.h>
 #endif
@@ -102,13 +103,14 @@ void CheckCharacterRoutes(toy::Application& app, bool writing)
         {
             SaveCharacter(scratch.Characters(), direct, false);
         }
+        direct.parameters = {{"hp", -1}, {"score", 0}};
         direct.vision = {83, 23, 2, true};
         direct.appearance.nameHeight = 5.5f;
         direct.body.offset[1] = 0.25f;
         if (direct.combat.enabled)
         {
             direct.combat.hp = hp;
-            direct.combat.damage = 19;
+            direct.combat.hitParameters = {{"damage", 19}, {"fire", 4}};
             direct.combat.knockback.distance = 2.5f;
         }
         if (role == CharacterRole::Player)
@@ -120,6 +122,7 @@ void CheckCharacterRoutes(toy::Application& app, bool writing)
         if (writing)
         {
             auto edited = Open(scratch, id);
+            edited.parameters = direct.parameters;
             edited.vision = direct.vision;
             edited.appearance = direct.appearance;
             edited.body = direct.body;
@@ -139,7 +142,7 @@ void CheckCharacterRoutes(toy::Application& app, bool writing)
             CHECK(data->combat.enabled == direct.combat.enabled);
             if (data->combat.enabled)
             {
-                CHECK(data->combat.damage == 19 && data->combat.knockback.distance == 2.5f);
+                CHECK(data->combat.hitParameters == direct.combat.hitParameters && data->combat.knockback.distance == 2.5f);
             }
             for (const auto& binding : MotionBindings)
             {
@@ -159,13 +162,40 @@ void CheckCharacterRoutes(toy::Application& app, bool writing)
             }
             auto registry = rt::CharacterRegistry::ForRuntime(*app.GetAssetManager(), *data);
             rt::CharacterRuntime actor(&app, *data, {}, nullptr, registry);
-            CHECK(actor.GetBody().GetMaxHp() == hp && actor.GetBody().GetHp() == hp);
+            auto& body = actor.GetBody();
+            CHECK(data->parameters == direct.parameters);
+            CHECK(body.GetInt("hp") == -1 && body.GetInt("score") == 0);
+            body.SetInt("score", 20);
+            CHECK(data->parameters.GetInt("score") == 0);
+            CHECK(body.GetMaxHp() == hp && body.GetHp() == hp);
+            body.ReceiveHit({{"fire", 4}});
+            body.ReceiveHit({{"damage", -1}});
+            CHECK(body.GetHp() == hp);
+            body.ReceiveHit({{"damage", 3}, {"fire", 4}});
+            CHECK(body.GetHp() == std::max(0, hp - 3));
+            CHECK(body.GetInt("hp") == -1);
+            body.Heal(std::numeric_limits<int>::max());
+            CHECK(body.GetHp() == hp);
             if (data == &direct)
             {
                 initial = actor.Machine().Current();
                 CHECK(!initial.empty());
             }
             CHECK(actor.Machine().Current() == initial);
+            if (hp > 0)
+            {
+                int calls = 0;
+                body.SetHitReceiver([&calls](int& current, const toy::IntParameters& hit) {
+                    ++calls;
+                    current -= hit.GetInt("damage").value_or(0) / 2 + hit.GetInt("fire").value_or(0);
+                });
+                body.ReceiveHit({{"damage", 1}});
+                CHECK(calls == 1 && body.GetHp() == hp);
+                body.ReceiveHit({{"damage", 6}, {"fire", 2}});
+                CHECK(calls == 2 && body.GetHp() == hp - 5);
+                body.ReceiveHit({{"damage", std::numeric_limits<int>::max()}});
+                CHECK(calls == 3 && body.IsDefeated() && body.GetHp() == 0);
+            }
         }
     }
 }
@@ -187,11 +217,15 @@ void SaveCopies()
     auto npc = Open(oni, "Noriko");
     npc.id = "TrialGuide";
     npc.name = "Trial guide";
+    npc.parameters = {{"visits", -1}};
     BehaviorDraft edits;
     BehaviorDraft::Spec spec;
     spec.defaults = {{"noticeDistance", 8}};
     const auto watch = edits.Add(oni, "TrialGuide_Watch", spec, R"lua(
         return {onTick=function(self,ctx)
+            assert(ctx:getInt("missing") == nil)
+            ctx:setInt("visits", ctx:getInt("visits") + 1)
+            ctx:setInt("zero", 0)
             self.state = ctx:distance() < ctx:param("noticeDistance") and "Near" or "Waiting"
             ctx:request("ToyKit.Idle")
         end}
@@ -497,6 +531,9 @@ struct Workflow : toy::Application
             CHECK(LuaEngine::LiveStates() == luaBefore + luaCount);
             RuntimePreview guide(*this, oni, npc, rt::ReadDefinition(oni.game / "Studio/StateGraphs/TrialGuide.json"),
                                  hero, Vector3(0,0,5));
+            CHECK(guide.Body().GetInt("visits") == -1);
+            guide.Body().SetInt("visits", 10);
+            CHECK(!guide.Body().GetInt("zero"));
             player.SetPaused(true);
             const auto heal = toy::InputState::FromPressed({toy::Button::L2, toy::Button::X});
             player.ProcessInput(heal);
@@ -520,9 +557,14 @@ struct Workflow : toy::Application
             guide.Update(.016f);
             fields = guide.InspectSelf();
             CHECK(std::ranges::find(fields, "state = Near") != fields.end());
+            const auto visits = guide.Body().GetInt("visits");
+            CHECK(visits && *visits > 10);
+            CHECK(guide.Body().GetInt("zero") == 0);
+            CHECK(npc.parameters.GetInt("visits") == -1);
             guide.Request(rt::Operation::Change, "Roam");
             guide.Update(.016f);
             CHECK(guide.Machine().Current() == "Roam");
+            CHECK(guide.Body().GetInt("visits") >= visits);
         }
         CHECK(LuaEngine::LiveStates() == luaBefore);
         CheckSavedBehavior(*this, oni, writing);

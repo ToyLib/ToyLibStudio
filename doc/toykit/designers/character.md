@@ -26,6 +26,10 @@
 
 ## C++ 管理のステートマシンを調整する
 
+**Attributes → Integer parameters** で Key に名前を入力し、Add parameter で追加します。値は符号付き整数で、Remove で項目を削除できます。戦闘の有無に関係なく使えます。Lua の `ctx:getInt(key)` と `ctx:setInt(key, value)` は個体の値を読み書きします。ステートごとの設定は `ctx:param(key)` で読みます。
+
+**Attributes → Hit parameters** では近接攻撃で相手に渡す整数を同じ手順で編集します。空なら JSON では省略されます。OniTaiji の攻撃力はここに `damage` という名前で登録します。
+
 **Attributes → State Machine** で定義元を確認する。C++ の AssignTo で指定されたキャラクターは割り当てが固定される。指定がなければ C++ 定義または Designer 定義を選択できる。操作できない項目にカーソルを合わせると、理由と変更方法が表示される。
 
 1. **Open Behavior Designer** を押す。タイトルの **[C++]** は原本をゲーム側で管理する印。Graph のノードは選択できる。状態の追加・削除・改名、初期状態、遷移、Agent は C++ の RegisterStates または Configure で変更する。
@@ -333,7 +337,7 @@ Lua ペインで `ctx:request("` と入力すると候補が表示される。�
 
 | 場所 | 編集する項目 | 保存先 |
 |---|---|---|
-| Character Designer → Attributes | Combat stats が有効なキャラクターの HP・Damage・Knockback、敵と味方の Despawn on death | Character |
+| Character Designer → Attributes | Combat stats が有効なキャラクターの HP・Hit parameters・Knockback、敵と味方の Despawn on death | Character |
 | Behavior Designer → Inspector → Agent | Enemy と Companion の対象選択、被弾後の切替間隔、新規に対象を選ぶ距離の上限。視野は Character の Sensor で確認する | StateGraph の agent |
 | Inspector → State parameters → Battle | 追跡速度、攻撃開始距離、踏み込み、攻撃間隔、戦闘終了距離、後退や横移動の時間と確率 | 選択中の State |
 | Inspector → State parameters → Flee | 逃走速度、対象を見失う距離、停止・再開距離、逃走と観察の時間 | 選択中の State |

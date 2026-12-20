@@ -36,7 +36,7 @@ Projectile::Projectile(toy::Application* app, const ProjectileDesc& desc)
         mHitbox = GetActor()->CreateComponent<toy::ColliderComponent>();
         mHitbox->GetBoundingVolume()->ComputeBoundingVolume(Vector3(-h, -h, -h), Vector3(h, h, h));
         mHitbox->SetFlags(desc.colliderFlags);
-        mHitbox->SetDamage(desc.damage);
+        mHitbox->SetHitParameters(desc.hitParameters);
         mHitbox->SetKnockback(desc.knockback);
         mHitbox->SetIsTrigger(true); // 敵や壁を押し出さない
         mHitbox->SetEnabled(false);

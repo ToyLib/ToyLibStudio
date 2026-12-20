@@ -5,6 +5,7 @@
 #include <lua.hpp>
 #include <array>
 #include <cstdio>
+#include <limits>
 
 namespace toy::kit::runtime {
 
@@ -34,6 +35,37 @@ class LuaStateBehavior final : public Behavior
             luaL_error(L, "Expired %s", type);
         }
         return *h->owner;
+    }
+    static int GetInt(lua_State* L)
+    {
+        auto& body = Get(L).context->body;
+        luaL_checktype(L, 2, LUA_TSTRING);
+        size_t size;
+        const char* key = lua_tolstring(L, 2, &size);
+        const auto value = body.GetInt(std::string(key, size));
+        if (value)
+        {
+            lua_pushinteger(L, *value);
+        }
+        else
+        {
+            lua_pushnil(L);
+        }
+        return 1;
+    }
+    static int SetInt(lua_State* L)
+    {
+        auto& body = Get(L).context->body;
+        luaL_checktype(L, 2, LUA_TSTRING);
+        size_t size;
+        const char* key = lua_tolstring(L, 2, &size);
+        const auto value = lua_tointeger(L, 3);
+        if (!lua_isinteger(L, 3) || value < std::numeric_limits<int>::min() || value > std::numeric_limits<int>::max())
+        {
+            return luaL_error(L, "Expected an int parameter value");
+        }
+        body.SetInt(std::string(key, size), static_cast<int>(value));
+        return 0;
     }
     static int Emit(lua_State* L)
     {
@@ -321,6 +353,7 @@ public:
             lua_pop(L, 1);
         }
         static const luaL_Reg methods[]{{"emit", Emit}, {"request", Request}, {"status", Status}, {"cancel", Cancel}, {"param", Param}, {"actions", Actions},
+            {"getInt", GetInt}, {"setInt", SetInt},
             {"trait", Trait}, {"distance", Distance}, {"canSee", Visible}, {"offsetDistance", OffsetDistance},
             {"describe", Describe}, {"elapsed", [](lua_State* s) {
                 lua_pushnumber(s, Get(s).context->Elapsed()); return 1;

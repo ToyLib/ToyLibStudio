@@ -2,12 +2,51 @@
 
 #include "KitCharacter/CharacterFile.h"
 #include <algorithm>
+#include <limits>
 #include <imgui.h>
+#include <imgui_stdlib.h>
 
 namespace character_designer::parameters {
 
 using namespace toy::kit::character;
 inline constexpr auto clamp = ImGuiSliderFlags_AlwaysClamp;
+
+inline void Integers(const char* title, toy::IntParameters& parameters, std::string& name)
+{
+    ImGui::PushID(title);
+    ImGui::SeparatorText(title);
+    int index = 0;
+    for (auto& [key, value] : parameters.values)
+    {
+        ImGui::PushID(index++);
+        ImS64 input = value;
+        ImGui::SetNextItemWidth(120);
+        if (ImGui::InputScalar("##value", ImGuiDataType_S64, &input))
+        {
+            value = static_cast<int>(std::clamp<ImS64>(input, std::numeric_limits<int>::min(),
+                                                       std::numeric_limits<int>::max()));
+        }
+        ImGui::SameLine();
+        const bool remove = ImGui::SmallButton("Remove");
+        ImGui::SameLine();
+        ImGui::TextUnformatted(key.c_str());
+        ImGui::PopID();
+        if (remove)
+        {
+            parameters.values.erase(key);
+            break;
+        }
+    }
+    ImGui::InputText("Key", &name);
+    ImGui::BeginDisabled(name.empty() || parameters.values.contains(name));
+    if (ImGui::Button("Add parameter"))
+    {
+        parameters.values.emplace(name, 0);
+        name.clear();
+    }
+    ImGui::EndDisabled();
+    ImGui::PopID();
+}
 
 inline void Player(CharacterDesc& c)
 {
@@ -30,15 +69,17 @@ inline void Player(CharacterDesc& c)
 
 inline void Stats(CharacterDesc& c)
 {
-    ImGui::SliderInt("HP", &c.combat.hp, 1, 500, "%d", clamp);
+    ImS64 hp = c.combat.hp;
+    if (ImGui::InputScalar("HP", ImGuiDataType_S64, &hp))
+    {
+        c.combat.hp = static_cast<int>(std::clamp<ImS64>(hp, 1, std::numeric_limits<int>::max()));
+    }
     ImGui::SetItemTooltip("最大 HP です。");
     if (c.role == CharacterRole::Companion || c.role == CharacterRole::Enemy)
     {
         ImGui::Checkbox("Despawn on death", &c.combat.despawnOnDeath);
         ImGui::SetItemTooltip("OFF では死亡モーションの最後の姿勢で残ります。退場するまで同じ枠の敵は再出現しません。");
     }
-    ImGui::SliderInt("Damage", &c.combat.damage, 1, 100, "%d", clamp);
-    ImGui::SetItemTooltip("攻撃が当たったときに与えるダメージです。");
     ImGui::Checkbox("Knockback", &c.combat.knockback.enabled);
     ImGui::SetItemTooltip("攻撃が命中したときに相手を押し出します。");
     if (!c.combat.knockback.enabled)

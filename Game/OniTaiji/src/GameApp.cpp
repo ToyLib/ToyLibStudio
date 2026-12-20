@@ -7,12 +7,30 @@
 #include "StoryScene.h"
 #include "PrologueScene.h"
 #include "SnowScene.h"
+#include <algorithm>
 
 namespace game_entry::OniTaiji {
 
-// すべてのシーンで共有する Toby と Cactoro の定義を登録する。
+namespace {
+void RegisterHitReceiver(toy::kit::runtime::CharacterRegistry& registry)
+{
+    registry.binders.emplace_back([](auto&, toy::Application*, toy::kit::Character& body, const auto&) {
+        body.SetHitReceiver([](int& hp, const toy::IntParameters& hit) {
+            const int amount = hit.GetInt("damage").value_or(0);
+            if (amount > 0)
+            {
+                hp = std::max(0, hp - amount);
+            }
+        });
+        return toy::kit::runtime::CharacterRegistry::Resident{};
+    });
+}
+} // namespace
+
+// 本編と Designer で同じ個体ごとの被弾処理を使う。
 Application::Application() : GameApplication("OniTaiji", DisplayName, ProjectMount)
 {
+    toy::kit::runtime::CharacterRegistry::AddModule("OniTaiji", RegisterHitReceiver);
     Register<onitaiji::Toby>();
     Register<onitaiji::Cactoro>();
 }

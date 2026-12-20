@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Utils/MathUtil.h"
+#include "Utils/IntParameters.h"
 #include "KitPrefab/TargetHandle.h"
 
 namespace toy {
@@ -42,15 +43,15 @@ struct DamageEvent
     int amount;
     int remainingHp;
     Vector3 hitDirection { Vector3::Zero }; // 攻撃者から被弾者への水平単位ベクトル。方向不明ならゼロ
-    TargetHandle attacker{}; // HP を減らした本人。直接の TakeDamage では空。
+    TargetHandle attacker{}; // HP を減らした本人。直接の ReceiveHit では空。
 };
 
-// 敵の攻撃との接触開始時に、HPの有無にかかわらず被弾側に通知する。
+// 接触開始または直接の ReceiveHit で、HPの有無にかかわらず被弾側に通知する。
 struct AttackReceivedEvent
 {
     toy::Actor* attacker; // 通知中のみ参照
     Vector3 position;
-    int attackDamage; // HPによる上限適用前の攻撃値
+    IntParameters parameters;
 };
 
 // 相手のHPを減らした攻撃側に通知する。

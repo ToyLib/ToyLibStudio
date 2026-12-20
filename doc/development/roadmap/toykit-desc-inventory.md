@@ -12,7 +12,7 @@
 | 環境 | 空と自動照明を独立に明示できる | Phase 3.3 で未指定時だけ空に追従。上書き保存で明示指定を解除できる |
 | 音声 | Stop と Continue はモードのみ、Play はモードと曲で指定できる | Phase 3.4 で固定の既定値を統一。モード変更時も曲と調整値を保持 |
 | HUD | widget なしと空の widget を区別して保存できる | Phase 3.5 で固定の既定値を省略。空の widget、固定の空文字、明示した pivot を保持 |
-| キャラクター | 4 役でモーション、設定値、生成時 HP と初期状態を比較。非戦闘 Player は既定 HP で一致 | 非戦闘 Player の HP を 73 にすると直接生成は 73、保存後は 30。戦闘の有無と HP の保存を分けるか判断する |
+| キャラクター | 4 役でモーション、設定値、生成時 HP と初期状態を比較。非戦闘 Player は既定 HP で一致 | 非戦闘 Player の HP を 73 にすると直接生成は 73、保存後は 30。3.6.2 で HP 管理を作品側へ移す |
 
 ## 最初に決めること
 
@@ -104,9 +104,19 @@ DefineUI の SetHudLayout と [ParseHudLayout](../../../ToyKit/src/KitUI/HUD/Hud
 | vision.fov は 60 度、vision.distance は 15、vision.nearDistance は 4、vision.requireLOS は false | vision の fov、distance、nearDistance、requireLOS が必須 | 視野・距離・遮蔽判定を設定 |
 | appearance の font、candidateTexture、lockedTexture、rootBone は空、fitToGroundPlane は true、toon は false、contour は 1 | appearance 内で各キー必須 | 外見と接地。空パスの指定とキー欠落は別 |
 | fontSize は 40、nameColor は赤、nameHeight は 4、useSceneNameBoard と showHpOnNameBoard は true、nameMaxDistance と nameFadeDistance は 0 | いずれも appearance 内で必須 | Show HP の編集は戦闘ありのとき。非戦闘でも設定値は保持される |
-| combat.enabled は true、combat.hp は 30、combat.damage は 10、combat.despawnOnDeath は true | combat の欠落は **戦闘なし**。指定時は hp、damage、attack の offset と scale、despawnOnDeath、knockback の enabled、distance、duration が必須 | CombatRequirementFor を共有。None と NPC は不可、Player は任意、Enemy と Companion は必須 |
+| combat.enabled は true、combat.hp は 30、combat.hitParameters は空、combat.despawnOnDeath は true | combat の欠落は **戦闘なし**。hitParameters は省略可能。combat 指定時は hp、attack の offset と scale、despawnOnDeath、knockback の enabled、distance、duration が必須 | CombatRequirementFor を共有。None と NPC は不可、Player は任意、Enemy と Companion は必須 |
 | motions は MotionDesc、player.motions は PlayerMotions。両方にある idle も独立 | motions は対象ロール・戦闘に応じてキー必須。Player は player.motions の全割り当ても必須 | 非 Player 読込時にロール変更用の player.motions を補完。実行仕様と編集支援の境界を見直す |
 | player.lockOn は true、breakDistance は 35、lostGraceSec は 0.7、orbitWallCollision は true、followWallCollision は false | Player は player.lockOn の enabled、breakDistance、lostGraceSec が必須。壁判定 2 項目は省略可 | ParametersPanel。ロックオンとカメラの壁判定を個別に設定 |
+
+## ステータスの移行対象
+
+Phase 3.6.2a の調査結果。以下は移行前の動作と依存先。
+
+- [Character](../../../ToyKit/src/KitCharacter/Character.cpp) は OnAttackReceived の後で自ら HP を減らし、減少した場合だけ近接攻撃元へ OnAttackHit を通知する。既存通知にゲーム側の減算を追加すると二重適用になる。無効化・命中のみ・ダメージ確定を分けて検証する。[Projectile](../../../ToyKit/src/KitProjectile/Projectile.cpp) の攻撃元と命中経路も対象。
+- [CharacterRuntime](../../../ToyKit/src/KitCharacter/CharacterRuntime.cpp) は被ダメージ通知と IsDefeated に依存する。[EnemyRuntime](../../../ToyKit/src/KitCharacter/EnemyRuntime.cpp) は HP 比率と死亡時の退場、[TargetSelector](../../../ToyKit/src/KitGameplay/TargetSelector.cpp) は残り HP、CombatBehavior と Routines は負傷状態を参照する。死亡時の入力停止、ロック解除、会話・行動遷移を維持する。
+- [OniTaiji](../../../Game/OniTaiji/Studio/Characters) の最大 HP / 攻撃力は Toby と Ninja が 100 / 10、Orc が 50 / 15、Bunny、Cactoro、Dino が 30 / 10。Ninja は死亡後も退場しない。Master と Noriko は非戦闘。[FieldSceneBase](../../../Game/OniTaiji/src/FieldSceneBase.cpp) の HUD と [Toby](../../../Game/OniTaiji/src/Toby.cpp) の被弾・死亡処理も移行する。
+- [StarRelay](../../../Game/StarRelay/Scenes/RunScene.cpp) のトゲは残り時間を 3 秒減らす。パルス中・被弾保護中は無効で、重なったトゲも一度だけ処理する。HP による生死判定は不要。
+- CharacterPresentation と Designer の AppearancePanel は HP 表示条件が異なる。ParametersPanel、RuntimePreview、CharacterWorkflow、CharacterBench の数値依存を点検する。Kit の定義の往復と、作品側の個体状態の検証を分ける。
 
 ## 現行動作を確認するテスト
 

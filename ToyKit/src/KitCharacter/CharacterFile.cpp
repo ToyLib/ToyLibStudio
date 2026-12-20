@@ -90,6 +90,14 @@ Enum ReadEnum(const Json& object, const char* key, const char* const (&names)[N]
     throw std::runtime_error(std::string("Invalid character field: ") + key);
 }
 
+void WriteParameters(Json& data, const char* key, const IntParameters& parameters)
+{
+    if (!parameters.values.empty())
+    {
+        data[key] = parameters.values;
+    }
+}
+
 Json Encode(const CharacterDesc& c)
 {
     detail::ValidateCharacterRole(c);
@@ -140,10 +148,12 @@ Json Encode(const CharacterDesc& c)
         player["lockOn"] = {{"enabled", c.player.lockOn}, {"breakDistance", c.player.breakDistance},
                             {"lostGraceSec", c.player.lostGraceSec}};
     }
+    WriteParameters(data, "parameters", c.parameters);
     if (c.combat.enabled)
     {
         auto& combat = data["combat"];
-        combat = {{"hp", c.combat.hp}, {"damage", c.combat.damage}, {"attack", Box(c.combat.attack)}};
+        combat = {{"hp", c.combat.hp}, {"attack", Box(c.combat.attack)}};
+        WriteParameters(combat, "hitParameters", c.combat.hitParameters);
         combat["despawnOnDeath"] = c.combat.despawnOnDeath;
         combat["knockback"] = {{"enabled", c.combat.knockback.enabled}, {"distance", c.combat.knockback.distance},
                                {"duration", c.combat.knockback.duration}};
@@ -166,6 +176,19 @@ T Number(const Json& value, T low, T high)
         throw std::runtime_error("Invalid number or out of range.");
     }
     return static_cast<T>(number);
+}
+
+IntParameters ReadParameters(const Json& data, const char* key)
+{
+    IntParameters result;
+    if (data.contains(key))
+    {
+        for (const auto& [name, value] : data.at(key).get_ref<const Json::object_t&>())
+        {
+            result.SetInt(name, Number(value, std::numeric_limits<int>::min(), std::numeric_limits<int>::max()));
+        }
+    }
+    return result;
 }
 
 Collider ReadBox(const Json& box)
@@ -212,6 +235,7 @@ CharacterDesc Decode(const Json& data)
     }
 
     CharacterDesc c;
+    c.parameters = ReadParameters(data, "parameters");
     c.model = AssetPath(data.at("model"), false);
     if (data.contains("markers"))
     {
@@ -300,8 +324,12 @@ CharacterDesc Decode(const Json& data)
     if (c.combat.enabled)
     {
         const auto& combat = data.at("combat");
-        c.combat.hp = Number(combat.at("hp"), 1, 500);
-        c.combat.damage = Number(combat.at("damage"), 1, 100);
+        c.combat.hp = Number(combat.at("hp"), 1, std::numeric_limits<int>::max());
+        if (combat.contains("damage"))
+        {
+            throw std::runtime_error("Replace combat.damage with combat.hitParameters");
+        }
+        c.combat.hitParameters = ReadParameters(combat, "hitParameters");
         c.combat.attack = ReadBox(combat.at("attack"));
         combat.at("despawnOnDeath").get_to(c.combat.despawnOnDeath);
         const auto& kb = combat.at("knockback");

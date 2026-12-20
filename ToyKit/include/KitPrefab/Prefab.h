@@ -118,8 +118,8 @@ public:
     virtual void CrossFadeAnimation(int clipIndex, float blendDuration,
                                     toy::AnimFlags flags = toy::AnimFlags::None) = 0;
 
-    // ダメージを受けたときの処理。HP を持たない本体では既定のまま何もしない。
-    virtual void TakeDamage(int /*amount*/) {}
+    // 直接命中を通知する。効果の解釈は受け手に委ねる。
+    virtual void ReceiveHit(const IntParameters&) {}
 
     // 撃破済みかどうか。HP等の概念を持たない Prefab は既定で false のまま。
     virtual bool IsDefeated() const { return false; }

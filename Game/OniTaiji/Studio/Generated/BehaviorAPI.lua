@@ -58,6 +58,12 @@ function Context:elapsed() end
 ---@return number
 function Context:param(key) end
 ---@param key string
+---@return integer?
+function Context:getInt(key) end
+---@param key string
+---@param value integer
+function Context:setInt(key, value) end
+---@param key string
 ---@return number
 function Context:trait(key) end
 ---@return number? distanceXZ

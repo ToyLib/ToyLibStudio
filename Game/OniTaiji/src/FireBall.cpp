@@ -28,7 +28,7 @@ toy::kit::ProjectileDesc MakeFireBallDesc(toy::Application* app, toy::Knockback 
     desc.colliderHalfSize = 0.5f;
     desc.colliderFlags    = toy::C_PLAYER_TEAM | toy::C_HITBOX;
     desc.knockback = knockback;
-    desc.damage           = damage;
+    desc.hitParameters    = {{"damage", damage}};
     return desc;
 }
 

@@ -19,6 +19,8 @@
 
 #include <algorithm>
 #include <cmath>
+#include <stdexcept>
+#include <utility>
 
 namespace toy::kit {
 
@@ -206,9 +208,18 @@ void Character::SetAnimationSpeed(float rate)
     }
 }
 
-void Character::TakeDamage(int amount)
+void Character::SetHitReceiver(HitReceiver receiver)
 {
-    ApplyDamage(amount, Vector3::Zero);
+    if (!receiver)
+    {
+        throw std::invalid_argument("Empty hit receiver");
+    }
+    mReceiveHit = std::move(receiver);
+}
+
+void Character::ReceiveHit(const IntParameters& hit)
+{
+    DispatchHit({nullptr, GetPosition(), hit}, Vector3::Zero);
 }
 
 void Character::Heal(int amount)
@@ -218,7 +229,7 @@ void Character::Heal(int amount)
         return;
     }
 
-    mHp = std::min(mHp + amount, mDesc.maxHp);
+    mHp += std::min(amount, mDesc.maxHp - mHp);
     RefreshNameBoard();
 }
 
@@ -234,24 +245,27 @@ bool Character::IsEnemyTeamBody() const
     return mCollider && mCollider->GetEnabled() && (mCollider->GetFlags() & flags) == flags;
 }
 
-void Character::ApplyDamage(int amount, const Vector3& hitDirection, TargetHandle attacker, toy::Knockback knockback)
+void Character::DispatchHit(const AttackReceivedEvent& hit, const Vector3& hitDirection,
+                            TargetHandle attacker, toy::Knockback knockback)
 {
-    const char* name = mDesc.displayName.empty() ? "(unnamed)" : mDesc.displayName.c_str();
-
-    if (mDesc.maxHp <= 0)
-    {
-        // HP未設定のキャラは検知確認用ログのみ（従来動作のまま）
-        toy::LogDebug("[Character] %s took %d damage", name, amount);
-        return;
-    }
-
-    if (!IsActive() || amount <= 0 || mHp <= 0)
+    if (!IsActive())
     {
         return;
     }
-
-    const int appliedDamage = std::min(amount, mHp);
-    mHp -= appliedDamage;
+    mOnAttackReceived.Emit(hit);
+    if (!mReceiveHit || !IsActive() || IsDefeated())
+    {
+        return;
+    }
+    const int before = mHp;
+    int remaining = before;
+    mReceiveHit(remaining, hit.parameters);
+    mHp = std::clamp(remaining, 0, std::max(0, before));
+    const int appliedDamage = before - mHp;
+    if (appliedDamage == 0)
+    {
+        return;
+    }
     if (knockback.enabled)
     {
         StartKnockback(hitDirection, knockback.distance, knockback.duration);
@@ -262,7 +276,7 @@ void Character::ApplyDamage(int amount, const Vector3& hitDirection, TargetHandl
     }
     RefreshNameBoard();
     toy::LogDebug("[Character] %s took %d damage (HP %d/%d)%s",
-                  name, amount, mHp, mDesc.maxHp, mHp == 0 ? " - defeated" : "");
+                  mDesc.displayName.c_str(), appliedDamage, mHp, mDesc.maxHp, mHp == 0 ? " - defeated" : "");
     mOnDamaged.Emit(DamageEvent{appliedDamage, mHp, hitDirection, attacker});
 }
 
@@ -459,7 +473,7 @@ void Character::SetupAttackCollider(const CharacterCreateInfo& desc)
     mAttackCollider->SetFlags(team | toy::C_HITBOX);
     // C_WALL を持つ相手にも命中を通知し、押し戻しは本体に任せる。
     mAttackCollider->SetIsTrigger(true);
-    mAttackCollider->SetDamage(desc.attackDamage);
+    mAttackCollider->SetHitParameters(desc.hitParameters);
     mAttackCollider->SetKnockback(desc.knockback);
 
     // 攻撃モーション中だけ SetAttackColliderActive(true) で有効化する
@@ -628,7 +642,7 @@ void Character::UpdateMovableRecovery()
 //-----------------------------------------------------------------------------
 // HandleCollision
 //  自分の本体コライダーが C_HITBOX（他者の攻撃コライダー）と接触したら、
-//  チームが異なる場合だけ TakeDamage を呼ぶ。フレンドリーファイア防止は
+//  チームが異なる場合だけ命中を通知する。フレンドリーファイア防止は
 //  colliderFlags のチームビット（C_PLAYER_TEAM/C_ENEMY_TEAM）で判定する。
 //-----------------------------------------------------------------------------
 void Character::HandleCollision(const CollisionEvent& event)
@@ -666,9 +680,6 @@ void Character::HandleCollision(const CollisionEvent& event)
         (std::max(body.min.x, hitbox.min.x) + std::min(body.max.x, hitbox.max.x)) * 0.5f,
         (std::max(body.min.y, hitbox.min.y) + std::min(body.max.y, hitbox.max.y)) * 0.5f,
         (std::max(body.min.z, hitbox.min.z) + std::min(body.max.z, hitbox.max.z)) * 0.5f);
-    const int attackDamage = other->GetDamage();
-    mOnAttackReceived.Emit(AttackReceivedEvent{other->GetOwner(), position, attackDamage});
-
     const int previousHp = mHp;
     Vector3 direction = GetPosition() - other->GetOwner()->GetPosition();
     direction.y = 0.0f;
@@ -683,7 +694,7 @@ void Character::HandleCollision(const CollisionEvent& event)
     }
     const auto* source = FromActor(other->GetOwner());
     const auto attackerHandle = source ? source->GetDamageSource() : TargetHandle{};
-    ApplyDamage(attackDamage, direction, attackerHandle, other->GetKnockback());
+    DispatchHit({other->GetOwner(), position, other->GetHitParameters()}, direction, attackerHandle, other->GetKnockback());
     if (mHp >= previousHp)
     {
         return;

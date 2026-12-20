@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Physics/Knockback.h"
+#include "Utils/IntParameters.h"
 #include "Graphics/Effect/ParticleDesc.h"
 #include "Utils/MathUtil.h"
 
@@ -34,7 +35,7 @@ struct ProjectileDesc
     float    colliderHalfSize { 0.0f };
     uint32_t colliderFlags    { 0 };
     toy::Knockback knockback;
-    int      damage           { 0 };
+    IntParameters hitParameters;
 };
 
 } // namespace toy::kit

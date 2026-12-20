@@ -7,6 +7,7 @@
 
 #include <array>
 #include <stdexcept>
+#include "Utils/IntParameters.h"
 #include <string>
 #include <vector>
 
@@ -76,7 +77,7 @@ struct CombatDesc
 {
     bool enabled { true };
     int hp { 30 };
-    int damage { 10 };
+    IntParameters hitParameters;
     Collider attack { {0, 0, 0.6f}, {0.6f, 1, 0.6f} };
     bool despawnOnDeath { true };
     toy::Knockback knockback;
@@ -89,6 +90,7 @@ struct CombatDesc
 struct CharacterDesc
 {
     std::string model;
+    IntParameters parameters;
     std::vector<CharacterMarker> markers;
     std::string footstepSound;
     float footstepVolume  { 1.0f };

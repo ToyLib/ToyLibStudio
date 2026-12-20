@@ -14,11 +14,24 @@ toby.vision = {.distance = 40, .nearDistance = 20};
 toby.appearance.toon = true;
 ```
 
+作品独自の整数は `CharacterDesc::parameters` に指定します。例えば `toby.parameters = {{"strength", 12}};` に対応する JSON は直下の `"parameters": {"strength": 12}` です。空なら省略します。生成した各個体が初期値のコピーを持ち、C++ では `body.GetInt("strength")` と `body.SetInt("strength", 15)`、Lua では `ctx:getInt("strength")` と `ctx:setInt("strength", 15)` で同じ値を扱えます。未設定なら C++ では `std::nullopt`、Lua では `nil` です。ステートが変わっても個体の値は残ります。
+
+個体の保持値と命中時の通知には同じ `toy::IntParameters` を使います。近接は `desc.combat.hitParameters`、飛び道具は `ProjectileDesc::hitParameters` で指定し、直接通知は `body.ReceiveHit({{"damage", 10}, {"fire", 2}})` で送れます。どの経路でも一度に全キーを渡します。命中情報は個体の保持値に自動で書き込まれません。
+
+```cpp
+body.SetHitReceiver([](int& hp, const toy::IntParameters& hit) {
+    const int amount = hit.GetInt("damage").value_or(0);
+    if (amount > 0) hp -= amount;
+});
+```
+
+`OnAttackReceived` は HP の有無を問わず通知されます。受信処理が未登録なら HP は変わりません。Kit は処理後の HP を 0 から被弾前の値までに収め、実際に減ったときだけ `OnDamaged` を通知します。OniTaiji は正の `damage` だけを解釈します。名前付き整数の `hp` は現在の戦闘用 HP と独立です。
+
 ゲーム中は `CharacterRegistry::ForRuntime(*app.GetAssetManager(), data)` で登録済みの行動と標準プリセットを取得します。Kit 単体では C++ で登録したキャラクターと作品の `Scripts/` を使います。`StudioPaths::Mount` を指定した作品では、さらに Studio のキャラクター定義、Lua 宣言、状態グラフ、行動の差分を利用できます。Designer は `ForProject(game, data)` に作品パスを渡し、編集用に生成した API も照合します。
 
 | 決める内容 | 場所 |
 |---|---|
-| モデル、大きさ、向き、見た目、コライダー、モーション、HP、攻撃力、視界、役割、グラフ ID と調整値 | `CharacterDesc`（C++ で直接定義、または Character Designer で JSON を編集） |
+| モデル、大きさ、向き、見た目、コライダー、モーション、HP、命中パラメーター、視界、役割、グラフ ID と調整値 | `CharacterDesc`（C++ で直接定義、または Character Designer で JSON を編集） |
 | 生成関数の選択、配置、標準設定の上書き、独自の行動 | ゲームのコード |
 | 身体と行動を組み合わせて個体を生成する処理 | ToyKit の `SpawnLayoutPlayer` / `CreateEnemy` / `CreateNPC` |
 | 配置する種類、座標、敵の再出現までの時間 | `SceneLayoutDesc`（C++ で直接定義、または Scene Viewer で JSON を編集） |
@@ -73,7 +86,7 @@ if (!c)
 | `c->vision.fov`、`c->vision.distance`、`c->vision.nearDistance`、`c->vision.requireLOS` | 視野角、索敵距離、全方向検知、遮蔽判定 |
 | `c->motions` | [MotionDesc](../../../ToyKit/include/KitCharacter/MotionDesc.h) で指定する共通の動作クリップ |
 | `c->player` | [PlayerControlDesc](../../../ToyKit/include/KitCharacter/Control/PlayerControlDesc.h) で指定する操作専用のクリップ、ロックオン、カメラの壁判定 |
-| `c->combat.hp`、`c->combat.damage`、`c->combat.attack` | HP、攻撃力、攻撃判定 |
+| `c->combat.hp`、`c->combat.hitParameters`、`c->combat.attack` | HP、命中パラメーター、攻撃判定 |
 | `c->stateGraph` | 状態グラフの参照先。C++ 側で行動を定義する個体では省略できる。
 
 ファイル名と ID の不一致やモデルの欠落、無効なクリップ番号などは `LoadCharacter` がログに残し、`std::nullopt` を返す。OniTaiji はその個体の生成を見送り、敵の場合は該当するスポーナーでの生成をシーン再読込まで停止する。

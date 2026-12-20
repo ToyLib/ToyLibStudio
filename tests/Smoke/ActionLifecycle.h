@@ -154,6 +154,11 @@ inline void CheckStates(toy::Application& app, CharacterDesc data,
     graph.transitions.push_back({"*", "Event", "Test.Defeated", rt::Operation::Reset});
     registry.conditions["Test.Defeated"] = [](const rt::Observation& info) { return info.body.IsDefeated(); };
     rt::CharacterRuntime actor(&app, data, {}, nullptr, registry, &graph);
+    actor.GetBody().ReceiveHit({{"damage", 2}});
+    CHECK(actor.GetBody().GetHp() == 10);
+    actor.GetBody().SetHitReceiver([](int& hp, const toy::IntParameters& hit) {
+        hp -= hit.GetInt("damage").value_or(0);
+    });
     auto& actions = actor.Actions();
     auto transition = [&](rt::Operation op, const char* state) {
         actor.Request({op, state, "Test"});
@@ -167,7 +172,7 @@ inline void CheckStates(toy::Application& app, CharacterDesc data,
     CHECK(run.status == Status::Suspended && run.elapsed == .125f);
     transition(rt::Operation::Pop, "");
     CHECK(run.status == Status::Running && run.elapsed == .25f);
-    actor.GetBody().TakeDamage(1);
+    actor.GetBody().ReceiveHit({{"damage", 1}});
     CHECK(actions.Active().empty() && actions.History().back().reason == "Damage");
     CHECK(counts.shots == 0);
     transition(rt::Operation::Reset, "Cast");
@@ -195,7 +200,7 @@ inline void CheckStates(toy::Application& app, CharacterDesc data,
     actor.Update(.5f);
     CHECK(counts.shots == 1 && actions.Active().empty());
     transition(rt::Operation::Reset, "Cast");
-    actor.GetBody().TakeDamage(10);
+    actor.GetBody().ReceiveHit({{"damage", 10}});
     CHECK(actions.Active().empty() && actions.History().back().reason == "Death");
     actor.Update(1);
     CHECK(actor.Machine().Current() == "Event" && actor.Machine().Depth() == 1);
