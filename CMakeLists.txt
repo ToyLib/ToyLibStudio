@@ -763,17 +763,26 @@ if(Python3_Interpreter_FOUND)
     target_link_libraries(LuaActionScan PRIVATE ToyKit)
 endif()
 
-# API 生成とテストにも単体版と同じ Application とモジュールをリンクする。
-foreach(game IN ITEMS StarRelay OniTaiji)
-    if(TOY_STAR_RELAY_ONLY AND NOT game STREQUAL "StarRelay")
-        continue()
-    endif()
+# 単体配布とゲーム固有テストは Studio の選択から独立させる。
+set(standalone_games StarRelay)
+if(NOT TOY_STAR_RELAY_ONLY)
+    list(APPEND standalone_games OniTaiji)
+endif()
+
+include(cmake/CharacterAPI.cmake)
+set(character_api_games "")
+if(NOT CMAKE_CROSSCOMPILING AND TARGET StudioDocuments)
+    collect_character_api_games("${launcher_entries}" "${game_dir}" "${generated_projects}" character_api_games)
+endif()
+set(character_projects ${standalone_games} ${character_api_games})
+list(REMOVE_DUPLICATES character_projects)
+foreach(game IN LISTS character_projects)
     file(GLOB_RECURSE project_sources CONFIGURE_DEPENDS "${game_dir}/${game}/*.cpp")
     configure_file(cmake/CharacterProject.cpp.in "${GAME_GENERATED_DIR}/${game}Characters.cpp" @ONLY)
     add_library(${game}Project OBJECT EXCLUDE_FROM_ALL ${project_sources}
         "${GAME_GENERATED_DIR}/${game}Characters.cpp")
     target_include_directories(${game}Project PRIVATE "${game_dir}/${game}" "${game_dir}")
-    target_link_libraries(${game}Project PRIVATE ToyKit)
+    target_link_libraries(${game}Project PRIVATE ToyKit ToyGen)
     use_toylib_pch(${game}Project)
 endforeach()
 
@@ -996,25 +1005,11 @@ add_custom_command(
 
 if(NOT CMAKE_CROSSCOMPILING AND TARGET StudioDocuments)
     add_executable(CharacterAPI tools/Scripts/CharacterAPI.cpp)
-    target_link_libraries(CharacterAPI PRIVATE ToyKit)
-    target_sources(CharacterAPI PRIVATE $<TARGET_OBJECTS:StarRelayProject>)
-    if(NOT TOY_STAR_RELAY_ONLY)
-        target_sources(CharacterAPI PRIVATE $<TARGET_OBJECTS:OniTaijiProject>)
-        set(oni_api "Game/OniTaiji/Studio/Generated")
-        add_custom_target(GenerateOniTaijiAPI ALL
-            COMMAND CharacterAPI OniTaiji "$<TARGET_FILE_DIR:${GAME_TARGET}>/${oni_api}" --write
-            DEPENDS CharacterAPI ${GAME_TARGET} VERBATIM)
-        if(BUILD_TESTING)
-            add_test(NAME OniTaijiAPIIndex COMMAND CharacterAPI OniTaiji "${CMAKE_SOURCE_DIR}/${oni_api}" --check)
-        endif()
-    endif()
-    set(relay_api "Game/StarRelay/Studio/Generated")
-    add_custom_target(GenerateCharacterAPI ALL
-        COMMAND CharacterAPI StarRelay "$<TARGET_FILE_DIR:${GAME_TARGET}>/${relay_api}" --write
-        DEPENDS CharacterAPI ${GAME_TARGET} VERBATIM)
-    if(BUILD_TESTING)
-        add_test(NAME CharacterAPIIndex COMMAND CharacterAPI StarRelay "${CMAKE_SOURCE_DIR}/${relay_api}" --check)
-    endif()
+    target_link_libraries(CharacterAPI PRIVATE ToyKit ToyGen)
+    configure_character_api("${character_api_games}" "${GAME_TARGET}" "${game_dir}")
+    # Studio/Generated のコピーが新しい生成結果を上書きしないよう順序を固定する。
+    add_dependencies(GenerateCharacterAPI CopyRuntimeResources)
+    add_dependencies(PrepareRun GenerateCharacterAPI)
 endif()
 
 if(BUILD_TESTING)
@@ -1145,10 +1140,7 @@ endif()
 endif() # NOT TOY_STAR_RELAY_ONLY
 
 # A direct entry point links only the selected game, never the Studio launcher.
-foreach(game IN ITEMS StarRelay OniTaiji)
-    if(TOY_STAR_RELAY_ONLY AND NOT game STREQUAL "StarRelay")
-        continue()
-    endif()
+foreach(game IN LISTS standalone_games)
     add_executable(${game}Standalone EXCLUDE_FROM_ALL cmake/StandaloneMain.cpp)
     target_link_libraries(${game}Standalone PRIVATE ${game}Project)
     target_include_directories(${game}Standalone PRIVATE "${game_dir}/${game}" "${game_dir}")
