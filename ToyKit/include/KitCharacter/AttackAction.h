@@ -1,5 +1,6 @@
 #pragma once
 #include "KitCharacter/CharacterRuntime.h"
+#include "KitCharacter/CharacterModule.h"
 #include "KitGameplay/Cooldown.h"
 #include "KitGameplay/ResourcePool.h"
 
@@ -81,6 +82,7 @@ public:
         return {};
     }
 protected:
+    void SetAttack(AttackSpec spec) { attack = spec; }
     virtual bool Begin(Character& body, const ColliderComponent* target)
     {
         return body.PlayAttack(attack.clip, attack.idle, attack.timing, attack.flags, target);
@@ -93,18 +95,57 @@ private:
     std::shared_ptr<void> activation;
 };
 
-class MagicAction : public AttackAction
+} // namespace toy::kit::runtime
+
+namespace toy::kit {
+
+// 移動と上半身を占有し、他の技との競合を防ぐ。被弾時は中断する。
+template<class Data>
+class PlayerAttack : public ResidentAction<Data>, public runtime::AttackAction
 {
 public:
-    MagicAction(AttackSpec spec, AbilityResource& resource, float cost, float cooldown)
-        : AttackAction(spec), resource(resource), cost(cost), seconds(cooldown) {}
+    PlayerAttack() : runtime::AttackAction({}) {}
+    bool PlayerOnly() const final { return true; }
+    runtime::ActionSpec Definition() const final
+    {
+        auto spec = ActionDefinition::Definition();
+        spec.policy.channels = {"Movement", "UpperBody"};
+        spec.policy.priority = 1;
+        spec.policy.interruptible = false;
+        spec.policy.cancelOnDamage = true;
+        return spec;
+    }
+
+    void Bind(Data& data) final
+    {
+        state = &data;
+        SetAttack(Motion());
+    }
+
+protected:
+    Data& State() const { return *state; }
+    virtual runtime::AttackSpec Motion() const = 0;
+
+private:
+    Data* state = nullptr;
+};
+
+// 詠唱を開始できたときだけ共有リソースを消費する。
+template<class Data>
+class MagicAction : public PlayerAttack<Data>
+{
+protected:
+    virtual runtime::AbilityResource& Resource() const = 0;
+    virtual float Cost() const = 0;
+    virtual float CooldownSeconds() const = 0;
+
 private:
     bool Begin(Character& body, const ColliderComponent* target) final
     {
-        return resource.TryUse(cost, seconds, [&] { return AttackAction::Begin(body, target); });
+        return Resource().TryUse(Cost(), CooldownSeconds(), [&] {
+            return runtime::AttackAction::Begin(body, target);
+        });
     }
-    AbilityResource& resource;
-    float cost, seconds;
 };
 
-} // namespace toy::kit::runtime
+} // namespace toy::kit

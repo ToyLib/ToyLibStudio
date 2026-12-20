@@ -3,7 +3,6 @@
 #include "FireBall.h"
 #include "HealEffect.h"
 #include "KitCharacter/Control/PlayerControls.h"
-#include "KitCharacter/ResidentActions.h"
 #include "KitCore/Audio.h"
 #include "KitGameplay/MovementUtil.h"
 #include "Physics/ColliderComponent.h"
@@ -21,6 +20,14 @@ struct TobyState
     toy::kit::runtime::AbilityResource magic{toy::kit::ResourcePool(100), {}};
     std::vector<std::unique_ptr<FireBall>> shots;
     std::unique_ptr<HealEffect> heal;
+
+    // プレイヤー個体にだけ共有状態を作る。登録時や一覧出力時には呼ばれない。
+    static std::shared_ptr<TobyState> Create(toy::Application* app, toy::kit::Character& body,
+                                             const toy::kit::character::CharacterData& data)
+    {
+        if (data.role != toy::kit::character::CharacterRole::Player) return {};
+        return std::make_shared<TobyState>(app, body, data.player.motions);
+    }
 
     // 通常時の再生速度を設定し、この個体が倒れたときの後処理を接続する。
     TobyState(toy::Application* app, toy::kit::Character& body, const toy::kit::character::PlayerMotions& motions)
@@ -71,22 +78,26 @@ struct TobyState
 };
 
 // 剣の一振りを管理し、命中に合わせて効果音とヒットストップを発生させる。
-class SlashAction final : public toy::kit::runtime::AttackAction
+class SlashAction final : public toy::kit::PlayerAttack<TobyState>
 {
-    TobyState& player;
     // 購読をこの一振りに限定し、次の攻撃で命中音やヒットストップが重複するのを防ぐ。
     std::shared_ptr<void> hit;
 public:
-    // 攻撃と待機のモーション、剣の判定時間、軌跡の描画を設定する。
-    explicit SlashAction(TobyState& p)
-        : AttackAction({p.motions.attack, p.motions.idle, {.30f, .55f, 3.f, 2.5f}, true, toy::AnimFlags::Trail}),
-          player(p) {}
+    std::string Id() const override { return "OniTaiji.Toby.Slash"; }
+    std::string Description() const override { return "剣攻撃"; }
+
+    // プレイヤーに設定されたモーションを使い、斬撃の判定時間と軌跡を指定する。
+    toy::kit::runtime::AttackSpec Motion() const override
+    {
+        const auto& motions = State().motions;
+        return {motions.attack, motions.idle, {.30f, .55f, 3.f, 2.5f}, true, toy::AnimFlags::Trail};
+    }
 
     // 剣を振る音を鳴らし、この攻撃が命中したときの処理を登録する。
     void OnStarted(toy::kit::Character& body) override
     {
-        toy::kit::PlaySE(player.app, toy::Mount::Studio, "SE/Shake.wav", {.volume = .5f});
-        hit = body.OnAttackHit().Subscribe([&body, app = player.app](const auto&) {
+        toy::kit::PlaySE(State().app, toy::Mount::Studio, "SE/Shake.wav", {.volume = .5f});
+        hit = body.OnAttackHit().Subscribe([&body, app = State().app](const auto&) {
             body.StartHitStop(.08f);
             toy::kit::PlaySE(app, toy::Mount::Studio, "SE/Attack.wav", {.volume = 1.f});
         });
@@ -97,38 +108,51 @@ public:
 // MagicAction は詠唱の開始に成功したときだけ MP を消費し、共通のクールダウンを開始する。
 constexpr toy::kit::AttackTiming castTiming{.35f, .55f, 0.f, 0.f, 1.f, false};
 
-// 詠唱が発動点まで進んだときに Toby 自身を回復する。
-class HealAction final : public toy::kit::runtime::MagicAction
+// 二つの魔法が同じ MP と再使用の待ち時間を使う。
+class TobyMagic : public toy::kit::MagicAction<TobyState>
 {
-    TobyState& player;
+    toy::kit::runtime::AbilityResource& Resource() const final { return State().magic; }
+};
+
+// 詠唱が発動点まで進んだときに Toby 自身を回復する。
+class HealAction final : public TobyMagic
+{
 public:
-    // 共通の魔法リソースに対して消費 MP 25、再使用まで 4 秒を設定する。
-    explicit HealAction(TobyState& p)
-        : MagicAction({14, p.motions.idle, castTiming}, p.magic, 25.f, 4.f), player(p) {}
+    std::string Id() const override { return "OniTaiji.Toby.Heal"; }
+    std::string Description() const override { return "回復"; }
+    float Cost() const override { return 25.f; }
+    float CooldownSeconds() const override { return 4.f; }
+    toy::kit::runtime::AttackSpec Motion() const override
+    {
+        return {14, State().motions.idle, castTiming};
+    }
 
     // 詠唱開始を音で知らせる。HP の変更は発動通知まで待つ。
     void OnStarted(toy::kit::Character&) override
     {
-        toy::kit::PlaySE(player.app, toy::Mount::ToyKit, "SE/Cast.wav", {.volume = .5f});
+        toy::kit::PlaySE(State().app, toy::Mount::ToyKit, "SE/Cast.wav", {.volume = .5f});
     }
     // HP を 30 回復し、現在位置から回復の演出を始める。
     void OnActivate(toy::kit::Character& body) override
     {
         body.Heal(30);
-        player.heal = std::make_unique<HealEffect>(player.app, body.GetPosition());
+        State().heal = std::make_unique<HealEffect>(State().app, body.GetPosition());
     }
 };
 
 // 詠唱開始時の相手を記録し、発動時のロック状態に応じて火球を放つ。
-class FireAction final : public toy::kit::runtime::MagicAction
+class FireAction final : public TobyMagic
 {
-    TobyState& player;
     uint64_t targetId = 0;
 public:
-    // 火球の詠唱モーションと消費 MP 10、再使用まで 2 秒を設定する。
-    explicit FireAction(TobyState& p)
-        : MagicAction({15, p.motions.idle, castTiming, true, toy::AnimFlags::Trail}, p.magic, 10.f, 2.f),
-          player(p) {}
+    std::string Id() const override { return "OniTaiji.Toby.Fire"; }
+    std::string Description() const override { return "火球"; }
+    float Cost() const override { return 10.f; }
+    float CooldownSeconds() const override { return 2.f; }
+    toy::kit::runtime::AttackSpec Motion() const override
+    {
+        return {15, State().motions.idle, castTiming, true, toy::AnimFlags::Trail};
+    }
 
     // ロック対象の ID を記録し、相手の方向に体を向けて詠唱音を鳴らす。
     void OnStarted(toy::kit::Character& body) override
@@ -136,7 +160,7 @@ public:
         const auto* target = body.GetLockedTarget();
         targetId = toy::kit::Prefab::TargetId(target);
         toy::kit::FaceTowardPointXZ(body, target->GetCenterPosition());
-        toy::kit::PlaySE(player.app, toy::Mount::ToyKit, "SE/FireCast.wav", {.volume = .5f});
+        toy::kit::PlaySE(State().app, toy::Mount::ToyKit, "SE/FireCast.wav", {.volume = .5f});
     }
     // 発射位置と方向を決め、生成した火球を詠唱終了後も残る TobyState に渡す。
     void OnActivate(toy::kit::Character& body) override
@@ -151,40 +175,52 @@ public:
         Vector3 direction = target ? target->GetCenterPosition() - origin : body.GetForward();
         if (direction.LengthSq() < Math::NearZeroEpsilon) direction = body.GetForward();
         direction.Normalize();
-        player.shots.push_back(std::make_unique<FireBall>(player.app, origin, direction, target, body, 25.f, 6));
+        State().shots.push_back(std::make_unique<FireBall>(State().app, origin, direction, target, body, 25.f, 6));
+    }
+};
+
+// 技の途中も左右の入力で対象を切り替えられる。
+class SelectTargetAction final : public toy::kit::InstantAction
+{
+    std::string Id() const override { return "OniTaiji.Toby.SelectTarget"; }
+    std::string Description() const override { return "L1 / R1 で対象切替"; }
+    bool PlayerOnly() const override { return true; }
+    bool RequiresInput() const override { return true; }
+    bool AllowWhileBusy() const override { return true; }
+
+    bool Execute(toy::kit::Character& body, const toy::kit::runtime::ActionRequest& request) override
+    {
+        toy::kit::character::SelectPlayerTarget(body, *request.input);
+        return true;
+    }
+};
+
+// ロック解除は入力データを必要とせず、ヒットストップ中も受け付ける。
+class ReleaseAction final : public toy::kit::InstantAction
+{
+    std::string Id() const override { return "OniTaiji.Toby.Release"; }
+    std::string Description() const override { return "ロック解除"; }
+    bool PlayerOnly() const override { return true; }
+    bool AllowWhileBusy() const override { return true; }
+    bool AllowDuringHitStop() const override { return true; }
+
+    bool Execute(toy::kit::Character& body, const toy::kit::runtime::ActionRequest&) override
+    {
+        body.ReleaseTarget();
+        return true;
     }
 };
 
 } // namespace
 
-// 技の実行中にも受け付ける対象切り替えとロック解除を登録する。
+// 対象操作と、個体ごとの TobyState を共有する三つの技を登録する。
 void Toby::RegisterActions()
 {
-    // 切替は左右の入力を参照する。解除は入力データを必要とせず、ヒットストップ中も受け付ける。
-    toy::kit::runtime::ActionSpec select{"OniTaiji.Toby.SelectTarget", "L1 / R1 で対象切替",
-        [](toy::kit::Character& body, const toy::kit::runtime::ActionRequest& r) {
-            toy::kit::character::SelectPlayerTarget(body, *r.input);
-            return true;
-        }, true, true};
-    select.allowWhileBusy = true;
-    Action(std::move(select));
-    toy::kit::runtime::ActionSpec release{"OniTaiji.Toby.Release", "ロック解除", [](toy::kit::Character& body, const auto&) {
-        body.ReleaseTarget();
-        return true;
-    }, true};
-    release.allowWhileBusy = release.allowDuringHitStop = true;
-    Action(std::move(release));
-
-    // 三つの技は移動と上半身を占有する。同時に実行せず、被弾したら中断する。
-    toy::kit::runtime::ResidentActions<TobyState> skills(Registry());
-    const toy::kit::runtime::ActionPolicy policy{{"Movement", "UpperBody"}, 1, false, false, true};
-    skills.Add<SlashAction>({.id = "OniTaiji.Toby.Slash", .description = "剣攻撃", .playerOnly = true, .policy = policy});
-    skills.Add<FireAction>({.id = "OniTaiji.Toby.Fire", .description = "火球", .playerOnly = true, .policy = policy});
-    skills.Add<HealAction>({.id = "OniTaiji.Toby.Heal", .description = "回復", .playerOnly = true, .policy = policy});
-    skills.Install([](auto* app, toy::kit::Character& body, const auto& data) -> std::shared_ptr<TobyState> {
-        if (data.role != toy::kit::character::CharacterRole::Player) return {};
-        return std::make_shared<TobyState>(app, body, data.player.motions);
-    });
+    Action<SelectTargetAction>();
+    Action<ReleaseAction>();
+    Action<SlashAction>();
+    Action<FireAction>();
+    Action<HealAction>();
 }
 
 // 所有権は個体に残し、再生成時には古い HUD 参照が失効するようにする。
@@ -199,11 +235,8 @@ std::weak_ptr<const toy::kit::runtime::AbilityResource> Toby::Magic(
 // 探索と戦闘は同じ技を使うが、それぞれ独立して Lua 版を選べる。
 void Toby::RegisterBehaviors()
 {
-    // Lua 版も同じ ID でこの Action 一覧を使う。どちらを実行するかは Toby.json の各ステートで選ぶ。
-    const std::vector<std::string> required{"ToyKit.Move", "ToyKit.Jump", "OniTaiji.Toby.SelectTarget",
-        "OniTaiji.Toby.Release", "OniTaiji.Toby.Heal", "OniTaiji.Toby.Slash", "OniTaiji.Toby.Fire"};
-    Behavior<TobyField>("OniTaiji.Toby.Field", required);
-    Behavior<TobyBattle>("OniTaiji.Toby.Battle", required);
+    Behavior<TobyField>();
+    Behavior<TobyBattle>();
 }
 
 // 技の終了後にロック状態を評価する条件をグラフに公開する。

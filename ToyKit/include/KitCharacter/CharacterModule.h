@@ -1,5 +1,5 @@
 #pragma once
-#include "KitCharacter/CharacterRegistry.h"
+#include "KitCharacter/ResidentActions.h"
 
 #include <type_traits>
 
@@ -17,7 +17,7 @@ public:
     virtual bool AllowWhileBusy() const { return false; }
     virtual bool AllowDuringHitStop() const { return false; }
 
-    runtime::ActionSpec Definition() const
+    virtual runtime::ActionSpec Definition() const
     {
         runtime::ActionSpec spec;
         spec.id = Id();
@@ -28,6 +28,15 @@ public:
         spec.allowDuringHitStop = AllowDuringHitStop();
         return spec;
     }
+};
+
+// 個体の共有データを必要とする技。実行インスタンスの生成時だけ Bind する。
+template<class State>
+class ResidentAction : public ActionDefinition
+{
+public:
+    using SharedState = State;
+    virtual void Bind(State&) = 0;
 };
 
 class InstantAction : public ActionDefinition
@@ -102,15 +111,21 @@ protected:
     template<class T>
     void Action()
     {
-        const T definition;
+        const T instance;
+        const ActionDefinition& definition = instance;
         auto spec = definition.Definition();
-        if constexpr (std::is_base_of_v<InstantAction, T>)
+        if constexpr (requires { typename T::SharedState; })
+        {
+            runtime::ResidentActions<typename T::SharedState>::template Add<T>(Registry(), std::move(spec));
+            return;
+        }
+        else if constexpr (std::is_base_of_v<InstantAction, T>)
             spec.handler = [](Character& body, const runtime::ActionRequest& request) {
                 T action;
                 return static_cast<InstantAction&>(action).Execute(body, request);
             };
         else if constexpr (std::is_base_of_v<ServiceAction, T>)
-            spec.service = static_cast<const ServiceAction&>(definition).Service();
+            spec.service = static_cast<const ServiceAction&>(instance).Service();
         else
         {
             static_assert(std::is_base_of_v<toy::kit::Action, T>);
@@ -124,17 +139,9 @@ protected:
     {
         const T instance;
         const toy::kit::Behavior& definition = instance;
-        Behavior<T>(definition.Id(), definition.RequiredActions(), definition.Defaults());
-    }
-
-    void Action(runtime::ActionSpec spec) { Registry().RegisterAction(std::move(spec)); }
-
-    template<class T>
-    void Behavior(const std::string& id, std::vector<std::string> required,
-                  character::BehaviorArgs defaults = {})
-    {
-        Registry().RegisterBehavior<T>(id, std::move(required));
-        Registry().behaviors.at(id).defaults = std::move(defaults);
+        const auto id = definition.Id();
+        Registry().RegisterBehavior<T>(id, definition.RequiredActions());
+        Registry().behaviors.at(id).defaults = definition.Defaults();
     }
 
     void Condition(const std::string& id, runtime::Condition test)

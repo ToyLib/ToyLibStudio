@@ -5,7 +5,6 @@
 #include <chrono>
 #include "KitCharacter/CharacterModule.h"
 #include "KitCharacter/AttackAction.h"
-#include "KitCharacter/ResidentActions.h"
 using namespace toy::kit::runtime;
 
 int main()
@@ -29,13 +28,25 @@ int main()
     try { CharacterRegistry::TryCatalog("Unlinked"); CHECK(false); }
     catch (const std::invalid_argument&) {}
 
+    struct Go final : toy::kit::InstantAction
+    {
+        std::string Id() const override { return "Probe.Go"; }
+        std::string Description() const override { return "go"; }
+        bool Execute(toy::kit::Character&, const ActionRequest&) override { return true; }
+    };
+    struct Wait final : toy::kit::Behavior
+    {
+        std::string Id() const override { return "Probe.Wait"; }
+        std::vector<std::string> RequiredActions() const override { return {"Probe.Go"}; }
+        BehaviorArgs Defaults() const override { return {{"seconds", 2.f}}; }
+    };
     struct Skills : toy::kit::CharacterModule
     {
-        void RegisterActions() override { Action({"Probe.Go", "go", [](auto&, const auto&) { return true; }}); }
+        void RegisterActions() override { Action<Go>(); }
     };
     struct Rules : toy::kit::CharacterModule
     {
-        void RegisterBehaviors() override { Behavior<toy::kit::runtime::Behavior>("Probe.Wait", {"Probe.Go"}); }
+        void RegisterBehaviors() override { Behavior<Wait>(); }
         void RegisterConditions() override { Condition("Probe.Ready", [](const Observation&) { return true; }); }
     };
     using toy::kit::CharacterModule;
@@ -48,6 +59,8 @@ int main()
     CHECK(CharacterRegistry::Catalog("Probe").Metadata("Probe") == probe.Metadata("Probe"));
     CHECK(probe.actions.contains("Probe.Go") && probe.conditions.contains("Probe.Ready"));
     CHECK(probe.behaviors.at("Probe.Wait").requiredActions.at(0) == "Probe.Go");
+    CHECK(probe.behaviors.at("Probe.Wait").defaults.at("seconds") == 2.f);
+    CHECK(probe.actions.at("Probe.Go").handler && !probe.actions.at("Probe.Go").Ongoing());
     try { CharacterModule::Install<Skills>(probe); CHECK(false); }
     catch (const std::invalid_argument&) {}
 
