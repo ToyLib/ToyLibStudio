@@ -2,10 +2,9 @@
   "time": {
     "hour": 22,
     "minute": 0,
-    "timeScale": 3000,
-    "running": true
+    "running": true,
+    "scale": 3000
   },
-  "sky": { "type": "Weather" },
   "weather": {
     "type": "SNOW",
     "overlay": true
@@ -16,7 +15,7 @@
       0.5,
       0.5
     ],
-    "directional": {
+    "sun": {
       "position": [
         0,
         10,
@@ -36,42 +35,44 @@
         0.5,
         0.5,
         0.5
-      ],
-      "intensity": 1
-    }
+      ]
+    },
+    "intensity": 1,
+    "pointLights": [
+      {
+        "name": "WaterEffect",
+        "enabled": true,
+        "data": {
+          "position": [
+            8,
+            4,
+            -30
+          ],
+          "color": [
+            0.5,
+            0.5,
+            1
+          ],
+          "intensity": 3,
+          "radius": 28,
+          "constant": 1,
+          "linear": 0.09,
+          "quadratic": 0.032
+        }
+      }
+    ]
   },
   "fog": {
-    "color": [
-      0.4,
-      0.4,
-      0.4
-    ],
-    "near": 0.001,
-    "far": 200
-  },
-  "pointLights": [
-    {
-      "name": "WaterEffect",
-      "enabled": true,
-      "position": [
-        8,
-        4,
-        -30
-      ],
+    "base": {
       "color": [
-        0.5,
-        0.5,
-        1
+        0.4,
+        0.4,
+        0.4
       ],
-      "intensity": 3,
-      "radius": 28,
-      "attenuation": {
-        "constant": 1,
-        "linear": 0.09,
-        "quadratic": 0.032
-      }
+      "near": 0.001,
+      "far": 200
     }
-  ],
+  },
   "particles": [
     {
       "type": "Snow",
@@ -83,5 +84,6 @@
       "scale": 1,
       "followCamera": true
     }
-  ]
+  ],
+  "sky": "Weather"
 }

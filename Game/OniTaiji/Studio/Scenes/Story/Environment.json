@@ -1,17 +1,55 @@
 {
-  "time": { "hour": 21, "minute": 0, "timeScale": 0, "running": true },
-  "sky": { "type": "Weather" },
-  "weather": { "type": "STORM", "overlay": true },
+  "time": {
+    "hour": 21,
+    "minute": 0,
+    "running": true,
+    "scale": 0
+  },
+  "weather": {
+    "type": "STORM",
+    "overlay": true
+  },
   "lighting": {
-    "ambient": [0.5, 0.5, 0.5],
-    "directional": {
-      "position": [0, 10, -20],
-      "target": [0, 0, 0],
-      "diffuse": [0.8, 0.8, 0.8],
-      "specular": [0.5, 0.5, 0.5],
-      "intensity": 1.0
+    "ambient": [
+      0.5,
+      0.5,
+      0.5
+    ],
+    "sun": {
+      "position": [
+        0,
+        10,
+        -20
+      ],
+      "target": [
+        0,
+        0,
+        0
+      ],
+      "diffuse": [
+        0.8,
+        0.8,
+        0.8
+      ],
+      "specular": [
+        0.5,
+        0.5,
+        0.5
+      ]
+    },
+    "intensity": 1.0,
+    "pointLights": []
+  },
+  "fog": {
+    "base": {
+      "color": [
+        0.4,
+        0.4,
+        0.4
+      ],
+      "near": 0.001,
+      "far": 200.0
     }
   },
-  "fog": { "color": [0.4, 0.4, 0.4], "near": 0.001, "far": 200.0 },
-  "pointLights": []
+  "sky": "Weather"
 }

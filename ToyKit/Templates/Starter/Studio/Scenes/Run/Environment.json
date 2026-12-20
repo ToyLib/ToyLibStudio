@@ -1,12 +1,14 @@
 {
   "fog": {
-    "color": [
-      0.4000000059604645,
-      0.4000000059604645,
-      0.4000000059604645
-    ],
-    "far": 200.0,
-    "near": 0.0010000000474974513
+    "base": {
+      "color": [
+        0.4000000059604645,
+        0.4000000059604645,
+        0.4000000059604645
+      ],
+      "near": 0.0010000000474974513,
+      "far": 200.0
+    }
   },
   "lighting": {
     "ambient": [
@@ -14,13 +16,12 @@
       0.5,
       0.5
     ],
-    "directional": {
+    "sun": {
       "diffuse": [
         0.800000011920929,
         0.800000011920929,
         0.800000011920929
       ],
-      "intensity": 1.0,
       "position": [
         0.0,
         10.0,
@@ -36,25 +37,26 @@
         0.0,
         0.0
       ]
-    }
+    },
+    "intensity": 1.0,
+    "pointLights": []
   },
   "particles": [],
-  "pointLights": [],
-  "sky": {
-    "nebulaStrength": 0.5,
-    "rotationSpeed": 0.009999999776482582,
-    "starBrightness": 1.2000000476837158,
-    "starDensity": 0.800000011920929,
-    "type": "Weather"
-  },
   "time": {
     "hour": 14,
     "minute": 43,
     "running": false,
-    "timeScale": 0.0
+    "scale": 0.0
   },
   "weather": {
     "overlay": true,
     "type": "CLEAR"
+  },
+  "sky": "Weather",
+  "space": {
+    "nebulaStrength": 0.5,
+    "rotationSpeed": 0.009999999776482582,
+    "starBrightness": 1.2000000476837158,
+    "starDensity": 0.800000011920929
   }
 }

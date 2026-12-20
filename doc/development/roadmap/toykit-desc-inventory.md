@@ -19,7 +19,7 @@
 | Kit で表したい意図 | 指定時の動作 | 保存・再編集 |
 |---|---|---|
 | 地形の種類と必要な上書きだけを指定する | 3 項目の未指定と明示値を分離済み | 保存時の未指定の維持を Phase 4 でも確認する |
-| 空を選び、必要なら照明を個別に指定する | 明示した Auto と Manual は空の変更後も保持 | 空は sky.type に集約。天候を変更しても空は変わらない |
+| 空を選び、必要なら照明を個別に指定する | 明示した Auto と Manual は空の変更後も保持 | 空は sky に集約。天候を変更しても空は変わらない |
 | 曲を停止する | C++ と JSON で Stop のみ指定可能 | 保存済みの曲と音量は Play に戻すまで適用しない |
 | HUD の枠だけを置く、または標準部品を作る | widget の未指定と空指定で生成の有無が変わる | Gear の上書き保存で既定に戻したスタイルを削除済み |
 | キャラクターの役割と能力を指定する | ロックオンの既定は戦闘の有無に追従する。HP 表示は独立。非戦闘でも保持する値がある | 実際の表示条件とデータの初期値を分ける。役割変更時は設定の有無だけを調整し、クリップの解決は Kit に委ねる |
@@ -68,12 +68,12 @@ DefineEnvironment で SetEnvironment と SetAudio を個別に呼ぶ。[Environm
 
 | Desc の項目と初期値 | 現行 JSON の表現・省略 | [Environment](../../../ToyKitGear/src/GearEditor/Environment)・[AudioPanel](../../../ToyKitGear/src/GearEditor/AudioPanel.cpp) |
 |---|---|---|
-| time.hour 12、time.minute 0、time.running は true、time.scale は 60、time.restoreOnExit は false | time 内で hour、minute、running、timeScale は必須。restoreOnExit は省略可 | 時刻、進行、倍率、退場時の復元。停止と倍率ゼロは別に保持 |
-| weather.type は晴れ、weather.intensity は 1、weather.overlay は true | weather.type と overlay は必須、intensity は任意 | 天候、強度、画面効果を編集 |
-| sky は Weather、space は SpaceDomeSettings の初期値 | sky 指定時は type が必須。starDensity、starBrightness、nebulaStrength、rotationSpeed は任意。sky 省略時は EnvironmentDesc の Weather を使用 | 空の種類、星と星雲、回転を編集 |
-| lighting.automatic は未指定。ResolveAutomaticLighting() は Weather のときだけ既定で true。lighting.ambient は各 0.5、lighting.intensity は 1 | lighting.automatic 省略時は sky が Weather の場合だけ true。ambient と directional の position、target、diffuse、specular、intensity は必須 | Default、Auto、Manual から選ぶ。手動光源の位置と目標は異なる必要がある |
-| fog.base の近距離 0.00001、遠距離 100、色は各 0.5。fog.distanceScale は 1、fog.weatherEnabled は false | fog の near、far、color は必須。distanceScale、weatherEnabled は任意 | 基準距離と天候補正を別に編集 |
-| lighting.pointLights は空。各 EnvironmentLight は有効 | 空でもルート直下の pointLights 配列は必須。各要素は name、enabled、position、color、intensity、radius、attenuation の constant、linear、quadratic が必須 | 点光源編集。件数上限と数値を検査 |
+| time.hour 12、time.minute 0、time.running は true、time.scale は 60、time.restoreOnExit は false | hour、minute、running、scale、restoreOnExit を個別に省略可 | 時刻、進行、倍率、退場時の復元。停止と倍率ゼロは別に保持 |
+| weather.type は晴れ、weather.intensity は 1、weather.overlay は true | type、overlay、intensity を個別に省略可 | 天候、強度、画面効果を編集 |
+| sky は Weather、space は SpaceDomeSettings の初期値 | sky は Weather / None / Space。space は星と星雲の設定。各項目を省略可 | 空の種類、星と星雲、回転を編集 |
+| lighting.automatic は未指定。ResolveAutomaticLighting() は Weather のときだけ既定で true。lighting.ambient は各 0.5、lighting.intensity は 1 | automatic は未指定時だけ sky に追従。ambient、sun、intensity は独立に省略可 | Default、Auto、Manual から選ぶ。手動光源の位置と目標は異なる必要がある |
+| fog.base の近距離 0.00001、遠距離 100、色は各 0.5。fog.distanceScale は 1、fog.weatherEnabled は false | base 内で near、far、color を指定。distanceScale、weatherEnabled は base の外。各項目を省略可 | 基準距離と天候補正を別に編集 |
+| lighting.pointLights は空。各 EnvironmentLight は有効 | lighting.pointLights の各要素は name、enabled、data。位置、色、減衰などは data にまとめ、個別に省略可 | 点光源編集。件数上限と数値を検査 |
 | particles は空。ParticleRef の offset は原点、scale は 1、followCamera は false | particles は任意。要素の type は必須、残りは省略可 | ParticleEditor。ID と正の倍率を検査 |
 | mode は Continue、file は空、volume は 1、fadeInSec は 0 | bgm.mode は必須。Play のみ file も必須。volume と fadeInSec は省略時に Desc の初期値を使用 | Stop と Continue では曲の入力欄を隠す。Play は曲が必要。音量 0〜1、フェードは非負 |
 

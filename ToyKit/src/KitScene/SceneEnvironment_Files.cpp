@@ -122,7 +122,14 @@ bool SceneEnvironment::SwitchPreset(const std::string& id)
 bool SceneEnvironment::HasUnsavedChanges()
 {
     SyncLights();
-    return detail::EncodeEnvironment(mSettings) != detail::EncodeEnvironment(mSaved);
+    try
+    {
+        return detail::EncodeEnvironment(mSettings) != detail::EncodeEnvironment(mSaved);
+    }
+    catch (const std::invalid_argument&)
+    {
+        return true; // 編集途中の不正な設定は未保存として扱う。
+    }
 }
 
 void SceneEnvironment::InitFromCode(EnvironmentDesc settings)
@@ -231,7 +238,6 @@ bool SceneEnvironment::SaveAs(const std::string& relativePath, bool useAsCurrent
 
         SyncLights();
         const auto root = detail::EncodeEnvironment(mSettings);
-        detail::DecodeEnvironment(root);
         if (!JsonHelper::CreateNewFile(path, root))
         {
             return false;
@@ -276,14 +282,7 @@ bool SceneEnvironment::Save()
         {
             return false;
         }
-        auto patch = detail::EncodeEnvironment(mSettings);
-        // merge_patch は省略したキーを保持する。Default に戻した指定は削除する。
-        if (!mSettings.lighting.automatic.has_value())
-        {
-            patch["lighting"]["automatic"] = nullptr;
-        }
-        root.merge_patch(patch);
-        detail::DecodeEnvironment(root);
+        root = detail::EncodeEnvironment(mSettings);
         if (!JsonHelper::ReplaceWithBackup(mPath, root))
         {
             return false;

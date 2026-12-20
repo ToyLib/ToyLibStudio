@@ -211,6 +211,10 @@ void EnvironmentDefaults()
     using toy::kit::detail::EncodeEnvironment;
     using toy::kit::detail::DecodeEnvironment;
     EnvironmentDesc d;
+    CHECK(EnvironmentJson(ParseEnvironment("{}")) == EnvironmentJson(d));
+    const auto sparse = ParseEnvironment(R"({"sky":"Space","lighting":{"automatic":false,"pointLights":[{}]}})");
+    CHECK(sparse.lighting.automatic == false && sparse.lighting.pointLights[0].name == EnvironmentLight{}.name);
+    CHECK(sparse.sky == SkyType::Space && sparse.space.starDensity == d.space.starDensity);
     CHECK(d.time.hour == 12 && d.time.minute == 0 && d.time.scale == 60);
     CHECK(d.time.running && !d.time.restoreOnExit);
     CHECK(d.weather.type == toy::WeatherType::CLEAR && d.weather.intensity == 1 && d.weather.overlay);
@@ -219,9 +223,9 @@ void EnvironmentDefaults()
     d.time = {.hour = 14, .minute = 43, .scale = 0, .running = false};
     d.lighting.pointLights.push_back({.name = "Lamp", .enabled = false});
     const auto json = EncodeEnvironment(d);
-    CHECK(json.at("time").at("timeScale") == 0);
-    CHECK(!json.at("lighting").contains("pointLights"));
-    CHECK(json.at("pointLights").at(0).at("name") == "Lamp");
+    CHECK(json.at("time").at("scale") == 0);
+    CHECK(!json.contains("pointLights"));
+    CHECK(json.at("lighting").at("pointLights").at(0).at("name") == "Lamp");
     const auto copy = DecodeEnvironment(json);
     CHECK(copy.time.hour == 14 && copy.time.minute == 43 && !copy.time.running && copy.time.scale == 0);
     CHECK(!copy.lighting.pointLights.at(0).enabled);
@@ -273,7 +277,7 @@ void EnvironmentSkies()
         rejected = true;
     }
     CHECK(rejected);
-    root["sky"] = {{"type", "None"}};
+    root["sky"] = "None";
     const auto noDome = DecodeEnvironment(root);
     CHECK(noDome.sky == SkyType::None && !noDome.ResolveAutomaticLighting());
 
@@ -281,7 +285,8 @@ void EnvironmentSkies()
     manual["lighting"]["automatic"] = true;
     CHECK(DecodeEnvironment(manual).ResolveAutomaticLighting());
 
-    root["sky"] = {{"type", "Space"}, {"rotationSpeed", -0.25}};
+    root["sky"] = "Space";
+    root["space"] = {{"rotationSpeed", -0.25}};
     d = DecodeEnvironment(root);
     CHECK(d.sky == SkyType::Space && d.space.rotationSpeed == -0.25f);
     CHECK(d.space.starDensity == toy::SpaceDomeSettings{}.starDensity);
@@ -294,7 +299,7 @@ void EnvironmentSkies()
     d.space.nebulaStrength = 0.8f;
     d.weather.type = toy::WeatherType::SNOW;
     auto saved = EncodeEnvironment(d);
-    CHECK(!saved["weather"].contains("dome") && saved["sky"]["type"] == "Space");
+    CHECK(!saved["weather"].contains("dome") && saved["sky"] == "Space");
     CHECK(!saved.contains("bgm"));
     CHECK(!saved.contains("nameBoard"));
     CHECK(!saved.contains("postEffect"));
@@ -318,14 +323,13 @@ void EnvironmentSkies()
     CHECK(copy.sky == SkyType::Space && copy.weather.type == toy::WeatherType::SNOW);
     CHECK(copy.space.starDensity == 0.4f && copy.space.starBrightness == 1.5f);
     CHECK(copy.space.nebulaStrength == 0.8f && copy.space.rotationSpeed == -0.25f);
-    for (const auto& invalid : {nlohmann::json{{"type", "Unknown"}},
-                                nlohmann::json{{"type", "Space"}, {"starDensity", 2}}})
+    for (const auto* invalid : {R"({"sky":"Unknown"})", R"({"space":{"starDensity":2}})",
+                                R"({"lighting":{"sun":{"typo":0}}})", R"({"time":{"timeScale":1}})"})
     {
-        saved["sky"] = invalid;
         bool rejected = false;
         try
         {
-            DecodeEnvironment(saved);
+            ParseEnvironment(invalid);
         }
         catch (const std::invalid_argument&)
         {

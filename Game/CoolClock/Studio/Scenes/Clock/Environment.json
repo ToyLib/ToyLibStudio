@@ -1,12 +1,14 @@
 {
   "fog": {
-    "color": [
-      0.4,
-      0.4,
-      0.4
-    ],
-    "near": 1200,
-    "far": 1800
+    "base": {
+      "color": [
+        0.4,
+        0.4,
+        0.4
+      ],
+      "near": 1200,
+      "far": 1800
+    }
   },
   "lighting": {
     "ambient": [
@@ -14,13 +16,12 @@
       0.5,
       0.5
     ],
-    "directional": {
+    "sun": {
       "diffuse": [
         0.800000011920929,
         0.800000011920929,
         0.800000011920929
       ],
-      "intensity": 1.0,
       "position": [
         -1,
         7,
@@ -36,21 +37,20 @@
         0.0,
         0.0
       ]
-    }
+    },
+    "intensity": 1.0,
+    "pointLights": []
   },
   "particles": [],
-  "pointLights": [],
-  "sky": {
-    "type": "None"
-  },
   "time": {
     "hour": 14,
     "minute": 43,
     "running": false,
-    "timeScale": 0.0
+    "scale": 0.0
   },
   "weather": {
     "overlay": false,
     "type": "CLEAR"
-  }
+  },
+  "sky": "None"
 }

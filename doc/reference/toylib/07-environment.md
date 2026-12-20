@@ -78,8 +78,8 @@ ToyKit では **F10 → Environment → Time & weather → Sky → Space** で�
 
 ```json
 {
-  "sky": {
-    "type": "Space",
+  "sky": "Space",
+  "space": {
     "starDensity": 0.8,
     "starBrightness": 1.2,
     "nebulaStrength": 0.5,
@@ -88,7 +88,7 @@ ToyKit では **F10 → Environment → Time & weather → Sky → Space** で�
 }
 ```
 
-星の密度は 0〜1、明るさは 0〜5、星雲の強さは 0〜3、回転速度は −1〜1 rad/s です。負の速度で逆回転します。星雲の強さを 0 にすると星だけが残ります。Space の間は天候オーバーレイが非表示になり、Weather に戻すと元の設定を使います。`sky` を省略すると Weather になります。空を描画しない場合は `sky.type` に `None` を指定します。
+星の密度は 0〜1、明るさは 0〜5、星雲の強さは 0〜3、回転速度は −1〜1 rad/s です。負の速度で逆回転します。星雲の強さを 0 にすると星だけが残ります。Space の間は天候オーバーレイが非表示になり、Weather に戻すと元の設定を使います。`sky` を省略すると Weather になります。空を描画しない場合は `sky` に `None` を指定します。
 
 ## 空間に降る雪
 

@@ -496,7 +496,7 @@ effect.stage0 = {toy::PostEffectType::Bloom, 0.4f};
 GetPostEffect().SetPostEffectOverride(effect);
 ```
 
-この操作では保存用の開始時刻・天候・画面効果は変わりません。`GetEnvironment()` は環境がまだ読み込まれていなければ `nullptr` を返します。空と天候の表示には `sky.type` と `weather.overlay` を使います。
+この操作では保存用の開始時刻・天候・画面効果は変わりません。`GetEnvironment()` は環境がまだ読み込まれていなければ `nullptr` を返します。空と天候の表示には `sky` と `weather.overlay` を使います。
 
 **F10 → Environment** では次の設定も保存できます。
 

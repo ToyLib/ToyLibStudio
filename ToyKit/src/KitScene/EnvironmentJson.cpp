@@ -1,4 +1,5 @@
 #include "EnvironmentJson.h"
+#include "../JsonKeys.h"
 #include "KitParticle/ParticleJson.h"
 #include "KitStudio/StudioPaths.h"
 #include <algorithm>
@@ -42,9 +43,9 @@ void detail::ValidateEnvironment(const EnvironmentDesc& d)
     auto vector = [](const Vector3& v) { return std::isfinite(v.x) && std::isfinite(v.y) && std::isfinite(v.z); };
     auto color = [&](const Vector3& v) { return positive(v.x) && positive(v.y) && positive(v.z); };
     Require(d.time.hour >= 0 && d.time.hour < 24 && d.time.minute >= 0 && d.time.minute < 60, "time");
-    Require(range(d.time.scale, 0, 86400), "timeScale");
+    Require(range(d.time.scale, 0, 86400), "time.scale");
     Require(static_cast<size_t>(d.weather.type) < std::size(WeatherNames) && range(d.weather.intensity, 0, 1), "weather");
-    Require(static_cast<size_t>(d.sky) < std::size(SkyNames), "sky.type");
+    Require(static_cast<size_t>(d.sky) < std::size(SkyNames), "sky");
     Require(range(d.space.starDensity, 0, 1) && range(d.space.starBrightness, 0, 5) &&
             range(d.space.nebulaStrength, 0, 3) && range(d.space.rotationSpeed, -1, 1), "sky");
     const auto& sun = d.lighting.sun;
@@ -68,131 +69,172 @@ void detail::ValidateEnvironment(const EnvironmentDesc& d)
     }
 }
 
-// 環境設定を JSON から復元し、省略された値には各項目の既定値を使う。
+namespace {
+
+const Json& Section(const Json& parent, const char* key)
+{
+    static const auto empty = Json::object();
+    return parent.contains(key) ? parent.at(key) : empty;
+}
+
+void Read(const Json& object, const char* key, float& value)
+{
+    if (object.contains(key))
+    {
+        value = Number(object.at(key));
+    }
+}
+
+void Read(const Json& object, const char* key, Vector3& value)
+{
+    if (object.contains(key))
+    {
+        value = ReadVector(object.at(key));
+    }
+}
+
+void Read(const Json& object, const char* key, bool& value)
+{
+    if (object.contains(key))
+    {
+        Require(object.at(key).is_boolean(), key);
+        value = object.at(key).get<bool>();
+    }
+}
+
+template<class Enum, size_t N>
+void ReadEnum(const Json& object, const char* key, Enum& value, const char* const (&names)[N])
+{
+    if (object.contains(key))
+    {
+        const auto& name = object.at(key);
+        const auto it = std::find(std::begin(names), std::end(names), name);
+        Require(it != std::end(names), key);
+        value = static_cast<Enum>(it - std::begin(names));
+    }
+}
+
+} // namespace
+
 EnvironmentDesc detail::DecodeEnvironment(const Json& root)
 {
+    CheckKeys(root, {"time", "weather", "sky", "space", "lighting", "fog", "particles"});
     EnvironmentDesc d;
     if (root.contains("particles"))
     {
-        root.at("particles").get_to(d.particles);
+        const auto& particles = root.at("particles");
+        Require(particles.is_array(), "particles");
+        for (const auto& ref : particles)
+        {
+            CheckKeys(ref, {"type", "offset", "scale", "followCamera"});
+        }
+        particles.get_to(d.particles);
     }
-    const auto& time = root.at("time");
-    auto readTime = [&](const char* key, int maximum)
-    {
-        const auto& n = time.at(key);
-        Require(n.is_number_integer() && n >= 0 && n <= maximum, key);
-        return n.get<int>();
+
+    const auto& time = Section(root, "time");
+    CheckKeys(time, {"hour", "minute", "running", "scale", "restoreOnExit"});
+    auto clock = [&](const char* key, int& value, int maximum) {
+        if (time.contains(key))
+        {
+            const auto& n = time.at(key);
+            Require(n.is_number_integer() && n >= 0 && n <= maximum, key);
+            value = n.get<int>();
+        }
     };
-    d.time.hour = readTime("hour", 23);
-    d.time.minute = readTime("minute", 59);
-    d.time.restoreOnExit = time.value("restoreOnExit", d.time.restoreOnExit);
-    d.time.running = time.at("running").get<bool>();
-    d.time.scale = Number(time.at("timeScale"));
+    clock("hour", d.time.hour, 23);
+    clock("minute", d.time.minute, 59);
+    Read(time, "scale", d.time.scale);
+    Read(time, "running", d.time.running);
+    Read(time, "restoreOnExit", d.time.restoreOnExit);
 
-    const auto& weather = root.at("weather");
-    Require(!weather.contains("dome"), "use sky.type instead of weather.dome");
-    auto type = weather.at("type").get<std::string>();
-    auto it = std::find(std::begin(WeatherNames), std::end(WeatherNames), type);
-    Require(it != std::end(WeatherNames), "weather.type");
-    d.weather.type = static_cast<WeatherType>(it - std::begin(WeatherNames));
-    if (root.contains("sky"))
-    {
-        const auto& settings = root.at("sky");
-        const auto name = settings.at("type").get<std::string>();
-        auto mode = std::find(std::begin(SkyNames), std::end(SkyNames), name);
-        Require(mode != std::end(SkyNames), "sky.type");
-        d.sky = static_cast<SkyType>(mode - std::begin(SkyNames));
-        auto read = [&](const char* key, float& value) {
-            if (settings.contains(key))
-            {
-                value = Number(settings.at(key));
-            }
-        };
-        read("starDensity", d.space.starDensity);
-        read("starBrightness", d.space.starBrightness);
-        read("nebulaStrength", d.space.nebulaStrength);
-        read("rotationSpeed", d.space.rotationSpeed);
-    }
-    if (weather.contains("intensity"))
-    {
-        d.weather.intensity = Number(weather.at("intensity"));
-    }
-    d.weather.overlay = weather.at("overlay").get<bool>();
+    const auto& weather = Section(root, "weather");
+    CheckKeys(weather, {"type", "intensity", "overlay"});
+    ReadEnum(weather, "type", d.weather.type, WeatherNames);
+    Read(weather, "intensity", d.weather.intensity);
+    Read(weather, "overlay", d.weather.overlay);
+    ReadEnum(root, "sky", d.sky, SkyNames);
+    const auto& space = Section(root, "space");
+    CheckKeys(space, {"starDensity", "starBrightness", "nebulaStrength", "rotationSpeed"});
+    Read(space, "starDensity", d.space.starDensity);
+    Read(space, "starBrightness", d.space.starBrightness);
+    Read(space, "nebulaStrength", d.space.nebulaStrength);
+    Read(space, "rotationSpeed", d.space.rotationSpeed);
 
-    const auto& lighting = root.at("lighting");
+    const auto& lighting = Section(root, "lighting");
+    CheckKeys(lighting, {"automatic", "ambient", "sun", "intensity", "pointLights"});
     if (lighting.contains("automatic"))
     {
         d.lighting.automatic = lighting.at("automatic").get<bool>();
     }
-    d.lighting.ambient = ReadVector(lighting.at("ambient"));
-    const auto& sun = lighting.at("directional");
-    d.lighting.sun.Position = ReadVector(sun.at("position"));
-    d.lighting.sun.Target = ReadVector(sun.at("target"));
-    d.lighting.sun.DiffuseColor = ReadVector(sun.at("diffuse"));
-    d.lighting.sun.SpecColor = ReadVector(sun.at("specular"));
-    d.lighting.intensity = Number(sun.at("intensity"));
-    const auto& fog = root.at("fog");
-    d.fog.base.Color = ReadVector(fog.at("color"));
-    d.fog.base.MinDist = Number(fog.at("near"));
-    d.fog.base.MaxDist = Number(fog.at("far"));
-    if (fog.contains("distanceScale"))
+    Read(lighting, "ambient", d.lighting.ambient);
+    Read(lighting, "intensity", d.lighting.intensity);
+    const auto& sun = Section(lighting, "sun");
+    CheckKeys(sun, {"position", "target", "diffuse", "specular"});
+    Read(sun, "position", d.lighting.sun.Position);
+    Read(sun, "target", d.lighting.sun.Target);
+    Read(sun, "diffuse", d.lighting.sun.DiffuseColor);
+    Read(sun, "specular", d.lighting.sun.SpecColor);
+    if (lighting.contains("pointLights"))
     {
-        d.fog.distanceScale = Number(fog.at("distanceScale"));
+        const auto& lights = lighting.at("pointLights");
+        Require(lights.is_array() && lights.size() <= kMaxScenePointLights, "pointLights");
+        for (const auto& item : lights)
+        {
+            CheckKeys(item, {"name", "enabled", "data"});
+            auto& light = d.lighting.pointLights.emplace_back();
+            light.name = item.value("name", light.name);
+            Read(item, "enabled", light.enabled);
+            const auto& data = Section(item, "data");
+            CheckKeys(data, {"position", "color", "intensity", "radius", "constant", "linear", "quadratic"});
+            Read(data, "position", light.data.position);
+            Read(data, "color", light.data.color);
+            Read(data, "intensity", light.data.intensity);
+            Read(data, "radius", light.data.radius);
+            Read(data, "constant", light.data.constant);
+            Read(data, "linear", light.data.linear);
+            Read(data, "quadratic", light.data.quadratic);
+        }
     }
-    if (fog.contains("weatherEnabled"))
-    {
-        Require(fog.at("weatherEnabled").is_boolean(), "fog.weatherEnabled");
-        d.fog.weatherEnabled = fog.at("weatherEnabled").get<bool>();
-    }
-
-    const auto& lights = root.at("pointLights");
-    Require(lights.is_array() && lights.size() <= kMaxScenePointLights, "pointLights");
-    for (const auto& entry : lights)
-    {
-        auto& l = d.lighting.pointLights.emplace_back();
-        l.name = entry.at("name").get<std::string>();
-        l.enabled = entry.at("enabled").get<bool>();
-        l.data.position = ReadVector(entry.at("position"));
-        l.data.color = ReadVector(entry.at("color"));
-        l.data.intensity = Number(entry.at("intensity"));
-        l.data.radius = Number(entry.at("radius"));
-        const auto& a = entry.at("attenuation");
-        l.data.constant = Number(a.at("constant"));
-        l.data.linear = Number(a.at("linear"));
-        l.data.quadratic = Number(a.at("quadratic"));
-    }
+    const auto& fog = Section(root, "fog");
+    CheckKeys(fog, {"base", "distanceScale", "weatherEnabled"});
+    const auto& base = Section(fog, "base");
+    CheckKeys(base, {"color", "near", "far"});
+    Read(base, "color", d.fog.base.Color);
+    Read(base, "near", d.fog.base.MinDist);
+    Read(base, "far", d.fog.base.MaxDist);
+    Read(fog, "distanceScale", d.fog.distanceScale);
+    Read(fog, "weatherEnabled", d.fog.weatherEnabled);
     ValidateEnvironment(d);
     return d;
 }
 
 Json detail::EncodeEnvironment(const EnvironmentDesc& d)
 {
+    ValidateEnvironment(d);
     auto vec = [](const Vector3& v) { return Json::array({v.x, v.y, v.z}); };
     Json lights = Json::array();
     for (const auto& l : d.lighting.pointLights)
     {
         const auto& p = l.data;
-        lights.push_back({{"name", l.name}, {"enabled", l.enabled}, {"position", vec(p.position)},
-                          {"color", vec(p.color)}, {"intensity", p.intensity}, {"radius", p.radius},
-                          {"attenuation", {{"constant", p.constant}, {"linear", p.linear}, {"quadratic", p.quadratic}}}});
+        lights.push_back({{"name", l.name}, {"enabled", l.enabled},
+                          {"data", {{"position", vec(p.position)}, {"color", vec(p.color)}, {"intensity", p.intensity},
+                                    {"radius", p.radius}, {"constant", p.constant}, {"linear", p.linear}, {"quadratic", p.quadratic}}}});
     }
     const auto& s = d.lighting.sun;
     Json root = {
         {"particles", d.particles},
         {"time", {{"restoreOnExit", d.time.restoreOnExit}, {"hour", d.time.hour}, {"minute", d.time.minute},
-                  {"running", d.time.running}, {"timeScale", d.time.scale}}},
-        {"sky", {{"type", SkyNames[static_cast<int>(d.sky)]},
-                 {"starDensity", d.space.starDensity}, {"starBrightness", d.space.starBrightness},
-                 {"nebulaStrength", d.space.nebulaStrength}, {"rotationSpeed", d.space.rotationSpeed}}},
+                  {"running", d.time.running}, {"scale", d.time.scale}}},
+        {"sky", SkyNames[static_cast<int>(d.sky)]},
+        {"space", {{"starDensity", d.space.starDensity}, {"starBrightness", d.space.starBrightness},
+                   {"nebulaStrength", d.space.nebulaStrength}, {"rotationSpeed", d.space.rotationSpeed}}},
         {"weather", {{"intensity", d.weather.intensity}, {"type", WeatherNames[static_cast<int>(d.weather.type)]},
                      {"overlay", d.weather.overlay}}},
-        {"lighting", {{"ambient", vec(d.lighting.ambient)}, {"directional", {
-            {"position", vec(s.Position)}, {"target", vec(s.Target)}, {"diffuse", vec(s.DiffuseColor)},
-            {"specular", vec(s.SpecColor)}, {"intensity", d.lighting.intensity}}}}},
-
-        {"fog", {{"color", vec(d.fog.base.Color)}, {"near", d.fog.base.MinDist}, {"far", d.fog.base.MaxDist},
-                 {"distanceScale", d.fog.distanceScale}, {"weatherEnabled", d.fog.weatherEnabled}}},
-        {"pointLights", lights}
+        {"lighting", {{"ambient", vec(d.lighting.ambient)}, {"intensity", d.lighting.intensity},
+                      {"pointLights", std::move(lights)}, {"sun", {{"position", vec(s.Position)}, {"target", vec(s.Target)},
+                      {"diffuse", vec(s.DiffuseColor)}, {"specular", vec(s.SpecColor)}}}}},
+        {"fog", {{"base", {{"color", vec(d.fog.base.Color)}, {"near", d.fog.base.MinDist}, {"far", d.fog.base.MaxDist}}},
+                 {"distanceScale", d.fog.distanceScale}, {"weatherEnabled", d.fog.weatherEnabled}}}
     };
     if (d.lighting.automatic.has_value())
     {
@@ -208,7 +250,6 @@ EnvironmentDesc ParseEnvironment(const std::string& json)
 
 std::string EnvironmentJson(const EnvironmentDesc& desc)
 {
-    detail::ValidateEnvironment(desc);
     return detail::EncodeEnvironment(desc).dump(2) + "\n";
 }
 } // namespace toy::kit
