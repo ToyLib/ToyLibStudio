@@ -22,6 +22,7 @@ public:
         Json data;
         Json initial;
         const Vector3* source;
+        int editId; // セッション内で一意。行を削除しても残りの行の ID は変更しない。
 
         Vector3 Position() const
         {
@@ -149,7 +150,7 @@ public:
         groups.push_back({Player, "Player", {}, {}});
         if (document.desc.player)
         {
-            groups.back().rows.push_back({root.at("player"), root.at("player"), &document.desc.player->position});
+            groups.back().rows.push_back({root.at("player"), root.at("player"), &document.desc.player->position, nextId++});
         }
 
         auto placements = [&](Kind kind, const char* key, const char* name, const auto& items) {
@@ -161,7 +162,7 @@ public:
             auto& rows = groups.back().rows;
             for (const auto& entry : root.at(key))
             {
-                rows.push_back({entry, entry, &items.at(rows.size()).position});
+                rows.push_back({entry, entry, &items.at(rows.size()).position, nextId++});
             }
         };
         placements(NPC, "npcs", "NPCs", document.desc.npcs);
@@ -172,7 +173,7 @@ public:
         for (size_t i = 0; i < document.desc.markers.size(); ++i)
         {
             const auto& item = root.at("markers").at(i);
-            groups.back().rows.push_back({item, item, &document.desc.markers[i].position});
+            groups.back().rows.push_back({item, item, &document.desc.markers[i].position, nextId++});
         }
         for (size_t i = 0; i < document.desc.spawners.size(); ++i)
         {
@@ -182,7 +183,7 @@ public:
             for (size_t j = 0; j < src.points.size(); ++j)
             {
                 const auto& point = obj.at("points").at(j);
-                groups.back().rows.push_back({point, point, &src.points[j].position});
+                groups.back().rows.push_back({point, point, &src.points[j].position, nextId++});
             }
         }
     }
@@ -306,6 +307,7 @@ public:
     }
 
 private:
+    int nextId = 1;
     void Append(size_t dest, Json data, Vector3 pos)
     {
         group = dest;
@@ -321,7 +323,7 @@ private:
             data["id"] = id;
         }
         index = rows.size();
-        rows.push_back({std::move(data), {}, nullptr});
+        rows.push_back({std::move(data), {}, nullptr, nextId++});
         Current().Move(pos);
         Current().initial = Current().data;
         selected = true;

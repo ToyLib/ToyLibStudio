@@ -288,6 +288,17 @@ void SceneSettingsPaths()
     first.ReloadHud();
     CHECK(first.checks == 1 && !first.LayoutBlocked());
     CHECK(!first.FindMarker("Eye"));
+    gear::LayoutDraft identity(*draft);
+    identity.Add(gear::LayoutDraft::NPC, "First");
+    const auto firstId = identity.Current().editId;
+    identity.Duplicate();
+    const auto secondId = identity.Current().editId;
+    CHECK(firstId != secondId && !identity.Current().source);
+    identity.index = 0;
+    identity.Delete();
+    CHECK(!identity.selected && identity.groups[identity.group].rows.front().editId == secondId);
+    identity.Add(gear::LayoutDraft::NPC, "Third");
+    CHECK(identity.Current().editId != firstId && identity.Current().editId != secondId);
     gear::LayoutDraft markers(*draft);
     CHECK(!markers.Serialize().contains("markers"));
     markers.Add(gear::LayoutDraft::Marker, {});

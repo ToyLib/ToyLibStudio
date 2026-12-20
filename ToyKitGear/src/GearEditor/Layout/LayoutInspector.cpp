@@ -10,7 +10,7 @@ void SceneViewer::Session::Inspector(float scale)
     const auto& group = draft.groups[draft.group];
     const auto before = data;
     ImGui::PushID(static_cast<int>(draft.group));
-    ImGui::PushID(static_cast<int>(draft.index));
+    ImGui::PushID(row.editId);
     ImGui::TextColored({0.40f, 0.86f, 0.80f, 1}, "%s #%zu", data.value("type", group.name).c_str(), draft.index + 1);
     ImGui::SameLine();
     if (ImGui::Button("Reset"))
@@ -228,7 +228,7 @@ void SceneViewer::Session::Inspector(float scale)
                 {
                     continue;
                 }
-                ImGui::PushID(&candidate);
+                ImGui::PushID(candidate.editId);
                 if (ImGui::Selectable(dest.c_str(), target == dest))
                 {
                     data["route"]["to"] = dest;

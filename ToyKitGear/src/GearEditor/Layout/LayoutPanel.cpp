@@ -105,7 +105,7 @@ void SceneViewer::Session::Rows()
                 std::snprintf(text, sizeof(text), "%c %02zu  %-16s %8.2f %8.2f %8.2f###row",
                     missing ? '!' : !r.source ? '+' : r.initial != r.data ? '*' : ' ', j + 1,
                     type.c_str(), pos.x, pos.y, pos.z);
-                ImGui::PushID(static_cast<int>(j));
+                ImGui::PushID(r.editId);
                 const bool active = draft.selected && draft.group == i && draft.index == j;
                 if (missing)
                 {

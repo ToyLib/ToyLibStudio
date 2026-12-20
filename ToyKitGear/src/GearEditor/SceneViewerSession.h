@@ -44,6 +44,7 @@ struct SceneViewer::Session
     struct PlacementDrag
     {
         size_t group, index;
+        int editId;
         Vector3 start;
     };
     std::optional<PlacementDrag> placementDrag;

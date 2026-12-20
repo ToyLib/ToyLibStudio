@@ -58,7 +58,7 @@ void SceneViewer::DrawMarker()
             session.fit = false;
         }
         auto& draft = session.draft;
-        if (drag && (!interactive || !draft.selected || drag->group != draft.group || drag->index != draft.index ||
+        if (drag && (!interactive || !draft.selected || drag->editId != draft.Current().editId ||
                      (!ImGui::IsMouseDown(ImGuiMouseButton_Left) && !ImGui::IsMouseReleased(ImGuiMouseButton_Left))))
         {
             drag.reset();
@@ -183,7 +183,7 @@ void SceneViewer::DrawMarker()
                 if (distance < closest || (selected && distance == closest))
                 {
                     closest = distance;
-                    drag = Session::PlacementDrag{i, j, row.Position()};
+                    drag = Session::PlacementDrag{i, j, row.editId, row.Position()};
                 }
             }
         }
