@@ -148,7 +148,7 @@ return toy::kit::character::CreateNPC(*loaded, app, pos, target);
 
 ## 5. Toby の状態と操作を結び付ける
 
-[FieldSceneBase](../../Game/OniTaiji/src/FieldSceneBase.cpp) が `SpawnLayoutPlayer` で配置された Player を生成する。省略時は Toby を使う。`ConfigureRuntime` で登録した Behavior と Action を [Toby.json](../../Game/OniTaiji/Studio/StateGraphs/Toby.json) と Toby の定義に照らして検証する。別のモデルには combat と専用技のクリップ互換性が必要になる。
+[FieldSceneBase](../../Game/OniTaiji/src/FieldSceneBase.cpp) が `SpawnLayoutPlayer` で配置された Player を生成する。省略時は Toby を使う。`ConfigureRuntime` で登録した Behavior と Action を [Toby::RegisterStates](../../Game/OniTaiji/src/Toby.cpp) と Toby の定義に照らして検証する。別のモデルには combat と専用技のクリップ互換性が必要になる。
 
 [TobyBehavior](../../Game/OniTaiji/src/TobyBehavior.cpp) が入力を解釈する。剣、火球、回復の具体的な処理は [Toby の実装](onitaiji-player.md) を参照。
 

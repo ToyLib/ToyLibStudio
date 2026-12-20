@@ -8,10 +8,9 @@ void RunOniTaijiTests()
     const auto game = std::filesystem::path(__FILE__).parent_path().parent_path().parent_path() / "Game/OniTaiji";
     const auto player = toy::kit::character::ReadCharacter(game / "Studio/Characters/Toby.json");
     const auto registry = toy::kit::runtime::CharacterRegistry::ForProject(game, player);
-    const auto graph = toy::kit::runtime::ReadDefinition(game / "Studio/StateGraphs/Toby.json");
-    registry.Validate(player, graph);
     const auto& native = registry.nativeGraphs.at("Toby");
     registry.Validate(player, native);
+    for (const auto& state : native.states) CHECK(state.implementation == "C++");
     CHECK(native.initial == "Field" && native.states.size() == 4);
     CHECK(native.transitions.front().operation == toy::kit::runtime::Operation::Reset);
     CHECK(native.transitions.at(2).operation == toy::kit::runtime::Operation::Pop);

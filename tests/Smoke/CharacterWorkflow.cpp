@@ -347,7 +347,9 @@ struct Workflow : toy::Application
         const auto start = Clock::now();
         const auto luaBefore = LuaEngine::LiveStates();
         {
-            const auto graph = rt::ReadDefinition(oni.game / "Studio/StateGraphs/Toby.json");
+            BehaviorIndex graphs;
+            graphs.Refresh(oni);
+            const auto& graph = graphs.definitions.at(hero.stateGraph);
             RuntimePreview player(*this, oni, hero, graph, hero, Vector3(0,0,5));
             // 非アクティブな Battle も含め、Lua を選択した State ごとに VM を持つ。
             const auto luaCount = std::ranges::count_if(graph.states, [](const auto& state) {

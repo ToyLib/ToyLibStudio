@@ -38,8 +38,15 @@ for game, probe in (("StarRelay", "StarRelaySmoke"), ("OniTaiji", "GameplaySmoke
             # Exercise the linked fallback without the graph file or any generated catalog.
             graph = package / "Game/OniTaiji/Studio/StateGraphs/Toby.json"
             graph.unlink(missing_ok=True)
+            scripts = package / "Game/OniTaiji/Studio/Scripts/Behaviors"
+            alternatives = list(scripts.glob("Toby_*"))
+            for script in alternatives:
+                script.rename(temp / script.name)
             run([package / (game + suffix), "--smoke"], temp, "Standalone game stopped cleanly", True)
             assert not graph.exists()
+            # The subsequent Designer probe also exercises Lua switching.
+            for script in alternatives:
+                (temp / script.name).rename(script)
         test = temp / (probe + suffix)
         shutil.copy2(probes / test.name, test)
         config = package / "Game/Settings/System/Application_Settings.json"

@@ -263,7 +263,7 @@ void Toby::RegisterStates()
     graph.From("Dialogue").On("ToyKit.DialogueEnded", "", toy::kit::runtime::Operation::Pop);
     graph.State("Field").Behavior<TobyField>()
         .On("OniTaiji.Toby.TargetLocked", "Battle");
-    graph.State("Battle").Lua("OniTaiji.Toby.Battle")
+    graph.State("Battle").Behavior<TobyBattle>()
         .On("OniTaiji.Toby.TargetReleased", "Field");
     graph.State("Dialogue").Behavior("ToyKit.Inactive");
     graph.State("Dead").Behavior("ToyKit.Inactive");

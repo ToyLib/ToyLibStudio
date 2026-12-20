@@ -26,7 +26,7 @@ StarRelay で試した「ゲームが C++ で技を登録し、制作者が状�
 - **Phase 15**　依存診断、配布対象の列挙、単体配布を整備。Designer の API 一覧に載ることと、ゲーム固有サービスを使って実行できることは別々に検証する。
 - **Phase 16.0〜16.2**　生成・描画・Actor 更新・床候補を最適化し、性能表示を F3 に集約。[床候補の比較](character-benchmark.md)では戦闘 128 体の Actor 中央値が 0.735 → 0.480 ms。戦闘 16 体では 0.045 → 0.047 ms で、少数時の改善は未確認。各条件 1 プロセスの結果であり、実ステージでの再測定が必要。
 - **Phase 16.3〜16.4**　[Inspector・Graph・Code](behavior-designer-redesign.md) で選択と下書きを共有。能力・対象選択・状態の調整値を分けた。Character の JSON・C++ 出力タブを撤去し、通常の JSON 保存と C++ 登録は維持した。
-- **16.4 後の整理**　[Toby の割り当て](../../Game/OniTaiji/Studio/StateGraphs/Toby.json)は Field が C++、Battle が Lua。両方とも同じ Behavior ID で実装を切り替えられる。[C++](../../Game/OniTaiji/src/TobyBehavior.cpp) と [Lua](../../Game/OniTaiji/Studio/Scripts/Behaviors/Toby_Battle.lua) が入力を判断し、[技とリソース](../../Game/OniTaiji/src/Toby.cpp)は C++ に集約した。ゲーム固有の宣言と Lua は Studio/Scripts/Behaviors に同名で置き、グラフからは JSON 内の ID で参照する。
+- **16.8 後の整理**　[Toby の割り当て](../../Game/OniTaiji/src/Toby.cpp)は Field、Battle ともに C++。両方とも同じ Behavior ID で実装を切り替えられる。[C++](../../Game/OniTaiji/src/TobyBehavior.cpp) と [Lua](../../Game/OniTaiji/Studio/Scripts/Behaviors/Toby_Battle.lua) が入力を判断し、[技とリソース](../../Game/OniTaiji/src/Toby.cpp)は C++ に集約した。ゲーム固有の宣言と Lua は Studio/Scripts/Behaviors に同名で置き、グラフからは JSON 内の ID で参照する。
 
 ### 次のフェーズ案
 
@@ -561,12 +561,16 @@ void Toby::RegisterStates()
     auto graph = Graph("Toby", "Field");
     graph.State("Field").Behavior<TobyField>()
         .On("OniTaiji.Toby.TargetLocked", "Battle");
-    graph.State("Battle").Lua("OniTaiji.Toby.Battle")
+    graph.State("Battle").Behavior<TobyBattle>()
         .On("OniTaiji.Toby.TargetReleased", "Field");
 }
 ```
 
-- Graph の引数はグラフ ID と初期状態。Behavior の型は RegisterBehaviors にも登録する。Kit 標準の動作は `Behavior("ToyKit.Inactive")` のように ID で指定できる。Lua 版は宣言とスクリプトを用意する。Battle も C++ で動かす場合は `Behavior<TobyBattle>()` に変更する。
+- Graph の引数はグラフ ID と初期状態。Behavior の型は RegisterBehaviors にも登録する。Kit 標準の動作は `Behavior("ToyKit.Inactive")` のように ID で指定できる。Lua 版は宣言とスクリプトを用意する。Battle を Lua で動かす場合は `Lua("OniTaiji.Toby.Battle")` に変更する。
 - `graph.Agent()` から検知距離や対象選択を設定する。状態の `Parameters({{"speed", 2.f}})` は Behavior の後、On の前に指定する。必要なら第 2 引数にスキーマ ID を渡す。
 - On の条件には登録済みの完全な ID を使う。第 3 引数の既定は Change。全状態からの割り込みは AnyState、状態の宣言順と遷移の優先順を分ける場合は From を使う。Pop の遷移先は空文字にする。
 - [Designer の操作](designers/character.md)で保存した JSON を本編に反映するにはシーンを再生成する。シーン内では定義をキャッシュする。C++ 原本を変更したらビルドし、未リンク編集や配布前監査には更新した CharacterAPI.json を渡す。
+
+### 16.8.5　Toby の標準構成を C++ に統一
+
+同名の StateGraph JSON を外し、Field と Battle は型で登録する。Dialogue と Dead を含め、全状態と遷移は Toby::RegisterStates が提供する。キャラクターの外観やモーションの JSON は維持する。Lua 版は Designer の選択肢として残す。配布物の一時コピーから Generated、Toby のグラフ JSON、Toby の Lua 版と宣言を除いて単体起動を確認した。通常構成の CTest 42 件、Studio 無効構成の 36 件と OpenGL・Vulkan の保存・再起動テストが成功した。

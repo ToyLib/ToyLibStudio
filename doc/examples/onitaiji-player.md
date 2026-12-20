@@ -2,9 +2,15 @@
 
 ## Toby を生成する
 
-[FieldSceneBase](../../Game/OniTaiji/src/FieldSceneBase.cpp) はレイアウトから [Toby](../../Game/OniTaiji/Studio/Characters/Toby.json) を生成する。キャラクター定義にはモーションと参照する StateGraph の ID を保存する。状態と遷移は [Toby.json](../../Game/OniTaiji/Studio/StateGraphs/Toby.json) で編集する。
+[FieldSceneBase](../../Game/OniTaiji/src/FieldSceneBase.cpp) はレイアウトから [Toby](../../Game/OniTaiji/Studio/Characters/Toby.json) を生成する。キャラクター定義にはモーションと参照する StateGraph の ID を保存する。状態と遷移は [Toby::RegisterStates](../../Game/OniTaiji/src/Toby.cpp) で編集する。
 
 [GameApp.cpp](../../Game/OniTaiji/src/GameApp.cpp) のコンストラクタが `Register<onitaiji::Toby>()` を呼ぶ。[Toby](../../Game/OniTaiji/src/Toby.h) は [CharacterModule](../../ToyKit/include/KitCharacter/CharacterModule.h) を継承し、[Toby.cpp](../../Game/OniTaiji/src/Toby.cpp) で Action、Behavior、遷移条件を定義する。[ResidentActions](../../ToyKit/include/KitCharacter/ResidentActions.h) が個体ごとに TobyState を作る。シーンは MP と共有クールダウンを読み取り専用の弱参照で取得し、HP は Character から読む。Lua を割り当てたステートでは個別の Lua 環境を使う。
+
+## ステートマシンの原本
+
+Toby は Field、Battle、Dialogue、Dead の全状態を C++ で定義する。初期状態は Field。Field と Battle は TobyField と TobyBattle、Dialogue と Dead は ToyKit.Inactive を使う。標準構成では `Studio/StateGraphs/Toby.json` は不要。Toby の Lua 版は Designer で切り替えるための候補として残している。
+
+Behavior Designer の **Save as JSON** で展開した後は、同名の JSON が優先される。既存ビルドで古い割り当てが有効な場合は、実行先にも同名の JSON が残っていないか確認する。編集したファイルは退避してから実行先を更新する。
 
 ## 入力から Action を選ぶ
 

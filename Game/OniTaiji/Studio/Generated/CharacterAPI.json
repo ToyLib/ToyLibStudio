@@ -443,7 +443,7 @@
         {
           "behavior": "OniTaiji.Toby.Battle",
           "id": "Battle",
-          "implementation": "Lua"
+          "implementation": "C++"
         },
         {
           "behavior": "ToyKit.Inactive",

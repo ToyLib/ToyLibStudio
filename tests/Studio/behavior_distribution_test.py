@@ -26,7 +26,7 @@ def exercise(root, scanner):
         assert manifest(package, game, scanner) == dict(report, excludedScripts=[])
         if game == "OniTaiji":
             graph = "Game/OniTaiji/Studio/StateGraphs/Toby.json"
-            (package / graph).unlink()
+            (package / graph).unlink(missing_ok=True)
             native = manifest(package, game, scanner)
             assert not native["diagnostics"], native["diagnostics"]
             assert set(native["files"]) == set(report["files"]) - {graph}
