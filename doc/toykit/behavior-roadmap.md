@@ -504,3 +504,15 @@ cmake --build build/game --target PackageStarRelay PackageOniTaiji
 - Package は Python でソース側のカタログを使って依存関係を確認し、実行ファイルと必要なアセットをまとめる。Game 配下の Studio フォルダには実行用の Characters、StateGraphs、Scripts/Behaviors もあるため、フォルダごと削除しない。Generated は配布しない。
 
 macOS の Debug で通常構成の CTest 42 件と Studio 無効構成の 36 件が成功。Xcode の Studio もビルドした。Studio 無効構成で作った両ゲームの配布物を一時フォルダに移し、Generated が存在しない状態で単体起動と終了、StarRelaySmoke と GameplaySmoke を確認した。
+
+## Phase 16.7　Action・Behavior を継承と override、型の一行登録に揃える
+
+ゲーム作者は定義と実行処理を同じクラスに置き、CharacterModule では `Action<SlashAction>();` と `Behavior<TobyField>();` のように列挙する。ゲームの Register<T>() と Condition は維持する。暗黙のグローバル登録は行わない。
+
+| 段階 | 実装と検証 |
+|---|---|
+| 16.7.1 | ToyKit に即時・継続・シーンサービスの Action と Behavior の定義用基底を用意する。Id、Description、RequiredActions、Defaults と実行フックを override する。StarRelay でサービスと既定値を検証する |
+| 16.7.2 | プレイヤー用モジュールで個体データを共有し、攻撃と魔法の排他・被弾中断・消費処理を Kit に集約する。Toby の対象操作、三つの技、Field と Battle を移行する |
+| 16.7.3 | 単体テスト、両ゲームのカタログ照合、Studio 有無のビルドとゲームの動作で確認し、登録手順を更新する |
+
+登録時は引数なしの一時インスタンスから定義だけを読む。コンストラクタと定義取得は副作用を持たず、個体やシーンを参照しない。実行時は個体ごとに共有データを一度生成し、技ごとに新しい実行インスタンスを作る。ActionSpec、ActionPolicy、ResidentActions は Kit 内部で扱う。Behavior の必要 Action は C++ 側で明示し、同一 ID の Lua 版も引き続き利用する。ID、実行順、JSON、Designer と API 出力形式は変更しない。
