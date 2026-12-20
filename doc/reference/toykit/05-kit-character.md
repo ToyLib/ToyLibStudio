@@ -162,6 +162,17 @@ Player 以外の JSON を読み込むと、Designer で役割を変更できる�
 
 `CharacterDesc::combat` は `CombatDesc` で、既定では戦闘が有効です。`combat.enabled = false` にすると攻撃判定を生成しません。プレイヤーはその場合も `combat.hp` を使い、NPC は HP 0 で生成されます。
 
+`toy::kit::CombatRequirementFor(role)` は Kit と Character Designer が共有する制約を返します。
+
+| Role | CombatRequirement | C++ での指定 |
+|---|---|---|
+| None | Forbidden | `combat.enabled = false`。編集・保存用で、CharacterRuntime は生成できません |
+| NPC | Forbidden | `combat.enabled = false` |
+| Player | Optional | 戦闘の有無を選べます |
+| Enemy、Companion | Required | `combat.enabled = true`（現行の初期値） |
+
+定義の役割と戦闘設定が矛盾すると、読み書き、生成設定への変換、行動グラフの検証でエラーになります。演出で `MakeNPCCreateInfo()` を使う場合は、元の役割で定義を検証してから非戦闘の身体を作ります。
+
 JSON では `combat` オブジェクトの有無が有効・無効を表します。無効時は HP を含む戦闘設定を保存しないため、再読込すると HP は既定の 30 に戻ります。
 
 生成前に `CharacterDesc` をコピーし、個体ごとの値を変えられる。行動定義は参照先のグラフを使用する。

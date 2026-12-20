@@ -266,9 +266,21 @@ int main()
     CharacterDesc npc;
     npc.stateGraph = "Probe";
     npc.role = CharacterRole::NPC;
+    npc.combat.enabled = false;
     StateGraph graph{"Probe", "Wait", {{"Wait","Test.Wait",{},{}}, {"Later","Test.Wait",{},{}}}, {}};
     registration.behaviors.at("Test.Wait").requiredActions = {"Test.Action", "Test.Action"};
     registration.Validate(npc, graph);
+    auto invalidNpc = npc;
+    invalidNpc.combat.enabled = true;
+    try
+    {
+        registration.Validate(invalidNpc, graph);
+        CHECK(false);
+    }
+    catch (const std::invalid_argument& e)
+    {
+        CHECK(std::string(e.what()) == "NPC does not allow combat");
+    }
     const auto users = registration.CollectActionUsers(graph);
     CHECK(users.size() == 1 && users.at("Test.Action") == std::vector<std::string>({"Wait","Later"}));
     registration.actions.at("Test.Action").playerOnly = true;

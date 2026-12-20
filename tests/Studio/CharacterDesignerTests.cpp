@@ -128,6 +128,7 @@ void CharacterFileFormat()
     data["motions"].erase("wander");
     CHECK(rejected(data));
 
+    c.role = CharacterRole::Enemy;
     c.combat.enabled = true;
     for (auto key : {"style", "personality", "disengage", "approachOnAttack", "maxApproach"})
     {

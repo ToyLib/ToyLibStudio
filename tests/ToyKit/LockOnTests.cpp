@@ -149,7 +149,7 @@ void IndependentObservers()
     const auto flags = toy::C_ENEMY_TEAM | toy::C_HURTBOX;
     auto* collider = enemy.AddTarget(1, 1);
     ally.SetupSensor(90, 10, character::EnemyBodyFilter(), false, 3);
-    player.SetupSensor(90, 10, character::MakePlayerCreateInfo({}).visionFilter, false, 3);
+    player.SetupSensor(90, 10, character::MakePlayerCreateInfo({.role = CharacterRole::Player}).visionFilter, false, 3);
     ally.Scan();
     CHECK(ally.CanSee(enemy) && enemy.GetTargetMarker() == Marker::None);
     enemy.AddCollider(1, flags | toy::C_HITBOX);

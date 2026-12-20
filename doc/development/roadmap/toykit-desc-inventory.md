@@ -1,6 +1,6 @@
 # ToyKit の定義と入力経路
 
-[再整理計画](toykit-desc.md)の基準は 178dc470。まず Kit の利用者が指定したい内容を決め、それを保存できる JSON を設計する。Phase 1 の観測結果をもとに、型名、参照先と検証経路を Phase 3.5 時点に更新した。表中の「必須」は現行 JSON の読み込み条件に限る。C++ の初期値は、単独で有効な定義を作れる保証ではない。
+[再整理計画](toykit-desc.md)の基準は 178dc470。まず Kit の利用者が指定したい内容を決め、それを保存できる JSON を設計する。Phase 1 の観測結果をもとに、型名、参照先と検証経路を Phase 3.6.1 時点に更新した。表中の「必須」は現行 JSON の読み込み条件に限る。C++ の初期値は、単独で有効な定義を作れる保証ではない。
 
 ## 入力経路の対称性
 
@@ -104,11 +104,13 @@ DefineUI の SetHudLayout と [ParseHudLayout](../../../ToyKit/src/KitUI/HUD/Hud
 | vision.fov は 60 度、vision.distance は 15、vision.nearDistance は 4、vision.requireLOS は false | vision の fov、distance、nearDistance、requireLOS が必須 | 視野・距離・遮蔽判定を設定 |
 | appearance の font、candidateTexture、lockedTexture、rootBone は空、fitToGroundPlane は true、toon は false、contour は 1 | appearance 内で各キー必須 | 外見と接地。空パスの指定とキー欠落は別 |
 | fontSize は 40、nameColor は赤、nameHeight は 4、useSceneNameBoard と showHpOnNameBoard は true、nameMaxDistance と nameFadeDistance は 0 | いずれも appearance 内で必須 | Show HP の編集は戦闘ありのとき。非戦闘でも設定値は保持される |
-| combat.enabled は true、combat.hp は 30、combat.damage は 10、combat.despawnOnDeath は true | combat の欠落は **戦闘なし**。指定時は hp、damage、attack の offset と scale、despawnOnDeath、knockback の enabled、distance、duration が必須 | 戦闘パラメータ編集。Companion は戦闘必須 |
+| combat.enabled は true、combat.hp は 30、combat.damage は 10、combat.despawnOnDeath は true | combat の欠落は **戦闘なし**。指定時は hp、damage、attack の offset と scale、despawnOnDeath、knockback の enabled、distance、duration が必須 | CombatRequirementFor を共有。None と NPC は不可、Player は任意、Enemy と Companion は必須 |
 | motions は MotionDesc、player.motions は PlayerMotions。両方にある idle も独立 | motions は対象ロール・戦闘に応じてキー必須。Player は player.motions の全割り当ても必須 | 非 Player 読込時にロール変更用の player.motions を補完。実行仕様と編集支援の境界を見直す |
 | player.lockOn は true、breakDistance は 35、lostGraceSec は 0.7、orbitWallCollision は true、followWallCollision は false | Player は player.lockOn の enabled、breakDistance、lostGraceSec が必須。壁判定 2 項目は省略可 | ParametersPanel。ロックオンとカメラの壁判定を個別に設定 |
 
 ## 現行動作を確認するテスト
+
+- [CharacterRoleRequirements](../../../tests/ToyKit/CharacterTests.cpp) で 5 役の戦闘あり・なしを比較する。None は非戦闘の編集用定義。C++ の combat.enabled の初期値と JSON の省略規則の統一は 3.6.3 で扱う。
 
 - [CheckLayoutRoutes](../../../tests/Gear/LayoutTests.cpp) で地形、背景、マーカー経路、プレイヤー、NPC 巡回、スポナーの不正値を比較する。C++ 定義を拒否した場合、既存の Layout.json は適用しない。
 

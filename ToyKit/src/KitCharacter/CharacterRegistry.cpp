@@ -1,3 +1,4 @@
+#include "CharacterRoleValidation.h"
 #include "KitCore/ProjectPaths.h"
 #include "KitCharacter/CharacterRegistry.h"
 #include "KitCharacter/StateMachinePresets.h"
@@ -847,14 +848,7 @@ character::CompanionDesc CharacterRegistry::CompanionDistances(const StateGraph&
 void CharacterRegistry::Validate(const CharacterDesc& data, const StateGraph& d) const
 {
     ValidateStructure(d);
-    if (data.role == CharacterRole::Companion && !data.combat.enabled)
-    {
-        throw std::invalid_argument("Companion requires combat");
-    }
-    if (data.role == CharacterRole::Enemy && !data.combat.enabled)
-    {
-        throw std::invalid_argument("Enemy requires combat settings");
-    }
+    toy::kit::detail::ValidateCharacterRole(data);
     if (const auto expected = GraphId(data); d.id != expected)
     {
         throw std::invalid_argument("Expected behavior " + expected);

@@ -67,12 +67,72 @@ void MeleeApproach()
     CHECK(MakeCombatPersonality(CombatStyle::Aggressive, style).ApproachDistance() == 0.5f);
 }
 
+void CharacterRoleRequirements()
+{
+    using namespace toy::kit::character;
+    struct Case { CharacterRole role; CombatRequirement requirement; };
+    for (const auto& [role, requirement] : {
+             Case{CharacterRole::None, CombatRequirement::Forbidden},
+             Case{CharacterRole::NPC, CombatRequirement::Forbidden},
+             Case{CharacterRole::Player, CombatRequirement::Optional},
+             Case{CharacterRole::Enemy, CombatRequirement::Required},
+             Case{CharacterRole::Companion, CombatRequirement::Required}})
+    {
+        CHECK(CombatRequirementFor(role) == requirement);
+        CharacterDesc c;
+        c.id = "Probe";
+        c.model = "Probe.gltf";
+        c.role = role;
+        c.combat.enabled = requirement == CombatRequirement::Required;
+        const auto valid = nlohmann::json::parse(CharacterJson(c));
+        const auto loaded = ParseCharacter(valid.dump());
+        CHECK(loaded.role == role && loaded.combat.enabled == c.combat.enabled);
+        if (role == CharacterRole::Player)
+        {
+            c.combat.enabled = true;
+            CHECK(ParseCharacter(CharacterJson(c)).combat.enabled);
+            continue;
+        }
+
+        // 正しい定義を出発点に、戦闘の有無だけを反転して各経路の診断を比較する。
+        c.combat.enabled = !c.combat.enabled;
+        auto invalid = valid;
+        if (c.combat.enabled)
+        {
+            auto armed = c;
+            armed.role = CharacterRole::Enemy;
+            invalid["combat"] = nlohmann::json::parse(CharacterJson(armed)).at("combat");
+        }
+        else
+        {
+            invalid.erase("combat");
+        }
+        auto reason = [](auto action) -> std::string {
+            try
+            {
+                action();
+            }
+            catch (const std::invalid_argument& e)
+            {
+                return e.what();
+            }
+            return {};
+        };
+        const auto error = reason([&] { CharacterJson(c); });
+        CHECK(!error.empty());
+        CHECK(reason([&] { ParseCharacter(invalid.dump()); }) == error);
+        CHECK(reason([&] { MakeCharacterCreateInfo(c); }) == error);
+        CHECK(reason([&] { MakeNPCCreateInfo(c); }) == error);
+    }
+}
+
 void CharacterGroundPose()
 {
     using namespace toy::kit::character;
     CharacterDesc c;
     c.stateGraph = "Idle";
     c.id = "Slope";
+    c.combat.enabled = false;
     c.model = "Slope.gltf";
     c.motions.idle = 3;
     c.player.motions.idle = 7;
@@ -97,6 +157,7 @@ void CharacterAppearanceAndVision()
     using namespace toy::kit::character;
     CharacterDesc c;
     c.id = "Guide";
+    c.combat.enabled = false;
     c.model = "Guide.gltf";
     c.role = CharacterRole::NPC;
     CHECK(c.vision.fov == 60 && c.vision.distance == 15 && c.vision.nearDistance == 4 && !c.vision.requireLOS);
@@ -175,6 +236,7 @@ void CharacterMotionAssignments()
     CHECK(MakeNPCCreateInfo(peaceful).idleClip == 5);
     CHECK(peaceful.player.motions.idle == 5 && peaceful.player.motions.run == 6);
     CHECK(peaceful.player.motions.lockOnMove == 6 && peaceful.player.motions.attack == 5);
+    c.role = CharacterRole::Enemy;
     c.combat.enabled = true;
     c.motions.chase = 12;
     c.motions.strafe = 14;
@@ -195,10 +257,7 @@ void CharacterFootsteps()
     for (auto role : {CharacterRole::Player, CharacterRole::NPC, CharacterRole::Companion})
     {
         c.role = role;
-        if (role == CharacterRole::Companion)
-        {
-            c.combat.enabled = true;
-        }
+        c.combat.enabled = role != CharacterRole::NPC;
         auto data = nlohmann::json::parse(CharacterJson(c));
         const auto loaded = ParseCharacter(data.dump());
         CHECK(loaded.footstepSound == c.footstepSound);
@@ -335,6 +394,7 @@ void RunCharacterTests()
 {
     EventTriggers();
     MeleeApproach();
+    CharacterRoleRequirements();
     CharacterGroundPose();
     CharacterAppearanceAndVision();
     CharacterCombatSettings();

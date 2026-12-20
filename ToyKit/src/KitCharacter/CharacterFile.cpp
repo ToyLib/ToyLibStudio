@@ -1,3 +1,4 @@
+#include "CharacterRoleValidation.h"
 #include "KitStudio/StudioPaths.h"
 #include "KitCharacter/CharacterFile.h"
 #include "Utils/JsonHelper.h"
@@ -91,6 +92,7 @@ Enum ReadEnum(const Json& object, const char* key, const char* const (&names)[N]
 
 Json Encode(const CharacterDesc& c)
 {
+    detail::ValidateCharacterRole(c);
     Json data = {
         {"version", RuntimeVersion}, {"role", RoleNames[static_cast<int>(c.role)]}, {"id", c.id}, {"name", c.name}, {"model", c.model},
         {"enableGroundPose", c.enableGroundPose},
@@ -250,10 +252,7 @@ CharacterDesc Decode(const Json& data)
             throw std::runtime_error("Invalid state graph ID");
         }
     }
-    if (c.role == CharacterRole::Companion && !c.combat.enabled)
-    {
-        throw std::runtime_error("Companion requires combat.");
-    }
+    detail::ValidateCharacterRole(c);
     if (data.contains("targeting") || data.contains("flee"))
     {
         throw std::runtime_error("Move targeting and flee settings to StateGraph");

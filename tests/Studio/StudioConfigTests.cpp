@@ -535,6 +535,7 @@ void StudioDirectorySettings()
     CharacterDesc hero;
     hero.stateGraph = "Idle";
     hero.id = "Hero";
+    hero.combat.enabled = false;
     hero.model = "Studio/Models/Hero.gltf";
     const auto mesh = studio / "Art/Models/Hero.gltf";
     std::ofstream(mesh) << "mesh";
@@ -641,6 +642,7 @@ void StudioAssetPaths()
     CharacterDesc hero;
     hero.stateGraph = "Idle";
     hero.id = "Hero";
+    hero.combat.enabled = false;
     hero.model = "Studio/Models/Hero.gltf";
     std::ofstream(project / hero.model) << "model";
     SaveCharacter(paths.Directory(StudioPaths::Characters) / "Party", hero, false);
@@ -660,6 +662,7 @@ void StudioAssetPaths()
         auto c = hero;
         c.id = id;
         c.role = role;
+        c.combat.enabled = role != CharacterRole::NPC;
         SaveCharacter(paths.Directory(StudioPaths::Characters), c, false);
     };
     saveRole("Guide", CharacterRole::NPC);

@@ -273,7 +273,7 @@ Lua ペインで `ctx:request("` と入力すると候補が表示される。�
 ## 新しいモデルから作成する
 
 1. **New** で `Studio/Models/` または [ToyKit 標準アセット](../../../doc/toykit/standard-assets.md) のアニメーション付きモデル（glTF、GLB）を選ぶ。選んだモデルの論理パスを JSON に保存する。
-2. **ID**、**Name**、**Role** を設定する。戦闘能力を持たない NPC は **Combat stats** をオフにする。**Animation** で各動作に使うクリップを確認し、**Save** で保存する。
+2. **ID**、**Name**、**Role** を設定する。**Combat stats** は NPC と None ではオフ、Enemy と Companion ではオンに固定される。Player だけが切り替えられる。**Animation** で各動作に使うクリップを確認し、**Save** で保存する。
 3. 既存キャラクターのモデルだけを変更するには **Character → Open Model...** で **New** と同じ候補から選ぶ。現在のモデルが強調表示され、**Browse...** からファイルも選べる。名前や能力値を維持し、同名のクリップとルートボーンを引き継ぐ。同名のクリップがなければアクションのキー名で検索し、見つからない場合は 0 番を仮に割り当てる。ルートボーンが見つからないときは移動の補正を解除する。保存前に **Animation**、大きさ、当たり判定を確認する。
 
 新しいゲームに導入する場合は [キャラクターの制作と配置](../../../doc/toykit/character-workflow.md) を参照。ゲーム側の初期実装を済ませると、[Scene Editor で NPC と敵を配置](../../../doc/toykit/character-workflow.md#place)できる。
@@ -317,7 +317,7 @@ Lua ペインで `ctx:request("` と入力すると候補が表示される。�
 | Retreat / Combat watch / Strafe | 戦闘中の離脱・様子見・横移動 |
 | Hit reaction / Death | 被弾・死亡 |
 
-- Combat stats がオフの NPC には **Idle / Wander / Flee / Chase** の4行が表示される。敵は行動パターンで使用するアクションだけをゲーム内で再生する。
+- NPC には **Idle / Wander / Flee / Chase** の4行が表示される。敵は行動パターンで使用するアクションだけをゲーム内で再生する。
 - **Once** は攻撃・被弾・死亡を1回再生し、プレビューでは最終姿勢を保持する。**Loop** はそれ以外の動きを繰り返す。プレビューの再生速度は保存されない。
 - **Reset assignments** でモーションだけを読み込み時またはモデル選択時の値に戻せる。**Save** で保存する。
 

@@ -1,3 +1,4 @@
+#include "CharacterRoleValidation.h"
 #include "Utils/Log.h"
 #include "KitCore/ProjectPaths.h"
 #include "KitStudio/StudioPaths.h"
@@ -16,6 +17,7 @@ Vector3 XYZ(const std::array<float, 3>& v)
 
 void ApplyBody(const CharacterDesc& c, CharacterCreateInfo& body)
 {
+    detail::ValidateCharacterRole(c);
     body.model = c.model;
     body.markers = c.markers;
     body.idleClip = c.motions.idle;

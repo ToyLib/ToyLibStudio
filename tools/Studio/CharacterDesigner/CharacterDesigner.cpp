@@ -832,13 +832,10 @@ struct CharacterDesigner::Workspace
                 {
                     newPreset = DefaultMachine(role);
                 }
-                if (role == CharacterRole::Enemy && !index.Id(c).empty())
+                const auto requirement = CombatRequirementFor(role);
+                if (requirement != toy::kit::CombatRequirement::Optional)
                 {
-                    c.combat.enabled = true;
-                }
-                if (role == CharacterRole::Companion)
-                {
-                    c.combat.enabled = true;
+                    c.combat.enabled = requirement == toy::kit::CombatRequirement::Required;
                 }
                 clip = IdleClip();
                 skin->Animation()->Play(clip);
@@ -846,12 +843,13 @@ struct CharacterDesigner::Workspace
             ImGui::EndCombo();
         }
         BehaviorTip("役割に応じて使用可能な Action とプリセットが変わります。");
-        const bool combatRequired = c.role == CharacterRole::Companion || c.role == CharacterRole::Enemy;
-        ImGui::BeginDisabled(combatRequired);
+        const auto requirement = CombatRequirementFor(c.role);
+        ImGui::BeginDisabled(requirement != toy::kit::CombatRequirement::Optional);
         ImGui::Checkbox("Combat stats", &c.combat.enabled);
         ImGui::EndDisabled();
-        BehaviorTip(combatRequired ? "Enemy と Companion は戦闘設定が必須です。" :
-            "HP、攻撃力、攻撃判定を設定します。戦わない NPC はオフにします。");
+        BehaviorTip(requirement == toy::kit::CombatRequirement::Required ? "この役割は戦闘設定が必須です。" :
+                    requirement == toy::kit::CombatRequirement::Forbidden ? "この役割では戦闘設定を使えません。" :
+                    "プレイヤーの戦闘設定を切り替えます。");
         ImGui::Checkbox("Align to ground", &c.enableGroundPose);
         ImGui::SetItemTooltip("オンにすると、斜面に合わせて体が傾きます。オフでは直立を保ちます。");
         ImGui::SliderFloat("Scale", &c.scale, 0.1f, 6, "%.2f", ImGuiSliderFlags_AlwaysClamp);

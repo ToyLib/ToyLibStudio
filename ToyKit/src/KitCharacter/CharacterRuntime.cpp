@@ -91,14 +91,30 @@ std::optional<Transition> RuleBasedAgent::Decide(const std::string& current, con
     return {};
 }
 
+namespace {
+CharacterCreateInfo RuntimeBody(const CharacterDesc& data, character::EnemyTargeting targeting)
+{
+    switch (data.role)
+    {
+    case CharacterRole::Player:
+        return character::MakePlayerCreateInfo(data);
+    case CharacterRole::NPC:
+        return character::MakeNPCCreateInfo(data);
+    case CharacterRole::Enemy:
+        return character::MakeEnemyCreateInfo(data, targeting);
+    case CharacterRole::Companion:
+        return character::MakeCompanionCreateInfo(data);
+    case CharacterRole::None:
+        throw std::invalid_argument("Character runtime requires a role");
+    }
+    throw std::invalid_argument("Invalid character role");
+}
+} // namespace
+
 // 個体ごとに依存アクションと振る舞いを解決し、ライフサイクル通知を接続してから初期状態に入る。
 CharacterRuntime::CharacterRuntime(Application* app, const CharacterDesc& data,
                                    const AgentPlacement& placement, Prefab* target, CharacterRegistry registry, const StateGraph* draft, character::EnemyTargeting targeting)
-    : body(app, data.role == CharacterRole::Companion ? character::MakeCompanionCreateInfo(data)
-                : data.role == CharacterRole::Player ? character::MakePlayerCreateInfo(data)
-                                                             : data.role == CharacterRole::Enemy
-                                                                 ? character::MakeEnemyCreateInfo(data, targeting)
-                                                                 : character::MakeNPCCreateInfo(data)),
+    : body(app, RuntimeBody(data, targeting)),
       context{body, target ? target->GetTargetHandle() : TargetHandle{}, controller}
 {
     actorId = data.id;

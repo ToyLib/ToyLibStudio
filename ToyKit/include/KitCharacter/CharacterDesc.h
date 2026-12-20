@@ -6,6 +6,7 @@
 #include "KitCharacter/Control/PlayerControlDesc.h"
 
 #include <array>
+#include <stdexcept>
 #include <string>
 #include <vector>
 
@@ -19,6 +20,24 @@ struct Collider
 };
 
 enum class CharacterRole { None, Player, NPC, Enemy, Companion };
+
+enum class CombatRequirement { Forbidden, Optional, Required };
+
+constexpr CombatRequirement CombatRequirementFor(CharacterRole role)
+{
+    switch (role)
+    {
+    case CharacterRole::None:
+    case CharacterRole::NPC:
+        return CombatRequirement::Forbidden;
+    case CharacterRole::Player:
+        return CombatRequirement::Optional;
+    case CharacterRole::Enemy:
+    case CharacterRole::Companion:
+        return CombatRequirement::Required;
+    }
+    throw std::invalid_argument("Invalid character role");
+}
 
 namespace character {
 inline constexpr const char* RoleNames[] = {"None", "Player", "NPC", "Enemy", "Companion"};
