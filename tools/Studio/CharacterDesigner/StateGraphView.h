@@ -19,13 +19,14 @@ inline bool ConnectStates(rt::StateGraph& graph, const std::string& from, const 
 }
 
 inline int DrawGraph(const rt::StateGraph& graph, const std::string& current,
-                     const std::string& previous = {}, const std::string& reason = {})
+                     const std::string& previous = {}, const std::string& reason = {},
+                     float viewportHeight = 0.f)
 {
     const float line = ImGui::GetTextLineHeight(), row = line * 4, pad = line * 2.5f;
     const float width = std::max(230.f, ImGui::GetContentRegionAvail().x - 20);
     const float height = row * graph.states.size();
     int clicked = -1;
-    ImGui::BeginChild("State graph", {0, std::min(height + 8, line * 15)}, ImGuiChildFlags_Borders,
+    ImGui::BeginChild("State graph", {0, viewportHeight > 0 ? viewportHeight : std::min(height + 8, line * 15)}, ImGuiChildFlags_Borders,
                       ImGuiWindowFlags_HorizontalScrollbar);
     const auto origin = ImGui::GetCursorScreenPos();
     auto* draw = ImGui::GetWindowDrawList();

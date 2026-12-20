@@ -42,18 +42,68 @@ class BehaviorDesigner
         ImGui::EndCombo();
     }
 
-    bool graphView = false, renaming = false;
+    enum class Mode { Inspector, Graph, Code };
+    Mode mode = Mode::Inspector;
+    bool renaming = false;
+    bool CanEditCode(const rt::CharacterRegistry& registry) const
+    {
+        const auto& row = draft.states[selected];
+        const auto it = registry.behaviors.find(row.behavior);
+        return row.implementation == "Lua" && it != registry.behaviors.end() &&
+               !it->second.preset && !it->second.script.empty();
+    }
+
+    void Switch(Mode next)
+    {
+        if (mode == next) return;
+        fromNode.clear();
+        mode = next;
+    }
+
+    void Modes(const rt::CharacterRegistry& registry)
+    {
+        const bool editable = CanEditCode(registry);
+        if (!editable && mode == Mode::Code) Switch(Mode::Inspector);
+        if (ImGui::RadioButton("Inspector", mode == Mode::Inspector)) Switch(Mode::Inspector);
+        ImGui::SameLine();
+        if (ImGui::RadioButton("Graph", mode == Mode::Graph)) Switch(Mode::Graph);
+        ImGui::SameLine();
+        ImGui::BeginDisabled(!editable);
+        if (ImGui::RadioButton("Code", mode == Mode::Code)) Switch(Mode::Code);
+        ImGui::EndDisabled();
+        if (!editable && ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
+            ImGui::SetTooltip("編集可能な Lua を選択してください。標準 Lua は Convert to Lua で複製できます。");
+    }
+
     enum class Kind { Preset, Native, Lua };
     Kind kind = Kind::Preset;
     std::string browsing;
     std::string fromNode, linkCondition;
-    void Graph(const rt::CharacterRegistry& registry)
+    void Graph(const rt::CharacterRegistry& registry, bool narrow, float footer)
     {
-        int clicked = DrawGraph(draft, draft.states[selected].id);
-        if (clicked >= 0)
+        const float width = ImGui::GetContentRegionAvail().x;
+        const float height = ImGui::GetContentRegionAvail().y - footer;
+        if (ImGui::BeginChild("Overview", {narrow ? 0.f : width * .56f, narrow ? height * .5f : -footer},
+                              ImGuiChildFlags_Borders))
         {
-            selected = clicked;
+            const float canvas = std::max(100.f, ImGui::GetContentRegionAvail().y * .7f);
+            const int clicked = DrawGraph(draft, draft.states[selected].id, {}, {}, canvas);
+            if (clicked >= 0) selected = clicked;
         }
+        ImGui::EndChild();
+        if (!narrow) ImGui::SameLine();
+        if (ImGui::BeginChild("Graph rules", {0, -footer}, ImGuiChildFlags_Borders))
+        {
+            ImGui::SeparatorText(draft.states[selected].id.c_str());
+            Connect(registry);
+            ImGui::SeparatorText("Transitions");
+            Rules(registry);
+        }
+        ImGui::EndChild();
+    }
+
+    void Connect(const rt::CharacterRegistry& registry)
+    {
         if (registry.conditions.empty() || draft.states.size() < 2) return;
         if (fromNode.empty())
         {
@@ -545,7 +595,9 @@ class BehaviorDesigner
         edits.Save(project, character, draft, saved, {}, file.parent_path(), !file.empty());
         index.Refresh(project);
         const auto previous = selected;
+        const auto previousMode = mode;
         Open(index.definitions.at(character.stateGraph));
+        Switch(previousMode);
         selected = previous;
         message = "Saved";
         if (!index.characters.contains(character.id) || index.characters.at(character.id).stateGraph != draft.id)
@@ -558,6 +610,7 @@ public:
     bool Dirty() const { return !edits.scripts.empty() || Changed(); }
     void Open(const rt::StateGraph& d)
     {
+        Switch(Mode::Inspector);
         browsing.clear();
         draft = d;
         saved = rt::DefinitionJson(d);
@@ -644,9 +697,7 @@ public:
             actor.stateGraph = draft.id;
             preview(actor, draft);
         }
-        if (ImGui::GetContentRegionAvail().x > 600.f) ImGui::SameLine();
-        if (ImGui::Checkbox("Graph view", &graphView)) fromNode.clear();
-        ImGui::SameLine();
+        if (ImGui::GetContentRegionAvail().x > 220.f) ImGui::SameLine();
         Reference(registry, character);
         ImGui::SameLine();
         if (ImGui::Button("More")) ImGui::OpenPopup("Options");
@@ -682,21 +733,39 @@ public:
         for (const auto& [id, spec] : edits.scripts)
             if (std::ranges::none_of(draft.states, [&](const auto& row) { return row.implementation == "Lua" && row.behavior == id; }))
                 issue += "  未使用のため保存対象外  " + id;
-        if (graphView) Graph(registry);
+        Modes(registry);
         const float width = ImGui::GetContentRegionAvail().x;
         const float footer = ImGui::GetFrameHeightWithSpacing();
         const bool narrow = width < 510.f;
-        if (ImGui::BeginChild("State list", {narrow ? 0.f : std::clamp(width * .31f, 180.f, 340.f),
-                                             narrow ? 145.f : -footer}, ImGuiChildFlags_Borders))
-            States();
-        ImGui::EndChild();
-        if (!narrow) ImGui::SameLine();
-        if (ImGui::BeginChild("Behavior settings", {0, -footer}, ImGuiChildFlags_Borders))
+        if (mode == Mode::Graph)
+            Graph(registry, narrow, footer);
+        else
         {
-            Inspector(project, registry, character);
-            if (ImGui::CollapsingHeader("Transitions", ImGuiTreeNodeFlags_DefaultOpen)) Rules(registry);
+            if (mode == Mode::Inspector)
+            {
+                if (ImGui::BeginChild("State list", {narrow ? 0.f : std::clamp(width * .31f, 180.f, 340.f),
+                                                     narrow ? 145.f : -footer}, ImGuiChildFlags_Borders))
+                    States();
+                ImGui::EndChild();
+                if (!narrow) ImGui::SameLine();
+            }
+            // Keep the same child and input IDs when expanding the Lua editor.
+            if (ImGui::BeginChild("Behavior settings", {0, -footer}, ImGuiChildFlags_Borders))
+            {
+                if (mode == Mode::Code)
+                {
+                    ImGui::SeparatorText(draft.states[selected].id.c_str());
+                    try { Code(project, registry, character); }
+                    catch (const std::exception& e) { ReportError(e.what()); }
+                }
+                else
+                {
+                    Inspector(project, registry, character);
+                    if (ImGui::CollapsingHeader("Transitions", ImGuiTreeNodeFlags_DefaultOpen)) Rules(registry);
+                }
+            }
+            ImGui::EndChild();
         }
-        ImGui::EndChild();
 
         ImGui::Text("%s%s", character.id.c_str(), Dirty() ? " *" : "");
         ImGui::SameLine();
