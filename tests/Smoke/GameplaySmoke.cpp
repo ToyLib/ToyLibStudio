@@ -145,7 +145,7 @@ void CheckPlayerSkills(toy::Application& app)
     const auto toby = character::ReadCharacter("Game/OniTaiji/Studio/Characters/Toby.json");
     rt::CharacterRegistry registry;
     std::weak_ptr<const toy::kit::runtime::AbilityResource> observer;
-    onitaiji::RegisterPlayer(registry, &observer);
+    onitaiji::RegisterToby(registry, &observer);
     registry.LoadScripts("Game/OniTaiji/Assets");
     rt::CharacterRuntime first(&app, toby, {}, nullptr, registry);
     auto firstMp = observer.lock();
@@ -189,7 +189,7 @@ void CheckPlayerInputParity(toy::kit::Character& body, const toy::kit::character
     const auto registry = rt::CharacterRegistry::ForProject("Game/OniTaiji", player);
     for (const auto* state : {"Field", "Battle"})
     {
-        toy::kit::character::StateDefinition row{state, std::string("OniTaiji.") + state, {}, {}};
+        toy::kit::character::StateDefinition row{state, std::string("OniTaiji.Toby.") + state, {}, {}};
         auto native = registry.Create(row, player.id);
         row.implementation = "Lua";
         auto script = registry.Create(row, player.id);
@@ -220,15 +220,15 @@ void CheckPlayerInputParity(toy::kit::Character& body, const toy::kit::character
         };
         compare({}, {"ToyKit.Move"});
         compare({Button::Y}, {"ToyKit.Move"});
-        compare({Button::A, Button::R1}, {"ToyKit.Move", "ToyKit.Jump", "OniTaiji.SelectTarget"});
-        compare({Button::A, Button::L1, Button::R1}, {"ToyKit.Move", "ToyKit.Jump", "OniTaiji.SelectTarget"});
-        compare({Button::B}, {"ToyKit.Move", "OniTaiji.Release"});
-        compare({Button::L2, Button::X, Button::B, Button::Y}, {"ToyKit.Move", "OniTaiji.Heal"});
-        compare({Button::L2, Button::B, Button::Y}, {"ToyKit.Move", "OniTaiji.Slash"});
-        compare({Button::L2, Button::L2, Button::B, Button::Y}, {"ToyKit.Move", "OniTaiji.Slash"});
-        compare({Button::L2, Button::Y}, {"ToyKit.Move", "OniTaiji.Fire"});
+        compare({Button::A, Button::R1}, {"ToyKit.Move", "ToyKit.Jump", "OniTaiji.Toby.SelectTarget"});
+        compare({Button::A, Button::L1, Button::R1}, {"ToyKit.Move", "ToyKit.Jump", "OniTaiji.Toby.SelectTarget"});
+        compare({Button::B}, {"ToyKit.Move", "OniTaiji.Toby.Release"});
+        compare({Button::L2, Button::X, Button::B, Button::Y}, {"ToyKit.Move", "OniTaiji.Toby.Heal"});
+        compare({Button::L2, Button::B, Button::Y}, {"ToyKit.Move", "OniTaiji.Toby.Slash"});
+        compare({Button::L2, Button::L2, Button::B, Button::Y}, {"ToyKit.Move", "OniTaiji.Toby.Slash"});
+        compare({Button::L2, Button::Y}, {"ToyKit.Move", "OniTaiji.Toby.Fire"});
         compare({Button::L2, Button::Y, Button::Y}, {"ToyKit.Move"});
-        compare({Button::L1, Button::L2, Button::B}, {"ToyKit.Move", "OniTaiji.SelectTarget", "OniTaiji.Slash"});
+        compare({Button::L1, Button::L2, Button::B}, {"ToyKit.Move", "OniTaiji.Toby.SelectTarget", "OniTaiji.Toby.Slash"});
     }
 }
 
@@ -238,14 +238,14 @@ void CheckPlayerDesigner(toy::Application& app, bool lua)
     using namespace character_designer;
     auto toby = ReadCharacter("Game/OniTaiji/Studio/Characters/Toby.json");
     Project game{"Game/OniTaiji"};
-    auto graph = rt::ReadDefinition(game.game / "Studio/StateGraphs/Player.json");
+    auto graph = rt::ReadDefinition(game.game / "Studio/StateGraphs/Toby.json");
     // 保存済みの割り当てを変えず、両ステートを C++ と Lua でそれぞれ試す。
     BehaviorDraft edits;
     auto registry = rt::CharacterRegistry::ForProject(game.game, toby);
     for (auto& row : graph.states)
     {
         if (row.id != "Field" && row.id != "Battle") continue;
-        row.behavior = "OniTaiji." + row.id;
+        row.behavior = "OniTaiji.Toby." + row.id;
         row.implementation = lua ? "Lua" : "C++";
         if (!lua) continue;
         const auto id = edits.Copy(game, edits.Name(game, toby.id + "_" + row.id), registry, row.behavior);

@@ -112,9 +112,9 @@ ctx:request(action)
 
 States で対象を選び、右ペインの **C++** または **Lua** から実装を選ぶ。Toby の Field は C++、Master の Greeting は Lua が初期値。選択後 **Play** で試し、**Save** で保存する。言語を切り替えても Action の実装と Agent の遷移ルールは変わらない。
 
-OniTaiji の Toby は Field と Battle の両方で C++ が初期値。**Inspector** で Field を選び、**Lua → OniTaiji.Field** を選ぶと [PlayerField.lua](../../../Game/OniTaiji/Assets/Scripts/PlayerField.lua) のコピーを編集できる。Battle は **Lua → OniTaiji.Battle** で [PlayerBattle.lua](../../../Game/OniTaiji/Assets/Scripts/PlayerBattle.lua) に切り替える。片方だけでも試せる。**Play** は下書きを使うので、保存せずに **Reload** すると元の割り当てに戻る。
+OniTaiji の Toby は Field と Battle でそれぞれ C++ と Lua を選べる。**Inspector** で Field を選び、**Lua → OniTaiji.Toby.Field** を選ぶと [Toby_Field.lua](../../../Game/OniTaiji/Assets/Scripts/Toby_Field.lua) のコピーを編集できる。Battle は **Lua → OniTaiji.Toby.Battle** で [Toby_Battle.lua](../../../Game/OniTaiji/Assets/Scripts/Toby_Battle.lua) に切り替える。C++ 版も同じ ID で選べる。**Play** は下書きを使うので、保存せずに **Reload** すると元の割り当てに戻る。
 
-[C++ 版](../../../Game/OniTaiji/Actors/PlayerBehavior.cpp) の `Pressed` と Lua の `input:pressed` は押した瞬間、`Down` と `input:down` は押している間に真になる。L2 を押しながら X・B・Y を同時に押すと、回復・剣攻撃・火球の順で一つだけ選ぶ。L2 を押さずに B を押すとロックを解除する。
+[C++ 版](../../../Game/OniTaiji/Actors/TobyBehavior.cpp) の `Pressed` と Lua の `input:pressed` は押した瞬間、`Down` と `input:down` は押している間に真になる。L2 を押しながら X・B・Y を同時に押すと、回復・剣攻撃・火球の順で一つだけ選ぶ。L2 を押さずに B を押すとロックを解除する。
 
 新しい振る舞いは **Lua → New Lua Behavior** で Name を入力し **Create and assign to selected state** を押す。この段階ではメモリ上の下書きになる。必要な Action はコードから自動抽出される。右ペインで編集し、**Save** で保存する。再ビルドは不要。
 

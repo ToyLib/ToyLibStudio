@@ -8,7 +8,7 @@
       ],
       "description": "火球",
       "duration": 0.0,
-      "id": "OniTaiji.Fire",
+      "id": "OniTaiji.Toby.Fire",
       "interruptible": false,
       "ongoing": true,
       "playerOnly": true,
@@ -27,7 +27,7 @@
       ],
       "description": "回復",
       "duration": 0.0,
-      "id": "OniTaiji.Heal",
+      "id": "OniTaiji.Toby.Heal",
       "interruptible": false,
       "ongoing": true,
       "playerOnly": true,
@@ -43,7 +43,7 @@
       "channels": [],
       "description": "ロック解除",
       "duration": 0.0,
-      "id": "OniTaiji.Release",
+      "id": "OniTaiji.Toby.Release",
       "interruptible": true,
       "ongoing": false,
       "playerOnly": true,
@@ -59,7 +59,7 @@
       "channels": [],
       "description": "L1 / R1 で対象切替",
       "duration": 0.0,
-      "id": "OniTaiji.SelectTarget",
+      "id": "OniTaiji.Toby.SelectTarget",
       "interruptible": true,
       "ongoing": false,
       "playerOnly": true,
@@ -78,7 +78,7 @@
       ],
       "description": "剣攻撃",
       "duration": 0.0,
-      "id": "OniTaiji.Slash",
+      "id": "OniTaiji.Toby.Slash",
       "interruptible": false,
       "ongoing": true,
       "playerOnly": true,
@@ -354,28 +354,28 @@
   "behaviors": [
     {
       "defaults": {},
-      "id": "OniTaiji.Battle",
+      "id": "OniTaiji.Toby.Battle",
       "requiredActions": [
         "ToyKit.Move",
         "ToyKit.Jump",
-        "OniTaiji.SelectTarget",
-        "OniTaiji.Release",
-        "OniTaiji.Heal",
-        "OniTaiji.Slash",
-        "OniTaiji.Fire"
+        "OniTaiji.Toby.SelectTarget",
+        "OniTaiji.Toby.Release",
+        "OniTaiji.Toby.Heal",
+        "OniTaiji.Toby.Slash",
+        "OniTaiji.Toby.Fire"
       ]
     },
     {
       "defaults": {},
-      "id": "OniTaiji.Field",
+      "id": "OniTaiji.Toby.Field",
       "requiredActions": [
         "ToyKit.Move",
         "ToyKit.Jump",
-        "OniTaiji.SelectTarget",
-        "OniTaiji.Release",
-        "OniTaiji.Heal",
-        "OniTaiji.Slash",
-        "OniTaiji.Fire"
+        "OniTaiji.Toby.SelectTarget",
+        "OniTaiji.Toby.Release",
+        "OniTaiji.Toby.Heal",
+        "OniTaiji.Toby.Slash",
+        "OniTaiji.Toby.Fire"
       ]
     },
     {
@@ -405,8 +405,8 @@
     }
   ],
   "conditions": [
-    "OniTaiji.TargetLocked",
-    "OniTaiji.TargetReleased",
+    "OniTaiji.Toby.TargetLocked",
+    "OniTaiji.Toby.TargetReleased",
     "ToyKit.AfterDelay",
     "ToyKit.AtHome",
     "ToyKit.Attacked",

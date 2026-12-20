@@ -1,5 +1,5 @@
-#include "OnitaijiPlayer.h"
-#include "PlayerBehavior.h"
+#include "Toby.h"
+#include "TobyBehavior.h"
 #include "FireBall.h"
 #include "HealEffect.h"
 #include "KitCharacter/Control/PlayerControls.h"
@@ -11,9 +11,9 @@
 namespace onitaiji {
 namespace {
 
-// PlayerState はプレイヤー 1 体につき一つ。技ごとに作り直す Action より長く生きる。
+// TobyState はプレイヤー 1 体につき一つ。技ごとに作り直す Action より長く生きる。
 // Field から Battle に移っても MP、魔法の待ち時間、発射済みの火球を引き継ぐ。
-struct PlayerState
+struct TobyState
 {
     toy::Application* app;
     toy::kit::Character& body;
@@ -22,7 +22,7 @@ struct PlayerState
     std::vector<std::unique_ptr<FireBall>> shots;
     std::unique_ptr<HealEffect> heal;
 
-    PlayerState(toy::Application* app, toy::kit::Character& body, const toy::kit::character::PlayerMotions& motions)
+    TobyState(toy::Application* app, toy::kit::Character& body, const toy::kit::character::PlayerMotions& motions)
         : app(app), body(body), motions(motions)
     {
         body.SetAnimationSpeed(1.5f);
@@ -69,11 +69,11 @@ struct PlayerState
 
 class SlashAction final : public toy::kit::runtime::AttackAction
 {
-    PlayerState& player;
+    TobyState& player;
     // 購読をこの一振りに限定し、次の攻撃で命中音やヒットストップが重複するのを防ぐ。
     std::shared_ptr<void> hit;
 public:
-    explicit SlashAction(PlayerState& p)
+    explicit SlashAction(TobyState& p)
         : AttackAction({p.motions.attack, p.motions.idle, {.30f, .55f, 3.f, 2.5f}, true, toy::AnimFlags::Trail}),
           player(p) {}
 
@@ -93,9 +93,9 @@ constexpr toy::kit::AttackTiming castTiming{.35f, .55f, 0.f, 0.f, 1.f, false};
 
 class HealAction final : public toy::kit::runtime::MagicAction
 {
-    PlayerState& player;
+    TobyState& player;
 public:
-    explicit HealAction(PlayerState& p)
+    explicit HealAction(TobyState& p)
         : MagicAction({14, p.motions.idle, castTiming}, p.magic, 25.f, 4.f), player(p) {}
 
     void OnStarted(toy::kit::Character&) override
@@ -111,10 +111,10 @@ public:
 
 class FireAction final : public toy::kit::runtime::MagicAction
 {
-    PlayerState& player;
+    TobyState& player;
     uint64_t targetId = 0;
 public:
-    explicit FireAction(PlayerState& p)
+    explicit FireAction(TobyState& p)
         : MagicAction({15, p.motions.idle, castTiming, true, toy::AnimFlags::Trail}, p.magic, 10.f, 2.f),
           player(p) {}
 
@@ -143,21 +143,21 @@ public:
 
 // ゲームをリンクした Designer と API 一覧の生成処理にも、本編と同じ登録処理を提供する。
 const bool published = [] {
-    toy::kit::runtime::CharacterRegistry::Publish("OniTaiji", [](auto& registry, const auto&) { RegisterPlayer(registry); });
+    toy::kit::runtime::CharacterRegistry::Publish("OniTaiji", [](auto& registry, const auto&) { RegisterToby(registry); });
     return true;
 }();
 
 void RegisterTargetActions(toy::kit::runtime::CharacterRegistry& registry)
 {
     // 切替は左右の入力を参照する。解除は入力データを必要とせず、ヒットストップ中も受け付ける。
-    toy::kit::runtime::ActionSpec select{"OniTaiji.SelectTarget", "L1 / R1 で対象切替",
+    toy::kit::runtime::ActionSpec select{"OniTaiji.Toby.SelectTarget", "L1 / R1 で対象切替",
         [](toy::kit::Character& body, const toy::kit::runtime::ActionRequest& r) {
             toy::kit::character::SelectPlayerTarget(body, *r.input);
             return true;
         }, true, true};
     select.allowWhileBusy = true;
     registry.RegisterAction(std::move(select));
-    toy::kit::runtime::ActionSpec release{"OniTaiji.Release", "ロック解除", [](toy::kit::Character& body, const auto&) {
+    toy::kit::runtime::ActionSpec release{"OniTaiji.Toby.Release", "ロック解除", [](toy::kit::Character& body, const auto&) {
         body.ReleaseTarget();
         return true;
     }, true};
@@ -169,15 +169,15 @@ void RegisterSkills(toy::kit::runtime::CharacterRegistry& registry,
                     std::weak_ptr<const toy::kit::runtime::AbilityResource>* hud)
 {
     // 三つの技は移動と上半身を占有する。同時に実行せず、被弾したら中断する。
-    toy::kit::runtime::ResidentActions<PlayerState> skills(registry);
+    toy::kit::runtime::ResidentActions<TobyState> skills(registry);
     const toy::kit::runtime::ActionPolicy policy{{"Movement", "UpperBody"}, 1, false, false, true};
-    skills.Add<SlashAction>({.id = "OniTaiji.Slash", .description = "剣攻撃", .playerOnly = true, .policy = policy});
-    skills.Add<FireAction>({.id = "OniTaiji.Fire", .description = "火球", .playerOnly = true, .policy = policy});
-    skills.Add<HealAction>({.id = "OniTaiji.Heal", .description = "回復", .playerOnly = true, .policy = policy});
-    skills.Install([hud](auto* app, toy::kit::Character& body, const auto& data) -> std::shared_ptr<PlayerState> {
+    skills.Add<SlashAction>({.id = "OniTaiji.Toby.Slash", .description = "剣攻撃", .playerOnly = true, .policy = policy});
+    skills.Add<FireAction>({.id = "OniTaiji.Toby.Fire", .description = "火球", .playerOnly = true, .policy = policy});
+    skills.Add<HealAction>({.id = "OniTaiji.Toby.Heal", .description = "回復", .playerOnly = true, .policy = policy});
+    skills.Install([hud](auto* app, toy::kit::Character& body, const auto& data) -> std::shared_ptr<TobyState> {
         if (data.role != toy::kit::character::CharacterRole::Player) return {};
-        auto player = std::make_shared<PlayerState>(app, body, data.player.motions);
-        // 所有権は PlayerState と共有し、HUD に公開するのは読み取り専用の magic だけ。
+        auto player = std::make_shared<TobyState>(app, body, data.player.motions);
+        // 所有権は TobyState と共有し、HUD に公開するのは読み取り専用の magic だけ。
         if (hud)
             *hud = std::shared_ptr<const toy::kit::runtime::AbilityResource>(player, &player->magic);
         return player;
@@ -186,24 +186,24 @@ void RegisterSkills(toy::kit::runtime::CharacterRegistry& registry,
 
 } // namespace
 
-void RegisterPlayer(toy::kit::runtime::CharacterRegistry& registry,
+void RegisterToby(toy::kit::runtime::CharacterRegistry& registry,
                     std::weak_ptr<const toy::kit::runtime::AbilityResource>* hud)
 {
     RegisterTargetActions(registry);
     RegisterSkills(registry, hud);
 
-    // Lua 版も同じ ID でこの Action 一覧を使う。どちらを実行するかは Player.json の各ステートで選ぶ。
-    const std::vector<std::string> required{"ToyKit.Move", "ToyKit.Jump", "OniTaiji.SelectTarget",
-        "OniTaiji.Release", "OniTaiji.Heal", "OniTaiji.Slash", "OniTaiji.Fire"};
-    registry.RegisterBehavior<PlayerField>("OniTaiji.Field", required);
-    registry.RegisterBehavior<PlayerBattle>("OniTaiji.Battle", required);
+    // Lua 版も同じ ID でこの Action 一覧を使う。どちらを実行するかは Toby.json の各ステートで選ぶ。
+    const std::vector<std::string> required{"ToyKit.Move", "ToyKit.Jump", "OniTaiji.Toby.SelectTarget",
+        "OniTaiji.Toby.Release", "OniTaiji.Toby.Heal", "OniTaiji.Toby.Slash", "OniTaiji.Toby.Fire"};
+    registry.RegisterBehavior<TobyField>("OniTaiji.Toby.Field", required);
+    registry.RegisterBehavior<TobyBattle>("OniTaiji.Toby.Battle", required);
 
     // ロックの変化だけでステートを抜けると、開始した技が途中で終了する。
     // Action と攻撃モーションが両方終わってから、Agent が Field と Battle を切り替える。
-    registry.conditions.emplace("OniTaiji.TargetLocked", [](const toy::kit::runtime::Observation& o) {
+    registry.conditions.emplace("OniTaiji.Toby.TargetLocked", [](const toy::kit::runtime::Observation& o) {
         return o.body.IsTargetLocked() && !o.actionRunning && !o.body.IsAttacking();
     });
-    registry.conditions.emplace("OniTaiji.TargetReleased", [](const toy::kit::runtime::Observation& o) {
+    registry.conditions.emplace("OniTaiji.Toby.TargetReleased", [](const toy::kit::runtime::Observation& o) {
         return !o.body.IsTargetLocked() && !o.actionRunning && !o.body.IsAttacking();
     });
 }

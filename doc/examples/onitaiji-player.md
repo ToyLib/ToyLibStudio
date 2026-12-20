@@ -2,27 +2,27 @@
 
 ## Toby を生成する
 
-[FieldSceneBase](../../Game/OniTaiji/Scenes/FieldSceneBase.cpp) はレイアウトから [Toby](../../Game/OniTaiji/Studio/Characters/Toby.json) を生成する。キャラクター定義にはモーションと参照する StateGraph の ID を保存する。状態と遷移は [Player.json](../../Game/OniTaiji/Studio/StateGraphs/Player.json) で編集する。
+[FieldSceneBase](../../Game/OniTaiji/Scenes/FieldSceneBase.cpp) はレイアウトから [Toby](../../Game/OniTaiji/Studio/Characters/Toby.json) を生成する。キャラクター定義にはモーションと参照する StateGraph の ID を保存する。状態と遷移は [Toby.json](../../Game/OniTaiji/Studio/StateGraphs/Toby.json) で編集する。
 
-[RegisterPlayer](../../Game/OniTaiji/Actors/OnitaijiPlayer.cpp) がゲーム側の Behavior、Action、遷移条件を登録する。[ResidentActions](../../ToyKit/include/KitCharacter/ResidentActions.h) が個体ごとに PlayerState を作る。シーンは MP と共有クールダウンを読み取り専用の弱参照で取得し、HP は Character から読む。Lua を割り当てたステートでは個別の Lua 環境を使う。
+[RegisterToby](../../Game/OniTaiji/Actors/Toby.cpp) がゲーム側の Behavior、Action、遷移条件を登録する。[ResidentActions](../../ToyKit/include/KitCharacter/ResidentActions.h) が個体ごとに TobyState を作る。シーンは MP と共有クールダウンを読み取り専用の弱参照で取得し、HP は Character から読む。Lua を割り当てたステートでは個別の Lua 環境を使う。
 
 ## 入力から Action を選ぶ
 
-Field と Battle の C++ 版は [PlayerBehavior.h](../../Game/OniTaiji/Actors/PlayerBehavior.h) に宣言し、[PlayerBehavior.cpp](../../Game/OniTaiji/Actors/PlayerBehavior.cpp) にそれぞれの入力処理を実装する。Behavior Designer でステートごとに Lua 版に切り替えられる。
+Field と Battle の C++ 版は [TobyBehavior.h](../../Game/OniTaiji/Actors/TobyBehavior.h) に宣言し、[TobyBehavior.cpp](../../Game/OniTaiji/Actors/TobyBehavior.cpp) にそれぞれの入力処理を実装する。Behavior Designer でステートごとに Lua 版に切り替えられる。
 
 | 入力 | 要求する Action |
 | --- | --- |
 | 移動、A | ToyKit.Move、ToyKit.Jump |
-| L1 / R1、B 単独 | OniTaiji.SelectTarget、OniTaiji.Release |
-| L2 + X | OniTaiji.Heal |
-| L2 + B | OniTaiji.Slash |
-| L2 + Y | OniTaiji.Fire |
+| L1 / R1、B 単独 | OniTaiji.Toby.SelectTarget、OniTaiji.Toby.Release |
+| L2 + X | OniTaiji.Toby.Heal |
+| L2 + B | OniTaiji.Toby.Slash |
+| L2 + Y | OniTaiji.Toby.Fire |
 
 技の同時押しは回復、剣、火球の順に一つを選ぶ。剣と火球は標的が必要。ロックすると Battle、解除すると Field に移る。技の開始に伴う自動ロックで自身の攻撃を中断しないよう、継続技が終了するまでこの遷移を待つ。会話中は Dialogue に入り、終了時に直前の状態に戻る。死亡時は履歴を破棄して Dead に入る。
 
 ## 技を変更する
 
-[OnitaijiPlayer.cpp](../../Game/OniTaiji/Actors/OnitaijiPlayer.cpp) の各クラスで設定と発動効果をまとめている。
+[Toby.cpp](../../Game/OniTaiji/Actors/Toby.cpp) の各クラスで設定と発動効果をまとめている。
 
 | クラス | モーション | 消費 MP | 共有の待ち時間 | 効果 |
 | --- | --- | ---: | ---: | --- |
@@ -32,9 +32,9 @@ Field と Battle の C++ 版は [PlayerBehavior.h](../../Game/OniTaiji/Actors/Pl
 
 1. ActionController が要求と競合を検査する。[AttackAction](../../ToyKit/include/KitCharacter/AttackAction.h) は標的が必要ならロックし、攻撃モーションを開始する。MagicAction は成功時だけ MP と待ち時間を確定する。
 2. CharacterCombat が判定期間を管理する。対応クリップの発動通知を受けた Action が次の更新で一度だけ OnActivate を実行する。発動前の被弾や会話、死亡で中断した場合は予約を破棄する。
-3. PlayerState は発射済みの弾と回復演出を状態遷移後も更新する。MP は最大 100、生存中は毎秒 4 回復する。ゲームの一時停止中は常駐処理も止まる。
+3. TobyState は発射済みの弾と回復演出を状態遷移後も更新する。MP は最大 100、生存中は毎秒 4 回復する。ゲームの一時停止中は常駐処理も止まる。
 
-技を追加するときはクラスを実装し、RegisterSkills の `skills.Add` と RegisterPlayer の必要 Action 一覧に同じ ID を追加する。入力条件は PlayerBehavior に書く。公開する ID や説明が変わった場合はビルド済みの `build/CharacterAPI OniTaiji Game/OniTaiji/Studio/Generated --write` で一覧を更新する。
+技を追加するときはクラスを実装し、RegisterSkills の `skills.Add` と RegisterToby の必要 Action 一覧に同じ ID を追加する。入力条件は TobyBehavior に書く。公開する ID や説明が変わった場合はビルド済みの `build/CharacterAPI OniTaiji Game/OniTaiji/Studio/Generated --write` で一覧を更新する。
 
 ## 動作確認
 

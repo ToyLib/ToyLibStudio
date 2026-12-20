@@ -19,7 +19,7 @@
 
 ### 2. 標準プレイヤー操作を部分的に使えるようにする
 
-- [x] [標準操作](../../../ToyKit/src/KitCharacter/Control/Player.cpp) と [独自操作](../../../Game/OniTaiji/Actors/OnitaijiPlayer.cpp) の差をテストに記録する。特に標準の B は解除、OniTaiji の L2＋B は攻撃になる。
+- [x] [標準操作](../../../ToyKit/src/KitCharacter/Control/Player.cpp) と [独自操作](../../../Game/OniTaiji/Actors/Toby.cpp) の差をテストに記録する。特に標準の B は解除、OniTaiji の L2＋B は攻撃になる。
 - [x] 初期姿勢、移動アニメーション、ターゲット操作を個別に呼べるようにする。既存の CreatePlayer の既定動作と Behavior 全体の差し替えを維持する。
 - [x] OniTaiji で魔法と近接攻撃の入力、発動予約、死亡時の予約取消をゲーム側に残す。ヒットストップ中の解除と、発動前に倒れた場合に魔法が出ないことを確認する。
 

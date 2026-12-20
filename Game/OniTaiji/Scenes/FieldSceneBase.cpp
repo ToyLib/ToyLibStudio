@@ -73,7 +73,7 @@ void FieldSceneBase::ConfigureRuntime(toy::kit::runtime::CharacterRegistry& regi
 {
     auto assets = GetApp()->GetAssetManager()->ResolvePath(toy::Mount::Assets, {});
     // Field と Battle の Lua 版は C++ 版の Action 一覧を引き継ぐため、先に C++ を登録する。
-    RegisterPlayer(registry, &mMagic);
+    RegisterToby(registry, &mMagic);
     registry.LoadScripts(assets);
 }
 
@@ -91,7 +91,7 @@ void FieldSceneBase::SpawnCharacters()
     }
     mPlayer->EnableSensorDebugLines();
 
-    // 死亡時の演技は PlayerState が担当する。シーン側では GameFlow に終了を伝える。
+    // 死亡時の演技は TobyState が担当する。シーン側では GameFlow に終了を伝える。
     mPlayer->OnDamaged().Connect([this](const toy::kit::DamageEvent& damage)
     {
         if (damage.remainingHp == 0) EmitSignal("Dead");

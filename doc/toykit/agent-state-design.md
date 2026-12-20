@@ -77,7 +77,7 @@ Agent<Character> agent(app, AgentPlacement{Vector3::Zero}, std::move(states), Ma
 | [CompositeBehavior.h](../../ToyKit/include/KitBehavior/CompositeBehavior.h)・[IAction.h](../../ToyKit/include/KitBehavior/IAction.h) | IAction 更新後、登録順の最初の成立条件で予約。抽選、滞在時間、ホーム位置、Describe を持つ。OnStart で内部 FSM を開始 | Chase・Flee・Wander・戦闘の内部状態を平坦化しない。再入場ごとの OnStart 再実行は禁止。内側の再開・再初期化を明示する |
 | [Routines.cpp](../../ToyKit/src/KitCharacter/Routines.cpp)・[CharacterFactory.cpp](../../ToyKit/src/KitCharacter/CharacterFactory.cpp) | Idle は空の Behavior。Lua は NPC 限定で対象・モーション・上書き値を渡す。非 Lua の初期姿勢は生成後にも設定 | 旧 Idle の nullptr と新規の明示的 Idle 状態を区別。新経路は入場直後に別のアニメーションを上書きしない |
 | [IScene.cpp](../../ToyKit/src/KitScene/IScene.cpp)・[入力処理](../../ToyKit/src/KitScene/IScene_Interaction.cpp) | UI ポーズ中は通常更新を省略。会話決定時は入力を消費。Player → Scene → NPC 等の順に更新。Enemy・Companion は行動不能時などに更新自体を省略 | 入力の二重配送を防ぐ。ポーズ解除まで進まない遷移や、行動不能でも必要な死亡遷移を扱う |
-| [Player.cpp](../../ToyKit/src/KitCharacter/Control/Player.cpp)・[FieldSceneBase.cpp](../../Game/OniTaiji/Scenes/FieldSceneBase.cpp)・[OnitaijiPlayer.cpp](../../Game/OniTaiji/Actors/OnitaijiPlayer.cpp) | Player は専用 factory が差し替え可能。標準は OnStart で被弾接続。OniTaiji は mControls を HUD が参照し、技・魔法・演出・Signal を同じ Behavior が管理 | 既存 PlayerControlBehavior を状態数分作ると接続や消費が重複する。個体常駐処理を先に抽出する |
+| [Player.cpp](../../ToyKit/src/KitCharacter/Control/Player.cpp)・[FieldSceneBase.cpp](../../Game/OniTaiji/Scenes/FieldSceneBase.cpp)・[Toby.cpp](../../Game/OniTaiji/Actors/Toby.cpp) | Player は専用 factory が差し替え可能。標準は OnStart で被弾接続。OniTaiji は mControls を HUD が参照し、技・魔法・演出・Signal を同じ Behavior が管理 | 既存 PlayerControlBehavior を状態数分作ると接続や消費が重複する。個体常駐処理を先に抽出する |
 | [CharacterFile.cpp](../../ToyKit/src/KitCharacter/CharacterFile.cpp)・`CharacterCpp.cpp`（Phase 16.4 で撤去） | version 9 のみ受理。routine と trigger を必ず読む。Lua パスと数値上書きは単一。Role 別制約あり | v9 無変更の経路と v10 の明示的な新形式を両方テスト。C++ コピー出力も同時対応 |
 | [CharacterDesigner.cpp](../../tools/Studio/CharacterDesigner/CharacterDesigner.cpp)・`BehaviorTest.cpp`（撤去済み）・`PlayerTest.cpp`（撤去済み） | Lua 選択・保存前チェックは NPC かつ単一 script。テストは GetBehavior の具象型を確認。PlayerTest は標準 CreatePlayer を使用 | 状態ごとの編集対象と実行中の状態を区別。ゲーム固有の生成に必要なサービスがない場合は診断を出す |
 
@@ -109,7 +109,7 @@ Agent<Character> agent(app, AgentPlacement{Vector3::Zero}, std::move(states), Ma
 
 ### Phase 8.6 の実装
 
-[PlayerControlBehavior](../../Game/OniTaiji/Actors/OnitaijiPlayer.cpp) は初回入場で個体専用の `PlayerCombat` を起動し、`AgentContext::SetResidentUpdate` に更新を登録する。登録は Agent ごとに 1 回。現在の行動の更新後に 1 回だけ実行し、状態の退場では維持する。Agent の停止・破棄時に所有権を手放し、戦闘通知の購読も解除する。MP、詠唱、発射済みの火球、回復演出、Lua の実行環境はこの個体に属する。
+[PlayerControlBehavior](../../Game/OniTaiji/Actors/Toby.cpp) は初回入場で個体専用の `PlayerCombat` を起動し、`AgentContext::SetResidentUpdate` に更新を登録する。登録は Agent ごとに 1 回。現在の行動の更新後に 1 回だけ実行し、状態の退場では維持する。Agent の停止・破棄時に所有権を手放し、戦闘通知の購読も解除する。MP、詠唱、発射済みの火球、回復演出、Lua の実行環境はこの個体に属する。
 
 [FieldSceneBase](../../Game/OniTaiji/Scenes/FieldSceneBase.cpp) は弱参照から戦闘データと対象の本体を解決し、[BindPlayerHud](../../Game/OniTaiji/UI/PlayerHud.cpp) へ表示値を返す。対象が無効なら `ShowGaugeWhen` でゲージを隠す。HUD がない場合も戦闘処理は同じように進む。
 
@@ -188,7 +188,7 @@ Field / Battle / Lua → 技・回復の要求 → 戦闘処理が検証して�
 
 | 登録先 | 定義するもの | 例 |
 |---|---|---|
-| BehaviorRegistry | ID、説明、Role、必要サービス・モーション、引数仕様、生成関数 | ToyKit.Idle、ToyKit.Wander、ToyKit.Lua、OniTaiji.Field |
+| BehaviorRegistry | ID、説明、Role、必要サービス・モーション、引数仕様、生成関数 | ToyKit.Idle、ToyKit.Wander、ToyKit.Lua、OniTaiji.Toby.Field |
 | ConditionRegistry | ID、説明、引数仕様、読み取り専用の条件判定 | ToyKit.TargetWithin、ToyKit.NoTarget、OniTaiji.BattleStarted |
 | [LuaAPIRegistry](../../ToyKit/include/KitScript/LuaAPIRegistry.h) | 状態の実行環境に公開する関数、イベント、プロパティ、列挙値、使用条件 | onEnter、onExit、self.game:fireBall |
 

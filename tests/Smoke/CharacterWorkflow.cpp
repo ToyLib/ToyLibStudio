@@ -348,7 +348,7 @@ struct Workflow : toy::Application
         const auto start = Clock::now();
         {
             const auto luaBefore = LuaEngine::LiveStates();
-            RuntimePreview player(*this, oni, hero, rt::ReadDefinition(oni.game / "Studio/StateGraphs/Player.json"),
+            RuntimePreview player(*this, oni, hero, rt::ReadDefinition(oni.game / "Studio/StateGraphs/Toby.json"),
                                   hero, Vector3(0,0,5));
             CHECK(LuaEngine::LiveStates() == luaBefore);
             RuntimePreview guide(*this, oni, npc, rt::ReadDefinition(oni.game / "Studio/StateGraphs/TrialGuide.json"),
@@ -385,7 +385,7 @@ struct Workflow : toy::Application
         CheckSavedBehavior(*this, relay, writing);
         {
             const auto other = Open(relay, "Toby");
-            CHECK(!rt::CharacterRegistry::ForProject(relay.game, other).behaviors.contains("OniTaiji.Field"));
+            CHECK(!rt::CharacterRegistry::ForProject(relay.game, other).behaviors.contains("OniTaiji.Toby.Field"));
         }
         const auto deliveryStart = Clock::now();
         CheckDelivery(*this);

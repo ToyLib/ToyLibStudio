@@ -18,7 +18,7 @@ python3 tests/Smoke/character_workflow.py build/GameplaySmoke VK
 
 1. OniTaiji の Toby を TrialHero として保存。Battle を Combat に改名し、breakDistance を 17 に変更。PlayerTest で Combat に強制遷移できた。
 2. Noriko を TrialGuide としてステートマシンに変換。Roam に Wander、Watch に Watch.lua の複製を割り当てた。距離 6 以内で Watch に入り、8 を超えると Roam に戻る。BehaviorTest で距離 5 のとき、Lua の noticeDistance に指定した 4 が既定値 8 より優先され、self.state が Waiting になった。距離 9 で Roam に戻った。
-3. StarRelay に切り替え、同名の Toby にステートがなく、Player の登録一覧に OniTaiji.Field がないことを確認。OniTaiji に戻り TrialHero を再読込した。
+3. StarRelay に切り替え、同名の Toby にステートがなく、Player の登録一覧に OniTaiji.Toby.Field がないことを確認。OniTaiji に戻り TrialHero を再読込した。
 4. 保存プロセスを終了し、一時コピーの Field/Layout.json で Toby と最初の Noriko をそれぞれ差し替えた。新しいプロセスで両キャラクターを一覧から読み込み、編集時のデータを再シリアライズした内容と一致した。プレビューとゲーム切り替えも再実行した。
 5. 本編の FieldScene を初期化し、TrialGuide の生成と Player に Combat があり Battle がないことを確認。120 回更新後、Combat に強制遷移して次の更新でも維持された。
 

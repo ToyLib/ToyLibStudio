@@ -29,7 +29,7 @@ target_link_libraries(StudioTests PRIVATE ToyKit ToyKitImGui)
 add_regression_tests(Game ToyKit OniTaiji StarRelay StarRelayRaw)
 target_sources(GameTests PRIVATE
     ../Game/StarRelay/Scenes/Delivery.cpp
-    ${ONITAIJI_PLAYER_SOURCES})
+    ${ONITAIJI_TOBY_SOURCES})
 
 add_executable(StarRelayRawSmoke EXCLUDE_FROM_ALL Smoke/StarRelayRawSmoke.cpp
     ../Game/StarRelayRaw/GameApp.cpp)

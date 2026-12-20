@@ -19,7 +19,7 @@
     "toon": false,
     "useSceneNameBoard": true
   },
-  "stateGraph": "Player",
+  "stateGraph": "Toby",
   "body": {
     "offset": [
       0.0,

@@ -4,16 +4,16 @@
     "policy": "Nearest",
     "switchCooldownSec": 1.5
   },
-  "id": "Player",
+  "id": "Toby",
   "initial": "Field",
   "states": [
     {
-      "behavior": "OniTaiji.Field",
+      "behavior": "OniTaiji.Toby.Field",
       "id": "Field",
       "implementation": "C++"
     },
     {
-      "behavior": "OniTaiji.Toby_Battle",
+      "behavior": "OniTaiji.Toby.Battle",
       "id": "Battle",
       "implementation": "Lua"
     },
@@ -47,12 +47,12 @@
       "operation": "Pop"
     },
     {
-      "condition": "OniTaiji.TargetLocked",
+      "condition": "OniTaiji.Toby.TargetLocked",
       "from": "Field",
       "to": "Battle"
     },
     {
-      "condition": "OniTaiji.TargetReleased",
+      "condition": "OniTaiji.Toby.TargetReleased",
       "from": "Battle",
       "to": "Field"
     }
