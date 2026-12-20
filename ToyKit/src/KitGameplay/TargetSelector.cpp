@@ -16,7 +16,7 @@ TargetHandle TargetSelector::Select(const Prefab& observer, TargetHandle current
     }
     const auto* previous = current.Resolve();
     Prefab* best = nullptr;
-    int bestHp = std::numeric_limits<int>::max();
+    long long bestHp = std::numeric_limits<long long>::max();
     float bestDistance = maxDistance;
     for (const auto& hit : observer.GetSensorHits())
     {
@@ -41,13 +41,13 @@ TargetHandle TargetSelector::Select(const Prefab& observer, TargetHandle current
             return current;
         }
         // HP 未設定の相手は最後に選ぶ。同じ HP なら近い方を優先する。
-        int hp = std::numeric_limits<int>::max();
+        long long hp = std::numeric_limits<long long>::max();
         if (policy == TargetPolicy::LowestHp)
         {
             const auto* body = dynamic_cast<const Character*>(candidate);
-            if (body && body->GetMaxHp() > 0)
+            if (const auto status = body ? body->GetStatus() : std::nullopt)
             {
-                hp = body->GetHp();
+                hp = status->hp;
             }
         }
         if (!best || hp < bestHp || (hp == bestHp && hit.dist < bestDistance))

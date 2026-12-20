@@ -68,7 +68,7 @@
 | [`KitCharacter/CharacterBehavior.h`](../../../ToyKit/include/KitCharacter/CharacterBehavior.h) | `Operation`, `Transition`, `Phase`, `CharacterStateMachine`, `Observation`, `Condition`, `Rule`, `RuleBasedAgent`, `ActionResult`, `WalkOffset`, `ActionRequest`, `ActionHandler`, `ActionHandle`, `ActionStatus`, `ActionRun`, `ActionInstance`, `ActionPolicy`, `ActionSpec`, `ActionController`, `ActionReceipt`, `BehaviorContext`, `Behavior`, `StateGraph` | 個別 |
 | [`KitCharacter/CharacterCatalog.h`](../../../ToyKit/include/KitCharacter/CharacterCatalog.h) | `CharacterEntry`, `CharacterCatalog` | 直接 |
 | [`KitCharacter/CharacterCombat.h`](../../../ToyKit/include/KitCharacter/CharacterCombat.h) | `AttackTiming`, `CharacterCombat` | 個別 |
-| [`KitCharacter/CharacterCreateInfo.h`](../../../ToyKit/include/KitCharacter/CharacterCreateInfo.h) | `CharacterCreateInfo` | 直接 |
+| [`KitCharacter/CharacterCreateInfo.h`](../../../ToyKit/include/KitCharacter/CharacterCreateInfo.h) | `CharacterStatus`, `CharacterStatusRules`, `CharacterCreateInfo` | 直接 |
 | [`KitCharacter/CharacterDesc.h`](../../../ToyKit/include/KitCharacter/CharacterDesc.h) | `Collider`, `CharacterRole`, `CombatRequirement`, `AppearanceDesc`, `VisionDesc`, `CombatDesc`, `CharacterDesc` | 直接 |
 | [`KitCharacter/CharacterFactory.h`](../../../ToyKit/include/KitCharacter/CharacterFactory.h) | `NPCFactory`, `EnemyFactory`, `CompanionFactory`, `EnemyTargeting` | 直接 |
 | [`KitCharacter/CharacterFile.h`](../../../ToyKit/include/KitCharacter/CharacterFile.h) | — | 個別 |

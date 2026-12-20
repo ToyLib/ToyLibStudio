@@ -151,10 +151,11 @@ struct Bench : toy::Application
 #endif
         CHECK(!IsDeveloperMode());
         auto hero = ReadCharacter(project / "Studio/Characters/Toby.json");
-        hero.combat.hp = 1000000;
+        hero.parameters.SetInt("maxHp", 1000000);
         auto desc = MakePlayerCreateInfo(hero);
         desc.enablePlayerControl = desc.enableLockOnCombat = desc.useGravity = false;
         target = std::make_unique<Character>(this, desc);
+        target->BindStatus(rt::CharacterRegistry::ForRuntime(*GetAssetManager(), hero).status);
         GetRenderer()->SetViewMatrix(Matrix4::CreateLookAt(Vector3(0, 35, -45), Vector3::Zero, Vector3::UnitY));
         report["baseline"] = memory();
         const auto begin = Clock::now();

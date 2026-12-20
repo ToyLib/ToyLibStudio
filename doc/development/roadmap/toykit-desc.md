@@ -117,10 +117,10 @@ CharacterDesc の parameters に作品が名前付き整数の初期値を定義
 |---|---|
 | 3.6.2a | [依存箇所と回帰基準](toykit-desc-inventory.md#ステータスの移行対象)を記録する。命中、効果の適用、行動不能、退場を区別する |
 | 3.6.2a-2 | 役割・戦闘の有無に依存しない parameters を C++、JSON、Designer で共有する。省略時は空、予約名なし。生成時に本体へコピーし、C++ と Lua から同じ個体を読み書きする |
-| 3.6.2b | 個体の parameters と命中時の hitParameters を toy::IntParameters で共有する。Character::SetHitReceiver で受信処理を登録する。未登録なら減算しない。OniTaiji は本編と Designer で同じ受信処理を使い、既存 HP だけを更新する。HP の保存先と死亡処理の変更は次段階で判断する |
-| 3.6.2c | OniTaiji の個体別ステータス、回復、死亡、退場を作品側に移す。StarRelay はタイムペナルティを維持し、HP 管理を要求しない |
-| 3.6.2d | AI、Lua、ターゲット選択、ロックオン、HUD、ネームボードを作品の判定・表示値につなぐ。HP がない個体を HP 0 の死亡状態と混同しない。Designer は作品の規則がない場合に架空の HP を作らない |
-| 3.6.2e | Kit の旧ステータス保持、CombatDesc の hp・despawnOnDeath、関連する JSON 変換と Designer 欄を撤去する。作品、テンプレート、テスト、資料を同時に移行し、二重管理や旧形式の読み替えを残さない |
+| 3.6.2b | 個体の parameters と命中時の hitParameters を toy::IntParameters で共有する。Character::SetHitReceiver で受信処理を登録する。未登録なら減算しない。OniTaiji は本編と Designer で同じ受信処理を使う |
+| 3.6.2c | OniTaiji が parameters.maxHp から個体の hp を初期化し、被弾・回復・撃破と despawnOnDeath の解釈を所有する。Kit は CharacterStatusRules で状態を参照し、未登録なら HP なし、未撃破とする。専用の HP と退場の定義・保存・編集欄はこの段階で撤去する。StarRelay はタイムペナルティを維持し、HP 管理を要求しない |
+| 3.6.2d | AI、Lua、ターゲット選択、ロックオン、HUD、ネームボードが作品の判定・表示値と一致することを検証する。HP がない個体を HP 0 の死亡状態と混同しない。Designer は作品の規則がない場合に架空の HP を作らない |
+| 3.6.2e | 作品、テンプレート、テスト、資料の旧形式を再点検する。二重管理や旧形式の読み替えを残さない |
 | 3.6.2f | C++、JSON、Designer で同一の身体・攻撃判定を生成し、同じ作品側の規則で命中結果が一致することを確認する。保存・再読込と行動遷移、複数個体、HP を使わない作品も検証する |
 
 parameters は文字列から int 全域への対応。JSON は直下のオブジェクトで、空なら省略する。Character の GetInt と Lua の ctx:getInt は未定義ならそれぞれ std::nullopt と nil を返す。SetInt と ctx:setInt は追加・更新する。Behavior の ctx:param は従来通り状態ごとの設定を参照する。個体の変更を定義や他個体へ書き戻さない。
@@ -128,6 +128,14 @@ parameters は文字列から int 全域への対応。JSON は直下のオブ�
 近接は combat.hitParameters、飛び道具は ProjectileDesc::hitParameters、直接命中は ReceiveHit で、1 回分の全キーをまとめて渡す。既定は空で、予約キーはない。OniTaiji だけが正の damage を HP から引く。旧 combat.damage は拒否する。Kit による重複減算を禁止する。近接のヒットストップと効果音は攻撃側で扱う。飛び道具の発射元を弾自体と区別する。
 
 汎用の Health クラスは必要性が確認できた時点で検討する。Kit にステータス計算式やゲーム別の条件分岐を設けない。
+
+### 後続の設計候補　作品全体の既定値と Gear の定義画面
+
+キャラクターの整数に加え、複数のシーンや個体で共有する既定値を作品単位で定義できる画面を検討する。対象項目、型、適用範囲は別途決める。
+
+- 作品の既定値と個々の Desc の明示値を区別し、未指定と明示した 0 や false を保持する。C++ と JSON は同じ Kit の解決処理を使う。
+- Gear では名前・型・既定値を編集し、個別の画面で継承元と適用値を表示する。上書き解除で作品の既定値に戻せるようにする。
+- 作品の初期設定と実行時の個体値を分離する。OniTaiji の現在 HP を作品全体の既定値へ書き戻さない。専用画面と既定値の解決規則は 3.6.2c の対象外とする。
 
 ## 実施順と完了条件
 

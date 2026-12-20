@@ -44,11 +44,9 @@
         0.8999999761581421
       ]
     },
-    "despawnOnDeath": true,
     "hitParameters": {
       "damage": 10
     },
-    "hp": 100,
     "knockback": {
       "distance": 1.2000000476837158,
       "duration": 0.15000000596046448,
@@ -86,6 +84,10 @@
     "wander": 18
   },
   "name": "桃太郎",
+  "parameters": {
+    "despawnOnDeath": 1,
+    "maxHp": 100
+  },
   "player": {
     "followWallCollision": false,
     "lockOn": {

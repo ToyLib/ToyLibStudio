@@ -45,7 +45,9 @@ void DefineUI() override
 
 ```cpp
 Hud().BindGauge("PlayerHP", [this](toy::kit::HudGauge& gauge, const Vector3& normal) {
-    gauge.SetValue(mPlayer->GetHp(), mPlayer->GetMaxHp());
+    const auto status = mPlayer->GetStatus();
+    if (!status) return;
+    gauge.SetValue(status->hp, status->maxHp);
     gauge.SetColor(gauge.Ratio() <= .3f ? Vector3(.95f, .25f, .2f) : normal);
 });
 ```

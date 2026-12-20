@@ -154,24 +154,14 @@ void CharacterFileFormat()
         invalidHit["combat"]["hitParameters"]["value"] = value;
         CHECK(rejected(invalidHit));
     }
-    auto health = nlohmann::json::parse(CharacterJson(c));
-    for (int hp : {501, 1000000, std::numeric_limits<int>::max()})
-    {
-        health["combat"]["hp"] = hp;
-        const auto loaded = ParseCharacter(health.dump());
-        CHECK(loaded.combat.hp == hp && MakeCharacterCreateInfo(loaded).maxHp == hp);
-        CHECK(ParseCharacter(CharacterJson(loaded)).combat.hp == hp);
-    }
-    health["combat"]["hp"] = static_cast<unsigned long long>(std::numeric_limits<int>::max()) + 1;
-    CHECK(rejected(health));
-    for (auto key : {"damage", "style", "personality", "disengage", "approachOnAttack", "maxApproach"})
+    for (auto key : {"hp", "despawnOnDeath", "damage", "style", "personality", "disengage", "approachOnAttack", "maxApproach"})
     {
         auto data = nlohmann::json::parse(CharacterJson(c));
         CHECK(!data["combat"].contains(key));
         data["combat"][key] = 1;
         CHECK(rejected(data));
     }
-    for (const auto* key : {"knockback", "hp", "despawnOnDeath"})
+    for (const auto* key : {"knockback"})
     {
         auto combat = nlohmann::json::parse(CharacterJson(c));
         combat["combat"].erase(key);
@@ -179,7 +169,7 @@ void CharacterFileFormat()
     }
 }
 
-// Phase 3 で戦闘を省略したときの HP の扱いを統一するための比較。
+// 戦闘を省略しても作品が定義した個体値は保存される。
 void NonCombatPlayerHp()
 {
     using namespace toy::kit::character;
@@ -188,12 +178,12 @@ void NonCombatPlayerHp()
     player.model = "Hero.gltf";
     player.role = CharacterRole::Player;
     player.combat.enabled = false;
-    player.combat.hp = 73;
+    player.parameters.SetInt("maxHp", 73);
     const auto direct = MakePlayerCreateInfo(player);
     const auto saved = MakePlayerCreateInfo(ParseCharacter(CharacterJson(player)));
     CHECK(!direct.enableAttackCollider && !saved.enableAttackCollider);
-    CHECK(direct.maxHp == 73);
-    CHECK(saved.maxHp == CharacterDesc{}.combat.hp);
+    CHECK(direct.parameters.GetInt("maxHp") == 73);
+    CHECK(saved.parameters == direct.parameters);
 }
 
 void PlayerCameraSettings()

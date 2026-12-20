@@ -45,11 +45,9 @@
         0.6000000238418579
       ]
     },
-    "despawnOnDeath": true,
     "hitParameters": {
       "damage": 10
     },
-    "hp": 30,
     "knockback": {
       "distance": 1.2000000476837158,
       "duration": 0.15000000596046448,
@@ -87,6 +85,10 @@
     "wander": 10
   },
   "name": "ウサギ団",
+  "parameters": {
+    "despawnOnDeath": 1,
+    "maxHp": 30
+  },
   "role": "Enemy",
   "scale": 1.0,
   "version": 13,

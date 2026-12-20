@@ -9,7 +9,7 @@
 namespace toy::kit::character {
 
 // None は通常行動のみ。OnSight は視界センサーでの発見、OnDamage は HP 減少がきっかけ。
-// OnSight には本体の enableVision と検知マスク、OnDamage には正の maxHp が必要。
+// OnSight には本体の enableVision と検知マスク、OnDamage には作品側の被弾処理と状態参照 が必要。
 // 攻撃を命中させるには、本体側にも攻撃判定（CharacterCreateInfo::enableAttackCollider）を用意する。
 enum class CombatTrigger { None, OnSight, OnDamage };
 

@@ -137,7 +137,7 @@ struct Caster final : rt::Behavior
 inline void CheckStates(toy::Application& app, CharacterDesc data,
                         const std::filesystem::path& gameRoot, const std::string& language)
 {
-    data.combat.hp = 10;
+    data.parameters = {{"life", 10}};
     Counters counts;
     rt::CharacterRegistry registry;
     registry.gameRoot = gameRoot;
@@ -155,9 +155,14 @@ inline void CheckStates(toy::Application& app, CharacterDesc data,
     registry.conditions["Test.Defeated"] = [](const rt::Observation& info) { return info.body.IsDefeated(); };
     rt::CharacterRuntime actor(&app, data, {}, nullptr, registry, &graph);
     actor.GetBody().ReceiveHit({{"damage", 2}});
-    CHECK(actor.GetBody().GetHp() == 10);
-    actor.GetBody().SetHitReceiver([](int& hp, const toy::IntParameters& hit) {
-        hp -= hit.GetInt("damage").value_or(0);
+    CHECK(!actor.GetBody().GetStatus() && !actor.GetBody().IsDefeated());
+    CHECK(actor.GetBody().GetInt("life") == 10);
+    actor.GetBody().BindStatus({[](const toy::IntParameters& values) -> std::optional<CharacterStatus> {
+        const int life = values.GetInt("life").value();
+        return CharacterStatus{life, 10, life == 0, false};
+    }});
+    actor.GetBody().SetHitReceiver([](Character& body, const toy::IntParameters& hit) {
+        body.SetInt("life", std::max(0, body.GetStatus()->hp - hit.GetInt("damage").value_or(0)));
     });
     auto& actions = actor.Actions();
     auto transition = [&](rt::Operation op, const char* state) {

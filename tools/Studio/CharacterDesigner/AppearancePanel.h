@@ -119,10 +119,7 @@ public:
         {
             dirty = true;
         }
-        if (c.combat.enabled)
-        {
-            ImGui::Checkbox("Show HP", &look.showHpOnNameBoard);
-        }
+        ImGui::Checkbox("Show HP", &look.showHpOnNameBoard);
         ImGui::EndDisabled();
         if (!look.font.empty() && c.name.empty())
         {
@@ -156,7 +153,7 @@ public:
 
     void Reload() { StopPreview(); dirty = true; }
 
-    void Update(const CharacterDesc& c, bool visible)
+    void Update(const CharacterDesc& c, bool visible, const toy::kit::CharacterStatusRules& rules)
     {
         if (!visible || !soundPanelVisible)
         {
@@ -185,9 +182,10 @@ public:
             dirty = false;
         }
         std::string text = c.name;
-        if (!text.empty() && c.combat.enabled && look.showHpOnNameBoard)
+        const auto status = rules.read ? rules.read(c.parameters) : std::nullopt;
+        if (!text.empty() && status && look.showHpOnNameBoard)
         {
-            text += "  HP " + std::to_string(c.combat.hp) + "/" + std::to_string(c.combat.hp);
+            text += "  HP " + std::to_string(status->hp) + "/" + std::to_string(status->maxHp);
         }
         board->SetDistanceFade(look.useSceneNameBoard ? 0.f : look.nameMaxDistance, look.nameFadeDistance);
         board->SetText(text);

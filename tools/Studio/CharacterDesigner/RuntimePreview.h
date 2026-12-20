@@ -62,12 +62,12 @@ public:
             desc.enableAttackCollider = false;
         }
         target = std::make_unique<toy::kit::Character>(&app, desc);
+        target->BindStatus(registry.status);
         target->SetPosition(position);
         target->PlayAnimation(other.role == CharacterRole::Player ? other.player.motions.idle : other.motions.idle);
         if (c.role == CharacterRole::Companion)
         {
             desc.colliderFlags = toy::C_FOOT | toy::C_ENEMY_TEAM | toy::C_HURTBOX;
-            desc.maxHp = 100;
             enemy = std::make_unique<toy::kit::Character>(&app, desc);
             enemy->PlayAnimation(other.role == CharacterRole::Player ? other.player.motions.idle : other.motions.idle);
             RemoveEnemy();
@@ -254,7 +254,7 @@ public:
     }
     void PlaceEnemy()
     {
-        enemy->Heal(enemy->GetMaxHp());
+        enemy->BindStatus(registry.status);
         enemy->SetPosition(Body().GetPosition() + Body().GetForward() * 6.f);
         enemy->SetCollisionEnabled(true);
         enemy->SetVisible(true);

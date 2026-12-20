@@ -1,6 +1,5 @@
 #include "KitCharacter/MotionController.h"
 #include "KitCharacter/Character.h"
-#include "Utils/Log.h"
 #include "KitGameplay/MovementUtil.h"
 
 #include "Engine/Core/Actor.h"
@@ -28,7 +27,6 @@ namespace toy::kit {
 Character::Character(toy::Application* app, const CharacterCreateInfo& desc)
     : Prefab(app)
     , mDesc(desc)
-    , mHp(desc.maxHp)
 {
     SetupMesh(desc);
     SetupCollider(desc);
@@ -208,6 +206,37 @@ void Character::SetAnimationSpeed(float rate)
     }
 }
 
+void Character::BindStatus(CharacterStatusRules rules)
+{
+    mStatus = rules;
+    mReceiveHit = {};
+    if (rules.initialize)
+    {
+        rules.initialize(*this);
+    }
+    RefreshNameBoard();
+}
+
+std::optional<CharacterStatus> Character::GetStatus() const
+{
+    return mStatus.read ? mStatus.read(mDesc.parameters) : std::nullopt;
+}
+
+bool Character::IsDefeated() const
+{
+    const auto status = GetStatus();
+    return status && status->defeated;
+}
+
+void Character::SetInt(const std::string& key, int value)
+{
+    mDesc.parameters.SetInt(key, value);
+    if (mStatus.read)
+    {
+        RefreshNameBoard();
+    }
+}
+
 void Character::SetHitReceiver(HitReceiver receiver)
 {
     if (!receiver)
@@ -222,17 +251,6 @@ void Character::ReceiveHit(const IntParameters& hit)
     DispatchHit({nullptr, GetPosition(), hit}, Vector3::Zero);
 }
 
-void Character::Heal(int amount)
-{
-    if (mDesc.maxHp <= 0 || amount <= 0)
-    {
-        return;
-    }
-
-    mHp += std::min(amount, mDesc.maxHp - mHp);
-    RefreshNameBoard();
-}
-
 bool Character::IsPlayerTeamBody() const
 {
     const uint32_t flags = toy::C_PLAYER_TEAM | toy::C_BODY;
@@ -245,39 +263,37 @@ bool Character::IsEnemyTeamBody() const
     return mCollider && mCollider->GetEnabled() && (mCollider->GetFlags() & flags) == flags;
 }
 
-void Character::DispatchHit(const AttackReceivedEvent& hit, const Vector3& hitDirection,
-                            TargetHandle attacker, toy::Knockback knockback)
+std::optional<DamageEvent> Character::DispatchHit(const AttackReceivedEvent& hit, const Vector3& hitDirection,
+                                                  TargetHandle attacker, toy::Knockback knockback)
 {
     if (!IsActive())
     {
-        return;
+        return std::nullopt;
     }
     mOnAttackReceived.Emit(hit);
     if (!mReceiveHit || !IsActive() || IsDefeated())
     {
-        return;
+        return std::nullopt;
     }
-    const int before = mHp;
-    int remaining = before;
-    mReceiveHit(remaining, hit.parameters);
-    mHp = std::clamp(remaining, 0, std::max(0, before));
-    const int appliedDamage = before - mHp;
-    if (appliedDamage == 0)
+    const auto before = GetStatus();
+    mReceiveHit(*this, hit.parameters);
+    const auto after = GetStatus();
+    if (!before || !after || after->hp >= before->hp)
     {
-        return;
+        return std::nullopt;
     }
+    const int appliedDamage = before->hp - after->hp;
     if (knockback.enabled)
     {
         StartKnockback(hitDirection, knockback.distance, knockback.duration);
     }
-    if (IsDefeated() && mLockOn)
+    if (after->defeated && mLockOn)
     {
         mLockOn->Reset();
     }
-    RefreshNameBoard();
-    toy::LogDebug("[Character] %s took %d damage (HP %d/%d)%s",
-                  mDesc.displayName.c_str(), appliedDamage, mHp, mDesc.maxHp, mHp == 0 ? " - defeated" : "");
-    mOnDamaged.Emit(DamageEvent{appliedDamage, mHp, hitDirection, attacker});
+    const DamageEvent result{appliedDamage, after->hp, hitDirection, attacker};
+    mOnDamaged.Emit(result);
+    return result;
 }
 
 void Character::StartHitStop(float duration)
@@ -680,7 +696,6 @@ void Character::HandleCollision(const CollisionEvent& event)
         (std::max(body.min.x, hitbox.min.x) + std::min(body.max.x, hitbox.max.x)) * 0.5f,
         (std::max(body.min.y, hitbox.min.y) + std::min(body.max.y, hitbox.max.y)) * 0.5f,
         (std::max(body.min.z, hitbox.min.z) + std::min(body.max.z, hitbox.max.z)) * 0.5f);
-    const int previousHp = mHp;
     Vector3 direction = GetPosition() - other->GetOwner()->GetPosition();
     direction.y = 0.0f;
     if (direction.LengthSq() < Math::NearZeroEpsilon)
@@ -694,8 +709,9 @@ void Character::HandleCollision(const CollisionEvent& event)
     }
     const auto* source = FromActor(other->GetOwner());
     const auto attackerHandle = source ? source->GetDamageSource() : TargetHandle{};
-    DispatchHit({other->GetOwner(), position, other->GetHitParameters()}, direction, attackerHandle, other->GetKnockback());
-    if (mHp >= previousHp)
+    const auto result = DispatchHit({other->GetOwner(), position, other->GetHitParameters()},
+                                    direction, attackerHandle, other->GetKnockback());
+    if (!result)
     {
         return;
     }
@@ -705,7 +721,7 @@ void Character::HandleCollision(const CollisionEvent& event)
     {
         return;
     }
-    attacker->mOnAttackHit.Emit(AttackHitEvent{GetActor(), position, previousHp - mHp, mHp});
+    attacker->mOnAttackHit.Emit(AttackHitEvent{GetActor(), position, result->amount, result->remainingHp});
 }
 
 } // namespace toy::kit

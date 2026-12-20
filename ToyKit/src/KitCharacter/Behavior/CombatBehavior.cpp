@@ -133,7 +133,8 @@ void AddAfterAttack(CombatBehavior& ai, const CombatPersonality& style, const Af
     ai.AddChoice(State::Attack, State::Retreat, otherwise, Recovered, [style](const ActionContext& ctx)
     {
         const auto& body = static_cast<const Character&>(ctx.body);
-        const bool lowHp = body.GetMaxHp() > 0 && body.GetHp() <= body.GetMaxHp() * style.lowHpRatio;
+        const auto status = body.GetStatus();
+        const bool lowHp = status && status->hp <= status->maxHp * style.lowHpRatio;
         return lowHp ? style.lowHpRetreatChance : style.retreatChance;
     }, "recovered");
 }
@@ -191,10 +192,10 @@ void CombatBehavior::OnStart(Prefab& body)
     {
         return;
     }
-    static_cast<Character&>(body).OnDamaged().Connect([this](const DamageEvent& event)
+    static_cast<Character&>(body).OnDamaged().Connect([this, &body](const DamageEvent&)
     {
         // 攻撃者への切り替えは CharacterRuntime が担当する。ここでは指定済みの対象を追う。
-        if (event.remainingHp > 0)
+        if (!body.IsDefeated())
         {
             RequestState(State::Chase);
         }

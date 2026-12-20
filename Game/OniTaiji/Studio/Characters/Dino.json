@@ -45,11 +45,9 @@
         0.6000000238418579
       ]
     },
-    "despawnOnDeath": true,
     "hitParameters": {
       "damage": 10
     },
-    "hp": 30,
     "knockback": {
       "distance": 1.5,
       "duration": 0.20000000298023224,
@@ -87,6 +85,10 @@
     "wander": 10
   },
   "name": "ディノ",
+  "parameters": {
+    "despawnOnDeath": 1,
+    "maxHp": 30
+  },
   "role": "Enemy",
   "scale": 1.0,
   "version": 13,

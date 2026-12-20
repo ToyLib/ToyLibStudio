@@ -25,6 +25,7 @@ void ApplyBody(const CharacterDesc& c, CharacterCreateInfo& body)
     body.enableGroundPose = c.enableGroundPose;
     body.footstepSound = c.footstepSound;
     body.footstepVolume = c.footstepVolume;
+    body.showHpOnNameBoard = c.appearance.showHpOnNameBoard;
     body.displayName = c.appearance.font.empty() ? "" : c.name;
     body.fontPath = c.appearance.font;
     body.fontSize = c.appearance.fontSize;
@@ -61,15 +62,12 @@ CharacterCreateInfo MakeCharacterCreateInfo(const CharacterDesc& c)
 {
     CharacterCreateInfo body;
     ApplyBody(c, body);
-    body.maxHp = c.combat.hp;
-    body.showHpOnNameBoard = c.appearance.showHpOnNameBoard;
     if (c.combat.enabled)
     {
         body.enableAttackCollider = true;
         body.attackColliderOffset = XYZ(c.combat.attack.offset);
         body.attackColliderScale = XYZ(c.combat.attack.scale);
         body.hitParameters = c.combat.hitParameters;
-        body.despawnOnDeath = c.combat.despawnOnDeath;
         body.knockback = c.combat.knockback;
     }
     return body;

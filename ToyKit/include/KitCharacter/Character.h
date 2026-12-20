@@ -73,28 +73,23 @@ public:
     {
         return mDesc.parameters.GetInt(key);
     }
-    void SetInt(const std::string& key, int value) { mDesc.parameters.SetInt(key, value); }
+    void SetInt(const std::string& key, int value);
+    void BindStatus(CharacterStatusRules rules);
+    std::optional<CharacterStatus> GetStatus() const;
 
     // 個体ごとに作品の受信処理を指定する。未登録なら HP を変更しない。
-    using HitReceiver = std::function<void(int& hp, const IntParameters& hit)>;
+    using HitReceiver = std::function<void(Character& body, const IntParameters& hit)>;
     void SetHitReceiver(HitReceiver receiver);
     void ReceiveHit(const IntParameters& hit) override;
     TargetHandle GetDamageSource() const override { return GetTargetHandle(); }
     bool IsPlayerTeamBody() const;
     bool IsEnemyTeamBody() const;
-    // HP を回復する（上限は maxHp）。HP 0 からも回復するため、
-    // 撃破済みの相手を回復させてよいかは呼び出し側が判断する。
-    void Heal(int amount);
     Signal<DamageEvent>& OnDamaged() { return mOnDamaged; }
     Signal<AttackHitEvent>& OnAttackHit() { return mOnAttackHit; }
     Signal<AttackReceivedEvent>& OnAttackReceived() { return mOnAttackReceived; }
     Signal<AttackActiveEvent>& OnAttackActive() { return mOnAttackActive; }
-    bool IsDefeated() const override { return mDesc.maxHp > 0 && mHp <= 0; }
-
-    // HP（CharacterCreateInfo::maxHp が0のままなら常に0）
-    int GetHp()    const { return mHp; }
+    bool IsDefeated() const override;
     toy::Knockback GetAttackKnockback() const { return mDesc.knockback; }
-    int GetMaxHp() const { return mDesc.maxHp; }
 
     // 近接攻撃用コライダーの有効/無効切り替え（攻撃モーション中だけ true にする想定）
     float MeleeReach(const toy::ColliderComponent* target) const;
@@ -151,8 +146,8 @@ private:
     void SetupMove();
     void SetupCamera(const CharacterCreateInfo& desc);
 
-    void DispatchHit(const AttackReceivedEvent& hit, const Vector3& hitDirection, TargetHandle attacker = {},
-                     toy::Knockback knockback = {false});
+    std::optional<DamageEvent> DispatchHit(const AttackReceivedEvent& hit, const Vector3& hitDirection,
+                                           TargetHandle attacker = {}, toy::Knockback knockback = {false});
     friend class detail::CharacterCombat;
     void StopAttacking() override;
     bool MoveUntilWall(Vector3 step);
@@ -185,7 +180,7 @@ private:
     bool                  mWasLocked            { false };
     bool                  mPlayModeEventEmitted { false }; // 初回は値に関わらず必ず1回通知する
 
-    int mHp { 0 };
+    CharacterStatusRules mStatus;
     HitReceiver mReceiveHit;
     ActorHandle mNameActor;
     toy::SoundComponent* mFootstepSound { nullptr };

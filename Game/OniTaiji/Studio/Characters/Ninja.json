@@ -45,11 +45,9 @@
         0.6000000238418579
       ]
     },
-    "despawnOnDeath": false,
     "hitParameters": {
       "damage": 10
     },
-    "hp": 100,
     "knockback": {
       "distance": 1.2000000476837158,
       "duration": 0.15000000596046448,
@@ -87,6 +85,10 @@
     "wander": 10
   },
   "name": "忍者くん",
+  "parameters": {
+    "despawnOnDeath": 0,
+    "maxHp": 100
+  },
   "role": "Companion",
   "scale": 1.0,
   "version": 13,

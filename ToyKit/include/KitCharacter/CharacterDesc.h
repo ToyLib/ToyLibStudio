@@ -72,14 +72,12 @@ struct VisionDesc
     bool requireLOS { false };
 };
 
-// 戦闘設定の有効性と役割は独立。非戦闘プレイヤーも hp を使う。
+// 攻撃判定と相手へ渡す値。個体の状態は parameters で独立して指定する。
 struct CombatDesc
 {
     bool enabled { true };
-    int hp { 30 };
     IntParameters hitParameters;
     Collider attack { {0, 0, 0.6f}, {0.6f, 1, 0.6f} };
-    bool despawnOnDeath { true };
     toy::Knockback knockback;
 };
 

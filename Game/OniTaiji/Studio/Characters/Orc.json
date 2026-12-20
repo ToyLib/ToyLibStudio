@@ -45,11 +45,9 @@
         0.6000000238418579
       ]
     },
-    "despawnOnDeath": true,
     "hitParameters": {
       "damage": 15
     },
-    "hp": 50,
     "knockback": {
       "distance": 3.0,
       "duration": 0.30000001192092896,
@@ -87,6 +85,10 @@
     "wander": 10
   },
   "name": "オーク",
+  "parameters": {
+    "despawnOnDeath": 1,
+    "maxHp": 50
+  },
   "role": "Enemy",
   "scale": 1.0,
   "version": 13,

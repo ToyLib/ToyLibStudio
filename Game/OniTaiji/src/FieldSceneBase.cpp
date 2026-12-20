@@ -51,7 +51,12 @@ void FieldSceneBase::DefineUI()
             return std::nullopt;
         }
         const auto& body = runtime->GetBody();
-        return PlayerHudValues{body.GetHp(), body.GetMaxHp(), magic->pool.Value(),
+        const auto status = body.GetStatus();
+        if (!status)
+        {
+            return std::nullopt;
+        }
+        return PlayerHudValues{status->hp, status->maxHp, magic->pool.Value(),
                                magic->pool.Max(), magic->cooldown.Progress()};
     });
     auto fnt = StandardFont(24);
@@ -92,9 +97,9 @@ void FieldSceneBase::SpawnCharacters()
     mPlayer->EnableSensorDebugLines();
 
     // 死亡時の演技は TobyState が担当する。シーン側では GameFlow に終了を伝える。
-    mPlayer->OnDamaged().Connect([this](const toy::kit::DamageEvent& damage)
+    mPlayer->OnDamaged().Connect([this](const toy::kit::DamageEvent&)
     {
-        if (damage.remainingHp == 0)
+        if (mPlayer->IsDefeated())
         {
             EmitSignal("Dead");
         }

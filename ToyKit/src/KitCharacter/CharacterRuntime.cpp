@@ -118,8 +118,9 @@ CharacterRuntime::CharacterRuntime(Application* app, const CharacterDesc& data,
       context{body, target ? target->GetTargetHandle() : TargetHandle{}, controller}
 {
     actorId = data.id;
-    body.OnDamaged().Connect([this](const DamageEvent& e) {
-        controller.Damaged(body, e.remainingHp == 0);
+    body.BindStatus(registry.status);
+    body.OnDamaged().Connect([this](const DamageEvent&) {
+        controller.Damaged(body, body.IsDefeated());
     });
     context.traits["hasPatrol"] = registry.services.contains("Patrol") ? 1.f : 0.f;
     context.home = placement.position;

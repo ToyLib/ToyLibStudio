@@ -184,18 +184,18 @@ void CharacterCombatSettings()
     c.id = "Hero";
     c.model = "Hero.gltf";
     c.role = CharacterRole::Player;
-    CHECK(c.combat.enabled && c.combat.hp == 30 && c.combat.hitParameters.values.empty() && c.combat.despawnOnDeath);
+    CHECK(c.combat.enabled && c.combat.hitParameters.values.empty() && c.parameters.values.empty());
     c.combat.enabled = false;
     const auto peaceful = nlohmann::json::parse(CharacterJson(c));
     CHECK(!peaceful.contains("combat"));
     const auto loaded = ParseCharacter(peaceful.dump());
     CHECK(!loaded.combat.enabled);
     const auto player = MakePlayerCreateInfo(loaded);
-    CHECK(player.maxHp == 30 && !player.enableAttackCollider);
-    c.combat.hp = 42;
-    CHECK(MakePlayerCreateInfo(c).maxHp == 42);
+    CHECK(!player.enableAttackCollider);
+    c.parameters.SetInt("maxHp", 42);
+    CHECK(MakePlayerCreateInfo(c).parameters == c.parameters);
     c.role = CharacterRole::NPC;
-    CHECK(MakeNPCCreateInfo(c).maxHp == 0);
+    CHECK(MakeNPCCreateInfo(c).parameters == c.parameters);
 
     c.role = CharacterRole::Player;
     c.combat.enabled = true;
@@ -205,7 +205,7 @@ void CharacterCombatSettings()
     CHECK(!json.at("combat").contains("enabled"));
     for (const auto& body : {MakePlayerCreateInfo(c), MakePlayerCreateInfo(ParseCharacter(json.dump()))})
     {
-        CHECK(body.maxHp == 42 && body.hitParameters == c.combat.hitParameters);
+        CHECK(body.parameters == c.parameters && body.hitParameters == c.combat.hitParameters);
         CHECK(body.enableAttackCollider && body.attackColliderOffset.z == 1.5f);
     }
 }
@@ -269,7 +269,7 @@ void CharacterFootsteps()
         CHECK(body.model == direct.model && body.idleClip == direct.idleClip);
         CHECK(body.enablePlayerControl == (role == CharacterRole::Player));
         CHECK(body.enablePlayerControl == direct.enablePlayerControl && body.colliderFlags == direct.colliderFlags);
-        CHECK(body.maxHp == direct.maxHp && body.enableAttackCollider == direct.enableAttackCollider);
+        CHECK(body.parameters == direct.parameters && body.enableAttackCollider == direct.enableAttackCollider);
         CHECK(body.footstepSound == c.footstepSound);
         CHECK(body.footstepVolume == c.footstepVolume);
         if (role == CharacterRole::NPC)
@@ -277,7 +277,7 @@ void CharacterFootsteps()
             CHECK(body.enableVision);
             CHECK(body.visionMaxDist == loaded.vision.distance);
             CHECK(!body.enablePlayerControl && !body.enableLockOnCombat);
-            CHECK(!body.enableAttackCollider && body.maxHp == 0);
+            CHECK(!body.enableAttackCollider);
         }
     }
 }
@@ -356,22 +356,11 @@ void AttackKnockback()
 
 void DespawnOnDeath()
 {
-    using namespace toy::kit::character;
-    CharacterDesc c;
-    c.stateGraph = "Idle";
-    c.id = "Test";
-    c.model = "Test.gltf";
-    c.role = CharacterRole::Enemy;
-    c.combat.despawnOnDeath = false;
-    auto data = nlohmann::json::parse(CharacterJson(c));
-    const auto desc = MakeCharacterCreateInfo(ParseCharacter(data.dump()));
-    CHECK(!desc.despawnOnDeath);
-
     toy::Application app;
     Body retained(app);
     int despawns = 0;
     retained.OnDespawned().Connect([&](const LifecycleEvent&) { ++despawns; });
-    retained.BeginDying(desc.despawnOnDeath);
+    retained.BeginDying(false);
     app.GetActorManager()->Update(1.0f, false);
     app.GetActorManager()->Update(30.0f, false);
     CHECK(retained.GetLifecycleState() == LifecycleState::Downed);
@@ -381,9 +370,8 @@ void DespawnOnDeath()
     app.GetActorManager()->Update(1.0f, false);
     CHECK(retained.CanCollect() && !retained.visible && despawns == 1);
 
-    data["combat"]["despawnOnDeath"] = true;
     Body removed(app);
-    removed.BeginDying(ParseCharacter(data.dump()).combat.despawnOnDeath);
+    removed.BeginDying(true);
     app.GetActorManager()->Update(1.0f, false);
     app.GetActorManager()->Update(1.0f, false);
     CHECK(removed.IsDespawned() && removed.CanCollect());

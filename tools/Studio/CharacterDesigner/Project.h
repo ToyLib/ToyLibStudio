@@ -20,6 +20,7 @@ using studio::FindGames;
 namespace rt = toy::kit::runtime;
 struct BehaviorIndex
 {
+    toy::kit::CharacterStatusRules status;
     std::map<std::string, rt::StateGraph> definitions;
     std::set<std::string> nativeOnly;
     std::map<std::string, std::string> assignments;

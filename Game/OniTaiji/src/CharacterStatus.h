@@ -1,0 +1,44 @@
+#pragma once
+
+#include "KitCharacter/Character.h"
+#include <algorithm>
+
+namespace onitaiji {
+
+inline std::optional<toy::kit::CharacterStatus> ReadStatus(const toy::IntParameters& values)
+{
+    const int maximum = values.GetInt("maxHp").value_or(0);
+    if (maximum <= 0)
+    {
+        return std::nullopt;
+    }
+    const int hp = std::clamp(values.GetInt("hp").value_or(maximum), 0, maximum);
+    return toy::kit::CharacterStatus{hp, maximum, hp == 0, values.GetInt("despawnOnDeath").value_or(1) == 1};
+}
+
+inline void InitializeStatus(toy::kit::Character& body)
+{
+    if (const auto status = body.GetStatus())
+    {
+        body.SetInt("hp", status->maxHp);
+    }
+    body.SetHitReceiver([](toy::kit::Character& target, const toy::IntParameters& hit) {
+        const auto status = target.GetStatus();
+        const int damage = hit.GetInt("damage").value_or(0);
+        if (status && damage > 0)
+        {
+            target.SetInt("hp", std::max(0, status->hp - damage));
+        }
+    });
+}
+
+inline void Heal(toy::kit::Character& body, int amount)
+{
+    const auto status = body.GetStatus();
+    if (status && !status->defeated && amount > 0)
+    {
+        body.SetInt("hp", status->hp + std::min(amount, status->maxHp - status->hp));
+    }
+}
+
+} // namespace onitaiji

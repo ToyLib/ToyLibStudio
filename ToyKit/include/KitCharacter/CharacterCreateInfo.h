@@ -2,15 +2,33 @@
 
 #include "Physics/Knockback.h"
 #include "KitCharacter/CharacterMarker.h"
-#include <vector>
+#include "Utils/IntParameters.h"
 #include "Utils/MathUtil.h"
 #include "Physics/ColliderFlags.h"
 
 #include <cstdint>
-#include "Utils/IntParameters.h"
+#include <optional>
 #include <string>
+#include <vector>
 
 namespace toy::kit {
+
+class Character;
+
+// 作品が個体値から組み立てる読み取り専用の状態。HP を持たない個体は nullopt。
+struct CharacterStatus
+{
+    int hp;
+    int maxHp;
+    bool defeated;
+    bool despawnOnDeath;
+};
+
+struct CharacterStatusRules
+{
+    std::optional<CharacterStatus> (*read)(const IntParameters&) { nullptr };
+    void (*initialize)(Character&) { nullptr };
+};
 
 //=============================================================================
 // CharacterCreateInfo
@@ -45,12 +63,8 @@ struct CharacterCreateInfo
     bool    enableAttackCollider { false };
     Vector3 attackColliderOffset { Vector3::Zero };
     Vector3 attackColliderScale  { Vector3::One };
-    bool despawnOnDeath          { true };
     toy::Knockback knockback;
     IntParameters hitParameters;
-
-    // HP（0のままなら「HPを持たない」扱い）
-    int maxHp { 0 };
 
     // 重力（GravityComponent 自体の既定値と揃えてある）
     bool  useGravity       { true };
@@ -80,7 +94,7 @@ struct CharacterCreateInfo
 
     // 名前ビルボード（空文字なら非表示。fontPath はゲーム側アセットなので必ず指定する）
     std::string displayName;
-    bool        showHpOnNameBoard { true }; // false: maxHp があっても名前だけを表示する
+    bool        showHpOnNameBoard { true }; // false: HP があっても名前だけを表示する
     std::string fontPath          { "" };
     int         fontSize          { 40 };
     float       nameYOffset       { 4.0f };

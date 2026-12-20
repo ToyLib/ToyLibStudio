@@ -673,6 +673,7 @@ void BehaviorIndex::Refresh(const Project& project)
     try
     {
         const auto registry = rt::CharacterRegistry::ForProject(project.game, {});
+        status = registry.status;
         assignments = registry.assignments;
         for (const auto& [id, graph] : registry.nativeGraphs)
         {

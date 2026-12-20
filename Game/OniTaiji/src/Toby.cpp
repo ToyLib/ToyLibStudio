@@ -1,4 +1,5 @@
 #include "Toby.h"
+#include "CharacterStatus.h"
 #include "TobyBehavior.h"
 #include "KitCharacter/StateMachinePresets.h"
 #include "FireBall.h"
@@ -38,10 +39,10 @@ struct TobyState
         : app(app), body(body), motions(motions)
     {
         body.SetAnimationSpeed(1.5f);
-        body.OnDamaged().Connect([&body, death = motions.death](const auto& event) {
+        body.OnDamaged().Connect([&body, death = motions.death](const auto&) {
             // 致死ダメージの瞬間に攻撃判定とロックを解除し、死亡モーションを通常速度で流す。
             // シーンの遷移先は FieldSceneBase が送る Dead シグナルで決まる。
-            if (event.remainingHp != 0)
+            if (!body.IsDefeated())
             {
                 return;
             }
@@ -151,7 +152,7 @@ public:
     // HP を 30 回復し、現在位置から回復の演出を始める。
     void OnActivate(toy::kit::Character& body) override
     {
-        body.Heal(30);
+        onitaiji::Heal(body, 30);
         State().heal = std::make_unique<HealEffect>(State().app, body.GetPosition());
     }
 };

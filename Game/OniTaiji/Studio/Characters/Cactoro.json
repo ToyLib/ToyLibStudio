@@ -44,11 +44,9 @@
         0.6000000238418579
       ]
     },
-    "despawnOnDeath": true,
     "hitParameters": {
       "damage": 10
     },
-    "hp": 30,
     "knockback": {
       "distance": 0.800000011920929,
       "duration": 0.10000000149011612,
@@ -86,6 +84,10 @@
     "wander": 10
   },
   "name": "サボテンくん",
+  "parameters": {
+    "despawnOnDeath": 1,
+    "maxHp": 30
+  },
   "role": "Enemy",
   "scale": 1.0,
   "version": 13,

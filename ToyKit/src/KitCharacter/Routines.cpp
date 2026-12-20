@@ -75,7 +75,8 @@ void AddRoamingPattern(CombatBehavior& ai, const toy::kit::FleeBehaviorDesc& des
             return 1.0f;
         }
         const auto& body = static_cast<const Character&>(ctx.body);
-        return body.GetHp() < body.GetMaxHp() ? injuredFleeChance : immediateFleeChance;
+        const auto status = body.GetStatus();
+        return status && status->hp < status->maxHp ? injuredFleeChance : immediateFleeChance;
     };
     for (State state : {State::Idle, State::Wander})
     {

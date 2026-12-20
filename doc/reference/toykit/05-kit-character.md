@@ -19,13 +19,18 @@ toby.appearance.toon = true;
 個体の保持値と命中時の通知には同じ `toy::IntParameters` を使います。近接は `desc.combat.hitParameters`、飛び道具は `ProjectileDesc::hitParameters` で指定し、直接通知は `body.ReceiveHit({{"damage", 10}, {"fire", 2}})` で送れます。どの経路でも一度に全キーを渡します。命中情報は個体の保持値に自動で書き込まれません。
 
 ```cpp
-body.SetHitReceiver([](int& hp, const toy::IntParameters& hit) {
+body.SetHitReceiver([](toy::kit::Character& target, const toy::IntParameters& hit) {
+    const auto status = target.GetStatus();
     const int amount = hit.GetInt("damage").value_or(0);
-    if (amount > 0) hp -= amount;
+    if (status && amount > 0) target.SetInt("hp", std::max(0, status->hp - amount));
 });
 ```
 
-`OnAttackReceived` は HP の有無を問わず通知されます。受信処理が未登録なら HP は変わりません。Kit は処理後の HP を 0 から被弾前の値までに収め、実際に減ったときだけ `OnDamaged` を通知します。OniTaiji は正の `damage` だけを解釈します。名前付き整数の `hp` は現在の戦闘用 HP と独立です。
+`CharacterRegistry::status` に作品の `CharacterStatusRules` を登録します。生成時に `initialize` が個体を初期化し、`read` が個体値から現在 HP、最大 HP、撃破、退場方針を返します。`CharacterRuntime` は本編と Designer の登録を自動で適用します。直接作った身体には `body.BindStatus(registry.status)` で適用できます。`body.GetStatus()` が `std::nullopt` なら HP なし、未撃破です。
+
+`OnAttackReceived` は HP の有無を問わず通知されます。受信処理が未登録なら HP は変わりません。Kit は受信処理の前後を比較し、HP が減ったときに `OnDamaged` を通知します。個体値の直接編集は命中通知を発生させません。
+
+[OniTaiji の規則](../../../Game/OniTaiji/src/CharacterStatus.h) は正の `maxHp` から `hp` を初期化し、正の `damage` を引きます。`despawnOnDeath` は 0 で残留、1 で退場です。これらのキーの意味は作品が決めます。
 
 ゲーム中は `CharacterRegistry::ForRuntime(*app.GetAssetManager(), data)` で登録済みの行動と標準プリセットを取得します。Kit 単体では C++ で登録したキャラクターと作品の `Scripts/` を使います。`StudioPaths::Mount` を指定した作品では、さらに Studio のキャラクター定義、Lua 宣言、状態グラフ、行動の差分を利用できます。Designer は `ForProject(game, data)` に作品パスを渡し、編集用に生成した API も照合します。
 
@@ -86,7 +91,7 @@ if (!c)
 | `c->vision.fov`、`c->vision.distance`、`c->vision.nearDistance`、`c->vision.requireLOS` | 視野角、索敵距離、全方向検知、遮蔽判定 |
 | `c->motions` | [MotionDesc](../../../ToyKit/include/KitCharacter/MotionDesc.h) で指定する共通の動作クリップ |
 | `c->player` | [PlayerControlDesc](../../../ToyKit/include/KitCharacter/Control/PlayerControlDesc.h) で指定する操作専用のクリップ、ロックオン、カメラの壁判定 |
-| `c->combat.hp`、`c->combat.hitParameters`、`c->combat.attack` | HP、命中パラメーター、攻撃判定 |
+| `c->parameters`、`c->combat.hitParameters`、`c->combat.attack` | 個体値、命中パラメーター、攻撃判定 |
 | `c->stateGraph` | 状態グラフの参照先。C++ 側で行動を定義する個体では省略できる。
 
 ファイル名と ID の不一致やモデルの欠落、無効なクリップ番号などは `LoadCharacter` がログに残し、`std::nullopt` を返す。OniTaiji はその個体の生成を見送り、敵の場合は該当するスポーナーでの生成をシーン再読込まで停止する。
@@ -173,7 +178,7 @@ Studio をマウントした作品では [IScene](../../../ToyKit/src/KitScene/S
 
 Player 以外の JSON を読み込むと、Designer で役割を変更できるように、共通クリップから操作用の値を補います。例えば走行には戦闘時は `chase`、非戦闘時は `flee` を使います。C++ で直接構築した定義にはこの読み込み時の補完は適用されません。
 
-`CharacterDesc::combat` は `CombatDesc` で、既定では戦闘が有効です。`combat.enabled = false` にすると攻撃判定を生成しません。プレイヤーはその場合も `combat.hp` を使い、NPC は HP 0 で生成されます。
+`CharacterDesc::combat` は `CombatDesc` で、既定では戦闘が有効です。`combat.enabled = false` にすると攻撃判定を生成しません。HP の有無は作品の状態参照で決まります。
 
 `toy::kit::CombatRequirementFor(role)` は Kit と Character Designer が共有する制約を返します。
 
@@ -186,13 +191,13 @@ Player 以外の JSON を読み込むと、Designer で役割を変更できる�
 
 定義の役割と戦闘設定が矛盾すると、読み書き、生成設定への変換、行動グラフの検証でエラーになります。演出で `MakeNPCCreateInfo()` を使う場合は、元の役割で定義を検証してから非戦闘の身体を作ります。
 
-JSON では `combat` オブジェクトの有無が有効・無効を表します。無効時は HP を含む戦闘設定を保存しないため、再読込すると HP は既定の 30 に戻ります。
+JSON では `combat` オブジェクトの有無が有効・無効を表します。個体値の `parameters` は戦闘設定と独立して保存されます。
 
 生成前に `CharacterDesc` をコピーし、個体ごとの値を変えられる。行動定義は参照先のグラフを使用する。
 
 ```cpp
 auto guard = *c;
-guard.combat.hp = 120;
+guard.parameters.SetInt("maxHp", 120); // OniTaiji
 return toy::kit::character::CreateEnemy(guard, app, pos, target);
 ```
 

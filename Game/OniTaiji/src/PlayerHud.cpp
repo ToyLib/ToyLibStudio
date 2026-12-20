@@ -22,7 +22,7 @@ void BindPlayerHud(toy::kit::HudBindings& hud,
         const int hp = values->hp, maxHp = values->maxHp;
         gauge.SetValue(hp, maxHp);
         // HP が 30% 以下の間だけ警告色にし、回復したらレイアウトの色に戻す。
-        const bool lowHealth = hp * 10 <= maxHp * 3;
+        const bool lowHealth = hp * 10LL <= maxHp * 3LL;
         gauge.SetColor(lowHealth ? Vector3(.95f, .25f, .2f) : normal);
     });
     hud.BindGauge("PlayerMP", [read](toy::kit::HudGauge& gauge, const Vector3&) {

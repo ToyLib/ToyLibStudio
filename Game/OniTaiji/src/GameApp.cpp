@@ -7,30 +7,21 @@
 #include "StoryScene.h"
 #include "PrologueScene.h"
 #include "SnowScene.h"
-#include <algorithm>
+#include "CharacterStatus.h"
 
 namespace game_entry::OniTaiji {
 
 namespace {
-void RegisterHitReceiver(toy::kit::runtime::CharacterRegistry& registry)
+void RegisterStatus(toy::kit::runtime::CharacterRegistry& registry)
 {
-    registry.binders.emplace_back([](auto&, toy::Application*, toy::kit::Character& body, const auto&) {
-        body.SetHitReceiver([](int& hp, const toy::IntParameters& hit) {
-            const int amount = hit.GetInt("damage").value_or(0);
-            if (amount > 0)
-            {
-                hp = std::max(0, hp - amount);
-            }
-        });
-        return toy::kit::runtime::CharacterRegistry::Resident{};
-    });
+    registry.status = {onitaiji::ReadStatus, onitaiji::InitializeStatus};
 }
 } // namespace
 
 // 本編と Designer で同じ個体ごとの被弾処理を使う。
 Application::Application() : GameApplication("OniTaiji", DisplayName, ProjectMount)
 {
-    toy::kit::runtime::CharacterRegistry::AddModule("OniTaiji", RegisterHitReceiver);
+    toy::kit::runtime::CharacterRegistry::AddModule("OniTaiji", RegisterStatus);
     Register<onitaiji::Toby>();
     Register<onitaiji::Cactoro>();
 }

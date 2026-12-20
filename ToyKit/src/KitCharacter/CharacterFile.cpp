@@ -152,9 +152,8 @@ Json Encode(const CharacterDesc& c)
     if (c.combat.enabled)
     {
         auto& combat = data["combat"];
-        combat = {{"hp", c.combat.hp}, {"attack", Box(c.combat.attack)}};
+        combat = {{"attack", Box(c.combat.attack)}};
         WriteParameters(combat, "hitParameters", c.combat.hitParameters);
-        combat["despawnOnDeath"] = c.combat.despawnOnDeath;
         combat["knockback"] = {{"enabled", c.combat.knockback.enabled}, {"distance", c.combat.knockback.distance},
                                {"duration", c.combat.knockback.duration}};
     }
@@ -324,14 +323,16 @@ CharacterDesc Decode(const Json& data)
     if (c.combat.enabled)
     {
         const auto& combat = data.at("combat");
-        c.combat.hp = Number(combat.at("hp"), 1, std::numeric_limits<int>::max());
+        if (combat.contains("hp") || combat.contains("despawnOnDeath"))
+        {
+            throw std::runtime_error("Move character status to parameters");
+        }
         if (combat.contains("damage"))
         {
             throw std::runtime_error("Replace combat.damage with combat.hitParameters");
         }
         c.combat.hitParameters = ReadParameters(combat, "hitParameters");
         c.combat.attack = ReadBox(combat.at("attack"));
-        combat.at("despawnOnDeath").get_to(c.combat.despawnOnDeath);
         const auto& kb = combat.at("knockback");
         kb.at("enabled").get_to(c.combat.knockback.enabled);
         c.combat.knockback.distance = Number(kb.at("distance"), 0.f, 20.f);

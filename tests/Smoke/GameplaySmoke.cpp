@@ -85,17 +85,17 @@ void CheckPlayerCombat(toy::Application& app)
     field.mConfirm->Show("Pause", [](bool) {});
     CHECK(app.GetUIStack()->IsGamePaused());
     field.Tick(1);
-    CHECK(field.mPlayer->GetHp() == 30 && previous.lock()->pool.Value() == 75);
+    CHECK(field.mPlayer->GetStatus()->hp == 30 && previous.lock()->pool.Value() == 75);
     CHECK(previous.lock()->cooldown.Progress() == 0);
     field.mConfirm->Hide();
     field.Hud().SetLayout(layout, root);
     field.Tick(.5f);
     CHECK(states.Current() == "Field");
-    CHECK(field.mPlayer->GetHp() == 60 && gauge("PlayerHP")->Ratio() == .6f);
+    CHECK(field.mPlayer->GetStatus()->hp == 60 && gauge("PlayerHP")->Ratio() == .6f);
     CHECK(gauge("PlayerMP")->Ratio() == .77f && gauge("MagicCooldown")->Ratio() == .125f);
     field.Tick(.5f);
     CHECK(states.Current() == "Field" && previous.lock() == field.mMagic.lock());
-    CHECK(field.mPlayer->GetHp() == 60 && gauge("PlayerMP")->Ratio() == .79f);
+    CHECK(field.mPlayer->GetStatus()->hp == 60 && gauge("PlayerMP")->Ratio() == .79f);
     field.mPlayer->Despawn();
     field.Tick(.1f);
     CHECK(!gauge("PlayerHP")->IsVisible() && !gauge("PlayerMP")->IsVisible());
@@ -152,22 +152,24 @@ void CheckPlayerSkills(toy::Application& app)
     rt::CharacterRuntime second(&app, toby, {}, nullptr, registry);
     auto secondMp = onitaiji::Toby::Magic(second).lock();
     CHECK(firstMp && secondMp && firstMp != secondMp);
+    CHECK(first.GetBody().GetStatus()->hp == 100 && second.GetBody().GetStatus()->hp == 100);
     const auto heal = toy::InputState::FromPressed({toy::Button::L2, toy::Button::X});
     const auto fire = toy::InputState::FromPressed({toy::Button::L2, toy::Button::Y});
     auto& body = first.GetBody();
     first.ProcessInput(fire);
     CHECK(first.Actions().Active().empty() && firstMp->pool.Value() == 100);
     body.ReceiveHit({{"damage", 70}});
+    CHECK(second.GetBody().GetInt("hp") == 100 && !toby.parameters.GetInt("hp"));
     first.ProcessInput(heal);
     CHECK(firstMp->pool.Value() == 75 && secondMp->pool.Value() == 100);
     body.OnAttackActive().Emit({15});
     first.Update(.25f);
-    CHECK(body.GetHp() == 30 && firstMp->pool.Value() == 76);
+    CHECK(body.GetStatus()->hp == 30 && firstMp->pool.Value() == 76);
     body.OnAttackActive().Emit({14});
     first.SetDialogue(true);
     first.SetDialogue(false);
     first.Update(.25f);
-    CHECK(first.Actions().Active().empty() && body.GetHp() == 30);
+    CHECK(first.Actions().Active().empty() && body.GetStatus()->hp == 30);
     first.ProcessInput(heal);
     CHECK(first.Actions().Active().empty() && firstMp->pool.Value() == 77);
     first.Update(3.5f);
@@ -177,7 +179,7 @@ void CheckPlayerSkills(toy::Application& app)
     body.OnAttackActive().Emit({14});
     body.ReceiveHit({{"damage", 1}});
     first.Update(.01f);
-    CHECK(body.GetHp() == 29 && first.Actions().Active().empty());
+    CHECK(body.GetStatus()->hp == 29 && first.Actions().Active().empty());
     CHECK(secondMp->pool.Value() == 100 && secondMp->cooldown.IsReady());
 }
 
@@ -217,8 +219,7 @@ void CheckPlayerInputParity(const toy::AssetManager& assets, toy::kit::Character
     CHECK(second->Update(body, .01f) == rt::ActionStatus::Running);
 
     const auto registry = rt::CharacterRegistry::ForRuntime(assets, player);
-    // Toby の常駐処理と全個体共通の被弾処理をそれぞれ一度だけ登録する。
-    CHECK(registry.binders.size() == 2);
+    CHECK(registry.binders.size() == 1 && registry.status.read && registry.status.initialize);
     for (const auto* state : {"Field", "Battle"})
     {
         toy::kit::character::StateDefinition row{state, std::string("OniTaiji.Toby.") + state, {}, {}};
@@ -1074,13 +1075,14 @@ void CheckProjectile(toy::Application& app)
         CHECK(e.parameters == desc.hitParameters);
         ++received;
     });
-    receiver.SetHitReceiver([](int& hp, const toy::IntParameters& hit) {
-        hp -= hit.GetInt("damage").value() + hit.GetInt("fire").value();
+    receiver.BindStatus(runtime::CharacterRegistry::ForProject("Game/OniTaiji", orc).status);
+    receiver.SetHitReceiver([](Character& target, const toy::IntParameters& hit) {
+        target.SetInt("hp", target.GetStatus()->hp - hit.GetInt("damage").value() - hit.GetInt("fire").value());
     });
     auto* projectile = hit.GetActor()->GetComponent<toy::ColliderComponent>();
     receiver.OnCollision().Emit({projectile});
     receiver.OnCollision().Emit({projectile});
-    CHECK(received == 1 && receiver.GetHp() == orc.combat.hp - 9);
+    CHECK(received == 1 && receiver.GetStatus()->hp == orc.parameters.GetInt("maxHp").value() - 9);
 
     toy::Actor enemy(&app);
     auto* hurt = enemy.CreateComponent<toy::ColliderComponent>();

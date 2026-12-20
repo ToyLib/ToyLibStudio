@@ -12,7 +12,7 @@
 | 環境 | 空と自動照明を独立に明示できる | Phase 3.3 で未指定時だけ空に追従。上書き保存で明示指定を解除できる |
 | 音声 | Stop と Continue はモードのみ、Play はモードと曲で指定できる | Phase 3.4 で固定の既定値を統一。モード変更時も曲と調整値を保持 |
 | HUD | widget なしと空の widget を区別して保存できる | Phase 3.5 で固定の既定値を省略。空の widget、固定の空文字、明示した pivot を保持 |
-| キャラクター | 4 役でモーション、設定値、生成時 HP と初期状態を比較。非戦闘 Player は既定 HP で一致 | 非戦闘 Player の HP を 73 にすると直接生成は 73、保存後は 30。3.6.2 で HP 管理を作品側へ移す |
+| キャラクター | 4 役でモーション、個体値と初期状態を比較。非戦闘 Player の parameters も保存される | 登録がない作品の HP なしと、撃破済みの HP 0 を区別する |
 
 ## 最初に決めること
 
@@ -103,8 +103,8 @@ DefineUI の SetHudLayout と [ParseHudLayout](../../../ToyKit/src/KitUI/HUD/Hud
 | scale は 1、yaw は 180、body の offset は原点、scale は各 1 | scale、yaw、body.offset、body.scale が必須 | モデル倍率、向き、当たり判定。モデル倍率は 0.1〜6 |
 | vision.fov は 60 度、vision.distance は 15、vision.nearDistance は 4、vision.requireLOS は false | vision の fov、distance、nearDistance、requireLOS が必須 | 視野・距離・遮蔽判定を設定 |
 | appearance の font、candidateTexture、lockedTexture、rootBone は空、fitToGroundPlane は true、toon は false、contour は 1 | appearance 内で各キー必須 | 外見と接地。空パスの指定とキー欠落は別 |
-| fontSize は 40、nameColor は赤、nameHeight は 4、useSceneNameBoard と showHpOnNameBoard は true、nameMaxDistance と nameFadeDistance は 0 | いずれも appearance 内で必須 | Show HP の編集は戦闘ありのとき。非戦闘でも設定値は保持される |
-| combat.enabled は true、combat.hp は 30、combat.hitParameters は空、combat.despawnOnDeath は true | combat の欠落は **戦闘なし**。hitParameters は省略可能。combat 指定時は hp、attack の offset と scale、despawnOnDeath、knockback の enabled、distance、duration が必須 | CombatRequirementFor を共有。None と NPC は不可、Player は任意、Enemy と Companion は必須 |
+| fontSize は 40、nameColor は赤、nameHeight は 4、useSceneNameBoard と showHpOnNameBoard は true、nameMaxDistance と nameFadeDistance は 0 | いずれも appearance 内で必須 | Show HP は戦闘の有無に依存せず、作品が HP を返すときだけ表示する |
+| combat.enabled は true、parameters と combat.hitParameters は空 | combat の欠落は **戦闘なし**。hitParameters は省略可能。combat 指定時は attack の offset と scale、knockback の enabled、distance、duration が必須 | CombatRequirementFor を共有。None と NPC は不可、Player は任意、Enemy と Companion は必須 |
 | motions は MotionDesc、player.motions は PlayerMotions。両方にある idle も独立 | motions は対象ロール・戦闘に応じてキー必須。Player は player.motions の全割り当ても必須 | 非 Player 読込時にロール変更用の player.motions を補完。実行仕様と編集支援の境界を見直す |
 | player.lockOn は true、breakDistance は 35、lostGraceSec は 0.7、orbitWallCollision は true、followWallCollision は false | Player は player.lockOn の enabled、breakDistance、lostGraceSec が必須。壁判定 2 項目は省略可 | ParametersPanel。ロックオンとカメラの壁判定を個別に設定 |
 
@@ -127,7 +127,7 @@ Phase 3.6.2a の調査結果。以下は移行前の動作と依存先。
 - [LayoutTests](../../../tests/Gear/LayoutTests.cpp) で通常平面、海の省略、海の明示指定を比較。C++ と JSON の解決値、Gear 保存後に種別を変更したときの追従を確認する。
 - [EnvironmentTests](../../../tests/Studio/EnvironmentTests.cpp) で空と照明指定の全 9 通り、天候による霧の補正、BGM のモード別の最小指定、音量 0 の保持、保存・別名保存・再読込と失敗時の設定保持を確認する。
 - [HudEditorTests](../../../tests/Gear/HudEditorTests.cpp) で widget の有無、透明度 0、空文字、固定 pivot、画像参照と会話枠の既定値への復帰を確認する。
-- [CharacterDesignerTests](../../../tests/Studio/CharacterDesignerTests.cpp) で C++ 初期値、非戦闘 NPC の保存・再読込、非戦闘 Player の HP の差を確認する。
+- [CharacterDesignerTests](../../../tests/Studio/CharacterDesignerTests.cpp) で C++ 初期値、非戦闘 NPC の保存・再読込、非戦闘 Player の個体値の一致を確認する。
 - [CharacterWorkflow](../../../tests/Smoke/CharacterWorkflow.cpp) で C++ 直接指定、JSON 変換、Designer のファイル編集・再読込を比較する。Player のカメラ壁判定は両方とも既定値を反転して保存漏れを検出する。
 
 差を解消する段階では、該当テストを新しい Desc の仕様に合わせた同等性テストに更新する。差の維持を目的とした互換分岐は設けない。

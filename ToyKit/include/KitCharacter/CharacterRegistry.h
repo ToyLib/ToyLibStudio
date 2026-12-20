@@ -1,5 +1,6 @@
 #pragma once
 #include "KitCharacter/CharacterBehavior.h"
+#include "KitCharacter/CharacterCreateInfo.h"
 #include <any>
 
 namespace toy { class AssetManager; }
@@ -51,6 +52,7 @@ struct CharacterRegistry
         std::function<void(float)> update;
     };
     using Bind = std::function<Resident(CharacterRegistry&, Application*, Character&, const CharacterDesc&)>;
+    CharacterStatusRules status;
     std::vector<Bind> binders;
     bool standardInstalled = false;
     using Module = void (*)(CharacterRegistry&);

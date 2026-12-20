@@ -93,9 +93,9 @@ void Character::RefreshNameBoard()
         return;
     }
     auto text = mDesc.displayName;
-    if (mDesc.maxHp > 0 && mDesc.showHpOnNameBoard)
+    if (const auto status = GetStatus(); status && mDesc.showHpOnNameBoard)
     {
-        text += "  HP " + std::to_string(mHp) + "/" + std::to_string(mDesc.maxHp);
+        text += "  HP " + std::to_string(status->hp) + "/" + std::to_string(status->maxHp);
     }
     actor->GetComponent<toy::TextBillboardComponent>()->SetText(text);
 }

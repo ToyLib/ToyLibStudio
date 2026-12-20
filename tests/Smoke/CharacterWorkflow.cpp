@@ -7,6 +7,7 @@
 #include "../../tools/Studio/CharacterDesigner/Project.h"
 #include "../../tools/Studio/CharacterDesigner/RuntimePreview.h"
 #include "../../Game/OniTaiji/src/FieldScene.h"
+#include "../../Game/OniTaiji/src/CharacterStatus.h"
 #include "../../Game/StarRelay/Scenes/RunScene.h"
 #include "../../Game/StarRelay/Scenes/SceneChecks.h"
 #include <algorithm>
@@ -103,13 +104,17 @@ void CheckCharacterRoutes(toy::Application& app, bool writing)
         {
             SaveCharacter(scratch.Characters(), direct, false);
         }
-        direct.parameters = {{"hp", -1}, {"score", 0}};
+        direct.parameters = {{"score", 0}};
+        if (hp > 0)
+        {
+            direct.parameters.SetInt("maxHp", hp);
+            direct.parameters.SetInt("despawnOnDeath", role == CharacterRole::Companion ? 0 : 1);
+        }
         direct.vision = {83, 23, 2, true};
         direct.appearance.nameHeight = 5.5f;
         direct.body.offset[1] = 0.25f;
         if (direct.combat.enabled)
         {
-            direct.combat.hp = hp;
             direct.combat.hitParameters = {{"damage", 19}, {"fire", 4}};
             direct.combat.knockback.distance = 2.5f;
         }
@@ -164,18 +169,26 @@ void CheckCharacterRoutes(toy::Application& app, bool writing)
             rt::CharacterRuntime actor(&app, *data, {}, nullptr, registry);
             auto& body = actor.GetBody();
             CHECK(data->parameters == direct.parameters);
-            CHECK(body.GetInt("hp") == -1 && body.GetInt("score") == 0);
+            CHECK(!data->parameters.GetInt("hp") && body.GetInt("score") == 0);
             body.SetInt("score", 20);
             CHECK(data->parameters.GetInt("score") == 0);
-            CHECK(body.GetMaxHp() == hp && body.GetHp() == hp);
+            CHECK(body.GetStatus().has_value() == (hp > 0));
             body.ReceiveHit({{"fire", 4}});
             body.ReceiveHit({{"damage", -1}});
-            CHECK(body.GetHp() == hp);
-            body.ReceiveHit({{"damage", 3}, {"fire", 4}});
-            CHECK(body.GetHp() == std::max(0, hp - 3));
-            CHECK(body.GetInt("hp") == -1);
-            body.Heal(std::numeric_limits<int>::max());
-            CHECK(body.GetHp() == hp);
+            if (hp > 0)
+            {
+                CHECK(body.GetStatus()->maxHp == hp && body.GetInt("hp") == hp);
+                CHECK(body.GetStatus()->despawnOnDeath == (role != CharacterRole::Companion));
+                body.ReceiveHit({{"damage", 3}, {"fire", 4}});
+                CHECK(body.GetStatus()->hp == hp - 3 && body.GetInt("hp") == hp - 3);
+                onitaiji::Heal(body, std::numeric_limits<int>::max());
+                CHECK(body.GetStatus()->hp == hp);
+            }
+            else
+            {
+                body.ReceiveHit({{"damage", 3}});
+                CHECK(!body.GetInt("hp") && !body.IsDefeated());
+            }
             if (data == &direct)
             {
                 initial = actor.Machine().Current();
@@ -185,16 +198,17 @@ void CheckCharacterRoutes(toy::Application& app, bool writing)
             if (hp > 0)
             {
                 int calls = 0;
-                body.SetHitReceiver([&calls](int& current, const toy::IntParameters& hit) {
+                body.SetHitReceiver([&calls](Character& target, const toy::IntParameters& hit) {
                     ++calls;
-                    current -= hit.GetInt("damage").value_or(0) / 2 + hit.GetInt("fire").value_or(0);
+                    const int damage = hit.GetInt("damage").value_or(0) / 2 + hit.GetInt("fire").value_or(0);
+                    target.SetInt("hp", std::max(0, target.GetStatus()->hp - damage));
                 });
                 body.ReceiveHit({{"damage", 1}});
-                CHECK(calls == 1 && body.GetHp() == hp);
+                CHECK(calls == 1 && body.GetStatus()->hp == hp);
                 body.ReceiveHit({{"damage", 6}, {"fire", 2}});
-                CHECK(calls == 2 && body.GetHp() == hp - 5);
+                CHECK(calls == 2 && body.GetStatus()->hp == hp - 5);
                 body.ReceiveHit({{"damage", std::numeric_limits<int>::max()}});
-                CHECK(calls == 3 && body.IsDefeated() && body.GetHp() == 0);
+                CHECK(calls == 3 && body.IsDefeated() && body.GetStatus()->hp == 0);
             }
         }
     }

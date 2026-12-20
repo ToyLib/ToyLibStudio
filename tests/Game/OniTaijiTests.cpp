@@ -15,6 +15,23 @@ void RunOniTaijiTests()
     {
         const auto actor = toy::kit::character::ReadCharacter(game / "Studio/Characters" / (std::string(name) + ".json"));
         const auto kit = toy::kit::runtime::CharacterRegistry::ForRuntime(assets, actor);
+        const auto designer = toy::kit::runtime::CharacterRegistry::ForProject(game, actor);
+        CHECK(kit.status.read && kit.status.read == designer.status.read);
+        CHECK(kit.status.initialize && kit.status.initialize == designer.status.initialize);
+        const auto status = kit.status.read(actor.parameters);
+        if (actor.id == "Master")
+        {
+            CHECK(!status);
+        }
+        else
+        {
+            CHECK(status && status->maxHp == (actor.id == "Orc" ? 50 : 100));
+            CHECK(status->hp == status->maxHp && !status->defeated);
+            CHECK(status->despawnOnDeath == (actor.id != "Ninja"));
+            auto values = actor.parameters;
+            values.SetInt("hp", 0);
+            CHECK(designer.status.read(values)->defeated);
+        }
         std::set<std::string> choices;
         for (const auto& preset : toy::kit::StateMachinePresets())
         {

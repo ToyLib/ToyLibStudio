@@ -248,6 +248,7 @@
 | [`Utils/Easing.h`](../../../ToyLib/include/Utils/Easing.h) | `Ease` | 個別 |
 | [`Utils/Frustum.h`](../../../ToyLib/include/Utils/Frustum.h) | `Plane`, `Frustum` | 個別 |
 | [`Utils/FrustumUtil.h`](../../../ToyLib/include/Utils/FrustumUtil.h) | — | 個別 |
+| [`Utils/IntParameters.h`](../../../ToyLib/include/Utils/IntParameters.h) | `IntParameters` | 個別 |
 | [`Utils/JsonHelper.h`](../../../ToyLib/include/Utils/JsonHelper.h) | — | 直接 |
 | [`Utils/Log.h`](../../../ToyLib/include/Utils/Log.h) | `LogLevel` | 直接 |
 | [`Utils/MathUtil.h`](../../../ToyLib/include/Utils/MathUtil.h) | `Vector2`, `Vector3`, `Matrix3`, `Matrix4`, `Quaternion` | 直接 |

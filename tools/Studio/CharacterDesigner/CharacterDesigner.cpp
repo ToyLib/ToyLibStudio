@@ -1799,7 +1799,8 @@ void CharacterDesigner::UpdateGame(float deltaTime)
         return;
     }
     studio::UpdateControlsShortcut(*this, mWorkspace->controls, [this] { mWorkspace->OpenControls(); });
-    mWorkspace->appearance.Update(mWorkspace->character, !mWorkspace->runtimeTest && mWorkspace->skin->GetMesh());
+    mWorkspace->appearance.Update(mWorkspace->character, !mWorkspace->runtimeTest && mWorkspace->skin->GetMesh(),
+                                   mWorkspace->index.status);
     if (mWorkspace->runtimeTest)
     {
         mWorkspace->runtimeTest->Update(deltaTime);

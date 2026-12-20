@@ -239,9 +239,9 @@ void CharacterRuntime::ConfigureCombat(const CharacterDesc& data, character::Ene
     context.traits["meleeReach"] = 0.f;
     body.PlayAnimation(data.motions.idle);
     auto attacker = std::make_shared<TargetHandle>();
-    body.OnDamaged().Connect([this, attacker, clips = data.motions, despawn = data.combat.despawnOnDeath](const DamageEvent& e) {
+    body.OnDamaged().Connect([this, attacker, clips = data.motions](const DamageEvent& e) {
         body.SetAttackColliderActive(false);
-        if (e.remainingHp == 0)
+        if (const auto status = body.GetStatus(); status && status->defeated)
         {
             // SpawnGroup no longer ticks dying actors. Apply death before starting the fade.
             for (const auto& rule : agent.rules)
@@ -256,7 +256,7 @@ void CharacterRuntime::ConfigureCombat(const CharacterDesc& data, character::Ene
                 }
             }
             body.PlayAnimationOnce(clips.death, -1);
-            body.BeginDying(despawn);
+            body.BeginDying(status->despawnOnDeath);
         }
         else
         {
@@ -324,7 +324,8 @@ void CharacterRuntime::ConfigureCombat(const CharacterDesc& data, character::Ene
         *attacker = {};
         auto* target = context.target.Resolve();
         context.traits["meleeReach"] = Valid(target) ? Reach(body, *target, context.tuning.combat) : 0.f;
-        context.traits["healthRatio"] = float(body.GetHp()) / std::max(1, body.GetMaxHp());
+        const auto status = body.GetStatus();
+        context.traits["healthRatio"] = status ? float(status->hp) / std::max(1, status->maxHp) : 1.f;
     };
 }
 

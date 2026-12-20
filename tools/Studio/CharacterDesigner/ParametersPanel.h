@@ -69,17 +69,6 @@ inline void Player(CharacterDesc& c)
 
 inline void Stats(CharacterDesc& c)
 {
-    ImS64 hp = c.combat.hp;
-    if (ImGui::InputScalar("HP", ImGuiDataType_S64, &hp))
-    {
-        c.combat.hp = static_cast<int>(std::clamp<ImS64>(hp, 1, std::numeric_limits<int>::max()));
-    }
-    ImGui::SetItemTooltip("最大 HP です。");
-    if (c.role == CharacterRole::Companion || c.role == CharacterRole::Enemy)
-    {
-        ImGui::Checkbox("Despawn on death", &c.combat.despawnOnDeath);
-        ImGui::SetItemTooltip("OFF では死亡モーションの最後の姿勢で残ります。退場するまで同じ枠の敵は再出現しません。");
-    }
     ImGui::Checkbox("Knockback", &c.combat.knockback.enabled);
     ImGui::SetItemTooltip("攻撃が命中したときに相手を押し出します。");
     if (!c.combat.knockback.enabled)
