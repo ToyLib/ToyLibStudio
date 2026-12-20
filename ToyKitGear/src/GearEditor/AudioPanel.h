@@ -12,8 +12,10 @@ class AudioPanel
 {
 public:
     explicit AudioPanel(SceneAudio& audio) : mAudio(audio), bgm(audio.Settings()) {}
+    SceneAudioDesc& Draft() { return bgm; }
     const SceneAudioDesc& Draft() const { return bgm; }
     bool Dirty() const { return bgm != mAudio.Settings(); }
+    void Revert(Application& app);
     void Draw(Application& app, class SceneFileControls& files);
 
 private:

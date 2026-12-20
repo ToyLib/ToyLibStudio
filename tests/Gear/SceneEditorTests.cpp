@@ -1,5 +1,6 @@
 #include "../../ToyLib/src/Input/InputDevices.h"
 #include "TestSupport.h"
+#include "../../ToyKitGear/src/GearEditor/AudioPanel.h"
 #include "KitCore/GameFlow.h"
 #include "GearEditor/SceneViewer.h"
 #include "GearDebug/DebugMonitor.h"
@@ -36,6 +37,13 @@ void RunSceneEditorTests()
     definition.scenes["Lobby"] = {};
     CHECK(flow.StartFlow(definition) && visits == 1 && room->CanReload());
     flow.Update(2);
+    gear::AudioPanel audio(room->GetAudio());
+    CHECK(!audio.Dirty());
+    audio.Draft().mode = BGMMode::Play;
+    CHECK(audio.Dirty() && !audio.Draft().Valid());
+    CHECK(room->GetAudio().Settings().mode == BGMMode::Continue);
+    audio.Revert(app);
+    CHECK(!audio.Dirty() && audio.Draft() == room->GetAudio().Settings());
     auto press = [&](SDL_Scancode key) {
         toy::detail::InputDevices devices;
         toy::InputState input;

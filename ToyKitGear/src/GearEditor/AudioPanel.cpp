@@ -8,6 +8,14 @@
 
 namespace toy::kit::gear {
 
+void AudioPanel::Revert(Application& app)
+{
+    app.GetAudioSystem()->StopMusic(toy::MusicLayer::Preview);
+    mPreviewFailed = false;
+    bgm = mAudio.Settings();
+    mStatus = "Restored last saved settings";
+}
+
 void AudioPanel::Draw(Application& app, SceneFileControls& files)
 {
     ImGui::TextWrapped("%s", mAudio.Path().empty() ? "Current scene (unsaved)" : mAudio.Path().c_str());
@@ -17,7 +25,9 @@ void AudioPanel::Draw(Application& app, SceneFileControls& files)
     const bool hasPath = !mAudio.Path().empty();
     if (hasPath && editor::FileButton("Save", editor::Action::FirstSave))
     {
-        mStatus = mAudio.Save(bgm) ? "Saved" : "Save failed. Check file and values.";
+        const bool saved = mAudio.Save(bgm);
+        if (saved) mPreviewFailed = false;
+        mStatus = saved ? "Saved" : "Save failed. Check file and values.";
     }
     files.SaveAs("Audio.json", mStatus, [&](const std::string& path) {
         const auto dest = app.GetAssetManager()->ResolveLogicalPath(path).string();
@@ -40,13 +50,9 @@ void AudioPanel::Draw(Application& app, SceneFileControls& files)
             mStatus = "Reload failed. Check Audio.json.";
         }
     }
-    // Reset はディスクを読み直さず、試聴だけを止めて最後に反映した設定に戻す。
-    if (editor::FileButton("Reset"))
+    if (editor::FileButton("Revert"))
     {
-        app.GetAudioSystem()->StopMusic(toy::MusicLayer::Preview);
-        mPreviewFailed = false;
-        bgm = mAudio.Settings();
-        mStatus = "Restored last saved settings";
+        Revert(app);
     }
     ImGui::TextWrapped("%s", mStatus.c_str());
 }
@@ -95,7 +101,7 @@ void AudioPanel::DrawBGM(Application& app)
     }
     ImGui::DragFloat("Fade In (sec)", &bgm.fadeInSec, .1f, 0, std::numeric_limits<float>::max(), "%.1f", ImGuiSliderFlags_AlwaysClamp);
     ImGui::SetItemTooltip("曲の再生開始から設定音量に達するまでの秒数です。");
-    ImGui::BeginDisabled(bgm.file.empty());
+    ImGui::BeginDisabled(!bgm.Valid());
     if (ImGui::Button("Preview##bgm"))
     {
         mPreviewFailed = !bgm.Play(audioSystem, MusicLayer::Preview);
