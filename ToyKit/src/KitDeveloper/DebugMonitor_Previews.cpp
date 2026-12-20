@@ -45,7 +45,9 @@ struct PreviewSwitch
 
 struct DebugMonitor::PreviewData
 {
-    PreviewSwitch skeleton, camera, celestial;
+    PreviewSwitch skeleton{true};
+    PreviewSwitch camera{true};
+    PreviewSwitch celestial;
     Vector3 sun{}, moon{};
     SkinningPalette scratch;
     std::vector<Vector3> joints;

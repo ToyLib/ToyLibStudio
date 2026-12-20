@@ -77,7 +77,7 @@ ToyKit では `body.PlayAnimationOnce(attack, {.blendIn = .1f, .blendOut = .2f})
 
 F4 の Animation タブで Actor とメッシュを選ぶと、時間、速度、ループ・停止状態、残像フラグ、遷移元と遷移先の重みを確認できます。
 骨格図はモデル空間の正面（XY）と側面（ZY）です。黄色が最上位のボーン、水色が親子関係を表します。
-初期状態では骨格図は非表示です。`Skeleton Preview` を有効にすると、選択中の個体の関節位置を最大毎秒30回再計算します。
+`Skeleton Preview` は初期状態でオンです。骨格図の表示中は、選択中の個体の関節位置を最大毎秒30回再計算します。
 
 [AnimationPlayer.h](../../../ToyLib/include/Animation/AnimationPlayer.h) · [SkeletalMeshComponent.h](../../../ToyLib/include/Graphics/Mesh/SkeletalMeshComponent.h)
 

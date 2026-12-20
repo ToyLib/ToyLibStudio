@@ -93,7 +93,7 @@ ToyKit の `ImGuiSystem` は開発者モード有効時に `InitGame()` の後�
 - **Actors** では ActorManager に登録した個体を ID・型名・Component 名で検索し、状態や追加保留で絞り込めます。行を開くと位置、回転、スケール、Component の更新順と入力・更新の停止状態を確認できます。選択中だけ集計します。追加保留と破棄予約はフレーム末に解消されるため通常は 0 件です。シーンが直接所有する StandaloneActor は対象外です。
 - **UI** では最前面から順に、フォーカス、深度、モーダル、ゲーム停止設定、論理座標の矩形、開閉状態を確認できます。バーは全閉で 0、全開で 1 です。入力を手放した退場中の画面は Closing に分けて表示します。Input captured は直近の入力配信結果なので、モーダルを閉じたフレームでも Yes になります。
 - **Camera** の [Camera Preview](04-camera.md) で現在の視野を俯瞰図と側面図で確認します。
-- **Animation** の [Skeleton Preview](02-engine-runtime.md) で選んだメッシュの骨格を確認します。両プレビューとも初期 OFF です。
+- **Animation** の [Skeleton Preview](02-engine-runtime.md) で選んだメッシュの骨格を確認します。両プレビューとも初期状態でオンです。
 - **Particle** の [Emitter](05-graphics.md) で放出状態とバッファ容量を確認します。Capacity は生存数ではありません。
 - **Physics** では Collider の登録数、有効・無効、Trigger、地形のポリゴン数とグリッド寸法を確認できます。登録番号、所有 Actor の ID・型、フラグ名で検索し、Touching を選ぶと接触相手のある個体に絞れます。行を開くと相手の登録番号と所有 Actor を表示します。
   - Collision はルールに一致した候補ペア、半径判定を通過して OBB を調べた回数、接触判定の成立回数、押し戻しの実行回数です。移動後の再判定を含むので、重複を除く接触先一覧とは件数が異なる場合があります。

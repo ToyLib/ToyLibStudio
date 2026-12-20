@@ -138,6 +138,8 @@ struct ImGuiSystem::EditorWindow
     // ImGui の SDL バックエンドが DisplayFramebufferScale に設定する。
     float scale { 1.f };
     bool monitor{};
+    Uint64 nextFrameNs{};
+    Uint64 frameIntervalNs{};
 
     int Scaled(float value) const { return static_cast<int>(std::lround(value * scale)); }
 
@@ -207,6 +209,10 @@ struct ImGuiSystem::EditorWindow
         if (!renderer)
         {
             return;
+        }
+        if (!SDL_SetRenderVSync(renderer, 0))
+        {
+            toy::LogWarn("EditorWindow: failed to disable VSync: %s", SDL_GetError());
         }
         context = ImGui::CreateContext();
         ImGui::SetCurrentContext(context);
@@ -600,7 +606,27 @@ bool ImGuiSystem::ProcessEvent(const SDL_Event& event)
 
 void ImGuiSystem::RenderWindow(EditorWindow& target)
 {
+    const auto flags = SDL_GetWindowFlags(target.window);
+    if (flags & SDL_WINDOW_MINIMIZED)
+    {
+        target.frameIntervalNs = 0;
+        return;
+    }
+
     const auto begin = SDL_GetTicksNS();
+    const Uint64 interval = SDL_NS_PER_SECOND / ((flags & SDL_WINDOW_INPUT_FOCUS) ? 30 : 10);
+    if (target.frameIntervalNs != interval)
+    {
+        target.frameIntervalNs = interval;
+        target.nextFrameNs = begin;
+    }
+    if (begin < target.nextFrameNs)
+    {
+        return;
+    }
+    // 本体のフレーム時間の揺れを吸収し、長い停止後の追い付き描画はしない。
+    target.nextFrameNs = begin + interval - (begin - target.nextFrameNs) % interval;
+
     ContextScope scope;
     ImGui::SetCurrentContext(target.context);
     ImGui_ImplSDLRenderer3_NewFrame();
