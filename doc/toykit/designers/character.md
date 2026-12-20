@@ -45,6 +45,37 @@
 
 イベントはその個体と状態だけに届く。発行した瞬間には状態が変わらず、コールバックは続行する。同名の通知は一度にまとめ、Reset を優先し、同順位なら条件とイベントを区別せず上の行から判定する。採用されなかった通知も判定後に消える。Exit と Suspend で通知は破棄される。C++ 管理ではイベントの追加先は [Cactoro の Define](../../../Game/OniTaiji/src/Cactoro.cpp) のようなグラフ定義になる。
 
+### Scene に知らせる場合
+
+ボスを倒したらカットシーンを開始する例。発行先を省略するか `Self` を指定すると自分の Agent が判定する。`Scene` を指定すると所属シーンだけが受け取る。Scene 宛てには Inspector の Transitions を追加する必要はない。
+
+1. ボスの Dead に専用 Behavior を割り当て、Enter で一度だけ通知する。標準の Inactive は通知しない。死亡後は通常の Tick が止まるため、死亡演出の終了を待つ場合はシーン側でその時間を管理する。
+2. シーンの DefineWorld など、初期化ごとに一度呼ばれる場所で受信処理を登録する。
+3. GameFlow の該当シーンに、Signal が BossDefeated、遷移先が登録済みのカットシーンになるルートを用意する。実際の遷移は本編で確認する。Designer の単体プレビューからゲームには通知されない。
+
+Lua の Dead 用スクリプト。C++ の場合は Lifecycle の Enter で `ctx.Emit("BossDefeated", toy::kit::EventTarget::Scene);` を呼ぶ。
+
+```lua
+local Dead = {}
+function Dead:onEnter(ctx)
+    ctx:emit("BossDefeated", "Scene")
+end
+return Dead
+```
+
+シーンの受信処理。sender はキャラクター定義の ID。ここでは ID が Boss の場合だけ GameFlow に渡す。
+
+```cpp
+OnBehaviorEvent("BossDefeated").Connect([this](const toy::kit::BehaviorEvent& event) {
+    if (event.sender == "Boss" && event.state == "Dead")
+        EmitSignal("BossDefeated");
+});
+```
+
+[EventRouter](../../../ToyKit/include/KitSignal/EventRouter.h) は発行時の名前、定義 ID、ステート名をコピーする。同じ定義の個体を識別する番号は含まれない。シーンが所有する Player、NPC、Companion、Enemy の CharacterRuntime が対象。初回 Enter から受け取り、ポーズしていない更新で全キャラクターの処理後に発行順で届ける。Self と違い、同名の通知もすべて届く。
+
+[Signal](../../../ToyKit/include/KitSignal/Signal.h) の Connect はシーン終了まで有効。途中で購読を解除するときは Subscribe の戻り値を保持し、不要になった時点で手放す。配送中に同じ Signal に接続を追加しない。シーンをアンロードすると未配送分と接続が消える。
+
 ## v13 の Character Designer と Behavior Designer
 
 **Behavior Designer** を押すと、選択中のキャラクター専用の別ウィンドウが開く。

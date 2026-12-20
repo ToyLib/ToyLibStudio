@@ -2,6 +2,8 @@
 
 [ToyKit API リファレンス目次](README.md)
 
+Behavior からシーンへ通知する場合は [OnBehaviorEvent の使用例](../../toykit/designers/character.md) を参照してください。[EventRouter](../../../ToyKit/include/KitSignal/EventRouter.h) がキャラクターの更新後に名前別の Signal を呼びます。
+
 Signal は Prefab などで起きた変化を通知します。コールバック側で音の再生、カメラの切り替えなど、ゲーム固有の処理を決めます。
 
 | API | 挙動 |
