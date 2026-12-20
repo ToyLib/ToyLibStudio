@@ -77,6 +77,97 @@ void CheckSavedBehavior(toy::Application& app, const Project& project, bool writ
     CHECK(std::ranges::find(fields, "radius = " + std::to_string(radius)) != fields.end());
 }
 
+// モデルとグラフは実作品から借り、各経路の期待値は JSON への変換前に決める。
+void CheckCharacterRoutes(toy::Application& app, bool writing)
+{
+    struct Case { const char* id; CharacterRole role; bool combat; int hp; };
+    for (const auto& [id, role, combat, hp] : {
+             Case{"Toby", CharacterRole::Player, true, 73},
+             Case{"Toby", CharacterRole::Player, false, 30},
+             Case{"Noriko", CharacterRole::NPC, false, 0},
+             Case{"Orc", CharacterRole::Enemy, true, 73},
+             Case{"Ninja", CharacterRole::Companion, true, 73}})
+    {
+        const Project scratch{combat ? "CombatActors" : "PeacefulActors"};
+        const auto source = Open(oni, id);
+        CharacterDesc direct;
+        direct.id = id;
+        direct.role = role;
+        direct.model = source.model;
+        direct.motions = source.motions;
+        direct.player.motions = source.player.motions;
+        direct.stateGraph = source.stateGraph;
+        direct.combat.enabled = combat;
+        if (writing)
+        {
+            SaveCharacter(scratch.Characters(), direct, false);
+        }
+        direct.vision = {83, 23, 2, true};
+        direct.appearance.nameHeight = 5.5f;
+        direct.body.offset[1] = 0.25f;
+        if (direct.combat.enabled)
+        {
+            direct.combat.hp = hp;
+            direct.combat.damage = 19;
+            direct.combat.knockback.distance = 2.5f;
+        }
+        if (role == CharacterRole::Player)
+        {
+            direct.player.breakDistance = 29;
+            direct.player.followWallCollision = false;
+        }
+        if (writing)
+        {
+            auto edited = Open(scratch, id);
+            edited.vision = direct.vision;
+            edited.appearance = direct.appearance;
+            edited.body = direct.body;
+            edited.combat = direct.combat;
+            edited.player = direct.player;
+            SaveCharacter(scratch.Characters(), edited, true);
+        }
+        auto json = ParseCharacter(CharacterJson(direct));
+        auto saved = Open(scratch, id);
+        std::string initial;
+        for (const auto* data : {&direct, &json, &saved})
+        {
+            CHECK(data->role == role && data->stateGraph == direct.stateGraph);
+            CHECK(data->vision.fov == 83 && data->vision.distance == 23 &&
+                  data->vision.nearDistance == 2 && data->vision.requireLOS);
+            CHECK(data->appearance.nameHeight == 5.5f && data->body.offset[1] == 0.25f);
+            CHECK(data->combat.enabled == direct.combat.enabled);
+            if (data->combat.enabled)
+            {
+                CHECK(data->combat.damage == 19 && data->combat.knockback.distance == 2.5f);
+            }
+            for (const auto& binding : MotionBindings)
+            {
+                if (direct.UsesMotion(binding))
+                {
+                    CHECK(data->motions.*binding.member == direct.motions.*binding.member);
+                }
+            }
+            if (role == CharacterRole::Player)
+            {
+                CHECK(data->player.breakDistance == 29 && !data->player.followWallCollision);
+                for (const auto& binding : PlayerMotionBindings)
+                {
+                    CHECK(data->player.motions.*binding.member == direct.player.motions.*binding.member);
+                }
+            }
+            auto registry = rt::CharacterRegistry::ForRuntime(*app.GetAssetManager(), *data);
+            rt::CharacterRuntime actor(&app, *data, {}, nullptr, registry);
+            CHECK(actor.GetBody().GetMaxHp() == hp && actor.GetBody().GetHp() == hp);
+            if (data == &direct)
+            {
+                initial = actor.Machine().Current();
+                CHECK(!initial.empty());
+            }
+            CHECK(actor.Machine().Current() == initial);
+        }
+    }
+}
+
 void SaveCopies()
 {
     auto hero = Open(oni, "Toby");
@@ -355,6 +446,7 @@ struct Workflow : toy::Application
         {
             return ProfileField(count);
         }
+        CheckCharacterRoutes(*this, writing);
         // 一時プロジェクトで Toby の差分だけを保存し、再起動後も本編が Lua 版を選ぶことを確認する。
         {
             BehaviorIndex index;
