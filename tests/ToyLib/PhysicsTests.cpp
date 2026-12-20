@@ -104,6 +104,52 @@ void GroundCandidates()
     check(a, a);
 }
 
+void GroundGrid()
+{
+    Application app;
+    auto& ground = app.GetPhysWorld()->Ground();
+    auto check = [&](float x, float z, ColliderComponent* expected) {
+        GroundHit hit;
+        const Vector3 origin(x, 100, z);
+        CHECK(ground.HighestAt(origin, hit) == (expected != nullptr));
+        CHECK(hit.collider.Resolve() == expected);
+        CHECK(ground.RayDown(origin, 200, {}, hit) == (expected != nullptr));
+        CHECK(hit.collider.Resolve() == expected);
+        CHECK(ground.SweepDown(100, -100, x, z, {}, hit, nullptr) == (expected != nullptr));
+        CHECK(hit.collider.Resolve() == expected);
+    };
+    {
+        Actor floor(&app);
+        auto* c = Box(floor, C_GROUND, -1.005f);
+        check(0, 0, c); // Edge tolerance crosses the zero cell boundary.
+        check(.02f, 0, nullptr);
+        c->SetEnabled(false);
+        floor.SetPosition(Vector3(-12, 0, -16));
+        floor.ComputeWorldTransform();
+        c->SetEnabled(true);
+        check(0, 0, nullptr);
+        check(-12, -16, c);
+        floor.SetScale(50);
+        floor.ComputeWorldTransform();
+        check(32, 25, c);
+        floor.SetScale(1);
+        floor.SetPosition(Vector3(2.8f, 0, 0));
+        floor.SetRotation(Quaternion::FromEulerDegrees(Vector3(0, 45, 0)));
+        floor.ComputeWorldTransform();
+        check(32, 25, nullptr);
+        check(4.1f, 0, c);
+        floor.SetRotation(Quaternion::FromEulerDegrees(Vector3(0, 0, 40)));
+        floor.ComputeWorldTransform();
+        const auto box = c->GetBoundingVolume()->GetOBB();
+        // The accepted XZ projection extends past the tilted box's top edge.
+        const float shift = box->axisY.x;
+        floor.SetPosition(Vector3(2.8f - shift, 0, 0));
+        floor.ComputeWorldTransform();
+        check(4.05f, 0, c);
+    }
+    check(4.05f, 0, nullptr);
+}
+
 void FootSupport()
 {
     Application app;
@@ -176,6 +222,7 @@ void RunPhysicsTests()
 {
     Contacts();
     GroundCandidates();
+    GroundGrid();
     FootSupport();
     Queries();
 }

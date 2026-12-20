@@ -62,19 +62,23 @@ static inline void NormalizeAxes_Up(const OBB& obb, Vector3& ax, Vector3& ay, Ve
 //  - startY/endY の区間内だけを許可（RayDown / SweepDown で共通）
 //=============================================================
 namespace {
+constexpr float kFloorEdge = .01f;
 struct FloorTop
 {
     Vector3 ax, ay, az, topC, radius;
 
     bool Prepare(const ColliderComponent* c, float cosMaxSlope)
     {
-        if (!c || !c->GetEnabled() || !c->HasFlag(C_GROUND)) return false;
+        return c && c->GetEnabled() && Load(c) && ay.y >= cosMaxSlope;
+    }
+
+    bool Load(const ColliderComponent* c)
+    {
         const auto* bv = c->GetBoundingVolume();
         if (!bv) return false;
         const auto obb = bv->GetOBB();
         if (!obb) return false;
         NormalizeAxes_Up(*obb, ax, ay, az);
-        if (ay.y < cosMaxSlope) return false;
         radius = obb->radius;
         topC = obb->pos + ay * radius.y;
         return true;
@@ -90,7 +94,7 @@ struct FloorTop
         const float u = Vector3::Dot(d, ax);
         const float v = Vector3::Dot(d, az);
 
-        const float eps = 0.01f;
+        const float eps = kFloorEdge;
         if (fabsf(u) > radius.x + eps || fabsf(v) > radius.z + eps)
         {
             return false;
@@ -118,7 +122,93 @@ struct FloorTop
         return true;
     }
 };
+// XZ grid. Clamp distant coordinates into edge cells instead of overflowing.
+constexpr float kCellSize = 4.f;
+int Cell(float x)
+{
+    if (!std::isfinite(x)) return 0;
+    return static_cast<int>(std::floor(std::clamp(x / kCellSize, -1.e8f, 1.e8f)));
+}
+
+uint64_t CellKey(int x, int z)
+{
+    return (uint64_t(uint32_t(x)) << 32) | uint32_t(z);
+}
 } // namespace
+
+void ColliderRegistry::RefreshGround(Slot& slot)
+{
+    if (!slot.collider->HasFlag(C_GROUND)) return SetCells(slot, {});
+
+    // Invert FloorTop::Sample's XZ projection. A tilted box's world AABB
+    // can be narrower than the accepted region. Include the edge tolerance.
+    const Cells global{.global = true};
+    FloorTop top;
+    if (!top.Load(slot.collider)) return SetCells(slot, global);
+    const auto& a = top.ax;
+    const auto& b = top.az;
+    const float det = std::abs(a.x * b.z - a.z * b.x);
+    if (!(det > .1f)) return SetCells(slot, global);
+    const float u = std::abs(top.radius.x) + kFloorEdge + .001f;
+    const float v = std::abs(top.radius.z) + kFloorEdge + .001f;
+    const float dx = (std::abs(b.z) * u + std::abs(a.z) * v) / det;
+    const float dz = (std::abs(b.x) * u + std::abs(a.x) * v) / det;
+    const auto& p = top.topC;
+    if (!std::isfinite(dx + dz) || !std::isfinite(p.x) || !std::isfinite(p.z))
+        return SetCells(slot, global);
+    Cells cells{Cell(p.x - dx), Cell(p.x + dx), Cell(p.z - dz), Cell(p.z + dz)};
+    const int64_t area = int64_t(cells.right - cells.left + 1) * (cells.farZ - cells.nearZ + 1);
+    SetCells(slot, area > 64 ? global : cells);
+}
+
+void ColliderRegistry::SetCells(Slot& slot, Cells cells)
+{
+    if (slot.cells == cells) return;
+    const auto update = [&](Cells range, bool add) {
+        if (range.global)
+        {
+            if (add) mLargeFloors.push_back(&slot);
+            else std::erase(mLargeFloors, &slot);
+            return;
+        }
+        for (int x = range.left; x <= range.right; ++x)
+            for (int z = range.nearZ; z <= range.farZ; ++z)
+            {
+                const auto key = CellKey(x, z);
+                if (add) mFloorCells[key].push_back(&slot);
+                else
+                {
+                    auto it = mFloorCells.find(key);
+                    std::erase(it->second, &slot);
+                    if (it->second.empty()) mFloorCells.erase(it);
+                }
+            }
+    };
+    update(slot.cells, false);
+    update(cells, true);
+    slot.cells = cells;
+}
+
+std::vector<ColliderRegistry::Slot*> ColliderRegistry::GroundCandidates(std::span<const Vector3> points) const
+{
+    auto result = mLargeFloors;
+    for (size_t i = 0; i < points.size(); ++i)
+    {
+        const auto key = CellKey(Cell(points[i].x), Cell(points[i].z));
+        // Most support points share a cell. Visit each bucket only once.
+        const auto previous = points.first(i);
+        if (std::any_of(previous.begin(), previous.end(), [key](const Vector3& p) {
+            return CellKey(Cell(p.x), Cell(p.z)) == key;
+        })) continue;
+        const auto it = mFloorCells.find(key);
+        if (it == mFloorCells.end()) continue;
+        result.insert(result.end(), it->second.begin(), it->second.end());
+    }
+    // Both ties and the order of RayDown hits depend on registration order.
+    std::sort(result.begin(), result.end(), [](auto* a, auto* b) { return a->id < b->id; });
+    result.erase(std::unique(result.begin(), result.end()), result.end());
+    return result;
+}
 
 bool GroundQueries::TryGetColliderTopHitAtXZ(const ColliderComponent* c,
                                              float x,
@@ -140,8 +230,9 @@ void GroundQueries::SampleFloorColliders(const FootPoints& points, float startY,
 {
     const float cosMaxSlope = cosf(Math::ToRadians(mMaxGroundSlopeDeg));
     // Each moving collider has one current top face for all five support points.
-    for (const auto* c : mRegistry.GroundItems())
+    for (const auto* slot : mRegistry.GroundCandidates(points))
     {
+        const auto* c = slot->collider;
         if (c == foot || !filter.Matches(c->GetFlags())) continue;
         FloorTop top;
         if (!top.Prepare(c, cosMaxSlope)) continue;
@@ -189,8 +280,9 @@ bool GroundQueries::HighestAt(const Vector3& pos, GroundHit& outHit, const Actor
     const float cosMaxSlope = cosf(Math::ToRadians(mMaxGroundSlopeDeg));
 
     // Collider床：上面サンプル
-    for (const ColliderComponent* c : mRegistry.GroundItems())
+    for (const auto* slot : mRegistry.GroundCandidates(std::span(&pos, 1)))
     {
+        const auto* c = slot->collider;
         if (ignore && c && c->GetOwner() == ignore)
         {
             continue;
@@ -250,8 +342,9 @@ bool GroundQueries::RayDown(const Vector3& origin,
     const float cosMaxSlope = cosf(Math::ToRadians(mMaxGroundSlopeDeg));
 
     // Collider床
-    for (const ColliderComponent* c : mRegistry.GroundItems())
+    for (const auto* slot : mRegistry.GroundCandidates(std::span(&origin, 1)))
     {
+        const auto* c = slot->collider;
         if (!c || !c->GetEnabled())
         {
             continue;
@@ -325,8 +418,10 @@ bool GroundQueries::SweepDown(float startY,
     const float cosMaxSlope = cosf(Math::ToRadians(mMaxGroundSlopeDeg));
 
     // Collider床
-    for (const ColliderComponent* c : mRegistry.GroundItems())
+    const Vector3 point(x, startY, z);
+    for (const auto* slot : mRegistry.GroundCandidates(std::span(&point, 1)))
     {
+        const auto* c = slot->collider;
         if (!c || c == ignore)
         {
             continue;

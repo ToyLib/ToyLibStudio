@@ -86,30 +86,24 @@ uint64_t ColliderHandle::Id() const
 void ColliderRegistry::Add(ColliderComponent* c)
 {
     if (!c || Contains(c)) return;
-    auto slot = std::make_shared<ColliderHandle::Slot>(ColliderHandle::Slot{c, mNextId++, mGroundDirty});
+    auto slot = std::make_shared<ColliderHandle::Slot>(ColliderHandle::Slot{c, mNextId++, *this});
     mSlots.emplace(c, slot);
     c->mHandle = ColliderHandle(slot);
     mItems.push_back(c);
-    if (c->HasFlag(C_GROUND)) mGroundDirty = true;
+    if (c->HasFlag(C_GROUND)) RefreshGround(*slot);
 }
 
-const std::vector<ColliderComponent*>& ColliderRegistry::GroundItems() const
+void ColliderHandle::RefreshGround() const
 {
-    // Preserve registration order for equal heights. Enabled and bounds stay live.
-    if (mGroundDirty)
-    {
-        mGroundItems.clear();
-        for (auto* c : mItems)
-            if (c->HasFlag(C_GROUND)) mGroundItems.push_back(c);
-        mGroundDirty = false;
-    }
-    return mGroundItems;
+    if (auto slot = mSlot.lock()) slot->registry.RefreshGround(*slot);
 }
 
 bool ColliderRegistry::Remove(ColliderComponent* c)
 {
-    if (!mSlots.erase(c)) return false;
-    if (c->HasFlag(C_GROUND)) mGroundDirty = true;
+    auto it = mSlots.find(c);
+    if (it == mSlots.end()) return false;
+    SetCells(*it->second, {});
+    mSlots.erase(it);
     std::erase(mItems, c);
     return true;
 }

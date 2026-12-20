@@ -32,8 +32,9 @@ public:
     //--------------------------------------------------------------------------
     void SetFlags(uint32_t flags)
     {
-        if ((mFlags ^ flags) & C_GROUND) mHandle.InvalidateGround();
+        const bool groundChanged = (mFlags ^ flags) & C_GROUND;
         mFlags = flags;
+        if (groundChanged) mHandle.RefreshGround();
         UpdateDebugColor();
     }
     void AddFlag(uint32_t flag)            { SetFlags(mFlags | flag); }

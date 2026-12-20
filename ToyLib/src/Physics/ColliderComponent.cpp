@@ -51,6 +51,7 @@ void ColliderComponent::UpdateDebugColor()
 void ColliderComponent::OnTransformChanged()
 {
     mBoundingVolume->OnTransformChanged();
+    if (HasFlag(C_GROUND)) mHandle.RefreshGround();
 }
 
 bool ColliderComponent::GetEnabled() const
