@@ -15,11 +15,71 @@ bool Valid(const Prefab* target)
 {
     return target && target->IsActive() && !target->IsDefeated();
 }
+
+// 近接攻撃が届くまで追い、攻撃の終了と再使用間隔を待って次の一撃を要求する。
+class BasicMelee final : public Behavior
+{
+    float cooldown = 0;
+    ActionHandle attack = 0;
+    void Lifecycle(BehaviorContext&, Phase phase) override
+    {
+        if (phase == Phase::Enter) { attack = 0; cooldown = 0; }
+    }
+    void Tick(BehaviorContext& ctx, float dt) override
+    {
+        cooldown = std::max(0.f, cooldown - dt);
+        if (attack && ctx.Inspect(attack).status == ActionStatus::Running) return;
+        attack = 0;
+        const auto* target = ctx.target.Resolve();
+        if (!Valid(target)) return;
+        if (GetDistanceXZ(ctx.body, target->GetPosition()) > ctx.traits.at("meleeReach"))
+            ctx.Request("ToyKit.Chase");
+        else if (cooldown > 0)
+            ctx.Request("ToyKit.Observe");
+        else
+        {
+            const auto result = ctx.Start("ToyKit.Melee");
+            if (result.result == ActionResult::Started)
+            {
+                attack = result.handle;
+                cooldown = ctx.tuning.combat.attackCooldownSec;
+            }
+        }
+    }
+};
+
+struct RepeatAction final : Behavior
+{
+    explicit RepeatAction(std::string action) : action(std::move(action)) {}
+    void Tick(BehaviorContext& ctx, float) override
+    {
+        // 合流時はセンサーの returnDistance で遷移する。通常追従の停止距離で足を止めない。
+        if (action == "ToyKit.FollowLeader") ctx.Request(action, nullptr, {.stopDistance = 0.f});
+        else ctx.Request(action);
+    }
+    std::string action;
+};
 } // namespace
 
 void CharacterRegistry::CombatActions(const character::CharacterData& data)
 {
     const auto clips = data.motions;
+    auto repeat = [&](const char* id, std::string action) {
+        BehaviorSpec spec{{action}, [action](const auto&) { return std::make_unique<RepeatAction>(action); }};
+        spec.preset = true;
+        if (action == "ToyKit.Alert") spec.defaults["delay"] = 1.f;
+        behaviors.emplace(id, std::move(spec));
+    };
+    repeat("ToyKit.Watch", "ToyKit.Alert");
+    repeat("ToyKit.Pursue", "ToyKit.Chase");
+    auto meleeBehavior = StandardSchemas().at("ToyKit.Battle");
+    meleeBehavior.preset = true;
+    meleeBehavior.requiredActions = {"ToyKit.Chase", "ToyKit.Melee", "ToyKit.Observe"};
+    meleeBehavior.create = [](const auto&) { return std::make_unique<BasicMelee>(); };
+    behaviors.emplace("ToyKit.BasicMelee", std::move(meleeBehavior));
+    conditions.emplace("ToyKit.InMeleeRange", [](const Observation& o) {
+        return Valid(o.target) && GetDistanceXZ(o.body, o.target->GetPosition()) <= o.meleeReach;
+    });
     conditions.emplace("ToyKit.TargetSeen", [](const Observation& o) {
         return Valid(o.target) && GetDistanceXZ(o.body, o.target->GetPosition()) < o.detectionDistance && o.body.CanSee(*o.target);
     });
@@ -31,6 +91,9 @@ void CharacterRegistry::CombatActions(const character::CharacterData& data)
 
     if (data.role == character::CharacterRole::Companion)
     {
+        repeat("ToyKit.Regroup", "ToyKit.FollowLeader");
+        conditions.emplace("ToyKit.Regrouping", [](const Observation& o) { return o.regrouping; });
+        conditions.emplace("ToyKit.Regrouped", [](const Observation& o) { return !o.regrouping; });
         RegisterAction({"ToyKit.FollowLeader", "リーダーの停止距離まで走る",
             [clips, stop = character::CompanionDesc{}.stopDistance](Character& body, const ActionRequest& r) {
                 if (!Valid(r.leader) || r.dt <= 0) return false;
@@ -147,16 +210,16 @@ void CharacterRuntime::ConfigureCombat(const character::CharacterData& data, cha
         context.traits["leaderDistance"] = -1.f;
     }
     if (ally || targeting == character::EnemyTargeting::PlayerTeam) context.target = {};
-    sense = [this, ally, distances, returning = false, targeting, fallback, attacker, cooldown = 0.f, policy = settings.targeting](float dt) mutable {
+    sense = [this, ally, distances, targeting, fallback, attacker, cooldown = 0.f, policy = settings.targeting](float dt) mutable {
         if (ally)
         {
             const auto* leader = context.leader.Resolve();
             const float distance = Valid(leader) ? GetDistanceXZ(body, leader->GetPosition()) : -1.f;
             context.traits["leaderDistance"] = distance;
-            returning = distance < 0 || distance > (returning ? distances.returnDistance : distances.maxLeaderDistance);
-            if (returning) context.target = {};
+            regrouping = distance < 0 || distance > (regrouping ? distances.returnDistance : distances.maxLeaderDistance);
+            if (regrouping) context.target = {};
         }
-        if (ally ? !returning : targeting == character::EnemyTargeting::PlayerTeam)
+        if (ally ? !regrouping : targeting == character::EnemyTargeting::PlayerTeam)
         {
             auto valid = [&](const TargetHandle& handle, float range) {
                 auto* actor = dynamic_cast<Character*>(handle.Resolve());

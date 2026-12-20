@@ -61,6 +61,8 @@ struct Observation
     bool attacked = false;
     Vector3 home = Vector3::Zero;
     float detectionDistance = 37.5f, disengageDistance = 37.5f;
+    float meleeReach = 0.f;
+    bool regrouping = false;
 };
 
 using Condition = std::function<bool(const Observation&)>;

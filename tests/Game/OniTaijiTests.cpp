@@ -1,4 +1,5 @@
 #include "TestSupport.h"
+#include "KitCharacter/StateMachinePresets.h"
 #include "../../Game/OniTaiji/Entry.h"
 #include "../../Game/OniTaiji/src/TobyBehavior.h"
 
@@ -6,6 +7,38 @@ namespace tests {
 void RunOniTaijiTests()
 {
     const auto game = std::filesystem::path(__FILE__).parent_path().parent_path().parent_path() / "Game/OniTaiji";
+    // Designer に提示する全候補が実際の役割で初期化できることを確認する。
+    for (const auto* name : {"Toby", "Master", "Orc", "Ninja"})
+    {
+        const auto actor = toy::kit::character::ReadCharacter(game / "Studio/Characters" / (std::string(name) + ".json"));
+        const auto kit = toy::kit::runtime::CharacterRegistry::ForRuntime(game, actor);
+        std::set<std::string> choices;
+        for (const auto& preset : toy::kit::StateMachinePresets())
+        {
+            if (!preset.Supports(actor.role)) continue;
+            CHECK(choices.insert(preset.name).second);
+            auto graph = preset.build(actor.stateGraph);
+            kit.Validate(actor, graph);
+            for (const auto& row : graph.states)
+                CHECK(kit.Create(row, actor.id)->PrepareEnter().empty());
+            graph.states.clear();
+            CHECK(!preset.build(actor.stateGraph).states.empty());
+        }
+        CHECK(choices.contains("Empty") && choices.contains("Idle"));
+        CHECK(choices.size() == (actor.id == "Orc" ? 4 : 3));
+    }
+    struct Swimmer final : toy::kit::PlayerStateMachine
+    {
+        void Configure() override
+        {
+            State("Field").Behavior("ToyKit.Idle").On("EnterWater", "Swim");
+            State("Swim").Lua("Game.Swim").On("LeaveWater", "Field");
+        }
+    };
+    const auto swimmer = Swimmer{}.Build("Swimmer");
+    CHECK(swimmer.states.size() == 5 && swimmer.transitions.size() == 7);
+    CHECK(swimmer.states.front().behavior == "ToyKit.Idle" && swimmer.states.back().implementation == "Lua");
+
     const auto player = toy::kit::character::ReadCharacter(game / "Studio/Characters/Toby.json");
     const auto registry = toy::kit::runtime::CharacterRegistry::ForProject(game, player);
     const auto& native = registry.nativeGraphs.at("Toby");

@@ -53,6 +53,7 @@ private:
     void ConfigureCombat(const character::CharacterData& data, character::EnemyTargeting targeting,
                          Prefab* player, character::CompanionDesc distances);
     std::function<void(float)> sense;
+    bool regrouping = false;
     bool attacked = false;
     bool dialogue = false;
     ActionController controller;

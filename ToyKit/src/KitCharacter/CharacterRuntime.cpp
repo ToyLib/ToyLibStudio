@@ -230,7 +230,8 @@ void CharacterRuntime::Advance(float dt, bool runAgent)
         const auto delay = context.parameters.find("delay");
         request = agent.Decide(machine.Current(), {body, context.target.Resolve(), machine.Elapsed(),
                                delay == context.parameters.end() ? 3.f : delay->second, dialogue, !controller.Active().empty(), attacked, context.home,
-                               settings.detectionDistance, context.tuning.disengageDistance});
+                               settings.detectionDistance, context.tuning.disengageDistance,
+                               sense ? context.traits.at("meleeReach") : 0.f, regrouping});
         attacked = false;
     }
     if (pending && (!request || request->operation != Operation::Reset)) request = std::move(pending);

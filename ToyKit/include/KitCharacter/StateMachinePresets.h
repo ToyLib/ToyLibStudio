@@ -101,4 +101,93 @@ private:
     }
 };
 
+// 戦闘センサーを持たない NPC は巡回と会話だけを使う。
+class NpcPatrolStateMachine : public StateMachinePreset
+{
+    void Define() final
+    {
+        InitialState("Patrol");
+        State("Patrol").Behavior("ToyKit.Patrol");
+        DialogueAndDefeat();
+    }
+};
+
+class PatrolStateMachine : public StateMachinePreset
+{
+    void Define() final
+    {
+        InitialState("Patrol");
+        State("Patrol").Behavior("ToyKit.Patrol");
+        State("Alert").Behavior("ToyKit.Watch");
+        State("Battle").Behavior("ToyKit.BasicMelee");
+        State("Return").Lua("ToyKit.Preset.ReturnHome");
+        Defeat();
+        From("Patrol").On("ToyKit.Attacked", "Battle").On("ToyKit.TargetSeen", "Alert");
+        From("Alert").On("ToyKit.TargetLost", "Return").On("ToyKit.Attacked", "Battle")
+                     .On("ToyKit.AfterDelay", "Battle");
+        From("Battle").On("ToyKit.TargetLost", "Return");
+        From("Return").On("ToyKit.Attacked", "Battle").On("ToyKit.AtHome", "Patrol");
+    }
+};
+
+class EnemyStateMachine : public StateMachinePreset
+{
+    void Define() final
+    {
+        InitialState("Idle");
+        State("Idle").Behavior("ToyKit.Idle");
+        State("Chase").Behavior("ToyKit.Pursue");
+        State("Battle").Behavior("ToyKit.BasicMelee");
+        State("Return").Lua("ToyKit.Preset.ReturnHome");
+        Defeat();
+        From("Idle").On("ToyKit.Attacked", "Chase").On("ToyKit.TargetSeen", "Chase");
+        From("Chase").On("ToyKit.TargetLost", "Return").On("ToyKit.InMeleeRange", "Battle");
+        From("Battle").On("ToyKit.TargetLost", "Return");
+        From("Return").On("ToyKit.Attacked", "Chase").On("ToyKit.AtHome", "Idle");
+    }
+};
+
+class CompanionStateMachine : public StateMachinePreset
+{
+    void Define() final
+    {
+        InitialState("Follow");
+        State("Follow").Lua("ToyKit.Preset.FollowLeader");
+        State("Battle").Behavior("ToyKit.BasicMelee");
+        State("Return").Behavior("ToyKit.Regroup");
+        Defeat();
+        From("Follow").On("ToyKit.Regrouping", "Return").On("ToyKit.Attacked", "Battle")
+                      .On("ToyKit.TargetSeen", "Battle");
+        From("Battle").On("ToyKit.Regrouping", "Return").On("ToyKit.TargetLost", "Follow");
+        From("Return").On("ToyKit.Regrouped", "Follow");
+    }
+};
+
+// Designer は同じクラスから毎回独立した構成を生成する。Role::None は全員共通。
+struct StateMachineOption
+{
+    const char* name;
+    character::CharacterRole role;
+    runtime::StateGraph (*build)(const std::string&);
+    bool Supports(character::CharacterRole actor) const
+    {
+        return role == character::CharacterRole::None || role == actor;
+    }
+};
+
+inline const auto& StateMachinePresets()
+{
+    using Role = character::CharacterRole;
+    static const StateMachineOption options[] = {
+        {"Empty", Role::None, [](const std::string& id) { return EmptyStateMachine{}.Build(id); }},
+        {"Idle", Role::None, [](const std::string& id) { return IdleStateMachine{}.Build(id); }},
+        {"Patrol", Role::NPC, [](const std::string& id) { return NpcPatrolStateMachine{}.Build(id); }},
+        {"Patrol", Role::Enemy, [](const std::string& id) { return PatrolStateMachine{}.Build(id); }},
+        {"Player", Role::Player, [](const std::string& id) { return PlayerStateMachine{}.Build(id); }},
+        {"Companion", Role::Companion, [](const std::string& id) { return CompanionStateMachine{}.Build(id); }},
+        {"Enemy", Role::Enemy, [](const std::string& id) { return EnemyStateMachine{}.Build(id); }},
+    };
+    return options;
+}
+
 } // namespace toy::kit
