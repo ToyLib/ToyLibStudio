@@ -333,6 +333,21 @@ void SceneSettingsPaths()
     CHECK(sea && sea->grounds.size() == 2);
     const auto& ocean = sea->grounds.back();
     CHECK(ocean.ocean && !ocean.collision && !ocean.autoPlayArea);
+    CHECK(ocean.planeColor == Vector3(.015f, .12f, .26f));
+    // C++ のメンバ初期値と JSON の海専用の省略値を区別して記録する。
+    const GroundDesc codeOcean{.planeSize = 2000.f, .ocean = true};
+    CHECK(codeOcean.collision && codeOcean.autoPlayArea);
+    CHECK(codeOcean.planeColor == Vector3(1, 1, 1));
+    std::string groundError;
+    const auto planes = ParseSceneLayout("Layout.json", R"({"ground":[
+        {"planeSize":10},
+        {"planeSize":10,"ocean":true,"collision":true,"playArea":"Auto","color":[1,1,1]}
+    ]})", groundError);
+    CHECK(planes && planes->grounds.size() == 2);
+    for (const auto& entry : planes->grounds)
+    {
+        CHECK(entry.collision && entry.autoPlayArea && entry.planeColor == Vector3(1, 1, 1));
+    }
     CHECK(!SaveSceneLayout(*sea, R"({"ground":[{"model":"x.glb","ocean":true}]})"));
     CHECK(!ocean.oceanSettings.shore.depthColor && !ocean.oceanSettings.shore.foamEnabled);
     CHECK(ocean.oceanSettings.waveSpeed == 1 && ocean.oceanSettings.waveStrength == .22f);

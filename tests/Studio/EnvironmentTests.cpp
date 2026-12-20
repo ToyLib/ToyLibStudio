@@ -34,6 +34,8 @@ void SceneAudioFiles()
     CHECK(other.Reload() && other.Settings().mode == BGMMode::Stop);
     CHECK(audio.Save({BGMMode::Continue}));
     CHECK(other.Reload() && other.Settings().mode == BGMMode::Continue);
+    std::ofstream(file) << R"({"bgm":{"mode":"Stop"}})";
+    CHECK(!other.Reload() && other.Settings() == SceneAudioSettings{});
     std::ofstream(file) << R"({"bgm":{"mode":"Unknown"}})";
     CHECK(!other.Reload() && other.Settings().mode == BGMMode::Continue);
     CHECK(!other.Save(play));
@@ -175,7 +177,14 @@ void EnvironmentSkies()
     CHECK(DecodeEnvironment(root).automaticLighting);
     CHECK(DecodeEnvironment(root).sky == SkyType::Weather);
     root["weather"]["dome"] = false;
-    CHECK(DecodeEnvironment(root).sky == SkyType::None);
+    const auto noDome = DecodeEnvironment(root);
+    CHECK(noDome.sky == SkyType::None && !noDome.automaticLighting);
+    EnvironmentDesc code;
+    code.sky = SkyType::None;
+    CHECK(code.automaticLighting);
+    auto manual = root;
+    manual["lighting"]["automatic"] = true;
+    CHECK(DecodeEnvironment(manual).automaticLighting);
 
     root["sky"] = {{"type", "Space"}, {"rotationSpeed", -0.25}};
     d = DecodeEnvironment(root);

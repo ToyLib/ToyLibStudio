@@ -134,7 +134,12 @@ void StudioHudWidgets()
         ]})";
     gear::HudEditor editor(game, "Run");
     auto& controls = editor.hud.slots.front().children.at(0);
+    CHECK(!editor.hud.slots.front().widget);
     CHECK(controls.widget && !controls.widget->text);
+    CHECK(controls.widget->font == HudWidgetStyle{}.font);
+    CHECK(controls.widget->fontSize == HudWidgetStyle{}.fontSize);
+    const auto copy = ParseHudLayout(HudLayoutJson(editor.hud));
+    CHECK(!copy.slots.at(0).widget && copy.slots.at(0).children.at(0).widget);
     controls.widget->fontSize = 28;
     controls.widget->text = "Play";
     editor.Save();

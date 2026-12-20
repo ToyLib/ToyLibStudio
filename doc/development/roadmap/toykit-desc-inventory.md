@@ -1,0 +1,105 @@
+# Phase 1　ToyKit の定義と入力経路
+
+[再整理計画](toykit-desc.md)の基準は 178dc470。まず Kit の利用者が指定したい内容を決め、それを保存できる JSON を設計する。以下は変更前の観測結果。表中の「必須」は現行 JSON の読み込み条件に限る。C++ の初期値は、単独で有効な定義を作れる保証ではない。
+
+## 最初に決めること
+
+| Kit で表したい意図 | 現状の差 | 次の判断 |
+|---|---|---|
+| 地形の種類と必要な上書きだけを指定する | 海の衝突・範囲算入・色は入力経路で異なる。平面追加時の Gear の値も独自 | 種類を変えると追従する値と固定値を区別する。平面の作成プリセットも別に扱う |
+| 空を選び、必要なら照明を個別に指定する | 空を変えても C++ の自動照明は初期値のまま。JSON 省略時と Gear の切替時は空に連動 | 自動追従と明示的な照明設定をどう保持するか決める |
+| 曲を停止する | C++ は Stop だけで表現可能。JSON は無関係な曲情報も要求 | モードごとの必要情報を定義してから保存形式を決める |
+| HUD の枠だけを置く、または標準部品を作る | widget の未指定と空指定で生成の有無が変わる | この区別を維持し、標準スタイルの重複だけを省く |
+| キャラクターの役割と能力を指定する | 戦闘の有無、HP 表示の設定値、ロックオンは独立。非戦闘でも保持する値がある | 実際の表示条件とデータの初期値を分ける。役割変更時の補完を実行仕様に含めるか決める |
+
+## 公開型の棚卸し
+
+[ToyKit/include](../../../ToyKit/include) の名前が Desc で終わる構造体は入れ子を含めて 27 件。下表は用途別に分類したもの。型名だけで保存対象を決めない。
+
+| 用途 | 型 |
+|---|---|
+| シーンと環境 | SceneDesc、GroundDesc、Background2DDesc、SpawnerDesc、SpawnPointDesc、EnvironmentDesc |
+| キャラクター生成・制御 | CharacterDesc、PlayerControlDesc、PlayerSpawnDesc、NPCTalkDesc |
+| 行動・戦闘 | CompanionDesc、ChaseBehaviorDesc、FleeBehaviorDesc、TargetingDesc、CombatBehaviorDesc |
+| オブジェクト・生成管理 | StaticObjectDesc、EffectActorDesc、LifecycleDesc |
+| ゲーム処理 | ProjectileDesc、ProjectileMotionDesc、InteractionDesc、EventTriggerComponent::Desc |
+| 会話・シナリオ | DialogueShotDesc、ScenarioDesc |
+| UI | HudGaugeDesc、PauseMenuDesc、ResultDesc |
+
+今回の詳細対象はシーン初期化で受け取る配置・環境・音声・HUD・キャラクター。SceneAudioSettings、HudLayout、character::CharacterData も含める。ScenarioDesc は ParseScenario と Play を持つ別の定義。ObjectData、SceneCaptureData、ParticleDefinition、TerrainAsset など参照先の独自形式は各定義の境界で扱う。生成用の型やコールバックを一律に JSON 化しない。
+
+## 配置
+
+[SceneDesc](../../../ToyKit/include/KitScene/SceneDesc.h) を DefineWorld から SetLayout に渡す。現在は [SetLayout](../../../ToyKit/src/KitScene/IScene_Layout.cpp) が sourcePath、sourceJson、newLayout をクリアする。これらは文書側へ移す候補。[Layout.json の読み込み](../../../ToyKit/src/KitScene/SceneDesc.cpp)は ParseSceneLayout で構文と値を検査する。SetLayout 自体は同じ検査を通らない。[Gear Layout](../../../ToyKitGear/src/GearEditor/Layout) は LayoutDraft の JSON を Serialize し、SaveSceneLayout で再検査・競合確認する。
+
+| Desc の項目と初期値 | 現行 JSON の表現・省略 | Gear の操作と制約 |
+|---|---|---|
+| grounds は空。GroundDesc の model、terrain、planeSize は未指定 | ground 配列。各要素は model、terrain、planeSize のいずれか一つ | StagePanel で追加。terrain は .terrain.json、planeSize は正 |
+| position は原点、rotation は単位回転、scale と axisScale は等倍 | position、rotation は度数の XYZ、scale は三軸で axisScale に入る。単一倍率 scale に直接対応するキーはない | 地形の変換。平面の rotation と scale は JSON で禁止 |
+| collision と autoPlayArea は true、planeColor は白 | collision、playArea、color。通常は true、Auto、白。ocean が true なら false、None、RGB (0.015, 0.12, 0.26) | モデル追加は true、Auto。Plane と Ocean の追加はともに false、None を明記。読み込み時の省略とは別 |
+| ocean は false。波の強さ 0.22、速度と倍率 1、風向 0、反射 0.75、日光 1 | ocean は平面専用。shallowColor、waveStrength、waveSpeed、waveScale、windAngle、reflectionStrength、sunGlitterStrength は省略可 | 海面編集。waveScale は正。深い部分の色は planeColor |
+| oceanSettings.shore の深度色と泡は無効 | depthColor、depthRange、foamEnabled、foamWidth、foamSpeed、foamStrength、foamColor は平面直下。省略可 | 海岸編集。深度範囲と泡幅は正、泡強度は 0〜1 |
+| playArea は未指定で地形から算出 | 指定時は min、max の XZ 二要素が必須 | 自動と手動の切替。各軸 min < max |
+| player は任意。staticObjects、particles、npcs、companions は空 | 各配置の position は必須。type は player だけ省略可 | LayoutInspector で種類・位置を編集。player の省略時はゲーム側の指定を参照 |
+| ScenePlacement は単位回転、onTop は false、scale は未指定 | yaw は Y 軸の度数のみ、onTop と正の scale は任意 | yaw、接地、倍率。任意の Quaternion をそのまま保存できない |
+| patrolGroup は空、patrolSpeed は 2。targetId と captureId は空、captureTarget は Player、worldSurface は未指定 | npcs の巡回設定、対象 ID、staticObjects の Capture 用設定。省略可 | 巡回・キャプチャ編集。参照先、ID 重複、速度を検査 |
+| markers は空。yaw と wait は 0、group と route は未指定 | id と position は必須。route 指定時は to が必須。period は 6 秒、phase は 0 度 | マーカー編集。重複、自己参照、終点欠落を拒否 |
+| spawners は空。SpawnerDesc の respawnDelaySec にメンバ初期値なし | type、respawnDelaySec、points が必須 | 敵の出現設定。単純なデフォルト初期化で待ち時間を読み出さない |
+| SpawnPointDesc は onTop が false、maxAlive が 1、radius が 3、待ち時間は種類から継承 | position と onTop は必須。他は任意 | 地点ごとに上書き・待ち時間の継承。maxAlive は正整数 |
+| nameBoard の距離は両方 0。background2D は無効、空、Cover | 指定時は nameBoard の maxDistance、fadeDistance、background2D の enabled、texture、fit が必須 | 名前表示距離と背景を編集。距離は非負、fit は列挙値 |
+| postEffect は 2 段、アニメーションなし | 指定時は stage0 と stage1 に type、intensity または animation。後者は start、end、duration が必須、loop と pingPong は false | 効果とアニメーションを編集。強度 0〜1、時間は正 |
+
+## 環境と音声
+
+DefineEnvironment で SetEnvironment と SetAudio を個別に呼ぶ。[EnvironmentDesc](../../../ToyKit/include/KitScene/SceneEnvironment.h) の値検査は [ValidateEnvironment](../../../ToyKit/src/KitScene/EnvironmentJson.cpp) を共有し、Environment.json は DecodeEnvironment が読む。[SceneAudioSettings](../../../ToyKit/include/KitScene/SceneAudio.h) は [SceneAudio](../../../ToyKit/src/KitScene/SceneAudio.cpp) の InitFromCode と Reload が Valid を共有する。ファイルの必須キーは各デコーダで別に検査する。
+
+| Desc の項目と初期値 | 現行 JSON の表現・省略 | [Environment](../../../ToyKitGear/src/GearEditor/Environment)・[AudioPanel](../../../ToyKitGear/src/GearEditor/AudioPanel.cpp) |
+|---|---|---|
+| hour 12、minute 0、running は true、timeScale は 60、restoreTime は false | time 内の先頭 4 項目は必須。restoreOnExit は省略可 | 時刻、進行、倍率、退場時の復元。停止と倍率ゼロは別に保持 |
+| weather は晴れ、weatherIntensity は 1、overlay は true | weather.type と overlay は必須、intensity は任意 | 天候、強度、画面効果を編集 |
+| sky は Weather、space は SpaceDomeSettings の初期値 | sky 指定時は type が必須。starDensity、starBrightness、nebulaStrength、rotationSpeed は任意。sky 省略時は weather.dome を読む | 空の種類、星と星雲、回転を編集 |
+| automaticLighting は true。ambient は各 0.5、intensity は 1 | lighting.automatic 省略時は sky が Weather の場合だけ true。ambient と directional の position、target、diffuse、specular、intensity は必須 | 空の変更時に自動照明を再設定。手動光源の位置と目標は異なる必要がある |
+| fog の近距離 0.00001、遠距離 100、色は各 0.5。fogDistanceScale は 1、weatherFogEnabled は false | fog の near、far、color は必須。distanceScale、weatherEnabled は任意 | 基準距離と天候補正を別に編集 |
+| pointLights は空。各 EnvironmentLight は有効 | 空でも pointLights 配列は必須。各要素は name、enabled、position、color、intensity、radius、attenuation の constant、linear、quadratic が必須 | 点光源編集。件数上限と数値を検査 |
+| particles は空。ParticleRef の offset は原点、scale は 1、followCamera は false | particles は任意。要素の type は必須、残りは省略可 | ParticleEditor。ID と正の倍率を検査 |
+| mode は Continue、file は空、volume は 1、fadeInSec は 0 | Audio.json の bgm 内では 4 キーすべて必須。ファイルなしと部分指定は別 | Stop と Continue では曲の入力欄を隠す。Play は曲が必要。音量 0〜1、フェードは非負 |
+
+## HUD
+
+DefineUI の SetHudLayout と [ParseHudLayout](../../../ToyKit/src/KitUI/HUD/HudLayout.cpp) が ValidateHudLayout を使う。[HudLayout](../../../ToyKit/include/KitUI/HUD/HudLayout.h) は表示定義。シーンから HUD への割り当て、保存先、原文は HudAssignment が管理する。[HudEditor](../../../ToyKitGear/src/GearEditor/HUD) は HudLayoutJson で保存する。
+
+| Desc の項目と初期値 | 現行 JSON の表現・省略 | Gear の操作と制約 |
+|---|---|---|
+| id は空、slots は空。HudSlot の type は Panel | version 1、id、slots が必須。各要素は id、type、layout が必須 | 階層編集。ID は一意。children は Panel、Image、MessageBox に限定 |
+| anchor は TopLeft、pivot は anchor に追従、stretch は None、各寸法は 0 | layout.size が必須。他に anchor、pivot、offset、stretch、stretchMargin | 親を基準に配置。pivot の未指定は固定座標と区別 |
+| widget は未指定。指定時は標準フォントとサイズ、白、不透明、text なし | widget の省略は実体なし。空オブジェクトは標準部品。font、fontSize、color、alpha、text は任意 | Create widget で生成を切替。text 未指定ならゲームから更新。label は Gauge 専用 |
+| texture、captureId、capturePreset は空、drawOrder は 100 | Image の参照元と描画順は任意 | 画像とキャプチャの参照元を選択。排他条件を検査 |
+| nineSlice は無効、各辺 24、cornerScale は 1 | nineSlice を書く場合は border が必須。enabled の省略は true | 分割と角倍率を編集。未指定と空指定は同じにならない |
+| message の背景と枠は有効、余白は各 16、textOffset は 0 | MessageBox の showBackground、showBorder、textOffset は任意。padding 指定時は topLeft、bottomRight が必須 | 背景、枠、余白を編集 |
+
+## キャラクター
+
+作品定義は [character::CharacterData](../../../ToyKit/include/KitCharacter/CharacterFile.h)。DefineWorld で RegisterPlayer に渡すと ID と Player ロールを検査する。StarRelay の NPC は登録した生成関数から CreateNPC に渡す。[CharacterFactory](../../../ToyKit/include/KitCharacter/CharacterFactory.h) が生成用の CharacterDesc に変換する。両型の単純な改名・統合は保留する。
+
+ファイルは [CharacterFile.cpp](../../../ToyKit/src/KitCharacter/CharacterFile.cpp) の Decode が形式と範囲、UsesMotion が必要なモーションを判定する。編集は Gear のゲーム内パネルとは別の [Studio CharacterDesigner](../../../tools/Studio/CharacterDesigner) が担当し、SaveCharacter を使う。
+
+| 定義の項目と初期値 | 現行 JSON の表現・省略 | Designer の操作と制約 |
+|---|---|---|
+| id、name、model は空、role は None、stateGraph は空 | version 13、id、name、model、role が必須。stateGraph は任意 | 作品内 ID、モデル、役割、行動を設定。行動グラフは別定義 |
+| markers は空、footstepSound は空、footstepVolume は 1、enableGroundPose は false | markers は任意。各 id、position は必須。足音と接地の 3 キーは必須 | MarkerPanel、AppearancePanel。マーカーの重複、音量を検査 |
+| scale は 1、yaw は 180、body の offset は原点、scale は各 1 | scale、yaw、body.offset、body.scale が必須 | モデル倍率、向き、当たり判定。モデル倍率は 0.1〜6 |
+| fov は 60、sight は 15、nearDistance は 4、requireLOS は false | vision の fov、distance、nearDistance、requireLOS が必須 | 視野・距離・遮蔽判定を設定 |
+| appearance の font、candidateTexture、lockedTexture、rootBone は空、fitToGroundPlane は true、toon は false、contour は 1 | appearance 内で各キー必須 | 外見と接地。空パスの指定とキー欠落は別 |
+| fontSize は 40、nameColor は赤、nameHeight は 4、useSceneNameBoard と showHpOnNameBoard は true、nameMaxDistance と nameFadeDistance は 0 | いずれも appearance 内で必須 | Show HP の編集は戦闘ありのとき。非戦闘でも設定値は保持される |
+| hasCombat は true、hp は 30、damage は 10、despawnOnDeath は true | combat の欠落は **戦闘なし**。指定時は hp、damage、attack の offset と scale、despawnOnDeath、knockback の enabled、distance、duration が必須 | 戦闘パラメータ編集。Companion は戦闘必須 |
+| motions と player.motions は別のクリップ割り当て | motions は対象ロール・戦闘に応じてキー必須。Player は player.motions の全割り当ても必須 | 非 Player 読込時にロール変更用の player.motions を補完。実行仕様と編集支援の境界を見直す |
+| player.lockOn は true、breakDistance は 35、lostGraceSec は 0.7、orbitWallCollision は true、followWallCollision は false | Player は player.lockOn の enabled、breakDistance、lostGraceSec が必須。壁判定 2 項目は省略可 | ParametersPanel。ロックオンとカメラの壁判定を個別に設定 |
+
+## 現行動作を確認するテスト
+
+- [LayoutTests](../../../tests/Gear/LayoutTests.cpp) で通常平面、海の省略、海の明示指定を比較。C++ と JSON の色・衝突・範囲の差を記録する。
+- [EnvironmentTests](../../../tests/Studio/EnvironmentTests.cpp) で空と自動照明の組合せ、Stop だけを書いた JSON の拒否、失敗時の設定保持を確認する。
+- [HudEditorTests](../../../tests/Gear/HudEditorTests.cpp) で widget の有無が保存・再読込を通じて維持されることを確認する。
+- [CharacterDesignerTests](../../../tests/Studio/CharacterDesignerTests.cpp) で C++ 初期値と非戦闘 NPC の保存・再読込を確認する。
+
+差を解消する段階では、該当テストを新しい Desc の仕様に合わせた同等性テストに更新する。差の維持を目的とした互換分岐は設けない。

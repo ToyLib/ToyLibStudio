@@ -2,30 +2,33 @@
 
 [StarRelay の C++ 移行](star-relay-cpp-desc.md)を終えた時点（178dc470）を基準にする。C++ API と JSON を、同じゲーム定義（Desc）を書く二つの手段にする。Gear で制作できる内容は、Kit 単体でも同じ Desc を書いて実現できるようにする。
 
+## 設計の順序
+
+**Desc を先に設計し、確定した Desc から JSON の仕様を導く。** まずファイルのない Kit アプリで何を最小限書けば動くかを決める。次に明示指定、未指定、制約、実行時に解決する値を決める。最後に保存対象の表現と Gear の操作を決める。現行 JSON の必須キーや階層は移行時の調査資料であり、Desc の必須条件にはしない。
+
+[Phase 1 の対応表と検証結果](toykit-desc-inventory.md)に現状と次の設計判断をまとめた。
+
 ## 責務とデータの流れ
 
 ```text
-C++ API ────────────────────────────┐
-                                    ▼
-Gear GUI ⇄ JSON ⇄ Kit の変換処理 ⇄ Desc → 既定値の解決・検証 → Kit の実行処理
+C++ API ────────────────────┐
+                            ▼
+                         ToyKit Desc → 既定値の解決・検証 → 実行
+                            ↕
+                         Kit の JSON 変換
+                            ↕
+                         JSON ファイル
 ```
 
 - Kit が型、必須項目、省略時の意味、値の制約、JSON の読み書きを定義する。C++ は型付きの値を直接渡し、JSON への変換を経由しない。
-- Gear は Desc を GUI で編集し、Kit の変換処理で JSON を生成する。プレビューも同じ解決・検証処理を使う。編集中の一時状態、選択、履歴は Gear が管理する。
+- Gear は上図の ToyKit Desc を GUI で編集し、Kit の変換処理で JSON を生成する。プレビューも同じ解決・検証処理を使う。編集中の一時状態、選択、履歴は Gear が管理する。
 - ファイルパス、保存前の原文、外部変更の検出は文書管理に分離する。実行時の Desc から切り離しても、競合時の上書き防止は維持する。
 - 比較対象は配置、表示、音声、行動などの実行結果。デバッグ表示、編集操作や C++ のコールバック自体は JSON 化しない。行動は登録済みの識別子と引数で参照する。
 - [Kit と Gear の分離](toykit-gear.md)を維持する。Studio の暗黙探索、Gear の後付け、作品名による CMake 分岐は導入しない。Lua からの Desc 構築、標準素材の配布先変更は今回の範囲外とする。
 
-## 最初に確認する差
+## Phase 2 の命名候補
 
-| 対象 | 現状 | 整理の方向 |
-|---|---|---|
-| SceneDesc | 初期配置と sourcePath、sourceJson、newLayout が同居 | 配置定義と保存用の文書に分離。SceneLayoutDesc を命名候補にする |
-| GroundDesc | C++ では collision と autoPlayArea が true。JSON は海で両方を省略すると false | 省略と明示指定を区別して一か所で解決する |
-| EnvironmentDesc | StarRelay が時刻、進行、速度、太陽光、霧を指定 | 停止と速度ゼロ、手動設定と自動照明の違いを確認してから省略する |
-| SceneAudioSettings | 既定は Continue。StarRelay は Stop を明示 | シーン遷移での継続と停止を区別する。命名候補は SceneAudioDesc |
-| HudLayout | スロットごとにスタイルを指定できる | 未指定と空のスタイル、標準フォントの意味を確認する。命名候補は HudLayoutDesc |
-| character::CharacterData と CharacterDesc | 作品のキャラクター定義と生成設定が別にある | 変換時の重複を調査する。役割、戦闘、HP 表示、ロックオン、モーションの独立性を確認して型名を決める |
+SceneDesc は初期配置を表す SceneLayoutDesc、SceneAudioSettings は SceneAudioDesc、HudLayout は HudLayoutDesc を候補にする。EnvironmentDesc は現名を維持する。character::CharacterData と生成用 CharacterDesc は、入力と生成設定の境界を決めてから命名する。いずれも Phase 1 では改名しない。
 
 ## 既定値の扱い
 
