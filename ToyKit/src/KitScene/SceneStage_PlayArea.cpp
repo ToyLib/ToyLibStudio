@@ -18,7 +18,9 @@ void SceneStage::ConstrainToPlayArea(Prefab& prefab) const
 void SceneStage::FollowBoundaryPlayer(const Prefab* player)
 {
     if (mFollowPlayer && player)
+    {
         UpdatePlayAreaBoundary(player->GetPosition());
+    }
 }
 
 void SceneStage::CreatePlayAreaBoundary(const Vector3& color, bool followPlayer)

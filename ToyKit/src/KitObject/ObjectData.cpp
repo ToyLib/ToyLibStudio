@@ -19,6 +19,7 @@ void Check(bool valid, const char* key)
     }
 }
 
+// オブジェクトの JSON を実行用の定義に変換し、種類ごとの設定とアセット参照を検証する。
 ObjectData Decode(const Json& j)
 {
     ObjectData o;
@@ -49,15 +50,36 @@ ObjectData Decode(const Json& j)
         asset(o.texture, StudioPaths::Textures);
         const auto& board = j.at("billboard");
         const auto& facing = board.at("facing");
-        if (facing == "CameraFacing") o.facing = BillboardFacing::CameraFacing;
-        else if (facing == "ScreenAligned") o.facing = BillboardFacing::ScreenAligned;
-        else Check(facing == "YAxis", "Invalid billboard facing");
+        if (facing == "CameraFacing")
+        {
+            o.facing = BillboardFacing::CameraFacing;
+        }
+        else if (facing == "ScreenAligned")
+        {
+            o.facing = BillboardFacing::ScreenAligned;
+        }
+        else
+        {
+            Check(facing == "YAxis", "Invalid billboard facing");
+        }
         const auto& pivot = board.at("pivot");
-        if (pivot == "Center") o.pivot = BillboardComponent::Pivot::Center;
-        else Check(pivot == "BottomCenter", "Invalid billboard pivot");
+        if (pivot == "Center")
+        {
+            o.pivot = BillboardComponent::Pivot::Center;
+        }
+        else
+        {
+            Check(pivot == "BottomCenter", "Invalid billboard pivot");
+        }
         const auto& shading = board.at("shading");
-        if (shading == "Unlit") o.shading = BillboardComponent::Shading::Unlit;
-        else Check(shading == "SimpleLit", "Invalid billboard shading");
+        if (shading == "Unlit")
+        {
+            o.shading = BillboardComponent::Shading::Unlit;
+        }
+        else
+        {
+            Check(shading == "SimpleLit", "Invalid billboard shading");
+        }
         o.fog = board.at("fog").get<bool>();
         o.alphaMask = board.at("alphaMask").get<bool>();
     }
@@ -84,7 +106,10 @@ ObjectData Decode(const Json& j)
     o.simpleShadow = shadow.at("enabled").get<bool>();
     const auto& mode = shadow.at("mode");
     Check(mode == "Contact" || mode == "Directional", "Invalid simple shadow mode");
-    if (mode == "Directional") o.shadowMode = SimpleShadowMode::Directional;
+    if (mode == "Directional")
+    {
+        o.shadowMode = SimpleShadowMode::Directional;
+    }
     o.maxStretch = number(shadow.at("maxStretch"));
     Check(o.maxStretch >= 1.f && o.maxStretch <= 8.f, "Invalid maximum shadow stretch");
     o.shadowScale = number(shadow.at("scale"));

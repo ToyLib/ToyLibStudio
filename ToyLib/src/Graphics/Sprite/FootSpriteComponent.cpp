@@ -29,18 +29,28 @@ bool FootSpriteComponent::RefreshGroundPlanes() const
         if (auto* collider = owner->GetComponent<ColliderComponent>())
         {
             if (auto* volume = collider->GetBoundingVolume(); volume && volume->GetOBB())
+            {
                 headY = volume->GetWorldAABB().max.y;
+            }
         }
         for (auto* visual : owner->GetApp()->GetRenderer()->VisualComponents())
         {
             const auto* plane = dynamic_cast<const GroundPlaneComponent*>(visual);
-            if (!plane || !plane->IsVisible()) continue;
+            if (!plane || !plane->IsVisible())
+            {
+                continue;
+            }
             const auto center = plane->RenderWorldMatrix().GetTranslation();
             if (center.y <= headY)
+            {
                 planes.push_back({center.x, center.y, center.z, plane->GetSize() * .5f});
+            }
         }
     }
-    if (planes == mPlanes) return false;
+    if (planes == mPlanes)
+    {
+        return false;
+    }
     mPlanes.swap(planes);
     return true;
 }
@@ -51,7 +61,9 @@ float FootSpriteComponent::SurfaceY(const Vector3& point, float groundY) const
     {
         if (plane.y > groundY && std::abs(point.x - plane.x) <= plane.halfSize &&
             std::abs(point.z - plane.z) <= plane.halfSize)
+        {
             groundY = plane.y;
+        }
     }
     return groundY;
 }

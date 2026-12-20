@@ -45,7 +45,10 @@ void EnvironmentSystem::SetWeather(WeatherType type, float intensity)
 void EnvironmentSystem::SyncViews()
 {
     auto sync = [this]<class T>(std::unique_ptr<StandaloneActor>& actor, bool enabled) {
-        if (!enabled) actor.reset();
+        if (!enabled)
+        {
+            actor.reset();
+        }
         else if (!actor)
         {
             actor = std::make_unique<StandaloneActor>(&mApp);
@@ -56,15 +59,24 @@ void EnvironmentSystem::SyncViews()
     sync.operator()<WeatherDomeComponent>(mSky, mSettings.sky == SkyMode::Weather);
     sync.operator()<WeatherOverlayComponent>(mScreen, !space && mSettings.weather.overlay);
     sync.operator()<SpaceDomeComponent>(mSpace, space);
-    if (mSpace) mSpace->GetComponent<SpaceDomeComponent>()->SetSettings(mSettings.space);
+    if (mSpace)
+    {
+        mSpace->GetComponent<SpaceDomeComponent>()->SetSettings(mSettings.space);
+    }
 }
 
 void EnvironmentSystem::Update(float dt)
 {
-    if (!mActive) return;
+    if (!mActive)
+    {
+        return;
+    }
     mSeconds += dt;
     // StandaloneActor は ActorManager の更新対象外。星空の回転だけはここで進める。
-    if (mSpace && dt > 0) mSpace->Tick(dt);
+    if (mSpace && dt > 0)
+    {
+        mSpace->Tick(dt);
+    }
     mState = EvaluateEnvironment(mSettings, mApp.GetTimeOfDaySystem()->GetGameTime());
     auto lm = mApp.GetRenderer()->GetLightingManager();
     lm->SetDirectionalLight(mState.sun);
@@ -75,7 +87,10 @@ void EnvironmentSystem::Update(float dt)
 
 void EnvironmentSystem::Clear()
 {
-    if (!mActive) return;
+    if (!mActive)
+    {
+        return;
+    }
     auto lm = mApp.GetRenderer()->GetLightingManager();
     lm->SetDirectionalLight(mPrevious->sun);
     lm->SetAmbientColor(mPrevious->ambient);

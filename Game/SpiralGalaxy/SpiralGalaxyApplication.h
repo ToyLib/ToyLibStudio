@@ -13,6 +13,7 @@ namespace spiralgalaxy {
 
 class StarField;
 
+// 渦巻銀河を構成する星の位置を更新し、点群として表示する。
 class SpiralGalaxyApplication final : public toygen::App
 {
 protected:

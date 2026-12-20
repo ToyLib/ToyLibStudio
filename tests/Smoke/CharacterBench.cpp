@@ -33,7 +33,9 @@ Json memory()
     mach_task_basic_info_data_t info{};
     mach_msg_type_number_t size = MACH_TASK_BASIC_INFO_COUNT;
     if (task_info(mach_task_self(), MACH_TASK_BASIC_INFO, reinterpret_cast<task_info_t>(&info), &size) == KERN_SUCCESS)
+    {
         result["rss_bytes"] = info.resident_size;
+    }
 #endif
     return result;
 }
@@ -77,18 +79,26 @@ struct Bench : toy::Application
         {
             const auto start = split ? Clock::now() : Clock::time_point{};
             auto data = ReadCharacter(project / "Studio/Characters" / (battle ? "Cactoro.json" : "Master.json"));
-            if (!battle) data.stateGraph = "Benchmark";
+            if (!battle)
+            {
+                data.stateGraph = "Benchmark";
+            }
             const auto loaded = split ? Clock::now() : Clock::time_point{};
             auto registry = rt::CharacterRegistry::ForRuntime(project, data, definitions);
             CHECK(!registry.offline && registry.catalogStatus.empty());
             if (!battle && scenario != "idle")
+            {
                 registry.services["Patrol"] = [this, clip=data.motions.wander, direction=1.f]
                     (Character& body, const rt::ActionRequest& r) mutable {
-                        if (body.WalkToward(r.home + Vector3(direction,0,0), 2.f, r.dt)) direction *= -1;
-                        body.PlayAnimation(clip);
-                        ++patrolCalls;
-                        return true;
-                    };
+                    if (body.WalkToward(r.home + Vector3(direction,0,0), 2.f, r.dt))
+                    {
+                        direction *= -1;
+                    }
+                    body.PlayAnimation(clip);
+                    ++patrolCalls;
+                    return true;
+                };
+            }
             // Same prefix of a fixed grid for every population.
             Vector3 pos(((i % 16) - 7.5f) * 3, 0, ((i / 16) - 3.5f) * 3);
             if (battle)
@@ -101,8 +111,13 @@ struct Bench : toy::Application
             auto actor = std::make_unique<rt::CharacterRuntime>(this, data, AgentPlacement{pos},
                                                                target.get(), std::move(registry));
             if (auto* gravity = actor->GetBody().GetActorHandle().Resolve()->GetComponent<toy::GravityComponent>())
+            {
                 gravity->SetGravityAccel(0);
-            if (battle) actor->Request({rt::Operation::Change, "Battle", "Benchmark"});
+            }
+            if (battle)
+            {
+                actor->Request({rt::Operation::Change, "Battle", "Benchmark"});
+            }
             actors.push_back(std::move(actor));
             if (split)
             {
@@ -130,7 +145,10 @@ struct Bench : toy::Application
     void InitGame() override
     {
 #if TOY_ENABLE_OPENGL
-        if (SDL_GL_GetCurrentContext()) GetRenderer()->SetVSync(false);
+        if (SDL_GL_GetCurrentContext())
+        {
+            GetRenderer()->SetVSync(false);
+        }
 #endif
         CHECK(!IsDeveloperMode());
         auto hero = ReadCharacter(project / "Studio/Characters/Toby.json");
@@ -158,11 +176,16 @@ struct Bench : toy::Application
 
     void UpdateGame(float) override
     {
-        if (frame > warm + frames + detail) return;
+        if (frame > warm + frames + detail)
+        {
+            return;
+        }
         const auto now = Clock::now();
         if (frame > warm && frame <= warm + frames)
+        {
             samples.push_back({std::chrono::duration<double, std::micro>(now-previous).count(),
                                lastSimulation, GetDebugStats()});
+        }
         previous = now;
         if (frame == warm + frames + detail)
         {
@@ -173,22 +196,36 @@ struct Bench : toy::Application
             return;
         }
         if (frame == warm / 2 && count && (scenario == "native" || scenario == "lua"))
+        {
             CHECK(actors.front()->GetBody().GetPosition().x > -22.2f);
+        }
         const int index = frame - warm - frames;
         if (index >= 0)
         {
             profile::active = &breakdown[index];
             // Measure a simultaneous transition separately from the steady-state pass.
             if (index == 0)
+            {
                 for (auto& a : actors)
+                {
                     a->Request({rt::Operation::Reset, a->Machine().Current(), "Benchmark"});
+                }
+            }
         }
         const auto begin = Clock::now();
-        for (auto& a : actors) a->Update(toy::SimulationStepSeconds);
+        for (auto& a : actors)
+        {
+            a->Update(toy::SimulationStepSeconds);
+        }
         lastSimulation = us(begin);
         profile::active = nullptr;
         if (battle)
-            for (auto& a : actors) attacks += a->GetBody().IsAttackColliderActive();
+        {
+            for (auto& a : actors)
+            {
+                attacks += a->GetBody().IsAttackColliderActive();
+            }
+        }
         ++frame;
     }
 
@@ -199,10 +236,19 @@ struct Bench : toy::Application
         for (auto& actor : actors)
         {
             CHECK(actor->GetBehavior()->Diagnostic().empty());
-            if (battle) CHECK(actor->Machine().Current() == "Battle");
+            if (battle)
+            {
+                CHECK(actor->Machine().Current() == "Battle");
+            }
         }
-        if (battle && count) CHECK(attacks > 0);
-        if (scenario == "native" || scenario == "lua") CHECK(patrolCalls == (warm + frames + detail) * count);
+        if (battle && count)
+        {
+            CHECK(attacks > 0);
+        }
+        if (scenario == "native" || scenario == "lua")
+        {
+            CHECK(patrolCalls == (warm + frames + detail) * count);
+        }
         report["active_attack_frames"] = attacks;
         report["patrol_calls"] = patrolCalls;
         report["after_run"] = memory();

@@ -178,38 +178,7 @@ namespace toy::vkutil
         vkCmdPushDescriptorSet(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, layout, setIndex, 1, &write);
     }
 
-    // ----------------------------------------------------------
-    // Descriptor (legacy helpers you already use)
-    // ----------------------------------------------------------
-    VkDescriptorSetLayout CreateSetLayout_CombinedImageSampler(VkDevice device,
-                                                               uint32_t binding,
-                                                               VkShaderStageFlags stages);
-
-    void UpdateDescriptorSet_CombinedImageSampler(VkDevice device,
-                                                  VkDescriptorSet set,
-                                                  uint32_t binding,
-                                                  VkImageView view,
-                                                  VkSampler sampler,
-                                                  VkImageLayout layout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
-
-    // ----------------------------------------------------------
-    // Descriptor helpers (Layouts / Bindings)  ※統一版
-    // ----------------------------------------------------------
-    VkDescriptorSetLayoutBinding MakeBinding_UBO(
-        uint32_t binding,
-        VkShaderStageFlags stages,
-        uint32_t count = 1);
-
-    VkDescriptorSetLayoutBinding MakeBinding_CombinedImageSampler(
-        uint32_t binding,
-        VkShaderStageFlags stages,
-        uint32_t count = 1);
-
-    VkDescriptorSetLayout CreateDescriptorSetLayout(
-        VkDevice device,
-        const std::vector<VkDescriptorSetLayoutBinding>& bindings);
-
-    // Optional: descriptor set write helpers
+    // 指定した binding にユニフォームバッファの参照範囲を設定する。
     void WriteDesc_UBO(
         VkDevice device,
         VkDescriptorSet set,
@@ -217,14 +186,6 @@ namespace toy::vkutil
         VkBuffer buffer,
         VkDeviceSize range,
         VkDeviceSize offset = 0);
-
-    void WriteDesc_CombinedImageSampler(
-        VkDevice device,
-        VkDescriptorSet set,
-        uint32_t binding,
-        VkImageView view,
-        VkSampler sampler,
-        VkImageLayout layout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
 
     // Depth format selection
     VkFormat ChooseDepthFormat(VkPhysicalDevice phys);

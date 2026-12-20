@@ -9,7 +9,10 @@ namespace toy::kit::runtime {
 
 void CharacterStateMachine::Start(std::string initial, std::set<std::string> ids, Notify callback)
 {
-    if (!frames.empty() || !ids.contains(initial)) throw std::invalid_argument("Invalid initial state: " + initial);
+    if (!frames.empty() || !ids.contains(initial))
+    {
+        throw std::invalid_argument("Invalid initial state: " + initial);
+    }
     states = std::move(ids);
     notify = std::move(callback);
     frames.push_back({std::move(initial)});
@@ -27,21 +30,39 @@ void CharacterStateMachine::Stop()
 
 bool CharacterStateMachine::Apply(const Transition& t)
 {
-    if (frames.empty()) return false;
+    if (frames.empty())
+    {
+        return false;
+    }
     if (t.operation == Operation::Pop)
     {
-        if (frames.size() == 1) return false;
+        if (frames.size() == 1)
+        {
+            return false;
+        }
         notify(Current(), Phase::Exit);
         frames.pop_back();
         notify(Current(), Phase::Resume);
         return true;
     }
-    if (!states.contains(t.to)) return false;
-    if (t.operation == Operation::Reset) Stop();
+    if (!states.contains(t.to))
+    {
+        return false;
+    }
+    if (t.operation == Operation::Reset)
+    {
+        Stop();
+    }
     else
     {
-        if (std::ranges::any_of(frames, [&](const Frame& f) { return f.id == t.to; })) return false;
-        if (t.operation == Operation::Push) notify(Current(), Phase::Suspend);
+        if (std::ranges::any_of(frames, [&](const Frame& f) { return f.id == t.to; }))
+        {
+            return false;
+        }
+        if (t.operation == Operation::Push)
+        {
+            notify(Current(), Phase::Suspend);
+        }
         else
         {
             notify(Current(), Phase::Exit);
@@ -57,13 +78,20 @@ std::optional<Transition> RuleBasedAgent::Decide(const std::string& current, con
 {
     // Mandatory resets precede normal rules. Preserve author order within each group.
     for (bool reset : {true, false})
+    {
         for (const auto& r : rules)
+        {
             if ((r.request.operation == Operation::Reset) == reset &&
                 (r.from == "*" || r.from == current) && r.request.to != current && r.when(info))
+            {
                 return r.request;
+            }
+        }
+    }
     return {};
 }
 
+// 個体ごとに依存アクションと振る舞いを解決し、ライフサイクル通知を接続してから初期状態に入る。
 CharacterRuntime::CharacterRuntime(Application* app, const character::CharacterData& data,
                                    const AgentPlacement& placement, Prefab* target, CharacterRegistry registry, const StateGraph* draft, character::EnemyTargeting targeting)
     : body(app, data.role == character::CharacterRole::Companion ? character::MakeCompanionDesc(data)
@@ -81,7 +109,10 @@ CharacterRuntime::CharacterRuntime(Application* app, const character::CharacterD
     context.home = placement.position;
     body.SetPosition(placement.position);
     body.SetRotation(placement.rotation);
-    if (placement.scale) body.SetScale(*placement.scale);
+    if (placement.scale)
+    {
+        body.SetScale(*placement.scale);
+    }
     context.onResult = std::move(registry.onResult);
     registry.Standard(data);
     if (data.role == character::CharacterRole::Player)
@@ -93,7 +124,10 @@ CharacterRuntime::CharacterRuntime(Application* app, const character::CharacterD
     const auto id = registry.GraphId(data);
     const auto source = registry.nativeGraphs.find(id);
     const auto* native = source == registry.nativeGraphs.end() ? nullptr : &source->second;
-    if (native && !character::ValidId(data.id)) throw std::invalid_argument("Invalid character ID");
+    if (native && !character::ValidId(data.id))
+    {
+        throw std::invalid_argument("Invalid character ID");
+    }
     const auto path = app->GetAssetManager()->ResolvePath(toy::Mount::Studio,
         native ? "BehaviorOverrides/" + data.id + ".json" : "StateGraphs/" + id + ".json");
     try
@@ -104,21 +138,33 @@ CharacterRuntime::CharacterRuntime(Application* app, const character::CharacterD
         registry.Validate(data, definition);
         settings = definition.agent;
         if (auto reason = registry.UnlinkedDependency(definition); !reason.empty())
+        {
             throw std::invalid_argument(reason);
+        }
         if (data.role == character::CharacterRole::Enemy || data.role == character::CharacterRole::Companion)
+        {
             ConfigureCombat(data, targeting, target, data.role == character::CharacterRole::Companion
                 ? registry.CompanionDistances(definition) : character::CompanionDesc{});
+        }
         for (const auto& bind : registry.binders)
         {
             auto resident = bind(registry, app, body, data);
-            if (resident.update) residents.push_back(std::move(resident));
+            if (resident.update)
+            {
+                residents.push_back(std::move(resident));
+            }
         }
         for (const auto& [id, users] : registry.CollectActionUsers(definition))
         {
             auto spec = registry.actions.at(id);
             if (spec.catalogOngoing && !spec.create)
+            {
                 throw std::invalid_argument("Unbound Action " + id);
-            if (!spec.service.empty()) spec.handler = registry.services[spec.service];
+            }
+            if (!spec.service.empty())
+            {
+                spec.handler = registry.services[spec.service];
+            }
             controller.actions.emplace(id, std::move(spec));
         }
         std::set<std::string> ids;
@@ -126,25 +172,37 @@ CharacterRuntime::CharacterRuntime(Application* app, const character::CharacterD
         {
             if ((registry.behaviors.at(row.behavior).parameterSchema == "ToyKit.Preset.Patrol" || row.behavior == "ToyKit.Patrol") &&
                 !registry.services.contains("Patrol"))
+            {
                 toy::LogWarn("Patrol: %s/%s has no route, using Idle", actorId.c_str(), row.id.c_str());
+            }
             ids.insert(row.id);
             const auto& spec = registry.behaviors.at(row.behavior);
             auto& binding = bindings[row.id];
             binding = {spec.requiredActions, registry.ResolveParameters(row), registry.StateParameters(row).parameterSchema};
             auto behavior = registry.Create(row, actorId);
-            if (!behavior) throw std::runtime_error("Cannot create " + row.behavior);
-            if (auto error = behavior->PrepareEnter(); !error.empty()) throw std::runtime_error(row.id + ": " + error);
+            if (!behavior)
+            {
+                throw std::runtime_error("Cannot create " + row.behavior);
+            }
+            if (auto error = behavior->PrepareEnter(); !error.empty())
+            {
+                throw std::runtime_error(row.id + ": " + error);
+            }
             behaviors.emplace(row.id, std::move(behavior));
         }
         for (const auto& row : definition.transitions)
         {
             Condition when;
             if (row.condition.starts_with(EventPrefix))
+            {
                 when = [name = row.condition.substr(EventPrefix.size())](const Observation& info) {
                     return info.events && info.events->contains(name);
                 };
+            }
             else
+            {
                 when = registry.conditions.at(row.condition);
+            }
             agent.rules.push_back({row.from, std::move(when), {row.operation, row.to, row.condition}});
         }
         // 初回 Enter は生成関数が個体をシーンへ渡す前に走る。
@@ -153,11 +211,23 @@ CharacterRuntime::CharacterRuntime(Application* app, const character::CharacterD
         };
         machine.Start(definition.initial, std::move(ids), [this](const auto& id, Phase phase) {
             Select(id);
-            if (phase == Phase::Resume) controller.Resume(id);
+            if (phase == Phase::Resume)
+            {
+                controller.Resume(id);
+            }
             behaviors.at(id)->Lifecycle(context, phase);
-            if (phase == Phase::Exit || phase == Phase::Suspend) context.events.clear();
-            if (phase == Phase::Exit) controller.Leave(body, id, false, exitReason);
-            if (phase == Phase::Suspend) controller.Leave(body, id, true, "Suspend");
+            if (phase == Phase::Exit || phase == Phase::Suspend)
+            {
+                context.events.clear();
+            }
+            if (phase == Phase::Exit)
+            {
+                controller.Leave(body, id, false, exitReason);
+            }
+            if (phase == Phase::Suspend)
+            {
+                controller.Leave(body, id, true, "Suspend");
+            }
         });
         starting = false;
     }
@@ -175,22 +245,43 @@ void CharacterRuntime::PostEvent(std::string_view name, EventTarget destination)
         // プレイヤーはロック先、AI は発行時点で選んでいた標的を使う。
         const auto* locked = body.GetLockedTarget();
         event.targetId = locked ? Prefab::TargetId(locked) : context.target.InstanceId();
-        if (!event.targetId) return;
+        if (!event.targetId)
+        {
+            return;
+        }
     }
-    if (auto router = sceneEvents.lock()) router->Post(std::move(event));
-    else if (starting) initialEvents.push_back(std::move(event));
+    if (auto router = sceneEvents.lock())
+    {
+        router->Post(std::move(event));
+    }
+    else if (starting)
+    {
+        initialEvents.push_back(std::move(event));
+    }
 }
 
 void CharacterRuntime::AttachSceneEvents(const std::shared_ptr<EventRouter>& router)
 {
-    if (!router) throw std::invalid_argument("Missing scene event router");
+    if (!router)
+    {
+        throw std::invalid_argument("Missing scene event router");
+    }
     const auto id = body.GetTargetHandle().InstanceId();
-    if (auto previous = sceneEvents.lock()) previous->Detach(id);
+    if (auto previous = sceneEvents.lock())
+    {
+        previous->Detach(id);
+    }
     sceneEvents = router;
     router->Attach(id, [this](const std::string& name) {
-        if (body.IsActive() && !body.IsDefeated() && machine.Depth()) context.events.insert(name);
+        if (body.IsActive() && !body.IsDefeated() && machine.Depth())
+        {
+            context.events.insert(name);
+        }
     });
-    for (auto& event : initialEvents) router->Post(std::move(event));
+    for (auto& event : initialEvents)
+    {
+        router->Post(std::move(event));
+    }
     initialEvents.clear();
 }
 
@@ -199,7 +290,10 @@ void CharacterRuntime::Stop()
     exitReason = "Stop";
     machine.Stop();
     controller.Stop(body, "Stop");
-    if (auto router = sceneEvents.lock()) router->Detach(body.GetTargetHandle().InstanceId());
+    if (auto router = sceneEvents.lock())
+    {
+        router->Detach(body.GetTargetHandle().InstanceId());
+    }
     sceneEvents.reset();
 }
 
@@ -215,13 +309,21 @@ void CharacterRuntime::Select(const std::string& id)
     if (binding.schema == "ToyKit.Battle")
     {
         for (const auto& p : character::CombatParameters)
+        {
             tuning.combat.*p.member = binding.args.at(p.key);
+        }
         tuning.combat.approachOnAttack = binding.args.at("approachOnAttack") != 0;
         tuning.combat.maxApproach = binding.args.at("maxApproach");
         tuning.disengageDistance = binding.args.at("disengageDistance");
     }
-    else if (binding.schema == "ToyKit.Flee") tuning.fleeSpeed = binding.args.at("moveSpeed");
-    else if (binding.schema == "ToyKit.Preset.FollowLeader") tuning.followSpeed = binding.args.at("followSpeed");
+    else if (binding.schema == "ToyKit.Flee")
+    {
+        tuning.fleeSpeed = binding.args.at("moveSpeed");
+    }
+    else if (binding.schema == "ToyKit.Preset.FollowLeader")
+    {
+        tuning.followSpeed = binding.args.at("followSpeed");
+    }
     if (sense)
     {
         const auto* target = context.target.Resolve();
@@ -236,14 +338,23 @@ const Behavior* CharacterRuntime::GetBehavior() const { return machine.Depth() ?
 
 void CharacterRuntime::SetDialogue(bool playing)
 {
-    if (dialogue == playing) return;
+    if (dialogue == playing)
+    {
+        return;
+    }
     dialogue = playing;
     // UI can pause simulation before the next Advance.
-    if (!machine.Depth() || body.IsDefeated()) return;
+    if (!machine.Depth() || body.IsDefeated())
+    {
+        return;
+    }
     const auto event = playing ? "ToyKit.Dialogue" : "ToyKit.DialogueEnded";
     for (const auto& rule : agent.rules)
     {
-        if (rule.request.reason != event || (rule.from != "*" && rule.from != machine.Current())) continue;
+        if (rule.request.reason != event || (rule.from != "*" && rule.from != machine.Current()))
+        {
+            continue;
+        }
         if (machine.Apply(rule.request))
         {
             reason = event;
@@ -256,18 +367,35 @@ void CharacterRuntime::SetDialogue(bool playing)
 
 void CharacterRuntime::UpdateResidents(float dt)
 {
-    for (const auto& resident : residents) resident.update(dt);
+    for (const auto& resident : residents)
+    {
+        resident.update(dt);
+    }
 }
 
+// 観測と遷移の決定を先に済ませ、遷移後の振る舞いにこのフレームの時間を渡す。
 void CharacterRuntime::Advance(float dt, bool runAgent)
 {
-    if (!machine.Depth() || dt <= 0) return;
-    if (!body.IsActive()) { controller.Stop(body, "Inactive"); return; }
+    if (!machine.Depth() || dt <= 0)
+    {
+        return;
+    }
+    if (!body.IsActive())
+    {
+        controller.Stop(body, "Inactive");
+        return;
+    }
     // A lethal hit ends the actions but must not suppress the Agent's death Reset.
-    if (body.IsDefeated()) controller.Stop(body, "Death");
+    if (body.IsDefeated())
+    {
+        controller.Stop(body, "Death");
+    }
     if (sense && !body.IsDefeated())
     {
-        if (!body.IsMovable() || body.IsPlayingAnimationOnce()) return;
+        if (!body.IsMovable() || body.IsPlayingAnimationOnce())
+        {
+            return;
+        }
         TOY_PROFILE_SCOPE(sense);
         sense(dt);
     }
@@ -283,7 +411,11 @@ void CharacterRuntime::Advance(float dt, bool runAgent)
         context.events.clear();
         attacked = false;
     }
-    if (pending && (!request || request->operation != Operation::Reset)) request = std::move(pending);
+    // 通常は明示的な遷移要求を優先する。死亡時などに状態を積み直す Reset だけは上書きしない。
+    if (pending && (!request || request->operation != Operation::Reset))
+    {
+        request = std::move(pending);
+    }
     pending.reset();
     if (body.IsDefeated() && (!request || request->operation != Operation::Reset))
     {
@@ -297,7 +429,11 @@ void CharacterRuntime::Advance(float dt, bool runAgent)
         reason = machine.Apply(*request) ? request->reason : "Transition rejected: " + request->reason;
         exitReason = "Exit";
     }
-    if (body.IsDefeated()) { UpdateResidents(dt); return; }
+    if (body.IsDefeated())
+    {
+        UpdateResidents(dt);
+        return;
+    }
     controller.Flush(context);
     context.dt = dt;
     {
@@ -314,34 +450,58 @@ void CharacterRuntime::Advance(float dt, bool runAgent)
     context.elapsed = machine.Elapsed();
 }
 
+// 全スクリプトを準備してから差し替える。中断中の状態に古い実行環境が残る場合は再読み込みを受け付けない。
 void CharacterRuntime::ReloadScripts(const CharacterRegistry& registry, const StateGraph& definition)
 {
     // Stage every script before replacing any instance. Suspended states keep
     // their original instance until a fresh test to preserve resume semantics.
-    if (machine.Depth() != 1) throw std::runtime_error("Resume before reloading scripts");
+    if (machine.Depth() != 1)
+    {
+        throw std::runtime_error("Resume before reloading scripts");
+    }
     std::map<std::string, std::unique_ptr<Behavior>> prepared;
     for (const auto& row : definition.states)
     {
-        if (row.implementation != "Lua") continue;
+        if (row.implementation != "Lua")
+        {
+            continue;
+        }
         if (!std::ranges::is_permutation(bindings.at(row.id).actions, registry.behaviors.at(row.behavior).requiredActions))
+        {
             throw std::runtime_error(row.id + ": Actions changed. Stop and Play to rebuild the character.");
+        }
         auto next = registry.Create(row, actorId);
-        if (!next) throw std::runtime_error(row.id + ": cannot create " + row.behavior);
-        if (auto error = next->PrepareEnter(); !error.empty()) throw std::runtime_error(row.id + ": " + error);
+        if (!next)
+        {
+            throw std::runtime_error(row.id + ": cannot create " + row.behavior);
+        }
+        if (auto error = next->PrepareEnter(); !error.empty())
+        {
+            throw std::runtime_error(row.id + ": " + error);
+        }
         prepared.emplace(row.id, std::move(next));
     }
     for (auto& [id, next] : prepared)
     {
         auto& current = behaviors.at(id);
-        if (machine.Current() == id) current->Lifecycle(context, Phase::Exit);
+        if (machine.Current() == id)
+        {
+            current->Lifecycle(context, Phase::Exit);
+        }
         controller.Leave(body, id, false, "Reload");
         current = std::move(next);
-        if (machine.Current() == id) current->Lifecycle(context, Phase::Enter);
+        if (machine.Current() == id)
+        {
+            current->Lifecycle(context, Phase::Enter);
+        }
     }
 }
 
 void CharacterRuntime::ProcessInput(const InputState& input)
 {
-    if (!dialogue && machine.Depth() && body.IsActive() && !body.IsDefeated()) GetBehavior()->Input(context, input);
+    if (!dialogue && machine.Depth() && body.IsActive() && !body.IsDefeated())
+    {
+        GetBehavior()->Input(context, input);
+    }
 }
 } // namespace toy::kit::runtime

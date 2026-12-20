@@ -253,7 +253,9 @@ struct ImGuiSystem::EditorWindow
 void ImGuiSystem::Attach(Application& app)
 {
     if (!Get(app))
+    {
         app.InstallUI(std::unique_ptr<ImGuiSystem>(new ImGuiSystem(app)));
+    }
 }
 
 ImGuiSystem* ImGuiSystem::Get(const Application& app)
@@ -271,22 +273,33 @@ void ImGuiSystem::Initialize()
     const auto font = mApp.GetAssetManager()->ResolvePath(toy::Mount::ToyKit, "Font/rounded-mplus-1c-bold.ttf").string();
     SDL_PathInfo info{};
     if (SDL_GetPathInfo(font.c_str(), &info) && info.type == SDL_PATHTYPE_FILE)
+    {
         SetPanelFallbackFont(font);
+    }
 }
 
 void ImGuiSystem::OnGameStarted()
 {
-    if (mApp.IsDeveloperMode()) mMonitor = std::make_unique<DebugMonitor>(mApp);
+    if (mApp.IsDeveloperMode())
+    {
+        mMonitor = std::make_unique<DebugMonitor>(mApp);
+    }
 }
 
 void ImGuiSystem::ProcessInput(const InputState& input)
 {
-    if (mMonitor) mMonitor->ProcessInput(input);
+    if (mMonitor)
+    {
+        mMonitor->ProcessInput(input);
+    }
 }
 
 void ImGuiSystem::Update()
 {
-    if (mMonitor) mMonitor->Update();
+    if (mMonitor)
+    {
+        mMonitor->Update();
+    }
 }
 
 ImGuiSystem::ImGuiSystem(Application& app) : mApp(app) {}
@@ -336,7 +349,10 @@ ImGuiSystem::PanelHandle ImGuiSystem::RegisterEditorPanel(std::string title, Dra
 ImGuiSystem::PanelHandle ImGuiSystem::OpenToolWindow(std::string title, DrawPanel draw,
                                                       DrawPanel close, DrawPanel fallback)
 {
-    if (!draw || !close || !fallback || !mTool.draw.expired()) return {};
+    if (!draw || !close || !fallback || !mTool.draw.expired())
+    {
+        return {};
+    }
     auto handle = std::make_shared<const DrawPanel>(std::move(draw));
     mTool = {std::move(title), handle, std::move(close)};
     mToolFallback = std::move(fallback);
@@ -345,7 +361,10 @@ ImGuiSystem::PanelHandle ImGuiSystem::OpenToolWindow(std::string title, DrawPane
 
 void ImGuiSystem::RaiseToolWindow()
 {
-    if (mToolWindow) SDL_RaiseWindow(mToolWindow->window);
+    if (mToolWindow)
+    {
+        SDL_RaiseWindow(mToolWindow->window);
+    }
 }
 
 void ImGuiSystem::PrepareInput()
@@ -395,7 +414,9 @@ void ImGuiSystem::PrepareInput()
     if (!mMonitor || !mMonitor->IsDetailsEnabled())
     {
         if (mMonitorWindow && SDL_GetKeyboardFocus() == mMonitorWindow->window)
+        {
             SDL_RaiseWindow(mApp.GetSDLWindow());
+        }
         mMonitorWindow.reset();
         mMonitorOverlay.reset();
     }
@@ -412,12 +433,20 @@ void ImGuiSystem::PrepareInput()
                 mMonitorWindow.reset();
             }
             // ゲームを操作したまま監視を始められるよう、表示前の入力先を保つ。
-            else if (focus && SDL_GetKeyboardFocus() != focus) SDL_RaiseWindow(focus);
+            else if (focus && SDL_GetKeyboardFocus() != focus)
+            {
+                SDL_RaiseWindow(focus);
+            }
         }
         if (!mMonitorWindow)
+        {
             mMonitorOverlay = RegisterPanel([this] {
-                if (mMonitor->IsDetailsEnabled()) mMonitor->DrawPanel(false);
+                if (mMonitor->IsDetailsEnabled())
+                {
+                    mMonitor->DrawPanel(false);
+                }
             });
+        }
     }
     std::erase_if(mPanels, [](const auto& panel) { return panel.expired(); });
     if (mPanels.empty() && !mVolumeOpen && !mHelpOpen)
@@ -430,6 +459,7 @@ void ImGuiSystem::PrepareInput()
     }
 }
 
+// SDL イベントを ImGui の入力に変換し、ゲーム側への伝達を止めるかどうかを返す。
 bool ImGuiSystem::ProcessEvent(const SDL_Event& event)
 {
     const auto* eventWindow = SDL_GetWindowFromEvent(&event);
@@ -443,7 +473,10 @@ bool ImGuiSystem::ProcessEvent(const SDL_Event& event)
             if (target == mToolWindow.get())
             {
                 auto close = mTool.close;
-                if (!mTool.draw.expired()) close();
+                if (!mTool.draw.expired())
+                {
+                    close();
+                }
                 return true;
             }
             if (target->monitor)
@@ -505,7 +538,10 @@ bool ImGuiSystem::ProcessEvent(const SDL_Event& event)
                       matches(shortcut::Volume) ? &mVolumeOpen : nullptr;
         if (panel)
         {
-            if (!event.key.repeat) *panel = !*panel;
+            if (!event.key.repeat)
+            {
+                *panel = !*panel;
+            }
             return true;
         }
     }
@@ -574,7 +610,10 @@ void ImGuiSystem::RenderWindow(EditorWindow& target)
     io.DisplaySize = {io.DisplaySize.x / scale, io.DisplaySize.y / scale};
     io.DisplayFramebufferScale = {io.DisplayFramebufferScale.x * scale, io.DisplayFramebufferScale.y * scale};
     ImGui::NewFrame();
-    if (target.monitor) mMonitor->DrawPanel(true);
+    if (target.monitor)
+    {
+        mMonitor->DrawPanel(true);
+    }
     else if (&target == mToolWindow.get())
     {
         if (auto draw = mTool.draw.lock())
@@ -583,11 +622,16 @@ void ImGuiSystem::RenderWindow(EditorWindow& target)
             ImGui::SetNextWindowSize(io.DisplaySize);
             if (ImGui::Begin("Tool", nullptr, ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoMove |
                              ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoSavedSettings))
+            {
                 (*draw)();
+            }
             ImGui::End();
         }
     }
-    else DrawEditorTools();
+    else
+    {
+        DrawEditorTools();
+    }
     target.ime.Draw();
     ImGui::Render();
     auto* r = target.renderer;
@@ -663,11 +707,19 @@ void ImGuiSystem::RenderHelp()
                      ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoSavedSettings))
     {
         if (ImGui::IsWindowAppearing())
+        {
             mHelpStudio = mMonitor && kit::StudioPaths::IsManaged(*mApp.GetAssetManager());
+        }
         for (const auto& binding : shortcut::All)
         {
-            if (binding.scope == shortcut::Scope::Developer && !mMonitor) continue;
-            if (binding.scope == shortcut::Scope::Studio && !mHelpStudio) continue;
+            if (binding.scope == shortcut::Scope::Developer && !mMonitor)
+            {
+                continue;
+            }
+            if (binding.scope == shortcut::Scope::Studio && !mHelpStudio)
+            {
+                continue;
+            }
             ImGui::TextColored({0.45f, 0.85f, 1.f, 1.f}, "%s", binding.name);
             ImGui::SameLine(ImGui::GetFontSize() * 4.f);
             ImGui::TextUnformatted(binding.label);
@@ -704,7 +756,10 @@ void ImGuiSystem::Render()
     {
         RenderWindow(*mEditor);
     }
-    if (mToolWindow && !mToolFallback && !mTool.draw.expired()) RenderWindow(*mToolWindow);
+    if (mToolWindow && !mToolFallback && !mTool.draw.expired())
+    {
+        RenderWindow(*mToolWindow);
+    }
     if (mMonitorWindow && mMonitor->IsDetailsEnabled())
     {
         RenderWindow(*mMonitorWindow);
@@ -751,8 +806,10 @@ void ImGuiSystem::Render()
         if (auto draw = panel.lock())
         {
             if (mEditorHidden && std::any_of(mTools.begin(), mTools.end(),
-                [&](const auto& tool) { return tool.draw.lock() == draw; }))
+                                             [&](const auto& tool) { return tool.draw.lock() == draw; }))
+            {
                 continue;
+            }
             (*draw)();
         }
     }
@@ -761,7 +818,10 @@ void ImGuiSystem::Render()
     {
         RenderVolume();
     }
-    if (mHelpOpen) RenderHelp();
+    if (mHelpOpen)
+    {
+        RenderHelp();
+    }
     backend.ime.Draw();
     ImGui::Render();
     backend.mouse = io.WantCaptureMouse;

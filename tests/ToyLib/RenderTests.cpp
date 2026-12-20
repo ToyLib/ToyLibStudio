@@ -115,7 +115,10 @@ static void TestRetirementQueue()
         auto collect = [&] {
             queue.Collect([&](std::unique_ptr<int> item) {
                 released.push_back(*item);
-                if (*item == 99) queue.Retire(std::make_unique<int>(100));
+                if (*item == 99)
+                {
+                    queue.Retire(std::make_unique<int>(100));
+                }
             });
         };
         for (unsigned i = 0; i < 9; ++i)
@@ -138,7 +141,10 @@ static void TestRetirementQueue()
         queue.DeviceIdle(); // Does not cover the unsubmitted recording.
         collect();
         CHECK(released.size() == 10);
-        for (int i = 0; i < 10; ++i) CHECK(released[i] == i);
+        for (int i = 0; i < 10; ++i)
+        {
+            CHECK(released[i] == i);
+        }
         queue.DiscardRecording();
         collect();
         CHECK(released.size() == 12 && released.back() == 100);
@@ -473,14 +479,19 @@ static void TestFrameQueueBuilder()
     CHECK(buckets.background2D == std::vector<uint32_t>({base, glow, foreground}));
     CHECK(buckets.ui == std::vector<uint32_t>{ui});
     for (const auto& cascade : buckets.shadowCaster)
+    {
         CHECK(cascade == std::vector<uint32_t>({priority, shadow}));
+    }
 
     std::array<Matrix4, kShadowCascadeCountMax> lights;
     lights.fill(Matrix4::Identity);
     builder.Build({}, Matrix4::Identity, lights);
     CHECK(frame.queue.Items().empty() && buckets.worldOpaque.empty());
     CHECK(buckets.background2D.empty());
-    for (const auto& cascade : buckets.shadowCaster) CHECK(cascade.empty());
+    for (const auto& cascade : buckets.shadowCaster)
+    {
+        CHECK(cascade.empty());
+    }
 }
 
 static void TestRenderGraph()
@@ -494,7 +505,10 @@ static void TestRenderGraph()
         for (auto id : graph.Order())
         {
             auto pass = graph.Get(id).pass;
-            if (pass != Pass::Queue) result += "C-HRBSWAPUFOE"[static_cast<int>(pass)];
+            if (pass != Pass::Queue)
+            {
+                result += "C-HRBSWAPUFOE"[static_cast<int>(pass)];
+            }
         }
         return result;
     };
@@ -512,8 +526,14 @@ static void TestRenderGraph()
     for (auto id : graph.Order())
     {
         const auto& node = graph.Get(id);
-        if (node.begin != Image::Invalid) opened.push_back(node.begin);
-        if (node.end != Image::Invalid) closed.push_back(node.end);
+        if (node.begin != Image::Invalid)
+        {
+            opened.push_back(node.begin);
+        }
+        if (node.end != Image::Invalid)
+        {
+            closed.push_back(node.end);
+        }
     }
     CHECK((opened == std::vector<Image>{Image::Scene, Image::Mid, Image::Screen}));
     CHECK(opened == closed);
@@ -622,7 +642,12 @@ static void TestGpuProfile()
     timer.Advance();
     timer.Start(timer.sample);
     for (unsigned i = 0; i < 40; ++i)
-        if (timer.BeginPass("Capture", i)) timer.EndPass();
+    {
+        if (timer.BeginPass("Capture", i))
+        {
+            timer.EndPass();
+        }
+    }
     timer.Finish();
     CHECK(timer.writes == GpuSample::MaxQueries && timer.sample.omitted == 8);
     GpuProfiler::Ticks ticks{};
@@ -723,7 +748,10 @@ static void TestFinalOverlay()
 
     renderer.events.clear();
     renderer.QueueCapture(false);
-    for (int i = 0; i < 9; ++i) renderer.QueueCapture();
+    for (int i = 0; i < 9; ++i)
+    {
+        renderer.QueueCapture();
+    }
     renderer.Draw();
     CHECK(renderer.events == "CCCCCCCCRBSWAPUFE");
     renderer.events.clear();
@@ -766,11 +794,17 @@ static void TestFinalOverlay()
             renderer.QueueCapture();
             renderer.Draw(&overlay);
         };
-        for (int i = 0; i < 100; ++i) run();
+        for (int i = 0; i < 100; ++i)
+        {
+            run();
+        }
         for (int trial = 0; trial < 5; ++trial)
         {
             const auto start = std::chrono::steady_clock::now();
-            for (int i = 0; i < 10000; ++i) run();
+            for (int i = 0; i < 10000; ++i)
+            {
+                run();
+            }
             const auto elapsed = std::chrono::steady_clock::now() - start;
             std::fprintf(stderr, "mock draw %.1f ns\n",
                          std::chrono::duration<double, std::nano>(elapsed).count() / 10000);
@@ -874,7 +908,9 @@ static void TestRigidAttachments()
         CHECK(bind.size() == character->BoneIndices().size());
         CHECK(character->SkinParts().size() == character->GetVertexArray().size());
         for (const auto& part : character->SkinParts())
+        {
             CHECK(part.paletteOffset == 0 && part.paletteCount == bind.size());
+        }
     }
     auto terrain = assets.GetMesh(toy::Mount::ToyKit, "Terrain/Field.glb");
     CHECK(terrain && terrain->SkinParts().empty() && terrain->Rig().mInverseBindMatrices.empty());
@@ -981,7 +1017,9 @@ void RunRenderTests()
     buckets.worldOpaque.push_back(add(RenderItemType::Mesh, 7, RenderPass::UI));
     buckets.worldOpaque.push_back(add(RenderItemType::Mesh, 8, RenderPass::World, VisualLayer::UI));
     for (auto type : {RenderItemType::Surface, RenderItemType::Overlay, RenderItemType::Sprite, RenderItemType::Debug})
+    {
         buckets.worldOpaque.push_back(add(type, 9));
+    }
 
     SceneCaptureRequest request;
     auto capture = [&] {
@@ -1000,7 +1038,10 @@ void RunRenderTests()
 
     buckets.ui = {0};
     buckets.overlayScreen = {0};
-    for (auto& cascade : buckets.shadowCaster) cascade.push_back(0);
+    for (auto& cascade : buckets.shadowCaster)
+    {
+        cascade.push_back(0);
+    }
     SpritePayload sprite;
     sprite.alpha = 0.5f;
     const auto payload = queue.PushSpritePayload(sprite);
@@ -1018,7 +1059,10 @@ void RunRenderTests()
     CHECK(buckets.sky.empty() && buckets.ui.empty() && buckets.overlayScreen.empty());
     CHECK(buckets.worldOpaque.empty() && buckets.worldTransparent.empty());
     CHECK(buckets.effectPre.empty() && buckets.effectOverlay.empty());
-    for (const auto& cascade : buckets.shadowCaster) CHECK(cascade.empty());
+    for (const auto& cascade : buckets.shadowCaster)
+    {
+        CHECK(cascade.empty());
+    }
     CHECK(queue.PushSpritePayload(sprite) == 0);
     CHECK(add(RenderItemType::Mesh, 11) == 0);
 }

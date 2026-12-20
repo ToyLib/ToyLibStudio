@@ -12,12 +12,17 @@ std::size_t LuaBytes()
 {
     std::size_t bytes = 0;
     for (auto* state : states)
+    {
         bytes += std::size_t(lua_gc(state, LUA_GCCOUNT)) * 1024 + lua_gc(state, LUA_GCCOUNTB);
+    }
     return bytes;
 }
 void CollectLua()
 {
-    for (auto* state : states) lua_gc(state, LUA_GCCOLLECT);
+    for (auto* state : states)
+    {
+        lua_gc(state, LUA_GCCOLLECT);
+    }
 }
 }
 #endif
@@ -27,12 +32,21 @@ namespace toy::kit {
 void LuaLog::Append(std::string_view text)
 {
     constexpr std::size_t limit = 1024;
-    if (mLines.size() >= 200) mLines.pop_front();
-    if (text.size() <= limit) mLines.emplace_back(text);
+    if (mLines.size() >= 200)
+    {
+        mLines.pop_front();
+    }
+    if (text.size() <= limit)
+    {
+        mLines.emplace_back(text);
+    }
     else
     {
         auto end = limit;
-        while (end && (static_cast<unsigned char>(text[end]) & 0xc0) == 0x80) --end;
+        while (end && (static_cast<unsigned char>(text[end]) & 0xc0) == 0x80)
+        {
+            --end;
+        }
         mLines.emplace_back(std::string(text.substr(0, end)) + "...");
     }
 }
@@ -61,7 +75,10 @@ int Print(lua_State* state)
     luaL_buffinit(state, &line);
     for (int i = 1; i <= count; ++i)
     {
-        if (i > 1) luaL_addchar(&line, '\t');
+        if (i > 1)
+        {
+            luaL_addchar(&line, '\t');
+        }
         luaL_tolstring(state, i, nullptr);
         luaL_addvalue(&line);
     }
@@ -70,7 +87,9 @@ int Print(lua_State* state)
     const char* text = lua_tolstring(state, -1, &size);
     toy::Log("[Lua] %s", text);
     if (auto* log = static_cast<LuaLog*>(lua_touserdata(state, lua_upvalueindex(1))))
+    {
         log->Append({text, size});
+    }
     return 0;
 }
 
@@ -78,7 +97,10 @@ bool ReadScript(const std::filesystem::path& path, std::string& source)
 {
     std::ifstream file(path, std::ios::binary | std::ios::ate);
     const auto size = file.tellg();
-    if (size < 0) return false;
+    if (size < 0)
+    {
+        return false;
+    }
     source.resize(static_cast<std::size_t>(size));
     file.seekg(0);
     return static_cast<bool>(file.read(source.data(), size));
@@ -92,8 +114,14 @@ bool ReadWatched(const std::filesystem::path& path, std::string& source, LuaPrev
     if (preview)
     {
         auto& stored = preview->sources[path];
-        if (ok) stored = source;
-        else stored.reset();
+        if (ok)
+        {
+            stored = source;
+        }
+        else
+        {
+            stored.reset();
+        }
     }
     return ok;
 }
@@ -127,15 +155,24 @@ int Require(lua_State* state)
     const int cache = lua_upvalueindex(2);
     if (lua_getfield(state, cache, name) != LUA_TNIL)
     {
-        if (!lua_toboolean(state, -1)) return luaL_error(state, "circular require: %s", name);
+        if (!lua_toboolean(state, -1))
+        {
+            return luaL_error(state, "circular require: %s", name);
+        }
         return 1;
     }
     lua_pop(state, 1);
-    if (!CompileModule(state, name)) return lua_error(state);
+    if (!CompileModule(state, name))
+    {
+        return lua_error(state);
+    }
     lua_pushboolean(state, false);
     lua_setfield(state, cache, name);
     lua_call(state, 0, 1);
-    if (!lua_istable(state, -1)) return luaL_error(state, "module %s must return a table", name);
+    if (!lua_istable(state, -1))
+    {
+        return luaL_error(state, "module %s must return a table", name);
+    }
     lua_pushvalue(state, -1);
     lua_setfield(state, cache, name);
     return 1;
@@ -165,9 +202,15 @@ std::atomic<unsigned long long> previewChecks{};
 lua_State* NewState()
 {
     auto* state = luaL_newstate();
-    if (state) ++liveStates;
+    if (state)
+    {
+        ++liveStates;
+    }
 #ifdef TOY_CHARACTER_PROFILE
-    if (state) profile::states.insert(state);
+    if (state)
+    {
+        profile::states.insert(state);
+    }
 #endif
     return state;
 }
@@ -183,7 +226,10 @@ bool LuaPreview::Changed() const
     {
         std::string text;
         const bool found = ReadWatched(path, text, nullptr);
-        if (found != previous.has_value() || (found && text != *previous)) return true;
+        if (found != previous.has_value() || (found && text != *previous))
+        {
+            return true;
+        }
     }
     return false;
 }
@@ -191,9 +237,14 @@ bool LuaPreview::Changed() const
 std::string LuaEngine::CheckSyntax(std::string_view source)
 {
     std::unique_ptr<lua_State, Close> state(NewState());
-    if (!state) return "Cannot create Lua state";
+    if (!state)
+    {
+        return "Cannot create Lua state";
+    }
     if (luaL_loadbufferx(state.get(), source.data(), source.size(), "@script", "t") == LUA_OK)
+    {
         return {};
+    }
     return lua_tostring(state.get(), -1);
 }
 
@@ -248,8 +299,13 @@ bool LuaEngine::Load(std::string_view source, const std::string& name, const std
         lua_setglobal(next.get(), "require");
     }
     if (luaL_loadbufferx(next.get(), source.data(), source.size(), ("@" + name).c_str(), "t") != LUA_OK)
+    {
         return CaptureError(next.get());
-    if (!Run(next.get(), 0, mModule ? 1 : 0)) return false;
+    }
+    if (!Run(next.get(), 0, mModule ? 1 : 0))
+    {
+        return false;
+    }
     mState = std::move(next);
     return true;
 }
@@ -277,7 +333,10 @@ bool LuaEngine::CallImpl(const std::string& function, const double* argument)
         mError = "Lua function not found: " + function;
         return false;
     }
-    if (argument) lua_pushnumber(mState.get(), *argument);
+    if (argument)
+    {
+        lua_pushnumber(mState.get(), *argument);
+    }
     return Run(mState.get(), argument ? 1 : 0);
 }
 
@@ -290,7 +349,10 @@ bool LuaEngine::Run(lua_State* state, int arguments, int results)
     const int result = lua_pcall(state, arguments, results, handler);
     lua_remove(state, handler);
     lua_sethook(state, nullptr, 0, 0);
-    if (result != LUA_OK) return CaptureError(state);
+    if (result != LUA_OK)
+    {
+        return CaptureError(state);
+    }
     mError.clear();
     return true;
 }

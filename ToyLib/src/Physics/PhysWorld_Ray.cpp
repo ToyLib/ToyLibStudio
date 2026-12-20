@@ -389,12 +389,21 @@ std::vector<ColliderHandle> PhysicsQueries::OverlapSphere(const Vector3& center,
 {
     ++mStats.spheres;
     std::vector<ColliderHandle> hits;
-    if (radius < 0) return hits;
+    if (radius < 0)
+    {
+        return hits;
+    }
     for (auto* c : mRegistry.Items())
     {
-        if (!c->GetEnabled() || !filter.Matches(c->GetFlags())) continue;
+        if (!c->GetEnabled() || !filter.Matches(c->GetFlags()))
+        {
+            continue;
+        }
         const auto box = c->GetBoundingVolume()->GetOBB();
-        if (!box) continue;
+        if (!box)
+        {
+            continue;
+        }
         const auto delta = center - box->pos;
         auto nearest = box->pos;
         auto project = [&](const Vector3& axis, float extent) {
@@ -403,7 +412,10 @@ std::vector<ColliderHandle> PhysicsQueries::OverlapSphere(const Vector3& center,
         project(box->axisX, box->radius.x);
         project(box->axisY, box->radius.y);
         project(box->axisZ, box->radius.z);
-        if ((nearest - center).LengthSq() <= radius * radius) hits.push_back(c->GetHandle());
+        if ((nearest - center).LengthSq() <= radius * radius)
+        {
+            hits.push_back(c->GetHandle());
+        }
     }
     return hits;
 }

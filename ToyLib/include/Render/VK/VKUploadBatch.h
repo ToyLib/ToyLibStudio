@@ -52,7 +52,10 @@ public:
                    VkPipelineStageFlags2 stages, VkAccessFlags2 access)
     {
         if (!buffer || !stages || !access || offset % 4 || offset > capacity ||
-            data.size() > capacity - offset) return false;
+            data.size() > capacity - offset)
+        {
+            return false;
+        }
         Copy copy{ticket, mUsed, data.size()};
         copy.buffer = buffer;
         copy.destination = offset;
@@ -63,13 +66,25 @@ public:
 
     bool Cancel(uint64_t ticket)
     {
-        if (mState != State::Pending) return false;
+        if (mState != State::Pending)
+        {
+            return false;
+        }
         auto it = std::find_if(mCopies.begin(), mCopies.end(),
                                [ticket](const Copy& copy) { return copy.ticket == ticket; });
-        if (it == mCopies.end()) return false;
+        if (it == mCopies.end())
+        {
+            return false;
+        }
         mCopies.erase(it);
-        if (mCopies.empty()) Reset();
-        else mUsed = mCopies.back().offset + mCopies.back().size;
+        if (mCopies.empty())
+        {
+            Reset();
+        }
+        else
+        {
+            mUsed = mCopies.back().offset + mCopies.back().size;
+        }
         return true;
     }
 
@@ -88,21 +103,33 @@ public:
     }
     void Completed(uint64_t serial)
     {
-        if (mState == State::Submitted && mSerial <= serial) Reset();
+        if (mState == State::Submitted && mSerial <= serial)
+        {
+            Reset();
+        }
     }
     void FinishedImmediate()
     {
-        if (mState == State::Recorded) Reset();
+        if (mState == State::Recorded)
+        {
+            Reset();
+        }
     }
     void DiscardRecording()
     {
-        if (mState == State::Recorded) Reset();
+        if (mState == State::Recorded)
+        {
+            Reset();
+        }
     }
 
 private:
     bool Add(Copy copy, const void* source)
     {
-        if (!source || !copy.ticket || !Fits(copy.size)) return false;
+        if (!source || !copy.ticket || !Fits(copy.size))
+        {
+            return false;
+        }
         mCopies.push_back(copy);
         std::memcpy(mMapping.data() + mUsed, source, copy.size);
         mUsed += copy.size;

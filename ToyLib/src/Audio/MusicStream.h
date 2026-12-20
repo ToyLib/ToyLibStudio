@@ -59,7 +59,10 @@ struct MusicStream
         music = std::move(track);
         volume = std::clamp(gain, 0.f, 1.f);
         fadeInSec = fade;
-        if (!source.Create()) return false;
+        if (!source.Create())
+        {
+            return false;
+        }
         alGenBuffers(bufferCount, buffers);
         if (!buffers[0])
         {

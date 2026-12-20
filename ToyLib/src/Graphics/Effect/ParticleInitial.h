@@ -12,7 +12,9 @@ inline Vector3 Origin(const ParticleDesc& desc, Actor& owner)
     Vector3 emitterPos = desc.emission.worldSpaceOffset ? owner.GetPosition() + desc.emission.offset
         : Vector3::Transform(desc.emission.offset, world);
     if (desc.field.followCamera && owner.GetApp()->GetRenderer())
+    {
         emitterPos = owner.GetApp()->GetRenderer()->GetInvViewMatrix().GetTranslation() + desc.emission.offset;
+    }
 
     return emitterPos;
 }

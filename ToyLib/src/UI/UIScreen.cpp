@@ -70,35 +70,62 @@ void UIScreen::ApplyLayout()
 
 void UIScreen::Show()
 {
-    if (GetState() == State::Dead) return;
+    if (GetState() == State::Dead)
+    {
+        return;
+    }
     if (!IsOpen())
     {
         mState = UIScreenState::Opening;
         OnShow();
     }
-    if (!IsOpen() || GetState() == State::Dead) return;
+    if (!IsOpen() || GetState() == State::Dead)
+    {
+        return;
+    }
     GetApp()->GetUIStack()->Push(this);
-    if (!IsOpen() || GetState() == State::Dead) return;
+    if (!IsOpen() || GetState() == State::Dead)
+    {
+        return;
+    }
     // 再表示で増えた項目にも現在の深度と透明度を反映する。
     ApplyStackDepth(mDepth);
-    if (IsTransitioning()) TickTransition(0);
-    else ApplyTransitionVisual();
+    if (IsTransitioning())
+    {
+        TickTransition(0);
+    }
+    else
+    {
+        ApplyTransitionVisual();
+    }
 }
 
 void UIScreen::Hide()
 {
-    if (!IsOpen()) return;
+    if (!IsOpen())
+    {
+        return;
+    }
     mState = UIScreenState::Closing;
     GetApp()->GetUIStack()->Remove(this);
-    if (mState != UIScreenState::Closing) return;
+    if (mState != UIScreenState::Closing)
+    {
+        return;
+    }
     OnHide();
-    if (mState == UIScreenState::Closing) TickTransition(0);
+    if (mState == UIScreenState::Closing)
+    {
+        TickTransition(0);
+    }
 }
 
 void UIScreen::TickTransition(float dt)
 {
     mInput.Advance(dt);
-    if (!IsTransitioning()) return;
+    if (!IsTransitioning())
+    {
+        return;
+    }
     const bool opening = mState == UIScreenState::Opening;
     const float step = mTransition.duration > 0 ? std::max(0.f, dt) / mTransition.duration : 1.f;
     mTransitionT = std::clamp(mTransitionT + (opening ? step : -step), 0.f, 1.f);
@@ -148,12 +175,17 @@ void UIScreen::ApplyStackDepth(int depth)
     constexpr int kDepthStep = 100000;
     mDepth = depth;
     for (auto* visual : GetAllComponents<VisualComponent>())
+    {
         visual->mOrderOffset = depth * kDepthStep;
+    }
 }
 
 void UIScreen::OnInput(const InputState& state)
 {
-    if (!HasFocus() || !IsOpen()) return;
+    if (!HasFocus() || !IsOpen())
+    {
+        return;
+    }
     mInput.Read(state);
     OnUIInput(mInput);
 }

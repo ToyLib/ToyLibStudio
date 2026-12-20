@@ -23,7 +23,10 @@ inline bool IsQuitShortcut(const SDL_Event& event)
     const bool shift = (mods & SDL_KMOD_SHIFT) != 0;
     const bool gui = (mods & SDL_KMOD_GUI) != 0;
 #if defined(__APPLE__)
-    if (gui) return !ctrl && !shift;
+    if (gui)
+    {
+        return !ctrl && !shift;
+    }
 #endif
     return ctrl && shift && !gui;
 }

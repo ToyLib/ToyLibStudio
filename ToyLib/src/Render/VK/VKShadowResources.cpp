@@ -43,7 +43,10 @@ bool VKShadowResources::Create(VkExtent2D extent, VkDescriptorPool pool, uint32_
                                VkDescriptorSetLayout scene, VkDescriptorSetLayout samples)
 {
     Destroy();
-    if (!mContext.Device() || !pool || !frames || !scene || !samples) return false;
+    if (!mContext.Device() || !pool || !frames || !scene || !samples)
+    {
+        return false;
+    }
     mDescPool = pool;
     if (!AllocateImages(extent.width, extent.height) ||
         !CreateShadowSceneUBOAndSet(scene, frames) || !CreateShadowSampleSet(samples, frames))
@@ -123,17 +126,37 @@ bool VKShadowResources::AllocateImages(uint32_t w, uint32_t h)
 
 void VKShadowResources::Destroy()
 {
-    if (!mDescPool) return;
+    if (!mDescPool)
+    {
+        return;
+    }
     for (auto set : mShadowMapSet)
-        if (set) vkFreeDescriptorSets(mContext.Device(), mDescPool, 1, &set);
+    {
+        if (set)
+        {
+            vkFreeDescriptorSets(mContext.Device(), mDescPool, 1, &set);
+        }
+    }
     mShadowMapSet.clear();
-    for (auto& uniform : mShadowUniform) uniform.Destroy(mContext.Device(), mDescPool);
+    for (auto& uniform : mShadowUniform)
+    {
+        uniform.Destroy(mContext.Device(), mDescPool);
+    }
     mDescPool = VK_NULL_HANDLE;
     for (const auto& c : mShadowCascades)
     {
-        if (c.depthView) vkDestroyImageView(mContext.Device(), c.depthView, nullptr);
-        if (c.depthImg) vkDestroyImage(mContext.Device(), c.depthImg, nullptr);
-        if (c.depthMem) vkFreeMemory(mContext.Device(), c.depthMem, nullptr);
+        if (c.depthView)
+        {
+            vkDestroyImageView(mContext.Device(), c.depthView, nullptr);
+        }
+        if (c.depthImg)
+        {
+            vkDestroyImage(mContext.Device(), c.depthImg, nullptr);
+        }
+        if (c.depthMem)
+        {
+            vkFreeMemory(mContext.Device(), c.depthMem, nullptr);
+        }
     }
     mShadowCascades.clear();
 
@@ -171,7 +194,12 @@ bool VKShadowResources::CreateShadowSampleSet(VkDescriptorSetLayout set3, uint32
     ai.descriptorSetCount = 1;
     ai.pSetLayouts = &set3;
     for (auto& set : mShadowMapSet)
-        if (vkAllocateDescriptorSets(mContext.Device(), &ai, &set) != VK_SUCCESS) return false;
+    {
+        if (vkAllocateDescriptorSets(mContext.Device(), &ai, &set) != VK_SUCCESS)
+        {
+            return false;
+        }
+    }
     return true;
 }
 
@@ -256,7 +284,10 @@ void VKShadowResources::InitializeLayouts(VkCommandBuffer cmd)
 void VKShadowResources::BeginWrite(VkCommandBuffer cmd, int ci)
 {
     auto& c = mShadowCascades[ci];
-    if (!c.sampled) return;
+    if (!c.sampled)
+    {
+        return;
+    }
     vkutil::CmdTransitionImageLayout(cmd, c.depthImg, DepthAspect(mShadowDepthFormat),
         VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL,
         VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT,
@@ -268,7 +299,10 @@ void VKShadowResources::BeginWrite(VkCommandBuffer cmd, int ci)
 void VKShadowResources::FinishWrite(VkCommandBuffer cmd, int ci)
 {
     auto& c = mShadowCascades[ci];
-    if (c.sampled) return;
+    if (c.sampled)
+    {
+        return;
+    }
     vkutil::CmdTransitionImageLayout(cmd, c.depthImg, DepthAspect(mShadowDepthFormat),
         VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
         VK_PIPELINE_STAGE_2_EARLY_FRAGMENT_TESTS_BIT | VK_PIPELINE_STAGE_2_LATE_FRAGMENT_TESTS_BIT,

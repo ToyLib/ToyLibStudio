@@ -44,6 +44,7 @@ private:
     std::array<Playback, 2> mPlayback{};
 };
 
+// シーンの画面効果をレンダラーに結び付け、再生状態と解除を管理する。
 class ScenePostEffect
 {
 public:

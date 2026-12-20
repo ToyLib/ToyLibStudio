@@ -17,6 +17,7 @@ struct Entity
     bool active = false;
 };
 
+// 自機、敵、弾の移動と衝突を計算する。乱数の種を固定すると同じ展開を再現できる。
 class Flight
 {
 public:
@@ -42,6 +43,7 @@ public:
         mInvulnerable = 0.0f;
     }
 
+    // 一定時間分の移動と発射、当たり判定を進めて機体の耐久値を更新する。
     void Step(float seconds, float horizontal, float vertical, bool fire)
     {
         if (!(seconds > 0.0f) || hull == 0)

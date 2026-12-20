@@ -61,7 +61,9 @@ VertexArray* GeometryStreamPool::UploadPoints(std::span<const float> instances)
     static constexpr unsigned quad[] = {0, 1, 2, 2, 1, 3};
     if (instances.empty() || instances.size() % 8 ||
         instances.size() / 8 > std::numeric_limits<int>::max() / 2)
+    {
         return nullptr;
+    }
     return UploadStream(instances, quad, true);
 }
 

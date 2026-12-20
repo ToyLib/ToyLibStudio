@@ -186,8 +186,14 @@ void AttackKnockback()
 
     data["combat"]["knockback"]["duration"] = -1;
     bool rejected = false;
-    try { ParseCharacter(data.dump()); }
-    catch (const std::runtime_error&) { rejected = true; }
+    try
+    {
+        ParseCharacter(data.dump());
+    }
+    catch (const std::runtime_error&)
+    {
+        rejected = true;
+    }
     CHECK(rejected);
 }
 

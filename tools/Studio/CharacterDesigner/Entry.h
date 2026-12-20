@@ -7,6 +7,7 @@
 
 namespace character_designer {
 
+// キャラクターの外見、行動、状態遷移を編集し、プロジェクトに保存する。
 class CharacterDesigner final : public toy::Application
 {
 public:

@@ -10,15 +10,25 @@ void InputDevices::OpenPad()
     int count = 0;
     auto* ids = SDL_GetGamepads(&count);
     for (int i = 0; ids && i < count && !mGamepad; ++i)
+    {
         mGamepad = SDL_OpenGamepad(ids[i]);
+    }
     SDL_free(ids);
     if (mGamepad)
-        if (const auto* name = SDL_GetGamepadName(mGamepad)) mName = name;
+    {
+        if (const auto* name = SDL_GetGamepadName(mGamepad))
+        {
+            mName = name;
+        }
+    }
 }
 
 void InputDevices::ClosePad()
 {
-    if (mGamepad) SDL_CloseGamepad(mGamepad);
+    if (mGamepad)
+    {
+        SDL_CloseGamepad(mGamepad);
+    }
     mGamepad = nullptr;
     mName.clear();
 }
@@ -54,7 +64,10 @@ void InputDevices::ProcessEvent(const SDL_Event& event, InputState& state)
         ClosePad();
         OpenPad();
     }
-    if (event.type == SDL_EVENT_GAMEPAD_ADDED && !mGamepad) OpenPad();
+    if (event.type == SDL_EVENT_GAMEPAD_ADDED && !mGamepad)
+    {
+        OpenPad();
+    }
 
     if (mWindowId == 0)
     {
@@ -146,8 +159,14 @@ void InputDevices::SampleKeyboard(InputState& state, const bool* down, InputCapt
     {
         const auto key = static_cast<Key>(i);
         // 別窓から戻るとき、入力中だった文字を新たな押下にしない。
-        if (!down[keys[i]]) mBlockedKeys[i] = false;
-        else if (capture.keyboard && !shortcut::IsAuxiliary(key)) mBlockedKeys[i] = true;
+        if (!down[keys[i]])
+        {
+            mBlockedKeys[i] = false;
+        }
+        else if (capture.keyboard && !shortcut::IsAuxiliary(key))
+        {
+            mBlockedKeys[i] = true;
+        }
         state.Keyboard.Advance(key, down[keys[i]] && !mBlockedKeys[i]);
     }
 }
@@ -162,7 +181,9 @@ void InputDevices::Sample(InputState& state, InputCapture capture)
     }
     mBlockedMouse &= mButtons;
     for (int i = 0; i < static_cast<int>(MouseButton::Count); ++i)
+    {
         state.Mouse.Advance(static_cast<MouseButton>(i), (mButtons & ~mBlockedMouse & SDL_BUTTON_MASK(i + 1)) != 0);
+    }
 
     static constexpr SDL_GamepadButton buttons[] = {
         SDL_GAMEPAD_BUTTON_SOUTH, SDL_GAMEPAD_BUTTON_EAST, SDL_GAMEPAD_BUTTON_WEST,
@@ -178,7 +199,9 @@ void InputDevices::Sample(InputState& state, InputCapture capture)
     pad.mConnected = mGamepad != nullptr;
     pad.mName = mName;
     for (size_t i = 0; i < std::size(buttons); ++i)
+    {
         pad.Advance(static_cast<PadButton>(i), mGamepad && SDL_GetGamepadButton(mGamepad, buttons[i]));
+    }
     const auto axis = [&](SDL_GamepadAxis code) -> int {
         return mGamepad ? SDL_GetGamepadAxis(mGamepad, code) : 0;
     };

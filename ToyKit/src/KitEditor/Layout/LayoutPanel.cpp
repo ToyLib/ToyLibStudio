@@ -24,24 +24,31 @@ void SceneViewer::Session::AddMenu(const char* title, LayoutDraft::Kind kind, co
         if (kind == LayoutDraft::Static && !owner->CapturePresets().empty() && ImGui::BeginMenu("SceneCapture"))
         {
             for (const auto& [id, data] : owner->CapturePresets())
+            {
                 if (ImGui::MenuItem(id.c_str()))
                 {
                     draft.Add(kind, "Capture/" + id);
                     dirty = reveal = true;
                 }
+            }
             ImGui::EndMenu();
         }
         for (const auto& [type, factory] : registry)
         {
             if (kind == LayoutDraft::Static && type.starts_with("Capture/") &&
-                owner->CapturePresets().contains(type.substr(8))) continue;
+                owner->CapturePresets().contains(type.substr(8)))
+            {
+                continue;
+            }
             if (kind == LayoutDraft::Player)
             {
                 if (const auto* issue = owner->PlayerIssue(type))
                 {
                     ImGui::MenuItem(type.c_str(), nullptr, false, false);
                     if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
+                    {
                         ImGui::SetTooltip("%s", issue);
+                    }
                     continue;
                 }
             }
@@ -130,14 +137,21 @@ void SceneViewer::Session::Rows()
     reveal = false;
 }
 
+// 配置を種類ごとに一覧し、編集対象の選択をシーン上のマーカーと共有する。
 void SceneViewer::Session::Placements(Application& app, float scale)
 {
-    if (ImGui::Checkbox("Top View", &overhead)) fit = true;
+    if (ImGui::Checkbox("Top View", &overhead))
+    {
+        fit = true;
+    }
     ImGui::SetItemTooltip("真上から配置を確認します。点を左クリックで選択、左ドラッグで配置を移動。右ドラッグで視点を移動、ホイールで拡大縮小。");
     if (overhead)
     {
         ImGui::SameLine();
-        if (ImGui::Button("Fit All")) fit = true;
+        if (ImGui::Button("Fit All"))
+        {
+            fit = true;
+        }
         ImGui::SameLine();
         ImGui::BeginDisabled(!draft.selected);
         if (ImGui::Button("Center Selected") && draft.selected)
@@ -157,7 +171,10 @@ void SceneViewer::Session::Placements(Application& app, float scale)
             const auto right = left + ImGui::GetWindowWidth();
             shift = std::clamp(left > width - right ? 1 - left / width : -right / width, -.75f, .75f);
         }
-        if (panelShift != shift) fit = true;
+        if (panelShift != shift)
+        {
+            fit = true;
+        }
         panelShift = shift;
     }
     AddMenu("+ Static", LayoutDraft::Static, owner->StaticObjects());
@@ -190,7 +207,9 @@ void SceneViewer::Session::Placements(Application& app, float scale)
     }
     const bool noPlayer = draft.groups.front().rows.empty();
     if (noPlayer && owner->LayoutPlayerDefault())
+    {
         AddMenu("+ Player", LayoutDraft::Player, owner->Players());
+    }
     if (owner->Particles().empty() && owner->StaticObjects().empty() && owner->NPCs().empty() &&
         owner->Companions().empty() && owner->Enemies().empty() &&
         std::ranges::none_of(draft.groups, [](const auto& group) { return !group.rows.empty(); }))
@@ -227,6 +246,7 @@ void SceneViewer::Session::Placements(Application& app, float scale)
     }
 }
 
+// 現在のレイアウトに対する編集をまとめ、配置一覧と選択中の詳細を同じ下書きから表示する。
 bool SceneViewer::Session::Layout(SceneEditorTab tab, Application& app, float scale)
 {
     const bool stage = tab == SceneEditorTab::Stage;

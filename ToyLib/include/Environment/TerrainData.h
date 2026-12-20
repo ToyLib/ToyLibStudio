@@ -19,18 +19,24 @@ struct TerrainData
         if (!(width >= 1 && width <= 10000 && depth >= 1 && depth <= 10000) ||
             resolution < 2 || resolution > 257 || heights.size() != resolution*resolution ||
             !std::all_of(heights.begin(), heights.end(), [](float y) { return std::abs(y) <= 100000; }))
+        {
             throw std::runtime_error("Invalid terrain dimensions or heights");
+        }
     }
 
     // Sample the two triangles of the old grid so resizing keeps the surface at shared points.
     TerrainData Resized(float newWidth, float newDepth, unsigned n) const
     {
         Validate();
-        if (n < 2 || n > 257) throw std::runtime_error("Invalid terrain resolution");
+        if (n < 2 || n > 257)
+        {
+            throw std::runtime_error("Invalid terrain resolution");
+        }
         TerrainData result{newWidth,newDepth,n,std::vector<float>(n*n)};
         result.Validate();
         const float step = float(resolution-1)/(n-1);
         for (unsigned row = 0; row < n; ++row)
+        {
             for (unsigned col = 0; col < n; ++col)
             {
                 const float u = col*step, v = row*step;
@@ -41,9 +47,10 @@ struct TerrainData
                 const float a = heights[i], b = heights[i+1];
                 const float c = heights[i+resolution], d = heights[i+resolution+1];
                 result.heights[row*n+col] = dx+dz <= 1
-                    ? a+(b-a)*dx+(c-a)*dz
-                    : d+(c-d)*(1-dx)+(b-d)*(1-dz);
+                                                    ? a+(b-a)*dx+(c-a)*dz
+                                                    : d+(c-d)*(1-dx)+(b-d)*(1-dz);
             }
+        }
         return result;
     }
 
@@ -59,11 +66,13 @@ struct TerrainData
         const unsigned n = resolution;
         result.reserve(6*(n-1)*(n-1));
         for (unsigned row = 0; row+1 < n; ++row)
+        {
             for (unsigned col = 0; col+1 < n; ++col)
             {
                 const unsigned a = row*n+col;
                 result.insert(result.end(), {a,a+1,a+n, a+n,a+1,a+n+1});
             }
+        }
         return result;
     }
 
@@ -81,7 +90,10 @@ struct TerrainData
         {
             auto a = indices[i], b = indices[i+1], c = indices[i+2];
             auto normal = Vector3::Cross(Point(b)-Point(a),Point(c)-Point(a));
-            for (auto j : {a,b,c}) sums[j] += normal;
+            for (auto j : {a,b,c})
+            {
+                sums[j] += normal;
+            }
             // +Z view space uses the opposite winding to the normal cross product.
             std::swap(indices[i+1],indices[i+2]);
         }

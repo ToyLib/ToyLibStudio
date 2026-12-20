@@ -6,6 +6,7 @@
 
 namespace toy::detail {
 
+// BGM の再生状態を保持し、曲の切り替えと停止を処理する。
 class MusicPlayer
 {
 public:
@@ -21,7 +22,10 @@ public:
     void FillStats(AudioStats& stats) const;
     void Update(float dt)
     {
-        if (auto* stream = ActiveStream()) stream->Update(dt, mVolume);
+        if (auto* stream = ActiveStream())
+        {
+            stream->Update(dt, mVolume);
+        }
     }
 
 private:

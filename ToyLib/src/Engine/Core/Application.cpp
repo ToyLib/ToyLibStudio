@@ -62,21 +62,33 @@ Application::~Application()
 void Application::InstallUI(std::unique_ptr<IApplicationUI> ui)
 {
     if (!ui || mApplicationUI || mWindow)
+    {
         throw std::logic_error("Install one application UI before initialization");
+    }
     mApplicationUI = std::move(ui);
 }
 
 void Application::SetInitialVirtualResolution(int width, int height)
 {
-    if (mRenderer) throw std::logic_error("Set virtual resolution before initialization");
-    if (width <= 0 || height <= 0) throw std::invalid_argument("Virtual resolution must be positive");
+    if (mRenderer)
+    {
+        throw std::logic_error("Set virtual resolution before initialization");
+    }
+    if (width <= 0 || height <= 0)
+    {
+        throw std::invalid_argument("Virtual resolution must be positive");
+    }
     mVirtualWidth = width;
     mVirtualHeight = height;
 }
 
+// 描画 API とウィンドウを確定してから各システムを準備し、最初のシーンが描画と音声を使える状態でゲームを開始する。
 bool Application::Initialize()
 {
-    if (mApplicationUI) mApplicationUI->BeforeSDLInit();
+    if (mApplicationUI)
+    {
+        mApplicationUI->BeforeSDLInit();
+    }
     if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD))
     {
         toy::LogError("[Application] SDL_Init failed: %s", SDL_GetError());
@@ -93,7 +105,9 @@ bool Application::Initialize()
                  "Game/Settings/System/Application_Settings.json");
     // 設定ファイルを読み込めない場合も、描画リソースの生成前に API を確定する。
     if (RenderBackendState::Get().Type() == RenderBackendType::Unknown)
+    {
         RenderBackendState::Get().Set(ParseRenderBackend({}));
+    }
     if (mScreenWidth  <= 0)
     {
         mScreenWidth  = 1280;
@@ -221,7 +235,10 @@ bool Application::Initialize()
 
     // 共通アセットはゲームの切り替え後も保持する。
     mAssetManager->Mount(toy::Mount::ToyKit, "ToyKit/Assets");
-    if (mApplicationUI) mApplicationUI->Initialize();
+    if (mApplicationUI)
+    {
+        mApplicationUI->Initialize();
+    }
 
     // OpenAL 初期化（デバイス + コンテキスト）
     // InitGame() で最初のシーンが BGM や効果音を再生できるようにする。
@@ -229,7 +246,10 @@ bool Application::Initialize()
 
     LoadData();
     InitGame();
-    if (mApplicationUI) mApplicationUI->OnGameStarted();
+    if (mApplicationUI)
+    {
+        mApplicationUI->OnGameStarted();
+    }
 
     mIsActive   = true;
     mIsPause    = false;
@@ -300,7 +320,10 @@ void Application::Shutdown()
     }
     
     ShutdownGame();
-    if (mApplicationUI) mApplicationUI->Shutdown();
+    if (mApplicationUI)
+    {
+        mApplicationUI->Shutdown();
+    }
     UnloadData();
     DebugDraw::Shutdown();
 
@@ -334,9 +357,13 @@ void Application::Shutdown()
 // 入力処理
 //=============================================================
 
+// 終了操作を先に処理し、UI が消費したイベントをゲームに重ねて渡さないようにする。
 void Application::ProcessInput()
 {
-    if (mApplicationUI) mApplicationUI->PrepareInput();
+    if (mApplicationUI)
+    {
+        mApplicationUI->PrepareInput();
+    }
     detail::InputRouter router(*mInputSys);
     router.BeginFrame();
     
@@ -492,10 +519,19 @@ void Application::ProcessInput()
     {
         mApplicationUI->ProcessInput(state);
     }
-    if (GetSimulationMode() != SimulationMode::Paused) mActorManager->ProcessInput(state, uiCaptured);
+    if (GetSimulationMode() != SimulationMode::Paused)
+    {
+        mActorManager->ProcessInput(state, uiCaptured);
+    }
 
-    if (uiCaptured) ProcessCapturedInput(state);
-    else ProcessInput(state);
+    if (uiCaptured)
+    {
+        ProcessCapturedInput(state);
+    }
+    else
+    {
+        ProcessInput(state);
+    }
 }
 
 
@@ -571,7 +607,10 @@ void Application::UpdateFrame()
         mCompletedFrameStats.FPS = frameSeconds > 0.f ? 1.f / frameSeconds : 0.f;
         mCompletedFrameStats.FrameLimitTimeMs = float(now - beforeLimit) * 1.e-6f;
     }
-    else mCompletedFrameStats = {};
+    else
+    {
+        mCompletedFrameStats = {};
+    }
 
     // 統計には実測時間を使い、ゲーム更新だけに上限を設ける。
     float deltaTime = frameSeconds;
@@ -743,6 +782,7 @@ void Application::HandleWindowResized()
     
 }
 
+// フルスクリーンへの移行と解除に合わせて、ウィンドウのサイズと表示状態を調整する。
 void Application::SetFullscreen(bool enable)
 {
     if (!mWindow)

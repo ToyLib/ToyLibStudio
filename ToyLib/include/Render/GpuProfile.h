@@ -52,7 +52,10 @@ public:
     void SetMode(GpuProfileMode requested)
     {
         const auto mode = requested > mProfile.capability ? mProfile.capability : requested;
-        if (mode == mProfile.mode) return;
+        if (mode == mProfile.mode)
+        {
+            return;
+        }
         mProfile.mode = mode;
         ++mProfile.session;
         mProfile.latest = {};
@@ -64,7 +67,10 @@ public:
 
     void Start(GpuSample& sample)
     {
-        if (mProfile.mode == GpuProfileMode::Off) return;
+        if (mProfile.mode == GpuProfileMode::Off)
+        {
+            return;
+        }
         sample = {};
         sample.frame = mProfile.frame;
         sample.session = mProfile.session;
@@ -75,7 +81,10 @@ public:
 
     bool BeginPass(const char* name, int index = -1)
     {
-        if (!mActive || !mDetailed) return false;
+        if (!mActive || !mDetailed)
+        {
+            return false;
+        }
         if (mActive->count == GpuSample::MaxPasses)
         {
             ++mActive->omitted;
@@ -89,7 +98,10 @@ public:
     void EndPass() { Stamp(2 * mActive->count); }
     void Finish()
     {
-        if (mActive) Stamp(mActive->QueryCount() - 1);
+        if (mActive)
+        {
+            Stamp(mActive->QueryCount() - 1);
+        }
         mActive = nullptr;
     }
 
@@ -97,14 +109,19 @@ public:
     void Publish(GpuSample& sample, const Ticks& ticks, unsigned bits, double period)
     {
         if (!bits || bits > 64 || sample.session != mProfile.session ||
-            sample.frame <= mProfile.latest.frame || mProfile.mode == GpuProfileMode::Off) return;
+            sample.frame <= mProfile.latest.frame || mProfile.mode == GpuProfileMode::Off)
+        {
+            return;
+        }
         const uint64_t mask = UINT64_MAX >> (64 - bits);
         auto duration = [&](unsigned a, unsigned b) {
             return ((ticks[b] - ticks[a]) & mask) * period / 1e6;
         };
         sample.ms = duration(0, sample.QueryCount() - 1);
         for (unsigned i = 0; i < sample.count; ++i)
+        {
             sample.passes[i].ms = duration(i * 2 + 1, i * 2 + 2);
+        }
         mProfile.latest = sample;
     }
 

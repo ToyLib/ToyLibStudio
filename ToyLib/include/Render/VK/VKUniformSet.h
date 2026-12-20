@@ -13,6 +13,7 @@
 namespace toy
 {
 
+// フレームごとに UBO と対応するディスクリプタセットを持ち、更新先をフレーム番号で選ぶ。
 class VKUniformSet
 {
 public:

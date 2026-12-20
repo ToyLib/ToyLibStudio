@@ -39,12 +39,14 @@ public:
     virtual void Bind(State&) = 0;
 };
 
+// 要求を受けた時点で処理が完結し、後続フレームでの更新を必要としないアクション。
 class InstantAction : public ActionDefinition
 {
 public:
     virtual bool Execute(Character&, const runtime::ActionRequest&) = 0;
 };
 
+// 処理を委譲するゲーム側のサービス名と、要求に使うアクション ID を対応付ける。
 class ServiceAction : public ActionDefinition
 {
 public:
@@ -71,11 +73,15 @@ private:
     }
     runtime::ActionStatus Update(Character&, float dt) final
     {
-        if (!completed) Update(dt);
+        if (!completed)
+        {
+            Update(dt);
+        }
         return completed ? runtime::ActionStatus::Completed : runtime::ActionStatus::Running;
     }
 };
 
+// モジュールが公開する振る舞いに、識別子と必要なアクション、引数の既定値を定義する。
 class Behavior : public runtime::Behavior
 {
 public:
@@ -92,6 +98,7 @@ class StateGraphBuilder
 public:
     explicit StateGraphBuilder(runtime::StateGraph& graph) : graph(graph) {}
 
+    // 遷移元を固定し、同じ状態から出る複数の遷移条件をグラフに追加する。
     class Transitions
     {
         runtime::StateGraph& graph;
@@ -101,7 +108,10 @@ public:
         Transitions& OnEvent(std::string name, std::string to,
                              runtime::Operation operation = runtime::Operation::Change)
         {
-            if (!runtime::ValidEvent(name)) throw std::invalid_argument("Invalid Behavior event");
+            if (!runtime::ValidEvent(name))
+            {
+                throw std::invalid_argument("Invalid Behavior event");
+            }
             return On(std::string(runtime::EventPrefix) + name, std::move(to), operation);
         }
         Transitions& On(std::string condition, std::string to,
@@ -112,6 +122,7 @@ public:
         }
     };
 
+    // 一つの状態に振る舞いを割り当て、その状態からの遷移も続けて定義する。
     class Row : public Transitions
     {
         runtime::StateGraph& graph;
@@ -179,11 +190,17 @@ public:
         {
             runtime::ValidateStructure(graph);
             if (registry.nativeGraphs.contains(id))
+            {
                 throw std::invalid_argument("Duplicate StateGraph " + id);
+            }
         }
         for (const auto& [actor, id] : base.assignments)
+        {
             if (registry.assignments.contains(actor))
+            {
                 throw std::invalid_argument("Duplicate StateMachine assignment: " + actor);
+            }
+        }
         registry.nativeGraphs.merge(base.graphs);
         registry.assignments.merge(base.assignments);
     }
@@ -201,7 +218,9 @@ protected:
         Assignment& AssignTo(const std::string& actor)
         {
             if (!character::ValidId(actor) || !owner.assignments.emplace(actor, graph).second)
+            {
                 throw std::invalid_argument("Invalid or duplicate StateMachine assignment: " + actor);
+            }
             return *this;
         }
     };
@@ -210,14 +229,19 @@ protected:
     Assignment StateMachine(const std::string& id)
     {
         if (!graphs.emplace(id, T{}.Build(id)).second)
+        {
             throw std::invalid_argument("Duplicate StateGraph " + id);
+        }
         return {*this, id};
     }
 
     StateGraphBuilder Graph(const std::string& id, const std::string& initial)
     {
         auto [it, added] = graphs.try_emplace(id);
-        if (!added) throw std::invalid_argument("Duplicate StateGraph " + id);
+        if (!added)
+        {
+            throw std::invalid_argument("Duplicate StateGraph " + id);
+        }
         it->second.id = id;
         it->second.initial = initial;
         return StateGraphBuilder(it->second);
@@ -236,12 +260,16 @@ protected:
             return;
         }
         else if constexpr (std::is_base_of_v<InstantAction, T>)
+        {
             spec.handler = [](Character& body, const runtime::ActionRequest& request) {
                 T action;
                 return static_cast<InstantAction&>(action).Execute(body, request);
             };
+        }
         else if constexpr (std::is_base_of_v<ServiceAction, T>)
+        {
             spec.service = static_cast<const ServiceAction&>(instance).Service();
+        }
         else
         {
             static_assert(std::is_base_of_v<toy::kit::Action, T>);
@@ -263,7 +291,9 @@ protected:
     void Condition(const std::string& id, runtime::Condition test)
     {
         if (id.empty() || !test || !Registry().conditions.emplace(id, std::move(test)).second)
+        {
             throw std::invalid_argument("Invalid or duplicate Condition " + id);
+        }
     }
 
 private:

@@ -117,8 +117,14 @@ bool Character::WalkToward(const Vector3& destination, float speed, float dt)
 {
     constexpr float tolerance = .05f;
     const float distance = GetDistanceXZ(*this, destination);
-    if (distance <= tolerance) return true;
-    if (!IsMovable() || !mCollider || !(dt > 0 && speed > 0)) return false;
+    if (distance <= tolerance)
+    {
+        return true;
+    }
+    if (!IsMovable() || !mCollider || !(dt > 0 && speed > 0))
+    {
+        return false;
+    }
     FaceTowardPointXZ(*this, destination);
     MoveUntilWall(DirectionTowardPointXZ(*this, destination) * std::min(distance, speed * dt));
     return GetDistanceXZ(*this, destination) <= tolerance;
@@ -136,7 +142,10 @@ std::optional<Vector3> Character::FindMarkerWorldPosition(const std::string& id)
 {
     for (const auto& marker : mDesc.markers)
     {
-        if (marker.id != id) continue;
+        if (marker.id != id)
+        {
+            continue;
+        }
         const auto& p = marker.position;
         return LocalToWorldPoint(Vector3(p[0], p[1], p[2]));
     }
@@ -146,7 +155,9 @@ std::optional<Vector3> Character::FindMarkerWorldPosition(const std::string& id)
 void Character::UpdatePausedIdle(float dt)
 {
     if (IsActive() && !GetActor()->GetUpdateWhilePaused())
+    {
         MotionController(mMesh).TickDialogueIdle(mDesc.idleClip, dt);
+    }
 }
 
 void Character::PlayAnimation(int clipIndex, toy::AnimFlags flags)
@@ -189,7 +200,10 @@ bool Character::IsPlayingAnimationOnce() const
 
 void Character::SetAnimationSpeed(float rate)
 {
-    if (auto* anim = mMesh ? mMesh->Animation() : nullptr) anim->SetSpeed(rate);
+    if (auto* anim = mMesh ? mMesh->Animation() : nullptr)
+    {
+        anim->SetSpeed(rate);
+    }
 }
 
 void Character::TakeDamage(int amount)
@@ -284,7 +298,7 @@ bool Character::MoveUntilWall(Vector3 step)
     const float radius = std::fabs(direction.x) * extent.x + std::fabs(direction.z) * extent.z;
     Vector3 hitPos, normal;
     if (GetApp()->GetPhysWorld()->Queries().CastWall(center, center + step + direction * radius,
-                                               {.anyOf = toy::C_WALL}, GetActor(), 0.707f, hitPos, normal))
+                                                     {.anyOf = toy::C_WALL}, GetActor(), 0.707f, hitPos, normal))
     {
         step = direction * std::max(0.0f, (hitPos - center).Length() - radius);
         SetPosition(GetPosition() + step);
@@ -408,7 +422,10 @@ void Character::SetupMesh(const CharacterDesc& desc)
 
     if (!desc.cancelRootTranslationBone.empty())
     {
-        if (auto* anim = mMesh->Animation()) anim->FixTranslation(desc.cancelRootTranslationBone);
+        if (auto* anim = mMesh->Animation())
+        {
+            anim->FixTranslation(desc.cancelRootTranslationBone);
+        }
     }
 
     mMesh->SetToonRender(desc.toonRender);
@@ -466,12 +483,18 @@ void Character::SetupGravity(const CharacterDesc& desc)
 
 void Character::UseBehaviorMovement()
 {
-    if (mDirMove) mDirMove->UseExternalInput(true);
+    if (mDirMove)
+    {
+        mDirMove->UseExternalInput(true);
+    }
 }
 
 void Character::ApplyMovementInput(const toy::InputState& input)
 {
-    if (mDirMove) mDirMove->ApplyInput(input);
+    if (mDirMove)
+    {
+        mDirMove->ApplyInput(input);
+    }
 }
 
 void Character::SetupMove()

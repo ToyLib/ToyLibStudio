@@ -8,6 +8,7 @@
 #include "Render/LightingManager.h"
 
 namespace game_entry::StarRelayRaw {
+// 文字をビルボードとして表示する経路を実際の描画環境で確認する。
 static void CheckTextBillboard(Application& app)
 {
     using namespace toy;
@@ -60,7 +61,7 @@ static void CheckTextBillboard(Application& app)
 
     // 画面中心から外れた文字も、俯瞰・ロール・真上の各視点で水平を保つ。
     for (const auto& view : {
-        Matrix4::CreateLookAt(Vector3(3, 4, -4), Vector3(2, 0, 0), Vector3::UnitY),
+             Matrix4::CreateLookAt(Vector3(3, 4, -4), Vector3(2, 0, 0), Vector3::UnitY),
         Matrix4::CreateLookAt(Vector3(0, 0, -6), Vector3::Zero, Vector3::UnitX),
         Matrix4::CreateLookAt(Vector3(0, 8, 0), Vector3::Zero, Vector3::UnitZ)})
     {
@@ -160,7 +161,10 @@ struct GameplaySmoke
             tick();
             CHECK(app.footsteps->IsPlaying());
         };
-        for (int i = 0; i < 30; ++i) tick();
+        for (int i = 0; i < 30; ++i)
+        {
+            tick();
+        }
         {
             auto* wizard = app.master->GetComponent<toy::SkeletalMeshComponent>();
             CHECK(wizard);
@@ -212,10 +216,16 @@ struct GameplaySmoke
                 CHECK(ghost.paletteCount == part.paletteCount);
                 CHECK(part.paletteOffset + part.paletteCount <= recorded.size());
                 for (size_t j = 0; j < part.paletteCount; ++j)
+                {
                     for (int row = 0; row < 4; ++row)
+                    {
                         for (int col = 0; col < 4; ++col)
+                        {
                             CHECK(ghost.matrixPalette[j].mat[row][col] ==
                                   recorded[part.paletteOffset + j].mat[row][col]);
+                        }
+                    }
+                }
             }
             owner->DestroyActor();
             wizard->SetContourFactor(contour);
@@ -235,7 +245,10 @@ struct GameplaySmoke
         tick();
         CHECK(app.hero->GetPosition().y == y);
         app.pauseMenu->Cancel();
-        for (int i = 0; i < 60; ++i) tick();
+        for (int i = 0; i < 60; ++i)
+        {
+            tick();
+        }
         CHECK(app.gravity->IsGrounded());
         walk();
         app.TogglePause();
@@ -263,7 +276,10 @@ struct GameplaySmoke
 int main()
 {
     game_entry::StarRelayRaw::Application app;
-    if (!app.Initialize()) return 1;
+    if (!app.Initialize())
+    {
+        return 1;
+    }
     game_entry::StarRelayRaw::CheckTextBillboard(app);
     game_entry::StarRelayRaw::GameplaySmoke::Run(app);
     auto timer = SDL_AddTimer(1500, [](void*, SDL_TimerID, Uint32) -> Uint32 {
@@ -272,7 +288,10 @@ int main()
         SDL_PushEvent(&quit);
         return 0;
     }, nullptr);
-    if (timer) app.RunLoop();
+    if (timer)
+    {
+        app.RunLoop();
+    }
     app.Shutdown();
     return timer ? 0 : 1;
 }

@@ -36,8 +36,14 @@ public:
     {
         for (const auto& h : mHandlers)
         {
-            if (h.permanent) h.permanent(e);
-            else if (auto scoped = h.scoped.lock(); scoped && *scoped) (*scoped)(e);
+            if (h.permanent)
+            {
+                h.permanent(e);
+            }
+            else if (auto scoped = h.scoped.lock(); scoped && *scoped)
+            {
+                (*scoped)(e);
+            }
         }
     }
 

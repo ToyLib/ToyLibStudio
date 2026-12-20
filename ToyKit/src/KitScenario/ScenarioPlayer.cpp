@@ -15,7 +15,10 @@ using Json = nlohmann::json;
 std::string Required(const Json& item, const char* key)
 {
     auto value = item.at(key).get<std::string>();
-    if (value.empty()) throw std::runtime_error(std::string("Empty scenario field: ") + key);
+    if (value.empty())
+    {
+        throw std::runtime_error(std::string("Empty scenario field: ") + key);
+    }
     return value;
 }
 
@@ -27,7 +30,9 @@ ScenarioCamera ReadCamera(const Json& camera)
     result.actor = Required(lookAt, "actor");
     auto number = [](const Json& value) {
         if (!value.is_number() || !std::isfinite(value.get<float>()))
+        {
             throw std::invalid_argument("Camera values must be finite numbers");
+        }
         return value.get<float>();
     };
     if (lookAt.contains("marker"))
@@ -38,21 +43,40 @@ ScenarioCamera ReadCamera(const Json& camera)
     {
         const auto& offset = lookAt.at("offset");
         if (!offset.is_array() || offset.size() != 3)
+        {
             throw std::invalid_argument("Camera offset must be [x,y,z]");
-        for (size_t i = 0; i < 3; ++i) result.offset[i] = number(offset[i]);
+        }
+        for (size_t i = 0; i < 3; ++i)
+        {
+            result.offset[i] = number(offset[i]);
+        }
     }
-    if (camera.contains("duration")) result.duration = number(camera.at("duration"));
-    if (result.duration < 0.f) throw std::invalid_argument("Negative camera duration");
+    if (camera.contains("duration"))
+    {
+        result.duration = number(camera.at("duration"));
+    }
+    if (result.duration < 0.f)
+    {
+        throw std::invalid_argument("Negative camera duration");
+    }
     return result;
 }
 
 ScenarioRoute Route(const Json& item)
 {
     if (item.contains("next") && item.contains("signal"))
+    {
         throw std::runtime_error("A scenario route cannot have both next and signal");
+    }
     ScenarioRoute route;
-    if (item.contains("next")) route.next = Required(item, "next");
-    if (item.contains("signal")) route.signal = Required(item, "signal");
+    if (item.contains("next"))
+    {
+        route.next = Required(item, "next");
+    }
+    if (item.contains("signal"))
+    {
+        route.signal = Required(item, "signal");
+    }
     return route;
 }
 } // namespace
@@ -72,22 +96,33 @@ ScenarioDesc ParseScenario(const std::string& json)
     {
         const auto id = Required(item, "id");
         auto [it, inserted] = result.lines.try_emplace(id);
-        if (!inserted) throw std::runtime_error("Duplicate scenario node: " + id);
+        if (!inserted)
+        {
+            throw std::runtime_error("Duplicate scenario node: " + id);
+        }
         auto& line = it->second;
         line.speaker = item.value("speaker", "");
         line.text = Required(item, "text");
         if (item.contains("environment"))
         {
             auto preset = Required(item.at("environment"), "id");
-            if (!StudioPaths::ValidId(preset)) throw std::runtime_error("Invalid environment ID: " + preset);
+            if (!StudioPaths::ValidId(preset))
+            {
+                throw std::runtime_error("Invalid environment ID: " + preset);
+            }
             line.environment = std::move(preset);
         }
-        if (item.contains("camera")) line.camera = ReadCamera(item.at("camera"));
+        if (item.contains("camera"))
+        {
+            line.camera = ReadCamera(item.at("camera"));
+        }
         if (item.contains("choices"))
         {
             const auto& choices = item.at("choices").get_ref<const Json::array_t&>();
             if (choices.empty() || item.contains("next") || item.contains("signal"))
+            {
                 throw std::runtime_error("Invalid scenario choices: " + id);
+            }
             for (const auto& choice : choices)
             {
                 line.choices.push_back(Required(choice, "text"));
@@ -102,23 +137,36 @@ ScenarioDesc ParseScenario(const std::string& json)
         {
             const auto& index = item.at("defaultChoice");
             if (!index.is_number_integer() || index < 0 || index >= line.choices.size())
+            {
                 throw std::runtime_error("Invalid scenario defaultChoice: " + id);
+            }
             line.defaultChoice = index.get<int>();
         }
     }
     if (!result.lines.contains(result.start))
+    {
         throw std::runtime_error("Unknown scenario start: " + result.start);
+    }
     for (const auto& [id, line] : result.lines)
+    {
         for (const auto& route : line.routes)
+        {
             if (!route.next.empty() && !result.lines.contains(route.next))
+            {
                 throw std::runtime_error("Unknown scenario destination: " + id + " -> " + route.next);
+            }
+        }
+    }
     return result;
 }
 
 ScenarioDesc LoadScenario(const std::filesystem::path& file)
 {
     std::ifstream input(file, std::ios::binary);
-    if (!input) throw std::runtime_error("Cannot open scenario: " + file.string());
+    if (!input)
+    {
+        throw std::runtime_error("Cannot open scenario: " + file.string());
+    }
     return ParseScenario(std::string(std::istreambuf_iterator<char>(input), {}));
 }
 
@@ -129,7 +177,10 @@ void ScenarioCatalog::Load(const std::filesystem::path& assets)
     std::map<std::string, fs::path> sources;
     for (const auto& file : fs::recursive_directory_iterator(StudioPaths(assets).Resolve(StudioPaths::Folder(StudioPaths::Scenarios))))
     {
-        if (!file.is_regular_file() || file.path().extension() != ".json") continue;
+        if (!file.is_regular_file() || file.path().extension() != ".json")
+        {
+            continue;
+        }
         try
         {
             auto scenario = LoadScenario(file.path());
@@ -154,7 +205,10 @@ void ScenarioCatalog::Load(const std::filesystem::path& assets)
 const ScenarioDesc& ScenarioCatalog::Get(const std::string& eventID) const
 {
     auto it = mEntries.find(eventID);
-    if (it == mEntries.end()) throw std::runtime_error("Unavailable scenario eventID: " + eventID);
+    if (it == mEntries.end())
+    {
+        throw std::runtime_error("Unavailable scenario eventID: " + eventID);
+    }
     return it->second;
 }
 
@@ -168,9 +222,13 @@ ScenarioPlayer::Present ScenarioPlayer::MessageBox(toy::MessageBoxActor& box)
 {
     return [&box](const ScenarioLine& line, Decide decide) {
         if (line.choices.empty())
+        {
             box.Show(line.Message(), [decide = std::move(decide)] { decide(0); });
+        }
         else
+        {
             box.ShowWithChoices(line.Message(), line.choices, std::move(decide), line.defaultChoice);
+        }
     };
 }
 
@@ -200,9 +258,14 @@ void ScenarioPlayer::Show(const std::string& id)
     // 行の表示前に環境と視点を切り替える。環境の切り替え失敗は記録し、会話は続行する。
     const auto& line = mScenario.lines.at(id);
     if (line.environment && mOnEnvironment && !mOnEnvironment(*line.environment))
+    {
         toy::LogError("Scenario %s / %s: cannot switch environment to %s",
                       mScenario.eventID.c_str(), id.c_str(), line.environment->c_str());
-    if (line.camera && mOnCamera) mOnCamera(*line.camera);
+    }
+    if (line.camera && mOnCamera)
+    {
+        mOnCamera(*line.camera);
+    }
     // Hide() も通常の決定通知を送る。中断・再生し直し・二重決定では行を進めない。
     mPending = std::make_shared<Decide>([this, &line](int index) {
         mPending.reset();
@@ -229,6 +292,9 @@ void ScenarioPlayer::Advance(const ScenarioRoute& route)
     // 終了通知から別の会話が始まっても、今回の終了処理がその状態を上書きしないようにする。
     auto done = std::move(mOnEnd);
     const auto signal = route.signal;
-    if (done) done(signal);
+    if (done)
+    {
+        done(signal);
+    }
 }
 } // namespace toy::kit

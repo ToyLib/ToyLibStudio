@@ -16,11 +16,17 @@ bool Valid(const SceneAudioSettings& bgm)
 {
     if (!std::isfinite(bgm.volume) || bgm.volume < 0 || bgm.volume > 1 ||
         !std::isfinite(bgm.fadeInSec) || bgm.fadeInSec < 0 ||
-        static_cast<size_t>(bgm.mode) >= std::size(BGMModeNames)) return false;
-    if (bgm.file.empty()) return bgm.mode != BGMMode::Play;
+        static_cast<size_t>(bgm.mode) >= std::size(BGMModeNames))
+    {
+        return false;
+    }
+    if (bgm.file.empty())
+    {
+        return bgm.mode != BGMMode::Play;
+    }
     const std::filesystem::path path(bgm.file);
     return (bgm.file.starts_with(std::string(StudioPaths::BGM) + "/") ||
-            bgm.file.starts_with(StudioPaths::Prefix(StudioPaths::BGM))) &&
+               bgm.file.starts_with(StudioPaths::Prefix(StudioPaths::BGM))) &&
            path.has_filename() && path.lexically_normal().generic_string() == bgm.file &&
            bgm.file.find('\\') == std::string::npos;
 }
@@ -47,7 +53,9 @@ void SceneAudio::Init(AudioSystem* audioSystem, const std::string& path)
     mPath = path;
     std::error_code ec;
     if (!path.empty() && std::filesystem::exists(path, ec) && !Reload())
+    {
         toy::LogError("Failed to load scene audio: %s", path.c_str());
+    }
 }
 
 void SceneAudio::Release()
@@ -65,16 +73,25 @@ bool SceneAudio::Reload()
     try
     {
         std::ifstream input(mPath);
-        if (!input) return false;
+        if (!input)
+        {
+            return false;
+        }
         const auto root = Json::parse(input);
         const auto& b = root.at("bgm");
         const auto mode = b.at("mode").get<std::string>();
         const auto it = std::find(std::begin(BGMModeNames), std::end(BGMModeNames), mode);
-        if (it == std::end(BGMModeNames)) return false;
+        if (it == std::end(BGMModeNames))
+        {
+            return false;
+        }
         SceneAudioSettings next{static_cast<BGMMode>(it - std::begin(BGMModeNames)),
                                 b.at("file").get<std::string>(), b.at("volume").get<float>(),
                                 b.at("fadeInSec").get<float>()};
-        if (!Valid(next)) return false;
+        if (!Valid(next))
+        {
+            return false;
+        }
         mSettings = next;
         mSource = root.dump();
         Apply();
@@ -94,20 +111,32 @@ bool SceneAudio::SaveAs(const std::string& path, const SceneAudioSettings& setti
 
 bool SceneAudio::Save(const SceneAudioSettings& settings)
 {
-    if (mPath.empty() || !Valid(settings)) return false;
+    if (mPath.empty() || !Valid(settings))
+    {
+        return false;
+    }
     const auto root = Encode(settings);
     if (mSource.empty())
     {
-        if (!JsonHelper::CreateNewFile(mPath, root)) return false;
+        if (!JsonHelper::CreateNewFile(mPath, root))
+        {
+            return false;
+        }
     }
     else
     {
         std::ifstream input(mPath);
-        if (!input) return false;
+        if (!input)
+        {
+            return false;
+        }
         const auto current = Json::parse(input, nullptr, false);
         input.close();
         if (current.is_discarded() || current.dump() != mSource ||
-            !JsonHelper::ReplaceWithBackup(mPath, root)) return false;
+            !JsonHelper::ReplaceWithBackup(mPath, root))
+        {
+            return false;
+        }
     }
     mSettings = settings;
     mSource = root.dump();
@@ -117,7 +146,10 @@ bool SceneAudio::Save(const SceneAudioSettings& settings)
 
 void SceneAudio::Apply()
 {
-    if (!mAudioSystem) return;
+    if (!mAudioSystem)
+    {
+        return;
+    }
     auto& audioSystem = *mAudioSystem;
     audioSystem.StopMusic(toy::MusicLayer::Preview);
     const auto& bgm = mSettings;

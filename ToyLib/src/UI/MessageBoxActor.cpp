@@ -288,7 +288,10 @@ void MessageBoxActor::ShowChoices()
                       [handle = GetHandle()](int index)
                       {
                           auto* box = static_cast<MessageBoxActor*>(handle.Resolve());
-                          if (!box) return;
+                          if (!box)
+                          {
+                              return;
+                          }
                           // 閉じてから通知（onDecide の中で Show し直せるように）
                           auto onDecide = std::move(box->mOnDecide);
                           box->mChoiceShown = false;
@@ -301,7 +304,10 @@ void MessageBoxActor::ShowChoices()
                       [handle = GetHandle()]()
                       {
                           auto* box = static_cast<MessageBoxActor*>(handle.Resolve());
-                          if (!box) return;
+                          if (!box)
+                          {
+                              return;
+                          }
                           // キャンセル：メッセージに戻る（A でもう一度出せる）
                           box->mChoiceShown     = false;
                           box->mChoiceCancelled = true;

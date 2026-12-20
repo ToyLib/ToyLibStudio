@@ -162,6 +162,7 @@ struct PhysicsStats
     uint64_t rays{}, spheres{}, ground{}, views{};
 };
 
+// 地形ポリゴンから指定位置で最も高い面や、高さの上限を満たす面を探す。
 class TerrainCollision
 {
 public:
@@ -180,6 +181,7 @@ private:
     TerrainGrid          mTerrainGrid{};
 };
 
+// 地形と床コライダーを合わせて調べ、足元の高さや落下中の接地点を求める。
 class GroundQueries
 {
 public:
@@ -231,6 +233,7 @@ private:
     float mGroundEpsY        { 0.02f }; // tolerance
 };
 
+// シーンに登録されたコライダーを対象に、物理判定に必要な空間検索を行う。
 class PhysicsQueries
 {
 public:

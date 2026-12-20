@@ -19,34 +19,71 @@ const char* StatusName(ActionStatus status)
     return names[int(status)];
 }
 
+// 実行条件と使用チャネルの競合を調べ、要求が成立した段階で優先度の低い実行を中断する。
 ActionResult ActionController::Request(Character& body, const ActionRequest& request, const char*& reason,
                                        const std::string& owner, ActionHandle& handle)
 {
     TOY_PROFILE_SCOPE(request);
     handle = 0;
-    if (dispatching) { reason = "inside Action callback"; return ActionResult::Rejected; }
+    if (dispatching)
+    {
+        reason = "inside Action callback";
+        return ActionResult::Rejected;
+    }
     const auto it = actions.find(request.id);
-    if (it == actions.end()) { reason = "not equipped"; return ActionResult::Unavailable; }
+    if (it == actions.end())
+    {
+        reason = "not equipped";
+        return ActionResult::Unavailable;
+    }
     const auto& spec = it->second;
-    if (!body.IsActive()) reason = "inactive";
-    else if (body.IsDefeated()) reason = "defeated";
-    else if (body.IsHitStopping() && !spec.allowDuringHitStop) reason = "hit stop";
-    else if (!body.IsMovable() && !spec.allowWhileBusy) reason = "movement locked";
-    else if (!spec.Executable()) reason = "missing service";
-    else if (spec.requiresInput && !request.input) reason = "input required";
+    if (!body.IsActive())
+    {
+        reason = "inactive";
+    }
+    else if (body.IsDefeated())
+    {
+        reason = "defeated";
+    }
+    else if (body.IsHitStopping() && !spec.allowDuringHitStop)
+    {
+        reason = "hit stop";
+    }
+    else if (!body.IsMovable() && !spec.allowWhileBusy)
+    {
+        reason = "movement locked";
+    }
+    else if (!spec.Executable())
+    {
+        reason = "missing service";
+    }
+    else if (spec.requiresInput && !request.input)
+    {
+        reason = "input required";
+    }
     else
     {
         // Inspect every incumbent before creating or terminating anything.
         std::vector<ActionHandle> victims;
         for (const auto& [key, exec] : active)
         {
-            if (exec.run.status != ActionStatus::Running) continue;
-            if (exec.run.id == request.id) { reason = "already active"; return ActionResult::Rejected; }
+            if (exec.run.status != ActionStatus::Running)
+            {
+                continue;
+            }
+            if (exec.run.id == request.id)
+            {
+                reason = "already active";
+                return ActionResult::Rejected;
+            }
             const auto& other = actions.at(exec.run.id).policy;
             bool overlaps = std::ranges::any_of(spec.policy.channels, [&](const auto& channel) {
                 return other.channels.contains(channel);
             });
-            if (!overlaps) continue;
+            if (!overlaps)
+            {
+                continue;
+            }
             if (!other.interruptible || other.priority >= spec.policy.priority)
             {
                 reason = other.interruptible ? "channel busy" : "uninterruptible";
@@ -64,17 +101,34 @@ ActionResult ActionController::Request(Character& body, const ActionRequest& req
         if (spec.create)
         {
             instance = spec.create();
-            if (!instance) { reason = "factory declined"; return ActionResult::Rejected; }
+            if (!instance)
+            {
+                reason = "factory declined";
+                return ActionResult::Rejected;
+            }
         }
         else if (!spec.handler(body, request))
         {
-            if (request.id == "ToyKit.Jump" && !body.IsGrounded()) reason = "not grounded";
-            else if (request.id == "ToyKit.FaceTarget") reason = "no active target";
-            else reason = "handler declined";
+            if (request.id == "ToyKit.Jump" && !body.IsGrounded())
+            {
+                reason = "not grounded";
+            }
+            else if (request.id == "ToyKit.FaceTarget")
+            {
+                reason = "no active target";
+            }
+            else
+            {
+                reason = "handler declined";
+            }
             return ActionResult::Rejected;
         }
+        // 中断対象はここまで保持する。新しい処理が開始を拒否した場合は、元のアクションを続行できる。
         auto preempt = [&] {
-            for (auto victim : victims) End(body, victim, ActionStatus::Cancelled, "Preempted");
+            for (auto victim : victims)
+            {
+                End(body, victim, ActionStatus::Cancelled, "Preempted");
+            }
         };
         reason = "";
         if (!instance)
@@ -99,6 +153,7 @@ ActionResult ActionController::Request(Character& body, const ActionRequest& req
         }
         catch (...)
         {
+            // 開始処理に入った後の例外は実行履歴に失敗として残す。呼び出し側はハンドルで結果を照会できる。
             End(body, handle, ActionStatus::Failed, "Start failed");
             return ActionResult::Started;
         }
@@ -111,25 +166,43 @@ ActionResult ActionController::Request(Character& body, const ActionRequest& req
 
 void ActionController::Flush(BehaviorContext& context)
 {
-    if (dispatching || deferred.empty()) return;
+    if (dispatching || deferred.empty())
+    {
+        return;
+    }
     std::vector<std::pair<std::string, std::string>> batch;
     batch.swap(deferred);
     for (const auto& [owner, id] : batch)
-        if (context.owner == owner) context.Request(id);
+    {
+        if (context.owner == owner)
+        {
+            context.Request(id);
+        }
+    }
 }
 
 const ActionRun* ActionController::Find(ActionHandle handle, const std::string& owner) const
 {
     if (auto it = active.find(handle); it != active.end())
+    {
         return it->second.run.owner == owner ? &it->second.run : nullptr;
+    }
     for (auto it = history.rbegin(); it != history.rend(); ++it)
-        if (it->handle == handle && it->owner == owner) return &*it;
+    {
+        if (it->handle == handle && it->owner == owner)
+        {
+            return &*it;
+        }
+    }
     return nullptr;
 }
 
 bool ActionController::Cancel(Character& body, ActionHandle handle, const std::string& owner)
 {
-    if (dispatching || !active.contains(handle) || !Find(handle, owner)) return false;
+    if (dispatching || !active.contains(handle) || !Find(handle, owner))
+    {
+        return false;
+    }
     End(body, handle, ActionStatus::Cancelled, "Requested");
     return true;
 }
@@ -137,14 +210,23 @@ bool ActionController::Cancel(Character& body, ActionHandle handle, const std::s
 void ActionController::End(Character& body, ActionHandle handle, ActionStatus status, const char* reason)
 {
     auto node = active.extract(handle);
-    if (node.empty()) return;
+    if (node.empty())
+    {
+        return;
+    }
     auto& exec = node.mapped();
     exec.run.status = status;
     exec.run.reason = reason;
     Scope guard(dispatching);
     auto next = exec.instance->Finish(body, exec.run);
-    if (!next.empty()) deferred.emplace_back(exec.run.owner, std::move(next));
-    if (history.size() >= 64) history.pop_front();
+    if (!next.empty())
+    {
+        deferred.emplace_back(exec.run.owner, std::move(next));
+    }
+    if (history.size() >= 64)
+    {
+        history.pop_front();
+    }
     history.push_back(std::move(exec.run));
 }
 
@@ -153,9 +235,18 @@ void ActionController::Leave(Character& body, const std::string& owner, bool sus
     for (auto it = active.begin(); it != active.end();)
     {
         auto& run = (it++)->second.run;
-        if (run.owner != owner) continue;
-        if (suspend && actions.at(run.id).policy.resumeOnPop) run.status = ActionStatus::Suspended;
-        else End(body, run.handle, ActionStatus::Cancelled, reason);
+        if (run.owner != owner)
+        {
+            continue;
+        }
+        if (suspend && actions.at(run.id).policy.resumeOnPop)
+        {
+            run.status = ActionStatus::Suspended;
+        }
+        else
+        {
+            End(body, run.handle, ActionStatus::Cancelled, reason);
+        }
     }
     std::erase_if(deferred, [&](const auto& entry) { return entry.first == owner; });
 }
@@ -163,8 +254,12 @@ void ActionController::Leave(Character& body, const std::string& owner, bool sus
 void ActionController::Resume(const std::string& owner)
 {
     for (auto& [key, exec] : active)
+    {
         if (exec.run.owner == owner && exec.run.status == ActionStatus::Suspended)
+        {
             exec.run.status = ActionStatus::Running;
+        }
+    }
 }
 
 void ActionController::Damaged(Character& body, bool lethal)
@@ -173,12 +268,18 @@ void ActionController::Damaged(Character& body, bool lethal)
     deathPending |= lethal;
     // A hit can originate inside Start/Update/Finish. Never destroy the
     // executing instance while its callback still has a stack frame.
-    if (!dispatching) ResolveDamage(body);
+    if (!dispatching)
+    {
+        ResolveDamage(body);
+    }
 }
 
 void ActionController::ResolveDamage(Character& body)
 {
-    if (!damagePending) return;
+    if (!damagePending)
+    {
+        return;
+    }
     damagePending = false;
     if (deathPending)
     {
@@ -190,43 +291,80 @@ void ActionController::ResolveDamage(Character& body)
     {
         const auto& run = (it++)->second.run;
         if (actions.at(run.id).policy.cancelOnDamage)
+        {
             End(body, run.handle, ActionStatus::Cancelled, "Damage");
+        }
     }
 }
 
 void ActionController::Update(Character& body, float dt)
 {
-    if (dispatching || dt <= 0) return;
+    if (dispatching || dt <= 0)
+    {
+        return;
+    }
     ResolveDamage(body);
-    if (body.IsDefeated()) { Stop(body, "Death"); return; }
-    if (body.IsHitStopping()) return;
+    if (body.IsDefeated())
+    {
+        Stop(body, "Death");
+        return;
+    }
+    if (body.IsHitStopping())
+    {
+        return;
+    }
     Scope guard(dispatching);
     for (auto it = active.begin(); it != active.end();)
     {
         auto& exec = (it++)->second;
-        if (exec.run.status != ActionStatus::Running) continue;
+        if (exec.run.status != ActionStatus::Running)
+        {
+            continue;
+        }
         exec.run.elapsed += dt;
         ActionStatus status;
-        try { status = exec.instance->Update(body, dt); }
-        catch (...) { status = ActionStatus::Failed; }
+        try
+        {
+            status = exec.instance->Update(body, dt);
+        }
+        catch (...)
+        {
+            status = ActionStatus::Failed;
+        }
         if (damagePending)
         {
             const auto handle = exec.run.handle;
             ResolveDamage(body);
             it = active.upper_bound(handle);
-            if (!active.contains(handle)) continue;
+            if (!active.contains(handle))
+            {
+                continue;
+            }
         }
-        if (status == ActionStatus::Running) continue;
-        if (status != ActionStatus::Completed && status != ActionStatus::Cancelled) status = ActionStatus::Failed;
+        if (status == ActionStatus::Running)
+        {
+            continue;
+        }
+        if (status != ActionStatus::Completed && status != ActionStatus::Cancelled)
+        {
+            status = ActionStatus::Failed;
+        }
         const auto handle = exec.run.handle;
         End(body, handle, status, StatusName(status));
-        if (damagePending) { ResolveDamage(body); it = active.upper_bound(handle); }
+        if (damagePending)
+        {
+            ResolveDamage(body);
+            it = active.upper_bound(handle);
+        }
     }
 }
 
 void ActionController::Stop(Character& body, const char* reason)
 {
-    while (!active.empty()) End(body, active.begin()->first, ActionStatus::Cancelled, reason);
+    while (!active.empty())
+    {
+        End(body, active.begin()->first, ActionStatus::Cancelled, reason);
+    }
     deferred.clear();
 }
 } // namespace toy::kit::runtime

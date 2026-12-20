@@ -5,6 +5,7 @@
 #include "json.hpp"
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
 #include <cstring>
 #include <filesystem>
 #include <fstream>
@@ -28,7 +29,10 @@ class TerrainMesh
 
     static void Require(bool ok)
     {
-        if (!ok) throw std::runtime_error("Unsupported or invalid terrain GLB");
+        if (!ok)
+        {
+            throw std::runtime_error("Unsupported or invalid terrain GLB");
+        }
     }
 
     static std::string Read(const Path& path)
@@ -62,11 +66,13 @@ class TerrainMesh
         const size_t start = view.value("byteOffset", size_t{});
         const size_t length = view.at("byteLength").get<size_t>();
         const size_t offset = a.value("byteOffset", size_t{});
+        // BIN、ビュー、アクセサの順に残りの長さを確かめ、範囲外のオフセットを減算に使わない。
         Require(start <= original.size() - bin && length <= original.size() - bin - start &&
                 offset <= length && count * width <= length - offset);
         return start + offset;
     }
 
+    // 位置と法線を元の BIN に直接書き戻せる構成か検証してから、頂点と三角形を取り出す。
     void Parse()
     {
         Require(Get<unsigned>(0) == 0x46546c67 && Get<unsigned>(4) == 2 &&
@@ -81,7 +87,12 @@ class TerrainMesh
                 doc.at("nodes").size() == 1 && doc.at("meshes").size() == 1 &&
                 !doc.contains("animations") && !doc.contains("skins"));
         if (doc.contains("images"))
-            for (const auto& image : doc.at("images")) Require(!image.contains("uri"));
+        {
+            for (const auto& image : doc.at("images"))
+            {
+                Require(!image.contains("uri"));
+            }
+        }
         const auto& node = doc.at("nodes").at(0);
         Require(node.at("mesh") == 0 && !node.contains("matrix") && !node.contains("rotation") &&
                 !node.contains("translation") && !node.contains("scale"));
@@ -104,7 +115,9 @@ class TerrainMesh
         const size_t indices = Stream(id, type, n, width);
         Require(positions + count*12 <= normals || normals + count*12 <= positions);
         for (auto start : {positions, normals})
+        {
             Require(indices + n*width <= start || start + count*12 <= indices);
+        }
         for (size_t i = 0; i < count; ++i)
         {
             const size_t p = bin + positions + 12*i;
@@ -112,7 +125,10 @@ class TerrainMesh
             Require(std::abs(v.x) < 1e8f && std::abs(v.y) < 1e8f && std::abs(v.z) < 1e8f);
             vertices.push_back(v);
             initial.push_back(v.y);
-            if (!i) low = high = v;
+            if (!i)
+            {
+                low = high = v;
+            }
             low.x = std::min(low.x, v.x);
             low.z = std::min(low.z, v.z);
             high.x = std::max(high.x, v.x);
@@ -134,19 +150,23 @@ class TerrainMesh
     {
         neighbors.resize(vertices.size());
         for (size_t i = 0; i < triangles.size(); i += 3)
+        {
             for (unsigned j = 0; j < 3; ++j)
             {
                 auto a = triangles[i+j], b = triangles[i+(j+1)%3];
                 neighbors[a].push_back(b);
                 neighbors[b].push_back(a);
             }
+        }
         for (auto& row : neighbors)
         {
+            // 共有辺は隣り合う三角形から二度登録される。平滑化で同じ頂点に二重の重みが付かないようにする。
             std::sort(row.begin(), row.end());
             row.erase(std::unique(row.begin(), row.end()), row.end());
         }
     }
 
+    // 変形後の三角形から法線を再計算し、頂点範囲とチャンク長を更新した GLB を返す。
     std::string Encode() const
     {
         auto json = doc;
@@ -157,7 +177,10 @@ class TerrainMesh
         {
             auto a = triangles[i], b = triangles[i+1], c = triangles[i+2];
             auto normal = Vector3::Cross(vertices[b]-vertices[a], vertices[c]-vertices[a]);
-            for (auto index : {a,b,c}) sums[index] += normal;
+            for (auto index : {a,b,c})
+            {
+                sums[index] += normal;
+            }
         }
         float bottom = vertices.front().y, top = bottom;
         for (size_t i = 0; i < vertices.size(); ++i)
@@ -167,7 +190,10 @@ class TerrainMesh
             top = std::max(top, y);
             std::memcpy(bytes.data()+positions+i*12+4, &y, 4);
             auto normal = sums[i];
-            if (normal.Length() <= 1e-8f) continue;
+            if (normal.Length() <= 1e-8f)
+            {
+                continue;
+            }
             normal.Normalize();
             const float xyz[] = {normal.x,normal.y,normal.z};
             std::memcpy(bytes.data()+normals+i*12, xyz, 12);
@@ -179,9 +205,14 @@ class TerrainMesh
         normalAccessor.erase("min");
         normalAccessor.erase("max");
         auto header = json.dump();
-        while (header.size()%4) header += ' ';
+        while (header.size()%4)
+        {
+            header += ' ';
+        }
         std::string output = original.substr(0,20) + header + original.substr(bin-8,8) + bytes;
-        const uint32_t total = output.size(), length = header.size();
+        Require(output.size() <= UINT32_MAX); // GLB の全体長には JSON ヘッダーも含まれる
+        const auto total = static_cast<uint32_t>(output.size());
+        const auto length = static_cast<uint32_t>(header.size());
         std::memcpy(output.data()+8, &total, 4);
         std::memcpy(output.data()+12, &length, 4);
         return output;
@@ -215,14 +246,20 @@ public:
     {
         std::vector<float> values;
         values.reserve(vertices.size());
-        for (const auto& v : vertices) values.push_back(v.y);
+        for (const auto& v : vertices)
+        {
+            values.push_back(v.y);
+        }
         return values;
     }
 
     explicit TerrainMesh(const Path& path) : original(Read(path)) { Parse(); }
     bool EditedCopy() const
     {
-        if (resolution) return false;
+        if (resolution)
+        {
+            return false;
+        }
         const auto& asset = doc.at("asset");
         return asset.contains("extras") && asset.at("extras").is_object() &&
                asset.at("extras").contains("toyTerrainEdit") && asset.at("extras").at("toyTerrainEdit") == 1;
@@ -231,11 +268,17 @@ public:
     void Save(const Path& path, bool replace = false) const
     {
         namespace fs = std::filesystem;
-        if (resolution) throw std::logic_error("Grid terrain must be saved through TerrainAsset");
+        if (resolution)
+        {
+            throw std::logic_error("Grid terrain must be saved through TerrainAsset");
+        }
         const auto data = Encode();
         fs::create_directories(path.parent_path());
         const Path staging = path.string() + ".saving";
-        if (!fs::create_directory(staging)) throw std::runtime_error("Save already in progress");
+        if (!fs::create_directory(staging))
+        {
+            throw std::runtime_error("Save already in progress");
+        }
         const auto file = staging / "terrain.glb";
         std::error_code ec;
         try
@@ -247,10 +290,15 @@ public:
             if (replace)
             {
                 if (!EditedCopy() || Read(path) != original)
+                {
                     throw std::runtime_error("File changed externally. Use Save As.");
+                }
                 fs::rename(file, path);
             }
-            else fs::create_hard_link(file, path); // 既存ファイルには上書きしない
+            else
+            {
+                fs::create_hard_link(file, path); // 既存ファイルには上書きしない
+            }
         }
         catch (...)
         {
@@ -264,30 +312,48 @@ public:
 
     void BeginStroke()
     {
-        if (history.size() == 32) history.erase(history.begin());
+        if (history.size() == 32)
+        {
+            history.erase(history.begin());
+        }
         redo.clear();
         history.push_back(Heights());
     }
     bool CanUndo() const { return !history.empty(); }
     void Undo()
     {
-        if (!CanUndo()) return;
+        if (!CanUndo())
+        {
+            return;
+        }
         redo.push_back(Heights());
-        for (size_t i = 0; i < vertices.size(); ++i) vertices[i].y = history.back()[i];
+        for (size_t i = 0; i < vertices.size(); ++i)
+        {
+            vertices[i].y = history.back()[i];
+        }
         history.pop_back();
     }
     bool CanRedo() const { return !redo.empty(); }
     void Redo()
     {
-        if (!CanRedo()) return;
+        if (!CanRedo())
+        {
+            return;
+        }
         history.push_back(Heights());
-        for (size_t i = 0; i < vertices.size(); ++i) vertices[i].y = redo.back()[i];
+        for (size_t i = 0; i < vertices.size(); ++i)
+        {
+            vertices[i].y = redo.back()[i];
+        }
         redo.pop_back();
     }
     void Reset()
     {
         BeginStroke();
-        for (size_t i = 0; i < vertices.size(); ++i) vertices[i].y = initial[i];
+        for (size_t i = 0; i < vertices.size(); ++i)
+        {
+            vertices[i].y = initial[i];
+        }
     }
 
     void Brush(Tool tool, float x, float z, float radius, float amount, float level, float falloff = 2)
@@ -298,15 +364,30 @@ public:
             auto& v = vertices[i];
             float dx = v.x-x, dz = v.z-z;
             float t = 1 - (dx*dx + dz*dz)/(radius*radius);
-            if (t <= 0) continue;
+            if (t <= 0)
+            {
+                continue;
+            }
             float target = level;
-            if (tool == RaiseLower) target = v.y + 1;
-            if (tool == Restore) target = initial[i];
+            if (tool == RaiseLower)
+            {
+                target = v.y + 1;
+            }
+            if (tool == Restore)
+            {
+                target = initial[i];
+            }
             if (tool == Smooth)
             {
-                if (neighbors[i].empty()) continue;
+                if (neighbors[i].empty())
+                {
+                    continue;
+                }
                 target = 0;
-                for (auto j : neighbors[i]) target += before[j];
+                for (auto j : neighbors[i])
+                {
+                    target += before[j];
+                }
                 target /= neighbors[i].size();
             }
             v.y += (target-v.y)*amount*std::pow(t,falloff);

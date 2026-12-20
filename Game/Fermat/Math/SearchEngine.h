@@ -20,6 +20,7 @@ struct SearchSnapshot
     std::optional<FermatPoint> closest; // 完全一致を除き、曲面との高さの差が最小の点。
 };
 
+// 指数ごとに整数の組を順に調べ、フレームをまたいで探索位置と最良の近似を保持する。
 class SearchEngine
 {
 public:

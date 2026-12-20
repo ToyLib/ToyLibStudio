@@ -576,6 +576,7 @@ public:
         return reinterpret_cast<const float*>(&mat[0][0]);
     }
 
+    // 左辺の行と右辺の列の積和から合成行列を作る。変換を適用する順序は積の順序に依存する。
     friend Matrix4 operator*(const Matrix4& a, const Matrix4& b)
     {
         Matrix4 retVal;

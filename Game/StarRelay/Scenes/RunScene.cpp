@@ -50,7 +50,9 @@ void MakeToken(toy::Actor& actor, Token token)
     {
         std::vector<Vector3> points;
         for (int i = side; i < 2 * tips; i += 2)
+        {
             points.insert(points.end(), {Vector3::Zero, vertex(i), vertex(i + 1)});
+        }
         auto* mesh = actor.CreateComponent<toy::UnlitMeshComponent>();
         mesh->SetStyle({.color = side == 0 ? dark : light});
         mesh->SetTriangles(points);
@@ -62,7 +64,10 @@ void RunScene::ValidateLayout(const SceneDesc& scene, SceneDiagnostics& report) 
 {
     // 配置の検査に加え、ゲーム中にコードから読み込む素材もチェック対象にします。
     CheckRunLayout(scene, GetTerrainArea(), report);
-    if (!NPCs().contains("Master")) report.BlockLayout("Master", "delivery NPC definition required");
+    if (!NPCs().contains("Master"))
+    {
+        report.BlockLayout("Master", "delivery NPC definition required");
+    }
     report.Asset("StarRelay/Scenes/RunScene.cpp", "Welcome", WelcomeScript);
     report.Asset("StarRelay/Scenes/RunScene.cpp", "Menu", StandardUI::FontPath);
     report.Asset("StarRelay/Scenes/RunScene.cpp", "Pulse", std::string(toy::Mount::ToyKit) + "/" + PulseSound);
@@ -113,7 +118,10 @@ void RunScene::SpawnCharacters()
 {
     // Layout の Player を使い、キャラクター指定がない場合は Toby を選びます。
     hero = SpawnLayoutPlayer("Toby");
-    if (hero) hero->SetFootstepLoop(true);
+    if (hero)
+    {
+        hero->SetFootstepLoop(true);
+    }
     // 師匠の近くで全ての星を持っているときだけ、受け渡しの案内と決定操作を有効にします。
     // [this] は、操作した時点のシーンの状態を読むために使います。
     RegisterNPCInteraction("Master", {
@@ -124,7 +132,9 @@ void RunScene::SpawnCharacters()
 
     const auto center = TerrainPoint(0, 0);
     if (!UseFixedCamera("CameraEye", "CameraTarget"))
+    {
         UseFixedCamera(center + Vector3(0, 26, -19), center);
+    }
 }
 
 void RunScene::DefineUI()
@@ -145,7 +155,10 @@ void RunScene::DefineUI()
         const bool timedOut = round.Status() == TimedRound::State::TimedOut;
         const bool recentlyHit = !round.Finished() && protection.IsActive();
         const auto color = (timedOut || recentlyHit) ? Pink : normal;
-        if (goal.GetColor() != color) goal.SetColor(color);
+        if (goal.GetColor() != color)
+        {
+            goal.SetColor(color);
+        }
         UpdateGoal(goal);
     });
     Hud().BindText("Controls", [this](auto& text, const Vector3&) {
@@ -156,7 +169,10 @@ void RunScene::DefineUI()
 
 void RunScene::ProcessInput(const toy::InputState& input)
 {
-    if (LayoutBlocked() || round.Finished() || !hero) return;
+    if (LayoutBlocked() || round.Finished() || !hero)
+    {
+        return;
+    }
     // 先に師匠への受け渡しを処理します。ここでクリアした場合、同じ入力で磁石は起動しません。
     IScene::ProcessInput(input);
 }
@@ -164,7 +180,10 @@ void RunScene::ProcessInput(const toy::InputState& input)
 void RunScene::ConfigureRuntime(runtime::CharacterRegistry& registry)
 {
     registry.services.emplace("StarRelay.Pulse", [this](Character&, const runtime::ActionRequest&) {
-        if (round.Finished() || !pulseCooldown.IsReady()) return false;
+        if (round.Finished() || !pulseCooldown.IsReady())
+        {
+            return false;
+        }
         round.Start();
         pulseCooldown.Start(PulseCooldownSec);
         pulse.Start(PulseDurationSec);
@@ -177,28 +196,70 @@ void RunScene::UpdateGoal(toy::TextSpriteComponent& goal) const
 {
     if (round.Finished())
     {
-        if (round.Status() == TimedRound::State::Cleared) goal.SetFormat("お届け成功！　記録  {:.2f} 秒", round.ScoreTime());
-        else goal.SetText("時間切れ！　もう一度挑戦しよう");
+        if (round.Status() == TimedRound::State::Cleared)
+        {
+            goal.SetFormat("お届け成功！　記録  {:.2f} 秒", round.ScoreTime());
+        }
+        else
+        {
+            goal.SetText("時間切れ！　もう一度挑戦しよう");
+        }
         return;
     }
-    if (!hero) goal.SetText("Layout の Player 設定を確認してください");
-    else if (stars.empty()) goal.SetText("Layout の Stars 設定を確認してください");
-    else if (LayoutBlocked()) goal.SetText("Layout と Master の設定を確認してください");
-    else if (!round.Playing()) goal.SetText("移動でスタート！　金色の星を集めよう");
-    else if (protection.IsActive()) goal.SetText("トゲに接触！　－3 秒");
-    else if (CanDeliver()) goal.SetText("師匠に届けよう！　" + ButtonLabel(toy::Button::A));
-    else if (pulse.IsActive()) goal.SetText("磁石発動中！　トゲも無効");
-    else goal.SetText("星を全部集めて師匠へ");
+    if (!hero)
+    {
+        goal.SetText("Layout の Player 設定を確認してください");
+    }
+    else if (stars.empty())
+    {
+        goal.SetText("Layout の Stars 設定を確認してください");
+    }
+    else if (LayoutBlocked())
+    {
+        goal.SetText("Layout と Master の設定を確認してください");
+    }
+    else if (!round.Playing())
+    {
+        goal.SetText("移動でスタート！　金色の星を集めよう");
+    }
+    else if (protection.IsActive())
+    {
+        goal.SetText("トゲに接触！　－3 秒");
+    }
+    else if (CanDeliver())
+    {
+        goal.SetText("師匠に届けよう！　" + ButtonLabel(toy::Button::A));
+    }
+    else if (pulse.IsActive())
+    {
+        goal.SetText("磁石発動中！　トゲも無効");
+    }
+    else
+    {
+        goal.SetText("星を全部集めて師匠へ");
+    }
 }
 
 void RunScene::Update(float dt)
 {
-    if (LayoutBlocked() || round.Finished() || !hero) return;
+    if (LayoutBlocked() || round.Finished() || !hero)
+    {
+        return;
+    }
     // 移動か磁石の初回使用で計測開始。Start はプレイ中に呼んでも時計をリセットしません。
-    if (hero->IsMoving()) round.Start();
-    if (!round.Playing()) return;
+    if (hero->IsMoving())
+    {
+        round.Start();
+    }
+    if (!round.Playing())
+    {
+        return;
+    }
     round.Update(dt);
-    if (round.Finished()) return Finish();
+    if (round.Finished())
+    {
+        return Finish();
+    }
     pulseCooldown.Update(dt);
     pulse.Update(dt);
     protection.Update(dt);
@@ -207,16 +268,25 @@ void RunScene::Update(float dt)
     // 同時にトゲと星に触れたときは、先にペナルティを反映します。
     const auto pos = hero->GetPosition();
     CheckSpikeHits(pos);
-    if (round.Finished()) return Finish();
+    if (round.Finished())
+    {
+        return Finish();
+    }
     UpdateStars(pos, dt);
 }
 
 void RunScene::CheckSpikeHits(const Vector3& pos)
 {
-    if (pulse.IsActive() || protection.IsActive()) return;
+    if (pulse.IsActive() || protection.IsActive())
+    {
+        return;
+    }
     for (const auto& spike : spikes)
     {
-        if (!NearXZ(pos, spike.actor->GetPosition(), SpikeRadius)) continue;
+        if (!NearXZ(pos, spike.actor->GetPosition(), SpikeRadius))
+        {
+            continue;
+        }
         round.Penalize(3);
         protection.Start(HitProtectionSec);
         PlaySE(GetApp(), toy::Mount::ToyKit, HitSound, {.volume = .6f});
@@ -228,7 +298,10 @@ void RunScene::UpdateStars(const Vector3& pos, float dt)
 {
     for (auto& star : stars)
     {
-        if (!star.actor) continue;
+        if (!star.actor)
+        {
+            continue;
+        }
         auto p = star.actor->GetPosition();
         if (pulse.IsActive() && NearXZ(pos, p, MagnetRadius))
         {
@@ -238,7 +311,10 @@ void RunScene::UpdateStars(const Vector3& pos, float dt)
         const float bob = .2f * std::sin(static_cast<float>(round.Elapsed()) * 4 + star.initialX);
         p.y = TerrainPoint(p.x, p.z, 1.f + bob).y;
         star.actor->SetPosition(p);
-        if (!NearXZ(pos, p, CollectRadius)) continue;
+        if (!NearXZ(pos, p, CollectRadius))
+        {
+            continue;
+        }
         // 削除はフレームの後で行われます。ここで参照を空にして、同じ星を二度数えないようにします。
         star.actor->DestroyActor();
         star.actor = nullptr;
@@ -250,12 +326,18 @@ void RunScene::UpdateStars(const Vector3& pos, float dt)
 void RunScene::UpdatePaused(float)
 {
     // ポーズ中は移動の判定も止まります。ループ音だけが鳴り続けないよう、ここで止めます。
-    if (hero) hero->StopFootsteps();
+    if (hero)
+    {
+        hero->StopFootsteps();
+    }
 }
 
 void RunScene::Finish()
 {
-    if (hero) hero->StopFootsteps();
+    if (hero)
+    {
+        hero->StopFootsteps();
+    }
     // 時間切れが確定していれば Clear() は結果を変えません。成功と失敗で同じ表示処理を使えます。
     round.Clear();
     ShowResult({.title = round.Status() == TimedRound::State::Cleared ? "CLEAR!" : "TIME UP"});

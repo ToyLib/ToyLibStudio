@@ -10,13 +10,22 @@ namespace game = game_entry::TOY_GAME_ID;
 int main(int argc, char** argv)
 {
     toy::SingleInstance instance;
-    if (!instance.IsLocked()) return 1;
+    if (!instance.IsLocked())
+    {
+        return 1;
+    }
     const char* base = SDL_GetBasePath();
-    if (!base) return 2;
+    if (!base)
+    {
+        return 2;
+    }
     std::filesystem::current_path(std::filesystem::path(reinterpret_cast<const char8_t*>(base)));
     game::Application app;
     app.SetInitialVirtualResolution(game::VirtualWidth, game::VirtualHeight);
-    if (!app.Initialize()) return 2;
+    if (!app.Initialize())
+    {
+        return 2;
+    }
     if (app.IsDeveloperMode())
     {
         std::cerr << "Standalone distribution requires developerMode.enabled=false\n";

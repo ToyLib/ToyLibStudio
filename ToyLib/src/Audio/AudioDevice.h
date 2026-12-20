@@ -7,6 +7,7 @@
 
 namespace toy::detail {
 
+// 音声の出力先を初期化し、再生側が使用するデバイスの寿命を管理する。
 class AudioDevice
 {
 public:
@@ -19,9 +20,15 @@ public:
 
     void Open(float volume)
     {
-        if (mContext) return;
+        if (mContext)
+        {
+            return;
+        }
         mDevice = alcOpenDevice(nullptr);
-        if (mDevice) mContext = alcCreateContext(mDevice, nullptr);
+        if (mDevice)
+        {
+            mContext = alcCreateContext(mDevice, nullptr);
+        }
         if (!mContext || !alcMakeContextCurrent(mContext))
         {
             LogError("[AudioDevice] OpenAL initialization failed");
@@ -34,16 +41,28 @@ public:
 
     void Close()
     {
-        if (Ready()) alcMakeContextCurrent(nullptr);
-        if (mContext) alcDestroyContext(mContext);
-        if (mDevice) alcCloseDevice(mDevice);
+        if (Ready())
+        {
+            alcMakeContextCurrent(nullptr);
+        }
+        if (mContext)
+        {
+            alcDestroyContext(mContext);
+        }
+        if (mDevice)
+        {
+            alcCloseDevice(mDevice);
+        }
         mContext = nullptr;
         mDevice = nullptr;
     }
 
     void SetVolume(float volume)
     {
-        if (Ready()) alListenerf(AL_GAIN, volume);
+        if (Ready())
+        {
+            alListenerf(AL_GAIN, volume);
+        }
     }
 
 private:

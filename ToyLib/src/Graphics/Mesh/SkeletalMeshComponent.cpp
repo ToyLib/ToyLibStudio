@@ -38,7 +38,9 @@ Matrix4 SkeletalMeshComponent::ComputeMeshWorld() const
 bool SkeletalMeshComponent::BoneWorld(const std::string& name, Matrix4& out) const
 {
     if (!mAnimPlayer || !GetMesh() || !GetMesh()->BoneTransform(name, mAnimPlayer->Palette(), out))
+    {
         return false;
+    }
     out *= ComputeMeshWorld();
     return true;
 }
@@ -98,6 +100,7 @@ void SkeletalMeshComponent::SetMesh(std::shared_ptr<Mesh> mesh)
     mTrail = {};
 }
 
+// 現在の骨格姿勢と各メッシュのマテリアルを組み合わせ、描画に必要な情報をキューへ渡す。
 void SkeletalMeshComponent::GatherRenderItems(RenderQueue& queue)
 {
     if (!mIsVisible || mOpacity <= 0.0f || !mMesh || !mAnimPlayer)

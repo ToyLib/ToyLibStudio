@@ -13,7 +13,12 @@ class ResidentActions
     static ResidentActions& Group(CharacterRegistry& registry)
     {
         for (auto& bind : registry.binders)
-            if (auto* group = bind.target<ResidentActions>()) return *group;
+        {
+            if (auto* group = bind.target<ResidentActions>())
+            {
+                return *group;
+            }
+        }
         registry.binders.emplace_back(ResidentActions{});
         return *registry.binders.back().target<ResidentActions>();
     }
@@ -37,9 +42,14 @@ public:
                                             const character::CharacterData& data) const
     {
         auto state = State::Create(app, body, data);
-        if (!state) return {};
+        if (!state)
+        {
+            return {};
+        }
         for (const auto& [id, factory] : factories)
+        {
             bound.actions.at(id).create = [state, factory] { return factory(*state); };
+        }
         return {state, [state](float dt) { state->Update(dt); }};
     }
 };

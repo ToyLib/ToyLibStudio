@@ -19,7 +19,9 @@ VKPointCompute::VKPointCompute(VKRenderer& renderer, const std::filesystem::path
     : mRenderer(renderer), mPipeline(std::make_unique<VKComputePipeline>())
 {
     if (!mPipeline->CreateStorage(renderer.GetVKDevice(), shader.string(), 2, sizeof(Step), GroupSize))
+    {
         throw std::runtime_error("Cannot create point compute pipeline: " + shader.string());
+    }
 }
 
 VKPointCompute::~VKPointCompute()
@@ -29,13 +31,14 @@ VKPointCompute::~VKPointCompute()
 
 void VKPointCompute::Reset(std::span<const CloudPoint> initial)
 {
-    const auto device = mRenderer.GetVKDevice();
     const auto gpu = mRenderer.GetVKPhysicalDevice();
     VkPhysicalDeviceProperties props{};
     vkGetPhysicalDeviceProperties(gpu, &props);
     if (initial.size_bytes() > props.limits.maxStorageBufferRange ||
         initial.size() > uint64_t(GroupSize) * props.limits.maxComputeWorkGroupCount[0])
+    {
         throw std::length_error("Point count exceeds Vulkan storage or dispatch limits");
+    }
 
     mCount = 0;
     mBuffers.Reset(mRenderer, std::as_bytes(initial));
@@ -45,9 +48,13 @@ void VKPointCompute::Reset(std::span<const CloudPoint> initial)
 void VKPointCompute::Dispatch(float deltaTime)
 {
     if (!std::isfinite(deltaTime) || deltaTime < 0)
+    {
         throw std::invalid_argument("Expected a finite, nonnegative time step");
+    }
     if (!mCount || deltaTime == 0)
+    {
         return;
+    }
 
     mBuffers.Dispatch(mRenderer.ComputeQueue(), *mPipeline, Step{deltaTime, mCount},
                       (mCount + GroupSize - 1) / GroupSize);

@@ -63,7 +63,10 @@ void LockGraceAndDistance()
     desc.lockBreakDist = 5;
     bool onScreen = false;
     LockOnController lock(eye, desc, [&](const toy::ColliderComponent& c) -> std::optional<float> {
-        if (!onScreen) return {};
+        if (!onScreen)
+        {
+            return {};
+        }
         return ProjectX(c);
     });
     eye.Scan();

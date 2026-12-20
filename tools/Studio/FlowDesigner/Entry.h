@@ -4,6 +4,7 @@
 #include <memory>
 
 namespace flow_designer {
+// シーン間の遷移と、そのきっかけになるシグナルを編集する。
 class FlowDesigner final : public toy::Application
 {
 public:

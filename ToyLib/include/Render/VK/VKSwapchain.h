@@ -13,7 +13,12 @@ public:
     void Forget(VkFence fence)
     {
         for (auto& owner : mOwners)
-            if (owner == fence) owner = VK_NULL_HANDLE;
+        {
+            if (owner == fence)
+            {
+                owner = VK_NULL_HANDLE;
+            }
+        }
     }
 private:
     std::vector<VkFence> mOwners;

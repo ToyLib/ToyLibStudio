@@ -39,6 +39,7 @@ struct SoundParams
     float volume{1};
 };
 
+// 音声デバイスの寿命と、BGM・効果音それぞれの再生をまとめて管理する。
 class AudioSystem
 {
 public:

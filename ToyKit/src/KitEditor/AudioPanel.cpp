@@ -19,7 +19,10 @@ void AudioPanel::Draw(Application& app, SceneFileControls& files)
     }
     files.SaveAs("Audio.json", mStatus, [&](const std::string& path) {
         const auto dest = app.GetAssetManager()->ResolveLogicalPath(path).string();
-        if (dest != mAudio.Path()) return SceneAudio::SaveAs(dest, bgm);
+        if (dest != mAudio.Path())
+        {
+            return SceneAudio::SaveAs(dest, bgm);
+        }
         return !std::filesystem::exists(dest) && mAudio.Save(bgm);
     }, hasPath ? editor::Action::Next : editor::Action::First);
     if (hasPath && editor::FileButton("Reload"))
@@ -30,7 +33,10 @@ void AudioPanel::Draw(Application& app, SceneFileControls& files)
             mPreviewFailed = false;
             mStatus = "Reloaded";
         }
-        else mStatus = "Reload failed. Check Audio.json.";
+        else
+        {
+            mStatus = "Reload failed. Check Audio.json.";
+        }
     }
     // Reset はディスクを読み直さず、試聴だけを止めて最後に反映した設定に戻す。
     if (editor::FileButton("Reset"))

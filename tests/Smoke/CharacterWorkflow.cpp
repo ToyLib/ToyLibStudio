@@ -219,7 +219,10 @@ struct Workflow : toy::Application
     int frame = -3;
     toy::SimulationMode GetSimulationMode() const override
     {
-        if (frame >= 0) return toy::SimulationMode::Running;
+        if (frame >= 0)
+        {
+            return toy::SimulationMode::Running;
+        }
         return frame == -2 ? toy::SimulationMode::Step : toy::SimulationMode::Paused;
     }
 
@@ -233,7 +236,10 @@ struct Workflow : toy::Application
         if (profile)
         {
             const auto now = Clock::now();
-            if (frame >= 30) intervals.push_back(std::chrono::duration<double, std::milli>(now-previous).count());
+            if (frame >= 30)
+            {
+                intervals.push_back(std::chrono::duration<double, std::milli>(now-previous).count());
+            }
             previous = now;
             profile->Tick(dt);
             if (++frame == 150)
@@ -245,10 +251,18 @@ struct Workflow : toy::Application
             return;
         }
         // UpdateGame で Step を消費しても、同じフレームの Actor が一度だけ進む。
-        if (frame == -3) probe = GetActorManager()->Create<Probe>();
-        if (frame == -2) CHECK(probe->updates == 0);
+        if (frame == -3)
+        {
+            probe = GetActorManager()->Create<Probe>();
+        }
+        if (frame == -2)
+        {
+            CHECK(probe->updates == 0);
+        }
         if (frame == -1 || frame == 0)
+        {
             CHECK(probe->updates == 1 && probe->elapsed == toy::SimulationStepSeconds);
+        }
         if (frame == 0)
         {
             SDL_Event quit{};
@@ -284,7 +298,10 @@ struct Workflow : toy::Application
             GetActorManager()->Update(toy::SimulationStepSeconds, false);
             field.Tick(toy::SimulationStepSeconds);
         };
-        for (int i = 0; i < 60; ++i) step();
+        for (int i = 0; i < 60; ++i)
+        {
+            step();
+        }
         std::vector<double> times;
         times.reserve(300);
         for (int i = 0; i < 300; ++i)
@@ -299,7 +316,9 @@ struct Workflow : toy::Application
         mach_task_basic_info_data_t info{};
         mach_msg_type_number_t size = MACH_TASK_BASIC_INFO_COUNT;
         if (task_info(mach_task_self(), MACH_TASK_BASIC_INFO, reinterpret_cast<task_info_t>(&info), &size) == KERN_SUCCESS)
+        {
             rss = info.resident_size / 1048576.0;
+        }
 #endif
         const auto live = LuaEngine::LiveStates() - baseline;
         std::cout << "Field profile npc=" << count << " lua=" << live
@@ -329,10 +348,16 @@ struct Workflow : toy::Application
     {
 #if TOY_ENABLE_OPENGL
         // Automated smoke runs do not need a display refresh to advance.
-        if (SDL_GL_GetCurrentContext()) GetRenderer()->SetVSync(false);
+        if (SDL_GL_GetCurrentContext())
+        {
+            GetRenderer()->SetVSync(false);
+        }
 #endif
         int count;
-        if (std::ifstream(".workflow-profile") >> count) return ProfileField(count);
+        if (std::ifstream(".workflow-profile") >> count)
+        {
+            return ProfileField(count);
+        }
         // 一時プロジェクトで Toby の差分だけを保存し、再起動後も本編が Lua 版を選ぶことを確認する。
         {
             BehaviorIndex index;
@@ -362,7 +387,10 @@ struct Workflow : toy::Application
             std::ifstream file(data->id + ".expected");
             CHECK(file && CharacterJson(*data) == std::string(std::istreambuf_iterator<char>(file), {}));
         }
-        if (writing) CheckSharedModule(*this, npc, hero);
+        if (writing)
+        {
+            CheckSharedModule(*this, npc, hero);
+        }
         std::string previewState;
         const auto start = Clock::now();
         const auto luaBefore = LuaEngine::LiveStates();
@@ -423,18 +451,27 @@ struct Workflow : toy::Application
         CHECK(!back.conditions.contains("StarRelay.InDeliveryRange"));
         CHECK(CharacterJson(Open(oni, hero.id)) == CharacterJson(hero));
         std::cout << "preview and project switch ms " << std::chrono::duration<double, std::milli>(Clock::now()-start-deliveryTime).count() << '\n';
-        if (writing) return;
+        if (writing)
+        {
+            return;
+        }
         const auto polls = LuaEngine::PreviewChecks();
         TrialField field;
         const auto init = Clock::now();
         field.Init({this});
         CHECK(field.guides == 1 && field.mPlayer && field.PlayerRuntime());
         const auto ready = Clock::now();
-        for (int i = 0; i < 120; ++i) field.Tick(1.f / 60);
+        for (int i = 0; i < 120; ++i)
+        {
+            field.Tick(1.f / 60);
+        }
         std::cout << "Field init ms " << std::chrono::duration<double, std::milli>(ready-init).count()
                   << " mean Tick us " << std::chrono::duration<double, std::micro>(Clock::now()-ready).count()/120 << '\n';
         CHECK(field.fighters.size() == 4);
-        for (int i = 0; i < 40; ++i) GetActorManager()->Update(toy::SimulationStepSeconds, false);
+        for (int i = 0; i < 40; ++i)
+        {
+            GetActorManager()->Update(toy::SimulationStepSeconds, false);
+        }
         field.Tick(toy::SimulationStepSeconds);
         for (auto& [id, agent] : field.fighters)
         {
@@ -457,7 +494,10 @@ int CharacterWorkflow(bool writing)
 {
     CHECK(fs::exists(".workflow-scratch"));
     Workflow app(writing);
-    if (!app.Initialize()) return 1;
+    if (!app.Initialize())
+    {
+        return 1;
+    }
     if (app.profile)
     {
         app.RunLoop();

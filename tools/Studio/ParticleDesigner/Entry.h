@@ -4,6 +4,7 @@
 #include <memory>
 
 namespace particle_designer {
+// パーティクルの発生条件や見た目を調整し、再生結果を確認する。
 class ParticleDesigner final : public toy::Application
 {
 public:

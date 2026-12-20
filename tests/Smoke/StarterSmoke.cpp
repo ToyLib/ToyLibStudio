@@ -22,7 +22,10 @@ struct StarterSmoke final : toy::Application
         CHECK(flow.SetInitialScene(RunScene::SceneID));
         flow.Update(2.f);
         const auto issues = scene->CheckScene();
-        for (const auto& issue : issues) std::cerr << issue << '\n';
+        for (const auto& issue : issues)
+        {
+            std::cerr << issue << '\n';
+        }
         CHECK(scene->GetEnvironment() && issues.empty() && scene->player && scene->Hud().Text("Goal"));
         CHECK(!scene->LayoutBlocked() && scene->round.Remaining() == 15);
     }
@@ -50,7 +53,10 @@ struct StarterSmoke final : toy::Application
 int main()
 {
     StarterSmoke app;
-    if (!app.Initialize()) return 1;
+    if (!app.Initialize())
+    {
+        return 1;
+    }
     app.RunLoop();
     app.Shutdown();
     CHECK(app.frame >= 2);

@@ -35,6 +35,7 @@ class RuntimePreview final
     int operation = 0;
 public:
     std::string lastAction;
+    // 編集中のキャラクターを動かすため、プロジェクトの定義を使ってプレビュー用の実行環境を構築する。
     RuntimePreview(toy::Application& app, const Project& project, CharacterData c,
                    rt::StateGraph draft, const CharacterData& other, Vector3 position, std::string action = {}, bool actionLab = false,
                    const BehaviorDraft* edits = nullptr)
@@ -43,7 +44,10 @@ public:
         using namespace toy::kit::character;
         registry = rt::CharacterRegistry::ForProject(project.game, c);
         c.stateGraph = registry.GraphId(c);
-        if (edits) edits->Apply(registry);
+        if (edits)
+        {
+            edits->Apply(registry);
+        }
         auto desc = MakeNPCDesc(other);
         if (c.role == CharacterRole::Player && c.player.lockOn)
         {
@@ -68,9 +72,13 @@ public:
             enemy->PlayAnimation(other.role == CharacterRole::Player ? other.player.motions.idle : other.motions.idle);
             RemoveEnemy();
         }
-        if (actionLab) lab.Install(c, registry, draft);
+        if (actionLab)
+        {
+            lab.Install(c, registry, draft);
+        }
         else if (!single.empty())
         {
+            // 選択したアクションを試すため、入力の要否に応じて要求のタイミングを切り替える。
             struct Trial final : rt::Behavior
             {
                 std::string id;
@@ -78,15 +86,24 @@ public:
                 Trial(std::string name, bool input, bool move) : id(std::move(name)), needsInput(input), walk(move) {}
                 void Lifecycle(rt::BehaviorContext& ctx, rt::Phase phase) override
                 {
-                    if (phase == rt::Phase::Enter && !needsInput && !walk) ctx.Request(id);
+                    if (phase == rt::Phase::Enter && !needsInput && !walk)
+                    {
+                        ctx.Request(id);
+                    }
                 }
                 void Tick(rt::BehaviorContext& ctx, float) override
                 {
-                    if (walk) ctx.Request(id, nullptr, {2,0,2});
+                    if (walk)
+                    {
+                        ctx.Request(id, nullptr, {2,0,2});
+                    }
                 }
                 void Input(rt::BehaviorContext& ctx, const toy::InputState& input) override
                 {
-                    if (needsInput) ctx.Request(id, &input);
+                    if (needsInput)
+                    {
+                        ctx.Request(id, &input);
+                    }
                 }
             };
             registry.behaviors["Preview.Single"] = {{single}, [id = single, spec = registry.actions.at(single)](const auto&) {
@@ -98,7 +115,10 @@ public:
             {
                 auto it = registry.behaviors.find(row.behavior);
                 if (it == registry.behaviors.end() ||
-                    std::ranges::find(it->second.requiredActions, single) == it->second.requiredActions.end()) continue;
+                    std::ranges::find(it->second.requiredActions, single) == it->second.requiredActions.end())
+                {
+                    continue;
+                }
                 const auto& schema = registry.StateParameters(row);
                 if (registry.StandardSchemas().contains(schema.parameterSchema) ||
                     schema.parameterSchema == "ToyKit.Preset.FollowLeader")
@@ -115,7 +135,10 @@ public:
         for (const auto& s : draft.states)
         {
             ids.push_back(s.id);
-            if (s.implementation == "Lua") hasScripts = true;
+            if (s.implementation == "Lua")
+            {
+                hasScripts = true;
+            }
         }
         selected = draft.initial;
         sampleRoute = std::ranges::any_of(draft.states, [&](const auto& state) {
@@ -150,11 +173,19 @@ public:
             lastAction = actor ? actor->Machine().Current() + " / " : "";
             lastAction += id + "  /  " + label;
             if (auto it = registry.actions.find(id); it != registry.actions.end() && !it->second.Executable())
+            {
                 lastAction += " (requires " + it->second.service + ")";
-            else if (*reason) lastAction += std::string(" (") + reason + ")";
+            }
+            else if (*reason)
+            {
+                lastAction += std::string(" (") + reason + ")";
+            }
             if (actions.empty() || actions.back() != lastAction)
             {
-                if (actions.size() == 6) actions.erase(actions.begin());
+                if (actions.size() == 6)
+                {
+                    actions.erase(actions.begin());
+                }
                 actions.push_back(lastAction);
             }
         };
@@ -168,17 +199,29 @@ public:
         cameras.Activate(previous);
         Body().SetCollisionEnabled(false);
         target->SetCollisionEnabled(false);
-        if (enemy) enemy->SetCollisionEnabled(false);
+        if (enemy)
+        {
+            enemy->SetCollisionEnabled(false);
+        }
     }
     toy::kit::Character& Body() const { return actor->GetBody(); }
     float AttackRange() const { return actor->AttackRange(); }
     const auto& Machine() const { return actor->Machine(); }
     toy::SimulationMode Mode() const { return mode; }
     void SetPaused(bool paused) { mode = paused ? toy::SimulationMode::Paused : toy::SimulationMode::Running; }
-    void Step() { if (mode == toy::SimulationMode::Paused) mode = toy::SimulationMode::Step; }
+    void Step()
+    {
+        if (mode == toy::SimulationMode::Paused)
+        {
+            mode = toy::SimulationMode::Step;
+        }
+    }
     void Update(float dt)
     {
-        if (mode == toy::SimulationMode::Paused) return;
+        if (mode == toy::SimulationMode::Paused)
+        {
+            return;
+        }
         if (mode == toy::SimulationMode::Step)
         {
             dt = toy::SimulationStepSeconds;
@@ -190,14 +233,23 @@ public:
         if (from != Machine().Current())
         {
             previousState = from;
-            if (history.size() == 12) history.erase(history.begin());
+            if (history.size() == 12)
+            {
+                history.erase(history.begin());
+            }
             history.push_back(from + " -> " + Machine().Current() + "  /  " + actor->Reason());
         }
     }
     void ProcessInput(const toy::InputState& input)
     {
-        if (Mode() == toy::SimulationMode::Paused) return;
-        if (Mode() == toy::SimulationMode::Step && std::exchange(stepped, true)) return;
+        if (Mode() == toy::SimulationMode::Paused)
+        {
+            return;
+        }
+        if (Mode() == toy::SimulationMode::Step && std::exchange(stepped, true))
+        {
+            return;
+        }
         actor->ProcessInput(input);
     }
     void PlaceEnemy()
@@ -211,7 +263,10 @@ public:
     {
         enemy->SetCollisionEnabled(false);
         enemy->SetVisible(false);
-        if (actor) actor->SetTarget(nullptr);
+        if (actor)
+        {
+            actor->SetTarget(nullptr);
+        }
     }
     void MoveTarget(Vector3 p) { target->SetPosition(p); }
     Vector3 TargetPosition() const { return target->GetPosition(); }
@@ -219,8 +274,14 @@ public:
     void SetTargetPresent(bool value)
     {
         present = value;
-        if (enemy) actor->SetLeader(present ? target.get() : nullptr);
-        else actor->SetTarget(present ? target.get() : nullptr);
+        if (enemy)
+        {
+            actor->SetLeader(present ? target.get() : nullptr);
+        }
+        else
+        {
+            actor->SetTarget(present ? target.get() : nullptr);
+        }
         target->SetVisible(present);
         target->SetCollisionEnabled(present);
     }
@@ -228,19 +289,27 @@ public:
     {
         pinned = std::move(id);
         if (!pinned.empty() && pinned != Machine().Current())
+        {
             actor->Request({rt::Operation::Reset, pinned, "Pin"});
+        }
     }
     void SetAgent(bool enabled) { autoAgent = enabled; }
     auto InspectSelf() const { return actor->GetBehavior()->InspectSelf(); }
     const auto& Console() const { return console.Lines(); }
     void Request(rt::Operation op, const std::string& state)
     {
-        if (!pinned.empty()) return;
+        if (!pinned.empty())
+        {
+            return;
+        }
         actor->Request({op, state, "Preview"});
     }
     void UpdateDraft(const BehaviorDraft& edits)
     {
-        for (const auto& [id, spec] : edits.scripts) registry.behaviors[id] = spec;
+        for (const auto& [id, spec] : edits.scripts)
+        {
+            registry.behaviors[id] = spec;
+        }
     }
     bool Reload()
     {
@@ -259,15 +328,25 @@ public:
     void QueueSample(std::string id) { lab.pending.push_back(std::move(id)); }
     const rt::ActionController& Actions() const { return actor->Actions(); }
 
+    // プレビュー中の視点やキャラクターの操作を受け付け、実行中の状態を確認できるようにする。
     void Controls(bool& top)
     {
         const bool paused = mode != toy::SimulationMode::Running;
-        if (ImGui::Button(paused ? "Resume" : "Pause")) SetPaused(!paused);
+        if (ImGui::Button(paused ? "Resume" : "Pause"))
+        {
+            SetPaused(!paused);
+        }
         ImGui::SameLine();
         ImGui::BeginDisabled(!paused);
-        if (ImGui::Button("Step")) Step();
+        if (ImGui::Button("Step"))
+        {
+            Step();
+        }
         ImGui::EndDisabled();
-        if (sampleRoute) ImGui::TextDisabled("Patrol preview: X -3 m / +3 m");
+        if (sampleRoute)
+        {
+            ImGui::TextDisabled("Patrol preview: X -3 m / +3 m");
+        }
         ImGui::SameLine();
         ImGui::Checkbox("Top view", &top);
         ImGui::Text("State   %s   %.2f s", Machine().Current().c_str(), Machine().Elapsed());
@@ -275,36 +354,71 @@ public:
         ImGui::Text("Resume   %s", Machine().Depth() > 1 ? Machine().ReturnTo().c_str() : "-");
         ImGui::TextWrapped("Action   %s", lastAction.empty() ? "-" : lastAction.c_str());
         if (auto error = actor->GetBehavior()->Diagnostic(); !error.empty())
+        {
             ImGui::TextWrapped("%s", error.c_str());
+        }
         lab.Draw(Actions());
         if (ImGui::TreeNode("Recent actions"))
         {
-            for (auto i = actions.rbegin(); i != actions.rend(); ++i) ImGui::TextUnformatted(i->c_str());
+            for (auto i = actions.rbegin(); i != actions.rend(); ++i)
+            {
+                ImGui::TextUnformatted(i->c_str());
+            }
             ImGui::TreePop();
         }
         if (enemy)
         {
-            if (ImGui::Button("Place enemy in front")) PlaceEnemy();
-            if (ImGui::Button("Remove enemy")) RemoveEnemy();
+            if (ImGui::Button("Place enemy in front"))
+            {
+                PlaceEnemy();
+            }
+            if (ImGui::Button("Remove enemy"))
+            {
+                RemoveEnemy();
+            }
         }
-        if (ImGui::Checkbox(enemy ? "Leader present" : "Target present", &present)) SetTargetPresent(present);
+        if (ImGui::Checkbox(enemy ? "Leader present" : "Target present", &present))
+        {
+            SetTargetPresent(present);
+        }
         if (present)
         {
             auto p = TargetPosition();
             float pos[] = {p.x, p.z};
-            if (ImGui::DragFloat2(enemy ? "Leader XZ" : "Target XZ", pos, .1f, -48.f, 48.f)) MoveTarget(Vector3(pos[0], 0, pos[1]));
+            if (ImGui::DragFloat2(enemy ? "Leader XZ" : "Target XZ", pos, .1f, -48.f, 48.f))
+            {
+                MoveTarget(Vector3(pos[0], 0, pos[1]));
+            }
         }
-        if (hasScripts && ImGui::Button("Reload Lua")) Reload();
-        if (!reloadStatus.empty()) ImGui::TextWrapped("%s", reloadStatus.c_str());
-        if (lab.enabled || !single.empty()) return;
+        if (hasScripts && ImGui::Button("Reload Lua"))
+        {
+            Reload();
+        }
+        if (!reloadStatus.empty())
+        {
+            ImGui::TextWrapped("%s", reloadStatus.c_str());
+        }
+        if (lab.enabled || !single.empty())
+        {
+            return;
+        }
         if (hasScripts && ImGui::CollapsingHeader("Lua Inspector"))
         {
             ImGui::SeparatorText("self");
-            for (const auto& field : InspectSelf()) ImGui::TextWrapped("%s", field.c_str());
+            for (const auto& field : InspectSelf())
+            {
+                ImGui::TextWrapped("%s", field.c_str());
+            }
             ImGui::SeparatorText("print");
-            if (ImGui::SmallButton("Clear console")) console.Clear();
+            if (ImGui::SmallButton("Clear console"))
+            {
+                console.Clear();
+            }
             ImGui::BeginChild("console", {0,120}, ImGuiChildFlags_Borders);
-            for (const auto& line : Console()) ImGui::TextWrapped("%s", line.c_str());
+            for (const auto& line : Console())
+            {
+                ImGui::TextWrapped("%s", line.c_str());
+            }
             ImGui::EndChild();
         }
         ImGui::SeparatorText("State machine");
@@ -313,17 +427,30 @@ public:
         ImGui::EndDisabled();
         if (ImGui::BeginCombo("Pin state", pinned.empty() ? "Off" : pinned.c_str()))
         {
-            if (ImGui::Selectable("Off", pinned.empty())) Pin({});
+            if (ImGui::Selectable("Off", pinned.empty()))
+            {
+                Pin({});
+            }
             for (const auto& id : ids)
-                if (ImGui::Selectable(id.c_str(), pinned == id)) Pin(id);
+            {
+                if (ImGui::Selectable(id.c_str(), pinned == id))
+                {
+                    Pin(id);
+                }
+            }
             ImGui::EndCombo();
         }
         ImGui::TextWrapped("別の状態に固定すると Reset で復帰先を破棄します。固定中は自動・手動の遷移を停止します。");
         std::string stack;
-        for (const auto& id : Machine().Stack()) stack += (stack.empty() ? "" : " > ") + id;
+        for (const auto& id : Machine().Stack())
+        {
+            stack += (stack.empty() ? "" : " > ") + id;
+        }
         ImGui::TextWrapped("Stack   %s", stack.c_str());
         if (ImGui::CollapsingHeader("Live State Graph"))
+        {
             DrawGraph(definition, Machine().Current(), previousState, actor->Reason());
+        }
         ImGui::SeparatorText("Manual Transition");
         ImGui::TextDisabled("次の更新で一度だけ実行。グラフには保存されません。");
         ImGui::BeginDisabled(!pinned.empty());
@@ -332,15 +459,26 @@ public:
         if (!pop && ImGui::BeginCombo("To", selected.c_str()))
         {
             for (const auto& id : ids)
-                if (ImGui::Selectable(id.c_str(), selected == id)) selected = id;
+            {
+                if (ImGui::Selectable(id.c_str(), selected == id))
+                {
+                    selected = id;
+                }
+            }
             ImGui::EndCombo();
         }
         ImGui::BeginDisabled(pop ? Machine().Depth() == 1 : selected == Machine().Current() && operation != 3);
-        if (ImGui::Button("Queue transition")) Request(rt::Operation(operation), pop ? "" : selected);
+        if (ImGui::Button("Queue transition"))
+        {
+            Request(rt::Operation(operation), pop ? "" : selected);
+        }
         ImGui::EndDisabled();
         ImGui::EndDisabled();
         ImGui::SeparatorText("Transition history");
-        for (auto i = history.rbegin(); i != history.rend(); ++i) ImGui::TextWrapped("%s", i->c_str());
+        for (auto i = history.rbegin(); i != history.rend(); ++i)
+        {
+            ImGui::TextWrapped("%s", i->c_str());
+        }
     }
 };
 } // namespace character_designer

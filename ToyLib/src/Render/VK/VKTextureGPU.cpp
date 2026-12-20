@@ -84,13 +84,18 @@ void VKTextureGPU::Unload()
 
     if (mTicket)
     {
-        if (auto uploads = mUploads.lock()) uploads->Cancel(mTicket);
+        if (auto uploads = mUploads.lock())
+        {
+            uploads->Cancel(mTicket);
+        }
         mTicket = 0;
     }
     if (mOwnsImage)
     {
         if (auto owner = mRetirement.lock())
+        {
             owner->RetireImage(mSampler, mView, mImage, mMemory);
+        }
     }
     mSampler = VK_NULL_HANDLE;
     mView = VK_NULL_HANDLE;
@@ -352,7 +357,10 @@ bool VKTextureGPU::UploadRGBA8(const void* pixels, int width, int height)
     if (auto uploads = mUploads.lock())
     {
         mTicket = uploads->Image(pixels, mImage, width, height);
-        if (mTicket) return true;
+        if (mTicket)
+        {
+            return true;
+        }
     }
     const VkDeviceSize size = (VkDeviceSize)width * (VkDeviceSize)height * 4;
 

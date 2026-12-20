@@ -25,6 +25,7 @@ struct Cell
     int neighbors = 0;
 };
 
+// 地雷の配置、周囲の地雷数、開いたマスと旗の状態を管理する。
 class Board
 {
 public:

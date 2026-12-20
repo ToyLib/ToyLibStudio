@@ -14,12 +14,23 @@ void detail::BindWidget(Actor& owner, HudBindings& hud, std::string id, HudSlotT
                 HudBindings::Show show)
 {
     auto handle = owner.GetHandle();
-    hud.Bind(std::move(id), type, fallback,
-        [handle, apply = std::move(apply)](const UIRect& rect, const std::string& label) {
-            if (handle.Resolve()) apply(rect, label);
+    hud.Bind(
+        std::move(id), type, fallback,
+        [handle, apply = std::move(apply)](const UIRect &rect, const std::string &label) {
+            if (handle.Resolve())
+            {
+                apply(rect, label);
+            }
         },
-        [handle, visible = std::move(visible)] { return handle.Resolve() && (!visible || visible()); },
-        [handle, show = std::move(show)](bool enabled) { if (handle.Resolve()) show(enabled); });
+        [handle, visible = std::move(visible)] {
+            return handle.Resolve() && (!visible || visible());
+        },
+        [handle, show = std::move(show)](bool enabled) {
+            if (handle.Resolve())
+            {
+                show(enabled);
+            }
+        });
 }
 
 namespace {
@@ -132,14 +143,20 @@ void HudGauge::SetValue(int value, int maximum)
 {
     mState->SetValue(value, maximum);
     UpdateFill();
-    if (mShown == std::pair{value, maximum}) return;
+    if (mShown == std::pair{value, maximum})
+    {
+        return;
+    }
     mShown.emplace(value, maximum);
     mValue->SetText(std::to_string(value) + "/" + std::to_string(maximum));
 }
 
 void HudGauge::SetFont(const std::shared_ptr<TextFont>& font)
 {
-    if (mLabel->GetFont() == font) return;
+    if (mLabel->GetFont() == font)
+    {
+        return;
+    }
     mLabel->SetFont(font);
     mValue->SetFont(font);
 }
@@ -199,17 +216,24 @@ void HudBindings::UpdateValues()
     for (const auto& [id, binding] : values)
     {
         const auto* w = FindWidget(id);
-        if (w && w->type == binding.type) binding.update(*w);
+        if (w && w->type == binding.type)
+        {
+            binding.update(*w);
+        }
     }
 }
 
+// スロットの定義と既存のウィジェットを照合し、レイアウトに合わせて表示内容を同期する。
 void HudBindings::SyncWidgets()
 {
     std::map<std::string, const HudSlot*> requested;
     auto collect = [&](auto& self, const std::vector<HudSlot>& slots) -> void {
         for (const auto& slot : slots)
         {
-            if (slot.widget) requested.emplace(slot.id, &slot);
+            if (slot.widget)
+            {
+                requested.emplace(slot.id, &slot);
+            }
             self(self, slot.children);
         }
     };
@@ -220,7 +244,10 @@ void HudBindings::SyncWidgets()
         const auto& [id, w] = pair;
         auto it = requested.find(id);
         auto* owner = w.owner.Resolve();
-        if (owner && it != requested.end() && it->second->type == w.type) return false;
+        if (owner && it != requested.end() && it->second->type == w.type)
+        {
+            return false;
+        }
         if (owner)
         {
             bindings.at(id).show(false);
@@ -233,7 +260,10 @@ void HudBindings::SyncWidgets()
     for (const auto& [id, slot] : requested)
     {
         // 同じ ID の手動登録があれば既存の C++ 部品を優先する。
-        if (!widgets.contains(id) && bindings.contains(id)) continue;
+        if (!widgets.contains(id) && bindings.contains(id))
+        {
+            continue;
+        }
         auto& w = widgets[id];
         const auto& style = *slot->widget;
         w.color = style.color;
@@ -246,7 +276,10 @@ void HudBindings::SyncWidgets()
         }
         if (slot->type == HudSlotType::Panel)
         {
-            if (!w.panel) w.panel = CreateHudPanel(*owner, *this, id, {}, style.color, style.alpha);
+            if (!w.panel)
+            {
+                w.panel = CreateHudPanel(*owner, *this, id, {}, style.color, style.alpha);
+            }
             w.panel->SetColor(style.color);
             w.panel->SetAlpha(style.alpha);
             continue;
@@ -269,20 +302,34 @@ void HudBindings::SyncWidgets()
                     return it == textConditions.end() || it->second(*Text(id));
                 });
             }
-            if (w.text->GetFont() != font) w.text->SetFont(font);
-            if (w.text->GetColor() != style.color) w.text->SetColor(style.color);
-            if (style.text) w.text->SetText(*style.text);
-            else if (w.fixedText) w.text->SetText({});
+            if (w.text->GetFont() != font)
+            {
+                w.text->SetFont(font);
+            }
+            if (w.text->GetColor() != style.color)
+            {
+                w.text->SetColor(style.color);
+            }
+            if (style.text)
+            {
+                w.text->SetText(*style.text);
+            }
+            else if (w.fixedText)
+            {
+                w.text->SetText({});
+            }
             w.fixedText = style.text.has_value();
         }
         else if (slot->type == HudSlotType::Gauge)
         {
             if (!w.gauge)
+            {
                 w.gauge = owner->CreateComponent<HudGauge>(*this, id, HudGaugeDesc{.font = font, .color = style.color},
                     [this, id] {
                         const auto it = gaugeConditions.find(id);
                         return it == gaugeConditions.end() || !it->second || it->second();
                     });
+            }
             w.gauge->SetFont(font);
             w.gauge->SetColor(style.color);
         }

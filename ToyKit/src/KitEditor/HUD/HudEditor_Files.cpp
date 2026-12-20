@@ -14,7 +14,10 @@ using Json = nlohmann::json;
 std::string Read(const fs::path& file)
 {
     std::ifstream stream(file, std::ios::binary);
-    if (!stream) throw std::runtime_error("Cannot read HUD file");
+    if (!stream)
+    {
+        throw std::runtime_error("Cannot read HUD file");
+    }
     return std::string(std::istreambuf_iterator<char>(stream), {});
 }
 
@@ -26,7 +29,10 @@ void IndexSlots(const Json& slots, std::map<std::string, Json>& index)
         auto& copy = index[item.at("id").get<std::string>()];
         copy = item;
         copy.erase("children");
-        if (item.contains("children")) IndexSlots(item.at("children"), index);
+        if (item.contains("children"))
+        {
+            IndexSlots(item.at("children"), index);
+        }
     }
 }
 
@@ -40,19 +46,32 @@ void MergeSlots(Json& edited, const std::map<std::string, Json>& index)
             auto target = old->second;
             auto& layout = target.at("layout");
             for (auto key : {"anchor", "pivot", "offset", "size", "stretch", "stretchMargin"})
+            {
                 layout.erase(key);
-            if (!item.contains("nineSlice") && item.at("type") == "Image") target.erase("nineSlice");
+            }
+            if (!item.contains("nineSlice") && item.at("type") == "Image")
+            {
+                target.erase("nineSlice");
+            }
             target.erase("label");
             if (item.contains("widget") && target.contains("widget"))
             {
                 for (auto key : {"color", "alpha", "font", "fontSize", "text"})
+                {
                     target["widget"].erase(key);
+                }
             }
-            else target.erase("widget");
+            else
+            {
+                target.erase("widget");
+            }
             target.merge_patch(item);
             item = std::move(target);
         }
-        if (item.contains("children")) MergeSlots(item["children"], index);
+        if (item.contains("children"))
+        {
+            MergeSlots(item["children"], index);
+        }
     }
 }
 
@@ -80,7 +99,9 @@ std::vector<std::string> HudEditor::AvailableHuds() const
         const auto& path = it->path();
         const auto id = path.stem().string();
         if (path.extension() == ".json" && id != scene && StudioPaths::ValidId(id) && it->is_regular_file(ec))
+        {
             ids.push_back(id);
+        }
     }
     std::sort(ids.begin(), ids.end());
     return ids;
@@ -88,20 +109,34 @@ std::vector<std::string> HudEditor::AvailableHuds() const
 
 void HudEditor::Assign(const std::string& hudID)
 {
-    if (dirty) throw std::runtime_error("Save or reload HUD before assigning.");
-    if (!StudioPaths::ValidId(hudID)) throw std::runtime_error("Invalid HUD ID");
+    if (dirty)
+    {
+        throw std::runtime_error("Save or reload HUD before assigning.");
+    }
+    if (!StudioPaths::ValidId(hudID))
+    {
+        throw std::runtime_error("Invalid HUD ID");
+    }
     auto current = LoadHudAssignment(assetRoot, scene);
     if (current.source != assignment.source)
+    {
         throw std::runtime_error("Scene HUD changed on disk. Reload before assigning.");
+    }
     const auto target = StudioPaths(assetRoot).Resolve(StudioPaths::HUD(hudID));
-    if (hudID != scene || fs::exists(target)) LoadHudLayout(target);
+    if (hudID != scene || fs::exists(target))
+    {
+        LoadHudLayout(target);
+    }
     if (current.hudID != hudID)
     {
         auto data = current.source.empty() ? Json{{"version", 1}} : Json::parse(current.source);
         data["hudID"] = hudID;
         const bool saved = current.source.empty() ? JsonHelper::CreateNewFile(current.path, data)
                                                   : JsonHelper::ReplaceWithBackup(current.path, data);
-        if (!saved) throw std::runtime_error("Cannot save scene HUD assignment");
+        if (!saved)
+        {
+            throw std::runtime_error("Cannot save scene HUD assignment");
+        }
     }
     Reload();
 }
@@ -121,11 +156,19 @@ void HudEditor::Reload()
             candidate = assignment.hudID;
         }
         if (!exists && nextAssignment.hudID != scene)
+        {
             throw std::runtime_error("Missing shared HUD. Assign another HUD or choose Scene Default.");
+        }
         auto source = exists ? Read(nextFile) : std::string{};
         HudLayout next;
-        if (exists) next = ParseHudLayout(source);
-        else next.id = scene;
+        if (exists)
+        {
+            next = ParseHudLayout(source);
+        }
+        else
+        {
+            next.id = scene;
+        }
         assignment = std::move(nextAssignment);
         candidate = assignment.hudID;
         file = std::move(nextFile);
@@ -137,29 +180,47 @@ void HudEditor::Reload()
         ready = previewPending = true;
         status = original.empty() ? "Add a slot to create this HUD." : "";
     }
-    catch (const std::exception& e) { failed = true; status = e.what(); }
+    catch (const std::exception& e)
+    {
+        failed = true;
+        status = e.what();
+    }
 }
 
 void HudEditor::Save()
 {
-    if (!ready) throw std::runtime_error("No HUD loaded");
+    if (!ready)
+    {
+        throw std::runtime_error("No HUD loaded");
+    }
     if (LoadHudAssignment(assetRoot, scene).source != assignment.source)
+    {
         throw std::runtime_error("Scene HUD changed on disk. Reload before saving.");
+    }
     auto data = Json::parse(HudLayoutJson(hud));
     if (original.empty())
     {
-        if (!JsonHelper::CreateNewFile(file, data)) throw std::runtime_error("Cannot create HUD file");
+        if (!JsonHelper::CreateNewFile(file, data))
+        {
+            throw std::runtime_error("Cannot create HUD file");
+        }
     }
     else
     {
-        if (Read(file) != original) throw std::runtime_error("HUD changed on disk. Reload before saving.");
+        if (Read(file) != original)
+        {
+            throw std::runtime_error("HUD changed on disk. Reload before saving.");
+        }
         auto merged = Json::parse(original);
         std::map<std::string, Json> index;
         IndexSlots(merged.at("slots"), index);
         MergeSlots(data.at("slots"), index);
         merged["slots"] = std::move(data.at("slots"));
         ParseHudLayout(merged.dump());
-        if (!JsonHelper::ReplaceWithBackup(file, merged)) throw std::runtime_error("HUD backup or save failed");
+        if (!JsonHelper::ReplaceWithBackup(file, merged))
+        {
+            throw std::runtime_error("HUD backup or save failed");
+        }
     }
     original = Read(file);
     dirty = failed = false;

@@ -106,7 +106,10 @@ struct UploadSmoke final : toy::Application
         font = GetAssetManager()->GetFont(toy::Mount::ToyKit, "Font/rounded-mplus-1c-bold.ttf", 22);
         CHECK(font);
         GetRenderer()->SetVSync(true);
-        if (profile) GetRenderer()->SetGpuProfileMode(toy::GpuProfileMode::Passes);
+        if (profile)
+        {
+            GetRenderer()->SetGpuProfileMode(toy::GpuProfileMode::Passes);
+        }
         capture.rt = GetRenderer()->CreateRenderTarget();
         CHECK(capture.rt && capture.rt->Create(128, 128));
         capture.view = Matrix4::CreateLookAt(Vector3(0, 4, -9), Vector3(0, 1, 0), Vector3(0,1,0));
@@ -123,7 +126,10 @@ struct UploadSmoke final : toy::Application
             CHECK(SDL_PushEvent(&quit));
             return;
         }
-        if (frame == 0) QueueProbe();
+        if (frame == 0)
+        {
+            QueueProbe();
+        }
         if (frame == 1)
         {
             auto* actor = GetActorManager()->Create<toy::Actor>();
@@ -148,10 +154,18 @@ struct UploadSmoke final : toy::Application
             board->SetText("");
             label->SetText("");
         }
-        if (frame == 5) VerifyProbe();
-        if (frame == 6) CheckImmediateReadback();
+        if (frame == 5)
+        {
+            VerifyProbe();
+        }
+        if (frame == 6)
+        {
+            CheckImmediateReadback();
+        }
         if (frame == 10)
+        {
             baseline = toy::RenderBackendState::Get().GetVKUploads().lock()->Stats();
+        }
         if (profile)
         {
             const auto& gpu = GetRenderer()->GetGpuProfile();
@@ -194,7 +208,9 @@ struct UploadSmoke final : toy::Application
                      static_cast<unsigned long long>(stats.allocations), stats.peak,
                      static_cast<unsigned long long>(stats.bytes - baseline.bytes));
         if (profile && GetRenderer()->GetGpuProfile().mode == toy::GpuProfileMode::Passes)
+        {
             CHECK(sawUpload);
+        }
         capture.rt.reset();
         textures = {};
         font.reset();

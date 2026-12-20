@@ -22,17 +22,32 @@ void VKParticleBackend::Initialize(const ParticleDesc& desc)
     auto initial = particle::Initial<VKParticleGPU>(desc, *GetOwner(), desc.emission.warmStart);
     mBuffers.Reset(renderer, std::as_bytes(std::span{initial}));
     mDesc = desc;
-    if (!mUpdatePipeline) CreateUpdatePipeline();
+    if (!mUpdatePipeline)
+    {
+        CreateUpdatePipeline();
+    }
     // 更新パイプラインが使えない場合だけ、CPU 更新用に初期粒子を保持する。
-    if (!mUpdatePipeline) mFallback = std::move(initial);
-    else mFallback.clear();
+    if (!mUpdatePipeline)
+    {
+        mFallback = std::move(initial);
+    }
+    else
+    {
+        mFallback.clear();
+    }
 }
 
 void VKParticleBackend::Update(const ParticleFrameParams& frame)
 {
-    if (!mBuffers.Current()) return;
+    if (!mBuffers.Current())
+    {
+        return;
+    }
     auto& renderer = *static_cast<VKRenderer*>(GetOwner()->GetApp()->GetRenderer());
-    if (mUpdatePipeline) QueueParticleUpdate(renderer, frame);
+    if (mUpdatePipeline)
+    {
+        QueueParticleUpdate(renderer, frame);
+    }
     else
     {
         particle::StepCPU(std::span{mFallback}, mDesc, frame);
@@ -42,7 +57,10 @@ void VKParticleBackend::Update(const ParticleFrameParams& frame)
 
 bool VKParticleBackend::BindGeometry(RenderItem& item)
 {
-    if (!mBuffers.Current()) return false;
+    if (!mBuffers.Current())
+    {
+        return false;
+    }
     item.geometry = GetOwner()->GetApp()->GetRenderer()->GetSpriteQuadHandle();
     item.gpuInstanceVB = reinterpret_cast<uint64_t>(mBuffers.Current());
     item.cull = CullMode::None;
@@ -51,7 +69,10 @@ bool VKParticleBackend::BindGeometry(RenderItem& item)
 
 const char* VKParticleBackend::Name() const
 {
-    if (!mBuffers.Current()) return "VK (not initialized)";
+    if (!mBuffers.Current())
+    {
+        return "VK (not initialized)";
+    }
     return mUpdatePipeline ? "VK Compute" : "VK CPU fallback";
 }
 

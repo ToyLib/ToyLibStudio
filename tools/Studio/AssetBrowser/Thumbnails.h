@@ -22,7 +22,10 @@ class Thumbnails
     {
         using Surface = std::unique_ptr<SDL_Surface,decltype(&SDL_DestroySurface)>;
         Surface src(IMG_Load(Utf8(file).c_str()), SDL_DestroySurface);
-        if (!src) return {};
+        if (!src)
+        {
+            return {};
+        }
         if (!atlas.Pixels)
         {
             atlas.Create(ImTextureFormat_RGBA32,Size,Size);
@@ -34,7 +37,10 @@ class Thumbnails
         int h = std::max(1,int(limit * std::min(1.f,1.f/ratio)));
         Surface dst(SDL_CreateSurfaceFrom(w,h,SDL_PIXELFORMAT_RGBA32,atlas.GetPixelsAt(x,y),Size*4), SDL_DestroySurface);
         SDL_SetSurfaceBlendMode(src.get(),SDL_BLENDMODE_NONE);
-        if (!dst || !SDL_BlitSurfaceScaled(src.get(),nullptr,dst.get(),nullptr,SDL_SCALEMODE_LINEAR)) return {};
+        if (!dst || !SDL_BlitSurfaceScaled(src.get(),nullptr,dst.get(),nullptr,SDL_SCALEMODE_LINEAR))
+        {
+            return {};
+        }
         ImTextureDataQueueUpload(&atlas,x,y,w,h);
         return {{(x+.5f)/Size,(y+.5f)/Size},{(x+w-.5f)/Size,(y+h-.5f)/Size},ratio,src->w,src->h};
     }
@@ -57,7 +63,10 @@ public:
         {
             if (!cached.contains(file))
             {
-                if (budget <= 0) return false;
+                if (budget <= 0)
+                {
+                    return false;
+                }
                 --budget;
                 cached.erase(keys[cursor]);
                 keys[cursor] = file;
@@ -66,12 +75,18 @@ public:
             }
             image = cached.at(file);
         }
-        if (!image.aspect) return false;
+        if (!image.aspect)
+        {
+            return false;
+        }
         float w = std::min(box.x,box.y*image.aspect), h = w/image.aspect;
         pos.x += (box.x-w)/2;
         pos.y += (box.y-h)/2;
         ImGui::GetWindowDrawList()->AddImage(atlas.GetTexRef(),pos,{pos.x+w,pos.y+h},image.start,image.end);
-        if (large) ImGui::TextDisabled("%d x %d",image.width,image.height);
+        if (large)
+        {
+            ImGui::TextDisabled("%d x %d",image.width,image.height);
+        }
         return true;
     }
 };

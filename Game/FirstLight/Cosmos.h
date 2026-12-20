@@ -34,7 +34,10 @@ class Cosmos {
     void field()
     {
         int counts[Shells]{};
-        for (const auto& s : stars) ++counts[shell(std::sqrt(s.p.norm2()))];
+        for (const auto& s : stars)
+        {
+            ++counts[shell(std::sqrt(s.p.norm2()))];
+        }
         float enclosed = 0;
         for (int i=0; i<Shells; ++i)
         {
@@ -109,8 +112,14 @@ public:
     void advance()
     {
         ++steps;
-        if (time()<=Expansion) return;
-        if (steps%4==0) field();
+        if (time()<=Expansion)
+        {
+            return;
+        }
+        if (steps%4==0)
+        {
+            field();
+        }
         // Kick all clouds before drifting, so pair forces see the same positions.
         for (Cloud& c : clouds)
         {
@@ -137,9 +146,15 @@ public:
             v=v+a*Step;
             p=p+v*Step;
         }
-        for (auto& c:clouds) c.p=c.p+c.v*Step;
+        for (auto& c:clouds)
+        {
+            c.p=c.p+c.v*Step;
+        }
         std::erase_if(clouds,[&](const Cloud& c){
-            if (c.p.norm2()>.011f) return false;
+            if (c.p.norm2()>.011f)
+            {
+                return false;
+            }
             nucleus+=c.mass;
             return true;
         });

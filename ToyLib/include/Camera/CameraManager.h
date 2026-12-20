@@ -8,6 +8,7 @@
 namespace toy {
 class IRenderer;
 
+// シーン内のカメラを管理し、描画に使用する視点を選ぶ。
 class CameraManager
 {
 public:

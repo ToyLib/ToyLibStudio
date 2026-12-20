@@ -41,6 +41,7 @@ private:
     std::weak_ptr<Slot> mSlot;
 };
 
+// 衝突判定と空間検索で参照するコライダーの登録と解除を一元管理する。
 class ColliderRegistry
 {
 public:

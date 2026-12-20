@@ -41,7 +41,10 @@ public:
     std::vector<std::string> Stack() const
     {
         std::vector<std::string> ids;
-        for (const auto& frame : frames) ids.push_back(frame.id);
+        for (const auto& frame : frames)
+        {
+            ids.push_back(frame.id);
+        }
         return ids;
     }
     size_t Depth() const { return frames.size(); }
@@ -86,6 +89,7 @@ struct Rule
     Transition request;
 };
 
+// 現在の状態と観測結果をルールに照らし、次に要求する状態遷移を選ぶ。
 class RuleBasedAgent
 {
 public:
@@ -175,6 +179,7 @@ struct ActionSpec
     bool Executable() const { return bool(handler) || bool(create); }
 };
 
+// アクションの受付と実行を管理し、発行元ごとに実行状況の照会や中断を受け付ける。
 class ActionController
 {
 public:
@@ -232,9 +237,18 @@ struct BehaviorContext
     std::function<void(std::string_view, EventTarget)> postEvent;
     void Emit(std::string_view name, EventTarget destination = EventTarget::Self)
     {
-        if (!ValidEvent(name)) throw std::invalid_argument("Invalid Behavior event");
-        if (destination == EventTarget::Self) events.emplace(name);
-        else if (postEvent) postEvent(name, destination);
+        if (!ValidEvent(name))
+        {
+            throw std::invalid_argument("Invalid Behavior event");
+        }
+        if (destination == EventTarget::Self)
+        {
+            events.emplace(name);
+        }
+        else if (postEvent)
+        {
+            postEvent(name, destination);
+        }
     }
     float Elapsed() const { return elapsed; }
     float Param(const std::string& key) const { return parameters.at(key); }
@@ -254,11 +268,15 @@ struct BehaviorContext
         const char* reason = "undeclared Action";
         auto result = std::ranges::find(allowed, id) == allowed.end() ? ActionResult::Unavailable :
                       controller.Request(body, {id, input, target.Resolve(), home, dt, offset, leader.Resolve(), &tuning}, reason, owner, handle);
-        if (onResult) onResult(id, result, reason);
+        if (onResult)
+        {
+            onResult(id, result, reason);
+        }
         return {result, handle};
     }
 };
 
+// 状態への入退場、入力、毎フレームの更新を受け取る振る舞いの共通インターフェース。
 class Behavior : public IBehavior
 {
 public:

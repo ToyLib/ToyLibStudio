@@ -94,7 +94,13 @@ public:
 
     // フレーム統計（メイン描画とキャプチャを分けて集計）
     void AddDrawCall() { mRenderStats.AddDrawCall(mIsDrawingCapture); }
-    void SetGpuProfileMode(GpuProfileMode mode) { if (mProfiler) mProfiler->SetMode(mode); }
+    void SetGpuProfileMode(GpuProfileMode mode)
+    {
+        if (mProfiler)
+        {
+            mProfiler->SetMode(mode);
+        }
+    }
     const GpuProfile& GetGpuProfile() const
     {
         static const GpuProfile unsupported{};

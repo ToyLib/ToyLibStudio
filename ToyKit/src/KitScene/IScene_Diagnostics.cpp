@@ -20,7 +20,10 @@ void IScene::InspectLayout(SceneDiagnostics& report, const std::string* layoutDr
         draft = ParseSceneLayout(report.layoutFile, *layoutDraft, error);
         layout = draft ? &*draft : nullptr;
     }
-    if (!error.empty()) report.BlockLayout(id, error);
+    if (!error.empty())
+    {
+        report.BlockLayout(id, error);
+    }
     if (layout)
     {
         report.CheckLayout(*layout);
@@ -30,18 +33,46 @@ void IScene::InspectLayout(SceneDiagnostics& report, const std::string* layoutDr
         if (mLayoutPlayerDefault)
         {
             const auto& type = layout->player && !layout->player->type.empty() ? layout->player->type : *mLayoutPlayerDefault;
-            if (const auto* issue = PlayerIssue(type)) report.Report(report.layoutFile, type, issue);
+            if (const auto* issue = PlayerIssue(type))
+            {
+                report.Report(report.layoutFile, type, issue);
+            }
         }
         for (const auto& p : layout->npcs)
-            if (!NPCs().contains(p.type)) missing(p.type, "NPC");
+        {
+            if (!NPCs().contains(p.type))
+            {
+                missing(p.type, "NPC");
+            }
+        }
         for (const auto& p : layout->companions)
-            if (!Companions().contains(p.type)) missing(p.type, "Companion");
+        {
+            if (!Companions().contains(p.type))
+            {
+                missing(p.type, "Companion");
+            }
+        }
         for (const auto& p : layout->spawners)
-            if (!Enemies().contains(p.type)) missing(p.type, "Enemy");
+        {
+            if (!Enemies().contains(p.type))
+            {
+                missing(p.type, "Enemy");
+            }
+        }
         for (const auto& p : layout->staticObjects)
-            if (!StaticObjects().contains(p.type)) missing(p.type, "Object");
+        {
+            if (!StaticObjects().contains(p.type))
+            {
+                missing(p.type, "Object");
+            }
+        }
         for (const auto& p : layout->particles)
-            if (!Particles().contains(p.type)) missing(p.type, "Particle");
+        {
+            if (!Particles().contains(p.type))
+            {
+                missing(p.type, "Particle");
+            }
+        }
         ValidateLayout(*layout, report);
     }
 }
@@ -49,7 +80,10 @@ void IScene::InspectLayout(SceneDiagnostics& report, const std::string* layoutDr
 HudLayout IScene::InspectHud(SceneDiagnostics& report, const HudLayout* hudDraft) const
 {
     const std::string id = GetSceneID();
-    if (!StudioPaths::ValidId(id)) return {};
+    if (!StudioPaths::ValidId(id))
+    {
+        return {};
+    }
     const auto base = StudioPaths::Base(report.assets);
     const StudioPaths paths(base);
     report.hudFile = (paths.Resolve(StudioPaths::Scene(id)) / "HUD.json").string();
@@ -64,7 +98,9 @@ HudLayout IScene::InspectHud(SceneDiagnostics& report, const HudLayout* hudDraft
             hud = *hudDraft;
         }
         else if (assignment.hudID != id || std::filesystem::exists(report.hudFile))
+        {
             hud = LoadHudLayout(report.hudFile);
+        }
     }
     catch (const std::exception& e)
     {
@@ -76,9 +112,13 @@ HudLayout IScene::InspectHud(SceneDiagnostics& report, const HudLayout* hudDraft
         for (const auto& slot : slots)
         {
             if (!slot.capturePreset.empty() && !mCapturePresets.contains(slot.capturePreset))
+            {
                 report.Report(report.hudFile, slot.id, "Unregistered capture preset: " + slot.capturePreset);
+            }
             if (!slot.captureId.empty() && !CaptureActor(slot.captureId))
+            {
                 report.Report(report.hudFile, slot.id, "Missing capture instance: " + slot.captureId);
+            }
             self(self, slot.children);
         }
     };
@@ -99,7 +139,10 @@ void IScene::ReloadHud()
 {
     SceneDiagnostics report{*mApp->GetAssetManager()};
     auto layout = InspectHud(report, nullptr);
-    for (const auto& issue : report.issues) toy::LogWarn("[Scene] %s", issue.c_str());
+    for (const auto& issue : report.issues)
+    {
+        toy::LogWarn("[Scene] %s", issue.c_str());
+    }
     mHud.SetLayout(std::move(layout), GetUIRootRect(mApp->GetRenderer()));
 }
 

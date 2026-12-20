@@ -48,8 +48,14 @@ struct ObjectDesigner::Workspace
 
     explicit Workspace(ObjectDesigner& owner) : app(owner), games(FindGames())
     {
-        if (!toy::kit::AssetLaunch::Current().game.empty()) nextGame = toy::kit::AssetLaunch::Current().game;
-        else if (games.size() == 1) nextGame = games.front();
+        if (!toy::kit::AssetLaunch::Current().game.empty())
+        {
+            nextGame = toy::kit::AssetLaunch::Current().game;
+        }
+        else if (games.size() == 1)
+        {
+            nextGame = games.front();
+        }
         ShowControls();
         panel = toy::ImGuiSystem::Get(app)->RegisterPanel([this] { Viewport(); });
     }
@@ -84,7 +90,10 @@ struct ObjectDesigner::Workspace
 
     void Fit()
     {
-        if (!HasVisual()) return;
+        if (!HasVisual())
+        {
+            return;
+        }
         target = Vector3::Transform((bounds.min + bounds.max) * .5f + draft.offset, actor->GetWorldTransform());
         distance = std::max(.1f, (bounds.max - bounds.min).Length() * draft.scale * 1.65f);
     }
@@ -99,7 +108,10 @@ struct ObjectDesigner::Workspace
             auto texture = board->GetTexture();
             bounds = draft.BillboardBounds(texture->GetWidth(), texture->GetHeight());
         }
-        else ApplyObjectMesh(*mesh, draft);
+        else
+        {
+            ApplyObjectMesh(*mesh, draft);
+        }
         ApplyObjectShadow(*actor, draft, bounds, true);
     }
 
@@ -112,7 +124,10 @@ struct ObjectDesigner::Workspace
             auto* reuse = used < effects.size() ? effects[used] : nullptr;
             if (auto* effect = LoadParticle(app, ref.type).Attach(*actor, ref, reuse))
             {
-                if (!reuse) effects.push_back(effect);
+                if (!reuse)
+                {
+                    effects.push_back(effect);
+                }
                 ++used;
             }
         }
@@ -130,7 +145,10 @@ struct ObjectDesigner::Workspace
         {
             const auto [textureMount, textureRelative] = assets->SplitPath(value.texture);
             auto texture = assets->GetTexture(textureMount, textureRelative);
-            if (!texture) throw std::runtime_error("Cannot load texture: " + value.texture);
+            if (!texture)
+            {
+                throw std::runtime_error("Cannot load texture: " + value.texture);
+            }
             app.GetRenderer()->WaitIdle();
             board->SetTexture(texture);
         }
@@ -138,7 +156,10 @@ struct ObjectDesigner::Workspace
         {
             const auto [meshMount, meshRelative] = assets->SplitPath(value.model);
             auto asset = assets->GetMesh(meshMount, meshRelative);
-            if (!asset || asset->GetVertexArray().empty()) throw std::runtime_error("Cannot load mesh: " + value.model);
+            if (!asset || asset->GetVertexArray().empty())
+            {
+                throw std::runtime_error("Cannot load mesh: " + value.model);
+            }
             app.GetRenderer()->WaitIdle();
             mesh->SetMesh(asset);
             bounds = BoundingVolumeComponent::MeshBounds(asset->GetVertexArray());
@@ -166,14 +187,19 @@ struct ObjectDesigner::Workspace
             fresh.texture = path;
             fresh.scale = .01f;
         }
-        else fresh.model = path;
+        else
+        {
+            fresh.model = path;
+        }
         auto stem = fs::path(path).stem().string();
         if (StudioPaths::ValidId(stem))
         {
             fresh.id = stem;
             const auto dir = project.Paths().Directory(StudioPaths::Objects);
             for (int suffix = 2; fs::exists(dir / (fresh.id + ".json")); ++suffix)
+            {
                 fresh.id = stem + std::to_string(suffix);
+            }
         }
         Load(fresh, {});
     }
@@ -182,7 +208,10 @@ struct ObjectDesigner::Workspace
     {
         Project next{std::exchange(nextGame, {})};
         std::error_code ec;
-        if (!next.Paths().EnsureDirectories(ec)) return Message(ec.message(), true);
+        if (!next.Paths().EnsureDirectories(ec))
+        {
+            return Message(ec.message(), true);
+        }
         if (actor)
         {
             app.GetRenderer()->WaitIdle();
@@ -214,23 +243,40 @@ struct ObjectDesigner::Workspace
             auto file = project.Paths().Resolve(definitions.front());
             Load(ReadObject(file), file);
         }
-        else if (!models.empty()) New(models.front());
-        else if (!textures.empty()) New(textures.front(), true);
+        else if (!models.empty())
+        {
+            New(models.front());
+        }
+        else if (!textures.empty())
+        {
+            New(textures.front(), true);
+        }
     }
 
     bool Dirty() const { return actor && ObjectJson(draft) != baseline; }
 
     void Save(const std::string& id, bool copy)
     {
-        if (!StudioPaths::ValidId(id)) throw std::runtime_error("Use letters, digits and _ starting with a letter.");
+        if (!StudioPaths::ValidId(id))
+        {
+            throw std::runtime_error("Use letters, digits and _ starting with a letter.");
+        }
         Refresh();
         auto file = copy || opened.empty() ? project.Paths().Directory(StudioPaths::Objects) / (id + ".json") : opened;
         for (const auto& path : definitions)
+        {
             if (fs::path(path).stem() == id && (copy || project.Paths().Resolve(path) != opened))
+            {
                 throw std::runtime_error("ID already exists. Choose a different ID.");
+            }
+        }
         for (const auto& path : {draft.model, draft.texture, draft.sound})
+        {
             if (!path.empty() && !fs::is_regular_file(project.Paths().Resolve(path)))
+            {
                 throw std::runtime_error("Missing asset: " + path);
+            }
+        }
         auto value = draft;
         value.id = id;
         SaveObject(file, value, copy || opened.empty() ? "" : baseline);
@@ -243,24 +289,44 @@ struct ObjectDesigner::Workspace
 
     template<class F> void Try(F fn)
     {
-        try { fn(); }
-        catch (const std::exception& e) { Message(e.what(), true); }
+        try
+        {
+            fn();
+        }
+        catch (const std::exception& e)
+        {
+            Message(e.what(), true);
+        }
     }
 
     void Change(std::function<void()> action)
     {
-        if (Dirty()) pending = std::move(action);
-        else Try(action);
+        if (Dirty())
+        {
+            pending = std::move(action);
+        }
+        else
+        {
+            Try(action);
+        }
     }
 
+    // オブジェクト定義のファイル一覧から、編集対象の切り替えと保存を行う。
     void Files()
     {
         if (ImGui::BeginCombo("Game", project.game.empty() ? "Select game..." : Utf8(project.game.filename()).c_str()))
         {
-            if (ImGui::IsWindowAppearing()) games = FindGames();
+            if (ImGui::IsWindowAppearing())
+            {
+                games = FindGames();
+            }
             for (const auto& game : games)
+            {
                 if (ImGui::Selectable(Utf8(game.filename()).c_str(), game == project.game) && game != project.game)
+                {
                     Change([this, game] { nextGame = game; });
+                }
+            }
             ImGui::EndCombo();
         }
         if (!actor)
@@ -270,25 +336,46 @@ struct ObjectDesigner::Workspace
         }
         if (ImGui::BeginCombo("Object", opened.empty() ? "New object" : draft.id.c_str()))
         {
-            if (ImGui::IsWindowAppearing()) Refresh();
-            if (definitions.empty()) ImGui::TextDisabled("No saved objects");
+            if (ImGui::IsWindowAppearing())
+            {
+                Refresh();
+            }
+            if (definitions.empty())
+            {
+                ImGui::TextDisabled("No saved objects");
+            }
             for (const auto& path : definitions)
             {
                 const auto file = project.Paths().Resolve(path);
                 if (ImGui::Selectable(path.c_str(), opened == file))
+                {
                     Change([this, file] { Load(ReadObject(file), file); });
+                }
             }
             ImGui::EndCombo();
         }
-        if (toy::editor::FileButton("New", toy::editor::Action::First)) ImGui::OpenPopup("Choose asset");
+        if (toy::editor::FileButton("New", toy::editor::Action::First))
+        {
+            ImGui::OpenPopup("Choose asset");
+        }
         if (ImGui::BeginPopup("Choose asset"))
         {
-            if (ImGui::IsWindowAppearing()) Refresh();
+            if (ImGui::IsWindowAppearing())
+            {
+                Refresh();
+            }
             auto choose = [&](const char* label, const auto& paths, bool texture) {
-                if (!ImGui::BeginMenu(label, !paths.empty())) return;
+                if (!ImGui::BeginMenu(label, !paths.empty()))
+                {
+                    return;
+                }
                 for (const auto& path : paths)
+                {
                     if (ImGui::Selectable(path.c_str()))
+                    {
                         Change([this, path, texture] { New(path, texture); });
+                    }
+                }
                 ImGui::EndMenu();
             };
             choose("Mesh", models, false);
@@ -296,7 +383,10 @@ struct ObjectDesigner::Workspace
             ImGui::EndPopup();
         }
         ImGui::BeginDisabled(!HasVisual());
-        if (toy::editor::FileButton("Save", toy::editor::Action::NextSave)) Try([&] { Save(draft.id, false); });
+        if (toy::editor::FileButton("Save", toy::editor::Action::NextSave))
+        {
+            Try([&] { Save(draft.id, false); });
+        }
         ImGui::SetItemTooltip("新規作成時は設定したフォルダーに <ID>.json として保存します。\n上書きする前にバックアップを作成します。");
         if (toy::editor::FileButton("Save As..."))
         {
@@ -306,19 +396,34 @@ struct ObjectDesigner::Workspace
         }
         ImGui::EndDisabled();
         ImGui::BeginDisabled(opened.empty());
-        if (toy::editor::FileButton("Reload")) Change([this] { Load(ReadObject(opened), opened); });
+        if (toy::editor::FileButton("Reload"))
+        {
+            Change([this] { Load(ReadObject(opened), opened); });
+        }
         ImGui::EndDisabled();
         if (ImGui::BeginPopupModal("Save As", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
         {
             ImGui::InputText("New ID", &saveId);
             ImGui::Text("%s/%s.json", Utf8(project.Paths().Directory(StudioPaths::Objects).lexically_relative(project.game)).c_str(), saveId.c_str());
-            if (failed) ImGui::TextWrapped("%s", status.c_str());
-            if (ImGui::Button("Create")) Try([&] { Save(saveId, true); ImGui::CloseCurrentPopup(); });
+            if (failed)
+            {
+                ImGui::TextWrapped("%s", status.c_str());
+            }
+            if (ImGui::Button("Create"))
+            {
+                Try([&] { Save(saveId, true); ImGui::CloseCurrentPopup(); });
+            }
             ImGui::SameLine();
-            if (ImGui::Button("Cancel")) ImGui::CloseCurrentPopup();
+            if (ImGui::Button("Cancel"))
+            {
+                ImGui::CloseCurrentPopup();
+            }
             ImGui::EndPopup();
         }
-        if (pending && !ImGui::IsPopupOpen("Unsaved changes")) ImGui::OpenPopup("Unsaved changes");
+        if (pending && !ImGui::IsPopupOpen("Unsaved changes"))
+        {
+            ImGui::OpenPopup("Unsaved changes");
+        }
         if (ImGui::BeginPopupModal("Unsaved changes", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
         {
             ImGui::TextUnformatted("Discard unsaved edits?");
@@ -328,14 +433,24 @@ struct ObjectDesigner::Workspace
                 Try(std::exchange(pending, {}));
             }
             ImGui::SameLine();
-            if (ImGui::Button("Cancel")) { pending = {}; ImGui::CloseCurrentPopup(); }
+            if (ImGui::Button("Cancel"))
+            {
+                pending = {};
+                ImGui::CloseCurrentPopup();
+            }
             ImGui::EndPopup();
         }
         ImGui::BeginDisabled(!opened.empty());
         ImGui::InputText("ID", &draft.id);
         ImGui::EndDisabled();
-        if (opened.empty() && !StudioPaths::ValidId(draft.id)) ImGui::TextDisabled("ID: letters, digits and _ starting with a letter");
-        if (Dirty()) ImGui::TextColored({1,.8f,.35f,1}, "Unsaved changes");
+        if (opened.empty() && !StudioPaths::ValidId(draft.id))
+        {
+            ImGui::TextDisabled("ID: letters, digits and _ starting with a letter");
+        }
+        if (Dirty())
+        {
+            ImGui::TextColored({1,.8f,.35f,1}, "Unsaved changes");
+        }
     }
 
     bool Pick(const char* label, const std::vector<std::string>& items, std::string& current, bool optional)
@@ -343,27 +458,49 @@ struct ObjectDesigner::Workspace
         bool changed = false;
         if (ImGui::BeginCombo(label, current.empty() ? "None" : current.c_str()))
         {
-            if (ImGui::IsWindowAppearing()) Refresh();
-            if (optional && ImGui::Selectable("None", current.empty())) { current.clear(); changed = true; }
+            if (ImGui::IsWindowAppearing())
+            {
+                Refresh();
+            }
+            if (optional && ImGui::Selectable("None", current.empty()))
+            {
+                current.clear();
+                changed = true;
+            }
             for (const auto& path : items)
-                if (ImGui::Selectable(path.c_str(), path == current)) { current = path; changed = true; }
+            {
+                if (ImGui::Selectable(path.c_str(), path == current))
+                {
+                    current = path;
+                    changed = true;
+                }
+            }
             ImGui::EndCombo();
         }
         return changed;
     }
 
+    // 選択したオブジェクトの種類に応じて、保存対象になるプロパティを切り替える。
     void Inspector()
     {
         const bool image = draft.IsBillboard();
         ImGui::SeparatorText(image ? "Billboard" : "Mesh");
         auto value = draft;
         if (image ? Pick("Texture", textures, value.texture, false) : Pick("Model", models, value.model, false))
+        {
             Try([&] { Load(value, opened, true); });
-        if (!HasVisual()) return;
+        }
+        if (!HasVisual())
+        {
+            return;
+        }
         auto xyz = [](const char* label, Vector3& v, float speed, bool positive = false) {
             float data[]{v.x, v.y, v.z};
             if (!ImGui::DragFloat3(label, data, speed, positive ? .001f : 0, positive ? 10000.f : 0,
-                                   "%.3f", positive ? ImGuiSliderFlags_AlwaysClamp : 0)) return false;
+                                   "%.3f", positive ? ImGuiSliderFlags_AlwaysClamp : 0))
+            {
+                return false;
+            }
             v = Vector3(data[0], data[1], data[2]);
             return true;
         };
@@ -372,7 +509,9 @@ struct ObjectDesigner::Workspace
         {
             int facing = static_cast<int>(draft.facing);
             if (ImGui::Combo("Facing", &facing, "YAxis\0CameraFacing\0ScreenAligned\0"))
+            {
                 draft.facing = static_cast<BillboardFacing>(facing);
+            }
             int pivot = static_cast<int>(draft.pivot);
             if (ImGui::Combo("Pivot", &pivot, "Center\0BottomCenter\0"))
             {
@@ -382,7 +521,9 @@ struct ObjectDesigner::Workspace
             }
             int shading = static_cast<int>(draft.shading);
             if (ImGui::Combo("Shading", &shading, "Unlit\0SimpleLit\0"))
+            {
                 draft.shading = static_cast<BillboardComponent::Shading>(shading);
+            }
             ImGui::Checkbox("Fog", &draft.fog);
             ImGui::SameLine();
             ImGui::Checkbox("Alpha mask", &draft.alphaMask);
@@ -402,12 +543,18 @@ struct ObjectDesigner::Workspace
                 ImGui::SetItemTooltip("1 にすると輪郭線を非表示にします。");
                 auto color = [](const char* label, Vector3& v) {
                     float rgb[]{v.x, v.y, v.z};
-                    if (ImGui::ColorEdit3(label, rgb)) v = Vector3(rgb[0], rgb[1], rgb[2]);
+                    if (ImGui::ColorEdit3(label, rgb))
+                    {
+                        v = Vector3(rgb[0], rgb[1], rgb[2]);
+                    }
                 };
                 color("Start color", line.start);
                 ImGui::DragFloat("Cycle (sec)", &line.cycleSec, .01f, 0, 60, "%.2f", ImGuiSliderFlags_AlwaysClamp);
                 ImGui::SetItemTooltip("0 にすると輪郭線の色を Start color に固定します。");
-                if (line.cycleSec > 0) color("End color", line.end);
+                if (line.cycleSec > 0)
+                {
+                    color("End color", line.end);
+                }
             }
         }
         ImGui::Checkbox("Simple shadow", &draft.simpleShadow);
@@ -416,7 +563,9 @@ struct ObjectDesigner::Workspace
         {
             int mode = static_cast<int>(draft.shadowMode);
             if (ImGui::Combo("Shadow mode", &mode, "Contact\0Directional\0"))
+            {
                 draft.shadowMode = static_cast<SimpleShadowMode>(mode);
+            }
             if (draft.shadowMode == SimpleShadowMode::Directional)
             {
                 ImGui::SliderFloat("Max stretch", &draft.maxStretch, 1.f, 8.f, "%.2f", ImGuiSliderFlags_AlwaysClamp);
@@ -446,21 +595,34 @@ struct ObjectDesigner::Workspace
             ImGui::Checkbox("Ceiling", &draft.ceiling);
             ImGui::Checkbox("Gravity", &draft.gravity);
             ImGui::SetItemTooltip("ゲーム中は重力で地面に着地します。プレビューでは原点に留まります。");
-            if (!(draft.wall || draft.ground || draft.ceiling || draft.gravity)) ImGui::TextDisabled("Display only");
+            if (!(draft.wall || draft.ground || draft.ceiling || draft.gravity))
+            {
+                ImGui::TextDisabled("Display only");
+            }
             xyz("Box offset", draft.boxOffset, .01f);
             xyz("Box scale", draft.boxScale, .01f, true);
-            if (ImGui::Button(image ? "Fit to image" : "Fit to mesh")) { draft.boxOffset = Vector3::Zero; draft.boxScale = Vector3::One; }
+            if (ImGui::Button(image ? "Fit to image" : "Fit to mesh"))
+            {
+                draft.boxOffset = Vector3::Zero;
+                draft.boxScale = Vector3::One;
+            }
             ImGui::SameLine();
             ImGui::Checkbox("Show box", &guide);
         }
         if (ImGui::CollapsingHeader("Spatial sound"))
         {
-            if (Pick("WAV", sounds, draft.sound, true)) audio->Stop();
+            if (Pick("WAV", sounds, draft.sound, true))
+            {
+                audio->Stop();
+            }
             if (ImGui::SliderFloat("Volume", &draft.volume, 0, 1))
             {
                 audio->SetVolume(draft.volume);
             }
-            if (ImGui::Checkbox("Loop", &draft.loop)) audio->SetLoop(draft.loop);
+            if (ImGui::Checkbox("Loop", &draft.loop))
+            {
+                audio->SetLoop(draft.loop);
+            }
             ImGui::BeginDisabled(draft.sound.empty());
             if (ImGui::Button("Preview"))
             {
@@ -470,13 +632,22 @@ struct ObjectDesigner::Workspace
                 audio->SetVolume(draft.volume);
                 audio->SetLoop(draft.loop);
                 audio->Play();
-                if (!audio->IsPlaying()) Message("Cannot preview WAV. Check the file and audio device.", true);
+                if (!audio->IsPlaying())
+                {
+                    Message("Cannot preview WAV. Check the file and audio device.", true);
+                }
             }
             ImGui::SameLine();
-            if (ImGui::Button("Stop")) audio->Stop();
+            if (ImGui::Button("Stop"))
+            {
+                audio->Stop();
+            }
             ImGui::EndDisabled();
         }
-        if (EditParticles(app, draft.particles, false)) RefreshEffects();
+        if (EditParticles(app, draft.particles, false))
+        {
+            RefreshEffects();
+        }
     }
 
     float Width() const
@@ -504,25 +675,40 @@ struct ObjectDesigner::Workspace
                 ImGui::TextWrapped("%s", status.c_str());
                 ImGui::PopStyleColor();
             }
-            if (actor) Inspector();
+            if (actor)
+            {
+                Inspector();
+            }
         }
         ImGui::End();
     }
 
     void Viewport()
     {
-        if (toy::ImGuiSystem::Get(app)->IsEditorHidden()) return;
+        if (toy::ImGuiSystem::Get(app)->IsEditorHidden())
+        {
+            return;
+        }
         const auto& io = ImGui::GetIO();
         const auto size = io.DisplaySize;
-        if (size.x <= 0 || size.y <= 0) return;
+        if (size.x <= 0 || size.y <= 0)
+        {
+            return;
+        }
         const float width = controls && !toy::ImGuiSystem::Get(app)->HasEditorWindow() ? Width() : 0;
         ImGui::SetNextWindowPos({0,0});
         ImGui::SetNextWindowSize({size.x - width, size.y});
         if (ImGui::Begin("Object preview", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove |
                          ImGuiWindowFlags_NoBackground | ImGuiWindowFlags_NoSavedSettings))
         {
-            if (!controls && ImGui::Button("Controls")) ShowControls();
-            if (ImGui::Button(draft.IsBillboard() ? "Frame image" : "Frame mesh")) Fit();
+            if (!controls && ImGui::Button("Controls"))
+            {
+                ShowControls();
+            }
+            if (ImGui::Button(draft.IsBillboard() ? "Frame image" : "Frame mesh"))
+            {
+                Fit();
+            }
             ImGui::SameLine();
             ImGui::Checkbox("Grid", &grid);
             ImGui::SameLine();
@@ -534,7 +720,10 @@ struct ObjectDesigner::Workspace
                 yaw += io.MouseDelta.x * .01f;
                 pitch = std::clamp(pitch + io.MouseDelta.y * .01f, -1.54f, 1.54f);
             }
-            if (ImGui::IsItemHovered()) distance = std::max(.05f, distance * std::pow(.85f, io.MouseWheel));
+            if (ImGui::IsItemHovered())
+            {
+                distance = std::max(.05f, distance * std::pow(.85f, io.MouseWheel));
+            }
             const Vector3 dir(std::sin(yaw)*std::cos(pitch), std::sin(pitch), std::cos(yaw)*std::cos(pitch));
             auto view = Matrix4::CreateLookAt(target + dir * distance, target, Vector3::UnitY);
             auto* renderer = app.GetRenderer();
@@ -543,7 +732,11 @@ struct ObjectDesigner::Workspace
             proj.mat[2][0] = -width / size.x;
             renderer->SetProjectionMatrix(proj);
             studio::PreviewGuides world{view, proj, size, ImGui::GetWindowDrawList()};
-            if (grid) { world.Grid(std::min(50.f, distance)); world.Axes(); }
+            if (grid)
+            {
+                world.Grid(std::min(50.f, distance));
+                world.Axes();
+            }
             if (HasVisual() && guide)
             {
                 studio::PreviewGuides local{actor->GetWorldTransform() * view, proj, size, world.draw};
@@ -569,7 +762,10 @@ void ObjectDesigner::InitGame()
 
 void ObjectDesigner::UpdateGame(float)
 {
-    if (!mWorkspace->nextGame.empty()) mWorkspace->Try([this] { mWorkspace->SwitchGame(); });
+    if (!mWorkspace->nextGame.empty())
+    {
+        mWorkspace->Try([this] { mWorkspace->SwitchGame(); });
+    }
 }
 
 void ObjectDesigner::ShutdownGame() { mWorkspace.reset(); }

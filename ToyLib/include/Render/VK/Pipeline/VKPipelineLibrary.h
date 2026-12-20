@@ -12,6 +12,7 @@
 namespace toy
 {
 
+// 描画条件に合う Vulkan パイプラインを選び、同じ条件の描画で再利用する。
 class VKPipelineLibrary
 {
 public:

@@ -88,7 +88,10 @@ void StateMachineContracts()
     for (float chance : {0.f, 1.f})
     {
         CompositeBehavior<int> behavior(0);
-        for (int i = 0; i < 3; ++i) behavior.AddAction(i, std::make_unique<IAction>());
+        for (int i = 0; i < 3; ++i)
+        {
+            behavior.AddAction(i, std::make_unique<IAction>());
+        }
         int rolls = 0, lateChecks = 0;
         behavior.AddChoice(0, 1, 2, [](const ActionContext&) { return true; },
                            [&](const ActionContext&) { ++rolls; return chance; });
@@ -117,7 +120,10 @@ struct StateRecorder final : IBehavior
         CHECK(ctx.HomePosition().x == 7);
         Record('E');
         ctx.Listen(signal, [this](int) { Record('N'); });
-        if (returnOnEntry) CHECK(ctx.RequestState("Field"));
+        if (returnOnEntry)
+        {
+            CHECK(ctx.RequestState("Field"));
+        }
     }
     void OnExit(AgentContext& ctx) override
     {
@@ -206,7 +212,9 @@ void AgentStateRules()
     bool dead = false, global = false;
     AgentStateBuilder states("Field");
     for (auto id : {"Field", "Battle", "Dialogue", "Dead"})
+    {
         states.AddState(id, std::make_unique<IBehavior>());
+    }
     auto always = [](const AgentContext&) { return true; };
     states.AddTransition("Field", "Battle", always, "first");
     states.AddTransition("Field", "Dialogue", always, "second");
@@ -241,7 +249,14 @@ void AgentStateRules()
     CHECK(controller.History().size() == 64 && controller.History().back().to == "Field");
 
     auto invalid = [](auto fn) {
-        try { fn(); } catch (const std::invalid_argument&) { return true; }
+        try
+        {
+            fn();
+        }
+        catch (const std::invalid_argument&)
+        {
+            return true;
+        }
         return false;
     };
     AgentStateBuilder duplicate("A");
@@ -323,15 +338,24 @@ void PlayerInputContracts()
         CHECK(!invalid.ReadInput(toy::InputState{}));
         CHECK(!invalid.IsReady() && invalid.Action().empty());
         for (auto word : {"UnknownAction.lua", "Battle", "fier"})
+        {
             CHECK(invalid.LastError().find(word) != std::string::npos);
+        }
     }
     const auto fixture = root / "tests/fixtures/LuaCombat.lua";
-    LuaBehavior isolated(fixture);
+    // ゲームに登録した関数でも、旧形式の self:spawnProjectile からは呼び出せない。
+    LuaAPIRegistry gameAPI;
+    bool fired = false;
+    gameAPI.Add("spawnProjectile", {"name", "speed", "damage"}, "弾を生成する", "onFire",
+                R"(self.game:spawnProjectile("FireBall", 40, 9))",
+                [&](std::string, int, int) { fired = true; }, LuaAPIRegistry::Callback::Notify);
+    LuaBehavior isolated(fixture, std::move(gameAPI));
     isolated.OnStart(body);
     CHECK(isolated.Call("onUnknown", {}, [](const LuaResult&) { return true; }) ==
           LuaBehavior::CallStatus::Missing);
     CHECK(isolated.IsReady());
     CHECK(!isolated.Notify("onFire") && !isolated.IsReady());
+    CHECK(!fired);
     CHECK(isolated.LastError().find("spawnProjectile") != std::string::npos);
 
     LuaBehavior broken(root / "tests/fixtures/LuaBehavior.lua");
@@ -429,7 +453,10 @@ void MagicResources()
     CHECK(!NearXZ(Vector3::Zero, Vector3::Zero, -1));
     Cooldown timer;
     auto cast = [&](float cost, float seconds) {
-        if (!timer.IsReady() || !mp.TryConsume(cost)) return false;
+        if (!timer.IsReady() || !mp.TryConsume(cost))
+        {
+            return false;
+        }
         timer.Start(seconds);
         return true;
     };

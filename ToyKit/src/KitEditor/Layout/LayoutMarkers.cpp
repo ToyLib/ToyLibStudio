@@ -3,9 +3,13 @@
 
 namespace toy::kit {
 
+// 編集対象を画面座標に投影し、マーカーの選択やドラッグを配置データに反映する。
 void SceneViewer::DrawMarker()
 {
-    if (!mSession) return;
+    if (!mSession)
+    {
+        return;
+    }
     auto& drag = mSession->placementDrag;
     if (!HasFocus())
     {
@@ -28,7 +32,10 @@ void SceneViewer::DrawMarker()
     auto* renderer = GetApp()->GetRenderer();
     auto* draw = ImGui::GetBackgroundDrawList();
     const auto* viewport = ImGui::GetMainViewport();
-    if (viewport->Size.x <= 0 || viewport->Size.y <= 0) return;
+    if (viewport->Size.x <= 0 || viewport->Size.y <= 0)
+    {
+        return;
+    }
     const bool interactive = session.overhead && SDL_GetKeyboardFocus() == GetApp()->GetSDLWindow()
         && ImGui::IsMousePosValid() && !ImGui::IsWindowHovered(ImGuiHoveredFlags_AnyWindow)
         && !ImGui::IsAnyItemActive() && !ImGui::IsPopupOpen(nullptr, ImGuiPopupFlags_AnyPopupId);
@@ -53,7 +60,9 @@ void SceneViewer::DrawMarker()
         auto& draft = session.draft;
         if (drag && (!interactive || !draft.selected || drag->group != draft.group || drag->index != draft.index ||
                      (!ImGui::IsMouseDown(ImGuiMouseButton_Left) && !ImGui::IsMouseReleased(ImGuiMouseButton_Left))))
+        {
             drag.reset();
+        }
         if (drag)
         {
             // 閾値未満のクリックは選択のみ。解放フレームの移動量も反映する。
@@ -66,14 +75,19 @@ void SceneViewer::DrawMarker()
                 session.dirty = true;
                 session.Preview(row);
             }
-            if (!ImGui::IsMouseDown(ImGuiMouseButton_Left)) drag.reset();
+            if (!ImGui::IsMouseDown(ImGuiMouseButton_Left))
+            {
+                drag.reset();
+            }
         }
         else if (interactive)
         {
             const auto& io = ImGui::GetIO();
             map.zoom = std::clamp(map.zoom * std::pow(1.15f, io.MouseWheel), .25f, 10.f);
             if (ImGui::IsMouseDragging(ImGuiMouseButton_Right))
+            {
                 map.center += Vector3(-io.MouseDelta.x, 0, io.MouseDelta.y) * (map.height / map.zoom / viewport->Size.y);
+            }
         }
         GetApp()->GetCameraManager()->SetManualView(map.View(aspect, session.panelShift));
         renderer->SetProjectionMatrix(map.Projection(aspect));
@@ -90,7 +104,10 @@ void SceneViewer::DrawMarker()
         draw->AddCircleFilled(center, 3, color);
     }
 
-    if (renderer->GetScreenWidth() <= 0 || renderer->GetScreenHeight() <= 0) return;
+    if (renderer->GetScreenWidth() <= 0 || renderer->GetScreenHeight() <= 0)
+    {
+        return;
+    }
     auto screen = [&](Vector2 p) {
         return ImVec2(viewport->Pos.x + p.x * viewport->Size.x / renderer->GetScreenWidth(),
                       viewport->Pos.y + p.y * viewport->Size.y / renderer->GetScreenHeight());
@@ -103,7 +120,9 @@ void SceneViewer::DrawMarker()
         {
             const auto a = project(area->min), b = project(area->max);
             if (renderer->WorldToScreen(area->min).visible && renderer->WorldToScreen(area->max).visible)
+            {
                 draw->AddRect({a.x, b.y}, {b.x, a.y}, IM_COL32(120, 220, 255, 200), 0.f, 2.f);
+            }
         }
         constexpr auto pathColor = IM_COL32(255, 190, 75, 230);
         for (const auto& [name, points] : draft.PatrolGroups(LayoutDraft::PatrolFilter::Assigned))
@@ -112,10 +131,16 @@ void SceneViewer::DrawMarker()
             {
                 const auto& from = points[i];
                 const auto& to = points[(i + 1) % points.size()];
-                if (!renderer->WorldToScreen(from).visible || !renderer->WorldToScreen(to).visible) continue;
+                if (!renderer->WorldToScreen(from).visible || !renderer->WorldToScreen(to).visible)
+                {
+                    continue;
+                }
                 auto a = project(from), b = project(to);
                 const float length = std::hypot(b.x - a.x, b.y - a.y);
-                if (length < 20) continue;
+                if (length < 20)
+                {
+                    continue;
+                }
                 const float x = (b.x - a.x) / length, y = (b.y - a.y) / length;
                 draw->AddLine(a, b, pathColor, 2);
                 const ImVec2 tip{b.x - x * 10, b.y - y * 10};
@@ -134,7 +159,10 @@ void SceneViewer::DrawMarker()
             {
                 const auto& row = group.rows[j];
                 const auto point = renderer->WorldToScreen(row.Position());
-                if (!point.visible) continue;
+                if (!point.visible)
+                {
+                    continue;
+                }
                 const auto p = screen(point.screen);
                 if (group.kind != LayoutDraft::Marker)
                 {
@@ -142,8 +170,14 @@ void SceneViewer::DrawMarker()
                     draw->AddCircleFilled(p, 4, IM_COL32(235, 245, 255, 255));
                 }
                 const bool selected = draft.selected && draft.group == i && draft.index == j;
-                if (selected) draw->AddCircle(p, 12, IM_COL32(255, 212, 70, 255), 0, 3);
-                if (!picking) continue;
+                if (selected)
+                {
+                    draw->AddCircle(p, 12, IM_COL32(255, 212, 70, 255), 0, 3);
+                }
+                if (!picking)
+                {
+                    continue;
+                }
                 const float distance = std::hypot(mouse.x - p.x, mouse.y - p.y);
                 // 重なった点では一覧から選んだ配置を優先する。
                 if (distance < closest || (selected && distance == closest))
@@ -163,12 +197,18 @@ void SceneViewer::DrawMarker()
     constexpr auto color = IM_COL32(70, 240, 220, 255);
     for (const auto& group : session.draft.groups)
     {
-        if (group.kind != LayoutDraft::Marker) continue;
+        if (group.kind != LayoutDraft::Marker)
+        {
+            continue;
+        }
         for (const auto& row : group.rows)
         {
             const auto pos = row.Position();
             const auto point = renderer->WorldToScreen(pos);
-            if (!point.visible) continue;
+            if (!point.visible)
+            {
+                continue;
+            }
             const auto p = screen(point.screen);
             draw->AddCircle(p, 7, color, 0, 2);
             const float yaw = Math::ToRadians(row.data.value("yaw", 0.f));

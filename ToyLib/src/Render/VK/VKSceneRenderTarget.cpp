@@ -71,7 +71,10 @@ bool VKSceneRenderTarget::Create(int w, int h)
     // backend handles
     auto& backend = RenderBackendState::Get();
     auto owner = backend.GetVKRetirement().lock();
-    if (!owner) return false;
+    if (!owner)
+    {
+        return false;
+    }
     Unload();
     mRetirement = owner;
     mPhysicalDevice = static_cast<VkPhysicalDevice>(backend.GetVKPhysicalDevice());
@@ -137,7 +140,10 @@ bool VKSceneRenderTarget::Create(int w, int h)
 void VKSceneRenderTarget::Unload()
 {
     // Invalidate borrowed wrappers too, even if a sprite retains a shared_ptr.
-    if (mColorTex) mColorTex->Unload();
+    if (mColorTex)
+    {
+        mColorTex->Unload();
+    }
     mColorTex.reset();
     if (auto owner = mRetirement.lock())
     {

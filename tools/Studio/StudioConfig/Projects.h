@@ -21,9 +21,13 @@ inline std::vector<fs::path> Projects(const fs::path& root = {})
     {
         std::error_code check;
         if (fs::is_directory(game / StudioPaths::Root, check))
+        {
             managed.push_back(fs::absolute(game));
+        }
         else if (CanInitialize(game))
+        {
             candidates.push_back(fs::absolute(game));
+        }
     }
     std::sort(managed.begin(), managed.end());
     std::sort(candidates.begin(), candidates.end());
@@ -35,12 +39,18 @@ inline void Initialize(const fs::path& game)
 {
     const auto root = game / StudioPaths::Root;
     if (!CanInitialize(game) || !fs::create_directory(root))
+    {
         throw std::runtime_error("新規作成できません。プロジェクトを再読み込みしてください。");
+    }
     // Git でも空の Studio が残るよう、標準設定を明示する。
     if (!JsonHelper::CreateNewFile(root / "Settings.json", {{"directories", nlohmann::json::object()}}))
+    {
         throw std::runtime_error("Studio を作成しましたが、Settings.json を保存できませんでした。");
+    }
     std::error_code ec;
     if (!StudioPaths(game).EnsureDirectories(ec))
+    {
         throw fs::filesystem_error("Studio", root, ec);
+    }
 }
 }

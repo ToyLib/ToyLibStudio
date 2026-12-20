@@ -47,6 +47,7 @@ struct UITransition
 //
 enum class UIScreenState { Hidden, Opening, Visible, Closing };
 
+// UI 要素を画面単位でまとめ、入力や表示の処理を管理する。
 class UIScreen : public Actor
 {
     bool UsesUIStack() const final { return true; }

@@ -19,25 +19,39 @@ bool VKPostEffectResources::Prepare(VkDevice device, VkExtent2D extent, VkFormat
                                     VKPipelineLibrary& pipelines, const std::string& shaderPath)
 {
     auto* post = pipelines.Get("PostEffect");
-    if (!device || !extent.width || !extent.height || !post || !post->IsValid()) return false;
+    if (!device || !extent.width || !extent.height || !post || !post->IsValid())
+    {
+        return false;
+    }
     if (!mScene || mScene->GetColorFormat() != color)
+    {
         mScene = std::make_unique<VKSceneRenderTarget>(color);
+    }
     if (!mScene->Resize(extent.width, extent.height))
     {
         mScene.reset();
         return false;
     }
-    if (!twoStages) return true;
+    if (!twoStages)
+    {
+        return true;
+    }
 
     // The intermediate target has its own fixed color format and no depth attachment.
-    if (!mMid) mMid = std::make_unique<VKPostMidTarget>();
+    if (!mMid)
+    {
+        mMid = std::make_unique<VKPostMidTarget>();
+    }
     if (!mMid->Resize(extent.width, extent.height))
     {
         mMid.reset();
         return false;
     }
     auto* mid = pipelines.Get("PostEffectMid");
-    if (mid && mid->IsValid()) return true;
+    if (mid && mid->IsValid())
+    {
+        return true;
+    }
     const auto desc = VKPipelinePresets::MakePostEffect(shaderPath + "VK/spv/");
     return pipelines.CreatePipeline("PostEffectMid", device,
                                     {mMid->GetColorFormat(), VK_FORMAT_UNDEFINED}, extent, desc);

@@ -22,7 +22,10 @@ struct Cast final : rt::ActionInstance
     {
         ++counts.updates;
         time += dt;
-        if (time < .5f) return Status::Running;
+        if (time < .5f)
+        {
+            return Status::Running;
+        }
         ++counts.shots;
         return Status::Completed;
     }
@@ -124,7 +127,10 @@ struct Caster final : rt::Behavior
 {
     void Lifecycle(rt::BehaviorContext& ctx, rt::Phase phase) override
     {
-        if (phase == rt::Phase::Enter) ctx.Request("Test.Cast");
+        if (phase == rt::Phase::Enter)
+        {
+            ctx.Request("Test.Cast");
+        }
     }
 };
 
@@ -172,8 +178,15 @@ inline void CheckStates(toy::Application& app, character::CharacterData data,
         const auto id = actions.Active().begin()->first;
         auto broken = registry;
         broken.behaviors.at("Test.Caster").script = "Absent.lua";
-        try { actor.ReloadScripts(broken, graph); CHECK(false); }
-        catch (const std::runtime_error& e) { CHECK(std::string(e.what()).find("Absent.lua") != std::string::npos); }
+        try
+        {
+            actor.ReloadScripts(broken, graph);
+            CHECK(false);
+        }
+        catch (const std::runtime_error& e)
+        {
+            CHECK(std::string(e.what()).find("Absent.lua") != std::string::npos);
+        }
         CHECK(actions.Active().contains(id));
         actor.ReloadScripts(registry, graph);
         CHECK(actions.History().back().reason == "Reload" && !actions.Active().contains(id));
@@ -207,8 +220,14 @@ inline void CheckCombo(toy::Application& app, character::CharacterData data,
     {
         void Lifecycle(rt::BehaviorContext& ctx, rt::Phase phase) override
         {
-            if (phase != rt::Phase::Enter) return;
-            for (auto id : {"Test.Cast","Test.Stride","Test.Slash","Test.Cast"}) ctx.Request(id);
+            if (phase != rt::Phase::Enter)
+            {
+                return;
+            }
+            for (auto id : {"Test.Cast","Test.Stride","Test.Slash","Test.Cast"})
+            {
+                ctx.Request(id);
+            }
         }
     };
     struct Failure final : rt::ActionInstance

@@ -339,10 +339,13 @@ float EnvironmentFogFar(const EnvironmentSettings::Fog& fog, WeatherType type)
     const float near = fog.base.MinDist;
     // 視程を縮めても霧の区間は正の幅を保つ。大きな値では微小な加算が丸められるため nextafter も使う。
     if (far <= near)
+    {
         return std::max(near + .001f, std::nextafter(near, std::numeric_limits<float>::max()));
+    }
     return std::min(far, std::numeric_limits<float>::max());
 }
 
+// 時刻と環境設定から空、照明、霧、画面効果を一緒に評価し、描画側で共有する状態を返す。
 EnvironmentState EvaluateEnvironment(const EnvironmentSettings& settings, const GameTime& time)
 {
     EnvironmentState state{};

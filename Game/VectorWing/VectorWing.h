@@ -5,6 +5,7 @@
 
 namespace vectorwing {
 
+// 入力を Flight に渡し、計算結果に合わせて自機、敵、弾の表示を更新する。
 class Game final : public toygen::App
 {
 protected:

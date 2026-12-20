@@ -26,6 +26,7 @@ struct VKComputePipelineDesc
 };
 
 
+// 計算シェーダーを Vulkan のパイプラインに組み立て、ディスパッチに必要なレイアウトを保持する。
 class VKComputePipeline
 {
 public:

@@ -7,12 +7,19 @@ namespace toy
 {
 bool VKSwapchain::Create(SDL_Window* window, bool vsync)
 {
-    if (mSwapchain) return false;
-    if (CreateSwapchainAndViews(window, vsync) && CreateDepthForSwapchain()) return true;
+    if (mSwapchain)
+    {
+        return false;
+    }
+    if (CreateSwapchainAndViews(window, vsync) && CreateDepthForSwapchain())
+    {
+        return true;
+    }
     Destroy();
     return false;
 }
 
+// サーフェスの対応範囲から画像形式、解像度、枚数を決め、各画像に描画用のビューを作る。
 bool VKSwapchain::CreateSwapchainAndViews(SDL_Window* window, bool vsync)
 {
     if (mContext.Device() == VK_NULL_HANDLE || mContext.PhysicalDevice() == VK_NULL_HANDLE || mContext.Surface() == VK_NULL_HANDLE || !window)

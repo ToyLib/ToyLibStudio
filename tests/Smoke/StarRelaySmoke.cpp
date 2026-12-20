@@ -80,18 +80,27 @@ struct RelayProbe
         press(false, false, true);
         CHECK(scene.pulseCooldown.Progress() == progress);
         press(false, false, false);
-        for (int i = 0; i < 100; ++i) scene.Tick(.016f);
+        for (int i = 0; i < 100; ++i)
+        {
+            scene.Tick(.016f);
+        }
         CHECK(!scene.pulse.IsActive());
         scene.hero->SetPosition(scene.spikes.front().actor->GetPosition());
         scene.Tick(.001f);
         CHECK(scene.protection.IsActive());
         CHECK(scene.round.ScoreTime() - scene.round.Elapsed() > 2.99);
         scene.hero->SetPosition(Vector3::Zero);
-        for (int i = 0; i < 230; ++i) scene.Tick(.016f);
+        for (int i = 0; i < 230; ++i)
+        {
+            scene.Tick(.016f);
+        }
         CHECK(scene.pulseCooldown.IsReady());
         if (timeout)
         {
-            for (int i = 0; i < 1600 && !scene.round.Finished(); ++i) scene.Tick(.016f);
+            for (int i = 0; i < 1600 && !scene.round.Finished(); ++i)
+            {
+                scene.Tick(.016f);
+            }
             CHECK(scene.round.Status() == State::TimedOut);
         }
         else
@@ -99,7 +108,10 @@ struct RelayProbe
             CHECK(!scene.CanDeliver());
             for (const auto& star : scene.stars)
             {
-                if (!star.actor) continue;
+                if (!star.actor)
+                {
+                    continue;
+                }
                 scene.hero->SetPosition(star.actor->GetPosition());
                 scene.Tick(.016f);
             }
@@ -130,7 +142,11 @@ struct RelaySmoke final : toy::Application
     std::filesystem::path alternate;
     ~RelaySmoke() override
     {
-        if (!alternate.empty()) { std::error_code ec; std::filesystem::remove_all(alternate, ec); }
+        if (!alternate.empty())
+        {
+            std::error_code ec;
+            std::filesystem::remove_all(alternate, ec);
+        }
     }
     void Mount()
     {
@@ -159,7 +175,10 @@ struct RelaySmoke final : toy::Application
     {
 #if TOY_ENABLE_OPENGL
         // Automated smoke runs do not need a display refresh to advance.
-        if (SDL_GL_GetCurrentContext()) GetRenderer()->SetVSync(false);
+        if (SDL_GL_GetCurrentContext())
+        {
+            GetRenderer()->SetVSync(false);
+        }
 #endif
 #if TOY_TEST_RELAY_DESIGNER
         CheckDesignerRuntime(*this);
@@ -185,7 +204,10 @@ struct RelaySmoke final : toy::Application
             RelayProbe::Ready(*scene);
             RelayProbe::Exercise(*scene, GetSDLWindow(), timeout);
         }
-        if (frame == 17) CHECK(flow.RequestRestart());
+        if (frame == 17)
+        {
+            CHECK(flow.RequestRestart());
+        }
         if (frame == 45)
         {
             CHECK(created == 2);
@@ -200,13 +222,19 @@ struct RelaySmoke final : toy::Application
 
 int main(int argc, char** argv)
 {
-    if (argc > 1) toy::RenderBackendState::Get().Set(toy::ParseRenderBackend(argv[1]));
+    if (argc > 1)
+    {
+        toy::RenderBackendState::Get().Set(toy::ParseRenderBackend(argv[1]));
+    }
     SDL_SetHint(SDL_HINT_GAMECONTROLLER_IGNORE_DEVICES_EXCEPT, "0xF00D/0xCAFE");
     SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1");
     RelaySmoke app;
     app.timeout = argc > 2 && std::string_view(argv[2]) == "--timeout";
     app.Mount();
-    if (!app.Initialize()) return 1;
+    if (!app.Initialize())
+    {
+        return 1;
+    }
     app.RunLoop();
     app.Shutdown();
     CHECK(app.frame >= 45);

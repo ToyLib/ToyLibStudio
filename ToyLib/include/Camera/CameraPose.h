@@ -22,11 +22,17 @@ struct CameraPose
         }
         forward.Normalize();
         Vector3 axis = up;
-        if (axis.IsZero()) axis = Vector3::UnitY;
+        if (axis.IsZero())
+        {
+            axis = Vector3::UnitY;
+        }
         axis.Normalize();
         if (std::fabs(Vector3::Dot(forward, axis)) > .99f)
+        {
             axis = std::fabs(Vector3::Dot(forward, Vector3::UnitX)) > .99f
-                ? Vector3::UnitZ : Vector3::UnitX;
+                       ? Vector3::UnitZ
+                       : Vector3::UnitX;
+        }
         return Matrix4::CreateLookAt(eye, at, axis);
     }
 };

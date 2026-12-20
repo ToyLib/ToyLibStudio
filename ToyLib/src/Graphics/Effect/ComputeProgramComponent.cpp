@@ -11,6 +11,7 @@
 
 namespace toy {
 namespace {
+// GPU の計算出力を点の個数とインスタンスバッファの組として描画側へ渡す。
 struct Stream final : PointStream
 {
     uint32_t count{};
@@ -24,9 +25,17 @@ void CopyMapped(VkDevice device, VkDeviceMemory memory, std::size_t size,
 {
     void* mapped{};
     if (vkMapMemory(device, memory, 0, size, 0, &mapped) != VK_SUCCESS)
+    {
         throw std::runtime_error("Cannot map compute storage");
-    if (source) std::memcpy(mapped, source, size);
-    else std::memcpy(destination, mapped, size);
+    }
+    if (source)
+    {
+        std::memcpy(mapped, source, size);
+    }
+    else
+    {
+        std::memcpy(destination, mapped, size);
+    }
     vkUnmapMemory(device, memory);
 }
 }
@@ -55,8 +64,10 @@ struct ComputeProgramComponent::Impl
     {
         renderer.ComputeQueue().Cancel(this);
         if (final || !buffers.empty())
+        {
             renderer.RetireComputeResources(final ? std::move(pipeline) : nullptr,
                                             std::move(buffers));
+        }
         buffers.clear();
         streams.clear();
         outputs.clear();
@@ -71,10 +82,14 @@ ComputeProgramComponent::ComputeProgramComponent(Actor* owner, const std::filesy
     auto* renderer = dynamic_cast<VKRenderer*>(owner->GetApp()->GetRenderer());
     if (!renderer || !bindingCount || bindingCount > MaxComputeBindings || !constantBytes ||
         constantBytes > 128 || constantBytes % 4)
+    {
         throw std::invalid_argument("Expected Vulkan, 1-4 storage buffers and 4-128 aligned constant bytes");
+    }
     m = std::make_unique<Impl>(*renderer, bindingCount, constantBytes);
     if (!m->pipeline->CreateStorage(renderer->GetVKDevice(), shader.string(), bindingCount, constantBytes))
+    {
         throw std::runtime_error("Cannot create compute pipeline: " + shader.string());
+    }
 }
 
 ComputeProgramComponent::~ComputeProgramComponent() = default;
@@ -82,13 +97,17 @@ ComputeProgramComponent::~ComputeProgramComponent() = default;
 void ComputeProgramComponent::Reset(std::span<const ComputeStorage> bindings)
 {
     if (bindings.size() != m->sizes.size())
+    {
         throw std::invalid_argument("Compute binding count changed");
+    }
     for (const auto& b : bindings)
     {
         if (b.data.empty() == (b.pointCount == 0) ||
             b.data.size() > m->limits.maxStorageBufferRange ||
             b.pointCount > m->limits.maxStorageBufferRange / sizeof(CloudPoint))
+        {
             throw std::invalid_argument("Expected nonempty data or a point output within device limits");
+        }
     }
     m->Release(false);
     const auto device = m->renderer.GetVKDevice();
@@ -102,10 +121,15 @@ void ComputeProgramComponent::Reset(std::span<const ComputeStorage> bindings)
         size = b.pointCount ? sizeof(CloudPoint) * b.pointCount : b.data.size();
         VkBufferUsageFlags usage = VK_BUFFER_USAGE_STORAGE_BUFFER_BIT |
                                    VK_BUFFER_USAGE_TRANSFER_SRC_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT;
-        if (b.pointCount) usage |= VK_BUFFER_USAGE_VERTEX_BUFFER_BIT;
+        if (b.pointCount)
+        {
+            usage |= VK_BUFFER_USAGE_VERTEX_BUFFER_BIT;
+        }
         if (!vkutil::CreateBuffer_HostVisible(m->renderer.GetVKPhysicalDevice(), device, size,
                                               usage, slot.buffer, slot.memory))
+        {
             throw std::runtime_error("Cannot allocate compute storage");
+        }
         VKComputeOutput output{slot.buffer, VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT,
                               VK_ACCESS_2_SHADER_READ_BIT | VK_ACCESS_2_SHADER_WRITE_BIT};
         if (b.pointCount)
@@ -117,27 +141,40 @@ void ComputeProgramComponent::Reset(std::span<const ComputeStorage> bindings)
             output.nextStages |= VK_PIPELINE_STAGE_2_VERTEX_INPUT_BIT;
             output.nextAccess |= VK_ACCESS_2_VERTEX_ATTRIBUTE_READ_BIT;
         }
-        else CopyMapped(device, slot.memory, size, b.data.data(), nullptr);
+        else
+        {
+            CopyMapped(device, slot.memory, size, b.data.data(), nullptr);
+        }
         m->outputs.push_back(output);
     }
 }
 
 std::weak_ptr<const PointStream> ComputeProgramComponent::Output(unsigned binding) const
 {
-    if (!m->streams.at(binding)) throw std::invalid_argument("Expected point output");
+    if (!m->streams.at(binding))
+    {
+        throw std::invalid_argument("Expected point output");
+    }
     return m->streams[binding];
 }
 
 void ComputeProgramComponent::Dispatch(uint32_t groups, std::span<const std::byte> constants)
 {
     if (!m->Ready() || constants.size() != m->constantBytes || groups > m->limits.maxComputeWorkGroupCount[0])
+    {
         throw std::invalid_argument("Invalid compute dispatch");
-    if (!groups) return;
+    }
+    if (!groups)
+    {
+        return;
+    }
     m->renderer.ComputeQueue().Enqueue(m.get(), [state=m.get(), groups,
         data=std::vector<std::byte>(constants.begin(), constants.end())](VkCommandBuffer cmd) {
         VkDescriptorBufferInfo bindings[MaxComputeBindings]{};
         for (size_t i = 0; i < state->buffers.size(); ++i)
+        {
             bindings[i] = {state->buffers[i].buffer, 0, state->sizes[i]};
+        }
         RecordComputeDispatch(cmd, *state->pipeline, {bindings, state->buffers.size()},
                               data, {groups, 1, 1}, state->outputs);
     });
@@ -146,7 +183,9 @@ void ComputeProgramComponent::Dispatch(uint32_t groups, std::span<const std::byt
 void ComputeProgramComponent::Update(unsigned binding, std::span<const std::byte> bytes)
 {
     if (!m->Ready() || bytes.empty() || bytes.size()%4 || bytes.size()>m->sizes.at(binding))
+    {
         throw std::invalid_argument("Expected aligned compute buffer data");
+    }
     const auto buffer = m->buffers.at(binding).buffer;
     m->renderer.ComputeQueue().Enqueue(m.get(), [buffer,
         data=std::vector<std::byte>(bytes.begin(),bytes.end())](VkCommandBuffer cmd) {
@@ -156,7 +195,9 @@ void ComputeProgramComponent::Update(unsigned binding, std::span<const std::byte
         // vkCmdUpdateBuffer accepts up to 64 KiB per command.
         constexpr size_t chunk = 65536;
         for (size_t offset=0; offset<data.size(); offset+=chunk)
+        {
             vkCmdUpdateBuffer(cmd,buffer,offset,std::min(chunk,data.size()-offset),data.data()+offset);
+        }
         toy::vkutil::CmdMemoryBarrier(cmd,
             VK_PIPELINE_STAGE_2_TRANSFER_BIT, VK_ACCESS_2_TRANSFER_WRITE_BIT,
             VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT, VK_ACCESS_2_MEMORY_READ_BIT | VK_ACCESS_2_MEMORY_WRITE_BIT);
@@ -168,12 +209,17 @@ void ComputeProgramComponent::CopyRGBA8(unsigned binding, const std::shared_ptr<
     const auto* texture = target ? dynamic_cast<VKTextureGPU*>(target->GetGPU()) : nullptr;
     if (!m->Ready() || !texture || !texture->IsUploadTarget() ||
         VkDeviceSize(texture->GetWidth())*texture->GetHeight()*4 != m->sizes.at(binding))
+    {
         throw std::invalid_argument("Expected matching RGBA8 texture");
+    }
     const auto buffer = m->buffers.at(binding).buffer;
     const auto image = texture->GetImage();
     m->renderer.ComputeQueue().Enqueue(m.get(), [target,buffer,image](VkCommandBuffer cmd) {
         auto* gpu = dynamic_cast<VKTextureGPU*>(target->GetGPU());
-        if (!gpu || gpu->GetImage()!=image) return;
+        if (!gpu || gpu->GetImage()!=image)
+        {
+            return;
+        }
         VkMemoryBarrier2 ready{};
         ready.sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER_2;
         ready.srcAccessMask = VK_ACCESS_2_SHADER_WRITE_BIT;
@@ -221,7 +267,9 @@ void ComputeProgramComponent::CopyRGBA8(unsigned binding, const std::shared_ptr<
 void ComputeProgramComponent::SampleCounter(unsigned binding, size_t offset, std::weak_ptr<uint32_t> result)
 {
     if (!m->Ready() || offset%4 || offset>=m->sizes.at(binding) || m->sizes[binding]-offset<4)
+    {
         throw std::invalid_argument("Expected aligned uint32 counter");
+    }
     m->renderer.ComputeQueue().Enqueue(m.get(), [state=m.get(),binding,offset,result](VkCommandBuffer cmd) {
         state->renderer.SampleCounter(cmd, state->buffers[binding].buffer, offset, result);
     });
@@ -230,16 +278,25 @@ void ComputeProgramComponent::SampleCounter(unsigned binding, size_t offset, std
 void ComputeProgramComponent::Download(std::span<const std::span<std::byte>> destinations)
 {
     if (!m->Ready() || destinations.size() > m->sizes.size())
+    {
         throw std::invalid_argument("Invalid compute snapshot");
+    }
     for (unsigned i=0; i<destinations.size(); ++i)
-        if (destinations[i].size() > m->sizes[i]) throw std::length_error("Compute snapshot too large");
+    {
+        if (destinations[i].size() > m->sizes[i])
+        {
+            throw std::length_error("Compute snapshot too large");
+        }
+    }
 
     m->renderer.FinishComputeForReadback();
     for (unsigned i=0; i<destinations.size(); ++i)
     {
         const auto dst = destinations[i];
         if (!dst.empty())
+        {
             CopyMapped(m->renderer.GetVKDevice(), m->buffers[i].memory, dst.size(), nullptr, dst.data());
+        }
     }
 }
 

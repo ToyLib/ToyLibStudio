@@ -13,8 +13,14 @@ const HudSlot* FindSlot(const std::vector<HudSlot>& slots, const std::string& id
 {
     for (const auto& slot : slots)
     {
-        if (slot.id == id) return &slot;
-        if (auto* found = FindSlot(slot.children, id)) return found;
+        if (slot.id == id)
+        {
+            return &slot;
+        }
+        if (auto* found = FindSlot(slot.children, id))
+        {
+            return found;
+        }
     }
     return nullptr;
 }
@@ -28,26 +34,40 @@ std::string WrongType(HudSlotType expected, HudSlotType actual)
 void SceneDiagnostics::Report(const std::string& file, const std::string& id, const std::string& reason)
 {
     auto issue = file + " [" + id + "] " + reason;
-    if (std::find(issues.begin(), issues.end(), issue) == issues.end()) issues.push_back(std::move(issue));
+    if (std::find(issues.begin(), issues.end(), issue) == issues.end())
+    {
+        issues.push_back(std::move(issue));
+    }
 }
 
 void SceneDiagnostics::Asset(const std::string& file, const std::string& id, const std::string& path)
 {
-    if (path.empty()) return;
+    if (path.empty())
+    {
+        return;
+    }
     std::error_code ec;
     if (!std::filesystem::is_regular_file(assets.ResolveLogicalPath(path), ec))
+    {
         Report(file, id, "missing asset: " + path);
+    }
 }
 
+// 配置データ内の参照を検査し、問題のある配置をエディターから特定できるようにする。
 void SceneDiagnostics::CheckLayout(const SceneDesc& scene)
 {
     if (scene.background2D.enabled)
+    {
         Asset(layoutFile, "background2D.texture", scene.background2D.texture);
+    }
     for (size_t i = 0; i < scene.grounds.size(); ++i)
     {
         const auto& ground = scene.grounds[i];
         const auto id = "ground[" + std::to_string(i) + "]";
-        if (ground.terrain.empty()) Asset(layoutFile,id,ground.model);
+        if (ground.terrain.empty())
+        {
+            Asset(layoutFile,id,ground.model);
+        }
         else
         {
             try
@@ -55,33 +75,68 @@ void SceneDiagnostics::CheckLayout(const SceneDesc& scene)
                 const auto terrain = TerrainAsset::Load(assets.ResolveLogicalPath(ground.terrain));
                 Asset(ground.terrain,"material.texture",terrain.texture);
             }
-            catch (const std::exception& ex) { Report(layoutFile,id,ex.what()); }
+            catch (const std::exception& ex)
+            {
+                Report(layoutFile,id,ex.what());
+            }
         }
     }
 
     std::set<std::string> characters, objects, particles;
-    if (scene.player) characters.insert(scene.player->type);
-    for (const auto& item : scene.npcs) characters.insert(item.type);
-    for (const auto& item : scene.companions) characters.insert(item.type);
-    for (const auto& item : scene.spawners) characters.insert(item.type);
-    for (const auto& item : scene.particles) particles.insert(item.type);
+    if (scene.player)
+    {
+        characters.insert(scene.player->type);
+    }
+    for (const auto& item : scene.npcs)
+    {
+        characters.insert(item.type);
+    }
+    for (const auto& item : scene.companions)
+    {
+        characters.insert(item.type);
+    }
+    for (const auto& item : scene.spawners)
+    {
+        characters.insert(item.type);
+    }
+    for (const auto& item : scene.particles)
+    {
+        particles.insert(item.type);
+    }
     for (const auto& item : scene.staticObjects)
     {
-        if (item.type.starts_with("Object/")) objects.insert(item.type.substr(7));
+        if (item.type.starts_with("Object/"))
+        {
+            objects.insert(item.type.substr(7));
+        }
         else if (item.type.starts_with("Studio/") || item.type.starts_with("ToyKit/"))
+        {
             Asset(layoutFile, item.type, item.type);
+        }
     }
 
     // C++ 登録も可能なため定義のない ID はシーンの登録一覧と照合する。
     const StudioPaths paths(StudioPaths::Base(assets));
     auto definitions = [&](const char* folder, const auto& ids, auto inspect) {
-        if (ids.empty()) return;
+        if (ids.empty())
+        {
+            return;
+        }
         for (const auto& file : paths.Files(folder, {".json"}))
         {
             const auto id = std::filesystem::path(file).stem().string();
-            if (!ids.contains(id)) continue;
-            try { inspect(file, id); }
-            catch (const std::exception& e) { Report(file, id, e.what()); }
+            if (!ids.contains(id))
+            {
+                continue;
+            }
+            try
+            {
+                inspect(file, id);
+            }
+            catch (const std::exception& e)
+            {
+                Report(file, id, e.what());
+            }
         }
     };
     definitions(StudioPaths::Characters, characters, [&](const auto& file, const auto& id) {
@@ -91,7 +146,10 @@ void SceneDiagnostics::CheckLayout(const SceneDesc& scene)
         {
             const auto registry = runtime::CharacterRegistry::ForRuntime(StudioPaths::Base(assets), c);
             const auto machine = registry.GraphId(c);
-            if (!registry.nativeGraphs.contains(machine)) Asset(file, id, graph);
+            if (!registry.nativeGraphs.contains(machine))
+            {
+                Asset(file, id, graph);
+            }
         }
         Asset(file, id, c.model);
         Asset(file, id, c.appearance.font);
@@ -103,7 +161,10 @@ void SceneDiagnostics::CheckLayout(const SceneDesc& scene)
         const auto object = ReadObject(assets.ResolveLogicalPath(file));
         Asset(file, id, object.IsBillboard() ? object.texture : object.model);
         Asset(file, id, object.sound);
-        for (const auto& ref : object.particles) particles.insert(ref.type);
+        for (const auto& ref : object.particles)
+        {
+            particles.insert(ref.type);
+        }
     });
     definitions(StudioPaths::Particles, particles, [&](const auto& file, const auto& id) {
         Asset(file, id, ReadParticle(assets.ResolveLogicalPath(file)).texture);
@@ -116,26 +177,43 @@ void SceneDiagnostics::CheckHud(const HudLayout& hud, const HudBindings& binding
         for (const auto& slot : slots)
         {
             if (const auto type = bindings.ManualType(slot.id); type && *type != slot.type)
+            {
                 Report(hudFile, slot.id, WrongType(*type, slot.type));
+            }
             if (slot.widget && slot.type != HudSlotType::Panel)
+            {
                 Asset(hudFile, slot.id, slot.widget->font);
+            }
             Asset(hudFile, slot.id, slot.texture);
             self(self, slot.children);
         }
     };
     visit(visit, hud.slots);
     for (const auto& [id, binding] : bindings.values)
+    {
         RequireWidget(hud, id, binding.type);
+    }
     for (const auto& [id, condition] : bindings.textConditions)
+    {
         RequireWidget(hud, id, HudSlotType::Text);
+    }
 }
 
 void SceneDiagnostics::RequireWidget(const HudLayout& hud, const std::string& id, HudSlotType type)
 {
     const auto* slot = FindSlot(hud.slots, id);
-    if (!slot) Report(hudFile, id, "missing HUD slot");
-    else if (slot->type != type) Report(hudFile, id, WrongType(type, slot->type));
-    else if (!slot->widget) Report(hudFile, id, "enable Create widget");
+    if (!slot)
+    {
+        Report(hudFile, id, "missing HUD slot");
+    }
+    else if (slot->type != type)
+    {
+        Report(hudFile, id, WrongType(type, slot->type));
+    }
+    else if (!slot->widget)
+    {
+        Report(hudFile, id, "enable Create widget");
+    }
 }
 
 } // namespace toy::kit

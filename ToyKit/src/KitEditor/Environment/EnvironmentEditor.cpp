@@ -112,7 +112,10 @@ void EditEnvironment(SceneEnvironment& env, TimeOfDaySystem& clock)
         ImGui::BeginDisabled(d.sky != SkyType::Weather);
         changed |= ImGui::Checkbox("Weather fog", &d.weatherFogEnabled);
         ImGui::EndDisabled();
-        if (d.sky != SkyType::Weather) ImGui::TextDisabled("Weather fog requires Sky = Weather.");
+        if (d.sky != SkyType::Weather)
+        {
+            ImGui::TextDisabled("Weather fog requires Sky = Weather.");
+        }
         const auto type = changed || setClock ? d.weather : env.CurrentWeather();
         const float factor = d.FogFactor(type);
         const float far = d.fogDistanceScale * factor * d.fog.MaxDist;
@@ -121,7 +124,9 @@ void EditEnvironment(SceneEnvironment& env, TimeOfDaySystem& clock)
         if (d.fog.MinDist < d.fog.MaxDist)
         {
             if (far <= d.fog.MinDist)
+            {
                 ImGui::TextColored({1,.6f,.3f,1}, "Far clamped above near");
+            }
             ImGui::Text("Effective range: %.3f - %.3f", d.fog.MinDist, d.FogFar(type));
         }
     }
@@ -203,9 +208,13 @@ void EditLight(PointLightComponent& light, bool fixed)
 
 } // namespace
 
+// 環境プリセットの選択と保存を扱い、編集中の設定に反映する。
 void EnvironmentEditor::DrawPresets(SceneEnvironment& env)
 {
-    if (!env.SupportsPresets()) return;
+    if (!env.SupportsPresets())
+    {
+        return;
+    }
 
     std::string selected;
     ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x * .46f);
@@ -214,8 +223,14 @@ void EnvironmentEditor::DrawPresets(SceneEnvironment& env)
         for (const auto& id : env.Presets())
         {
             const bool active = id == env.PresetID();
-            if (ImGui::Selectable(id.c_str(), active) && !active) selected = id;
-            if (active) ImGui::SetItemDefaultFocus();
+            if (ImGui::Selectable(id.c_str(), active) && !active)
+            {
+                selected = id;
+            }
+            if (active)
+            {
+                ImGui::SetItemDefaultFocus();
+            }
         }
         ImGui::EndCombo();
     }
@@ -230,11 +245,20 @@ void EnvironmentEditor::DrawPresets(SceneEnvironment& env)
     if (ImGui::BeginPopupModal("New environment preset", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
     {
         ImGui::Text("Copy from %s", env.PresetID().c_str());
-        if (ImGui::IsWindowAppearing()) ImGui::SetKeyboardFocusHere();
-        if (ImGui::InputText("Preset ID", &mNewPreset)) mCreateFailed = false;
+        if (ImGui::IsWindowAppearing())
+        {
+            ImGui::SetKeyboardFocusHere();
+        }
+        if (ImGui::InputText("Preset ID", &mNewPreset))
+        {
+            mCreateFailed = false;
+        }
         const bool valid = StudioPaths::ValidId(mNewPreset) && mNewPreset != "Default";
         ImGui::TextDisabled("英字で始まる英数字と _ を使用。連続する _ と Default は使用不可。");
-        if (valid) ImGui::Text("Environments/%s.json", mNewPreset.c_str());
+        if (valid)
+        {
+            ImGui::Text("Environments/%s.json", mNewPreset.c_str());
+        }
         ImGui::BeginDisabled(!valid);
         if (ImGui::Button("Create"))
         {
@@ -247,8 +271,14 @@ void EnvironmentEditor::DrawPresets(SceneEnvironment& env)
         }
         ImGui::EndDisabled();
         ImGui::SameLine();
-        if (ImGui::Button("Cancel")) ImGui::CloseCurrentPopup();
-        if (mCreateFailed) ImGui::TextUnformatted("作成できません。ID の重複、設定値、保存先を確認してください。");
+        if (ImGui::Button("Cancel"))
+        {
+            ImGui::CloseCurrentPopup();
+        }
+        if (mCreateFailed)
+        {
+            ImGui::TextUnformatted("作成できません。ID の重複、設定値、保存先を確認してください。");
+        }
         ImGui::EndPopup();
     }
 
@@ -267,14 +297,20 @@ void EnvironmentEditor::DrawPresets(SceneEnvironment& env)
             ImGui::CloseCurrentPopup();
         }
         ImGui::SameLine();
-        if (ImGui::Button("Cancel")) ImGui::CloseCurrentPopup();
+        if (ImGui::Button("Cancel"))
+        {
+            ImGui::CloseCurrentPopup();
+        }
         ImGui::EndPopup();
     }
     if (!selected.empty())
     {
         mSwitchFailed = !env.SwitchPreset(selected);
     }
-    if (mSwitchFailed) ImGui::TextWrapped("環境を読み込めません。現在の設定を維持しています。");
+    if (mSwitchFailed)
+    {
+        ImGui::TextWrapped("環境を読み込めません。現在の設定を維持しています。");
+    }
 }
 
 void EnvironmentEditor::DrawPreview(Application& app, SceneEnvironment& environment)
@@ -283,6 +319,7 @@ void EnvironmentEditor::DrawPreview(Application& app, SceneEnvironment& environm
     ShowEnvironment(app, *app.GetRenderer()->GetLightingManager());
 }
 
+// 環境の編集項目を表示し、時刻や天候の変更をプレビューで確認できるようにする。
 void EnvironmentEditor::DrawContents(Application& app, SceneEnvironment& env)
 {
     auto lighting = app.GetRenderer()->GetLightingManager();

@@ -18,7 +18,10 @@ std::unique_ptr<TypedAgent<Character>> CreateCompanion(const CharacterData& c, t
                                            const Vector3& pos, Prefab& leader,
                                            std::shared_ptr<runtime::CharacterDefinitions> definitions)
 {
-    if (!c.hasCombat) return nullptr;
+    if (!c.hasCombat)
+    {
+        return nullptr;
+    }
     auto registry = runtime::CharacterRegistry::ForRuntime(StudioPaths::Base(*app->GetAssetManager()), c, std::move(definitions));
     return std::make_unique<runtime::CharacterRuntime>(app, c, AgentPlacement{pos}, &leader, std::move(registry));
 }

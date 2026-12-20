@@ -63,8 +63,14 @@ void DirMoveComponent::OnUpdate(float deltaTime)
 void DirMoveComponent::OnInput(const struct InputState& state)
 {
     // Actor input precedes scene input. Clear the prior request even when UI consumes this frame.
-    if (mExternalInput) mForwardSpeed = mRightSpeed = 0.f;
-    else ApplyInput(state);
+    if (mExternalInput)
+    {
+        mForwardSpeed = mRightSpeed = 0.f;
+    }
+    else
+    {
+        ApplyInput(state);
+    }
 }
 
 void DirMoveComponent::ApplyInput(const InputState& state)

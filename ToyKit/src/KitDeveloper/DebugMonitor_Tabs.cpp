@@ -63,8 +63,14 @@ void DebugMonitor::DrawProfiler()
         timing("Time of day", mSnapshot.TimeOfDayTimeMs);
         timing("Debug stats", mSnapshot.DebugStatsTimeMs);
     }
-    if (ImGui::CollapsingHeader("GPU", ImGuiTreeNodeFlags_DefaultOpen)) DrawGpuProfile();
-    if (!ImGui::CollapsingHeader("Draw breakdown")) return;
+    if (ImGui::CollapsingHeader("GPU", ImGuiTreeNodeFlags_DefaultOpen))
+    {
+        DrawGpuProfile();
+    }
+    if (!ImGui::CollapsingHeader("Draw breakdown"))
+    {
+        return;
+    }
     DrawCount("  Shadow calls", mSnapshot.ShadowDrawCallCount);
     DrawCount("Queue items", mSnapshot.DrawObjectCount);
     DrawCount("Captures", mSnapshot.CaptureCount);
@@ -110,8 +116,14 @@ void DrawDown(const char* label, const ButtonStates<Code>& buttons)
     for (int i = 0; i < static_cast<int>(Code::Count); ++i)
     {
         const auto code = static_cast<Code>(i);
-        if (!buttons.Down(code)) continue;
-        if (!names.empty()) names += "  ";
+        if (!buttons.Down(code))
+        {
+            continue;
+        }
+        if (!names.empty())
+        {
+            names += "  ";
+        }
         names += InputName(code);
     }
     ImGui::TextWrapped("%s   %s", label, names.empty() ? "-" : names.c_str());
@@ -135,8 +147,14 @@ static const std::string& DisplayType(std::type_index type)
             std::free(decoded);
         }
 #endif
-        if (name.starts_with("class ")) name.erase(0, 6);
-        if (name.starts_with("struct ")) name.erase(0, 7);
+        if (name.starts_with("class "))
+        {
+            name.erase(0, 6);
+        }
+        if (name.starts_with("struct "))
+        {
+            name.erase(0, 7);
+        }
     }
     return it->second;
 }
@@ -151,8 +169,14 @@ static std::string FlagNames(uint32_t flags)
     std::string text;
     for (const auto& [bit, label] : names)
     {
-        if (!(flags & bit)) continue;
-        if (!text.empty()) text += " | ";
+        if (!(flags & bit))
+        {
+            continue;
+        }
+        if (!text.empty())
+        {
+            text += " | ";
+        }
         text += label;
     }
     return text.empty() ? (flags ? "Custom" : "None") : text;
@@ -173,7 +197,10 @@ void DebugMonitor::DrawParticleTab()
         }
     }
     ImGui::Text("Emitters  %zu    Capacity  %zu    Buffers  %.1f KiB", effects.size(), capacity, bytes / 1024.);
-    if (effects.empty()) return;
+    if (effects.empty())
+    {
+        return;
+    }
 
     mParticleIndex = std::clamp(mParticleIndex, 0, int(effects.size()) - 1);
     auto label = [&](int i) {
@@ -184,7 +211,12 @@ void DebugMonitor::DrawParticleTab()
     if (ImGui::BeginCombo("Emitter", label(mParticleIndex).c_str()))
     {
         for (int i = 0; i < int(effects.size()); ++i)
-            if (ImGui::Selectable(label(i).c_str(), i == mParticleIndex)) mParticleIndex = i;
+        {
+            if (ImGui::Selectable(label(i).c_str(), i == mParticleIndex))
+            {
+                mParticleIndex = i;
+            }
+        }
         ImGui::EndCombo();
     }
     auto* effect = effects[mParticleIndex];
@@ -194,11 +226,19 @@ void DebugMonitor::DrawParticleTab()
     ImGui::Text("%s    %s    %.2f s", effect->BackendName(), states[int(emitter.State())], emitter.Elapsed());
     ImGui::Text("Capacity  %u    Buffers  %.1f KiB", d.emission.capacity, effect->BufferBytes() / 1024.);
     ImGui::TextDisabled("Capacity is the configured limit, not a live count.");
-    if (d.emission.duration > 0) ImGui::Text("Duration  %.2f s", d.emission.duration);
-    else ImGui::TextUnformatted("Duration  unlimited");
+    if (d.emission.duration > 0)
+    {
+        ImGui::Text("Duration  %.2f s", d.emission.duration);
+    }
+    else
+    {
+        ImGui::TextUnformatted("Duration  unlimited");
+    }
     ImGui::Text("Lifetime  %.2f s    Size  %.3f", d.particle.lifetime, d.particle.size);
     if (d.mode != ParticleMode::SnowField)
+    {
         ImGui::Text("Rate  %.2f    Ramp  %.2f s", d.emission.rate, d.emission.ramp);
+    }
     ImGui::Text("Warm start  %s    Follow camera  %s", d.emission.warmStart ? "yes" : "no",
                 d.field.followCamera ? "yes" : "no");
 }
@@ -220,7 +260,10 @@ void DebugMonitor::DrawUITab()
     ImGui::SeparatorText("Logical viewport");
     ImGui::Text("Origin %.1f, %.1f   %.1f x %.1f", root.pos.x, root.pos.y, root.size.x, root.size.y);
     ImGui::SeparatorText("Front to back");
-    if (!count) ImGui::TextDisabled("No active screens");
+    if (!count)
+    {
+        ImGui::TextDisabled("No active screens");
+    }
     bool closing = false;
     for (const auto& screen : screens)
     {
@@ -288,18 +331,25 @@ void DebugMonitor::DrawPhysicsTab()
     ImGuiTextFilter search(mPhysicsSearch);
     std::unordered_map<uint64_t, std::string> labels;
     for (const auto& c : colliders)
+    {
         labels.emplace(c.id, "#" + std::to_string(c.id) + " " +
-            (c.owner == "Unnamed Actor" ? DisplayType(c.ownerType) : c.owner));
+                                 (c.owner == "Unnamed Actor" ? DisplayType(c.ownerType) : c.owner));
+    }
 
     size_t shown = 0;
     for (const auto& c : colliders)
     {
         if ((mPhysicsFilter == 1 && !c.enabled) || (mPhysicsFilter == 2 && c.enabled) ||
-            (mPhysicsFilter == 3 && !c.trigger) || (mPhysicsFilter == 4 && c.contacts.empty())) continue;
+            (mPhysicsFilter == 3 && !c.trigger) || (mPhysicsFilter == 4 && c.contacts.empty()))
+        {
+            continue;
+        }
         const auto& label = labels.at(c.id);
         const auto flags = FlagNames(c.flags);
         if (search.IsActive() && !search.PassFilter((label + " " + DisplayType(c.ownerType) + " " + flags).c_str()))
+        {
             continue;
+        }
         ++shown;
         if (ImGui::TreeNode(label.c_str(), "%s%s%s (%zu)", label.c_str(),
                             c.enabled ? "" : " [off]", c.trigger ? " [T]" : "", c.contacts.size()))
@@ -307,12 +357,19 @@ void DebugMonitor::DrawPhysicsTab()
             ImGui::TextWrapped("Owner  %s", DisplayType(c.ownerType).c_str());
             ImGui::TextWrapped("%s  (0x%08X)", flags.c_str(), static_cast<unsigned>(c.flags));
             for (auto id : c.contacts)
+            {
                 if (auto it = labels.find(id); it != labels.end())
+                {
                     ImGui::TextWrapped("Contact  %s", it->second.c_str());
+                }
+            }
             ImGui::TreePop();
         }
     }
-    if (!shown) ImGui::TextDisabled("No matching colliders");
+    if (!shown)
+    {
+        ImGui::TextDisabled("No matching colliders");
+    }
 }
 
 void DebugMonitor::DrawActorsTab()
@@ -324,7 +381,10 @@ void DebugMonitor::DrawActorsTab()
     for (const auto& actor : actors)
     {
         ++counts[1 + static_cast<int>(actor.state)];
-        if (actor.pending) ++counts[4];
+        if (actor.pending)
+        {
+            ++counts[4];
+        }
         total += actor.components.size();
     }
     ImGui::Text("Actors %zu   Components %zu", actors.size(), total);
@@ -338,13 +398,22 @@ void DebugMonitor::DrawActorsTab()
     for (const auto& actor : actors)
     {
         const int state = 1 + static_cast<int>(actor.state);
-        if (mActorFilter == 4 ? !actor.pending : mActorFilter && mActorFilter != state) continue;
+        if (mActorFilter == 4 ? !actor.pending : mActorFilter && mActorFilter != state)
+        {
+            continue;
+        }
         const auto& type = DisplayType(actor.type);
         if (search.IsActive())
         {
             std::string text = actor.id + " " + type;
-            for (const auto& component : actor.components) text += " " + DisplayType(component.type);
-            if (!search.PassFilter(text.c_str())) continue;
+            for (const auto& component : actor.components)
+            {
+                text += " " + DisplayType(component.type);
+            }
+            if (!search.PassFilter(text.c_str()))
+            {
+                continue;
+            }
         }
         ++shown;
         ImGui::PushID(static_cast<int>(&actor - actors.data()));
@@ -359,13 +428,18 @@ void DebugMonitor::DrawActorsTab()
             ImGui::TextWrapped("Rot %.2f %.2f %.2f %.2f", q.x, q.y, q.z, q.w);
             ImGui::Text("Scale %.2f", actor.scale);
             for (const auto& component : actor.components)
+            {
                 ImGui::TextWrapped("%d  %s%s", component.order, DisplayType(component.type).c_str(),
                                    component.tickEnabled ? "" : " (tick off)");
+            }
             ImGui::TreePop();
         }
         ImGui::PopID();
     }
-    if (!shown) ImGui::TextDisabled("No matching actors");
+    if (!shown)
+    {
+        ImGui::TextDisabled("No matching actors");
+    }
 }
 
 void DebugMonitor::DrawInputTab()
@@ -379,11 +453,20 @@ void DebugMonitor::DrawInputTab()
                        : capture.text ? "Text input" : capture.keyboard || capture.mouse ? "ImGui" : "Gameplay";
     ImGui::Text("Focus   %s", target);
     ImGui::TextDisabled("Modal %s   Text %s", capture.modal ? "on" : "off", capture.text ? "on" : "off");
-    if (capture.keyboard) ImGui::TextDisabled("Keyboard   Captured");
-    else DrawDown("Keyboard", input.Keyboard);
+    if (capture.keyboard)
+    {
+        ImGui::TextDisabled("Keyboard   Captured");
+    }
+    else
+    {
+        DrawDown("Keyboard", input.Keyboard);
+    }
 
     ImGui::SeparatorText("Mouse");
-    if (capture.mouse) ImGui::TextDisabled("Captured");
+    if (capture.mouse)
+    {
+        ImGui::TextDisabled("Captured");
+    }
     else
     {
         ImGui::Text("Position %5.0f %5.0f", mouse.Position().x, mouse.Position().y);
@@ -393,7 +476,10 @@ void DebugMonitor::DrawInputTab()
     }
 
     ImGui::SeparatorText("Gamepad");
-    if (!pad.IsConnected()) ImGui::TextDisabled("Disconnected");
+    if (!pad.IsConnected())
+    {
+        ImGui::TextDisabled("Disconnected");
+    }
     else
     {
         ImGui::TextWrapped("%s", pad.Name().empty() ? "Connected" : pad.Name().c_str());
@@ -425,9 +511,16 @@ void DebugMonitor::DrawInputTab()
             ImGui::TableNextColumn();
             ImGui::TextUnformatted(InputName(button));
             ImGui::TableNextColumn();
-            if (state == ButtonState::Idle) ImGui::TextDisabled("-");
-            else ImGui::TextColored(ImGui::GetStyleColorVec4(ImGuiCol_CheckMark), "%s",
-                    state == ButtonState::Pressed ? "Pressed" : state == ButtonState::Held ? "Held" : "Released");
+            if (state == ButtonState::Idle)
+            {
+                ImGui::TextDisabled("-");
+            }
+            else
+            {
+                ImGui::TextColored(ImGui::GetStyleColorVec4(ImGuiCol_CheckMark), "%s",
+                                   state == ButtonState::Pressed ? "Pressed" : state == ButtonState::Held ? "Held"
+                                                                                                          : "Released");
+            }
             ImGui::TableNextColumn();
             ImGui::TextWrapped("%s", system.ButtonLabel(button).c_str());
         }
@@ -445,7 +538,10 @@ void DebugMonitor::DrawAudioTab()
     const auto track = [](const char* label, const AudioStats::Track& slot) {
         const char* state = slot.playing ? "Playing" : slot.paused ? "Paused" : "Idle";
         ImGui::Text("%s   %s", label, state);
-        if (!slot.file.empty()) ImGui::TextWrapped("%s", slot.file.c_str());
+        if (!slot.file.empty())
+        {
+            ImGui::TextWrapped("%s", slot.file.c_str());
+        }
     };
     track("Scene", stats.scene);
     track("Override", stats.overrideTrack);
@@ -461,7 +557,10 @@ void DebugMonitor::DrawAudioTab()
 void DebugMonitor::DrawAssetsTab()
 {
     // 選択中だけ他の統計と同じ間隔で集計し、毎フレームの全件走査を避ける。
-    if (!mAssetSnapshot) mAssetSnapshot = mApp.GetAssetManager()->GetStats();
+    if (!mAssetSnapshot)
+    {
+        mAssetSnapshot = mApp.GetAssetManager()->GetStats();
+    }
     const auto& assets = *mAssetSnapshot;
     DrawCount("Textures", assets.textures);
     DrawCount("Meshes", assets.meshes);

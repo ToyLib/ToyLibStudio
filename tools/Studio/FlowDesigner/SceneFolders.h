@@ -21,7 +21,9 @@ struct SceneFolders
             {
                 auto id = studio::Utf8(entry.path().filename());
                 if (StudioPaths::ValidId(id) && !entry.is_symlink() && entry.is_directory())
+                {
                     found.push_back(std::move(id));
+                }
             }
         }
         std::sort(found.begin(), found.end());

@@ -86,7 +86,10 @@ AudioStats AudioSystem::GetStats() const
 
 void AudioSystem::Update(float deltaTime, const Matrix4& invViewMatrix)
 {
-    if (!mDevice->Ready()) return;
+    if (!mDevice->Ready())
+    {
+        return;
+    }
     detail::UpdateListener(invViewMatrix);
     mMusic->Update(deltaTime);
     mEffects->Update();

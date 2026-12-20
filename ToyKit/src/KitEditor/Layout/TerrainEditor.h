@@ -8,6 +8,7 @@
 
 namespace toy::kit {
 
+// 地形編集の入力をブラシ操作に変換し、編集中のメッシュとプレビューを管理する。
 class TerrainEditor
 {
     std::unique_ptr<TerrainMesh> mesh;
@@ -20,6 +21,7 @@ class TerrainEditor
     bool lower{};
     float radius{}, strength{.4f}, level{};
 
+    // メッシュを編集領域へ投影し、ポインター位置からブラシが作用する地形上の点を求める。
     void Canvas(float side)
     {
         const auto origin = ImGui::GetCursorScreenPos();
@@ -40,12 +42,20 @@ class TerrainEditor
         const auto mouse = io.MousePos;
         float x = cx+(mouse.x-center.x)/scale, z = cz+(mouse.y-center.y)/scale;
         if (hover && io.MouseWheel)
+        {
             radius = std::clamp(radius * std::pow(1.1f,io.MouseWheel),span*.005f,span*.5f);
-        if (ImGui::IsItemActivated()) mesh->BeginStroke();
+        }
+        if (ImGui::IsItemActivated())
+        {
+            mesh->BeginStroke();
+        }
         if (ImGui::IsItemActive() && hover)
         {
             float amount = std::min(1.f, strength*std::min(io.DeltaTime,.05f)*8);
-            if (lowering) amount = -amount;
+            if (lowering)
+            {
+                amount = -amount;
+            }
             mesh->Brush(static_cast<TerrainMesh::Tool>(tool),x,z,radius,amount,level,falloff);
             changed = true;
         }
@@ -68,6 +78,7 @@ class TerrainEditor
             const auto base = draw->_VtxCurrentIdx;
             const auto white = ImGui::GetFontTexUvWhitePixel();
             for (unsigned row = 0; row < n; ++row)
+            {
                 for (unsigned col = 0; col < n; ++col)
                 {
                     const unsigned r = row*(mesh->resolution-1)/(n-1);
@@ -75,21 +86,34 @@ class TerrainEditor
                     const auto& p = points[r*mesh->resolution+c];
                     const float h = (p.y-minY->y)/std::max(.01f,maxY->y-minY->y);
                     draw->PrimWriteVtx(project(p),white,ImGui::GetColorU32(ImVec4(.14f+.8f*h,.38f+.5f*h,.47f,1)));
-                    if (row+1 == n || col+1 == n) continue;
+                    if (row+1 == n || col+1 == n)
+                    {
+                        continue;
+                    }
                     const unsigned a = base+row*n+col;
-                    for (auto index : {a,a+1,a+n,a+n,a+1,a+n+1}) draw->PrimWriteIdx(ImDrawIdx(index));
+                    for (auto index : {a,a+1,a+n,a+n,a+1,a+n+1})
+                    {
+                        draw->PrimWriteIdx(ImDrawIdx(index));
+                    }
                 }
+            }
         }
-        else for (size_t i = 0; i < indices.size(); i += 3)
+        else
         {
-            auto a = points[indices[i]], b = points[indices[i+1]], c = points[indices[i+2]];
-            auto normal = Vector3::Cross(b-a,c-a);
-            if (normal.y == 0) continue;
-            normal.Normalize();
-            float h = ((a.y+b.y+c.y)/3-minY->y)/std::max(.01f,maxY->y-minY->y);
-            float light = .8f + .3f*(normal.x+normal.z);
-            auto color = ImGui::GetColorU32(ImVec4((.15f+.8f*h)*light,(.4f+.5f*h)*light,.49f*light,1));
-            draw->AddTriangleFilled(project(a),project(b),project(c),color);
+            for (size_t i = 0; i < indices.size(); i += 3)
+            {
+                auto a = points[indices[i]], b = points[indices[i+1]], c = points[indices[i+2]];
+                auto normal = Vector3::Cross(b-a,c-a);
+                if (normal.y == 0)
+                {
+                    continue;
+                }
+                normal.Normalize();
+                float h = ((a.y+b.y+c.y)/3-minY->y)/std::max(.01f,maxY->y-minY->y);
+                float light = .8f + .3f*(normal.x+normal.z);
+                auto color = ImGui::GetColorU32(ImVec4((.15f+.8f*h)*light,(.4f+.5f*h)*light,.49f*light,1));
+                draw->AddTriangleFilled(project(a),project(b),project(c),color);
+            }
         }
         draw->Flags = flags;
         if (hover)
@@ -104,7 +128,9 @@ class TerrainEditor
                 draw->AddCircleFilled(badge,r,IM_COL32_BLACK);
                 draw->AddLine({badge.x-r*.6f,badge.y},{badge.x+r*.6f,badge.y},color,2);
                 if (!lowering)
+                {
                     draw->AddLine({badge.x,badge.y-r*.6f},{badge.x,badge.y+r*.6f},color,2);
+                }
             }
         }
         draw->PopClipRect();
@@ -116,18 +142,29 @@ class TerrainEditor
         ImGui::Combo("Brush",&tool,"Raise / Lower\0Smooth\0Flatten\0Restore\0");
         if (tool == TerrainMesh::RaiseLower)
         {
-            if (ImGui::RadioButton("+ Raise", !lower)) lower = false;
+            if (ImGui::RadioButton("+ Raise", !lower))
+            {
+                lower = false;
+            }
             ImGui::SameLine();
-            if (ImGui::RadioButton("- Lower", lower)) lower = true;
+            if (ImGui::RadioButton("- Lower", lower))
+            {
+                lower = true;
+            }
             ImGui::SameLine();
             ImGui::TextDisabled("Shift: reverse");
         }
         const float span = std::max(mesh->high.x-mesh->low.x,mesh->high.z-mesh->low.z);
         ImGui::SliderFloat("Radius",&radius,span*.005f,span*.5f,"%.2f",ImGuiSliderFlags_AlwaysClamp);
         ImGui::SliderFloat("Strength",&strength,.01f,1,"%.2f",ImGuiSliderFlags_AlwaysClamp);
-        if (full) ImGui::SliderFloat("Falloff",&falloff,.25f,5.f,"%.2f",ImGuiSliderFlags_AlwaysClamp);
+        if (full)
+        {
+            ImGui::SliderFloat("Falloff",&falloff,.25f,5.f,"%.2f",ImGuiSliderFlags_AlwaysClamp);
+        }
         if (tool == TerrainMesh::Flatten)
+        {
             ImGui::DragFloat("Local Y",&level,.05f,-1e5f,1e5f,"%.2f",ImGuiSliderFlags_AlwaysClamp);
+        }
         ImGui::TextDisabled("Drag to paint\nWheel to resize / Cmd or Ctrl+Z to undo");
         ImGui::BeginDisabled(!mesh->CanUndo());
         if (ImGui::Button("Undo") || (!ImGui::GetIO().WantTextInput &&
@@ -139,11 +176,18 @@ class TerrainEditor
         ImGui::EndDisabled();
         ImGui::SameLine();
         ImGui::BeginDisabled(!mesh->CanRedo());
-        if (ImGui::Button("Redo")) { mesh->Redo(); changed = true; }
+        if (ImGui::Button("Redo"))
+        {
+            mesh->Redo();
+            changed = true;
+        }
         ImGui::EndDisabled();
         ImGui::SameLine();
-        if (ImGui::Button("Reset All")) { mesh->Reset(); changed = true; }
-
+        if (ImGui::Button("Reset All"))
+        {
+            mesh->Reset();
+            changed = true;
+        }
     }
 
 public:
@@ -163,18 +207,25 @@ public:
         Canvas(side);
         BrushControls(true);
         ImGui::PopItemWidth();
-        if (!changed) return false;
+        if (!changed)
+        {
+            return false;
+        }
         grid.heights = mesh->Heights();
         changed = false;
         return true;
     }
 
+    // 生成地形と持ち込んだ GLB を区別して開き、ブラシ操作と保存を編集対象に反映する。
     bool Draw(const StudioPaths& paths, std::string& model)
     {
         namespace fs = std::filesystem;
         const fs::path source(model);
         const bool generated = model.ends_with(".terrain.json");
-        if (!generated && source.extension() != ".glb") return false;
+        if (!generated && source.extension() != ".glb")
+        {
+            return false;
+        }
         if (ImGui::Button(generated ? "Quick Edit..." : "Terrain Edit..."))
         {
             mesh.reset();
@@ -186,21 +237,33 @@ public:
                     asset = TerrainAsset::Load(paths.Resolve(model));
                     Start(asset.grid);
                 }
-                else mesh = std::make_unique<TerrainMesh>(paths.Resolve(model));
+                else
+                {
+                    mesh = std::make_unique<TerrainMesh>(paths.Resolve(model));
+                }
+                // 16 ビットのインデックスを使い、描画途中で基準頂点を変えられない環境ではプレビューの規模を制限する。
                 if (sizeof(ImDrawIdx) == 2 && !(ImGui::GetIO().BackendFlags & ImGuiBackendFlags_RendererHasVtxOffset)
                     && !generated && mesh->triangles.size() > 54000)
+                {
                     throw std::runtime_error("Terrain preview exceeds 18,000 triangles on this renderer.");
+                }
                 radius = std::max(mesh->high.x-mesh->low.x,mesh->high.z-mesh->low.z)*.07f;
                 std::snprintf(name,sizeof name,"%s_Edit",(generated ? source.stem().stem() : source.stem()).string().c_str());
                 tool = TerrainMesh::RaiseLower;
                 lower = false;
                 level = 0;
             }
-            catch (const std::exception& ex) { mesh.reset(); error = ex.what(); }
+            catch (const std::exception& ex)
+            {
+                mesh.reset();
+                error = ex.what();
+            }
             ImGui::OpenPopup("Terrain Edit");
         }
         if (!ImGui::BeginPopupModal("Terrain Edit",nullptr,ImGuiWindowFlags_AlwaysAutoResize))
+        {
             return false;
+        }
         bool saved = false;
         if (mesh)
         {
@@ -212,7 +275,10 @@ public:
             ImGui::BeginGroup();
             Canvas(side);
             ImGui::EndGroup();
-            if (!compact) ImGui::SameLine();
+            if (!compact)
+            {
+                ImGui::SameLine();
+            }
             ImGui::BeginGroup();
             ImGui::PushItemWidth(165);
             ImGui::TextUnformatted(source.filename().string().c_str());
@@ -220,7 +286,10 @@ public:
             ImGui::SeparatorText(generated ? "Terrain asset" : "Terrain GLB");
             ImGui::InputText(generated ? ".terrain.json" : ".glb",name,sizeof name);
             const bool valid = StudioPaths::ValidId(name);
-            if (!valid) ImGui::TextDisabled("Use A-Z, a-z, digits and _");
+            if (!valid)
+            {
+                ImGui::TextDisabled("Use A-Z, a-z, digits and _");
+            }
             ImGui::BeginDisabled(!valid);
             bool copy = ImGui::Button("Save As");
             ImGui::EndDisabled();
@@ -228,13 +297,19 @@ public:
             if (generated || (mesh->EditedCopy() && source.parent_path() == paths.Relative(StudioPaths::Terrain)))
             {
                 ImGui::SameLine();
-                if (ImGui::Button(generated ? "Save..." : "Overwrite GLB...")) ImGui::OpenPopup("Overwrite?");
+                if (ImGui::Button(generated ? "Save..." : "Overwrite GLB..."))
+                {
+                    ImGui::OpenPopup("Overwrite?");
+                }
                 if (ImGui::BeginPopupModal("Overwrite?",nullptr,ImGuiWindowFlags_AlwaysAutoResize))
                 {
                     ImGui::TextUnformatted("この地形を共有する全シーンに反映されます。");
                     replace = ImGui::Button("Overwrite");
                     ImGui::SameLine();
-                    if (ImGui::Button("Back") || replace) ImGui::CloseCurrentPopup();
+                    if (ImGui::Button("Back") || replace)
+                    {
+                        ImGui::CloseCurrentPopup();
+                    }
                     ImGui::EndPopup();
                 }
             }
@@ -250,11 +325,17 @@ public:
                         asset.grid.heights = mesh->Heights();
                         asset.Save(paths.Resolve(target),replace);
                     }
-                    else mesh->Save(paths.Resolve(target),replace);
+                    else
+                    {
+                        mesh->Save(paths.Resolve(target),replace);
+                    }
                     model = target.generic_string();
                     saved = true;
                 }
-                catch (const std::exception& ex) { error = ex.what(); }
+                catch (const std::exception& ex)
+                {
+                    error = ex.what();
+                }
             }
             ImGui::PopItemWidth();
             ImGui::EndGroup();

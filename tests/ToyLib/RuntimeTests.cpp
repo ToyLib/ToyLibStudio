@@ -26,7 +26,9 @@ void LogLevels()
     const auto priority = SDL_GetLogPriority(SDL_LOG_CATEGORY_APPLICATION);
     SDL_SetLogOutputFunction([](void* data, int category, SDL_LogPriority level, const char* text) {
         if (category == SDL_LOG_CATEGORY_APPLICATION)
+        {
             static_cast<std::vector<Entry>*>(data)->emplace_back(level, text);
+        }
     }, &messages);
     toy::SetLogLevel(toy::LogLevel::Debug);
     toy::LogDebug("frame %d", 42);
@@ -189,11 +191,17 @@ void ActorFrameOrder()
         Probe* fromUpdate = nullptr;
         void OnInput(const toy::InputState&) override
         {
-            if (!fromInput) fromInput = GetApp()->GetActorManager()->Create<Probe>();
+            if (!fromInput)
+            {
+                fromInput = GetApp()->GetActorManager()->Create<Probe>();
+            }
         }
         void OnUpdate(float) override
         {
-            if (!fromUpdate) fromUpdate = GetApp()->GetActorManager()->Create<Probe>();
+            if (!fromUpdate)
+            {
+                fromUpdate = GetApp()->GetActorManager()->Create<Probe>();
+            }
         }
     };
     toy::Application app;
@@ -236,8 +244,12 @@ void CameraTransitionPath()
     };
     auto same = [](const Matrix4& a, const Matrix4& b, float tolerance) {
         for (int row = 0; row < 4; ++row)
+        {
             for (int col = 0; col < 4; ++col)
+            {
                 CHECK(std::abs(a.mat[row][col] - b.mat[row][col]) <= tolerance);
+            }
+        }
     };
     const auto start = Matrix4::CreateLookAt(Vector3(0, 0, -8), Vector3::Zero, Vector3::UnitY);
     const Vector3 eye(4, 2, 0);
@@ -297,6 +309,7 @@ void CameraOutput()
     CHECK((renderer.GetInvViewMatrix().GetTranslation() - eye).Length() < .0001f);
 }
 
+// 一時的に描画視点を変更した後、通常のカメラが使う状態に戻ることを検証する。
 void TemporaryCameraView()
 {
     struct Camera : toy::CameraComponent
@@ -323,8 +336,12 @@ void TemporaryCameraView()
     auto restored = [&] {
         const auto view = renderer.GetViewMatrix();
         for (int i = 0; i < 4; ++i)
+        {
             for (int j = 0; j < 4; ++j)
+            {
                 CHECK(view.mat[i][j] == start.mat[i][j]);
+            }
+        }
     };
     auto begin = [&](float seconds) {
         return manager.BeginTemporaryView(Vector3(4, 2, 0), Vector3::Zero, seconds);
@@ -442,7 +459,10 @@ void CameraWallCollision()
     wall->SetEnabled(false);
     follow->UpdateCamera(1.0f / 60);
     CHECK(follow->GetCameraPosition().z < blocked.z && follow->GetCameraPosition().z > ideal.z);
-    for (int i = 0; i < 120; ++i) follow->UpdateCamera(1.0f / 60);
+    for (int i = 0; i < 120; ++i)
+    {
+        follow->UpdateCamera(1.0f / 60);
+    }
     CHECK((follow->GetCameraPosition() - ideal).Length() < 0.001f);
 
     // 近距離でも壁の向こうに出ない。床だけのコライダーは対象外。
@@ -461,15 +481,24 @@ void CameraWallCollision()
     wall->SetFlags(toy::C_WALL);
     box->pos.z = -3;
     auto* orbit = player.CreateComponent<toy::OrbitCameraComponent>();
-    for (int i = 0; i < 60; ++i) orbit->UpdateCamera(1.0f / 60);
+    for (int i = 0; i < 60; ++i)
+    {
+        orbit->UpdateCamera(1.0f / 60);
+    }
     CHECK(orbit->GetCameraPosition().z > -5 && orbit->GetCameraPosition().z < 0);
     CHECK(std::isfinite(orbit->GetCameraPosition().y));
     CHECK(orbit->IsWallCollisionEnabled());
     orbit->SetWallCollisionEnabled(false);
-    for (int i = 0; i < 120; ++i) orbit->UpdateCamera(1.0f / 60);
+    for (int i = 0; i < 120; ++i)
+    {
+        orbit->UpdateCamera(1.0f / 60);
+    }
     CHECK(orbit->GetCameraPosition().z < -5);
     orbit->SetWallCollisionEnabled(true);
-    for (int i = 0; i < 60; ++i) orbit->UpdateCamera(1.0f / 60);
+    for (int i = 0; i < 60; ++i)
+    {
+        orbit->UpdateCamera(1.0f / 60);
+    }
     CHECK(orbit->GetCameraPosition().z > -5);
 }
 } // namespace

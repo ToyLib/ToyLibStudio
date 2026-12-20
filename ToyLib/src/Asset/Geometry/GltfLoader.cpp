@@ -27,7 +27,10 @@ namespace {
 // 呼び出し元の Mesh::Load が途中まで構築した描画データを破棄する。
 void Require(bool ok, std::string_view reason)
 {
-    if (!ok) throw std::runtime_error(std::string(reason));
+    if (!ok)
+    {
+        throw std::runtime_error(std::string(reason));
+    }
 }
 
 // count は頂点数やキー数などの要素数。VEC3 なら戻り値は count × 3 個の float になる。
@@ -53,8 +56,12 @@ struct Basis
     {
         Matrix4 result;
         for (int i = 0; i < 4; ++i)
+        {
             for (int j = 0; j < 4; ++j)
+            {
                 result.mat[i][j] = v[i*4+j] * ((i == 2) != (j == 2) ? z : 1.f);
+            }
+        }
         return result;
     }
     Vector3 Position(const float* v) const { return Vector3(v[0], v[1], z*v[2]); }
@@ -76,7 +83,10 @@ unsigned CompactVertices(std::vector<unsigned>& indices, float* positions, float
 {
     constexpr unsigned unused = std::numeric_limits<unsigned>::max();
     std::vector<unsigned> remap(count, unused);
-    for (auto i : indices) remap[i] = 0;
+    for (auto i : indices)
+    {
+        remap[i] = 0;
+    }
 
     // 出力頂点は最大でも min(入力頂点数, 索引数)。空きが半分以上になるよう確保する。
     const size_t capacity = std::bit_ceil(2 * std::min<size_t>(count, indices.size()));
@@ -85,7 +95,10 @@ unsigned CompactVertices(std::vector<unsigned>& indices, float* positions, float
     unsigned written = 0;
     for (size_t i = 0; i < count; ++i)
     {
-        if (remap[i] == unused) continue;
+        if (remap[i] == unused)
+        {
+            continue;
+        }
         auto same = [&](size_t j) {
             auto equal = [&](const auto* data, size_t width) {
                 return std::memcmp(data + width * i, data + width * j, width * sizeof(*data)) == 0;
@@ -98,7 +111,9 @@ unsigned CompactVertices(std::vector<unsigned>& indices, float* positions, float
         const std::string_view xyz(reinterpret_cast<const char*>(positions + 3 * i), 3 * sizeof(float));
         size_t slot = std::hash<std::string_view>{}(xyz) & mask;
         while (table[slot] != unused && !same(table[slot]))
+        {
             slot = (slot + 1) & mask;
+        }
         if (table[slot] == unused)
         {
             // 常に written <= i なので未処理の入力を上書きしない。
@@ -120,7 +135,10 @@ unsigned CompactVertices(std::vector<unsigned>& indices, float* positions, float
         }
         remap[i] = table[slot];
     }
-    for (auto& i : indices) i = remap[i];
+    for (auto& i : indices)
+    {
+        i = remap[i];
+    }
     return written;
 }
 
@@ -145,8 +163,14 @@ std::vector<float> SmoothNormals(const std::vector<float>& positions,
     result.reserve(positions.size());
     for (auto n : normals)
     {
-        if (n.LengthSq() > 0) n.Normalize();
-        else n = Vector3::UnitZ;
+        if (n.LengthSq() > 0)
+        {
+            n.Normalize();
+        }
+        else
+        {
+            n = Vector3::UnitZ;
+        }
         result.insert(result.end(), {n.x, n.y, n.z});
     }
     return result;
@@ -190,7 +214,9 @@ bool Mesh::LoadGltf(const std::string& fileName, AssetManager& assets, bool isRi
         std::unique_ptr<cgltf_data, decltype(&cgltf_free)> data(raw, cgltf_free);
         Require(result == cgltf_result_success, "parse error " + std::to_string(result));
         if (data->extensions_required_count)
+        {
             throw std::runtime_error(std::string("unsupported required extension: ") + data->extensions_required[0]);
+        }
         Require(cgltf_load_buffers(&options, raw, fullName.c_str()) == cgltf_result_success,
                 "cannot load buffers");
         Require(cgltf_validate(raw) == cgltf_result_success, "invalid glTF");
@@ -229,11 +255,18 @@ void Mesh::GltfLoader::Build()
         mesh.mSkeleton.mRootEvalNodeIndex = static_cast<int>(data.nodes_count);
         mesh.mSkeleton.mEvalNodes.emplace_back();
         for (size_t i = 0; i < scene->nodes_count; ++i)
+        {
             Node(*scene->nodes[i], mesh.mSkeleton.mRootEvalNodeIndex);
+        }
     }
 
     for (size_t i = 0; i < data.nodes_count; ++i)
-        if (active[i] && data.nodes[i].skin) Skin(*data.nodes[i].skin);
+    {
+        if (active[i] && data.nodes[i].skin)
+        {
+            Skin(*data.nodes[i].skin);
+        }
+    }
 
     Materials();
     // メッシュ順を維持し、同じ形状を参照するノードごとに配置を生成する。
@@ -241,16 +274,25 @@ void Mesh::GltfLoader::Build()
     for (size_t i = 0; i < data.nodes_count; ++i)
     {
         const auto& node = data.nodes[i];
-        if (active[i] && node.mesh) instances[node.mesh - data.meshes].push_back(&node);
+        if (active[i] && node.mesh)
+        {
+            instances[node.mesh - data.meshes].push_back(&node);
+        }
     }
     if (!mesh.mSkeleton.mInverseBindMatrices.empty())
     {
         // 描画順に固定パーツの領域を確保。初期姿勢は全パーツで一度だけ評価する。
         for (const auto& nodes : instances)
+        {
             for (const auto* node : nodes)
+            {
                 if (!node->skin && node->mesh->primitives_count)
+                {
                     mesh.mSkeleton.mEvalNodes[node - data.nodes].attachmentIndex = static_cast<int>(
                         mesh.mSkeleton.mInverseBindMatrices.size() + mesh.mSkeleton.mAttachmentCount++);
+                }
+            }
+        }
         mesh.ComputeBindPose(bindPose);
     }
     for (size_t m = 0; m < data.meshes_count; ++m)
@@ -259,7 +301,9 @@ void Mesh::GltfLoader::Build()
         for (const auto* node : instances[m])
         {
             for (size_t j = 0; j < src.primitives_count; ++j)
+            {
                 Primitive(src.primitives[j], *node);
+            }
         }
     }
     Require(!mesh.mVertexArray.empty(), "no mesh in scene");
@@ -274,8 +318,14 @@ void Mesh::GltfLoader::Node(const cgltf_node& node, int parent)
     Require(!active[index], "duplicate scene node");
     active[index] = true;
     auto& dst = mesh.mSkeleton.mEvalNodes[index];
-    if (parent >= 0) mesh.mSkeleton.mEvalNodes[parent].children.push_back(index);
-    if (node.name) dst.name = node.name;
+    if (parent >= 0)
+    {
+        mesh.mSkeleton.mEvalNodes[parent].children.push_back(index);
+    }
+    if (node.name)
+    {
+        dst.name = node.name;
+    }
     float matrix[16];
     cgltf_node_transform_local(&node, matrix);
     dst.defaultTransform = basis.Matrix(matrix);
@@ -283,7 +333,9 @@ void Mesh::GltfLoader::Node(const cgltf_node& node, int parent)
     dst.defaultRotation = basis.Rotation(node.rotation);
     dst.defaultScale.Set(node.scale[0], node.scale[1], node.scale[2]);
     for (size_t i = 0; i < node.children_count; ++i)
+    {
         Node(*node.children[i], index);
+    }
 }
 
 // 同じ skin を使う複数のメッシュはパレットを共有する。別の skin では同じジョイントでも
@@ -291,12 +343,17 @@ void Mesh::GltfLoader::Node(const cgltf_node& node, int parent)
 void Mesh::GltfLoader::Skin(const cgltf_skin& skin)
 {
     auto& offset = skinOffsets[&skin - data.skins];
-    if (offset >= 0) return;
+    if (offset >= 0)
+    {
+        return;
+    }
     auto& inverseBinds = mesh.mSkeleton.mInverseBindMatrices;
     offset = static_cast<int>(inverseBinds.size());
     std::vector<float> matrices;
     if (skin.inverse_bind_matrices)
+    {
         matrices = Read(skin.inverse_bind_matrices, cgltf_type_mat4, skin.joints_count);
+    }
     for (size_t i = 0; i < skin.joints_count; ++i)
     {
         const size_t index = skin.joints[i] - data.nodes;
@@ -333,7 +390,10 @@ void Mesh::GltfLoader::Primitive(const cgltf_primitive& primitive, const cgltf_n
                 "unsupported index accessor");
         Require(*std::max_element(indices.begin(), indices.end()) < count, "index out of range");
     }
-    else std::iota(indices.begin(), indices.end(), 0u);
+    else
+    {
+        std::iota(indices.begin(), indices.end(), 0u);
+    }
 
     const auto* normal = cgltf_find_accessor(&primitive, cgltf_attribute_type_normal, 0);
     auto normals = normal ? Read(normal, cgltf_type_vec3, count) : SmoothNormals(positions, indices);
@@ -348,7 +408,12 @@ void Mesh::GltfLoader::Primitive(const cgltf_primitive& primitive, const cgltf_n
     }
     // Z 反転だけで面の向きが変わる。右手系を保つ場合だけ頂点順を逆にして表面を揃える。
     if (basis.z > 0)
-        for (size_t i = 0; i < size; i += 3) std::swap(indices[i], indices[i+2]);
+    {
+        for (size_t i = 0; i < size; i += 3)
+        {
+            std::swap(indices[i], indices[i+2]);
+        }
+    }
 
     const unsigned part = static_cast<unsigned>(mesh.mVertexArray.size());
     if (mesh.mSkeleton.mInverseBindMatrices.empty())
@@ -373,7 +438,10 @@ void Mesh::GltfLoader::Primitive(const cgltf_primitive& primitive, const cgltf_n
                 return inverse.mat[row][0]*n.x + inverse.mat[row][1]*n.y + inverse.mat[row][2]*n.z;
             };
             transformed.Set(axis(0), axis(1), axis(2));
-            if (transformed.LengthSq() > 0) transformed.Normalize();
+            if (transformed.LengthSq() > 0)
+            {
+                transformed.Normalize();
+            }
             normals[i] = transformed.x;
             normals[i+1] = transformed.y;
             normals[i+2] = transformed.z;
@@ -420,7 +488,10 @@ void Mesh::GltfLoader::Primitive(const cgltf_primitive& primitive, const cgltf_n
             // スキン付きモデルに混在する固定パーツ。ノードごとに行列を 1 枚確保し、
             // 同じノードの全プリミティブからローカル ID 0、重み 1 で参照する。
             const auto index = mesh.mSkeleton.mEvalNodes[&node - data.nodes].attachmentIndex;
-            for (size_t i = 0; i < weights.size(); i += NUM_BONES_PER_VERTEX) weights[i] = 1.f;
+            for (size_t i = 0; i < weights.size(); i += NUM_BONES_PER_VERTEX)
+            {
+                weights[i] = 1.f;
+            }
             mesh.mSkinParts.push_back({part, static_cast<size_t>(index), 1});
         }
         const auto vertexCount = CompactVertices(indices, positions.data(), normals.data(),
@@ -434,10 +505,15 @@ void Mesh::GltfLoader::Primitive(const cgltf_primitive& primitive, const cgltf_n
             {
                 const auto k = i * NUM_BONES_PER_VERTEX + j;
                 if (weights[k] > 0)
+                {
                     point += Vector3::Transform(local, bindPose[draw.paletteOffset + ids[k]]) * weights[k];
+                }
             }
             auto& box = draw.bindBounds;
-            if (!i) box.min = box.max = point;
+            if (!i)
+            {
+                box.min = box.max = point;
+            }
             else
             {
                 box.min.Set(std::min(box.min.x, point.x), std::min(box.min.y, point.y), std::min(box.min.z, point.z));
@@ -459,7 +535,9 @@ std::shared_ptr<Texture> Mesh::GltfLoader::Image(const cgltf_image& image)
 {
     const auto key = path + "_GLTF_IMAGE_" + std::to_string(&image - data.images);
     if (image.buffer_view)
+    {
         return assets.GetEmbeddedTexture(key, cgltf_buffer_view_data(image.buffer_view), image.buffer_view->size);
+    }
 
     Require(image.uri, "image has no source");
     std::string uri(image.uri);
@@ -510,7 +588,10 @@ void Mesh::GltfLoader::Materials()
             Require(texture->image, "missing base color image");
             material->SetDiffuseMap(Image(*texture->image));
         }
-        else material->SetDiffuseMap(assets.GetWhite1x1Texture());
+        else
+        {
+            material->SetDiffuseMap(assets.GetWhite1x1Texture());
+        }
         material->SetUseTexture(texture != nullptr);
         mesh.mMaterials.push_back(std::move(material));
     }
@@ -525,7 +606,10 @@ void Mesh::GltfLoader::Animations()
     {
         const auto& animation = data.animations[i];
         auto& clip = mesh.mAnimationClips.emplace_back();
-        if (animation.name) clip.mName = animation.name;
+        if (animation.name)
+        {
+            clip.mName = animation.name;
+        }
         clip.mChannelByEvalNode.resize(mesh.mSkeleton.mEvalNodes.size(), -1);
         for (size_t j = 0; j < animation.channels_count; ++j)
         {
@@ -538,7 +622,9 @@ void Mesh::GltfLoader::Animations()
             const auto times = Read(sampler.input, cgltf_type_scalar, sampler.input->count);
             Require(!times.empty() && times.front() >= 0, "invalid key times");
             for (size_t k = 1; k < times.size(); ++k)
+            {
                 Require(times[k] > times[k-1], "key times must increase");
+            }
             // 成分ごとにキーの時刻と個数が異なる。最も遅い終端をクリップ全体の長さとする。
             clip.mDurationSeconds = std::max(clip.mDurationSeconds, times.back());
             auto& index = clip.mChannelByEvalNode[src.target_node - data.nodes];
@@ -554,7 +640,9 @@ void Mesh::GltfLoader::Animations()
                 const auto values = Read(sampler.output, cgltf_type_vec4, times.size());
                 dst.rotations.reserve(times.size());
                 for (size_t k = 0; k < times.size(); ++k)
+                {
                     dst.rotations.push_back({times[k], basis.Rotation(values.data()+4*k)});
+                }
             }
             else
             {

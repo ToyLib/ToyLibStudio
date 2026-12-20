@@ -7,6 +7,7 @@
 
 namespace langtonsant {
 
+// アリの移動を進めながら、盤面の変化を画面に反映する。
 class Game final : public toygen::App
 {
 protected:

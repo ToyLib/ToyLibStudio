@@ -3,6 +3,7 @@
 #include <memory>
 
 namespace game_entry::AssetBrowser {
+// プロジェクト内のアセットを一覧し、選択したファイルの確認や操作を行う。
 class Application final : public toy::Application
 {
 public:

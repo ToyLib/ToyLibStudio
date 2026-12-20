@@ -51,7 +51,10 @@ void ColliderComponent::UpdateDebugColor()
 void ColliderComponent::OnTransformChanged()
 {
     mBoundingVolume->OnTransformChanged();
-    if (HasFlag(C_GROUND)) mHandle.RefreshGround();
+    if (HasFlag(C_GROUND))
+    {
+        mHandle.RefreshGround();
+    }
 }
 
 bool ColliderComponent::GetEnabled() const
@@ -64,7 +67,9 @@ void ColliderComponent::Collided(ColliderComponent* other)
     const auto handle = other->GetHandle();
     if (std::none_of(mContacts.begin(), mContacts.end(),
                      [&](const auto& c) { return c.Id() == handle.Id(); }))
+    {
         mContacts.push_back(handle);
+    }
 }
 
 Vector3 ColliderComponent::GetCenterPosition() const

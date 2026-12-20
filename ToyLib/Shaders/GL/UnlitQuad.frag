@@ -93,7 +93,10 @@ void main()
     base.a   *= alpha;
     if (uAlphaMask)
     {
-        if (base.a < 0.5) discard;
+        if (base.a < 0.5)
+        {
+            discard;
+        }
         base.a = 1.0;
     }
     base.rgb = mix(base.rgb, fragFog.rgb, fragFog.a);

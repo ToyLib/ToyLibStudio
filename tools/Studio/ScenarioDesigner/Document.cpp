@@ -18,12 +18,23 @@ EnvironmentOptions ScanEnvironments(const fs::path& assets)
     std::error_code ec;
     for (fs::directory_iterator it(root, ec), end; !ec && it != end; it.increment(ec))
     {
-        if (!it->is_directory(ec) || it->is_symlink(ec)) continue;
+        if (!it->is_directory(ec) || it->is_symlink(ec))
+        {
+            continue;
+        }
         const auto scene = it->path().filename().string();
         for (const auto& id : toy::kit::SceneEnvironment::ListPresets(assets.string(), scene))
-            if (id != "Default") options[id].push_back(scene);
+        {
+            if (id != "Default")
+            {
+                options[id].push_back(scene);
+            }
+        }
     }
-    for (auto& [id, scenes] : options) std::sort(scenes.begin(), scenes.end());
+    for (auto& [id, scenes] : options)
+    {
+        std::sort(scenes.begin(), scenes.end());
+    }
     return options;
 }
 
@@ -34,17 +45,27 @@ CameraOptions CameraOptions::Scan(const fs::path& assets)
     for (const auto& file : paths.Files(toy::kit::StudioPaths::Scenes, {".json"}))
     {
         const fs::path path(std::u8string(file.begin(), file.end()));
-        if (path.filename() != "Layout.json") continue;
+        if (path.filename() != "Layout.json")
+        {
+            continue;
+        }
         if (const auto scene = toy::kit::LoadSceneDesc((paths.Resolve(path)).string()))
+        {
             for (const auto& marker : scene->markers)
+            {
                 options.scenes[path.parent_path().filename().string()].push_back(marker.id);
+            }
+        }
     }
     for (const auto& [id, entry] : toy::kit::character::ScanCharacters(assets))
     {
         const auto data = toy::kit::character::ReadCharacter(paths.Resolve(entry.path));
         auto& actor = options.actors[id];
         actor.name = entry.name;
-        for (const auto& marker : data.markers) actor.markers.push_back(marker.id);
+        for (const auto& marker : data.markers)
+        {
+            actor.markers.push_back(marker.id);
+        }
     }
     return options;
 }
@@ -57,7 +78,9 @@ void CameraOptions::ChangeActor(Json& lookAt, const std::string& id) const
     {
         const auto& markers = it->second.markers;
         if (std::ranges::find(markers, lookAt.at("marker").get<std::string>()) == markers.end())
+        {
             lookAt.erase("marker");
+        }
     }
 }
 
@@ -65,18 +88,23 @@ namespace {
 Json Read(const fs::path& file)
 {
     std::ifstream input(file, std::ios::binary);
-    if (!input) throw std::runtime_error("Cannot open scenario");
+    if (!input)
+    {
+        throw std::runtime_error("Cannot open scenario");
+    }
     return Json::parse(input);
 }
 
 void TransferRoute(Json& from, Json& to)
 {
     for (const auto* key : {"next", "signal"})
+    {
         if (from.contains(key))
         {
             to[key] = from.at(key);
             from.erase(key);
         }
+    }
 }
 } // namespace
 
@@ -84,21 +112,35 @@ std::vector<Entry> Scan(const fs::path& root)
 {
     std::vector<Entry> entries;
     std::map<std::string, int> counts;
-    if (!fs::exists(root)) return entries;
+    if (!fs::exists(root))
+    {
+        return entries;
+    }
     for (const auto& file : fs::recursive_directory_iterator(root))
     {
-        if (!file.is_regular_file() || file.path().extension() != ".json") continue;
+        if (!file.is_regular_file() || file.path().extension() != ".json")
+        {
+            continue;
+        }
         Entry entry{file.path(), {}, {}};
         try
         {
             entry.id = toy::kit::LoadScenario(file.path()).eventID;
             ++counts[entry.id];
         }
-        catch (const std::exception& e) { entry.error = e.what(); }
+        catch (const std::exception& e)
+        {
+            entry.error = e.what();
+        }
         entries.push_back(std::move(entry));
     }
     for (auto& entry : entries)
-        if (counts[entry.id] > 1) entry.error = "Duplicate eventID";
+    {
+        if (counts[entry.id] > 1)
+        {
+            entry.error = "Duplicate eventID";
+        }
+    }
     std::sort(entries.begin(), entries.end(), [](const auto& a, const auto& b) {
         return a.id == b.id ? a.file < b.file : a.id < b.id;
     });
@@ -109,11 +151,20 @@ namespace {
 void CheckNew(const fs::path& root, const std::string& id)
 {
     if (!toy::kit::StudioPaths::ValidId(id))
+    {
         throw std::runtime_error("Start with a letter. Use A-Z, a-z, 0-9 and single underscores.");
+    }
     if (fs::exists(root / (id + ".json")))
+    {
         throw std::runtime_error("A file with that name already exists.");
+    }
     for (const auto& entry : Scan(root))
-        if (entry.id == id) throw std::runtime_error("This event ID is already in use.");
+    {
+        if (entry.id == id)
+        {
+            throw std::runtime_error("This event ID is already in use.");
+        }
+    }
 }
 } // namespace
 
@@ -141,13 +192,20 @@ void Document::Save()
     {
         CheckNew(file.parent_path(), data.at("eventID").get<std::string>());
         if (!JsonHelper::CreateNewFile(file, data))
+        {
             throw std::runtime_error("Could not create the scenario file.");
+        }
         baseline = data;
         return;
     }
-    if (Read(file) != baseline) throw std::runtime_error("File changed on disk. Reload before saving.");
+    if (Read(file) != baseline)
+    {
+        throw std::runtime_error("File changed on disk. Reload before saving.");
+    }
     if (Dirty() && !JsonHelper::ReplaceWithBackup(file, data))
+    {
         throw std::runtime_error("Backup or save failed");
+    }
     baseline = data;
 }
 
@@ -155,14 +213,22 @@ int Document::Find(const std::string& id) const
 {
     const auto& nodes = data.at("nodes");
     for (int i = 0; i < static_cast<int>(nodes.size()); ++i)
-        if (nodes[i].at("id") == id) return i;
+    {
+        if (nodes[i].at("id") == id)
+        {
+            return i;
+        }
+    }
     return -1;
 }
 
 int Document::Add()
 {
     int n = 1;
-    while (Find("node" + std::to_string(n)) >= 0) ++n;
+    while (Find("node" + std::to_string(n)) >= 0)
+    {
+        ++n;
+    }
     auto& nodes = data.at("nodes");
     nodes.push_back({{"id", "node" + std::to_string(n)}, {"text", ""}});
     return static_cast<int>(nodes.size()) - 1;
@@ -172,15 +238,34 @@ void Document::Rename(int index, const std::string& id)
 {
     auto& nodes = data.at("nodes");
     auto& current = nodes.at(index).at("id").get_ref<std::string&>();
-    if (current == id) return;
-    if (id.empty() || Find(id) >= 0) throw std::runtime_error("Enter a unique, non-empty node ID.");
-    if (data.at("start") == current) data["start"] = id;
+    if (current == id)
+    {
+        return;
+    }
+    if (id.empty() || Find(id) >= 0)
+    {
+        throw std::runtime_error("Enter a unique, non-empty node ID.");
+    }
+    if (data.at("start") == current)
+    {
+        data["start"] = id;
+    }
     for (auto& node : nodes)
     {
-        if (node.value("next", "") == current) node["next"] = id;
+        if (node.value("next", "") == current)
+        {
+            node["next"] = id;
+        }
         if (node.contains("choices"))
+        {
             for (auto& choice : node["choices"])
-                if (choice.value("next", "") == current) choice["next"] = id;
+            {
+                if (choice.value("next", "") == current)
+                {
+                    choice["next"] = id;
+                }
+            }
+        }
     }
     current = id;
 }
@@ -189,17 +274,30 @@ void Document::Remove(int index)
 {
     auto& nodes = data.at("nodes");
     const auto id = nodes.at(index).at("id").get<std::string>();
-    if (data.at("start") == id) throw std::runtime_error("Set another start node first.");
+    if (data.at("start") == id)
+    {
+        throw std::runtime_error("Set another start node first.");
+    }
     for (const auto& node : nodes)
     {
-        if (node.at("id") == id) continue;
+        if (node.at("id") == id)
+        {
+            continue;
+        }
         auto check = [&](const Json& route) {
             if (route.value("next", "") == id)
+            {
                 throw std::runtime_error("Disconnect the link from " + node.at("id").get<std::string>() + " first.");
+            }
         };
         check(node);
         if (node.contains("choices"))
-            for (const auto& choice : node.at("choices")) check(choice);
+        {
+            for (const auto& choice : node.at("choices"))
+            {
+                check(choice);
+            }
+        }
     }
     nodes.erase(nodes.begin() + index);
 }
@@ -208,7 +306,10 @@ void Document::AddChoice(int index)
 {
     auto& node = data.at("nodes").at(index);
     Json choice = {{"text", ""}};
-    if (!node.contains("choices")) TransferRoute(node, choice);
+    if (!node.contains("choices"))
+    {
+        TransferRoute(node, choice);
+    }
     node["choices"].push_back(std::move(choice));
 }
 
@@ -218,8 +319,14 @@ void Document::MoveChoiceUp(int index, int choice)
     auto& choices = node.at("choices");
     choices.at(choice).swap(choices.at(choice - 1));
     const int selected = node.value("defaultChoice", 0);
-    if (selected == choice) node["defaultChoice"] = choice - 1;
-    else if (selected == choice - 1) node["defaultChoice"] = choice;
+    if (selected == choice)
+    {
+        node["defaultChoice"] = choice - 1;
+    }
+    else if (selected == choice - 1)
+    {
+        node["defaultChoice"] = choice;
+    }
 }
 
 void Document::RemoveChoice(int index, int choice)
@@ -236,8 +343,14 @@ void Document::RemoveChoice(int index, int choice)
     {
         choices.erase(choices.begin() + choice);
         const int selected = node.value("defaultChoice", 0);
-        if (selected == choice) node.erase("defaultChoice");
-        else if (selected > choice) node["defaultChoice"] = selected - 1;
+        if (selected == choice)
+        {
+            node.erase("defaultChoice");
+        }
+        else if (selected > choice)
+        {
+            node["defaultChoice"] = selected - 1;
+        }
     }
 }
 
@@ -245,7 +358,9 @@ void Preview::Start(const Json& data, const std::string& from)
 {
     auto parsed = toy::kit::ParseScenario(data.dump());
     if (!from.empty() && !parsed.lines.contains(from))
+    {
         throw std::runtime_error("Unknown preview node: " + from);
+    }
     scenario = std::move(parsed);
     history = {from.empty() ? scenario.start : from};
     Restart();
@@ -253,9 +368,15 @@ void Preview::Start(const Json& data, const std::string& from)
 
 void Preview::Advance(size_t choice)
 {
-    if (finished) return;
+    if (finished)
+    {
+        return;
+    }
     const auto& route = Line().routes.at(choice);
-    if (!route.next.empty()) history.push_back(route.next);
+    if (!route.next.empty())
+    {
+        history.push_back(route.next);
+    }
     else
     {
         signal = route.signal;
@@ -265,7 +386,10 @@ void Preview::Advance(size_t choice)
 
 void Preview::Back()
 {
-    if (!finished && history.size() > 1) history.pop_back();
+    if (!finished && history.size() > 1)
+    {
+        history.pop_back();
+    }
     signal.clear();
     finished = false;
 }

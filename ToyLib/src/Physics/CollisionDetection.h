@@ -5,6 +5,7 @@ namespace toy {
 class ColliderComponent;
 struct OBB;
 
+// コライダーの組から接触を検出し、衝突を解決するための情報を求める。
 class CollisionDetection
 {
 public:
@@ -55,6 +56,7 @@ public:
                                      bool allowY) const;
 };
 
+// 検出した接触情報に基づき、衝突した物体の位置を補正する。
 class CollisionResolver
 {
 public:

@@ -9,7 +9,10 @@ bool Music::Load(const std::string& fileName, AssetManager* manager)
     Unload();
     MusicDecoder probe;
     const auto path = manager->ResolveLogicalPath(fileName).string();
-    if (!probe.Open(path)) return false;
+    if (!probe.Open(path))
+    {
+        return false;
+    }
     mFilePath = path;
     mRate = probe.GetRate();
     mChannels = probe.GetChannels();
@@ -25,12 +28,18 @@ void Music::Unload()
 
 MusicDecoder::~MusicDecoder()
 {
-    if (mHandle) stb_vorbis_close(mHandle);
+    if (mHandle)
+    {
+        stb_vorbis_close(mHandle);
+    }
 }
 
 bool MusicDecoder::Open(const std::string& path)
 {
-    if (mHandle) stb_vorbis_close(mHandle);
+    if (mHandle)
+    {
+        stb_vorbis_close(mHandle);
+    }
     int error = 0;
     mHandle = stb_vorbis_open_filename(path.c_str(), &error, nullptr);
     if (!mHandle)

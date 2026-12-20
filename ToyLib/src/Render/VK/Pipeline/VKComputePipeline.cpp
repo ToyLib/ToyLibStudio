@@ -19,8 +19,14 @@ VKComputePipeline::~VKComputePipeline()
 //======================================================================
 void VKComputePipeline::Destroy()
 {
-    if (!mDevice) return;
-    if (mPipeline) vkDestroyPipeline(mDevice, mPipeline, nullptr);
+    if (!mDevice)
+    {
+        return;
+    }
+    if (mPipeline)
+    {
+        vkDestroyPipeline(mDevice, mPipeline, nullptr);
+    }
     mPipeline = VK_NULL_HANDLE;
     vkutil::DestroyPipelineLayout(mDevice, mLayout, mSetLayouts);
     mDevice = VK_NULL_HANDLE;
@@ -50,7 +56,9 @@ bool VKComputePipeline::CreateStorage(VkDevice device, const std::string& path,
     desc.pushDescriptorSet = 0;
     VKDescriptorSetLayoutDesc layout;
     for (uint32_t i = 0; i < bindings; ++i)
+    {
         layout.bindings.push_back({i, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, 1, VK_SHADER_STAGE_COMPUTE_BIT});
+    }
     desc.setLayouts.push_back(layout);
     desc.pushConstants.push_back({VK_SHADER_STAGE_COMPUTE_BIT, 0, bytes});
     return Create(device, desc);
@@ -80,7 +88,10 @@ bool VKComputePipeline::Create(VkDevice device, const VKComputePipelineDesc& des
     }
 #if TOY_REFLECT_ENABLED
     if (!reflection::Check(desc.csPath, csBytes, VK_SHADER_STAGE_COMPUTE_BIT,
-                           desc.setLayouts, desc.pushConstants, desc.localSizeX)) return false;
+                           desc.setLayouts, desc.pushConstants, desc.localSizeX))
+    {
+        return false;
+    }
 #endif
     mDevice = device;
 

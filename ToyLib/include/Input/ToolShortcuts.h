@@ -43,14 +43,24 @@ inline constexpr std::array All{Help, Volume, Performance, Monitor, Lines, Colli
 
 static_assert([] {
     for (size_t i = 1; i < All.size(); ++i)
-        if (All[i - 1].key >= All[i].key) return false;
+    {
+        if (All[i - 1].key >= All[i].key)
+        {
+            return false;
+        }
+    }
     return true;
 }(), "Keep tool keys unique and sorted");
 
 constexpr bool IsAuxiliary(Key key)
 {
     for (const auto& binding : All)
-        if (binding.key == key) return binding.auxiliary;
+    {
+        if (binding.key == key)
+        {
+            return binding.auxiliary;
+        }
+    }
     return false;
 }
 

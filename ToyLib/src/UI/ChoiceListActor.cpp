@@ -163,7 +163,10 @@ void ChoiceListActor::Decide()
 
 void ChoiceListActor::Cancel()
 {
-    if (!IsOpen() || !mDesc.allowCancel || !HasFocus()) return;
+    if (!IsOpen() || !mDesc.allowCancel || !HasFocus())
+    {
+        return;
+    }
     if (!mDesc.cancelSound.empty())
     {
         const auto [mount, path] = GetApp()->GetAssetManager()->SplitPath(mDesc.cancelSound);
@@ -189,7 +192,10 @@ void ChoiceListActor::OnUIInput(const UIInput& input)
         return;
     }
 
-    if (const int delta = input.Vertical()) MoveCursor(delta);
+    if (const int delta = input.Vertical())
+    {
+        MoveCursor(delta);
+    }
 
     if (input.Confirm())
     {
@@ -274,7 +280,10 @@ void ChoiceListActor::SetVisible(bool visible)
     const bool hasItems = !mItems.empty();
 
     mFrame.SetVisible(visible);
-    if (mHeading) mHeading->SetVisible(visible);
+    if (mHeading)
+    {
+        mHeading->SetVisible(visible);
+    }
     if (mCursor)
     {
         mCursor->SetVisible(visible && hasItems);

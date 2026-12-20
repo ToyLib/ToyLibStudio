@@ -64,7 +64,16 @@ class GLStarlight
             glBlendEquationSeparate(eq,eqAlpha);
             glColorMask(mask[0],mask[1],mask[2],mask[3]);
             for(size_t i=0;i<std::size(modes);++i)
-                if(enabled[i]) glEnable(modes[i]); else glDisable(modes[i]);
+            {
+                if(enabled[i])
+                {
+                    glEnable(modes[i]);
+                }
+                else
+                {
+                    glDisable(modes[i]);
+                }
+            }
         }
     };
 
@@ -115,14 +124,24 @@ void main() {
     vec2 p=positionWeight.xy;
     float k=positionWeight.z;
     int i=gl_VertexID;
-    if(layer==2) {
+    if(layer==2)
+    {
         int d=i/4+1;
         vec2 stepDir=i%2==0 ? vec2(1,0) : vec2(0,1);
         p=floor(p)+stepDir*float(i%4<2 ? d : -d);
         k*=.09/float(d*d);
-    } else {
-        if(layer==1) { p*=.25; k*=colorGas.a; }
-        else k*=positionWeight.w;
+    }
+    else
+    {
+        if(layer==1)
+        {
+            p*=.25;
+            k*=colorGas.a;
+        }
+        else
+        {
+            k*=positionWeight.w;
+        }
         vec2 corner=vec2(i%2,i/2);
         vec2 b=1.0-abs(fract(p)-corner);
         k*=b.x*b.y;
@@ -150,13 +169,19 @@ uniform ivec2 axis;
 out vec4 color;
 void main() {
     ivec2 p=ivec2(gl_FragCoord.xy);
-    if(radius>0) {
+    if(radius>0)
+    {
         ivec2 size=textureSize(source,0);
         ivec2 edge=min(p,size-1-p);
-        if(any(lessThan(edge,axis*radius))) discard;
+        if(any(lessThan(edge,axis*radius)))
+        {
+            discard;
+        }
         vec3 sum=vec3(0);
         for(int i=-radius;i<=radius;++i)
+        {
             sum+=texelFetch(source,p+axis*i,0).rgb;
+        }
         color=vec4(sum/float(2*radius+1),1);
         return;
     }
@@ -177,10 +202,15 @@ void main() {
     {
         glFramebufferTexture2D(GL_DRAW_FRAMEBUFFER,GL_COLOR_ATTACHMENT0,GL_TEXTURE_2D,texture,0);
         if(glCheckFramebufferStatus(GL_DRAW_FRAMEBUFFER)!=GL_FRAMEBUFFER_COMPLETE)
+        {
             throw std::runtime_error("First Light GL: incomplete framebuffer");
+        }
         glViewport(0,0,width,height);
         constexpr float zero[4]{};
-        if(clear) glClearBufferfv(GL_COLOR,0,zero);
+        if(clear)
+        {
+            glClearBufferfv(GL_COLOR,0,zero);
+        }
     }
 
     void init()
@@ -209,7 +239,9 @@ void main() {
         }
         glBindTexture(GL_TEXTURE_2D,0);
         for(auto s:Starlight::background())
+        {
             sky.push_back({float(s.x),float(s.y),s.light*1.42f,1,.68f,.83f,1,0});
+        }
     }
 public:
     GLStarlight()=default;
@@ -228,13 +260,19 @@ public:
     unsigned render(const Cosmos& cosmos,float yaw,float pitch,float zoom,bool arms,GLuint output)
     {
         State restore;
-        if(!vao) init();
+        if(!vao)
+        {
+            init();
+        }
         samples.clear();
         bright.clear();
         Starlight::project(cosmos,yaw,pitch,zoom,arms,[&](float x,float y,auto c,float k,float heat,bool spike){
             Sample s{x,y,k,2.05f,c.red,c.green,c.blue,.57f-.19f*heat};
             samples.push_back(s);
-            if(spike) bright.push_back(s);
+            if(spike)
+            {
+                bright.push_back(s);
+            }
         });
         const auto visible=static_cast<GLsizei>(samples.size());
         samples.insert(samples.end(),sky.begin(),sky.end());

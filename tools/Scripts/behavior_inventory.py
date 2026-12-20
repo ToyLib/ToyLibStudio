@@ -27,6 +27,7 @@ def definitions(folder, *, recursive=False, match_stem=True, allow_empty=False):
 
 
 def inventory(root, game, scanner=None):
+    """キャラクター定義から振る舞いとスクリプトの参照をたどり、公開 API との不整合を報告する。"""
     base = root / "Game" / game
     studio = base / "Studio"
     kit = root / "ToyKit/Assets/Behaviors"

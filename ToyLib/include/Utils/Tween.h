@@ -14,7 +14,10 @@ public:
 
     void Update(float dt)
     {
-        if (dt > 0.f) mElapsed = std::min(mDuration, mElapsed + dt);
+        if (dt > 0.f)
+        {
+            mElapsed = std::min(mDuration, mElapsed + dt);
+        }
     }
 
     bool IsFinished() const { return mElapsed >= mDuration; }
@@ -24,8 +27,14 @@ public:
 
     float GetValue() const
     {
-        if (IsFinished()) return mTo;
-        if (mElapsed == 0.f) return mFrom;
+        if (IsFinished())
+        {
+            return mTo;
+        }
+        if (mElapsed == 0.f)
+        {
+            return mFrom;
+        }
         return Math::Lerp(mFrom, mTo, ApplyEase(mEase, GetProgress()));
     }
 

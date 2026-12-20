@@ -31,8 +31,14 @@ public:
     void Update(float deltaTime, CanUpdate canUpdate)
     {
         std::erase_if(mAgents, [](const auto& a) {
-            if (!a->GetBody().CanCollect()) return false;
-            if constexpr (requires { a->Stop(); }) a->Stop();
+            if (!a->GetBody().CanCollect())
+            {
+                return false;
+            }
+            if constexpr (requires { a->Stop(); })
+            {
+                a->Stop();
+            }
             return true;
         });
 
@@ -51,7 +57,10 @@ public:
 
     void StopAll()
     {
-        for (auto& agent : mAgents) agent->Stop();
+        for (auto& agent : mAgents)
+        {
+            agent->Stop();
+        }
     }
 
     void Update(float deltaTime)

@@ -28,13 +28,20 @@ public:
         mBits = families.at(context.GraphicsFamily()).timestampValidBits;
         // KosmicKrisp coalesces timestamps within a dynamic rendering scope.
         if (mBits && mPeriod > 0)
+        {
             Configure(GpuProfileMode::Passes, std::string_view(driver.driverName) == "KosmicKrisp");
+        }
     }
 
     ~VKGpuProfiler() override
     {
         for (auto& slot : mSlots)
-            if (slot.pool) vkDestroyQueryPool(mDevice, slot.pool, nullptr);
+        {
+            if (slot.pool)
+            {
+                vkDestroyQueryPool(mDevice, slot.pool, nullptr);
+            }
+        }
     }
 
     // Begin succeeded: the previous submission on this slot has completed.
@@ -51,11 +58,20 @@ public:
                 Ticks ticks{};
                 auto result = vkGetQueryPoolResults(mDevice, slot.pool, 0, slot.sample.QueryCount(),
                     sizeof(ticks), ticks.data(), sizeof(uint64_t), VK_QUERY_RESULT_64_BIT);
-                if (result == VK_SUCCESS) Publish(slot.sample, ticks, mBits, mPeriod);
-                else Miss();
+                if (result == VK_SUCCESS)
+                {
+                    Publish(slot.sample, ticks, mBits, mPeriod);
+                }
+                else
+                {
+                    Miss();
+                }
             }
         }
-        if (Profile().mode == GpuProfileMode::Off) return;
+        if (Profile().mode == GpuProfileMode::Off)
+        {
+            return;
+        }
         if (!slot.pool)
         {
             VkQueryPoolCreateInfo info{};
@@ -78,7 +94,10 @@ public:
 
     void Submitted()
     {
-        if (mCurrent) mCurrent->pending = true;
+        if (mCurrent)
+        {
+            mCurrent->pending = true;
+        }
     }
 
 private:

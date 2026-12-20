@@ -72,7 +72,9 @@ void CameraComponent::SubmitPose(const CameraPose& pose)
     mCameraPosition = pose.eye;
     mCameraTarget = pose.target;
     if (auto* app = GetOwner()->GetApp())
+    {
         app->GetCameraManager()->Submit(mHandle, pose);
+    }
 }
 
 } // namespace toy

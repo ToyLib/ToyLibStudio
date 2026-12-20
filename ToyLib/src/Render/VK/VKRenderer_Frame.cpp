@@ -25,10 +25,16 @@ void VKRenderer::EndResourceUpdates()
 {
     // Dirty text must be ready before the first capture, even when paused.
     for (auto* visual : mVisualComps)
-        if (visual && visual->IsVisible()) visual->PrepareFrameResources();
+    {
+        if (visual && visual->IsVisible())
+        {
+            visual->PrepareFrameResources();
+        }
+    }
     mContext.Uploads().SetAccepting(false);
 }
 
+// 表示面の実サイズと描画先を照合し、必要な再作成を終えてからフレームの記録を始める。
 bool VKRenderer::BeginFrame()
 {
     // 画面が未作成でもここでは抜けない。再作成に失敗した直後は空になるので、
@@ -129,7 +135,10 @@ bool VKRenderer::BeginFrame()
     {
         const bool uploadTimed = mProfiler->BeginPass("Upload");
         mContext.Uploads().Record(mFrame.Commands());
-        if (uploadTimed) mProfiler->EndPass();
+        if (uploadTimed)
+        {
+            mProfiler->EndPass();
+        }
     }
     const bool timed = !mComputeQueue.Empty() && mProfiler->BeginPass("Compute");
     mComputeQueue.RecordAll(mFrame.Commands());
@@ -143,23 +152,41 @@ bool VKRenderer::BeginFrame()
             VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT,
         VK_ACCESS_2_SHADER_READ_BIT | VK_ACCESS_2_VERTEX_ATTRIBUTE_READ_BIT);
 
-    if (timed) mProfiler->EndPass();
+    if (timed)
+    {
+        mProfiler->EndPass();
+    }
     return true;
 }
 
 void VKRenderer::EndFrame()
 {
-    if (!mFrame.Recording()) return;
+    if (!mFrame.Recording())
+    {
+        return;
+    }
     bool submitted = false;
     const auto result = mFrame.End(mFrameWaitTimeMs, submitted);
-    if (submitted) static_cast<VKGpuProfiler&>(*mProfiler).Submitted();
-    if (result == VKFrameContext::Result::Recreate) mNeedRecreateSwapchain = true;
-    if (result == VKFrameContext::Result::Fatal) mDeviceLost = true;
+    if (submitted)
+    {
+        static_cast<VKGpuProfiler&>(*mProfiler).Submitted();
+    }
+    if (result == VKFrameContext::Result::Recreate)
+    {
+        mNeedRecreateSwapchain = true;
+    }
+    if (result == VKFrameContext::Result::Fatal)
+    {
+        mDeviceLost = true;
+    }
 }
 
 bool VKRenderer::CreateScreen()
 {
-    if (!mScreen.Create(mWindow, mVSync)) return false;
+    if (!mScreen.Create(mWindow, mVSync))
+    {
+        return false;
+    }
     const auto extent = mScreen.Extent();
     mScreenWidth = static_cast<float>(extent.width);
     mScreenHeight = static_cast<float>(extent.height);
@@ -181,7 +208,10 @@ bool VKRenderer::RecreateSwapchain()
 
     mShadow.Destroy();
     mScreen.Destroy();
-    if (!CreateScreen()) return false;
+    if (!CreateScreen())
+    {
+        return false;
+    }
     if (!BuildDefaultPipelines())
     {
         mScreen.Destroy();
@@ -201,7 +231,10 @@ bool VKRenderer::RecreateSwapchain()
 
 VKRenderer::OverlayDevice VKRenderer::GetOverlayDevice() const
 {
-    if (!mScreen.Handle() || !mFrame.Count() || mDeviceLost) return {};
+    if (!mScreen.Handle() || !mFrame.Count() || mDeviceLost)
+    {
+        return {};
+    }
     return {mContext.Instance(), mContext.PhysicalDevice(), mContext.Device(), mContext.GraphicsFamily(), mContext.GraphicsQueue(),
             mScreen.ImageCount(), mFrame.Count(),
             mScreen.ColorFormat(), mScreen.DepthFormat(), mSwapchainGeneration};
@@ -210,7 +243,10 @@ VKRenderer::OverlayDevice VKRenderer::GetOverlayDevice() const
 VKRenderer::OverlayFrame VKRenderer::GetOverlayFrame() const
 {
     if (!mFrame.Recording() || !mScreen.Handle() || !mActiveColorImage ||
-        mActiveColorImage != mScreen.Image(mFrame.ImageIndex()) || mIsDrawingCapture || mDeviceLost) return {};
+        mActiveColorImage != mScreen.Image(mFrame.ImageIndex()) || mIsDrawingCapture || mDeviceLost)
+    {
+        return {};
+    }
     return {GetCurrentCommandBuffer(), mScreen.ColorFormat(), mScreen.DepthFormat(), mSwapchainGeneration};
 }
 
@@ -231,22 +267,34 @@ void VKRenderer::SampleCounter(VkCommandBuffer cmd, VkBuffer source, VkDeviceSiz
 void VKRenderer::FinishComputeForReadback()
 {
     auto cmd = BeginOneTimeCommands();
-    if (!cmd) throw std::runtime_error("Cannot record compute snapshot");
+    if (!cmd)
+    {
+        throw std::runtime_error("Cannot record compute snapshot");
+    }
     // This one-time command buffer is outside the frame's timestamp range.
     // CopyRGBA8 jobs may use a newly created texture before the next Draw.
     auto& uploads = mContext.Uploads();
     const bool flush = uploads.Pending();
-    if (flush) uploads.Record(cmd);
+    if (flush)
+    {
+        uploads.Record(cmd);
+    }
     mComputeQueue.RecordAll(cmd);
     toy::vkutil::CmdMemoryBarrier(cmd,
         VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT, VK_ACCESS_2_SHADER_WRITE_BIT,
         VK_PIPELINE_STAGE_2_HOST_BIT, VK_ACCESS_2_HOST_READ_BIT);
     if (!EndOneTimeCommands(cmd))
     {
-        if (flush) uploads.DiscardRecording();
+        if (flush)
+        {
+            uploads.DiscardRecording();
+        }
         throw std::runtime_error("Compute snapshot did not complete");
     }
-    if (flush) uploads.FinishedImmediate();
+    if (flush)
+    {
+        uploads.FinishedImmediate();
+    }
 }
 
 bool VKRenderer::EndOneTimeCommands(VkCommandBuffer cmd)

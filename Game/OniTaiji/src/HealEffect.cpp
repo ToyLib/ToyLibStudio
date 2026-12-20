@@ -19,7 +19,10 @@ toy::kit::ProjectileDesc MakeHealDesc(toy::Application* app)
     toy::kit::ProjectileDesc desc;
     const auto p = toy::kit::LoadParticle(*app, "Heal");
     desc.particleTexture = p.texture;
-    if (!p.id.empty()) desc.particle = p.desc;
+    if (!p.id.empty())
+    {
+        desc.particle = p.desc;
+    }
     desc.lightColor      = Vector3(0.3f, 0.8f, 0.4f);
     desc.lifeTime        = kDurationSec;
     return desc;

@@ -34,7 +34,8 @@ vec3 center(Cloud c) { return vec3(c.x,c.y,c.z); }
 vec3 force(vec3 p, float g)
 {
     vec3 a=-p*g;
-    for (uint j=0;j<cloudCount;++j) {
+    for (uint j=0;j<cloudCount;++j)
+    {
         vec3 d=center(clouds[j])-p;
         a+=d*(clouds[j].mass*softened(dot(d,d)+.0064));
     }
@@ -44,7 +45,8 @@ vec3 force(vec3 p, float g)
 void rebuild()
 {
     float enclosed=0.0;
-    for (uint j=0;j<256;++j) {
+    for (uint j=0;j<256;++j)
+    {
         float r=(float(j)+.5)/128.0;
         enclosed+=float(counts[j])*(.38/float(pc.count));
         gravity[j]=(nucleus+enclosed)*softened(r*r+.095*.095)+.56*softened(r*r+.25);
@@ -55,18 +57,24 @@ void rebuild()
 // All kicks use the same positions. Compact survivors only after all kicks.
 void driftClouds()
 {
-    for (uint j=0;j<cloudCount;++j) {
+    for (uint j=0;j<cloudCount;++j)
+    {
         Cloud c=clouds[j];
         vec3 p=center(c), v=vec3(c.vx,c.vy,c.vz);
         v+=(force(p,gravity[shell(p)])-.155*v)*pc.dt;
         clouds[j].vx=v.x; clouds[j].vy=v.y; clouds[j].vz=v.z;
     }
     uint kept=0;
-    for (uint j=0;j<cloudCount;++j) {
+    for (uint j=0;j<cloudCount;++j)
+    {
         Cloud c=clouds[j];
         vec3 p=center(c)+vec3(c.vx,c.vy,c.vz)*pc.dt;
-        if (dot(p,p)<=.011) nucleus+=c.mass;
-        else {
+        if (dot(p,p)<=.011)
+        {
+            nucleus+=c.mass;
+        }
+        else
+        {
             c.x=p.x; c.y=p.y; c.z=p.z;
             clouds[kept++]=c;
         }
@@ -125,10 +133,15 @@ void spot(int base,int stride,vec2 pos,vec3 c)
 void blur(int i,bool horizontal,int radius)
 {
     int coord=horizontal ? i%w : i/w;
-    if (coord<radius || coord>=(horizontal?w:h)-radius) return;
+    if (coord<radius || coord>=(horizontal?w:h)-radius)
+    {
+        return;
+    }
     vec3 sum=vec3(0);
     for (int j=-radius;j<=radius;++j)
+    {
         sum+=loadLight(horizontal ? gas+i+j : tmp+i+j*w);
+    }
     storeLight((horizontal?tmp:gas)+i,sum/float(2*radius+1));
 }
 void compose(int i)
@@ -150,27 +163,39 @@ void illuminate(Star s, vec3 p)
     float disk=clamp((t-10.0)*.085,0.0,1.0);
     float heat=max(1.0-t*.44,disk*clamp(1.34-5.9*r,0.0,1.0));
     float ridge=0.0;
-    if (pc.wave>0.0 && r>0.0) {
+    if (pc.wave>0.0 && r>0.0)
+    {
         float angle=2.0*atan(p.y,p.x)+5.7*log(r+.06)-.44*t;
         float b=.5+.5*cos(angle+.29*sin(r*21.0+t*.2));
         ridge=b*b*b*b;
     }
     vec3 c=vec3(.23+.33*m,.45+.35*m,1.1);
-    if (m<.14) c=vec3(1.14,.16,.42);
-    if (m>.92) c=vec3(1,.85,.56);
+    if (m<.14)
+    {
+        c=vec3(1.14,.16,.42);
+    }
+    if (m>.92)
+    {
+        c=vec3(1,.85,.56);
+    }
     c=mix(c,vec3(1.48,.78,.32),heat);
     float weight=1.0+pc.wave*(1.0-heat)*(3.5*ridge-.78);
     float k=s.brightness*weight*(.83+.17*cos(t*(1.0+m)+128.0*m));
     float depth=p.x*pc.sy+p.y*pc.cy;
     float size=pc.zoom*pc.scale/max(.6,1.0+.17*(depth*pc.cp+p.z*pc.sp));
     vec2 pos=vec2(W,H)*.5+size*vec2(p.x*pc.cy-p.y*pc.sy,p.z*pc.cp-depth*pc.sp);
-    if(pos.x<8 || pos.y<8 || pos.x>=W-8 || pos.y>=H-8) return;
+    if(pos.x<8 || pos.y<8 || pos.x>=W-8 || pos.y>=H-8)
+    {
+        return;
+    }
     atomicAdd(visibleStars,1u);
     spot(0,W,pos,c*k*2.05);
     spot(gas,w,pos*.25,c*k*(.57-.19*heat));
-    if(s.brightness>5.0) {
+    if(s.brightness>5.0)
+    {
         int center=int(pos.y)*W+int(pos.x);
-        for(int d=1;d<=6;++d) {
+        for(int d=1;d<=6;++d)
+        {
             vec3 v=c*(.09*k/float(d*d));
             addLight(center+d,v); addLight(center-d,v);
             addLight(center+d*W,v); addLight(center-d*W,v);
@@ -181,27 +206,79 @@ void illuminate(Star s, vec3 p)
 void main()
 {
     uint i=gl_GlobalInvocationID.x;
-    if (pc.pass==0u) { if (i<256u) counts[i]=0u; return; }
-    if (pc.pass==2u) { if (i==0u) rebuild(); return; }
-    if (pc.pass==4u) { if (i==0u) driftClouds(); return; }
-    if (pc.pass==5u) {
-        if(i==0u) visibleStars=0u;
-        if(i<sky) storeLight(int(i),vec3(0));
+    if (pc.pass==0u)
+    {
+        if (i<256u)
+        {
+            counts[i]=0u;
+        }
         return;
     }
-    if (pc.pass==6u && i<1750u) {
+    if (pc.pass==2u)
+    {
+        if (i==0u)
+        {
+            rebuild();
+        }
+        return;
+    }
+    if (pc.pass==4u)
+    {
+        if (i==0u)
+        {
+            driftClouds();
+        }
+        return;
+    }
+    if (pc.pass==5u)
+    {
+        if(i==0u)
+        {
+            visibleStars=0u;
+        }
+        if(i<sky)
+        {
+            storeLight(int(i),vec3(0));
+        }
+        return;
+    }
+    if (pc.pass==6u && i<1750u)
+    {
         uint j=3u*sky+2u*i;
         addLight(int(energy[j]),vec3(.68,.83,1)*uintBitsToFloat(energy[j+1]));
     }
-    if (pc.pass>=7u && pc.pass<=10u) {
-        if(i<w*h) blur(int(i),pc.pass%2u==1u,pc.pass<9u?2:3);
+    if (pc.pass>=7u && pc.pass<=10u)
+    {
+        if(i<w*h)
+        {
+            blur(int(i),pc.pass%2u==1u,pc.pass<9u?2:3);
+        }
         return;
     }
-    if (pc.pass==11u) { if(i<W*H) compose(int(i)); return; }
-    if (i>=pc.count) return;
+    if (pc.pass==11u)
+    {
+        if(i<W*H)
+        {
+            compose(int(i));
+        }
+        return;
+    }
+    if (i>=pc.count)
+    {
+        return;
+    }
     Star s=stars[i];
     vec3 p=vec3(s.x,s.y,s.z);
-    if (pc.pass==1u) atomicAdd(counts[shell(p)],1u);
-    if (pc.pass==3u) advanceStar(i,s,p);
-    if (pc.pass==6u) illuminate(s,p);
+    if (pc.pass==1u)
+    {
+        atomicAdd(counts[shell(p)],1u);
+    }
+    if (pc.pass==3u)
+    {
+        advanceStar(i,s,p);
+    }
+    if (pc.pass==6u)
+    {
+        illuminate(s,p);
+    }
 }

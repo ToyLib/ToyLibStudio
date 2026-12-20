@@ -49,9 +49,13 @@ public:
         assets.Mount(Standard, StandardRoot(game));
         // Xcode launches from the source tree. Binaries always live beside the executable.
         if (const char* base = SDL_GetBasePath())
+        {
             assets.Mount(toy::Mount::Shaders, Path(base) / "ProjectShaders" / game.filename());
+        }
         else
+        {
             assets.Unmount(toy::Mount::Shaders);
+        }
         assets.Mount(Root, game / Root, StudioPaths(game).mStudio.directories);
     }
 
@@ -105,12 +109,24 @@ public:
         if (!logical.empty() && *logical.begin() == Standard)
         {
             const auto relative = logical.lexically_relative(Standard);
-            if (logical == Standard) return StandardRoot(mAssets);
-            if (std::find(relative.begin(), relative.end(), "..") != relative.end()) return {};
+            if (logical == Standard)
+            {
+                return StandardRoot(mAssets);
+            }
+            if (std::find(relative.begin(), relative.end(), "..") != relative.end())
+            {
+                return {};
+            }
             return StandardRoot(mAssets) / relative;
         }
-        if (logical.empty() || *logical.begin() != Root) return mAssets / logical;
-        if (logical == Root) return mStudio.root;
+        if (logical.empty() || *logical.begin() != Root)
+        {
+            return mAssets / logical;
+        }
+        if (logical == Root)
+        {
+            return mStudio.root;
+        }
         return mStudio.Resolve(logical.lexically_relative(Root));
     }
 
@@ -179,10 +195,15 @@ public:
         // ゲーム独自のフォントは従来どおり Assets 以下を探索する。
         const bool font = folder && std::string_view(folder) == Font;
         auto result = font ? StudioPaths(mAssets / "Assets").Files(nullptr, extensions) : Files(folder, extensions);
-        if (!mEnabled || !folder) return result;
+        if (!mEnabled || !folder)
+        {
+            return result;
+        }
         const StudioPaths standard(StandardRoot(mAssets));
         for (const auto& file : standard.Files(folder, extensions))
+        {
             result.emplace_back(std::string(Standard) + "/" + file);
+        }
         std::sort(result.begin(), result.end());
         return result;
     }

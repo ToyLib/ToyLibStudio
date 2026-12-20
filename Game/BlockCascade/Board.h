@@ -51,6 +51,7 @@ inline Cell Block(const Piece& piece, int index)
     return {cell.x + piece.position.x, cell.y + piece.position.y};
 }
 
+// ブロックを置ける位置を判定し、固定後に揃った行を取り除く。
 class Board
 {
 public:

@@ -20,12 +20,18 @@ AssetManager::~AssetManager()
 
 void AssetManager::Mount(const std::string& name, const std::filesystem::path& root, Directories directories)
 {
-    if (mMounts.Mount(name, root, std::move(directories))) UnloadData(name);
+    if (mMounts.Mount(name, root, std::move(directories)))
+    {
+        UnloadData(name);
+    }
 }
 
 void AssetManager::Unmount(const std::string& name)
 {
-    if (mMounts.Unmount(name)) UnloadData(name);
+    if (mMounts.Unmount(name))
+    {
+        UnloadData(name);
+    }
 }
 
 std::filesystem::path AssetManager::ResolvePath(const std::string& mount, const std::filesystem::path& path) const
@@ -74,7 +80,10 @@ size_t AssetManager::CollectUnused()
 
 void AssetManager::UnloadData(const std::string& name)
 {
-    if (name.empty()) return; // 空のマウントは組み込み画像専用。
+    if (name.empty())
+    {
+        return; // 空のマウントは組み込み画像専用。
+    }
     mMeshes.Clear(name);
     mTextures.Clear(name);
     mMusics.Clear(name);
@@ -96,7 +105,9 @@ void AssetManager::InvalidateMesh(const std::string& logicalPath)
     const auto [mount, path] = SplitPath(logicalPath);
     const auto relative = mMounts.Relative(mount, path);
     for (bool rightHanded : {false, true})
+    {
         mMeshes.Erase({mount, relative, rightHanded});
+    }
 }
 
 std::shared_ptr<Mesh> AssetManager::GetMesh(const std::string& mount, const std::string& path, bool isRightHanded)
@@ -136,7 +147,10 @@ std::shared_ptr<TextFont> AssetManager::GetFont(const std::string& mount, const 
     const auto relative = mMounts.Relative(mount, path);
     return mTextFonts.Get({mount, relative, pointSize}, [&](TextFont& asset) {
         const auto file = ResolvePath(mount, relative).string();
-        if (asset.Load(file, pointSize)) return true;
+        if (asset.Load(file, pointSize))
+        {
+            return true;
+        }
         LogError("[AssetManager] Failed to load font: %s (size: %d)", file.c_str(), pointSize);
         return false;
     });

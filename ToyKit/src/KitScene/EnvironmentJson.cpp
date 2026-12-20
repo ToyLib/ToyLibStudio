@@ -35,6 +35,7 @@ Vector3 ReadVector(const Json& v, bool color = false)
 
 } // namespace
 
+// 環境設定を JSON から復元し、省略された値には各項目の既定値を使う。
 EnvironmentDesc detail::DecodeEnvironment(const Json& root)
 {
     EnvironmentDesc d;

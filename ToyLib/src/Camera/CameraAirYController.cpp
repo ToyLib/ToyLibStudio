@@ -56,6 +56,7 @@ void CameraAirYController::Reset(const Actor* owner,
     mFallAssistActive = false;
 }
 
+// 上昇と落下に合わせてカメラの高さを補正し、接地時の追従へ戻す。
 void CameraAirYController::Apply(const Actor* owner,
                                  float dt,
                                  Vector3& ioCameraPos,

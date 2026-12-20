@@ -54,17 +54,29 @@ struct SceneViewer::Session
 
     const std::optional<PlayArea>& PreviewArea() const
     {
-        if (draft.playArea && draft.playArea->Valid()) return draft.playArea;
-        if (!draft.playArea && scene.playArea) return owner->GetStage().GetTerrainArea();
+        if (draft.playArea && draft.playArea->Valid())
+        {
+            return draft.playArea;
+        }
+        if (!draft.playArea && scene.playArea)
+        {
+            return owner->GetStage().GetTerrainArea();
+        }
         return owner->GetStage().GetPlayArea();
     }
 
     void RestoreOverview(IRenderer& renderer)
     {
         placementDrag.reset();
-        if (!savedProjection) return;
+        if (!savedProjection)
+        {
+            return;
+        }
         renderer.SetProjectionMatrix(*savedProjection);
-        if (auto lighting = renderer.GetLightingManager()) lighting->SetAtmosphereEnabled(savedAtmosphere);
+        if (auto lighting = renderer.GetLightingManager())
+        {
+            lighting->SetAtmosphereEnabled(savedAtmosphere);
+        }
         savedProjection.reset();
     }
 

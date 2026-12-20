@@ -28,15 +28,24 @@ void BindPlayerCamera(Application* app, Character& body)
     // 操作を差し替えた場合も、ロック状態に連動してカメラを切り替える。
     body.OnPlayModeChanged().Connect([app, &body](const PlayModeEvent& e)
     {
-        if (!body.AutoCameraEnabled()) return;
+        if (!body.AutoCameraEnabled())
+        {
+            return;
+        }
         auto* cameras = app->GetCameraManager();
         if (e.locked)
         {
-            if (auto* camera = body.GetFollowCamera()) cameras->Activate(camera->Handle());
+            if (auto* camera = body.GetFollowCamera())
+            {
+                cameras->Activate(camera->Handle());
+            }
         }
         else
         {
-            if (auto* camera = body.GetOrbitCamera()) cameras->Activate(camera->Handle());
+            if (auto* camera = body.GetOrbitCamera())
+            {
+                cameras->Activate(camera->Handle());
+            }
         }
     });
 }

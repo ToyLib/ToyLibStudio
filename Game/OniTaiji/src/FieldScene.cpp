@@ -33,7 +33,10 @@ std::vector<toy::kit::PauseMenuItem> FieldScene::GetPauseMenuItems()
 // ゲーム内時刻を時計に反映し、原点を通る基準線を描き直す。
 void FieldScene::Update(float /*deltaTime*/)
 {
-    if (!mPlayer) return;
+    if (!mPlayer)
+    {
+        return;
+    }
 
     auto h = GetApp()->GetTimeOfDaySystem()->GetHour();
     auto m = GetApp()->GetTimeOfDaySystem()->GetMinute();

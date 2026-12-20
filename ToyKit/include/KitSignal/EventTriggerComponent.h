@@ -45,7 +45,9 @@ public:
     bool Fire()
     {
         if (!CanFire())
+        {
             return false;
+        }
 
         mFired = true;
         mRemaining = mDesc.cooldown;
@@ -56,7 +58,9 @@ public:
     void OnUpdate(float deltaTime) override
     {
         if (mRemaining > 0.0f)
+        {
             mRemaining = std::max(0.0f, mRemaining - deltaTime);
+        }
     }
 
 private:

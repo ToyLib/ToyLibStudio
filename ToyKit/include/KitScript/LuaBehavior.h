@@ -52,7 +52,13 @@ public:
     LuaBehavior& operator=(const LuaBehavior&) = delete;
 
     // テスト用。OnStart より前に有効化し、初期化時の print も表示する。
-    void EnablePreview() { if (!mPreview) mPreview = std::make_unique<LuaPreview>(); }
+    void EnablePreview()
+    {
+        if (!mPreview)
+        {
+            mPreview = std::make_unique<LuaPreview>();
+        }
+    }
     LuaLog* PreviewLog() { return mPreview ? &mPreview->log : nullptr; }
     const LuaPreview* Preview() const { return mPreview.get(); }
     bool ReloadPending() const { return mReloadPending; }
@@ -108,7 +114,10 @@ public:
     bool ReadInput(const auto& input)
     {
         mAction.clear();
-        if (!mReady) return false;
+        if (!mReady)
+        {
+            return false;
+        }
         for (size_t i = 0; i < mButtons.size(); ++i)
         {
             const auto button = static_cast<Button>(i);
@@ -130,7 +139,10 @@ public:
         const bool success = ReadInput(input);
         const auto commands = player;
         mPlayer.reset();
-        if (!success) return false;
+        if (!success)
+        {
+            return false;
+        }
 
         if (!commands.hitStopping)
         {
@@ -141,13 +153,28 @@ public:
                     body.Jump();
                     body.PlayAnimationOnce(motions.jump, motions.idle);
                 }
-                if (commands.motion) body.PlayAnimation(motions.*commands.motion);
+                if (commands.motion)
+                {
+                    body.PlayAnimation(motions.*commands.motion);
+                }
             }
-            if (commands.lock) body.TryLockOnTarget();
-            if (commands.previous) body.SelectPrevTarget();
-            if (commands.next) body.SelectNextTarget();
+            if (commands.lock)
+            {
+                body.TryLockOnTarget();
+            }
+            if (commands.previous)
+            {
+                body.SelectPrevTarget();
+            }
+            if (commands.next)
+            {
+                body.SelectNextTarget();
+            }
         }
-        if (commands.release) body.ReleaseTarget();
+        if (commands.release)
+        {
+            body.ReleaseTarget();
+        }
         return true;
     }
 

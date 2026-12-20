@@ -10,14 +10,26 @@ template<class T, class Interpolate>
 T Sample(const std::vector<AnimationClip::Key<T>>& keys, float seconds,
          const T& fallback, bool step, Interpolate interpolate)
 {
-    if (keys.empty()) return fallback;
+    if (keys.empty())
+    {
+        return fallback;
+    }
     const auto next = std::upper_bound(keys.begin(), keys.end(), seconds,
         [](float t, const auto& key) { return t < key.seconds; });
-    if (next == keys.begin()) return keys.front().value;
-    if (next == keys.end()) return keys.back().value;
+    if (next == keys.begin())
+    {
+        return keys.front().value;
+    }
+    if (next == keys.end())
+    {
+        return keys.back().value;
+    }
 
     const auto& prev = *(next - 1);
-    if (step) return prev.value;
+    if (step)
+    {
+        return prev.value;
+    }
     const float factor = (seconds - prev.seconds) / (next->seconds - prev.seconds);
     return interpolate(prev.value, next->value, factor);
 }
@@ -52,11 +64,17 @@ void SkeletonEvaluator::Evaluate(const Skeleton& rig, const LocalPose& local, Sk
     if (rig.mRootEvalNodeIndex < 0 || (!local.empty() && local.size() != rig.mEvalNodes.size()))
     {
         output.clear();
-        if (joints) joints->clear();
+        if (joints)
+        {
+            joints->clear();
+        }
         return;
     }
     output.resize(rig.mInverseBindMatrices.size() + rig.mAttachmentCount);
-    if (joints) joints->resize(rig.mEvalNodes.size());
+    if (joints)
+    {
+        joints->resize(rig.mEvalNodes.size());
+    }
     const auto visit = [&](auto&& self, int index, const Matrix4& parent) -> void {
         const auto& node = rig.mEvalNodes[index];
         Matrix4 transform = node.defaultTransform;
@@ -69,11 +87,21 @@ void SkeletonEvaluator::Evaluate(const Skeleton& rig, const LocalPose& local, Sk
         // 逆バインドとルートの初期配置は出力にだけ適用し、子には累積変換を渡す。
         const Matrix4 global = transform * parent;
         for (auto bone : node.boneIndices)
+        {
             output[bone] = rig.mInverseBindMatrices[bone] * global * rig.mGlobalInverseTransform;
+        }
         if (node.attachmentIndex >= 0)
+        {
             output[node.attachmentIndex] = global * rig.mGlobalInverseTransform;
-        if (joints) (*joints)[index] = (global * rig.mGlobalInverseTransform).GetTranslation();
-        for (int child : node.children) self(self, child, global);
+        }
+        if (joints)
+        {
+            (*joints)[index] = (global * rig.mGlobalInverseTransform).GetTranslation();
+        }
+        for (int child : node.children)
+        {
+            self(self, child, global);
+        }
     };
     visit(visit, rig.mRootEvalNodeIndex, Matrix4::Identity);
 }

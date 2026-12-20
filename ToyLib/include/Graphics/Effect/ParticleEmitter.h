@@ -19,7 +19,10 @@ class ParticleEmitter
 public:
     bool Configure(const ParticleDesc& desc)
     {
-        if (!desc.IsValid()) return false;
+        if (!desc.IsValid())
+        {
+            return false;
+        }
         mDesc = desc;
         Clear();
         return true;
@@ -35,11 +38,20 @@ public:
         Clear();
         mState = ParticleState::Playing;
     }
-    void Pause() { if (Visible()) mPaused = true; }
+    void Pause()
+    {
+        if (Visible())
+        {
+            mPaused = true;
+        }
+    }
     void Resume() { mPaused = false; }
     void Stop()
     {
-        if (Emitting()) mState = ParticleState::Draining;
+        if (Emitting())
+        {
+            mState = ParticleState::Draining;
+        }
         mPaused = false;
     }
     void Clear()
@@ -50,15 +62,24 @@ public:
     }
     bool Advance(float dt)
     {
-        if (mPaused || !Visible() || !std::isfinite(dt) || dt <= 0.f) return false;
+        if (mPaused || !Visible() || !std::isfinite(dt) || dt <= 0.f)
+        {
+            return false;
+        }
         mTime += dt;
-        if (!Emitting()) mDrain += dt;
+        if (!Emitting())
+        {
+            mDrain += dt;
+        }
         else if (mDesc.emission.duration > 0.f && mTime >= mDesc.emission.duration)
         {
             Stop();
             mDrain = mTime - mDesc.emission.duration;
         }
-        if (mDrain >= mDesc.particle.lifetime) mState = ParticleState::Stopped;
+        if (mDrain >= mDesc.particle.lifetime)
+        {
+            mState = ParticleState::Stopped;
+        }
         return Visible();
     }
 

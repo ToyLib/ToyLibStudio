@@ -27,13 +27,21 @@ bool ImGuiRenderer::Initialize(IRenderer& renderer)
 {
 #if TOY_ENABLE_OPENGL
     if (dynamic_cast<GLRenderer*>(&renderer))
+    {
         return ImGui_ImplOpenGL3_Init("#version 410 core");
+    }
 
 #endif
     mVulkan = dynamic_cast<VKRenderer*>(&renderer);
-    if (!mVulkan) return false;
+    if (!mVulkan)
+    {
+        return false;
+    }
     const auto gpu = mVulkan->GetOverlayDevice();
-    if (!gpu.device || !gpu.colorFormat || !gpu.imageCount) return false;
+    if (!gpu.device || !gpu.colorFormat || !gpu.imageCount)
+    {
+        return false;
+    }
 
     ImGui_ImplVulkan_InitInfo info{};
     info.ApiVersion = VKRenderer::ApiVersion;
@@ -55,9 +63,15 @@ bool ImGuiRenderer::Initialize(IRenderer& renderer)
 
 void ImGuiRenderer::BeginFrame()
 {
-    if (mVulkan) ImGui_ImplVulkan_NewFrame();
+    if (mVulkan)
+    {
+        ImGui_ImplVulkan_NewFrame();
+    }
 #if TOY_ENABLE_OPENGL
-    else ImGui_ImplOpenGL3_NewFrame();
+    else
+    {
+        ImGui_ImplOpenGL3_NewFrame();
+    }
 #endif
 }
 
@@ -72,7 +86,10 @@ void ImGuiRenderer::Submit()
     }
 
     const auto frame = mVulkan->GetOverlayFrame();
-    if (!frame.commands) return;
+    if (!frame.commands)
+    {
+        return;
+    }
     if (mGeneration != frame.generation)
     {
         // Renderer は再構築前に GPU の完了を待っている。コンテキストとフォントは維持する。
@@ -91,7 +108,10 @@ void ImGuiRenderer::Shutdown()
         ImGui_ImplVulkan_Shutdown();
     }
 #if TOY_ENABLE_OPENGL
-    else ImGui_ImplOpenGL3_Shutdown();
+    else
+    {
+        ImGui_ImplOpenGL3_Shutdown();
+    }
 #endif
 }
 

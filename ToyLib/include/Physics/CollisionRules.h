@@ -12,6 +12,7 @@ struct CollisionRule
     bool afterMovement;
 };
 
+// コライダーの属性に基づき、組み合わせごとに必要な衝突処理を判定する。
 class CollisionRules
 {
 public:

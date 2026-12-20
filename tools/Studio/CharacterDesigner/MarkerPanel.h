@@ -21,7 +21,9 @@ struct MarkerPanel
             if (m.id.find_first_not_of(" \t\r\n\f\v") == std::string::npos ||
                 std::ranges::count(markers, m.id, &toy::kit::CharacterMarker::id) != 1 ||
                 !std::ranges::all_of(m.position, [](float v) { return std::isfinite(v); }))
+            {
                 return false;
+            }
         }
         return true;
     }
@@ -42,19 +44,28 @@ struct MarkerPanel
     void Remove(Markers& markers)
     {
         markers.erase(markers.begin() + selected);
-        if (selected && selected == markers.size()) --selected;
+        if (selected && selected == markers.size())
+        {
+            --selected;
+        }
     }
 
     void Draw(Markers& markers, float& height, bool& top)
     {
-        if (ImGui::Button("+ Marker")) Add(markers, {0, height, 0});
+        if (ImGui::Button("+ Marker"))
+        {
+            Add(markers, {0, height, 0});
+        }
         if (markers.empty())
         {
             ImGui::TextWrapped("顔や胸など、カメラで注視する位置を追加します。");
             return;
         }
         ImGui::SameLine();
-        if (ImGui::Button("Duplicate")) Add(markers, markers[selected].position);
+        if (ImGui::Button("Duplicate"))
+        {
+            Add(markers, markers[selected].position);
+        }
         ImGui::SameLine();
         if (ImGui::Button("Delete"))
         {
@@ -68,7 +79,9 @@ struct MarkerPanel
                 ImGui::PushID(static_cast<int>(i));
                 const auto& id = markers[i].id;
                 if (ImGui::Selectable(id.empty() ? "(empty)" : id.c_str(), i == selected))
+                {
                     selected = i;
+                }
                 ImGui::PopID();
             }
             ImGui::EndListBox();

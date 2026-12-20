@@ -145,7 +145,10 @@ public:
     void SetState(const State& state)
     {
         // 破棄予約でハンドルが失効した個体を復活させない。
-        if (mStatus == State::Dead) return;
+        if (mStatus == State::Dead)
+        {
+            return;
+        }
         mStatus = state;
         if (state == State::Dead)
         {

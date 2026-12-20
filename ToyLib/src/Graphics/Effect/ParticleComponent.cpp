@@ -20,7 +20,10 @@ ParticleComponent::~ParticleComponent() = default;
 
 bool ParticleComponent::Configure(const ParticleDesc& desc)
 {
-    if (!mEmitter.Configure(desc)) return false;
+    if (!mEmitter.Configure(desc))
+    {
+        return false;
+    }
     mConfigured = true;
     SetBlendAdd(desc.render.additive);
     return true;
@@ -28,13 +31,22 @@ bool ParticleComponent::Configure(const ParticleDesc& desc)
 
 void ParticleComponent::Play()
 {
-    if (mEmitter.State() == ParticleState::Paused) Resume();
-    else if (!mEmitter.Emitting()) Restart();
+    if (mEmitter.State() == ParticleState::Paused)
+    {
+        Resume();
+    }
+    else if (!mEmitter.Emitting())
+    {
+        Restart();
+    }
 }
 
 void ParticleComponent::Restart()
 {
-    if (!mConfigured || !mBackend) return;
+    if (!mConfigured || !mBackend)
+    {
+        return;
+    }
     mBackend->Initialize(mEmitter.Settings());
     mEmitter.Restart();
 }
@@ -42,17 +54,25 @@ void ParticleComponent::Restart()
 void ParticleComponent::OnUpdate(float dt)
 {
     if (mBackend && mEmitter.Advance(dt))
+    {
         mBackend->Update({dt, mEmitter.Elapsed(), particle::Origin(mEmitter.Settings(), *GetOwner()),
                           mEmitter.Emitting()});
+    }
 }
 
 void ParticleComponent::GatherRenderItems(RenderQueue& queue)
 {
-    if (!mBackend || !IsVisible() || !mEmitter.Visible() || !GetTexture()) return;
+    if (!mBackend || !IsVisible() || !mEmitter.Visible() || !GetTexture())
+    {
+        return;
+    }
     auto& renderer = *GetOwner()->GetApp()->GetRenderer();
     const auto& desc = mEmitter.Settings();
     RenderItem item{};
-    if (!mBackend->BindGeometry(item)) return;
+    if (!mBackend->BindGeometry(item))
+    {
+        return;
+    }
 
     ParticlePayload payload{};
     payload.cameraRight = renderer.GetInvViewMatrix().GetXAxis();

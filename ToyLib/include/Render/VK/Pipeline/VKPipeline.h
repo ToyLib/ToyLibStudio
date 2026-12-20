@@ -102,6 +102,7 @@ struct VKRenderingFormats
     bool Valid() const { return color != VK_FORMAT_UNDEFINED || depth != VK_FORMAT_UNDEFINED; }
 };
 
+// Vulkan の描画パイプラインと、その生成時に決まるレイアウトを管理する。
 class VKPipeline
 {
 public:

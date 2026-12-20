@@ -81,6 +81,7 @@ bool IScene::SnapToTop(Vector3& position, const Vector3* source) const
     return true;
 }
 
+// レイアウトを読み込み、シーンの初期配置に使えるかを返す。
 bool IScene::ReadLayout(const std::string& dir)
 {
     const auto path = mApp->GetAssetManager()->ResolveLogicalPath(dir) / "Layout.json";
@@ -97,7 +98,10 @@ bool IScene::ReadLayout(const std::string& dir)
     {
         mLayoutPath = path.string();
         mLayout = LoadSceneDesc(mLayoutPath, &mLayoutError);
-        if (!mLayout) return false;
+        if (!mLayout)
+        {
+            return false;
+        }
     }
     mStage.ApplyLayout(*mLayout);
     if (!mLayout->staticObjects.empty() || !mLayout->particles.empty())
@@ -118,7 +122,10 @@ bool IScene::ReadLayout(const std::string& dir)
                 SnapToTop(item.position);
             }
             // 追従カメラは対象のアニメーション更新後に撮影できるよう、キャラクターの後に生成する。
-            if (IsMountedCapture(item.type)) continue;
+            if (IsMountedCapture(item.type))
+            {
+                continue;
+            }
             detail::PlaceRegistered(std::span(&item, 1), mStaticFactories);
             auto* target = FindPreviewTarget(item.position);
             auto* actor = target ? target->actor.Resolve() : nullptr;

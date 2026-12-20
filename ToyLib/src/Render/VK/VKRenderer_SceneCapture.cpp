@@ -24,6 +24,7 @@ static void StoreMat4(float out16[16], const Matrix4& m)
     std::memcpy(out16, &m, sizeof(float) * 16);
 }
 
+// キャプチャ用の視点と投影を使って、通常画面とは別のシーン定数を用意する。
 void VKRenderer::UpdateSceneUBO_Capture(const Matrix4& viewProj)
 {
     VKSceneUBO ubo{};
@@ -175,7 +176,10 @@ bool VKRenderer::AcceptCapture(const SceneCaptureRequest& req, size_t slot) cons
 
 void VKRenderer::DrawToRenderTarget(const SceneCaptureRequest& req)
 {
-    if (!AcceptCapture(req, 0)) return;
+    if (!AcceptCapture(req, 0))
+    {
+        return;
+    }
     auto* vkrt = static_cast<VKSceneRenderTarget*>(req.rt.get());
 
     if (mContext.Device() == VK_NULL_HANDLE || mFrame.Count() == 0)

@@ -19,6 +19,7 @@ struct HudDrag
     void Apply(UILayout& layout, Vector2 cursor) const;
 };
 
+// HUD のスロットを選択し、画面内の配置や表示設定を編集する。
 class HudEditor
 {
 public:

@@ -39,7 +39,10 @@ bool Mesh::Load(const std::string& fileName,
         return false;
     }
 
-    if (LoadGltf(fileName, *assetManager, isRightHanded)) return true;
+    if (LoadGltf(fileName, *assetManager, isRightHanded))
+    {
+        return true;
+    }
     Unload();
     return false;
 }
@@ -90,7 +93,10 @@ void Mesh::ComputePoseAtTime(
 bool Mesh::BoneTransform(const std::string& name, const std::vector<Matrix4>& palette, Matrix4& out) const
 {
     auto it = mSkeleton.mBoneMapping.find(name);
-    if (it == mSkeleton.mBoneMapping.end() || it->second >= palette.size()) return false;
+    if (it == mSkeleton.mBoneMapping.end() || it->second >= palette.size())
+    {
+        return false;
+    }
     // 共有メッシュの直近の姿勢ではなく、この個体のスキニング行列から逆バインドを取り除く。
     auto bind = mSkeleton.mInverseBindMatrices.at(it->second);
     bind.Invert();

@@ -64,8 +64,12 @@ public:
     {
         std::vector<ActorHandle> matches;
         for (const auto& actor : mActors)
+        {
             if (actor && actor->GetState() != Actor::State::Dead && actor->GetComponent<T>())
+            {
                 matches.push_back(actor->GetHandle());
+            }
+        }
         return matches;
     }
 

@@ -25,7 +25,10 @@ GroundPlaneComponent::GroundPlaneComponent(Actor* owner, int drawOrder)
 
 std::vector<Polygon> GroundPlaneComponent::GetGroundPolygons() const
 {
-    if (mPlacement.followCamera) return {};
+    if (mPlacement.followCamera)
+    {
+        return {};
+    }
     const auto center = GetOwner()->GetWorldTransform().GetTranslation();
     return mVertexArray->GetWorldPolygons(mPlacement.WorldMatrix(Vector3::Zero, center));
 }
@@ -44,7 +47,10 @@ Matrix4 GroundPlaneComponent::RenderWorldMatrix() const
 
 void GroundPlaneComponent::GatherRenderItems(RenderQueue& queue)
 {
-    if (!mIsVisible) return;
+    if (!mIsVisible)
+    {
+        return;
+    }
 
     auto* renderer = GetOwner()->GetApp()->GetRenderer();
 

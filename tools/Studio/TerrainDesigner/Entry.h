@@ -4,6 +4,7 @@
 #include <memory>
 
 namespace terrain_designer {
+// 地形を作成し、形状やマテリアルを確認してプロジェクト用に出力する。
 class TerrainDesigner final : public toy::Application
 {
 public:

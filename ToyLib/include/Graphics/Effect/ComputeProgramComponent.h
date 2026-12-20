@@ -21,6 +21,7 @@ struct ComputeStorage
     static ComputeStorage Points(uint32_t count) { return {{}, count}; }
 };
 
+// Actor に結び付いた計算シェーダーのバッファと実行要求を管理する。
 class ComputeProgramComponent final : public Component
 {
 public:

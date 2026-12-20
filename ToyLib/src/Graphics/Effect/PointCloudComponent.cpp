@@ -23,7 +23,9 @@ void PointCloudComponent::SetPoints(std::span<const CloudPoint> points)
     const auto count = std::min(points.size(), mLimit);
     mVertices.resize(count * 8);
     if (count)
+    {
         std::memcpy(mVertices.data(), points.data(), count * sizeof(CloudPoint));
+    }
 }
 
 void PointCloudComponent::SetSource(std::weak_ptr<const PointStream> source)
@@ -35,7 +37,9 @@ void PointCloudComponent::SetSource(std::weak_ptr<const PointStream> source)
 std::size_t PointCloudComponent::Count() const
 {
     if (auto source = mSource.lock())
+    {
         return std::min<std::size_t>(mLimit, source->Count());
+    }
     return mVertices.size() / 8;
 }
 
@@ -43,7 +47,9 @@ void PointCloudComponent::GatherRenderItems(RenderQueue& queue)
 {
     const auto count = Count();
     if (!IsVisible() || !count || GetAlphaMultiplier() <= 0.f)
+    {
         return;
+    }
     auto* renderer = GetOwner()->GetApp()->GetRenderer();
     RenderItem item{};
     if (auto source = mSource.lock())
@@ -56,7 +62,9 @@ void PointCloudComponent::GatherRenderItems(RenderQueue& queue)
     {
         item.geometry.ptr = renderer->UploadPointCloud(mVertices);
         if (!item.geometry.ptr)
+        {
             return;
+        }
         item.indexCount = 6;
     }
 

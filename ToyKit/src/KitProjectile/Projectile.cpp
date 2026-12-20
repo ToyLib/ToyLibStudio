@@ -48,18 +48,30 @@ Projectile::Projectile(toy::Application* app, const ProjectileDesc& desc)
 
 void Projectile::StartMotion(Vector3 direction, ProjectileMotionDesc desc, const ColliderComponent* target)
 {
-    if (HasHit() || IsExpired()) return;
+    if (HasHit() || IsExpired())
+    {
+        return;
+    }
     mMotion.emplace(direction, desc, target);
     SetCollisionEnabled(!mMotion->IsCharging());
 }
 
 void Projectile::UpdateMotion(float dt, const ColliderComponent* lockedTarget)
 {
-    if (!mMotion || HasHit() || IsExpired()) return;
+    if (!mMotion || HasHit() || IsExpired())
+    {
+        return;
+    }
     const bool charging = mMotion->IsCharging();
     const auto next = mMotion->Advance(GetPosition(), dt, lockedTarget);
-    if (!charging) SetPosition(next);
-    else if (!mMotion->IsCharging()) SetCollisionEnabled(true);
+    if (!charging)
+    {
+        SetPosition(next);
+    }
+    else if (!mMotion->IsCharging())
+    {
+        SetCollisionEnabled(true);
+    }
 }
 
 //=============================================================================
@@ -129,7 +141,10 @@ void Projectile::HandleCollision(const CollisionEvent& event)
 void Projectile::OnUpdate(float deltaTime)
 {
     mElapsed += deltaTime;
-    if (mMotion && IsExpired()) SetCollisionEnabled(false);
+    if (mMotion && IsExpired())
+    {
+        SetCollisionEnabled(false);
+    }
     if (mHitbox && mCollisionRequested)
     {
         mHitbox->SetEnabled(true);

@@ -69,7 +69,9 @@ bool VKRenderer::Initialize(const Application* app)
     }
 
     if (!mContext.Initialize(mWindow, mEnableValidation, mEnableGpuAssistedValidation))
+    {
         return false;
+    }
     mDeviceName = mContext.DeviceName();
 
     if (!CreateScreen())
@@ -214,7 +216,10 @@ void VKRenderer::Shutdown()
 
 void VKRenderer::WaitIdle()
 {
-    if (!mContext.WaitIdle()) mDeviceLost = true;
+    if (!mContext.WaitIdle())
+    {
+        mDeviceLost = true;
+    }
 }
 
 //--------------------------------------------------------------

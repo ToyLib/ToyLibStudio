@@ -15,8 +15,14 @@ VKPipeline::~VKPipeline()
 
 void VKPipeline::Destroy()
 {
-    if (!mDevice) return;
-    if (mPipeline) vkDestroyPipeline(mDevice, mPipeline, nullptr);
+    if (!mDevice)
+    {
+        return;
+    }
+    if (mPipeline)
+    {
+        vkDestroyPipeline(mDevice, mPipeline, nullptr);
+    }
     mPipeline = VK_NULL_HANDLE;
     vkutil::DestroyPipelineLayout(mDevice, mLayout, mSetLayouts);
     mDevice = VK_NULL_HANDLE;
@@ -68,7 +74,9 @@ void VKPipeline::BuildVertexInput(
             if (!positionOnly)
             {
                 if (layout != Layout::Mesh_Pos3Uv2)
+                {
                     addAttr(1, 0, VK_FORMAT_R32G32B32_SFLOAT, 12);
+                }
                 addAttr(2, 0, VK_FORMAT_R32G32_SFLOAT, 24);
             }
             if (skinned)
@@ -108,6 +116,7 @@ void VKPipeline::BuildVertexInput(
     }
 }
 
+// 描画パスの添付先と頂点形式に合わせて固定機能の設定を組み、シェーダーと合わせてパイプラインを生成する。
 bool VKPipeline::Create(VkDevice device,
                         VKRenderingFormats formats,
                         VkExtent2D extent,
@@ -150,9 +159,15 @@ bool VKPipeline::Create(VkDevice device,
     BuildVertexInput(desc.layout, bindings, attrs);
 #if TOY_REFLECT_ENABLED
     if (!reflection::Check(desc.vsPath, vsBytes, VK_SHADER_STAGE_VERTEX_BIT,
-                           desc.setLayouts, desc.pushConstants, 0, attrs)) return false;
+                           desc.setLayouts, desc.pushConstants, 0, attrs))
+    {
+        return false;
+    }
     if (!reflection::Check(desc.fsPath, fsBytes, VK_SHADER_STAGE_FRAGMENT_BIT,
-                           desc.setLayouts, desc.pushConstants)) return false;
+                           desc.setLayouts, desc.pushConstants))
+    {
+        return false;
+    }
 #endif
     mDevice = device;
 

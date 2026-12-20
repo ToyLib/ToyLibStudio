@@ -21,6 +21,7 @@ struct CaptureAttachment
     bool followPosition = true, followRotation = true, followScale = false, hideTarget = false;
 };
 
+// 追従先の Actor やボーンから撮影用カメラの姿勢を更新する。
 class MountedCapture : public SceneCaptureComponent
 {
 public:

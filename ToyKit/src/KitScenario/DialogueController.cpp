@@ -51,19 +51,37 @@ bool DialogueController::Supports(const std::string& eventID) const
 bool DialogueController::Play(const std::string& eventID, DialogueActor first, DialogueActor second,
                               ScenarioPlayer::OnEnd finished, const DialogueShotDesc& desc)
 {
-    if (IsPlaying()) return false;
+    if (IsPlaying())
+    {
+        return false;
+    }
     auto* a = first.target.Resolve();
     auto* b = second.target.Resolve();
-    if (!a || !b || !a->IsActive() || !b->IsActive() || first.id == second.id) return false;
+    if (!a || !b || !a->IsActive() || !b->IsActive() || first.id == second.id)
+    {
+        return false;
+    }
 
     try
     {
         const auto* scenario = FindPlayable(eventID);
-        if (!scenario) return false;
-        if (!mShot.Begin(*a, *b, desc)) return false;
-        mPlayer.Play(mDisplay.present, *scenario,
-            [this, finished = std::move(finished)](const std::string& signal) {
-                mShot.Return([finished, signal] { if (finished) finished(signal); });
+        if (!scenario)
+        {
+            return false;
+        }
+        if (!mShot.Begin(*a, *b, desc))
+        {
+            return false;
+        }
+        mPlayer.Play(
+            mDisplay.present, *scenario,
+            [this, finished = std::move(finished)](const std::string &signal) {
+                mShot.Return([finished, signal] {
+                    if (finished)
+                    {
+                        finished(signal);
+                    }
+                });
             },
             mShot.CameraHandler(mScene, {{first.id, first.target}, {second.id, second.target}}),
             mScene.EnvironmentHandler());
@@ -79,9 +97,15 @@ bool DialogueController::Play(const std::string& eventID, DialogueActor first, D
 
 void DialogueController::Cancel()
 {
-    if (!IsPlaying()) return;
+    if (!IsPlaying())
+    {
+        return;
+    }
     mPlayer.Cancel();
-    if (mDisplay.close) mDisplay.close();
+    if (mDisplay.close)
+    {
+        mDisplay.close();
+    }
     mShot.Cancel();
 }
 

@@ -15,15 +15,27 @@ const char* SelectName(const RenderItem& item, RenderPass pass)
     case MeshShader::ShadowMesh: return vkmesh::ShadowMesh;
     case MeshShader::ShadowSkinned: return vkmesh::ShadowSkinned;
     case MeshShader::Mesh:
-        if (item.cull == CullMode::None) return vkmesh::MeshNoCull;
+        if (item.cull == CullMode::None)
+        {
+            return vkmesh::MeshNoCull;
+        }
         return ccw ? vkmesh::Mesh : vkmesh::MeshCW;
     case MeshShader::Skinned:
-        if (additive && !item.depthWrite) return vkmesh::Add;
-        if (item.blend == BlendMode::Alpha) return ccw ? vkmesh::Alpha : vkmesh::AlphaCW;
+        if (additive && !item.depthWrite)
+        {
+            return vkmesh::Add;
+        }
+        if (item.blend == BlendMode::Alpha)
+        {
+            return ccw ? vkmesh::Alpha : vkmesh::AlphaCW;
+        }
         return ccw ? vkmesh::Skinned : vkmesh::SkinnedCW;
     case MeshShader::None: break;
     }
-    if (pass == RenderPass::Shadow) return nullptr;
+    if (pass == RenderPass::Shadow)
+    {
+        return nullptr;
+    }
     switch (item.type)
     {
     case RenderItemType::Mesh:
@@ -39,7 +51,9 @@ const char* SelectName(const RenderItem& item, RenderPass pass)
         return item.depthWrite ? "UnlitMesh_DepthWrite" : "UnlitQuad";
     case RenderItemType::UnlitQuad:
         if (item.depthWrite && item.blend == BlendMode::Opaque)
+        {
             return "UnlitQuad_Mask";
+        }
         return additive ? "UnlitQuad_Add" : "UnlitQuad";
     case RenderItemType::Ocean:
         return "Ocean";

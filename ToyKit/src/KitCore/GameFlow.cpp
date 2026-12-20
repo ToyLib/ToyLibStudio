@@ -46,23 +46,45 @@ bool IScene::EmitSignal(const std::string& signal)
 
 bool GameFlow::StartFlow(FlowDefinition definition)
 {
-    if (mCurrentScene || mState != FlowState::Running) return false;
+    if (mCurrentScene || mState != FlowState::Running)
+    {
+        return false;
+    }
     definition.Validate();
     for (const auto& [id, node] : definition.scenes)
-        if (!HasScene(id)) throw std::runtime_error("Unregistered flow scene: " + id);
+    {
+        if (!HasScene(id))
+        {
+            throw std::runtime_error("Unregistered flow scene: " + id);
+        }
+    }
     mDefinition = std::move(definition);
-    if (SetInitialScene(mDefinition.initial)) return true;
+    if (SetInitialScene(mDefinition.initial))
+    {
+        return true;
+    }
     mDefinition = {};
     return false;
 }
 
 bool GameFlow::EmitSignal(const std::string& signal)
 {
-    if (!mCurrentScene) return false;
+    if (!mCurrentScene)
+    {
+        return false;
+    }
     auto it = mDefinition.scenes.find(mCurrentScene->mRegisteredID);
-    if (it == mDefinition.scenes.end()) return false;
+    if (it == mDefinition.scenes.end())
+    {
+        return false;
+    }
     for (const auto& route : it->second.routes)
-        if (route.signal == signal) return RequestChange(route.target);
+    {
+        if (route.signal == signal)
+        {
+            return RequestChange(route.target);
+        }
+    }
     return false;
 }
 
@@ -91,7 +113,10 @@ std::vector<std::string> GameFlow::RegisteredSceneIDs() const
 {
     std::vector<std::string> ids;
     ids.reserve(mScenes.size());
-    for (const auto& scene : mScenes) ids.push_back(scene.id);
+    for (const auto& scene : mScenes)
+    {
+        ids.push_back(scene.id);
+    }
     return ids;
 }
 
@@ -101,7 +126,10 @@ bool GameFlow::RegisterScene(std::string id, IScene::ReloadFactory create)
     {
         return false;
     }
-    if (HasScene(id)) return false;
+    if (HasScene(id))
+    {
+        return false;
+    }
     mScenes.push_back({std::move(id), std::move(create)});
     return true;
 }
@@ -296,7 +324,10 @@ void GameFlow::ToggleSceneEditor()
         return;
     }
     EnableSceneEditor();
-    if (mViewer) mViewer->Open(*mCurrentScene);
+    if (mViewer)
+    {
+        mViewer->Open(*mCurrentScene);
+    }
 }
 
 void GameFlow::ProcessInput(const InputState& input)
@@ -347,6 +378,7 @@ void GameFlow::ProcessInput(const InputState& input)
     }
 }
 
+// ゲームの進行状態を確認し、現在のシーンの更新と要求されたシーン切り替えを処理する。
 void GameFlow::Update(float deltaTime)
 {
     switch (mState)
@@ -354,7 +386,10 @@ void GameFlow::Update(float deltaTime)
         case FlowState::Running:
             if (mPendingScene)
             {
-                if (mCurrentScene) mCurrentScene->UpdateHud();
+                if (mCurrentScene)
+                {
+                    mCurrentScene->UpdateHud();
+                }
                 ClosePauseMenu();
                 mState = FlowState::FadeOut;
                 break;
@@ -407,7 +442,10 @@ void GameFlow::Update(float deltaTime)
                 {
                     mOpenStage = false;
                     EnableSceneEditor();
-                    if (mViewer) mViewer->Open(*mCurrentScene, true);
+                    if (mViewer)
+                    {
+                        mViewer->Open(*mCurrentScene, true);
+                    }
                 }
             }
             if (auto* renderer = mApp->GetRenderer())
@@ -512,9 +550,13 @@ void GameFlow::OpenPauseMenu(int initialIndex)
     }
 
     if (mPauseDesc.restart && mCurrentScene && !mCurrentScene->mRegisteredID.empty())
+    {
         items.push_back({mPauseDesc.restartText, [this] { RequestRestart(); }});
+    }
     if (!mPauseDesc.titleScene.empty() && HasScene(mPauseDesc.titleScene))
+    {
         items.push_back({mPauseDesc.titleText, [this] { RequestChange(mPauseDesc.titleScene); }});
+    }
 
     std::vector<std::string> labels;
     labels.reserve(items.size());

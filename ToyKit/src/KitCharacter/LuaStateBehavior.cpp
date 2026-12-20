@@ -30,7 +30,9 @@ class LuaStateBehavior final : public Behavior
     {
         auto h = static_cast<Handle*>(luaL_checkudata(L, slot, type));
         if (!h->owner->context || h->generation != h->owner->generation)
+        {
             luaL_error(L, "Expired %s", type);
+        }
         return *h->owner;
     }
     static int Emit(lua_State* L)
@@ -39,16 +41,34 @@ class LuaStateBehavior final : public Behavior
         size_t length = 0;
         const char* text = luaL_checklstring(L, 2, &length);
         const std::string_view name(text, length);
-        if (lua_gettop(L) > 3 || !ValidEvent(name)) return luaL_error(L, "Invalid Behavior event");
+        if (lua_gettop(L) > 3 || !ValidEvent(name))
+        {
+            return luaL_error(L, "Invalid Behavior event");
+        }
         size_t size = 0;
         const char* target = luaL_optlstring(L, 3, "Self", &size);
         const std::string_view destination(target, size);
         EventTarget route;
-        if (destination == "Self") route = EventTarget::Self;
-        else if (destination == "Scene") route = EventTarget::Scene;
-        else if (destination == "Target") route = EventTarget::Target;
-        else if (destination == "Broadcast") route = EventTarget::Broadcast;
-        else return luaL_error(L, "Event target must be Self, Scene, Target or Broadcast");
+        if (destination == "Self")
+        {
+            route = EventTarget::Self;
+        }
+        else if (destination == "Scene")
+        {
+            route = EventTarget::Scene;
+        }
+        else if (destination == "Target")
+        {
+            route = EventTarget::Target;
+        }
+        else if (destination == "Broadcast")
+        {
+            route = EventTarget::Broadcast;
+        }
+        else
+        {
+            return luaL_error(L, "Event target must be Self, Scene, Target or Broadcast");
+        }
         self.context->Emit(name, route);
         return 0;
     }
@@ -68,16 +88,34 @@ class LuaStateBehavior final : public Behavior
             };
             offset = {field("x", 0), field("z", 0), field("speed", 2), field("stopDistance", -1)};
         }
-        else if (!lua_isnoneornil(L, 3)) in = Get(L, 3, InputType).input;
+        else if (!lua_isnoneornil(L, 3))
+        {
+            in = Get(L, 3, InputType).input;
+        }
         ActionReceipt receipt{};
         bool failed = false;
-        try { receipt = self.context->Start(id, in, offset); }
-        catch (const std::exception&) { failed = true; }
-        if (failed) return luaL_error(L, "Action failed");
+        try
+        {
+            receipt = self.context->Start(id, in, offset);
+        }
+        catch (const std::exception&)
+        {
+            failed = true;
+        }
+        if (failed)
+        {
+            return luaL_error(L, "Action failed");
+        }
         lua_pushstring(L, receipt.result == ActionResult::Started ? "Started" :
                           receipt.result == ActionResult::Unavailable ? "Unavailable" : "Rejected");
-        if (receipt.handle) lua_pushinteger(L, receipt.handle);
-        else lua_pushnil(L);
+        if (receipt.handle)
+        {
+            lua_pushinteger(L, receipt.handle);
+        }
+        else
+        {
+            lua_pushnil(L);
+        }
         return 2;
     }
     static int Status(lua_State* L)
@@ -99,7 +137,10 @@ class LuaStateBehavior final : public Behavior
     {
         static const auto names = [] {
             std::array<const char*, size_t(Button::Count) + 1> result{};
-            for (size_t i = 0; i < size_t(Button::Count); ++i) result[i] = InputName(Button(i));
+            for (size_t i = 0; i < size_t(Button::Count); ++i)
+            {
+                result[i] = InputName(Button(i));
+            }
             return result;
         }();
         const auto* input = Get(L, 1, InputType).input;
@@ -112,7 +153,10 @@ class LuaStateBehavior final : public Behavior
         const auto& args = Get(L).context->parameters;
         auto id = luaL_checkstring(L, 2);
         auto it = args.find(id);
-        if (it == args.end()) return luaL_error(L, "Unknown parameter %s", id);
+        if (it == args.end())
+        {
+            return luaL_error(L, "Unknown parameter %s", id);
+        }
         lua_pushnumber(L, it->second);
         return 1;
     }
@@ -121,7 +165,10 @@ class LuaStateBehavior final : public Behavior
         const auto& traits = Get(L).context->traits;
         const auto* key = luaL_checkstring(L, 2);
         const auto it = traits.find(key);
-        if (it == traits.end()) return luaL_error(L, "Unknown character trait %s", key);
+        if (it == traits.end())
+        {
+            return luaL_error(L, "Unknown character trait %s", key);
+        }
         lua_pushnumber(L, it->second);
         return 1;
     }
@@ -129,8 +176,14 @@ class LuaStateBehavior final : public Behavior
     {
         const auto& ctx = *Get(L).context;
         auto* target = ctx.target.Resolve();
-        if (!target || !target->IsActive() || target->IsDefeated()) lua_pushnil(L);
-        else lua_pushnumber(L, GetDistanceXZ(ctx.body, target->GetPosition()));
+        if (!target || !target->IsActive() || target->IsDefeated())
+        {
+            lua_pushnil(L);
+        }
+        else
+        {
+            lua_pushnumber(L, GetDistanceXZ(ctx.body, target->GetPosition()));
+        }
         return 1;
     }
     static int OffsetDistance(lua_State* L)
@@ -163,7 +216,10 @@ class LuaStateBehavior final : public Behavior
     {
         const auto& ctx = *Get(L).context;
         const auto id = luaL_checkstring(L, 2);
-        if (std::ranges::find(ctx.allowed, id) == ctx.allowed.end()) return 0;
+        if (std::ranges::find(ctx.allowed, id) == ctx.allowed.end())
+        {
+            return 0;
+        }
         const auto& spec = ctx.controller.actions.at(id);
         lua_newtable(L);
         lua_pushstring(L, spec.description.c_str());
@@ -202,16 +258,29 @@ class LuaStateBehavior final : public Behavior
     }
     void Invoke(BehaviorContext& ctx, int hook, const InputState* in = nullptr, float dt = 0)
     {
-        if (failed) return;
+        if (failed)
+        {
+            return;
+        }
         auto L = engine.mState.get();
-        if (lua_getfield(L, 1, hooks[hook]) == LUA_TNIL) { lua_pop(L, 1); return; }
+        if (lua_getfield(L, 1, hooks[hook]) == LUA_TNIL)
+        {
+            lua_pop(L, 1);
+            return;
+        }
         ++generation;
         context = &ctx;
         input = in;
         lua_pushvalue(L, 1);
         Push(L, ContextType);
-        if (in) Push(L, InputType);
-        if (hook == 5) lua_pushnumber(L, dt);
+        if (in)
+        {
+            Push(L, InputType);
+        }
+        if (hook == 5)
+        {
+            lua_pushnumber(L, dt);
+        }
         failed = !engine.Run(L, hook >= 4 ? 3 : 2);
         context = nullptr;
         input = nullptr;
@@ -229,16 +298,26 @@ public:
         engine.mModule = true;
         const auto root = std::filesystem::absolute(file).parent_path();
         if (!(source ? engine.Load(*source, file.generic_string(), &root) : engine.LoadFile(file)))
+        {
             return engine.LastError();
+        }
         auto L = engine.mState.get();
-        if (!lua_istable(L, 1)) return file.string() + " must return a table";
+        if (!lua_istable(L, 1))
+        {
+            return file.string() + " must return a table";
+        }
         lua_pushnil(L);
         while (lua_next(L, 1))
         {
-            if (lua_type(L, -2) != LUA_TSTRING) return file.string() + ": invalid key";
+            if (lua_type(L, -2) != LUA_TSTRING)
+            {
+                return file.string() + ": invalid key";
+            }
             std::string key = lua_tostring(L, -2);
             if (key.starts_with("on") && (!lua_isfunction(L, -1) || std::ranges::find(hooks, key) == hooks.end()))
+            {
                 return file.string() + ": invalid callback " + key;
+            }
             lua_pop(L, 1);
         }
         static const luaL_Reg methods[]{{"emit", Emit}, {"request", Request}, {"status", Status}, {"cancel", Cancel}, {"param", Param}, {"actions", Actions},
@@ -259,12 +338,18 @@ public:
     {
         auto L = engine.mState.get();
         std::vector<std::string> result;
-        if (!L) return result;
+        if (!L)
+        {
+            return result;
+        }
         const int top = lua_gettop(L);
         lua_pushnil(L);
         for (int i = 0; i < 128 && lua_next(L, 1); ++i, lua_pop(L, 1))
         {
-            if (lua_type(L, -2) != LUA_TSTRING) continue;
+            if (lua_type(L, -2) != LUA_TSTRING)
+            {
+                continue;
+            }
             std::string value;
             switch (lua_type(L, -1))
             {
@@ -282,7 +367,11 @@ public:
     std::string Diagnostic() const override { return diagnostic; }
     void Lifecycle(BehaviorContext& ctx, Phase phase) override
     {
-        if (phase == Phase::Enter) { failed = false; diagnostic.clear(); }
+        if (phase == Phase::Enter)
+        {
+            failed = false;
+            diagnostic.clear();
+        }
         Invoke(ctx, int(phase));
     }
     void Input(BehaviorContext& ctx, const InputState& state) override { Invoke(ctx, 4, &state); }

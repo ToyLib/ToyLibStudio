@@ -7,6 +7,7 @@
 using namespace character_designer;
 namespace fs = std::filesystem;
 
+// プロジェクトから読み込む振る舞い定義を、正常な登録と不正な参照の両面から検証する。
 int main()
 {
     {
@@ -33,7 +34,10 @@ ctx:request("ToyKit." .. suffix)
     oni.Refresh(Project{"Game/OniTaiji"});
     CHECK(oni.issues.empty());
     std::set<std::string> owned;
-    for (const auto& [graph, users] : oni.users) CHECK(users.size() == 1);
+    for (const auto& [graph, users] : oni.users)
+    {
+        CHECK(users.size() == 1);
+    }
     for (const auto* id : {"Master", "Noriko", "Bunny", "Dino", "Orc", "Ninja"})
     {
         const auto& data = oni.characters.at(id);
@@ -43,7 +47,10 @@ ctx:request("ToyKit." .. suffix)
         {
             CHECK(row.implementation == "Lua" || row.behavior == "ToyKit.Inactive");
             const auto& spec = registry.behaviors.at(row.behavior);
-            if (spec.preset) continue;
+            if (spec.preset)
+            {
+                continue;
+            }
             CHECK(spec.script == data.id + "_" + row.id + ".lua");
             CHECK(owned.insert(spec.script).second);
             const auto source = ReadScript("Game/OniTaiji", spec.script);
@@ -58,12 +65,18 @@ ctx:request("ToyKit." .. suffix)
     CHECK(cactus.stateGraph.empty() && oni.Id(cactus) == "Cactoro");
     const auto& native = oni.Effective(cactus);
     CHECK(native.transitions.back().condition == "Event:Cactoro.Arrived");
-    for (const auto& row : native.states) CHECK(row.implementation == "C++");
+    for (const auto& row : native.states)
+    {
+        CHECK(row.implementation == "C++");
+    }
     for (const auto* id : {"Dino", "Orc", "Bunny"})
     {
         const auto& states = oni.definitions.at(id).states;
         CHECK(states.at(2).behavior == "ToyKit.Preset.ReturnHome");
-        if (std::string_view(id) == "Bunny") continue;
+        if (std::string_view(id) == "Bunny")
+        {
+            continue;
+        }
         CHECK(states.front().behavior == "ToyKit.Preset.Idle");
     }
     const auto& ninja = oni.characters.at("Ninja");
@@ -92,8 +105,14 @@ ctx:request("ToyKit." .. suffix)
     CHECK(kit.Create(first, "Ninja")->PrepareEnter().empty());
     first.behavior = "ToyKit.Preset.FollowLeader";
     auto invalid = [&](const auto& data) {
-        try { kit.Validate(data, idle); CHECK(false); }
-        catch (const std::invalid_argument&) {}
+        try
+        {
+            kit.Validate(data, idle);
+            CHECK(false);
+        }
+        catch (const std::invalid_argument&)
+        {
+        }
     };
     first.parameters = {{"followDistance", 3}, {"stopDistance", 1}};
     kit.Validate(ninja, idle);
@@ -121,12 +140,14 @@ ctx:request("ToyKit." .. suffix)
     CHECK(index.issues.empty() && index.users.at("Receptionist").size() == 1);
     // Freeze state ordering, implementations, parameters and transition priority before the UI migration.
     for (const auto* game : {&oni, &index})
+    {
         for (const auto& [id, graph] : game->definitions)
         {
             auto file = dir / (id + ".json");
             std::ofstream(file) << rt::DefinitionJson(graph);
             CHECK(rt::DefinitionJson(rt::ReadDefinition(file)) == rt::DefinitionJson(graph));
         }
+    }
     const auto& ninjaGraph = oni.definitions.at(ninja.stateGraph);
     {
         auto graph = ninjaGraph;
@@ -148,10 +169,24 @@ ctx:request("ToyKit." .. suffix)
         CHECK(kit.ResolveParameters(saved.states.at(1)).at("disengageDistance") == 23);
         CHECK(kit.ResolveParameters(saved.states.at(1)).at("attackRange") == 3);
         graph.agent.detectionDistance = -1;
-        try { kit.Validate(ninja, graph); CHECK(false); } catch (const std::invalid_argument&) {}
+        try
+        {
+            kit.Validate(ninja, graph);
+            CHECK(false);
+        }
+        catch (const std::invalid_argument&)
+        {
+        }
         graph = saved;
         graph.states.at(1).parameters["retreatChance"] = 2;
-        try { kit.Validate(ninja, graph); CHECK(false); } catch (const std::invalid_argument&) {}
+        try
+        {
+            kit.Validate(ninja, graph);
+            CHECK(false);
+        }
+        catch (const std::invalid_argument&)
+        {
+        }
     }
     {
         const auto& bunny = oni.characters.at("Bunny");
@@ -165,7 +200,14 @@ ctx:request("ToyKit." .. suffix)
         CHECK(args.at("radius") == 5 && args.contains("moveSpeed"));
         roam.parameters["fleeDurationMin"] = 8;
         roam.parameters["fleeDurationMax"] = 1;
-        try { registry.Validate(bunny, graph); CHECK(false); } catch (const std::invalid_argument&) {}
+        try
+        {
+            registry.Validate(bunny, graph);
+            CHECK(false);
+        }
+        catch (const std::invalid_argument&)
+        {
+        }
     }
     auto distances = kit.CompanionDistances(ninjaGraph);
     CHECK(distances.stopDistance == configured.at("stopDistance") && distances.followDistance == configured.at("followDistance"));
@@ -209,14 +251,24 @@ ctx:request("ToyKit." .. suffix)
         const auto manifest = project.game / "Studio/Scripts/Behaviors/Patrol.json";
         const auto api = project.game / "Studio/Generated/CharacterAPI.json";
         CHECK(cache->Graph(file).initial == "Waiting");
-        for (const auto& path : {file, manifest, api}) fs::rename(path, path.string() + ".saved");
+        for (const auto& path : {file, manifest, api})
+        {
+            fs::rename(path, path.string() + ".saved");
+        }
         CHECK(cache->Graph(file).initial == "Waiting");
         CHECK(create(master).behaviors.contains("StarRelay.Patrol"));
         CHECK(!rt::CharacterRegistry::ForProject(project.game, master).behaviors.contains("StarRelay.Patrol"));
         cache->Clear();
         CHECK(!create(master).behaviors.contains("StarRelay.Patrol"));
         bool failed = false;
-        try { cache->Graph(file); } catch (const std::runtime_error&) { failed = true; }
+        try
+        {
+            cache->Graph(file);
+        }
+        catch (const std::runtime_error&)
+        {
+            failed = true;
+        }
         CHECK(failed);
         auto revised = d;
         revised.initial = "Greeting";
@@ -225,7 +277,14 @@ ctx:request("ToyKit." .. suffix)
         cache->Clear();
         std::ofstream(manifest) << "{}";
         failed = false;
-        try { create(master); } catch (const std::exception&) { failed = true; }
+        try
+        {
+            create(master);
+        }
+        catch (const std::exception&)
+        {
+            failed = true;
+        }
         CHECK(failed);
         for (const auto& path : {file, manifest, api})
         {
@@ -288,15 +347,27 @@ ctx:request("ToyKit." .. suffix)
     fs::create_directories(offline / "Studio/Scripts/Behaviors");
     const auto pairs = offline / "Studio/Scripts/Behaviors";
     std::ofstream(pairs / "Fake.json") << R"({"version":1,"id":"StarRelay.Test","requiredActions":[]})";
-    try { rt::CharacterRegistry::ForProject(offline, master); CHECK(false); }
-    catch (const std::invalid_argument&) {}
+    try
+    {
+        rt::CharacterRegistry::ForProject(offline, master);
+        CHECK(false);
+    }
+    catch (const std::invalid_argument&)
+    {
+    }
     std::ofstream(pairs / "Fake.lua") << "return {}";
     CHECK(rt::CharacterRegistry::ForProject(offline, master).behaviors.at("StarRelay.Test").script == "Fake.lua");
     CHECK(toy::kit::character::BehaviorScriptPath(offline, "../Fake.lua").empty());
     std::ofstream(pairs / "Fake.json")
         << R"({"version":1,"id":"ToyKit.Preset.Fake","requiredActions":[]})";
-    try { rt::CharacterRegistry::ForProject(offline, master); CHECK(false); }
-    catch (const std::invalid_argument&) {}
+    try
+    {
+        rt::CharacterRegistry::ForProject(offline, master);
+        CHECK(false);
+    }
+    catch (const std::invalid_argument&)
+    {
+    }
     {
         auto copy = master;
         copy.id = "PrivateMaster";
@@ -311,8 +382,14 @@ ctx:request("ToyKit." .. suffix)
         const auto path = project.game / "Studio/Scripts/Behaviors/PrivateMaster_Waiting.lua";
         CHECK(!fs::exists(path));
         // A failure publishing the character must undo both Lua pairs and the new graph.
-        try { edits.Save(project, copy, graph, rt::DefinitionJson(d), {}, api, false); CHECK(false); }
-        catch (const std::exception&) {}
+        try
+        {
+            edits.Save(project, copy, graph, rt::DefinitionJson(d), {}, api, false);
+            CHECK(false);
+        }
+        catch (const std::exception&)
+        {
+        }
         CHECK(!fs::exists(path) && !fs::exists(project.game / "Studio/StateGraphs/PrivateMaster.json"));
         CHECK(!fs::exists(project.game / "Studio/Scripts/Behaviors/PrivateMaster_Greeting.json"));
         CHECK(copy.stateGraph == d.id);
@@ -333,8 +410,15 @@ ctx:request("ToyKit." .. suffix)
         BehaviorDraft update;
         const std::string dynamic = "return {onTick=function(self,ctx) ctx:request(self.action) end}";
         update.Edit(id, old, text, dynamic);
-        try { update.Save(project, copy, privateGraph, baseline); CHECK(false); }
-        catch (const std::runtime_error& e) { CHECK(std::string(e.what()).find("@action") != std::string::npos); }
+        try
+        {
+            update.Save(project, copy, privateGraph, baseline);
+            CHECK(false);
+        }
+        catch (const std::runtime_error& e)
+        {
+            CHECK(std::string(e.what()).find("@action") != std::string::npos);
+        }
         update.Edit(id, old, dynamic, "-- @action ToyKit.FaceTarget\n" + dynamic);
         CHECK(update.scripts.at(id).requiredActions == std::vector<std::string>{"ToyKit.FaceTarget"});
         const std::string literal = "return {onTick=function(self,ctx) ctx:request('ToyKit.FaceTarget') end}";
@@ -346,12 +430,24 @@ ctx:request("ToyKit." .. suffix)
         preview.Validate(copy, privateGraph);
         CHECK(preview.CollectActionUsers(privateGraph).at("ToyKit.FaceTarget").size() == 2);
         preview.actions.erase("ToyKit.FaceTarget");
-        try { preview.Validate(copy, privateGraph); CHECK(false); }
-        catch (const std::invalid_argument&) {}
+        try
+        {
+            preview.Validate(copy, privateGraph);
+            CHECK(false);
+        }
+        catch (const std::invalid_argument&)
+        {
+        }
         const auto blocker = project.game / "Studio/StateGraphs/PrivateMaster.json.tmp";
         std::ofstream(blocker) << "busy";
-        try { update.Save(project, copy, privateGraph, baseline); CHECK(false); }
-        catch (const std::runtime_error&) {}
+        try
+        {
+            update.Save(project, copy, privateGraph, baseline);
+            CHECK(false);
+        }
+        catch (const std::runtime_error&)
+        {
+        }
         CHECK(ReadScript(project.game, old.script) == text);
         CHECK(rt::CharacterRegistry::ForProject(project.game, copy).behaviors.at(id).requiredActions == old.requiredActions);
         fs::remove(blocker);
@@ -360,8 +456,15 @@ ctx:request("ToyKit." .. suffix)
         update.Save(project, copy, privateGraph, baseline);
         auto updated = rt::CharacterRegistry::ForProject(project.game, copy).behaviors.at(id);
         CHECK(updated.requiredActions == expected && updated.parameterSchema == old.parameterSchema);
-        try { stale.Save(project, copy, privateGraph, baseline); CHECK(false); }
-        catch (const std::runtime_error& e) { CHECK(std::string(e.what()).find("declaration") != std::string::npos); }
+        try
+        {
+            stale.Save(project, copy, privateGraph, baseline);
+            CHECK(false);
+        }
+        catch (const std::runtime_error& e)
+        {
+            CHECK(std::string(e.what()).find("declaration") != std::string::npos);
+        }
         text = ReadScript(project.game, updated.script);
         BehaviorDraft clear;
         clear.Edit(id, updated, text, LuaTemplate());
@@ -372,8 +475,14 @@ ctx:request("ToyKit." .. suffix)
         BehaviorDraft conflict;
         conflict.Edit(id, empty, text, text + "\n-- local");
         std::ofstream(path, std::ios::app) << "\n-- external";
-        try { conflict.Save(project, copy, privateGraph, rt::DefinitionJson(privateGraph)); CHECK(false); }
-        catch (const std::runtime_error&) {}
+        try
+        {
+            conflict.Save(project, copy, privateGraph, rt::DefinitionJson(privateGraph));
+            CHECK(false);
+        }
+        catch (const std::runtime_error&)
+        {
+        }
         CHECK(ReadScript(project.game, local.behaviors.at(id).script).ends_with("-- external"));
     }
     {
@@ -384,7 +493,9 @@ ctx:request("ToyKit." .. suffix)
         fs::copy("ToyKit/Assets/Behaviors", dir / "ToyKit/Assets/Behaviors", fs::copy_options::recursive);
         for (const auto* folder : {"Studio/Characters", "Studio/StateGraphs", "Studio/Scripts/Behaviors",
                                    "Studio/Generated"})
+        {
             fs::copy(fs::path("Game/OniTaiji") / folder, temp.game / folder, fs::copy_options::recursive);
+        }
         {
             // 未リンクの Designer でも一覧から C++ 原本を開ける。編集するまでファイルは不要。
             const auto path = temp.game / "Studio/StateGraphs/Toby.json";
@@ -397,15 +508,27 @@ ctx:request("ToyKit." .. suffix)
             auto redirected = actor;
             redirected.stateGraph = "Ninja";
             CHECK(native.Id(redirected) == "Toby");
-            try { BehaviorDraft{}.Save(temp, redirected, ninjaGraph, rt::DefinitionJson(ninjaGraph)); CHECK(false); }
-            catch (const std::runtime_error&) {}
+            try
+            {
+                BehaviorDraft{}.Save(temp, redirected, ninjaGraph, rt::DefinitionJson(ninjaGraph));
+                CHECK(false);
+            }
+            catch (const std::runtime_error&)
+            {
+            }
             auto graph = native.definitions.at("Toby");
             const auto original = rt::DefinitionJson(graph);
             CHECK(!fs::exists(path));
             const auto patch = temp.game / "Studio/BehaviorOverrides/Toby.json";
             graph.agent.detectionDistance = 25.f;
-            try { BehaviorDraft{}.Save(temp, actor, graph, original); CHECK(false); }
-            catch (const std::invalid_argument&) {}
+            try
+            {
+                BehaviorDraft{}.Save(temp, actor, graph, original);
+                CHECK(false);
+            }
+            catch (const std::invalid_argument&)
+            {
+            }
             CHECK(!fs::exists(patch) && !fs::exists(path));
             graph = native.definitions.at("Toby");
             graph.states.front().implementation = "Lua";
@@ -422,10 +545,22 @@ ctx:request("ToyKit." .. suffix)
             other.id = "Another";
             other.stateGraph = "Toby";
             CHECK(native.Effective(other).states.front().implementation == "C++");
-            try { BehaviorDraft{}.Save(temp, actor, graph, original, {}, {}, false, true); CHECK(false); }
-            catch (const std::runtime_error&) {}
-            try { native.Save(temp, registry.nativeGraphs.at("Toby"), false); CHECK(false); }
-            catch (const std::runtime_error&) {}
+            try
+            {
+                BehaviorDraft{}.Save(temp, actor, graph, original, {}, {}, false, true);
+                CHECK(false);
+            }
+            catch (const std::runtime_error&)
+            {
+            }
+            try
+            {
+                native.Save(temp, registry.nativeGraphs.at("Toby"), false);
+                CHECK(false);
+            }
+            catch (const std::runtime_error&)
+            {
+            }
             BehaviorDraft{}.Save(temp, actor, registry.nativeGraphs.at("Toby"), rt::DefinitionJson(graph));
             CHECK(!fs::exists(patch));
             std::ofstream(path) << "{";
@@ -440,19 +575,40 @@ ctx:request("ToyKit." .. suffix)
             params = {{"followDistance", 10.9f}, {"stopDistance", 8.9f}, {"returnDistance", 4}, {"maxLeaderDistance", 20}};
             const auto save = [&] { BehaviorDraft{}.Save(temp, actor, graph, rt::DefinitionJson(ninjaGraph)); };
             const auto file = temp.game / "Studio/StateGraphs/Ninja.json";
-            try { save(); CHECK(false); }
-            catch (const std::invalid_argument& e) { CHECK(std::string(e.what()).find("合流") != std::string::npos); }
+            try
+            {
+                save();
+                CHECK(false);
+            }
+            catch (const std::invalid_argument& e)
+            {
+                CHECK(std::string(e.what()).find("合流") != std::string::npos);
+            }
             CHECK(rt::DefinitionJson(rt::ReadDefinition(file)) == rt::DefinitionJson(ninjaGraph));
             params["returnDistance"] = 12;
             params["maxLeaderDistance"] = 12;
-            try { kit.Validate(actor, graph); CHECK(false); } catch (const std::invalid_argument&) {}
+            try
+            {
+                kit.Validate(actor, graph);
+                CHECK(false);
+            }
+            catch (const std::invalid_argument&)
+            {
+            }
             params["maxLeaderDistance"] = 18;
             save();
             CHECK(rt::DefinitionJson(rt::ReadDefinition(file)) == rt::DefinitionJson(graph));
             graph.states.push_back(graph.states.front());
             graph.states.back().id = "FollowAgain";
             graph.states.back().parameters["returnDistance"] = 13;
-            try { kit.Validate(actor, graph); CHECK(false); } catch (const std::invalid_argument&) {}
+            try
+            {
+                kit.Validate(actor, graph);
+                CHECK(false);
+            }
+            catch (const std::invalid_argument&)
+            {
+            }
         }
         BehaviorIndex check;
         check.Refresh(temp);
@@ -526,8 +682,14 @@ ctx:request("ToyKit." .. suffix)
         CHECK(result.requiredActions == registry.behaviors.at("ToyKit.Preset.Wander").requiredActions);
         CHECK(!result.preset && result.parameterSchema == "ToyKit.Preset.Wander");
         graph.states.front().parameters["waitMin"] = 10;
-        try { check.Validate(temp, trial, graph); CHECK(false); }
-        catch (const std::runtime_error&) {}
+        try
+        {
+            check.Validate(temp, trial, graph);
+            CHECK(false);
+        }
+        catch (const std::runtime_error&)
+        {
+        }
     }
     auto original = rt::DefinitionJson(d);
     master.id = "SecondMaster";
@@ -547,15 +709,27 @@ ctx:request("ToyKit." .. suffix)
     CHECK(rt::DefinitionJson(index.definitions.at("Copy")) == rt::DefinitionJson(d));
     CHECK(rt::DefinitionJson(index.definitions.at("Receptionist")) == original);
     bool rejected = false;
-    try { index.Save(project, d, false); }
-    catch (const std::exception&) { rejected = true; }
+    try
+    {
+        index.Save(project, d, false);
+    }
+    catch (const std::exception&)
+    {
+        rejected = true;
+    }
     CHECK(rejected);
     master.stateGraph = d.id;
     index.Validate(project, master, d);
     auto badEvent = d;
     badEvent.transitions.front().condition = "Event:bad name";
-    try { index.Validate(project, master, badEvent); CHECK(false); }
-    catch (const std::exception&) {}
+    try
+    {
+        index.Validate(project, master, badEvent);
+        CHECK(false);
+    }
+    catch (const std::exception&)
+    {
+    }
     fs::remove(project.game / "Studio/StateGraphs/Receptionist.json");
     index.Refresh(project);
     CHECK(index.issues.size() == 2);

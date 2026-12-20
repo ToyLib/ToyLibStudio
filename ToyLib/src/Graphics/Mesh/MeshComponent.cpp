@@ -60,6 +60,7 @@ std::shared_ptr<VertexArray> MeshComponent::GetVertexArray(int id) const
     return list[(size_t)id];
 }
 
+// メッシュとマテリアルから描画単位を組み立て、対象パスのキューへ登録する。
 void MeshComponent::GatherRenderItems(RenderQueue& queue)
 {
     if (!mIsVisible || (!mMesh && !mGeometry))

@@ -33,7 +33,10 @@ struct BehaviorIndex
     const rt::StateGraph& Effective(const CharacterData& c) const
     {
         const auto it = personal.find(c.id);
-        if (it != personal.end() && it->second.id == Id(c)) return it->second;
+        if (it != personal.end() && it->second.id == Id(c))
+        {
+            return it->second;
+        }
         return definitions.at(Id(c));
     }
     std::map<std::string, CharacterData> characters;

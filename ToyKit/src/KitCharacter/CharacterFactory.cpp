@@ -154,7 +154,10 @@ EnemyFactory MakeEnemyFactory(std::filesystem::path path, EnemyTargeting targeti
 {
     return [path = std::move(path), targeting, definitions = std::move(definitions)](toy::Application* app, const Vector3& pos, Prefab* target) {
         auto c = LoadForRole(*app, path, CharacterRole::Enemy);
-        try { return c ? MakeEnemy(*c, app, pos, target, targeting, definitions) : nullptr; }
+        try
+        {
+            return c ? MakeEnemy(*c, app, pos, target, targeting, definitions) : nullptr;
+        }
         catch (const std::exception& e)
         {
             toy::LogError("[Enemy] %s: %s", path.string().c_str(), e.what());

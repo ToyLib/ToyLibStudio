@@ -13,10 +13,16 @@ static_assert(sizeof(float) == 4 && std::endian::native == std::endian::little);
 std::string Read(const fs::path& file)
 {
     const auto size = fs::file_size(file);
-    if (size > 1024*1024) throw std::runtime_error("Terrain file too large");
+    if (size > 1024*1024)
+    {
+        throw std::runtime_error("Terrain file too large");
+    }
     std::ifstream in(file,std::ios::binary);
     std::string bytes(size,'\0');
-    if (!in.read(bytes.data(),size)) throw std::runtime_error("Cannot read " + file.string());
+    if (!in.read(bytes.data(),size))
+    {
+        throw std::runtime_error("Cannot read " + file.string());
+    }
     return bytes;
 }
 
@@ -32,7 +38,9 @@ std::string Base(const fs::path& file)
 {
     if (!file.filename().string().ends_with(".terrain.json") ||
         !StudioPaths::ValidId(file.stem().stem().string()))
+    {
         throw std::runtime_error("Expected Name.terrain.json");
+    }
     return file.stem().stem().string();
 }
 } // namespace
@@ -53,7 +61,9 @@ void TerrainAsset::Validate() const
         !std::all_of(color.begin(),color.end(),[](float v){ return v >= 0 && v <= 1; }) ||
         !std::all_of(repeat.begin(),repeat.end(),[](float v){ return v > 0 && v <= 1024; }) ||
         !(shininess >= 1 && shininess <= 256))
+    {
         throw std::runtime_error("Invalid terrain material");
+    }
 }
 
 TerrainAsset TerrainAsset::Load(const fs::path& file)
@@ -68,7 +78,9 @@ TerrainAsset TerrainAsset::Load(const fs::path& file)
     if (doc.at("version") != 1 || doc.at("name") != name || doc.at("heightMap") != name+".height" ||
         size.size() != 2 || res.size() != 2 || res.at(0) != res.at(1) ||
         !res.at(0).is_number_unsigned() || res.at(0) < 2 || res.at(0) > 257)
+    {
         throw std::runtime_error("Invalid terrain definition");
+    }
     auto& grid = result.grid;
     grid.width = size.at(0);
     grid.depth = size.at(1);
@@ -76,7 +88,9 @@ TerrainAsset TerrainAsset::Load(const fs::path& file)
     result.originalHeight = Read(file.parent_path()/(name+".height"));
     grid.heights.resize(grid.resolution*grid.resolution);
     if (result.originalHeight.size() != grid.heights.size()*sizeof(float))
+    {
         throw std::runtime_error("Height map length does not match resolution");
+    }
     std::memcpy(grid.heights.data(),result.originalHeight.data(),result.originalHeight.size());
     const auto& mat = doc.at("material");
     mat.at("texture").get_to(result.texture);
@@ -99,7 +113,10 @@ void TerrainAsset::Save(const fs::path& file, bool overwrite)
     std::string data(reinterpret_cast<const char*>(grid.heights.data()),grid.heights.size()*sizeof(float));
     fs::create_directories(file.parent_path());
     const auto staging = file.parent_path()/("."+name+".saving");
-    if (!fs::create_directory(staging)) throw std::runtime_error("Save already in progress");
+    if (!fs::create_directory(staging))
+    {
+        throw std::runtime_error("Save already in progress");
+    }
     std::error_code ec;
     try
     {
@@ -108,22 +125,42 @@ void TerrainAsset::Save(const fs::path& file, bool overwrite)
         if (overwrite)
         {
             if (source != file || Read(file) != originalJson || Read(height) != originalHeight)
+            {
                 throw std::runtime_error("Terrain changed externally. Use Save As.");
+            }
             fs::create_hard_link(height,staging/"backup");
             fs::rename(staging/"data",height);
-            try { fs::rename(staging/"json",file); }
-            catch (...) { fs::rename(staging/"backup",height); throw; }
+            // 高さデータを先に差し替えているため、定義ファイルの公開に失敗したら元の高さに戻す。
+            try
+            {
+                fs::rename(staging/"json",file);
+            }
+            catch (...)
+            {
+                fs::rename(staging/"backup",height);
+                throw;
+            }
         }
         else
         {
             fs::create_hard_link(staging/"data",height);
-            try { fs::create_hard_link(staging/"json",file); }
-            catch (...) { fs::remove(height,ec); throw; }
+            try
+            {
+                fs::create_hard_link(staging/"json",file);
+            }
+            catch (...)
+            {
+                fs::remove(height,ec);
+                throw;
+            }
         }
     }
     catch (...)
     {
-        if (!fs::exists(staging/"backup",ec)) fs::remove_all(staging,ec);
+        if (!fs::exists(staging/"backup",ec))
+        {
+            fs::remove_all(staging,ec);
+        }
         throw;
     }
     fs::remove_all(staging,ec);
@@ -136,7 +173,10 @@ std::shared_ptr<Material> TerrainAsset::Surface(AssetManager& assets) const
 {
     const auto [mount,path] = assets.SplitPath(texture);
     auto diffuse = assets.GetTexture(mount,path);
-    if (!diffuse) throw std::runtime_error("Cannot load texture " + texture);
+    if (!diffuse)
+    {
+        throw std::runtime_error("Cannot load texture " + texture);
+    }
     auto material = std::make_shared<Material>();
     material->SetDiffuseMap(diffuse);
     material->SetRepeatUV(true);

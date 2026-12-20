@@ -55,7 +55,12 @@ public:
     {
         CacheStats result{mItems.size(), 0, mHits, mMisses, mFailures};
         for (const auto& entry : mItems)
-            if (entry.second.use_count() == 1) ++result.unused;
+        {
+            if (entry.second.use_count() == 1)
+            {
+                ++result.unused;
+            }
+        }
         return result;
     }
 

@@ -172,7 +172,10 @@ struct MaterialSmoke final : toy::Application
     void InitGame() override
     {
         CheckPipelines();
-        if (std::getenv("TOY_TEST_AUDIO_LIFETIME")) CheckSoundLifetime();
+        if (std::getenv("TOY_TEST_AUDIO_LIFETIME"))
+        {
+            CheckSoundLifetime();
+        }
         // 外部参照が残る間は回収せず、最後の参照を外した次の回収でのみ破棄する。
         toy::AssetManager images;
         auto rounded = images.GetRoundedRectTexture(4, 6);
@@ -230,7 +233,9 @@ struct MaterialSmoke final : toy::Application
             CHECK(probe->SetGeometry(geo, shared));
             probe->SetEnableShadow(false);
             if (i > 0)
+            {
                 probe->skin = std::make_shared<toy::VertexArray>(3, positions, normals, uv, ids, weights, 6, indices);
+            }
         }
     }
     void UpdateGame(float) override
@@ -245,7 +250,10 @@ struct MaterialSmoke final : toy::Application
             renderer->SetGpuProfileMode(GpuProfileMode::Passes);
         }
         // Reuse a target while keeping both capture labels distinct.
-        if (frame < 8) renderer->RequestSceneCapture(capture);
+        if (frame < 8)
+        {
+            renderer->RequestSceneCapture(capture);
+        }
         if (frame == 8)
         {
             const auto& profile = renderer->GetGpuProfile();
@@ -262,17 +270,24 @@ struct MaterialSmoke final : toy::Application
                 }
                 std::cout << "GPU " << sample.ms << " ms, missed " << profile.missed << std::endl;
                 for (unsigned i = 0; i < sample.count; ++i)
+                {
                     std::cout << sample.passes[i].name << " " << sample.passes[i].ms << std::endl;
+                }
             }
             renderer->SetGpuProfileMode(GpuProfileMode::Off);
             CHECK(!profile.latest.frame);
         }
-        if (frame == 9) renderer->SetGpuProfileMode(GpuProfileMode::Frame);
+        if (frame == 9)
+        {
+            renderer->SetGpuProfileMode(GpuProfileMode::Frame);
+        }
         if (frame == 16)
         {
             const auto& profile = renderer->GetGpuProfile();
             if (profile.mode != GpuProfileMode::Off)
+            {
                 CHECK(profile.latest.frame && !profile.latest.count);
+            }
             renderer->SetGpuProfileMode(GpuProfileMode::Passes);
         }
         if (frame == 4)
@@ -299,16 +314,46 @@ struct MaterialSmoke final : toy::Application
         }
         // Keep the capture alive through both post targets and swapchain changes.
         using toy::PostEffectType;
-        if (frame == 10) GetRenderer()->SetPostEffect({{}, {PostEffectType::Sepia}});
-        if (frame == 13) GetRenderer()->SetPostEffect({{PostEffectType::CRT}});
-        if (frame == 15) GetRenderer()->SetPostEffect({});
-        if (frame == 16) shared->SetUseTexture(true);
-        if (frame == 17) GetRenderer()->SetPostEffect({{PostEffectType::Sepia}, {PostEffectType::CRT}});
-        if (frame == 18) CHECK(SDL_SetWindowSize(GetSDLWindow(), 1024, 576));
-        if (frame == 20) CHECK(SDL_SetWindowSize(GetSDLWindow(), 960, 540));
-        if (frame == 22) GetRenderer()->SetVSync(!GetRenderer()->IsVSyncEnabled());
-        if (frame == 24) GetRenderer()->SetPostEffect({});
-        if (frame == 25) CheckPipelines();
+        if (frame == 10)
+        {
+            GetRenderer()->SetPostEffect({{}, {PostEffectType::Sepia}});
+        }
+        if (frame == 13)
+        {
+            GetRenderer()->SetPostEffect({{PostEffectType::CRT}});
+        }
+        if (frame == 15)
+        {
+            GetRenderer()->SetPostEffect({});
+        }
+        if (frame == 16)
+        {
+            shared->SetUseTexture(true);
+        }
+        if (frame == 17)
+        {
+            GetRenderer()->SetPostEffect({{PostEffectType::Sepia}, {PostEffectType::CRT}});
+        }
+        if (frame == 18)
+        {
+            CHECK(SDL_SetWindowSize(GetSDLWindow(), 1024, 576));
+        }
+        if (frame == 20)
+        {
+            CHECK(SDL_SetWindowSize(GetSDLWindow(), 960, 540));
+        }
+        if (frame == 22)
+        {
+            GetRenderer()->SetVSync(!GetRenderer()->IsVSyncEnabled());
+        }
+        if (frame == 24)
+        {
+            GetRenderer()->SetPostEffect({});
+        }
+        if (frame == 25)
+        {
+            CheckPipelines();
+        }
         if (frame == 26)
         {
             SDL_Event quit{};
@@ -322,7 +367,10 @@ struct MaterialSmoke final : toy::Application
 
 int main(int argc, char** argv)
 {
-    if (argc > 1) toy::RenderBackendState::Get().Set(toy::ParseRenderBackend(argv[1]));
+    if (argc > 1)
+    {
+        toy::RenderBackendState::Get().Set(toy::ParseRenderBackend(argv[1]));
+    }
     MaterialSmoke app;
     CHECK(app.Initialize());
     app.RunLoop();

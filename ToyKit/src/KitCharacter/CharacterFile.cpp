@@ -43,7 +43,9 @@ std::filesystem::path BehaviorScriptPath(const std::filesystem::path& game, cons
     namespace fs = std::filesystem;
     if (game.empty() || !script.ends_with(".lua") || script.front() == '.' ||
         script.find_first_of("/\\:") != std::string::npos || script.find('\0') != std::string::npos)
+    {
         return {};
+    }
     auto file = game;
     const auto relative = fs::path(BehaviorDirectory) / fs::path(std::u8string(script.begin(), script.end()));
     for (const auto& component : relative)
@@ -51,7 +53,10 @@ std::filesystem::path BehaviorScriptPath(const std::filesystem::path& game, cons
         file /= component;
         std::error_code ec;
         const auto status = fs::symlink_status(file, ec);
-        if (fs::is_symlink(status) || (ec && ec != std::errc::no_such_file_or_directory)) return {};
+        if (fs::is_symlink(status) || (ec && ec != std::errc::no_such_file_or_directory))
+        {
+            return {};
+        }
     }
     return file;
 }
@@ -95,9 +100,14 @@ Json Encode(const CharacterData& c)
         {"vision", {{"fov", c.fov}, {"distance", c.sight},
                     {"nearDistance", c.nearDistance}, {"requireLOS", c.requireLOS}}}
     };
-    if (!c.stateGraph.empty()) data["stateGraph"] = c.stateGraph;
+    if (!c.stateGraph.empty())
+    {
+        data["stateGraph"] = c.stateGraph;
+    }
     for (const auto& marker : c.markers)
+    {
         data["markers"].push_back({{"id", marker.id}, {"position", marker.position}});
+    }
     const auto& look = c.appearance;
     data["appearance"] = {
         {"font", look.font}, {"candidateTexture", look.candidateTexture},
@@ -190,6 +200,7 @@ std::string AssetPath(const Json& value, bool allowEmpty)
     return text;
 }
 
+// キャラクター定義を内部表現に変換し、役割や戦闘設定に応じて必要なモーションを検証する。
 CharacterData Decode(const Json& data)
 {
     const auto& version = data.at("version");
@@ -209,12 +220,19 @@ CharacterData Decode(const Json& data)
             marker.id = entry.at("id").get<std::string>();
             if (marker.id.find_first_not_of(" \t\r\n\f\v") == std::string::npos ||
                 marker.id.find('\0') != std::string::npos || !ids.insert(marker.id).second)
+            {
                 throw std::runtime_error("Invalid or duplicate character marker ID: " + marker.id);
+            }
             const auto& p = entry.at("position");
             if (!p.is_array() || p.size() != 3)
+            {
                 throw std::runtime_error("Character marker position must be [x,y,z]");
+            }
             constexpr float limit = std::numeric_limits<float>::max();
-            for (size_t i = 0; i < 3; ++i) marker.position[i] = Number(p.at(i), -limit, limit);
+            for (size_t i = 0; i < 3; ++i)
+            {
+                marker.position[i] = Number(p.at(i), -limit, limit);
+            }
             c.markers.push_back(std::move(marker));
         }
     }
@@ -227,12 +245,19 @@ CharacterData Decode(const Json& data)
     if (data.contains("stateGraph"))
     {
         c.stateGraph = data.at("stateGraph").get<std::string>();
-        if (!ValidId(c.stateGraph)) throw std::runtime_error("Invalid state graph ID");
+        if (!ValidId(c.stateGraph))
+        {
+            throw std::runtime_error("Invalid state graph ID");
+        }
     }
     if (c.role == CharacterRole::Companion && !c.hasCombat)
+    {
         throw std::runtime_error("Companion requires combat.");
+    }
     if (data.contains("targeting") || data.contains("flee"))
+    {
         throw std::runtime_error("Move targeting and flee settings to StateGraph");
+    }
     data.at("id").get_to(c.id);
     data.at("name").get_to(c.name);
     if (!ValidId(c.id) || c.name.find('\0') != std::string::npos)
@@ -285,7 +310,12 @@ CharacterData Decode(const Json& data)
         c.knockback.distance = Number(kb.at("distance"), 0.f, 20.f);
         c.knockback.duration = Number(kb.at("duration"), 0.01f, 5.f);
         for (auto key : {"personality", "style", "disengage", "approachOnAttack", "maxApproach"})
-            if (combat.contains(key)) throw std::runtime_error("Move combat settings to Battle state");
+        {
+            if (combat.contains(key))
+            {
+                throw std::runtime_error("Move combat settings to Battle state");
+            }
+        }
     }
 
     const auto& motions = data.at("motions");

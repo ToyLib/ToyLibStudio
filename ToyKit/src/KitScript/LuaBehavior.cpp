@@ -19,7 +19,10 @@ static_assert(std::size(Buttons) == static_cast<size_t>(Button::Count) + 1);
 template<class T>
 bool ReadField(lua_State* state, const char* key, T& value, int minimum = INT_MIN)
 {
-    if (!lua_istable(state, -1)) return false;
+    if (!lua_istable(state, -1))
+    {
+        return false;
+    }
     lua_pushstring(state, key);
     const int type = lua_rawget(state, -2);
     bool valid = type == LUA_TNIL;
@@ -68,7 +71,10 @@ void Push(lua_State* state, const LuaTable& table)
 Prefab* Resolve(lua_State* state, const TargetHandle& handle)
 {
     auto* body = handle.Resolve();
-    if (!body) luaL_error(state, "Behavior body expired");
+    if (!body)
+    {
+        luaL_error(state, "Behavior body expired");
+    }
     return body;
 }
 } // namespace
@@ -76,7 +82,10 @@ Prefab* Resolve(lua_State* state, const TargetHandle& handle)
 LuaBehavior::PlayerInput& LuaBehavior::Player(lua_State* state)
 {
     auto& player = Current(state).mPlayer;
-    if (!player) luaL_error(state, "player controls require ReadPlayerInput");
+    if (!player)
+    {
+        luaL_error(state, "player controls require ReadPlayerInput");
+    }
     return *player;
 }
 
@@ -157,8 +166,17 @@ const LuaAPIRegistry& LuaBehavior::StandardAPI()
         api.Standard({Kind::Property, Scope::NPC, "idleClip", "self.idleClip: integer", "待機クリップ", {}, {}});
         api.Standard({Kind::Property, Scope::NPC, "walkClip", "self.walkClip: integer", "歩行クリップ", {}, {}});
         std::string buttons, motions;
-        for (auto name : Buttons) if (name) buttons += std::string(name) + " ";
-        for (auto binding : character::PlayerMotionBindings) motions += std::string(binding.key) + " ";
+        for (auto name : Buttons)
+        {
+            if (name)
+            {
+                buttons += std::string(name) + " ";
+            }
+        }
+        for (auto binding : character::PlayerMotionBindings)
+        {
+            motions += std::string(binding.key) + " ";
+        }
         api.Standard({Kind::Enum, Scope::Player, "Button", "Button", buttons, {}, {}});
         api.Standard({Kind::Enum, Scope::Player, "Motion", "Motion", motions, {}, {}});
         api.Standard({Kind::Event, Scope::Common, "onStart", "onStart(self)", "初期化時に一度呼ばれる", {},
@@ -178,19 +196,31 @@ const LuaAPIRegistry& LuaBehavior::StandardAPI()
 
 std::any& LuaContext::EventData()
 {
-    if (!mOwner.mReaction) throw std::logic_error("Requires an event callback");
+    if (!mOwner.mReaction)
+    {
+        throw std::logic_error("Requires an event callback");
+    }
     return mOwner.mReaction->game;
 }
 
 void LuaBehavior::SetTarget(TargetHandle target)
 {
-    if (auto* ctx = StateContext()) ctx->SetTarget(std::move(target));
-    else mTarget = std::move(target);
+    if (auto* ctx = StateContext())
+    {
+        ctx->SetTarget(std::move(target));
+    }
+    else
+    {
+        mTarget = std::move(target);
+    }
 }
 
 const Prefab* LuaBehavior::Target() const
 {
-    if (auto* context = StateContext()) return context->Target();
+    if (auto* context = StateContext())
+    {
+        return context->Target();
+    }
     auto* target = mTarget.Resolve();
     return target && target->IsActive() ? target : nullptr;
 }
@@ -206,8 +236,14 @@ bool LuaBehavior::LoadScript()
         mPreview->failed.clear();
     }
     mEngine.mPreview = mPreview.get();
-    if (!mEngine.LoadFile(mPath)) return false;
-    if (mIdleClip < 0 && !StateContext()) return true;
+    if (!mEngine.LoadFile(mPath))
+    {
+        return false;
+    }
+    if (mIdleClip < 0 && !StateContext())
+    {
+        return true;
+    }
 
     auto* state = mEngine.mState.get();
     const bool start = lua_getglobal(state, "onStart") == LUA_TFUNCTION;
@@ -217,11 +253,17 @@ bool LuaBehavior::LoadScript()
     lua_pop(state, 4);
     if (mPlayerHandler)
     {
-        if (input || start || update || enter) return true;
+        if (input || start || update || enter)
+        {
+            return true;
+        }
         mEngine.mError = "Player state requires onInput, onStart, onEnter or onUpdate.";
         return false;
     }
-    if (start || update || (StateContext() && enter)) return true;
+    if (start || update || (StateContext() && enter))
+    {
+        return true;
+    }
     mEngine.mError = StateContext() ? "State script requires onStart, onEnter or onUpdate."
                                     : "NPC script requires onStart(self) or onUpdate(self, dt).";
     return false;
@@ -230,9 +272,15 @@ bool LuaBehavior::LoadScript()
 std::string LuaBehavior::PrepareEnter()
 {
     // 先にファイルと依存モジュールを読み込む。旧状態の退場前に self や本体には触れない。
-    if (mReady || mPrepared) return {};
+    if (mReady || mPrepared)
+    {
+        return {};
+    }
     // 成立し続ける条件で、変更のない壊れたファイルを毎フレーム実行しない。
-    if (mPreview && mLoadFailed && !mPreview->Changed()) return LastError();
+    if (mPreview && mLoadFailed && !mPreview->Changed())
+    {
+        return LastError();
+    }
     mPrepared = LoadScript();
     mLoadFailed = !mPrepared;
     return mPrepared ? std::string{} : LastError();
@@ -248,8 +296,14 @@ void LuaBehavior::OnStart(Prefab& body)
     mSpeed = 0;
     mBody = body.GetTargetHandle();
     mClip = mIdleClip;
-    if (mClip >= 0) body.PlayAnimation(mClip);
-    if (!std::exchange(mPrepared, false) && !LoadScript()) return Disable();
+    if (mClip >= 0)
+    {
+        body.PlayAnimation(mClip);
+    }
+    if (!std::exchange(mPrepared, false) && !LoadScript())
+    {
+        return Disable();
+    }
 
     auto* state = mEngine.mState.get();
     // 宣言済みの数値だけを個体ごとに上書きする。削除済みのキーは復活させない。
@@ -265,7 +319,10 @@ void LuaBehavior::OnStart(Prefab& body)
                 lua_pushlstring(state, key.data(), key.size());
                 const bool numeric = lua_rawget(state, -2) == LUA_TNUMBER;
                 lua_pop(state, 1);
-                if (!numeric) continue;
+                if (!numeric)
+                {
+                    continue;
+                }
                 lua_pushlstring(state, key.data(), key.size());
                 lua_pushnumber(state, value);
                 lua_rawset(state, -3);
@@ -289,15 +346,27 @@ void LuaBehavior::OnStart(Prefab& body)
     mReady = true;
     mButtons = {};
     Invoke("onStart", Callback::Start);
-    if (mPreview && mReady) mPreview->revision = mPreview->attempt;
+    if (mPreview && mReady)
+    {
+        mPreview->revision = mPreview->attempt;
+    }
 }
 
 void LuaBehavior::OnEnter(AgentContext& ctx)
 {
     mEntered = true;
-    if (mPrepared) OnStart(ctx.Body()); // 以前失敗して停止した状態への再入場
-    if (std::exchange(mReloadPending, false) && ReloadNPC()) return;
-    if (std::exchange(mResumeClip, false) && mReady && mClip >= 0) ctx.Body().PlayAnimation(mClip);
+    if (mPrepared)
+    {
+        OnStart(ctx.Body()); // 以前失敗して停止した状態への再入場
+    }
+    if (std::exchange(mReloadPending, false) && ReloadNPC())
+    {
+        return;
+    }
+    if (std::exchange(mResumeClip, false) && mReady && mClip >= 0)
+    {
+        ctx.Body().PlayAnimation(mClip);
+    }
     Invoke("onEnter", Callback::Start);
 }
 
@@ -314,13 +383,19 @@ void LuaBehavior::OnExit(AgentContext&)
 bool LuaBehavior::ReloadNPC()
 {
     auto* body = mBody.Resolve();
-    if (!mPreview || (mIdleClip < 0 && !StateContext())) return false;
+    if (!mPreview || (mIdleClip < 0 && !StateContext()))
+    {
+        return false;
+    }
     if (StateContext() && !mEntered)
     {
         mReloadPending = mReady; // 未初期化・失敗後は PrepareEnter で新しく読む
         return true;
     }
-    if (!body) return false;
+    if (!body)
+    {
+        return false;
+    }
 
     // Lua のメソッドは this を参照するため、同じ個体で新しい環境を初期化する。
     auto previous = std::move(mEngine);
@@ -335,7 +410,10 @@ bool LuaBehavior::ReloadNPC()
     const auto oldAction = mAction;
     mEngine = LuaEngine{};
     OnStart(*body);
-    if (mEntered && mReady) Invoke("onEnter", Callback::Start);
+    if (mEntered && mReady)
+    {
+        Invoke("onEnter", Callback::Start);
+    }
     if (mReady)
     {
         mPreview->log.Append("[Reload] OK");
@@ -355,7 +433,10 @@ bool LuaBehavior::ReloadNPC()
         mAction = oldAction;
         body->SetRotation(oldRotation);
         mClip = oldClip;
-        if (oldClip >= 0) body->PlayAnimation(oldClip);
+        if (oldClip >= 0)
+        {
+            body->PlayAnimation(oldClip);
+        }
     }
     return false;
 }
@@ -363,7 +444,10 @@ bool LuaBehavior::ReloadNPC()
 std::vector<std::pair<std::string, std::string>> LuaBehavior::InspectSelf() const
 {
     std::vector<std::pair<std::string, std::string>> fields;
-    if (!mSelf) return fields; // 実行時エラーで停止した個体も調べられる。
+    if (!mSelf)
+    {
+        return fields; // 実行時エラーで停止した個体も調べられる。
+    }
     auto* state = mEngine.mState.get();
     const int top = lua_gettop(state);
     lua_rawgeti(state, LUA_REGISTRYINDEX, mSelf);
@@ -375,15 +459,30 @@ std::vector<std::pair<std::string, std::string>> LuaBehavior::InspectSelf() cons
         {
             const char* key = lua_tostring(state, -2);
             const char* value = nullptr;
-            if (lua_isboolean(state, -1)) value = lua_toboolean(state, -1) ? "true" : "false";
-            else if (lua_isstring(state, -1)) value = lua_tostring(state, -1);
+            if (lua_isboolean(state, -1))
+            {
+                value = lua_toboolean(state, -1) ? "true" : "false";
+            }
+            else if (lua_isstring(state, -1))
+            {
+                value = lua_tostring(state, -1);
+            }
             if (value)
             {
                 auto preview = [](const char* text) {
                     std::size_t end = 0;
-                    while (end < 256 && text[end]) ++end;
-                    if (!text[end]) return std::string(text, end);
-                    while (end && (static_cast<unsigned char>(text[end]) & 0xc0) == 0x80) --end;
+                    while (end < 256 && text[end])
+                    {
+                        ++end;
+                    }
+                    if (!text[end])
+                    {
+                        return std::string(text, end);
+                    }
+                    while (end && (static_cast<unsigned char>(text[end]) & 0xc0) == 0x80)
+                    {
+                        --end;
+                    }
                     return std::string(text, end) + "...";
                 };
                 fields.emplace_back(preview(key), preview(value));
@@ -400,15 +499,26 @@ void LuaBehavior::OnUpdate(Prefab&, float dt)
 {
     // このフレームの最後の移動指示だけを反映する。エラー時は移動しない。
     mSpeed = 0;
-    if (!Invoke("onUpdate", Callback::Update, dt) || mSpeed == 0) return;
+    if (!Invoke("onUpdate", Callback::Update, dt) || mSpeed == 0)
+    {
+        return;
+    }
     if (auto* body = mBody.Resolve())
+    {
         MoveInDirectionXZ(*body, body->GetForward(), mSpeed, dt);
+    }
 }
 
 void LuaBehavior::OnInput(Prefab& body, const InputState& input)
 {
-    if (mPlayerHandler) mPlayerHandler(*this, body, input);
-    else ReadInput(input);
+    if (mPlayerHandler)
+    {
+        mPlayerHandler(*this, body, input);
+    }
+    else
+    {
+        ReadInput(input);
+    }
 }
 
 void LuaBehavior::Disable()
@@ -416,13 +526,19 @@ void LuaBehavior::Disable()
     mReady = false;
     mSpeed = 0;
     mAction.clear();
-    if (mPreview) mPreview->log.Append("[Error] " + LastError());
+    if (mPreview)
+    {
+        mPreview->log.Append("[Error] " + LastError());
+    }
     toy::LogError("[LuaBehavior] %s: %s", mPath.generic_string().c_str(), LastError().c_str());
 }
 
 bool LuaBehavior::PushCallback(const char* name)
 {
-    if (!mReady) return false;
+    if (!mReady)
+    {
+        return false;
+    }
     auto* state = mEngine.mState.get();
     if (lua_getglobal(state, name) == LUA_TNIL)
     {
@@ -436,11 +552,17 @@ bool LuaBehavior::PushCallback(const char* name)
 
 bool LuaBehavior::Invoke(const char* name, Callback callback, float dt)
 {
-    if (!PushCallback(name)) return false;
+    if (!PushCallback(name))
+    {
+        return false;
+    }
     auto* state = mEngine.mState.get();
     const bool update = callback == Callback::Update;
     const bool input = callback == Callback::Input;
-    if (update) lua_pushnumber(state, dt);
+    if (update)
+    {
+        lua_pushnumber(state, dt);
+    }
     if (!mEngine.Run(state, update ? 2 : 1, input ? 1 : 0))
     {
         Disable();
@@ -477,7 +599,10 @@ bool LuaBehavior::Invoke(const char* name, Callback callback, float dt)
 LuaBehavior::Reaction& LuaBehavior::Event(lua_State* state)
 {
     auto& reaction = Current(state).mReaction;
-    if (!reaction) luaL_error(state, "requires an event callback");
+    if (!reaction)
+    {
+        luaL_error(state, "requires an event callback");
+    }
     return *reaction;
 }
 
@@ -501,10 +626,16 @@ int LuaBehavior::HitStop(lua_State* state)
 
 std::optional<LuaBehavior::Reaction> LuaBehavior::Notify(const char* callback, std::initializer_list<int> values)
 {
-    if (mReaction || !PushCallback(callback)) return std::nullopt;
+    if (mReaction || !PushCallback(callback))
+    {
+        return std::nullopt;
+    }
     auto* state = mEngine.mState.get();
     mReaction.emplace();
-    for (int value : values) lua_pushinteger(state, value);
+    for (int value : values)
+    {
+        lua_pushinteger(state, value);
+    }
     if (!mEngine.Run(state, 1 + static_cast<int>(values.size()), 1))
     {
         mReaction.reset();
@@ -520,9 +651,15 @@ bool LuaResult::IsFalse() const { return lua_isboolean(mState, -1) && !lua_toboo
 bool LuaResult::IsTable() const { return lua_istable(mState, -1); }
 bool LuaResult::Number(float& value) const
 {
-    if (lua_type(mState, -1) != LUA_TNUMBER) return false;
+    if (lua_type(mState, -1) != LUA_TNUMBER)
+    {
+        return false;
+    }
     const auto number = static_cast<float>(lua_tonumber(mState, -1));
-    if (!std::isfinite(number)) return false;
+    if (!std::isfinite(number))
+    {
+        return false;
+    }
     value = number;
     return true;
 }
@@ -533,16 +670,26 @@ bool LuaResult::Field(const char* key, bool& value) const { return ReadField(mSt
 LuaBehavior::CallStatus LuaBehavior::Call(const char* name, std::initializer_list<LuaArgument> args,
                                          const std::function<bool(const LuaResult&)>& read)
 {
-    if (!mReady) return CallStatus::Failed;
-    if (!PushCallback(name)) return CallStatus::Missing;
+    if (!mReady)
+    {
+        return CallStatus::Failed;
+    }
+    if (!PushCallback(name))
+    {
+        return CallStatus::Missing;
+    }
     auto* state = mEngine.mState.get();
     const int base = lua_gettop(state) - 2;
     if (args.size() > INT_MAX - 4 || !lua_checkstack(state, static_cast<int>(args.size()) + 4))
+    {
         mEngine.mError = "Too many Lua arguments";
+    }
     else
     {
         for (const auto& arg : args)
+        {
             std::visit([state](const auto& v) { Push(state, v); }, arg);
+        }
         if (mEngine.Run(state, 1 + static_cast<int>(args.size()), 1))
         {
             try
@@ -554,8 +701,14 @@ LuaBehavior::CallStatus LuaBehavior::Call(const char* name, std::initializer_lis
                 }
                 mEngine.mError = std::string("Invalid result from ") + name;
             }
-            catch (const std::exception& e) { mEngine.mError = std::string(name) + ": " + e.what(); }
-            catch (...) { mEngine.mError = std::string(name) + ": result reader failed"; }
+            catch (const std::exception& e)
+            {
+                mEngine.mError = std::string(name) + ": " + e.what();
+            }
+            catch (...)
+            {
+                mEngine.mError = std::string(name) + ": result reader failed";
+            }
         }
     }
     lua_settop(state, base);
@@ -570,14 +723,20 @@ LuaBehavior& LuaBehavior::Current(lua_State* state)
 
 int LuaBehavior::Pressed(lua_State* state)
 {
-    if (Current(state).mCallback != "onInput") return luaL_error(state, "requires onInput");
+    if (Current(state).mCallback != "onInput")
+    {
+        return luaL_error(state, "requires onInput");
+    }
     lua_pushboolean(state, Current(state).mButtons[luaL_checkoption(state, 2, nullptr, Buttons)].pressed);
     return 1;
 }
 
 int LuaBehavior::Down(lua_State* state)
 {
-    if (Current(state).mCallback != "onInput") return luaL_error(state, "requires onInput");
+    if (Current(state).mCallback != "onInput")
+    {
+        return luaL_error(state, "requires onInput");
+    }
     lua_pushboolean(state, Current(state).mButtons[luaL_checkoption(state, 2, nullptr, Buttons)].down);
     return 1;
 }
@@ -586,7 +745,10 @@ int LuaBehavior::Distance(lua_State* state)
 {
     auto& self = Current(state);
     auto* target = self.Target();
-    if (!target) return 0;
+    if (!target)
+    {
+        return 0;
+    }
     lua_pushnumber(state, GetDistanceXZ(*Resolve(state, self.mBody), target->GetPosition()));
     return 1;
 }
@@ -596,7 +758,9 @@ int LuaBehavior::Face(lua_State* state)
     auto& self = Current(state);
     auto* target = self.Target();
     if (target)
+    {
         FaceTowardPointXZ(*Resolve(state, self.mBody), target->GetPosition());
+    }
     return 0;
 }
 

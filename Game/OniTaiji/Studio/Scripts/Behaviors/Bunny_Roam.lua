@@ -68,7 +68,9 @@ local function updateMode(self, ctx, distance, close)
     local safe = ctx:param("safeDistance")
 
     if self.mode == "roam" then
-        if not close and ctx:canSee() then reactToTarget(self, ctx, near) end
+        if not close and ctx:canSee() then
+            reactToTarget(self, ctx, near)
+        end
         return
     end
 
@@ -91,7 +93,9 @@ local function updateMode(self, ctx, distance, close)
         self:onEnter(ctx)
         return
     end
-    if self.timer > 0 then return end
+    if self.timer > 0 then
+        return
+    end
 
     -- 逃走直後は一度観察する。観察後、近ければ再び逃げ、安全圏を越えたら帰る。
     if self.mode == "run" then

@@ -84,6 +84,7 @@ private:
     std::array<ButtonState, static_cast<size_t>(Code::Count)> mValues{};
 };
 
+// フレーム間のボタン状態とカーソル位置をまとめ、押下や解放を判定する。
 class MouseState : public ButtonStates<MouseButton>
 {
 public:
@@ -99,6 +100,7 @@ private:
     Vector2 mPosition{Vector2::Zero}, mDelta{Vector2::Zero}, mWheelDelta{Vector2::Zero};
 };
 
+// ゲームパッドのボタンの変化とアナログ入力値を保持する。
 class GamepadState : public ButtonStates<PadButton>
 {
 public:
@@ -123,7 +125,10 @@ struct InputState : ButtonStates<Button>
     static InputState FromPressed(std::initializer_list<Button> buttons)
     {
         InputState input;
-        for (auto button : buttons) input.Advance(button, true);
+        for (auto button : buttons)
+        {
+            input.Advance(button, true);
+        }
         return input;
     }
 
@@ -137,6 +142,7 @@ struct InputCapture
     bool auxiliary{}, keyboard{}, mouse{}, text{}, modal{};
 };
 
+// デバイスからの入力をフレームごとに収集し、ゲームが参照する入力状態を更新する。
 class InputSystem
 {
 public:

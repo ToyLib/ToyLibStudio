@@ -17,7 +17,11 @@ struct Round
     float X() const { return 640 + 480 * std::cos(seconds * 3.14159265f); }
     void Press()
     {
-        if (Finished()) { *this = {}; return; }
+        if (Finished())
+        {
+            *this = {};
+            return;
+        }
         // 中央を横切るたびに最大 1 点。
         if (pass != int(seconds) && std::abs(X() - 640) <= 90)
         {
@@ -27,6 +31,7 @@ struct Round
     }
 };
 
+// バーを操作して落下物を受け止めるサンプルの起動と進行を担当する。
 class Application final : public toy::Application
 {
     Round round;
@@ -55,11 +60,17 @@ class Application final : public toy::Application
     }
     void ProcessInput(const toy::InputState& input) override
     {
-        if (input.Keyboard.Pressed(toy::Key::Space)) round.Press();
+        if (input.Keyboard.Pressed(toy::Key::Space))
+        {
+            round.Press();
+        }
     }
     void UpdateGame(float dt) override
     {
-        if (!round.Finished()) round.seconds += dt;
+        if (!round.Finished())
+        {
+            round.seconds += dt;
+        }
         cursor->SetOffset(Vector3(round.X() - 6, 300, 0));
         score->SetVisible(round.hits > 0);
         score->SetScale(320.f * round.hits, 28);

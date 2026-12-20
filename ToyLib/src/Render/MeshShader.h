@@ -8,8 +8,14 @@ enum class MeshShader { None, Mesh, Skinned, ShadowMesh, ShadowSkinned };
 constexpr MeshShader SelectMeshShader(RenderItemType type, RenderPass pass)
 {
     const bool shadow = pass == RenderPass::Shadow;
-    if (type == RenderItemType::Mesh) return shadow ? MeshShader::ShadowMesh : MeshShader::Mesh;
-    if (type == RenderItemType::SkinnedMesh) return shadow ? MeshShader::ShadowSkinned : MeshShader::Skinned;
+    if (type == RenderItemType::Mesh)
+    {
+        return shadow ? MeshShader::ShadowMesh : MeshShader::Mesh;
+    }
+    if (type == RenderItemType::SkinnedMesh)
+    {
+        return shadow ? MeshShader::ShadowSkinned : MeshShader::Skinned;
+    }
     return MeshShader::None;
 }
 

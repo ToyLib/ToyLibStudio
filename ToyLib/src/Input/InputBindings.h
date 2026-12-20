@@ -11,6 +11,7 @@ struct ButtonBinding
     std::vector<PadButton> Gamepad;  // パッドボタン (SDL3 Gamepad)
 };
 
+// デバイス固有の入力とゲーム内の操作ボタンを対応付ける。
 class InputBindings
 {
 public:

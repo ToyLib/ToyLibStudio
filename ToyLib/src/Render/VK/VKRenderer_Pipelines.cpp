@@ -281,7 +281,9 @@ bool VKRenderer::BuildDefaultPipelines()
 
     if (!mPipelines.CreatePipeline("PointCloud", mContext.Device(), sceneFormats, mScreen.Extent(),
                                    VKPipelinePresets::MakePointCloud(base)))
+    {
         return false;
+    }
 
     // Particle
     {
@@ -304,12 +306,17 @@ bool VKRenderer::BuildDefaultPipelines()
 
 bool VKRenderer::BuildShadowPipelinesOnly()
 {
-    if (!mShadow.Ready()) return false;
+    if (!mShadow.Ready())
+    {
+        return false;
+    }
     const std::string base = mShaderPath + "VK/spv/";
     const VKRenderingFormats formats{VK_FORMAT_UNDEFINED, mShadow.Format()};
     auto build = [&](const std::string& name, VKPipelineDesc desc) {
         if (!mPipelines.CreatePipeline(name, mContext.Device(), formats, mShadow.Extent(), desc))
+        {
             return false;
+        }
         desc.cullMode = VK_CULL_MODE_BACK_BIT;
         desc.frontFace = VK_FRONT_FACE_CLOCKWISE;
         return mPipelines.CreatePipeline(name + "_CW", mContext.Device(), formats, mShadow.Extent(), desc);

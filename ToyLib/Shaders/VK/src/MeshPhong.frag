@@ -266,7 +266,10 @@ void main()
     // base color (texture or constant)
     // 0 は通常の UV、負の幅は地面の霧を無効化する。
     float tile = pc.overrideColor.w;
-    if (tile < 0.0) fogFactor = 1.0;
+    if (tile < 0.0)
+    {
+        fogFactor = 1.0;
+    }
     vec4 baseColor;
     if (pc.baseColor_useTex.a > 0.5)
     {

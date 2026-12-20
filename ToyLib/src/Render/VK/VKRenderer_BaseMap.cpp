@@ -19,16 +19,23 @@ bool VKRenderer::PushBaseMap(VkCommandBuffer cmd, VkPipelineLayout layout, const
     if (texture)
     {
         const auto* gpu = dynamic_cast<const VKTextureGPU*>(texture->GetGPU());
-        if (!gpu) return false;
+        if (!gpu)
+        {
+            return false;
+        }
         image.sampler = gpu->GetSampler();
         image.imageView = gpu->GetImageView();
     }
-    if (!image.sampler || !image.imageView) return false;
+    if (!image.sampler || !image.imageView)
+    {
+        return false;
+    }
 
     vkutil::CmdPushSampledImage(cmd, layout, 1, image);
     return true;
 }
 
+// テクスチャを指定しない描画でも有効なサンプラー入力を渡せるよう、白一色の画像を GPU に用意する。
 bool VKRenderer::CreateFallbackWhiteTexture()
 {
     if (!mContext.Device() || !mContext.PhysicalDevice())
@@ -114,7 +121,10 @@ bool VKRenderer::CreateFallbackWhiteTexture()
     vkDestroyBuffer(mContext.Device(), staging, nullptr);
     vkFreeMemory(mContext.Device(), stagingMem, nullptr);
 
-    if (!uploaded) return false;
+    if (!uploaded)
+    {
+        return false;
+    }
 
     mFallbackWhiteView =
         toy::vkutil::CreateImageView2D(mContext.Device(), mFallbackWhiteImg, VK_FORMAT_R8G8B8A8_UNORM, VK_IMAGE_ASPECT_COLOR_BIT);

@@ -246,10 +246,19 @@ bool GLRenderer::BeginFrame()
     const int width = static_cast<int>(mScreenWidth);
     const int height = static_cast<int>(mScreenHeight);
     auto prepare = [&](std::shared_ptr<IRenderTarget>& target) {
-        if (target && target->GetWidth() == width && target->GetHeight() == height) return true;
-        if (target) target->Unload();
+        if (target && target->GetWidth() == width && target->GetHeight() == height)
+        {
+            return true;
+        }
+        if (target)
+        {
+            target->Unload();
+        }
         target = std::make_shared<GLRenderTarget>();
-        if (target->Create(width, height)) return true;
+        if (target->Create(width, height))
+        {
+            return true;
+        }
         target.reset();
         return false;
     };
@@ -266,9 +275,18 @@ bool GLRenderer::BeginFrame()
 
 void GLRenderer::BeginColorScope(render::Image output)
 {
-    if (output == render::Image::Scene) mSceneRT->Bind();
-    else if (output == render::Image::Mid) mPostMidRT->Bind();
-    else glBindFramebuffer(GL_FRAMEBUFFER, 0);
+    if (output == render::Image::Scene)
+    {
+        mSceneRT->Bind();
+    }
+    else if (output == render::Image::Mid)
+    {
+        mPostMidRT->Bind();
+    }
+    else
+    {
+        glBindFramebuffer(GL_FRAMEBUFFER, 0);
+    }
     glViewport(0, 0, (GLsizei)mScreenWidth, (GLsizei)mScreenHeight);
     glEnable(GL_DEPTH_TEST);
     glDepthFunc(GL_LESS);
@@ -591,7 +609,10 @@ void GLRenderer::DrawPostEffectPass(const PostEffectStage& stage, render::Image 
     using namespace toy::glsl;
     auto input = (source == render::Image::Mid ? mPostMidRT : mSceneRT)->GetColorTexture();
     auto sh = GetShader("PostEffect");
-    if (!input || !sh) return;
+    if (!input || !sh)
+    {
+        return;
+    }
     const float timeSec = static_cast<float>(SDL_GetTicks()) * 0.001f;
     glDisable(GL_BLEND);
     glDisable(GL_DEPTH_TEST);

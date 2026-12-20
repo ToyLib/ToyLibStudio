@@ -16,7 +16,10 @@ inline void CheckRelayDelivery(toy::Application& app)
     auto invalid = registry;
     invalid.behaviors.at("StarRelay.Welcome").requiredActions.push_back("Missing.Action");
     bool rejected = false;
-    try { runtime::CharacterRuntime incomplete(&app, *master, {}, nullptr, invalid); }
+    try
+    {
+        runtime::CharacterRuntime incomplete(&app, *master, {}, nullptr, invalid);
+    }
     catch (const std::runtime_error& e)
     {
         rejected = std::string_view(e.what()).find("Greeting: missing action Missing.Action") != std::string_view::npos;
@@ -35,7 +38,10 @@ inline void CheckRelayDelivery(toy::Application& app)
     target->SetPosition(Vector3(0, 0, 2));
     tick();
     CHECK(npc.GetBody().GetForward().z > .99f);
-    for (int i = 0; i < 100; ++i) tick();
+    for (int i = 0; i < 100; ++i)
+    {
+        tick();
+    }
     target->SetPosition(Vector3(-2, 0, 0));
     tick();
     CHECK(npc.GetBody().GetForward().z > .99f);

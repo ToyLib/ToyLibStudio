@@ -96,7 +96,10 @@ std::unique_ptr<Application> CreateGameApplication(
         // Entry.h の所属先を使い、以前のビルドで残った同名フォルダは参照しない。
         kit::StudioPaths::MountProject(*app->GetAssetManager(), game.ProjectDirectory());
     }
-    if (app) ImGuiSystem::Attach(*app);
+    if (app)
+    {
+        ImGuiSystem::Attach(*app);
+    }
     return app;
 }
 

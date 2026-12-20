@@ -30,7 +30,10 @@ struct GameRegistration
     constexpr RenderBackendType ResolveBackend(RenderBackendType preferred,
                                                RenderBackendType requested = RenderBackendType::Unknown) const
     {
-        if (!OpenGLEnabled || vulkanOnly) return RenderBackendType::Vulkan;
+        if (!OpenGLEnabled || vulkanOnly)
+        {
+            return RenderBackendType::Vulkan;
+        }
         return requested == RenderBackendType::Unknown ? preferred : requested;
     }
 

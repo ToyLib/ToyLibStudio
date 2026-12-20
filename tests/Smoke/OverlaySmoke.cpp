@@ -47,7 +47,10 @@ struct OverlaySmoke final : toy::Application
         CHECK(GetRenderer()->GetVirtualWidth() == 320 && GetRenderer()->GetVirtualHeight() == 240);
         // macOS で画面がスリープ中でも GL のフレーム提示待ちで停止しないようにする。
 #if TOY_ENABLE_OPENGL
-        if (SDL_GL_GetCurrentContext()) GetRenderer()->SetVSync(false);
+        if (SDL_GL_GetCurrentContext())
+        {
+            GetRenderer()->SetVSync(false);
+        }
 #endif
         CHECK(flow.RegisterScene<toy::kit::IScene>("Room"));
         CHECK(flow.SetInitialScene("Room"));
@@ -84,8 +87,12 @@ struct OverlaySmoke final : toy::Application
         SDL_Event close{};
         close.type = SDL_EVENT_WINDOW_CLOSE_REQUESTED;
         for (int i = 0; i < count; ++i)
+        {
             if (std::string_view(SDL_GetWindowTitle(windows[i])) == title)
+            {
                 close.window.windowID = SDL_GetWindowID(windows[i]);
+            }
+        }
         SDL_free(windows);
         CHECK(close.window.windowID && SDL_PushEvent(&close));
     }
@@ -135,14 +142,18 @@ struct OverlaySmoke final : toy::Application
     {
         // Update runs outside the renderer's command recording interval.
         if (auto* vk = dynamic_cast<toy::VKRenderer*>(GetRenderer()))
+        {
             CHECK(!vk->GetOverlayFrame().commands);
+        }
         flow.Update(dt);
         auto* gui = toy::ImGuiSystem::Get(*this);
         CHECK(gui && gui->GetDebugMonitor());
         auto* monitor = gui->GetDebugMonitor();
         // Scene updates reapply their own settings. Keep both stages active across resizes.
         if (toy::RenderBackendState::Get().IsVK())
+        {
             GetRenderer()->SetPostEffect({{toy::PostEffectType::Sepia}, {toy::PostEffectType::CRT}});
+        }
         switch (frame++)
         {
         case 0:
@@ -167,7 +178,10 @@ struct OverlaySmoke final : toy::Application
                     CHECK(volume && volume->WasActive);
                 }
                 ++draws;
-                if (toy::ImGuiSystem::Get(*this)->IsEditorHidden()) ++hiddenDraws;
+                if (toy::ImGuiSystem::Get(*this)->IsEditorHidden())
+                {
+                    ++hiddenDraws;
+                }
             });
             flow.ToggleSceneSelector();
             CHECK(flow.IsSceneSelectorOpen());
@@ -194,7 +208,12 @@ struct OverlaySmoke final : toy::Application
             borderProbe = gui->RegisterPanel([this] {
                 bool red = false;
                 for (const auto& vertex : ImGui::GetForegroundDrawList()->VtxBuffer)
-                    if (vertex.col == IM_COL32(255, 48, 48, 230)) red = true;
+                {
+                    if (vertex.col == IM_COL32(255, 48, 48, 230))
+                    {
+                        red = true;
+                    }
+                }
                 CHECK(red == flow.IsSceneEditorOpen());
                 ++borderChecks;
             });
@@ -225,15 +244,24 @@ struct OverlaySmoke final : toy::Application
         case 12:
             CHECK(gui->HasToolWindow());
             child.reset();
-            if (UsesEditorWindow()) CloseWindow("Debug Monitor (F4)");
+            if (UsesEditorWindow())
+            {
+                CloseWindow("Debug Monitor (F4)");
+            }
             break;
         case 14:
         {
             CHECK(!gui->IsEditorHidden());
             const auto mode = GetRenderer()->GetGpuProfile().mode;
             CHECK(flow.IsSceneEditorOpen());
-            if (UsesEditorWindow()) CHECK(!monitor->IsDetailsEnabled());
-            else monitor->SetDetailsEnabled(false);
+            if (UsesEditorWindow())
+            {
+                CHECK(!monitor->IsDetailsEnabled());
+            }
+            else
+            {
+                monitor->SetDetailsEnabled(false);
+            }
             CHECK(monitor->IsEnabled() && GetRenderer()->GetGpuProfile().mode == mode);
             CHECK((hiddenDraws > 0) == !UsesEditorWindow());
             PressTab();
@@ -255,7 +283,10 @@ struct OverlaySmoke final : toy::Application
             panel.reset();
             {
                 const auto& profile = GetRenderer()->GetGpuProfile();
-                if (profile.mode != toy::GpuProfileMode::Off) CHECK(profile.latest.frame > 0);
+                if (profile.mode != toy::GpuProfileMode::Off)
+                {
+                    CHECK(profile.latest.frame > 0);
+                }
                 monitor->SetEnabled(false);
                 CHECK(profile.mode == toy::GpuProfileMode::Off && !profile.latest.frame);
             }
@@ -323,9 +354,15 @@ struct OverlaySmoke final : toy::Application
 
 int main(int argc, char** argv)
 {
-    if (argc > 1) toy::RenderBackendState::Get().Set(toy::ParseRenderBackend(argv[1]));
+    if (argc > 1)
+    {
+        toy::RenderBackendState::Get().Set(toy::ParseRenderBackend(argv[1]));
+    }
     OverlaySmoke app;
-    if (!app.Initialize()) return 1;
+    if (!app.Initialize())
+    {
+        return 1;
+    }
     app.RunLoop();
     app.Shutdown();
     CHECK(app.frame >= 27 && app.draws >= 12);

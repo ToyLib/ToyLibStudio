@@ -39,7 +39,12 @@ struct ActiveGames
         {
             std::error_code ec;
             for (fs::directory_iterator it(dir, ec), end; !ec && it != end; it.increment(ec))
-                if (IsGameDirectory(*it)) return true;
+            {
+                if (IsGameDirectory(*it))
+                {
+                    return true;
+                }
+            }
         }
         return false;
     }
@@ -52,18 +57,39 @@ struct ActiveGames
         while (std::getline(input, line))
         {
             auto equalPos = line.find('=');
-            if (equalPos == std::string::npos) continue;
+            if (equalPos == std::string::npos)
+            {
+                continue;
+            }
             std::istringstream row(line.substr(0, equalPos));
             std::string word;
-            if (!(row >> word)) continue;
-            if (word == "inline") row >> word;
-            if (word != "constexpr" || !(row >> word) || word != "int") continue;
-            if (!(row >> word) || word != "ListPriority") continue;
-            if (row >> word) continue;
+            if (!(row >> word))
+            {
+                continue;
+            }
+            if (word == "inline")
+            {
+                row >> word;
+            }
+            if (word != "constexpr" || !(row >> word) || word != "int")
+            {
+                continue;
+            }
+            if (!(row >> word) || word != "ListPriority")
+            {
+                continue;
+            }
+            if (row >> word)
+            {
+                continue;
+            }
             std::istringstream literal(line.substr(equalPos + 1));
             char end;
             int value;
-            if (literal >> value >> end && end == ';') return value;
+            if (literal >> value >> end && end == ';')
+            {
+                return value;
+            }
         }
         return {};
     }
@@ -80,23 +106,38 @@ struct ActiveGames
         std::error_code ec;
         for (const auto& dir : {root, root.parent_path() / "Sandbox"})
         {
-            if (!fs::exists(dir, ec) && !ec) continue;
+            if (!fs::exists(dir, ec) && !ec)
+            {
+                continue;
+            }
             for (fs::directory_iterator it(dir, ec), end; !ec && it != end; it.increment(ec))
             {
-                if (!IsGameDirectory(*it)) continue;
+                if (!IsGameDirectory(*it))
+                {
+                    continue;
+                }
                 const auto id = it->path().filename().string();
                 if (!games.emplace(id, false).second)
                 {
                     duplicate = id;
                     return false;
                 }
-                if (dir != root) sandbox.insert(id);
+                if (dir != root)
+                {
+                    sandbox.insert(id);
+                }
                 displayOrder.push_back(id);
                 priorities.emplace(id, Priority(it->path() / "Entry.h"));
             }
-            if (ec) return false;
+            if (ec)
+            {
+                return false;
+            }
         }
-        if (games.empty()) return false;
+        if (games.empty())
+        {
+            return false;
+        }
         // GameFactories.h.in と同じく Game → Sandbox、指定あり → 未指定、同順位は ID 順。
         auto key = [&](const std::string& id) {
             const auto priority = priorities.at(id);
@@ -105,16 +146,25 @@ struct ActiveGames
         std::sort(displayOrder.begin(), displayOrder.end(), [&](const auto& a, const auto& b) {
             return key(a) < key(b);
         });
-        if (!fs::exists(file, ec)) return !ec;
+        if (!fs::exists(file, ec))
+        {
+            return !ec;
+        }
 
         std::ifstream input(file);
         std::string line;
         while (std::getline(input, line))
         {
             const auto start = line.find_first_not_of(" \t\r");
-            if (start == std::string::npos) continue;
+            if (start == std::string::npos)
+            {
+                continue;
+            }
             const auto id = line.substr(start, line.find_last_not_of(" \t\r") - start + 1);
-            if (auto game = games.find(id); game != games.end()) game->second = true;
+            if (auto game = games.find(id); game != games.end())
+            {
+                game->second = true;
+            }
         }
         return input.eof() && !input.bad();
     }
@@ -138,7 +188,10 @@ struct ActiveGames
         for (size_t i = 0; i < current.size(); ++i)
         {
             std::string id(current[i].id);
-            if (!games.contains(id)) rows.push_back({id, static_cast<int>(i)});
+            if (!games.contains(id))
+            {
+                rows.push_back({id, static_cast<int>(i)});
+            }
         }
         return rows;
     }
@@ -149,9 +202,17 @@ struct ActiveGames
         temp += ".tmp";
         std::ofstream output(temp);
         for (const auto& [id, selected] : games)
-            if (selected) output << id << '\n';
+        {
+            if (selected)
+            {
+                output << id << '\n';
+            }
+        }
         output.close();
-        if (!output) return false;
+        if (!output)
+        {
+            return false;
+        }
         std::error_code ec;
         std::filesystem::rename(temp, file, ec);
         return !ec;

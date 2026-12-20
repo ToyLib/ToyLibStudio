@@ -26,7 +26,9 @@ public:
     void Start()
     {
         if (mState == State::Ready)
+        {
             mState = mLimit > 0 ? State::Playing : State::TimedOut;
+        }
     }
     void Update(float dt) { Advance(mElapsed, dt); }
     void Penalize(float seconds) { Advance(mPenalty, seconds); }
@@ -34,7 +36,10 @@ public:
     // 同じフレームで Clear を呼んでも結果は変わらない。再利用する場合は Reset してから Start する。
     void Clear()
     {
-        if (Playing()) mState = State::Cleared;
+        if (Playing())
+        {
+            mState = State::Cleared;
+        }
     }
     void Reset()
     {
@@ -45,9 +50,15 @@ public:
 private:
     void Advance(double& counter, float seconds)
     {
-        if (!Playing() || !std::isfinite(seconds) || seconds <= 0) return;
+        if (!Playing() || !std::isfinite(seconds) || seconds <= 0)
+        {
+            return;
+        }
         counter += seconds;
-        if (Remaining() == 0) mState = State::TimedOut;
+        if (Remaining() == 0)
+        {
+            mState = State::TimedOut;
+        }
     }
     State mState = State::Ready;
     double mLimit, mElapsed = 0, mPenalty = 0;

@@ -11,7 +11,10 @@ namespace onitaiji {
 Difficulty LoadDifficulty(const std::string& path)
 {
     nlohmann::json root;
-    if (!JsonHelper::LoadFromFile(path, root)) return {};
+    if (!JsonHelper::LoadFromFile(path, root))
+    {
+        return {};
+    }
 
     try
     {
@@ -20,9 +23,13 @@ Difficulty LoadDifficulty(const std::string& path)
         const auto& ratio = preset.at("spawnPointRatio");
         const auto& scale = preset.at("respawnTimeScale");
         if (!ratio.is_number() || ratio < 0 || ratio > 1)
+        {
             throw std::invalid_argument("spawnPointRatio must be between 0 and 1");
+        }
         if (!scale.is_number() || !std::isfinite(scale.get<float>()) || scale.get<float>() <= 0)
+        {
             throw std::invalid_argument("respawnTimeScale must be positive");
+        }
         return {ratio.get<double>(), scale.get<float>()};
     }
     catch (const std::exception& e)
@@ -45,7 +52,10 @@ void Difficulty::Apply(toy::kit::SpawnerDesc& spawner) const
     spawner.respawnDelaySec *= respawnTimeScale;
     for (auto& point : spawner.points)
     {
-        if (point.respawnDelaySec) *point.respawnDelaySec *= respawnTimeScale;
+        if (point.respawnDelaySec)
+        {
+            *point.respawnDelaySec *= respawnTimeScale;
+        }
     }
 }
 

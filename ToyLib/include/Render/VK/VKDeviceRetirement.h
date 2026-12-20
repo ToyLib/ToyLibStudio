@@ -17,10 +17,22 @@ struct VKRetiredImage
 
     void Destroy(VkDevice device) const
     {
-        if (sampler) vkDestroySampler(device, sampler, nullptr);
-        if (view) vkDestroyImageView(device, view, nullptr);
-        if (image) vkDestroyImage(device, image, nullptr);
-        if (memory) vkFreeMemory(device, memory, nullptr);
+        if (sampler)
+        {
+            vkDestroySampler(device, sampler, nullptr);
+        }
+        if (view)
+        {
+            vkDestroyImageView(device, view, nullptr);
+        }
+        if (image)
+        {
+            vkDestroyImage(device, image, nullptr);
+        }
+        if (memory)
+        {
+            vkFreeMemory(device, memory, nullptr);
+        }
     }
 };
 
@@ -31,8 +43,14 @@ struct VKRetiredBuffer
 
     void Destroy(VkDevice device) const
     {
-        if (buffer) vkDestroyBuffer(device, buffer, nullptr);
-        if (memory) vkFreeMemory(device, memory, nullptr);
+        if (buffer)
+        {
+            vkDestroyBuffer(device, buffer, nullptr);
+        }
+        if (memory)
+        {
+            vkFreeMemory(device, memory, nullptr);
+        }
     }
 };
 
@@ -43,7 +61,10 @@ struct VKRetiredCompute
 
     void Destroy(VkDevice device) const
     {
-        for (const auto& buffer : buffers) buffer.Destroy(device);
+        for (const auto& buffer : buffers)
+        {
+            buffer.Destroy(device);
+        }
         // The unique_ptr releases the pipeline when this detached item leaves scope.
     }
 };
@@ -57,18 +78,25 @@ public:
     void RetireImage(VkSampler sampler, VkImageView view, VkImage image, VkDeviceMemory memory)
     {
         if (sampler || view || image || memory)
+        {
             mQueue.Retire(VKRetiredImage{sampler, view, image, memory});
+        }
     }
 
     void RetireBuffer(VkBuffer buffer, VkDeviceMemory memory)
     {
-        if (buffer || memory) mQueue.Retire(VKRetiredBuffer{buffer, memory});
+        if (buffer || memory)
+        {
+            mQueue.Retire(VKRetiredBuffer{buffer, memory});
+        }
     }
 
     void RetireCompute(std::unique_ptr<VKComputePipeline> pipeline, std::vector<VKRetiredBuffer> buffers)
     {
         if (pipeline || !buffers.empty())
+        {
             mQueue.Retire(VKRetiredCompute{std::move(pipeline), std::move(buffers)});
+        }
     }
 
     void BeginRecording() { mQueue.BeginRecording(); }

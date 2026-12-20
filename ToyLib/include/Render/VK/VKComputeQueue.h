@@ -21,7 +21,9 @@ public:
     void Enqueue(const void* owner, Record record)
     {
         if (owner && record)
+        {
             mJobs.push_back({owner, std::move(record)});
+        }
     }
 
     void Cancel(const void* owner)
@@ -34,9 +36,13 @@ public:
     void RecordAll(VkCommandBuffer cmd)
     {
         if (!cmd)
+        {
             return;
+        }
         for (const auto& job : mJobs)
+        {
             job.record(cmd);
+        }
         mJobs.clear();
     }
 

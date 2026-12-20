@@ -29,14 +29,23 @@ auto& Projects()
 bool InstallModules(const std::string& game, CharacterRegistry& registry)
 {
     const auto it = Projects().find(game);
-    if (it == Projects().end()) return false;
+    if (it == Projects().end())
+    {
+        return false;
+    }
     auto& project = it->second;
-    if (project.loading) throw std::logic_error("Recursive character registration: " + game);
+    if (project.loading)
+    {
+        throw std::logic_error("Recursive character registration: " + game);
+    }
     if (project.modules.empty() && project.load)
     {
         // Designer がゲームより先に開く場合。失敗したコンストラクタの途中結果は残さない。
         project.loading = true;
-        try { project.load(); }
+        try
+        {
+            project.load();
+        }
         catch (...)
         {
             project.modules.clear();
@@ -47,15 +56,24 @@ bool InstallModules(const std::string& game, CharacterRegistry& registry)
         project.load = nullptr;
     }
     // モジュールのないゲームは標準機能と生成済み一覧だけで編集できる。
-    if (project.modules.empty()) return false;
-    for (auto install : project.modules) install(registry);
+    if (project.modules.empty())
+    {
+        return false;
+    }
+    for (auto install : project.modules)
+    {
+        install(registry);
+    }
     return true;
 }
 
 void ReadFields(const Json& json, CharacterRegistry::BehaviorSpec& spec)
 {
     spec.description = json.value("description", "");
-    if (!json.contains("fields")) return;
+    if (!json.contains("fields"))
+    {
+        return;
+    }
     for (const auto& [key, item] : json.at("fields").items())
     {
         CharacterRegistry::Field field{item.at("label"), item.value("unit", ""),
@@ -63,7 +81,9 @@ void ReadFields(const Json& json, CharacterRegistry::BehaviorSpec& spec)
         if (!spec.defaults.contains(key) || !std::isfinite(field.min) || !std::isfinite(field.max) ||
             !std::isfinite(field.step) || field.step <= 0 || field.min < 0 ||
             !(field.min <= spec.defaults.at(key) && spec.defaults.at(key) <= field.max))
+        {
             throw std::invalid_argument("Invalid parameter range: " + key);
+        }
         spec.fields.emplace(key, std::move(field));
     }
 }
@@ -78,36 +98,63 @@ void CharacterRegistry::RegisterAction(ActionSpec spec)
         (spec.Ongoing() && (spec.handler || !spec.service.empty())) ||
         spec.policy.channels.contains("") || !std::isfinite(spec.policy.duration) || spec.policy.duration < 0 ||
         !actions.emplace(id, std::move(spec)).second)
+    {
         throw std::invalid_argument("Invalid or duplicate Action " + id);
+    }
 }
 
+// 役割に応じて標準のアクションと遷移条件を登録し、グラフから ID で参照できるようにする。
 void CharacterRegistry::Standard(const character::CharacterData& data)
 {
-    if (standardInstalled) return;
+    if (standardInstalled)
+    {
+        return;
+    }
     standardInstalled = true;
-    if (data.role == character::CharacterRole::Enemy || data.role == character::CharacterRole::Companion) CombatActions(data);
+    if (data.role == character::CharacterRole::Enemy || data.role == character::CharacterRole::Companion)
+    {
+        CombatActions(data);
+    }
     if (data.role == character::CharacterRole::Player)
     {
         conditions.emplace("ToyKit.TargetLocked", PlayerStateMachine::TargetLocked);
         conditions.emplace("ToyKit.TargetReleased", PlayerStateMachine::TargetReleased);
         RegisterAction({"ToyKit.SelectTarget", "L2 でロック、L1 / R1 で切替、B で解除",
             [](Character& body, const ActionRequest& request) {
-                if (!request.input) return false;
+                if (!request.input)
+                {
+                    return false;
+                }
                 const auto& input = *request.input;
-                if (input.Pressed(Button::B)) body.ReleaseTarget();
-                else if (input.Pressed(Button::L2)) body.TryLockOnTarget();
-                else character::SelectPlayerTarget(body, input);
+                if (input.Pressed(Button::B))
+                {
+                    body.ReleaseTarget();
+                }
+                else if (input.Pressed(Button::L2))
+                {
+                    body.TryLockOnTarget();
+                }
+                else
+                {
+                    character::SelectPlayerTarget(body, input);
+                }
                 return true;
             }, true, true});
+        // プレイヤーの入力を移動やジャンプなどの標準アクション要求に変換する。
         struct PlayerControl final : Behavior
         {
             void Input(BehaviorContext& ctx, const InputState& input) override
             {
                 ctx.Request("ToyKit.Move", &input);
-                if (input.Pressed(Button::A)) ctx.Request("ToyKit.Jump");
+                if (input.Pressed(Button::A))
+                {
+                    ctx.Request("ToyKit.Jump");
+                }
                 if (input.Pressed(Button::L1) || input.Pressed(Button::R1) ||
                     input.Pressed(Button::L2) || input.Pressed(Button::B))
+                {
                     ctx.Request("ToyKit.SelectTarget", &input);
+                }
             }
         };
         BehaviorSpec control{{"ToyKit.Move", "ToyKit.Jump", "ToyKit.SelectTarget"},
@@ -115,19 +162,27 @@ void CharacterRegistry::Standard(const character::CharacterData& data)
         control.preset = true;
         behaviors.emplace("ToyKit.PlayerControl", std::move(control));
         const auto motions = data.player.motions;
-        RegisterAction({"ToyKit.Move", "入力で移動する", [motions](Character& actor, const ActionRequest& request) {
-            if (!request.input || actor.IsPlayingAnimationOnce()) return false;
-            actor.ApplyMovementInput(*request.input);
-            actor.PlayAnimation(actor.GetVerticalVelocity() != 0.f ? motions.jump :
+        RegisterAction({"ToyKit.Move", "入力で移動する",
+            [motions](Character& actor, const ActionRequest& request) {
+                if (!request.input || actor.IsPlayingAnimationOnce())
+                {
+                    return false;
+                }
+                actor.ApplyMovementInput(*request.input);
+                actor.PlayAnimation(actor.GetVerticalVelocity() != 0.f ? motions.jump :
                                 actor.IsMoving() ? (actor.IsTargetLocked() ? motions.lockOnMove : motions.run) : motions.idle);
-            return true;
-        }, true, true, {}, false, {{"Movement"}}});
-        RegisterAction({"ToyKit.Jump", "ジャンプする", [motions](Character& actor, const ActionRequest&) {
-            if (!actor.IsGrounded() || actor.GetVerticalVelocity() != 0.f || actor.IsPlayingAnimationOnce()) return false;
-            actor.Jump();
-            actor.PlayAnimation(motions.jump);
-            return true;
-        }, true, false, {}, false, {{"Movement"}}});
+                return true;
+            }, true, true, {}, false, {{"Movement"}}});
+        RegisterAction({"ToyKit.Jump", "ジャンプする",
+            [motions](Character& actor, const ActionRequest&) {
+                if (!actor.IsGrounded() || actor.GetVerticalVelocity() != 0.f || actor.IsPlayingAnimationOnce())
+                {
+                    return false;
+                }
+                actor.Jump();
+                actor.PlayAnimation(motions.jump);
+                return true;
+            }, true, false, {}, false, {{"Movement"}}});
     }
     conditions.emplace("ToyKit.Defeated", [](const Observation& o) { return o.body.IsDefeated(); });
     conditions.emplace("ToyKit.Dialogue", [](const Observation& o) { return o.dialogue; });
@@ -135,19 +190,27 @@ void CharacterRegistry::Standard(const character::CharacterData& data)
     behaviors.emplace("ToyKit.Inactive", BehaviorSpec{{}, [](const auto&) { return std::make_unique<Behavior>(); }});
     conditions.emplace("ToyKit.AfterDelay", [](const Observation& info) { return info.elapsed >= info.delay; });
     const int idle = data.role == character::CharacterRole::Player ? data.player.motions.idle : data.motions.idle;
-    RegisterAction({"ToyKit.Idle", "待機モーションを再生する", [idle](Character& actor, const ActionRequest&) {
-        actor.PlayAnimation(idle);
-        return true;
-    }});
-    RegisterAction({"ToyKit.FaceTarget", "対象の方向を向く", [](Character& actor, const ActionRequest& request) {
-        if (!request.target || !request.target->IsActive()) return false;
-        FaceTowardPointXZ(actor, request.target->GetPosition());
-        return true;
-    }});
+    RegisterAction({"ToyKit.Idle", "待機モーションを再生する",
+        [idle](Character& actor, const ActionRequest&) {
+            actor.PlayAnimation(idle);
+            return true;
+        }});
+    RegisterAction({"ToyKit.FaceTarget", "対象の方向を向く",
+        [](Character& actor, const ActionRequest& request) {
+            if (!request.target || !request.target->IsActive())
+            {
+                return false;
+            }
+            FaceTowardPointXZ(actor, request.target->GetPosition());
+            return true;
+        }});
     RegisterAction({"ToyKit.Patrol", "配置した経路を巡回する", {}, false, false, "Patrol"});
     RegisterAction({"ToyKit.Flee", "対象に背を向けて逃げる", [clip = data.motions.flee]
         (Character& actor, const ActionRequest& r) {
-            if (!r.target || r.dt <= 0) return false;
+            if (!r.target || r.dt <= 0)
+            {
+                return false;
+            }
             const auto direction = DirectionAwayFromPointXZ(actor, r.target->GetPosition());
             FaceDirectionXZ(actor, direction);
             MoveInDirectionXZ(actor, direction, r.State().fleeSpeed, r.dt);
@@ -159,21 +222,29 @@ void CharacterRegistry::Standard(const character::CharacterData& data)
         [walk, idle](Character& actor, const ActionRequest& r) {
             const auto& p = r.offset;
             if (!(r.dt > 0 && p.speed > 0) || !std::isfinite(p.x) || !std::isfinite(p.z) ||
-                !std::isfinite(p.speed) || actor.IsPlayingAnimationOnce()) return false;
+                !std::isfinite(p.speed) || actor.IsPlayingAnimationOnce())
+            {
+                return false;
+            }
             const bool arrived = actor.WalkToward(r.home + Vector3(p.x, 0, p.z), p.speed, r.dt);
             actor.PlayAnimation(arrived ? idle : walk);
             return true;
         }, false, false, {}, true, {{"Movement"}}});
+    // 待機状態への入場時と、中断していた待機状態への復帰時に Idle を要求する。
     struct IdleBehavior final : Behavior
     {
         void Lifecycle(BehaviorContext& ctx, Phase phase) override
         {
-            if (phase == Phase::Enter || phase == Phase::Resume) ctx.Request("ToyKit.Idle");
+            if (phase == Phase::Enter || phase == Phase::Resume)
+            {
+                ctx.Request("ToyKit.Idle");
+            }
         }
     };
     behaviors.emplace("ToyKit.Idle", CharacterRegistry::BehaviorSpec{{"ToyKit.Idle"}, [](const auto&) {
         return std::make_unique<IdleBehavior>();
     }, {}, {{"delay", 3.f}}});
+    // 巡回経路のある個体だけを歩かせ、未設定の個体は待機させる。
     struct Patrol final : Behavior
     {
         void Tick(BehaviorContext& ctx, float) override
@@ -184,13 +255,18 @@ void CharacterRegistry::Standard(const character::CharacterData& data)
     behaviors.emplace("ToyKit.Patrol", BehaviorSpec{{"ToyKit.Idle", "ToyKit.Patrol"},
         [](const auto&) { return std::make_unique<Patrol>(); }});
     for (const auto* id : {"ToyKit.Idle", "ToyKit.Inactive", "ToyKit.Patrol"})
+    {
         behaviors.at(id).preset = true;
+    }
 }
 
 bool CharacterRegistry::Link(const std::string& game, void (*load)())
 {
     auto& project = Projects()[game];
-    if (project.load && project.load != load) throw std::logic_error("Duplicate project: " + game);
+    if (project.load && project.load != load)
+    {
+        throw std::logic_error("Duplicate project: " + game);
+    }
     project.load = load;
     return true;
 }
@@ -198,7 +274,10 @@ bool CharacterRegistry::Link(const std::string& game, void (*load)())
 void CharacterRegistry::AddModule(const std::string& game, Module module)
 {
     auto& modules = Projects()[game].modules;
-    if (std::find(modules.begin(), modules.end(), module) != modules.end()) return;
+    if (std::find(modules.begin(), modules.end(), module) != modules.end())
+    {
+        return;
+    }
     modules.push_back(module);
 }
 
@@ -236,38 +315,57 @@ CharacterRegistry CharacterRegistry::ForProject(const std::filesystem::path& gam
             std::ifstream input(file);
             const auto json = Json::parse(input);
             if (json.at("version") != 1 || json.at("game") != name)
+            {
                 throw std::invalid_argument("API version or game mismatch");
+            }
             if (linked)
             {
                 if (json != Json::parse(Catalog(name).Metadata(name)))
+                {
                     registry.catalogStatus = "API 一覧が古いためリンク済みの登録を使用します";
+                }
                 else if (registry.definitions)
+                {
                     registry.definitions->verified.insert(file);
+                }
             }
             else
             {
                 auto copy = registry;
                 copy.offline = true;
                 if (json.contains("stateGraphs"))
+                {
                     for (const auto& [id, graph] : json.at("stateGraphs").items())
+                    {
                         copy.nativeGraphs.emplace(id, ParseDefinition(graph.dump(), id));
+                    }
+                }
                 if (json.contains("assignments"))
                 {
                     json.at("assignments").get_to(copy.assignments);
                     for (const auto& [actor, id] : copy.assignments)
+                    {
                         if (!character::ValidId(actor) || !copy.nativeGraphs.contains(id))
+                        {
                             throw std::invalid_argument("Invalid StateMachine assignment: " + actor);
+                        }
+                    }
                 }
                 for (const auto& a : json.at("actions"))
                 {
                     std::string id = a.at("id");
-                    if (id.starts_with("ToyKit.")) continue;
+                    if (id.starts_with("ToyKit."))
+                    {
+                        continue;
+                    }
                     ActionSpec spec{id, a.at("description"), {}, a.at("playerOnly"), a.at("requiresInput"),
                                     a.at("service"), a.value("walkOffset", false)};
                     spec.catalogOngoing = a.value("ongoing", false);
                     if (a.contains("channels"))
+                    {
                         spec.policy = {a.at("channels").get<std::set<std::string>>(), a.at("priority"),
                                        a.at("interruptible"), a.at("resumeOnPop"), a.at("cancelOnDamage"), a.at("duration")};
+                    }
                     copy.actions.emplace(id, std::move(spec));
                 }
                 for (const auto& b : json.at("behaviors"))
@@ -280,24 +378,37 @@ CharacterRegistry CharacterRegistry::ForProject(const std::filesystem::path& gam
                         copy.behaviors.emplace(id, std::move(spec));
                     }
                 }
-                for (const auto& id : json.at("conditions")) copy.conditions.emplace(id.get<std::string>(), Condition{});
+                for (const auto& id : json.at("conditions"))
+                {
+                    copy.conditions.emplace(id.get<std::string>(), Condition{});
+                }
                 copy.catalogStatus = "生成済み API を参照中。ゲーム固有の C++ 実装は未リンクです。";
                 registry = std::move(copy);
             }
         }
-        catch (const std::exception& e) { registry.catalogStatus = e.what(); }
+        catch (const std::exception& e)
+        {
+            registry.catalogStatus = e.what();
+        }
     }
-    else if (!linked) registry.catalogStatus = "Kit 標準のみ。ゲーム API 未検証";
+    else if (!linked)
+    {
+        registry.catalogStatus = "Kit 標準のみ。ゲーム API 未検証";
+    }
     registry.LoadScripts(game);
     return registry;
 }
 
 std::filesystem::path CharacterRegistry::ScriptPath(const BehaviorSpec& spec) const
 {
-    if (spec.preset) return StudioPaths::StandardRoot(gameRoot) / "Behaviors" / spec.script;
+    if (spec.preset)
+    {
+        return StudioPaths::StandardRoot(gameRoot) / "Behaviors" / spec.script;
+    }
     return character::BehaviorScriptPath(gameRoot, spec.script);
 }
 
+// プロジェクトで定義されたスクリプトを読み込み、振る舞いの識別子から参照できるようにする。
 CharacterDefinitions::Scripts CharacterDefinitions::ReadScripts(const std::filesystem::path& root)
 {
     TOY_PROFILE_SCOPE(declarations);
@@ -308,10 +419,15 @@ CharacterDefinitions::Scripts CharacterDefinitions::ReadScripts(const std::files
     if (fs::is_directory(presets))
     {
         if (fs::canonical(presets).parent_path() != fs::canonical(standard))
+        {
             throw std::invalid_argument("Invalid preset directory");
+        }
         for (const auto& file : fs::directory_iterator(presets))
         {
-            if (file.path().extension() != ".json") continue;
+            if (file.path().extension() != ".json")
+            {
+                continue;
+            }
             const auto name = file.path().stem().string();
             const auto id = "ToyKit.Preset." + name;
             CharacterRegistry::BehaviorSpec spec;
@@ -321,38 +437,60 @@ CharacterDefinitions::Scripts CharacterDefinitions::ReadScripts(const std::files
             const auto lua = presets / spec.script;
             if (!StudioPaths::ValidId(name) || file.is_symlink() || !file.is_regular_file() ||
                 fs::is_symlink(lua) || !fs::is_regular_file(lua) || result.contains(id))
+            {
                 throw std::invalid_argument("Invalid or duplicate preset " + id);
+            }
             std::ifstream in(file.path());
             const auto json = Json::parse(in);
             if (json.at("version") != 1 || json.at("id") != id || json.contains("script"))
+            {
                 throw std::invalid_argument("Invalid preset " + id);
+            }
             json.at("requiredActions").get_to(spec.requiredActions);
             spec.defaults = json.value("defaults", character::BehaviorArgs{});
             ReadFields(json, spec);
-            if (spec.fields.size() != spec.defaults.size()) throw std::invalid_argument("Missing preset fields " + id);
+            if (spec.fields.size() != spec.defaults.size())
+            {
+                throw std::invalid_argument("Missing preset fields " + id);
+            }
             result.emplace(id, Declaration{std::move(spec)});
         }
     }
     const auto dir = root / character::BehaviorDirectory;
-    if (!fs::is_directory(dir)) return result;
+    if (!fs::is_directory(dir))
+    {
+        return result;
+    }
     for (const auto& file : fs::directory_iterator(dir))
     {
-        if (file.path().extension() != ".json") continue;
+        if (file.path().extension() != ".json")
+        {
+            continue;
+        }
         const auto script = file.path().stem().string() + ".lua";
         const auto lua = character::BehaviorScriptPath(root, script);
         if (file.is_symlink() || !file.is_regular_file() || lua.empty() || !fs::is_regular_file(lua))
+        {
             throw std::invalid_argument("Invalid Lua behavior pair " + file.path().string());
+        }
         std::ifstream input(file.path());
         auto json = Json::parse(input);
         auto id = json.at("id").get<std::string>();
         if (id.starts_with("ToyKit.Preset.") || json.at("version") != 1 || id.empty() || json.contains("script"))
+        {
             throw std::invalid_argument("Invalid Lua behavior " + file.path().string());
+        }
         auto [it, fresh] = result.try_emplace(id);
-        if (!fresh) throw std::invalid_argument("Duplicate behavior spec " + id);
+        if (!fresh)
+        {
+            throw std::invalid_argument("Duplicate behavior spec " + id);
+        }
         auto& spec = it->second.spec;
         it->second.inherits = !json.contains("requiredActions");
         if (it->second.inherits && json.contains("defaults"))
+        {
             throw std::invalid_argument("Missing Behavior spec " + id);
+        }
         if (!it->second.inherits)
         {
             json.at("requiredActions").get_to(spec.requiredActions);
@@ -360,8 +498,12 @@ CharacterDefinitions::Scripts CharacterDefinitions::ReadScripts(const std::files
             ReadFields(json, spec);
             spec.parameterSchema = json.value("parameterSchema", "");
             for (auto& [key, value] : spec.defaults)
+            {
                 if (key.empty() || !std::isfinite(value) || value < 0)
+                {
                     throw std::invalid_argument("Invalid default " + id + "." + key);
+                }
+            }
         }
         spec.script = script;
     }
@@ -376,23 +518,32 @@ void CharacterRegistry::LoadScripts(const std::filesystem::path& root)
     const auto key = std::filesystem::absolute(gameRoot);
     auto found = cache.find(key);
     if (found == cache.end())
+    {
         found = cache.emplace(key, CharacterDefinitions::ReadScripts(gameRoot)).first;
+    }
     for (const auto& [id, declaration] : found->second)
     {
         if (!declaration.inherits)
         {
             if (!behaviors.emplace(id, declaration.spec).second)
+            {
                 throw std::invalid_argument("Duplicate behavior spec " + id);
+            }
             continue;
         }
         auto it = behaviors.find(id);
         if (it == behaviors.end())
         {
-            if (!catalogStatus.empty() && !offline) continue;
+            if (!catalogStatus.empty() && !offline)
+            {
+                continue;
+            }
             throw std::invalid_argument("Missing Behavior spec " + id);
         }
         if (it->second.preset || !it->second.script.empty())
+        {
             throw std::invalid_argument("Duplicate behavior spec " + id);
+        }
         it->second.script = declaration.spec.script;
     }
 }
@@ -401,15 +552,23 @@ const StateGraph& CharacterDefinitions::Graph(const std::filesystem::path& file,
                                               const StateGraph* native)
 {
     const auto key = std::filesystem::absolute(file);
-    if (auto it = graphs.find(key); it != graphs.end()) return it->second;
+    if (auto it = graphs.find(key); it != graphs.end())
+    {
+        return it->second;
+    }
     return graphs.emplace(key, native ? ApplyOverrides(*native, file) : ReadDefinition(file)).first->second;
 }
 
 std::string CharacterRegistry::GraphId(const character::CharacterData& data) const
 {
-    if (const auto it = assignments.find(data.id); it != assignments.end()) return it->second;
+    if (const auto it = assignments.find(data.id); it != assignments.end())
+    {
+        return it->second;
+    }
     if (!character::ValidId(data.stateGraph))
+    {
         throw std::invalid_argument(data.id + ": State Machine が未設定です。C++ の AssignTo と Character の設定を確認してください。");
+    }
     return data.stateGraph;
 }
 
@@ -458,11 +617,19 @@ const std::map<std::string, CharacterRegistry::BehaviorSpec>& CharacterRegistry:
 
 const CharacterRegistry::BehaviorSpec& CharacterRegistry::StateParameters(const character::StateDefinition& row) const
 {
-    if (row.parameterSchema.empty()) return behaviors.at(row.behavior);
-    if (auto it = StandardSchemas().find(row.parameterSchema); it != StandardSchemas().end()) return it->second;
+    if (row.parameterSchema.empty())
+    {
+        return behaviors.at(row.behavior);
+    }
+    if (auto it = StandardSchemas().find(row.parameterSchema); it != StandardSchemas().end())
+    {
+        return it->second;
+    }
     const auto it = behaviors.find(row.parameterSchema);
     if (it == behaviors.end() || !it->second.preset || it->second.defaults.empty())
+    {
         throw std::invalid_argument(row.id + "：不明なステートパラメーター定義 " + row.parameterSchema);
+    }
     return it->second;
 }
 
@@ -482,7 +649,10 @@ character::BehaviorArgs CharacterRegistry::ResolveParameters(const character::St
 character::BehaviorArgs CharacterRegistry::BehaviorSpec::Resolve(const character::BehaviorArgs& overrides) const
 {
     auto args = defaults;
-    for (const auto& [key, value] : overrides) args[key] = value;
+    for (const auto& [key, value] : overrides)
+    {
+        args[key] = value;
+    }
     return args;
 }
 
@@ -491,8 +661,14 @@ CharacterRegistry::BehaviorSpec::ParameterIssue(const character::BehaviorArgs& o
 {
     for (const auto& [key, value] : overrides)
     {
-        if (!defaults.contains(key)) return Issue{key, "未定義のパラメーター " + key};
-        if (!std::isfinite(value) || value < 0) return Issue{key, key + " は 0 以上の数値にしてください。"};
+        if (!defaults.contains(key))
+        {
+            return Issue{key, "未定義のパラメーター " + key};
+        }
+        if (!std::isfinite(value) || value < 0)
+        {
+            return Issue{key, key + " は 0 以上の数値にしてください。"};
+        }
         if (auto it = fields.find(key); it != fields.end())
         {
             const auto& f = it->second;
@@ -508,20 +684,33 @@ CharacterRegistry::BehaviorSpec::ParameterIssue(const character::BehaviorArgs& o
     {
         const auto args = Resolve(overrides);
         if (args.at("fleeDurationMin") > args.at("fleeDurationMax"))
+        {
             return Issue{"fleeDurationMin", "逃走時間の下限は上限以下にしてください。"};
+        }
         if (args.at("observeDurationMin") > args.at("observeDurationMax"))
+        {
             return Issue{"observeDurationMin", "観察時間の下限は上限以下にしてください。"};
+        }
     }
     if (parameterSchema == "ToyKit.Battle" && overrides.contains("approachOnAttack") &&
         overrides.at("approachOnAttack") != 0 && overrides.at("approachOnAttack") != 1)
+    {
         return Issue{"approachOnAttack", "踏み込みは 0 または 1 を指定してください。"};
+    }
     if (parameterSchema == "ToyKit.Preset.FollowLeader")
     {
         const auto args = Resolve(overrides);
         for (const auto* key : {"followSpeed", "followDistance", "stopDistance", "returnDistance", "maxLeaderDistance"})
-            if (!args.contains(key)) return Issue{key, std::string("追従パラメーターがありません。") + key};
+        {
+            if (!args.contains(key))
+            {
+                return Issue{key, std::string("追従パラメーターがありません。") + key};
+            }
+        }
         if (args.at("stopDistance") >= args.at("followDistance"))
+        {
             return Issue{"stopDistance", "停止距離を追従開始距離より小さくしてください。"};
+        }
         if (args.at("followDistance") > args.at("returnDistance"))
         {
             std::ostringstream text;
@@ -529,15 +718,28 @@ CharacterRegistry::BehaviorSpec::ParameterIssue(const character::BehaviorArgs& o
             return Issue{"returnDistance", text.str()};
         }
         if (args.at("returnDistance") >= args.at("maxLeaderDistance") || args.at("maxLeaderDistance") > 100.f)
+        {
             return Issue{"maxLeaderDistance", "離脱距離を合流距離より大きく、100 m 以下にしてください。"};
+        }
     }
     if (parameterSchema == "ToyKit.Preset.Wander")
     {
         const auto args = Resolve(overrides);
         for (const auto* key : {"waitMin", "waitMax", "walkMin", "walkMax"})
-            if (!args.contains(key)) return Issue{key, std::string("徘徊パラメーターがありません。") + key};
-        if (args.at("waitMin") > args.at("waitMax")) return Issue{"waitMax", "待機の最長時間を最短時間以上にしてください。"};
-        if (args.at("walkMin") > args.at("walkMax")) return Issue{"walkMax", "歩行の最長時間を最短時間以上にしてください。"};
+        {
+            if (!args.contains(key))
+            {
+                return Issue{key, std::string("徘徊パラメーターがありません。") + key};
+            }
+        }
+        if (args.at("waitMin") > args.at("waitMax"))
+        {
+            return Issue{"waitMax", "待機の最長時間を最短時間以上にしてください。"};
+        }
+        if (args.at("walkMin") > args.at("walkMax"))
+        {
+            return Issue{"walkMax", "歩行の最長時間を最短時間以上にしてください。"};
+        }
     }
     return {};
 }
@@ -548,11 +750,17 @@ CharacterRegistry::ActionUsers CharacterRegistry::CollectActionUsers(const State
     for (const auto& row : d.states)
     {
         const auto it = behaviors.find(row.behavior);
-        if (it == behaviors.end()) continue; // Incomplete drafts are diagnosed by Validate.
+        if (it == behaviors.end())
+        {
+            continue; // Incomplete drafts are diagnosed by Validate.
+        }
         for (const auto& id : it->second.requiredActions)
         {
             auto& users = result[id];
-            if (users.empty() || users.back() != row.id) users.push_back(row.id);
+            if (users.empty() || users.back() != row.id)
+            {
+                users.push_back(row.id);
+            }
         }
     }
     return result;
@@ -560,7 +768,10 @@ CharacterRegistry::ActionUsers CharacterRegistry::CollectActionUsers(const State
 
 std::string CharacterRegistry::UnlinkedDependency(const StateGraph& d) const
 {
-    if (!offline) return {};
+    if (!offline)
+    {
+        return {};
+    }
     const auto reason = [](const std::string& item) {
         return "プレビュー不可  " + item + " の C++ 実装が未リンクです。ゲームをリンクしたビルドで確認してください。";
     };
@@ -568,17 +779,26 @@ std::string CharacterRegistry::UnlinkedDependency(const StateGraph& d) const
     {
         auto it = behaviors.find(row.behavior);
         if (row.implementation == "C++" && it != behaviors.end() && it->second.catalogOnly)
+        {
             return reason(row.id + " / Behavior " + row.behavior);
+        }
     }
     for (const auto& rule : d.transitions)
     {
         auto it = conditions.find(rule.condition);
-        if (it != conditions.end() && !it->second) return reason(rule.from + " / Condition " + rule.condition);
+        if (it != conditions.end() && !it->second)
+        {
+            return reason(rule.from + " / Condition " + rule.condition);
+        }
     }
     // Every equipped action is bound when constructing the runtime, even if its state is inactive.
     for (const auto& [id, users] : CollectActionUsers(d))
+    {
         if (!id.starts_with("ToyKit.") && actions.contains(id) && !actions.at(id).Executable())
+        {
             return reason("Action " + id);
+        }
+    }
     return {};
 }
 
@@ -589,7 +809,10 @@ character::CompanionDesc CharacterRegistry::CompanionDistances(const StateGraph&
     for (const auto& row : graph.states)
     {
         const auto& spec = StateParameters(row);
-        if (spec.parameterSchema != "ToyKit.Preset.FollowLeader") continue;
+        if (spec.parameterSchema != "ToyKit.Preset.FollowLeader")
+        {
+            continue;
+        }
         const auto args = spec.Resolve(row.parameters);
         character::CompanionDesc f;
         f.followDistance = args.at("followDistance");
@@ -597,79 +820,126 @@ character::CompanionDesc CharacterRegistry::CompanionDistances(const StateGraph&
         f.returnDistance = args.at("returnDistance");
         f.maxLeaderDistance = args.at("maxLeaderDistance");
         if (resolved && (resolved->returnDistance != f.returnDistance || resolved->maxLeaderDistance != f.maxLeaderDistance))
+        {
             throw std::invalid_argument(row.id + "：すべての追従ステートで合流・離脱距離を揃えてください。");
-        if (!resolved || row.id == graph.initial) resolved = f;
+        }
+        if (!resolved || row.id == graph.initial)
+        {
+            resolved = f;
+        }
     }
     return resolved.value_or(character::CompanionDesc{});
 }
 
+// 状態グラフから参照する振る舞い、条件、アクションが登録内容と整合するかを検証する。
 void CharacterRegistry::Validate(const character::CharacterData& data, const StateGraph& d) const
 {
     ValidateStructure(d);
     if (data.role == character::CharacterRole::Companion && !data.hasCombat)
+    {
         throw std::invalid_argument("Companion requires combat");
+    }
     if (data.role == character::CharacterRole::Enemy && !data.hasCombat)
+    {
         throw std::invalid_argument("Enemy requires combat settings");
-    if (const auto expected = GraphId(data); d.id != expected) throw std::invalid_argument("Expected behavior " + expected);
+    }
+    if (const auto expected = GraphId(data); d.id != expected)
+    {
+        throw std::invalid_argument("Expected behavior " + expected);
+    }
     for (const auto& row : d.states)
     {
-        if (!behaviors.contains(row.behavior)) throw std::invalid_argument(row.id + ": unknown behavior " + row.behavior);
+        if (!behaviors.contains(row.behavior))
+        {
+            throw std::invalid_argument(row.id + ": unknown behavior " + row.behavior);
+        }
         const auto& spec = behaviors.at(row.behavior);
         if ((row.implementation == "Lua" && spec.script.empty()) ||
             (row.implementation == "C++" && !spec.create && !spec.catalogOnly) ||
             (row.implementation != "Lua" && row.implementation != "C++"))
+        {
             throw std::invalid_argument(row.id + ": missing implementation " + row.implementation);
+        }
         const auto& schema = StateParameters(row);
         if ((schema.parameterSchema == "ToyKit.Preset.FollowLeader" || spec.parameterSchema == "ToyKit.Preset.FollowLeader")
             && data.role != character::CharacterRole::Companion)
+        {
             throw std::invalid_argument(row.id + "：FollowLeader は Companion 専用です。");
+        }
         auto stateValues = row.parameters;
         if (StandardSchemas().contains(row.parameterSchema))
+        {
             std::erase_if(stateValues, [&](const auto& item) {
                 return !schema.defaults.contains(item.first) && spec.defaults.contains(item.first);
             });
+        }
         if (auto issue = schema.ParameterIssue(stateValues))
+        {
             throw std::invalid_argument(row.id + "：" + issue->message);
+        }
         if (&schema != &spec)
         {
             auto shared = schema.Resolve(row.parameters);
             std::erase_if(shared, [&](const auto& pair) { return !spec.defaults.contains(pair.first); });
             if (auto issue = spec.ParameterIssue(shared))
+            {
                 throw std::invalid_argument(row.id + "：" + issue->message);
+            }
         }
         for (const auto& action : spec.requiredActions)
         {
             const auto it = actions.find(action);
-            if (it == actions.end()) throw std::invalid_argument(row.id + ": missing action " + action);
+            if (it == actions.end())
+            {
+                throw std::invalid_argument(row.id + ": missing action " + action);
+            }
             if (it->second.playerOnly && data.role != character::CharacterRole::Player)
+            {
                 throw std::invalid_argument(row.id + ": player-only action " + action);
+            }
         }
     }
-    if (data.role == character::CharacterRole::Companion) CompanionDistances(d);
+    if (data.role == character::CharacterRole::Companion)
+    {
+        CompanionDistances(d);
+    }
     for (const auto& r : d.transitions)
     {
         if (r.condition.starts_with(EventPrefix))
         {
             if (!ValidEvent(r.condition.substr(EventPrefix.size())))
+            {
                 throw std::invalid_argument(r.from + ": invalid Behavior event " + r.condition);
+            }
         }
         else if (!conditions.contains(r.condition))
+        {
             throw std::invalid_argument(r.from + ": unknown condition " + r.condition);
+        }
     }
 }
 
 CharacterRegistry CharacterRegistry::Catalog(const std::string& game)
 {
     auto catalog = TryCatalog(game);
-    if (!catalog) throw std::invalid_argument("No character modules: " + game);
+    if (!catalog)
+    {
+        throw std::invalid_argument("No character modules: " + game);
+    }
     return std::move(*catalog);
 }
 
 std::optional<CharacterRegistry> CharacterRegistry::TryCatalog(const std::string& game)
 {
-    if (!Projects().contains(game)) throw std::invalid_argument("Unknown game: " + game);
+    if (!Projects().contains(game))
+    {
+        throw std::invalid_argument("Unknown game: " + game);
+    }
     CharacterRegistry catalog;
-    if (!InstallModules(game, catalog)) return std::nullopt;
+    if (!InstallModules(game, catalog))
+    {
+        return std::nullopt;
+    }
     character::CharacterData player;
     player.role = character::CharacterRole::Player;
     catalog.Standard(player);
@@ -682,28 +952,49 @@ std::string CharacterRegistry::Metadata(const std::string& game) const
 {
     Json out{{"version", 1}, {"game", game}, {"actions", Json::array()}, {"behaviors", Json::array()},
              {"conditions", Json::array()}, {"hooks", {"onEnter","onSuspend","onResume","onExit","onInput","onTick"}}};
-    if (!assignments.empty()) out["assignments"] = assignments;
+    if (!assignments.empty())
+    {
+        out["assignments"] = assignments;
+    }
     for (const auto& [id, graph] : nativeGraphs)
+    {
         out["stateGraphs"][id] = Json::parse(DefinitionJson(graph));
+    }
     for (const auto& [id, spec] : actions)
+    {
         out["actions"].push_back({{"id", id}, {"description", spec.description}, {"playerOnly", spec.playerOnly},
             {"requiresInput", spec.requiresInput}, {"walkOffset", spec.walkOffset}, {"service", spec.service},
             {"provider", id.substr(0, id.find('.'))}, {"ongoing", spec.Ongoing()}, {"channels", spec.policy.channels},
             {"priority", spec.policy.priority}, {"interruptible", spec.policy.interruptible},
             {"resumeOnPop", spec.policy.resumeOnPop}, {"cancelOnDamage", spec.policy.cancelOnDamage},
             {"duration", spec.policy.duration}});
+    }
     for (const auto& [id, spec] : behaviors)
     {
-        if (spec.preset && !spec.create) continue;
+        if (spec.preset && !spec.create)
+        {
+            continue;
+        }
         Json entry{{"id", id}, {"requiredActions", spec.requiredActions}, {"defaults", spec.defaults}};
-        if (spec.preset) entry["preset"] = true;
-        if (!spec.description.empty()) entry["description"] = spec.description;
+        if (spec.preset)
+        {
+            entry["preset"] = true;
+        }
+        if (!spec.description.empty())
+        {
+            entry["description"] = spec.description;
+        }
         for (const auto& [key, field] : spec.fields)
+        {
             entry["fields"][key] = {{"label", field.label}, {"unit", field.unit}, {"min", field.min},
                                      {"max", field.max}, {"step", field.step}};
+        }
         out["behaviors"].push_back(std::move(entry));
     }
-    for (const auto& [id, condition] : conditions) out["conditions"].push_back(id);
+    for (const auto& [id, condition] : conditions)
+    {
+        out["conditions"].push_back(id);
+    }
     return out.dump(2) + "\n";
 }
 
@@ -711,7 +1002,9 @@ std::string CharacterRegistry::LuaAnnotations() const
 {
     std::string text = "---@meta\n--- Generated by CharacterAPI\n---@alias ActionId\n";
     for (const auto& [id, spec] : actions)
+    {
         text += "---| " + Json(id).dump() + " # " + spec.description + "\n";
+    }
     return text + R"(---@alias ActionResult 'Started'|'Unavailable'|'Rejected'
 ---@class InputState
 local Input = {}

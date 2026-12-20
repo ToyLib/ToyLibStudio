@@ -7,6 +7,7 @@
 #include "KitCharacter/AttackAction.h"
 using namespace toy::kit::runtime;
 
+// キャラクターの実行環境を組み立て、状態の遷移とアクションの寿命を検証する。
 int main()
 {
     using namespace toy::kit::character;
@@ -23,10 +24,22 @@ int main()
     }
     CharacterRegistry::Link("WithoutModules", [] {});
     CHECK(!CharacterRegistry::TryCatalog("WithoutModules"));
-    try { CharacterRegistry::Catalog("WithoutModules"); CHECK(false); }
-    catch (const std::invalid_argument&) {}
-    try { CharacterRegistry::TryCatalog("Unlinked"); CHECK(false); }
-    catch (const std::invalid_argument&) {}
+    try
+    {
+        CharacterRegistry::Catalog("WithoutModules");
+        CHECK(false);
+    }
+    catch (const std::invalid_argument&)
+    {
+    }
+    try
+    {
+        CharacterRegistry::TryCatalog("Unlinked");
+        CHECK(false);
+    }
+    catch (const std::invalid_argument&)
+    {
+    }
 
     struct Go final : toy::kit::InstantAction
     {
@@ -69,8 +82,14 @@ int main()
     CHECK(probe.behaviors.at("Probe.Wait").requiredActions.at(0) == "Probe.Go");
     CHECK(probe.behaviors.at("Probe.Wait").defaults.at("seconds") == 2.f);
     CHECK(probe.actions.at("Probe.Go").handler && !probe.actions.at("Probe.Go").Ongoing());
-    try { CharacterModule::Install<Skills>(probe); CHECK(false); }
-    catch (const std::invalid_argument&) {}
+    try
+    {
+        CharacterModule::Install<Skills>(probe);
+        CHECK(false);
+    }
+    catch (const std::invalid_argument&)
+    {
+    }
 
     struct Invalid : CharacterModule
     {
@@ -79,15 +98,27 @@ int main()
             Graph("Invalid", "A").State("A").Behavior<Wait>().On("Probe.Ready", "Missing");
         }
     };
-    try { CharacterModule::Install<Invalid>(probe); CHECK(false); }
-    catch (const std::invalid_argument&) {}
+    try
+    {
+        CharacterModule::Install<Invalid>(probe);
+        CHECK(false);
+    }
+    catch (const std::invalid_argument&)
+    {
+    }
     CHECK(!probe.nativeGraphs.contains("Invalid"));
     struct Duplicate : CharacterModule
     {
         void RegisterStates() override { Graph("Probe", "A").State("A").Behavior<Wait>(); }
     };
-    try { CharacterModule::Install<Duplicate>(probe); CHECK(false); }
-    catch (const std::invalid_argument&) {}
+    try
+    {
+        CharacterModule::Install<Duplicate>(probe);
+        CHECK(false);
+    }
+    catch (const std::invalid_argument&)
+    {
+    }
 
     // Studio なしで登録したモジュールから出力し、照合時は壊れたファイルを変更しない。
     {
@@ -110,8 +141,14 @@ int main()
         CHECK(graph.agent.detectionDistance == 20.f && graph.states.front().parameters.at("seconds") == 3.f);
         CHECK(graph.states.front().behavior == "Probe.Wait" && graph.transitions.front().to == "Done");
         graph.initial = "Done";
-        try { BehaviorOverrides(original, graph); CHECK(false); }
-        catch (const std::invalid_argument&) {}
+        try
+        {
+            BehaviorOverrides(original, graph);
+            CHECK(false);
+        }
+        catch (const std::invalid_argument&)
+        {
+        }
         graph = original;
         graph.states.front().parameters.clear();
         graph.states.front().implementation = "Lua";
@@ -123,13 +160,25 @@ int main()
         CHECK(ApplyOverrides(updated, path).states.front().parameters.at("newKey") == 10);
         CHECK(cache.Graph(dir / "Second.json", &original).states.front().implementation == "C++");
         std::ofstream(path) << R"({"version":1,"graph":"Probe","states":{"Waiting":{"initial":"Done"}}})";
-        try { ApplyOverrides(original, path); CHECK(false); }
-        catch (const std::invalid_argument&) {}
+        try
+        {
+            ApplyOverrides(original, path);
+            CHECK(false);
+        }
+        catch (const std::invalid_argument&)
+        {
+        }
         const auto lua = dir / "BehaviorAPI.lua";
         std::ofstream(lua) << "stale";
         bool stale = false;
-        try { CharacterAPIExporter::Verify("Probe", dir); }
-        catch (const std::runtime_error&) { stale = true; }
+        try
+        {
+            CharacterAPIExporter::Verify("Probe", dir);
+        }
+        catch (const std::runtime_error&)
+        {
+            stale = true;
+        }
         CHECK(stale && fs::file_size(lua) == 5);
         CHECK(CharacterAPIExporter::Export("Probe", dir));
         CHECK(CharacterAPIExporter::Verify("Probe", dir));
@@ -140,12 +189,21 @@ int main()
     static int attempts = 0;
     CharacterRegistry::Link("Retry", [] {
         CharacterRegistry::AddModule("Retry", &CharacterModule::Install<Skills>);
-        if (!attempts++) throw std::runtime_error("interrupted");
+        if (!attempts++)
+        {
+            throw std::runtime_error("interrupted");
+        }
         CharacterRegistry::AddModule("Retry", &CharacterModule::Install<Rules>);
     });
     bool interrupted = false;
-    try { CharacterRegistry::Catalog("Retry"); }
-    catch (const std::runtime_error&) { interrupted = true; }
+    try
+    {
+        CharacterRegistry::Catalog("Retry");
+    }
+    catch (const std::runtime_error&)
+    {
+        interrupted = true;
+    }
     CHECK(interrupted && CharacterRegistry::Catalog("Retry").conditions.contains("Probe.Ready"));
     CHECK(attempts == 2);
 
@@ -161,12 +219,24 @@ int main()
     CHECK(magic.pool.Value() == 0);
     CharacterRegistry registration;
     registration.RegisterBehavior<Behavior>("Test.Wait", {});
-    try { registration.RegisterBehavior<Behavior>("Test.Wait", {}); CHECK(false); }
-    catch (const std::invalid_argument&) {}
+    try
+    {
+        registration.RegisterBehavior<Behavior>("Test.Wait", {});
+        CHECK(false);
+    }
+    catch (const std::invalid_argument&)
+    {
+    }
     ActionSpec test{"Test.Action", "test", [](auto&, const auto&){ return true; }};
     registration.RegisterAction(test);
-    try { registration.RegisterAction(test); CHECK(false); }
-    catch (const std::invalid_argument&) {}
+    try
+    {
+        registration.RegisterAction(test);
+        CHECK(false);
+    }
+    catch (const std::invalid_argument&)
+    {
+    }
     CharacterData npc;
     npc.stateGraph = "Probe";
     npc.role = CharacterRole::NPC;
@@ -176,8 +246,15 @@ int main()
     const auto users = registration.CollectActionUsers(graph);
     CHECK(users.size() == 1 && users.at("Test.Action") == std::vector<std::string>({"Wait","Later"}));
     registration.actions.at("Test.Action").playerOnly = true;
-    try { registration.Validate(npc, graph); CHECK(false); }
-    catch (const std::invalid_argument& e) { CHECK(std::string(e.what()).find("player-only") != std::string::npos); }
+    try
+    {
+        registration.Validate(npc, graph);
+        CHECK(false);
+    }
+    catch (const std::invalid_argument& e)
+    {
+        CHECK(std::string(e.what()).find("player-only") != std::string::npos);
+    }
     npc.role = CharacterRole::Player;
     registration.Validate(npc, graph);
     CharacterStateMachine machine;

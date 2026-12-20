@@ -6,6 +6,7 @@
 
 namespace toy {
 
+// シーンのコライダーと地形を管理し、衝突の処理と空間検索の窓口を提供する。
 class PhysWorld
 {
 public:

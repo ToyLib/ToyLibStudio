@@ -20,9 +20,21 @@ void IScene::SyncPlayerDialogue()
 {
     bool playing = false;
     for (const auto& entry : mDialogues)
-        if (entry.second->IsPlaying()) { playing = true; break; }
-    if (auto* player = PlayerRuntime()) player->SetDialogue(playing);
-    else if (auto* states = PlayerStates(); states && states->HasStates()) states->SetDialogue(playing);
+    {
+        if (entry.second->IsPlaying())
+        {
+            playing = true;
+            break;
+        }
+    }
+    if (auto* player = PlayerRuntime())
+    {
+        player->SetDialogue(playing);
+    }
+    else if (auto* states = PlayerStates(); states && states->HasStates())
+    {
+        states->SetDialogue(playing);
+    }
 }
 
 void IScene::Tick(float deltaTime)
@@ -30,10 +42,16 @@ void IScene::Tick(float deltaTime)
     SyncPlayerDialogue();
     const auto* ui = mApp->GetUIStack();
     const bool paused = ui && ui->IsGamePaused();
-    if (!paused) mPostEffect.Update(deltaTime);
+    if (!paused)
+    {
+        mPostEffect.Update(deltaTime);
+    }
 
     // Environment.json の粒子は天候と同じ時間で進める。攻撃などの一時エフェクトは停止する。
-    if (mEnvironment) mEnvironment->Update(ui ? ui->EnvironmentDeltaTime(deltaTime) : deltaTime);
+    if (mEnvironment)
+    {
+        mEnvironment->Update(ui ? ui->EnvironmentDeltaTime(deltaTime) : deltaTime);
+    }
     if (paused)
     {
         UpdatePaused(deltaTime);
@@ -70,7 +88,10 @@ void IScene::Init(const SceneContext& ctx)
 
 bool IScene::UseFixedCamera(const Vector3& eye, const Vector3& target)
 {
-    if ((eye - target).IsZero()) return false;
+    if ((eye - target).IsZero())
+    {
+        return false;
+    }
     auto& cameras = *mApp->GetCameraManager();
     auto* fixed = dynamic_cast<FixedCameraComponent*>(cameras.Resolve(mFixedCamera));
     if (!fixed)
@@ -78,7 +99,10 @@ bool IScene::UseFixedCamera(const Vector3& eye, const Vector3& target)
         fixed = CreateActor<Actor>()->CreateComponent<FixedCameraComponent>();
         mFixedCamera = fixed->Handle();
     }
-    if (auto* player = dynamic_cast<Character*>(mCharacters.Player())) player->SetAutoCamera(false);
+    if (auto* player = dynamic_cast<Character*>(mCharacters.Player()))
+    {
+        player->SetAutoCamera(false);
+    }
     fixed->LookAt(eye, target);
     cameras.Activate(mFixedCamera);
     return true;
@@ -123,7 +147,10 @@ void IScene::InitScene()
     SceneDiagnostics report{*mApp->GetAssetManager()};
     InspectLayout(report, nullptr);
     mLayoutBlocked = report.layoutBlocked;
-    for (const auto& issue : report.issues) toy::LogWarn("[Scene] %s", issue.c_str());
+    for (const auto& issue : report.issues)
+    {
+        toy::LogWarn("[Scene] %s", issue.c_str());
+    }
     if (mLayout)
     {
         OnLayoutLoaded();
@@ -147,9 +174,15 @@ void IScene::InitScene()
 //============================================================
 void IScene::Unload()
 {
-    for (auto& [id, dialogue] : mDialogues) dialogue->Cancel();
+    for (auto& [id, dialogue] : mDialogues)
+    {
+        dialogue->Cancel();
+    }
     mPendingTalks.clear();
-    if (mResultMenu) mResultMenu->Hide();
+    if (mResultMenu)
+    {
+        mResultMenu->Hide();
+    }
     mResultMenu = nullptr;
     mHud = {};
     mHudSample = nullptr;
@@ -189,9 +222,17 @@ void IScene::DestroyAllActors()
     mTimedParticles.clear();
     mCaptures.clear();
     for (const auto& [id, handle] : mHudCaptures)
-        if (auto* actor = handle.Resolve()) actor->DestroyActor();
+    {
+        if (auto* actor = handle.Resolve())
+        {
+            actor->DestroyActor();
+        }
+    }
     mHudCaptures.clear();
-    for (const auto& [id, data] : mCapturePresets) mStaticFactories.erase("Capture/" + id);
+    for (const auto& [id, data] : mCapturePresets)
+    {
+        mStaticFactories.erase("Capture/" + id);
+    }
     mCapturePresets.clear();
     mActors.clear();
 }

@@ -28,9 +28,15 @@ struct PreviewSwitch
     // 図の再計算は表示中だけ最大 30 回/秒を目安に行う。対象の変更時は次の更新時刻を待たない。
     bool Refresh(const char* label, bool changed = false)
     {
-        if (ImGui::Checkbox(label, &enabled)) next = 0;
+        if (ImGui::Checkbox(label, &enabled))
+        {
+            next = 0;
+        }
         const double now = ImGui::GetTime();
-        if (!enabled || (!changed && now < next)) return false;
+        if (!enabled || (!changed && now < next))
+        {
+            return false;
+        }
         next = now + 1.0 / 30.0;
         return true;
     }
@@ -74,29 +80,49 @@ void DrawViewHull(ImDrawList& draw, std::array<ImVec2, 8> points)
         while (count >= start + 2)
         {
             const auto a = hull[count - 2], b = hull[count - 1];
-            if ((b.x-a.x)*(p.y-a.y) > (b.y-a.y)*(p.x-a.x)) break;
+            if ((b.x-a.x)*(p.y-a.y) > (b.y-a.y)*(p.x-a.x))
+            {
+                break;
+            }
             --count;
         }
         hull[count++] = p;
     };
-    for (const auto p : points) append(p, 0);
+    for (const auto p : points)
+    {
+        append(p, 0);
+    }
     const int start = count - 1;
-    for (int i = 6; i >= 0; --i) append(points[i], start);
-    if (--count < 3) return;
+    for (int i = 6; i >= 0; --i)
+    {
+        append(points[i], start);
+    }
+    if (--count < 3)
+    {
+        return;
+    }
     draw.AddConvexPolyFilled(hull, count, IM_COL32(60, 178, 230, 45));
     for (int i = 0; i < count; ++i)
+    {
         draw.AddLine(hull[i], hull[(i+1)%count], IM_COL32(87, 211, 255, 155), 1.3f);
+    }
 }
 
 void DrawCameraPlane(const monitor::CameraDiagram& d, bool side, const std::optional<Vector3>& target, Vector3 owner)
 {
     const float font = ImGui::GetFontSize();
     const float width = ImGui::GetContentRegionAvail().x;
-    if (width < 6 * font) return;
+    if (width < 6 * font)
+    {
+        return;
+    }
     const float height = std::clamp(width * .55f, 10 * font, 16 * font);
     const ImVec2 a = ImGui::GetCursorScreenPos(), b(a.x + width, a.y + height);
     ImGui::Dummy({width, height});
-    if (!ImGui::IsItemVisible()) return;
+    if (!ImGui::IsItemVisible())
+    {
+        return;
+    }
     auto& draw = *ImGui::GetWindowDrawList();
     draw.AddRectFilled(a, b, IM_COL32(12, 21, 32, 255), 5.f);
     draw.PushClipRect(a, b, true);
@@ -108,8 +134,14 @@ void DrawCameraPlane(const monitor::CameraDiagram& d, bool side, const std::opti
         hi.x = std::max(hi.x, p.x);
         hi.y = std::max(hi.y, p.y);
     };
-    for (auto corner : d.corners) include(corner);
-    if (target) include(*target);
+    for (auto corner : d.corners)
+    {
+        include(corner);
+    }
+    if (target)
+    {
+        include(*target);
+    }
     const float scale = std::min((width - 3*font) / std::max(.001f, hi.x - lo.x),
                                  (height - 3*font) / std::max(.001f, hi.y - lo.y));
     const ImVec2 center(a.x + width*.5f, a.y + height*.5f + font*.4f);
@@ -124,11 +156,18 @@ void DrawCameraPlane(const monitor::CameraDiagram& d, bool side, const std::opti
     constexpr auto grid = IM_COL32(37, 53, 69, 255);
     constexpr auto axis = IM_COL32(112, 137, 155, 210);
     for (float x = a.x + std::fmod(zero.x - a.x, step); x < b.x; x += step)
+    {
         draw.AddLine({x,a.y}, {x,b.y}, grid);
+    }
     for (float y = a.y + std::fmod(zero.y - a.y, step); y < b.y; y += step)
+    {
         draw.AddLine({a.x,y}, {b.x,y}, grid);
+    }
     draw.AddLine({a.x,zero.y}, {b.x,zero.y}, axis);
-    if (!side) draw.AddLine({zero.x,a.y}, {zero.x,b.y}, axis);
+    if (!side)
+    {
+        draw.AddLine({zero.x,a.y}, {zero.x,b.y}, axis);
+    }
     std::array<ImVec2, 8> points;
     std::transform(d.corners.begin(), d.corners.end(), points.begin(), screen);
     DrawViewHull(draw, points);
@@ -147,7 +186,10 @@ void DrawCameraPlane(const monitor::CameraDiagram& d, bool side, const std::opti
         draw.AddTriangleFilled({eye.x+9*x, eye.y+9*y}, {eye.x-5*x-6*y, eye.y-5*y+6*x},
                                {eye.x-5*x+6*y, eye.y-5*y-6*x}, CameraColor);
     }
-    else draw.AddCircleFilled(eye, 5.f, CameraColor);
+    else
+    {
+        draw.AddCircleFilled(eye, 5.f, CameraColor);
+    }
     if (target)
     {
         draw.AddCircle(screen(owner), 8.f, OwnerColor, 0, 2.f);
@@ -170,10 +212,16 @@ void DrawSkeletonDiagram(const Skeleton& rig, const std::vector<Vector3>& joints
     const float font = ImGui::GetFontSize();
     const float width = ImGui::GetContentRegionAvail().x;
     const float height = 13.f * font;
-    if (width < 4.f * font || joints.size() != rig.mEvalNodes.size() || rig.mRootEvalNodeIndex < 0) return;
+    if (width < 4.f * font || joints.size() != rig.mEvalNodes.size() || rig.mRootEvalNodeIndex < 0)
+    {
+        return;
+    }
     const auto origin = ImGui::GetCursorScreenPos();
     ImGui::Dummy({width, height});
-    if (!ImGui::IsItemVisible()) return;
+    if (!ImGui::IsItemVisible())
+    {
+        return;
+    }
     auto& draw = *ImGui::GetWindowDrawList();
     const ImVec2 end(origin.x + width, origin.y + height);
     draw.AddRectFilled(origin, end, IM_COL32(12, 21, 32, 255), 5.f);
@@ -183,7 +231,10 @@ void DrawSkeletonDiagram(const Skeleton& rig, const std::vector<Vector3>& joints
     bool first = true;
     for (size_t i = 0; i < joints.size(); ++i)
     {
-        if (rig.mEvalNodes[i].boneIndices.empty()) continue;
+        if (rig.mEvalNodes[i].boneIndices.empty())
+        {
+            continue;
+        }
         const float x = horizontal(joints[i]), y = joints[i].y;
         left = first ? x : std::min(left, x);
         right = first ? x : std::max(right, x);
@@ -201,12 +252,18 @@ void DrawSkeletonDiagram(const Skeleton& rig, const std::vector<Vector3>& joints
         const auto& node = rig.mEvalNodes[index];
         if (!node.boneIndices.empty())
         {
-            if (parent >= 0) draw.AddLine(point(parent), point(index), IM_COL32(85, 192, 232, 255), 1.6f);
+            if (parent >= 0)
+            {
+                draw.AddLine(point(parent), point(index), IM_COL32(85, 192, 232, 255), 1.6f);
+            }
             draw.AddCircleFilled(point(index), parent < 0 ? 4.f : 2.f,
                 parent < 0 ? IM_COL32(255, 196, 75, 255) : IM_COL32(210, 238, 255, 255));
             parent = index;
         }
-        for (int child : node.children) self(self, child, parent);
+        for (int child : node.children)
+        {
+            self(self, child, parent);
+        }
     };
     visit(visit, rig.mRootEvalNodeIndex, -1);
 }
@@ -241,9 +298,15 @@ void DebugMonitor::DrawEnvironmentTab()
         preview.sun = s.sunDirection * -1.f;
         preview.moon = s.moonDirection * -1.f;
     }
-    if (!preview.celestial.enabled) return;
+    if (!preview.celestial.enabled)
+    {
+        return;
+    }
     const float radius = std::min(105.f, ImGui::GetContentRegionAvail().x * .35f);
-    if (radius < 20.f) return;
+    if (radius < 20.f)
+    {
+        return;
+    }
     const auto origin = ImGui::GetCursorScreenPos();
     const ImVec2 center(origin.x + radius + 10, origin.y + radius + 10);
     auto* draw = ImGui::GetWindowDrawList();
@@ -285,17 +348,25 @@ void DebugMonitor::DrawAnimationTab()
     if (ImGui::BeginCombo("Actor", label(index).c_str()))
     {
         for (size_t i = 0; i < actors.size(); ++i)
+        {
             if (ImGui::Selectable(label(i).c_str(), i == index))
             {
                 mAnimationActor = actors[i];
                 mAnimationMesh = 0;
             }
+        }
         ImGui::EndCombo();
     }
     const auto meshes = mAnimationActor.Resolve()->GetAllComponents<SkeletalMeshComponent>();
-    if (meshes.empty()) return;
+    if (meshes.empty())
+    {
+        return;
+    }
     mAnimationMesh = std::clamp(mAnimationMesh, 0, int(meshes.size()) - 1);
-    if (meshes.size() > 1) ImGui::SliderInt("Mesh", &mAnimationMesh, 0, int(meshes.size()) - 1);
+    if (meshes.size() > 1)
+    {
+        ImGui::SliderInt("Mesh", &mAnimationMesh, 0, int(meshes.size()) - 1);
+    }
     const auto* skin = meshes[mAnimationMesh];
     const auto* player = skin->Animation();
     if (!player || !skin->GetMesh())
@@ -307,7 +378,10 @@ void DebugMonitor::DrawAnimationTab()
     const auto& clips = skin->GetMesh()->GetAnimationClips();
     ImGui::Text("Bones %zu    Clips %zu", rig.mInverseBindMatrices.size(), clips.size());
     const auto clipLabel = [&](int id) {
-        if (id < 0 || size_t(id) >= clips.size()) return std::string("Bind pose");
+        if (id < 0 || size_t(id) >= clips.size())
+        {
+            return std::string("Bind pose");
+        }
         return std::to_string(id) + "  " + clips[id].mName;
     };
     const int id = player->CurrentClip();
@@ -325,13 +399,21 @@ void DebugMonitor::DrawAnimationTab()
             ImGui::ProgressBar(player->FadeWeight(), {-1,0});
         }
     }
-    if (rig.mInverseBindMatrices.empty()) return;
+    if (rig.mInverseBindMatrices.empty())
+    {
+        return;
+    }
     auto& joints = mPreview->joints;
     const bool changed = selected != mAnimationActor.Resolve() || previousMesh != mAnimationMesh ||
                          joints.size() != rig.mEvalNodes.size();
     if (mPreview->skeleton.Refresh("Skeleton Preview", changed))
+    {
         SkeletonEvaluator::Evaluate(rig, player->Pose(), mPreview->scratch, &joints);
-    if (!mPreview->skeleton.enabled) return;
+    }
+    if (!mPreview->skeleton.enabled)
+    {
+        return;
+    }
     if (ImGui::BeginTable("Skeleton", 2))
     {
         ImGui::TableNextColumn();
@@ -387,8 +469,13 @@ void DebugMonitor::DrawCameraTab()
         ImGui::Text("Yaw %.1f   Pitch %.1f", Math::ToDegrees(std::atan2(f.x, f.z)),
                     Math::ToDegrees(std::atan2(f.y, std::hypot(f.x, f.z))));
         if (view->perspective)
+        {
             ImGui::Text("FOV H %.1f   V %.1f", view->horizontalFov, view->verticalFov);
-        else ImGui::TextUnformatted("Orthographic");
+        }
+        else
+        {
+            ImGui::TextUnformatted("Orthographic");
+        }
         ImGui::Text("Aspect %.3f   Preview depth %.2f", view->aspect, view->depth);
     }
     vector("Eye", world.GetTranslation());

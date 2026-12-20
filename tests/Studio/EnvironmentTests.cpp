@@ -50,7 +50,9 @@ void EnvironmentPresets()
     fs::create_directories(scenes / "Snow/Environments");
     const auto data = detail::EncodeEnvironment(EnvironmentDesc{});
     for (auto file : {"Sunset.json", "Night.json", "Night.json.bak01", "Default.json", "bad name.json"})
+    {
         std::ofstream(dir / file) << data;
+    }
     std::ofstream(scenes / "Snow/Environments/Storm.json") << data;
     const std::vector<std::string> field{"Default", "Night", "Sunset"};
     CHECK(SceneEnvironment::ListPresets(root.string(), "Field") == field);
@@ -104,7 +106,9 @@ void EnvironmentFog()
     CHECK(copy.weatherFogEnabled && copy.fogDistanceScale == 2.f);
     const float distances[] = {480, 400, 320, 240, 120, 160};
     for (int i = 0; i < 6; ++i)
+    {
         CHECK(std::abs(copy.FogFar(static_cast<WeatherType>(i)) - distances[i]) < .001f);
+    }
     for (auto sky : {SkyType::None, SkyType::Space})
     {
         d.sky = sky;
@@ -120,8 +124,14 @@ void EnvironmentFog()
         auto bad = old;
         bad["fog"].update(invalid);
         bool rejected = false;
-        try { DecodeEnvironment(bad); }
-        catch (const std::invalid_argument&) { rejected = true; }
+        try
+        {
+            DecodeEnvironment(bad);
+        }
+        catch (const std::invalid_argument&)
+        {
+            rejected = true;
+        }
         CHECK(rejected);
     }
 }
@@ -169,8 +179,14 @@ void EnvironmentSkies()
         auto bad = saved;
         bad["weather"]["intensity"] = intensity;
         bool rejected = false;
-        try { DecodeEnvironment(bad); }
-        catch (const std::invalid_argument&) { rejected = true; }
+        try
+        {
+            DecodeEnvironment(bad);
+        }
+        catch (const std::invalid_argument&)
+        {
+            rejected = true;
+        }
         CHECK(rejected);
     }
     CHECK(copy.sky == SkyType::Space && copy.weather == toy::WeatherType::SNOW);
@@ -181,8 +197,14 @@ void EnvironmentSkies()
     {
         saved["sky"] = invalid;
         bool rejected = false;
-        try { DecodeEnvironment(saved); }
-        catch (const std::invalid_argument&) { rejected = true; }
+        try
+        {
+            DecodeEnvironment(saved);
+        }
+        catch (const std::invalid_argument&)
+        {
+            rejected = true;
+        }
         CHECK(rejected);
     }
 }

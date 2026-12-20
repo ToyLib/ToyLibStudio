@@ -24,7 +24,7 @@ namespace detail {
 //=============================================================================
 class PrefabActorAdapter : public toy::Actor
 {
-public:
+  public:
     PrefabActorAdapter(toy::Application* app, Prefab* owner)
         : toy::Actor(app)
         , mOwner(owner)
@@ -45,14 +45,14 @@ public:
     void ClearOwner() { mOwner = nullptr; }
     Prefab* GetPrefab() const { return mOwner; }
 
-private:
+  private:
     Prefab* mOwner { nullptr };
 };
 
 // 描画時に F5 の状態を確認するので、ポーズ中も切り替えられる。
 class SensorLines final : public toy::WireframeComponent
 {
-public:
+  public:
     SensorLines(toy::Actor* actor, const toy::SensorComponent::Desc& desc, bool nearRange)
         : WireframeComponent(actor, 9999), mDesc(desc), mNearRange(nearRange)
     {
@@ -97,7 +97,7 @@ public:
         WireframeComponent::GatherRenderItems(queue);
     }
 
-private:
+  private:
     toy::SensorComponent::Desc mDesc;
     bool mNearRange;
     float mScale { 0 };
@@ -368,7 +368,10 @@ void Prefab::TickFromActor(float deltaTime)
 const toy::ColliderComponent* Prefab::GetBodyCollider() const
 {
     // 取り外した本体を参照しない。再登録された場合は同じ所有者かも確認する。
-    if (!mCollider || !mApp->GetPhysWorld()->HasCollider(mCollider)) return nullptr;
+    if (!mCollider || !mApp->GetPhysWorld()->HasCollider(mCollider))
+    {
+        return nullptr;
+    }
     return mCollider->GetOwner() == mActor && mCollider->GetEnabled() ? mCollider : nullptr;
 }
 
@@ -384,7 +387,10 @@ void Prefab::DetectCollisionEvents()
     for (const auto& contact : contacts)
     {
         auto* other = contact.Resolve();
-        if (!other) continue;
+        if (!other)
+        {
+            continue;
+        }
         mOnCollision.Emit(CollisionEvent{ other });
         if (!IsActive())
         {

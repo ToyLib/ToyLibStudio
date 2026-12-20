@@ -12,22 +12,43 @@ public:
 
     void Loop(int clip, float fade, AnimFlags flags) const
     {
-        if (!mPlayer) return;
-        if (fade > 0.f) mPlayer->CrossFade(clip, fade, flags);
-        else mPlayer->Play(clip, flags);
+        if (!mPlayer)
+        {
+            return;
+        }
+        if (fade > 0.f)
+        {
+            mPlayer->CrossFade(clip, fade, flags);
+        }
+        else
+        {
+            mPlayer->Play(clip, flags);
+        }
     }
 
     // 戻り先の省略時は割り込み前のループに戻す。明示的な -1 は終端保持。
     void Once(int clip, OnceOptions options, AnimFlags flags) const
     {
-        if (mPlayer) mPlayer->PlayOnce(clip, options, flags);
+        if (mPlayer)
+        {
+            mPlayer->PlayOnce(clip, options, flags);
+        }
     }
 
     void TickDialogueIdle(int idle, float dt) const
     {
-        if (!mPlayer || idle < 0 || mPlayer->IsPaused() || !mPlayer->IsLooping()) return;
-        if (mPlayer->LoopClip() != idle) Loop(idle, .15f, AnimFlags::None);
-        if (mPlayer->LoopClip() == idle) mPlayer->Update(dt);
+        if (!mPlayer || idle < 0 || mPlayer->IsPaused() || !mPlayer->IsLooping())
+        {
+            return;
+        }
+        if (mPlayer->LoopClip() != idle)
+        {
+            Loop(idle, .15f, AnimFlags::None);
+        }
+        if (mPlayer->LoopClip() == idle)
+        {
+            mPlayer->Update(dt);
+        }
     }
 
 private:

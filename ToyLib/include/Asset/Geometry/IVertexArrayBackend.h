@@ -6,6 +6,7 @@
 
 namespace toy {
 
+// 頂点とインデックスの GPU リソースを描画 API ごとに扱うための共通インターフェース。
 class IVertexArrayBackend
 {
 public:

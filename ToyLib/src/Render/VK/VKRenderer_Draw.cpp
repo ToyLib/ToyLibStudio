@@ -110,13 +110,19 @@ void VKRenderer::BeginColorScope(render::Image output)
     else if (output == render::Image::Scene)
     {
         auto* rt = mPostResources.Scene();
-        if (!rt) return;
+        if (!rt)
+        {
+            return;
+        }
         target = {rt->GetColorImage(), rt->GetColorView(), rt->GetExtent(),
                   rt->GetDepthImage(), rt->GetDepthView(), rt->GetDepthFormat()};
     }
     else
     {
-        if (!IsValidExtent(mScreen.Extent()) || mFrame.ImageIndex() >= mScreen.ImageCount()) return;
+        if (!IsValidExtent(mScreen.Extent()) || mFrame.ImageIndex() >= mScreen.ImageCount())
+        {
+            return;
+        }
         target = {mScreen.Image(mFrame.ImageIndex()), mScreen.View(mFrame.ImageIndex()), mScreen.Extent(),
                   mScreen.DepthImage(), mScreen.DepthView(), mScreen.DepthFormat()};
     }
@@ -151,8 +157,14 @@ void VKRenderer::EndColorScope(render::Image output)
 //======================================================================
 void VKRenderer::DrawBackgroundPass()
 {
-    if (mFrameQueue.buckets.background2D.empty()) return;
-    if (mActiveColorImage) DrawBucket_UI(mFrameQueue.buckets.background2D);
+    if (mFrameQueue.buckets.background2D.empty())
+    {
+        return;
+    }
+    if (mActiveColorImage)
+    {
+        DrawBucket_UI(mFrameQueue.buckets.background2D);
+    }
 }
 
 void VKRenderer::DrawSkyPass()
@@ -392,7 +404,10 @@ void VKRenderer::DrawItem(const RenderItem& it, RenderPass pass, int cascadeInde
         case RenderItemType::Ocean:
         {
             auto* pipe = pipeline.pipe;
-            if (!BindTextured(cmd, pipeline, sceneSet, it.texture.ptr)) return;
+            if (!BindTextured(cmd, pipeline, sceneSet, it.texture.ptr))
+            {
+                return;
+            }
             const auto center = it.world.GetTranslation();
             VKOceanPC pc{{center.x, center.y, center.z, it.world.GetScale().x}, {}};
             pc.surface = GetOceanPayload(it.payloadIndex);
@@ -487,9 +502,13 @@ bool VKRenderer::BindTextured(VkCommandBuffer cmd, VKResolvedPipeline pipeline, 
     {
         const VkDescriptorSet sets[] = {palette, shadow};
         if (palette)
+        {
             vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, layout, 2, 2, sets, 0, nullptr);
+        }
         else
+        {
             vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, layout, 3, 1, &shadow, 0, nullptr);
+        }
     }
     return PushBaseMap(cmd, layout, texture);
 }
@@ -500,7 +519,10 @@ bool VKRenderer::BindTextured(VkCommandBuffer cmd, VKResolvedPipeline pipeline, 
 void VKRenderer::DrawItem_Sprite(VkCommandBuffer cmd, const RenderItem& it, VkDescriptorSet sceneSet, VKResolvedPipeline pipeline)
 {
     auto* pipe = pipeline.pipe;
-    if (!BindTextured(cmd, pipeline, sceneSet, it.texture.ptr)) return;
+    if (!BindTextured(cmd, pipeline, sceneSet, it.texture.ptr))
+    {
+        return;
+    }
 
     Vector3 color(1, 1, 1);
     float alpha = 1.0f;
@@ -569,7 +591,10 @@ void VKRenderer::DrawItem_Mesh(VkCommandBuffer cmd, const RenderItem& it, VkDesc
     const auto material = ResolveMeshMaterial(it.material.ptr,
         it.payloadIndex == RenderItem::kInvalidPayload ? nullptr : &GetMeshPayload(it.payloadIndex));
     if (!BindTextured(cmd, pipeline, sceneSet, material.useTexture ? material.map : nullptr,
-                      shadowSet)) return;
+                      shadowSet))
+    {
+        return;
+    }
     PushMeshMaterial(cmd, pipe->GetPipelineLayout(), it.world, material);
     DrawGeometry(*this, cmd, it);
 }
@@ -596,7 +621,10 @@ void VKRenderer::DrawItem_Skinned(VkCommandBuffer cmd, const RenderItem& it, VkD
     const auto material = ResolveMeshMaterial(it.material.ptr,
         it.payloadIndex == RenderItem::kInvalidPayload ? nullptr : &GetSkinnedMeshPayload(it.payloadIndex));
     if (!BindTextured(cmd, pipeline, sceneSet, material.useTexture ? material.map : nullptr,
-                      shadowSet, skinnedSet)) return;
+                      shadowSet, skinnedSet))
+    {
+        return;
+    }
     PushMeshMaterial(cmd, pipe->GetPipelineLayout(), it.world, material);
     DrawGeometry(*this, cmd, it);
 }
@@ -608,7 +636,10 @@ void VKRenderer::DrawItem_UnlitQuad(VkCommandBuffer cmd, const RenderItem& it, V
                                     VKResolvedPipeline pipeline)
 {
     auto* pipe = pipeline.pipe;
-    if (!BindTextured(cmd, pipeline, sceneSet, it.texture.ptr)) return;
+    if (!BindTextured(cmd, pipeline, sceneSet, it.texture.ptr))
+    {
+        return;
+    }
 
     const UnlitQuadPayload payload = it.payloadIndex == RenderItem::kInvalidPayload
         ? UnlitQuadPayload{} : GetUnlitQuadPayload(it.payloadIndex);
@@ -728,7 +759,10 @@ void VKRenderer::DrawItem_Surface(VkCommandBuffer cmd, const RenderItem& it, VkD
                                   VKResolvedPipeline pipeline)
 {
     auto* pipe = pipeline.pipe;
-    if (!BindTextured(cmd, pipeline, sceneSet, it.texture.ptr)) return;
+    if (!BindTextured(cmd, pipeline, sceneSet, it.texture.ptr))
+    {
+        return;
+    }
 
     SurfacePayload sp{};
     if (it.payloadIndex != RenderItem::kInvalidPayload)
@@ -802,7 +836,10 @@ void VKRenderer::DrawItem_Particle(VkCommandBuffer cmd, const RenderItem& it, Vk
 
     const ParticlePayload& pp = GetParticlePayload(it.payloadIndex);
 
-    if (!BindTextured(cmd, pipeline, sceneSet, it.texture.ptr)) return;
+    if (!BindTextured(cmd, pipeline, sceneSet, it.texture.ptr))
+    {
+        return;
+    }
 
     VKParticlePC pc{};
     pc.cameraRight[0] = pp.cameraRight.x;
@@ -833,7 +870,10 @@ void VKRenderer::DrawItem_Particle(VkCommandBuffer cmd, const RenderItem& it, Vk
 
 PipelineHandle VKRenderer::GetMeshPipeline(const RenderItem& item)
 {
-    if (item.type != RenderItemType::Mesh && item.type != RenderItemType::SkinnedMesh) return {};
+    if (item.type != RenderItemType::Mesh && item.type != RenderItemType::SkinnedMesh)
+    {
+        return {};
+    }
     const auto selected = VKPipelineResolver::Resolve(mPipelines, item, item.pass);
     PipelineHandle handle{};
     handle.backend = PipelineBackend::VK;

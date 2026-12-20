@@ -15,15 +15,24 @@ CameraHandle CameraRegistry::Add(CameraComponent& camera)
 
 void CameraManager::UnregisterCamera(CameraHandle handle)
 {
-    if (mActive.id == handle.id) mActive = {};
+    if (mActive.id == handle.id)
+    {
+        mActive = {};
+    }
     mRegistry.Remove(handle);
 }
 
 bool CameraManager::Activate(CameraHandle handle)
 {
     auto* next = Resolve(handle);
-    if (handle.id && !next) return false;
-    if (mActive.id == handle.id) return true;
+    if (handle.id && !next)
+    {
+        return false;
+    }
+    if (mActive.id == handle.id)
+    {
+        return true;
+    }
 
     Vector3 eye = Vector3::Zero;
     Vector3 target = Vector3::Zero;
@@ -44,27 +53,45 @@ bool CameraManager::Activate(CameraHandle handle)
 
 bool CameraManager::SetManualView(const Matrix4& view)
 {
-    if (!mOutput || mView) return false;
+    if (!mOutput || mView)
+    {
+        return false;
+    }
     mOutput->SetViewMatrix(view);
     return true;
 }
 
 void CameraManager::Submit(CameraHandle source, const CameraPose& pose)
 {
-    if (source.id != mActive.id) return;
+    if (source.id != mActive.id)
+    {
+        return;
+    }
     auto* camera = GetActiveCamera();
-    if (camera && camera->GetIsEnabled()) SetManualView(pose.ToViewMatrix());
+    if (camera && camera->GetIsEnabled())
+    {
+        SetManualView(pose.ToViewMatrix());
+    }
 }
 
 CameraManager::ViewID CameraManager::BeginTemporaryView(const Vector3& eye,
                                                         const Vector3& target, float seconds, Ease ease)
 {
-    if (!mOutput || mView) return 0;
-    if (++mViewID == 0) ++mViewID;
+    if (!mOutput || mView)
+    {
+        return 0;
+    }
+    if (++mViewID == 0)
+    {
+        ++mViewID;
+    }
     // 復帰用にカメラのポインタを保持せず、開始時のビューを軌道に保存する。
     const auto original = mOutput->GetViewMatrix();
     mView.emplace(TemporaryView{original, CameraTransition(original, eye, target), Tween(seconds, ease)});
-    if (mView->tween.IsFinished()) mOutput->SetViewMatrix(mView->path.ViewAt(1.f));
+    if (mView->tween.IsFinished())
+    {
+        mOutput->SetViewMatrix(mView->path.ViewAt(1.f));
+    }
     return mViewID;
 }
 
@@ -72,11 +99,17 @@ bool CameraManager::RetargetTemporaryView(ViewID id, const Vector3& eye,
                                           const Vector3& target, float seconds)
 {
     if (!mOutput || !mView || id != mViewID || mView->returning || !std::isfinite(seconds) ||
-        seconds < 0.f || (eye - target).IsZero()) return false;
+        seconds < 0.f || (eye - target).IsZero())
+    {
+        return false;
+    }
     mView->retargeted = true;
     mView->path = CameraTransition(mOutput->GetViewMatrix(), eye, target);
     mView->tween = Tween(seconds, Ease::SmoothStep);
-    if (seconds == 0.f) mOutput->SetViewMatrix(mView->path.ViewAt(1.f));
+    if (seconds == 0.f)
+    {
+        mOutput->SetViewMatrix(mView->path.ViewAt(1.f));
+    }
     return true;
 }
 
@@ -87,7 +120,10 @@ float CameraManager::TemporaryViewWeight(ViewID id) const
 
 bool CameraManager::ReturnTemporaryView(ViewID id, float seconds)
 {
-    if (!mOutput || !mView || id != mViewID || mView->returning) return false;
+    if (!mOutput || !mView || id != mViewID || mView->returning)
+    {
+        return false;
+    }
     if (mView->retargeted)
     {
         // 早送りで補間中に終了した場合も、最後に表示した構図から開始時のビューへ戻す。
@@ -104,9 +140,15 @@ bool CameraManager::ReturnTemporaryView(ViewID id, float seconds)
 
 CameraManager::ViewState CameraManager::UpdateTemporaryView(ViewID id, float dt)
 {
-    if (!mOutput || !mView || id != mViewID) return ViewState::Inactive;
+    if (!mOutput || !mView || id != mViewID)
+    {
+        return ViewState::Inactive;
+    }
     auto& tween = mView->tween;
-    if (!mView->returning && tween.IsFinished()) return ViewState::Holding;
+    if (!mView->returning && tween.IsFinished())
+    {
+        return ViewState::Holding;
+    }
     tween.Update(dt);
     if (mView->returning && tween.IsFinished())
     {
@@ -114,13 +156,19 @@ CameraManager::ViewState CameraManager::UpdateTemporaryView(ViewID id, float dt)
         return ViewState::Restored;
     }
     mOutput->SetViewMatrix(mView->path.ViewAt(tween.GetValue()));
-    if (mView->returning) return ViewState::Returning;
+    if (mView->returning)
+    {
+        return ViewState::Returning;
+    }
     return tween.IsFinished() ? ViewState::Holding : ViewState::Moving;
 }
 
 bool CameraManager::CancelTemporaryView(ViewID id)
 {
-    if (!mOutput || !mView || id != mViewID) return false;
+    if (!mOutput || !mView || id != mViewID)
+    {
+        return false;
+    }
     mOutput->SetViewMatrix(mView->original);
     mView.reset();
     return true;

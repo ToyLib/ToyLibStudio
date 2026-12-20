@@ -56,8 +56,12 @@ void GridSnake::ResetAnt()
     mAntDirection = 0;
     mAntSteps = 0;
     for (int row = 0; row < Rows; ++row)
+    {
         for (int column = 0; column < Columns; ++column)
+        {
             mGrid->Clear(column, row);
+        }
+    }
     mDrawn.clear();
 }
 
@@ -66,7 +70,14 @@ void GridSnake::StepAnt()
     auto& cell = mAnt[static_cast<std::size_t>(mAntRow) * Columns + mAntColumn];
     mAntDirection = (mAntDirection + (cell ? 3 : 1)) % 4;  // black: turn right, white: turn left
     cell ^= 1;
-    if (cell) mGrid->Set(mAntColumn, mAntRow, AntColor); else mGrid->Clear(mAntColumn, mAntRow);
+    if (cell)
+    {
+        mGrid->Set(mAntColumn, mAntRow, AntColor);
+    }
+    else
+    {
+        mGrid->Clear(mAntColumn, mAntRow);
+    }
     constexpr int dx[]{0, 1, 0, -1};
     constexpr int dy[]{-1, 0, 1, 0};
     mAntColumn = (mAntColumn + dx[mAntDirection] + Columns) % Columns;
@@ -80,9 +91,13 @@ void GridSnake::DrawSnake(double t)
     for (const auto& cell : mDrawn)
     {
         if (mAnt[static_cast<std::size_t>(cell.row) * Columns + cell.column])
+        {
             mGrid->Set(cell.column, cell.row, AntColor);
+        }
         else
+        {
             mGrid->Clear(cell.column, cell.row);
+        }
     }
     mDrawn.clear();
 

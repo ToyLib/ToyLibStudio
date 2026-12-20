@@ -88,8 +88,14 @@ struct ComputeSmoke final : toygen::App
         GetAssetManager()->Mount(toy::Mount::Shaders, "Fixtures");
         AddOrbitCamera({}).Aim(Vector3::Zero);
         vk = dynamic_cast<toy::VKRenderer*>(GetRenderer());
-        if (vk) vk->SetGpuProfileMode(toy::GpuProfileMode::Passes);
-        if (vk) CheckOwnership();
+        if (vk)
+        {
+            vk->SetGpuProfileMode(toy::GpuProfileMode::Passes);
+        }
+        if (vk)
+        {
+            CheckOwnership();
+        }
 #ifdef TOY_TEST_REFLECTION
         if (vk && std::getenv("TOY_TEST_BAD_LOCAL_SIZE"))
         {
@@ -127,7 +133,10 @@ struct ComputeSmoke final : toygen::App
         for (int i=0; i<2; ++i)
         {
             auto* p = AddObject().CreateComponent<toy::ParticleComponent>();
-            if (i == 0) emitter = p;
+            if (i == 0)
+            {
+                emitter = p;
+            }
             p->SetTexture(material.GetDiffuseMap());
             CHECK(p->Configure({.particle = {.size = .05f}}));
             p->Play();
@@ -166,7 +175,9 @@ struct ComputeSmoke final : toygen::App
         CHECK(vkMapMemory(vk->GetVKDevice(), memory, 0, bytes, 0, &data) == VK_SUCCESS);
         auto expected = initial;
         for (unsigned i = 0; i < expected.size(); ++i)
+        {
             expected[i].position.x += elapsed * (i+1);
+        }
         const bool equal = std::memcmp(expected.data(), data, bytes) == 0;
         vkUnmapMemory(vk->GetVKDevice(), memory);
         CHECK(equal);
@@ -186,13 +197,19 @@ struct ComputeSmoke final : toygen::App
                 }
                 return;
             }
-            if (vk) CHECK(display->Count() == 0);
+            if (vk)
+            {
+                CHECK(display->Count() == 0);
+            }
             // Keep replacing the previous submission's buffers without a readback or WaitIdle.
             if (vk && frame < 54)
             {
                 auto owner = toy::RenderBackendState::Get().GetVKRetirement().lock();
                 CHECK(owner);
-                if (frame == 22) registeredBeforeStress = owner->Stats().Registered();
+                if (frame == 22)
+                {
+                    registeredBeforeStress = owner->Stats().Registered();
+                }
                 if (frame == 53)
                 {
                     CHECK(owner->Stats().Released() > registeredBeforeStress);
@@ -223,7 +240,10 @@ struct ComputeSmoke final : toygen::App
                 probe->Reset(initial);
                 compute->Reset(initial);
             }
-            else cloud->SetPoints(initial);
+            else
+            {
+                cloud->SetPoints(initial);
+            }
             CHECK(cloud->Count() == std::min<std::size_t>(64, initial.size()));
         }
         // Counts 64 and 65 have the same draw topology. Only one emitter changes.
@@ -264,12 +284,24 @@ struct ComputeSmoke final : toygen::App
             // The two emitters keep rendering even when no simulation step is queued.
             CHECK(GetRenderer()->GetDrawCallCount() >= (vk ? 4u : 3u));
         }
-        if (!vk) return;
-        if (phase == 1 || phase == 2) CheckResult(.375f);
-        if (phase == 3) CheckResult(.5f);
+        if (!vk)
+        {
+            return;
+        }
+        if (phase == 1 || phase == 2)
+        {
+            CheckResult(.375f);
+        }
+        if (phase == 3)
+        {
+            CheckResult(.5f);
+        }
         if (phase == 0 || phase == 2)
         {
-            if (phase == 0) probe->Dispatch(.25f);
+            if (phase == 0)
+            {
+                probe->Dispatch(.25f);
+            }
             probe->Dispatch(.125f);
             compute->Dispatch(.125f);
             vk->ComputeQueue().Enqueue(this, [](VkCommandBuffer cmd) {
@@ -287,7 +319,10 @@ int main(int argc, char** argv)
     {
         toy::RenderBackendState::Get().Set(toy::ParseRenderBackend(argc > 1 ? argv[1] : "VK"));
         ComputeSmoke app;
-        if (!app.Initialize()) return 1;
+        if (!app.Initialize())
+        {
+            return 1;
+        }
         auto generation = toy::RenderBackendState::Get().GetVKRetirement();
         app.RunLoop();
         app.Shutdown();

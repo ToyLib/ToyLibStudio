@@ -7,6 +7,7 @@
 
 namespace blockcascade {
 
+// 盤面の落下と入力を進め、操作中のブロックと確定済みのマスを描き分ける。
 class Game final : public toygen::App
 {
 protected:

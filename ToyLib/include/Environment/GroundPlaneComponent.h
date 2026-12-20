@@ -38,9 +38,21 @@ public:
     // 追従時はワールド高度、固定時は Owner の位置からの高さ。
     void SetHeight(float height) { mPlacement.height = height; }
     float GetHeight() const { return mPlacement.height; }
-    void SetSize(float size) { if (size > 0.0f) mPlacement.size = size; }
+    void SetSize(float size)
+    {
+        if (size > 0.0f)
+        {
+            mPlacement.size = size;
+        }
+    }
     float GetSize() const { return mPlacement.size; }
-    void SetTileSize(float size) { if (size > 0.0f) mTileSize = size; }
+    void SetTileSize(float size)
+    {
+        if (size > 0.0f)
+        {
+            mTileSize = size;
+        }
+    }
     float GetTileSize() const { return mTileSize; }
     void SetColor(const Vector3& color);
     void SetFogEnabled(bool enabled) { mFogEnabled = enabled; }

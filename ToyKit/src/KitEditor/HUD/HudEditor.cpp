@@ -24,9 +24,14 @@ struct ParentChange
 
 void DropTarget(const std::string& parent, ParentChange& change)
 {
-    if (!ImGui::BeginDragDropTarget()) return;
+    if (!ImGui::BeginDragDropTarget())
+    {
+        return;
+    }
     if (const auto* payload = ImGui::AcceptDragDropPayload("HUD_SLOT"))
+    {
         change = {static_cast<const char*>(payload->Data), parent};
+    }
     ImGui::EndDragDropTarget();
 }
 
@@ -37,15 +42,23 @@ void List(std::vector<HudSlot>& slots, std::string& selected, ParentChange& chan
         ImGui::PushID(slot.id.c_str());
         std::string title = slot.id;
         if (slot.type == HudSlotType::Image)
+        {
             title += "   [Image " + std::to_string(slot.drawOrder) + "]";
-        if (ImGui::Selectable(title.c_str(), selected == slot.id)) selected = slot.id;
+        }
+        if (ImGui::Selectable(title.c_str(), selected == slot.id))
+        {
+            selected = slot.id;
+        }
         if (ImGui::BeginDragDropSource())
         {
             ImGui::SetDragDropPayload("HUD_SLOT", slot.id.c_str(), slot.id.size()+1);
             ImGui::TextUnformatted(slot.id.c_str());
             ImGui::EndDragDropSource();
         }
-        if (slot.CanParent()) DropTarget(slot.id, change);
+        if (slot.CanParent())
+        {
+            DropTarget(slot.id, change);
+        }
         if (!slot.children.empty())
         {
             ImGui::Indent();
@@ -69,9 +82,15 @@ Location Locate(std::vector<HudSlot>& slots, const std::string& id, std::string_
 {
     for (size_t i = 0; i < slots.size(); ++i)
     {
-        if (slots[i].id == id) return {&slots, i, parent};
+        if (slots[i].id == id)
+        {
+            return {&slots, i, parent};
+        }
         auto child = Locate(slots[i].children, id, slots[i].id);
-        if (child.siblings) return child;
+        if (child.siblings)
+        {
+            return child;
+        }
     }
     return {};
 }
@@ -86,8 +105,14 @@ void ParentOptions(const std::vector<HudSlot>& slots, const std::string& selecte
 {
     for (const auto& slot : slots)
     {
-        if (slot.id == selected || !slot.CanParent()) continue;
-        if (ImGui::Selectable(slot.id.c_str(), current == slot.id)) change = {selected, slot.id};
+        if (slot.id == selected || !slot.CanParent())
+        {
+            continue;
+        }
+        if (ImGui::Selectable(slot.id.c_str(), current == slot.id))
+        {
+            change = {selected, slot.id};
+        }
         ParentOptions(slot.children, selected, current, change);
     }
 }
@@ -118,14 +143,24 @@ void PlaceRect(UILayout& layout, const UIRect& parent, const UIRect& target, boo
     if (adjustX)
     {
         if (layout.stretch == UIStretch::Horizontal || layout.stretch == UIStretch::Both)
+        {
             layout.stretchMargin.x = (parent.size.x - target.size.x) * .5f;
-        else layout.size.x = target.size.x;
+        }
+        else
+        {
+            layout.size.x = target.size.x;
+        }
     }
     if (adjustY)
     {
         if (layout.stretch == UIStretch::Vertical || layout.stretch == UIStretch::Both)
+        {
             layout.stretchMargin.y = (parent.size.y - target.size.y) * .5f;
-        else layout.size.y = target.size.y;
+        }
+        else
+        {
+            layout.size.y = target.size.y;
+        }
     }
     layout.offset = Vector2::Zero;
     layout.offset = target.pos - layout.Resolve(parent).pos;
@@ -144,12 +179,18 @@ UIRect HudDrag::Bounds(Vector2 cursor) const
     if (horizontal)
     {
         result.size.x = std::max(1.f, initial.size.x + horizontal * delta.x);
-        if (horizontal < 0) result.pos.x = initial.Right() - result.size.x;
+        if (horizontal < 0)
+        {
+            result.pos.x = initial.Right() - result.size.x;
+        }
     }
     if (vertical)
     {
         result.size.y = std::max(1.f, initial.size.y + vertical * delta.y);
-        if (vertical < 0) result.pos.y = initial.Bottom() - result.size.y;
+        if (vertical < 0)
+        {
+            result.pos.y = initial.Bottom() - result.size.y;
+        }
     }
     return result;
 }
@@ -168,27 +209,43 @@ void HudEditor::Changed()
 
 void HudEditor::Preview(HudBindings& bindings, const UIRect& root)
 {
-    if (!ready) return;
+    if (!ready)
+    {
+        return;
+    }
     if (previewPending)
     {
         bindings.SetLayout(hud, root);
         previewPending = false;
     }
-    else bindings.Resize(root);
+    else
+    {
+        bindings.Resize(root);
+    }
     bindings.SetImagePreview(true);
     const auto* slot = Find(hud.slots, selected);
     if (showSample && slot && slot->type == HudSlotType::MessageBox)
+    {
         bindings.SetMessagePreview(selected, sampleText);
+    }
     else
+    {
         bindings.SetMessagePreview({}, {});
+    }
     samplePages = bindings.preview.pages;
 }
 
 bool HudEditor::Reparent(std::string id, std::string parentID, const UIRect& screen)
 {
     auto source = Locate(hud.slots, id);
-    if (!source.siblings) return false;
-    if (source.parent == parentID) return true;
+    if (!source.siblings)
+    {
+        return false;
+    }
+    if (source.parent == parentID)
+    {
+        return true;
+    }
     auto& slot = source.siblings->at(source.index);
     if (!parentID.empty())
     {
@@ -236,13 +293,20 @@ void HudEditor::AddSlot()
         slot.layout.size = Vector2(128,128);
     }
     auto* parent = Find(hud.slots, selected);
-    if (parent && parent->CanParent()) parent->children.push_back(slot);
-    else hud.slots.push_back(slot);
+    if (parent && parent->CanParent())
+    {
+        parent->children.push_back(slot);
+    }
+    else
+    {
+        hud.slots.push_back(slot);
+    }
     selected = newId;
     newId.clear();
     Changed();
 }
 
+// HUD の階層と選択中のスロットをパネルで編集する。配置の基準にはプレビュー対象の画面領域を使う。
 void HudEditor::DrawPanel(const UIRect& screen)
 {
     if (!scene.empty())
@@ -252,64 +316,116 @@ void HudEditor::DrawPanel(const UIRect& screen)
         const auto local = scene + " (Scene Default)";
         if (ImGui::BeginCombo("##sceneHUD", candidate == scene ? local.c_str() : candidate.c_str()))
         {
-            if (ImGui::Selectable(local.c_str(), candidate == scene)) candidate = scene;
+            if (ImGui::Selectable(local.c_str(), candidate == scene))
+            {
+                candidate = scene;
+            }
             for (const auto& id : AvailableHuds())
-                if (ImGui::Selectable(id.c_str(), candidate == id)) candidate = id;
+            {
+                if (ImGui::Selectable(id.c_str(), candidate == id))
+                {
+                    candidate = id;
+                }
+            }
             ImGui::EndCombo();
         }
         ImGui::SameLine();
         ImGui::BeginDisabled(candidate.empty() || candidate == assignment.hudID);
         if (ImGui::Button("Assign HUD"))
         {
-            try { Assign(candidate); }
-            catch (const std::exception& ex) { failed = true; status = ex.what(); }
+            try
+            {
+                Assign(candidate);
+            }
+            catch (const std::exception& ex)
+            {
+                failed = true;
+                status = ex.what();
+            }
         }
         ImGui::SetItemTooltip("現在のシーンに選択した HUD を割り当てて保存します。");
         ImGui::EndDisabled();
         ImGui::EndDisabled();
-        if (dirty) ImGui::TextDisabled("Save or reload before switching HUD.");
-        if (!file.empty()) ImGui::TextDisabled("%s  /  %s", scene.c_str(), file.lexically_relative(assetRoot).generic_string().c_str());
+        if (dirty)
+        {
+            ImGui::TextDisabled("Save or reload before switching HUD.");
+        }
+        if (!file.empty())
+        {
+            ImGui::TextDisabled("%s  /  %s", scene.c_str(), file.lexically_relative(assetRoot).generic_string().c_str());
+        }
         if (ready && assignment.hudID != scene)
+        {
             ImGui::TextColored({1,.8f,.4f,1}, "共有中。Save HUD で参照元の HUD も更新されます。");
+        }
     }
     ImGui::BeginDisabled(!dirty || !ready);
     if (editor::FileButton("Save HUD", editor::Action::FirstSave))
     {
-        try { Save(); }
-        catch (const std::exception& e) { failed = true; status = e.what(); }
+        try
+        {
+            Save();
+        }
+        catch (const std::exception& e)
+        {
+            failed = true;
+            status = e.what();
+        }
     }
     ImGui::EndDisabled();
     ImGui::BeginDisabled(scene.empty());
     if (editor::FileButton("Reload"))
     {
-        if (dirty) ImGui::OpenPopup("Reload HUD?");
-        else Reload();
+        if (dirty)
+        {
+            ImGui::OpenPopup("Reload HUD?");
+        }
+        else
+        {
+            Reload();
+        }
     }
     ImGui::EndDisabled();
     if (ImGui::BeginPopupModal("Reload HUD?", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
     {
         ImGui::TextUnformatted("Discard unsaved HUD changes?");
-        if (ImGui::Button("Discard")) { Reload(); ImGui::CloseCurrentPopup(); }
+        if (ImGui::Button("Discard"))
+        {
+            Reload();
+            ImGui::CloseCurrentPopup();
+        }
         ImGui::SameLine();
-        if (ImGui::Button("Cancel")) ImGui::CloseCurrentPopup();
+        if (ImGui::Button("Cancel"))
+        {
+            ImGui::CloseCurrentPopup();
+        }
         ImGui::EndPopup();
     }
     ImGui::SameLine();
     ImGui::Checkbox("IDs", &showNames);
     ImGui::SameLine();
-    if (ImGui::Checkbox("Guides", &showGuides)) CancelDrag();
+    if (ImGui::Checkbox("Guides", &showGuides))
+    {
+        CancelDrag();
+    }
     if (!status.empty())
     {
         ImGui::PushStyleColor(ImGuiCol_Text, failed ? ImVec4(1,.55f,.4f,1) : ImVec4(.4f,.9f,.7f,1));
         ImGui::TextWrapped("%s", status.c_str());
         ImGui::PopStyleColor();
     }
-    if (!ready) return;
+    if (!ready)
+    {
+        return;
+    }
     ImGui::TextDisabled("Drag a box to move. Drag its handles to resize.");
     ImGui::SeparatorText("Slots");
     ParentChange change;
     ImGui::BeginChild("HUD slots", {0, ImGui::GetTextLineHeightWithSpacing() * 9}, ImGuiChildFlags_Borders);
-    if (ImGui::Selectable("Screen", selected.empty())) selected.clear();
+    if (ImGui::Selectable("Screen", selected.empty()))
+    {
+        selected.clear();
+    }
     DropTarget("", change);
     ImGui::Indent();
     List(hud.slots, selected, change);
@@ -334,13 +450,19 @@ void HudEditor::DrawPanel(const UIRect& screen)
         AddSlot();
         return;
     }
-    if (!slot) return;
+    if (!slot)
+    {
+        return;
+    }
     ImGui::SeparatorText("Inspector");
     ImGui::TextColored({.4f,.9f,.78f,1}, "%s   /   %s", slot->id.c_str(), kinds[static_cast<int>(slot->type)]);
     const std::string parent(location.parent);
     if (ImGui::BeginCombo("Parent", parent.empty() ? "Screen" : parent.c_str()))
     {
-        if (ImGui::Selectable("Screen (root)", parent.empty())) change = {selected, ""};
+        if (ImGui::Selectable("Screen (root)", parent.empty()))
+        {
+            change = {selected, ""};
+        }
         ParentOptions(hud.slots, selected, parent, change);
         ImGui::EndCombo();
     }
@@ -349,13 +471,22 @@ void HudEditor::DrawPanel(const UIRect& screen)
         Reparent(change.id, change.parent, screen);
         return;
     }
-    if (slot->type == HudSlotType::Image) ImageInspector(*slot);
+    if (slot->type == HudSlotType::Image)
+    {
+        ImageInspector(*slot);
+    }
     if (slot->type == HudSlotType::MessageBox)
     {
         auto& style = slot->message;
-        if (ImGui::Checkbox("Default Background", &style.showBackground)) Changed();
+        if (ImGui::Checkbox("Default Background", &style.showBackground))
+        {
+            Changed();
+        }
         ImGui::SetItemTooltip("標準の背景を表示します。本文と子画像には影響しません。");
-        if (ImGui::Checkbox("Default Border", &style.showBorder)) Changed();
+        if (ImGui::Checkbox("Default Border", &style.showBorder))
+        {
+            Changed();
+        }
         ImGui::SetItemTooltip("標準の枠線を表示します。本文と子画像には影響しません。");
         ImGui::Checkbox("Sample Text", &showSample);
         ImGui::SetItemTooltip("先頭ページを表示します。サンプル文は保存されません。");
@@ -363,8 +494,13 @@ void HudEditor::DrawPanel(const UIRect& screen)
         {
             ImGui::InputTextMultiline("##sample", &sampleText, {-1, ImGui::GetTextLineHeight() * 3.5f});
             if (samplePages == 0 && !sampleText.empty())
+            {
                 ImGui::TextColored({1,.7f,.3f,1}, "本文が入りません。余白または枠のサイズを調整してください。");
-            if (samplePages > 1) ImGui::TextDisabled("Page 1 / %d", samplePages);
+            }
+            if (samplePages > 1)
+            {
+                ImGui::TextDisabled("Page 1 / %d", samplePages);
+            }
         }
         auto pair = [&](const char* label, Vector2& v, float minimum) {
             float xy[] = {v.x, v.y};
@@ -380,7 +516,9 @@ void HudEditor::DrawPanel(const UIRect& screen)
         ImGui::Separator();
     }
     if (slot->type == HudSlotType::Panel || slot->type == HudSlotType::Text || slot->type == HudSlotType::Gauge)
+    {
         WidgetInspector(*slot);
+    }
     auto& l = slot->layout;
     int anchor = static_cast<int>(l.anchor);
     if (ImGui::Combo("Anchor", &anchor, anchors, IM_ARRAYSIZE(anchors)))
@@ -416,7 +554,10 @@ void HudEditor::DrawOverlay(Application& app)
 {
     auto* window = app.GetSDLWindow();
     int width = 0, height = 0;
-    if (!SDL_GetWindowSize(window, &width, &height) || width <= 0 || height <= 0) return;
+    if (!SDL_GetWindowSize(window, &width, &height) || width <= 0 || height <= 0)
+    {
+        return;
+    }
     float x = 0, y = 0;
     SDL_GetMouseState(&x, &y);
     const auto screen = ImGui::GetIO().DisplaySize;
@@ -424,13 +565,20 @@ void HudEditor::DrawOverlay(Application& app)
     DrawCanvas(GetUIRootRect(app.GetRenderer()), Vector2(x * screen.x / width, y * screen.y / height), focused);
 }
 
+// HUD の実寸レイアウトをキャンバスに重ね、ポインターの操作をスロットの編集に変換する。
 void HudEditor::DrawCanvas(const UIRect& root, Vector2 toolMouse, bool focused)
 {
-    if (!ready || !showGuides) return;
+    if (!ready || !showGuides)
+    {
+        return;
+    }
     // 配置・ドラッグはゲーム座標で処理し、描画時だけツール座標へ戻す。
     // どちらも画面全体を等方スケールするので、余白を含むルートの幅から倍率を求められる。
     const auto screen = ImGui::GetIO().DisplaySize;
-    if (screen.x <= 0 || screen.y <= 0 || root.size.x <= 0 || root.size.y <= 0) return;
+    if (screen.x <= 0 || screen.y <= 0 || root.size.x <= 0 || root.size.y <= 0)
+    {
+        return;
+    }
     const float scale = screen.x / root.size.x;
     const Vector2 mouse = root.pos + toolMouse * (1.f / scale);
     const auto toTool = [&](Vector2 point) {
@@ -444,20 +592,35 @@ void HudEditor::DrawCanvas(const UIRect& root, Vector2 toolMouse, bool focused)
     const float hit = 6.f / scale;
     auto handles = [](auto action) {
         for (int v = -1; v <= 1; ++v)
+        {
             for (int h = -1; h <= 1; ++h)
-                if (h || v) action(h,v);
+            {
+                if (h || v)
+                {
+                    action(h,v);
+                }
+            }
+        }
     };
-    if (!focused) drag.reset();
+    if (!focused)
+    {
+        drag.reset();
+    }
     if (canPick && ImGui::IsMouseClicked(ImGuiMouseButton_Left))
     {
         drag.reset();
         for (const auto& box : boxes)
         {
-            if (box.slot->id != selected) continue;
+            if (box.slot->id != selected)
+            {
+                continue;
+            }
             handles([&](int h, int v) {
                 const auto d = mouse - Handle(box.rect,h,v);
                 if (std::abs(d.x) <= hit && std::abs(d.y) <= hit)
+                {
                     drag = HudDrag{box.rect, box.parent, mouse, h, v};
+                }
             });
         }
         if (!drag)
@@ -467,7 +630,10 @@ void HudEditor::DrawCanvas(const UIRect& root, Vector2 toolMouse, bool focused)
             for (const auto& box : boxes)
             {
                 const auto& r = box.rect;
-                if (mouse.x < r.Left() || mouse.x > r.Right() || mouse.y < r.Top() || mouse.y > r.Bottom()) continue;
+                if (mouse.x < r.Left() || mouse.x > r.Right() || mouse.y < r.Top() || mouse.y > r.Bottom())
+                {
+                    continue;
+                }
                 if (box.slot->id == selected)
                 {
                     picked = &box;
@@ -475,10 +641,15 @@ void HudEditor::DrawCanvas(const UIRect& root, Vector2 toolMouse, bool focused)
                 }
                 if (picked && picked->slot->type == HudSlotType::Image && box.slot->type == HudSlotType::Image)
                 {
-                    if (box.slot->drawOrder >= picked->slot->drawOrder) picked = &box;
+                    if (box.slot->drawOrder >= picked->slot->drawOrder)
+                    {
+                        picked = &box;
+                    }
                 }
                 else if (!picked || r.size.x * r.size.y <= picked->rect.size.x * picked->rect.size.y)
+                {
                     picked = &box;
+                }
             }
             selected.clear();
             if (picked)
@@ -504,7 +675,10 @@ void HudEditor::DrawCanvas(const UIRect& root, Vector2 toolMouse, bool focused)
         }
     }
 
-    if (!ImGui::IsMouseDown(ImGuiMouseButton_Left)) drag.reset();
+    if (!ImGui::IsMouseDown(ImGuiMouseButton_Left))
+    {
+        drag.reset();
+    }
 
     auto* draw = ImGui::GetBackgroundDrawList();
     constexpr auto mint = IM_COL32(100,245,201,255);
@@ -522,9 +696,13 @@ void HudEditor::DrawCanvas(const UIRect& root, Vector2 toolMouse, bool focused)
             const float sx = std::min(slice.cornerScale, r.size.x / std::max(1, slice.left + slice.right));
             const float sy = std::min(slice.cornerScale, r.size.y / std::max(1, slice.top + slice.bottom));
             for (float x : {a.x + slice.left * sx * scale, b.x - slice.right * sx * scale})
+            {
                 draw->AddLine({x,a.y}, {x,b.y}, gold);
+            }
             for (float y : {a.y + slice.top * sy * scale, b.y - slice.bottom * sy * scale})
+            {
                 draw->AddLine({a.x,y}, {b.x,y}, gold);
+            }
         }
         if (active && box.slot->type == HudSlotType::MessageBox)
         {
@@ -532,31 +710,51 @@ void HudEditor::DrawCanvas(const UIRect& root, Vector2 toolMouse, bool focused)
             const auto origin = r.pos + style.start + style.textOffset;
             const auto end = r.pos + r.size - style.end + style.textOffset;
             if (end.x > origin.x && end.y > origin.y)
+            {
                 draw->AddRect(toTool(origin), toTool(end), IM_COL32(255,206,104,210));
+            }
         }
         if (showNames || active)
         {
             std::string label = box.slot->id;
-            if (box.slot->type == HudSlotType::Image) label += "  [" + std::to_string(box.slot->drawOrder) + "]";
-            if (active) label += "   " + std::to_string(int(r.size.x)) + " x " + std::to_string(int(r.size.y));
+            if (box.slot->type == HudSlotType::Image)
+            {
+                label += "  [" + std::to_string(box.slot->drawOrder) + "]";
+            }
+            if (active)
+            {
+                label += "   " + std::to_string(int(r.size.x)) + " x " + std::to_string(int(r.size.y));
+            }
             const auto size = ImGui::CalcTextSize(label.c_str());
             const float top = a.y >= size.y+6 ? a.y-size.y-5 : a.y+2;
             draw->AddRectFilled({a.x,top},{a.x+size.x+10,top+size.y+4},IM_COL32(12,23,34,225),3);
             draw->AddText({a.x+5,top+2},active ? mint : blue,label.c_str());
         }
-        if (active) handles([&](int h, int v) {
-            auto p = toTool(Handle(r,h,v));
-            draw->AddRectFilled({p.x-5,p.y-5},{p.x+5,p.y+5},IM_COL32(12,23,34,255));
-            draw->AddRectFilled({p.x-4,p.y-4},{p.x+4,p.y+4},mint);
-        });
+        if (active)
+        {
+            handles([&](int h, int v) {
+                auto p = toTool(Handle(r,h,v));
+                draw->AddRectFilled({p.x-5,p.y-5},{p.x+5,p.y+5},IM_COL32(12,23,34,255));
+                draw->AddRectFilled({p.x-4,p.y-4},{p.x+4,p.y+4},mint);
+            });
+        }
     };
     const Box* active = nullptr;
     for (const auto& box : boxes)
     {
-        if (box.slot->id == selected) active = &box;
-        else render(box,false);
+        if (box.slot->id == selected)
+        {
+            active = &box;
+        }
+        else
+        {
+            render(box,false);
+        }
     }
-    if (active) render(*active,true);
+    if (active)
+    {
+        render(*active,true);
+    }
 }
 
 } // namespace toy::kit

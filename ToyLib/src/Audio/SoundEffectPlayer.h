@@ -18,8 +18,14 @@ class EffectVoice
 public:
     bool Start(std::shared_ptr<SoundEffect> sound, float volume, bool loop, const Vector3* position)
     {
-        if (!mSource.Create()) return false;
-        if (mSound) alSourceStop(mSource.Id());
+        if (!mSource.Create())
+        {
+            return false;
+        }
+        if (mSound)
+        {
+            alSourceStop(mSource.Id());
+        }
         alSourcei(mSource.Id(), AL_BUFFER, sound->mBuffer);
         mSound = std::move(sound);
         SetVolume(volume);
@@ -39,8 +45,14 @@ public:
     void SetLoop(bool loop) { alSourcei(mSource.Id(), AL_LOOPING, loop ? AL_TRUE : AL_FALSE); }
     void SetSpatial(const Vector3* pos)
     {
-        if (pos) SetSource3D(mSource.Id(), pos->x, pos->y, pos->z);
-        else SetSource2D(mSource.Id());
+        if (pos)
+        {
+            SetSource3D(mSource.Id(), pos->x, pos->y, pos->z);
+        }
+        else
+        {
+            SetSource2D(mSource.Id());
+        }
     }
     void Move(const Vector3& pos) { alSource3f(mSource.Id(), AL_POSITION, pos.x, pos.y, pos.z); }
 
@@ -49,6 +61,7 @@ private:
     AudioSource mSource;
 };
 
+// 効果音ごとの再生を管理し、複数の音を重ねて鳴らせるようにする。
 class SoundEffectPlayer
 {
 public:
@@ -60,16 +73,34 @@ public:
     void Play(const std::string& mount, const std::string& path, float volume, const Vector3* position,
               std::weak_ptr<EffectVoice>* component = nullptr, bool loop = false)
     {
-        if (!mEnabled || !mDevice.Ready()) return;
+        if (!mEnabled || !mDevice.Ready())
+        {
+            return;
+        }
         auto sound = mAssets.GetSoundEffect(mount, path);
-        if (!sound) return;
+        if (!sound)
+        {
+            return;
+        }
 
         auto voice = component ? component->lock() : nullptr;
         const bool fresh = !voice;
-        if (fresh) voice = std::make_shared<EffectVoice>();
-        if (!voice->Start(std::move(sound), volume, loop, position)) return;
-        if (fresh) mVoices.push_back({voice, component != nullptr});
-        if (component) *component = voice;
+        if (fresh)
+        {
+            voice = std::make_shared<EffectVoice>();
+        }
+        if (!voice->Start(std::move(sound), volume, loop, position))
+        {
+            return;
+        }
+        if (fresh)
+        {
+            mVoices.push_back({voice, component != nullptr});
+        }
+        if (component)
+        {
+            *component = voice;
+        }
     }
 
     void FillStats(AudioStats& stats) const
@@ -77,9 +108,18 @@ public:
         stats.effectsEnabled = mEnabled;
         for (const auto& entry : mVoices)
         {
-            if (!entry.voice->Playing()) continue;
-            if (entry.component) ++stats.components;
-            else ++stats.oneShots;
+            if (!entry.voice->Playing())
+            {
+                continue;
+            }
+            if (entry.component)
+            {
+                ++stats.components;
+            }
+            else
+            {
+                ++stats.oneShots;
+            }
         }
     }
 

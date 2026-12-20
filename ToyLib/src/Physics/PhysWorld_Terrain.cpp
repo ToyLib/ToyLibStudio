@@ -213,6 +213,7 @@ bool TerrainCollision::Below(const Vector3& pos, float maxY, GroundHit& outHit) 
     return true;
 }
 
+// 地形を差し替え、指定位置の高さを調べるときに使う空間索引を作り直す。
 void TerrainCollision::SetPolygons(const std::vector<Polygon>& polys)
 {
     mTerrainPolygons = polys;

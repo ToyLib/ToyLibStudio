@@ -94,7 +94,10 @@ bool GroundQueries::SampleFoot(const ColliderComponent* foot,
     // 足の高さ(2*radius.y) + 余裕ぶん。短すぎる 1.0f をやめる
     const float maxDist = (obb.radius.y * 2.0f) + 1.0f;
 
-    if (maxDist <= 0.f) return false;
+    if (maxDist <= 0.f)
+    {
+        return false;
+    }
     const float endY = startY - maxDist;
     const FootPoints points = FootSamplePoints(obb, mFootSampleInset);
     FootHits hits{};
@@ -117,11 +120,18 @@ bool GroundQueries::SampleFoot(const ColliderComponent* foot,
             h.distance = std::max(0.f, startY - h.y);
         }
         if (h.hit && h.normal.y >= cosMaxSlope)
+        {
             heights[count++] = h.y;
+        }
         else
+        {
             h = {};
+        }
     }
-    if (static_cast<int>(count) < mMinSupportSamples) return false;
+    if (static_cast<int>(count) < mMinSupportSamples)
+    {
+        return false;
+    }
 
     // 中心を優先し、中心がなければ高さの中央値を持つ最初の支持点を返す。
     if (hits.front().hit)

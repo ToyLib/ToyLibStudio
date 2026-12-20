@@ -18,10 +18,14 @@ std::unique_ptr<IVertexArrayBackend> CreateGeometry(Args... args)
     const auto& backend = RenderBackendState::Get();
 #if TOY_ENABLE_OPENGL
     if (backend.IsGL())
+    {
         return std::make_unique<GLVertexArrayBackend>(args...);
+    }
 #endif
     if (backend.IsVK())
+    {
         return std::make_unique<VKVertexArrayBackend>(args...);
+    }
     return nullptr;
 }
 } // namespace
@@ -31,10 +35,14 @@ std::unique_ptr<ITextureGPU> CreateTextureGPU()
     const auto& backend = RenderBackendState::Get();
 #if TOY_ENABLE_OPENGL
     if (backend.IsGL())
+    {
         return std::make_unique<GLTextureGPU>();
+    }
 #endif
     if (backend.IsVK())
+    {
         return std::make_unique<VKTextureGPU>();
+    }
     return nullptr;
 }
 
@@ -43,10 +51,14 @@ std::unique_ptr<IParticleBackend> CreateParticleBackend(Actor* owner)
     const auto& backend = RenderBackendState::Get();
 #if TOY_ENABLE_OPENGL
     if (backend.IsGL())
+    {
         return std::make_unique<GLParticleBackend>(owner);
+    }
 #endif
     if (backend.IsVK())
+    {
         return std::make_unique<VKParticleBackend>(owner);
+    }
     return nullptr;
 }
 
@@ -85,12 +97,16 @@ std::unique_ptr<IVertexArrayBackend> CreatePointStream(unsigned capacity, bool i
     {
         auto stream = std::make_unique<GLVertexArrayBackend>(nullptr, capacity, nullptr, indexCapacity);
         if (instanced)
+        {
             stream->ConfigurePointInstances();
+        }
         return stream;
     }
 #endif
     if (backend.IsVK())
+    {
         return std::make_unique<VKVertexArrayBackend>(capacity, indexCapacity);
+    }
     return nullptr;
 }
 } // namespace toy::render

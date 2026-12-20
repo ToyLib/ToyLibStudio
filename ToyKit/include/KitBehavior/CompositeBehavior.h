@@ -36,8 +36,14 @@ public:
     void SetTarget(Prefab* target) { SetTarget(target ? target->GetTargetHandle() : TargetHandle{}); }
     void SetTarget(TargetHandle target)
     {
-        if (auto* ctx = StateContext()) ctx->SetTarget(std::move(target));
-        else mTarget = std::move(target);
+        if (auto* ctx = StateContext())
+        {
+            ctx->SetTarget(std::move(target));
+        }
+        else
+        {
+            mTarget = std::move(target);
+        }
     }
     TargetHandle GetTarget() const { return StateContext() ? StateContext()->TargetRef() : mTarget; }
 
@@ -132,7 +138,9 @@ public:
     void OnEnter(AgentContext&) override
     {
         if (std::exchange(mPaused, false))
+        {
             mActions.at(mFSM.GetState()).action->OnResume(Context());
+        }
     }
 
     void OnUpdate(Prefab&, float deltaTime) override
@@ -179,7 +187,10 @@ private:
     ActionContext Context() const
     {
         auto* target = GetTarget().Resolve();
-        if (StateContext() && target && !target->IsActive()) target = nullptr;
+        if (StateContext() && target && !target->IsActive())
+        {
+            target = nullptr;
+        }
         return {*mBody, target, mFSM.GetTimer(), mDuration, mHomePosition};
     }
 

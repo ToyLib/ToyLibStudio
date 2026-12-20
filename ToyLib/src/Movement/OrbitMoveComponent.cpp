@@ -73,7 +73,7 @@ void OrbitMoveComponent::OnInput(const struct InputState& state)
 //----------------------------------------
 void OrbitMoveComponent::OnUpdate(float deltaTime)
 {
-    
+
     if (!mIsMovable)
     {
         return;

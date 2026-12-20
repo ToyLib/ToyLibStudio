@@ -29,6 +29,7 @@ WeatherOverlayComponent::WeatherOverlayComponent(Actor* a, int drawOrder, Visual
     mVertexArray  = renderer->GetFullScreenQuad();
 }
 
+// 現在の天候と画面効果の強さから、カメラの手前に重ねる描画要求を作る。
 void WeatherOverlayComponent::GatherRenderItems(RenderQueue& outQueue)
 {
     if (!mIsVisible)

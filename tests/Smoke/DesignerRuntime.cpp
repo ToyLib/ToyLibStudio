@@ -7,6 +7,7 @@
 #include <chrono>
 #include <fstream>
 
+// Designer で指定できる設定を実際のシーンに適用し、実行時の状態に反映されることを確認する。
 void CheckDesignerRuntime(toy::Application& app)
 {
     using namespace character_designer;
@@ -42,7 +43,10 @@ void CheckDesignerRuntime(toy::Application& app)
             {{"Waiting", "ToyKit.Idle", {}, {{"delay", .1f}}}, {"Route", "ToyKit.Patrol", {}, {}}},
             {{"Waiting", "Route", "ToyKit.AfterDelay"}}};
         rt::CharacterRuntime actor(&app, data, {}, nullptr, native, &graph);
-        for (int i = 0; i < 6; ++i) actor.Update(.05f);
+        for (int i = 0; i < 6; ++i)
+        {
+            actor.Update(.05f);
+        }
         CHECK(actor.Machine().Current() == "Route" && visits > 0);
         CHECK(actor.Actions().actions.contains("ToyKit.Idle"));
         CHECK(!actor.Actions().actions.contains("ToyKit.FaceTarget"));
@@ -79,18 +83,31 @@ void CheckDesignerRuntime(toy::Application& app)
         registry.behaviors["Test.Caster"] = {{"Test.Cast"}, {}, "Cast.lua"};
         rt::StateGraph graph{data.stateGraph, "Test", {{"Test", "Test.Caster", {}, {}, "Lua"}}, {}};
         rt::CharacterRuntime caster(&app, data, {}, nullptr, registry, &graph);
-        for (int i = 0; i < 3; ++i) caster.Update(.25f);
+        for (int i = 0; i < 3; ++i)
+        {
+            caster.Update(.25f);
+        }
         CHECK(caster.GetBehavior()->Diagnostic().empty());
         registry.behaviors.at("Test.Caster").requiredActions.push_back("ToyKit.Idle");
-        try { caster.ReloadScripts(registry, graph); CHECK(false); }
-        catch (const std::runtime_error& e) { CHECK(std::string(e.what()).find("Stop and Play") != std::string::npos); }
+        try
+        {
+            caster.ReloadScripts(registry, graph);
+            CHECK(false);
+        }
+        catch (const std::runtime_error& e)
+        {
+            CHECK(std::string(e.what()).find("Stop and Play") != std::string::npos);
+        }
         CHECK(caster.Actions().actions.size() == 1);
         CHECK(counts.shots == 1 && counts.ends == 2);
     }
     const auto toby = index.characters.at("Toby");
     SaveScript(game.game, "Channel.lua",
         R"(return {onEnter=function(self,ctx) self.handle=select(2,ctx:request("Test.Cast")) end})", nullptr);
-    for (auto language : {"C++","Lua"}) action_tests::CheckStates(app, toby, game.game, language);
+    for (auto language : {"C++","Lua"})
+    {
+        action_tests::CheckStates(app, toby, game.game, language);
+    }
     SaveScript(game.game, "Combo.lua", R"(
         return {onEnter=function(self, ctx)
             ctx:request("Test.Cast")
@@ -99,7 +116,10 @@ void CheckDesignerRuntime(toy::Application& app)
             ctx:request("Test.Cast")
         end}
     )", nullptr);
-    for (auto language : {"C++","Lua"}) action_tests::CheckCombo(app, toby, game.game, language);
+    for (auto language : {"C++","Lua"})
+    {
+        action_tests::CheckCombo(app, toby, game.game, language);
+    }
     const auto d = index.definitions.at("Receptionist");
     {
         RuntimePreview lab(app, game, master, d, toby, Vector3(8,0,0), {}, true);
@@ -118,7 +138,10 @@ void CheckDesignerRuntime(toy::Application& app)
         CHECK(lab.Actions().Active().size() == 2);
         CHECK(lab.Actions().History().back().reason == "Preempted");
         lab.SetPaused(false);
-        for (int i = 0; i < 250; ++i) lab.Update(.02f);
+        for (int i = 0; i < 250; ++i)
+        {
+            lab.Update(.02f);
+        }
         CHECK(lab.Actions().Active().empty() && lab.Actions().History().size() == 3);
     }
     {
@@ -128,7 +151,12 @@ void CheckDesignerRuntime(toy::Application& app)
         index.Validate(game, npc, patrol);
         RuntimePreview view(app, game, npc, patrol, toby, Vector3(10,0,0));
         const auto& machine = view.Machine();
-        auto advance = [&](int steps) { while (steps--) view.Update(.125f); };
+        auto advance = [&](int steps) {
+            while (steps--)
+            {
+                view.Update(.125f);
+            }
+        };
         for (int round = 0; round < 2; ++round)
         {
             advance(round == 0 ? 24 : 23);
@@ -190,7 +218,10 @@ void CheckDesignerRuntime(toy::Application& app)
         index.Refresh(game);
         CHECK(index.definitions.at(graph.id).states.back().behavior == "StarRelay.Route");
         RuntimePreview view(app, game, npc, index.definitions.at(graph.id), toby, Vector3(10,0,0));
-        for (int i = 0; i < 28; ++i) view.Update(.125f);
+        for (int i = 0; i < 28; ++i)
+        {
+            view.Update(.125f);
+        }
         CHECK(view.Machine().Current() == "Patrol" && view.Body().GetPosition().x > .9f);
     }
     auto linked = d;
@@ -207,7 +238,10 @@ void CheckDesignerRuntime(toy::Application& app)
         preview.Update(.016f);
         CHECK(preview.Machine().Current() == "Greeting");
         CHECK(preview.Body().GetForward().x > .99f);
-        for (int i = 0; i < 100; ++i) preview.Update(.016f);
+        for (int i = 0; i < 100; ++i)
+        {
+            preview.Update(.016f);
+        }
         preview.MoveTarget(Vector3(-2,0,0));
         preview.Update(.016f);
         CHECK(preview.Body().GetForward().x > .99f);
@@ -325,14 +359,23 @@ void CheckDesignerRuntime(toy::Application& app)
         bool visible = true, top = true, requested = false;
         for (int frame = 0; frame < 4; ++frame)
         {
-            if (frame == 2) designer.Open(d);
+            if (frame == 2)
+            {
+                designer.Open(d);
+            }
             ImGui::NewFrame();
             ImGui::SetNextWindowSize({800,1000});
             ImGui::Begin("Behavior Designer");
             designer.Draw(game, index, master, &visible,
                 [&](const auto& c, const auto& draft) { requested = c.id == "Master" && draft.id == d.id; });
-            if (frame == 0) ImGui::ActivateItemByID(ImGui::GetID("Play"));
-            if (frame == 2) ImGui::ActivateItemByID(ImGui::GetID("Close"));
+            if (frame == 0)
+            {
+                ImGui::ActivateItemByID(ImGui::GetID("Play"));
+            }
+            if (frame == 2)
+            {
+                ImGui::ActivateItemByID(ImGui::GetID("Close"));
+            }
             preview.Controls(top);
             ImGui::End();
             ImGui::Render();
@@ -373,8 +416,14 @@ void CheckDesignerRuntime(toy::Application& app)
                 settings->StateStorage.SetInt(settings->GetID("Preset options"), 1);
                 ImGui::ActivateItemByID(settings->GetID("Convert to Lua"));
             }
-            if (frame == 1) ImGui::ActivateItemByID(ImGui::GetID("Close"));
-            if (frame == 3) ImGui::ActivateItemByID(ImGui::GetID("Play"));
+            if (frame == 1)
+            {
+                ImGui::ActivateItemByID(ImGui::GetID("Close"));
+            }
+            if (frame == 3)
+            {
+                ImGui::ActivateItemByID(ImGui::GetID("Play"));
+            }
             ImGui::End();
             ImGui::Render();
         }
@@ -387,8 +436,14 @@ void CheckDesignerRuntime(toy::Application& app)
                 ImGui::SetNextWindowSize({800,1000});
                 ImGui::Begin("Channel inspector");
                 lab.Controls(top);
-                if (frame == 0) ImGui::ActivateItemByID(ImGui::GetID("Cast"));
-                if (frame == 2) ImGui::ActivateItemByID(ImGui::GetID("Slash"));
+                if (frame == 0)
+                {
+                    ImGui::ActivateItemByID(ImGui::GetID("Cast"));
+                }
+                if (frame == 2)
+                {
+                    ImGui::ActivateItemByID(ImGui::GetID("Slash"));
+                }
                 ImGui::End();
                 ImGui::Render();
                 lab.Update(.1f);

@@ -66,8 +66,14 @@ bool VKPostMidTarget::Create(int w, int h)
 
     auto& backend = RenderBackendState::Get();
     auto owner = backend.GetVKRetirement().lock();
-    if (!owner) return false;
-    if (owner != mRetirement.lock()) Unload();
+    if (!owner)
+    {
+        return false;
+    }
+    if (owner != mRetirement.lock())
+    {
+        Unload();
+    }
     mRetirement = owner;
     mPhysicalDevice = static_cast<VkPhysicalDevice>(backend.GetVKPhysicalDevice());
     mDevice         = static_cast<VkDevice>(backend.GetVKDevice());
@@ -124,7 +130,9 @@ void VKPostMidTarget::Unload()
 {
     DestroySizedResources();
     if (auto owner = mRetirement.lock())
+    {
         owner->RetireImage(mColorSampler, VK_NULL_HANDLE, VK_NULL_HANDLE, VK_NULL_HANDLE);
+    }
     mColorSampler = VK_NULL_HANDLE;
     mW = mH = 0;
 }
@@ -132,10 +140,15 @@ void VKPostMidTarget::Unload()
 // Keep the sampler across same-device resizes.
 void VKPostMidTarget::DestroySizedResources()
 {
-    if (mColorTex) mColorTex->Unload();
+    if (mColorTex)
+    {
+        mColorTex->Unload();
+    }
     mColorTex.reset();
     if (auto owner = mRetirement.lock())
+    {
         owner->RetireImage(VK_NULL_HANDLE, mColorView, mColorImage, mColorMem);
+    }
     mColorView = VK_NULL_HANDLE;
     mColorImage = VK_NULL_HANDLE;
     mColorMem = VK_NULL_HANDLE;

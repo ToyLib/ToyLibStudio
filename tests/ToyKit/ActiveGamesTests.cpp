@@ -53,11 +53,17 @@ void RunActiveGamesTests()
     CHECK(selection.Save());
     CHECK(fs::file_size(selection.file) == 0);
     CHECK(selection.Load(root));
-    for (const auto& game : selection.games) CHECK(!game.second);
+    for (const auto& game : selection.games)
+    {
+        CHECK(!game.second);
+    }
 
     fs::remove(selection.file);
     CHECK(selection.Load(root));
-    for (const auto& game : selection.games) CHECK(!game.second);
+    for (const auto& game : selection.games)
+    {
+        CHECK(!game.second);
+    }
     const auto sandbox = workspace / "Sandbox";
     fs::create_directories(sandbox / "Trial");
     std::ofstream(sandbox / "Trial/Entry.h") << "inline constexpr int ListPriority = 1;";
@@ -107,8 +113,14 @@ void RunActiveGamesTests()
     for (const auto& name : {"../other/Move.comp", "sim/../Move.comp", "Move.vert", "/Move.comp"})
     {
         bool rejected = false;
-        try { app.ComputeShaderPath(name); }
-        catch (const std::invalid_argument&) { rejected = true; }
+        try
+        {
+            app.ComputeShaderPath(name);
+        }
+        catch (const std::invalid_argument&)
+        {
+            rejected = true;
+        }
         CHECK(rejected);
     }
     trial.sandbox = false;

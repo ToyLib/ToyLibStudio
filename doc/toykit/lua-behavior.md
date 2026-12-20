@@ -60,7 +60,7 @@ return status == toy::kit::LuaBehavior::CallStatus::Success ? amount : fallback;
 - Lua が返した false はゲームが `IsFalse()` で解釈する。例えば技の見送りなら、正常な応答として読み取り関数は true を返す。
 - 引数にはスカラーまたは文字列キーとスカラーの組からなる `LuaTable` を渡せる。戻り値の表を `Field` で読むとき、省略されたフィールドには既定値が残る。設定全体を一時変数に読み、成功時だけ反映する。`LuaResult` は読み取り中だけ有効。
 - 通知中に演出を予約するには、登録した C++ 関数から `context.Response<T>()` にゲーム固有の応答を書き込む。1 回の `Notify` で共有する型は 1 種類。成功時だけ `Reaction::game` で受け取り、ゲームが実行する。実行エラー時には要求が破棄される。
-- `AliasOnSelf("playEffect")` は登録済みの `self.game:playEffect` を旧形式の `self:playEffect` でも呼べるようにする。標準 API は上書きできない。
+- ゲーム固有の関数は `self.game:score(3, true)` のように呼び出す。標準操作は `self:jump()` のように呼び出す。
 
 ## ファイルを分ける
 

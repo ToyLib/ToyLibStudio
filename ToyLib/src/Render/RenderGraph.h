@@ -78,6 +78,7 @@ public:
         return std::any_of(mImages.begin(), mImages.end(), [kind](auto& r) { return r.kind == kind; });
     }
 
+    // キャプチャ、影、画面効果の有無からパスと画像の依存関係を作る。画面効果がなければ直接スクリーンに描く。
     bool Build(std::span<const SceneCaptureRequest> captures, bool shadows, bool sky,
                const PostEffectDesc& post, bool overlay)
     {
@@ -101,20 +102,27 @@ public:
             auto it = std::find_if(mCaptures.begin(), mCaptures.end(), [&](auto target) {
                 return captures[target.request].rt == captures[i].rt;
             });
+            // 同じ描画先への複数の要求には共通の画像 ID を使い、上書きの順序を追跡する。
             if (it == mCaptures.end())
             {
                 mCaptures.push_back({i, Register(Image::Capture, i), Register(Image::CaptureDepth, i)});
                 it = mCaptures.end() - 1;
             }
             Id capture = Add(Pass::Capture, i);
-            if (previous != None) After(capture, previous);
+            if (previous != None)
+            {
+                After(capture, previous);
+            }
             previous = capture;
             shadowMaps(Access::Sample);
             UseImage(it->color, Access::Clear);
             UseImage(it->depth, Access::Clear);
         }
         Id queue = Add(Pass::Queue);
-        if (previous != None) After(queue, previous);
+        if (previous != None)
+        {
+            After(queue, previous);
+        }
         if (shadows)
         {
             Id shadow = Add(Pass::Shadow);
@@ -131,24 +139,39 @@ public:
             return id;
         };
         After(scene(Pass::Background, Access::Clear), restore);
-        if (sky) scene(Pass::Sky, Access::Preserve);
+        if (sky)
+        {
+            scene(Pass::Sky, Access::Preserve);
+        }
         scene(Pass::World, Access::Preserve);
         shadowMaps(Access::Sample);
-        for (auto target : mCaptures) UseImage(target.color, Access::Sample);
+        for (auto target : mCaptures)
+        {
+            UseImage(target.color, Access::Sample);
+        }
         scene(Pass::OverlayScreen, Access::Preserve);
         Id input = color;
         for (Id stage = 0; stage < 2; ++stage)
         {
-            if (!(stage == 0 ? first : second)) continue;
+            if (!(stage == 0 ? first : second))
+            {
+                continue;
+            }
             Add(Pass::Post, stage);
             UseImage(input, Access::Sample);
             input = stage == 0 && second ? Register(Image::Mid) : screen;
             UseImage(input, Access::Clear);
-            if (input == screen) UseImage(Register(Image::Depth), Access::Clear);
+            if (input == screen)
+            {
+                UseImage(Register(Image::Depth), Access::Clear);
+            }
         }
         for (Pass pass : {Pass::UI, Pass::Fade, Pass::Overlay})
         {
-            if (pass == Pass::Overlay && !overlay) continue;
+            if (pass == Pass::Overlay && !overlay)
+            {
+                continue;
+            }
             Add(pass);
             UseImage(screen, Access::Preserve);
         }
@@ -157,10 +180,12 @@ public:
         return Compile() && PlanColorScopes();
     }
 
+    // 画像の読み書きからパス間の依存を導き、未定義の読み出しや循環のない実行順を求める。
     bool Compile()
     {
         mOrder.clear();
         mError.clear();
+        // 再コンパイル時も明示的な順序指定は残し、画像から導いた依存だけを作り直す。
         std::erase_if(mEdges, [](Edge e) { return e.image != None; });
         for (auto& image : mImages)
         {
@@ -174,14 +199,29 @@ public:
             for (Id u = node.first; u < node.first + node.count; ++u)
             {
                 const auto [id, access] = mUses[u];
-                if (id >= mImages.size()) return Fail(n, id, "unknown image");
+                if (id >= mImages.size())
+                {
+                    return Fail(n, id, "unknown image");
+                }
                 auto& state = mImages[id];
-                if (state.last == n) return Fail(n, id, "conflicting uses");
-                if (state.presented) return Fail(n, id, "use after present");
+                if (state.last == n)
+                {
+                    return Fail(n, id, "conflicting uses");
+                }
+                if (state.presented)
+                {
+                    return Fail(n, id, "use after present");
+                }
                 if (access != Access::Clear && !state.imported && state.writer == None)
+                {
                     return Fail(n, id, "undefined read");
+                }
                 state.last = n;
-                if (state.writer != None) mEdges.push_back({state.writer, n, id});
+                if (state.writer != None)
+                {
+                    mEdges.push_back({state.writer, n, id});
+                }
+                // 同じ内容を読むパス同士には順序を付けず、次の書き込みまで読み手を連結しておく。
                 if (access == Access::Sample)
                 {
                     mPrevious[u] = {n, state.reader};
@@ -190,7 +230,9 @@ public:
                 }
                 // An overwrite (or presentation) must follow every reader of the old version.
                 for (Id r = state.reader; r != None; r = mPrevious[r].previous)
+                {
                     mEdges.push_back({mPrevious[r].node, n, id});
+                }
                 state.reader = None;
                 state.writer = n;
                 state.presented = access == Access::Present;
@@ -205,18 +247,25 @@ public:
         for (Id id : mOrder)
         {
             out += Label(id);
-            if (mNodes[id].begin != Image::Invalid) out += " begin";
+            if (mNodes[id].begin != Image::Invalid)
+            {
+                out += " begin";
+            }
             for (auto [image, access] : Uses(mNodes[id]))
             {
                 constexpr const char* names[] = {"sample", "clear", "preserve", "present"};
                 out += " " + ImageLabel(image) + "=" + names[static_cast<int>(access)];
             }
             if (mNodes[id].end != Image::Invalid)
+            {
                 out += mNodes[id].end == Image::Screen ? " end:present" : " end:sample";
+            }
             out += "\n";
         }
         for (auto [from, to, image] : mEdges)
+        {
             out += Label(from) + " -> " + Label(to) + " " + ImageLabel(image) + "\n";
+        }
         return out + mError;
     }
 
@@ -234,8 +283,14 @@ private:
             for (auto [image, access] : Uses(node))
             {
                 const Image kind = mImages[image].kind;
-                if (kind != Image::Screen && kind != Image::Scene && kind != Image::Mid) continue;
-                if (access == Access::Sample) node.input = kind;
+                if (kind != Image::Screen && kind != Image::Scene && kind != Image::Mid)
+                {
+                    continue;
+                }
+                if (access == Access::Sample)
+                {
+                    node.input = kind;
+                }
                 if (access == Access::Clear)
                 {
                     node.begin = kind;
@@ -243,12 +298,17 @@ private:
                 }
                 if (access == Access::Preserve)
                 {
-                    if (active != image) return Fail(id, image, "disconnected attachment");
+                    if (active != image)
+                    {
+                        return Fail(id, image, "disconnected attachment");
+                    }
                     output = image;
                 }
             }
             if (active != None && (active != output || node.begin != Image::Invalid))
+            {
                 mNodes[last].end = mImages[active].kind;
+            }
             active = output;
             last = id;
         }
@@ -291,8 +351,14 @@ private:
     }
     std::string ImageLabel(Id id) const
     {
-        if (id == None) return "order";
-        if (id >= mImages.size()) return "image " + std::to_string(id);
+        if (id == None)
+        {
+            return "order";
+        }
+        if (id >= mImages.size())
+        {
+            return "image " + std::to_string(id);
+        }
         constexpr const char* names[] = {"Screen","Depth","Scene","SceneDepth","Mid","Shadow","Capture","CaptureDepth"};
         return std::string(names[static_cast<int>(mImages[id].kind)]) + "[" + std::to_string(mImages[id].index) + "]";
     }
@@ -312,30 +378,49 @@ private:
                 mError = "invalid pass dependency";
                 return false;
             }
-            if (edge.from >= edge.to) forward = false;
+            if (edge.from >= edge.to)
+            {
+                forward = false;
+            }
         }
         // Declaration order is already the stable topological order for forward edges.
         if (forward)
         {
-            for (Id n = 0; n < mNodes.size(); ++n) mOrder.push_back(n);
+            for (Id n = 0; n < mNodes.size(); ++n)
+            {
+                mOrder.push_back(n);
+            }
             return true;
         }
         mDegree.assign(mNodes.size(), 0);
-        for (const auto& edge : mEdges) ++mDegree[edge.to];
+        for (const auto& edge : mEdges)
+        {
+            ++mDegree[edge.to];
+        }
         while (mOrder.size() < mNodes.size())
         {
             auto ready = std::find(mDegree.begin(), mDegree.end(), 0);
             if (ready == mDegree.end())
             {
                 for (auto e : mEdges)
+                {
                     if (mDegree[e.from] != None && mDegree[e.to] != None)
+                    {
                         return Fail(e.to, e.image, "dependency cycle");
+                    }
+                }
                 return false;
             }
             Id id = ready - mDegree.begin();
             *ready = None;
             mOrder.push_back(id);
-            for (auto e : mEdges) if (e.from == id) --mDegree[e.to];
+            for (auto e : mEdges)
+            {
+                if (e.from == id)
+                {
+                    --mDegree[e.to];
+                }
+            }
         }
         return true;
     }

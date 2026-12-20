@@ -15,7 +15,10 @@ void PrologueScene::RegisterCast(const std::string& id, toy::kit::TargetHandle& 
         -> std::unique_ptr<toy::kit::IAgent>
     {
         auto data = toy::kit::character::LoadCharacter(*app, toy::kit::StudioPaths::Character(id));
-        if (!data) return nullptr;
+        if (!data)
+        {
+            return nullptr;
+        }
         auto desc = toy::kit::character::MakeNPCDesc(*data);
         desc.displayName.clear();
         auto actor = std::make_unique<CastActor>(app, desc, pos);
@@ -28,10 +31,16 @@ void PrologueScene::RegisterCast(const std::string& id, toy::kit::TargetHandle& 
 // 基本の環境設定に成功した場合だけ、場面に応じてセピア効果を設定する。
 bool PrologueScene::ApplyScenarioEnvironment(const std::string& id)
 {
-    if (!IScene::ApplyScenarioEnvironment(id)) return false;
+    if (!IScene::ApplyScenarioEnvironment(id))
+    {
+        return false;
+    }
     // ナレーションの間だけ通常のステージ設定にセピアを上書きする。
     std::optional<toy::PostEffectDesc> effect;
-    if (id == "Narration") effect = toy::PostEffectDesc{{toy::PostEffectType::Sepia, 1.f}, {}};
+    if (id == "Narration")
+    {
+        effect = toy::PostEffectDesc{{toy::PostEffectType::Sepia, 1.f}, {}};
+    }
     GetPostEffect().SetPostEffectOverride(effect);
     return true;
 }
@@ -57,7 +66,9 @@ void PrologueScene::DefineUI()
     // レイアウトのカメラマーカーを優先し、使えない場合は二人の中点を基準に撮る。
     const auto center = (hero->GetPosition() + master->GetPosition()) * .5f;
     if (!UseFixedCamera("OpeningEye", "OpeningTarget"))
+    {
         UseFixedCamera(center + Vector3(7.f, 3.f, 1.f), center + Vector3(0, 1.f, 0));
+    }
 
     // ナレーションと会話で共用するメッセージボックスを作る。
     toy::MessageBoxActor::Desc box;
@@ -69,15 +80,27 @@ void PrologueScene::DefineUI()
 void PrologueScene::Update(float dt)
 {
     // 冒頭の静止時間が 0 をまたいだフレームで一度だけ再生する。以後は会話側が進行を管理する。
-    if (!mDialogue || mIntroSeconds <= 0.f) return;
+    if (!mDialogue || mIntroSeconds <= 0.f)
+    {
+        return;
+    }
     mIntroSeconds -= dt;
-    if (mIntroSeconds > 0.f) return;
+    if (mIntroSeconds > 0.f)
+    {
+        return;
+    }
 
     const bool started = mDialogue->Play("Prologue", {"Toby", mHero}, {"Master", mMaster},
         [this](const std::string& signal) {
-            if (!EmitSignal(signal)) RequestChange(TitleScene::SceneID);
+            if (!EmitSignal(signal))
+            {
+                RequestChange(TitleScene::SceneID);
+            }
         }, {.duration = 1.f});
-    if (!started) RequestChange(TitleScene::SceneID);
+    if (!started)
+    {
+        RequestChange(TitleScene::SceneID);
+    }
 }
 
 } // namespace onitaiji

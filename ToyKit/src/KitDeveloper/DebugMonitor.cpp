@@ -11,11 +11,17 @@ namespace toy {
 
 void DebugMonitor::SetEnabled(bool enabled)
 {
-    if (enabled == IsEnabled()) return;
+    if (enabled == IsEnabled())
+    {
+        return;
+    }
     if (enabled)
     {
         auto* gui = ImGuiSystem::Get(mApp);
-        if (!gui) return;
+        if (!gui)
+        {
+            return;
+        }
         mPanel = gui->RegisterPanel([this] { DrawPerformance(); });
         mNextSample = mSampleCount = 0;
         mSmoothedFPS = mApp.GetCompletedFrameStats().FPS;
@@ -25,15 +31,24 @@ void DebugMonitor::SetEnabled(bool enabled)
     {
         mPanel.reset();
         mProfilerVisible = false;
-        if (auto* renderer = mApp.GetRenderer()) renderer->SetGpuProfileMode(GpuProfileMode::Off);
+        if (auto* renderer = mApp.GetRenderer())
+        {
+            renderer->SetGpuProfileMode(GpuProfileMode::Off);
+        }
     }
 }
 
 void DebugMonitor::SetDetailsEnabled(bool enabled)
 {
-    if (enabled == mDetailsEnabled) return;
+    if (enabled == mDetailsEnabled)
+    {
+        return;
+    }
     mDetailsEnabled = enabled;
-    if (enabled && !IsEnabled()) SampleStats();
+    if (enabled && !IsEnabled())
+    {
+        SampleStats();
+    }
 }
 
 void DebugMonitor::SetCollidersVisible(bool visible)
@@ -56,7 +71,10 @@ void DebugMonitor::SampleStats()
     mRefreshAccum = 0.0f;
     mSnapshot = mApp.GetCompletedFrameStats();
     mAssetSnapshot.reset();
-    if (IsEnabled()) mGpuSnapshot = mApp.GetRenderer()->GetGpuProfile();
+    if (IsEnabled())
+    {
+        mGpuSnapshot = mApp.GetRenderer()->GetGpuProfile();
+    }
     mSnapshot.FPS = mSmoothedFPS;
 }
 
@@ -123,7 +141,10 @@ void DebugMonitor::DrawRendererSettings()
         SetCollidersVisible(colliders);
     }
     bool lines = AreDebugLinesVisible();
-    if (ImGui::Checkbox(shortcut::Lines.Title().c_str(), &lines)) mApp.SetDebugLinesVisible(lines);
+    if (ImGui::Checkbox(shortcut::Lines.Title().c_str(), &lines))
+    {
+        mApp.SetDebugLinesVisible(lines);
+    }
     ImGui::SameLine(147);
     if (ImGui::Checkbox(shortcut::Shadows.Title().c_str(), &shadows))
     {
@@ -143,23 +164,38 @@ void DebugMonitor::DrawGpuProfile()
     }
     bool enabled = profile.mode != GpuProfileMode::Off;
     if (ImGui::Checkbox("GPU profiling", &enabled))
+    {
         renderer.SetGpuProfileMode(enabled ? profile.capability : GpuProfileMode::Off);
-    if (!enabled) return;
+    }
+    if (!enabled)
+    {
+        return;
+    }
 
     if (profile.capability == GpuProfileMode::Passes)
     {
         ImGui::SameLine();
         bool details = profile.mode == GpuProfileMode::Passes;
         if (ImGui::Checkbox("Details", &details))
+        {
             renderer.SetGpuProfileMode(details ? GpuProfileMode::Passes : GpuProfileMode::Frame);
+        }
     }
-    else ImGui::TextDisabled("Frame timer only");
+    else
+    {
+        ImGui::TextDisabled("Frame timer only");
+    }
 
     // 最初の計測結果はすぐに表示し、以降は CPU 統計と同じ間隔で更新する。
-    if (profile.session != snapshot.session || !snapshot.latest.frame) snapshot = profile;
+    if (profile.session != snapshot.session || !snapshot.latest.frame)
+    {
+        snapshot = profile;
+    }
     const auto& result = snapshot.latest;
     if (profile.missed)
+    {
         ImGui::TextDisabled("Missed %llu", static_cast<unsigned long long>(profile.missed));
+    }
     if (!result.frame)
     {
         ImGui::TextDisabled("Waiting for GPU results");
@@ -167,9 +203,18 @@ void DebugMonitor::DrawGpuProfile()
     }
     auto duration = [](double ms) {
         ImGui::SameLine(170);
-        if (ms == 0) ImGui::TextDisabled("  unresolved");
-        else if (ms < 0.001) ImGui::TextDisabled("  < 0.001 ms");
-        else ImGui::Text("%9.3f ms", ms);
+        if (ms == 0)
+        {
+            ImGui::TextDisabled("  unresolved");
+        }
+        else if (ms < 0.001)
+        {
+            ImGui::TextDisabled("  < 0.001 ms");
+        }
+        else
+        {
+            ImGui::Text("%9.3f ms", ms);
+        }
     };
     ImGui::TextUnformatted("GPU Frame");
     duration(result.ms);
@@ -178,15 +223,27 @@ void DebugMonitor::DrawGpuProfile()
         static_cast<unsigned long long>(snapshot.frame - result.frame));
     if (result.count && ImGui::TreeNodeEx("GPU passes", ImGuiTreeNodeFlags_DefaultOpen))
     {
-        if (profile.groupColorScopes) ImGui::TextDisabled("Grouped by render target");
+        if (profile.groupColorScopes)
+        {
+            ImGui::TextDisabled("Grouped by render target");
+        }
         for (unsigned i = 0; i < result.count; ++i)
         {
             const auto& pass = result.passes[i];
-            if (pass.index < 0) ImGui::TextUnformatted(pass.name);
-            else ImGui::Text("%s[%d]", pass.name, pass.index);
+            if (pass.index < 0)
+            {
+                ImGui::TextUnformatted(pass.name);
+            }
+            else
+            {
+                ImGui::Text("%s[%d]", pass.name, pass.index);
+            }
             duration(pass.ms);
         }
-        if (result.omitted) ImGui::TextDisabled("%u omitted", result.omitted);
+        if (result.omitted)
+        {
+            ImGui::TextDisabled("%u omitted", result.omitted);
+        }
         ImGui::TreePop();
     }
 }
@@ -209,12 +266,17 @@ void DebugMonitor::DrawPerformance()
         ImGui::TextColored({mTextColor.x, mTextColor.y, mTextColor.z, 1}, "%.1f FPS", mSnapshot.FPS);
         ImGui::SameLine();
         ImGui::TextDisabled("F3  %s", mProfilerVisible ? "Profiler" : "Compact");
-        if (mProfilerVisible) DrawProfiler();
+        if (mProfilerVisible)
+        {
+            DrawProfiler();
+        }
         else
         {
             if (mSampleCount > 1)
+            {
                 ImGui::PlotLines("##FPS", mFPSHistory.data(), mSampleCount,
                                  mSampleCount == HistorySize ? mNextSample : 0, nullptr, 0.f, FLT_MAX, {-1, 32});
+            }
             const auto timing = [](const char* label, float ms) {
                 ImGui::TextUnformatted(label);
                 ImGui::SameLine(94);
@@ -225,7 +287,9 @@ void DebugMonitor::DrawPerformance()
             timing("Render", mSnapshot.RenderTimeMs);
             const auto& gpu = mApp.GetRenderer()->GetGpuProfile();
             if (gpu.mode != GpuProfileMode::Off && gpu.session == mGpuSnapshot.session && mGpuSnapshot.latest.frame)
+            {
                 timing("GPU", mGpuSnapshot.latest.ms);
+            }
             ImGui::Text("Draw calls");
             ImGui::SameLine(94);
             ImGui::Text("%7d", mSnapshot.DrawCallCount);
@@ -287,9 +351,15 @@ void DebugMonitor::DrawPanel(bool external)
             for (const auto& tab : tabs)
             {
                 const auto tabFlags = restore && mSelectedTab == tab.draw ? ImGuiTabItemFlags_SetSelected : 0;
-                if (!ImGui::BeginTabItem(tab.label, nullptr, tabFlags)) continue;
+                if (!ImGui::BeginTabItem(tab.label, nullptr, tabFlags))
+                {
+                    continue;
+                }
                 // SetSelected は次のフレームで反映される。復元中は先頭タブで上書きしない。
-                if (!restore) mSelectedTab = tab.draw;
+                if (!restore)
+                {
+                    mSelectedTab = tab.draw;
+                }
                 ImGui::EndTabItem();
             }
             ImGui::EndTabBar();
@@ -297,7 +367,10 @@ void DebugMonitor::DrawPanel(bool external)
         }
     }
     const auto pos = ImGui::GetWindowPos();
-    if (!external) mPanelPosition = Vector2(pos.x, pos.y);
+    if (!external)
+    {
+        mPanelPosition = Vector2(pos.x, pos.y);
+    }
     ImGui::End();
 }
 
@@ -305,9 +378,18 @@ void DebugMonitor::ProcessInput(const InputState& state)
 {
     if (state.Keyboard.Pressed(shortcut::Performance.key))
     {
-        if (!IsEnabled()) SetEnabled(true);
-        else if (!mProfilerVisible) mProfilerVisible = true;
-        else SetEnabled(false);
+        if (!IsEnabled())
+        {
+            SetEnabled(true);
+        }
+        else if (!mProfilerVisible)
+        {
+            mProfilerVisible = true;
+        }
+        else
+        {
+            SetEnabled(false);
+        }
     }
 
     if (state.Keyboard.Pressed(shortcut::Monitor.key))

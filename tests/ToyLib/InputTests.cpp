@@ -10,6 +10,7 @@
 
 namespace tests {
 
+// デバイスから得た入力がゲーム側のボタン状態とフレーム間の変化に変換されることを検証する。
 void RunInputTests()
 {
     using namespace toy;
@@ -60,7 +61,10 @@ void RunInputTests()
     devices.SampleKeyboard(keys, raw, {.auxiliary = true, .keyboard = true});
     CHECK(!keys.Keyboard.Down(Key::A));
     CHECK(!keys.Keyboard.Down(Key::F7) && !keys.Keyboard.Down(Key::F8));
-    for (auto key : {Key::F3, Key::F4, Key::F9, Key::F10}) CHECK(keys.Keyboard.Pressed(key));
+    for (auto key : {Key::F3, Key::F4, Key::F9, Key::F10})
+    {
+        CHECK(keys.Keyboard.Pressed(key));
+    }
     devices.SampleKeyboard(keys, raw, {});
     CHECK(!keys.Keyboard.Down(Key::A));
 
@@ -138,7 +142,10 @@ void RunInputTests()
     const auto pump = [&] {
         router.BeginFrame();
         SDL_Event e;
-        while (SDL_PollEvent(&e)) router.ProcessEvent(e);
+        while (SDL_PollEvent(&e))
+        {
+            router.ProcessEvent(e);
+        }
         router.Update();
     };
     frame(0, true);

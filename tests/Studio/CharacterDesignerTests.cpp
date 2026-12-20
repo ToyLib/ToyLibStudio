@@ -72,8 +72,14 @@ void CharacterFileFormat()
     CHECK(CharacterJson(ParseCharacter(saved.dump())) == CharacterJson(c));
 
     auto rejected = [](const nlohmann::json& data) {
-        try { ParseCharacter(data.dump()); }
-        catch (const std::exception&) { return true; }
+        try
+        {
+            ParseCharacter(data.dump());
+        }
+        catch (const std::exception&)
+        {
+            return true;
+        }
         return false;
     };
     auto bad = saved;
@@ -104,8 +110,14 @@ void CharacterFileFormat()
     assigned.erase("stateGraph");
     auto unresolved = ParseCharacter(assigned.dump());
     CHECK(unresolved.stateGraph.empty());
-    try { toy::kit::runtime::CharacterRegistry{}.GraphId(unresolved); CHECK(false); }
-    catch (const std::invalid_argument&) {}
+    try
+    {
+        toy::kit::runtime::CharacterRegistry{}.GraphId(unresolved);
+        CHECK(false);
+    }
+    catch (const std::invalid_argument&)
+    {
+    }
     assigned["stateGraph"] = "";
     CHECK(rejected(assigned));
     auto data = saved;
@@ -142,6 +154,7 @@ void PlayerCameraSettings()
     const auto defaults = MakePlayerDesc(ParseCharacter(json.dump()));
     CHECK(defaults.orbitWallCollision && !defaults.followWallCollision);
     for (bool orbit : {false, true})
+    {
         for (bool follow : {false, true})
         {
             player.player.orbitWallCollision = orbit;
@@ -150,6 +163,7 @@ void PlayerCameraSettings()
             const auto desc = MakePlayerDesc(loaded);
             CHECK(desc.orbitWallCollision == orbit && desc.followWallCollision == follow);
         }
+    }
 }
 
 void GraphAssignmentRoundTrip()
@@ -232,14 +246,21 @@ void BehaviorViews()
         ImGui::SetNextWindowSize({880, 660});
         ImGui::Begin("Behavior views");
         designer.Draw(project, index, actor, nullptr, [](const auto&, const auto&) {});
-        if (next) ImGui::ActivateItemByID(ImGui::GetID(next));
+        if (next)
+        {
+            ImGui::ActivateItemByID(ImGui::GetID(next));
+        }
         ImGui::End();
         ImGui::Render();
     };
     auto pane = [](std::string_view name) -> ImGuiWindow* {
         for (auto* window : ImGui::GetCurrentContext()->Windows)
+        {
             if (window->Active && std::string_view(window->Name).find(name) != std::string_view::npos)
+            {
                 return window;
+            }
+        }
         return nullptr;
     };
     frame();
@@ -330,11 +351,13 @@ void LuaEditing()
     ImGui::Render();
     bool keyword = false, number = false;
     for (auto* list : ImGui::GetDrawData()->CmdLists)
+    {
         for (const auto& vertex : list->VtxBuffer)
         {
             keyword |= vertex.col == IM_COL32(209, 157, 255, 255);
             number |= vertex.col == IM_COL32(145, 158, 180, 255);
         }
+    }
     StateParameterPanel();
     BehaviorViews();
     ImGui::DestroyContext(context);
@@ -351,7 +374,10 @@ void ProjectCharacterRoundTrip()
     {
         for (const auto& file : fs::directory_iterator(games / game / "Studio/Characters"))
         {
-            if (file.path().extension() != ".json") continue;
+            if (file.path().extension() != ".json")
+            {
+                continue;
+            }
             const auto c = ReadCharacter(file.path());
             const auto saved = CharacterJson(c);
             CHECK(CharacterJson(ParseCharacter(saved)) == saved);
@@ -361,7 +387,10 @@ void ProjectCharacterRoundTrip()
             if (original.at("version") == 13)
             {
                 CHECK(result.contains("stateGraph") == original.contains("stateGraph"));
-                if (original.contains("stateGraph")) CHECK(result.at("stateGraph") == original.at("stateGraph"));
+                if (original.contains("stateGraph"))
+                {
+                    CHECK(result.at("stateGraph") == original.at("stateGraph"));
+                }
                 CHECK(!original.contains("actions") && !result.contains("actions"));
             }
         }

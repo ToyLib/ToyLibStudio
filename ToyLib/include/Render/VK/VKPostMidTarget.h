@@ -13,6 +13,7 @@
 
 namespace toy {
 
+// 連続するポストエフェクトの間で、前段の出力を次段の入力にする中間描画先。
 class VKPostMidTarget : public IRenderTarget
 {
 public:

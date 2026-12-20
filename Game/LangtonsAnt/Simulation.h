@@ -36,6 +36,7 @@ struct CellHash
 enum class Turn { Right, PitchUp, PitchDown, Left, CycleAxes };
 enum class Mode { Standard, Highway, Planar };
 
+// マスの色に従ってアリの向きを変え、色の反転と移動を一手ずつ処理する。
 class Simulation
 {
 public:

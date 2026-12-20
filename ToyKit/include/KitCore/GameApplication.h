@@ -15,7 +15,9 @@ public:
     static bool LinkCharacters(const std::string& project)
     {
         if constexpr (std::is_base_of_v<GameApplication, T>)
+        {
             return runtime::CharacterRegistry::Link(project, [] { T application; });
+        }
         return false;
     }
 

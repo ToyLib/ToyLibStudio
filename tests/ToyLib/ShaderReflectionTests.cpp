@@ -13,10 +13,14 @@ using namespace toy::reflection;
 static std::vector<uint8_t> Read(const std::string& path)
 {
     std::ifstream file(path, std::ios::binary);
-    if (!file) throw std::runtime_error(path);
+    if (!file)
+    {
+        throw std::runtime_error(path);
+    }
     return {std::istreambuf_iterator<char>(file), {}};
 }
 
+// コンパイル済みシェーダーから読み取ったリソース配置が、描画側の想定を満たすか検証する。
 int main(int argc, char** argv)
 {
     CHECK(argc == 3);
@@ -73,27 +77,38 @@ int main(int argc, char** argv)
     {
         const auto ext = entry.path().extension();
         if (ext == ".vert" || ext == ".frag" || ext == ".comp")
+        {
             CHECK(checked.contains((spv / entry.path().filename()).string()+".spv"));
+        }
     }
     const auto compute = VK_SHADER_STAGE_COMPUTE_BIT;
     CHECK(Check(d.csPath, Read(d.csPath), compute, d.setLayouts, d.pushConstants, d.localSizeX));
     auto fixture = [&](std::string path, unsigned count, unsigned size) {
         VKDescriptorSetLayoutDesc set;
         for (unsigned i = 0; i < count; ++i)
+        {
             set.bindings.push_back({i, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, 1, compute});
+        }
         CHECK(Check(argv[2]+path, Read(argv[2]+path), compute, {set}, {{compute,0,size}}, 64));
     };
     fixture("FirstLight/Galaxy.comp.spv", 4, 44);
     fixture("PointStep.comp.spv", 2, 8);
     auto projects = std::filesystem::path(argv[2]).parent_path().parent_path() / "ProjectShaders";
     if (std::filesystem::is_directory(projects))
+    {
         for (const auto& entry : std::filesystem::recursive_directory_iterator(projects))
         {
-            if (entry.path().extension() != ".spv") continue;
+            if (entry.path().extension() != ".spv")
+            {
+                continue;
+            }
             if (!Parse(Read(entry.path().string()), m, error))
+            {
                 throw std::runtime_error(entry.path().string()+" "+error);
+            }
             CHECK(m.stage == compute);
         }
+    }
     CHECK(Parse(Read(d.csPath), m, error));
     auto expect = [&](const char* field) {
         CHECK(Validate(m, compute, d.setLayouts, d.pushConstants, d.localSizeX).find(field) != std::string::npos);

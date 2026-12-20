@@ -20,11 +20,17 @@ struct Timer
     Clock::time_point begin;
     explicit Timer(Sample::Counter Sample::*field) : counter(active ? &(active->*field) : nullptr)
     {
-        if (counter) begin = Clock::now();
+        if (counter)
+        {
+            begin = Clock::now();
+        }
     }
     ~Timer()
     {
-        if (!counter) return;
+        if (!counter)
+        {
+            return;
+        }
         counter->us += std::chrono::duration<double, std::micro>(Clock::now() - begin).count();
         ++counter->calls;
     }

@@ -7,6 +7,7 @@
 
 namespace solarsystem {
 
+// 天体の公転位置をシミュレーション時刻から求め、観測用カメラとともに更新する。
 class SolarSystemApplication final : public toygen::App
 {
 protected:

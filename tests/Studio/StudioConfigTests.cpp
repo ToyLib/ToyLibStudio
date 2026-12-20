@@ -73,8 +73,14 @@ void AssetMounts()
         assets.Unmount("Custom");
         CHECK(assets.GetFont(toy::Mount::Assets, "Hermit-Bold.otf", 16) == local);
         const auto rejects = [](auto call) {
-            try { call(); }
-            catch (const std::invalid_argument&) { return true; }
+            try
+            {
+                call();
+            }
+            catch (const std::invalid_argument&)
+            {
+                return true;
+            }
             return false;
         };
         CHECK(rejects([&] { assets.GetFont("Custom", "Hermit-Bold.otf", 16); }));
@@ -118,12 +124,21 @@ void StudioProjectInitialization()
     CHECK(studio::Project{game}.Paths().Enabled());
     CHECK(fs::is_regular_file(game / "Studio/Settings.json"));
     for (auto folder : StudioPaths::Folders)
+    {
         CHECK(fs::is_directory(game / "Studio" / folder));
+    }
     StudioSettings config(game);
     config.Set(StudioPaths::Models, "Art");
     config.Save();
     bool rejected = false;
-    try { studio::config::Initialize(game); } catch (const std::exception&) { rejected = true; }
+    try
+    {
+        studio::config::Initialize(game);
+    }
+    catch (const std::exception&)
+    {
+        rejected = true;
+    }
     CHECK(rejected && StudioSettings(game).Value(StudioPaths::Models) == "Art");
     CHECK(fs::file_size(game / "Entry.h") == 8);
     CHECK(!fs::exists(root / "Runtime/Studio"));
@@ -146,12 +161,26 @@ void StudioConfigSaving()
     CHECK(!fs::exists(game / "Studio/Art"));
     config.Set(StudioPaths::Models, "../outside");
     bool rejected = false;
-    try { config.Save(); } catch (const std::invalid_argument&) { rejected = true; }
+    try
+    {
+        config.Save();
+    }
+    catch (const std::invalid_argument&)
+    {
+        rejected = true;
+    }
     CHECK(rejected && StudioSettings(game).Value(StudioPaths::Models) == "Art/Meshes");
     config.Reset();
     std::ofstream(file) << R"({"other":42,"directories":{"se":"SFX","future":"Extra"}})";
     rejected = false;
-    try { config.Save(); } catch (const std::runtime_error&) { rejected = true; }
+    try
+    {
+        config.Save();
+    }
+    catch (const std::runtime_error&)
+    {
+        rejected = true;
+    }
     CHECK(rejected);
     StudioSettings reload(game);
     reload.Reset();
@@ -163,6 +192,7 @@ void StudioConfigSaving()
     fs::remove_all(game);
 }
 
+// 標準アセットの配置と参照先を検証し、プロジェクト側のファイルとの競合も確認する。
 void StandardAssets()
 {
     namespace fs = std::filesystem;
@@ -195,7 +225,9 @@ void StandardAssets()
     const auto sounds = paths.AssetFiles(StudioPaths::SE, {".wav"});
     for (const auto* sound : {StandardUI::DecideSound, StandardUI::CancelSound, "ToyKit/SE/Walk.wav",
                               "ToyKit/SE/Cast.wav", "ToyKit/SE/FireCast.wav", "ToyKit/SE/Hit.wav"})
+    {
         CHECK(std::ranges::find(sounds, sound) != sounds.end());
+    }
     const std::string font = "ToyKit/Font/rounded-mplus-1c-bold.ttf";
     CHECK(paths.AssetFiles(StudioPaths::Font, {".ttf"}) == std::vector<std::string>{font});
     CHECK(assets.ResolveLogicalPath(font) == standard / "Font/rounded-mplus-1c-bold.ttf");
@@ -214,7 +246,9 @@ void StandardAssets()
     CHECK(LayoutDraft(*loaded).Serialize()["player"]["type"] == "Toby");
 
     for (size_t i = 0; i < std::size(StandardGroups); ++i)
+    {
         CopyStandardGroup(game, i);
+    }
     CHECK(fs::is_regular_file(game / "Studio/Art/Models/Animals/cat.glb"));
     CHECK(fs::is_regular_file(game / "Studio/Art/Models/Animals/wolf.glb"));
     CHECK(character::ScanCharacters(game).size() == 2);
@@ -226,7 +260,10 @@ void StandardAssets()
     const auto objects = fs::path(__FILE__).parent_path().parent_path().parent_path() / "Game/OniTaiji/Studio/Objects";
     for (const auto& entry : fs::directory_iterator(objects))
     {
-        if (entry.path().extension() != ".json") continue;
+        if (entry.path().extension() != ".json")
+        {
+            continue;
+        }
         CHECK(nlohmann::json::parse(std::ifstream(entry.path())) ==
               nlohmann::json::parse(ObjectJson(ReadObject(entry.path()))));
     }
@@ -260,23 +297,41 @@ void StandardAssets()
         incomplete["simpleShadow"].erase(key);
         std::ofstream(treeFile) << incomplete;
         bool rejected = false;
-        try { ReadObject(treeFile); }
-        catch (const nlohmann::json::out_of_range&) { rejected = true; }
+        try
+        {
+            ReadObject(treeFile);
+        }
+        catch (const nlohmann::json::out_of_range&)
+        {
+            rejected = true;
+        }
         CHECK(rejected);
     }
     std::ofstream(treeFile) << updated;
     auto invalidShadow = board;
     invalidShadow.maxStretch = .5f;
     bool invalidStretch = false;
-    try { SaveObject(treeFile, invalidShadow, updated); }
-    catch (const std::invalid_argument&) { invalidStretch = true; }
+    try
+    {
+        SaveObject(treeFile, invalidShadow, updated);
+    }
+    catch (const std::invalid_argument&)
+    {
+        invalidStretch = true;
+    }
     CHECK(invalidStretch);
     for (const auto& bad : {"Studio/Textures/../bad.png", "ToyKit/Models/bad.png"})
     {
         board.texture = bad;
         bool invalid = false;
-        try { SaveObject(treeFile, board, updated); }
-        catch (const std::invalid_argument&) { invalid = true; }
+        try
+        {
+            SaveObject(treeFile, board, updated);
+        }
+        catch (const std::invalid_argument&)
+        {
+            invalid = true;
+        }
         CHECK(invalid);
     }
     CHECK(ObjectJson(ReadObject(treeFile)) == updated);
@@ -329,7 +384,9 @@ void StandardAssets()
             const auto& clips = model.at("animations");
             CHECK(clips.size() == heroClips.size());
             for (size_t id = 0; id < heroClips.size(); ++id)
+            {
                 CHECK(clips.at(id).at("name") == "Armature_RPG|" + heroClips[id]);
+            }
             // 描画時はルート変換が相殺される。正面を揃えた体の頂点範囲を確認する。
             const auto rootIndex = model.at("scenes").at(0).at("nodes").at(0).get<size_t>();
             const auto& rootNode = model.at("nodes").at(rootIndex);
@@ -344,7 +401,9 @@ void StandardAssets()
             CHECK(model.at("buffers").at(0).at("uri") == base + ".bin");
             CHECK(fs::is_regular_file(file.parent_path() / (base + ".bin")));
             for (const auto& image : model.at("images"))
+            {
                 CHECK(fs::is_regular_file(file.parent_path() / image.at("uri").get<std::string>()));
+            }
         }
     }
     CHECK(paths.Meshes(StudioPaths::Terrain).size() == 2);
@@ -354,9 +413,17 @@ void StandardAssets()
     try
     {
         for (size_t i = 0; i < std::size(StandardGroups); ++i)
-            if (StandardGroups[i].files.front() == "Hero/hero_f.gltf") CopyStandardGroup(game, i);
+        {
+            if (StandardGroups[i].files.front() == "Hero/hero_f.gltf")
+            {
+                CopyStandardGroup(game, i);
+            }
+        }
     }
-    catch (const std::runtime_error&) { rejected = true; }
+    catch (const std::runtime_error&)
+    {
+        rejected = true;
+    }
     CHECK(rejected && fs::file_size(local) == 6 && fs::file_size(mesh) > 6);
     CHECK(!fs::exists(local.parent_path() / "hero_f.bin"));
 
@@ -469,8 +536,14 @@ void StudioDirectorySettings()
         const auto legacy = mesh.parent_path() / name;
         std::ofstream(legacy) << "mesh";
         bool rejected = false;
-        try { character_designer::ModelPath(game, legacy); }
-        catch (const std::runtime_error&) { rejected = true; }
+        try
+        {
+            character_designer::ModelPath(game, legacy);
+        }
+        catch (const std::runtime_error&)
+        {
+            rejected = true;
+        }
         CHECK(rejected);
     }
     CHECK(paths.Meshes(StudioPaths::Models) == std::vector<std::string>{hero.model});
@@ -510,6 +583,7 @@ void StudioDirectorySettings()
     fs::remove_all(game);
 }
 
+// Studio で指定するアセットのパスを、設定の保存と再読み込みを通して検証する。
 void StudioAssetPaths()
 {
     namespace fs = std::filesystem;
@@ -521,7 +595,9 @@ void StudioAssetPaths()
     std::ofstream(assets / "Terrain" / "old.glb") << "legacy";
     CHECK(StudioPaths::ValidId("Rock_2") && ValidId("Rock_2"));
     for (const auto* id : {"", "_Rock", "2Rock", "Rock__2", "Rock/2", "Rock-2"})
+    {
         CHECK(!StudioPaths::ValidId(id) && !ValidId(id));
+    }
     CHECK(!StudioPaths(assets).Enabled());
     CHECK(StudioPaths(assets).Directory(StudioPaths::Particles) == assets / "Particles");
     CHECK(StudioPaths::Character("Master").generic_string() == "Studio/Characters/Master.json");
@@ -542,7 +618,9 @@ void StudioAssetPaths()
     std::error_code ec;
     CHECK(paths.Enabled() && paths.EnsureDirectories(ec));
     for (const auto* folder : {"Characters","Scenes","Terrain","Objects","Particles","Textures","Models","SE","BGM","HUDs","Scenarios"})
+    {
         CHECK(fs::is_directory(project / "Studio" / folder));
+    }
     CHECK(SceneDirectory("Town", project.string()) == "Studio/Scenes/Town/");
     CHECK(SceneDirectory("../bad", project.string()).empty());
     CHECK(paths.Meshes(StudioPaths::Terrain).empty());
@@ -663,8 +741,14 @@ void StudioAssetPaths()
     SaveParticle(file,fx,initial);
     CHECK(fs::exists(file.string()+".bak01"));
     auto invalid = [&](const std::string& before) {
-        try { SaveParticle(file,fx,before); }
-        catch (const std::exception&) { return true; }
+        try
+        {
+            SaveParticle(file,fx,before);
+        }
+        catch (const std::exception&)
+        {
+            return true;
+        }
         return false;
     };
     CHECK(invalid(initial));
@@ -717,8 +801,14 @@ void StudioAssetPaths()
     SaveObject(definition, prop, original);
     CHECK(fs::exists(definition.string() + ".bak01"));
     auto rejected = [&](const std::string& previous) {
-        try { SaveObject(definition, prop, previous); }
-        catch (const std::exception&) { return true; }
+        try
+        {
+            SaveObject(definition, prop, previous);
+        }
+        catch (const std::exception&)
+        {
+            return true;
+        }
         return false;
     };
     CHECK(rejected({}) && rejected(original));

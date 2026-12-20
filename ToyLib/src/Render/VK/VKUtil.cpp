@@ -85,7 +85,10 @@ VkCommandBuffer BeginOneTime(VkDevice device, VkCommandPool pool)
 
 VkResult FinishOneTime(VkDevice device, VkCommandPool pool, VkQueue queue, VkCommandBuffer cmd)
 {
-    if (!cmd) return VK_ERROR_INITIALIZATION_FAILED;
+    if (!cmd)
+    {
+        return VK_ERROR_INITIALIZATION_FAILED;
+    }
     VkResult result = vkEndCommandBuffer(cmd);
     VkFence fence = VK_NULL_HANDLE;
     if (result == VK_SUCCESS)
@@ -93,27 +96,43 @@ VkResult FinishOneTime(VkDevice device, VkCommandPool pool, VkQueue queue, VkCom
         VkFenceCreateInfo info{};
         info.sType = VK_STRUCTURE_TYPE_FENCE_CREATE_INFO;
         if (vkCreateFence(device, &info, nullptr, &fence) != VK_SUCCESS)
+        {
             fence = VK_NULL_HANDLE;
+        }
 
         result = SubmitCommands(queue, cmd, fence);
         if (result == VK_SUCCESS)
         {
             // Synchronous submissions do not consume a frame serial.
-            if (fence) result = vkWaitForFences(device, 1, &fence, VK_TRUE, UINT64_MAX);
+            if (fence)
+            {
+                result = vkWaitForFences(device, 1, &fence, VK_TRUE, UINT64_MAX);
+            }
             if (!fence || (result != VK_SUCCESS && result != VK_ERROR_DEVICE_LOST))
+            {
                 result = vkQueueWaitIdle(queue);
+            }
         }
     }
-    if (fence) vkDestroyFence(device, fence, nullptr);
+    if (fence)
+    {
+        vkDestroyFence(device, fence, nullptr);
+    }
     vkFreeCommandBuffers(device, pool, 1, &cmd);
     return result;
 }
 
 bool PrepareSampledImage(VkDevice device, VkCommandPool pool, VkQueue queue, VkImage image)
 {
-    if (!image || !queue) return false;
+    if (!image || !queue)
+    {
+        return false;
+    }
     const auto cmd = BeginOneTime(device, pool);
-    if (!cmd) return false;
+    if (!cmd)
+    {
+        return false;
+    }
     CmdTransitionImageLayout(cmd, image, VK_IMAGE_ASPECT_COLOR_BIT, VK_IMAGE_LAYOUT_UNDEFINED,
                              VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_PIPELINE_STAGE_2_NONE,
                              VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT, 0, VK_ACCESS_2_SHADER_READ_BIT);
@@ -145,7 +164,10 @@ void BeginColorRendering(VkCommandBuffer cmd, const ColorTarget& target, VkClear
         constexpr auto tests = VK_PIPELINE_STAGE_2_EARLY_FRAGMENT_TESTS_BIT |
                                VK_PIPELINE_STAGE_2_LATE_FRAGMENT_TESTS_BIT;
         VkImageAspectFlags aspects = VK_IMAGE_ASPECT_DEPTH_BIT;
-        if (HasStencilComponent(target.depthFormat)) aspects |= VK_IMAGE_ASPECT_STENCIL_BIT;
+        if (HasStencilComponent(target.depthFormat))
+        {
+            aspects |= VK_IMAGE_ASPECT_STENCIL_BIT;
+        }
         CmdTransitionImageLayout(cmd, target.depth, aspects, VK_IMAGE_LAYOUT_UNDEFINED,
             VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL, tests, tests,
             VK_ACCESS_2_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT,
@@ -858,105 +880,6 @@ void CmdCopyBuffer(VkCommandBuffer cmd,
     vkCmdCopyBuffer(cmd, src, dst, 1, &copy);
 }
 
-// ----------------------------------------------------------
-// Descriptor (legacy helpers)
-// ----------------------------------------------------------
-VkDescriptorSetLayout CreateSetLayout_CombinedImageSampler(VkDevice device,
-                                                           uint32_t binding,
-                                                           VkShaderStageFlags stages)
-{
-    VkDescriptorSetLayoutBinding b{};
-    b.binding            = binding;
-    b.descriptorType     = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
-    b.descriptorCount    = 1;
-    b.stageFlags         = stages;
-    b.pImmutableSamplers = nullptr;
-    
-    VkDescriptorSetLayoutCreateInfo ci{};
-    ci.sType        = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO;
-    ci.bindingCount = 1;
-    ci.pBindings    = &b;
-    
-    VkDescriptorSetLayout layout = VK_NULL_HANDLE;
-    if (vkCreateDescriptorSetLayout(device, &ci, nullptr, &layout) != VK_SUCCESS)
-    {
-        return VK_NULL_HANDLE;
-    }
-    return layout;
-}
-
-void UpdateDescriptorSet_CombinedImageSampler(VkDevice device,
-                                              VkDescriptorSet set,
-                                              uint32_t binding,
-                                              VkImageView view,
-                                              VkSampler sampler,
-                                              VkImageLayout layout)
-{
-    VkDescriptorImageInfo img{};
-    img.imageView   = view;
-    img.sampler     = sampler;
-    img.imageLayout = layout;
-    
-    VkWriteDescriptorSet w{};
-    w.sType           = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
-    w.dstSet          = set;
-    w.dstBinding      = binding;
-    w.dstArrayElement = 0;
-    w.descriptorCount = 1;
-    w.descriptorType  = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
-    w.pImageInfo      = &img;
-    
-    vkUpdateDescriptorSets(device, 1, &w, 0, nullptr);
-}
-
-// ----------------------------------------------------------
-// Descriptor helpers (統一版)
-// ----------------------------------------------------------
-VkDescriptorSetLayout CreateDescriptorSetLayout(
-                                                VkDevice device,
-                                                const std::vector<VkDescriptorSetLayoutBinding>& bindings)
-{
-    VkDescriptorSetLayoutCreateInfo ci{};
-    ci.sType        = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO;
-    ci.bindingCount = (uint32_t)bindings.size();
-    ci.pBindings    = bindings.data();
-    
-    VkDescriptorSetLayout layout = VK_NULL_HANDLE;
-    if (vkCreateDescriptorSetLayout(device, &ci, nullptr, &layout) != VK_SUCCESS)
-    {
-        return VK_NULL_HANDLE;
-    }
-    return layout;
-}
-
-VkDescriptorSetLayoutBinding MakeBinding_UBO(
-                                             uint32_t binding,
-                                             VkShaderStageFlags stages,
-                                             uint32_t count)
-{
-    VkDescriptorSetLayoutBinding b{};
-    b.binding            = binding;
-    b.descriptorType     = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER;
-    b.descriptorCount    = count;
-    b.stageFlags         = stages;
-    b.pImmutableSamplers = nullptr;
-    return b;
-}
-
-VkDescriptorSetLayoutBinding MakeBinding_CombinedImageSampler(
-                                                              uint32_t binding,
-                                                              VkShaderStageFlags stages,
-                                                              uint32_t count)
-{
-    VkDescriptorSetLayoutBinding b{};
-    b.binding            = binding;
-    b.descriptorType     = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
-    b.descriptorCount    = count;
-    b.stageFlags         = stages;
-    b.pImmutableSamplers = nullptr;
-    return b;
-}
-
 void WriteDesc_UBO(
                    VkDevice device,
                    VkDescriptorSet set,
@@ -978,31 +901,6 @@ void WriteDesc_UBO(
     w.descriptorType  = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER;
     w.descriptorCount = 1;
     w.pBufferInfo     = &bi;
-    
-    vkUpdateDescriptorSets(device, 1, &w, 0, nullptr);
-}
-
-void WriteDesc_CombinedImageSampler(
-                                    VkDevice device,
-                                    VkDescriptorSet set,
-                                    uint32_t binding,
-                                    VkImageView view,
-                                    VkSampler sampler,
-                                    VkImageLayout layout)
-{
-    VkDescriptorImageInfo ii{};
-    ii.imageView   = view;
-    ii.sampler     = sampler;
-    ii.imageLayout = layout;
-    
-    VkWriteDescriptorSet w{};
-    w.sType           = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
-    w.dstSet          = set;
-    w.dstBinding      = binding;
-    w.dstArrayElement = 0;
-    w.descriptorType  = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
-    w.descriptorCount = 1;
-    w.pImageInfo      = &ii;
     
     vkUpdateDescriptorSets(device, 1, &w, 0, nullptr);
 }

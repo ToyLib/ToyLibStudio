@@ -48,7 +48,10 @@ void ReleaseBonePaletteUBO()
 {
     for (auto& slot : s_boneSlots)
     {
-        if (slot.ubo) glDeleteBuffers(1, &slot.ubo);
+        if (slot.ubo)
+        {
+            glDeleteBuffers(1, &slot.ubo);
+        }
         slot = {};
     }
     s_nextBoneSlot = 0;
@@ -87,7 +90,10 @@ static void UploadBonePalette(const Matrix4* palette, size_t count)
     auto& slot = s_boneSlots[s_nextBoneSlot];
     s_nextBoneSlot = (s_nextBoneSlot + 1) % s_boneSlots.size();
     slot.matrices.assign(palette, palette + uploadCount);
-    if (!slot.ubo) glGenBuffers(1, &slot.ubo);
+    if (!slot.ubo)
+    {
+        glGenBuffers(1, &slot.ubo);
+    }
     const GLuint ubo = slot.ubo;
     glBindBuffer(GL_UNIFORM_BUFFER, ubo);
 
@@ -187,7 +193,10 @@ static bool DispatchOcean(IRenderer& r, const RenderItem& it, RenderPass, int)
     sh->SetVector4Uniform("mapBounds", p.mapOrigin.x, p.mapOrigin.y, p.mapExtent.x, p.mapExtent.y);
     sh->SetVector4Uniform("heightFoam", p.minHeight, p.heightRange, p.foamWidth, p.foamStrength);
     sh->SetVector4Uniform("foamColor", p.foamColor.x, p.foamColor.y, p.foamColor.z, 0);
-    if (it.texture.ptr) it.texture.ptr->SetActive(0);
+    if (it.texture.ptr)
+    {
+        it.texture.ptr->SetActive(0);
+    }
     sh->SetTextureUniform("terrainMap", 0);
     return false;
 }
@@ -381,7 +390,9 @@ static bool DispatchUnlitQuad(IRenderer& r,
 static bool DispatchPointCloud(IRenderer& r, const RenderItem& it, RenderPass pass, int)
 {
     if (pass != RenderPass::World)
+    {
         return true;
+    }
     it.pipeline.ptrGLShader->SetVectorUniform("uPointParams",
         Vector3{1.f / r.GetScreenWidth(), 1.f / r.GetScreenHeight(), it.pointOpacity});
     it.geometry.ptr->SetActive();

@@ -44,12 +44,18 @@ PostEffectDesc PostEffectPlayback::Sample(const ScenePostEffectSettings& setting
 void ScenePostEffect::Bind(IRenderer* renderer)
 {
     mRenderer = renderer;
-    if (renderer) mPreviousPost = renderer->GetPostEffect();
+    if (renderer)
+    {
+        mPreviousPost = renderer->GetPostEffect();
+    }
 }
 
 void ScenePostEffect::Release()
 {
-    if (mRenderer) mRenderer->SetPostEffect(mPreviousPost);
+    if (mRenderer)
+    {
+        mRenderer->SetPostEffect(mPreviousPost);
+    }
     *this = {};
 }
 
@@ -83,7 +89,10 @@ void ScenePostEffect::Update(float deltaTime)
     // 一時効果の表示中も通常のアニメーションは進める。
     const auto base = mPlayback.Sample(mSettings, deltaTime);
     mCurrent = mPostOverride.value_or(mPreview.value_or(base));
-    if (mRenderer) mRenderer->SetPostEffect(mCurrent);
+    if (mRenderer)
+    {
+        mRenderer->SetPostEffect(mCurrent);
+    }
 }
 
 } // namespace toy::kit

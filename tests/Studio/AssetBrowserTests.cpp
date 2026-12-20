@@ -31,7 +31,14 @@ void RunAssetBrowserTests()
     CHECK(lib.Logical(file) == "Studio/Textures/Terrain/Grass.PNG");
     CHECK(lib.Logical(source) == "ToyKit/Grass.PNG");
     auto rejects = [](auto fn) {
-        try { fn(); } catch (const std::exception&) { return true; }
+        try
+        {
+            fn();
+        }
+        catch (const std::exception&)
+        {
+            return true;
+        }
         return false;
     };
     CHECK(rejects([&] { lib.Create(dir,"Grass.PNG",source); }));
@@ -43,7 +50,10 @@ void RunAssetBrowserTests()
     CHECK(rejects([&] { lib.Create(lib.kit,"Folder"); }));
     std::error_code ec;
     fs::create_directory_symlink(lib.kit,root/"Link",ec);
-    if (!ec) CHECK(rejects([&] { lib.Create(root/"Link","Forbidden"); }));
+    if (!ec)
+    {
+        CHECK(rejects([&] { lib.Create(root/"Link","Forbidden"); }));
+    }
     auto copy = lib.Create(dir,"Copy.PNG",file);
     CHECK(rejects([&] { lib.Rename(copy,"Grass.PNG"); }));
     file = lib.Rename(file,"Renamed.PNG");

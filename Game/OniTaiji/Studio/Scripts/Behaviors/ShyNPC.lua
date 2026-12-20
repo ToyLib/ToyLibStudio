@@ -9,7 +9,9 @@ parameters = {
 
 -- 前回と異なる動作に切り替わったときだけ状態名を記録し、ログに出力する。
 local function changeState(self, state)
-    if self.state == state then return end
+    if self.state == state then
+        return
+    end
     self.state = state
     print("ShyNPC", state)
 end

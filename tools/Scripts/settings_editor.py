@@ -120,6 +120,8 @@ def save_settings(path, data):
 
 
 class SettingsTab(ttk.Frame):
+    """設定の既定ファイルとユーザー用ファイルを区別し、タブごとの読み込みと保存を共通化する。"""
+
     def __init__(self, parent, directory, filename):
         super().__init__(parent, padding=8)
         self.default_path = directory / "ToyLib/Settings" / filename
@@ -167,6 +169,8 @@ class SettingsTab(ttk.Frame):
 
 
 class ButtonTableTab(SettingsTab):
+    """操作ボタンごとの入力割り当てを行単位で編集する。"""
+
     def rebuild(self):
         for child in self.scroll.inner.winfo_children():
             child.destroy()
@@ -218,6 +222,8 @@ class ButtonTableTab(SettingsTab):
 
 
 class FormTab(SettingsTab):
+    """項目の定義からフォームを作り、入力値を設定データの対応する階層へ書き戻す。"""
+
     def __init__(self, parent, directory, filename, field_groups):
         self.field_groups = field_groups
         super().__init__(parent, directory, filename)
@@ -242,6 +248,7 @@ class FormTab(SettingsTab):
                 self._build_field(container, row, path, label, kind, extra)
 
     def _build_field(self, parent, row, path, label, kind, extra):
+        """項目の型に合わせた入力欄を作り、保存時に値を取り出す関数を登録する。"""
         ttk.Label(parent, text=label).grid(row=row, column=0, sticky="w", padx=(4, 8), pady=2)
         value = get_path(self.data, path)
 

@@ -32,6 +32,7 @@ void NineSliceSpriteComponent::SetBorder(int left, int top, int right, int botto
     mBorder[3] = std::max(bottom, 0);
 }
 
+// 画像を四隅、辺、中央に分け、表示サイズに合わせて各領域の描画矩形と UV を決める。
 void NineSliceSpriteComponent::GatherRenderItems(RenderQueue& out)
 {
     if (!mIsVisible || !mTexture || mTexWidth <= 0 || mTexHeight <= 0)

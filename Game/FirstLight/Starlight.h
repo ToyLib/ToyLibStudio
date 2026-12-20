@@ -47,7 +47,10 @@ private:
             {
                 const int i=y*w+x;
                 Light sum;
-                for(int j=-radius;j<=radius;++j) add(sum,src[i+j*stride],factor);
+                for(int j=-radius;j<=radius;++j)
+                {
+                    add(sum,src[i+j*stride],factor);
+                }
                 dst[i]=sum;
             }
         }
@@ -61,14 +64,19 @@ public:
         std::vector<Distant> sky;
         std::mt19937 rng(612);
         for(int i=0;i<1750;++i)
+        {
             sky.push_back({int(rng()%(W-14))+7,int(rng()%(H-14))+7,.04f+(rng()%100)*.003f});
+        }
         return sky;
     }
 
     Starlight():points(W*H),haze(w*h),temp(w*h),image(W*H*4,255)
     {
         sky=background();
-        for(int i=0;i<8192;++i) response[i]=static_cast<unsigned char>(255.f*i/(i+96));
+        for(int i=0;i<8192;++i)
+        {
+            response[i]=static_cast<unsigned char>(255.f*i/(i+96));
+        }
     }
 
     // Both renderers use the same stellar population, heat and spiral modulation.
@@ -96,8 +104,14 @@ public:
             const float heat=std::max(flash,disk*std::clamp(1.34f-5.9f*r,0.f,1.f));
             const float m=star.tint;
             Light c={.23f+.33f*m,.45f+.35f*m,1.1f};
-            if(m<.14f) c={1.14f,.16f,.42f};
-            if(m>.92f) c={1,.85f,.56f};
+            if(m<.14f)
+            {
+                c={1.14f,.16f,.42f};
+            }
+            if(m>.92f)
+            {
+                c={1,.85f,.56f};
+            }
             const float fade=1-heat;
             c={c.red*fade+heat*1.48f,c.green*fade+heat*.78f,c.blue*fade+heat*.32f};
             const float weight=1+wave*fade*(3.5f*ridge-.78f);
@@ -116,7 +130,10 @@ public:
             const float size=zoom*scale/std::max(.6f,1.f+.17f*(depth*cp+p.z*sp));
             const float x=W*.5f+size*(p.x*cy-p.y*sy);
             const float y=H*.5f-size*(depth*sp-p.z*cp);
-            if(x<8 || y<8 || x>=W-8 || y>=H-8) return;
+            if(x<8 || y<8 || x>=W-8 || y>=H-8)
+            {
+                return;
+            }
             emit(x,y,c,k,heat,star.brightness>5);
         });
     }
@@ -175,9 +192,15 @@ public:
             }
         };
         std::array<std::thread,3> workers;
-        for(int i=0;i<3;++i) workers[i]=std::thread(compose,i*H/4,(i+1)*H/4);
+        for(int i=0;i<3;++i)
+        {
+            workers[i]=std::thread(compose,i*H/4,(i+1)*H/4);
+        }
         compose(3*H/4,H);
-        for(auto& worker:workers) worker.join();
+        for(auto& worker:workers)
+        {
+            worker.join();
+        }
         return image.data();
     }
 };

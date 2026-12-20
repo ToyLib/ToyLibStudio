@@ -30,7 +30,10 @@ public:
     VkCommandBuffer Commands() const { return mFrames.empty() ? VK_NULL_HANDLE : mFrames[mFrameIndex].cmd; }
     void KeepGeometry(const std::shared_ptr<VertexArray>& geometry)
     {
-        if (mRecording) mFrames[mFrameIndex].geometry.push_back(geometry);
+        if (mRecording)
+        {
+            mFrames[mFrameIndex].geometry.push_back(geometry);
+        }
     }
     void SampleCounter(VkCommandBuffer cmd, VkBuffer source, VkDeviceSize offset,
                        std::weak_ptr<uint32_t> result);

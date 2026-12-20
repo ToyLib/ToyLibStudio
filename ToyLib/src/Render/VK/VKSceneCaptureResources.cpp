@@ -9,7 +9,10 @@ bool VKSceneCaptureResources::Create(const VKDeviceContext& context, VkDescripto
                                      VkDescriptorSetLayout layout, uint32_t frames)
 {
     Destroy();
-    if (!context.Device() || !pool || !layout || !frames) return false;
+    if (!context.Device() || !pool || !layout || !frames)
+    {
+        return false;
+    }
     mDevice = context.Device();
     mPool = pool;
     for (auto& uniform : mUniform)
@@ -27,7 +30,12 @@ bool VKSceneCaptureResources::Create(const VKDeviceContext& context, VkDescripto
 void VKSceneCaptureResources::Destroy()
 {
     if (mDevice)
-        for (auto& uniform : mUniform) uniform.Destroy(mDevice, mPool);
+    {
+        for (auto& uniform : mUniform)
+        {
+            uniform.Destroy(mDevice, mPool);
+        }
+    }
     mDevice = VK_NULL_HANDLE;
     mPool = VK_NULL_HANDLE;
     mNext = 0;
@@ -36,6 +44,9 @@ void VKSceneCaptureResources::Destroy()
 
 void VKSceneCaptureResources::Upload(uint32_t frame, const VKSceneUBO& ubo)
 {
-    if (Active()) mUniform[mActive].Upload(mDevice, frame, &ubo, sizeof(ubo));
+    if (Active())
+    {
+        mUniform[mActive].Upload(mDevice, frame, &ubo, sizeof(ubo));
+    }
 }
 } // namespace toy

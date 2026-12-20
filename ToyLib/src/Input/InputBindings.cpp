@@ -63,7 +63,12 @@ template<class Code>
 Code ParseCode(const std::string& name)
 {
     for (int i = 0; i < static_cast<int>(Code::Count); ++i)
-        if (name == InputName(static_cast<Code>(i))) return static_cast<Code>(i);
+    {
+        if (name == InputName(static_cast<Code>(i)))
+        {
+            return static_cast<Code>(i);
+        }
+    }
     LogWarn("[InputSystem] Unknown binding: %s", name.c_str());
     return Code::Count;
 }
@@ -71,23 +76,48 @@ Code ParseCode(const std::string& name)
 // 設定ファイルは従来の名前も読み込む。表示ラベルには設定内の表記を使う。
 Button ParseButton(const std::string& name)
 {
-    if (name == "KeyW") return Button::Up;
-    if (name == "KeyA") return Button::Left;
-    if (name == "KeyS") return Button::Down;
-    if (name == "KeyD") return Button::Right;
+    if (name == "KeyW")
+    {
+        return Button::Up;
+    }
+    if (name == "KeyA")
+    {
+        return Button::Left;
+    }
+    if (name == "KeyS")
+    {
+        return Button::Down;
+    }
+    if (name == "KeyD")
+    {
+        return Button::Right;
+    }
     return ParseCode<Button>(name);
 }
 
 PadButton ParsePad(const std::string& name)
 {
-    if (name == "A") return PadButton::South;
-    if (name == "B") return PadButton::East;
-    if (name == "X") return PadButton::West;
-    if (name == "Y") return PadButton::North;
+    if (name == "A")
+    {
+        return PadButton::South;
+    }
+    if (name == "B")
+    {
+        return PadButton::East;
+    }
+    if (name == "X")
+    {
+        return PadButton::West;
+    }
+    if (name == "Y")
+    {
+        return PadButton::North;
+    }
     return ParseCode<PadButton>(name);
 }
 } // namespace
 
+// 操作設定を読み込み、デバイス別の割り当てをゲーム内のボタンに対応付ける。
 bool InputBindings::Load(const std::string& defaultPath, const std::string& userPath)
 {
     //---------------------------------------------------------
@@ -142,7 +172,10 @@ bool InputBindings::Load(const std::string& defaultPath, const std::string& user
                 Key sc = ParseCode<Key>(keyName);
                 if (sc != Key::Count)
                 {
-                    if (binding.Keyboard.empty()) binding.label = keyName;
+                    if (binding.Keyboard.empty())
+                    {
+                        binding.label = keyName;
+                    }
                     binding.Keyboard.push_back(sc);
                 }
             }
@@ -159,7 +192,10 @@ bool InputBindings::Load(const std::string& defaultPath, const std::string& user
                 {
                     if (binding.Gamepad.empty())
                     {
-                        if (!binding.label.empty()) binding.label += " / ";
+                        if (!binding.label.empty())
+                        {
+                            binding.label += " / ";
+                        }
                         binding.label += padName;
                     }
                     binding.Gamepad.push_back(b);
@@ -177,11 +213,27 @@ bool InputBindings::Down(const InputState& state, Button button) const
 {
     const auto& binding = mButtonBindings.at(static_cast<size_t>(button));
     for (auto key : binding.Keyboard)
-        if (state.Keyboard.Down(key)) return true;
+    {
+        if (state.Keyboard.Down(key))
+        {
+            return true;
+        }
+    }
     for (auto pad : binding.Gamepad)
-        if (state.Gamepad.Down(pad)) return true;
-    if (button == Button::L2) return state.Gamepad.LeftTrigger() >= .5f;
-    if (button == Button::R2) return state.Gamepad.RightTrigger() >= .5f;
+    {
+        if (state.Gamepad.Down(pad))
+        {
+            return true;
+        }
+    }
+    if (button == Button::L2)
+    {
+        return state.Gamepad.LeftTrigger() >= .5f;
+    }
+    if (button == Button::R2)
+    {
+        return state.Gamepad.RightTrigger() >= .5f;
+    }
     return false;
 }
 

@@ -54,14 +54,22 @@ public:
             {
                 ImGui::PushID(int(lit.begin));
                 if (ImGui::SmallButton(("Unknown Action  L" + std::to_string(lit.line) + "  " + value).c_str()))
+                {
                     Jump(lit.line);
+                }
                 ImGui::PopID();
             }
-            if (cursor < lit.begin || cursor > lit.end) continue;
+            if (cursor < lit.begin || cursor > lit.end)
+            {
+                continue;
+            }
             auto prefix = text.substr(lit.begin, cursor - lit.begin);
             for (const auto& [id, spec] : registry.actions)
             {
-                if (!id.starts_with(prefix) || (id == value && lit.closed)) continue;
+                if (!id.starts_with(prefix) || (id == value && lit.closed))
+                {
+                    continue;
+                }
                 bool restricted = spec.playerOnly && actor.role != toy::kit::character::CharacterRole::Player;
                 auto label = id + (spec.requiresInput ? "  + input" : "") + "   " + spec.description +
                              (restricted ? "  Player 専用" : "");
@@ -80,14 +88,24 @@ public:
 
     bool ExitRequested() const
     {
-        if (!ImGui::IsKeyPressed(ImGuiKey_Escape, false)) return false;
+        if (!ImGui::IsKeyPressed(ImGuiKey_Escape, false))
+        {
+            return false;
+        }
         // Let another field (e.g. API search) process its own Escape. The Lua
         // widget would otherwise revert the entire buffer to its focus snapshot.
-        if (ImGui::GetActiveID() && ImGui::GetActiveID() != inputId) return false;
-        if (inputId && ImGui::GetActiveID() == inputId) ImGui::ClearActiveID();
+        if (ImGui::GetActiveID() && ImGui::GetActiveID() != inputId)
+        {
+            return false;
+        }
+        if (inputId && ImGui::GetActiveID() == inputId)
+        {
+            ImGui::ClearActiveID();
+        }
         return true;
     }
 
+    // Lua の本文編集と診断表示をまとめ、選択中のスクリプトへの変更を受け付ける。
     void Draw(std::string& text, float height)
     {
         ImGui::PushID(mDocument);
@@ -104,7 +122,10 @@ public:
         ImGui::PushStyleColor(ImGuiCol_FrameBg, IM_COL32(25, 30, 40, 255));
         ImGui::PushStyleColor(ImGuiCol_Text, IM_COL32(0, 0, 0, 0));
         ImGui::PushStyleColor(ImGuiCol_InputTextCursor, IM_COL32(255, 255, 255, 255));
-        if (seek >= 0) ImGui::SetKeyboardFocusHere();
+        if (seek >= 0)
+        {
+            ImGui::SetKeyboardFocusHere();
+        }
         const bool edited = ImGui::InputTextMultiline("##source", &text,
             {std::max(1.f, width - gutter), height}, ImGuiInputTextFlags_AllowTabInput | ImGuiInputTextFlags_CallbackAlways,
             [](ImGuiInputTextCallbackData* data) {
@@ -155,18 +176,27 @@ public:
                 for (int i = first; i < static_cast<int>(mSource.lines.size()); ++i)
                 {
                     const float top = y + i * fontSize;
-                    if (top >= clip.Max.y) break;
+                    if (top >= clip.Max.y)
+                    {
+                        break;
+                    }
                     const bool error = i + 1 == mSource.errorLine;
                     const auto number = std::to_string(i + 1);
                     const float left = child->Pos.x - 7 - ImGui::CalcTextSize(number.c_str()).x;
                     numbers->AddText({left, top}, error ? IM_COL32(255, 125, 106, 255) :
                         IM_COL32(145, 158, 180, 255), number.c_str());
-                    if (error) code->AddRectFilled({clip.Min.x, top}, {clip.Max.x, top + fontSize},
-                                                   IM_COL32(239, 74, 74, 45));
+                    if (error)
+                    {
+                        code->AddRectFilled({clip.Min.x, top}, {clip.Max.x, top + fontSize},
+                                            IM_COL32(239, 74, 74, 45));
+                    }
                     float pen = x;
                     for (const auto& span : mSource.lines[i].spans)
                     {
-                        if (pen >= clip.Max.x) break;
+                        if (pen >= clip.Max.x)
+                        {
+                            break;
+                        }
                         const auto* begin = text.data() + span.begin;
                         const auto* end = text.data() + span.end;
                         code->AddText({pen, top}, Color(span.kind), begin, end);
@@ -191,13 +221,19 @@ public:
         {
             if (mSource.errorLine > 0)
             {
-                if (ImGui::SmallButton("Go to error")) Jump(mSource.errorLine);
+                if (ImGui::SmallButton("Go to error"))
+                {
+                    Jump(mSource.errorLine);
+                }
                 ImGui::SameLine();
             }
             ImGui::TextColored({1, .55f, .4f, 1}, "%s", mSource.error.c_str());
             ImGui::SetItemTooltip("%s", mSource.error.c_str());
         }
-        else ImGui::TextDisabled("%zu lines   %s", mSource.lines.size(), mCheckAt ? "Checking..." : "Syntax OK");
+        else
+        {
+            ImGui::TextDisabled("%zu lines   %s", mSource.lines.size(), mCheckAt ? "Checking..." : "Syntax OK");
+        }
     }
 
 private:
@@ -207,7 +243,9 @@ private:
     void Jump(int line)
     {
         if (line > 0 && !mSource.lines.empty())
+        {
             seek = int(mSource.lines[std::min(size_t(line), mSource.lines.size()) - 1].offset);
+        }
     }
     LuaSource mSource;
     ActionUsage mUsage;

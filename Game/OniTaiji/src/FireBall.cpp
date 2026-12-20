@@ -17,7 +17,10 @@ toy::kit::ProjectileDesc MakeFireBallDesc(toy::Application* app, toy::Knockback 
     toy::kit::ProjectileDesc desc;
     const auto p = toy::kit::LoadParticle(*app, "FireBall");
     desc.particleTexture = p.texture;
-    if (!p.id.empty()) desc.particle = p.desc;
+    if (!p.id.empty())
+    {
+        desc.particle = p.desc;
+    }
     desc.lightColor         = Vector3(1.0f, 0.8f, 0.1f);
     // 溜めの間も Projectile の寿命は進むので、飛行に使う時間と合算する。
     desc.lifeTime           = kChargeSec + kFlightSec;
@@ -35,7 +38,10 @@ toy::kit::ProjectileDesc MakeExplosionDesc(toy::Application* app)
     toy::kit::ProjectileDesc desc;
     const auto p = toy::kit::LoadParticle(*app, "Explosion");
     desc.particleTexture = p.texture;
-    if (!p.id.empty()) desc.particle = p.desc;
+    if (!p.id.empty())
+    {
+        desc.particle = p.desc;
+    }
     desc.lightColor      = Vector3(1.0f, 0.5f, 0.1f);
     desc.lifeTime = p.desc.emission.duration > 0 ? p.desc.emission.duration : kExplodeSec;
     return desc;
@@ -66,7 +72,10 @@ bool FireBall::Update(float deltaTime, const toy::ColliderComponent* lockedTarge
     if (mBurning)
     {
         mBurnRemaining -= deltaTime;
-        if (mExplosion && mExplosion->IsExpired()) mExplosion.reset();
+        if (mExplosion && mExplosion->IsExpired())
+        {
+            mExplosion.reset();
+        }
         return false;
     }
     if (mBody.HasHit())
@@ -96,7 +105,10 @@ void FireBall::Explode()
 bool FireBall::IsFinished() const
 {
     // 命中後は飛行の残り時間に関係なく、燃焼が終わるまでこのオブジェクトを残す。
-    if (mBurning) return mBurnRemaining <= 0.0f;
+    if (mBurning)
+    {
+        return mBurnRemaining <= 0.0f;
+    }
     return !mBody.HasHit() && mBody.IsExpired();
 }
 

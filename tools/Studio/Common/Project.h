@@ -29,7 +29,10 @@ inline std::vector<fs::path> ProjectFolders(const fs::path& root)
         std::error_code ec;
         for (fs::directory_iterator it(dir, ec), end; !ec && it != end; it.increment(ec))
         {
-            if (it->is_directory(ec)) folders.push_back(it->path());
+            if (it->is_directory(ec))
+            {
+                folders.push_back(it->path());
+            }
         }
     };
     if (root.empty())
@@ -37,7 +40,10 @@ inline std::vector<fs::path> ProjectFolders(const fs::path& root)
         collect("Game");
         collect("Sandbox");
     }
-    else collect(root);
+    else
+    {
+        collect(root);
+    }
     return folders;
 }
 
@@ -48,7 +54,9 @@ inline std::vector<fs::path> FindGames(const fs::path& root = {})
     for (const auto& game : ProjectFolders(root))
     {
         if (Project{game}.Paths().Enabled())
+        {
             games.push_back(fs::absolute(game));
+        }
     }
     std::sort(games.begin(), games.end());
     return games;

@@ -94,7 +94,11 @@ static void TestPlaybackBoundaries(toy::AssetManager& assets, const std::filesys
 
     // Synchronized players reuse evaluation but retain independent playback and storage.
     toy::AnimationPlayer a(mesh), b(mesh);
-    for (auto* p : {&a, &b}) { p->Play(0); p->Update(1.f); }
+    for (auto* p : {&a, &b})
+    {
+        p->Play(0);
+        p->Update(1.f);
+    }
     a.Update(.25f);
     b.Update(1.f);
     CHECK(a.Palette().data() != b.Palette().data() && a.Pose().data() != b.Pose().data());

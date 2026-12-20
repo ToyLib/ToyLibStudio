@@ -17,6 +17,7 @@
 
 namespace toy {
 
+// Actor に取り付けた視点から描画に使うカメラ情報を提供する。
 class CameraComponent : public Component
 {
 public:

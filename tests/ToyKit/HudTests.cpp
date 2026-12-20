@@ -46,8 +46,14 @@ void HudLayouts()
     CHECK(stretched.Resolve(toy::GetUIRootRect(nullptr)).at("DialogueBox").size.x == 1220);
 
     auto rejected = [](const nlohmann::json& value) {
-        try { ParseHudLayout(value.dump()); }
-        catch (const std::exception&) { return true; }
+        try
+        {
+            ParseHudLayout(value.dump());
+        }
+        catch (const std::exception&)
+        {
+            return true;
+        }
         return false;
     };
     auto data = nlohmann::json::parse(json);
@@ -124,8 +130,14 @@ void HudImages()
     CHECK(bindings.Empty());
 
     auto rejected = [](const Json& value) {
-        try { ParseHudLayout(value.dump()); }
-        catch (const std::exception&) { return true; }
+        try
+        {
+            ParseHudLayout(value.dump());
+        }
+        catch (const std::exception&)
+        {
+            return true;
+        }
         return false;
     };
     auto capture = data;
@@ -240,13 +252,20 @@ void StudioHudWidgets()
         auto data = nlohmann::json::parse(HudLayoutJson(saved));
         data["slots"][1]["children"][0]["widget"] = nlohmann::json::parse(invalid);
         bool rejected = false;
-        try { ParseHudLayout(data.dump()); }
-        catch (const std::exception&) { rejected = true; }
+        try
+        {
+            ParseHudLayout(data.dump());
+        }
+        catch (const std::exception&)
+        {
+            rejected = true;
+        }
         CHECK(rejected);
     }
     fs::remove_all(game);
 }
 
+// 親の位置やサイズを変更したときに、子スロットの画面上の配置が追従することを確かめる。
 void HudHierarchy()
 {
     namespace fs = std::filesystem;
@@ -287,10 +306,17 @@ void HudHierarchy()
     auto legacy = nlohmann::json::parse(std::ifstream(path));
     legacy["slots"][1]["showFrame"] = false;
     bool rejected = false;
-    try { ParseHudLayout(legacy.dump()); }
-    catch (const std::exception&) { rejected = true; }
+    try
+    {
+        ParseHudLayout(legacy.dump());
+    }
+    catch (const std::exception&)
+    {
+        rejected = true;
+    }
     CHECK(rejected);
     for (bool background : {false, true})
+    {
         for (bool border : {false, true})
         {
             auto& message = editor.hud.slots.at(0).message;
@@ -299,6 +325,7 @@ void HudHierarchy()
             const auto loaded = ParseHudLayout(HudLayoutJson(editor.hud)).slots.at(0).message;
             CHECK(loaded.showBackground == background && loaded.showBorder == border);
         }
+    }
     auto& style = editor.hud.slots.at(0).message;
     CHECK(style.start.x == 16 && style.end.y == 16);
     style.showBackground = false;
@@ -400,7 +427,14 @@ void HudAssignmentTests()
     CHECK(LoadSceneHud(assets, "Field").slots.at(0).message.start.x == 31);
     CHECK(LoadSceneHud(assets, "Snow").slots.at(0).message.start.x == 31);
     auto rejects = [](auto action) {
-        try { action(); } catch (const std::exception&) { return true; }
+        try
+        {
+            action();
+        }
+        catch (const std::exception&)
+        {
+            return true;
+        }
         return false;
     };
     CHECK(rejects([&] { reopened.Assign("../Field"); }));
@@ -422,6 +456,7 @@ void HudAssignmentTests()
     fs::remove_all(assets);
 }
 
+// HUD の編集操作を適用し、配置や階層が意図した状態で保持されるかを確認する。
 void HudEditing()
 {
     namespace fs = std::filesystem;
@@ -441,7 +476,10 @@ void HudEditing()
         [&](const toy::UIRect& rect, const std::string& label) {
             ++updates;
             live = rect;
-            if (!label.empty()) CHECK(label == "HP");
+            if (!label.empty())
+            {
+                CHECK(label == "HP");
+            }
         });
     const auto viewport = toy::GetUIRootRect(nullptr);
     editor.Preview(bindings, viewport);
@@ -557,7 +595,14 @@ void HudEditing()
     CHECK(live.size.x == 328);
     std::ofstream(file) << json.dump();
     bool conflict = false;
-    try { editor.Save(); } catch (const std::exception&) { conflict = true; }
+    try
+    {
+        editor.Save();
+    }
+    catch (const std::exception&)
+    {
+        conflict = true;
+    }
     CHECK(conflict && LoadHudLayout(file).Resolve(root).at("PlayerHP").size.x == 316);
 
     HudEditor fresh(assets, "Snow");

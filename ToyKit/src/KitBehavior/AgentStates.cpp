@@ -21,7 +21,9 @@ bool AgentContext::RequestState(std::string_view id) { return mStates.RequestSta
 void AgentContext::SetResidentUpdate(std::function<void(float)> update)
 {
     if (!update || mResidentUpdate || mStates.IsStopped())
+    {
         throw std::logic_error("Invalid or duplicate Agent resident update");
+    }
     mResidentUpdate = std::move(update);
 }
 
@@ -31,7 +33,9 @@ void AgentStateBuilder::AddState(std::string id, std::unique_ptr<IBehavior> beha
     if (!behavior || id.empty() || letters.find(id.front()) == letters.npos ||
         id.find_first_not_of("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_") != id.npos ||
         std::ranges::any_of(mStates, [&](const auto& s) { return s.id == id; }))
+    {
         throw std::invalid_argument("Invalid or duplicate Agent state: " + id);
+    }
     mStates.push_back({std::move(id), std::move(behavior)});
 }
 
@@ -76,10 +80,16 @@ struct AgentStates::Machine
     {
         owner.mContext.SetTarget(std::move(builder.mTarget));
         std::unordered_map<std::string, size_t> ids;
-        for (size_t i = 0; i < states.size(); ++i) ids.emplace(states[i].id, i);
+        for (size_t i = 0; i < states.size(); ++i)
+        {
+            ids.emplace(states[i].id, i);
+        }
         auto resolve = [&](const std::string& id) {
             auto it = ids.find(id);
-            if (it == ids.end()) throw std::invalid_argument("Unknown Agent state: " + id);
+            if (it == ids.end())
+            {
+                throw std::invalid_argument("Unknown Agent state: " + id);
+            }
             return it->second;
         };
         initial = resolve(builder.mInitial);
@@ -87,28 +97,42 @@ struct AgentStates::Machine
         {
             const auto from = rule.priority == Priority::Local ? resolve(rule.from) : states.size();
             const auto to = resolve(rule.to);
-            if (from == to || !rule.when) throw std::invalid_argument("Invalid transition: " + rule.reason);
+            if (from == to || !rule.when)
+            {
+                throw std::invalid_argument("Invalid transition: " + rule.reason);
+            }
             rules.push_back({rule.priority, from, to, std::move(rule.when), std::move(rule.reason)});
         }
         for (size_t i = 0; i < states.size(); ++i)
         {
             auto& state = states[i];
-            fsm.Register(i,
+            fsm.Register(
+                i,
                 [&owner, &state](float dt) {
                     if (!owner.mStopped && owner.mContext.Body().IsActive())
+                    {
                         state.behavior->OnUpdate(owner.mContext.Body(), dt);
+                    }
                 },
-                [&owner, &state] { owner.Enter(*state.behavior, !std::exchange(state.started, true)); },
-                [&owner, &state] { owner.Exit(*state.behavior); });
+                [&owner, &state] {
+                    owner.Enter(*state.behavior, !std::exchange(state.started, true));
+                },
+                [&owner, &state] {
+                    owner.Exit(*state.behavior);
+                });
         }
     }
 
     const Rule* Match(Priority priority, const AgentContext& ctx) const
     {
         for (const auto& rule : rules)
+        {
             if (rule.priority == priority && (priority == Priority::Required || rule.to != fsm.GetState()) &&
                 (priority != Priority::Local || rule.from == fsm.GetState()) && rule.when(ctx))
+            {
                 return &rule;
+            }
+        }
         return nullptr;
     }
 
@@ -117,7 +141,10 @@ struct AgentStates::Machine
     {
         const auto& ctx = owner.mContext;
         const auto* required = Match(Priority::Required, ctx);
-        if (requiredOnly && !required) return;
+        if (requiredOnly && !required)
+        {
+            return;
+        }
         // 先に取り出し、入退場・更新からの要求は次回まで残す。
         const auto force = std::exchange(forced, {});
         const auto request = std::exchange(requested, {});
@@ -131,7 +158,10 @@ struct AgentStates::Machine
                 return;
             }
             error.clear();
-            if (history.size() == 64) history.pop_front();
+            if (history.size() == 64)
+            {
+                history.pop_front();
+            }
             history.push_back({states[current].id, states[to].id, reason, fsm.GetTimer()});
             fsm.To(to);
         };
@@ -139,31 +169,56 @@ struct AgentStates::Machine
         {
             if (required->to != current)
             {
-                if (dialogueChanged && ctx.InDialogue()) resume = current;
+                if (dialogueChanged && ctx.InDialogue())
+                {
+                    resume = current;
+                }
                 reserve(required->to, required->reason);
             }
         }
         else if (dialogueChanged)
         {
-            if (!ctx.InDialogue() && resume && *resume != current) reserve(*resume, "Resume");
+            if (!ctx.InDialogue() && resume && *resume != current)
+            {
+                reserve(*resume, "Resume");
+            }
         }
-        else if (force) reserve(*force, "Force");
+        else if (force)
+        {
+            reserve(*force, "Force");
+        }
         else if (candidate && candidate->priority == Priority::Global && candidate->when(ctx))
+        {
             reserve(candidate->to, candidate->reason);
-        else if (request) reserve(*request, "Request");
+        }
+        else if (request)
+        {
+            reserve(*request, "Request");
+        }
         else if (candidate && candidate->priority == Priority::Local && candidate->when(ctx))
+        {
             reserve(candidate->to, candidate->reason);
+        }
 
         if (dialogueChanged || requiredOnly)
         {
-            if (!ctx.InDialogue()) resume.reset();
+            if (!ctx.InDialogue())
+            {
+                resume.reset();
+            }
             fsm.ApplyPending();
             return;
         }
         fsm.Update(dt);
-        if (owner.mStopped || !ctx.Body().IsActive()) return;
+        if (owner.mStopped || !ctx.Body().IsActive())
+        {
+            return;
+        }
         pending = Match(Priority::Global, ctx);
-        if (!pending) pending = Match(Priority::Local, ctx);
+        if (!pending)
+        {
+            pending = Match(Priority::Local, ctx);
+        }
     }
 };
 
@@ -183,38 +238,67 @@ void AgentStates::Start()
 {
     mContext.mHome = mContext.Body().GetPosition();
     if (mMachine)
-        for (auto& state : mMachine->states) state.behavior->mStateContext = &mContext;
+    {
+        for (auto& state : mMachine->states)
+        {
+            state.behavior->mStateContext = &mContext;
+        }
+    }
     Ready();
 }
 
 bool AgentStates::Ready()
 {
-    if (mStopped || mSwitching || !mContext.Body().IsActive()) return false;
+    if (mStopped || mSwitching || !mContext.Body().IsActive())
+    {
+        return false;
+    }
     if (!mStarted)
     {
         mStarted = true;
         if (mMachine)
         {
-            if (mMachine->init) mMachine->init(mContext);
+            if (mMachine->init)
+            {
+                mMachine->init(mContext);
+            }
             mMachine->fsm.Start(mMachine->initial);
         }
-        else if (mSingle) Enter(*mSingle, true);
+        else if (mSingle)
+        {
+            Enter(*mSingle, true);
+        }
     }
     return !mStopped && mContext.Body().IsActive() && Behavior();
 }
 
 void AgentStates::Enter(IBehavior& behavior, bool first)
 {
-    if (mStopped) return;
+    if (mStopped)
+    {
+        return;
+    }
     // 退場中に同じ遷移先が再予約されても、再入場や履歴の重複を起こさない。
     if (mMachine)
     {
-        if (mMachine->requested == mMachine->fsm.GetState()) mMachine->requested.reset();
-        if (mMachine->forced == mMachine->fsm.GetState()) mMachine->forced.reset();
+        if (mMachine->requested == mMachine->fsm.GetState())
+        {
+            mMachine->requested.reset();
+        }
+        if (mMachine->forced == mMachine->fsm.GetState())
+        {
+            mMachine->forced.reset();
+        }
     }
     mSwitching = true;
-    if (first) behavior.OnStart(mContext.Body());
-    if (!mStopped) behavior.OnEnter(mContext);
+    if (first)
+    {
+        behavior.OnStart(mContext.Body());
+    }
+    if (!mStopped)
+    {
+        behavior.OnEnter(mContext);
+    }
     mSwitching = false;
 }
 
@@ -228,33 +312,59 @@ void AgentStates::Exit(IBehavior& behavior)
 
 void AgentStates::Stop()
 {
-    if (mStopped) return;
+    if (mStopped)
+    {
+        return;
+    }
     mStopped = true;
-    if (mStarted && !mSwitching && Behavior()) Exit(*Behavior());
+    if (mStarted && !mSwitching && Behavior())
+    {
+        Exit(*Behavior());
+    }
     mContext.mListeners.clear();
-    if (!mUpdating) mContext.mResidentUpdate = {};
+    if (!mUpdating)
+    {
+        mContext.mResidentUpdate = {};
+    }
 }
 
 void AgentStates::Update(float dt)
 {
-    if (mUpdating || !Ready()) return;
+    if (mUpdating || !Ready())
+    {
+        return;
+    }
     mUpdating = true;
-    if (mContext.mBeforeUpdate) mContext.mBeforeUpdate(mContext, dt);
-    if (mMachine) mMachine->Update(*this, dt);
+    if (mContext.mBeforeUpdate)
+    {
+        mContext.mBeforeUpdate(mContext, dt);
+    }
+    if (mMachine)
+    {
+        mMachine->Update(*this, dt);
+    }
     else
     {
         mElapsed += dt;
         mSingle->OnUpdate(mContext.Body(), dt);
     }
     if (!mStopped && mContext.Body().IsActive() && mContext.mResidentUpdate)
+    {
         mContext.mResidentUpdate(dt);
-    if (mStopped) mContext.mResidentUpdate = {};
+    }
+    if (mStopped)
+    {
+        mContext.mResidentUpdate = {};
+    }
     mUpdating = false;
 }
 
 void AgentStates::ApplyRequired()
 {
-    if (!mMachine || mUpdating || !Ready()) return;
+    if (!mMachine || mUpdating || !Ready())
+    {
+        return;
+    }
     mUpdating = true;
     mMachine->Update(*this, 0, false, true);
     mUpdating = false;
@@ -262,44 +372,73 @@ void AgentStates::ApplyRequired()
 
 void AgentStates::SetDialogue(bool playing)
 {
-    if (!mMachine || mUpdating || mContext.mDialogue == playing || !Ready()) return;
+    if (!mMachine || mUpdating || mContext.mDialogue == playing || !Ready())
+    {
+        return;
+    }
     mContext.mDialogue = playing;
     mUpdating = true;
     mMachine->Update(*this, 0, true);
     mUpdating = false;
-    if (mStopped) mContext.mResidentUpdate = {};
+    if (mStopped)
+    {
+        mContext.mResidentUpdate = {};
+    }
 }
 
 void AgentStates::Input(const InputState& input)
 {
-    if (!Ready() || mContext.InDialogue()) return;
+    if (!Ready() || mContext.InDialogue())
+    {
+        return;
+    }
     // 死亡などの必須遷移が成立していれば、前の状態で技を発動させない。
-    if (mMachine && mMachine->Match(Machine::Priority::Required, mContext)) return;
+    if (mMachine && mMachine->Match(Machine::Priority::Required, mContext))
+    {
+        return;
+    }
     Behavior()->OnInput(mContext.Body(), input);
 }
 
 void AgentStates::Collision(const CollisionEvent& event)
 {
-    if (Ready()) Behavior()->OnCollision(mContext.Body(), event);
+    if (Ready())
+    {
+        Behavior()->OnCollision(mContext.Body(), event);
+    }
 }
 
 IBehavior* AgentStates::Behavior() const
 {
-    if (!mMachine) return mSingle.get();
+    if (!mMachine)
+    {
+        return mSingle.get();
+    }
     return mMachine->states[mStarted ? mMachine->fsm.GetState() : mMachine->initial].behavior.get();
 }
 
 IBehavior* AgentStates::FindBehavior(std::string_view id) const
 {
-    if (!mMachine) return id == Current() ? mSingle.get() : nullptr;
+    if (!mMachine)
+    {
+        return id == Current() ? mSingle.get() : nullptr;
+    }
     for (const auto& state : mMachine->states)
-        if (state.id == id) return state.behavior.get();
+    {
+        if (state.id == id)
+        {
+            return state.behavior.get();
+        }
+    }
     return nullptr;
 }
 
 std::string_view AgentStates::Current() const
 {
-    if (!mMachine) return "Default";
+    if (!mMachine)
+    {
+        return "Default";
+    }
     return mMachine->states[mStarted ? mMachine->fsm.GetState() : mMachine->initial].id;
 }
 
@@ -313,13 +452,18 @@ const std::deque<AgentTransition>& AgentStates::History() const
 
 bool AgentStates::Queue(std::string_view id, bool force)
 {
-    if (!mMachine || mStopped || Current() == id) return false;
+    if (!mMachine || mStopped || Current() == id)
+    {
+        return false;
+    }
     for (size_t i = 0; i < mMachine->states.size(); ++i)
+    {
         if (mMachine->states[i].id == id)
         {
             (force ? mMachine->forced : mMachine->requested) = i;
             return true;
         }
+    }
     return false;
 }
 
@@ -333,12 +477,27 @@ std::string_view AgentStates::TransitionError() const
 
 std::string_view AgentStates::Pending() const
 {
-    if (!mMachine || mStopped) return {};
+    if (!mMachine || mStopped)
+    {
+        return {};
+    }
     const auto& m = *mMachine;
-    if (m.forced) return m.states[*m.forced].id;
-    if (m.pending && m.pending->priority == Machine::Priority::Global) return m.states[m.pending->to].id;
-    if (m.requested) return m.states[*m.requested].id;
-    if (m.pending) return m.states[m.pending->to].id;
+    if (m.forced)
+    {
+        return m.states[*m.forced].id;
+    }
+    if (m.pending && m.pending->priority == Machine::Priority::Global)
+    {
+        return m.states[m.pending->to].id;
+    }
+    if (m.requested)
+    {
+        return m.states[*m.requested].id;
+    }
+    if (m.pending)
+    {
+        return m.states[m.pending->to].id;
+    }
     return {};
 }
 

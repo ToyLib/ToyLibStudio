@@ -26,7 +26,10 @@ struct WhiteProbe final : toy::SpriteComponent
     {
         const auto count = queue.Items().size();
         SpriteComponent::GatherRenderItems(queue);
-        if (queue.Items().size() != count+1) std::abort();
+        if (queue.Items().size() != count+1)
+        {
+            std::abort();
+        }
         queue.Items().back().texture = {};
     }
 };
@@ -46,7 +49,10 @@ struct Probe final : toy::Application
             images[i] = std::make_shared<toy::Texture>();
             const unsigned char rgba[] = {static_cast<unsigned char>(i*7), 100,
                                           static_cast<unsigned char>(255-i*7), 255};
-            if (!images[i]->CreateFromPixels(rgba, 1, 1, true)) std::abort();
+            if (!images[i]->CreateFromPixels(rgba, 1, 1, true))
+            {
+                std::abort();
+            }
         }
         for (unsigned i = 0; i < sprites.size(); ++i)
         {
@@ -91,24 +97,52 @@ struct Probe final : toy::Application
         if (frame == 51)
         {
             for (unsigned i=0; i<sprites.size(); ++i)
+            {
                 sprites[i]->SetTexture(images[i == 2 ? 0 : i%images.size()]);
+            }
         }
-        if (frame == 101) GetRenderer()->SetShadowEnabled(false);
+        if (frame == 101)
+        {
+            GetRenderer()->SetShadowEnabled(false);
+        }
         // Exercise both capture targets, shadow reactivation and post targets together.
-        if (frame == 105) GetRenderer()->SetShadowEnabled(true);
-        if (frame >= 106 && frame < 110) GetRenderer()->SetPostEffect({{toy::PostEffectType::Sepia}});
+        if (frame == 105)
+        {
+            GetRenderer()->SetShadowEnabled(true);
+        }
+        if (frame >= 106 && frame < 110)
+        {
+            GetRenderer()->SetPostEffect({{toy::PostEffectType::Sepia}});
+        }
         if (frame >= 110 && frame < 128)
+        {
             GetRenderer()->SetPostEffect({{toy::PostEffectType::Sepia}, {toy::PostEffectType::CRT}});
-        if (frame >= 128) GetRenderer()->SetPostEffect({});
+        }
+        if (frame >= 128)
+        {
+            GetRenderer()->SetPostEffect({});
+        }
         // Reuse a Texture while earlier submissions still reference its previous image.
         if (frame >= 106 && frame < 114)
         {
             const unsigned char rgba[] = {255, static_cast<unsigned char>(frame), 0, 255};
-            if (frame % 2 == 0) images[0]->Unload();
-            if (!images[0]->CreateFromPixels(rgba, 1, 1, true)) std::abort();
+            if (frame % 2 == 0)
+            {
+                images[0]->Unload();
+            }
+            if (!images[0]->CreateFromPixels(rgba, 1, 1, true))
+            {
+                std::abort();
+            }
         }
-        if (frame == 114 && !SDL_SetWindowSize(GetSDLWindow(), 960, 540)) std::abort();
-        if (frame == 122 && !SDL_SetWindowSize(GetSDLWindow(), 1024, 576)) std::abort();
+        if (frame == 114 && !SDL_SetWindowSize(GetSDLWindow(), 960, 540))
+        {
+            std::abort();
+        }
+        if (frame == 122 && !SDL_SetWindowSize(GetSDLWindow(), 1024, 576))
+        {
+            std::abort();
+        }
         if (frame == 132)
         {
             SDL_Event quit{};
@@ -127,7 +161,10 @@ int main()
     toy::RenderBackendState::Get().Set(toy::ParseRenderBackend("VK"));
     Probe app;
     toy::kit::StudioPaths::MountProject(*app.GetAssetManager(), "Game/OniTaiji");
-    if (!app.Initialize()) return 1;
+    if (!app.Initialize())
+    {
+        return 1;
+    }
     app.RunLoop();
     app.Shutdown();
     return app.frame >= 132 ? 0 : 2;

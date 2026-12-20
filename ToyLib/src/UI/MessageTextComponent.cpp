@@ -63,7 +63,10 @@ void MessageTextComponent::ResetPage()
     mVisibleCharCount = 0;
     mCharAcc = 0.0f;
     mTyping = !mPages.empty();
-    if (mTyping) BuildCharEndsForPage();
+    if (mTyping)
+    {
+        BuildCharEndsForPage();
+    }
     SetText(""); // 領域が狭くページが作れない場合も前の本文を消す
 }
 

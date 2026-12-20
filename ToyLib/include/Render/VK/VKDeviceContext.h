@@ -7,6 +7,7 @@ struct SDL_Window;
 
 namespace toy
 {
+// Vulkan の物理デバイス、論理デバイス、キューを初期化し、描画側に提供する。
 class VKDeviceContext
 {
 public:

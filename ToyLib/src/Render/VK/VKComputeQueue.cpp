@@ -36,9 +36,13 @@ void RecordComputeDispatch(VkCommandBuffer cmd, const VKComputePipeline& pipelin
                            std::span<const VKComputeOutput> outputs)
 {
     if (bindings.empty() || bindings.size() > MaxComputeBindings)
+    {
         throw std::invalid_argument("Invalid compute storage binding count");
+    }
     for (const auto& output : outputs)
+    {
         SynchronizeOutput(cmd, output, true);
+    }
 
     pipeline.Bind(cmd);
     const auto layout = pipeline.GetPipelineLayout();
@@ -57,11 +61,15 @@ void RecordComputeDispatch(VkCommandBuffer cmd, const VKComputePipeline& pipelin
                            static_cast<uint32_t>(bindings.size()), writes);
 
     if (!constants.empty())
+    {
         vkCmdPushConstants(cmd, layout, VK_SHADER_STAGE_COMPUTE_BIT, 0,
                            static_cast<uint32_t>(constants.size()), constants.data());
+    }
     vkCmdDispatch(cmd, groups.width, groups.height, groups.depth);
 
     for (const auto& output : outputs)
+    {
         SynchronizeOutput(cmd, output, false);
+    }
 }
 } // namespace toy

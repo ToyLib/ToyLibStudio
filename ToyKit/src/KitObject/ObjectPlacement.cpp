@@ -46,10 +46,16 @@ private:
     bool GetCullingBounds(Cube& bounds) const override
     {
         // 地面の高さがまだ不明な場合や、配置変更後は一度グリッドを生成する。
-        if (!mGridVAO) return false;
+        if (!mGridVAO)
+        {
+            return false;
+        }
         auto* actor = GetOwner();
         const auto bottom = Vector3::Transform(mBottom, actor->GetWorldTransform());
-        if ((bottom - mLastBottom).LengthSq() > .000001f) return false;
+        if ((bottom - mLastBottom).LengthSq() > .000001f)
+        {
+            return false;
+        }
         const float width = mDiameter * std::abs(actor->GetScale());
         const float radius = width * .75f * (mDirectional ? mMaxStretch : 1.f);
         const Vector3 center(bottom.x, GridBaseY() + GetGroundLift(), bottom.z);
@@ -63,10 +69,16 @@ private:
         mYaw = 0.f;
         mForwardStretch = 1.f;
         SetAlpha(mOpacity);
-        if (!mDirectional) return;
+        if (!mDirectional)
+        {
+            return;
+        }
 
         const auto lights = GetOwner()->GetApp()->GetRenderer()->GetLightingManager();
-        if (!lights) return;
+        if (!lights)
+        {
+            return;
+        }
         const auto& light = lights->GetDirectionalLight();
         const auto ray = light.Target - light.Position;
         const float sun = std::clamp(lights->GetSunIntensity(), 0.f, 1.f);
@@ -87,14 +99,19 @@ private:
         // 高度の余接で光線の進行方向に伸ばす。水平付近でも最大倍率を超えない。
         mForwardStretch += daylight * std::min(mMaxStretch - 1.f, horizontal / -ray.y);
         if (mForwardStretch > 1.f)
+        {
             mYaw = std::atan2(ray.x, ray.z);
+        }
     }
 
     void PreDraw() override
     {
         const auto& world = GetOwner()->GetWorldTransform();
         const auto bottom = Vector3::Transform(mBottom, world);
-        if (std::abs(bottom.y - mLastBottom.y) > .001f) mGridVAO.reset();
+        if (std::abs(bottom.y - mLastBottom.y) > .001f)
+        {
+            mGridVAO.reset();
+        }
         mLastBottom = bottom;
         SetOffsetPosition(bottom - GetOwner()->GetPosition());
         const float width = mDiameter * GetOwner()->GetScale();
@@ -122,7 +139,9 @@ private:
         const float radius = std::hypot(delta.x, delta.z);
         float y = mLastBottom.y;
         if (auto* gravity = actor->GetComponent<GravityComponent>(); gravity && gravity->HasGroundPose())
+        {
             y = gravity->GetGroundPose().y;
+        }
         return physics && physics->Ground().SweepDown(y + radius + .2f, -FLT_MAX,
             point.x, point.z, {.anyOf = C_GROUND}, hit, actor->GetComponent<ColliderComponent>());
     }
@@ -171,13 +190,19 @@ void ApplyObjectShadow(Actor& actor, const ObjectData& data, const Cube& bounds,
     auto* shadow = actor.GetComponent<ObjectShadow>();
     if (!data.simpleShadow)
     {
-        if (shadow) shadow->SetVisible(false);
+        if (shadow)
+        {
+            shadow->SetVisible(false);
+        }
         return;
     }
     if (!shadow)
     {
         auto texture = actor.GetApp()->GetAssetManager()->GetSoftShadowTexture();
-        if (!texture) return;
+        if (!texture)
+        {
+            return;
+        }
         shadow = actor.CreateComponent<ObjectShadow>();
         shadow->SetTexture(texture);
     }
@@ -227,7 +252,10 @@ void PlaceObject(Actor& actor, const ObjectData& data, const ScenePlacement& ite
     {
         const auto [textureMount, textureRelative] = assets->SplitPath(data.texture);
         auto texture = assets->GetTexture(textureMount, textureRelative);
-        if (!texture) return;
+        if (!texture)
+        {
+            return;
+        }
         auto* board = actor.CreateComponent<BillboardComponent>();
         board->SetTexture(texture);
         ApplyObjectBillboard(*board, data);
@@ -237,12 +265,17 @@ void PlaceObject(Actor& actor, const ObjectData& data, const ScenePlacement& ite
     {
         const auto [meshMount, meshRelative] = assets->SplitPath(data.model);
         auto asset = assets->GetMesh(meshMount, meshRelative);
-        if (!asset) return;
+        if (!asset)
+        {
+            return;
+        }
         auto* mesh = actor.CreateComponent<MeshComponent>();
         mesh->SetMesh(asset);
         ApplyObjectMesh(*mesh, data);
         if (data.simpleShadow || needsCollider)
+        {
             bounds = BoundingVolumeComponent::MeshBounds(asset->GetVertexArray());
+        }
     }
     actor.SetActorID(item.type);
     actor.SetPosition(item.position);
@@ -262,7 +295,10 @@ void PlaceObject(Actor& actor, const ObjectData& data, const ScenePlacement& ite
             actor.CreateComponent<GravityComponent>();
         }
     }
-    if (data.simpleShadow) ApplyObjectShadow(actor, data, bounds, false);
+    if (data.simpleShadow)
+    {
+        ApplyObjectShadow(actor, data, bounds, false);
+    }
     if (!data.sound.empty())
     {
         auto* audio = actor.CreateComponent<SoundComponent>();

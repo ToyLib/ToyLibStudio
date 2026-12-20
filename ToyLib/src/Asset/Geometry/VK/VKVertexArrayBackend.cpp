@@ -355,7 +355,10 @@ VKVertexArrayBackend::VKVertexArrayBackend(unsigned int numVerts, unsigned int n
 bool VKVertexArrayBackend::UploadStream(std::span<const float> vertices,
                                         std::span<const unsigned int> indices, unsigned int)
 {
-    if (mRetirement.expired()) return false;
+    if (mRetirement.expired())
+    {
+        return false;
+    }
     return UploadToBuffer(mVBMem, vertices.data(), vertices.size_bytes()) &&
            UploadToBuffer(mIBMem, indices.data(), indices.size_bytes());
 }

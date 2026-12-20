@@ -10,16 +10,28 @@ namespace toy::kit {
 
 void HudEditor::WidgetInspector(HudSlot& slot)
 {
-    if (slot.type == HudSlotType::Gauge && ImGui::InputText("Label", &slot.label)) Changed();
+    if (slot.type == HudSlotType::Gauge && ImGui::InputText("Label", &slot.label))
+    {
+        Changed();
+    }
     bool enabled = slot.widget.has_value();
     if (ImGui::Checkbox("Create widget", &enabled))
     {
-        if (enabled) slot.widget.emplace();
-        else slot.widget.reset();
+        if (enabled)
+        {
+            slot.widget.emplace();
+        }
+        else
+        {
+            slot.widget.reset();
+        }
         Changed();
     }
     ImGui::SetItemTooltip("有効にすると HUD から部品を生成します。同じ ID の C++ 部品があればそちらを優先します。");
-    if (!enabled) return;
+    if (!enabled)
+    {
+        return;
+    }
 
     auto& w = *slot.widget;
     float rgb[] = {w.color.x, w.color.y, w.color.z};
@@ -30,27 +42,53 @@ void HudEditor::WidgetInspector(HudSlot& slot)
     }
     if (slot.type == HudSlotType::Panel)
     {
-        if (ImGui::SliderFloat("Opacity", &w.alpha, 0, 1, "%.2f", ImGuiSliderFlags_AlwaysClamp)) Changed();
+        if (ImGui::SliderFloat("Opacity", &w.alpha, 0, 1, "%.2f", ImGuiSliderFlags_AlwaysClamp))
+        {
+            Changed();
+        }
         return;
     }
     if (ImGui::BeginCombo("Font", w.font.c_str()))
     {
         if (ImGui::IsWindowAppearing())
+        {
             fonts = StudioPaths(assetRoot).AssetFiles(StudioPaths::Font, {".ttf", ".otf", ".ttc"});
+        }
         for (const auto& font : fonts)
-            if (ImGui::Selectable(font.c_str(), font == w.font)) { w.font = font; Changed(); }
+        {
+            if (ImGui::Selectable(font.c_str(), font == w.font))
+            {
+                w.font = font;
+                Changed();
+            }
+        }
         ImGui::EndCombo();
     }
-    if (ImGui::DragInt("Font size", &w.fontSize, 1, 1, 256, "%d", ImGuiSliderFlags_AlwaysClamp)) Changed();
-    if (slot.type != HudSlotType::Text) return;
+    if (ImGui::DragInt("Font size", &w.fontSize, 1, 1, 256, "%d", ImGuiSliderFlags_AlwaysClamp))
+    {
+        Changed();
+    }
+    if (slot.type != HudSlotType::Text)
+    {
+        return;
+    }
     bool fixed = w.text.has_value();
     if (ImGui::Checkbox("Fixed text", &fixed))
     {
-        if (fixed) w.text.emplace();
-        else w.text.reset();
+        if (fixed)
+        {
+            w.text.emplace();
+        }
+        else
+        {
+            w.text.reset();
+        }
         Changed();
     }
-    if (w.text && ImGui::InputTextMultiline("Text", &*w.text, {-1, ImGui::GetTextLineHeight() * 3})) Changed();
+    if (w.text && ImGui::InputTextMultiline("Text", &*w.text, {-1, ImGui::GetTextLineHeight() * 3}))
+    {
+        Changed();
+    }
 }
 
 void HudEditor::RefreshTextures()
@@ -60,13 +98,23 @@ void HudEditor::RefreshTextures()
     textures = paths.Files(StudioPaths::Textures, {".png", ".jpg", ".jpeg", ".bmp"});
 }
 
+// 画像スロットの表示元と、サイズ変更時に維持する画像の縁を設定する。
 void HudEditor::ImageInspector(HudSlot& slot)
 {
-    if (ImGui::InputInt("Draw Order", &slot.drawOrder)) Changed();
+    if (ImGui::InputInt("Draw Order", &slot.drawOrder))
+    {
+        Changed();
+    }
     ImGui::SetItemTooltip("大きい値ほど手前に表示します。鬼退治のゲージは 90 ～ 93 です。");
     std::string source = "Texture";
-    if (!slot.capturePreset.empty()) source = "Preset / " + slot.capturePreset;
-    if (!slot.captureId.empty()) source = "Instance / " + slot.captureId;
+    if (!slot.capturePreset.empty())
+    {
+        source = "Preset / " + slot.capturePreset;
+    }
+    if (!slot.captureId.empty())
+    {
+        source = "Instance / " + slot.captureId;
+    }
     if (ImGui::BeginCombo("Source", source.c_str()))
     {
         const bool file = slot.captureId.empty() && slot.capturePreset.empty();
@@ -77,12 +125,18 @@ void HudEditor::ImageInspector(HudSlot& slot)
             Changed();
         }
         auto choices = [&](const char* title, const auto& ids, std::string& selected, std::string& other) {
-            if (ids.empty()) return;
+            if (ids.empty())
+            {
+                return;
+            }
             ImGui::SeparatorText(title);
             ImGui::PushID(title);
             for (const auto& id : ids)
             {
-                if (!ImGui::Selectable(id.c_str(), id == selected)) continue;
+                if (!ImGui::Selectable(id.c_str(), id == selected))
+                {
+                    continue;
+                }
                 // 画像とキャプチャは排他で保存する。参照先を切り替えるときは画像用の分割設定も外す。
                 slot.texture.clear();
                 slot.nineSlice = {};
@@ -102,7 +156,9 @@ void HudEditor::ImageInspector(HudSlot& slot)
         const auto& ids = preset ? capturePresets : captureIds;
         const auto& id = preset ? slot.capturePreset : slot.captureId;
         if (std::find(ids.begin(), ids.end(), id) == ids.end())
+        {
             ImGui::TextColored({1,.55f,.4f,1}, "Capture not found in scene");
+        }
         return;
     }
     const auto display = [](const std::string& path) {
@@ -126,7 +182,10 @@ void HudEditor::ImageInspector(HudSlot& slot)
                 slot.texture = path;
                 Changed();
             }
-            if (active) ImGui::SetItemDefaultFocus();
+            if (active)
+            {
+                ImGui::SetItemDefaultFocus();
+            }
         }
         ImGui::EndCombo();
     }
@@ -137,12 +196,23 @@ void HudEditor::ImageInspector(HudSlot& slot)
         previewPending = true;
     }
     if (!slot.texture.empty() && !std::binary_search(textures.begin(), textures.end(), slot.texture))
+    {
         ImGui::TextColored({1,.55f,.4f,1}, "Texture not found in list");
-    else if (textures.empty()) ImGui::TextDisabled("Add PNG, JPG or BMP files and refresh.");
+    }
+    else if (textures.empty())
+    {
+        ImGui::TextDisabled("Add PNG, JPG or BMP files and refresh.");
+    }
     auto& slice = slot.nineSlice;
-    if (ImGui::Checkbox("9-Slice", &slice.enabled)) Changed();
+    if (ImGui::Checkbox("9-Slice", &slice.enabled))
+    {
+        Changed();
+    }
     ImGui::SetItemTooltip("四隅を保ち、辺と中央を引き伸ばします。境界は元画像の端からのピクセル数です。");
-    if (!slice.enabled) return;
+    if (!slice.enabled)
+    {
+        return;
+    }
     if (measuredTexture != slot.texture)
     {
         measuredTexture = slot.texture;
@@ -157,7 +227,10 @@ void HudEditor::ImageInspector(HudSlot& slot)
             }
         }
     }
-    if (sourceWidth) ImGui::TextDisabled("Source  %d x %d px", sourceWidth, sourceHeight);
+    if (sourceWidth)
+    {
+        ImGui::TextDisabled("Source  %d x %d px", sourceWidth, sourceHeight);
+    }
     auto edges = [&](const char* label, int& a, int& b) {
         int values[] = {a,b};
         if (ImGui::DragInt2(label, values, 1.f, 0, 16384, "%d", ImGuiSliderFlags_AlwaysClamp))
@@ -170,9 +243,13 @@ void HudEditor::ImageInspector(HudSlot& slot)
     edges("Border L/T", slice.left, slice.top);
     edges("Border R/B", slice.right, slice.bottom);
     if (ImGui::DragFloat("Corner Scale", &slice.cornerScale, .01f, .01f, 100.f, "%.2f", ImGuiSliderFlags_AlwaysClamp))
+    {
         Changed();
+    }
     if (sourceWidth && !slice.Fits(sourceWidth, sourceHeight))
+    {
         ImGui::TextColored({1,.65f,.3f,1}, "中央が 1px 以上残るように境界を調整してください。現在は通常表示です。");
+    }
 }
 
 } // namespace toy::kit

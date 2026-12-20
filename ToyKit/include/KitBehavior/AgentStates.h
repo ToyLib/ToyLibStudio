@@ -41,7 +41,10 @@ public:
     void Listen(Signal<Event>& signal, Fn handler)
     {
         mListeners.push_back(signal.Subscribe([this, fn = std::move(handler)](const Event& event) {
-            if (mBody.IsActive()) fn(event);
+            if (mBody.IsActive())
+            {
+                fn(event);
+            }
         }));
     }
 

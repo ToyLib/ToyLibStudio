@@ -141,7 +141,7 @@ bool DrawField(ordered_json& data, const Field& field)
         // 項目が無いときは AudioSystem の初期値 (100%) を表示する
         int percent = static_cast<int>(std::lround(ReadValue(data, path, 1.0) * 100.0));
         return ImGui::SliderInt(field.label, &percent, 0, 100, "%d%%", ImGuiSliderFlags_AlwaysClamp) &&
-            WriteValue(data, path, percent / 100.0);
+               WriteValue(data, path, percent / 100.0);
     }
     case Kind::Bool:
     {
@@ -175,7 +175,7 @@ bool DrawField(ordered_json& data, const Field& field)
         auto value = ReadTriple(data, path, 0.0);
         return ImGui::InputScalarN(
                    field.label, ImGuiDataType_Double, value.data(), 3, nullptr, nullptr, "%g") &&
-            WriteValue(data, path, value);
+               WriteValue(data, path, value);
     }
     case Kind::Color3:
     {

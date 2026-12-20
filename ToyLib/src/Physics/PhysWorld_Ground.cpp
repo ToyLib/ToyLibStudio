@@ -75,9 +75,15 @@ struct FloorTop
     bool Load(const ColliderComponent* c)
     {
         const auto* bv = c->GetBoundingVolume();
-        if (!bv) return false;
+        if (!bv)
+        {
+            return false;
+        }
         const auto obb = bv->GetOBB();
-        if (!obb) return false;
+        if (!obb)
+        {
+            return false;
+        }
         NormalizeAxes_Up(*obb, ax, ay, az);
         radius = obb->radius;
         topC = obb->pos + ay * radius.y;
@@ -126,7 +132,10 @@ struct FloorTop
 constexpr float kCellSize = 4.f;
 int Cell(float x)
 {
-    if (!std::isfinite(x)) return 0;
+    if (!std::isfinite(x))
+    {
+        return 0;
+    }
     return static_cast<int>(std::floor(std::clamp(x / kCellSize, -1.e8f, 1.e8f)));
 }
 
@@ -138,24 +147,35 @@ uint64_t CellKey(int x, int z)
 
 void ColliderRegistry::RefreshGround(Slot& slot)
 {
-    if (!slot.collider->HasFlag(C_GROUND)) return SetCells(slot, {});
+    if (!slot.collider->HasFlag(C_GROUND))
+    {
+        return SetCells(slot, {});
+    }
 
     // Invert FloorTop::Sample's XZ projection. A tilted box's world AABB
     // can be narrower than the accepted region. Include the edge tolerance.
     const Cells global{.global = true};
     FloorTop top;
-    if (!top.Load(slot.collider)) return SetCells(slot, global);
+    if (!top.Load(slot.collider))
+    {
+        return SetCells(slot, global);
+    }
     const auto& a = top.ax;
     const auto& b = top.az;
     const float det = std::abs(a.x * b.z - a.z * b.x);
-    if (!(det > .1f)) return SetCells(slot, global);
+    if (!(det > .1f))
+    {
+        return SetCells(slot, global);
+    }
     const float u = std::abs(top.radius.x) + kFloorEdge + .001f;
     const float v = std::abs(top.radius.z) + kFloorEdge + .001f;
     const float dx = (std::abs(b.z) * u + std::abs(a.z) * v) / det;
     const float dz = (std::abs(b.x) * u + std::abs(a.x) * v) / det;
     const auto& p = top.topC;
     if (!std::isfinite(dx + dz) || !std::isfinite(p.x) || !std::isfinite(p.z))
+    {
         return SetCells(slot, global);
+    }
     Cells cells{Cell(p.x - dx), Cell(p.x + dx), Cell(p.z - dz), Cell(p.z + dz)};
     const int64_t area = int64_t(cells.right - cells.left + 1) * (cells.farZ - cells.nearZ + 1);
     SetCells(slot, area > 64 ? global : cells);
@@ -163,7 +183,10 @@ void ColliderRegistry::RefreshGround(Slot& slot)
 
 void ColliderRegistry::SetCells(Slot& slot, Cells cells)
 {
-    if (slot.cells == cells) return;
+    if (slot.cells == cells)
+    {
+        return;
+    }
     const auto insert = [&slot](Bucket& bucket) {
         auto pos = std::lower_bound(bucket.begin(), bucket.end(), slot.id,
             [](const Slot* item, uint64_t id) { return item->id < id; });
@@ -172,22 +195,36 @@ void ColliderRegistry::SetCells(Slot& slot, Cells cells)
     const auto update = [&](Cells range, bool add) {
         if (range.global)
         {
-            if (add) insert(mLargeFloors);
-            else std::erase(mLargeFloors, &slot);
+            if (add)
+            {
+                insert(mLargeFloors);
+            }
+            else
+            {
+                std::erase(mLargeFloors, &slot);
+            }
             return;
         }
         for (int x = range.left; x <= range.right; ++x)
+        {
             for (int z = range.nearZ; z <= range.farZ; ++z)
             {
                 const auto key = CellKey(x, z);
-                if (add) insert(mFloorCells[key]);
+                if (add)
+                {
+                    insert(mFloorCells[key]);
+                }
                 else
                 {
                     auto it = mFloorCells.find(key);
                     std::erase(it->second, &slot);
-                    if (it->second.empty()) mFloorCells.erase(it);
+                    if (it->second.empty())
+                    {
+                        mFloorCells.erase(it);
+                    }
                 }
             }
+        }
     };
     update(slot.cells, false);
     update(cells, true);
@@ -205,20 +242,38 @@ std::span<ColliderRegistry::Slot* const> ColliderRegistry::GroundCandidates(
     for (const auto& point : points)
     {
         const auto key = CellKey(Cell(point.x), Cell(point.z));
-        if (std::find(keys.begin(), keys.begin() + count, key) != keys.begin() + count) continue;
-        if (count < keys.size()) keys[count++] = key;
+        if (std::find(keys.begin(), keys.begin() + count, key) != keys.begin() + count)
+        {
+            continue;
+        }
+        if (count < keys.size())
+        {
+            keys[count++] = key;
+        }
         const auto it = mFloorCells.find(key);
-        if (it == mFloorCells.end()) continue;
+        if (it == mFloorCells.end())
+        {
+            continue;
+        }
         if (!first)
         {
             first = &it->second;
             continue;
         }
-        if (scratch.empty()) scratch = *first;
+        if (scratch.empty())
+        {
+            scratch = *first;
+        }
         scratch.insert(scratch.end(), it->second.begin(), it->second.end());
     }
-    if (!first) return {};
-    if (scratch.empty()) return *first;
+    if (!first)
+    {
+        return {};
+    }
+    if (scratch.empty())
+    {
+        return *first;
+    }
     std::sort(scratch.begin(), scratch.end(), [](auto* a, auto* b) { return a->id < b->id; });
     scratch.erase(std::unique(scratch.begin(), scratch.end()), scratch.end());
     return scratch;
@@ -248,15 +303,23 @@ void GroundQueries::SampleFloorColliders(const FootPoints& points, float startY,
     for (const auto* slot : mRegistry.GroundCandidates(points, scratch))
     {
         const auto* c = slot->collider;
-        if (c == foot || !filter.Matches(c->GetFlags())) continue;
+        if (c == foot || !filter.Matches(c->GetFlags()))
+        {
+            continue;
+        }
         FloorTop top;
-        if (!top.Prepare(c, cosMaxSlope)) continue;
+        if (!top.Prepare(c, cosMaxSlope))
+        {
+            continue;
+        }
         for (size_t i = 0; i < points.size(); ++i)
         {
             GroundHit h;
             if (top.Sample(c, points[i].x, points[i].z, startY, endY, h) &&
                 (!hits[i].hit || h.y > hits[i].y))
+            {
                 hits[i] = h;
+            }
         }
     }
 

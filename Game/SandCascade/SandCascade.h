@@ -7,6 +7,7 @@
 
 namespace sandcascade {
 
+// 砂の落下をシミュレートし、粒の配置を描画に反映する。
 class Game final : public toygen::App
 {
 protected:

@@ -12,7 +12,9 @@ PointComputeComponent::PointComputeComponent(Actor* owner, const std::filesystem
 {
     auto* renderer = dynamic_cast<VKRenderer*>(owner->GetApp()->GetRenderer());
     if (!renderer)
+    {
         throw std::logic_error("Point compute requires a Vulkan renderer");
+    }
     mState = std::make_shared<VKPointCompute>(*renderer, shader);
     Reset(initial);
 }

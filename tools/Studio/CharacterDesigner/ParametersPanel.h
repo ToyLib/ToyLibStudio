@@ -22,7 +22,10 @@ inline void Player(CharacterData& c)
         ImGui::SliderFloat("Break distance", &c.player.breakDistance, 1, 100, "%.1f", clamp);
         ImGui::SliderFloat("Lost grace (s)", &c.player.lostGraceSec, 0, 5, "%.2f", clamp);
     }
-    if (!c.hasCombat) ImGui::TextWrapped("Combat stats がオフのため、通常攻撃は無効です。");
+    if (!c.hasCombat)
+    {
+        ImGui::TextWrapped("Combat stats がオフのため、通常攻撃は無効です。");
+    }
 }
 
 inline void Stats(CharacterData& c)
@@ -38,7 +41,10 @@ inline void Stats(CharacterData& c)
     ImGui::SetItemTooltip("攻撃が当たったときに与えるダメージです。");
     ImGui::Checkbox("Knockback", &c.knockback.enabled);
     ImGui::SetItemTooltip("攻撃が命中したときに相手を押し出します。");
-    if (!c.knockback.enabled) return;
+    if (!c.knockback.enabled)
+    {
+        return;
+    }
     ImGui::SliderFloat("Knockback distance", &c.knockback.distance, 0, 20, "%.2f", clamp);
     ImGui::SliderFloat("Knockback duration (s)", &c.knockback.duration, 0.01f, 5, "%.2f", clamp);
 }
@@ -53,8 +59,12 @@ inline void Targeting(AgentSettings& b)
     if (ImGui::BeginCombo("Target policy", TargetPolicyNames[static_cast<int>(t.policy)]))
     {
         for (auto value : {TargetPolicy::Nearest, TargetPolicy::LowestHp})
+        {
             if (ImGui::Selectable(TargetPolicyNames[static_cast<int>(value)], t.policy == value))
+            {
                 t.policy = value;
+            }
+        }
         ImGui::EndCombo();
     }
     ImGui::SliderFloat("Switch cooldown (s)", &t.switchCooldownSec, 0, 10, "%.2f", clamp);

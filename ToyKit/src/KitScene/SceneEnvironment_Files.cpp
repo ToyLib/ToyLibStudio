@@ -19,17 +19,29 @@ std::vector<std::string> SceneEnvironment::ListPresets(const std::string& assets
 {
     namespace fs = std::filesystem;
     const auto directory = SceneDirectory(sceneID, assets);
-    if (directory.empty() || assets.empty()) return {};
+    if (directory.empty() || assets.empty())
+    {
+        return {};
+    }
     std::vector<std::string> ids{"Default"};
     const auto dir = StudioPaths(assets).Resolve(directory) / "Environments";
     std::error_code ec;
-    if (fs::is_symlink(dir, ec)) return ids;
+    if (fs::is_symlink(dir, ec))
+    {
+        return ids;
+    }
     for (fs::directory_iterator it(dir, ec), end; !ec && it != end; it.increment(ec))
     {
         const auto& file = it->path();
-        if (file.extension() != ".json" || it->is_symlink(ec) || !it->is_regular_file(ec)) continue;
+        if (file.extension() != ".json" || it->is_symlink(ec) || !it->is_regular_file(ec))
+        {
+            continue;
+        }
         auto id = file.stem().string();
-        if (id != "Default" && StudioPaths::ValidId(id)) ids.push_back(std::move(id));
+        if (id != "Default" && StudioPaths::ValidId(id))
+        {
+            ids.push_back(std::move(id));
+        }
     }
     std::sort(ids.begin() + 1, ids.end());
     return ids;
@@ -37,17 +49,29 @@ std::vector<std::string> SceneEnvironment::ListPresets(const std::string& assets
 
 bool SceneEnvironment::CreatePreset(const std::string& id)
 {
-    if (!SupportsPresets() || id == "Default" || !StudioPaths::ValidId(id)) return false;
+    if (!SupportsPresets() || id == "Default" || !StudioPaths::ValidId(id))
+    {
+        return false;
+    }
     const auto dir = SceneDirectory(mSceneID, StudioPaths::Base(*mApp.GetAssetManager()).string());
-    if (!SaveAs(dir + "Environments/" + id + ".json")) return false;
+    if (!SaveAs(dir + "Environments/" + id + ".json"))
+    {
+        return false;
+    }
     mPresetID = id;
     return true;
 }
 
 bool SceneEnvironment::SwitchPreset(const std::string& id)
 {
-    if (!SupportsPresets()) return false;
-    if (id == mPresetID) return true;
+    if (!SupportsPresets())
+    {
+        return false;
+    }
+    if (id == mPresetID)
+    {
+        return true;
+    }
     if (id == "Default")
     {
         if (mDefaultPath.empty())
@@ -58,15 +82,24 @@ bool SceneEnvironment::SwitchPreset(const std::string& id)
             mSaved = *mInitial;
             Reset();
         }
-        else if (!LoadFile(mDefaultPath)) return false;
+        else if (!LoadFile(mDefaultPath))
+        {
+            return false;
+        }
     }
     else
     {
         const auto ids = Presets();
-        if (std::find(ids.begin(), ids.end(), id) == ids.end()) return false;
+        if (std::find(ids.begin(), ids.end(), id) == ids.end())
+        {
+            return false;
+        }
         const auto assets = StudioPaths::Base(*mApp.GetAssetManager()).string();
         const auto path = mApp.GetAssetManager()->ResolveLogicalPath(SceneDirectory(mSceneID, assets)) / "Environments" / (id + ".json");
-        if (!LoadFile(path.string())) return false;
+        if (!LoadFile(path.string()))
+        {
+            return false;
+        }
     }
     mPresetID = id;
     return true;
@@ -116,12 +149,21 @@ fs::path ResolveNewFile(const AssetManager& assets, const fs::path& file, const 
 {
     auto path = *file.begin() == StudioPaths::Root ? studio : fs::path(assets.GetAssetsPath());
     const auto relative = assets.ResolveLogicalPath(file).lexically_relative(path);
-    if (relative.empty()) return {};
+    if (relative.empty())
+    {
+        return {};
+    }
     for (const auto& part : relative)
     {
-        if (part == ".." || part == ".") return {};
+        if (part == ".." || part == ".")
+        {
+            return {};
+        }
         path /= part;
-        if (fs::is_symlink(path)) return {};
+        if (fs::is_symlink(path))
+        {
+            return {};
+        }
     }
     return path;
 }
@@ -132,15 +174,30 @@ bool SceneEnvironment::SaveAs(const std::string& relativePath, bool useAsCurrent
     try
     {
         fs::path file(relativePath);
-        if (file.empty() || file.has_root_path() || !file.has_filename()) return false;
-        if (!file.has_extension()) file += ".json";
-        if (file.extension() != ".json") return false;
+        if (file.empty() || file.has_root_path() || !file.has_filename())
+        {
+            return false;
+        }
+        if (!file.has_extension())
+        {
+            file += ".json";
+        }
+        if (file.extension() != ".json")
+        {
+            return false;
+        }
 
         const auto& manager = *mApp.GetAssetManager();
         const auto studio = StudioPaths::Base(manager);
-        if (studio.empty()) return false;
+        if (studio.empty())
+        {
+            return false;
+        }
         const auto path = ResolveNewFile(manager, file, studio);
-        if (path.empty()) return false;
+        if (path.empty())
+        {
+            return false;
+        }
 
         SyncLights();
         const auto root = detail::EncodeEnvironment(mSettings);

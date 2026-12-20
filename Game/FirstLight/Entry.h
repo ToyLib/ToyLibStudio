@@ -5,6 +5,7 @@
 
 namespace firstlight {
 
+// 星のシミュレーションと描画を結び、入力に応じて観測視点を更新する。
 class Game final : public toygen::App
 {
 protected:

@@ -27,8 +27,14 @@ void DeliveryRegistration()
     CHECK(registry.behaviors.at("StarRelay.Courier").script == "Courier.lua");
     auto missing = registry;
     auto rejects = [&](const std::string& id) {
-        try { missing.Validate(master, definition); }
-        catch (const std::invalid_argument& e) { return std::string(e.what()).find(id) != std::string::npos; }
+        try
+        {
+            missing.Validate(master, definition);
+        }
+        catch (const std::invalid_argument& e)
+        {
+            return std::string(e.what()).find(id) != std::string::npos;
+        }
         return false;
     };
     missing.behaviors.erase("StarRelay.Welcome");

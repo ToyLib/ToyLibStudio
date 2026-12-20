@@ -13,19 +13,28 @@ NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(FlowDefinition, initial, scenes)
 
 void FlowDefinition::Validate() const
 {
-    if (!scenes.count(initial)) throw std::runtime_error("Select an initial scene.");
+    if (!scenes.count(initial))
+    {
+        throw std::runtime_error("Select an initial scene.");
+    }
     for (const auto& [id, node] : scenes)
     {
         if (!StudioPaths::ValidId(id) || !std::isfinite(node.x) || !std::isfinite(node.y))
+        {
             throw std::runtime_error("Invalid scene: " + id);
+        }
         // 1 つのシーンでは信号名から遷移先を一意に決める。他のシーンと同じ信号名は使える。
         std::set<std::string> signals;
         for (const auto& route : node.routes)
         {
             if (route.signal.empty() || !signals.insert(route.signal).second)
+            {
                 throw std::runtime_error(id + ": empty or duplicate signal " + route.signal);
+            }
             if (!scenes.count(route.target))
+            {
                 throw std::runtime_error(id + ": choose a destination for " + route.signal);
+            }
         }
     }
 }
@@ -42,8 +51,12 @@ void FlowDefinition::Save(const std::filesystem::path& file, const FlowDefinitio
     Validate();
     // 読み込んだ内容とディスク上の JSON を比較し、別の編集で変わったファイルへの上書きを防ぐ。
     if (original && nlohmann::json::parse(std::ifstream(file)) != nlohmann::json(*original))
+    {
         throw std::runtime_error("File changed on disk. Reload before saving.");
+    }
     if (!(original ? JsonHelper::ReplaceWithBackup(file, *this) : JsonHelper::CreateNewFile(file, *this)))
+    {
         throw std::runtime_error("Cannot save " + file.string());
+    }
 }
 }

@@ -44,7 +44,9 @@ void MakeToken(toy::Actor& actor, Token token)
     {
         std::vector<Vector3> points;
         for (int i = side; i < 2 * tips; i += 2)
+        {
             points.insert(points.end(), {Vector3::Zero, vertex(i), vertex(i + 1)});
+        }
         auto* mesh = actor.CreateComponent<toy::UnlitMeshComponent>();
         mesh->SetStyle({.color = side == 0 ? dark : light});
         mesh->SetTriangles(points);
@@ -70,7 +72,10 @@ Vector3 Application::Ground(float x, float z, float height) const
 {
     // 地形の高さに、星や境界線を浮かせたい分だけ足します。地形がない場所の基準は Y = 0 です。
     GroundHit hit;
-    if (GetPhysWorld()->Terrain().HighestAt(Vector3(x,0,z), hit)) height += hit.y;
+    if (GetPhysWorld()->Terrain().HighestAt(Vector3(x,0,z), hit))
+    {
+        height += hit.y;
+    }
     return Vector3{x,height,z};
 }
 
@@ -79,7 +84,10 @@ void Application::InitGame()
     auto* assets = GetAssetManager();
     // 1. 地面を描きます。ToyKit はここでは素材のマウント名です。読み込みには ToyLib を使います。
     auto terrain = assets->GetMesh(toy::Mount::ToyKit, "Terrain/Field.glb");
-    if (!terrain) throw std::runtime_error("StarRelayRaw: Field.glb is missing");
+    if (!terrain)
+    {
+        throw std::runtime_error("StarRelayRaw: Field.glb is missing");
+    }
     auto* fieldActor = GetActorManager()->Create<Actor>();
     auto* field = fieldActor->CreateComponent<MeshComponent>();
     field->SetMesh(terrain);
@@ -128,7 +136,10 @@ void Application::CreateCharacters()
     wizard->SetMesh(assets->GetMesh(toy::Mount::ToyKit, "Models/RPGCharacters/Wizard.gltf"));
     wizard->SetToonRender(false);
     wizard->SetYawOffset(Math::Pi);
-    if (auto* player = wizard->Animation()) player->Play(1);
+    if (auto* player = wizard->Animation())
+    {
+        player->Play(1);
+    }
     auto* obstacle = master->CreateComponent<ColliderComponent>();
     obstacle->GetBoundingVolume()->ComputeFromMeshComponent(wizard);
     obstacle->GetBoundingVolume()->AdjustBoundingBox(Vector3(0,.36f,-.22f), Vector3(.37f,.86f,.46f));
@@ -196,7 +207,9 @@ void Application::CreateBoundary()
                 const auto b = a + axis * 1.25f;
                 const auto strip = inward * .28f;
                 for (auto p : {a,b,b+strip,a,b+strip,a+strip})
+                {
                     triangles.push_back(Ground(p.x,p.z,.08f));
+                }
             }
             auto* mesh = owner->CreateComponent<UnlitMeshComponent>();
             mesh->SetStyle({.color = Mint, .depthWrite = false, .useFog = true});
@@ -216,7 +229,10 @@ void Application::Reset()
     round = {};
     footsteps->Stop();
     // 空中でやり直した場合も、前のラウンドの鉛直速度や接地情報を残さない。
-    if (gravity) hero->RemoveComponent(gravity);
+    if (gravity)
+    {
+        hero->RemoveComponent(gravity);
+    }
     gravity = hero->CreateComponent<GravityComponent>();
     gravity->SetEnableGroundPose(false);
     gravity->SetGravityAccel(-60.f);
@@ -228,7 +244,10 @@ void Application::Reset()
     move->SetForwardSpeed(0);
     move->SetRightSpeed(0);
     motion = IdleClip;
-    if (auto* player = model->Animation()) player->Play(motion);
+    if (auto* player = model->Animation())
+    {
+        player->Play(motion);
+    }
     for (size_t i = 0; i < stars.size(); ++i)
     {
         // 拾った星だけ作り直し、残っていた星も磁石で動く前の座標へ戻します。
@@ -268,22 +287,37 @@ void Application::TogglePause()
     move->SetForwardSpeed(0);
     move->SetRightSpeed(0);
     pauseMenu->Show({"再開", "やり直す"}, [this](int index) {
-        if (index == 1) Reset();
+        if (index == 1)
+        {
+            Reset();
+        }
     });
 }
 
 void Application::ProcessCapturedInput(const InputState& input)
 {
     // メニューが入力を受け取っている間は、この関数で Start による再開を受け付けます。
-    if (!round.Finished() && pauseMenu->IsOpen() && input.Pressed(Button::Start)) TogglePause();
+    if (!round.Finished() && pauseMenu->IsOpen() && input.Pressed(Button::Start))
+    {
+        TogglePause();
+    }
 }
 
 void Application::ProcessInput(const InputState& input)
 {
-    if (round.Finished()) return;
-    if (input.Pressed(Button::Start)) return TogglePause();
+    if (round.Finished())
+    {
+        return;
+    }
+    if (input.Pressed(Button::Start))
+    {
+        return TogglePause();
+    }
     // メニューを閉じたフレームの決定ボタンをジャンプに使わない。
-    if (GetUIStack()->IsInputCaptured()) return;
+    if (GetUIStack()->IsInputCaptured())
+    {
+        return;
+    }
     // 同じ A ボタンを使うので、まず星を渡せるか確認し、渡せなかったときだけジャンプします。
     const bool confirm = input.Pressed(Button::A);
     if (confirm && CanDeliver())
@@ -291,15 +325,23 @@ void Application::ProcessInput(const InputState& input)
         round.state = Round::State::Clear;
         return;
     }
-    if (confirm && gravity->GetVelocityY() == 0.f) gravity->Jump();
+    if (confirm && gravity->GetVelocityY() == 0.f)
+    {
+        gravity->Jump();
+    }
     if (input.Pressed(Button::Y) && round.Activate())
+    {
         GetAudioSystem()->PlaySE(toy::Mount::ToyKit, "SE/FireCast.wav", {.volume = .5f});
+    }
 }
 
 void Application::UpdateGame(float dt)
 {
     // RAW 版ではポーズ中も UpdateGame が呼ばれます。制限時間が進まないようにここで戻ります。
-    if (GetUIStack()->IsGamePaused()) return;
+    if (GetUIStack()->IsGamePaused())
+    {
+        return;
+    }
     if (!round.Finished())
     {
         UpdateRound(dt);
@@ -317,16 +359,25 @@ void Application::UpdateGame(float dt)
 void Application::UpdateRound(float dt)
 {
     const bool moving = move->GetForwardSpeed() != 0 || move->GetRightSpeed() != 0;
-    if (moving) round.Start();
+    if (moving)
+    {
+        round.Start();
+    }
     const auto pos = hero->GetPosition();
     UpdateHero(pos, moving);
 
     // 先に時間切れを確認します。トゲで残り時間がなくなった場合も、このフレームの回収は行いません。
     round.Tick(dt);
-    if (round.state != Round::State::Playing) return;
+    if (round.state != Round::State::Playing)
+    {
+        return;
+    }
     MoveSpikes();
     CheckSpikeHits(pos);
-    if (round.Finished()) return;
+    if (round.Finished())
+    {
+        return;
+    }
     UpdateStars(pos, dt);
 }
 
@@ -343,12 +394,21 @@ void Application::UpdateHero(const Vector3& pos, bool moving)
 
     // 空中のモーションを優先します。番号が変わったときだけ再生を指示します。
     int clip = IdleClip;
-    if (gravity->GetVelocityY() != 0.f) clip = JumpClip;
-    else if (moving) clip = WalkClip;
+    if (gravity->GetVelocityY() != 0.f)
+    {
+        clip = JumpClip;
+    }
+    else if (moving)
+    {
+        clip = WalkClip;
+    }
     if (motion != clip)
     {
         motion = clip;
-        if (auto* player = model->Animation()) player->Play(motion);
+        if (auto* player = model->Animation())
+        {
+            player->Play(motion);
+        }
     }
 
     // 壁に向かってキーを押し続けても、実際に地面の上を動いたときだけ足音を鳴らします。
@@ -356,17 +416,28 @@ void Application::UpdateHero(const Vector3& pos, bool moving)
     previousPosition = pos;
     const bool walking = delta.x * delta.x + delta.z * delta.z > 1e-8f
         && move->GetIsMovable() && gravity->IsGrounded();
-    if (walking && !footsteps->IsPlaying()) footsteps->Play();
-    else if (!walking && footsteps->IsPlaying()) footsteps->Stop();
+    if (walking && !footsteps->IsPlaying())
+    {
+        footsteps->Play();
+    }
+    else if (!walking && footsteps->IsPlaying())
+    {
+        footsteps->Stop();
+    }
 }
 
 void Application::CheckSpikeHits(const Vector3& pos)
 {
     for (auto* spike : spikes)
     {
-        if (!Near(pos, spike->GetPosition(), SpikeRadius)) continue;
+        if (!Near(pos, spike->GetPosition(), SpikeRadius))
+        {
+            continue;
+        }
         if (round.Hit())
+        {
             GetAudioSystem()->PlaySE(toy::Mount::ToyKit, "SE/Hit.wav", {.volume = .6f});
+        }
     }
 }
 
@@ -376,7 +447,10 @@ void Application::UpdateStars(const Vector3& pos, float dt)
     {
         // 参照で受け取るので、下で nullptr を代入すると配列の中身も変わります。
         auto*& star = stars[i];
-        if (!star) continue;
+        if (!star)
+        {
+            continue;
+        }
         auto point = star->GetPosition();
         if (round.pulse > 0 && Near(pos, point, MagnetRadius))
         {
@@ -385,7 +459,10 @@ void Application::UpdateStars(const Vector3& pos, float dt)
         }
         const float bob = .2f * std::sin(static_cast<float>(round.elapsed) * 4 + locations[i].x);
         star->SetPosition(Ground(point.x, point.z, 1 + bob));
-        if (!Near(pos, point, CollectRadius)) continue;
+        if (!Near(pos, point, CollectRadius))
+        {
+            continue;
+        }
         // 削除はフレームの後で行われます。ここで参照を空にして、同じ星を二度数えないようにします。
         star->DestroyActor();
         star = nullptr;
@@ -465,15 +542,39 @@ void Application::RefreshHUD()
     const bool timedOut = round.state == Round::State::Timeout;
     const bool recentlyHit = !round.Finished() && round.protection > 0;
     const auto color = (timedOut || recentlyHit) ? Pink : Mint;
-    if (goal->GetColor() != color) goal->SetColor(color);
+    if (goal->GetColor() != color)
+    {
+        goal->SetColor(color);
+    }
     auto* input = GetInputSystem();
-    if (cleared) goal->SetFormat("お届け成功！　記録  {:.2f} 秒", round.Score());
-    else if (round.Finished()) goal->SetText("時間切れ！　もう一度挑戦しよう");
-    else if (round.state == Round::State::Ready) goal->SetText("移動でスタート！　金色の星を集めよう");
-    else if (round.protection > 0) goal->SetText("トゲに接触！　－3 秒");
-    else if (round.collected == stars.size()) goal->SetFormat("師匠に届けよう！　{}", input->ButtonLabel(Button::A));
-    else if (round.pulse > 0) goal->SetText("磁石発動中！　トゲも無効");
-    else goal->SetText("星を全部集めて師匠へ");
+    if (cleared)
+    {
+        goal->SetFormat("お届け成功！　記録  {:.2f} 秒", round.Score());
+    }
+    else if (round.Finished())
+    {
+        goal->SetText("時間切れ！　もう一度挑戦しよう");
+    }
+    else if (round.state == Round::State::Ready)
+    {
+        goal->SetText("移動でスタート！　金色の星を集めよう");
+    }
+    else if (round.protection > 0)
+    {
+        goal->SetText("トゲに接触！　－3 秒");
+    }
+    else if (round.collected == stars.size())
+    {
+        goal->SetFormat("師匠に届けよう！　{}", input->ButtonLabel(Button::A));
+    }
+    else if (round.pulse > 0)
+    {
+        goal->SetText("磁石発動中！　トゲも無効");
+    }
+    else
+    {
+        goal->SetText("星を全部集めて師匠へ");
+    }
     hint->SetVisible(CanDeliver());
 }
 }

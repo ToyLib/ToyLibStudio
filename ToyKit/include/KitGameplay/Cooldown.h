@@ -16,13 +16,19 @@ public:
     }
     void Update(float dt)
     {
-        if (dt > 0.f && std::isfinite(dt)) mRemaining = std::max(0.0, mRemaining - dt);
+        if (dt > 0.f && std::isfinite(dt))
+        {
+            mRemaining = std::max(0.0, mRemaining - dt);
+        }
     }
     bool IsReady() const { return mRemaining == 0.f; }
     bool IsActive() const { return !IsReady(); }
     float Progress() const
     {
-        if (IsReady()) return 1.f;
+        if (IsReady())
+        {
+            return 1.f;
+        }
         // 丸めで再使用可能になる前に 100% と表示されるのを防ぐ。
         return std::min(static_cast<float>(1.0 - mRemaining / mDuration), std::nextafter(1.f, 0.f));
     }

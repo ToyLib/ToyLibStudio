@@ -119,7 +119,10 @@ bool GLShader::LoadWithTransformFeedback(
 GLint GLShader::UniformLocation(const char* name)
 {
     const auto it = mUniformLocations.find(name);
-    if (it != mUniformLocations.end()) return it->second;
+    if (it != mUniformLocations.end())
+    {
+        return it->second;
+    }
     const GLint loc = glGetUniformLocation(mShaderProgramID, name);
     mUniformLocations.emplace(name, loc);
     return loc;
@@ -161,7 +164,10 @@ void GLShader::SetActive()
 void GLShader::SetMatrixUniform(const char* name, const Matrix4& matrix)
 {
     const GLint loc = UniformLocation(name);
-    if (loc < 0) return;
+    if (loc < 0)
+    {
+        return;
+    }
     glUniformMatrix4fv(loc, 1, GL_TRUE, matrix.GetAsFloatPtr());
 }
 
@@ -183,7 +189,10 @@ void GLShader::SetViewProjUniformIfChanged(const Matrix4& matrix)
 void GLShader::SetMatrixUniforms(const char* name, const Matrix4* matrices, unsigned count)
 {
     const GLint loc = UniformLocation(name);
-    if (loc < 0) return;
+    if (loc < 0)
+    {
+        return;
+    }
     glUniformMatrix4fv(loc, count, GL_TRUE, matrices[0].GetAsFloatPtr());
 }
 
@@ -191,7 +200,10 @@ void GLShader::SetMatrixUniforms(const char* name, const Matrix4* matrices, unsi
 void GLShader::SetVectorUniform(const char* name, const Vector3& vector)
 {
     const GLint loc = UniformLocation(name);
-    if (loc < 0) return;
+    if (loc < 0)
+    {
+        return;
+    }
     glUniform3fv(loc, 1, vector.GetAsFloatPtr());
 }
 
@@ -199,7 +211,10 @@ void GLShader::SetVectorUniform(const char* name, const Vector3& vector)
 void GLShader::SetVector2Uniform(const char* name, const Vector2& vector)
 {
     const GLint loc = UniformLocation(name);
-    if (loc < 0) return;
+    if (loc < 0)
+    {
+        return;
+    }
     glUniform2fv(loc, 1, vector.GetAsFloatPtr());
 }
 
@@ -207,7 +222,10 @@ void GLShader::SetVector2Uniform(const char* name, const Vector2& vector)
 void GLShader::SetVector4Uniform(const char* name, float x, float y, float z, float w)
 {
     const GLint loc = UniformLocation(name);
-    if (loc < 0) return;
+    if (loc < 0)
+    {
+        return;
+    }
     glUniform4f(loc, x, y, z, w);
 }
 
@@ -215,7 +233,10 @@ void GLShader::SetVector4Uniform(const char* name, float x, float y, float z, fl
 void GLShader::SetFloatUniform(const char* name, float value)
 {
     const GLint loc = UniformLocation(name);
-    if (loc < 0) return;
+    if (loc < 0)
+    {
+        return;
+    }
     glUniform1f(loc, value);
 }
 
@@ -223,7 +244,10 @@ void GLShader::SetFloatUniform(const char* name, float value)
 void GLShader::SetBooleanUniform(const char *name, bool value)
 {
     const GLint loc = UniformLocation(name);
-    if (loc < 0) return;
+    if (loc < 0)
+    {
+        return;
+    }
     glUniform1i(loc, value);
 }
 
@@ -231,7 +255,10 @@ void GLShader::SetBooleanUniform(const char *name, bool value)
 void GLShader::SetTextureUniform(const char* name, GLuint textureUnit)
 {
     const GLint loc = UniformLocation(name);
-    if (loc < 0) return;
+    if (loc < 0)
+    {
+        return;
+    }
     glUniform1i(loc, textureUnit);
 }
 
@@ -239,7 +266,10 @@ void GLShader::SetTextureUniform(const char* name, GLuint textureUnit)
 void GLShader::SetIntUniform(const char* name, int value)
 {
     const GLint loc = UniformLocation(name);
-    if (loc < 0) return;
+    if (loc < 0)
+    {
+        return;
+    }
     glUniform1i(loc, value);
 }
 

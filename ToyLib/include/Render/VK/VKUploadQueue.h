@@ -28,7 +28,12 @@ public:
     bool Pending() const
     {
         for (const auto& page : mPages)
-            if (page.batch.Status() == State::Pending) return true;
+        {
+            if (page.batch.Status() == State::Pending)
+            {
+                return true;
+            }
+        }
         return false;
     }
 
@@ -37,7 +42,10 @@ public:
     uint64_t Image(const void* pixels, VkImage image, uint32_t width, uint32_t height)
     {
         auto* batch = Reserve(VKUploadBatch::ImageBytes(width, height));
-        if (!batch || !batch->AddImage(++mNext, pixels, image, width, height)) return 0;
+        if (!batch || !batch->AddImage(++mNext, pixels, image, width, height))
+        {
+            return 0;
+        }
         return mNext;
     }
 
@@ -45,19 +53,27 @@ public:
                     VkDeviceSize offset, VkPipelineStageFlags2 stages, VkAccessFlags2 access)
     {
         auto* batch = Reserve(data.size());
-        if (!batch || !batch->AddBuffer(++mNext, data, buffer, capacity, offset, stages, access)) return 0;
+        if (!batch || !batch->AddBuffer(++mNext, data, buffer, capacity, offset, stages, access))
+        {
+            return 0;
+        }
         return mNext;
     }
 
     void Cancel(uint64_t ticket)
     {
-        if (!ticket || ticket <= mLastRecorded) return;
+        if (!ticket || ticket <= mLastRecorded)
+        {
+            return;
+        }
         for (auto& page : mPages)
+        {
             if (page.batch.Cancel(ticket))
             {
                 ++mStats.cancelled;
                 return;
             }
+        }
     }
 
     static void CopyImage(VkCommandBuffer cmd, VkBuffer src, VkDeviceSize offset,
@@ -81,18 +97,26 @@ public:
 
     void Record(VkCommandBuffer cmd)
     {
-        if (!Pending()) return;
+        if (!Pending())
+        {
+            return;
+        }
         ++mStats.batches;
         mLastRecorded = mNext;
         VkPipelineStageFlags2 stages{};
         VkAccessFlags2 access{};
         for (auto& page : mPages)
         {
-            if (page.batch.Status() != State::Pending) continue;
+            if (page.batch.Status() != State::Pending)
+            {
+                continue;
+            }
             for (const auto& copy : page.batch.Copies())
             {
                 if (copy.image)
+                {
                     CopyImage(cmd, page.buffer, copy.offset, copy.image, copy.width, copy.height);
+                }
                 else
                 {
                     VkBufferCopy region{copy.offset, copy.destination, copy.size};
@@ -106,37 +130,56 @@ public:
             page.batch.Recorded();
         }
         if (stages)
+        {
             vkutil::CmdMemoryBarrier(cmd, VK_PIPELINE_STAGE_2_TRANSFER_BIT,
                                      VK_ACCESS_2_TRANSFER_WRITE_BIT, stages, access);
+        }
     }
 
     void Submitted(uint64_t serial)
     {
         for (auto& page : mPages)
-            if (page.batch.Status() == State::Recorded) page.batch.Submitted(serial);
+        {
+            if (page.batch.Status() == State::Recorded)
+            {
+                page.batch.Submitted(serial);
+            }
+        }
     }
     void Completed(uint64_t serial)
     {
-        for (auto& page : mPages) page.batch.Completed(serial);
+        for (auto& page : mPages)
+        {
+            page.batch.Completed(serial);
+        }
         ReleaseOversized();
     }
     // Synchronous readback used a separate command buffer, not a frame serial.
     void FinishedImmediate()
     {
         ++mStats.immediate;
-        for (auto& page : mPages) page.batch.FinishedImmediate();
+        for (auto& page : mPages)
+        {
+            page.batch.FinishedImmediate();
+        }
         ReleaseOversized();
     }
 
     void DiscardRecording()
     {
-        for (auto& page : mPages) page.batch.DiscardRecording();
+        for (auto& page : mPages)
+        {
+            page.batch.DiscardRecording();
+        }
     }
 
     void Shutdown()
     {
         mAccepting = false;
-        for (auto& page : mPages) Destroy(page);
+        for (auto& page : mPages)
+        {
+            Destroy(page);
+        }
         mPages.clear();
         mDevice = VK_NULL_HANDLE;
     }
@@ -161,7 +204,10 @@ private:
     void ReleaseOversized()
     {
         std::erase_if(mPages, [&](Page& page) {
-            if (page.capacity <= PageBytes || page.batch.Status() != State::Free) return false;
+            if (page.capacity <= PageBytes || page.batch.Status() != State::Free)
+            {
+                return false;
+            }
             Destroy(page);
             return true;
         });
@@ -174,9 +220,17 @@ private:
             ++mStats.outsideUpdate;
             return nullptr;
         }
-        if (!bytes || bytes % 4) return nullptr;
+        if (!bytes || bytes % 4)
+        {
+            return nullptr;
+        }
         for (auto& page : mPages)
-            if (page.batch.Fits(bytes)) return &page.batch;
+        {
+            if (page.batch.Fits(bytes))
+            {
+                return &page.batch;
+            }
+        }
 
         const auto size = std::max<VkDeviceSize>(PageBytes, bytes);
         VkBuffer buffer{};

@@ -6,6 +6,7 @@
 
 namespace orbhop {
 
+// ジャンプと足場の判定を進め、球の位置とゲームの進行状況を表示する。
 class Game final : public toygen::App
 {
 protected:

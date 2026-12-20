@@ -4,6 +4,7 @@
 #include <memory>
 
 namespace scenario_designer {
+// シナリオの進行に沿って会話やイベントの並びを編集する。
 class ScenarioDesigner final : public toy::Application
 {
 public:

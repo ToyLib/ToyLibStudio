@@ -28,11 +28,20 @@ void SceneCharacters::Clear()
 {
     if (mActive)
     {
-        for (auto& npc : mActive->npcs) npc->Stop();
-        for (auto& companion : mActive->companions) companion->Stop();
+        for (auto& npc : mActive->npcs)
+        {
+            npc->Stop();
+        }
+        for (auto& companion : mActive->companions)
+        {
+            companion->Stop();
+        }
         mActive->enemies.StopAll();
     }
-    if (mOwnedPlayer) mOwnedPlayer->Stop();
+    if (mOwnedPlayer)
+    {
+        mOwnedPlayer->Stop();
+    }
     mNPCSpawned.clear();
     mPlayers.clear();
     mActive.reset();
@@ -55,13 +64,24 @@ void SceneCharacters::PlaceCharacter(Prefab& body, const ScenePlacement& item)
 
 void SceneCharacters::SetPlayer(Prefab& body, bool placed)
 {
-    if (mOwnedPlayer && &mOwnedPlayer->GetBody() != &body) return;
+    if (mOwnedPlayer && &mOwnedPlayer->GetBody() != &body)
+    {
+        return;
+    }
     mPlayer = body.GetTargetHandle();
     if (mScene.mApp->GetCameraManager()->Resolve(mScene.mFixedCamera))
-        if (auto* player = dynamic_cast<Character*>(&body)) player->SetAutoCamera(false);
+    {
+        if (auto* player = dynamic_cast<Character*>(&body))
+        {
+            player->SetAutoCamera(false);
+        }
+    }
     if (const auto* layout = mScene.GetSceneDesc(); layout && layout->player)
     {
-        if (!placed) return PlaceCharacter(body, *layout->player);
+        if (!placed)
+        {
+            return PlaceCharacter(body, *layout->player);
+        }
         // OnStart の後に配置を上書きしない。
         mScene.BindPreview(layout->player->position, &body);
     }
@@ -72,12 +92,17 @@ void SceneCharacters::SetPlayer(Prefab& body, bool placed)
 void SceneCharacters::AttachEvents(IAgent& agent)
 {
     if (auto* actor = dynamic_cast<runtime::CharacterRuntime*>(&agent))
+    {
         actor->AttachSceneEvents(mScene.mEvents);
+    }
 }
 
 bool SceneCharacters::OwnPlayer(std::unique_ptr<IAgent> player, bool placed)
 {
-    if (!player || mOwnedPlayer || Player()) return false;
+    if (!player || mOwnedPlayer || Player())
+    {
+        return false;
+    }
     SetPlayer(player->GetBody(), placed);
     AttachEvents(*player);
     mOwnedPlayer = std::move(player);
@@ -86,7 +111,10 @@ bool SceneCharacters::OwnPlayer(std::unique_ptr<IAgent> player, bool placed)
 
 void SceneCharacters::ProcessPlayerInput(const InputState& input)
 {
-    if (mOwnedPlayer) mOwnedPlayer->ProcessInput(input);
+    if (mOwnedPlayer)
+    {
+        mOwnedPlayer->ProcessInput(input);
+    }
 }
 
 runtime::CharacterRuntime* SceneCharacters::PlayerRuntime()
@@ -96,7 +124,10 @@ runtime::CharacterRuntime* SceneCharacters::PlayerRuntime()
 
 void SceneCharacters::UpdatePlayer(float dt)
 {
-    if (mOwnedPlayer) mOwnedPlayer->Update(dt);
+    if (mOwnedPlayer)
+    {
+        mOwnedPlayer->Update(dt);
+    }
 }
 
 void SceneCharacters::RemoveAutomatic(const std::string& id)
@@ -112,11 +143,20 @@ void SceneCharacters::RemoveAutomatic(const std::string& id)
 
 void SceneCharacters::SetNPCDialogue(Prefab* speaker, bool playing)
 {
-    if (!mActive || !speaker) return;
+    if (!mActive || !speaker)
+    {
+        return;
+    }
     for (auto& npc : mActive->npcs)
+    {
         if (&npc->GetBody() == speaker)
+        {
             if (auto* actor = dynamic_cast<runtime::CharacterRuntime*>(npc.get()))
+            {
                 actor->SetDialogue(playing);
+            }
+        }
+    }
 }
 
 void SceneCharacters::RegisterNPC(std::string type, PlacementFactory fn)
@@ -146,16 +186,23 @@ void SceneCharacters::RegisterNPC(std::string type, character::NPCFactory create
 
 void SceneCharacters::AddNPC(const ScenePlacement& item, std::unique_ptr<IAgent> npc)
 {
-    if (!npc) return;
+    if (!npc)
+    {
+        return;
+    }
     auto& body = npc->GetBody();
     PlaceCharacter(body, item);
     body.EnableSensorDebugLines();
     AttachEvents(*npc);
     mActive->npcs.push_back(std::move(npc));
     if (auto it = mNPCSpawned.find(item.type); it != mNPCSpawned.end() && it->second)
+    {
         it->second(body);
+    }
     if (auto it = mScene.mNPCInteractions.find(item.type); it != mScene.mNPCInteractions.end())
+    {
         it->second(body);
+    }
 }
 
 void SceneCharacters::RegisterCompanion(std::string type, character::CompanionFactory create)
@@ -227,7 +274,10 @@ void SceneCharacters::Refresh()
             RegisterNPC(id, [this, path = entry.path](const ScenePlacement& item) {
                 auto* app = mScene.GetApp();
                 const auto c = character::LoadForRole(*app, path, character::CharacterRole::NPC);
-                if (!c) return;
+                if (!c)
+                {
+                    return;
+                }
                 try
                 {
                     auto registry = runtime::CharacterRegistry::ForRuntime(StudioPaths::Base(*app->GetAssetManager()), *c, mDefinitions);
@@ -235,7 +285,10 @@ void SceneCharacters::Refresh()
                     if (!item.patrolGroup.empty())
                     {
                         const auto* layout = mScene.GetSceneDesc();
-                        if (!layout) return;
+                        if (!layout)
+                        {
+                            return;
+                        }
                         auto route = std::make_shared<PatrolBehavior>(*layout, item.patrolGroup,
                             [speed = item.patrolSpeed](Prefab& body, const Vector3& goal, float dt) {
                                 return static_cast<Character&>(body).WalkToward(goal, speed, dt);
@@ -283,29 +336,29 @@ void SceneCharacters::SpawnEnemies(SpawnerDesc desc, character::EnemyFactory cre
     {
         auto& spawner = mActive->spawners.emplace_back(desc.respawnDelaySec, [this, create, onTop = point.onTop](Vector3 pos) mutable
         {
-            if (!create)
-            {
-                return std::unique_ptr<TypedAgent<Character>>{};
-            }
-            if (onTop)
-            {
-                if (mScene.SnapToTop(pos))
+                if (!create)
                 {
-                    pos.y += 0.2f;
+                    return std::unique_ptr<TypedAgent<Character>>{};
                 }
-            }
-            auto enemy = create(mScene.GetApp(), pos, Player());
-            // Spawner は失敗時に毎フレーム再試行する。定義の読み込み失敗時はシーン再読込まで止める。
-            if (!enemy)
-            {
-                create = nullptr;
+                if (onTop)
+                {
+                    if (mScene.SnapToTop(pos))
+                    {
+                        pos.y += 0.2f;
+                    }
+                }
+                auto enemy = create(mScene.GetApp(), pos, Player());
+                // Spawner は失敗時に毎フレーム再試行する。定義の読み込み失敗時はシーン再読込まで止める。
+                if (!enemy)
+                {
+                    create = nullptr;
+                    return enemy;
+                }
+                AttachEvents(*enemy);
+                enemy->GetBody().EnableSensorDebugLines();
+                mScene.GetStage().ConstrainToPlayArea(enemy->GetBody());
                 return enemy;
-            }
-            AttachEvents(*enemy);
-            enemy->GetBody().EnableSensorDebugLines();
-            mScene.GetStage().ConstrainToPlayArea(enemy->GetBody());
-            return enemy;
-        });
+            });
         spawner.AddPoint(point);
         spawner.Update(0.0f, mActive->enemies);
     }

@@ -2,6 +2,7 @@
 #include "Engine/Core/Application.h"
 
 namespace studio {
+// Studio で利用するプロジェクトの設定を読み込み、編集結果を保存する。
 class StudioConfig final : public toy::Application
 {
 public:

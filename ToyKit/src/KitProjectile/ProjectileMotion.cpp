@@ -12,13 +12,22 @@ ProjectileMotion::ProjectileMotion(Vector3 direction, ProjectileMotionDesc desc,
     , mHomingRate(desc.homingRate)
     , mTargetId(Prefab::TargetId(target))
 {
-    if (mDirection.LengthSq() > Math::NearZeroEpsilon) mDirection.Normalize();
-    else mDirection = Vector3::Zero;
+    if (mDirection.LengthSq() > Math::NearZeroEpsilon)
+    {
+        mDirection.Normalize();
+    }
+    else
+    {
+        mDirection = Vector3::Zero;
+    }
 }
 
 Vector3 ProjectileMotion::Advance(const Vector3& position, float dt, const ColliderComponent* lockedTarget)
 {
-    if (dt <= 0.f) return position;
+    if (dt <= 0.f)
+    {
+        return position;
+    }
     // 生成時の対象とロック先が異なる間は、直前の進行方向を保つ。
     if (mHomingRate > 0.f && mTargetId && Prefab::TargetId(lockedTarget) == mTargetId)
     {

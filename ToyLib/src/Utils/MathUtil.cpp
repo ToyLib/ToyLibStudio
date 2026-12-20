@@ -107,6 +107,7 @@ Vector3 Vector3::Transform(const Vector3& v, const Quaternion& q)
 // Matrix4 実装
 //======================================
 
+// 元の要素を使って逆行列を計算し、結果でこの行列を上書きする。
 void Matrix4::Invert()
 {
     // 「Slow Math」系のフルアンロール版

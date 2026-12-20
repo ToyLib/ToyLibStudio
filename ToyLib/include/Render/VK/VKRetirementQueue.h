@@ -30,10 +30,15 @@ public:
     // Only after abandoning the recording. Older submissions may still reference these objects.
     void DiscardRecording()
     {
-        if (!mRecording) return;
+        if (!mRecording)
+        {
+            return;
+        }
         mRecording = false;
         for (auto it = mPending.rbegin(); it != mPending.rend() && it->after > mSubmitted; ++it)
+        {
             it->after = mSubmitted;
+        }
     }
 
     void Retire(Resource resource)

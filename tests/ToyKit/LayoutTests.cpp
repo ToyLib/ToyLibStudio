@@ -57,7 +57,10 @@ void CaptureAssets()
     {
         for (const auto& entry : fs::directory_iterator(repo / folder))
         {
-            if (entry.path().extension() != ".json") continue;
+            if (entry.path().extension() != ".json")
+            {
+                continue;
+            }
             const auto definition = ReadCapture(entry.path());
             const auto source = nlohmann::json::parse(std::ifstream(entry.path())).flatten();
             const auto saved = nlohmann::json::parse(CaptureJson(definition)).flatten();
@@ -65,8 +68,14 @@ void CaptureAssets()
             for (const auto& [key, value] : source.items())
             {
                 CHECK(saved.contains(key));
-                if (value.is_number_float()) CHECK(value.get<float>() == saved.at(key).get<float>());
-                else CHECK(value == saved.at(key));
+                if (value.is_number_float())
+                {
+                    CHECK(value.get<float>() == saved.at(key).get<float>());
+                }
+                else
+                {
+                    CHECK(value == saved.at(key));
+                }
             }
         }
     }
@@ -90,19 +99,37 @@ void CaptureAssets()
     SaveCapture(file, d, baseline);
     CHECK(ReadCapture(file).camera.updateHz == 0);
     bool conflict = false;
-    try { SaveCapture(file, d, baseline); }
-    catch (const std::runtime_error&) { conflict = true; }
+    try
+    {
+        SaveCapture(file, d, baseline);
+    }
+    catch (const std::runtime_error&)
+    {
+        conflict = true;
+    }
     CHECK(conflict);
     auto badTint = d;
     badTint.tint.y = 1.5f;
     bool rejected = false;
-    try { SaveCapture(file, badTint, CaptureJson(d)); }
-    catch (const std::invalid_argument&) { rejected = true; }
+    try
+    {
+        SaveCapture(file, badTint, CaptureJson(d));
+    }
+    catch (const std::invalid_argument&)
+    {
+        rejected = true;
+    }
     CHECK(rejected && ReadCapture(file).tint == d.tint);
     d.camera.width = 0;
     bool invalid = false;
-    try { SaveCapture(file, d, CaptureJson(ReadCapture(file))); }
-    catch (const std::invalid_argument&) { invalid = true; }
+    try
+    {
+        SaveCapture(file, d, CaptureJson(ReadCapture(file)));
+    }
+    catch (const std::invalid_argument&)
+    {
+        invalid = true;
+    }
     CHECK(invalid && ReadCapture(file).camera.width == 320);
     for (const auto* key : {"tint", "scanlineStrength", "bone", "followPosition", "followRotation", "followScale", "hideTarget"})
     {
@@ -111,8 +138,14 @@ void CaptureAssets()
         CHECK(section.erase(key) == 1);
         std::ofstream(file) << incomplete.dump();
         bool missing = false;
-        try { ReadCapture(file); }
-        catch (const nlohmann::json::out_of_range&) { missing = true; }
+        try
+        {
+            ReadCapture(file);
+        }
+        catch (const nlohmann::json::out_of_range&)
+        {
+            missing = true;
+        }
         CHECK(missing);
     }
     fs::remove_all(root);
@@ -366,6 +399,7 @@ void DistantTerrain()
     CHECK(world.Terrain().HighestAt(Vector3(1000001, 10, 1000001), hit) && hit.y == 2);
 }
 
+// シーン設定から参照するアセットが、プロジェクト内の正しい場所に解決されることを確認する。
 void SceneSettingsPaths()
 {
     namespace fs = std::filesystem;
@@ -485,7 +519,10 @@ void SceneSettingsPaths()
     CHECK(routes.size() == 1 && routes.front().start == eye->position && routes.front().end == start->position);
     CHECK(routes.front().period == 4.5f && routes.front().phase == 90.f);
     std::vector<std::string> order;
-    for (const auto& marker : second.Markers().Group("Town")) order.push_back(marker.id);
+    for (const auto& marker : second.Markers().Group("Town"))
+    {
+        order.push_back(marker.id);
+    }
     CHECK(order == std::vector<std::string>({"Gate", "House"}));
     SceneDesc edited;
     edited.markers = {*eye, *start};
@@ -502,7 +539,10 @@ void SceneSettingsPaths()
     CHECK(patrols.size() == 1 && patrols.at("Town") == std::vector<Vector3>({Vector3(3,0,1), Vector3(1,0,1)}));
     for (auto& group : reloaded.groups)
     {
-        if (group.kind != LayoutDraft::Marker) continue;
+        if (group.kind != LayoutDraft::Marker)
+        {
+            continue;
+        }
         group.rows.back().Move(Vector3(7,0,1));
         CHECK(reloaded.PatrolGroups().at("Town").back() == Vector3(7,0,1));
         group.rows.back().data["group"] = "Spikes";
@@ -659,8 +699,14 @@ void GeneratedTerrain()
     const auto& face = geometry->GetPolygons().front();
     CHECK(Vector3::Cross(face.b-face.a,face.c-face.a).y < 0);
     auto rejects = [](auto action) {
-        try { action(); }
-        catch (const std::exception&) { return true; }
+        try
+        {
+            action();
+        }
+        catch (const std::exception&)
+        {
+            return true;
+        }
         return false;
     };
     CHECK(rejects([&] { loaded.Save(file,false); }));
@@ -725,8 +771,14 @@ void TerrainEditing()
         mesh.Reset();
         CHECK(mesh.vertices[i] == p);
         bool rejected = false;
-        try { mesh.Save(copy); }
-        catch (const fs::filesystem_error&) { rejected = true; }
+        try
+        {
+            mesh.Save(copy);
+        }
+        catch (const fs::filesystem_error&)
+        {
+            rejected = true;
+        }
         CHECK(rejected);
         TerrainMesh edited(copy);
         CHECK(edited.EditedCopy() && edited.vertices[i].y == 32);
@@ -751,8 +803,14 @@ void TerrainEditing()
         CHECK(std::abs(height(updated)-31) < .001f);
         CHECK(std::abs(height(runtime)-32) < .001f);
         rejected = false;
-        try { edited.Save(copy,true); }
-        catch (const std::runtime_error&) { rejected = true; }
+        try
+        {
+            edited.Save(copy,true);
+        }
+        catch (const std::runtime_error&)
+        {
+            rejected = true;
+        }
         CHECK(rejected);
     }
     fs::remove_all(root);

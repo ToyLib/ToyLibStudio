@@ -16,7 +16,10 @@ struct AbilityResource
     {
         auto remaining = pool;
         if (!cooldown.IsReady() || !std::isfinite(seconds) || seconds < 0 ||
-            !remaining.TryConsume(cost) || !start()) return false;
+            !remaining.TryConsume(cost) || !start())
+        {
+            return false;
+        }
         pool = remaining;
         cooldown.Start(seconds);
         return true;
@@ -33,26 +36,44 @@ struct AttackSpec
     bool useStateApproach = false;
 };
 
+// 行動可能かと攻撃対象を確認し、攻撃の開始から終了までを一つのアクションとして扱う。
 class AttackAction : public ActionInstance
 {
 public:
     explicit AttackAction(AttackSpec spec) : attack(spec) {}
     bool TryStart(Character& body, const ActionRequest& request) final
     {
-        if (!body.IsMovable() || body.IsDefeated()) return false;
-        if (attack.targetRequired && !body.TryLockOnTarget()) return false;
+        if (!body.IsMovable() || body.IsDefeated())
+        {
+            return false;
+        }
+        if (attack.targetRequired && !body.TryLockOnTarget())
+        {
+            return false;
+        }
         const auto* target = attack.useContextTarget && request.target ? request.target->GetBodyCollider() : nullptr;
-        if (attack.useContextTarget && !target) return false;
+        if (attack.useContextTarget && !target)
+        {
+            return false;
+        }
         if (attack.useStateApproach)
         {
             const auto& style = request.State().combat;
             if (style.ApproachDistance() > 0)
+            {
                 attack.timing = AttackTiming{.30f, .55f, style.attackRange, style.ApproachDistance()};
+            }
         }
-        if (!Begin(body, target)) return false;
+        if (!Begin(body, target))
+        {
+            return false;
+        }
         // Actor notifications only mark the frame. Spawn effects on the runtime update.
         activation = body.OnAttackActive().Subscribe([this](const AttackActiveEvent& e) {
-            if (e.clipIndex == attack.clip) pending = true;
+            if (e.clipIndex == attack.clip)
+            {
+                pending = true;
+            }
         });
         OnStarted(body);
         return true;

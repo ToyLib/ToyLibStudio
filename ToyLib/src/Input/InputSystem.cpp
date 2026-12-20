@@ -19,10 +19,15 @@ std::string InputSystem::ButtonLabel(Button button) const
 
 void InputSystem::SetTextInputMode(bool enabled)
 {
-    if (enabled == mTextInputMode || !mDevices || !mDevices->Window()) return;
+    if (enabled == mTextInputMode || !mDevices || !mDevices->Window())
+    {
+        return;
+    }
     auto* window = mDevices->Window();
     if (enabled ? SDL_StartTextInput(window) : SDL_StopTextInput(window))
+    {
         mTextInputMode = enabled;
+    }
 }
 
 namespace detail {
@@ -32,7 +37,10 @@ void InputRouter::Initialize(SDL_Window* window)
     Shutdown();
     mInput.mDevices = std::make_unique<InputDevices>();
     mInput.mDevices->Initialize(window, mInput.mState);
-    if (window) SDL_StopTextInput(window);
+    if (window)
+    {
+        SDL_StopTextInput(window);
+    }
 }
 
 void InputRouter::Shutdown()
@@ -53,13 +61,19 @@ void InputRouter::BeginFrame()
 
 void InputRouter::ProcessEvent(const SDL_Event& event)
 {
-    if (mInput.mDevices) mInput.mDevices->ProcessEvent(event, mInput.mState);
+    if (mInput.mDevices)
+    {
+        mInput.mDevices->ProcessEvent(event, mInput.mState);
+    }
 }
 
 const InputState& InputRouter::Update(InputCapture capture)
 {
     auto& state = mInput.mState;
-    if (!mInput.mDevices) return state;
+    if (!mInput.mDevices)
+    {
+        return state;
+    }
     auto* window = SDL_GetKeyboardFocus();
     capture.text = capture.text || mInput.IsTextInputMode() || (window && SDL_TextInputActive(window));
     capture.keyboard |= capture.auxiliary || capture.text;
@@ -73,10 +87,16 @@ const InputState& InputRouter::Update(InputCapture capture)
     }
 
     // パッドの現在値は診断に残す。別窓にフォーカスがある間、ゲームへは開閉キーだけを渡す。
-    if (!capture.auxiliary) return state;
+    if (!capture.auxiliary)
+    {
+        return state;
+    }
     for (const auto& binding : shortcut::All)
     {
-        if (!binding.auxiliary) continue;
+        if (!binding.auxiliary)
+        {
+            continue;
+        }
         const auto key = binding.key;
         const auto i = static_cast<size_t>(key);
         mTools.Keyboard.mValues[i] = state.Keyboard.State(key);

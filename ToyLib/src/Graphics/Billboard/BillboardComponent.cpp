@@ -26,14 +26,18 @@ static Matrix4 FacingRotation(BillboardFacing facing, const Vector3& position, c
     {
         forward.y = 0.f;
         if (forward.LengthSq() < 1.e-6f)
+        {
             return Matrix4::Identity;
+        }
         forward.Normalize();
         return Matrix4::CreateRotationY(std::atan2(forward.x, forward.z));
     }
 
     // 視点と同じ位置では正対方向が定まらないので、画面に合わせる。
     if (facing == BillboardFacing::ScreenAligned || forward.LengthSq() < 1.e-6f)
+    {
         return Matrix4::CreateFromAxes(invView.GetXAxis(), invView.GetYAxis(), invView.GetZAxis());
+    }
 
     forward.Normalize();
     Vector3 right = Vector3::Cross(Vector3::UnitY, forward);
@@ -42,7 +46,9 @@ static Matrix4 FacingRotation(BillboardFacing facing, const Vector3& position, c
         // 真上・真下から見た場合は、視線と平行でないカメラ軸を使う。
         right = Vector3::Cross(invView.GetYAxis(), forward);
         if (right.LengthSq() < 1.e-6f)
+        {
             right = Vector3::Cross(invView.GetZAxis(), forward);
+        }
     }
     right.Normalize();
     return Matrix4::CreateFromAxes(right, Vector3::Cross(forward, right), forward);
@@ -55,7 +61,10 @@ Vector3 BillboardComponent::BillboardPosition() const
 
 bool BillboardComponent::GetCullingBounds(Cube& bounds) const
 {
-    if (!mTexture) return false;
+    if (!mTexture)
+    {
+        return false;
+    }
     // Pivot から最も遠い角までの距離なら、どのカメラ向きでも画像全体が収まる。
     const float x = mTexture->GetWidth() * .5f;
     const float y = mTexture->GetHeight() * (mPivot == Pivot::Center ? .5f : 1.f);
@@ -80,12 +89,16 @@ Matrix4 BillboardComponent::BillboardWorld(const Vector3& position, const Matrix
 void BillboardComponent::GatherRenderItems(RenderQueue& out)
 {
     if (!mIsVisible || !mTexture)
+    {
         return;
+    }
 
     auto* owner = GetOwner();
     auto* renderer = owner ? owner->GetApp()->GetRenderer() : nullptr;
     if (!renderer)
+    {
         return;
+    }
 
     const auto world = BillboardWorld(BillboardPosition(), renderer->GetInvViewMatrix());
     const auto view = renderer->GetViewMatrix();

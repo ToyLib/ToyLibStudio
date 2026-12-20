@@ -4,6 +4,7 @@
 #include <memory>
 
 namespace object_designer {
+// シーンに配置するオブジェクトの定義を編集し、外観を確認する。
 class ObjectDesigner final : public toy::Application
 {
 public:

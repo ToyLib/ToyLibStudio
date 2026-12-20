@@ -46,6 +46,7 @@ def write_csv(results, path):
 
 
 def main():
+    """キャラクター数を変えて実行し、同じ描画バックエンドで計測した結果を出力する。"""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("executable", type=Path)
     parser.add_argument("output", type=Path)

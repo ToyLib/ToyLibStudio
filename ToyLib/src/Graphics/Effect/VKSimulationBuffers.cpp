@@ -10,8 +10,10 @@ void VKSimulationBuffers::Release(VKRenderer& renderer, std::unique_ptr<VKComput
 {
     renderer.ComputeQueue().Cancel(this);
     if (pipeline || mBuffers[0] || mBuffers[1])
+    {
         renderer.RetireComputeResources(std::move(pipeline),
-            {{mBuffers[0], mMemory[0]}, {mBuffers[1], mMemory[1]}});
+                                        {{mBuffers[0], mMemory[0]}, {mBuffers[1], mMemory[1]}});
+    }
     mBuffers = {};
     mMemory = {};
     mRead = mQueued = 0;
@@ -21,7 +23,9 @@ static void Upload(VkDevice device, VkDeviceMemory memory, std::span<const std::
 {
     void* mapped{};
     if (vkMapMemory(device, memory, 0, bytes.size(), 0, &mapped) != VK_SUCCESS)
+    {
         throw std::runtime_error("Cannot map simulation buffer");
+    }
     std::memcpy(mapped, bytes.data(), bytes.size());
     vkUnmapMemory(device, memory);
 }
@@ -29,14 +33,21 @@ static void Upload(VkDevice device, VkDeviceMemory memory, std::span<const std::
 void VKSimulationBuffers::Reset(VKRenderer& renderer, std::span<const std::byte> initial)
 {
     Release(renderer, nullptr);
-    if (initial.empty()) return;
+    if (initial.empty())
+    {
+        return;
+    }
     try
     {
         for (unsigned i = 0; i < 2; ++i)
+        {
             if (!vkutil::CreateBuffer_HostVisible(renderer.GetVKPhysicalDevice(), renderer.GetVKDevice(),
-                    initial.size(), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_VERTEX_BUFFER_BIT,
-                    mBuffers[i], mMemory[i]))
+                                                  initial.size(), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_VERTEX_BUFFER_BIT,
+                                                  mBuffers[i], mMemory[i]))
+            {
                 throw std::runtime_error("Cannot allocate simulation buffers");
+            }
+        }
         Upload(renderer.GetVKDevice(), Memory(), initial);
     }
     catch (...)

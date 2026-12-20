@@ -2,6 +2,7 @@
 
 namespace toy::kit {
 
+// 選択中の配置を種類別に編集する。リセット用の初期値と、このフレームの変更検出用の値を分けて保持する。
 void SceneViewer::Session::Inspector(float scale)
 {
     auto& row = draft.Current();
@@ -42,14 +43,27 @@ void SceneViewer::Session::Inspector(float scale)
         int output = data.contains("worldSurface") ? (data.at("worldSurface").get<bool>() ? 1 : 2) : 0;
         if (ImGui::Combo("World surface", &output, "Asset default\0Enabled\0Disabled (HUD only)\0"))
         {
-            if (output == 0) data.erase("worldSurface");
-            else data["worldSurface"] = output == 1;
+            if (output == 0)
+            {
+                // 未指定ならアセット側の既定値に追従する。明示的な false は HUD 専用を意味する。
+                data.erase("worldSurface");
+            }
+            else
+            {
+                data["worldSurface"] = output == 1;
+            }
         }
         auto id = data.value("captureId", std::string{});
         if (ImGui::InputText("Capture ID", &id))
         {
-            if (id.empty()) data.erase("captureId");
-            else data["captureId"] = id;
+            if (id.empty())
+            {
+                data.erase("captureId");
+            }
+            else
+            {
+                data["captureId"] = id;
+            }
         }
         ImGui::SetItemTooltip("HUD から参照する一意の名前。保存してシーンを再起動すると反映されます。");
         if (owner->IsMountedCapture(data.at("type").get<std::string>()))
@@ -57,14 +71,21 @@ void SceneViewer::Session::Inspector(float scale)
             auto selected = data.value("captureTarget", "Player");
             if (ImGui::BeginCombo("Attachment target", selected.c_str()))
             {
-                if (ImGui::Selectable("Player", selected == "Player")) data.erase("captureTarget");
+                if (ImGui::Selectable("Player", selected == "Player"))
+                {
+                    data.erase("captureTarget");
+                }
                 for (const auto& g : draft.groups)
+                {
                     for (const auto& candidate : g.rows)
                     {
                         auto name = candidate.data.value("targetId", "");
                         if (!name.empty() && ImGui::Selectable(name.c_str(), name == selected))
+                        {
                             data["captureTarget"] = name;
+                        }
                     }
+                }
                 ImGui::EndCombo();
             }
             ImGui::SetItemTooltip("Follow Actor / Follow Bone / Look At 用。シーン再起動後に反映。");
@@ -75,8 +96,14 @@ void SceneViewer::Session::Inspector(float scale)
         auto name = data.value("targetId", "");
         if (ImGui::InputText("Target ID", &name))
         {
-            if (name.empty()) data.erase("targetId");
-            else data["targetId"] = name;
+            if (name.empty())
+            {
+                data.erase("targetId");
+            }
+            else
+            {
+                data["targetId"] = name;
+            }
         }
         ImGui::SetItemTooltip("カメラ追従用の一意の名前。Player は予約済みです。");
     }
@@ -89,18 +116,28 @@ void SceneViewer::Session::Inspector(float scale)
         if (ImGui::BeginCombo("Player character", label.c_str()))
         {
             if (!fallback.empty() && !owner->PlayerIssue(fallback) && ImGui::Selectable(("Default: " + fallback).c_str(), selected.empty()))
+            {
                 data.erase("type");
+            }
             for (const auto& [id, entry] : owner->Players())
             {
                 if (const auto* issue = owner->PlayerIssue(id))
                 {
                     ImGui::Selectable(id.c_str(), selected == id, ImGuiSelectableFlags_Disabled);
                     if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
+                    {
                         ImGui::SetTooltip("%s", issue);
+                    }
                     continue;
                 }
-                if (ImGui::Selectable(id.c_str(), selected == id)) data["type"] = id;
-                if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", entry.name.c_str());
+                if (ImGui::Selectable(id.c_str(), selected == id))
+                {
+                    data["type"] = id;
+                }
+                if (ImGui::IsItemHovered())
+                {
+                    ImGui::SetTooltip("%s", entry.name.c_str());
+                }
             }
             ImGui::EndCombo();
         }
@@ -119,7 +156,12 @@ void SceneViewer::Session::Inspector(float scale)
                 data.erase("patrolSpeed");
             }
             for (const auto& [name, points] : draft.PatrolGroups())
-                if (ImGui::Selectable(name.c_str(), name == current)) data["patrolGroup"] = name;
+            {
+                if (ImGui::Selectable(name.c_str(), name == current))
+                {
+                    data["patrolGroup"] = name;
+                }
+            }
             ImGui::EndCombo();
         }
         ImGui::SetItemTooltip("自動生成 NPC 用。マーカーが 2 個以上あるグループを配置順に巡回します。");
@@ -128,7 +170,9 @@ void SceneViewer::Session::Inspector(float scale)
             float speed = data.value("patrolSpeed", ScenePlacement{}.patrolSpeed);
             ImGui::SetNextItemWidth(100 * scale);
             if (ImGui::InputFloat("Patrol speed", &speed) && speed > 0 && std::isfinite(speed))
+            {
                 data["patrolSpeed"] = speed;
+            }
         }
     }
     if (group.kind == LayoutDraft::Marker)
@@ -146,27 +190,48 @@ void SceneViewer::Session::Inspector(float scale)
         ImGui::SetNextItemWidth(200 * scale);
         if (ImGui::InputText("Group", &name))
         {
-            if (name.empty()) data.erase("group");
-            else data["group"] = name;
+            if (name.empty())
+            {
+                data.erase("group");
+            }
+            else
+            {
+                data["group"] = name;
+            }
         }
         float wait = data.value("wait", 0.f);
         ImGui::SetNextItemWidth(110 * scale);
         if (ImGui::InputFloat("Patrol wait (s)", &wait) && wait >= 0 && std::isfinite(wait))
         {
-            if (wait == 0) data.erase("wait");
-            else data["wait"] = wait;
+            if (wait == 0)
+            {
+                data.erase("wait");
+            }
+            else
+            {
+                data["wait"] = wait;
+            }
         }
         const auto target = data.contains("route") ? data.at("route").at("to").get<std::string>() : std::string{};
         ImGui::SetNextItemWidth(200 * scale);
         if (ImGui::BeginCombo("Route to", target.empty() ? "(None)" : target.c_str()))
         {
-            if (ImGui::Selectable("(None)", target.empty())) data.erase("route");
+            if (ImGui::Selectable("(None)", target.empty()))
+            {
+                data.erase("route");
+            }
             for (const auto& candidate : group.rows)
             {
                 const auto& dest = candidate.data.at("id").get_ref<const std::string&>();
-                if (&candidate == &row || dest.empty()) continue;
+                if (&candidate == &row || dest.empty())
+                {
+                    continue;
+                }
                 ImGui::PushID(&candidate);
-                if (ImGui::Selectable(dest.c_str(), target == dest)) data["route"]["to"] = dest;
+                if (ImGui::Selectable(dest.c_str(), target == dest))
+                {
+                    data["route"]["to"] = dest;
+                }
                 ImGui::PopID();
             }
             ImGui::EndCombo();
@@ -178,11 +243,15 @@ void SceneViewer::Session::Inspector(float scale)
             float phase = route.value("phase", 0.f);
             ImGui::SetNextItemWidth(110 * scale);
             if (ImGui::InputFloat("Period (s)", &period) && period > 0 && std::isfinite(period))
+            {
                 route["period"] = period;
+            }
             ImGui::SameLine();
             ImGui::SetNextItemWidth(90 * scale);
             if (ImGui::InputFloat("Phase (deg)", &phase) && std::isfinite(phase))
+            {
                 route["phase"] = phase;
+            }
         }
     }
     else if (ImGui::Checkbox("Place on top", &onTop))
@@ -197,7 +266,9 @@ void SceneViewer::Session::Inspector(float scale)
         }
     }
     if (group.kind != LayoutDraft::Marker)
+    {
         ImGui::SetItemTooltip("X/Z にある最も高い地形か Ground の上に配置します。\n床が見つからない場合は手動の Y を使います。");
+    }
     const auto manualY = row.Position().y;
     ImGui::SameLine();
     if (onTop)

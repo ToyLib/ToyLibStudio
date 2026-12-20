@@ -3,6 +3,7 @@
 
 namespace toy::kit::runtime {
 
+// キャラクターごとに状態遷移、振る舞い、実行中のアクションをまとめて進める。
 class CharacterRuntime final : public TypedAgent<Character>
 {
 public:
@@ -31,7 +32,12 @@ public:
     std::shared_ptr<const T> ResidentState() const
     {
         for (const auto& resident : residents)
-            if (auto state = std::any_cast<std::shared_ptr<T>>(&resident.state)) return *state;
+        {
+            if (auto state = std::any_cast<std::shared_ptr<T>>(&resident.state))
+            {
+                return *state;
+            }
+        }
         return {};
     }
     float AttackRange() const { return context.tuning.combat.attackRange; }

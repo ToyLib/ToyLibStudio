@@ -88,7 +88,10 @@ void GLParticleBackend::Initialize(const ParticleDesc& desc)
 
 void GLParticleBackend::Update(const ParticleFrameParams& frame)
 {
-    if (!mInitialized) return;
+    if (!mInitialized)
+    {
+        return;
+    }
     mFrame = frame;
     UpdateParticlesGPU(frame.deltaTime);
 }
@@ -100,7 +103,10 @@ size_t GLParticleBackend::BufferBytes() const
 
 bool GLParticleBackend::BindGeometry(RenderItem& item)
 {
-    if (!mInitialized) return false;
+    if (!mInitialized)
+    {
+        return false;
+    }
     glBindVertexArray(mRenderVAO);
     BindInstanceAttributes(CurrentSrcVBO());
     glBindVertexArray(0);

@@ -22,11 +22,17 @@ void TitleScene::ProcessInput(const toy::InputState& input)
 {
     // メニューを開いた後は UIStack が入力を受け取る。ここでは最初の決定だけを見る。
     const bool openMenu = input.Pressed(toy::Button::A) || input.Pressed(toy::Button::Start);
-    if (!openMenu) return;
+    if (!openMenu)
+    {
+        return;
+    }
 
     mMenu->Show({ "次へ進む", "やめる" }, [this](int index) {
         // 「やめる」はタイトルに留まり、次のシーンへの遷移を要求しない。
-        if (index == 0) EmitSignal("Start");
+        if (index == 0)
+        {
+            EmitSignal("Start");
+        }
     });
 }
 

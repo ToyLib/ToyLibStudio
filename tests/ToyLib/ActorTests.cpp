@@ -25,7 +25,10 @@ struct Probe : toy::Actor
     void OnUpdate(float) override
     {
         log += 'u';
-        if (destroy) DestroyActor();
+        if (destroy)
+        {
+            DestroyActor();
+        }
     }
 };
 

@@ -16,11 +16,20 @@ public:
 
     bool Create()
     {
-        if (mId) return Valid();
+        if (mId)
+        {
+            return Valid();
+        }
         mContext = alcGetCurrentContext();
-        if (!mContext) return false;
+        if (!mContext)
+        {
+            return false;
+        }
         alGenSources(1, &mId);
-        if (!mId) alGetError();
+        if (!mId)
+        {
+            alGetError();
+        }
         return mId != 0;
     }
 
@@ -29,13 +38,19 @@ public:
     ALint State() const
     {
         ALint state = AL_STOPPED;
-        if (Valid()) alGetSourcei(mId, AL_SOURCE_STATE, &state);
+        if (Valid())
+        {
+            alGetSourcei(mId, AL_SOURCE_STATE, &state);
+        }
         return state;
     }
 
     void Reset()
     {
-        if (Valid()) alDeleteSources(1, &mId);
+        if (Valid())
+        {
+            alDeleteSources(1, &mId);
+        }
         mId = 0;
         mContext = nullptr;
     }

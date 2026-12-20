@@ -10,21 +10,31 @@ class UIRepeat
 public:
     bool Pulse(bool pressed, bool down)
     {
-        if (!down) { mActive = false; return false; }
+        if (!down)
+        {
+            mActive = false;
+            return false;
+        }
         if (pressed)
         {
             mActive = true;
             mRemaining = 0.4f;
             return true;
         }
-        if (!mActive || mRemaining > 0) return false;
+        if (!mActive || mRemaining > 0)
+        {
+            return false;
+        }
         mRemaining = 0.09f;
         return true;
     }
 
     void Advance(float seconds)
     {
-        if (mActive) mRemaining -= std::max(0.f, seconds);
+        if (mActive)
+        {
+            mRemaining -= std::max(0.f, seconds);
+        }
     }
 
 private:
@@ -47,14 +57,20 @@ public:
 
     static int MoveSelection(int current, int delta, int count, bool wrap)
     {
-        if (count <= 0) return 0;
+        if (count <= 0)
+        {
+            return 0;
+        }
         const int next = current + delta;
         return wrap ? (next % count + count) % count : std::clamp(next, 0, count - 1);
     }
 
     void Advance(float seconds)
     {
-        for (auto& repeat : mRepeat) repeat.Advance(seconds);
+        for (auto& repeat : mRepeat)
+        {
+            repeat.Advance(seconds);
+        }
     }
 
     void Read(const InputState& input)

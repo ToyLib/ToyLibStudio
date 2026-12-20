@@ -53,7 +53,10 @@ public:
     {
         mBody.SetPosition(placement.position);
         mBody.SetRotation(placement.rotation);
-        if (placement.scale) mBody.SetScale(*placement.scale);
+        if (placement.scale)
+        {
+            mBody.SetScale(*placement.scale);
+        }
         StartBehavior();
     }
 
@@ -70,7 +73,10 @@ public:
     {
         mBody.SetPosition(placement.position);
         mBody.SetRotation(placement.rotation);
-        if (placement.scale) mBody.SetScale(*placement.scale);
+        if (placement.scale)
+        {
+            mBody.SetScale(*placement.scale);
+        }
         StartBehavior();
     }
 

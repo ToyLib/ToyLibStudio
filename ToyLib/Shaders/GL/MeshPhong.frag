@@ -356,7 +356,10 @@ void main()
 
     // 0 は通常の UV、負の幅は地面の霧を無効化する。
     float tile = uGroundTile;
-    if (tile < 0.0) fogFactor = 1.0;
+    if (tile < 0.0)
+    {
+        fogFactor = 1.0;
+    }
     vec4 baseColor;
 
     if (uMaterial.useTexture)

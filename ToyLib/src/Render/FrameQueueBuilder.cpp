@@ -88,9 +88,13 @@ void FrameQueueBuilder::Classify(uint32_t index)
     {
         // 画面座標の投影は UI と共有し、背景だけを先に描画する。
         if (item.layer == VisualLayer::Background2D)
+        {
             buckets.background2D.push_back(index);
+        }
         else
+        {
             buckets.ui.push_back(index);
+        }
         return;
     }
 
@@ -137,50 +141,50 @@ static void SortBucket(const std::vector<RenderItem>& items, std::vector<uint32_
         bucket.end(),
         [&items](uint32_t ia, uint32_t ib)
         {
-            // safety: 範囲外は末尾へ
-            const bool aValid = (ia < items.size());
-            const bool bValid = (ib < items.size());
-            if (aValid != bValid)
-            {
-                return aValid;
-            }
-            if (!aValid && !bValid)
-            {
-                return false;
-            }
-
-            const RenderItem& a = items[ia];
-            const RenderItem& b = items[ib];
-
-            // 1) RenderPass（enum順）
-            if (a.pass != b.pass)
-            {
-                return a.pass < b.pass;
-            }
-
-            // 2) VisualLayer（enum順）
-            if (a.layer != b.layer)
-            {
-                return a.layer < b.layer;
-            }
-
-            // 3) BlendMode：Opaque を先に（Z 確定）
-            const bool aOpaque = (a.blend == BlendMode::Opaque);
-            const bool bOpaque = (b.blend == BlendMode::Opaque);
-            if (aOpaque != bOpaque)
-            {
-                return aOpaque;
-            }
-
-            // 4) DrawOrder
-            if (a.drawOrder != b.drawOrder)
-            {
-                return a.drawOrder < b.drawOrder;
-            }
-
-            // 5) 完全一致：stable_sort で投入順維持
+        // safety: 範囲外は末尾へ
+        const bool aValid = (ia < items.size());
+        const bool bValid = (ib < items.size());
+        if (aValid != bValid)
+        {
+            return aValid;
+        }
+        if (!aValid && !bValid)
+        {
             return false;
         }
+
+        const RenderItem& a = items[ia];
+        const RenderItem& b = items[ib];
+
+        // 1) RenderPass（enum順）
+        if (a.pass != b.pass)
+        {
+            return a.pass < b.pass;
+        }
+
+        // 2) VisualLayer（enum順）
+        if (a.layer != b.layer)
+        {
+            return a.layer < b.layer;
+        }
+
+        // 3) BlendMode：Opaque を先に（Z 確定）
+        const bool aOpaque = (a.blend == BlendMode::Opaque);
+        const bool bOpaque = (b.blend == BlendMode::Opaque);
+        if (aOpaque != bOpaque)
+        {
+            return aOpaque;
+        }
+
+        // 4) DrawOrder
+        if (a.drawOrder != b.drawOrder)
+        {
+            return a.drawOrder < b.drawOrder;
+        }
+
+        // 5) 完全一致：stable_sort で投入順維持
+        return false;
+    }
     );
 }
 
@@ -204,44 +208,44 @@ void FrameQueueBuilder::Sort()
             bucket.end(),
             [&](uint32_t a, uint32_t b)
             {
-                const RenderItem& A = items[a];
-                const RenderItem& B = items[b];
+            const RenderItem& A = items[a];
+            const RenderItem& B = items[b];
 
-                // 0) safety: Shadow 以外が混入していたら後ろへ
-                const bool aShadow = (A.pass == RenderPass::Shadow);
-                const bool bShadow = (B.pass == RenderPass::Shadow);
-                if (aShadow != bShadow)
-                {
-                    return aShadow;
-                }
-
-                // 1) pipeline/shader でまとめる（SetActive / bind 削減）
-                const uint64_t aKey = pipelineSortKey(A.pipeline);
-                const uint64_t bKey = pipelineSortKey(B.pipeline);
-                if (aKey != bKey)
-                {
-                    return aKey < bKey;
-                }
-
-                // 2) geometry でまとめる（VAO bind 削減）
-                if (A.type != RenderItemType::Particle)
-                {
-                    if (A.geometry.ptr != B.geometry.ptr)
-                    {
-                        return A.geometry.ptr < B.geometry.ptr;
-                    }
-                }
-
-                // 3) Skinned をまとめる（任意）
-                const bool aSkinned = (A.type == RenderItemType::SkinnedMesh);
-                const bool bSkinned = (B.type == RenderItemType::SkinnedMesh);
-                if (aSkinned != bSkinned)
-                {
-                    return aSkinned;
-                }
-
-                return false; // stable_sort に任せる（投入順維持）
+            // 0) safety: Shadow 以外が混入していたら後ろへ
+            const bool aShadow = (A.pass == RenderPass::Shadow);
+            const bool bShadow = (B.pass == RenderPass::Shadow);
+            if (aShadow != bShadow)
+            {
+                return aShadow;
             }
+
+            // 1) pipeline/shader でまとめる（SetActive / bind 削減）
+            const uint64_t aKey = pipelineSortKey(A.pipeline);
+            const uint64_t bKey = pipelineSortKey(B.pipeline);
+            if (aKey != bKey)
+            {
+                return aKey < bKey;
+            }
+
+            // 2) geometry でまとめる（VAO bind 削減）
+            if (A.type != RenderItemType::Particle)
+            {
+                if (A.geometry.ptr != B.geometry.ptr)
+                {
+                    return A.geometry.ptr < B.geometry.ptr;
+                }
+            }
+
+            // 3) Skinned をまとめる（任意）
+            const bool aSkinned = (A.type == RenderItemType::SkinnedMesh);
+            const bool bSkinned = (B.type == RenderItemType::SkinnedMesh);
+            if (aSkinned != bSkinned)
+            {
+                return aSkinned;
+            }
+
+            return false; // stable_sort に任せる（投入順維持）
+        }
         );
     }
 }

@@ -43,20 +43,32 @@ public:
     // 同名の通知も個別に届ける。Slot から発行された分は次の更新に残す。
     void Dispatch()
     {
-        if (pending.empty()) return;
+        if (pending.empty())
+        {
+            return;
+        }
         auto batch = std::exchange(pending, {});
         for (const auto& event : batch)
         {
             switch (event.destination)
             {
                 case EventTarget::Scene:
-                    if (auto it = slots.find(event.name); it != slots.end()) it->second.Emit(event);
+                    if (auto it = slots.find(event.name); it != slots.end())
+                    {
+                        it->second.Emit(event);
+                    }
                     break;
                 case EventTarget::Target:
-                    if (auto it = receivers.find(event.targetId); it != receivers.end()) it->second(event.name);
+                    if (auto it = receivers.find(event.targetId); it != receivers.end())
+                    {
+                        it->second(event.name);
+                    }
                     break;
                 case EventTarget::Broadcast:
-                    for (const auto& [id, receive] : receivers) receive(event.name);
+                    for (const auto& [id, receive] : receivers)
+                    {
+                        receive(event.name);
+                    }
                     break;
                 case EventTarget::Self: break; // BehaviorContext が直接処理する。
             }

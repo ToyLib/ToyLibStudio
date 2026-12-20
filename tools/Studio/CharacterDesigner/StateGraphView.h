@@ -11,9 +11,17 @@ inline bool ConnectStates(rt::StateGraph& graph, const std::string& from, const 
     auto exists = [&](const auto& id) {
         return std::ranges::any_of(graph.states, [&](const auto& s){ return s.id == id; });
     };
-    if (from == to || !exists(from) || !exists(to) || condition.empty()) return false;
+    if (from == to || !exists(from) || !exists(to) || condition.empty())
+    {
+        return false;
+    }
     for (const auto& r : graph.transitions)
-        if (r.from == from && r.condition == condition) return false;
+    {
+        if (r.from == from && r.condition == condition)
+        {
+            return false;
+        }
+    }
     graph.transitions.push_back({from, to, condition});
     return true;
 }
@@ -32,7 +40,13 @@ inline int DrawGraph(const rt::StateGraph& graph, const std::string& current,
     auto* draw = ImGui::GetWindowDrawList();
     const auto accent = IM_COL32(76,220,186,255);
     auto index = [&](const std::string& id) {
-        for (int i = 0; i < int(graph.states.size()); ++i) if (graph.states[i].id == id) return i;
+        for (int i = 0; i < int(graph.states.size()); ++i)
+        {
+            if (graph.states[i].id == id)
+            {
+                return i;
+            }
+        }
         return -1;
     };
     const float left = origin.x + pad, right = origin.x + width - pad;
@@ -41,7 +55,10 @@ inline int DrawGraph(const rt::StateGraph& graph, const std::string& current,
     {
         ++number;
         int a = index(link.from), b = index(link.to);
-        if (a < 0 || b < 0 || a == b) continue; // wildcard and Pop are listed below
+        if (a < 0 || b < 0 || a == b)
+        {
+            continue; // wildcard and Pop are listed below
+        }
         const float sign = a < b ? 1.f : -1.f;
         float edge = a < b ? right : left;
         float rail = edge + sign * (12 + (number % 4) * 5);
@@ -60,7 +77,10 @@ inline int DrawGraph(const rt::StateGraph& graph, const std::string& current,
         ImVec2 min{left,y}, max{right,y + 3*line};
         ImGui::SetCursorScreenPos(min);
         ImGui::PushID(i);
-        if (ImGui::InvisibleButton("node", {right-left,3*line})) clicked = i;
+        if (ImGui::InvisibleButton("node", {right-left,3*line}))
+        {
+            clicked = i;
+        }
         const bool focus = s.id == current;
         const auto fill = focus ? IM_COL32(29,75,75,255) : IM_COL32(41,53,75,255);
         draw->AddRectFilled(min,max,fill,6);
@@ -71,7 +91,10 @@ inline int DrawGraph(const rt::StateGraph& graph, const std::string& current,
         const auto detail = s.implementation + "   " + s.behavior;
         draw->AddText({left+9,y+line*1.55f},IM_COL32(188,211,235,255),detail.c_str());
         draw->PopClipRect();
-        if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s\n%s",name.c_str(),detail.c_str());
+        if (ImGui::IsItemHovered())
+        {
+            ImGui::SetTooltip("%s\n%s",name.c_str(),detail.c_str());
+        }
         ImGui::PopID();
     }
     ImGui::EndChild();
@@ -81,10 +104,16 @@ inline int DrawGraph(const rt::StateGraph& graph, const std::string& current,
     {
         bool active = !previous.empty() && (r.from == previous || r.from == "*") &&
                       (r.to == current || r.operation == rt::Operation::Pop) && reason == r.condition;
-        if (active) ImGui::PushStyleColor(ImGuiCol_Text, accent);
+        if (active)
+        {
+            ImGui::PushStyleColor(ImGuiCol_Text, accent);
+        }
         ImGui::TextWrapped("%d   %s  >  %s   %s  /  %s", ++number, r.from.c_str(),
             r.operation == rt::Operation::Pop ? "Resume" : r.to.c_str(), operations[int(r.operation)], r.condition.c_str());
-        if (active) ImGui::PopStyleColor();
+        if (active)
+        {
+            ImGui::PopStyleColor();
+        }
     }
     return clicked;
 }

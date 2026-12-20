@@ -46,11 +46,16 @@ inline const AssetGroup StandardGroups[] = {
 
 inline void CopyStandardGroup(const fs::path& game, size_t index)
 {
-    if (index >= std::size(StandardGroups)) throw std::out_of_range("Unknown asset group");
+    if (index >= std::size(StandardGroups))
+    {
+        throw std::out_of_range("Unknown asset group");
+    }
     const auto& group = StandardGroups[index];
     const auto studio = game / StudioPaths::Root;
     if (fs::is_symlink(studio) || !fs::is_directory(studio))
+    {
         throw std::runtime_error("Studio フォルダーを確認してください。");
+    }
 
     const auto standard = StudioPaths::StandardRoot(game);
     const auto from = std::string_view(group.folder) == StudioPaths::Characters ? fs::path("Templates/Characters") : fs::path(group.folder);
@@ -64,7 +69,10 @@ inline void CopyStandardGroup(const fs::path& game, size_t index)
         for (const auto& part : relative)
         {
             root /= part;
-            if (fs::is_symlink(root)) throw std::runtime_error("リンクは使用できません。 " + Utf8(root));
+            if (fs::is_symlink(root))
+            {
+                throw std::runtime_error("リンクは使用できません。 " + Utf8(root));
+            }
         }
         return root;
     };
@@ -74,15 +82,23 @@ inline void CopyStandardGroup(const fs::path& game, size_t index)
     auto enqueue = [&](const fs::path& sourcePath, const fs::path& targetPath) {
         const auto source = checked(standard, sourcePath);
         const auto target = checked(game, targetPath);
-        if (!fs::is_regular_file(source)) throw std::runtime_error("標準素材がありません。 " + Utf8(source));
-        if (fs::exists(target)) throw std::runtime_error("同名のファイルがあります。 " + Utf8(target));
+        if (!fs::is_regular_file(source))
+        {
+            throw std::runtime_error("標準素材がありません。 " + Utf8(source));
+        }
+        if (fs::exists(target))
+        {
+            throw std::runtime_error("同名のファイルがあります。 " + Utf8(target));
+        }
         copies.emplace_back(source, target);
     };
     for (const auto& file : group.files)
     {
         enqueue(from / file, fs::path(font ? "Assets" : StudioPaths::Root) / to / file);
         if (std::string_view(group.folder) == StudioPaths::Characters)
+        {
             enqueue("Templates/StateGraphs" / file, fs::path(StudioPaths::Root) / "StateGraphs" / file);
+        }
     }
     size_t copied = 0;
     try
@@ -97,7 +113,10 @@ inline void CopyStandardGroup(const fs::path& game, size_t index)
     catch (...)
     {
         std::error_code ec;
-        while (copied) fs::remove(copies[--copied].second, ec);
+        while (copied)
+        {
+            fs::remove(copies[--copied].second, ec);
+        }
         throw;
     }
 }

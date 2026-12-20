@@ -30,7 +30,10 @@ class Patrol final : public toy::kit::Behavior
     // 新しく巡回に入るたび、まずその場で待つ。
     void Lifecycle(toy::kit::runtime::BehaviorContext& ctx, toy::kit::runtime::Phase phase) override
     {
-        if (phase == toy::kit::runtime::Phase::Enter) Wait(ctx);
+        if (phase == toy::kit::runtime::Phase::Enter)
+        {
+            Wait(ctx);
+        }
     }
 
     // 歩行が終わったら再抽選まで足を止める。
@@ -46,7 +49,10 @@ class Patrol final : public toy::kit::Behavior
     {
         if (left <= 0)
         {
-            if (walking) Wait(ctx);
+            if (walking)
+            {
+                Wait(ctx);
+            }
             else
             {
                 walking = true;
@@ -85,20 +91,29 @@ class Battle final : public toy::kit::Behavior
     {
         step = next;
         elapsed = 0;
-        if (step == Step::Strafe) side = RandomUnit() < .5f ? -1.f : 1.f;
+        if (step == Step::Strafe)
+        {
+            side = RandomUnit() < .5f ? -1.f : 1.f;
+        }
     }
 
     // 前回の戦闘の進行状況を持ち越さない。
     void Lifecycle(toy::kit::runtime::BehaviorContext&, toy::kit::runtime::Phase phase) override
     {
-        if (phase == toy::kit::runtime::Phase::Enter) Begin(Step::Chase);
+        if (phase == toy::kit::runtime::Phase::Enter)
+        {
+            Begin(Step::Chase);
+        }
     }
 
     // 攻撃が中断されたら追い直す。完了したときだけ残り HP に応じて後退率を変える。
     void AfterAttack(toy::kit::runtime::BehaviorContext& ctx, float distance)
     {
         const auto status = ctx.Inspect(attack).status;
-        if (status == toy::kit::runtime::ActionStatus::Running) return;
+        if (status == toy::kit::runtime::ActionStatus::Running)
+        {
+            return;
+        }
         if (status != toy::kit::runtime::ActionStatus::Completed || distance > 2 * ctx.Param("attackRange"))
         {
             Begin(Step::Chase);
@@ -113,9 +128,15 @@ class Battle final : public toy::kit::Behavior
     void Chase(toy::kit::runtime::BehaviorContext& ctx, float distance)
     {
         ctx.Request("ToyKit.Chase");
-        if (elapsed < ctx.Param("attackCooldownSec") || distance > ctx.traits.at("meleeReach")) return;
+        if (elapsed < ctx.Param("attackCooldownSec") || distance > ctx.traits.at("meleeReach"))
+        {
+            return;
+        }
         const auto result = ctx.Start("ToyKit.Melee");
-        if (result.result != toy::kit::runtime::ActionResult::Started) return;
+        if (result.result != toy::kit::runtime::ActionResult::Started)
+        {
+            return;
+        }
         attack = result.handle;
         Begin(Step::Attack);
     }
@@ -124,18 +145,31 @@ class Battle final : public toy::kit::Behavior
     void Tick(toy::kit::runtime::BehaviorContext& ctx, float dt) override
     {
         const auto* target = ctx.target.Resolve();
-        if (!target || !target->IsActive() || target->IsDefeated()) return;
+        if (!target || !target->IsActive() || target->IsDefeated())
+        {
+            return;
+        }
         const float distance = toy::kit::GetDistanceXZ(ctx.body, target->GetPosition());
         elapsed += dt;
         switch (step)
         {
             case Step::Attack: AfterAttack(ctx, distance); break;
-            case Step::Retreat: if (elapsed >= ctx.Param("retreatSec")) Begin(Step::Observe); break;
+            case Step::Retreat: if (elapsed >= ctx.Param("retreatSec"))
+                {
+                    Begin(Step::Observe);
+                }
+                break;
             case Step::Observe:
                 if (elapsed >= ctx.Param("observeSec"))
+                {
                     Begin(RandomUnit() < ctx.Param("strafeAfterObserveChance") ? Step::Strafe : Step::Chase);
+                }
                 break;
-            case Step::Strafe: if (elapsed >= ctx.Param("strafeSec")) Begin(Step::Chase); break;
+            case Step::Strafe: if (elapsed >= ctx.Param("strafeSec"))
+                {
+                    Begin(Step::Chase);
+                }
+                break;
             case Step::Chase: break;
         }
         switch (step)
@@ -158,7 +192,10 @@ class ReturnHome final : public toy::kit::Behavior
     void Tick(toy::kit::runtime::BehaviorContext& ctx, float) override
     {
         ctx.Request("ToyKit.ReturnHome");
-        if (toy::kit::GetDistanceXZ(ctx.body, ctx.home) <= .1f) ctx.Emit(arrived);
+        if (toy::kit::GetDistanceXZ(ctx.body, ctx.home) <= .1f)
+        {
+            ctx.Emit(arrived);
+        }
     }
 };
 

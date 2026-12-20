@@ -7,6 +7,7 @@ namespace toy
 class VKDeviceContext;
 struct VKSceneUBO;
 
+// シーンを別の視点からテクスチャに描くための Vulkan リソースを管理する。
 class VKSceneCaptureResources
 {
 public:
@@ -36,7 +37,13 @@ public:
         }
         Slot(const Slot&) = delete;
         Slot& operator=(const Slot&) = delete;
-        ~Slot() { if (mAcquired) mOwner.mActive = Capacity; }
+        ~Slot()
+        {
+            if (mAcquired)
+            {
+                mOwner.mActive = Capacity;
+            }
+        }
         explicit operator bool() const { return mAcquired; }
     private:
         VKSceneCaptureResources& mOwner;

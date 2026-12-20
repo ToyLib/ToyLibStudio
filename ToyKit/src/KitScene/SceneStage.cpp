@@ -20,21 +20,32 @@ namespace toy::kit {
 void SceneStage::ApplyLayout(const SceneDesc& layout)
 {
     ApplyNameBoardDistance(layout.nameBoard);
-    if (!layout.newLayout) ApplyBackground(layout.background2D);
+    if (!layout.newLayout)
+    {
+        ApplyBackground(layout.background2D);
+    }
     if (!layout.grounds.empty())
     {
         mTerrainArea = PlaceGrounds(layout.grounds, true);
         mPlayArea = mTerrainArea;
     }
-    if (layout.playArea) mPlayArea = layout.playArea;
+    if (layout.playArea)
+    {
+        mPlayArea = layout.playArea;
+    }
 }
 
 void SceneStage::Release()
 {
     auto* app = mScene.GetApp();
     if (app && app->GetNameBoardDistance() == &mNameBoard)
+    {
         app->SetNameBoardDistance(nullptr);
-    if (app && mHasGround) app->GetPhysWorld()->Terrain().SetPolygons({});
+    }
+    if (app && mHasGround)
+    {
+        app->GetPhysWorld()->Terrain().SetPolygons({});
+    }
     mHasGround = false;
     mStageBackground = nullptr;
     mTerrainArea.reset();
@@ -61,14 +72,26 @@ public:
     void GatherRenderItems(RenderQueue& queue) override
     {
         const auto texture = GetTexture();
-        if (!texture || !IsVisible()) return;
+        if (!texture || !IsVisible())
+        {
+            return;
+        }
         const auto ui = GetOwner()->GetApp()->GetRenderer()->GetUIScaleInfo();
-        if (ui.scale <= 0 || texture->GetWidth() <= 0 || texture->GetHeight() <= 0) return;
+        if (ui.scale <= 0 || texture->GetWidth() <= 0 || texture->GetHeight() <= 0)
+        {
+            return;
+        }
         const float x = ui.screenW / (ui.scale * texture->GetWidth());
         const float y = ui.screenH / (ui.scale * texture->GetHeight());
         const float uniform = fit == BackgroundFit::Cover ? std::max(x, y) : std::min(x, y);
-        if (fit == BackgroundFit::Stretch) SetScale(x, y);
-        else SetScale(uniform, uniform);
+        if (fit == BackgroundFit::Stretch)
+        {
+            SetScale(x, y);
+        }
+        else
+        {
+            SetScale(uniform, uniform);
+        }
         SetOffset(Vector3((ui.screenW * .5f - ui.offsetX) / ui.scale,
                           (ui.screenH * .5f - ui.offsetY) / ui.scale, 0));
         SpriteComponent::GatherRenderItems(queue);
@@ -79,18 +102,26 @@ bool SceneStage::ApplyBackground(const Background2DDesc& background)
 {
     if (!background.enabled)
     {
-        if (mStageBackground) mStageBackground->SetVisible(false);
+        if (mStageBackground)
+        {
+            mStageBackground->SetVisible(false);
+        }
         return true;
     }
     const auto [textureMount, textureRelative] = mScene.GetApp()->GetAssetManager()->SplitPath(background.texture);
     auto texture = background.texture.empty() ? nullptr : mScene.GetApp()->GetAssetManager()->GetTexture(textureMount, textureRelative);
     if (!texture)
     {
-        if (mStageBackground) mStageBackground->SetVisible(false);
+        if (mStageBackground)
+        {
+            mStageBackground->SetVisible(false);
+        }
         return false;
     }
     if (!mStageBackground)
+    {
         mStageBackground = mScene.CreateActor<Actor>()->CreateComponent<StageBackgroundSprite>();
+    }
     mStageBackground->fit = background.fit;
     mStageBackground->SetTexture(texture);
     mStageBackground->SetVisible(true);
@@ -100,7 +131,10 @@ bool SceneStage::ApplyBackground(const Background2DDesc& background)
 bool SceneStage::SnapToTerrain(Vector3& position, float offset) const
 {
     GroundHit hit;
-    if (!mScene.GetApp()->GetPhysWorld()->Terrain().HighestAt(position, hit)) return false;
+    if (!mScene.GetApp()->GetPhysWorld()->Terrain().HighestAt(position, hit))
+    {
+        return false;
+    }
     position.y = hit.y + offset;
     return true;
 }
@@ -114,7 +148,10 @@ Vector3 SceneStage::TerrainPoint(float x, float z, float offset) const
 
 OceanComponent* SceneStage::FindOcean(const GroundDesc& ground) const
 {
-    if (!ground.ocean) return nullptr;
+    if (!ground.ocean)
+    {
+        return nullptr;
+    }
     const auto* target = mScene.FindPreviewTarget(ground.position);
     auto* actor = target ? target->actor.Resolve() : nullptr;
     return actor ? actor->GetComponent<OceanComponent>() : nullptr;
@@ -125,6 +162,7 @@ std::optional<PlayArea> SceneStage::PlaceGround(const GroundDesc& desc)
     return PlaceGrounds({&desc, 1}, false);
 }
 
+// 各地面の描画物と衝突面を組み立て、自動計算に参加する地面の範囲から移動可能領域を返す。
 std::optional<PlayArea> SceneStage::PlaceGrounds(std::span<const GroundDesc> grounds, bool bindPreview)
 {
     std::optional<PlayArea> bounds;
@@ -178,7 +216,10 @@ std::optional<PlayArea> SceneStage::PlaceGrounds(std::span<const GroundDesc> gro
                 ocean->SetWindDirection(sea.WindDirection());
                 ocean->SetReflectionStrength(sea.reflectionStrength);
                 ocean->SetSunGlitterStrength(sea.sunGlitterStrength);
-                if (bindPreview) mScene.BindPreview(desc.position, actor);
+                if (bindPreview)
+                {
+                    mScene.BindPreview(desc.position, actor);
+                }
                 plane = ocean;
             }
             else
@@ -189,7 +230,9 @@ std::optional<PlayArea> SceneStage::PlaceGrounds(std::span<const GroundDesc> gro
             plane->SetSize(*desc.planeSize);
             plane->SetColor(desc.planeColor);
             if (desc.collision || desc.autoPlayArea)
+            {
                 collect(desc, plane->GetGroundPolygons());
+            }
             continue;
         }
 
@@ -206,7 +249,10 @@ std::optional<PlayArea> SceneStage::PlaceGrounds(std::span<const GroundDesc> gro
                 if (mScene.GetApp()->GetRenderer())
                 {
                     // Keep collision and use the terrain tint if the texture is missing.
-                    try { material = asset.Surface(assets); }
+                    try
+                    {
+                        material = asset.Surface(assets);
+                    }
                     catch (const std::runtime_error& ex)
                     {
                         LogError("Terrain %s: %s",desc.terrain.c_str(),ex.what());
@@ -225,7 +271,10 @@ std::optional<PlayArea> SceneStage::PlaceGrounds(std::span<const GroundDesc> gro
         {
             const auto [mount,relative] = assets.SplitPath(desc.model);
             mesh = assets.GetMesh(mount,relative);
-            if (!mesh) continue;
+            if (!mesh)
+            {
+                continue;
+            }
         }
         auto* actor = mScene.CreateActor<toy::Actor>();
         actor->SetPosition(desc.position);
@@ -235,13 +284,20 @@ std::optional<PlayArea> SceneStage::PlaceGrounds(std::span<const GroundDesc> gro
         if (mScene.GetApp()->GetRenderer())
         {
             auto* component = actor->CreateComponent<toy::MeshComponent>();
-            if (geometry) component->SetGeometry(geometry,material);
-            else component->SetMesh(mesh);
+            if (geometry)
+            {
+                component->SetGeometry(geometry,material);
+            }
+            else
+            {
+                component->SetMesh(mesh);
+            }
             component->SetAxisScale(desc.axisScale);
             component->SetToonRender(false);
             component->SetEnableShadow(false);
         }
 
+        // 海があるときは衝突や移動範囲に使わない地形も海底の計算に必要になる。
         if (!desc.collision && !desc.autoPlayArea && !hasOcean)
         {
             continue;
@@ -250,17 +306,30 @@ std::optional<PlayArea> SceneStage::PlaceGrounds(std::span<const GroundDesc> gro
         auto append = [&](const auto& vertices) {
             const auto part = vertices->GetWorldPolygons(world);
             if (hasOcean)
+            {
                 seabed.insert(seabed.end(), part.begin(), part.end());
+            }
             collect(desc, part);
         };
-        if (geometry) append(geometry);
-        else for (const auto& vertices : mesh->GetVertexArray()) append(vertices);
+        if (geometry)
+        {
+            append(geometry);
+        }
+        else
+        {
+            for (const auto& vertices : mesh->GetVertexArray())
+            {
+                append(vertices);
+            }
+        }
     }
     if (!oceans.empty() && !seabed.empty())
     {
         auto map = OceanHeightMap::Create(seabed);
         for (auto* ocean : oceans)
+        {
             ocean->SetHeightMap(map);
+        }
     }
     // 物理ワールドの地形は一括登録。後のメッシュで先の地形を消さない。
     if (mHasGround || !polygons.empty())
@@ -275,7 +344,10 @@ std::optional<PlayArea> SceneStage::PlaceGrounds(std::span<const GroundDesc> gro
         const auto size = bounds->max - bounds->min;
         const Vector3 margin(std::min(1.f, size.x * .1f), 0.f, std::min(1.f, size.z * .1f));
         const PlayArea inset{bounds->min + margin, bounds->max - margin};
-        if (inset.Valid()) return inset;
+        if (inset.Valid())
+        {
+            return inset;
+        }
     }
     return bounds;
 }

@@ -164,7 +164,10 @@ public:
     std::optional<HudSlotType> ManualType(const std::string& id) const
     {
         const auto it = bindings.find(id);
-        if (it == bindings.end() || widgets.contains(id)) return {};
+        if (it == bindings.end() || widgets.contains(id))
+        {
+            return {};
+        }
         return it->second.type;
     }
     void SetLayout(HudLayout layout, const UIRect& root);

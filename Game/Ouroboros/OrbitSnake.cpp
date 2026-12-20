@@ -22,7 +22,10 @@ constexpr float Turns = 2.0f;        // whole head turns per scene, so the head 
 float Wrap(float angle)
 {
     angle = std::fmod(angle + Pi, TwoPi);
-    if (angle < 0.0f) angle += TwoPi;
+    if (angle < 0.0f)
+    {
+        angle += TwoPi;
+    }
     return angle - Pi;
 }
 
@@ -59,7 +62,10 @@ void Game::RebuildOrbits(double t, bool active)
     {
         if (mOrbitsShown)
         {
-            for (const auto& body : mBodies) body.SetVisible(false);
+            for (const auto& body : mBodies)
+            {
+                body.SetVisible(false);
+            }
             mOrbitsShown = false;
         }
         return;

@@ -162,7 +162,10 @@ std::vector<std::string> ParticleIds(Application& app)
                 ids.push_back(id);
             }
         }
-        catch (const std::exception& e) { toy::LogError("%s: %s", file.c_str(), e.what()); }
+        catch (const std::exception& e)
+        {
+            toy::LogError("%s: %s", file.c_str(), e.what());
+        }
     }
     return ids;
 }
@@ -189,7 +192,11 @@ ParticleDefinition LoadParticle(Application& app, const std::string& id)
         }
         return ReadParticle(file);
     }
-    catch (const std::exception& e) { toy::LogError("Particle %s: %s",id.c_str(),e.what()); return {}; }
+    catch (const std::exception& e)
+    {
+        toy::LogError("Particle %s: %s",id.c_str(),e.what());
+        return {};
+    }
 }
 
 //=============================================================================
@@ -217,7 +224,10 @@ ParticleComponent* ParticleDefinition::Attach(Actor& actor, const ParticleRef& r
     d.particle.size *= ref.scale;
     d.field.extent = d.field.extent * ref.scale;
     d.emission.offset = ref.offset + d.emission.offset * ref.scale;
-    if (!d.IsValid()) return nullptr;
+    if (!d.IsValid())
+    {
+        return nullptr;
+    }
     auto* effect = reuse ? reuse : actor.CreateComponent<ParticleComponent>();
     effect->SetTexture(tex);
     effect->Configure(d);

@@ -12,6 +12,7 @@ class TextSpriteComponent;
 
 namespace minesweeper {
 
+// プレイヤーの操作を盤面のマスに対応付け、開示結果を表示する。
 class Game final : public toygen::App
 {
 protected:

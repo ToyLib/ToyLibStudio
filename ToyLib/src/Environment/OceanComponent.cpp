@@ -16,7 +16,9 @@ OceanComponent::OceanComponent(Actor* owner, int drawOrder)
 void OceanComponent::SetWindDirection(const Vector2& direction)
 {
     if (direction.LengthSq() > Math::NearZeroEpsilon)
+    {
         mSurface.wind = Vector2::Normalize(direction);
+    }
 }
 
 void OceanComponent::OnUpdate(float deltaTime)

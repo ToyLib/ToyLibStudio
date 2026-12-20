@@ -17,6 +17,7 @@ class MagnetAction final : public toy::kit::ServiceAction
     std::string Service() const override { return "StarRelay.Pulse"; }
 };
 
+// 配達中の入力を移動、ジャンプ、磁石のアクション要求に変換する。
 class CourierBehavior final : public toy::kit::Behavior
 {
     std::string Id() const override { return "StarRelay.Courier"; }
@@ -28,11 +29,18 @@ class CourierBehavior final : public toy::kit::Behavior
     void Input(runtime::BehaviorContext& ctx, const toy::InputState& input) override
     {
         ctx.Request("ToyKit.Move", &input);
-        if (input.Pressed(toy::Button::A)) ctx.Request("ToyKit.Jump");
-        if (input.Pressed(toy::Button::Y)) ctx.Request("StarRelay.Magnet");
+        if (input.Pressed(toy::Button::A))
+        {
+            ctx.Request("ToyKit.Jump");
+        }
+        if (input.Pressed(toy::Button::Y))
+        {
+            ctx.Request("StarRelay.Magnet");
+        }
     }
 };
 
+// 待機中のキャラクターが相手の方を向く時間を状態への入場時に決める。
 class WelcomeBehavior final : public toy::kit::Behavior
 {
     std::string Id() const override { return "StarRelay.Welcome"; }
@@ -42,14 +50,20 @@ class WelcomeBehavior final : public toy::kit::Behavior
     float duration = 0;
     void Lifecycle(runtime::BehaviorContext& ctx, runtime::Phase phase) override
     {
-        if (phase != runtime::Phase::Enter) return;
+        if (phase != runtime::Phase::Enter)
+        {
+            return;
+        }
         ctx.Request("ToyKit.Idle");
         duration = 1.5f * ctx.Param("watchScale");
     }
 
     void Tick(runtime::BehaviorContext& ctx, float) override
     {
-        if (ctx.Elapsed() < duration) ctx.Request("ToyKit.FaceTarget");
+        if (ctx.Elapsed() < duration)
+        {
+            ctx.Request("ToyKit.FaceTarget");
+        }
     }
 };
 

@@ -58,7 +58,10 @@ void GameApplicationLifecycle()
     CHECK(app.room->inputs == 1);
     auto* first = app.room;
     CHECK(first->Restart() && !first->Restart());
-    for (int i = 0; i < 5; ++i) app.UpdateGame(2);
+    for (int i = 0; i < 5; ++i)
+    {
+        app.UpdateGame(2);
+    }
     CHECK(app.created == 2 && app.room->inputs == 0);
     app.ShutdownGame();
     CHECK(!app.GetUIStack()->IsGamePaused());
@@ -78,7 +81,14 @@ void FlowFiles()
     flow.Save(file, &original);
     CHECK(FlowDefinition::Load(file).initial == "Snow");
     auto rejects = [](auto action) {
-        try { action(); } catch (const std::runtime_error&) { return true; }
+        try
+        {
+            action();
+        }
+        catch (const std::runtime_error&)
+        {
+            return true;
+        }
         return false;
     };
     CHECK(rejects([&] { original.Save(file, &original); }));
@@ -144,7 +154,10 @@ void SceneSelection()
     CHECK(room->EmitSignal("Exit"));
     CHECK(!flow.IsSceneSelectorOpen() && !app.GetUIStack()->IsGamePaused());
     auto finish = [&] {
-        for (int i = 0; i < 5; ++i) flow.Update(2);
+        for (int i = 0; i < 5; ++i)
+        {
+            flow.Update(2);
+        }
     };
     finish();
     CHECK(!flow.EmitSignal("Exit"));
@@ -307,7 +320,10 @@ void ManagedPlayer()
 
     auto change = [&](const char* name) {
         CHECK(flow.RequestChange(name));
-        for (int i = 0; i < 5; ++i) flow.Update(2.f);
+        for (int i = 0; i < 5; ++i)
+        {
+            flow.Update(2.f);
+        }
     };
     for (const char* name : {"Snow", "Field"})
     {
@@ -439,9 +455,17 @@ void DialoguePlayback()
         [&](const ScenarioLine& line, ScenarioPlayer::Decide next) {
             lines.push_back(line.text);
             decide = std::move(next);
-            if (fail) throw std::runtime_error("display failed");
+            if (fail)
+            {
+                throw std::runtime_error("display failed");
+            }
         },
-        [&] { if (decide) decide(0); }, // MessageBoxActor::Close も通常行を決定する
+        [&] {
+            if (decide)
+            {
+                decide(0);
+            }
+        }, // MessageBoxActor::Close も通常行を決定する
         false};
     auto restored = [&] {
         CHECK(!shot.IsPlaying() && !app.GetUIStack()->IsGamePaused());

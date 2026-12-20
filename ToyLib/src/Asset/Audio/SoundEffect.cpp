@@ -22,7 +22,10 @@ bool SoundEffect::Load(const std::string& fileName, AssetManager* manager)
 {
     const std::string fullPath = manager->ResolveLogicalPath(fileName).string();
     Unload();
-    if (!alcGetCurrentContext()) return false;
+    if (!alcGetCurrentContext())
+    {
+        return false;
+    }
 
     std::vector<char> data;
     ALenum  format = 0;
@@ -73,7 +76,9 @@ void SoundEffect::Unload()
 {
     // 終了後に外部参照が外れた場合、別のコンテキストに同じ番号を渡さない。
     if (mBuffer && mContext && alcGetCurrentContext() == mContext)
+    {
         alDeleteBuffers(1, &mBuffer);
+    }
     mBuffer = 0;
     mContext = nullptr;
 }

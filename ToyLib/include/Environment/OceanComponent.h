@@ -25,7 +25,13 @@ public:
 
     void SetDeepColor(const Vector3& color) { SetColor(color); }
     void SetShallowColor(const Vector3& color) { mSurface.shallowColor = color; }
-    void SetWaveScale(float scale) { if (scale > 0.f) mSurface.waveScale = scale; }
+    void SetWaveScale(float scale)
+    {
+        if (scale > 0.f)
+        {
+            mSurface.waveScale = scale;
+        }
+    }
     void SetWaveSpeed(float speed) { mWaveSpeed = speed; }
     void SetWaveStrength(float strength) { mSurface.waveStrength = Math::Max(0.f, strength); }
     void SetWindDirection(const Vector2& direction);

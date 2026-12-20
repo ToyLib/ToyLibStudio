@@ -38,7 +38,9 @@ struct CharacterRegistry
     {
         BehaviorSpec spec{std::move(required), [](const auto&) { return std::make_unique<T>(); }};
         if (id.empty() || !behaviors.emplace(id, std::move(spec)).second)
+        {
             throw std::invalid_argument("Invalid or duplicate Behavior " + id);
+        }
     }
     // Bind per-body services only when instantiating the graph. Catalogs stay inert.
     struct Resident

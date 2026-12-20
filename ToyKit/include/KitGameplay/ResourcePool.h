@@ -18,13 +18,19 @@ public:
     // 残量不足、負数、NaN の場合は残量を変えずに false を返す。0 の消費は成功する。
     bool TryConsume(float amount)
     {
-        if (!(amount >= 0.f && amount <= mValue)) return false;
+        if (!(amount >= 0.f && amount <= mValue))
+        {
+            return false;
+        }
         mValue -= amount;
         return true;
     }
     void Restore(float amount)
     {
-        if (amount > 0.f) mValue = std::min(mMax, mValue + amount);
+        if (amount > 0.f)
+        {
+            mValue = std::min(mMax, mValue + amount);
+        }
     }
 
 private:

@@ -57,7 +57,10 @@ void IRenderer::Draw(IRenderOverlay* overlay)
 
     size_t accepted = 0;
     std::erase_if(mSceneCaptureQueue, [&](const auto& req) {
-        if (!AcceptCapture(req, accepted)) return true;
+        if (!AcceptCapture(req, accepted))
+        {
+            return true;
+        }
         ++accepted;
         return false;
     });
@@ -69,7 +72,9 @@ void IRenderer::Draw(IRenderOverlay* overlay)
         return;
     }
     if (const char* dump = std::getenv("TOY_DUMP_RENDER_GRAPH"); dump && *dump == '1')
+    {
         Log("[RenderGraph] %s", mGraph->Dump().c_str());
+    }
 
     // Finish validation before acquiring any swapchain image.
     if (!BeginFrame())
@@ -100,7 +105,10 @@ void IRenderer::Draw(IRenderOverlay* overlay)
                     node.pass == Pass::Capture || node.pass == Pass::Post ? int(node.index) : -1);
             }
         }
-        if (node.begin != Image::Invalid) BeginColorScope(node.begin);
+        if (node.begin != Image::Invalid)
+        {
+            BeginColorScope(node.begin);
+        }
         switch (node.pass)
         {
         case Pass::Capture: DrawToRenderTarget(mSceneCaptureQueue[node.index]); break;
@@ -127,11 +135,17 @@ void IRenderer::Draw(IRenderOverlay* overlay)
         case Pass::Fade: DrawFadePass(); break;
         case Pass::Overlay: overlay->Submit(); break;
         case Pass::Present:
-            if (mProfiler) mProfiler->Finish();
+            if (mProfiler)
+            {
+                mProfiler->Finish();
+            }
             EndFrame();
             break;
         }
-        if (node.end != Image::Invalid) EndColorScope(node.end);
+        if (node.end != Image::Invalid)
+        {
+            EndColorScope(node.end);
+        }
         if (timed && (!grouped || node.end != Image::Invalid ||
                       node.pass == Pass::Capture || node.pass == Pass::Shadow))
         {

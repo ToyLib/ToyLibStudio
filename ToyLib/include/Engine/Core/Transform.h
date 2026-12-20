@@ -5,6 +5,7 @@
 
 namespace toy::detail {
 
+// 位置、回転、拡大率をまとめ、ローカル座標からワールド座標への変換を管理する。
 class Transform
 {
 public:
@@ -43,7 +44,10 @@ public:
     // 描画用の姿勢だけが変わったときは物理系への通知を発生させない。
     bool Recompute()
     {
-        if (!mWorldDirty && !mPoseDirty) return false;
+        if (!mWorldDirty && !mPoseDirty)
+        {
+            return false;
+        }
         const bool changed = mWorldDirty;
         if (changed)
         {

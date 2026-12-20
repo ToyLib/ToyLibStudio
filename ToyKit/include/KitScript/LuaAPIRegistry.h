@@ -16,6 +16,7 @@ namespace toy::kit {
 
 class LuaBehavior;
 
+// Lua から呼び出されたゲーム側の API に、現在の通知に属する応答データを提供する。
 class LuaContext
 {
 public:
@@ -23,7 +24,10 @@ public:
     template<class T> T& Response()
     {
         auto& data = EventData();
-        if (!data.has_value()) return data.emplace<T>();
+        if (!data.has_value())
+        {
+            return data.emplace<T>();
+        }
         return std::any_cast<T&>(data);
     }
     LuaContext(const LuaContext&) = delete;
@@ -47,7 +51,6 @@ public:
         Kind kind;
         Scope scope;
         std::string name, signature, description, event, example;
-        bool legacySelf = false;
         bool AvailableIn(Scope environment) const
         {
             return scope == environment || (scope == Scope::Common &&
@@ -67,9 +70,6 @@ public:
         Bind({Kind::Function, CallbackScope(callback), std::move(name), {}, std::move(description),
               std::move(event), std::move(example)}, args, std::function(std::move(function)));
     }
-
-    // ゲーム側へ移した関数の旧 self: 呼び出しを維持する。標準名の上書きは禁止。
-    void AliasOnSelf(std::string_view name);
 
     // Event は仕様の登録。実際の発火はホストが Notify などで行う。
     void Event(std::string name, std::string signature, std::string description, std::string example,
@@ -102,17 +102,36 @@ private:
 
     template<class T> static constexpr size_t Type()
     {
-        if constexpr (std::is_void_v<T>) return 0;
-        else if constexpr (std::is_same_v<T, bool>) return 1;
-        else if constexpr (std::is_same_v<T, int>) return 2;
-        else if constexpr (std::is_same_v<T, float>) return 3;
-        else { static_assert(std::is_same_v<T, std::string>, "Unsupported Lua API type"); return 4; }
+        if constexpr (std::is_void_v<T>)
+        {
+            return 0;
+        }
+        else if constexpr (std::is_same_v<T, bool>)
+        {
+            return 1;
+        }
+        else if constexpr (std::is_same_v<T, int>)
+        {
+            return 2;
+        }
+        else if constexpr (std::is_same_v<T, float>)
+        {
+            return 3;
+        }
+        else
+        {
+            static_assert(std::is_same_v<T, std::string>, "Unsupported Lua API type");
+            return 4;
+        }
     }
 
     template<class R, class... A>
     void Bind(Info info, const std::vector<std::string>& args, std::function<R(A...)> fn)
     {
-        if (!fn) throw std::invalid_argument("Empty Lua API handler");
+        if (!fn)
+        {
+            throw std::invalid_argument("Empty Lua API handler");
+        }
         BindContext(std::move(info), args, std::function<R(LuaContext&, A...)>(
             [fn = std::move(fn)](LuaContext&, A... a) { return fn(a...); }));
     }
@@ -126,12 +145,17 @@ private:
     template<class R, class... A>
     void BindContext(Info info, const std::vector<std::string>& args, std::function<R(LuaContext&, A...)> fn)
     {
-        if (!fn || args.size() != sizeof...(A)) throw std::invalid_argument("Invalid Lua API arguments");
+        if (!fn || args.size() != sizeof...(A))
+        {
+            throw std::invalid_argument("Invalid Lua API arguments");
+        }
         constexpr const char* names[] = {"void", "boolean", "integer", "number", "string"};
         std::vector<size_t> types{Type<std::remove_cvref_t<A>>()...};
         info.signature = "self.game:" + info.name + "(";
         for (size_t i = 0; i < args.size(); ++i)
+        {
             info.signature += (i ? ", " : "") + args[i] + ": " + names[types[i]];
+        }
         info.signature += std::string(") -> ") + names[Type<R>()];
         auto call = [fn = std::move(fn)](LuaContext& context, const std::vector<Value>& values) -> Value {
             return [&]<size_t... I>(std::index_sequence<I...>) -> Value {
@@ -140,7 +164,10 @@ private:
                     fn(context, std::get<std::remove_cvref_t<A>>(values[I])...);
                     return {};
                 }
-                else return fn(context, std::get<std::remove_cvref_t<A>>(values[I])...);
+                else
+                {
+                    return fn(context, std::get<std::remove_cvref_t<A>>(values[I])...);
+                }
             }(std::index_sequence_for<A...>{});
         };
         mBindings.push_back({Insert(std::move(info)), nullptr, std::move(types), std::move(call)});

@@ -63,12 +63,18 @@ void Character::SetupPresentation(const CharacterDesc& desc)
 
 void Character::SetFootstepLoop(bool loop)
 {
-    if (mFootstepSound) mFootstepSound->SetLoop(loop);
+    if (mFootstepSound)
+    {
+        mFootstepSound->SetLoop(loop);
+    }
 }
 
 void Character::StopFootsteps()
 {
-    if (mFootstepSound && mFootstepSound->IsPlaying()) mFootstepSound->Stop();
+    if (mFootstepSound && mFootstepSound->IsPlaying())
+    {
+        mFootstepSound->Stop();
+    }
 }
 
 void Character::SetNameBoardVisible(bool visible)

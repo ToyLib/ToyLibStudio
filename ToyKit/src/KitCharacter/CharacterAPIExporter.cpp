@@ -9,20 +9,32 @@ namespace {
 bool ProcessCatalog(const std::string& game, const std::filesystem::path& directory, bool verify)
 {
     const auto catalog = runtime::CharacterRegistry::TryCatalog(game);
-    if (!catalog) return false;
+    if (!catalog)
+    {
+        return false;
+    }
 
     const auto process = [&](const char* name, const std::string& text) {
         const auto path = directory / name;
         {
             std::ifstream input(path, std::ios::binary);
-            if (input && std::string(std::istreambuf_iterator<char>(input), {}) == text) return;
+            if (input && std::string(std::istreambuf_iterator<char>(input), {}) == text)
+            {
+                return;
+            }
         }
-        if (verify) throw std::runtime_error("Stale API: " + path.string());
+        if (verify)
+        {
+            throw std::runtime_error("Stale API: " + path.string());
+        }
         std::filesystem::create_directories(directory);
         std::ofstream output(path, std::ios::binary);
         output << text;
         output.close();
-        if (!output) throw std::runtime_error("Cannot write API: " + path.string());
+        if (!output)
+        {
+            throw std::runtime_error("Cannot write API: " + path.string());
+        }
     };
     process("CharacterAPI.json", catalog->Metadata(game));
     process("BehaviorAPI.lua", catalog->LuaAnnotations());

@@ -15,11 +15,19 @@ class ComponentCollection
 
     void Finish()
     {
-        if (--mDepth || (mPending.empty() && mRetired.empty())) return;
+        if (--mDepth || (mPending.empty() && mRetired.empty()))
+        {
+            return;
+        }
         auto retired = std::move(mRetired);
         std::erase(mItems, nullptr);
         for (auto& item : mPending)
-            if (item) Add(std::move(item));
+        {
+            if (item)
+            {
+                Add(std::move(item));
+            }
+        }
         mPending.clear();
         // 一覧を確定してから retired を破棄。デストラクタからの操作も許容する。
     }
@@ -39,16 +47,28 @@ public:
 
     void Remove(Component* target)
     {
-        if (!target) return;
+        if (!target)
+        {
+            return;
+        }
         for (auto* list : {&mItems, &mPending})
         {
             auto it = std::find_if(list->begin(), list->end(),
                 [target](const Item& item) { return item.get() == target; });
-            if (it == list->end()) continue;
+            if (it == list->end())
+            {
+                continue;
+            }
             auto removed = std::move(*it);
             removed->mAttached = false;
-            if (mDepth) mRetired.push_back(std::move(removed));
-            else list->erase(it);
+            if (mDepth)
+            {
+                mRetired.push_back(std::move(removed));
+            }
+            else
+            {
+                list->erase(it);
+            }
             return;
         }
     }
@@ -64,14 +84,24 @@ public:
         ++mDepth;
         Scope scope{*this};
         for (const auto& item : mItems)
-            if (item && !callback(*item)) break;
+        {
+            if (item && !callback(*item))
+            {
+                break;
+            }
+        }
     }
 
     template<class T>
     T* Find() const
     {
         for (const auto& item : mItems)
-            if (auto* match = dynamic_cast<T*>(item.get())) return match;
+        {
+            if (auto* match = dynamic_cast<T*>(item.get()))
+            {
+                return match;
+            }
+        }
         return nullptr;
     }
 
@@ -80,7 +110,12 @@ public:
     {
         std::vector<T*> result;
         for (const auto& item : mItems)
-            if (auto* match = dynamic_cast<T*>(item.get())) result.push_back(match);
+        {
+            if (auto* match = dynamic_cast<T*>(item.get()))
+            {
+                result.push_back(match);
+            }
+        }
         return result;
     }
 };

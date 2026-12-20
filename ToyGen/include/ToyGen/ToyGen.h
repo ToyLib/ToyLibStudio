@@ -34,6 +34,7 @@ class VisualComponent;
 
 namespace toygen {
 
+// フレームの経過秒に再生倍率と一時停止を適用し、作品内の時刻を積算する。
 class Clock
 {
 public:
@@ -60,6 +61,7 @@ struct Substeps
 // Excess frame time beyond the step budget is dropped.
 Substeps PlanSubsteps(float seconds, float maxStepSeconds, unsigned maxSteps);
 
+// 経過時間を固定幅の更新回数に変換し、次のフレームには一歩未満の端数だけを持ち越す。
 class FixedStepper
 {
 public:
@@ -190,6 +192,7 @@ struct OrbitView
 
 class App;
 
+// 注視点を中心に視点を回転させ、距離と角度からカメラの姿勢を決める。
 class OrbitCamera
 {
 public:
@@ -207,6 +210,7 @@ private:
     OrbitView mView;
 };
 
+// ワールド内の位置に文字を表示するためのビルボード操作窓口。
 class Label
 {
 public:
@@ -217,6 +221,7 @@ private:
     toy::TextBillboardComponent* mText;
 };
 
+// 画面上に固定した文字を、カメラの動きから独立して更新する。
 class HudText
 {
 public:
@@ -229,6 +234,7 @@ private:
 
 using Point = toy::CloudPoint;
 
+// 点群の更新を GPU で実行し、出力を PointCloud の描画元として渡す。
 class PointCompute
 {
 public:
@@ -243,6 +249,7 @@ private:
 
 using ComputeStorage = toy::ComputeStorage;
 
+// 計算シェーダーのバッファを binding 番号で指定し、転送と実行を制御する。
 class ComputeProgram
 {
 public:
@@ -279,6 +286,7 @@ private:
     toy::ComputeProgramComponent* mProgram;
 };
 
+// CPU から渡した点列または GPU の計算出力を点群として表示する。
 class PointCloud
 {
 public:
@@ -296,6 +304,7 @@ private:
     toy::PointCloudComponent* mCloud;
 };
 
+// 端点の組または連続する頂点列から、位置と表示状態を共有する線を描く。
 class Lines
 {
 public:
@@ -345,6 +354,7 @@ private:
     std::weak_ptr<toy::Texture> mTexture;
 };
 
+// 作品側からカメラ、照明、描画物を作成するための ToyGen 共通のアプリケーション基底。
 class App : public toy::Application
 {
 protected:

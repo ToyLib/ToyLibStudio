@@ -15,6 +15,7 @@
 
 namespace toy {
 
+// 描画パスから参照する GL プログラムを読み込み、描画時に使うキーに対応付ける。
 bool GLRenderer::LoadShaders()
 {
     std::string vShaderName;
@@ -119,7 +120,9 @@ bool GLRenderer::LoadShaders()
     auto points = std::make_shared<GLShader>();
     if (!points->Load((mShaderPath + "PointCloud.vert").c_str(),
                       (mShaderPath + "PointCloud.frag").c_str()))
+    {
         return false;
+    }
     mShaders["PointCloud"] = points;
 
     // Particle render

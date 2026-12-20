@@ -10,6 +10,7 @@ inline constexpr int VirtualHeight = 720;
 inline constexpr bool VulkanOnly = true;
 inline constexpr int ListPriority = 10;
 
+// 時計のシーンを起動する GameApplication のエントリーポイント。
 class Application final : public toy::kit::GameApplication
 {
 public:

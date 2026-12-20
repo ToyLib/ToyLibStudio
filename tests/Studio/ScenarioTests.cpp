@@ -62,7 +62,7 @@ void Scenarios()
     CHECK(narration.routes.at(1).next == story.start);
 
     for (auto nodes : {
-        R"([{"id":"a","text":"x","camera":{"position":"Cam","lookAt":{"actor":"A"},"duration":-1}}])",
+             R"([{"id":"a","text":"x","camera":{"position":"Cam","lookAt":{"actor":"A"},"duration":-1}}])",
         R"([{"id":"a","text":"x","camera":{"position":"Cam","lookAt":{"actor":"A","offset":[1,2]}}}])",
         R"([{"id":"a","text":"x","camera":{"position":"Cam","lookAt":{"actor":""}}}])",
         R"([{"id":"a","text":"x","environment":{"id":"../Night"}}])",
@@ -77,8 +77,14 @@ void Scenarios()
         R"([{"id":"a","text":"x","next":"a","signal":"done"}])"})
     {
         bool rejected = false;
-        try { ParseScenario(std::string(R"({"eventID":"Test","start":"a","nodes":)") + nodes + "}"); }
-        catch (const std::exception&) { rejected = true; }
+        try
+        {
+            ParseScenario(std::string(R"({"eventID":"Test","start":"a","nodes":)") + nodes + "}");
+        }
+        catch (const std::exception&)
+        {
+            rejected = true;
+        }
         CHECK(rejected);
     }
 }
@@ -107,8 +113,14 @@ void ScenarioEvents()
 
     auto unavailable = [&](const char* id)
     {
-        try { catalog.Get(id); }
-        catch (const std::runtime_error&) { return true; }
+        try
+        {
+            catalog.Get(id);
+        }
+        catch (const std::runtime_error&)
+        {
+            return true;
+        }
         return false;
     };
     CHECK(unavailable("renamed"));
@@ -118,12 +130,18 @@ void ScenarioEvents()
     fs::remove_all(assets);
 
     for (auto json : {
-        R"({"start":"a","nodes":[{"id":"a","text":"Hello"}]})",
+             R"({"start":"a","nodes":[{"id":"a","text":"Hello"}]})",
         R"({"eventID":"","start":"a","nodes":[{"id":"a","text":"Hello"}]})"})
     {
         bool rejected = false;
-        try { ParseScenario(json); }
-        catch (const std::exception&) { rejected = true; }
+        try
+        {
+            ParseScenario(json);
+        }
+        catch (const std::exception&)
+        {
+            rejected = true;
+        }
         CHECK(rejected);
     }
 }
@@ -183,8 +201,14 @@ void ScenarioEditing()
     Document draft;
     draft.Open(entries.front().file);
     auto rejects = [](auto action) {
-        try { action(); }
-        catch (const std::exception&) { return true; }
+        try
+        {
+            action();
+        }
+        catch (const std::exception&)
+        {
+            return true;
+        }
         return false;
     };
     CHECK(!draft.Dirty());
@@ -230,7 +254,10 @@ void ScenarioEditing()
     CHECK(draft.data["nodes"][i]["next"] == "opening");
     draft.Remove(draft.Add());
     fs::copy_file(source, dir / "duplicate.json");
-    for (const auto& e : Scan(dir)) CHECK(!e.error.empty());
+    for (const auto& e : Scan(dir))
+    {
+        CHECK(!e.error.empty());
+    }
     fs::copy_file(source, file, fs::copy_options::overwrite_existing);
     CHECK(rejects([&] { draft.Save(); }));
     CHECK(LoadScenario(file).start == "tracks");
@@ -244,8 +271,14 @@ void NewScenarioAndPreview()
     const auto assets = fs::temp_directory_path() / ("ScenarioNew_" + std::to_string(SDL_GetTicksNS()));
     const auto dir = assets / "Studio/Scenarios";
     auto rejects = [](auto action) {
-        try { action(); }
-        catch (const std::exception&) { return true; }
+        try
+        {
+            action();
+        }
+        catch (const std::exception&)
+        {
+            return true;
+        }
         return false;
     };
 

@@ -44,7 +44,9 @@ void ActorManager::Update(float deltaTime, bool uiPaused, float environmentDt)
         if (uiPaused && !actor->GetUpdateWhilePaused() && !actor->UsesUIStack())
         {
             if (actor->IsEnvironmentEffect() && environmentDt > 0.f)
+            {
                 actor->DispatchUpdate(environmentDt);
+            }
             continue;
         }
         actor->DispatchUpdate(deltaTime);
@@ -57,7 +59,10 @@ void ActorManager::Finalize()
 {
     for (auto& actor : mPendingActors)
     {
-        if (actor->GetState() != Actor::State::Dead) actor->ComputeWorldTransform();
+        if (actor->GetState() != Actor::State::Dead)
+        {
+            actor->ComputeWorldTransform();
+        }
         mActors.push_back(std::move(actor));
     }
     mPendingActors.clear();
@@ -65,8 +70,16 @@ void ActorManager::Finalize()
     // デストラクタが別の Actor を生成しても、回収中の配列を変更しない。
     std::vector<std::unique_ptr<Actor>> retired;
     for (auto& actor : mActors)
-        if (actor->GetState() == Actor::State::Dead) retired.push_back(std::move(actor));
-    if (!retired.empty()) std::erase(mActors, nullptr);
+    {
+        if (actor->GetState() == Actor::State::Dead)
+        {
+            retired.push_back(std::move(actor));
+        }
+    }
+    if (!retired.empty())
+    {
+        std::erase(mActors, nullptr);
+    }
 }
 
 std::vector<ActorManager::ActorInfo> ActorManager::Inspect() const
@@ -77,14 +90,19 @@ std::vector<ActorManager::ActorInfo> ActorManager::Inspect() const
     {
         for (const auto& item : *list)
         {
-            if (!item) continue;
+            if (!item)
+            {
+                continue;
+            }
             const Actor& actor = *item;
             ActorInfo info{actor.GetActorID(), typeid(actor), actor.GetState(),
                            list == &mPendingActors, actor.GetPosition(), actor.GetRotation(),
                            actor.GetScale(), {}};
             for (const auto* component : actor.GetAllComponents<Component>())
+            {
                 info.components.push_back({typeid(*component), component->GetUpdateOrder(),
                                            component->IsTickEnabled()});
+            }
             result.push_back(std::move(info));
         }
     }
@@ -99,7 +117,10 @@ void ActorManager::ApplyScreenLayouts()
         for (std::size_t i = 0; i < count; ++i)
         {
             auto* actor = (*list)[i].get();
-            if (actor->GetState() != Actor::State::Dead) actor->OnViewportChanged();
+            if (actor->GetState() != Actor::State::Dead)
+            {
+                actor->OnViewportChanged();
+            }
         }
     }
 }

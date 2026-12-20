@@ -20,9 +20,18 @@ struct Screen : UIScreen
     void OnInput(const InputState&) override
     {
         ++inputs;
-        if (input) input();
+        if (input)
+        {
+            input();
+        }
     }
-    void OnFocusLost() override { if (lost) lost(); }
+    void OnFocusLost() override
+    {
+        if (lost)
+        {
+            lost();
+        }
+    }
     void OnHidden() override { ++hidden; events += 'h'; }
     void OnLayoutChanged(const UIRect&) override { ++layouts; }
 };

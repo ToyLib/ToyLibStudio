@@ -106,6 +106,7 @@ private:
     std::vector<Cell> mCells;
 };
 
+// 画面上の座標で図形を組み立てるための 2D 描画窓口。
 class Canvas2D
 {
 public:

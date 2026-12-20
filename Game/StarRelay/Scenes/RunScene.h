@@ -13,6 +13,7 @@ class Delivery final : public toy::kit::CharacterModule
     void RegisterConditions() override;
 };
 
+// 配達ステージの開始から終了まで、登場人物とゲームの進行を管理する。
 class RunScene final : public toy::kit::IScene
 {
 public:

@@ -9,6 +9,7 @@
 
 namespace toy {
 
+// 描画要求を集め、レンダラーが各描画パスで処理できる順に整理する。
 class RenderQueue
 {
 public:

@@ -66,7 +66,7 @@ void GameFlow::DrawSceneSelector()
             ImGui::TextDisabled("No scenes registered.");
         }
         else if (ImGui::BeginListBox("##scenes", {-1, ImGui::GetTextLineHeightWithSpacing() *
-                      float(std::min<size_t>(mScenes.size(), 10)) + 2 * ImGui::GetStyle().FramePadding.y}))
+                                                              float(std::min<size_t>(mScenes.size(), 10)) + 2 * ImGui::GetStyle().FramePadding.y}))
         {
             for (const auto& entry : mScenes)
             {

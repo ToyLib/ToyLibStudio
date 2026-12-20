@@ -10,6 +10,7 @@ from behavior_distribution import manifest, verify
 
 
 def exercise(root, scanner):
+    """ゲームごとの配布物を一時領域に再現し、依存ファイルの不足を検出できるか確認する。"""
     for game in ("StarRelay", "OniTaiji"):
         report = manifest(repo, game, scanner)
         assert not report["diagnostics"], report["diagnostics"]

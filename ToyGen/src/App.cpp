@@ -25,6 +25,7 @@ namespace toygen {
 
 namespace {
 
+// ピクセル画像の描画に必要なリソースの寿命を管理する。
 class PixelArtOwner final : public toy::Actor
 {
 public:
@@ -177,7 +178,9 @@ std::filesystem::path App::ComputeShaderPath(const std::filesystem::path& name) 
 {
     if (name.has_root_path() || name.extension() != ".comp" ||
         std::find(name.begin(), name.end(), "..") != name.end())
+    {
         throw std::invalid_argument("Expected a project-relative .comp shader name");
+    }
 
     auto path = GetAssetManager()->ResolvePath(toy::Mount::Shaders, name);
     path += ".spv";
@@ -247,7 +250,9 @@ std::optional<ComputeProgram> App::AddComputeProgram(const std::filesystem::path
                                                       uint32_t bindings, uint32_t constantBytes)
 {
     if (!toy::RenderBackendState::Get().IsVK())
+    {
         return std::nullopt;
+    }
     auto path = ComputeShaderPath(shader);
     return ComputeProgram(*AddObject().CreateComponent<toy::ComputeProgramComponent>(
         path, bindings, constantBytes));
@@ -257,7 +262,9 @@ std::optional<PointCompute> App::AddPointCompute(const std::filesystem::path& sh
                                                  std::span<const Point> initial)
 {
     if (!toy::RenderBackendState::Get().IsVK())
+    {
         return std::nullopt;
+    }
     auto path = ComputeShaderPath(shader);
     return PointCompute(*AddObject().CreateComponent<toy::PointComputeComponent>(path, initial));
 }

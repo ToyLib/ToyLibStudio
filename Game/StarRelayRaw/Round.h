@@ -31,12 +31,21 @@ struct Round
     double Score() const { return elapsed + penalty; }
     double Remaining() const { return std::max(0., TimeLimit - Score()); }
     bool Finished() const { return state == State::Clear || state == State::Timeout; }
-    void Start() { if (state == State::Ready) state = State::Playing; }
+    void Start()
+    {
+        if (state == State::Ready)
+        {
+            state = State::Playing;
+        }
+    }
 
     // 磁石の効果が切れても、再使用までのカウントはまだ続きます。
     bool Activate()
     {
-        if (Finished() || cooldown > 0) return false;
+        if (Finished() || cooldown > 0)
+        {
+            return false;
+        }
         Start();
         cooldown = PulseCooldownSec;
         pulse = PulseDurationSec;
@@ -46,21 +55,33 @@ struct Round
     // dt は前のフレームから進んだ秒数です。タイマーは 0 で止めます。
     void Tick(float dt)
     {
-        if (state != State::Playing) return;
+        if (state != State::Playing)
+        {
+            return;
+        }
         elapsed += dt;
         cooldown = std::max(0.f, cooldown - dt);
         pulse = std::max(0.f, pulse - dt);
         protection = std::max(0.f, protection - dt);
-        if (Remaining() == 0) state = State::Timeout;
+        if (Remaining() == 0)
+        {
+            state = State::Timeout;
+        }
     }
 
     // 触れ続けても毎フレーム減点しないようにします。true のときだけ効果音を鳴らします。
     bool Hit()
     {
-        if (state != State::Playing || pulse > 0 || protection > 0) return false;
+        if (state != State::Playing || pulse > 0 || protection > 0)
+        {
+            return false;
+        }
         penalty += 3;
         protection = HitProtectionSec;
-        if (Remaining() == 0) state = State::Timeout;
+        if (Remaining() == 0)
+        {
+            state = State::Timeout;
+        }
         return true;
     }
 };

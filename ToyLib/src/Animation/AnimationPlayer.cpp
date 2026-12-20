@@ -13,8 +13,11 @@ namespace
     // 再生秒数を 1 周の範囲 [0, duration) に収める。長さ 0 のクリップは常に先頭を評価する。
     float LoopTime(float seconds, float duration)
     {
-        if (duration <= 0.0f || seconds <= 0.0f) return 0.0f;
-        const float time = std::fmod(seconds, duration);
+    if (duration <= 0.0f || seconds <= 0.0f)
+    {
+        return 0.0f;
+    }
+    const float time = std::fmod(seconds, duration);
         // 例: 0.5 秒を 0.1 秒で割ると丸め誤差で終端直前になる。
         const float tolerance = duration * std::numeric_limits<float>::epsilon();
         return duration - time <= tolerance ? 0.0f : time;
@@ -37,7 +40,10 @@ namespace
 
 void PoseBlender::Mix(LocalPose& pose, const LocalPose& target, float weight)
 {
-    if (pose.size() != target.size() || weight <= 0.f) return;
+    if (pose.size() != target.size() || weight <= 0.f)
+    {
+        return;
+    }
     if (weight >= 1.f)
     {
         pose = target;
@@ -47,7 +53,10 @@ void PoseBlender::Mix(LocalPose& pose, const LocalPose& target, float weight)
     {
         auto& a = pose[i];
         const auto& b = target[i];
-        if (!a.animated && !b.animated) continue;
+        if (!a.animated && !b.animated)
+        {
+            continue;
+        }
         a.position = Vector3::Lerp(a.position, b.position, weight);
         a.rotation = Quaternion::Slerp(a.rotation, b.rotation, weight);
         a.scale = Vector3::Lerp(a.scale, b.scale, weight);
@@ -67,16 +76,27 @@ bool AnimationPlayer::Valid(int clip) const
 
 int AnimationPlayer::Find(std::string_view name) const
 {
-    if (!mMesh || name.empty()) return -1;
+    if (!mMesh || name.empty())
+    {
+        return -1;
+    }
     const auto& clips = mMesh->GetAnimationClips();
     for (size_t i = 0; i < clips.size(); ++i)
-        if (clips[i].mName == name) return static_cast<int>(i);
+    {
+        if (clips[i].mName == name)
+        {
+            return static_cast<int>(i);
+        }
+    }
     return -1;
 }
 
 void AnimationPlayer::Seek(float seconds)
 {
-    if (!Valid(mState.clip) || !std::isfinite(seconds)) return;
+    if (!Valid(mState.clip) || !std::isfinite(seconds))
+    {
+        return;
+    }
     const auto& clip = mMesh->GetAnimationClips()[mState.clip];
     const float length = clip.mDurationSeconds;
     mFade = {};
@@ -92,7 +112,10 @@ void AnimationPlayer::Seek(float seconds)
 
 void AnimationPlayer::SetSpeed(float speed)
 {
-    if (std::isfinite(speed) && speed >= 0.f) mSpeed = speed;
+    if (std::isfinite(speed) && speed >= 0.f)
+    {
+        mSpeed = speed;
+    }
 }
 
 void AnimationPlayer::Start(int clip, bool loop, int next, AnimFlags flags)
@@ -108,7 +131,10 @@ void AnimationPlayer::Start(int clip, bool loop, int next, AnimFlags flags)
 
 void AnimationPlayer::Play(int clip, AnimFlags flags)
 {
-    if (!Valid(clip)) return;
+    if (!Valid(clip))
+    {
+        return;
+    }
     if (mState.clip == clip && mState.loop && !mPaused && mFade.source < 0)
     {
         mState.flags = flags;
@@ -124,15 +150,24 @@ void AnimationPlayer::PlayOnce(int clip, int next, AnimFlags flags)
 
 void AnimationPlayer::PlayOnce(int clip, OnceOptions options, AnimFlags flags)
 {
-    if (!Valid(clip) || !std::isfinite(options.blendIn) || !std::isfinite(options.blendOut)) return;
+    if (!Valid(clip) || !std::isfinite(options.blendIn) || !std::isfinite(options.blendOut))
+    {
+        return;
+    }
     const int next = options.next.value_or(LoopClip());
     BeginFade(clip, false, Valid(next) ? next : -1, flags, options.blendIn);
-    if (Valid(next) && options.blendOut > 0.f) mState.blendOut = options.blendOut;
+    if (Valid(next) && options.blendOut > 0.f)
+    {
+        mState.blendOut = options.blendOut;
+    }
 }
 
 void AnimationPlayer::CrossFade(int clip, float duration, AnimFlags flags)
 {
-    if (!Valid(clip) || !std::isfinite(duration)) return;
+    if (!Valid(clip) || !std::isfinite(duration))
+    {
+        return;
+    }
     if (duration < .0001f || !Valid(mState.clip))
     {
         Play(clip, flags);
@@ -161,17 +196,30 @@ void AnimationPlayer::BeginFade(int clip, bool loop, int next, AnimFlags flags, 
     fade.duration = duration;
     fade.frozen = (mFade.source >= 0 || !mState.loop) && !mPose.empty()
                   && mRevision == mMesh->GetPoseRevision();
-    if (fade.frozen) mSource = mPose;
+    if (fade.frozen)
+    {
+        mSource = mPose;
+    }
     Start(clip, loop, next, flags);
     mFade = fade;
 }
 
+// 再生時刻を進め、ループやクリップの切り替えを考慮してこのフレームの姿勢を更新する。
 void AnimationPlayer::Update(float dt)
 {
-    if (!mMesh || mPaused || !std::isfinite(dt) || dt < 0.f) return;
+    if (!mMesh || mPaused || !std::isfinite(dt) || dt < 0.f)
+    {
+        return;
+    }
     const auto revision = mMesh->GetPoseRevision();
-    if (mRevision && mRevision != revision) mFade = {};
-    if (mRevision == revision && (mState.finished || !Valid(mState.clip))) return;
+    if (mRevision && mRevision != revision)
+    {
+        mFade = {};
+    }
+    if (mRevision == revision && (mState.finished || !Valid(mState.clip)))
+    {
+        return;
+    }
     mRevision = revision;
     const auto& rig = mMesh->Rig();
     if (!Valid(mState.clip))
@@ -185,7 +233,10 @@ void AnimationPlayer::Update(float dt)
     const auto* fixed = mFixedNode.empty() ? nullptr : &mFixedNode;
     // 通常はフレーム開始時、単発終了時だけ終端の時刻で混合する。
     const auto applyFade = [&](float offset) {
-        if (!Valid(mFade.source)) return;
+        if (!Valid(mFade.source))
+        {
+            return;
+        }
         const float elapsed = mFade.elapsed + offset;
         if (elapsed >= mFade.duration)
         {
@@ -266,6 +317,9 @@ void AnimationPlayer::Update(float dt)
         }
         SkeletonEvaluator::Evaluate(rig, mPose, mPalette);
     }
-    if (!mState.finished) mState.time = mState.loop ? LoopTime(time + step, length) : time + step;
+    if (!mState.finished)
+    {
+        mState.time = mState.loop ? LoopTime(time + step, length) : time + step;
+    }
 }
 } // namespace toy

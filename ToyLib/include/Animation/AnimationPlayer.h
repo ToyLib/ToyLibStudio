@@ -34,6 +34,7 @@ struct PoseBlender
     static void Mix(LocalPose& pose, const LocalPose& target, float weight);
 };
 
+// 再生中のクリップと再生位置を管理し、時刻に対応する骨格の姿勢を求める。
 class AnimationPlayer
 {
 public:
@@ -47,7 +48,10 @@ public:
     void CrossFade(int clip, float duration, AnimFlags flags = AnimFlags::None);
     void FixTranslation(std::string node)
     {
-        if (mFixedNode == node) return;
+        if (mFixedNode == node)
+        {
+            return;
+        }
         mFixedNode = std::move(node);
         mRevision = 0;
     }

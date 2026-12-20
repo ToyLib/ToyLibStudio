@@ -191,7 +191,13 @@ void CheckPlayerInputParity(toy::kit::Character& body, const toy::kit::character
         std::string Description() const override { return "finish on second update"; }
         int remaining = 0;
         void Start() override { remaining = 2; }
-        void Update(float) override { if (--remaining == 0) Finish(); }
+        void Update(float) override
+        {
+            if (--remaining == 0)
+            {
+                Finish();
+            }
+        }
     };
     struct Probe final : toy::kit::CharacterModule
     {
@@ -224,15 +230,19 @@ void CheckPlayerInputParity(toy::kit::Character& body, const toy::kit::character
         using Requests = std::vector<std::pair<std::string, bool>>;
         Requests log;
         for (const auto& id : ctx.allowed)
+        {
             controller.actions.emplace(id, rt::ActionSpec{id, id, [&](auto&, const auto& request) {
                 log.emplace_back(request.id, request.input != nullptr);
                 return true;
             }});
+        }
         auto compare = [&](std::initializer_list<Button> keys, std::initializer_list<std::string> actions) {
             const auto input = toy::InputState::FromPressed(keys);
             Requests expected;
             for (const auto& id : actions)
+            {
                 expected.emplace_back(id, registry.actions.at(id).requiresInput);
+            }
 
             log.clear();
             native->Input(ctx, input);
@@ -269,16 +279,25 @@ void CheckPlayerDesigner(toy::Application& app, bool lua)
     auto registry = rt::CharacterRegistry::ForProject(game.game, toby);
     for (auto& row : graph.states)
     {
-        if (row.id != "Field" && row.id != "Battle") continue;
+        if (row.id != "Field" && row.id != "Battle")
+        {
+            continue;
+        }
         row.behavior = "OniTaiji.Toby." + row.id;
         row.implementation = lua ? "Lua" : "C++";
-        if (!lua) continue;
+        if (!lua)
+        {
+            continue;
+        }
         const auto id = edits.Copy(game, edits.Name(game, toby.id + "_" + row.id), registry, row.behavior);
         CHECK(edits.scripts.at(id).requiredActions == registry.behaviors.at(row.behavior).requiredActions);
         row.behavior = id;
     }
     RuntimePreview test(app, game, toby, graph, toby, Vector3(0,0,2), {}, false, &edits);
-    if (lua) CheckPlayerInputParity(test.Body(), toby);
+    if (lua)
+    {
+        CheckPlayerInputParity(test.Body(), toby);
+    }
     const auto& states = test.Machine();
     CHECK(states.Current() == "Field");
     for (int i = 0; i < 3; ++i)
@@ -334,6 +353,7 @@ void CheckPlayerDesigner(toy::Application& app, bool lua)
     CHECK(test.Actions().Active().empty());
 }
 
+// 戦闘中のキャラクターを進め、攻撃や被弾に伴う状態変化を実際のゲーム環境で確認する。
 void CheckFighters(toy::Application& app)
 {
     using namespace toy::kit::character;
@@ -370,7 +390,10 @@ void CheckFighters(toy::Application& app)
         test.MoveTarget(Vector3(0, 0, 48));
         test.Update(dt);
         CHECK(states.Current() == "Return");
-        for (int i = 0; i < 45; ++i) test.Update(dt);
+        for (int i = 0; i < 45; ++i)
+        {
+            test.Update(dt);
+        }
         CHECK(states.Current() == "Patrol");
         const auto time = states.Elapsed();
         test.Body().TakeDamage(1);
@@ -394,7 +417,10 @@ void CheckFighters(toy::Application& app)
         CHECK(test.Machine().Current() == (patrol ? "Alert" : "Chase"));
         test.MoveTarget(test.Body().GetForward() * 1.5f);
         sense();
-        for (int i = 0; i < 90 && !test.Body().IsAttacking(); ++i) test.Update(dt);
+        for (int i = 0; i < 90 && !test.Body().IsAttacking(); ++i)
+        {
+            test.Update(dt);
+        }
         CHECK(test.Machine().Current() == "Battle" && test.Body().IsAttacking());
         test.Body().TakeDamage(10000);
         CHECK(test.Machine().Current() == "Dead");
@@ -440,7 +466,11 @@ void CheckFighters(toy::Application& app)
             app.GetActorManager()->Update(dt, false);
             actor->Update(dt);
             CHECK(actor->GetBehavior()->Diagnostic().empty());
-            if (body.IsAttackColliderActive()) { struck = true; break; }
+            if (body.IsAttackColliderActive())
+            {
+                struck = true;
+                break;
+            }
         }
         CHECK(actor->Machine().Current() == "Battle" && struck);
         body.TakeDamage(10000);
@@ -516,7 +546,10 @@ void CheckFighters(toy::Application& app)
         test.Update(dt);
         CHECK(GetDistanceXZ(test.Body(), Vector3::Zero) < .001f);
         test.MoveTarget(Vector3(3.5f, 0, 0));
-        for (int i = 0; i < 60; ++i) test.Update(dt);
+        for (int i = 0; i < 60; ++i)
+        {
+            test.Update(dt);
+        }
         CHECK(std::abs(test.Body().GetPosition().x - 2.5f) < .001f);
         test.SetTargetPresent(false);
         test.Update(dt);
@@ -549,6 +582,7 @@ void CheckFighters(toy::Application& app)
     group.StopAll();
 }
 
+// NPC をシーンに配置し、登録した振る舞いとアクションが実際の更新で連携することを確かめる。
 void CheckRuntimeNPC(toy::Application& app)
 {
     using namespace toy::kit::character;
@@ -606,7 +640,10 @@ void CheckRuntimeNPC(toy::Application& app)
             other.On("Done").Connect([](const auto&) { CHECK(false); });
             router->On("Done").Connect([&](const BehaviorEvent& event) {
                 CHECK(event.sender == master.id && event.state == "Trial");
-                if (++delivered == 1) router->Post(event);
+                if (++delivered == 1)
+                {
+                    router->Post(event);
+                }
             });
             auto events = draft;
             events.states.push_back({"Next", "ToyKit.Inactive", {}, {}, "C++"});
@@ -676,7 +713,10 @@ void CheckRuntimeNPC(toy::Application& app)
                     explicit Send(EventTarget target) : destination(target) {}
                     void Lifecycle(rt::BehaviorContext& ctx, rt::Phase phase) override
                     {
-                        if (phase == rt::Phase::Enter) ctx.Emit("Done", destination);
+                        if (phase == rt::Phase::Enter)
+                        {
+                            ctx.Emit("Done", destination);
+                        }
                     }
                 };
                 auto send = [&](Prefab* target, EventTarget destination) {
@@ -746,9 +786,15 @@ void CheckRuntimeNPC(toy::Application& app)
                                            {"walkMin", 1}, {"walkMax", 1}};
         auto walker = master;
         rt::CharacterRuntime wander(&app, walker, {}, &player, registry, &draft);
-        for (int i = 0; i < 10; ++i) wander.Update(.1f);
+        for (int i = 0; i < 10; ++i)
+        {
+            wander.Update(.1f);
+        }
         CHECK(GetDistanceXZ(wander.GetBody(), Vector3::Zero) > 1.5f);
-        for (int i = 0; i < 20; ++i) wander.Update(.1f);
+        for (int i = 0; i < 20; ++i)
+        {
+            wander.Update(.1f);
+        }
         CHECK(wander.GetBehavior()->Diagnostic().empty());
     }
     auto registry = rt::CharacterRegistry::ForProject("Game/OniTaiji", master);
@@ -814,8 +860,12 @@ void CheckSkyAndWeather(toy::Application& app)
     CHECK(item.world.GetTranslation() == renderer->GetInvViewMatrix().GetTranslation());
     const auto expected = renderer->GetViewMatrix() * renderer->GetProjectionMatrix();
     for (int row = 0; row < 4; ++row)
+    {
         for (int col = 0; col < 4; ++col)
+        {
             CHECK(item.viewProj.mat[row][col] == expected.mat[row][col]);
+        }
+    }
 
     queue.Clear();
     constexpr float amounts[][4] = {
@@ -830,8 +880,12 @@ void CheckSkyAndWeather(toy::Application& app)
         CHECK(env->State().overlay.flare == amounts[i][3]);
     }
     for (auto* visual : renderer->VisualComponents())
+    {
         if (auto* overlay = dynamic_cast<toy::WeatherOverlayComponent*>(visual))
+        {
             overlay->GatherRenderItems(queue);
+        }
+    }
     CHECK(queue.Items().size() == 1);
     CHECK(queue.GetOverlayPayload(queue.Items().front().payloadIndex).snowAmount == .8f);
     env->Clear();
@@ -863,7 +917,10 @@ void CheckFootPlane(toy::Application& app)
             float p[3];
             std::memcpy(p, bytes + i * mesh->GetVertexStrideBytes(), sizeof(p));
             float y = .5f * p[0];
-            if (std::abs(p[0]) <= extent && std::abs(p[2]) <= extent) y = std::max(y, level);
+            if (std::abs(p[0]) <= extent && std::abs(p[2]) <= extent)
+            {
+                y = std::max(y, level);
+            }
             CHECK(std::abs(p[1] - y - .2f) < .001f);
         }
     };
@@ -1212,11 +1269,17 @@ void CheckMenus(toy::Application& app)
     CHECK(ui->IsGamePaused());
     top()->Decide();
     CHECK(visits == 2 && !ui->IsGamePaused());
-    for (int i = 0; i < 5; ++i) flow.Update(2.f);
+    for (int i = 0; i < 5; ++i)
+    {
+        flow.Update(2.f);
+    }
     CHECK(run->ShowResult({.retry = false, .titleScene = "Title"}));
     CHECK(top() && top()->GetItemCount() == 1);
     top()->Decide();
-    for (int i = 0; i < 5; ++i) flow.Update(2.f);
+    for (int i = 0; i < 5; ++i)
+    {
+        flow.Update(2.f);
+    }
     CHECK(visits == 2 && !ui->IsGamePaused());
     flow.Shutdown();
     app.GetActorManager()->Finalize();
@@ -1392,17 +1455,24 @@ void CheckFieldBoundary(toy::Application& app)
     CHECK(std::abs(area.min.x + 99.f) < .001f && std::abs(area.max.z - 99.f) < .001f);
     // 中心だけでなく、足元の前後左右も地形上に残ることを確認する。
     for (float x : {-150.f, 0.f, 150.f})
-    for (float z : {-150.f, 0.f, 150.f})
     {
-        if (x == 0 && z == 0) continue;
-        field.hero->SetPosition(Vector3(x, 10, z));
-        const auto p = field.hero->GetPosition();
-        CHECK(p.x == std::clamp(x, area.min.x, area.max.x));
-        CHECK(p.z == std::clamp(z, area.min.z, area.max.z));
-        toy::GroundHit hit;
-        for (const auto& offset : {Vector3::Zero, Vector3::UnitX, Vector3::UnitZ,
-                                   Vector3::UnitX * -1.f, Vector3::UnitZ * -1.f})
-            CHECK(app.GetPhysWorld()->Terrain().HighestAt(p + offset * .5f, hit));
+        for (float z : {-150.f, 0.f, 150.f})
+        {
+            if (x == 0 && z == 0)
+            {
+                continue;
+            }
+            field.hero->SetPosition(Vector3(x, 10, z));
+            const auto p = field.hero->GetPosition();
+            CHECK(p.x == std::clamp(x, area.min.x, area.max.x));
+            CHECK(p.z == std::clamp(z, area.min.z, area.max.z));
+            toy::GroundHit hit;
+            for (const auto& offset : {Vector3::Zero, Vector3::UnitX, Vector3::UnitZ,
+                                       Vector3::UnitX * -1.f, Vector3::UnitZ * -1.f})
+            {
+                CHECK(app.GetPhysWorld()->Terrain().HighestAt(p + offset * .5f, hit));
+            }
+        }
     }
     auto shared = ParseHudLayout(R"({"version":1,"id":"Field","slots":[
         {"id":"MirrorView","type":"Image","captureId":"FieldMirror","layout":{"size":[128,128]}}
@@ -1427,7 +1497,9 @@ void CheckFieldBoundary(toy::Application& app)
             auto& playerView = RegisterSceneCapture("PlayerCamera");
             CHECK(playerView.material == toy::SurfaceMode::Monitor); // project overrides standard
             for (const char* id : {"Mirror", "Water", "Monitor", "RearView", "MiniMap"})
+            {
                 RegisterSceneCapture(id);
+            }
             RegisterSceneCapture("MiniMap").camera.width = 192;
             CHECK(Captures().empty() && !HudCaptureActor("PlayerCamera"));
         }
@@ -1450,7 +1522,10 @@ void CheckFieldBoundary(toy::Application& app)
     auto* hero = app.GetActorManager()->Create<toy::Actor>();
     auto* mesh = hero->CreateComponent<toy::SkeletalMeshComponent>();
     mesh->SetMesh(app.GetAssetManager()->GetMesh(toy::Mount::ToyKit, "Models/Hero/hero_m.gltf"));
-    if (auto* player = mesh->Animation()) player->Play(0);
+    if (auto* player = mesh->Animation())
+    {
+        player->Play(0);
+    }
     mesh->OnUpdate(.05f);
     capture->attachment.mode = CaptureMount::FollowBone;
     capture->attachment.bone = "skull";
@@ -1515,7 +1590,10 @@ struct SmokeApp : toy::Application
     void InitGame() override
     {
 #if TOY_ENABLE_OPENGL
-        if (SDL_GL_GetCurrentContext()) GetRenderer()->SetVSync(false);
+        if (SDL_GL_GetCurrentContext())
+        {
+            GetRenderer()->SetVSync(false);
+        }
 #endif
         if (std::getenv("TOY_TEST_AUDIO_LIFETIME"))
         {
@@ -1649,8 +1727,13 @@ struct SmokeApp : toy::Application
             dialogueTime = GetEnvironmentSystem()->EffectSeconds();
             toy::ParticleComponent* snow = nullptr;
             for (auto* visual : GetRenderer()->VisualComponents())
+            {
                 if (auto* effect = dynamic_cast<toy::ParticleComponent*>(visual);
-                    effect && effect->GetOwner()->GetActorID() == "Snow") snow = effect;
+                    effect && effect->GetOwner()->GetActorID() == "Snow")
+                {
+                    snow = effect;
+                }
+            }
             CHECK(snow);
             const float before = snow->Emitter().Elapsed();
             room.Tick(dt);
@@ -1689,11 +1772,23 @@ int CharacterWorkflow(bool writing);
 
 int main(int argc, char** argv)
 {
-    if (argc > 1) toy::RenderBackendState::Get().Set(toy::ParseRenderBackend(argv[1]));
-    if (argc == 3 && std::string_view(argv[2]) == "--workflow-write") return CharacterWorkflow(true);
-    if (argc == 3 && std::string_view(argv[2]) == "--workflow-read") return CharacterWorkflow(false);
+    if (argc > 1)
+    {
+        toy::RenderBackendState::Get().Set(toy::ParseRenderBackend(argv[1]));
+    }
+    if (argc == 3 && std::string_view(argv[2]) == "--workflow-write")
+    {
+        return CharacterWorkflow(true);
+    }
+    if (argc == 3 && std::string_view(argv[2]) == "--workflow-read")
+    {
+        return CharacterWorkflow(false);
+    }
     SmokeApp app;
-    if (!app.Initialize()) return 1;
+    if (!app.Initialize())
+    {
+        return 1;
+    }
     app.RunLoop();
     app.Shutdown();
     CHECK(app.frame >= 3);

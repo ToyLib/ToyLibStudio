@@ -83,7 +83,10 @@ bool GLRenderer::Initialize(const Application* app)
     // A complete sampler binding is required even for untextured mesh draws.
     const unsigned char white[] = {255, 255, 255, 255};
     mMeshFallback = std::make_shared<Texture>();
-    if (!mMeshFallback->CreateFromPixels(white, 1, 1, true)) return false;
+    if (!mMeshFallback->CreateFromPixels(white, 1, 1, true))
+    {
+        return false;
+    }
 
     // Common geometry
     CreateSpriteVerts();
@@ -359,6 +362,7 @@ void GLRenderer::CreateSceneUBO()
     glBindBuffer(GL_UNIFORM_BUFFER, 0);
 }
 
+// カメラと照明など複数の描画パスで共有する値を GL のシーン用バッファに転送する。
 void GLRenderer::UploadSceneUBO()
 {
     if (!mSceneUBO)

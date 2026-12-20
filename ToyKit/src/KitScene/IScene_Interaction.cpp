@@ -10,8 +10,14 @@ namespace toy::kit {
 
 void IScene::ProcessPlayerInput(const InputState& input, bool interactPressed)
 {
-    if (!mApp) return;
-    if (auto* ui = mApp->GetUIStack(); ui && ui->IsGamePaused()) return;
+    if (!mApp)
+    {
+        return;
+    }
+    if (auto* ui = mApp->GetUIStack(); ui && ui->IsGamePaused())
+    {
+        return;
+    }
     // 決定したフレームの入力をジャンプなどへ重ねて渡さない。
     if (interactPressed && mInteractions.TryInteract(mCharacters.Player()))
     {
@@ -31,7 +37,10 @@ void IScene::RegisterNPCInteraction(std::string type, InteractionDesc desc)
 
 void IScene::RegisterNPCTalk(std::string type, NPCTalkDesc desc)
 {
-    if (desc.npcRole.empty()) desc.npcRole = type;
+    if (desc.npcRole.empty())
+    {
+        desc.npcRole = type;
+    }
     mNPCInteractions.insert_or_assign(std::move(type), [this, desc = std::move(desc)](Prefab& npc) {
         RegisterTalk(npc, desc);
     });
@@ -53,12 +62,22 @@ void IScene::BindTalks()
     for (auto& [target, desc] : mPendingTalks)
     {
         auto* body = target.Resolve();
-        if (!body) continue;
+        if (!body)
+        {
+            continue;
+        }
         DialogueController* dialogue = nullptr;
         for (const auto& [id, controller] : mDialogues)
         {
-            if (!desc.dialogue.empty() && desc.dialogue != id) continue;
-            if (dialogue) { dialogue = nullptr; break; }
+            if (!desc.dialogue.empty() && desc.dialogue != id)
+            {
+                continue;
+            }
+            if (dialogue)
+            {
+                dialogue = nullptr;
+                break;
+            }
             dialogue = controller.get();
         }
         if (!dialogue)
@@ -67,7 +86,10 @@ void IScene::BindTalks()
                     desc.scenario.c_str(), desc.dialogue.c_str());
             continue;
         }
-        if (!dialogue->Supports(desc.scenario)) continue;
+        if (!dialogue->Supports(desc.scenario))
+        {
+            continue;
+        }
         RegisterInteraction(*body, {
             .radius = desc.radius,
             .prompt = std::move(desc.prompt),
@@ -80,9 +102,15 @@ void IScene::BindTalks()
                     dialogue->Play(talk.scenario, {talk.playerRole, player->GetTargetHandle()},
                                    {talk.npcRole, npc}, [this, npc, end = talk.onEnd](const std::string& result) {
                                        mCharacters.SetNPCDialogue(npc.Resolve(), false);
-                                       if (end) end(result);
+                                       if (end)
+                                       {
+                                           end(result);
+                                       }
                                    });
-                    if (dialogue->IsPlaying()) mCharacters.SetNPCDialogue(npc.Resolve(), true);
+                    if (dialogue->IsPlaying())
+                    {
+                        mCharacters.SetNPCDialogue(npc.Resolve(), true);
+                    }
                 }
             }
         });
@@ -94,7 +122,10 @@ void IScene::CreateInteractionHint(std::string id)
 {
     Hud().ShowTextWhen(std::move(id), [this](TextSpriteComponent& text) {
         const auto* interaction = CurrentInteraction();
-        if (!interaction || interaction->prompt.empty()) return false;
+        if (!interaction || interaction->prompt.empty())
+        {
+            return false;
+        }
         text.SetText(interaction->prompt);
         return true;
     });
@@ -105,7 +136,10 @@ TextSpriteComponent* IScene::CreateInteractionHint(std::string id, UIRect fallba
     auto* owner = CreateActor<Actor>();
     return CreateHudText(*owner, Hud(), std::move(id), fallback, std::move(font), [this, owner] {
         const auto* interaction = CurrentInteraction();
-        if (!interaction || interaction->prompt.empty()) return false;
+        if (!interaction || interaction->prompt.empty())
+        {
+            return false;
+        }
         owner->GetComponent<TextSpriteComponent>()->SetText(interaction->prompt);
         return true;
     });
@@ -121,7 +155,10 @@ DialogueController* IScene::CreateDialogue(std::string id, MessageBoxActor::Desc
     message->SetKeepEnvironmentRunning(true);
     if (choices)
     {
-        if (!choices->font) choices->font = box.font;
+        if (!choices->font)
+        {
+            choices->font = box.font;
+        }
         choices->allowCancel = false;
         choices->pauseGame = true;
         auto* list = CreateActor<ChoiceListActor>(*choices);

@@ -26,12 +26,18 @@ public:
     {
         const auto first = queue.Items().size();
         SkeletalMeshComponent::GatherRenderItems(queue);
-        if (!GetMesh()) return;
+        if (!GetMesh())
+        {
+            return;
+        }
         const auto fur = GetMesh()->GetMaterial(4);
         for (auto i = first; i < queue.Items().size(); ++i)
         {
             auto& item = queue.Items()[i];
-            if (!fur || item.material.ptr != fur.get()) continue;
+            if (!fur || item.material.ptr != fur.get())
+            {
+                continue;
+            }
             auto payload = queue.GetSkinnedMeshPayload(item.payloadIndex);
             payload.opacity = .45f;
             item.payloadIndex = queue.PushSkinnedMeshPayload(payload);
@@ -40,6 +46,7 @@ public:
     }
 };
 
+// 時刻に応じて時計の表示を更新する。シーンに属する描画物をここで管理する。
 class ClockScene final : public IScene
 {
 public:
@@ -75,7 +82,10 @@ private:
         mesh->SetMesh(GetApp()->GetAssetManager()->GetMesh(mount, file));
         if constexpr (std::is_base_of_v<SkeletalMeshComponent, T>)
         {
-            if (auto* player = mesh->Animation()) player->Play(0);
+            if (auto* player = mesh->Animation())
+            {
+                player->Play(0);
+            }
         }
         return actor;
     }
@@ -83,13 +93,23 @@ private:
     void ValidateLayout(const SceneDesc& scene, SceneDiagnostics& report) const override
     {
         for (const auto* id : {"Dial", "Wolf", "CatStart", "CatEnd"})
-            if (!scene.Markers().Find(id)) report.BlockLayout(id, "missing clock marker");
+        {
+            if (!scene.Markers().Find(id))
+            {
+                report.BlockLayout(id, "missing clock marker");
+            }
+        }
     }
 
     void OnLayoutLoaded() override
     {
         for (const auto* id : {"Dial", "Wolf", "CatStart", "CatEnd"})
-            if (!FindMarker(id)) return;
+        {
+            if (!FindMarker(id))
+            {
+                return;
+            }
+        }
         UseFixedCamera(Vector3::Zero, Vector3(0, 0, -1));
         const auto center = FindMarker("Dial")->position;
         Model(toy::Mount::Assets, "dial.glb", center, .005f)->SetRotation(Quaternion(Vector3::UnitY, Math::Pi));
@@ -124,7 +144,10 @@ private:
         {
             auto* glyph = digits[i] = hud->CreateComponent<SpriteComponent>();
             glyph->SetIsTopLeft(false);
-            if (i < 8) glyph->SetOffset(Vector3{720.f + i * 64, 624, 0});
+            if (i < 8)
+            {
+                glyph->SetOffset(Vector3{720.f + i * 64, 624, 0});
+            }
             else
             {
                 glyph->SetScale(.4f, .4f);
@@ -137,7 +160,10 @@ private:
     void SetPeriod(int h)
     {
         const int index = h < 5 || h >= 20 ? 3 : h < 11 ? 0 : h < 16 ? 1 : 2;
-        if (period == index) return;
+        if (period == index)
+        {
+            return;
+        }
         period = index;
         const Vector3 ambient[] = {Vector3{.3f,.3f,.3f},Vector3{1,1,1},Vector3{.6f,.6f,.5f},Vector3{.72f,.72f,.82f}};
         const Vector3 diffuse[] = {Vector3{.8f,.8f,.8f},Vector3{1,1,1},Vector3{.6f,.3f,.1f},Vector3{.35f,.25f,.45f}};
@@ -176,14 +202,23 @@ private:
 
     void Update(float dt) override
     {
-        if (!forest) return;
+        if (!forest)
+        {
+            return;
+        }
         const auto now = std::time(nullptr);
         if (now != lastTick)
         {
-            if (const auto* time = std::localtime(&now)) Tick(*time);
+            if (const auto* time = std::localtime(&now))
+            {
+                Tick(*time);
+            }
             lastTick = now;
         }
-        if (runTime >= 10) return;
+        if (runTime >= 10)
+        {
+            return;
+        }
         runTime += dt;
         runner->SetVisible(runTime < 10);
         cat->SetPosition(Project(start + (end-start) * (runTime / 10)));

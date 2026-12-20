@@ -31,7 +31,10 @@ bool VisualComponent::GetCullingBounds(Cube& bounds) const
     auto* owner = GetOwner();
     auto* collider = owner ? owner->GetComponent<ColliderComponent>() : nullptr;
     auto* volume = collider ? collider->GetBoundingVolume() : (owner ? owner->GetComponent<BoundingVolumeComponent>() : nullptr);
-    if (!volume) return false;
+    if (!volume)
+    {
+        return false;
+    }
     bounds = volume->GetWorldAABB();
     return true;
 }

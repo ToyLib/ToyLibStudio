@@ -15,12 +15,17 @@ void RunOniTaijiTests()
         std::set<std::string> choices;
         for (const auto& preset : toy::kit::StateMachinePresets())
         {
-            if (!preset.Supports(actor.role)) continue;
+            if (!preset.Supports(actor.role))
+            {
+                continue;
+            }
             CHECK(choices.insert(preset.name).second);
             auto graph = preset.build(kit.GraphId(actor));
             kit.Validate(actor, graph);
             for (const auto& row : graph.states)
+            {
                 CHECK(kit.Create(row, actor.id)->PrepareEnter().empty());
+            }
             graph.states.clear();
             CHECK(!preset.build(kit.GraphId(actor)).states.empty());
         }
@@ -45,7 +50,10 @@ void RunOniTaijiTests()
     CHECK(toy::kit::character::CharacterJson(player).find("stateGraph") == std::string::npos);
     const auto& native = registry.nativeGraphs.at("Toby");
     registry.Validate(player, native);
-    for (const auto& state : native.states) CHECK(state.implementation == "C++");
+    for (const auto& state : native.states)
+    {
+        CHECK(state.implementation == "C++");
+    }
     CHECK(native.initial == "Field" && native.states.size() == 4);
     CHECK(native.transitions.front().operation == toy::kit::runtime::Operation::Reset);
     CHECK(native.transitions.at(2).operation == toy::kit::runtime::Operation::Pop);
@@ -64,9 +72,13 @@ void RunOniTaijiTests()
         toy::kit::character::StateDefinition row{state, "OniTaiji.Toby." + state, {}, {}};
         const auto native = registry.Create(row, player.id);
         if (state == "Field")
+        {
             CHECK(dynamic_cast<onitaiji::TobyField*>(native.get()));
+        }
         else
+        {
             CHECK(dynamic_cast<onitaiji::TobyBattle*>(native.get()));
+        }
 
         CHECK(registry.behaviors.at(row.behavior).script == "Toby_" + state + ".lua");
         row.implementation = "Lua";

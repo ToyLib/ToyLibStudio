@@ -19,9 +19,18 @@ struct PreviewGuides
         a = Vector3::TransformWithPerspDiv(a, view, 1);
         b = Vector3::TransformWithPerspDiv(b, view, 1);
         const float nearZ = -projection.mat[3][2] / projection.mat[2][2];
-        if (a.z < nearZ && b.z < nearZ) return;
-        if (a.z < nearZ) a += (b - a) * ((nearZ - a.z) / (b.z - a.z));
-        if (b.z < nearZ) b += (a - b) * ((nearZ - b.z) / (a.z - b.z));
+        if (a.z < nearZ && b.z < nearZ)
+        {
+            return;
+        }
+        if (a.z < nearZ)
+        {
+            a += (b - a) * ((nearZ - a.z) / (b.z - a.z));
+        }
+        if (b.z < nearZ)
+        {
+            b += (a - b) * ((nearZ - b.z) / (a.z - b.z));
+        }
         auto screen = [&](Vector3 point)
         {
             const auto p = Vector3::TransformWithPerspDiv(point, projection, 1);
@@ -56,8 +65,15 @@ struct PreviewGuides
                            i & 4 ? box.max.z : box.min.z);
         };
         for (int i = 0; i < 8; ++i)
+        {
             for (int axis : {1, 2, 4})
-                if (!(i & axis)) Line(corner(i), corner(i | axis), color);
+            {
+                if (!(i & axis))
+                {
+                    Line(corner(i), corner(i | axis), color);
+                }
+            }
+        }
     }
 
 };

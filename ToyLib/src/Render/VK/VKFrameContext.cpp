@@ -117,6 +117,7 @@ void VKFrameContext::Shutdown()
     mRecording = false;
 }
 
+// 再利用するフレームの完了を待って画像を取得し、記録を開始できるか、再作成や停止が必要かを返す。
 VKFrameContext::Result VKFrameContext::Begin(float& waitMs)
 {
     FrameSync& frame = mFrames[mFrameIndex];
@@ -176,7 +177,10 @@ VKFrameContext::Result VKFrameContext::Begin(float& waitMs)
     {
         return Result::Recreate;
     }
-    if (ar == VK_TIMEOUT || ar == VK_NOT_READY) return Result::Skip;
+    if (ar == VK_TIMEOUT || ar == VK_NOT_READY)
+    {
+        return Result::Skip;
+    }
     mSuboptimal = ar == VK_SUBOPTIMAL_KHR;
 
     if (ar != VK_SUCCESS && ar != VK_SUBOPTIMAL_KHR)
@@ -240,6 +244,7 @@ VKFrameContext::Result VKFrameContext::Begin(float& waitMs)
     return Result::Success;
 }
 
+// 記録したコマンドを送信し、取得済みの画像を提示する。送信と提示では同期に使う単位が異なる。
 VKFrameContext::Result VKFrameContext::End(float& waitMs, bool& submitted)
 {
     submitted = false;
@@ -323,7 +328,10 @@ VKFrameContext::Result VKFrameContext::End(float& waitMs, bool& submitted)
 
     // 送信済みのスロットは提示結果にかかわらず進める。
     mFrameIndex = (mFrameIndex + 1) % Count();
-    if (pr == VK_ERROR_OUT_OF_DATE_KHR || pr == VK_SUBOPTIMAL_KHR) return Result::Recreate;
+    if (pr == VK_ERROR_OUT_OF_DATE_KHR || pr == VK_SUBOPTIMAL_KHR)
+    {
+        return Result::Recreate;
+    }
     if (pr != VK_SUCCESS)
     {
         toy::LogError("[VKFrameContext] vkQueuePresentKHR failed: %d", static_cast<int>(pr));
@@ -335,14 +343,19 @@ VKFrameContext::Result VKFrameContext::End(float& waitMs, bool& submitted)
 void VKFrameContext::SampleCounter(VkCommandBuffer cmd, VkBuffer source, VkDeviceSize offset,
                                std::weak_ptr<uint32_t> result)
 {
-    if (result.expired()) return;
+    if (result.expired())
+    {
+        return;
+    }
     auto& frame = mFrames.at(mFrameIndex);
     if (frame.usedCounters == frame.counters.size())
     {
         FrameSync::Counter slot{};
         if (!vkutil::CreateBuffer_HostVisible(mContext.PhysicalDevice(), mContext.Device(), sizeof(uint32_t),
                 VK_BUFFER_USAGE_TRANSFER_DST_BIT, slot.buffer, slot.memory))
+        {
             throw std::runtime_error("Cannot allocate compute counter");
+        }
         frame.counters.push_back(slot);
     }
     auto& slot = frame.counters[frame.usedCounters++];

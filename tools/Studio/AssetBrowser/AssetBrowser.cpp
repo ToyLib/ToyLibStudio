@@ -22,21 +22,41 @@ namespace fs = std::filesystem;
 static void SDLCALL FileChosen(void* data, const char* const* paths, int)
 {
     std::unique_ptr<std::promise<std::string>> reply(static_cast<std::promise<std::string>*>(data));
-    if (!paths) reply->set_exception(std::make_exception_ptr(std::runtime_error(SDL_GetError())));
-    else reply->set_value(*paths ? *paths : "");
+    if (!paths)
+    {
+        reply->set_exception(std::make_exception_ptr(std::runtime_error(SDL_GetError())));
+    }
+    else
+    {
+        reply->set_value(*paths ? *paths : "");
+    }
 }
 
 static void Reveal(const Path& folder)
 {
     std::string url = "file://";
-    if (folder.has_root_name()) url += "/";
+    if (folder.has_root_name())
+    {
+        url += "/";
+    }
     constexpr char hex[] = "0123456789ABCDEF";
     for (unsigned char c : Utf8(folder))
     {
-        if (std::isalnum(c) || std::string_view("/:-._~").find(c) != std::string_view::npos) url += char(c);
-        else { url += '%'; url += hex[c/16]; url += hex[c%16]; }
+        if (std::isalnum(c) || std::string_view("/:-._~").find(c) != std::string_view::npos)
+        {
+            url += char(c);
+        }
+        else
+        {
+            url += '%';
+            url += hex[c/16];
+            url += hex[c%16];
+        }
     }
-    if (!SDL_OpenURL(url.c_str())) throw std::runtime_error(SDL_GetError());
+    if (!SDL_OpenURL(url.c_str()))
+    {
+        throw std::runtime_error(SDL_GetError());
+    }
 }
 
 struct Application::Workspace
@@ -78,8 +98,17 @@ struct Application::Workspace
     {
         failed = false;
         status.clear();
-        try { fn(); return true; }
-        catch (const std::exception& e) { status = e.what(); failed = true; return false; }
+        try
+        {
+            fn();
+            return true;
+        }
+        catch (const std::exception& e)
+        {
+            status = e.what();
+            failed = true;
+            return false;
+        }
     }
 
     void Stop()
@@ -88,7 +117,10 @@ struct Application::Workspace
         app.GetAudioSystem()->StopMusic(toy::MusicLayer::Preview);
         mesh->SetVisible(false);
         skin->SetVisible(false);
-        if (auto* player = skin->Animation()) player->Pause();
+        if (auto* player = skin->Animation())
+        {
+            player->Pause();
+        }
         clipNames.clear();
         model = false;
     }
@@ -97,7 +129,10 @@ struct Application::Workspace
     {
         Stop();
         folder = std::move(path);
-        if (library->Writable(folder)) target = folder;
+        if (library->Writable(folder))
+        {
+            target = folder;
+        }
         selected.clear();
         filter = 0;
         query.clear();
@@ -128,26 +163,47 @@ struct Application::Workspace
                 mesh->SetMesh(nullptr);
                 skin->SetMesh(nullptr);
                 for (auto mount : {toy::Mount::Studio, toy::Mount::ToyKit})
+                {
                     app.GetAssetManager()->UnloadData(mount);
+                }
                 library->Refresh();
                 images.Clear();
-                if (!fs::is_directory(folder)) Navigate(library->root);
-                if (!fs::is_directory(target)) target = library->root;
-                if (!selected.empty() && !fs::exists(selected)) selected.clear();
+                if (!fs::is_directory(folder))
+                {
+                    Navigate(library->root);
+                }
+                if (!fs::is_directory(target))
+                {
+                    target = library->root;
+                }
+                if (!selected.empty() && !fs::exists(selected))
+                {
+                    selected.clear();
+                }
             });
         }
         if (dialog.valid() && dialog.wait_for(std::chrono::seconds(0)) == std::future_status::ready)
+        {
             Try([&] {
                 auto text = dialog.get();
-                if (text.empty()) return;
+                if (text.empty())
+                {
+                    return;
+                }
                 importSource = Path(std::u8string(text.begin(),text.end()));
                 Ask("Import",Utf8(importSource.filename()));
             });
+        }
     }
 
+    // ファイルの種類を判定し、対応するプレビューに必要なアセットを読み込む。
     void Open()
     {
-        if (kind == Kind::Folder) { Navigate(selected); return; }
+        if (kind == Kind::Folder)
+        {
+            Navigate(selected);
+            return;
+        }
         Stop();
         auto logical = library->Logical(selected);
         auto tool = library->Designer(selected);
@@ -172,19 +228,27 @@ struct Application::Workspace
             if (Lower(Utf8(selected.extension())) == ".ogg")
             {
                 if (!app.GetAudioSystem()->PlayMusic(toy::MusicLayer::Preview,mount,path))
+                {
                     throw std::runtime_error("Cannot play OGG.");
+                }
             }
             else
             {
                 audio->SetSound(mount,path);
                 audio->Play();
-                if (!audio->IsPlaying()) throw std::runtime_error("Cannot play WAV.");
+                if (!audio->IsPlaying())
+                {
+                    throw std::runtime_error("Cannot play WAV.");
+                }
             }
         }
         else if (kind == Kind::Model)
         {
             auto asset = assets->GetMesh(mount,path);
-            if (!asset || asset->GetVertexArray().empty()) throw std::runtime_error("Cannot load model.");
+            if (!asset || asset->GetVertexArray().empty())
+            {
+                throw std::runtime_error("Cannot load model.");
+            }
             const auto& parts = asset->SkinParts();
             auto bounds = parts.empty() ? toy::BoundingVolumeComponent::MeshBounds(asset->GetVertexArray())
                                         : parts.front().bindBounds;
@@ -208,19 +272,36 @@ struct Application::Workspace
             {
                 skin->SetMesh(asset);
                 auto* player = skin->Animation();
-                for (const auto& clip : asset->GetAnimationClips()) clipNames.push_back(clip.mName);
+                for (const auto& clip : asset->GetAnimationClips())
+                {
+                    clipNames.push_back(clip.mName);
+                }
                 const int idle = character_designer::FindClip(clipNames, "Idle");
-                if (idle >= 0) player->Play(idle);
+                if (idle >= 0)
+                {
+                    player->Play(idle);
+                }
                 player->Update(0.f);
-                if (idle < 0) player->Pause();
+                if (idle < 0)
+                {
+                    player->Pause();
+                }
                 for (size_t i = 0; i < clipNames.size(); ++i)
+                {
                     clipNames[i] = std::to_string(i + 1) + "  " + (clipNames[i].empty() ? "Unnamed" : clipNames[i]);
+                }
                 skin->SetVisible(true);
             }
             model = true;
         }
-        else if (kind == Kind::Image) largeImage = true;
-        else Reveal(selected.parent_path());
+        else if (kind == Kind::Image)
+        {
+            largeImage = true;
+        }
+        else
+        {
+            Reveal(selected.parent_path());
+        }
     }
 
     bool largeImage{};
@@ -237,13 +318,25 @@ struct Application::Workspace
     {
         Stop();
         Path result;
-        if (action == "Delete") library->Remove(selected);
-        else if (action == "Rename") result = library->Rename(selected,name);
+        if (action == "Delete")
+        {
+            library->Remove(selected);
+        }
+        else if (action == "Rename")
+        {
+            result = library->Rename(selected,name);
+        }
         else
         {
             Path source;
-            if (action == "Import") source = importSource;
-            if (action == "Duplicate" || action == "Copy to Project") source = selected;
+            if (action == "Import")
+            {
+                source = importSource;
+            }
+            if (action == "Duplicate" || action == "Copy to Project")
+            {
+                source = selected;
+            }
             auto dest = action == "Duplicate" ? selected.parent_path() : target;
             result = library->Create(dest,name,source);
         }
@@ -253,42 +346,80 @@ struct Application::Workspace
 
     void Confirmation()
     {
-        if (popup) { ImGui::OpenPopup("File operation"); popup = false; }
-        if (!ImGui::BeginPopupModal("File operation",nullptr,ImGuiWindowFlags_AlwaysAutoResize)) return;
+        if (popup)
+        {
+            ImGui::OpenPopup("File operation");
+            popup = false;
+        }
+        if (!ImGui::BeginPopupModal("File operation",nullptr,ImGuiWindowFlags_AlwaysAutoResize))
+        {
+            return;
+        }
         ImGui::TextUnformatted(action.c_str());
         bool deleting = action == "Delete";
         auto dir = deleting || action == "Rename" || action == "Duplicate" ? selected.parent_path() : target;
         ImGui::TextDisabled("%s",Utf8(dir).c_str());
-        if (deleting) ImGui::Text("Permanently delete %s?",Utf8(selected.filename()).c_str());
+        if (deleting)
+        {
+            ImGui::Text("Permanently delete %s?",Utf8(selected.filename()).c_str());
+        }
         else
         {
             ImGui::SetNextItemWidth(380);
             ImGui::InputText("Name",&name);
         }
         if (deleting || action == "Rename" || action == "Duplicate")
+        {
             ImGui::TextColored({1,.72f,.34f,1},"References, IDs and companion files are not updated.");
-        if (deleting) ImGui::TextDisabled("Only files and empty folders can be deleted.");
-        if (failed) ImGui::TextColored({1,.5f,.4f,1},"%s",status.c_str());
-        if (ImGui::Button("Cancel",{125,0}) || ImGui::IsKeyPressed(ImGuiKey_Escape)) ImGui::CloseCurrentPopup();
+        }
+        if (deleting)
+        {
+            ImGui::TextDisabled("Only files and empty folders can be deleted.");
+        }
+        if (failed)
+        {
+            ImGui::TextColored({1,.5f,.4f,1},"%s",status.c_str());
+        }
+        if (ImGui::Button("Cancel",{125,0}) || ImGui::IsKeyPressed(ImGuiKey_Escape))
+        {
+            ImGui::CloseCurrentPopup();
+        }
         ImGui::SameLine();
-        if (ImGui::Button(action.c_str(),{165,0}) && Try([&] { Apply(); })) ImGui::CloseCurrentPopup();
+        if (ImGui::Button(action.c_str(),{165,0}) && Try([&] { Apply(); }))
+        {
+            ImGui::CloseCurrentPopup();
+        }
         ImGui::EndPopup();
     }
 
     void Tree(const Path& dir, const std::string& label)
     {
         auto flags = ImGuiTreeNodeFlags_OpenOnArrow | ImGuiTreeNodeFlags_SpanAvailWidth;
-        if (dir == folder) flags |= ImGuiTreeNodeFlags_Selected;
+        if (dir == folder)
+        {
+            flags |= ImGuiTreeNodeFlags_Selected;
+        }
         if (expand && folder.lexically_relative(dir).generic_string().find("..") != 0)
+        {
             ImGui::SetNextItemOpen(true);
+        }
         bool open = ImGui::TreeNodeEx(Utf8(dir).c_str(),flags,"%s",label.c_str());
-        if (ImGui::IsItemClicked() && !ImGui::IsItemToggledOpen()) Navigate(dir);
+        if (ImGui::IsItemClicked() && !ImGui::IsItemToggledOpen())
+        {
+            Navigate(dir);
+        }
         if (open)
         {
             for (const auto& item : library->entries)
             {
-                if (item.kind != Kind::Folder) break;
-                if (item.file.parent_path() == dir) Tree(item.file,item.name);
+                if (item.kind != Kind::Folder)
+                {
+                    break;
+                }
+                if (item.file.parent_path() == dir)
+                {
+                    Tree(item.file,item.name);
+                }
             }
             ImGui::TreePop();
         }
@@ -305,14 +436,26 @@ struct Application::Workspace
         const auto term = Lower(query);
         for (const auto& item : library->entries)
         {
-            if (filter && int(item.kind)+1 != filter) continue;
-            if (item.search.find(term) == std::string::npos) continue;
+            if (filter && int(item.kind)+1 != filter)
+            {
+                continue;
+            }
+            if (item.search.find(term) == std::string::npos)
+            {
+                continue;
+            }
             if (filter || !term.empty())
             {
                 auto rel = item.file.lexically_relative(folder);
-                if (rel.empty() || *rel.begin() == ".." || rel == ".") continue;
+                if (rel.empty() || *rel.begin() == ".." || rel == ".")
+                {
+                    continue;
+                }
             }
-            else if (item.file.parent_path() != folder) continue;
+            else if (item.file.parent_path() != folder)
+            {
+                continue;
+            }
             items.push_back(&item);
         }
         ImGui::TextDisabled("%zu items",items.size());
@@ -322,42 +465,58 @@ struct Application::Workspace
         ImGuiListClipper clip;
         clip.Begin(int(items.size()+columns-1)/columns,122+ImGui::GetStyle().ItemSpacing.y);
         while (clip.Step())
-        for (int r = clip.DisplayStart; r < clip.DisplayEnd; ++r)
-        for (int i = r*columns; i < (r+1)*columns && i < int(items.size()); ++i)
         {
-            const auto& item = *items[i];
-            if (i%columns) ImGui::SameLine();
-            ImGui::PushID(i);
-            auto pos = ImGui::GetCursorScreenPos();
-            ImGui::InvisibleButton("tile",{width,122});
-            bool hovered = ImGui::IsItemHovered();
-            if (hovered) ImGui::SetTooltip("%s",Utf8(library->Logical(item.file)).c_str());
-            if (ImGui::IsItemClicked())
+            for (int r = clip.DisplayStart; r < clip.DisplayEnd; ++r)
             {
-                Stop();
-                selected = item.file;
-                kind = item.kind;
-                status.clear();
-                if (ImGui::IsMouseDoubleClicked(0)) Try([&] { Open(); });
+                for (int i = r*columns; i < (r+1)*columns && i < int(items.size()); ++i)
+                {
+                    const auto& item = *items[i];
+                    if (i%columns)
+                    {
+                        ImGui::SameLine();
+                    }
+                    ImGui::PushID(i);
+                    auto pos = ImGui::GetCursorScreenPos();
+                    ImGui::InvisibleButton("tile",{width,122});
+                    bool hovered = ImGui::IsItemHovered();
+                    if (hovered)
+                    {
+                        ImGui::SetTooltip("%s",Utf8(library->Logical(item.file)).c_str());
+                    }
+                    if (ImGui::IsItemClicked())
+                    {
+                        Stop();
+                        selected = item.file;
+                        kind = item.kind;
+                        status.clear();
+                        if (ImGui::IsMouseDoubleClicked(0))
+                        {
+                            Try([&] { Open(); });
+                        }
+                    }
+                    auto draw = ImGui::GetWindowDrawList();
+                    ImVec2 end{pos.x+width,pos.y+122};
+                    draw->AddRectFilled(pos,end,ImGui::GetColorU32(selected == item.file ? ImGuiCol_HeaderActive :
+                hovered ? ImGuiCol_HeaderHovered
+                                                                                                                             : ImGuiCol_FrameBg),
+                                        6);
+                    if (item.kind != Kind::Image || !images.Draw(item.file,{pos.x+6,pos.y+5},{width-12,82}))
+                    {
+                        auto label = Labels[int(item.kind)];
+                        auto tint = item.kind == Kind::Folder ? IM_COL32(255,201,109,255) : IM_COL32(147,208,255,255);
+                        draw->AddText({pos.x+(width-ImGui::CalcTextSize(label).x)/2,pos.y+35},tint,label);
+                    }
+                    draw->PushClipRect(pos,end,true);
+                    draw->AddText({pos.x+7,pos.y+94},ImGui::GetColorU32(ImGuiCol_Text),item.name.c_str());
+                    draw->PopClipRect();
+                    ImGui::PopID();
+                }
             }
-            auto draw = ImGui::GetWindowDrawList();
-            ImVec2 end{pos.x+width,pos.y+122};
-            draw->AddRectFilled(pos,end,ImGui::GetColorU32(selected == item.file ? ImGuiCol_HeaderActive :
-                hovered ? ImGuiCol_HeaderHovered : ImGuiCol_FrameBg),6);
-            if (item.kind != Kind::Image || !images.Draw(item.file,{pos.x+6,pos.y+5},{width-12,82}))
-            {
-                auto label = Labels[int(item.kind)];
-                auto tint = item.kind == Kind::Folder ? IM_COL32(255,201,109,255) : IM_COL32(147,208,255,255);
-                draw->AddText({pos.x+(width-ImGui::CalcTextSize(label).x)/2,pos.y+35},tint,label);
-            }
-            draw->PushClipRect(pos,end,true);
-            draw->AddText({pos.x+7,pos.y+94},ImGui::GetColorU32(ImGuiCol_Text),item.name.c_str());
-            draw->PopClipRect();
-            ImGui::PopID();
         }
         ImGui::EndChild();
     }
 
+    // 選択したアセットの種類に応じて、詳細情報と利用できるプレビュー操作を切り替える。
     void Inspector()
     {
         ImGui::SeparatorText("Selection");
@@ -372,33 +531,69 @@ struct Application::Workspace
         {
             std::error_code ec;
             auto bytes = fs::file_size(selected,ec);
-            if (!ec) ImGui::TextDisabled("%s   %.1f KB",Labels[int(kind)],double(bytes)/1024);
+            if (!ec)
+            {
+                ImGui::TextDisabled("%s   %.1f KB",Labels[int(kind)],double(bytes)/1024);
+            }
         }
         if (kind == Kind::Image)
         {
             auto pos = ImGui::GetCursorScreenPos();
             float size = ImGui::GetContentRegionAvail().x;
             ImGui::Dummy({size,size});
-            if (!images.Draw(selected,pos,{size,size},true)) ImGui::TextDisabled("Cannot decode image");
+            if (!images.Draw(selected,pos,{size,size},true))
+            {
+                ImGui::TextDisabled("Cannot decode image");
+            }
         }
         auto tool = library->Designer(selected);
         std::string label = tool.empty() ? "Open" : "Open in " + tool;
-        if (tool == Utf8(library->project.game.filename())) label = "Open Stage Editor";
-        if (kind == Kind::Audio) label = "Play";
-        if (kind == Kind::Model || kind == Kind::Image) label = "Preview";
-        if (kind == Kind::Other || (kind == Kind::Definition && tool.empty())) label = "Show in folder";
-        if (ImGui::Button(label.c_str(),{-1,0})) Try([&] { Open(); });
-        if (kind == Kind::Audio && ImGui::Button("Stop",{-1,0})) Stop();
+        if (tool == Utf8(library->project.game.filename()))
+        {
+            label = "Open Stage Editor";
+        }
+        if (kind == Kind::Audio)
+        {
+            label = "Play";
+        }
+        if (kind == Kind::Model || kind == Kind::Image)
+        {
+            label = "Preview";
+        }
+        if (kind == Kind::Other || (kind == Kind::Definition && tool.empty()))
+        {
+            label = "Show in folder";
+        }
+        if (ImGui::Button(label.c_str(),{-1,0}))
+        {
+            Try([&] { Open(); });
+        }
+        if (kind == Kind::Audio && ImGui::Button("Stop",{-1,0}))
+        {
+            Stop();
+        }
         if (ImGui::Button("Copy asset path",{-1,0}))
         {
-            if (SDL_SetClipboardText(logical.c_str())) { status = "Path copied"; failed = false; }
+            if (SDL_SetClipboardText(logical.c_str()))
+            {
+                status = "Path copied";
+                failed = false;
+            }
         }
         if (library->Writable(selected))
         {
             if (kind != Kind::Folder && ImGui::Button("Duplicate",{-1,0}))
+            {
                 Ask("Duplicate",Utf8(selected.stem()) + "_copy" + Utf8(selected.extension()));
-            if (ImGui::Button("Rename",{-1,0})) Ask("Rename",Utf8(selected.filename()));
-            if (ImGui::Button("Delete...",{-1,0})) Ask("Delete");
+            }
+            if (ImGui::Button("Rename",{-1,0}))
+            {
+                Ask("Rename",Utf8(selected.filename()));
+            }
+            if (ImGui::Button("Delete...",{-1,0}))
+            {
+                Ask("Delete");
+            }
         }
         else if (kind != Kind::Folder)
         {
@@ -406,17 +601,31 @@ struct Application::Workspace
             ImGui::TextWrapped("Destination: %s",Utf8(library->Logical(target)).c_str());
             if (ImGui::BeginCombo("##target","Choose Project folder"))
             {
-                if (ImGui::Selectable("Studio",target == library->root)) target = library->root;
+                if (ImGui::Selectable("Studio",target == library->root))
+                {
+                    target = library->root;
+                }
                 for (const auto& item : library->entries)
                 {
-                    if (item.kind != Kind::Folder) break;
-                    if (item.file.lexically_relative(library->root).generic_string().starts_with("..")) continue;
+                    if (item.kind != Kind::Folder)
+                    {
+                        break;
+                    }
+                    if (item.file.lexically_relative(library->root).generic_string().starts_with(".."))
+                    {
+                        continue;
+                    }
                     if (ImGui::Selectable(Utf8(item.file.lexically_relative(library->root)).c_str(),item.file == target))
+                    {
                         target = item.file;
+                    }
                 }
                 ImGui::EndCombo();
             }
-            if (ImGui::Button("Copy to Project",{-1,0})) Ask("Copy to Project",Utf8(selected.filename()));
+            if (ImGui::Button("Copy to Project",{-1,0}))
+            {
+                Ask("Copy to Project",Utf8(selected.filename()));
+            }
         }
     }
 
@@ -426,11 +635,23 @@ struct Application::Workspace
         const auto& clips = skin->GetMesh()->GetAnimationClips();
         bool loop = player.IsLooping();
         auto select = [&](int index, float seconds, bool paused) {
-            if (loop) player.Play(index);
-            else player.PlayOnce(index, -1);
+            if (loop)
+            {
+                player.Play(index);
+            }
+            else
+            {
+                player.PlayOnce(index, -1);
+            }
             player.Seek(seconds);
-            if (paused) player.Pause();
-            else player.Resume();
+            if (paused)
+            {
+                player.Pause();
+            }
+            else
+            {
+                player.Resume();
+            }
         };
 
         ImGui::BeginChild("Animation", {0,0}, ImGuiChildFlags_Borders);
@@ -443,8 +664,14 @@ struct Application::Workspace
             for (int i = 0; i < int(clipNames.size()); ++i)
             {
                 const bool current = player.CurrentClip() == i;
-                if (ImGui::Selectable(clipNames[i].c_str(), current)) select(i, 0.f, false);
-                if (current) ImGui::SetItemDefaultFocus();
+                if (ImGui::Selectable(clipNames[i].c_str(), current))
+                {
+                    select(i, 0.f, false);
+                }
+                if (current)
+                {
+                    ImGui::SetItemDefaultFocus();
+                }
             }
             ImGui::EndCombo();
         }
@@ -453,21 +680,31 @@ struct Application::Workspace
         float time = duration * player.GetNormalizedTime();
         ImGui::SameLine();
         if (ImGui::Checkbox("Loop", &loop))
+        {
             select(index, time, player.IsPaused() || player.IsFinished());
+        }
         ImGui::SameLine();
         float speed = player.Speed();
         ImGui::SetNextItemWidth(-1);
         if (ImGui::SliderFloat("##speed", &speed, .25f, 2.f, "Speed  %.2fx", ImGuiSliderFlags_AlwaysClamp))
+        {
             player.SetSpeed(speed);
+        }
 
         ImGui::BeginDisabled(duration <= 0.f);
         const bool playing = !player.IsPaused() && !player.IsFinished();
         if (ImGui::Button(playing ? "Pause" : "Play", {80,0}))
         {
-            if (playing) player.Pause();
+            if (playing)
+            {
+                player.Pause();
+            }
             else
             {
-                if (time >= duration) player.Seek(0.f);
+                if (time >= duration)
+                {
+                    player.Seek(0.f);
+                }
                 player.Resume();
             }
         }
@@ -505,13 +742,18 @@ struct Application::Workspace
         auto size = ImGui::GetContentRegionAvail();
         if (largeImage)
         {
-            if (!images.Draw(selected,pos,size,true)) ImGui::TextDisabled("Cannot decode image");
+            if (!images.Draw(selected,pos,size,true))
+            {
+                ImGui::TextDisabled("Cannot decode image");
+            }
             return;
         }
         ImGui::TextDisabled("Drag to orbit   /   Scroll to zoom");
         auto orbit = ImGui::GetContentRegionAvail();
         if (!clipNames.empty())
+        {
             orbit.y = std::max(1.f, orbit.y - 2 * ImGui::GetFrameHeightWithSpacing() - 2 * ImGui::GetStyle().WindowPadding.y - 4);
+        }
         ImGui::InvisibleButton("Orbit",orbit);
         const auto& io = ImGui::GetIO();
         if (ImGui::IsItemActive())
@@ -519,10 +761,16 @@ struct Application::Workspace
             yaw -= io.MouseDelta.x*.01f;
             pitch = std::clamp(pitch + io.MouseDelta.y*.01f,-1.5f,1.5f);
         }
-        if (ImGui::IsItemHovered()) distance = std::max(.05f,distance*std::pow(.86f,io.MouseWheel));
+        if (ImGui::IsItemHovered())
+        {
+            distance = std::max(.05f,distance*std::pow(.86f,io.MouseWheel));
+        }
         Vector3 dir(std::sin(yaw)*std::cos(pitch),std::sin(pitch),std::cos(yaw)*std::cos(pitch));
         app.GetCameraManager()->SetManualView(Matrix4::CreateLookAt(center+dir*distance,center,Vector3::UnitY));
-        if (!clipNames.empty()) AnimationControls();
+        if (!clipNames.empty())
+        {
+            AnimationControls();
+        }
     }
 
     void Browse()
@@ -539,13 +787,22 @@ struct Application::Workspace
         }
         ImGui::SameLine();
         ImGui::Text("%s   /   %s",Utf8(library->project.game.filename()).c_str(),Utf8(library->Logical(folder)).c_str());
-        if (ImGui::Button("Refresh")) refresh = true;
+        if (ImGui::Button("Refresh"))
+        {
+            refresh = true;
+        }
         ImGui::SameLine();
-        if (ImGui::Button("Open folder")) Try([&] { Reveal(folder); });
+        if (ImGui::Button("Open folder"))
+        {
+            Try([&] { Reveal(folder); });
+        }
         ImGui::SameLine();
         bool writable = library->Writable(folder);
         ImGui::BeginDisabled(!writable);
-        if (ImGui::Button("New folder")) Ask("New folder");
+        if (ImGui::Button("New folder"))
+        {
+            Ask("New folder");
+        }
         ImGui::SameLine();
         if (ImGui::Button("Import..."))
         {
@@ -554,7 +811,11 @@ struct Application::Workspace
             SDL_ShowOpenFileDialog(FileChosen,reply.release(),app.GetSDLWindow(),nullptr,0,nullptr,false);
         }
         ImGui::EndDisabled();
-        if (!writable) { ImGui::SameLine(); ImGui::TextDisabled("Read only"); }
+        if (!writable)
+        {
+            ImGui::SameLine();
+            ImGui::TextDisabled("Read only");
+        }
         ImGui::Separator();
         auto size = ImGui::GetContentRegionAvail();
         float h = std::max(50.f,size.y-32);
@@ -586,7 +847,10 @@ struct Application::Workspace
         ImGui::SetNextWindowPos(vp->WorkPos);
         ImGui::SetNextWindowSize(vp->WorkSize);
         auto flags = ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoMove;
-        if (model) flags |= ImGuiWindowFlags_NoBackground;
+        if (model)
+        {
+            flags |= ImGuiWindowFlags_NoBackground;
+        }
         ImGui::Begin("Asset Browser",nullptr,flags);
         if (!library)
         {
@@ -596,15 +860,34 @@ struct Application::Workspace
             ImGui::TextUnformatted("Select a game to manage its Studio folder.");
             ImGui::Spacing();
             for (const auto& game : games)
+            {
                 if (ImGui::Button(Utf8(game.parent_path().filename()/game.filename()).c_str(),{-1,38}))
+                {
                     Try([&] { OpenGame(game); });
-            if (games.empty()) ImGui::TextWrapped("Create a Studio folder with Studio Config first.");
-            if (ImGui::Button("Refresh")) games = studio::FindGames();
+                }
+            }
+            if (games.empty())
+            {
+                ImGui::TextWrapped("Create a Studio folder with Studio Config first.");
+            }
+            if (ImGui::Button("Refresh"))
+            {
+                games = studio::FindGames();
+            }
             ImGui::EndChild();
         }
-        else if (model || largeImage) Preview();
-        else Browse();
-        if (!status.empty()) ImGui::TextColored(failed ? ImVec4{1,.48f,.35f,1} : ImVec4{.5f,.9f,.7f,1},"%s",status.c_str());
+        else if (model || largeImage)
+        {
+            Preview();
+        }
+        else
+        {
+            Browse();
+        }
+        if (!status.empty())
+        {
+            ImGui::TextColored(failed ? ImVec4{1,.48f,.35f,1} : ImVec4{.5f,.9f,.7f,1},"%s",status.c_str());
+        }
         ImGui::End();
     }
 };

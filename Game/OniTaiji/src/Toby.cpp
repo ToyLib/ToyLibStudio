@@ -26,7 +26,10 @@ struct TobyState
     static std::shared_ptr<TobyState> Create(toy::Application* app, toy::kit::Character& body,
                                              const toy::kit::character::CharacterData& data)
     {
-        if (data.role != toy::kit::character::CharacterRole::Player) return {};
+        if (data.role != toy::kit::character::CharacterRole::Player)
+        {
+            return {};
+        }
         return std::make_shared<TobyState>(app, body, data.player.motions);
     }
 
@@ -38,7 +41,10 @@ struct TobyState
         body.OnDamaged().Connect([&body, death = motions.death](const auto& event) {
             // 致死ダメージの瞬間に攻撃判定とロックを解除し、死亡モーションを通常速度で流す。
             // シーンの遷移先は FieldSceneBase が送る Dead シグナルで決まる。
-            if (event.remainingHp != 0) return;
+            if (event.remainingHp != 0)
+            {
+                return;
+            }
             body.SetAnimationSpeed(1.f);
             body.SetAttackColliderActive(false);
             body.ReleaseTarget();
@@ -53,7 +59,10 @@ struct TobyState
         if (!body.IsDefeated())
         {
             magic.pool.Restore(4.f * dt);
-            if (!body.IsHitStopping()) body.SetAnimationSpeed(1.5f);
+            if (!body.IsHitStopping())
+            {
+                body.SetAnimationSpeed(1.5f);
+            }
         }
         // 発動済みの演出は、プレイヤーが倒れた後もそれぞれの寿命まで更新する。
         UpdateEffects(dt);
@@ -65,13 +74,19 @@ struct TobyState
         if (heal)
         {
             heal->Update(body.GetPosition());
-            if (heal->IsFinished()) heal.reset();
+            if (heal->IsFinished())
+            {
+                heal.reset();
+            }
         }
 
         // FireBall::Update が true を返すのはキャラクターへの命中を検出した一度だけ。
         for (auto& shot : shots)
         {
-            if (!shot->Update(dt, body.GetLockedTarget())) continue;
+            if (!shot->Update(dt, body.GetLockedTarget()))
+            {
+                continue;
+            }
             toy::kit::PlaySE(app, toy::Mount::ToyKit, "SE/Hit.wav", {.volume = 1.f});
         }
         std::erase_if(shots, [](const auto& shot) { return shot->IsFinished(); });
@@ -171,10 +186,16 @@ public:
         // 詠唱開始時のポインタを保持せず、発動時の対象と個体 ID で照合する。
         const auto* target = body.GetLockedTarget();
         const bool sameTarget = targetId != 0 && toy::kit::Prefab::TargetId(target) == targetId;
-        if (!sameTarget) target = nullptr;
+        if (!sameTarget)
+        {
+            target = nullptr;
+        }
 
         Vector3 direction = target ? target->GetCenterPosition() - origin : body.GetForward();
-        if (direction.LengthSq() < Math::NearZeroEpsilon) direction = body.GetForward();
+        if (direction.LengthSq() < Math::NearZeroEpsilon)
+        {
+            direction = body.GetForward();
+        }
         direction.Normalize();
         State().shots.push_back(std::make_unique<FireBall>(State().app, origin, direction, target, body, 25.f, 6));
     }
@@ -229,7 +250,10 @@ std::weak_ptr<const toy::kit::runtime::AbilityResource> Toby::Magic(
     const toy::kit::runtime::CharacterRuntime& player)
 {
     auto state = player.ResidentState<TobyState>();
-    if (!state) return {};
+    if (!state)
+    {
+        return {};
+    }
     return std::shared_ptr<const toy::kit::runtime::AbilityResource>(state, &state->magic);
 }
 

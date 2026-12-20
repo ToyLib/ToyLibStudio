@@ -162,7 +162,9 @@ void GravityComponent::StepGravityOnce(float deltaTime, ColliderComponent* foot)
     // 移動する床に追従するため、接地中は足元のコライダーを毎回確認する。
     //==========================================================================
     if (hasGround && mIsGrounded && mGroundCollider.Id() != hit.collider.Id())
+    {
         TrackGround(hit);
+    }
 
     //==========================================================================
     // 3) 接地中の貼り付き処理（重力を入れない）
@@ -176,7 +178,10 @@ void GravityComponent::StepGravityOnce(float deltaTime, ColliderComponent* foot)
         mIsGrounded = true;
         TrackGround(hit);
         UpdateGroundPoseCache(owner, hit, deltaTime, true, wasGrounded);
-        if (mEnableGroundPose) owner->SetPoseRotation(mGroundPose.smooth);
+        if (mEnableGroundPose)
+        {
+            owner->SetPoseRotation(mGroundPose.smooth);
+        }
     };
 
     if (mIsGrounded && hasGround)
@@ -379,7 +384,9 @@ void GravityComponent::TrackGround(const GroundHit& hit)
 {
     mGroundCollider = hit.collider;
     if (auto* c = mGroundCollider.Resolve())
+    {
         mPrevGroundPos = c->GetOwner()->GetPosition();
+    }
 }
 
 ColliderComponent* GravityComponent::FindFootCollider()

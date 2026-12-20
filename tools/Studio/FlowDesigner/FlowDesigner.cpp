@@ -29,7 +29,11 @@ struct FlowDesigner::Workspace
     explicit Workspace(FlowDesigner& app)
     {
         panel = toy::ImGuiSystem::Get(app)->RegisterPanel([this] { Draw(); });
-        if (games.empty()) { status = "No Studio projects found."; return; }
+        if (games.empty())
+        {
+            status = "No Studio projects found.";
+            return;
+        }
         auto& launch = toy::kit::AssetLaunch::Current();
         if (!launch.game.empty())
         {
@@ -38,7 +42,13 @@ struct FlowDesigner::Workspace
             return;
         }
         for (const auto& path : games)
-            if (fs::exists(path / "Studio/GameFlow.json")) { Open(path); return; }
+        {
+            if (fs::exists(path / "Studio/GameFlow.json"))
+            {
+                Open(path);
+                return;
+            }
+        }
         Open(games.front());
     }
 
@@ -46,8 +56,15 @@ struct FlowDesigner::Workspace
 
     void RefreshFolders()
     {
-        try { folders.Refresh(game); status.clear(); }
-        catch (const std::exception& e) { status = e.what(); }
+        try
+        {
+            folders.Refresh(game);
+            status.clear();
+        }
+        catch (const std::exception& e)
+        {
+            status = e.what();
+        }
     }
 
     void Open(const fs::path& path)
@@ -71,7 +88,10 @@ struct FlowDesigner::Workspace
             }
             else
             {
-                for (const auto& id : folders.ids) flow.scenes[id] = {};
+                for (const auto& id : folders.ids)
+                {
+                    flow.scenes[id] = {};
+                }
                 int i = 0;
                 for (auto& [id, node] : flow.scenes)
                 {
@@ -79,19 +99,34 @@ struct FlowDesigner::Workspace
                     node.y = 35 + (i / 3) * 160;
                     ++i;
                 }
-                if (!flow.scenes.empty()) flow.initial = flow.scenes.begin()->first;
-                if (status.empty()) status = "New flow. Check scene IDs and choose the start scene before saving.";
+                if (!flow.scenes.empty())
+                {
+                    flow.initial = flow.scenes.begin()->first;
+                }
+                if (status.empty())
+                {
+                    status = "New flow. Check scene IDs and choose the start scene before saving.";
+                }
             }
             selected = flow.initial;
             loaded = true;
         }
-        catch (const std::exception& e) { status = e.what(); }
+        catch (const std::exception& e)
+        {
+            status = e.what();
+        }
     }
 
     void RequestOpen(const fs::path& path)
     {
-        if (dirty) pending = path;
-        else Open(path);
+        if (dirty)
+        {
+            pending = path;
+        }
+        else
+        {
+            Open(path);
+        }
     }
 
     void Changed() { dirty = true; status.clear(); }
@@ -100,28 +135,39 @@ struct FlowDesigner::Workspace
     {
         float bottom = 35;
         for (const auto& [name, node] : flow.scenes)
+        {
             bottom = std::max(bottom, node.y + 75.f + 29.f * static_cast<float>(node.routes.size()));
+        }
         flow.scenes[id] = {35, bottom, {}};
         pan = {10, 60.f - bottom};
-        if (flow.initial.empty()) flow.initial = id;
+        if (flow.initial.empty())
+        {
+            flow.initial = id;
+        }
         selected = id;
         newID.clear();
         Changed();
     }
 
+    // 選択したシーンや遷移の設定を編集し、図と共有している定義に反映する。
     void Inspector()
     {
         ImGui::TextDisabled("SCENES");
         for (const auto& [id, node] : flow.scenes)
+        {
             if (ImGui::Selectable((id + (id == flow.initial ? "    START" : "")).c_str(), selected == id))
             {
                 selected = id;
                 pan = {45 - node.x, 60 - node.y};
             }
+        }
         ImGui::Separator();
         ImGui::TextDisabled("AVAILABLE SCENES");
         ImGui::SameLine();
-        if (ImGui::SmallButton("Refresh")) RefreshFolders();
+        if (ImGui::SmallButton("Refresh"))
+        {
+            RefreshFolders();
+        }
         for (const auto& id : folders.Candidates(flow))
         {
             if (ImGui::Selectable(("+ " + id).c_str()))
@@ -132,9 +178,15 @@ struct FlowDesigner::Workspace
         }
         ImGui::InputTextWithHint("##id", "Registered scene ID", &newID);
         ImGui::BeginDisabled(!StudioPaths::ValidId(newID) || flow.scenes.count(newID));
-        if (ImGui::Button("Add scene")) AddScene(newID);
+        if (ImGui::Button("Add scene"))
+        {
+            AddScene(newID);
+        }
         ImGui::EndDisabled();
-        if (selected.empty()) return;
+        if (selected.empty())
+        {
+            return;
+        }
         ImGui::Separator();
         ImGui::TextColored({.4f,.9f,.75f,1}, "%s", selected.c_str());
         if (ImGui::RadioButton("Start scene", selected == flow.initial))
@@ -148,11 +200,20 @@ struct FlowDesigner::Workspace
             ImGui::PushID(i);
             ImGui::Separator();
             auto& r = routes[i];
-            if (ImGui::InputText("Signal", &r.signal)) Changed();
+            if (ImGui::InputText("Signal", &r.signal))
+            {
+                Changed();
+            }
             if (ImGui::BeginCombo("To", r.target.empty() ? "Choose scene" : r.target.c_str()))
             {
                 for (const auto& [id, node] : flow.scenes)
-                    if (ImGui::Selectable(id.c_str(), r.target == id)) { r.target = id; Changed(); }
+                {
+                    if (ImGui::Selectable(id.c_str(), r.target == id))
+                    {
+                        r.target = id;
+                        Changed();
+                    }
+                }
                 ImGui::EndCombo();
             }
             if (ImGui::SmallButton("Remove route"))
@@ -164,17 +225,29 @@ struct FlowDesigner::Workspace
             }
             ImGui::PopID();
         }
-        if (ImGui::Button("+ Signal")) { routes.emplace_back(); Changed(); }
+        if (ImGui::Button("+ Signal"))
+        {
+            routes.emplace_back();
+            Changed();
+        }
         ImGui::Separator();
-        if (ImGui::Button("Remove scene...")) ImGui::OpenPopup("Remove scene");
+        if (ImGui::Button("Remove scene..."))
+        {
+            ImGui::OpenPopup("Remove scene");
+        }
         if (ImGui::BeginPopup("Remove scene"))
         {
             if (ImGui::Button("Delete node and its routes"))
             {
                 flow.scenes.erase(selected);
                 for (auto& [id, node] : flow.scenes)
+                {
                     std::erase_if(node.routes, [&](const auto& r) { return r.target == selected; });
-                if (flow.initial == selected) flow.initial.clear();
+                }
+                if (flow.initial == selected)
+                {
+                    flow.initial.clear();
+                }
                 selected.clear();
                 Changed();
                 ImGui::CloseCurrentPopup();
@@ -183,6 +256,7 @@ struct FlowDesigner::Workspace
         }
     }
 
+    // シーンと遷移を図として描き、キャンバス上の操作を選択や配置に反映する。
     void Canvas()
     {
         const auto origin = ImGui::GetCursorScreenPos();
@@ -209,7 +283,12 @@ struct FlowDesigner::Workspace
                 hover = id;
                 socket = -1;
                 for (int i = 0; i < static_cast<int>(n.routes.size()); ++i)
-                    if (mouse.x >= a.x+width-12 && std::abs(mouse.y-port(a,i).y)<12) socket = i;
+                {
+                    if (mouse.x >= a.x+width-12 && std::abs(mouse.y-port(a,i).y)<12)
+                    {
+                        socket = i;
+                    }
+                }
             }
             int i = 0;
             for (const auto& r : n.routes)
@@ -225,13 +304,20 @@ struct FlowDesigner::Workspace
         if (ImGui::IsItemActivated())
         {
             panning = hover.empty();
-            if (!panning) selected = hover;
+            if (!panning)
+            {
+                selected = hover;
+            }
             connecting = socket;
             moving = !panning && socket < 0;
         }
         if (ImGui::IsItemActive() && ImGui::IsMouseDragging(0))
         {
-            if (panning) { pan.x += delta.x; pan.y += delta.y; }
+            if (panning)
+            {
+                pan.x += delta.x;
+                pan.y += delta.y;
+            }
             if (moving && (delta.x || delta.y))
             {
                 auto& n = flow.scenes.at(selected);
@@ -268,9 +354,14 @@ struct FlowDesigner::Workspace
             draw->PopClipRect();
             i = 0;
             for (const auto& r : n.routes)
+            {
                 draw->AddCircleFilled(port(a,i++),6,r.target.empty() ? IM_COL32(255,170,85,255) : mint);
+            }
         }
-        if (connecting >= 0) link(port(pos(flow.scenes.at(selected)),connecting),mouse,mint);
+        if (connecting >= 0)
+        {
+            link(port(pos(flow.scenes.at(selected)),connecting),mouse,mint);
+        }
     }
 
     void Draw()
@@ -285,7 +376,12 @@ struct FlowDesigner::Workspace
         if (ImGui::BeginCombo("##game",Utf8(game.filename()).c_str()))
         {
             for (const auto& path : games)
-                if (ImGui::Selectable(Utf8(path.filename()).c_str(),path == game)) RequestOpen(path);
+            {
+                if (ImGui::Selectable(Utf8(path.filename()).c_str(),path == game))
+                {
+                    RequestOpen(path);
+                }
+            }
             ImGui::EndCombo();
         }
         ImGui::SameLine();
@@ -299,13 +395,22 @@ struct FlowDesigner::Workspace
                 dirty = false;
                 status = "Saved " + Utf8(File());
             }
-            catch (const std::exception& e) { status = e.what(); }
+            catch (const std::exception& e)
+            {
+                status = e.what();
+            }
         }
         ImGui::EndDisabled();
         ImGui::SameLine();
-        if (ImGui::Button("Reload") && !game.empty()) RequestOpen(game);
+        if (ImGui::Button("Reload") && !game.empty())
+        {
+            RequestOpen(game);
+        }
         ImGui::SameLine();
-        if (ImGui::Button("Reset view")) pan = {};
+        if (ImGui::Button("Reset view"))
+        {
+            pan = {};
+        }
         ImGui::SameLine();
         ImGui::TextUnformatted(dirty ? "GameFlow.json *" : "GameFlow.json");
         ImGui::TextWrapped("%s",status.empty() ? "Drag a dot to connect / Drag background to pan / Select a scene to focus" : status.c_str());
@@ -315,15 +420,30 @@ struct FlowDesigner::Workspace
             Inspector();
             ImGui::EndChild();
             ImGui::SameLine();
-            if (ImGui::BeginChild("Canvas",{},true,ImGuiWindowFlags_NoScrollbar)) Canvas();
+            if (ImGui::BeginChild("Canvas",{},true,ImGuiWindowFlags_NoScrollbar))
+            {
+                Canvas();
+            }
             ImGui::EndChild();
         }
-        if (!pending.empty()) ImGui::OpenPopup("Discard unsaved changes?");
+        if (!pending.empty())
+        {
+            ImGui::OpenPopup("Discard unsaved changes?");
+        }
         if (ImGui::BeginPopupModal("Discard unsaved changes?",nullptr,ImGuiWindowFlags_AlwaysAutoResize))
         {
-            if (ImGui::Button("Discard")) { Open(pending); pending.clear(); ImGui::CloseCurrentPopup(); }
+            if (ImGui::Button("Discard"))
+            {
+                Open(pending);
+                pending.clear();
+                ImGui::CloseCurrentPopup();
+            }
             ImGui::SameLine();
-            if (ImGui::Button("Cancel")) { pending.clear(); ImGui::CloseCurrentPopup(); }
+            if (ImGui::Button("Cancel"))
+            {
+                pending.clear();
+                ImGui::CloseCurrentPopup();
+            }
             ImGui::EndPopup();
         }
         ImGui::End();

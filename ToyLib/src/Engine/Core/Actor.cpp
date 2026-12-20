@@ -49,10 +49,16 @@ Actor* ActorHandle::Resolve() const
 
 void Actor::ComputeWorldTransform()
 {
-    if (!mTransform.Recompute()) return;
+    if (!mTransform.Recompute())
+    {
+        return;
+    }
     // Component にワールド更新を通知
     mComponents.Visit([this](Component& comp) {
-        if (mStatus != State::Dead) comp.OnTransformChanged();
+        if (mStatus != State::Dead)
+        {
+            comp.OnTransformChanged();
+        }
         return mStatus != State::Dead;
     });
 }
@@ -73,14 +79,23 @@ void Actor::DispatchUpdate(float deltaTime)
 
     // 派生 Actor の処理
     OnUpdate(deltaTime);
-    if (mStatus != State::Active) return;
+    if (mStatus != State::Active)
+    {
+        return;
+    }
 
     // Component の更新
     mComponents.Visit([&](Component& comp) {
-        if (comp.IsTickEnabled()) comp.OnUpdate(deltaTime);
+        if (comp.IsTickEnabled())
+        {
+            comp.OnUpdate(deltaTime);
+        }
         return mStatus == State::Active;
     });
-    if (mStatus == State::Dead) return;
+    if (mStatus == State::Dead)
+    {
+        return;
+    }
 
     // Transform の確定（必要な場合のみ）
     ComputeWorldTransform();
@@ -88,12 +103,21 @@ void Actor::DispatchUpdate(float deltaTime)
 
 void Actor::DispatchInput(const InputState& state)
 {
-    if (mStatus != State::Active) return;
+    if (mStatus != State::Active)
+    {
+        return;
+    }
     mComponents.Visit([&](Component& comp) {
-        if (comp.IsTickEnabled()) comp.OnInput(state);
+        if (comp.IsTickEnabled())
+        {
+            comp.OnInput(state);
+        }
         return mStatus == State::Active;
     });
-    if (mStatus == State::Active) OnInput(state);
+    if (mStatus == State::Active)
+    {
+        OnInput(state);
+    }
 }
 
 void Actor::RemoveComponent(Component* component)

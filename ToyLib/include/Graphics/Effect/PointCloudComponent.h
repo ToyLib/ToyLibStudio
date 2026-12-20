@@ -27,6 +27,7 @@ public:
     virtual uint64_t InstanceBuffer() const = 0;
 };
 
+// 点群データを描画キューへ渡し、CPU と GPU のどちらから点を供給するかを管理する。
 class PointCloudComponent final : public VisualComponent
 {
 public:

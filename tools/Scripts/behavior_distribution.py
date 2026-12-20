@@ -46,6 +46,7 @@ def imports(text):
 
 
 def resolve(root, report):
+    """キャラクターから参照される定義と Lua の依存先を集め、配布に必要なファイルを求める。"""
     files = {c["file"] for c in report["characters"]}
     scripts = set()
 

@@ -9,14 +9,23 @@ namespace toy::kit {
 const char* IScene::PlayerIssue(const std::string& id) const
 {
     const auto it = Players().find(id);
-    if (it == Players().end()) return "missing Player definition";
-    if (mPlayerRequiresCombat && !it->second.hasCombat) return "Player requires combat";
+    if (it == Players().end())
+    {
+        return "missing Player definition";
+    }
+    if (mPlayerRequiresCombat && !it->second.hasCombat)
+    {
+        return "Player requires combat";
+    }
     return nullptr;
 }
 
 Character* IScene::SpawnLayoutPlayer(const std::string& fallback, const PlayerSpawnDesc& desc)
 {
-    if (mCharacters.Player()) return nullptr;
+    if (mCharacters.Player())
+    {
+        return nullptr;
+    }
     mLayoutPlayerDefault = fallback;
     mPlayerRequiresCombat = desc.requiresCombat;
     const auto* item = mLayout && mLayout->player ? &*mLayout->player : nullptr;
@@ -27,7 +36,10 @@ Character* IScene::SpawnLayoutPlayer(const std::string& fallback, const PlayerSp
         return nullptr;
     }
     auto data = character::LoadForRole(*mApp, Players().at(id).path, character::CharacterRole::Player);
-    if (!data) return nullptr;
+    if (!data)
+    {
+        return nullptr;
+    }
     // カタログ走査後に定義が編集された場合も生成前に確認する。
     if (desc.requiresCombat && !data->hasCombat)
     {
@@ -48,7 +60,10 @@ Character* IScene::SpawnLayoutPlayer(const std::string& fallback, const PlayerSp
         toy::LogError("Scene %s [%s]: %s", GetSceneID(), id.c_str(), e.what());
         return nullptr;
     }
-    if (!player) return nullptr;
+    if (!player)
+    {
+        return nullptr;
+    }
     auto* body = static_cast<Character*>(&player->GetBody());
     return mCharacters.OwnPlayer(std::move(player), true) ? body : nullptr;
 }

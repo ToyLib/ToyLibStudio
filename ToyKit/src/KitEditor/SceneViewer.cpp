@@ -29,7 +29,10 @@ void SceneViewer::Open(IScene& owner, bool stage)
         const auto* viewport = ImGui::GetMainViewport();
         const auto pos = viewport->Pos;
         const auto size = viewport->Size;
-        if (size.x <= 3 || size.y <= 3) return;
+        if (size.x <= 3 || size.y <= 3)
+        {
+            return;
+        }
         ImGui::GetForegroundDrawList()->AddRect(
             {pos.x + 1, pos.y + 1}, {pos.x + size.x - 1, pos.y + size.y - 1},
             IM_COL32(255, 48, 48, 230), 0.f, 3.f);
@@ -51,7 +54,9 @@ void SceneViewer::SelectTab(SceneEditorTab tab)
     if (tab != mTab)
     {
         if (mTab == SceneEditorTab::Stage)
+        {
             mSession->stagePanel.Restore(*mSession->owner, mSession->scene);
+        }
         mSession->RestoreOverview(*GetApp()->GetRenderer());
         GetApp()->GetAudioSystem()->StopMusic(toy::MusicLayer::Preview);
         if (mTab == SceneEditorTab::HUD)
@@ -65,9 +70,16 @@ void SceneViewer::SelectTab(SceneEditorTab tab)
             {
                 mSession->hud = std::make_unique<HudEditor>(mSession->assetRoot, mSession->owner->GetSceneID());
                 for (const auto& [id, data] : mSession->owner->CapturePresets())
+                {
                     mSession->hud->capturePresets.push_back(id);
+                }
                 for (const auto& [id, handle] : mSession->owner->Captures())
-                    if (handle.Resolve()) mSession->hud->captureIds.push_back(id);
+                {
+                    if (handle.Resolve())
+                    {
+                        mSession->hud->captureIds.push_back(id);
+                    }
+                }
             }
             GetApp()->GetCameraManager()->SetManualView(mSession->view);
         }
@@ -126,6 +138,7 @@ void SceneViewer::Close()
     mSession.reset();
 }
 
+// シーン編集パネルの表示とタブの選択を管理し、現在の作業を各専用エディターに渡す。
 void SceneViewer::DrawPanel()
 {
     if (!HasSession() || (IsOnUIStack() && !HasFocus()))
@@ -166,7 +179,9 @@ void SceneViewer::DrawPanel()
     }
     ImGui::TextDisabled(IsOnUIStack() ? "PAUSED" : "LIVE");
     if (!separate)
+    {
         ImGui::SetItemTooltip("Tab で操作パネルを非表示・再表示します。Top View の配置点や HUD の枠・ハンドルは引き続き操作できます。");
+    }
     ImGui::SameLine();
     if (ImGui::Button("Check"))
     {
@@ -180,7 +195,10 @@ void SceneViewer::DrawPanel()
     if (ImGui::BeginPopup("Scene Check"))
     {
         ImGui::PushTextWrapPos(std::min(580.f * scale, size.x * .8f));
-        if (session.diagnostics.empty()) ImGui::TextUnformatted("No issues found.");
+        if (session.diagnostics.empty())
+        {
+            ImGui::TextUnformatted("No issues found.");
+        }
         for (const auto& issue : session.diagnostics)
         {
             ImGui::TextUnformatted(issue.c_str());
@@ -267,7 +285,10 @@ void SceneViewer::DrawPanel()
     {
         return;
     }
-    if (!session.overhead) session.RestoreOverview(*GetApp()->GetRenderer());
+    if (!session.overhead)
+    {
+        session.RestoreOverview(*GetApp()->GetRenderer());
+    }
     if (mTab != SceneEditorTab::HUD && (mTab != SceneEditorTab::Layout || (!session.overhead && !session.draft.selected)))
     {
         if (mMarker)

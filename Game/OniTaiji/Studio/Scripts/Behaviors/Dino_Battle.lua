@@ -21,7 +21,9 @@ end
 local function afterAttack(self, ctx, distance)
     -- 攻撃は複数フレームにまたがる。開始時に受け取ったハンドルで同じ一撃を追う。
     local status = ctx:status(self.attack)
-    if status == "Running" then return end
+    if status == "Running" then
+        return
+    end
 
     -- 中断された場合や、相手が大きく離れた場合は後退せずに追い直す。
     if status ~= "Completed" or distance > 2 * ctx:param("attackRange") then
@@ -48,14 +50,18 @@ local function updateMode(self, ctx, distance)
             self.mode, self.time = "observe", 0
         end
     elseif self.mode == "observe" then
-        if self.time < ctx:param("observeSec") then return end
+        if self.time < ctx:param("observeSec") then
+            return
+        end
         if math.random() < ctx:param("strafeAfterObserveChance") then
             strafe(self)
         else
             chase(self)
         end
     elseif self.mode == "strafe" then
-        if self.time >= ctx:param("strafeSec") then chase(self) end
+        if self.time >= ctx:param("strafeSec") then
+            chase(self)
+        end
     end
 end
 
@@ -64,8 +70,12 @@ local function chaseAndAttack(self, ctx, distance)
     ctx:request("ToyKit.Chase")
 
     -- meleeReach は相手の当たり判定と踏み込みを考慮した、実際に攻撃を始められる距離。
-    if self.time < ctx:param("attackCooldownSec") then return end
-    if distance > ctx:trait("meleeReach") then return end
+    if self.time < ctx:param("attackCooldownSec") then
+        return
+    end
+    if distance > ctx:trait("meleeReach") then
+        return
+    end
 
     -- 開始できなければ追跡を続け、次のフレームで再判定する。
     local result, handle = ctx:request("ToyKit.Melee")
@@ -82,7 +92,9 @@ end
 -- 対象との距離が取れる間だけ時間を進め、切り替え後の動作に対応する Action を要求する。
 function Battle:onTick(ctx, dt)
     local distance = ctx:distance()
-    if not distance then return end
+    if not distance then
+        return
+    end
 
     -- 切り替えたフレームから次の動作を実行する。攻撃中は継続中の Melee に任せる。
     self.time = self.time + dt

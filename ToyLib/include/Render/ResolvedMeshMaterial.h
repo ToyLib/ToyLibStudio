@@ -38,7 +38,10 @@ inline ResolvedMeshMaterial ResolveMeshMaterial(const Material* material)
 inline ResolvedMeshMaterial ResolveMeshMaterial(const Material* material, const MeshPayload* payload)
 {
     auto result = ResolveMeshMaterial(material);
-    if (!payload) return result;
+    if (!payload)
+    {
+        return result;
+    }
     result.toon = payload->toon;
     result.groundParam = payload->GroundShaderParam();
     if (payload->overrideColor)
@@ -52,7 +55,10 @@ inline ResolvedMeshMaterial ResolveMeshMaterial(const Material* material, const 
 
 inline ResolvedMeshMaterial ResolveMeshMaterial(const Material* material, const SkinnedMeshPayload* payload)
 {
-    if (!payload) return ResolveMeshMaterial(material);
+    if (!payload)
+    {
+        return ResolveMeshMaterial(material);
+    }
     const MeshPayload common{payload->toon, payload->overrideColor, payload->overrideColorValue};
     auto result = ResolveMeshMaterial(material, &common);
     result.opacity = payload->opacity;

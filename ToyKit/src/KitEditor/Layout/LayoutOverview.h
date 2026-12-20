@@ -26,17 +26,33 @@ struct LayoutOverview
     {
         std::optional<PlayArea> bounds = area;
         auto include = [&](Vector3 p) {
-            if (!bounds) bounds = PlayArea{p, p};
+            if (!bounds)
+            {
+                bounds = PlayArea{p, p};
+            }
             auto& [lo, hi] = *bounds;
             lo.x = std::min(lo.x, p.x); hi.x = std::max(hi.x, p.x);
             lo.y = std::min(lo.y, p.y); hi.y = std::max(hi.y, p.y);
             lo.z = std::min(lo.z, p.z); hi.z = std::max(hi.z, p.z);
         };
         for (const auto& g : draft.groups)
-            for (const auto& row : g.rows) include(row.Position());
+        {
+            for (const auto& row : g.rows)
+            {
+                include(row.Position());
+            }
+        }
         for (const auto& ground : draft.grounds)
-            if (ground.contains("position")) include(LayoutDraft::Row{ground, {}, nullptr}.Position());
-        if (!bounds) include(Vector3::Zero);
+        {
+            if (ground.contains("position"))
+            {
+                include(LayoutDraft::Row{ground, {}, nullptr}.Position());
+            }
+        }
+        if (!bounds)
+        {
+            include(Vector3::Zero);
+        }
         center = (bounds->min + bounds->max) * .5f;
         const auto extent = bounds->max - bounds->min;
         height = 1.18f * std::max({12.f, extent.z, extent.x / (aspect * available)});

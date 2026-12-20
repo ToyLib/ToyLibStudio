@@ -62,7 +62,10 @@ void main()
     vec3 eye = uScene.cameraAndSun.xyz - fragWorldPos;
     float dist = length(eye);
     vec3 V = eye / max(dist, .0001);
-    if (V.y < 0.0) N = -N;
+    if (V.y < 0.0)
+    {
+        N = -N;
+    }
     vec3 L = -uScene.dirDirection.xyz / max(length(uScene.dirDirection.xyz), .0001);
     vec3 R = reflect(-V, N);
     float facing = clamp(dot(N,V), 0.0, 1.0);
@@ -86,7 +89,9 @@ void main()
         bool inside = all(lessThanEqual(abs(uv - .5), vec2(.5)));
         float coverage = inside ? texel.b : 0.0;
         if (glitterFog.w > 0.0)
+        {
             tint = coverage * (1.0 - smoothstep(0.0, glitterFog.w, depth));
+        }
 
         if (heightFoam.w > 0.0)
         {

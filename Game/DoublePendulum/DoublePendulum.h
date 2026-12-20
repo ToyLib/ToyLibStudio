@@ -8,6 +8,7 @@
 
 namespace doublependulum {
 
+// 二重振り子の運動を進め、振り子の姿勢と先端の軌跡を描く。
 class Game final : public toygen::App
 {
 protected:

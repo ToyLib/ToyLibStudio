@@ -22,8 +22,14 @@ void GameApplication::InitGame()
     if (!launch.game.empty())
     {
         auto scene = launch.logical.parent_path().filename().string();
-        if (mFlow.HasScene(scene)) initial = scene;
-        else launch = {};
+        if (mFlow.HasScene(scene))
+        {
+            initial = scene;
+        }
+        else
+        {
+            launch = {};
+        }
     }
     const auto file = GetAssetManager()->ResolvePath(toy::Mount::Studio, "GameFlow.json");
     const bool managed = StudioPaths::IsManaged(*GetAssetManager());
@@ -32,11 +38,17 @@ void GameApplication::InitGame()
         // 未訪問のシーンも Flow Designer で選択できるよう、登録 ID ごとに作成する。
         for (const auto& id : mFlow.RegisteredSceneIDs())
         {
-            if (!StudioPaths::ValidId(id)) continue;
+            if (!StudioPaths::ValidId(id))
+            {
+                continue;
+            }
             const auto dir = GetAssetManager()->ResolveLogicalPath(StudioPaths::Scene(id));
             std::error_code ec;
             std::filesystem::create_directories(dir, ec);
-            if (ec) toy::LogError("Cannot create scene directory %s: %s", dir.string().c_str(), ec.message().c_str());
+            if (ec)
+            {
+                toy::LogError("Cannot create scene directory %s: %s", dir.string().c_str(), ec.message().c_str());
+            }
         }
     }
     // Studio 管理下で GameFlow.json があれば、その開始シーンを優先する。
@@ -44,17 +56,36 @@ void GameApplication::InitGame()
     if (managed && std::filesystem::exists(file))
     {
         auto definition = FlowDefinition::Load(file);
-        if (!launch.game.empty() && definition.scenes.contains(initial)) definition.initial = initial;
-        else launch = {};
-        if (!launch.game.empty()) mFlow.OpenStageAfterFadeIn();
+        if (!launch.game.empty() && definition.scenes.contains(initial))
+        {
+            definition.initial = initial;
+        }
+        else
+        {
+            launch = {};
+        }
+        if (!launch.game.empty())
+        {
+            mFlow.OpenStageAfterFadeIn();
+        }
         if (!mFlow.StartFlow(std::move(definition)))
+        {
             throw std::runtime_error("Cannot start flow: " + file.string());
+        }
         return;
     }
-    if (initial.empty()) throw std::runtime_error("Missing required flow: " + file.string());
-    if (!launch.game.empty()) mFlow.OpenStageAfterFadeIn();
+    if (initial.empty())
+    {
+        throw std::runtime_error("Missing required flow: " + file.string());
+    }
+    if (!launch.game.empty())
+    {
+        mFlow.OpenStageAfterFadeIn();
+    }
     if (!mFlow.SetInitialScene(initial))
+    {
         throw std::runtime_error("Cannot start initial scene: " + initial);
+    }
 }
 
 void GameApplication::ProcessInput(const InputState& input) { mFlow.ProcessInput(input); }

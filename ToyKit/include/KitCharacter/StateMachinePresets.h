@@ -28,7 +28,12 @@ protected:
     StateGraphBuilder::Row State(std::string id)
     {
         for (std::size_t i = 0; i < graph.states.size(); ++i)
-            if (graph.states[i].id == id) return {graph, i};
+        {
+            if (graph.states[i].id == id)
+            {
+                return {graph, i};
+            }
+        }
         return StateGraphBuilder(graph).State(std::move(id));
     }
     StateGraphBuilder::Transitions AnyState() { return StateGraphBuilder(graph).AnyState(); }
@@ -52,6 +57,7 @@ private:
     runtime::StateGraph graph;
 };
 
+// 動作を伴わない Main だけを持つ、振る舞いを必要としないキャラクター用の定義。
 class EmptyStateMachine : public StateMachinePreset
 {
     void Define() final
@@ -61,6 +67,7 @@ class EmptyStateMachine : public StateMachinePreset
     }
 };
 
+// 自律移動を行わず、待機を基本状態にするキャラクター用の定義。
 class IdleStateMachine : public StateMachinePreset
 {
     void Define() final
@@ -71,6 +78,7 @@ class IdleStateMachine : public StateMachinePreset
     }
 };
 
+// ロックオンの有無で Field と Battle を切り替え、どちらでもプレイヤー入力を受け取る。
 class PlayerStateMachine : public StateMachinePreset
 {
 public:
@@ -112,6 +120,7 @@ class NpcPatrolStateMachine : public StateMachinePreset
     }
 };
 
+// 巡回を起点に警戒と近接戦闘へ移り、対象を失うと持ち場へ戻る。
 class PatrolStateMachine : public StateMachinePreset
 {
     void Define() final
@@ -130,6 +139,7 @@ class PatrolStateMachine : public StateMachinePreset
     }
 };
 
+// 待機中に対象を見つけると追跡し、近接戦闘と帰還を切り替える。
 class EnemyStateMachine : public StateMachinePreset
 {
     void Define() final
@@ -147,6 +157,7 @@ class EnemyStateMachine : public StateMachinePreset
     }
 };
 
+// リーダーへの追従、交戦、再合流を切り替える仲間用の定義。
 class CompanionStateMachine : public StateMachinePreset
 {
     void Define() final

@@ -34,7 +34,10 @@ public:
     {
         const bool groundChanged = (mFlags ^ flags) & C_GROUND;
         mFlags = flags;
-        if (groundChanged) mHandle.RefreshGround();
+        if (groundChanged)
+        {
+            mHandle.RefreshGround();
+        }
         UpdateDebugColor();
     }
     void AddFlag(uint32_t flag)            { SetFlags(mFlags | flag); }

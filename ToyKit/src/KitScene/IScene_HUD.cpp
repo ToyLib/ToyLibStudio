@@ -30,7 +30,9 @@ bool IScene::ShowResult(const ResultDesc& desc)
     if (!mFlow || mResultMenu || (!desc.retry && desc.titleScene.empty()) ||
         (desc.retry && mRegisteredID.empty()) ||
         (!desc.titleScene.empty() && !mFlow->HasScene(desc.titleScene)))
+    {
         return false;
+    }
 
     std::vector<std::string> labels;
     if (desc.retry)
@@ -38,7 +40,10 @@ bool IScene::ShowResult(const ResultDesc& desc)
         const auto key = ButtonLabel(Button::A);
         labels.push_back(desc.retryText + (key.empty() ? "" : "   " + key));
     }
-    if (!desc.titleScene.empty()) labels.push_back(desc.titleText);
+    if (!desc.titleScene.empty())
+    {
+        labels.push_back(desc.titleText);
+    }
 
     // 入力から直接開いて Tick が止まる場合にも結果を反映する。
     mHud.UpdateValues();
@@ -48,8 +53,14 @@ bool IScene::ShowResult(const ResultDesc& desc)
     list.allowCancel = false;
     mResultMenu = CreateActor<ChoiceListActor>(list);
     mResultMenu->Show(labels, [this, retry = desc.retry, title = desc.titleScene](int index) {
-        if (retry && index == 0) RequestRestart();
-        else RequestChange(title);
+        if (retry && index == 0)
+        {
+            RequestRestart();
+        }
+        else
+        {
+            RequestChange(title);
+        }
     });
     return true;
 }
@@ -69,9 +80,15 @@ Actor* IScene::HudCaptureActor(const std::string& preset) const
 
 Actor* IScene::EnsureHudCapture(const std::string& preset)
 {
-    if (auto* existing = HudCaptureActor(preset)) return existing;
+    if (auto* existing = HudCaptureActor(preset))
+    {
+        return existing;
+    }
     auto it = mCapturePresets.find(preset);
-    if (it == mCapturePresets.end()) return nullptr;
+    if (it == mCapturePresets.end())
+    {
+        return nullptr;
+    }
     auto data = it->second;
     data.surface = false;
     // HUD の切り替えごとに mActors に無効なハンドルを蓄積しない。mHudCaptures で寿命を管理する。
@@ -79,12 +96,20 @@ Actor* IScene::EnsureHudCapture(const std::string& preset)
     mHudCaptures[preset] = actor->GetHandle();
     actor->SetUpdateWhilePaused(true);
     if (data.mode == CaptureMode::Water)
+    {
         actor->SetRotation(Quaternion(Vector3::UnitX, Math::ToRadians(90.f)));
+    }
     auto* capture = AttachCapture(*actor, data);
     if (data.attachment.mode != CaptureMount::World)
     {
-        if (auto* player = mCharacters.Player()) capture->Bind(player->GetActorHandle());
-        else toy::LogWarn("Missing Player for HUD capture %s", preset.c_str());
+        if (auto* player = mCharacters.Player())
+        {
+            capture->Bind(player->GetActorHandle());
+        }
+        else
+        {
+            toy::LogWarn("Missing Player for HUD capture %s", preset.c_str());
+        }
     }
     return actor;
 }
@@ -92,7 +117,10 @@ Actor* IScene::EnsureHudCapture(const std::string& preset)
 // 編集パネルでの変更は描画中に届くため、テクスチャのロードと部品の生成は次の更新で行う。
 void IScene::UpdateHud()
 {
-    if (!mHud.Empty()) mHud.Resize(GetUIRootRect(mApp->GetRenderer()));
+    if (!mHud.Empty())
+    {
+        mHud.Resize(GetUIRootRect(mApp->GetRenderer()));
+    }
     mHud.UpdateVisibility();
     auto& sample = mHud.preview;
     if (sample.changed)
@@ -100,7 +128,10 @@ void IScene::UpdateHud()
         sample.changed = false;
         if (sample.id.empty())
         {
-            if (mHudSample) mHudSample->SetEnabled(false);
+            if (mHudSample)
+            {
+                mHudSample->SetEnabled(false);
+            }
         }
         else
         {
@@ -115,11 +146,19 @@ void IScene::UpdateHud()
             sample.pages = mHudSample->PreviewMessage(sample.text);
         }
     }
-    if (!mHud.ImagesChanged()) return;
+    if (!mHud.ImagesChanged())
+    {
+        return;
+    }
     const auto& images = mHud.Images();
-    if (!images.empty() && !mHudImageActor) mHudImageActor = CreateActor<toy::Actor>();
+    if (!images.empty() && !mHudImageActor)
+    {
+        mHudImageActor = CreateActor<toy::Actor>();
+    }
     while (mHudSprites.size() < images.size())
+    {
         mHudSprites.push_back(mHudImageActor->CreateComponent<toy::NineSliceSpriteComponent>());
+    }
     for (size_t i = 0; i < mHudSprites.size(); ++i)
     {
         auto* sprite = mHudSprites[i];
@@ -139,10 +178,18 @@ void IScene::UpdateHud()
         else if (auto* actor = image.capturePreset.empty() ? CaptureActor(image.captureId) : EnsureHudCapture(image.capturePreset))
         {
             if (auto* capture = actor->GetComponent<SceneCaptureComponent>())
+            {
                 texture = capture->GetColorTexture();
+            }
         }
-        if (!texture) sprite->SetTexture(nullptr);
-        if (!texture || texture->GetWidth() <= 0 || texture->GetHeight() <= 0) continue;
+        if (!texture)
+        {
+            sprite->SetTexture(nullptr);
+        }
+        if (!texture || texture->GetWidth() <= 0 || texture->GetHeight() <= 0)
+        {
+            continue;
+        }
         sprite->SetTexture(texture);
         sprite->SetDrawOrder(image.drawOrder);
         sprite->SetOffset(Vector3(image.rect.Left(), image.rect.Top(), 0));
@@ -150,17 +197,27 @@ void IScene::UpdateHud()
         const auto& slice = image.nineSlice;
         // 分割なしでは中央の 1 枚だけを描く。小さい画像への差し替えでも UV を反転させない。
         if (slice.enabled && slice.Fits(texture->GetWidth(), texture->GetHeight()))
+        {
             sprite->SetBorder(slice.left, slice.top, slice.right, slice.bottom);
+        }
         else
+        {
             sprite->SetBorder(0);
+        }
         sprite->SetCornerScale(slice.cornerScale);
         sprite->SetVisible(true);
     }
     std::erase_if(mHudCaptures, [&](const auto& entry) {
         if (std::ranges::any_of(images, [&](const HudImage& image) {
-            return image.visible && image.capturePreset == entry.first;
-        })) return false;
-        if (auto* actor = entry.second.Resolve()) actor->DestroyActor();
+                return image.visible && image.capturePreset == entry.first;
+        }))
+        {
+            return false;
+        }
+        if (auto* actor = entry.second.Resolve())
+        {
+            actor->DestroyActor();
+        }
         return true;
     });
     mHud.MarkImagesApplied();

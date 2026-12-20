@@ -9,7 +9,10 @@ std::unique_ptr<toy::kit::TypedAgent<toy::kit::Character>> MakeDino(
     toy::Application* app, const Vector3& pos, toy::kit::Prefab* target)
 {
     const auto loaded = toy::kit::character::LoadCharacter(*app, toy::kit::StudioPaths::Character("Dino"));
-    if (!loaded) return nullptr;
+    if (!loaded)
+    {
+        return nullptr;
+    }
     const auto& c = *loaded;
 
     return CreateEnemy(c, app, pos, target);
@@ -20,7 +23,10 @@ std::unique_ptr<toy::kit::TypedAgent<toy::kit::Character>> MakeOrc(
     toy::Application* app, const Vector3& pos, toy::kit::Prefab* target)
 {
     const auto loaded = toy::kit::character::LoadCharacter(*app, toy::kit::StudioPaths::Character("Orc"));
-    if (!loaded) return nullptr;
+    if (!loaded)
+    {
+        return nullptr;
+    }
     const auto& c = *loaded;
 
     return CreateEnemy(c, app, pos, target);

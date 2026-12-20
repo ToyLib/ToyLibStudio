@@ -33,7 +33,10 @@ public:
 
     Matrix4 ViewAt(float weight) const
     {
-        if (weight <= 0.f) return mStartView;
+        if (weight <= 0.f)
+        {
+            return mStartView;
+        }
         const float t = std::min(weight, 1.f);
         const float yaw = mYaw + mTurn * t;
         const float s = std::sin(yaw), c = std::cos(yaw);
@@ -41,12 +44,17 @@ public:
         float radius = Math::Lerp(mStartRadius, mEndRadius, t);
         // 鉛直方向を反転する場合も注視点を通過しないように回り込む。
         if (mStartRadius < 1.e-6f && mEndRadius < 1.e-6f && mStartHeight * mEndHeight < 0.f)
+        {
             radius += std::sin(Math::Pi * t) * std::min(std::abs(mStartHeight), std::abs(mEndHeight));
+        }
         const Vector3 arm(s * radius, Math::Lerp(mStartHeight, mEndHeight, t), c * radius);
         const auto eye = t == 1.f ? mEye : target + arm;
         const auto at = t == 1.f ? mTarget : target;
         auto forward = at - eye;
-        if (forward.IsZero()) forward = Vector3(-s, 0.f, -c);
+        if (forward.IsZero())
+        {
+            forward = Vector3(-s, 0.f, -c);
+        }
         // 水平な右方向を基準にすれば、視線と UnitY が平行でも上方向を求められる。
         const auto up = Vector3::Cross(forward, Vector3(-c, 0.f, s));
         return Matrix4::CreateLookAt(eye, eye + forward, up);

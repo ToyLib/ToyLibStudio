@@ -58,19 +58,36 @@ public:
         if (filter == PatrolFilter::Assigned)
         {
             for (const auto& g : groups)
+            {
                 if (g.kind == NPC)
+                {
                     for (const auto& row : g.rows)
+                    {
                         if (row.data.contains("patrolGroup"))
+                        {
                             result.try_emplace(row.data.at("patrolGroup").get<std::string>());
-            if (result.empty()) return result;
+                        }
+                    }
+                }
+            }
+            if (result.empty())
+            {
+                return result;
+            }
         }
         for (const auto& g : groups)
         {
-            if (g.kind != Marker) continue;
+            if (g.kind != Marker)
+            {
+                continue;
+            }
             for (const auto& row : g.rows)
             {
                 const auto name = row.data.value("group", std::string{});
-                if (name.empty() || (filter == PatrolFilter::Assigned && !result.contains(name))) continue;
+                if (name.empty() || (filter == PatrolFilter::Assigned && !result.contains(name)))
+                {
+                    continue;
+                }
                 result[name].push_back(row.Position());
             }
         }
@@ -96,11 +113,19 @@ public:
 
     void RemoveGround()
     {
-        if (groundIndex >= grounds.size()) return;
+        if (groundIndex >= grounds.size())
+        {
+            return;
+        }
         grounds.erase(grounds.begin()+groundIndex);
         if (groundIndex < groundSources.size())
+        {
             groundSources.erase(groundSources.begin()+groundIndex);
-        if (groundIndex && groundIndex == grounds.size()) --groundIndex;
+        }
+        if (groundIndex && groundIndex == grounds.size())
+        {
+            --groundIndex;
+        }
     }
 
     std::vector<Group> groups;
@@ -114,7 +139,10 @@ public:
     {
         if (root.contains("ground"))
         {
-            for (const auto& ground : scene.grounds) groundSources.push_back(&ground);
+            for (const auto& ground : scene.grounds)
+            {
+                groundSources.push_back(&ground);
+            }
             root.at("ground").get_to(grounds);
         }
         groups.push_back({Player, "Player", {}, {}});
@@ -179,7 +207,10 @@ public:
         if (kind != Enemy && kind != Marker)
         {
             data["type"] = type;
-            if (kind == Static && type.starts_with("Capture/")) data["worldSurface"] = true;
+            if (kind == Static && type.starts_with("Capture/"))
+            {
+                data["worldSurface"] = true;
+            }
         }
         else if (kind == Enemy)
         {
@@ -218,7 +249,10 @@ public:
             area["min"] = {playArea->min.x, playArea->min.z};
             area["max"] = {playArea->max.x, playArea->max.z};
         }
-        else out.erase("playArea");
+        else
+        {
+            out.erase("playArea");
+        }
         if (grounds.empty())
         {
             out.erase("ground");

@@ -15,9 +15,18 @@ struct ActionLiteral
         result += text[begin - 1];
         const auto pos = text.find_first_not_of(" \t", end + size_t(closed));
         const bool unfinished = pos == text.npos || text[pos] == '\n';
-        if (spec.requiresInput && (unfinished || text[pos] == ')')) result += ", input";
-        if (spec.walkOffset && (unfinished || text[pos] == ')')) result += ", {x=2, z=0, speed=2}";
-        if (unfinished) result += ")";
+        if (spec.requiresInput && (unfinished || text[pos] == ')'))
+        {
+            result += ", input";
+        }
+        if (spec.walkOffset && (unfinished || text[pos] == ')'))
+        {
+            result += ", {x=2, z=0, speed=2}";
+        }
+        if (unfinished)
+        {
+            result += ")";
+        }
         return result;
     }
 };
@@ -31,7 +40,10 @@ struct ActionUsage
 
     void Include(std::string_view id)
     {
-        if (std::ranges::find(ids, id) == ids.end()) ids.emplace_back(id);
+        if (std::ranges::find(ids, id) == ids.end())
+        {
+            ids.emplace_back(id);
+        }
     }
 };
 
@@ -68,7 +80,10 @@ inline ActionUsage ScanActions(std::string_view text, const LuaSource& source)
             for (size_t i = 0; i < part.size(); ++i)
             {
                 const char c = part[i];
-                if (!string && std::string_view(" \t\r\v\f").find(c) != text.npos) continue;
+                if (!string && std::string_view(" \t\r\v\f").find(c) != text.npos)
+                {
+                    continue;
+                }
                 if (stage == Stage::Delimiter)
                 {
                     if (!string && (c == ',' || c == ')'))
@@ -76,7 +91,10 @@ inline ActionUsage ScanActions(std::string_view text, const LuaSource& source)
                         result.literals.push_back(literal);
                         result.Include(text.substr(literal.begin, literal.end - literal.begin));
                     }
-                    else result.dynamicLines.push_back(call);
+                    else
+                    {
+                        result.dynamicLines.push_back(call);
+                    }
                 }
                 if (stage == Stage::Argument)
                 {
@@ -84,25 +102,45 @@ inline ActionUsage ScanActions(std::string_view text, const LuaSource& source)
                     {
                         const bool closed = part.size() > 1 && part.back() == c;
                         literal = {span.begin + 1, span.end - size_t(closed), line, closed};
-                        if (!closed) result.literals.push_back(literal);
+                        if (!closed)
+                        {
+                            result.literals.push_back(literal);
+                        }
                         stage = closed ? Stage::Delimiter : Stage::Code;
                         break;
                     }
                     result.dynamicLines.push_back(call);
                 }
-                if (string) { stage = Stage::Code; break; }
+                if (string)
+                {
+                    stage = Stage::Code;
+                    break;
+                }
                 if (stage == Stage::Colon && part.substr(i).starts_with("request"))
                 {
                     i += std::string_view("request").size() - 1;
                     stage = Stage::Request;
                 }
-                else if (stage == Stage::Request && c == '(') stage = Stage::Argument;
-                else if (c == ':') { stage = Stage::Colon; call = line; }
-                else stage = Stage::Code;
+                else if (stage == Stage::Request && c == '(')
+                {
+                    stage = Stage::Argument;
+                }
+                else if (c == ':')
+                {
+                    stage = Stage::Colon;
+                    call = line;
+                }
+                else
+                {
+                    stage = Stage::Code;
+                }
             }
         }
     }
-    if (stage == Stage::Delimiter) result.literals.push_back(literal);
+    if (stage == Stage::Delimiter)
+    {
+        result.literals.push_back(literal);
+    }
     return result;
 }
 

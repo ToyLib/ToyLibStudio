@@ -20,17 +20,28 @@ inline void CheckRunLayout(const toy::kit::SceneDesc& scene, const std::optional
     const auto& area = scene.playArea ? scene.playArea : terrain;
     auto checkPosition = [&](const std::string& id, const Vector3& p) {
         if (area && (p.x < area->min.x || p.x > area->max.x || p.z < area->min.z || p.z > area->max.z))
+        {
             report.Report(file, id, "outside play area");
+        }
     };
-    if (scene.player) checkPosition("player", scene.player->position);
+    if (scene.player)
+    {
+        checkPosition("player", scene.player->position);
+    }
     bool master = false, stars = false;
     for (const auto& npc : scene.npcs)
     {
-        if (npc.type != "Master") continue;
+        if (npc.type != "Master")
+        {
+            continue;
+        }
         master = true;
         checkPosition(npc.type, npc.position);
     }
-    if (!master) report.BlockLayout("Master", "missing delivery NPC");
+    if (!master)
+    {
+        report.BlockLayout("Master", "missing delivery NPC");
+    }
     const auto markers = scene.Markers();
     for (const auto& marker : markers.Group("Stars"))
     {
@@ -42,26 +53,39 @@ inline void CheckRunLayout(const toy::kit::SceneDesc& scene, const std::optional
         checkPosition(marker.id, marker.position);
         // トゲの移動経路には、出発点と X または Z が異なる終点が必要です。
         const auto* end = markers.Destination(marker);
-        if (!end) report.Report(file, marker.id, "missing spike route destination");
+        if (!end)
+        {
+            report.Report(file, marker.id, "missing spike route destination");
+        }
         else
         {
             checkPosition(end->id, end->position);
             if (end->position.x == marker.position.x && end->position.z == marker.position.z)
+            {
                 report.Report(file, marker.id, "same X/Z as " + end->id);
+            }
         }
     }
-    if (!stars) report.BlockLayout("Stars", "no stars to collect");
+    if (!stars)
+    {
+        report.BlockLayout("Stars", "no stars to collect");
+    }
     const auto* eye = markers.Find("CameraEye");
     const auto* target = markers.Find("CameraTarget");
     if ((eye || target) && (!eye || !target || (eye->position - target->position).IsZero()))
+    {
         report.Report(file, "CameraEye/CameraTarget", "need two distinct points, using default camera");
+    }
 }
 
 inline void CheckRunHud(const toy::kit::HudLayout& hud, toy::kit::SceneDiagnostics& report)
 {
     using toy::kit::HudSlotType;
     // コードから値を結び付けない背景パネルも、ID と種類を明示して検査します。
-    for (auto id : {"Header", "Footer"}) report.RequireWidget(hud, id, HudSlotType::Panel);
+    for (auto id : {"Header", "Footer"})
+    {
+        report.RequireWidget(hud, id, HudSlotType::Panel);
+    }
 }
 
 } // namespace game_entry::StarRelay

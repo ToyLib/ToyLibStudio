@@ -54,7 +54,10 @@ public:
         program.Reset({Buffer::Input<Star>(cpu.stars),Buffer::Input<Field>({&field,1}),
                        Buffer::Input<uint32_t>(energy),Buffer::Input<uint32_t>(rgba)});
         // On a mode change, preserve the field from the last fourth step.
-        if (!cpu.steps) rebuild();
+        if (!cpu.steps)
+        {
+            rebuild();
+        }
     }
 
     void download(Cosmos& cpu)
@@ -62,7 +65,10 @@ public:
         Field field{};
         program.Download({std::as_writable_bytes(std::span{cpu.stars}),
                           std::as_writable_bytes(std::span{&field,1})});
-        if (field.count>9) throw std::runtime_error("Invalid GPU cloud count");
+        if (field.count>9)
+        {
+            throw std::runtime_error("Invalid GPU cloud count");
+        }
         cpu.clouds.assign(field.clouds,field.clouds+field.count);
         cpu.nucleus=field.nucleus;
         std::copy_n(field.gravity,Cosmos::Shells,cpu.gravity);
@@ -71,15 +77,24 @@ public:
     void advance(Cosmos& clock)
     {
         ++clock.steps;
-        if (clock.time()<=Cosmos::Expansion) return;
-        if (clock.steps%4==0) rebuild();
+        if (clock.time()<=Cosmos::Expansion)
+        {
+            return;
+        }
+        if (clock.steps%4==0)
+        {
+            rebuild();
+        }
         program.Dispatch(Groups,Params{.pass=MoveStars,.time=clock.time()});
         program.Dispatch(1,Params{.pass=MoveClouds});
     }
 
     void render(const Cosmos& clock, bool arms, const toygen::OrbitView& view, bool cpuStars)
     {
-        if(cpuStars) program.Update(0,std::as_bytes(std::span{clock.stars}));
+        if(cpuStars)
+        {
+            program.Update(0,std::as_bytes(std::span{clock.stars}));
+        }
         const float t=clock.time();
         const float disk=std::clamp((t-10)*.085f,0.f,1.f);
         program.Dispatch((Pixels+2*GasPixels)/64,Params{.pass=ClearLight});
@@ -89,7 +104,9 @@ public:
             .sy=std::sin(view.yaw),.cy=std::cos(view.yaw),
             .sp=std::sin(view.pitch),.cp=std::cos(view.pitch)});
         for(auto pass:{BlurX,BlurY,BlurWideX,BlurWideY})
+        {
             program.Dispatch(GasPixels/64,Params{.pass=pass});
+        }
         program.Dispatch(Pixels/64,Params{.pass=Compose});
     }
 

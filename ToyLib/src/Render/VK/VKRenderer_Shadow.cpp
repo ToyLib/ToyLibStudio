@@ -32,11 +32,16 @@ bool VKRenderer::CreateShadowResources()
                             static_cast<uint32_t>(std::max(1, mShadowFBOHeight))};
     if (!sprite || !mesh ||
         !mShadow.Create(extent, mDescPool, mFrame.Count(), sprite->GetSetLayout(0), mesh->GetSetLayout(3)))
+    {
         return false;
+    }
 
     // Shadow maps may be sampled before the first enabled shadow pass.
     auto cmd = BeginOneTimeCommands();
-    if (!cmd) return false;
+    if (!cmd)
+    {
+        return false;
+    }
     mShadow.InitializeLayouts(cmd);
     return EndOneTimeCommands(cmd);
 }

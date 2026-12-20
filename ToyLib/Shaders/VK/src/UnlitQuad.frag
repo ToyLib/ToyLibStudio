@@ -35,7 +35,10 @@ void main()
     // 霧は色だけに合成し、テクスチャと描画指定から求めた透明度を保つ。
     if (pc.alphaMask != 0)
     {
-        if (base.a < 0.5) discard;
+        if (base.a < 0.5)
+        {
+            discard;
+        }
         base.a = 1.0;
     }
     base.rgb = mix(base.rgb, vFog.rgb, vFog.a);

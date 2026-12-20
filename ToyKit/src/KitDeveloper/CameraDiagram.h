@@ -20,12 +20,18 @@ struct CameraDiagram
                                              float distance, bool buildCorners = true)
     {
         const auto& p = projection.mat;
-        if (std::abs(p[0][0]) < 1e-6f || std::abs(p[1][1]) < 1e-6f) return {};
+        if (std::abs(p[0][0]) < 1e-6f || std::abs(p[1][1]) < 1e-6f)
+        {
+            return {};
+        }
         CameraDiagram d{};
         d.eye = world.GetTranslation();
         d.forward = world.GetZAxis();
         d.heading = Vector3(d.forward.x, 0, d.forward.z);
-        if (d.heading.IsZero()) d.heading = Vector3::UnitZ;
+        if (d.heading.IsZero())
+        {
+            d.heading = Vector3::UnitZ;
+        }
         d.heading.Normalize();
         d.depth = distance > .001f ? distance * 1.25f : 10.f;
         d.perspective = p[2][3] != 0;
@@ -45,7 +51,10 @@ struct CameraDiagram
             d.horizontalFov = angle(0);
             d.verticalFov = angle(1);
         }
-        if (!buildCorners) return d;
+        if (!buildCorners)
+        {
+            return d;
+        }
         for (int i = 0; i < 8; ++i)
         {
             const float z = i < 4 ? 0.f : d.depth;
@@ -53,7 +62,10 @@ struct CameraDiagram
                 world.GetXAxis() * offset(0, i & 1 ? 1.f : -1.f, z) +
                 world.GetYAxis() * offset(1, i & 2 ? 1.f : -1.f, z);
             const auto& v = d.corners[i];
-            if (!std::isfinite(v.x) || !std::isfinite(v.y) || !std::isfinite(v.z)) return {};
+            if (!std::isfinite(v.x) || !std::isfinite(v.y) || !std::isfinite(v.z))
+            {
+                return {};
+            }
         }
         return d;
     }

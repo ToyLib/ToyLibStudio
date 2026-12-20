@@ -46,7 +46,10 @@ void FieldSceneBase::DefineUI()
     BindPlayerHud(Hud(), [this]() -> std::optional<PlayerHudValues> {
         const auto magic = mMagic.lock();
         auto* runtime = PlayerRuntime();
-        if (!magic || !runtime || !runtime->GetBody().IsActive()) return std::nullopt;
+        if (!magic || !runtime || !runtime->GetBody().IsActive())
+        {
+            return std::nullopt;
+        }
         const auto& body = runtime->GetBody();
         return PlayerHudValues{body.GetHp(), body.GetMaxHp(), magic->pool.Value(),
                                magic->pool.Max(), magic->cooldown.Progress()};
@@ -91,7 +94,10 @@ void FieldSceneBase::SpawnCharacters()
     // 死亡時の演技は TobyState が担当する。シーン側では GameFlow に終了を伝える。
     mPlayer->OnDamaged().Connect([this](const toy::kit::DamageEvent& damage)
     {
-        if (damage.remainingHp == 0) EmitSignal("Dead");
+        if (damage.remainingHp == 0)
+        {
+            EmitSignal("Dead");
+        }
     });
 }
 
@@ -100,7 +106,9 @@ void FieldSceneBase::ConfigureEnemySpawner(toy::kit::SpawnerDesc& desc)
 {
     // 難易度の読み込みは一度だけ。各 Spawner には個別に同じ倍率を適用する。
     if (!mDifficulty)
+    {
         mDifficulty = LoadDifficulty(GetApp()->GetAssetManager()->ResolvePath(toy::Mount::Assets, "Settings/Difficulty.json").string());
+    }
     mDifficulty->Apply(desc);
 }
 

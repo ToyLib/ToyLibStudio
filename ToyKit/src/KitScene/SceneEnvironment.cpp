@@ -39,7 +39,10 @@ SceneEnvironment::SceneEnvironment(Application& app, std::string path,
 {
     auto lm = app.GetRenderer()->GetLightingManager();
     auto* system = app.GetEnvironmentSystem();
-    if (system->Active()) mPreviousEnvironment = system->Settings();
+    if (system->Active())
+    {
+        mPreviousEnvironment = system->Settings();
+    }
     mPreviousClock = *app.GetTimeOfDaySystem();
     mPrevious.sun = lm->GetDirectionalLight();
     mPrevious.intensity = lm->GetSunIntensity();
@@ -79,16 +82,25 @@ SceneEnvironment::SceneEnvironment(Application& app, std::string path,
 
 SceneEnvironment::~SceneEnvironment()
 {
-    if (!mApp.GetRenderer()) return;
+    if (!mApp.GetRenderer())
+    {
+        return;
+    }
     auto* clock = mApp.GetTimeOfDaySystem();
-    if (mSettings.restoreTime) *clock = mPreviousClock;
+    if (mSettings.restoreTime)
+    {
+        *clock = mPreviousClock;
+    }
     else
     {
         clock->SetRunning(mPrevious.running);
         clock->SetTimeScale(mPrevious.timeScale);
     }
     auto* system = mApp.GetEnvironmentSystem();
-    if (mPreviousEnvironment) system->Configure(*mPreviousEnvironment);
+    if (mPreviousEnvironment)
+    {
+        system->Configure(*mPreviousEnvironment);
+    }
     else
     {
         system->Clear();
@@ -144,7 +156,10 @@ void SceneEnvironment::UpdateParticles(float deltaTime, const std::string& type)
 {
     for (size_t i = 0; i < mParticles.size() && i < mSettings.particles.size(); ++i)
     {
-        if (!type.empty() && mSettings.particles[i].type != type) continue;
+        if (!type.empty() && mSettings.particles[i].type != type)
+        {
+            continue;
+        }
         if (deltaTime > 0)
         {
             mParticles[i]->Tick(deltaTime);

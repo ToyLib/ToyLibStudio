@@ -174,6 +174,7 @@ bool VKDeviceContext::CreateSurface()
     return true;
 }
 
+// 必要な機能とキューを持ち、現在のサーフェスに表示できる物理デバイスを選ぶ。
 bool VKDeviceContext::PickPhysicalDevice()
 {
     uint32_t count = 0;
@@ -283,6 +284,7 @@ bool VKDeviceContext::PickPhysicalDevice()
     return false;
 }
 
+// 選択済みのキューファミリーを使って論理デバイスを作り、描画と表示に使うキューを取得する。
 bool VKDeviceContext::CreateDeviceAndQueues()
 {
     if (mPhysicalDevice == VK_NULL_HANDLE)
@@ -389,7 +391,10 @@ bool VKDeviceContext::CreateDeviceAndQueues()
 
 bool VKDeviceContext::Initialize(SDL_Window* window, bool validation, bool gpuAssisted)
 {
-    if (!window || mInstance) return false;
+    if (!window || mInstance)
+    {
+        return false;
+    }
     mWindow = window;
     mEnableValidation = validation;
     mEnableGpuAssistedValidation = gpuAssisted;
@@ -411,13 +416,22 @@ bool VKDeviceContext::Initialize(SDL_Window* window, bool validation, bool gpuAs
 
 void VKDeviceContext::PublishCommandPool(VkCommandPool pool) const
 {
-    if (mDevice) RenderBackendState::Get().SetVKCommandPool(pool);
+    if (mDevice)
+    {
+        RenderBackendState::Get().SetVKCommandPool(pool);
+    }
 }
 
 bool VKDeviceContext::WaitIdle() const
 {
-    if (!mDevice) return true;
-    if (vkDeviceWaitIdle(mDevice) != VK_SUCCESS) return false;
+    if (!mDevice)
+    {
+        return true;
+    }
+    if (vkDeviceWaitIdle(mDevice) != VK_SUCCESS)
+    {
+        return false;
+    }
     mRetirement->DeviceIdle();
     return true;
 }

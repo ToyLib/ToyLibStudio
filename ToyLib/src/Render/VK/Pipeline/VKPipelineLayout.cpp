@@ -12,7 +12,9 @@ bool CreatePipelineLayout(VkDevice device, const std::vector<VKDescriptorSetLayo
     // 配列は 3 要素必要で、set 1 には binding が空の有効なレイアウトを作る。
     size_t count = 0;
     for (const auto& set : sets)
+    {
         count = std::max(count, size_t(set.set) + 1);
+    }
 
     handles.resize(count, VK_NULL_HANDLE);
     std::vector<VkDescriptorSetLayoutBinding> bindings;
@@ -21,15 +23,23 @@ bool CreatePipelineLayout(VkDevice device, const std::vector<VKDescriptorSetLayo
         bindings.clear();
         for (const auto& set : sets)
         {
-            if (set.set != index) continue;
+            if (set.set != index)
+            {
+                continue;
+            }
             for (const auto& b : set.bindings)
+            {
                 bindings.push_back({b.binding, b.type, b.count, b.stages, nullptr});
+            }
         }
 
         VkDescriptorSetLayoutCreateInfo info{};
         info.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO;
         // コマンド記録時に直接書き込むセットだけに Push Descriptor を有効化する。
-        if (pushSet == index) info.flags = VK_DESCRIPTOR_SET_LAYOUT_CREATE_PUSH_DESCRIPTOR_BIT;
+        if (pushSet == index)
+        {
+            info.flags = VK_DESCRIPTOR_SET_LAYOUT_CREATE_PUSH_DESCRIPTOR_BIT;
+        }
         info.bindingCount = static_cast<uint32_t>(bindings.size());
         info.pBindings = bindings.data();
         VkDescriptorSetLayout handle = VK_NULL_HANDLE;
@@ -45,7 +55,9 @@ bool CreatePipelineLayout(VkDevice device, const std::vector<VKDescriptorSetLayo
     std::vector<VkPushConstantRange> ranges;
     ranges.reserve(constants.size());
     for (const auto& pc : constants)
+    {
         ranges.push_back({pc.stages, pc.offset, pc.size});
+    }
 
     VkPipelineLayoutCreateInfo info{};
     info.sType = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO;
@@ -67,10 +79,18 @@ bool CreatePipelineLayout(VkDevice device, const std::vector<VKDescriptorSetLayo
 void DestroyPipelineLayout(VkDevice device, VkPipelineLayout& layout,
                            std::vector<VkDescriptorSetLayout>& handles)
 {
-    if (layout) vkDestroyPipelineLayout(device, layout, nullptr);
+    if (layout)
+    {
+        vkDestroyPipelineLayout(device, layout, nullptr);
+    }
     layout = VK_NULL_HANDLE;
     for (auto handle : handles)
-        if (handle) vkDestroyDescriptorSetLayout(device, handle, nullptr);
+    {
+        if (handle)
+        {
+            vkDestroyDescriptorSetLayout(device, handle, nullptr);
+        }
+    }
     handles.clear();
 }
 }

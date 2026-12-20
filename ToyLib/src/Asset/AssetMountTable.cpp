@@ -6,22 +6,38 @@ namespace toy {
 
 std::filesystem::path AssetMountTable::MountPoint::Resolve(const std::filesystem::path& relative) const
 {
-    if (relative.empty()) return root;
-    if (directories.empty()) return root / relative;
+    if (relative.empty())
+    {
+        return root;
+    }
+    if (directories.empty())
+    {
+        return root / relative;
+    }
     auto part = relative.begin();
     const auto dir = directories.find(part->string());
-    if (dir == directories.end()) return root / relative;
+    if (dir == directories.end())
+    {
+        return root / relative;
+    }
     auto result = root / dir->second;
-    while (++part != relative.end()) result /= *part;
+    while (++part != relative.end())
+    {
+        result /= *part;
+    }
     return result;
 }
 
 bool AssetMountTable::Mount(const std::string& name, const std::filesystem::path& root, Directories directories)
 {
     if (name.empty() || name == "." || name == ".." || name.find_first_of("/\\:") != std::string::npos)
+    {
         throw std::invalid_argument("Invalid mount name: " + name);
+    }
     if (auto it = mRoots.find(name); it != mRoots.end() && it->second.root == root && it->second.directories == directories)
+    {
         return false;
+    }
 
     mRoots[name] = {root, std::move(directories)};
     return true;
@@ -29,25 +45,41 @@ bool AssetMountTable::Mount(const std::string& name, const std::filesystem::path
 
 bool AssetMountTable::Unmount(const std::string& name)
 {
-    if (name == Mount::Assets) throw std::invalid_argument("Cannot remove the Assets mount");
-    if (!mRoots.contains(name)) return false;
+    if (name == Mount::Assets)
+    {
+        throw std::invalid_argument("Cannot remove the Assets mount");
+    }
+    if (!mRoots.contains(name))
+    {
+        return false;
+    }
     mRoots.erase(name);
     return true;
 }
 
 std::string AssetMountTable::Relative(const std::string& mount, const std::string& path) const
 {
-    if (!mRoots.contains(mount)) throw std::invalid_argument("Unknown asset mount: " + mount);
+    if (!mRoots.contains(mount))
+    {
+        throw std::invalid_argument("Unknown asset mount: " + mount);
+    }
     // 区切り文字と "." を揃える。ディレクトリ変換やシンボリックリンクの意味を
     // 変えないよう、親を指す ".." は実際のファイル解決まで残す。
     auto portable = path;
     std::replace(portable.begin(), portable.end(), '\\', '/');
     const std::filesystem::path input(portable);
     if (input.has_root_path())
+    {
         throw std::invalid_argument("Expected a mount-relative asset path: " + path);
+    }
     std::filesystem::path result;
     for (const auto& part : input)
-        if (part != ".") result /= part;
+    {
+        if (part != ".")
+        {
+            result /= part;
+        }
+    }
     return result.generic_string();
 }
 
@@ -61,13 +93,19 @@ std::pair<std::string, std::string> AssetMountTable::SplitPath(const std::string
 {
     const auto separator = logical.find_first_of("/\\");
     auto name = logical.substr(0, separator);
-    if (!mRoots.contains(name)) return {Mount::Assets, logical};
+    if (!mRoots.contains(name))
+    {
+        return {Mount::Assets, logical};
+    }
     return {std::move(name), separator == std::string::npos ? std::string{} : logical.substr(separator + 1)};
 }
 
 std::filesystem::path AssetMountTable::ResolveLogicalPath(const std::filesystem::path& logical) const
 {
-    if (logical.is_absolute()) return logical;
+    if (logical.is_absolute())
+    {
+        return logical;
+    }
     const auto [mount, path] = SplitPath(logical.generic_string());
     return ResolvePath(mount, path);
 }

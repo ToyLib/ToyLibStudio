@@ -85,23 +85,35 @@ uint64_t ColliderHandle::Id() const
 
 void ColliderRegistry::Add(ColliderComponent* c)
 {
-    if (!c || Contains(c)) return;
+    if (!c || Contains(c))
+    {
+        return;
+    }
     auto slot = std::make_shared<ColliderHandle::Slot>(ColliderHandle::Slot{c, mNextId++, *this});
     mSlots.emplace(c, slot);
     c->mHandle = ColliderHandle(slot);
     mItems.push_back(c);
-    if (c->HasFlag(C_GROUND)) RefreshGround(*slot);
+    if (c->HasFlag(C_GROUND))
+    {
+        RefreshGround(*slot);
+    }
 }
 
 void ColliderHandle::RefreshGround() const
 {
-    if (auto slot = mSlot.lock()) slot->registry.RefreshGround(*slot);
+    if (auto slot = mSlot.lock())
+    {
+        slot->registry.RefreshGround(*slot);
+    }
 }
 
 bool ColliderRegistry::Remove(ColliderComponent* c)
 {
     auto it = mSlots.find(c);
-    if (it == mSlots.end()) return false;
+    if (it == mSlots.end())
+    {
+        return false;
+    }
     SetCells(*it->second, {});
     mSlots.erase(it);
     std::erase(mItems, c);
@@ -111,12 +123,18 @@ bool ColliderRegistry::Remove(ColliderComponent* c)
 void PhysWorld::AddCollider(ColliderComponent* c)
 {
     // デストラクタで登録解除する所有ワールドだけが参照を保持する。
-    if (c && c->GetOwner()->GetApp()->GetPhysWorld() == this) mRegistry.Add(c);
+    if (c && c->GetOwner()->GetApp()->GetPhysWorld() == this)
+    {
+        mRegistry.Add(c);
+    }
 }
 
 void PhysWorld::RemoveCollider(ColliderComponent* c)
 {
-    if (!mRegistry.Remove(c)) return;
+    if (!mRegistry.Remove(c))
+    {
+        return;
+    }
     Actor* owner = c->GetOwner();
     if (owner)
     {
@@ -136,7 +154,10 @@ void PhysWorld::RemoveCollider(ColliderComponent* c)
 void CollisionResolver::Consider(const ColliderComponent& a, const ColliderComponent& b, bool allowY)
 {
     Vector3 push = CollisionDetection{}.ComputePushBackDirection(&a, &b, allowY);
-    if (!allowY) push.y = 0;
+    if (!allowY)
+    {
+        push.y = 0;
+    }
     if (push.LengthSq() > mLengthSq)
     {
         mPush = push;
@@ -146,7 +167,10 @@ void CollisionResolver::Consider(const ColliderComponent& a, const ColliderCompo
 
 bool CollisionResolver::Apply(Actor& actor) const
 {
-    if (mPush.LengthSq() == 0) return false;
+    if (mPush.LengthSq() == 0)
+    {
+        return false;
+    }
     actor.SetPosition(actor.GetPosition() + mPush);
     return true;
 }
@@ -156,38 +180,70 @@ void PhysWorld::ApplyRule(const CollisionRule& rule)
     const CollisionDetection detection;
     for (auto* a : mRegistry.Items())
     {
-        if (!a->GetEnabled() || !rule.mover.Matches(a->GetFlags())) continue;
+        if (!a->GetEnabled() || !rule.mover.Matches(a->GetFlags()))
+        {
+            continue;
+        }
         auto* owner = a->GetOwner();
         CollisionResolver resolver;
         for (auto* b : mRegistry.Items())
         {
-            if (!b->GetEnabled() || !rule.target.Matches(b->GetFlags()) || owner == b->GetOwner()) continue;
+            if (!b->GetEnabled() || !rule.target.Matches(b->GetFlags()) || owner == b->GetOwner())
+            {
+                continue;
+            }
             ++mStats.candidates;
-            if (!detection.JudgeWithRadius(a, b)) continue;
+            if (!detection.JudgeWithRadius(a, b))
+            {
+                continue;
+            }
             ++mStats.narrowTests;
-            if (!detection.JudgeWithOBB(a, b)) continue;
+            if (!detection.JudgeWithOBB(a, b))
+            {
+                continue;
+            }
             ++mStats.contacts;
             a->Collided(b);
             b->Collided(a);
-            if (rule.response == Response::Overlap || a->IsTrigger() || b->IsTrigger()) continue;
-            if (!IsActorMoving(owner) && IsActorMoving(b->GetOwner())) continue;
+            if (rule.response == Response::Overlap || a->IsTrigger() || b->IsTrigger())
+            {
+                continue;
+            }
+            if (!IsActorMoving(owner) && IsActorMoving(b->GetOwner()))
+            {
+                continue;
+            }
             resolver.Consider(*a, *b, rule.response == Response::PushXYZ);
         }
-        if (resolver.Apply(*owner)) ++mStats.pushbacks;
+        if (resolver.Apply(*owner))
+        {
+            ++mStats.pushbacks;
+        }
     }
 }
 
 void PhysWorld::Step()
 {
     UpdateMovementTracking();
-    for (auto* c : mRegistry.Items()) c->ClearContacts();
-    for (const auto& rule : mRules.Entries()) ApplyRule(rule);
+    for (auto* c : mRegistry.Items())
+    {
+        c->ClearContacts();
+    }
+    for (const auto& rule : mRules.Entries())
+    {
+        ApplyRule(rule);
+    }
 }
 
 void PhysWorld::ResolveAfterMovement()
 {
     for (const auto& rule : mRules.Entries())
-        if (rule.afterMovement) ApplyRule(rule);
+    {
+        if (rule.afterMovement)
+        {
+            ApplyRule(rule);
+        }
+    }
 }
 
 std::vector<PhysWorld::ColliderInfo> PhysWorld::InspectColliders() const
@@ -200,7 +256,12 @@ std::vector<PhysWorld::ColliderInfo> PhysWorld::InspectColliders() const
         ColliderInfo info{c->GetHandle().Id(), owner.GetActorID(), typeid(owner),
                           c->GetFlags(), c->GetEnabled(), c->IsTrigger(), {}};
         for (const auto& contact : c->Contacts())
-            if (contact.Resolve()) info.contacts.push_back(contact.Id());
+        {
+            if (contact.Resolve())
+            {
+                info.contacts.push_back(contact.Id());
+            }
+        }
         result.push_back(std::move(info));
     }
     return result;

@@ -28,8 +28,14 @@ void StepCPU(std::span<T> particles, const ParticleDesc& desc, const ParticleFra
         bool spawn = p.life >= desc.particle.lifetime;
         if (!spawn)
         {
-            if (snow || desc.mode == ParticleMode::Water) vel.y -= motion.gravity * dt;
-            if (desc.mode == ParticleMode::Smoke) vel.y += motion.lift * dt;
+            if (snow || desc.mode == ParticleMode::Water)
+            {
+                vel.y -= motion.gravity * dt;
+            }
+            if (desc.mode == ParticleMode::Smoke)
+            {
+                vel.y += motion.lift * dt;
+            }
             if (snow)
             {
                 vel.x += .02f * (motion.wind.x - vel.x);
@@ -56,8 +62,14 @@ void StepCPU(std::span<T> particles, const ParticleDesc& desc, const ParticleFra
             }
             else
             {
-                if (desc.mode == ParticleMode::Smoke) dir.y = std::abs(dir.y)*.6f+.4f;
-                if (desc.mode == ParticleMode::Water) dir.y = -std::abs(dir.y)*.6f-.4f;
+                if (desc.mode == ParticleMode::Smoke)
+                {
+                    dir.y = std::abs(dir.y)*.6f+.4f;
+                }
+                if (desc.mode == ParticleMode::Water)
+                {
+                    dir.y = -std::abs(dir.y)*.6f-.4f;
+                }
                 vel = dir * motion.spread + motion.wind;
             }
         }

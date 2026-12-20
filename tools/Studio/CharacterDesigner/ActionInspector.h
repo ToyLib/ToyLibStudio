@@ -8,6 +8,7 @@ namespace character_designer {
 // Private to a single preview. No scene effects, no changes to the saved loadout.
 struct ActionLab
 {
+    // 指定時間だけ実行中になるテスト用アクション。割り込みの挙動を確認するときに使う。
     struct Timer final : rt::ActionInstance
     {
         float remaining;
@@ -18,15 +19,22 @@ struct ActionLab
             return remaining > 0 ? rt::ActionStatus::Running : rt::ActionStatus::Completed;
         }
     };
+    // テスト画面から渡されたアクション要求を、振る舞いの更新中に発行する。
     struct Driver final : rt::Behavior
     {
         ActionLab& lab;
         explicit Driver(ActionLab& source) : lab(source) {}
         void Tick(rt::BehaviorContext& ctx, float) override
         {
-            for (auto& id : lab.pending) ctx.Request(id);
+            for (auto& id : lab.pending)
+            {
+                ctx.Request(id);
+            }
             lab.pending.clear();
-            if (lab.cancel) ctx.Cancel(std::exchange(lab.cancel, 0));
+            if (lab.cancel)
+            {
+                ctx.Cancel(std::exchange(lab.cancel, 0));
+            }
         }
     };
 
@@ -62,14 +70,23 @@ struct ActionLab
             ImGui::TextWrapped("検証用タイマー。Cast 中に Stride で並行実行、Slash で詠唱中断。演出や消費はありません。");
             for (auto id : {"Cast", "Stride", "Slash"})
             {
-                if (ImGui::Button(id)) pending.push_back(std::string("Preview.") + id);
+                if (ImGui::Button(id))
+                {
+                    pending.push_back(std::string("Preview.") + id);
+                }
                 ImGui::SameLine();
             }
             ImGui::TextDisabled("Queued %zu", pending.size());
         }
-        if (controller.Active().empty() && controller.History().empty() && !enabled) return;
+        if (controller.Active().empty() && controller.History().empty() && !enabled)
+        {
+            return;
+        }
         ImGui::SeparatorText("Ongoing Actions");
-        if (controller.Active().empty()) ImGui::TextDisabled("No active actions");
+        if (controller.Active().empty())
+        {
+            ImGui::TextDisabled("No active actions");
+        }
         for (const auto& [key, exec] : controller.Active())
         {
             const auto& run = exec.run;
@@ -77,17 +94,28 @@ struct ActionLab
             ImGui::TextWrapped("#%lld  %s / %s   %s", static_cast<long long>(key),
                                run.owner.c_str(), run.id.c_str(), rt::StatusName(run.status));
             std::string channels;
-            for (const auto& slot : policy.channels) channels += (channels.empty() ? "" : " + ") + slot;
+            for (const auto& slot : policy.channels)
+            {
+                channels += (channels.empty() ? "" : " + ") + slot;
+            }
             ImGui::TextDisabled("%s   Priority %d   %.2fs", channels.c_str(), policy.priority, run.elapsed);
-            if (policy.duration > 0) ImGui::ProgressBar(std::min(1.f, run.elapsed / policy.duration));
-            if (enabled && ImGui::SmallButton(("Cancel##" + run.id).c_str())) cancel = key;
+            if (policy.duration > 0)
+            {
+                ImGui::ProgressBar(std::min(1.f, run.elapsed / policy.duration));
+            }
+            if (enabled && ImGui::SmallButton(("Cancel##" + run.id).c_str()))
+            {
+                cancel = key;
+            }
         }
         if (ImGui::TreeNode("Action history"))
         {
             for (auto it = controller.History().rbegin(); it != controller.History().rend(); ++it)
+            {
                 ImGui::TextWrapped("#%lld  %s / %s   %.2fs  %s  %s", static_cast<long long>(it->handle),
-                    it->owner.c_str(), it->id.c_str(), it->elapsed, rt::StatusName(it->status),
-                    it->status == rt::ActionStatus::Cancelled ? it->reason.c_str() : "");
+                                   it->owner.c_str(), it->id.c_str(), it->elapsed, rt::StatusName(it->status),
+                                   it->status == rt::ActionStatus::Cancelled ? it->reason.c_str() : "");
+            }
             ImGui::TreePop();
         }
     }
