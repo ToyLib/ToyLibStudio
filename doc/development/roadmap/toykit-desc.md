@@ -198,6 +198,13 @@ Kit の Desc を編集の正本とする。Document は読み込み時の定義�
 | 5.8 | 共通操作 | Default、Revert、Reload と変更判定を統一する |
 | 5.9 | 回帰 | C++、JSON、Gear、保存後の再起動を比較し、旧処理と不要な変換を点検する |
 
+### Phase 5 の検証結果
+
+- 5.2.2〜5.2.7 は共通の行を一括で移行した。LayoutTests では指定した高さがプレイヤー −10、箱 −30 の配置を保存して再起動し、ファイルの原値と接地後の高さ 7、6 を別々に確認した。
+- ProjectSceneRoundTrips で OniTaiji、CoolClock、Starter の配置・環境・音声・HUD を読み直し、各 Desc を比較した。CharacterRuntimeTests では Toby と Master の CharacterDesc を往復した。
+- 環境は固定光源のみ編集可能。実行中に変化した光量を保存しないこと、シーン編集終了時に未保存の環境変更を破棄することを確認した。
+- CTest は 47 件成功。StarRelayRawAPIIndex は対象モジュールがないためスキップ。OpenGL と Vulkan でキャラクター編集、OverlaySmoke、GameplaySmoke、DesignerPreviewSmoke、StarRelay のクリアと時間切れを確認した。
+
 ## 実施順と完了条件
 
 | Phase | 作業 | 完了条件 |

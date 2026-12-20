@@ -138,8 +138,15 @@ void LayoutTopSurface()
     auto saved = nlohmann::json::parse(SceneLayoutJson(areaDraft.desc));
     CHECK(saved["player"]["position"][1] == -10 && saved["player"]["onTop"] == true);
     CHECK(saved["staticObjects"][0]["position"][1] == -30);
+    CHECK(areaDraft.Save(*scene.GetLayoutDocument()));
     scene.Unload();
     CHECK(!stage.GetPlayArea() && !app.GetNameBoardDistance());
+    Scene restarted;
+    restarted.Init({&app});
+    CHECK(restarted.GetLayoutDocument() && restarted.GetLayoutDocument()->desc == areaDraft.desc);
+    CHECK(restarted.GetSceneLayoutDesc()->player->position.y == 7);
+    CHECK(restarted.GetSceneLayoutDesc()->staticObjects[0].position.y == 6);
+    restarted.Unload();
     // シーン外で登録された地形は解除しない。
     toy::GroundHit hit;
     CHECK(app.GetPhysWorld()->Terrain().HighestAt(Vector3(1,1,1), hit) && hit.y == 2);
@@ -820,7 +827,8 @@ void TerrainEditing()
 void RunLayoutTests()
 {
     {
-        gear::LayoutDraft draft(SceneLayoutDocument{});
+        const SceneLayoutDocument empty;
+        gear::LayoutDraft draft(empty);
         draft.desc.postEffect[0] = {{toy::PostEffectType::CRT, 1}, true, 0, 1, 2, true, true};
         draft.desc.postEffect[1].effect = {toy::PostEffectType::Bloom, .25f};
         auto saved = nlohmann::json::parse(SceneLayoutJson(draft.desc));
@@ -901,7 +909,8 @@ void RunLayoutTests()
         CHECK(!ParseSceneLayoutDocument("Layout.json", saved.dump(), error));
     }
     {
-        gear::LayoutDraft draft(SceneLayoutDocument{});
+        const SceneLayoutDocument empty;
+        gear::LayoutDraft draft(empty);
         draft.Add(gear::LayoutDraft::Marker, {});
         draft.Current().Move(Vector3(80, 25, 30));
         gear::LayoutOverview camera;

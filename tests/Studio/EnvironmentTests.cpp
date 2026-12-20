@@ -37,11 +37,14 @@ void ProjectSceneRoundTrips()
                 const auto encoded = SceneLayoutJson(document->desc);
                 CHECK(SceneLayoutJson(ParseSceneLayout(encoded)) == encoded);
                 const gear::LayoutDraft draft(*document);
-                CHECK(SceneLayoutJson(draft.desc) == encoded);
+                CHECK(draft.desc == document->desc);
+                CHECK(ParseSceneLayout(SceneLayoutJson(draft.desc)) == draft.desc);
             }
             else if (path.filename() == "Environment.json" || path.parent_path().filename() == "Environments")
             {
-                const auto encoded = EnvironmentJson(ParseEnvironment(text));
+                const auto environment = ParseEnvironment(text);
+                const auto encoded = EnvironmentJson(environment);
+                CHECK(ParseEnvironment(encoded) == environment);
                 CHECK(EnvironmentJson(ParseEnvironment(encoded)) == encoded);
             }
             else if (path.filename() == "Audio.json")
@@ -61,7 +64,9 @@ void ProjectSceneRoundTrips()
             {
                 if (file.path().extension() == ".json")
                 {
-                    const auto encoded = HudLayoutJson(LoadHudLayout(file.path()));
+                    const auto hud = LoadHudLayout(file.path());
+                    const auto encoded = HudLayoutJson(hud);
+                    CHECK(ParseHudLayout(encoded) == hud);
                     CHECK(HudLayoutJson(ParseHudLayout(encoded)) == encoded);
                 }
             }

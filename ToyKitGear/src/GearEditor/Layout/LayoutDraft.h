@@ -146,6 +146,8 @@ public:
 
     LayoutDraft(const LayoutDraft&) = delete;
     LayoutDraft& operator=(const LayoutDraft&) = delete;
+    // プレビューの参照先は下書きより長く生存する必要がある。
+    LayoutDraft(SceneLayoutDocument&&, const SceneLayoutDesc* = nullptr) = delete;
     explicit LayoutDraft(const SceneLayoutDocument& document, const SceneLayoutDesc* runtime = nullptr)
         : source(runtime ? runtime : &document.desc)
     {

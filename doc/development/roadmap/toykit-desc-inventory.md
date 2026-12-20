@@ -57,7 +57,7 @@
 
 ## 配置
 
-[SceneLayoutDesc](../../../ToyKit/include/KitScene/SceneLayoutDesc.h) を DefineWorld から SetLayout に渡す。[SetLayout](../../../ToyKit/src/KitScene/IScene_Layout.cpp) と [ParseSceneLayout](../../../ToyKit/src/KitScene/SceneLayoutDocument.cpp) は、配置を適用する前に [ValidateSceneLayout](../../../ToyKit/src/KitScene/SceneLayoutValidation.cpp) で数値、パス、役割別の制約、ID の重複と参照を検査する。JSON の型、必須キー、指定の有無で決まる制約は読み込み時に検査する。[Gear Layout](../../../ToyKitGear/src/GearEditor/Layout) は LayoutDraft を JSON に変換し、診断と保存時に同じ検証を通す。ファイルの競合検出は SceneLayoutDocument が担う。作品固有の検査やアセットの存在確認は従来どおりシーンの診断で行う。
+[SceneLayoutDesc](../../../ToyKit/include/KitScene/SceneLayoutDesc.h) を DefineWorld から SetLayout に渡す。[SetLayout](../../../ToyKit/src/KitScene/IScene_Layout.cpp) と [ParseSceneLayout](../../../ToyKit/src/KitScene/SceneLayoutDocument.cpp) は、配置を適用する前に [ValidateSceneLayout](../../../ToyKit/src/KitScene/SceneLayoutValidation.cpp) で数値、パス、役割別の制約、ID の重複と参照を検査する。JSON の型、必須キー、指定の有無で決まる制約は読み込み時に検査する。[Gear Layout](../../../ToyKitGear/src/GearEditor/Layout) は LayoutDraft の SceneLayoutDesc を診断と保存に直接渡す。ファイルの競合検出は SceneLayoutDocument が担う。作品固有の検査やアセットの存在確認は従来どおりシーンの診断で行う。
 
 | Desc の項目と初期値 | 現行 JSON の表現・省略 | Gear の操作と制約 |
 |---|---|---|
@@ -146,6 +146,8 @@ DefineUI の SetHudLayout と [ParseHudLayout](../../../ToyKit/src/KitUI/HUD/Hud
 
 ## Phase 5 の編集経路で維持する規則
 
-- LayoutDraft の行は現在も JSON を編集用に保持する。型付きの下書きに移す際も、編集中の不完全な入力は実行用の Desc と分離し、保存・診断で Kit の検証を通す。
+- LayoutDraft は SceneLayoutDesc を一つ編集する。行の ID、初期値、実行時の対象への対応は保存しない。GetLayoutDocument の desc は接地前の原値、GetSceneLayoutDesc は実行時の座標を保持する。
+- 固定光源は EnvironmentDesc から実体に反映し、ゲーム中の時刻・動的光源・試聴状態は保存しない。シーン編集を閉じると未保存分を破棄する。
+- HUD は ValidateHudLayout を通った下書きだけを表示する。キャラクターの変更と競合は CharacterDesc を比較し、個体の実行状態は含めない。
 
 - HUD の nineSlice はブロックの有無に意味がある。未指定は無効、border だけを指定すると有効。固定の既定値を省く処理でこの区別を失わない。

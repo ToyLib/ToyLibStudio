@@ -19,7 +19,7 @@ int main()
                                         (std::string(name) + ".json"));
         auto copy = ParseCharacter(CharacterJson(data));
         // C++ で割り当てる Toby と JSON で指定する Master の両方を往復する。
-        CHECK(copy.stateGraph == data.stateGraph);
+        CHECK(copy == data);
         CHECK(copy.stateGraph.empty() == (data.id == "Toby"));
         auto legacy = CharacterJson(data);
         legacy.insert(legacy.find('{') + 1, R"("actions":["Obsolete"],)");

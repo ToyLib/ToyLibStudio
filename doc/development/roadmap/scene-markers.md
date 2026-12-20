@@ -61,7 +61,7 @@ Studio で扱うのは ToyKit の配置データまで。F10 → Layout で 2 �
 
 - `LayoutDraft` に Markers グループを追加する。追加時に重複しない仮 ID を付け、ID 編集、移動、向きの変更、削除に対応する。キャラクターの種類やモデルの選択は不要。
 - `SceneViewer` の編集画面に地点と ID、向きを表示する。カメラ用に地面から離れた高さにも置けるようにする。
-- `LayoutDraft::Serialize` で `markers` に書き戻す。既存の `SaveSceneLayout` による外部変更検出とバックアップを維持する。
+- `SceneLayoutDesc::markers` を直接編集する。既存の `SaveSceneLayout` による外部変更検出とバックアップを維持する。
 - `StudioTests` で旧データ、入力エラー、追加・変更・削除と再読み込み、他の配置データの保持を確認する。編集画面でも空中の地点を保存し、再読み込みで位置が戻ることを確認する。
 
 ## 3. Prologue で利用を確認
