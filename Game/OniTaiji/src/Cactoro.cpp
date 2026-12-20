@@ -119,7 +119,8 @@ class Battle final : public toy::kit::Behavior
             Begin(Step::Chase);
             return;
         }
-        const bool low = ctx.traits.at("healthRatio") <= ctx.Param("lowHpRatio");
+        const auto ratio = ctx.traits.find("healthRatio");
+        const bool low = ratio != ctx.traits.end() && ratio->second <= ctx.Param("lowHpRatio");
         const float chance = ctx.Param(low ? "lowHpRetreatChance" : "retreatChance");
         Begin(RandomUnit() < chance ? Step::Retreat : Step::Strafe);
     }

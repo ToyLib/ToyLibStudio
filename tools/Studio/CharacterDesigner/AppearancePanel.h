@@ -185,7 +185,9 @@ public:
         const auto status = rules.read ? rules.read(c.parameters) : std::nullopt;
         if (!text.empty() && status && look.showHpOnNameBoard)
         {
-            text += "  HP " + std::to_string(status->hp) + "/" + std::to_string(status->maxHp);
+            // 編集中は満タンの表示幅を確認する。Play 中は個体のネームボードを使う。
+            const auto maximum = std::to_string(status->maxHp);
+            text += "  HP " + maximum + "/" + maximum;
         }
         board->SetDistanceFade(look.useSceneNameBoard ? 0.f : look.nameMaxDistance, look.nameFadeDistance);
         board->SetText(text);

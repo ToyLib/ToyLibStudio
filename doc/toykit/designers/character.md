@@ -302,7 +302,7 @@ Lua ペインで `ctx:request("` と入力すると候補が表示される。�
 
 **Sound → Footstep WAV** で `Studio/SE/` または `ToyKit/SE/` 以下の WAV を選ぶと、プレーヤーや NPC が地上を移動している間、キャラクターの位置から繰り返し再生される。歩くテンポに合わせた音源を使う。**Footstep Volume** でキャラクターごとに音量を 0〜100%（初期値 100%）で調整できる。**Preview** で距離減衰なしのループ試聴を開始し、再生中もスライダーで音量を調整できる。**Stop** で試聴を終了する。**None** で無音に戻せる。追加した WAV が見つからないときは **Refresh assets** を押す。
 
-- **Name board** で **Font** を選び、名前・文字サイズ・表示の高さ・色を調整する。名前は **Character** タブと共通。作品が HP を定義している場合は **Show HP** で名前の横に HP を表示できる。**Font** を **None** にするとネームボードを非表示にできる。
+- **Name board** で **Font** を選び、名前・文字サイズ・表示の高さ・色を調整する。名前は **Character** タブと共通。作品が HP を定義している場合は **Show HP** で名前の横に HP を表示できる。編集中は満タンの表示幅を確認し、Play 中は個体の現在 HP と最大 HP を表示する。HP 未設定なら数値は表示しない。**Font** を **None** にするとネームボードを非表示にできる。
 - **Use Scene Settings** は既定でオン。OniTaiji では各フィールドの **F10 → Environment → Name board** で距離を一括調整する。変更は即時反映され、**Save** で各フィールドの Environment.json に保存する。**Reset** で最後の保存状態に戻せる。シーン設定がない場合とデザイナーの単体プレビューでは距離制限なし。キャラクターごとに指定する場合はチェックを外す。
 - **Max Distance** はカメラからネームボードの中心までの表示限界。0 なら常時表示。**Fade Distance** は限界の手前で透明になる幅（最大で表示限界まで）。0 なら即座に切り替わる。例えば 30 と 5 の場合は距離 25 まで通常表示、25〜30 でフェードし、30 以上で消える。
 - **Lock-on** で候補の画像を **Candidate**、ロック中の画像を **Locked** に指定する。どちらも **None** で個別に非表示にできる。**Preview** で足元に表示する画像を切り替える。プレビューの選択は保存されない。
@@ -345,7 +345,7 @@ Lua ペインで `ctx:request("` と入力すると候補が表示される。�
 
 例えば Ninja の接敵前の移動は Follow の追従速度、戦闘中の移動は Battle の Chase speed で変える。Agent で対象を選ぶ距離を短くしても、戦闘終了距離は変わらない。戦闘開始と終了が繰り返される場合は、戦闘終了距離を検知距離以上にする。
 
-**Battle** と **Flee** には Behavior 固有の項目も並ぶ。Bunny の Roam では Flee に加えて徘徊半径 radius を調整できる。Lua では `ctx:param("moveSpeed")`、C++ では `ctx.Param("moveSpeed")` で現在のステートの値を読む。HP 比率などの観測値は引き続き `ctx:trait("healthRatio")` で取得する。
+**Battle** と **Flee** には Behavior 固有の項目も並ぶ。Bunny の Roam では Flee に加えて徘徊半径 radius を調整できる。Lua では `ctx:param("moveSpeed")`、C++ では `ctx.Param("moveSpeed")` で現在のステートの値を読む。敵と仲間の HP 比率は `ctx:trait("healthRatio")` で取得する。HP 未設定なら `nil` なので、数値と比較する前に有無を確認する。
 
 ### Combat Style
 

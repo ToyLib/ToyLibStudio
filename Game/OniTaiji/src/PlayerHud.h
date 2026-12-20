@@ -1,5 +1,6 @@
 #pragma once
 
+#include "KitCharacter/CharacterCreateInfo.h"
 #include <functional>
 #include <optional>
 
@@ -10,11 +11,11 @@ namespace onitaiji {
 // シーンが読み取った瞬間の値。ゲージにはプレイヤー本体や魔法の所有権を渡さない。
 struct PlayerHudValues
 {
-    int hp, maxHp;
+    std::optional<toy::kit::CharacterStatus> status;
     float mp, maxMp, magicProgress;
 };
 
-// read が空の optional を返す間は、3 本のゲージをまとめて非表示にする。
+// 個体がなければ全ゲージを隠し、HP 未設定なら HP だけを隠す。
 void BindPlayerHud(toy::kit::HudBindings& hud,
                    std::function<std::optional<PlayerHudValues>()> read);
 

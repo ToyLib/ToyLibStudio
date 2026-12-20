@@ -12,6 +12,7 @@
 
 namespace toy { struct InputState; }
 namespace toy::kit {
+namespace runtime { class CharacterRuntime; }
 
 //=============================================================================
 // Character
@@ -138,7 +139,7 @@ private:
     void SetupPresentation(const CharacterCreateInfo& desc);
     void UpdatePresentation();
     void SetNameBoardVisible(bool visible) override;
-    void RefreshNameBoard();
+    void RefreshNameBoard(const std::optional<CharacterStatus>& status);
     void SetupMesh(const CharacterCreateInfo& desc);
     void SetupCollider(const CharacterCreateInfo& desc);
     void SetupAttackCollider(const CharacterCreateInfo& desc);
@@ -180,6 +181,9 @@ private:
     bool                  mWasLocked            { false };
     bool                  mPlayModeEventEmitted { false }; // 初回は値に関わらず必ず1回通知する
 
+    friend class runtime::CharacterRuntime;
+    void RefreshStatus();
+    std::function<void(const std::optional<CharacterStatus>&)> mStatusChanged;
     CharacterStatusRules mStatus;
     HitReceiver mReceiveHit;
     ActorHandle mNameActor;

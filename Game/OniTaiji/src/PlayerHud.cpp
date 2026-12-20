@@ -8,18 +8,22 @@ void BindPlayerHud(toy::kit::HudBindings& hud,
                    std::function<std::optional<PlayerHudValues>()> read)
 {
     // 表示判定と値の更新は別々に呼ばれるため、各コールバックで現在のプレイヤーを確認する。
-    for (auto id : {"PlayerHP", "PlayerMP", "MagicCooldown"})
+    hud.ShowGaugeWhen("PlayerHP", [read] {
+        const auto values = read();
+        return values && values->status.has_value();
+    });
+    for (auto id : {"PlayerMP", "MagicCooldown"})
     {
         hud.ShowGaugeWhen(id, [read] { return read().has_value(); });
     }
 
     hud.BindGauge("PlayerHP", [read](toy::kit::HudGauge& gauge, const Vector3& normal) {
         const auto values = read();
-        if (!values)
+        if (!values || !values->status)
         {
             return;
         }
-        const int hp = values->hp, maxHp = values->maxHp;
+        const int hp = values->status->hp, maxHp = values->status->maxHp;
         gauge.SetValue(hp, maxHp);
         // HP が 30% 以下の間だけ警告色にし、回復したらレイアウトの色に戻す。
         const bool lowHealth = hp * 10LL <= maxHp * 3LL;

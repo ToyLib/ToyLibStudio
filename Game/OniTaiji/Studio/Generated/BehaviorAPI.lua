@@ -64,7 +64,7 @@ function Context:getInt(key) end
 ---@param value integer
 function Context:setInt(key, value) end
 ---@param key string
----@return number
+---@return number? # healthRatio is nil without HP
 function Context:trait(key) end
 ---@return number? distanceXZ
 function Context:distance() end

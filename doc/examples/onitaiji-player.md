@@ -6,7 +6,7 @@
 
 [FieldSceneBase](../../Game/OniTaiji/src/FieldSceneBase.cpp) はレイアウトから [Toby](../../Game/OniTaiji/Studio/Characters/Toby.json) を生成する。キャラクター定義にモーションを保存し、ステートマシンの割り当てはゲーム側で管理する。状態と遷移は [Toby::RegisterStates](../../Game/OniTaiji/src/Toby.cpp) で編集する。
 
-[GameApp.cpp](../../Game/OniTaiji/src/GameApp.cpp) のコンストラクタが `Register<onitaiji::Toby>()` を呼ぶ。[Toby](../../Game/OniTaiji/src/Toby.h) は [CharacterModule](../../ToyKit/include/KitCharacter/CharacterModule.h) を継承し、[Toby.cpp](../../Game/OniTaiji/src/Toby.cpp) で Action、Behavior、遷移条件を定義する。[ResidentActions](../../ToyKit/include/KitCharacter/ResidentActions.h) が個体ごとに TobyState を作る。シーンは MP と共有クールダウンを読み取り専用の弱参照で取得し、HP は Character から読む。Lua を割り当てたステートでは個別の Lua 環境を使う。
+[GameApp.cpp](../../Game/OniTaiji/src/GameApp.cpp) のコンストラクタが `Register<onitaiji::Toby>()` を呼ぶ。[Toby](../../Game/OniTaiji/src/Toby.h) は [CharacterModule](../../ToyKit/include/KitCharacter/CharacterModule.h) を継承し、[Toby.cpp](../../Game/OniTaiji/src/Toby.cpp) で Action、Behavior、遷移条件を定義する。[ResidentActions](../../ToyKit/include/KitCharacter/ResidentActions.h) が個体ごとに TobyState を作る。シーンは MP と共有クールダウンを読み取り専用の弱参照で取得し、HP は Character から読む。HP 未設定なら HP ゲージだけが非表示になり、MP と魔法の待ち時間は表示を続ける。Lua を割り当てたステートでは個別の Lua 環境を使う。
 
 ## ステートマシンの原本
 

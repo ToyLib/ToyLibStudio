@@ -1,4 +1,6 @@
 #include "KitCore/ProjectPaths.h"
+#include "KitGameplay/TargetSelector.h"
+#include "Graphics/Billboard/TextBillboardComponent.h"
 #include "Graphics/Sprite/GroundConformSpriteComponent.h"
 #include "Graphics/Effect/ParticleComponent.h"
 #include "Environment/WeatherOverlayComponent.h"
@@ -12,6 +14,7 @@
 #include "KitCharacter/Behavior/CombatBehavior.h"
 #include "KitSpawn/Spawner.h"
 #include <cstdlib>
+#include <limits>
 #include "KitObject/ObjectPlacement.h"
 #include "Asset/Geometry/VertexArray.h"
 #include "Physics/PhysWorld.h"
@@ -23,6 +26,7 @@
 #include "../../ToyKitGear/src/GearEditor/Layout/StagePanel.h"
 #include "../../tools/Studio/CharacterDesigner/RuntimePreview.h"
 #include "../../tools/Studio/CharacterDesigner/BehaviorDesigner.h"
+#include "../../tools/Studio/CharacterDesigner/AppearancePanel.h"
 #include <imgui.h>
 #include "../../Game/OniTaiji/src/FieldSceneBase.h"
 #include <iostream>
@@ -96,6 +100,13 @@ void CheckPlayerCombat(toy::Application& app)
     field.Tick(.5f);
     CHECK(states.Current() == "Field" && previous.lock() == field.mMagic.lock());
     CHECK(field.mPlayer->GetStatus()->hp == 60 && gauge("PlayerMP")->Ratio() == .79f);
+    field.mPlayer->SetInt("maxHp", 0);
+    field.Tick(.01f);
+    CHECK(!field.mPlayer->IsDefeated() && !gauge("PlayerHP")->IsVisible());
+    CHECK(gauge("PlayerMP")->IsVisible() && gauge("MagicCooldown")->IsVisible());
+    field.mPlayer->SetInt("maxHp", 100);
+    field.Tick(.01f);
+    CHECK(gauge("PlayerHP")->IsVisible() && gauge("PlayerHP")->Ratio() == .6f);
     field.mPlayer->Despawn();
     field.Tick(.1f);
     CHECK(!gauge("PlayerHP")->IsVisible() && !gauge("PlayerMP")->IsVisible());
@@ -315,6 +326,34 @@ void CheckPlayerDesigner(toy::Application& app, bool lua)
     renderer->SetViewMatrix(Matrix4::CreateLookAt(Vector3(0, 3, -6), Vector3(0, 1, 3), Vector3::UnitY));
     renderer->SetProjectionMatrix(Matrix4::CreatePerspectiveFOV(Math::ToRadians(60.f), 1280, 720, .1f, 100.f));
     CHECK(test.Body().HasSensorHit());
+    TargetSelector lowest{.policy = TargetPolicy::LowestHp};
+    auto* target = dynamic_cast<Character*>(lowest.Select(test.Body()).Resolve());
+    CHECK(target && target->GetStatus() && target->GetStatus()->hp == 100);
+    target->SetInt("maxHp", 0);
+    CHECK(!target->GetStatus() && lowest.Select(test.Body()).Resolve() == target);
+    // HP がない相手は有効だが、最大の int 値を持つ相手よりも後に選ぶ。
+    {
+        auto other = MakeEnemyCreateInfo(ReadCharacter("Game/OniTaiji/Studio/Characters/Orc.json"), EnemyTargeting::Fixed);
+        other.parameters.SetInt("maxHp", std::numeric_limits<int>::max());
+        Character far(&app, other);
+        far.BindStatus(registry.status);
+        far.SetPosition(Vector3(1, 0, 5));
+        for (int i = 0; i < 3; ++i)
+        {
+            app.GetActorManager()->Update(.016f, false);
+            app.GetPhysWorld()->Step();
+        }
+        CHECK(lowest.Select(test.Body()).Resolve() == &far);
+        far.SetInt("hp", 0);
+        CHECK(lowest.Select(test.Body()).Resolve() == target);
+    }
+    CHECK(test.Body().TryLockOnTarget());
+    target->SetInt("maxHp", 100);
+    target->SetInt("hp", 0);
+    CHECK(target->IsDefeated() && !test.Body().IsTargetLocked());
+    CHECK(!lowest.Select(test.Body(), target->GetTargetHandle()).Resolve());
+    test.Body().ReleaseTarget();
+    target->SetInt("hp", 100);
     CHECK(test.Body().TryLockOnTarget());
     app.GetActorManager()->Update(.016f, false);
     CHECK(app.GetCameraManager()->GetActiveCamera() == test.Body().GetFollowCamera());
@@ -355,6 +394,91 @@ void CheckPlayerDesigner(toy::Application& app, bool lua)
     test.Body().ReceiveHit({{"damage", 1}});
     test.Update(.016f);
     CHECK(test.Actions().Active().empty());
+}
+
+// 同じ個体の値を C++ と Lua から更新し、次の索敵前に比率と表示が揃うことを確認する。
+void CheckStatusTraits(toy::Application& app)
+{
+    namespace rt = toy::kit::runtime;
+    auto data = character::ReadCharacter("Game/OniTaiji/Studio/Characters/Orc.json");
+    auto hasText = [&](const std::string& text) {
+        for (const auto& handle : app.GetActorManager()->ActorsWith<toy::TextBillboardComponent>())
+        {
+            if (handle.Resolve()->GetComponent<toy::TextBillboardComponent>()->GetText() == text)
+            {
+                return true;
+            }
+        }
+        return false;
+    };
+    data.name = "StatusProbe";
+    data.appearance.showHpOnNameBoard = true;
+    {
+        auto preview = data;
+        preview.name = "InitialStatus";
+        preview.parameters = {{"maxHp", 100}, {"hp", 30}};
+        const auto rules = rt::CharacterRegistry::ForProject("Game/OniTaiji", preview).status;
+        character_designer::AppearancePanel panel(app);
+        panel.Update(preview, true, rules);
+        CHECK(hasText("InitialStatus  HP 100/100"));
+        panel.Update(preview, true, {});
+        CHECK(hasText("InitialStatus"));
+        panel.RemoveActors();
+        Character body(&app, character::MakeEnemyCreateInfo(preview, character::EnemyTargeting::Fixed));
+        body.BindStatus(rules);
+        CHECK(body.GetInt("hp") == 100 && hasText("InitialStatus  HP 100/100"));
+        body.ReceiveHit({{"damage", 70}});
+        CHECK(hasText("InitialStatus  HP 30/100"));
+    }
+    data.parameters = {};
+    struct Probe final : rt::Behavior
+    {
+        void Lifecycle(rt::BehaviorContext& ctx, rt::Phase phase) override
+        {
+            if (phase != rt::Phase::Enter) return;
+            CHECK(!ctx.traits.contains("healthRatio"));
+            ctx.body.SetInt("maxHp", 40);
+            CHECK(ctx.traits.at("healthRatio") == 1.f);
+            ctx.body.SetInt("hp", 10);
+            CHECK(ctx.traits.at("healthRatio") == .25f);
+            ctx.body.SetInt("maxHp", 0);
+            CHECK(!ctx.traits.contains("healthRatio"));
+        }
+    };
+    for (bool lua : {false, true})
+    {
+        auto registry = lua ? rt::CharacterRegistry::ForProject("Game/OniTaiji", data)
+                            : rt::CharacterRegistry::ForRuntime(*app.GetAssetManager(), data);
+        auto& spec = registry.behaviors["Test.Health"];
+        spec.create = [](const auto&) { return std::make_unique<Probe>(); };
+        spec.script = "Health.lua";
+        spec.draftSource = R"lua(return {onEnter=function(self, ctx)
+            assert(ctx:trait("healthRatio") == nil)
+            ctx:setInt("maxHp", 40)
+            assert(ctx:trait("healthRatio") == 1)
+            ctx:setInt("hp", 10)
+            assert(ctx:trait("healthRatio") == 0.25)
+            ctx:setInt("maxHp", 0)
+            assert(ctx:trait("healthRatio") == nil)
+        end, onTick=function(self, ctx)
+            ctx:trait("healthTypo")
+        end})lua";
+        rt::StateGraph graph{data.id, "Check", {{"Check", "Test.Health", {}, {}, lua ? "Lua" : "C++"}}, {}};
+        rt::CharacterRuntime actor(&app, data, {}, nullptr, registry, &graph);
+        auto& body = actor.GetBody();
+        CHECK(actor.GetBehavior()->Diagnostic().empty() && body.GetInt("hp") == 10);
+        CHECK(!body.GetStatus() && !body.IsDefeated());
+        CHECK(hasText(data.name));
+        if (lua)
+        {
+            actor.Update(.016f);
+            CHECK(actor.GetBehavior()->Diagnostic().find("Unknown character trait healthTypo") != std::string::npos);
+        }
+        body.SetInt("maxHp", 40);
+        CHECK(hasText(data.name + "  HP 10/40"));
+        body.SetInt("hp", 0);
+        CHECK(body.IsDefeated() && hasText(data.name + "  HP 0/40"));
+    }
 }
 
 // 戦闘中のキャラクターを進め、攻撃や被弾に伴う状態変化を実際のゲーム環境で確認する。
@@ -1696,6 +1820,8 @@ struct SmokeApp : toy::Application
         CheckPlayerDesigner(*this, false);
         GetActorManager()->Finalize();
         CheckPlayerDesigner(*this, true);
+        GetActorManager()->Finalize();
+        CheckStatusTraits(*this);
         GetActorManager()->Finalize();
         CheckFighters(*this);
         GetActorManager()->Finalize();

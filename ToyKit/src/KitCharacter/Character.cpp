@@ -214,7 +214,17 @@ void Character::BindStatus(CharacterStatusRules rules)
     {
         rules.initialize(*this);
     }
-    RefreshNameBoard();
+    RefreshStatus();
+}
+
+void Character::RefreshStatus()
+{
+    const auto status = GetStatus();
+    if (mStatusChanged)
+    {
+        mStatusChanged(status);
+    }
+    RefreshNameBoard(status);
 }
 
 std::optional<CharacterStatus> Character::GetStatus() const
@@ -233,7 +243,7 @@ void Character::SetInt(const std::string& key, int value)
     mDesc.parameters.SetInt(key, value);
     if (mStatus.read)
     {
-        RefreshNameBoard();
+        RefreshStatus();
     }
 }
 

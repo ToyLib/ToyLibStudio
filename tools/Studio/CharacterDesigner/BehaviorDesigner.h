@@ -951,7 +951,7 @@ class BehaviorDesigner
         }
         if (ImGui::TreeNode("Character traits"))
         {
-            ImGui::TextUnformatted("hasPatrol (0/1)   healthRatio, meleeReach (Enemy / Companion)");
+            ImGui::TextUnformatted("hasPatrol (0/1)   healthRatio (nil without HP), meleeReach (Enemy / Companion)");
             ImGui::TextUnformatted("Companion: leaderDistance (-1 if absent)");
             ImGui::TreePop();
         }

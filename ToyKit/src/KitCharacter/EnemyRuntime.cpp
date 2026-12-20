@@ -235,7 +235,18 @@ void CharacterRegistry::CombatActions(const CharacterDesc& data)
 void CharacterRuntime::ConfigureCombat(const CharacterDesc& data, character::EnemyTargeting targeting,
                                       Prefab* player, character::CompanionDesc distances)
 {
-    context.traits["healthRatio"] = 1.f;
+    // 初回 Enter と同じフレーム内の書き換えも、索敵周期に依存せず反映する。
+    body.mStatusChanged = [this](const std::optional<CharacterStatus>& status) {
+        if (status && status->maxHp > 0)
+        {
+            context.traits["healthRatio"] = float(status->hp) / status->maxHp;
+        }
+        else
+        {
+            context.traits.erase("healthRatio");
+        }
+    };
+    body.mStatusChanged(body.GetStatus());
     context.traits["meleeReach"] = 0.f;
     body.PlayAnimation(data.motions.idle);
     auto attacker = std::make_shared<TargetHandle>();
@@ -324,8 +335,6 @@ void CharacterRuntime::ConfigureCombat(const CharacterDesc& data, character::Ene
         *attacker = {};
         auto* target = context.target.Resolve();
         context.traits["meleeReach"] = Valid(target) ? Reach(body, *target, context.tuning.combat) : 0.f;
-        const auto status = body.GetStatus();
-        context.traits["healthRatio"] = status ? float(status->hp) / std::max(1, status->maxHp) : 1.f;
     };
 }
 

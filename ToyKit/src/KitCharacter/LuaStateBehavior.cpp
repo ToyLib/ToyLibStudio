@@ -199,6 +199,11 @@ class LuaStateBehavior final : public Behavior
         const auto it = traits.find(key);
         if (it == traits.end())
         {
+            if (std::string_view(key) == "healthRatio")
+            {
+                lua_pushnil(L);
+                return 1;
+            }
             return luaL_error(L, "Unknown character trait %s", key);
         }
         lua_pushnumber(L, it->second);

@@ -50,13 +50,7 @@ void FieldSceneBase::DefineUI()
         {
             return std::nullopt;
         }
-        const auto& body = runtime->GetBody();
-        const auto status = body.GetStatus();
-        if (!status)
-        {
-            return std::nullopt;
-        }
-        return PlayerHudValues{status->hp, status->maxHp, magic->pool.Value(),
+        return PlayerHudValues{runtime->GetBody().GetStatus(), magic->pool.Value(),
                                magic->pool.Max(), magic->cooldown.Progress()};
     });
     auto fnt = StandardFont(24);

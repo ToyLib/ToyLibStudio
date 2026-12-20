@@ -119,7 +119,7 @@ CharacterDesc の parameters に作品が名前付き整数の初期値を定義
 | 3.6.2a-2 | 役割・戦闘の有無に依存しない parameters を C++、JSON、Designer で共有する。省略時は空、予約名なし。生成時に本体へコピーし、C++ と Lua から同じ個体を読み書きする |
 | 3.6.2b | 個体の parameters と命中時の hitParameters を toy::IntParameters で共有する。Character::SetHitReceiver で受信処理を登録する。未登録なら減算しない。OniTaiji は本編と Designer で同じ受信処理を使う |
 | 3.6.2c | OniTaiji が parameters.maxHp から個体の hp を初期化し、被弾・回復・撃破と despawnOnDeath の解釈を所有する。Kit は CharacterStatusRules で状態を参照し、未登録なら HP なし、未撃破とする。専用の HP と退場の定義・保存・編集欄はこの段階で撤去する。StarRelay はタイムペナルティを維持し、HP 管理を要求しない |
-| 3.6.2d | AI、Lua、ターゲット選択、ロックオン、HUD、ネームボードが作品の判定・表示値と一致することを検証する。HP がない個体を HP 0 の死亡状態と混同しない。Designer は作品の規則がない場合に架空の HP を作らない |
+| 3.6.2d | AI、Lua、ターゲット選択、ロックオン、HUD、ネームボードが作品の判定・表示値と一致することを検証する。HP がない個体を HP 0 の死亡状態と混同しない。Designer は作品の規則がない場合に架空の HP を作らない。編集時は満タン表示、Play 時は本編と同じ個体値を使う。敵・仲間の healthRatio は HP 未設定なら C++ でキーなし、Lua で nil。OniTaiji の HP 非表示は MP や待ち時間に影響しない |
 | 3.6.2e | 作品、テンプレート、テスト、資料の旧形式を再点検する。二重管理や旧形式の読み替えを残さない |
 | 3.6.2f | C++、JSON、Designer で同一の身体・攻撃判定を生成し、同じ作品側の規則で命中結果が一致することを確認する。保存・再読込と行動遷移、複数個体、HP を使わない作品も検証する |
 

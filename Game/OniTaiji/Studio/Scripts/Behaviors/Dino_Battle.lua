@@ -32,7 +32,8 @@ local function afterAttack(self, ctx, distance)
     end
 
     -- 残り HP は実行中の観測値、低 HP の境界と後退率はステートの設定値。
-    local low = ctx:trait("healthRatio") <= ctx:param("lowHpRatio")
+    local ratio = ctx:trait("healthRatio")
+    local low = ratio ~= nil and ratio <= ctx:param("lowHpRatio")
     local chance = ctx:param(low and "lowHpRetreatChance" or "retreatChance")
     if math.random() < chance then
         self.mode, self.time = "retreat", 0

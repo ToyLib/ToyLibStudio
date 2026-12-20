@@ -54,7 +54,8 @@ end
 -- 相手を見つけた瞬間の距離と負傷の有無から、逃げるか警戒するかを決める。
 local function reactToTarget(self, ctx, near)
     -- 近距離では必ず逃げる。遠くても負傷中は警戒より逃走を選びやすい。
-    local chance = ctx:trait("healthRatio") < 1 and 0.95 or 0.70
+    local ratio = ctx:trait("healthRatio")
+    local chance = ratio ~= nil and ratio < 1 and 0.95 or 0.70
     if near or math.random() < chance then
         start(self, "run", duration(ctx, "flee"))
     else

@@ -41,7 +41,7 @@ void Character::SetupPresentation(const CharacterCreateInfo& desc)
         board->SetScale(0.01f);
         board->SetColor(desc.nameColor);
         board->SetDistanceFade(desc.nameMaxDistance, desc.nameFadeDistance, desc.useSceneNameBoard);
-        RefreshNameBoard();
+        RefreshNameBoard(GetStatus());
     }
     SetupTargetSprites(desc.candidateTexture, desc.lockedTexture, desc.fitToGroundPlane);
     if (!desc.ambientSound.empty())
@@ -85,7 +85,7 @@ void Character::SetNameBoardVisible(bool visible)
     }
 }
 
-void Character::RefreshNameBoard()
+void Character::RefreshNameBoard(const std::optional<CharacterStatus>& status)
 {
     auto* actor = mNameActor.Resolve();
     if (!actor)
@@ -93,7 +93,7 @@ void Character::RefreshNameBoard()
         return;
     }
     auto text = mDesc.displayName;
-    if (const auto status = GetStatus(); status && mDesc.showHpOnNameBoard)
+    if (status && mDesc.showHpOnNameBoard)
     {
         text += "  HP " + std::to_string(status->hp) + "/" + std::to_string(status->maxHp);
     }
