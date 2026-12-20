@@ -10,6 +10,8 @@ namespace toy::kit {
 class GameApplication : public toy::Application
 {
 public:
+    GameFlow& GetGameFlow() { return mFlow; }
+
     // ツールが先に開いた場合だけコンストラクタを実行する。InitGame は呼ばない。
     template<class T>
     static bool LinkCharacters(const std::string& project)

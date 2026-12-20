@@ -136,7 +136,9 @@ GameApp はランチャー経由と `--game` のどちらでも[今回の Gear �
 |---|---|
 | 自作パネル、F1・F2 | `toy::ImGuiSystem::Attach(app);` |
 | F3・F4 とデバッグ操作 | `toy::DebugMonitor::Attach(app);` |
-| F9・F10 のシーン編集 | [SceneViewer](../../../ToyKitGear/include/GearEditor/SceneViewer.h) の `toy::kit::SceneViewer::Attach(app);` |
+| F9・F10 のシーン編集 | [SceneViewer](../../../ToyKitGear/include/GearEditor/SceneViewer.h) の `toy::kit::SceneViewer::Attach(app, flow);` |
+
+`GameApplication` では `flow` に `app.GetGameFlow()` を渡します。独自の GameFlow を使う場合は、そのフローを破棄する前に `flow.Shutdown()` を呼んでください。シーンを解放する前に一覧と編集セッションが閉じます。GameFlow のない ToyLib アプリには F9・F10 を登録しません。
 
 DebugMonitor と SceneViewer はそれぞれ必要な ImGuiSystem を取り付けます。同一アプリでは UI を共有するので、両方を使うときも ImGuiSystem の個別登録は不要です。F9・F10 は開発者モードで Studio 管理下のシーンに使えます。
 

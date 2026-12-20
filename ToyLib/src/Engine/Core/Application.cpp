@@ -515,9 +515,9 @@ void Application::ProcessInput()
     const bool uiCaptured = mUIStack->ProcessInput(state);
     router.SetModal(uiCaptured);
     // モーダル画面の表示中もデバッグキーを受け付ける。
-    if (mApplicationUI)
+    if (mApplicationUI && mApplicationUI->ProcessInput(state))
     {
-        mApplicationUI->ProcessInput(state);
+        return;
     }
     if (GetSimulationMode() != SimulationMode::Paused)
     {

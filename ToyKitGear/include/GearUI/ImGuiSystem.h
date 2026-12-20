@@ -40,8 +40,13 @@ public:
     void RegisterMonitor(MonitorFactory factory) { mMonitorFactory = factory; }
     Monitor* GetMonitor() const { return mMonitor.get(); }
 
-    using EditorAvailable = bool (*)(Application&);
-    void RegisterSceneEditor(EditorAvailable available) { mEditorAvailable = available; }
+    struct SceneEditor
+    {
+        virtual ~SceneEditor() = default;
+        virtual bool Available() const = 0;
+        virtual bool HandleInput(const InputState&) = 0;
+    };
+    void RegisterSceneEditor(std::unique_ptr<SceneEditor> editor) { mSceneEditor = std::move(editor); }
     bool CanEditScenes() const;
 
     ~ImGuiSystem() override;
@@ -82,13 +87,13 @@ private:
     void Submit() override;
     void PrepareInput() override;
     bool ProcessEvent(const SDL_Event& event) override;
-    void ProcessInput(const InputState& input) override;
+    bool ProcessInput(const InputState& input) override;
     void Update() override;
     void Render() override;
     void Shutdown() override;
     MonitorFactory mMonitorFactory{};
     std::unique_ptr<Monitor> mMonitor;
-    EditorAvailable mEditorAvailable{};
+    std::unique_ptr<SceneEditor> mSceneEditor;
 
     struct EditorPanel
     {

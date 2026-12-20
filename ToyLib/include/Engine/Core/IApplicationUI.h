@@ -19,7 +19,8 @@ public:
     virtual bool ProcessEvent(const SDL_Event&) { return false; }
     virtual bool HasEditorWindow() const { return false; }
     virtual bool HasAuxiliaryWindow() const { return HasEditorWindow(); }
-    virtual void ProcessInput(const struct InputState&) {}
+    // true ならこのフレームの入力を通常 Actor とゲーム側フックに渡さない。
+    virtual bool ProcessInput(const struct InputState&) { return false; }
     virtual void Update() {}
     virtual void Render() {}
     virtual void Shutdown() {}

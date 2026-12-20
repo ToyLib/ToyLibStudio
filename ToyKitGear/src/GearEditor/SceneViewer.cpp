@@ -1,21 +1,84 @@
+#include "KitCore/GameFlow.h"
+#include "Input/ToolShortcuts.h"
 #include "Camera/CameraManager.h"
 #include "SceneViewerSession.h"
 #include "KitStudio/StudioPaths.h"
 
 namespace toy::kit {
 
-void SceneViewer::Attach(toy::Application& app)
+SceneViewer& SceneViewer::Attach(Application& app, GameFlow& flow, std::string stage)
 {
-    ImGuiSystem::Attach(app).RegisterSceneEditor([](Application& owner) {
-        return StudioPaths::IsManaged(*owner.GetAssetManager());
-    });
+    auto viewer = std::unique_ptr<SceneViewer>(new SceneViewer(app, flow, std::move(stage)));
+    auto& result = *viewer;
+    ImGuiSystem::Attach(app).RegisterSceneEditor(std::move(viewer));
+    return result;
 }
 
-SceneViewer::SceneViewer(toy::Application* app) : UIScreen(app), mSelector(app)
+SceneViewer::SceneViewer(Application& app, GameFlow& flow, std::string stage)
+    : UIScreen(&app), mFlow(&flow), mSelector(&app)
 {
     SetPausesGame(true);
     SetModal(true);
     SetTransition({.duration = 0.f});
+    using Event = GameFlow::SceneEvent;
+    mEvents = mFlow->SubscribeSceneEvents([this, stage = std::move(stage)](Event event) mutable {
+        if (event == Event::Ready)
+        {
+            if (!stage.empty() && stage == mFlow->CurrentRegisteredID() && Available())
+            {
+                Open(*mFlow->CurrentScene(), true);
+            }
+            stage.clear();
+            return;
+        }
+        stage.clear();
+        Close();
+        if (event == Event::Shutdown)
+        {
+            mFlow = nullptr;
+            mEvents.reset();
+        }
+    });
+}
+
+bool SceneViewer::Available() const
+{
+    return mFlow && GetApp()->IsDeveloperMode() && StudioPaths::IsManaged(*GetApp()->GetAssetManager());
+}
+
+bool SceneViewer::HandleInput(const InputState& input)
+{
+    if (!mFlow || !mFlow->IsSceneReady())
+    {
+        return false;
+    }
+    const bool select = input.Keyboard.Pressed(shortcut::Selector.key);
+    if (mSelector.IsOpen())
+    {
+        if (select || input.Keyboard.Pressed(Key::Escape) || !Available())
+        {
+            mSelector.Close();
+        }
+        return true;
+    }
+    if (select && Available())
+    {
+        mSelector.Open(*mFlow, *this);
+        return true;
+    }
+    if (input.Keyboard.Pressed(shortcut::Editor.key) && Available())
+    {
+        if (HasSession())
+        {
+            Close();
+        }
+        else
+        {
+            Open(*mFlow->CurrentScene());
+        }
+        return true;
+    }
+    return IsOnUIStack();
 }
 
 SceneViewer::~SceneViewer() = default;
@@ -279,12 +342,14 @@ void SceneViewer::DrawPanel()
     ImGui::PopFont();
     if (close)
     {
-        auto* owner = session.owner;
-        auto reload = std::move(session.reload);
-        Close();
-        if (reload)
+        if (session.reload)
         {
-            owner->ReloadFromEditor(std::move(reload));
+            // 遷移予約が成立した時だけ通知でセッションを閉じる。
+            mFlow->RequestChange(std::move(session.reload));
+        }
+        else
+        {
+            Close();
         }
         return;
     }

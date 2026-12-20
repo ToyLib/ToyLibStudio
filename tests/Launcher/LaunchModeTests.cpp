@@ -3,6 +3,7 @@
 #include "Launcher/LauncherWindow.h"
 #include "GearUI/ImGuiSystem.h"
 #include "KitStudio/AssetLaunch.h"
+#include "KitCore/GameApplication.h"
 #include "Asset/AssetManager.h"
 
 namespace
@@ -13,7 +14,12 @@ int lastSelected = -1;
 
 std::unique_ptr<toy::Application> CreateGame()
 {
-    return std::make_unique<toy::Application>();
+    struct Game : toy::kit::GameApplication
+    {
+        Game() : GameApplication("Example") {}
+        std::string ConfigureGame(toy::kit::GameFlow&) override { return {}; }
+    };
+    return std::make_unique<Game>();
 }
 
 void CheckGear(toy::Application& app, GearMode expected)
@@ -56,7 +62,7 @@ void RunLaunchModeTests()
     static const GameRegistration games[] = {
         {.id = "OniTaiji", .label = "Oni", .create = CreateGame},
         {.id = "StarRelay", .label = "Star", .create = CreateGame},
-        {.id = "StarRelayRaw", .label = "Raw", .create = CreateGame},
+        {.id = "StarRelayRaw", .label = "Raw", .create = []() -> std::unique_ptr<Application> { return std::make_unique<Application>(); }},
         {.id = "Designer", .label = "Tool", .create = CreateGame, .isTool = true},
     };
     auto& options = GetLaunchOptions();
@@ -75,7 +81,9 @@ void RunLaunchModeTests()
     };
     direct({"--game", "StarRelay"}, GearMode::Off);
     direct({"--game=OniTaiji"}, GearMode::Full);
-    direct({"--game", "StarRelayRaw"}, GearMode::Full);
+    // Full でも GameFlow のない ToyLib アプリにはシーン編集を登録しない。
+    direct({"--game", "StarRelayRaw"}, GearMode::Debug);
+    direct({"--game", "StarRelayRaw", "--gear", "full"}, GearMode::Debug);
     direct({"--game", "StarRelay", "--gear", "debug"}, GearMode::Debug);
     direct({"--gear=full", "--game=StarRelay"}, GearMode::Full);
     direct({"--game", "OniTaiji", "--gear=none"}, GearMode::Off);

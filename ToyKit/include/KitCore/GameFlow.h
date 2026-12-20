@@ -35,7 +35,7 @@ public:
     // Application::ShutdownGame() から呼ぶ。終了したフローは再利用しない。
     void Shutdown();
 
-    // 登録順が F9 の表示順。空の ID、重複 ID、空の生成関数、Shutdown 後の登録は false を返す。
+    // RegisteredSceneIDs() は登録順に返す。空の ID、重複 ID、空の生成関数、Shutdown 後の登録は false を返す。
     // 登録時は生成関数だけを保存し、ID 指定の SetInitialScene / RequestChange でシーンを生成する。
     // 引数を省略すると Scene::SceneID を使う。Studio の読込先はシーンの GetSceneID() が決める。
     // 別名で登録しても、参照する Layout や HUD は切り替わらない。
@@ -109,16 +109,7 @@ public:
     bool IsPauseMenuOpen() const;
     void ClosePauseMenu();
 
-    // 開発者モードでは F9 でシーン選択、F10 で編集。
-    void EnableSceneEditor();
-    void OpenStageAfterFadeIn();
-    void ToggleSceneEditor();
-    bool IsSceneEditorOpen() const;
-
 private:
-    void BindEditorEvents();
-    std::shared_ptr<void> mEditorEvents;
-    bool mOpenStage = false;
     struct SceneEntry { std::string id; IScene::ReloadFactory create; };
     std::vector<SceneEntry> mScenes;
     std::unique_ptr<IScene> CreateScene(const std::string& id) const;
@@ -143,8 +134,6 @@ private:
     bool                     mPauseEnabled { false };
     PauseMenuDesc            mPauseDesc;
     toy::ChoiceListActor*    mPauseMenu { nullptr };
-
-    class SceneViewer* mViewer { nullptr }; // Application が所有する UIScreen
 
     float mFadeAlpha;
     float mFadeOutSec;

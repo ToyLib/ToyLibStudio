@@ -495,10 +495,10 @@ void SceneSettingsPaths()
     std::unique_ptr<IScene> next;
     first.SetRequestChange([&](std::unique_ptr<IScene> scene) { next = std::move(scene); });
     first.Restart();
-    CHECK(next && next->CanEditorReload());
-    auto again = next->CreateEditorReload();
-    CHECK(again && again->CanEditorReload());
-    CHECK(dynamic_cast<Stage*>(again->CreateEditorReload().get()));
+    CHECK(next && next->CanReload());
+    auto again = next->CreateReload();
+    CHECK(again && again->CanReload());
+    CHECK(dynamic_cast<Stage*>(again->CreateReload().get()));
     first.Unload();
 
     Stage second;

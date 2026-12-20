@@ -5,6 +5,7 @@
 #include "LauncherWindow.h"
 #include "GearDebug/DebugMonitor.h"
 #include "GearEditor/SceneViewer.h"
+#include "KitCore/GameApplication.h"
 #include "Render/RenderBackendState.h"
 #include "Utils/JsonHelper.h"
 
@@ -151,7 +152,8 @@ const GameRegistration* SelectGame(std::span<const GameRegistration> games,
 }
 
 std::unique_ptr<Application> CreateGameApplication(
-    const GameRegistration& game, GearMode requested, RenderBackendType backend = RenderBackendType::Unknown)
+    const GameRegistration& game, GearMode requested, RenderBackendType backend = RenderBackendType::Unknown,
+    std::string stage = {})
 {
     // 前のゲームで決まった値が残るので、起動のたびに設定ファイルから読み直す
     RenderBackendState::Get().Set(game.ResolveBackend(ReadPreferredBackend(), backend));
@@ -174,7 +176,10 @@ std::unique_ptr<Application> CreateGameApplication(
     }
     if (gear == GearMode::Full)
     {
-        kit::SceneViewer::Attach(*app);
+        if (auto* gameApp = dynamic_cast<kit::GameApplication*>(app.get()))
+        {
+            kit::SceneViewer::Attach(*app, gameApp->GetGameFlow(), std::move(stage));
+        }
     }
     return app;
 }
@@ -206,7 +211,12 @@ std::unique_ptr<Application> CreateLauncherApplication(
             const auto& asset = kit::AssetLaunch::Current();
             const bool editScene = !next->isTool && asset.game.filename() == next->id &&
                                    asset.logical.filename() == "Layout.json";
-            return CreateGameApplication(*next, editScene ? GearMode::Full : GearMode::Default);
+            if (editScene)
+            {
+                return CreateGameApplication(*next, GearMode::Full, RenderBackendType::Unknown,
+                                             asset.logical.parent_path().filename().string());
+            }
+            return CreateGameApplication(*next, GearMode::Default);
         }
     }
     kit::AssetLaunch::Current() = {};

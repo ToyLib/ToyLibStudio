@@ -268,11 +268,11 @@ bool SceneViewer::Session::Layout(SceneEditorTab tab, Application& app, float sc
     ImGui::EndChild();
     ImGui::Separator();
     const bool unsavedTabs = (hud && hud->Dirty()) || audio.Dirty();
-    const bool canRestart = !unsavedTabs && !scene.sourcePath.empty() && owner->CanEditorReload();
+    const bool canRestart = !unsavedTabs && !scene.sourcePath.empty() && owner->CanReload();
     ImGui::BeginDisabled(!canRestart || (!dirty && !scene.newLayout));
     if (editor::FileButton("Save JSON + restart", editor::Action::FirstSave))
     {
-        auto next = owner->CreateEditorReload();
+        auto next = owner->CreateReload();
         if (next && SaveSceneLayout(scene, draft.Serialize().dump()))
         {
             reload = std::move(next);
@@ -302,7 +302,7 @@ bool SceneViewer::Session::Layout(SceneEditorTab tab, Application& app, float sc
     ImGui::BeginDisabled(!canRestart || scene.newLayout);
     if (editor::FileButton("Reload"))
     {
-        if (LoadSceneDesc(scene.sourcePath) && (reload = owner->CreateEditorReload()))
+        if (LoadSceneDesc(scene.sourcePath) && (reload = owner->CreateReload()))
         {
             resume = true;
         }

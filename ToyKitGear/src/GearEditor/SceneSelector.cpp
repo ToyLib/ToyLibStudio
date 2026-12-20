@@ -1,4 +1,5 @@
 #include "GearEditor/SceneSelector.h"
+#include "GearEditor/SceneViewer.h"
 #include "Input/ToolShortcuts.h"
 #include "KitCore/GameFlow.h"
 #include <imgui.h>
@@ -13,7 +14,7 @@ SceneSelector::SceneSelector(toy::Application* app) : mScreen(app)
     mScreen.SetPausesGame(true);
 }
 
-void SceneSelector::Open(GameFlow& flow)
+void SceneSelector::Open(GameFlow& flow, const SceneViewer& viewer)
 {
     auto* gui = ImGuiSystem::Get(*mScreen.GetApp());
     if (IsOpen() || !gui || !gui->CanEditScenes() || !flow.IsSceneReady())
@@ -27,7 +28,7 @@ void SceneSelector::Open(GameFlow& flow)
         }
     });
     mScreen.Show();
-    mPanel = gui->RegisterPanel([this, &flow] { Draw(flow); });
+    mPanel = gui->RegisterPanel([this, &flow, &viewer] { Draw(flow, viewer); });
 }
 
 void SceneSelector::Close()
@@ -42,7 +43,7 @@ void SceneSelector::Close()
     mConfirmScene.reset();
 }
 
-void SceneSelector::Draw(GameFlow& flow)
+void SceneSelector::Draw(GameFlow& flow, const SceneViewer& viewer)
 {
     const auto* viewport = ImGui::GetMainViewport();
     ImGui::SetNextWindowPos(viewport->GetCenter(), ImGuiCond_Appearing, {.5f,.5f});
@@ -78,7 +79,7 @@ void SceneSelector::Draw(GameFlow& flow)
             }
             ImGui::EndListBox();
         }
-        ImGui::BeginDisabled(!flow.CurrentScene()->CanEditorReload());
+        ImGui::BeginDisabled(!flow.CurrentScene()->CanReload());
         if (ImGui::Button("Reload Current"))
         {
             selected = registered; // 未登録なら空 ID で直接再生成する
@@ -91,7 +92,7 @@ void SceneSelector::Draw(GameFlow& flow)
             open = false;
         }
         ImGui::SetItemTooltip("シーンを切り替えずに一覧を閉じます。");
-        if (!flow.IsSceneEditorOpen())
+        if (!viewer.HasSession())
         {
             mConfirmScene.reset();
         }
@@ -127,7 +128,7 @@ void SceneSelector::Draw(GameFlow& flow)
     {
         if (selected->empty())
         {
-            flow.RequestChange(flow.CurrentScene()->CreateEditorReload());
+            flow.RequestChange(flow.CurrentScene()->CreateReload());
         }
         else if (*selected == registered)
         {

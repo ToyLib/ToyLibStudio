@@ -27,7 +27,9 @@
 | 作品の既定 | 指定なし | StarRelay は「なし」、OniTaiji と他の作品は Full |
 | なし | `--gear none` | 開発用 UI を登録しない。ゲーム内 HUD やポーズメニューは利用可能 |
 | Debug | `--gear debug` | F1・F2 と、開発者モードで F3〜F8 を利用可能 |
-| Full | `--gear full` | Debug に加え、開発者モードの Studio 管理作品で F9・F10 を利用可能 |
+| Full | `--gear full` | Debug に加え、開発者モードの Studio 管理下の GameApplication で F9・F10 を利用可能 |
+
+StarRelayRaw など GameFlow を持たない ToyLib アプリでは、Full を選んでもシーン編集は登録されず、Debug と同じ機能が使えます。
 
 ```sh
 ./build/GameApp --game StarRelay

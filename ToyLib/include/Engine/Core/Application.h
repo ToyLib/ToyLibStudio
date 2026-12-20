@@ -165,10 +165,10 @@ private:
     std::unique_ptr<class EnvironmentSystem> mEnvironment;
     std::unique_ptr<class TimeOfDaySystem> mTimeOfDaySys;
     std::unique_ptr<class CameraManager>   mCameraManager;
-    // UIScreen のデストラクタから参照されるため、mActorManager より先に宣言する（後に破棄される）
-    std::unique_ptr<IApplicationUI> mApplicationUI;
     const NameBoardDistance* mNameBoardDistance { nullptr };
+    // UIScreen を持つ UI と ActorManager の破棄が終わるまでスタックを保持する。
     std::unique_ptr<class UIStack>         mUIStack;
+    std::unique_ptr<IApplicationUI> mApplicationUI;
 
     
     //-----------------------------------------

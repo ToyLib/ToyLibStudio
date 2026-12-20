@@ -9,18 +9,19 @@
 namespace toy::kit {
 
 class GameFlow;
+class SceneViewer;
 
 // F9 の一覧は編集セッションとは別のモーダル画面。開いている間だけフローを購読する。
 class SceneSelector final
 {
 public:
     explicit SceneSelector(toy::Application* app);
-    void Open(GameFlow& flow);
+    void Open(GameFlow& flow, const SceneViewer& viewer);
     void Close();
     bool IsOpen() const { return bool(mPanel); }
 
 private:
-    void Draw(GameFlow& flow);
+    void Draw(GameFlow& flow, const SceneViewer& viewer);
 
     toy::UIScreen mScreen;
     ImGuiSystem::PanelHandle mPanel;

@@ -32,7 +32,9 @@ if (input.Gamepad.IsConnected()) Move(input.Gamepad.LeftStick());
 
 各デバイスで `State(code)` は ButtonState の Idle、Pressed、Held、Released を返します。マウスの Position はウィンドウの論理座標、Delta と Wheel はフレーム内の累積値です。パッドは 1 台を自動選択し、切断後に再接続できます。
 
-モーダル UI が入力を占有したフレームでは通常のゲームフックを呼ばず、必要なメニュー操作だけを `ProcessCapturedInput` で扱います。別窓の操作中は F3、F4、F9、F10 だけを配信します。`InputSystem::State()` は配信前の診断用で、別窓の操作中もパッドの状態を含みます。入力先は `Capture()` で確認できます。
+UIStack の処理後に `IApplicationUI::ProcessInput` が `true` を返すと、そのフレームは通常 Actor、`ProcessInput`、`ProcessCapturedInput` への配信を終了します。F9・F10 で画面を閉じた操作がゲームにも届くのを防ぎます。
+
+それ以外でモーダル UI が入力を占有したフレームでは通常のゲームフックを呼ばず、必要なメニュー操作だけを `ProcessCapturedInput` で扱います。別窓の操作中は F3、F4、F9、F10 だけを配信します。`InputSystem::State()` は配信前の診断用で、別窓の操作中もパッドの状態を含みます。入力先は `Capture()` で確認できます。
 
 [InputSystem.h](../../../ToyLib/include/Input/InputSystem.h)
 

@@ -1,8 +1,6 @@
 #include "Utils/Log.h"
 #include "KitCore/GameFlow.h"
-#include "GearEditor/SceneViewer.h"
 #include "KitScene/IScene.h"
-#include "Input/ToolShortcuts.h"
 #include "Render/IRenderer.h"
 #include "Engine/Core/Application.h"
 #include "UI/UIStack.h"
@@ -162,7 +160,7 @@ std::unique_ptr<IScene> GameFlow::CreateScene(const std::string& id) const
             break;
         }
         scene->mRegisteredID = id;
-        scene->SetEditorReloadFactory(std::move(create));
+        scene->SetReloadFactory(std::move(create));
         return scene;
     }
     toy::LogError("Cannot create scene: %s", id.c_str());
@@ -300,118 +298,9 @@ void GameFlow::UnloadCurrentScene()
     mCurrentScene.reset();
 }
 
-void GameFlow::OpenStageAfterFadeIn()
-{
-    BindEditorEvents();
-    mOpenStage = true;
-}
-
-void GameFlow::BindEditorEvents()
-{
-    if (mEditorEvents)
-    {
-        return;
-    }
-    mEditorEvents = SubscribeSceneEvents([this](SceneEvent event) {
-        if (event == SceneEvent::Ready)
-        {
-            if (mOpenStage)
-            {
-                mOpenStage = false;
-                EnableSceneEditor();
-                if (mViewer)
-                {
-                    mViewer->Open(*CurrentScene(), true);
-                }
-            }
-            return;
-        }
-
-        mOpenStage = false;
-        if (mViewer)
-        {
-            mViewer->Close();
-        }
-        if (event == SceneEvent::Shutdown)
-        {
-            if (mViewer)
-            {
-                mViewer->DestroyActor();
-                mViewer = nullptr;
-            }
-            mEditorEvents.reset();
-        }
-    });
-}
-
-void GameFlow::EnableSceneEditor()
-{
-    auto* ui = ImGuiSystem::Get(*mApp);
-    if (!mViewer && mState != FlowState::Stopped && ui && ui->CanEditScenes())
-    {
-        BindEditorEvents();
-        mViewer = mApp->GetActorManager()->Create<SceneViewer>();
-    }
-}
-
-bool GameFlow::IsSceneEditorOpen() const
-{
-    return mViewer && mViewer->HasSession();
-}
-
-void GameFlow::ToggleSceneEditor()
-{
-    if (mViewer && mViewer->Selector().IsOpen())
-    {
-        return;
-    }
-    if (IsSceneEditorOpen())
-    {
-        mViewer->Close();
-        return;
-    }
-    if (!IsSceneReady())
-    {
-        return;
-    }
-    EnableSceneEditor();
-    if (mViewer)
-    {
-        mViewer->Open(*mCurrentScene);
-    }
-}
-
 void GameFlow::ProcessInput(const InputState& input)
 {
-    auto* gui = ImGuiSystem::Get(*mApp);
-    const bool select = input.Keyboard.Pressed(shortcut::Selector.key);
-    if (mViewer && mViewer->Selector().IsOpen())
-    {
-        if (!gui || !mApp->IsDeveloperMode() || select || input.Keyboard.Pressed(toy::Key::Escape))
-        {
-            mViewer->Selector().Close();
-        }
-        return;
-    }
     if (!IsSceneReady())
-    {
-        return;
-    }
-    if (select && gui && gui->CanEditScenes())
-    {
-        EnableSceneEditor();
-        if (mViewer)
-        {
-            mViewer->Selector().Open(*this);
-        }
-        return;
-    }
-    if (input.Keyboard.Pressed(shortcut::Editor.key) && gui && gui->CanEditScenes())
-    {
-        ToggleSceneEditor();
-        return;
-    }
-    if (mViewer && mViewer->IsOnUIStack())
     {
         return;
     }

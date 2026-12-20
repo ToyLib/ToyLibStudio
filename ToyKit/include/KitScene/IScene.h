@@ -164,9 +164,9 @@ public:
     
     // 保存後は通常のシーン遷移で物理・スポーン枠も再構築する。
     using ReloadFactory = std::function<std::unique_ptr<IScene>()>;
-    void SetEditorReloadFactory(ReloadFactory factory) { mReload = std::move(factory); }
-    bool CanEditorReload() const { return bool(mReload); }
-    std::unique_ptr<IScene> CreateEditorReload() const
+    void SetReloadFactory(ReloadFactory factory) { mReload = std::move(factory); }
+    bool CanReload() const { return bool(mReload); }
+    std::unique_ptr<IScene> CreateReload() const
     {
         auto next = mReload ? mReload() : nullptr;
         if (next && !next->mReload)
@@ -179,7 +179,6 @@ public:
         }
         return next;
     }
-    void ReloadFromEditor(std::unique_ptr<IScene> next) { RequestChange(std::move(next)); }
 
     struct PreviewTransform
     {

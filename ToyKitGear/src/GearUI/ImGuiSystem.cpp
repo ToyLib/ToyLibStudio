@@ -266,7 +266,7 @@ ImGuiSystem& ImGuiSystem::Attach(Application& app)
 
 bool ImGuiSystem::CanEditScenes() const
 {
-    return mEditorAvailable && mApp.IsDeveloperMode() && mEditorAvailable(mApp);
+    return mSceneEditor && mSceneEditor->Available();
 }
 
 ImGuiSystem* ImGuiSystem::Get(const Application& app)
@@ -297,12 +297,13 @@ void ImGuiSystem::OnGameStarted()
     }
 }
 
-void ImGuiSystem::ProcessInput(const InputState& input)
+bool ImGuiSystem::ProcessInput(const InputState& input)
 {
     if (mMonitor)
     {
         mMonitor->ProcessInput(input);
     }
+    return mSceneEditor && mSceneEditor->HandleInput(input);
 }
 
 void ImGuiSystem::Update()
@@ -880,6 +881,7 @@ bool ImGuiSystem::WantsKeyboard() const { return mBackend && mBackend->keyboard;
 
 void ImGuiSystem::Shutdown()
 {
+    mSceneEditor.reset();
     mTool = {};
     mToolFallback = {};
     mToolWindow.reset();

@@ -154,8 +154,10 @@ Gear フルは GearUI を共有する GearDebug と GearEditor の両方を指�
 
 #### 4.4　F10 と編集セッションの寿命を GearEditor に移す
 
-- [GameFlow.cpp](../../../ToyKit/src/KitCore/GameFlow.cpp) から SceneViewer の生成・開閉・破棄と F9・F10 の入力判定を移す。GearEditor が選択画面と編集画面を調整し、消費した入力がポーズやゲーム操作にも届かないようにする。
-- 遷移が確定したら旧シーンの破棄前に編集を閉じる。遷移失敗時は編集中の状態を保つ。再読み込み、連続した遷移要求、アプリ終了時に古いシーンや解除済みパネルを参照しないことを確認する。
+- [SceneViewer](../../../ToyKitGear/src/GearEditor/SceneViewer.cpp) が F9・F10 と編集セッションを管理する。Studio は Gear フルの GameApplication に対し `GetGameFlow()` で接続する。ImGuiSystem が SceneViewer を所有し、GameFlow の終了通知で購読を解除してから UI を破棄する。
+- UIStack の処理後、`IApplicationUI::ProcessInput` が消費した入力は Actor とゲーム側のフックに渡さない。ポーズ操作を含む通常のシーン入力は Kit に残す。
+- 予約成立時だけ編集を閉じる。OverlaySmoke で無効な遷移先、再読み込み、連続予約、F9 と F10 の両方を開いた状態での終了を確認する。
+- Stage の自動表示は Studio が渡した登録 ID と最初の Ready が一致した場合に限る。起動シーンの選択とファイル生成の分離は 4.5 で行う。
 
 #### 4.5　制作ツールからの起動を通常プレイから分ける
 
@@ -165,7 +167,7 @@ Gear フルは GearUI を共有する GearDebug と GearEditor の両方を指�
 
 #### Phase 4 の完了条件
 
-- [ ] ToyKit と両作品のゲームコードが Gear や ImGui を参照しない。
+- [x] ToyKit と両作品のゲームコードが Gear や ImGui を参照しない。
 - [ ] ランチャーと `--game` の両方で、StarRelay は Kit 単体、OniTaiji は Gear フルで起動する。
 - [ ] StarRelay は Kit 単体でプレイ・HUD・ポーズ・リスタートが動作する。開発者モードで GearDebug を追加すると F3・F4 が使え、Gear フルにすると F9・F10 も使える。次の通常起動では Kit 単体に戻る。
 - [ ] OniTaiji は開発者モードで F3・F4・F9・F10 が使える。未保存変更の確認、シーン遷移、編集後のゲーム復帰を検証する。Gear を外したテストでもゲーム進行が成立する。

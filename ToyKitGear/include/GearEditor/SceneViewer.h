@@ -12,22 +12,25 @@ class IScene;
 //=============================================================================
 // SceneViewer
 //  地形・配置の編集中は UIStack でゲームを一時停止する。環境タブは再生中も使用できる。
-//  編集中に参照する SceneDesc はシーンが所有するため、切り替え前に GameFlow が Close() を呼ぶ。
+//  編集中に参照する SceneDesc はシーンが所有するため、遷移予約の成立時に編集を閉じる。
 //=============================================================================
-class SceneViewer final : public toy::UIScreen
+class SceneViewer final : public toy::UIScreen, public ImGuiSystem::SceneEditor
 {
 public:
-    static void Attach(toy::Application& app);
-    explicit SceneViewer(toy::Application* app);
+    static SceneViewer& Attach(toy::Application& app, GameFlow& flow, std::string stage = {});
     ~SceneViewer() override;
 
-    // 開いている間の再呼び出しは無視する。別のシーンを編集するときは先に Close する。
-    void Open(IScene& owner, bool stage = false);
     bool HasSession() const { return mSession != nullptr; }
-    SceneSelector& Selector() { return mSelector; }
-    void Close();
 
 private:
+    SceneViewer(toy::Application& app, GameFlow& flow, std::string stage);
+    bool Available() const override;
+    bool HandleInput(const InputState& input) override;
+    void Open(IScene& owner, bool stage = false);
+    void Close();
+
+    GameFlow* mFlow;
+    std::shared_ptr<void> mEvents;
     enum class SceneEditorTab { Stage, Layout, Environment, Audio, HUD };
     void SelectTab(SceneEditorTab tab);
     void SetPaused(bool paused);

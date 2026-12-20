@@ -59,14 +59,6 @@ void GameApplication::InitGame()
         {
             definition.initial = initial;
         }
-        else
-        {
-            launch = {};
-        }
-        if (!launch.game.empty())
-        {
-            mFlow.OpenStageAfterFadeIn();
-        }
         if (!mFlow.StartFlow(std::move(definition)))
         {
             throw std::runtime_error("Cannot start flow: " + file.string());
@@ -76,10 +68,6 @@ void GameApplication::InitGame()
     if (initial.empty())
     {
         throw std::runtime_error("Missing required flow: " + file.string());
-    }
-    if (!launch.game.empty())
-    {
-        mFlow.OpenStageAfterFadeIn();
     }
     if (!mFlow.SetInitialScene(initial))
     {
