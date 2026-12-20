@@ -1,6 +1,6 @@
 # Lua Behavior の振り返りと次の開発計画
 
-**現在地は Phase 16.5。** [登録の手順](#phase-165ゲームのコンストラクタから-charactermodule-を登録する)を参照。Phase 17 以降は提案。Phase 14.9 以前の節は当時の設計判断を残した記録で、現行の操作は[制作手順](designers/character.md)を参照する。
+**現在地は Phase 16.5.4。** [登録の手順](#phase-165ゲームのコンストラクタから-charactermodule-を登録する)を参照。Phase 17 以降は提案。Phase 14.9 以前の節は当時の設計判断を残した記録で、現行の操作は[制作手順](designers/character.md)を参照する。
 
 ## Phase 16.4 時点の振り返り
 
@@ -446,7 +446,7 @@ Application::Application() : GameApplication("OniTaiji", "Oni Taiji")
 - **API 生成ツール**　ランチャーを使わず、[同じ Entry.h から生成した入口](../../cmake/CharacterProject.cpp.in) をリンクする。Catalog から CharacterAPI.json と BehaviorAPI.lua を生成する。CMake の通常ビルドは出力先のコピーを更新する。ソース側を更新するときはリポジトリ直下から `build/CharacterAPI OniTaiji Game/OniTaiji/Studio/Generated --write` を実行する。ビルドディレクトリ名は環境に合わせる。
 - **未リンクの Designer**　生成済み一覧から候補と依存情報を復元する。ゲーム固有の C++ 実装が必要なプレビューでは未リンクの依存先を表示する。実際のサービスの挙動確認は Phase 17 で扱う。
 
-既存の二作品では新しいクラスの追加に伴う API 用のソース列挙が不要になった。新規ゲームを CharacterAPI の出力対象に加える場合は CMake 側の対象と生成先の設定が必要。
+16.5.3 まで個別指定していた新規ゲームのリンク対象と出力先も、16.5.4 で自動化した。
 
 ## Phase 16.5.4　ActiveGames から API 生成対象を決める
 
@@ -459,3 +459,14 @@ Application::Application() : GameApplication("OniTaiji", "Oni Taiji")
 | C　回帰確認 | 通常構成、ゲームの追加・除外、モジュールなし、ソースの不一致を確認し手順を更新する | 非選択作品を CharacterAPI にリンクしない。単体配布とゲーム固有テストの対象は独立させる |
 
 通常ビルドは実行先の Game/<ゲーム名>/Studio/Generated に CharacterAPI.json と BehaviorAPI.lua を出力する。ソース側のファイルは自動で書き換えず、既存の --check 相当の検査で差分を検出する。選択から外したゲームのファイルは削除しない。クロスコンパイル時はターゲット用の生成ツールをホストで実行しない。
+
+### 16.5.4 の実装結果と追加手順
+
+1. Game 直下にゲームのフォルダを作り、[ActiveGames.txt](../../Game/ActiveGames.txt) にフォルダ名を一行追加する。フォルダ名は C++ の識別子にできる名前を使う。
+2. ゲーム直下の Entry.h から `game_entry::<ゲーム名>::Application` とランチャーの表示名を参照できるようにする。GameApplication に渡すプロジェクト名もフォルダ名に揃える。モジュールのファイル名は自由で、サブフォルダ内の .cpp も収集する。
+3. Application のコンストラクタで `Register<Hero>()` などを呼び、通常ビルドまたは `cmake --build build --target GenerateCharacterAPI` を実行する。Studio を起動せずに出力できる。PrepareRun でもリソースコピー後に生成する。
+4. ソース側の一覧を新規作成・更新するときだけ、リポジトリ直下から `build/CharacterAPI MyGame Game/MyGame/Studio/Generated --write` を実行する。MyGame は実際のゲーム名に置き換える。自動生成された `MyGameAPIIndex` テストはソース側と登録内容の不一致を検出する。
+
+[選択処理](../../cmake/CharacterAPI.cmake)はビルド時のリンク範囲を決め、Register は実行時に公開する機能を決める。Studio と CharacterAPI は別の実行ファイルであり、Registry を直接共有しない。API 出力が不要な作品ではファイルを作らず、対応する検査がある場合は Skipped とする。単体配布の対象追加は別途行う。
+
+一時プロジェクトで任意の名前の .cpp を使う新規ゲーム、モジュールなし、Raw、ToyGen を混在させた。対象の除外・再追加、対象ゼロ、StarRelay 限定構成、生成済み一覧の差分検出を確認した。
