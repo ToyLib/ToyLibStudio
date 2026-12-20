@@ -211,7 +211,7 @@ void SceneViewer::DrawMarker()
             }
             const auto p = screen(point.screen);
             draw->AddCircle(p, 7, color, 0, 2);
-            const float yaw = Math::ToRadians(row.data.value("yaw", 0.f));
+            const float yaw = Math::ToRadians(row.data.value("yaw", MarkerDesc{}.yaw));
             const auto tip = renderer->WorldToScreen(pos + Vector3(std::sin(yaw), 0, std::cos(yaw)));
             if (tip.visible)
             {

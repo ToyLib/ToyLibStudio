@@ -5,9 +5,9 @@
     "timeScale": 3000,
     "running": true
   },
+  "sky": { "type": "Weather" },
   "weather": {
     "type": "SNOW",
-    "dome": true,
     "overlay": true
   },
   "lighting": {

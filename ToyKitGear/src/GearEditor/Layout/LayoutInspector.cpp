@@ -22,7 +22,8 @@ void SceneViewer::Session::Inspector(float scale)
     ImGui::SameLine();
     auto ground = p;
     const bool hit = owner->SnapToTerrain(ground);
-    bool onTop = group.kind != LayoutDraft::Marker && data.value("onTop", false);
+    const bool defaultOnTop = group.kind == LayoutDraft::Enemy ? SpawnPointDesc{}.onTop : PlacementDesc{}.onTop;
+    bool onTop = group.kind != LayoutDraft::Marker && data.value("onTop", defaultOnTop);
     ImGui::BeginDisabled(!hit || onTop);
     if (ImGui::Button("Ground Snap"))
     {
@@ -68,7 +69,7 @@ void SceneViewer::Session::Inspector(float scale)
         ImGui::SetItemTooltip("HUD から参照する一意の名前。保存してシーンを再起動すると反映されます。");
         if (owner->IsMountedCapture(data.at("type").get<std::string>()))
         {
-            auto selected = data.value("captureTarget", "Player");
+            auto selected = data.value("captureTarget", PlacementDesc{}.captureTarget);
             if (ImGui::BeginCombo("Attachment target", selected.c_str()))
             {
                 if (ImGui::Selectable("Player", selected == "Player"))
@@ -199,7 +200,7 @@ void SceneViewer::Session::Inspector(float scale)
                 data["group"] = name;
             }
         }
-        float wait = data.value("wait", 0.f);
+        float wait = data.value("wait", MarkerDesc{}.wait);
         ImGui::SetNextItemWidth(110 * scale);
         if (ImGui::InputFloat("Patrol wait (s)", &wait) && wait >= 0 && std::isfinite(wait))
         {
@@ -240,7 +241,7 @@ void SceneViewer::Session::Inspector(float scale)
         {
             auto& route = data["route"];
             float period = route.value("period", MarkerRoute{}.period);
-            float phase = route.value("phase", 0.f);
+            float phase = route.value("phase", MarkerRoute{}.phase);
             ImGui::SetNextItemWidth(110 * scale);
             if (ImGui::InputFloat("Period (s)", &period) && period > 0 && std::isfinite(period))
             {
@@ -334,9 +335,9 @@ void SceneViewer::Session::Inspector(float scale)
     };
     if (group.kind == LayoutDraft::Enemy)
     {
-        number("radius", "Radius", 3, 0.1f, 0);
+        number("radius", "Radius", SpawnPointDesc{}.radius, 0.1f, 0);
         ImGui::SameLine();
-        int count = data.value("maxAlive", 1);
+        int count = data.value("maxAlive", SpawnPointDesc{}.maxAlive);
         ImGui::SetNextItemWidth(105 * scale);
         if (ImGui::InputInt("Max alive", &count))
         {

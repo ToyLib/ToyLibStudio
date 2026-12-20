@@ -50,7 +50,6 @@
     "timeScale": 0.0
   },
   "weather": {
-    "dome": false,
     "overlay": false,
     "type": "CLEAR"
   }

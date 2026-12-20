@@ -45,8 +45,8 @@ SceneEffectStage ReadStage(const Json& value)
         stage.start = ReadNumber(a, "start");
         stage.end = ReadNumber(a, "end");
         stage.duration = ReadNumber(a, "duration");
-        stage.loop = a.value("loop", false);
-        stage.pingPong = a.value("pingPong", false);
+        stage.loop = a.value("loop", stage.loop);
+        stage.pingPong = a.value("pingPong", stage.pingPong);
     }
     else
     {
@@ -86,7 +86,7 @@ GroundDesc ReadGround(const Json& obj)
         {
             throw std::invalid_argument("planeSize cannot be combined with model, rotation or scale");
         }
-        ground.ocean = obj.value("ocean", false);
+        ground.ocean = obj.value("ocean", ground.ocean);
         auto& sea = ground.oceanSettings;
         if (obj.contains("shallowColor"))
         {
@@ -117,8 +117,8 @@ GroundDesc ReadGround(const Json& obj)
             sea.sunGlitterStrength = ReadNumber(obj, "sunGlitterStrength");
         }
         auto& shore = sea.shore;
-        shore.depthColor = obj.value("depthColor", false);
-        shore.foamEnabled = obj.value("foamEnabled", false);
+        shore.depthColor = obj.value("depthColor", shore.depthColor);
+        shore.foamEnabled = obj.value("foamEnabled", shore.foamEnabled);
         if (obj.contains("depthRange"))
         {
             shore.depthRange = ReadNumber(obj, "depthRange");
@@ -252,7 +252,7 @@ PlacementDesc ReadPlacement(const Json& obj, bool typed)
         item.type = obj.at("type").get<std::string>();
     }
     item.position = ReadVector(obj, "position");
-    item.onTop = obj.value("onTop", false);
+    item.onTop = obj.value("onTop", item.onTop);
     if (obj.contains("yaw"))
     {
         const auto& yaw = obj.at("yaw");
@@ -309,7 +309,7 @@ std::vector<PlacementDesc> ReadPlacements(const Json& root, const char* key, std
         }
         if (std::string_view(key) == "staticObjects" && item.type.starts_with("Capture/"))
         {
-            item.captureTarget = entry.value("captureTarget", "Player");
+            item.captureTarget = entry.value("captureTarget", item.captureTarget);
             if (entry.contains("worldSurface"))
             {
                 item.worldSurface = entry.at("worldSurface").get<bool>();

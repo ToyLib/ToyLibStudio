@@ -45,8 +45,8 @@
     "running": false,
     "timeScale": 60.0
   },
+  "sky": { "type": "None" },
   "weather": {
-    "dome": false,
     "overlay": false,
     "type": "CLEAR"
   }

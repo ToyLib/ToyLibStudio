@@ -1,38 +1,38 @@
 # ToyKit の定義と入力経路
 
-[再整理計画](toykit-desc.md)の基準は 178dc470。まず Kit の利用者が指定したい内容を決め、それを保存できる JSON を設計する。Phase 1 の観測結果をもとに、型名、参照先と検証経路を Phase 3.6.1 時点に更新した。表中の「必須」は現行 JSON の読み込み条件に限る。C++ の初期値は、単独で有効な定義を作れる保証ではない。
+[再整理計画](toykit-desc.md)の基準は 178dc470。まず Kit の利用者が指定したい内容を決め、それを保存できる JSON を設計する。Phase 1 の観測結果をもとに、型名、参照先と検証経路を Phase 3.7 時点に更新した。表中の「必須」は現行 JSON の読み込み条件に限る。C++ の初期値は、単独で有効な定義を作れる保証ではない。
 
 ## 入力経路の対称性
 
 同じ値を明示した場合と、省略した場合を分けて比較する。型の統一だけでは、入力時の補完や保存時の情報欠落は解消しない。
 
-| 対象 | 共通に扱える範囲 | 残る差と次の検証 |
+| 対象 | 共通に扱える範囲 | 保存・解決時の規則 |
 |---|---|---|
 | 配置 | 海でも衝突・範囲算入・色を明示できる | Phase 3.1 で省略時の解決を統一。保存後の種別変更でも明示値を保持。Phase 3.2 で配置全体の意味検証を共通化 |
 | 環境 | 空と自動照明を独立に明示できる | Phase 3.3 で未指定時だけ空に追従。上書き保存で明示指定を解除できる |
 | 音声 | Stop と Continue はモードのみ、Play はモードと曲で指定できる | Phase 3.4 で固定の既定値を統一。モード変更時も曲と調整値を保持 |
 | HUD | widget なしと空の widget を区別して保存できる | Phase 3.5 で固定の既定値を省略。空の widget、固定の空文字、明示した pivot を保持 |
-| キャラクター | 4 役でモーション、個体値と初期状態を比較。非戦闘 Player の parameters も保存される | 登録がない作品の HP なしと、撃破済みの HP 0 を区別する |
+| キャラクター | 5 役割と戦闘・操作の有無を比較。None は行動未割り当てで保存でき、実行対象外 | 登録がない作品の HP なしと、撃破済みの HP 0 を区別する |
 
-## 最初に決めること
+## 指定の意図と保存時の注意点
 
-| Kit で表したい意図 | 現状の差 | 次の判断 |
+| Kit で表したい意図 | 指定時の動作 | 保存・再編集 |
 |---|---|---|
 | 地形の種類と必要な上書きだけを指定する | 3 項目の未指定と明示値を分離済み | 保存時の未指定の維持を Phase 4 でも確認する |
-| 空を選び、必要なら照明を個別に指定する | 明示した Auto と Manual は空の変更後も保持 | Phase 4 で空の保存形式を点検する |
+| 空を選び、必要なら照明を個別に指定する | 明示した Auto と Manual は空の変更後も保持 | 空は sky.type に集約。天候を変更しても空は変わらない |
 | 曲を停止する | C++ と JSON で Stop のみ指定可能 | 保存済みの曲と音量は Play に戻すまで適用しない |
 | HUD の枠だけを置く、または標準部品を作る | widget の未指定と空指定で生成の有無が変わる | Gear の上書き保存で既定に戻したスタイルを削除済み |
 | キャラクターの役割と能力を指定する | ロックオンの既定は戦闘の有無に追従する。HP 表示は独立。非戦闘でも保持する値がある | 実際の表示条件とデータの初期値を分ける。役割変更時は設定の有無だけを調整し、クリップの解決は Kit に委ねる |
 
 ## 公開型の棚卸し
 
-[ToyKit/include](../../../ToyKit/include) の名前が Desc で終わる構造体は Phase 1 で 27 件、Phase 2.7 で入れ子を含めて 40 件。下表は Phase 2.7 時点の用途別一覧。型名だけで保存対象を決めない。
+[ToyKit/include](../../../ToyKit/include) の名前が Desc で終わる構造体は Phase 1 で 27 件、Phase 3.7 で入れ子を含めて 41 件。下表は Phase 3.7 時点の用途別一覧。型名だけで保存対象を決めない。
 
 | 用途 | 型 |
 |---|---|
 | シーン配置 | SceneLayoutDesc、PlacementDesc、MarkerDesc、GroundDesc、Background2DDesc、SpawnerDesc、SpawnPointDesc |
 | 環境・音声 | EnvironmentDesc、TimeDesc、WeatherDesc、LightingDesc、FogDesc、SceneAudioDesc |
-| キャラクター定義・制御 | CharacterDesc、AppearanceDesc、VisionDesc、CombatDesc、MotionDesc、PlayerControlDesc、PlayerSpawnDesc、NPCTalkDesc |
+| キャラクター定義・制御 | CharacterDesc、AppearanceDesc、VisionDesc、CombatDesc、MotionDesc、PlayerMotionDesc、PlayerControlDesc、PlayerSpawnDesc、NPCTalkDesc |
 | 行動・戦闘 | CompanionDesc、ChaseBehaviorDesc、FleeBehaviorDesc、TargetingDesc、CombatBehaviorDesc |
 | オブジェクト・生成管理 | StaticObjectDesc、EffectActorDesc、LifecycleDesc |
 | ゲーム処理 | ProjectileDesc、ProjectileMotionDesc、InteractionDesc、EventTriggerComponent::Desc |
@@ -70,7 +70,7 @@ DefineEnvironment で SetEnvironment と SetAudio を個別に呼ぶ。[Environm
 |---|---|---|
 | time.hour 12、time.minute 0、time.running は true、time.scale は 60、time.restoreOnExit は false | time 内で hour、minute、running、timeScale は必須。restoreOnExit は省略可 | 時刻、進行、倍率、退場時の復元。停止と倍率ゼロは別に保持 |
 | weather.type は晴れ、weather.intensity は 1、weather.overlay は true | weather.type と overlay は必須、intensity は任意 | 天候、強度、画面効果を編集 |
-| sky は Weather、space は SpaceDomeSettings の初期値 | sky 指定時は type が必須。starDensity、starBrightness、nebulaStrength、rotationSpeed は任意。sky 省略時は weather.dome を読む | 空の種類、星と星雲、回転を編集 |
+| sky は Weather、space は SpaceDomeSettings の初期値 | sky 指定時は type が必須。starDensity、starBrightness、nebulaStrength、rotationSpeed は任意。sky 省略時は EnvironmentDesc の Weather を使用 | 空の種類、星と星雲、回転を編集 |
 | lighting.automatic は未指定。ResolveAutomaticLighting() は Weather のときだけ既定で true。lighting.ambient は各 0.5、lighting.intensity は 1 | lighting.automatic 省略時は sky が Weather の場合だけ true。ambient と directional の position、target、diffuse、specular、intensity は必須 | Default、Auto、Manual から選ぶ。手動光源の位置と目標は異なる必要がある |
 | fog.base の近距離 0.00001、遠距離 100、色は各 0.5。fog.distanceScale は 1、fog.weatherEnabled は false | fog の near、far、color は必須。distanceScale、weatherEnabled は任意 | 基準距離と天候補正を別に編集 |
 | lighting.pointLights は空。各 EnvironmentLight は有効 | 空でもルート直下の pointLights 配列は必須。各要素は name、enabled、position、color、intensity、radius、attenuation の constant、linear、quadratic が必須 | 点光源編集。件数上限と数値を検査 |
@@ -108,9 +108,7 @@ DefineUI の SetHudLayout と [ParseHudLayout](../../../ToyKit/src/KitUI/HUD/Hud
 | motions は MotionDesc、player.motions は PlayerMotionDesc | 操作用の 7 項目は個別に省略可。明示 0 を保持し、上書きがなければ player.motions を省略 | ResolvePlayerMotions() を共有。Default で項目ごとに共通設定に戻す |
 | player と lockOn は未指定。breakDistance は 35、lostGraceSec は 0.7、orbitWallCollision は true、followWallCollision は false | Player だけが player を指定可能。lockOn.enabled の省略時は combat の有無に追従し、距離と猶予は個別に指定可能 | Default / On / Off を選択。Reset player settings は操作設定全体を解除する |
 
-## ステータスの移行対象
-
-Phase 3.6.2e で確認した責務と経路。
+## 作品側のステータス管理
 
 - [Character](../../../ToyKit/src/KitCharacter/Character.cpp) は近接、[Projectile](../../../ToyKit/src/KitProjectile/Projectile.cpp)、直接通知のいずれでも命中パラメーターを受信処理に渡す。未登録なら HP の減算は行わない。
 - [OniTaiji の状態規則](../../../Game/OniTaiji/src/CharacterStatus.h) が個体の maxHp から hp を初期化し、damage を解釈する。[キャラクター定義](../../../Game/OniTaiji/Studio/Characters) の最大 HP / 近接攻撃力は Toby と Ninja が 100 / 10、Orc が 50 / 15、Bunny、Cactoro、Dino が 30 / 10。Ninja は撃破後も退場しない。Master と Noriko は非戦闘。
@@ -130,4 +128,8 @@ Phase 3.6.2e で確認した責務と経路。
 - [CharacterDesignerTests](../../../tests/Studio/CharacterDesignerTests.cpp) で C++ 初期値、非戦闘 NPC の保存・再読込、非戦闘 Player の個体値の一致を確認する。
 - [CharacterWorkflow](../../../tests/Smoke/CharacterWorkflow.cpp) で C++ 直接指定、JSON 変換、Designer のファイル編集・再読込を比較する。Player のカメラ壁判定は両方とも既定値を反転して保存漏れを検出する。
 
-差を解消する段階では、該当テストを新しい Desc の仕様に合わせた同等性テストに更新する。差の維持を目的とした互換分岐は設けない。
+## Phase 4 に引き継ぐ表現上の差
+
+- 配置の回転は C++ の Quaternion に対して JSON は yaw のみ。任意の回転を保存できるか、変換時に区別する必要がある。
+- SpawnerDesc の respawnDelaySec は JSON では必須で、C++ の単純なデフォルト初期化では値が定まらない。既定値を設ける場合は別途判断する。
+- HUD の nineSlice はブロックの有無に意味がある。未指定は無効、border だけを指定すると有効。固定の既定値を省く処理でこの区別を失わない。

@@ -97,7 +97,6 @@
     "timeScale": 0.0
   },
   "weather": {
-    "dome": true,
     "overlay": true,
     "type": "CLEAR"
   }

@@ -85,12 +85,13 @@ EnvironmentDesc detail::DecodeEnvironment(const Json& root)
     };
     d.time.hour = readTime("hour", 23);
     d.time.minute = readTime("minute", 59);
-    d.time.restoreOnExit = time.value("restoreOnExit", false);
+    d.time.restoreOnExit = time.value("restoreOnExit", d.time.restoreOnExit);
     d.time.running = time.at("running").get<bool>();
     d.time.scale = Number(time.at("timeScale"));
 
-    const auto& sky = root.at("weather");
-    auto type = sky.at("type").get<std::string>();
+    const auto& weather = root.at("weather");
+    Require(!weather.contains("dome"), "use sky.type instead of weather.dome");
+    auto type = weather.at("type").get<std::string>();
     auto it = std::find(std::begin(WeatherNames), std::end(WeatherNames), type);
     Require(it != std::end(WeatherNames), "weather.type");
     d.weather.type = static_cast<WeatherType>(it - std::begin(WeatherNames));
@@ -112,15 +113,11 @@ EnvironmentDesc detail::DecodeEnvironment(const Json& root)
         read("nebulaStrength", d.space.nebulaStrength);
         read("rotationSpeed", d.space.rotationSpeed);
     }
-    else
+    if (weather.contains("intensity"))
     {
-        d.sky = sky.at("dome").get<bool>() ? SkyType::Weather : SkyType::None;
+        d.weather.intensity = Number(weather.at("intensity"));
     }
-    if (sky.contains("intensity"))
-    {
-        d.weather.intensity = Number(sky.at("intensity"));
-    }
-    d.weather.overlay = sky.at("overlay").get<bool>();
+    d.weather.overlay = weather.at("overlay").get<bool>();
 
     const auto& lighting = root.at("lighting");
     if (lighting.contains("automatic"))
@@ -188,7 +185,7 @@ Json detail::EncodeEnvironment(const EnvironmentDesc& d)
                  {"starDensity", d.space.starDensity}, {"starBrightness", d.space.starBrightness},
                  {"nebulaStrength", d.space.nebulaStrength}, {"rotationSpeed", d.space.rotationSpeed}}},
         {"weather", {{"intensity", d.weather.intensity}, {"type", WeatherNames[static_cast<int>(d.weather.type)]},
-                     {"dome", d.sky == SkyType::Weather}, {"overlay", d.weather.overlay}}},
+                     {"overlay", d.weather.overlay}}},
         {"lighting", {{"ambient", vec(d.lighting.ambient)}, {"directional", {
             {"position", vec(s.Position)}, {"target", vec(s.Target)}, {"diffuse", vec(s.DiffuseColor)},
             {"specular", vec(s.SpecColor)}, {"intensity", d.lighting.intensity}}}}},

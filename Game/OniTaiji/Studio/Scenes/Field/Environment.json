@@ -99,7 +99,6 @@
     "timeScale": 3000.0
   },
   "weather": {
-    "dome": true,
     "overlay": true,
     "type": "CLEAR"
   }

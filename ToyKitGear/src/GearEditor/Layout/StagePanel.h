@@ -90,7 +90,7 @@ public:
             for (size_t i = 0; i < draft.grounds.size(); ++i)
             {
                 const auto& entry = draft.grounds[i];
-                if (entry.value("ocean",false) && entry.contains("playArea") && entry.at("playArea") == "Auto")
+                if (entry.value("ocean", GroundDesc{}.ocean) && entry.contains("playArea") && entry.at("playArea") == "Auto")
                 {
                     ImGui::TextColored({1,.75f,.35f,1},"Ground %zu: Auto includes the entire ocean.",i+1);
                 }
@@ -188,7 +188,7 @@ private:
             const auto& entry = draft.grounds[i];
             const bool plane = entry.contains("planeSize");
             const bool terrain = entry.contains("terrain");
-            const char* type = plane ? (entry.value("ocean",false) ? "Ocean" : "Plane")
+            const char* type = plane ? (entry.value("ocean", GroundDesc{}.ocean) ? "Ocean" : "Plane")
                                      : (terrain ? "Terrain" : "Mesh");
             const auto path = plane ? std::string{} : entry.at(terrain ? "terrain" : "model").get<std::string>();
             auto name = std::filesystem::path(path).filename();
@@ -277,7 +277,7 @@ private:
                 dirty |= GroundInspector(entry,paths,assets,preview);
                 ImGui::PopID();
             }
-            else if (preview && entry.value("ocean",false))
+            else if (preview && entry.value("ocean", GroundDesc{}.ocean))
             {
                 // 選択を移しても、既存の海のアニメーションと下書きの色を維持する。
                 OceanControls(entry,PlaneColor(entry, true),preview,false);
@@ -298,7 +298,7 @@ private:
     {
         bool dirty = false;
         const bool plane = entry.contains("planeSize");
-        bool ocean = plane && entry.value("ocean", false);
+        bool ocean = plane && entry.value("ocean", GroundDesc{}.ocean);
         if (plane)
         {
             auto position = entry.value("position", std::array<float, 3>{});

@@ -1,6 +1,7 @@
 {
   "time": { "hour": 21, "minute": 0, "timeScale": 0, "running": true },
-  "weather": { "type": "STORM", "dome": true, "overlay": true },
+  "sky": { "type": "Weather" },
+  "weather": { "type": "STORM", "overlay": true },
   "lighting": {
     "ambient": [0.5, 0.5, 0.5],
     "directional": {

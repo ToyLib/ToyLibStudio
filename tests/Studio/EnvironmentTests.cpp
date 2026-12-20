@@ -258,7 +258,19 @@ void EnvironmentSkies()
     root["time"].erase("restoreOnExit");
     CHECK(DecodeEnvironment(root).ResolveAutomaticLighting());
     CHECK(DecodeEnvironment(root).sky == SkyType::Weather);
-    root["weather"]["dome"] = false;
+    auto obsolete = root;
+    obsolete["weather"]["dome"] = false;
+    bool rejected = false;
+    try
+    {
+        DecodeEnvironment(obsolete);
+    }
+    catch (const std::invalid_argument&)
+    {
+        rejected = true;
+    }
+    CHECK(rejected);
+    root["sky"] = {{"type", "None"}};
     const auto noDome = DecodeEnvironment(root);
     CHECK(noDome.sky == SkyType::None && !noDome.ResolveAutomaticLighting());
 
@@ -279,7 +291,7 @@ void EnvironmentSkies()
     d.space.nebulaStrength = 0.8f;
     d.weather.type = toy::WeatherType::SNOW;
     auto saved = EncodeEnvironment(d);
-    CHECK(saved["weather"]["dome"] == false);
+    CHECK(!saved["weather"].contains("dome") && saved["sky"]["type"] == "Space");
     CHECK(!saved.contains("bgm"));
     CHECK(!saved.contains("nameBoard"));
     CHECK(!saved.contains("postEffect"));

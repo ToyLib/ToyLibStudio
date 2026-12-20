@@ -81,7 +81,7 @@ C++ で書いた Desc、JSON から復元した Desc、Gear で編集した Desc
 | 3.4 | SceneAudioDesc | Play のみ曲を必須とし、Stop と Continue はモードだけで指定可能にする案を検証 |
 | 3.5 | HudLayoutDesc | 枠のみと標準部品を区別し、スタイルの省略規則を揃える |
 | 3.6 | CharacterDesc | ゲーム固有のステータスを作品側に移し、Kit の役割・攻撃判定・操作を整理する。下記の 8 段階で C++、JSON、Designer の指定と生成結果を揃える |
-| 3.7 | 全体 | 経路間の差、重複した規則、旧処理の残存を点検し、棚卸し資料を更新 |
+| 3.7 | 全体 | 配置の既定値を Desc から参照。空は sky.type に統一し、sky 省略時は Weather。保存形式の残課題を[棚卸し資料](toykit-desc-inventory.md)に記録 |
 
 各段階で同一の定義を C++、JSON、Gear から与える。省略、明示、無効な組み合わせを比較し、実行とプレビューの結果、保存・再読込後の指定状態、条件変更後の追従を確認する。対象ごとの共通化を先に行い、変換処理全体の集約は Phase 4、編集経路全体の整理は Phase 5 で行う。
 
@@ -115,7 +115,7 @@ CharacterDesc の parameters に作品が名前付き整数の初期値を定義
 
 | 段階 | 作業と完了条件 |
 |---|---|
-| 3.6.2a | [依存箇所と回帰基準](toykit-desc-inventory.md#ステータスの移行対象)を記録する。命中、効果の適用、行動不能、退場を区別する |
+| 3.6.2a | [依存箇所と回帰基準](toykit-desc-inventory.md#作品側のステータス管理)を記録する。命中、効果の適用、行動不能、退場を区別する |
 | 3.6.2a-2 | 役割・戦闘の有無に依存しない parameters を C++、JSON、Designer で共有する。省略時は空、予約名なし。生成時に本体へコピーし、C++ と Lua から同じ個体を読み書きする |
 | 3.6.2b | 個体の parameters と命中時の hitParameters を toy::IntParameters で共有する。Character::SetHitReceiver で受信処理を登録する。未登録なら減算しない。OniTaiji は本編と Designer で同じ受信処理を使う |
 | 3.6.2c | OniTaiji が parameters.maxHp から個体の hp を初期化し、被弾・回復・撃破と despawnOnDeath の解釈を所有する。Kit は CharacterStatusRules で状態を参照し、未登録なら HP なし、未撃破とする。専用の HP と退場の定義・保存・編集欄はこの段階で撤去する。StarRelay はタイムペナルティを維持し、HP 管理を要求しない |
