@@ -426,19 +426,27 @@ struct CharacterDesigner::Workspace
             ImGui::EndCombo();
         }
         if (toy::editor::FileButton("New", toy::editor::Action::First)) ImGui::OpenPopup("New model");
+        BehaviorTip("モデルを選び、新しいキャラクターと専用のステートマシンを作成します。");
         ModelPopup("New model", false, [&](const fs::path& path) {
             pending.clear();
             pendingModel = path;
             change = true;
         });
         const bool validMarkers = MarkerPanel::Valid(character.markers);
-        ImGui::BeginDisabled(!skin->GetMesh() || !validMarkers || designer.Dirty());
+        const char* reason = !skin->GetMesh() ? "先にモデルを選択してください。" :
+            !validMarkers ? "Markers の ID と座標を確認してください。" :
+            designer.Dirty() ? "Behavior Designer の下書きを保存または破棄してください。" : nullptr;
+        ImGui::BeginDisabled(reason != nullptr);
         ImGui::BeginDisabled(!ValidId(character.id));
         if (toy::editor::FileButton("Save", toy::editor::Action::NextSave)) { saveAs = false; saveId = character.id; ImGui::OpenPopup("Save character"); }
+        BehaviorTip(reason ? reason : !ValidId(character.id) ? "半角英字から始まる ID を入力してください。" :
+                    "キャラクター設定を保存します。Behavior の下書きは Behavior Designer で保存します。");
         ImGui::EndDisabled();
         if (toy::editor::FileButton("Save As...")) { saveAs = true; saveId.clear(); ImGui::OpenPopup("Save character"); }
+        BehaviorTip(reason ? reason : "新しい ID で保存します。C++ 定義の個別差分は元の ID に残ります。");
         ImGui::EndDisabled();
         if (toy::editor::FileButton("Refresh")) { error.clear(); Refresh(); }
+        BehaviorTip("キャラクターとステートマシンの一覧をディスクから再取得します。");
         if (designer.Dirty()) ImGui::TextWrapped("Behavior Designer で下書きを保存または破棄してください。");
         if (!validMarkers)
             ImGui::TextColored({1, .55f, .3f, 1}, "Markers の ID（空欄・重複）と座標を確認してください。");
@@ -582,10 +590,13 @@ struct CharacterDesigner::Workspace
             }
             ImGui::EndCombo();
         }
-        ImGui::BeginDisabled(c.role == CharacterRole::Companion || c.role == CharacterRole::Enemy);
+        BehaviorTip("役割に応じて使用可能な Action とプリセットが変わります。");
+        const bool combatRequired = c.role == CharacterRole::Companion || c.role == CharacterRole::Enemy;
+        ImGui::BeginDisabled(combatRequired);
         ImGui::Checkbox("Combat stats", &c.hasCombat);
         ImGui::EndDisabled();
-        ImGui::SetItemTooltip("HP、攻撃力、攻撃判定、戦闘の性格を持たせます。\n戦わない NPC はオフにします。");
+        BehaviorTip(combatRequired ? "Enemy と Companion は戦闘設定が必須です。" :
+            "HP、攻撃力、攻撃判定を設定します。戦わない NPC はオフにします。");
         ImGui::Checkbox("Align to ground", &c.enableGroundPose);
         ImGui::SetItemTooltip("オンにすると、斜面に合わせて体が傾きます。オフでは直立を保ちます。");
         ImGui::SliderFloat("Scale", &c.scale, 0.1f, 6, "%.2f", ImGuiSliderFlags_AlwaysClamp);
@@ -719,7 +730,7 @@ struct CharacterDesigner::Workspace
 
     void Attributes()
     {
-        if (!index.Id(character).empty())
+        if (character.role != toy::kit::character::CharacterRole::None)
         {
             if (IsPlayer()) parameters::Player(character);
             if (character.hasCombat) parameters::Stats(character);

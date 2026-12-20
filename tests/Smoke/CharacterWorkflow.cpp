@@ -333,6 +333,25 @@ struct Workflow : toy::Application
 #endif
         int count;
         if (std::ifstream(".workflow-profile") >> count) return ProfileField(count);
+        // 一時プロジェクトで Toby の差分だけを保存し、再起動後も本編が Lua 版を選ぶことを確認する。
+        {
+            BehaviorIndex index;
+            index.Refresh(oni);
+            auto toby = index.characters.at("Toby");
+            CHECK(toby.stateGraph.empty() && index.Id(toby) == "Toby");
+            auto graph = index.Effective(toby);
+            if (writing)
+            {
+                const auto baseline = rt::DefinitionJson(graph);
+                graph.states.at(1).implementation = "Lua";
+                BehaviorDraft{}.Save(oni, toby, graph, baseline, {}, {}, false, true);
+            }
+            CHECK(graph.states.at(1).implementation == "Lua");
+            const auto before = LuaEngine::LiveStates();
+            auto registry = rt::CharacterRegistry::ForRuntime(oni.game, toby);
+            rt::CharacterRuntime actor(this, toby, {}, nullptr, registry);
+            CHECK(LuaEngine::LiveStates() == before + 1);
+        }
         if (writing)
         {
             SaveCopies();

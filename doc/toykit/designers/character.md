@@ -8,8 +8,8 @@
 
 ## State Machine Preset からグラフを作る
 
-- **新規キャラクター**では Role を選び、**Attributes → State Graph → New from preset** の **State Machine Preset** で構成を選ぶ。星印が初期状態。キャラクターを保存すると専用グラフが作られる。
-- **既存キャラクター**では **Behavior Designer → More → New from preset…** を開く。未保存の編集がある場合は先に保存するか、Reload で破棄する。状態一覧と遷移数を確認して **Create draft** を押す。下書きのまま編集や Play ができる。
+- **新規キャラクター**では Role を選び、**Attributes → State Machine → New from preset** の **State Machine Preset** で構成を選ぶ。星印が初期状態。キャラクターを保存すると専用グラフが作られる。
+- **Designer 管理の既存キャラクター**では **Behavior Designer → More → New from preset…** を開く。未保存の編集がある場合は先に保存するか、Reload で破棄する。状態一覧と遷移数を確認して **Create draft** を押す。下書きのまま編集や Play ができる。
 - **Save & assign** で新しいグラフを別の JSON として保存し、キャラクターの割り当ても保存する。元のグラフは残る。保存前に **Reload** を選ぶと元の割り当てに戻る。
 
 | Role | 選べる構成 |
@@ -22,13 +22,15 @@
 
 巡回にはシーンの経路が必要。仲間の合流・離脱距離は Follow のパラメーターで調整する。各状態の Behavior だけを変更する場合は Inspector で差し替える。
 
-## C++ の StateGraph を編集する
+## C++ 管理のステートマシンを調整する
 
-Character Designer の **Attributes → State Graph** でグラフを選び、**Open Behavior Designer** を押す。
+**Attributes → State Machine** で定義元を確認する。C++ の AssignTo で指定されたキャラクターは割り当てが固定される。指定がなければ C++ 定義または Designer 定義を選択できる。操作できない項目にカーソルを合わせると、理由と変更方法が表示される。
 
-- 一覧の **(C++)** は、まだ JSON のない登録済みグラフ。開くだけでプレビューでき、**Save as JSON** で `Studio/StateGraphs/<ID>.json` を作る。共有中のグラフは通常の保存と同じく専用コピーを作る。
-- 同じ ID の JSON があるときは本編と Designer の両方で JSON が優先される。**More → Load C++ graph** で原本を下書きに読み込み、**Save** で反映する。保存前は **Reload** で JSON に戻せる。未保存の変更があるときは先に保存するか Reload で破棄する。
-- ゲームが未リンクなら Generated の一覧から原本を取得する。ゲーム固有の C++ 実装を使うプレビューはリンクが必要。JSON の編集で C++ ソースは変更されない。
+1. **Open Behavior Designer** を押す。タイトルの **[C++]** は原本をゲーム側で管理する印。Graph のノードは選択できる。状態の追加・削除・改名、初期状態、遷移、Agent は C++ の RegisterStates または Configure で変更する。
+2. Inspector で状態を選び、Behavior とパラメーターを調整する。**Play** で下書きを確認し、**Save overrides** で `Studio/BehaviorOverrides/<キャラクターID>.json` に差分を保存する。Lua のコードを編集した場合はスクリプトも保存される。
+3. 未保存の変更は **Reload** で破棄できる。保存済みの変更をすべて戻すには **More → Reset overrides** を選び、原本を確認してから **Save overrides** を押す。差分がなくなると差分ファイルを取り除く。
+
+同じ C++ 原本を使う別のキャラクターには反映されない。**Save As** で別 ID にした場合も差分は元の ID に残る。未リンクの Designer は生成済み API 一覧から原本と割り当てを取得する。ゲーム固有の処理を再生するにはリンク済みの Studio が必要。
 
 ## v13 の Character Designer と Behavior Designer
 
@@ -54,8 +56,8 @@ Character Designer の **Attributes → State Graph** でグラフを選び、**
 
 [StarRelay のビルドと起動](../../../Game/StarRelay/README.md)はこの形式を使う。キャラクターと行動定義は別々に保存する。以下の例は Master を選んで始める。Character JSON は v13 のみ読み込める。
 
-1. **Character Designer → Attributes** で `State Graph` を選ぶ。**Actions** には保存済みグラフから自動装備する動作と使用元の State が並ぶ。**Try** はその動作だけを実行する。複数のステートで使用する場合、一覧の先頭のステートの設定を使う。動作の不足はキャラクター、定義、状態、動作 ID とともに表示する。星やラウンドが必要な磁石の Try は無効。プレビューで Behavior から要求すると Rejected になり、実際の効果は Run で確認する。
-2. **Behavior Designer** でキャラクターの State を編集する。**Save As** で新規キャラクターを作ると、専用グラフとゲーム側の Lua も複製する。Kit のプリセットと C++ 実装は参照を維持する。別名のグラフを作りたい場合は **More → Duplicate graph... → Duplicate & save** で自動採番し、割り当てとキャラクター設定も保存する。
+1. **Character Designer → Attributes** で `State Machine` を選ぶ。**Actions** には保存済みグラフから自動装備する動作と使用元の State が並ぶ。**Try** はその動作だけを実行する。複数のステートで使用する場合、一覧の先頭のステートの設定を使う。動作の不足はキャラクター、定義、状態、動作 ID とともに表示する。星やラウンドが必要な磁石の Try は無効。プレビューで Behavior から要求すると Rejected になり、実際の効果は Run で確認する。
+2. **Behavior Designer** でキャラクターの State を編集する。Designer 管理の場合、**Save As** で新規キャラクターを作ると、専用グラフとゲーム側の Lua も複製する。Kit のプリセットと C++ 実装は参照を維持する。別名のグラフを作りたい場合は **More → Duplicate graph... → Duplicate & save** で自動採番し、割り当てとキャラクター設定も保存する。
 3. **States** で編集する状態を選ぶ。右クリックで **Set initial**（初期状態は * 印）、**Rename**、**Delete** を選べる。初期状態と遷移で参照中の状態は削除できない。改名すると初期状態と遷移先も更新される。Greeting の `watchScale` は注視時間に掛ける倍率。**Transitions** では条件と遷移操作を編集する。Change は切替、Push は割り込み、Pop は復帰、Reset は復帰先の破棄を伴う切替。Reset が優先され、同じ優先度では上の行から判定する。
 4. **Play** は親で選択中のキャラクターを下書きで動かす。**Save** は選択したグラフと使用中のスクリプトをまとめて保存する。画面を往復しても未保存の設定は残る。**Test Character** は保存済みの行動定義を使う。
 5. **Greeting → Lua** で `Welcome.lua` の `self.duration = 1.5 * ctx:param("watchScale")` の秒数を変更し **Play** で試す。**API Reference** で選択した State が使用する Action を確認し、Copy で呼び出しをコピーできる。保存時に旧共有 Lua から独立したファイルが作られる。注視の開始は水平距離 3.5 以内、終了後に再び出迎えるには一度 4 より遠くに離れる。

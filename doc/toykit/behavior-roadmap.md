@@ -1,6 +1,6 @@
 # Lua Behavior の振り返りと次の開発計画
 
-**現在地は Phase 16.9。** [登録の手順](#phase-167の登録手順)を参照。Phase 17 以降は提案。Phase 14.9 以前の節は当時の設計判断を残した記録で、現行の操作は[制作手順](designers/character.md)を参照する。
+**現在地は Phase 16.10。** [登録の手順](#phase-167の登録手順)を参照。Phase 17 以降は提案。Phase 14.9 以前の節は当時の設計判断を残した記録で、現行の操作は[制作手順](designers/character.md)を参照する。
 
 ## Phase 16.4 時点の振り返り
 
@@ -538,6 +538,8 @@ macOS で通常構成 42 件、Studio 無効構成 36 件の CTest と Xcode Deb
 
 ## Phase 16.8　C++ で StateGraph を定義し Designer に展開する
 
+> 以下は当時の方式。Phase 16.10 で C++ 原本の全体保存と同名 JSON 優先を廃止した。現行の操作は [Designer の手順](designers/character.md) を参照。
+
 CharacterModule の RegisterStates でグラフ ID と初期状態を指定し、State、Behavior、Lua、On、AnyState で状態と遷移を記述する。登録順を遷移の評価順とし、Change、Push、Pop、Reset、Agent 設定、状態パラメーターを扱う。実行形式は既存の StateGraph に統一する。
 
 - 選択順はプレビューの下書き、同名の JSON、登録済み C++ 定義。Character の stateGraph で ID を指定する。JSON が存在して壊れている場合はエラーとし、C++ で隠さない。C++ 定義も既存の構造検証と個体別の依存検証を通す。
@@ -642,3 +644,25 @@ CharacterModule の `StateMachine<T>("GraphId").AssignTo("CharacterId")` で割�
 | 16.10.2 | Designer の割り当て表示と編集制限、差分保存・再読込・原本へ戻す操作を統合 |
 | 16.10.3 | Toby の割り当てを C++ に移行。未リンク編集、依存監査と配布、キャラクター複製を対応 |
 | 16.10.4 | 通常と Studio 無効のビルド、ゲーム動作、差分の分離・保存・再読込を検証し手順を更新 |
+
+### 16.10 の利用手順
+
+[Toby::RegisterStates](../../Game/OniTaiji/src/Toby.cpp) ではグラフ ID とキャラクター ID に同じ文字列を使う。別名でもよい。一つの原本を共有する場合は AssignTo を続けて指定できる。同じキャラクターの重複指定はエラーになる。
+
+```cpp
+StateMachine<TobyStateMachine>("Toby").AssignTo("Toby");
+```
+
+CharacterData の stateGraph が空の場合もあるので、本編で ID を参照するときは Registry の GraphId、Designer で設定適用後のグラフを読むときは BehaviorIndex の Effective を使う。割り当てがなく、JSON にも指定がなければ解決時にエラーとなる。登録変更後は未リンクの Designer と配布前監査用に CharacterAPI.json を更新する。
+
+```json
+{
+  "version": 1,
+  "graph": "Toby",
+  "states": {
+    "Battle": { "implementation": "Lua" }
+  }
+}
+```
+
+状態 ID を変更・削除した際は古い差分を確認する。原本 ID が異なる差分は適用しない。同名の StateGraphs JSON が残っている場合は必要な値を退避して差分に移し、競合ファイルを配布元から外す。配布には使用する差分を含め、Generated は含めない。

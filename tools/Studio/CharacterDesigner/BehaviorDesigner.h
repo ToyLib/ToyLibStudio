@@ -125,6 +125,7 @@ class BehaviorDesigner
             ImGui::SameLine();
         }
         if (ImGui::RadioButton("Inspector", mode == Mode::Inspector)) Switch(Mode::Inspector);
+        BehaviorTip("ステートを選び、割り当てる Behavior とパラメーターを編集します。");
         ImGui::SameLine();
         if (ImGui::RadioButton("Graph", mode == Mode::Graph)) Switch(Mode::Graph);
         BehaviorTip(nativeSource ? StructureTip : "状態を選択して遷移を追加・編集します。");
@@ -330,6 +331,8 @@ class BehaviorDesigner
             ImGui::SameLine();
             ImGui::BeginDisabled(!values.contains(key));
             if (ImGui::SmallButton("Reset")) values.erase(key);
+            BehaviorTip(values.contains(key) ? "この項目だけをパラメーター定義の既定値に戻します。" :
+                                             "この項目は既に既定値を使っています。");
             ImGui::EndDisabled();
             if (invalid) ErrorText(issue->message);
             ImGui::PopID();
@@ -509,6 +512,7 @@ class BehaviorDesigner
         if (kind == Kind::Lua)
         {
             if (ImGui::Button("Expand code")) Switch(Mode::Code);
+            BehaviorTip("同じウィンドウで Lua の編集領域を広げます。Back で戻れます。");
             ImGui::SameLine();
             try { Code(project, registry, actor); }
             catch (const std::exception& e) { message = e.what(); }

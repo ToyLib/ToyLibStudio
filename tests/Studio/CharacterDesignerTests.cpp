@@ -94,12 +94,20 @@ void CharacterFileFormat()
         data["version"] = version;
         CHECK(rejected(data));
     }
-    for (const auto* key : {"version", "enableGroundPose", "stateGraph", "footstepVolume", "footstepSound"})
+    for (const auto* key : {"version", "enableGroundPose", "footstepVolume", "footstepSound"})
     {
         auto data = saved;
         data.erase(key);
         CHECK(rejected(data));
     }
+    auto assigned = saved;
+    assigned.erase("stateGraph");
+    auto unresolved = ParseCharacter(assigned.dump());
+    CHECK(unresolved.stateGraph.empty());
+    try { toy::kit::runtime::CharacterRegistry{}.GraphId(unresolved); CHECK(false); }
+    catch (const std::invalid_argument&) {}
+    assigned["stateGraph"] = "";
+    CHECK(rejected(assigned));
     auto data = saved;
     data["motions"].erase("wander");
     CHECK(rejected(data));
@@ -169,7 +177,7 @@ void StateParameterPanel()
     follow.parameters = {{"followDistance", 10.9f}, {"stopDistance", 8.9f}, {"returnDistance", 4}, {"maxLeaderDistance", 20}};
     const auto draw = [&] {
         BehaviorDesigner designer;
-        designer.Open(graph);
+        designer.Open(graph, index.nativeOnly.contains(graph.id));
         const auto path = fs::temp_directory_path() /
             ("ToyStatePanel-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
         ImGui::NewFrame();
@@ -196,6 +204,12 @@ void StateParameterPanel()
     CHECK(corrected.find("保存・再生できません") == std::string::npos);
     CHECK(corrected.find("State parameters") < corrected.find("10.900"));
     CHECK(corrected.find("10.900") != std::string::npos && corrected.find("12.000") != std::string::npos);
+    actor = index.characters.at("Toby");
+    graph = index.Effective(actor);
+    const auto locked = draw();
+    CHECK(locked.find("Save overrides") != std::string::npos);
+    CHECK(locked.find("Add transition") == std::string::npos);
+    CHECK(locked.find("TargetLocked") != std::string::npos);
 }
 
 void BehaviorViews()
@@ -346,7 +360,8 @@ void ProjectCharacterRoundTrip()
             CHECK(result.at("version") == original.at("version"));
             if (original.at("version") == 13)
             {
-                CHECK(result.at("stateGraph") == original.at("stateGraph"));
+                CHECK(result.contains("stateGraph") == original.contains("stateGraph"));
+                if (original.contains("stateGraph")) CHECK(result.at("stateGraph") == original.at("stateGraph"));
                 CHECK(!original.contains("actions") && !result.contains("actions"));
             }
         }
