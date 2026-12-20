@@ -6,7 +6,7 @@
 
 **Desc を先に設計し、確定した Desc から JSON の仕様を導く。** まずファイルのない Kit アプリで何を最小限書けば動くかを決める。次に明示指定、未指定、制約、実行時に解決する値を決める。最後に保存対象の表現と Gear の操作を決める。現行 JSON の必須キーや階層は移行時の調査資料であり、Desc の必須条件にはしない。
 
-[Phase 1 の対応表と検証結果](toykit-desc-inventory.md)に現状と次の設計判断をまとめた。
+[入力経路の対応表](toykit-desc-inventory.md)に Phase 7 までの検証結果と保存規則をまとめた。
 
 ## 責務とデータの流れ
 
@@ -213,6 +213,14 @@ Kit の Desc を編集の正本とする。Document は読み込み時の定義�
 - 星の ID と順序は維持し、トゲの位相は MarkerRoute の初期値を使う。開始時刻、前の曲の停止、移動範囲と接地は作品の指定として残す。
 - HUD の文字枠は共通の text 関数で生成する。標準スタイルでも widget 自体は自動生成に必要なので保持する。
 - 変更前後で配置・HUD・両キャラクターの Kit 出力が一致した。[StarRelayTests](../../../tests/Game/StarRelayTests.cpp) で各定義の往復を検証し、OpenGL と Vulkan でクリア・時間切れの両方を確認した。
+
+## Phase 7　各経路の同等性と作品の回帰（完了）
+
+- [LayoutTests](../../../tests/Gear/LayoutTests.cpp) で同じ配置を手書き JSON と C++ から生成し、解決済みの配置と生成順序を比較した。Gear で編集後に再起動し、競合時には外部の変更がバイト単位で残ることも確認した。
+- 配置の種類に合わない非既定値は共通検証で拒否する。地形もモデル・生成地形に平面色や海面の調整値を指定できない。通常平面と海は相互に切り替えられるため、平面上では波や色の設定を維持する。
+- [CharacterWorkflow](../../../tests/Smoke/CharacterWorkflow.cpp) の作業用コピーで環境、音声、HUD の C++ 指定と別プロセスでの再読込を比較した。OniTaiji の Field は Gear の LayoutDraft から保存し、再起動後のキャラクター生成と行動を確認した。役割変更で未使用になった共通モーションも非既定値を保持し、使用時にモデルの上限を検査する。
+- OpenGL と Vulkan で Starter、OniTaiji、StarRelay の動作を確認した。StarRelay は本編の再起動、クリア、古い Studio が残る状態での時間切れを検証し、単体の両テスト実行ファイルに Gear と ImGui がリンクされていないことを確認した。ランチャー付き GameApp の構成は変更していない。CoolClock は Entry.h の Vulkan 専用指定に従って起動と再起動を確認した。
+- CTest は 47 件成功、失敗なし。StarRelayRawAPIIndex はキャラクターモジュールがないため対象外。
 
 ## 実施順と完了条件
 

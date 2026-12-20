@@ -1,6 +1,6 @@
 # ToyKit の定義と入力経路
 
-[再整理計画](toykit-desc.md)の基準は 178dc470。まず Kit の利用者が指定したい内容を決め、それを保存できる JSON を設計する。Phase 1 の観測結果をもとに、型名、参照先と検証経路を Phase 4.8 時点に更新した。表中の「必須」は現行 JSON の読み込み条件に限る。C++ の初期値は、単独で有効な定義を作れる保証ではない。
+[再整理計画](toykit-desc.md)の基準は 178dc470。まず Kit の利用者が指定したい内容を決め、それを保存できる JSON を設計する。Phase 1 の観測結果をもとに、型名、参照先と検証経路を Phase 7 時点に更新した。表中の「必須」は現行 JSON の読み込み条件に限る。C++ の初期値は、単独で有効な定義を作れる保証ではない。
 
 ## 入力経路の対称性
 
@@ -62,14 +62,14 @@
 | Desc の項目と初期値 | 現行 JSON の表現・省略 | Gear の操作と制約 |
 |---|---|---|
 | grounds は空。GroundDesc の model、terrain、planeSize は未指定 | ground 配列。各要素は model、terrain、planeSize のいずれか一つ | StagePanel で追加。terrain は .terrain.json、planeSize は正 |
-| position は原点、rotation は単位回転、scale と axisScale は等倍 | rotation は Quaternion [x,y,z,w]、scale は均一倍率、axisScale は三軸倍率 | 地形の変換。平面の rotation と scale は JSON で禁止 |
+| position は原点、rotation は単位回転、scale と axisScale は等倍 | rotation は Quaternion [x,y,z,w]、scale は均一倍率、axisScale は三軸倍率 | 地形の変換。平面の回転は単位回転、倍率は等倍だけを許可。モデル・生成地形では平面色と既定値以外の海面設定を拒否 |
 | collision、autoPlayArea、planeColor は未指定。ResolveCollision、ResolveAutoPlayArea、ResolvePlaneColor で解決 | collision、playArea、color。通常は true、Auto、白。ocean が true なら false、None、RGB (0.015, 0.12, 0.26) | 新規追加時は 3 項目とも未指定。Default と Override Color で明示指定を解除できる |
 | ocean は false。波の強さ 0.22、速度と倍率 1、風向 0、反射 0.75、日光 1 | ocean は平面専用。shallowColor、waveStrength、waveSpeed、waveScale、windAngle、reflectionStrength、sunGlitterStrength は省略可 | 海面編集。waveScale は正。深い部分の色は planeColor |
 | oceanSettings.shore の深度色と泡は無効 | depthColor、depthRange、foamEnabled、foamWidth、foamSpeed、foamStrength、foamColor は平面直下。省略可 | 海岸編集。深度範囲と泡幅は正、泡強度は 0〜1 |
 | playArea は未指定で地形から算出 | 指定時は min、max の XZ 二要素が必須 | 自動と手動の切替。各軸 min < max |
 | player は任意。staticObjects、particles、npcs、companions は空 | 各配置の position は必須。type は player だけ省略可 | LayoutInspector で種類・位置を編集。player の省略時はゲーム側の指定を参照 |
 | PlacementDesc は単位回転、onTop は false、scale は未指定 | rotation は [x,y,z,w]、onTop と正の scale は任意 | 角度、接地、倍率。角度を編集した場合だけ Quaternion に変換 |
-| patrolGroup は空、patrolSpeed は 2。targetId と captureId は空、captureTarget は Player、worldSurface は未指定 | npcs の巡回設定、対象 ID、staticObjects の Capture 用設定。省略可 | 巡回・キャプチャ編集。参照先、ID 重複、速度を検査 |
+| patrolGroup は空、patrolSpeed は 2。targetId と captureId は空、captureTarget は Player、worldSurface は未指定 | npcs の巡回設定、対象 ID、staticObjects の Capture 用設定。省略可 | 巡回は NPC 専用。巡回先なしの速度変更、Capture 以外の撮影設定、プレイヤーの targetId は共通検証で拒否 |
 | markers は空。yaw と wait は 0、group と route は未指定 | id と position は必須。route 指定時は to が必須。period は 6 秒、phase は 0 度 | マーカー編集。重複、自己参照、終点欠落を拒否 |
 | spawners は空。SpawnerDesc の respawnDelaySec は 10 秒 | type、points が必須。待ち時間は省略可 | 地点で未指定なら種類の待ち時間を継承。明示した 0 秒を保持 |
 | SpawnPointDesc は onTop が false、maxAlive が 1、radius が 3、待ち時間は種類から継承 | position と onTop は必須。他は任意 | 地点ごとに上書き・待ち時間の継承。maxAlive は正整数 |
@@ -119,7 +119,7 @@ DefineUI の SetHudLayout と [ParseHudLayout](../../../ToyKit/src/KitUI/HUD/Hud
 | appearance の font、candidateTexture、lockedTexture、rootBone は空、fitToGroundPlane は true、toon は false、contour は 1 | appearance 全体と各項目を省略可 | 外見と接地。空パスは表示なし |
 | fontSize は 40、nameColor は赤、nameHeight は 4、useSceneNameBoard と showHpOnNameBoard は true、nameMaxDistance と nameFadeDistance は 0 | 各項目を省略可。保存時は 0、false を含めて出力 | Show HP は戦闘の有無に依存せず、作品が HP を返すときだけ表示する |
 | combat は未指定、parameters は空 | combat の欠落は **戦闘なし**。空のオブジェクトは標準の攻撃判定とノックバック。attack、knockback、hitParameters はそれぞれ省略可 | CombatRequirementFor を共有。None と NPC は不可、Player は任意、Enemy と Companion は必須 |
-| motions は MotionDesc、player.motions は PlayerMotionDesc | 操作用の 7 項目は個別に省略可。明示 0 を保持し、上書きがなければ player.motions を省略 | ResolvePlayerMotions() を共有。Default で項目ごとに共通設定に戻す |
+| motions は MotionDesc、player.motions は PlayerMotionDesc | 使用中の共通項目は必須。未使用でも初期値と異なる値は保存。操作用の 7 項目は個別に省略可。明示 0 を保持し、上書きがなければ player.motions を省略 | ResolvePlayerMotions() を共有。Default で項目ごとに共通設定に戻す |
 | player と lockOn は未指定。breakDistance は 35、lostGraceSec は 0.7、orbitWallCollision は true、followWallCollision は false | Player だけが player を指定可能。lockOn.enabled の省略時は combat の有無に追従し、距離と猶予は個別に指定可能 | Default / On / Off を選択。Reset player settings は操作設定全体を解除する |
 
 ## 作品側のステータス管理
