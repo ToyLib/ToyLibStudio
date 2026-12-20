@@ -1123,3 +1123,20 @@ if(BUILD_TESTING)
 endif()
 
 endif() # NOT TOY_STAR_RELAY_ONLY
+
+# A direct entry point links only the selected game, never the Studio launcher.
+foreach(game IN ITEMS StarRelay OniTaiji)
+    if(TOY_STAR_RELAY_ONLY AND NOT game STREQUAL "StarRelay")
+        continue()
+    endif()
+    file(GLOB_RECURSE standalone_sources CONFIGURE_DEPENDS "${game_dir}/${game}/*.cpp")
+    add_executable(${game}Standalone EXCLUDE_FROM_ALL cmake/StandaloneMain.cpp ${standalone_sources})
+    target_include_directories(${game}Standalone PRIVATE "${game_dir}/${game}" "${game_dir}")
+    target_compile_definitions(${game}Standalone PRIVATE TOY_GAME_ID=${game})
+    target_link_libraries(${game}Standalone PRIVATE ToyKit)
+    use_toylib_pch(${game}Standalone)
+    add_dependencies(${game}Standalone VulkanShaders)
+    if(APPLE)
+        target_link_options(${game}Standalone PRIVATE "-Wl,-headerpad_max_install_names")
+    endif()
+endforeach()
