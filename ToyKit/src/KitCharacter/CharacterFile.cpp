@@ -11,7 +11,7 @@
 #include <stdexcept>
 
 namespace toy::kit::character {
-bool ValidMotions(const CharacterData& c, std::size_t clipCount)
+bool ValidMotions(const CharacterDesc& c, std::size_t clipCount)
 {
     for (const auto& binding : MotionBindings)
     {
@@ -89,7 +89,7 @@ Enum ReadEnum(const Json& object, const char* key, const char* const (&names)[N]
     throw std::runtime_error(std::string("Invalid character field: ") + key);
 }
 
-Json Encode(const CharacterData& c)
+Json Encode(const CharacterDesc& c)
 {
     Json data = {
         {"version", RuntimeVersion}, {"role", RoleNames[static_cast<int>(c.role)]}, {"id", c.id}, {"name", c.name}, {"model", c.model},
@@ -201,7 +201,7 @@ std::string AssetPath(const Json& value, bool allowEmpty)
 }
 
 // キャラクター定義を内部表現に変換し、役割や戦闘設定に応じて必要なモーションを検証する。
-CharacterData Decode(const Json& data)
+CharacterDesc Decode(const Json& data)
 {
     const auto& version = data.at("version");
     if (!version.is_number_integer() || version != RuntimeVersion)
@@ -209,7 +209,7 @@ CharacterData Decode(const Json& data)
         throw std::runtime_error("Unsupported character version. Expected 13.");
     }
 
-    CharacterData c;
+    CharacterDesc c;
     c.model = AssetPath(data.at("model"), false);
     if (data.contains("markers"))
     {
@@ -355,17 +355,17 @@ CharacterData Decode(const Json& data)
 }
 } // namespace
 
-std::string CharacterJson(const CharacterData& character)
+std::string CharacterJson(const CharacterDesc& character)
 {
     return Encode(character).dump(2) + "\n";
 }
 
-CharacterData ParseCharacter(const std::string& json)
+CharacterDesc ParseCharacter(const std::string& json)
 {
     return Decode(Json::parse(json));
 }
 
-CharacterData ReadCharacter(const std::filesystem::path& file)
+CharacterDesc ReadCharacter(const std::filesystem::path& file)
 {
     std::ifstream input(file);
     if (!input)
@@ -380,7 +380,7 @@ CharacterData ReadCharacter(const std::filesystem::path& file)
 //  書き出した JSON を読み込み時と同じ規則で検証してからファイルを開く。
 //  既存ファイルはバックアップを取って置き換え、新規作成時は同名ファイルの上書きを防ぐ。
 //=============================================================================
-void SaveCharacter(const std::filesystem::path& directory, const CharacterData& c, bool overwrite)
+void SaveCharacter(const std::filesystem::path& directory, const CharacterDesc& c, bool overwrite)
 {
     const auto data = Encode(c);
     Decode(data);

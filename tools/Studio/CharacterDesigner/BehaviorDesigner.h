@@ -37,7 +37,7 @@ inline const toy::kit::StateMachineOption* DefaultMachine(toy::kit::character::C
     throw std::logic_error("Missing default State Machine preset");
 }
 
-inline void MachinePicker(const CharacterData& actor, const toy::kit::StateMachineOption*& selected)
+inline void MachinePicker(const CharacterDesc& actor, const toy::kit::StateMachineOption*& selected)
 {
     if (!selected || !selected->Supports(actor.role))
     {
@@ -306,7 +306,7 @@ class BehaviorDesigner
     }
 
     // グラフ上の状態を選択し、状態名と対応する振る舞いの編集を下書きに反映する。
-    void States(const CharacterData& actor)
+    void States(const CharacterDesc& actor)
     {
         using toy::kit::character::CharacterRole;
         if (actor.role == CharacterRole::Enemy || actor.role == CharacterRole::Companion)
@@ -544,7 +544,7 @@ class BehaviorDesigner
         }
     }
 
-    void StateParameters(const rt::CharacterRegistry& registry, const CharacterData& actor)
+    void StateParameters(const rt::CharacterRegistry& registry, const CharacterDesc& actor)
     {
         auto& row = draft.states[selected];
         const auto label = [](const std::string& id) -> std::string {
@@ -640,7 +640,7 @@ class BehaviorDesigner
     }
 
     // 選択状態に割り当てた実装を調べ、その振る舞いで利用できる引数やアクションを編集する。
-    void Inspector(const Project& project, const rt::CharacterRegistry& registry, const CharacterData& actor)
+    void Inspector(const Project& project, const rt::CharacterRegistry& registry, const CharacterDesc& actor)
     {
         auto& row = draft.states[selected];
         ImGui::SeparatorText(row.id.c_str());
@@ -893,7 +893,7 @@ class BehaviorDesigner
         ImGui::EndDisabled();
     }
 
-    void Reference(const rt::CharacterRegistry& registry, const CharacterData& actor)
+    void Reference(const rt::CharacterRegistry& registry, const CharacterDesc& actor)
     {
         if (mode == Mode::Code)
         {
@@ -915,7 +915,7 @@ class BehaviorDesigner
         ImGui::EndPopup();
     }
 
-    void ReferenceContents(const rt::CharacterRegistry& registry, const CharacterData& actor)
+    void ReferenceContents(const rt::CharacterRegistry& registry, const CharacterDesc& actor)
     {
         ImGui::PushTextWrapPos(0.f);
         ImGui::TextUnformatted("onEnter / onSuspend / onResume / onExit (ctx)");
@@ -1095,7 +1095,7 @@ class BehaviorDesigner
         }
     }
 
-    void Code(const Project& project, const rt::CharacterRegistry& registry, const CharacterData& character)
+    void Code(const Project& project, const rt::CharacterRegistry& registry, const CharacterDesc& character)
     {
         const auto& state = draft.states[selected];
         auto it = registry.behaviors.find(state.behavior);
@@ -1161,7 +1161,7 @@ class BehaviorDesigner
         }
     }
 
-    void Save(const Project& project, BehaviorIndex& index, CharacterData& character,
+    void Save(const Project& project, BehaviorIndex& index, CharacterDesc& character,
               const std::filesystem::path& file, const std::string& baseline)
     {
         if (!file.empty() && toy::kit::character::CharacterJson(toy::kit::character::ReadCharacter(file)) != baseline)
@@ -1213,7 +1213,7 @@ public:
         copyName.clear();
         script.clear();
     }
-    void PreviewCode(const Project& project, const CharacterData& character)
+    void PreviewCode(const Project& project, const CharacterDesc& character)
     {
         if (!ImGui::CollapsingHeader("Edit Lua / selected state"))
         {
@@ -1236,7 +1236,7 @@ public:
     }
 
     // 選択中のキャラクターに対して、状態グラフと各状態で使う振る舞いを同じ下書き上で編集する。
-    void Draw(const Project& project, BehaviorIndex& index, CharacterData& character,
+    void Draw(const Project& project, BehaviorIndex& index, CharacterDesc& character,
               bool* inlineVisible, auto&& preview, const std::filesystem::path& opened = {},
               const std::string& baseline = {}, std::function<void()> remember = {})
     {

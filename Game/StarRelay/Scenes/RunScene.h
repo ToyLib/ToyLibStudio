@@ -5,8 +5,8 @@
 
 namespace game_entry::StarRelay {
 
-toy::kit::character::CharacterData MakeToby();
-toy::kit::character::CharacterData MakeMaster();
+toy::kit::CharacterDesc MakeToby();
+toy::kit::CharacterDesc MakeMaster();
 toy::kit::SceneLayoutDesc MakeRunLayout();
 toy::kit::HudLayoutDesc MakeRunHud();
 

@@ -23,7 +23,7 @@
 namespace toy::kit {
 
 //-----------------------------------------------------------------------------
-Character::Character(toy::Application* app, const CharacterDesc& desc)
+Character::Character(toy::Application* app, const CharacterCreateInfo& desc)
     : Prefab(app)
     , mDesc(desc)
     , mHp(desc.maxHp)
@@ -411,7 +411,7 @@ void Character::ReleaseTarget()
 //=============================================================================
 // セットアップ
 //=============================================================================
-void Character::SetupMesh(const CharacterDesc& desc)
+void Character::SetupMesh(const CharacterCreateInfo& desc)
 {
     mMesh = GetActor()->CreateComponent<toy::SkeletalMeshComponent>(desc.meshDrawOrder);
 
@@ -436,7 +436,7 @@ void Character::SetupMesh(const CharacterDesc& desc)
     mMesh->SetLocalPositon(desc.meshOffset);
 }
 
-void Character::SetupCollider(const CharacterDesc& desc)
+void Character::SetupCollider(const CharacterCreateInfo& desc)
 {
     mCollider = GetActor()->CreateComponent<toy::ColliderComponent>();
     mCollider->GetBoundingVolume()->ComputeFromMeshComponent(mMesh);
@@ -447,7 +447,7 @@ void Character::SetupCollider(const CharacterDesc& desc)
     TrackCollider(mCollider);
 }
 
-void Character::SetupAttackCollider(const CharacterDesc& desc)
+void Character::SetupAttackCollider(const CharacterCreateInfo& desc)
 {
     mAttackCollider = GetActor()->CreateComponent<toy::ColliderComponent>();
     mAttackCollider->GetBoundingVolume()->ComputeFromMeshComponent(mMesh);
@@ -466,7 +466,7 @@ void Character::SetupAttackCollider(const CharacterDesc& desc)
     mAttackCollider->SetEnabled(false);
 }
 
-void Character::SetupGravity(const CharacterDesc& desc)
+void Character::SetupGravity(const CharacterCreateInfo& desc)
 {
     if (!desc.useGravity)
     {
@@ -507,7 +507,7 @@ void Character::SetupMove()
     mActiveMove = mDirMove;
 }
 
-void Character::SetupCamera(const CharacterDesc& desc)
+void Character::SetupCamera(const CharacterCreateInfo& desc)
 {
     mFollowCamera = GetActor()->CreateComponent<toy::FollowCameraComponent>();
     mOrbitCamera  = GetActor()->CreateComponent<toy::OrbitCameraComponent>();

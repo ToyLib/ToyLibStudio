@@ -152,7 +152,7 @@ struct Bench : toy::Application
         CHECK(!IsDeveloperMode());
         auto hero = ReadCharacter(project / "Studio/Characters/Toby.json");
         hero.hp = 1000000;
-        auto desc = MakePlayerDesc(hero);
+        auto desc = MakePlayerCreateInfo(hero);
         desc.enablePlayerControl = desc.enableLockOnCombat = desc.useGravity = false;
         target = std::make_unique<Character>(this, desc);
         GetRenderer()->SetViewMatrix(Matrix4::CreateLookAt(Vector3(0, 35, -45), Vector3::Zero, Vector3::UnitY));

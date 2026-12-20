@@ -44,7 +44,7 @@ void MarkerEditing()
 void CharacterFileFormat()
 {
     using namespace toy::kit::character;
-    CharacterData c;
+    CharacterDesc c;
     c.stateGraph = "Idle";
     CHECK(c.hasCombat && c.appearance.showHpOnNameBoard && c.player.lockOn);
     CHECK(c.appearance.fitToGroundPlane);
@@ -61,7 +61,7 @@ void CharacterFileFormat()
     CHECK(!saved.contains("combat"));
     const auto npc = ParseCharacter(saved.dump());
     CHECK(!npc.hasCombat && npc.appearance.showHpOnNameBoard);
-    const auto body = MakeCharacterDesc(npc);
+    const auto body = MakeCharacterCreateInfo(npc);
     CHECK(!body.fitToGroundPlane);
     CHECK(body.toonRender && body.contourFactor == 1.001f);
     CHECK(body.markers.size() == 1 && body.markers.front().id == "Head");
@@ -147,7 +147,7 @@ void CharacterFileFormat()
 void PlayerCameraSettings()
 {
     using namespace toy::kit::character;
-    CharacterData player;
+    CharacterDesc player;
     player.stateGraph = "Idle";
     player.id = "Hero";
     player.model = "Hero.gltf";
@@ -155,7 +155,7 @@ void PlayerCameraSettings()
     auto json = nlohmann::json::parse(CharacterJson(player));
     json["player"].erase("orbitWallCollision");
     json["player"].erase("followWallCollision");
-    const auto defaults = MakePlayerDesc(ParseCharacter(json.dump()));
+    const auto defaults = MakePlayerCreateInfo(ParseCharacter(json.dump()));
     CHECK(defaults.orbitWallCollision && !defaults.followWallCollision);
     for (bool orbit : {false, true})
     {
@@ -164,7 +164,7 @@ void PlayerCameraSettings()
             player.player.orbitWallCollision = orbit;
             player.player.followWallCollision = follow;
             const auto loaded = ParseCharacter(CharacterJson(player));
-            const auto desc = MakePlayerDesc(loaded);
+            const auto desc = MakePlayerCreateInfo(loaded);
             CHECK(desc.orbitWallCollision == orbit && desc.followWallCollision == follow);
         }
     }
@@ -173,7 +173,7 @@ void PlayerCameraSettings()
 void GraphAssignmentRoundTrip()
 {
     using namespace toy::kit::character;
-    CharacterData c;
+    CharacterDesc c;
     c.id = "Scout";
     c.model = "Scout.gltf";
     c.role = CharacterRole::Enemy;

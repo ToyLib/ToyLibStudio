@@ -53,7 +53,7 @@ void SceneCharacters::Clear()
     mOwnedPlayer.reset();
 }
 
-void SceneCharacters::RegisterPlayer(character::CharacterData data)
+void SceneCharacters::RegisterPlayer(CharacterDesc data)
 {
     if (!character::ValidId(data.id) || data.role != character::CharacterRole::Player)
     {
@@ -63,7 +63,7 @@ void SceneCharacters::RegisterPlayer(character::CharacterData data)
     mPlayerDefinitions.insert_or_assign(id, std::move(data));
 }
 
-std::optional<character::CharacterData> SceneCharacters::LoadPlayer(const std::string& id) const
+std::optional<CharacterDesc> SceneCharacters::LoadPlayer(const std::string& id) const
 {
     auto& app = *mScene.GetApp();
     const auto it = mPlayerDefinitions.find(id);

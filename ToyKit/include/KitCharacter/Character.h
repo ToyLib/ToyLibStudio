@@ -3,7 +3,7 @@
 #include "KitPrefab/Prefab.h"
 #include "KitCharacter/CharacterCombat.h"
 #include "KitCharacter/LockOnController.h"
-#include "KitCharacter/CharacterDesc.h"
+#include "KitCharacter/CharacterCreateInfo.h"
 #include "ToyLib.h"
 
 #include <vector>
@@ -20,7 +20,7 @@ namespace toy::kit {
 class Character : public Prefab
 {
 public:
-    Character(toy::Application* app, const CharacterDesc& desc);
+    Character(toy::Application* app, const CharacterCreateInfo& desc);
     ~Character() override;
 
     //-------------------------------------------------------------------
@@ -79,7 +79,7 @@ public:
     Signal<AttackActiveEvent>& OnAttackActive() { return mOnAttackActive; }
     bool IsDefeated() const override { return mDesc.maxHp > 0 && mHp <= 0; }
 
-    // HP（CharacterDesc::maxHp が0のままなら常に0）
+    // HP（CharacterCreateInfo::maxHp が0のままなら常に0）
     int GetHp()    const { return mHp; }
     toy::Knockback GetAttackKnockback() const { return mDesc.knockback; }
     int GetMaxHp() const { return mDesc.maxHp; }
@@ -128,16 +128,16 @@ protected:
     void OnUpdate(float deltaTime) override;
 
 private:
-    void SetupPresentation(const CharacterDesc& desc);
+    void SetupPresentation(const CharacterCreateInfo& desc);
     void UpdatePresentation();
     void SetNameBoardVisible(bool visible) override;
     void RefreshNameBoard();
-    void SetupMesh(const CharacterDesc& desc);
-    void SetupCollider(const CharacterDesc& desc);
-    void SetupAttackCollider(const CharacterDesc& desc);
-    void SetupGravity(const CharacterDesc& desc);
+    void SetupMesh(const CharacterCreateInfo& desc);
+    void SetupCollider(const CharacterCreateInfo& desc);
+    void SetupAttackCollider(const CharacterCreateInfo& desc);
+    void SetupGravity(const CharacterCreateInfo& desc);
     void SetupMove();
-    void SetupCamera(const CharacterDesc& desc);
+    void SetupCamera(const CharacterCreateInfo& desc);
 
     void ApplyDamage(int amount, const Vector3& hitDirection, TargetHandle attacker = {},
                      toy::Knockback knockback = {false});
@@ -149,7 +149,7 @@ private:
     void UpdateMode();
     void UpdateMovableRecovery();
 
-    CharacterDesc mDesc;
+    CharacterCreateInfo mDesc;
 
     toy::SkeletalMeshComponent* mMesh           { nullptr };
     toy::ColliderComponent*     mCollider       { nullptr };

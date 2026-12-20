@@ -5,9 +5,9 @@
 
 namespace toy::kit::character {
 
-CharacterDesc MakePlayerDesc(const CharacterData& c)
+CharacterCreateInfo MakePlayerCreateInfo(const CharacterDesc& c)
 {
-    auto desc = MakeCharacterDesc(c);
+    auto desc = MakeCharacterCreateInfo(c);
     desc.idleClip = c.player.motions.idle;
     desc.colliderFlags = toy::C_FOOT | toy::C_BODY | toy::C_PLAYER_TEAM;
     desc.enablePlayerControl = true;

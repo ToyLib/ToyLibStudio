@@ -56,7 +56,7 @@ void SelectEnemy(const toy::kit::Prefab& body, toy::kit::character::CombatBehavi
 #include "ToyKit.h"
 
 std::unique_ptr<toy::kit::Agent<toy::kit::Character>> MakeChaser(
-    toy::Application& app, const toy::kit::CharacterDesc& body,
+    toy::Application& app, const toy::kit::CharacterCreateInfo& body,
     const toy::kit::ChaseBehaviorDesc& settings, toy::kit::Prefab& target)
 {
     auto behavior = std::make_unique<toy::kit::ChaseBehavior>(settings);

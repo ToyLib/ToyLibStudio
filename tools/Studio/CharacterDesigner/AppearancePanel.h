@@ -41,7 +41,7 @@ public:
     }
 
     // モデルと外観に関する項目をまとめて編集し、プレビューに使う値を更新する。
-    void Draw(CharacterData& c)
+    void Draw(CharacterDesc& c)
     {
         auto& look = c.appearance;
         ImGui::SeparatorText("Rendering");
@@ -156,7 +156,7 @@ public:
 
     void Reload() { StopPreview(); dirty = true; }
 
-    void Update(const CharacterData& c, bool visible)
+    void Update(const CharacterDesc& c, bool visible)
     {
         if (!visible || !soundPanelVisible)
         {
@@ -198,7 +198,7 @@ public:
     }
 
 private:
-    void StartPreview(const CharacterData& c)
+    void StartPreview(const CharacterDesc& c)
     {
         const auto [mount, path] = assets.SplitPath(c.footstepSound);
         previewSound->SetSound(mount, path);

@@ -532,7 +532,7 @@ void StudioDirectorySettings()
     CHECK(assets.ResolvePath(toy::Mount::Studio, "Particles/Fire.json") == studio / "FX/Fire.json");
     CHECK(assets.ResolvePath(toy::Mount::Assets, "Font/main.ttf") == game / "Assets/Font/main.ttf");
 
-    CharacterData hero;
+    CharacterDesc hero;
     hero.stateGraph = "Idle";
     hero.id = "Hero";
     hero.model = "Studio/Models/Hero.gltf";
@@ -638,7 +638,7 @@ void StudioAssetPaths()
     std::ofstream(paths.Directory(StudioPaths::Terrain) / "Maps" / "town.bin") << "data";
     CHECK(paths.Meshes(StudioPaths::Terrain) == std::vector<std::string>{"Studio/Terrain/Maps/town.GLB"});
 
-    CharacterData hero;
+    CharacterDesc hero;
     hero.stateGraph = "Idle";
     hero.id = "Hero";
     hero.model = "Studio/Models/Hero.gltf";
@@ -684,7 +684,7 @@ void StudioAssetPaths()
     struct CodePlayerTown : Town {
         void DefineWorld() override
         {
-            CharacterData data;
+            CharacterDesc data;
             data.id = "Player";
             data.name = "Local";
             data.role = CharacterRole::Player;

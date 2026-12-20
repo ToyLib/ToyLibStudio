@@ -478,7 +478,7 @@ void CheckDesignerRuntime(toy::Application& app)
     // Restart from disk, then run the exact same definition through gameplay.
     index.Refresh(game);
     auto registry = rt::CharacterRegistry::ForProject(game.game, guide);
-    toy::kit::Character target(&app, toy::kit::character::MakeNPCDesc(guide));
+    toy::kit::Character target(&app, toy::kit::character::MakeNPCCreateInfo(guide));
     target.SetPosition(Vector3(2,0,0));
     rt::CharacterRuntime actor(&app, guide, {}, &target, registry, &index.definitions.at("TestGreeting"));
     actor.Update(.2f);

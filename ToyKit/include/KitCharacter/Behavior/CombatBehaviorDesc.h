@@ -10,7 +10,7 @@ namespace toy::kit::character {
 
 // None は通常行動のみ。OnSight は視界センサーでの発見、OnDamage は HP 減少がきっかけ。
 // OnSight には本体の enableVision と検知マスク、OnDamage には正の maxHp が必要。
-// 攻撃を命中させるには、本体側にも攻撃判定（CharacterDesc::enableAttackCollider）を用意する。
+// 攻撃を命中させるには、本体側にも攻撃判定（CharacterCreateInfo::enableAttackCollider）を用意する。
 enum class CombatTrigger { None, OnSight, OnDamage };
 
 enum class CombatStyle { Aggressive, Balanced, Defensive, Custom };
@@ -19,7 +19,7 @@ inline constexpr const char* CombatStyleNames[] = {"Aggressive", "Balanced", "De
 // 戦闘中の間合い・テンポ・行動選択。距離はXZ平面、時間は秒、確率は0～1。
 struct CombatPersonality
 {
-    // 攻撃を始める中心間距離の上限。攻撃コライダーの奥行きは CharacterDesc で調整する。
+    // 攻撃を始める中心間距離の上限。攻撃コライダーの奥行きは CharacterCreateInfo で調整する。
     // 本体同士が押し合って到達できる距離より小さくすると、近づいても攻撃に移れない。
     float attackRange { 4.0f };
     float moveSpeed   { 8.0f };

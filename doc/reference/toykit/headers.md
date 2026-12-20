@@ -68,9 +68,10 @@
 | [`KitCharacter/CharacterBehavior.h`](../../../ToyKit/include/KitCharacter/CharacterBehavior.h) | `Operation`, `Transition`, `Phase`, `CharacterStateMachine`, `Observation`, `Condition`, `Rule`, `RuleBasedAgent`, `ActionResult`, `WalkOffset`, `ActionRequest`, `ActionHandler`, `ActionHandle`, `ActionStatus`, `ActionRun`, `ActionInstance`, `ActionPolicy`, `ActionSpec`, `ActionController`, `ActionReceipt`, `BehaviorContext`, `Behavior`, `StateGraph` | 個別 |
 | [`KitCharacter/CharacterCatalog.h`](../../../ToyKit/include/KitCharacter/CharacterCatalog.h) | `CharacterEntry`, `CharacterCatalog` | 直接 |
 | [`KitCharacter/CharacterCombat.h`](../../../ToyKit/include/KitCharacter/CharacterCombat.h) | `AttackTiming`, `CharacterCombat` | 個別 |
-| [`KitCharacter/CharacterDesc.h`](../../../ToyKit/include/KitCharacter/CharacterDesc.h) | `CharacterDesc` | 直接 |
+| [`KitCharacter/CharacterCreateInfo.h`](../../../ToyKit/include/KitCharacter/CharacterCreateInfo.h) | `CharacterCreateInfo` | 直接 |
+| [`KitCharacter/CharacterDesc.h`](../../../ToyKit/include/KitCharacter/CharacterDesc.h) | `Collider`, `Appearance`, `CharacterRole`, `CharacterDesc` | 直接 |
 | [`KitCharacter/CharacterFactory.h`](../../../ToyKit/include/KitCharacter/CharacterFactory.h) | `NPCFactory`, `EnemyFactory`, `CompanionFactory`, `EnemyTargeting` | 直接 |
-| [`KitCharacter/CharacterFile.h`](../../../ToyKit/include/KitCharacter/CharacterFile.h) | `Collider`, `Appearance`, `CharacterRole`, `CharacterData` | 個別 |
+| [`KitCharacter/CharacterFile.h`](../../../ToyKit/include/KitCharacter/CharacterFile.h) | — | 個別 |
 | [`KitCharacter/CharacterMarker.h`](../../../ToyKit/include/KitCharacter/CharacterMarker.h) | `CharacterMarker` | 個別 |
 | [`KitCharacter/CharacterModule.h`](../../../ToyKit/include/KitCharacter/CharacterModule.h) | `ActionDefinition`, `ResidentAction`, `InstantAction`, `ServiceAction`, `Action`, `Behavior`, `StateGraphBuilder`, `CharacterModule` | 個別 |
 | [`KitCharacter/CharacterMotions.h`](../../../ToyKit/include/KitCharacter/CharacterMotions.h) | `CharacterMotions`, `MotionBinding` | 個別 |

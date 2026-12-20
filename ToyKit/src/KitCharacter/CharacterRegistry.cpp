@@ -105,7 +105,7 @@ void CharacterRegistry::RegisterAction(ActionSpec spec)
 }
 
 // 役割に応じて標準のアクションと遷移条件を登録し、グラフから ID で参照できるようにする。
-void CharacterRegistry::Standard(const character::CharacterData& data)
+void CharacterRegistry::Standard(const CharacterDesc& data)
 {
     if (standardInstalled)
     {
@@ -283,7 +283,7 @@ void CharacterRegistry::AddModule(const std::string& game, Module module)
 }
 
 static bool RegisterProject(CharacterRegistry& registry, const std::filesystem::path& game,
-                            const character::CharacterData& data, std::shared_ptr<CharacterDefinitions> definitions)
+                            const CharacterDesc& data, std::shared_ptr<CharacterDefinitions> definitions)
 {
     registry.definitions = std::move(definitions);
     const bool linked = InstallModules(game.filename().string(), registry);
@@ -291,7 +291,7 @@ static bool RegisterProject(CharacterRegistry& registry, const std::filesystem::
     return linked;
 }
 
-CharacterRegistry CharacterRegistry::ForRuntime(const AssetManager& assets, const character::CharacterData& data,
+CharacterRegistry CharacterRegistry::ForRuntime(const AssetManager& assets, const CharacterDesc& data,
                                                   std::shared_ptr<CharacterDefinitions> definitions)
 {
     CharacterRegistry registry;
@@ -301,7 +301,7 @@ CharacterRegistry CharacterRegistry::ForRuntime(const AssetManager& assets, cons
     return registry;
 }
 
-CharacterRegistry CharacterRegistry::ForProject(const std::filesystem::path& game, const character::CharacterData& data,
+CharacterRegistry CharacterRegistry::ForProject(const std::filesystem::path& game, const CharacterDesc& data,
                                                   std::shared_ptr<CharacterDefinitions> definitions)
 {
     CharacterRegistry registry;
@@ -571,7 +571,7 @@ const StateGraph& CharacterDefinitions::Graph(const std::filesystem::path& file,
     return graphs.emplace(key, native ? ApplyOverrides(*native, file) : ReadDefinition(file)).first->second;
 }
 
-std::string CharacterRegistry::GraphId(const character::CharacterData& data) const
+std::string CharacterRegistry::GraphId(const CharacterDesc& data) const
 {
     if (const auto it = assignments.find(data.id); it != assignments.end())
     {
@@ -844,7 +844,7 @@ character::CompanionDesc CharacterRegistry::CompanionDistances(const StateGraph&
 }
 
 // 状態グラフから参照する振る舞い、条件、アクションが登録内容と整合するかを検証する。
-void CharacterRegistry::Validate(const character::CharacterData& data, const StateGraph& d) const
+void CharacterRegistry::Validate(const CharacterDesc& data, const StateGraph& d) const
 {
     ValidateStructure(d);
     if (data.role == character::CharacterRole::Companion && !data.hasCombat)
@@ -952,7 +952,7 @@ std::optional<CharacterRegistry> CharacterRegistry::TryCatalog(const std::string
     {
         return std::nullopt;
     }
-    character::CharacterData player;
+    CharacterDesc player;
     player.role = character::CharacterRole::Player;
     catalog.Standard(player);
     player.role = character::CharacterRole::Companion;

@@ -650,7 +650,7 @@ CharacterModule の `StateMachine<T>("GraphId").AssignTo("CharacterId")` で割�
 StateMachine<TobyStateMachine>("Toby").AssignTo("Toby");
 ```
 
-CharacterData の stateGraph が空の場合もあるので、本編で ID を参照するときは Registry の GraphId、Designer で設定適用後のグラフを読むときは BehaviorIndex の Effective を使う。割り当てがなく、JSON にも指定がなければ解決時にエラーとなる。登録変更後は未リンクの Designer と配布前監査用に CharacterAPI.json を更新する。
+CharacterDesc の stateGraph が空の場合もあるので、本編で ID を参照するときは Registry の GraphId、Designer で設定適用後のグラフを読むときは BehaviorIndex の Effective を使う。割り当てがなく、JSON にも指定がなければ解決時にエラーとなる。登録変更後は未リンクの Designer と配布前監査用に CharacterAPI.json を更新する。
 
 ```json
 {

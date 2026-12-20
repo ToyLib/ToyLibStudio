@@ -14,7 +14,7 @@ CharacterRegistry が全 State の BehaviorSpec.requiredActions から、Action 
 
 - Character Designer の Parameters は使用 Action と参照元 State の読み取り専用一覧、Try、Action Lab を提供する。下書きの依存は Behavior Designer と Play に反映する。Try と Lab は専用の一時 Behavior から自動装備する。
 - 手動装備と未装備警告を廃止する。未登録や役割違反は修正箇所を表示する。
-- CharacterData.actions と C++ 出力、JSON 出力を廃止する。v12 の旧 actions は読み飛ばし、新規保存時に取り除く。Flee の調整値はグラフを変更しても失わないよう、標準値から変更した場合に保存する。
+- CharacterDesc.actions と C++ 出力、JSON 出力を廃止する。v12 の旧 actions は読み飛ばし、新規保存時に取り除く。Flee の調整値はグラフを変更しても失わないよう、標準値から変更した場合に保存する。
 
 ## 14.9.3　移行と検証
 

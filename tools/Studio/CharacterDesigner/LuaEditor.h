@@ -26,7 +26,7 @@ public:
     }
 
     const ActionUsage& Assist(std::string& text, const rt::CharacterRegistry& registry,
-                const CharacterData& actor)
+                const CharacterDesc& actor)
     {
         if (ImGui::BeginCombo("Insert hook", "Choose callback"))
         {

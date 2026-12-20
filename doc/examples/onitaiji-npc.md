@@ -37,7 +37,7 @@
 
 
 Cactoro・Bunny・Dino・Orc はすべて `Agent<Character>`。見た目や当たり判定は
-`CharacterDesc`、行動の順序と判断条件は Behavior、配置と毎フレームの更新は Scene が担当する。
+`CharacterCreateInfo`、行動の順序と判断条件は Behavior、配置と毎フレームの更新は Scene が担当する。
 
 | 作りたいもの | 最初に見る場所 |
 |---|---|

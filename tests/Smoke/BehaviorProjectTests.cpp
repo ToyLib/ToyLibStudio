@@ -87,10 +87,10 @@ ctx:request("ToyKit." .. suffix)
     auto& first = idle.states.front();
     CHECK(first.behavior == "ToyKit.Preset.FollowLeader");
     const auto configured = kit.ResolveParameters(first);
-    CHECK(CharacterJson(ninja).find("followDistance") == std::string::npos);
-    CHECK(CharacterJson(ninja).find("\"companion\"") == std::string::npos);
+    CHECK(toy::kit::character::CharacterJson(ninja).find("followDistance") == std::string::npos);
+    CHECK(toy::kit::character::CharacterJson(ninja).find("\"companion\"") == std::string::npos);
     first.parameters = {{"followDistance", 2}, {"stopDistance", 1}, {"returnDistance", 3}};
-    kit.Validate(toy::kit::character::ParseCharacter(CharacterJson(ninja)), idle);
+    kit.Validate(toy::kit::character::ParseCharacter(toy::kit::character::CharacterJson(ninja)), idle);
     CHECK(first.parameterSchema == "ToyKit.Preset.FollowLeader");
     first.behavior = "ToyKit.Idle";
     first.implementation = "C++";
@@ -667,7 +667,7 @@ ctx:request("ToyKit." .. suffix)
         CHECK(check.definitions.at("Orc").states.back().behavior == "ToyKit.Inactive");
         // Model a pre-migration project without keeping shared definitions in the sample.
         orc.stateGraph = "Dino";
-        SaveCharacter(temp.Characters(), orc, true);
+        toy::kit::character::SaveCharacter(temp.Characters(), orc, true);
         auto legacy = check.definitions.at("Dino");
         BehaviorDraft isolate;
         const auto oldBattle = legacy.states[1].behavior;
@@ -709,7 +709,7 @@ ctx:request("ToyKit." .. suffix)
     }
     auto original = rt::DefinitionJson(d);
     guide.id = "SecondGuide";
-    SaveCharacter(project.Characters(), guide, false);
+    toy::kit::character::SaveCharacter(project.Characters(), guide, false);
     index.Refresh(project);
     CHECK(index.users.at(d.id).size() == 2);
     d.id = "Copy";

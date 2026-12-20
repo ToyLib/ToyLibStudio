@@ -36,7 +36,7 @@ Agent<TPrefab>
 
 | Prefab | 用途 | Desc |
 |---|---|---|
-| `Character` | 人間・動物・モンスターに共通の身体。ロックオン戦闘・Free/Locked切換え・索敵はオプトイン | `CharacterDesc` |
+| `Character` | 人間・動物・モンスターに共通の身体。ロックオン戦闘・Free/Locked切換え・索敵はオプトイン | `CharacterCreateInfo` |
 | `Projectile` | 魔法弾・回復エフェクト等、寿命付きの一発エフェクト | `ProjectileDesc` |
 | `StaticObject` | 建物・岩・家具など、メッシュ+コライダーだけの動かない物 | `StaticObjectDesc` |
 
@@ -45,13 +45,13 @@ Agent<TPrefab>
 
 ### Desc の主なフィールド
 
-`XxxDesc` は生成時の設定です。キャラクターでは保存用の `CharacterData` から `CharacterDesc` を組み立てます。
+キャラクターは C++ と JSON で共通の作品定義 `CharacterDesc` から、役割に応じた生成設定 `CharacterCreateInfo` を組み立てます。
 
-- `CharacterDesc` の基本設定は `model`（メッシュパス）, `scale`, `colliderOffset/Scale/Flags`,
+- `CharacterCreateInfo` の基本設定は `model`（メッシュパス）, `scale`, `colliderOffset/Scale/Flags`,
   `useGravity`, `displayName`（頭上の名前ビルボード, 空なら非表示）, `candidateTexture`/`lockedTexture`（ロックオン用足元スプライト）
 - 当たり判定の箱は、モデルの箱を `scale` × `colliderScale` 倍してから、`colliderOffset` × `scale` だけずらす。
-  `colliderOffset` は元モデルの単位で指定し、`colliderScale` は掛からない（`CharacterDesc` の攻撃判定も同じ）。
-- `CharacterDesc` の追加設定は `gravityAccel`/`jumpSpeed`, `enableLockOnCombat`（**プレイヤー操作キャラだけ true**。
+  `colliderOffset` は元モデルの単位で指定し、`colliderScale` は掛からない（`CharacterCreateInfo` の攻撃判定も同じ）。
+- `CharacterCreateInfo` の追加設定は `gravityAccel`/`jumpSpeed`, `enableLockOnCombat`（**プレイヤー操作キャラだけ true**。
   NPCはfalseのままにして、AIは IBehavior 側で索敵する）, `footstepSound`, `ambientSound`（常時ループ音）, `speechText`（吹き出し）
 - `StaticObjectDesc`: `model`, `actorScale`/`meshScale`, `colliderFromMeshComponent`（頂点直接 or MeshComponent経由）
 
@@ -118,7 +118,7 @@ Character Designer で NPC の `behavior.routine` を `Chase` に設定すると
 #include "ToyKit.h"
 
 std::unique_ptr<toy::kit::IAgent> MakeWolf(
-    toy::Application* app, const toy::kit::character::CharacterData& wolf,
+    toy::Application* app, const toy::kit::CharacterDesc& wolf,
     const Vector3& pos, toy::kit::Prefab* target)
 {
     namespace ch = toy::kit::character;
@@ -175,7 +175,7 @@ private:
 } // namespace
 
 std::unique_ptr<toy::kit::Agent<toy::kit::Character>> MakeWalker(
-    toy::Application* app, const toy::kit::CharacterDesc& desc, const Vector3& position)
+    toy::Application* app, const toy::kit::CharacterCreateInfo& desc, const Vector3& position)
 {
     auto walker = std::make_unique<toy::kit::Agent<toy::kit::Character>>(
         app, std::make_unique<IdleWalkBehavior>(), desc);

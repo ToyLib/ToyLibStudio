@@ -39,7 +39,7 @@ public:
 
     // 個体生成時に一度だけ呼ぶ。技の終了後も状態と更新処理を保持する。
     CharacterRegistry::Resident operator()(CharacterRegistry& bound, Application* app, Character& body,
-                                            const character::CharacterData& data) const
+                                            const CharacterDesc& data) const
     {
         auto state = State::Create(app, body, data);
         if (!state)

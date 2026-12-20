@@ -29,7 +29,7 @@ void LockSelection()
     middle.AddCollider(1.5f, toy::C_ENEMY_TEAM | toy::C_HURTBOX);
     eye.Scan();
 
-    CharacterDesc desc;
+    CharacterCreateInfo desc;
     LockOnController lock(eye, desc, ProjectX);
     CHECK(!lock.TryLock(true));
     CHECK(lock.TryLock(false) && lock.LockedCollider() == m);
@@ -58,7 +58,7 @@ void LockGraceAndDistance()
     Body eye(app), enemy(app);
     eye.SetupSensor(90, 20, character::EnemyBodyFilter(), false, 4);
     auto* col = enemy.AddTarget(1, 3);
-    CharacterDesc desc;
+    CharacterCreateInfo desc;
     desc.lockLostGraceSec = 0.5f;
     desc.lockBreakDist = 5;
     bool onScreen = false;
@@ -110,7 +110,7 @@ void LockLifetime()
     auto* fallback = other.AddTarget(2, 3);
     std::optional<Body> slot;
     auto* first = slot.emplace(app).AddTarget(1, 1);
-    CharacterDesc desc;
+    CharacterCreateInfo desc;
     desc.autoRetargetOnDefeat = true;
     desc.preferNearestLockOnTarget = true;
     LockOnController lock(eye, desc, ProjectX);
@@ -149,13 +149,13 @@ void IndependentObservers()
     const auto flags = toy::C_ENEMY_TEAM | toy::C_HURTBOX;
     auto* collider = enemy.AddTarget(1, 1);
     ally.SetupSensor(90, 10, character::EnemyBodyFilter(), false, 3);
-    player.SetupSensor(90, 10, character::MakePlayerDesc({}).visionFilter, false, 3);
+    player.SetupSensor(90, 10, character::MakePlayerCreateInfo({}).visionFilter, false, 3);
     ally.Scan();
     CHECK(ally.CanSee(enemy) && enemy.GetTargetMarker() == Marker::None);
     enemy.AddCollider(1, flags | toy::C_HITBOX);
     player.Scan();
     CHECK(player.GetSensorHits().size() == 1 && enemy.GetTargetMarker() == Marker::None);
-    LockOnController lock(player, CharacterDesc{}, ProjectX);
+    LockOnController lock(player, CharacterCreateInfo{}, ProjectX);
     lock.Update(0, false, true);
     CHECK(enemy.GetTargetMarker() == Marker::Candidate);
     CHECK(lock.TryLock(false));
@@ -179,10 +179,10 @@ void MarkerLifetime()
 
     // 操作キャラ交代時、古い Controller の解除・破棄が新しいロック表示を消さない。
     std::optional<LockOnController> old;
-    old.emplace(first, CharacterDesc{}, ProjectX);
+    old.emplace(first, CharacterCreateInfo{}, ProjectX);
     CHECK(old->TryLock(false));
     {
-        LockOnController current(second, CharacterDesc{}, ProjectX);
+        LockOnController current(second, CharacterCreateInfo{}, ProjectX);
         CHECK(current.TryLock(false));
         old->Release();
         old.reset();
@@ -190,7 +190,7 @@ void MarkerLifetime()
     }
     CHECK(enemy.GetTargetMarker() == Marker::None);
 
-    LockOnController lock(first, CharacterDesc{}, ProjectX);
+    LockOnController lock(first, CharacterCreateInfo{}, ProjectX);
     lock.Update(0, false, true);
     CHECK(enemy.GetTargetMarker() == Marker::Candidate);
     first.Despawn();
@@ -205,7 +205,7 @@ void ColliderLifetime()
     auto* col = enemy.AddTarget(1, 1);
     auto* world = app.GetPhysWorld();
     TargetSelector selector;
-    LockOnController lock(eye, CharacterDesc{}, ProjectX);
+    LockOnController lock(eye, CharacterCreateInfo{}, ProjectX);
     eye.Scan();
     CHECK(eye.GetSensorHits().size() == 1);
     const auto old = eye.GetSensorHits().front();

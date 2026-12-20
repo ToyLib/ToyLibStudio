@@ -12,7 +12,7 @@
 
 ## Phase 8.1 の使い方
 
-[AgentStateBuilder と AgentContext](../../ToyKit/include/KitBehavior/AgentStates.h) で全状態を組み立て、[Agent](../../ToyKit/include/KitBehavior/Agent.h) の生成時に渡す。以下では FieldBehavior と BattleBehavior はゲーム側で定義した IBehavior、target は対象の Prefab、desc は CharacterDesc とする。
+[AgentStateBuilder と AgentContext](../../ToyKit/include/KitBehavior/AgentStates.h) で全状態を組み立て、[Agent](../../ToyKit/include/KitBehavior/Agent.h) の生成時に渡す。以下では FieldBehavior と BattleBehavior はゲーム側で定義した IBehavior、target は対象の Prefab、desc は CharacterCreateInfo とする。
 
 ```cpp
 using namespace toy::kit;
@@ -40,26 +40,15 @@ auto agent = std::make_unique<Agent<Character>>(app, placement, std::move(states
 ## Phase 8.2　C++ の徘徊と Lua の見守りを切り替える
 
 [Watch.lua](../../Game/OniTaiji/Studio/Scripts/Behaviors/Watch.lua) は、入場回数を `self.visits` に記録する NPC のサンプル。
-[GameplaySmoke.cpp](../../tests/Smoke/GameplaySmoke.cpp) の CheckLuaNPC で、OniTaiji のモデルと組み合わせている。
-以下のコードでは `npc` は NPC の CharacterData、`assets` はゲームの Assets フォルダ、`target` は追跡対象の Prefab。
+[CharacterWorkflow.cpp](../../tests/Smoke/CharacterWorkflow.cpp) の TrialGuide は、キャラクターの定義と行動グラフを分けて保存し、再読み込み後に Roam から Watch へ遷移することを検証する。Lua の割り当てはグラフの状態に保持する。
+
+NPC の身体を直接組み立てる場合は、作品定義から生成設定を作る。
 
 ```cpp
-using namespace toy::kit;
-using namespace toy::kit::character;
-AgentStateBuilder states("Roam");
-states.SetTarget(target.GetTargetHandle());
-states.AddState("Roam", BuildNPCBehavior(npc, Routine::Wander, nullptr));
-auto watch = npc;
-watch.behavior.script = "Watch.lua";
-states.AddState("Watch", BuildNPCBehavior(watch, Routine::Lua, nullptr, assets));
-states.AddTransition("Roam", "Watch", [](const AgentContext& ctx) {
-    return ctx.Target() && GetDistanceXZ(ctx.Body(), ctx.Target()->GetPosition()) <= 6;
-}, "near");
-states.AddTransition("Watch", "Roam", [](const AgentContext& ctx) {
-    return !ctx.Target() || GetDistanceXZ(ctx.Body(), ctx.Target()->GetPosition()) > 8;
-}, "far or lost");
-Agent<Character> agent(app, AgentPlacement{Vector3::Zero}, std::move(states), MakeNPCDesc(npc));
+toy::kit::CharacterCreateInfo body = toy::kit::character::MakeNPCCreateInfo(npc);
 ```
+
+ここで `npc` は `toy::kit::CharacterDesc`。通常の生成では [CharacterRuntime](../../ToyKit/src/KitCharacter/CharacterRuntime.cpp) が役割に応じて変換し、身体と行動を組み合わせる。
 
 - 複数状態では `states.SetTarget` のハンドルを Lua と CompositeBehavior が共有する。単一行動では従来の個別設定を使う。Lua の `onStart` からも対象を参照できる。
 - 入場ごとに `onEnter(self)`、離脱と明示的な Stop で `onExit(self)` を実行する。通常の再入場では `self` を保持する。徘徊に戻ると内部の経過時間と目的地を引き継ぎ、`IAction::OnResume` で表示を復元する。

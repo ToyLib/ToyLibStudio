@@ -32,7 +32,7 @@ struct MotionBinding
     int CharacterMotions::* member;
     bool once { false };
 
-    // 戦闘設定の有無だけで共通項目を絞る。NPC 固有の項目を含める場合は CharacterData::UsesMotion を使う。
+    // 戦闘設定の有無だけで共通項目を絞る。NPC 固有の項目を含める場合は CharacterDesc::UsesMotion を使う。
     bool AppliesTo(bool hasCombat) const
     {
         return hasCombat || member == &CharacterMotions::idle || member == &CharacterMotions::flee;

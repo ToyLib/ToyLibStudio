@@ -2,20 +2,21 @@
 
 [目次](README.md) · [OniTaiji で読み込みから配置までを追う](../../examples/onitaiji-character-loading.md) ・ [Character Designerの使い方](../../toykit/designers/character.md)
 
-キャラクター定義は `CharacterData`、身体の生成設定は `CharacterDesc`、ゲーム内の身体は `Character` です。プレイヤー・敵・仲間・NPC は共通の CharacterRuntime で StateGraph を実行します。
+キャラクター定義は `CharacterDesc`、身体の生成設定は `CharacterCreateInfo`、ゲーム内の身体は `Character` です。プレイヤー・敵・仲間・NPC は共通の CharacterRuntime で StateGraph を実行します。
 
 ゲーム中は `CharacterRegistry::ForRuntime(*app.GetAssetManager(), data)` で登録済みの行動と標準プリセットを取得します。Kit 単体では C++ で登録したキャラクターと作品の `Scripts/` を使います。`StudioPaths::Mount` を指定した作品では、さらに Studio のキャラクター定義、Lua 宣言、状態グラフ、行動の差分を利用できます。Designer は `ForProject(game, data)` に作品パスを渡し、編集用に生成した API も照合します。
 
 | 決める内容 | 場所 |
 |---|---|
-| モデル、大きさ、向き、見た目、コライダー、モーション、HP、攻撃力、視界、役割、グラフ ID と調整値 | キャラクターJSON（Character Designer で編集） |
+| モデル、大きさ、向き、見た目、コライダー、モーション、HP、攻撃力、視界、役割、グラフ ID と調整値 | `CharacterDesc`（C++ で直接定義、または Character Designer で JSON を編集） |
 | 生成関数の選択、配置、標準設定の上書き、独自の行動 | ゲームのコード |
 | 身体と行動を組み合わせて個体を生成する処理 | ToyKit の `SpawnLayoutPlayer` / `CreateEnemy` / `CreateNPC` |
-| 配置する種類、座標、敵の再出現までの時間 | シーン JSON（Scene Viewer で編集） |
+| 配置する種類、座標、敵の再出現までの時間 | `SceneLayoutDesc`（C++ で直接定義、または Scene Viewer で JSON を編集） |
 
 | 役割 | 参照先 |
 |---|---|
-| `CharacterData` と JSON 入出力 | [CharacterFile.h](../../../ToyKit/include/KitCharacter/CharacterFile.h) |
+| 作品定義と生成設定 | [CharacterDesc.h](../../../ToyKit/include/KitCharacter/CharacterDesc.h)、[CharacterCreateInfo.h](../../../ToyKit/include/KitCharacter/CharacterCreateInfo.h) |
+| JSON 入出力 | [CharacterFile.h](../../../ToyKit/include/KitCharacter/CharacterFile.h) |
 | JSON の検証、保存、バックアップ | [CharacterFile.cpp](../../../ToyKit/src/KitCharacter/CharacterFile.cpp) |
 | 定義の読み込み、敵・NPCの生成 | [CharacterFactory.cpp](../../../ToyKit/src/KitCharacter/CharacterFactory.cpp) |
 | 行動パラメーターとモーションの対応 | [BehaviorData.h](../../../ToyKit/include/KitCharacter/BehaviorData.h)、[CharacterMotions.h](../../../ToyKit/include/KitCharacter/CharacterMotions.h) |
@@ -53,7 +54,7 @@ if (!c)
 }
 ```
 
-成功すると `*c` から `CharacterData` を取り出せる。この時点ではまだ個体は生成されていない。
+成功すると `*c` から `CharacterDesc` を取り出せる。この時点ではまだ個体は生成されていない。
 
 | 読み込んだ値 | 用途 |
 |---|---|
@@ -143,7 +144,7 @@ Studio をマウントした作品では [IScene](../../../ToyKit/src/KitScene/S
 
 ## 3. C++ でキャラクターの設定を変更する
 
-生成前に `CharacterData` をコピーし、個体ごとの値を変えられる。行動定義は参照先のグラフを使用する。
+生成前に `CharacterDesc` をコピーし、個体ごとの値を変えられる。行動定義は参照先のグラフを使用する。
 
 ```cpp
 auto guard = *c;

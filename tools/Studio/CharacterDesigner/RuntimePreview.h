@@ -36,8 +36,8 @@ class RuntimePreview final
 public:
     std::string lastAction;
     // 編集中のキャラクターを動かすため、プロジェクトの定義を使ってプレビュー用の実行環境を構築する。
-    RuntimePreview(toy::Application& app, const Project& project, CharacterData c,
-                   rt::StateGraph draft, const CharacterData& other, Vector3 position, std::string action = {}, bool actionLab = false,
+    RuntimePreview(toy::Application& app, const Project& project, CharacterDesc c,
+                   rt::StateGraph draft, const CharacterDesc& other, Vector3 position, std::string action = {}, bool actionLab = false,
                    const BehaviorDraft* edits = nullptr)
         : cameras(*app.GetCameraManager()), previous(cameras.ActiveHandle()), single(std::move(action))
     {
@@ -48,16 +48,16 @@ public:
         {
             edits->Apply(registry);
         }
-        auto desc = MakeNPCDesc(other);
+        auto desc = MakeNPCCreateInfo(other);
         if (c.role == CharacterRole::Player && c.player.lockOn)
         {
-            desc = MakeCharacterDesc(other);
+            desc = MakeCharacterCreateInfo(other);
             desc.colliderFlags = toy::C_FOOT | toy::C_HURTBOX | toy::C_ENEMY_TEAM;
             desc.enableAttackCollider = false;
         }
         if (c.role == CharacterRole::Companion || c.role == CharacterRole::Enemy || c.role == CharacterRole::NPC)
         {
-            desc = MakeCharacterDesc(other);
+            desc = MakeCharacterCreateInfo(other);
             desc.colliderFlags = toy::C_FOOT | toy::C_BODY | toy::C_PLAYER_TEAM;
             desc.enableAttackCollider = false;
         }

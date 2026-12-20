@@ -42,7 +42,7 @@ struct ActionLab
     rt::ActionHandle cancel = 0;
     bool enabled = false;
 
-    void Install(CharacterData& data, rt::CharacterRegistry& registry, rt::StateGraph& graph)
+    void Install(CharacterDesc& data, rt::CharacterRegistry& registry, rt::StateGraph& graph)
     {
         enabled = true;
         std::vector<std::string> required;

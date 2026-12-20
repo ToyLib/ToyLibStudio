@@ -88,7 +88,7 @@ def inventory(root, game, scanner=None):
 
     roles = {name: actor["role"] for name, (_, actor) in characters.items()}
     users = {key: [] for key in graphs}
-    # C++ のみのキャラクターは割り当てから追跡する。Role は実際の CharacterData で検証する。
+    # C++ のみのキャラクターは割り当てから追跡する。Role は実際の CharacterDesc で検証する。
     bindings = dict(assignments)
     for name, (_, actor) in characters.items():
         bindings.setdefault(name, actor.get("stateGraph"))

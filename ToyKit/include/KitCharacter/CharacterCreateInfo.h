@@ -1,0 +1,119 @@
+#pragma once
+
+#include "Physics/Knockback.h"
+#include "KitCharacter/CharacterMarker.h"
+#include <vector>
+#include "Utils/MathUtil.h"
+#include "Physics/ColliderFlags.h"
+
+#include <cstdint>
+#include <string>
+
+namespace toy::kit {
+
+//=============================================================================
+// CharacterCreateInfo
+//  Character の生成設定。モデルと当たり判定に加え、移動、カメラ、索敵の有効化を指定する。
+//=============================================================================
+struct CharacterCreateInfo
+{
+    // メッシュ
+    std::string model;
+    std::vector<CharacterMarker> markers;
+    bool        isRightHanded { false }; // 右手座標系モデル対応（GetMesh に渡す）
+    int         meshDrawOrder { 100 };
+    float       scale         { 1.0f };
+    float       yawOffsetDeg  { 0.0f };
+    bool        toonRender    { false };
+    float       contourFactor { 1.0f };
+    Vector3     contourColor  { 0.2f, 0.2f, 0.2f };
+    Vector3     meshOffset    { Vector3::Zero };
+
+    // ルートモーションを打ち消したいボーン名（空なら何もしない）
+    std::string cancelRootTranslationBone;
+    int idleClip = -1; // ポーズ中の演出用。未設定なら元の姿勢を保つ。
+
+    // コライダー
+    // Offset は元モデルの単位（scale が掛かる）。Collider の Scale は掛からない。
+    Vector3  colliderOffset { Vector3::Zero };
+    Vector3  colliderScale  { Vector3::One };
+    uint32_t colliderFlags  { 0 };
+
+    // 近接攻撃用コライダー（本体コライダーとは別。使うキャラ（Player等）だけ true にする）
+    bool    enableAttackCollider { false };
+    Vector3 attackColliderOffset { Vector3::Zero };
+    Vector3 attackColliderScale  { Vector3::One };
+    bool despawnOnDeath          { true };
+    toy::Knockback knockback;
+    int     attackDamage         { 1 }; // TakeDamage(amount) に渡すダメージ量
+                                       // （攻撃種別ごとの差はまだ無く、Character単位で1種類のみ）
+
+    // HP（0のままなら「HPを持たない」扱い。TakeDamage は検知ログのみになる）
+    int maxHp { 0 };
+
+    // 重力（GravityComponent 自体の既定値と揃えてある）
+    bool  useGravity       { true };
+    bool  enableGroundPose { false };
+    float gravityAccel     { -60.0f };
+    float jumpSpeed        { 22.0f };
+
+    //-------------------------------------------------------------------
+    // ロックオン戦闘（Free/Locked切換え・追従カメラ・索敵）
+    //  プレイヤーが操作する Character だけ true にする。
+    //  NPC の Character（索敵/追跡は Game Logic 側の AI が行う）では false のまま。
+    //-------------------------------------------------------------------
+    bool enableLockOnCombat        { false };
+    bool preferNearestLockOnTarget { false };
+    bool autoRetargetOnDefeat      { false }; // 撃破時に限り、攻撃終了後に生存中の候補を選び直す
+
+    float lockBreakDist    { 35.0f };
+    float lockLostGraceSec { 0.7f };
+
+    bool freezeCameraYInAir  { true };
+    bool orbitWallCollision  { true };
+    bool followWallCollision { false };
+
+    // 足音（空文字なら無効）
+    std::string footstepSound;
+    float       footstepVolume { 1.0f };
+
+    // 名前ビルボード（空文字なら非表示。fontPath はゲーム側アセットなので必ず指定する）
+    std::string displayName;
+    bool        showHpOnNameBoard { true }; // false: maxHp があっても名前だけを表示する
+    std::string fontPath          { "" };
+    int         fontSize          { 40 };
+    float       nameYOffset       { 4.0f };
+    bool useSceneNameBoard        { true };
+    float nameMaxDistance         { 0.0f }; // 0: 常時表示
+    float nameFadeDistance        { 0.0f }; // 最大距離の手前でフェードする幅
+    Vector3     nameColor         { 1.0f, 0.0f, 0.0f };
+
+    // ターゲット表示スプライト（空文字なら非表示）
+    std::string candidateTexture;
+    std::string lockedTexture;
+    bool fitToGroundPlane { true };
+
+    // アンビエントサウンド（空文字なら無効。唸り声など常時ループ再生）
+    std::string ambientSound;
+    float       ambientSoundVolume { 1.0f };
+
+    // 常時表示テキスト（空文字なら非表示。吹き出し等。speechFontPath はゲーム側アセットなので必ず指定する）
+    std::string speechText;
+    std::string speechFontPath { "" };
+    int         speechFontSize { 50 };
+    Vector3     speechColor    { 1.0f, 1.0f, 1.0f };
+
+    // Prefab の視界センサー。Character はロックオン時もこの設定を使う。
+    // 追跡や逃走を視認から始める場合は、対象のコライダーが visionFilter を通るように設定する。
+    bool     enableVision     { false };
+    float    visionFovDeg     { 90.0f };
+    float    visionMaxDist    { 30.0f };
+    float    visionNearDist   { 4.0f };
+    toy::ColliderFilter visionFilter {};
+    bool     visionRequireLOS { false };
+
+    // ロックオンなしでも移動入力とプレイヤーカメラを利用する。
+    bool enablePlayerControl { false };
+};
+
+} // namespace toy::kit

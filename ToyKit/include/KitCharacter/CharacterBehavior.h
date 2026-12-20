@@ -1,6 +1,7 @@
 #pragma once
 #include "KitBehavior/Agent.h"
 #include "KitSignal/EventRouter.h"
+#include "KitCharacter/BehaviorData.h"
 #include "KitCharacter/CharacterFactory.h"
 #include <algorithm>
 #include <cstdint>

@@ -12,7 +12,7 @@ class CastActor final : public toy::kit::TypedAgent<toy::kit::Character>
     toy::kit::Character body;
 public:
     // 配置地点で待機モーションを開始し、台本の最初の指示を待つ。
-    CastActor(toy::Application* app, const toy::kit::CharacterDesc& desc, const Vector3& pos)
+    CastActor(toy::Application* app, const toy::kit::CharacterCreateInfo& desc, const Vector3& pos)
         : body(app, desc)
     {
         body.SetPosition(pos);

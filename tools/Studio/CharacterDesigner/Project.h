@@ -8,11 +8,11 @@
 #include <map>
 
 namespace character_designer {
-using toy::kit::character::CharacterData;
+using toy::kit::CharacterDesc;
 using toy::kit::character::Collider;
 using toy::kit::character::ValidId;
 
-// 関数内で CharacterData を組み立てる C++ コード。保存対象の項目を出力する。
+// 関数内で CharacterDesc を組み立てる C++ コード。保存対象の項目を出力する。
 
 using studio::Project;
 using studio::Utf8;
@@ -25,12 +25,12 @@ struct BehaviorIndex
     std::set<std::string> nativeOnly;
     std::map<std::string, std::string> assignments;
     std::map<std::string, rt::StateGraph> personal;
-    const std::string& Id(const CharacterData& c) const
+    const std::string& Id(const CharacterDesc& c) const
     {
         const auto it = assignments.find(c.id);
         return it == assignments.end() ? c.stateGraph : it->second;
     }
-    const rt::StateGraph& Effective(const CharacterData& c) const
+    const rt::StateGraph& Effective(const CharacterDesc& c) const
     {
         const auto it = personal.find(c.id);
         if (it != personal.end() && it->second.id == Id(c))
@@ -39,11 +39,11 @@ struct BehaviorIndex
         }
         return definitions.at(Id(c));
     }
-    std::map<std::string, CharacterData> characters;
+    std::map<std::string, CharacterDesc> characters;
     std::map<std::string, std::vector<std::string>> users;
     std::vector<std::string> issues;
     void Refresh(const Project& project);
-    void Validate(const Project& project, const CharacterData& c, const rt::StateGraph& d) const;
+    void Validate(const Project& project, const CharacterDesc& c, const rt::StateGraph& d) const;
     void Save(const Project& project, const rt::StateGraph& d, bool overwrite);
 };
 
@@ -60,7 +60,7 @@ struct BehaviorDraft
                      const rt::CharacterRegistry& registry, const std::string& id);
     std::string Name(const Project& project, std::string base) const;
     void Edit(const std::string& id, Spec spec, const std::string& original, const std::string& source);
-    void Save(const Project& project, CharacterData& actor, rt::StateGraph graph,
+    void Save(const Project& project, CharacterDesc& actor, rt::StateGraph graph,
               const std::string& baseline, const std::string& newGraph = {},
               const std::filesystem::path& characterDirectory = {}, bool overwriteCharacter = false,
               std::optional<bool> expectedNative = {}) const;

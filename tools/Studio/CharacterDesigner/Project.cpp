@@ -239,7 +239,7 @@ Json Declaration(const std::string& id, const BehaviorDraft::Spec& spec)
 } // namespace
 
 // 共有中の振る舞いを必要に応じて複製し、参照先から順に保存する。途中で失敗した場合は作成・更新したファイルの復元を試みる。
-void BehaviorDraft::Save(const Project& project, CharacterData& actor, rt::StateGraph graph,
+void BehaviorDraft::Save(const Project& project, CharacterDesc& actor, rt::StateGraph graph,
                          const std::string& baseline, const std::string& newGraph,
                          const fs::path& characterDirectory, bool overwriteCharacter,
                          std::optional<bool> expectedNative) const
@@ -616,7 +616,7 @@ int FindClip(const std::vector<std::string>& clips, const std::string& name)
     }
     return -1;
 }
-void BehaviorIndex::Validate(const Project& project, const CharacterData& c, const rt::StateGraph& d) const
+void BehaviorIndex::Validate(const Project& project, const CharacterDesc& c, const rt::StateGraph& d) const
 {
     try
     {

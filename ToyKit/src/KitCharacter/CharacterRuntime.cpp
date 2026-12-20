@@ -92,13 +92,13 @@ std::optional<Transition> RuleBasedAgent::Decide(const std::string& current, con
 }
 
 // 個体ごとに依存アクションと振る舞いを解決し、ライフサイクル通知を接続してから初期状態に入る。
-CharacterRuntime::CharacterRuntime(Application* app, const character::CharacterData& data,
+CharacterRuntime::CharacterRuntime(Application* app, const CharacterDesc& data,
                                    const AgentPlacement& placement, Prefab* target, CharacterRegistry registry, const StateGraph* draft, character::EnemyTargeting targeting)
-    : body(app, data.role == character::CharacterRole::Companion ? character::MakeCompanionDesc(data)
-                : data.role == character::CharacterRole::Player ? character::MakePlayerDesc(data)
+    : body(app, data.role == character::CharacterRole::Companion ? character::MakeCompanionCreateInfo(data)
+                : data.role == character::CharacterRole::Player ? character::MakePlayerCreateInfo(data)
                                                              : data.role == character::CharacterRole::Enemy
-                                                                 ? character::MakeEnemyDesc(data, targeting)
-                                                                 : character::MakeNPCDesc(data)),
+                                                                 ? character::MakeEnemyCreateInfo(data, targeting)
+                                                                 : character::MakeNPCCreateInfo(data)),
       context{body, target ? target->GetTargetHandle() : TargetHandle{}, controller}
 {
     actorId = data.id;

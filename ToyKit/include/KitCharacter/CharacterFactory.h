@@ -10,9 +10,9 @@
 namespace toy::kit::character {
 
 // Assets からの相対パスで1件読み込む。検証に失敗した場合はログを出して nullopt を返す。
-std::optional<CharacterData> LoadCharacter(toy::Application& app, const std::filesystem::path& relativePath);
+std::optional<CharacterDesc> LoadCharacter(toy::Application& app, const std::filesystem::path& relativePath);
 
-std::optional<CharacterData> LoadForRole(toy::Application& app, const std::filesystem::path& path,
+std::optional<CharacterDesc> LoadForRole(toy::Application& app, const std::filesystem::path& path,
                                         CharacterRole role);
 
 // 生成する本体の型をシーン側で固定しなくて済むよう、NPC は IAgent 経由で受け取る。
@@ -44,18 +44,18 @@ EnemyFactory MakeEnemyFactory(std::filesystem::path path, EnemyTargeting targeti
                               std::shared_ptr<runtime::CharacterDefinitions> definitions = {});
 
 // 身体と戦闘能力を反映する。所属チーム、索敵・ロックオンの有効化は呼び出し側で決める。
-toy::kit::CharacterDesc MakeCharacterDesc(const CharacterData& c);
+CharacterCreateInfo MakeCharacterCreateInfo(const CharacterDesc& c);
 
 // 非戦闘 NPC は戦闘設定を使わない。
-CharacterDesc MakeNPCDesc(const CharacterData& c);
-CharacterDesc MakeCompanionDesc(const CharacterData& c);
-CharacterDesc MakeEnemyDesc(const CharacterData& c, EnemyTargeting targeting);
+CharacterCreateInfo MakeNPCCreateInfo(const CharacterDesc& c);
+CharacterCreateInfo MakeCompanionCreateInfo(const CharacterDesc& c);
+CharacterCreateInfo MakeEnemyCreateInfo(const CharacterDesc& c, EnemyTargeting targeting);
 
 void BindPlayerCamera(toy::Application* app, toy::kit::Character& body);
-toy::kit::CharacterDesc MakePlayerDesc(const CharacterData& c);
-std::unique_ptr<TypedAgent<Character>> CreateEnemy(const CharacterData& c, toy::Application* app,
+CharacterCreateInfo MakePlayerCreateInfo(const CharacterDesc& c);
+std::unique_ptr<TypedAgent<Character>> CreateEnemy(const CharacterDesc& c, toy::Application* app,
                                                     const Vector3& pos, Prefab* target);
-std::unique_ptr<IAgent> CreateNPC(const CharacterData& c, toy::Application* app,
+std::unique_ptr<IAgent> CreateNPC(const CharacterDesc& c, toy::Application* app,
                                   const Vector3& pos, Prefab* target);
 
 } // namespace toy::kit::character

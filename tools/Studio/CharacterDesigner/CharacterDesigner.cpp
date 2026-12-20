@@ -9,7 +9,7 @@
 #include "BehaviorDesigner.h"
 #include "AppearancePanel.h"
 #include "MarkerPanel.h"
-#include "KitCharacter/CharacterDesc.h"
+#include "KitCharacter/CharacterCreateInfo.h"
 #include "Physics/PhysWorld.h"
 #include "Guides.h"
 #include "ToyLib.h"
@@ -65,10 +65,10 @@ struct CharacterDesigner::Workspace
     toy::SkeletalMeshComponent* skin;
     gear::ImGuiSystem::PanelHandle panel;
     gear::ImGuiSystem::PanelHandle controls;
-    CharacterData defaults; // 開いた定義、またはモデルを選び直した直後の値。
+    CharacterDesc defaults; // 開いた定義、またはモデルを選び直した直後の値。
     bool showGrid = true;
     bool showAxes = true;
-    CharacterData character;
+    CharacterDesc character;
     AppearancePanel appearance{app};
     MarkerPanel markers;
     bool markersTabActive = false;
@@ -236,7 +236,7 @@ struct CharacterDesigner::Workspace
 
     int IdleClip() const { return IsPlayer() ? character.player.motions.idle : character.motions.idle; }
 
-    void Load(const CharacterData& next)
+    void Load(const CharacterDesc& next)
     {
         const auto& path = next.model;
         const auto [meshMount, meshRelative] = app.GetAssetManager()->SplitPath(path);
@@ -246,7 +246,7 @@ struct CharacterDesigner::Workspace
             error = "キャラクターを読み込めませんでした。 " + path;
             return;
         }
-        if (!ValidMotions(next, mesh->GetAnimationClips().size()))
+        if (!toy::kit::character::ValidMotions(next, mesh->GetAnimationClips().size()))
         {
             error = "割り当てたクリップが見つかりません。 " + path;
             return;
@@ -268,7 +268,7 @@ struct CharacterDesigner::Workspace
         appearance.Reload();
         skin->SetMesh(mesh);
         skin->Animation()->FixTranslation(next.appearance.rootBone);
-        skin->SetContourColor(toy::kit::CharacterDesc{}.contourColor);
+        skin->SetContourColor(toy::kit::CharacterCreateInfo{}.contourColor);
         meshBounds = toy::BoundingVolumeComponent::MeshBounds(mesh->GetVertexArray());
         clip = IdleClip();
         skin->Animation()->Play(clip);
@@ -321,7 +321,7 @@ struct CharacterDesigner::Workspace
         }
     }
 
-    CharacterData Read(const fs::path& file)
+    CharacterDesc Read(const fs::path& file)
     {
         auto c = toy::kit::character::ReadCharacter(file);
         if (c.id != Utf8(file.stem()))
@@ -382,7 +382,7 @@ struct CharacterDesigner::Workspace
         {
             throw std::runtime_error("アニメーション付きのモデルを選択してください。");
         }
-        auto next = newModel ? CharacterData{} : character;
+        auto next = newModel ? CharacterDesc{} : character;
         next.model = path;
         if (newModel)
         {
@@ -893,7 +893,7 @@ struct CharacterDesigner::Workspace
         ImGui::SetItemTooltip("オンにすると、近距離でも壁や地面に遮られた相手を検知しません。\nガイドは遮蔽物を考慮しません。");
     }
 
-    void StartRuntime(const CharacterData& data, const rt::StateGraph& definition, std::string action = {}, bool actionLab = false)
+    void StartRuntime(const CharacterDesc& data, const rt::StateGraph& definition, std::string action = {}, bool actionLab = false)
     {
         try
         {

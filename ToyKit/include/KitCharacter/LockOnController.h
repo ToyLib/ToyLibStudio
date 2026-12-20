@@ -8,7 +8,7 @@
 namespace toy { class ColliderComponent; }
 
 namespace toy::kit {
-struct CharacterDesc;
+struct CharacterCreateInfo;
 
 //=============================================================================
 // LockOnController
@@ -23,7 +23,7 @@ public:
     enum class Mode { Free, Locked, Retargeting };
     enum class Direction { Left, Right };
 
-    LockOnController(Prefab& observer, const CharacterDesc& desc, ProjectX project);
+    LockOnController(Prefab& observer, const CharacterCreateInfo& desc, ProjectX project);
     ~LockOnController();
     LockOnController(const LockOnController&) = delete;
     LockOnController& operator=(const LockOnController&) = delete;

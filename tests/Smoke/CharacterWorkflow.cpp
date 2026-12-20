@@ -25,7 +25,7 @@ namespace fs = std::filesystem;
 using Clock = std::chrono::steady_clock;
 const Project oni{"Game/OniTaiji"}, relay{"Game/StarRelay"};
 
-CharacterData Open(const Project& project, const std::string& id)
+CharacterDesc Open(const Project& project, const std::string& id)
 {
     const auto entries = ListCharacters(project.Characters());
     const auto file = project.Characters() / (id + ".json");
@@ -155,7 +155,7 @@ struct TrialField : onitaiji::FieldScene
     }
 };
 
-void CheckSharedModule(toy::Application& app, CharacterData npc, const CharacterData& hero)
+void CheckSharedModule(toy::Application& app, CharacterDesc npc, const CharacterDesc& hero)
 {
     const auto gameRoot = oni.game;
     const std::string module = "TrialShared.lua";

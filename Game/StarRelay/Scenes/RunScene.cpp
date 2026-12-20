@@ -107,9 +107,9 @@ SceneLayoutDesc MakeRunLayout()
     return layout;
 }
 
-character::CharacterData MakeToby()
+CharacterDesc MakeToby()
 {
-    character::CharacterData toby;
+    CharacterDesc toby;
     toby.id = "Toby";
     toby.name = "桃太郎";
     toby.role = character::CharacterRole::Player;
@@ -133,9 +133,9 @@ character::CharacterData MakeToby()
     return toby;
 }
 
-character::CharacterData MakeMaster()
+CharacterDesc MakeMaster()
 {
-    character::CharacterData master;
+    CharacterDesc master;
     master.id = "Master";
     master.name = " 師匠";
     master.role = character::CharacterRole::NPC;

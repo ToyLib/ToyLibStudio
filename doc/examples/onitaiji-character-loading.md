@@ -88,7 +88,7 @@ Field/Layout.json の spawners[].type = "Cactoro"
   → 敵のグループに追加
 ```
 
-### JSON から CharacterData を取得する
+### JSON から CharacterDesc を取得する
 
 自動登録では `EnemyTargeting::PlayerTeam` を指定して Player と Ninja を索敵し、生成のたびに Role が Enemy か確認する。既定の `EnemyTargeting::Fixed` や下記の手動生成例では、渡した対象を固定して使う。手動登録用の例として残した [FieldEnemies.cpp](character-factories/FieldEnemies.cpp) の `MakeCactoro` を簡略化すると、次の処理になる。
 
@@ -104,7 +104,7 @@ std::unique_ptr<Agent<Character>> MakeCactoro(
 }
 ```
 
-[LoadCharacter](../../ToyKit/src/KitCharacter/CharacterFactory.cpp) の戻り値は `std::optional<CharacterData>`。次の確認を通ると `*loaded` から定義を取得できる。
+[LoadCharacter](../../ToyKit/src/KitCharacter/CharacterFactory.cpp) の戻り値は `std::optional<CharacterDesc>`。次の確認を通ると `*loaded` から定義を取得できる。
 
 - 引数が Assets からの相対パスで、拡張子が `.json` である。
 - [ReadCharacter](../../ToyKit/src/KitCharacter/CharacterFile.cpp) がバージョンに応じて定義を読み、必須項目や数値の範囲を検証できる。

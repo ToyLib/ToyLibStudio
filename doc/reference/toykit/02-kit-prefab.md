@@ -23,7 +23,7 @@ Prefab の実体は呼び出し側で所有します。Prefab の破棄時には
 
 [Prefab.h](../../../ToyKit/include/KitPrefab/Prefab.h) · [Character.h](../../../ToyKit/include/KitCharacter/Character.h) · [StaticObject.h](../../../ToyKit/include/KitObject/StaticObject.h) · [Projectile.h](../../../ToyKit/include/KitProjectile/Projectile.h) · [StaticObjectPlacement.h](../../../ToyKit/include/KitObject/StaticObjectPlacement.h)
 
-構成の詳細は [CharacterDesc.h](../../../ToyKit/include/KitCharacter/CharacterDesc.h)、[StaticObjectDesc.h](../../../ToyKit/include/KitObject/StaticObjectDesc.h)、[ProjectileDesc.h](../../../ToyKit/include/KitProjectile/ProjectileDesc.h) を参照してください。
+構成の詳細は [CharacterCreateInfo.h](../../../ToyKit/include/KitCharacter/CharacterCreateInfo.h)、[StaticObjectDesc.h](../../../ToyKit/include/KitObject/StaticObjectDesc.h)、[ProjectileDesc.h](../../../ToyKit/include/KitProjectile/ProjectileDesc.h) を参照してください。
 
 ## 飛翔体の直進と追尾
 

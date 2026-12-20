@@ -70,7 +70,7 @@ void MeleeApproach()
 void CharacterGroundPose()
 {
     using namespace toy::kit::character;
-    CharacterData c;
+    CharacterDesc c;
     c.stateGraph = "Idle";
     c.id = "Slope";
     c.model = "Slope.gltf";
@@ -85,7 +85,7 @@ void CharacterGroundPose()
             c.enableGroundPose = enabled;
             auto json = nlohmann::json::parse(CharacterJson(c));
             const auto loaded = ParseCharacter(json.dump());
-            const auto body = role == CharacterRole::NPC ? MakeNPCDesc(loaded) : MakePlayerDesc(loaded);
+            const auto body = role == CharacterRole::NPC ? MakeNPCCreateInfo(loaded) : MakePlayerCreateInfo(loaded);
             CHECK(body.enableGroundPose == enabled);
             CHECK(body.idleClip == (role == CharacterRole::NPC ? 3 : 7));
         }
@@ -95,7 +95,7 @@ void CharacterGroundPose()
 void CharacterFootsteps()
 {
     using namespace toy::kit::character;
-    CharacterData c;
+    CharacterDesc c;
     c.stateGraph = "Idle";
     c.id = "Test";
     c.model = "Test.gltf";
@@ -112,7 +112,14 @@ void CharacterFootsteps()
         const auto loaded = ParseCharacter(data.dump());
         CHECK(loaded.footstepSound == c.footstepSound);
         CHECK(loaded.footstepVolume == c.footstepVolume);
-        const auto body = role == CharacterRole::NPC ? MakeNPCDesc(loaded) : MakeCharacterDesc(loaded);
+        const auto createInfo = role == CharacterRole::NPC ? MakeNPCCreateInfo :
+                                role == CharacterRole::Player ? MakePlayerCreateInfo : MakeCompanionCreateInfo;
+        const CharacterCreateInfo body = createInfo(loaded);
+        const auto direct = createInfo(c);
+        CHECK(body.model == direct.model && body.idleClip == direct.idleClip);
+        CHECK(body.enablePlayerControl == (role == CharacterRole::Player));
+        CHECK(body.enablePlayerControl == direct.enablePlayerControl && body.colliderFlags == direct.colliderFlags);
+        CHECK(body.maxHp == direct.maxHp && body.enableAttackCollider == direct.enableAttackCollider);
         CHECK(body.footstepSound == c.footstepSound);
         CHECK(body.footstepVolume == c.footstepVolume);
         if (role == CharacterRole::NPC)
@@ -162,20 +169,20 @@ void KnockbackMotion()
 void AttackKnockback()
 {
     using namespace toy::kit::character;
-    CharacterData c;
+    CharacterDesc c;
     c.stateGraph = "Idle";
     c.id = "Test";
     c.model = "Test.gltf";
     c.role = CharacterRole::Enemy;
     c.knockback = {false, 3.0f, 0.3f};
     auto data = nlohmann::json::parse(CharacterJson(c));
-    const auto disabled = MakeCharacterDesc(ParseCharacter(data.dump()));
+    const auto disabled = MakeCharacterCreateInfo(ParseCharacter(data.dump()));
     CHECK(!disabled.knockback.enabled);
     CHECK(disabled.knockback.distance == 3.0f);
     CHECK(disabled.knockback.duration == 0.3f);
 
     data["combat"]["knockback"]["enabled"] = true;
-    const auto enabled = MakeCharacterDesc(ParseCharacter(data.dump()));
+    const auto enabled = MakeCharacterCreateInfo(ParseCharacter(data.dump()));
     toy::Application app;
     Body attacker(app);
     auto* hitbox = attacker.AddCollider(0, toy::C_HITBOX);
@@ -200,14 +207,14 @@ void AttackKnockback()
 void DespawnOnDeath()
 {
     using namespace toy::kit::character;
-    CharacterData c;
+    CharacterDesc c;
     c.stateGraph = "Idle";
     c.id = "Test";
     c.model = "Test.gltf";
     c.role = CharacterRole::Enemy;
     c.despawnOnDeath = false;
     auto data = nlohmann::json::parse(CharacterJson(c));
-    const auto desc = MakeCharacterDesc(ParseCharacter(data.dump()));
+    const auto desc = MakeCharacterCreateInfo(ParseCharacter(data.dump()));
     CHECK(!desc.despawnOnDeath);
 
     toy::Application app;

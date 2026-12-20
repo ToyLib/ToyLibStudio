@@ -83,6 +83,7 @@
 
 // KitCharacter
 #include "KitCharacter/CharacterDesc.h"
+#include "KitCharacter/CharacterCreateInfo.h"
 #include "KitCharacter/Character.h"
 #include "KitCharacter/CharacterCatalog.h"
 #include "KitCharacter/CharacterFactory.h"

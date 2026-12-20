@@ -1,5 +1,5 @@
 #include "KitCharacter/LockOnController.h"
-#include "KitCharacter/CharacterDesc.h"
+#include "KitCharacter/CharacterCreateInfo.h"
 #include "KitPrefab/Prefab.h"
 #include "Engine/Core/Application.h"
 #include "Physics/ColliderComponent.h"
@@ -12,7 +12,7 @@ namespace toy::kit {
 
 using Marker = Prefab::TargetMarker;
 
-LockOnController::LockOnController(Prefab& observer, const CharacterDesc& desc, ProjectX project)
+LockOnController::LockOnController(Prefab& observer, const CharacterCreateInfo& desc, ProjectX project)
     : mObserver(observer), mProject(std::move(project)),
       mBreakSq(desc.lockBreakDist * desc.lockBreakDist), mGrace(desc.lockLostGraceSec),
       mNearest(desc.preferNearestLockOnTarget), mAutoRetarget(desc.autoRetargetOnDefeat)

@@ -19,14 +19,14 @@
 | 用途 | 型 |
 |---|---|
 | シーンと環境 | SceneLayoutDesc、GroundDesc、Background2DDesc、SpawnerDesc、SpawnPointDesc、EnvironmentDesc |
-| キャラクター生成・制御 | CharacterDesc、PlayerControlDesc、PlayerSpawnDesc、NPCTalkDesc |
+| キャラクター定義・制御 | CharacterDesc、PlayerControlDesc、PlayerSpawnDesc、NPCTalkDesc |
 | 行動・戦闘 | CompanionDesc、ChaseBehaviorDesc、FleeBehaviorDesc、TargetingDesc、CombatBehaviorDesc |
 | オブジェクト・生成管理 | StaticObjectDesc、EffectActorDesc、LifecycleDesc |
 | ゲーム処理 | ProjectileDesc、ProjectileMotionDesc、InteractionDesc、EventTriggerComponent::Desc |
 | 会話・シナリオ | DialogueShotDesc、ScenarioDesc |
 | UI | HudGaugeDesc、PauseMenuDesc、ResultDesc |
 
-今回の詳細対象はシーン初期化で受け取る配置・環境・音声・HUD・キャラクター。SceneAudioDesc、HudLayoutDesc、character::CharacterData も含める。ScenarioDesc は ParseScenario と Play を持つ別の定義。ObjectData、SceneCaptureData、ParticleDefinition、TerrainAsset など参照先の独自形式は各定義の境界で扱う。生成用の型やコールバックを一律に JSON 化しない。
+今回の詳細対象はシーン初期化で受け取る配置・環境・音声・HUD・キャラクター。SceneAudioDesc、HudLayoutDesc も含める。ScenarioDesc は ParseScenario と Play を持つ別の定義。ObjectData、SceneCaptureData、ParticleDefinition、TerrainAsset など参照先の独自形式は各定義の境界で扱う。生成用の型やコールバックを一律に JSON 化しない。
 
 ## 配置
 
@@ -79,7 +79,7 @@ DefineUI の SetHudLayout と [ParseHudLayout](../../../ToyKit/src/KitUI/HUD/Hud
 
 ## キャラクター
 
-作品定義は [character::CharacterData](../../../ToyKit/include/KitCharacter/CharacterFile.h)。DefineWorld で RegisterPlayer に渡すと ID と Player ロールを検査する。StarRelay の NPC は登録した生成関数から CreateNPC に渡す。[CharacterFactory](../../../ToyKit/include/KitCharacter/CharacterFactory.h) が生成用の CharacterDesc に変換する。両型の単純な改名・統合は保留する。
+作品定義は [CharacterDesc](../../../ToyKit/include/KitCharacter/CharacterDesc.h)。DefineWorld で RegisterPlayer に渡すと ID と Player ロールを検査する。StarRelay の NPC は登録した生成関数から CreateNPC に渡す。[CharacterFactory](../../../ToyKit/include/KitCharacter/CharacterFactory.h) が生成用の CharacterCreateInfo に変換する。生成設定は [CharacterCreateInfo.h](../../../ToyKit/include/KitCharacter/CharacterCreateInfo.h) に分離した。
 
 ファイルは [CharacterFile.cpp](../../../ToyKit/src/KitCharacter/CharacterFile.cpp) の Decode が形式と範囲、UsesMotion が必要なモーションを判定する。編集は Gear のゲーム内パネルとは別の [Studio CharacterDesigner](../../../tools/Studio/CharacterDesigner) が担当し、SaveCharacter を使う。
 

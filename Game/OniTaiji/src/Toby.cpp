@@ -24,7 +24,7 @@ struct TobyState
 
     // プレイヤー個体にだけ共有状態を作る。登録時や一覧出力時には呼ばれない。
     static std::shared_ptr<TobyState> Create(toy::Application* app, toy::kit::Character& body,
-                                             const toy::kit::character::CharacterData& data)
+                                             const toy::kit::CharacterDesc& data)
     {
         if (data.role != toy::kit::character::CharacterRole::Player)
         {

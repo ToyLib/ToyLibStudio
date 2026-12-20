@@ -23,7 +23,7 @@ mDialogue->Show("次の村まで一緒に行こう。", [this] {
 
 会話中はカメラの移動、選択肢の表示、復帰を通じて、二人の `Prefab::UpdatePausedIdle(dt)` を呼びます。通常の Actor 更新は停止したままです。`Character` は骨格アニメーションだけを進め、走行などのループ再生からは 0.15 秒で待機に切り替えます。
 
-プレイヤーは `player.motions.idle`、NPC は `motions.idle` を使用します。`CharacterDesc` を直接作る場合は `idleClip` に待機クリップ番号を設定します。未設定、明示的な再生停止中、単発モーション中は姿勢を保ちます。ポーズ中にも自身で更新される Actor は二重更新を避けるため対象外です。
+プレイヤーは `player.motions.idle`、NPC は `motions.idle` を使用します。`CharacterCreateInfo` を直接作る場合は `idleClip` に待機クリップ番号を設定します。未設定、明示的な再生停止中、単発モーション中は姿勢を保ちます。ポーズ中にも自身で更新される Actor は二重更新を避けるため対象外です。
 
 ## 構図を調整する
 

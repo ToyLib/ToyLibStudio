@@ -25,7 +25,7 @@ inline void CheckRelayDelivery(toy::Application& app)
         rejected = std::string_view(e.what()).find("Greeting: missing action Missing.Action") != std::string_view::npos;
     }
     CHECK(rejected);
-    auto target = std::make_unique<Character>(&app, character::MakeNPCDesc(master));
+    auto target = std::make_unique<Character>(&app, character::MakeNPCCreateInfo(master));
     target->SetPosition(Vector3(10, 0, 0));
     {
         auto patrol = registry;
@@ -55,7 +55,7 @@ inline void CheckRelayDelivery(toy::Application& app)
     // 同じ登録内容で C++ と Lua の出迎えを比較する。作品のファイルは変更しない。
     for (const auto* language : {"C++", "Lua"})
     {
-        auto guest = std::make_unique<Character>(&app, character::MakeNPCDesc(master));
+        auto guest = std::make_unique<Character>(&app, character::MakeNPCCreateInfo(master));
         guest->SetPosition(Vector3(5, 0, 0));
         auto graph = registry.nativeGraphs.at("Receptionist");
         graph.states.at(1).implementation = language;

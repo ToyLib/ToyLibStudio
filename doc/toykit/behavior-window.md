@@ -15,7 +15,7 @@ ImGuiSystem の共用 Editor は複数パネルを切り替えるため、そこ
 ## 14.6.2　編集とプレビュー
 
 - Behavior Designer ボタンで開き、再押下で前面へ。タイトルに対象を表示。
-- Workspace が CharacterData、BehaviorDesigner、RuntimePreview を一つずつ保持。
+- Workspace が CharacterDesc、BehaviorDesigner、RuntimePreview を一つずつ保持。
   子の表示中は対象の変更・複製や別テストの開始を親で止め、モデル設定と
   ビューポートは利用可能にする。親パネルを閉じても Workspace は存続する。
 - 子の上部に対象・保存・再読込・Test draft、左に State、右に実装別の設定と

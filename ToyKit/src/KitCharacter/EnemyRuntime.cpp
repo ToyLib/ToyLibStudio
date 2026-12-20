@@ -83,7 +83,7 @@ struct RepeatAction final : Behavior
 } // namespace
 
 // 敵の戦闘設定をもとに、追跡や攻撃中に要求できるアクションを登録する。
-void CharacterRegistry::CombatActions(const character::CharacterData& data)
+void CharacterRegistry::CombatActions(const CharacterDesc& data)
 {
     const auto clips = data.motions;
     auto repeat = [&](const char* id, std::string action) {
@@ -232,7 +232,7 @@ void CharacterRegistry::CombatActions(const character::CharacterData& data)
     RegisterAction(std::move(melee));
 }
 
-void CharacterRuntime::ConfigureCombat(const character::CharacterData& data, character::EnemyTargeting targeting,
+void CharacterRuntime::ConfigureCombat(const CharacterDesc& data, character::EnemyTargeting targeting,
                                       Prefab* player, character::CompanionDesc distances)
 {
     context.traits["healthRatio"] = 1.f;

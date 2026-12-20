@@ -66,7 +66,7 @@ Scene Editor で `RefreshCharacters()` を呼ぶと、Studio のキャラクタ�
 
 ## 3. 身体と行動の組み合わせ
 
-`CharacterData` は保存する定義、`CharacterDesc` は身体の生成設定、`Character` は実行時の身体です。人間も動物も同じ `Character` を使います。
+`CharacterDesc` は C++ と JSON で共有する作品定義、`CharacterCreateInfo` は身体の生成設定、`Character` は実行時の身体です。人間も動物も同じ `Character` を使います。
 
 `Agent<Character>` が身体と任意の `IBehavior` を所有します。身体の型にかかわらず、行動は `Prefab&` を介して操作できます。追跡などに必要なセンサーは身体側で有効にします。異なる身体を持つ Agent を共通に扱うときは [IAgent](../reference/toykit/03-kit-behavior.md) を使います。
 

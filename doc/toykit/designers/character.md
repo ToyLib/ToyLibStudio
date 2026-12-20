@@ -268,7 +268,7 @@ Lua ペインで `ctx:request("` と入力すると候補が表示される。�
 
 ## キャラクター定義をゲームで使う
 
-**Save** で Character JSON を保存する。C++ からは [CharacterFile.h](../../../ToyKit/include/KitCharacter/CharacterFile.h) の LoadCharacter で同じ定義を読み込める。行動や対象選択は Behavior Designer の **Save** で StateGraph に保存する。JSON と C++ の出力タブは廃止した。
+**Save** で Character JSON を保存する。C++ からは [CharacterFactory.h](../../../ToyKit/include/KitCharacter/CharacterFactory.h) の LoadCharacter で同じ定義を読み込める。行動や対象選択は Behavior Designer の **Save** で StateGraph に保存する。JSON と C++ の出力タブは廃止した。
 
 ## 新しいモデルから作成する
 

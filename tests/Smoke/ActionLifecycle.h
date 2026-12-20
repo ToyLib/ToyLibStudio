@@ -41,9 +41,9 @@ inline rt::ActionSpec Spell(Counters& counts, std::string id = "Test.Cast")
     return spec;
 }
 
-inline void Check(toy::Application& app, character::CharacterData npc)
+inline void Check(toy::Application& app, CharacterDesc npc)
 {
-    Character body(&app, character::MakeNPCDesc(npc));
+    Character body(&app, character::MakeNPCCreateInfo(npc));
     Counters counts;
     rt::CharacterRegistry registry;
     registry.RegisterAction(Spell(counts));
@@ -134,7 +134,7 @@ struct Caster final : rt::Behavior
     }
 };
 
-inline void CheckStates(toy::Application& app, character::CharacterData data,
+inline void CheckStates(toy::Application& app, CharacterDesc data,
                         const std::filesystem::path& gameRoot, const std::string& language)
 {
     data.hp = 10;
@@ -214,7 +214,7 @@ inline void CheckStates(toy::Application& app, character::CharacterData data,
     CHECK(counts.ends == counts.starts);
 }
 
-inline void CheckCombo(toy::Application& app, character::CharacterData data,
+inline void CheckCombo(toy::Application& app, CharacterDesc data,
                        const std::filesystem::path& gameRoot, const std::string& language)
 {
     struct Combat final : rt::Behavior

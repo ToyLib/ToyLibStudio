@@ -5,6 +5,7 @@
 #include <chrono>
 #include "KitCharacter/StateMachinePresets.h"
 #include "KitCharacter/AttackAction.h"
+using toy::kit::CharacterDesc;
 using namespace toy::kit::runtime;
 
 // キャラクターの実行環境を組み立て、状態の遷移とアクションの寿命を検証する。
@@ -156,7 +157,7 @@ int main()
         CHECK(CharacterAPIExporter::Verify("Probe", dir));
         CharacterDefinitions cache;
         const auto path = dir / "Probe.json";
-        CharacterData one;
+        CharacterDesc one;
         one.id = "One";
         one.stateGraph = "Other";
         CHECK(probe.GraphId(one) == "Common" && probe.assignments.at("Two") == "Common");
@@ -261,7 +262,7 @@ int main()
     catch (const std::invalid_argument&)
     {
     }
-    CharacterData npc;
+    CharacterDesc npc;
     npc.stateGraph = "Probe";
     npc.role = CharacterRole::NPC;
     StateGraph graph{"Probe", "Wait", {{"Wait","Test.Wait",{},{}}, {"Later","Test.Wait",{},{}}}, {}};

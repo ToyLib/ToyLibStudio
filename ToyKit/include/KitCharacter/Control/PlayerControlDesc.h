@@ -39,7 +39,7 @@ inline constexpr PlayerMotionBinding PlayerMotionBindings[] = {
 
 //=============================================================================
 // PlayerControlDesc
-//  プレイヤー専用の設定。MakePlayerDesc でロックオンとカメラの設定を本体に渡す。
+//  プレイヤー専用の設定。MakePlayerCreateInfo でロックオンとカメラの設定を本体に渡す。
 //=============================================================================
 struct PlayerControlDesc
 {

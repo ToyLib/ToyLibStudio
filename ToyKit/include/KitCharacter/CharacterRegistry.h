@@ -50,17 +50,17 @@ struct CharacterRegistry
         std::any state;
         std::function<void(float)> update;
     };
-    using Bind = std::function<Resident(CharacterRegistry&, Application*, Character&, const character::CharacterData&)>;
+    using Bind = std::function<Resident(CharacterRegistry&, Application*, Character&, const CharacterDesc&)>;
     std::vector<Bind> binders;
     bool standardInstalled = false;
     using Module = void (*)(CharacterRegistry&);
     static bool Link(const std::string& game, void (*load)());
     static void AddModule(const std::string& game, Module module);
     // 本編は作品がマウントした入力だけを使い、Generated は参照しない。
-    static CharacterRegistry ForRuntime(const AssetManager& assets, const character::CharacterData& data,
+    static CharacterRegistry ForRuntime(const AssetManager& assets, const CharacterDesc& data,
                                          std::shared_ptr<CharacterDefinitions> definitions = {});
     // 制作時のみ Generated の照合と未リンク API の復元を行う。
-    static CharacterRegistry ForProject(const std::filesystem::path& game, const character::CharacterData& data,
+    static CharacterRegistry ForProject(const std::filesystem::path& game, const CharacterDesc& data,
                                          std::shared_ptr<CharacterDefinitions> definitions = {});
     std::shared_ptr<CharacterDefinitions> definitions;
     std::filesystem::path gameRoot;
@@ -74,8 +74,8 @@ struct CharacterRegistry
     std::string LuaAnnotations() const;
     std::filesystem::path ScriptPath(const BehaviorSpec& spec) const;
     std::unique_ptr<Behavior> Create(const character::StateDefinition& row, const std::string& actor) const;
-    void Standard(const character::CharacterData& data);
-    void CombatActions(const character::CharacterData& data);
+    void Standard(const CharacterDesc& data);
+    void CombatActions(const CharacterDesc& data);
     // Empty when the graph needs no implementation from an unlinked game.
     using ActionUsers = std::map<std::string, std::vector<std::string>>;
     ActionUsers CollectActionUsers(const StateGraph& definition) const;
@@ -84,9 +84,9 @@ struct CharacterRegistry
     const BehaviorSpec& StateParameters(const character::StateDefinition& row) const;
     character::BehaviorArgs ResolveParameters(const character::StateDefinition& row) const;
     character::CompanionDesc CompanionDistances(const StateGraph& definition) const;
-    void Validate(const character::CharacterData& data, const StateGraph& definition) const;
+    void Validate(const CharacterDesc& data, const StateGraph& definition) const;
     std::map<std::string, std::string> assignments;
-    std::string GraphId(const character::CharacterData& data) const;
+    std::string GraphId(const CharacterDesc& data) const;
     std::map<std::string, StateGraph> nativeGraphs;
     std::map<std::string, BehaviorSpec> behaviors;
     std::map<std::string, Condition> conditions;

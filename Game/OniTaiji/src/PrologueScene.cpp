@@ -19,7 +19,7 @@ void PrologueScene::RegisterCast(const std::string& id, toy::kit::TargetHandle& 
         {
             return nullptr;
         }
-        auto desc = toy::kit::character::MakeNPCDesc(*data);
+        auto desc = toy::kit::character::MakeNPCCreateInfo(*data);
         desc.displayName.clear();
         auto actor = std::make_unique<CastActor>(app, desc, pos);
         // レイアウトから実際に生成された個体を、後続の DefineUI で引けるようにする。

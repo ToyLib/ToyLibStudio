@@ -14,7 +14,7 @@ Character::~Character()
     }
 }
 
-void Character::SetupPresentation(const CharacterDesc& desc)
+void Character::SetupPresentation(const CharacterCreateInfo& desc)
 {
     auto sound = [&](const std::string& path, float volume) {
         auto* component = GetActor()->CreateComponent<toy::SoundComponent>();

@@ -181,7 +181,7 @@ void CheckPlayerSkills(toy::Application& app)
 }
 
 // Compare the requests before actual Actions can consume MP or change the target.
-void CheckPlayerInputParity(const toy::AssetManager& assets, toy::kit::Character& body, const toy::kit::character::CharacterData& player)
+void CheckPlayerInputParity(const toy::AssetManager& assets, toy::kit::Character& body, const toy::kit::CharacterDesc& player)
 {
     namespace rt = toy::kit::runtime;
     using toy::Button;
@@ -448,7 +448,7 @@ void CheckFighters(toy::Application& app)
     for (const std::string id : {"Cactoro", "Dino", "Orc", "Bunny"})
     {
         auto data = ReadCharacter("Game/OniTaiji/Studio/Characters/" + id + ".json");
-        Character target(&app, MakePlayerDesc(player));
+        Character target(&app, MakePlayerCreateInfo(player));
         auto agent = CreateEnemy(data, &app, Vector3::Zero, &target);
         auto* actor = dynamic_cast<rt::CharacterRuntime*>(agent.get());
         CHECK(actor);
@@ -596,7 +596,7 @@ void CheckRuntimeNPC(toy::Application& app)
         toy::kit::TargetHandle handle;
         {
             const Vector3 pos(1, 0, 3);
-            onitaiji::CastActor cast(&app, MakeNPCDesc(load(id)), pos);
+            onitaiji::CastActor cast(&app, MakeNPCCreateInfo(load(id)), pos);
             handle = cast.GetBody().GetTargetHandle();
             cast.Update(.016f);
             CHECK(!cast.GetBehavior() && handle.Resolve() == &cast.GetBody());
@@ -604,7 +604,7 @@ void CheckRuntimeNPC(toy::Application& app)
         }
         CHECK(!handle.Resolve());
     }
-    Character player(&app, MakePlayerDesc(load("Toby")));
+    Character player(&app, MakePlayerCreateInfo(load("Toby")));
     auto noriko = ParseCharacter(CharacterJson(load("Noriko")));
     auto roam = rt::ReadDefinition("Game/OniTaiji/Studio/StateGraphs/Noriko.json").states.front();
     CHECK(roam.parameters.at("moveSpeed") == 4 && roam.parameters.at("stopRange") == 0);

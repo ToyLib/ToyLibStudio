@@ -7,7 +7,7 @@ namespace toy::kit::runtime {
 class CharacterRuntime final : public TypedAgent<Character>
 {
 public:
-    CharacterRuntime(Application* app, const character::CharacterData& data, const AgentPlacement& placement,
+    CharacterRuntime(Application* app, const CharacterDesc& data, const AgentPlacement& placement,
                      Prefab* target, CharacterRegistry registry, const StateGraph* draft = nullptr,
                      character::EnemyTargeting targeting = character::EnemyTargeting::Fixed);
     ~CharacterRuntime() override { Stop(); }
@@ -57,7 +57,7 @@ private:
     Character body;
     std::vector<CharacterRegistry::Resident> residents;
     void UpdateResidents(float dt);
-    void ConfigureCombat(const character::CharacterData& data, character::EnemyTargeting targeting,
+    void ConfigureCombat(const CharacterDesc& data, character::EnemyTargeting targeting,
                          Prefab* player, character::CompanionDesc distances);
     std::function<void(float)> sense;
     bool regrouping = false;

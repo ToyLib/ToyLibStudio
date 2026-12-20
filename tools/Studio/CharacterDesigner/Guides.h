@@ -27,7 +27,7 @@ inline toy::Cube ColliderBounds(const toy::Cube& mesh, float scale, const Collid
     return Bounds::AdjustedBounds(box, Vector3(o[0], o[1], o[2]) * scale, Vector3(s[0], s[1], s[2]));
 }
 
-inline float NearRadius(const CharacterData& c)
+inline float NearRadius(const CharacterDesc& c)
 {
     return std::min(c.sight, c.nearDistance);
 }
@@ -69,7 +69,7 @@ struct Guides : studio::PreviewGuides
         }
     }
 
-    void Sensor(const CharacterData& c, bool top) const
+    void Sensor(const CharacterDesc& c, bool top) const
     {
         toy::DrawSensorGuide(Math::ToRadians(c.fov), c.sight, NearRadius(c), top,
             [&](const Vector3& a, const Vector3& b, bool nearRange)

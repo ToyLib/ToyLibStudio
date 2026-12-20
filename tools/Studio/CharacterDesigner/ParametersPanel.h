@@ -9,7 +9,7 @@ namespace character_designer::parameters {
 using namespace toy::kit::character;
 inline constexpr auto clamp = ImGuiSliderFlags_AlwaysClamp;
 
-inline void Player(CharacterData& c)
+inline void Player(CharacterDesc& c)
 {
     ImGui::SeparatorText("Player");
     ImGui::Checkbox("Orbit wall collision", &c.player.orbitWallCollision);
@@ -28,7 +28,7 @@ inline void Player(CharacterData& c)
     }
 }
 
-inline void Stats(CharacterData& c)
+inline void Stats(CharacterDesc& c)
 {
     ImGui::SliderInt("HP", &c.hp, 1, 500, "%d", clamp);
     ImGui::SetItemTooltip("最大 HP です。");
