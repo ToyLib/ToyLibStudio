@@ -252,4 +252,21 @@ void Toby::RegisterConditions()
     });
 }
 
+// 先に登録した遷移から評価する。死亡を最優先し、会話終了後は直前の状態に戻る。
+void Toby::RegisterStates()
+{
+    auto graph = Graph("Toby", "Field");
+    graph.AnyState()
+        .On("ToyKit.Defeated", "Dead", toy::kit::runtime::Operation::Reset)
+        .On("ToyKit.Dialogue", "Dialogue", toy::kit::runtime::Operation::Push);
+
+    graph.From("Dialogue").On("ToyKit.DialogueEnded", "", toy::kit::runtime::Operation::Pop);
+    graph.State("Field").Behavior<TobyField>()
+        .On("OniTaiji.Toby.TargetLocked", "Battle");
+    graph.State("Battle").Lua("OniTaiji.Toby.Battle")
+        .On("OniTaiji.Toby.TargetReleased", "Field");
+    graph.State("Dialogue").Behavior("ToyKit.Inactive");
+    graph.State("Dead").Behavior("ToyKit.Inactive");
+}
+
 } // namespace onitaiji

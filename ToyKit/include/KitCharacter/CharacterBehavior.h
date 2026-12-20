@@ -263,6 +263,7 @@ struct StateGraph
 };
 
 void ValidateStructure(const StateGraph& definition);
+StateGraph ParseDefinition(const std::string& json, const std::string& expectedId);
 StateGraph ReadDefinition(const std::filesystem::path& file);
 std::string DefinitionJson(const StateGraph& definition);
 void WriteDefinition(const std::filesystem::path& directory, const StateGraph& definition, bool overwrite);

@@ -19,6 +19,8 @@ private:
     void RegisterBehaviors() override;
     // 技を中断せずに探索と戦闘を切り替えられる条件を登録する。
     void RegisterConditions() override;
+    // JSON がない場合の初期構成と Designer の展開元を登録する。
+    void RegisterStates() override;
 };
 
 } // namespace onitaiji

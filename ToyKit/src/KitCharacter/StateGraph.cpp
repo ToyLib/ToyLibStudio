@@ -30,12 +30,8 @@ void ValidateStructure(const StateGraph& d)
             throw std::invalid_argument("Invalid transition " + r.from + " -> " + r.to);
 }
 
-StateGraph ReadDefinition(const std::filesystem::path& file)
+static StateGraph DecodeDefinition(const Json& root, const std::string& expectedId)
 {
-    TOY_PROFILE_SCOPE(graph);
-    std::ifstream input(file);
-    if (!input) throw std::runtime_error("Missing behavior " + file.string());
-    const auto root = Json::parse(input);
     StateGraph d;
     if (root.contains("agent"))
     {
@@ -47,7 +43,7 @@ StateGraph ReadDefinition(const std::filesystem::path& file)
         d.agent.detectionDistance = a.at("detectionDistance").get<float>();
     }
     d.id = root.at("id");
-    if (root.at("version") != 1 || file.stem() != d.id) throw std::invalid_argument("Invalid version or ID: " + d.id);
+    if (root.at("version") != 1 || expectedId != d.id) throw std::invalid_argument("Invalid version or ID: " + d.id);
     d.initial = root.at("initial");
     for (const auto& r : root.at("states").get_ref<const Json::array_t&>())
         d.states.push_back({r.at("id"), r.at("behavior"), {}, r.value("parameters", character::BehaviorArgs{}), r.value("implementation", "C++"),
@@ -61,6 +57,19 @@ StateGraph ReadDefinition(const std::filesystem::path& file)
     }
     ValidateStructure(d);
     return d;
+}
+
+StateGraph ReadDefinition(const std::filesystem::path& file)
+{
+    TOY_PROFILE_SCOPE(graph);
+    std::ifstream input(file);
+    if (!input) throw std::runtime_error("Missing behavior " + file.string());
+    return DecodeDefinition(Json::parse(input), file.stem().string());
+}
+
+StateGraph ParseDefinition(const std::string& json, const std::string& expectedId)
+{
+    return DecodeDefinition(Json::parse(json), expectedId);
 }
 
 std::string DefinitionJson(const StateGraph& d)

@@ -54,7 +54,8 @@ def resolve(root, report):
         scripts.add(entry["script"])
 
     for graph in report["graphs"]:
-        files.add(graph["graph"])
+        if graph["graph"] is not None:
+            files.add(graph["graph"])
         for state in graph["states"]:
             if state["implementation"] == "Lua":
                 include(state)

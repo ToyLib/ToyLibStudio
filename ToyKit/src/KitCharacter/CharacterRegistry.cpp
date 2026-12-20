@@ -220,6 +220,9 @@ CharacterRegistry CharacterRegistry::ForProject(const std::filesystem::path& gam
             {
                 auto copy = registry;
                 copy.offline = true;
+                if (json.contains("stateGraphs"))
+                    for (const auto& [id, graph] : json.at("stateGraphs").items())
+                        copy.nativeGraphs.emplace(id, ParseDefinition(graph.dump(), id));
                 for (const auto& a : json.at("actions"))
                 {
                     std::string id = a.at("id");
@@ -632,6 +635,8 @@ std::string CharacterRegistry::Metadata(const std::string& game) const
 {
     Json out{{"version", 1}, {"game", game}, {"actions", Json::array()}, {"behaviors", Json::array()},
              {"conditions", Json::array()}, {"hooks", {"onEnter","onSuspend","onResume","onExit","onInput","onTick"}}};
+    for (const auto& [id, graph] : nativeGraphs)
+        out["stateGraphs"][id] = Json::parse(DefinitionJson(graph));
     for (const auto& [id, spec] : actions)
         out["actions"].push_back({{"id", id}, {"description", spec.description}, {"playerOnly", spec.playerOnly},
             {"requiresInput", spec.requiresInput}, {"walkOffset", spec.walkOffset}, {"service", spec.service},

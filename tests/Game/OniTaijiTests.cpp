@@ -10,6 +10,11 @@ void RunOniTaijiTests()
     const auto registry = toy::kit::runtime::CharacterRegistry::ForProject(game, player);
     const auto graph = toy::kit::runtime::ReadDefinition(game / "Studio/StateGraphs/Toby.json");
     registry.Validate(player, graph);
+    const auto& native = registry.nativeGraphs.at("Toby");
+    registry.Validate(player, native);
+    CHECK(native.initial == "Field" && native.states.size() == 4);
+    CHECK(native.transitions.front().operation == toy::kit::runtime::Operation::Reset);
+    CHECK(native.transitions.at(2).operation == toy::kit::runtime::Operation::Pop);
     // Designer が先に取得した登録内容と、ゲーム起動後の登録内容が一致する。
     CHECK(!registry.offline && registry.actions.contains("OniTaiji.Toby.Slash"));
     CHECK(!registry.actions.contains("StarRelay.Magnet"));

@@ -10,7 +10,7 @@ def read(path):
     return json.loads(path.read_text(encoding="utf-8"))
 
 
-def definitions(folder, *, recursive=False, match_stem=True):
+def definitions(folder, *, recursive=False, match_stem=True, allow_empty=False):
     result = {}
     for path in sorted(folder.glob("**/*.json" if recursive else "*.json")):
         data = read(path)
@@ -19,7 +19,7 @@ def definitions(folder, *, recursive=False, match_stem=True):
         if data["id"] in result:
             raise ValueError(f"Duplicate ID: {path}")
         result[data["id"]] = (path, data)
-    if not result:
+    if not result and not allow_empty:
         raise ValueError(f"No definitions in {folder}")
     return result
 
@@ -35,7 +35,12 @@ def inventory(root, game, scanner=None):
     actions = {item["id"] for item in api["actions"]}
     player_only = {item["id"] for item in api["actions"] if item.get("playerOnly")}
     conditions = set(api["conditions"])
-    graphs = definitions(studio / "StateGraphs")
+    graphs = definitions(studio / "StateGraphs", allow_empty=True)
+    for key, graph in api.get("stateGraphs", {}).items():
+        if graph["id"] != key or graph["version"] != 1:
+            raise ValueError(f"Invalid native graph: {game}/{key}")
+        if key not in graphs:
+            graphs[key] = (None, graph)
     characters = definitions(studio / "Characters", recursive=True)
     scripts = {}
     if not kit.is_dir():
@@ -106,7 +111,8 @@ def inventory(root, game, scanner=None):
                 equipped[actor].update(required)
             entry["requiredActions"] = sorted(required)
             states.append(entry)
-        rows.append({"graph": relative(graph_file),
+        rows.append({"graph": relative(graph_file) if graph_file else None,
+                     **({"nativeId": name} if not graph_file else {}),
                      "characters": users[name], "conditions": rules, "states": states})
 
     # The registry scans every declaration, including optional implementations.

@@ -148,6 +148,7 @@ public:
         graph.states.emplace_back().id = std::move(id);
         return Row(graph);
     }
+    Transitions From(std::string id) { return Transitions(graph, std::move(id)); }
     Transitions AnyState() { return Transitions(graph, "*"); }
     character::AgentSettings& Agent() { return graph.agent; }
 };

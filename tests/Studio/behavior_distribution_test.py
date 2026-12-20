@@ -24,6 +24,12 @@ def exercise(root, scanner):
         (package / catalog).parent.mkdir()
         shutil.copyfile(repo / catalog, package / catalog)
         assert manifest(package, game, scanner) == dict(report, excludedScripts=[])
+        if game == "OniTaiji":
+            graph = "Game/OniTaiji/Studio/StateGraphs/Toby.json"
+            (package / graph).unlink()
+            native = manifest(package, game, scanner)
+            assert not native["diagnostics"], native["diagnostics"]
+            assert set(native["files"]) == set(report["files"]) - {graph}
 
     project = root / "StarRelay"
     master = project / "Game/StarRelay/Studio/Characters/Master.json"
