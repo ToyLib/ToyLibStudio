@@ -4,6 +4,7 @@
 #include "LuaEditor.h"
 #include "KitScript/LuaBehavior.h"
 #include <algorithm>
+#include <array>
 #include <fstream>
 
 namespace character_designer {
@@ -13,7 +14,14 @@ namespace character_designer {
 class BehaviorDesigner
 {
     rt::StateGraph draft;
-    std::string saved, stateID, message;
+    std::string saved, stateID, message, operationError;
+
+    static void ErrorText(const std::string& text)
+    {
+        ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1.f, .52f, .42f, 1.f));
+        ImGui::TextWrapped("%s", text.c_str());
+        ImGui::PopStyleColor();
+    }
     BehaviorDraft edits;
     std::string script, source;
     std::string copyName;
@@ -150,14 +158,18 @@ class BehaviorDesigner
         if (!spec.description.empty()) ImGui::TextWrapped("%s", spec.description.c_str());
         if (spec.catalogOnly && kind == Kind::Native) ImGui::TextWrapped("ゲーム未リンク。設定のみ編集できます。");
         auto& values = draft.states[selected].parameters;
-        for (const auto& [key, initial] : spec.defaults)
-        {
+        const auto issue = spec.ParameterIssue(values);
+        const auto resolved = spec.Resolve(values);
+        const auto fieldRow = [&](const std::string& key, float initial) {
+            const bool invalid = issue && issue->key == key;
             ImGui::PushID(key.c_str());
             const auto it = spec.fields.find(key);
             const rt::CharacterRegistry::Field fallback{key, "", 0.f, std::max(100.f, initial), .01f};
             const auto& field = it == spec.fields.end() ? fallback : it->second;
-            float value = values.contains(key) ? values.at(key) : initial;
+            float value = resolved.at(key);
+            if (invalid) ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1.f, .52f, .42f, 1.f));
             ImGui::Text("%s  %s", field.label.c_str(), field.unit.c_str());
+            if (invalid) ImGui::PopStyleColor();
             ImGui::SetNextItemWidth(-80);
             if (ImGui::DragFloat("##value", &value, field.step, field.min, field.max, "%.3f", ImGuiSliderFlags_AlwaysClamp))
                 values[key] = value;
@@ -165,8 +177,19 @@ class BehaviorDesigner
             ImGui::BeginDisabled(!values.contains(key));
             if (ImGui::SmallButton("Reset")) values.erase(key);
             ImGui::EndDisabled();
+            if (invalid) ErrorText(issue->message);
             ImGui::PopID();
+        };
+        const bool follow = spec.parameterSchema == "ToyKit.Preset.FollowLeader";
+        constexpr std::array order{"stopDistance", "followDistance", "returnDistance", "maxLeaderDistance"};
+        if (follow)
+        {
+            ImGui::TextWrapped("停止 < 追従開始 <= 合流 < 離脱。離脱距離を超えると戦闘を中断し、合流距離まで戻ると索敵を再開します。");
+            for (auto key : order)
+                if (spec.defaults.contains(key)) fieldRow(key, spec.defaults.at(key));
         }
+        for (const auto& [key, initial] : spec.defaults)
+            if (!follow || std::ranges::find(order, key) == order.end()) fieldRow(key, initial);
     }
 
     void Inspector(const Project& project, const rt::CharacterRegistry& registry, const CharacterData& actor)
@@ -183,7 +206,7 @@ class BehaviorDesigner
         ImGui::SameLine();
         if (ImGui::RadioButton("Lua", kind == Kind::Lua)) kind = Kind::Lua;
         if (kind != assigned) ImGui::TextWrapped("候補を選ぶと %s を変更します。", row.behavior.c_str());
-        if (!row.parameters.empty()) ImGui::TextDisabled("変更するとこの状態の設定値をリセットします。");
+        if (!row.parameters.empty()) ImGui::TextDisabled("異なるパラメーター定義に変更すると設定値をリセットします。");
         ImGui::SetNextItemWidth(-1);
         if (ImGui::BeginCombo("##Behavior", kind == assigned ? row.behavior.c_str() : "Select Behavior"))
         {
@@ -207,7 +230,9 @@ class BehaviorDesigner
                     }
                     row.behavior = next;
                     row.implementation = kind == Kind::Native || (spec.preset && spec.create) ? "C++" : "Lua";
-                    row.parameters.clear();
+                    if (current == registry.behaviors.end() || spec.parameterSchema.empty() ||
+                        current->second.parameterSchema != spec.parameterSchema)
+                        row.parameters.clear();
                     current = registry.behaviors.find(id);
                 }
                 if (ImGui::IsItemHovered())
@@ -462,7 +487,7 @@ class BehaviorDesigner
     }
 
 public:
-    void ReportError(const std::string& text) { message = text; }
+    void ReportError(const std::string& text) { operationError = text; }
     const BehaviorDraft& Edits() const { return edits; }
     bool Dirty() const { return !edits.scripts.empty() || Changed(); }
     void Open(const rt::StateGraph& d)
@@ -477,6 +502,7 @@ public:
         parameterName.clear();
         newDefaults.clear();
         message.clear();
+        operationError.clear();
         source.clear();
         edits = {};
         copyName.clear();
@@ -505,10 +531,19 @@ public:
             if (ImGui::Button("Close")) *inlineVisible = false;
             ImGui::SameLine();
         }
-        if (ImGui::Button("Save"))
+        auto registry = rt::CharacterRegistry::ForProject(project.game, character);
+        edits.Apply(registry);
+        std::string validation;
+        try { registry.Validate(character, draft); }
+        catch (const std::exception& e) { validation = e.what(); }
+        ImGui::BeginDisabled(!validation.empty());
+        const bool save = ImGui::Button("Save");
+        ImGui::EndDisabled();
+        if (save)
         {
             Save(project, index, character, shared ? opened : std::filesystem::path{}, baseline);
             if (shared && remember) remember();
+            return;
         }
         ImGui::SameLine();
         bool reload = ImGui::Button("Reload");
@@ -530,12 +565,11 @@ public:
         {
             index.Refresh(project);
             Open(index.definitions.at(draft.id));
+            return;
         }
-        auto registry = rt::CharacterRegistry::ForProject(project.game, character);
-        edits.Apply(registry);
         const auto blocked = registry.UnlinkedDependency(draft);
         ImGui::SameLine();
-        ImGui::BeginDisabled(!blocked.empty());
+        ImGui::BeginDisabled(!validation.empty() || !blocked.empty());
         bool play = ImGui::Button("Play");
         ImGui::EndDisabled();
         if (play)
@@ -553,7 +587,7 @@ public:
         bool duplicate = false;
         if (ImGui::BeginPopup("Options"))
         {
-            duplicate = ImGui::MenuItem("Duplicate graph...", nullptr, false, !opened.empty());
+            duplicate = ImGui::MenuItem("Duplicate graph...", nullptr, false, !opened.empty() && validation.empty());
             ImGui::EndPopup();
         }
         if (duplicate) ImGui::OpenPopup("Duplicate graph");
@@ -568,12 +602,17 @@ public:
             {
                 Save(project, index, character, opened, baseline);
                 if (remember) remember();
+                return;
             }
         }
         if (shared) ImGui::TextWrapped("Save で専用の行動を作成し、キャラクター設定も保存します。");
+        if (!validation.empty()) ErrorText("保存・再生できません  " + validation);
+        if (!operationError.empty())
+        {
+            if (ImGui::SmallButton("Dismiss")) operationError.clear();
+            else { ImGui::SameLine(); ErrorText(operationError); }
+        }
         std::string issue = blocked;
-        try { registry.Validate(character, draft); }
-        catch (const std::exception& e) { if (issue.empty()) issue = e.what(); }
         for (const auto& [id, spec] : edits.scripts)
             if (std::ranges::none_of(draft.states, [&](const auto& row) { return row.implementation == "Lua" && row.behavior == id; }))
                 issue += "  未使用のため保存対象外  " + id;
