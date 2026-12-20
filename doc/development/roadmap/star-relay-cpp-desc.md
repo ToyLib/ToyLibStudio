@@ -6,7 +6,7 @@
 
 - C++ は型付きの定義を直接渡す。JSON の生成、再パース、ファイルの自動生成を経由しない。JSON を使う作品も同じ検証・適用処理を通す。
 - 入力元は定義ごとに明示する。ファイルの有無で C++ と JSON を切り替えない。移行した JSON と旧参照を同じ段階で撤去し、ビルド先に古いコピーがあっても使わない。
-- Gear は任意の表示・編集手段とする。C++ 定義を上書きできるように見せたり、実行時に無視される JSON を保存したりしない。ゲームの挙動と検証規則は Kit と作品が所有する。
+- 作品ごとに制作構成を固定する。C++ 定義を上書きできるように見せたり、実行時に無視される JSON を保存したりしない。ゲームの挙動と検証規則は Kit と作品が所有する。
 - 各段階で既存 API を確認し、Kit に新たな入力 API が必要なら用途・寿命・既存経路への影響を提示して追加前に判断する。先回りして一括登録 API を作らない。
 
 ## 手順と完了条件
@@ -16,10 +16,10 @@
 3. **HUD**　HudLayout で表示を定義する。スロットの検証、得点、残り時間、クリアと時間切れの表示を確認する。
 4. **Character と StateGraph と Behavior**　Toby と Master の定義、状態遷移、行動と必要な Action をコードに移す。C++ と Lua の行動、入力、配達、異常な定義の検出を確認する。
 5. **Lua の移動と Studio の撤去**　ゲーム固有の Lua は `Game/StarRelay/Scripts/Behaviors/`、監査・補完用の生成ファイルは `tools/Generated/StarRelay/` に置く。通常ビルドで Scripts をコピーし、起動・検査で Studio が再生成されないことを確認する。
-   - **別フェーズでの検討**　Kit は既定で Studio を探索せず、Gear が編集対象を明示する方式を検討する。Phase 5 では自動探索の仕様を変更しない。
 6. **独立性と制作手順**　Kit 単体の検証と Designer 連携を分離する。実際の Application で Gear、Studio、ToyGen への不要な依存がないことを確認する。README とサンプルを C++ と Lua から始める手順に更新する。
+7. **制作構成の固定と Studio 自動探索の撤去**　StarRelay は Kit 単体、OniTaiji は Gear を使用する。
 
-各段階で該当する回帰テストと StarRelaySmoke の GL・Vulkan、クリア・時間切れ・リスタートを確認する。最後にランチャー、--game、GearDebug の後付け、OniTaiji の JSON 編集も確認する。
+各段階で該当する回帰テストと StarRelaySmoke の GL・Vulkan、クリア・時間切れ・リスタートを確認する。最後にランチャー、--game、StarRelay の Gear 非依存性、OniTaiji の JSON 編集も確認する。
 
 ## Phase 4 の分割
 
@@ -35,3 +35,16 @@
 | 4.6 | Courier・Welcome・Patrol の Lua ファイル、必要な Action、既定値の対応をコードに移行 | 行動の付随 JSON を撤去し、Lua の依存検査を維持。Scripts の配置変更は Phase 5 で実施 |
 
 現在の Designer はキャラクターの JSON と生成 API を使ってプロジェクトを検査する。移行中は各段階で必要な生成 API を更新し、Phase 5 でゲームフォルダから外す。実行時の定義は生成 API に依存させない。
+
+## Phase 7 の分割
+
+ランチャーと `--game` は作品選択に使う。Kit 作品への GearDebug・GearEditor の後付けはサポートしない。Gear 内部の Debug と Editor の分離、Kit の JSON 読み込み能力、C++ と Lua の共通登録方法は維持する。配布対応は対象外とする。
+
+| 段階 | 作業と完了条件 |
+|---|---|
+| 7.1 | 起動ごとの Gear 選択、後付け専用の分岐・ビルド・テストを撤去する。StarRelay は直接起動・一覧・ツールからの遷移でも Gear を使わない。 |
+| 7.2 | Assets・Scripts・Shaders の基点を Studio マウントから独立させる。 |
+| 7.3 | Studio 使用作品を明示し、Kit の既定の探索を撤去する。OniTaiji・CoolClock・Starter の既存データを確認する。Kit API の追加は事前に判断する。 |
+| 7.4 | Character・Lua 宣言・BehaviorOverrides の暗黙の探索を整理し、古い Studio が StarRelay に影響しないことを検証する。 |
+| 7.5 | ランチャーの作品別構成を登録情報に集約し、再マウントやツール連携を含めて起動経路を統一する。 |
+| 7.6 | 旧仕様の参照・依存を再点検し、Kit 単体と Gear 作品の起動、編集、再開を回帰確認する。 |
