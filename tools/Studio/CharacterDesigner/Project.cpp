@@ -738,6 +738,10 @@ void BehaviorIndex::Refresh(const Project& project)
                 throw std::runtime_error("Duplicate or mismatched character ID: " + c.id);
             }
             const auto& id = Id(c);
+            if (c.role == CharacterRole::None && id.empty())
+            {
+                continue; // 編集用の定義は行動グラフの割り当て前でも保存できる。
+            }
             users[id].push_back(c.id);
             if (!definitions.contains(id))
             {

@@ -30,6 +30,11 @@ def exercise(root, scanner):
     (root / tool.parent).mkdir(parents=True)
     shutil.copyfile(repo / tool, root / tool)
     create_designer_fixture(root)
+    characters = root / "Game/StarRelay/Studio/Characters"
+    draft = json.loads((characters / "Guide.json").read_text())
+    draft.update(id="Draft", role="None")
+    draft.pop("stateGraph", None)
+    (characters / "Draft.json").write_text(json.dumps(draft))
 
     welcome = root / "Game/StarRelay/Scripts/Behaviors/Welcome.lua"
     original = welcome.read_text()

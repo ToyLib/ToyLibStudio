@@ -5,6 +5,7 @@
 #include "ToyLib.h"
 #include "Utils/JsonHelper.h"
 #include "../../tools/Studio/CharacterDesigner/Project.h"
+#include "../../tools/Studio/CharacterDesigner/ParametersPanel.h"
 #include "../../tools/Studio/CharacterDesigner/RuntimePreview.h"
 #include "../../Game/OniTaiji/src/FieldScene.h"
 #include "../../Game/OniTaiji/src/CharacterStatus.h"
@@ -167,6 +168,124 @@ void CheckPreviewRoute(toy::Application& app, CharacterDesc hero, const Characte
     target.OnCollision().Emit({attack});
     CHECK(target.GetStatus()->hp == 54);
     CHECK(CharacterJson(hero) == before && !enemy.parameters.GetInt("hp"));
+}
+
+// 役割・近接攻撃・操作設定の全組み合わせを、同じモデルと初期状態で比較する。
+void CheckRoleRoute(toy::Application& app, bool writing, CharacterRole role, bool melee, bool controls)
+{
+    const Project project{"RoleChecks"};
+    const bool player = role == CharacterRole::Player;
+    const bool fighter = role == CharacterRole::Enemy || role == CharacterRole::Companion;
+    const bool valid = player || (!controls && melee == fighter);
+    const rt::StateGraph graph{"Probe", "Ready", {{"Ready", "ToyKit.Inactive", {}, {}}}, {}};
+
+    CharacterDesc direct;
+    direct.id = std::string("Probe") + RoleNames[static_cast<int>(role)] + (melee ? "Armed" : "Peaceful") +
+                (controls ? "Custom" : "Default");
+    direct.model = "ToyKit/Models/Hero/hero_f.gltf";
+    direct.parameters = {{"score", 42}};
+    direct.motions.idle = 17;
+    direct.motions.flee = 11;
+    direct.motions.chase = 11;
+    if (role != CharacterRole::None)
+    {
+        direct.stateGraph = graph.id;
+    }
+    auto edited = direct;
+    edited.role = role == CharacterRole::NPC ? CharacterRole::Player : CharacterRole::NPC;
+    if (edited.role == CharacterRole::Player)
+    {
+        edited.player.emplace();
+    }
+    parameters::ChangeRole(edited, role);
+    parameters::SetMelee(edited, melee);
+    direct.role = role;
+    if (melee)
+    {
+        direct.combat.emplace();
+    }
+    if (controls)
+    {
+        auto& settings = direct.player.emplace();
+        settings.lockOn = !melee;
+        settings.motions.jump = 0;
+        if (player)
+        {
+            edited.player = settings;
+        }
+    }
+
+    auto input = nlohmann::json::parse(CharacterJson(edited));
+    if (melee)
+    {
+        input["combat"] = nlohmann::json::object();
+    }
+    else
+    {
+        input.erase("combat");
+    }
+    if (controls)
+    {
+        input["player"] = {{"lockOn", {{"enabled", !melee}}}, {"motions", {{"jump", 0}}}};
+    }
+    auto rejection = [](auto action) -> std::string {
+        try
+        {
+            action();
+        }
+        catch (const std::invalid_argument& error)
+        {
+            return error.what();
+        }
+        return {};
+    };
+    if (!valid)
+    {
+        const auto error = rejection([&] { MakeCharacterCreateInfo(direct); });
+        CHECK(!error.empty());
+        CHECK(rejection([&] { ParseCharacter(input.dump()); }) == error);
+        CHECK(rejection([&] { SaveCharacter(project.Characters(), direct, false); }) == error);
+        CHECK(!fs::exists(project.Characters() / (direct.id + ".json")));
+        const auto registry = rt::CharacterRegistry::ForProject(oni.game, direct);
+        CHECK(rejection([&] { registry.Validate(direct, graph); }) == error);
+        CHECK(!edited.player && edited.combat.has_value() == fighter);
+        return;
+    }
+
+    if (writing)
+    {
+        SaveCharacter(project.Characters(), edited, false);
+    }
+    const auto json = ParseCharacter(input.dump());
+    const auto saved = Open(project, direct.id);
+    for (const auto* data : {static_cast<const CharacterDesc*>(&direct), &json, &saved})
+    {
+        CHECK(CharacterJson(*data) == CharacterJson(direct));
+        auto registry = rt::CharacterRegistry::ForRuntime(*app.GetAssetManager(), *data);
+        if (role == CharacterRole::None)
+        {
+            CHECK(rejection([&] { rt::CharacterRuntime actor(&app, *data, {}, nullptr, registry, &graph); })
+                  == "Character runtime requires a role");
+            continue;
+        }
+        const bool lockOn = player && (controls ? !melee : melee);
+        CHECK(data->ResolveLockOn() == lockOn);
+        auto check = [&](Character& body, const auto& machine) {
+            CHECK(machine.Current() == "Ready" && body.GetInt("score") == 42);
+            CHECK(!body.GetStatus() && !body.IsDefeated() && !body.IsAttackColliderActive());
+            CHECK((AttackCollider(body) != nullptr) == melee);
+            auto* owner = body.GetBodyCollider()->GetOwner();
+            CHECK((owner->GetComponent<toy::DirMoveComponent>() != nullptr) == player);
+            CHECK((owner->GetComponent<toy::OrbitCameraComponent>() != nullptr) == player);
+            CHECK((owner->GetComponent<toy::SensorComponent>() != nullptr) == (!player || lockOn));
+        };
+        {
+            rt::CharacterRuntime actor(&app, *data, {}, nullptr, registry, &graph);
+            check(actor.GetBody(), actor.Machine());
+        }
+        RuntimePreview preview(app, oni, *data, graph, *data, Vector3(0, 0, 3));
+        check(preview.Body(), preview.Machine());
+    }
 }
 
 // モデルとグラフは実作品から借り、各経路の期待値は JSON への変換前に決める。
@@ -649,6 +768,17 @@ struct Workflow : toy::Application
         if (std::ifstream(".workflow-profile") >> count)
         {
             return ProfileField(count);
+        }
+        for (auto role : {CharacterRole::None, CharacterRole::Player, CharacterRole::NPC,
+                          CharacterRole::Enemy, CharacterRole::Companion})
+        {
+            for (bool melee : {false, true})
+            {
+                for (bool controls : {false, true})
+                {
+                    CheckRoleRoute(*this, writing, role, melee, controls);
+                }
+            }
         }
         CheckCharacterRoutes(*this, writing);
         // 一時プロジェクトで Toby の差分だけを保存し、再起動後も本編が Lua 版を選ぶことを確認する。

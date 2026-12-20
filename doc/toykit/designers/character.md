@@ -279,7 +279,7 @@ Lua ペインで `ctx:request("` と入力すると候補が表示される。�
 ## 新しいモデルから作成する
 
 1. **New** で `Studio/Models/` または [ToyKit 標準アセット](../../../doc/toykit/standard-assets.md) のアニメーション付きモデル（glTF、GLB）を選ぶ。選んだモデルの論理パスを JSON に保存する。
-2. **ID**、**Name**、**Role** を設定する。**Melee attack** は NPC と None ではオフ、Enemy と Companion ではオンに固定される。Player だけが切り替えられる。オフにすると攻撃判定、Hit parameters、Knockback の設定は削除され、再度オンにすると標準設定になる。Integer parameters は維持される。**Animation** で各動作に使うクリップを確認し、**Save** で保存する。
+2. **ID**、**Name**、**Role** を設定する。State Machine を割り当てる前なら **None** のまま下書きを保存できる。動作テストには実行用の Role を選ぶ。**Melee attack** は NPC と None ではオフ、Enemy と Companion ではオンに固定される。Player だけが切り替えられる。オフにすると攻撃判定、Hit parameters、Knockback の設定は削除され、再度オンにすると標準設定になる。Integer parameters は維持される。**Animation** で各動作に使うクリップを確認し、**Save** で保存する。
 3. 既存キャラクターのモデルだけを変更するには **Character → Open Model...** で **New** と同じ候補から選ぶ。現在のモデルが強調表示され、**Browse...** からファイルも選べる。名前や能力値を維持し、同名のクリップとルートボーンを引き継ぐ。同名のクリップがなければアクションのキー名で検索し、見つからない場合は共通クリップに 0 番を仮に割り当て、Player 専用の上書きは **Default** に戻す。ルートボーンが見つからないときは移動の補正を解除する。保存前に **Animation**、大きさ、当たり判定を確認する。
 
 新しいゲームに導入する場合は [キャラクターの制作と配置](../../../doc/toykit/character-workflow.md) を参照。ゲーム側の初期実装を済ませると、[Scene Editor で NPC と敵を配置](../../../doc/toykit/character-workflow.md#place)できる。

@@ -45,6 +45,22 @@ void CheckDesignerRuntime(toy::Application& app)
     index.Refresh(game);
     CHECK(index.issues.empty());
     auto guide = index.characters.at("Guide");
+    {
+        auto draft = guide;
+        draft.id = "Unassigned";
+        draft.role = CharacterRole::None;
+        draft.stateGraph.clear();
+        toy::kit::character::SaveCharacter(game.Characters(), draft, false);
+        BehaviorIndex check;
+        check.Refresh(game);
+        CHECK(check.issues.empty() && check.characters.contains(draft.id) && !check.users.contains(""));
+        draft.role = CharacterRole::NPC;
+        toy::kit::character::SaveCharacter(game.Characters(), draft, true);
+        check.Refresh(game);
+        CHECK(check.issues.size() == 1 && check.issues.front().find("missing State Machine") != std::string::npos);
+        draft.role = CharacterRole::None;
+        toy::kit::character::SaveCharacter(game.Characters(), draft, true);
+    }
     action_tests::Check(app, guide);
     {
         // Exercise the native-only path with no scripts, manifests or preset directory.

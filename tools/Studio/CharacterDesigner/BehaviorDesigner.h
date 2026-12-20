@@ -1304,9 +1304,10 @@ public:
         }
         const auto blocked = registry.UnlinkedDependency(draft);
         ImGui::SameLine();
-        ImGui::BeginDisabled(!validation.empty() || !blocked.empty());
+        ImGui::BeginDisabled(character.role == CharacterRole::None || !validation.empty() || !blocked.empty());
         bool play = ImGui::Button("Play");
-        BehaviorTip(!validation.empty() ? validation.c_str() : !blocked.empty() ? blocked.c_str() :
+        BehaviorTip(character.role == CharacterRole::None ? "動作テストには Role を選んでください。" :
+            !validation.empty() ? validation.c_str() : !blocked.empty() ? blocked.c_str() :
             "保存前の Behavior と設定でキャラクターを再生します。");
         ImGui::EndDisabled();
         if (play)

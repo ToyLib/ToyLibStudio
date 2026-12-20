@@ -469,7 +469,7 @@ struct CharacterDesigner::Workspace
         if (newModel)
         {
             opened.clear();
-            newPreset = DefaultMachine(character.role);
+            newPreset = character.role == CharacterRole::None ? nullptr : DefaultMachine(character.role);
             savedJson.clear();
         }
         if (!missing.empty())
@@ -728,7 +728,11 @@ struct CharacterDesigner::Workspace
                     {
                         throw std::runtime_error("キャラクターが外部で変更されています。再読込してください。");
                     }
-                    if (index.assignments.contains(saveId) || (!newPreset && index.nativeOnly.contains(index.Id(character))))
+                    if (copy.role == CharacterRole::None && index.Id(copy).empty())
+                    {
+                        toy::kit::character::SaveCharacter(directory, copy, exists);
+                    }
+                    else if (index.assignments.contains(saveId) || (!newPreset && index.nativeOnly.contains(index.Id(character))))
                     {
                         copy.stateGraph = index.assignments.contains(saveId) ? "" : index.Id(character);
                         index.Validate(project, copy, index.Effective(copy));
@@ -828,14 +832,14 @@ struct CharacterDesigner::Workspace
                 {
                     continue;
                 }
-                if (!ImGui::Selectable(RoleNames[static_cast<int>(role)], role == c.role))
+                if (!ImGui::Selectable(RoleNames[static_cast<int>(role)], role == c.role) || role == c.role)
                 {
                     continue;
                 }
                 parameters::ChangeRole(c, role);
-                if (newPreset)
+                if (index.Id(c).empty())
                 {
-                    newPreset = DefaultMachine(role);
+                    newPreset = role == CharacterRole::None ? nullptr : DefaultMachine(role);
                 }
                 clip = IdleClip();
                 skin->Animation()->Play(clip);
@@ -929,6 +933,7 @@ struct CharacterDesigner::Workspace
         {
             if (opened.empty() && ImGui::Selectable("New from preset", newPreset != nullptr))
             {
+                c.stateGraph.clear();
                 newPreset = DefaultMachine(c.role);
             }
             for (const auto& [id, d] : index.definitions)
@@ -1525,7 +1530,7 @@ struct CharacterDesigner::Workspace
                         blocked = e.what();
                     }
                 }
-                ImGui::BeginDisabled(behaviorScreen || !blocked.empty() || !clipIssue.empty());
+                ImGui::BeginDisabled(!canTest || behaviorScreen || !blocked.empty() || !clipIssue.empty());
                 if (ImGui::Button("Test Character"))
                 {
                     StartRuntime(character, index.Effective(character));

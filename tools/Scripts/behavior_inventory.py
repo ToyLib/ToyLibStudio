@@ -91,6 +91,8 @@ def inventory(root, game, scanner=None):
     # C++ のみのキャラクターは割り当てから追跡する。Role は実際の CharacterDesc で検証する。
     bindings = dict(assignments)
     for name, (_, actor) in characters.items():
+        if actor["version"] == 13 and actor["role"] == "None" and name not in assignments and "stateGraph" not in actor:
+            continue  # An unassigned editor document has no runtime behavior to audit.
         bindings.setdefault(name, actor.get("stateGraph"))
         if actor["version"] != 13 or bindings[name] not in graphs:
             raise ValueError(f"Expected v13 character with a graph: {game}/{name}")
