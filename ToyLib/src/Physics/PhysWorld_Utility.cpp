@@ -2,7 +2,6 @@
 // PhysWorld_Utility.cpp
 //  ・PhysWorld のユーティリティ系実装
 //  ・Actor / Collider 検索、天井解決、視界クエリ
-//  ・水平面だけを調べる場合は AABBOverlapXZ で高さの違いを除外する。
 //=============================================================================
 #include "Physics/PhysWorld.h"
 #include "CollisionDetection.h"
@@ -30,18 +29,6 @@ inline bool AABBOverlap(const Cube& a, const Cube& b, float eps = 0.0f)
     (a.max.y + eps >= b.min.y) && (a.min.y - eps <= b.max.y) &&
     (a.max.z + eps >= b.min.z) && (a.min.z - eps <= b.max.z);
 }
-
-//------------------------------------------------------------------------------
-// AABBOverlapXZ
-//  ・XZ 平面のみでの重なり判定（床・足元判定用）
-//------------------------------------------------------------------------------
-inline bool AABBOverlapXZ(const Cube& a, const Cube& b, float eps = 0.0f)
-{
-    return
-    (a.max.x + eps >= b.min.x) && (a.min.x - eps <= b.max.x) &&
-    (a.max.z + eps >= b.min.z) && (a.min.z - eps <= b.max.z);
-}
-
 
 //=============================================================================
 // 天井との接触解決

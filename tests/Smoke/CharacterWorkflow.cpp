@@ -229,7 +229,6 @@ struct Workflow : toy::Application
     std::unique_ptr<TrialField> profile;
     Clock::time_point previous;
     std::vector<double> intervals;
-    unsigned long long profileChecks = 0;
 
     void UpdateGame(float dt) override
     {
@@ -286,7 +285,6 @@ struct Workflow : toy::Application
 
     void ProfileField(int count)
     {
-        const auto checks = LuaEngine::PreviewChecks();
         const auto baseline = LuaEngine::LiveStates();
         profile = std::make_unique<TrialField>();
         auto& field = *profile;
@@ -324,10 +322,9 @@ struct Workflow : toy::Application
         std::cout << "Field profile npc=" << count << " lua=" << live
                   << " init_ms=" << std::chrono::duration<double, std::milli>(ready-start).count()
                   << " median_us=" << times[150] << " p95_us=" << times[284]
-                  << " rss_MiB=" << rss << " polls=" << LuaEngine::PreviewChecks()-checks << std::endl;
+                  << " rss_MiB=" << rss << std::endl;
         // Master, Noriko and both followers have two Lua states each.
         CHECK(live == count + 8 + field.enemyCount * 3);
-        profileChecks = checks;
         frame = 0;
     }
 
@@ -341,7 +338,6 @@ struct Workflow : toy::Application
         GetRenderer()->WaitIdle();
         profile->Unload();
         profile.reset();
-        CHECK(LuaEngine::PreviewChecks() == profileChecks);
     }
 
     void InitGame() override
@@ -455,7 +451,6 @@ struct Workflow : toy::Application
         {
             return;
         }
-        const auto polls = LuaEngine::PreviewChecks();
         TrialField field;
         const auto init = Clock::now();
         field.Init({this});
@@ -485,7 +480,6 @@ struct Workflow : toy::Application
         CHECK(field.mMagic.lock()->pool.Value() > 75 && field.mMagic.lock()->pool.Value() < 76);
         CHECK(field.mMagic.lock()->cooldown.Progress() > 0);
         field.Unload();
-        CHECK(LuaEngine::PreviewChecks() == polls);
     }
 };
 } // namespace

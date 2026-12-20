@@ -183,122 +183,26 @@ void AddStrafe(CombatBehavior& ai, const CombatBehaviorDesc& desc, State disenga
 
 } // namespace
 
-void CombatBehavior::EnablePlayerTeamTargeting(Prefab* player)
-{
-    mTargetTeam = TargetTeam::Player;
-    mPlayer = player ? player->GetTargetHandle() : TargetHandle{};
-}
-
-void CombatBehavior::OnUpdate(Prefab& body, float deltaTime)
-{
-    UpdateCombat(body, deltaTime, true);
-}
-
-void CombatBehavior::UpdateCombat(Prefab& body, float deltaTime, bool allowTargeting)
-{
-    // 仲間がリーダーとの合流を優先する間は、直前の反撃予約を持ち越さない。
-    if (!allowTargeting)
-    {
-        SetTarget(nullptr);
-        mLastAttacker = {};
-        mRetaliationPending = false;
-        mSwitchCooldown = 0.f;
-        RequestState(State::Idle);
-    }
-    else if (mTargetTeam != TargetTeam::Fixed)
-    {
-        auto* target = GetTarget().Resolve();
-        if (target && (!target->IsActive() || target->IsDefeated() ||
-                       GetDistanceXZ(body, target->GetPosition()) >= mDisengageDistance))
-        {
-            SetTarget(nullptr);
-            target = nullptr;
-        }
-        // 現在の相手を失った場合は、切り替えの待ち時間を残さず次の相手を選べるようにする。
-        if (!target)
-        {
-            mSwitchCooldown = 0.0f;
-        }
-        else if (mSwitchCooldown > 0.0f)
-        {
-            mSwitchCooldown -= deltaTime;
-        }
-
-        // 被弾モーションの間に攻撃者が退場することもあるので、復帰時に照合する。
-        auto* attacker = dynamic_cast<Character*>(mLastAttacker.Resolve());
-        const bool retaliate = attacker && attacker->IsActive() && !attacker->IsDefeated()
-            && (mTargetTeam == TargetTeam::Player ? attacker->IsPlayerTeamBody() : attacker->IsEnemyTeamBody())
-            && GetDistanceXZ(body, attacker->GetPosition()) < mDisengageDistance;
-        if (retaliate && attacker != target && mSwitchCooldown <= 0.0f)
-        {
-            SetTarget(attacker);
-            mSwitchCooldown = mTargeting.switchCooldownSec;
-            RequestState(State::Chase);
-        }
-        else if (mRetaliationPending || (retaliate && attacker == target))
-        {
-            if (!target)
-            {
-                auto* player = mPlayer.Resolve();
-                if (player && player->IsActive() && !player->IsDefeated())
-                {
-                    SetTarget(player);
-                }
-            }
-            if (GetTarget().Resolve())
-            {
-                RequestState(State::Chase);
-            }
-        }
-        else
-        {
-            // 追跡・逃走中は視界から外れても相手を維持する。
-            const auto state = GetState();
-            if (state == State::Idle || state == State::Wander || state == State::Return)
-            {
-                if (mTargetTeam == TargetTeam::Player)
-                {
-                    SetTarget(SelectPlayerTeamTarget(body, GetTarget(), mTargeting.policy));
-                }
-                else
-                {
-                    SetTarget(TargetSelector{.policy = mTargeting.policy}.Select(body, GetTarget()));
-                }
-            }
-        }
-        mLastAttacker = {};
-        mRetaliationPending = false;
-    }
-    CompositeBehavior::OnUpdate(body, deltaTime);
-}
-
 void CombatBehavior::OnStart(Prefab& body)
 {
     // 生成側で追加された通常行動も含めて状態機械を初期化し、この個体の Signal を一度だけ購読する。
     CompositeBehavior::OnStart(body);
-    if (mTrigger == CombatTrigger::None || (mTargetTeam == TargetTeam::Fixed && mTrigger != CombatTrigger::OnDamage))
+    if (mTrigger != CombatTrigger::OnDamage)
     {
         return;
     }
     static_cast<Character&>(body).OnDamaged().Connect([this](const DamageEvent& event)
     {
-        if (event.remainingHp <= 0)
-        {
-            return;
-        }
-        if (mTargetTeam == TargetTeam::Fixed)
+        // 攻撃者への切り替えは CharacterRuntime が担当する。ここでは指定済みの対象を追う。
+        if (event.remainingHp > 0)
         {
             RequestState(State::Chase);
-            return;
         }
-        mLastAttacker = event.attacker;
-        mRetaliationPending = mTrigger == CombatTrigger::OnDamage && !event.attacker.Resolve();
     });
 }
 
 CombatBehavior::CombatBehavior(const CombatBehaviorDesc& desc, CombatState disengage, AfterAttack after)
-    : CompositeBehavior(CombatState::Idle), mTargeting(desc.targeting), mTrigger(desc.trigger),
-      mDisengageDistance(desc.disengageDistance)
+    : CompositeBehavior(CombatState::Idle), mTrigger(desc.trigger)
 {
     // 通常行動だけの個体にも同じクラスを使う。普段の行動はこの後 RoutineBlock が登録する。
     if (mTrigger == CombatTrigger::None)

@@ -51,37 +51,15 @@ public:
     LuaBehavior(const LuaBehavior&) = delete;
     LuaBehavior& operator=(const LuaBehavior&) = delete;
 
-    // テスト用。OnStart より前に有効化し、初期化時の print も表示する。
-    void EnablePreview()
-    {
-        if (!mPreview)
-        {
-            mPreview = std::make_unique<LuaPreview>();
-        }
-    }
-    LuaLog* PreviewLog() { return mPreview ? &mPreview->log : nullptr; }
-    const LuaPreview* Preview() const { return mPreview.get(); }
-    bool ReloadPending() const { return mReloadPending; }
-    bool PreviewChanged() const { return mPreview && !mReloadPending && mPreview->Changed(); }
-    bool ReloadNPC();
-    const std::string& ReloadError() const { return mReloadError; }
     float MoveSpeed() const { return mSpeed; }
     std::vector<std::pair<std::string, std::string>> InspectSelf() const;
 
     void SetParameters(const std::map<std::string, float>& values) { mParameters = values; }
-    using PlayerInputHandler = std::function<void(LuaBehavior&, Prefab&, const InputState&)>;
-    void SetPlayerInput(PlayerInputHandler handler) { mPlayerHandler = std::move(handler); }
     void SetPlayerState(std::string game, std::string state)
     {
         mEnvironment = LuaAPIRegistry::Scope::Player;
         mGameName = std::move(game);
         mStateName = std::move(state);
-    }
-    void SetNPCMotions(int idle, int walk)
-    {
-        mEnvironment = LuaAPIRegistry::Scope::NPC;
-        mIdleClip = idle;
-        mWalkClip = walk;
     }
     void SetTarget(TargetHandle target);
     std::string PrepareEnter() override;
@@ -184,7 +162,6 @@ private:
     // Standalone scripts handle both input and notifications.
     std::optional<LuaAPIRegistry::Scope> mEnvironment;
     std::string mGameName, mStateName;
-    PlayerInputHandler mPlayerHandler;
     LuaAPIRegistry mGame;
     std::string mCallback;
     std::optional<Reaction> mReaction;
@@ -208,20 +185,14 @@ private:
     std::array<Keys, static_cast<size_t>(Button::Count)> mButtons{};
     std::map<std::string, float> mParameters;
     std::filesystem::path mPath;
-    std::unique_ptr<LuaPreview> mPreview;
-    std::string mReloadError;
     LuaEngine mEngine;
     TargetHandle mBody, mTarget;
     int mSelf = 0;
     int mClip = -1;
-    int mIdleClip = -1, mWalkClip = -1;
     float mSpeed = 0;
     bool mReady = false;
     bool mPrepared = false;
-    bool mLoadFailed = false;
-    bool mEntered = false;
     bool mResumeClip = false;
-    bool mReloadPending = false;
     bool LoadScript();
     const Prefab* Target() const;
     std::string mAction;

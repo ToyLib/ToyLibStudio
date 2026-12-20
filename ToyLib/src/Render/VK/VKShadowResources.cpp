@@ -21,15 +21,10 @@ static VkFormat ChooseDepthFormat(VkPhysicalDevice phys)
     return VK_FORMAT_UNDEFINED;
 }
 
-static bool HasStencil(VkFormat f)
-{
-    return (f == VK_FORMAT_D32_SFLOAT_S8_UINT) || (f == VK_FORMAT_D24_UNORM_S8_UINT);
-}
-
 static VkImageAspectFlags DepthAspect(VkFormat f)
 {
     VkImageAspectFlags a = VK_IMAGE_ASPECT_DEPTH_BIT;
-    if (HasStencil(f))
+    if (vkutil::HasStencilComponent(f))
     {
         a |= VK_IMAGE_ASPECT_STENCIL_BIT;
     }

@@ -116,7 +116,6 @@ struct CombatBehaviorDesc
     // この値以上で戦闘終了。発見できる距離は本体の visionMaxDist でも制限される。
     float disengageDistance { 30.0f };
     CombatPersonality personality;
-    TargetingDesc targeting;
 
     // 戦闘と通常行動で待機を共有する。攻撃終了後もこの待機へ戻る。
     CharacterMotions motions;

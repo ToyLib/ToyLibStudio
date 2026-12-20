@@ -163,8 +163,6 @@ const LuaAPIRegistry& LuaBehavior::StandardAPI()
                       "非負の秒数だけ停止を要求", "Notify", "self:hitStop(0.08)"}, HitStop);
         api.Standard({Kind::Function, Scope::Notify, "playSound", "self:playSound(name: string, volume?: number)",
                       "音量は 0〜1、既定 1", "Notify", "self:playSound(\"Attack\")"}, PlaySound);
-        api.Standard({Kind::Property, Scope::NPC, "idleClip", "self.idleClip: integer", "待機クリップ", {}, {}});
-        api.Standard({Kind::Property, Scope::NPC, "walkClip", "self.walkClip: integer", "歩行クリップ", {}, {}});
         std::string buttons, motions;
         for (auto name : Buttons)
         {
@@ -228,19 +226,11 @@ const Prefab* LuaBehavior::Target() const
 bool LuaBehavior::LoadScript()
 {
     mSelf = 0;
-    if (mPreview)
-    {
-        ++mPreview->attempt;
-        mPreview->revision = 0;
-        mPreview->sources.clear();
-        mPreview->failed.clear();
-    }
-    mEngine.mPreview = mPreview.get();
     if (!mEngine.LoadFile(mPath))
     {
         return false;
     }
-    if (mIdleClip < 0 && !StateContext())
+    if (!StateContext())
     {
         return true;
     }
@@ -249,23 +239,12 @@ bool LuaBehavior::LoadScript()
     const bool start = lua_getglobal(state, "onStart") == LUA_TFUNCTION;
     const bool update = lua_getglobal(state, "onUpdate") == LUA_TFUNCTION;
     const bool enter = lua_getglobal(state, "onEnter") == LUA_TFUNCTION;
-    const bool input = lua_getglobal(state, "onInput") == LUA_TFUNCTION;
-    lua_pop(state, 4);
-    if (mPlayerHandler)
-    {
-        if (input || start || update || enter)
-        {
-            return true;
-        }
-        mEngine.mError = "Player state requires onInput, onStart, onEnter or onUpdate.";
-        return false;
-    }
-    if (start || update || (StateContext() && enter))
+    lua_pop(state, 3);
+    if (start || update || enter)
     {
         return true;
     }
-    mEngine.mError = StateContext() ? "State script requires onStart, onEnter or onUpdate."
-                                    : "NPC script requires onStart(self) or onUpdate(self, dt).";
+    mEngine.mError = "State script requires onStart, onEnter or onUpdate.";
     return false;
 }
 
@@ -276,30 +255,18 @@ std::string LuaBehavior::PrepareEnter()
     {
         return {};
     }
-    // 成立し続ける条件で、変更のない壊れたファイルを毎フレーム実行しない。
-    if (mPreview && mLoadFailed && !mPreview->Changed())
-    {
-        return LastError();
-    }
     mPrepared = LoadScript();
-    mLoadFailed = !mPrepared;
     return mPrepared ? std::string{} : LastError();
 }
 
 void LuaBehavior::OnStart(Prefab& body)
 {
     mAction.clear();
-    mReloadError.clear();
     mReady = false;
     mResumeClip = false;
-    mLoadFailed = false;
     mSpeed = 0;
     mBody = body.GetTargetHandle();
-    mClip = mIdleClip;
-    if (mClip >= 0)
-    {
-        body.PlayAnimation(mClip);
-    }
+    mClip = -1;
     if (!std::exchange(mPrepared, false) && !LoadScript())
     {
         return Disable();
@@ -335,33 +302,17 @@ void LuaBehavior::OnStart(Prefab& body)
     lua_newtable(state);
     mGame.Install(state, *this);
     lua_setfield(state, -2, "game");
-    if (mIdleClip >= 0)
-    {
-        lua_pushinteger(state, mIdleClip);
-        lua_setfield(state, -2, "idleClip");
-        lua_pushinteger(state, mWalkClip);
-        lua_setfield(state, -2, "walkClip");
-    }
     mSelf = luaL_ref(state, LUA_REGISTRYINDEX);
     mReady = true;
     mButtons = {};
     Invoke("onStart", Callback::Start);
-    if (mPreview && mReady)
-    {
-        mPreview->revision = mPreview->attempt;
-    }
 }
 
 void LuaBehavior::OnEnter(AgentContext& ctx)
 {
-    mEntered = true;
     if (mPrepared)
     {
         OnStart(ctx.Body()); // 以前失敗して停止した状態への再入場
-    }
-    if (std::exchange(mReloadPending, false) && ReloadNPC())
-    {
-        return;
     }
     if (std::exchange(mResumeClip, false) && mReady && mClip >= 0)
     {
@@ -373,72 +324,10 @@ void LuaBehavior::OnEnter(AgentContext& ctx)
 void LuaBehavior::OnExit(AgentContext&)
 {
     Invoke("onExit", Callback::Start);
-    mEntered = false;
     mResumeClip = true;
     mAction.clear();
     mSpeed = 0;
     mButtons = {};
-}
-
-bool LuaBehavior::ReloadNPC()
-{
-    auto* body = mBody.Resolve();
-    if (!mPreview || (mIdleClip < 0 && !StateContext()))
-    {
-        return false;
-    }
-    if (StateContext() && !mEntered)
-    {
-        mReloadPending = mReady; // 未初期化・失敗後は PrepareEnter で新しく読む
-        return true;
-    }
-    if (!body)
-    {
-        return false;
-    }
-
-    // Lua のメソッドは this を参照するため、同じ個体で新しい環境を初期化する。
-    auto previous = std::move(mEngine);
-    auto previousSources = std::move(mPreview->sources);
-    const auto previousRevision = mPreview->revision;
-    const int oldSelf = mSelf;
-    const bool wasReady = mReady;
-    const auto oldRotation = body->GetRotation();
-    const auto oldSpeed = mSpeed;
-    const int oldClip = mClip;
-    const auto oldButtons = mButtons;
-    const auto oldAction = mAction;
-    mEngine = LuaEngine{};
-    OnStart(*body);
-    if (mEntered && mReady)
-    {
-        Invoke("onEnter", Callback::Start);
-    }
-    if (mReady)
-    {
-        mPreview->log.Append("[Reload] OK");
-        return true;
-    }
-    if (wasReady)
-    {
-        mReloadError = LastError();
-        mPreview->failed = std::move(mPreview->sources);
-        mPreview->sources = std::move(previousSources);
-        mPreview->revision = previousRevision;
-        mEngine = std::move(previous);
-        mSelf = oldSelf;
-        mReady = true;
-        mSpeed = oldSpeed;
-        mButtons = oldButtons;
-        mAction = oldAction;
-        body->SetRotation(oldRotation);
-        mClip = oldClip;
-        if (oldClip >= 0)
-        {
-            body->PlayAnimation(oldClip);
-        }
-    }
-    return false;
 }
 
 std::vector<std::pair<std::string, std::string>> LuaBehavior::InspectSelf() const
@@ -509,16 +398,9 @@ void LuaBehavior::OnUpdate(Prefab&, float dt)
     }
 }
 
-void LuaBehavior::OnInput(Prefab& body, const InputState& input)
+void LuaBehavior::OnInput(Prefab&, const InputState& input)
 {
-    if (mPlayerHandler)
-    {
-        mPlayerHandler(*this, body, input);
-    }
-    else
-    {
-        ReadInput(input);
-    }
+    ReadInput(input);
 }
 
 void LuaBehavior::Disable()
@@ -526,10 +408,6 @@ void LuaBehavior::Disable()
     mReady = false;
     mSpeed = 0;
     mAction.clear();
-    if (mPreview)
-    {
-        mPreview->log.Append("[Error] " + LastError());
-    }
     toy::LogError("[LuaBehavior] %s: %s", mPath.generic_string().c_str(), LastError().c_str());
 }
 

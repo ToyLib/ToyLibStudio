@@ -26,7 +26,7 @@ struct AfterAttack
 
 //=============================================================================
 // CombatBehavior
-//  敵と仲間が共有する戦闘 AI。平常時の行動と戦闘を同じ状態機械で更新する。
+//  生成側が指定した対象を追う戦闘 AI。平常時の行動と戦闘を同じ状態機械で更新する。
 //  発見時は平常状態からの遷移、被弾時は OnDamaged の通知をきっかけに追跡を始める。
 //  Chase 以降の戦闘ルールは、どちらの経路でも共通。
 //=============================================================================
@@ -36,25 +36,10 @@ public:
     // disengage は戦闘終了時の戻り先。生成側で登録する Idle または Return を渡す。
     // 攻撃直後に選べる行動は after で指定する。
     CombatBehavior(const CombatBehaviorDesc& desc, CombatState disengage, AfterAttack after = {});
-    // 生成時に指定する。視界外から被弾し、対象がいないときの反撃先は player。
-    void EnablePlayerTeamTargeting(Prefab* player);
     void OnStart(toy::kit::Prefab& body) override;
-    void OnUpdate(Prefab& body, float deltaTime) override;
-
-protected:
-    void EnableEnemyTeamTargeting() { mTargetTeam = TargetTeam::Enemy; }
-    void UpdateCombat(Prefab& body, float deltaTime, bool allowTargeting);
 
 private:
-    TargetingDesc mTargeting;
-    enum class TargetTeam { Fixed, Player, Enemy };
-    TargetTeam mTargetTeam { TargetTeam::Fixed };
     CombatTrigger mTrigger;
-    bool mRetaliationPending { false };
-    TargetHandle mLastAttacker;
-    float mSwitchCooldown { 0.0f };
-    float mDisengageDistance;
-    TargetHandle mPlayer;
 };
 
 // from の各状態から、視界に相手を捉えたら追跡に入る遷移を登録する。

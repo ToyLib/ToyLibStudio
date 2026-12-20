@@ -150,21 +150,6 @@ namespace toy::vkutil
         VkInstance instance,
         VkDebugUtilsMessengerEXT messenger);
 
-    // ----------------------------------------------------------
-    // Buffer: device-local (staging expected)
-    // ----------------------------------------------------------
-    bool CreateBuffer_DeviceLocal(VkPhysicalDevice phys,
-                                  VkDevice device,
-                                  VkDeviceSize sizeBytes,
-                                  VkBufferUsageFlags usage,
-                                  VkBuffer& outBuf,
-                                  VkDeviceMemory& outMem);
-
-    void CmdCopyBuffer(VkCommandBuffer cmd,
-                       VkBuffer src,
-                       VkBuffer dst,
-                       VkDeviceSize sizeBytes);
-
     // PostEffect (set 0) と BaseMap (set 1) はどちらも binding 0 に画像を 1 枚指定する。
     inline void CmdPushSampledImage(VkCommandBuffer cmd, VkPipelineLayout layout, uint32_t setIndex,
                                     const VkDescriptorImageInfo& image)

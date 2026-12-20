@@ -85,21 +85,6 @@ namespace JsonHelper
     // Vector 系
     //==========================================================================
 
-    bool GetVector2(const nlohmann::json& obj, const char* key, Vector2& out)
-    {
-        // ※ 配列長や型チェックは最小限。JSON フォーマット前提で使う想定。
-        if (obj.contains(key))
-        {
-            const auto& jv = obj[key];
-            out = Vector2(
-                jv[0].get<float>(),
-                jv[1].get<float>()
-            );
-            return true;
-        }
-        return false;
-    }
-
     bool GetVector3(const nlohmann::json& obj, const char* key, Vector3& out)
     {
         if (obj.contains(key) && obj[key].is_array() && obj[key].size() == 3)
@@ -110,41 +95,6 @@ namespace JsonHelper
                 jv[1].get<float>(),  // y
                 jv[2].get<float>()   // z
             );
-            return true;
-        }
-        return false;
-    }
-
-    //==========================================================================
-    // Euler → Quaternion
-    //==========================================================================
-
-    bool GetQuaternionFromEuler(const nlohmann::json& obj,
-                                const char* key,
-                                Quaternion& out)
-    {
-        if (obj.contains(key) && obj[key].is_array() && obj[key].size() == 3)
-        {
-            const auto& euler = obj[key];
-
-            // 各軸の角度を取得（単位：度）
-            float pitch = euler[0].get<float>(); // X軸 (ピッチ)
-            float yaw   = euler[1].get<float>(); // Y軸 (ヨー)
-            float roll  = euler[2].get<float>(); // Z軸 (ロール)
-
-            // ラジアンに変換
-            pitch = Math::ToRadians(pitch);
-            yaw   = Math::ToRadians(yaw);
-            roll  = Math::ToRadians(roll);
-
-            // 各軸ごとのクォータニオンを作成
-            Quaternion qx(Vector3::UnitX, pitch); // ピッチ
-            Quaternion qy(Vector3::UnitY, yaw);   // ヨー
-            Quaternion qz(Vector3::UnitZ, roll);  // ロール
-
-            // クォータニオンの結合（回転順はここで統一）
-            // out = qz * (qy * qx) 的なイメージ
-            out = Quaternion::Concatenate(qz, Quaternion::Concatenate(qy, qx));
             return true;
         }
         return false;
@@ -206,78 +156,6 @@ namespace JsonHelper
         }
 
         return true;
-    }
-
-    //==========================================================================
-    // サブオブジェクト取得
-    //==========================================================================
-
-    bool GetObject(const nlohmann::json& obj, const char* key, nlohmann::json& out)
-    {
-        if (obj.contains(key) && obj[key].is_object())
-        {
-            out = obj[key];
-            return true;
-        }
-        return false;
-    }
-
-    //==========================================================================
-    // 基本型の書き込み
-    //==========================================================================
-
-    void SetInt(nlohmann::json& obj, const char* key, int value)
-    {
-        obj[key] = value;
-    }
-
-    void SetFloat(nlohmann::json& obj, const char* key, float value)
-    {
-        obj[key] = value;
-    }
-
-    void SetBool(nlohmann::json& obj, const char* key, bool value)
-    {
-        obj[key] = value;
-    }
-
-    void SetString(nlohmann::json& obj, const char* key, const std::string& value)
-    {
-        obj[key] = value;
-    }
-
-    //==========================================================================
-    // 文字列配列の書き込み
-    //==========================================================================
-
-    void SetStringArray(nlohmann::json& obj,
-                        const char* key,
-                        const std::vector<std::string>& value)
-    {
-        obj[key] = value;
-    }
-
-    //==========================================================================
-    // Vector 系の書き込み
-    //==========================================================================
-
-    void SetVector2(nlohmann::json& obj, const char* key, const Vector2& value)
-    {
-        obj[key] = { value.x, value.y };
-    }
-
-    void SetVector3(nlohmann::json& obj, const char* key, const Vector3& value)
-    {
-        obj[key] = { value.x, value.y, value.z };
-    }
-
-    //==========================================================================
-    // サブオブジェクトの書き込み
-    //==========================================================================
-
-    void SetObject(nlohmann::json& obj, const char* key, const nlohmann::json& value)
-    {
-        obj[key] = value;
     }
 
     //==========================================================================

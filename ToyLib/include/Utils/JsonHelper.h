@@ -33,21 +33,8 @@ namespace JsonHelper
                         std::vector<std::string>& out);
 
     //--------------------------------------------------------------------------
-    // 数学型（Vector / Quaternion）
-    //--------------------------------------------------------------------------
-
-    // key: [x, y]
-    bool GetVector2(const nlohmann::json& obj, const char* key, Vector2& out);
-
     // key: [x, y, z]
     bool GetVector3(const nlohmann::json& obj, const char* key, Vector3& out);
-
-    // key: [pitch, yaw, roll]（単位：度）
-    //  - X: pitch / Y: yaw / Z: roll を想定
-    //  - ラジアンに変換してから Quaternion を構築
-    bool GetQuaternionFromEuler(const nlohmann::json& obj,
-                                const char* key,
-                                Quaternion& out);
 
     //--------------------------------------------------------------------------
     // JSONファイル読み込み
@@ -67,50 +54,6 @@ namespace JsonHelper
                               const std::string& userPath,
                               nlohmann::json& out,
                               bool createUserFile = true);
-
-    //--------------------------------------------------------------------------
-    // オブジェクト型のサブ要素取得
-    //--------------------------------------------------------------------------
-
-    // obj[key] が object の場合、そのまま out に代入して true。
-    // それ以外（存在しない or object でない）は false。
-    bool GetObject(const nlohmann::json& obj, const char* key, nlohmann::json& out);
-
-    //==========================================================================
-    // 基本型の書き込みヘルパー
-    //--------------------------------------------------------------------------
-    // ・obj[key] に value を設定する（Get系と対称。書き込みは失敗しないので戻り値なし）。
-    //==========================================================================
-
-    void SetInt   (nlohmann::json& obj, const char* key, int value);
-    void SetFloat (nlohmann::json& obj, const char* key, float value);
-    void SetBool  (nlohmann::json& obj, const char* key, bool value);
-    void SetString(nlohmann::json& obj, const char* key, const std::string& value);
-
-    //--------------------------------------------------------------------------
-    // 文字列配列の書き込み
-    //--------------------------------------------------------------------------
-
-    void SetStringArray(nlohmann::json& obj,
-                        const char* key,
-                        const std::vector<std::string>& value);
-
-    //--------------------------------------------------------------------------
-    // 数学型（Vector）の書き込み
-    //--------------------------------------------------------------------------
-
-    // key: [x, y]
-    void SetVector2(nlohmann::json& obj, const char* key, const Vector2& value);
-
-    // key: [x, y, z]
-    void SetVector3(nlohmann::json& obj, const char* key, const Vector3& value);
-
-    //--------------------------------------------------------------------------
-    // オブジェクト型のサブ要素書き込み
-    //--------------------------------------------------------------------------
-
-    // obj[key] = value（サブオブジェクトをそのまま設定）
-    void SetObject(nlohmann::json& obj, const char* key, const nlohmann::json& value);
 
     //--------------------------------------------------------------------------
     // JSONファイル書き込み

@@ -17,12 +17,12 @@
 | JSON の検証、保存、バックアップ | [CharacterFile.cpp](../../../ToyKit/src/KitCharacter/CharacterFile.cpp) |
 | 定義の読み込み、敵・NPCの生成 | [CharacterFactory.cpp](../../../ToyKit/src/KitCharacter/CharacterFactory.cpp) |
 | 行動パラメーターとモーションの対応 | [BehaviorData.h](../../../ToyKit/include/KitCharacter/BehaviorData.h)、[CharacterMotions.h](../../../ToyKit/include/KitCharacter/CharacterMotions.h) |
-| 敵と仲間の初期姿勢、被弾・死亡 | [CharacterFactory.cpp](../../../ToyKit/src/KitCharacter/CharacterFactory.cpp) |
+| 敵と仲間の初期姿勢、被弾・死亡 | [EnemyRuntime.cpp](../../../ToyKit/src/KitCharacter/EnemyRuntime.cpp) |
 | 状態ごとの Behavior と Action の実行 | [CharacterRuntime.cpp](../../../ToyKit/src/KitCharacter/CharacterRuntime.cpp) |
 
 ## 1. ゲームとCharacter Designerの関係
 
-Character Designer で保存する v12 の JSON は `stateGraph` で行動定義を参照する。Behavior Designer で編集したグラフは `Studio/StateGraphs/<ID>.json` に保存される。
+Character Designer で保存する v13 の JSON では、外部の行動定義を使う場合に `stateGraph` を指定する。Behavior Designer で編集したグラフは `Studio/StateGraphs/<ID>.json` に保存される。
 
 `appearance` の `font` と `nameHeight` はネームボードのフォントと表示高さ、`candidateTexture` と `lockedTexture` はロックオン候補と確定時の画像を指定する。`appearance.fitToGroundPlane`（既定値 `true`）を有効にすると、両方のマークが地面より高く頭の高さ以下にある表示中の Plane / Ocean に頂点ごとに追従する。物理判定には影響しない。素材のパスを空文字にすると該当する表示を無効にできる。次の表示設定もファイルに保存する。
 
@@ -45,7 +45,10 @@ Character Designer で Cactoro を選んで **Save** を押すと、[Cactoro.jso
 
 ```cpp
 auto c = toy::kit::character::LoadCharacter(*app, "Studio/Characters/Cactoro.json");
-if (!c) return nullptr;
+if (!c)
+{
+    return nullptr;
+}
 ```
 
 成功すると `*c` から `CharacterData` を取り出せる。この時点ではまだ個体は生成されていない。
@@ -56,11 +59,11 @@ if (!c) return nullptr;
 | `c->body`、`c->fov`、`c->sight`、`c->nearDistance`、`c->requireLOS` | 体の当たり判定、視野角、索敵距離、全方向検知、遮蔽判定 |
 | `c->motions` | 各動作で再生するクリップ |
 | `c->hp`、`c->damage`、`c->attack` | HP、攻撃力、攻撃判定 |
-| `c->behavior` | 逃走速度、戦闘中の確率など |
+| `c->stateGraph` | 状態グラフの参照先。C++ 側で行動を定義する個体では省略できる。
 
 ファイル名と ID の不一致やモデルの欠落、無効なクリップ番号などは `LoadCharacter` がログに残し、`std::nullopt` を返す。OniTaiji はその個体の生成を見送り、敵の場合は該当するスポーナーでの生成をシーン再読込まで停止する。
 
-### ② 身体と行動を組み立てる
+### ② 行動を決める
 
 ```cpp
 return toy::kit::character::CreateEnemy(*c, app, pos, target);
@@ -70,17 +73,20 @@ return toy::kit::character::CreateEnemy(*c, app, pos, target);
 
 ### ③ 身体と行動を組み立てる
 
-身体（Body）と行動（Behavior）をまとめた個体が `Agent`。生成関数にはアプリケーション `app`、出現位置 `pos`、追跡や逃走の対象 `target` を渡す。OniTaiji ではプレイヤーの身体が `target` になる。
+`CharacterRuntime` が身体と状態グラフを個体ごとに管理する。生成関数にはアプリケーション `app`、出現位置 `pos`、追跡や逃走の対象 `target` を渡す。OniTaiji ではプレイヤーの身体が `target` になる。
 
 **敵の例** — [FieldEnemies.cpp](../../examples/character-factories/FieldEnemies.cpp) のCactoroは、徘徊中に相手を発見すると戦闘に入る。
 
 ```cpp
-std::unique_ptr<toy::kit::Agent<toy::kit::Character>> MakeCactoro(
+std::unique_ptr<toy::kit::TypedAgent<toy::kit::Character>> MakeCactoro(
     toy::Application* app, const Vector3& pos, toy::kit::Prefab* target)
 {
     using namespace toy::kit::character;
     auto c = LoadCharacter(*app, "Studio/Characters/Cactoro.json");
-    if (!c) return nullptr;
+    if (!c)
+    {
+        return nullptr;
+    }
 
     return CreateEnemy(*c, app, pos, target);
 }
@@ -96,37 +102,24 @@ std::unique_ptr<toy::kit::IAgent> MakeNoriko(
 {
     using namespace toy::kit::character;
     auto c = LoadCharacter(*app, "Studio/Characters/Noriko.json");
-    if (!c) return nullptr;
+    if (!c)
+    {
+        return nullptr;
+    }
 
     return CreateNPC(*c, app, pos, target);
 }
 ```
 
-[CharacterFactory.cpp](../../../ToyKit/src/KitCharacter/CharacterFactory.cpp) は次のように定義と行動指定を組み合わせる。
-
-| 呼び出し | 身体の設定 | 行動の設定 | 生成される個体 |
-|---|---|---|---|
-| `CreateEnemy` | `CharacterDesc` | `CombatBehaviorDesc` に平常時の行動、戦闘開始条件、モーション、性格を反映 | `MakeCombatAgent` → `Agent<Character>` |
-| `CreateNPC` | `CharacterDesc` | `BuildNPCBehavior` で待機・徘徊・逃走・追跡を選択 | `MakeAgent` → `Agent<Character>` |
+[CharacterFactory.cpp](../../../ToyKit/src/KitCharacter/CharacterFactory.cpp) の `CreateEnemy` と `CreateNPC` は行動定義を解決して `CharacterRuntime` を生成する。`CreateEnemy` では追跡対象を指定した個体に固定する。プレイヤー陣営から対象を選び直す場合は `MakeEnemyFactory(path, EnemyTargeting::PlayerTeam)` を使う。被弾時の反撃や仲間の再合流は [CharacterRuntime::ConfigureCombat](../../../ToyKit/src/KitCharacter/EnemyRuntime.cpp) が扱う。
 
 #### ゲーム固有の AI を渡す
 
-`CreateEnemy(*c, app, pos, target, factory)` の最後に、`const CombatBehaviorDesc&` と `toy::kit::Prefab*` を受け取り `std::unique_ptr<toy::kit::IBehavior>` を返す関数を渡す。設定への参照は呼び出し中だけ有効。ターゲットは関数内で設定する。例として標準 AI の追跡速度だけを変更する場合は次のように書ける。
+ゲーム固有の状態や行動は [Cactoro の実装](../../../Game/OniTaiji/src/Cactoro.cpp) を参考に登録する。Designer で公開された行動を選び、実際のキャラクターで確認する。
 
-```cpp
-// KitCharacter/Behavior/CombatBehavior.h をインクルードする。
-auto enemy = CreateEnemy(*c, app, pos, target,
-    [](CombatBehaviorDesc desc, toy::kit::Prefab* target) {
-        desc.personality.moveSpeed *= 1.2f;
-        auto ai = BuildCombatBehavior(desc);
-        ai->SetTarget(target);
-        return ai;
-    });
-```
+独自に固定対象の複合行動を組み立てる場合は [BuildCombatBehavior](../../../ToyKit/include/KitCharacter/Behavior/CombatBehavior.h) を使える。生成した行動に `SetTarget(target)` で対象を指定する。`OnDamage` の場合、被弾して生き残ると指定済みの対象への追跡を予約する。
 
-初期姿勢・被弾・死亡の処理は共通の `MakeCombatAgent` が設定する。Designer は標準 AI を使う。ゲーム固有の差分はゲームで確認する。
-
-### ③ 生成関数を登録し、シーンに配置する
+### ④ 生成関数を登録し、シーンに配置する
 
 [IScene](../../../ToyKit/src/KitScene/SceneCharacters.cpp) が `SpawnCharacters()` の直前に [ScanCharacters](../../../ToyKit/include/KitCharacter/CharacterCatalog.h) を実行し、Studio/Characters の定義を Role 別に登録する。Player は `Players()` の選択候補になり、None は対象外。独自の処理は `DefineWorld()` で同じ ID に手動登録する。**Refresh Assets** は自動登録の候補だけを更新する。
 

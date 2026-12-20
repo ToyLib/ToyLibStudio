@@ -185,17 +185,6 @@ void GLShader::SetViewProjUniformIfChanged(const Matrix4& matrix)
     mHasLastViewProj = true;
 }
 
-// 4x4 行列配列を uniform に送る（スキンメッシュのボーン行列など）
-void GLShader::SetMatrixUniforms(const char* name, const Matrix4* matrices, unsigned count)
-{
-    const GLint loc = UniformLocation(name);
-    if (loc < 0)
-    {
-        return;
-    }
-    glUniformMatrix4fv(loc, count, GL_TRUE, matrices[0].GetAsFloatPtr());
-}
-
 // vec3 を uniform に送る
 void GLShader::SetVectorUniform(const char* name, const Vector3& vector)
 {

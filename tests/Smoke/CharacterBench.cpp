@@ -58,7 +58,6 @@ struct Bench : toy::Application
     std::vector<Frame> samples;
     std::vector<profile::Sample> breakdown;
     double lastSimulation = 0;
-    unsigned long long checks = LuaEngine::PreviewChecks();
 
     Bench(std::string mode, int n) : scenario(mode), count(n), battle(mode == "battle")
     {
@@ -294,7 +293,6 @@ struct Bench : toy::Application
         }
         Clear();
         report["released"] = memory();
-        CHECK(checks == LuaEngine::PreviewChecks());
         target.reset();
         std::ofstream out("bench.json");
         out << report.dump() << '\n';

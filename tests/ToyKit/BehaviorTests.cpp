@@ -354,7 +354,9 @@ void PlayerInputContracts()
     CHECK(isolated.Call("onUnknown", {}, [](const LuaResult&) { return true; }) ==
           LuaBehavior::CallStatus::Missing);
     CHECK(isolated.IsReady());
-    CHECK(!isolated.Notify("onFire") && !isolated.IsReady());
+    CHECK(isolated.Notify("onFire") && fired && isolated.IsReady());
+    fired = false;
+    CHECK(!isolated.Notify("onFire", {1}) && !isolated.IsReady());
     CHECK(!fired);
     CHECK(isolated.LastError().find("spawnProjectile") != std::string::npos);
 

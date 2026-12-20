@@ -4,7 +4,7 @@
 #include "ParametersPanel.h"
 #include "StateGraphView.h"
 #include "LuaEditor.h"
-#include "KitScript/LuaBehavior.h"
+#include "KitScript/LuaEngine.h"
 #include <algorithm>
 #include <array>
 #include <fstream>
