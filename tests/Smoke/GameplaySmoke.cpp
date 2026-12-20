@@ -260,7 +260,9 @@ void CheckPlayerDesigner(toy::Application& app, bool lua)
     using namespace character_designer;
     auto toby = ReadCharacter("Game/OniTaiji/Studio/Characters/Toby.json");
     Project game{"Game/OniTaiji"};
-    auto graph = rt::ReadDefinition(game.game / "Studio/StateGraphs/Toby.json");
+    BehaviorIndex index;
+    index.Refresh(game);
+    auto graph = index.definitions.at(toby.stateGraph);
     // 保存済みの割り当てを変えず、両ステートを C++ と Lua でそれぞれ試す。
     BehaviorDraft edits;
     auto registry = rt::CharacterRegistry::ForProject(game.game, toby);

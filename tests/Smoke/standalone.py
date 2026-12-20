@@ -34,6 +34,12 @@ for game, probe in (("StarRelay", "StarRelaySmoke"), ("OniTaiji", "GameplaySmoke
         assert not (package / "Game" / game / "Studio/Generated").exists()
         print(game, flush=True)
         run([package / (game + suffix), "--smoke"], temp, "Standalone game stopped cleanly", True)
+        if game == "OniTaiji":
+            # Exercise the linked fallback without the graph file or any generated catalog.
+            graph = package / "Game/OniTaiji/Studio/StateGraphs/Toby.json"
+            graph.unlink(missing_ok=True)
+            run([package / (game + suffix), "--smoke"], temp, "Standalone game stopped cleanly", True)
+            assert not graph.exists()
         test = temp / (probe + suffix)
         shutil.copy2(probes / test.name, test)
         config = package / "Game/Settings/System/Application_Settings.json"

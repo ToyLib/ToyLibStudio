@@ -1,6 +1,6 @@
 # Lua Behavior の振り返りと次の開発計画
 
-**現在地は Phase 16.7。** [登録の手順](#phase-167の登録手順)を参照。Phase 17 以降は提案。Phase 14.9 以前の節は当時の設計判断を残した記録で、現行の操作は[制作手順](designers/character.md)を参照する。
+**現在地は Phase 16.8。** [登録の手順](#phase-167の登録手順)を参照。Phase 17 以降は提案。Phase 14.9 以前の節は当時の設計判断を残した記録で、現行の操作は[制作手順](designers/character.md)を参照する。
 
 ## Phase 16.4 時点の振り返り
 
@@ -550,3 +550,23 @@ CharacterModule の RegisterStates でグラフ ID と初期状態を指定し�
 | 16.8.2 | Toby の実例とカタログ入出力、JSON がない場合の配布前監査。既存 JSON との一致を確認 |
 | 16.8.3 | Designer の一覧、原本の読み込み、初回保存、再読込、既存ファイルの保護 |
 | 16.8.4 | C++ 単独実行と JSON 優先、未リンク編集、両ゲームのビルド・動作を検証し、利用手順を記録 |
+
+### C++ でグラフを追加する手順
+
+[CharacterModule](../../ToyKit/include/KitCharacter/CharacterModule.h) で `void RegisterStates() override;` を宣言する。次の例は [Toby](../../Game/OniTaiji/src/Toby.cpp) の探索と戦闘だけを抜き出したもの。Character の stateGraph を Toby にするとこの ID が選択される。
+
+```cpp
+void Toby::RegisterStates()
+{
+    auto graph = Graph("Toby", "Field");
+    graph.State("Field").Behavior<TobyField>()
+        .On("OniTaiji.Toby.TargetLocked", "Battle");
+    graph.State("Battle").Lua("OniTaiji.Toby.Battle")
+        .On("OniTaiji.Toby.TargetReleased", "Field");
+}
+```
+
+- Graph の引数はグラフ ID と初期状態。Behavior の型は RegisterBehaviors にも登録する。Kit 標準の動作は `Behavior("ToyKit.Inactive")` のように ID で指定できる。Lua 版は宣言とスクリプトを用意する。Battle も C++ で動かす場合は `Behavior<TobyBattle>()` に変更する。
+- `graph.Agent()` から検知距離や対象選択を設定する。状態の `Parameters({{"speed", 2.f}})` は Behavior の後、On の前に指定する。必要なら第 2 引数にスキーマ ID を渡す。
+- On の条件には登録済みの完全な ID を使う。第 3 引数の既定は Change。全状態からの割り込みは AnyState、状態の宣言順と遷移の優先順を分ける場合は From を使う。Pop の遷移先は空文字にする。
+- [Designer の操作](designers/character.md)で保存した JSON を本編に反映するにはシーンを再生成する。シーン内では定義をキャッシュする。C++ 原本を変更したらビルドし、未リンク編集や配布前監査には更新した CharacterAPI.json を渡す。

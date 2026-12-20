@@ -6,6 +6,14 @@
 
 開いた後は、パネル上部の **Game** でゲームを切り替える。ゲーム直下の `Assets/` と `Studio/` を別々にマウントする。モデルや画像には `Studio/Models/oni.glb` のようなパスを、フォントには `Assets/` からの相対パスを使う。`Game/` は作業ディレクトリから探すので、開発中はリポジトリのルートから起動する。
 
+## C++ の StateGraph を編集する
+
+Character Designer の **Attributes → State Graph** でグラフを選び、**Open Behavior Designer** を押す。
+
+- 一覧の **(C++)** は、まだ JSON のない登録済みグラフ。開くだけでプレビューでき、**Save as JSON** で `Studio/StateGraphs/<ID>.json` を作る。共有中のグラフは通常の保存と同じく専用コピーを作る。
+- 同じ ID の JSON があるときは本編と Designer の両方で JSON が優先される。**More → Load C++ graph** で原本を下書きに読み込み、**Save** で反映する。保存前は **Reload** で JSON に戻せる。未保存の変更があるときは先に保存するか Reload で破棄する。
+- ゲームが未リンクなら Generated の一覧から原本を取得する。ゲーム固有の C++ 実装を使うプレビューはリンクが必要。JSON の編集で C++ ソースは変更されない。
+
 ## v13 の Character Designer と Behavior Designer
 
 **Behavior Designer** を押すと、選択中のキャラクター専用の別ウィンドウが開く。
