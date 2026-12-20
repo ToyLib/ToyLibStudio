@@ -60,22 +60,33 @@ Windows の未処理例外、多重起動防止、コマンドライン引数の
 | API | 挙動 |
 |---|---|
 | `Application::GetDebugStats()` | ミリ秒単位の各処理時間など、デバッグ統計を参照します。 |
-| `DebugMonitor::SetEnabled(enabled)` | F3 の性能表示を切り替えます。`IsEnabled()` で状態を確認できます。 |
+| `DebugMonitor::SetEnabled(enabled)` | 非表示から有効にすると Compact で始まります。`IsEnabled()` で表示中か、`IsProfilerVisible()` で詳細表示中かを確認できます。 |
 | `DebugMonitor::SetDetailsEnabled(enabled)` | F4 の詳細表示を切り替えます。`IsDetailsEnabled()` で状態を確認できます。 |
 | `DebugMonitor::SetCollidersVisible(visible)` | コライダーの境界表示を切り替えます。状態は `AreCollidersVisible()` で確認できます。 |
 | `DebugWireframeComponent` | デバッグ表示に使うワイヤフレーム Component です。 |
 
 ToyKit の `ImGuiSystem` は開発者モード有効時に `InitGame()` の後で `DebugMonitor` を生成します。`gui->GetDebugMonitor()` は生成前と開発者モード無効時に `nullptr` を返します。モニターは Actor 数に含まれず、UI のポーズ中も統計を更新します。
 
-**F3** でゲーム画面内の半透明パネルを開閉します。ドラッグで移動できます。デバイス名、バックエンド、FPS とグラフ、Frame・Update・Render の時間、描画回数を表示します。GPU 計測中は結果が届くと GPU 時間も表示します。
+**F3** を押すたびに **Compact → Profiler → 非表示** と切り替わります。どちらもゲーム画面内でドラッグして移動できます。性能を調べるときは、まず F4 やエディタの別ウィンドウを閉じてください。
 
-**F4** で詳細な Debug Monitor を開閉します。開発者モードの `editorWindow` が有効なら、Scene Editor とは独立した別ウィンドウで開きます。無効な場合や別ウィンドウを初期化できない場合はゲーム画面内に表示します。ウィンドウの閉じるボタンでも F4 だけを閉じられます。
+- **Compact** は平滑化した FPS、直近 180 フレームの実測 FPS グラフ、Frame・Update・Render と描画回数を表示します。
+- **Profiler** は CPU の時間、FPS の最小・最大値、Actor 数と描画回数を表示します。**Update breakdown** で更新内訳、**Draw breakdown** で影・キュー・Capture・RTT の件数を確認できます。
+- **GPU** の **GPU profiling** で非同期計測を始めます。初期状態は OFF です。対応環境では **Details** でパス別計測を切り替えられます。F3 を閉じると GPU 計測が停止し、次回は新しい FPS 履歴で始まります。
 
-F3 と F4 は単独でも同時でも使えます。片方を閉じても FPS 履歴と GPU 計測を維持します。両方を閉じると計測を停止し、次回は新しい履歴で始めます。F4 の初期タブは **Main** で、ゲーム起動中は前回の選択を保持します。
+| Profiler の表示 | 読み方 |
+|---|---|
+| Frame | 実測のフレーム間隔。入力や FPS 制限の待ち時間も含みます |
+| Update total | ゲーム、物理、Actor、サウンドなどの CPU 更新時間 |
+| Render CPU / Render wait | ゲームの Draw からレンダラーが計測した提示・同期待ちを除いた時間と、その待ち時間 |
+| FPS limiter | 目標 FPS を守るために待った時間 |
+| Developer UI | 開発 UI の構築と、別ウィンドウの描画・提示を含む CPU 時間 |
+| of which windows | Developer UI のうち別ウィンドウに使った時間。二重に加算しません |
 
-- **Main** には直近 180 フレームの実測 FPS と最低・最高値、フレーム・更新・描画時間、Actor 数と Collider 数を表示します。**Update breakdown** は折りたためます。
-- **Render** には描画回数、キュー件数、Capture と RTT の統計を表示します。VSync（F8）、コライダー表示（F6）、デバッグ線（F5）、影（F7）はチェックボックスで切り替えます。ゲーム画面ではほかのタブや両パネルを閉じた状態でも各キーを使用できます。設定ファイルには保存しません。
-- **GPU** の **GPU profiling** で計測を始めます。初期状態は OFF です。対応環境では **Details** でパス別計測を切り替えます。計測を開始してから F4 を閉じ、F3 だけで GPU 時間を監視することもできます。
+`Application::GetCompletedFrameStats()` は、前の更新開始から今回の更新開始までの完了した区間を返します。F3 はこの区間の CPU 統計を約 0.25 秒ごとに表示します。入力など表にない処理もあるため、各項目の合計と Frame には差が出ます。ゲーム画面上の ImGui 描画コマンド発行は Render CPU に含まれます。
+
+**F4** は状態確認用の Debug Monitor です。`editorWindow` が有効なら独立した別ウィンドウで開き、無効な場合や初期化に失敗した場合はゲーム内に表示します。F4 を開閉しても F3 の履歴と GPU 計測には影響しません。初期タブは **Main** で、起動中は前回の選択を保持します。
+
+- **Main** では Actor 数と Collider 数を確認できます。VSync（F8）、コライダー表示（F6）、デバッグ線（F5）、影（F7）はチェックボックスでも切り替えられます。変更は設定ファイルには保存されません。
 - **Assets** には[種類別の保持件数とキャッシュ統計](03-asset.md#f4-の-assets)を表示します。選択中だけ約 0.25 秒間隔で集計します。
 - **Audio** では [OpenAL の状態、楽曲と再生中の音源数](10-audio.md#f4-の-audio-タブ)を確認できます。
 - **Input** では[入力の配信先](02-engine-runtime.md#入力)、UI による占有、テキスト入力、押下中のキー、マウス座標と移動量・ホイール、パッド名、スティック、トリガー、論理ボタンの状態と割り当てを確認できます。キーボードを UI が取得している間はキー名を表示しません。パッドの図と数値はデッドゾーン補正後の値です。
