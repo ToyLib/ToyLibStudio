@@ -92,6 +92,7 @@ public:
     void Update(float deltaTime);
     const EnvironmentDesc& Settings() const { return mSettings; }
     EnvironmentDesc& Settings() { return mSettings; }
+    bool IsCodeDefined() const { return mCodeDefined; }
     const std::string& Path() const { return mPath; }
     bool AddLight(const EnvironmentLight& light);
     void RemoveLight(size_t index);
@@ -100,6 +101,9 @@ public:
     void SyncLights();
 
 private:
+    friend class IScene;
+    void InitFromCode(EnvironmentDesc settings);
+    bool mCodeDefined = false;
     Application& mApp;
     bool LoadFile(const std::string& path);
     std::string mSceneID;

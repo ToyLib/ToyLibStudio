@@ -26,12 +26,16 @@ public:
     void Init(AudioSystem* audioSystem, const std::string& path);
     void Release();
     const SceneAudioSettings& Settings() const { return mSettings; }
+    bool IsCodeDefined() const { return mCodeDefined; }
     const std::string& Path() const { return mPath; }
     bool Reload();
     bool Save(const SceneAudioSettings& settings);
     static bool SaveAs(const std::string& path, const SceneAudioSettings& settings);
 
 private:
+    friend class IScene;
+    void InitFromCode(AudioSystem* audioSystem, SceneAudioSettings settings);
+    bool mCodeDefined = false;
     void Apply();
     AudioSystem* mAudioSystem = nullptr;
     SceneAudioSettings mSettings;

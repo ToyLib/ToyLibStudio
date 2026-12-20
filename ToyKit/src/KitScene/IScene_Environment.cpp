@@ -2,8 +2,25 @@
 #include "KitScene/IScene.h"
 #include "Engine/Core/Application.h"
 #include "Asset/AssetManager.h"
+#include <stdexcept>
 
 namespace toy::kit {
+
+void IScene::SetEnvironment(EnvironmentDesc settings)
+{
+    if (mEnvironment)
+    {
+        throw std::logic_error("Scene environment is already initialized");
+    }
+    auto environment = std::make_unique<SceneEnvironment>(*mApp, "");
+    environment->InitFromCode(std::move(settings));
+    mEnvironment = std::move(environment);
+}
+
+void IScene::SetAudio(SceneAudioSettings settings)
+{
+    mAudio.InitFromCode(mApp->GetAudioSystem(), std::move(settings));
+}
 
 bool IScene::LoadEnvironment(const std::string& file)
 {

@@ -7,6 +7,7 @@
 #include <cmath>
 #include <filesystem>
 #include <fstream>
+#include <stdexcept>
 
 namespace toy::kit {
 namespace {
@@ -47,9 +48,26 @@ bool SceneAudioSettings::Play(AudioSystem& audio, MusicLayer layer) const
                                              {.volume = volume, .fadeInSec = fadeInSec});
 }
 
+void SceneAudio::InitFromCode(AudioSystem* audioSystem, SceneAudioSettings settings)
+{
+    if (mCodeDefined || !mPath.empty())
+    {
+        throw std::logic_error("Scene audio is already initialized");
+    }
+    if (!Valid(settings))
+    {
+        throw std::invalid_argument("Invalid scene audio settings");
+    }
+    mAudioSystem = audioSystem;
+    mCodeDefined = true;
+    mSettings = std::move(settings);
+    Apply();
+}
+
 void SceneAudio::Init(AudioSystem* audioSystem, const std::string& path)
 {
     mAudioSystem = audioSystem;
+    mCodeDefined = false;
     mPath = path;
     std::error_code ec;
     if (!path.empty() && std::filesystem::exists(path, ec) && !Reload())

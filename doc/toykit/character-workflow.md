@@ -171,7 +171,7 @@ inline constexpr char DisplayName[] = "Meadow";
 ### 他のゲームに組み込むときの確認点
 
 - `GameFlow::ProcessInput()` に編集中も入力を渡します。**F9** で [Scene Selector](../reference/toykit/01-kit-core.md) が開きます。**Reload Current** で現在のシーンを再読み込みできます。
-- `GetSceneID()` には英字で始まる半角英数字とアンダースコアの ID を返します。起動時に `Environment.json` があれば `DefineEnvironment()` の前に読み込まれます。コードで初期値を用意する場合は、[地面と空の例](field.md) のように `if (GetEnvironment()) return;` を入れると保存値を優先できます。
+- `GetSceneID()` には英字で始まる半角英数字とアンダースコアの ID を返します。`SetEnvironment()` を省略すると `DefineEnvironment()` の直後に `Environment.json` が読み込まれます。ファイルがない場合の初期値は `DefineWorld()` に置き、[地面と空の例](field.md) のように `if (GetEnvironment()) return;` を入れると保存値を優先できます。
 - タイトルを含む全シーンで F10 を押すと Layout が開きます。地形は Stage、配置は Layout、天候や音楽は Environment で編集します。配置する種類が未登録の場合は対応する追加ボタンが無効になります。ボタンにカーソルを合わせると理由が分かります。
 
 ### F10 で地形を選ぶ

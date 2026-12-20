@@ -47,11 +47,15 @@ ctest --test-dir build/relay-clean -R CharacterAPIIndex
 - `spike(id, start, end, period, phase)` で往復経路を作る。周期は秒、開始位相は度。ID は重複させない。
 - `layout.playArea` は X ±16、Z ±9。固定カメラを変えるには `layout.markers` に異なる座標の `CameraEye` と `CameraTarget` を追加する。
 
-## 残りのシーン設定
+## 環境と音声
 
-開発者モードで `./GameApp --game StarRelay --gear full` を実行すると F10 で編集できる。C++ で指定した Stage と Layout は編集対象外。
+[RunScene::DefineEnvironment()](Scenes/RunScene.cpp) で晴天の 14 時 43 分に時刻を固定する。照明と霧は `EnvironmentDesc` で調整する。`SetAudio({.mode = BGMMode::Stop})` は前のシーンの BGM を停止する。効果音はゲーム中の操作に応じて再生する。
 
-- `Scenes/Run/Environment.json` で時刻や照明を、`HUDs/Run.json` で表示位置や色、フォントを調整する。Controls の操作説明は F10 → HUD の Fixed text で編集できる。Score、Goal、Pulse の値と Deliver の表示条件はゲーム側で更新する。Header と Footer の子要素は親からの相対位置で指定する。
+## HUD
+
+開発者モードで `./GameApp --game StarRelay --gear full` を実行すると F10 で編集できる。C++ で指定した Stage、Layout、Environment、Audio は編集対象外。
+
+- `Studio/HUDs/Run.json` で表示位置や色、フォントを調整する。Controls の操作説明は F10 → HUD の Fixed text で編集できる。Score、Goal、Pulse の値と Deliver の表示条件はゲーム側で更新する。Header と Footer の子要素は親からの相対位置で指定する。
 
 ## 師匠の出迎えを試す
 

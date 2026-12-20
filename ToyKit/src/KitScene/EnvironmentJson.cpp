@@ -1,8 +1,8 @@
 #include "EnvironmentJson.h"
 #include "KitParticle/ParticleJson.h"
+#include "KitStudio/StudioPaths.h"
 #include <algorithm>
 #include <cmath>
-#include <limits>
 #include <stdexcept>
 
 namespace toy::kit {
@@ -18,22 +18,52 @@ void Require(bool valid, const char* key)
     }
 }
 
-float Number(const Json& value, float minimum = 0)
+float Number(const Json& value)
 {
     Require(value.is_number(), "expected number");
-    const float f = value.get<float>();
-    Require(std::isfinite(f) && f >= minimum, "invalid number");
-    return f;
+    return value.get<float>();
 }
 
-Vector3 ReadVector(const Json& v, bool color = false)
+Vector3 ReadVector(const Json& v)
 {
     Require(v.is_array() && v.size() == 3, "expected 3 numbers");
-    const float min = color ? 0.f : -std::numeric_limits<float>::max();
-    return Vector3(Number(v[0], min), Number(v[1], min), Number(v[2], min));
+    return Vector3(Number(v[0]), Number(v[1]), Number(v[2]));
 }
 
 } // namespace
+
+// データの入力元にかかわらず、描画や時計に渡す前に値の範囲を確認する。
+void detail::ValidateEnvironment(const EnvironmentDesc& d)
+{
+    auto range = [](float value, float low, float high) {
+        return std::isfinite(value) && low <= value && value <= high;
+    };
+    auto positive = [](float v) { return std::isfinite(v) && v >= 0; };
+    auto vector = [](const Vector3& v) { return std::isfinite(v.x) && std::isfinite(v.y) && std::isfinite(v.z); };
+    auto color = [&](const Vector3& v) { return positive(v.x) && positive(v.y) && positive(v.z); };
+    Require(d.hour >= 0 && d.hour < 24 && d.minute >= 0 && d.minute < 60, "time");
+    Require(range(d.timeScale, 0, 86400), "timeScale");
+    Require(static_cast<size_t>(d.weather) < std::size(WeatherNames) && range(d.weatherIntensity, 0, 1), "weather");
+    Require(static_cast<size_t>(d.sky) < std::size(SkyNames), "sky.type");
+    Require(range(d.space.starDensity, 0, 1) && range(d.space.starBrightness, 0, 5) &&
+            range(d.space.nebulaStrength, 0, 3) && range(d.space.rotationSpeed, -1, 1), "sky");
+    Require(vector(d.sun.Position) && vector(d.sun.Target) && d.sun.Position != d.sun.Target, "directional position equals target");
+    Require(color(d.sun.DiffuseColor) && color(d.sun.SpecColor) && positive(d.intensity) && color(d.ambient), "lighting");
+    Require(color(d.fog.Color) && positive(d.fog.MinDist) && std::isfinite(d.fog.MaxDist) &&
+            d.fog.MaxDist > d.fog.MinDist && range(d.fogDistanceScale, .1f, 5.f), "fog range");
+    for (const auto& particle : d.particles)
+    {
+        Require(StudioPaths::ValidId(particle.type) && vector(particle.offset) &&
+                std::isfinite(particle.scale) && particle.scale > 0, "particle");
+    }
+    Require(d.pointLights.size() <= kMaxScenePointLights, "pointLights");
+    for (const auto& light : d.pointLights)
+    {
+        const auto& p = light.data;
+        Require(vector(p.position) && color(p.color) && positive(p.intensity) && positive(p.radius) &&
+                std::isfinite(p.constant) && p.constant >= .001f && positive(p.linear) && positive(p.quadratic), "pointLight");
+    }
+}
 
 // 環境設定を JSON から復元し、省略された値には各項目の既定値を使う。
 EnvironmentDesc detail::DecodeEnvironment(const Json& root)
@@ -55,7 +85,6 @@ EnvironmentDesc detail::DecodeEnvironment(const Json& root)
     d.restoreTime = time.value("restoreOnExit", false);
     d.running = time.at("running").get<bool>();
     d.timeScale = Number(time.at("timeScale"));
-    Require(d.timeScale <= 86400, "timeScale");
 
     const auto& sky = root.at("weather");
     auto type = sky.at("type").get<std::string>();
@@ -69,17 +98,16 @@ EnvironmentDesc detail::DecodeEnvironment(const Json& root)
         auto mode = std::find(std::begin(SkyNames), std::end(SkyNames), name);
         Require(mode != std::end(SkyNames), "sky.type");
         d.sky = static_cast<SkyType>(mode - std::begin(SkyNames));
-        auto read = [&](const char* key, float& value, float minimum, float maximum) {
+        auto read = [&](const char* key, float& value) {
             if (settings.contains(key))
             {
-                value = Number(settings.at(key), minimum);
+                value = Number(settings.at(key));
             }
-            Require(value <= maximum, key);
         };
-        read("starDensity", d.space.starDensity, 0, 1);
-        read("starBrightness", d.space.starBrightness, 0, 5);
-        read("nebulaStrength", d.space.nebulaStrength, 0, 3);
-        read("rotationSpeed", d.space.rotationSpeed, -1, 1);
+        read("starDensity", d.space.starDensity);
+        read("starBrightness", d.space.starBrightness);
+        read("nebulaStrength", d.space.nebulaStrength);
+        read("rotationSpeed", d.space.rotationSpeed);
     }
     else
     {
@@ -88,36 +116,32 @@ EnvironmentDesc detail::DecodeEnvironment(const Json& root)
     if (sky.contains("intensity"))
     {
         d.weatherIntensity = Number(sky.at("intensity"));
-        Require(d.weatherIntensity <= 1.f, "weather.intensity");
     }
     d.overlay = sky.at("overlay").get<bool>();
 
     const auto& lighting = root.at("lighting");
     // 自動照明の指定を省いたファイルでは、天候の空を選んだときだけ照明も連動する。
     d.automaticLighting = lighting.value("automatic", d.sky == SkyType::Weather);
-    d.ambient = ReadVector(lighting.at("ambient"), true);
+    d.ambient = ReadVector(lighting.at("ambient"));
     const auto& sun = lighting.at("directional");
     d.sun.Position = ReadVector(sun.at("position"));
     d.sun.Target = ReadVector(sun.at("target"));
-    Require(d.sun.Position != d.sun.Target, "directional position equals target");
-    d.sun.DiffuseColor = ReadVector(sun.at("diffuse"), true);
-    d.sun.SpecColor = ReadVector(sun.at("specular"), true);
+    d.sun.DiffuseColor = ReadVector(sun.at("diffuse"));
+    d.sun.SpecColor = ReadVector(sun.at("specular"));
     d.intensity = Number(sun.at("intensity"));
     const auto& fog = root.at("fog");
-    d.fog.Color = ReadVector(fog.at("color"), true);
+    d.fog.Color = ReadVector(fog.at("color"));
     d.fog.MinDist = Number(fog.at("near"));
     d.fog.MaxDist = Number(fog.at("far"));
     if (fog.contains("distanceScale"))
     {
-        d.fogDistanceScale = Number(fog.at("distanceScale"), .1f);
-        Require(d.fogDistanceScale <= 5.f, "fog.distanceScale");
+        d.fogDistanceScale = Number(fog.at("distanceScale"));
     }
     if (fog.contains("weatherEnabled"))
     {
         Require(fog.at("weatherEnabled").is_boolean(), "fog.weatherEnabled");
         d.weatherFogEnabled = fog.at("weatherEnabled").get<bool>();
     }
-    Require(d.fog.MaxDist > d.fog.MinDist, "fog range");
 
     const auto& lights = root.at("pointLights");
     Require(lights.is_array() && lights.size() <= kMaxScenePointLights, "pointLights");
@@ -127,14 +151,15 @@ EnvironmentDesc detail::DecodeEnvironment(const Json& root)
         l.name = entry.at("name").get<std::string>();
         l.enabled = entry.at("enabled").get<bool>();
         l.data.position = ReadVector(entry.at("position"));
-        l.data.color = ReadVector(entry.at("color"), true);
+        l.data.color = ReadVector(entry.at("color"));
         l.data.intensity = Number(entry.at("intensity"));
         l.data.radius = Number(entry.at("radius"));
         const auto& a = entry.at("attenuation");
-        l.data.constant = Number(a.at("constant"), 0.001f);
+        l.data.constant = Number(a.at("constant"));
         l.data.linear = Number(a.at("linear"));
         l.data.quadratic = Number(a.at("quadratic"));
     }
+    ValidateEnvironment(d);
     return d;
 }
 

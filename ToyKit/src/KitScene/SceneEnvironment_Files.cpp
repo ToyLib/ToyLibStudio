@@ -111,6 +111,15 @@ bool SceneEnvironment::HasUnsavedChanges()
     return detail::EncodeEnvironment(mSettings) != detail::EncodeEnvironment(mSaved);
 }
 
+void SceneEnvironment::InitFromCode(EnvironmentDesc settings)
+{
+    detail::ValidateEnvironment(settings);
+    mCodeDefined = true;
+    mInitial.reset();
+    mSaved = std::move(settings);
+    Reset();
+}
+
 bool SceneEnvironment::Reload()
 {
     return LoadFile(mPath);
@@ -171,6 +180,10 @@ fs::path ResolveNewFile(const AssetManager& assets, const fs::path& file, const 
 
 bool SceneEnvironment::SaveAs(const std::string& relativePath, bool useAsCurrent)
 {
+    if (mCodeDefined)
+    {
+        return false;
+    }
     try
     {
         fs::path file(relativePath);

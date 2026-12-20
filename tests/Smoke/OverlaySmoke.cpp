@@ -64,6 +64,11 @@ struct OverlaySmoke final : toy::Application
         struct CodeLobby final : toy::kit::IScene
         {
             const char* GetSceneID() const override { return "Lobby"; }
+            void DefineEnvironment() override
+            {
+                SetEnvironment({.hour = 9});
+                SetAudio({.mode = toy::kit::BGMMode::Continue});
+            }
             void DefineWorld() override { SetLayout({}); }
         };
         CHECK(flow.RegisterScene<CodeLobby>("Lobby"));

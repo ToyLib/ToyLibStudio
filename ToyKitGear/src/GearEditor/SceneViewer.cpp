@@ -313,18 +313,23 @@ void SceneViewer::DrawPanel()
     tab(session.dirty ? "Layout *" : "Layout", SceneEditorTab::Layout, "キャラクターやオブジェクトの配置を編集します。Stage と一緒に保存します。");
     ImGui::EndDisabled();
     ImGui::SameLine();
+    const auto* env = session.owner->GetEnvironment();
+    ImGui::BeginDisabled(env && env->IsCodeDefined());
     tab("Environment", SceneEditorTab::Environment, "時刻、天候、照明 などを編集します。環境設定は個別に保存します。");
+    ImGui::EndDisabled();
     ImGui::SameLine();
+    ImGui::BeginDisabled(session.owner->GetAudio().IsCodeDefined());
     tab(session.audio.Dirty() ? "Audio *" : "Audio", SceneEditorTab::Audio, "シーンの BGM を試聴し、Audio.json に保存します。");
+    ImGui::EndDisabled();
     ImGui::SameLine();
     tab(hudDirty ? "HUD *" : "HUD", SceneEditorTab::HUD, "ゲーム画面上で HUD の表示枠を移動・リサイズします。");
     ImGui::PopStyleColor();
     ImGui::PopStyleVar();
     ImGui::Separator();
 
-    if (session.HasCodeLayout())
+    if (session.HasCodeLayout() || (env && env->IsCodeDefined()) || session.owner->GetAudio().IsCodeDefined())
     {
-        ImGui::TextDisabled("Stage and Layout are defined in C++.");
+        ImGui::TextDisabled("Disabled tabs are defined in C++.");
     }
     if (mTab == SceneEditorTab::HUD)
     {

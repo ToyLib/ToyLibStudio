@@ -28,7 +28,7 @@ class MeadowScene final : public toy::kit::IScene
 public:
     const char* GetSceneID() const override { return "Meadow"; }
 protected:
-    void DefineEnvironment() override
+    void DefineWorld() override
     {
         if (GetEnvironment()) return;
         auto& env = EnsureEnvironment();
@@ -50,7 +50,7 @@ protected:
 };
 ```
 
-`EnsureEnvironment()` でシーン開始時の設定を控えます。終了時に空や照明を復元できます。雪なら `toy::WeatherType::SNOW` を指定します。時刻と時間の進み方は `TimeOfDaySystem` で設定します。
+この例では `DefineWorld()` で読み込み済みの環境を確認し、ファイルがないときだけ初期値を設定します。`EnsureEnvironment()` でシーン開始時の設定を控えます。終了時に空や照明を復元できます。雪なら `toy::WeatherType::SNOW` を指定します。時刻と時間の進み方は `TimeOfDaySystem` で設定します。
 
 <a id="ground"></a>
 ### Stage で背景画像を設定する
@@ -436,8 +436,8 @@ const char* GetSceneID() const override { return "Meadow"; }
 
 | 設定 | ゲームの Assets からの相対パス | 読み込み |
 |---|---|---|
-| Audio | `Studio/Scenes/Meadow/Audio.json` | シーン開始時に自動読み込み |
-| Environment | `Studio/Scenes/Meadow/Environment.json` | `DefineEnvironment()` の前に自動読み込み |
+| Audio | `Studio/Scenes/Meadow/Audio.json` | `SetAudio()` を省略した場合に `DefineEnvironment()` の直後に読み込み |
+| Environment | `Studio/Scenes/Meadow/Environment.json` | `SetEnvironment()` を省略した場合に `DefineEnvironment()` の直後に読み込み |
 | Stage・Layout | `Studio/Scenes/Meadow/Layout.json` | `DefineWorld()` の直後、`SpawnCharacters()` の前に自動読み込み |
 
 - **Save** はシーン ID から保存先を決めます。JSON がない場合、Environment は最初にエディタを開いた時点の設定、Layout は空の配置から始めます。保存すると次回から読み込まれます。既存ファイルの上書き前にはバックアップを作成します。

@@ -74,6 +74,7 @@ void CodeLayout()
     struct Room : IScene
     {
         const char* GetSceneID() const override { return "Room"; }
+        void DefineEnvironment() override { SetAudio({.mode = BGMMode::Stop}); }
         void DefineWorld() override
         {
             SceneDesc layout;
@@ -90,13 +91,18 @@ void CodeLayout()
     const auto file = root / "Scenes/Room/Layout.json";
     fs::create_directories(file.parent_path());
     std::ofstream(file) << "broken";
+    std::ofstream(file.parent_path() / "Audio.json")
+        << R"({"bgm":{"mode":"Continue","file":"","volume":0.5,"fadeInSec":0}})";
     toy::Application app;
     app.GetAssetManager()->Mount(toy::Mount::Studio, root);
     GameFlow flow(&app);
     CHECK(flow.RegisterScene<Room>("Room"));
     CHECK(flow.SetInitialScene("Room"));
-    const auto* room = flow.CurrentScene();
+    auto* room = flow.CurrentScene();
     CHECK(room && !room->LayoutBlocked() && room->FindMarker("Start"));
+    auto& audio = room->GetAudio();
+    CHECK(audio.IsCodeDefined() && audio.Settings().mode == BGMMode::Stop);
+    CHECK(!audio.Reload() && !audio.Save({}));
     const auto* layout = room->GetSceneDesc();
     CHECK(layout && layout->sourcePath.empty() && layout->sourceJson.empty() && !layout->newLayout);
     CHECK(!SaveSceneLayout(*layout, "{}"));

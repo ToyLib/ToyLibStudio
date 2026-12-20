@@ -19,7 +19,7 @@ class Delivery final : public toy::kit::CharacterModule
 class RunScene final : public toy::kit::IScene
 {
 public:
-    // 環境、音声、HUD の読み込みに使うシーン名です。
+    // シーン登録と HUD の読み込みに使う名前です。
     static constexpr auto SceneID = "Run";
     const char* GetSceneID() const override { return SceneID; }
 
@@ -45,6 +45,7 @@ private:
     static constexpr float TimeLimit = 25.f;
     toy::kit::TimedRound round{TimeLimit};
 
+    void DefineEnvironment() override;
     void DefineWorld() override;
     void ValidateLayout(const toy::kit::SceneDesc& scene, toy::kit::SceneDiagnostics& report) const override;
     void ValidateHud(const toy::kit::HudLayout& hud, toy::kit::SceneDiagnostics& report) const override;

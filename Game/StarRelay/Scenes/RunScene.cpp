@@ -60,6 +60,21 @@ void MakeToken(toy::Actor& actor, Token token)
 }
 } // namespace
 
+void RunScene::DefineEnvironment()
+{
+    // 晴れた午後の光に固定し、前のシーンの曲は引き継がない。
+    EnvironmentDesc sky;
+    sky.hour = 14;
+    sky.minute = 43;
+    sky.running = false;
+    sky.timeScale = 0;
+    sky.sun.Position = Vector3(0, 10, -20);
+    sky.sun.DiffuseColor = Vector3(.8f, .8f, .8f);
+    sky.fog = {.MaxDist = 200.f, .MinDist = .001f, .Color = Vector3(.4f, .4f, .4f)};
+    SetEnvironment(std::move(sky));
+    SetAudio({.mode = BGMMode::Stop});
+}
+
 SceneDesc MakeRunLayout()
 {
     SceneDesc layout;

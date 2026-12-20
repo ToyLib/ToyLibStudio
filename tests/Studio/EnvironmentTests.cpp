@@ -136,6 +136,28 @@ void EnvironmentFog()
     }
 }
 
+void CodeEnvironmentValidation()
+{
+    auto rejects = [](EnvironmentDesc settings) {
+        try
+        {
+            toy::kit::detail::ValidateEnvironment(settings);
+        }
+        catch (const std::invalid_argument&)
+        {
+            return true;
+        }
+        return false;
+    };
+    CHECK(!rejects({}));
+    CHECK(rejects({.hour = 24}));
+    CHECK(rejects({.weatherIntensity = 1.1f}));
+    CHECK(rejects({.fogDistanceScale = 5.1f}));
+    EnvironmentDesc invalid;
+    invalid.sun.Position = invalid.sun.Target;
+    CHECK(rejects(invalid));
+}
+
 void EnvironmentSkies()
 {
     using toy::kit::detail::EncodeEnvironment;
@@ -215,6 +237,7 @@ void RunEnvironmentTests()
     SceneAudioFiles();
     EnvironmentPresets();
     EnvironmentSkies();
+    CodeEnvironmentValidation();
     EnvironmentFog();
 }
 } // namespace tests

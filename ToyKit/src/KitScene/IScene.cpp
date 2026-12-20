@@ -122,7 +122,8 @@ bool IScene::UseFixedCamera(const std::string& eyeID, const std::string& targetI
 void IScene::InitScene()
 {
     const auto dir = SceneDirectory(GetSceneID(), StudioPaths::Base(*mApp->GetAssetManager()).string());
-    if (!dir.empty())
+    DefineEnvironment();
+    if (!mEnvironment && !dir.empty())
     {
         const auto file = dir + "Environment.json";
         std::error_code ec;
@@ -131,9 +132,11 @@ void IScene::InitScene()
             LoadEnvironment(file);
         }
     }
-    const auto audioPath = dir.empty() ? std::string{} : mApp->GetAssetManager()->ResolveLogicalPath(dir + "Audio.json").string();
-    mAudio.Init(mApp->GetAudioSystem(), audioPath);
-    DefineEnvironment();
+    if (!mAudio.IsCodeDefined())
+    {
+        const auto path = dir.empty() ? std::string{} : mApp->GetAssetManager()->ResolveLogicalPath(dir + "Audio.json").string();
+        mAudio.Init(mApp->GetAudioSystem(), path);
+    }
     mLayout.reset();
     mLayoutPath.clear();
     mLayoutError.clear();
