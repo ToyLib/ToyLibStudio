@@ -289,6 +289,24 @@ PlacementDesc ReadPlacement(const Json& obj, bool typed)
     {
         item.scale = ReadNumber(obj, "scale");
     }
+    // 配置の種類に応じた制約は C++ と同じ検証に委ねる。
+    auto readId = [&](const char* key, std::string& id) {
+        if (!obj.contains(key)) return;
+        id = obj.at(key).get<std::string>();
+        if (id.empty()) throw std::invalid_argument(std::string("Invalid ") + key);
+    };
+    readId("patrolGroup", item.patrolGroup);
+    readId("targetId", item.targetId);
+    readId("captureId", item.captureId);
+    if (obj.contains("patrolSpeed"))
+    {
+        item.patrolSpeed = ReadNumber(obj, "patrolSpeed");
+    }
+    item.captureTarget = obj.value("captureTarget", item.captureTarget);
+    if (obj.contains("worldSurface"))
+    {
+        item.worldSurface = obj.at("worldSurface").get<bool>();
+    }
     return item;
 }
 
@@ -309,44 +327,7 @@ std::vector<PlacementDesc> ReadPlacements(const Json& root, const char* key, std
     {
         location = std::string(key) + "[" + std::to_string(i) + "]";
         const auto& entry = entries[i];
-        auto item = ReadPlacement(entry, true);
-        if (std::string_view(key) == "npcs" && entry.contains("patrolGroup"))
-        {
-            item.patrolGroup = entry.at("patrolGroup").get<std::string>();
-            if (item.patrolGroup.empty())
-            {
-                throw std::invalid_argument("empty patrolGroup");
-            }
-            if (entry.contains("patrolSpeed"))
-            {
-                item.patrolSpeed = ReadNumber(entry, "patrolSpeed");
-            }
-        }
-        if (entry.contains("targetId"))
-        {
-            item.targetId = entry.at("targetId").get<std::string>();
-            if (item.targetId.empty())
-            {
-                throw std::invalid_argument("Invalid targetId");
-            }
-        }
-        if (std::string_view(key) == "staticObjects" && item.type.starts_with("Capture/"))
-        {
-            item.captureTarget = entry.value("captureTarget", item.captureTarget);
-            if (entry.contains("worldSurface"))
-            {
-                item.worldSurface = entry.at("worldSurface").get<bool>();
-            }
-        }
-        if (std::string_view(key) == "staticObjects" && entry.contains("captureId"))
-        {
-            item.captureId = entry.at("captureId").get<std::string>();
-            if (item.captureId.empty())
-            {
-                throw std::invalid_argument("Invalid captureId");
-            }
-        }
-        result.push_back(std::move(item));
+        result.push_back(ReadPlacement(entry, true));
     }
     return result;
 }

@@ -294,6 +294,20 @@ void CheckLayoutRoutes(toy::Application& app)
         CHECK(scene.CheckScene({.layout = &scene.layout}) == issues);
         scene.Unload();
     };
+    reject({.player = PlacementDesc{.targetId="Hero"}},
+           R"({"player":{"position":[0,0,0],"targetId":"Hero"}})", "targetId");
+    reject({.npcs = {{.type="Guide", .captureId="Screen"}}},
+           R"({"npcs":[{"type":"Guide","position":[0,0,0],"captureId":"Screen"}]})", "captureId");
+    reject({.npcs = {{.type="Guide", .patrolSpeed=3}}},
+           R"({"npcs":[{"type":"Guide","position":[0,0,0],"patrolSpeed":3}]})", "patrolSpeed");
+    reject({.companions = {{.type="Ally", .patrolGroup="Path"}}},
+           R"({"companions":[{"type":"Ally","position":[0,0,0],"patrolGroup":"Path"}]})", "patrolGroup");
+    reject({.staticObjects = {{.type="Box", .worldSurface=false}}},
+           R"({"staticObjects":[{"type":"Box","position":[0,0,0],"worldSurface":false}]})", "worldSurface");
+    reject({.particles = {{.type="Fire", .captureTarget="Other"}}},
+           R"({"particles":[{"type":"Fire","position":[0,0,0],"captureTarget":"Other"}]})", "captureTarget");
+    const auto defaults = ParseSceneLayout(R"({"player":{"position":[0,0,0],"patrolSpeed":2,"captureTarget":"Player"}})");
+    CHECK(defaults.player == PlacementDesc{});
     reject({.grounds = {{.planeSize = 0}}}, R"({"ground":[{"planeSize":0}]})", "planeSize");
     reject({.background2D = {true, "../sky.png"}},
            R"({"background2D":{"enabled":true,"texture":"../sky.png","fit":"Cover"}})", "background2D");

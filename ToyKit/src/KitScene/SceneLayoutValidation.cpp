@@ -119,8 +119,17 @@ void Markers(const std::vector<MarkerDesc>& markers, std::string& location)
     }
 }
 
-void Placement(const PlacementDesc& item)
+void Placement(const PlacementDesc& item, std::string_view key)
 {
+    const PlacementDesc defaults;
+    Require(key == "npcs" || item.patrolGroup.empty(), "patrolGroup requires an NPC");
+    Require(!item.patrolGroup.empty() || item.patrolSpeed == defaults.patrolSpeed,
+            "patrolSpeed requires patrolGroup");
+    const bool capture = key == "staticObjects" && item.type.starts_with("Capture/");
+    Require(capture || !item.worldSurface.has_value(), "worldSurface requires a capture");
+    Require(capture || item.captureTarget == defaults.captureTarget, "captureTarget requires a capture");
+    Require(capture || item.captureId.empty(), "captureId requires a capture");
+    Require(key != "player" || item.targetId.empty(), "Invalid targetId on player");
     Transform(item.position, item.rotation);
     if (item.scale)
     {
@@ -133,7 +142,7 @@ void Placements(const SceneLayoutDesc& scene, std::string& location)
     if (scene.player)
     {
         location = "player";
-        Placement(*scene.player);
+        Placement(*scene.player, location);
         Require(scene.player->type.empty() || StudioPaths::ValidId(scene.player->type), "invalid player character ID");
     }
     std::unordered_set<std::string> targets{"Player"}, captures;
@@ -143,7 +152,7 @@ void Placements(const SceneLayoutDesc& scene, std::string& location)
             const auto& item = entries[i];
             location = std::string(key) + "[" + std::to_string(i) + "]";
             Require(!item.type.empty(), "empty type");
-            Placement(item);
+            Placement(item, key);
             if (!item.targetId.empty())
             {
                 Require(StudioPaths::ValidId(item.targetId) && item.targetId != "Player" &&
@@ -152,11 +161,10 @@ void Placements(const SceneLayoutDesc& scene, std::string& location)
             }
             if (!item.captureId.empty())
             {
-                Require(key == "staticObjects" && item.type.starts_with("Capture/") &&
-                        StudioPaths::ValidId(item.captureId), "Invalid captureId");
+                Require(StudioPaths::ValidId(item.captureId), "Invalid captureId");
                 Require(captures.insert(item.captureId).second, "Duplicate captureId: " + item.captureId);
             }
-            if (key == "npcs" && !item.patrolGroup.empty())
+            if (!item.patrolGroup.empty())
             {
                 Number(item.patrolSpeed, "patrolSpeed", true);
                 location = "npcs (" + item.type + ").patrolGroup";
