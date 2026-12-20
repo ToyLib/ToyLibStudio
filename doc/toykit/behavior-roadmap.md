@@ -535,3 +535,18 @@ macOS の Debug で通常構成の CTest 42 件と Studio 無効構成の 36 件
 同じ状態型の技は一つの個体内で状態を共有する。状態型の Create が対象外の個体に空のポインタを返すと、その技は実行できない。ゲーム固有の C++ 実装が未リンクの場合、Designer は従来どおり一覧と依存関係だけを復元する。
 
 macOS で通常構成 42 件、Studio 無効構成 36 件の CTest と Xcode Debug ビルドが成功。GameplaySmoke と StarRelaySmoke は OpenGL、Vulkan の両方で確認した。
+
+## Phase 16.8　C++ で StateGraph を定義し Designer に展開する
+
+CharacterModule の RegisterStates でグラフ ID と初期状態を指定し、State、Behavior、Lua、On、AnyState で状態と遷移を記述する。登録順を遷移の評価順とし、Change、Push、Pop、Reset、Agent 設定、状態パラメーターを扱う。実行形式は既存の StateGraph に統一する。
+
+- 選択順はプレビューの下書き、同名の JSON、登録済み C++ 定義。Character の stateGraph で ID を指定する。JSON が存在して壊れている場合はエラーとし、C++ で隠さない。C++ 定義も既存の構造検証と個体別の依存検証を通す。
+- Designer は JSON がない定義も一覧に表示し、初回保存で JSON を作成する。既存 JSON がある場合も明示操作で C++ 原本を下書きに読み込める。未保存変更を保護し、ディスクは保存時だけ変更する。以降のゲーム実行は保存した JSON を優先する。
+- 未リンクの Designer と配布前監査のため CharacterAPI.json に定義データを追加する。本編は登録済みの型を使い、Generated の配布や参照は不要。既存の JSON と Lua は残す。
+
+| 段階 | 作業と検証 |
+|---|---|
+| 16.8.1 | ToyKit の記述 API、登録、実行時の選択と診断。重複や不正な遷移を検出 |
+| 16.8.2 | Toby の実例とカタログ入出力、JSON がない場合の配布前監査。既存 JSON との一致を確認 |
+| 16.8.3 | Designer の一覧、原本の読み込み、初回保存、再読込、既存ファイルの保護 |
+| 16.8.4 | C++ 単独実行と JSON 優先、未リンク編集、両ゲームのビルド・動作を検証し、利用手順を記録 |
