@@ -175,7 +175,7 @@ bool GroundQueries::HighestAt(const Vector3& pos, GroundHit& outHit, const Actor
     const float cosMaxSlope = cosf(Math::ToRadians(mMaxGroundSlopeDeg));
 
     // Collider床：上面サンプル
-    for (const ColliderComponent* c : mRegistry.Items())
+    for (const ColliderComponent* c : mRegistry.GroundItems())
     {
         if (ignore && c && c->GetOwner() == ignore)
         {
@@ -236,7 +236,7 @@ bool GroundQueries::RayDown(const Vector3& origin,
     const float cosMaxSlope = cosf(Math::ToRadians(mMaxGroundSlopeDeg));
 
     // Collider床
-    for (const ColliderComponent* c : mRegistry.Items())
+    for (const ColliderComponent* c : mRegistry.GroundItems())
     {
         if (!c || !c->GetEnabled())
         {
@@ -311,7 +311,7 @@ bool GroundQueries::SweepDown(float startY,
     const float cosMaxSlope = cosf(Math::ToRadians(mMaxGroundSlopeDeg));
 
     // Collider床
-    for (const ColliderComponent* c : mRegistry.Items())
+    for (const ColliderComponent* c : mRegistry.GroundItems())
     {
         if (!c || c == ignore)
         {

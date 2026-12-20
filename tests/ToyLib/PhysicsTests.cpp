@@ -70,6 +70,40 @@ void Contacts()
     CHECK(world.GetColliderCount() == 1);
 }
 
+void GroundCandidates()
+{
+    Application app;
+    auto& world = *app.GetPhysWorld();
+    Actor player(&app), first(&app), second(&app);
+    auto* foot = Box(player, C_BODY, 0);
+    auto* a = Box(first, C_WALL, 0);
+    auto* b = Box(second, C_GROUND, 0);
+    auto check = [&](ColliderComponent* expected, ColliderComponent* ray) {
+        GroundHit hit;
+        CHECK(world.Ground().SampleFoot(foot, {.allOf = C_GROUND}, hit) == (expected != nullptr));
+        CHECK(hit.collider.Resolve() == expected);
+        CHECK(world.Ground().RayDown(Vector3(0,3,0), 4, {.allOf = C_GROUND}, hit) == (ray != nullptr));
+        CHECK(hit.collider.Resolve() == ray);
+    };
+    check(b, b);
+    a->AddFlag(C_GROUND);
+    check(a, b); // At equal height SampleFoot keeps the first and RayDown the last.
+    a->SetEnabled(false);
+    check(b, b);
+    a->SetEnabled(true);
+    check(a, b);
+    a->RemoveFlag(C_GROUND);
+    check(b, b);
+    b->SetFlags(C_WALL);
+    check(nullptr, nullptr);
+    a->SetFlags(C_GROUND);
+    check(a, a);
+    world.RemoveCollider(a);
+    check(nullptr, nullptr);
+    world.AddCollider(a);
+    check(a, a);
+}
+
 void Queries()
 {
     Application app;
@@ -107,6 +141,7 @@ void Queries()
 void RunPhysicsTests()
 {
     Contacts();
+    GroundCandidates();
     Queries();
 }
 } // namespace tests

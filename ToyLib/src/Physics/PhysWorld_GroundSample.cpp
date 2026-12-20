@@ -107,7 +107,7 @@ bool GroundQueries::SampleGroundAtPoint(const Vector3& samplePos,
     //==============================
     // (A) Collider床：OBB上面サンプル（統一）
     //==============================
-    for (const ColliderComponent* col : mRegistry.Items())
+    for (const ColliderComponent* col : mRegistry.GroundItems())
     {
         if (!col || !col->GetEnabled())
         {

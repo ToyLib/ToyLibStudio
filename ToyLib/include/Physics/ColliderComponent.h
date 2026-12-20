@@ -30,9 +30,14 @@ public:
     //--------------------------------------------------------------------------
     // フラグ操作
     //--------------------------------------------------------------------------
-    void SetFlags(uint32_t flags)          { mFlags = flags; UpdateDebugColor(); }
-    void AddFlag(uint32_t flag)            { mFlags |= flag; UpdateDebugColor(); }
-    void RemoveFlag(uint32_t flag)         { mFlags &= ~flag; UpdateDebugColor(); }
+    void SetFlags(uint32_t flags)
+    {
+        if ((mFlags ^ flags) & C_GROUND) mHandle.InvalidateGround();
+        mFlags = flags;
+        UpdateDebugColor();
+    }
+    void AddFlag(uint32_t flag)            { SetFlags(mFlags | flag); }
+    void RemoveFlag(uint32_t flag)         { SetFlags(mFlags & ~flag); }
 
     // 単一フラグ判定（C_PLAYER_TEAM など）
     bool HasFlag(uint32_t flag) const
