@@ -259,6 +259,9 @@ ctx:request("ToyKit." .. suffix)
     fs::create_directories(offline / "Studio/Generated");
     const auto api = offline / "Studio/Generated/CharacterAPI.json";
     std::ofstream(api) << rt::CharacterRegistry::Catalog("StarRelay").Metadata("Offline");
+    const auto runtimeOnly = rt::CharacterRegistry::ForRuntime(offline, master);
+    CHECK(!runtimeOnly.offline && runtimeOnly.catalogStatus.empty());
+    CHECK(!runtimeOnly.actions.contains("StarRelay.Magnet"));
     auto catalog = rt::CharacterRegistry::ForProject(offline, master);
     CHECK(catalog.offline && !catalog.actions.at("StarRelay.Magnet").handler);
     CHECK(catalog.behaviors.contains("StarRelay.Welcome"));
@@ -274,6 +277,9 @@ ctx:request("ToyKit." .. suffix)
     std::ofstream(api) << rt::CharacterRegistry::Catalog("StarRelay").Metadata("Other");
     auto foreign = rt::CharacterRegistry::ForProject(offline, master);
     CHECK(!foreign.actions.contains("StarRelay.Magnet") && !foreign.catalogStatus.empty());
+    std::ofstream(api) << "{";
+    CHECK(rt::CharacterRegistry::ForRuntime(offline, master).catalogStatus.empty());
+    CHECK(!rt::CharacterRegistry::ForProject(offline, master).catalogStatus.empty());
     fs::create_directories(offline / "Studio/Scripts/Behaviors");
     const auto pairs = offline / "Studio/Scripts/Behaviors";
     std::ofstream(pairs / "Fake.json") << R"({"version":1,"id":"StarRelay.Test","requiredActions":[]})";

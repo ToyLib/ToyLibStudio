@@ -220,7 +220,7 @@ void SceneCharacters::Refresh()
                 if (!c) return;
                 try
                 {
-                    auto registry = runtime::CharacterRegistry::ForProject(StudioPaths::Base(*app->GetAssetManager()), *c, mDefinitions);
+                    auto registry = runtime::CharacterRegistry::ForRuntime(StudioPaths::Base(*app->GetAssetManager()), *c, mDefinitions);
                     mScene.ConfigureRuntime(registry);
                     if (!item.patrolGroup.empty())
                     {

@@ -18,6 +18,11 @@ def exercise(root, scanner):
             (package / name).parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(repo / name, package / name)
         assert not verify(package, report["files"])
+        catalog = Path(f"Game/{game}/Studio/Generated/CharacterAPI.json")
+        assert not (package / catalog).parent.exists()
+        # Recreate the authoring workspace for the following inventory checks.
+        (package / catalog).parent.mkdir()
+        shutil.copyfile(repo / catalog, package / catalog)
         assert manifest(package, game, scanner) == dict(report, excludedScripts=[])
 
     project = root / "StarRelay"
@@ -67,7 +72,8 @@ require("Shared" .. suffix)
     foreign.write_text("{}")
     assert {(d["code"], Path(d["file"]).name) for d in verify(project, report["files"])} == {
         ("missing-file", "Courier.lua"), ("stale-file", "Leaf.lua"),
-        ("unexpected-file", "Unused.lua"), ("unexpected-file", "Toby.json")}
+        ("unexpected-file", "Unused.lua"), ("unexpected-file", "Toby.json"),
+        ("unexpected-file", "CharacterAPI.json")}
 
 
 if __name__ == "__main__":

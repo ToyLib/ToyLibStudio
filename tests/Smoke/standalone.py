@@ -31,6 +31,7 @@ for game, probe in (("StarRelay", "StarRelaySmoke"), ("OniTaiji", "GameplaySmoke
         temp = Path(scratch)
         package = temp / game
         shutil.copytree(build / "standalone" / game, package)
+        assert not (package / "Game" / game / "Studio/Generated").exists()
         print(game, flush=True)
         run([package / (game + suffix), "--smoke"], temp, "Standalone game stopped cleanly", True)
         test = temp / (probe + suffix)

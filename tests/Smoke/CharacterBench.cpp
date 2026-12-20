@@ -78,7 +78,7 @@ struct Bench : toy::Application
             auto data = ReadCharacter(project / "Studio/Characters" / (battle ? "Cactoro.json" : "Master.json"));
             if (!battle) data.stateGraph = "Benchmark";
             const auto loaded = split ? Clock::now() : Clock::time_point{};
-            auto registry = rt::CharacterRegistry::ForProject(project, data, definitions);
+            auto registry = rt::CharacterRegistry::ForRuntime(project, data, definitions);
             CHECK(!registry.offline && registry.catalogStatus.empty());
             if (!battle && scenario != "idle")
                 registry.services["Patrol"] = [this, clip=data.motions.wander, direction=1.f]

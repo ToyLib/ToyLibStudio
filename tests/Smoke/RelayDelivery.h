@@ -11,7 +11,7 @@ inline void CheckRelayDelivery(toy::Application& app)
     using namespace game_entry::StarRelay;
     const auto master = character::LoadForRole(app, "Studio/Characters/Master.json", character::CharacterRole::NPC);
     CHECK(master && master->stateGraph == "Receptionist");
-    auto registry = runtime::CharacterRegistry::ForProject(StudioPaths::Base(*app.GetAssetManager()), *master);
+    auto registry = runtime::CharacterRegistry::ForRuntime(StudioPaths::Base(*app.GetAssetManager()), *master);
     // The definition is shared. Reject an incompatible character before entering Waiting.
     auto invalid = registry;
     invalid.behaviors.at("StarRelay.Welcome").requiredActions.push_back("Missing.Action");

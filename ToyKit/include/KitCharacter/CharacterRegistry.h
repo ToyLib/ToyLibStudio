@@ -52,6 +52,10 @@ struct CharacterRegistry
     using Module = void (*)(CharacterRegistry&);
     static bool Link(const std::string& game, void (*load)());
     static void AddModule(const std::string& game, Module module);
+    // 本編はリンク済みの登録と実行データだけを使う。
+    static CharacterRegistry ForRuntime(const std::filesystem::path& game, const character::CharacterData& data,
+                                         std::shared_ptr<CharacterDefinitions> definitions = {});
+    // 制作時のみ Generated の照合と未リンク API の復元を行う。
     static CharacterRegistry ForProject(const std::filesystem::path& game, const character::CharacterData& data,
                                          std::shared_ptr<CharacterDefinitions> definitions = {});
     std::shared_ptr<CharacterDefinitions> definitions;

@@ -46,8 +46,7 @@ def imports(text):
 
 
 def resolve(root, report):
-    files = {report["catalog"]}
-    files.update(c["file"] for c in report["characters"])
+    files = {c["file"] for c in report["characters"]}
     scripts = set()
 
     def include(entry):

@@ -174,13 +174,29 @@ void CharacterRegistry::AddModule(const std::string& game, Module module)
     modules.push_back(module);
 }
 
+static bool RegisterProject(CharacterRegistry& registry, const std::filesystem::path& game,
+                            const character::CharacterData& data, std::shared_ptr<CharacterDefinitions> definitions)
+{
+    registry.definitions = std::move(definitions);
+    const bool linked = InstallModules(game.filename().string(), registry);
+    registry.Standard(data);
+    return linked;
+}
+
+CharacterRegistry CharacterRegistry::ForRuntime(const std::filesystem::path& game, const character::CharacterData& data,
+                                                  std::shared_ptr<CharacterDefinitions> definitions)
+{
+    CharacterRegistry registry;
+    RegisterProject(registry, game, data, std::move(definitions));
+    registry.LoadScripts(game);
+    return registry;
+}
+
 CharacterRegistry CharacterRegistry::ForProject(const std::filesystem::path& game, const character::CharacterData& data,
                                                   std::shared_ptr<CharacterDefinitions> definitions)
 {
     CharacterRegistry registry;
-    registry.definitions = std::move(definitions);
-    const bool linked = InstallModules(game.filename().string(), registry);
-    registry.Standard(data);
+    const bool linked = RegisterProject(registry, game, data, std::move(definitions));
     const auto file = std::filesystem::absolute(game / "Studio/Generated/CharacterAPI.json");
     const auto name = game.filename().string();
     const bool verified = linked && registry.definitions && registry.definitions->verified.contains(file);

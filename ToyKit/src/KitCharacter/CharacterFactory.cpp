@@ -144,7 +144,7 @@ static std::unique_ptr<TypedAgent<Character>> MakeEnemy(const CharacterData& c, 
     const Vector3& pos, Prefab* target, EnemyTargeting targeting,
     const std::shared_ptr<runtime::CharacterDefinitions>& definitions = {})
 {
-    auto registry = runtime::CharacterRegistry::ForProject(StudioPaths::Base(*app->GetAssetManager()), c, definitions);
+    auto registry = runtime::CharacterRegistry::ForRuntime(StudioPaths::Base(*app->GetAssetManager()), c, definitions);
     return std::make_unique<runtime::CharacterRuntime>(app, c, AgentPlacement{pos}, target,
                                                         std::move(registry), nullptr, targeting);
 }
@@ -172,7 +172,7 @@ std::unique_ptr<TypedAgent<Character>> CreateEnemy(const CharacterData& c, toy::
 std::unique_ptr<IAgent> CreateNPC(const CharacterData& c, toy::Application* app,
                                   const Vector3& pos, Prefab* target)
 {
-    auto registry = runtime::CharacterRegistry::ForProject(StudioPaths::Base(*app->GetAssetManager()), c);
+    auto registry = runtime::CharacterRegistry::ForRuntime(StudioPaths::Base(*app->GetAssetManager()), c);
     return std::make_unique<runtime::CharacterRuntime>(app, c, AgentPlacement{pos}, target, std::move(registry));
 }
 

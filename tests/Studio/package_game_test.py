@@ -24,6 +24,7 @@ def exercise(root):
                 assert (stage / "Game/OniTaiji/Studio/Captures/FieldMirror.json").is_file()
             assert not list(stage.rglob("*.bak*"))
             assert not list(stage.rglob("BehaviorAPI.lua"))
+            assert not list(stage.rglob("CharacterAPI.json"))
             assert {p.name for p in (stage / "Game").iterdir()} == {"Settings", game}
             for folder in ("Game/Settings/System", "ToyLib/Settings"):
                 settings = json.loads((stage / folder / "Application_Settings.json").read_text())
