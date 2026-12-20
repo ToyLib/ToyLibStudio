@@ -92,6 +92,30 @@ void CharacterGroundPose()
     }
 }
 
+void CharacterAppearanceAndVision()
+{
+    using namespace toy::kit::character;
+    CharacterDesc c;
+    c.id = "Guide";
+    c.model = "Guide.gltf";
+    c.role = CharacterRole::NPC;
+    CHECK(c.vision.fov == 60 && c.vision.distance == 15 && c.vision.nearDistance == 4 && !c.vision.requireLOS);
+    CHECK(c.appearance.fontSize == 40 && c.appearance.nameHeight == 4 && !c.appearance.toon);
+    c.appearance = AppearanceDesc{.nameHeight = 3.5f, .toon = true, .fontSize = 32};
+    c.vision = VisionDesc{.fov = 90, .distance = 40, .nearDistance = 20, .requireLOS = true};
+
+    const auto json = nlohmann::json::parse(CharacterJson(c));
+    const nlohmann::json vision = {{"fov", 90}, {"distance", 40}, {"nearDistance", 20}, {"requireLOS", true}};
+    CHECK(json.at("vision") == vision);
+    CHECK(json.at("appearance").at("nameHeight") == 3.5f);
+    for (const auto& body : {MakeNPCCreateInfo(c), MakeNPCCreateInfo(ParseCharacter(json.dump()))})
+    {
+        CHECK(body.visionFovDeg == 90 && body.visionMaxDist == 40);
+        CHECK(body.visionNearDist == 20 && body.visionRequireLOS);
+        CHECK(body.nameYOffset == 3.5f && body.toonRender && body.fontSize == 32);
+    }
+}
+
 void CharacterFootsteps()
 {
     using namespace toy::kit::character;
@@ -125,7 +149,7 @@ void CharacterFootsteps()
         if (role == CharacterRole::NPC)
         {
             CHECK(body.enableVision);
-            CHECK(body.visionMaxDist == loaded.sight);
+            CHECK(body.visionMaxDist == loaded.vision.distance);
             CHECK(!body.enablePlayerControl && !body.enableLockOnCombat);
             CHECK(!body.enableAttackCollider && body.maxHp == 0);
         }
@@ -245,6 +269,7 @@ void RunCharacterTests()
     EventTriggers();
     MeleeApproach();
     CharacterGroundPose();
+    CharacterAppearanceAndVision();
     CharacterFootsteps();
     HitStopTiming();
     KnockbackMotion();

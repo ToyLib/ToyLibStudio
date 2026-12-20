@@ -18,8 +18,15 @@ struct Collider
     std::array<float, 3> scale  { 1, 1, 1 };
 };
 
+enum class CharacterRole { None, Player, NPC, Enemy, Companion };
+inline constexpr const char* RoleNames[] = {"None", "Player", "NPC", "Enemy", "Companion"};
+
+} // namespace toy::kit::character
+
+namespace toy::kit {
+
 // 表示設定。パスはアセットルートからの相対指定だけを受け付ける。
-struct Appearance
+struct AppearanceDesc
 {
     std::string font;
     std::string candidateTexture;
@@ -37,12 +44,14 @@ struct Appearance
     bool showHpOnNameBoard         { true };
 };
 
-enum class CharacterRole { None, Player, NPC, Enemy, Companion };
-inline constexpr const char* RoleNames[] = {"None", "Player", "NPC", "Enemy", "Companion"};
-
-} // namespace toy::kit::character
-
-namespace toy::kit {
+// fov は度数。nearDistance の範囲内は向きにかかわらず検知する。
+struct VisionDesc
+{
+    float fov { 60 };
+    float distance { 15 };
+    float nearDistance { 4 };
+    bool requireLOS { false };
+};
 
 //=============================================================================
 // CharacterDesc
@@ -63,17 +72,14 @@ struct CharacterDesc
     float yaw      { 180 };
     character::Collider body;
     character::Collider attack     { {0, 0, 0.6f}, {0.6f, 1, 0.6f} };
-    float fov           { 60 };
-    float sight         { 15 };
-    float nearDistance  { 4 };
-    bool requireLOS     { false };
+    VisionDesc vision;
     int hp              { 30 };
     bool despawnOnDeath { true };
     toy::Knockback knockback;
     int damage { 10 };
     std::string stateGraph;
     character::CharacterMotions motions;
-    character::Appearance appearance;
+    AppearanceDesc appearance;
     character::CharacterRole role { character::CharacterRole::None };
     character::PlayerControlDesc player;
 

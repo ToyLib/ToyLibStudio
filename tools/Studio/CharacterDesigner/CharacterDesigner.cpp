@@ -883,13 +883,13 @@ struct CharacterDesigner::Workspace
     {
         auto& c = character;
         ImGui::SeparatorText("Vision");
-        ImGui::SliderFloat("FOV", &c.fov, 1, 180, "%.0f", ImGuiSliderFlags_AlwaysClamp);
+        ImGui::SliderFloat("FOV", &c.vision.fov, 1, 180, "%.0f", ImGuiSliderFlags_AlwaysClamp);
         ImGui::SetItemTooltip("正面の視野角です（度）。");
-        ImGui::SliderFloat("Distance", &c.sight, 1, 50, "%.1f", ImGuiSliderFlags_AlwaysClamp);
+        ImGui::SliderFloat("Distance", &c.vision.distance, 1, 50, "%.1f", ImGuiSliderFlags_AlwaysClamp);
         ImGui::SetItemTooltip("視界の最大距離です。");
-        ImGui::SliderFloat("Near distance", &c.nearDistance, 0, 50, "%.1f", ImGuiSliderFlags_AlwaysClamp);
+        ImGui::SliderFloat("Near distance", &c.vision.nearDistance, 0, 50, "%.1f", ImGuiSliderFlags_AlwaysClamp);
         ImGui::SetItemTooltip("この距離以内では、背後の相手も検知します（黄色の円）。\n0 で無効になります。半径は最大でも Distance までです。");
-        ImGui::Checkbox("Require LOS", &c.requireLOS);
+        ImGui::Checkbox("Require LOS", &c.vision.requireLOS);
         ImGui::SetItemTooltip("オンにすると、近距離でも壁や地面に遮られた相手を検知しません。\nガイドは遮蔽物を考慮しません。");
     }
 
@@ -1597,10 +1597,10 @@ struct CharacterDesigner::Workspace
             ImGui::TextUnformatted("上面図（前方は +Z 方向）");
             // サイドパネルを除いた表示領域に、全方位の近距離判定も含めて収める。
             const float r = NearRadius(c);
-            const float extent = std::max(r, c.sight * std::sin(Math::ToRadians(c.fov * .5f)));
+            const float extent = std::max(r, c.vision.distance * std::sin(Math::ToRadians(c.vision.fov * .5f)));
             const float dx = extent * projection.mat[0][0] * size.x / (size.x - width);
-            const float dy = (c.sight + r) * .5f * projection.mat[1][1];
-            const Vector3 target(0, 0, (c.sight - r) * .5f);
+            const float dy = (c.vision.distance + r) * .5f * projection.mat[1][1];
+            const Vector3 target(0, 0, (c.vision.distance - r) * .5f);
             const float above = std::max(meshBounds.max.y * c.scale + 2, 1.2f * std::max(dx, dy));
             view = Matrix4::CreateLookAt(target + Vector3(0, above, 0), target, Vector3::UnitZ);
         }
@@ -1629,7 +1629,7 @@ struct CharacterDesigner::Workspace
         Guides guides{view, projection, size, ImGui::GetWindowDrawList()};
         if (showGrid)
         {
-            guides.Grid(top ? c.sight : distance);
+            guides.Grid(top ? c.vision.distance : distance);
         }
         if (showAxes)
         {

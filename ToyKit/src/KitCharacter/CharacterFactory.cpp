@@ -40,10 +40,10 @@ void ApplyBody(const CharacterDesc& c, CharacterCreateInfo& body)
     body.yawOffsetDeg = c.yaw;
     body.colliderOffset = XYZ(c.body.offset);
     body.colliderScale = XYZ(c.body.scale);
-    body.visionFovDeg = c.fov;
-    body.visionMaxDist = c.sight;
-    body.visionNearDist = c.nearDistance;
-    body.visionRequireLOS = c.requireLOS;
+    body.visionFovDeg = c.vision.fov;
+    body.visionMaxDist = c.vision.distance;
+    body.visionNearDist = c.vision.nearDistance;
+    body.visionRequireLOS = c.vision.requireLOS;
 }
 
 void ConfigureAIBody(CharacterCreateInfo& body, toy::ColliderFilter filter)

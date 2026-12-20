@@ -117,8 +117,7 @@ CharacterDesc MakeToby()
     toby.model = "ToyKit/Models/Hero/hero_f.gltf";
     toby.markers = {{"Camera", {0, 2.3f, 0}}};
     toby.body.scale = {.5f, 1.f, .4f};
-    toby.sight = 40;
-    toby.nearDistance = 20;
+    toby.vision = {.distance = 40, .nearDistance = 20};
     toby.appearance.font = "ToyKit/Font/rounded-mplus-1c-bold.ttf";
     toby.appearance.nameHeight = 3.5f;
     toby.appearance.showHpOnNameBoard = false;

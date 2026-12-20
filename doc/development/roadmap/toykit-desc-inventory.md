@@ -14,17 +14,18 @@
 
 ## 公開型の棚卸し
 
-[ToyKit/include](../../../ToyKit/include) の名前が Desc で終わる構造体は入れ子を含めて 27 件。下表は用途別に分類したもの。型名だけで保存対象を決めない。
+[ToyKit/include](../../../ToyKit/include) の名前が Desc で終わる構造体はPhase 1 で 27 件、Phase 2.6.1 で入れ子を含めて 38 件。下表は Phase 2.6.1 時点の用途別一覧。型名だけで保存対象を決めない。
 
 | 用途 | 型 |
 |---|---|
-| シーンと環境 | SceneLayoutDesc、GroundDesc、Background2DDesc、SpawnerDesc、SpawnPointDesc、EnvironmentDesc |
-| キャラクター定義・制御 | CharacterDesc、PlayerControlDesc、PlayerSpawnDesc、NPCTalkDesc |
+| シーン配置 | SceneLayoutDesc、PlacementDesc、MarkerDesc、GroundDesc、Background2DDesc、SpawnerDesc、SpawnPointDesc |
+| 環境・音声 | EnvironmentDesc、TimeDesc、WeatherDesc、LightingDesc、FogDesc、SceneAudioDesc |
+| キャラクター定義・制御 | CharacterDesc、AppearanceDesc、VisionDesc、PlayerControlDesc、PlayerSpawnDesc、NPCTalkDesc |
 | 行動・戦闘 | CompanionDesc、ChaseBehaviorDesc、FleeBehaviorDesc、TargetingDesc、CombatBehaviorDesc |
 | オブジェクト・生成管理 | StaticObjectDesc、EffectActorDesc、LifecycleDesc |
 | ゲーム処理 | ProjectileDesc、ProjectileMotionDesc、InteractionDesc、EventTriggerComponent::Desc |
 | 会話・シナリオ | DialogueShotDesc、ScenarioDesc |
-| UI | HudGaugeDesc、PauseMenuDesc、ResultDesc |
+| UI | HudLayoutDesc、HudSlotDesc、HudGaugeDesc、PauseMenuDesc、ResultDesc |
 
 今回の詳細対象はシーン初期化で受け取る配置・環境・音声・HUD・キャラクター。SceneAudioDesc、HudLayoutDesc も含める。ScenarioDesc は ParseScenario と Play を持つ別の定義。ObjectData、SceneCaptureData、ParticleDefinition、TerrainAsset など参照先の独自形式は各定義の境界で扱う。生成用の型やコールバックを一律に JSON 化しない。
 
@@ -88,7 +89,7 @@ DefineUI の SetHudLayout と [ParseHudLayout](../../../ToyKit/src/KitUI/HUD/Hud
 | id、name、model は空、role は None、stateGraph は空 | version 13、id、name、model、role が必須。stateGraph は任意 | 作品内 ID、モデル、役割、行動を設定。行動グラフは別定義 |
 | markers は空、footstepSound は空、footstepVolume は 1、enableGroundPose は false | markers は任意。各 id、position は必須。足音と接地の 3 キーは必須 | MarkerPanel、AppearancePanel。マーカーの重複、音量を検査 |
 | scale は 1、yaw は 180、body の offset は原点、scale は各 1 | scale、yaw、body.offset、body.scale が必須 | モデル倍率、向き、当たり判定。モデル倍率は 0.1〜6 |
-| fov は 60、sight は 15、nearDistance は 4、requireLOS は false | vision の fov、distance、nearDistance、requireLOS が必須 | 視野・距離・遮蔽判定を設定 |
+| vision.fov は 60 度、vision.distance は 15、vision.nearDistance は 4、vision.requireLOS は false | vision の fov、distance、nearDistance、requireLOS が必須 | 視野・距離・遮蔽判定を設定 |
 | appearance の font、candidateTexture、lockedTexture、rootBone は空、fitToGroundPlane は true、toon は false、contour は 1 | appearance 内で各キー必須 | 外見と接地。空パスの指定とキー欠落は別 |
 | fontSize は 40、nameColor は赤、nameHeight は 4、useSceneNameBoard と showHpOnNameBoard は true、nameMaxDistance と nameFadeDistance は 0 | いずれも appearance 内で必須 | Show HP の編集は戦闘ありのとき。非戦闘でも設定値は保持される |
 | hasCombat は true、hp は 30、damage は 10、despawnOnDeath は true | combat の欠落は **戦闘なし**。指定時は hp、damage、attack の offset と scale、despawnOnDeath、knockback の enabled、distance、duration が必須 | 戦闘パラメータ編集。Companion は戦闘必須 |

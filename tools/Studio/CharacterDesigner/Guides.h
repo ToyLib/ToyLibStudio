@@ -29,7 +29,7 @@ inline toy::Cube ColliderBounds(const toy::Cube& mesh, float scale, const Collid
 
 inline float NearRadius(const CharacterDesc& c)
 {
-    return std::min(c.sight, c.nearDistance);
+    return std::min(c.vision.distance, c.vision.nearDistance);
 }
 
 // キャラクターのマーカーをプレビュー座標に投影し、選択状態を描き分ける。
@@ -71,7 +71,7 @@ struct Guides : studio::PreviewGuides
 
     void Sensor(const CharacterDesc& c, bool top) const
     {
-        toy::DrawSensorGuide(Math::ToRadians(c.fov), c.sight, NearRadius(c), top,
+        toy::DrawSensorGuide(Math::ToRadians(c.vision.fov), c.vision.distance, NearRadius(c), top,
             [&](const Vector3& a, const Vector3& b, bool nearRange)
             {
                 Line(a, b, nearRange ? NearColor : VisionColor);

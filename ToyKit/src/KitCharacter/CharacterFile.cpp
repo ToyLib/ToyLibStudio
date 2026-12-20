@@ -97,8 +97,8 @@ Json Encode(const CharacterDesc& c)
         {"footstepSound", c.footstepSound}, {"footstepVolume", c.footstepVolume},
         {"scale", c.scale}, {"yaw", c.yaw},
         {"body", Box(c.body)},
-        {"vision", {{"fov", c.fov}, {"distance", c.sight},
-                    {"nearDistance", c.nearDistance}, {"requireLOS", c.requireLOS}}}
+        {"vision", {{"fov", c.vision.fov}, {"distance", c.vision.distance},
+                    {"nearDistance", c.vision.nearDistance}, {"requireLOS", c.vision.requireLOS}}}
     };
     if (!c.stateGraph.empty())
     {
@@ -268,10 +268,10 @@ CharacterDesc Decode(const Json& data)
     c.yaw = Number(data.at("yaw"), -180.f, 180.f);
     c.body = ReadBox(data.at("body"));
     const auto& vision = data.at("vision");
-    c.fov = Number(vision.at("fov"), 1.f, 180.f);
-    c.sight = Number(vision.at("distance"), 1.f, 50.f);
-    c.nearDistance = Number(vision.at("nearDistance"), 0.f, 50.f);
-    vision.at("requireLOS").get_to(c.requireLOS);
+    c.vision.fov = Number(vision.at("fov"), 1.f, 180.f);
+    c.vision.distance = Number(vision.at("distance"), 1.f, 50.f);
+    c.vision.nearDistance = Number(vision.at("nearDistance"), 0.f, 50.f);
+    vision.at("requireLOS").get_to(c.vision.requireLOS);
 
     const auto& source = data.at("appearance");
     auto& look = c.appearance;

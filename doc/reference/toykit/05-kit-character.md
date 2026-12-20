@@ -4,6 +4,14 @@
 
 キャラクター定義は `CharacterDesc`、身体の生成設定は `CharacterCreateInfo`、ゲーム内の身体は `Character` です。プレイヤー・敵・仲間・NPC は共通の CharacterRuntime で StateGraph を実行します。
 
+外見は `CharacterDesc::appearance`（`AppearanceDesc`）、視界は `CharacterDesc::vision`（`VisionDesc`）で指定します。[StarRelay の Toby](../../../Game/StarRelay/Scenes/RunScene.cpp) は視野角と遮蔽判定に既定値を使い、検知距離だけを変更します。
+
+```cpp
+toy::kit::CharacterDesc toby;
+toby.vision = {.distance = 40, .nearDistance = 20};
+toby.appearance.toon = true;
+```
+
 ゲーム中は `CharacterRegistry::ForRuntime(*app.GetAssetManager(), data)` で登録済みの行動と標準プリセットを取得します。Kit 単体では C++ で登録したキャラクターと作品の `Scripts/` を使います。`StudioPaths::Mount` を指定した作品では、さらに Studio のキャラクター定義、Lua 宣言、状態グラフ、行動の差分を利用できます。Designer は `ForProject(game, data)` に作品パスを渡し、編集用に生成した API も照合します。
 
 | 決める内容 | 場所 |
@@ -59,7 +67,8 @@ if (!c)
 | 読み込んだ値 | 用途 |
 |---|---|
 | `c->id`、`c->name`、`c->model`、`c->appearance` | 識別、表示名、モデル、ネームボードやロックオン画像 |
-| `c->body`、`c->fov`、`c->sight`、`c->nearDistance`、`c->requireLOS` | 体の当たり判定、視野角、索敵距離、全方向検知、遮蔽判定 |
+| `c->body` | 体の当たり判定 |
+| `c->vision.fov`、`c->vision.distance`、`c->vision.nearDistance`、`c->vision.requireLOS` | 視野角、索敵距離、全方向検知、遮蔽判定 |
 | `c->motions` | 各動作で再生するクリップ |
 | `c->hp`、`c->damage`、`c->attack` | HP、攻撃力、攻撃判定 |
 | `c->stateGraph` | 状態グラフの参照先。C++ 側で行動を定義する個体では省略できる。
