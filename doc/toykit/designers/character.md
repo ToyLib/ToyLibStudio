@@ -20,6 +20,13 @@
 - 下部の * は未保存を表す。エラーの全文や実行できない理由は **Details** で確認する。
 - 別ウィンドウを作成できない環境では親の操作パネルで編集する。
 
+同じウィンドウで次の 3 モードを切り替える。選択中のステートと下書きは共通で、どのモードからも **Save**、**Reload**、**Play** を使える。
+
+- **Inspector** で左の States からステートを選び、右で State parameters、Behavior、Transitions を編集する。
+- **Graph** で全体のつながりを見ながらノードを選び、遷移を編集する。接続先を選ぶ途中でモードを変えると、接続操作を取り消す。
+- **Code** または **Expand code** で選択中の Lua を広く表示する。**API Reference** で API とステートの値を右側に表示する。幅が狭いときは下に表示する。**Back** または本文編集中の **Esc** で、変更を残して Inspector に戻る。C++ とプリセットは直接編集できない。標準 Lua を編集するときは **Convert to Lua** で複製する。
+
+
 
 [StarRelay のビルドと起動](../../../Game/StarRelay/README.md)はこの形式を使う。キャラクターと行動定義は別々に保存する。以下の例は Master を選んで始める。Character JSON は v12 のみ読み込める。
 
@@ -120,14 +127,14 @@ States で対象を選び、右ペインの **C++** または **Lua** から実�
 ### Master で巡回を試す（Phase 13.6）
 
 1. StarRelay の Master を選び、Parameters の **State Graph** を ReceptionistPatrol に変更する。既定の Receptionist に戻すには試行後に選び直す。キャラクターを保存しなければ本編の割り当ては変わらない。
-2. **Behavior Designer → States** で Patrol を選ぶ。Patrol の distance は X 方向の移動距離、speed は毎秒の速さ、delay は滞在秒数。Graph view で全体図も表示できる。
+2. **Behavior Designer → States** で Patrol を選ぶ。Patrol の distance は X 方向の移動距離、speed は毎秒の速さ、delay は滞在秒数。Graph で全体図も表示できる。
 3. **Play** で標的を遠くに置く。Waiting で 3 秒待ち、Patrol で 4 秒間往復する。標的が水平距離 3.5 以内に入れば Greeting に切り替わり、4 を超えると Waiting に戻る。Live State Graph で現在地と直前の経路を確認する。
 4. **Auto Agent** を外すと自動判定だけが止まる。Manual Transition の **Queue transition** で一度だけ要求し、Pause と Step で追跡する。Push と Pop の復帰先は Stack に表示される。**Pin state** は現在と違う状態を選ぶと次の更新で Reset し、復帰先を破棄する。Off に戻すまで自動・手動遷移を止める。入力と Tick は続く。
 5. **Lua Inspector** で現在の Lua の self の数値、文字列、真偽値と、このプレビューの print 履歴（最大 200 件）を確認する。Recent actions には拒否理由も表示される。
 
 ### グラフを自分で作る
 
-Receptionist を複製する。**States → + Add state** で State ID に Patrol を入力して **Add**、Behavior に StarRelay.Patrol を選択する。**Graph view** で始点を選び **Connect from selected**、終点をクリックして Condition を選び **Connect** を押す。新しい接続は Change で追加される。Transitions で Push、Pop、Reset、全状態に適用する * や優先順を設定できる。
+Receptionist を複製する。**States → + Add state** で State ID に Patrol を入力して **Add**、Behavior に StarRelay.Patrol を選択する。**Graph** で始点を選び **Connect from selected**、終点をクリックして Condition を選び **Connect** を押す。新しい接続は Change で追加される。Transitions で Push、Pop、Reset、全状態に適用する * や優先順を設定できる。
 
 - Patrol → Greeting に StarRelay.InDeliveryRange を設定する。
 - Waiting → Patrol と Patrol → Waiting に ToyKit.AfterDelay を設定する。delay が未指定なら 3 秒。どちらの状態でも接近条件を時間条件より上に置く。

@@ -199,6 +199,77 @@ void StateParameterPanel()
     CHECK(corrected.find("10.900") != std::string::npos && corrected.find("12.000") != std::string::npos);
 }
 
+void BehaviorViews()
+{
+    using namespace character_designer;
+    namespace fs = std::filesystem;
+    const Project project{fs::path(__FILE__).parent_path().parent_path().parent_path() / "Game/OniTaiji"};
+    BehaviorIndex index;
+    index.Refresh(project);
+    auto actor = index.characters.at("Ninja");
+    auto graph = index.definitions.at("Ninja");
+    std::swap(graph.states[0], graph.states[1]); // Start on the editable Battle script.
+    BehaviorDesigner designer;
+    designer.Open(graph);
+    auto& io = ImGui::GetIO();
+    io.ConfigMacOSXBehaviors = false;
+    auto frame = [&](const char* next = nullptr) {
+        ImGui::NewFrame();
+        ImGui::SetNextWindowPos({0, 0});
+        ImGui::SetNextWindowSize({880, 660});
+        ImGui::Begin("Behavior views");
+        designer.Draw(project, index, actor, nullptr, [](const auto&, const auto&) {});
+        if (next) ImGui::ActivateItemByID(ImGui::GetID(next));
+        ImGui::End();
+        ImGui::Render();
+    };
+    auto pane = [](std::string_view name) -> ImGuiWindow* {
+        for (auto* window : ImGui::GetCurrentContext()->Windows)
+            if (window->Active && std::string_view(window->Name).find(name) != std::string_view::npos)
+                return window;
+        return nullptr;
+    };
+    frame("Graph");
+    CHECK(pane("State list"));
+    frame("Code");
+    CHECK(pane("Graph rules"));
+    frame("API Reference");
+    CHECK(!pane("State list") && pane("Behavior settings"));
+    frame();
+    CHECK(pane("Code reference"));
+    auto* settings = pane("Behavior settings");
+    CHECK(settings && settings->DC.ChildWindows.Size);
+    const auto input = settings->DC.ChildWindows.back()->ChildId;
+    ImGui::ActivateItemByID(input);
+    frame();
+    CHECK(ImGui::GetActiveID() == input);
+    io.AddInputCharactersUTF8("x");
+    frame();
+    const auto& edits = designer.Edits();
+    const auto& id = graph.states.front().behavior;
+    CHECK(edits.scripts.contains(id));
+    const auto draft = edits.scripts.at(id).draftSource;
+    io.AddKeyEvent(ImGuiKey_Escape, true);
+    frame();
+    CHECK(pane("State list") && edits.scripts.at(id).draftSource == draft);
+    io.AddKeyEvent(ImGuiKey_Escape, false);
+    frame("Code");
+    frame();
+    ImGui::ActivateItemByID(input);
+    frame();
+    CHECK(ImGui::GetActiveID() == input);
+    frame(); // Register the active editor’s shortcut routing.
+    io.AddKeyEvent(ImGuiMod_Ctrl, true);
+    io.AddKeyEvent(ImGuiKey_Z, true);
+    frame();
+    CHECK(!edits.scripts.contains(id) || edits.scripts.at(id).draftSource != draft);
+    io.AddKeyEvent(ImGuiKey_Z, false);
+    io.AddKeyEvent(ImGuiMod_Ctrl, false);
+    frame("Back");
+    frame();
+    CHECK(pane("State list"));
+}
+
 void LuaEditing()
 {
     using namespace character_designer;
@@ -239,6 +310,7 @@ void LuaEditing()
             number |= vertex.col == IM_COL32(145, 158, 180, 255);
         }
     StateParameterPanel();
+    BehaviorViews();
     ImGui::DestroyContext(context);
     ImGui::SetCurrentContext(previous);
     CHECK(keyword && number);
