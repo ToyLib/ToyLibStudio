@@ -104,6 +104,79 @@ void FlowFiles()
     fs::remove_all(dir);
 }
 
+void SceneFlowLifecycle()
+{
+    struct Room : IScene
+    {
+        const char* GetSceneID() const override { return "Room"; }
+    };
+    struct Redirect : IScene
+    {
+        void SpawnCharacters() override { RequestChange("Alias"); }
+    };
+    using Event = GameFlow::SceneEvent;
+    toy::Application app;
+    GameFlow flow(&app);
+    CHECK(!flow.CurrentScene() && !flow.CanRequestChange() && !flow.IsSceneReady());
+    CHECK(flow.RegisterScene<Room>("Alias"));
+    CHECK(flow.RegisterScene<Redirect>("Redirect"));
+    std::vector<Event> events;
+    auto subscription = flow.SubscribeSceneEvents([&](Event event) {
+        events.push_back(event);
+        CHECK(flow.CurrentScene());
+        CHECK(flow.IsSceneReady() == (event == Event::Ready));
+        CHECK(flow.CanRequestChange() == (event != Event::Shutdown));
+        if (event == Event::Shutdown)
+        {
+            CHECK(flow.CurrentRegisteredID() == "Alias");
+            CHECK(!flow.RequestChange("Redirect"));
+        }
+    });
+    CHECK(flow.SetInitialScene("Alias"));
+    CHECK(flow.CurrentRegisteredID() == "Alias");
+    CHECK(std::string(flow.CurrentScene()->GetSceneID()) == "Room");
+    CHECK(!flow.IsSceneReady() && flow.CanRequestChange() && events.empty());
+    flow.Update(2);
+    CHECK(!flow.RequestChange("Missing"));
+    CHECK(flow.RequestRestart() && !flow.RequestRestart());
+    CHECK(flow.RequestChange("Redirect"));
+    CHECK((events == std::vector{Event::Ready, Event::ChangeAccepted}));
+    for (int i = 0; i < 3; ++i)
+    {
+        flow.Update(2);
+    }
+    CHECK(!flow.CurrentScene() && flow.CurrentRegisteredID().empty() && flow.CanRequestChange());
+    flow.Update(2);
+    flow.Update(2);
+    CHECK(flow.CurrentRegisteredID() == "Redirect" && !flow.IsSceneReady());
+    CHECK((events == std::vector{Event::Ready, Event::ChangeAccepted, Event::ChangeAccepted}));
+    for (int i = 0; i < 5; ++i)
+    {
+        flow.Update(2);
+    }
+    flow.Shutdown();
+    flow.Shutdown();
+    CHECK((events == std::vector{Event::Ready, Event::ChangeAccepted, Event::ChangeAccepted,
+                                 Event::Ready, Event::Shutdown}));
+    CHECK(!flow.CurrentScene() && !flow.CanRequestChange());
+    CHECK(!flow.SubscribeSceneEvents([](Event) {}));
+
+    GameFlow direct(&app);
+    auto detached = direct.SubscribeSceneEvents([&](Event event) { events.push_back(event); });
+    detached.reset();
+    direct.SetInitialScene(std::make_unique<Room>());
+    direct.Update(2);
+    CHECK(direct.IsSceneReady() && direct.CurrentRegisteredID().empty() && !direct.RequestRestart());
+    direct.RequestChange(std::make_unique<IScene>());
+    for (int i = 0; i < 5; ++i)
+    {
+        direct.Update(2);
+    }
+    CHECK(direct.IsSceneReady());
+    direct.Shutdown();
+    CHECK(events.size() == 5);
+}
+
 void SceneSelection()
 {
     struct Room : IScene
@@ -556,6 +629,7 @@ void RunSceneTests()
 {
     GameApplicationLifecycle();
     FlowFiles();
+    SceneFlowLifecycle();
     SceneSelection();
     InteractionSelection();
     ManagedPlayer();

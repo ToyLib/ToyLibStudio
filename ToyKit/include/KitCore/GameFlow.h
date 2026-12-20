@@ -1,6 +1,7 @@
 #pragma once
 
 #include "KitScene/IScene.h"
+#include "KitSignal/Signal.h"
 #include "KitUI/PauseMenu.h"
 #include "GearUI/ImGuiSystem.h"
 #include "UI/UIScreen.h"
@@ -51,6 +52,24 @@ public:
     bool HasScene(const std::string& id) const;
     std::vector<std::string> RegisteredSceneIDs() const;
 
+    // 現在のシーンは Unload までの借用。直接渡したシーンとシーン不在時の登録 ID は空。
+    IScene* CurrentScene() const { return mCurrentScene.get(); }
+    std::string CurrentRegisteredID() const;
+    bool IsSceneReady() const;
+    bool CanRequestChange() const; // Init 中や予約の上書きも含む
+
+    // 最初の予約成立時、操作可能になった時、終了時（Unload 前）に同期通知。
+    // 購読側が戻り値を保持し、参照先を破棄する前に解放する。通知中の追加登録は不可。
+    enum class SceneEvent { ChangeAccepted, Ready, Shutdown };
+    [[nodiscard]] std::shared_ptr<void> SubscribeSceneEvents(Signal<SceneEvent>::Handler handler)
+    {
+        if (mState == FlowState::Stopped || !handler)
+        {
+            return {};
+        }
+        return mSceneEvents.Subscribe(std::move(handler));
+    }
+
     // 登録済みの ID を指定する。開始済みの場合やシーンを生成できない場合は false を返す。
     bool SetInitialScene(const std::string& id);
 
@@ -96,11 +115,13 @@ public:
 
     // 開発者モードでは F9 でシーン選択、F10 で編集。
     void EnableSceneEditor();
-    void OpenStageAfterFadeIn() { mOpenStage = true; }
+    void OpenStageAfterFadeIn();
     void ToggleSceneEditor();
     bool IsSceneEditorOpen() const;
 
 private:
+    void BindEditorEvents();
+    std::shared_ptr<void> mEditorEvents;
     bool mOpenStage = false;
     struct SceneEntry { std::string id; IScene::ReloadFactory create; };
     std::vector<SceneEntry> mScenes;
@@ -124,6 +145,7 @@ private:
     std::unique_ptr<class IScene> mCurrentScene;
     std::unique_ptr<class IScene> mPendingScene;
 
+    Signal<SceneEvent> mSceneEvents;
     FlowState mState { FlowState::Running };
 
     // ポーズメニュー（Actor は Application が所有。Scene をまたいで使い回す）

@@ -142,8 +142,9 @@ Gear フルは GearUI を共有する GearDebug と GearEditor の両方を指�
 
 #### 4.2　GameFlow が公開する操作と通知を決める
 
-- [GameFlow.h](../../../ToyKit/include/KitCore/GameFlow.h) の `RegisteredSceneIDs()`、`RequestChange()`、`RequestRestart()` を優先して使う。現在のシーンと登録 ID、遷移の可否を読み取る方法を整える。登録名とシーン自身の ID が異なる場合も扱う。
-- 遷移確定時、シーンが操作可能になった時、終了時に GearEditor が必要な処理を実行できるようにする。通知に ImGui や編集画面の型を含めない。登録解除の責任と順序を決め、Gear 未登録でも通常のシーン遷移が成立することをテストする。
+- [GameFlow](../../../ToyKit/include/KitCore/GameFlow.h) は `CurrentScene()`、`CurrentRegisteredID()`、`IsSceneReady()`、`CanRequestChange()` を公開。F9 は登録一覧と登録 ID を使い、登録済みシーンの再開は `RequestRestart()` に統一する。
+- [シーンの状態と通知](../../reference/toykit/01-kit-core.md#シーンの状態と通知) に従い、最初の予約成立、操作可能、終了の順に必要な処理を行う。購読側が解除用ハンドルを保持し、終了時はシーン解放前に画面を閉じて購読を解除する。画面と購読の所有権は 4.3、4.4 で GearEditor へ移す。
+- [SceneTests](../../../tests/ToyKit/SceneTests.cpp) で Gear 未登録時の別名登録、予約の上書き、初期化中の再遷移、購読解除、終了順序を検証する。
 
 #### 4.3　F9 のシーン選択を GearEditor に移す
 
