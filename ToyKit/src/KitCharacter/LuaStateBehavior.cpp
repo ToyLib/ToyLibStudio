@@ -33,6 +33,16 @@ class LuaStateBehavior final : public Behavior
             luaL_error(L, "Expired %s", type);
         return *h->owner;
     }
+    static int Emit(lua_State* L)
+    {
+        auto& self = Get(L);
+        size_t length = 0;
+        const char* text = luaL_checklstring(L, 2, &length);
+        const std::string_view name(text, length);
+        if (lua_gettop(L) != 2 || !ValidEvent(name)) return luaL_error(L, "Invalid Behavior event");
+        self.context->Emit(name);
+        return 0;
+    }
     static int Request(lua_State* L)
     {
         auto& self = Get(L);
@@ -222,7 +232,7 @@ public:
                 return file.string() + ": invalid callback " + key;
             lua_pop(L, 1);
         }
-        static const luaL_Reg methods[]{{"request", Request}, {"status", Status}, {"cancel", Cancel}, {"param", Param}, {"actions", Actions},
+        static const luaL_Reg methods[]{{"emit", Emit}, {"request", Request}, {"status", Status}, {"cancel", Cancel}, {"param", Param}, {"actions", Actions},
             {"trait", Trait}, {"distance", Distance}, {"canSee", Visible}, {"offsetDistance", OffsetDistance},
             {"describe", Describe}, {"elapsed", [](lua_State* s) {
                 lua_pushnumber(s, Get(s).context->Elapsed()); return 1;

@@ -598,6 +598,24 @@ void CheckRuntimeNPC(toy::Application& app)
         auto registry = rt::CharacterRegistry::ForProject(game.game, master);
         std::string last;
         registry.onResult = [&](const auto& id, auto, auto) { last = id; };
+        {
+            // Lua の発行順よりグラフ順を優先し、未採用の通知は次の状態に持ち越さない。
+            auto events = draft;
+            events.states.push_back({"Next", "ToyKit.Inactive", {}, {}, "C++"});
+            events.states.push_back({"Wrong", "ToyKit.Inactive", {}, {}, "C++"});
+            events.transitions = {{"Trial", "Next", "Event:Done"}, {"Trial", "Wrong", "Event:Other"},
+                                  {"Next", "Wrong", "Event:Other"}};
+            auto probe = registry;
+            probe.behaviors.at("ToyKit.Preset.Patrol").draftSource =
+                "return {onTick=function(self,ctx) ctx:emit('Other'); ctx:emit('Done'); ctx:emit('Done') end}";
+            rt::CharacterRuntime signal(&app, master, {}, &player, probe, &events);
+            signal.Update(.1f);
+            CHECK(signal.Machine().Current() == "Trial");
+            signal.Update(.1f);
+            CHECK(signal.Machine().Current() == "Next" && signal.Reason() == "Event:Done");
+            signal.Update(.1f);
+            CHECK(signal.Machine().Current() == "Next");
+        }
         rt::CharacterRuntime missing(&app, master, {}, &player, registry, &draft);
         missing.Update(.1f);
         CHECK(last == "ToyKit.Idle");

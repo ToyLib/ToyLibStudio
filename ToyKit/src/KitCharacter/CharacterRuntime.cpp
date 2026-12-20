@@ -137,11 +137,21 @@ CharacterRuntime::CharacterRuntime(Application* app, const character::CharacterD
             behaviors.emplace(row.id, std::move(behavior));
         }
         for (const auto& row : definition.transitions)
-            agent.rules.push_back({row.from, registry.conditions.at(row.condition), {row.operation, row.to, row.condition}});
+        {
+            Condition when;
+            if (row.condition.starts_with(EventPrefix))
+                when = [name = row.condition.substr(EventPrefix.size())](const Observation& info) {
+                    return info.events && info.events->contains(name);
+                };
+            else
+                when = registry.conditions.at(row.condition);
+            agent.rules.push_back({row.from, std::move(when), {row.operation, row.to, row.condition}});
+        }
         machine.Start(definition.initial, std::move(ids), [this](const auto& id, Phase phase) {
             Select(id);
             if (phase == Phase::Resume) controller.Resume(id);
             behaviors.at(id)->Lifecycle(context, phase);
+            if (phase == Phase::Exit || phase == Phase::Suspend) context.events.clear();
             if (phase == Phase::Exit) controller.Leave(body, id, false, exitReason);
             if (phase == Phase::Suspend) controller.Leave(body, id, true, "Suspend");
         });
@@ -235,7 +245,8 @@ void CharacterRuntime::Advance(float dt, bool runAgent)
         request = agent.Decide(machine.Current(), {body, context.target.Resolve(), machine.Elapsed(),
                                delay == context.parameters.end() ? 3.f : delay->second, dialogue, !controller.Active().empty(), attacked, context.home,
                                settings.detectionDistance, context.tuning.disengageDistance,
-                               sense ? context.traits.at("meleeReach") : 0.f, regrouping});
+                               sense ? context.traits.at("meleeReach") : 0.f, regrouping, &context.events});
+        context.events.clear();
         attacked = false;
     }
     if (pending && (!request || request->operation != Operation::Reset)) request = std::move(pending);

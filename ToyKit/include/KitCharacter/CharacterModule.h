@@ -98,6 +98,12 @@ public:
         std::string from;
     public:
         Transitions(runtime::StateGraph& graph, std::string from) : graph(graph), from(std::move(from)) {}
+        Transitions& OnEvent(std::string name, std::string to,
+                             runtime::Operation operation = runtime::Operation::Change)
+        {
+            if (!runtime::ValidEvent(name)) throw std::invalid_argument("Invalid Behavior event");
+            return On(std::string(runtime::EventPrefix) + name, std::move(to), operation);
+        }
         Transitions& On(std::string condition, std::string to,
                         runtime::Operation operation = runtime::Operation::Change)
         {

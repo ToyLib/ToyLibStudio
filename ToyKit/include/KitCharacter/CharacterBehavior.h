@@ -9,6 +9,7 @@
 #include <optional>
 #include <vector>
 #include <set>
+#include <string_view>
 #include <stdexcept>
 
 namespace toy::kit { class LuaLog; }
@@ -50,6 +51,16 @@ private:
     Notify notify;
 };
 
+inline constexpr std::string_view EventPrefix = "Event:";
+inline bool ValidEvent(std::string_view name)
+{
+    auto letter = [](char c) { return ('A' <= c && c <= 'Z') || ('a' <= c && c <= 'z'); };
+    return !name.empty() && letter(name.front()) &&
+           std::ranges::all_of(name, [&](char c) {
+               return letter(c) || ('0' <= c && c <= '9') || c == '_' || c == '.';
+           });
+}
+
 struct Observation
 {
     const Character& body;
@@ -63,6 +74,7 @@ struct Observation
     float detectionDistance = 37.5f, disengageDistance = 37.5f;
     float meleeReach = 0.f;
     bool regrouping = false;
+    const std::set<std::string>* events = nullptr;
 };
 
 using Condition = std::function<bool(const Observation&)>;
@@ -214,6 +226,13 @@ struct BehaviorContext
     character::BehaviorArgs traits;
     TargetHandle leader;
     character::StateTuning tuning{};
+    // 次の Agent 判定まで、現在の状態で発行された名前だけを保持する。
+    std::set<std::string> events;
+    void Emit(std::string_view name)
+    {
+        if (!ValidEvent(name)) throw std::invalid_argument("Invalid Behavior event");
+        events.emplace(name);
+    }
     float Elapsed() const { return elapsed; }
     float Param(const std::string& key) const { return parameters.at(key); }
     ActionResult Request(const std::string& id, const InputState* input = nullptr, WalkOffset offset = {}) const
