@@ -147,6 +147,10 @@ CharacterRuntime::CharacterRuntime(Application* app, const character::CharacterD
                 when = registry.conditions.at(row.condition);
             agent.rules.push_back({row.from, std::move(when), {row.operation, row.to, row.condition}});
         }
+        // 初回 Enter は生成関数が個体をシーンへ渡す前に走る。
+        context.postScene = [this](std::string_view name) {
+            initialEvents.push_back({std::string(name), actorId, context.owner});
+        };
         machine.Start(definition.initial, std::move(ids), [this](const auto& id, Phase phase) {
             Select(id);
             if (phase == Phase::Resume) controller.Resume(id);
@@ -155,11 +159,22 @@ CharacterRuntime::CharacterRuntime(Application* app, const character::CharacterD
             if (phase == Phase::Exit) controller.Leave(body, id, false, exitReason);
             if (phase == Phase::Suspend) controller.Leave(body, id, true, "Suspend");
         });
+        context.postScene = {}; // 未接続のプレビューでは以後の通知を蓄積しない。
     }
     catch (const std::exception& e)
     {
         throw std::runtime_error(data.id + " " + path.string() + ": " + e.what());
     }
+}
+
+void CharacterRuntime::AttachSceneEvents(const std::shared_ptr<EventRouter>& router)
+{
+    if (!router) throw std::invalid_argument("Missing scene event router");
+    for (auto& event : initialEvents) router->Post(std::move(event));
+    initialEvents.clear();
+    context.postScene = [this, weak = std::weak_ptr(router)](std::string_view name) {
+        if (auto scene = weak.lock()) scene->Post({std::string(name), actorId, context.owner});
+    };
 }
 
 void CharacterRuntime::Stop()

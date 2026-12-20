@@ -1,5 +1,6 @@
 #pragma once
 #include "KitBehavior/Agent.h"
+#include "KitSignal/EventRouter.h"
 #include "KitCharacter/CharacterFactory.h"
 #include <algorithm>
 #include <cstdint>
@@ -228,10 +229,12 @@ struct BehaviorContext
     character::StateTuning tuning{};
     // 次の Agent 判定まで、現在の状態で発行された名前だけを保持する。
     std::set<std::string> events;
-    void Emit(std::string_view name)
+    std::function<void(std::string_view)> postScene;
+    void Emit(std::string_view name, EventTarget destination = EventTarget::Self)
     {
         if (!ValidEvent(name)) throw std::invalid_argument("Invalid Behavior event");
-        events.emplace(name);
+        if (destination == EventTarget::Self) events.emplace(name);
+        else if (destination == EventTarget::Scene && postScene) postScene(name);
     }
     float Elapsed() const { return elapsed; }
     float Param(const std::string& key) const { return parameters.at(key); }

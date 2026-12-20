@@ -730,9 +730,10 @@ local Context = {}
 ---@return ActionResult
 ---@return integer? handle
 function Context:request(id, input) end
----Notify the next Agent decision in this state.
+---Notify the next Agent decision (Self) or the owning scene after character updates.
 ---@param name string
-function Context:emit(name) end
+---@param target? 'Self'|'Scene'
+function Context:emit(name, target) end
 ---@param handle integer
 ---@return 'Running'|'Suspended'|'Completed'|'Cancelled'|'Failed'|'Unknown' status
 ---@return number elapsed

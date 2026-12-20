@@ -39,8 +39,13 @@ class LuaStateBehavior final : public Behavior
         size_t length = 0;
         const char* text = luaL_checklstring(L, 2, &length);
         const std::string_view name(text, length);
-        if (lua_gettop(L) != 2 || !ValidEvent(name)) return luaL_error(L, "Invalid Behavior event");
-        self.context->Emit(name);
+        if (lua_gettop(L) > 3 || !ValidEvent(name)) return luaL_error(L, "Invalid Behavior event");
+        size_t size = 0;
+        const char* target = luaL_optlstring(L, 3, "Self", &size);
+        const std::string_view destination(target, size);
+        if (destination != "Self" && destination != "Scene")
+            return luaL_error(L, "Event target must be Self or Scene");
+        self.context->Emit(name, destination == "Scene" ? EventTarget::Scene : EventTarget::Self);
         return 0;
     }
     static int Request(lua_State* L)
