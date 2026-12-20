@@ -1,3 +1,4 @@
+#include "../ProjectDefaultsJson.h"
 #include "../JsonDocument.h"
 #include "KitScene/SceneAudio.h"
 #include "../JsonKeys.h"
@@ -31,10 +32,9 @@ bool SceneAudioDesc::Valid() const
            bgm.file.find('\\') == std::string::npos;
 }
 
-namespace {
 using Json = nlohmann::json;
 
-SceneAudioDesc Decode(const Json& bgm)
+SceneAudioDesc detail::DecodeSceneAudio(const Json& bgm)
 {
     detail::CheckKeys(bgm, {"mode", "file", "volume", "fadeInSec"});
     SceneAudioDesc desc;
@@ -68,43 +68,42 @@ SceneAudioDesc Decode(const Json& bgm)
     return desc;
 }
 
-Json Encode(const SceneAudioDesc& desc)
-{
-    // モードを切り替えても選択済みの曲と調整値を復元できるようにする。
-    const SceneAudioDesc defaults;
-    Json bgm = Json::object();
-    if (desc.mode != defaults.mode)
-    {
-        bgm["mode"] = BGMModeNames[static_cast<size_t>(desc.mode)];
-    }
-    if (!desc.file.empty())
-    {
-        bgm["file"] = desc.file;
-    }
-    if (desc.volume != defaults.volume)
-    {
-        bgm["volume"] = desc.volume;
-    }
-    if (desc.fadeInSec != defaults.fadeInSec)
-    {
-        bgm["fadeInSec"] = desc.fadeInSec;
-    }
-    return bgm;
-}
-} // namespace
-
-SceneAudioDesc ParseSceneAudio(const std::string& json)
-{
-    return Decode(Json::parse(json));
-}
-
-std::string SceneAudioJson(const SceneAudioDesc& desc)
+Json detail::EncodeSceneAudio(const SceneAudioDesc& desc, bool includeDefaults)
 {
     if (!desc.Valid())
     {
         throw std::invalid_argument("Invalid scene audio settings");
     }
-    return Encode(desc).dump(2) + "\n";
+    // モードを切り替えても選択済みの曲と調整値を復元できるようにする。
+    const SceneAudioDesc defaults;
+    Json bgm = Json::object();
+    if (includeDefaults || desc.mode != defaults.mode)
+    {
+        bgm["mode"] = BGMModeNames[static_cast<size_t>(desc.mode)];
+    }
+    if (includeDefaults || !desc.file.empty())
+    {
+        bgm["file"] = desc.file;
+    }
+    if (includeDefaults || desc.volume != defaults.volume)
+    {
+        bgm["volume"] = desc.volume;
+    }
+    if (includeDefaults || desc.fadeInSec != defaults.fadeInSec)
+    {
+        bgm["fadeInSec"] = desc.fadeInSec;
+    }
+    return bgm;
+}
+
+SceneAudioDesc ParseSceneAudio(const std::string& json)
+{
+    return detail::DecodeSceneAudio(Json::parse(json));
+}
+
+std::string SceneAudioJson(const SceneAudioDesc& desc)
+{
+    return detail::EncodeSceneAudio(desc).dump(2) + "\n";
 }
 
 // 保存済みの BGM/... と Studio/BGM/... を API 境界で分ける。
@@ -168,7 +167,7 @@ bool SceneAudio::Reload()
             return false;
         }
         const auto root = Json::parse(input);
-        const auto next = Decode(root);
+        const auto next = detail::DecodeSceneAudio(root);
         mSettings = next;
         mSource = root.dump();
         Apply();
@@ -183,7 +182,7 @@ bool SceneAudio::Reload()
 
 bool SceneAudio::SaveAs(const std::string& path, const SceneAudioDesc& settings)
 {
-    return !path.empty() && settings.Valid() && JsonHelper::CreateNewFile(path, Encode(settings));
+    return !path.empty() && settings.Valid() && JsonHelper::CreateNewFile(path, detail::EncodeSceneAudio(settings));
 }
 
 bool SceneAudio::Save(const SceneAudioDesc& settings)
@@ -192,7 +191,7 @@ bool SceneAudio::Save(const SceneAudioDesc& settings)
     {
         return false;
     }
-    const auto root = Encode(settings);
+    const auto root = detail::EncodeSceneAudio(settings);
     if (mSource.empty())
     {
         if (!JsonHelper::CreateNewFile(mPath, root))

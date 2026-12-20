@@ -1,3 +1,4 @@
+#include "../ProjectDefaultsJson.h"
 #include "../JsonDocument.h"
 #include "SceneLayoutValidation.h"
 #include "SceneLayoutJson.h"
@@ -365,7 +366,7 @@ std::vector<ResolvedMarkerRoute> MarkerView::Routes(const std::string& group) co
 }
 
 // エラー時にファイル名と該当箇所を報告できるように location を記録する。
-static SceneLayoutDesc DecodeSceneLayout(const Json& root)
+SceneLayoutDesc detail::DecodeSceneLayout(const Json& root)
 {
     std::string location = "root";
     try
@@ -505,7 +506,7 @@ static SceneLayoutDesc DecodeSceneLayout(const Json& root)
 
 SceneLayoutDesc ParseSceneLayout(const std::string& json)
 {
-    return DecodeSceneLayout(Json::parse(json));
+    return detail::DecodeSceneLayout(Json::parse(json));
 }
 
 std::string SceneLayoutJson(const SceneLayoutDesc& scene)
@@ -532,7 +533,7 @@ std::optional<SceneLayoutDocument> ParseSceneLayoutDocument(const std::string& p
     try
     {
         const auto root = Json::parse(json);
-        return SceneLayoutDocument{DecodeSceneLayout(root), path, root.dump()};
+        return SceneLayoutDocument{detail::DecodeSceneLayout(root), path, root.dump()};
     }
     catch (const std::exception& e)
     {

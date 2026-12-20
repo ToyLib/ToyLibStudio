@@ -64,33 +64,40 @@ void MakeToken(toy::Actor& actor, Token token)
 void RunScene::DefineEnvironment()
 {
     // 晴れた午後の光に固定し、前のシーンの曲は引き継がない。
-    SetEnvironment({
-        .time = {.hour = 14, .minute = 43, .scale = 0, .running = false},
-        .lighting = {.sun = {.Position = Vector3(0, 10, -20), .DiffuseColor = Vector3(.8f, .8f, .8f)}},
-        .fog = {.base = {.MaxDist = 200.f, .MinDist = .001f, .Color = Vector3(.4f, .4f, .4f)}}
-    });
-    SetAudio({.mode = BGMMode::Stop});
+    auto env = defaults.environment;
+    env.time.hour = 14;
+    env.time.minute = 43;
+    env.time.scale = 0;
+    env.time.running = false;
+    env.lighting.sun.Position = Vector3(0, 10, -20);
+    env.lighting.sun.DiffuseColor = Vector3(.8f, .8f, .8f);
+    env.fog.base.MaxDist = 200.f;
+    env.fog.base.MinDist = .001f;
+    env.fog.base.Color = Vector3(.4f, .4f, .4f);
+    SetEnvironment(std::move(env));
+
+    auto audio = defaults.audio;
+    audio.mode = BGMMode::Stop;
+    SetAudio(std::move(audio));
 }
 
-SceneLayoutDesc MakeRunLayout()
+SceneLayoutDesc MakeRunLayout(SceneLayoutDesc layout)
 {
     // 星の高さは OnLayoutLoaded で地形に合わせる。
     auto star = [](const char* id, float x, float z) {
         return MarkerDesc{.id = id, .position = Vector3(x, 0, z), .group = "Stars"};
     };
-    SceneLayoutDesc layout{
-        .markers = {
-            star("Star01", -13,  7), star("Star02", -4,  7),
-            star("Star03",   6,  6), star("Star04", 13,  2),
-            star("Star05",  11, -6), star("Star06",  3, -7),
-            star("Star07",  -7, -6), star("Star08", -13, -1)
-        },
-        .nameBoard = {.maxDistance = 30.f, .fadeDistance = 5.f},
-        .grounds = {{.model = "ToyKit/Terrain/Field.glb"}},
-        .playArea = PlayArea{Vector3(-16, 0, -9), Vector3(16, 0, 9)},
-        .player = PlacementDesc{.type = "Toby", .position = Vector3(0, 0, -3), .onTop = true},
-        .npcs = {{.type = "Master", .rotation = Quaternion(Vector3::UnitY, Math::Pi), .onTop = true}}
-    };
+    layout.markers.insert(layout.markers.end(), {
+        star("Star01", -13,  7), star("Star02", -4,  7),
+        star("Star03",   6,  6), star("Star04", 13,  2),
+        star("Star05",  11, -6), star("Star06",  3, -7),
+        star("Star07",  -7, -6), star("Star08", -13, -1)
+    });
+    layout.nameBoard = {.maxDistance = 30.f, .fadeDistance = 5.f};
+    layout.grounds.push_back({.model = "ToyKit/Terrain/Field.glb"});
+    layout.playArea = PlayArea{Vector3(-16, 0, -9), Vector3(16, 0, 9)};
+    layout.player = PlacementDesc{.type = "Toby", .position = Vector3(0, 0, -3), .onTop = true};
+    layout.npcs.push_back({.type = "Master", .rotation = Quaternion(Vector3::UnitY, Math::Pi), .onTop = true});
     layout.postEffect[0].effect = {toy::PostEffectType::Sepia, .3f};
 
     auto spike = [&](const std::string& id, Vector3 start, Vector3 end, float period,
@@ -105,44 +112,57 @@ SceneLayoutDesc MakeRunLayout()
     return layout;
 }
 
-CharacterDesc MakeToby()
+CharacterDesc MakeToby(CharacterDesc toby)
 {
-    return {
-        .model = "ToyKit/Models/Hero/hero_f.gltf",
-        .markers = {{"Camera", {0, 2.3f, 0}}},
-        .footstepSound = "ToyKit/SE/Walk.wav",
-        .id = "Toby", .name = "桃太郎",
-        .body = {.scale = {.5f, 1.f, .4f}},
-        .vision = {.distance = 40, .nearDistance = 20},
-        .motions = {.idle = 17, .flee = 11},
-        .appearance = {.font = StandardUI::FontPath, .nameHeight = 3.5f, .toon = true,
-                       .contour = 1.01f, .showHpOnNameBoard = false},
-        .role = CharacterRole::Player,
-        // 非戦闘時の走りは flee を使う。死亡はクリップ 0 を明示する。
-        .player = PlayerControlDesc{.motions = {.jump = 4, .lockOnMove = 19, .attack = 13, .hitReact = 2, .death = 0}}
-    };
+    toby.model = "ToyKit/Models/Hero/hero_f.gltf";
+    toby.markers.push_back({"Camera", {0, 2.3f, 0}});
+    toby.footstepSound = "ToyKit/SE/Walk.wav";
+    toby.id = "Toby";
+    toby.name = "桃太郎";
+    toby.body.scale = {.5f, 1.f, .4f};
+    toby.vision.distance = 40;
+    toby.vision.nearDistance = 20;
+    toby.motions.idle = 17;
+    toby.motions.flee = 11;
+    toby.appearance.font = StandardUI::FontPath;
+    toby.appearance.nameHeight = 3.5f;
+    toby.appearance.toon = true;
+    toby.appearance.contour = 1.01f;
+    toby.appearance.showHpOnNameBoard = false;
+    toby.role = CharacterRole::Player;
+    // 非戦闘時の走りは flee を使う。死亡はクリップ 0 を明示する。
+    auto& motions = toby.player ? toby.player->motions : toby.player.emplace().motions;
+    motions.jump = 4;
+    motions.lockOnMove = 19;
+    motions.attack = 13;
+    motions.hitReact = 2;
+    motions.death = 0;
+    return toby;
 }
 
-CharacterDesc MakeMaster()
+CharacterDesc MakeMaster(CharacterDesc master)
 {
-    return {
-        .model = "ToyKit/Models/RPGCharacters/Wizard.gltf",
-        .markers = {{"Camera", {0, 2.5f, 0}}},
-        .id = "Master", .name = " 師匠",
-        .body = {.offset = {0, .36f, -.22f}, .scale = {.37f, .86f, .46f}},
-        .motions = {.idle = 1, .wander = 14},
-        .appearance = {.font = StandardUI::FontPath, .showHpOnNameBoard = false},
-        .role = CharacterRole::NPC
-    };
+    master.model = "ToyKit/Models/RPGCharacters/Wizard.gltf";
+    master.markers.push_back({"Camera", {0, 2.5f, 0}});
+    master.id = "Master";
+    master.name = " 師匠";
+    master.body.offset = {0, .36f, -.22f};
+    master.body.scale = {.37f, .86f, .46f};
+    master.motions.idle = 1;
+    master.motions.wander = 14;
+    master.appearance.font = StandardUI::FontPath;
+    master.appearance.showHpOnNameBoard = false;
+    master.role = CharacterRole::NPC;
+    return master;
 }
 
 void RunScene::DefineWorld()
 {
-    RegisterPlayer(MakeToby());
-    RegisterNPC("Master", [](toy::Application* app, const Vector3& position, Prefab* player) {
-        return character::CreateNPC(MakeMaster(), app, position, player);
+    RegisterPlayer(MakeToby(defaults.character));
+    RegisterNPC("Master", [master = MakeMaster(defaults.character)](toy::Application* app, const Vector3& position, Prefab* player) {
+        return character::CreateNPC(master, app, position, player);
     });
-    SetLayout(MakeRunLayout());
+    SetLayout(MakeRunLayout(defaults.layout));
 }
 
 void RunScene::ValidateLayout(const SceneLayoutDesc& scene, SceneDiagnostics& report) const
@@ -227,7 +247,7 @@ void RunScene::SpawnCharacters()
     }
 }
 
-HudLayoutDesc MakeRunHud()
+HudLayoutDesc MakeRunHud(HudLayoutDesc hud)
 {
     // 子の位置は親パネルの左上から測る。文字は Kit 標準のフォントとサイズを使う。
     const HudWidgetStyle panel{.color = Vector3(.035f, .055f, .14f), .alpha = .92f};
@@ -237,7 +257,8 @@ HudLayoutDesc MakeRunHud()
     auto text = [](const char* id, toy::UILayout layout, HudWidgetStyle style = {}) {
         return HudSlotDesc{.id = id, .type = HudSlotType::Text, .layout = layout, .widget = style};
     };
-    return {RunScene::SceneID, {
+    hud.id = RunScene::SceneID;
+    hud.slots.insert(hud.slots.end(), {
         {.id = "Header", .layout = rect(0, 0, 1280, 68), .children = {
             text("Score", rect(28, 18, 470, 34), {.color = Gold}),
             text("Goal", rect(500, 18, 455, 34), {.color = Mint}),
@@ -247,12 +268,13 @@ HudLayoutDesc MakeRunHud()
         {.id = "Footer", .layout = rect(0, 650, 1280, 70),
          .children = {text("Controls", rect(28, 19, 1220, 34))}, .widget = panel},
         text("Deliver", rect(515, 570, 360, 40))
-    }};
+    });
+    return hud;
 }
 
 void RunScene::DefineUI()
 {
-    SetHudLayout(MakeRunHud());
+    SetHudLayout(MakeRunHud(defaults.hud));
     // HUD の ID に「何を表示するか」を結び付けます。
     // 例えば Score の関数は表示を更新するときに呼ばれ、回収済みの星と配置総数を読み取ります。
     CreateInteractionHint("Deliver");

@@ -1,3 +1,4 @@
+#include "../../ProjectDefaultsJson.h"
 #include "KitUI/HUD/HudLayoutDesc.h"
 #include "../../JsonKeys.h"
 #include "../../JsonDocument.h"
@@ -400,12 +401,8 @@ std::map<std::string, UIRect> HudLayoutDesc::Resolve(const UIRect& root) const
 
 const char* HudSlotTypeName(HudSlotType type) { return types.at(static_cast<size_t>(type)); }
 
-void ValidateHudLayout(const HudLayoutDesc& hud)
+static void ValidateSlots(const HudLayoutDesc& hud)
 {
-    if (hud.id.empty())
-    {
-        throw std::runtime_error("Missing HUD ID");
-    }
     const HudWidgetStyle widgetDefaults;
     std::set<std::string> ids;
     auto visit = [&](auto&& self, const HudSlotDesc& slot) -> void {
@@ -498,17 +495,40 @@ void ValidateHudLayout(const HudLayoutDesc& hud)
     }
 }
 
-HudLayoutDesc ParseHudLayout(const std::string& json)
+void ValidateHudLayout(const HudLayoutDesc& hud)
 {
-    const auto data = Json::parse(json);
+    if (hud.id.empty())
+    {
+        throw std::runtime_error("Missing HUD ID");
+    }
+    ValidateSlots(hud);
+}
+
+static HudLayoutDesc DecodeHudLayout(const Json& data, bool prototype)
+{
     detail::CheckKeys(data, {"version", "id", "slots"});
-    if (data.at("version") != 1)
+    if ((!prototype || data.contains("version")) && data.at("version") != 1)
     {
         throw std::runtime_error("Unsupported HUD version");
     }
-    HudLayoutDesc hud{Id(data), ReadSlots(data.at("slots"))};
-    ValidateHudLayout(hud);
+    HudLayoutDesc hud;
+    hud.id = prototype ? data.value("id", hud.id) : Id(data);
+    if (!prototype || data.contains("slots"))
+    {
+        hud.slots = ReadSlots(data.at("slots"));
+    }
+    ValidateSlots(hud);
     return hud;
+}
+
+HudLayoutDesc detail::DecodeHudDefaults(const Json& data)
+{
+    return DecodeHudLayout(data, true);
+}
+
+HudLayoutDesc ParseHudLayout(const std::string& json)
+{
+    return DecodeHudLayout(Json::parse(json), false);
 }
 
 HudAssignment LoadHudAssignment(const std::filesystem::path& assets, const std::string& sceneID)
@@ -592,10 +612,22 @@ HudLayoutDesc LoadHudLayout(const std::filesystem::path& file)
     return ParseHudLayout(std::string(std::istreambuf_iterator<char>(input), {}));
 }
 
-static Json EncodeHudLayout(const HudLayoutDesc& hud)
+static Json EncodeHudLayout(const HudLayoutDesc& hud, bool prototype = false)
 {
-    ValidateHudLayout(hud);
+    if (prototype)
+    {
+        ValidateSlots(hud);
+    }
+    else
+    {
+        ValidateHudLayout(hud);
+    }
     return {{"version", 1}, {"id", hud.id}, {"slots", WriteSlots(hud.slots)}};
+}
+
+Json detail::EncodeHudDefaults(const HudLayoutDesc& hud)
+{
+    return EncodeHudLayout(hud, true);
 }
 
 std::string HudLayoutJson(const HudLayoutDesc& hud)

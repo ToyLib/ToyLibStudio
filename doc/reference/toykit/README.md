@@ -21,6 +21,7 @@ ToyKit は ToyLib の Actor、Component、UI を組み合わせて、シーン�
 | [7. KitScenario](07-kit-scenario.md) | セリフ、ナレーション、選択肢、終了通知 |
 | [8. KitUI/HUD](08-kit-hud.md) | HUD の表示枠、親子配置、アンカーと座標計算 |
 | [9. KitScenario（会話演出）](09-kit-cutscene.md) | 二人の会話構図、振り向き、視点の復帰と中断 |
+| [10. Desc と作品の既定値](10-kit-defaults.md) | ProjectDefaults、JSON テンプレート、個別設定の適用順 |
 
 現行APIを使う上での課題と追加機能の優先順位は [機能候補](../../development/roadmap/toykit.md) にまとめています。設計方針や Actor の寿命管理については、[ToyKit 設計方針](../../development/design/toykit.md) と [Actor ライフサイクルのルール](../../toykit/actor-lifecycle.md) を参照してください。
 

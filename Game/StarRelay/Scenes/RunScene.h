@@ -5,10 +5,10 @@
 
 namespace game_entry::StarRelay {
 
-toy::kit::CharacterDesc MakeToby();
-toy::kit::CharacterDesc MakeMaster();
-toy::kit::SceneLayoutDesc MakeRunLayout();
-toy::kit::HudLayoutDesc MakeRunHud();
+toy::kit::CharacterDesc MakeToby(toy::kit::CharacterDesc initial = {});
+toy::kit::CharacterDesc MakeMaster(toy::kit::CharacterDesc initial = {});
+toy::kit::SceneLayoutDesc MakeRunLayout(toy::kit::SceneLayoutDesc initial = {});
+toy::kit::HudLayoutDesc MakeRunHud(toy::kit::HudLayoutDesc initial = {});
 
 // 配達で使うキャラクターの定義。磁石の実行時サービスは RunScene から受け取る。
 class Delivery final : public toy::kit::CharacterModule
@@ -23,11 +23,14 @@ class Delivery final : public toy::kit::CharacterModule
 class RunScene final : public toy::kit::IScene
 {
 public:
+    explicit RunScene(toy::kit::ProjectDefaults initial = {}) : defaults(std::move(initial)) {}
+
     // シーン登録と HUD の ID に使う名前です。
     static constexpr auto SceneID = "Run";
     const char* GetSceneID() const override { return SceneID; }
 
 private:
+    toy::kit::ProjectDefaults defaults;
     friend struct RelayProbe;
     struct Star
     {

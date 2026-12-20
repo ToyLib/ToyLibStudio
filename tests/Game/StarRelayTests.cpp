@@ -16,11 +16,57 @@ namespace tests {
 namespace {
 using namespace toy::kit;
 
+void Defaults()
+{
+    using namespace game_entry::StarRelay;
+    CHECK(ParseProjectDefaults("{}") == ProjectDefaults{});
+    CHECK(ParseProjectDefaults(ProjectDefaultsJson()) == ProjectDefaults{});
+    const auto defaults = ParseProjectDefaults(R"({
+        "character":{"vision":{"fov":75,"distance":22},"footstepVolume":0},
+        "environment":{"time":{"running":false}},
+        "layout":{"markers":[{"id":"Extra","position":[0,0,0]}]},
+        "audio":{"volume":0},
+        "hud":{"slots":[{"id":"Extra","type":"Panel","layout":{"size":[20,20]}}]}
+    })");
+    CHECK(ParseProjectDefaults(ProjectDefaultsJson(defaults)) == defaults);
+    ProjectDefaults run;
+    run.character = MakeToby();
+    run.layout = MakeRunLayout();
+    run.hud = MakeRunHud();
+    run.environment.lighting.automatic = false;
+    run.audio.mode = BGMMode::Stop;
+    CHECK(ParseProjectDefaults(ProjectDefaultsJson(run)) == run);
+    CHECK(!defaults.environment.time.running && defaults.audio.volume == 0);
+    auto toby = MakeToby(defaults.character);
+    CHECK(toby.vision.fov == 75 && toby.vision.distance == 40);
+    toby.vision.fov = 45;
+    const auto master = MakeMaster(defaults.character);
+    CHECK(master.vision.fov == 75 && master.vision.distance == 22 && master.footstepVolume == 0);
+    CHECK(MakeRunLayout(defaults.layout).markers.front().id == "Extra");
+    CHECK(MakeRunHud(defaults.hud).slots.front().id == "Extra");
+    for (const auto* bad : {R"({"unknown":1})", R"({"character":{"vision":{"unknown":0}}})",
+                            R"({"audio":{"volume":2}})", R"({"hud":{"slots":false}})",
+                            R"({"character":{"model":"../bad"}})", R"({"hud":{"version":2}})"})
+    {
+        bool rejected = false;
+        try
+        {
+            ParseProjectDefaults(bad);
+        }
+        catch (const std::invalid_argument&)
+        {
+            rejected = true;
+        }
+        CHECK(rejected);
+    }
+}
+
 void DeliveryRegistration()
 {
     using namespace toy::kit::character;
     const auto game = std::filesystem::path(__FILE__).parent_path().parent_path().parent_path() / "Game/StarRelay";
     CHECK(!std::filesystem::exists(game / "Studio"));
+    CHECK(LoadProjectDefaults(game / "Assets/Defaults.json") == ProjectDefaults{});
     CHECK(BehaviorScriptPath(game, "Behaviors/../Welcome.lua").empty());
     CHECK(BehaviorScriptPath(game, "Behaviors//Welcome.lua").empty());
     toy::AssetManager assets;
@@ -147,6 +193,7 @@ void SceneChecks()
 
 void RunStarRelayTests()
 {
+    Defaults();
     DeliveryRegistration();
     SceneChecks();
 }

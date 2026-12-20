@@ -39,6 +39,8 @@ Kit 単体だけを確認する場合は `--target StarRelayAppSmoke` でビル�
 
 ## キャラクターと行動定義
 
+起動時に [Assets/Defaults.json](Assets/Defaults.json) を一度読み、シーンを作るたびに各 Desc の初期値としてコピーする。同梱の値は Kit 標準値と同じ。項目と適用順は [Desc と作品の既定値](../../doc/reference/toykit/10-kit-defaults.md) を参照。
+
 Toby と Master は [RunScene.cpp](Scenes/RunScene.cpp) で定義する。身体やモーションを変える場合は C++ を編集して再ビルドする。Character Designer の編集テストでは [専用のデータ](../../tests/fixtures/Designer) を使う。
 
 - Toby の身体・モーション・入力設定は [RunScene.cpp](Scenes/RunScene.cpp) の `MakeToby()` で作り、`DefineWorld()` で `RegisterPlayer` に渡す。状態は [Delivery.cpp](Scenes/Delivery.cpp) の `CourierStateMachine` で定義し、`AssignTo("Toby")` で割り当てる。Field の入力から移動、ジャンプ、磁石を要求する。

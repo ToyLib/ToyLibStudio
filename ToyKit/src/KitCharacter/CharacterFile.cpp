@@ -1,3 +1,4 @@
+#include "../ProjectDefaultsJson.h"
 #include "CharacterValidation.h"
 #include "../JsonKeys.h"
 #include "KitStudio/StudioPaths.h"
@@ -266,7 +267,7 @@ void ReadAppearance(const Json& source, AppearanceDesc& look)
 }
 
 // キャラクター定義を内部表現に変換し、役割や戦闘設定に応じて必要なモーションを検証する。
-CharacterDesc Decode(const Json& data)
+CharacterDesc Decode(const Json& data, bool prototype = false)
 {
     const auto& version = data.at("version");
     if (!version.is_number_integer() || version != RuntimeVersion)
@@ -280,7 +281,7 @@ CharacterDesc Decode(const Json& data)
     CharacterDesc c;
     c.parameters = ReadParameters(data, "parameters");
     data.at("model").get_to(c.model);
-    if (c.model.empty())
+    if (!prototype && c.model.empty())
     {
         throw std::runtime_error("Empty character model path.");
     }
@@ -325,7 +326,7 @@ CharacterDesc Decode(const Json& data)
     }
     data.at("id").get_to(c.id);
     data.at("name").get_to(c.name);
-    if (!ValidId(c.id) || c.name.find('\0') != std::string::npos)
+    if ((!(prototype && c.id.empty()) && !ValidId(c.id)) || c.name.find('\0') != std::string::npos)
     {
         throw std::runtime_error("Invalid character ID or name.");
     }
@@ -421,6 +422,23 @@ CharacterDesc Decode(const Json& data)
     return c;
 }
 } // namespace
+
+Json EncodeCharacterDefaults(const CharacterDesc& desc)
+{
+    auto data = Encode(desc);
+    for (const auto& binding : MotionBindings)
+    {
+        data["motions"][binding.key] = desc.motions.*binding.member;
+    }
+    return data;
+}
+
+CharacterDesc DecodeCharacterDefaults(const Json& data)
+{
+    auto complete = EncodeCharacterDefaults({});
+    complete.update(data, true);
+    return Decode(complete, true);
+}
 
 std::string CharacterJson(const CharacterDesc& character)
 {
