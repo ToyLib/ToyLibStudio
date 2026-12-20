@@ -1,4 +1,4 @@
-"""Inventory direct v13 StateGraph dependencies. Never execute project Lua."""
+"""Inventory direct native and v13 StateGraph dependencies. Never execute project Lua."""
 import argparse
 import copy
 import json
@@ -45,7 +45,8 @@ def inventory(root, game, scanner=None):
         if key in graphs:
             raise ValueError(f"StateGraph JSON conflicts with C++: {game}/{key}")
         graphs[key] = (None, graph)
-    characters = definitions(studio / "Characters", recursive=True)
+    assignments = api.get("assignments", {})
+    characters = definitions(studio / "Characters", recursive=True, allow_empty=bool(assignments))
     scripts = {}
     if not kit.is_dir():
         raise ValueError(f"Missing Kit presets: {kit}")
@@ -73,12 +74,14 @@ def inventory(root, game, scanner=None):
 
     roles = {name: actor["role"] for name, (_, actor) in characters.items()}
     users = {key: [] for key in graphs}
-    assignments = api.get("assignments", {})
-    overrides = {}
+    # C++ のみのキャラクターは割り当てから追跡する。Role は実際の CharacterData で検証する。
+    bindings = dict(assignments)
     for name, (_, actor) in characters.items():
-        key = assignments.get(name, actor.get("stateGraph"))
-        if actor["version"] != 13 or key not in graphs:
+        bindings.setdefault(name, actor.get("stateGraph"))
+        if actor["version"] != 13 or bindings[name] not in graphs:
             raise ValueError(f"Expected v13 character with a graph: {game}/{name}")
+    overrides = {}
+    for name, key in sorted(bindings.items()):
         if name in assignments and key not in api.get("stateGraphs", {}):
             raise ValueError(f"Missing C++ StateGraph: {game}/{name}")
         patch = studio / "BehaviorOverrides" / f"{name}.json"
@@ -112,7 +115,7 @@ def inventory(root, game, scanner=None):
 
     diagnostics = []
     references = {key: [] for key in scripts}
-    equipped = {name: set() for name in characters}
+    equipped = {name: set() for name in bindings}
     used = set()
     rows = []
     for name, (graph_file, graph) in graphs.items():
@@ -142,7 +145,7 @@ def inventory(root, game, scanner=None):
             if not audit and (required is None or set(required) - actions):
                 raise ValueError(f"{game}/{name}: invalid action dependencies for {key}")
             for actor in users[name]:
-                if not audit and roles[actor] != "Player" and player_only.intersection(required):
+                if not audit and actor in roles and roles[actor] != "Player" and player_only.intersection(required):
                     raise ValueError(f"{game}/{actor}/{state['id']}: player-only action in {key}")
                 equipped[actor].update(required)
             entry["requiredActions"] = sorted(required)
@@ -186,7 +189,7 @@ def inventory(root, game, scanner=None):
                 for action in sorted((declared_ids | found) - actions):
                     report("unknown-action", action=action)
                 for actor in users.get(graph, []):
-                    if roles[actor] != "Player":
+                    if actor in roles and roles[actor] != "Player":
                         for action in sorted((declared_ids | found) & player_only):
                             report("player-only", action=action, character=actor,
                                    role=roles[actor])
@@ -196,8 +199,8 @@ def inventory(root, game, scanner=None):
     return {"game": game, "graphs": rows, **({"diagnostics": diagnostics} if scanner else {}), "registeredOutsideAssignedGraphs": extra,
             "scriptsWithoutDeclaration": unbound,
             "catalog": relative(studio / "Generated/CharacterAPI.json"),
-            "characters": [{"file": relative(file),
-                            "actions": sorted(equipped[key])} for key, (file, _) in characters.items()]}
+            "characters": [{"file": relative(characters[key][0]) if key in characters else None,
+                            "id": key, "actions": sorted(actions)} for key, actions in sorted(equipped.items())]}
 
 
 def verify_package(source, package, games):

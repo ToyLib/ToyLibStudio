@@ -6,6 +6,7 @@ import tempfile
 
 repo = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(repo / "tools/Scripts"))
+from behavior_inventory import inventory
 from package_game import copy_resources, manifest, publish, verify
 
 
@@ -22,6 +23,15 @@ def exercise(root):
             assert (stage / "ToyKit/Assets/Templates/Captures/Mirror.json").is_file()
             if game == "OniTaiji":
                 assert (stage / "Game/OniTaiji/Studio/Captures/FieldMirror.json").is_file()
+            if game == "StarRelay":
+                report = inventory(repo, game)
+                actors = {row["id"]: row for row in report["characters"]}
+                assert set(actors) == {"Master", "Toby"}
+                assert all(row["file"] is None for row in actors.values())
+                assert "ToyKit.FaceTarget" in actors["Master"]["actions"]
+                assert "StarRelay.Magnet" in actors["Toby"]["actions"]
+                assert not (stage / "Game/StarRelay/Studio/Characters").exists()
+                assert (stage / "Game/StarRelay/Studio/Scripts/Behaviors/Welcome.lua").is_file()
             assert not list(stage.rglob("*.bak*"))
             assert not list(stage.rglob("BehaviorAPI.lua"))
             assert not list(stage.rglob("CharacterAPI.json"))

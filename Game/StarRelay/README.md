@@ -17,10 +17,10 @@ cd build/relay-clean
 
 ## キャラクターと行動定義
 
-リポジトリ直下で `./build/relay-clean/GameApp --game CharacterDesigner` を実行して StarRelay を選ぶ。**Master → Behavior Designer → States → Greeting** から、引数と Lua を編集できる。[操作ガイド](../../doc/toykit/designers/character.md)も参照。ビルド先で起動した場合はコピーの編集になり、再ビルドで上書きされるので注意。
+Toby と Master は [RunScene.cpp](Scenes/RunScene.cpp) で定義する。身体やモーションを変える場合は C++ を編集して再ビルドする。Character Designer の編集テストでは [専用のデータ](../../tests/fixtures/Designer) を使う。
 
 - Toby の身体・モーション・入力設定は [RunScene.cpp](Scenes/RunScene.cpp) の `MakeToby()` で作り、`DefineWorld()` で `RegisterPlayer` に渡す。状態は [Delivery.cpp](Scenes/Delivery.cpp) の `CourierStateMachine` で定義し、`AssignTo("Toby")` で割り当てる。Field の入力から移動、ジャンプ、磁石を要求する。
-- [Master](Studio/Characters/Master.json) には [Delivery.cpp](Scenes/Delivery.cpp) の `Receptionist` を割り当てる。Waiting と Greeting の遷移は `ReceptionistStateMachine` で定義する。
+- Master は `MakeMaster()` で定義し、`RegisterNPC` に登録した生成関数から `CreateNPC` に渡す。状態には [Delivery.cpp](Scenes/Delivery.cpp) の `Receptionist` を割り当てる。Waiting と Greeting の遷移は `ReceptionistStateMachine` で定義する。
 - 各状態の Behavior が必要な Action を宣言し、キャラクター生成時に自動装備する。未登録の Action は生成時にエラーになる。配置には従来と同じキャラクター ID を使う。
 
 ## 巡回の制作例
@@ -37,7 +37,7 @@ cmake --build build/relay-clean --target CharacterAPI
 ctest --test-dir build/relay-clean -R CharacterAPIIndex
 ```
 
-外部エディタでは StarRelay をワークスペースとして開き、LuaLS が Studio/Generated を参照できるようにする。ゲームをリンクしていない Designer ではこの一覧を使って編集する。Magnet は RunScene が StarRelay.Pulse を提供しているときのみ発動する。
+外部エディタでは StarRelay をワークスペースとして開き、LuaLS が Studio/Generated を参照できるようにする。配布検査は API 一覧の割り当てからキャラクターごとの行動を追跡する。Magnet は RunScene が StarRelay.Pulse を提供しているときのみ発動する。
 
 ## C++ で配置を変える
 

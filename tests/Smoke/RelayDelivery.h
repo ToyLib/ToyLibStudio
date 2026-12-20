@@ -9,29 +9,29 @@ inline void CheckRelayDelivery(toy::Application& app)
 {
     using namespace toy::kit;
     using namespace game_entry::StarRelay;
-    const auto master = character::LoadForRole(app, "Studio/Characters/Master.json", character::CharacterRole::NPC);
-    CHECK(master && master->stateGraph.empty());
-    auto registry = runtime::CharacterRegistry::ForRuntime(StudioPaths::Base(*app.GetAssetManager()), *master);
-    CHECK(registry.GraphId(*master) == "Receptionist");
+    const auto master = MakeMaster();
+    CHECK(master.stateGraph.empty());
+    auto registry = runtime::CharacterRegistry::ForRuntime(StudioPaths::Base(*app.GetAssetManager()), master);
+    CHECK(registry.GraphId(master) == "Receptionist");
     // The definition is shared. Reject an incompatible character before entering Waiting.
     auto invalid = registry;
     invalid.behaviors.at("StarRelay.Welcome").requiredActions.push_back("Missing.Action");
     bool rejected = false;
     try
     {
-        runtime::CharacterRuntime incomplete(&app, *master, {}, nullptr, invalid);
+        runtime::CharacterRuntime incomplete(&app, master, {}, nullptr, invalid);
     }
     catch (const std::runtime_error& e)
     {
         rejected = std::string_view(e.what()).find("Greeting: missing action Missing.Action") != std::string_view::npos;
     }
     CHECK(rejected);
-    auto target = std::make_unique<Character>(&app, character::MakeNPCDesc(*master));
+    auto target = std::make_unique<Character>(&app, character::MakeNPCDesc(master));
     target->SetPosition(Vector3(10, 0, 0));
     {
         auto patrol = registry;
-        patrol.assignments.at(master->id) = "ReceptionistPatrol";
-        runtime::CharacterRuntime guard(&app, *master, {}, target.get(), std::move(patrol));
+        patrol.assignments.at(master.id) = "ReceptionistPatrol";
+        runtime::CharacterRuntime guard(&app, master, {}, target.get(), std::move(patrol));
         auto advance = [&](int frames) {
             for (int i = 0; i < frames; ++i)
             {
@@ -53,7 +53,7 @@ inline void CheckRelayDelivery(toy::Application& app)
         CHECK(guard.Machine().Current() == "Greeting");
         target->SetPosition(Vector3(5, 0, 0));
     }
-    runtime::CharacterRuntime npc(&app, *master, {}, target.get(), std::move(registry));
+    runtime::CharacterRuntime npc(&app, master, {}, target.get(), std::move(registry));
     const auto& states = npc.Machine();
     auto tick = [&] { npc.Update(.016f); };
     tick();

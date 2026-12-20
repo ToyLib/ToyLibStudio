@@ -29,8 +29,9 @@ void DeliveryRegistration()
     CHECK(courier.initial == "Field" && courier.states.size() == 1 && courier.transitions.empty());
     CHECK(courier.states.front().behavior == "StarRelay.Courier" && courier.states.front().implementation == "C++");
     player.Validate(toby, courier);
-    const auto master = ReadCharacter(game / "Studio/Characters/Master.json");
-    const auto registry = runtime::CharacterRegistry::ForProject(game, master);
+    const auto master = game_entry::StarRelay::MakeMaster();
+    CHECK(master.id == "Master" && master.role == CharacterRole::NPC && !master.hasCombat);
+    const auto registry = runtime::CharacterRegistry::ForRuntime(game, master);
     CHECK(master.stateGraph.empty() && registry.GraphId(master) == "Receptionist");
     const auto& definition = registry.nativeGraphs.at("Receptionist");
     CHECK(definition.initial == "Waiting" && definition.states.size() == 2);

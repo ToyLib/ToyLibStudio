@@ -135,9 +135,30 @@ character::CharacterData MakeToby()
     return toby;
 }
 
+character::CharacterData MakeMaster()
+{
+    character::CharacterData master;
+    master.id = "Master";
+    master.name = " 師匠";
+    master.role = character::CharacterRole::NPC;
+    master.hasCombat = false;
+    master.model = "ToyKit/Models/RPGCharacters/Wizard.gltf";
+    master.markers = {{"Camera", {0, 2.5f, 0}}};
+    master.body.offset = {0, .36f, -.22f};
+    master.body.scale = {.37f, .86f, .46f};
+    master.appearance.font = "ToyKit/Font/rounded-mplus-1c-bold.ttf";
+    master.appearance.showHpOnNameBoard = false;
+    master.motions.idle = 1;
+    master.motions.wander = 14;
+    return master;
+}
+
 void RunScene::DefineWorld()
 {
     RegisterPlayer(MakeToby());
+    RegisterNPC("Master", [](toy::Application* app, const Vector3& position, Prefab* player) {
+        return character::CreateNPC(MakeMaster(), app, position, player);
+    });
     SetLayout(MakeRunLayout());
 }
 

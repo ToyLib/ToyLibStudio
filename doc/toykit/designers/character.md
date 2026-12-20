@@ -117,7 +117,7 @@ OnBehaviorEvent("BossDefeated").Connect([this](const toy::kit::BehaviorEvent& ev
 
 
 
-[StarRelay](../../../Game/StarRelay/README.md) の Master は C++ で状態と遷移を定義する。Designer では実装やパラメーターを試せる。以下の構造編集と複製の操作は Designer 管理のキャラクターで行う。Character JSON は v13 のみ読み込める。
+[StarRelay](../../../Game/StarRelay/README.md) の Toby と Master は C++ で定義する。Designer で以下の操作を試すには、StarRelay に編集用の NPC を作り、Waiting と Greeting を持つグラフを用意する。[テスト用の定義](../../../tests/fixtures/Designer/StateGraphs/TestGreeting.json) に設定例がある。Character JSON は v13 のみ読み込める。
 
 1. **Character Designer → Attributes** で `State Machine` を選ぶ。**Actions** には保存済みグラフから自動装備する動作と使用元の State が並ぶ。**Try** はその動作だけを実行する。複数のステートで使用する場合、一覧の先頭のステートの設定を使う。動作の不足はキャラクター、定義、状態、動作 ID とともに表示する。星やラウンドが必要な磁石の Try は無効。プレビューで Behavior から要求すると Rejected になり、実際の効果は Run で確認する。
 2. **Behavior Designer** でキャラクターの State を編集する。Designer 管理の場合、**Save As** で新規キャラクターを作ると、専用グラフとゲーム側の Lua も複製する。Kit のプリセットと C++ 実装は参照を維持する。別名のグラフを作りたい場合は **More → Duplicate graph... → Duplicate & save** で自動採番し、割り当てとキャラクター設定も保存する。
@@ -162,7 +162,7 @@ Ninja の Follow では **停止 < 追従開始 ≦ 合流 < 離脱** にする�
 
 | 作品 / キャラクター / State | 選ぶプリセット | Play で確認すること |
 |---|---|---|
-| StarRelay / Master / Waiting | ToyKit.Preset.Idle | 標的が遠い間は待機。遷移条件はそのまま |
+| StarRelay / 編集用 NPC / Waiting | ToyKit.Preset.Idle | 標的が遠い間は待機。遷移条件はそのまま |
 | OniTaiji / Cactoro / Patrol | ToyKit.Preset.Wander | 標的を外して移動半径と待機・歩行時間の変化を確認 |
 | OniTaiji / Master / Roam | ToyKit.Preset.Patrol | 仮の2地点を往復。本編では Layout の巡回グループを使用し、未指定なら待機 |
 | OniTaiji / Ninja / Follow | ToyKit.Preset.FollowLeader | 開始 3 m、停止 1 m に設定し、Leader XZ を変更。合流・離脱距離も State parameters で設定 |
@@ -199,7 +199,7 @@ ctx:request(action)
 
 ### C++ と Lua の切り替え
 
-States で対象を選び、右ペインの **C++** または **Lua** から実装を選ぶ。Toby の Field は C++、Master の Greeting は Lua が初期値。選択後 **Play** で試し、**Save** で保存する。言語を切り替えても Action の実装と Agent の遷移ルールは変わらない。
+States で対象を選び、右ペインの **C++** または **Lua** から実装を選ぶ。選択後 **Play** で試し、**Save** で保存する。言語を切り替えても Action の実装と Agent の遷移ルールは変わらない。
 
 ゲーム固有の Lua Behavior は各ゲームの `Studio/Scripts/Behaviors/` に保存する。例えば `Toby_Field.json` に登録 ID や設定を、`Toby_Field.lua` に処理を書く。JSON のファイル名から同名の Lua を読み込むため、名前を変えるときは必ず両方を変更する。State Graph は JSON 内の ID を参照する。
 
@@ -214,14 +214,16 @@ OniTaiji の Toby は Field と Battle でそれぞれ C++ と Lua を選べる�
 ### 保存結果とプレビューの確認
 
 1. 元のキャラクターを残したい場合は先に **Save As** で複製する。Behavior Designer で編集し **Play** で試す。テスト終了後にグラフと Lua を保存する。Character Designer 側で Action や能力値も変更した場合は 子を閉じてから親の **Save** で保存する。
-2. **Test Character** は保存済みのグラフを使う。別作品に切り替えてから戻り、同じキャラクターを開く。再起動後も State、設定値、Lua が一致することを確認する。例として両作品の Master は同じキャラクター ID だが、OniTaiji の初期状態は Roam、StarRelay は Waiting。
+2. **Test Character** は保存済みのグラフを使う。別作品に切り替えてから戻り、同じキャラクターを開く。再起動後も State、設定値、Lua が一致することを確認する。
 3. ゲーム未リンクの表示があっても、Kit の実装だけで動くグラフは試せる。**プレビュー不可** の横に Behavior、Condition、Action のいずれかと ID が出たら、その実装をリンクしたビルドで確認する。使っていない State の遷移や装備中の Action も生成時に検査する。未リンク時は Action Lab と単体試行を利用できない。
 
 [統合テストと依存ファイル一覧](../behavior-designer-redesign.md#1456-統合検証) も参照。
 
 ### Master で巡回を試す（Phase 13.6）
 
-1. [巡回の制作例](../../../Game/StarRelay/README.md#巡回の制作例) に沿って C++ の割り当てを ReceptionistPatrol に変更し、再ビルドする。別ビルドの Designer で確認する場合は生成 API も更新する。StarRelay の Master を開く。
+本編の Master は [巡回の制作例](../../../Game/StarRelay/README.md#巡回の制作例) に沿って割り当てを変更し、再ビルドする。以下は Designer で同じ動きを試す手順。
+
+1. 編集用の NPC に、次節の手順で [巡回の設定例](../../../tests/fixtures/Designer/StateGraphs/TestPatrol.json) と同じ状態と遷移を設定する。
 2. **Behavior Designer → States** で Patrol を選ぶ。Patrol の distance は X 方向の移動距離、speed は毎秒の速さ、delay は滞在秒数。Graph で全体図も表示できる。
 3. **Play** で標的を遠くに置く。Waiting で 3 秒待ち、Patrol で 4 秒間往復する。標的が水平距離 3.5 以内に入れば Greeting に切り替わり、4 を超えると Waiting に戻る。Live State Graph で現在地と直前の経路を確認する。
 4. **Auto Agent** を外すと自動判定だけが止まる。Manual Transition の **Queue transition** で一度だけ要求し、Pause と Step で追跡する。Push と Pop の復帰先は Stack に表示される。**Pin state** は現在と違う状態を選ぶと次の更新で Reset し、復帰先を破棄する。Off に戻すまで自動・手動遷移を止める。入力と Tick は続く。
@@ -239,7 +241,7 @@ Lua ペインで `ctx:request("` と入力すると候補が表示される。�
 
 ### Action Lab と継続 Action の確認（Phase 13.7）
 
-StarRelay の Master を開き、**Attributes → Actions → Action Lab** を選ぶ。試行用のキャラクターにだけタイマーを登録する。保存済みの Action、State Graph、ゲームの MP や演出には影響しない。
+編集用の NPC を開き、**Attributes → Actions → Action Lab** を選ぶ。試行用のキャラクターにだけタイマーを登録する。保存済みの Action、State Graph、ゲームの MP や演出には影響しない。
 
 1. **Pause** して Cast と Stride を押す。次の **Step** で UpperBody と Movement が同時に動き出す。Ongoing Actions に所有状態、チャネル、優先度、経過時間を表示する。進捗バーは登録された目安の秒数がある場合だけ表示する。
 2. Slash を押して Step。優先度の高い Slash が Cast を中断する。Stride の経過時間は維持される。Action history に Cast の Cancelled と理由 Preempted が残る。
