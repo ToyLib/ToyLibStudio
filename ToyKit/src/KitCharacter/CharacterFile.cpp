@@ -28,10 +28,10 @@ bool ValidMotions(const CharacterDesc& c, std::size_t clipCount)
     }
     if (c.role == CharacterRole::Player)
     {
-        const auto control = c.ResolvePlayer();
+        const auto resolved = c.ResolvePlayerMotions();
         for (const auto& binding : PlayerMotionBindings)
         {
-            if (static_cast<std::size_t>(control.motions.*binding.member) >= clipCount)
+            if (static_cast<std::size_t>(resolved.*binding.member) >= clipCount)
             {
                 return false;
             }
@@ -145,7 +145,10 @@ Json Encode(const CharacterDesc& c)
         player["followWallCollision"] = control.followWallCollision;
         for (const auto& binding : PlayerMotionBindings)
         {
-            player["motions"][binding.key] = control.motions.*binding.member;
+            if (const auto clip = control.motions.*binding.setting)
+            {
+                player["motions"][binding.key] = *clip;
+            }
         }
         const PlayerControlDesc defaults;
         if (control.lockOn.has_value() || control.breakDistance != defaults.breakDistance ||
@@ -374,9 +377,14 @@ CharacterDesc Decode(const Json& data)
         if (player.contains("motions"))
         {
             const auto& clips = player.at("motions");
-            for (const auto& binding : PlayerMotionBindings)
+            for (const auto& [key, value] : clips.get_ref<const Json::object_t&>())
             {
-                control.motions.*binding.member = Number(clips.at(binding.key), 0, std::numeric_limits<int>::max());
+                const auto binding = std::ranges::find(PlayerMotionBindings, key, &PlayerMotionBinding::key);
+                if (binding == std::end(PlayerMotionBindings))
+                {
+                    throw std::runtime_error("Unknown player motion: " + key);
+                }
+                control.motions.*binding->setting = Number(value, 0, std::numeric_limits<int>::max());
             }
         }
         if (player.contains("lockOn"))

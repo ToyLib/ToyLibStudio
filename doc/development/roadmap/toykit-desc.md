@@ -104,7 +104,7 @@ CharacterDesc の parameters に作品が名前付き整数の初期値を定義
 | 3.6.2 | ステータスと命中処理の分離 | 下記の順に作品へ移行する。CharacterDesc とその JSON に HP、攻撃力、死亡時の退場設定の専用フィールドを持たせない |
 | 3.6.3 | 戦闘の有無 | std::optional<CombatDesc> に統一。省略は攻撃判定なし、空オブジェクトは標準の攻撃判定。生成・保存・読込で本体と攻撃判定、ノックバックの範囲を共通検証 |
 | 3.6.4 | PlayerControlDesc | Player だけが操作を上書き可能。player と lockOn を optional に統一し、ResolvePlayer() と ResolveLockOn() を共有。未指定は近接攻撃の有無に追従し、明示した true / false を保持 |
-| 3.6.5 | モーション | Player 専用の指定を優先。未指定時の idle、run、jump、lockOnMove、attack、hitReact、death はモデルごとのクリップ範囲と使用箇所を確認して補完規則を決める。明示 0 を保持 |
+| 3.6.5 | モーション | PlayerMotionDesc の上書きを優先。ResolvePlayerMotions() で共通設定から補完し、明示 0 を保持。保存・再読込とモデルの範囲を検証。[補完規則](../../reference/toykit/05-kit-character.md) |
 | 3.6.6 | 外見・視界・当たり判定 | 固定既定値の重複を省き、値の範囲と生成設定を共通検証 |
 | 3.6.7 | Designer | 役割変更時の編集支援とプレビューを整理。実行経路の Designer 専用補完を撤去 |
 | 3.6.8 | 全経路比較 | 全役割の正例・負例、攻撃判定・操作・初期状態、保存・再読込・役割変更を比較。StarRelay と OniTaiji の回帰を確認 |

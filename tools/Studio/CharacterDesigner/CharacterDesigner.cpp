@@ -234,7 +234,7 @@ struct CharacterDesigner::Workspace
 
     bool IsPlayer() const { return character.role == CharacterRole::Player; }
 
-    int IdleClip() const { return IsPlayer() ? character.ResolvePlayer().motions.idle : character.motions.idle; }
+    int IdleClip() const { return IsPlayer() ? character.ResolvePlayerMotions().idle : character.motions.idle; }
 
     void Load(const CharacterDesc& next)
     {
@@ -431,7 +431,7 @@ struct CharacterDesigner::Workspace
             {
                 index = FindClip(clips, binding.key);
             }
-            if (index < 0 && next.role != CharacterRole::Player && next.UsesMotion(binding))
+            if (index < 0 && next.UsesMotion(binding))
             {
                 missing += std::string(" ") + binding.label;
             }
@@ -441,8 +441,12 @@ struct CharacterDesigner::Workspace
         {
             for (const auto& binding : toy::kit::character::PlayerMotionBindings)
             {
-                const int old = character.player->motions.*binding.member;
-                int index = previousClip(old);
+                auto& setting = next.player->motions.*binding.setting;
+                if (!setting)
+                {
+                    continue;
+                }
+                int index = previousClip(*setting);
                 if (index < 0)
                 {
                     index = FindClip(clips, binding.key);
@@ -454,8 +458,10 @@ struct CharacterDesigner::Workspace
                 if (index < 0)
                 {
                     missing += std::string(" ") + binding.label;
+                    setting.reset();
+                    continue;
                 }
-                next.player->motions.*binding.member = std::max(index, 0);
+                setting = index;
             }
         }
         if (newModel && ValidId(next.id) && std::any_of(entries.begin(), entries.end(),
@@ -476,7 +482,7 @@ struct CharacterDesigner::Workspace
         }
         if (!missing.empty())
         {
-            status = "クリップ 0 を仮に割り当てました。Animation で確認してください。" + missing;
+            status = "対応するクリップがありません。共通設定は 0、Player 専用設定は Default に戻しました。Animation で確認してください。" + missing;
         }
         if (removedRoot)
         {
@@ -718,6 +724,7 @@ struct CharacterDesigner::Workspace
             {
                 try
                 {
+                    CheckClips(character);
                     auto copy = character;
                     copy.id = saveId;
                     if (exists && !saveAs && !savedJson.empty() &&
@@ -899,11 +906,26 @@ struct CharacterDesigner::Workspace
         ImGui::SetItemTooltip("オンにすると、近距離でも壁や地面に遮られた相手を検知しません。\nガイドは遮蔽物を考慮しません。");
     }
 
+    void CheckClips(const CharacterDesc& data) const
+    {
+        const auto [mount, path] = app.GetAssetManager()->SplitPath(data.model);
+        const auto mesh = app.GetAssetManager()->GetMesh(mount, path);
+        if (!mesh || !toy::kit::character::ValidMotions(data, mesh->GetAnimationClips().size()))
+        {
+            throw std::runtime_error("割り当てたクリップが見つかりません。 " + data.model);
+        }
+    }
+
     void StartRuntime(const CharacterDesc& data, const rt::StateGraph& definition, std::string action = {}, bool actionLab = false)
     {
         try
         {
+            CheckClips(data);
             const auto other = targetFile.empty() ? data : Read(targetFile);
+            if (!targetFile.empty())
+            {
+                CheckClips(other);
+            }
             app.GetRenderer()->WaitIdle();
             runtimeTest = std::make_unique<RuntimePreview>(app, project, data, definition, other, targetPosition, action, actionLab,
                 behaviorScreen ? &designer.Edits() : nullptr);
@@ -1124,9 +1146,16 @@ struct CharacterDesigner::Workspace
             return;
         }
         const auto& clips = skin->GetMesh()->GetAnimationClips();
-        auto label = [&](int i) { return std::to_string(i) + "   " + clips[i].mName; };
+        auto label = [&](int i) {
+            return std::to_string(i) + "   " + (size_t(i) < clips.size() ? clips[i].mName : "Invalid clip");
+        };
         auto preview = [&](int index, bool once)
         {
+            if (size_t(index) >= clips.size())
+            {
+                error = "モデルのクリップ範囲外です。割り当てを確認してください。";
+                return;
+            }
             clip = index;
             // 単発モーションは終端で止め、同じ行の再生ボタンで何度でも確認できる。
             if (once)
@@ -1170,15 +1199,12 @@ struct CharacterDesigner::Workspace
         ImGui::SeparatorText("Action assignments");
         if (ImGui::Button("Reset assignments"))
         {
-            if (IsPlayer())
+            character.motions = defaults.motions;
+            if (IsPlayer() && (character.player || defaults.player))
             {
                 auto control = character.ResolvePlayer();
                 control.motions = defaults.ResolvePlayer().motions;
                 character.player = control;
-            }
-            else
-            {
-                character.motions = defaults.motions;
             }
             preview(IdleClip(), false);
         }
@@ -1190,9 +1216,8 @@ struct CharacterDesigner::Workspace
         ImGui::TableSetupColumn("Clip", ImGuiTableColumnFlags_WidthStretch);
         ImGui::TableSetupColumn("Preview", ImGuiTableColumnFlags_WidthFixed, 58);
         ImGui::TableHeadersRow();
-        auto row = [&](const auto& binding, int& index)
+        auto row = [&](const auto& binding, int index, std::optional<int>* setting = nullptr)
         {
-            bool changed = false;
             ImGui::PushID(binding.key);
             ImGui::TableNextRow();
             ImGui::TableNextColumn();
@@ -1200,15 +1225,27 @@ struct CharacterDesigner::Workspace
             ImGui::TextUnformatted(binding.label);
             ImGui::TableNextColumn();
             ImGui::SetNextItemWidth(-1);
-            if (ImGui::BeginCombo("##clip", label(index).c_str()))
+            const bool inherited = setting && !setting->has_value();
+            const auto title = (inherited ? "Default   " : "") + label(index);
+            if (ImGui::BeginCombo("##clip", title.c_str()))
             {
+                if (setting && ImGui::Selectable("Default", inherited) && !inherited)
+                {
+                    setting->reset();
+                }
                 for (int i = 0; i < int(clips.size()); ++i)
                 {
-                    if (ImGui::Selectable(label(i).c_str(), index == i))
+                    if (ImGui::Selectable(label(i).c_str(), !inherited && index == i))
                     {
                         index = i;
-                        changed = true;
-                        preview(index, binding.once);
+                        if (setting)
+                        {
+                            *setting = i;
+                        }
+                        else
+                        {
+                            preview(i, binding.once);
+                        }
                     }
                     if (i == index)
                     {
@@ -1223,31 +1260,38 @@ struct CharacterDesigner::Workspace
                 preview(index, binding.once);
             }
             ImGui::PopID();
-            return changed;
+            return index;
         };
         if (IsPlayer())
         {
-            auto control = character.ResolvePlayer();
             for (const auto& binding : toy::kit::character::PlayerMotionBindings)
             {
-                if (row(binding, control.motions.*binding.member))
+                auto control = character.ResolvePlayer();
+                auto& setting = control.motions.*binding.setting;
+                const auto previous = setting;
+                row(binding, character.ResolvePlayerMotions().*binding.member, &setting);
+                if (setting != previous)
                 {
                     character.player = control;
+                    preview(character.ResolvePlayerMotions().*binding.member, binding.once);
                 }
             }
+            ImGui::TableNextRow();
+            ImGui::TableNextColumn();
+            ImGui::TextDisabled("Common");
         }
-        else
+        ImGui::PushID("common");
+        for (const auto& binding : toy::kit::character::MotionBindings)
         {
-            for (const auto& binding : toy::kit::character::MotionBindings)
+            if (character.UsesMotion(binding))
             {
-                if (character.UsesMotion(binding))
-                {
-                    row(binding, character.motions.*binding.member);
-                }
+                auto& index = character.motions.*binding.member;
+                index = row(binding, index);
             }
         }
+        ImGui::PopID();
         ImGui::EndTable();
-        if (IsPlayer() && character.ResolvePlayer().motions.jump == IdleClip())
+        if (IsPlayer() && character.ResolvePlayerMotions().jump == IdleClip())
         {
             ImGui::TextWrapped("Jump と Idle が同じです。ジャンプ用のクリップを確認してください。");
         }

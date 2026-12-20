@@ -55,17 +55,7 @@ inline void ChangeRole(CharacterDesc& c, toy::kit::CharacterRole role)
     {
         return;
     }
-    if (role == CharacterRole::Player)
-    {
-        const auto& m = c.motions;
-        c.player.emplace().motions = c.combat
-            ? PlayerMotions{m.idle, m.chase, m.idle, m.strafe, m.attack, m.hitReact, m.death}
-            : PlayerMotions{m.idle, m.flee, m.idle, m.flee, m.idle, m.idle, m.idle};
-    }
-    else
-    {
-        c.player.reset();
-    }
+    c.player.reset();
     c.role = role;
     const auto requirement = CombatRequirementFor(role);
     if (requirement == CombatRequirement::Forbidden)

@@ -111,6 +111,22 @@ struct CharacterDesc
         return player.value_or(PlayerControlDesc{});
     }
 
+    PlayerMotions ResolvePlayerMotions() const
+    {
+        const auto overrides = ResolvePlayer().motions;
+        const int idle = overrides.idle.value_or(motions.idle);
+        const int run = overrides.run.value_or(combat ? motions.chase : motions.flee);
+        return {
+            .idle = idle,
+            .run = run,
+            .jump = overrides.jump.value_or(idle),
+            .lockOnMove = overrides.lockOnMove.value_or(combat ? motions.strafe : run),
+            .attack = overrides.attack.value_or(combat ? motions.attack : idle),
+            .hitReact = overrides.hitReact.value_or(combat ? motions.hitReact : idle),
+            .death = overrides.death.value_or(combat ? motions.death : idle),
+        };
+    }
+
     bool ResolveLockOn() const
     {
         return role == CharacterRole::Player && ResolvePlayer().lockOn.value_or(combat.has_value());

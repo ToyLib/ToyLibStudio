@@ -4,7 +4,7 @@
 
 キャラクター定義は `CharacterDesc`、身体の生成設定は `CharacterCreateInfo`、ゲーム内の身体は `Character` です。プレイヤー・敵・仲間・NPC は共通の CharacterRuntime で StateGraph を実行します。
 
-作品側の定義型は `toy::kit` 直下にあります。`CharacterRole` は役割、`Collider` は身体と攻撃の当たり判定、`PlayerMotions` は操作用クリップを指定します。読み込みと生成の関数は `toy::kit::character` にあります。
+作品側の定義型は `toy::kit` 直下にあります。`CharacterRole` は役割、`Collider` は身体と攻撃の当たり判定、`PlayerMotionDesc` は操作用クリップの上書きを指定します。`PlayerMotions` は解決後のクリップ番号を保持します。読み込みと生成の関数は `toy::kit::character` にあります。
 
 外見は `CharacterDesc::appearance`（`AppearanceDesc`）、視界は `CharacterDesc::vision`（`VisionDesc`）で指定します。[StarRelay の Toby](../../../Game/StarRelay/Scenes/RunScene.cpp) は視野角と遮蔽判定に既定値を使い、検知距離だけを変更します。
 
@@ -191,7 +191,17 @@ desc.player.emplace().breakDistance = 25.f;
 {"role": "Player", "player": {"lockOn": {"breakDistance": 25}}}
 ```
 
-プレイヤーの初期姿勢は `ResolvePlayer().motions.idle`、NPC は `motions.idle` を使います。JSON の `player.motions` は省略時に全クリップが 0 になり、指定時は 7 項目すべてが必要です。Designer で別の役割から Player に変更すると、共通クリップから操作用の初期値を作ります。走行には戦闘時は `chase`、非戦闘時は `flee` を使います。
+プレイヤーの操作用クリップは `desc.ResolvePlayerMotions()` で取得します。C++ の `desc.player->motions` と JSON の `player.motions` には上書きしたい項目だけを指定できます。0 は有効なクリップ番号です。未指定の項目は保存後も次の規則に従います。
+
+| 操作 | 近接攻撃あり | 近接攻撃なし |
+|---|---|---|
+| idle | 共通 idle | 共通 idle |
+| run | 共通 chase | 共通 flee |
+| jump | 解決後の idle | 解決後の idle |
+| lockOnMove | 共通 strafe | 解決後の run |
+| attack、hitReact、death | 同名の共通クリップ | 解決後の idle |
+
+例えば `"motions": {"jump": 4, "death": 0}` を `player` 内に書くと、ジャンプと死亡だけが固定されます。初期姿勢には Player は解決後の idle、NPC は共通 idle を使います。操作用のクリップを変更しても共通側の指定は維持されます。モデルのクリップ数を超える番号は使用できません。
 
 `CharacterDesc::combat` は `std::optional<CombatDesc>` です。未指定なら攻撃判定を生成しません。`desc.combat.emplace();` と JSON の `"combat": {}` はどちらも標準の攻撃判定、ノックバック（距離 1.2、時間 0.15 秒）、空の命中パラメーターを使います。HP の有無は作品の状態参照で決まります。
 

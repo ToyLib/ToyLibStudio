@@ -280,7 +280,7 @@ Lua ペインで `ctx:request("` と入力すると候補が表示される。�
 
 1. **New** で `Studio/Models/` または [ToyKit 標準アセット](../../../doc/toykit/standard-assets.md) のアニメーション付きモデル（glTF、GLB）を選ぶ。選んだモデルの論理パスを JSON に保存する。
 2. **ID**、**Name**、**Role** を設定する。**Melee attack** は NPC と None ではオフ、Enemy と Companion ではオンに固定される。Player だけが切り替えられる。オフにすると攻撃判定、Hit parameters、Knockback の設定は削除され、再度オンにすると標準設定になる。Integer parameters は維持される。**Animation** で各動作に使うクリップを確認し、**Save** で保存する。
-3. 既存キャラクターのモデルだけを変更するには **Character → Open Model...** で **New** と同じ候補から選ぶ。現在のモデルが強調表示され、**Browse...** からファイルも選べる。名前や能力値を維持し、同名のクリップとルートボーンを引き継ぐ。同名のクリップがなければアクションのキー名で検索し、見つからない場合は 0 番を仮に割り当てる。ルートボーンが見つからないときは移動の補正を解除する。保存前に **Animation**、大きさ、当たり判定を確認する。
+3. 既存キャラクターのモデルだけを変更するには **Character → Open Model...** で **New** と同じ候補から選ぶ。現在のモデルが強調表示され、**Browse...** からファイルも選べる。名前や能力値を維持し、同名のクリップとルートボーンを引き継ぐ。同名のクリップがなければアクションのキー名で検索し、見つからない場合は共通クリップに 0 番を仮に割り当て、Player 専用の上書きは **Default** に戻す。ルートボーンが見つからないときは移動の補正を解除する。保存前に **Animation**、大きさ、当たり判定を確認する。
 
 新しいゲームに導入する場合は [キャラクターの制作と配置](../../../doc/toykit/character-workflow.md) を参照。ゲーム側の初期実装を済ませると、[Scene Editor で NPC と敵を配置](../../../doc/toykit/character-workflow.md#place)できる。
 
@@ -323,6 +323,7 @@ Lua ペインで `ctx:request("` と入力すると候補が表示される。�
 | Retreat / Combat watch / Strafe | 戦闘中の離脱・様子見・横移動 |
 | Hit reaction / Death | 被弾・死亡 |
 
+- Player の各行で **Default** を選ぶと、その項目の上書きだけを解除する。表示される番号は現在の実効値。**Common** で補完元を変更できる。番号 0 を選ぶと明示した値として保存する。[操作用クリップの補完規則](../../reference/toykit/05-kit-character.md) を参照。
 - NPC には **Idle / Wander / Flee / Chase** の4行が表示される。敵は行動パターンで使用するアクションだけをゲーム内で再生する。
 - **Once** は攻撃・被弾・死亡を1回再生し、プレビューでは最終姿勢を保持する。**Loop** はそれ以外の動きを繰り返す。プレビューの再生速度は保存されない。
 - **Reset assignments** でモーションだけを読み込み時またはモデル選択時の値に戻せる。**Save** で保存する。
@@ -334,7 +335,7 @@ Lua ペインで `ctx:request("` と入力すると候補が表示される。�
 - **Companion** の追従と帰還の距離は Behavior Designer の **State parameters** で設定する。**Melee attack** が必須で、選択時にオンになる。
 - **Player** の壁判定は **Orbit wall collision**（自由移動、既定オン）と **Follow wall collision**（ロックオン、既定オフ）で個別に設定する。
 - **Lock on** の **Default** は **Melee attack** に連動する。**On** と **Off** は近接攻撃の設定を変えても維持される。**Break distance** は解除距離、**Lost grace (s)** は見失ってから解除するまでの秒数。オフにすると距離と猶予の欄は隠れる。移動とカメラ操作は引き続き使える。
-- **Reset player settings** は操作用の全クリップ、壁判定、ロックオンの指定をまとめて解除する。操作用のクリップはすべて 0 に戻る。別の役割に切り替えたときも Player 専用設定は解除される。
+- **Reset player settings** は操作用の全クリップ、壁判定、ロックオンの指定をまとめて解除する。操作用クリップは共通設定から補完される。別の役割に切り替えたときも Player 専用設定は解除される。
 
 ### 戦闘設定と対象選択
 

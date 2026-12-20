@@ -43,7 +43,7 @@ inline void ValidateCharacterBody(const CharacterDesc& desc)
         }
         for (const auto& binding : character::PlayerMotionBindings)
         {
-            if (control.motions.*binding.member < 0)
+            if (const auto clip = control.motions.*binding.setting; clip && *clip < 0)
             {
                 throw std::runtime_error("Invalid player motion clip.");
             }

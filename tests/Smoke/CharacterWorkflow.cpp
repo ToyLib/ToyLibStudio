@@ -173,7 +173,7 @@ void CheckCharacterRoutes(toy::Application& app, bool writing)
         direct.motions = source.motions;
         if (role == CharacterRole::Player)
         {
-            direct.player.emplace().motions = source.ResolvePlayer().motions;
+            direct.player.emplace().motions = {.jump = 4, .death = 0};
         }
         direct.stateGraph = source.stateGraph;
         if (combat)
@@ -263,7 +263,8 @@ void CheckCharacterRoutes(toy::Application& app, bool writing)
                 CHECK(!data->player->orbitWallCollision && data->player->followWallCollision);
                 for (const auto& binding : PlayerMotionBindings)
                 {
-                    CHECK(data->player->motions.*binding.member == direct.player->motions.*binding.member);
+                    CHECK(data->player->motions.*binding.setting == direct.player->motions.*binding.setting);
+                    CHECK(data->ResolvePlayerMotions().*binding.member == direct.ResolvePlayerMotions().*binding.member);
                 }
             }
             auto registry = rt::CharacterRegistry::ForRuntime(*app.GetAssetManager(), *data);

@@ -283,7 +283,7 @@ void CharacterMotionAssignments()
     c.model = "Runner.gltf";
     c.role = CharacterRole::Player;
     CHECK(c.motions.idle == 3 && c.motions.flee == 9);
-    CHECK(c.ResolvePlayer().motions.idle == 0 && c.ResolvePlayer().motions.run == 0);
+    CHECK(c.ResolvePlayerMotions().idle == 3 && c.ResolvePlayerMotions().run == 9);
     c.motions = MotionDesc{.idle = 5, .flee = 6};
     c.player.emplace().motions = {.idle = 17, .run = 11, .jump = 4, .lockOnMove = 19,
                         .attack = 13, .hitReact = 2, .death = 0};
@@ -298,6 +298,74 @@ void CharacterMotionAssignments()
     c.role = CharacterRole::NPC;
     const auto peaceful = ParseCharacter(CharacterJson(c));
     CHECK(!peaceful.player && MakeNPCCreateInfo(peaceful).idleClip == 5);
+}
+
+void PlayerMotionOverrides()
+{
+    using namespace toy::kit::character;
+    CharacterDesc c;
+    c.id = "Hero";
+    c.model = "Hero.gltf";
+    c.role = CharacterRole::Player;
+    c.motions = {.idle = 5, .flee = 6, .chase = 7, .attack = 8, .strafe = 9, .hitReact = 10, .death = 11};
+    auto& overrides = c.player.emplace().motions;
+    CHECK(!nlohmann::json::parse(CharacterJson(c)).at("player").contains("motions"));
+    overrides.idle = 12;
+    overrides.run = 13;
+    auto clips = c.ResolvePlayerMotions();
+    CHECK(clips.idle == 12 && clips.jump == 12 && clips.run == 13 && clips.lockOnMove == 13);
+    CHECK(clips.attack == 12 && clips.hitReact == 12 && clips.death == 12);
+    c.combat.emplace();
+    clips = c.ResolvePlayerMotions();
+    CHECK(clips.run == 13 && clips.jump == 12 && clips.lockOnMove == 9);
+    CHECK(clips.attack == 8 && clips.hitReact == 10 && clips.death == 11);
+    overrides = {};
+    CHECK(c.ResolvePlayerMotions().run == 7);
+    for (const auto& binding : PlayerMotionBindings)
+    {
+        auto& setting = overrides.*binding.setting;
+        setting = 0;
+        const auto json = nlohmann::json::parse(CharacterJson(c));
+        const auto& saved = json.at("player").at("motions");
+        CHECK(saved.size() == 1 && saved.at(binding.key) == 0);
+        const auto loaded = ParseCharacter(json.dump());
+        CHECK(loaded.player->motions.*binding.setting == 0);
+        CHECK(loaded.ResolvePlayerMotions().*binding.member == 0);
+        setting.reset();
+        CHECK(c.ResolvePlayerMotions().*binding.member != 0);
+    }
+
+    overrides.jump = 14;
+    const auto loaded = ParseCharacter(CharacterJson(c));
+    CHECK(!ValidMotions(loaded, 14) && ValidMotions(loaded, 15));
+    overrides.jump.reset();
+    CHECK(ValidMotions(c, 12));
+    c.motions.idle = 1;
+    CHECK(c.ResolvePlayerMotions().jump == 1);
+    CHECK(MakePlayerCreateInfo(c).idleClip == 1);
+
+    auto input = nlohmann::json::parse(CharacterJson(c));
+    auto rejects = [](auto action) {
+        try
+        {
+            action();
+            return false;
+        }
+        catch (const std::runtime_error&)
+        {
+            return true;
+        }
+    };
+    for (const auto& invalid : {nlohmann::json(-1), nlohmann::json(1.5), nlohmann::json(nullptr)})
+    {
+        input["player"]["motions"] = {{"jump", invalid}};
+        CHECK(rejects([&] { ParseCharacter(input.dump()); }));
+    }
+    input["player"]["motions"] = {{"unknown", 0}};
+    CHECK(rejects([&] { ParseCharacter(input.dump()); }));
+    overrides.jump = -1;
+    CHECK(rejects([&] { MakePlayerCreateInfo(c); }));
+    CHECK(rejects([&] { CharacterJson(c); }));
 }
 
 void CharacterFootsteps()
@@ -471,6 +539,7 @@ void RunCharacterTests()
     CharacterAppearanceAndVision();
     CharacterCombatSettings();
     CharacterMotionAssignments();
+    PlayerMotionOverrides();
     CharacterFootsteps();
     HitStopTiming();
     KnockbackMotion();

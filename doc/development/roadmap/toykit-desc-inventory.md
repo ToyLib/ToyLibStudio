@@ -105,7 +105,7 @@ DefineUI の SetHudLayout と [ParseHudLayout](../../../ToyKit/src/KitUI/HUD/Hud
 | appearance の font、candidateTexture、lockedTexture、rootBone は空、fitToGroundPlane は true、toon は false、contour は 1 | appearance 内で各キー必須 | 外見と接地。空パスの指定とキー欠落は別 |
 | fontSize は 40、nameColor は赤、nameHeight は 4、useSceneNameBoard と showHpOnNameBoard は true、nameMaxDistance と nameFadeDistance は 0 | いずれも appearance 内で必須 | Show HP は戦闘の有無に依存せず、作品が HP を返すときだけ表示する |
 | combat は未指定、parameters は空 | combat の欠落は **戦闘なし**。空のオブジェクトは標準の攻撃判定とノックバック。attack、knockback、hitParameters はそれぞれ省略可 | CombatRequirementFor を共有。None と NPC は不可、Player は任意、Enemy と Companion は必須 |
-| motions は MotionDesc、player.motions は PlayerMotions | player.motions は省略時に全クリップ 0。指定時は 7 項目必須 | Designer で Player に変更した時だけ共通クリップから補完する |
+| motions は MotionDesc、player.motions は PlayerMotionDesc | 操作用の 7 項目は個別に省略可。明示 0 を保持し、上書きがなければ player.motions を省略 | ResolvePlayerMotions() を共有。Default で項目ごとに共通設定に戻す |
 | player と lockOn は未指定。breakDistance は 35、lostGraceSec は 0.7、orbitWallCollision は true、followWallCollision は false | Player だけが player を指定可能。lockOn.enabled の省略時は combat の有無に追従し、距離と猶予は個別に指定可能 | Default / On / Off を選択。Reset player settings は操作設定全体を解除する |
 
 ## ステータスの移行対象

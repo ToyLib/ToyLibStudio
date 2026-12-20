@@ -268,15 +268,16 @@ void PlayerOverrides()
     c.motions.idle = 5;
     c.motions.flee = 6;
     ChangeRole(c, CharacterRole::Player);
-    CHECK(c.player->motions.idle == 5 && c.player->motions.run == 6);
-    CHECK(c.player->motions.lockOnMove == 6 && c.player->motions.attack == 5);
+    CHECK(!c.player);
+    CHECK(c.ResolvePlayerMotions().idle == 5 && c.ResolvePlayerMotions().run == 6);
+    CHECK(c.ResolvePlayerMotions().lockOnMove == 6 && c.ResolvePlayerMotions().attack == 5);
     ChangeRole(c, CharacterRole::Enemy);
     CHECK(!c.player && c.combat);
     c.motions.chase = 12;
     c.motions.strafe = 14;
     ChangeRole(c, CharacterRole::Player);
-    CHECK(c.player->motions.run == 12 && c.player->motions.lockOnMove == 14);
-    CHECK(c.player->motions.attack == c.motions.attack && c.ResolveLockOn());
+    CHECK(c.ResolvePlayerMotions().run == 12 && c.ResolvePlayerMotions().lockOnMove == 14);
+    CHECK(c.ResolvePlayerMotions().attack == c.motions.attack && c.ResolveLockOn());
 }
 
 void PlayerCameraSettings()

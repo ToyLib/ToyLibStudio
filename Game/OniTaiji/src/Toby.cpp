@@ -31,7 +31,7 @@ struct TobyState
         {
             return {};
         }
-        return std::make_shared<TobyState>(app, body, data.ResolvePlayer().motions);
+        return std::make_shared<TobyState>(app, body, data.ResolvePlayerMotions());
     }
 
     // 通常時の再生速度を設定し、この個体が倒れたときの後処理を接続する。

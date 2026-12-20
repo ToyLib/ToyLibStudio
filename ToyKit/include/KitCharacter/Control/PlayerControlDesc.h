@@ -5,9 +5,21 @@
 namespace toy::kit {
 
 //=============================================================================
-// PlayerMotions
+// PlayerMotionDesc
 //  プレイヤーの動作ごとに、再生するアニメーションのクリップ ID を保持する。
 //=============================================================================
+struct PlayerMotionDesc
+{
+    std::optional<int> idle;
+    std::optional<int> run;
+    std::optional<int> jump;
+    std::optional<int> lockOnMove;
+    std::optional<int> attack;
+    std::optional<int> hitReact;
+    std::optional<int> death;
+};
+
+// 共通モーションと操作用の上書きから解決した再生用クリップ。
 struct PlayerMotions
 {
     int idle       { 0 };
@@ -25,7 +37,7 @@ struct PlayerMotions
 //=============================================================================
 struct PlayerControlDesc
 {
-    PlayerMotions motions;
+    PlayerMotionDesc motions;
     std::optional<bool> lockOn; // 未指定時は近接攻撃の有無に追従する。
     float breakDistance      { 35.0f };  // この距離を超えるとロックを即時解除
     float lostGraceSec       { 0.7f };    // 対象を見失ってから解除するまでの猶予（秒）
@@ -39,24 +51,25 @@ struct PlayerControlDesc
 
 namespace toy::kit::character {
 
-// 設定キーと表示名を PlayerMotions のメンバに対応付ける。
+// 設定キー、上書き値、解決後のクリップを同じ表で扱う。
 struct PlayerMotionBinding
 {
     const char* key;
     const char* label;
+    std::optional<int> PlayerMotionDesc::* setting;
     int PlayerMotions::* member;
     bool once         { false };
     const char* alias { nullptr };
 };
 
 inline constexpr PlayerMotionBinding PlayerMotionBindings[] = {
-    {"idle", "Idle", &PlayerMotions::idle, false, "Stand"},
-    {"run", "Run", &PlayerMotions::run, false, "Walk"},
-    {"jump", "Jump", &PlayerMotions::jump, true},
-    {"lockOnMove", "Lock-on move", &PlayerMotions::lockOnMove, false, "WalkSS"},
-    {"attack", "Attack", &PlayerMotions::attack, true, "Slash"},
-    {"hitReact", "Hit reaction", &PlayerMotions::hitReact, true, "Hit1"},
-    {"death", "Death", &PlayerMotions::death, true, "Dead"},
+    {"idle", "Idle", &PlayerMotionDesc::idle, &PlayerMotions::idle, false, "Stand"},
+    {"run", "Run", &PlayerMotionDesc::run, &PlayerMotions::run, false, "Walk"},
+    {"jump", "Jump", &PlayerMotionDesc::jump, &PlayerMotions::jump, true},
+    {"lockOnMove", "Lock-on move", &PlayerMotionDesc::lockOnMove, &PlayerMotions::lockOnMove, false, "WalkSS"},
+    {"attack", "Attack", &PlayerMotionDesc::attack, &PlayerMotions::attack, true, "Slash"},
+    {"hitReact", "Hit reaction", &PlayerMotionDesc::hitReact, &PlayerMotions::hitReact, true, "Hit1"},
+    {"death", "Death", &PlayerMotionDesc::death, &PlayerMotions::death, true, "Dead"},
 };
 
 } // namespace toy::kit::character

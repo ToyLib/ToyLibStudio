@@ -27,7 +27,10 @@ void DeliveryRegistration()
     const auto toby = game_entry::StarRelay::MakeToby();
     CHECK(toby.id == "Toby" && toby.name == "桃太郎");
     CHECK(toby.role == CharacterRole::Player && !toby.combat.has_value() && toby.player && !toby.player->lockOn.has_value() && !toby.ResolveLockOn());
-    CHECK(toby.player->motions.jump == 4 && toby.player->motions.run == 11);
+    CHECK(!toby.player->motions.idle && !toby.player->motions.run);
+    const auto clips = toby.ResolvePlayerMotions();
+    CHECK(clips.idle == 17 && clips.run == 11 && clips.jump == 4 && clips.lockOnMove == 19);
+    CHECK(clips.attack == 13 && clips.hitReact == 2 && clips.death == 0);
     const auto player = runtime::CharacterRegistry::ForRuntime(assets, toby);
     CHECK(toby.stateGraph.empty() && player.GraphId(toby) == "Courier");
     const auto& courier = player.nativeGraphs.at("Courier");
