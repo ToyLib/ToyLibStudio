@@ -1,7 +1,7 @@
 #pragma once
 
 #include "KitScene/SceneLayoutDesc.h"
-#include "KitUI/HUD/HudLayout.h"
+#include "KitUI/HUD/HudLayoutDesc.h"
 
 namespace toy { class AssetManager; }
 
@@ -23,8 +23,8 @@ struct SceneDiagnostics
     }
     void Asset(const std::string& file, const std::string& id, const std::string& path);
     void CheckLayout(const SceneLayoutDesc& scene);
-    void CheckHud(const HudLayout& hud, const HudBindings& bindings);
-    void RequireWidget(const HudLayout& hud, const std::string& id, HudSlotType type);
+    void CheckHud(const HudLayoutDesc& hud, const HudBindings& bindings);
+    void RequireWidget(const HudLayoutDesc& hud, const std::string& id, HudSlotType type);
 };
 
 } // namespace toy::kit

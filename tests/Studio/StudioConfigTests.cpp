@@ -5,7 +5,7 @@
 #include "KitScenario/ScenarioPlayer.h"
 #include "TestSupport.h"
 #include "Asset/Font/TextFont.h"
-#include "KitUI/HUD/HudLayout.h"
+#include "KitUI/HUD/HudLayoutDesc.h"
 #include "TestBody.h"
 #include "KitStudio/StudioPaths.h"
 #include "KitStudio/StudioSettings.h"

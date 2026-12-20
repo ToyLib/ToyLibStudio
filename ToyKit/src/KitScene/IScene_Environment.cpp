@@ -17,7 +17,7 @@ void IScene::SetEnvironment(EnvironmentDesc settings)
     mEnvironment = std::move(environment);
 }
 
-void IScene::SetAudio(SceneAudioSettings settings)
+void IScene::SetAudio(SceneAudioDesc settings)
 {
     mAudio.InitFromCode(mApp->GetAudioSystem(), std::move(settings));
 }

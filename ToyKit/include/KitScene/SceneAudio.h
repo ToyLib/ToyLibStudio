@@ -9,10 +9,10 @@ namespace toy::kit {
 enum class BGMMode { Play, Stop, Continue };
 inline constexpr const char* BGMModeNames[] = {"Play", "Stop", "Continue"};
 
-struct SceneAudioSettings
+struct SceneAudioDesc
 {
     bool Play(AudioSystem& audio, MusicLayer layer) const;
-    bool operator==(const SceneAudioSettings&) const = default;
+    bool operator==(const SceneAudioDesc&) const = default;
     BGMMode mode { BGMMode::Continue };
     std::string file;
     float volume    { 1 };
@@ -25,20 +25,20 @@ class SceneAudio
 public:
     void Init(AudioSystem* audioSystem, const std::string& path);
     void Release();
-    const SceneAudioSettings& Settings() const { return mSettings; }
+    const SceneAudioDesc& Settings() const { return mSettings; }
     bool IsCodeDefined() const { return mCodeDefined; }
     const std::string& Path() const { return mPath; }
     bool Reload();
-    bool Save(const SceneAudioSettings& settings);
-    static bool SaveAs(const std::string& path, const SceneAudioSettings& settings);
+    bool Save(const SceneAudioDesc& settings);
+    static bool SaveAs(const std::string& path, const SceneAudioDesc& settings);
 
 private:
     friend class IScene;
-    void InitFromCode(AudioSystem* audioSystem, SceneAudioSettings settings);
+    void InitFromCode(AudioSystem* audioSystem, SceneAudioDesc settings);
     bool mCodeDefined = false;
     void Apply();
     AudioSystem* mAudioSystem = nullptr;
-    SceneAudioSettings mSettings;
+    SceneAudioDesc mSettings;
     std::string mPath, mSource;
 };
 

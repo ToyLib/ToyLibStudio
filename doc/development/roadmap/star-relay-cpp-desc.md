@@ -13,7 +13,7 @@
 
 1. **Layout**　Run の地形、範囲、プレイヤー、師匠、星 8 個、トゲ 3 経路、画面効果を SceneLayoutDesc で定義する。地形への接地、診断、再開を共通処理で検証し、Run の Layout.json を撤去する。JSON 作品の新規作成と編集も回帰確認する。
 2. **Environment と Audio**　環境と音声を型付き設定で初期化する。描画、BGM、音量、再開後の復元を確認する。
-3. **HUD**　HudLayout で表示を定義する。スロットの検証、得点、残り時間、クリアと時間切れの表示を確認する。
+3. **HUD**　HudLayoutDesc で表示を定義する。スロットの検証、得点、残り時間、クリアと時間切れの表示を確認する。
 4. **Character と StateGraph と Behavior**　Toby と Master の定義、状態遷移、行動と必要な Action をコードに移す。C++ と Lua の行動、入力、配達、異常な定義の検出を確認する。
 5. **Lua の移動と Studio の撤去**　ゲーム固有の Lua は `Game/StarRelay/Scripts/Behaviors/`、監査・補完用の生成ファイルは `tools/Generated/StarRelay/` に置く。通常ビルドで Scripts をコピーし、起動・検査で Studio が再生成されないことを確認する。
 6. **独立性と制作手順**　Kit 単体の検証と Designer 連携を分離する。実際の Application で Gear、Studio、ToyGen への不要な依存がないことを確認する。README とサンプルを C++ と Lua から始める手順に更新する。

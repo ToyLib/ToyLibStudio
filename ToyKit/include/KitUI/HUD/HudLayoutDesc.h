@@ -52,13 +52,13 @@ struct HudWidgetStyle
     std::optional<std::string> text;
 };
 
-struct HudSlot
+struct HudSlotDesc
 {
     std::string id;
     HudSlotType type = HudSlotType::Panel;
     UILayout layout;
     std::string label;
-    std::vector<HudSlot> children;
+    std::vector<HudSlotDesc> children;
     std::string capturePreset; // HUD 専用。シーン登録済みの定義から生成。
     std::string captureId; // Scene Layout の配置名。texture と排他。
     std::string texture; // Image のみ。Assets 相対。空の枠には何も描かない。
@@ -73,10 +73,10 @@ struct HudSlot
     }
 };
 
-struct HudLayout
+struct HudLayoutDesc
 {
     std::string id;
-    std::vector<HudSlot> slots;
+    std::vector<HudSlotDesc> slots;
 
     // 親から順に配置し、HUD 内で一意の ID から矩形を引けるようにする。
     std::map<std::string, UIRect> Resolve(const UIRect& root) const;
@@ -90,11 +90,11 @@ struct HudAssignment
     std::string source;
 };
 HudAssignment LoadHudAssignment(const std::filesystem::path& assets, const std::string& sceneID);
-HudLayout LoadSceneHud(const std::filesystem::path& assets, const std::string& sceneID);
+HudLayoutDesc LoadSceneHud(const std::filesystem::path& assets, const std::string& sceneID);
 
-HudLayout ParseHudLayout(const std::string& json);
-HudLayout LoadHudLayout(const std::filesystem::path& file);
-std::string HudLayoutJson(const HudLayout& hud);
+HudLayoutDesc ParseHudLayout(const std::string& json);
+HudLayoutDesc LoadHudLayout(const std::filesystem::path& file);
+std::string HudLayoutJson(const HudLayoutDesc& hud);
 
 struct HudImage
 {
@@ -170,7 +170,7 @@ public:
         }
         return it->second.type;
     }
-    void SetLayout(HudLayout layout, const UIRect& root);
+    void SetLayout(HudLayoutDesc layout, const UIRect& root);
     void Resize(const UIRect& root);
 
 private:
@@ -178,7 +178,7 @@ private:
     {
         HudSlotType type;
         UIRect fallback;
-        std::function<void(const UIRect&, const HudSlot*)> apply;
+        std::function<void(const UIRect&, const HudSlotDesc*)> apply;
         Visible visible;
         Show show;
         bool local = true;
@@ -212,7 +212,7 @@ private:
     bool imagesChanged = false;
     bool visibilityDirty = true;
     bool imagePreview = false;
-    HudLayout current;
+    HudLayoutDesc current;
     UIRect lastRoot;
     void Refresh(const UIRect& root);
 };

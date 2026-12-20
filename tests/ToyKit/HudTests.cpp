@@ -1,6 +1,6 @@
 #include "TestSupport.h"
 #include "Asset/Font/TextFont.h"
-#include "KitUI/HUD/HudLayout.h"
+#include "KitUI/HUD/HudLayoutDesc.h"
 #include "../../ToyKit/src/KitUI/HUD/HudWidgetBinding.h"
 #include "KitStudio/StudioPaths.h"
 #include "KitScene/IScene.h"

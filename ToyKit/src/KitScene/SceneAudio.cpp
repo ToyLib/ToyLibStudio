@@ -13,7 +13,7 @@ namespace toy::kit {
 namespace {
 using Json = nlohmann::json;
 
-bool Valid(const SceneAudioSettings& bgm)
+bool Valid(const SceneAudioDesc& bgm)
 {
     if (!std::isfinite(bgm.volume) || bgm.volume < 0 || bgm.volume > 1 ||
         !std::isfinite(bgm.fadeInSec) || bgm.fadeInSec < 0 ||
@@ -32,7 +32,7 @@ bool Valid(const SceneAudioSettings& bgm)
            bgm.file.find('\\') == std::string::npos;
 }
 
-Json Encode(const SceneAudioSettings& bgm)
+Json Encode(const SceneAudioDesc& bgm)
 {
     return {{"bgm", {{"mode", BGMModeNames[static_cast<int>(bgm.mode)]}, {"file", bgm.file},
                      {"volume", bgm.volume}, {"fadeInSec", bgm.fadeInSec}}}};
@@ -40,7 +40,7 @@ Json Encode(const SceneAudioSettings& bgm)
 } // namespace
 
 // 保存済みの BGM/... と Studio/BGM/... を API 境界で分ける。
-bool SceneAudioSettings::Play(AudioSystem& audio, MusicLayer layer) const
+bool SceneAudioDesc::Play(AudioSystem& audio, MusicLayer layer) const
 {
     const bool studio = file.starts_with(StudioPaths::Prefix(StudioPaths::BGM));
     const auto path = studio ? file.substr(file.find('/') + 1) : file;
@@ -48,7 +48,7 @@ bool SceneAudioSettings::Play(AudioSystem& audio, MusicLayer layer) const
                                              {.volume = volume, .fadeInSec = fadeInSec});
 }
 
-void SceneAudio::InitFromCode(AudioSystem* audioSystem, SceneAudioSettings settings)
+void SceneAudio::InitFromCode(AudioSystem* audioSystem, SceneAudioDesc settings)
 {
     if (mCodeDefined || !mPath.empty())
     {
@@ -103,7 +103,7 @@ bool SceneAudio::Reload()
         {
             return false;
         }
-        SceneAudioSettings next{static_cast<BGMMode>(it - std::begin(BGMModeNames)),
+        SceneAudioDesc next{static_cast<BGMMode>(it - std::begin(BGMModeNames)),
                                 b.at("file").get<std::string>(), b.at("volume").get<float>(),
                                 b.at("fadeInSec").get<float>()};
         if (!Valid(next))
@@ -122,12 +122,12 @@ bool SceneAudio::Reload()
     }
 }
 
-bool SceneAudio::SaveAs(const std::string& path, const SceneAudioSettings& settings)
+bool SceneAudio::SaveAs(const std::string& path, const SceneAudioDesc& settings)
 {
     return !path.empty() && Valid(settings) && JsonHelper::CreateNewFile(path, Encode(settings));
 }
 
-bool SceneAudio::Save(const SceneAudioSettings& settings)
+bool SceneAudio::Save(const SceneAudioDesc& settings)
 {
     if (mPath.empty() || !Valid(settings))
     {

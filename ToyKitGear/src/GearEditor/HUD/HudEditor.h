@@ -1,6 +1,6 @@
 #pragma once
 
-#include "KitUI/HUD/HudLayout.h"
+#include "KitUI/HUD/HudLayoutDesc.h"
 #include <optional>
 
 namespace toy { class Application; }
@@ -37,7 +37,7 @@ public:
     void Assign(const std::string& hudID);
     std::vector<std::string> AvailableHuds() const;
     void Save();
-    HudLayout hud;
+    HudLayoutDesc hud;
     std::vector<std::string> captureIds, capturePresets;
 
 private:
@@ -57,8 +57,8 @@ private:
     void Changed();
     void AddSlot();
     void RefreshTextures();
-    void ImageInspector(HudSlot& slot);
-    void WidgetInspector(HudSlot& slot);
+    void ImageInspector(HudSlotDesc& slot);
+    void WidgetInspector(HudSlotDesc& slot);
     std::vector<std::string> fonts;
     std::vector<std::string> textures;
     std::string measuredTexture;

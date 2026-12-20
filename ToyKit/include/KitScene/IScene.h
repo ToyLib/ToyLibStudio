@@ -11,7 +11,7 @@
 #include "KitScene/SceneLayoutDocument.h"
 #include <variant>
 #include "KitScene/SceneStage.h"
-#include "KitUI/HUD/HudLayout.h"
+#include "KitUI/HUD/HudLayoutDesc.h"
 #include "UI/MessageBoxActor.h"
 #include "KitScene/SceneCharacters.h"
 #include "KitSignal/EventRouter.h"
@@ -117,7 +117,7 @@ public:
     // Layout と HUD をまとめて検査する。未保存の変更だけを引数で渡せる。
     // 下書きはプレイ中の配置や LayoutBlocked() の結果には反映しない。
     std::vector<std::string> CheckScene(const std::string* layoutDraft = nullptr,
-                                        const HudLayout* hudDraft = nullptr) const;
+                                        const HudLayoutDesc* hudDraft = nullptr) const;
     void Tick(float deltaTime);
     // Player の更新後、NPC などの更新前に呼ばれる。ここで変更したスコアは同じ Tick の HUD に反映される。
     virtual void Update(float deltaTime) {}
@@ -384,7 +384,7 @@ protected:
     virtual void DefineEnvironment() {}
     // DefineEnvironment 内で呼ぶ。コードで指定した設定はファイル編集の対象外。
     void SetEnvironment(EnvironmentDesc settings);
-    void SetAudio(SceneAudioSettings settings);
+    void SetAudio(SceneAudioDesc settings);
     virtual bool ApplyScenarioEnvironment(const std::string& id) { return EnsureEnvironment().SwitchPreset(id); }
     virtual void DefineWorld() {}
     // DefineWorld 内で初期配置を指定する。指定した場合は Layout.json を読み書きしない。
@@ -396,12 +396,12 @@ protected:
     // 起動時は OnLayoutLoaded の前に検査する。エディタからは未保存の下書きも渡されるので、
     // 配置の検査には GetSceneLayoutDesc() や Markers() の代わりに引数の SceneLayoutDesc を使う。
     virtual void ValidateLayout(const SceneLayoutDesc&, SceneDiagnostics&) const {}
-    virtual void ValidateHud(const HudLayout&, SceneDiagnostics&) const {}
+    virtual void ValidateHud(const HudLayoutDesc&, SceneDiagnostics&) const {}
     virtual void SpawnCharacters() {}
     // NPC 配置後、HUD 読込前に呼ばれる。ここで会話枠を作り、HUD のスロット ID に値をバインドする。
     virtual void DefineUI() {}
     // DefineUI で指定した場合、割り当てと HUD の JSON は参照しない。
-    void SetHudLayout(HudLayout layout);
+    void SetHudLayout(HudLayoutDesc layout);
 
     // 呼び出し時点でシーン所有の Player・NPC は解放済み。本体へのポインタは参照しない。
     virtual void UnloadScene() {}
@@ -433,7 +433,7 @@ private:
     void ApplyLayout();
     bool mLayoutBlocked = false;
     void InspectLayout(SceneDiagnostics& report, const std::string* layoutDraft) const;
-    HudLayout InspectHud(SceneDiagnostics& report, const HudLayout* hudDraft) const;
+    HudLayoutDesc InspectHud(SceneDiagnostics& report, const HudLayoutDesc* hudDraft) const;
     std::string mLayoutPath, mLayoutError;
     SceneStage mStage{*this};
     SceneAudio mAudio;
@@ -456,7 +456,7 @@ private:
     std::unique_ptr<SceneEnvironment> mEnvironment;
     void UpdateHud();
     HudBindings mHud;
-    std::optional<HudLayout> mCodeHud;
+    std::optional<HudLayoutDesc> mCodeHud;
     std::vector<std::pair<std::string, std::unique_ptr<DialogueController>>> mDialogues;
     std::vector<std::pair<TargetHandle, NPCTalkDesc>> mPendingTalks;
     void BindTalks();

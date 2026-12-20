@@ -226,8 +226,8 @@ void HudBindings::UpdateValues()
 // スロットの定義と既存のウィジェットを照合し、レイアウトに合わせて表示内容を同期する。
 void HudBindings::SyncWidgets()
 {
-    std::map<std::string, const HudSlot*> requested;
-    auto collect = [&](auto& self, const std::vector<HudSlot>& slots) -> void {
+    std::map<std::string, const HudSlotDesc*> requested;
+    auto collect = [&](auto& self, const std::vector<HudSlotDesc>& slots) -> void {
         for (const auto& slot : slots)
         {
             if (slot.widget)

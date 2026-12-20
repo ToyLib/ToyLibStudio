@@ -35,7 +35,7 @@ void DropTarget(const std::string& parent, ParentChange& change)
     ImGui::EndDragDropTarget();
 }
 
-void List(std::vector<HudSlot>& slots, std::string& selected, ParentChange& change)
+void List(std::vector<HudSlotDesc>& slots, std::string& selected, ParentChange& change)
 {
     for (auto& slot : slots)
     {
@@ -71,14 +71,14 @@ void List(std::vector<HudSlot>& slots, std::string& selected, ParentChange& chan
 
 struct Location
 {
-    std::vector<HudSlot>* siblings = nullptr;
+    std::vector<HudSlotDesc>* siblings = nullptr;
     size_t index = 0;
     std::string_view parent;
 
-    HudSlot* Slot() const { return siblings ? &siblings->at(index) : nullptr; }
+    HudSlotDesc* Slot() const { return siblings ? &siblings->at(index) : nullptr; }
 };
 
-Location Locate(std::vector<HudSlot>& slots, const std::string& id, std::string_view parent = {})
+Location Locate(std::vector<HudSlotDesc>& slots, const std::string& id, std::string_view parent = {})
 {
     for (size_t i = 0; i < slots.size(); ++i)
     {
@@ -95,12 +95,12 @@ Location Locate(std::vector<HudSlot>& slots, const std::string& id, std::string_
     return {};
 }
 
-HudSlot* Find(std::vector<HudSlot>& slots, const std::string& id)
+HudSlotDesc* Find(std::vector<HudSlotDesc>& slots, const std::string& id)
 {
     return Locate(slots, id).Slot();
 }
 
-void ParentOptions(const std::vector<HudSlot>& slots, const std::string& selected,
+void ParentOptions(const std::vector<HudSlotDesc>& slots, const std::string& selected,
                    std::string_view current, ParentChange& change)
 {
     for (const auto& slot : slots)
@@ -119,11 +119,11 @@ void ParentOptions(const std::vector<HudSlot>& slots, const std::string& selecte
 
 struct Box
 {
-    HudSlot* slot;
+    HudSlotDesc* slot;
     UIRect parent, rect;
 };
 
-void Collect(std::vector<Box>& boxes, std::vector<HudSlot>& slots, const UIRect& parent)
+void Collect(std::vector<Box>& boxes, std::vector<HudSlotDesc>& slots, const UIRect& parent)
 {
     for (auto& slot : slots)
     {
@@ -263,7 +263,7 @@ bool HudEditor::Reparent(std::string id, std::string parentID, const UIRect& scr
     const auto& parentRect = parentID.empty() ? screen : rects.at(parentID);
     PlaceRect(slot.layout, parentRect, target, true, true);
 
-    HudSlot moved = std::move(slot);
+    HudSlotDesc moved = std::move(slot);
     source.siblings->erase(source.siblings->begin() + source.index);
     // erase で移動先のアドレスも変わり得るので ID で引き直す。
     auto& destination = parentID.empty() ? hud.slots : Find(hud.slots, parentID)->children;
@@ -282,7 +282,7 @@ void HudEditor::AddSlot()
         failed = true;
         return;
     }
-    HudSlot slot;
+    HudSlotDesc slot;
     slot.id = newId;
     slot.type = static_cast<HudSlotType>(newType);
     slot.layout.anchor = UIAnchor::Center;

@@ -1605,7 +1605,7 @@ struct SmokeApp : toy::Application
             auto studio = GetAssetManager()->GetMusic(toy::Mount::Studio, path);
             CHECK(assets && studio && assets != studio);
             auto& audio = *GetAudioSystem();
-            SceneAudioSettings song{BGMMode::Play, path, 0, 0};
+            SceneAudioDesc song{BGMMode::Play, path, 0, 0};
             const auto baseline = assets.use_count();
             CHECK(song.Play(audio, MusicLayer::Scene));
             CHECK(assets.use_count() == baseline + 1);
@@ -1658,8 +1658,8 @@ struct SmokeApp : toy::Application
 
         room.Init({this});
         room.gauge->SetValue(1, 2);
-        HudLayout layout;
-        HudSlot slot{.id = "MP", .type = HudSlotType::Gauge};
+        HudLayoutDesc layout;
+        HudSlotDesc slot{.id = "MP", .type = HudSlotType::Gauge};
         slot.layout.size = Vector2(400, 32);
         layout.slots.push_back(slot);
         room.Hud().SetLayout(layout, {Vector2::Zero, Vector2(1280, 720)});

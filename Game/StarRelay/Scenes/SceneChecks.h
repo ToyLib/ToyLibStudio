@@ -78,7 +78,7 @@ inline void CheckRunLayout(const toy::kit::SceneLayoutDesc& scene, const std::op
     }
 }
 
-inline void CheckRunHud(const toy::kit::HudLayout& hud, toy::kit::SceneDiagnostics& report)
+inline void CheckRunHud(const toy::kit::HudLayoutDesc& hud, toy::kit::SceneDiagnostics& report)
 {
     using toy::kit::HudSlotType;
     // コードから値を結び付けない背景パネルも、ID と種類を明示して検査します。

@@ -160,7 +160,7 @@ void HudEditor::Reload()
             throw std::runtime_error("Missing shared HUD. Assign another HUD or choose Scene Default.");
         }
         auto source = exists ? Read(nextFile) : std::string{};
-        HudLayout next;
+        HudLayoutDesc next;
         if (exists)
         {
             next = ParseHudLayout(source);

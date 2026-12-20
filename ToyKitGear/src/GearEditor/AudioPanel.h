@@ -18,7 +18,7 @@ public:
 private:
     void DrawBGM(Application& app);
     SceneAudio& mAudio;
-    SceneAudioSettings bgm;
+    SceneAudioDesc bgm;
     std::vector<std::string> mTracks;
     bool mPreviewFailed = false;
     std::string mStatus;

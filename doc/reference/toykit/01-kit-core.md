@@ -50,8 +50,8 @@ F10 の編集中に移動や再読み込みを選ぶと、下書きを破棄す�
 | `RequestChange(next)` | 次のシーンへのフェード付き遷移を予約します。複数の要求は最後の行き先を使い、進行中の暗転は維持します。`nullptr` は無視されます。 |
 | `GameFlow::Shutdown()` | ポーズメニューを閉じて破棄を予約し、遷移予約を取り消して現在のシーンを一度だけ終了します。 |
 | `IScene::DefineEnvironment()` / `DefineWorld()` / `SpawnCharacters()` / `DefineUI()` | シーン開始時にこの順に呼ぶ構築フックです。必要なフェーズをオーバーライドします。 |
-| `IScene::SetEnvironment(EnvironmentDesc)` / `SetAudio(SceneAudioSettings)` | `DefineEnvironment()` 内で個別に指定する protected 関数です。指定した設定は Gear で編集できません。未指定の設定だけフック終了後に対応する JSON から読み込みます。 |
-| `IScene::SetHudLayout(HudLayout)` | `DefineUI()` 内で呼ぶ protected 関数です。指定時は初回・再読込・診断に同じ C++ 定義を使い、Gear の HUD 編集を無効にします。省略時は JSON を読み込みます。 |
+| `IScene::SetEnvironment(EnvironmentDesc)` / `SetAudio(SceneAudioDesc)` | `DefineEnvironment()` 内で個別に指定する protected 関数です。指定した設定は Gear で編集できません。未指定の設定だけフック終了後に対応する JSON から読み込みます。 |
+| `IScene::SetHudLayout(HudLayoutDesc)` | `DefineUI()` 内で呼ぶ protected 関数です。指定時は初回・再読込・診断に同じ C++ 定義を使い、Gear の HUD 編集を無効にします。省略時は JSON を読み込みます。 |
 | `IScene::SetLayout(SceneLayoutDesc)` | `DefineWorld()` 内で初期配置を渡す protected 関数です。既存の Layout.json は無視し、Gear の Stage・Layout 編集を無効にします。省略時は従来のファイル読み込みを使います。[StarRelay の例](../../../Game/StarRelay/Scenes/RunScene.cpp) |
 | `IScene::GetSceneLayoutDesc()` | C++ と JSON のどちらでも、適用中の配置を参照します。配置がなければ nullptr を返します。 |
 | `IScene::GetLayoutDocument()` | ファイル用の文書を参照します。初回保存前は isNew が true です。C++ 定義、ID なし、読み込み失敗時は nullptr を返します。 |

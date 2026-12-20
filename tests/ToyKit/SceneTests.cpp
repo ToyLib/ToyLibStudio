@@ -79,7 +79,7 @@ void CodeLayout()
         void DefineEnvironment() override { SetAudio({.mode = BGMMode::Stop}); }
         void DefineUI() override
         {
-            HudSlot slot{.id = "Panel", .layout = {.size = Vector2(100, 40)}};
+            HudSlotDesc slot{.id = "Panel", .layout = {.size = Vector2(100, 40)}};
             SetHudLayout({"Room", {slot}});
             Hud().Bind("Panel", HudSlotType::Panel, {}, [](const toy::UIRect& rect, const std::string&) {
                 CHECK(rect.size.x == 100 && rect.size.y == 40);

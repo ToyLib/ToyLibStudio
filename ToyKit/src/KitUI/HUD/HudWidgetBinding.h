@@ -1,6 +1,6 @@
 #pragma once
 
-#include "KitUI/HUD/HudLayout.h"
+#include "KitUI/HUD/HudLayoutDesc.h"
 #include <algorithm>
 
 namespace toy { class Actor; }

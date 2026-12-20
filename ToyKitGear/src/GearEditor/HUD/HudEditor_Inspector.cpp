@@ -8,7 +8,7 @@
 
 namespace toy::kit::gear {
 
-void HudEditor::WidgetInspector(HudSlot& slot)
+void HudEditor::WidgetInspector(HudSlotDesc& slot)
 {
     if (slot.type == HudSlotType::Gauge && ImGui::InputText("Label", &slot.label))
     {
@@ -99,7 +99,7 @@ void HudEditor::RefreshTextures()
 }
 
 // 画像スロットの表示元と、サイズ変更時に維持する画像の縁を設定する。
-void HudEditor::ImageInspector(HudSlot& slot)
+void HudEditor::ImageInspector(HudSlotDesc& slot)
 {
     if (ImGui::InputInt("Draw Order", &slot.drawOrder))
     {

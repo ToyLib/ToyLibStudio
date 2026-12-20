@@ -34,7 +34,7 @@ DefineWorld、DefineEnvironment、DefineUI から各定義を独立に渡す。�
 |---|---|---|
 | 2.1 | SceneDesc を SceneLayoutDesc に改名し、保存先、比較用 JSON、新規状態を Kit の SceneLayoutDocument に分離 | C++ 定義は文書不要。未作成時の背景、初回保存、外部変更の検出、プレビューと再開を維持 |
 | 2.2 | 配置を PlacementDesc、マーカーを MarkerDesc に統一 | GroundDesc、SpawnerDesc、Background2DDesc は維持。配置とマーカーの参照を確認 |
-| 2.3 | SceneAudioSettings を SceneAudioDesc、HudLayout を HudLayoutDesc、HudSlot を HudSlotDesc に変更 | HudWidgetStyle は維持。枠のみと標準部品生成を区別 |
+| 2.3 | 音声を SceneAudioDesc、HUD を HudLayoutDesc と HudSlotDesc に統一 | HudWidgetStyle は維持。枠のみと標準部品生成を区別 |
 | 2.4 | EnvironmentDesc の時刻、天候、照明、霧を TimeDesc、WeatherDesc、LightingDesc、FogDesc に整理 | 自動と手動の切替、時刻の復元、保存結果を確認 |
 | 2.5 | 生成用 CharacterDesc を CharacterCreateInfo、作品用 character::CharacterData を toy::kit::CharacterDesc に変更 | CharacterFactory を変換の境界にしてプレイヤーと NPC の生成を確認 |
 | 2.6 | 外見、視界、戦闘、モーション、操作を AppearanceDesc、VisionDesc、CombatDesc、MotionDesc、PlayerControlDesc に整理 | 戦闘・操作の省略可否と意味は Phase 3 の判断に残す |

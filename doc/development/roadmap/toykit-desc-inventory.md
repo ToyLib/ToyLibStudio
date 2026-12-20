@@ -26,7 +26,7 @@
 | 会話・シナリオ | DialogueShotDesc、ScenarioDesc |
 | UI | HudGaugeDesc、PauseMenuDesc、ResultDesc |
 
-今回の詳細対象はシーン初期化で受け取る配置・環境・音声・HUD・キャラクター。SceneAudioSettings、HudLayout、character::CharacterData も含める。ScenarioDesc は ParseScenario と Play を持つ別の定義。ObjectData、SceneCaptureData、ParticleDefinition、TerrainAsset など参照先の独自形式は各定義の境界で扱う。生成用の型やコールバックを一律に JSON 化しない。
+今回の詳細対象はシーン初期化で受け取る配置・環境・音声・HUD・キャラクター。SceneAudioDesc、HudLayoutDesc、character::CharacterData も含める。ScenarioDesc は ParseScenario と Play を持つ別の定義。ObjectData、SceneCaptureData、ParticleDefinition、TerrainAsset など参照先の独自形式は各定義の境界で扱う。生成用の型やコールバックを一律に JSON 化しない。
 
 ## 配置
 
@@ -51,7 +51,7 @@
 
 ## 環境と音声
 
-DefineEnvironment で SetEnvironment と SetAudio を個別に呼ぶ。[EnvironmentDesc](../../../ToyKit/include/KitScene/SceneEnvironment.h) の値検査は [ValidateEnvironment](../../../ToyKit/src/KitScene/EnvironmentJson.cpp) を共有し、Environment.json は DecodeEnvironment が読む。[SceneAudioSettings](../../../ToyKit/include/KitScene/SceneAudio.h) は [SceneAudio](../../../ToyKit/src/KitScene/SceneAudio.cpp) の InitFromCode と Reload が Valid を共有する。ファイルの必須キーは各デコーダで別に検査する。
+DefineEnvironment で SetEnvironment と SetAudio を個別に呼ぶ。[EnvironmentDesc](../../../ToyKit/include/KitScene/SceneEnvironment.h) の値検査は [ValidateEnvironment](../../../ToyKit/src/KitScene/EnvironmentJson.cpp) を共有し、Environment.json は DecodeEnvironment が読む。[SceneAudioDesc](../../../ToyKit/include/KitScene/SceneAudio.h) は [SceneAudio](../../../ToyKit/src/KitScene/SceneAudio.cpp) の InitFromCode と Reload が Valid を共有する。ファイルの必須キーは各デコーダで別に検査する。
 
 | Desc の項目と初期値 | 現行 JSON の表現・省略 | [Environment](../../../ToyKitGear/src/GearEditor/Environment)・[AudioPanel](../../../ToyKitGear/src/GearEditor/AudioPanel.cpp) |
 |---|---|---|
@@ -66,11 +66,11 @@ DefineEnvironment で SetEnvironment と SetAudio を個別に呼ぶ。[Environm
 
 ## HUD
 
-DefineUI の SetHudLayout と [ParseHudLayout](../../../ToyKit/src/KitUI/HUD/HudLayout.cpp) が ValidateHudLayout を使う。[HudLayout](../../../ToyKit/include/KitUI/HUD/HudLayout.h) は表示定義。シーンから HUD への割り当て、保存先、原文は HudAssignment が管理する。[HudEditor](../../../ToyKitGear/src/GearEditor/HUD) は HudLayoutJson で保存する。
+DefineUI の SetHudLayout と [ParseHudLayout](../../../ToyKit/src/KitUI/HUD/HudLayoutDesc.cpp) が ValidateHudLayout を使う。[HudLayoutDesc](../../../ToyKit/include/KitUI/HUD/HudLayoutDesc.h) は表示定義。シーンから HUD への割り当て、保存先、原文は HudAssignment が管理する。[HudEditor](../../../ToyKitGear/src/GearEditor/HUD) は HudLayoutJson で保存する。
 
 | Desc の項目と初期値 | 現行 JSON の表現・省略 | Gear の操作と制約 |
 |---|---|---|
-| id は空、slots は空。HudSlot の type は Panel | version 1、id、slots が必須。各要素は id、type、layout が必須 | 階層編集。ID は一意。children は Panel、Image、MessageBox に限定 |
+| id は空、slots は空。HudSlotDesc の type は Panel | version 1、id、slots が必須。各要素は id、type、layout が必須 | 階層編集。ID は一意。children は Panel、Image、MessageBox に限定 |
 | anchor は TopLeft、pivot は anchor に追従、stretch は None、各寸法は 0 | layout.size が必須。他に anchor、pivot、offset、stretch、stretchMargin | 親を基準に配置。pivot の未指定は固定座標と区別 |
 | widget は未指定。指定時は標準フォントとサイズ、白、不透明、text なし | widget の省略は実体なし。空オブジェクトは標準部品。font、fontSize、color、alpha、text は任意 | Create widget で生成を切替。text 未指定ならゲームから更新。label は Gauge 専用 |
 | texture、captureId、capturePreset は空、drawOrder は 100 | Image の参照元と描画順は任意 | 画像とキャプチャの参照元を選択。排他条件を検査 |

@@ -153,7 +153,7 @@
 | 宣言元 | 型名の手掛かり | 読み込み |
 |---|---|---|
 | [`KitScene/IScene.h`](../../../ToyKit/include/KitScene/IScene.h) | `PlayerSpawnDesc`, `NPCTalkDesc`, `SceneContext`, `IScene` | 直接 |
-| [`KitScene/SceneAudio.h`](../../../ToyKit/include/KitScene/SceneAudio.h) | `BGMMode`, `SceneAudioSettings`, `SceneAudio` | 個別 |
+| [`KitScene/SceneAudio.h`](../../../ToyKit/include/KitScene/SceneAudio.h) | `BGMMode`, `SceneAudioDesc`, `SceneAudio` | 個別 |
 | [`KitScene/SceneCharacters.h`](../../../ToyKit/include/KitScene/SceneCharacters.h) | `SceneCharacters` | 個別 |
 | [`KitScene/SceneDiagnostics.h`](../../../ToyKit/include/KitScene/SceneDiagnostics.h) | `SceneDiagnostics` | 直接 |
 | [`KitScene/SceneEnvironment.h`](../../../ToyKit/include/KitScene/SceneEnvironment.h) | `EnvironmentLight`, `SkyType`, `EnvironmentDesc`, `SceneEnvironment` | 個別 |
@@ -198,7 +198,7 @@
 
 | 宣言元 | 型名の手掛かり | 読み込み |
 |---|---|---|
-| [`KitUI/HUD/HudLayout.h`](../../../ToyKit/include/KitUI/HUD/HudLayout.h) | `HudSlotType`, `HudMessageStyle`, `HudNineSlice`, `HudWidgetStyle`, `HudSlot`, `HudLayout`, `HudAssignment`, `HudImage`, `HudBindings` | 個別 |
+| [`KitUI/HUD/HudLayoutDesc.h`](../../../ToyKit/include/KitUI/HUD/HudLayoutDesc.h) | `HudSlotType`, `HudMessageStyle`, `HudNineSlice`, `HudWidgetStyle`, `HudSlotDesc`, `HudLayoutDesc`, `HudAssignment`, `HudImage`, `HudBindings` | 個別 |
 | [`KitUI/HUD/HudWidgets.h`](../../../ToyKit/include/KitUI/HUD/HudWidgets.h) | `HudGaugeDesc`, `HudGauge` | 直接 |
 | [`KitUI/PauseMenu.h`](../../../ToyKit/include/KitUI/PauseMenu.h) | `PauseMenuItem`, `PauseMenuDesc` | 個別 |
 | [`KitUI/StandardUI.h`](../../../ToyKit/include/KitUI/StandardUI.h) | `StandardUI`, `ResultDesc` | 直接 |

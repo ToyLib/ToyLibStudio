@@ -184,7 +184,7 @@ void RunScene::ValidateLayout(const SceneLayoutDesc& scene, SceneDiagnostics& re
     report.Asset("StarRelay/Scenes/RunScene.cpp", "Collect", std::string(toy::Mount::ToyKit) + "/" + CollectSound);
 }
 
-void RunScene::ValidateHud(const HudLayout& hud, SceneDiagnostics& report) const
+void RunScene::ValidateHud(const HudLayoutDesc& hud, SceneDiagnostics& report) const
 {
     CheckRunHud(hud, report);
 }
@@ -245,14 +245,14 @@ void RunScene::SpawnCharacters()
     }
 }
 
-HudLayout MakeRunHud()
+HudLayoutDesc MakeRunHud()
 {
     // 子の位置は親パネルの左上から測る。文字は Kit 標準のフォントとサイズを使う。
     const HudWidgetStyle panel{.color = Vector3(.035f, .055f, .14f), .alpha = .92f};
     auto rect = [](float x, float y, float width, float height) {
         return toy::UILayout{.offset = Vector2(x, y), .size = Vector2(width, height)};
     };
-    HudSlot header{.id = "Header", .layout = rect(0, 0, 1280, 68), .widget = panel};
+    HudSlotDesc header{.id = "Header", .layout = rect(0, 0, 1280, 68), .widget = panel};
     header.children = {
         {.id = "Score", .type = HudSlotType::Text, .layout = rect(28, 18, 470, 34),
          .widget = HudWidgetStyle{.color = Gold}},
@@ -261,10 +261,10 @@ HudLayout MakeRunHud()
         {.id = "Pulse", .type = HudSlotType::Gauge, .layout = rect(968, 18, 285, 32),
          .label = "磁石", .widget = HudWidgetStyle{.color = Mint}}
     };
-    HudSlot footer{.id = "Footer", .layout = rect(0, 650, 1280, 70), .widget = panel};
+    HudSlotDesc footer{.id = "Footer", .layout = rect(0, 650, 1280, 70), .widget = panel};
     footer.children.push_back({.id = "Controls", .type = HudSlotType::Text,
                                .layout = rect(28, 19, 1220, 34), .widget = HudWidgetStyle{}});
-    HudSlot deliver{.id = "Deliver", .type = HudSlotType::Text,
+    HudSlotDesc deliver{.id = "Deliver", .type = HudSlotType::Text,
                     .layout = rect(515, 570, 360, 40), .widget = HudWidgetStyle{}};
     return {RunScene::SceneID, {header, footer, deliver}};
 }

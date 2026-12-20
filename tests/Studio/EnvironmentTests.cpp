@@ -19,7 +19,7 @@ void SceneAudioFiles()
     SceneAudio audio;
     audio.Init(nullptr, file.string());
     CHECK(audio.Settings().mode == BGMMode::Continue);
-    SceneAudioSettings play{BGMMode::Play, "Studio/BGM/Music.ogg", .5f, 1.f};
+    SceneAudioDesc play{BGMMode::Play, "Studio/BGM/Music.ogg", .5f, 1.f};
     CHECK(audio.Save(play));
     CHECK(!SceneAudio::SaveAs(file.string(), play));
     SceneAudio other;
@@ -35,7 +35,7 @@ void SceneAudioFiles()
     CHECK(audio.Save({BGMMode::Continue}));
     CHECK(other.Reload() && other.Settings().mode == BGMMode::Continue);
     std::ofstream(file) << R"({"bgm":{"mode":"Stop"}})";
-    CHECK(!other.Reload() && other.Settings() == SceneAudioSettings{});
+    CHECK(!other.Reload() && other.Settings() == SceneAudioDesc{});
     std::ofstream(file) << R"({"bgm":{"mode":"Unknown"}})";
     CHECK(!other.Reload() && other.Settings().mode == BGMMode::Continue);
     CHECK(!other.Save(play));

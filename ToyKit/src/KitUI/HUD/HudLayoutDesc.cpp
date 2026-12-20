@@ -1,4 +1,4 @@
-#include "KitUI/HUD/HudLayout.h"
+#include "KitUI/HUD/HudLayoutDesc.h"
 #include "HudValidation.h"
 #include "Engine/Core/Application.h"
 #include "UI/MessageBoxActor.h"
@@ -58,7 +58,7 @@ Vector2 Pair(const Json& value)
     return v;
 }
 
-HudWidgetStyle ReadWidget(const Json& data, const HudSlot& slot)
+HudWidgetStyle ReadWidget(const Json& data, const HudSlotDesc& slot)
 {
     auto invalid = [&] { throw std::runtime_error("Invalid HUD widget: " + slot.id); };
     if (!data.is_object())
@@ -115,9 +115,9 @@ HudWidgetStyle ReadWidget(const Json& data, const HudSlot& slot)
 }
 
 // HUD の子階層を再帰的に復元する。全階層の ID と値は復元後に C++ 定義と共通の規則で検査する。
-std::vector<HudSlot> ReadSlots(const Json& items)
+std::vector<HudSlotDesc> ReadSlots(const Json& items)
 {
-    std::vector<HudSlot> slots;
+    std::vector<HudSlotDesc> slots;
     for (const auto& item : items.get_ref<const Json::array_t&>())
     {
         auto& slot = slots.emplace_back();
@@ -235,7 +235,7 @@ std::vector<HudSlot> ReadSlots(const Json& items)
 }
 
 // 子階層を保ったまま各スロットを JSON に戻し、種類固有の設定も対応する要素へ書き出す。
-Json WriteSlots(const std::vector<HudSlot>& slots)
+Json WriteSlots(const std::vector<HudSlotDesc>& slots)
 {
     Json entries = Json::array();
     for (const auto& slot : slots)
@@ -319,7 +319,7 @@ Json WriteSlots(const std::vector<HudSlot>& slots)
     return entries;
 }
 
-void Place(const std::vector<HudSlot>& slots, const UIRect& parent, std::map<std::string, UIRect>& result)
+void Place(const std::vector<HudSlotDesc>& slots, const UIRect& parent, std::map<std::string, UIRect>& result)
 {
     for (const auto& slot : slots)
     {
@@ -330,7 +330,7 @@ void Place(const std::vector<HudSlot>& slots, const UIRect& parent, std::map<std
 }
 } // namespace
 
-std::map<std::string, UIRect> HudLayout::Resolve(const UIRect& root) const
+std::map<std::string, UIRect> HudLayoutDesc::Resolve(const UIRect& root) const
 {
     std::map<std::string, UIRect> result;
     Place(slots, root, result);
@@ -339,14 +339,14 @@ std::map<std::string, UIRect> HudLayout::Resolve(const UIRect& root) const
 
 const char* HudSlotTypeName(HudSlotType type) { return types.at(static_cast<size_t>(type)); }
 
-void detail::ValidateHudLayout(const HudLayout& hud)
+void detail::ValidateHudLayout(const HudLayoutDesc& hud)
 {
     if (hud.id.empty())
     {
         throw std::runtime_error("Missing HUD ID");
     }
     std::set<std::string> ids;
-    auto visit = [&](auto&& self, const HudSlot& slot) -> void {
+    auto visit = [&](auto&& self, const HudSlotDesc& slot) -> void {
         if (slot.id.empty())
         {
             throw std::runtime_error("Missing HUD ID");
@@ -435,14 +435,14 @@ void detail::ValidateHudLayout(const HudLayout& hud)
     }
 }
 
-HudLayout ParseHudLayout(const std::string& json)
+HudLayoutDesc ParseHudLayout(const std::string& json)
 {
     const auto data = Json::parse(json);
     if (data.at("version") != 1)
     {
         throw std::runtime_error("Unsupported HUD version");
     }
-    HudLayout hud{Id(data), ReadSlots(data.at("slots"))};
+    HudLayoutDesc hud{Id(data), ReadSlots(data.at("slots"))};
     detail::ValidateHudLayout(hud);
     return hud;
 }
@@ -477,7 +477,7 @@ HudAssignment LoadHudAssignment(const std::filesystem::path& assets, const std::
     return result;
 }
 
-HudLayout LoadSceneHud(const std::filesystem::path& assets, const std::string& sceneID)
+HudLayoutDesc LoadSceneHud(const std::filesystem::path& assets, const std::string& sceneID)
 {
     const auto assignment = LoadHudAssignment(assets, sceneID);
     const auto path = StudioPaths(assets).Resolve(StudioPaths::HUD(assignment.hudID));
@@ -488,7 +488,7 @@ HudLayout LoadSceneHud(const std::filesystem::path& assets, const std::string& s
     return LoadHudLayout(path);
 }
 
-HudLayout LoadHudLayout(const std::filesystem::path& file)
+HudLayoutDesc LoadHudLayout(const std::filesystem::path& file)
 {
     std::ifstream input(file, std::ios::binary);
     if (!input)
@@ -498,7 +498,7 @@ HudLayout LoadHudLayout(const std::filesystem::path& file)
     return ParseHudLayout(std::string(std::istreambuf_iterator<char>(input), {}));
 }
 
-std::string HudLayoutJson(const HudLayout& hud)
+std::string HudLayoutJson(const HudLayoutDesc& hud)
 {
     Json data = {{"version", 1}, {"id", hud.id}, {"slots", WriteSlots(hud.slots)}};
     auto json = data.dump(2) + "\n";
@@ -508,7 +508,7 @@ std::string HudLayoutJson(const HudLayout& hud)
 
 void HudBindings::Bind(std::string id, HudSlotType type, UIRect fallback, Apply apply, Visible visible, Show show)
 {
-    auto place = [apply = std::move(apply)](const UIRect& rect, const HudSlot* slot) {
+    auto place = [apply = std::move(apply)](const UIRect& rect, const HudSlotDesc* slot) {
         apply(rect, slot ? slot->label : std::string{});
     };
     bindings.insert_or_assign(std::move(id), Binding{type, fallback, std::move(place), std::move(visible), std::move(show)});
@@ -547,14 +547,14 @@ void HudBindings::BindMessageBox(std::string id, MessageBoxActor* box)
 
 void HudBindings::BindMessageBox(std::string id, UIRect fallback, ApplyMessageBox apply, Visible visible)
 {
-    auto place = [apply = std::move(apply)](const UIRect& rect, const HudSlot* slot) {
+    auto place = [apply = std::move(apply)](const UIRect& rect, const HudSlotDesc* slot) {
         apply(rect, slot ? slot->message : HudMessageStyle{});
     };
     bindings.insert_or_assign(std::move(id), Binding{HudSlotType::MessageBox, fallback, std::move(place), std::move(visible), {}});
     visibilityDirty = true;
 }
 
-void HudBindings::SetLayout(HudLayout layout, const UIRect& root)
+void HudBindings::SetLayout(HudLayoutDesc layout, const UIRect& root)
 {
     current = std::move(layout);
     if (createWidget)
@@ -579,8 +579,8 @@ void HudBindings::Refresh(const UIRect& root)
     const auto rects = current.Resolve(root);
     imagesChanged = imagesChanged || !images.empty();
     images.clear();
-    std::map<std::string, const HudSlot*> slots;
-    auto collect = [&](auto& self, const std::vector<HudSlot>& items) -> void {
+    std::map<std::string, const HudSlotDesc*> slots;
+    auto collect = [&](auto& self, const std::vector<HudSlotDesc>& items) -> void {
         for (const auto& slot : items)
         {
             slots.emplace(slot.id, &slot);
@@ -681,7 +681,7 @@ void HudBindings::UpdateVisibility()
         binding.effective = binding.local;
     }
     std::map<std::string, bool> imageVisibility;
-    auto visit = [&](auto& self, const std::vector<HudSlot>& slots, bool parentVisible) -> void {
+    auto visit = [&](auto& self, const std::vector<HudSlotDesc>& slots, bool parentVisible) -> void {
         for (const auto& slot : slots)
         {
             bool visible = parentVisible;

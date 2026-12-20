@@ -84,15 +84,15 @@ void IScene::InspectLayout(SceneDiagnostics& report, const std::string* layoutDr
     }
 }
 
-void IScene::SetHudLayout(HudLayout layout)
+void IScene::SetHudLayout(HudLayoutDesc layout)
 {
     detail::ValidateHudLayout(layout);
     mCodeHud = std::move(layout);
 }
 
-HudLayout IScene::InspectHud(SceneDiagnostics& report, const HudLayout* hudDraft) const
+HudLayoutDesc IScene::InspectHud(SceneDiagnostics& report, const HudLayoutDesc* hudDraft) const
 {
-    HudLayout hud;
+    HudLayoutDesc hud;
     if (mCodeHud)
     {
         report.hudFile = mCodeHud->id + " (C++ HUD)";
@@ -129,7 +129,7 @@ HudLayout IScene::InspectHud(SceneDiagnostics& report, const HudLayout* hudDraft
         }
     }
     report.CheckHud(hud, mHud);
-    auto checkCaptures = [&](auto&& self, const std::vector<HudSlot>& slots) -> void {
+    auto checkCaptures = [&](auto&& self, const std::vector<HudSlotDesc>& slots) -> void {
         for (const auto& slot : slots)
         {
             if (!slot.capturePreset.empty() && !mCapturePresets.contains(slot.capturePreset))
@@ -148,7 +148,7 @@ HudLayout IScene::InspectHud(SceneDiagnostics& report, const HudLayout* hudDraft
     return hud;
 }
 
-std::vector<std::string> IScene::CheckScene(const std::string* layoutDraft, const HudLayout* hudDraft) const
+std::vector<std::string> IScene::CheckScene(const std::string* layoutDraft, const HudLayoutDesc* hudDraft) const
 {
     SceneDiagnostics report{*mApp->GetAssetManager()};
     InspectLayout(report, layoutDraft);

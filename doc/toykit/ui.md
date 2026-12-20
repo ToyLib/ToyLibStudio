@@ -56,7 +56,7 @@ Hud().BindGauge("PlayerHP", [this](toy::kit::HudGauge& gauge, const Vector3& nor
 編集で枠の削除や型変更ができるため、更新時に取得し直す。
 ### C++ で HUD の配置を定義する
 
-[Star Relay の MakeRunHud](../../Game/StarRelay/Scenes/RunScene.cpp) は親子の枠を組み立てて `HudLayout` を返す。`DefineUI()` で `SetHudLayout(MakeRunHud())` を呼び、枠の ID に値を結び付ける。初回表示と `ReloadHud()` はこの定義を使う。HUD の割り当てファイルとレイアウトファイルは読み込まない。Gear の HUD 編集は無効になり、Check で実行中の定義を検査できる。
+[Star Relay の MakeRunHud](../../Game/StarRelay/Scenes/RunScene.cpp) は親子の枠を組み立てて `HudLayoutDesc` を返す。`DefineUI()` で `SetHudLayout(MakeRunHud())` を呼び、枠の ID に値を結び付ける。初回表示と `ReloadHud()` はこの定義を使う。HUD の割り当てファイルとレイアウトファイルは読み込まない。Gear の HUD 編集は無効になり、Check で実行中の定義を検査できる。
 
 ### C++ で部品を生成する
 

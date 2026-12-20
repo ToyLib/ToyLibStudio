@@ -173,7 +173,7 @@ F10 の HUD で編集中の変更はゲームにプレビューされます。�
 ## 読み込みと座標の取得
 
 ```cpp
-#include "KitUI/HUD/HudLayout.h"
+#include "KitUI/HUD/HudLayoutDesc.h"
 
 auto hud = toy::kit::LoadSceneHud(assets, "Field");
 const auto rects = hud.Resolve(toy::GetUIRootRect(renderer));

@@ -10,7 +10,7 @@
 
 namespace toy::kit {
 namespace {
-const HudSlot* FindSlot(const std::vector<HudSlot>& slots, const std::string& id)
+const HudSlotDesc* FindSlot(const std::vector<HudSlotDesc>& slots, const std::string& id)
 {
     for (const auto& slot : slots)
     {
@@ -176,9 +176,9 @@ void SceneDiagnostics::CheckLayout(const SceneLayoutDesc& scene)
     });
 }
 
-void SceneDiagnostics::CheckHud(const HudLayout& hud, const HudBindings& bindings)
+void SceneDiagnostics::CheckHud(const HudLayoutDesc& hud, const HudBindings& bindings)
 {
-    auto visit = [&](auto& self, const std::vector<HudSlot>& slots) -> void {
+    auto visit = [&](auto& self, const std::vector<HudSlotDesc>& slots) -> void {
         for (const auto& slot : slots)
         {
             if (const auto type = bindings.ManualType(slot.id); type && *type != slot.type)
@@ -204,7 +204,7 @@ void SceneDiagnostics::CheckHud(const HudLayout& hud, const HudBindings& binding
     }
 }
 
-void SceneDiagnostics::RequireWidget(const HudLayout& hud, const std::string& id, HudSlotType type)
+void SceneDiagnostics::RequireWidget(const HudLayoutDesc& hud, const std::string& id, HudSlotType type)
 {
     const auto* slot = FindSlot(hud.slots, id);
     if (!slot)

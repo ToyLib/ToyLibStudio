@@ -8,7 +8,7 @@ namespace game_entry::StarRelay {
 toy::kit::character::CharacterData MakeToby();
 toy::kit::character::CharacterData MakeMaster();
 toy::kit::SceneLayoutDesc MakeRunLayout();
-toy::kit::HudLayout MakeRunHud();
+toy::kit::HudLayoutDesc MakeRunHud();
 
 // 配達で使うキャラクターの定義。磁石の実行時サービスは RunScene から受け取る。
 class Delivery final : public toy::kit::CharacterModule
@@ -52,7 +52,7 @@ private:
     void DefineEnvironment() override;
     void DefineWorld() override;
     void ValidateLayout(const toy::kit::SceneLayoutDesc& scene, toy::kit::SceneDiagnostics& report) const override;
-    void ValidateHud(const toy::kit::HudLayout& hud, toy::kit::SceneDiagnostics& report) const override;
+    void ValidateHud(const toy::kit::HudLayoutDesc& hud, toy::kit::SceneDiagnostics& report) const override;
     void OnLayoutLoaded() override;
     void MoveSpikes();
     void CheckSpikeHits(const Vector3& pos);
