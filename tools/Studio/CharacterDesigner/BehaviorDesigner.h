@@ -1,5 +1,6 @@
 #pragma once
 #include "Project.h"
+#include "ParametersPanel.h"
 #include "StateGraphView.h"
 #include "LuaEditor.h"
 #include "KitScript/LuaBehavior.h"
@@ -27,6 +28,7 @@ class BehaviorDesigner
     std::string copyName;
     LuaEditor editor;
     int selected = 0;
+    bool editingAgent = false;
     std::string luaName, filter;
     toy::kit::character::BehaviorArgs newDefaults;
     std::string parameterName;
@@ -61,13 +63,14 @@ class BehaviorDesigner
         if (mode == next) return;
         fromNode.clear();
         mode = next;
+        editingAgent = false;
         resetScroll = true;
         if (mode == Mode::Code) kind = Kind::Lua;
     }
 
     void Modes(const rt::CharacterRegistry& registry)
     {
-        const bool editable = CanEditCode(registry);
+        const bool editable = !editingAgent && CanEditCode(registry);
         if (!editable && mode == Mode::Code) Switch(Mode::Inspector);
         if (mode == Mode::Code)
         {
@@ -138,8 +141,14 @@ class BehaviorDesigner
         if (ImGui::Button("Cancel link")) fromNode.clear();
     }
 
-    void States()
+    void States(const CharacterData& actor)
     {
+        using toy::kit::character::CharacterRole;
+        if (actor.role == CharacterRole::Enemy || actor.role == CharacterRole::Companion)
+        {
+            if (ImGui::Selectable("Agent", editingAgent)) editingAgent = true;
+        }
+        else editingAgent = false;
         ImGui::SeparatorText("States");
         ImGui::BeginDisabled(!fromNode.empty());
         bool prompt = false;
@@ -155,10 +164,11 @@ class BehaviorDesigner
         {
             const auto& id = draft.states[i].id;
             const auto label = (draft.initial == id ? "* " : "  ") + id;
-            if (ImGui::Selectable(label.c_str(), i == selected)) selected = i;
+            if (ImGui::Selectable(label.c_str(), !editingAgent && i == selected)) { selected = i; editingAgent = false; }
             if (ImGui::BeginPopupContextItem())
             {
                 selected = i;
+                editingAgent = false;
                 ImGui::BeginDisabled(!fromNode.empty());
                 if (ImGui::MenuItem("Set initial")) draft.initial = id;
                 if (ImGui::MenuItem("Rename"))
@@ -203,6 +213,7 @@ class BehaviorDesigner
                 }
                 else
                 {
+                    editingAgent = false;
                     selected = int(draft.states.size());
                     draft.states.push_back({stateID, "ToyKit.Idle", {}, {}});
                 }
@@ -219,6 +230,24 @@ class BehaviorDesigner
     {
         auto& values = draft.states[selected].parameters;
         const auto issue = spec.ParameterIssue(values);
+        if (spec.parameterSchema == "ToyKit.Battle")
+        {
+            using namespace toy::kit::character;
+            if (ImGui::BeginCombo("Combat Style", "Apply preset..."))
+            {
+                for (auto style : {CombatStyle::Aggressive, CombatStyle::Balanced, CombatStyle::Defensive})
+                    if (ImGui::Selectable(CombatStyleNames[static_cast<int>(style)]))
+                    {
+                        auto args = spec.Resolve(values);
+                        CombatPersonality base;
+                        for (auto& p : CombatParameters) base.*p.member = args.at(p.key);
+                        const auto preset = MakeCombatPersonality(style, base);
+                        for (auto& p : CombatParameters)
+                            if (base.*p.member != preset.*p.member) values[p.key] = preset.*p.member;
+                    }
+                ImGui::EndCombo();
+            }
+        }
         const auto resolved = spec.Resolve(values);
         const auto fieldRow = [&](const std::string& key, float initial) {
             const bool invalid = issue && issue->key == key;
@@ -230,9 +259,17 @@ class BehaviorDesigner
             if (invalid) ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1.f, .52f, .42f, 1.f));
             ImGui::Text("%s  %s", field.label.c_str(), field.unit.c_str());
             if (invalid) ImGui::PopStyleColor();
-            ImGui::SetNextItemWidth(-80);
-            if (ImGui::DragFloat("##value", &value, field.step, field.min, field.max, "%.3f", ImGuiSliderFlags_AlwaysClamp))
-                values[key] = value;
+            if (spec.parameterSchema == "ToyKit.Battle" && key == "approachOnAttack")
+            {
+                bool enabled = value != 0;
+                if (ImGui::Checkbox("##value", &enabled)) values[key] = enabled ? 1.f : 0.f;
+            }
+            else
+            {
+                ImGui::SetNextItemWidth(-80);
+                if (ImGui::DragFloat("##value", &value, field.step, field.min, field.max, "%.3f", ImGuiSliderFlags_AlwaysClamp))
+                    values[key] = value;
+            }
             ImGui::SameLine();
             ImGui::BeginDisabled(!values.contains(key));
             if (ImGui::SmallButton("Reset")) values.erase(key);
@@ -257,6 +294,8 @@ class BehaviorDesigner
         auto& row = draft.states[selected];
         const auto label = [](const std::string& id) -> std::string {
             if (id.empty()) return "Auto  (Behavior)";
+            if (id == "ToyKit.Battle") return "戦闘  /  Battle";
+            if (id == "ToyKit.Flee") return "逃走  /  Flee";
             if (id == "ToyKit.Preset.FollowLeader") return "追従  /  FollowLeader";
             if (id == "ToyKit.Preset.Wander") return "徘徊  /  Wander";
             if (id == "ToyKit.Idle") return "待機  /  Idle";
@@ -268,11 +307,14 @@ class BehaviorDesigner
             const auto option = [&](const std::string& id) {
                 if (!ImGui::Selectable(label(id).c_str(), id == row.parameterSchema) || id == row.parameterSchema) return;
                 row.parameterSchema = id;
-                const auto it = registry.behaviors.find(id.empty() ? row.behavior : id);
-                if (it != registry.behaviors.end())
-                    std::erase_if(row.parameters, [&](const auto& pair) { return !it->second.defaults.contains(pair.first); });
+                if (registry.behaviors.contains(row.behavior) || !id.empty())
+                {
+                    const auto& schema = registry.StateParameters(row);
+                    std::erase_if(row.parameters, [&](const auto& pair) { return !schema.defaults.contains(pair.first); });
+                }
             };
             option({});
+            for (const auto& [id, schema] : registry.StandardSchemas()) option(id);
             for (const auto& [id, spec] : registry.behaviors)
             {
                 if (!spec.preset || spec.defaults.empty()) continue;
@@ -282,6 +324,17 @@ class BehaviorDesigner
             ImGui::EndCombo();
         }
         if (ImGui::IsItemHovered()) ImGui::SetTooltip("定義を変更すると、共通する項目だけを引き継ぎます。");
+        if (registry.StandardSchemas().contains(row.parameterSchema))
+        {
+            auto schema = registry.StateParameters(row);
+            if (auto it = registry.behaviors.find(row.behavior); it != registry.behaviors.end())
+            {
+                schema.defaults.insert(it->second.defaults.begin(), it->second.defaults.end());
+                schema.fields.insert(it->second.fields.begin(), it->second.fields.end());
+            }
+            Parameters(schema);
+            return;
+        }
         const auto it = registry.behaviors.find(row.parameterSchema.empty() ? row.behavior : row.parameterSchema);
         if (it == registry.behaviors.end()) return;
         if (row.parameterSchema.empty())
@@ -340,6 +393,10 @@ class BehaviorDesigner
                     if (row.parameterSchema.empty() && (current == registry.behaviors.end() ||
                         spec.parameterSchema.empty() || current->second.parameterSchema != spec.parameterSchema))
                         row.parameters.clear();
+                    if (registry.StandardSchemas().contains(row.parameterSchema))
+                        std::erase_if(row.parameters, [&](const auto& pair) {
+                            return !registry.StateParameters(row).defaults.contains(pair.first) && !spec.defaults.contains(pair.first);
+                        });
                     current = registry.behaviors.find(id);
                 }
                 if (ImGui::IsItemHovered())
@@ -435,6 +492,10 @@ class BehaviorDesigner
             row.behavior = id;
             row.implementation = "Lua";
             if (row.parameterSchema.empty()) row.parameters.clear();
+            else if (registry.StandardSchemas().contains(row.parameterSchema))
+                std::erase_if(row.parameters, [&](const auto& pair) {
+                    return !registry.StateParameters(row).defaults.contains(pair.first) && !newDefaults.contains(pair.first);
+                });
             message = "下書き " + id;
             newDefaults.clear();
             parameterName.clear();
@@ -468,7 +529,7 @@ class BehaviorDesigner
         {
             const auto& row = draft.states[selected];
             if (registry.behaviors.contains(row.behavior) &&
-                (row.parameterSchema.empty() || registry.behaviors.contains(row.parameterSchema)))
+                (row.parameterSchema.empty() || registry.StandardSchemas().contains(row.parameterSchema) || registry.behaviors.contains(row.parameterSchema)))
             {
                 const auto args = registry.ResolveParameters(row);
                 if (args.empty()) ImGui::TextDisabled("No parameters");
@@ -487,9 +548,7 @@ class BehaviorDesigner
         if (ImGui::TreeNode("Character traits"))
         {
             ImGui::TextUnformatted("hasPatrol (0/1)   healthRatio, meleeReach (Enemy / Companion)");
-            ImGui::TextUnformatted("Companion: leaderDistance (-1 if absent), companion.followDistance, companion.stopDistance");
-            for (auto& p : toy::kit::character::FleeParameters) ImGui::BulletText("flee.%s", p.key);
-            for (auto& p : toy::kit::character::CombatParameters) ImGui::BulletText("combat.%s (Enemy)", p.key);
+            ImGui::TextUnformatted("Companion: leaderDistance (-1 if absent)");
             ImGui::TreePop();
         }
         ImGui::TextUnformatted("ctx:request(id [, input]) -> result, handle (継続時のみ)");
@@ -625,8 +684,10 @@ class BehaviorDesigner
         index.Refresh(project);
         const auto previous = selected;
         const auto previousMode = mode;
+        const bool wasAgent = editingAgent;
         Open(index.definitions.at(character.stateGraph));
         Switch(previousMode);
+        editingAgent = wasAgent;
         selected = previous;
         message = "Saved";
         if (!index.characters.contains(character.id) || index.characters.at(character.id).stateGraph != draft.id)
@@ -640,6 +701,7 @@ public:
     void Open(const rt::StateGraph& d)
     {
         Switch(Mode::Inspector);
+        editingAgent = false;
         inspectorScroll = 0.f;
         resetScroll = true;
         showReference = false;
@@ -777,7 +839,7 @@ public:
             {
                 if (ImGui::BeginChild("State list", {narrow ? 0.f : std::clamp(width * .31f, 180.f, 340.f),
                                                      narrow ? 145.f : -footer}, ImGuiChildFlags_Borders))
-                    States();
+                    States(character);
                 ImGui::EndChild();
                 if (!narrow) ImGui::SameLine();
             }
@@ -804,8 +866,16 @@ public:
                 else
                 {
                     inspectorScroll = ImGui::GetScrollY();
-                    Inspector(project, registry, character);
-                    if (ImGui::CollapsingHeader("Transitions", ImGuiTreeNodeFlags_DefaultOpen)) Rules(registry);
+                    if (editingAgent)
+                    {
+                        parameters::Targeting(draft.agent);
+                        ImGui::TextWrapped("全ステートで共有します。戦闘を終了する距離は Battle の State parameters で調整します。");
+                    }
+                    else
+                    {
+                        Inspector(project, registry, character);
+                        if (ImGui::CollapsingHeader("Transitions", ImGuiTreeNodeFlags_DefaultOpen)) Rules(registry);
+                    }
                 }
             }
             ImGui::EndChild();

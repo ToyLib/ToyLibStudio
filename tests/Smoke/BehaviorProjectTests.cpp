@@ -123,6 +123,45 @@ ctx:request("ToyKit." .. suffix)
             CHECK(rt::DefinitionJson(rt::ReadDefinition(file)) == rt::DefinitionJson(graph));
         }
     const auto& ninjaGraph = oni.definitions.at(ninja.stateGraph);
+    {
+        auto graph = ninjaGraph;
+        graph.agent.targeting.policy = toy::kit::TargetPolicy::LowestHp;
+        graph.agent.targeting.switchCooldownSec = 2.25f;
+        graph.agent.detectionDistance = 11;
+        auto& battle = graph.states.at(1);
+        CHECK(battle.parameterSchema == "ToyKit.Battle");
+        battle.parameters["attackRange"] = 3;
+        battle.parameters["disengageDistance"] = 23;
+        battle.behavior = "ToyKit.Idle";
+        battle.implementation = "C++";
+        kit.Validate(ninja, graph);
+        const auto file = dir / (graph.id + ".json");
+        std::ofstream(file) << rt::DefinitionJson(graph);
+        const auto saved = rt::ReadDefinition(file);
+        CHECK(saved.agent.targeting.policy == toy::kit::TargetPolicy::LowestHp);
+        CHECK(saved.agent.detectionDistance == 11 && saved.agent.targeting.switchCooldownSec == 2.25f);
+        CHECK(kit.ResolveParameters(saved.states.at(1)).at("disengageDistance") == 23);
+        CHECK(kit.ResolveParameters(saved.states.at(1)).at("attackRange") == 3);
+        graph.agent.detectionDistance = -1;
+        try { kit.Validate(ninja, graph); CHECK(false); } catch (const std::invalid_argument&) {}
+        graph = saved;
+        graph.states.at(1).parameters["retreatChance"] = 2;
+        try { kit.Validate(ninja, graph); CHECK(false); } catch (const std::invalid_argument&) {}
+    }
+    {
+        const auto& bunny = oni.characters.at("Bunny");
+        auto graph = oni.definitions.at(bunny.stateGraph);
+        auto registry = rt::CharacterRegistry::ForProject("Game/OniTaiji", bunny);
+        auto& roam = graph.states.front();
+        CHECK(roam.parameterSchema == "ToyKit.Flee");
+        roam.parameters["radius"] = 5;
+        registry.Validate(bunny, graph);
+        const auto args = registry.ResolveParameters(roam);
+        CHECK(args.at("radius") == 5 && args.contains("moveSpeed"));
+        roam.parameters["fleeDurationMin"] = 8;
+        roam.parameters["fleeDurationMax"] = 1;
+        try { registry.Validate(bunny, graph); CHECK(false); } catch (const std::invalid_argument&) {}
+    }
     auto distances = kit.CompanionDistances(ninjaGraph);
     CHECK(distances.stopDistance == configured.at("stopDistance") && distances.followDistance == configured.at("followDistance"));
     CHECK(distances.returnDistance == configured.at("returnDistance") && distances.maxLeaderDistance == configured.at("maxLeaderDistance"));
