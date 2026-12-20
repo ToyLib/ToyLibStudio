@@ -4,7 +4,7 @@
 
 [Designer 一覧](README.md)
 
-ランチャーの **ToyKit Gear → Character Designer** を開く。`Game/<ゲーム名>/KitGear/` または `Sandbox/<ゲーム名>/KitGear/` があるゲームが対象になる。1件なら自動的に開き、複数なら **Select game** で選ぶ。候補がなければフォルダを作って **Refresh** を押す。空のフォルダでも始められる。選択時に不足している [Studio の標準フォルダ](../../../doc/toykit/character-workflow.md) を作成する。
+ランチャーの **ToyKit Gear → Character Designer** を開く。`Game/<ゲーム名>/KitGear/` または `Sandbox/<ゲーム名>/KitGear/` があるゲームが対象になる。1件なら自動的に開き、複数なら **Select game** で選ぶ。候補がなければフォルダを作って **Refresh** を押す。空のフォルダでも始められる。選択時に不足している [KitGear の標準フォルダ](../../../doc/toykit/character-workflow.md) を作成する。
 
 開いた後は、パネル上部の **Game** でゲームを切り替える。ゲーム直下の `Assets/` と `KitGear/` を別々にマウントする。モデルや画像には `KitGear/Models/oni.glb` のようなパスを、フォントには `Assets/` からの相対パスを使う。`Game/` は作業ディレクトリから探すので、開発中はリポジトリのルートから起動する。
 

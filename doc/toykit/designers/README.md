@@ -1,6 +1,6 @@
 # 3　MyGame の演出を作る
 
-[Studio 目次](../README.md) · [前の章](../layout.md)
+[ToyKit Gear 目次](../README.md) · [前の章](../layout.md)
 
 まずゲームを終了し、リポジトリ直下から起動したランチャーで ToyKit Gear を開きます。作品を選ぶときは MyGame を指定します。実行ファイルのフォルダから起動するとコピー側を編集する場合があります。
 

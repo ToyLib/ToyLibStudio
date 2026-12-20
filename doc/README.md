@@ -4,9 +4,9 @@
 
 | 入口 | 最初の操作 | 目標 |
 |---|---|---|
-| 1. [環境構築](setup/README.md) | OS を選んでビルド | [ランチャー](setup/launcher.md)から Star Relay を起動 |
+| 1. [環境構築](setup/README.md) | OS を選んでビルド | [ランチャー](setup/launcher.md)から `StarRelayRaw` を起動 |
 | 2. [ToyLib RAW](toylib/README.md) | C++ で白い四角を動かす | ルールを実装し 3D へ進む |
-| 3. [ToyKit Studio](toykit/README.md) | テンプレートを生成 | ステージとクリア条件を変更 |
+| 3. [ToyKit Gear](toykit/README.md) | [MyGame を生成](toykit/starter.md) | ステージとクリア条件を変更 |
 | 4. [API リファレンス](reference/README.md) | ライブラリと目的を選択 | 呼び出し方、寿命、宣言を確認 |
 
 ## さらに学ぶ

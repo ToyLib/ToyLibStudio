@@ -1,6 +1,6 @@
 # 4　15 秒のルールを変える
 
-[Studio 目次](README.md) · [RunScene の原本](../../ToyKit/Templates/Starter/Scenes/RunScene.h.in)
+[ToyKit Gear 目次](README.md) · [RunScene の原本](../../ToyKit/Templates/Starter/Scenes/RunScene.h.in)
 
 編集するのは **自分の作品の Scenes/RunScene.h** です。テンプレートを編集しても生成済みのゲームは変わりません。
 

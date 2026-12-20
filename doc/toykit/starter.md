@@ -1,6 +1,6 @@
 # 1　MyGame を作る
 
-[Studio 目次](README.md) · [テンプレートの原本](../../ToyKit/Templates/Starter)
+[ToyKit Gear 目次](README.md) · [テンプレートの原本](../../ToyKit/Templates/Starter)
 
 [ランチャーを起動](../setup/launcher.md)できる状態で、いったん終了します。以下は保存・共有する作品を `Game/MyGame` に作る例です。すでに同名のフォルダがあれば別の ID を選び、以降も読み替えます。
 

@@ -1,3 +1,3 @@
 # Particle Designer
 
-[操作ガイド](../../../doc/toykit/designers/particle.md) · [Studio 制作コース](../../../doc/toykit/README.md)
+[操作ガイド](../../../doc/toykit/designers/particle.md) · [ToyKit Gear 制作コース](../../../doc/toykit/README.md)

@@ -1,6 +1,4 @@
-# ToyKit Studio でゲームを作る
-
-[Player を作る二つの方法](create-character.md) で、Action の登録から Behavior、ステートマシン、実機確認までを順に試せます。
+# ToyKit Gear でゲームを作る
 
 [総合目次](../README.md) · [セットアップ](../setup/README.md) · [ToyKit API](../reference/toykit/README.md)
 
@@ -13,11 +11,34 @@
 | 3 | [Designer で演出を足す](designers/README.md) | 見た目や音、会話を組み合わせる |
 | 4 | [C++ でルールを変える](customize.md) | 制限時間と判定距離を調整する |
 
+## 作品ごとの編集方法
+
+[ランチャー](../setup/launcher.md)の作品一覧で **Gear** と **ToyKit** の表示を確認してください。
+
+| 表示 | 作品例 | 配置を変える場所 |
+|---|---|---|
+| Gear | MyGame | 開発者モードで起動し、[F10 → Layout](layout.md) で編集します。保存先は `KitGear/Scenes/Run/Layout.json` です。 |
+| ToyKit | [StarRelay](../../Game/StarRelay/README.md) | [RunScene.cpp](../../Game/StarRelay/Scenes/RunScene.cpp) の `MakeRunLayout` を変更して再ビルドします。 |
+
+StarRelay では起動時に [Defaults.json](../../Game/StarRelay/Assets/Defaults.json) を読み込み、シーンを作るたびに設定をコピーします。作品共通の値とシーン固有の値の適用順は [Desc と作品の既定値](../reference/toykit/10-kit-defaults.md) で確認できます。
+
+## Lua で師匠の反応を変える
+
+StarRelay では、プレイヤーが近づいたことを C++ で判定し、師匠がどれだけ長くプレイヤーの方を向くかを [Welcome.lua](../../Game/StarRelay/Scripts/Behaviors/Welcome.lua) で決めます。
+
+```lua
+self.duration = 1.5 * ctx:param("watchScale")
+```
+
+既定の設定では 1.5 秒です。`1.5` を `3.0` に変え、編集したスクリプトを実行先に反映してシーンを再起動します。師匠に近づいてから横に移動し、向きを変えてくれる時間を比べてみてください。
+
 ## 目的別の補講
+
+- [Player を作る二つの方法](create-character.md) で、Action の登録から Behavior、ステートマシン、実機確認までを順に試せます。
 
 - [Phase 8　Agent の状態と Behavior の設計案](agent-state-design.md) で Character Designer への統合手順を確認する。
 - [Lua API の一覧と分担案](lua-api-design.md) で現行の呼び出し条件と設計案を確認する。
-- [Lua Behavior](lua-behavior.md) で OniTaiji のプレイヤーの操作を変える。
+- [Lua Behavior](lua-behavior.md) で Lua からキャラクターの動作を指示する方法を学ぶ。
 - [Signal Tap](signal-tap.md) で GameFlow の遷移を小さなコードから学ぶ。
 - [フィールド](field.md)・[キャラクター](character-workflow.md)・[標準素材](standard-assets.md) を調べる。
 - [シーン構成](architecture.md)・[Actor の寿命](actor-lifecycle.md)・[Prefab](prefab.md) を確認する。

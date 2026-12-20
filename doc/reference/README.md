@@ -14,4 +14,4 @@
 - モデルが出ないときは [マウント](toylib/03-asset.md)、NPC だけ出ない場合は [キャラクター定義](toykit/05-kit-character.md) を確認します。
 - ゲーム内の物体の寿命は [Actor](toylib/01-engine-core.md)、通知先との関係は [Prefab と Signal](toykit/prefab-signal.md) を参照します。
 
-完成コードを動かしたいときは [RAW](../toylib/README.md)・[Studio](../toykit/README.md)・[AI 制作](../toygen/README.md) に戻ります。
+完成コードを動かしたいときは [RAW](../toylib/README.md)・[ToyKit Gear](../toykit/README.md)・[AI 制作](../toygen/README.md) に戻ります。

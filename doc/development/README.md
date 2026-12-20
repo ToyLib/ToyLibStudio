@@ -2,7 +2,7 @@
 
 [ドキュメント総合目次](../README.md)
 
-ゲームの作り方は [RAW](../toylib/README.md) または [Studio](../toykit/README.md) を参照してください。ここではライブラリを変更する人のために、当時の前提と検証記録を残しています。
+ゲームの作り方は [RAW](../toylib/README.md) または [ToyKit Gear](../toykit/README.md) を参照してください。ここではライブラリを変更する人のために、当時の前提と検証記録を残しています。
 
 ## 変更箇所から調べる
 

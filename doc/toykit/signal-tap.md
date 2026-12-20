@@ -1,6 +1,6 @@
 # 補講　コードで Signal Tap を作る
 
-[Studio 目次](README.md) · この章だけで別の作品を作れます。
+[ToyKit Gear 目次](README.md) · この章だけで別の作品を作れます。
 
 ## 1. 操作とゴールを決める
 

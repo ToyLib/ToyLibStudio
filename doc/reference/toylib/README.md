@@ -42,7 +42,7 @@ ToyLib は C++20 のゲームライブラリです。このリファレンスで
 | 拡張 | [Renderer](06-render.md)、[計測](12-engine-developer.md)、[数学](13-utils.md) | 表示や性能を検証する |
 | 内部 | [開発資料](../../development/README.md) | GL・VK の実装を変更するときに読む |
 
-通常の C++ 型は `toy`、数学の Vector3 や Matrix4 はグローバルです。[RAW](../../toylib/README.md)で使い、[Studio](../../toykit/README.md)でも同じ基盤を利用します。
+通常の C++ 型は `toy`、数学の Vector3 や Matrix4 はグローバルです。[RAW](../../toylib/README.md)で使い、[ToyKit Gear](../../toykit/README.md)でも同じ基盤を利用します。
 
 ### ComputeProgramComponent
 

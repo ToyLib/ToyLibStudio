@@ -1,27 +1,40 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="720" height="340" viewBox="0 0 720 340" role="img" aria-labelledby="title description">
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="480" viewBox="0 0 720 480" role="img" aria-labelledby="title description">
   <title id="title">ToyLib のライブラリ構成</title>
-  <desc id="description">ToyKit はゲーム開発を、ToyGen は AI コーディングを支援し、どちらも ToyLib を共通基盤として使います。</desc>
+  <desc id="description">ToyKit はゲーム開発を、ToyGen は AI コーディングを支援し、どちらも ToyLib を共通基盤として使います。ToyKit Gear は ToyKit に編集・デバッグ機能を追加する任意のツール群です。</desc>
 
-  <rect x="1" y="1" width="718" height="338" rx="23" fill="#f8faf9" stroke="#cdd9d5" stroke-width="2"/>
-  <rect x="24" y="24" width="326" height="128" rx="16" fill="#e8efec"/>
-  <rect x="370" y="24" width="326" height="128" rx="16" fill="#e8efec"/>
-  <rect x="24" y="204" width="672" height="112" rx="16" fill="#e8efec"/>
-
-  <g fill="none" stroke="#617870" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M187 152v23h346v-23M360 175v24"/>
-    <path d="m353 192 7 7 7-7"/>
+  <rect x="1" y="1" width="718" height="478" rx="23" fill="#f8faf9" stroke="#cdd9d5" stroke-width="2"/>
+  <rect x="24" y="24" width="326" height="104" rx="16" fill="#d4eee7" stroke="#468775" stroke-width="2" stroke-dasharray="7 5"/>
+  <path d="M187 133v26m-7-7 7 7 7-7" fill="none" stroke="#468775" stroke-width="3" stroke-linejoin="round"/>
+  <g font-family="system-ui, 'Hiragino Sans', 'Noto Sans CJK JP', 'Yu Gothic', sans-serif" text-anchor="middle">
+    <text x="187" y="69" font-size="34" font-weight="700" fill="#155747">ToyKit Gear</text>
+    <text x="187" y="106" font-size="22" fill="#245b4c">編集・デバッグ（任意）</text>
+    <g font-size="19" fill="#38554b">
+      <text x="533" y="70">ToyKit は単体でも使えます。</text>
+      <text x="533" y="102">制作時に Gear を追加できます。</text>
+    </g>
   </g>
 
-  <g font-family="system-ui, 'Hiragino Sans', 'Noto Sans CJK JP', 'Yu Gothic', sans-serif" text-anchor="middle">
-    <g font-size="38" font-weight="700">
-      <text x="187" y="81" fill="#162e28">ToyKit</text>
-      <text x="533" y="81" fill="#162e28">ToyGen</text>
-      <text x="360" y="256" fill="#162e28">ToyLib</text>
+  <g transform="translate(0 140)">
+    <rect x="24" y="24" width="326" height="128" rx="16" fill="#e8efec"/>
+    <rect x="370" y="24" width="326" height="128" rx="16" fill="#e8efec"/>
+    <rect x="24" y="204" width="672" height="112" rx="16" fill="#e8efec"/>
+
+    <g fill="none" stroke="#617870" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M187 152v23h346v-23M360 175v24"/>
+      <path d="m353 192 7 7 7-7"/>
     </g>
-    <g font-size="23">
-      <text x="187" y="119" fill="#38554b">ゲーム開発を支援</text>
-      <text x="533" y="119" fill="#38554b">AI コーディングを支援</text>
-      <text x="360" y="291" fill="#38554b">共通のランタイムと描画基盤</text>
+
+    <g font-family="system-ui, 'Hiragino Sans', 'Noto Sans CJK JP', 'Yu Gothic', sans-serif" text-anchor="middle">
+      <g font-size="38" font-weight="700">
+        <text x="187" y="81" fill="#162e28">ToyKit</text>
+        <text x="533" y="81" fill="#162e28">ToyGen</text>
+        <text x="360" y="256" fill="#162e28">ToyLib</text>
+      </g>
+      <g font-size="23">
+        <text x="187" y="119" fill="#38554b">ゲーム開発を支援</text>
+        <text x="533" y="119" fill="#38554b">AI コーディングを支援</text>
+        <text x="360" y="291" fill="#38554b">共通のランタイムと描画基盤</text>
+      </g>
     </g>
   </g>
 </svg>

@@ -1,6 +1,6 @@
 # 2　師匠を移動する
 
-[Studio 目次](README.md) · [初期配置](../../ToyKit/Templates/Starter/KitGear/Scenes/Run/Layout.json)
+[ToyKit Gear 目次](README.md) · [初期配置](../../ToyKit/Templates/Starter/KitGear/Scenes/Run/Layout.json)
 
 目的は、コードの判定座標を書き換えずに、ゴールまでの道のりを長くすることです。
 

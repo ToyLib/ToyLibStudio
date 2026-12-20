@@ -19,7 +19,7 @@ cd ToyLibStudio
 
 ## 最初の作品を遊ぶ
 
-[ランチャーの手順](launcher.md)で `StarRelayRaw` を選択し、終了して再ビルドします。矢印キーで移動できたら [RAW](../toylib/README.md) または [Studio](../toykit/README.md) へ進んでください。
+[ランチャーの手順](launcher.md)で `StarRelayRaw` を選択し、終了して再ビルドします。矢印キーで移動できたら [RAW](../toylib/README.md) または [ToyKit Gear](../toykit/README.md) へ進んでください。
 
 ## ビルド要件
 
