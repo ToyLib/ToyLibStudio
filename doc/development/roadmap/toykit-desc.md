@@ -42,6 +42,20 @@ DefineWorld、DefineEnvironment、DefineUI から各定義を独立に渡す。�
 
 各段階で呼び出し側も同時に移行する。Phase 2 は現在の動作、既定値、JSON 形式を維持する。新しい公開 API が必要な場合は追加前に判断する。
 
+### Phase 2.6　CharacterDesc の構成
+
+作品が直接使う定義型は toy::kit 直下に置き、生成関数は toy::kit::character に残す。id、name、role、model、scale、yaw、markers、body、enableGroundPose、足音、stateGraph は CharacterDesc の直下に維持する。各段階でゲーム、Kit、Designer、資料とテストを同時に移行する。
+
+| 段階 | 対象 | 確認事項 |
+|---|---|---|
+| 2.6.1 | appearance を AppearanceDesc に改名し、vision に VisionDesc を追加。fov、distance、nearDistance、requireLOS をまとめる | 視野角は度。生成時のセンサー設定と Designer のガイド、JSON の値を一致させる |
+| 2.6.2 | combat に CombatDesc を置き、enabled、hp、damage、despawnOnDeath、attack、knockback を集約 | enabled は既定で true。非戦闘プレイヤーと NPC の HP の違いを維持する |
+| 2.6.3 | motions を MotionDesc に整理し、player の PlayerControlDesc と操作専用のモーションを区別 | 共通クリップと操作用クリップの補完規則は Phase 3 で判断する |
+| 2.6.4 | CharacterRole と各公開定義型の名前空間を統一し、旧参照を再点検 | 旧名の別名や互換ラッパーを残さない |
+| 2.6.5 | C++、JSON、Designer の同等性を検証 | 同じキャラクターの生成結果、編集・保存・再読込、役割ごとの挙動を比較する |
+
+Phase 2.6 では既定値、戦闘と操作の指定方法、JSON のキーと必須条件を変更しない。combat と player の optional 化は Phase 3 で省略時の意味を決めてから検討する。
+
 ## 既定値の扱い
 
 1. 固定値は Desc のメンバ初期値に置く。例として等倍や無回転がある。JSON で省略された場合もその初期値を使う。
