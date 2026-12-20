@@ -64,5 +64,6 @@
 - [Star Relay から考える ToyKit 標準アセットと Studio 連携](roadmap/star-relay-reuse.md)
 - [ToDo](roadmap/todo.md)
 - [ImGui を ToyKit に移した結果](roadmap/toykit-imgui-overlay.md)
+- [ToyKit と ToyKit Gear の分離計画](roadmap/toykit-gear.md)
 - [ToyKit の機能候補](roadmap/toykit.md)
 - [ゲーム UI の設計整理](roadmap/ui-system.md)
