@@ -174,6 +174,15 @@ void PlayerValidation()
     }
     c.role = CharacterRole::Player;
     auto input = nlohmann::json::parse(CharacterJson(c));
+    auto invalid = c;
+    input["motions"]["idle"] = invalid.motions.idle = -1;
+    reject(invalid, input);
+    invalid = c;
+    input = nlohmann::json::parse(CharacterJson(c));
+    input["player"]["motions"]["jump"] = -1;
+    invalid.player.emplace().motions.jump = -1;
+    reject(invalid, input);
+    input = nlohmann::json::parse(CharacterJson(c));
     input["player"]["lockOn"]["breakDistance"] = c.player.emplace().breakDistance = 0;
     reject(c, input);
     input["player"]["lockOn"] = {{"lostGraceSec", 6}};

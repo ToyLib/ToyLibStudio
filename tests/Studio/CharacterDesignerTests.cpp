@@ -321,6 +321,15 @@ void RoleEditing()
     CHECK(!c.combat);
     parameters::ChangeRole(c, CharacterRole::Player);
     CHECK(!c.player && MotionIssue(c, 2).empty());
+    // 非戦闘 Player では未使用。NPC に戻したときに明示 0 を復元する。
+    c = ParseCharacter(CharacterJson(c));
+    CHECK(c.motions.chase == 0 && c.motions.wander == 1);
+    auto inactive = c;
+    inactive.motions.attack = 99;
+    CHECK(ParseCharacter(CharacterJson(inactive)) == inactive);
+    CHECK(MotionIssue(inactive, 2).empty() && ValidMotions(inactive, 2));
+    parameters::SetMelee(inactive, true);
+    CHECK(!ValidMotions(inactive, 2) && !MotionIssue(inactive, 2).empty());
     c.player.emplace().motions.jump = 0;
     c.player->lockOn = false;
     parameters::ChangeRole(c, CharacterRole::Player);

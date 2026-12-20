@@ -130,11 +130,14 @@ Json Encode(const CharacterDesc& c)
         {"nameMaxDistance", look.nameMaxDistance}, {"nameFadeDistance", look.nameFadeDistance},
         {"nameHeight", look.nameHeight}, {"toon", look.toon}, {"contour", look.contour}
     };
+    // 役割を切り替えても、現在使っていないクリップの編集値を失わない。
+    const MotionDesc defaultMotions;
     for (const auto& binding : MotionBindings)
     {
-        if (c.UsesMotion(binding))
+        const int clip = c.motions.*binding.member;
+        if (c.UsesMotion(binding) || clip != defaultMotions.*binding.member)
         {
-            data["motions"][binding.key] = c.motions.*binding.member;
+            data["motions"][binding.key] = clip;
         }
     }
     if (c.player)
@@ -382,7 +385,7 @@ CharacterDesc Decode(const Json& data)
                 {
                     throw std::runtime_error("Unknown player motion: " + key);
                 }
-                control.motions.*binding->setting = Number(value, 0, std::numeric_limits<int>::max());
+                control.motions.*binding->setting = Number(value, std::numeric_limits<int>::min(), std::numeric_limits<int>::max());
             }
         }
         if (player.contains("lockOn"))
@@ -397,20 +400,22 @@ CharacterDesc Decode(const Json& data)
             control.lostGraceSec = lock.value("lostGraceSec", control.lostGraceSec);
         }
     }
-    detail::ValidateCharacterBody(c);
     const auto& motions = data.at("motions");
     for (const auto& [key, value] : motions.get_ref<const Json::object_t&>())
     {
-        if (std::ranges::find(MotionBindings, key, &MotionBinding::key) == std::end(MotionBindings))
+        const auto binding = std::ranges::find(MotionBindings, key, &MotionBinding::key);
+        if (binding == std::end(MotionBindings))
         {
             throw std::invalid_argument("Unknown motion: " + key);
         }
+        c.motions.*binding->member = Number(value, std::numeric_limits<int>::min(), std::numeric_limits<int>::max());
     }
+    detail::ValidateCharacterBody(c);
     for (const auto& binding : MotionBindings)
     {
-        if (c.UsesMotion(binding))
+        if (c.UsesMotion(binding) && !motions.contains(binding.key))
         {
-            c.motions.*binding.member = Number(motions.at(binding.key), 0, std::numeric_limits<int>::max());
+            throw std::invalid_argument(std::string("Missing motion: ") + binding.key);
         }
     }
     return c;

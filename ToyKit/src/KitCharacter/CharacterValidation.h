@@ -66,6 +66,13 @@ inline void ValidateCharacterBody(const CharacterDesc& desc)
             }
         }
     }
+    for (const auto& binding : character::MotionBindings)
+    {
+        if (desc.motions.*binding.member < 0)
+        {
+            throw std::runtime_error(std::string("Invalid motion clip: ") + binding.key);
+        }
+    }
     const auto range = [](const char* field, float value, float low, float high) {
         if (!(value >= low && value <= high))
         {

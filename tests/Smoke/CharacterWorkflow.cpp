@@ -156,7 +156,7 @@ void CheckMeleeRoute(toy::Application& app, const CharacterDesc& player, const C
 void CheckPreviewRoute(toy::Application& app, CharacterDesc hero, const CharacterDesc& enemy)
 {
     hero.player->lockOn = false;
-    const auto before = CharacterJson(hero);
+    const auto before = hero;
     const auto registry = rt::CharacterRegistry::ForProject(oni.game, hero);
     const auto& graph = registry.nativeGraphs.at(registry.GraphId(hero));
     RuntimePreview preview(app, oni, hero, graph, enemy, Vector3(0, 0, 2));
@@ -169,7 +169,7 @@ void CheckPreviewRoute(toy::Application& app, CharacterDesc hero, const Characte
     CHECK(attack && target.GetStatus()->hp == 73);
     target.OnCollision().Emit({attack});
     CHECK(target.GetStatus()->hp == 54);
-    CHECK(CharacterJson(hero) == before && !enemy.parameters.GetInt("hp"));
+    CHECK(hero == before && !enemy.parameters.GetInt("hp"));
 }
 
 // 役割・近接攻撃・操作設定の全組み合わせを、同じモデルと初期状態で比較する。
@@ -262,7 +262,7 @@ void CheckRoleRoute(toy::Application& app, bool writing, CharacterRole role, boo
     const auto saved = Open(project, direct.id);
     for (const auto* data : {static_cast<const CharacterDesc*>(&direct), &json, &saved})
     {
-        CHECK(CharacterJson(*data) == CharacterJson(direct));
+        CHECK(*data == direct);
         auto registry = rt::CharacterRegistry::ForRuntime(*app.GetAssetManager(), *data);
         if (role == CharacterRole::None)
         {
@@ -382,7 +382,7 @@ void CheckCharacterRoutes(toy::Application& app, bool writing)
         for (const auto& route : routes)
         {
             const auto* data = &route;
-            CHECK(data->role == role && data->stateGraph == direct.stateGraph);
+            CHECK(*data == direct);
             CHECK(data->vision.fov == 83 && data->vision.distance == 23 &&
                   data->vision.nearDistance == 2 && data->vision.requireLOS);
             CHECK(data->appearance.nameHeight == 5.5f && data->body.offset[1] == 0.25f);
@@ -393,13 +393,6 @@ void CheckCharacterRoutes(toy::Application& app, bool writing)
             {
                 CHECK(data->combat->attack.offset == direct.combat->attack.offset);
                 CHECK(data->combat->hitParameters == direct.combat->hitParameters && data->combat->knockback.distance == direct.combat->knockback.distance);
-            }
-            for (const auto& binding : MotionBindings)
-            {
-                if (direct.UsesMotion(binding))
-                {
-                    CHECK(data->motions.*binding.member == direct.motions.*binding.member);
-                }
             }
             if (role == CharacterRole::Player)
             {
@@ -526,7 +519,7 @@ void SaveCopies()
     edits.Save(oni, npc, graph, {}, {}, oni.Characters());
     for (const auto* data : {&hero, &npc})
     {
-        CHECK(CharacterJson(Open(oni, data->id)) == CharacterJson(*data));
+        CHECK(Open(oni, data->id) == *data);
         std::ofstream expected(data->id + ".expected");
         expected << CharacterJson(*data);
         CHECK(expected.good());
@@ -957,7 +950,7 @@ struct Workflow : toy::Application
         const auto back = rt::CharacterRegistry::ForProject(oni.game, hero);
         CHECK(!back.behaviors.contains("StarRelay.Welcome"));
         CHECK(!back.conditions.contains("StarRelay.InDeliveryRange"));
-        CHECK(CharacterJson(Open(oni, hero.id)) == CharacterJson(hero));
+        CHECK(Open(oni, hero.id) == hero);
         std::cout << "preview and project switch ms " << std::chrono::duration<double, std::milli>(Clock::now()-start-deliveryTime).count() << '\n';
         if (writing)
         {

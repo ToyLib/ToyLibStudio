@@ -212,7 +212,9 @@ desc.player.emplace().breakDistance = 25.f;
 | lockOnMove | 共通 strafe | 解決後の run |
 | attack、hitReact、death | 同名の共通クリップ | 解決後の idle |
 
-例えば `"motions": {"jump": 4, "death": 0}` を `player` 内に書くと、ジャンプと死亡だけが固定されます。初期姿勢には Player は解決後の idle、NPC は共通 idle を使います。操作用のクリップを変更しても共通側の指定は維持されます。モデルのクリップ数を超える番号は使用できません。
+例えば `"motions": {"jump": 4, "death": 0}` を `player` 内に書くと、ジャンプと死亡だけが固定されます。初期姿勢には Player は解決後の idle、NPC は共通 idle を使います。操作用のクリップを変更しても共通側の指定は維持されます。モデルの範囲は現在使うクリップだけ検査します。
+
+共通の `motions` は役割と戦闘設定に応じて必要なキーが変わります。未使用の項目も、`MotionDesc` の初期値と異なる番号は保存されます。例えば非戦闘の Player が `chase` に 0 を指定すると、保存・再読込後に NPC へ切り替えても 0 が残ります。負の番号は使用状況にかかわらず指定できません。
 
 `CharacterDesc::combat` は `std::optional<CombatDesc>` です。未指定なら攻撃判定を生成しません。`desc.combat.emplace();` と JSON の `"combat": {}` はどちらも標準の攻撃判定、ノックバック（距離 1.2、時間 0.15 秒）、空の命中パラメーターを使います。HP の有無は作品の状態参照で決まります。
 
