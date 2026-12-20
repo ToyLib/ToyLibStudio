@@ -30,6 +30,33 @@ private:
     bool lower{};
     float radius{}, strength{.4f}, level{};
 
+    bool Lowering() const
+    {
+        return tool == TerrainMesh::RaiseLower && (lower != ImGui::GetIO().KeyShift);
+    }
+
+    void Paint(float x, float canvasZ, bool begin)
+    {
+        if (begin)
+        {
+            mesh->BeginStroke();
+        }
+        const float amount = std::min(1.f,strength*std::min(ImGui::GetIO().DeltaTime,.05f)*8);
+        mesh->Brush(static_cast<TerrainMesh::Tool>(tool),x,canvasZ,radius,Lowering() ? -amount : amount,level,falloff);
+        changed = true;
+    }
+
+    bool SyncHeights(TerrainData& grid)
+    {
+        if (!changed)
+        {
+            return false;
+        }
+        grid.heights = mesh->Heights();
+        changed = false;
+        return true;
+    }
+
     // メッシュを編集領域へ投影し、ポインター位置からブラシが作用する地形上の点を求める。
     void Canvas(float side, float yaw = 0, std::optional<BrushPreview>* preview = nullptr)
     {
@@ -39,7 +66,7 @@ private:
         ImGui::SetItemKeyOwner(ImGuiKey_MouseWheelY);
         const auto& io = ImGui::GetIO();
         const bool sculpt = tool == TerrainMesh::RaiseLower;
-        const bool lowering = sculpt && (lower != io.KeyShift);
+        const bool lowering = Lowering();
         const auto lo = mesh->low, hi = mesh->high;
         const float span = std::max(hi.x-lo.x, hi.z-lo.z);
         // Rotate the top view with the preview camera and fit all four corners.
@@ -60,19 +87,9 @@ private:
         {
             radius = std::clamp(radius * std::pow(1.1f,io.MouseWheel),span*.005f,span*.5f);
         }
-        if (ImGui::IsItemActivated())
-        {
-            mesh->BeginStroke();
-        }
         if (ImGui::IsItemActive() && hover)
         {
-            float amount = std::min(1.f, strength*std::min(io.DeltaTime,.05f)*8);
-            if (lowering)
-            {
-                amount = -amount;
-            }
-            mesh->Brush(static_cast<TerrainMesh::Tool>(tool),x,z,radius,amount,level,falloff);
-            changed = true;
+            Paint(x,z,ImGui::IsItemActivated());
         }
 
         auto* draw = ImGui::GetWindowDrawList();
@@ -134,13 +151,12 @@ private:
         if (hover)
         {
             draw->AddCircle(mouse,radius*scale,IM_COL32_BLACK,64,3);
-            const auto color = lowering ? IM_COL32(255,158,70,255) : IM_COL32(85,224,255,255);
-            const auto outline = sculpt ? color : IM_COL32_WHITE;
-            draw->AddCircle(mouse,radius*scale,outline,64,1.5f);
+            const auto cursor = Cursor(x,-z);
+            const auto color = cursor.color;
+            draw->AddCircle(mouse,radius*scale,color,64,1.5f);
             if (preview)
             {
-                // TerrainMesh flips world Z for the downward canvas axis.
-                *preview = BrushPreview{x,-z,radius,outline};
+                *preview = cursor;
             }
             if (sculpt)
             {
@@ -228,12 +244,30 @@ public:
         Canvas(side,yaw,&preview);
         BrushControls(true);
         ImGui::PopItemWidth();
-        if (!changed)
+        return SyncHeights(grid);
+    }
+
+    BrushPreview Cursor(float x, float z) const
+    {
+        const auto color = Lowering() ? IM_COL32(255,158,70,255) : IM_COL32(85,224,255,255);
+        return {x,z,radius,tool == TerrainMesh::RaiseLower ? color : IM_COL32_WHITE};
+    }
+
+    bool SculptAt(TerrainData& grid, const BrushPreview& cursor, bool begin)
+    {
+        // TerrainMesh stores Z in the downward canvas direction.
+        Paint(cursor.x,-cursor.z,begin);
+        return SyncHeights(grid);
+    }
+
+    bool UndoStroke(TerrainData& grid)
+    {
+        if (!mesh->CanUndo())
         {
             return false;
         }
+        mesh->Undo();
         grid.heights = mesh->Heights();
-        changed = false;
         return true;
     }
 

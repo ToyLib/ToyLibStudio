@@ -1,6 +1,7 @@
 #include <chrono>
 #include "KitStudio/TerrainAsset.h"
-#include "../../ToyKit/src/KitEditor/Layout/TerrainMesh.h"
+#include "../../ToyKit/src/KitEditor/Layout/TerrainEditor.h"
+#include "../../tools/Studio/TerrainDesigner/TerrainPick.h"
 #include "Asset/Geometry/Mesh.h"
 #include "Asset/Geometry/VertexArray.h"
 #include "Asset/Geometry/Polygon.h"
@@ -664,6 +665,48 @@ void GroundSelection()
     CHECK(!draft.Serialize().contains("ground"));
 }
 
+void TerrainPreviewInput()
+{
+    using terrain_designer::PickTerrain;
+    toy::TerrainData grid{20,10,33,std::vector<float>(33*33)};
+    auto projection = Matrix4::CreatePerspectiveFOV(Math::ToRadians(55.f),1600,900,.1f,100.f);
+    projection.mat[2][0] = -.25f;
+    const Vector3 target(-5,0,2.5f);
+    for (const auto eye : {Vector3(0,12,-16),Vector3(16,12,0),Vector3(-10,12,14)})
+    {
+        const auto view = Matrix4::CreateLookAt(eye,Vector3::Zero,Vector3::UnitY);
+        const auto screen = Vector3::TransformWithPerspDiv(target,view*projection,1);
+        const auto hit = PickTerrain(grid,eye,view,projection,screen.x,screen.y,.1f,100.f);
+        CHECK(hit && (*hit-target).Length() < .001f);
+        CHECK(!PickTerrain(grid,eye,view,projection,screen.x,screen.y,.1f,2.f));
+        CHECK(!PickTerrain(grid,eye,view,projection,1,1,.1f,100.f));
+    }
+
+    // A horizontal ray crosses the ridge twice. Select the near slope.
+    toy::TerrainData ridge{8,4,3,{0,0,0,4,4,4,0,0,0}};
+    const Vector3 eye(0,2,-5);
+    const auto hit = PickTerrain(ridge,eye,Matrix4::Identity,projection,-.25f,0,.1f,100.f);
+    CHECK(hit && std::abs(hit->z+1) < .001f);
+
+    auto* previous = ImGui::GetCurrentContext();
+    auto* context = ImGui::CreateContext();
+    ImGui::SetCurrentContext(context);
+    TerrainEditor editor;
+    editor.Start(grid);
+    auto cursor = editor.Cursor(target.x,target.z);
+    editor.SculptAt(grid,cursor,true);
+    const auto first = grid.heights;
+    editor.SculptAt(grid,cursor,false);
+    CHECK(grid.heights[8*33+8] > first[8*33+8] && grid.heights[24*33+8] == 0);
+    CHECK(editor.UndoStroke(grid));
+    CHECK(grid.heights == std::vector<float>(33*33) && !editor.UndoStroke(grid));
+    ImGui::GetIO().KeyShift = true;
+    editor.SculptAt(grid,cursor,true);
+    CHECK(grid.heights[8*33+8] < 0);
+    ImGui::DestroyContext(context);
+    ImGui::SetCurrentContext(previous);
+}
+
 void GeneratedTerrain()
 {
     namespace fs = std::filesystem;
@@ -932,6 +975,7 @@ void RunLayoutTests()
         }
     }
     GroundSelection();
+    TerrainPreviewInput();
     GeneratedTerrain();
     TerrainEditing();
     CameraDiagramProjection();

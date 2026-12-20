@@ -1,5 +1,6 @@
 #include "KitStudio/AssetLaunch.h"
 #include "Entry.h"
+#include "TerrainPick.h"
 #include "Common/Project.h"
 #include "Common/PreviewGuides.h"
 #include "Common/DesignerControls.h"
@@ -30,7 +31,7 @@ struct TerrainDesigner::Workspace
     std::optional<TerrainEditor::BrushPreview> brush;
     MeshComponent* preview{};
     bool requestNew{}, dirty{}, rebuild{}, failed{}, wire{}, sea{}, slope{};
-    bool geometryChanged{}, relief{true};
+    bool geometryChanged{}, relief{true}, painting{}, orbiting{};
     float lightAngle{135.f};
     uint64_t nextPreview{};
     float seaLevel{}, angle{35}, yaw{}, pitch{.75f}, distance{300};
@@ -580,10 +581,6 @@ struct TerrainDesigner::Workspace
                 world.Line(Vector3(-grid.width/2,seaLevel,z),Vector3(grid.width/2,seaLevel,z),IM_COL32(55,170,255,160));
             }
         }
-        if (controls && brush)
-        {
-            DrawBrush(world,*brush);
-        }
     }
 
     void Viewport()
@@ -644,10 +641,18 @@ struct TerrainDesigner::Workspace
             {
                 ImGui::SliderFloat("Angle",&angle,0,90,"%.0f deg");
             }
-            ImGui::TextDisabled("Drag to orbit  /  Scroll to zoom");
+            ImGui::TextDisabled("Left drag: paint  /  Right drag: orbit  /  Scroll: zoom  /  Shift: reverse");
             const auto area = ImGui::GetContentRegionAvail();
-            ImGui::InvisibleButton("Orbit",{std::max(1.f,area.x),std::max(1.f,area.y)});
-            if (ImGui::IsItemActive())
+            ImGui::InvisibleButton("Terrain input",{std::max(1.f,area.x),std::max(1.f,area.y)},
+                                   ImGuiButtonFlags_MouseButtonLeft | ImGuiButtonFlags_MouseButtonRight);
+            const bool active = ImGui::IsItemActive();
+            const bool begin = ImGui::IsItemActivated();
+            if (begin || !active)
+            {
+                orbiting = begin && ImGui::IsMouseClicked(ImGuiMouseButton_Right);
+                painting = false;
+            }
+            if (orbiting && !begin)
             {
                 yaw -= io.MouseDelta.x*.01f;
                 pitch = std::clamp(pitch+io.MouseDelta.y*.01f,.02f,1.56f);
@@ -659,10 +664,42 @@ struct TerrainDesigner::Workspace
             const Vector3 dir(std::sin(yaw)*std::cos(pitch),std::sin(pitch),-std::cos(yaw)*std::cos(pitch));
             auto view = Matrix4::CreateLookAt(dir*distance,Vector3::Zero,Vector3::UnitY);
             app.GetCameraManager()->SetManualView(view);
-            auto proj = Matrix4::CreatePerspectiveFOV(Math::ToRadians(55.f),size.x,size.y,distance*.001f,distance*10);
+            const float nearZ = distance*.001f, farZ = distance*10;
+            auto proj = Matrix4::CreatePerspectiveFOV(Math::ToRadians(55.f),size.x,size.y,nearZ,farZ);
             proj.mat[2][0] = -width/size.x;
             app.GetRenderer()->SetProjectionMatrix(proj);
-            Guides({view,proj,size,ImGui::GetWindowDrawList()});
+            const studio::PreviewGuides world{view,proj,size,ImGui::GetWindowDrawList()};
+            auto cursor = controls ? brush : std::nullopt;
+            if (!draft.grid.heights.empty() && preview->IsVisible())
+            {
+                if (!active && !io.WantTextInput && ImGui::Shortcut(ImGuiMod_Ctrl | ImGuiKey_Z)
+                    && editor.UndoStroke(draft.grid))
+                {
+                    geometryChanged = dirty = rebuild = true;
+                }
+                if (!orbiting && ImGui::IsItemHovered())
+                {
+                    const auto hit = PickTerrain(draft.grid,dir*distance,view,proj,
+                        2*io.MousePos.x/size.x-1,1-2*io.MousePos.y/size.y,nearZ,farZ);
+                    if (hit)
+                    {
+                        cursor = editor.Cursor(hit->x,hit->z);
+                        if (begin && ImGui::IsMouseClicked(ImGuiMouseButton_Left))
+                        {
+                            painting = true;
+                        }
+                        if (painting && editor.SculptAt(draft.grid,*cursor,begin))
+                        {
+                            geometryChanged = dirty = rebuild = true;
+                        }
+                    }
+                }
+            }
+            Guides(world);
+            if (cursor && !draft.grid.heights.empty())
+            {
+                DrawBrush(world,*cursor);
+            }
         }
         ImGui::End();
     }
