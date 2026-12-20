@@ -8,7 +8,7 @@
 
 ## ステートマシンの原本
 
-Toby は Field、Battle、Dialogue、Dead の全状態を C++ で定義する。初期状態は Field。Field と Battle は TobyField と TobyBattle、Dialogue と Dead は ToyKit.Inactive を使う。標準構成では `Studio/StateGraphs/Toby.json` は不要。Toby の Lua 版は Designer で切り替えるための候補として残している。
+Toby は [PlayerStateMachine](../../ToyKit/include/KitCharacter/StateMachinePresets.h) を継承する。TobyStateMachine の Configure で探索と戦闘の Behavior だけを変更し、Toby::RegisterStates から `StateMachine<TobyStateMachine>("Toby");` で登録する。会話の割り込みと復帰、死亡時のリセットは Kit の標準構成を使う。初期状態は Field。Field と Battle は TobyField と TobyBattle、Dialogue と Dead は ToyKit.Inactive を使う。標準構成では `Studio/StateGraphs/Toby.json` は不要。Toby の Lua 版は Designer で切り替えるための候補として残している。
 
 Behavior Designer の **Save as JSON** で展開した後は、同名の JSON が優先される。既存ビルドで古い割り当てが有効な場合は、実行先にも同名の JSON が残っていないか確認する。編集したファイルは退避してから実行先を更新する。
 

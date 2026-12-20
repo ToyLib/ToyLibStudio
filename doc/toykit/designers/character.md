@@ -6,6 +6,22 @@
 
 開いた後は、パネル上部の **Game** でゲームを切り替える。ゲーム直下の `Assets/` と `Studio/` を別々にマウントする。モデルや画像には `Studio/Models/oni.glb` のようなパスを、フォントには `Assets/` からの相対パスを使う。`Game/` は作業ディレクトリから探すので、開発中はリポジトリのルートから起動する。
 
+## State Machine Preset からグラフを作る
+
+- **新規キャラクター**では Role を選び、**Attributes → State Graph → New from preset** の **State Machine Preset** で構成を選ぶ。星印が初期状態。キャラクターを保存すると専用グラフが作られる。
+- **既存キャラクター**では **Behavior Designer → More → New from preset…** を開く。未保存の編集がある場合は先に保存するか、Reload で破棄する。状態一覧と遷移数を確認して **Create draft** を押す。下書きのまま編集や Play ができる。
+- **Save & assign** で新しいグラフを別の JSON として保存し、キャラクターの割り当ても保存する。元のグラフは残る。保存前に **Reload** を選ぶと元の割り当てに戻る。
+
+| Role | 選べる構成 |
+|---|---|
+| 共通 | Empty は何もしない Main だけ。Idle は待機、会話、死亡 |
+| NPC | Patrol は経路を巡回し、会話終了後に巡回を再開 |
+| Player | Player は探索と戦闘をロックの有無で切り替え、会話終了後に元の状態へ復帰 |
+| Enemy | Enemy は待機から追跡、Patrol は巡回から警戒に移る。どちらも近接戦闘後に帰還 |
+| Companion | Companion は追従しながら索敵し、リーダーから離れすぎると戦闘を離脱して合流 |
+
+巡回にはシーンの経路が必要。仲間の合流・離脱距離は Follow のパラメーターで調整する。各状態の Behavior だけを変更する場合は Inspector で差し替える。
+
 ## C++ の StateGraph を編集する
 
 Character Designer の **Attributes → State Graph** でグラフを選び、**Open Behavior Designer** を押す。

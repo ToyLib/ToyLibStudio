@@ -1,6 +1,6 @@
 # Lua Behavior の振り返りと次の開発計画
 
-**現在地は Phase 16.8。** [登録の手順](#phase-167の登録手順)を参照。Phase 17 以降は提案。Phase 14.9 以前の節は当時の設計判断を残した記録で、現行の操作は[制作手順](designers/character.md)を参照する。
+**現在地は Phase 16.9。** [登録の手順](#phase-167の登録手順)を参照。Phase 17 以降は提案。Phase 14.9 以前の節は当時の設計判断を残した記録で、現行の操作は[制作手順](designers/character.md)を参照する。
 
 ## Phase 16.4 時点の振り返り
 
@@ -553,7 +553,7 @@ CharacterModule の RegisterStates でグラフ ID と初期状態を指定し�
 
 ### C++ でグラフを追加する手順
 
-[CharacterModule](../../ToyKit/include/KitCharacter/CharacterModule.h) で `void RegisterStates() override;` を宣言する。次の例は [Toby](../../Game/OniTaiji/src/Toby.cpp) の探索と戦闘だけを抜き出したもの。Character の stateGraph を Toby にするとこの ID が選択される。
+[CharacterModule](../../ToyKit/include/KitCharacter/CharacterModule.h) で `void RegisterStates() override;` を宣言する。次の例は [Toby](../../Game/OniTaiji/src/Toby.cpp) の探索と戦闘を、プリセットを使わずに書いたもの。Character の stateGraph を Toby にするとこの ID が選択される。
 
 ```cpp
 void Toby::RegisterStates()
@@ -596,3 +596,30 @@ Designer とゲームは同じ生成処理を使う。Role に適合する候補
 | 16.9.2 | Patrol、Enemy、Companion と標準行動・条件、Role 別の候補一覧。全組み合わせの構造・依存を検証 |
 | 16.9.3 | Character Designer の新規作成と Behavior Designer の下書き展開・保存、再読込を実装 |
 | 16.9.4 | 生成 API、Studio 有無のビルド、実行テストと手順書を更新 |
+
+### プリセットを継承して登録する
+
+[StateMachinePresets.h](../../ToyKit/include/KitCharacter/StateMachinePresets.h) の各クラスは Build で新しいグラフを組み立てる。標準のまま使う場合はモジュールの RegisterStates に `StateMachine<toy::kit::EnemyStateMachine>("Guard");` と書く。Behavior を変更する場合は次のように Configure を override する。
+
+```cpp
+class HeroMachine final : public toy::kit::PlayerStateMachine
+{
+    void Configure() override
+    {
+        State("Field").Behavior<HeroField>();
+        State("Battle").Lua("Example.Hero.Battle");
+    }
+};
+
+void Hero::RegisterStates()
+{
+    StateMachine<HeroMachine>("Hero");
+}
+```
+
+- HeroField は RegisterBehaviors に登録し、Lua の宣言と実装をゲームに置く。既存の状態を選ぶと遷移と設定値は保持される。新しい Behavior と設定が合わない場合は Parameters で更新する。新しい ID を指定すると状態を追加できる。On で追加した遷移は既存の遷移より後に評価される。Reset は優先される。
+- Player は標準で移動、A のジャンプ、L2 のロック、L1 と R1 の切替、B の解除を提供する。攻撃や魔法はゲーム側の Behavior で追加する。[TobyStateMachine](../../Game/OniTaiji/src/Toby.cpp) は既存の条件 ID をコンストラクタで指定し、Field と Battle の実装を C++ で差し替える。
+- 巡回は NPC 用の NpcPatrolStateMachine と敵用の PatrolStateMachine を選べる。経路がない場合は待機する。敵用の帰還と仲間の追従には Kit 標準の Lua プリセットを使用する。Enemy と Companion は戦闘設定を持つキャラクターで使用する。
+- [Designer の操作](designers/character.md)で展開した JSON は独立したコピー。元のプリセットやゲーム側の Configure の変更は自動反映されない。
+
+16.9.4 の検証では、Toby の生成済み StateGraph が 16.8.5 と一致した。macOS の通常構成 42 件、Studio 無効構成 36 件の CTest、Xcode Debug ビルドが成功した。OpenGL と Vulkan の GameplaySmoke でプリセット選択、追跡、警戒、攻撃開始、死亡、合流を、StarRelaySmoke で既存ゲームの動作を確認した。

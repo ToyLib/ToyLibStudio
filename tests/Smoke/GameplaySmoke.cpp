@@ -21,6 +21,7 @@
 #include "../../ToyLib/src/Render/FrameQueueBuilder.h"
 #include "../../ToyKit/src/KitEditor/Layout/StagePanel.h"
 #include "../../tools/Studio/CharacterDesigner/RuntimePreview.h"
+#include "../../tools/Studio/CharacterDesigner/BehaviorDesigner.h"
 #include <imgui.h>
 #include "../../Game/OniTaiji/src/FieldSceneBase.h"
 #include <iostream>
@@ -339,6 +340,12 @@ void CheckFighters(toy::Application& app)
     using namespace character_designer;
     const auto enemy = ReadCharacter("Game/OniTaiji/Studio/Characters/Cactoro.json");
     const auto ally = ReadCharacter("Game/OniTaiji/Studio/Characters/Ninja.json");
+    // 役割が変わると、使えなくなった候補をその役割の既定グラフに戻す。
+    const toy::kit::StateMachineOption* choice = nullptr;
+    DrawPreview([&] { MachinePicker(enemy, choice); });
+    CHECK(choice && std::string(choice->name) == "Enemy");
+    DrawPreview([&] { MachinePicker(ally, choice); });
+    CHECK(std::string(choice->name) == "Companion");
     const auto player = ReadCharacter("Game/OniTaiji/Studio/Characters/Toby.json");
     constexpr float dt = 1.f / 60;
     auto sense = [&] {
@@ -373,6 +380,42 @@ void CheckFighters(toy::Application& app)
         CHECK(states.Current() == "Dead" && !test.Body().IsAttackColliderActive());
         test.Update(1);
         CHECK(states.Elapsed() == 0);
+    }
+    app.GetActorManager()->Finalize();
+    // 標準グラフを下書きのまま実行し、検知、追跡、攻撃開始を確認する。
+    for (const bool patrol : {false, true})
+    {
+        const auto graph = patrol ? toy::kit::PatrolStateMachine{}.Build(enemy.stateGraph)
+                                  : toy::kit::EnemyStateMachine{}.Build(enemy.stateGraph);
+        RuntimePreview test(app, Project{"Game/OniTaiji"}, enemy, graph, player, Vector3(0, 0, 6));
+        test.MoveTarget(test.Body().GetForward() * 6.f);
+        sense();
+        test.Update(dt);
+        CHECK(test.Machine().Current() == (patrol ? "Alert" : "Chase"));
+        test.MoveTarget(test.Body().GetForward() * 1.5f);
+        sense();
+        for (int i = 0; i < 90 && !test.Body().IsAttacking(); ++i) test.Update(dt);
+        CHECK(test.Machine().Current() == "Battle" && test.Body().IsAttacking());
+        test.Body().TakeDamage(10000);
+        CHECK(test.Machine().Current() == "Dead");
+    }
+    app.GetActorManager()->Finalize();
+    {
+        auto graph = toy::kit::CompanionStateMachine{}.Build(ally.stateGraph);
+        RuntimePreview test(app, Project{"Game/OniTaiji"}, ally, graph, player, Vector3(0, 0, 1));
+        test.PlaceEnemy();
+        sense();
+        test.Update(dt);
+        CHECK(test.Machine().Current() == "Battle");
+        test.MoveTarget(Vector3(25, 0, 0));
+        test.Update(dt);
+        CHECK(test.Machine().Current() == "Return");
+        test.MoveTarget(Vector3(10, 0, 0));
+        test.Update(dt);
+        CHECK(test.Machine().Current() == "Return");
+        test.MoveTarget(Vector3(2, 0, 0));
+        test.Update(dt);
+        CHECK(test.Machine().Current() == "Follow");
     }
     app.GetActorManager()->Finalize();
     for (const std::string id : {"Cactoro", "Dino", "Orc", "Bunny"})
