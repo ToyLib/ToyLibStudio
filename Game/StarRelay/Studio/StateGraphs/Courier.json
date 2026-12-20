@@ -1,9 +1,0 @@
-{
-  "version": 1,
-  "id": "Courier",
-  "initial": "Field",
-  "states": [
-    { "id": "Field", "behavior": "StarRelay.Courier", "implementation": "C++" }
-  ],
-  "transitions": []
-}

@@ -5,6 +5,7 @@
 #include "TestSupport.h"
 #include "../../Game/StarRelay/Scenes/RunScene.h"
 #include <iostream>
+#include <fstream>
 #include <chrono>
 #include "RelayDelivery.h"
 
@@ -181,14 +182,19 @@ struct RelaySmoke final : toy::Application
             alternate = dir;
             fs::copy(game, dir / "StarRelay", fs::copy_options::recursive);
             game = dir / "StarRelay";
-            auto graphs = game / "Studio/StateGraphs";
-            for (auto id : {"Courier", "Receptionist"})
-            {
-                auto graph = toy::kit::runtime::ReadDefinition(graphs / (std::string(id) + ".json"));
-                auto& lang = graph.states.back().implementation;
-                lang = lang == "Lua" ? "C++" : "Lua";
-                toy::kit::runtime::WriteDefinition(graphs, graph, true);
-            }
+            // C++ 定義の Toby は実装だけを差し替え、原本の遷移を使う。
+            const auto overrides = game / "Studio/BehaviorOverrides";
+            fs::create_directories(overrides);
+            const auto courier = toy::kit::runtime::CharacterRegistry::Catalog("StarRelay").nativeGraphs.at("Courier");
+            auto alternateCourier = courier;
+            alternateCourier.states.front().implementation = "Lua";
+            const auto patch = overrides / "Toby.json";
+            std::ofstream(patch) << toy::kit::runtime::BehaviorOverrides(courier, alternateCourier);
+            CHECK(toy::kit::runtime::ApplyOverrides(courier, patch).states.front().implementation == "Lua");
+            const auto graphs = game / "Studio/StateGraphs";
+            auto receptionist = toy::kit::runtime::ReadDefinition(graphs / "Receptionist.json");
+            receptionist.states.back().implementation = "C++";
+            toy::kit::runtime::WriteDefinition(graphs, receptionist, true);
         }
         toy::kit::StudioPaths::MountProject(*GetAssetManager(), game);
     }

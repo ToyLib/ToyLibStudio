@@ -249,7 +249,7 @@ Step は複合 Behavior だけが使う実装詳細。Lua からも単純な C++
 | 保存先 | 定義するもの | 編集場所 |
 |---|---|---|
 | Studio/Characters/Toby.json | 身体、モデル、モーション対応、能力値、所属、センサー、使用可能な Action と設定、行動定義 ID、個体別の値 | Character Designer |
-| Studio/StateGraphs/Courier.json | Agent の規則、開始状態、状態ごとの Behavior ID、条件・イベント、遷移操作、引数の既定値 | Behavior Designer |
+| [Delivery.cpp](../../Game/StarRelay/Scenes/Delivery.cpp) | Courier の開始状態、Behavior、Toby への割り当て | C++ |
 | Studio/Scripts/Behaviors/*.lua | Lua で書く個々の Behavior の処理 | Behavior Designer のコード画面 |
 | ゲームと ToyKit の C++ | Action、条件、標準 Behavior、ゲーム固有 API の実装と登録 | C++。Studio は登録情報から候補と説明を表示 |
 

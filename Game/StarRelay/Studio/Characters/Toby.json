@@ -19,7 +19,6 @@
     "toon": true,
     "useSceneNameBoard": true
   },
-  "stateGraph": "Courier",
   "body": {
     "offset": [
       0.0,

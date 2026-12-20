@@ -13,10 +13,12 @@ int main()
     using namespace toy::kit::character;
     for (const auto* name : {"Toby", "Master"})
     {
-        const auto data = ReadCharacter(std::filesystem::path("Game/StarRelay/Studio/Characters") /
+        const auto data = ReadCharacter(std::filesystem::path("Game/OniTaiji/Studio/Characters") /
                                         (std::string(name) + ".json"));
         auto copy = ParseCharacter(CharacterJson(data));
-        CHECK(!copy.stateGraph.empty() && copy.stateGraph == data.stateGraph);
+        // C++ で割り当てる Toby と JSON で指定する Master の両方を往復する。
+        CHECK(copy.stateGraph == data.stateGraph);
+        CHECK(copy.stateGraph.empty() == (data.id == "Toby"));
         auto legacy = CharacterJson(data);
         legacy.insert(legacy.find('{') + 1, R"("actions":["Obsolete"],)");
         CHECK(CharacterJson(ParseCharacter(legacy)) == CharacterJson(data));

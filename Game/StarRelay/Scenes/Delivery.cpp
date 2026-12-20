@@ -1,6 +1,7 @@
 #include "SceneChecks.h"
 #include "RunScene.h"
 #include "KitCharacter/CharacterRuntime.h"
+#include "KitCharacter/StateMachinePresets.h"
 #include "KitGameplay/MovementUtil.h"
 
 namespace game_entry::StarRelay {
@@ -67,6 +68,16 @@ class WelcomeBehavior final : public toy::kit::Behavior
     }
 };
 
+// Toby は配達中ずっと Field でプレイヤー入力を受け取る。
+class CourierStateMachine final : public StateMachinePreset
+{
+    void Define() override
+    {
+        InitialState("Field");
+        State("Field").Behavior<CourierBehavior>();
+    }
+};
+
 } // namespace
 
 void Delivery::RegisterActions()
@@ -90,5 +101,10 @@ void Delivery::RegisterConditions()
         return !info.target || !info.target->IsActive() ||
                !NearXZ(info.body.GetPosition(), info.target->GetPosition(), 4.f);
     });
+}
+
+void Delivery::RegisterStates()
+{
+    StateMachine<CourierStateMachine>("Courier").AssignTo("Toby");
 }
 } // namespace game_entry::StarRelay

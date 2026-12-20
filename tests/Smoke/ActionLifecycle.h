@@ -148,6 +148,7 @@ inline void CheckStates(toy::Application& app, character::CharacterData data,
     registry.behaviors["Test.Caster"] = {{"Test.Cast"}, [](const auto&) {
         return std::make_unique<Caster>();
     }, "Channel.lua"};
+    data.stateGraph = "ActionLifecycle";
     rt::StateGraph graph{data.stateGraph, "Cast",
         {{"Cast", "Test.Caster", {}, {}, language}, {"Event", "ToyKit.Idle", {}, {}}}, {}};
     graph.transitions.push_back({"*", "Event", "Test.Defeated", rt::Operation::Reset});
@@ -249,6 +250,7 @@ inline void CheckCombo(toy::Application& app, character::CharacterData data,
     registry.behaviors["Test.Combat"] = {{"Test.Cast","Test.Stride","Test.Slash"}, [](const auto&) {
         return std::make_unique<Combat>();
     }, "Combo.lua"};
+    data.stateGraph = "ActionCombo";
     rt::StateGraph graph{data.stateGraph, "Battle", {{"Battle","Test.Combat",{}, {},language}}, {}};
     rt::CharacterRuntime actor(&app, data, {}, nullptr, registry, &graph);
     CHECK(results.size() == 4 && results.back() == rt::ActionResult::Rejected);

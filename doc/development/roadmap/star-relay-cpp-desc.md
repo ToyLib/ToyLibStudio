@@ -19,3 +19,18 @@
 6. **独立性と制作手順**　Kit 単体の検証と Designer 連携を分離する。実際の Application で Gear、Studio、ToyGen への不要な依存がないことを確認する。README とサンプルを C++ と Lua から始める手順に更新する。
 
 各段階で該当する回帰テストと StarRelaySmoke の GL・Vulkan、クリア・時間切れ・リスタートを確認する。最終確認はクリーンな配布データで行い、ランチャー、--game、GearDebug の後付け、OniTaiji の JSON 編集も確認する。単体配布用の main は追加しない。
+
+## Phase 4 の分割
+
+状態遷移、キャラクターの身体、行動の実装を別々に移す。各段階でゲームと Designer のテストを分け、移行前のファイルをゲームのテスト用に残さない。
+
+| 段階 | 移行するもの | 完了の確認 |
+|---|---|---|
+| 4.1 | Toby の Courier を既存の StateMachinePreset と AssignTo で登録 | StateGraphs の Courier と Toby の割り当て欄を撤去。Field の C++ 入力と一時的な Lua 切替、配布検査を確認 |
+| 4.2 | Designer の編集・監査テストに必要な JSON をテスト側で構築 | ゲームの Receptionist を変更しなくても編集、差分、監査の回帰テストが成立 |
+| 4.3 | Master の Receptionist と巡回例 ReceptionistPatrol を C++ で定義 | 距離による出迎えと離脱、巡回への切替、Lua と C++ の両方を確認。状態定義 JSON を撤去 |
+| 4.4 | Toby の身体、モーション、入力の設定を C++ から生成 | プレイヤー生成、ジャンプ、磁石、衝突、再開が成立。Toby のキャラクター JSON を撤去 |
+| 4.5 | Master の身体と NPC 登録を C++ に移行 | 接地、会話、配達、診断を確認。キャラクター JSON と自動探索への依存を撤去 |
+| 4.6 | Courier・Welcome・Patrol の Lua ファイル、必要な Action、既定値の対応をコードに移行 | 行動の付随 JSON を撤去し、Lua の依存検査と配布対象の確認を維持。Scripts の配置変更は Phase 5 で実施 |
+
+現在の Designer はキャラクターの JSON と生成 API を使ってプロジェクトを検査する。移行中は各段階で必要な生成 API を更新し、Phase 5 でゲームフォルダから外す。実行時の定義は生成 API に依存させない。

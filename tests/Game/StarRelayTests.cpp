@@ -19,6 +19,13 @@ void DeliveryRegistration()
 {
     using namespace toy::kit::character;
     const auto game = std::filesystem::path(__FILE__).parent_path().parent_path().parent_path() / "Game/StarRelay";
+    const auto toby = ReadCharacter(game / "Studio/Characters/Toby.json");
+    const auto player = runtime::CharacterRegistry::ForRuntime(game, toby);
+    CHECK(toby.stateGraph.empty() && player.GraphId(toby) == "Courier");
+    const auto& courier = player.nativeGraphs.at("Courier");
+    CHECK(courier.initial == "Field" && courier.states.size() == 1 && courier.transitions.empty());
+    CHECK(courier.states.front().behavior == "StarRelay.Courier" && courier.states.front().implementation == "C++");
+    player.Validate(toby, courier);
     const auto master = ReadCharacter(game / "Studio/Characters/Master.json");
     const auto registry = runtime::CharacterRegistry::ForProject(game, master);
     const auto definition = runtime::ReadDefinition(game / "Studio/StateGraphs/Receptionist.json");

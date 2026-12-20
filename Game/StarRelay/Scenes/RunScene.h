@@ -14,6 +14,7 @@ class Delivery final : public toy::kit::CharacterModule
     void RegisterActions() override;
     void RegisterBehaviors() override;
     void RegisterConditions() override;
+    void RegisterStates() override;
 };
 
 // 配達ステージの開始から終了まで、登場人物とゲームの進行を管理する。

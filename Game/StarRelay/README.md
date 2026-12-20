@@ -19,7 +19,7 @@ cd build/relay-clean
 
 リポジトリ直下で `./build/relay-clean/GameApp --game CharacterDesigner` を実行して StarRelay を選ぶ。**Master → Behavior Designer → States → Greeting** から、引数と Lua を編集できる。[操作ガイド](../../doc/toykit/designers/character.md)も参照。ビルド先で起動した場合はコピーの編集になり、再ビルドで上書きされるので注意。
 
-- [Toby](Studio/Characters/Toby.json) の `stateGraph` は [Courier](Studio/StateGraphs/Courier.json) を参照する。Field の入力から移動、ジャンプ、磁石を要求する。
+- [Toby](Studio/Characters/Toby.json) の状態は [Delivery.cpp](Scenes/Delivery.cpp) の `CourierStateMachine` で定義し、`AssignTo("Toby")` で割り当てる。Field の入力から移動、ジャンプ、磁石を要求する。
 - [Master](Studio/Characters/Master.json) は [Receptionist](Studio/StateGraphs/Receptionist.json) を参照する。Waiting と Greeting の切り替えはこのファイルにある。
 - 各状態の Behavior が必要な Action を宣言し、キャラクター生成時に自動装備する。未登録の Action は生成時にエラーになる。配置には従来と同じキャラクター ID を使う。
 

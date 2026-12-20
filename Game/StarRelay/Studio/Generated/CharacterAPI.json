@@ -294,6 +294,9 @@
       "walkOffset": true
     }
   ],
+  "assignments": {
+    "Toby": "Courier"
+  },
   "behaviors": [
     {
       "defaults": {},
@@ -535,5 +538,25 @@
     "onInput",
     "onTick"
   ],
+  "stateGraphs": {
+    "Courier": {
+      "agent": {
+        "detectionDistance": 37.5,
+        "policy": "Nearest",
+        "switchCooldownSec": 1.5
+      },
+      "id": "Courier",
+      "initial": "Field",
+      "states": [
+        {
+          "behavior": "StarRelay.Courier",
+          "id": "Field",
+          "implementation": "C++"
+        }
+      ],
+      "transitions": [],
+      "version": 1
+    }
+  },
   "version": 1
 }
