@@ -35,6 +35,7 @@ public:
     void SetEnabled(bool enabled);
     void SetDetailsEnabled(bool enabled);
     bool IsDetailsEnabled() const { return mDetailsEnabled; }
+    bool IsProfilerVisible() const { return mProfilerVisible; }
     bool IsEnabled() const { return bool(mPanel); }
 
     void SetCollidersVisible(bool visible);
@@ -49,12 +50,12 @@ private:
 
     friend class ImGuiSystem;
     bool mDetailsEnabled{};
-    void OnVisibilityChanged(bool wasVisible);
+    bool mProfilerVisible{};
     void DrawPerformance();
     void DrawPanel(bool external);
     void DrawMainTab();
-    void DrawRenderTab();
-    void DrawGpuTab();
+    void DrawProfiler();
+    void DrawGpuProfile();
     void DrawAssetsTab();
     void DrawAudioTab();
     void DrawInputTab();

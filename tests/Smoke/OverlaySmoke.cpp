@@ -90,6 +90,19 @@ struct OverlaySmoke final : toy::Application
         CHECK(close.window.windowID && SDL_PushEvent(&close));
     }
 
+    void CyclePerformance(toy::DebugMonitor& monitor)
+    {
+        toy::detail::InputDevices devices;
+        toy::InputState input;
+        bool down[SDL_SCANCODE_COUNT]{};
+        down[SDL_SCANCODE_F3] = true;
+        for (int i = 0; i < 2; ++i)
+        {
+            devices.SampleKeyboard(input, down, {});
+            monitor.ProcessInput(input);
+        }
+    }
+
     void CheckColliderShortcut(toy::DebugMonitor& monitor)
     {
         // SDL_PushEvent では物理キー状態が変わらないため、押下と長押しを直接サンプリングする。
@@ -134,8 +147,9 @@ struct OverlaySmoke final : toy::Application
         {
         case 0:
             CheckColliderShortcut(*monitor);
-            monitor->SetEnabled(true);
-            monitor->SetDetailsEnabled(true);
+            CyclePerformance(*monitor);
+            CHECK(monitor->IsEnabled() && !monitor->IsProfilerVisible());
+            CHECK(!monitor->IsDetailsEnabled() && !gui->HasMonitorWindow());
             GetRenderer()->SetGpuProfileMode(toy::GpuProfileMode::Passes);
             panel = gui->RegisterPanel([this] {
                 CHECK(ImGui::GetIO().BackendRendererUserData);
@@ -159,13 +173,20 @@ struct OverlaySmoke final : toy::Application
             CHECK(flow.IsSceneSelectorOpen());
             PressShortcut(SDL_SCANCODE_F2);
             break;
+        case 2:
+            CHECK(!gui->HasMonitorWindow());
+            CyclePerformance(*monitor);
+            CHECK(monitor->IsProfilerVisible() && !monitor->IsDetailsEnabled());
+            monitor->SetDetailsEnabled(true);
+            break;
         case 3:
             OpenChild();
             PressShortcut(SDL_SCANCODE_F1);
             CHECK(draws > 0 && monitor->IsEnabled() && monitor->IsDetailsEnabled());
             CHECK(gui->HasMonitorWindow() == UsesEditorWindow());
-            monitor->SetEnabled(false);
-            CHECK(monitor->IsDetailsEnabled());
+            CyclePerformance(*monitor);
+            CHECK(!monitor->IsEnabled() && !monitor->IsProfilerVisible() && monitor->IsDetailsEnabled());
+            CHECK(GetRenderer()->GetGpuProfile().mode == toy::GpuProfileMode::Off);
             flow.ToggleSceneSelector();
             flow.ToggleSceneEditor();
             CHECK(flow.IsSceneEditorOpen());
@@ -186,6 +207,9 @@ struct OverlaySmoke final : toy::Application
             CHECK(!monitor->IsEnabled() && monitor->IsDetailsEnabled());
             CHECK(gui->HasMonitorWindow() == UsesEditorWindow());
             monitor->SetEnabled(true);
+            CyclePerformance(*monitor);
+            CHECK(monitor->IsProfilerVisible());
+            GetRenderer()->SetGpuProfileMode(toy::GpuProfileMode::Passes);
             CHECK(gui->HasEditorWindow() == UsesEditorWindow());
             PressTab();
             CHECK(SDL_SetWindowSize(GetSDLWindow(), 960, 540));

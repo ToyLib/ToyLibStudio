@@ -12,37 +12,28 @@ namespace toy {
 void DebugMonitor::SetEnabled(bool enabled)
 {
     if (enabled == IsEnabled()) return;
-    const bool wasVisible = IsEnabled() || mDetailsEnabled;
     if (enabled)
     {
         auto* gui = ImGuiSystem::Get(mApp);
         if (!gui) return;
         mPanel = gui->RegisterPanel([this] { DrawPerformance(); });
+        mNextSample = mSampleCount = 0;
+        mSmoothedFPS = mApp.GetDebugStats().FPS;
+        SampleStats();
     }
-    else mPanel.reset();
-    OnVisibilityChanged(wasVisible);
+    else
+    {
+        mPanel.reset();
+        mProfilerVisible = false;
+        if (auto* renderer = mApp.GetRenderer()) renderer->SetGpuProfileMode(GpuProfileMode::Off);
+    }
 }
 
 void DebugMonitor::SetDetailsEnabled(bool enabled)
 {
     if (enabled == mDetailsEnabled) return;
-    const bool wasVisible = IsEnabled() || mDetailsEnabled;
     mDetailsEnabled = enabled;
-    OnVisibilityChanged(wasVisible);
-}
-
-void DebugMonitor::OnVisibilityChanged(bool wasVisible)
-{
-    // 片方だけを閉じても、残っている表示の履歴と GPU 計測を維持する。
-    if (!IsEnabled() && !mDetailsEnabled)
-    {
-        if (auto* renderer = mApp.GetRenderer()) renderer->SetGpuProfileMode(GpuProfileMode::Off);
-        return;
-    }
-    if (wasVisible) return;
-    mNextSample = mSampleCount = 0;
-    mSmoothedFPS = mApp.GetDebugStats().FPS;
-    SampleStats();
+    if (enabled && !IsEnabled()) SampleStats();
 }
 
 void DebugMonitor::SetCollidersVisible(bool visible)
@@ -65,7 +56,7 @@ void DebugMonitor::SampleStats()
     mRefreshAccum = 0.0f;
     mSnapshot = mApp.GetDebugStats();
     mAssetSnapshot.reset();
-    mGpuSnapshot = mApp.GetRenderer()->GetGpuProfile();
+    if (IsEnabled()) mGpuSnapshot = mApp.GetRenderer()->GetGpuProfile();
     mSnapshot.FPS = mSmoothedFPS;
 }
 
@@ -83,10 +74,13 @@ void DebugMonitor::Update()
     }
 
     // 瞬間的な落ち込みを残すためグラフは実測値、見出しは平滑化した値を使う。
-    mFPSHistory[mNextSample] = fps;
-    mNextSample = (mNextSample + 1) % HistorySize;
-    mSampleCount = std::min(mSampleCount + 1, HistorySize);
-    mSmoothedFPS = mSmoothedFPS == 0.0f ? fps : mSmoothedFPS * 0.8f + fps * 0.2f;
+    if (IsEnabled())
+    {
+        mFPSHistory[mNextSample] = fps;
+        mNextSample = (mNextSample + 1) % HistorySize;
+        mSampleCount = std::min(mSampleCount + 1, HistorySize);
+        mSmoothedFPS = mSmoothedFPS == 0.0f ? fps : mSmoothedFPS * 0.8f + fps * 0.2f;
+    }
 
     mRefreshAccum += stats.DeltaTimeMs * 0.001f;
     if (mRefreshAccum >= mRefreshInterval)
@@ -137,7 +131,7 @@ void DebugMonitor::DrawRendererSettings()
     }
 }
 
-void DebugMonitor::DrawGpuTab()
+void DebugMonitor::DrawGpuProfile()
 {
     auto& renderer = *mApp.GetRenderer();
     auto& snapshot = mGpuSnapshot;
@@ -200,37 +194,42 @@ void DebugMonitor::DrawGpuTab()
 void DebugMonitor::DrawPerformance()
 {
     const auto size = ImGui::GetIO().DisplaySize;
-    const float width = std::min(220.f, std::max(1.f, size.x - 12));
+    const float width = std::min(mProfilerVisible ? 344.f : 220.f, std::max(1.f, size.x - 12));
     ImGui::SetNextWindowPos({std::clamp(mPerformancePosition.x, 0.f, std::max(0.f, size.x - width)),
                              std::clamp(mPerformancePosition.y, 0.f, std::max(0.f, size.y - 40.f))},
                             ImGuiCond_Appearing);
     ImGui::SetNextWindowSize({width, 0});
+    const float height = std::max(40.f, size.y - mPerformancePosition.y - 8.f);
+    ImGui::SetNextWindowSizeConstraints({width, 0}, {width, height});
     ImGui::SetNextWindowBgAlpha(0.76f);
-    constexpr auto flags = ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_AlwaysAutoResize |
+    constexpr auto flags = ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_AlwaysAutoResize |
                            ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoFocusOnAppearing;
-    if (ImGui::Begin("###PerformanceMonitor", nullptr, flags))
+    if (ImGui::Begin(mProfilerVisible ? "###Profiler" : "###PerformanceMonitor", nullptr, flags))
     {
-        ImGui::TextDisabled("%s", mBackendName.c_str());
-        ImGui::SameLine();
-        ImGui::TextWrapped("%s", mDeviceName.c_str());
         ImGui::TextColored({mTextColor.x, mTextColor.y, mTextColor.z, 1}, "%.1f FPS", mSnapshot.FPS);
-        if (mSampleCount > 1)
-            ImGui::PlotLines("##FPS", mFPSHistory.data(), mSampleCount,
-                             mSampleCount == HistorySize ? mNextSample : 0, nullptr, 0.f, FLT_MAX, {-1, 32});
-        const auto timing = [](const char* label, float ms) {
-            ImGui::TextUnformatted(label);
+        ImGui::SameLine();
+        ImGui::TextDisabled("F3  %s", mProfilerVisible ? "Profiler" : "Compact");
+        if (mProfilerVisible) DrawProfiler();
+        else
+        {
+            if (mSampleCount > 1)
+                ImGui::PlotLines("##FPS", mFPSHistory.data(), mSampleCount,
+                                 mSampleCount == HistorySize ? mNextSample : 0, nullptr, 0.f, FLT_MAX, {-1, 32});
+            const auto timing = [](const char* label, float ms) {
+                ImGui::TextUnformatted(label);
+                ImGui::SameLine(94);
+                ImGui::Text("%7.2f ms", ms);
+            };
+            timing("Frame", mSnapshot.DeltaTimeMs);
+            timing("Update", mSnapshot.UpdateTotalTimeMs);
+            timing("Render", mSnapshot.RenderTimeMs);
+            const auto& gpu = mApp.GetRenderer()->GetGpuProfile();
+            if (gpu.mode != GpuProfileMode::Off && gpu.session == mGpuSnapshot.session && mGpuSnapshot.latest.frame)
+                timing("GPU", mGpuSnapshot.latest.ms);
+            ImGui::Text("Draw calls");
             ImGui::SameLine(94);
-            ImGui::Text("%7.2f ms", ms);
-        };
-        timing("Frame", mSnapshot.DeltaTimeMs);
-        timing("Update", mSnapshot.UpdateTotalTimeMs);
-        timing("Render", mSnapshot.RenderTimeMs);
-        const auto& gpu = mApp.GetRenderer()->GetGpuProfile();
-        if (gpu.mode != GpuProfileMode::Off && gpu.session == mGpuSnapshot.session && mGpuSnapshot.latest.frame)
-            timing("GPU", mGpuSnapshot.latest.ms);
-        ImGui::Text("Draw calls");
-        ImGui::SameLine(94);
-        ImGui::Text("%7d", mSnapshot.DrawCallCount);
+            ImGui::Text("%7d", mSnapshot.DrawCallCount);
+        }
     }
     const auto pos = ImGui::GetWindowPos();
     mPerformancePosition = Vector2(pos.x, pos.y);
@@ -258,12 +257,10 @@ void DebugMonitor::DrawPanel(bool external)
         flags |= ImGuiWindowFlags_AlwaysAutoResize;
     }
     const auto& stats = mSnapshot;
-    // FPS が変わっても同じウィンドウとして扱う。
     char title[96];
-    std::snprintf(title, sizeof(title), "%s  Debug Monitor    %.1f FPS###ToyLibDebugMonitor", shortcut::Monitor.name, stats.FPS);
+    std::snprintf(title, sizeof(title), "%s  Debug Monitor###ToyLibDebugMonitor", shortcut::Monitor.name);
     if (ImGui::Begin(title, nullptr, flags))
     {
-        if (external) ImGui::Text("%.1f FPS", stats.FPS);
         ImGui::TextWrapped("%s", mDeviceName.c_str());
         ImGui::TextDisabled("%s   %d x %d", mBackendName.c_str(), stats.ScreenW, stats.ScreenH);
 
@@ -276,8 +273,6 @@ void DebugMonitor::DrawPanel(bool external)
             struct Tab { const char* label; DrawTab draw; };
             static constexpr Tab tabs[] = {
                 {"Main", &DebugMonitor::DrawMainTab},
-                {"Render", &DebugMonitor::DrawRenderTab},
-                {"GPU", &DebugMonitor::DrawGpuTab},
                 {"Assets", &DebugMonitor::DrawAssetsTab},
                 {"Audio", &DebugMonitor::DrawAudioTab},
                 {"Input", &DebugMonitor::DrawInputTab},
@@ -310,7 +305,9 @@ void DebugMonitor::ProcessInput(const InputState& state)
 {
     if (state.Keyboard.Pressed(shortcut::Performance.key))
     {
-        SetEnabled(!IsEnabled());
+        if (!IsEnabled()) SetEnabled(true);
+        else if (!mProfilerVisible) mProfilerVisible = true;
+        else SetEnabled(false);
     }
 
     if (state.Keyboard.Pressed(shortcut::Monitor.key))
