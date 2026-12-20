@@ -90,7 +90,7 @@ private:
         return actor;
     }
 
-    void ValidateLayout(const SceneDesc& scene, SceneDiagnostics& report) const override
+    void ValidateLayout(const SceneLayoutDesc& scene, SceneDiagnostics& report) const override
     {
         for (const auto* id : {"Dial", "Wolf", "CatStart", "CatEnd"})
         {

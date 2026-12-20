@@ -1313,8 +1313,8 @@ void CheckOcean(toy::Application& app)
 
 void CheckOceanPanel(IScene& field, toy::Application& app)
 {
-    const auto& scene = *field.GetSceneDesc();
-    toy::kit::gear::LayoutDraft draft(scene);
+    const auto& scene = *field.GetSceneLayoutDesc();
+    toy::kit::gear::LayoutDraft draft(*field.GetLayoutDocument());
     const auto it = std::find_if(scene.grounds.begin(), scene.grounds.end(),
                                  [](const auto& ground) { return ground.ocean; });
     CHECK(it != scene.grounds.end());
@@ -1411,9 +1411,9 @@ void CheckFieldBoundary(toy::Application& app)
     auto* mirror = field.CaptureActor("FieldMirror")->GetComponent<MountedCapture>();
     CHECK(mirror && mirror->GetColorTexture()->GetWidth() == 256);
     const auto area = *field.GetPlayArea();
-    CHECK(field.GetSceneDesc() && !field.GetSceneDesc()->playArea);
+    CHECK(field.GetSceneLayoutDesc() && !field.GetSceneLayoutDesc()->playArea);
     CHECK(field.StaticObjects().contains("Object/Tree"));
-    const auto& objects = field.GetSceneDesc()->staticObjects;
+    const auto& objects = field.GetSceneLayoutDesc()->staticObjects;
     const auto tree = std::ranges::find(objects, "Object/Tree", &ScenePlacement::type);
     CHECK(tree != objects.end());
     const auto* preview = field.FindPreviewTarget(tree->position);

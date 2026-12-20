@@ -18,7 +18,7 @@ struct RelayProbe
 {
     static void Ready(RunScene& scene)
     {
-        CHECK(scene.GetSceneDesc() && scene.GetSceneDesc()->sourcePath.empty());
+        CHECK(scene.GetSceneLayoutDesc() && !scene.GetLayoutDocument());
         auto* env = scene.GetEnvironment();
         CHECK(env && env->IsCodeDefined() && env->Path().empty() && !env->SupportsPresets());
         const auto& sky = env->Settings();

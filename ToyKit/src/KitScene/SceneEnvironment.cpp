@@ -1,5 +1,5 @@
 #include "KitScene/SceneEnvironment.h"
-#include "KitScene/SceneDesc.h"
+#include "KitScene/SceneLayoutDesc.h"
 #include "Graphics/Effect/ParticleComponent.h"
 #include "Environment/EnvironmentSystem.h"
 #include "Engine/Core/Application.h"

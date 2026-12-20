@@ -443,7 +443,7 @@ struct OverlaySmoke final : toy::Application
         case 46:
         {
             // C++ の配置を JSON 下書きに変換せず、他のタブを描画してから閉じる。
-            CHECK(viewer->HasSession() && flow.CurrentScene()->GetSceneDesc()->sourceJson.empty());
+            CHECK(viewer->HasSession() && flow.CurrentScene()->GetSceneLayoutDesc() && !flow.CurrentScene()->GetLayoutDocument());
             CHECK(flow.RequestChange("Lobby") && !viewer->HasSession());
             CHECK(flow.RequestChange("Room") && !GetUIStack()->IsGamePaused());
             break;

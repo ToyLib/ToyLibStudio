@@ -17,7 +17,7 @@ struct RunScene final : toy::kit::IScene
     toy::kit::TimedRound round{15.f};
     toy::kit::Character* player = nullptr;
 
-    void ValidateLayout(const toy::kit::SceneDesc& scene, toy::kit::SceneDiagnostics& report) const override
+    void ValidateLayout(const toy::kit::SceneLayoutDesc& scene, toy::kit::SceneDiagnostics& report) const override
     {
         // 配置と NPC 定義の両方がないと、クリア条件の操作を受け付けられません。
         for (const auto& npc : scene.npcs)

@@ -2,7 +2,7 @@
 #include "KitCharacter/Control/PlayerControls.h"
 #include "TestBody.h"
 #include "KitScript/LuaBehavior.h"
-#include "KitScene/SceneDesc.h"
+#include "KitScene/SceneLayoutDesc.h"
 #include "KitBehavior/PatrolBehavior.h"
 #include "KitGameplay/Cooldown.h"
 #include "KitGameplay/TimedRound.h"
@@ -395,7 +395,7 @@ void PatrolDestinations()
 {
     toy::Application app;
     Body body(app);
-    SceneDesc scene;
+    SceneLayoutDesc scene;
     scene.markers = {{"Z", Vector3(1,0,0)}, {"Other", Vector3(9,0,9)}, {"A", Vector3(2,0,0)}};
     scene.markers[0].group = scene.markers[2].group = "Town";
     scene.markers[0].wait = 1.f;

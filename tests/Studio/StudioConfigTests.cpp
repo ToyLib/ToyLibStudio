@@ -236,16 +236,15 @@ void StandardAssets()
     CHECK(assets.ResolveLogicalPath(font) == standard / "Font/rounded-mplus-1c-bold.ttf");
     CHECK(fs::is_regular_file(assets.ResolveLogicalPath(font)));
     CHECK(character::ScanCharacters(game).empty());
-    SceneDesc blank;
-    blank.sourceJson = "{}";
-    blank.sourcePath = (game / "Studio/Scenes/Run/Layout.json").string();
-    blank.newLayout = true;
-    fs::create_directories(fs::path(blank.sourcePath).parent_path());
+    SceneLayoutDocument blank;
+    blank.path = (game / "Studio/Scenes/Run/Layout.json").string();
+    blank.isNew = true;
+    fs::create_directories(fs::path(blank.path).parent_path());
     gear::LayoutDraft draft(blank);
     draft.Add(gear::LayoutDraft::Player, "Toby");
     CHECK(SaveSceneLayout(blank, draft.Serialize().dump()));
-    auto loaded = LoadSceneDesc(blank.sourcePath);
-    CHECK(loaded && loaded->player && loaded->player->type == "Toby");
+    auto loaded = LoadSceneLayout(blank.path);
+    CHECK(loaded && loaded->desc.player && loaded->desc.player->type == "Toby");
     CHECK(gear::LayoutDraft(*loaded).Serialize()["player"]["type"] == "Toby");
 
     for (size_t i = 0; i < std::size(StandardGroups); ++i)
@@ -346,22 +345,22 @@ void StandardAssets()
     example.Current().Move(Vector3(3,0,0));
     example.grounds.push_back({{"model", "ToyKit/Terrain/Field.glb"}});
     CHECK(SaveSceneLayout(*loaded, example.Serialize().dump()));
-    loaded = LoadSceneDesc(blank.sourcePath);
-    CHECK(loaded && loaded->grounds.size() == 1 && loaded->npcs.size() == 1);
-    CHECK(loaded->staticObjects.size() == 1 && loaded->staticObjects.front().type == "Object/Tree");
+    loaded = LoadSceneLayout(blank.path);
+    CHECK(loaded && loaded->desc.grounds.size() == 1 && loaded->desc.npcs.size() == 1);
+    CHECK(loaded->desc.staticObjects.size() == 1 && loaded->desc.staticObjects.front().type == "Object/Tree");
     fs::create_directories(game / "Studio/HUDs");
     gear::HudEditor editor(game, "Run");
     editor.hud = ParseHudLayout(R"({"version":1,"id":"Run","slots":[
         {"id":"Energy","type":"Gauge","widget":{},"layout":{"size":[200,24]}}]})");
     editor.Save();
     const auto hud = LoadSceneHud(game, "Run");
-    SceneDiagnostics check{assets, loaded->sourcePath, "HUDs/Run.json"};
-    check.CheckLayout(*loaded);
+    SceneDiagnostics check{assets, loaded->path, "HUDs/Run.json"};
+    check.CheckLayout(loaded->desc);
     check.CheckHud(hud, {});
     check.RequireWidget(hud, "Energy", HudSlotType::Gauge);
     CHECK(check.issues.empty());
     fs::rename(mesh, standard / "Models/Hero/temp.gltf");
-    check.CheckLayout(*loaded);
+    check.CheckLayout(loaded->desc);
     CHECK(check.issues.size() == 1 && check.issues[0].find("Toby.json [Toby]") != std::string::npos &&
           check.issues[0].find(hero) != std::string::npos);
     fs::rename(standard / "Models/Hero/temp.gltf", mesh);
@@ -669,7 +668,7 @@ void StudioAssetPaths()
     saveRole("Player", CharacterRole::Player);
     Town town;
     town.Init({&app});
-    CHECK(town.GetSceneDesc() && town.GetSceneDesc()->newLayout);
+    CHECK(town.GetLayoutDocument() && town.GetLayoutDocument()->isNew);
     CHECK(town.NPCs().contains("Guide") && town.Enemies().contains("Scout"));
     CHECK(town.Companions().contains("Ally") && !town.NPCs().contains("Ally"));
     CHECK(town.CharacterNames().size() == 3);
@@ -735,7 +734,7 @@ void StudioAssetPaths()
     custom.Unload();
     town.RefreshCharacters();
     CHECK(!town.Enemies().contains("Scout"));
-    CHECK(SaveSceneLayout(*town.GetSceneDesc(), "{}"));
+    CHECK(SaveSceneLayout(*town.GetLayoutDocument(), "{}"));
     CHECK(fs::is_regular_file(project / "Studio/Scenes/Town/Layout.json"));
     toy::kit::ParticleDefinition fx;
     fx.id = "Fire";
@@ -787,7 +786,7 @@ void StudioAssetPaths()
     CHECK(invalid(savedFx));
     town.RefreshStudioObjects();
     CHECK(town.Particles().contains("Fire"));
-    gear::LayoutDraft placement(*town.GetSceneDesc());
+    gear::LayoutDraft placement(*town.GetLayoutDocument());
     placement.Add(gear::LayoutDraft::Companion,"Ally");
     CHECK(placement.Serialize().at("companions")[0].at("type") == "Ally");
     placement.Add(gear::LayoutDraft::Particle,"Fire");
@@ -797,10 +796,10 @@ void StudioAssetPaths()
     placement.Delete();
     CHECK(placement.Serialize().at("particles")[0].at("type") == "Fire");
     const auto layoutFile = project / "Studio/Scenes/Town/Layout.json";
-    const auto layout = LoadSceneDesc(layoutFile.string());
+    const auto layout = LoadSceneLayout(layoutFile.string());
     CHECK(layout && SaveSceneLayout(*layout, placement.Serialize().dump()));
-    const auto roundTrip = LoadSceneDesc(layoutFile.string());
-    CHECK(roundTrip && roundTrip->particles.size() == 1 && roundTrip->particles[0].position == Vector3(1,2,3));
+    const auto roundTrip = LoadSceneLayout(layoutFile.string());
+    CHECK(roundTrip && roundTrip->desc.particles.size() == 1 && roundTrip->desc.particles[0].position == Vector3(1,2,3));
     CHECK(gear::LayoutDraft(*roundTrip).Serialize() == placement.Serialize());
     const auto rock = project / "Studio/Objects/Rock.glb";
     std::ofstream(rock) << "mesh";

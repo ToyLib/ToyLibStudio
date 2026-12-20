@@ -1,7 +1,7 @@
 #pragma once
 #include "Project.h"
 #include "KitBehavior/PatrolBehavior.h"
-#include "KitScene/SceneDesc.h"
+#include "KitScene/SceneLayoutDesc.h"
 #include "Physics/ColliderFlags.h"
 #include "StateGraphView.h"
 #include "ActionInspector.h"
@@ -148,7 +148,7 @@ public:
         });
         if (sampleRoute)
         {
-            toy::kit::SceneDesc layout;
+            toy::kit::SceneLayoutDesc layout;
             for (float x : {-3.f, 3.f})
             {
                 toy::kit::SceneMarker point;

@@ -62,9 +62,9 @@ bool IScene::SnapToTop(Vector3& position, const Vector3* source) const
     }
     position.y = hit.y;
     // 中心が原点の箱も底面で接地させる。キャラクターの原点は足元。
-    if (actor && mLayout)
+    if (const auto* layout = GetSceneLayoutDesc(); actor && layout)
     {
-        for (const auto& item : mLayout->staticObjects)
+        for (const auto& item : layout->staticObjects)
         {
             if (&item.position != source)
             {
@@ -81,11 +81,8 @@ bool IScene::SnapToTop(Vector3& position, const Vector3* source) const
     return true;
 }
 
-void IScene::SetLayout(SceneDesc layout)
+void IScene::SetLayout(SceneLayoutDesc layout)
 {
-    layout.sourcePath.clear();
-    layout.sourceJson.clear();
-    layout.newLayout = false;
     mLayout = std::move(layout);
 }
 
@@ -96,29 +93,30 @@ void IScene::ReadLayout(const std::string& dir)
     if (!std::filesystem::exists(path, ec) && !ec)
     {
         // 初回保存まではファイルを作らない。
-        mLayout.emplace();
-        mLayout->sourcePath = path.string();
-        mLayout->sourceJson = "{}";
-        mLayout->newLayout = true;
+        mLayout = SceneLayoutDocument{.path = path.string(), .isNew = true};
+    }
+    else if (auto document = LoadSceneLayout(path.string(), &mLayoutError))
+    {
+        mLayout = std::move(*document);
     }
     else
     {
         mLayoutPath = path.string();
-        mLayout = LoadSceneDesc(mLayoutPath, &mLayoutError);
     }
 }
 
 void IScene::ApplyLayout()
 {
-    mStage.ApplyLayout(*mLayout);
-    if (!mLayout->staticObjects.empty() || !mLayout->particles.empty())
+    auto* layout = LayoutDesc(mLayout);
+    mStage.ApplyLayout(*layout);
+    if (!layout->staticObjects.empty() || !layout->particles.empty())
     {
         RefreshStudioObjects();
     }
     // 固定位置の床を先に構築し、自動配置の小物は配列順に積み上げる。
     for (bool onTop : {false, true})
     {
-        for (auto& item : mLayout->staticObjects)
+        for (auto& item : layout->staticObjects)
         {
             if (item.onTop != onTop)
             {
@@ -155,23 +153,23 @@ void IScene::ApplyLayout()
             SnapToTop(item.position);
         }
     };
-    if (mLayout->player)
+    if (layout->player)
     {
-        resolve(*mLayout->player);
+        resolve(*layout->player);
     }
-    for (auto& item : mLayout->npcs)
-    {
-        resolve(item);
-    }
-    for (auto& item : mLayout->companions)
+    for (auto& item : layout->npcs)
     {
         resolve(item);
     }
-    for (auto& item : mLayout->particles)
+    for (auto& item : layout->companions)
     {
         resolve(item);
     }
-    detail::PlaceRegistered(mLayout->particles, mParticleFactories);
+    for (auto& item : layout->particles)
+    {
+        resolve(item);
+    }
+    detail::PlaceRegistered(layout->particles, mParticleFactories);
 }
 
 } // namespace toy::kit

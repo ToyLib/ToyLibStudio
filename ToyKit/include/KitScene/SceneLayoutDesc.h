@@ -139,11 +139,10 @@ struct Background2DDesc
 };
 
 //=============================================================================
-// SceneDesc
+// SceneLayoutDesc
 //  地形、配置物、キャラクター、敵の出現地点をまとめたシーンの初期配置。
-//  編集時の変更検出に使うため、読み込み元のパスと JSON も保持する。
 //=============================================================================
-struct SceneDesc
+struct SceneLayoutDesc
 {
     std::vector<SceneMarker> markers;
     MarkerView Markers() const { return MarkerView(markers); }
@@ -157,17 +156,6 @@ struct SceneDesc
     std::vector<ScenePlacement> staticObjects, particles;
     std::vector<ScenePlacement> npcs, companions;
     std::vector<SpawnerDesc> spawners;
-
-    // 読み込み後の外部変更を保存時に検出する。
-    std::string sourcePath;
-    std::string sourceJson;
-    bool newLayout { false };
 };
-
-// 読み込み時と同じ検証を行い、外部で変更されていない場合だけ置き換える。
-bool SaveSceneLayout(const SceneDesc& scene, const std::string& json);
-
-std::optional<SceneDesc> ParseSceneLayout(const std::string& path, const std::string& json, std::string& error);
-std::optional<SceneDesc> LoadSceneDesc(const std::string& path, std::string* error = nullptr);
 
 } // namespace toy::kit

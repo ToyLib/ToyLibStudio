@@ -12,19 +12,20 @@ namespace toy::kit {
 void IScene::InspectLayout(SceneDiagnostics& report, const std::string* layoutDraft) const
 {
     const std::string id = GetSceneID();
-    report.layoutFile = mLayout ? mLayout->sourcePath : mLayoutPath;
-    if (mLayout && report.layoutFile.empty())
+    const auto* document = GetLayoutDocument();
+    report.layoutFile = document ? document->path : mLayoutPath;
+    if (GetSceneLayoutDesc() && report.layoutFile.empty())
     {
         report.layoutFile = id + " (C++ Layout)";
     }
     std::string error = mLayoutError;
-    std::optional<SceneDesc> draft;
-    const auto* layout = GetSceneDesc();
+    std::optional<SceneLayoutDocument> draft;
+    const auto* layout = GetSceneLayoutDesc();
     if (layoutDraft)
     {
         // 下書きの解析に失敗した場合も、読み込み済みのレイアウトに戻さず下書きのエラーを報告する。
         draft = ParseSceneLayout(report.layoutFile, *layoutDraft, error);
-        layout = draft ? &*draft : nullptr;
+        layout = draft ? &draft->desc : nullptr;
     }
     if (!error.empty())
     {

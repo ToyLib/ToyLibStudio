@@ -18,7 +18,8 @@
 
 // KitScene
 #include "KitScene/IScene.h"
-#include "KitScene/SceneDesc.h"
+#include "KitScene/SceneLayoutDesc.h"
+#include "KitScene/SceneLayoutDocument.h"
 #include "KitScene/SceneStage.h"
 #include "KitScene/SceneDiagnostics.h"
 

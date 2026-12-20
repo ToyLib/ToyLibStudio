@@ -1,6 +1,6 @@
 #pragma once
 
-#include "KitScene/SceneDesc.h"
+#include "KitScene/SceneLayoutDocument.h"
 #include "Utils/JsonHelper.h"
 #include <algorithm>
 #include <map>
@@ -133,22 +133,22 @@ public:
     size_t index  { 0 };
     bool selected           { false };
 
-    explicit LayoutDraft(const SceneDesc& scene)
-        : nameBoard(scene.nameBoard), background2D(scene.background2D), postEffect(scene.postEffect),
-          playArea(scene.playArea), root(Json::parse(scene.sourceJson))
+    explicit LayoutDraft(const SceneLayoutDocument& document)
+        : nameBoard(document.desc.nameBoard), background2D(document.desc.background2D), postEffect(document.desc.postEffect),
+          playArea(document.desc.playArea), root(Json::parse(document.sourceJson))
     {
         if (root.contains("ground"))
         {
-            for (const auto& ground : scene.grounds)
+            for (const auto& ground : document.desc.grounds)
             {
                 groundSources.push_back(&ground);
             }
             root.at("ground").get_to(grounds);
         }
         groups.push_back({Player, "Player", {}, {}});
-        if (scene.player)
+        if (document.desc.player)
         {
-            groups.back().rows.push_back({root.at("player"), root.at("player"), &scene.player->position});
+            groups.back().rows.push_back({root.at("player"), root.at("player"), &document.desc.player->position});
         }
 
         auto placements = [&](Kind kind, const char* key, const char* name, const auto& items) {
@@ -163,19 +163,19 @@ public:
                 rows.push_back({entry, entry, &items.at(rows.size()).position});
             }
         };
-        placements(NPC, "npcs", "NPCs", scene.npcs);
-        placements(Particle, "particles", "Particles", scene.particles);
-        placements(Companion, "companions", "Companions", scene.companions);
-        placements(Static, "staticObjects", "Static objects", scene.staticObjects);
+        placements(NPC, "npcs", "NPCs", document.desc.npcs);
+        placements(Particle, "particles", "Particles", document.desc.particles);
+        placements(Companion, "companions", "Companions", document.desc.companions);
+        placements(Static, "staticObjects", "Static objects", document.desc.staticObjects);
         groups.push_back({Marker, "Markers", {}, {}});
-        for (size_t i = 0; i < scene.markers.size(); ++i)
+        for (size_t i = 0; i < document.desc.markers.size(); ++i)
         {
             const auto& item = root.at("markers").at(i);
-            groups.back().rows.push_back({item, item, &scene.markers[i].position});
+            groups.back().rows.push_back({item, item, &document.desc.markers[i].position});
         }
-        for (size_t i = 0; i < scene.spawners.size(); ++i)
+        for (size_t i = 0; i < document.desc.spawners.size(); ++i)
         {
-            const auto& src = scene.spawners[i];
+            const auto& src = document.desc.spawners[i];
             const auto& obj = root.at("spawners").at(i);
             groups.push_back({Enemy, src.type, {}, obj});
             for (size_t j = 0; j < src.points.size(); ++j)

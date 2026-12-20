@@ -7,6 +7,7 @@
 #include "Render/VK/VKRenderer.h"
 #include "Physics/BoundingVolumeComponent.h"
 #include <cmath>
+#include <type_traits>
 #include <fstream>
 #include "Input/Shortcuts.h"
 #include "KitCore/GameApplication.h"
@@ -86,7 +87,7 @@ void CodeLayout()
         }
         void DefineWorld() override
         {
-            SceneDesc layout;
+            SceneLayoutDesc layout;
             layout.markers.push_back({.id = "Start", .position = Vector3(1, 0, 2)});
             SetLayout(std::move(layout));
         }
@@ -115,9 +116,9 @@ void CodeLayout()
     auto& audio = room->GetAudio();
     CHECK(audio.IsCodeDefined() && audio.Settings().mode == BGMMode::Stop);
     CHECK(!audio.Reload() && !audio.Save({}));
-    const auto* layout = room->GetSceneDesc();
-    CHECK(layout && layout->sourcePath.empty() && layout->sourceJson.empty() && !layout->newLayout);
-    CHECK(!SaveSceneLayout(*layout, "{}"));
+    const auto* layout = room->GetSceneLayoutDesc();
+    CHECK(layout && !room->GetLayoutDocument());
+    static_assert(!std::is_invocable_v<decltype(SaveSceneLayout), const SceneLayoutDesc&, const std::string&>);
     CHECK(fs::file_size(file) == 6);
     flow.Shutdown();
     fs::remove_all(root);

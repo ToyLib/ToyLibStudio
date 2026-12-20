@@ -1,6 +1,6 @@
 #pragma once
 
-#include "KitScene/SceneDesc.h"
+#include "KitScene/SceneLayoutDesc.h"
 #include "KitStudio/StudioPaths.h"
 
 namespace toy::kit::detail {

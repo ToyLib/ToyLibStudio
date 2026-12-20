@@ -8,7 +8,7 @@
 
 namespace toy::kit {
 
-struct SceneDesc;
+struct SceneLayoutDesc;
 
 // 同じグループの地点を Layout 順に巡回する。移動側が到着を報告するまで目的地を保持する。
 class PatrolBehavior final : public IBehavior
@@ -19,7 +19,7 @@ public:
     using MoveTo = std::function<bool(Prefab&, const Vector3&, float)>;
     // 構築時に各地点の座標と待機時間をコピーする。地点が 2 個未満、または moveTo が空なら
     // std::invalid_argument を送出する。
-    PatrolBehavior(const SceneDesc& scene, const std::string& group, MoveTo moveTo,
+    PatrolBehavior(const SceneLayoutDesc& scene, const std::string& group, MoveTo moveTo,
                    int walkClip = -1, int idleClip = -1);
     void OnUpdate(Prefab& body, float dt) override;
     // 到着時に次の地点へ切り替わるため、待機中も次に向かう座標を返す。

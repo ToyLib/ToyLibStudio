@@ -2,7 +2,7 @@
 #include "KitStudio/StudioPaths.h"
 
 #include "GearUI/EditorUI.h"
-#include "KitScene/SceneDesc.h"
+#include "KitScene/SceneLayoutDesc.h"
 #include "KitScene/SceneEnvironment.h"
 #include <imgui.h>
 #include <imgui_stdlib.h>

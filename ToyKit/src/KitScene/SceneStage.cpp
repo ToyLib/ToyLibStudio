@@ -17,10 +17,10 @@
 
 namespace toy::kit {
 
-void SceneStage::ApplyLayout(const SceneDesc& layout)
+void SceneStage::ApplyLayout(const SceneLayoutDesc& layout)
 {
     ApplyNameBoardDistance(layout.nameBoard);
-    if (!layout.newLayout)
+    if (const auto* document = mScene.GetLayoutDocument(); !document || !document->isNew)
     {
         ApplyBackground(layout.background2D);
     }

@@ -55,7 +55,7 @@ void SceneDiagnostics::Asset(const std::string& file, const std::string& id, con
 }
 
 // 配置データ内の参照を検査し、問題のある配置をエディターから特定できるようにする。
-void SceneDiagnostics::CheckLayout(const SceneDesc& scene)
+void SceneDiagnostics::CheckLayout(const SceneLayoutDesc& scene)
 {
     if (scene.background2D.enabled)
     {

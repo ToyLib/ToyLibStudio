@@ -18,7 +18,7 @@
 
 | 用途 | 型 |
 |---|---|
-| シーンと環境 | SceneDesc、GroundDesc、Background2DDesc、SpawnerDesc、SpawnPointDesc、EnvironmentDesc |
+| シーンと環境 | SceneLayoutDesc、GroundDesc、Background2DDesc、SpawnerDesc、SpawnPointDesc、EnvironmentDesc |
 | キャラクター生成・制御 | CharacterDesc、PlayerControlDesc、PlayerSpawnDesc、NPCTalkDesc |
 | 行動・戦闘 | CompanionDesc、ChaseBehaviorDesc、FleeBehaviorDesc、TargetingDesc、CombatBehaviorDesc |
 | オブジェクト・生成管理 | StaticObjectDesc、EffectActorDesc、LifecycleDesc |
@@ -30,7 +30,7 @@
 
 ## 配置
 
-[SceneDesc](../../../ToyKit/include/KitScene/SceneDesc.h) を DefineWorld から SetLayout に渡す。現在は [SetLayout](../../../ToyKit/src/KitScene/IScene_Layout.cpp) が sourcePath、sourceJson、newLayout をクリアする。これらは文書側へ移す候補。[Layout.json の読み込み](../../../ToyKit/src/KitScene/SceneDesc.cpp)は ParseSceneLayout で構文と値を検査する。SetLayout 自体は同じ検査を通らない。[Gear Layout](../../../ToyKitGear/src/GearEditor/Layout) は LayoutDraft の JSON を Serialize し、SaveSceneLayout で再検査・競合確認する。
+[SceneLayoutDesc](../../../ToyKit/include/KitScene/SceneLayoutDesc.h) を DefineWorld から SetLayout に渡す。Phase 1 では [SetLayout](../../../ToyKit/src/KitScene/IScene_Layout.cpp) が sourcePath、sourceJson、newLayout をクリアしていた。Phase 2.1 で SceneLayoutDocument に分離。[Layout.json の読み込み](../../../ToyKit/src/KitScene/SceneLayoutDocument.cpp)は ParseSceneLayout で構文と値を検査する。SetLayout 自体は同じ検査を通らない。[Gear Layout](../../../ToyKitGear/src/GearEditor/Layout) は LayoutDraft の JSON を Serialize し、SaveSceneLayout で再検査・競合確認する。
 
 | Desc の項目と初期値 | 現行 JSON の表現・省略 | Gear の操作と制約 |
 |---|---|---|

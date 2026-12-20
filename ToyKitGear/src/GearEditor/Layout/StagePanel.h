@@ -101,7 +101,7 @@ public:
         return dirty;
     }
 
-    void Restore(IScene& scene, const SceneDesc& layout)
+    void Restore(IScene& scene, const SceneLayoutDesc& layout)
     {
         scene.GetStage().ApplyNameBoardDistance(layout.nameBoard);
         if (previewPost)

@@ -119,7 +119,8 @@ void IScene::BindCaptureTargets()
     {
         targets["Player"] = player->GetActorHandle();
     }
-    for (const auto* group : {&mLayout->staticObjects, &mLayout->npcs, &mLayout->companions})
+    const auto* layout = GetSceneLayoutDesc();
+    for (const auto* group : {&layout->staticObjects, &layout->npcs, &layout->companions})
     {
         for (const auto& item : *group)
         {
@@ -134,7 +135,7 @@ void IScene::BindCaptureTargets()
             }
         }
     }
-    for (const auto& item : mLayout->staticObjects)
+    for (const auto& item : layout->staticObjects)
     {
         if (!IsMountedCapture(item.type))
         {

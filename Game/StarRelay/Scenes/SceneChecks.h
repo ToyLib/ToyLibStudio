@@ -12,7 +12,7 @@ inline constexpr char CollectSound[] = "SE/Cast.wav";
 
 // シーンの診断で、配置を変えたあともクリアできるか確認します。
 // 師匠や星がない場合は BlockLayout、既定のカメラで続行できる場合などは Report を使います。
-inline void CheckRunLayout(const toy::kit::SceneDesc& scene, const std::optional<toy::kit::PlayArea>& terrain,
+inline void CheckRunLayout(const toy::kit::SceneLayoutDesc& scene, const std::optional<toy::kit::PlayArea>& terrain,
                            toy::kit::SceneDiagnostics& report)
 {
     const auto& file = report.layoutFile;

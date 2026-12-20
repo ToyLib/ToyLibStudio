@@ -1,7 +1,7 @@
 #pragma once
 
 #include "KitObject/ObjectData.h"
-#include "KitScene/SceneDesc.h"
+#include "KitScene/SceneLayoutDesc.h"
 
 namespace toy {
 class Actor;

@@ -316,7 +316,7 @@ void OnLayoutLoaded() override
 - `Destination(marker)` は `route.to` の参照先を返します。経路の省略、自己参照、参照先の欠落では `nullptr` になります。
 - `Routes(name)` は該当グループを始点とする解決済み経路を配列順に値で返します。終点は別グループやグループ未指定でも使えます。`period` は秒、`phase` は度です。経路を持たない地点は除外されます。自己参照や存在しない終点は Layout 読み込み・保存時にエラーになります。
 
-検証時も `SceneDesc::Markers()` で同じ検索ができます。[NPC の巡回](../development/roadmap/scene-markers.md#npc-のグループ巡回) ではグループの配置順で目的地を選び、移動側が到着を知らせるまで次に進みません。`route` は不要です。
+検証時も `SceneLayoutDesc::Markers()` で同じ検索ができます。[NPC の巡回](../development/roadmap/scene-markers.md#npc-のグループ巡回) ではグループの配置順で目的地を選び、移動側が到着を知らせるまで次に進みません。`route` は不要です。
 
 ### 話しかける、調べる
 

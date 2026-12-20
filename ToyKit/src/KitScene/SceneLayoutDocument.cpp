@@ -1,6 +1,6 @@
 #include "Utils/Log.h"
 #include "KitStudio/StudioPaths.h"
-#include "KitScene/SceneDesc.h"
+#include "KitScene/SceneLayoutDocument.h"
 #include "Utils/JsonHelper.h"
 
 #include <algorithm>
@@ -437,7 +437,7 @@ std::vector<ResolvedMarkerRoute> MarkerView::Routes(const std::string& group) co
 }
 
 // エラー時にファイル名と該当箇所を報告できるように location を記録する。
-static std::optional<SceneDesc> ParseScene(const std::string& path, const Json& root, std::string* error = nullptr)
+static std::optional<SceneLayoutDocument> ParseScene(const std::string& path, const Json& root, std::string* error = nullptr)
 {
     std::string location = "root";
     try
@@ -446,7 +446,7 @@ static std::optional<SceneDesc> ParseScene(const std::string& path, const Json& 
         {
             throw std::invalid_argument("expected object");
         }
-        SceneDesc scene;
+        SceneLayoutDesc scene;
         if (root.contains("nameBoard"))
         {
             location = "nameBoard";
@@ -639,9 +639,7 @@ static std::optional<SceneDesc> ParseScene(const std::string& path, const Json& 
         {
             scene.spawners = ReadSpawners(root, location);
         }
-        scene.sourcePath = path;
-        scene.sourceJson = root.dump();
-        return scene;
+        return SceneLayoutDocument{std::move(scene), path, root.dump()};
     }
     catch (const std::exception& e)
     {
@@ -671,7 +669,7 @@ std::string SceneDirectory(const std::string& id, const std::string& assets)
     return (studio ? StudioPaths::Prefix(StudioPaths::Scenes) : std::string(StudioPaths::Scenes) + "/") + id + "/";
 }
 
-std::optional<SceneDesc> ParseSceneLayout(const std::string& path, const std::string& json, std::string& error)
+std::optional<SceneLayoutDocument> ParseSceneLayout(const std::string& path, const std::string& json, std::string& error)
 {
     error.clear();
     try
@@ -685,11 +683,11 @@ std::optional<SceneDesc> ParseSceneLayout(const std::string& path, const std::st
     }
 }
 
-std::optional<SceneDesc> LoadSceneDesc(const std::string& path, std::string* error)
+std::optional<SceneLayoutDocument> LoadSceneLayout(const std::string& path, std::string* error)
 {
     std::string reason;
     std::ifstream input(path);
-    std::optional<SceneDesc> result;
+    std::optional<SceneLayoutDocument> result;
     if (input)
     {
         result = ParseSceneLayout(path, std::string(std::istreambuf_iterator<char>(input), {}), reason);
@@ -709,32 +707,32 @@ std::optional<SceneDesc> LoadSceneDesc(const std::string& path, std::string* err
     return result;
 }
 
-bool SaveSceneLayout(const SceneDesc& scene, const std::string& json)
+bool SaveSceneLayout(const SceneLayoutDocument& document, const std::string& json)
 {
     const auto root = Json::parse(json, nullptr, false);
-    if (root.is_discarded() || !ParseScene(scene.sourcePath, root))
+    if (root.is_discarded() || !ParseScene(document.path, root))
     {
         return false;
     }
 
-    if (scene.newLayout)
+    if (document.isNew)
     {
-        return JsonHelper::CreateNewFile(scene.sourcePath, root);
+        return JsonHelper::CreateNewFile(document.path, root);
     }
 
-    std::ifstream input(scene.sourcePath);
+    std::ifstream input(document.path);
     if (!input)
     {
         return false;
     }
     auto current = Json::parse(input, nullptr, false);
     input.close();
-    if (current.is_discarded() || current.dump() != scene.sourceJson)
+    if (current.is_discarded() || current.dump() != document.sourceJson)
     {
         return false;
     }
 
-    return JsonHelper::ReplaceWithBackup(scene.sourcePath, root);
+    return JsonHelper::ReplaceWithBackup(document.path, root);
 }
 
 std::optional<std::vector<SpawnerDesc>> LoadSpawners(const std::string& path)

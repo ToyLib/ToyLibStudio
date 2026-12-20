@@ -8,7 +8,8 @@
 #include "KitScene/SceneAudio.h"
 #include "KitUI/PauseMenu.h"
 
-#include "KitScene/SceneDesc.h"
+#include "KitScene/SceneLayoutDocument.h"
+#include <variant>
 #include "KitScene/SceneStage.h"
 #include "KitUI/HUD/HudLayout.h"
 #include "UI/MessageBoxActor.h"
@@ -71,6 +72,15 @@ struct SceneContext
 //============================================================
 class IScene
 {
+    static auto* LayoutDesc(auto& layout)
+    {
+        if (auto* document = std::get_if<SceneLayoutDocument>(&layout))
+        {
+            return &document->desc;
+        }
+        return std::get_if<SceneLayoutDesc>(&layout);
+    }
+
 public:
     IScene();
     virtual ~IScene();
@@ -128,11 +138,17 @@ public:
     }
     // DefineWorld の直後に C++ または標準パスの配置を適用する。
     // レイアウトの再読み込み後は ID から取得し直す。
-    MarkerView Markers() const { return mLayout ? mLayout->Markers() : MarkerView{}; }
+    MarkerView Markers() const
+    {
+        const auto* layout = GetSceneLayoutDesc();
+        return layout ? layout->Markers() : MarkerView{};
+    }
     const SceneMarker* FindMarker(std::string_view id) const { return Markers().Find(id); }
     const std::optional<PlayArea>& GetTerrainArea() const { return mStage.GetTerrainArea(); }
     const std::optional<PlayArea>& GetPlayArea() const { return mStage.GetPlayArea(); }
-    const SceneDesc* GetSceneDesc() const { return mLayout ? &*mLayout : nullptr; }
+    const SceneLayoutDesc* GetSceneLayoutDesc() const { return LayoutDesc(mLayout); }
+    // C++ 定義、シーン ID なし、読み込み失敗の場合は文書を持たない。
+    const SceneLayoutDocument* GetLayoutDocument() const { return std::get_if<SceneLayoutDocument>(&mLayout); }
     using PlacementFactory = detail::SceneCharacters::PlacementFactory;
     using EnemyFactory = detail::SceneCharacters::EnemyFactory;
     const auto& Particles() const { return mParticleFactories; }
@@ -372,14 +388,14 @@ protected:
     virtual bool ApplyScenarioEnvironment(const std::string& id) { return EnsureEnvironment().SwitchPreset(id); }
     virtual void DefineWorld() {}
     // DefineWorld 内で初期配置を指定する。指定した場合は Layout.json を読み書きしない。
-    void SetLayout(SceneDesc layout);
+    void SetLayout(SceneLayoutDesc layout);
     virtual void ConfigureRuntime(runtime::CharacterRegistry&) {}
     // 地形と静的オブジェクトの構築後、キャラクター生成前に境界線などを設定する。
     // Layout.json が未作成でも新規の空 Layout があれば呼ばれる。必須マーカーの有無は個別に確認する。
     virtual void OnLayoutLoaded() {}
     // 起動時は OnLayoutLoaded の前に検査する。エディタからは未保存の下書きも渡されるので、
-    // 配置の検査には GetSceneDesc() や Markers() の代わりに引数の SceneDesc を使う。
-    virtual void ValidateLayout(const SceneDesc&, SceneDiagnostics&) const {}
+    // 配置の検査には GetSceneLayoutDesc() や Markers() の代わりに引数の SceneLayoutDesc を使う。
+    virtual void ValidateLayout(const SceneLayoutDesc&, SceneDiagnostics&) const {}
     virtual void ValidateHud(const HudLayout&, SceneDiagnostics&) const {}
     virtual void SpawnCharacters() {}
     // NPC 配置後、HUD 読込前に呼ばれる。ここで会話枠を作り、HUD のスロット ID に値をバインドする。
@@ -422,7 +438,8 @@ private:
     SceneStage mStage{*this};
     SceneAudio mAudio;
     ScenePostEffect mPostEffect;
-    std::optional<SceneDesc> mLayout;
+    std::variant<std::monostate, SceneLayoutDesc, SceneLayoutDocument> mLayout;
+
     std::optional<std::string> mLayoutPlayerDefault;
     bool mPlayerRequiresCombat { false };
     std::map<std::string, PlacementFactory> mStaticFactories, mParticleFactories;

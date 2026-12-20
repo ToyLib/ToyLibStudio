@@ -1,5 +1,5 @@
 #include "KitBehavior/PatrolBehavior.h"
-#include "KitScene/SceneDesc.h"
+#include "KitScene/SceneLayoutDesc.h"
 #include "KitPrefab/Prefab.h"
 #include <cmath>
 #include <stdexcept>
@@ -7,7 +7,7 @@
 
 namespace toy::kit {
 
-PatrolBehavior::PatrolBehavior(const SceneDesc& scene, const std::string& group, MoveTo moveTo,
+PatrolBehavior::PatrolBehavior(const SceneLayoutDesc& scene, const std::string& group, MoveTo moveTo,
                                int walkClip, int idleClip)
     : mMoveTo(std::move(moveTo)), mWalkClip(walkClip), mIdleClip(idleClip)
 {

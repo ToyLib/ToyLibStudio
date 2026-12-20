@@ -76,9 +76,9 @@ void RunScene::DefineEnvironment()
     SetAudio({.mode = BGMMode::Stop});
 }
 
-SceneDesc MakeRunLayout()
+SceneLayoutDesc MakeRunLayout()
 {
-    SceneDesc layout;
+    SceneLayoutDesc layout;
     layout.nameBoard = {.maxDistance = 30.f, .fadeDistance = 5.f};
     layout.postEffect[0].effect = {toy::PostEffectType::Sepia, .3f};
     layout.playArea = PlayArea{Vector3(-16, 0, -9), Vector3(16, 0, 9)};
@@ -163,7 +163,7 @@ void RunScene::DefineWorld()
     SetLayout(MakeRunLayout());
 }
 
-void RunScene::ValidateLayout(const SceneDesc& scene, SceneDiagnostics& report) const
+void RunScene::ValidateLayout(const SceneLayoutDesc& scene, SceneDiagnostics& report) const
 {
     // 配置の検査に加え、ゲーム中にコードから読み込む素材もチェック対象にします。
     CheckRunLayout(scene, GetTerrainArea(), report);

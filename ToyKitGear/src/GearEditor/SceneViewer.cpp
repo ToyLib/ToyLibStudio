@@ -142,7 +142,7 @@ void SceneViewer::SelectTab(SceneEditorTab tab)
     {
         if (mTab == SceneEditorTab::Stage)
         {
-            mSession->stagePanel.Restore(*mSession->owner, mSession->scene);
+            mSession->stagePanel.Restore(*mSession->owner, mSession->document.desc);
         }
         mSession->RestoreOverview(*GetApp()->GetRenderer());
         GetApp()->GetAudioSystem()->StopMusic(toy::MusicLayer::Preview);

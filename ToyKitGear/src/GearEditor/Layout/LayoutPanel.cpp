@@ -269,12 +269,12 @@ bool SceneViewer::Session::Layout(SceneEditorTab tab, Application& app, float sc
     ImGui::EndChild();
     ImGui::Separator();
     const bool unsavedTabs = (hud && hud->Dirty()) || audio.Dirty();
-    const bool canRestart = !unsavedTabs && !scene.sourcePath.empty() && owner->CanReload();
-    ImGui::BeginDisabled(!canRestart || (!dirty && !scene.newLayout));
+    const bool canRestart = !unsavedTabs && !document.path.empty() && owner->CanReload();
+    ImGui::BeginDisabled(!canRestart || (!dirty && !document.isNew));
     if (editor::FileButton("Save JSON + restart", editor::Action::FirstSave))
     {
         auto next = owner->CreateReload();
-        if (next && SaveSceneLayout(scene, draft.Serialize().dump()))
+        if (next && SaveSceneLayout(document, draft.Serialize().dump()))
         {
             reload = std::move(next);
             resume = true;
@@ -287,23 +287,23 @@ bool SceneViewer::Session::Layout(SceneEditorTab tab, Application& app, float sc
     ImGui::EndDisabled();
     if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
     {
-        ImGui::SetTooltip("Stage と Layout を一緒に保存して再起動します。\nEnvironment、Audio、HUD の変更は先に別途保存してください。\n%s", scene.sourcePath.c_str());
+        ImGui::SetTooltip("Stage と Layout を一緒に保存して再起動します。\nEnvironment、Audio、HUD の変更は先に別途保存してください。\n%s", document.path.c_str());
     }
     files.SaveAs("Layout.json", layoutStatus, [&](const std::string& path) {
-        SceneDesc copy;
+        SceneLayoutDocument copy;
         const std::filesystem::path assets(ProjectPaths::Base(*app.GetAssetManager()));
         if (assets.empty())
         {
             return false;
         }
-        copy.sourcePath = paths.Resolve(path).string();
-        copy.newLayout = true;
+        copy.path = paths.Resolve(path).string();
+        copy.isNew = true;
         return SaveSceneLayout(copy, draft.Serialize().dump());
     });
-    ImGui::BeginDisabled(!canRestart || scene.newLayout);
+    ImGui::BeginDisabled(!canRestart || document.isNew);
     if (editor::FileButton("Reload"))
     {
-        if (LoadSceneDesc(scene.sourcePath) && (reload = owner->CreateReload()))
+        if (LoadSceneLayout(document.path) && (reload = owner->CreateReload()))
         {
             resume = true;
         }
@@ -316,14 +316,14 @@ bool SceneViewer::Session::Layout(SceneEditorTab tab, Application& app, float sc
     if (ImGui::IsItemHovered(ImGuiHoveredFlags_ForTooltip | ImGuiHoveredFlags_AllowWhenDisabled))
     {
         ImGui::SetTooltip("%s", unsavedTabs ? "Audio と HUD の未保存の変更を保存または破棄してください。" :
-            !canRestart || scene.newLayout ? "再読み込み可能な保存済みシーンが必要です。" :
+            !canRestart || document.isNew ? "再読み込み可能な保存済みシーンが必要です。" :
             "未保存の変更を破棄し、ファイルからシーンを読み直します。");
     }
     // Stage と Layout は同じ下書きを共有する。実行中の表示を戻してから下書きを作り直す。
     if (editor::FileButton("Reset All"))
     {
         Restore();
-        draft = LayoutDraft(scene);
+        draft = LayoutDraft(document);
         dirty = failed = reveal = false;
         layoutStatus.clear();
     }
@@ -343,7 +343,7 @@ bool SceneViewer::Session::Layout(SceneEditorTab tab, Application& app, float sc
     else if (!canRestart)
     {
         ImGui::TextDisabled("Use Save As. %s",
-            scene.sourcePath.empty() ? "No scene ID or layout failed to load." : "No scene restart factory.");
+            document.path.empty() ? "No scene ID or layout failed to load." : "No scene restart factory.");
     }
     else
     {

@@ -109,7 +109,7 @@ void SceneCharacters::SetPlayer(Prefab& body, bool placed)
             player->SetAutoCamera(false);
         }
     }
-    if (const auto* layout = mScene.GetSceneDesc(); layout && layout->player)
+    if (const auto* layout = mScene.GetSceneLayoutDesc(); layout && layout->player)
     {
         if (!placed)
         {
@@ -330,7 +330,7 @@ void SceneCharacters::Refresh()
                     mScene.ConfigureRuntime(registry);
                     if (!item.patrolGroup.empty())
                     {
-                        const auto* layout = mScene.GetSceneDesc();
+                        const auto* layout = mScene.GetSceneLayoutDesc();
                         if (!layout)
                         {
                             return;
@@ -367,7 +367,7 @@ void SceneCharacters::Refresh()
     }
 }
 
-void SceneCharacters::PlaceLayout(const SceneDesc& layout)
+void SceneCharacters::PlaceLayout(const SceneLayoutDesc& layout)
 {
     PlaceRegistered(layout.npcs, mNPCFactories);
     PlaceRegistered(layout.companions, mCompanionFactories);

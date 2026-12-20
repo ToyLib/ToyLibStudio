@@ -27,7 +27,8 @@ Character* IScene::SpawnLayoutPlayer(const std::string& fallback, const PlayerSp
     }
     mLayoutPlayerDefault = fallback;
     mPlayerRequiresCombat = desc.requiresCombat;
-    const auto* item = mLayout && mLayout->player ? &*mLayout->player : nullptr;
+    const auto* layout = GetSceneLayoutDesc();
+    const auto* item = layout && layout->player ? &*layout->player : nullptr;
     const auto& id = item && !item->type.empty() ? item->type : fallback;
     if (const auto* issue = PlayerIssue(id))
     {

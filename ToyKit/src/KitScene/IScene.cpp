@@ -138,18 +138,18 @@ void IScene::InitScene()
         const auto path = dir.empty() ? std::string{} : mApp->GetAssetManager()->ResolveLogicalPath(dir + "Audio.json").string();
         mAudio.Init(mApp->GetAudioSystem(), path);
     }
-    mLayout.reset();
+    mLayout = std::monostate{};
     mLayoutPath.clear();
     mLayoutError.clear();
     DefineWorld();
-    if (!mLayout && !dir.empty())
+    if (!GetSceneLayoutDesc() && !dir.empty())
     {
         ReadLayout(dir);
     }
-    if (mLayout)
+    if (const auto* layout = GetSceneLayoutDesc())
     {
         ApplyLayout();
-        mPostEffect.SetSettings(mLayout->postEffect);
+        mPostEffect.SetSettings(layout->postEffect);
     }
     RefreshCharacters();
     SceneDiagnostics report{*mApp->GetAssetManager()};
@@ -159,15 +159,15 @@ void IScene::InitScene()
     {
         toy::LogWarn("[Scene] %s", issue.c_str());
     }
-    if (mLayout)
+    if (GetSceneLayoutDesc())
     {
         OnLayoutLoaded();
     }
     SpawnCharacters();
     mStage.FollowBoundaryPlayer(mCharacters.Player());
-    if (mLayout)
+    if (const auto* layout = GetSceneLayoutDesc())
     {
-        mCharacters.PlaceLayout(*mLayout);
+        mCharacters.PlaceLayout(*layout);
         BindCaptureTargets();
     }
     mHud.SetWidgetFactory([this] { return CreateActor<Actor>(); });

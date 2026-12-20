@@ -35,7 +35,7 @@ struct SceneViewer::Session
     IScene* owner { nullptr };
     const std::string assetRoot;
     const StudioPaths paths;
-    const SceneDesc& scene;
+    const SceneLayoutDocument& document;
     LayoutDraft draft;
     std::unique_ptr<HudEditor> hud;
     std::unordered_map<const Vector3*, IScene::PreviewTransform> originals;
@@ -59,7 +59,7 @@ struct SceneViewer::Session
         {
             return draft.playArea;
         }
-        if (!draft.playArea && scene.playArea)
+        if (!draft.playArea && document.desc.playArea)
         {
             return owner->GetStage().GetTerrainArea();
         }
@@ -96,32 +96,28 @@ struct SceneViewer::Session
     std::vector<std::string> diagnostics;
 
     // ID のないシーンや読込失敗時も空の下書きから別名保存できる。
-    static const SceneDesc& LayoutSource(IScene& owner)
+    static const SceneLayoutDocument& LayoutSource(IScene& owner)
     {
-        static const SceneDesc empty{.sourceJson = "{}"};
-        if (const auto* layout = owner.GetSceneDesc(); layout && !layout->sourcePath.empty())
-        {
-            return *layout;
-        }
-        return empty;
+        static const SceneLayoutDocument empty;
+        const auto* source = owner.GetLayoutDocument();
+        return source ? *source : empty;
     }
 
     bool HasCodeLayout() const
     {
-        const auto* layout = owner->GetSceneDesc();
-        return layout && layout->sourcePath.empty();
+        return owner->GetSceneLayoutDesc() && !owner->GetLayoutDocument();
     }
 
     Session(IScene& owner, Application& app)
         : owner(&owner), assetRoot(ProjectPaths::Base(*app.GetAssetManager()).string()), paths(assetRoot),
-          scene(LayoutSource(owner)), draft(scene),
+          document(LayoutSource(owner)), draft(document),
           audio(owner.GetAudio()), files(assetRoot) {}
 
     void Restore()
     {
         if (!HasCodeLayout())
         {
-            stagePanel.Restore(*owner, scene);
+            stagePanel.Restore(*owner, document.desc);
         }
         for (const auto& [key, transform] : originals)
         {

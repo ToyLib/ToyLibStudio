@@ -127,8 +127,8 @@ void CaptureAssets()
         {"type":"Capture/Monitor","captureId":"South","position":[0,2,4]}]})");
     std::string error;
     auto scene = ParseSceneLayout("Layout.json", layout.dump(), error);
-    CHECK(scene && scene->staticObjects.at(1).captureId == "South");
-    CHECK(scene->staticObjects.at(0).worldSurface == false && !scene->staticObjects.at(1).worldSurface.has_value());
+    CHECK(scene && scene->desc.staticObjects.at(1).captureId == "South");
+    CHECK(scene->desc.staticObjects.at(0).worldSurface == false && !scene->desc.staticObjects.at(1).worldSurface.has_value());
     layout["staticObjects"][0]["captureTarget"] = "Guide";
     CHECK(!ParseSceneLayout("Layout.json", layout.dump(), error));
     layout["npcs"] = nlohmann::json::parse(R"([{"type":"Wizard","targetId":"Guide","position":[0,0,0]}])");

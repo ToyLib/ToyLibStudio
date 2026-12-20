@@ -1,6 +1,6 @@
 #pragma once
 
-#include "KitScene/SceneDesc.h"
+#include "KitScene/SceneLayoutDesc.h"
 #include "KitCharacter/CharacterFactory.h"
 #include "KitCharacter/CharacterCatalog.h"
 #include <functional>
@@ -63,7 +63,7 @@ public:
     const auto& Definitions() const { return mDefinitions; }
 
     // NPC、仲間、敵の出現地点の順に登録済みの生成関数へ渡す。プレイヤーは別途 SetPlayer で指定する。
-    void PlaceLayout(const SceneDesc& layout);
+    void PlaceLayout(const SceneLayoutDesc& layout);
     void Update(float dt);
     void Clear();
 

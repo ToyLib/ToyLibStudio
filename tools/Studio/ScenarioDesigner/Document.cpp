@@ -1,6 +1,6 @@
 #include "Document.h"
 #include "KitCharacter/CharacterCatalog.h"
-#include "KitScene/SceneDesc.h"
+#include "KitScene/SceneLayoutDocument.h"
 #include "KitScene/SceneEnvironment.h"
 #include "KitStudio/StudioPaths.h"
 #include "Utils/JsonHelper.h"
@@ -49,9 +49,9 @@ CameraOptions CameraOptions::Scan(const fs::path& assets)
         {
             continue;
         }
-        if (const auto scene = toy::kit::LoadSceneDesc((paths.Resolve(path)).string()))
+        if (const auto scene = toy::kit::LoadSceneLayout((paths.Resolve(path)).string()))
         {
-            for (const auto& marker : scene->markers)
+            for (const auto& marker : scene->desc.markers)
             {
                 options.scenes[path.parent_path().filename().string()].push_back(marker.id);
             }

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "KitScene/SceneDesc.h"
+#include "KitScene/SceneLayoutDesc.h"
 #include <optional>
 #include <span>
 #include <vector>
@@ -37,7 +37,7 @@ public:
 private:
     friend class IScene;
     explicit SceneStage(IScene& scene) : mScene(scene) {}
-    void ApplyLayout(const SceneDesc& layout);
+    void ApplyLayout(const SceneLayoutDesc& layout);
     void Release();
     void FollowBoundaryPlayer(const Prefab* player);
     std::optional<PlayArea> PlaceGrounds(std::span<const GroundDesc> grounds, bool bindPreview);
