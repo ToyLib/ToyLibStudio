@@ -116,13 +116,16 @@ ctx:request("ToyKit." .. suffix)
         }
     const auto& ninjaGraph = oni.definitions.at(ninja.stateGraph);
     auto distances = kit.CompanionDistances(ninjaGraph);
-    CHECK(distances.IsValid() && distances.stopDistance == 2 && distances.followDistance == 4);
+    CHECK(distances.stopDistance == 2 && distances.followDistance == 4);
     CHECK(distances.returnDistance == 4 && distances.maxLeaderDistance == 20);
-    distances.stopDistance = distances.followDistance;
-    CHECK(!distances.IsValid());
-    distances = kit.CompanionDistances(ninjaGraph);
-    distances.returnDistance = distances.maxLeaderDistance;
-    CHECK(!distances.IsValid());
+    const auto& follow = kit.behaviors.at("ToyKit.Preset.FollowLeader");
+    const auto values = follow.Resolve({{"followDistance", 10.9f}, {"stopDistance", 8.9f}});
+    CHECK(values.at("returnDistance") == 4 && values.at("maxLeaderDistance") == 20);
+    const auto issue = follow.ParameterIssue(values);
+    CHECK(issue && issue->key == "returnDistance" && issue->message.find("10.9") != std::string::npos);
+    CHECK(!follow.ParameterIssue({{"returnDistance", 10.9f}, {"followDistance", 10.9f}}));
+    CHECK(follow.ParameterIssue({{"stopDistance", 4}})->key == "stopDistance");
+    CHECK(follow.ParameterIssue({{"returnDistance", 20}})->key == "maxLeaderDistance");
     const auto& rules = oni.definitions.at(ninja.stateGraph).transitions;
     CHECK(rules.size() == 4 && rules.front().operation == rt::Operation::Reset);
     CHECK(rules[1].condition == "ToyKit.Attacked" && rules[2].condition == "ToyKit.TargetSeen");

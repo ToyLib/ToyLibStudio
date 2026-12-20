@@ -275,7 +275,11 @@ struct CharacterRegistry
         std::string description{};
         std::map<std::string, Field> fields{};
         std::optional<std::string> draftSource{};
-        std::string parameterSchema{}; // Keep cross-field checks after copying a preset.
+        std::string parameterSchema{}; // Shared by presets and their editable copies.
+
+        struct Issue { std::string key, message; };
+        character::BehaviorArgs Resolve(const character::BehaviorArgs& overrides) const;
+        std::optional<Issue> ParameterIssue(const character::BehaviorArgs& overrides) const;
     };
     std::function<void(const std::string&, ActionResult, const char*)> onResult{};
     std::map<std::string, ActionHandler> services;

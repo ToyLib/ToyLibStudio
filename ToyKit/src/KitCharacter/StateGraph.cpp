@@ -3,6 +3,7 @@
 #include "Utils/JsonHelper.h"
 #include <algorithm>
 #include <fstream>
+#include <sstream>
 #include "../CharacterProfile.h"
 
 namespace toy::kit::runtime {
@@ -237,9 +238,59 @@ std::unique_ptr<Behavior> CharacterRegistry::Create(const character::StateDefini
         lua->CaptureConsole(console);
         return lua;
     }
-    auto args = spec.defaults;
-    for (const auto& [key, value] : row.parameters) args[key] = value;
-    return spec.create(args);
+    return spec.create(spec.Resolve(row.parameters));
+}
+
+character::BehaviorArgs CharacterRegistry::BehaviorSpec::Resolve(const character::BehaviorArgs& overrides) const
+{
+    auto args = defaults;
+    for (const auto& [key, value] : overrides) args[key] = value;
+    return args;
+}
+
+std::optional<CharacterRegistry::BehaviorSpec::Issue>
+CharacterRegistry::BehaviorSpec::ParameterIssue(const character::BehaviorArgs& overrides) const
+{
+    for (const auto& [key, value] : overrides)
+    {
+        if (!defaults.contains(key)) return Issue{key, "未定義のパラメーター " + key};
+        if (!std::isfinite(value) || value < 0) return Issue{key, key + " は 0 以上の数値にしてください。"};
+        if (auto it = fields.find(key); it != fields.end())
+        {
+            const auto& f = it->second;
+            if (value < f.min || value > f.max)
+            {
+                std::ostringstream text;
+                text << f.label << " は " << f.min << "〜" << f.max << " " << f.unit << " の範囲で設定してください。";
+                return Issue{key, text.str()};
+            }
+        }
+    }
+    if (parameterSchema == "ToyKit.Preset.FollowLeader")
+    {
+        const auto args = Resolve(overrides);
+        for (const auto* key : {"followDistance", "stopDistance", "returnDistance", "maxLeaderDistance"})
+            if (!args.contains(key)) return Issue{key, std::string("追従パラメーターがありません。") + key};
+        if (args.at("stopDistance") >= args.at("followDistance"))
+            return Issue{"stopDistance", "停止距離を追従開始距離より小さくしてください。"};
+        if (args.at("followDistance") > args.at("returnDistance"))
+        {
+            std::ostringstream text;
+            text << "合流距離を追従開始距離（" << args.at("followDistance") << " m）以上にしてください。";
+            return Issue{"returnDistance", text.str()};
+        }
+        if (args.at("returnDistance") >= args.at("maxLeaderDistance") || args.at("maxLeaderDistance") > 100.f)
+            return Issue{"maxLeaderDistance", "離脱距離を合流距離より大きく、100 m 以下にしてください。"};
+    }
+    if (parameterSchema == "ToyKit.Preset.Wander")
+    {
+        const auto args = Resolve(overrides);
+        for (const auto* key : {"waitMin", "waitMax", "walkMin", "walkMax"})
+            if (!args.contains(key)) return Issue{key, std::string("徘徊パラメーターがありません。") + key};
+        if (args.at("waitMin") > args.at("waitMax")) return Issue{"waitMax", "待機の最長時間を最短時間以上にしてください。"};
+        if (args.at("walkMin") > args.at("walkMax")) return Issue{"walkMax", "歩行の最長時間を最短時間以上にしてください。"};
+    }
+    return {};
 }
 
 CharacterRegistry::ActionUsers CharacterRegistry::CollectActionUsers(const StateGraph& d) const
@@ -290,22 +341,12 @@ character::CompanionDesc CharacterRegistry::CompanionDistances(const StateGraph&
     {
         const auto& spec = behaviors.at(row.behavior);
         if (spec.parameterSchema != "ToyKit.Preset.FollowLeader") continue;
-        const auto value = [&](const char* key) {
-            if (auto it = row.parameters.find(key); it != row.parameters.end()) return it->second;
-            if (auto it = spec.defaults.find(key); it != spec.defaults.end()) return it->second;
-            throw std::invalid_argument(row.id + ": missing FollowLeader parameter " + key);
-        };
+        const auto args = spec.Resolve(row.parameters);
         character::CompanionDesc f;
-        f.followDistance = value("followDistance");
-        f.stopDistance = value("stopDistance");
-        f.returnDistance = value("returnDistance");
-        f.maxLeaderDistance = value("maxLeaderDistance");
-        if (f.stopDistance >= f.followDistance)
-            throw std::invalid_argument(row.id + "：停止距離を追従開始距離より小さくしてください。");
-        if (f.followDistance > f.returnDistance)
-            throw std::invalid_argument(row.id + "：合流距離を追従開始距離以上にしてください。");
-        if (!f.IsValid())
-            throw std::invalid_argument(row.id + "：離脱距離を合流距離より大きく、100 m 以下にしてください。");
+        f.followDistance = args.at("followDistance");
+        f.stopDistance = args.at("stopDistance");
+        f.returnDistance = args.at("returnDistance");
+        f.maxLeaderDistance = args.at("maxLeaderDistance");
         if (resolved && (resolved->returnDistance != f.returnDistance || resolved->maxLeaderDistance != f.maxLeaderDistance))
             throw std::invalid_argument(row.id + "：すべての追従ステートで合流・離脱距離を揃えてください。");
         if (!resolved || row.id == graph.initial) resolved = f;
@@ -329,28 +370,16 @@ void CharacterRegistry::Validate(const character::CharacterData& data, const Sta
             (row.implementation == "C++" && !spec.create && !spec.catalogOnly) ||
             (row.implementation != "Lua" && row.implementation != "C++"))
             throw std::invalid_argument(row.id + ": missing implementation " + row.implementation);
-        const auto value = [&](const char* key) {
-            return row.parameters.contains(key) ? row.parameters.at(key) : spec.defaults.at(key);
-        };
         if (spec.parameterSchema == "ToyKit.Preset.FollowLeader" && data.role != character::CharacterRole::Companion)
             throw std::invalid_argument(row.id + "：FollowLeader は Companion 専用です。");
-        if (spec.parameterSchema == "ToyKit.Preset.Wander" &&
-            (value("waitMin") > value("waitMax") || value("walkMin") > value("walkMax")))
-            throw std::invalid_argument(row.id + ": Wander requires min <= max");
+        if (auto issue = spec.ParameterIssue(row.parameters))
+            throw std::invalid_argument(row.id + "：" + issue->message);
         for (const auto& action : spec.requiredActions)
         {
             const auto it = actions.find(action);
             if (it == actions.end()) throw std::invalid_argument(row.id + ": missing action " + action);
             if (it->second.playerOnly && data.role != character::CharacterRole::Player)
                 throw std::invalid_argument(row.id + ": player-only action " + action);
-        }
-        for (const auto& [key, value] : row.parameters)
-        {
-            if (auto it = spec.fields.find(key); it != spec.fields.end() &&
-                (value < it->second.min || value > it->second.max))
-                throw std::invalid_argument(row.id + ": out of range " + key);
-            if (!spec.defaults.contains(key) || !std::isfinite(value) || value < 0)
-                throw std::invalid_argument(row.id + ": invalid parameter " + key);
         }
     }
     if (data.role == character::CharacterRole::Companion) CompanionDistances(d);

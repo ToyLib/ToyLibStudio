@@ -218,8 +218,7 @@ CharacterRuntime::CharacterRuntime(Application* app, const character::CharacterD
             ids.insert(row.id);
             const auto& spec = registry.behaviors.at(row.behavior);
             auto& binding = bindings[row.id];
-            binding = {spec.requiredActions, spec.defaults};
-            for (const auto& [key, value] : row.parameters) binding.args[key] = value;
+            binding = {spec.requiredActions, spec.Resolve(row.parameters)};
             auto behavior = registry.Create(row, actorId);
             if (!behavior) throw std::runtime_error("Cannot create " + row.behavior);
             if (auto error = behavior->PrepareEnter(); !error.empty()) throw std::runtime_error(row.id + ": " + error);

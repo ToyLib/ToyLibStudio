@@ -20,6 +20,15 @@ inline toy::kit::FleeBehaviorDesc MakeDefaultFleeDesc()
     return desc;
 }
 
+// 追従の開始と停止、戦闘を切り上げてから合流するまでの距離をそれぞれ指定する。
+struct CompanionDesc
+{
+    float followDistance    { 4.f };
+    float stopDistance      { 2.f };
+    float maxLeaderDistance { 20.f };
+    float returnDistance    { 4.f };
+};
+
 using BehaviorArgs = std::map<std::string, float>;
 
 struct StateDefinition
