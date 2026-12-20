@@ -113,16 +113,7 @@ StarRelay は一括移行し、旧キーの併読は設けない。キャラク�
 }
 ```
 
-Behavior ID ごとに requiredActions と引数仕様を一つだけ保持する。C++ は登録されたファクトリー、Lua は Studio/Scripts/Behaviors に同名の JSON と Lua を置く。ファイル名は Welcome.json と Welcome.lua、登録 ID は JSON 内の StarRelay.Welcome のように指定する。
-
-```json
-{
-  "version": 1,
-  "id": "StarRelay.Welcome"
-}
-```
-
-同 ID の C++ 実装がある場合はその仕様を共有する。Lua 単独の新規 ID はファイルに requiredActions と defaults も記載する。重複・仕様の上書き・ルート外参照・実装欠落はエラー。選択した実装が存在しない場合の自動切替はしない。ゲーム起動と Designer で同じローダーを使う。
+Behavior ID ごとに requiredActions と引数仕様を一つだけ保持する。[StarRelay の登録例](../../Game/StarRelay/README.md#action-と-lua) では、`Behavior<WelcomeBehavior>().Lua("Welcome.lua")` で C++ と Lua の仕様を共有する。Lua 専用の Patrol は `LuaBehavior` から登録する。Designer が新規作成する Lua は同名の JSON に ID、requiredActions、defaults を保存する。重複・仕様の上書き・ルート外参照・実装欠落はエラー。選択した実装が存在しない場合の自動切替はしない。ゲーム起動と Designer で同じローダーを使う。
 
 Character Designer で State Graph と装備 Action を選ぶ。Behavior Designer で State、Behavior ID、実装言語、引数を選択する。新規 Lua では必須 Action を選び、宣言と雛形を同時作成する。共有先、未保存変更、プレビューの仕組みを維持する。Agent の遷移条件は引き続き C++ 登録とし、Lua から状態スタックを直接変更させない。
 

@@ -231,6 +231,11 @@ ctx:request("ToyKit." .. suffix)
     const auto linked = rt::CharacterRegistry::ForProject(project.game, guide);
     CHECK(linked.catalogStatus.empty());
     {
+        // A Designer-authored pair exercises manifest caching independently of the linked module.
+        const auto scripts = project.game / "Studio/Scripts/Behaviors";
+        const auto manifest = scripts / "CacheProbe.json";
+        std::ofstream(manifest) << R"({"version":1,"id":"StarRelay.CacheProbe","requiredActions":[]})";
+        std::ofstream(scripts / "CacheProbe.lua") << "return {}";
         auto cache = std::make_shared<rt::CharacterDefinitions>();
         auto create = [&](const auto& data) {
             return rt::CharacterRegistry::ForProject(project.game, data, cache);
@@ -249,7 +254,6 @@ ctx:request("ToyKit." .. suffix)
         CHECK(other.behaviors.contains("OniTaiji.Ninja_Battle"));
 
         const auto file = project.game / "Studio/StateGraphs/TestGreeting.json";
-        const auto manifest = project.game / "Studio/Scripts/Behaviors/Patrol.json";
         const auto api = project.game / "Studio/Generated/CharacterAPI.json";
         CHECK(cache->Graph(file).initial == "Waiting");
         for (const auto& path : {file, manifest, api})
@@ -257,10 +261,10 @@ ctx:request("ToyKit." .. suffix)
             fs::rename(path, path.string() + ".saved");
         }
         CHECK(cache->Graph(file).initial == "Waiting");
-        CHECK(create(guide).behaviors.contains("StarRelay.Patrol"));
-        CHECK(!rt::CharacterRegistry::ForProject(project.game, guide).behaviors.contains("StarRelay.Patrol"));
+        CHECK(create(guide).behaviors.contains("StarRelay.CacheProbe"));
+        CHECK(!rt::CharacterRegistry::ForProject(project.game, guide).behaviors.contains("StarRelay.CacheProbe"));
         cache->Clear();
-        CHECK(!create(guide).behaviors.contains("StarRelay.Patrol"));
+        CHECK(!create(guide).behaviors.contains("StarRelay.CacheProbe"));
         bool failed = false;
         try
         {
@@ -292,7 +296,7 @@ ctx:request("ToyKit." .. suffix)
             fs::remove(path);
             fs::rename(path.string() + ".saved", path);
         }
-        CHECK(create(guide).behaviors.contains("StarRelay.Patrol"));
+        CHECK(create(guide).behaviors.contains("StarRelay.CacheProbe"));
         CHECK(cache->Graph(file).initial == "Waiting");
     }
     CHECK(!linked.CollectActionUsers(d).contains("ToyKit.WalkToOffset"));
@@ -329,7 +333,10 @@ ctx:request("ToyKit." .. suffix)
     CHECK(!runtimeOnly.actions.contains("StarRelay.Magnet"));
     auto catalog = rt::CharacterRegistry::ForProject(offline, guide);
     CHECK(catalog.offline && !catalog.actions.at("StarRelay.Magnet").handler);
-    CHECK(catalog.behaviors.contains("StarRelay.Welcome"));
+    CHECK(catalog.behaviors.at("StarRelay.Welcome").script == "Welcome.lua");
+    const auto& patrol = catalog.behaviors.at("StarRelay.Patrol");
+    CHECK(!patrol.create && !patrol.catalogOnly && patrol.script == "Patrol.lua");
+    CHECK(patrol.defaults.at("distance") == 2 && patrol.requiredActions.at(0) == "ToyKit.WalkToOffset");
     auto probe = d;
     probe.states[1].implementation = "C++";
     CHECK(catalog.UnlinkedDependency(probe).find("Behavior StarRelay.Welcome") != std::string::npos);

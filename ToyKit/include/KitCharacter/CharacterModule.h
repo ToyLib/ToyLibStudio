@@ -1,6 +1,8 @@
 #pragma once
 #include "KitCharacter/ResidentActions.h"
 
+#include <algorithm>
+#include <cmath>
 #include <type_traits>
 
 namespace toy::kit {
@@ -278,14 +280,82 @@ protected:
         Registry().RegisterAction(std::move(spec));
     }
 
+    // C++ 実装と Lua 実装は Action とパラメーターを共有する。
+    struct BehaviorBinding
+    {
+        runtime::CharacterRegistry::BehaviorSpec& spec;
+
+        BehaviorBinding& Lua(std::string script)
+        {
+            if (!spec.script.empty() || !character::ValidBehaviorScriptName(script))
+            {
+                throw std::invalid_argument("Invalid or duplicate Lua script: " + script);
+            }
+            spec.script = std::move(script);
+            return *this;
+        }
+
+        BehaviorBinding& Require(std::string action)
+        {
+            if (action.empty() || std::ranges::find(spec.requiredActions, action) != spec.requiredActions.end())
+            {
+                throw std::invalid_argument("Invalid or duplicate required Action: " + action);
+            }
+            spec.requiredActions.push_back(std::move(action));
+            return *this;
+        }
+
+        BehaviorBinding& Defaults(character::BehaviorArgs values)
+        {
+            for (const auto& [key, value] : values)
+            {
+                if (key.empty() || !std::isfinite(value) || value < 0)
+                {
+                    throw std::invalid_argument("Invalid Behavior default: " + key);
+                }
+            }
+            spec.defaults = std::move(values);
+            return *this;
+        }
+    };
+
+    struct LuaRegistration
+    {
+        runtime::CharacterRegistry& registry;
+        std::string id;
+
+        BehaviorBinding Script(std::string script)
+        {
+            runtime::CharacterRegistry::BehaviorSpec spec;
+            BehaviorBinding{spec}.Lua(std::move(script));
+            auto [it, added] = registry.behaviors.emplace(id, std::move(spec));
+            if (!added)
+            {
+                throw std::invalid_argument("Duplicate Behavior " + id);
+            }
+            return {it->second};
+        }
+    };
+
+    [[nodiscard]] LuaRegistration LuaBehavior(std::string id)
+    {
+        if (id.empty() || id.starts_with("ToyKit.Preset."))
+        {
+            throw std::invalid_argument("Invalid Lua Behavior " + id);
+        }
+        return {Registry(), std::move(id)};
+    }
+
     template<class T>
-    void Behavior()
+    BehaviorBinding Behavior()
     {
         const T instance;
         const toy::kit::Behavior& definition = instance;
         const auto id = definition.Id();
         Registry().RegisterBehavior<T>(id, definition.RequiredActions());
-        Registry().behaviors.at(id).defaults = definition.Defaults();
+        auto& spec = Registry().behaviors.at(id);
+        spec.defaults = definition.Defaults();
+        return {spec};
     }
 
     void Condition(const std::string& id, runtime::Condition test)

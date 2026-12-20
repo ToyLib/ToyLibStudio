@@ -29,6 +29,19 @@ Toby と Master は [RunScene.cpp](Scenes/RunScene.cpp) で定義する。身体
 
 ## Action と Lua
 
+Kit 単体でも Gear 連携時でも [Delivery::RegisterBehaviors()](Scenes/Delivery.cpp) から同じレジストリに登録する。スクリプトは [Studio/Scripts/Behaviors](Studio/Scripts/Behaviors) 内のファイル名で指定する。個別の登録 JSON は不要。
+
+```cpp
+Behavior<CourierBehavior>().Lua("Courier.lua");
+Behavior<WelcomeBehavior>().Lua("Welcome.lua");
+LuaBehavior("StarRelay.Patrol")
+    .Script("Patrol.lua")
+    .Require("ToyKit.WalkToOffset")
+    .Defaults({{"delay", 4}, {"distance", 2}, {"speed", 2}});
+```
+
+Courier と Welcome は C++ 実装の必要 Action と既定値を Lua と共有する。Patrol は Lua 専用で、必要な Action と既定値を登録時に指定する。実装の選択は状態ごとに行う。
+
 [API 一覧](Studio/Generated/CharacterAPI.json) と [LuaLS 型定義](Studio/Generated/BehaviorAPI.lua) は登録コードから生成する。Designer 構成の通常ビルドはビルド先のコピーを更新する。登録を変更したらリポジトリ直下で次を実行して共有用ファイルも更新する。
 
 ```sh

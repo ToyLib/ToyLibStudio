@@ -10,6 +10,7 @@ inline void CreateDesignerFixture(const std::filesystem::path& game)
     const auto studio = game / "Studio";
     fs::create_directories(game);
     fs::copy(source, studio, fs::copy_options::recursive);
+    fs::create_directories(studio / "Scripts/Behaviors");
     for (const auto* name : {"Welcome.lua", "Patrol.lua", "Courier.lua"})
     {
         fs::copy_file(fs::path("Game/StarRelay/Studio/Scripts/Behaviors") / name,

@@ -306,7 +306,21 @@
         "ToyKit.Move",
         "ToyKit.Jump",
         "StarRelay.Magnet"
-      ]
+      ],
+      "script": "Courier.lua"
+    },
+    {
+      "defaults": {
+        "delay": 4.0,
+        "distance": 2.0,
+        "speed": 2.0
+      },
+      "id": "StarRelay.Patrol",
+      "luaOnly": true,
+      "requiredActions": [
+        "ToyKit.WalkToOffset"
+      ],
+      "script": "Patrol.lua"
     },
     {
       "defaults": {
@@ -316,7 +330,8 @@
       "requiredActions": [
         "ToyKit.Idle",
         "ToyKit.FaceTarget"
-      ]
+      ],
+      "script": "Welcome.lua"
     },
     {
       "defaults": {

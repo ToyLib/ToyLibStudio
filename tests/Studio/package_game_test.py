@@ -31,7 +31,8 @@ def exercise(root):
                 assert "ToyKit.FaceTarget" in actors["Master"]["actions"]
                 assert "StarRelay.Magnet" in actors["Toby"]["actions"]
                 assert not (stage / "Game/StarRelay/Studio/Characters").exists()
-                assert (stage / "Game/StarRelay/Studio/Scripts/Behaviors/Welcome.lua").is_file()
+                scripts = stage / "Game/StarRelay/Studio/Scripts/Behaviors"
+                assert {p.name for p in scripts.iterdir()} == {"Courier.lua", "Welcome.lua", "Patrol.lua"}
             assert not list(stage.rglob("*.bak*"))
             assert not list(stage.rglob("BehaviorAPI.lua"))
             assert not list(stage.rglob("CharacterAPI.json"))

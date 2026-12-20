@@ -89,6 +89,12 @@ void SaveCharacter(const std::filesystem::path& directory, const CharacterData& 
 
 bool ValidMotions(const CharacterData& character, std::size_t clipCount);
 inline constexpr char BehaviorDirectory[] = "Studio/Scripts/Behaviors";
+inline bool ValidBehaviorScriptName(const std::string& script)
+{
+    return script.ends_with(".lua") && script.front() != '.' &&
+           script.find_first_of("/\\:") == std::string::npos && script.find('\0') == std::string::npos;
+}
+
 // ゲーム直下を基準に、単一ファイル名だけを受け付ける。リンク経由の読み書きは禁止。
 std::filesystem::path BehaviorScriptPath(const std::filesystem::path& game, const std::string& script);
 bool ValidId(const std::string& id);

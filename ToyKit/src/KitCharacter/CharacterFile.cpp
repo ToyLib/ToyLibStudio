@@ -41,8 +41,7 @@ bool ValidMotions(const CharacterData& c, std::size_t clipCount)
 std::filesystem::path BehaviorScriptPath(const std::filesystem::path& game, const std::string& script)
 {
     namespace fs = std::filesystem;
-    if (game.empty() || !script.ends_with(".lua") || script.front() == '.' ||
-        script.find_first_of("/\\:") != std::string::npos || script.find('\0') != std::string::npos)
+    if (game.empty() || !ValidBehaviorScriptName(script))
     {
         return {};
     }

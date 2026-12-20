@@ -73,6 +73,15 @@ local b = require 'Shared'
     def inspect():
         return manifest(project, "StarRelay", scanner)
 
+    duplicate = scripts / "Courier.json"
+    duplicate.write_text('{"version":1,"id":"StarRelay.Courier"}')
+    try:
+        inspect()
+        raise AssertionError("Duplicate C++ and JSON registration")
+    except ValueError as error:
+        assert "Duplicate Lua behavior" in str(error)
+    duplicate.unlink()
+
     report = inspect()
     assert not report["diagnostics"], report["diagnostics"]
     assert nested.relative_to(project).as_posix() in report["files"]

@@ -61,7 +61,11 @@ int main()
     };
     struct Rules : toy::kit::CharacterModule
     {
-        void RegisterBehaviors() override { Behavior<Wait>(); }
+        void RegisterBehaviors() override
+        {
+            Behavior<Wait>().Lua("Wait.lua");
+            LuaBehavior("Probe.Route").Script("Route.lua").Require("Probe.Go").Defaults({{"speed", 2}});
+        }
         void RegisterStates() override
         {
             StateMachine<toy::kit::IdleStateMachine>("Common").AssignTo("One").AssignTo("Two");
@@ -83,6 +87,10 @@ int main()
     CHECK(probe.actions.contains("Probe.Go") && probe.conditions.contains("Probe.Ready"));
     CHECK(probe.behaviors.at("Probe.Wait").requiredActions.at(0) == "Probe.Go");
     CHECK(probe.behaviors.at("Probe.Wait").defaults.at("seconds") == 2.f);
+    CHECK(probe.behaviors.at("Probe.Wait").script == "Wait.lua" && probe.behaviors.at("Probe.Wait").create);
+    const auto& route = probe.behaviors.at("Probe.Route");
+    CHECK(!route.create && route.script == "Route.lua" && route.requiredActions.at(0) == "Probe.Go");
+    CHECK(route.defaults.at("speed") == 2);
     CHECK(probe.actions.at("Probe.Go").handler && !probe.actions.at("Probe.Go").Ongoing());
     try
     {
@@ -92,6 +100,20 @@ int main()
     catch (const std::invalid_argument&)
     {
     }
+
+    struct InvalidScript : CharacterModule
+    {
+        void RegisterBehaviors() override { LuaBehavior("Probe.Bad").Script("../Bad.lua"); }
+    };
+    try
+    {
+        CharacterModule::Install<InvalidScript>(probe);
+        CHECK(false);
+    }
+    catch (const std::invalid_argument&)
+    {
+    }
+    CHECK(!probe.behaviors.contains("Probe.Bad"));
 
     struct Invalid : CharacterModule
     {

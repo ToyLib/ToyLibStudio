@@ -51,7 +51,8 @@ def resolve(root, report):
     scripts = set()
 
     def include(entry):
-        files.add(entry["declaration"])
+        if entry["declaration"] is not None:
+            files.add(entry["declaration"])
         scripts.add(entry["script"])
 
     for graph in report["graphs"]:

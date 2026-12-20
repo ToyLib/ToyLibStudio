@@ -373,7 +373,13 @@ CharacterRegistry CharacterRegistry::ForProject(const std::filesystem::path& gam
                     std::string id = b.at("id");
                     if (!id.starts_with("ToyKit."))
                     {
-                        BehaviorSpec spec{b.at("requiredActions"), {}, {}, b.at("defaults"), true};
+                        BehaviorSpec spec{b.at("requiredActions"), {}, b.value("script", ""),
+                                          b.at("defaults"), !b.value("luaOnly", false)};
+                        if ((!spec.catalogOnly || b.contains("script")) &&
+                            character::BehaviorScriptPath(game, spec.script).empty())
+                        {
+                            throw std::invalid_argument("Invalid Behavior script: " + id);
+                        }
                         ReadFields(b, spec);
                         copy.behaviors.emplace(id, std::move(spec));
                     }
@@ -976,6 +982,14 @@ std::string CharacterRegistry::Metadata(const std::string& game) const
             continue;
         }
         Json entry{{"id", id}, {"requiredActions", spec.requiredActions}, {"defaults", spec.defaults}};
+        if (!spec.preset && !spec.script.empty())
+        {
+            entry["script"] = spec.script;
+            if (!spec.create && !spec.catalogOnly)
+            {
+                entry["luaOnly"] = true;
+            }
+        }
         if (spec.preset)
         {
             entry["preset"] = true;

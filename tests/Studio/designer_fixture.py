@@ -12,6 +12,7 @@ def create_designer_fixture(root):
     catalog = studio / "Generated/CharacterAPI.json"
     (root / catalog).parent.mkdir()
     shutil.copyfile(repo / catalog, root / catalog)
+    (root / studio / "Scripts/Behaviors").mkdir(parents=True, exist_ok=True)
     for name in ("Welcome.lua", "Patrol.lua", "Courier.lua"):
         script = studio / "Scripts/Behaviors" / name
         shutil.copyfile(repo / script, root / script)

@@ -368,16 +368,16 @@ void BehaviorDraft::Save(const Project& project, CharacterData& actor, rt::State
             continue;
         }
         const bool staged = scripts.contains(row.behavior) && !originals.contains(row.behavior);
-        // Legacy modules can also be required indirectly. Never overwrite them from the editor.
-        const bool legacyEdit = originals.contains(row.behavior) && !spec.script.starts_with(actor.id + "_");
-        // Catalog-owned declarations have no writable requiredActions. Fork those on edit.
-        bool catalog = false;
-        if (!legacyEdit && originals.contains(row.behavior))
+        // Only an actor's own Designer declaration can be edited in place.
+        // Code-registered scripts have no JSON and may be shared by several graphs.
+        bool copyOnEdit = false;
+        if (originals.contains(row.behavior))
         {
-            std::ifstream in((scriptsDir / spec.script).replace_extension(".json"));
-            catalog = !Json::parse(in).contains("requiredActions");
+            const auto manifest = (scriptsDir / spec.script).replace_extension(".json");
+            copyOnEdit = !spec.script.starts_with(actor.id + "_") || !fs::is_regular_file(manifest) ||
+                         !Json::parse(std::ifstream(manifest)).contains("requiredActions");
         }
-        if (!staged && (fork || otherFiles.contains(spec.script) || legacyEdit || catalog))
+        if (!staged && (fork || otherFiles.contains(spec.script) || copyOnEdit))
         {
             const auto name = pending.Name(project, data.id + "_" + row.id);
             row.behavior = pending.Copy(project, name, registry, row.behavior);

@@ -56,7 +56,17 @@ def inventory(root, game, scanner=None):
             raise ValueError(f"Invalid preset ID: {path}")
         scripts[spec["id"]] = (path, path.with_suffix(".lua"), spec)
     directory = studio / "Scripts/Behaviors"
-    for name, (manifest, spec) in definitions(directory, match_stem=False).items():
+    for name, spec in native.items():
+        if "script" not in spec:
+            continue
+        script = spec["script"]
+        if (not script.endswith(".lua") or script.startswith(".")
+                or any(c in script for c in "/\\:\0") or name in scripts):
+            raise ValueError(f"Invalid registered Lua script: {game}/{name}")
+        scripts[name] = (None, directory / script, spec)
+    for name, (manifest, spec) in definitions(directory, match_stem=False, allow_empty=True).items():
+        if name in scripts:
+            raise ValueError(f"Duplicate Lua behavior: {game}/{name}")
         if not name or name.startswith("ToyKit.Preset.") or "script" in spec or spec["version"] != 1:
             raise ValueError(f"Invalid game Lua entry: {game}/{name}")
         scripts[name] = (manifest, manifest.with_suffix(".lua"), spec)
@@ -129,11 +139,11 @@ def inventory(root, game, scanner=None):
             entry = {"state": state["id"], "behavior": key, "implementation": language}
             if language == "Lua" and key in scripts:
                 manifest, script, spec = scripts[key]
-                entry.update(declaration=relative(manifest), script=relative(script))
+                entry.update(declaration=relative(manifest) if manifest else None, script=relative(script))
                 references[key].append((name, state["id"]))
                 if users[name]:
                     used.add(key)
-            elif language == "C++" and key in native:
+            elif language == "C++" and key in native and not native[key].get("luaOnly"):
                 spec = native[key]
             else:
                 raise ValueError(f"{game}/{name}: unresolved {language} behavior {key}")
@@ -156,7 +166,7 @@ def inventory(root, game, scanner=None):
                      "characters": users[name], "conditions": rules, "states": states})
 
     # The registry scans every declaration, including optional implementations.
-    extra = [{"behavior": key, "declaration": relative(manifest), "script": relative(path)}
+    extra = [{"behavior": key, "declaration": relative(manifest) if manifest else None, "script": relative(path)}
              for key, (manifest, path, _) in sorted(scripts.items()) if key not in used]
     if scanner:
         sources = {key: path.read_text(encoding="utf-8") for key, (_, path, _) in scripts.items()}
@@ -172,10 +182,10 @@ def inventory(root, game, scanner=None):
             for graph, state_id in references[key] or [(None, None)]:
                 def report(code, severity="error", **details):
                     diagnostics.append(dict(severity=severity, code=code, behavior=key,
-                                            script=relative(path), declaration=relative(manifest),
+                                            script=relative(path), declaration=relative(manifest) if manifest else None,
                                             graph=graph, state=state_id, **details))
 
-                if key in native and "requiredActions" in spec:
+                if manifest and key in native and "requiredActions" in spec:
                     report("duplicate-contract")
                 if required is None:
                     report("missing-declaration")
