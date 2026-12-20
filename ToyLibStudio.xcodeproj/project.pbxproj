@@ -349,10 +349,10 @@
 				B70F0000000000000000000D /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
-				B70F00100000000000000002 /* Launcher */,
 				7A1C5E0130D0000000000001 /* tools */,
 				7EDCE8F52ED72FC00069EE3D /* Game */,
 				7EF13EA430C18ADC007FC7B5 /* ToyGen */,
+				B70F00100000000000000002 /* Launcher */,
 				EB00A52F99114C91A80340D5 /* Sandbox */,
 			);
 			name = ToyLibStudio;
