@@ -1,5 +1,6 @@
 #include "KitCharacter/CharacterRuntime.h"
 #include "TestSupport.h"
+#include "KitCharacter/CharacterModule.h"
 #include "KitCharacter/AttackAction.h"
 #include "KitCharacter/ResidentActions.h"
 using namespace toy::kit::runtime;
@@ -18,6 +19,28 @@ int main()
         CHECK(CharacterJson(ParseCharacter(legacy)) == CharacterJson(data));
         CHECK(CharacterJson(copy).find("\"actions\"") == std::string::npos);
     }
+    struct Skills : toy::kit::CharacterModule
+    {
+        void RegisterActions() override { Action({"Probe.Go", "go", [](auto&, const auto&) { return true; }}); }
+    };
+    struct Rules : toy::kit::CharacterModule
+    {
+        void RegisterBehaviors() override { Behavior<toy::kit::runtime::Behavior>("Probe.Wait", {"Probe.Go"}); }
+        void RegisterConditions() override { Condition("Probe.Ready", [](const Observation&) { return true; }); }
+    };
+    using toy::kit::CharacterModule;
+    CharacterRegistry::Link("Probe", [] {
+        CharacterRegistry::AddModule("Probe", &CharacterModule::Install<Skills>);
+        CharacterRegistry::AddModule("Probe", &CharacterModule::Install<Rules>);
+    });
+    auto probe = CharacterRegistry::Catalog("Probe");
+    CharacterRegistry::AddModule("Probe", &CharacterModule::Install<Skills>);
+    CHECK(CharacterRegistry::Catalog("Probe").Metadata("Probe") == probe.Metadata("Probe"));
+    CHECK(probe.actions.contains("Probe.Go") && probe.conditions.contains("Probe.Ready"));
+    CHECK(probe.behaviors.at("Probe.Wait").requiredActions.at(0) == "Probe.Go");
+    try { CharacterModule::Install<Skills>(probe); CHECK(false); }
+    catch (const std::invalid_argument&) {}
+
     AbilityResource magic{toy::kit::ResourcePool(25), {}};
     CHECK(!magic.TryUse(10, 2, [] { return false; }));
     CHECK(magic.pool.Value() == 25 && magic.cooldown.IsReady());

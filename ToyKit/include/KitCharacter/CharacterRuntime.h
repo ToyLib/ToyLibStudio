@@ -304,6 +304,9 @@ struct CharacterRegistry
     using Resident = std::function<void(float)>;
     std::function<Resident(CharacterRegistry&, Application*, Character&, const character::CharacterData&)> bind;
     bool standardInstalled = false;
+    using Module = void (*)(CharacterRegistry&);
+    static bool Link(const std::string& game, void (*load)());
+    static void AddModule(const std::string& game, Module module);
     using Install = std::function<void(CharacterRegistry&, const std::filesystem::path&)>;
     static void Publish(std::string game, Install install);
     static CharacterRegistry ForProject(const std::filesystem::path& game, const character::CharacterData& data,

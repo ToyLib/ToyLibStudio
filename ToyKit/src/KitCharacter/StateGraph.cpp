@@ -14,6 +14,26 @@ auto& Installers()
     static std::map<std::string, CharacterRegistry::Install> installers;
     return installers;
 }
+struct ProjectModules
+{
+    void (*load)() = nullptr;
+    std::vector<CharacterRegistry::Module> modules;
+};
+
+auto& Projects()
+{
+    static std::map<std::string, ProjectModules> projects;
+    return projects;
+}
+
+void EnsureModules(const std::string& game)
+{
+    const auto it = Projects().find(game);
+    if (it == Projects().end() || !it->second.modules.empty() || !it->second.load) return;
+    it->second.load();
+    if (it->second.modules.empty()) throw std::logic_error("Missing character modules: " + game);
+}
+
 constexpr const char* Names[]{"Change", "Push", "Pop", "Reset"};
 
 void ReadFields(const Json& json, CharacterRegistry::BehaviorSpec& spec)
@@ -52,6 +72,24 @@ void Structure(const StateGraph& d)
 }
 }
 
+bool CharacterRegistry::Link(const std::string& game, void (*load)())
+{
+    auto& project = Projects()[game];
+    if (project.load && project.load != load) throw std::logic_error("Duplicate project: " + game);
+    project.load = load;
+    return true;
+}
+
+void CharacterRegistry::AddModule(const std::string& game, Module module)
+{
+    auto& modules = Projects()[game].modules;
+    if (std::find(modules.begin(), modules.end(), module) != modules.end()) return;
+    modules.push_back(module);
+    Installers()[game] = [game](CharacterRegistry& registry, const auto&) {
+        for (auto install : Projects().at(game).modules) install(registry);
+    };
+}
+
 void CharacterRegistry::Publish(std::string game, Install install)
 {
     Installers().insert_or_assign(std::move(game), std::move(install));
@@ -62,6 +100,7 @@ CharacterRegistry CharacterRegistry::ForProject(const std::filesystem::path& gam
 {
     CharacterRegistry registry;
     registry.definitions = std::move(definitions);
+    EnsureModules(game.filename().string());
     const auto it = Installers().find(game.filename().string());
     if (it != Installers().end()) it->second(registry, game / "Assets");
     registry.Standard(data);
@@ -543,6 +582,7 @@ namespace toy::kit::runtime {
 CharacterRegistry CharacterRegistry::Catalog(const std::string& game)
 {
     CharacterRegistry catalog;
+    EnsureModules(game);
     Installers().at(game)(catalog, {});
     character::CharacterData player;
     player.role = character::CharacterRole::Player;
