@@ -45,6 +45,25 @@
 
 イベントはその個体と状態だけに届く。発行した瞬間には状態が変わらず、コールバックは続行する。同名の通知は一度にまとめ、Reset を優先し、同順位なら条件とイベントを区別せず上の行から判定する。採用されなかった通知も判定後に消える。Exit と Suspend で通知は破棄される。C++ 管理ではイベントの追加先は [Cactoro の Define](../../../Game/OniTaiji/src/Cactoro.cpp) のようなグラフ定義になる。
 
+### 別のキャラクターに知らせる場合
+
+受信側は Self と同じ **Behavior event** を使う。宛先を選ぶ場所は発行側のコード。以下の例では、発行元と受信者を別々に作って試せる。
+
+| 宛先 | Lua | C++（toy::kit 名前空間内） | 受信者 |
+|---|---|---|---|
+| Self（省略可） | `ctx:emit("Arrived")` | `ctx.Emit("Arrived");` | 自分の Agent |
+| Target | `ctx:emit("Provoked", "Target")` | `ctx.Emit("Provoked", EventTarget::Target);` | 発行時に選んでいた標的の Agent |
+| Broadcast | `ctx:emit("Alarm", "Broadcast")` | `ctx.Emit("Alarm", EventTarget::Broadcast);` | 配送時に同じシーンで活動中の全 Agent。発行者も含む |
+| Scene | `ctx:emit("Ready", "Scene")` | `ctx.Emit("Ready", EventTarget::Scene);` | シーンの名前別 Slot |
+
+1. 受信者の **Inspector → Transitions** で、待機から警戒へ移る条件として **Behavior event** を選び、**Event name** を `Alarm` にする。発行者自身を警戒に移したくない場合は、発行元の状態にはその規則を置かない。
+2. 発行側の Behavior で、敵を初めて見つけたときなどに Broadcast を一度発行する。毎回の Tick に書くと更新ごとに通知される。特定の相手だけに送りたい場合は Target を使い、受信側のイベント名も合わせる。
+3. 保存後、同じシーンに配置して本編で確認する。全キャラクターの更新後に名前が届き、受信者の次の Agent 判定で現在の状態の規則を評価する。受信だけでは遷移は確定しない。同名の通知が複数あっても判定は一回。Scene の Slot には転送されない。
+
+Target はロック中ならロック対象、それ以外は BehaviorContext の標的を使う。発行後に対象を変更しても宛先は変わらない。標的なし、別シーン、配送前に消滅した場合は届かない。再出現した同じ種類の個体にも届かない。
+
+Target と Broadcast の対象はシーンに接続された CharacterRuntime。停止中、非アクティブ、死亡済みの個体は除く。チームによる絞り込みは行わない。Designer の単体プレビューはシーン配送を行わない。
+
 ### Scene に知らせる場合
 
 ボスを倒したらカットシーンを開始する例。発行先を省略するか `Self` を指定すると自分の Agent が判定する。`Scene` を指定すると所属シーンだけが受け取る。Scene 宛てには Inspector の Transitions を追加する必要はない。

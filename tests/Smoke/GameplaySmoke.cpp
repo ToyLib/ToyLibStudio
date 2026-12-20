@@ -652,6 +652,78 @@ void CheckRuntimeNPC(toy::Application& app)
             router->Dispatch();
             CHECK(delivered == 5);
 
+            // 同一の定義から作った個体を区別し、別シーンに通知を漏らさない。
+            for (bool lua : {false, true})
+            {
+                auto local = std::make_shared<EventRouter>();
+                auto remote = std::make_shared<EventRouter>();
+                local->On("Done").Connect([](const auto&) { CHECK(false); });
+                auto listeners = events;
+                listeners.states.front().behavior = "ToyKit.Inactive";
+                listeners.states.front().implementation = "C++";
+                auto spawn = [&](const auto& scene) {
+                    auto actor = std::make_unique<rt::CharacterRuntime>(
+                        &app, master, AgentPlacement{}, nullptr, registry, &listeners);
+                    actor->AttachSceneEvents(scene);
+                    return actor;
+                };
+                auto first = spawn(local);
+                auto second = spawn(local);
+                auto outside = spawn(remote);
+                struct Send : rt::Behavior
+                {
+                    EventTarget destination;
+                    explicit Send(EventTarget target) : destination(target) {}
+                    void Lifecycle(rt::BehaviorContext& ctx, rt::Phase phase) override
+                    {
+                        if (phase == rt::Phase::Enter) ctx.Emit("Done", destination);
+                    }
+                };
+                auto send = [&](Prefab* target, EventTarget destination) {
+                    auto spec = registry;
+                    const auto route = destination == EventTarget::Target ? "Target" : "Broadcast";
+                    spec.behaviors.at("ToyKit.Preset.Patrol").draftSource =
+                        std::string("return {onEnter=function(self,ctx) ctx:emit('Done','") + route + "') end}";
+                    spec.behaviors["Test.Notify"].create = [destination](const auto&) {
+                        return std::make_unique<Send>(destination);
+                    };
+                    auto actor = std::make_unique<rt::CharacterRuntime>(
+                        &app, master, AgentPlacement{}, target, spec, lua ? &events : &native);
+                    actor->AttachSceneEvents(local);
+                    return actor;
+                };
+                auto sender = send(&first->GetBody(), EventTarget::Target);
+                sender->SetTarget(&second->GetBody());
+                first->Update(.1f);
+                CHECK(first->Machine().Current() == "Trial");
+                local->Dispatch();
+                first->Update(.1f);
+                second->Update(.1f);
+                sender->Update(.1f);
+                CHECK(first->Machine().Current() == "Next" && first->Reason() == "Event:Done");
+                CHECK(second->Machine().Current() == "Trial" && sender->Machine().Current() == "Trial");
+
+                send(nullptr, EventTarget::Target);
+                send(&outside->GetBody(), EventTarget::Target);
+                send(&second->GetBody(), EventTarget::Target);
+                second.reset();
+                second = spawn(local);
+                local->Dispatch();
+                second->Update(.1f);
+                CHECK(second->Machine().Current() == "Trial");
+
+                auto alarm = send(nullptr, EventTarget::Broadcast);
+                local->Dispatch();
+                remote->Dispatch();
+                for (auto* actor : {sender.get(), second.get(), alarm.get()})
+                {
+                    actor->Update(.1f);
+                    CHECK(actor->Machine().Current() == "Next");
+                }
+                outside->Update(.1f);
+                CHECK(outside->Machine().Current() == "Trial");
+            }
+
             // 通常のイベントが先に書かれても、観測条件による Reset を優先する。
             events.transitions.push_back({"Trial", "Wrong", "ToyKit.AfterDelay", rt::Operation::Reset});
             probe.behaviors.at("ToyKit.Preset.Patrol").draftSource =
