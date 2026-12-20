@@ -83,7 +83,6 @@ file(
     "${CMAKE_SOURCE_DIR}/${TOYKIT_PATH}/src/*.cpp"
     # 分離中は移動した実装も従来どおり ToyKit でビルドする。
     "${CMAKE_SOURCE_DIR}/ToyKitGear/src/*.cpp"
-    "${CMAKE_SOURCE_DIR}/Studio/Launcher/*.cpp"
 )
 
 # Game
@@ -91,9 +90,10 @@ file(
     GLOB_RECURSE GAME_SOURCES
     CONFIGURE_DEPENDS
     "${CMAKE_SOURCE_DIR}/${GAME_PATH}/*.cpp"
+    "${CMAKE_SOURCE_DIR}/Studio/Launcher/*.cpp"
 )
 
-# Dear ImGui (ToyKit の起動画面・開発ツールが使う)
+# Dear ImGui (Studio の起動画面・開発ツールが使う)
 set(IMGUI_DIR "${CMAKE_SOURCE_DIR}/ToyKitGear/External/imgui")
 set(
     IMGUI_SOURCES

@@ -227,6 +227,7 @@
 				B70F0000000000000000000D /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
+				B70F00100000000000000002 /* Launcher */,
 				7A1C5E0130D0000000000001 /* tools */,
 				7EDCE8F52ED72FC00069EE3D /* Game */,
 				7EF13EA430C18ADC007FC7B5 /* ToyGen */,
@@ -271,7 +272,6 @@
 			fileSystemSynchronizedGroups = (
 				7EE8FF072EE1D352002844FB /* ToyKit */,
 				B70F00100000000000000001 /* ToyKitGear */,
-				B70F00100000000000000002 /* Launcher */,
 			);
 			name = ToyKit;
 			productName = ToyKit;
@@ -638,7 +638,6 @@
 					"$(inherited)",
 					"$(SRCROOT)/ToyKit/include",
 					"$(SRCROOT)/ToyKitGear/include",
-					"$(SRCROOT)/Studio",
 					"$(SRCROOT)/ToyKit/External/lua",
 					"$(SRCROOT)/ToyKitGear/External/imgui",
 					"$(SRCROOT)/ToyKitGear/External/imgui/backends",
@@ -657,7 +656,6 @@
 					"$(inherited)",
 					"$(SRCROOT)/ToyKit/include",
 					"$(SRCROOT)/ToyKitGear/include",
-					"$(SRCROOT)/Studio",
 					"$(SRCROOT)/ToyKit/External/lua",
 					"$(SRCROOT)/ToyKitGear/External/imgui",
 					"$(SRCROOT)/ToyKitGear/External/imgui/backends",

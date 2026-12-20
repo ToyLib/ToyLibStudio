@@ -35,11 +35,10 @@ ToyKit は ToyLib の Actor、Component、UI を組み合わせて、シーン�
 
 ## 開発機能とランチャー
 
-以下は ToyKit が提供します。既存の名前空間 `toy` を維持しています。利用するヘッダーを直接インクルードしてください。
+ランチャーは [Studio](../../../Studio/Launcher/Launcher.h) が管理し、GameApp に組み込みます。ToyKit のリンクだけでは利用できません。以下の開発機能は引き続き ToyKit から利用できます。名前空間は `toy` です。
 
 | 宣言 | ヘッダー |
 |---|---|
-| `GameRegistration`、`CreateLauncherApplication`、`TOYLIB_REGISTER_LAUNCHER` | [Launcher/Launcher.h](../../../Studio/Launcher/Launcher.h) |
 | `ImGuiSystem` | [GearUI/ImGuiSystem.h](../../../ToyKitGear/include/GearUI/ImGuiSystem.h) |
 | `DebugMonitor` | [GearDebug/DebugMonitor.h](../../../ToyKitGear/include/GearDebug/DebugMonitor.h) |
 

@@ -77,9 +77,8 @@ file(
     GLOB_RECURSE TOYKIT_SOURCES
     CONFIGURE_DEPENDS
     "${CMAKE_SOURCE_DIR}/${TOYKIT_PATH}/src/*.cpp"
-    # 分離中は移動した実装も従来どおり ToyKit でビルドする。
+    # 分離中は Gear の実装も従来どおり ToyKit でビルドする。
     "${CMAKE_SOURCE_DIR}/ToyKitGear/src/*.cpp"
-    "${CMAKE_SOURCE_DIR}/Studio/Launcher/*.cpp"
 )
 
 option(TOY_BUILD_STUDIO "Build the Studio authoring tools and add them to the launcher" ON)
@@ -201,13 +200,18 @@ if(TOY_CHARACTER_PROFILE)
         APPEND PROPERTY COMPILE_DEFINITIONS TOY_CHARACTER_PROFILE)
 endif()
 target_include_directories(ToyKit PUBLIC "${CMAKE_SOURCE_DIR}/${TOYKIT_PATH}/include"
-    "${CMAKE_SOURCE_DIR}/ToyKitGear/include"
-    "${CMAKE_SOURCE_DIR}/Studio")
+    "${CMAKE_SOURCE_DIR}/ToyKitGear/include")
 target_link_libraries(ToyKit PUBLIC ToyLib PRIVATE ToyKitImGui ToyKitLua)
 
-# ランチャーだけがゲームとツール両方の Entry.h を参照する。
-set(registration "${CMAKE_SOURCE_DIR}/Studio/RegisterGame.cpp")
-add_executable(${GAME_TARGET} "${GAME_MAIN}" "${registration}")
+# ランチャーは制作ツールを無効にした構成でも GameApp が所有する。
+add_executable(${GAME_TARGET}
+    "${GAME_MAIN}"
+    Studio/RegisterGame.cpp
+    Studio/Launcher/Launcher.cpp
+    Studio/Launcher/LauncherWindow.cpp
+    Studio/Launcher/SettingsFile.cpp
+    Studio/Launcher/SettingsPanel.cpp
+)
 
 function(use_toylib_pch target)
     target_precompile_headers(${target} PRIVATE "${CMAKE_SOURCE_DIR}/${TOYLIB_PATH}/include/ToyLib.h")
@@ -226,9 +230,9 @@ set_target_properties(
 if(APPLE)
     enable_language(OBJCXX)
     set(MAC_WINDOW_SOURCE "${CMAKE_SOURCE_DIR}/Studio/Launcher/MacWindow.mm")
-    target_sources(ToyKit PRIVATE "${MAC_WINDOW_SOURCE}")
+    target_sources(${GAME_TARGET} PRIVATE "${MAC_WINDOW_SOURCE}")
     set_source_files_properties("${MAC_WINDOW_SOURCE}" PROPERTIES COMPILE_OPTIONS "-fobjc-arc" SKIP_PRECOMPILE_HEADERS ON)
-    target_link_libraries(ToyKit PRIVATE "-framework AppKit")
+    target_link_libraries(${GAME_TARGET} PRIVATE "-framework AppKit")
 endif()
 
 # ============================================================
@@ -244,6 +248,7 @@ target_include_directories(
 target_include_directories(
     ${GAME_TARGET}
     PRIVATE
+    "${CMAKE_SOURCE_DIR}/Studio"
     "${game_dir}"
     "${sandbox_dir}"
     "$<$<BOOL:${TOY_BUILD_STUDIO}>:${tool_dir}>"
@@ -683,6 +688,7 @@ endif()
 
 add_subdirectory(ToyGen)
 include(cmake/ProjectTargets.cmake)
+target_link_libraries(${GAME_TARGET} PRIVATE ToyKitImGui)
 
 # ============================================================
 # Vulkan shader compiler

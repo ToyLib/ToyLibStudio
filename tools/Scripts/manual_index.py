@@ -18,7 +18,6 @@ def inventory(library):
     if library == "ToyKit":
         gear = ROOT / "ToyKitGear/include"
         headers.update({p.relative_to(gear): p for p in gear.rglob("*.h")})
-        headers[Path("Launcher/Launcher.h")] = ROOT / "Studio/Launcher/Launcher.h"
     for relative, path in sorted(headers.items()):
         key = relative.as_posix()
         folder = key.split("/")[0] if "/" in key else library

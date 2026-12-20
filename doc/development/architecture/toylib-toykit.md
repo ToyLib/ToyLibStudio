@@ -51,10 +51,11 @@ flowchart TD
 |---|---|
 | ToyLib | Renderer と任意の追加描画、Application と任意の UI 拡張。ImGui に依存しない |
 | ToyKitImGui | Dear ImGui 本体と SDL3、SDL Renderer、OpenGL、Vulkan バックエンド |
-| ToyKit | ToyKitGear、Studio/Launcher、ゲーム機能。ToyKitImGui を内部で利用 |
+| ToyKit | ToyKitGear とゲーム機能。ToyKitImGui を内部で利用 |
+| GameApp | Studio/Launcher、Studio/RegisterGame.cpp と main。制作ツール無効時も作品選択と `--game` を提供 |
 | GameProjects | 新規ゲームの既定。ToyKit と ToyGen を利用可能 |
 | GeneratedProjects | ToyGen 専用の作品。ToyKit への依存を検出するため、対象のフォルダ名を `generated_projects` で指定 |
 | StudioDocuments | Character Designer と Scenario Designer のデータ処理 |
 | StudioTools | Studio の画面とプレビュー。StudioDocuments と ToyKit を利用 |
 
-[回帰テスト](../../../tests/CMakeLists.txt) は `-DBUILD_TESTING=ON` で有効になります。ToyLibTests は ToyLib、ToyKitTests と GameTests は ToyKit、StudioTests は StudioDocuments をリンクします。通常のビルド後に `ctest --test-dir build --output-on-failure` で全分類を実行できます。ImGui を直接使用する ToyKitTests と StudioTests は ToyKitImGui にもリンクします。画面を使う GameplaySmoke、StarterSmoke、[OverlaySmoke](../roadmap/toykit-imgui-overlay.md) は個別にビルドして、実行ファイルのあるディレクトリで起動します。
+[回帰テスト](../../../tests/CMakeLists.txt) は `-DBUILD_TESTING=ON` で有効になります。ToyLibTests は ToyLib、ToyKitTests と GameTests は ToyKit、StudioTests は StudioDocuments をリンクします。LauncherTests は画面選択をテスト用の関数に差し替え、作品選択と起動モードを検証します。通常のビルド後に `ctest --test-dir build --output-on-failure` で全分類を実行できます。ImGui を直接使用する ToyKitTests と StudioTests は ToyKitImGui にもリンクします。画面を使う GameplaySmoke、StarterSmoke、[OverlaySmoke](../roadmap/toykit-imgui-overlay.md) は個別にビルドして、実行ファイルのあるディレクトリで起動します。

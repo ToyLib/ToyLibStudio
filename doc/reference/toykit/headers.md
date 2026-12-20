@@ -199,12 +199,6 @@
 | [`KitUI/PauseMenu.h`](../../../ToyKit/include/KitUI/PauseMenu.h) | `PauseMenuItem`, `PauseMenuDesc` | 個別 |
 | [`KitUI/StandardUI.h`](../../../ToyKit/include/KitUI/StandardUI.h) | `StandardUI`, `ResultDesc` | 直接 |
 
-## Launcher
-
-| 宣言元 | 型名の手掛かり | 読み込み |
-|---|---|---|
-| [`Launcher/Launcher.h`](../../../Studio/Launcher/Launcher.h) | `GameRegistration`, `GameBadge` | 個別 |
-
 ## ToyKit
 
 | 宣言元 | 型名の手掛かり | 読み込み |

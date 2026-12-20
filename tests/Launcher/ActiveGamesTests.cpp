@@ -1,6 +1,6 @@
 #include "TestSupport.h"
 #include "ToyGen/ToyGen.h"
-#include "../../Studio/Launcher/ActiveGames.h"
+#include "Launcher/ActiveGames.h"
 #include "Launcher/Launcher.h"
 #include "KitStudio/StudioPaths.h"
 #include <SDL3/SDL_timer.h>
