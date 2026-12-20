@@ -126,7 +126,7 @@ struct CharacterDesigner::Workspace
         if (opened.empty() || newIdle) { error = "最初にキャラクターを保存して専用グラフを作成してください。"; return; }
         if (!index.definitions.contains(character.stateGraph)) { error = "Missing " + character.stateGraph; return; }
         error.clear();
-        if (!designer.Dirty()) designer.Open(index.definitions.at(character.stateGraph));
+        if (!designer.Dirty()) designer.Open(index.definitions.at(character.stateGraph), index.nativeOnly.contains(character.stateGraph));
         behaviorScreen = true;
         behaviorWindow = gui->OpenToolWindow("Behavior Designer — " + character.id,
             [this] { DrawBehavior(); }, [this] { CloseBehavior(); },
@@ -630,7 +630,7 @@ struct CharacterDesigner::Workspace
         if (ImGui::BeginCombo("State Graph", c.stateGraph.c_str()))
         {
             for (const auto& [id, d] : index.definitions)
-                if (ImGui::Selectable(id.c_str(), !newIdle && id == c.stateGraph))
+                if (ImGui::Selectable((index.nativeOnly.contains(id) ? id + " (C++)" : id).c_str(), !newIdle && id == c.stateGraph))
                 {
                     c.stateGraph = id;
                     newIdle = false;

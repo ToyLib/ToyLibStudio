@@ -15,6 +15,7 @@ namespace character_designer {
 class BehaviorDesigner
 {
     rt::StateGraph draft;
+    bool nativeSource = false;
     std::string saved, stateID, message, operationError;
 
     static void ErrorText(const std::string& text)
@@ -681,12 +682,12 @@ class BehaviorDesigner
     {
         if (!file.empty() && toy::kit::character::CharacterJson(toy::kit::character::ReadCharacter(file)) != baseline)
             throw std::runtime_error("キャラクターが外部で変更されています。再読込してください。");
-        edits.Save(project, character, draft, saved, {}, file.parent_path(), !file.empty());
+        edits.Save(project, character, draft, saved, {}, file.parent_path(), !file.empty(), nativeSource);
         index.Refresh(project);
         const auto previous = selected;
         const auto previousMode = mode;
         const bool wasAgent = editingAgent;
-        Open(index.definitions.at(character.stateGraph));
+        Open(index.definitions.at(character.stateGraph), index.nativeOnly.contains(character.stateGraph));
         Switch(previousMode);
         editingAgent = wasAgent;
         selected = previous;
@@ -699,8 +700,9 @@ public:
     void ReportError(const std::string& text) { operationError = text; }
     const BehaviorDraft& Edits() const { return edits; }
     bool Dirty() const { return !edits.scripts.empty() || Changed(); }
-    void Open(const rt::StateGraph& d)
+    void Open(const rt::StateGraph& d, bool native = false)
     {
+        nativeSource = native;
         Switch(Mode::Inspector);
         editingAgent = false;
         inspectorScroll = 0.f;
@@ -751,7 +753,7 @@ public:
         try { registry.Validate(character, draft); }
         catch (const std::exception& e) { validation = e.what(); }
         ImGui::BeginDisabled(!validation.empty());
-        const bool save = ImGui::Button("Save");
+        const bool save = ImGui::Button(nativeSource ? "Save as JSON" : "Save");
         ImGui::EndDisabled();
         if (save)
         {
@@ -778,7 +780,7 @@ public:
         if (reload)
         {
             index.Refresh(project);
-            Open(index.definitions.at(draft.id));
+            Open(index.definitions.at(draft.id), index.nativeOnly.contains(draft.id));
             return;
         }
         const auto blocked = registry.UnlinkedDependency(draft);
@@ -797,11 +799,29 @@ public:
         ImGui::SameLine();
         if (ImGui::Button("More")) ImGui::OpenPopup("Options");
         bool duplicate = false;
+        bool restore = false;
         if (ImGui::BeginPopup("Options"))
         {
+            if (!nativeSource && registry.nativeGraphs.contains(draft.id))
+            {
+                restore = ImGui::MenuItem("Load C++ graph", nullptr, false, !Dirty());
+                if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
+                    ImGui::SetTooltip(Dirty() ? "先に保存または Reload してください。" :
+                                              "C++ 原本を下書きに読み込みます。保存するまで JSON は変更しません。");
+            }
             duplicate = ImGui::MenuItem("Duplicate graph...", nullptr, false, !opened.empty() && validation.empty());
             ImGui::EndPopup();
         }
+        if (restore)
+        {
+            // JSON を基準に差分と外部変更を検出する。Reload で元の JSON に戻せる。
+            const auto baselineJson = saved;
+            Open(registry.nativeGraphs.at(draft.id));
+            saved = baselineJson;
+            message = "C++ 原本を読み込みました。Save で JSON に反映します。";
+            return;
+        }
+        if (nativeSource) ImGui::TextDisabled("C++ StateGraph  /  保存すると JSON が優先されます。");
         if (duplicate) ImGui::OpenPopup("Duplicate graph");
         if (ImGui::BeginPopupModal("Duplicate graph", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
         {

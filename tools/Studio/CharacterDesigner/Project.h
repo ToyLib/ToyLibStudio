@@ -22,6 +22,7 @@ namespace rt = toy::kit::runtime;
 struct BehaviorIndex
 {
     std::map<std::string, rt::StateGraph> definitions;
+    std::set<std::string> nativeOnly; // JSON が存在せず C++ 原本を表示中の ID
     std::map<std::string, CharacterData> characters;
     std::map<std::string, std::vector<std::string>> users;
     std::vector<std::string> issues;
@@ -45,7 +46,8 @@ struct BehaviorDraft
     void Edit(const std::string& id, Spec spec, const std::string& original, const std::string& source);
     void Save(const Project& project, CharacterData& actor, rt::StateGraph graph,
               const std::string& baseline, const std::string& newGraph = {},
-              const std::filesystem::path& characterDirectory = {}, bool overwriteCharacter = false) const;
+              const std::filesystem::path& characterDirectory = {}, bool overwriteCharacter = false,
+              std::optional<bool> expectedNative = {}) const;
 };
 std::string LuaTemplate();
 

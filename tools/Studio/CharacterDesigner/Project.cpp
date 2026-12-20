@@ -183,13 +183,17 @@ Json Declaration(const std::string& id, const BehaviorDraft::Spec& spec)
 
 void BehaviorDraft::Save(const Project& project, CharacterData& actor, rt::StateGraph graph,
                          const std::string& baseline, const std::string& newGraph,
-                         const fs::path& characterDirectory, bool overwriteCharacter) const
+                         const fs::path& characterDirectory, bool overwriteCharacter,
+                         std::optional<bool> expectedNative) const
 {
     const auto scriptsDir = project.game / toy::kit::character::BehaviorDirectory;
     const auto studio = project.game / "Studio";
     BehaviorIndex index;
     index.Refresh(project);
     const bool fresh = baseline.empty();
+    const bool native = index.nativeOnly.contains(graph.id);
+    if (expectedNative && native != *expectedNative)
+        throw std::runtime_error("State Graph source changed externally: " + graph.id);
     if (!fresh && (!index.definitions.contains(graph.id) ||
         rt::DefinitionJson(index.definitions.at(graph.id)) != baseline))
         throw std::runtime_error("State Graph changed externally: " + graph.id);
@@ -305,8 +309,8 @@ void BehaviorDraft::Save(const Project& project, CharacterData& actor, rt::State
         index.Validate(project, data, graph);
         if (!characterDirectory.empty() && !fork)
             throw std::logic_error("Saving a character and graph requires a new graph");
-        rt::WriteDefinition(studio / "StateGraphs", graph, !fork);
-        if (fork) created.push_back(studio / "StateGraphs" / (graph.id + ".json"));
+        rt::WriteDefinition(studio / "StateGraphs", graph, !fork && !native);
+        if (fork || native) created.push_back(studio / "StateGraphs" / (graph.id + ".json"));
         if (!characterDirectory.empty())
             toy::kit::character::SaveCharacter(characterDirectory, data, overwriteCharacter);
     }
@@ -416,9 +420,9 @@ void BehaviorIndex::Refresh(const Project& project)
 {
     *this = {};
     const auto dir = project.game / "Studio/StateGraphs";
-    if (!fs::is_directory(dir)) return;
     std::set<std::string> found;
-    for (const auto& file : fs::recursive_directory_iterator(dir))
+    const auto files = fs::is_directory(dir) ? fs::recursive_directory_iterator(dir) : fs::recursive_directory_iterator{};
+    for (const auto& file : files)
     {
         if (file.path().extension() != ".json") continue;
         const auto id = Utf8(file.path().stem());
@@ -431,6 +435,19 @@ void BehaviorIndex::Refresh(const Project& project)
         try { definitions.emplace(id, rt::ReadDefinition(file.path())); }
         catch (const std::exception& e) { issues.push_back(id + ": " + e.what()); }
     }
+    // 読み取りに失敗した JSON も優先する。C++ 定義で破損を隠さない。
+    try
+    {
+        const auto registry = rt::CharacterRegistry::ForProject(project.game, {});
+        for (const auto& [id, graph] : registry.nativeGraphs)
+        {
+            if (found.contains(id)) continue;
+            definitions.emplace(id, graph);
+            nativeOnly.insert(id);
+        }
+    }
+    catch (const std::exception& e) { issues.push_back(e.what()); }
+    if (!fs::is_directory(project.Characters())) return;
     for (const auto& entry : ListCharacters(project.Characters()))
     {
         try
@@ -449,7 +466,7 @@ void BehaviorIndex::Refresh(const Project& project)
 void BehaviorIndex::Save(const Project& project, const rt::StateGraph& d, bool overwrite)
 {
     Refresh(project);
-    if (overwrite != definitions.contains(d.id)) throw std::runtime_error("Definition changed or duplicate ID: " + d.id);
+    if (overwrite != (definitions.contains(d.id) && !nativeOnly.contains(d.id))) throw std::runtime_error("Definition changed or duplicate ID: " + d.id);
     for (const auto& id : users[d.id]) Validate(project, characters.at(id), d);
     rt::WriteDefinition(project.game / "Studio/StateGraphs", d, overwrite);
     Refresh(project);
