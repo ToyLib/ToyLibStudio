@@ -18,6 +18,24 @@
     },
     {
       "cancelOnDamage": false,
+      "channels": [
+        "Movement"
+      ],
+      "description": "対象との距離を stopDistance まで調整する (speed 指定可)",
+      "duration": 0.0,
+      "id": "ToyKit.AdjustDistance",
+      "interruptible": true,
+      "ongoing": false,
+      "playerOnly": false,
+      "priority": 0,
+      "provider": "ToyKit",
+      "requiresInput": false,
+      "resumeOnPop": false,
+      "service": "",
+      "walkOffset": false
+    },
+    {
+      "cancelOnDamage": false,
       "channels": [],
       "description": "対象を警戒する",
       "duration": 0.0,

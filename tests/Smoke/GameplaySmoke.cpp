@@ -910,6 +910,55 @@ void CheckRuntimeNPC(toy::Application& app)
         rt::CharacterRuntime idle(&app, master, {}, &player, registry, &draft);
         idle.Update(.1f);
         CHECK(last == "ToyKit.Idle");
+        {
+            const auto saved = player.GetPosition();
+            auto trial = [&](const char* name) {
+                draft.states.front().behavior = std::string("ToyKit.Preset.") + name;
+                return rt::CharacterRuntime(&app, master, {}, &player, registry, &draft);
+            };
+            auto step = [&](rt::CharacterRuntime& npc, float distance, const char* action, float dt = .1f) {
+                player.SetPosition(npc.GetBody().GetPosition() + Vector3(distance, 0, 0));
+                last.clear();
+                npc.Update(dt);
+                CHECK(npc.GetBehavior()->Diagnostic().empty());
+                CHECK(last == action);
+                return GetDistanceXZ(npc.GetBody(), player.GetPosition());
+            };
+            auto watch = trial("WatchTarget");
+            step(watch, 9, "ToyKit.Idle");
+            step(watch, 8, "ToyKit.FaceTarget");
+            CHECK(watch.GetBody().GetForward().x > .99f);
+
+            auto flee = trial("Flee");
+            step(flee, 6, "ToyKit.Idle");
+            CHECK(step(flee, 4, "ToyKit.Flee") > 4);
+            step(flee, 6, "ToyKit.Flee");
+            step(flee, 10, "ToyKit.Idle");
+
+            auto shy = trial("Shy");
+            CHECK(step(shy, 2, "ToyKit.AdjustDistance", 2) == 5);
+            CHECK(shy.GetBody().GetForward().x > .99f);
+            step(shy, 5, "ToyKit.FaceTarget");
+            CHECK(step(shy, 9, "ToyKit.AdjustDistance", 3) == 5);
+
+            auto curious = trial("Curious");
+            step(curious, 11, "ToyKit.Idle");
+            CHECK(step(curious, 4, "ToyKit.AdjustDistance", 2) == 2);
+            CHECK(step(curious, 1, "ToyKit.FaceTarget") == 1);
+
+            auto keep = trial("KeepDistance");
+            CHECK(step(keep, 2, "ToyKit.AdjustDistance", 2) == 3);
+            CHECK(step(keep, 8, "ToyKit.AdjustDistance", 2) == 7);
+            step(keep, 7, "ToyKit.FaceTarget");
+            for (auto* npc : {&watch, &flee, &shy, &curious, &keep})
+            {
+                npc->SetTarget(nullptr);
+                last.clear();
+                npc->Update(.1f);
+                CHECK(last == "ToyKit.Idle");
+            }
+            player.SetPosition(saved);
+        }
         draft.states.front().behavior = "ToyKit.Preset.Wander";
         draft.states.front().parameters = {{"radius", 2}, {"waitMin", 0}, {"waitMax", 0},
                                            {"walkMin", 1}, {"walkMax", 1}};

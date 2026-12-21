@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "id": "ToyKit.Preset.Flee",
+  "description": "相手が近づくと背を向け、安全距離まで逃げます。",
+  "requiredActions": ["ToyKit.Idle", "ToyKit.Flee"],
+  "defaults": {"escapeDistance": 4, "safeDistance": 10},
+  "fields": {
+    "escapeDistance": {"label": "逃走開始距離", "unit": "m", "min": 0.1, "max": 100, "step": 0.1},
+    "safeDistance": {"label": "安全距離", "unit": "m", "min": 0.1, "max": 100, "step": 0.1}
+  }
+}

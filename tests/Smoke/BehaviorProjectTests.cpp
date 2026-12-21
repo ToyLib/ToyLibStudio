@@ -83,6 +83,26 @@ ctx:request("ToyKit." .. suffix)
     }
     const auto& ninja = oni.characters.at("Ninja");
     auto kit = rt::CharacterRegistry::ForProject("Game/OniTaiji", ninja);
+    {
+        const auto& master = oni.characters.at("Master");
+        const auto npc = rt::CharacterRegistry::ForProject("Game/OniTaiji", master);
+        for (const auto* name : {"WatchTarget", "Flee", "Shy", "Curious", "KeepDistance"})
+        {
+            const auto id = std::string("ToyKit.Preset.") + name;
+            const auto& spec = npc.behaviors.at(id);
+            CHECK(spec.preset && spec.parameterSchema == id && !spec.ParameterIssue({}));
+            std::ifstream file(npc.ScriptPath(spec));
+            const std::string source{std::istreambuf_iterator<char>(file), {}};
+            CHECK(std::ranges::is_permutation(ScanActions(source).ids, spec.requiredActions));
+            rt::StateGraph graph{master.stateGraph, "Trial", {{"Trial", id, {}, {}, "Lua"}}, {}};
+            npc.Validate(master, graph);
+            CHECK(npc.Create(graph.states.front(), master.id)->Diagnostic().empty());
+        }
+        CHECK(npc.behaviors.at("ToyKit.Preset.Flee").ParameterIssue({{"safeDistance", 4}}));
+        CHECK(npc.behaviors.at("ToyKit.Preset.Shy").ParameterIssue({{"followDistance", 2}}));
+        CHECK(npc.behaviors.at("ToyKit.Preset.Curious").ParameterIssue({{"stopDistance", 11}}));
+        CHECK(npc.behaviors.at("ToyKit.Preset.KeepDistance").ParameterIssue({{"minDistance", 7}}));
+    }
     auto idle = oni.definitions.at(ninja.stateGraph);
     auto& first = idle.states.front();
     CHECK(first.behavior == "ToyKit.Preset.FollowLeader");

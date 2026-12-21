@@ -220,6 +220,25 @@ void CharacterRegistry::Standard(const CharacterDesc& data)
             return true;
         }, false, false, {}, false, {{"Movement"}}});
     const int walk = data.role == CharacterRole::Player ? data.ResolvePlayerMotions().run : data.motions.wander;
+    // 戦闘の射程とは独立に、対象を向いたまま指定した間合いまで前進・後退する。
+    RegisterAction({"ToyKit.AdjustDistance", "対象との距離を stopDistance まで調整する (speed 指定可)",
+        [walk, idle](Character& actor, const ActionRequest& r) {
+            const float speed = r.offset.speed;
+            const float stop = r.offset.stopDistance == -1 ? 2.f : r.offset.stopDistance;
+            if (!r.target || !r.target->IsActive() || r.target->IsDefeated() || !(r.dt > 0) ||
+                !std::isfinite(speed) || speed <= 0 || !std::isfinite(stop) || stop < 0)
+            {
+                return false;
+            }
+            const auto& goal = r.target->GetPosition();
+            const float gap = stop - GetDistanceXZ(actor, goal);
+            const float step = speed * r.dt;
+            const auto away = DirectionAwayFromPointXZ(actor, goal);
+            actor.SetPosition(actor.GetPosition() + away * std::clamp(gap, -step, step));
+            FaceTowardPointXZ(actor, goal);
+            actor.PlayAnimation(std::abs(gap) <= step ? idle : walk);
+            return true;
+        }, false, false, {}, false, {{"Movement"}}});
     RegisterAction({"ToyKit.WalkToOffset", "配置位置からの相対座標へ歩く (Tick)",
         [walk, idle](Character& actor, const ActionRequest& r) {
             const auto& p = r.offset;
@@ -709,6 +728,36 @@ CharacterRegistry::BehaviorSpec::ParameterIssue(const character::BehaviorArgs& o
         overrides.at("approachOnAttack") != 0 && overrides.at("approachOnAttack") != 1)
     {
         return Issue{"approachOnAttack", "踏み込みは 0 または 1 を指定してください。"};
+    }
+    // プリセットをゲーム側へ複製した後も、State の上書きと既定値を合わせて判定する。
+    const auto checkDistances = [&](const char* nearKey, const char* farKey) -> std::optional<Issue>
+    {
+        const auto args = Resolve(overrides);
+        if (!args.contains(nearKey) || !args.contains(farKey))
+        {
+            return Issue{nearKey, "距離パラメーターが不足しています。"};
+        }
+        if (args.at(nearKey) >= args.at(farKey))
+        {
+            return Issue{nearKey, std::string(nearKey) + " は " + farKey + " より小さくしてください。"};
+        }
+        return {};
+    };
+    if (parameterSchema == "ToyKit.Preset.Flee")
+    {
+        return checkDistances("escapeDistance", "safeDistance");
+    }
+    if (parameterSchema == "ToyKit.Preset.Shy")
+    {
+        return checkDistances("escapeDistance", "followDistance");
+    }
+    if (parameterSchema == "ToyKit.Preset.Curious")
+    {
+        return checkDistances("stopDistance", "noticeDistance");
+    }
+    if (parameterSchema == "ToyKit.Preset.KeepDistance")
+    {
+        return checkDistances("minDistance", "maxDistance");
     }
     if (parameterSchema == "ToyKit.Preset.FollowLeader")
     {

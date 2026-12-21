@@ -175,6 +175,20 @@ Ninja の Follow では **停止 < 追従開始 ≦ 合流 < 離脱** にする�
 
 敵4種の Return は **ToyKit.Preset.ReturnHome** で出現地点に戻る。到着後の遷移先は各キャラクターの **ToyKit.AtHome** で決める。
 
+#### 対象に反応する標準 Lua
+
+以下の ID はすべて `ToyKit.Preset.` で始まる。プレビューでは対象を設定し、対象との水平距離を変えて試す。5種類とも視界センサーを使わず、対象が未設定・非アクティブ・撃破済みの場合は待機する。
+
+| Preset | 既定値での動き |
+|---|---|
+| [WatchTarget](../../../ToyKit/Assets/Behaviors/WatchTarget.lua) | 8 m 以内の相手をその場で注視する。範囲外になると最後の向きを保つ。 |
+| [Flee](../../../ToyKit/Assets/Behaviors/Flee.lua) | 4 m 以内で背を向けて逃げ始め、10 m 以上離れると止まる。 |
+| [Shy](../../../ToyKit/Assets/Behaviors/Shy.lua) | 3 m 未満で後ずさりし、7 m を超えるとついていく。動き始めたら両距離の中間の 5 m まで移動する。 |
+| [Curious](../../../ToyKit/Assets/Behaviors/Curious.lua) | 10 m 以内で近づき、2 m 以内で観察する。相手がさらに近づいても後退しない。 |
+| [KeepDistance](../../../ToyKit/Assets/Behaviors/KeepDistance.lua) | 3 m 未満で後退し、7 m を超えると前進する。3〜7 m に入るとその場で注視する。 |
+
+独自 Lua で相手の方を向いたまま前後に移動するには、`onTick` で `ctx:request("ToyKit.AdjustDistance", {stopDistance = 3, speed = 2})` を呼ぶ。指定距離までの差を上限に、毎秒 2 m で移動する。移動は XZ 平面上で行い、障害物の迂回は行わない。
+
 試すだけなら **Save** を押さず、テスト終了後に **Reload** で戻す。旧プロジェクトには複数のキャラクターが使うグラフがある。この場合は保存時の注意が表示される。**Transitions** は選択状態と全状態共通の規則を表示する。条件と行き先の行を展開して編集する。**Up** で表示中の一つ前の規則の直前に移動する。
 
 ### プリセットから独自 Lua を作る

@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "id": "ToyKit.Preset.Shy",
+  "description": "近づかれると後ずさりし、離れるとついていきます。移動先は2つの距離の中間です。",
+  "requiredActions": ["ToyKit.Idle", "ToyKit.FaceTarget", "ToyKit.AdjustDistance"],
+  "defaults": {"escapeDistance": 3, "followDistance": 7, "escapeSpeed": 3, "followSpeed": 2},
+  "fields": {
+    "escapeDistance": {"label": "後退開始距離", "unit": "m", "min": 0.1, "max": 100, "step": 0.1},
+    "followDistance": {"label": "追従開始距離", "unit": "m", "min": 0.1, "max": 100, "step": 0.1},
+    "escapeSpeed": {"label": "後退速度", "unit": "m/s", "min": 0.1, "max": 20, "step": 0.1},
+    "followSpeed": {"label": "追従速度", "unit": "m/s", "min": 0.1, "max": 20, "step": 0.1}
+  }
+}

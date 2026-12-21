@@ -6,6 +6,7 @@
 ---| "OniTaiji.Toby.Release" # ロック解除
 ---| "OniTaiji.Toby.SelectTarget" # L1 / R1 で対象切替
 ---| "OniTaiji.Toby.Slash" # 剣攻撃
+---| "ToyKit.AdjustDistance" # 対象との距離を stopDistance まで調整する (speed 指定可)
 ---| "ToyKit.Alert" # 対象を警戒する
 ---| "ToyKit.Chase" # 近接攻撃の間合いまで追う
 ---| "ToyKit.FaceTarget" # 対象の方向を向く
