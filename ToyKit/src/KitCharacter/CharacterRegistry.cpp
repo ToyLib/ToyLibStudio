@@ -476,6 +476,10 @@ CharacterDefinitions::Scripts CharacterDefinitions::ReadScripts(const std::files
             }
             json.at("requiredActions").get_to(spec.requiredActions);
             spec.defaults = json.value("defaults", character::BehaviorArgs{});
+            spec.library.displayName = json.value("displayName", "");
+            spec.library.category = json.value("category", "");
+            spec.library.requirements = json.value("requirements", "");
+            spec.library.tags = json.value("tags", std::vector<std::string>{});
             ReadFields(json, spec);
             if (spec.fields.size() != spec.defaults.size())
             {

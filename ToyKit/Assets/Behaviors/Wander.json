@@ -1,6 +1,10 @@
 {
   "version": 1,
   "id": "ToyKit.Preset.Wander",
+  "displayName": "徘徊",
+  "category": "Basic",
+  "tags": ["Movement", "Random", "Home"],
+  "requirements": "出現地点を基準に歩きます。対象・経路は不要です。",
   "description": "出現地点を中心にランダムな方向へ歩き、待機を繰り返します。",
   "requiredActions": [
     "ToyKit.Idle",

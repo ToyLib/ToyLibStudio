@@ -1,6 +1,10 @@
 {
   "version": 1,
   "id": "ToyKit.Preset.WatchTarget",
+  "displayName": "注視",
+  "category": "Reaction",
+  "tags": ["Target", "Observation"],
+  "requirements": "対象を指定します。視界センサーは不要です。",
   "description": "指定距離内の対象を、その場で注視します。",
   "requiredActions": ["ToyKit.Idle", "ToyKit.FaceTarget"],
   "defaults": {"noticeDistance": 8},

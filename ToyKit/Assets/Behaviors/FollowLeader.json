@@ -1,7 +1,11 @@
 {
   "version": 1,
   "id": "ToyKit.Preset.FollowLeader",
-  "description": "リーダーを追い、停止距離まで近づくと待機します。Companion 専用。",
+  "displayName": "リーダー追従",
+  "category": "Basic",
+  "tags": ["Movement", "Companion", "Leader"],
+  "requirements": "Companion 専用です。追従先のリーダーを指定します。",
+  "description": "リーダーを追い、停止距離まで近づくと待機します。",
   "requiredActions": [
     "ToyKit.Idle",
     "ToyKit.FollowLeader"

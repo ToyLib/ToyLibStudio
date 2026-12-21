@@ -1,7 +1,11 @@
 {
   "version": 1,
   "id": "ToyKit.Preset.Patrol",
-  "description": "Layout の巡回グループを順に歩きます。経路がない場合は待機します。",
+  "displayName": "巡回",
+  "category": "Basic",
+  "tags": ["Movement", "Route"],
+  "requirements": "Layout に巡回グループを設定します。未設定時は待機します。",
+  "description": "経路上の地点を順に歩き、各地点で指定時間だけ待ちます。",
   "requiredActions": [
     "ToyKit.Idle",
     "ToyKit.Patrol"

@@ -1,6 +1,10 @@
 {
   "version": 1,
   "id": "ToyKit.Preset.Curious",
+  "displayName": "好奇心旺盛",
+  "category": "Personality",
+  "tags": ["Target", "Movement", "Observation", "Animal"],
+  "requirements": "対象を指定します。停止距離は気づく距離より小さく設定します。",
   "description": "近くの対象に歩み寄り、立ち止まって観察します。",
   "requiredActions": ["ToyKit.Idle", "ToyKit.FaceTarget", "ToyKit.AdjustDistance"],
   "defaults": {"noticeDistance": 10, "stopDistance": 2, "approachSpeed": 2},

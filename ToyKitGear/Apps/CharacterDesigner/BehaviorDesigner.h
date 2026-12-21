@@ -1,5 +1,6 @@
 #pragma once
 #include "Project.h"
+#include "PresetLibrary.h"
 #include "KitCharacter/StateMachinePresets.h"
 #include "ParametersPanel.h"
 #include "StateGraphView.h"
@@ -95,6 +96,7 @@ class BehaviorDesigner
     int selected = 0;
     bool editingAgent = false;
     std::string luaName, filter;
+    PresetLibrary library;
     toy::kit::character::BehaviorArgs newDefaults;
     std::string parameterName;
     float parameterValue = 0;
@@ -684,19 +686,36 @@ class BehaviorDesigner
         {
             ImGui::TextDisabled("Auto では異なる定義を選ぶと設定値をリセットします。");
         }
+        const bool presets = kind == Kind::Preset;
+        if (presets)
+        {
+            ImGui::SetNextWindowSizeConstraints({ImGui::GetFontSize() * 26, 0}, {FLT_MAX, FLT_MAX});
+        }
         ImGui::SetNextItemWidth(-1);
         if (ImGui::BeginCombo("##Behavior", kind == assigned ? row.behavior.c_str() : "Select Behavior"))
         {
+            if (presets)
+            {
+                library.DrawFilters(registry);
+                ImGui::BeginChild("Preset results", {0, ImGui::GetTextLineHeightWithSpacing() * 9});
+            }
+            bool found = false;
             for (const auto& [id, spec] : registry.behaviors)
             {
-                if (kind == Kind::Preset ? !spec.preset :
+                if (presets ? !library.Matches(id, spec) :
                     kind == Kind::Native ? spec.preset || !(spec.create || spec.catalogOnly) : spec.preset || spec.script.empty())
                 {
                     continue;
                 }
+                found = true;
                 const bool active = assigned == kind && row.behavior == id;
-                const auto label = spec.preset ? id + (spec.create ? "  [C++]" : "  [Lua]") : id;
-                if (ImGui::Selectable(label.c_str(), active) && !active)
+                const auto reason = presets ? PresetLibrary::Unavailable(registry, spec, actor.role) : std::string{};
+                const bool chosen = PresetLibrary::Choice(id, spec, active, reason);
+                if (chosen && presets)
+                {
+                    ImGui::CloseCurrentPopup();
+                }
+                if (chosen && !active)
                 {
                     auto next = id;
                     copyName.clear();
@@ -727,20 +746,14 @@ class BehaviorDesigner
                     }
                     current = registry.behaviors.find(id);
                 }
-                if (ImGui::IsItemHovered())
+            }
+            if (presets)
+            {
+                if (!found)
                 {
-                    ImGui::BeginTooltip();
-                    ImGui::TextUnformatted(id.c_str());
-                    if (!spec.description.empty())
-                    {
-                        ImGui::TextUnformatted(spec.description.c_str());
-                    }
-                    for (const auto& action : spec.requiredActions)
-                    {
-                        ImGui::BulletText("%s", action.c_str());
-                    }
-                    ImGui::EndTooltip();
+                    ImGui::TextWrapped("該当する候補がありません。Clear で絞り込みを解除できます。");
                 }
+                ImGui::EndChild();
             }
             ImGui::EndCombo();
         }
@@ -758,7 +771,15 @@ class BehaviorDesigner
             return;
         }
 
-        if (!spec.description.empty())
+        if (presets)
+        {
+            if (!spec.library.displayName.empty())
+            {
+                ImGui::TextUnformatted(spec.library.displayName.c_str());
+            }
+            PresetLibrary::Details(spec);
+        }
+        else if (!spec.description.empty())
         {
             ImGui::TextWrapped("%s", spec.description.c_str());
         }
@@ -1204,6 +1225,7 @@ public:
         fromNode.clear();
         luaName.clear();
         filter.clear();
+        library = {};
         parameterName.clear();
         newDefaults.clear();
         message.clear();

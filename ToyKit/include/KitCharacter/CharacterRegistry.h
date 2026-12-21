@@ -28,6 +28,13 @@ struct CharacterRegistry
         std::map<std::string, Field> fields{};
         std::optional<std::string> draftSource{};
         std::string parameterSchema{}; // Shared by presets and their editable copies.
+        // 標準 Lua の検索・表示用。StateGraph は引き続き Behavior ID だけを参照する。
+        struct LibraryInfo
+        {
+            std::string displayName, category, requirements;
+            std::vector<std::string> tags;
+        };
+        LibraryInfo library{};
 
         struct Issue { std::string key, message; };
         character::BehaviorArgs Resolve(const character::BehaviorArgs& overrides) const;

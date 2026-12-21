@@ -1,6 +1,10 @@
 {
   "version": 1,
   "id": "ToyKit.Preset.Flee",
+  "displayName": "逃走",
+  "category": "Reaction",
+  "tags": ["Target", "Movement", "Escape"],
+  "requirements": "対象を指定します。逃走開始距離は安全距離より小さく設定します。",
   "description": "相手が近づくと背を向け、安全距離まで逃げます。",
   "requiredActions": ["ToyKit.Idle", "ToyKit.Flee"],
   "defaults": {"escapeDistance": 4, "safeDistance": 10},

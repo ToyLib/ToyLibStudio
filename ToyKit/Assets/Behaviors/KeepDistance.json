@@ -1,6 +1,10 @@
 {
   "version": 1,
   "id": "ToyKit.Preset.KeepDistance",
+  "displayName": "間合い維持",
+  "category": "Reaction",
+  "tags": ["Target", "Movement", "Distance"],
+  "requirements": "対象を指定します。最短距離は最長距離より小さく設定します。",
   "description": "対象の方を向き、指定した距離の範囲に入るまで前後に移動します。",
   "requiredActions": ["ToyKit.Idle", "ToyKit.FaceTarget", "ToyKit.AdjustDistance"],
   "defaults": {"minDistance": 3, "maxDistance": 7, "approachSpeed": 3, "retreatSpeed": 2},

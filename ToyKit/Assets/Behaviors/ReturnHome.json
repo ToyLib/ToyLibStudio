@@ -1,7 +1,11 @@
 {
   "version": 1,
   "id": "ToyKit.Preset.ReturnHome",
-  "description": "出現地点に戻ります。到着後の遷移は AtHome で設定します。",
+  "displayName": "帰還",
+  "category": "Basic",
+  "tags": ["Movement", "Home"],
+  "requirements": "標準では Enemy・Companion 用です。帰還後の遷移には ToyKit.AtHome を使います。",
+  "description": "出現地点に向かって歩きます。",
   "requiredActions": [
     "ToyKit.ReturnHome"
   ]

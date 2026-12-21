@@ -1,6 +1,10 @@
 {
   "version": 1,
   "id": "ToyKit.Preset.Shy",
+  "displayName": "恥ずかしがり",
+  "category": "Personality",
+  "tags": ["Target", "Movement", "Distance", "Animal"],
+  "requirements": "対象を指定します。後退開始距離は追従開始距離より小さく設定します。",
   "description": "近づかれると後ずさりし、離れるとついていきます。移動先は2つの距離の中間です。",
   "requiredActions": ["ToyKit.Idle", "ToyKit.FaceTarget", "ToyKit.AdjustDistance"],
   "defaults": {"escapeDistance": 3, "followDistance": 7, "escapeSpeed": 3, "followSpeed": 2},

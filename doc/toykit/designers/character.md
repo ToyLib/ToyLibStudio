@@ -164,6 +164,8 @@ Ninja の Follow では **停止 < 追従開始 ≦ 合流 < 離脱** にする�
 
 ### プリセットを試す
 
+[標準 Lua Behavior ライブラリ](../behavior-library.md) に全プリセットの動作、必要な Action、利用条件をまとめています。**Preset** の候補一覧では、検索欄と **All categories**、**All tags** を組み合わせて絞り込めます。**Clear** で検索条件を解除できます。
+
 左の **States** で状態を選び、右の **Preset** から候補を選択する。幅が狭い場合は上下に並ぶ。種類のボタンだけでは割り当ては変わらない。**Reset** で項目ごとに標準値に戻せる。**Preset options → View source (read only)** では [標準 Lua](../../../ToyKit/Assets/Behaviors) の実装を読める。
 
 | 作品 / キャラクター / State | 選ぶプリセット | Play で確認すること |
@@ -174,18 +176,6 @@ Ninja の Follow では **停止 < 追従開始 ≦ 合流 < 離脱** にする�
 | OniTaiji / Ninja / Follow | ToyKit.Preset.FollowLeader | 開始 3 m、停止 1 m に設定し、Leader XZ を変更。合流・離脱距離も State parameters で設定 |
 
 敵4種の Return は **ToyKit.Preset.ReturnHome** で出現地点に戻る。到着後の遷移先は各キャラクターの **ToyKit.AtHome** で決める。
-
-#### 対象に反応する標準 Lua
-
-以下の ID はすべて `ToyKit.Preset.` で始まる。プレビューでは対象を設定し、対象との水平距離を変えて試す。5種類とも視界センサーを使わず、対象が未設定・非アクティブ・撃破済みの場合は待機する。
-
-| Preset | 既定値での動き |
-|---|---|
-| [WatchTarget](../../../ToyKit/Assets/Behaviors/WatchTarget.lua) | 8 m 以内の相手をその場で注視する。範囲外になると最後の向きを保つ。 |
-| [Flee](../../../ToyKit/Assets/Behaviors/Flee.lua) | 4 m 以内で背を向けて逃げ始め、10 m 以上離れると止まる。 |
-| [Shy](../../../ToyKit/Assets/Behaviors/Shy.lua) | 3 m 未満で後ずさりし、7 m を超えるとついていく。動き始めたら両距離の中間の 5 m まで移動する。 |
-| [Curious](../../../ToyKit/Assets/Behaviors/Curious.lua) | 10 m 以内で近づき、2 m 以内で観察する。相手がさらに近づいても後退しない。 |
-| [KeepDistance](../../../ToyKit/Assets/Behaviors/KeepDistance.lua) | 3 m 未満で後退し、7 m を超えると前進する。3〜7 m に入るとその場で注視する。 |
 
 独自 Lua で相手の方を向いたまま前後に移動するには、`onTick` で `ctx:request("ToyKit.AdjustDistance", {stopDistance = 3, speed = 2})` を呼ぶ。指定距離までの差を上限に、毎秒 2 m で移動する。移動は XZ 平面上で行い、障害物の迂回は行わない。
 

@@ -393,6 +393,43 @@ void GraphAssignmentRoundTrip()
     CHECK(loaded.stateGraph == c.stateGraph);
 }
 
+void PresetSearch()
+{
+    using namespace character_designer;
+    const Project project{std::filesystem::path(__FILE__).parent_path().parent_path().parent_path() / "Game/OniTaiji"};
+    BehaviorIndex index;
+    index.Refresh(project);
+    const auto& actor = index.characters.at("Master");
+    const auto registry = rt::CharacterRegistry::ForProject(project.game, actor);
+    const auto& specs = registry.behaviors;
+    const auto& shy = specs.at("ToyKit.Preset.Shy");
+    for (const auto* name : {"Idle", "Wander", "Patrol", "ReturnHome", "FollowLeader",
+                             "WatchTarget", "Flee", "KeepDistance", "Shy", "Curious"})
+    {
+        const auto& spec = specs.at(std::string("ToyKit.Preset.") + name);
+        CHECK(spec.preset && !spec.script.empty() && !spec.library.displayName.empty());
+        CHECK(!spec.library.category.empty() && !spec.library.tags.empty() && !spec.library.requirements.empty());
+    }
+    PresetLibrary filter;
+    CHECK(filter.Matches("ToyKit.Idle", specs.at("ToyKit.Idle")));
+    CHECK(!filter.Matches("OniTaiji.Master_Roam", specs.at("OniTaiji.Master_Roam")));
+    filter.category = "Personality";
+    filter.tag = "Animal";
+    filter.query = "sHY  恥ずかしがり AdjustDistance";
+    CHECK(filter.Matches("ToyKit.Preset.Shy", shy));
+    CHECK(!filter.Matches("ToyKit.Preset.Curious", specs.at("ToyKit.Preset.Curious")));
+    filter.query = "後ずさり";
+    CHECK(filter.Matches("ToyKit.Preset.Shy", shy));
+    filter.tag = "Route";
+    CHECK(!filter.Matches("ToyKit.Preset.Shy", shy));
+    filter.tag.clear();
+    filter.category = "Basic";
+    CHECK(!filter.Matches("ToyKit.Preset.Shy", shy));
+    CHECK(PresetLibrary::Unavailable(registry, shy, actor.role).empty());
+    CHECK(!PresetLibrary::Unavailable(registry, specs.at("ToyKit.Preset.ReturnHome"), actor.role).empty());
+    CHECK(!PresetLibrary::Unavailable(registry, specs.at("ToyKit.Preset.FollowLeader"), actor.role).empty());
+}
+
 void StateParameterPanel()
 {
     using namespace character_designer;
@@ -478,6 +515,43 @@ void BehaviorViews()
         }
         return nullptr;
     };
+    // 検索中は割り当てを維持し、結果を選んだときだけ変更する。
+    designer.Open(index.definitions.at("Ninja"));
+    frame();
+    auto* inspector = pane("Behavior settings");
+    CHECK(inspector);
+    ImGui::ActivateItemByID(inspector->GetID("##Behavior"));
+    frame();
+    frame();
+    auto* results = pane("Preset results");
+    CHECK(results && results->ParentWindow);
+    auto* popup = results->ParentWindow;
+    CHECK(results->ScrollMax.y > 0);
+    ImGui::ActivateItemByID(popup->GetID("##Category"));
+    frame();
+    frame();
+    auto* categories = pane("##Combo_01");
+    CHECK(categories);
+    ImGui::ActivateItemByID(categories->GetID("Personality"));
+    frame();
+    frame();
+    CHECK(results->Active && results->ScrollMax.y == 0 && !designer.Dirty());
+    ImGui::ActivateItemByID(popup->GetID("Clear"));
+    frame();
+    frame();
+    CHECK(results->ScrollMax.y > 0);
+    ImGui::ActivateItemByID(popup->GetID("##PresetSearch"));
+    frame();
+    io.AddInputCharactersUTF8("curious");
+    frame();
+    frame();
+    CHECK(!designer.Dirty() && results->ScrollMax.y == 0);
+    ImGui::ActivateItemByID(results->GetID("###ToyKit.Preset.Curious"));
+    frame();
+    frame();
+    CHECK(designer.Dirty() && !pane("Preset results"));
+
+    designer.Open(graph);
     frame();
     auto* states = pane("State list");
     CHECK(states);
@@ -574,6 +648,7 @@ void LuaEditing()
         }
     }
     PlayerOverrides();
+    PresetSearch();
     StateParameterPanel();
     BehaviorViews();
     ImGui::DestroyContext(context);

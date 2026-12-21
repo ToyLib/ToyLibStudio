@@ -1,6 +1,10 @@
 {
   "version": 1,
   "id": "ToyKit.Preset.Idle",
+  "displayName": "待機",
+  "category": "Basic",
+  "tags": ["Idle", "Animation"],
+  "requirements": "対象・経路は不要です。",
   "description": "待機モーションを再生します。",
   "requiredActions": ["ToyKit.Idle"]
 }

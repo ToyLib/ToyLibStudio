@@ -186,6 +186,7 @@ std::string BehaviorDraft::Add(const Project& project, const std::string& name, 
     }
     const auto id = project.game.filename().string() + "." + name;
     spec.preset = spec.catalogOnly = false;
+    spec.library = {};
     spec.create = {};
     spec.script = name + ".lua";
     spec.requiredActions = ScanActions(source).ids;
