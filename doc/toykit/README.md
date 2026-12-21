@@ -37,7 +37,7 @@ self.duration = 1.5 * ctx:param("watchScale")
 - [Player を作る二つの方法](create-character.md) で、Action の登録から Behavior、ステートマシン、実機確認までを順に試せます。
 
 - [Phase 8　Agent の状態と Behavior の設計案](agent-state-design.md) で Character Designer への統合手順を確認する。
-- [Lua API の一覧と分担案](lua-api-design.md) で現行の呼び出し条件と設計案を確認する。
+- [Lua API リファレンス](lua-api-reference.md) で C++ API と Lua Utilities の使い方を調べ、[9つのケーススタディ](lua-api-reference.md#ケーススタディ)を試せます。
 - [標準 Lua Behavior ライブラリ](behavior-library.md) で動作、利用条件、必要な Action を比較できます。
 - [Lua テンプレート](designers/character.md#lua-テンプレートから作る) から独自の Behavior を作成できます。
 - [Lua Utilities](lua-utilities.md) で時間管理、乱数、距離判定、Action の終了待ちを共通化できます。

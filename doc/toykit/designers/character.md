@@ -191,6 +191,8 @@ Ninja の Follow では **停止 < 追従開始 ≦ 合流 < 離脱** にする�
 
 ### Lua で使用する Action
 
+[Lua API リファレンス](../lua-api-reference.md) で標準 Action の一覧、引数、戻り値、実行条件を確認できる。
+
 `ctx:request("ToyKit.Idle")` のように書くと **Actions** に使用中の ID が表示される。
 同じ ID を何度書いても一覧は一つ。未登録なら ID やゲーム側の登録を確認する。Player 専用の Action は他の役割では使用できない。API Reference の Copy や
 エディタの入力補完も利用できる。

@@ -1,6 +1,8 @@
 # Lua Utilities
 
-[標準 Lua Behavior](behavior-library.md) とゲーム独自の StateBehavior で使える共通関数です。例えば、対象が近くにいる間だけ、最短 2 秒間隔で判断を行う場合は次のように書けます。
+Lua で実装されたモジュールを `require` で読み込みます。エンジンから渡される [C++ API](lua-api-reference.md#c-api) と組み合わせる例は [ケーススタディ](lua-api-reference.md#ケーススタディ) を参照してください。
+
+[標準 Lua Behavior](behavior-library.md) とゲーム独自の StateBehavior で使える共通関数です。例えば、Enemy・Companion が対象の近くにいる間だけ、最短 2 秒間隔で判断を行う場合は次のように書けます。
 
 ```lua
 local Cooldown = require("ToyKit.Utilities.Cooldown")

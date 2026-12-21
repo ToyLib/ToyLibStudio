@@ -1,5 +1,7 @@
 # Lua API の棚卸しと ToyKit・ゲームの分担案
 
+現在の StateBehavior は [Lua API リファレンス](lua-api-reference.md) を参照してください。
+
 この文書は旧設計の記録。現在はゲーム固有の関数を `self.game` にのみ登録し、旧 `self:` 名への転送は廃止している。Phase 14.0.5 で [Toby](../examples/onitaiji-player.md) は C++ に統一し、以下の Player 専用 Lua API を廃止した。
 
 Phase 7 で追加した登録方法と Studio の使い方は [API 登録手順](lua-behavior.md) を参照。以下の棚卸しの対象は Phase 6（4596fafe）。前半は実装済みの契約、後半は提案。Phase 6 時点の Lua 選択は NPC 専用。Phase 8.7 では Player の状態にも Lua を指定できる。[実装の振り返りと次の開発計画](behavior-roadmap.md) を参照。

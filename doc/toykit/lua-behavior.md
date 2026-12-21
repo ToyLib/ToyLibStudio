@@ -1,5 +1,7 @@
 # Lua の Behavior とゲーム API
 
+Character Designer で書く StateBehavior の関数は [Lua API リファレンス](lua-api-reference.md) を参照してください。
+
 [標準 Lua Behavior ライブラリ](behavior-library.md) から動作を選び、各 Lua のソースと設定を確認できます。
 
 [StarRelay の Welcome](../../Game/StarRelay/Scripts/Behaviors/Welcome.lua) では StateGraph の Behavior から `ctx:request("ToyKit.Idle")` のように登録済みの Action を要求する。[生成済みの型情報](../../Game/StarRelay/Generated/BehaviorAPI.lua) で利用可能な Action を確認できる。
