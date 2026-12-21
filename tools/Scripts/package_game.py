@@ -7,7 +7,7 @@ import subprocess
 import sys
 import tempfile
 
-from behavior_distribution import manifest, verify
+from behavior_distribution import UTILITIES, manifest, verify
 
 
 def bundle_mac(executable):
@@ -61,6 +61,8 @@ def copy_resources(root, stage, game, dependencies, backend):
             raise ValueError(f"Missing resources: {folder}")
         for path in folder.rglob("*"):
             parts = path.relative_to(folder).parts
+            if path.is_relative_to(root / UTILITIES):
+                continue  # Only referenced Lua utilities are copied from the manifest.
             if parts[0] in skip or any(p.startswith(".") for p in parts) or ".bak" in path.name:
                 continue
             if path.is_file():

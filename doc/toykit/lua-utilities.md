@@ -1,0 +1,43 @@
+# Lua Utilities
+
+[標準 Lua Behavior](behavior-library.md) とゲーム独自の StateBehavior で使える共通関数です。例えば、対象が近くにいる間だけ、最短 2 秒間隔で判断を行う場合は次のように書けます。
+
+```lua
+local Cooldown = require("ToyKit.Utilities.Cooldown")
+local Distance = require("ToyKit.Utilities.Distance")
+local Watch = {}
+
+function Watch:onEnter()
+    self.check = Cooldown.new()
+end
+
+function Watch:onTick(ctx, dt)
+    Cooldown.update(self.check, dt)
+    if Distance.within(ctx:distance(), 5) and Cooldown.tryStart(self.check, 2) then
+        ctx:request("ToyKit.Observe")
+    end
+end
+
+return Watch
+```
+
+この例では最初の判定をすぐに行い、対象が離れている間も時間を進めます。Behavior の `requiredActions` に `ToyKit.Observe` を登録してください。Action の終了を起点に次の待ち時間を計る例は [AggressiveMelee.lua](../../ToyKit/Assets/Behaviors/AggressiveMelee.lua) にあります。
+
+## 関数一覧
+
+時間の単位は秒です。タイマーは個体ごとに `self` に保存し、時間を進めるフレームごとに一度だけ `update` を呼びます。
+
+| モジュール | 関数と戻り値 |
+|---|---|
+| [Timer](../../ToyKit/Assets/Scripts/Utilities/Timer.lua) | `new(seconds)` は残り時間を持つテーブルを作る。省略時は 0。`start(timer, seconds)` で再設定する。`update(timer, dt)` は残り時間が正から 0 に変わったときだけ true。`ready(timer)` は 0 の間ずっと true。 |
+| [Cooldown](../../ToyKit/Assets/Scripts/Utilities/Cooldown.lua) | Timer と同じ関数に加え、`tryStart(timer, seconds)` で使用可能なときだけ計測を開始して true を返す。待機中は残り時間を変えず false を返す。 |
+| [Random](../../ToyKit/Assets/Scripts/Utilities/Random.lua) | `range(low, high)` は範囲内の乱数、`chance(p)` は確率 p（0〜1）の抽選結果、`side()` は -1 または 1、`circle(radius)` は XZ 平面の円周上の相対座標 x, z を返す。 |
+| [Distance](../../ToyKit/Assets/Scripts/Utilities/Distance.lua) | `within(d, radius)` は半径以内で true。`band(d, near, far)` は "near"、"inside"、"far" を返し、両端を "inside" に含める。対象なし（nil または負値）ならそれぞれ false、nil。`following(d, moving, start, stop)` は停止中なら開始距離を、追従中なら停止距離を超えている間 true。 |
+| [ActionWait](../../ToyKit/Assets/Scripts/Utilities/ActionWait.lua) | `poll(ctx, handle)` は待機の要否、状態、経過時間、終了理由を返す。Running と Suspended では待機を続ける。ハンドルがなければ false, "Unknown" を返す。 |
+
+## 読み込みと配布
+
+- `require("ToyKit.Utilities.Timer")` は [標準の Utilities フォルダ](../../ToyKit/Assets/Scripts/Utilities) を参照します。`require("Timer")` は Behavior と同じフォルダの Timer.lua を参照します。読み込み結果は Lua 環境ごとにそれぞれの名前で保持されます。
+- Character Designer の **Convert to Lua** でプリセットを複製しても標準の参照は維持されます。共通関数を更新すると複製した Behavior にも反映されます。
+- C++ から LuaEngine を直接使う場合は、読み込み前に `SetStandardRoot` で ToyKit/Assets を指定します。CharacterRegistry は自動で設定します。ファイルの場所がない `LoadSource` では標準モジュールのみ利用できます。
+- 新しい Utility は英数字と下線の 1〜128 文字で命名し、ファイル名と大文字小文字を合わせてください。Utility 内の依存も `require("ToyKit.Utilities.Timer")` のように文字列で明記します。配布ツールは間接的な依存まで収集し、動的な名前、欠落、循環参照をエラーとして報告します。

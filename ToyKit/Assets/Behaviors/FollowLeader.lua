@@ -1,3 +1,5 @@
+local Distance = require("ToyKit.Utilities.Distance")
+
 ---@type StateBehavior
 local FollowLeader = {}
 
@@ -7,8 +9,7 @@ end
 
 function FollowLeader:onTick(ctx)
     local stop = ctx:param("stopDistance")
-    local threshold = self.running and stop or ctx:param("followDistance")
-    self.running = ctx:trait("leaderDistance") > threshold
+    self.running = Distance.following(ctx:trait("leaderDistance"), self.running, ctx:param("followDistance"), stop)
     if self.running then
         ctx:request("ToyKit.FollowLeader", {stopDistance = stop})
     else

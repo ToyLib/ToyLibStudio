@@ -220,7 +220,7 @@ def inventory(root, game, scanner=None):
 
 
 def verify_package(source, package, games):
-    groups = {"ToyKit/Assets/Behaviors": ("*.lua", "*.json")}
+    groups = {"ToyKit/Assets/Behaviors": ("*.lua", "*.json"), "ToyKit/Assets/Scripts/Utilities": ("*.lua",)}
     for game in games:
         for folder in ("Characters", "StateGraphs", "BehaviorOverrides"):
             groups[f"Game/{game}/KitGear/{folder}"] = ("*.json",)

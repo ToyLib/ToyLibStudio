@@ -8,6 +8,42 @@ void RunLuaEngineTests()
     using toy::kit::LuaEngine;
     const auto path = std::filesystem::path(__FILE__).parent_path().parent_path()
                     / "fixtures" / "LuaEngine.lua";
+    LuaEngine utilities;
+    utilities.SetStandardRoot(path.parent_path().parent_path().parent_path() / "ToyKit/Assets");
+    CHECK(utilities.LoadSource(R"lua(
+        local Timer = require("ToyKit.Utilities.Timer")
+        local Cooldown = require("ToyKit.Utilities.Cooldown")
+        local Random = require("ToyKit.Utilities.Random")
+        local Distance = require("ToyKit.Utilities.Distance")
+        local Wait = require("ToyKit.Utilities.ActionWait")
+        assert(Timer == require("ToyKit.Utilities.Timer") and Cooldown.update == Timer.update)
+        local a, b = Timer.new(1), Timer.new()
+        assert(Timer.ready(b) and not Timer.ready(a))
+        assert(not Timer.update(a, -2) and a.remaining == 1)
+        assert(Timer.update(a, 2) and not Timer.update(a, 1))
+        assert(Cooldown.tryStart(b, 1) and not Cooldown.tryStart(b, 3))
+        assert(Cooldown.update(b, 1) and Cooldown.ready(b))
+        assert(not Random.chance(0) and Random.chance(1) and Random.range(3, 3) == 3)
+        local x, z = Random.circle(4)
+        assert(math.abs(x*x + z*z - 16) < 0.0001 and math.abs(Random.side()) == 1)
+        assert(not Distance.within(nil, 3) and not Distance.within(-1, 3))
+        assert(Distance.within(3, 3) and Distance.band(3, 3, 6) == "inside")
+        assert(Distance.band(2, 3, 6) == "near" and Distance.band(7, 3, 6) == "far")
+        assert(Distance.following(3, true, 4, 2) and not Distance.following(3, false, 4, 2))
+        local ctx = {status = function(_, id) return id, 1, "reason" end}
+        assert(Wait.poll(ctx, "Running") and Wait.poll(ctx, "Suspended") and not Wait.poll(ctx, nil))
+        for _, key in ipairs({"Completed", "Failed", "Cancelled", "Unknown"}) do
+            local busy, status, elapsed, reason = Wait.poll(ctx, key)
+            assert(not busy and status == key and elapsed == 1 and reason == "reason")
+        end
+    )lua"));
+    CHECK(!utilities.LoadSource("require('ToyKit.Utilities.../Timer')"));
+    CHECK(!utilities.LoadSource("require('ToyKit.Utilities.Timer.lua')"));
+    CHECK(!utilities.LoadSource("require('ToyKit.Other.Timer')"));
+    CHECK(!utilities.LoadSource("require('Timer')"));
+    CHECK(!utilities.LoadSource("require('ToyKit.Utilities.Missing')"));
+    CHECK(utilities.LastError().find("ToyKit.Utilities.Missing") != std::string::npos);
+
     LuaEngine engine;
     CHECK(!engine.Call("update"));
     CHECK(!engine.LoadFile(path.string() + ".missing"));

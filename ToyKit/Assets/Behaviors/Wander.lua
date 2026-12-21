@@ -1,9 +1,11 @@
+local Random = require("ToyKit.Utilities.Random")
+
 ---@type StateBehavior
 local Wander = {}
 
 local function duration(ctx, prefix)
     local low = ctx:param(prefix .. "Min")
-    return low + math.random() * (ctx:param(prefix .. "Max") - low)
+    return Random.range(low, ctx:param(prefix .. "Max"))
 end
 
 function Wander:onEnter(ctx)
@@ -17,9 +19,8 @@ function Wander:onTick(ctx, dt)
         if self.goal then
             self:onEnter(ctx)
         else
-            local angle = math.random() * math.pi * 2
-            local radius = ctx:param("radius")
-            self.goal = {x = radius * math.cos(angle), z = radius * math.sin(angle)}
+            local x, z = Random.circle(ctx:param("radius"))
+            self.goal = {x = x, z = z}
             self.left = duration(ctx, "walk")
         end
     end

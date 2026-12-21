@@ -290,7 +290,8 @@ public:
 };
 
 std::unique_ptr<Behavior> MakeLuaStateBehavior(const std::filesystem::path& file, std::string label,
-                                               std::optional<std::string> source = {});
+                                               std::optional<std::string> source = {},
+                                               const std::filesystem::path& standardRoot = {});
 
 struct StateGraph
 {

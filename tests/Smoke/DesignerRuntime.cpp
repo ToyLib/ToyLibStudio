@@ -20,7 +20,8 @@ struct PreviewProject
     {
         namespace fs = std::filesystem;
         CHECK(fs::create_directory(dir));
-        fs::create_directories(dir / "ToyKit/Assets");
+        fs::create_directories(dir / "ToyKit/Assets/Scripts");
+        fs::copy("ToyKit/Assets/Scripts/Utilities", dir / "ToyKit/Assets/Scripts/Utilities", fs::copy_options::recursive);
         fs::copy("ToyKit/Assets/Behaviors", dir / "ToyKit/Assets/Behaviors", fs::copy_options::recursive);
         CreateDesignerFixture(dir / "Game/StarRelay");
     }

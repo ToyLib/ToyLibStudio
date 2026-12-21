@@ -77,6 +77,8 @@ return status == toy::kit::LuaBehavior::CallStatus::Success ? amount : fallback;
 
 例えば `local rules = require("Rules")` は同じフォルダの `Rules.lua` が返したテーブルを取得する。名前は半角英数字とアンダースコアのみで、拡張子やパスは書かない。同じ Lua 環境では一度だけ実行される。
 
+標準の [Lua Utilities](lua-utilities.md) は `local Timer = require("ToyKit.Utilities.Timer")` のように読み込む。
+
 ## LuaBehavior のコールバック
 
 各個体が専用の Lua 環境と `self` テーブルを持ちます。次の関数はどれも省略できます。

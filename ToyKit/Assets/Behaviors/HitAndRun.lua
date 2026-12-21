@@ -1,3 +1,5 @@
+local ActionWait = require("ToyKit.Utilities.ActionWait")
+
 -- 一撃を終えたら背を向けて離脱し、振り返ってから追い直す。
 ---@type StateBehavior
 local HitAndRun = {}
@@ -10,8 +12,8 @@ end
 function HitAndRun:onTick(ctx, dt)
     -- 同じ攻撃の実行中は、新しい移動や攻撃を要求しない。
     if self.attack then
-        local status = ctx:status(self.attack)
-        if status == "Running" or status == "Suspended" then
+        local waiting, status = ActionWait.poll(ctx, self.attack)
+        if waiting then
             return
         end
         self.attack = nil

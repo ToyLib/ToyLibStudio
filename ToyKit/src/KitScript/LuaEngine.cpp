@@ -107,13 +107,34 @@ bool ReadScript(const std::filesystem::path& path, std::string& source)
 }
 
 // lua_error / lua_call の前に C++ のローカル変数を破棄する。
-bool CompileModule(lua_State* state, const char* name)
+constexpr std::string_view UtilitiesPrefix = "ToyKit.Utilities.";
+
+bool CompileModule(lua_State* state, const char* name, bool utility)
 {
-    const auto* root = reinterpret_cast<const char8_t*>(lua_tostring(state, lua_upvalueindex(1)));
-    const auto path = std::filesystem::path(root) / (std::string(name) + ".lua");
-    std::string source;
-    // require は同じディレクトリの通常ファイルだけを読み、シンボリックリンクをたどらない。
+    const auto* root = reinterpret_cast<const char8_t*>(lua_tostring(state, lua_upvalueindex(utility ? 3 : 1)));
+    if (!root || !*root)
+    {
+        lua_pushfstring(state, "No module root for %s", name);
+        return false;
+    }
+    std::filesystem::path directory(root);
     std::error_code ec;
+    const char* leaf = name;
+    if (utility)
+    {
+        leaf += UtilitiesPrefix.size();
+        for (const auto* part : {"Scripts", "Utilities"})
+        {
+            directory /= part;
+            if (!std::filesystem::is_directory(std::filesystem::symlink_status(directory, ec)))
+            {
+                lua_pushfstring(state, "Cannot read Lua module: %s", name);
+                return false;
+            }
+        }
+    }
+    const auto path = directory / (std::string(leaf) + ".lua");
+    std::string source;
     if (!std::filesystem::is_regular_file(std::filesystem::symlink_status(path, ec)) ||
         !ReadScript(path, source))
     {
@@ -129,8 +150,13 @@ int Require(lua_State* state)
     std::size_t size;
     const char* name = luaL_checklstring(state, 1, &size);
     constexpr std::string_view allowed = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_";
-    luaL_argcheck(state, size > 0 && size <= 128 &&
-                  std::string_view(name, size).find_first_not_of(allowed) == std::string_view::npos,
+    std::string_view leaf(name, size);
+    const bool utility = leaf.starts_with(UtilitiesPrefix);
+    if (utility)
+    {
+        leaf.remove_prefix(UtilitiesPrefix.size());
+    }
+    luaL_argcheck(state, !leaf.empty() && leaf.size() <= 128 && leaf.find_first_not_of(allowed) == leaf.npos,
                   1, "invalid module name");
 
     // キャッシュは Lua 環境ごとに持ち、読み込み中だけ false を置いて循環を検出する。
@@ -144,7 +170,7 @@ int Require(lua_State* state)
         return 1;
     }
     lua_pop(state, 1);
-    if (!CompileModule(state, name))
+    if (!CompileModule(state, name, utility))
     {
         return lua_error(state);
     }
@@ -254,12 +280,16 @@ bool LuaEngine::Load(std::string_view source, const std::string& name, const std
         return false;
     }
     OpenLibraries(next.get(), mConsole);
-    if (root)
+    if (root || !mStandardRoot.empty())
     {
-        const auto directory = root->u8string();
-        lua_pushlstring(next.get(), reinterpret_cast<const char*>(directory.data()), directory.size());
+        const auto pushPath = [&](const std::filesystem::path& path) {
+            const auto bytes = path.u8string();
+            lua_pushlstring(next.get(), reinterpret_cast<const char*>(bytes.data()), bytes.size());
+        };
+        pushPath(root ? *root : std::filesystem::path{});
         lua_newtable(next.get());
-        lua_pushcclosure(next.get(), Require, 2);
+        pushPath(mStandardRoot);
+        lua_pushcclosure(next.get(), Require, 3);
         lua_setglobal(next.get(), "require");
     }
     if (luaL_loadbufferx(next.get(), source.data(), source.size(), ("@" + name).c_str(), "t") != LUA_OK)

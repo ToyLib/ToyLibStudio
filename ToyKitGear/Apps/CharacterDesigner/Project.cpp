@@ -227,7 +227,8 @@ std::string BehaviorDraft::Copy(const Project& project, const std::string& name,
     {
         const auto start = pos + call.size();
         const auto module = line.substr(start, line.size() - start - 2);
-        if (ValidId(module))
+        // 標準 Utility は複製先でも共通のルートを参照する。ローカルの補助関数だけを展開する。
+        if (!module.starts_with("ToyKit.Utilities.") && ValidId(module))
         {
             const auto body = ReadScript(project.game, module + ".lua");
             text.replace(pos, line.size() - pos, " = (function()\n" + body + "\nend)()");

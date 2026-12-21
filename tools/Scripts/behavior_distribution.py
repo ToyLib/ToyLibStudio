@@ -9,8 +9,10 @@ import sys
 from behavior_inventory import inventory
 
 
-# LuaEngine::Require accepts simple names only. Keep expressions unresolved
+# Match LuaEngine::Require. Keep expressions unresolved
 # rather than guessing an asset from a partial string or executing the project.
+UTILITIES = Path("ToyKit/Assets/Scripts/Utilities")
+UTILITY_PREFIX = "ToyKit.Utilities."
 TOKEN = re.compile(r"""
     (?P<long>(?:--)?\[(?P<eq>=*)\[.*?(?:\](?P=eq)\]|\Z))
     |(?P<comment>--[^\n]*)
@@ -79,13 +81,18 @@ def resolve(root, report):
             if name is None:
                 errors.append(dict(edge, code="dynamic-require"))
                 continue
-            if not re.fullmatch("[a-zA-Z0-9_]{1,128}", name):
+            utility = name.startswith(UTILITY_PREFIX)
+            leaf = name.removeprefix(UTILITY_PREFIX)
+            if not re.fullmatch("[a-zA-Z0-9_]{1,128}", leaf) or (Path(script).parent == UTILITIES and not utility):
                 errors.append(dict(edge, code="invalid-module"))
                 continue
-            target = Path(script).with_name(name + ".lua")
+            folder = UTILITIES if utility else Path(script).parent
+            target = folder / (leaf + ".lua")
             edge["target"] = target.as_posix()
             path = root / target
-            if path.is_symlink() or not path.is_file() or path.name not in {p.name for p in path.parent.iterdir()}:
+            if any((root / part).is_symlink() for part in target.parents):
+                errors.append(dict(edge, code="unexpected-link"))
+            elif path.is_symlink() or not path.is_file() or path.name not in {p.name for p in path.parent.iterdir()}:
                 errors.append(dict(edge, code="missing-module"))
             elif edge["target"] in visiting:
                 errors.append(dict(edge, code="circular-require"))
@@ -132,7 +139,7 @@ def verify(package, expected):
                 key = path.relative_to(package).as_posix()
                 actual[key] = hashlib.sha256(path.read_bytes()).hexdigest()
 
-    collect(package, [("ToyKit", "Assets", "Behaviors"), ("Game", "*", "KitGear", "Scripts", "Behaviors"),
+    collect(package, [("ToyKit", "Assets", "Behaviors"), UTILITIES.parts, ("Game", "*", "KitGear", "Scripts", "Behaviors"),
                       ("Game", "*", "Scripts", "Behaviors"),
                       *(("Game", "*", "KitGear", name)
                         for name in ("Characters", "StateGraphs", "BehaviorOverrides", "Generated"))])

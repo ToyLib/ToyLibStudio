@@ -54,6 +54,7 @@ public:
     float MoveSpeed() const { return mSpeed; }
     std::vector<std::pair<std::string, std::string>> InspectSelf() const;
 
+    void SetStandardRoot(const std::filesystem::path& root) { mEngine.SetStandardRoot(root); }
     void SetParameters(const std::map<std::string, float>& values) { mParameters = values; }
     void SetPlayerState(std::string game, std::string state)
     {

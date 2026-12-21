@@ -21,6 +21,9 @@ def exercise(root):
             stage.mkdir()
             copy_resources(repo, stage, game, data, "GL")
             assert (stage / "ToyKit/Assets/Templates/Captures/Mirror.json").is_file()
+            for name in ("Timer", "Cooldown", "Random", "Distance", "ActionWait"):
+                path = f"ToyKit/Assets/Scripts/Utilities/{name}.lua"
+                assert path in data["files"] and (stage / path).read_bytes() == (repo / path).read_bytes()
             if game == "OniTaiji":
                 assert (stage / "Game/OniTaiji/KitGear/Captures/FieldMirror.json").is_file()
             if game == "StarRelay":

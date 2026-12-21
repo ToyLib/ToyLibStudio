@@ -1,3 +1,5 @@
+local Random = require("ToyKit.Utilities.Random")
+
 ---@type StateBehavior
 local Playful = {}
 
@@ -17,7 +19,7 @@ function Playful:onTick(ctx, dt)
     local far = near + ctx:param("backOff")
     if self.mode == "approach" and math.abs(distance - near) < 0.01 then
         self.mode, self.left = "circle", ctx:param("circleSec")
-        self.side = math.random() < 0.5 and -1 or 1
+        self.side = Random.side()
     elseif self.mode == "circle" and (self.left <= 0 or distance < 0.1 or distance >= far) then
         self.mode = "away"
     end

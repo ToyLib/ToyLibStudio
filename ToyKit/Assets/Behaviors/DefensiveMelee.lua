@@ -1,3 +1,5 @@
+local ActionWait = require("ToyKit.Utilities.ActionWait")
+
 -- 持ち場で構え、相手が間合いに留まったときだけ反撃する。
 ---@type StateBehavior
 local DefensiveMelee = {}
@@ -10,8 +12,8 @@ end
 function DefensiveMelee:onTick(ctx, dt)
     -- 同じ攻撃の実行中は、新しい移動や攻撃を要求しない。
     if self.attack then
-        local status = ctx:status(self.attack)
-        if status == "Running" or status == "Suspended" then
+        local waiting = ActionWait.poll(ctx, self.attack)
+        if waiting then
             return
         end
         self.attack = nil

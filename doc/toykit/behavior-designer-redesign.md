@@ -87,7 +87,7 @@ Ninja の例では停止 2 m、開始 4 m、索敵再開 4 m、離脱 20 m。停
 
 ## 所有と保存
 
-- 1キャラクター定義につき1グラフ。1つの独自 Behavior は1つの Lua ファイルで完結し、別の Behavior を require しない。同じキャラクターの複数個体は同じ定義を使う。再利用する処理は C++ Action / API に切り出す。
+- 1キャラクター定義につき1グラフ。1つの独自 Behavior は1つの Lua ファイルで完結し、別の Behavior を require しない。同じキャラクターの複数個体は同じ定義を使う。再利用する処理は [Lua Utilities](lua-utilities.md) や C++ Action / API に切り出す。
 - Kit 標準 Lua だけは閲覧専用の原本を参照する。設定の変更先はキャラクターの State。独自化は登録定義・スクリプト・設定をゲーム側にコピーする。複製後は Kit の更新を自動反映しない。C++ 登録の実装も共有可能。
 - 14.5.3 までは既存の共有データを読める状態を保ち、共有中の警告を残す。14.5.4 でキャラ複製・新規作成・割り当て時に専用の定義を生成し、別キャラ所有の Lua はコピーで導入する。14.5.5 で Guard を Dino / Orc に、MeleeBattle と Talk を各キャラに分け、Skittish から Wander への依存を解消した。共有管理画面は作らない。
 - 切替時に未保存の内容を失わない。保存前に外部変更を確認し、途中失敗時は元の参照を復元する。Kit 原本と他キャラは変更しない。
@@ -179,9 +179,9 @@ python3 -B tools/Scripts/behavior_distribution.py --game StarRelay --scanner bui
 CTest はビルド直下に StarRelay-behavior-manifest.json と OniTaiji-behavior-manifest.json を生成する。手動実行は --package を省くと原本だけを検査し、--output で JSON の保存先を指定できる。終了コード 0 かつ complete が true の一覧を使う。
 
 - files は配布ルートからの相対パスと SHA-256。標準フォルダ内の Character（サブフォルダを含む）、全 StateGraph、Lua 宣言、原本、Kit プリセット、必要なモジュールを含む。登録時に読む未割り当ての宣言や C++ と切り替え可能な Lua も残す。Phase 16.6 以降、CharacterAPI.json は配布前の依存監査だけで使う。補完用 BehaviorAPI.lua とともに配布対象から外し、Generated 内の混入を検出する。
-- modules は直接・間接の require の参照元、行、解決先を記録する。LuaEngine と同じく同じディレクトリの英数字と下線からなる 1〜128 文字の名前に .lua を付ける。excludedScripts は宣言と require のどちらからも参照されないゲーム側 Lua。
+- modules は直接・間接の require の参照元、行、解決先を記録する。英数字と下線からなる 1〜128 文字の名前に .lua を付け、同じディレクトリから読み込む。ToyKit.Utilities. で始まる場合は接頭辞を除いた名前で ToyKit/Assets/Scripts/Utilities を参照する。excludedScripts は宣言と require のどちらからも参照されないゲーム側 Lua。
 - diagnostics には Phase 15.0 の診断も含む。直接の require 呼び出しを静的に調べるため、条件分岐の到達性は区別しない。計算式やエスケープ付きの名前、別名への代入は未解決として扱う。未解決、無効な名前、欠落、循環はエラーになる。環境テーブル経由の間接呼び出しには対応しない。
-- --package は Game/*/KitGear/Scripts/Behaviors、Game/*/KitGear の Characters・StateGraphs・Generated、ToyKit/Assets/Behaviors 内の欠落、内容差、余分なファイル、リンクを検査する。別ゲームの混入も検出する。複数ゲームを含む通常の開発ビルドは従来の behavior_inventory.py --package で確認する。
+- --package は Game/*/KitGear/Scripts/Behaviors、Game/*/KitGear の Characters・StateGraphs・Generated、ToyKit/Assets/Behaviors、ToyKit/Assets/Scripts/Utilities 内の欠落、内容差、余分なファイル、リンクを検査する。別ゲームの混入も検出する。複数ゲームを含む通常の開発ビルドは従来の behavior_inventory.py --package で確認する。
 
 この一覧の範囲は Behavior 関連の素材。実行ファイル、モデル、シーン、音声などを含めた出力と単体起動は Phase 15.2 で確認する。
 

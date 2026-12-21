@@ -1,3 +1,5 @@
+local Distance = require("ToyKit.Utilities.Distance")
+
 ---@type StateBehavior
 local KeepDistance = {}
 
@@ -6,11 +8,12 @@ function KeepDistance:onTick(ctx)
     local distance = ctx:distance()
     local near = ctx:param("minDistance")
     local far = ctx:param("maxDistance")
-    if not distance then
+    local band = Distance.band(distance, near, far)
+    if not band then
         ctx:request("ToyKit.Idle")
-    elseif distance < near then
+    elseif band == "near" then
         ctx:request("ToyKit.AdjustDistance", {stopDistance = near, speed = ctx:param("retreatSpeed")})
-    elseif distance > far then
+    elseif band == "far" then
         ctx:request("ToyKit.AdjustDistance", {stopDistance = far, speed = ctx:param("approachSpeed")})
     else
         ctx:request("ToyKit.Idle")

@@ -1,3 +1,5 @@
+local Random = require("ToyKit.Utilities.Random")
+
 ---@type StateBehavior
 local Timid = {}
 
@@ -17,7 +19,7 @@ function Timid:onTick(ctx, dt)
     if self.mode == "alert" then
         self.left = self.left - dt
         if self.left <= 0 then
-            self.mode = math.random() < ctx:param("fleeChance") and "flee" or "watch"
+            self.mode = Random.chance(ctx:param("fleeChance")) and "flee" or "watch"
         end
     end
     if self.mode == "flee" then

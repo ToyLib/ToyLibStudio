@@ -549,7 +549,8 @@ ctx:request("ToyKit." .. suffix)
         fs::create_directories(dir / "Game/OniTaiji/KitGear/Scripts");
         const Project temp{dir / "Game/OniTaiji"};
         fs::create_directories(temp.game / "Assets");
-        fs::create_directories(dir / "ToyKit/Assets");
+        fs::create_directories(dir / "ToyKit/Assets/Scripts");
+        fs::copy("ToyKit/Assets/Scripts/Utilities", dir / "ToyKit/Assets/Scripts/Utilities", fs::copy_options::recursive);
         fs::copy("ToyKit/Assets/Behaviors", dir / "ToyKit/Assets/Behaviors", fs::copy_options::recursive);
         for (const auto* folder : {"KitGear/Characters", "KitGear/StateGraphs", "KitGear/Scripts/Behaviors",
                                    "KitGear/Generated"})
@@ -733,11 +734,19 @@ ctx:request("ToyKit." .. suffix)
         BehaviorDraft convert;
         auto& state = graph.states.front();
         state.behavior = convert.Copy(temp, "Dino_Test", registry, "ToyKit.Preset.Wander");
+        // 複製先と同名のローカル補助ファイルがあっても標準 Utility を使う。
+        std::ofstream(temp.game / "KitGear/Scripts/Behaviors/Random.lua") << "error('wrong module')";
+        CHECK(convert.scripts.at(state.behavior).draftSource->find("ToyKit.Utilities.Random") != std::string::npos);
+        auto previewRegistry = registry;
+        convert.Apply(previewRegistry);
+        CHECK(previewRegistry.Create(state, trial.id)->PrepareEnter().empty());
         state.parameters = {{"radius", 7}};
         convert.Save(temp, trial, graph, initial);
         check.Refresh(temp);
         CHECK(check.issues.empty() && check.definitions.at(trial.stateGraph).states.front().parameters.at("radius") == 7);
-        auto result = rt::CharacterRegistry::ForProject(temp.game, trial).behaviors.at(state.behavior);
+        auto reloaded = rt::CharacterRegistry::ForProject(temp.game, trial);
+        auto result = reloaded.behaviors.at(state.behavior);
+        CHECK(reloaded.Create(state, trial.id)->PrepareEnter().empty());
         CHECK(result.fields.at("radius").unit == "m" && result.defaults.at("radius") == 4);
         CHECK(result.requiredActions == registry.behaviors.at("ToyKit.Preset.Wander").requiredActions);
         CHECK(!result.preset && result.parameterSchema == "ToyKit.Preset.Wander");

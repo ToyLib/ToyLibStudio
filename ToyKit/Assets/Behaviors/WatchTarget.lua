@@ -1,3 +1,5 @@
+local Distance = require("ToyKit.Utilities.Distance")
+
 ---@type StateBehavior
 local WatchTarget = {}
 
@@ -5,7 +7,7 @@ local WatchTarget = {}
 function WatchTarget:onTick(ctx)
     ctx:request("ToyKit.Idle")
     local distance = ctx:distance()
-    if distance and distance <= ctx:param("noticeDistance") then
+    if Distance.within(distance, ctx:param("noticeDistance")) then
         ctx:request("ToyKit.FaceTarget")
     end
 end

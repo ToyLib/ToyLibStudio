@@ -86,7 +86,22 @@ local b = require 'Shared'
     report = inspect()
     assert not report["diagnostics"], report["diagnostics"]
     assert nested.relative_to(project).as_posix() in report["files"]
-    assert len(report["modules"]) == 4
+    assert len([e for e in report["modules"] if not e["module"].startswith("ToyKit.Utilities.")]) == 4
+    utilities = Path("ToyKit/Assets/Scripts/Utilities")
+    timer = utilities / "Timer.lua"
+    assert any(edge["script"] == (utilities / "Cooldown.lua").as_posix() and
+               edge["target"] == timer.as_posix() for edge in report["modules"])
+    original = (project / timer).read_bytes()
+    (project / timer).unlink()
+    assert any(e["code"] == "missing-module" and e["target"] == timer.as_posix()
+               for e in inspect()["diagnostics"])
+    assert any(e["code"] == "missing-file" and e["file"] == timer.as_posix()
+               for e in verify(project, report["files"]))
+    (project / timer).write_text('return require("ToyKit.Utilities.Cooldown")')
+    assert any(e["code"] == "circular-require" for e in inspect()["diagnostics"])
+    assert any(e["code"] == "stale-file" and e["file"] == timer.as_posix()
+               for e in verify(project, report["files"]))
+    (project / timer).write_bytes(original)
     for file in (leaf, scripts / "Shared.lua", kit / "Shared.lua"):
         assert file.relative_to(project).as_posix() in report["files"]
     assert report["excludedScripts"] == ["Game/StarRelay/Scripts/Behaviors/Unused.lua"]

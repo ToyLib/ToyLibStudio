@@ -637,7 +637,8 @@ std::unique_ptr<Behavior> CharacterRegistry::Create(const character::StateDefini
     const auto& spec = behaviors.at(row.behavior);
     if (row.implementation == "Lua")
     {
-        auto lua = MakeLuaStateBehavior(ScriptPath(spec), actor + "/" + row.id, spec.draftSource);
+        auto lua = MakeLuaStateBehavior(ScriptPath(spec), actor + "/" + row.id, spec.draftSource,
+                                        ProjectPaths::StandardRoot(gameRoot));
         lua->CaptureConsole(console);
         return lua;
     }
