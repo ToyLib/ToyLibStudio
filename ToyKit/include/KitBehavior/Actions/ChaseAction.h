@@ -1,5 +1,6 @@
 #pragma once
 
+#include <algorithm>
 #include <functional>
 #include <optional>
 #include <utility>
@@ -18,6 +19,9 @@ public:
                 std::function<float(const ActionContext&)> dynamicRange = {})
         : mRunClip(runClip), mIdleClip(idleClip), mBlendSec(blendSec),
           mSpeed(speed), mStopRange(stopRange), mDynamicRange(std::move(dynamicRange)) {}
+
+    // 大きな dt でも停止距離を通り越さない。既存の追跡は従来の歩幅を維持する。
+    void ClampToStopRange() { mClampToStopRange = true; }
 
     void OnEnter(const ActionContext& ctx) override
     {
@@ -44,9 +48,13 @@ public:
         const auto& position = ctx.target->GetPosition();
         // 停止距離を動的に求める場合は、そのフレームの値を移動とクリップ選択に使う。
         const float range = mDynamicRange ? mDynamicRange(ctx) : mStopRange;
-        const bool inRange = ctx.TargetDistance() <= range;
-        if (!inRange)
+        const float distance = ctx.TargetDistance();
+        if (distance > range)
         {
+            if (mClampToStopRange && mSpeed > 0.0f)
+            {
+                dt = std::min(dt, (distance - range) / mSpeed);
+            }
             MoveTowardPointXZ(ctx.body, position, mSpeed, dt, range);
         }
         FaceTowardPointXZ(ctx.body, position);
@@ -71,6 +79,7 @@ private:
     float mSpeed;
     float mStopRange;
     std::function<float(const ActionContext&)> mDynamicRange;
+    bool mClampToStopRange { false };
     int mCurrentClip { -1 };
 };
 

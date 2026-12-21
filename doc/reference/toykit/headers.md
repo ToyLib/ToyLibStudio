@@ -53,7 +53,13 @@
 | [`KitBehavior/Presets/ChaseBehaviorDesc.h`](../../../ToyKit/include/KitBehavior/Presets/ChaseBehaviorDesc.h) | `ChaseBehaviorDesc` | 直接 |
 | [`KitBehavior/Presets/FleeBehavior.h`](../../../ToyKit/include/KitBehavior/Presets/FleeBehavior.h) | `FleeState`, `FleeBehavior` | 直接 |
 | [`KitBehavior/Presets/FleeBehaviorDesc.h`](../../../ToyKit/include/KitBehavior/Presets/FleeBehaviorDesc.h) | `FleeBehaviorDesc` | 直接 |
+| [`KitBehavior/Presets/FollowBehavior.h`](../../../ToyKit/include/KitBehavior/Presets/FollowBehavior.h) | `FollowState`, `FollowBehavior` | 直接 |
+| [`KitBehavior/Presets/FollowBehaviorDesc.h`](../../../ToyKit/include/KitBehavior/Presets/FollowBehaviorDesc.h) | `FollowBehaviorDesc` | 直接 |
+| [`KitBehavior/Presets/GuardBehavior.h`](../../../ToyKit/include/KitBehavior/Presets/GuardBehavior.h) | `GuardState`, `GuardBehavior` | 直接 |
+| [`KitBehavior/Presets/GuardBehaviorDesc.h`](../../../ToyKit/include/KitBehavior/Presets/GuardBehaviorDesc.h) | `GuardBehaviorDesc` | 直接 |
 | [`KitBehavior/Presets/PatrolBehavior.h`](../../../ToyKit/include/KitBehavior/Presets/PatrolBehavior.h) | `PatrolBehavior` | 直接 |
+| [`KitBehavior/Presets/WanderBehavior.h`](../../../ToyKit/include/KitBehavior/Presets/WanderBehavior.h) | `WanderState`, `WanderBehavior` | 直接 |
+| [`KitBehavior/Presets/WanderBehaviorDesc.h`](../../../ToyKit/include/KitBehavior/Presets/WanderBehaviorDesc.h) | `WanderBehaviorDesc` | 直接 |
 
 ## KitCharacter
 

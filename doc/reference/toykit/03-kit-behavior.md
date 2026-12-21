@@ -20,6 +20,35 @@
 
 [Agent.h](../../../ToyKit/include/KitBehavior/Agent.h) · [IBehavior.h](../../../ToyKit/include/KitBehavior/IBehavior.h) · [ChaseBehavior.h](../../../ToyKit/include/KitBehavior/Presets/ChaseBehavior.h) · [ChaseBehaviorDesc.h](../../../ToyKit/include/KitBehavior/Presets/ChaseBehaviorDesc.h) · [FleeBehavior.h](../../../ToyKit/include/KitBehavior/Presets/FleeBehavior.h) · [FleeBehaviorDesc.h](../../../ToyKit/include/KitBehavior/Presets/FleeBehaviorDesc.h) · [MovementUtil.h](../../../ToyKit/include/KitGameplay/MovementUtil.h)
 
+## 徘徊・追従・警備のプリセット
+
+`ToyKit.h` または各ヘッダーを読み込みます。各クラスは引数なしで生成でき、同名の `Desc` を渡すと距離・時間・速度・アニメーションを変更できます。距離は XZ 平面で測り、遷移条件が成立した次の更新で状態を切り替えます。
+
+| プリセット | 既定の動作 |
+|---|---|
+| [WanderBehavior](../../../ToyKit/include/KitBehavior/Presets/WanderBehavior.h) | 1〜3秒待機し、初期位置から半径5の円周上に選んだ地点へ2〜4秒かけて歩きます。目的地と所要時間は歩き始めるたびに抽選します。 |
+| [FollowBehavior](../../../ToyKit/include/KitBehavior/Presets/FollowBehavior.h) | 視界センサーを使わず、距離4以上で歩き、10以上で走ります。6以下で歩行に戻り、2以下または対象の消失で待機します。 |
+| [GuardBehavior](../../../ToyKit/include/KitBehavior/Presets/GuardBehavior.h) | 持ち場から半径15以内の相手を視認すると1秒間警戒し、距離2まで追跡して再び警戒します。攻撃は行いません。 |
+
+```cpp
+using namespace toy::kit;
+WanderBehaviorDesc roam;
+roam.radius = 8.0f;
+auto villager = MakeAgent(app, bodyDesc, std::make_unique<WanderBehavior>(roam), village);
+
+auto follow = std::make_unique<FollowBehavior>();
+follow->SetTarget(&player);
+auto companion = MakeAgent(app, bodyDesc, std::move(follow), start);
+
+auto guard = std::make_unique<GuardBehavior>();
+guard->SetTarget(&player);
+auto gatekeeper = MakeAgent(app, guardBodyDesc, std::move(guard), gate);
+```
+
+- 追従距離の設定では、`startDistance` と `resumeDistance` をそれぞれ `stopDistance` より大きく、`catchUpDistance` より小さくします。停止距離が負の場合や順序が不正な場合は `std::invalid_argument` が発生します。
+- `AgentStateBuilder` で複数の振る舞いを組み合わせる場合、追従先は `AgentContext::SetLeader(player.GetTargetHandle())` で指定します。戦闘や警備の対象は `SetTarget()` で別に保持できます。
+- 警備には本体の視界センサーが必要です。警戒中は視認を確認し、追跡中は距離で判定します。対象が消える、本体との距離が `loseDistance`（既定20）を超える、または本体か対象が警備範囲を出ると追跡を終了し、帰還が済むまで再追跡しません。
+
 ## Action と状態遷移
 
 `CompositeBehavior` は状態ごとに `IAction` を実行し、遷移条件に従って次の状態を決めます。`ChaseBehavior` と `FleeBehavior` もこの仕組みを使います。[Action 一覧と組み合わせ例](../../examples/onitaiji-npc.md)を参照してください。

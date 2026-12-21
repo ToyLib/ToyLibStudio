@@ -4,6 +4,9 @@
 #include "KitScript/LuaBehavior.h"
 #include "KitScene/SceneLayoutDesc.h"
 #include "KitBehavior/Presets/PatrolBehavior.h"
+#include "KitBehavior/Presets/FollowBehavior.h"
+#include "KitBehavior/Presets/GuardBehavior.h"
+#include "KitBehavior/Presets/WanderBehavior.h"
 #include "KitGameplay/Cooldown.h"
 #include "KitGameplay/TimedRound.h"
 #include "KitGameplay/MovementUtil.h"
@@ -17,6 +20,7 @@
 #include "KitCharacter/Behavior/CombatBehavior.h"
 #include "KitBehavior/Presets/FleeBehavior.h"
 #include "KitBehavior/Presets/ChaseBehavior.h"
+#include <cmath>
 #include <type_traits>
 #include "KitCharacter/Character.h"
 
@@ -613,6 +617,128 @@ void ChaseStopsAtRange()
     CHECK(chase.GetState() == ChaseBehavior::State::Idle && npc.blends.back() == 0);
 }
 
+void WanderAroundPlacement()
+{
+    toy::Application app;
+    Body npc(app);
+    const Vector3 home(12, 3, -7);
+    npc.SetPosition(home);
+    WanderBehaviorDesc desc;
+    desc.idleDurationMin = desc.idleDurationMax = 0.5f;
+    desc.walkDurationMin = desc.walkDurationMax = 1.0f;
+    WanderBehavior wander(desc);
+    wander.OnStart(npc);
+    for (int i = 0; i < 2; ++i)
+    {
+        wander.OnUpdate(npc, 0.5f);
+        CHECK(wander.GetState() == WanderState::Idle && npc.blends.back() == desc.idleAnim);
+        wander.OnUpdate(npc, 0.5f);
+        CHECK(wander.GetState() == WanderState::Wander && npc.blends.back() == desc.walkAnim);
+        if (i == 0)
+        {
+            CHECK(std::abs(GetDistanceXZ(npc, home) - desc.radius / 2) < 0.001f);
+        }
+        wander.OnUpdate(npc, 0.5f);
+        CHECK(std::abs(GetDistanceXZ(npc, home) - desc.radius) < 0.001f);
+        CHECK(npc.GetPosition().y == home.y);
+    }
+}
+
+void FollowDistances()
+{
+    toy::Application app;
+    Body npc(app);
+    auto leader = std::make_unique<Body>(app);
+    FollowBehavior follow;
+    follow.SetTarget(leader.get());
+    follow.OnStart(npc);
+    auto step = [&](float distance, float dt)
+    {
+        leader->SetPosition(npc.GetPosition() + Vector3(0, 5, distance));
+        follow.OnUpdate(npc, dt);
+    };
+    step(3, 0.5f);
+    step(4, 0.5f);
+    CHECK(follow.GetState() == FollowState::Idle);
+    step(4, 0.5f);
+    CHECK(follow.GetState() == FollowState::Follow && npc.GetPosition().z == 1.5f);
+    step(11.5f, 0.5f); // 歩行後に距離10
+    step(11, 0.5f);
+    CHECK(follow.GetState() == FollowState::CatchUp && npc.GetPosition().z == 7);
+    step(10, 0.5f);
+    CHECK(follow.GetState() == FollowState::CatchUp && npc.GetPosition().z == 11);
+    step(6, 2);
+    CHECK(follow.GetState() == FollowState::Follow && npc.GetPosition().z == 15);
+    step(3, 0.5f);
+    step(10, 0.5f);
+    CHECK(follow.GetState() == FollowState::Idle && npc.GetPosition().z == 15);
+    step(10, 0.25f);
+    CHECK(follow.GetState() == FollowState::CatchUp && npc.GetPosition().z == 17);
+    leader.reset();
+    follow.OnUpdate(npc, 0.5f);
+    follow.OnUpdate(npc, 0.5f);
+    CHECK(follow.GetState() == FollowState::Idle && npc.GetPosition().z == 17);
+
+    Body enemy(app), ally(app);
+    AgentStateBuilder states("Follow");
+    states.SetTarget(enemy.GetTargetHandle());
+    states.AddState("Follow", std::make_unique<FollowBehavior>());
+    Agent<Body> agent(&app, std::move(states));
+    auto& ctx = agent.States()->Context();
+    ctx.SetLeader(ally.GetTargetHandle());
+    ally.SetPosition(Vector3(0, 0, 12));
+    agent.Update(0.25f);
+    agent.Update(0.25f);
+    CHECK(agent.GetBody().GetPosition().z == 2);
+    CHECK(ctx.Target() == &enemy);
+}
+
+void GuardTerritory()
+{
+    toy::Application app;
+    Body npc(app), target(app);
+    npc.SetupSensor(90, 20, character::EnemyVisionFilter(character::EnemyTargeting::Fixed), false, 2);
+    target.SetPosition(Vector3(0, 0, 8));
+    target.AddCollider(0, toy::C_BODY | toy::C_PLAYER_TEAM, 8);
+    GuardBehaviorDesc desc;
+    desc.guardRadius = 8;
+    GuardBehavior guard(desc);
+    guard.SetTarget(&target);
+    guard.OnStart(npc);
+    auto step = [&] { guard.OnUpdate(npc, 0.5f); };
+    step();
+    npc.Scan();
+    step();
+    CHECK(guard.GetState() == GuardState::Idle);
+    step();
+    step();
+    CHECK(guard.GetState() == GuardState::Alert && npc.GetPosition().z == 0);
+    step();
+    CHECK(guard.GetState() == GuardState::Chase && npc.GetPosition().z == 3);
+    step();
+    step();
+    CHECK(guard.GetState() == GuardState::Alert && npc.GetPosition().z == 6);
+    target.SetPosition(Vector3(0, 0, 9));
+    step();
+    step();
+    CHECK(guard.GetState() == GuardState::Return && npc.GetPosition().z == 4.5f);
+    guard.OnUpdate(npc, 3);
+    step();
+    step();
+    CHECK(guard.GetState() == GuardState::Idle && npc.GetPosition().z == 0);
+
+    target.SetPosition(Vector3(0, 0, 8));
+    step();
+    guard.OnUpdate(npc, desc.alertDuration);
+    step();
+    CHECK(guard.GetState() == GuardState::Chase);
+    target.SetPosition(Vector3(0, 0, 12));
+    step();
+    CHECK(npc.GetPosition().z == 3);
+    step();
+    CHECK(guard.GetState() == GuardState::Return);
+}
+
 void TimedFlee()
 {
     toy::Application app;
@@ -696,6 +822,9 @@ void RunBehaviorTests()
     ConfirmedMenu();
     CombatRoutines();
     ChaseStopsAtRange();
+    WanderAroundPlacement();
+    FollowDistances();
+    GuardTerritory();
     TimedFlee();
     FixedTargetFlee();
 }

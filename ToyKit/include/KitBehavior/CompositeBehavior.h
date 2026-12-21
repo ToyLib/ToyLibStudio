@@ -25,10 +25,14 @@ namespace toy::kit {
 template<class State>
 class CompositeBehavior : public IBehavior
 {
+protected:
+    enum class TargetSource { Target, Leader };
+    CompositeBehavior(State initial, TargetSource source) : mInitial(initial), mSource(source) {}
+
 public:
     using Condition = std::function<bool(const ActionContext&)>;
 
-    explicit CompositeBehavior(State initial) : mInitial(initial) {}
+    explicit CompositeBehavior(State initial) : CompositeBehavior(initial, TargetSource::Target) {}
     CompositeBehavior(const CompositeBehavior&) = delete;
     CompositeBehavior& operator=(const CompositeBehavior&) = delete;
 
@@ -38,14 +42,29 @@ public:
     {
         if (auto* ctx = StateContext())
         {
-            ctx->SetTarget(std::move(target));
+            if (mSource == TargetSource::Leader)
+            {
+                ctx->SetLeader(std::move(target));
+            }
+            else
+            {
+                ctx->SetTarget(std::move(target));
+            }
         }
         else
         {
             mTarget = std::move(target);
         }
     }
-    TargetHandle GetTarget() const { return StateContext() ? StateContext()->TargetRef() : mTarget; }
+    TargetHandle GetTarget() const
+    {
+        const auto* ctx = StateContext();
+        if (!ctx)
+        {
+            return mTarget;
+        }
+        return mSource == TargetSource::Leader ? ctx->LeaderRef() : ctx->TargetRef();
+    }
 
     State GetState() const { return mFSM.GetState(); }
 
@@ -197,6 +216,7 @@ private:
     bool mPaused = false;
 
     State mInitial;
+    TargetSource mSource;
     Prefab* mBody { nullptr };
     TargetHandle mTarget;
     Vector3 mHomePosition { Vector3::Zero };

@@ -81,6 +81,12 @@
 #include "KitBehavior/Presets/ChaseBehavior.h"
 #include "KitBehavior/Presets/FleeBehaviorDesc.h"
 #include "KitBehavior/Presets/FleeBehavior.h"
+#include "KitBehavior/Presets/WanderBehaviorDesc.h"
+#include "KitBehavior/Presets/WanderBehavior.h"
+#include "KitBehavior/Presets/FollowBehaviorDesc.h"
+#include "KitBehavior/Presets/FollowBehavior.h"
+#include "KitBehavior/Presets/GuardBehaviorDesc.h"
+#include "KitBehavior/Presets/GuardBehavior.h"
 
 // KitCharacter
 #include "KitCharacter/CharacterDesc.h"
