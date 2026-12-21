@@ -55,6 +55,37 @@ for x = 0, 639 do
 end
 print("color", point(320, 240))
 )"},
+    {"夜の街", R"(-- 低解像度の街を描いてみよう
+screen(320, 200)
+palette(1, 22, 24, 60)
+palette(14, 255, 215, 120)
+cls(1)
+circlefill(252, 42, 24, 14)
+circlefill(262, 36, 21, 1)
+for i = 1, 80 do
+    pset(math.random(319), math.random(110), 15)
+end
+for x = 0, 319, 24 do
+    local y = math.random(85, 155)
+    boxfill(x, y, x+22, 199, 0)
+    for j = y+6, 190, 10 do
+        boxfill(x+5, j, x+9, j+5, 14)
+    end
+end
+text(12, 12, "夜の街", 15)
+-- savepng("night.png")
+)"},
+    {"スタンプ", R"(-- 左上の絵をコピーして並べる
+screen(320, 240)
+ellipse(32, 32, 24, 20, 11)
+arc(32, 32, 12, 0, 180, 14)
+circlefill(23, 26, 2, 15)
+circlefill(41, 26, 2, 15)
+local face = get(0, 0, 63, 63)
+for i = 1, 4 do
+    put(i*64, i*35, face)
+end
+)"},
     {"ボール", R"(-- 左右キーでスピードを変える
 local x, dx = 100, 3
 while true do
@@ -324,7 +355,8 @@ void Playground::fileMenu()
         {
             auto name = filename.ends_with(".lua") ? filename : filename + ".lua";
             auto text = newFile ? std::string{} : source;
-            if (workspace::save(name, text, true))
+            bool open = std::ranges::find(tabs, name, &Tab::name) != tabs.end();
+            if (!open && workspace::save(name, text, true))
             {
                 addTab(name, std::move(text));
                 notice.clear();
@@ -365,9 +397,6 @@ bool Playground::draw(SDL_Renderer* renderer)
     if (!initialized)
     {
         initialized = true;
-        texture = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_ARGB8888,
-                                    SDL_TEXTUREACCESS_STREAMING, Runtime::W, Runtime::H);
-
         tabs.push_back({"draft.lua", {}});
         bool restored = workspace::load("draft.lua", source);
         if (!restored)
@@ -396,7 +425,7 @@ bool Playground::draw(SDL_Renderer* renderer)
         return false;
     }
     ImGui::SameLine();
-    ImGui::TextUnformatted("ToyLua 0.4");
+    ImGui::TextUnformatted("ToyLua 0.5");
     ImGui::SameLine();
     fileMenu();
     if (ImGui::Shortcut(ImGuiMod_Ctrl | ImGuiKey_S, ImGuiInputFlags_RouteGlobal)) changed = true;
@@ -438,6 +467,8 @@ bool Playground::draw(SDL_Renderer* renderer)
     }
     ImGui::SameLine();
     if (ImGui::Button("命令表")) ImGui::OpenPopup("help");
+    ImGui::SetNextWindowSizeConstraints({0,0}, {ImGui::GetIO().DisplaySize.x*.9f,
+                                              ImGui::GetIO().DisplaySize.y*.8f});
     if (ImGui::BeginPopup("help"))
     {
         ImGui::TextDisabled("Tab で命令を補完。c は色番号（省略可）");
@@ -488,19 +519,29 @@ bool Playground::draw(SDL_Renderer* renderer)
         readKeys(runtime);
         runtime.frame();
     }
+    const int widthPx = runtime.width, heightPx = runtime.height;
+    if (!texture || texture->w != widthPx || texture->h != heightPx)
+    {
+        if (texture) SDL_DestroyTexture(texture);
+        texture = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_ARGB8888,
+                                    SDL_TEXTUREACCESS_STREAMING, widthPx, heightPx);
+        runtime.dirty = true;
+    }
     if (texture && runtime.dirty && (!runtime.animated || runtime.paused || !running()))
-        runtime.dirty = !SDL_UpdateTexture(texture, nullptr, runtime.pixels.data(), Runtime::W * 4);
+        runtime.dirty = !SDL_UpdateTexture(texture, nullptr, runtime.render(), widthPx * 4);
 
     ImGui::SameLine();
     ImGui::BeginChild("canvas", {0, height});
-    ImGui::TextUnformatted("Canvas   640 x 480");
+    ImGui::Text("Canvas   %d x %d", widthPx, heightPx);
+    float aspect = float(widthPx) / float(heightPx);
     auto space = ImGui::GetContentRegionAvail();
-    float w = std::max(1.f, std::min(space.x, (space.y - ImGui::GetFrameHeightWithSpacing()) * 4/3));
+    const float maxHeight = std::max(1.f, space.y - ImGui::GetFrameHeightWithSpacing());
+    float w = std::min(std::max(1.f, space.x), maxHeight * aspect);
     if (texture)
     {
         const float pixels = w * ImGui::GetIO().DisplayFramebufferScale.x;
-        SDL_SetTextureScaleMode(texture, pixels < Runtime::W ? SDL_SCALEMODE_LINEAR : SDL_SCALEMODE_NEAREST);
-        ImGui::Image((ImTextureID)(intptr_t)texture, {w, w*.75f});
+        SDL_SetTextureScaleMode(texture, pixels < widthPx ? SDL_SCALEMODE_LINEAR : SDL_SCALEMODE_NEAREST);
+        ImGui::Image((ImTextureID)(intptr_t)texture, {w, w/aspect});
     }
     else ImGui::TextUnformatted("描画を初期化できません");
     runtime.mouseX = runtime.mouseY = -1;
@@ -508,8 +549,8 @@ bool Playground::draw(SDL_Renderer* renderer)
     if (ImGui::IsItemHovered() && texture)
     {
         auto mouse = ImGui::GetMousePos(), pos = ImGui::GetItemRectMin();
-        runtime.mouseX = int((mouse.x-pos.x)*640/w);
-        runtime.mouseY = int((mouse.y-pos.y)*640/w);
+        runtime.mouseX = std::clamp(int((mouse.x-pos.x)*float(widthPx)/w), 0, widthPx-1);
+        runtime.mouseY = std::clamp(int((mouse.y-pos.y)*float(widthPx)/w), 0, heightPx-1);
         for (int i = 0; i < 3; ++i) runtime.buttons[i] = ImGui::IsMouseDown(i);
         if (!running()) ImGui::SetTooltip("(%d, %d)", runtime.mouseX, runtime.mouseY);
     }
@@ -518,7 +559,7 @@ bool Playground::draw(SDL_Renderer* renderer)
     {
         if (i) ImGui::SameLine(0, 2);
         ImGui::PushID(i);
-        auto c = Runtime::palette[i];
+        auto c = runtime.palette[i];
         ImGui::ColorButton("##ink", {float(c>>16)/255, float((c>>8)&255)/255, float(c&255)/255, 1},
             ImGuiColorEditFlags_NoTooltip | ImGuiColorEditFlags_NoDragDrop, {size, ImGui::GetFrameHeight()});
         ImGui::SetItemTooltip("color(%d)", i);

@@ -1,4 +1,9 @@
 #include "Runtime.h"
+#include "Workspace.h"
+#include <SDL3/SDL.h>
+#include <SDL3_image/SDL_image.h>
+#include <SDL3_ttf/SDL_ttf.h>
+#include <numbers>
 #include "lua.hpp"
 #include <algorithm>
 #include <cmath>
@@ -43,26 +48,30 @@ uint32_t color(lua_State* L, int index, uint32_t fallback)
     if (lua_isnoneornil(L, index)) return fallback;
     auto n = luaL_checkinteger(L, index);
     luaL_argcheck(L, n >= 0 && n < 16, index, "palette index must be 0..15");
-    return Runtime::palette[n];
+    return static_cast<uint32_t>(n);
 }
-
-constexpr int W = Runtime::W, H = Runtime::H;
-bool inside(int x, int y) { return x >= 0 && x < W && y >= 0 && y < H; }
 
 void put(Runtime& r, int x, int y, uint32_t c)
 {
-    if (inside(x, y))
+    if (r.inside(x, y))
     {
-        r.pixels[y * W + x] = 0xff000000 | c;
+        r.pixels[y * r.width + x] = c;
         r.dirty = true;
     }
 }
+
+void rasterLine(Runtime&, int, int, int, int, uint32_t);
 
 int line(lua_State* L)
 {
     auto& r = runtime(L);
     int x = coord(L, 1), y = coord(L, 2), ex = coord(L, 3), ey = coord(L, 4);
-    auto c = color(L, 5, r.ink);
+    rasterLine(r, x, y, ex, ey, color(L, 5, r.ink));
+    return 0;
+}
+
+void rasterLine(Runtime& r, int x, int y, int ex, int ey, uint32_t c)
+{
     int dx = abs(ex - x), dy = -abs(ey - y), err = dx + dy;
     for (;;)
     {
@@ -72,7 +81,6 @@ int line(lua_State* L)
         if (twice >= dy) { err += dy; x += x < ex ? 1 : -1; }
         if (twice <= dx) { err += dx; y += y < ey ? 1 : -1; }
     }
-    return 0;
 }
 
 template<bool fill>
@@ -83,10 +91,10 @@ int box(lua_State* L)
     auto c = color(L, 5, r.ink);
     if (a < x) std::swap(a, x);
     if (b < y) std::swap(b, y);
-    for (int j = std::max(0, y); j <= std::min(H - 1, b); ++j)
+    for (int j = std::max(0, y); j <= std::min(r.height - 1, b); ++j)
     {
         if (fill || j == y || j == b)
-            for (int i = std::max(0, x); i <= std::min(W - 1, a); ++i) put(r, i, j, c);
+            for (int i = std::max(0, x); i <= std::min(r.width - 1, a); ++i) put(r, i, j, c);
         else { put(r, x, j, c); put(r, a, j, c); }
     }
     return 0;
@@ -116,14 +124,14 @@ int paint(lua_State* L)
 {
     auto& r = runtime(L);
     int x = coord(L, 1), y = coord(L, 2);
-    auto c = color(L, 3, r.ink) | 0xff000000;
-    if (!inside(x, y)) return 0;
-    auto old = r.pixels[y * W + x];
+    auto c = color(L, 3, r.ink);
+    if (!r.inside(x, y)) return 0;
+    auto old = r.pixels[y * r.width + x];
     if (c == old) return 0;
     std::vector<int> pending;
     auto visit = [&](int i, int j) {
-        int p = j * W + i;
-        if (inside(i, j) && r.pixels[p] == old)
+        int p = j * r.width + i;
+        if (r.inside(i, j) && r.pixels[p] == old)
         {
             r.pixels[p] = c;
             pending.push_back(p);
@@ -134,8 +142,8 @@ int paint(lua_State* L)
     {
         int p = pending.back();
         pending.pop_back();
-        x = p % W;
-        y = p / W;
+        x = p % r.width;
+        y = p / r.width;
         visit(x-1,y); visit(x+1,y); visit(x,y-1); visit(x,y+1);
     }
     r.dirty = true;
@@ -160,6 +168,116 @@ int print(lua_State* L)
     return 0;
 }
 
+int circleFill(lua_State* L)
+{
+    auto& r = runtime(L);
+    int x = coord(L, 1), y = coord(L, 2), radius = coord(L, 3);
+    luaL_argcheck(L, radius >= 0, 3, "negative radius");
+    auto c = color(L, 4, r.ink);
+    for (int j = std::max(0, y-radius); j <= std::min(r.height-1, y+radius); ++j)
+    {
+        int half = int(std::sqrt(radius*radius - (j-y)*(j-y)));
+        for (int i = std::max(0, x-half); i <= std::min(r.width-1, x+half); ++i) put(r, i, j, c);
+    }
+    return 0;
+}
+
+template<bool arc>
+int curve(lua_State* L)
+{
+    auto& r = runtime(L);
+    int x = coord(L, 1), y = coord(L, 2), rx = coord(L, 3), ry = arc ? rx : coord(L, 4);
+    luaL_argcheck(L, rx >= 0 && ry >= 0, 3, "negative radius");
+    double start = arc ? luaL_checknumber(L, 4) : 0;
+    double end = arc ? luaL_checknumber(L, 5) : 360;
+    luaL_argcheck(L, std::isfinite(start) && std::abs(end-start) <= 360, 5, "arc exceeds 360 degrees");
+    auto c = color(L, arc ? 6 : 5, r.ink);
+    constexpr double deg = std::numbers::pi / 180;
+    int steps = std::max(1, int(std::ceil(std::abs(end-start) * deg * std::max(rx,ry))));
+    int px = 0, py = 0;
+    for (int i = 0; i <= steps; ++i)
+    {
+        double a = (start + (end-start)*i/steps) * deg;
+        int nx = x + int(std::round(rx * std::cos(a)));
+        int ny = y + int(std::round(ry * std::sin(a)));
+        if (i) rasterLine(r, px, py, nx, ny, c);
+        px = nx;
+        py = ny;
+    }
+    return 0;
+}
+
+int polygon(lua_State* L)
+{
+    auto& r = runtime(L);
+    luaL_checktype(L, 1, LUA_TTABLE);
+    size_t n = lua_rawlen(L, 1);
+    luaL_argcheck(L, n >= 6 && n <= 512 && n%2 == 0, 1, "expected 3..256 pairs of coordinates");
+    auto c = color(L, 2, r.ink);
+    int points[512];
+    for (size_t i = 0; i < n; ++i)
+    {
+        lua_rawgeti(L, 1, lua_Integer(i+1));
+        points[i] = coord(L, -1);
+        lua_pop(L, 1);
+    }
+    for (size_t i = 0; i < n; i += 2)
+        rasterLine(r, points[i], points[i+1], points[(i+2)%n], points[(i+3)%n], c);
+    return 0;
+}
+
+// Store captured images in Lua-owned memory so they count against the VM budget.
+int capture(lua_State* L)
+{
+    auto& r = runtime(L);
+    int x = coord(L,1), y = coord(L,2), a = coord(L,3), b = coord(L,4);
+    luaL_argcheck(L, r.inside(x,y) && r.inside(a,b) && a>=x && b>=y, 1, "invalid image rectangle");
+    int w = a-x+1, h = b-y+1;
+    auto* data = static_cast<uint32_t*>(lua_newuserdatauv(L, (2+w*h)*sizeof(uint32_t), 0));
+    luaL_setmetatable(L, "ToyLua.Image");
+    data[0] = w;
+    data[1] = h;
+    for (int j = 0; j < h; ++j)
+        std::copy_n(r.pixels.data()+(y+j)*r.width+x, w, data+2+j*w);
+    return 1;
+}
+
+int stamp(lua_State* L)
+{
+    auto& r = runtime(L);
+    int x = coord(L,1), y = coord(L,2);
+    auto* data = static_cast<uint32_t*>(luaL_checkudata(L, 3, "ToyLua.Image"));
+    int w = int(data[0]), h = int(data[1]);
+    for (int j = 0; j < h; ++j)
+        for (int i = 0; i < w; ++i) put(r, x+i, y+j, data[2+j*w+i]);
+    return 0;
+}
+
+int drawText(lua_State* L)
+{
+    auto& r = runtime(L);
+    int x = coord(L,1), y = coord(L,2);
+    size_t length;
+    const char* str = luaL_checklstring(L, 3, &length);
+    if (!length) return 0;
+    luaL_argcheck(L, length <= 1024, 3, "text too long");
+    auto c = color(L, 4, r.ink);
+    if (!r.font)
+    {
+        if (!TTF_Init()) return luaL_error(L, "cannot initialize text");
+        r.font = TTF_OpenFont("ToyKit/Assets/Font/rounded-mplus-1c-bold.ttf", 16);
+        if (!r.font) { TTF_Quit(); return luaL_error(L, "font unavailable"); }
+    }
+    SDL_Surface* glyphs = TTF_RenderText_Solid(r.font, str, length, {255,255,255,255});
+    if (!glyphs) return luaL_error(L, "cannot render text");
+    auto* mask = static_cast<Uint8*>(glyphs->pixels);
+    for (int j = 0; j < glyphs->h; ++j)
+        for (int i = 0; i < glyphs->w; ++i)
+            if (mask[j*glyphs->pitch+i]) put(r, x+i, y+j, c);
+    SDL_DestroySurface(glyphs);
+    return 0;
+}
+
 int pauseFrame(lua_State* L)
 {
     auto& r = runtime(L);
@@ -168,6 +286,60 @@ int pauseFrame(lua_State* L)
 }
 
 const luaL_Reg api[] = {
+    {"circlefill", circleFill}, {"ellipse", curve<false>}, {"arc", curve<true>},
+    {"polygon", polygon}, {"get", capture}, {"put", stamp}, {"text", drawText},
+    {"triangle", [](lua_State* L) {
+        auto& r = runtime(L);
+        int x = coord(L,1), y = coord(L,2), a = coord(L,3), b = coord(L,4);
+        int u = coord(L,5), v = coord(L,6);
+        auto c = color(L,7,r.ink);
+        rasterLine(r,x,y,a,b,c);
+        rasterLine(r,a,b,u,v,c);
+        rasterLine(r,u,v,x,y,c);
+        return 0;
+    }},
+    {"screen", [](lua_State* L) {
+        auto& r = runtime(L);
+        int w = coord(L,1), h = coord(L,2);
+        luaL_argcheck(L, w >= 1 && w <= 1280 && h >= 1 && h <= 960, 1, "maximum 1280 x 960");
+        r.width = w;
+        r.height = h;
+        r.pixels.assign(w*h, 0);
+        r.dirty = true;
+        return 0;
+    }},
+    {"palette", [](lua_State* L) {
+        auto& r = runtime(L);
+        auto index = color(L,1,0);
+        uint32_t rgb = 0;
+        for (int i = 2; i <= 4; ++i)
+        {
+            auto value = luaL_checkinteger(L, i);
+            luaL_argcheck(L, value >= 0 && value <= 255, i, "expected 0..255");
+            rgb = rgb*256 + uint32_t(value);
+        }
+        r.palette[index] = rgb;
+        r.dirty = true;
+        return 0;
+    }},
+    {"scroll", [](lua_State* L) {
+        auto& r = runtime(L);
+        int dx = coord(L,1), dy = coord(L,2);
+        auto background = color(L,3,0);
+        auto old = r.pixels;
+        std::fill(r.pixels.begin(), r.pixels.end(), background);
+        for (int j = 0; j < r.height; ++j)
+            for (int i = 0; i < r.width; ++i) put(r,i+dx,j+dy,old[j*r.width+i]);
+        r.dirty = true;
+        return 0;
+    }},
+    {"savepng", [](lua_State* L) {
+        size_t length;
+        auto* name = luaL_checklstring(L, 1, &length);
+        if (!runtime(L).exportPNG(std::string(name, length)))
+            return luaL_error(L, "PNG save failed: use a new filename ending in .png");
+        return 0;
+    }},
     {"wait", pauseFrame}, {"flip", pauseFrame},
     {"sleep", [](lua_State* L) {
         auto ms = luaL_checknumber(L, 1);
@@ -201,7 +373,7 @@ const luaL_Reg api[] = {
     {"circle", circle}, {"paint", paint},
     {"cls", [](lua_State* L) {
         auto& r = runtime(L);
-        std::fill(r.pixels.begin(), r.pixels.end(), color(L, 1, 0) | 0xff000000);
+        std::fill(r.pixels.begin(), r.pixels.end(), color(L, 1, 0));
         r.dirty = true;
         return 0;
     }},
@@ -216,7 +388,7 @@ const luaL_Reg api[] = {
                 luaL_argcheck(L, v >= 0 && v <= 255, i, "expected 0..255");
                 rgb = rgb * 256 + static_cast<uint32_t>(v);
             }
-            r.ink = rgb;
+            r.ink = rgb | 0xff000000;
         }
         else r.ink = color(L, 1, r.ink);
         return 0;
@@ -232,10 +404,13 @@ const luaL_Reg api[] = {
     }},
     {"point", [](lua_State* L) {
         int x = coord(L, 1), y = coord(L, 2);
-        if (!inside(x,y)) { lua_pushnil(L); return 1; }
-        auto c = runtime(L).pixels[y*W+x] & 0xffffff;
+        auto& r = runtime(L);
+        if (!r.inside(x,y)) { lua_pushnil(L); return 1; }
+        auto c = r.pixels[y*r.width+x];
+        if (c < 16) { lua_pushinteger(L, c); return 1; }
+        c &= 0xffffff;
         for (int i = 0; i < 16; ++i)
-            if (Runtime::palette[i] == c) { lua_pushinteger(L, i); return 1; }
+            if (r.palette[i] == c) { lua_pushinteger(L, i); return 1; }
         lua_pushinteger(L, c >> 16);
         lua_pushinteger(L, (c >> 8) & 255);
         lua_pushinteger(L, c & 255);
@@ -243,6 +418,30 @@ const luaL_Reg api[] = {
     }},
     {nullptr, nullptr}
 };
+}
+
+const uint32_t* Runtime::render()
+{
+    display.resize(pixels.size());
+    std::transform(pixels.begin(), pixels.end(), display.begin(), [&](uint32_t c) {
+        return c < 16 ? palette[c] | 0xff000000 : c;
+    });
+    return display.data();
+}
+
+bool Runtime::exportPNG(const std::string& name)
+{
+    if (!workspace::valid(name, ".png") || !workspace::ready()) return false;
+    auto path = workspace::pathFor(name);
+    std::error_code ec;
+    if (std::filesystem::is_symlink(path, ec) || std::filesystem::exists(path, ec) || ec) return false;
+    render();
+    auto* image = SDL_CreateSurfaceFrom(width, height, SDL_PIXELFORMAT_ARGB8888, display.data(), width*4);
+    if (!image) return false;
+    auto bytes = path.u8string();
+    bool ok = IMG_SavePNG(image, reinterpret_cast<const char*>(bytes.c_str()));
+    SDL_DestroySurface(image);
+    return ok;
 }
 
 void Runtime::start(const std::string& source)
@@ -253,8 +452,11 @@ void Runtime::start(const std::string& source)
     pressed.clear();
     failed = false;
     output.clear();
-    ink = palette[15];
-    std::fill(pixels.begin(), pixels.end(), 0xff000000);
+    ink = 15;
+    palette = defaults;
+    width = 640;
+    height = 480;
+    pixels.assign(width * height, 0);
     dirty = true;
     vm = lua_newstate(allocate, this, luaL_makeseed(nullptr));
     if (!vm) { failed = true; output = "Lua initialization failed"; return; }
@@ -270,6 +472,10 @@ void Runtime::start(const std::string& source)
         lua_pushnil(vm);
         lua_setglobal(vm, name);
     }
+    luaL_newmetatable(vm, "ToyLua.Image");
+    lua_pushboolean(vm, 0);
+    lua_setfield(vm, -2, "__metatable");
+    lua_pop(vm, 1);
     lua_pushglobaltable(vm);
     luaL_setfuncs(vm, api, 0);
     lua_pop(vm, 1);
@@ -311,6 +517,12 @@ void Runtime::finish(int status)
 
 void Runtime::stop()
 {
+    if (font)
+    {
+        TTF_CloseFont(font);
+        TTF_Quit();
+        font = nullptr;
+    }
     if (vm) lua_close(vm);
     vm = nullptr;
 }

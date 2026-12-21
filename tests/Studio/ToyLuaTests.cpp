@@ -1,5 +1,6 @@
 #include "ToyLua/Runtime.h"
 #include <iostream>
+#include <SDL3_image/SDL_image.h>
 #include "ToyLua/Workspace.h"
 
 int main()
@@ -48,6 +49,35 @@ int main()
         for i=1,1000 do pset(i,400,i%16) end
         print("sum", 10+20)
     )") || r.output != "sum\t30\n") return 1;
+    if (!run(R"(
+        screen(256,192)
+        circlefill(10,10,5,4)
+        assert(point(15,10)==4 and point(16,10)==0)
+        ellipse(80,80,20,10,2)
+        arc(40,40,10,0,90,9)
+        assert(point(100,80)==2 and point(50,40)==9 and point(40,50)==9)
+        triangle(0,0,5,0,0,5,3)
+        polygon({20,20,30,20,30,30,20,30},6)
+        assert(point(0,1)==3 and point(25,30)==6)
+        local img = get(5,5,15,15)
+        put(120,130,img)
+        scroll(-1,1,8)
+        assert(point(124,136)==4 and point(0,0)==8)
+        palette(4,1,2,3)
+        assert(point(124,136)==4 and point(256,0)==nil)
+    )") || r.render()[136*256+124] != 0xff010203) return 10;
+    if (fs::exists("Studio/ToyLua/Playground.cpp") && fs::current_path().filename()=="ToyLuaTestRoot")
+    {
+        fs::remove(ws::pathFor("test.png"));
+        if (!r.exportPNG("test.png") || r.exportPNG("test.png") || r.exportPNG("../test.png")) return 11;
+        auto* image = IMG_Load("Studio/ToyLua/Workspace/test.png");
+        Uint8 red, green, blue, alpha;
+        if (!image || image->w != 256 || image->h != 192 ||
+            !SDL_ReadSurfacePixel(image,124,136,&red,&green,&blue,&alpha) ||
+            red!=1 || green!=2 || blue!=3 || alpha!=255) return 12;
+        SDL_DestroySurface(image);
+    }
+    if (run("screen(0,1)") || run("put(1,2,42)") || run("polygon({})")) return 13;
     r.start(R"(assert(key("left") and inkey()=="a" and inkey()=="")
         assert(mouseX()==10 and mouseY()==20 and mouseButton())
         wait()

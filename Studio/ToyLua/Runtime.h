@@ -8,18 +8,26 @@
 #include <vector>
 
 struct lua_State;
+struct TTF_Font;
 
 namespace toylua
 {
 struct Runtime
 {
-    static constexpr int W = 640, H = 480;
-    static constexpr uint32_t palette[] = {
+    int width = 640, height = 480;
+    static constexpr std::array<uint32_t,16> defaults = {
         0x000000, 0x0000aa, 0x00aa00, 0x00aaaa, 0xaa0000, 0xaa00aa, 0xaa5500, 0xaaaaaa,
         0x555555, 0x5555ff, 0x55ff55, 0x55ffff, 0xff5555, 0xff55ff, 0xffff55, 0xffffff
     };
-    std::vector<uint32_t> pixels = std::vector<uint32_t>(W * H, 0xff000000);
-    uint32_t ink = palette[15];
+    // Values 0..15 are palette indices. Explicit RGB uses opaque ARGB.
+    std::array<uint32_t,16> palette = defaults;
+    std::vector<uint32_t> pixels = std::vector<uint32_t>(width * height);
+    std::vector<uint32_t> display;
+    const uint32_t* render();
+    bool exportPNG(const std::string& name);
+    bool inside(int x, int y) const { return x >= 0 && x < width && y >= 0 && y < height; }
+    TTF_Font* font = nullptr;
+    uint32_t ink = 15;
     std::string output;
     lua_State* vm = nullptr;
     size_t bytes = 0;
