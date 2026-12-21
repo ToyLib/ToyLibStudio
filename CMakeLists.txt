@@ -212,9 +212,19 @@ if(TOY_BUILD_GAMEAPP)
         Studio/RegisterGame.cpp
         Studio/Launcher/Launcher.cpp
         Studio/Launcher/LauncherWindow.cpp
+        Studio/ToyLua/Runtime.cpp
+        Studio/ToyLua/Playground.cpp
         Studio/Launcher/SettingsFile.cpp
         Studio/Launcher/SettingsPanel.cpp
     )
+
+    target_include_directories(${GAME_TARGET} PRIVATE "${LUA_DIR}")
+    if(BUILD_TESTING)
+        add_executable(ToyLuaTests EXCLUDE_FROM_ALL tests/Studio/ToyLuaTests.cpp Studio/ToyLua/Runtime.cpp)
+        target_include_directories(ToyLuaTests PRIVATE Studio)
+        target_link_libraries(ToyLuaTests PRIVATE ToyKitLua)
+        add_test(NAME ToyLuaTests COMMAND ToyLuaTests)
+    endif()
 
     # 開発中はソースのルートを作業ディレクトリにして起動し、設定やアセットを直接読み書きする
     set_target_properties(

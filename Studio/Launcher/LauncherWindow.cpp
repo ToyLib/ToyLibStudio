@@ -1,6 +1,7 @@
 #include "Utils/Log.h"
 #include "Input/Shortcuts.h"
 #include "LauncherWindow.h"
+#include "../ToyLua/Playground.h"
 #include "ActiveGames.h"
 #include <algorithm>
 #include "GearUI/ImeOverlay.h"
@@ -180,6 +181,8 @@ public:
         }
     }
 
+    SDL_Renderer* Renderer() const { return mRenderer; }
+
     // タイトルバーに隠れる高さ
     float TopInset() const
     {
@@ -202,7 +205,7 @@ private:
 
 constexpr const char* UNSAVED_POPUP = "未保存の設定";
 
-enum class Category { Games, Studio, Settings };
+enum class Category { Games, Studio, ToyLua, Settings };
 
 const std::filesystem::path gameDir = "Game";
 
@@ -507,6 +510,7 @@ void DrawMenu(LauncherState& state, bool unsaved)
     };
     category(Category::Games, "ゲーム");
     category(Category::Studio, "ToyKit Gear");
+    category(Category::ToyLua, "ToyLua");
     ImGui::Spacing();
     ImGui::Separator();
     ImGui::Spacing();
@@ -649,6 +653,7 @@ LaunchRequest RunLauncherWindow(std::span<const LaunchRow> labels, std::span<con
         return {};
     }
 
+    toylua::Playground playground;
     LauncherState state;
     state.currentGames = labels;
     state.SelectCategory(Category::Games);
@@ -691,7 +696,17 @@ LaunchRequest RunLauncherWindow(std::span<const LaunchRow> labels, std::span<con
                      ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove |
                          ImGuiWindowFlags_NoSavedSettings);
 
-        DrawLauncher(labels, tools, state, settings, window.TopInset());
+        if (state.category == Category::ToyLua)
+        {
+            ImGui::SetCursorPosY(ImGui::GetCursorPosY() + window.TopInset());
+            if (!playground.draw(window.Renderer()))
+                state.SelectCategory(Category::Games);
+            if (playground.needsFrame()) framesToRender = 3;
+        }
+        else
+        {
+            DrawLauncher(labels, tools, state, settings, window.TopInset());
+        }
 
         if (state.launchRequest.row >= 0 || state.exitRequest)
         {
