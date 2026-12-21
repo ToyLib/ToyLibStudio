@@ -14,7 +14,6 @@
 		B70F00000000000000000002 /* ToyLib/src/Engine/Core/main.cpp in Sources */ = {isa = PBXBuildFile; fileRef = B70F00000000000000000001 /* ToyLib/src/Engine/Core/main.cpp */; };
 		B70F0000000000000000000C /* libToyLib.a in Frameworks */ = {isa = PBXBuildFile; fileRef = B70F0000000000000000000B /* libToyLib.a */; };
 		B70F00000000000000000016 /* libToyKit.a in Frameworks */ = {isa = PBXBuildFile; fileRef = B70F00000000000000000015 /* libToyKit.a */; };
-		B70F00100000000000000005 /* RegisterGame.cpp in Sources */ = {isa = PBXBuildFile; fileRef = B70F00100000000000000004 /* RegisterGame.cpp */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -133,7 +132,6 @@
 		B70F00000000000000000001 /* ToyLib/src/Engine/Core/main.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = ToyLib/src/Engine/Core/main.cpp; sourceTree = SOURCE_ROOT; };
 		B70F0000000000000000000B /* libToyLib.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = libToyLib.a; sourceTree = BUILT_PRODUCTS_DIR; };
 		B70F00000000000000000015 /* libToyKit.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = libToyKit.a; sourceTree = BUILT_PRODUCTS_DIR; };
-		B70F00100000000000000004 /* RegisterGame.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = RegisterGame.cpp; sourceTree = "<group>"; };
 		FC82D5A2F6514B32BFAC5097 /* cmake/ToyLibStudio.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = cmake/ToyLibStudio.xcconfig; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
@@ -151,6 +149,73 @@
 				src/Engine/Core/main.cpp,
 			);
 			target = B70F0000000000000000000A /* ToyLib */;
+		};
+		B70F00100000000000000010 /* Exceptions for "ToyKitGear" folder in "ToyLibStudio" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Apps/AssetBrowser/AssetBrowser.cpp,
+				Apps/AssetBrowser/Library.cpp,
+				Apps/CharacterDesigner/CharacterDesigner.cpp,
+				Apps/CharacterDesigner/Project.cpp,
+				Apps/FlowDesigner/FlowDesigner.cpp,
+				Apps/GearConfig/GearConfig.cpp,
+				Apps/ObjectDesigner/ObjectDesigner.cpp,
+				Apps/ParticleDesigner/ParticleDesigner.cpp,
+				Apps/ScenarioDesigner/Document.cpp,
+				Apps/ScenarioDesigner/ScenarioDesigner.cpp,
+				Apps/TerrainDesigner/TerrainDesigner.cpp,
+			);
+			target = 7EDCE89F2ED72F7F0069EE3D /* ToyLibStudio */;
+		};
+		B70F00100000000000000011 /* Exceptions for "ToyKitGear" folder in "GearImGui" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				External/imgui/backends/imgui_impl_opengl3.cpp,
+				External/imgui/backends/imgui_impl_sdl3.cpp,
+				External/imgui/backends/imgui_impl_sdlrenderer3.cpp,
+				External/imgui/backends/imgui_impl_vulkan.cpp,
+				External/imgui/imgui.cpp,
+				External/imgui/imgui_draw.cpp,
+				External/imgui/imgui_tables.cpp,
+				External/imgui/imgui_widgets.cpp,
+				External/imgui/misc/cpp/imgui_stdlib.cpp,
+			);
+			target = B70500000000000000000064 /* GearImGui */;
+		};
+		B70F00100000000000000012 /* Exceptions for "ToyKitGear" folder in "GearUI" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				src/GearUI/ImGuiRenderer.cpp,
+				src/GearUI/ImGuiSystem.cpp,
+				src/GearUI/ImeOverlay.cpp,
+			);
+			target = B705000000000000000000C8 /* GearUI */;
+		};
+		B70F00100000000000000013 /* Exceptions for "ToyKitGear" folder in "GearDebug" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				src/GearDebug/DebugMonitor.cpp,
+				src/GearDebug/DebugMonitor_Previews.cpp,
+				src/GearDebug/DebugMonitor_Tabs.cpp,
+			);
+			target = B7050000000000000000012C /* GearDebug */;
+		};
+		B70F00100000000000000014 /* Exceptions for "ToyKitGear" folder in "GearEditor" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				src/GearEditor/AudioPanel.cpp,
+				src/GearEditor/Environment/EnvironmentEditor.cpp,
+				src/GearEditor/Environment/ParticleEditor.cpp,
+				src/GearEditor/HUD/HudEditor.cpp,
+				src/GearEditor/HUD/HudEditor_Files.cpp,
+				src/GearEditor/HUD/HudEditor_Inspector.cpp,
+				src/GearEditor/Layout/LayoutInspector.cpp,
+				src/GearEditor/Layout/LayoutMarkers.cpp,
+				src/GearEditor/Layout/LayoutPanel.cpp,
+				src/GearEditor/SceneSelector.cpp,
+				src/GearEditor/SceneViewer.cpp,
+			);
+			target = B70500000000000000000190 /* GearEditor */;
 		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
@@ -201,44 +266,21 @@
 			path = ToyGen;
 			sourceTree = "<group>";
 		};
-		B70500000000000000000000 /* include */ = {
+		B70F00100000000000000001 /* ToyKitGear */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
-			path = include;
+			exceptions = (
+				B70F00100000000000000010 /* Exceptions for "ToyKitGear" folder in "ToyLibStudio" target */,
+				B70F00100000000000000011 /* Exceptions for "ToyKitGear" folder in "GearImGui" target */,
+				B70F00100000000000000012 /* Exceptions for "ToyKitGear" folder in "GearUI" target */,
+				B70F00100000000000000013 /* Exceptions for "ToyKitGear" folder in "GearDebug" target */,
+				B70F00100000000000000014 /* Exceptions for "ToyKitGear" folder in "GearEditor" target */,
+			);
+			path = ToyKitGear;
 			sourceTree = "<group>";
 		};
-		B70500000000000000000001 /* External/imgui */ = {
+		B70F00100000000000000003 /* Studio */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
-			path = External/imgui;
-			sourceTree = "<group>";
-		};
-		B70500000000000000000002 /* src/GearUI */ = {
-			isa = PBXFileSystemSynchronizedRootGroup;
-			path = src/GearUI;
-			sourceTree = "<group>";
-		};
-		B70500000000000000000003 /* src/GearDebug */ = {
-			isa = PBXFileSystemSynchronizedRootGroup;
-			path = src/GearDebug;
-			sourceTree = "<group>";
-		};
-		B70500000000000000000004 /* src/GearEditor */ = {
-			isa = PBXFileSystemSynchronizedRootGroup;
-			path = src/GearEditor;
-			sourceTree = "<group>";
-		};
-		B70500000000000000000005 /* Apps */ = {
-			isa = PBXFileSystemSynchronizedRootGroup;
-			path = Apps;
-			sourceTree = "<group>";
-		};
-		B70F00100000000000000002 /* Launcher */ = {
-			isa = PBXFileSystemSynchronizedRootGroup;
-			path = Launcher;
-			sourceTree = "<group>";
-		};
-		EB00A52F99114C91A80340D5 /* Sandbox */ = {
-			isa = PBXFileSystemSynchronizedRootGroup;
-			path = Sandbox;
+			path = Studio;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -309,28 +351,6 @@
 			name = Frameworks;
 			sourceTree = "<group>";
 		};
-		B70F00100000000000000001 /* ToyKitGear */ = {
-			isa = PBXGroup;
-			children = (
-				B70500000000000000000005 /* Apps */,
-				B70500000000000000000000 /* include */,
-				B70500000000000000000001 /* External/imgui */,
-				B70500000000000000000002 /* src/GearUI */,
-				B70500000000000000000003 /* src/GearDebug */,
-				B70500000000000000000004 /* src/GearEditor */,
-			);
-			path = ToyKitGear;
-			sourceTree = "<group>";
-		};
-		B70F00100000000000000003 /* Studio */ = {
-			isa = PBXGroup;
-			children = (
-				B70F00100000000000000002 /* Launcher */,
-				B70F00100000000000000004 /* RegisterGame.cpp */,
-			);
-			path = Studio;
-			sourceTree = "<group>";
-		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
@@ -358,8 +378,7 @@
 				7A1C5E0130D0000000000001 /* tools */,
 				7EDCE8F52ED72FC00069EE3D /* Game */,
 				7EF13EA430C18ADC007FC7B5 /* ToyGen */,
-				B70500000000000000000005 /* Apps */,
-				B70F00100000000000000002 /* Launcher */,
+				B70F00100000000000000003 /* Studio */,
 				EB00A52F99114C91A80340D5 /* Sandbox */,
 			);
 			name = ToyLibStudio;
@@ -379,9 +398,6 @@
 			);
 			dependencies = (
 			);
-			fileSystemSynchronizedGroups = (
-				B70500000000000000000001 /* External/imgui */,
-			);
 			name = GearImGui;
 			productName = GearImGui;
 			productReference = B70500000000000000000065 /* libGearImGui.a */;
@@ -398,9 +414,6 @@
 			dependencies = (
 				B705000000000000000000D7 /* PBXTargetDependency */,
 				B705000000000000000000D9 /* PBXTargetDependency */,
-			);
-			fileSystemSynchronizedGroups = (
-				B70500000000000000000002 /* src/GearUI */,
 			);
 			name = GearUI;
 			productName = GearUI;
@@ -419,9 +432,6 @@
 				B7050000000000000000013B /* PBXTargetDependency */,
 				B7050000000000000000013D /* PBXTargetDependency */,
 			);
-			fileSystemSynchronizedGroups = (
-				B70500000000000000000003 /* src/GearDebug */,
-			);
 			name = GearDebug;
 			productName = GearDebug;
 			productReference = B7050000000000000000012D /* libGearDebug.a */;
@@ -438,9 +448,6 @@
 			dependencies = (
 				B7050000000000000000019F /* PBXTargetDependency */,
 				B705000000000000000001A1 /* PBXTargetDependency */,
-			);
-			fileSystemSynchronizedGroups = (
-				B70500000000000000000004 /* src/GearEditor */,
 			);
 			name = GearEditor;
 			productName = GearEditor;
@@ -567,7 +574,6 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				B70F00100000000000000005 /* RegisterGame.cpp in Sources */,
 				B70F00000000000000000002 /* ToyLib/src/Engine/Core/main.cpp in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
