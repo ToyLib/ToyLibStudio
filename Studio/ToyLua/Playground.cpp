@@ -13,7 +13,7 @@ namespace toylua
 {
 namespace
 {
-struct Sample { const char* title; const char* code; };
+struct Sample { const char* title; const char* code; const char* file = nullptr; };
 constexpr Sample samples[] = {
     {"花模様", R"(-- 15 を 5 に変えて実行してみよう
 cls(0)
@@ -86,6 +86,7 @@ for i = 1, 4 do
     put(i*64, i*35, face)
 end
 )"},
+    {"星空シューティング", "", "Studio/ToyLua/Examples/StarPatrol.lua"},
     {"ボール", R"(-- 左右キーでスピードを変える
 local x, dx = 100, 3
 while true do
@@ -459,7 +460,21 @@ bool Playground::draw(SDL_Renderer* renderer)
                     if (!workspace::ready() || !std::filesystem::exists(workspace::pathFor(name))) break;
                 }
                 if (workspace::ready() && std::filesystem::exists(workspace::pathFor(name))) break;
-                addTab(name, sample.code);
+                std::string code = sample.code;
+                if (sample.file)
+                {
+                    size_t length;
+                    void* data = SDL_LoadFile(sample.file, &length);
+                    if (!data)
+                    {
+                        notice = "サンプルを読み込めません";
+                        break;
+                    }
+                    code.assign(static_cast<char*>(data), length);
+                    SDL_free(data);
+                }
+                notice.clear();
+                addTab(name, std::move(code));
                 saved = workspace::save(name, source, true);
                 runtime.start(source);
             }
