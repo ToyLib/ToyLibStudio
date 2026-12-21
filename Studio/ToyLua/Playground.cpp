@@ -1,8 +1,11 @@
 #include "Playground.h"
+#include "Workspace.h"
+#include "Commands.h"
 #include <SDL3/SDL.h>
 #include <imgui.h>
 #include <imgui_internal.h>
 #include <cmath>
+#include <cctype>
 #include <imgui_stdlib.h>
 #include <algorithm>
 
@@ -63,10 +66,7 @@ ImU32 tokenColor(character_designer::LuaSource::Kind kind, std::string_view toke
     using Kind = character_designer::LuaSource::Kind;
     if (kind == Kind::Function)
     {
-        static constexpr std::string_view graphics[] = {
-            "cls", "color", "pset", "preset", "point", "line", "box", "boxfill", "circle", "paint"
-        };
-        if (std::ranges::find(graphics, token) != std::end(graphics))
+        if (token != "print" && std::ranges::find(commands, token, &Command::name) != std::end(commands))
             return IM_COL32(80, 232, 202, 255);
     }
     switch (kind)
@@ -110,8 +110,34 @@ bool Playground::drawEditor()
     ImGui::PushStyleColor(ImGuiCol_FrameBg, IM_COL32(25, 30, 40, 255));
     ImGui::PushStyleColor(ImGuiCol_Text, IM_COL32(0, 0, 0, 0));
     ImGui::PushStyleColor(ImGuiCol_InputTextCursor, IM_COL32(255, 255, 255, 255));
+    if (seek >= 0) ImGui::SetKeyboardFocusHere();
     const bool edited = ImGui::InputTextMultiline("##source", &text,
-        {std::max(1.f, width - gutter), height}, ImGuiInputTextFlags_AllowTabInput);
+        {std::max(1.f, width - gutter), height}, ImGuiInputTextFlags_CallbackAlways | ImGuiInputTextFlags_CallbackCompletion,
+        [](ImGuiInputTextCallbackData* data) {
+            auto& jump = *static_cast<int*>(data->UserData);
+            if (jump >= 0)
+            {
+                data->CursorPos = data->SelectionStart = data->SelectionEnd = std::min(jump, data->BufTextLen);
+                jump = -1;
+            }
+            if (data->EventFlag != ImGuiInputTextFlags_CallbackCompletion) return 0;
+            int pos = data->CursorPos;
+            int start = pos;
+            while (start && std::isalpha(static_cast<unsigned char>(data->Buf[start-1]))) --start;
+            std::string_view prefix(data->Buf + start, size_t(pos-start));
+            if (prefix.empty()) data->InsertChars(pos, "    ");
+            else for (auto& cmd : commands)
+            {
+                if (!cmd.name().starts_with(prefix)) continue;
+                std::string suffix(cmd.name().substr(prefix.size()));
+                if (data->Buf[pos] != '(') suffix += "()";
+                data->InsertChars(pos, suffix.c_str());
+                if (suffix.ends_with("()"))
+                    data->SelectionStart = data->SelectionEnd = --data->CursorPos;
+                break;
+            }
+            return 0;
+        }, &seek);
     ImGui::PopStyleColor(3);
     ImGui::PopID();
 
@@ -172,7 +198,16 @@ bool Playground::drawEditor()
                     const auto* begin = text.data() + span.begin;
                     const auto* end = text.data() + span.end;
                     code->AddText({pen, top}, tokenColor(span.kind, {begin, span.end - span.begin}), begin, end);
+                    float leftEdge = pen;
                     pen += ImGui::GetFont()->CalcTextSizeA(fontSize, FLT_MAX, 0, begin, end).x;
+                    if (span.kind == character_designer::LuaSource::Kind::Function &&
+                        ImGui::IsMouseHoveringRect({leftEdge, top}, {pen, top+fontSize}) &&
+                        clip.Contains(ImGui::GetMousePos()))
+                    {
+                        auto word = std::string_view(begin, span.end - span.begin);
+                        for (auto& cmd : commands)
+                            if (word == cmd.name()) ImGui::SetTooltip("%s  %s", cmd.signature.data(), cmd.help);
+                    }
                 }
             }
             code->PopClipRect();
@@ -184,6 +219,12 @@ bool Playground::drawEditor()
         ImGui::TextDisabled("%zu 行   %s", syntax.lines.size(), checkAt ? "確認中..." : "構文 OK");
     else
     {
+        if (syntax.errorLine > 0)
+        {
+            if (ImGui::SmallButton("移動"))
+                seek = int(syntax.lines[std::min(size_t(syntax.errorLine), syntax.lines.size()) - 1].offset);
+            ImGui::SameLine();
+        }
         ImGui::TextColored({1, .55f, .4f, 1}, "%s", syntax.error.c_str());
         ImGui::SetItemTooltip("%s", syntax.error.c_str());
     }
@@ -195,6 +236,84 @@ Playground::~Playground()
     if (texture) SDL_DestroyTexture(texture);
 }
 
+void Playground::select(size_t index)
+{
+    runtime.stop();
+    tabs[current].saved = saved;
+    tabs[current].text.swap(source);
+    current = index;
+    tabs[current].text.swap(source);
+    openDocument();
+    saved = tabs[current].saved;
+    seek = -1;
+}
+
+void Playground::addTab(std::string name, std::string text)
+{
+    tabs.push_back({std::move(name), std::move(text)});
+    select(tabs.size() - 1);
+}
+
+void Playground::fileMenu()
+{
+    bool dialog = false;
+    if (ImGui::Button("ファイル")) ImGui::OpenPopup("files");
+    if (ImGui::BeginPopup("files"))
+    {
+        if (ImGui::MenuItem("新規作成")) { newFile = true; dialog = true; }
+        if (ImGui::MenuItem("保存", "Ctrl/Cmd+S")) changed = true;
+        if (ImGui::MenuItem("名前を付けて保存")) { newFile = false; dialog = true; }
+        if (ImGui::MenuItem("タブを閉じる", nullptr, false, current != 0 && saved))
+        {
+            size_t old = current;
+            select(old - 1);
+            tabs.erase(tabs.begin() + old);
+        }
+        ImGui::SeparatorText("Workspace");
+        for (const auto& name : workspace::files())
+        {
+            if (!ImGui::MenuItem(name.c_str())) continue;
+            auto found = std::find_if(tabs.begin(), tabs.end(), [&](const Tab& t){ return t.name == name; });
+            if (found != tabs.end()) select(size_t(found - tabs.begin()));
+            else
+            {
+                std::string text;
+                if (workspace::load(name, text)) addTab(name, std::move(text));
+                else notice = "読み込み失敗";
+            }
+        }
+        ImGui::EndPopup();
+    }
+    if (dialog)
+    {
+        filename.clear();
+        notice.clear();
+        ImGui::OpenPopup("Workspace");
+    }
+    if (ImGui::BeginPopupModal("Workspace", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
+    {
+        ImGui::TextUnformatted(newFile ? "新規作成" : "名前を付けて保存");
+        if (ImGui::IsWindowAppearing()) ImGui::SetKeyboardFocusHere();
+        bool enter = ImGui::InputText("ファイル名", &filename, ImGuiInputTextFlags_EnterReturnsTrue);
+        ImGui::TextUnformatted(notice.c_str());
+        if (ImGui::Button("保存") || enter)
+        {
+            auto name = filename.ends_with(".lua") ? filename : filename + ".lua";
+            auto text = newFile ? std::string{} : source;
+            if (workspace::save(name, text, true))
+            {
+                addTab(name, std::move(text));
+                notice.clear();
+                ImGui::CloseCurrentPopup();
+            }
+            else notice = "保存できません。名前の重複や記号を確認してください";
+        }
+        ImGui::SameLine();
+        if (ImGui::Button("キャンセル")) { notice.clear(); ImGui::CloseCurrentPopup(); }
+        ImGui::EndPopup();
+    }
+}
+
 bool Playground::draw(SDL_Renderer* renderer)
 {
     if (!initialized)
@@ -203,22 +322,24 @@ bool Playground::draw(SDL_Renderer* renderer)
         texture = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_ARGB8888,
                                     SDL_TEXTUREACCESS_STREAMING, Runtime::W, Runtime::H);
 
-        source = samples[0].code;
-        bool restored = false;
-        // ソースツリーから起動した場合だけ、プロジェクト内に下書きを保存する。
-        if (SDL_GetPathInfo("Studio/ToyLua/Playground.cpp", nullptr) &&
-            SDL_GetPathInfo("CMakeLists.txt", nullptr))
+        tabs.push_back({"draft.lua", {}});
+        bool restored = workspace::load("draft.lua", source);
+        if (!restored)
         {
-            draftPath = "Studio/ToyLua/draft.lua";
+            source = samples[0].code;
             size_t length;
-            if (void* data = SDL_LoadFile(draftPath.c_str(), &length))
+            if (workspace::ready())
             {
-                source.assign(static_cast<char*>(data), length);
-                SDL_free(data);
-                restored = true;
+                if (void* data = SDL_LoadFile("Studio/ToyLua/draft.lua", &length))
+                {
+                    source.assign(static_cast<char*>(data), length);
+                    SDL_free(data);
+                    restored = true;
+                    saved = workspace::save("draft.lua", source, true);
+                }
             }
+            else saved = false;
         }
-        else saved = false;
         openDocument();
         if (!restored) runtime.start(source);
     }
@@ -229,7 +350,10 @@ bool Playground::draw(SDL_Renderer* renderer)
         return false;
     }
     ImGui::SameLine();
-    ImGui::TextUnformatted("ToyLua 0.2");
+    ImGui::TextUnformatted("ToyLua 0.3");
+    ImGui::SameLine();
+    fileMenu();
+    if (ImGui::Shortcut(ImGuiMod_Ctrl | ImGuiKey_S, ImGuiInputFlags_RouteGlobal)) changed = true;
     ImGui::SameLine();
     ImGui::PushStyleColor(ImGuiCol_Button, IM_COL32(22, 121, 98, 255));
     if (ImGui::Button("実行  F5") || ImGui::IsKeyPressed(ImGuiKey_F5, false))
@@ -247,67 +371,68 @@ bool Playground::draw(SDL_Renderer* renderer)
     if (ImGui::Button("サンプル")) ImGui::OpenPopup("examples");
     if (ImGui::BeginPopup("examples"))
     {
-        ImGui::TextDisabled("コードを置き換えます");
         for (auto& sample : samples)
             if (ImGui::MenuItem(sample.title))
             {
-                if (previous.empty()) previous = source;
-                source = sample.code;
-                openDocument();
+                std::string name;
+                for (int i = 1; i <= 999; ++i)
+                {
+                    name = std::string(sample.title) + std::to_string(i) + ".lua";
+                    if (!workspace::ready() || !std::filesystem::exists(workspace::pathFor(name))) break;
+                }
+                if (workspace::ready() && std::filesystem::exists(workspace::pathFor(name))) break;
+                addTab(name, sample.code);
+                saved = workspace::save(name, source, true);
                 runtime.start(source);
             }
         ImGui::EndPopup();
-    }
-    if (!previous.empty())
-    {
-        ImGui::SameLine();
-        if (ImGui::Button("前のコード"))
-        {
-            source.swap(previous);
-            previous.clear();
-            openDocument();
-            runtime.stop();
-            changed = true;
-        }
     }
     ImGui::SameLine();
     if (ImGui::Button("命令表")) ImGui::OpenPopup("help");
     if (ImGui::BeginPopup("help"))
     {
-        ImGui::TextUnformatted(R"(左上が (0, 0)  右下が (639, 479)
-c は色番号。省略時は現在の色を使用
-cls(c)   画面を消去（初期値は黒）
-color(c) / color(r, g, b)   描画色
-pset(x, y, c)   点を描く
-preset(x, y)   点を黒に戻す
-point(x, y)   色番号または RGB を取得
-line(x1, y1, x2, y2, c)   線
-box(x1, y1, x2, y2, c)   長方形
-boxfill(x1, y1, x2, y2, c)   塗りつぶし
-circle(x, y, r, c)   円
-paint(x, y, c)   同じ色の領域を塗る
-print(...)   コンソールに表示)");
+        ImGui::TextDisabled("Tab で命令を補完。c は色番号（省略可）");
+        for (auto& cmd : commands) ImGui::Text("%s   %s", cmd.signature.data(), cmd.help);
         ImGui::EndPopup();
+    }
+    if (ImGui::BeginTabBar("scripts", ImGuiTabBarFlags_FittingPolicyScroll))
+    {
+        for (size_t i = 0; i < tabs.size(); ++i)
+        {
+            if (ImGui::BeginTabItem(tabs[i].name.c_str(), nullptr, i == current ? ImGuiTabItemFlags_SetSelected : 0))
+            {
+                ImGui::EndTabItem();
+            }
+            if (ImGui::IsItemClicked() && current != i) select(i);
+        }
+        ImGui::EndTabBar();
     }
 
     const auto available = ImGui::GetContentRegionAvail();
-    float width = available.x * .48f;
+    float width = available.x * split;
     float height = std::max(150.f, available.y * .72f);
     ImGui::BeginChild("editor", {width, height});
     ImGui::TextUnformatted("Lua");
     ImGui::SameLine();
-    if (!previous.empty() && saved) ImGui::TextDisabled("編集すると下書きに保存");
-    else if (saved) ImGui::TextDisabled("下書きは自動保存");
+    if (!notice.empty()) ImGui::TextUnformatted(notice.c_str());
+    else if (saved) ImGui::TextDisabled("自動保存  /  Tab で補完");
     else ImGui::TextColored({1,.5f,.4f,1}, "保存できません");
-    if (!draftPath.empty()) ImGui::SetItemTooltip("%s", draftPath.c_str());
+    ImGui::SetItemTooltip("Studio/ToyLua/Workspace/%s", tabs[current].name.c_str());
     if (drawEditor())
         changed = true;
     ImGui::EndChild();
     if (changed)
     {
-        saved = !draftPath.empty() && SDL_SaveFile(draftPath.c_str(), source.data(), source.size());
+        saved = workspace::save(tabs[current].name, source);
+        notice.clear();
         changed = false;
     }
+
+    ImGui::SameLine(0, 2);
+    ImGui::InvisibleButton("split", {6, height});
+    if (ImGui::IsItemHovered() || ImGui::IsItemActive()) ImGui::SetMouseCursor(ImGuiMouseCursor_ResizeEW);
+    if (ImGui::IsItemActive() && available.x > 0)
+        split = std::clamp(split + ImGui::GetIO().MouseDelta.x / available.x, .25f, .75f);
 
     Uint64 start = SDL_GetTicksNS();
     while (running() && SDL_GetTicksNS() - start < 5000000) runtime.step();

@@ -23,9 +23,18 @@ private:
     Runtime runtime;
     SDL_Texture* texture = nullptr;
     std::string source;
-    std::string previous;
+    struct Tab { std::string name, text; bool saved = true; };
+    std::vector<Tab> tabs;
+    size_t current = 0;
+    std::string filename, notice;
+    bool newFile = false;
+    int seek = -1;
+    float split = .48f;
+    void select(size_t index);
+    void fileMenu();
+    void addTab(std::string name, std::string text);
     bool changed = false;
-    std::string draftPath;
+
     bool initialized = false;
     bool saved = true;
 };

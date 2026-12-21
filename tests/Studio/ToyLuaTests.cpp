@@ -1,8 +1,23 @@
 #include "ToyLua/Runtime.h"
 #include <iostream>
+#include "ToyLua/Workspace.h"
 
 int main()
 {
+    namespace ws = toylua::workspace;
+    namespace fs = std::filesystem;
+    if (ws::valid("../test.lua", ".lua") || ws::valid("/test.lua", ".lua")) return 5;
+    // Use a mock source tree in the test build directory.
+    if (fs::exists("CMakeCache.txt"))
+    {
+        fs::create_directories("ToyLuaTestRoot/Studio/ToyLua");
+        fs::current_path("ToyLuaTestRoot");
+        std::ofstream("CMakeLists.txt");
+        std::ofstream("Studio/ToyLua/Playground.cpp");
+        std::string text;
+        if (!ws::save("花.lua", "a") || ws::save("花.lua", "b", true) ||
+            !ws::load("花.lua", text) || text != "a" || ws::files().empty()) return 6;
+    }
     toylua::Runtime r;
     auto run = [&](const std::string& code) {
         r.start(code);
