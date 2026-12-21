@@ -174,10 +174,10 @@
 				External/imgui/backends/imgui_impl_sdl3.cpp,
 				External/imgui/backends/imgui_impl_sdlrenderer3.cpp,
 				External/imgui/backends/imgui_impl_vulkan.cpp,
-				External/imgui/imgui.cpp,
 				External/imgui/imgui_draw.cpp,
 				External/imgui/imgui_tables.cpp,
 				External/imgui/imgui_widgets.cpp,
+				External/imgui/imgui.cpp,
 				External/imgui/misc/cpp/imgui_stdlib.cpp,
 			);
 			target = B70500000000000000000064 /* GearImGui */;
@@ -185,18 +185,18 @@
 		B70F00100000000000000012 /* Exceptions for "ToyKitGear" folder in "GearUI" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
+				src/GearUI/ImeOverlay.cpp,
 				src/GearUI/ImGuiRenderer.cpp,
 				src/GearUI/ImGuiSystem.cpp,
-				src/GearUI/ImeOverlay.cpp,
 			);
 			target = B705000000000000000000C8 /* GearUI */;
 		};
 		B70F00100000000000000013 /* Exceptions for "ToyKitGear" folder in "GearDebug" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
-				src/GearDebug/DebugMonitor.cpp,
 				src/GearDebug/DebugMonitor_Previews.cpp,
 				src/GearDebug/DebugMonitor_Tabs.cpp,
+				src/GearDebug/DebugMonitor.cpp,
 			);
 			target = B7050000000000000000012C /* GearDebug */;
 		};
@@ -206,9 +206,9 @@
 				src/GearEditor/AudioPanel.cpp,
 				src/GearEditor/Environment/EnvironmentEditor.cpp,
 				src/GearEditor/Environment/ParticleEditor.cpp,
-				src/GearEditor/HUD/HudEditor.cpp,
 				src/GearEditor/HUD/HudEditor_Files.cpp,
 				src/GearEditor/HUD/HudEditor_Inspector.cpp,
+				src/GearEditor/HUD/HudEditor.cpp,
 				src/GearEditor/Layout/LayoutInspector.cpp,
 				src/GearEditor/Layout/LayoutMarkers.cpp,
 				src/GearEditor/Layout/LayoutPanel.cpp,
@@ -314,7 +314,6 @@
 			isa = PBXGroup;
 			children = (
 				7EDCE8F52ED72FC00069EE3D /* Game */,
-				EB00A52F99114C91A80340D5 /* Sandbox */,
 				7A1C5E0130D0000000000001 /* tools */,
 				7EF13EA430C18ADC007FC7B5 /* ToyGen */,
 				7EE8FF072EE1D352002844FB /* ToyKit */,
@@ -379,7 +378,6 @@
 				7EDCE8F52ED72FC00069EE3D /* Game */,
 				7EF13EA430C18ADC007FC7B5 /* ToyGen */,
 				B70F00100000000000000003 /* Studio */,
-				EB00A52F99114C91A80340D5 /* Sandbox */,
 			);
 			name = ToyLibStudio;
 			packageProductDependencies = (
