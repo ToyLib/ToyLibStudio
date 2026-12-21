@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "id": "ToyKit.Preset.AggressiveMelee",
+  "displayName": "積極的な近接攻撃",
+  "category": "Combat",
+  "tags": ["Melee", "Chase"],
+  "requirements": "Enemy・Companion 用。近接攻撃の設定と対象が必要です。",
+  "description": "間合いに入ると即座に攻撃し、相手が離れると追い続けます。",
+  "requiredActions": ["ToyKit.Idle", "ToyKit.Chase", "ToyKit.Observe", "ToyKit.Melee"],
+  "defaults": {"attackCooldownSec": 0.3},
+  "fields": {
+    "attackCooldownSec": {"label": "攻撃後の待ち時間", "unit": "s", "min": 0, "max": 10, "step": 0.1}
+  }
+}

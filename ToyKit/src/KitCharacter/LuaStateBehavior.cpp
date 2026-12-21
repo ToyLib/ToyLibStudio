@@ -209,6 +209,7 @@ class LuaStateBehavior final : public Behavior
         lua_pushnumber(L, it->second);
         return 1;
     }
+    template<bool FromHome>
     static int Distance(lua_State* L)
     {
         const auto& ctx = *Get(L).context;
@@ -219,7 +220,8 @@ class LuaStateBehavior final : public Behavior
         }
         else
         {
-            lua_pushnumber(L, GetDistanceXZ(ctx.body, target->GetPosition()));
+            lua_pushnumber(L, FromHome ? GetDistanceXZ(*target, ctx.home)
+                                       : GetDistanceXZ(ctx.body, target->GetPosition()));
         }
         return 1;
     }
@@ -359,7 +361,8 @@ public:
         }
         static const luaL_Reg methods[]{{"emit", Emit}, {"request", Request}, {"status", Status}, {"cancel", Cancel}, {"param", Param}, {"actions", Actions},
             {"getInt", GetInt}, {"setInt", SetInt},
-            {"trait", Trait}, {"distance", Distance}, {"canSee", Visible}, {"offsetDistance", OffsetDistance},
+            {"trait", Trait}, {"distance", Distance<false>}, {"targetHomeDistance", Distance<true>},
+            {"canSee", Visible}, {"offsetDistance", OffsetDistance},
             {"describe", Describe}, {"elapsed", [](lua_State* s) {
                 lua_pushnumber(s, Get(s).context->Elapsed()); return 1;
             }}, {nullptr, nullptr}};

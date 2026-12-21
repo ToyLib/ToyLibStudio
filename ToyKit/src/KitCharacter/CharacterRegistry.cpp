@@ -220,6 +220,30 @@ void CharacterRegistry::Standard(const CharacterDesc& data)
             return true;
         }, false, false, {}, false, {{"Movement"}}});
     const int walk = data.role == CharacterRole::Player ? data.ResolvePlayerMotions().run : data.motions.wander;
+    // NPC も遊びや観察で回り込めるようにする。戦闘用クリップがない役割では歩行を使う。
+    const int strafe = data.role == CharacterRole::Enemy || data.role == CharacterRole::Companion
+        ? data.motions.strafe : walk;
+    RegisterAction({"ToyKit.Strafe", "対象の周りを横移動する (x の符号が左右)",
+        [strafe](Character& body, const ActionRequest& r) {
+            if (!r.target || !r.target->IsActive() || r.target->IsDefeated() || r.dt <= 0)
+            {
+                return false;
+            }
+            const auto center = r.target->GetPosition();
+            const auto v = body.GetPosition() - center;
+            const float radius = GetDistanceXZ(body, center);
+            if (radius < .1f)
+            {
+                return false;
+            }
+            const float angle = (r.offset.x < 0 ? -1 : 1) * r.State().combat.strafeSpeed * r.dt / radius;
+            const float c = std::cos(angle), s = std::sin(angle);
+            body.SetPosition(center + Vector3(v.x * c - v.z * s, v.y, v.x * s + v.z * c));
+            FaceTowardPointXZ(body, center);
+            body.PlayAnimation(strafe);
+            return true;
+        }, false, false, {}, true, {{"Movement"}}});
+
     // 戦闘の射程とは独立に、対象を向いたまま指定した間合いまで前進・後退する。
     RegisterAction({"ToyKit.AdjustDistance", "対象との距離を stopDistance まで調整する (speed 指定可)",
         [walk, idle](Character& actor, const ActionRequest& r) {
@@ -747,6 +771,18 @@ CharacterRegistry::BehaviorSpec::ParameterIssue(const character::BehaviorArgs& o
         }
         return {};
     };
+    if (parameterSchema == "ToyKit.Preset.Friendly")
+    {
+        return checkDistances("greetDistance", "noticeDistance");
+    }
+    if (parameterSchema == "ToyKit.Preset.Timid")
+    {
+        return checkDistances("noticeDistance", "safeDistance");
+    }
+    if (parameterSchema == "ToyKit.Preset.Territorial")
+    {
+        return checkDistances("stopDistance", "guardRadius");
+    }
     if (parameterSchema == "ToyKit.Preset.Flee")
     {
         return checkDistances("escapeDistance", "safeDistance");
@@ -1118,6 +1154,8 @@ function Context:setInt(key, value) end
 function Context:trait(key) end
 ---@return number? distanceXZ
 function Context:distance() end
+---@return number? targetDistanceFromHomeXZ
+function Context:targetHomeDistance() end
 ---@param x? number
 ---@param z? number
 ---@return number distanceFromHomeOffset

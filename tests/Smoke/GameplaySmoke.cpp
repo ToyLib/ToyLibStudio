@@ -711,6 +711,65 @@ void CheckFighters(toy::Application& app)
     group.StopAll();
 }
 
+// 同じ敵と標的で、標準 Lua の攻撃前後の違いを確認する。
+void CheckCombatPresets(toy::Application& app)
+{
+    using namespace toy::kit::character;
+    namespace rt = toy::kit::runtime;
+    const auto enemy = ReadCharacter("Game/OniTaiji/KitGear/Characters/Orc.json");
+    Character target(&app, MakePlayerCreateInfo(ReadCharacter("Game/OniTaiji/KitGear/Characters/Toby.json")));
+    auto registry = rt::CharacterRegistry::ForProject("Game/OniTaiji", enemy);
+    std::string last;
+    registry.onResult = [&](const auto& id, auto result, auto) {
+        if (result == rt::ActionResult::Started) last = id;
+    };
+    constexpr float dt = 1.f / 60;
+    for (const std::string name : {"AggressiveMelee", "DefensiveMelee", "HitAndRun",
+                                   "StrafeAndAttack", "Coward", "Berserker"})
+    {
+        rt::StateGraph graph{enemy.stateGraph, "Trial", {{"Trial", "ToyKit.Preset." + name, {}, {}, "Lua"}}, {}};
+        rt::CharacterRuntime npc(&app, enemy, {}, &target, registry, &graph);
+        auto& body = npc.GetBody();
+        auto step = [&] {
+            last.clear();
+            app.GetActorManager()->Update(dt, false);
+            npc.Update(dt);
+            CHECK(npc.GetBehavior()->Diagnostic().empty());
+        };
+        target.SetPosition(Vector3(0, 0, 8));
+        step();
+        CHECK(last == (name == "DefensiveMelee" ? "ToyKit.Observe" : "ToyKit.Chase"));
+        target.SetPosition(body.GetPosition() + body.GetForward() * 1.5f);
+        if (name == "Coward")
+        {
+            body.SetInt("hp", 1);
+            step();
+            CHECK(last == "ToyKit.Flee");
+            body.SetInt("hp", body.GetStatus()->maxHp);
+        }
+        step();
+        if (name == "StrafeAndAttack") CHECK(last == "ToyKit.Strafe");
+        if (name == "DefensiveMelee") CHECK(last == "ToyKit.Observe");
+        for (int frame = 0; frame < 120 && !body.IsAttacking(); ++frame) step();
+        CHECK(body.IsAttacking() && npc.Actions().Active().size() == 1);
+        for (int frame = 0; frame < 240 && !npc.Actions().Active().empty(); ++frame) step();
+        CHECK(npc.Actions().Active().empty());
+        if (name == "HitAndRun")
+        {
+            step();
+            CHECK(last == "ToyKit.Retreat");
+            for (int frame = 0; frame < 90 && last != "ToyKit.Observe"; ++frame) step();
+            CHECK(last == "ToyKit.Observe");
+        }
+        if (name == "Berserker")
+        {
+            body.SetInt("hp", 1);
+            for (int frame = 0; frame < 24 && !body.IsAttacking(); ++frame) step();
+            CHECK(body.IsAttacking()); // 通常の1秒より短い間隔で再攻撃する。
+        }
+    }
+}
+
 // NPC をシーンに配置し、登録した振る舞いとアクションが実際の更新で連携することを確かめる。
 void CheckRuntimeNPC(toy::Application& app)
 {
@@ -950,7 +1009,43 @@ void CheckRuntimeNPC(toy::Application& app)
             CHECK(step(keep, 2, "ToyKit.AdjustDistance", 2) == 3);
             CHECK(step(keep, 8, "ToyKit.AdjustDistance", 2) == 7);
             step(keep, 7, "ToyKit.FaceTarget");
-            for (auto* npc : {&watch, &flee, &shy, &curious, &keep})
+            auto playful = trial("Playful");
+            CHECK(step(playful, 4, "ToyKit.AdjustDistance", 1) == 2);
+            step(playful, 2, "ToyKit.Strafe", 1.5f);
+            CHECK(std::abs(playful.GetBody().GetPosition().z) > .1f);
+            CHECK(step(playful, 2, "ToyKit.AdjustDistance", 1) > 4.9f);
+
+            auto guard = trial("Territorial");
+            step(guard, 8, "ToyKit.AdjustDistance", 1);
+            CHECK(guard.GetBody().GetPosition().x == 5);
+            // 相手との距離は6だが、出現地点からは11なので帰還を開始する。
+            step(guard, 6, "ToyKit.WalkToOffset");
+            step(guard, 3, "ToyKit.WalkToOffset");
+            CHECK(guard.GetBody().GetPosition().x < 5);
+
+            auto lazy = trial("Lazy");
+            step(lazy, 2, "ToyKit.Idle");
+            step(lazy, 2, "ToyKit.WalkToOffset", 8);
+            step(lazy, 2, "ToyKit.Idle", 2);
+
+            draft.states.front().parameters = {{"fleeChance", 1}};
+            auto timid = trial("Timid");
+            step(timid, 4, "ToyKit.FaceTarget");
+            step(timid, 4, "ToyKit.Flee", 1);
+            step(timid, 10, "ToyKit.Idle");
+            draft.states.front().parameters.clear();
+
+            draft.states.push_back({"Greeting", "ToyKit.Inactive", {}, {}, "C++"});
+            draft.transitions = {{"Trial", "Greeting", "Event:Greet"}};
+            auto friendly = trial("Friendly");
+            step(friendly, 4, "ToyKit.AdjustDistance", 1);
+            step(friendly, 2, "ToyKit.FaceTarget");
+            friendly.Update(.1f);
+            CHECK(friendly.Machine().Current() == "Greeting");
+            draft.transitions.clear();
+            draft.states.pop_back();
+
+            for (auto* npc : {&watch, &flee, &shy, &curious, &keep, &timid, &playful})
             {
                 npc->SetTarget(nullptr);
                 last.clear();
@@ -1889,6 +1984,8 @@ struct SmokeApp : toy::Application
         CheckStatusTraits(*this);
         GetActorManager()->Finalize();
         CheckFighters(*this);
+        GetActorManager()->Finalize();
+        CheckCombatPresets(*this);
         GetActorManager()->Finalize();
         CheckRuntimeNPC(*this);
         GetActorManager()->Finalize();

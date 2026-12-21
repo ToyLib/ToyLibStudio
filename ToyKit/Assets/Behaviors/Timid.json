@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "id": "ToyKit.Preset.Timid",
+  "displayName": "臆病",
+  "category": "Personality",
+  "tags": ["Target", "Animal", "Escape", "Random"],
+  "requirements": "対象を指定します。気づく距離は安全距離より小さく設定します。",
+  "description": "相手に気づくと警戒し、一度だけ抽選して逃げるか見守るかを決めます。",
+  "requiredActions": ["ToyKit.Flee", "ToyKit.Idle", "ToyKit.FaceTarget"],
+  "defaults": {"noticeDistance": 6, "safeDistance": 10, "alertSec": 0.8, "fleeChance": 0.7},
+  "fields": {
+    "noticeDistance": {"label": "気づく距離", "unit": "m", "min": 0.1, "max": 100, "step": 0.1},
+    "safeDistance": {"label": "安全距離", "unit": "m", "min": 0.1, "max": 100, "step": 0.1},
+    "alertSec": {"label": "警戒時間", "unit": "s", "min": 0.1, "max": 30, "step": 0.1},
+    "fleeChance": {"label": "逃走確率", "unit": "", "min": 0, "max": 1, "step": 0.01}
+  }
+}

@@ -170,27 +170,6 @@ void CharacterRegistry::CombatActions(const CharacterDesc& data)
             return true;
         }, false, false, {}, false, {{"Movement"}}});
 
-    RegisterAction({"ToyKit.Strafe", "対象の周りを横移動する (x の符号が左右)",
-        [clips](Character& body, const ActionRequest& r) {
-            if (!Valid(r.target) || r.dt <= 0)
-            {
-                return false;
-            }
-            const auto center = r.target->GetPosition();
-            const auto v = body.GetPosition() - center;
-            const float radius = GetDistanceXZ(body, center);
-            if (radius < .1f)
-            {
-                return false;
-            }
-            const float angle = (r.offset.x < 0 ? -1 : 1) * r.State().combat.strafeSpeed * r.dt / radius;
-            const float c = std::cos(angle), s = std::sin(angle);
-            body.SetPosition(center + Vector3(v.x * c - v.z * s, v.y, v.x * s + v.z * c));
-            FaceTowardPointXZ(body, center);
-            body.PlayAnimation(clips.strafe);
-            return true;
-        }, false, false, {}, true, {{"Movement"}}});
-
     RegisterAction({"ToyKit.Alert", "対象を警戒する",
         [clips](Character& body, const ActionRequest& r) {
             if (!Valid(r.target))

@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "id": "ToyKit.Preset.Berserker",
+  "displayName": "低 HP で猛攻",
+  "category": "Combat",
+  "tags": ["Melee", "Chase", "Health"],
+  "requirements": "Enemy・Companion 用。近接攻撃の設定と対象が必要です。HP 未設定時は通常の攻撃間隔で戦います。",
+  "description": "残り HP が少なくなると攻撃後の待ち時間を短縮します。",
+  "requiredActions": ["ToyKit.Idle", "ToyKit.Chase", "ToyKit.Observe", "ToyKit.Melee"],
+  "defaults": {"attackCooldownSec": 1, "lowHpRatio": 0.4, "rageFactor": 0.25},
+  "fields": {
+    "attackCooldownSec": {"label": "攻撃後の待ち時間", "unit": "s", "min": 0, "max": 10, "step": 0.1},
+    "lowHpRatio": {"label": "低 HP の境界", "unit": "", "min": 0, "max": 1, "step": 0.01},
+    "rageFactor": {"label": "低 HP 時の待ち時間倍率", "unit": "", "min": 0, "max": 1, "step": 0.01}
+  }
+}

@@ -943,7 +943,8 @@ class BehaviorDesigner
         ImGui::TextWrapped("input:pressed(button)  押した瞬間 / input:down(button)  押している間");
         ImGui::TextUnformatted("ctx:elapsed()   ctx:param(key)   ctx:actions()   ctx:describe(id)");
         ImGui::TextUnformatted("ctx:getInt(key)   ctx:setInt(key, value)");
-        ImGui::TextUnformatted("ctx:distance()   ctx:canSee()   ctx:offsetDistance([x, z])   ctx:trait(key)");
+        ImGui::TextUnformatted("ctx:distance()   ctx:canSee()   ctx:trait(key)");
+        ImGui::TextUnformatted("ctx:offsetDistance([x, z])   ctx:targetHomeDistance()");
         if (ImGui::TreeNode("State parameters"))
         {
             const auto& row = draft.states[selected];

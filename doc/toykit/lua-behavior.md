@@ -6,6 +6,8 @@
 
 [OniTaiji の Toby](../examples/onitaiji-player.md) は入力、技、演出まで C++ で実装している。[NPC と Enemy](../examples/onitaiji-npc.md) は Lua から ctx:trait(key) で設定を読み、ctx:canSee() と ctx:distance() で標的の視認と水平距離を調べる。標的が無効なら距離は nil。
 
+[Territorial](../../ToyKit/Assets/Behaviors/Territorial.lua) は `ctx:offsetDistance()` で自分から出現地点まで、`ctx:targetHomeDistance()` で標的から自分の出現地点までの水平距離を測る。後者は標的が無効なら `nil` を返す。
+
 敵と仲間の `ctx:trait("healthRatio")` は、HP がなければ `nil`、満タンなら 1、残り HP が 0 なら 0 を返します。C++ では `ctx.traits.find("healthRatio")` で有無を確認します。個体値の更新は同じコールバック内で反映されます。未知のキーを Lua で指定するとエラーになります。
 
 ```lua

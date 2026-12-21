@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "id": "ToyKit.Preset.Playful",
+  "displayName": "遊び好き",
+  "category": "Personality",
+  "tags": ["Target", "Animal", "Movement", "Circle"],
+  "requirements": "対象を指定します。指定距離まで接近できる場所で使います。",
+  "description": "近くまで歩み寄り、相手の周囲を回ってから後ずさりする動きを繰り返します。",
+  "requiredActions": ["ToyKit.Idle", "ToyKit.Strafe", "ToyKit.AdjustDistance"],
+  "defaults": {"playDistance": 2, "backOff": 3, "circleSec": 1.5, "speed": 3},
+  "fields": {
+    "playDistance": {"label": "遊ぶ距離", "unit": "m", "min": 0.2, "max": 50, "step": 0.1},
+    "backOff": {"label": "後退幅", "unit": "m", "min": 0.1, "max": 100, "step": 0.1},
+    "circleSec": {"label": "回り込み時間", "unit": "s", "min": 0.1, "max": 30, "step": 0.1},
+    "speed": {"label": "前後の速度", "unit": "m/s", "min": 0.1, "max": 20, "step": 0.1}
+  }
+}

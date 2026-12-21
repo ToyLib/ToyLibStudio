@@ -404,7 +404,10 @@ void PresetSearch()
     const auto& specs = registry.behaviors;
     const auto& shy = specs.at("ToyKit.Preset.Shy");
     for (const auto* name : {"Idle", "Wander", "Patrol", "ReturnHome", "FollowLeader",
-                             "WatchTarget", "Flee", "KeepDistance", "Shy", "Curious"})
+                             "WatchTarget", "Flee", "KeepDistance", "Shy", "Curious",
+                             "Timid", "Playful", "Friendly", "Lazy", "Territorial",
+                             "AggressiveMelee", "DefensiveMelee", "HitAndRun", "StrafeAndAttack",
+                             "Coward", "Berserker"})
     {
         const auto& spec = specs.at(std::string("ToyKit.Preset.") + name);
         CHECK(spec.preset && !spec.script.empty() && !spec.library.displayName.empty());
@@ -425,6 +428,10 @@ void PresetSearch()
     filter.tag.clear();
     filter.category = "Basic";
     CHECK(!filter.Matches("ToyKit.Preset.Shy", shy));
+    filter = {"低 HP", "Combat", "Health"};
+    CHECK(filter.Matches("ToyKit.Preset.Berserker", specs.at("ToyKit.Preset.Berserker")));
+    CHECK(!PresetLibrary::Unavailable(registry, specs.at("ToyKit.Preset.Berserker"), actor.role).empty());
+    CHECK(PresetLibrary::Unavailable(registry, specs.at("ToyKit.Preset.Playful"), actor.role).empty());
     CHECK(PresetLibrary::Unavailable(registry, shy, actor.role).empty());
     CHECK(!PresetLibrary::Unavailable(registry, specs.at("ToyKit.Preset.ReturnHome"), actor.role).empty());
     CHECK(!PresetLibrary::Unavailable(registry, specs.at("ToyKit.Preset.FollowLeader"), actor.role).empty());

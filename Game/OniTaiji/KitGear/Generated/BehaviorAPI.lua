@@ -69,6 +69,8 @@ function Context:setInt(key, value) end
 function Context:trait(key) end
 ---@return number? distanceXZ
 function Context:distance() end
+---@return number? targetDistanceFromHomeXZ
+function Context:targetHomeDistance() end
 ---@param x? number
 ---@param z? number
 ---@return number distanceFromHomeOffset

@@ -177,6 +177,8 @@ Ninja の Follow では **停止 < 追従開始 ≦ 合流 < 離脱** にする�
 
 敵4種の Return は **ToyKit.Preset.ReturnHome** で出現地点に戻る。到着後の遷移先は各キャラクターの **ToyKit.AtHome** で決める。
 
+**Personality** では挨拶や縄張りの警戒などを選べます。**Combat** は Enemy・Companion の近接戦闘向けです。既存の Battle ステートを差し替える場合は、[戦闘パラメーターの引き継ぎ](../behavior-library.md#combat--近接戦闘)も確認してください。
+
 独自 Lua で相手の方を向いたまま前後に移動するには、`onTick` で `ctx:request("ToyKit.AdjustDistance", {stopDistance = 3, speed = 2})` を呼ぶ。指定距離までの差を上限に、毎秒 2 m で移動する。移動は XZ 平面上で行い、障害物の迂回は行わない。
 
 試すだけなら **Save** を押さず、テスト終了後に **Reload** で戻す。旧プロジェクトには複数のキャラクターが使うグラフがある。この場合は保存時の注意が表示される。**Transitions** は選択状態と全状態共通の規則を表示する。条件と行き先の行を展開して編集する。**Up** で表示中の一つ前の規則の直前に移動する。

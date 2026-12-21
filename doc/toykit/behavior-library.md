@@ -23,7 +23,7 @@
 
 ### Reaction — 対象への反応
 
-Reaction と Personality は指定した対象との水平距離で判断する。視界センサーは不要。対象が未設定・非アクティブ・撃破済みなら待機する。表の距離は既定値。
+Reaction は指定した対象との水平距離で判断する。視界センサーは不要。対象が未設定・非アクティブ・撃破済みなら待機する。表の距離は既定値。
 
 | 名前 | 動作と利用条件 | 必要な Action | タグ |
 |---|---|---|---|
@@ -33,10 +33,36 @@ Reaction と Personality は指定した対象との水平距離で判断する�
 
 ### Personality — 個性のある振る舞い
 
+`Lazy` だけは対象がなくても動く。ほかの6種類は対象を指定して使う。視界センサーは不要。出現地点を離れた `Territorial` は対象を失うと帰還し、ほかの対象依存のプリセットは待機する。
+
 | 名前 | 動作と利用条件 | 必要な Action | タグ |
 |---|---|---|---|
 | [Shy](../../ToyKit/Assets/Behaviors/Shy.lua) · [設定](../../ToyKit/Assets/Behaviors/Shy.json) | 3 m 未満で後ずさりし、7 m を超えるとついていく。移動を始めると両距離の中間の 5 m まで動く。 | `Idle`, `FaceTarget`, `AdjustDistance` | Target, Movement, Distance, Animal |
 | [Curious](../../ToyKit/Assets/Behaviors/Curious.lua) · [設定](../../ToyKit/Assets/Behaviors/Curious.json) | 10 m 以内で歩み寄り、2 m 以内で観察する。相手がさらに近づいても後退しない。 | `Idle`, `FaceTarget`, `AdjustDistance` | Target, Movement, Observation, Animal |
+| [Timid](../../ToyKit/Assets/Behaviors/Timid.lua) · [設定](../../ToyKit/Assets/Behaviors/Timid.json) | 6 m 以内で 0.8 秒警戒し、70% で逃走、残りは注視。10 m 離れるまで再抽選しない。 | `Flee`, `Idle`, `FaceTarget` | Target, Animal, Escape, Random |
+| [Playful](../../ToyKit/Assets/Behaviors/Playful.lua) · [設定](../../ToyKit/Assets/Behaviors/Playful.json) | 2 m まで近づき、左右どちらかへ 1.5 秒回り込んでから 3 m 後ずさりする。 | `Idle`, `Strafe`, `AdjustDistance` | Target, Animal, Movement, Circle |
+| [Lazy](../../ToyKit/Assets/Behaviors/Lazy.lua) · [設定](../../ToyKit/Assets/Behaviors/Lazy.json) | 8 秒休み、出現地点から半径 3 m の円周上に選んだ地点へ最長 2 秒歩く。 | `WalkToOffset`, `Idle` | Home, Idle, Random, Movement |
+| [Territorial](../../ToyKit/Assets/Behaviors/Territorial.lua) · [設定](../../ToyKit/Assets/Behaviors/Territorial.json) | 出現地点の半径 10 m 以内に入った相手に 2 m まで接近。相手が外に出ると、帰還を終えるまで追跡しない。攻撃は行わない。 | `WalkToOffset`, `Idle`, `AdjustDistance`, `FaceTarget` | Target, Home, Movement, Guard |
+| [Friendly](../../ToyKit/Assets/Behaviors/Friendly.lua) · [設定](../../ToyKit/Assets/Behaviors/Friendly.json) | 8 m 以内で歩み寄り、2 m 以内で自分に一度だけ `Greet` を送る。相手が 8 m より遠くに離れるか、対象がいなくなると再び挨拶できる。 | `Idle`, `AdjustDistance`, `FaceTarget` | Target, Event, Movement |
+
+**挨拶を会話に接続する**　`Friendly` を使う State から会話用の State へ、条件 `Event:Greet` の遷移を追加する。遷移を設定しない場合は挨拶後も相手を注視する。State に再入場すると挨拶済みの記録はリセットされる。
+
+### Combat — 近接戦闘
+
+**Enemy または Companion** の戦闘用 State で使う。標的、攻撃モーション、攻撃判定を設定する。索敵、戦闘の終了、死亡、帰還先は StateGraph で決める。各スクリプトは `ctx:trait("meleeReach")` で現在の攻撃可能距離を調べ、`Melee` の開始時に得たハンドルで同じ一撃の終了を待つ。攻撃中以外に対象を失うと待機する。
+
+| 名前 | 既定の動き | 必要な Action | タグ |
+|---|---|---|---|
+| [AggressiveMelee](../../ToyKit/Assets/Behaviors/AggressiveMelee.lua) · [設定](../../ToyKit/Assets/Behaviors/AggressiveMelee.json) | 間合いに入るとすぐに攻撃する。攻撃後の待ち時間は 0.3 秒。待機中も相手が離れれば追う。 | `Idle`, `Chase`, `Observe`, `Melee` | Melee, Chase |
+| [DefensiveMelee](../../ToyKit/Assets/Behaviors/DefensiveMelee.lua) · [設定](../../ToyKit/Assets/Behaviors/DefensiveMelee.json) | 追跡せずに待ち構え、相手が 0.6 秒間続けて間合いに入っていたら攻撃する。 | `Idle`, `Observe`, `Melee` | Melee, Guard, Observation |
+| [HitAndRun](../../ToyKit/Assets/Behaviors/HitAndRun.lua) · [設定](../../ToyKit/Assets/Behaviors/HitAndRun.json) | 攻撃完了後に 0.8 秒離脱、0.6 秒観察してから再接近する。攻撃が中断された場合は離脱を省く。 | `Idle`, `Retreat`, `Observe`, `Chase`, `Melee` | Melee, Chase, Escape |
+| [StrafeAndAttack](../../ToyKit/Assets/Behaviors/StrafeAndAttack.lua) · [設定](../../ToyKit/Assets/Behaviors/StrafeAndAttack.json) | 間合いに入ると左右どちらかに 0.8 秒回り込んで攻撃する。相手が離れたら追い直す。 | `Idle`, `Chase`, `Strafe`, `Melee` | Melee, Chase, Circle, Random |
+| [Coward](../../ToyKit/Assets/Behaviors/Coward.lua) · [設定](../../ToyKit/Assets/Behaviors/Coward.json) | 通常は攻撃後に 1 秒待つ。HP が 40% 以下なら攻撃せず、8 m まで逃げて観察する。 | `Idle`, `Flee`, `Observe`, `Chase`, `Melee` | Melee, Chase, Health, Escape |
+| [Berserker](../../ToyKit/Assets/Behaviors/Berserker.lua) · [設定](../../ToyKit/Assets/Behaviors/Berserker.json) | HP が 40% 以下になると攻撃後の待ち時間を通常の 1 秒から 0.25 秒に短縮する。 | `Idle`, `Chase`, `Observe`, `Melee` | Melee, Chase, Health |
+
+- 表は **State parameters → Auto** での初期値。`ToyKit.Battle` を選んでいる State では、同じ名前の設定は State 側の値が優先される。例えば既存の Battle を `AggressiveMelee` に差し替えても `attackCooldownSec` は引き継がれる。
+- `Coward` と `Berserker` は `healthRatio` が取得できないキャラクターでは通常の攻撃間隔を使う。低 HP 時の動作には最大 HP と現在 HP を設定する。
+- まず **Combat** と **Health** を選んで、同じキャラクターで逃走と猛攻を比較できる。独自の判断に変更するときは、プリセットを作品側に複製して Lua を編集する。
 
 ## 標準プリセットを追加する
 

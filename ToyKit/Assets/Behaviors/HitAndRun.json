@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "id": "ToyKit.Preset.HitAndRun",
+  "displayName": "一撃離脱",
+  "category": "Combat",
+  "tags": ["Melee", "Chase", "Escape"],
+  "requirements": "Enemy・Companion 用。近接攻撃の設定と対象が必要です。",
+  "description": "攻撃を終えると離脱し、観察してから再接近します。",
+  "requiredActions": ["ToyKit.Idle", "ToyKit.Retreat", "ToyKit.Observe", "ToyKit.Chase", "ToyKit.Melee"],
+  "defaults": {"retreatSec": 0.8, "observeSec": 0.6},
+  "fields": {
+    "retreatSec": {"label": "離脱時間", "unit": "s", "min": 0.1, "max": 10, "step": 0.1},
+    "observeSec": {"label": "観察時間", "unit": "s", "min": 0.1, "max": 10, "step": 0.1}
+  }
+}

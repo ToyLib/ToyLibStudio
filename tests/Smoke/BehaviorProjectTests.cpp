@@ -86,7 +86,8 @@ ctx:request("ToyKit." .. suffix)
     {
         const auto& master = oni.characters.at("Master");
         const auto npc = rt::CharacterRegistry::ForProject("Game/OniTaiji", master);
-        for (const auto* name : {"WatchTarget", "Flee", "Shy", "Curious", "KeepDistance"})
+        for (const auto* name : {"WatchTarget", "Flee", "Shy", "Curious", "KeepDistance",
+                                 "Timid", "Friendly", "Lazy", "Territorial", "Playful"})
         {
             const auto id = std::string("ToyKit.Preset.") + name;
             const auto& spec = npc.behaviors.at(id);
@@ -97,6 +98,29 @@ ctx:request("ToyKit." .. suffix)
             rt::StateGraph graph{master.stateGraph, "Trial", {{"Trial", id, {}, {}, "Lua"}}, {}};
             npc.Validate(master, graph);
             CHECK(npc.Create(graph.states.front(), master.id)->Diagnostic().empty());
+        }
+        CHECK(npc.behaviors.at("ToyKit.Preset.Timid").ParameterIssue({{"safeDistance", 6}}));
+        CHECK(npc.behaviors.at("ToyKit.Preset.Friendly").ParameterIssue({{"greetDistance", 8}}));
+        CHECK(npc.behaviors.at("ToyKit.Preset.Territorial").ParameterIssue({{"guardRadius", 2}}));
+        const auto& orc = oni.characters.at("Orc");
+        const auto enemy = rt::CharacterRegistry::ForProject("Game/OniTaiji", orc);
+        for (const auto* name : {"AggressiveMelee", "DefensiveMelee", "HitAndRun",
+                                 "StrafeAndAttack", "Coward", "Berserker"})
+        {
+            const auto id = std::string("ToyKit.Preset.") + name;
+            const auto& spec = enemy.behaviors.at(id);
+            CHECK(spec.library.category == "Combat" && !spec.ParameterIssue({}));
+            std::ifstream file(enemy.ScriptPath(spec));
+            const std::string source{std::istreambuf_iterator<char>(file), {}};
+            CHECK(std::ranges::is_permutation(ScanActions(source).ids, spec.requiredActions));
+            auto graph = oni.definitions.at("Orc");
+            auto& battle = graph.states.at(1);
+            CHECK(battle.id == "Battle" && battle.parameterSchema == "ToyKit.Battle");
+            battle.behavior = id;
+            enemy.Validate(orc, graph);
+            CHECK(enemy.Create(battle, orc.id)->PrepareEnter().empty());
+            rt::StateGraph standalone{ninja.stateGraph, "Trial", {{"Trial", id, {}, {}, "Lua"}}, {}};
+            kit.Validate(ninja, standalone);
         }
         CHECK(npc.behaviors.at("ToyKit.Preset.Flee").ParameterIssue({{"safeDistance", 4}}));
         CHECK(npc.behaviors.at("ToyKit.Preset.Shy").ParameterIssue({{"followDistance", 2}}));
