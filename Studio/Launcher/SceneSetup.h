@@ -1,6 +1,5 @@
 #pragma once
 
-#include "GearDebug/DebugMonitor.h"
 #include "GearEditor/SceneViewer.h"
 #include "KitCore/GameApplication.h"
 #include "KitStudio/GearPaths.h"
@@ -46,14 +45,8 @@ inline void AttachSceneEditor(kit::GameApplication& app, std::string stage = {})
     });
 }
 
-inline void SetupTool(Application& app, std::string)
-{
-    kit::gear::DebugMonitor::Attach(app);
-}
-
 inline void SetupGame(Application& app, std::string stage)
 {
-    kit::gear::DebugMonitor::Attach(app);
     if (auto* game = dynamic_cast<kit::GameApplication*>(&app))
     {
         AttachSceneEditor(*game, std::move(stage));

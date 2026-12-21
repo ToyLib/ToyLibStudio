@@ -66,7 +66,7 @@ cmake --build build/debug-ui --target GearDebugSmoke
 
 [GearTargets.cmake](../../../cmake/GearTargets.cmake) は GameApp または GearDebug を有効にしたときだけ読み込みます。通常構成の GameApp は GearDebug と GearEditor をリンクし、起動時に作品ごとの登録を選びます。
 
-`TOY_KIT_GAME=StarRelay` に絞ると、GameApp はランチャー用の GearUI を使い、GearDebug と GearEditor はリンクしません。作品単体の StarRelayAppSmoke と StarRelaySmoke は GearUI や ImGui にも依存しません。
+`TOY_KIT_GAME=StarRelay` に絞ると、GameApp は共通モニター用の GearDebug と GearUI をリンクし、GearEditor を除外します。作品単体の StarRelayAppSmoke と StarRelaySmoke は GearUI や ImGui にも依存しません。
 
 Xcode でも ToyKit、GearImGui、GearUI、GearDebug、GearEditor は別々の静的ライブラリです。
 

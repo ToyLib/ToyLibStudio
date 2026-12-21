@@ -1,5 +1,6 @@
 #include "Launcher/AssetLaunch.h"
 #include "Launcher/Launcher.h"
+#include "GearDebug/DebugMonitor.h"
 #include "Utils/Log.h"
 #include "KitStudio/GearPaths.h"
 #include "LauncherWindow.h"
@@ -162,6 +163,7 @@ std::unique_ptr<Application> CreateGameApplication(
         }
     }
 
+    kit::gear::DebugMonitor::Attach(*app);
     if (game.setup)
     {
         game.setup(*app, std::move(stage));

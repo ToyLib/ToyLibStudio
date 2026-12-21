@@ -30,7 +30,7 @@ function(add_gear_library target)
 endfunction()
 
 add_gear_library(GearUI ToyLib GearImGui)
-if(NOT TOY_KIT_GAME OR TOY_BUILD_GEAR_DEBUG)
+if(TOY_BUILD_GAMEAPP OR TOY_BUILD_GEAR_DEBUG)
     add_gear_library(GearDebug ToyKit GearUI)
 endif()
 if(TOY_BUILD_GAMEAPP AND NOT TOY_KIT_GAME)

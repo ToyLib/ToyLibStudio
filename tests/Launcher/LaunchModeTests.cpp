@@ -12,7 +12,7 @@
 
 namespace
 {
-enum class ExpectedUI { Off, Debug, Full };
+enum class ExpectedUI { Debug, Full };
 toy::launcher::LaunchRequest selection;
 int lastSelected = -1;
 
@@ -41,11 +41,6 @@ std::unique_ptr<toy::Application> CreateGame()
 void CheckGear(toy::Application& app, ExpectedUI expected)
 {
     auto* ui = toy::kit::gear::ImGuiSystem::Get(app);
-    if (expected == ExpectedUI::Off)
-    {
-        CHECK(!app.GetApplicationUI());
-        return;
-    }
     CHECK(ui);
     // 作品のビルド選択や実ファイルに依存せず、管理対象のプロジェクトを模擬する。
     app.GetAssetManager()->Mount(toy::Mount::KitGear, std::filesystem::current_path());
@@ -85,7 +80,7 @@ void RunLaunchModeTests()
         }, .setup = launcher::SetupGame, .mount = kit::GearPaths::Mount},
         {.id = "StarRelay", .label = "Star", .create = CreateGame, .frameworkBadge = "ToyKit"},
         {.id = "StarRelayRaw", .label = "Raw", .create = []() -> std::unique_ptr<Application> { return std::make_unique<Application>(); }, .setup = launcher::SetupGame},
-        {.id = "Designer", .label = "Tool", .create = CreateGame, .isTool = true, .setup = launcher::SetupTool},
+        {.id = "Designer", .label = "Tool", .create = CreateGame, .isTool = true},
     };
     auto& options = GetLaunchOptions();
     auto mode = LaunchMode::Cancelled;
@@ -115,7 +110,7 @@ void RunLaunchModeTests()
         CHECK(dynamic_cast<game_entry::StarRelay::Application*>(app.get()));
         CHECK(mode == (args.size() ? LaunchMode::RunOnce : LaunchMode::ReturnToLauncher));
         CHECK(args.size() ? lastSelected == -1 : lastSelected >= 0);
-        CHECK(!app->GetApplicationUI());
+        CHECK(kit::gear::ImGuiSystem::Get(*app));
         CHECK(app->GetAssetManager()->SplitPath(Mount::KitGear).first != Mount::KitGear);
     };
     relay({});
@@ -128,7 +123,7 @@ void RunLaunchModeTests()
     };
     selection = {.row = 0};
     auto alternative = CreateLauncherApplication(entries, mode);
-    CHECK(alternative && alternative->IsDeveloperMode() && !alternative->GetApplicationUI());
+    CHECK(alternative && alternative->IsDeveloperMode() && kit::gear::ImGuiSystem::Get(*alternative));
 
     direct({"--game=OniTaiji"}, ExpectedUI::Full);
     direct({"--game", "StarRelayRaw"}, ExpectedUI::Debug);
@@ -143,7 +138,7 @@ void RunLaunchModeTests()
         CheckGear(*app, expected);
     };
     window(0, ExpectedUI::Full);
-    window(1, ExpectedUI::Off);
+    window(1, ExpectedUI::Debug);
     window(3, ExpectedUI::Debug);
     CHECK(lastSelected == 1);
 
@@ -215,7 +210,7 @@ void RunLaunchModeTests()
     options.nextGame = "StarRelay";
     launcher::AssetLaunch::Current() = {root / "Game/StarRelay", layout};
     auto plain = launch({});
-    CHECK(plain && !plain->GetApplicationUI() && launcher::AssetLaunch::Current().game.empty());
+    CHECK(plain && kit::gear::ImGuiSystem::Get(*plain) && launcher::AssetLaunch::Current().game.empty());
     CHECK(!kit::GearPaths::IsManaged(*plain->GetAssetManager()));
     CHECK(kit::ProjectPaths::Base(*plain->GetAssetManager()) == "Game/StarRelay");
     start(std::move(plain), true, "Title");
@@ -245,7 +240,7 @@ void RunLaunchModeTests()
     start(launch({"--game", "OniTaiji"}), true, "Unvisited");
     fs::current_path(cwd);
     fs::remove_all(root);
-    window(1, ExpectedUI::Off);
+    window(1, ExpectedUI::Debug);
 
     selection = {};
     CHECK(!launch({}) && mode == LaunchMode::Cancelled && lastSelected == 1);

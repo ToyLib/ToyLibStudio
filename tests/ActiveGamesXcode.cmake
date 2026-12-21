@@ -50,7 +50,7 @@ function(check_setup plain edited)
     file(READ "${header}" factories)
     if(NOT factories MATCHES "${plain}::VulkanOnly, nullptr, game_entry::${plain}::ProjectMount" OR
        NOT factories MATCHES "${edited}::VulkanOnly, toy::launcher::SetupGame, game_entry::${edited}::ProjectMount" OR
-       NOT factories MATCHES "Editor::VulkanOnly, toy::launcher::SetupTool")
+       NOT factories MATCHES "Editor::VulkanOnly, nullptr")
         message(FATAL_ERROR "Unexpected setup for ${plain} and ${edited}")
     endif()
 endfunction()

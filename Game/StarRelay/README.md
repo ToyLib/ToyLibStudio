@@ -13,7 +13,7 @@ cd build/relay-clean
 ./GameApp --game StarRelay
 ```
 
-引数なしの `./GameApp` でも一覧から選べる。StarRelay は Kit 単体で動作し、GearDebug と GearEditor は使用しない。ランチャーは Studio が提供し、ゲーム側の登録コードはどちらの起動方法でも共通。
+引数なしの `./GameApp` でも一覧から選べる。StarRelay 本体は Kit 単体で動作する。Studio が GearDebug を登録するため、開発者モードでは F3・F4 を使える。シーン編集は無効。ランチャーは Studio が提供し、ゲーム側の登録コードはどちらの起動方法でも共通。
 
 ## 最初に変更するところ
 
