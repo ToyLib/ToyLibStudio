@@ -5,7 +5,7 @@
 #include <vector>
 
 #include "KitCharacter/Behavior/CombatBehaviorDesc.h"
-#include "KitBehavior/FleeBehaviorDesc.h"
+#include "KitBehavior/Presets/FleeBehaviorDesc.h"
 
 namespace toy::kit::character {
 

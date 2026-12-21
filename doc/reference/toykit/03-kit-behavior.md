@@ -18,7 +18,7 @@
 
 標準の追跡・逃走は `SetTarget()` で指定した Prefab を `CanSee(*target)` で検知し、その位置から移動先を求めます。対象は `TargetHandle` で参照し、破棄後は `nullptr` として扱います。`MovementUtil` の移動ヘルパーは XZ 座標を操作します。経路探索や障害物回避が必要な場合は行動側で組み合わせます。
 
-[Agent.h](../../../ToyKit/include/KitBehavior/Agent.h) · [IBehavior.h](../../../ToyKit/include/KitBehavior/IBehavior.h) · [ChaseBehavior.h](../../../ToyKit/include/KitBehavior/ChaseBehavior.h) · [ChaseBehaviorDesc.h](../../../ToyKit/include/KitBehavior/ChaseBehaviorDesc.h) · [FleeBehavior.h](../../../ToyKit/include/KitBehavior/FleeBehavior.h) · [FleeBehaviorDesc.h](../../../ToyKit/include/KitBehavior/FleeBehaviorDesc.h) · [MovementUtil.h](../../../ToyKit/include/KitGameplay/MovementUtil.h)
+[Agent.h](../../../ToyKit/include/KitBehavior/Agent.h) · [IBehavior.h](../../../ToyKit/include/KitBehavior/IBehavior.h) · [ChaseBehavior.h](../../../ToyKit/include/KitBehavior/Presets/ChaseBehavior.h) · [ChaseBehaviorDesc.h](../../../ToyKit/include/KitBehavior/Presets/ChaseBehaviorDesc.h) · [FleeBehavior.h](../../../ToyKit/include/KitBehavior/Presets/FleeBehavior.h) · [FleeBehaviorDesc.h](../../../ToyKit/include/KitBehavior/Presets/FleeBehaviorDesc.h) · [MovementUtil.h](../../../ToyKit/include/KitGameplay/MovementUtil.h)
 
 ## Action と状態遷移
 

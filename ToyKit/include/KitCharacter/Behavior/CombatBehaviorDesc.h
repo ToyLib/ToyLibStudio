@@ -2,7 +2,7 @@
 
 #include <algorithm>
 #include <optional>
-#include "KitBehavior/FleeBehaviorDesc.h"
+#include "KitBehavior/Presets/FleeBehaviorDesc.h"
 #include "KitCharacter/MotionDesc.h"
 #include "KitGameplay/TargetSelector.h"
 

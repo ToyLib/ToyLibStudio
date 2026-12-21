@@ -1,4 +1,4 @@
-#include "KitBehavior/FleeBehavior.h"
+#include "KitBehavior/Presets/FleeBehavior.h"
 #include "KitBehavior/Actions/FleeAction.h"
 #include "KitBehavior/Actions/IdleAction.h"
 #include "KitBehavior/Actions/ObserveAction.h"

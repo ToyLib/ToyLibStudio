@@ -1,4 +1,4 @@
-#include "KitBehavior/ChaseBehavior.h"
+#include "KitBehavior/Presets/ChaseBehavior.h"
 #include "KitBehavior/Actions/ChaseAction.h"
 #include "KitBehavior/Actions/IdleAction.h"
 

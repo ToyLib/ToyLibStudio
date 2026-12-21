@@ -3,7 +3,7 @@
 #include "TestBody.h"
 #include "KitScript/LuaBehavior.h"
 #include "KitScene/SceneLayoutDesc.h"
-#include "KitBehavior/PatrolBehavior.h"
+#include "KitBehavior/Presets/PatrolBehavior.h"
 #include "KitGameplay/Cooldown.h"
 #include "KitGameplay/TimedRound.h"
 #include "KitGameplay/MovementUtil.h"
@@ -15,8 +15,8 @@
 #include "Utils/JsonHelper.h"
 #include "KitCharacter/CharacterFactory.h"
 #include "KitCharacter/Behavior/CombatBehavior.h"
-#include "KitBehavior/FleeBehavior.h"
-#include "KitBehavior/ChaseBehavior.h"
+#include "KitBehavior/Presets/FleeBehavior.h"
+#include "KitBehavior/Presets/ChaseBehavior.h"
 #include <type_traits>
 #include "KitCharacter/Character.h"
 

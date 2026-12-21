@@ -1,6 +1,6 @@
 #pragma once
 
-#include "KitBehavior/ChaseBehaviorDesc.h"
+#include "KitBehavior/Presets/ChaseBehaviorDesc.h"
 #include "KitBehavior/CompositeBehavior.h"
 
 namespace toy::kit {

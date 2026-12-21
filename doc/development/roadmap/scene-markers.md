@@ -55,7 +55,7 @@ Studio で扱うのは ToyKit の配置データまで。F10 → Layout で 2 �
 
 自動生成 NPC は配置位置から Gate → Inn → Well → Gate の順に巡回する。順序は Layout の配列順。マーカーの `route` は不要。**(None)** に戻すと通常の NPC 行動を使う。独自の `RegisterNPC` は引き続きゲーム側の生成処理を優先する。
 
-[PatrolBehavior](../../../ToyKit/include/KitBehavior/PatrolBehavior.h) は移動関数に目的地を渡し、到着が返るまで維持する。標準の Character は `WalkToward` で XZ 平面を歩き、壁の手前で止まる。迂回経路の探索は行わないため、連続する地点同士を歩いて行ける位置に置く。独自の本体では移動関数を差し替えられる。
+[PatrolBehavior](../../../ToyKit/include/KitBehavior/Presets/PatrolBehavior.h) は移動関数に目的地を渡し、到着が返るまで維持する。標準の Character は `WalkToward` で XZ 平面を歩き、壁の手前で止まる。迂回経路の探索は行わないため、連続する地点同士を歩いて行ける位置に置く。独自の本体では移動関数を差し替えられる。
 
 ## 2. Scene Designer での配置と保存
 

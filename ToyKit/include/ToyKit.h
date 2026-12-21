@@ -76,11 +76,11 @@
 #include "KitBehavior/Actions/WanderAction.h"
 #include "KitBehavior/Agent.h"
 #include "KitBehavior/MakeAgent.h"
-#include "KitBehavior/PatrolBehavior.h"
-#include "KitBehavior/ChaseBehaviorDesc.h"
-#include "KitBehavior/ChaseBehavior.h"
-#include "KitBehavior/FleeBehaviorDesc.h"
-#include "KitBehavior/FleeBehavior.h"
+#include "KitBehavior/Presets/PatrolBehavior.h"
+#include "KitBehavior/Presets/ChaseBehaviorDesc.h"
+#include "KitBehavior/Presets/ChaseBehavior.h"
+#include "KitBehavior/Presets/FleeBehaviorDesc.h"
+#include "KitBehavior/Presets/FleeBehavior.h"
 
 // KitCharacter
 #include "KitCharacter/CharacterDesc.h"

@@ -1,6 +1,6 @@
 #pragma once
 #include "Project.h"
-#include "KitBehavior/PatrolBehavior.h"
+#include "KitBehavior/Presets/PatrolBehavior.h"
 #include "KitScene/SceneLayoutDesc.h"
 #include "Physics/ColliderFlags.h"
 #include "StateGraphView.h"

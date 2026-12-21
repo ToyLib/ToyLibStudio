@@ -1,6 +1,6 @@
 #pragma once
 
-#include "KitBehavior/FleeBehaviorDesc.h"
+#include "KitBehavior/Presets/FleeBehaviorDesc.h"
 #include "KitBehavior/CompositeBehavior.h"
 
 namespace toy::kit {

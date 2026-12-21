@@ -3,7 +3,7 @@
 #include "Utils/Log.h"
 #include "KitCore/ProjectPaths.h"
 #include "KitStudio/GearPaths.h"
-#include "KitBehavior/PatrolBehavior.h"
+#include "KitBehavior/Presets/PatrolBehavior.h"
 #include "KitScene/SceneCharacters.h"
 #include "KitScene/IScene.h"
 #include "KitCharacter/CharacterCatalog.h"

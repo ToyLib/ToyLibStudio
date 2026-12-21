@@ -1,5 +1,5 @@
 #include <limits>
-#include "KitBehavior/FleeBehavior.h"
+#include "KitBehavior/Presets/FleeBehavior.h"
 #include "TestSupport.h"
 #include "KitScript/LuaBehavior.h"
 #include <SDL3/SDL.h>
