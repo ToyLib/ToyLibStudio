@@ -160,7 +160,43 @@ int print(lua_State* L)
     return 0;
 }
 
+int pauseFrame(lua_State* L)
+{
+    auto& r = runtime(L);
+    r.paused = r.animated = true;
+    return lua_yield(L, 0);
+}
+
 const luaL_Reg api[] = {
+    {"wait", pauseFrame}, {"flip", pauseFrame},
+    {"sleep", [](lua_State* L) {
+        auto ms = luaL_checknumber(L, 1);
+        luaL_argcheck(L, ms >= 0 && ms <= 86400000, 1, "expected 0..86400000 ms");
+        runtime(L).wake = Runtime::Clock::now() + std::chrono::milliseconds(int(ms));
+        return pauseFrame(L);
+    }},
+    {"time", [](lua_State* L) {
+        lua_pushnumber(L, std::chrono::duration<double>(Runtime::Clock::now()-runtime(L).started).count());
+        return 1;
+    }},
+    {"key", [](lua_State* L) {
+        lua_pushboolean(L, runtime(L).keys.contains(luaL_checkstring(L, 1)));
+        return 1;
+    }},
+    {"inkey", [](lua_State* L) {
+        auto& queue = runtime(L).pressed;
+        if (queue.empty()) lua_pushliteral(L, "");
+        else { lua_pushstring(L, queue.front().c_str()); queue.pop_front(); }
+        return 1;
+    }},
+    {"mouseX", [](lua_State* L) { lua_pushinteger(L, runtime(L).mouseX); return 1; }},
+    {"mouseY", [](lua_State* L) { lua_pushinteger(L, runtime(L).mouseY); return 1; }},
+    {"mouseButton", [](lua_State* L) {
+        auto button = luaL_optinteger(L, 1, 1);
+        luaL_argcheck(L, button >= 1 && button <= 3, 1, "expected 1..3");
+        lua_pushboolean(L, runtime(L).buttons[button-1]);
+        return 1;
+    }},
     {"print", print}, {"line", line}, {"box", box<false>}, {"boxfill", box<true>},
     {"circle", circle}, {"paint", paint},
     {"cls", [](lua_State* L) {
@@ -212,6 +248,9 @@ const luaL_Reg api[] = {
 void Runtime::start(const std::string& source)
 {
     stop();
+    started = wake = Clock::now();
+    paused = animated = false;
+    pressed.clear();
     failed = false;
     output.clear();
     ink = palette[15];
@@ -240,6 +279,15 @@ void Runtime::start(const std::string& source)
         if (lua_isyieldable(L)) lua_yield(L, 0);
         else luaL_error(L, "instruction limit in callback");
     }, LUA_MASKCOUNT, 50);
+}
+
+// Instruction hooks yield within a frame. Explicit waits return control until the next frame.
+void Runtime::frame()
+{
+    auto now = Clock::now();
+    if (now < wake) return;
+    paused = false;
+    while (vm && !paused && Clock::now() - now < std::chrono::milliseconds(5)) step();
 }
 
 void Runtime::step()

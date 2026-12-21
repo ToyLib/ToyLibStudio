@@ -1,5 +1,8 @@
 #pragma once
 #include <array>
+#include <chrono>
+#include <deque>
+#include <set>
 #include <cstdint>
 #include <string>
 #include <vector>
@@ -20,6 +23,15 @@ struct Runtime
     std::string output;
     lua_State* vm = nullptr;
     size_t bytes = 0;
+    using Clock = std::chrono::steady_clock;
+    Clock::time_point started, wake;
+    std::set<std::string, std::less<>> keys;
+    std::deque<std::string> pressed;
+    int mouseX = -1, mouseY = -1;
+    bool buttons[3]{};
+    bool paused = false;
+    bool animated = false;
+    void frame();
     bool dirty = true;
     bool failed = false;
 

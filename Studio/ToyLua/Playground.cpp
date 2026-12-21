@@ -54,6 +54,30 @@ for x = 0, 639 do
     end
 end
 print("color", point(320, 240))
+)"},
+    {"ボール", R"(-- 左右キーでスピードを変える
+local x, dx = 100, 3
+while true do
+    cls(0)
+    if key("right") then dx = 4 end
+    if key("left") then dx = -4 end
+    x = x + dx
+    if x >= 620 or x <= 20 then
+        dx = -dx
+    end
+    circle(x, 240, 18, 14)
+    paint(x, 240, 14)
+    wait()
+end
+)"},
+    {"お絵かき", R"(-- 左ボタンで描く。スペースで消す
+while true do
+    if mouseButton() then
+        circle(mouseX(), mouseY(), 8, 11)
+    end
+    if key("space") then cls() end
+    flip()
+end
 )"}
 };
 }
@@ -314,6 +338,28 @@ void Playground::fileMenu()
     }
 }
 
+static void readKeys(Runtime& r)
+{
+    r.keys.clear();
+    if (ImGui::GetIO().WantTextInput || ImGui::IsPopupOpen("", ImGuiPopupFlags_AnyPopup)) return;
+    auto record = [&](ImGuiKey key, const char* name) {
+        if (ImGui::IsKeyDown(key)) r.keys.insert(name);
+        if (ImGui::IsKeyPressed(key, false) && r.pressed.size() < 64) r.pressed.emplace_back(name);
+    };
+    record(ImGuiKey_LeftArrow, "left");
+    record(ImGuiKey_RightArrow, "right");
+    record(ImGuiKey_UpArrow, "up");
+    record(ImGuiKey_DownArrow, "down");
+    record(ImGuiKey_Space, "space");
+    record(ImGuiKey_Enter, "enter");
+    record(ImGuiKey_Escape, "escape");
+    for (int i = 0; i < 36; ++i)
+    {
+        char name[] = {"0123456789abcdefghijklmnopqrstuvwxyz"[i], 0};
+        record(ImGuiKey(ImGuiKey_0+i), name);
+    }
+}
+
 bool Playground::draw(SDL_Renderer* renderer)
 {
     if (!initialized)
@@ -350,14 +396,17 @@ bool Playground::draw(SDL_Renderer* renderer)
         return false;
     }
     ImGui::SameLine();
-    ImGui::TextUnformatted("ToyLua 0.3");
+    ImGui::TextUnformatted("ToyLua 0.4");
     ImGui::SameLine();
     fileMenu();
     if (ImGui::Shortcut(ImGuiMod_Ctrl | ImGuiKey_S, ImGuiInputFlags_RouteGlobal)) changed = true;
     ImGui::SameLine();
     ImGui::PushStyleColor(ImGuiCol_Button, IM_COL32(22, 121, 98, 255));
     if (ImGui::Button("実行  F5") || ImGui::IsKeyPressed(ImGuiKey_F5, false))
+    {
+        ImGui::ClearActiveID();
         runtime.start(source);
+    }
     ImGui::PopStyleColor();
     ImGui::SameLine();
     ImGui::BeginDisabled(!running());
@@ -434,9 +483,12 @@ bool Playground::draw(SDL_Renderer* renderer)
     if (ImGui::IsItemActive() && available.x > 0)
         split = std::clamp(split + ImGui::GetIO().MouseDelta.x / available.x, .25f, .75f);
 
-    Uint64 start = SDL_GetTicksNS();
-    while (running() && SDL_GetTicksNS() - start < 5000000) runtime.step();
-    if (texture && runtime.dirty)
+    if (running())
+    {
+        readKeys(runtime);
+        runtime.frame();
+    }
+    if (texture && runtime.dirty && (!runtime.animated || runtime.paused || !running()))
         runtime.dirty = !SDL_UpdateTexture(texture, nullptr, runtime.pixels.data(), Runtime::W * 4);
 
     ImGui::SameLine();
@@ -451,10 +503,15 @@ bool Playground::draw(SDL_Renderer* renderer)
         ImGui::Image((ImTextureID)(intptr_t)texture, {w, w*.75f});
     }
     else ImGui::TextUnformatted("描画を初期化できません");
+    runtime.mouseX = runtime.mouseY = -1;
+    std::fill_n(runtime.buttons, 3, false);
     if (ImGui::IsItemHovered() && texture)
     {
         auto mouse = ImGui::GetMousePos(), pos = ImGui::GetItemRectMin();
-        ImGui::SetTooltip("(%d, %d)", int((mouse.x-pos.x)*640/w), int((mouse.y-pos.y)*640/w));
+        runtime.mouseX = int((mouse.x-pos.x)*640/w);
+        runtime.mouseY = int((mouse.y-pos.y)*640/w);
+        for (int i = 0; i < 3; ++i) runtime.buttons[i] = ImGui::IsMouseDown(i);
+        if (!running()) ImGui::SetTooltip("(%d, %d)", runtime.mouseX, runtime.mouseY);
     }
     float size = std::max(2.f, (space.x - 32) / 16);
     for (int i = 0; i < 16; ++i)

@@ -19,6 +19,15 @@ inline constexpr Command commands[] = {
     {"boxfill(x1,y1,x2,y2,c)", "塗りつぶし"},
     {"circle(x,y,r,c)", "円"},
     {"paint(x,y,c)", "同じ色の領域を塗る"},
+    {"wait()", "画面を更新し次のフレームまで待つ"},
+    {"flip()", "描画を反映して次のフレームへ"},
+    {"sleep(ms)", "指定ミリ秒待つ"},
+    {"time()", "実行開始からの秒数"},
+    {"key(name)", "押しているキー（left, space, a など）"},
+    {"inkey()", "押されたキーを順に取得。入力なしは空文字"},
+    {"mouseX()", "マウスの X 座標"},
+    {"mouseY()", "マウスの Y 座標"},
+    {"mouseButton(n)", "左 1、右 2、中 3"},
     {"print(...)", "コンソールに表示"}
 };
 }

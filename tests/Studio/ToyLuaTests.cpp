@@ -48,6 +48,28 @@ int main()
         for i=1,1000 do pset(i,400,i%16) end
         print("sum", 10+20)
     )") || r.output != "sum\t30\n") return 1;
+    r.start(R"(assert(key("left") and inkey()=="a" and inkey()=="")
+        assert(mouseX()==10 and mouseY()==20 and mouseButton())
+        wait()
+        assert(time()>=0)
+        flip()
+        sleep(10000)
+        print("awake"))");
+    r.keys.insert("left");
+    r.pressed.emplace_back("a");
+    r.mouseX = 10;
+    r.mouseY = 20;
+    r.buttons[0] = true;
+    for (int i = 0; i < 3; ++i)
+    {
+        r.frame();
+        if (!r.vm || !r.paused) return 7;
+    }
+    r.frame();
+    if (!r.output.empty() || r.wake <= r.started) return 8;
+    r.wake = r.started;
+    r.frame();
+    if (r.output != "awake\n" || r.vm) return 9;
     r.start("while true do end");
     for (int i = 0; i < 10 && r.vm; ++i) r.step();
     if (!r.vm) return 2;
