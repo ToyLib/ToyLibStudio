@@ -97,7 +97,9 @@ class BehaviorDesigner
     bool editingAgent = false;
     std::string luaName, filter;
     PresetLibrary library;
-    toy::kit::character::BehaviorArgs newDefaults;
+    bool closeNewLua = false;
+    std::size_t templateIndex = 0;
+    BehaviorDraft::Spec newSpec;
     std::string parameterName;
     float parameterValue = 0;
 
@@ -759,7 +761,7 @@ class BehaviorDesigner
         }
         if (kind == Kind::Lua)
         {
-            NewLua(project, registry);
+            NewLua(project, registry, actor.role);
         }
         if (current == registry.behaviors.end() || current->first != row.behavior)
         {
@@ -844,18 +846,75 @@ class BehaviorDesigner
         }
     }
 
-    void NewLua(const Project& project, const rt::CharacterRegistry& registry)
+    void ResetNewLua()
     {
+        luaName.clear();
+        parameterName.clear();
+        parameterValue = 0;
+        newSpec = {};
+        templateIndex = 0;
+    }
+
+    void NewLua(const Project& project, const rt::CharacterRegistry& registry, CharacterRole role)
+    {
+        if (closeNewLua)
+        {
+            ImGui::SetNextItemOpen(false);
+            closeNewLua = false;
+        }
         if (!ImGui::CollapsingHeader("New Lua Behavior"))
         {
             return;
         }
         ImGui::InputText("Name", &luaName);
+        const auto& templates = LuaTemplates();
+        if (ImGui::BeginCombo("Template", templates[templateIndex].name.c_str()))
+        {
+            for (std::size_t i = 0; i < templates.size(); ++i)
+            {
+                if (ImGui::Selectable(templates[i].name.c_str(), i == templateIndex) && i != templateIndex)
+                {
+                    templateIndex = i;
+                    newSpec = {};
+                    parameterName.clear();
+                    parameterValue = 0;
+                }
+                BehaviorTip(templates[i].description.c_str());
+            }
+            ImGui::EndCombo();
+        }
+        if (!newSpec.draftSource)
+        {
+            try
+            {
+                newSpec = LoadLuaTemplate(project, templateIndex);
+            }
+            catch (const std::exception& e)
+            {
+                ErrorText(e.what());
+                return;
+            }
+        }
+        PresetLibrary::Details(newSpec);
+        const auto reason = PresetLibrary::Unavailable(registry, newSpec, role);
+        if (!reason.empty())
+        {
+            ErrorText(reason);
+        }
+        auto& newDefaults = newSpec.defaults;
         if (ImGui::TreeNode("Parameter defaults"))
         {
+            for (const auto& param : templates[templateIndex].parameters)
+            {
+                const auto& f = param.field;
+                ImGui::DragFloat(param.key.c_str(), &newDefaults.at(param.key), f.step, f.min, f.max,
+                                 "%.2f", ImGuiSliderFlags_AlwaysClamp);
+                BehaviorTip((f.label + " " + f.unit).c_str());
+            }
             ImGui::InputText("Parameter", &parameterName);
             ImGui::DragFloat("Default", &parameterValue, .05f, 0.f, 100.f, "%.2f", ImGuiSliderFlags_AlwaysClamp);
-            ImGui::BeginDisabled(!ValidId(parameterName) || !std::isfinite(parameterValue) || parameterValue < 0);
+            ImGui::BeginDisabled(newSpec.fields.contains(parameterName) || !ValidId(parameterName) ||
+                                 !std::isfinite(parameterValue) || parameterValue < 0);
             if (ImGui::Button("Add / update"))
             {
                 newDefaults[parameterName] = parameterValue;
@@ -863,6 +922,11 @@ class BehaviorDesigner
             ImGui::EndDisabled();
             for (auto it = newDefaults.begin(); it != newDefaults.end();)
             {
+                if (newSpec.fields.contains(it->first))
+                {
+                    ++it;
+                    continue;
+                }
                 ImGui::PushID(it->first.c_str());
                 ImGui::Text("%s   %.2f", it->first.c_str(), it->second);
                 ImGui::SameLine();
@@ -879,12 +943,20 @@ class BehaviorDesigner
             ImGui::TreePop();
         }
         const auto id = project.game.filename().string() + "." + luaName;
-        ImGui::BeginDisabled(!ValidId(luaName) || registry.behaviors.contains(id));
+        if (!luaName.empty() && !ValidId(luaName))
+        {
+            ErrorText("使用できない名前です。");
+        }
+        else if (registry.behaviors.contains(id))
+        {
+            ErrorText("同名の Behavior が登録済みです。");
+        }
+        ImGui::BeginDisabled(!reason.empty() || !ValidId(luaName) || registry.behaviors.contains(id));
         if (ImGui::Button("Create and assign to selected state"))
         {
             try
             {
-                edits.Add(project, luaName, {{}, {}, {}, newDefaults}, LuaTemplate());
+                edits.Add(project, luaName, newSpec, *newSpec.draftSource);
             }
             catch (const std::exception& e)
             {
@@ -906,11 +978,15 @@ class BehaviorDesigner
                 });
             }
             message = "下書き " + id;
-            newDefaults.clear();
-            parameterName.clear();
-            luaName.clear();
+            ResetNewLua();
+            closeNewLua = true;
         }
         ImGui::EndDisabled();
+        if (ImGui::Button("Cancel##NewLua"))
+        {
+            ResetNewLua();
+            closeNewLua = true;
+        }
     }
 
     void Reference(const rt::CharacterRegistry& registry, const CharacterDesc& actor)
@@ -1224,11 +1300,10 @@ public:
         saved = rt::DefinitionJson(d);
         selected = 0;
         fromNode.clear();
-        luaName.clear();
+        ResetNewLua();
+        closeNewLua = false;
         filter.clear();
         library = {};
-        parameterName.clear();
-        newDefaults.clear();
         message.clear();
         operationError.clear();
         source.clear();

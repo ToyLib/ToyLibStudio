@@ -67,7 +67,20 @@ struct BehaviorDraft
               const std::filesystem::path& characterDirectory = {}, bool overwriteCharacter = false,
               std::optional<bool> expectedNative = {}) const;
 };
-std::string LuaTemplate();
+
+struct LuaTemplate
+{
+    std::string name, description;
+    struct Parameter
+    {
+        std::string key;
+        float value;
+        rt::CharacterRegistry::Field field;
+    };
+    std::vector<Parameter> parameters;
+};
+const std::vector<LuaTemplate>& LuaTemplates();
+BehaviorDraft::Spec LoadLuaTemplate(const Project& project, std::size_t index);
 
 struct CharacterEntry
 {

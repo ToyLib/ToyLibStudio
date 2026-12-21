@@ -1,5 +1,6 @@
 #include "Project.h"
 #include "LuaAssist.h"
+#include "KitCore/ProjectPaths.h"
 #include "KitScript/LuaEngine.h"
 #include "Utils/StringUtil.h"
 #include "Utils/JsonHelper.h"
@@ -54,13 +55,12 @@ std::string MotionIssue(const CharacterDesc& data, std::size_t clipCount)
     return issue;
 }
 
-std::string ReadScript(const fs::path& gameRoot, const std::string& script)
+static std::string ReadLuaText(const fs::path& file)
 {
-    const auto file = toy::kit::character::BehaviorScriptPath(gameRoot, script);
     std::ifstream input(file, std::ios::binary);
     if (!input)
     {
-        throw std::runtime_error("Cannot read " + script);
+        throw std::runtime_error("Cannot read " + Utf8(file));
     }
     std::string text{std::istreambuf_iterator<char>(input), {}};
     if (text.find('\0') != std::string::npos)
@@ -68,6 +68,11 @@ std::string ReadScript(const fs::path& gameRoot, const std::string& script)
         throw std::runtime_error("Expected Lua text.");
     }
     return text;
+}
+
+std::string ReadScript(const fs::path& gameRoot, const std::string& script)
+{
+    return ReadLuaText(toy::kit::character::BehaviorScriptPath(gameRoot, script));
 }
 
 static void WriteText(const fs::path& file, const std::string& source, bool replace)
@@ -121,27 +126,53 @@ void SaveScript(const fs::path& gameRoot, const std::string& script, const std::
     WriteText(file, source, original != nullptr);
 }
 
-std::string LuaTemplate()
+const std::vector<LuaTemplate>& LuaTemplates()
 {
-    return R"(---@type StateBehavior
-local M = {}
+    static const std::vector<LuaTemplate> templates{
+        {"Empty", "初期化・入力・更新の空の関数から始めます。", {}},
+        {"Timed", "一定時間ごとに対象の方向を向きます。", {
+            {"intervalSec", 2, {"判定間隔", "s", .05f, 60, .05f}}}},
+        {"DistanceBased", "対象との距離に応じて前進・待機・後退を切り替えます。", {
+            {"desiredDistance", 4, {"理想の距離", "m", 0, 100, .1f}},
+            {"tolerance", 1, {"許容幅", "m", 0, 100, .1f}},
+            {"forwardSpeed", 3, {"前進速度", "m/s", .1f, 50, .1f}},
+            {"backSpeed", 2, {"後退速度", "m/s", .1f, 50, .1f}}}},
+        {"RandomChoice", "一定時間ごとに歩行か待機を抽選します。", {
+            {"choiceSec", 3, {"抽選間隔", "s", .05f, 60, .05f}},
+            {"walkChance", .5f, {"歩く確率", "", 0, 1, .01f}},
+            {"radius", 3, {"移動半径", "m", 0, 100, .1f}},
+            {"walkSpeed", 2, {"歩行速度", "m/s", .1f, 50, .1f}}}},
+        {"ActionSequence", "近接攻撃の完了を待ってから後退し、再び接近します。", {
+            {"retreatSec", .8f, {"後退時間", "s", 0, 10, .05f}}}},
+        {"Combat", "間合いに入ると近接攻撃し、次の攻撃まで対象を観察します。", {
+            {"cooldownSec", 1, {"攻撃後の待ち時間", "s", 0, 60, .05f}}}}
+    };
+    return templates;
+}
 
----@param ctx BehaviorContext
-function M:onEnter(ctx)
-end
-
----@param ctx BehaviorContext
----@param input InputState
-function M:onInput(ctx, input)
-end
-
----@param ctx BehaviorContext
----@param dt number
-function M:onTick(ctx, dt)
-end
-
-return M
-)";
+BehaviorDraft::Spec LoadLuaTemplate(const Project& project, std::size_t index)
+{
+    const auto& item = LuaTemplates().at(index);
+    const auto dir = toy::kit::ProjectPaths::StandardRoot(project.game) / "Scripts/Templates";
+    const auto file = dir / (item.name + ".lua");
+    if (!fs::is_regular_file(fs::symlink_status(file)))
+    {
+        throw std::runtime_error("Cannot read " + Utf8(file));
+    }
+    BehaviorDraft::Spec spec;
+    spec.description = item.description;
+    spec.draftSource = ReadLuaText(file);
+    if (const auto error = toy::kit::LuaEngine::CheckSyntax(*spec.draftSource); !error.empty())
+    {
+        throw std::runtime_error(item.name + ".lua " + error);
+    }
+    spec.requiredActions = ScanActions(*spec.draftSource).ids;
+    for (const auto& param : item.parameters)
+    {
+        spec.defaults.emplace(param.key, param.value);
+        spec.fields.emplace(param.key, param.field);
+    }
+    return spec;
 }
 
 void BehaviorDraft::Apply(rt::CharacterRegistry& registry) const

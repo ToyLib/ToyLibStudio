@@ -403,6 +403,12 @@ void PresetSearch()
     const auto registry = rt::CharacterRegistry::ForProject(project.game, actor);
     const auto& specs = registry.behaviors;
     const auto& shy = specs.at("ToyKit.Preset.Shy");
+    for (std::size_t i = 0; i < LuaTemplates().size(); ++i)
+    {
+        const auto& name = LuaTemplates()[i].name;
+        const auto reason = PresetLibrary::Unavailable(registry, LoadLuaTemplate(project, i), actor.role);
+        CHECK(reason.empty() == (name != "Combat" && name != "ActionSequence"));
+    }
     for (const auto* name : {"Idle", "Wander", "Patrol", "ReturnHome", "FollowLeader",
                              "WatchTarget", "Flee", "KeepDistance", "Shy", "Curious",
                              "Timid", "Playful", "Friendly", "Lazy", "Territorial",
@@ -558,6 +564,38 @@ void BehaviorViews()
     frame();
     CHECK(designer.Dirty() && !pane("Preset results"));
 
+    // テンプレートの選択だけでは変更せず、作成時に編集可能な Lua を割り当てる。
+    designer.Open(graph);
+    frame();
+    inspector = pane("Behavior settings");
+    CHECK(inspector);
+    inspector->StateStorage.SetInt(inspector->GetID("State parameters"), 0);
+    inspector->StateStorage.SetInt(inspector->GetID("New Lua Behavior"), 1);
+    frame();
+    frame();
+    ImGui::ActivateItemByID(inspector->GetID("Template"));
+    frame();
+    frame();
+    auto* templates = pane("##Combo_00");
+    CHECK(templates);
+    ImGui::ActivateItemByID(templates->GetID("Combat"));
+    frame();
+    frame();
+    CHECK(!designer.Dirty());
+    ImGui::ActivateItemByID(inspector->GetID("Name"));
+    frame();
+    io.AddInputCharactersUTF8("TemplateProbe");
+    frame();
+    ImGui::ActivateItemByID(inspector->GetID("Create and assign to selected state"));
+    frame();
+    frame();
+    CHECK(designer.Dirty() && designer.Edits().scripts.contains("OniTaiji.TemplateProbe"));
+    const auto& created = designer.Edits().scripts.at("OniTaiji.TemplateProbe");
+    CHECK(created.defaults.at("cooldownSec") == 1 && created.draftSource->find("ToyKit.Melee") != std::string::npos);
+    CHECK(!inspector->StateStorage.GetInt(inspector->GetID("New Lua Behavior")));
+    inspector->StateStorage.SetInt(inspector->GetID("State parameters"), 1);
+    frame();
+
     designer.Open(graph);
     frame();
     auto* states = pane("State list");
@@ -617,7 +655,8 @@ void LuaEditing()
 {
     using namespace character_designer;
     LuaSource source;
-    source.Check(LuaTemplate());
+    const Project project{std::filesystem::path(__FILE__).parent_path().parent_path().parent_path() / "Game/OniTaiji"};
+    source.Check(*LoadLuaTemplate(project, 0).draftSource);
     CHECK(source.error.empty());
     source.Check("local x = 1\nlocal = 2");
     CHECK(source.errorLine == 2);

@@ -21,7 +21,7 @@ struct PreviewProject
         namespace fs = std::filesystem;
         CHECK(fs::create_directory(dir));
         fs::create_directories(dir / "ToyKit/Assets/Scripts");
-        fs::copy("ToyKit/Assets/Scripts/Utilities", dir / "ToyKit/Assets/Scripts/Utilities", fs::copy_options::recursive);
+        fs::copy("ToyKit/Assets/Scripts", dir / "ToyKit/Assets/Scripts", fs::copy_options::recursive);
         fs::copy("ToyKit/Assets/Behaviors", dir / "ToyKit/Assets/Behaviors", fs::copy_options::recursive);
         CreateDesignerFixture(dir / "Game/StarRelay");
     }
@@ -392,6 +392,17 @@ void CheckDesignerRuntime(toy::Application& app)
             CHECK(trial.lastAction.find("ToyKit.Idle") != std::string::npos);
             CHECK(!fs::exists(game.game / "KitGear/Scripts/Behaviors/ProbeIdle.lua"));
             CHECK(!fs::exists(game.game / "KitGear/Scripts/Behaviors/ProbeIdle.json"));
+        }
+        {
+            auto spec = LoadLuaTemplate(game, 1);
+            spec.defaults.at("intervalSec") = .05f;
+            BehaviorDraft edits;
+            auto graph = preset;
+            graph.states.front().behavior = edits.Add(game, "Look", spec, *spec.draftSource);
+            RuntimePreview trial(app, game, guide, graph, toby, Vector3(9,0,0), {}, false, &edits);
+            trial.Update(.1f);
+            CHECK(trial.Body().GetForward().x > .99f);
+            CHECK(!fs::exists(game.game / "KitGear/Scripts/Behaviors/Look.lua"));
         }
         designer.Open(preset);
         bool visible = true, top = true, requested = false;

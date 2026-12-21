@@ -271,8 +271,9 @@ ctx:request("ToyKit." .. suffix)
     CHECK(rules[1].condition == "ToyKit.Attacked" && rules[2].condition == "ToyKit.TargetSeen");
     auto guide = index.characters.at("Guide");
     auto d = index.definitions.at("TestGreeting");
+    const auto blank = *LoadLuaTemplate(Project{"Game/OniTaiji"}, 0).draftSource;
     BehaviorDraft probeDraft;
-    const auto probeId = probeDraft.Add(project, "Probe", {}, LuaTemplate());
+    const auto probeId = probeDraft.Add(project, "Probe", {}, blank);
     const auto linked = rt::CharacterRegistry::ForProject(project.game, guide);
     CHECK(linked.catalogStatus.empty());
     {
@@ -527,11 +528,11 @@ ctx:request("ToyKit." .. suffix)
         }
         text = ReadScript(project.game, updated.script);
         BehaviorDraft clear;
-        clear.Edit(id, updated, text, LuaTemplate());
+        clear.Edit(id, updated, text, blank);
         clear.Save(project, copy, privateGraph, baseline);
         auto empty = rt::CharacterRegistry::ForProject(project.game, copy).behaviors.at(id);
         CHECK(empty.requiredActions.empty());
-        text = LuaTemplate();
+        text = blank;
         BehaviorDraft conflict;
         conflict.Edit(id, empty, text, text + "\n-- local");
         std::ofstream(path, std::ios::app) << "\n-- external";
@@ -550,7 +551,7 @@ ctx:request("ToyKit." .. suffix)
         const Project temp{dir / "Game/OniTaiji"};
         fs::create_directories(temp.game / "Assets");
         fs::create_directories(dir / "ToyKit/Assets/Scripts");
-        fs::copy("ToyKit/Assets/Scripts/Utilities", dir / "ToyKit/Assets/Scripts/Utilities", fs::copy_options::recursive);
+        fs::copy("ToyKit/Assets/Scripts", dir / "ToyKit/Assets/Scripts", fs::copy_options::recursive);
         fs::copy("ToyKit/Assets/Behaviors", dir / "ToyKit/Assets/Behaviors", fs::copy_options::recursive);
         for (const auto* folder : {"KitGear/Characters", "KitGear/StateGraphs", "KitGear/Scripts/Behaviors",
                                    "KitGear/Generated"})
@@ -758,6 +759,47 @@ ctx:request("ToyKit." .. suffix)
         }
         catch (const std::runtime_error&)
         {
+        }
+        // テンプレートは登録済みのプリセットにはならず、保存時だけゲームのペアを作る。
+        CHECK(LuaTemplates().size() == 6);
+        for (std::size_t i = 0; i < LuaTemplates().size(); ++i)
+        {
+            const auto name = "From" + LuaTemplates()[i].name;
+            auto spec = LoadLuaTemplate(temp, i);
+            CHECK(spec.requiredActions.empty() == (i == 0));
+            CHECK(!spec.ParameterIssue(spec.defaults));
+            for (const auto& [key, value] : spec.defaults)
+            {
+                CHECK(spec.draftSource->find("ctx:param(\"" + key + "\")") != std::string::npos);
+            }
+            if (spec.defaults.contains("walkChance"))
+            {
+                CHECK(spec.ParameterIssue({{"walkChance", 2}}));
+                spec.defaults["walkChance"] = .75f;
+            }
+            auto next = check.definitions.at(trial.stateGraph);
+            const auto baseline = rt::DefinitionJson(next);
+            auto& row = next.states.front();
+            row.parameters.clear();
+            BehaviorDraft draft;
+            row.behavior = draft.Add(temp, name, spec, *spec.draftSource);
+            const auto folder = temp.game / "KitGear/Scripts/Behaviors";
+            CHECK(!fs::exists(folder / (name + ".json")) && !fs::exists(folder / (name + ".lua")));
+            auto preview = rt::CharacterRegistry::ForProject(temp.game, trial);
+            draft.Apply(preview);
+            preview.Validate(trial, next);
+            CHECK(preview.Create(row, trial.id)->PrepareEnter().empty());
+            draft.Save(temp, trial, next, baseline);
+            check.Refresh(temp);
+            CHECK(check.issues.empty());
+            CHECK(check.definitions.at(trial.stateGraph).states.front().behavior == row.behavior);
+            const auto saved = rt::CharacterRegistry::ForProject(temp.game, trial);
+            const auto& actual = saved.behaviors.at(row.behavior);
+            CHECK(!actual.preset && !actual.draftSource && actual.description == spec.description);
+            CHECK(actual.defaults == spec.defaults && actual.fields.size() == spec.fields.size());
+            CHECK(actual.requiredActions == spec.requiredActions);
+            CHECK(ReadScript(temp.game, actual.script) == *spec.draftSource);
+            CHECK(saved.Create(row, trial.id)->PrepareEnter().empty());
         }
     }
     auto original = rt::DefinitionJson(d);

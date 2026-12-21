@@ -21,6 +21,7 @@ def exercise(root):
             stage.mkdir()
             copy_resources(repo, stage, game, data, "GL")
             assert (stage / "ToyKit/Assets/Templates/Captures/Mirror.json").is_file()
+            assert not (stage / "ToyKit/Assets/Scripts/Templates").exists()
             for name in ("Timer", "Cooldown", "Random", "Distance", "ActionWait"):
                 path = f"ToyKit/Assets/Scripts/Utilities/{name}.lua"
                 assert path in data["files"] and (stage / path).read_bytes() == (repo / path).read_bytes()

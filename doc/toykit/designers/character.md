@@ -221,7 +221,26 @@ OniTaiji の Toby は Field と Battle でそれぞれ C++ と Lua を選べる�
 
 [C++ 版](../../../Game/OniTaiji/src/TobyBehavior.cpp) の `Pressed` と Lua の `input:pressed` は押した瞬間、`Down` と `input:down` は押している間に真になる。L2 を押しながら X・B・Y を同時に押すと、回復・剣攻撃・火球の順で一つだけ選ぶ。L2 を押さずに B を押すとロックを解除する。
 
-新しい振る舞いは **Lua → New Lua Behavior** で Name を入力し **Create and assign to selected state** を押す。この段階ではメモリ上の下書きになる。必要な Action はコードから自動抽出される。右ペインで編集し、**Save** で保存する。再ビルドは不要。
+### Lua テンプレートから作る
+
+1. Behavior Designer で編集する State を選び、**Lua → New Lua Behavior** を開く。
+2. **Name** に新しい名前（例 `GoblinAI`）を入力し、**Template** を選ぶ。説明と必要な Action が表示される。キャラクターが必要な Action を使えない場合は理由を確認し、別のテンプレートを選ぶ。
+3. **Parameter defaults** で初期値を調整する。独自のパラメーターは **Add / update** で追加できる。テンプレートを切り替えると初期値と追加項目がリセットされる。
+4. **Create and assign to selected state** で下書きを作り、選択中の State に割り当てる。作成前に **Cancel** を押すと、割り当てを変えずに入力を取り消せる。
+5. 日本語コメントを参考にコードを編集し、**Play** で動作を確認する。必要な Action はコードから自動抽出される。**Save** でゲームの `KitGear/Scripts/Behaviors/` に `GoblinAI.lua` と `GoblinAI.json` が作成される。再ビルドは不要。
+
+| テンプレート | 最初の動作 | 調整例 |
+|---|---|---|
+| [Empty](../../../ToyKit/Assets/Scripts/Templates/Empty.lua) | 初期化・入力・更新の空の関数 | `onTick` に判断を書く |
+| [Timed](../../../ToyKit/Assets/Scripts/Templates/Timed.lua) | 定期的に対象を向く | `intervalSec` で判定間隔を変える |
+| [DistanceBased](../../../ToyKit/Assets/Scripts/Templates/DistanceBased.lua) | 対象との距離で前進・待機・後退を切り替える | `desiredDistance` が 4、`tolerance` が 1 なら 3〜5 m で待機する |
+| [RandomChoice](../../../ToyKit/Assets/Scripts/Templates/RandomChoice.lua) | 歩くか待つかを抽選する | `walkChance` を 0.7 にすると 70% の確率で歩く |
+| [ActionSequence](../../../ToyKit/Assets/Scripts/Templates/ActionSequence.lua) | 近接攻撃が完了すると後退し、再び接近する | `retreatSec` で後退時間を変える |
+| [Combat](../../../ToyKit/Assets/Scripts/Templates/Combat.lua) | 接近して攻撃し、次の攻撃まで対象を観察する | `cooldownSec` で攻撃後の待ち時間を変える |
+
+ActionSequence と Combat は近接攻撃に対応したキャラクターで使う。例えば OniTaiji の Dino なら Battle を選び、対象を配置して試せる。
+
+作成した Lua はゲーム側で独立して編集できる。テンプレート原本の変更は既存の Lua に反映されない。[Lua Utilities](../lua-utilities.md) は引き続き共通のファイルを参照する。ゲーム配布時は原本を除外し、作成した Behavior と必要な Utility を同梱する。
 
 [生成ファイルと更新手順](../../../Game/StarRelay/README.md)も参照。ゲーム固有のサービスを使う Action は本編で確認する。
 
