@@ -285,7 +285,105 @@ int pauseFrame(lua_State* L)
     return lua_yield(L, 0);
 }
 
+double spatial(lua_State* L, int i)
+{
+    double v = luaL_checknumber(L,i);
+    luaL_argcheck(L, std::abs(v)<=8192, i, "coordinate outside -8192..8192");
+    return v;
+}
+
+Vec3 position(lua_State* L, int i=1)
+{
+    return {spatial(L,i), spatial(L,i+1), spatial(L,i+2)};
+}
+
+Canvas3D canvas(Runtime& r)
+{
+    r.dirty = true;
+    return {r.scene,r.pixels,r.width,r.height,r.palette};
+}
+
+enum class Shape { Cube, Floor, Sphere };
+
+template<Shape shape>
+int solid(lua_State* L)
+{
+    auto& r = runtime(L);
+    constexpr bool floor = shape==Shape::Floor;
+    Vec3 center = floor ? Vec3{} : position(L);
+    constexpr int index = floor ? 1 : 4;
+    double size = spatial(L,index);
+    luaL_argcheck(L, size>0, index, "expected positive size");
+    uint32_t base = color(L,index+1,r.ink);
+    if constexpr (floor)
+    {
+        double grid = lua_isnoneornil(L,3) ? 0 : spatial(L,3);
+        luaL_argcheck(L, grid>=0, 3, "expected nonnegative grid spacing");
+        canvas(r).floor(size/2,base,grid);
+        return 0;
+    }
+    auto draw = canvas(r);
+    constexpr bool cube = shape==Shape::Cube;
+    draw.shadow(center,cube ? size/2 : size,cube);
+    // Keep fully lit faces indexed. Shaded faces use the current palette RGB.
+    auto shade = [&](double light) -> uint32_t {
+        if (light>=1) return base;
+        uint32_t rgb = base<16 ? r.palette[base] : base;
+        uint32_t result = 0xff000000;
+        for (int shift : {0,8,16})
+            result |= uint32_t(((rgb>>shift)&255)*light)<<shift;
+        return result;
+    };
+    if constexpr (shape==Shape::Sphere)
+    {
+        constexpr double step = std::numbers::pi/12;
+        auto normal = [](double a,double b) -> Vec3 {
+            return {std::cos(a)*std::cos(b),std::sin(b),std::sin(a)*std::cos(b)};
+        };
+        const Vec3 light = Vec3{-1,2,3}.unit();
+        for (int j=-6;j<6;++j)
+            for (int i=0;i<24;++i)
+            {
+                double a=i*step, b=j*step;
+                double diffuse=normal(a+step/2,b+step/2).dot(light);
+                draw.face(center+normal(a,b)*size, center+normal(a+step,b)*size,
+                          center+normal(a+step,b+step)*size, center+normal(a,b+step)*size,
+                          shade(0.4+0.65*std::max(0.0,diffuse)));
+            }
+    }
+    else
+    {
+        double h=size/2;
+        Vec3 x{h,0,0}, y{0,h,0}, z{0,0,h};
+        auto plane = [&](Vec3 p,Vec3 u,Vec3 v,uint32_t c) {
+            draw.face(p-u-v,p+u-v,p+u+v,p-u+v,c);
+        };
+        for (double side : {-1.,1.})
+        {
+            plane(center+z*side,x,y,base);
+            plane(center+x*side,y,z,shade(0.55));
+            plane(center+y*side,x,z,shade(0.8));
+        }
+    }
+    return 0;
+}
+
 const luaL_Reg api[] = {
+    {"camera", [](lua_State* L) { runtime(L).scene.eye=position(L); return 0; }},
+    {"lookat", [](lua_State* L) { runtime(L).scene.target=position(L); return 0; }},
+    {"rotateY", [](lua_State* L) {
+        double degrees=luaL_checknumber(L,1);
+        luaL_argcheck(L,std::isfinite(degrees),1,"expected finite angle");
+        runtime(L).scene.yaw=std::fmod(degrees,360.0)*std::numbers::pi/180;
+        return 0;
+    }},
+    {"cube", solid<Shape::Cube>}, {"sphere", solid<Shape::Sphere>}, {"floor3d", solid<Shape::Floor>},
+    {"line3d", [](lua_State* L) {
+        auto& r=runtime(L);
+        Vec3 a=position(L), b=position(L,4);
+        canvas(r).line(a,b,color(L,7,r.ink));
+        return 0;
+    }},
     {"circlefill", circleFill}, {"ellipse", curve<false>}, {"arc", curve<true>},
     {"polygon", polygon}, {"get", capture}, {"put", stamp}, {"text", drawText},
     {"triangle", [](lua_State* L) {
@@ -304,6 +402,7 @@ const luaL_Reg api[] = {
         luaL_argcheck(L, w >= 1 && w <= 1280 && h >= 1 && h <= 960, 1, "maximum 1280 x 960");
         r.width = w;
         r.height = h;
+        r.scene = {};
         r.pixels.assign(w*h, 0);
         r.dirty = true;
         return 0;
@@ -326,6 +425,7 @@ const luaL_Reg api[] = {
         auto& r = runtime(L);
         int dx = coord(L,1), dy = coord(L,2);
         auto background = color(L,3,0);
+        r.scene.clearDepth();
         auto old = r.pixels;
         std::fill(r.pixels.begin(), r.pixels.end(), background);
         for (int j = 0; j < r.height; ++j)
@@ -374,6 +474,7 @@ const luaL_Reg api[] = {
     {"cls", [](lua_State* L) {
         auto& r = runtime(L);
         std::fill(r.pixels.begin(), r.pixels.end(), color(L, 1, 0));
+        r.scene.clear();
         r.dirty = true;
         return 0;
     }},
@@ -456,6 +557,7 @@ void Runtime::start(const std::string& source)
     palette = defaults;
     width = 640;
     height = 480;
+    scene = {};
     pixels.assign(width * height, 0);
     dirty = true;
     vm = lua_newstate(allocate, this, luaL_makeseed(nullptr));

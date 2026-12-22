@@ -1,4 +1,5 @@
 #pragma once
+#include "Canvas3D.h"
 #include <array>
 #include <chrono>
 #include <deque>
@@ -14,6 +15,7 @@ namespace toylua
 {
 struct Runtime
 {
+    Scene3D scene;
     int width = 640, height = 480;
     static constexpr std::array<uint32_t,16> defaults = {
         0x000000, 0x0000aa, 0x00aa00, 0x00aaaa, 0xaa0000, 0xaa00aa, 0xaa5500, 0xaaaaaa,

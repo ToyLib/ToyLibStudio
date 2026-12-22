@@ -86,6 +86,22 @@ for i = 1, 4 do
     put(i*64, i*35, face)
 end
 )"},
+    {"回る立体", R"(-- 45 を変えると回転速度が変わります
+screen(320, 240)
+camera(0, 4, 8)
+lookat(0, 1, 0)
+while true do
+    cls(0)
+    floor3d(8, 8, 1)
+    rotateY(time() * 45)
+    cube(-1.5, 1, 0, 2, 12)
+    sphere(1.5, 1, 0, 1, 11)
+    line3d(0, 0, 0, 0, 3, 0, 14)
+    text(8, 8, "ToyLua 3D", 15)
+    flip()
+end
+)"},
+    {"3D迷路", "", "Studio/ToyLua/Examples/Maze3D.lua"},
     {"星空シューティング", "", "Studio/ToyLua/Examples/StarPatrol.lua"},
     {"ボール", R"(-- 左右キーでスピードを変える
 local x, dx = 100, 3
@@ -426,7 +442,7 @@ bool Playground::draw(SDL_Renderer* renderer)
         return false;
     }
     ImGui::SameLine();
-    ImGui::TextUnformatted("ToyLua 0.5");
+    ImGui::TextUnformatted("ToyLua 0.6");
     ImGui::SameLine();
     fileMenu();
     if (ImGui::Shortcut(ImGuiMod_Ctrl | ImGuiKey_S, ImGuiInputFlags_RouteGlobal)) changed = true;
