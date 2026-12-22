@@ -88,8 +88,8 @@ class ReceptionistStateMachine final : public StateMachinePreset
         State("Waiting").Behavior("ToyKit.Idle");
         if constexpr (patrol)
         {
-            State("Waiting").Parameters({{"delay", 3}});
-            State("Patrol").Lua("StarRelay.Patrol").Parameters({{"delay", 4}});
+            State("Waiting").Parameters({{"delay", 3.f}});
+            State("Patrol").Lua("StarRelay.Patrol").Parameters({{"delay", 4.f}});
         }
         State("Greeting").Lua("StarRelay.Welcome");
 
@@ -121,7 +121,7 @@ void Delivery::RegisterBehaviors()
     LuaBehavior("StarRelay.Patrol")
         .Script("Behaviors/Patrol.lua")
         .Require("ToyKit.WalkToOffset")
-        .Defaults({{"delay", 4}, {"distance", 2}, {"speed", 2}});
+        .Defaults({{"delay", 4.f}, {"distance", 2.f}, {"speed", 2.f}});
 }
 
 void Delivery::RegisterConditions()
