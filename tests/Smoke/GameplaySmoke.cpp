@@ -1,5 +1,6 @@
 #include "FieldSmoke.h"
 #include "Graphics/Light/PointLightComponent.h"
+#include "Graphics/Light/SpotLightComponent.h"
 #include "KitCore/ProjectPaths.h"
 #include "KitGameplay/TargetSelector.h"
 #include "Graphics/Billboard/TextBillboardComponent.h"
@@ -1306,6 +1307,51 @@ void CheckSimpleShadow(toy::Application& app)
     physics->Terrain().SetPolygons({});
 }
 
+void CheckLocalLights(toy::Application& app)
+{
+    auto manager = app.GetRenderer()->GetLightingManager();
+    const auto& lights = manager->GetPointLights();
+    const auto initial = lights.size();
+    {
+        toy::Actor owner(&app);
+        owner.SetPosition(Vector3(1, 2, 3));
+        owner.SetRotation(Quaternion(Vector3::UnitY, Math::ToRadians(90)));
+        owner.SetScale(2);
+        LocalLightDesc d{.type = LocalLightType::Spot, .position = Vector3(0, 1, 0), .target = Vector3::Zero};
+        auto* lamp = ApplyLocalLight(owner, d);
+        CHECK(lamp->GetPosition() == Vector3(1, 4, 3));
+        CHECK(dynamic_cast<toy::SpotLightComponent*>(lamp)->GetDirection() == Vector3(0,-1,0));
+        CHECK(ApplyLocalLight(owner, d, lamp) == lamp);
+        d.type = LocalLightType::Point;
+        ApplyLocalLight(owner, d, lamp);
+        CHECK(lights.size() == initial + 1);
+
+        auto fx = LoadParticle(app, "FireBall");
+        fx.light = LocalLightDesc{};
+        auto* effect = fx.Attach(owner, {.offset = Vector3::UnitX});
+        CHECK(effect && lights.size() == initial + 2);
+        auto* light = lights.back();
+        CHECK(light->IsEnabled() && light->GetPosition() == effect->GetEmitterPosition());
+        effect->Pause();
+        CHECK(light->IsEnabled());
+        effect->Resume();
+        effect->Stop();
+        CHECK(light->IsEnabled());
+        effect->Clear();
+        CHECK(!light->IsEnabled());
+        app.GetRenderer()->WaitIdle();
+        CHECK(fx.Attach(owner, {}, effect) == effect && lights.back() == light && light->IsEnabled());
+        app.GetRenderer()->WaitIdle();
+        fx.light->type = LocalLightType::Spot;
+        CHECK(fx.Attach(owner, {}, effect) == effect && lights.size() == initial + 2);
+        CHECK(dynamic_cast<toy::SpotLightComponent*>(lights.back()));
+        app.GetRenderer()->WaitIdle();
+        CHECK(fx.Attach(owner, {.useLight = false}, effect) == effect && lights.size() == initial + 1);
+        app.GetRenderer()->WaitIdle();
+    }
+    CHECK(lights.size() == initial);
+}
+
 void CheckProjectile(toy::Application& app)
 {
     ProjectileDesc desc;
@@ -1987,6 +2033,7 @@ struct SmokeApp : toy::Application
         CheckSimpleShadow(*this);
         CheckOcean(*this);
         CheckFieldBoundary(*this);
+        CheckLocalLights(*this);
         CheckProjectile(*this);
         CheckMenus(*this);
 

@@ -29,6 +29,11 @@ bool ParticleComponent::Configure(const ParticleDesc& desc)
     return true;
 }
 
+Vector3 ParticleComponent::GetEmitterPosition() const
+{
+    return particle::Origin(mEmitter.Settings(), *GetOwner());
+}
+
 void ParticleComponent::Play()
 {
     if (mEmitter.State() == ParticleState::Paused)
@@ -55,7 +60,7 @@ void ParticleComponent::OnUpdate(float dt)
 {
     if (mBackend && mEmitter.Advance(dt))
     {
-        mBackend->Update({dt, mEmitter.Elapsed(), particle::Origin(mEmitter.Settings(), *GetOwner()),
+        mBackend->Update({dt, mEmitter.Elapsed(), GetEmitterPosition(),
                           mEmitter.Emitting()});
     }
 }

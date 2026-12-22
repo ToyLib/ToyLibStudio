@@ -750,6 +750,7 @@ void StudioAssetPaths()
         auto sample = fx;
         sample.id = ParticleModes[int(mode)];
         sample.desc.mode = mode;
+        sample.light = LocalLightDesc{.type = LocalLightType::Spot};
         sample.desc.emission.warmStart = false;
         sample.desc.emission.duration = 1.25f;
         sample.desc.emission.ramp = .3f;

@@ -40,6 +40,7 @@ bool EditParticles(Application& app, std::vector<ParticleRef>& refs, bool enviro
             ImGui::EndCombo();
         }
         changed |= ImGui::DragFloat3("Offset",&r.offset.x,.05f);
+        changed |= ImGui::Checkbox("Use particle light", &r.useLight);
         changed |= ImGui::DragFloat("Scale",&r.scale,.01f,.01f,100,"%.2f",ImGuiSliderFlags_AlwaysClamp);
         if (environment)
         {

@@ -125,7 +125,7 @@ EnvironmentDesc detail::DecodeEnvironment(const Json& root)
         Require(particles.is_array(), "particles");
         for (const auto& ref : particles)
         {
-            CheckKeys(ref, {"type", "offset", "scale", "followCamera"});
+            CheckKeys(ref, {"type", "offset", "scale", "followCamera", "useLight"});
         }
         particles.get_to(d.particles);
     }

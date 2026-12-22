@@ -62,6 +62,23 @@ void from_json(const nlohmann::json& j, LocalLightDesc& d)
     if (!d.IsValid()) throw std::invalid_argument("Invalid local light: " + d.name);
 }
 
+void ConfigureLocalLight(PointLightComponent& light, const LocalLightDesc& d)
+{
+    light.SetEnabled(d.enabled && d.IsValid());
+    light.SetLocalOffset(d.position);
+    light.SetColor(d.color);
+    light.SetIntensity(d.intensity);
+    light.SetRadius(d.radius);
+    light.SetConstant(d.constant);
+    light.SetLinear(d.linear);
+    light.SetQuadratic(d.quadratic);
+    if (auto* cone = dynamic_cast<SpotLightComponent*>(&light))
+    {
+        cone->SetLocalDirection(d.target - d.position);
+        cone->SetConeAngles(d.innerAngle, d.outerAngle);
+    }
+}
+
 PointLightComponent* ApplyLocalLight(Actor& actor, const LocalLightDesc& d, PointLightComponent* light)
 {
     if (light && light->GetOwner() != &actor) throw std::invalid_argument("Light belongs to another actor");
@@ -73,20 +90,7 @@ PointLightComponent* ApplyLocalLight(Actor& actor, const LocalLightDesc& d, Poin
     }
     if (!light)
         light = spot ? actor.CreateComponent<SpotLightComponent>() : actor.CreateComponent<PointLightComponent>();
-    light->SetEnabled(d.enabled && d.IsValid());
-    light->SetLocalOffset(d.position);
-    light->SetColor(d.color);
-    light->SetIntensity(d.intensity);
-    light->SetRadius(d.radius);
-    light->SetConstant(d.constant);
-    light->SetLinear(d.linear);
-    light->SetQuadratic(d.quadratic);
-    if (spot)
-    {
-        auto* cone = static_cast<SpotLightComponent*>(light);
-        cone->SetLocalDirection(d.target - d.position);
-        cone->SetConeAngles(d.innerAngle, d.outerAngle);
-    }
+    ConfigureLocalLight(*light, d);
     return light;
 }
 
