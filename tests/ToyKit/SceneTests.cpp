@@ -11,6 +11,7 @@
 #include <fstream>
 #include "Input/Shortcuts.h"
 #include "KitCore/GameApplication.h"
+#include "KitCore/ProjectDefaults.h"
 #include "KitScene/IScene.h"
 #include <optional>
 #include "KitObject/EffectActor.h"
@@ -18,6 +19,37 @@
 namespace tests {
 namespace {
 using namespace toy::kit;
+
+void PrimitiveLayout()
+{
+    SceneLayoutDesc layout;
+    const primitive::Shape shapes[] = {
+        primitive::Cube(2), primitive::Box{Vector3{1,2,3}}, primitive::Sphere{2}, primitive::Plane{2,3},
+        primitive::Cylinder{2,4}, primitive::Cone{2,3}, primitive::Capsule{2,5}, primitive::Disk(2),
+        primitive::Ring{1,2}, primitive::Grid{12,16,6,8}
+    };
+    for (auto shape : shapes)
+    {
+        layout.primitives.push_back({shape, Vector3{1,2,3}, Vector3{0.3f,1,0.5f},
+            Quaternion(Vector3::UnitY, 0.5f), 1.25f, toy::PrimitiveDrawMode::Wire, false});
+    }
+    CHECK(ParseSceneLayout(SceneLayoutJson(layout)) == layout);
+    CHECK(SceneLayoutJson({}).find("primitives") == std::string::npos);
+    ProjectDefaults defaults;
+    defaults.layout = layout;
+    CHECK(ParseProjectDefaults(ProjectDefaultsJson(defaults)).layout == layout);
+    for (auto item : {
+        R"("shape":"Sphere","radius":0)", R"("shape":"Sphere","radius":1,"height":2)",
+        R"("shape":"Capsule","radius":1,"height":1)", R"("shape":"Ring","innerRadius":2,"outerRadius":1)",
+        R"("shape":"Grid","width":3,"depth":3,"xDivisions":2.5,"zDivisions":2)",
+        R"("shape":"Box","size":[1,1,1],"mode":"bad")", R"("shape":"Unknown")"})
+    {
+        std::string error;
+        auto json = std::string(R"({"primitives":[{"position":[0,0,0],)") + item + "}]}";
+        CHECK(!ParseSceneLayoutDocument("Layout.json", json, error));
+        CHECK(error.find("primitives[0]") != std::string::npos);
+    }
+}
 
 void GameApplicationLifecycle()
 {
@@ -617,6 +649,7 @@ void StandaloneEffectActor()
 
 void RunSceneTests()
 {
+    PrimitiveLayout();
     GameApplicationLifecycle();
     CodeLayout();
     FlowFiles();

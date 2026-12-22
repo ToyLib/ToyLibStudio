@@ -195,6 +195,42 @@ SetPlayArea(PlaceGround(floor));
 
 同じ地面を二重に生成しないよう、コードで地形を置くシーンでは Layout の `ground` を省きます。`PlaceGround()` は地面メッシュを表示し、そのポリゴンを物理ワールドの地形として登録します。`GroundDesc` の `position`、`rotation`、`scale` も指定できます。`autoPlayArea` が true の場合は余白を取った移動範囲を返し、未指定または false の場合は `std::nullopt` を返します。メッシュを読み込めない場合やポリゴンが空の場合は `std::nullopt` を返します。登録した地形はシーン終了時に解除されます。
 
+### 基本図形で目印を置く
+
+`DefineWorld()` で球や立方体を置けます。図形は表示専用で、地形、当たり判定、移動範囲には影響しません。戻り値の `Actor*` はシーンが管理し、終了時に破棄します。寸法が不正な場合や描画環境がない場合は `nullptr` が返ります。
+
+```cpp
+using namespace toy::kit;
+AddSphere(Vector3{0, 1, 0}, 1.f, Vector3{0.2f, 0.65f, 1.f});
+AddCube(Vector3{3, 0.5f, 0}, 1.f, Vector3{1.f, 0.8f, 0.2f});
+PlacePrimitive({.shape = primitive::Grid{12, 8, 12, 8},
+                .position = Vector3{0, 0.01f, 0},
+                .color = Vector3{0.4f, 0.5f, 0.6f}});
+```
+
+`Layout.json` のルートにある `primitives` 配列でも配置できます。次の例は球とグリッドを置きます。
+
+```json
+{
+  "primitives": [
+    {"shape":"Sphere", "radius":1, "position":[0,1,0], "color":[0.2,0.65,1]},
+    {"shape":"Grid", "width":12, "depth":8, "xDivisions":12, "zDivisions":8,
+     "position":[0,0.01,0], "color":[0.4,0.5,0.6]}
+  ]
+}
+```
+
+| shape | 寸法 |
+|---|---|
+| Box | `size` に XYZ の長さを配列で指定。3 辺をそろえると立方体 |
+| Sphere | `radius` |
+| Plane | `width`、`depth` |
+| Cylinder、Cone、Capsule | `radius`、`height`。Capsule の全高は直径以上 |
+| Ring | `innerRadius`、`outerRadius`。内半径を 0 にすると円盤 |
+| Grid | `width`、`depth`、`xDivisions`、`zDivisions`。分割数は各 1〜512 |
+
+`mode` は `Lit`（既定）、`Unlit`、`Wire` から選べます。Grid は常に線で表示します。影の有無は `shadow`、全体の倍率は `scale` で指定します。
+
 ## 2. 移動範囲と境界表示を設定する
 
 **F10 → Stage → Custom bounds** で **Min X/Z** と **Max X/Z** を指定できます。各軸で Min が Max より小さくなるようにします。**Layout → Top View** で下書きの枠を確認し、**Save JSON + restart** で移動制限と境界表示に反映します。C++ で範囲を設定する例は [Star Relay の MakeRunLayout](../../Game/StarRelay/Scenes/RunScene.cpp) です。

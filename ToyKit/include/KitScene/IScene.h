@@ -329,6 +329,13 @@ protected:
                                        std::optional<ChoiceListActor::Desc> choices = {});
     MessageBoxActor* CreateHudMessageBox(std::string id, const MessageBoxActor::Desc& desc = {});
 
+    // シーン終了時に自動で破棄する。描画できない環境や不正な寸法では nullptr。
+    Actor* PlacePrimitive(const PrimitiveDesc& desc) { return mStage.PlacePrimitive(desc); }
+    Actor* AddCube(const Vector3& position, float size, const Vector3& color)
+    { return PlacePrimitive({primitive::Cube(size), position, color}); }
+    Actor* AddSphere(const Vector3& position, float radius, const Vector3& color)
+    { return PlacePrimitive({primitive::Sphere{radius}, position, color}); }
+
     // 地面を描画し、メッシュのポリゴンで物理ワールドの地形を置き換える。
     // 登録した地形はシーン終了時に解除する。
     // Auto 対象の XZ 外接矩形から端の余白を引いた移動範囲を返す。

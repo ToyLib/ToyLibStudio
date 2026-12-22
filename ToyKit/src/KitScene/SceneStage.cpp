@@ -2,6 +2,7 @@
 #include "KitStudio/TerrainAsset.h"
 #include "Utils/Log.h"
 #include "KitScene/SceneStage.h"
+#include "SceneLayoutValidation.h"
 #include "KitScene/IScene.h"
 #include "Environment/OceanHeightMap.h"
 #include "Asset/AssetManager.h"
@@ -30,10 +31,55 @@ void SceneStage::ApplyLayout(const SceneLayoutDesc& layout)
         mTerrainArea = PlaceGrounds(layout.grounds, true);
         mPlayArea = mTerrainArea;
     }
+    for (const auto& p : layout.primitives)
+    {
+        if (auto* actor = PlacePrimitive(p)) mScene.BindPreview(p.position, actor);
+    }
     if (layout.playArea)
     {
         mPlayArea = layout.playArea;
     }
+}
+
+Actor* SceneStage::PlacePrimitive(const PrimitiveDesc& desc)
+{
+    if (!mScene.GetApp() || !mScene.GetApp()->GetRenderer()) return nullptr;
+    try
+    {
+        detail::ValidatePrimitive(desc);
+    }
+    catch (const std::invalid_argument& error)
+    {
+        LogWarn("[Scene] Primitive: %s", error.what());
+        return nullptr;
+    }
+
+    auto* actor = mScene.CreateActor<Actor>();
+    actor->SetPosition(desc.position);
+    actor->SetRotation(Quaternion::Normalize(desc.rotation));
+    actor->SetScale(desc.scale);
+    auto* visual = actor->CreateComponent<PrimitiveComponent>();
+    visual->SetDrawMode(desc.mode);
+    visual->SetColor(desc.color);
+    visual->SetEnableShadow(desc.shadow);
+    const bool ok = std::visit([&](const auto& shape) {
+        using T = std::decay_t<decltype(shape)>;
+        if constexpr (std::is_same_v<T, primitive::Box>) return visual->SetBox(shape.size);
+        if constexpr (std::is_same_v<T, primitive::Sphere>) return visual->SetSphere(shape.radius);
+        if constexpr (std::is_same_v<T, primitive::Plane>) return visual->SetPlane(shape.width, shape.depth);
+        if constexpr (std::is_same_v<T, primitive::Cylinder>) return visual->SetCylinder(shape.radius, shape.height);
+        if constexpr (std::is_same_v<T, primitive::Cone>) return visual->SetCone(shape.radius, shape.height);
+        if constexpr (std::is_same_v<T, primitive::Capsule>) return visual->SetCapsule(shape.radius, shape.height);
+        if constexpr (std::is_same_v<T, primitive::Ring>) return visual->SetRing(shape.innerRadius, shape.outerRadius);
+        if constexpr (std::is_same_v<T, primitive::Grid>)
+            return visual->SetGrid(shape.width, shape.depth, shape.xDivisions, shape.zDivisions);
+    }, desc.shape);
+    if (!ok)
+    {
+        actor->DestroyActor();
+        return nullptr;
+    }
+    return actor;
 }
 
 void SceneStage::Release()

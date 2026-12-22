@@ -189,6 +189,48 @@ void Placements(const SceneLayoutDesc& scene, std::string& location)
 
 } // namespace
 
+void ValidatePrimitive(const PrimitiveDesc& p)
+{
+    Transform(p.position, p.rotation);
+    const auto& q = p.rotation;
+    const float norm = q.x*q.x + q.y*q.y + q.z*q.z + q.w*q.w;
+    Require(std::isfinite(norm) && norm > 1e-10f, "invalid rotation");
+    Number(p.scale, "scale", true);
+    Vector(p.color, "color");
+    Require(p.color.x >= 0 && p.color.y >= 0 && p.color.z >= 0, "negative color");
+    Require(p.mode == PrimitiveDrawMode::Lit || p.mode == PrimitiveDrawMode::Unlit ||
+            p.mode == PrimitiveDrawMode::Wire, "unknown primitive mode");
+    std::visit([](const auto& shape) {
+        using T = std::decay_t<decltype(shape)>;
+        if constexpr (std::is_same_v<T, primitive::Box>)
+        {
+            Vector(shape.size, "size");
+            Require(shape.size.x > 0 && shape.size.y > 0 && shape.size.z > 0, "size must be positive");
+        }
+        else if constexpr (std::is_same_v<T, primitive::Plane> || std::is_same_v<T, primitive::Grid>)
+        {
+            Number(shape.width, "width", true);
+            Number(shape.depth, "depth", true);
+            if constexpr (std::is_same_v<T, primitive::Grid>)
+                Require(shape.xDivisions > 0 && shape.xDivisions <= 512 &&
+                        shape.zDivisions > 0 && shape.zDivisions <= 512, "grid divisions must be 1..512");
+        }
+        else if constexpr (std::is_same_v<T, primitive::Ring>)
+        {
+            Number(shape.innerRadius, "innerRadius");
+            Number(shape.outerRadius, "outerRadius", true);
+            Require(shape.innerRadius < shape.outerRadius, "innerRadius must be smaller than outerRadius");
+        }
+        else
+        {
+            Number(shape.radius, "radius", true);
+            if constexpr (!std::is_same_v<T, primitive::Sphere>) Number(shape.height, "height", true);
+            if constexpr (std::is_same_v<T, primitive::Capsule>)
+                Require(shape.height / 2 >= shape.radius, "capsule height must include both ends");
+        }
+    }, p.shape);
+}
+
 void ValidateSpawners(const std::vector<SpawnerDesc>& spawners, std::string& location)
 {
     for (size_t i = 0; i < spawners.size(); ++i)
@@ -244,6 +286,11 @@ void ValidateSceneLayout(const SceneLayoutDesc& scene, std::string& location)
     {
         location = "ground[" + std::to_string(i) + "]";
         Ground(scene.grounds[i]);
+    }
+    for (size_t i = 0; i < scene.primitives.size(); ++i)
+    {
+        location = "primitives[" + std::to_string(i) + "]";
+        ValidatePrimitive(scene.primitives[i]);
     }
     Markers(scene.markers, location);
     Placements(scene, location);

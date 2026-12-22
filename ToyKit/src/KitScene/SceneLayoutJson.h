@@ -80,12 +80,63 @@ inline nlohmann::json EncodeGround(const GroundDesc& ground)
     return item;
 }
 
+inline nlohmann::json EncodePrimitive(const PrimitiveDesc& p)
+{
+    nlohmann::json item = {{"position", LayoutVector(p.position)}, {"rotation", LayoutRotation(p.rotation)},
+                           {"color", LayoutVector(p.color)}, {"scale", p.scale}, {"shadow", p.shadow}};
+    item["mode"] = p.mode == PrimitiveDrawMode::Wire ? "Wire" :
+                   p.mode == PrimitiveDrawMode::Unlit ? "Unlit" : "Lit";
+    std::visit([&](const auto& shape) {
+        using T = std::decay_t<decltype(shape)>;
+        if constexpr (std::is_same_v<T, primitive::Box>)
+        {
+            item["shape"] = "Box";
+            item["size"] = LayoutVector(shape.size);
+        }
+        else if constexpr (std::is_same_v<T, primitive::Plane> || std::is_same_v<T, primitive::Grid>)
+        {
+            item["width"] = shape.width;
+            item["depth"] = shape.depth;
+            if constexpr (std::is_same_v<T, primitive::Grid>)
+            {
+                item["shape"] = "Grid";
+                item["xDivisions"] = shape.xDivisions;
+                item["zDivisions"] = shape.zDivisions;
+            }
+            else item["shape"] = "Plane";
+        }
+        else if constexpr (std::is_same_v<T, primitive::Ring>)
+        {
+            item["shape"] = "Ring";
+            item["innerRadius"] = shape.innerRadius;
+            item["outerRadius"] = shape.outerRadius;
+        }
+        else
+        {
+            item["radius"] = shape.radius;
+            if constexpr (std::is_same_v<T, primitive::Sphere>) item["shape"] = "Sphere";
+            else
+            {
+                item["height"] = shape.height;
+                if constexpr (std::is_same_v<T, primitive::Cylinder>) item["shape"] = "Cylinder";
+                else if constexpr (std::is_same_v<T, primitive::Cone>) item["shape"] = "Cone";
+                else item["shape"] = "Capsule";
+            }
+        }
+    }, p.shape);
+    return item;
+}
+
 inline void EncodeStage(nlohmann::json& root, const SceneLayoutDesc& scene)
 {
     if (scene.playArea)
     {
         const auto& area = *scene.playArea;
         root["playArea"] = {{"min", {area.min.x, area.min.z}}, {"max", {area.max.x, area.max.z}}};
+    }
+    for (const auto& p : scene.primitives)
+    {
+        root["primitives"].push_back(EncodePrimitive(p));
     }
     for (const auto& ground : scene.grounds)
     {

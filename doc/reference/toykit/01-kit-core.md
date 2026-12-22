@@ -54,6 +54,8 @@ F10 の編集中に移動や再読み込みを選ぶと、下書きを破棄す�
 | [`EnvironmentDesc`](../../../ToyKit/include/KitScene/SceneEnvironment.h) | `time`（TimeDesc）、`weather`（WeatherDesc）、`lighting`（LightingDesc）、`fog`（FogDesc）を個別に設定します。`sky`、`space`、`particles` は独立しています。点光源は `lighting.pointLights`、倍率を適用する前の霧は `fog.base` です。 |
 | `IScene::SetHudLayout(HudLayoutDesc)` | `DefineUI()` 内で呼ぶ protected 関数です。指定時は初回・再読込・診断に同じ C++ 定義を使い、Gear の HUD 編集を無効にします。省略時は JSON を読み込みます。 |
 | `IScene::SetLayout(SceneLayoutDesc)` | `DefineWorld()` 内で初期配置を渡す protected 関数です。既存の Layout.json は無視し、Gear の Stage・Layout 編集を無効にします。JSON と共通の検証に失敗した場合は配置を適用せず、`LayoutBlocked()` が true になります。`CheckScene()` で理由を確認できます。`SetLayout()` を呼ばなかった場合だけファイルを読み込みます。[StarRelay の例](../../../Game/StarRelay/Scenes/RunScene.cpp) |
+| `IScene::PlacePrimitive(const PrimitiveDesc&)` / `SceneStage::PlacePrimitive(const PrimitiveDesc&)` | 表示専用の図形を配置し、シーン管理の `Actor*` を返します。寸法が不正な場合や描画環境がない場合は nullptr。配置データでは `SceneLayoutDesc::primitives` を使います。[図形と寸法](../../toykit/field.md#基本図形で目印を置く) |
+| `IScene::AddCube(position, size, color)` / `IScene::AddSphere(position, radius, color)` | 立方体と球を配置します。位置と RGB は Vector3、辺の長さと半径は float です。 |
 | `IScene::GetSceneLayoutDesc()` | C++ と JSON のどちらでも、適用中の配置を参照します。配置がなければ nullptr を返します。 |
 | `IScene::GetLayoutDocument()` | ファイル用の文書を参照します。初回保存前は isNew が true です。C++ 定義、ID なし、読み込み失敗時は nullptr を返します。 |
 | `IScene::CreateActor<T>(args...)` | `ActorManager` に生成を依頼し、シーンの終了処理に `ActorHandle` を登録します。 |

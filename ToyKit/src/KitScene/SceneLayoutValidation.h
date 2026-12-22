@@ -5,6 +5,7 @@
 namespace toy::kit::detail {
 
 // 入力経路に依存しない検証。失敗時は location に対象を残し、invalid_argument を送出する。
+void ValidatePrimitive(const PrimitiveDesc& p);
 void ValidateSceneLayout(const SceneLayoutDesc& scene, std::string& location);
 void ValidateSpawners(const std::vector<SpawnerDesc>& spawners, std::string& location);
 

@@ -18,6 +18,7 @@
 #include "KitStudio/GearPaths.h"
 
 // KitScene
+#include "KitScene/PrimitiveDesc.h"
 #include "KitScene/IScene.h"
 #include "KitScene/SceneLayoutDesc.h"
 #include "KitScene/SceneLayoutDocument.h"

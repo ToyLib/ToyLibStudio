@@ -1,4 +1,5 @@
 #pragma once
+#include "KitScene/PrimitiveDesc.h"
 #include "Graphics/Billboard/NameBoardDistance.h"
 #include "KitScene/ScenePostEffect.h"
 
@@ -174,6 +175,7 @@ struct SceneLayoutDesc
     std::vector<PlacementDesc> staticObjects, particles;
     std::vector<PlacementDesc> npcs, companions;
     std::vector<SpawnerDesc> spawners;
+    std::vector<PrimitiveDesc> primitives;
 };
 
 } // namespace toy::kit
