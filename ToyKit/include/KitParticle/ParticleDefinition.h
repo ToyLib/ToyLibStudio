@@ -36,7 +36,8 @@ struct ParticleDefinition
     std::string id, texture;
     ParticleDesc desc;
     std::optional<LocalLightDesc> light;
-    ParticleComponent* Attach(Actor& actor, const ParticleRef& ref = {}, ParticleComponent* reuse = nullptr) const;
+    ParticleComponent* Attach(Actor& actor, const ParticleRef& ref = {}, ParticleComponent* reuse = nullptr,
+                              bool play = true) const;
 };
 
 std::string ParticleJson(const ParticleDefinition& value);

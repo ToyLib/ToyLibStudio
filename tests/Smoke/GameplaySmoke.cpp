@@ -1350,6 +1350,21 @@ void CheckLocalLights(toy::Application& app)
         app.GetRenderer()->WaitIdle();
     }
     CHECK(lights.size() == initial);
+    {
+        ProjectileDesc desc;
+        desc.effect.particle = LoadParticle(app, "FireBall");
+        CHECK(desc.effect.particle->light.has_value());
+        desc.effect.light = LocalLightDesc{.type = LocalLightType::Spot};
+        TestProjectile ball(&app, desc);
+        CHECK(lights.size() == initial + 1 && !lights.back()->IsEnabled());
+        ball.SetVisible(true);
+        CHECK(lights.back()->IsEnabled() && dynamic_cast<toy::SpotLightComponent*>(lights.back()));
+        ball.SetVisible(false);
+        CHECK(!lights.back()->IsEnabled());
+        app.GetRenderer()->WaitIdle();
+    }
+    app.GetActorManager()->Finalize();
+    CHECK(lights.size() == initial);
 }
 
 void CheckProjectile(toy::Application& app)

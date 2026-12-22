@@ -59,8 +59,7 @@ private:
     TargetHandle mShooter;
     void HandleCollision(const CollisionEvent& event);
 
-    toy::ParticleComponent*   mParticle { nullptr };
-    toy::PointLightComponent* mLight    { nullptr };
+    EffectAttachment mEffect;
     toy::ColliderComponent*   mHitbox   { nullptr };
 
     // 生成直後はワールド変換が未確定のため、最初の更新で当たり判定を有効にする
@@ -68,7 +67,6 @@ private:
     bool mHit                { false };
     bool mHitCharacter       { false };
 
-    Vector3 mLightColor { Vector3::One };
     float   mLifeTime   { 1.0f };
     float   mElapsed    { 0.0f };
 };

@@ -262,7 +262,7 @@ private:
 //  同じ Actor のコンポーネントだけを再利用できる。
 //  定義内の位置と大きさに配置倍率を適用してから、配置先のオフセットを加える。
 //=============================================================================
-ParticleComponent* ParticleDefinition::Attach(Actor& actor, const ParticleRef& ref, ParticleComponent* reuse) const
+ParticleComponent* ParticleDefinition::Attach(Actor& actor, const ParticleRef& ref, ParticleComponent* reuse, bool play) const
 {
     if (texture.empty() || (reuse && reuse->GetOwner() != &actor))
     {
@@ -292,7 +292,7 @@ ParticleComponent* ParticleDefinition::Attach(Actor& actor, const ParticleRef& r
     effect->SetLight(light, ref);
     effect->SetTexture(tex);
     effect->Configure(d);
-    effect->Play();
+    if (play) effect->Play();
     return effect;
 }
 }

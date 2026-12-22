@@ -2,7 +2,7 @@
 
 #include "Physics/Knockback.h"
 #include "Utils/IntParameters.h"
-#include "Graphics/Effect/ParticleDesc.h"
+#include "KitObject/EffectActorDesc.h"
 #include "Utils/MathUtil.h"
 
 #include <cstdint>
@@ -18,12 +18,7 @@ namespace toy::kit {
 //=============================================================================
 struct ProjectileDesc
 {
-    // パーティクル
-    std::string particleTexture;
-    std::optional<toy::ParticleDesc> particle; // Studio 定義またはコードから設定
-
-    // ライト
-    Vector3 lightColor { Vector3::One };
+    EffectActorDesc effect;
 
     // 寿命（秒）。経過したら IsExpired() が true になる。
     // 実際に破棄するかどうか（Scene側で回収するか等）は Game Logic が判断する。

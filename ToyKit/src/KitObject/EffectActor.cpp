@@ -1,6 +1,5 @@
 #include "KitObject/EffectActor.h"
 
-#include "Asset/AssetManager.h"
 #include "Engine/Core/Application.h"
 #include "Graphics/Effect/ParticleComponent.h"
 #include "Graphics/Light/PointLightComponent.h"
@@ -24,7 +23,7 @@ EffectActor::EffectActor(Application* app, const EffectActorDesc& desc, const Ve
     : Actor(app)
 {
     SetPosition(position);
-    CreateEffects(desc);
+    desc.Attach(*this);
 }
 
 EffectActor::EffectActor(Application* app, const EffectActorDesc& desc, StaticObject& parent,
@@ -39,7 +38,7 @@ EffectActor::EffectActor(Application* app, const EffectActorDesc& desc, StaticOb
     }
     mParent.emplace(lifetime->token);
     SetPosition(Vector3::Transform(mLocalOffset, parentActor->GetWorldTransform()));
-    CreateEffects(desc);
+    desc.Attach(*this);
 }
 
 void EffectActor::OnUpdate(float)
@@ -58,29 +57,32 @@ void EffectActor::OnUpdate(float)
     SetPosition(Vector3::Transform(mLocalOffset, (*parent)->GetWorldTransform()));
 }
 
-void EffectActor::CreateEffects(const EffectActorDesc& desc)
+EffectAttachment EffectActorDesc::Attach(Actor& actor, bool play) const
 {
-    SetScale(desc.scale);
-    if (desc.particles)
+    actor.SetScale(scale);
+    EffectAttachment result;
+    if (particle)
     {
-        const auto& config = *desc.particles;
-        const auto [textureMount, textureRelative] = GetApp()->GetAssetManager()->SplitPath(config.texture);
-        if (auto texture = GetApp()->GetAssetManager()->GetTexture(textureMount, textureRelative))
-        {
-            auto* effect = CreateComponent<ParticleComponent>();
-            effect->SetTexture(texture);
-            effect->Configure(config.desc);
-            effect->Play();
-        }
+        auto definition = *particle;
+        if (light) definition.light = light;
+        result.particle = definition.Attach(actor, {}, nullptr, play);
     }
-    if (desc.pointLight)
+    else if (light && light->enabled && light->IsValid())
     {
-        const auto& config = *desc.pointLight;
-        auto* light = CreateComponent<PointLightComponent>();
-        light->SetColor(config.color);
-        light->SetIntensity(config.intensity);
-        light->SetRadius(config.radius);
+        result.light = ApplyLocalLight(actor, *light);
+        result.light->SetEnabled(play);
     }
+    return result;
+}
+
+void EffectAttachment::SetVisible(bool visible) const
+{
+    if (particle)
+    {
+        if (visible) particle->Play();
+        else particle->Clear();
+    }
+    if (light) light->SetEnabled(visible);
 }
 
 } // namespace toy::kit

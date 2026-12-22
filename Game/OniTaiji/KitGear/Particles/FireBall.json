@@ -1,6 +1,12 @@
 {
   "format": "ToyKit.Particle.1",
   "id": "FireBall",
+  "light": {
+    "type": "Point",
+    "color": [1.0, 0.8, 0.1],
+    "intensity": 3.0,
+    "radius": 28.0
+  },
   "mode": "Spark",
   "texture": "KitGear/Textures/Magic/fire.png",
   "maxParticles": 200,
