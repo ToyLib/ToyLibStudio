@@ -278,8 +278,9 @@ void CodeEnvironmentValidation()
     CHECK(rejects(invalid));
     light.outerAngle = 45;
     CHECK(!rejects(invalid));
-    invalid.lighting.localLights.resize(toy::kMaxScenePointLights + 1);
-    CHECK(rejects(invalid));
+    EnvironmentDesc many;
+    many.lighting.localLights.resize(100);
+    CHECK(ParseEnvironment(EnvironmentJson(many)).lighting.localLights == many.lighting.localLights);
 }
 
 void EnvironmentDefaults()

@@ -39,14 +39,14 @@ layout(set=0, binding=0, std140) uniform SceneUBO
     int  _padPL1;
     int  _padPL2;
 
-    PointLight pointLights[8];
+    PointLight pointLights[16];
 
     // ---- Shadow ----
     mat4 shadowVP0;
     mat4 shadowVP1;
     vec4 shadowParams;  // x=split0 y=blend z=strength w=bias
     ivec4 shadowFlags;   // x = enableShadow
-    vec4 spotDirectionInner[8]; // xyz=direction, w=innerCos
+    vec4 spotDirectionInner[16]; // xyz=direction, w=innerCos
 } uScene;
 
 layout(set=1, binding=0) uniform sampler2D uBaseMap;
@@ -261,7 +261,7 @@ void main()
     // lighting (GL互換：ambient + dir + point)
     vec3 lighting = uScene.ambientLight.xyz;
 
-    int nPL = clamp(uScene.numPointLights, 0, 8);
+    int nPL = clamp(uScene.numPointLights, 0, uScene.pointLights.length());
     for (int i = 0; i < nPL; ++i)
     {
         lighting += ComputePointLight(uScene.pointLights[i], uScene.spotDirectionInner[i], N, V, vWorldPos, specPower, toon);

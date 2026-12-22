@@ -71,7 +71,7 @@ void VKRenderer::UpdateSceneUBO_Capture(const Matrix4& viewProj)
 
     if (auto lm = GetLightingManager())
     {
-        StoreLocalLights(ubo, lm->BuildLightData(Matrix4::Identity));
+        StoreLocalLights(ubo, lm->BuildLightData(mViewMatrix));
     }
 
     Vector3 fogColor(0.5f, 0.6f, 0.7f);

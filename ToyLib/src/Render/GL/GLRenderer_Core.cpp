@@ -414,8 +414,7 @@ void GLRenderer::UploadSceneUBO()
 
         data.numPointLights = d.numPointLights;
 
-        const int plCount = std::min(d.numPointLights, 8);
-        for (int i = 0; i < plCount; ++i)
+        for (int i = 0; i < d.numPointLights; ++i)
         {
             const PointLightData& pl = d.pointLights[i];
 

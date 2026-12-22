@@ -1841,7 +1841,7 @@ void CheckFieldBoundary(toy::Application& app)
         CHECK(edited.HasUnsavedChanges() && edited.Save() && edited.Reload());
         CHECK(!draft.lighting.automatic.has_value() && !edited.HasUnsavedChanges());
         CHECK(app.GetEnvironmentSystem()->Settings().lighting.mode == toy::LightingMode::Automatic);
-        if (draft.lighting.localLights.empty()) CHECK(edited.AddLight({}));
+        while (draft.lighting.localLights.size() < 32) CHECK(edited.AddLight({}));
         draft.lighting.localLights.front().intensity = 4.f;
         edited.ApplyLight(0);
         CHECK(edited.Light(0)->GetIntensity() == 4.f);
@@ -1857,6 +1857,7 @@ void CheckFieldBoundary(toy::Application& app)
         CHECK(app.GetRenderer()->GetLightingManager()->GetPointLights().size() == registered);
         edited.Light(0)->SetIntensity(8.f);
         CHECK(edited.Save() && edited.Reload());
+        CHECK(draft.lighting.localLights.size() == 32 && edited.Light(31));
         CHECK(draft.lighting.localLights.front().intensity == 4.f);
         CHECK(edited.Light(0)->GetIntensity() == 4.f && !edited.HasUnsavedChanges());
         draft.sky = SkyType::Space;

@@ -189,7 +189,7 @@
 | [`Render/IRenderOverlay.h`](../../../ToyLib/include/Render/IRenderOverlay.h) | `IRenderOverlay` | 個別 |
 | [`Render/IRenderTarget.h`](../../../ToyLib/include/Render/IRenderTarget.h) | `IRenderTarget` | 個別 |
 | [`Render/IRenderer.h`](../../../ToyLib/include/Render/IRenderer.h) | `ScreenProjectResult`, `IRenderer` | 直接 |
-| [`Render/LightingManager.h`](../../../ToyLib/include/Render/LightingManager.h) | `PointLightData`, `SceneLightData`, `DirectionalLight`, `FogInfo`, `LightingManager` | 直接 |
+| [`Render/LightingManager.h`](../../../ToyLib/include/Render/LightingManager.h) | `PointLightData`, `SelectedLocalLights`, `SceneLightData`, `DirectionalLight`, `FogInfo`, `LightingManager` | 直接 |
 | [`Render/PostEffect.h`](../../../ToyLib/include/Render/PostEffect.h) | `PostEffectType`, `PostEffectStage`, `PostEffectDesc` | 個別 |
 | [`Render/RenderBackendState.h`](../../../ToyLib/include/Render/RenderBackendState.h) | `RenderBackendType`, `RenderBackendState` | 個別 |
 | [`Render/RenderEnums.h`](../../../ToyLib/include/Render/RenderEnums.h) | `RenderPass`, `PrimitiveTopology`, `BlendMode`, `CullMode`, `FrontFace` | 個別 |

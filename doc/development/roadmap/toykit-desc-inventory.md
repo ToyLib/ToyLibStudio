@@ -88,7 +88,7 @@ DefineEnvironment で SetEnvironment と SetAudio を個別に呼ぶ。[Environm
 | sky は Weather、space は SpaceDomeSettings の初期値 | sky は Weather / None / Space。space は星と星雲の設定。各項目を省略可 | 空の種類、星と星雲、回転を編集 |
 | lighting.automatic は未指定。ResolveAutomaticLighting() は Weather のときだけ既定で true。lighting.ambient は各 0.5、lighting.intensity は 1 | automatic は未指定時だけ sky に追従。ambient、sun、intensity は独立に省略可 | Default、Auto、Manual から選ぶ。手動光源の位置と目標は異なる必要がある |
 | fog.base の近距離 0.00001、遠距離 100、色は各 0.5。fog.distanceScale は 1、fog.weatherEnabled は false | base 内で near、far、color を指定。distanceScale、weatherEnabled は base の外。各項目を省略可 | 基準距離と天候補正を別に編集 |
-| lighting.localLights は空 | 各要素は LocalLightDesc。type は Point または Spot | 共通 UI で位置、色、減衰、照射先、内外角を編集 |
+| lighting.localLights は空 | 各要素は LocalLightDesc。type は Point または Spot | 登録数に上限なし。カメラごとに Point と Spot 合計16灯を選別 |
 | particles は空。ParticleRef の offset は原点、scale は 1、followCamera は false | particles は任意。要素の type は必須、残りは省略可 | ParticleEditor。ID と正の倍率を検査 |
 | mode は Continue、file は空、volume は 1、fadeInSec は 0 | mode 省略時は Continue。Play のみ file が必須。volume と fadeInSec は省略時に Desc の初期値を使用 | Stop と Continue では曲の入力欄を隠す。Play は曲が必要。音量 0〜1、フェードは非負 |
 

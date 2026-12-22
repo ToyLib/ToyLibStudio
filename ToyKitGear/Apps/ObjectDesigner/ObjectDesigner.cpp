@@ -1,6 +1,5 @@
 #include "GearEditor/Environment/ParticleEditor.h"
 #include "GearEditor/Environment/LocalLightEditor.h"
-#include "Render/LightingManager.h"
 #include "Launcher/AssetLaunch.h"
 #include "Camera/CameraManager.h"
 #include "Common/DesignerControls.h"
@@ -767,7 +766,6 @@ struct ObjectDesigner::Workspace
         ImGui::SeparatorText("Lights");
         ImGui::Checkbox("Light guides", &lightGuides);
         bool changed = false;
-        ImGui::BeginDisabled(draft.lights.size() >= kMaxScenePointLights);
         if (ImGui::Button("Add point light"))
         {
             draft.lights.push_back({.name = "Point"});
@@ -780,7 +778,6 @@ struct ObjectDesigner::Workspace
                                     .position = Vector3(0, 3, 0), .target = Vector3::Zero});
             changed = true;
         }
-        ImGui::EndDisabled();
         for (size_t i = 0; i < draft.lights.size(); ++i)
         {
             ImGui::PushID(static_cast<int>(i));

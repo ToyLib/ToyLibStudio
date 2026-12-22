@@ -61,7 +61,6 @@ void detail::ValidateEnvironment(const EnvironmentDesc& d)
         Require(GearPaths::ValidId(particle.type) && vector(particle.offset) &&
                 std::isfinite(particle.scale) && particle.scale > 0, "particle");
     }
-    Require(d.lighting.localLights.size() <= kMaxScenePointLights, "localLights");
     for (const auto& light : d.lighting.localLights)
     {
         Require(light.IsValid(), "localLight");
@@ -176,7 +175,7 @@ EnvironmentDesc detail::DecodeEnvironment(const Json& root)
     if (lighting.contains("localLights"))
     {
         const auto& lights = lighting.at("localLights");
-        Require(lights.is_array() && lights.size() <= kMaxScenePointLights, "localLights");
+        Require(lights.is_array(), "localLights");
         lights.get_to(d.lighting.localLights);
     }
     const auto& fog = Section(root, "fog");

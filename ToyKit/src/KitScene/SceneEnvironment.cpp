@@ -200,7 +200,7 @@ void SceneEnvironment::Reset()
 
 bool SceneEnvironment::AddLight(const LocalLightDesc& light)
 {
-    if (mLights.size() >= kMaxScenePointLights)
+    if (!light.IsValid())
     {
         return false;
     }

@@ -17,6 +17,8 @@
 #include "Environment/GroundPlaneComponent.h"
 #include "Render/IRenderOverlay.h"
 #include "Render/LightingManager.h"
+#include "Graphics/Light/SpotLightComponent.h"
+#include "Engine/Core/Actor.h"
 #include "../../ToyLib/src/Render/VK/Pipeline/VKPipelineResolver.h"
 #include "Render/VK/Pipeline/VKPipelineLibrary.h"
 #include <string_view>
@@ -950,8 +952,44 @@ static void TestComputeQueue()
     CHECK(order == std::vector<int>({2, 4, 5}));
 }
 
+static void TestLocalLightSelection()
+{
+    toy::Actor owner(nullptr);
+    toy::LightingManager manager;
+    auto add = [&](auto* light, float x, float radius) {
+        light->SetLocalOffset(Vector3(x, 0, 0));
+        light->SetRadius(radius);
+        manager.RegisterPointLight(light);
+        return light;
+    };
+    // 先に登録した遠方のライトで全枠を埋める。同点では登録順を保持する。
+    for (int i = 0; i < 100; ++i)
+        add(owner.CreateComponent<toy::PointLightComponent>(), 100.f, 10.f);
+    auto* near = add(owner.CreateComponent<toy::PointLightComponent>(), 2.f, 1.f);
+    auto* wide = add(owner.CreateComponent<toy::SpotLightComponent>(), 10.f, 20.f);
+    auto* disabled = add(owner.CreateComponent<toy::PointLightComponent>(), 0.f, 10.f);
+    disabled->SetEnabled(false);
+    add(owner.CreateComponent<toy::PointLightComponent>(), 0.f, 0.f);
+    add(owner.CreateComponent<toy::PointLightComponent>(), 0.f, 5.f)->SetIntensity(0.f);
+
+    const auto& all = manager.GetPointLights();
+    CHECK(all.size() == 105);
+    const auto selected = manager.SelectLocalLights(Vector3::Zero);
+    CHECK(selected.size() == 16 && selected[0] == wide && selected[1] == near);
+    CHECK(selected.back() == all[13]);
+    const auto data = manager.BuildLightData(Matrix4::Identity);
+    CHECK(data.numPointLights == 16 && data.pointLights[0].outerCos >= 0);
+    CHECK(data.pointLights[1].position.x == 2 && data.pointLights[1].outerCos < 0);
+
+    const auto moved = manager.BuildLightData(Matrix4::CreateTranslation(Vector3(-100, 0, 0)));
+    CHECK(moved.numPointLights == 16);
+    for (const auto& light : moved.pointLights) CHECK(light.position.x == 100);
+    CHECK(manager.GetPointLights().size() == 105);
+}
+
 void RunRenderTests()
 {
+    TestLocalLightSelection();
     TestComputeQueue();
     TestRigidAttachments();
     toy::LightingManager lights;

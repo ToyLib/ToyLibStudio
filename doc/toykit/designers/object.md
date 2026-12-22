@@ -15,7 +15,7 @@
 - 移動・回転・拡縮は取り付け位置と照射先に反映されます。**Radius** はワールド単位です。**Remove light** でそのライトだけを削除します。
 - **Particles → Use particle light** を外すと、配置した粒子の付属光を抑止できます。OniTaiji の Campfire は Object 側に1灯を持ち、Fire の付属光をオフにしています。
 
-シーン全体で Point と Spot を合わせて有効な先頭8灯まで描画します。物体と独立した照明は Scene Viewer の **Environment** に配置します。
+Point と Spot の登録数に上限はありません。カメラから光源までの距離を Radius で割った値が小さい順に、合わせて最大16灯を描画します。物体と独立した照明は Scene Viewer の **Environment** に配置します。
 
 ## 基本図形で足場を作る
 

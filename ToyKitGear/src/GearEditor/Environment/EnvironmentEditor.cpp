@@ -16,6 +16,7 @@
 #include <algorithm>
 #include <cmath>
 #include <utility>
+#include <unordered_map>
 
 namespace toy::kit::gear {
 namespace {
@@ -303,25 +304,6 @@ void EnvironmentEditor::DrawContents(Application& app, SceneEnvironment& env)
     ShowEnvironment(app, *lighting);
     ImGui::Separator();
     // ライトの生成・破棄に追従するため、フレームをまたいで参照を保持しない。
-    const auto& lights = lighting->GetPointLights();
-    const auto fixed = [&](auto* l) { return env.Owns(l); };
-    int used = 0, dynamic = 0;
-    for (auto* l : lights)
-    {
-        if (!l || !l->IsEnabled())
-        {
-            continue;
-        }
-        ++used;
-        if (!fixed(l))
-        {
-            ++dynamic;
-        }
-    }
-    const auto count = env.Settings().lighting.localLights.size();
-    ImGui::Text("Fixed %d   Dynamic %d   Free %d / %d", used - dynamic, dynamic,
-                std::max(0, kMaxScenePointLights - used), kMaxScenePointLights);
-    ImGui::BeginDisabled(count >= kMaxScenePointLights || used >= kMaxScenePointLights);
     if (ImGui::Button("Add point light"))
     {
         env.AddLight({.name = "Point"});
@@ -329,13 +311,21 @@ void EnvironmentEditor::DrawContents(Application& app, SceneEnvironment& env)
     ImGui::SameLine();
     if (ImGui::Button("Add spot light"))
         env.AddLight({.name = "Spot", .type = LocalLightType::Spot});
-    ImGui::EndDisabled();
+    const auto& lights = lighting->GetPointLights();
+    auto& entries = env.Settings().lighting.localLights;
+    std::unordered_map<const PointLightComponent*, size_t> fixed;
+    fixed.reserve(entries.size());
+    for (size_t i = 0; i < entries.size(); ++i) fixed.emplace(env.Light(i), i);
+
+    const auto selected = lighting->SelectLocalLights(app.GetRenderer()->GetCameraPosition());
+    const auto drawn = std::count_if(selected.begin(), selected.end(), [](auto* l) { return l != nullptr; });
+    ImGui::Text("Fixed %zu   Dynamic %zu   Selected %d / %d", entries.size(), lights.size() - fixed.size(),
+                static_cast<int>(drawn), kMaxScenePointLights);
     ImGui::Checkbox("Light guides", &mGuides);
     if (lights.empty())
     {
         ImGui::TextDisabled("No local lights in this scene.");
     }
-    int active = 0;
     for (size_t i = 0; i < lights.size(); ++i)
     {
         auto* light = lights[i];
@@ -347,11 +337,12 @@ void EnvironmentEditor::DrawContents(Application& app, SceneEnvironment& env)
         const auto name = light->GetOwner()->GetActorID();
         const bool expanded = ImGui::TreeNodeEx("light", i == 0 ? ImGuiTreeNodeFlags_DefaultOpen : 0,
                                                 "%02zu  %s", i + 1, name.c_str());
+        const auto entry = fixed.find(light);
         bool remove = false;
         bool replaced = false;
         if (expanded)
         {
-            if (!fixed(light))
+            if (entry == fixed.end())
             {
                 ImGui::TextDisabled("Dynamic / read only");
                 ShowVector("Position", light->GetPosition());
@@ -362,31 +353,26 @@ void EnvironmentEditor::DrawContents(Application& app, SceneEnvironment& env)
             }
             else
             {
-                auto& entries = env.Settings().lighting.localLights;
-                for (size_t j = 0; j < entries.size(); ++j)
+                const auto j = entry->second;
+                const auto type = entries[j].type;
+                if (EditLocalLight(entries[j]))
                 {
-                    if (env.Light(j) != light) continue;
-                    const auto type = entries[j].type;
-                    if (EditLocalLight(entries[j]))
-                    {
-                        replaced = type != entries[j].type;
-                        env.ApplyLight(j);
-                    }
-                    if (mGuides)
-                    {
-                        auto* r = app.GetRenderer();
-                        DrawLightGuide({r->GetViewMatrix(), r->GetProjectionMatrix(), ImGui::GetIO().DisplaySize,
-                                        ImGui::GetBackgroundDrawList()}, entries[j], Matrix4::Identity);
-                    }
-                    break;
+                    replaced = type != entries[j].type;
+                    env.ApplyLight(j);
+                }
+                if (mGuides)
+                {
+                    auto* r = app.GetRenderer();
+                    DrawLightGuide({r->GetViewMatrix(), r->GetProjectionMatrix(), ImGui::GetIO().DisplaySize,
+                                    ImGui::GetBackgroundDrawList()}, entries[j], Matrix4::Identity);
                 }
                 remove = ImGui::Button("Remove light");
                 ImGui::SetItemTooltip("この固定ライトを環境設定から削除します。");
             }
         }
-        if (!replaced && light->IsEnabled() && ++active > kMaxScenePointLights)
+        if (!replaced && light->IsEnabled() && std::find(selected.begin(), selected.end(), light) == selected.end())
         {
-            ImGui::TextDisabled("Outside renderer limit (%d)", kMaxScenePointLights);
+            ImGui::TextDisabled("Not selected for this camera");
         }
         if (expanded)
         {
@@ -396,14 +382,7 @@ void EnvironmentEditor::DrawContents(Application& app, SceneEnvironment& env)
         if (replaced) break; // 登録リストが変更された。
         if (remove)
         {
-            for (size_t j = 0; j < env.Settings().lighting.localLights.size(); ++j)
-            {
-                if (env.Light(j) == light)
-                {
-                    env.RemoveLight(j);
-                    break;
-                }
-            }
+            env.RemoveLight(entry->second);
             break; // 登録リストが変わるので次フレームで再列挙する。
         }
     }

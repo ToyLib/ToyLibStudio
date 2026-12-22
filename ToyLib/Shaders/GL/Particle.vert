@@ -38,9 +38,9 @@ layout(std140, row_major) uniform SceneUBO
     vec4  dirSpecular;       // xyz=dirLight.specular
     int   numPointLights;
     int   _plPad0, _plPad1, _plPad2;
-    vec4  plPosRadius[8];      // xyz=position, w=radius
-    vec4  plColorIntensity[8]; // xyz=color, w=intensity
-    vec4  plAtten[8];          // x=constant, y=linear, z=quadratic
+    vec4  plPosRadius[16];      // xyz=position, w=radius
+    vec4  plColorIntensity[16]; // xyz=color, w=intensity
+    vec4  plAtten[16];          // x=constant, y=linear, z=quadratic
     vec4  fogColor;            // xyz=fog.color
     vec4  fogParams;           // x=minDist, y=maxDist
     mat4  lightViewProj0;

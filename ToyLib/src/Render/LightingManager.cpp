@@ -2,9 +2,37 @@
 #include "Graphics/Light/PointLightComponent.h"
 
 #include <algorithm>
+#include <cmath>
+#include <limits>
 #include <string>
 
 namespace toy {
+
+SelectedLocalLights LightingManager::SelectLocalLights(const Vector3& camera) const
+{
+    SelectedLocalLights selected{};
+    std::array<float, kMaxScenePointLights> scores;
+    scores.fill(std::numeric_limits<float>::infinity());
+    for (const auto* light : mPointLights)
+    {
+        if (!light || !light->IsEnabled() || !(light->GetIntensity() > 0.f)) continue;
+        const float radius = light->GetRadius();
+        if (!(radius > 0.f) || !std::isfinite(radius)) continue;
+
+        // 距離 / 影響半径の二乗。カメラが範囲外でも、視野内の物体は照らし得る。
+        const float score = ((light->GetPosition() - camera) * (1.f / radius)).LengthSq();
+        if (!(score < scores.back())) continue;
+
+        // 上位だけを保持する。等距離・同スコアは登録順にして入れ替わりを防ぐ。
+        const auto pos = std::upper_bound(scores.begin(), scores.end(), score);
+        const auto slot = selected.begin() + (pos - scores.begin());
+        std::move_backward(pos, scores.end() - 1, scores.end());
+        std::move_backward(slot, selected.end() - 1, selected.end());
+        *pos = score;
+        *slot = light;
+    }
+    return selected;
+}
 
 //-------------------------------------------------------------
 // BuildLightData()
@@ -28,21 +56,10 @@ SceneLightData LightingManager::BuildLightData(const Matrix4& viewMatrix) const
     d.dirDiffuse   = mDirLight.DiffuseColor;
     d.dirSpecular  = mDirLight.SpecColor;
 
-    // Point lights
-    const int numAll    = static_cast<int>(mPointLights.size());
-    const int maxLights = kMaxScenePointLights;
-    int       num       = 0;
-
-    for (int i = 0; i < numAll && num < maxLights; ++i)
+    for (const auto* comp : SelectLocalLights(d.cameraPos))
     {
-        auto* comp = mPointLights[i];
-        // 無効な光源は転送枠を消費しないよう、有効な光源だけを詰めて格納する。
-        if (!comp || !comp->IsEnabled())
-        {
-            continue;
-        }
-
-        PointLightData& pl = d.pointLights[num++];
+        if (!comp) break;
+        PointLightData& pl = d.pointLights[d.numPointLights++];
         pl.position  = comp->GetPosition();
         pl.color     = comp->GetColor();
         pl.intensity = comp->GetIntensity();
@@ -52,7 +69,6 @@ SceneLightData LightingManager::BuildLightData(const Matrix4& viewMatrix) const
         pl.radius    = comp->GetRadius();
         comp->ApplyCone(pl);
     }
-    d.numPointLights = num;
 
     // Fog
     d.fogMaxDist = mAtmosphereEnabled ? mFog.MaxDist : 1.e9f;
