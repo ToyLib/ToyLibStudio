@@ -8,17 +8,6 @@ void SnowScene::OnLayoutLoaded()
 {
     // プレイ範囲はレイアウトの読み込み後に確定する。引数は境界の表示色。
     CreatePlayAreaBoundary(Vector3(0.16f, 0.42f, 0.95f));
-
-    // スポットライトの描画テスト。開始地点の師匠と足元の雪を真上から照らす。
-    auto lamp = CreateActor<toy::Actor>();
-    lamp->SetPosition(Vector3(-1.5f, 8.4f, -2.5f));
-    lamp->SetRotation(Quaternion(Vector3::UnitX, Math::ToRadians(90.0f)));
-
-    auto spot = lamp->CreateComponent<toy::SpotLightComponent>();
-    spot->SetColor(Vector3(1.0f, 0.55f, 0.18f));
-    spot->SetIntensity(3.0f);
-    spot->SetRadius(10.0f);
-    spot->SetConeAngles(12.0f, 24.0f);
 }
 
 //-----------------------------------------------------------------------------

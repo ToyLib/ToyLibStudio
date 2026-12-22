@@ -40,6 +40,17 @@
     "intensity": 1,
     "localLights": [
       {
+        "name": "MasterSpot",
+        "type": "Spot",
+        "position": [-1.5, 8.4, -2.5],
+        "target": [-1.5, 3.4, -2.5],
+        "color": [1.0, 0.55, 0.18],
+        "intensity": 3.0,
+        "radius": 10.0,
+        "innerAngle": 12.0,
+        "outerAngle": 24.0
+      },
+      {
         "name": "WaterEffect",
         "type": "Point",
         "enabled": true,
