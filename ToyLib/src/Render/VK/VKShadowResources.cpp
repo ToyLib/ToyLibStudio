@@ -90,15 +90,16 @@ bool VKShadowResources::AllocateImages(uint32_t w, uint32_t h)
     }
 
     //----------------------------------------------------------
-    // Cascades (2 images)
+    // Directional cascades and spot maps
     //----------------------------------------------------------
     mShadowCascades.resize(Count);
 
     for (int i = 0; i < Count; ++i)
     {
+        const auto extent = Extent(i);
         ShadowCascade& c = mShadowCascades[i];
 
-        if (!toy::vkutil::CreateImage2D(mContext.PhysicalDevice(), mContext.Device(), w, h, mShadowDepthFormat, VK_IMAGE_TILING_OPTIMAL,
+        if (!toy::vkutil::CreateImage2D(mContext.PhysicalDevice(), mContext.Device(), extent.width, extent.height, mShadowDepthFormat, VK_IMAGE_TILING_OPTIMAL,
                                         VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT,
                                         VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT, c.depthImg, c.depthMem,
                                         VK_IMAGE_LAYOUT_UNDEFINED))
@@ -228,35 +229,20 @@ void VKShadowResources::UpdateShadowSampleSet()
             continue;
         }
 
-        VkDescriptorImageInfo img0{};
-        img0.imageView = mShadowCascades[0].depthView;
-        img0.sampler = mShadowSampler;
-        img0.imageLayout = layout;
-
-        VkDescriptorImageInfo img1{};
-        img1.imageView = mShadowCascades[1].depthView;
-        img1.sampler = mShadowSampler;
-        img1.imageLayout = layout;
-
-        VkWriteDescriptorSet w[2]{};
-
-        // set=3 binding=0 : cascade0
-        w[0].sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
-        w[0].dstSet = dst;
-        w[0].dstBinding = 0;
-        w[0].descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
-        w[0].descriptorCount = 1;
-        w[0].pImageInfo = &img0;
-
-        // set=3 binding=1 : cascade1
-        w[1].sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
-        w[1].dstSet = dst;
-        w[1].dstBinding = 1;
-        w[1].descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
-        w[1].descriptorCount = 1;
-        w[1].pImageInfo = &img1;
-
-        vkUpdateDescriptorSets(mContext.Device(), 2, w, 0, nullptr);
+        VkDescriptorImageInfo images[Count]{};
+        VkWriteDescriptorSet writes[Count]{};
+        for (int i = 0; i < Count; ++i)
+        {
+            images[i] = {mShadowSampler, mShadowCascades[i].depthView, layout};
+            auto& w = writes[i];
+            w.sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
+            w.dstSet = dst;
+            w.dstBinding = i;
+            w.descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
+            w.descriptorCount = 1;
+            w.pImageInfo = &images[i];
+        }
+        vkUpdateDescriptorSets(mContext.Device(), Count, writes, 0, nullptr);
     }
 }
 

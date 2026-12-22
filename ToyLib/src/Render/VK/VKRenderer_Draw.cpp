@@ -290,9 +290,6 @@ void VKRenderer::DrawUIPass()
     }
 
     DrawBucket_UI(mFrameQueue.buckets.ui);
-
-    // 念のため World 用 UBO に戻す
-    UpdateSceneUBO_World();
 }
 
 //======================================================================
@@ -335,7 +332,7 @@ void VKRenderer::DrawItem(const RenderItem& it, RenderPass pass, int cascadeInde
 
     if (isShadow)
     {
-        if (cascadeIndex < 0 || cascadeIndex >= kShadowCascadeCount)
+        if (cascadeIndex < 0 || cascadeIndex >= kShadowMapCount)
         {
             return;
         }

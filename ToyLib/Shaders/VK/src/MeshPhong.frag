@@ -47,12 +47,16 @@ layout(set=0, binding=0, std140) uniform SceneUBO
     vec4 shadowParams;  // x=split0 y=blend z=strength w=bias
     ivec4 shadowFlags;   // x = enableShadow
     vec4 spotDirectionInner[16]; // xyz=direction, w=innerCos
+    mat4 spotVP0;
+    mat4 spotVP1;
 } uScene;
 
 layout(set=1, binding=0) uniform sampler2D uBaseMap;
 
 layout(set=3, binding=0) uniform sampler2DShadow uShadowMap0;
 layout(set=3, binding=1) uniform sampler2DShadow uShadowMap1;
+layout(set=3, binding=2) uniform sampler2DShadow uSpotShadow0;
+layout(set=3, binding=3) uniform sampler2DShadow uSpotShadow1;
 
 layout(push_constant) uniform PC
 {
@@ -190,13 +194,14 @@ float ComputeFogFactor(float dist, float minDist, float maxDist)
 float ShadowPCF_3x3(sampler2DShadow smp, mat4 lightVP, vec3 worldPos, float shadowBias)
 {
     vec4 lp = lightVP * vec4(worldPos, 1.0);
-    vec3 ndc = lp.xyz / max(lp.w, 1.0e-6);
+    if (lp.w <= 0.0) return 1.0;
+    vec3 ndc = lp.xyz / lp.w;
 
     // xy だけ UV 化する
     vec2 uv = ndc.xy * 0.5 + 0.5;
 
     // z はそのまま（Vulkan の想定）
-    float refZ = ndc.z - shadowBias;
+    float refZ = ndc.z - shadowBias / max(1.0, lp.w);
 
     if (uv.x < 0.0 || uv.x > 1.0 ||
         uv.y < 0.0 || uv.y > 1.0 ||
@@ -264,7 +269,12 @@ void main()
     int nPL = clamp(uScene.numPointLights, 0, uScene.pointLights.length());
     for (int i = 0; i < nPL; ++i)
     {
-        lighting += ComputePointLight(uScene.pointLights[i], uScene.spotDirectionInner[i], N, V, vWorldPos, specPower, toon);
+        vec3 localLight = ComputePointLight(uScene.pointLights[i], uScene.spotDirectionInner[i], N, V, vWorldPos, specPower, toon);
+        if (i + 1 == uScene.shadowFlags.y && any(greaterThan(localLight, vec3(0.0))))
+            localLight *= ShadowPCF_3x3(uSpotShadow0, uScene.spotVP0, vWorldPos, uScene.shadowParams.w);
+        if (i + 1 == uScene.shadowFlags.z && any(greaterThan(localLight, vec3(0.0))))
+            localLight *= ShadowPCF_3x3(uSpotShadow1, uScene.spotVP1, vWorldPos, uScene.shadowParams.w);
+        lighting += localLight;
     }
 
     // 平行光の影は環境光と点光源には適用しない。

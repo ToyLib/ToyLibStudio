@@ -69,10 +69,7 @@ void VKRenderer::UpdateSceneUBO_Capture(const Matrix4& viewProj)
     ubo.dirSpecular[2] = ds.z;
     ubo.dirSpecular[3] = 1.0f;
 
-    if (auto lm = GetLightingManager())
-    {
-        StoreLocalLights(ubo, lm->BuildLightData(mViewMatrix));
-    }
+    StoreLocalLights(ubo, mViewLights);
 
     Vector3 fogColor(0.5f, 0.6f, 0.7f);
     float fogMin = 50.0f;
@@ -192,7 +189,5 @@ void VKRenderer::DrawToRenderTarget(const SceneCaptureRequest& req)
 
         vkutil::EndColorRendering(cmd, vkrt->GetColorImage(), false);
     }
-
-    UpdateSceneUBO_World();
 }
 } // namespace toy

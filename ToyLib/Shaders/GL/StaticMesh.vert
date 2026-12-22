@@ -48,6 +48,8 @@ layout(std140, row_major) uniform SceneUBO
     vec4  shadowParams;        // x=cascadeSplit0, y=cascadeBlend, z=shadowBias
     ivec4 shadowFlags;         // x=shadowEnable
     vec4 spotDirectionInner[16]; // xyz=direction, w=innerCos
+    mat4 spotVP0;
+    mat4 spotVP1;
 } uScene;
 
 uniform sampler2DShadow uShadowMap0;

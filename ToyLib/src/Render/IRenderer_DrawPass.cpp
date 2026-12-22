@@ -9,6 +9,8 @@
 #include <cstdlib>
 #include "MeshShader.h"
 #include "FrameQueueBuilder.h"
+#include "ShadowCamera.h"
+#include <cstring>
 #include "Render/IRenderer.h"
 #include "Render/LightingManager.h"
 #include "Render/IRenderOverlay.h"
@@ -158,16 +160,33 @@ void IRenderer::Draw(IRenderOverlay* overlay)
 //==============================================================================
 // キャプチャ中はメインカメラ基準のシャドウマップに対応するライト行列を維持する。
 //==============================================================================
+void IRenderer::StoreSpotShadows(int* flags, float* vp0, float* vp1) const
+{
+    // キャプチャはメインカメラとライトの選別順が異なる。
+    if (!mEnableShadow || mIsDrawingCapture) return;
+    static_assert(kSpotShadowCount == 2);
+    flags[1] = mSpotShadowLights[0];
+    flags[2] = mSpotShadowLights[1];
+    std::memcpy(vp0, mSpotShadowVP[0].GetAsFloatPtr(), sizeof(float) * 16);
+    std::memcpy(vp1, mSpotShadowVP[1].GetAsFloatPtr(), sizeof(float) * 16);
+}
+
 void IRenderer::BuildFrameQueue(const Actor* hidden)
 {
     const Matrix4 vp = GetViewMatrix() * GetProjectionMatrix();
+    mViewLights = mLightingManager ? mLightingManager->BuildLightData(mViewMatrix) : SceneLightData{};
     if (!mIsDrawingCapture)
     {
         UpdateShadowLightMatrices();
+        mSpotShadowLights.fill(0);
+        mActiveShadowMaps = kShadowCascadeCount;
+        if (mEnableShadow)
+            mActiveShadowMaps += BuildSpotShadows(mViewLights, mSpotShadowLights, mSpotShadowVP);
     }
 
-    std::array<Matrix4, kShadowCascadeCount> lightMatrices;
-    for (int c = 0; c < kShadowCascadeCount; ++c)
+    std::array<Matrix4, kShadowMapCount> lightMatrices;
+    const int count = mIsDrawingCapture ? kShadowCascadeCount : mActiveShadowMaps;
+    for (int c = 0; c < count; ++c)
     {
         lightMatrices[c] = GetLightSpaceMatrix(c);
     }
@@ -175,7 +194,7 @@ void IRenderer::BuildFrameQueue(const Actor* hidden)
     FrameQueueBuilder builder{mFrameQueue, [this](const PipelineHandle& pipeline) {
         return GetPipelineSortKey(pipeline);
     }};
-    builder.Build(mVisualComps, vp, lightMatrices, hidden);
+    builder.Build(mVisualComps, vp, std::span(lightMatrices).first(count), hidden);
     mRenderStats.RecordQueue(mIsDrawingCapture, static_cast<unsigned int>(mFrameQueue.queue.Items().size()));
 }
 

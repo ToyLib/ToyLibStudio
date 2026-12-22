@@ -2,6 +2,7 @@
 #include "Render/VK/VKDeviceContext.h"
 #include "Render/VK/VKUniformSet.h"
 #include <array>
+#include "Render/FrameQueue.h"
 
 namespace toy
 {
@@ -14,7 +15,7 @@ public:
     explicit VKShadowResources(const VKDeviceContext& context) : mContext(context) {}
     VKShadowResources(const VKShadowResources&) = delete;
     VKShadowResources& operator=(const VKShadowResources&) = delete;
-    static constexpr int Count = 2;
+    static constexpr int Count = kShadowMapCount;
 
     bool Create(VkExtent2D extent, VkDescriptorPool pool, uint32_t frames,
                 VkDescriptorSetLayout scene, VkDescriptorSetLayout samples);
@@ -24,7 +25,10 @@ public:
     void FinishWrite(VkCommandBuffer cmd, int index);
     void Upload(int index, uint32_t frame, const VKShadowSceneUBO& ubo);
     bool Ready() const { return mShadowCascades.size() == Count; }
-    VkExtent2D Extent() const { return mShadowExtent; }
+    VkExtent2D Extent(int index = 0) const
+    {
+        return index < kShadowCascadeCountMax ? mShadowExtent : VkExtent2D{kSpotShadowSize, kSpotShadowSize};
+    }
     VkFormat Format() const { return mShadowDepthFormat; }
     VkImageView View(int i) const { return mShadowCascades[i].depthView; }
     VkDescriptorSet SceneSet(int i, uint32_t frame) const { return mShadowUniform[i].GetSet(frame); }

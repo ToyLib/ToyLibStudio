@@ -23,6 +23,7 @@ Vector3 SpotLightComponent::GetDirection() const
 void SpotLightComponent::ApplyCone(PointLightData& light) const
 {
     light.direction = GetDirection();
+    light.shadowHalfAngle = mCastShadow ? mOuterDegrees : 0.f;
     light.innerCos = std::cos(Math::ToRadians(mInnerDegrees));
     light.outerCos = std::max(0.0f, std::cos(Math::ToRadians(mOuterDegrees)));
 }

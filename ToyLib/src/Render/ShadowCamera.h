@@ -1,6 +1,8 @@
 #pragma once
 
 #include "Render/FrameQueue.h"
+#include "Render/LightingManager.h"
+#include <algorithm>
 #include <array>
 #include <cmath>
 
@@ -46,5 +48,29 @@ struct ShadowCamera
         };
     }
 };
+
+// SceneUBO と同じ選別順で割り当てる。真下・真上を照らす場合は Z 軸を上にする。
+inline int BuildSpotShadows(const SceneLightData& lights, std::array<int, kSpotShadowCount>& indices,
+                            std::array<Matrix4, kSpotShadowCount>& matrices)
+{
+    indices.fill(0);
+    int count = 0;
+    for (int i = 0; i < lights.numPointLights && count < kSpotShadowCount; ++i)
+    {
+        const auto& spot = lights.pointLights[i];
+        if (!(spot.shadowHalfAngle > 0.f)) continue;
+        const auto dir = spot.direction;
+        if (!(dir.LengthSq() > .5f)) continue;
+        const auto pos = spot.position;
+        const auto up = std::abs(dir.y) > .99f ? Vector3::UnitZ : Vector3::UnitY;
+        const float radius = spot.radius;
+        const float angle = std::clamp(spot.shadowHalfAngle, .1f, 89.5f);
+        const auto projection = Matrix4::CreatePerspectiveFOV(Math::ToRadians(2.f * angle), 1.f, 1.f,
+                                                              std::min(.2f, radius * .02f), radius);
+        matrices[count] = Matrix4::CreateLookAt(pos, pos + dir, up) * projection;
+        indices[count++] = i + 1;
+    }
+    return count;
+}
 
 } // namespace toy

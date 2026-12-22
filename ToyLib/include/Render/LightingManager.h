@@ -24,6 +24,7 @@ struct PointLightData
     Vector3 direction { Vector3::Zero };
     float innerCos { 1.0f };
     float outerCos { -1.0f };
+    float shadowHalfAngle { 0.f }; // 度。0 は影なし。
 };
 
 // カメラごとの描画上限。登録数は制限しない。

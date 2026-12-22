@@ -12,6 +12,8 @@ public:
 
     // 中心軸からの半角（度）。内側は全輝度、外側まで滑らかに減衰する。
     void SetConeAngles(float innerDegrees, float outerDegrees);
+    void SetCastShadow(bool enabled) { mCastShadow = enabled; }
+    bool GetCastShadow() const { return mCastShadow; }
     float GetInnerAngle() const { return mInnerDegrees; }
     float GetOuterAngle() const { return mOuterDegrees; }
     void SetLocalDirection(const Vector3& direction)
@@ -22,6 +24,7 @@ public:
     void ApplyCone(PointLightData& light) const override;
 
 private:
+    bool mCastShadow { false };
     Vector3 mLocalDirection { Vector3::UnitZ };
     float mInnerDegrees { 20.0f };
     float mOuterDegrees { 30.0f };

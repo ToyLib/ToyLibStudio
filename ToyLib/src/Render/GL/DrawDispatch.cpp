@@ -201,6 +201,18 @@ static bool DispatchOcean(IRenderer& r, const RenderItem& it, RenderPass, int)
     return false;
 }
 
+static void BindShadowMaps(IRenderer& renderer, GLShader& shader)
+{
+    using namespace toy::glsl;
+    constexpr const char* names[] = {Scene::ShadowMap0, Scene::ShadowMap1, "uSpotShadow0", "uSpotShadow1"};
+    static_assert(std::size(names) == kShadowMapCount);
+    for (int i = 0; i < kShadowMapCount; ++i)
+    {
+        if (auto map = renderer.GetShadowMapTexture(i)) map->SetActive(6 + i);
+        shader.SetTextureUniform(names[i], 6 + i);
+    }
+}
+
 static bool DispatchMesh(IRenderer& r, Texture* fallback,
                          const RenderItem& it,
                          RenderPass pass,
@@ -228,17 +240,7 @@ static bool DispatchMesh(IRenderer& r, Texture* fallback,
 
     // ライティング・シャドウパラメータは SceneUBO（binding=1）で供給される。
     // シャドウマップテクスチャのみ個別にバインドする（opaque 型は UBO に入れられない）。
-    if (auto sm0 = r.GetShadowMapTexture(0))
-    {
-        sm0->SetActive(6);
-    }
-    if (auto sm1 = r.GetShadowMapTexture(1))
-    {
-        sm1->SetActive(7);
-    }
-
-    sh->SetTextureUniform(toy::glsl::Scene::ShadowMap0, 6);
-    sh->SetTextureUniform(toy::glsl::Scene::ShadowMap1, 7);
+    BindShadowMaps(r, *sh);
 
     sh->SetFloatUniform("uGroundTile", material.groundParam);
     sh->SetFloatUniform("uMeshOpacity", material.opacity);
@@ -285,19 +287,7 @@ static bool DispatchSkinnedMesh(IRenderer& r, Texture* fallback,
 
     // Object::World は SetCommonUniforms() で設定済み。
     // ライティング・シャドウパラメータは SceneUBO（binding=1）で供給される。
-    // シャドウマップは overrideColor に関わらず常にバインドする
-    // （スキップするとスロット 6/7 に前フレームの残骸が残り、影が壊れる）
-    if (auto sm0 = r.GetShadowMapTexture(0))
-    {
-        sm0->SetActive(6);
-    }
-    if (auto sm1 = r.GetShadowMapTexture(1))
-    {
-        sm1->SetActive(7);
-    }
-
-    sh->SetTextureUniform(Scene::ShadowMap0, 6);
-    sh->SetTextureUniform(Scene::ShadowMap1, 7);
+    BindShadowMaps(r, *sh);
 
     const auto material = ResolveMeshMaterial(it.material.ptr,
         it.payloadIndex == RenderItem::kInvalidPayload ? nullptr : &r.GetSkinnedMeshPayload(it.payloadIndex));

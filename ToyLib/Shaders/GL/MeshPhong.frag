@@ -48,10 +48,14 @@ layout(std140, row_major) uniform SceneUBO
     vec4  shadowParams;        // x=cascadeSplit0, y=cascadeBlend, z=shadowBias, w=strength
     ivec4 shadowFlags;         // x=shadowEnable
     vec4 spotDirectionInner[16]; // xyz=direction, w=innerCos
+    mat4 spotVP0;
+    mat4 spotVP1;
 } uScene;
 
 uniform sampler2DShadow uShadowMap0;
 uniform sampler2DShadow uShadowMap1;
+uniform sampler2DShadow uSpotShadow0;
+uniform sampler2DShadow uSpotShadow1;
 
 uniform ObjectData   uObject;
 uniform MaterialData uMaterial;
@@ -271,6 +275,23 @@ float ShadowPCF(
 // Main
 //======================================================================
 
+// 透視投影の深度は距離に応じて圧縮される。GL の深度範囲に合わせて比較する。
+float SpotShadow(sampler2DShadow map, mat4 vp, vec3 worldPos)
+{
+    vec4 clip = vec4(worldPos, 1.0) * vp;
+    if (clip.w <= 0.0) return 1.0;
+    vec3 ndc = clip.xyz / clip.w;
+    if (ndc.z < 0.0 || ndc.z > 1.0 || any(greaterThan(abs(ndc.xy), vec2(1.0)))) return 1.0;
+    vec3 uv = ndc * 0.5 + 0.5;
+    uv.z -= 0.5 * uScene.shadowParams.z / max(1.0, clip.w);
+    vec2 texel = 1.0 / vec2(textureSize(map, 0));
+    float sum = 0.0;
+    for (int y = -1; y <= 1; ++y)
+        for (int x = -1; x <= 1; ++x)
+            sum += texture(map, vec3(uv.xy + vec2(x, y) * texel, uv.z));
+    return sum / 9.0;
+}
+
 void main()
 {
     //----------------------------------------------------------
@@ -312,7 +333,7 @@ void main()
     vec3 lighting = uScene.ambientLight.xyz;
     for (int i = 0; i < uScene.numPointLights; ++i)
     {
-        lighting += ComputePointLight(
+        vec3 localLight = ComputePointLight(
             uScene.plPosRadius[i],
             uScene.plColorIntensity[i],
             uScene.plAtten[i],
@@ -321,6 +342,11 @@ void main()
             V,
             fragWorldPos
         );
+        if (i + 1 == uScene.shadowFlags.y && any(greaterThan(localLight, vec3(0.0))))
+            localLight *= SpotShadow(uSpotShadow0, uScene.spotVP0, fragWorldPos);
+        if (i + 1 == uScene.shadowFlags.z && any(greaterThan(localLight, vec3(0.0))))
+            localLight *= SpotShadow(uSpotShadow1, uScene.spotVP1, fragWorldPos);
+        lighting += localLight;
     }
 
     //----------------------------------------------------------

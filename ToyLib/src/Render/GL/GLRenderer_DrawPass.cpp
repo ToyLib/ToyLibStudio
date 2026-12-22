@@ -365,15 +365,16 @@ void GLRenderer::DrawShadowPass()
     // Render cascades
     //  - mLightSpaceMatrix[i] は UpdateShadowLightMatrices()（BuildFrameQueue 内）で計算済み
     //---------------------------------------------------------
-    for (int i = 0; i < kShadowCascadeCount; ++i)
+    for (int i = 0; i < mActiveShadowMaps; ++i)
     {
         glBindFramebuffer(GL_FRAMEBUFFER, mShadowFBO[i]);
-        glViewport(0, 0, (GLsizei)mShadowFBOWidth, (GLsizei)mShadowFBOHeight);
+        const bool spot = i >= kShadowCascadeCount;
+        glViewport(0, 0, spot ? kSpotShadowSize : mShadowFBOWidth, spot ? kSpotShadowSize : mShadowFBOHeight);
 
         glClear(GL_DEPTH_BUFFER_BIT);
 
         // ShadowSceneUBO（binding=2）にこのカスケードの lightVP を供給する
-        UploadShadowUBO(mLightSpaceMatrix[i]);
+        UploadShadowUBO(GetLightSpaceMatrix(i));
 
         DrawBucket_Shadow(mFrameQueue.buckets.shadowCaster[i], i);
     }
@@ -690,8 +691,8 @@ void GLRenderer::DrawToRenderTarget(const SceneCaptureRequest& req)
         SceneCaptureScope capture(*this, req);
         // Shadow Pass より前なので、キャプチャ用カメラで SceneUBO を更新する。
         // FBO の上下反転は RenderSurface.frag の uFlipY が担当する。
-        UploadSceneUBO();
         BuildFrameQueue(req.hiddenActor.Resolve());
+        UploadSceneUBO();
         DrawCaptureItems(req);
     }
 

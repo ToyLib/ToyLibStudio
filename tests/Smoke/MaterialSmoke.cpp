@@ -54,6 +54,8 @@ struct MaterialSmoke final : toy::Application
     std::shared_ptr<toy::Material> shared;
     toy::MeshComponent* outlined{};
     int frame{};
+    toy::SpotLightComponent* spot{};
+    unsigned int directionalDraws{};
     void CheckPipelines()
     {
         using namespace toy;
@@ -303,6 +305,22 @@ struct MaterialSmoke final : toy::Application
             CHECK(shared->GetOverrideColor() && shared->GetUniformColor().x == 1);
             CHECK(GetRenderer()->GetRenderStats().captureCount == 2);
             shared->SetOverrideColor(false, Vector3(0,0,0));
+            directionalDraws = renderer->GetRenderStats().shadowDrawCallCount;
+            auto* lamp = GetActorManager()->Create<toy::Actor>();
+            lamp->SetPosition(Vector3(0, 5, 0));
+            spot = lamp->CreateComponent<toy::SpotLightComponent>();
+            spot->SetLocalDirection(Vector3(0, -1, 0));
+            spot->SetCastShadow(true);
+        }
+        if (frame == 9 && renderer->IsShadowEnabled())
+        {
+            CHECK(renderer->GetRenderStats().shadowDrawCallCount > directionalDraws);
+            spot->SetCastShadow(false);
+        }
+        if (frame == 10 && renderer->IsShadowEnabled())
+        {
+            CHECK(renderer->GetRenderStats().shadowDrawCallCount == directionalDraws);
+            spot->SetCastShadow(true);
         }
         if (frame == 12)
         {

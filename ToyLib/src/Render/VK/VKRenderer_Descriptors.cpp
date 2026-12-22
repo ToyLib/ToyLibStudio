@@ -179,11 +179,7 @@ void VKRenderer::UpdateSceneUBO_World()
     std::memcpy(ubo.viewProj, &viewProj, sizeof(float) * 16);
 
     // ライトデータ収集（LightingManager に一本化）
-    SceneLightData ld{};
-    if (auto lm = GetLightingManager())
-    {
-        ld = lm->BuildLightData(mViewMatrix);
-    }
+    const auto& ld = mViewLights;
 
     // Camera pos
     ubo.cameraPos[0] = ld.cameraPos.x;
@@ -252,8 +248,7 @@ void VKRenderer::UpdateSceneUBO_World()
     }
 
     ubo.shadowFlags[0] = static_cast<int>(mEnableShadow);
-    ubo.shadowFlags[1] = 0;
-    ubo.shadowFlags[2] = 0;
+    StoreSpotShadows(ubo.shadowFlags, ubo.spotVP0, ubo.spotVP1);
     ubo.shadowFlags[3] = 0;
 
     mSceneUniformWorld.Upload(mContext.Device(), mFrame.Index(), &ubo, sizeof(ubo));

@@ -13,6 +13,7 @@
 #include "Render/GeometryStreamPool.h"
 #include "Render/PostEffect.h"
 #include "Render/FrameQueue.h"
+#include "Render/LightingManager.h"
 #include "Render/RenderStats.h"
 #include "Render/GpuProfile.h"
 #include "Render/SceneCaptureRequest.h"
@@ -430,6 +431,13 @@ protected:
     int   mShadowFBOHeight   { 4096 };
 
     static constexpr int kShadowCascadeCount { kShadowCascadeCountMax };
+
+    SceneLightData mViewLights{}; // 影と照明が同じ選別結果を参照する。
+    // 平行光の 2 枚に続けて、選択されたスポットだけを描画する。
+    int mActiveShadowMaps { kShadowCascadeCount };
+    std::array<int, kSpotShadowCount> mSpotShadowLights{}; // SceneUBO のライト番号 + 1。0 は未使用。
+    std::array<Matrix4, kSpotShadowCount> mSpotShadowVP{};
+    void StoreSpotShadows(int* flags, float* vp0, float* vp1) const;
 
     // mShadowFBO / mShadowMapTexture / mLightSpaceMatrix は GL 固有リソース → GLRenderer.h の private へ移動済み
 

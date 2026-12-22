@@ -49,6 +49,8 @@ struct VKSceneUBO
     float shadowParams[4];
     int   shadowFlags[4];   // [0] = enableShadow
     float spotDirectionInner[kMaxScenePointLights][4]; // xyz=direction, w=innerCos
+    float spotVP0[16];
+    float spotVP1[16];
 };
 
 // SkyDome

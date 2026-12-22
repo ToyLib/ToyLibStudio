@@ -84,8 +84,8 @@ private:
     // mIsDrawingCapture は IRenderer 側で共有定義（BuildFrameQueue が参照するため）
 
     // Shadow mapping リソース（GL 固有 — IRenderer には置かない）
-    uint32_t mShadowFBO[kShadowCascadeCount] {};
-    std::shared_ptr<class Texture> mShadowMapTexture[kShadowCascadeCount];
+    uint32_t mShadowFBO[kShadowMapCount] {};
+    std::shared_ptr<class Texture> mShadowMapTexture[kShadowMapCount];
     Matrix4  mLightSpaceMatrix[kShadowCascadeCount] {};
 
     // Scene UBO（フレーム単位のシーンデータを一括転送）

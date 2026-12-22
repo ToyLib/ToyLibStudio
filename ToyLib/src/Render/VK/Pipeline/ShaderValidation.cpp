@@ -190,7 +190,8 @@ std::string Scene(const Member& block, std::string_view file)
             FIELD(dirDiffuse), FIELD(dirSpecular), FIELD(fogColor), FIELD(fogParams),
             FIELD(numPointLights), FIELD(_plPad0), FIELD(_plPad1), FIELD(_plPad2), lights,
             MATRIX(shadowVP0,false), MATRIX(shadowVP1,false), FIELD(shadowParams), FIELD(shadowFlags),
-            {"spotDirectionInner", offsetof(T,spotDirectionInner), sizeof(T::spotDirectionInner), 16}}, true);
+            {"spotDirectionInner", offsetof(T,spotDirectionInner), sizeof(T::spotDirectionInner), 16},
+            MATRIX(spotVP0,false), MATRIX(spotVP1,false)}, true);
     if (!error.empty())
     {
         return error;

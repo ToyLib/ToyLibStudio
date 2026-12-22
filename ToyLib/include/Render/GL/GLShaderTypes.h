@@ -40,7 +40,8 @@ namespace toy
 //    [1088] shadowParams        vec4  16B  x=cascadeSplit0, y=cascadeBlend, z=bias, w=strength
 //    [1104] shadowFlags         ivec4 16B  x=shadowEnable
 //    [1120] spotDirectionInner vec4[16] 256B
-//  Total: 1376B
+//    [1376] spotVP0, spotVP1 128B
+//  Total: 1504B
 //----------------------------------------------------------------------
 // GLSL の std140 配置に合わせたシーン定数。メンバーを変更するときはシェーダー側のオフセットも揃える。
 struct GLSceneUBO
@@ -70,9 +71,11 @@ struct GLSceneUBO
     float shadowParams[4];           // offset 1088  (16B) x=cascadeSplit0, y=cascadeBlend, z=bias, w=strength
     int   shadowFlags[4];            // offset 1104  (16B) x=shadowEnable
     float spotDirectionInner[kMaxScenePointLights][4];  // offset 1120, xyz=direction, w=innerCos
-};                                   // total       1376B
+    float spotVP0[16];
+    float spotVP1[16];
+};                                   // total       1504B
 
-static_assert(sizeof(GLSceneUBO) == 1376, "GLSceneUBO size mismatch — check std140 layout");
+static_assert(sizeof(GLSceneUBO) == 1504, "GLSceneUBO size mismatch — check std140 layout");
 
 static_assert(offsetof(GLSceneUBO, viewProj)         ==   0);
 static_assert(offsetof(GLSceneUBO, cameraAndSun)     ==  64);

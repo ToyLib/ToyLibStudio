@@ -952,6 +952,34 @@ static void TestComputeQueue()
     CHECK(order == std::vector<int>({2, 4, 5}));
 }
 
+static void TestSpotShadows()
+{
+    using namespace toy;
+    Actor actor(nullptr);
+    LightingManager manager;
+    manager.RegisterPointLight(actor.CreateComponent<PointLightComponent>());
+    std::array<int, kSpotShadowCount> indices{};
+    std::array<Matrix4, kSpotShadowCount> matrices{};
+    for (int i = 1; i <= 4; ++i)
+    {
+        auto* spot = actor.CreateComponent<SpotLightComponent>();
+        spot->SetCastShadow(i != 1);
+        spot->SetLocalOffset(Vector3(i, 5, 0));
+        spot->SetLocalDirection(Vector3(0, -1, 0));
+        spot->SetConeAngles(20, 45);
+        spot->SetRadius(10);
+        manager.RegisterPointLight(spot);
+    }
+    CHECK(BuildSpotShadows(manager.BuildLightData(Matrix4::Identity), indices, matrices) == 2);
+    CHECK(indices[0] == 3 && indices[1] == 4);
+    const auto center = Vector3::TransformWithPerspDiv(Vector3(2, 0, 0), matrices[0]);
+    CHECK(std::abs(center.x) < .001f && std::abs(center.y) < .001f && center.z > 0 && center.z < 1);
+    const auto edge = Vector3::TransformWithPerspDiv(Vector3(7, 0, 0), matrices[0]);
+    CHECK(std::abs(std::abs(edge.x) - 1) < .001f);
+    CHECK(Vector3::TransformWithPerspDiv(Vector3(2, -6, 0), matrices[0]).z > 1);
+    CHECK(BuildSpotShadows({}, indices, matrices) == 0 && !indices[0] && !indices[1]);
+}
+
 static void TestLocalLightSelection()
 {
     toy::Actor owner(nullptr);
@@ -989,6 +1017,7 @@ static void TestLocalLightSelection()
 
 void RunRenderTests()
 {
+    TestSpotShadows();
     TestLocalLightSelection();
     TestComputeQueue();
     TestRigidAttachments();
