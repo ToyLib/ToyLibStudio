@@ -1,5 +1,6 @@
 #include "Render/VK/Pipeline/VKPipelinePresets.h"
 #include "Render/VK/VKPushConstants.h"
+#include "Render/FrameQueue.h"
 
 namespace toy
 {
@@ -107,20 +108,15 @@ static void AddSet3_ShadowSample(VKPipelineDesc& d)
     VKDescriptorSetLayoutDesc set3{};
     set3.set = 3;
 
-    set3.bindings.push_back({
-        .binding = 0,
-        .type    = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,
-        .count   = 1,
-        .stages  = VK_SHADER_STAGE_FRAGMENT_BIT
-    });
-
-    set3.bindings.push_back({
-        .binding = 1,
-        .type    = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,
-        .count   = 1,
-        .stages  = VK_SHADER_STAGE_FRAGMENT_BIT
-    });
-
+    for (uint32_t i = 0; i < kShadowMapCount; ++i)
+    {
+        set3.bindings.push_back({
+            .binding = i,
+            .type    = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,
+            .count   = 1,
+            .stages  = VK_SHADER_STAGE_FRAGMENT_BIT
+        });
+    }
     d.setLayouts.push_back(set3);
 }
 

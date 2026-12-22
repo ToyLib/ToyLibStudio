@@ -4,7 +4,9 @@
 #include "Entry.h"
 #include "Common/Project.h"
 #include "KitStudio/GearPaths.h"
-#include "Common/PreviewGuides.h"
+#include "GearEditor/PreviewGuides.h"
+#include "GearEditor/Environment/LocalLightEditor.h"
+#include "Graphics/Mesh/PrimitiveComponent.h"
 #include "KitParticle/ParticleDefinition.h"
 #include "ToyLib.h"
 #include "GearUI/ImGuiSystem.h"
@@ -38,6 +40,9 @@ struct ParticleDesigner::Workspace
     bool failed = false, grid = true;
     Actor* actor = nullptr;
     ParticleComponent* preview = nullptr;
+    PrimitiveComponent* floor = nullptr;
+    bool lightGuides = true;
+    bool showFloor = true;
     Vector3 target = Vector3::Zero;
     float yaw = .55f, pitch = .3f, distance = 5;
     gear::ImGuiSystem::PanelHandle panel, controls;
@@ -92,6 +97,8 @@ struct ParticleDesigner::Workspace
         {
             app.GetRenderer()->WaitIdle();
         }
+        floor->SetVisible(showFloor && draft.light.has_value());
+        floor->SetLocalPositon(draft.desc.emission.offset - Vector3::UnitY);
         auto* next = draft.Attach(*actor, {}, preview);
         if (!next)
         {
@@ -154,6 +161,10 @@ struct ParticleDesigner::Workspace
         project = next;
         project.Mount(*app.GetAssetManager());
         actor = app.GetActorManager()->Create<Actor>();
+        floor = actor->CreateComponent<PrimitiveComponent>();
+        floor->SetPlane(30, 30);
+        floor->SetColor(Vector3(.35f, .35f, .35f));
+        floor->SetVisible(false);
         draft = {};
         opened.clear();
         baseline = ParticleJson(draft);
@@ -476,6 +487,22 @@ struct ParticleDesigner::Workspace
         changed |= ImGui::ColorEdit3("Tint",&d.render.tint.x);
         changed |= ImGui::SliderFloat("Opacity",&d.render.opacity,0,1);
         changed |= ImGui::Checkbox("Additive blend",&d.render.additive);
+        ImGui::SeparatorText("Effect light");
+        bool hasLight = draft.light.has_value();
+        if (ImGui::Checkbox("Attach light", &hasLight))
+        {
+            if (hasLight) draft.light.emplace();
+            else draft.light.reset();
+            changed = true;
+        }
+        if (draft.light)
+        {
+            ImGui::PushID("effect-light");
+            changed |= gear::EditLocalLight(*draft.light);
+            ImGui::Checkbox("Light guides", &lightGuides);
+            if (ImGui::Checkbox("Preview floor", &showFloor)) floor->SetVisible(showFloor);
+            ImGui::PopID();
+        }
         if (changed)
         {
             Play();
@@ -564,6 +591,8 @@ struct ParticleDesigner::Workspace
             proj.mat[2][0] = -width / size.x;
             renderer->SetProjectionMatrix(proj);
             studio::PreviewGuides world{view, proj, size, ImGui::GetWindowDrawList()};
+            if (lightGuides && draft.light && preview)
+                gear::DrawLightGuide(world, *draft.light, Matrix4::CreateTranslation(preview->GetEmitterPosition()));
             if (grid)
             {
                 world.Grid(std::min(50.f, distance));

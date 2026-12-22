@@ -5,6 +5,31 @@
     "font": "ToyKit/Font/rounded-mplus-1c-bold.ttf",
     "fontSize": 40,
     "fitToGroundPlane": true,
+    "lights": [
+      {
+        "bone": "sword",
+        "light": {
+          "color": [
+            0.5,
+            0.8125,
+            1.0
+          ],
+          "constant": 1.0,
+          "enabled": false,
+          "intensity": 5.0,
+          "linear": 0.25,
+          "name": "SwordHit",
+          "position": [
+            0.0,
+            0.006500000134110451,
+            0.0
+          ],
+          "quadratic": 0.5,
+          "radius": 3.0,
+          "type": "Point"
+        }
+      }
+    ],
     "lockedTexture": "",
     "nameColor": [
       1.0,

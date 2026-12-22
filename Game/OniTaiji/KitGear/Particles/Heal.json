@@ -1,6 +1,12 @@
 {
   "format": "ToyKit.Particle.1",
   "id": "Heal",
+  "light": {
+    "type": "Point",
+    "color": [0.3, 0.8, 0.4],
+    "intensity": 3.0,
+    "radius": 28.0
+  },
   "mode": "Smoke",
   "texture": "KitGear/Textures/Magic/parts.jpg",
   "maxParticles": 50,

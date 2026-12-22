@@ -104,6 +104,13 @@ struct WalkOffset
     float x = 0, z = 0, speed = 2;
     float stopDistance = -1; // use the character default when omitted
 };
+// Borrowed for the synchronous request, like input and target.
+struct LightSwitch
+{
+    std::string_view name;
+    bool enabled;
+};
+
 struct ActionRequest
 {
     std::string id;
@@ -114,6 +121,7 @@ struct ActionRequest
     WalkOffset offset{};
     const Prefab* leader = nullptr;
     const character::StateTuning* tuning = nullptr;
+    std::optional<LightSwitch> light{};
     const character::StateTuning& State() const
     {
         static const character::StateTuning defaults;
@@ -272,12 +280,13 @@ struct BehaviorContext
         return run ? *run : ActionRun{0, {}, {}, ActionStatus::Unknown};
     }
     bool Cancel(ActionHandle handle) const { return controller.Cancel(body, handle, owner); }
-    ActionReceipt Request(const std::string& id, const InputState* input = nullptr, WalkOffset offset = {}) const
+    ActionReceipt Request(const std::string& id, const InputState* input = nullptr, WalkOffset offset = {},
+                          std::optional<LightSwitch> light = {}) const
     {
         ActionHandle handle = 0;
         const char* reason = "undeclared Action";
         auto result = std::ranges::find(allowed, id) == allowed.end() ? ActionResult::Unavailable :
-                      controller.Request(body, {id, input, target.Resolve(), home, dt, offset, leader.Resolve(), &tuning}, reason, owner, handle);
+                      controller.Request(body, {id, input, target.Resolve(), home, dt, offset, leader.Resolve(), &tuning, light}, reason, owner, handle);
         if (onResult)
         {
             onResult(id, result, reason);

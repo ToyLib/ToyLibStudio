@@ -37,6 +37,20 @@
       0.0
     ]
   },
+  "lights": [
+    {
+      "name": "Campfire",
+      "type": "Point",
+      "enabled": true,
+      "constant": 1.0,
+      "linear": 0.09000000357627869,
+      "quadratic": 0.03200000151991844,
+      "position": [0.0, 0.0, 0.0],
+      "color": [1.0, 0.5, 0.0],
+      "intensity": 3.0,
+      "radius": 28.0
+    }
+  ],
   "particles": [
     {
       "offset": [
@@ -45,7 +59,8 @@
         0.0
       ],
       "scale": 1.0,
-      "type": "Fire"
+      "type": "Fire",
+      "useLight": false
     }
   ],
   "rotation": [

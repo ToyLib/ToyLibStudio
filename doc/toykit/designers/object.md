@@ -6,6 +6,17 @@
 
 ランチャーの **ToyKit Gear → Object Designer** を開きます。Character Designer と同じくゲームとは独立したツールです。ここでは OniTaiji のモデルを使い、上に乗れるレンガを作ります。
 
+## 物にライトを取り付ける
+
+**Lights → Add point light** で点光源、**Add spot light** でスポットライトを追加します。**Light guides** で点光源の半径、スポットの内外角と照射先を確認できます。
+
+- **Position** は Object の原点からの相対位置です。原点に置くなら `0, 0, 0` のままにします。
+- **Spot** の **Target** も同じ原点から指定します。街灯なら Position を `0, 5, 0`、Target を `0, 0, 0` にすると足元を照らします。内角と外角は中心軸からの半角（度）です。
+- 移動・回転・拡縮は取り付け位置と照射先に反映されます。**Radius** はワールド単位です。**Remove light** でそのライトだけを削除します。
+- **Particles → Use particle light** を外すと、配置した粒子の付属光を抑止できます。OniTaiji の Campfire は Object 側に1灯を持ち、Fire の付属光をオフにしています。
+
+Point と Spot の登録数に上限はありません。カメラから光源までの距離を Radius で割った値が小さい順に、合わせて最大16灯を描画します。物体と独立した照明は Scene Viewer の **Environment** に配置します。
+
 ## 基本図形で足場を作る
 
 1. **New → Primitive → Box** を選び、ID を `Platform` にします。モデルファイルは不要です。

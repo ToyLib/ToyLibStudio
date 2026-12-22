@@ -33,7 +33,7 @@ layout(std140, set = 0, binding = 0) uniform SceneUBO
 
     int numPointLights;
     int _plPad0, _plPad1, _plPad2;
-    VKPointLight pointLights[8];
+    VKPointLight pointLights[16];
 
     mat4 shadowVP0;
     mat4 shadowVP1;

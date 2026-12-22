@@ -17,6 +17,8 @@
 #include "Environment/GroundPlaneComponent.h"
 #include "Render/IRenderOverlay.h"
 #include "Render/LightingManager.h"
+#include "Graphics/Light/SpotLightComponent.h"
+#include "Engine/Core/Actor.h"
 #include "../../ToyLib/src/Render/VK/Pipeline/VKPipelineResolver.h"
 #include "Render/VK/Pipeline/VKPipelineLibrary.h"
 #include <string_view>
@@ -950,8 +952,73 @@ static void TestComputeQueue()
     CHECK(order == std::vector<int>({2, 4, 5}));
 }
 
+static void TestSpotShadows()
+{
+    using namespace toy;
+    Actor actor(nullptr);
+    LightingManager manager;
+    manager.RegisterPointLight(actor.CreateComponent<PointLightComponent>());
+    std::array<int, kSpotShadowCount> indices{};
+    std::array<Matrix4, kSpotShadowCount> matrices{};
+    for (int i = 1; i <= 4; ++i)
+    {
+        auto* spot = actor.CreateComponent<SpotLightComponent>();
+        spot->SetCastShadow(i != 1);
+        spot->SetLocalOffset(Vector3(i, 5, 0));
+        spot->SetLocalDirection(Vector3(0, -1, 0));
+        spot->SetConeAngles(20, 45);
+        spot->SetRadius(10);
+        manager.RegisterPointLight(spot);
+    }
+    CHECK(BuildSpotShadows(manager.BuildLightData(Matrix4::Identity), indices, matrices) == 2);
+    CHECK(indices[0] == 3 && indices[1] == 4);
+    const auto center = Vector3::TransformWithPerspDiv(Vector3(2, 0, 0), matrices[0]);
+    CHECK(std::abs(center.x) < .001f && std::abs(center.y) < .001f && center.z > 0 && center.z < 1);
+    const auto edge = Vector3::TransformWithPerspDiv(Vector3(7, 0, 0), matrices[0]);
+    CHECK(std::abs(std::abs(edge.x) - 1) < .001f);
+    CHECK(Vector3::TransformWithPerspDiv(Vector3(2, -6, 0), matrices[0]).z > 1);
+    CHECK(BuildSpotShadows({}, indices, matrices) == 0 && !indices[0] && !indices[1]);
+}
+
+static void TestLocalLightSelection()
+{
+    toy::Actor owner(nullptr);
+    toy::LightingManager manager;
+    auto add = [&](auto* light, float x, float radius) {
+        light->SetLocalOffset(Vector3(x, 0, 0));
+        light->SetRadius(radius);
+        manager.RegisterPointLight(light);
+        return light;
+    };
+    // 先に登録した遠方のライトで全枠を埋める。同点では登録順を保持する。
+    for (int i = 0; i < 100; ++i)
+        add(owner.CreateComponent<toy::PointLightComponent>(), 100.f, 10.f);
+    auto* near = add(owner.CreateComponent<toy::PointLightComponent>(), 2.f, 1.f);
+    auto* wide = add(owner.CreateComponent<toy::SpotLightComponent>(), 10.f, 20.f);
+    auto* disabled = add(owner.CreateComponent<toy::PointLightComponent>(), 0.f, 10.f);
+    disabled->SetEnabled(false);
+    add(owner.CreateComponent<toy::PointLightComponent>(), 0.f, 0.f);
+    add(owner.CreateComponent<toy::PointLightComponent>(), 0.f, 5.f)->SetIntensity(0.f);
+
+    const auto& all = manager.GetPointLights();
+    CHECK(all.size() == 105);
+    const auto selected = manager.SelectLocalLights(Vector3::Zero);
+    CHECK(selected.size() == 16 && selected[0] == wide && selected[1] == near);
+    CHECK(selected.back() == all[13]);
+    const auto data = manager.BuildLightData(Matrix4::Identity);
+    CHECK(data.numPointLights == 16 && data.pointLights[0].outerCos >= 0);
+    CHECK(data.pointLights[1].position.x == 2 && data.pointLights[1].outerCos < 0);
+
+    const auto moved = manager.BuildLightData(Matrix4::CreateTranslation(Vector3(-100, 0, 0)));
+    CHECK(moved.numPointLights == 16);
+    for (const auto& light : moved.pointLights) CHECK(light.position.x == 100);
+    CHECK(manager.GetPointLights().size() == 105);
+}
+
 void RunRenderTests()
 {
+    TestSpotShadows();
+    TestLocalLightSelection();
     TestComputeQueue();
     TestRigidAttachments();
     toy::LightingManager lights;

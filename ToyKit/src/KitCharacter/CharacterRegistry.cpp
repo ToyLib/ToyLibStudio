@@ -197,6 +197,13 @@ void CharacterRegistry::Standard(const CharacterDesc& data)
             actor.PlayAnimation(idle);
             return true;
         }});
+    ActionSpec setLight{"ToyKit.SetLight", "指定したキャラクターライトを点灯・消灯する",
+        [](Character& actor, const ActionRequest& r) {
+            return r.light && actor.SetLightEnabled(r.light->name, r.light->enabled);
+        }};
+    setLight.allowWhileBusy = true;
+    setLight.allowDuringHitStop = true;
+    RegisterAction(std::move(setLight));
     RegisterAction({"ToyKit.FaceTarget", "対象の方向を向く",
         [](Character& actor, const ActionRequest& request) {
             if (!request.target || !request.target->IsActive())
@@ -1123,7 +1130,7 @@ function Input:down(button) end
 ---@class BehaviorContext
 local Context = {}
 ---@param id ActionId
----@param input? InputState|{x?:number,z?:number,speed?:number,stopDistance?:number}
+---@param input? InputState|{x?:number,z?:number,speed?:number,stopDistance?:number}|{name:string,enabled:boolean}
 ---@return ActionResult
 ---@return integer? handle
 function Context:request(id, input) end

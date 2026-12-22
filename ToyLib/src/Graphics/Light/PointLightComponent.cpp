@@ -70,12 +70,23 @@ void PointLightComponent::OnUpdate(float /*deltaTime*/)
     // 位置は GetPosition() で取得するため、毎フレームの座標コピーは不要。
 }
 
+bool PointLightComponent::LightWorld(Matrix4& world) const
+{
+    if (mTransformSource) return mTransformSource(*GetOwner(), world);
+    world = GetOwner()->GetWorldTransform();
+    return true;
+}
+
+bool PointLightComponent::IsEnabled() const
+{
+    Matrix4 world;
+    return mIsEnabled && (!mTransformSource || LightWorld(world));
+}
+
 Vector3 PointLightComponent::GetPosition() const
 {
-    //------------------------------------------------------------------
-    // Actor のワールド変換から平行移動成分を取り出し、点光源の位置に使う。
-    //------------------------------------------------------------------
-    return GetOwner()->GetWorldTransform().GetTranslation();
+    Matrix4 world;
+    return LightWorld(world) ? Vector3::Transform(mLocalOffset, world) : Vector3::Zero;
 }
 
 } // namespace toy

@@ -1,5 +1,6 @@
 #include "KitParticle/ParticleJson.h"
 #include "KitObject/ObjectData.h"
+#include "KitLight/LocalLightJson.h"
 #include "KitStudio/GearPaths.h"
 #include "Physics/BoundingVolumeComponent.h"
 #include "Utils/JsonHelper.h"
@@ -247,6 +248,7 @@ ObjectData Decode(const Json& j)
     o.volume = number(sound.at("volume"));
     Check(o.volume >= 0 && o.volume <= 1, "Invalid volume");
     j.at("particles").get_to(o.particles);
+    if (j.contains("lights")) j.at("lights").get_to(o.lights);
     return o;
 }
 } // namespace
@@ -262,6 +264,7 @@ std::string ObjectJson(const ObjectData& o)
         {"sound", {{"file",o.sound}, {"loop",o.loop}, {"volume",o.volume}}},
         {"particles",o.particles}
     };
+    if (!o.lights.empty()) result["lights"] = o.lights;
     const bool directional = o.shadowMode == SimpleShadowMode::Directional;
     result["simpleShadow"] = {{"enabled", o.simpleShadow}, {"scale", o.shadowScale}, {"alpha", o.shadowAlpha},
                               {"mode", directional ? "Directional" : "Contact"}, {"maxStretch", o.maxStretch}};

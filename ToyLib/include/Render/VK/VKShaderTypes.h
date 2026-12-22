@@ -1,4 +1,5 @@
 #pragma once
+#include "Render/LightingManager.h"
 
 namespace toy
 {
@@ -16,7 +17,7 @@ struct VKPointLight
 {
     float position_radius[4]; // xyz=pos, w=radius
     float color_intensity[4]; // xyz=color, w=intensity
-    float atten[4];           // x=constant, y=linear, z=quadratic, w=pad
+    float atten[4];           // x=constant, y=linear, z=quadratic, w=outerCos (-1 for point)
 };
 
 struct VKSceneUBO
@@ -32,7 +33,7 @@ struct VKSceneUBO
     float fogParams[4];  // x=minDist, y=maxDist
     
     // --------------------------
-    // PointLights (GL互換: max 8)
+    // PointLights (GL互換: max 16)
     // std140 を強く意識して 16byte に揃える
     // --------------------------
     int   numPointLights;
@@ -40,13 +41,16 @@ struct VKSceneUBO
     int   _plPad1;
     int   _plPad2;
     
-    VKPointLight pointLights[8];
+    VKPointLight pointLights[kMaxScenePointLights];
     
     // shadow (Step3)
     float shadowVP0[16];
     float shadowVP1[16];
     float shadowParams[4];
     int   shadowFlags[4];   // [0] = enableShadow
+    float spotDirectionInner[kMaxScenePointLights][4]; // xyz=direction, w=innerCos
+    float spotVP0[16];
+    float spotVP1[16];
 };
 
 // SkyDome

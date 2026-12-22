@@ -168,12 +168,9 @@ void GLRenderer::Shutdown()
     }
 
     // FBO
-    glDeleteFramebuffers(kShadowCascadeCount, mShadowFBO);
-    for (int i = 0; i < kShadowCascadeCount; ++i)
-    {
-        mShadowFBO[i] = 0;
-        mLightSpaceMatrix[i] = Matrix4::Identity;
-    }
+    glDeleteFramebuffers(kShadowMapCount, mShadowFBO);
+    for (auto& fbo : mShadowFBO) fbo = 0;
+    for (auto& matrix : mLightSpaceMatrix) matrix = Matrix4::Identity;
 
     // Shaders（GLプログラムオブジェクトを解放。コンテキスト破棄より前に行う）
     //  - GLShader はデストラクタで解放しないので、clear() の前に Unload() する
@@ -268,14 +265,16 @@ void GLRenderer::SetVSync(bool enable)
 
 bool GLRenderer::InitializeShadowMapping()
 {
-    glGenFramebuffers(kShadowCascadeCount, mShadowFBO);
+    glGenFramebuffers(kShadowMapCount, mShadowFBO);
 
-    for (int i = 0; i < kShadowCascadeCount; ++i)
+    for (int i = 0; i < kShadowMapCount; ++i)
     {
         glBindFramebuffer(GL_FRAMEBUFFER, mShadowFBO[i]);
 
         mShadowMapTexture[i] = std::make_shared<Texture>();
-        mShadowMapTexture[i]->CreateShadowMap(mShadowFBOWidth, mShadowFBOHeight);
+        const bool spot = i >= kShadowCascadeCount;
+        mShadowMapTexture[i]->CreateShadowMap(spot ? kSpotShadowSize : mShadowFBOWidth,
+                                              spot ? kSpotShadowSize : mShadowFBOHeight);
 
         glFramebufferTexture2D(
             GL_FRAMEBUFFER,
@@ -303,16 +302,17 @@ bool GLRenderer::InitializeShadowMapping()
 
 Matrix4 GLRenderer::GetLightSpaceMatrix(int cascadeIndex) const
 {
-    if (cascadeIndex < 0 || cascadeIndex >= kShadowCascadeCount)
+    if (cascadeIndex < 0 || cascadeIndex >= kShadowMapCount)
     {
         return Matrix4::Identity;
     }
+    if (cascadeIndex >= kShadowCascadeCount) return mSpotShadowVP[cascadeIndex - kShadowCascadeCount];
     return mLightSpaceMatrix[cascadeIndex];
 }
 
 std::shared_ptr<Texture> GLRenderer::GetShadowMapTexture(int cascadeIndex) const
 {
-    if (cascadeIndex < 0 || cascadeIndex >= kShadowCascadeCount)
+    if (cascadeIndex < 0 || cascadeIndex >= kShadowMapCount)
     {
         return nullptr;
     }
@@ -392,7 +392,7 @@ void GLRenderer::UploadSceneUBO()
     //----------------------------------------------------------
     if (mLightingManager)
     {
-        const SceneLightData d = mLightingManager->BuildLightData(mViewMatrix);
+        const SceneLightData& d = mViewLights;
 
         data.cameraAndSun[3] = d.sunIntensity;
 
@@ -414,8 +414,7 @@ void GLRenderer::UploadSceneUBO()
 
         data.numPointLights = d.numPointLights;
 
-        const int plCount = std::min(d.numPointLights, 8);
-        for (int i = 0; i < plCount; ++i)
+        for (int i = 0; i < d.numPointLights; ++i)
         {
             const PointLightData& pl = d.pointLights[i];
 
@@ -432,6 +431,11 @@ void GLRenderer::UploadSceneUBO()
             data.plAtten[i][0] = pl.constant;
             data.plAtten[i][1] = pl.linear;
             data.plAtten[i][2] = pl.quadratic;
+            data.plAtten[i][3] = pl.outerCos;
+            data.spotDirectionInner[i][0] = pl.direction.x;
+            data.spotDirectionInner[i][1] = pl.direction.y;
+            data.spotDirectionInner[i][2] = pl.direction.z;
+            data.spotDirectionInner[i][3] = pl.innerCos;
         }
 
         data.fogColor[0] = d.fogColor.x;
@@ -459,6 +463,7 @@ void GLRenderer::UploadSceneUBO()
     data.shadowParams[1] = GetCascadeBlend();
     data.shadowParams[2] = GetShadowBias();
     data.shadowParams[3] = mLightingManager ? mLightingManager->GetDirectionalLight().ShadowStrength : 1.0f;
+    StoreSpotShadows(data.shadowFlags, data.spotVP0, data.spotVP1);
     data.shadowFlags[0]  = static_cast<int>(IsShadowEnabled());
 
     //----------------------------------------------------------

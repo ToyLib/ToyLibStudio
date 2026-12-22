@@ -10,13 +10,14 @@
 namespace toy {
 
 void FrameQueueBuilder::Build(std::span<VisualComponent* const> visuals, const Matrix4& viewProjection,
-                              const std::array<Matrix4, kShadowCascadeCountMax>& lightMatrices, const Actor* hidden)
+                              std::span<const Matrix4> lightMatrices, const Actor* hidden)
 {
     frame.Clear();
     auto& queue = frame.queue;
     const Frustum camera = BuildFrustumFromMatrix(viewProjection);
-    std::array<Frustum, kShadowCascadeCountMax> cascades;
-    for (size_t c = 0; c < cascades.size(); ++c)
+    std::array<Frustum, kShadowMapCount> cascades;
+    const size_t count = std::min(lightMatrices.size(), cascades.size());
+    for (size_t c = 0; c < count; ++c)
     {
         cascades[c] = BuildFrustumFromMatrix(lightMatrices[c]);
     }
@@ -37,7 +38,7 @@ void FrameQueueBuilder::Build(std::span<VisualComponent* const> visuals, const M
             auto* collider = owner ? owner->GetComponent<ColliderComponent>() : nullptr;
             const auto* bounds = collider ? collider->GetBoundingVolume() : (owner ? owner->GetComponent<BoundingVolumeComponent>() : nullptr);
             const Cube box = bounds ? bounds->GetWorldAABB() : Cube{};
-            for (size_t c = 0; c < cascades.size(); ++c)
+            for (size_t c = 0; c < count; ++c)
             {
                 if (bounds && !FrustumIntersectsAABB(cascades[c], box))
                 {

@@ -16,6 +16,9 @@ inline bool IsUI(const RenderItem& item)
 } // namespace render
 
 constexpr int kShadowCascadeCountMax = 2;
+constexpr int kSpotShadowCount = 2;
+constexpr int kSpotShadowSize = 1024;
+constexpr int kShadowMapCount = kShadowCascadeCountMax + kSpotShadowCount;
 
 //==============================================================================
 // FrameBuckets
@@ -38,7 +41,7 @@ struct FrameBuckets
 
     // Shadow caster (RenderPass::Shadow) — カスケードごとに分離
     //  （各カスケードのライト視錐台と交差する item だけをそのカスケードへ積む）
-    std::vector<uint32_t> shadowCaster[kShadowCascadeCountMax];
+    std::vector<uint32_t> shadowCaster[kShadowMapCount];
 
     void Clear()
     {

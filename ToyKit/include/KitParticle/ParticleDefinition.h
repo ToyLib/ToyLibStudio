@@ -1,4 +1,6 @@
 #pragma once
+#include "KitLight/LocalLightDesc.h"
+#include <optional>
 #include "Graphics/Effect/ParticleDesc.h"
 #include <filesystem>
 #include <vector>
@@ -21,6 +23,7 @@ struct ParticleRef
     Vector3 offset    { Vector3::Zero };
     float scale       { 1 };
     bool followCamera { false };
+    bool useLight { true };
 };
 
 //=============================================================================
@@ -32,7 +35,9 @@ struct ParticleDefinition
 {
     std::string id, texture;
     ParticleDesc desc;
-    ParticleComponent* Attach(Actor& actor, const ParticleRef& ref = {}, ParticleComponent* reuse = nullptr) const;
+    std::optional<LocalLightDesc> light;
+    ParticleComponent* Attach(Actor& actor, const ParticleRef& ref = {}, ParticleComponent* reuse = nullptr,
+                              bool play = true) const;
 };
 
 std::string ParticleJson(const ParticleDefinition& value);

@@ -1,4 +1,5 @@
 #pragma once
+#include "KitLight/LocalLightDesc.h"
 
 #include "Asset/Geometry/Polygon.h"
 #include "Graphics/Billboard/BillboardComponent.h"
@@ -42,6 +43,7 @@ struct ObjectData
     bool loop    { true };
     float volume { 1 };
     std::vector<ParticleRef> particles;
+    std::vector<LocalLightDesc> lights;
 
     // 表示元は model、texture、primitive のいずれか一つ。
     std::string texture;

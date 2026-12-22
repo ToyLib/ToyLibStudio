@@ -39,48 +39,46 @@
       ]
     },
     "intensity": 1.0,
-    "pointLights": [
+    "localLights": [
       {
-        "enabled": true,
         "name": "Campfire",
-        "data": {
-          "color": [
-            1.0,
-            0.5,
-            0.0
-          ],
-          "intensity": 3.0,
-          "position": [
-            -8.0,
-            0.0,
-            -30.0
-          ],
-          "radius": 28.0,
-          "constant": 1.0,
-          "linear": 0.09000000357627869,
-          "quadratic": 0.03200000151991844
-        }
+        "type": "Point",
+        "enabled": true,
+        "color": [
+          1.0,
+          0.5,
+          0.0
+        ],
+        "intensity": 3.0,
+        "position": [
+          -8.0,
+          0.0,
+          -30.0
+        ],
+        "radius": 28.0,
+        "constant": 1.0,
+        "linear": 0.09000000357627869,
+        "quadratic": 0.03200000151991844
       },
       {
-        "enabled": true,
         "name": "WaterEffect",
-        "data": {
-          "color": [
-            0.5,
-            0.5,
-            1.0
-          ],
-          "intensity": 3.0,
-          "position": [
-            8.0,
-            4.0,
-            -30.0
-          ],
-          "radius": 28.0,
-          "constant": 1.0,
-          "linear": 0.09000000357627869,
-          "quadratic": 0.03200000151991844
-        }
+        "type": "Point",
+        "enabled": true,
+        "color": [
+          0.5,
+          0.5,
+          1.0
+        ],
+        "intensity": 3.0,
+        "position": [
+          8.0,
+          4.0,
+          -30.0
+        ],
+        "radius": 28.0,
+        "constant": 1.0,
+        "linear": 0.09000000357627869,
+        "quadratic": 0.03200000151991844
       }
     ]
   },

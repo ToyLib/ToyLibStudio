@@ -188,8 +188,8 @@ void SceneEnvironment::Reset()
     mLights.clear();
     mSettings = mSaved;
     RestartParticles();
-    mSettings.lighting.pointLights.clear();
-    for (const auto& l : mSaved.lighting.pointLights)
+    mSettings.lighting.localLights.clear();
+    for (const auto& l : mSaved.lighting.localLights)
     {
         AddLight(l);
     }
@@ -198,16 +198,15 @@ void SceneEnvironment::Reset()
 }
 
 
-bool SceneEnvironment::AddLight(const EnvironmentLight& light)
+bool SceneEnvironment::AddLight(const LocalLightDesc& light)
 {
-    if (mLights.size() >= kMaxScenePointLights)
+    if (!light.IsValid())
     {
         return false;
     }
     // 固定光源は更新不要。シーンが直接所有し、削除時に照明リストから即座に外す。
     auto actor = std::make_unique<Actor>(&mApp);
-    actor->CreateComponent<PointLightComponent>();
-    mSettings.lighting.pointLights.push_back(light);
+    mSettings.lighting.localLights.push_back(light);
     mLights.push_back(std::move(actor));
     ApplyLight(mLights.size() - 1);
     return true;
@@ -215,19 +214,10 @@ bool SceneEnvironment::AddLight(const EnvironmentLight& light)
 
 void SceneEnvironment::ApplyLight(size_t index)
 {
-    const auto& light = mSettings.lighting.pointLights.at(index);
+    const auto& light = mSettings.lighting.localLights.at(index);
     auto& actor = mLights.at(index);
     actor->SetActorID(light.name);
-    const auto& p = light.data;
-    actor->SetPosition(p.position);
-    auto* l = Light(index);
-    l->SetEnabled(light.enabled);
-    l->SetColor(p.color);
-    l->SetIntensity(p.intensity);
-    l->SetRadius(p.radius);
-    l->SetConstant(p.constant);
-    l->SetLinear(p.linear);
-    l->SetQuadratic(p.quadratic);
+    ApplyLocalLight(*actor, light, Light(index));
 }
 
 void SceneEnvironment::RemoveLight(size_t index)
@@ -237,7 +227,7 @@ void SceneEnvironment::RemoveLight(size_t index)
         return;
     }
     mLights.erase(mLights.begin() + index);
-    mSettings.lighting.pointLights.erase(mSettings.lighting.pointLights.begin() + index);
+    mSettings.lighting.localLights.erase(mSettings.lighting.localLights.begin() + index);
 }
 
 PointLightComponent* SceneEnvironment::Light(size_t index) const

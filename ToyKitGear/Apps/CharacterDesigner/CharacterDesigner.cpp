@@ -9,6 +9,7 @@
 #include "BehaviorDesigner.h"
 #include "AppearancePanel.h"
 #include "MarkerPanel.h"
+#include "LightPanel.h"
 #include "KitCharacter/CharacterCreateInfo.h"
 #include "Physics/PhysWorld.h"
 #include "Guides.h"
@@ -70,6 +71,7 @@ struct CharacterDesigner::Workspace
     bool showAxes = true;
     CharacterDesc character;
     AppearancePanel appearance{app};
+    LightPanel lightPanel;
     MarkerPanel markers;
     bool markersTabActive = false;
     BehaviorIndex index;
@@ -263,6 +265,7 @@ struct CharacterDesigner::Workspace
         meshBounds = toy::BoundingVolumeComponent::MeshBounds(mesh->GetVertexArray());
         clip = IdleClip();
         skin->Animation()->Play(clip);
+        lightPanel.Load(*skin, character.appearance.lights);
         rate = 1;
     }
 
@@ -866,7 +869,11 @@ struct CharacterDesigner::Workspace
 
     void Markers() { markers.Draw(character.markers, height, top); }
 
-    void Appearance() { appearance.Draw(character); }
+    void Appearance()
+    {
+        lightPanel.Draw(*skin, character.appearance.lights);
+        appearance.Draw(character);
+    }
 
     void Colliders()
     {
@@ -900,6 +907,7 @@ struct CharacterDesigner::Workspace
     std::string ClipIssue() const
     {
         const auto mesh = skin->GetMesh();
+        if (auto issue = lightPanel.Issue(character.appearance.lights); !issue.empty()) return issue;
         return mesh ? MotionIssue(character, mesh->GetAnimationClips().size()) : "先にモデルを選択してください。";
     }
 
@@ -1010,6 +1018,7 @@ struct CharacterDesigner::Workspace
             BehaviorTip(behaviorScreen ? "先に Behavior Designer を閉じてください。" :
                         registry.offline ? "ゲームの実装が未リンクです。" : !known ? "未登録の Action です。" :
                         !allowed ? "Player 専用です。" : !available ? "個体やシーンの実装が必要なため、単体では実行できません。" :
+                        id == "ToyKit.SetLight" ? "先頭のライトを初期設定と逆の状態にします。" :
                         "この Action だけを試します。複数の状態で使う場合は最初の状態の設定を使います。");
             ImGui::EndDisabled();
             ImGui::SameLine();
@@ -1678,6 +1687,7 @@ struct CharacterDesigner::Workspace
         {
             guides.Axes();
         }
+        lightPanel.DrawGuides(guides, c.appearance.lights);
         DrawGuides(guides, top);
     }
 

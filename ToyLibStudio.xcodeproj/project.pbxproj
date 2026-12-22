@@ -205,6 +205,7 @@
 			membershipExceptions = (
 				src/GearEditor/AudioPanel.cpp,
 				src/GearEditor/Environment/EnvironmentEditor.cpp,
+				src/GearEditor/Environment/LocalLightEditor.cpp,
 				src/GearEditor/Environment/ParticleEditor.cpp,
 				src/GearEditor/HUD/HudEditor_Files.cpp,
 				src/GearEditor/HUD/HudEditor_Inspector.cpp,

@@ -2,7 +2,7 @@
 #include "Entry.h"
 #include "TerrainPick.h"
 #include "Common/Project.h"
-#include "Common/PreviewGuides.h"
+#include "GearEditor/PreviewGuides.h"
 #include "Common/DesignerControls.h"
 #include "../../../ToyKitGear/src/GearEditor/Layout/TerrainEditor.h"
 #include "Camera/CameraManager.h"

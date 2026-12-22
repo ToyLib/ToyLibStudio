@@ -90,16 +90,17 @@ void VKRenderer::UpdateShadowLightMatrices()
 
 Matrix4 VKRenderer::GetLightSpaceMatrix(int cascadeIndex) const
 {
-    if (cascadeIndex < 0 || cascadeIndex >= kShadowCascadeCount || !mShadow.Ready())
+    if (cascadeIndex < 0 || cascadeIndex >= kShadowMapCount || !mShadow.Ready())
     {
         return Matrix4::Identity;
     }
+    if (cascadeIndex >= kShadowCascadeCount) return mSpotShadowVP[cascadeIndex - kShadowCascadeCount];
     return mLightVP[cascadeIndex];
 }
 
 void VKRenderer::UpdateShadowSceneUBO(int cascadeIndex)
 {
-    if (cascadeIndex < 0 || cascadeIndex >= kShadowCascadeCount || !mShadow.Ready())
+    if (cascadeIndex < 0 || cascadeIndex >= kShadowMapCount || !mShadow.Ready())
     {
         return;
     }
@@ -110,7 +111,7 @@ void VKRenderer::UpdateShadowSceneUBO(int cascadeIndex)
 
     // cascade別 [frame] に書く
     VKShadowSceneUBO ubo{};
-    std::memcpy(ubo.lightVP, &mLightVP[cascadeIndex], sizeof(float) * 16);
+    std::memcpy(ubo.lightVP, GetLightSpaceMatrix(cascadeIndex).GetAsFloatPtr(), sizeof(ubo.lightVP));
 
     mShadow.Upload(cascadeIndex, mFrame.Index(), ubo);
 }
@@ -146,8 +147,9 @@ void VKRenderer::DrawShadowPass()
 
     // ライト行列は UpdateShadowLightMatrices()（BuildFrameQueue 内）で計算済み
 
-    for (int ci = 0; ci < kShadowCascadeCount; ++ci)
+    for (int ci = 0; ci < mActiveShadowMaps; ++ci)
     {
+        const auto extent = mShadow.Extent(ci);
         mShadow.BeginWrite(cmd, ci);
         UpdateShadowSceneUBO(ci);
 
@@ -168,7 +170,7 @@ void VKRenderer::DrawShadowPass()
 
         VkRenderingInfo rendering{};
         rendering.sType = VK_STRUCTURE_TYPE_RENDERING_INFO;
-        rendering.renderArea.extent = mShadow.Extent();
+        rendering.renderArea.extent = extent;
         rendering.layerCount = 1;
         rendering.pDepthAttachment = &depth;
         vkCmdBeginRendering(cmd, &rendering);
@@ -176,15 +178,15 @@ void VKRenderer::DrawShadowPass()
         VkViewport vp{};
         vp.x = 0.0f;
         vp.y = 0.0f;
-        vp.width = (float)mShadow.Extent().width;
-        vp.height = (float)mShadow.Extent().height;
+        vp.width = (float)extent.width;
+        vp.height = (float)extent.height;
         vp.minDepth = 0.0f;
         vp.maxDepth = 1.0f;
         vkCmdSetViewport(cmd, 0, 1, &vp);
 
         VkRect2D sc{};
         sc.offset = {0, 0};
-        sc.extent = mShadow.Extent();
+        sc.extent = extent;
         vkCmdSetScissor(cmd, 0, 1, &sc);
 
         //------------------------------------------------------
@@ -200,6 +202,7 @@ void VKRenderer::DrawShadowPass()
 
 void VKRenderer::RestoreAfterShadowPass()
 {
-    // 各カスケードの描画終了時に読み取り用への切り替えが済んでいる。
+    // メイン視点の選別と全ライト行列が確定した時点で一度だけ転送する。
+    UpdateSceneUBO_World();
 }
 } // namespace toy

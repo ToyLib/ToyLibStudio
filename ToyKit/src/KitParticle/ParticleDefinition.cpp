@@ -1,6 +1,8 @@
 #include "KitCore/ProjectPaths.h"
 #include "Utils/Log.h"
 #include "KitParticle/ParticleJson.h"
+#include "KitLight/LocalLightJson.h"
+#include "Graphics/Light/SpotLightComponent.h"
 #include "Graphics/Effect/ParticleComponent.h"
 #include "Asset/AssetManager.h"
 #include "KitStudio/GearPaths.h"
@@ -52,6 +54,7 @@ ParticleDefinition Decode(const Json& j)
     Check(p.texture.starts_with(GearPaths::Prefix(GearPaths::Textures)) && path.has_filename() &&
           path.lexically_normal() == path && p.texture.find_first_of("\\:") == std::string::npos &&
           p.texture.find('\0') == std::string::npos, "Invalid particle texture");
+    if (j.contains("light")) p.light = j.at("light").get<LocalLightDesc>();
     auto& d = p.desc;
     const auto mode = std::find(std::begin(ParticleModes), std::end(ParticleModes), j.at("mode").get<std::string>());
     Check(mode != std::end(ParticleModes), "Unknown particle mode");
@@ -90,6 +93,7 @@ ParticleDefinition Decode(const Json& j)
 void to_json(Json& j, const ParticleRef& r)
 {
     j = {{"type",r.type},{"offset",XYZ(r.offset)},{"scale",r.scale}};
+    if (!r.useLight) j["useLight"] = false;
     if (r.followCamera)
     {
         j["followCamera"] = true;
@@ -103,6 +107,7 @@ void from_json(const Json& j, ParticleRef& r)
     r.offset = Vector(j.value("offset", XYZ(Vector3::Zero)));
     r.scale = j.value("scale",1.f);
     Check(std::isfinite(r.scale) && r.scale > 0, "Invalid particle scale");
+    r.useLight = j.value("useLight", true);
     r.followCamera = j.value("followCamera",false);
 }
 
@@ -110,7 +115,7 @@ std::string ParticleJson(const ParticleDefinition& p)
 {
     const auto& d = p.desc;
     Check(d.IsValid(), "Invalid particle settings");
-    return Json{
+    Json result{
         {"format","ToyKit.Particle.1"},{"id",p.id},{"texture",p.texture},{"mode",ParticleModes[int(d.mode)]},
         {"maxParticles",d.emission.capacity},{"particleLife",d.particle.lifetime},{"componentLife",d.emission.duration},
         {"size",d.particle.size},{"spawnRatePerSec",d.emission.rate},{"spawnRampSec",d.emission.ramp},
@@ -118,7 +123,9 @@ std::string ParticleJson(const ParticleDefinition& p)
         {"additiveBlend",d.render.additive},{"tint",XYZ(d.render.tint)},{"opacity",d.render.opacity},
         {"emitterOffset",XYZ(d.emission.offset)},{"wind",XYZ(d.motion.wind)},{"fieldExtent",XYZ(d.field.extent)},
         {"respawnTop",d.field.respawnTop}
-    }.dump(2);
+    };
+    if (p.light) result["light"] = *p.light;
+    return result.dump(2);
 }
 
 ParticleDefinition ReadParticle(const fs::path& file)
@@ -200,12 +207,62 @@ ParticleDefinition LoadParticle(Application& app, const std::string& id)
     }
 }
 
+namespace {
+// 光源は粒子単位で所有する。Emitter の実際の座標と再生状態を描画時に参照し、
+// Stop 後の残存期間、Pause、Clear、カメラ追従に別のタイマーや更新処理を持たせない。
+template<class Base>
+class EmitterLight final : public Base
+{
+public:
+    explicit EmitterLight(ParticleComponent& effect) : Base(effect.GetOwner()), mEffect(effect) {}
+
+    bool IsEnabled() const override
+    {
+        return Base::IsEnabled() && mEffect.IsVisible() && mEffect.Emitter().Visible();
+    }
+    Vector3 GetPosition() const override
+    {
+        return mEffect.GetEmitterPosition() +
+               Vector3::Transform(this->GetLocalOffset(), this->GetOwner()->GetWorldTransform(), 0.f);
+    }
+private:
+    ParticleComponent& mEffect;
+};
+
+class ParticleAttachment final : public ParticleComponent
+{
+public:
+    using ParticleComponent::ParticleComponent;
+    void SetLight(const std::optional<LocalLightDesc>& light, const ParticleRef& ref)
+    {
+        if (!light || !ref.useLight)
+        {
+            mLight.reset();
+            return;
+        }
+        const bool spot = light->type == LocalLightType::Spot;
+        if (!mLight || spot != (dynamic_cast<SpotLightComponent*>(mLight.get()) != nullptr))
+        {
+            mLight.reset();
+            if (spot) mLight = std::make_unique<EmitterLight<SpotLightComponent>>(*this);
+            else mLight = std::make_unique<EmitterLight<PointLightComponent>>(*this);
+        }
+        auto d = *light;
+        d.position *= ref.scale;
+        d.target *= ref.scale;
+        ConfigureLocalLight(*mLight, d);
+    }
+private:
+    std::unique_ptr<PointLightComponent> mLight;
+};
+}
+
 //=============================================================================
 // パーティクルの取り付け
 //  同じ Actor のコンポーネントだけを再利用できる。
 //  定義内の位置と大きさに配置倍率を適用してから、配置先のオフセットを加える。
 //=============================================================================
-ParticleComponent* ParticleDefinition::Attach(Actor& actor, const ParticleRef& ref, ParticleComponent* reuse) const
+ParticleComponent* ParticleDefinition::Attach(Actor& actor, const ParticleRef& ref, ParticleComponent* reuse, bool play) const
 {
     if (texture.empty() || (reuse && reuse->GetOwner() != &actor))
     {
@@ -229,10 +286,13 @@ ParticleComponent* ParticleDefinition::Attach(Actor& actor, const ParticleRef& r
     {
         return nullptr;
     }
-    auto* effect = reuse ? reuse : actor.CreateComponent<ParticleComponent>();
+    auto* effect = dynamic_cast<ParticleAttachment*>(reuse);
+    if (reuse && !effect) return nullptr;
+    if (!effect) effect = actor.CreateComponent<ParticleAttachment>();
+    effect->SetLight(light, ref);
     effect->SetTexture(tex);
     effect->Configure(d);
-    effect->Play();
+    if (play) effect->Play();
     return effect;
 }
 }

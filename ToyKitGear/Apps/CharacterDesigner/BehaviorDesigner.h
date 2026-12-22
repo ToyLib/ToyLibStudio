@@ -1089,7 +1089,7 @@ class BehaviorDesigner
             {
                 ImGui::TextDisabled("Requires %s", action.service.c_str());
             }
-            std::string code = "ctx:request(\"" + id + "\"" + (action.requiresInput ? ", input)" : action.walkOffset ? ", {x=2, z=0, speed=2})" : ")");
+            std::string code = "ctx:request(\"" + id + "\"" + std::string(ActionArguments(action)) + ")";
             if (ImGui::SmallButton("Copy"))
             {
                 ImGui::SetClipboardText(code.c_str());

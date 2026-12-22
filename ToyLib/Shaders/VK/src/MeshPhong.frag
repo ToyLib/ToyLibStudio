@@ -16,7 +16,7 @@ struct PointLight
 {
     vec4 position_radius;  // xyz=pos, w=radius
     vec4 color_intensity;  // xyz=color, w=intensity
-    vec4 atten;            // x=constant, y=linear, z=quadratic, w=pad
+    vec4 atten;            // x=constant, y=linear, z=quadratic, w=outerCos
 };
 
 layout(set=0, binding=0, std140) uniform SceneUBO
@@ -39,19 +39,24 @@ layout(set=0, binding=0, std140) uniform SceneUBO
     int  _padPL1;
     int  _padPL2;
 
-    PointLight pointLights[8];
+    PointLight pointLights[16];
 
     // ---- Shadow ----
     mat4 shadowVP0;
     mat4 shadowVP1;
     vec4 shadowParams;  // x=split0 y=blend z=strength w=bias
     ivec4 shadowFlags;   // x = enableShadow
+    vec4 spotDirectionInner[16]; // xyz=direction, w=innerCos
+    mat4 spotVP0;
+    mat4 spotVP1;
 } uScene;
 
 layout(set=1, binding=0) uniform sampler2D uBaseMap;
 
 layout(set=3, binding=0) uniform sampler2DShadow uShadowMap0;
 layout(set=3, binding=1) uniform sampler2DShadow uShadowMap1;
+layout(set=3, binding=2) uniform sampler2DShadow uSpotShadow0;
+layout(set=3, binding=3) uniform sampler2DShadow uSpotShadow1;
 
 layout(push_constant) uniform PC
 {
@@ -101,7 +106,7 @@ vec3 ComputeDirLight(vec3 N, vec3 V, vec3 L, float specPower, float toon)
 //======================================================================
 // Point light (Phong / Toon)  ※GL版移植（packed struct対応）
 //======================================================================
-vec3 ComputePointLight(PointLight light, vec3 N, vec3 V, vec3 fragPos, float specPower, float toon)
+vec3 ComputePointLight(PointLight light, vec4 spot, vec3 N, vec3 V, vec3 fragPos, float specPower, float toon)
 {
     vec3  pos   = light.position_radius.xyz;
     float radius = light.position_radius.w;
@@ -134,6 +139,16 @@ vec3 ComputePointLight(PointLight light, vec3 N, vec3 V, vec3 fragPos, float spe
 
     float attenuation =
         1.0 / (c + l * dist + q * dist * dist);
+
+    // 負の外角余弦は点光源。内外角が等しい場合は境界をぼかさない。
+    float outerCos = light.atten.w;
+    if (outerCos >= 0.0)
+    {
+        float theta = dot(-L, spot.xyz);
+        attenuation *= spot.w > outerCos
+            ? smoothstep(outerCos, spot.w, theta)
+            : step(outerCos, theta);
+    }
 
     vec3 result = vec3(0.0);
 
@@ -179,13 +194,14 @@ float ComputeFogFactor(float dist, float minDist, float maxDist)
 float ShadowPCF_3x3(sampler2DShadow smp, mat4 lightVP, vec3 worldPos, float shadowBias)
 {
     vec4 lp = lightVP * vec4(worldPos, 1.0);
-    vec3 ndc = lp.xyz / max(lp.w, 1.0e-6);
+    if (lp.w <= 0.0) return 1.0;
+    vec3 ndc = lp.xyz / lp.w;
 
     // xy だけ UV 化する
     vec2 uv = ndc.xy * 0.5 + 0.5;
 
     // z はそのまま（Vulkan の想定）
-    float refZ = ndc.z - shadowBias;
+    float refZ = ndc.z - shadowBias / max(1.0, lp.w);
 
     if (uv.x < 0.0 || uv.x > 1.0 ||
         uv.y < 0.0 || uv.y > 1.0 ||
@@ -250,10 +266,15 @@ void main()
     // lighting (GL互換：ambient + dir + point)
     vec3 lighting = uScene.ambientLight.xyz;
 
-    int nPL = clamp(uScene.numPointLights, 0, 8);
+    int nPL = clamp(uScene.numPointLights, 0, uScene.pointLights.length());
     for (int i = 0; i < nPL; ++i)
     {
-        lighting += ComputePointLight(uScene.pointLights[i], N, V, vWorldPos, specPower, toon);
+        vec3 localLight = ComputePointLight(uScene.pointLights[i], uScene.spotDirectionInner[i], N, V, vWorldPos, specPower, toon);
+        if (i + 1 == uScene.shadowFlags.y && any(greaterThan(localLight, vec3(0.0))))
+            localLight *= ShadowPCF_3x3(uSpotShadow0, uScene.spotVP0, vWorldPos, uScene.shadowParams.w);
+        if (i + 1 == uScene.shadowFlags.z && any(greaterThan(localLight, vec3(0.0))))
+            localLight *= ShadowPCF_3x3(uSpotShadow1, uScene.spotVP1, vWorldPos, uScene.shadowParams.w);
+        lighting += localLight;
     }
 
     // 平行光の影は環境光と点光源には適用しない。

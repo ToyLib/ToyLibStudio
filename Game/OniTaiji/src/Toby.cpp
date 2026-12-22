@@ -6,6 +6,7 @@
 #include "HealEffect.h"
 #include "KitCharacter/Control/PlayerControls.h"
 #include "KitCore/Audio.h"
+#include "KitGameplay/Cooldown.h"
 #include "KitGameplay/MovementUtil.h"
 #include "Physics/ColliderComponent.h"
 
@@ -22,6 +23,13 @@ struct TobyState
     toy::kit::runtime::AbilityResource magic{toy::kit::ResourcePool(100), {}};
     std::vector<std::unique_ptr<FireBall>> shots;
     std::unique_ptr<HealEffect> heal;
+    toy::kit::Cooldown swordFlash;
+
+    void FlashSword()
+    {
+        if (body.SetLightEnabled("SwordHit", true))
+            swordFlash.Start(.12f);
+    }
 
     // プレイヤー個体にだけ共有状態を作る。登録時や一覧出力時には呼ばれない。
     static std::shared_ptr<TobyState> Create(toy::Application* app, toy::kit::Character& body,
@@ -72,6 +80,12 @@ struct TobyState
     // 回復の光と発射済みの火球を更新し、寿命を迎えたものを回収する。
     void UpdateEffects(float dt)
     {
+        // 斬撃が中断されても消灯し、連続命中時は最後の命中から数える。
+        if (swordFlash.IsActive())
+        {
+            swordFlash.Update(dt);
+            if (swordFlash.IsReady()) body.SetLightEnabled("SwordHit", false);
+        }
         if (heal)
         {
             heal->Update(body.GetPosition());
@@ -114,9 +128,10 @@ public:
     void OnStarted(toy::kit::Character& body) override
     {
         toy::kit::PlaySE(State().app, toy::Mount::KitGear, "SE/Shake.wav", {.volume = .5f});
-        hit = body.OnAttackHit().Subscribe([&body, app = State().app](const auto&) {
+        hit = body.OnAttackHit().Subscribe([&body, &state = State()](const auto&) {
             body.StartHitStop(.08f);
-            toy::kit::PlaySE(app, toy::Mount::KitGear, "SE/Attack.wav", {.volume = 1.f});
+            state.FlashSword();
+            toy::kit::PlaySE(state.app, toy::Mount::KitGear, "SE/Attack.wav", {.volume = 1.f});
         });
     }
 };

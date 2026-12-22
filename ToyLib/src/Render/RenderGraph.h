@@ -1,6 +1,8 @@
 #pragma once
 
 #include "Render/PostEffect.h"
+#include "Render/FrameQueue.h"
+#include <array>
 #include "Render/SceneCaptureRequest.h"
 #include <algorithm>
 #include <cstdint>
@@ -89,11 +91,10 @@ public:
         const Id screen = Register(Image::Screen);
         const Id color = first || second ? Register(Image::Scene) : screen;
         const Id depth = Register(first || second ? Image::SceneDepth : Image::Depth);
-        const Id nearMap = Register(Image::Shadow, 0, true);
-        const Id farMap = Register(Image::Shadow, 1, true);
+        std::array<Id, kShadowMapCount> maps;
+        for (int i = 0; i < kShadowMapCount; ++i) maps[i] = Register(Image::Shadow, i, true);
         auto shadowMaps = [&](Access access) {
-            UseImage(nearMap, access);
-            UseImage(farMap, access);
+            for (Id map : maps) UseImage(map, access);
         };
 
         Id previous = None;

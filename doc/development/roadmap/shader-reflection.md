@@ -96,7 +96,7 @@ Graphics 各ステージを同一のセット定義に照合し、型競合は�
 
 | 対象 | 検査範囲 |
 |---|---|
-| Scene（set 0） | sizeof(VKSceneUBO) 内の宣言済み先頭部分、PointLight 8 個の stride と子要素。WeatherDome のカウント＋パディングは16バイト一括 |
+| Scene（set 0） | sizeof(VKSceneUBO) 内の宣言済み先頭部分、PointLight 16 個の stride と子要素。WeatherDome のカウント＋パディングは16バイト一括 |
 | Shadow（set 0）、Sky・Overlay（set 1） | 各 UBO の全メンバー。行列方向はファイルごとに既存の演算規約を保持 |
 | ParticleUpdate | VKParticleUpdatePC と入出力 VKParticleGPU の stride・vec4 境界 |
 | その他の Push と作品 SSBO | 宣言範囲・Descriptor のみ。実行時の要素数や作品内 C++ 型との一致は対象外 |

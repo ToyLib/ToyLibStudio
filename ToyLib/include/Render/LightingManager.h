@@ -1,5 +1,6 @@
 #pragma once
 #include "Utils/MathUtil.h"
+#include <array>
 #include <memory>
 #include <vector>
 
@@ -19,9 +20,16 @@ struct PointLightData
     float   linear    { 0.0f };
     float   quadratic { 0.0f };
     float   radius    { 100.0f };
+    // outerCos < 0 は全方向。
+    Vector3 direction { Vector3::Zero };
+    float innerCos { 1.0f };
+    float outerCos { -1.0f };
+    float shadowHalfAngle { 0.f }; // 度。0 は影なし。
 };
 
-static constexpr int kMaxScenePointLights = 8;
+// カメラごとの描画上限。登録数は制限しない。
+inline constexpr int kMaxScenePointLights = 16;
+using SelectedLocalLights = std::array<const class PointLightComponent*, kMaxScenePointLights>;
 
 //-------------------------------------------------------------
 // SceneLightData
@@ -175,6 +183,8 @@ public:
     // ・VK は UpdateSceneUBO_World() からこれを使う
     //---------------------------------------------------------
 
+    // 優先順の非所有参照。未使用の末尾は nullptr。
+    SelectedLocalLights SelectLocalLights(const Vector3& camera) const;
     SceneLightData BuildLightData(const Matrix4& viewMatrix) const;
 
     //---------------------------------------------------------

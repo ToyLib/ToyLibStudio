@@ -38,27 +38,26 @@
       ]
     },
     "intensity": 1,
-    "pointLights": [
+    "localLights": [
       {
         "name": "WaterEffect",
+        "type": "Point",
         "enabled": true,
-        "data": {
-          "position": [
-            8,
-            4,
-            -30
-          ],
-          "color": [
-            0.5,
-            0.5,
-            1
-          ],
-          "intensity": 3,
-          "radius": 28,
-          "constant": 1,
-          "linear": 0.09,
-          "quadratic": 0.032
-        }
+        "position": [
+          8,
+          4,
+          -30
+        ],
+        "color": [
+          0.5,
+          0.5,
+          1
+        ],
+        "intensity": 3,
+        "radius": 28,
+        "constant": 1,
+        "linear": 0.09,
+        "quadratic": 0.032
       }
     ]
   },

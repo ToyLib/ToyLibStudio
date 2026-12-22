@@ -96,12 +96,17 @@ public:
             {
                 std::string id;
                 bool needsInput, walk;
+                std::string lightName;
+                bool enabled = false;
                 Trial(std::string name, bool input, bool move) : id(std::move(name)), needsInput(input), walk(move) {}
                 void Lifecycle(rt::BehaviorContext& ctx, rt::Phase phase) override
                 {
                     if (phase == rt::Phase::Enter && !needsInput && !walk)
                     {
-                        ctx.Request(id);
+                        if (!lightName.empty())
+                            ctx.Request(id, nullptr, {}, rt::LightSwitch{lightName, enabled});
+                        else
+                            ctx.Request(id);
                     }
                 }
                 void Tick(rt::BehaviorContext& ctx, float) override
@@ -119,8 +124,16 @@ public:
                     }
                 }
             };
-            registry.behaviors["Preview.Single"] = {{single}, [id = single, spec = registry.actions.at(single)](const auto&) {
-                return std::make_unique<Trial>(id, spec.requiresInput, spec.walkOffset);
+            Trial previewAction(single, registry.actions.at(single).requiresInput, registry.actions.at(single).walkOffset);
+            if (single == "ToyKit.SetLight")
+            {
+                if (c.appearance.lights.empty()) throw std::runtime_error("Appearance でライトを追加してください。");
+                const auto& light = c.appearance.lights.front().light;
+                previewAction.lightName = light.name;
+                previewAction.enabled = !light.enabled;
+            }
+            registry.behaviors["Preview.Single"] = {{single}, [previewAction](const auto&) {
+                return std::make_unique<Trial>(previewAction);
             }};
             // Use the first listed owner, matching the order shown next to Try.
             StateDefinition trial{"Trial", "Preview.Single", {}, {}};

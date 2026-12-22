@@ -18,7 +18,9 @@
 |---|---|---|
 | [`GearEditor/EditorPanel.h`](../../../ToyKitGear/include/GearEditor/EditorPanel.h) | — | 個別 |
 | [`GearEditor/Environment/EnvironmentEditor.h`](../../../ToyKitGear/include/GearEditor/Environment/EnvironmentEditor.h) | `EnvironmentEditor` | 個別 |
+| [`GearEditor/Environment/LocalLightEditor.h`](../../../ToyKitGear/include/GearEditor/Environment/LocalLightEditor.h) | — | 個別 |
 | [`GearEditor/Environment/ParticleEditor.h`](../../../ToyKitGear/include/GearEditor/Environment/ParticleEditor.h) | — | 個別 |
+| [`GearEditor/PreviewGuides.h`](../../../ToyKitGear/include/GearEditor/PreviewGuides.h) | `PreviewGuides` | 個別 |
 | [`GearEditor/SceneSelector.h`](../../../ToyKitGear/include/GearEditor/SceneSelector.h) | `SceneSelector` | 個別 |
 | [`GearEditor/SceneViewer.h`](../../../ToyKitGear/include/GearEditor/SceneViewer.h) | `SceneViewer` | 個別 |
 
@@ -71,11 +73,11 @@
 | [`KitCharacter/BehaviorData.h`](../../../ToyKit/include/KitCharacter/BehaviorData.h) | `CompanionDesc`, `BehaviorArgs`, `StateDefinition`, `AgentSettings`, `StateTuning`, `BehaviorParameter` | 個別 |
 | [`KitCharacter/Character.h`](../../../ToyKit/include/KitCharacter/Character.h) | `Character` | 直接 |
 | [`KitCharacter/CharacterAPIExporter.h`](../../../ToyKit/include/KitCharacter/CharacterAPIExporter.h) | `CharacterAPIExporter` | 個別 |
-| [`KitCharacter/CharacterBehavior.h`](../../../ToyKit/include/KitCharacter/CharacterBehavior.h) | `Operation`, `Transition`, `Phase`, `CharacterStateMachine`, `Observation`, `Condition`, `Rule`, `RuleBasedAgent`, `ActionResult`, `WalkOffset`, `ActionRequest`, `ActionHandler`, `ActionHandle`, `ActionStatus`, `ActionRun`, `ActionInstance`, `ActionPolicy`, `ActionSpec`, `ActionController`, `ActionReceipt`, `BehaviorContext`, `Behavior`, `StateGraph` | 個別 |
+| [`KitCharacter/CharacterBehavior.h`](../../../ToyKit/include/KitCharacter/CharacterBehavior.h) | `Operation`, `Transition`, `Phase`, `CharacterStateMachine`, `Observation`, `Condition`, `Rule`, `RuleBasedAgent`, `ActionResult`, `WalkOffset`, `LightSwitch`, `ActionRequest`, `ActionHandler`, `ActionHandle`, `ActionStatus`, `ActionRun`, `ActionInstance`, `ActionPolicy`, `ActionSpec`, `ActionController`, `ActionReceipt`, `BehaviorContext`, `Behavior`, `StateGraph` | 個別 |
 | [`KitCharacter/CharacterCatalog.h`](../../../ToyKit/include/KitCharacter/CharacterCatalog.h) | `CharacterEntry`, `CharacterCatalog` | 直接 |
 | [`KitCharacter/CharacterCombat.h`](../../../ToyKit/include/KitCharacter/CharacterCombat.h) | `AttackTiming`, `CharacterCombat` | 個別 |
 | [`KitCharacter/CharacterCreateInfo.h`](../../../ToyKit/include/KitCharacter/CharacterCreateInfo.h) | `CharacterStatus`, `CharacterStatusRules`, `CharacterCreateInfo` | 直接 |
-| [`KitCharacter/CharacterDesc.h`](../../../ToyKit/include/KitCharacter/CharacterDesc.h) | `Collider`, `CharacterRole`, `CombatRequirement`, `AppearanceDesc`, `VisionDesc`, `CombatDesc`, `CharacterDesc` | 直接 |
+| [`KitCharacter/CharacterDesc.h`](../../../ToyKit/include/KitCharacter/CharacterDesc.h) | `Collider`, `CharacterRole`, `CombatRequirement`, `CharacterLightDesc`, `AppearanceDesc`, `VisionDesc`, `CombatDesc`, `CharacterDesc` | 直接 |
 | [`KitCharacter/CharacterFactory.h`](../../../ToyKit/include/KitCharacter/CharacterFactory.h) | `NPCFactory`, `EnemyFactory`, `CompanionFactory`, `EnemyTargeting` | 直接 |
 | [`KitCharacter/CharacterFile.h`](../../../ToyKit/include/KitCharacter/CharacterFile.h) | — | 個別 |
 | [`KitCharacter/CharacterMarker.h`](../../../ToyKit/include/KitCharacter/CharacterMarker.h) | `CharacterMarker` | 個別 |
@@ -114,11 +116,19 @@
 | [`KitGameplay/TargetSelector.h`](../../../ToyKit/include/KitGameplay/TargetSelector.h) | `TargetPolicy`, `TargetSelector` | 直接 |
 | [`KitGameplay/TimedRound.h`](../../../ToyKit/include/KitGameplay/TimedRound.h) | `TimedRound` | 直接 |
 
+## KitLight
+
+| 宣言元 | 型名の手掛かり | 読み込み |
+|---|---|---|
+| [`KitLight/LocalLightDesc.h`](../../../ToyKit/include/KitLight/LocalLightDesc.h) | `LocalLightType`, `LocalLightDesc` | 直接 |
+| [`KitLight/LocalLightJson.h`](../../../ToyKit/include/KitLight/LocalLightJson.h) | — | 個別 |
+
 ## KitObject
 
 | 宣言元 | 型名の手掛かり | 読み込み |
 |---|---|---|
-| [`KitObject/EffectActor.h`](../../../ToyKit/include/KitObject/EffectActor.h) | `EffectActorDesc`, `EffectActor` | 直接 |
+| [`KitObject/EffectActor.h`](../../../ToyKit/include/KitObject/EffectActor.h) | `EffectActor` | 直接 |
+| [`KitObject/EffectActorDesc.h`](../../../ToyKit/include/KitObject/EffectActorDesc.h) | `EffectAttachment`, `EffectActorDesc` | 個別 |
 | [`KitObject/ObjectData.h`](../../../ToyKit/include/KitObject/ObjectData.h) | `ObjectOutline`, `SimpleShadowMode`, `ObjectData` | 直接 |
 | [`KitObject/ObjectPlacement.h`](../../../ToyKit/include/KitObject/ObjectPlacement.h) | — | 直接 |
 | [`KitObject/SceneCaptureData.h`](../../../ToyKit/include/KitObject/SceneCaptureData.h) | `CaptureMount`, `CaptureAttachment`, `MountedCapture`, `SceneCaptureData` | 直接 |
@@ -165,7 +175,7 @@
 | [`KitScene/SceneAudio.h`](../../../ToyKit/include/KitScene/SceneAudio.h) | `BGMMode`, `SceneAudioDesc`, `SceneAudio` | 個別 |
 | [`KitScene/SceneCharacters.h`](../../../ToyKit/include/KitScene/SceneCharacters.h) | `SceneCharacters` | 個別 |
 | [`KitScene/SceneDiagnostics.h`](../../../ToyKit/include/KitScene/SceneDiagnostics.h) | `SceneDiagnostics` | 直接 |
-| [`KitScene/SceneEnvironment.h`](../../../ToyKit/include/KitScene/SceneEnvironment.h) | `EnvironmentLight`, `SkyType`, `TimeDesc`, `WeatherDesc`, `LightingDesc`, `FogDesc`, `EnvironmentDesc`, `SceneEnvironment` | 個別 |
+| [`KitScene/SceneEnvironment.h`](../../../ToyKit/include/KitScene/SceneEnvironment.h) | `SkyType`, `TimeDesc`, `WeatherDesc`, `LightingDesc`, `FogDesc`, `EnvironmentDesc`, `SceneEnvironment` | 個別 |
 | [`KitScene/SceneLayoutDesc.h`](../../../ToyKit/include/KitScene/SceneLayoutDesc.h) | `PlacementDesc`, `MarkerRoute`, `MarkerDesc`, `ResolvedMarkerRoute`, `MarkerView`, `PlayArea`, `OceanSettings`, `GroundDesc`, `BackgroundFit`, `Background2DDesc`, `SceneLayoutDesc` | 直接 |
 | [`KitScene/SceneLayoutDocument.h`](../../../ToyKit/include/KitScene/SceneLayoutDocument.h) | `SceneLayoutDocument` | 直接 |
 | [`KitScene/ScenePostEffect.h`](../../../ToyKit/include/KitScene/ScenePostEffect.h) | `SceneEffectStage`, `ScenePostEffectSettings`, `PostEffectPlayback`, `ScenePostEffect` | 個別 |

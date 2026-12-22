@@ -217,8 +217,8 @@ ToyKit の [SceneEnvironment](../../../ToyKit/include/KitScene/SceneEnvironment.
 - **Distance scale** は 0.1〜5 倍です。**Sky** が Weather で **Weather fog** がオンの場合に限り、SIMPLE 1.2、CLEAR 1、CLOUDY 0.8、RAIN 0.6、STORM 0.3、SNOW 0.4 の係数を使います。例えば雨天で倍率 2、基準終了距離 200 なら 2 × 0.6 × 200 = 240 です。
 - **Save** で Environment.json の `fog.distanceScale` と `fog.weatherEnabled` に保存します。省略時は倍率 1、天候補正オフです。`fog.far` は補正前の値を保持します。
 - **Sky** で空を選択します。Weather は初期設定で天候と照明を連動させ、[Space](07-environment.md#宇宙の背景) は全天球に星と星雲を描きます。None は空を描画しません。どの空でも **Manual lighting & fog → Lighting** で **Manual** を選ぶと照明と霧色を指定できます。**Overlay** は Weather と None で雨や雪などの画面効果を切り替えます。
-- **Add point light** で固定光源を追加します。名前、位置、有効状態、色、強度、半径、距離減衰を設定できます。F10 で焚き火などを移動しても固定光源の位置は変わりません。
-- 固定光源は無効なものを含めて最大8灯です。描画対象は動的光源と合わせて登録順に有効な8灯までです。Dynamic の編集はプレビューのみです。
+- **Add point light** または **Add spot light** で固定光源を追加します。Spot の Position と Target はワールド座標です。**Light guides** をオンにして編集対象を展開すると光の範囲を確認できます。移動する物体の照明は [Object Designer](../../toykit/designers/object.md) で設定します。
+- 登録数に上限はありません。固定・動的光源のうち、カメラからの距離を半径で割った値が小さい順に最大16灯を描画します。同点では登録順を優先します。停止中の光源や強度・半径が0の光源は枠を使いません。**Selected** は現在のカメラで選ばれた数です。Dynamic は読み取り専用です。
 - シーン ID があれば **Save** で標準の JSON を新規作成できます。**Save As...** には別のシーン ID を入力します。[保存先とコード設定](../../toykit/field.md#シーン-id-と保存先)も参照してください。
 - **Save** はパネル上部のファイルに保存します。実行用にコピーされた Assets を使用している場合は、再ビルド前に変更した JSON をソース側に反映してください。外部変更を検出すると保存を中止します。**Reload** はディスクから再読込し、**Reset** は最後に読み込みまたは保存した状態へ戻します。どちらも未保存の変更を破棄します。
 

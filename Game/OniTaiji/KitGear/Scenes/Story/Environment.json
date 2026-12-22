@@ -38,7 +38,7 @@
       ]
     },
     "intensity": 1.0,
-    "pointLights": []
+    "localLights": []
   },
   "fog": {
     "base": {

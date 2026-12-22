@@ -1,3 +1,4 @@
+#include "VKLocalLights.h"
 //======================================================================
 // Render/VK/VKRenderer_Descriptors.cpp
 //  ワールドと UI の定数を別々の VKUniformSet で管理する（set 0）。
@@ -178,11 +179,7 @@ void VKRenderer::UpdateSceneUBO_World()
     std::memcpy(ubo.viewProj, &viewProj, sizeof(float) * 16);
 
     // ライトデータ収集（LightingManager に一本化）
-    SceneLightData ld{};
-    if (auto lm = GetLightingManager())
-    {
-        ld = lm->BuildLightData(mViewMatrix);
-    }
+    const auto& ld = mViewLights;
 
     // Camera pos
     ubo.cameraPos[0] = ld.cameraPos.x;
@@ -212,26 +209,7 @@ void VKRenderer::UpdateSceneUBO_World()
     ubo.dirSpecular[2] = ld.dirSpecular.z;
     ubo.dirSpecular[3] = 1.0f;
 
-    // Point lights
-    ubo.numPointLights = ld.numPointLights;
-    for (int i = 0; i < ld.numPointLights; ++i)
-    {
-        const PointLightData& pl = ld.pointLights[i];
-        ubo.pointLights[i].position_radius[0] = pl.position.x;
-        ubo.pointLights[i].position_radius[1] = pl.position.y;
-        ubo.pointLights[i].position_radius[2] = pl.position.z;
-        ubo.pointLights[i].position_radius[3] = pl.radius;
-
-        ubo.pointLights[i].color_intensity[0] = pl.color.x;
-        ubo.pointLights[i].color_intensity[1] = pl.color.y;
-        ubo.pointLights[i].color_intensity[2] = pl.color.z;
-        ubo.pointLights[i].color_intensity[3] = pl.intensity;
-
-        ubo.pointLights[i].atten[0] = pl.constant;
-        ubo.pointLights[i].atten[1] = pl.linear;
-        ubo.pointLights[i].atten[2] = pl.quadratic;
-        ubo.pointLights[i].atten[3] = 0.0f;
-    }
+    StoreLocalLights(ubo, ld);
 
     // Fog
     ubo.fogColor[0] = ld.fogColor.x;
@@ -270,8 +248,7 @@ void VKRenderer::UpdateSceneUBO_World()
     }
 
     ubo.shadowFlags[0] = static_cast<int>(mEnableShadow);
-    ubo.shadowFlags[1] = 0;
-    ubo.shadowFlags[2] = 0;
+    StoreSpotShadows(ubo.shadowFlags, ubo.spotVP0, ubo.spotVP1);
     ubo.shadowFlags[3] = 0;
 
     mSceneUniformWorld.Upload(mContext.Device(), mFrame.Index(), &ubo, sizeof(ubo));

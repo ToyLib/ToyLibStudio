@@ -98,6 +98,9 @@ HUD の文字には `TextSpriteComponent`、Actor の頭上などに置く文字
 | `Pause()` / `Resume()` | 描画を維持したまま時間を止め、再開します。 |
 | `Stop()` / `Clear()` | Stop は新規発生を止め、既存粒子の寿命まで更新します。Clear は即時に消します。 |
 | `SceneCaptureComponent::Capture()` / `RenderSurfaceComponent` | シーンを描画先へキャプチャし、サーフェスで結果を表示できます。 |
+| `PointLightComponent::SetLocalOffset(offset)` | Actor のローカル座標で光源位置を指定します。 |
+| `SpotLightComponent::SetLocalDirection(direction)` / `SetConeAngles(inner, outer)` | 初期方向はローカル +Z。内外の半角は度で指定します。点光源と合わせてカメラごとに16灯まで描画します。登録数に上限はありません。 |
+| `SpotLightComponent::SetCastShadow(true)` | メイン視点のスポットライトに影を付けます。既定はオフ。レンダラーの影が有効なとき、選別済みのライトのうち影を指定した上位2灯に、各1024×1024の深度マップを使います。 |
 | `PointLightComponent::SetColor(color)` / `SetIntensity(intensity)` / `SetRadius(radius)` | 点光源の色、強度、半径を設定します。 |
 
 ### C++ で煙を出す

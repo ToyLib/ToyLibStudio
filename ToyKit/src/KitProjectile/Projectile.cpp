@@ -1,9 +1,6 @@
 #include "KitProjectile/Projectile.h"
 
 #include "Engine/Core/Application.h"
-#include "Asset/AssetManager.h"
-#include "Graphics/Effect/ParticleComponent.h"
-#include "Graphics/Light/PointLightComponent.h"
 #include "Physics/BoundingVolumeComponent.h"
 #include "Physics/ColliderComponent.h"
 
@@ -12,23 +9,9 @@ namespace toy::kit {
 //-----------------------------------------------------------------------------
 Projectile::Projectile(toy::Application* app, const ProjectileDesc& desc)
     : Prefab(app)
-    , mLightColor(desc.lightColor)
     , mLifeTime(desc.lifeTime)
 {
-    mParticle = GetActor()->CreateComponent<toy::ParticleComponent>();
-    if (!desc.particleTexture.empty())
-    {
-        const auto [textureMount, textureRelative] = GetApp()->GetAssetManager()->SplitPath(desc.particleTexture);
-        mParticle->SetTexture(GetApp()->GetAssetManager()->GetTexture(textureMount, textureRelative));
-    }
-    if (desc.particle)
-    {
-        mParticle->Configure(*desc.particle);
-    }
-
-    mLight = GetActor()->CreateComponent<toy::PointLightComponent>();
-    mLight->SetColor(mLightColor);
-    mLight->SetEnabled(false);
+    mEffect = desc.effect.Attach(*GetActor(), false);
 
     if (desc.colliderHalfSize > 0.0f)
     {
@@ -79,17 +62,7 @@ void Projectile::UpdateMotion(float dt, const ColliderComponent* lockedTarget)
 //=============================================================================
 void Projectile::SetVisible(bool visible)
 {
-    if (visible)
-    {
-        mParticle->Play();
-        mLight->SetEnabled(true);
-        mLight->SetColor(mLightColor);
-    }
-    else
-    {
-        mParticle->Clear();
-        mLight->SetEnabled(false);
-    }
+    mEffect.SetVisible(visible);
 }
 
 void Projectile::SetCollisionEnabled(bool enabled)

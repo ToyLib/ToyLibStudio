@@ -268,6 +268,19 @@ void CodeEnvironmentValidation()
     EnvironmentDesc invalid;
     invalid.lighting.sun.Position = invalid.lighting.sun.Target;
     CHECK(rejects(invalid));
+    invalid = {};
+    auto& light = invalid.lighting.localLights.emplace_back();
+    light.type = LocalLightType::Spot;
+    light.target = light.position;
+    CHECK(rejects(invalid));
+    light.target = Vector3::UnitZ;
+    light.innerAngle = 45;
+    CHECK(rejects(invalid));
+    light.outerAngle = 45;
+    CHECK(!rejects(invalid));
+    EnvironmentDesc many;
+    many.lighting.localLights.resize(100);
+    CHECK(ParseEnvironment(EnvironmentJson(many)).lighting.localLights == many.lighting.localLights);
 }
 
 void EnvironmentDefaults()
@@ -276,23 +289,25 @@ void EnvironmentDefaults()
     using toy::kit::detail::DecodeEnvironment;
     EnvironmentDesc d;
     CHECK(EnvironmentJson(ParseEnvironment("{}")) == EnvironmentJson(d));
-    const auto sparse = ParseEnvironment(R"({"sky":"Space","lighting":{"automatic":false,"pointLights":[{}]}})");
-    CHECK(sparse.lighting.automatic == false && sparse.lighting.pointLights[0].name == EnvironmentLight{}.name);
+    const auto sparse = ParseEnvironment(R"({"sky":"Space","lighting":{"automatic":false,"localLights":[{"type":"Point"}]}})");
+    CHECK(sparse.lighting.automatic == false && sparse.lighting.localLights[0].name == LocalLightDesc{}.name);
     CHECK(sparse.sky == SkyType::Space && sparse.space.starDensity == d.space.starDensity);
     CHECK(d.time.hour == 12 && d.time.minute == 0 && d.time.scale == 60);
     CHECK(d.time.running && !d.time.restoreOnExit);
     CHECK(d.weather.type == toy::WeatherType::CLEAR && d.weather.intensity == 1 && d.weather.overlay);
-    CHECK(!d.lighting.automatic.has_value() && d.ResolveAutomaticLighting() && d.lighting.intensity == 1 && d.lighting.pointLights.empty());
+    CHECK(!d.lighting.automatic.has_value() && d.ResolveAutomaticLighting() && d.lighting.intensity == 1 && d.lighting.localLights.empty());
     CHECK(d.fog.distanceScale == 1 && !d.fog.weatherEnabled);
     d.time = {.hour = 14, .minute = 43, .scale = 0, .running = false};
-    d.lighting.pointLights.push_back({.name = "Lamp", .enabled = false});
+    d.lighting.localLights.push_back({.name = "Lamp", .enabled = false});
     const auto json = EncodeEnvironment(d);
     CHECK(json.at("time").at("scale") == 0);
-    CHECK(!json.contains("pointLights"));
-    CHECK(json.at("lighting").at("pointLights").at(0).at("name") == "Lamp");
+    CHECK(!json.contains("localLights"));
+    CHECK(json.at("lighting").at("localLights").at(0).at("name") == "Lamp");
     const auto copy = DecodeEnvironment(json);
     CHECK(copy.time.hour == 14 && copy.time.minute == 43 && !copy.time.running && copy.time.scale == 0);
-    CHECK(!copy.lighting.pointLights.at(0).enabled);
+    CHECK(!copy.lighting.localLights.at(0).enabled);
+    d.lighting.localLights.push_back({.name = "Spot", .type = LocalLightType::Spot});
+    CHECK(ParseEnvironment(detail::EncodeEnvironment(d).dump()).lighting.localLights == d.lighting.localLights);
     CHECK(EncodeEnvironment(copy) == json);
 }
 
@@ -388,6 +403,7 @@ void EnvironmentSkies()
     CHECK(copy.space.starDensity == 0.4f && copy.space.starBrightness == 1.5f);
     CHECK(copy.space.nebulaStrength == 0.8f && copy.space.rotationSpeed == -0.25f);
     for (const auto* invalid : {R"({"sky":"Unknown"})", R"({"space":{"starDensity":2}})",
+                                R"({"lighting":{"pointLights":[]}})", R"({"lighting":{"localLights":[{"type":"Other"}]}})",
                                 R"({"lighting":{"sun":{"typo":0}}})", R"({"time":{"timeScale":1}})"})
     {
         bool rejected = false;

@@ -1,5 +1,6 @@
 #include "FieldSmoke.h"
 #include "Graphics/Light/PointLightComponent.h"
+#include "Graphics/Light/SpotLightComponent.h"
 #include "KitCore/ProjectPaths.h"
 #include "KitGameplay/TargetSelector.h"
 #include "Graphics/Billboard/TextBillboardComponent.h"
@@ -29,6 +30,7 @@
 #include "../../ToyKitGear/Apps/CharacterDesigner/RuntimePreview.h"
 #include "../../ToyKitGear/Apps/CharacterDesigner/BehaviorDesigner.h"
 #include "../../ToyKitGear/Apps/CharacterDesigner/AppearancePanel.h"
+#include "../../ToyKitGear/Apps/CharacterDesigner/LightPanel.h"
 #include <imgui.h>
 #include "../../Game/OniTaiji/src/FieldSceneBase.h"
 #include <iostream>
@@ -393,9 +395,16 @@ void CheckPlayerDesigner(toy::Application& app, bool lua)
     CHECK(states.Current() == "Field" && test.Actions().Active().empty());
     test.ProcessInput(toy::InputState::FromPressed({toy::Button::L2, toy::Button::B}));
     CHECK(test.Body().IsAttacking());
+    auto* flash = test.Body().GetActorHandle().Resolve()->GetComponent<toy::PointLightComponent>();
+    CHECK(flash && !flash->IsEnabled());
+    test.Body().OnAttackHit().Emit({target->GetActorHandle().Resolve(), target->GetPosition(), 10, 90});
+    CHECK(flash->IsEnabled());
     test.Body().ReceiveHit({{"damage", 1}});
     test.Update(.016f);
     CHECK(test.Actions().Active().empty());
+    CHECK(flash->IsEnabled());
+    for (int i = 0; i < 8; ++i) test.Update(.016f);
+    CHECK(!flash->IsEnabled());
 }
 
 // 同じ個体の値を C++ と Lua から更新し、次の索敵前に比率と表示が揃うことを確認する。
@@ -1306,6 +1315,182 @@ void CheckSimpleShadow(toy::Application& app)
     physics->Terrain().SetPolygons({});
 }
 
+void CheckCharacterLights(toy::Application& app)
+{
+    const auto& registered = app.GetRenderer()->GetLightingManager()->GetPointLights();
+    const auto initial = registered.size();
+    {
+        const auto master = character::ReadCharacter("Game/OniTaiji/KitGear/Characters/Master.json");
+        Character body(&app, character::MakeNPCCreateInfo(master));
+        body.SetPosition(Vector3(2, 3, 4));
+        auto* spot = body.GetActorHandle().Resolve()->GetComponent<toy::SpotLightComponent>();
+        CHECK(spot && spot->GetCastShadow() && spot->IsEnabled() && registered.size() == initial + 1);
+        namespace rt = toy::kit::runtime;
+        rt::CharacterRegistry registry;
+        registry.Standard(master);
+        rt::ActionController controller;
+        controller.actions.emplace("ToyKit.SetLight", registry.actions.at("ToyKit.SetLight"));
+        rt::BehaviorContext ctx{body, {}, controller};
+        ctx.allowed = {"ToyKit.SetLight"};
+        auto script = rt::MakeLuaStateBehavior({}, "Lights", R"lua(
+            return {
+                onEnter=function(self, ctx)
+                    assert(ctx:request("ToyKit.SetLight", {name="missing", enabled=true}) == "Rejected")
+                    assert(ctx:request("ToyKit.SetLight", {name="MasterSpot", enabled=false}) == "Started")
+                end,
+                onExit=function(self, ctx)
+                    ctx:request("ToyKit.SetLight", {name="MasterSpot", enabled=true})
+                end
+            }
+        )lua");
+        CHECK(script->PrepareEnter().empty());
+        script->Lifecycle(ctx, rt::Phase::Enter);
+        CHECK(script->Diagnostic().empty() && !spot->IsEnabled());
+        script->Lifecycle(ctx, rt::Phase::Exit);
+        CHECK(script->Diagnostic().empty() && spot->IsEnabled() && registered.size() == initial + 1);
+        auto invalid = rt::MakeLuaStateBehavior({}, "Invalid", R"lua(
+            return {onEnter=function(self,ctx)
+                ctx:request("ToyKit.SetLight", {name="MasterSpot", enabled="false"})
+            end}
+        )lua");
+        CHECK(invalid->PrepareEnter().empty());
+        invalid->Lifecycle(ctx, rt::Phase::Enter);
+        CHECK(!invalid->Diagnostic().empty() && spot->IsEnabled());
+        CHECK(spot->GetPosition() == Vector3(2, 8, 4));
+        CHECK(spot->GetDirection() == Vector3(0, -1, 0));
+        body.SetVisible(false);
+        CHECK(!spot->IsEnabled());
+    }
+    app.GetActorManager()->Finalize();
+    CHECK(registered.size() == initial);
+
+    {
+        auto toby = character::ReadCharacter("Game/OniTaiji/KitGear/Characters/Toby.json");
+        auto& entries = toby.appearance.lights;
+        entries = {{.bone = "hand_R", .light = {.name = "Torch"}},
+                   {.bone = "hand_R", .light = {.name = "Beam", .type = LocalLightType::Spot,
+                                               .position = Vector3(0, .2f, 0), .target = Vector3::UnitZ}}};
+        Character body(&app, character::MakePlayerCreateInfo(toby));
+        auto* actor = body.GetActorHandle().Resolve();
+        auto* skin = actor->GetComponent<toy::SkeletalMeshComponent>();
+        auto* point = actor->GetComponent<toy::PointLightComponent>();
+        auto* spot = actor->GetComponent<toy::SpotLightComponent>();
+        CHECK(skin && point && spot && point != spot);
+        skin->Animation()->Play(toby.ResolvePlayerMotions().idle);
+        auto pose = [&] {
+            Matrix4 joint;
+            CHECK(skin->BoneWorld("hand_R", joint));
+            CHECK(point->IsEnabled() && spot->IsEnabled());
+            const auto origin = Vector3::Transform(entries[1].light.position, joint);
+            const auto target = Vector3::Transform(entries[1].light.target, joint);
+            CHECK((point->GetPosition() - joint.GetTranslation()).Length() < .0001f);
+            CHECK((spot->GetPosition() - origin).Length() < .0001f);
+            CHECK((spot->GetDirection() - Vector3::Normalize(target - origin)).Length() < .0001f);
+            return origin;
+        };
+        skin->Animation()->Update(.01f);
+        const auto first = pose();
+        CHECK(body.SetLightEnabled("Torch", false) && !point->IsEnabled() && spot->IsEnabled());
+        CHECK(body.SetLightEnabled("Torch", true));
+        skin->Animation()->Update(.25f);
+        CHECK((pose() - first).Length() > .00001f);
+        body.SetPosition(Vector3(4, 2, 3));
+        body.SetRotation(Quaternion(Vector3::UnitY, Math::ToRadians(55)));
+        skin->SetLocalScale(1.5f);
+        pose();
+
+        toy::Actor preview(&app);
+        auto* model = preview.CreateComponent<toy::SkeletalMeshComponent>();
+        model->SetMesh(skin->GetMesh());
+        model->Animation()->Play(toby.ResolvePlayerMotions().idle);
+        model->Animation()->Update(.1f);
+        character_designer::LightPanel panel;
+        panel.Load(*model, entries);
+        panel.Load(*model, entries);
+        CHECK(registered.size() == initial + 4 && panel.Issue(entries).empty());
+        DrawPreview([&] { panel.Draw(*model, entries); });
+        entries[0].bone = "missing_joint";
+        panel.Load(*model, entries);
+        CHECK(!panel.Issue(entries).empty());
+        CHECK(!preview.GetComponent<toy::PointLightComponent>()->IsEnabled());
+        panel.Load(*model, {});
+        CHECK(registered.size() == initial + 2);
+        pose();
+    }
+    app.GetActorManager()->Finalize();
+    CHECK(registered.size() == initial);
+}
+
+void CheckLocalLights(toy::Application& app)
+{
+    auto manager = app.GetRenderer()->GetLightingManager();
+    const auto& lights = manager->GetPointLights();
+    const auto initial = lights.size();
+    {
+        toy::Actor owner(&app);
+        owner.SetPosition(Vector3(1, 2, 3));
+        owner.SetRotation(Quaternion(Vector3::UnitY, Math::ToRadians(90)));
+        owner.SetScale(2);
+        LocalLightDesc d{.type = LocalLightType::Spot, .position = Vector3(0, 1, 0), .target = Vector3::Zero};
+        auto* lamp = ApplyLocalLight(owner, d);
+        CHECK(lamp->GetPosition() == Vector3(1, 4, 3));
+        CHECK(dynamic_cast<toy::SpotLightComponent*>(lamp)->GetDirection() == Vector3(0,-1,0));
+        CHECK(ApplyLocalLight(owner, d, lamp) == lamp);
+        d.type = LocalLightType::Point;
+        ApplyLocalLight(owner, d, lamp);
+        CHECK(lights.size() == initial + 1);
+
+        auto fx = LoadParticle(app, "FireBall");
+        fx.light = LocalLightDesc{};
+        auto* effect = fx.Attach(owner, {.offset = Vector3::UnitX});
+        CHECK(effect && lights.size() == initial + 2);
+        auto* light = lights.back();
+        CHECK(light->IsEnabled() && light->GetPosition() == effect->GetEmitterPosition());
+        effect->Pause();
+        CHECK(light->IsEnabled());
+        effect->Resume();
+        effect->Stop();
+        CHECK(light->IsEnabled());
+        effect->OnUpdate(fx.desc.particle.lifetime + .1f);
+        CHECK(!light->IsEnabled());
+        app.GetRenderer()->WaitIdle();
+        effect->Restart();
+        CHECK(light->IsEnabled());
+        effect->Clear();
+        CHECK(!light->IsEnabled());
+        app.GetRenderer()->WaitIdle();
+        CHECK(fx.Attach(owner, {}, effect) == effect && lights.back() == light && light->IsEnabled());
+        app.GetRenderer()->WaitIdle();
+        fx.light->type = LocalLightType::Spot;
+        CHECK(fx.Attach(owner, {}, effect) == effect && lights.size() == initial + 2);
+        CHECK(dynamic_cast<toy::SpotLightComponent*>(lights.back()));
+        app.GetRenderer()->WaitIdle();
+        CHECK(fx.Attach(owner, {.useLight = false}, effect) == effect && lights.size() == initial + 1);
+        std::vector<toy::PointLightComponent*> slots;
+        SyncLocalLights(owner, std::vector<LocalLightDesc>(toy::kMaxScenePointLights), slots);
+        CHECK(manager->BuildLightData(Matrix4::Identity).numPointLights == toy::kMaxScenePointLights);
+        SyncLocalLights(owner, {}, slots);
+        CHECK(lights.size() == initial + 1);
+        app.GetRenderer()->WaitIdle();
+    }
+    CHECK(lights.size() == initial);
+    {
+        ProjectileDesc desc;
+        desc.effect.particle = LoadParticle(app, "FireBall");
+        CHECK(desc.effect.particle->light.has_value());
+        desc.effect.light = LocalLightDesc{.type = LocalLightType::Spot};
+        TestProjectile ball(&app, desc);
+        CHECK(lights.size() == initial + 1 && !lights.back()->IsEnabled());
+        ball.SetVisible(true);
+        CHECK(lights.back()->IsEnabled() && dynamic_cast<toy::SpotLightComponent*>(lights.back()));
+        ball.SetVisible(false);
+        CHECK(!lights.back()->IsEnabled());
+        app.GetRenderer()->WaitIdle();
+    }
+    app.GetActorManager()->Finalize();
+    CHECK(lights.size() == initial);
+}
+
 void CheckProjectile(toy::Application& app)
 {
     ProjectileDesc desc;
@@ -1770,13 +1955,24 @@ void CheckFieldBoundary(toy::Application& app)
         CHECK(edited.HasUnsavedChanges() && edited.Save() && edited.Reload());
         CHECK(!draft.lighting.automatic.has_value() && !edited.HasUnsavedChanges());
         CHECK(app.GetEnvironmentSystem()->Settings().lighting.mode == toy::LightingMode::Automatic);
-        if (draft.lighting.pointLights.empty()) CHECK(edited.AddLight({}));
-        draft.lighting.pointLights.front().data.intensity = 4.f;
+        while (draft.lighting.localLights.size() < 32) CHECK(edited.AddLight({}));
+        draft.lighting.localLights.front().intensity = 4.f;
         edited.ApplyLight(0);
         CHECK(edited.Light(0)->GetIntensity() == 4.f);
+        auto& local = draft.lighting.localLights.front();
+        const auto saved = local;
+        const auto registered = app.GetRenderer()->GetLightingManager()->GetPointLights().size();
+        local.type = LocalLightType::Spot;
+        local.target = local.position + Vector3::UnitZ;
+        edited.ApplyLight(0);
+        CHECK(dynamic_cast<toy::SpotLightComponent*>(edited.Light(0)));
+        local = saved;
+        edited.ApplyLight(0);
+        CHECK(app.GetRenderer()->GetLightingManager()->GetPointLights().size() == registered);
         edited.Light(0)->SetIntensity(8.f);
         CHECK(edited.Save() && edited.Reload());
-        CHECK(draft.lighting.pointLights.front().data.intensity == 4.f);
+        CHECK(draft.lighting.localLights.size() == 32 && edited.Light(31));
+        CHECK(draft.lighting.localLights.front().intensity == 4.f);
         CHECK(edited.Light(0)->GetIntensity() == 4.f && !edited.HasUnsavedChanges());
         draft.sky = SkyType::Space;
         edited.Apply(false);
@@ -1987,6 +2183,8 @@ struct SmokeApp : toy::Application
         CheckSimpleShadow(*this);
         CheckOcean(*this);
         CheckFieldBoundary(*this);
+        CheckCharacterLights(*this);
+        CheckLocalLights(*this);
         CheckProjectile(*this);
         CheckMenus(*this);
 

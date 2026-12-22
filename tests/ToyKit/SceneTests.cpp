@@ -29,6 +29,7 @@ void PrimitiveObjects()
     const auto file = dir / "Block.json";
     ObjectData object;
     object.id = "Block";
+    object.lights = {{.name = "Bulb"}, {.name = "Beam", .type = LocalLightType::Spot}};
     object.wall = true;
     object.boxScale = Vector3{2,1,1};
     object.offset = Vector3{1,0,0};
@@ -43,6 +44,7 @@ void PrimitiveObjects()
         object.primitive = PrimitiveDesc{shape, Vector3{.3f,1,.5f}, toy::PrimitiveDrawMode::Wire};
         SaveObject(file, object, {});
         const auto restored = ReadObject(file);
+        CHECK(restored.lights == object.lights);
         CHECK(restored.primitive == object.primitive && restored.wall);
         CHECK(ObjectJson(restored) == ObjectJson(object));
         if (shape == primitive::Shape{primitive::Cube(2)})

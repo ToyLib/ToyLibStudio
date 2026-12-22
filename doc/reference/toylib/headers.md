@@ -123,6 +123,7 @@
 | [`Graphics/Effect/VKParticleBackend.h`](../../../ToyLib/include/Graphics/Effect/VKParticleBackend.h) | `VKParticleBackend` | 個別 |
 | [`Graphics/Effect/VKSimulationBuffers.h`](../../../ToyLib/include/Graphics/Effect/VKSimulationBuffers.h) | `VKSimulationBuffers` | 個別 |
 | [`Graphics/Light/PointLightComponent.h`](../../../ToyLib/include/Graphics/Light/PointLightComponent.h) | `PointLightComponent` | 直接 |
+| [`Graphics/Light/SpotLightComponent.h`](../../../ToyLib/include/Graphics/Light/SpotLightComponent.h) | `SpotLightComponent` | 直接 |
 | [`Graphics/Mesh/MeshComponent.h`](../../../ToyLib/include/Graphics/Mesh/MeshComponent.h) | `MeshComponent` | 直接 |
 | [`Graphics/Mesh/PrimitiveComponent.h`](../../../ToyLib/include/Graphics/Mesh/PrimitiveComponent.h) | `PrimitiveDrawMode`, `PrimitiveComponent` | 直接 |
 | [`Graphics/Mesh/SkeletalMeshComponent.h`](../../../ToyLib/include/Graphics/Mesh/SkeletalMeshComponent.h) | `TrailStyle`, `SkeletalMeshComponent` | 直接 |
@@ -188,7 +189,7 @@
 | [`Render/IRenderOverlay.h`](../../../ToyLib/include/Render/IRenderOverlay.h) | `IRenderOverlay` | 個別 |
 | [`Render/IRenderTarget.h`](../../../ToyLib/include/Render/IRenderTarget.h) | `IRenderTarget` | 個別 |
 | [`Render/IRenderer.h`](../../../ToyLib/include/Render/IRenderer.h) | `ScreenProjectResult`, `IRenderer` | 直接 |
-| [`Render/LightingManager.h`](../../../ToyLib/include/Render/LightingManager.h) | `PointLightData`, `SceneLightData`, `DirectionalLight`, `FogInfo`, `LightingManager` | 直接 |
+| [`Render/LightingManager.h`](../../../ToyLib/include/Render/LightingManager.h) | `PointLightData`, `SelectedLocalLights`, `SceneLightData`, `DirectionalLight`, `FogInfo`, `LightingManager` | 直接 |
 | [`Render/PostEffect.h`](../../../ToyLib/include/Render/PostEffect.h) | `PostEffectType`, `PostEffectStage`, `PostEffectDesc` | 個別 |
 | [`Render/RenderBackendState.h`](../../../ToyLib/include/Render/RenderBackendState.h) | `RenderBackendType`, `RenderBackendState` | 個別 |
 | [`Render/RenderEnums.h`](../../../ToyLib/include/Render/RenderEnums.h) | `RenderPass`, `PrimitiveTopology`, `BlendMode`, `CullMode`, `FrontFace` | 個別 |

@@ -16,12 +16,7 @@ toy::kit::ProjectileDesc MakeFireBallDesc(toy::Application* app, toy::Knockback 
 {
     toy::kit::ProjectileDesc desc;
     const auto p = toy::kit::LoadParticle(*app, "FireBall");
-    desc.particleTexture = p.texture;
-    if (!p.id.empty())
-    {
-        desc.particle = p.desc;
-    }
-    desc.lightColor         = Vector3(1.0f, 0.8f, 0.1f);
+    if (!p.id.empty()) desc.effect.particle = p;
     // 溜めの間も Projectile の寿命は進むので、飛行に使う時間と合算する。
     desc.lifeTime           = kChargeSec + kFlightSec;
 
@@ -37,12 +32,7 @@ toy::kit::ProjectileDesc MakeExplosionDesc(toy::Application* app)
 {
     toy::kit::ProjectileDesc desc;
     const auto p = toy::kit::LoadParticle(*app, "Explosion");
-    desc.particleTexture = p.texture;
-    if (!p.id.empty())
-    {
-        desc.particle = p.desc;
-    }
-    desc.lightColor      = Vector3(1.0f, 0.5f, 0.1f);
+    if (!p.id.empty()) desc.effect.particle = p;
     desc.lifeTime = p.desc.emission.duration > 0 ? p.desc.emission.duration : kExplodeSec;
     return desc;
 }

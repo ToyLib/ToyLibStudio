@@ -24,6 +24,7 @@ public:
 
     // Configure は設定を保持して停止する。GPU 初期化は再生開始時に行う。
     bool Configure(const ParticleDesc& desc);
+    Vector3 GetEmitterPosition() const;
     void Play();
     void Pause() { mEmitter.Pause(); }
     void Resume() { mEmitter.Resume(); }

@@ -24,7 +24,7 @@ layout(std140, set = 0, binding = 0) uniform SceneUBO
     vec4 fogParams;
 
     ivec4 numPointLights_pad;
-    VKPointLight pointLights[8];
+    VKPointLight pointLights[16];
 
     mat4 shadowVP0;
     mat4 shadowVP1;
