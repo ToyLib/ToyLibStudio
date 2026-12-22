@@ -1337,6 +1337,11 @@ void CheckLocalLights(toy::Application& app)
         effect->Resume();
         effect->Stop();
         CHECK(light->IsEnabled());
+        effect->OnUpdate(fx.desc.particle.lifetime + .1f);
+        CHECK(!light->IsEnabled());
+        app.GetRenderer()->WaitIdle();
+        effect->Restart();
+        CHECK(light->IsEnabled());
         effect->Clear();
         CHECK(!light->IsEnabled());
         app.GetRenderer()->WaitIdle();
@@ -1347,6 +1352,11 @@ void CheckLocalLights(toy::Application& app)
         CHECK(dynamic_cast<toy::SpotLightComponent*>(lights.back()));
         app.GetRenderer()->WaitIdle();
         CHECK(fx.Attach(owner, {.useLight = false}, effect) == effect && lights.size() == initial + 1);
+        std::vector<toy::PointLightComponent*> slots;
+        SyncLocalLights(owner, std::vector<LocalLightDesc>(toy::kMaxScenePointLights), slots);
+        CHECK(manager->BuildLightData(Matrix4::Identity).numPointLights == toy::kMaxScenePointLights);
+        SyncLocalLights(owner, {}, slots);
+        CHECK(lights.size() == initial + 1);
         app.GetRenderer()->WaitIdle();
     }
     CHECK(lights.size() == initial);
@@ -1835,6 +1845,16 @@ void CheckFieldBoundary(toy::Application& app)
         draft.lighting.localLights.front().intensity = 4.f;
         edited.ApplyLight(0);
         CHECK(edited.Light(0)->GetIntensity() == 4.f);
+        auto& local = draft.lighting.localLights.front();
+        const auto saved = local;
+        const auto registered = app.GetRenderer()->GetLightingManager()->GetPointLights().size();
+        local.type = LocalLightType::Spot;
+        local.target = local.position + Vector3::UnitZ;
+        edited.ApplyLight(0);
+        CHECK(dynamic_cast<toy::SpotLightComponent*>(edited.Light(0)));
+        local = saved;
+        edited.ApplyLight(0);
+        CHECK(app.GetRenderer()->GetLightingManager()->GetPointLights().size() == registered);
         edited.Light(0)->SetIntensity(8.f);
         CHECK(edited.Save() && edited.Reload());
         CHECK(draft.lighting.localLights.front().intensity == 4.f);

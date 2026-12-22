@@ -4,6 +4,12 @@
 
 ランチャーの **ToyKit Gear → Particle Designer** でゲームを選びます。候補には `Game/<ゲーム名>/KitGear/` または `Sandbox/<ゲーム名>/KitGear/` があるゲームが並びます。
 
+## 発生位置にライトを付ける
+
+**Effect light → Attach light** をオンにすると、エフェクト1つに Point または Spot を1灯設定できます。Position と Target は発生位置を基準に指定します。**Preview floor** で床への光の広がりを、**Light guides** で半径や照射角を確認できます。床とガイドはゲームには保存されません。
+
+**Pause** 中は点灯状態を保ち、**Stop** 後は粒子の寿命が尽きるまで光ります。**Clear** は即座に消灯します。再編集や再生では同じライトを再利用します。OniTaiji の FireBall、Explosion、Heal を開くと色の設定を確認できます。
+
 ## 作成と確認
 
 1. `KitGear/Textures/` に PNG、JPEG、BMP のいずれかを置きます。サブフォルダも検索します。

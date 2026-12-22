@@ -123,6 +123,7 @@
 | [`Graphics/Effect/VKParticleBackend.h`](../../../ToyLib/include/Graphics/Effect/VKParticleBackend.h) | `VKParticleBackend` | 個別 |
 | [`Graphics/Effect/VKSimulationBuffers.h`](../../../ToyLib/include/Graphics/Effect/VKSimulationBuffers.h) | `VKSimulationBuffers` | 個別 |
 | [`Graphics/Light/PointLightComponent.h`](../../../ToyLib/include/Graphics/Light/PointLightComponent.h) | `PointLightComponent` | 直接 |
+| [`Graphics/Light/SpotLightComponent.h`](../../../ToyLib/include/Graphics/Light/SpotLightComponent.h) | `SpotLightComponent` | 直接 |
 | [`Graphics/Mesh/MeshComponent.h`](../../../ToyLib/include/Graphics/Mesh/MeshComponent.h) | `MeshComponent` | 直接 |
 | [`Graphics/Mesh/PrimitiveComponent.h`](../../../ToyLib/include/Graphics/Mesh/PrimitiveComponent.h) | `PrimitiveDrawMode`, `PrimitiveComponent` | 直接 |
 | [`Graphics/Mesh/SkeletalMeshComponent.h`](../../../ToyLib/include/Graphics/Mesh/SkeletalMeshComponent.h) | `TrailStyle`, `SkeletalMeshComponent` | 直接 |

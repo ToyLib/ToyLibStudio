@@ -302,21 +302,12 @@ mStaticObjects.push_back(toy::kit::MakeStaticObject(GetApp(), {
 
 [Particle Designer](designers/particle.md) で作った演出は、物に付けるときは Object Designer の **Particles**、独立した地点に置くときは **Layout → + Particle**、カメラに追従させるときは **Environment → Particles** で選びます。OniTaiji では焚き火の Fire、水辺の WaterSplash、雪原の Snow がそれぞれの例です。
 
-C++ で独自のエフェクトを組み立てる場合は、[KitObject](../reference/toykit/06-kit-object.md) の `EffectActorDesc` に `particles` と `pointLight` を必要な分だけ設定します。次の例では、焚き火の炎と暖色のライトを定義します。
+C++ からは [KitObject](../reference/toykit/06-kit-object.md) の `EffectActorDesc` に `particle` と `light` を指定します。付属光のある粒子に対して `light` を明示すると、指定した1灯が優先されます。
 
 ```cpp
 const toy::kit::EffectActorDesc flame{
-    .particles = toy::kit::EffectActorDesc::Particles{
-        .texture = "KitGear/Textures/Field/fire.png",
-        .desc = {
-            .mode = toy::ParticleMode::Smoke,
-            .maxParticles = 10,
-            .size = 5.5f,
-            .spawnRatePerSec = 30.0f,
-            .lift = 2.0f,
-        },
-    },
-    .pointLight = toy::kit::EffectActorDesc::PointLight{
+    .particle = toy::kit::LoadParticle(*GetApp(), "Fire"),
+    .light = toy::kit::LocalLightDesc{
         .color = Vector3(1.0f, 0.5f, 0.0f),
     },
 };

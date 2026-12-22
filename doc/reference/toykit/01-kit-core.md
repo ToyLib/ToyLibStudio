@@ -51,7 +51,7 @@ F10 の編集中に移動や再読み込みを選ぶと、下書きを破棄す�
 | `GameFlow::Shutdown()` | ポーズメニューを閉じて破棄を予約し、遷移予約を取り消して現在のシーンを一度だけ終了します。 |
 | `IScene::DefineEnvironment()` / `DefineWorld()` / `SpawnCharacters()` / `DefineUI()` | シーン開始時にこの順に呼ぶ構築フックです。必要なフェーズをオーバーライドします。 |
 | `IScene::SetEnvironment(EnvironmentDesc)` / `SetAudio(SceneAudioDesc)` | `DefineEnvironment()` 内で個別に指定する protected 関数です。指定した設定は Gear で編集できません。未指定の設定だけフック終了後に対応する JSON から読み込みます。 |
-| [`EnvironmentDesc`](../../../ToyKit/include/KitScene/SceneEnvironment.h) | `time`（TimeDesc）、`weather`（WeatherDesc）、`lighting`（LightingDesc）、`fog`（FogDesc）を個別に設定します。`sky`、`space`、`particles` は独立しています。点光源は `lighting.pointLights`、倍率を適用する前の霧は `fog.base` です。 |
+| [`EnvironmentDesc`](../../../ToyKit/include/KitScene/SceneEnvironment.h) | `time`（TimeDesc）、`weather`（WeatherDesc）、`lighting`（LightingDesc）、`fog`（FogDesc）を個別に設定します。`sky`、`space`、`particles` は独立しています。点光源・スポットライトは `lighting.localLights`、倍率を適用する前の霧は `fog.base` です。 |
 | `IScene::SetHudLayout(HudLayoutDesc)` | `DefineUI()` 内で呼ぶ protected 関数です。指定時は初回・再読込・診断に同じ C++ 定義を使い、Gear の HUD 編集を無効にします。省略時は JSON を読み込みます。 |
 | `IScene::SetLayout(SceneLayoutDesc)` | `DefineWorld()` 内で初期配置を渡す protected 関数です。既存の Layout.json は無視し、Gear の Stage・Layout 編集を無効にします。JSON と共通の検証に失敗した場合は配置を適用せず、`LayoutBlocked()` が true になります。`CheckScene()` で理由を確認できます。`SetLayout()` を呼ばなかった場合だけファイルを読み込みます。[StarRelay の例](../../../Game/StarRelay/Scenes/RunScene.cpp) |
 | `IScene::PlacePrimitive(desc, position, rotation, scale, shadow)` / `SceneStage::PlacePrimitive` | `PrimitiveDesc` に形状・色・描画モードを指定。位置・回転・倍率・影の既定値は原点・無回転・1・有効です。表示専用の `Actor*` を返し、寸法不正や描画環境がない場合は nullptr。[配置例](../../toykit/field.md#基本図形で目印を置く) |

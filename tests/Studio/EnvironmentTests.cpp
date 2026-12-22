@@ -268,6 +268,18 @@ void CodeEnvironmentValidation()
     EnvironmentDesc invalid;
     invalid.lighting.sun.Position = invalid.lighting.sun.Target;
     CHECK(rejects(invalid));
+    invalid = {};
+    auto& light = invalid.lighting.localLights.emplace_back();
+    light.type = LocalLightType::Spot;
+    light.target = light.position;
+    CHECK(rejects(invalid));
+    light.target = Vector3::UnitZ;
+    light.innerAngle = 45;
+    CHECK(rejects(invalid));
+    light.outerAngle = 45;
+    CHECK(!rejects(invalid));
+    invalid.lighting.localLights.resize(toy::kMaxScenePointLights + 1);
+    CHECK(rejects(invalid));
 }
 
 void EnvironmentDefaults()
@@ -390,6 +402,7 @@ void EnvironmentSkies()
     CHECK(copy.space.starDensity == 0.4f && copy.space.starBrightness == 1.5f);
     CHECK(copy.space.nebulaStrength == 0.8f && copy.space.rotationSpeed == -0.25f);
     for (const auto* invalid : {R"({"sky":"Unknown"})", R"({"space":{"starDensity":2}})",
+                                R"({"lighting":{"pointLights":[]}})", R"({"lighting":{"localLights":[{"type":"Other"}]}})",
                                 R"({"lighting":{"sun":{"typo":0}}})", R"({"time":{"timeScale":1}})"})
     {
         bool rejected = false;

@@ -165,7 +165,7 @@ C++ と Gear が扱う定義を先に決め、その定義を往復できる JSO
 ### Phase 4 で確定した保存形式
 
 - 地形の scale は均一倍率、axisScale は三軸倍率。地形・配置の rotation は Quaternion の [x,y,z,w]。マーカーの yaw は度数を維持する。スポナーの待ち時間は省略時に 10 秒、地点の未指定は種類から継承する。
-- 環境では sky は列挙名、space は独立した設定。time.scale、lighting.sun、lighting.intensity、lighting.pointLights、fog.base を Desc に合わせた。音声の mode は直下で省略時に Continue となる。
+- 環境では sky は列挙名、space は独立した設定。time.scale、lighting.sun、lighting.intensity、lighting.localLights、fog.base を Desc に合わせた。音声の mode は直下で省略時に Continue となる。
 - Layout、環境、音声、HUD、キャラクターの固定項目では未知キーを拒否する。自由な名前は parameters と combat.hitParameters で使える。旧形式の読み替えは設けず、同梱ファイルを移行した。
 - [公開変換 API と検証範囲](toykit-desc-inventory.md)を参照。Gear の下書き自体を型付きにする作業は Phase 5 で扱う。
 

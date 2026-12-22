@@ -11,9 +11,17 @@ Object Designer の配置物と SceneCapture、C++ から配置するエフェ�
 | パーティクルやライトを持つ演出 | `EffectActorDesc`、`CreateActor<EffectActor>` | シーンが Actor を管理 |
 | コードから生成し、表示や当たり判定を切り替える配置物 | [KitPrefab](02-kit-prefab.md) の `StaticObjectDesc`、`MakeStaticObject` | 呼び出し側が `unique_ptr<StaticObject>` を保持 |
 
+## 局所照明の設定
+
+[LocalLightDesc](../../../ToyKit/include/KitLight/LocalLightDesc.h) は `Point` と `Spot` の共通設定です。環境の `lighting.localLights[]` はワールド座標、`ObjectData::lights` と `StaticObjectDesc::lights` は Actor のローカル座標です。JSON の各要素には `type` を必ず指定し、名前・有効状態・位置・色・減衰などを同じ階層に保存します。Spot では位置と異なる `target` を選び、半角は `0 ≤ innerAngle ≤ outerAngle ≤ 90` にします。
+
+`ParticleDefinition::light` は任意の1灯です。`ParticleRef::useLight = false` で配置ごとに抑止できます。`ProjectileDesc::effect` と `EffectActor` は [EffectActorDesc](../../../ToyKit/include/KitObject/EffectActorDesc.h) を共有します。`effect.light` の指定があれば `effect.particle` のライトを上書きし、`enabled = false` で消灯します。粒子を省略するとライトだけを配置できます。
+
+既存のプロジェクトを移す際は環境の配列名を `localLights` に変更し、各要素の `data` 内の値を直接その要素に移し、`"type": "Point"` を追加します。ゲーム側の魔法の色は粒子 JSON の `light.color` に移します。旧形式は読み込めません。
+
 ## Object Designer の定義を配置する
 
-[ObjectData.h](../../../ToyKit/include/KitObject/ObjectData.h) の `ObjectData` は、モデル、Billboard 画像、基本図形のいずれか一つ、描画設定、当たり判定、音、パーティクルを保持します。`ReadObject` と `SaveObject` で読み書きし、`ObjectJson` で保存内容を確認できます。
+[ObjectData.h](../../../ToyKit/include/KitObject/ObjectData.h) の `ObjectData` は、モデル、Billboard 画像、基本図形のいずれか一つ、描画設定、当たり判定、音、パーティクル、ライトを保持します。`ReadObject` と `SaveObject` で読み書きし、`ObjectJson` で保存内容を確認できます。
 
 基本図形は `ObjectData::primitive` に `PrimitiveDesc` を指定します。JSON では `model`、`texture`、`primitive` は排他です。`primitive` の例は `{"shape":"Box","size":[2,1,2],"color":[0.2,0.6,1],"mode":"Lit"}` です。回転、倍率、オフセット、影、判定箱はオブジェクト共通の設定です。[各形状の寸法](../../toykit/field.md#基本図形で目印を置く) から `ObjectData::PrimitiveBounds()` で原寸の箱を求め、`Bounds()` でオフセットと箱の倍率を反映します。
 
