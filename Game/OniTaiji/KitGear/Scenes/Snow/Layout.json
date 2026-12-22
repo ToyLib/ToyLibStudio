@@ -1,193 +1,302 @@
 {
-  "nameBoard": {"maxDistance": 30.0, "fadeDistance": 5.0},
-  "postEffect": {
-    "stage0": {
-      "type": "None",
-      "intensity": 1
-    },
-    "stage1": {
-      "type": "None",
-      "intensity": 1
-    }
+  "background2D": {
+    "enabled": false,
+    "fit": "Cover",
+    "texture": ""
   },
-  "background2D": {"enabled": false, "texture": "", "fit": "Cover"},
   "ground": [
     {
+      "axisScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
       "collision": true,
       "model": "KitGear/Terrain/Snow.glb",
       "playArea": "Auto",
       "position": [
-        0,
-        0,
-        0
+        0.0,
+        0.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "scale": 1.0
+    },
+    {
+      "ocean": true,
+      "planeSize": 2000.0,
+      "position": [
+        0.0,
+        0.0,
+        0.0
       ]
     }
   ],
+  "nameBoard": {
+    "fadeDistance": 5.0,
+    "maxDistance": 30.0
+  },
   "npcs": [
     {
       "onTop": true,
       "position": [
         -1.5,
-        0,
+        0.0,
         -2.5
       ],
-      "type": "Master",
-      "rotation": [0, 0.0, 0, 1.0]
+      "rotation": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "type": "Master"
     },
     {
+      "onTop": false,
       "position": [
         -20.0,
         3.0,
-        -25.6
+        -25.600000381469727
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
       ],
       "type": "Noriko"
     },
     {
+      "onTop": false,
       "position": [
-        -10,
-        3,
-        10
+        -10.0,
+        3.0,
+        10.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
       ],
       "type": "Noriko"
     },
     {
+      "onTop": false,
       "position": [
-        0,
-        3,
-        10
+        0.0,
+        3.0,
+        10.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
       ],
       "type": "Noriko"
     },
     {
+      "onTop": false,
       "position": [
-        10,
-        3,
-        10
+        10.0,
+        3.0,
+        10.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
       ],
       "type": "Noriko"
     },
     {
+      "onTop": false,
       "position": [
-        20,
-        3,
-        10
+        20.0,
+        3.0,
+        10.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
       ],
       "type": "Noriko"
     },
     {
+      "onTop": false,
       "position": [
-        40,
-        3,
-        10
+        40.0,
+        3.0,
+        10.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
       ],
       "type": "Noriko"
     },
     {
+      "onTop": false,
       "position": [
-        50,
-        3,
-        10
+        50.0,
+        3.0,
+        10.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
       ],
       "type": "Noriko"
     }
   ],
   "particles": [
     {
+      "onTop": false,
       "position": [
-        8,
-        4,
-        -30
+        8.0,
+        4.0,
+        -30.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
       ],
       "type": "WaterSplash"
     }
   ],
   "player": {
-    "type": "Toby",
     "onTop": true,
     "position": [
       0.0,
       0.0,
       0.0
     ],
-    "rotation": [0, 1.0, 0, 0.0]
+    "rotation": [
+      0.0,
+      1.0,
+      0.0,
+      0.0
+    ],
+    "type": "Toby"
+  },
+  "postEffect": {
+    "stage0": {
+      "intensity": 1.0,
+      "type": "None"
+    },
+    "stage1": {
+      "intensity": 1.0,
+      "type": "None"
+    }
   },
   "spawners": [
     {
       "points": [
         {
+          "maxAlive": 1,
+          "onTop": true,
           "position": [
-            -8,
-            0,
-            -16
+            -8.0,
+            0.0,
+            -16.0
           ],
-          "onTop": true
+          "radius": 3.0
         },
         {
+          "maxAlive": 1,
+          "onTop": true,
           "position": [
-            46,
-            0,
-            34
+            46.0,
+            0.0,
+            34.0
           ],
-          "onTop": true
+          "radius": 3.0
         },
         {
+          "maxAlive": 1,
+          "onTop": true,
           "position": [
-            -52,
-            0,
-            -50
+            -52.0,
+            0.0,
+            -50.0
           ],
-          "onTop": true
+          "radius": 3.0
         },
         {
+          "maxAlive": 1,
+          "onTop": true,
           "position": [
-            0,
-            0,
-            64
+            0.0,
+            0.0,
+            64.0
           ],
-          "onTop": true
+          "radius": 3.0
         }
       ],
-      "respawnDelaySec": 15,
+      "respawnDelaySec": 15.0,
       "type": "Dino"
     },
     {
       "points": [
         {
+          "maxAlive": 1,
+          "onTop": true,
           "position": [
-            14,
-            0,
-            -18
+            14.0,
+            0.0,
+            -18.0
           ],
-          "onTop": true
+          "radius": 3.0
         },
         {
+          "maxAlive": 1,
+          "onTop": true,
           "position": [
-            -44,
-            0,
-            32
+            -44.0,
+            0.0,
+            32.0
           ],
-          "onTop": true
+          "radius": 3.0
         },
         {
+          "maxAlive": 1,
+          "onTop": true,
           "position": [
-            48,
-            0,
-            -54
+            48.0,
+            0.0,
+            -54.0
           ],
-          "onTop": true
+          "radius": 3.0
         },
         {
+          "maxAlive": 1,
+          "onTop": true,
           "position": [
-            -68,
-            0,
-            0
+            -68.0,
+            0.0,
+            0.0
           ],
-          "onTop": true
+          "radius": 3.0
         }
       ],
-      "respawnDelaySec": 20,
+      "respawnDelaySec": 20.0,
       "type": "Orc"
     }
-  ],
-  "staticObjects": []
+  ]
 }
