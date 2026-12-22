@@ -4,7 +4,7 @@
 #include "Entry.h"
 #include "Common/Project.h"
 #include "KitStudio/GearPaths.h"
-#include "Common/PreviewGuides.h"
+#include "GearEditor/PreviewGuides.h"
 #include "KitParticle/ParticleDefinition.h"
 #include "ToyLib.h"
 #include "GearUI/ImGuiSystem.h"

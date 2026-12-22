@@ -18,6 +18,7 @@ public:
 private:
     void DrawPresets(SceneEnvironment& environment);
     std::string mNewPreset, mPendingPreset;
+    bool mGuides = false;
     bool mCreateFailed = false, mSwitchFailed = false;
 };
 

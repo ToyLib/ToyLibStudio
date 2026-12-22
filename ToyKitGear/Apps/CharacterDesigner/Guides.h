@@ -1,7 +1,7 @@
 #pragma once
 
 #include "Project.h"
-#include "Common/PreviewGuides.h"
+#include "GearEditor/PreviewGuides.h"
 #include "Engine/Developer/SensorGuide.h"
 #include "Physics/BoundingVolumeComponent.h"
 #include <imgui.h>

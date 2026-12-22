@@ -1,4 +1,6 @@
 #include "GearEditor/Environment/ParticleEditor.h"
+#include "GearEditor/Environment/LocalLightEditor.h"
+#include "GearEditor/PreviewGuides.h"
 #include "Environment/EnvironmentSystem.h"
 #include "KitStudio/GearPaths.h"
 #include "GearEditor/Environment/EnvironmentEditor.h"
@@ -167,33 +169,6 @@ void EditEnvironment(SceneEnvironment& env, TimeOfDaySystem& clock)
     }
 }
 
-void EditLight(LocalLightDesc& light)
-{
-    ImGui::Checkbox("Enabled", &light.enabled);
-    ImGui::InputText("Name", &light.name);
-    auto& p = light;
-    ImGui::DragFloat3("Position", &p.position.x, .1f);
-    ImGui::PushItemWidth(210);
-    float rgb[] = {p.color.x, p.color.y, p.color.z};
-    if (ImGui::ColorEdit3("Color", rgb, ImGuiColorEditFlags_Float | ImGuiColorEditFlags_HDR))
-        p.color = Vector3(std::max(0.f, rgb[0]), std::max(0.f, rgb[1]), std::max(0.f, rgb[2]));
-    auto edit = [](const char* name, float& field, float speed, float minimum = 0.f) {
-        float value = field;
-        if (ImGui::DragFloat(name, &value, speed, 0, 0, "%.3f") && std::isfinite(value))
-            field = std::max(minimum, value);
-    };
-    edit("Intensity", p.intensity, .05f);
-    edit("Radius", p.radius, .2f);
-    if (ImGui::TreeNode("Attenuation"))
-    {
-        edit("Constant", p.constant, .01f, .001f);
-        edit("Linear", p.linear, .001f);
-        edit("Quadratic", p.quadratic, .001f);
-        ImGui::TreePop();
-    }
-    ImGui::PopItemWidth();
-}
-
 } // namespace
 
 // 環境プリセットの選択と保存を扱い、編集中の設定に反映する。
@@ -349,16 +324,16 @@ void EnvironmentEditor::DrawContents(Application& app, SceneEnvironment& env)
     ImGui::BeginDisabled(count >= kMaxScenePointLights || used >= kMaxScenePointLights);
     if (ImGui::Button("Add point light"))
     {
-        env.AddLight({});
+        env.AddLight({.name = "Point"});
     }
+    ImGui::SameLine();
+    if (ImGui::Button("Add spot light"))
+        env.AddLight({.name = "Spot", .type = LocalLightType::Spot});
     ImGui::EndDisabled();
-    if (ImGui::IsItemHovered(ImGuiHoveredFlags_ForTooltip | ImGuiHoveredFlags_AllowWhenDisabled))
-    {
-        ImGui::SetTooltip("固定ライトを追加します。動的ライトと合わせて上限まで追加できます。");
-    }
+    ImGui::Checkbox("Light guides", &mGuides);
     if (lights.empty())
     {
-        ImGui::TextDisabled("No point lights in this scene.");
+        ImGui::TextDisabled("No local lights in this scene.");
     }
     int active = 0;
     for (size_t i = 0; i < lights.size(); ++i)
@@ -373,6 +348,7 @@ void EnvironmentEditor::DrawContents(Application& app, SceneEnvironment& env)
         const bool expanded = ImGui::TreeNodeEx("light", i == 0 ? ImGuiTreeNodeFlags_DefaultOpen : 0,
                                                 "%02zu  %s", i + 1, name.c_str());
         bool remove = false;
+        bool replaced = false;
         if (expanded)
         {
             if (!fixed(light))
@@ -390,16 +366,25 @@ void EnvironmentEditor::DrawContents(Application& app, SceneEnvironment& env)
                 for (size_t j = 0; j < entries.size(); ++j)
                 {
                     if (env.Light(j) != light) continue;
-                    const auto before = entries[j];
-                    EditLight(entries[j]);
-                    if (before != entries[j]) env.ApplyLight(j);
+                    const auto type = entries[j].type;
+                    if (EditLocalLight(entries[j]))
+                    {
+                        replaced = type != entries[j].type;
+                        env.ApplyLight(j);
+                    }
+                    if (mGuides)
+                    {
+                        auto* r = app.GetRenderer();
+                        DrawLightGuide({r->GetViewMatrix(), r->GetProjectionMatrix(), ImGui::GetIO().DisplaySize,
+                                        ImGui::GetBackgroundDrawList()}, entries[j], Matrix4::Identity);
+                    }
                     break;
                 }
                 remove = ImGui::Button("Remove light");
                 ImGui::SetItemTooltip("この固定ライトを環境設定から削除します。");
             }
         }
-        if (light->IsEnabled() && ++active > kMaxScenePointLights)
+        if (!replaced && light->IsEnabled() && ++active > kMaxScenePointLights)
         {
             ImGui::TextDisabled("Outside renderer limit (%d)", kMaxScenePointLights);
         }
@@ -408,6 +393,7 @@ void EnvironmentEditor::DrawContents(Application& app, SceneEnvironment& env)
             ImGui::TreePop();
         }
         ImGui::PopID();
+        if (replaced) break; // 登録リストが変更された。
         if (remove)
         {
             for (size_t j = 0; j < env.Settings().lighting.localLights.size(); ++j)
