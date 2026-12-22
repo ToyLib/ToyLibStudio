@@ -299,6 +299,13 @@ void ImGuiSystem::OnGameStarted()
 
 bool ImGuiSystem::ProcessInput(const InputState& input)
 {
+    // 描画中のパネル変更を避け、次の入力処理でツールだけに渡す。
+    if (mPendingShortcut != Key::Count)
+    {
+        const auto activated = input.WithKeyPressed(mPendingShortcut);
+        mPendingShortcut = Key::Count;
+        return ProcessInput(activated);
+    }
     if (mMonitor)
     {
         mMonitor->ProcessInput(input);
@@ -741,20 +748,53 @@ void ImGuiSystem::RenderHelp()
         if (ImGui::IsWindowAppearing())
         {
             mHelpStudio = CanEditScenes();
+            mHelpSelection = 0;
         }
+        std::array<const shortcut::Binding*, shortcut::All.size()> rows{};
+        int count = 0;
         for (const auto& binding : shortcut::All)
         {
-            if (binding.scope == shortcut::Scope::Developer && !mMonitor)
+            if ((binding.scope == shortcut::Scope::Developer && !mMonitor) ||
+                (binding.scope == shortcut::Scope::Studio && !mHelpStudio))
             {
                 continue;
             }
-            if (binding.scope == shortcut::Scope::Studio && !mHelpStudio)
+            rows[count++] = &binding;
+        }
+
+        ImGui::TextDisabled("Click or Up/Down + Enter");
+        ImGui::Separator();
+        const bool focused = ImGui::IsWindowFocused();
+        if (focused)
+        {
+            ImGui::SetNextFrameWantCaptureKeyboard(true);
+            const int step = ImGui::IsKeyPressed(ImGuiKey_DownArrow) - ImGui::IsKeyPressed(ImGuiKey_UpArrow);
+            mHelpSelection = (mHelpSelection + step + count) % count;
+        }
+        for (int i = 0; i < count; ++i)
+        {
+            const auto& binding = *rows[i];
+            const bool selected = focused && i == mHelpSelection;
+            const bool clicked = ImGui::Selectable(binding.name, selected);
+            if (ImGui::IsItemHovered())
             {
-                continue;
+                ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
             }
-            ImGui::TextColored({0.45f, 0.85f, 1.f, 1.f}, "%s", binding.name);
             ImGui::SameLine(ImGui::GetFontSize() * 4.f);
             ImGui::TextUnformatted(binding.label);
+            if (clicked || (selected && (ImGui::IsKeyPressed(ImGuiKey_Enter, false) ||
+                                         ImGui::IsKeyPressed(ImGuiKey_KeypadEnter, false))))
+            {
+                mHelpOpen = false;
+                if (binding.key == shortcut::Volume.key)
+                {
+                    mVolumeOpen = !mVolumeOpen;
+                }
+                else if (binding.key != shortcut::Help.key)
+                {
+                    mPendingShortcut = binding.key;
+                }
+            }
         }
     }
     ImGui::End();

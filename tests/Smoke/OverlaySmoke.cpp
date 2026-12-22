@@ -41,6 +41,7 @@ struct OverlaySmoke final : toy::Application
     uint64_t generation = 0;
     VkDevice device{};
     bool vsync{};
+    bool previousColliders{};
 
     OverlaySmoke()
     {
@@ -454,8 +455,22 @@ struct OverlaySmoke final : toy::Application
             CHECK(flow.RequestChange("Room") && !GetUIStack()->IsGamePaused());
             break;
         }
-        case 51:
+        case 47:
+            previousColliders = monitor->AreCollidersVisible();
+            PressShortcut(SDL_SCANCODE_F1);
+            panel = gui->RegisterPanel([this] {
+                if (frame == 50)
+                {
+                    auto* help = ImGui::FindWindowByName(toy::shortcut::Help.Title().c_str());
+                    CHECK(help && help->WasActive);
+                    ImGui::ActivateItemByID(help->GetID(toy::shortcut::Colliders.name));
+                }
+            });
+            break;
+        case 52:
         {
+            panel.reset();
+            CHECK(monitor->AreCollidersVisible() != previousColliders);
             CHECK(flow.IsSceneReady() && flow.CurrentRegisteredID() == "Room" && !viewer->HasSession());
             PressEditorKey(SDL_SCANCODE_F10);
             PressEditorKey(SDL_SCANCODE_F9);

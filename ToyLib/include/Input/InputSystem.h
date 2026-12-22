@@ -132,6 +132,14 @@ struct InputState : ButtonStates<Button>
         return input;
     }
 
+    InputState WithKeyPressed(Key key) const
+    {
+        InputState input = *this;
+        input.Keyboard.Advance(key, false);
+        input.Keyboard.Advance(key, true);
+        return input;
+    }
+
     ButtonStates<Key> Keyboard;
     MouseState Mouse;
     GamepadState Gamepad;

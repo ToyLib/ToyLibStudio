@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Engine/Core/IApplicationUI.h"
+#include "Input/InputSystem.h"
 #include <SDL3/SDL_events.h>
 #include <functional>
 #include <memory>
@@ -116,6 +117,8 @@ private:
     PanelHandle mMonitorOverlay;
     void RenderWindow(EditorWindow& target);
     void DrawEditorTools();
+    Key mPendingShortcut { Key::Count };
+    int mHelpSelection { 0 };
     bool mHelpOpen { false };
     bool mHelpStudio { false };
     void RenderHelp();
