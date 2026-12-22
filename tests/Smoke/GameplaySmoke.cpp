@@ -1324,7 +1324,7 @@ void CheckCharacterLights(toy::Application& app)
         Character body(&app, character::MakeNPCCreateInfo(master));
         body.SetPosition(Vector3(2, 3, 4));
         auto* spot = body.GetActorHandle().Resolve()->GetComponent<toy::SpotLightComponent>();
-        CHECK(spot && spot->IsEnabled() && registered.size() == initial + 1);
+        CHECK(spot && spot->GetCastShadow() && spot->IsEnabled() && registered.size() == initial + 1);
         namespace rt = toy::kit::runtime;
         rt::CharacterRegistry registry;
         registry.Standard(master);

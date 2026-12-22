@@ -11,10 +11,15 @@ bool EditLocalLight(LocalLightDesc& p)
     ImGui::InputText("Name", &p.name);
     int type = static_cast<int>(p.type);
     if (ImGui::Combo("Type", &type, "Point\0Spot\0"))
+    {
         p.type = static_cast<LocalLightType>(type);
+        p.castShadow = false;
+    }
     ImGui::DragFloat3("Position", &p.position.x, .05f);
     if (p.type == LocalLightType::Spot)
     {
+        ImGui::Checkbox("Cast shadow", &p.castShadow);
+        if (ImGui::IsItemHovered()) ImGui::SetTooltip("スポットライトの影は同時に最大 2 灯です。");
         ImGui::DragFloat3("Target", &p.target.x, .05f);
         ImGui::SliderFloat("Outer angle", &p.outerAngle, 0, 90, "%.1f", ImGuiSliderFlags_AlwaysClamp);
         p.innerAngle = std::min(p.innerAngle, p.outerAngle);

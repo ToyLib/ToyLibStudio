@@ -30,6 +30,8 @@ struct LocalLightDesc
     float innerAngle { 20.f };
     float outerAngle { 30.f };
 
+    bool castShadow { false };
+
     bool IsValid() const;
 };
 

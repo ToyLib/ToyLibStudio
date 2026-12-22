@@ -9,6 +9,7 @@
       {
         "bone": "",
         "light": {
+          "castShadow": true,
           "color": [
             1.0,
             0.550000011920929,

@@ -27,6 +27,7 @@ void to_json(nlohmann::json& j, const LocalLightDesc& d)
          {"linear", d.linear}, {"quadratic", d.quadratic}};
     if (d.type == LocalLightType::Spot)
     {
+        if (d.castShadow) j["castShadow"] = true;
         j["target"] = vec(d.target);
         j["innerAngle"] = d.innerAngle;
         j["outerAngle"] = d.outerAngle;
@@ -36,7 +37,7 @@ void to_json(nlohmann::json& j, const LocalLightDesc& d)
 void from_json(const nlohmann::json& j, LocalLightDesc& d)
 {
     detail::CheckKeys(j, {"name","type","enabled","position","target","color","intensity","radius",
-                          "constant","linear","quadratic","innerAngle","outerAngle"});
+                          "constant","linear","quadratic","innerAngle","outerAngle","castShadow"});
     d = LocalLightDesc{};
     const auto type = j.at("type").get<std::string>();
     if (type == "Spot") d.type = LocalLightType::Spot;
@@ -57,6 +58,7 @@ void from_json(const nlohmann::json& j, LocalLightDesc& d)
     d.constant = j.value("constant", d.constant);
     d.linear = j.value("linear", d.linear);
     d.quadratic = j.value("quadratic", d.quadratic);
+    d.castShadow = d.type == LocalLightType::Spot && j.value("castShadow", false);
     d.innerAngle = j.value("innerAngle", d.innerAngle);
     d.outerAngle = j.value("outerAngle", d.outerAngle);
     if (!d.IsValid()) throw std::invalid_argument("Invalid local light: " + d.name);
@@ -75,6 +77,7 @@ void ConfigureLocalLight(PointLightComponent& light, const LocalLightDesc& d)
     if (auto* cone = dynamic_cast<SpotLightComponent*>(&light))
     {
         cone->SetLocalDirection(d.target - d.position);
+        cone->SetCastShadow(d.castShadow);
         cone->SetConeAngles(d.innerAngle, d.outerAngle);
     }
 }

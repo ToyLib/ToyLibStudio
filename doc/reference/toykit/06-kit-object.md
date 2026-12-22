@@ -15,6 +15,8 @@ Object Designer の配置物と SceneCapture、C++ から配置するエフェ�
 
 [LocalLightDesc](../../../ToyKit/include/KitLight/LocalLightDesc.h) は `Point` と `Spot` の共通設定です。環境の `lighting.localLights[]` はワールド座標、`ObjectData::lights` と `StaticObjectDesc::lights` は Actor のローカル座標です。JSON の各要素には `type` を必ず指定し、名前・有効状態・位置・色・減衰などを同じ階層に保存します。Spot では位置と異なる `target` を選び、半角は `0 ≤ innerAngle ≤ outerAngle ≤ 90` にします。
 
+Spot の **Cast shadow**（`castShadow`、既定はオフ）を有効にすると、影を落とすメッシュがそのライトの光を遮ります。環境、オブジェクト、キャラクター、パーティクルで共通です。メイン視点でカメラからの距離を影響半径で割った値が小さい順に、影を指定した最大2灯に適用します。残りのライトとシーンキャプチャにはスポットライトの影を適用しません。
+
 `ParticleDefinition::light` は任意の1灯です。`ParticleRef::useLight = false` で配置ごとに抑止できます。`ProjectileDesc::effect` と `EffectActor` は [EffectActorDesc](../../../ToyKit/include/KitObject/EffectActorDesc.h) を共有します。`effect.light` の指定があれば `effect.particle` のライトを上書きし、`enabled = false` で消灯します。粒子を省略するとライトだけを配置できます。
 
 既存のプロジェクトを移す際は環境の配列名を `localLights` に変更し、各要素の `data` 内の値を直接その要素に移し、`"type": "Point"` を追加します。ゲーム側の魔法の色は粒子 JSON の `light.color` に移します。旧形式は読み込めません。
