@@ -20,7 +20,7 @@ function(add_regression_tests module dependency)
     endforeach()
 endfunction()
 
-add_regression_tests(ToyLib ToyLib Runtime Render Gltf Input Actor Physics UI)
+add_regression_tests(ToyLib ToyLib Runtime Render Primitive Gltf Input Actor Physics UI)
 add_regression_tests(ToyKit ToyKit Scene SceneCapture Character Behavior LuaEngine Sensor LockOn Hud)
 set_tests_properties(LuaEngineTests PROPERTIES TIMEOUT 10)
 if(TARGET GearDebug)

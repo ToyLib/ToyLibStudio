@@ -53,6 +53,7 @@
 #include "Asset/Geometry/VertexArray.h"
 #include "Asset/Geometry/Polygon.h"
 #include "Asset/Geometry/PrimitiveGeometry.h"
+#include "Asset/Geometry/PrimitiveMesh.h"
 
 // --- Material Assets ---
 #include "Asset/Material/Material.h"
@@ -78,6 +79,7 @@
 
 // --- Mesh 系 ---
 #include "Graphics/Mesh/MeshComponent.h"
+#include "Graphics/Mesh/PrimitiveComponent.h"
 #include "Graphics/Mesh/SkeletalMeshComponent.h"
 #include "Graphics/Mesh/WireframeComponent.h"
 

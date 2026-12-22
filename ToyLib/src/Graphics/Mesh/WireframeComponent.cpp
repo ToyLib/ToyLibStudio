@@ -100,9 +100,17 @@ void WireframeComponent::QueueLines(RenderQueue& queue, int drawOrder) const
 void WireframeComponent::QueueLines(RenderQueue& queue, VertexArray& geometry, bool indexed,
                                     const Matrix4& world, const Vector3& color, int drawOrder) const
 {
-    auto* renderer = GetOwner()->GetApp()->GetRenderer();
+    QueueSegments(queue, *this, geometry, indexed, world, color, drawOrder, mDepthWrite, mPipelineName);
+}
+
+void WireframeComponent::QueueSegments(RenderQueue& queue, const VisualComponent& visual,
+                                        VertexArray& geometry, bool indexed, const Matrix4& world,
+                                        const Vector3& color, int drawOrder, bool depthWrite,
+                                        const std::string& pipeline)
+{
+    auto* renderer = visual.GetOwner()->GetApp()->GetRenderer();
     RenderItem item {};
-    item.layer = GetLayer();
+    item.layer = visual.GetLayer();
     item.drawOrder = drawOrder;
     // 単色の線として、デバッグ描画と同じ描画処理や色データを使う。
     item.type = RenderItemType::Debug;
@@ -110,13 +118,13 @@ void WireframeComponent::QueueLines(RenderQueue& queue, VertexArray& geometry, b
     item.topology = PrimitiveTopology::Lines;
     item.vertexCount = indexed ? 0 : static_cast<int>(geometry.GetNumVerts());
     item.indexCount = indexed ? static_cast<int>(geometry.GetNumIndices()) : 0;
-    item.pipeline = renderer->GetPipelineHandle(mPipelineName);
+    item.pipeline = renderer->GetPipelineHandle(pipeline);
     item.world = world;
     item.viewProj = renderer->GetViewMatrix() * renderer->GetProjectionMatrix();
     item.blend = BlendMode::Alpha;
-    item.depthWrite = mDepthWrite;
+    item.depthWrite = depthWrite;
     item.cull = CullMode::None;
-    item.payloadIndex = queue.PushDebugPayload({color, GetAlphaMultiplier()});
+    item.payloadIndex = queue.PushDebugPayload({color, visual.GetAlphaMultiplier()});
     queue.Push(item);
 }
 

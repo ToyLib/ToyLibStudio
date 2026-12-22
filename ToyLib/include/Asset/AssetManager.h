@@ -1,6 +1,7 @@
 #pragma once
 #include "Asset/AssetMountTable.h"
 #include "Asset/AssetCache.h"
+#include "Asset/Geometry/PrimitiveCache.h"
 #include <memory>
 #include <filesystem>
 #include <string>
@@ -31,6 +32,7 @@ class AssetManager
 public:
     AssetManager();
     virtual ~AssetManager();
+    geometry::PrimitiveCache& GetPrimitiveCache() { return mPrimitives; }
 
     //=========================================================
     // メッシュ（glTF / GLB）取得
@@ -122,6 +124,7 @@ private:
     detail::AssetCache<SoundEffect> mSoundEffects;
     detail::AssetCache<Music> mMusics;
     detail::AssetCache<TextFont, int> mTextFonts;
+    geometry::PrimitiveCache mPrimitives;
     AssetMountTable mMounts;
 
 };

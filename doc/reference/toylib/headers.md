@@ -30,7 +30,9 @@
 | [`Asset/Geometry/IVertexArrayBackend.h`](../../../ToyLib/include/Asset/Geometry/IVertexArrayBackend.h) | `IVertexArrayBackend` | 個別 |
 | [`Asset/Geometry/Mesh.h`](../../../ToyLib/include/Asset/Geometry/Mesh.h) | `Mesh` | 直接 |
 | [`Asset/Geometry/Polygon.h`](../../../ToyLib/include/Asset/Geometry/Polygon.h) | `Polygon`, `Cube` | 直接 |
+| [`Asset/Geometry/PrimitiveCache.h`](../../../ToyLib/include/Asset/Geometry/PrimitiveCache.h) | `Shape`, `PrimitiveSpec`, `PrimitiveCache` | 個別 |
 | [`Asset/Geometry/PrimitiveGeometry.h`](../../../ToyLib/include/Asset/Geometry/PrimitiveGeometry.h) | `DiskGeometry`, `TetrahedronGeometry` | 直接 |
+| [`Asset/Geometry/PrimitiveMesh.h`](../../../ToyLib/include/Asset/Geometry/PrimitiveMesh.h) | `PrimitiveMesh` | 直接 |
 | [`Asset/Geometry/VK/VKVertexArrayBackend.h`](../../../ToyLib/include/Asset/Geometry/VK/VKVertexArrayBackend.h) | `VKVertexArrayBackend` | 個別 |
 | [`Asset/Geometry/VertexArray.h`](../../../ToyLib/include/Asset/Geometry/VertexArray.h) | `VertexArray` | 直接 |
 | [`Asset/Material/ITextureGPU.h`](../../../ToyLib/include/Asset/Material/ITextureGPU.h) | `ITextureGPU` | 個別 |
@@ -122,6 +124,7 @@
 | [`Graphics/Effect/VKSimulationBuffers.h`](../../../ToyLib/include/Graphics/Effect/VKSimulationBuffers.h) | `VKSimulationBuffers` | 個別 |
 | [`Graphics/Light/PointLightComponent.h`](../../../ToyLib/include/Graphics/Light/PointLightComponent.h) | `PointLightComponent` | 直接 |
 | [`Graphics/Mesh/MeshComponent.h`](../../../ToyLib/include/Graphics/Mesh/MeshComponent.h) | `MeshComponent` | 直接 |
+| [`Graphics/Mesh/PrimitiveComponent.h`](../../../ToyLib/include/Graphics/Mesh/PrimitiveComponent.h) | `PrimitiveDrawMode`, `PrimitiveComponent` | 直接 |
 | [`Graphics/Mesh/SkeletalMeshComponent.h`](../../../ToyLib/include/Graphics/Mesh/SkeletalMeshComponent.h) | `TrailStyle`, `SkeletalMeshComponent` | 直接 |
 | [`Graphics/Mesh/UnlitMeshComponent.h`](../../../ToyLib/include/Graphics/Mesh/UnlitMeshComponent.h) | `UnlitMeshComponent` | 個別 |
 | [`Graphics/Mesh/WireframeComponent.h`](../../../ToyLib/include/Graphics/Mesh/WireframeComponent.h) | `WireframeComponent` | 直接 |

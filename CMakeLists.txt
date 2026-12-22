@@ -1128,6 +1128,11 @@ endif()
 if(NOT TOY_KIT_GAME)
 # 描画環境と OniTaiji の素材を使う任意の統合テスト。通常の CTest には含めない。
 if(BUILD_TESTING)
+    add_executable(PrimitiveSmoke EXCLUDE_FROM_ALL tests/Smoke/PrimitiveSmoke.cpp)
+    target_include_directories(PrimitiveSmoke PRIVATE tests/Common)
+    target_link_libraries(PrimitiveSmoke PRIVATE ToyLib)
+    add_dependencies(PrimitiveSmoke VulkanShaders CopyRuntimeResources)
+
     add_executable(MaterialSmoke EXCLUDE_FROM_ALL tests/Smoke/MaterialSmoke.cpp)
     target_include_directories(MaterialSmoke PRIVATE tests/Common)
     target_link_libraries(MaterialSmoke PRIVATE ToyLib)

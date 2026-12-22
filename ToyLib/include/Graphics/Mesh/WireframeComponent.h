@@ -48,6 +48,11 @@ public:
 
     void SetColor(const Vector3& color) { mColor = color; }
 
+    static void QueueSegments(RenderQueue& queue, const VisualComponent& visual,
+                              VertexArray& geometry, bool indexed, const Matrix4& world,
+                              const Vector3& color, int drawOrder, bool depthWrite,
+                              const std::string& pipeline = "UnlitWire");
+
 protected:
     void QueueLines(RenderQueue& queue, int drawOrder) const;
     // 渡した行列で頂点を変換する。登録した頂点配列はGPUの参照が終わるまで呼び出し側で保持する。

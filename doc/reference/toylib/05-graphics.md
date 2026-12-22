@@ -21,6 +21,42 @@
 
 [VisualComponent.h](../../../ToyLib/include/Graphics/VisualComponent.h) · [MeshComponent.h](../../../ToyLib/include/Graphics/Mesh/MeshComponent.h) · [SkeletalMeshComponent.h](../../../ToyLib/include/Graphics/Mesh/SkeletalMeshComponent.h) · [WireframeComponent.h](../../../ToyLib/include/Graphics/Mesh/WireframeComponent.h) · [UnlitMeshComponent.h](../../../ToyLib/include/Graphics/Mesh/UnlitMeshComponent.h)
 
+## 基本図形
+
+`ToyLib.h` をインクルードし、レンダラー初期化後に Actor に `PrimitiveComponent` を付けます。
+図形の中心は Actor のローカル原点です。位置・回転・一様倍率は Actor で操作します。
+
+```cpp
+auto* actor = GetActorManager()->Create<toy::Actor>();
+actor->SetPosition(Vector3{0, 1, 0});
+auto* shape = actor->CreateComponent<toy::PrimitiveComponent>();
+shape->SetSphere(1.0f);
+shape->SetColor(Vector3{0.2f, 0.65f, 1.0f});
+shape->SetDrawMode(toy::PrimitiveDrawMode::Lit);
+shape->SetEnableShadow(true);
+```
+
+| 形状 | 寸法 |
+|---|---|
+| `SetCube(size)` / `SetBox(Vector3{x,y,z})` | 一辺の長さ、または各軸の全長 |
+| `SetSphere(radius)` | 半径 |
+| `SetCylinder(radius,height)` / `SetCone(radius,height)` | 底面の半径と Y 方向の全高 |
+| `SetCapsule(radius,totalHeight)` | 半径と両端を含む全高。全高が直径と同じなら球 |
+| `SetPlane(width,depth)` | XZ 平面の幅と奥行き。表は +Y |
+| `SetDisk(radius)` / `SetRing(inner,outer)` | XZ 平面の円盤の半径、またはリングの内半径と外半径 |
+| `SetGrid(width,depth,nx,nz)` | XZ 平面の幅・奥行きと各軸の区画数。線のみ |
+
+円周の分割数は 3〜512（既定 32）、球・カプセルの半球ごとの分割数は 1〜256（既定 8）です。
+グリッドは各軸 1〜512 区画です。形状の設定に失敗すると `false` を返し、元の形状が残ります。
+
+- `Lit`（既定）は通常の静的メッシュと同じ照明を使います。シャドウマッピングが有効な場合、`SetEnableShadow` で影を落とすか選べます。
+- `Unlit` は照明を適用せず両面を描きます。`Wire` は面の対角線を省き、輪郭と分割線を描きます。どちらも影を落としません。
+- 同じ寸法・分割数の形状はアプリ内で頂点バッファを共有します。色とテクスチャは個別に変更できます。
+  形状の交換時に GPU の完了を待つため、毎フレーム大きさを変える場合は Actor の `SetScale` を使います。
+- 描画用のコンポーネントです。衝突判定には別途コライダーを付けます。
+
+[PrimitiveComponent.h](../../../ToyLib/include/Graphics/Mesh/PrimitiveComponent.h) · [PrimitiveMesh.h](../../../ToyLib/include/Asset/Geometry/PrimitiveMesh.h) · [描画テストの例](../../../tests/Smoke/PrimitiveSmoke.cpp)
+
 ## 画像とテキスト
 
 | API | 挙動 |

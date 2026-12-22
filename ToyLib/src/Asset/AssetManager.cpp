@@ -93,6 +93,7 @@ void AssetManager::UnloadData(const std::string& name)
 
 void AssetManager::UnloadData()
 {
+    mPrimitives.Clear();
     mMeshes.Clear();
     mTextures.Clear();
     mMusics.Clear();
