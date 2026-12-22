@@ -16,7 +16,7 @@ struct PointLight
 {
     vec4 position_radius;  // xyz=pos, w=radius
     vec4 color_intensity;  // xyz=color, w=intensity
-    vec4 atten;            // x=constant, y=linear, z=quadratic, w=pad
+    vec4 atten;            // x=constant, y=linear, z=quadratic, w=outerCos
 };
 
 layout(set=0, binding=0, std140) uniform SceneUBO
@@ -46,6 +46,7 @@ layout(set=0, binding=0, std140) uniform SceneUBO
     mat4 shadowVP1;
     vec4 shadowParams;  // x=split0 y=blend z=strength w=bias
     ivec4 shadowFlags;   // x = enableShadow
+    vec4 spotDirectionInner[8]; // xyz=direction, w=innerCos
 } uScene;
 
 layout(set=1, binding=0) uniform sampler2D uBaseMap;
@@ -101,7 +102,7 @@ vec3 ComputeDirLight(vec3 N, vec3 V, vec3 L, float specPower, float toon)
 //======================================================================
 // Point light (Phong / Toon)  ※GL版移植（packed struct対応）
 //======================================================================
-vec3 ComputePointLight(PointLight light, vec3 N, vec3 V, vec3 fragPos, float specPower, float toon)
+vec3 ComputePointLight(PointLight light, vec4 spot, vec3 N, vec3 V, vec3 fragPos, float specPower, float toon)
 {
     vec3  pos   = light.position_radius.xyz;
     float radius = light.position_radius.w;
@@ -134,6 +135,16 @@ vec3 ComputePointLight(PointLight light, vec3 N, vec3 V, vec3 fragPos, float spe
 
     float attenuation =
         1.0 / (c + l * dist + q * dist * dist);
+
+    // 負の外角余弦は点光源。内外角が等しい場合は境界をぼかさない。
+    float outerCos = light.atten.w;
+    if (outerCos >= 0.0)
+    {
+        float theta = dot(-L, spot.xyz);
+        attenuation *= spot.w > outerCos
+            ? smoothstep(outerCos, spot.w, theta)
+            : step(outerCos, theta);
+    }
 
     vec3 result = vec3(0.0);
 
@@ -253,7 +264,7 @@ void main()
     int nPL = clamp(uScene.numPointLights, 0, 8);
     for (int i = 0; i < nPL; ++i)
     {
-        lighting += ComputePointLight(uScene.pointLights[i], N, V, vWorldPos, specPower, toon);
+        lighting += ComputePointLight(uScene.pointLights[i], uScene.spotDirectionInner[i], N, V, vWorldPos, specPower, toon);
     }
 
     // 平行光の影は環境光と点光源には適用しない。

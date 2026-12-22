@@ -19,6 +19,7 @@ layout(std140, row_major) uniform SceneUBO
     mat4  lightViewProj1;
     vec4  shadowParams;        // x=cascadeSplit0, y=cascadeBlend, z=shadowBias
     ivec4 shadowFlags;         // x=shadowEnable
+    vec4 spotDirectionInner[8]; // xyz=direction, w=innerCos
 } uScene;
 
 in vec3 fragWorldPos;

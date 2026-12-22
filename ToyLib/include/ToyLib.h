@@ -101,6 +101,7 @@
 
 // --- Light 系 --
 #include "Graphics/Light/PointLightComponent.h"
+#include "Graphics/Light/SpotLightComponent.h"
 
 //======================================
 // Environment (Sky, Weather)

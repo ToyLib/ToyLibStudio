@@ -38,7 +38,7 @@ namespace toy
 //    [640] lightViewProj1      mat4  64B
 //    [704] shadowParams        vec4  16B  x=cascadeSplit0, y=cascadeBlend, z=bias, w=strength
 //    [720] shadowFlags         ivec4 16B  x=shadowEnable
-//  Total: 736B
+//  Total: 864B
 //----------------------------------------------------------------------
 // GLSL の std140 配置に合わせたシーン定数。メンバーを変更するときはシェーダー側のオフセットも揃える。
 struct GLSceneUBO
@@ -67,9 +67,10 @@ struct GLSceneUBO
 
     float shadowParams[4];           // offset 704  (16B) x=cascadeSplit0, y=cascadeBlend, z=bias, w=strength
     int   shadowFlags[4];            // offset 720  (16B) x=shadowEnable
-};                                   // total       736B
+    float spotDirectionInner[8][4];  // offset 736, xyz=direction, w=innerCos
+};                                   // total       864B
 
-static_assert(sizeof(GLSceneUBO) == 736, "GLSceneUBO size mismatch — check std140 layout");
+static_assert(sizeof(GLSceneUBO) == 864, "GLSceneUBO size mismatch — check std140 layout");
 
 static_assert(offsetof(GLSceneUBO, viewProj)         ==   0);
 static_assert(offsetof(GLSceneUBO, cameraAndSun)     ==  64);
@@ -88,6 +89,7 @@ static_assert(offsetof(GLSceneUBO, lightViewProj0)   == 576);
 static_assert(offsetof(GLSceneUBO, lightViewProj1)   == 640);
 static_assert(offsetof(GLSceneUBO, shadowParams)     == 704);
 static_assert(offsetof(GLSceneUBO, shadowFlags)      == 720);
+static_assert(offsetof(GLSceneUBO, spotDirectionInner) == 736);
 
 //----------------------------------------------------------------------
 //  GLShadowSceneUBO

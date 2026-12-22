@@ -78,6 +78,9 @@ public:
     float          GetRadius()    const  { return mRadius; }
     bool           IsEnabled()    const  { return mIsEnabled; }
 
+    // スポットライトは距離減衰に加えて照射角を設定する。
+    virtual void ApplyCone(struct PointLightData&) const {}
+
 private:
     //==============================================================
     // 内部状態

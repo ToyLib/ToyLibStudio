@@ -6,7 +6,7 @@
 //======================================================================
 
 #include "Utils/Log.h"
-#include "Graphics/Light/PointLightComponent.h"
+#include "VKLocalLights.h"
 #include "Render/LightingManager.h"
 #include "Render/VK/VKRenderer.h"
 #include "Render/VK/VKUtil.h"
@@ -69,46 +69,9 @@ void VKRenderer::UpdateSceneUBO_Capture(const Matrix4& viewProj)
     ubo.dirSpecular[2] = ds.z;
     ubo.dirSpecular[3] = 1.0f;
 
-    ubo.numPointLights = 0;
-
     if (auto lm = GetLightingManager())
     {
-        const auto& pls = lm->GetPointLights();
-
-        const int count = (int)std::min<size_t>(pls.size(), 8);
-        ubo.numPointLights = count;
-
-        for (int i = 0; i < count; ++i)
-        {
-            const auto* pl = pls[i];
-            if (!pl)
-            {
-                continue;
-            }
-
-            const Vector3 pos = pl->GetPosition();
-            const Vector3 color = pl->GetColor();
-            const float inten = pl->GetIntensity();
-            const float c = pl->GetConstant();
-            const float l = pl->GetLinear();
-            const float q = pl->GetQuadratic();
-            const float r = pl->GetRadius();
-
-            ubo.pointLights[i].position_radius[0] = pos.x;
-            ubo.pointLights[i].position_radius[1] = pos.y;
-            ubo.pointLights[i].position_radius[2] = pos.z;
-            ubo.pointLights[i].position_radius[3] = r;
-
-            ubo.pointLights[i].color_intensity[0] = color.x;
-            ubo.pointLights[i].color_intensity[1] = color.y;
-            ubo.pointLights[i].color_intensity[2] = color.z;
-            ubo.pointLights[i].color_intensity[3] = inten;
-
-            ubo.pointLights[i].atten[0] = c;
-            ubo.pointLights[i].atten[1] = l;
-            ubo.pointLights[i].atten[2] = q;
-            ubo.pointLights[i].atten[3] = 0.0f;
-        }
+        StoreLocalLights(ubo, lm->BuildLightData(Matrix4::Identity));
     }
 
     Vector3 fogColor(0.5f, 0.6f, 0.7f);

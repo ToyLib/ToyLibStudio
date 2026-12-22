@@ -432,6 +432,11 @@ void GLRenderer::UploadSceneUBO()
             data.plAtten[i][0] = pl.constant;
             data.plAtten[i][1] = pl.linear;
             data.plAtten[i][2] = pl.quadratic;
+            data.plAtten[i][3] = pl.outerCos;
+            data.spotDirectionInner[i][0] = pl.direction.x;
+            data.spotDirectionInner[i][1] = pl.direction.y;
+            data.spotDirectionInner[i][2] = pl.direction.z;
+            data.spotDirectionInner[i][3] = pl.innerCos;
         }
 
         data.fogColor[0] = d.fogColor.x;

@@ -47,6 +47,7 @@ layout(std140, row_major) uniform SceneUBO
     mat4  lightViewProj1;
     vec4  shadowParams;        // x=cascadeSplit0, y=cascadeBlend, z=shadowBias, w=strength
     ivec4 shadowFlags;         // x=shadowEnable
+    vec4 spotDirectionInner[8]; // xyz=direction, w=innerCos
 } uScene;
 
 uniform sampler2DShadow uShadowMap0;
@@ -131,7 +132,7 @@ vec3 ComputeLighting(vec3 N, vec3 V, vec3 L)
 
 // 引数: plPosRadius(xyz=position, w=radius), plColorIntensity(xyz=color, w=intensity),
 //       plAtten(x=constant, y=linear, z=quadratic)
-vec3 ComputePointLight(vec4 posRadius, vec4 colorIntensity, vec4 atten,
+vec3 ComputePointLight(vec4 posRadius, vec4 colorIntensity, vec4 atten, vec4 spot,
                        vec3 N, vec3 V, vec3 fragPos)
 {
     vec3 Lvec = posRadius.xyz - fragPos;
@@ -159,6 +160,16 @@ vec3 ComputePointLight(vec4 posRadius, vec4 colorIntensity, vec4 atten,
         1.0 / (atten.x +
                atten.y * dist +
                atten.z * dist * dist);
+
+    // 負の外角余弦は点光源。内外角が等しい場合は境界をぼかさない。
+    float outerCos = atten.w;
+    if (outerCos >= 0.0)
+    {
+        float theta = dot(-L, spot.xyz);
+        attenuation *= spot.w > outerCos
+            ? smoothstep(outerCos, spot.w, theta)
+            : step(outerCos, theta);
+    }
 
     vec3 result = vec3(0.0);
 
@@ -305,6 +316,7 @@ void main()
             uScene.plPosRadius[i],
             uScene.plColorIntensity[i],
             uScene.plAtten[i],
+            uScene.spotDirectionInner[i],
             N,
             V,
             fragWorldPos

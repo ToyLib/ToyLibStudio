@@ -19,6 +19,10 @@ struct PointLightData
     float   linear    { 0.0f };
     float   quadratic { 0.0f };
     float   radius    { 100.0f };
+    // 点光源とスポットライトは合計8灯。outerCos < 0 は全方向。
+    Vector3 direction { Vector3::Zero };
+    float innerCos { 1.0f };
+    float outerCos { -1.0f };
 };
 
 static constexpr int kMaxScenePointLights = 8;

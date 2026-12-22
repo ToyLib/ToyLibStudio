@@ -16,7 +16,7 @@ struct VKPointLight
 {
     float position_radius[4]; // xyz=pos, w=radius
     float color_intensity[4]; // xyz=color, w=intensity
-    float atten[4];           // x=constant, y=linear, z=quadratic, w=pad
+    float atten[4];           // x=constant, y=linear, z=quadratic, w=outerCos (-1 for point)
 };
 
 struct VKSceneUBO
@@ -47,6 +47,7 @@ struct VKSceneUBO
     float shadowVP1[16];
     float shadowParams[4];
     int   shadowFlags[4];   // [0] = enableShadow
+    float spotDirectionInner[8][4]; // xyz=direction, w=innerCos
 };
 
 // SkyDome

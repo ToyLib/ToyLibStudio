@@ -50,6 +50,7 @@ SceneLightData LightingManager::BuildLightData(const Matrix4& viewMatrix) const
         pl.linear    = comp->GetLinear();
         pl.quadratic = comp->GetQuadratic();
         pl.radius    = comp->GetRadius();
+        comp->ApplyCone(pl);
     }
     d.numPointLights = num;
 
