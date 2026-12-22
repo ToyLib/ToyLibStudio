@@ -1,0 +1,109 @@
+{
+  "fog": {
+    "base": {
+      "color": [
+        0.4000000059604645,
+        0.4000000059604645,
+        0.4000000059604645
+      ],
+      "far": 500.0,
+      "near": 0.0010000000474974513
+    },
+    "distanceScale": 1.0,
+    "weatherEnabled": false
+  },
+  "lighting": {
+    "ambient": [
+      0.5,
+      0.5,
+      0.5
+    ],
+    "intensity": 1.0,
+    "pointLights": [
+      {
+        "data": {
+          "color": [
+            1.0,
+            0.5,
+            0.0
+          ],
+          "constant": 1.0,
+          "intensity": 3.0,
+          "linear": 0.09000000357627869,
+          "position": [
+            -8.0,
+            0.0,
+            -30.0
+          ],
+          "quadratic": 0.03200000151991844,
+          "radius": 28.0
+        },
+        "enabled": true,
+        "name": "Campfire"
+      },
+      {
+        "data": {
+          "color": [
+            0.5,
+            0.5,
+            1.0
+          ],
+          "constant": 1.0,
+          "intensity": 3.0,
+          "linear": 0.09000000357627869,
+          "position": [
+            8.0,
+            4.0,
+            -30.0
+          ],
+          "quadratic": 0.03200000151991844,
+          "radius": 28.0
+        },
+        "enabled": true,
+        "name": "WaterEffect"
+      }
+    ],
+    "sun": {
+      "diffuse": [
+        0.800000011920929,
+        0.800000011920929,
+        0.800000011920929
+      ],
+      "position": [
+        0.0,
+        10.0,
+        -20.0
+      ],
+      "specular": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "target": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    }
+  },
+  "particles": [],
+  "sky": "Weather",
+  "space": {
+    "nebulaStrength": 0.5,
+    "rotationSpeed": 0.009999999776482582,
+    "starBrightness": 1.2000000476837158,
+    "starDensity": 0.800000011920929
+  },
+  "time": {
+    "hour": 17,
+    "minute": 38,
+    "restoreOnExit": false,
+    "running": true,
+    "scale": 1500.0
+  },
+  "weather": {
+    "intensity": 1.0,
+    "overlay": true,
+    "type": "CLEAR"
+  }
+}

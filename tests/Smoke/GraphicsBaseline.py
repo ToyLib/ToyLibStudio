@@ -1,4 +1,4 @@
-"""Run in a Release CMake Makefiles build directory with OniTaiji assets."""
+"""Run in a Release CMake Makefiles build directory after building GameplaySmoke."""
 import hashlib
 from pathlib import Path
 import statistics
@@ -7,14 +7,17 @@ from VulkanCapture import commands, compilefile, compile_source, capture, link_c
 
 # Apple M4 Pro, KosmicKrisp 26.3.2, 1280x720 BGRA8
 expected = {
-    48: "50f139406c46087aa8657e9170a0caf0aacea959215baadeb22b4ce072ce1b98",
-    98: "534b675dc769b43ecd9fc586d362b7641d330d154f80016d8dfd89a73e774ece",
-    104: "796af414b4d8df59a2a466f75081ef86b50dd948947f4563f6dd5363c93fdc7f",
+    48: "0a7ec8c290c2eb8a5f3d97643d6430e609adeeeefb33ca9c6e15f9dcdf6ce259",
+    98: "dcc1c6dea0e300d5875964f4a10dd36372bdd08a77d34d975fae57d754522743",
+    104: "22631c2687d455e4e220170d672cc22ae15f59d06daa271617a7273d44e5310c",
 }
 frames = list(expected)
 capture(frames)
 compilefile("Application.cpp", "FixedStep", [
     ("float deltaTime = frameSeconds;", "float deltaTime = 1.f / 60.f;")])
+# The water surface normally samples SDL wall time independently of deltaTime.
+compilefile("RenderSurfaceComponent.cpp", "FixedSurface", [
+    ("sp.time = app->GetTimeSeconds();", "sp.time = 1.f;")])
 compilefile("VKRenderer_Draw.cpp", "TimedDraw", [
     ('#include <cstring>', '#include <cstring>\n#include <chrono>'),
     ('    DrawBucket_UI(mFrameQueue.buckets.ui);', r'''
@@ -28,9 +31,9 @@ compilefile("VKRenderer_Draw.cpp", "TimedDraw", [
      '''    const auto pipeline = VKPipelineResolver::Resolve(mPipelines, it, pass);
     static int probes = 0;
     if (++probes <= 1200 && pipeline.pipe) fprintf(stderr, "pipe %s\\n", pipeline.name);''')])
-main = next(x for x in commands if x["file"].endswith("/RegisterGame.cpp"))
+main = next(x for x in commands if x["file"].endswith("/GameplaySmoke.cpp"))
 compile_source(main, "PushMain", Path(__file__).with_suffix(".cpp").read_text())
-link_capture()
+link_capture("GameplaySmoke", "OniTaijiProject")
 for f in frames:
     Path(f"Push{f}.raw").unlink(missing_ok=True)
 with open("graphics.log", "w") as log:
@@ -38,7 +41,7 @@ with open("graphics.log", "w") as log:
 lines = Path("graphics.log").read_text().splitlines()
 pipelines = {l.split()[1] for l in lines if l.startswith("pipe ")}
 required = {"Mesh", "Ocean", "Particle", "RenderSurface", "ShadowMesh", "ShadowSkinned",
-            "SkinnedMesh_Alpha", "Sprite", "UnlitQuad", "UnlitQuad_Add", "UnlitQuad_Mask"}
+            "SkinnedMesh", "SkinnedMesh_Alpha", "Sprite", "UnlitQuad", "UnlitQuad_Add", "UnlitQuad_Mask"}
 if required - pipelines:
     raise SystemExit(f"Missing pipelines: {required - pipelines}")
 if any("Validation Error" in l or "SYNC-HAZARD" in l for l in lines):
@@ -50,8 +53,8 @@ for start in [11, 61]:
         raise SystemExit("Missing UI samples")
     print(start, statistics.median(values), values[37])
 counts = {n: (draws, rtt) for n, _, draws, rtt in samples}
-for n, draws in [(48, 441), (98, 443), (104, 279)]:
-    if counts.get(n) != (draws, 14):
+for n, draws in [(48, 394), (98, 391), (104, 284)]:
+    if counts.get(n) != (draws, 7):
         raise SystemExit(f"Unexpected draw counts at {n}: {counts.get(n)}")
 for f in frames:
     data = Path(f"Push{f}.raw").read_bytes()

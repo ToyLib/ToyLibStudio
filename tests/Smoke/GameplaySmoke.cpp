@@ -1,3 +1,4 @@
+#include "FieldSmoke.h"
 #include "Graphics/Light/PointLightComponent.h"
 #include "KitCore/ProjectPaths.h"
 #include "KitGameplay/TargetSelector.h"
@@ -1629,6 +1630,7 @@ void CheckOcean(toy::Application& app)
 void CheckOceanPanel(IScene& field, toy::Application& app)
 {
     const auto& scene = *field.GetSceneLayoutDesc();
+    CHECK(field.GetLayoutDocument());
     toy::kit::gear::LayoutDraft draft(*field.GetLayoutDocument(), &scene);
     const auto it = std::find_if(scene.grounds.begin(), scene.grounds.end(),
                                  [](const auto& ground) { return ground.ocean; });
@@ -1711,19 +1713,7 @@ void CheckTreeCulling(toy::Actor* actor, toy::VisualComponent* board, toy::Visua
 
 void CheckFieldBoundary(toy::Application& app)
 {
-    struct Field : IScene
-    {
-        // FieldMirror と FieldWater を配置した検証用レイアウト。
-        const char* GetSceneID() const override { return "FieldGround"; }
-        Character* hero = nullptr;
-        void DefineWorld() override
-        {
-            CHECK(LoadEnvironment("KitGear/Scenes/Field/Environment.json"));
-            RegisterSceneCapture("FieldMirror").camera.width = 256;
-            RegisterSceneCapture("FieldWater");
-        }
-        void SpawnCharacters() override { hero = SpawnLayoutPlayer("Toby", {}); }
-    } field;
+    smoke::Field field;
     field.Init({&app});
     CHECK(field.hero && field.GetPlayArea());
     CHECK(field.CaptureActor("FieldMirror") && field.CaptureActor("FieldWater"));

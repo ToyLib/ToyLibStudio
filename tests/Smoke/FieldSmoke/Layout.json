@@ -1,0 +1,494 @@
+{
+  "background2D": {
+    "enabled": false,
+    "fit": "Cover",
+    "texture": ""
+  },
+  "companions": [
+    {
+      "onTop": true,
+      "position": [
+        3.0,
+        0.0,
+        0.0
+      ],
+      "type": "Ninja",
+      "rotation": [
+        0,
+        1.0,
+        0,
+        0.0
+      ]
+    }
+  ],
+  "ground": [
+    {
+      "collision": true,
+      "model": "KitGear/Terrain/FieldIsland.glb",
+      "playArea": "Auto",
+      "position": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "collision": false,
+      "depthColor": true,
+      "depthRange": 2.4,
+      "foamColor": [
+        0.9,
+        0.98,
+        1.0
+      ],
+      "foamEnabled": true,
+      "foamSpeed": 0.8,
+      "foamStrength": 0.9,
+      "foamWidth": 0.45,
+      "ocean": true,
+      "planeSize": 2000.0,
+      "playArea": "None",
+      "position": [
+        0.0,
+        -7.0,
+        0.0
+      ]
+    }
+  ],
+  "nameBoard": {
+    "fadeDistance": 5.0,
+    "maxDistance": 30.0
+  },
+  "npcs": [
+    {
+      "onTop": true,
+      "position": [
+        -2,
+        0,
+        -4
+      ],
+      "type": "Master",
+      "rotation": [
+        0,
+        0.0,
+        0,
+        1.0
+      ]
+    }
+  ],
+  "particles": [
+    {
+      "position": [
+        8,
+        4,
+        -30
+      ],
+      "type": "WaterSplash"
+    }
+  ],
+  "player": {
+    "onTop": true,
+    "position": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "type": "Toby",
+    "rotation": [
+      0,
+      1.0,
+      0,
+      0.0
+    ]
+  },
+  "postEffect": {
+    "stage0": {
+      "intensity": 0.30000001192092896,
+      "type": "Sepia"
+    },
+    "stage1": {
+      "intensity": 1.0,
+      "type": "None"
+    }
+  },
+  "staticObjects": [
+    {
+      "position": [
+        -8,
+        0,
+        -30
+      ],
+      "type": "Object/Campfire"
+    },
+    {
+      "position": [
+        -80,
+        20,
+        20
+      ],
+      "type": "Object/Brick"
+    },
+    {
+      "position": [
+        -65,
+        20,
+        20
+      ],
+      "type": "Object/Brick"
+    },
+    {
+      "position": [
+        -50,
+        20,
+        20
+      ],
+      "type": "Object/Brick"
+    },
+    {
+      "position": [
+        -35,
+        20,
+        20
+      ],
+      "type": "Object/Brick"
+    },
+    {
+      "position": [
+        -20,
+        20,
+        20
+      ],
+      "type": "Object/Brick"
+    },
+    {
+      "position": [
+        -5,
+        20,
+        20
+      ],
+      "type": "Object/Brick"
+    },
+    {
+      "position": [
+        10,
+        20,
+        20
+      ],
+      "type": "Object/Brick"
+    },
+    {
+      "position": [
+        25,
+        20,
+        20
+      ],
+      "type": "Object/Brick"
+    },
+    {
+      "position": [
+        -73,
+        20,
+        27.5
+      ],
+      "type": "Object/Brick"
+    },
+    {
+      "position": [
+        -58,
+        20,
+        27.5
+      ],
+      "type": "Object/Brick"
+    },
+    {
+      "position": [
+        -43,
+        20,
+        27.5
+      ],
+      "type": "Object/Brick"
+    },
+    {
+      "position": [
+        -28,
+        20,
+        27.5
+      ],
+      "type": "Object/Brick"
+    },
+    {
+      "position": [
+        -13,
+        20,
+        27.5
+      ],
+      "type": "Object/Brick"
+    },
+    {
+      "position": [
+        2,
+        20,
+        27.5
+      ],
+      "type": "Object/Brick"
+    },
+    {
+      "position": [
+        17,
+        20,
+        27.5
+      ],
+      "type": "Object/Brick"
+    },
+    {
+      "position": [
+        32,
+        20,
+        27.5
+      ],
+      "type": "Object/Brick"
+    },
+    {
+      "position": [
+        -65,
+        20,
+        35
+      ],
+      "type": "Object/Brick"
+    },
+    {
+      "position": [
+        -50,
+        20,
+        35
+      ],
+      "type": "Object/Brick"
+    },
+    {
+      "position": [
+        -35,
+        20,
+        35
+      ],
+      "type": "Object/Brick"
+    },
+    {
+      "position": [
+        -20,
+        20,
+        35
+      ],
+      "type": "Object/Brick"
+    },
+    {
+      "position": [
+        -5,
+        20,
+        35
+      ],
+      "type": "Object/Brick"
+    },
+    {
+      "position": [
+        10,
+        20,
+        35
+      ],
+      "type": "Object/Brick"
+    },
+    {
+      "position": [
+        25,
+        20,
+        35
+      ],
+      "type": "Object/Brick"
+    },
+    {
+      "position": [
+        40,
+        20,
+        35
+      ],
+      "type": "Object/Brick"
+    },
+    {
+      "position": [
+        -58,
+        20,
+        42.5
+      ],
+      "type": "Object/Brick"
+    },
+    {
+      "position": [
+        -43,
+        20,
+        42.5
+      ],
+      "type": "Object/Brick"
+    },
+    {
+      "position": [
+        -28,
+        20,
+        42.5
+      ],
+      "type": "Object/Brick"
+    },
+    {
+      "position": [
+        -13,
+        20,
+        42.5
+      ],
+      "type": "Object/Brick"
+    },
+    {
+      "position": [
+        2,
+        20,
+        42.5
+      ],
+      "type": "Object/Brick"
+    },
+    {
+      "position": [
+        17,
+        20,
+        42.5
+      ],
+      "type": "Object/Brick"
+    },
+    {
+      "position": [
+        32,
+        20,
+        42.5
+      ],
+      "type": "Object/Brick"
+    },
+    {
+      "position": [
+        47,
+        20,
+        42.5
+      ],
+      "type": "Object/Brick"
+    },
+    {
+      "position": [
+        -50,
+        20,
+        50
+      ],
+      "type": "Object/Brick"
+    },
+    {
+      "position": [
+        -35,
+        20,
+        50
+      ],
+      "type": "Object/Brick"
+    },
+    {
+      "position": [
+        -20,
+        20,
+        50
+      ],
+      "type": "Object/Brick"
+    },
+    {
+      "position": [
+        -5,
+        20,
+        50
+      ],
+      "type": "Object/Brick"
+    },
+    {
+      "position": [
+        10,
+        20,
+        50
+      ],
+      "type": "Object/Brick"
+    },
+    {
+      "position": [
+        25,
+        20,
+        50
+      ],
+      "type": "Object/Brick"
+    },
+    {
+      "position": [
+        40,
+        20,
+        50
+      ],
+      "type": "Object/Brick"
+    },
+    {
+      "position": [
+        55,
+        20,
+        50
+      ],
+      "type": "Object/Brick"
+    },
+    {
+      "position": [
+        20,
+        10.383665,
+        -50
+      ],
+      "type": "Object/Tree"
+    },
+    {
+      "captureId": "FieldMirror",
+      "position": [
+        20,
+        0,
+        15
+      ],
+      "type": "Capture/FieldMirror",
+      "worldSurface": true,
+      "rotation": [
+        0,
+        0.3826834324,
+        0,
+        0.9238795325
+      ]
+    },
+    {
+      "captureId": "FieldWater",
+      "position": [
+        20,
+        -4,
+        40
+      ],
+      "type": "Capture/FieldWater",
+      "worldSurface": true
+    }
+  ],
+  "spawners": [
+    {
+      "points": [
+        {
+          "onTop": true,
+          "position": [
+            5,
+            0,
+            4
+          ]
+        }
+      ],
+      "respawnDelaySec": 8,
+      "type": "Bunny"
+    }
+  ]
+}

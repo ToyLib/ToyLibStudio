@@ -1,3 +1,5 @@
+#include "FieldSmoke.h"
+#include "../../Game/OniTaiji/Entry.h"
 // Compiled by GraphicsBaseline.py using the same renderer as GameApp.
 #include "ToyKit.h"
 #include "ToyLib.h"
@@ -5,18 +7,6 @@
 #include "Render/RenderBackendState.h"
 #include <array>
 #include <cstdio>
-
-struct Field final : toy::kit::IScene
-{
-    using IScene::UseFixedCamera;
-    const char* GetSceneID() const override { return "Field"; }
-    void DefineWorld() override
-    {
-        RegisterSceneCapture("FieldMirror").camera.width = 256;
-        RegisterSceneCapture("FieldWater");
-    }
-    void SpawnCharacters() override { SpawnLayoutPlayer("Toby", {}); }
-};
 
 // SpriteComponent needs a texture for sizing. Clear only the draw input.
 struct WhiteProbe final : toy::SpriteComponent
@@ -36,14 +26,14 @@ struct WhiteProbe final : toy::SpriteComponent
 
 struct Probe final : toy::Application
 {
-    Field field;
+    smoke::Field field;
     int frame = 0;
     std::array<std::shared_ptr<toy::Texture>, 32> images;
     std::array<toy::SpriteComponent*, 256> sprites;
     void InitGame() override
     {
         field.Init({this});
-        field.UseFixedCamera(Vector3(0, 6, -9), Vector3(0, 1, 0));
+        field.UseFixedCamera(Vector3(0, 10, -13), Vector3(0, 6, 0));
         for (unsigned i = 0; i < images.size(); ++i)
         {
             images[i] = std::make_shared<toy::Texture>();
@@ -84,7 +74,7 @@ struct Probe final : toy::Application
         if (frame == 104 || frame == 112 || frame == 120 || frame == 126 || frame == 130)
         {
             const auto& stats = GetRenderer()->GetRenderStats();
-            if (stats.captureCount != 2 || stats.capture.drawCallCount != 14 ||
+            if (stats.captureCount != 2 || stats.capture.drawCallCount != 7 ||
                 (stats.shadowDrawCallCount > 0) != (frame != 104))
             {
                 std::fprintf(stderr, "Pass mismatch at %d: captures=%u RTT=%u shadow=%u\n",
@@ -159,6 +149,7 @@ struct Probe final : toy::Application
 int main()
 {
     toy::RenderBackendState::Get().Set(toy::ParseRenderBackend("VK"));
+    game_entry::OniTaiji::Application registration;
     Probe app;
     toy::kit::GearPaths::Mount(*app.GetAssetManager(), "Game/OniTaiji");
     if (!app.Initialize())

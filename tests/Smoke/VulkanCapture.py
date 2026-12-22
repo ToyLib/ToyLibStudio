@@ -68,8 +68,8 @@ def capture(frames):
     VkPresentInfoKHR pi{};''')])
 
 
-def link_capture():
-    link = shlex.split(Path("CMakeFiles/GameApp.dir/link.txt").read_text())
+def link_capture(target="GameApp", project=None):
+    link = shlex.split(Path(f"CMakeFiles/{target}.dir/link.txt").read_text())
     output = link.index("-o")
-    subprocess.run([a for a in link[:output] if not a.endswith(".o")] +
+    subprocess.run([a for a in link[:output] if not a.endswith(".o") or (project and f"/{project}.dir/" in a)] +
                    objects + ["-o", "PushCapture"] + link[output+2:], check=True)

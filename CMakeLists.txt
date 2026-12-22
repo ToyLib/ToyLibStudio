@@ -1170,7 +1170,13 @@ if(BUILD_TESTING)
             tests/Smoke/CharacterWorkflow.cpp)
         target_link_libraries(GameplaySmoke PRIVATE StarRelayProject OniTaijiProject StudioDocuments GearEditor)
         target_include_directories(GameplaySmoke PRIVATE tests/Common)
-        add_dependencies(GameplaySmoke VulkanShaders CopyRuntimeResources)
+        add_custom_target(CopyFieldSmoke
+            COMMAND ${CMAKE_COMMAND} -E copy_directory
+                "${CMAKE_CURRENT_SOURCE_DIR}/tests/Smoke/FieldSmoke"
+                "${RUNTIME_OUTPUT_DIR}/Game/OniTaiji/KitGear/Scenes/FieldSmoke"
+            VERBATIM)
+        add_dependencies(CopyFieldSmoke CopyRuntimeResources)
+        add_dependencies(GameplaySmoke VulkanShaders CopyFieldSmoke)
     endif()
 endif()
 
