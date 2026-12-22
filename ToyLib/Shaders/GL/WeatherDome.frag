@@ -300,6 +300,7 @@ void main()
     //------------------------------------------------------------------
     // 雲と空の最終ベース合成
     //------------------------------------------------------------------
+    vec3 celestialLight = vec3(0.0);
     vec3 finalColor = mix(skyColor, cloudColor, cloudAlpha * 0.8);
 
     //==================================================================
@@ -340,7 +341,7 @@ void main()
              halo     * 0.4) *
              nightStrength * cloudBlock;
 
-        finalColor += moonColor * moonIntensity;
+        celestialLight += moonColor * moonIntensity;
     }
 
     //==================================================================
@@ -396,12 +397,25 @@ void main()
             float cloudFactor = 1.0 - cloudAlpha;
             sunGlow *= sunVisibility * cloudFactor;
 
-            finalColor += sunGlow;
+            celestialLight += sunGlow;
         }
     }
 
     //------------------------------------------------------------------
     // 最終出力
     //------------------------------------------------------------------
+    // 水平線で遠景の霧色に合わせ、視程が短いほど霞を高くする。
+    // SIMPLE, CLEAR, CLOUDY, RAIN, STORM, SNOW の順に仰角の正弦を指定。
+    const float heights[6] = float[6](0.09, 0.17, 0.26, 0.42, 0.57, 0.42);
+    float fogFar = uScene.fogParams.y;
+    float height = heights[clamp(uWeatherType, 0, 5)]
+                 * mix(1.3, 1.0, smoothstep(100.0, 400.0, fogFar));
+    float haze = 1.0 - smoothstep(0.0, height, t);
+    if (fogFar <= uScene.fogParams.x || fogFar >= 1.0e9)
+        haze = 0.0;
+
+    finalColor = mix(finalColor, uScene.fogColor.rgb, haze);
+    // 太陽と月は霞越しにも光を少し残す。
+    finalColor += celestialLight * (1.0 - 0.8 * haze);
     FragColor = vec4(finalColor, 1.0);
 }
