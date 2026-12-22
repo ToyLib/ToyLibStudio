@@ -1,4 +1,5 @@
 #include "EnvironmentJson.h"
+#include "KitLight/LocalLightJson.h"
 #include "../JsonKeys.h"
 #include "KitParticle/ParticleJson.h"
 #include "KitStudio/GearPaths.h"
@@ -60,12 +61,10 @@ void detail::ValidateEnvironment(const EnvironmentDesc& d)
         Require(GearPaths::ValidId(particle.type) && vector(particle.offset) &&
                 std::isfinite(particle.scale) && particle.scale > 0, "particle");
     }
-    Require(d.lighting.pointLights.size() <= kMaxScenePointLights, "pointLights");
-    for (const auto& light : d.lighting.pointLights)
+    Require(d.lighting.localLights.size() <= kMaxScenePointLights, "localLights");
+    for (const auto& light : d.lighting.localLights)
     {
-        const auto& p = light.data;
-        Require(vector(p.position) && color(p.color) && positive(p.intensity) && positive(p.radius) &&
-                std::isfinite(p.constant) && p.constant >= .001f && positive(p.linear) && positive(p.quadratic), "pointLight");
+        Require(light.IsValid(), "localLight");
     }
 }
 
@@ -161,7 +160,7 @@ EnvironmentDesc detail::DecodeEnvironment(const Json& root)
     Read(space, "rotationSpeed", d.space.rotationSpeed);
 
     const auto& lighting = Section(root, "lighting");
-    CheckKeys(lighting, {"automatic", "ambient", "sun", "intensity", "pointLights"});
+    CheckKeys(lighting, {"automatic", "ambient", "sun", "intensity", "localLights"});
     if (lighting.contains("automatic"))
     {
         d.lighting.automatic = lighting.at("automatic").get<bool>();
@@ -174,26 +173,11 @@ EnvironmentDesc detail::DecodeEnvironment(const Json& root)
     Read(sun, "target", d.lighting.sun.Target);
     Read(sun, "diffuse", d.lighting.sun.DiffuseColor);
     Read(sun, "specular", d.lighting.sun.SpecColor);
-    if (lighting.contains("pointLights"))
+    if (lighting.contains("localLights"))
     {
-        const auto& lights = lighting.at("pointLights");
-        Require(lights.is_array() && lights.size() <= kMaxScenePointLights, "pointLights");
-        for (const auto& item : lights)
-        {
-            CheckKeys(item, {"name", "enabled", "data"});
-            auto& light = d.lighting.pointLights.emplace_back();
-            light.name = item.value("name", light.name);
-            Read(item, "enabled", light.enabled);
-            const auto& data = Section(item, "data");
-            CheckKeys(data, {"position", "color", "intensity", "radius", "constant", "linear", "quadratic"});
-            Read(data, "position", light.data.position);
-            Read(data, "color", light.data.color);
-            Read(data, "intensity", light.data.intensity);
-            Read(data, "radius", light.data.radius);
-            Read(data, "constant", light.data.constant);
-            Read(data, "linear", light.data.linear);
-            Read(data, "quadratic", light.data.quadratic);
-        }
+        const auto& lights = lighting.at("localLights");
+        Require(lights.is_array() && lights.size() <= kMaxScenePointLights, "localLights");
+        lights.get_to(d.lighting.localLights);
     }
     const auto& fog = Section(root, "fog");
     CheckKeys(fog, {"base", "distanceScale", "weatherEnabled"});
@@ -212,14 +196,6 @@ Json detail::EncodeEnvironment(const EnvironmentDesc& d)
 {
     ValidateEnvironment(d);
     auto vec = [](const Vector3& v) { return Json::array({v.x, v.y, v.z}); };
-    Json lights = Json::array();
-    for (const auto& l : d.lighting.pointLights)
-    {
-        const auto& p = l.data;
-        lights.push_back({{"name", l.name}, {"enabled", l.enabled},
-                          {"data", {{"position", vec(p.position)}, {"color", vec(p.color)}, {"intensity", p.intensity},
-                                    {"radius", p.radius}, {"constant", p.constant}, {"linear", p.linear}, {"quadratic", p.quadratic}}}});
-    }
     const auto& s = d.lighting.sun;
     Json root = {
         {"particles", d.particles},
@@ -231,7 +207,7 @@ Json detail::EncodeEnvironment(const EnvironmentDesc& d)
         {"weather", {{"intensity", d.weather.intensity}, {"type", WeatherNames[static_cast<int>(d.weather.type)]},
                      {"overlay", d.weather.overlay}}},
         {"lighting", {{"ambient", vec(d.lighting.ambient)}, {"intensity", d.lighting.intensity},
-                      {"pointLights", std::move(lights)}, {"sun", {{"position", vec(s.Position)}, {"target", vec(s.Target)},
+                      {"localLights", d.lighting.localLights}, {"sun", {{"position", vec(s.Position)}, {"target", vec(s.Target)},
                       {"diffuse", vec(s.DiffuseColor)}, {"specular", vec(s.SpecColor)}}}}},
         {"fog", {{"base", {{"color", vec(d.fog.base.Color)}, {"near", d.fog.base.MinDist}, {"far", d.fog.base.MaxDist}}},
                  {"distanceScale", d.fog.distanceScale}, {"weatherEnabled", d.fog.weatherEnabled}}}

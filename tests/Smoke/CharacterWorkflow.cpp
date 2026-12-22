@@ -553,7 +553,7 @@ void CheckSceneRoutes(toy::Application& app, bool writing)
     auto& env = scene.environment;
     env.time = {.hour=17, .minute=23, .running=false, .restoreOnExit=true};
     env.lighting.automatic = false;
-    env.lighting.pointLights.emplace_back().data.intensity = 2.5f;
+    env.lighting.localLights.emplace_back().intensity = 2.5f;
     if (writing)
     {
         const auto studio = oni.game / "KitGear";

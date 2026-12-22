@@ -91,7 +91,7 @@
         0.5
       ],
       "intensity": 1.0,
-      "pointLights": [],
+      "localLights": [],
       "sun": {
         "diffuse": [
           0.5,

@@ -1,4 +1,5 @@
 #pragma once
+#include "KitLight/LocalLightDesc.h"
 #include "KitParticle/ParticleDefinition.h"
 
 #include "Environment/EnvironmentState.h"
@@ -16,15 +17,6 @@ class Application;
 }
 
 namespace toy::kit {
-
-// シーンに保存する点光源 1 灯分の設定。光源の値を残したまま enabled で点灯を切り替える。
-struct EnvironmentLight
-{
-    bool operator==(const EnvironmentLight&) const = default;
-    std::string name    { "Point light" };
-    bool enabled        { true };
-    PointLightData data { Vector3::Zero, Vector3(1, 1, 1), 3, 1, 0.09f, 0.032f, 28 };
-};
 
 using SkyType = SkyMode;
 inline constexpr const char* SkyNames[] = {"None", "Weather", "Space"};
@@ -56,7 +48,7 @@ struct LightingDesc
     DirectionalLight sun;
     float intensity { 1 };
     Vector3 ambient { 0.5f, 0.5f, 0.5f };
-    std::vector<EnvironmentLight> pointLights;
+    std::vector<LocalLightDesc> localLights;
 };
 
 struct FogDesc
@@ -126,7 +118,7 @@ public:
     EnvironmentDesc& Settings() { return mSettings; }
     bool IsCodeDefined() const { return mCodeDefined; }
     const std::string& Path() const { return mPath; }
-    bool AddLight(const EnvironmentLight& light);
+    bool AddLight(const LocalLightDesc& light);
     void RemoveLight(size_t index);
     PointLightComponent* Light(size_t index) const;
     bool Owns(const PointLightComponent* light) const;

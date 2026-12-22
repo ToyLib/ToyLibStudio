@@ -167,11 +167,11 @@ void EditEnvironment(SceneEnvironment& env, TimeOfDaySystem& clock)
     }
 }
 
-void EditLight(EnvironmentLight& light)
+void EditLight(LocalLightDesc& light)
 {
     ImGui::Checkbox("Enabled", &light.enabled);
     ImGui::InputText("Name", &light.name);
-    auto& p = light.data;
+    auto& p = light;
     ImGui::DragFloat3("Position", &p.position.x, .1f);
     ImGui::PushItemWidth(210);
     float rgb[] = {p.color.x, p.color.y, p.color.z};
@@ -343,7 +343,7 @@ void EnvironmentEditor::DrawContents(Application& app, SceneEnvironment& env)
             ++dynamic;
         }
     }
-    const auto count = env.Settings().lighting.pointLights.size();
+    const auto count = env.Settings().lighting.localLights.size();
     ImGui::Text("Fixed %d   Dynamic %d   Free %d / %d", used - dynamic, dynamic,
                 std::max(0, kMaxScenePointLights - used), kMaxScenePointLights);
     ImGui::BeginDisabled(count >= kMaxScenePointLights || used >= kMaxScenePointLights);
@@ -386,7 +386,7 @@ void EnvironmentEditor::DrawContents(Application& app, SceneEnvironment& env)
             }
             else
             {
-                auto& entries = env.Settings().lighting.pointLights;
+                auto& entries = env.Settings().lighting.localLights;
                 for (size_t j = 0; j < entries.size(); ++j)
                 {
                     if (env.Light(j) != light) continue;
@@ -410,7 +410,7 @@ void EnvironmentEditor::DrawContents(Application& app, SceneEnvironment& env)
         ImGui::PopID();
         if (remove)
         {
-            for (size_t j = 0; j < env.Settings().lighting.pointLights.size(); ++j)
+            for (size_t j = 0; j < env.Settings().lighting.localLights.size(); ++j)
             {
                 if (env.Light(j) == light)
                 {
