@@ -8,6 +8,16 @@
 #include <limits>
 
 namespace toy {
+namespace {
+constexpr float EdgeEpsilon = 1e-4f;
+
+// 登録と検索で同じ丸めを使う。最大座標がちょうどセル境界なら最終セルに含める。
+int Cell(float value, float origin, float size, int count)
+{
+    const float index = (value - origin) / size;
+    return static_cast<int>(std::clamp(index, 0.f, static_cast<float>(count - 1)));
+}
+} // namespace
 
 //=============================================================================
 // Terrain polygon utilities
@@ -18,9 +28,6 @@ bool TerrainCollision::IsInPolygon(const Polygon* pl, const Vector3& p) const
     {
         return false;
     }
-
-    // 境界許容（edge 落ち防止）
-    const float EPS = 1e-4f;
 
     auto Cross2D = [](const Vector3& a,
                       const Vector3& b,
@@ -37,8 +44,8 @@ bool TerrainCollision::IsInPolygon(const Polygon* pl, const Vector3& p) const
     const float c1 = Cross2D(pl->b, pl->c, p);
     const float c2 = Cross2D(pl->c, pl->a, p);
 
-    const bool hasNeg = (c0 < -EPS) || (c1 < -EPS) || (c2 < -EPS);
-    const bool hasPos = (c0 >  EPS) || (c1 >  EPS) || (c2 >  EPS);
+    const bool hasNeg = (c0 < -EdgeEpsilon) || (c1 < -EdgeEpsilon) || (c2 < -EdgeEpsilon);
+    const bool hasPos = (c0 > EdgeEpsilon) || (c1 > EdgeEpsilon) || (c2 > EdgeEpsilon);
 
     return !(hasNeg && hasPos);
 }
@@ -107,109 +114,56 @@ bool TerrainCollision::Below(const Vector3& pos, float maxY, GroundHit& outHit) 
         return false;
     }
 
-    //============================================================
-    // グリッド未使用時：全探索
-    //============================================================
-    if (!mTerrainGrid.enabled || mTerrainGrid.cells.empty())
-    {
-        float highestY = -std::numeric_limits<float>::max();
-        bool found = false;
-
-        for (const auto& poly : mTerrainPolygons)
+    const Polygon* best = nullptr;
+    float highestY = -std::numeric_limits<float>::max();
+    auto consider = [&](const Polygon& poly) {
+        if (IsInPolygon(&poly, pos))
         {
-            if (!IsInPolygon(&poly, pos))
-            {
-                continue;
-            }
-
             const float y = PolygonHeight(&poly, pos);
             if (y <= maxY && y > highestY)
             {
                 highestY = y;
-                found = true;
-
-                outHit.hit      = true;
-                outHit.y        = y;
-                outHit.pos      = Vector3(pos.x, y, pos.z);
-                outHit.normal   = PolygonNormal(poly);
-                outHit.source   = GroundSource::Terrain;
-                outHit.collider = {};
+                best = &poly;
             }
         }
+    };
 
-        return found;
-    }
-
-    //============================================================
-    // グリッド使用時（3x3 セル探索）
-    //============================================================
-    const float minX = mTerrainGrid.origin.x;
-    const float minZ = mTerrainGrid.origin.y;
-    const float cs   = mTerrainGrid.cellSize;
-
-    const int baseCX =
-        static_cast<int>(std::floor((pos.x - minX) / cs));
-    const int baseCZ =
-        static_cast<int>(std::floor((pos.z - minZ) / cs));
-
-    float highestY = -std::numeric_limits<float>::max();
-    bool found = false;
-    Vector3 bestNormal = Vector3::UnitY;
-
-    for (int dz = -1; dz <= 1; ++dz)
+    const auto& grid = mTerrainGrid;
+    if (!grid.enabled)
     {
-        for (int dx = -1; dx <= 1; ++dx)
+        for (const auto& poly : mTerrainPolygons)
         {
-            const int cx = baseCX + dx;
-            const int cz = baseCZ + dz;
-
-            if (!mTerrainGrid.IsValidCell(cx, cz))
-            {
-                continue;
-            }
-
-            // 地形の格子を 1 次元配列の添字に変換する。
-            const std::vector<int>& candidates =
-                mTerrainGrid.cells[mTerrainGrid.CellIndex(cx, cz)];
-
-            for (int idx : candidates)
-            {
-                if (idx < 0 ||
-                    idx >= static_cast<int>(mTerrainPolygons.size()))
-                {
-                    continue;
-                }
-
-                const auto& poly = mTerrainPolygons[idx];
-
-                if (!IsInPolygon(&poly, pos))
-                {
-                    continue;
-                }
-
-                const float y = PolygonHeight(&poly, pos);
-                if (y <= maxY && y > highestY)
-                {
-                    highestY   = y;
-                    found      = true;
-                    bestNormal = PolygonNormal(poly);
-                }
-            }
+            consider(poly);
+        }
+    }
+    else
+    {
+        // 外周の許容範囲を残し、遠方の座標を端のセルに投影しない。
+        const float size = grid.cellSize;
+        const float x = pos.x - grid.origin.x;
+        const float z = pos.z - grid.origin.y;
+        if (!(x >= -size && x < (grid.cols + 1) * size &&
+              z >= -size && z < (grid.rows + 1) * size))
+        {
+            return false;
+        }
+        const int cx = Cell(pos.x, grid.origin.x, size, grid.cols);
+        const int cz = Cell(pos.z, grid.origin.y, size, grid.rows);
+        for (int index : grid.cells[grid.CellIndex(cx, cz)])
+        {
+            consider(mTerrainPolygons[index]);
         }
     }
 
-    if (!found)
+    if (!best)
     {
         return false;
     }
-
-    outHit.hit      = true;
-    outHit.y        = highestY;
-    outHit.pos      = Vector3(pos.x, highestY, pos.z);
-    outHit.normal   = bestNormal;
-    outHit.source   = GroundSource::Terrain;
-    outHit.collider = {};
-
+    outHit.hit = true;
+    outHit.y = highestY;
+    outHit.pos = Vector3(pos.x, highestY, pos.z);
+    outHit.normal = PolygonNormal(*best);
+    outHit.source = GroundSource::Terrain;
     return true;
 }
 
@@ -271,16 +225,6 @@ void TerrainCollision::SetPolygons(const std::vector<Polygon>& polys)
     mTerrainGrid.rows     = rows;
     mTerrainGrid.cells.resize(static_cast<size_t>(cols * rows));
 
-    auto ToCellX = [&](float x) -> int
-    {
-        return static_cast<int>(std::floor((x - minX) / cellSize));
-    };
-
-    auto ToCellZ = [&](float z) -> int
-    {
-        return static_cast<int>(std::floor((z - minZ) / cellSize));
-    };
-
     for (int i = 0; i < polyCount; ++i)
     {
         const auto& p = mTerrainPolygons[i];
@@ -290,10 +234,23 @@ void TerrainCollision::SetPolygons(const std::vector<Polygon>& polys)
         const float pMinZ = std::min({ p.a.z, p.b.z, p.c.z });
         const float pMaxZ = std::max({ p.a.z, p.b.z, p.c.z });
 
-        int cx0 = Math::Clamp(ToCellX(pMinX), 0, cols - 1);
-        int cx1 = Math::Clamp(ToCellX(pMaxX), 0, cols - 1);
-        int cz0 = Math::Clamp(ToCellZ(pMinZ), 0, rows - 1);
-        int cz1 = Math::Clamp(ToCellZ(pMaxZ), 0, rows - 1);
+        // 外積の許容誤差を重心座標の誤差に換算する。負になり得る重みは最大2個。
+        // 細長い三角形では固定幅の余白だと隣のセルから辺を拾えない。
+        const float dx = pMaxX - pMinX;
+        const float dz = pMaxZ - pMinZ;
+        const float area2 = std::abs((p.b.x - p.a.x) * (p.c.z - p.a.z) -
+                                     (p.b.z - p.a.z) * (p.c.x - p.a.x));
+        const float error = EdgeEpsilon + 16.f * std::numeric_limits<float>::epsilon() * dx * dz;
+        // 退化時も従来の隣接1セルまでに抑える。
+        const auto margin = [&](float span) {
+            return area2 > error ? std::min(cellSize, 2.f * error / area2 * span) : cellSize;
+        };
+        const float mx = margin(dx);
+        const float mz = margin(dz);
+        const int cx0 = Cell(pMinX - mx, minX, cellSize, cols);
+        const int cx1 = Cell(pMaxX + mx, minX, cellSize, cols);
+        const int cz0 = Cell(pMinZ - mz, minZ, cellSize, rows);
+        const int cz1 = Cell(pMaxZ + mz, minZ, cellSize, rows);
 
         for (int cz = cz0; cz <= cz1; ++cz)
         {

@@ -118,6 +118,47 @@ void GroundCandidates()
     check(a, a);
 }
 
+void TerrainCellBoundaries()
+{
+    TerrainCollision terrain;
+    // 50 単位間隔のセルをまたぐ下段と、原点のセル角から始まる上段。
+    const Polygon a{Vector3(-100, -2, -100), Vector3(-100, -2, 100), Vector3(100, -2, -100)};
+    const Polygon b{Vector3(100, -2, 100), Vector3(100, -2, -100), Vector3(-100, -2, 100)};
+    const Polygon slope{Vector3(0, 3, 0), Vector3(0, 3, 1), Vector3(1, 4, 0)};
+    terrain.SetPolygons({a, b, slope});
+    CHECK(terrain.Columns() == 4 && terrain.Rows() == 4);
+    GroundHit hit;
+    for (float x : {-100.f, -50.f, 0.f, 50.f, 100.f})
+    {
+        for (float z : {-100.f, -50.f, 0.f, 50.f, 100.f})
+        {
+            CHECK(terrain.Below(Vector3(x, 0, z), 0, hit) && hit.y == -2);
+        }
+    }
+    // 辺の外積の許容範囲内。負側の隣接セルと斜めのセルからも拾える。
+    for (float x : {-.00005f, 0.f, .00005f})
+    {
+        for (float z : {-.00005f, 0.f, .00005f})
+        {
+            CHECK(terrain.HighestAt(Vector3(x, 0, z), hit));
+            CHECK(std::abs(hit.y - (3 + x)) < .000001f && hit.normal.y > .7f);
+            CHECK(terrain.Below(Vector3(x, 0, z), 2, hit) && hit.y == -2);
+            CHECK(!terrain.Below(Vector3(x, 0, z), -3, hit) && !hit.hit);
+        }
+    }
+    CHECK(terrain.HighestAt(Vector3(-.001f, 0, 0), hit) && hit.y == -2);
+    CHECK(!terrain.HighestAt(Vector3(100.1f, 0, 0), hit));
+    CHECK(!terrain.HighestAt(Vector3(0, 0, -100.1f), hit));
+
+    // 短い辺では同じ外積の許容値がより長い距離に対応する。頂点順は逆。
+    const Polygon thin{Vector3(-.002f, 5, 0), Vector3(-.002f, 5, .01f), Vector3(-1, 5, 0)};
+    terrain.SetPolygons({a, b, thin});
+    CHECK(terrain.HighestAt(Vector3(.002f, 0, .005f), hit) && hit.y == 5);
+    CHECK(terrain.HighestAt(Vector3(.02f, 0, .005f), hit) && hit.y == -2);
+    terrain.SetPolygons({});
+    CHECK(!terrain.HighestAt(Vector3::Zero, hit));
+}
+
 void GroundGrid()
 {
     Application app;
@@ -236,6 +277,7 @@ void RunPhysicsTests()
 {
     Contacts();
     GroundCandidates();
+    TerrainCellBoundaries();
     GroundGrid();
     FootSupport();
     Queries();
