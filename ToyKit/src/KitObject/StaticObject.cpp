@@ -22,6 +22,7 @@ StaticObject::StaticObject(toy::Application* app, const StaticObjectDesc& desc)
     mMesh->SetLocalScale(desc.meshScale);
 
     GetActor()->SetScale(desc.actorScale);
+    for (const auto& light : desc.lights) ApplyLocalLight(*GetActor(), light);
 
     mCollider = GetActor()->CreateComponent<toy::ColliderComponent>();
     // 表示用の meshScale を判定箱にも反映する場合は、設定済みの MeshComponent から寸法を求める。

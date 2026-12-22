@@ -1,4 +1,6 @@
 #include "GearEditor/Environment/ParticleEditor.h"
+#include "GearEditor/Environment/LocalLightEditor.h"
+#include "Render/LightingManager.h"
 #include "Launcher/AssetLaunch.h"
 #include "Camera/CameraManager.h"
 #include "Common/DesignerControls.h"
@@ -124,6 +126,8 @@ struct ObjectDesigner::Workspace
     BillboardComponent* board = nullptr;
     SoundComponent* audio = nullptr;
     std::vector<ParticleComponent*> effects;
+    std::vector<PointLightComponent*> lights;
+    bool lightGuides = false;
     Cube bounds{};
     Vector3 target = Vector3::Zero;
     float lightAzimuth = -38.66f, lightElevation = 51.33f;
@@ -264,6 +268,7 @@ struct ObjectDesigner::Workspace
         board->SetVisible(value.IsBillboard());
         draft = std::move(value);
         Transform();
+        SyncLocalLights(*actor, draft.lights, lights);
         RefreshEffects();
         Fit();
         if (!replaceAsset)
@@ -325,6 +330,7 @@ struct ObjectDesigner::Workspace
         board = actor->CreateComponent<BillboardComponent>();
         audio = actor->CreateComponent<SoundComponent>();
         effects.clear();
+        lights.clear();
         draft = {};
         opened.clear();
         baseline = ObjectJson(draft);
@@ -758,6 +764,42 @@ struct ObjectDesigner::Workspace
             }
             ImGui::EndDisabled();
         }
+        ImGui::SeparatorText("Lights");
+        ImGui::Checkbox("Light guides", &lightGuides);
+        bool changed = false;
+        ImGui::BeginDisabled(draft.lights.size() >= kMaxScenePointLights);
+        if (ImGui::Button("Add point light"))
+        {
+            draft.lights.push_back({.name = "Point"});
+            changed = true;
+        }
+        ImGui::SameLine();
+        if (ImGui::Button("Add spot light"))
+        {
+            draft.lights.push_back({.name = "Spot", .type = LocalLightType::Spot,
+                                    .position = Vector3(0, 3, 0), .target = Vector3::Zero});
+            changed = true;
+        }
+        ImGui::EndDisabled();
+        for (size_t i = 0; i < draft.lights.size(); ++i)
+        {
+            ImGui::PushID(static_cast<int>(i));
+            bool remove = false;
+            if (ImGui::TreeNode("Light", "%zu  %s", i + 1, draft.lights[i].name.c_str()))
+            {
+                changed |= gear::EditLocalLight(draft.lights[i]);
+                remove = ImGui::Button("Remove light");
+                ImGui::TreePop();
+            }
+            ImGui::PopID();
+            if (remove)
+            {
+                draft.lights.erase(draft.lights.begin() + i);
+                changed = true;
+                break;
+            }
+        }
+        if (changed) SyncLocalLights(*actor, draft.lights, lights);
         if (gear::EditParticles(app, draft.particles, false))
         {
             RefreshEffects();
@@ -851,6 +893,8 @@ struct ObjectDesigner::Workspace
                 world.Grid(std::min(50.f, distance));
                 world.Axes();
             }
+            if (actor && lightGuides)
+                for (const auto& light : draft.lights) gear::DrawLightGuide(world, light, actor->GetWorldTransform());
             if (HasVisual() && guide)
             {
                 studio::PreviewGuides local{actor->GetWorldTransform() * view, proj, size, world.draw};
