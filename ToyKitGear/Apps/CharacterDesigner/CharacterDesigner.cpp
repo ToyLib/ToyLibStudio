@@ -1018,6 +1018,7 @@ struct CharacterDesigner::Workspace
             BehaviorTip(behaviorScreen ? "先に Behavior Designer を閉じてください。" :
                         registry.offline ? "ゲームの実装が未リンクです。" : !known ? "未登録の Action です。" :
                         !allowed ? "Player 専用です。" : !available ? "個体やシーンの実装が必要なため、単体では実行できません。" :
+                        id == "ToyKit.SetLight" ? "先頭のライトを初期設定と逆の状態にします。" :
                         "この Action だけを試します。複数の状態で使う場合は最初の状態の設定を使います。");
             ImGui::EndDisabled();
             ImGui::SameLine();

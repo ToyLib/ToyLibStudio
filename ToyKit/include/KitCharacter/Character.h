@@ -8,9 +8,11 @@
 
 #include <functional>
 #include <optional>
+#include <map>
+#include <string_view>
 #include <vector>
 
-namespace toy { struct InputState; }
+namespace toy { struct InputState; class PointLightComponent; }
 namespace toy::kit {
 namespace runtime { class CharacterRuntime; }
 
@@ -29,6 +31,7 @@ public:
     //-------------------------------------------------------------------
     // キャラクターの操作
     //-------------------------------------------------------------------
+    bool SetLightEnabled(std::string_view name, bool enabled);
     void SetVisible(bool visible) override;
     void SetCollisionEnabled(bool enabled) override;
 
@@ -136,6 +139,7 @@ protected:
     void OnUpdate(float deltaTime) override;
 
 private:
+    std::map<std::string, toy::PointLightComponent*, std::less<>> mLights;
     void SetupPresentation(const CharacterCreateInfo& desc);
     void UpdatePresentation();
     void SetNameBoardVisible(bool visible) override;

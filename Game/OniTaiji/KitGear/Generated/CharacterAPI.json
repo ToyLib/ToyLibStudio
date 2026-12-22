@@ -350,6 +350,22 @@
     },
     {
       "cancelOnDamage": false,
+      "channels": [],
+      "description": "指定したキャラクターライトを点灯・消灯する",
+      "duration": 0.0,
+      "id": "ToyKit.SetLight",
+      "interruptible": true,
+      "ongoing": false,
+      "playerOnly": false,
+      "priority": 0,
+      "provider": "ToyKit",
+      "requiresInput": false,
+      "resumeOnPop": false,
+      "service": "",
+      "walkOffset": false
+    },
+    {
+      "cancelOnDamage": false,
       "channels": [
         "Movement"
       ],

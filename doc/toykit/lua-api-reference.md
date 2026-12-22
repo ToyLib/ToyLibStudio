@@ -91,7 +91,7 @@ Character Designer の State に割り当てる Lua から、キャラクター�
 |---|---|---|
 | `ctx:actions()` | 文字列の配列 | 現在の Behavior に許可された Action ID を列挙する |
 | `ctx:describe(id)` | テーブルまたは値なし | 許可された Action の `description`、`requiresInput`、`ongoing`、`channels`、`priority` を取得する |
-| `ctx:request(id, arg)` | `result, handle` | 行動を要求する。`arg` は省略可能で、必要に応じて入力または移動用テーブルを渡す |
+| `ctx:request(id, arg)` | `result, handle` | 行動を要求する。`arg` は省略可能で、必要に応じて入力、移動用テーブル、ライト設定テーブルを渡す |
 | `ctx:status(handle)` | `status, elapsed, reason` | 状態名、経過秒数、理由の文字列を取得する。追跡できない場合は `"Unknown", 0, ""` |
 | `ctx:cancel(handle)` | 真偽値 | 自分が開始した継続 Action の取り消しに成功すると true |
 
@@ -110,12 +110,30 @@ Character Designer の State に割り当てる Lua から、キャラクター�
 | Action ID | 動作と第2引数 |
 |---|---|
 | `ToyKit.Idle` | 待機モーションを再生する |
+| `ToyKit.SetLight` | 自分のライトを即時に切り替える。例 `{name = "MasterSpot", enabled = false}` |
 | `ToyKit.FaceTarget` | 対象の方を向く |
 | `ToyKit.Patrol` | 設定した経路を巡回する。巡回サービスが必要 |
 | `ToyKit.Flee` | 対象に背を向けて逃げる |
 | `ToyKit.Strafe` | 対象の周囲を横移動する。`{x = -1}` と `{x = 1}` で方向を切り替える |
 | `ToyKit.AdjustDistance` | 対象を向いたまま前後に移動する。例 `{stopDistance = 3, speed = 2}` |
 | `ToyKit.WalkToOffset` | 出現地点からの相対座標へ歩く。例 `{x = 2, z = 0, speed = 2}` |
+
+#### ライトを切り替える
+
+CharacterDesigner の **Appearance → Lights** でキャラクター内で一意の名前を付け、以下のように Action ID を直接書くと、Designer が保存時に `requiredActions` に追加する。状態に入ると点灯し、抜けると消灯する例。
+
+```lua
+return {
+    onEnter = function(self, ctx)
+        ctx:request("ToyKit.SetLight", {name = "MasterSpot", enabled = true})
+    end,
+    onExit = function(self, ctx)
+        ctx:request("ToyKit.SetLight", {name = "MasterSpot", enabled = false})
+    end
+}
+```
+
+`name` は空でない文字列、`enabled` は真偽値が必須。存在しない名前には `Rejected` を返す。設定はその個体で次の変更まで持続し、保存した初期値には影響しない。C++ から直接切り替える場合は `character.SetLightEnabled("MasterSpot", false)` を使う。
 
 #### Player 用
 

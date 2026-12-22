@@ -1318,6 +1318,37 @@ void CheckCharacterLights(toy::Application& app)
         body.SetPosition(Vector3(2, 3, 4));
         auto* spot = body.GetActorHandle().Resolve()->GetComponent<toy::SpotLightComponent>();
         CHECK(spot && spot->IsEnabled() && registered.size() == initial + 1);
+        namespace rt = toy::kit::runtime;
+        rt::CharacterRegistry registry;
+        registry.Standard(master);
+        rt::ActionController controller;
+        controller.actions.emplace("ToyKit.SetLight", registry.actions.at("ToyKit.SetLight"));
+        rt::BehaviorContext ctx{body, {}, controller};
+        ctx.allowed = {"ToyKit.SetLight"};
+        auto script = rt::MakeLuaStateBehavior({}, "Lights", R"lua(
+            return {
+                onEnter=function(self, ctx)
+                    assert(ctx:request("ToyKit.SetLight", {name="missing", enabled=true}) == "Rejected")
+                    assert(ctx:request("ToyKit.SetLight", {name="MasterSpot", enabled=false}) == "Started")
+                end,
+                onExit=function(self, ctx)
+                    ctx:request("ToyKit.SetLight", {name="MasterSpot", enabled=true})
+                end
+            }
+        )lua");
+        CHECK(script->PrepareEnter().empty());
+        script->Lifecycle(ctx, rt::Phase::Enter);
+        CHECK(script->Diagnostic().empty() && !spot->IsEnabled());
+        script->Lifecycle(ctx, rt::Phase::Exit);
+        CHECK(script->Diagnostic().empty() && spot->IsEnabled() && registered.size() == initial + 1);
+        auto invalid = rt::MakeLuaStateBehavior({}, "Invalid", R"lua(
+            return {onEnter=function(self,ctx)
+                ctx:request("ToyKit.SetLight", {name="MasterSpot", enabled="false"})
+            end}
+        )lua");
+        CHECK(invalid->PrepareEnter().empty());
+        invalid->Lifecycle(ctx, rt::Phase::Enter);
+        CHECK(!invalid->Diagnostic().empty() && spot->IsEnabled());
         CHECK(spot->GetPosition() == Vector3(2, 8, 4));
         CHECK(spot->GetDirection() == Vector3(0, -1, 0));
         body.SetVisible(false);
@@ -1352,6 +1383,8 @@ void CheckCharacterLights(toy::Application& app)
         };
         skin->Animation()->Update(.01f);
         const auto first = pose();
+        CHECK(body.SetLightEnabled("Torch", false) && !point->IsEnabled() && spot->IsEnabled());
+        CHECK(body.SetLightEnabled("Torch", true));
         skin->Animation()->Update(.25f);
         CHECK((pose() - first).Length() > .00001f);
         body.SetPosition(Vector3(4, 2, 3));

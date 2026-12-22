@@ -3,6 +3,14 @@
 #include "KitCharacter/CharacterBehavior.h"
 
 namespace character_designer {
+inline std::string_view ActionArguments(const toy::kit::runtime::ActionSpec& spec)
+{
+    if (spec.requiresInput) return ", input";
+    if (spec.walkOffset) return ", {x=2, z=0, speed=2}";
+    if (spec.id == "ToyKit.SetLight") return R"(, {name="LightName", enabled=true})";
+    return {};
+}
+
 struct ActionLiteral
 {
     size_t begin, end;
@@ -15,13 +23,9 @@ struct ActionLiteral
         result += text[begin - 1];
         const auto pos = text.find_first_not_of(" \t", end + size_t(closed));
         const bool unfinished = pos == text.npos || text[pos] == '\n';
-        if (spec.requiresInput && (unfinished || text[pos] == ')'))
+        if (unfinished || text[pos] == ')')
         {
-            result += ", input";
-        }
-        if (spec.walkOffset && (unfinished || text[pos] == ')'))
-        {
-            result += ", {x=2, z=0, speed=2}";
+            result += ActionArguments(spec);
         }
         if (unfinished)
         {

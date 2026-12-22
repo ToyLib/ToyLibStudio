@@ -36,10 +36,20 @@ Character::~Character()
     }
 }
 
+bool Character::SetLightEnabled(std::string_view name, bool enabled)
+{
+    const auto it = mLights.find(name);
+    if (it == mLights.end() || !GetActorHandle().Resolve()) return false;
+    it->second->SetEnabled(enabled);
+    return true;
+}
+
 void Character::SetupPresentation(const CharacterCreateInfo& desc)
 {
     std::vector<PointLightComponent*> lights;
     SyncCharacterLights(*GetActor(), desc.lights, lights);
+    for (size_t i = 0; i < lights.size(); ++i)
+        mLights.emplace(desc.lights[i].light.name, lights[i]);
     auto sound = [&](const std::string& path, float volume) {
         auto* component = GetActor()->CreateComponent<toy::SoundComponent>();
         const auto [mount, relative] = GetApp()->GetAssetManager()->SplitPath(path);

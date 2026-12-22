@@ -2,6 +2,7 @@
 
 #include "KitCharacter/CharacterDesc.h"
 #include <filesystem>
+#include <set>
 #include <stdexcept>
 
 namespace toy::kit::detail {
@@ -36,8 +37,12 @@ inline void ValidateCollider(const Collider& box)
 
 inline void ValidateCharacterBody(const CharacterDesc& desc)
 {
+    std::set<std::string> names;
     for (const auto& entry : desc.appearance.lights)
     {
+        const auto& name = entry.light.name;
+        if (name.empty() || name.find('\0') != std::string::npos || !names.insert(name).second)
+            throw std::invalid_argument("Character light needs a unique non-empty name: " + name);
         if (!entry.light.IsValid() || entry.bone.find('\0') != std::string::npos)
             throw std::invalid_argument("Invalid character light: " + entry.light.name);
     }

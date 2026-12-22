@@ -41,15 +41,21 @@ public:
         using namespace toy::kit;
         ImGui::SeparatorText("Lights");
         bool changed = false;
+        auto uniqueName = [&](std::string base) {
+            auto name = base;
+            for (int i = 2; std::ranges::any_of(lights, [&](const auto& e) { return e.light.name == name; }); ++i)
+                name = base + std::to_string(i);
+            return name;
+        };
         if (ImGui::Button("Add point light"))
         {
-            lights.push_back({.light = {.name = "Point"}});
+            lights.push_back({.light = {.name = uniqueName("Point")}});
             changed = true;
         }
         ImGui::SameLine();
         if (ImGui::Button("Add spot light"))
         {
-            lights.push_back({.light = {.name = "Spot", .type = LocalLightType::Spot,
+            lights.push_back({.light = {.name = uniqueName("Spot"), .type = LocalLightType::Spot,
                                        .position = Vector3(0, 5, 0), .target = Vector3::Zero}});
             changed = true;
         }

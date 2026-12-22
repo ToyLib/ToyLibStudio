@@ -109,7 +109,21 @@ class LuaStateBehavior final : public Behavior
         const char* id = luaL_checkstring(L, 2);
         const InputState* in = nullptr;
         WalkOffset offset;
-        if (lua_istable(L, 3))
+        std::optional<LightSwitch> light;
+        if (std::string_view(id) == "ToyKit.SetLight")
+        {
+            luaL_checktype(L, 3, LUA_TTABLE);
+            lua_getfield(L, 3, "name");
+            if (lua_type(L, -1) != LUA_TSTRING || !lua_rawlen(L, -1))
+                return luaL_error(L, "ToyKit.SetLight requires a non-empty string name");
+            // Keep the string on the Lua stack until Request returns.
+            const std::string_view name(lua_tostring(L, -1), lua_rawlen(L, -1));
+            lua_getfield(L, 3, "enabled");
+            if (!lua_isboolean(L, -1))
+                return luaL_error(L, "ToyKit.SetLight requires boolean enabled");
+            light = LightSwitch{name, bool(lua_toboolean(L, -1))};
+        }
+        else if (lua_istable(L, 3))
         {
             auto field = [&](const char* key, float fallback) {
                 lua_getfield(L, 3, key);
@@ -127,7 +141,7 @@ class LuaStateBehavior final : public Behavior
         bool failed = false;
         try
         {
-            receipt = self.context->Request(id, in, offset);
+            receipt = self.context->Request(id, in, offset, light);
         }
         catch (const std::exception&)
         {
