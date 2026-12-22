@@ -30,6 +30,7 @@
 #include "../../ToyKitGear/Apps/CharacterDesigner/RuntimePreview.h"
 #include "../../ToyKitGear/Apps/CharacterDesigner/BehaviorDesigner.h"
 #include "../../ToyKitGear/Apps/CharacterDesigner/AppearancePanel.h"
+#include "../../ToyKitGear/Apps/CharacterDesigner/LightPanel.h"
 #include <imgui.h>
 #include "../../Game/OniTaiji/src/FieldSceneBase.h"
 #include <iostream>
@@ -1307,6 +1308,79 @@ void CheckSimpleShadow(toy::Application& app)
     physics->Terrain().SetPolygons({});
 }
 
+void CheckCharacterLights(toy::Application& app)
+{
+    const auto& registered = app.GetRenderer()->GetLightingManager()->GetPointLights();
+    const auto initial = registered.size();
+    {
+        const auto master = character::ReadCharacter("Game/OniTaiji/KitGear/Characters/Master.json");
+        Character body(&app, character::MakeNPCCreateInfo(master));
+        body.SetPosition(Vector3(2, 3, 4));
+        auto* spot = body.GetActorHandle().Resolve()->GetComponent<toy::SpotLightComponent>();
+        CHECK(spot && spot->IsEnabled() && registered.size() == initial + 1);
+        CHECK(spot->GetPosition() == Vector3(2, 8, 4));
+        CHECK(spot->GetDirection() == Vector3(0, -1, 0));
+        body.SetVisible(false);
+        CHECK(!spot->IsEnabled());
+    }
+    app.GetActorManager()->Finalize();
+    CHECK(registered.size() == initial);
+
+    {
+        auto toby = character::ReadCharacter("Game/OniTaiji/KitGear/Characters/Toby.json");
+        auto& entries = toby.appearance.lights;
+        entries = {{.bone = "hand_R", .light = {.name = "Torch"}},
+                   {.bone = "hand_R", .light = {.name = "Beam", .type = LocalLightType::Spot,
+                                               .position = Vector3(0, .2f, 0), .target = Vector3::UnitZ}}};
+        Character body(&app, character::MakePlayerCreateInfo(toby));
+        auto* actor = body.GetActorHandle().Resolve();
+        auto* skin = actor->GetComponent<toy::SkeletalMeshComponent>();
+        auto* point = actor->GetComponent<toy::PointLightComponent>();
+        auto* spot = actor->GetComponent<toy::SpotLightComponent>();
+        CHECK(skin && point && spot && point != spot);
+        skin->Animation()->Play(toby.ResolvePlayerMotions().idle);
+        auto pose = [&] {
+            Matrix4 joint;
+            CHECK(skin->BoneWorld("hand_R", joint));
+            CHECK(point->IsEnabled() && spot->IsEnabled());
+            const auto origin = Vector3::Transform(entries[1].light.position, joint);
+            const auto target = Vector3::Transform(entries[1].light.target, joint);
+            CHECK((point->GetPosition() - joint.GetTranslation()).Length() < .0001f);
+            CHECK((spot->GetPosition() - origin).Length() < .0001f);
+            CHECK((spot->GetDirection() - Vector3::Normalize(target - origin)).Length() < .0001f);
+            return origin;
+        };
+        skin->Animation()->Update(.01f);
+        const auto first = pose();
+        skin->Animation()->Update(.25f);
+        CHECK((pose() - first).Length() > .00001f);
+        body.SetPosition(Vector3(4, 2, 3));
+        body.SetRotation(Quaternion(Vector3::UnitY, Math::ToRadians(55)));
+        skin->SetLocalScale(1.5f);
+        pose();
+
+        toy::Actor preview(&app);
+        auto* model = preview.CreateComponent<toy::SkeletalMeshComponent>();
+        model->SetMesh(skin->GetMesh());
+        model->Animation()->Play(toby.ResolvePlayerMotions().idle);
+        model->Animation()->Update(.1f);
+        character_designer::LightPanel panel;
+        panel.Load(*model, entries);
+        panel.Load(*model, entries);
+        CHECK(registered.size() == initial + 4 && panel.Issue(entries).empty());
+        DrawPreview([&] { panel.Draw(*model, entries); });
+        entries[0].bone = "missing_joint";
+        panel.Load(*model, entries);
+        CHECK(!panel.Issue(entries).empty());
+        CHECK(!preview.GetComponent<toy::PointLightComponent>()->IsEnabled());
+        panel.Load(*model, {});
+        CHECK(registered.size() == initial + 2);
+        pose();
+    }
+    app.GetActorManager()->Finalize();
+    CHECK(registered.size() == initial);
+}
+
 void CheckLocalLights(toy::Application& app)
 {
     auto manager = app.GetRenderer()->GetLightingManager();
@@ -2069,6 +2143,7 @@ struct SmokeApp : toy::Application
         CheckSimpleShadow(*this);
         CheckOcean(*this);
         CheckFieldBoundary(*this);
+        CheckCharacterLights(*this);
         CheckLocalLights(*this);
         CheckProjectile(*this);
         CheckMenus(*this);

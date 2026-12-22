@@ -2,6 +2,7 @@
 
 #include "Physics/Knockback.h"
 #include "KitCharacter/CharacterMarker.h"
+#include "KitLight/LocalLightDesc.h"
 #include "KitCharacter/MotionDesc.h"
 #include "KitCharacter/Control/PlayerControlDesc.h"
 
@@ -46,6 +47,17 @@ namespace character {
 inline constexpr const char* RoleNames[] = {"None", "Player", "NPC", "Enemy", "Companion"};
 } // namespace character
 
+// bone が空なら Actor、指定時はボーンを基準に position と target を解釈する。
+struct CharacterLightDesc
+{
+    bool operator==(const CharacterLightDesc&) const = default;
+    std::string bone;
+    LocalLightDesc light;
+};
+
+void SyncCharacterLights(Actor& actor, const std::vector<CharacterLightDesc>& lights,
+                         std::vector<PointLightComponent*>& slots);
+
 // 表示設定。パスはアセットルートからの相対指定だけを受け付ける。
 struct AppearanceDesc
 {
@@ -64,6 +76,7 @@ struct AppearanceDesc
     int fontSize                   { 40 };
     std::array<float, 3> nameColor { 1, 0, 0 };
     bool showHpOnNameBoard         { true };
+    std::vector<CharacterLightDesc> lights;
 };
 
 // fov は度数。nearDistance の範囲内は向きにかかわらず検知する。

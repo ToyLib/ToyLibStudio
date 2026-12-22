@@ -68,6 +68,8 @@ body.SetHitReceiver([](toy::kit::Character& target, const toy::IntParameters& hi
 
 Character Designer で保存する v13 の JSON では、外部の行動定義を使う場合に `stateGraph` を指定する。Behavior Designer で編集したグラフは `KitGear/StateGraphs/<ID>.json` に保存される。
 
+`appearance.lights` は `CharacterLightDesc` の配列。各要素は取り付け先の `bone` と `LocalLightDesc` 型の `light` を持つ。位置とスポットライトの照射先は指定ボーンのローカル座標で、空文字なら Actor のローカル座標で指定する。指定ボーンが見つからない場合は消灯する。
+
 `appearance` の `font` と `nameHeight` はネームボードのフォントと表示高さ、`candidateTexture` と `lockedTexture` はロックオン候補と確定時の画像を指定する。`appearance.fitToGroundPlane`（既定値 `true`）を有効にすると、両方のマークが地面より高く頭の高さ以下にある表示中の Plane / Ocean に頂点ごとに追従する。物理判定には影響しない。素材のパスを空文字にすると該当する表示を無効にできる。次の表示設定もファイルに保存する。
 
 | 項目 | 値 | 初期値 |

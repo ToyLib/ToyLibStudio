@@ -1,10 +1,32 @@
 #include "KitCharacter/Character.h"
+#include "Graphics/Light/PointLightComponent.h"
+#include "Graphics/Mesh/SkeletalMeshComponent.h"
 #include "Asset/AssetManager.h"
 #include "Audio/SoundComponent.h"
 #include "Graphics/Billboard/TextBillboardComponent.h"
 #include "Physics/GravityComponent.h"
 
 namespace toy::kit {
+
+void SyncCharacterLights(Actor& actor, const std::vector<CharacterLightDesc>& lights,
+                         std::vector<PointLightComponent*>& slots)
+{
+    for (size_t i = lights.size(); i < slots.size(); ++i) actor.RemoveComponent(slots[i]);
+    slots.resize(lights.size());
+    for (size_t i = 0; i < lights.size(); ++i)
+    {
+        const auto& entry = lights[i];
+        slots[i] = ApplyLocalLight(actor, entry.light, slots[i]);
+        // プレビューのモデル差し替えや非表示にも追従する。共有 Mesh に姿勢を保存しない。
+        slots[i]->SetTransformSource([bone = entry.bone](Actor& owner, Matrix4& world) {
+            const auto* skin = owner.GetComponent<SkeletalMeshComponent>();
+            if (!skin || !skin->IsVisible() || owner.GetState() == Actor::State::Dead) return false;
+            if (!bone.empty()) return skin->BoneWorld(bone, world);
+            world = owner.GetRenderWorldTransform();
+            return true;
+        });
+    }
+}
 
 Character::~Character()
 {
@@ -16,6 +38,8 @@ Character::~Character()
 
 void Character::SetupPresentation(const CharacterCreateInfo& desc)
 {
+    std::vector<PointLightComponent*> lights;
+    SyncCharacterLights(*GetActor(), desc.lights, lights);
     auto sound = [&](const std::string& path, float volume) {
         auto* component = GetActor()->CreateComponent<toy::SoundComponent>();
         const auto [mount, relative] = GetApp()->GetAssetManager()->SplitPath(path);

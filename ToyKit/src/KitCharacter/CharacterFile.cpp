@@ -1,5 +1,6 @@
 #include "../ProjectDefaultsJson.h"
 #include "CharacterValidation.h"
+#include "KitLight/LocalLightJson.h"
 #include "../JsonKeys.h"
 #include "KitStudio/GearPaths.h"
 #include "KitCharacter/CharacterFile.h"
@@ -131,6 +132,10 @@ Json Encode(const CharacterDesc& c)
         {"nameMaxDistance", look.nameMaxDistance}, {"nameFadeDistance", look.nameFadeDistance},
         {"nameHeight", look.nameHeight}, {"toon", look.toon}, {"contour", look.contour}
     };
+    for (const auto& entry : look.lights)
+    {
+        data["appearance"]["lights"].push_back({{"bone", entry.bone}, {"light", entry.light}});
+    }
     // 役割を切り替えても、現在使っていないクリップの編集値を失わない。
     const MotionDesc defaultMotions;
     for (const auto& binding : MotionBindings)
@@ -243,7 +248,17 @@ void ReadAppearance(const Json& source, AppearanceDesc& look)
 {
     detail::CheckKeys(source, {"font", "candidateTexture", "lockedTexture", "fitToGroundPlane", "rootBone",
                                "fontSize", "nameColor", "showHpOnNameBoard", "nameHeight", "useSceneNameBoard",
-                               "nameMaxDistance", "nameFadeDistance", "toon", "contour"});
+                               "nameMaxDistance", "nameFadeDistance", "toon", "contour", "lights"});
+    if (source.contains("lights"))
+    {
+        const auto& lights = source.at("lights");
+        if (!lights.is_array()) throw std::invalid_argument("appearance.lights must be an array");
+        for (const auto& entry : lights)
+        {
+            detail::CheckKeys(entry, {"bone", "light"});
+            look.lights.push_back({entry.value("bone", std::string{}), entry.at("light").get<LocalLightDesc>()});
+        }
+    }
     look.font = source.value("font", look.font);
     look.candidateTexture = source.value("candidateTexture", look.candidateTexture);
     look.fitToGroundPlane = source.value("fitToGroundPlane", look.fitToGroundPlane);

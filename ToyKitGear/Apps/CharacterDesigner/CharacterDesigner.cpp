@@ -9,6 +9,7 @@
 #include "BehaviorDesigner.h"
 #include "AppearancePanel.h"
 #include "MarkerPanel.h"
+#include "LightPanel.h"
 #include "KitCharacter/CharacterCreateInfo.h"
 #include "Physics/PhysWorld.h"
 #include "Guides.h"
@@ -70,6 +71,7 @@ struct CharacterDesigner::Workspace
     bool showAxes = true;
     CharacterDesc character;
     AppearancePanel appearance{app};
+    LightPanel lightPanel;
     MarkerPanel markers;
     bool markersTabActive = false;
     BehaviorIndex index;
@@ -263,6 +265,7 @@ struct CharacterDesigner::Workspace
         meshBounds = toy::BoundingVolumeComponent::MeshBounds(mesh->GetVertexArray());
         clip = IdleClip();
         skin->Animation()->Play(clip);
+        lightPanel.Load(*skin, character.appearance.lights);
         rate = 1;
     }
 
@@ -866,7 +869,11 @@ struct CharacterDesigner::Workspace
 
     void Markers() { markers.Draw(character.markers, height, top); }
 
-    void Appearance() { appearance.Draw(character); }
+    void Appearance()
+    {
+        lightPanel.Draw(*skin, character.appearance.lights);
+        appearance.Draw(character);
+    }
 
     void Colliders()
     {
@@ -900,6 +907,7 @@ struct CharacterDesigner::Workspace
     std::string ClipIssue() const
     {
         const auto mesh = skin->GetMesh();
+        if (auto issue = lightPanel.Issue(character.appearance.lights); !issue.empty()) return issue;
         return mesh ? MotionIssue(character, mesh->GetAnimationClips().size()) : "先にモデルを選択してください。";
     }
 
@@ -1678,6 +1686,7 @@ struct CharacterDesigner::Workspace
         {
             guides.Axes();
         }
+        lightPanel.DrawGuides(guides, c.appearance.lights);
         DrawGuides(guides, top);
     }
 

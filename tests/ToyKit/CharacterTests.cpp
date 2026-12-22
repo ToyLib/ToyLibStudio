@@ -228,6 +228,8 @@ void CharacterAppearanceAndVision()
     CHECK(c.vision.fov == 60 && c.vision.distance == 15 && c.vision.nearDistance == 4 && !c.vision.requireLOS);
     CHECK(c.appearance.fontSize == 40 && c.appearance.nameHeight == 4 && !c.appearance.toon);
     c.appearance = AppearanceDesc{.nameHeight = 3.5f, .toon = true, .fontSize = 32};
+    c.appearance.lights = {{.bone = "hand_R", .light = {.name = "Torch"}},
+                           {.light = {.name = "Beam", .type = LocalLightType::Spot}}};
     c.vision = VisionDesc{.fov = 90, .distance = 40, .nearDistance = 20, .requireLOS = true};
 
     const auto json = nlohmann::json::parse(CharacterJson(c));
@@ -238,6 +240,7 @@ void CharacterAppearanceAndVision()
     {
         CHECK(body.visionFovDeg == 90 && body.visionMaxDist == 40);
         CHECK(body.visionNearDist == 20 && body.visionRequireLOS);
+        CHECK(body.lights == c.appearance.lights);
         CHECK(body.nameYOffset == 3.5f && body.toonRender && body.fontSize == 32);
     }
 }

@@ -21,6 +21,7 @@ void ApplyBody(const CharacterDesc& c, CharacterCreateInfo& body)
     body.model = c.model;
     body.parameters = c.parameters;
     body.markers = c.markers;
+    body.lights = c.appearance.lights;
     body.idleClip = c.motions.idle;
     body.enableGroundPose = c.enableGroundPose;
     body.footstepSound = c.footstepSound;

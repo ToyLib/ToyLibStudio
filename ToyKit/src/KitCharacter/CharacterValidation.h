@@ -36,6 +36,11 @@ inline void ValidateCollider(const Collider& box)
 
 inline void ValidateCharacterBody(const CharacterDesc& desc)
 {
+    for (const auto& entry : desc.appearance.lights)
+    {
+        if (!entry.light.IsValid() || entry.bone.find('\0') != std::string::npos)
+            throw std::invalid_argument("Invalid character light: " + entry.light.name);
+    }
     const auto requirement = CombatRequirementFor(desc.role);
     const auto* role = character::RoleNames[static_cast<int>(desc.role)];
     if (requirement == CombatRequirement::Required && !desc.combat)

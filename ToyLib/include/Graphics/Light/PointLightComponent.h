@@ -2,6 +2,8 @@
 
 #include "Engine/Core/Component.h"
 #include "Utils/MathUtil.h"
+#include <functional>
+#include <utility>
 
 namespace toy {
 
@@ -41,8 +43,10 @@ public:
     //==============================================================
     void OnUpdate(float deltaTime) override;
 
-    // ライトのワールド座標を取得
-    // （Actor のワールド行列の平行移動成分）
+    // モデルの姿勢など描画時の基準行列を指定する。取得できない間は消灯する。
+    using TransformSource = std::function<bool(Actor&, Matrix4&)>;
+    void SetTransformSource(TransformSource source) { mTransformSource = std::move(source); }
+    bool LightWorld(Matrix4& world) const;
     void SetLocalOffset(const Vector3& offset) { mLocalOffset = offset; }
     const Vector3& GetLocalOffset() const { return mLocalOffset; }
     Vector3 GetPosition() const override;
@@ -78,7 +82,7 @@ public:
     float          GetLinear()    const  { return mLinear; }
     float          GetQuadratic() const  { return mQuadratic; }
     float          GetRadius()    const  { return mRadius; }
-    virtual bool   IsEnabled()    const  { return mIsEnabled; }
+    virtual bool   IsEnabled() const;
 
     // スポットライトは距離減衰に加えて照射角を設定する。
     virtual void ApplyCone(struct PointLightData&) const {}
@@ -93,6 +97,7 @@ private:
     LightingManager* mLighting { nullptr };
 
     // ライトパラメータ
+    TransformSource mTransformSource;
     Vector3 mLocalOffset { Vector3::Zero };
     Vector3 mColor     { 1.0f, 1.0f, 1.0f };        // ライト色
     float   mIntensity { 3.0f };    // 明るさスケール（シェーダ側で乗算される想定）
