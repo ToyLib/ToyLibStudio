@@ -32,17 +32,17 @@ class BasicMelee final : public Behavior
     void Tick(BehaviorContext& ctx, float dt) override
     {
         cooldown = std::max(0.f, cooldown - dt);
-        if (attack && ctx.Inspect(attack).status == ActionStatus::Running)
+        if (attack && ctx.Status(attack).status == ActionStatus::Running)
         {
             return;
         }
         attack = 0;
-        const auto* target = ctx.target.Resolve();
-        if (!Valid(target))
+        const auto distance = ctx.Distance();
+        if (!distance)
         {
             return;
         }
-        if (GetDistanceXZ(ctx.body, target->GetPosition()) > ctx.traits.at("meleeReach"))
+        if (*distance > ctx.Trait("meleeReach").value())
         {
             ctx.Request("ToyKit.Chase");
         }
@@ -52,7 +52,7 @@ class BasicMelee final : public Behavior
         }
         else
         {
-            const auto result = ctx.Start("ToyKit.Melee");
+            const auto result = ctx.Request("ToyKit.Melee");
             if (result.result == ActionResult::Started)
             {
                 attack = result.handle;

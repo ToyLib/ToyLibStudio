@@ -1,5 +1,4 @@
 #include "Cactoro.h"
-#include "KitGameplay/MovementUtil.h"
 #include <cmath>
 #include <random>
 
@@ -63,8 +62,7 @@ class Patrol final : public toy::kit::Behavior
         }
         if (walking)
         {
-            const auto destination = ctx.home + Vector3(goal.x, 0, goal.z);
-            goal.speed = std::max(.01f, toy::kit::GetDistanceXZ(ctx.body, destination) / std::max(dt, left));
+            goal.speed = std::max(.01f, ctx.OffsetDistance(goal.x, goal.z) / std::max(dt, left));
             ctx.Request("ToyKit.WalkToOffset", nullptr, goal);
         }
         left -= dt;
@@ -109,7 +107,7 @@ class Battle final : public toy::kit::Behavior
     // 攻撃が中断されたら追い直す。完了したときだけ残り HP に応じて後退率を変える。
     void AfterAttack(toy::kit::runtime::BehaviorContext& ctx, float distance)
     {
-        const auto status = ctx.Inspect(attack).status;
+        const auto status = ctx.Status(attack).status;
         if (status == toy::kit::runtime::ActionStatus::Running)
         {
             return;
@@ -119,8 +117,8 @@ class Battle final : public toy::kit::Behavior
             Begin(Step::Chase);
             return;
         }
-        const auto ratio = ctx.traits.find("healthRatio");
-        const bool low = ratio != ctx.traits.end() && ratio->second <= ctx.Param("lowHpRatio");
+        const auto ratio = ctx.Trait("healthRatio");
+        const bool low = ratio && *ratio <= ctx.Param("lowHpRatio");
         const float chance = ctx.Param(low ? "lowHpRetreatChance" : "retreatChance");
         Begin(RandomUnit() < chance ? Step::Retreat : Step::Strafe);
     }
@@ -129,11 +127,11 @@ class Battle final : public toy::kit::Behavior
     void Chase(toy::kit::runtime::BehaviorContext& ctx, float distance)
     {
         ctx.Request("ToyKit.Chase");
-        if (elapsed < ctx.Param("attackCooldownSec") || distance > ctx.traits.at("meleeReach"))
+        if (elapsed < ctx.Param("attackCooldownSec") || distance > ctx.Trait("meleeReach").value())
         {
             return;
         }
-        const auto result = ctx.Start("ToyKit.Melee");
+        const auto result = ctx.Request("ToyKit.Melee");
         if (result.result != toy::kit::runtime::ActionResult::Started)
         {
             return;
@@ -145,16 +143,15 @@ class Battle final : public toy::kit::Behavior
     // 行動を選び直したフレームから、新しい動作を実行する。
     void Tick(toy::kit::runtime::BehaviorContext& ctx, float dt) override
     {
-        const auto* target = ctx.target.Resolve();
-        if (!target || !target->IsActive() || target->IsDefeated())
+        const auto distance = ctx.Distance();
+        if (!distance)
         {
             return;
         }
-        const float distance = toy::kit::GetDistanceXZ(ctx.body, target->GetPosition());
         elapsed += dt;
         switch (step)
         {
-            case Step::Attack: AfterAttack(ctx, distance); break;
+            case Step::Attack: AfterAttack(ctx, *distance); break;
             case Step::Retreat: if (elapsed >= ctx.Param("retreatSec"))
                 {
                     Begin(Step::Observe);
@@ -175,7 +172,7 @@ class Battle final : public toy::kit::Behavior
         }
         switch (step)
         {
-            case Step::Chase: Chase(ctx, distance); break;
+            case Step::Chase: Chase(ctx, *distance); break;
             case Step::Attack: break; // 継続中の Melee が更新する。
             case Step::Retreat: ctx.Request("ToyKit.Retreat"); break;
             case Step::Observe: ctx.Request("ToyKit.Observe"); break;
@@ -193,7 +190,7 @@ class ReturnHome final : public toy::kit::Behavior
     void Tick(toy::kit::runtime::BehaviorContext& ctx, float) override
     {
         ctx.Request("ToyKit.ReturnHome");
-        if (toy::kit::GetDistanceXZ(ctx.body, ctx.home) <= .1f)
+        if (ctx.OffsetDistance() <= .1f)
         {
             ctx.Emit(arrived);
         }

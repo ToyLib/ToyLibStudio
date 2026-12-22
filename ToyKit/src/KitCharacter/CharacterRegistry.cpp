@@ -294,7 +294,7 @@ void CharacterRegistry::Standard(const CharacterDesc& data)
     {
         void Tick(BehaviorContext& ctx, float) override
         {
-            ctx.Request(ctx.traits.at("hasPatrol") ? "ToyKit.Patrol" : "ToyKit.Idle");
+            ctx.Request(ctx.Trait("hasPatrol").value() ? "ToyKit.Patrol" : "ToyKit.Idle");
         }
     };
     behaviors.emplace("ToyKit.Patrol", BehaviorSpec{{"ToyKit.Idle", "ToyKit.Patrol"},
@@ -1161,6 +1161,8 @@ function Context:targetHomeDistance() end
 ---@param z? number
 ---@return number distanceFromHomeOffset
 function Context:offsetDistance(x, z) end
+---@return boolean
+function Context:hasTarget() end
 ---@return boolean
 function Context:canSee() end
 ---@return ActionId[]

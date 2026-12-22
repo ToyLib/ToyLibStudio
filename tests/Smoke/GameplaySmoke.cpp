@@ -245,7 +245,7 @@ void CheckPlayerInputParity(const toy::AssetManager& assets, toy::kit::Character
         ctx.allowed = registry.behaviors.at(row.behavior).requiredActions;
         using Requests = std::vector<std::pair<std::string, bool>>;
         Requests log;
-        for (const auto& id : ctx.allowed)
+        for (const auto& id : ctx.Actions())
         {
             controller.actions.emplace(id, rt::ActionSpec{id, id, [&](auto&, const auto& request) {
                 log.emplace_back(request.id, request.input != nullptr);
@@ -437,13 +437,13 @@ void CheckStatusTraits(toy::Application& app)
         void Lifecycle(rt::BehaviorContext& ctx, rt::Phase phase) override
         {
             if (phase != rt::Phase::Enter) return;
-            CHECK(!ctx.traits.contains("healthRatio"));
-            ctx.body.SetInt("maxHp", 40);
-            CHECK(ctx.traits.at("healthRatio") == 1.f);
-            ctx.body.SetInt("hp", 10);
-            CHECK(ctx.traits.at("healthRatio") == .25f);
-            ctx.body.SetInt("maxHp", 0);
-            CHECK(!ctx.traits.contains("healthRatio"));
+            CHECK(!ctx.Trait("healthRatio"));
+            ctx.SetInt("maxHp", 40);
+            CHECK(ctx.Trait("healthRatio") == 1.f);
+            ctx.SetInt("hp", 10);
+            CHECK(ctx.Trait("healthRatio") == .25f);
+            ctx.SetInt("maxHp", 0);
+            CHECK(!ctx.Trait("healthRatio"));
         }
     };
     for (bool lua : {false, true})

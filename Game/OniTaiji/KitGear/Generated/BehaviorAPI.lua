@@ -76,6 +76,8 @@ function Context:targetHomeDistance() end
 ---@return number distanceFromHomeOffset
 function Context:offsetDistance(x, z) end
 ---@return boolean
+function Context:hasTarget() end
+---@return boolean
 function Context:canSee() end
 ---@return ActionId[]
 function Context:actions() end

@@ -1,7 +1,6 @@
 #include "KitCharacter/CharacterBehavior.h"
 #include "KitScript/LuaEngine.h"
 #include "Input/InputSystem.h"
-#include "KitGameplay/MovementUtil.h"
 #include <lua.hpp>
 #include <array>
 #include <cstdio>
@@ -38,11 +37,11 @@ class LuaStateBehavior final : public Behavior
     }
     static int GetInt(lua_State* L)
     {
-        auto& body = Get(L).context->body;
+        auto& ctx = *Get(L).context;
         luaL_checktype(L, 2, LUA_TSTRING);
         size_t size;
         const char* key = lua_tolstring(L, 2, &size);
-        const auto value = body.GetInt(std::string(key, size));
+        const auto value = ctx.GetInt(std::string(key, size));
         if (value)
         {
             lua_pushinteger(L, *value);
@@ -55,7 +54,7 @@ class LuaStateBehavior final : public Behavior
     }
     static int SetInt(lua_State* L)
     {
-        auto& body = Get(L).context->body;
+        auto& ctx = *Get(L).context;
         luaL_checktype(L, 2, LUA_TSTRING);
         size_t size;
         const char* key = lua_tolstring(L, 2, &size);
@@ -64,7 +63,7 @@ class LuaStateBehavior final : public Behavior
         {
             return luaL_error(L, "Expected an int parameter value");
         }
-        body.SetInt(std::string(key, size), static_cast<int>(value));
+        ctx.SetInt(std::string(key, size), static_cast<int>(value));
         return 0;
     }
     static int Emit(lua_State* L)
@@ -128,7 +127,7 @@ class LuaStateBehavior final : public Behavior
         bool failed = false;
         try
         {
-            receipt = self.context->Start(id, in, offset);
+            receipt = self.context->Request(id, in, offset);
         }
         catch (const std::exception&)
         {
@@ -153,10 +152,10 @@ class LuaStateBehavior final : public Behavior
     static int Status(lua_State* L)
     {
         auto& ctx = *Get(L).context;
-        const auto run = ctx.controller.Find(luaL_checkinteger(L, 2), ctx.owner);
-        lua_pushstring(L, run ? StatusName(run->status) : "Unknown");
-        lua_pushnumber(L, run ? run->elapsed : 0);
-        lua_pushstring(L, run ? run->reason.c_str() : "");
+        const auto run = ctx.Status(luaL_checkinteger(L, 2));
+        lua_pushstring(L, StatusName(run.status));
+        lua_pushnumber(L, run.elapsed);
+        lua_pushstring(L, run.reason.c_str());
         return 3;
     }
     static int Cancel(lua_State* L)
@@ -180,68 +179,68 @@ class LuaStateBehavior final : public Behavior
         lua_pushboolean(L, (input->*query)(button));
         return 1;
     }
-    static int Param(lua_State* L)
+    static int PushNumber(lua_State* L, std::optional<float> value)
     {
-        const auto& args = Get(L).context->parameters;
-        auto id = luaL_checkstring(L, 2);
-        auto it = args.find(id);
-        if (it == args.end())
+        if (value)
         {
-            return luaL_error(L, "Unknown parameter %s", id);
-        }
-        lua_pushnumber(L, it->second);
-        return 1;
-    }
-    static int Trait(lua_State* L)
-    {
-        const auto& traits = Get(L).context->traits;
-        const auto* key = luaL_checkstring(L, 2);
-        const auto it = traits.find(key);
-        if (it == traits.end())
-        {
-            if (std::string_view(key) == "healthRatio")
-            {
-                lua_pushnil(L);
-                return 1;
-            }
-            return luaL_error(L, "Unknown character trait %s", key);
-        }
-        lua_pushnumber(L, it->second);
-        return 1;
-    }
-    template<bool FromHome>
-    static int Distance(lua_State* L)
-    {
-        const auto& ctx = *Get(L).context;
-        auto* target = ctx.target.Resolve();
-        if (!target || !target->IsActive() || target->IsDefeated())
-        {
-            lua_pushnil(L);
+            lua_pushnumber(L, *value);
         }
         else
         {
-            lua_pushnumber(L, FromHome ? GetDistanceXZ(*target, ctx.home)
-                                       : GetDistanceXZ(ctx.body, target->GetPosition()));
+            lua_pushnil(L);
         }
         return 1;
+    }
+    static int Param(lua_State* L)
+    {
+        const auto& ctx = *Get(L).context;
+        const auto* key = luaL_checkstring(L, 2);
+        try
+        {
+            return PushNumber(L, ctx.Param(key));
+        }
+        catch (const std::out_of_range&) {}
+        return luaL_error(L, "Unknown parameter %s", key);
+    }
+    static int Trait(lua_State* L)
+    {
+        const auto& ctx = *Get(L).context;
+        const auto* key = luaL_checkstring(L, 2);
+        try
+        {
+            return PushNumber(L, ctx.Trait(key));
+        }
+        catch (const std::out_of_range&) {}
+        return luaL_error(L, "Unknown character trait %s", key);
+    }
+    static int Distance(lua_State* L)
+    {
+        return PushNumber(L, Get(L).context->Distance());
+    }
+    static int TargetHomeDistance(lua_State* L)
+    {
+        return PushNumber(L, Get(L).context->TargetHomeDistance());
     }
     static int OffsetDistance(lua_State* L)
     {
         const auto& ctx = *Get(L).context;
-        const auto goal = ctx.home + Vector3(float(luaL_optnumber(L, 2, 0)), 0, float(luaL_optnumber(L, 3, 0)));
-        lua_pushnumber(L, GetDistanceXZ(ctx.body, goal));
+        const float x = float(luaL_optnumber(L, 2, 0));
+        const float z = float(luaL_optnumber(L, 3, 0));
+        return PushNumber(L, ctx.OffsetDistance(x, z));
+    }
+    static int HasTarget(lua_State* L)
+    {
+        lua_pushboolean(L, Get(L).context->HasTarget());
         return 1;
     }
-    static int Visible(lua_State* L)
+    static int CanSee(lua_State* L)
     {
-        const auto& ctx = *Get(L).context;
-        auto* target = ctx.target.Resolve();
-        lua_pushboolean(L, target && target->IsActive() && !target->IsDefeated() && ctx.body.CanSee(*target));
+        lua_pushboolean(L, Get(L).context->CanSee());
         return 1;
     }
     static int Actions(lua_State* L)
     {
-        const auto& allowed = Get(L).context->allowed;
+        const auto& allowed = Get(L).context->Actions();
         lua_newtable(L);
         int index = 0;
         for (const auto& id : allowed)
@@ -255,23 +254,23 @@ class LuaStateBehavior final : public Behavior
     {
         const auto& ctx = *Get(L).context;
         const auto id = luaL_checkstring(L, 2);
-        if (std::ranges::find(ctx.allowed, id) == ctx.allowed.end())
+        const auto* spec = ctx.Describe(id);
+        if (!spec)
         {
             return 0;
         }
-        const auto& spec = ctx.controller.actions.at(id);
         lua_newtable(L);
-        lua_pushstring(L, spec.description.c_str());
+        lua_pushstring(L, spec->description.c_str());
         lua_setfield(L, -2, "description");
-        lua_pushboolean(L, spec.requiresInput);
+        lua_pushboolean(L, spec->requiresInput);
         lua_setfield(L, -2, "requiresInput");
-        lua_pushboolean(L, spec.Ongoing());
+        lua_pushboolean(L, spec->Ongoing());
         lua_setfield(L, -2, "ongoing");
-        lua_pushinteger(L, spec.policy.priority);
+        lua_pushinteger(L, spec->policy.priority);
         lua_setfield(L, -2, "priority");
         lua_newtable(L);
         int index = 0;
-        for (const auto& channel : spec.policy.channels)
+        for (const auto& channel : spec->policy.channels)
         {
             lua_pushstring(L, channel.c_str());
             lua_rawseti(L, -2, ++index);
@@ -365,8 +364,8 @@ public:
         }
         static const luaL_Reg methods[]{{"emit", Emit}, {"request", Request}, {"status", Status}, {"cancel", Cancel}, {"param", Param}, {"actions", Actions},
             {"getInt", GetInt}, {"setInt", SetInt},
-            {"trait", Trait}, {"distance", Distance<false>}, {"targetHomeDistance", Distance<true>},
-            {"canSee", Visible}, {"offsetDistance", OffsetDistance},
+            {"trait", Trait}, {"distance", Distance}, {"targetHomeDistance", TargetHomeDistance},
+            {"hasTarget", HasTarget}, {"canSee", CanSee}, {"offsetDistance", OffsetDistance},
             {"describe", Describe}, {"elapsed", [](lua_State* s) {
                 lua_pushnumber(s, Get(s).context->Elapsed()); return 1;
             }}, {nullptr, nullptr}};

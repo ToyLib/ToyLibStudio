@@ -15,6 +15,24 @@ Character Designer の State に割り当てる Lua から、キャラクター�
 
 [エンジン側の実装](../../ToyKit/src/KitCharacter/LuaStateBehavior.cpp)が Lua の関数を呼び出し、その引数として `ctx` や `input` を渡します。これらのメソッドは `require` なしでコロン（`:`）を使って呼び出します。
 
+### C++ と Lua の対応
+
+[BehaviorContext](../../ToyKit/include/KitCharacter/CharacterBehavior.h) が両言語の判定を担当します。Lua の `ctx` と同じ操作を C++ からも呼び出せます。
+
+| C++ | Lua | 戻り値・注意点 |
+|---|---|---|
+| `ctx.HasTarget()` / `ctx.CanSee()` | `ctx:hasTarget()` / `ctx:canSee()` | 対象の有効性と視認を別々に判定 |
+| `ctx.Distance()` / `ctx.TargetHomeDistance()` | `ctx:distance()` / `ctx:targetHomeDistance()` | 無効な対象は `std::nullopt` / `nil` |
+| `ctx.OffsetDistance(x, z)` | `ctx:offsetDistance(x, z)` | 省略した座標は 0 |
+| `ctx.Elapsed()` / `ctx.Param(key)` | `ctx:elapsed()` / `ctx:param(key)` | 経過秒数と設定値 |
+| `ctx.Trait(key)` | `ctx:trait(key)` | HP がない場合の healthRatio は `std::nullopt` / `nil`。未知のキーは C++ で `std::out_of_range`、Lua で実行エラー |
+| `ctx.GetInt(key)` / `ctx.SetInt(key, value)` | `ctx:getInt(key)` / `ctx:setInt(key, value)` | 未設定は `std::nullopt` / `nil` |
+| `ctx.Actions()` / `ctx.Describe(id)` | `ctx:actions()` / `ctx:describe(id)` | C++ は一覧への参照と定義へのポインタ、Lua はテーブル。取得できない定義は `nullptr` / 戻り値なし |
+| `auto [result, handle] = ctx.Request(id);` | `local result, handle = ctx:request(id)` | ハンドルがない場合は 0 / `nil` |
+| `ctx.Status(handle)` | `ctx:status(handle)` | C++ は ActionRun、Lua は状態名・経過秒数・理由 |
+| `ctx.Cancel(handle)` | `ctx:cancel(handle)` | 中断できたかどうか |
+| `ctx.Emit(name, destination)` | `ctx:emit(name, destination)` | 宛先は C++ の EventTarget または Lua の文字列。既定は Self |
+
 ### コールバック
 
 ファイルの末尾でテーブルを返します。`function M:onTick(ctx, dt)` のようにコロンで定義すると、関数内の `self` はそのテーブルを指します。次の関数はすべて省略できます。`on` で始まる名前はコールバック用に予約されています。
@@ -36,6 +54,7 @@ Character Designer の State に割り当てる Lua から、キャラクター�
 
 | 呼び出し | 戻り値 | 意味 |
 |---|---|---|
+| `ctx:hasTarget()` | 真偽値 | 視認できるかにかかわらず、有効な対象がいれば true |
 | `ctx:distance()` | 数値または `nil` | 自分から対象まで。対象が無効なら `nil` |
 | `ctx:targetHomeDistance()` | 数値または `nil` | **自分の出現地点**から対象まで。対象が無効なら `nil` |
 | `ctx:offsetDistance(x, z)` | 数値 | 自分から、自分の出現地点に相対座標 (x, z) を足した地点まで。省略した座標は 0 |

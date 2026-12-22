@@ -253,17 +253,26 @@ struct BehaviorContext
     }
     float Elapsed() const { return elapsed; }
     float Param(const std::string& key) const { return parameters.at(key); }
-    ActionResult Request(const std::string& id, const InputState* input = nullptr, WalkOffset offset = {}) const
-    {
-        return Start(id, input, offset).result;
-    }
-    ActionRun Inspect(ActionHandle handle) const
+    std::optional<float> Trait(const std::string& key) const;
+    std::optional<int> GetInt(const std::string& key) const { return body.GetInt(key); }
+    void SetInt(const std::string& key, int value) { body.SetInt(key, value); }
+
+    // 距離は XZ 平面上で測る。対象が不在・非アクティブ・撃破済みなら値を返さない。
+    bool HasTarget() const;
+    bool CanSee() const;
+    std::optional<float> Distance() const;
+    std::optional<float> TargetHomeDistance() const;
+    float OffsetDistance(float x = 0, float z = 0) const;
+
+    const std::vector<std::string>& Actions() const { return allowed; }
+    const ActionSpec* Describe(const std::string& id) const;
+    ActionRun Status(ActionHandle handle) const
     {
         auto run = controller.Find(handle, owner);
         return run ? *run : ActionRun{0, {}, {}, ActionStatus::Unknown};
     }
     bool Cancel(ActionHandle handle) const { return controller.Cancel(body, handle, owner); }
-    ActionReceipt Start(const std::string& id, const InputState* input = nullptr, WalkOffset offset = {}) const
+    ActionReceipt Request(const std::string& id, const InputState* input = nullptr, WalkOffset offset = {}) const
     {
         ActionHandle handle = 0;
         const char* reason = "undeclared Action";

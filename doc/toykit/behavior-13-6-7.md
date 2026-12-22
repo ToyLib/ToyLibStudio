@@ -62,7 +62,7 @@ registry.RegisterAction(std::move(spec));
 - canStart は副作用を持たない事前判定。チャネル検査の後、既存 Action を中断する前に呼ぶ。受付拒否時にはコストを消費しない。duration は表示用の目安。終了は Update の戻り値で確定する。Start / Update の例外は Failed として記録する。
 - Finish は終了ごとに一度呼ばれる。戻り値を空文字にすれば後続なし。宣言済みの Action ID を返すと次の更新で所有 State の Context から要求する。状態を離れた場合は破棄する。終了処理内の直接の再入要求は拒否する。
 - チャネルは継続中だけ占有する。中断可能な既存 Action より新しい要求の優先度が高いときに交代する。interruptible は優先度による交代の可否であり、所有者の明示取消や死亡による強制終了には適用しない。resumeOnPop の場合、休止中は占有と時間更新を止める。
-- C++ は ctx.Start(id) の result と handle を取得し、ctx.Inspect(handle) と ctx.Cancel(handle) を使う。結果だけが必要なら従来の ctx.Request(id) でよい。ハンドルはプロセス内で個別に採番し、保存しない。受付拒否と瞬間 Action のハンドルは C++ では 0、Lua では nil。
+- C++ は `auto [result, handle] = ctx.Request(id);` で要求し、`ctx.Status(handle)` と `ctx.Cancel(handle)` を使う。結果だけが必要なら `ctx.Request(id).result` を読む。ハンドルはプロセス内で個別に採番し、保存しない。受付拒否と瞬間 Action のハンドルは C++ では 0、Lua では nil。
 - Lua は処理中の State ごとに self にハンドルを保持できる。照会は所有する個体と State に限定し、終了履歴は個体ごとに直近 64 件を残す。期限切れや別の所有者は Unknown を返す。
 
 ```lua

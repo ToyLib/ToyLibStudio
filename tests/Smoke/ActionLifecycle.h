@@ -41,8 +41,57 @@ inline rt::ActionSpec Spell(Counters& counts, std::string id = "Test.Cast")
     return spec;
 }
 
+inline void CheckContext(toy::Application& app, const CharacterDesc& npc)
+{
+    Character body(&app, character::MakeNPCCreateInfo(npc));
+    Character target(&app, character::MakeNPCCreateInfo(npc));
+    body.SetPosition(Vector3(3, 10, 4));
+    Counters counts;
+    rt::ActionController actions;
+    actions.actions.emplace("Test.Cast", Spell(counts));
+    actions.actions.emplace("Test.Hidden", Spell(counts, "Test.Hidden"));
+    rt::BehaviorContext ctx{body, {}, actions, "Battle"};
+    ctx.allowed = {"Test.Cast"};
+    ctx.parameters["radius"] = 5;
+    ctx.SetInt("visits", 0);
+    CHECK(ctx.Actions().size() == 1 && ctx.Describe("Test.Cast")->Ongoing());
+    CHECK(!ctx.Describe("Test.Hidden") && !ctx.Describe("Missing"));
+    CHECK(ctx.OffsetDistance() == 5 && ctx.OffsetDistance(3, 4) == 0);
+    CHECK(!ctx.HasTarget() && !ctx.CanSee() && !ctx.Distance() && !ctx.TargetHomeDistance());
+
+    auto script = rt::MakeLuaStateBehavior("Context.lua", "Test.Context", R"lua(
+        return {onTick=function(self, ctx)
+            local n = ctx:getInt("visits")
+            assert(ctx:offsetDistance() == ctx:param("radius") and ctx:offsetDistance(3, 4) == 0)
+            assert(ctx:actions()[1] == "Test.Cast" and ctx:describe("Test.Cast").ongoing)
+            assert(not ctx:describe("Test.Hidden") and not ctx:describe("Missing"))
+            if n == 1 then
+                assert(ctx:hasTarget() and ctx:distance() == 0 and ctx:targetHomeDistance() == 5)
+            else
+                assert(not ctx:hasTarget() and not ctx:canSee())
+                assert(ctx:distance() == nil and ctx:targetHomeDistance() == nil)
+            end
+            ctx:setInt("visits", n + 1)
+        end}
+    )lua");
+    CHECK(script->PrepareEnter().empty());
+    auto tick = [&](int visits) {
+        script->Tick(ctx, .01f);
+        CHECK(script->Diagnostic().empty() && ctx.GetInt("visits") == visits);
+    };
+    tick(1);
+    target.SetPosition(Vector3(3, -10, 4));
+    ctx.target = target.GetTargetHandle();
+    CHECK(ctx.HasTarget() && ctx.Distance() == 0 && ctx.TargetHomeDistance() == 5);
+    tick(2);
+    target.Despawn();
+    CHECK(!ctx.HasTarget() && !ctx.CanSee() && !ctx.Distance() && !ctx.TargetHomeDistance());
+    tick(3);
+}
+
 inline void Check(toy::Application& app, CharacterDesc npc)
 {
+    CheckContext(app, npc);
     Character body(&app, character::MakeNPCCreateInfo(npc));
     Counters counts;
     rt::CharacterRegistry registry;
@@ -51,11 +100,11 @@ inline void Check(toy::Application& app, CharacterDesc npc)
     actions.actions = registry.actions;
     rt::BehaviorContext ctx{body, {}, actions, "Battle"};
     ctx.allowed = {"Test.Cast"};
-    const auto first = ctx.Start("Test.Cast");
+    const auto first = ctx.Request("Test.Cast");
     CHECK(first.result == rt::ActionResult::Started && first.handle);
-    const auto duplicate = ctx.Start("Test.Cast");
+    const auto duplicate = ctx.Request("Test.Cast");
     CHECK(duplicate.result == rt::ActionResult::Rejected && !duplicate.handle);
-    CHECK(ctx.Inspect(first.handle).status == Status::Running);
+    CHECK(ctx.Status(first.handle).status == Status::Running);
     actions.Update(body, 0);
     actions.Update(body, .25f);
     CHECK(counts.starts == 1 && counts.updates == 1 && counts.shots == 0);
@@ -63,14 +112,14 @@ inline void Check(toy::Application& app, CharacterDesc npc)
     actions.Update(body, .25f);
     CHECK(counts.shots == 1 && counts.ends == 1 && actions.Active().empty());
     CHECK(actions.History().back().status == Status::Completed);
-    auto second = ctx.Start("Test.Cast");
+    auto second = ctx.Request("Test.Cast");
     CHECK(second.handle && second.handle != first.handle);
-    CHECK(!ctx.Cancel(first.handle) && ctx.Inspect(first.handle).status == Status::Completed);
+    CHECK(!ctx.Cancel(first.handle) && ctx.Status(first.handle).status == Status::Completed);
     ctx.owner = "Other";
-    CHECK(!ctx.Cancel(second.handle) && ctx.Inspect(second.handle).status == Status::Unknown);
+    CHECK(!ctx.Cancel(second.handle) && ctx.Status(second.handle).status == Status::Unknown);
     ctx.owner = "Battle";
     CHECK(ctx.Cancel(second.handle) && !ctx.Cancel(second.handle));
-    CHECK(ctx.Inspect(second.handle).reason == "Requested");
+    CHECK(ctx.Status(second.handle).reason == "Requested");
     actions.Stop(body, "Stop");
     actions.Stop(body, "Stop");
     CHECK(counts.starts == 2 && counts.ends == 2 && counts.shots == 1);
@@ -88,23 +137,23 @@ inline void Check(toy::Application& app, CharacterDesc npc)
     auto heavy = Spell(counts, "Test.Heavy");
     heavy.policy = {{"Movement", "UpperBody"}, 2};
     add(heavy);
-    const auto cast = ctx.Start("Test.Cast").handle;
-    const auto moving = ctx.Start("Test.Stride").handle;
+    const auto cast = ctx.Request("Test.Cast").handle;
+    const auto moving = ctx.Request("Test.Stride").handle;
     CHECK(cast && moving);
-    CHECK(!ctx.Start("Test.Heavy").handle);
-    CHECK(ctx.Inspect(cast).status == Status::Running && ctx.Inspect(moving).status == Status::Running);
+    CHECK(!ctx.Request("Test.Heavy").handle);
+    CHECK(ctx.Status(cast).status == Status::Running && ctx.Status(moving).status == Status::Running);
     CHECK(counts.starts == 4 && counts.ends == 2);
-    const auto attack = ctx.Start("Test.Slash").handle;
-    CHECK(attack && ctx.Inspect(cast).reason == "Preempted");
+    const auto attack = ctx.Request("Test.Slash").handle;
+    CHECK(attack && ctx.Status(cast).reason == "Preempted");
     CHECK(ctx.Cancel(moving));
     heavy.canStart = [](auto&, auto&) { return false; };
     add(heavy);
-    CHECK(!ctx.Start("Test.Heavy").handle && ctx.Inspect(attack).status == Status::Running);
+    CHECK(!ctx.Request("Test.Heavy").handle && ctx.Status(attack).status == Status::Running);
     int consumed = 0;
     rt::ActionSpec equal{"Test.Equal", "Equal", [&](auto&, auto&) { ++consumed; return true; }};
     equal.policy = {{"UpperBody"}, 1};
     add(equal);
-    CHECK(ctx.Request("Test.Equal") == rt::ActionResult::Rejected && consumed == 0);
+    CHECK(ctx.Request("Test.Equal").result == rt::ActionResult::Rejected && consumed == 0);
     actions.Stop(body, "Stop");
 
     struct Combo final : rt::ActionInstance
@@ -115,7 +164,7 @@ inline void Check(toy::Application& app, CharacterDesc npc)
     auto combo = Spell(counts, "Test.Combo");
     combo.create = [] { return std::make_unique<Combo>(); };
     add(combo);
-    CHECK(ctx.Start("Test.Combo").handle);
+    CHECK(ctx.Request("Test.Combo").handle);
     actions.Update(body, .25f);
     CHECK(consumed == 0);
     actions.Flush(ctx);
