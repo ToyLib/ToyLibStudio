@@ -69,6 +69,7 @@ class Preview final : public toy::Application
         if (toy::RenderBackendState::Get().IsGL()) renderer->SetVSync(false);
 #endif
         renderer->SetPerspectiveFov(60);
+        renderer->SetShadowEnabled(true);
         renderer->GetLightingManager()->SetLightDirection(Vector3{-4,8,-5},Vector3::Zero);
         camera = GetActorManager()->Create<toy::Actor>()->CreateComponent<toy::FixedCameraComponent>();
         GetCameraManager()->Activate(camera->Handle());
@@ -137,7 +138,9 @@ class Preview final : public toy::Application
                 visual->SetDrawMode(toy::PrimitiveDrawMode::Wire);
             else if (p.shape == Shape::Floor)
             {
-                visual->SetDrawMode(toy::PrimitiveDrawMode::Unlit);
+                // Receive directional shadows without casting the floor into the shadow map.
+                visual->SetDrawMode(toy::PrimitiveDrawMode::Lit);
+                visual->SetEnableShadow(false);
                 visual->SetPlane(1, 1);
             }
             else if (p.shape == Shape::Cube) visual->SetCube(1);
