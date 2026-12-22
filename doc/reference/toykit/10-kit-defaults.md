@@ -68,6 +68,52 @@ toby.vision.distance = 40;
 
 読み込みが完了してから結果が返るため、途中で失敗しても一部だけが作品に適用されることはありません。ファイルを使わない作品は C++ で `toy::kit::ProjectDefaults defaults{};` を作って必要な値を直接設定できます。
 
+## 環境とキャラクターのライトを指定する
+
+`ProjectDefaults{}` では次の配列はどちらも空です。`ProjectDefaultsJson()` は環境の `localLights` を `[]` で出力し、キャラクターの `lights` は空なら省略します。
+
+| 設定先 | 配列の要素 | 位置と照射先の基準 |
+|---|---|---|
+| `environment.lighting.localLights` | [LocalLightDesc](../../../ToyKit/include/KitLight/LocalLightDesc.h) | ワールド座標 |
+| `character.appearance.lights` | [CharacterLightDesc](../../../ToyKit/include/KitCharacter/CharacterDesc.h) | `bone` が空または省略なら Actor、指定時はそのボーンのローカル座標 |
+
+次の JSON は地面の原点を真上から照らし、キャラクターの剣には消灯状態の点光源を取り付けます。`ParseProjectDefaults` にそのまま渡せます。
+
+```json
+{
+  "environment": {
+    "lighting": {
+      "localLights": [
+        {
+          "name": "StageSpot",
+          "type": "Spot",
+          "position": [0, 5, 0],
+          "target": [0, 0, 0],
+          "radius": 10,
+          "innerAngle": 12,
+          "outerAngle": 24,
+          "castShadow": true
+        }
+      ]
+    }
+  },
+  "character": {
+    "appearance": {
+      "lights": [
+        {
+          "bone": "sword",
+          "light": { "name": "SwordHit", "type": "Point", "enabled": false }
+        }
+      ]
+    }
+  }
+}
+```
+
+キャラクターのライトには個体内で重複しない空でない名前を付けます。上の例では `character.SetLightEnabled("SwordHit", true)` で点灯できます。指定ボーンが見つからない間は光りません。複数のモデルで既定値を共有する場合は、既定値をコピーしてから、剣を持つキャラクターにだけライトを追加できます。
+
+`enabled` は既定で `true`、スポットライトの `castShadow` は既定で `false` です。保存時は `castShadow` が有効な場合だけキーを出力します。[ライトの設定と描画上限](06-kit-object.md) も参照してください。
+
 ## 平面のカメラ設定を既定値に戻す
 
 `ProjectDefaults` の `layout.grounds` に登録した平面ごとに指定します。次の例では、海面下へ移動できるようにした後、地形種別に応じた既定値に戻します。

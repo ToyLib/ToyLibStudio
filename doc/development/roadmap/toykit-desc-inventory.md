@@ -47,6 +47,7 @@
 | シーン配置 | SceneLayoutDesc、PlacementDesc、MarkerDesc、GroundDesc、Background2DDesc、SpawnerDesc、SpawnPointDesc |
 | 環境・音声 | EnvironmentDesc、TimeDesc、WeatherDesc、LightingDesc、FogDesc、SceneAudioDesc |
 | キャラクター定義・制御 | CharacterDesc、AppearanceDesc、VisionDesc、CombatDesc、MotionDesc、PlayerMotionDesc、PlayerControlDesc、PlayerSpawnDesc、NPCTalkDesc |
+| ローカルライト | LocalLightDesc、CharacterLightDesc |
 | 行動・戦闘 | CompanionDesc、ChaseBehaviorDesc、FleeBehaviorDesc、TargetingDesc、CombatBehaviorDesc |
 | オブジェクト・生成管理 | StaticObjectDesc、EffectActorDesc、LifecycleDesc |
 | ゲーム処理 | ProjectileDesc、ProjectileMotionDesc、InteractionDesc、EventTriggerComponent::Desc |
@@ -92,6 +93,36 @@ DefineEnvironment で SetEnvironment と SetAudio を個別に呼ぶ。[Environm
 | particles は空。ParticleRef の offset は原点、scale は 1、followCamera は false | particles は任意。要素の type は必須、残りは省略可 | ParticleEditor。ID と正の倍率を検査 |
 | mode は Continue、file は空、volume は 1、fadeInSec は 0 | mode 省略時は Continue。Play のみ file が必須。volume と fadeInSec は省略時に Desc の初期値を使用 | Stop と Continue では曲の入力欄を隠す。Play は曲が必要。音量 0〜1、フェードは非負 |
 
+## ローカルライト
+
+| Desc の初期値 | JSON と保存規則 | 編集・実行時の扱い |
+|---|---|---|
+| `LocalLightDesc` は Point、enabled は true、色は白、強度は 3、半径は 28 | `type` は `Point` または `Spot` を明記 | 環境はワールド座標、取り付け時は親のローカル座標 |
+| position は原点、target は (0, −1, 0)、内角は 20 度、外角は 30 度 | Spot の target は position と異なる点。角度は中心軸からの半角で 0 ≤ innerAngle ≤ outerAngle ≤ 90 | Position と Target の両方が取り付け先に追従 |
+| castShadow は false | Spot で true のときだけ保存 | メイン視点で選別された16灯のうち、影を指定した上位2灯に適用。優先順は距離を半径で割った値の昇順 |
+| `CharacterLightDesc::bone` は空 | `bone` と `light` を組にし、light に LocalLightDesc を格納 | 空なら Actor 基準。指定ボーンがない間は消灯 |
+
+[作品の既定値の JSON 例](../../reference/toykit/10-kit-defaults.md#環境とキャラクターのライトを指定する) と同じ設定を C++ で作る例。
+
+```cpp
+toy::kit::ProjectDefaults defaults;
+defaults.environment.lighting.localLights.push_back({
+    .name = "StageSpot",
+    .type = toy::kit::LocalLightType::Spot,
+    .position = Vector3(0, 5, 0),
+    .target = Vector3::Zero,
+    .radius = 10.f,
+    .innerAngle = 12.f,
+    .outerAngle = 24.f,
+    .castShadow = true
+});
+defaults.character.appearance.lights.push_back({
+    .bone = "sword",
+    .light = {.name = "SwordHit", .type = toy::kit::LocalLightType::Point, .enabled = false}
+});
+const auto json = toy::kit::ProjectDefaultsJson(defaults);
+```
+
 ## HUD
 
 DefineUI の SetHudLayout と [ParseHudLayout](../../../ToyKit/src/KitUI/HUD/HudLayoutDesc.cpp) が ValidateHudLayout を使う。[HudLayoutDesc](../../../ToyKit/include/KitUI/HUD/HudLayoutDesc.h) は表示定義。シーンから HUD への割り当て、保存先、原文は HudAssignment が管理する。[HudEditor](../../../ToyKitGear/src/GearEditor/HUD) は SaveHudLayout を通して Kit と同じ形式で保存する。
@@ -118,6 +149,7 @@ DefineUI の SetHudLayout と [ParseHudLayout](../../../ToyKit/src/KitUI/HUD/Hud
 | scale は 1、yaw は 180、body の offset は原点、scale は各 1 | 各項目と body 全体を省略可。指定する配列は 3 要素 | モデル倍率、向き、当たり判定。モデル倍率は 0.1〜6 |
 | vision.fov は 60 度、vision.distance は 15、vision.nearDistance は 4、vision.requireLOS は false | vision 全体と各項目を省略可。CharacterCreateInfo も同じ既定値 | 視野・距離・遮蔽判定を設定 |
 | appearance の font、candidateTexture、lockedTexture、rootBone は空、fitToGroundPlane は true、toon は false、contour は 1 | appearance 全体と各項目を省略可 | 外見と接地。空パスは表示なし |
+| appearance.lights は空 | CharacterLightDesc の配列。空なら保存時に省略。各要素に light が必須、bone は省略可 | Appearance → Lights で取り付け先を選択。ライト名は空文字と重複を禁止 |
 | fontSize は 40、nameColor は赤、nameHeight は 4、useSceneNameBoard と showHpOnNameBoard は true、nameMaxDistance と nameFadeDistance は 0 | 各項目を省略可。保存時は 0、false を含めて出力 | Show HP は戦闘の有無に依存せず、作品が HP を返すときだけ表示する |
 | combat は未指定、parameters は空 | combat の欠落は **戦闘なし**。空のオブジェクトは標準の攻撃判定とノックバック。attack、knockback、hitParameters はそれぞれ省略可 | CombatRequirementFor を共有。None と NPC は不可、Player は任意、Enemy と Companion は必須 |
 | motions は MotionDesc、player.motions は PlayerMotionDesc | 使用中の共通項目は必須。未使用でも初期値と異なる値は保存。操作用の 7 項目は個別に省略可。明示 0 を保持し、上書きがなければ player.motions を省略 | ResolvePlayerMotions() を共有。Default で項目ごとに共通設定に戻す |
