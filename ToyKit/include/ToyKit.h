@@ -6,6 +6,7 @@
 //  シーンの開始と切り替えは GameFlow、各シーンの構築手順は IScene から確認できる。
 //=============================================================================
 
+#include "KitLight/LocalLightDesc.h"
 // KitCore
 #include "KitCore/ProjectPaths.h"
 #include "KitCore/ProjectDefaults.h"
