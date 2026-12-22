@@ -175,7 +175,6 @@ struct SceneLayoutDesc
     std::vector<PlacementDesc> staticObjects, particles;
     std::vector<PlacementDesc> npcs, companions;
     std::vector<SpawnerDesc> spawners;
-    std::vector<PrimitiveDesc> primitives;
 };
 
 } // namespace toy::kit

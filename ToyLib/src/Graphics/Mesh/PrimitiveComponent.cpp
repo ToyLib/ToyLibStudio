@@ -129,11 +129,12 @@ void PrimitiveComponent::GatherRenderItems(RenderQueue& queue)
         break;
     case PrimitiveDrawMode::Unlit:
         if (auto geometry = GetVertexArray(0))
-            UnlitMeshComponent::QueueMesh(queue, *this, *geometry, {.color = GetColor()}, GetDrawOrder());
+            UnlitMeshComponent::QueueMesh(queue, *this, *geometry, {.color = GetColor(), .offset = GetLocalPosition()}, GetDrawOrder());
         break;
     case PrimitiveDrawMode::Wire:
         if (mLines && GetAlphaMultiplier() > 0)
-            WireframeComponent::QueueSegments(queue, *this, *mLines, true, GetOwner()->GetWorldTransform(),
+            WireframeComponent::QueueSegments(queue, *this, *mLines, true,
+                                              Matrix4::CreateTranslation(GetLocalPosition()) * GetOwner()->GetWorldTransform(),
                                               GetColor(), GetDrawOrder(), true);
         break;
     }

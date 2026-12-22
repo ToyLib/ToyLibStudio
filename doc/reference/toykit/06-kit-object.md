@@ -13,7 +13,9 @@ Object Designer の配置物と SceneCapture、C++ から配置するエフェ�
 
 ## Object Designer の定義を配置する
 
-[ObjectData.h](../../../ToyKit/include/KitObject/ObjectData.h) の `ObjectData` は、モデルまたは Billboard 画像、描画設定、当たり判定、音、パーティクルを保持します。`ReadObject` と `SaveObject` で読み書きし、`ObjectJson` で保存内容を確認できます。
+[ObjectData.h](../../../ToyKit/include/KitObject/ObjectData.h) の `ObjectData` は、モデル、Billboard 画像、基本図形のいずれか一つ、描画設定、当たり判定、音、パーティクルを保持します。`ReadObject` と `SaveObject` で読み書きし、`ObjectJson` で保存内容を確認できます。
+
+基本図形は `ObjectData::primitive` に `PrimitiveDesc` を指定します。JSON では `model`、`texture`、`primitive` は排他です。`primitive` の例は `{"shape":"Box","size":[2,1,2],"color":[0.2,0.6,1],"mode":"Lit"}` です。回転、倍率、オフセット、影、判定箱はオブジェクト共通の設定です。[各形状の寸法](../../toykit/field.md#基本図形で目印を置く) から `ObjectData::PrimitiveBounds()` で原寸の箱を求め、`Bounds()` でオフセットと箱の倍率を反映します。
 
 通常は [Object Designer](../../toykit/designers/object.md) で保存した定義を **Layout → Refresh Assets → + Static** から `Object/<ID>` として選びます。`IScene::RefreshStudioObjects` が配置処理を登録するので、個別の生成関数は不要です。
 

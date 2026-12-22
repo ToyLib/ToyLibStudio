@@ -16,6 +16,7 @@ public:
         float opacity { 1.0f }; // 0〜1。描画時に VisualComponent のアルファ倍率を掛ける。
         bool depthWrite { true }; // 半透明の面で奥の描画を妨げたくない場合は false にする。
         bool cullBackFaces { false }; // true で背面を省き、false で両面を描く。
+        Vector3 offset { Vector3::Zero };
         bool useFog { false }; // シーンのフォグを適用するか。
     };
 

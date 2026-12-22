@@ -164,7 +164,7 @@ void SceneDiagnostics::CheckLayout(const SceneLayoutDesc& scene)
     });
     definitions(GearPaths::Objects, objects, [&](const auto& file, const auto& id) {
         const auto object = ReadObject(assets.ResolveLogicalPath(file));
-        Asset(file, id, object.IsBillboard() ? object.texture : object.model);
+        if (!object.primitive) Asset(file, id, object.IsBillboard() ? object.texture : object.model);
         Asset(file, id, object.sound);
         for (const auto& ref : object.particles)
         {

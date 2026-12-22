@@ -189,13 +189,12 @@ void Placements(const SceneLayoutDesc& scene, std::string& location)
 
 } // namespace
 
-void ValidatePrimitive(const PrimitiveDesc& p)
+void ValidatePrimitive(const PrimitiveDesc& p, const Vector3& position, const Quaternion& q, float scale)
 {
-    Transform(p.position, p.rotation);
-    const auto& q = p.rotation;
+    Transform(position, q);
     const float norm = q.x*q.x + q.y*q.y + q.z*q.z + q.w*q.w;
     Require(std::isfinite(norm) && norm > 1e-10f, "invalid rotation");
-    Number(p.scale, "scale", true);
+    Number(scale, "scale", true);
     Vector(p.color, "color");
     Require(p.color.x >= 0 && p.color.y >= 0 && p.color.z >= 0, "negative color");
     Require(p.mode == PrimitiveDrawMode::Lit || p.mode == PrimitiveDrawMode::Unlit ||
@@ -286,11 +285,6 @@ void ValidateSceneLayout(const SceneLayoutDesc& scene, std::string& location)
     {
         location = "ground[" + std::to_string(i) + "]";
         Ground(scene.grounds[i]);
-    }
-    for (size_t i = 0; i < scene.primitives.size(); ++i)
-    {
-        location = "primitives[" + std::to_string(i) + "]";
-        ValidatePrimitive(scene.primitives[i]);
     }
     Markers(scene.markers, location);
     Placements(scene, location);

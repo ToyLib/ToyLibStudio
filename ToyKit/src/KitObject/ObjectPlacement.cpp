@@ -161,8 +161,9 @@ class OutlineCycle final : public Component
 public:
     OutlineCycle(Actor* owner, MeshComponent* mesh) : Component(owner), mMesh(mesh) {}
 
-    void Configure(const ObjectOutline& style)
+    void Configure(const ObjectOutline& style, MeshComponent& mesh)
     {
+        mMesh = &mesh;
         mStyle = style;
         OnUpdate(0);
     }
@@ -183,6 +184,24 @@ private:
     ObjectOutline mStyle;
     float mElapsed { 0 };
 };
+}
+
+bool PrimitiveDesc::Apply(PrimitiveComponent& visual) const
+{
+    visual.SetDrawMode(this->mode);
+    visual.SetColor(this->color);
+    return std::visit([&](const auto& shape) {
+        using T = std::decay_t<decltype(shape)>;
+        if constexpr (std::is_same_v<T, primitive::Box>) return visual.SetBox(shape.size);
+        if constexpr (std::is_same_v<T, primitive::Sphere>) return visual.SetSphere(shape.radius);
+        if constexpr (std::is_same_v<T, primitive::Plane>) return visual.SetPlane(shape.width, shape.depth);
+        if constexpr (std::is_same_v<T, primitive::Cylinder>) return visual.SetCylinder(shape.radius, shape.height);
+        if constexpr (std::is_same_v<T, primitive::Cone>) return visual.SetCone(shape.radius, shape.height);
+        if constexpr (std::is_same_v<T, primitive::Capsule>) return visual.SetCapsule(shape.radius, shape.height);
+        if constexpr (std::is_same_v<T, primitive::Ring>) return visual.SetRing(shape.innerRadius, shape.outerRadius);
+        if constexpr (std::is_same_v<T, primitive::Grid>)
+            return visual.SetGrid(shape.width, shape.depth, shape.xDivisions, shape.zDivisions);
+    }, this->shape);
 }
 
 void ApplyObjectShadow(Actor& actor, const ObjectData& data, const Cube& bounds, bool preview)
@@ -235,7 +254,7 @@ void ApplyObjectMesh(MeshComponent& mesh, const ObjectData& data)
     }
     if (cycle)
     {
-        cycle->Configure(data.outline);
+        cycle->Configure(data.outline, mesh);
     }
     else
     {
@@ -260,6 +279,13 @@ void PlaceObject(Actor& actor, const ObjectData& data, const PlacementDesc& item
         board->SetTexture(texture);
         ApplyObjectBillboard(*board, data);
         bounds = data.BillboardBounds(texture->GetWidth(), texture->GetHeight());
+    }
+    else if (data.primitive)
+    {
+        auto* visual = actor.CreateComponent<PrimitiveComponent>();
+        if (!data.primitive->Apply(*visual)) return;
+        ApplyObjectMesh(*visual, data);
+        bounds = data.PrimitiveBounds();
     }
     else
     {

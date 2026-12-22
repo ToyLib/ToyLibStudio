@@ -58,12 +58,9 @@ inline Ring Disk(float radius) { return Ring{0, radius}; }
 struct PrimitiveDesc
 {
     primitive::Shape shape;
-    Vector3 position {Vector3::Zero};
     Vector3 color {1, 1, 1};
-    Quaternion rotation {Quaternion::Identity};
-    float scale = 1;
     PrimitiveDrawMode mode = PrimitiveDrawMode::Lit;
-    bool shadow = true;
+    bool Apply(PrimitiveComponent& visual) const;
     bool operator==(const PrimitiveDesc&) const = default;
 };
 

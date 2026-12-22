@@ -23,7 +23,8 @@ public:
     bool ApplyBackground(const Background2DDesc& background);
     OceanComponent* FindOcean(const GroundDesc& ground) const;
 
-    Actor* PlacePrimitive(const PrimitiveDesc& desc);
+    Actor* PlacePrimitive(const PrimitiveDesc& desc, const Vector3& position = Vector3::Zero,
+                          const Quaternion& rotation = Quaternion::Identity, float scale = 1.f, bool shadow = true);
 
     // コードで配置した場合は計算した範囲を返す。移動制限への採用は呼び出し側で決める。
     std::optional<PlayArea> PlaceGround(const GroundDesc& desc);

@@ -47,7 +47,6 @@ void LayoutTopSurface()
     fs::create_directories(dir);
     std::ofstream(dir / "Layout.json") << R"({
         "nameBoard":{"maxDistance":30,"fadeDistance":5},
-        "primitives":[{"shape":"Sphere","radius":2,"position":[0,0,0]}],
         "playArea":{"min":[-16,-9],"max":[16,9]},
         "markers":[{"id":"Eye","position":[0,5,1]}, {"id":"Target","position":[1,2,3]}],
         "player":{"position":[1,-10,1],"onTop":true},
@@ -94,7 +93,6 @@ void LayoutTopSurface()
     // JSON の省略規則は C++ の初期値から独立に検証する。
     SceneLayoutDesc direct;
     direct.nameBoard = {30, 5};
-    direct.primitives.push_back({primitive::Sphere{2}});
     direct.playArea = PlayArea{Vector3(-16,0,-9), Vector3(16,0,9)};
     direct.markers = {{.id="Eye", .position=Vector3(0,5,1)}, {.id="Target", .position=Vector3(1,2,3)}};
     direct.player = PlacementDesc{.position=Vector3(1,-10,1), .onTop=true};
@@ -130,6 +128,13 @@ void LayoutTopSurface()
     CHECK(scene.UseFixedCamera(Vector3(1,2,3), Vector3::Zero));
     CHECK(app.GetCameraManager()->GetActiveCamera() == camera && camera->GetCameraTarget() == Vector3::Zero);
     gear::LayoutDraft areaDraft(*scene.GetLayoutDocument(), layout);
+    areaDraft.Add(gear::LayoutDraft::Static, "Object/Pillar");
+    areaDraft.Current().Move(Vector3(3,4,5));
+    areaDraft.Duplicate();
+    CHECK(areaDraft.Current().Placement()->type == "Object/Pillar");
+    CHECK(areaDraft.Current().Position() == Vector3(4,4,5));
+    areaDraft.Delete();
+    areaDraft.RevertAll(*scene.GetLayoutDocument());
     CHECK(areaDraft.Current().source == &layout->player->position);
     CHECK(areaDraft.Current().Position().y == -10 && !areaDraft.Current().Changed());
     gear::LayoutPreview preview(scene);

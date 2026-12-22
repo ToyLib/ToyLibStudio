@@ -27,6 +27,86 @@ using studio::Utf8;
 using studio::FindGames;
 using studio::Project;
 
+struct ShapeOption { const char* name; primitive::Shape shape; };
+static const ShapeOption shapes[] = {
+    {"Box", primitive::Box{}}, {"Sphere", primitive::Sphere{}},
+    {"Plane", primitive::Plane{}}, {"Cylinder", primitive::Cylinder{}},
+    {"Cone", primitive::Cone{}}, {"Capsule", primitive::Capsule{}},
+    {"Ring", primitive::Ring{0.5f, 1.f}}, {"Grid", primitive::Grid{}}
+};
+
+static void EditPrimitive(PrimitiveDesc& p)
+{
+    const auto selected = p.shape.index();
+    auto number = [](const char* label, float& value, float speed, float minimum) {
+        ImGui::SetNextItemWidth(95);
+        return ImGui::DragFloat(label, &value, speed, minimum, 100000.f, "%.3f", ImGuiSliderFlags_AlwaysClamp);
+    };
+    const auto current = std::ranges::find_if(shapes, [&](const auto& entry) {
+        return entry.shape.index() == selected;
+    });
+    if (ImGui::BeginCombo("Shape", current->name))
+    {
+        for (const auto& entry : shapes)
+        {
+            const bool active = entry.shape.index() == selected;
+            if (ImGui::Selectable(entry.name, active) && !active) p.shape = entry.shape;
+        }
+        ImGui::EndCombo();
+    }
+    std::visit([&](auto& shape) {
+        using T = std::decay_t<decltype(shape)>;
+        auto size = [&](const char* label, float& v) { number(label, v, .05f, .001f); };
+        if constexpr (std::is_same_v<T, primitive::Box>)
+        {
+            float xyz[]{shape.size.x, shape.size.y, shape.size.z};
+            if (ImGui::DragFloat3("Size", xyz, .05f))
+                shape.size = Vector3{std::max(.001f, xyz[0]), std::max(.001f, xyz[1]), std::max(.001f, xyz[2])};
+        }
+        else if constexpr (std::is_same_v<T, primitive::Ring>)
+        {
+            if (number("Inner radius", shape.innerRadius, .05f, 0))
+                shape.innerRadius = std::min(shape.innerRadius, std::max(0.f, shape.outerRadius - .001f));
+            number("Outer radius", shape.outerRadius, .05f, shape.innerRadius + .001f);
+        }
+        else if constexpr (requires { shape.width; })
+        {
+            size("Width", shape.width);
+            ImGui::SameLine();
+            size("Depth", shape.depth);
+            if constexpr (std::is_same_v<T, primitive::Grid>)
+            {
+                int divisions[]{int(shape.xDivisions), int(shape.zDivisions)};
+                if (ImGui::DragInt2("Divisions X/Z", divisions, 1, 1, 512, "%d", ImGuiSliderFlags_AlwaysClamp))
+                {
+                    shape.xDivisions = divisions[0];
+                    shape.zDivisions = divisions[1];
+                }
+            }
+        }
+        else
+        {
+            size("Radius", shape.radius);
+            if constexpr (requires { shape.height; })
+            {
+                ImGui::SameLine();
+                size("Height", shape.height);
+                if constexpr (std::is_same_v<T, primitive::Capsule>)
+                    shape.height = std::max(shape.height, 2 * shape.radius);
+            }
+        }
+    }, p.shape);
+    float rgb[]{p.color.x, p.color.y, p.color.z};
+    if (ImGui::ColorEdit3("Color", rgb, ImGuiColorEditFlags_Float | ImGuiColorEditFlags_HDR))
+        p.color = Vector3{std::max(0.f, rgb[0]), std::max(0.f, rgb[1]), std::max(0.f, rgb[2])};
+    const bool grid = std::holds_alternative<primitive::Grid>(p.shape);
+    ImGui::BeginDisabled(grid);
+    int mode = int(grid ? PrimitiveDrawMode::Wire : p.mode);
+    ImGui::SetNextItemWidth(120);
+    if (ImGui::Combo("Mode", &mode, "Lit\0Unlit\0Wire\0")) p.mode = PrimitiveDrawMode(mode);
+    ImGui::EndDisabled();
+}
+
 struct ObjectDesigner::Workspace
 {
     ObjectDesigner& app;
@@ -40,6 +120,7 @@ struct ObjectDesigner::Workspace
     bool failed = false, grid = true, guide = true;
     Actor* actor = nullptr;
     MeshComponent* mesh = nullptr;
+    PrimitiveComponent* figure = nullptr;
     BillboardComponent* board = nullptr;
     SoundComponent* audio = nullptr;
     std::vector<ParticleComponent*> effects;
@@ -88,6 +169,7 @@ struct ObjectDesigner::Workspace
 
     bool HasVisual() const
     {
+        if (draft.primitive) return figure && figure->IsVisible();
         return draft.IsBillboard() ? board && board->GetTexture() : mesh && mesh->GetMesh();
     }
 
@@ -110,6 +192,11 @@ struct ObjectDesigner::Workspace
             ApplyObjectBillboard(*board, draft);
             auto texture = board->GetTexture();
             bounds = draft.BillboardBounds(texture->GetWidth(), texture->GetHeight());
+        }
+        else if (draft.primitive)
+        {
+            bounds = draft.PrimitiveBounds();
+            ApplyObjectMesh(*figure, draft);
         }
         else
         {
@@ -155,6 +242,10 @@ struct ObjectDesigner::Workspace
             app.GetRenderer()->WaitIdle();
             board->SetTexture(texture);
         }
+        else if (value.primitive)
+        {
+            if (!value.primitive->Apply(*figure)) throw std::runtime_error("Cannot create primitive");
+        }
         else
         {
             const auto [meshMount, meshRelative] = assets->SplitPath(value.model);
@@ -168,7 +259,8 @@ struct ObjectDesigner::Workspace
             bounds = BoundingVolumeComponent::MeshBounds(asset->GetVertexArray());
         }
         audio->Stop();
-        mesh->SetVisible(!value.IsBillboard());
+        mesh->SetVisible(!value.IsBillboard() && !value.primitive);
+        figure->SetVisible(value.primitive.has_value());
         board->SetVisible(value.IsBillboard());
         draft = std::move(value);
         Transform();
@@ -182,10 +274,11 @@ struct ObjectDesigner::Workspace
         Message();
     }
 
-    void New(const std::string& path, bool texture = false)
+    void New(const std::string& path, bool texture = false, const ShapeOption* shape = nullptr)
     {
         ObjectData fresh;
-        if (texture)
+        if (shape) fresh.primitive = PrimitiveDesc{shape->shape};
+        else if (texture)
         {
             fresh.texture = path;
             fresh.scale = .01f;
@@ -227,6 +320,8 @@ struct ObjectDesigner::Workspace
         project.Mount(*app.GetAssetManager());
         actor = app.GetActorManager()->Create<Actor>();
         mesh = actor->CreateComponent<MeshComponent>();
+        figure = actor->CreateComponent<PrimitiveComponent>();
+        figure->SetVisible(false);
         board = actor->CreateComponent<BillboardComponent>();
         audio = actor->CreateComponent<SoundComponent>();
         effects.clear();
@@ -381,6 +476,13 @@ struct ObjectDesigner::Workspace
                 }
                 ImGui::EndMenu();
             };
+            if (ImGui::BeginMenu("Primitive"))
+            {
+                for (const auto& option : shapes)
+                    if (ImGui::MenuItem(option.name))
+                        Change([this, shape = &option] { New(shape->name, false, shape); });
+                ImGui::EndMenu();
+            }
             choose("Mesh", models, false);
             choose("Texture", textures, true);
             ImGui::EndPopup();
@@ -487,9 +589,15 @@ struct ObjectDesigner::Workspace
     void Inspector()
     {
         const bool image = draft.IsBillboard();
-        ImGui::SeparatorText(image ? "Billboard" : "Mesh");
+        ImGui::SeparatorText(draft.primitive ? "Primitive" : image ? "Billboard" : "Mesh");
         auto value = draft;
-        if (image ? Pick("Texture", textures, value.texture, false) : Pick("Model", models, value.model, false))
+        if (value.primitive)
+        {
+            EditPrimitive(*value.primitive);
+            if (value.primitive != draft.primitive && value.primitive->Apply(*figure))
+                draft.primitive = value.primitive;
+        }
+        else if (image ? Pick("Texture", textures, value.texture, false) : Pick("Model", models, value.model, false))
         {
             Try([&] { Load(value, opened, true); });
         }
@@ -535,7 +643,9 @@ struct ObjectDesigner::Workspace
         else
         {
             xyz("Rotation (deg)", draft.rotation, .5f);
-            xyz("Mesh offset", draft.offset, .01f);
+            xyz("Visual offset", draft.offset, .01f);
+            const bool lit = !draft.primitive || figure->GetDrawMode() == PrimitiveDrawMode::Lit;
+            ImGui::BeginDisabled(!lit);
             ImGui::Checkbox("Toon", &draft.toon);
             ImGui::SameLine();
             ImGui::Checkbox("Shadow", &draft.shadow);
@@ -560,6 +670,7 @@ struct ObjectDesigner::Workspace
                 }
             }
         }
+        if (!image) ImGui::EndDisabled();
         ImGui::Checkbox("Simple shadow", &draft.simpleShadow);
         ImGui::SetItemTooltip("足元に簡易影を表示します。ゲームでは地形に沿い、プレビューでは表示物の底面に合わせます。");
         if (draft.simpleShadow)

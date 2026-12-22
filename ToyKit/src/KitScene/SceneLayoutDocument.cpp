@@ -87,67 +87,6 @@ Quaternion ReadRotation(const Json& obj)
     return Quaternion(q[0], q[1], q[2], q[3]);
 }
 
-PrimitiveDesc ReadPrimitive(const Json& item)
-{
-    PrimitiveDesc p;
-    p.position = ReadVector(item, "position");
-    if (item.contains("color")) p.color = ReadVector(item, "color");
-    if (item.contains("rotation")) p.rotation = ReadRotation(item);
-    if (item.contains("scale")) p.scale = ReadNumber(item, "scale");
-    if (item.contains("shadow")) p.shadow = item.at("shadow").get<bool>();
-    const auto mode = item.value("mode", std::string("Lit"));
-    if (mode == "Wire") p.mode = PrimitiveDrawMode::Wire;
-    else if (mode == "Unlit") p.mode = PrimitiveDrawMode::Unlit;
-    else if (mode != "Lit") throw std::invalid_argument("mode must be Lit, Unlit or Wire");
-
-    const auto shape = item.at("shape").get<std::string>();
-    auto dimensions = item;
-    for (const auto* key : {"shape", "position", "rotation", "scale", "color", "mode", "shadow"})
-        dimensions.erase(key);
-    auto number = [&](const char* key) { return ReadNumber(dimensions, key); };
-    if (shape == "Box")
-    {
-        detail::CheckKeys(dimensions, {"size"});
-        p.shape = primitive::Box{ReadVector(dimensions, "size")};
-    }
-    else if (shape == "Sphere")
-    {
-        detail::CheckKeys(dimensions, {"radius"});
-        p.shape = primitive::Sphere{number("radius")};
-    }
-    else if (shape == "Plane")
-    {
-        detail::CheckKeys(dimensions, {"width", "depth"});
-        p.shape = primitive::Plane{number("width"), number("depth")};
-    }
-    else if (shape == "Cylinder" || shape == "Cone" || shape == "Capsule")
-    {
-        detail::CheckKeys(dimensions, {"radius", "height"});
-        const float r = number("radius"), h = number("height");
-        if (shape == "Cylinder") p.shape = primitive::Cylinder{r, h};
-        else if (shape == "Cone") p.shape = primitive::Cone{r, h};
-        else p.shape = primitive::Capsule{r, h};
-    }
-    else if (shape == "Ring")
-    {
-        detail::CheckKeys(dimensions, {"innerRadius", "outerRadius"});
-        p.shape = primitive::Ring{number("innerRadius"), number("outerRadius")};
-    }
-    else if (shape == "Grid")
-    {
-        detail::CheckKeys(dimensions, {"width", "depth", "xDivisions", "zDivisions"});
-        auto count = [&](const char* key) {
-            const auto& v = dimensions.at(key);
-            if (!v.is_number_integer() || v < 1 || v > 512)
-                throw std::invalid_argument(std::string(key) + " requires an integer in 1..512");
-            return v.get<unsigned>();
-        };
-        p.shape = primitive::Grid{number("width"), number("depth"), count("xDivisions"), count("zDivisions")};
-    }
-    else throw std::invalid_argument("unknown primitive shape: " + shape);
-    return p;
-}
-
 GroundDesc ReadGround(const Json& obj)
 {
     GroundDesc ground;
@@ -438,7 +377,7 @@ SceneLayoutDesc detail::DecodeSceneLayout(const Json& root)
     {
         SceneLayoutDesc scene;
         detail::CheckKeys(root, {"nameBoard", "postEffect", "background2D", "playArea", "ground", "markers", "player",
-            "particles", "staticObjects", "companions", "npcs", "spawners", "primitives"});
+            "particles", "staticObjects", "companions", "npcs", "spawners"});
         if (root.contains("nameBoard"))
         {
             location = "nameBoard";
@@ -496,15 +435,6 @@ SceneLayoutDesc detail::DecodeSceneLayout(const Json& root)
             {
                 location = "ground[" + std::to_string(scene.grounds.size()) + "]";
                 scene.grounds.push_back(ReadGround(entry));
-            }
-        }
-        if (root.contains("primitives"))
-        {
-            location = "primitives";
-            for (const auto& item : root.at("primitives").get_ref<const Json::array_t&>())
-            {
-                location = "primitives[" + std::to_string(scene.primitives.size()) + "]";
-                scene.primitives.push_back(ReadPrimitive(item));
             }
         }
         if (root.contains("markers"))

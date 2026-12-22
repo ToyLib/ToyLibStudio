@@ -91,7 +91,7 @@ void UnlitMeshComponent::QueueMesh(RenderQueue& queue, const VisualComponent& vi
     draw.texture = renderer->ToHandle(texture);
     draw.layer = visual.GetLayer();
     draw.drawOrder = drawOrder;
-    draw.world = owner->GetWorldTransform();
+    draw.world = Matrix4::CreateTranslation(style.offset) * owner->GetWorldTransform();
     draw.viewProj = renderer->GetViewProjMatrix();
     draw.geometry.ptr = &geometry;
     draw.vertexCount = static_cast<int>(geometry.GetNumVerts());

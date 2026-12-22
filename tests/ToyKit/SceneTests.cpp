@@ -11,7 +11,8 @@
 #include <fstream>
 #include "Input/Shortcuts.h"
 #include "KitCore/GameApplication.h"
-#include "KitCore/ProjectDefaults.h"
+#include "KitObject/ObjectData.h"
+#include "json.hpp"
 #include "KitScene/IScene.h"
 #include <optional>
 #include "KitObject/EffectActor.h"
@@ -20,9 +21,18 @@ namespace tests {
 namespace {
 using namespace toy::kit;
 
-void PrimitiveLayout()
+void PrimitiveObjects()
 {
-    SceneLayoutDesc layout;
+    namespace fs = std::filesystem;
+    const auto dir = fs::temp_directory_path() / ("PrimitiveObjects_" + std::to_string(SDL_GetTicksNS()));
+    fs::create_directories(dir);
+    const auto file = dir / "Block.json";
+    ObjectData object;
+    object.id = "Block";
+    object.wall = true;
+    object.boxScale = Vector3{2,1,1};
+    object.offset = Vector3{1,0,0};
+    object.boxOffset = Vector3{0,1,0};
     const primitive::Shape shapes[] = {
         primitive::Cube(2), primitive::Box{Vector3{1,2,3}}, primitive::Sphere{2}, primitive::Plane{2,3},
         primitive::Cylinder{2,4}, primitive::Cone{2,3}, primitive::Capsule{2,5}, primitive::Disk(2),
@@ -30,25 +40,34 @@ void PrimitiveLayout()
     };
     for (auto shape : shapes)
     {
-        layout.primitives.push_back({shape, Vector3{1,2,3}, Vector3{0.3f,1,0.5f},
-            Quaternion(Vector3::UnitY, 0.5f), 1.25f, toy::PrimitiveDrawMode::Wire, false});
+        object.primitive = PrimitiveDesc{shape, Vector3{.3f,1,.5f}, toy::PrimitiveDrawMode::Wire};
+        SaveObject(file, object, {});
+        const auto restored = ReadObject(file);
+        CHECK(restored.primitive == object.primitive && restored.wall);
+        CHECK(ObjectJson(restored) == ObjectJson(object));
+        if (shape == primitive::Shape{primitive::Cube(2)})
+        {
+            const auto box = restored.Bounds(restored.PrimitiveBounds());
+            CHECK(box.min == Vector3(-1,0,-1) && box.max == Vector3(3,2,1));
+        }
+        fs::remove(file);
     }
-    CHECK(ParseSceneLayout(SceneLayoutJson(layout)) == layout);
-    CHECK(SceneLayoutJson({}).find("primitives") == std::string::npos);
-    ProjectDefaults defaults;
-    defaults.layout = layout;
-    CHECK(ParseProjectDefaults(ProjectDefaultsJson(defaults)).layout == layout);
+    std::string error;
+    CHECK(!ParseSceneLayoutDocument("Layout.json", R"({"primitives":[]})", error));
     for (auto item : {
         R"("shape":"Sphere","radius":0)", R"("shape":"Sphere","radius":1,"height":2)",
         R"("shape":"Capsule","radius":1,"height":1)", R"("shape":"Ring","innerRadius":2,"outerRadius":1)",
         R"("shape":"Grid","width":3,"depth":3,"xDivisions":2.5,"zDivisions":2)",
         R"("shape":"Box","size":[1,1,1],"mode":"bad")", R"("shape":"Unknown")"})
     {
-        std::string error;
-        auto json = std::string(R"({"primitives":[{"position":[0,0,0],)") + item + "}]}";
-        CHECK(!ParseSceneLayoutDocument("Layout.json", json, error));
-        CHECK(error.find("primitives[0]") != std::string::npos);
+        auto json = nlohmann::json::parse(ObjectJson(object));
+        json["primitive"] = nlohmann::json::parse(std::string("{") + item + "}");
+        std::ofstream(file) << json;
+        bool rejected = false;
+        try { ReadObject(file); } catch (const std::exception&) { rejected = true; }
+        CHECK(rejected);
     }
+    fs::remove_all(dir);
 }
 
 void GameApplicationLifecycle()
@@ -649,7 +668,7 @@ void StandaloneEffectActor()
 
 void RunSceneTests()
 {
-    PrimitiveLayout();
+    PrimitiveObjects();
     GameApplicationLifecycle();
     CodeLayout();
     FlowFiles();

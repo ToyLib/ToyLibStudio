@@ -6,6 +6,15 @@
 
 ランチャーの **ToyKit Gear → Object Designer** を開きます。Character Designer と同じくゲームとは独立したツールです。ここでは OniTaiji のモデルを使い、上に乗れるレンガを作ります。
 
+## 基本図形で足場を作る
+
+1. **New → Primitive → Box** を選び、ID を `Platform` にします。モデルファイルは不要です。
+2. **Size** を `4, 1, 2`、**Visual offset** を `0, 0.5, 0` にすると底面が配置座標にそろいます。色と描画モードを選びます。
+3. **Box collider** で **Ground** と **Wall** をオンにして、**Show box** で確認します。箱だけを調整するには **Box offset** と **Box scale** を使います。
+4. **Save** で保存し、ゲームの **F10 → Layout → Refresh Assets → + Static → Object/Platform** から配置します。Layout を保存してシーンを再起動します。
+
+**Shape** で Box、Sphere、Plane、Cylinder、Cone、Capsule、Ring、Grid を切り替えられます。Ring は内半径を 0 にすると円盤になります。Grid は線表示専用です。球や円柱にも箱型の判定を使います。Plane、Ring、Grid の判定箱は上面を Y=0 とし、下に 0.01 の厚みを取ります。
+
 ## レンガを作る
 
 1. **Game** で OniTaiji を選びます。`Game/<ゲーム名>/KitGear/` または `Sandbox/<ゲーム名>/KitGear/` があるゲームが候補です。1 件なら自動で開きます。
@@ -55,7 +64,7 @@ Layout の `staticObjects` に保存される例です。
 | 項目 | 操作 |
 |---|---|
 | Model | KitGear/Objects、KitGear/Models、ToyKit/Models 以下のメッシュを選択。モデルだけを変更すると他の設定は残ります |
-| Rotation / Mesh offset | 回転は XYZ の度数。オフセットでモデルと箱をまとめて原点からずらします |
+| Rotation / Visual offset | 回転は XYZ の度数。オフセットでモデルと箱をまとめて原点からずらします |
 | Toon / Shadow | トゥーン描画と影の描画を切り替えます |
 | Box offset / Box scale | モデルのローカル座標で箱の中心と各軸の倍率を調整。Fit to mesh でモデルの外接箱に戻します |
 | Outline | Factor が 1 なら輪郭なし。Cycle (sec) が 0 なら開始色を固定し、正なら開始色から終了色まで繰り返し変化します。[OniTaiji のロゴ](../../../Game/OniTaiji/KitGear/Objects/Logo.json) は緑から赤まで 1 秒で変化します |

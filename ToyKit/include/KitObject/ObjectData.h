@@ -3,6 +3,7 @@
 #include "Asset/Geometry/Polygon.h"
 #include "Graphics/Billboard/BillboardComponent.h"
 #include "KitParticle/ParticleDefinition.h"
+#include "KitScene/PrimitiveDesc.h"
 
 #include <filesystem>
 #include <string>
@@ -42,8 +43,10 @@ struct ObjectData
     float volume { 1 };
     std::vector<ParticleRef> particles;
 
-    // 既存の集成体初期化の順序を保つため、追加項目は末尾に置く。
-    std::string texture; // model と texture のどちらか一方を指定する。
+    // 表示元は model、texture、primitive のいずれか一つ。
+    std::string texture;
+    std::optional<PrimitiveDesc> primitive;
+    Cube PrimitiveBounds() const;
     BillboardFacing facing { BillboardFacing::YAxis };
     BillboardComponent::Pivot pivot { BillboardComponent::Pivot::BottomCenter };
     BillboardComponent::Shading shading { BillboardComponent::Shading::SimpleLit };
