@@ -1,4 +1,5 @@
 #include "Environment/EnvironmentState.h"
+#include "Camera/CameraFloorComponent.h"
 #include "Environment/TimeOfDaySystem.h"
 #include "../../ToyLib/src/Graphics/Effect/ParticleCPU.h"
 #include "TestSupport.h"
@@ -414,6 +415,37 @@ void TemporaryCameraView()
     restored();
 }
 
+void CameraPlaneFloor()
+{
+    toy::Application app;
+    toy::Actor player(&app);
+    auto* follow = player.CreateComponent<toy::FollowCameraComponent>();
+    auto* orbit = player.CreateComponent<toy::OrbitCameraComponent>();
+    {
+        toy::Actor surface(&app);
+        surface.SetPosition(Vector3(0, 6, -10));
+        surface.CreateComponent<toy::CameraFloorComponent>(40.f);
+        follow->SnapToIdeal();
+        CHECK(follow->GetCameraPosition() == Vector3(0, 6.1f, -10));
+        follow->UpdateCamera(1.f / 60);
+        orbit->UpdateCamera(1.f / 60);
+        CHECK(follow->GetCameraPosition().y >= 6.1f);
+        CHECK(orbit->GetCameraPosition().y >= 6.1f);
+
+        surface.SetPosition(Vector3(21, 6, -10));
+        follow->SnapToIdeal();
+        CHECK(follow->GetCameraPosition().y == 4);
+        surface.SetPosition(Vector3(0, 6, -10));
+        toy::Actor lower(&app);
+        lower.SetPosition(Vector3(0, 5, -10));
+        lower.CreateComponent<toy::CameraFloorComponent>(4.f);
+        follow->SnapToIdeal();
+        CHECK(follow->GetCameraPosition().y == 6.1f);
+    }
+    follow->SnapToIdeal();
+    CHECK(follow->GetCameraPosition().y == 4);
+}
+
 void CameraWallCollision()
 {
     toy::Application app;
@@ -573,6 +605,7 @@ void RunRuntimeTests()
     CameraTransitionPath();
     CameraOutput();
     TemporaryCameraView();
+    CameraPlaneFloor();
     CameraWallCollision();
     ParticlePlayback();
 }

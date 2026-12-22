@@ -50,6 +50,7 @@
 |---|---|---|
 | [`Camera/CameraAirYController.h`](../../../ToyLib/include/Camera/CameraAirYController.h) | `CameraAirYController` | 個別 |
 | [`Camera/CameraComponent.h`](../../../ToyLib/include/Camera/CameraComponent.h) | `CameraComponent` | 直接 |
+| [`Camera/CameraFloorComponent.h`](../../../ToyLib/include/Camera/CameraFloorComponent.h) | `CameraFloorComponent` | 直接 |
 | [`Camera/CameraManager.h`](../../../ToyLib/include/Camera/CameraManager.h) | `CameraManager` | 直接 |
 | [`Camera/CameraPose.h`](../../../ToyLib/include/Camera/CameraPose.h) | `CameraPose` | 個別 |
 | [`Camera/CameraRegistry.h`](../../../ToyLib/include/Camera/CameraRegistry.h) | `CameraHandle`, `CameraRegistry` | 個別 |

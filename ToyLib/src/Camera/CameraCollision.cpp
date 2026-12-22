@@ -1,11 +1,52 @@
 #include "CameraCollision.h"
+#include "Camera/CameraManager.h"
+#include "Camera/CameraFloorComponent.h"
+#include "Camera/TrackingCameraComponent.h"
 #include "Engine/Core/Actor.h"
 #include "Engine/Core/Application.h"
 #include "Physics/PhysWorld.h"
 #include <algorithm>
 #include <cmath>
 
-namespace toy::camera {
+namespace toy {
+
+static constexpr float GroundClearance = 0.10f;
+
+CameraFloorComponent::CameraFloorComponent(Actor* owner, float size)
+    : Component(owner), mHalfSize(size * 0.5f)
+{
+    if (auto* app = owner->GetApp())
+    {
+        app->GetCameraManager()->mCameraFloors.push_back(this);
+    }
+}
+
+CameraFloorComponent::~CameraFloorComponent()
+{
+    if (auto* app = GetOwner()->GetApp())
+    {
+        std::erase(app->GetCameraManager()->mCameraFloors, this);
+    }
+}
+
+void CameraFloorComponent::Apply(Vector3& eye) const
+{
+    const auto center = GetOwner()->GetWorldTransform().GetTranslation();
+    if (std::abs(eye.x - center.x) <= mHalfSize && std::abs(eye.z - center.z) <= mHalfSize)
+    {
+        eye.y = std::max(eye.y, center.y + GroundClearance);
+    }
+}
+
+void TrackingCameraComponent::ApplyCameraFloor(Vector3& eye) const
+{
+    if (auto* app = GetOwner()->GetApp())
+    {
+        app->GetCameraManager()->ApplyCameraFloor(eye);
+    }
+}
+
+namespace camera {
 
 std::optional<WallHit> FindWall(const Actor& owner, const Vector3& origin, const Vector3& cameraPos,
                                 float padding)
@@ -59,7 +100,7 @@ void ResolveGround(const Actor& owner, Vector3& cameraPos, const Vector3& target
     {
         return;
     }
-    const float minY = hit.y + 0.10f;
+    const float minY = hit.y + GroundClearance;
     if (cameraPos.y >= minY)
     {
         return;
@@ -83,4 +124,5 @@ void ResolveGround(const Actor& owner, Vector3& cameraPos, const Vector3& target
     }
 }
 
-} // namespace toy::camera
+} // namespace camera
+} // namespace toy

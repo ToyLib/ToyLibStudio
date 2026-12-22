@@ -86,6 +86,12 @@ void FollowCameraComponent::UpdateCamera(float dt)
     //--------------------------------------------------------------
     mAirY.Apply(GetOwner(), dt, cameraPos, target);
     ResolveWall(cameraPos, target);
+    const float beforeFloor = cameraPos.y;
+    ApplyCameraFloor(cameraPos);
+    if (cameraPos.y > beforeFloor && mVelocity.y < 0.f)
+    {
+        mVelocity.y = 0.f;
+    }
 
     //--------------------------------------------------------------
     // 5) View 行列反映
@@ -111,6 +117,7 @@ void FollowCameraComponent::SnapToIdeal()
 
     Vector3 target = ComputeTarget();
     ResolveWall(mActualPos, target);
+    ApplyCameraFloor(mActualPos);
 
     SubmitPose({mActualPos, target});
 

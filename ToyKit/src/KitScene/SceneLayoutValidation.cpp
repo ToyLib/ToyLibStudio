@@ -56,6 +56,7 @@ void Ground(const GroundDesc& g)
     Require(g.axisScale.x > 0 && g.axisScale.y > 0 && g.axisScale.z > 0, "axisScale must be positive");
     if (!g.planeSize)
     {
+        Require(!g.cameraFloor.has_value(), "cameraFloor requires planeSize");
         Require(!g.ocean, "ocean requires planeSize");
         Require(!g.planeColor, "color requires planeSize");
         Require(g.oceanSettings == OceanSettings{}, "oceanSettings requires planeSize");

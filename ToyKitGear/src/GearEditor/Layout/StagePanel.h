@@ -324,6 +324,15 @@ private:
                 entry.ocean = ocean;
                 dirty = true;
             }
+            const bool defaultFloor = GroundDesc{.ocean = ocean}.ResolveCameraFloor();
+            const char* floors[] = {defaultFloor ? "Default (On)" : "Default (Off)", "On", "Off"};
+            int floorMode = !entry.cameraFloor ? 0 : *entry.cameraFloor ? 1 : 2;
+            if (ImGui::Combo("Camera Floor", &floorMode, floors, 3))
+            {
+                entry.cameraFloor = floorMode == 0 ? std::nullopt : std::optional<bool>(floorMode == 1);
+                dirty = true;
+            }
+            ImGui::SetItemTooltip("平面の範囲内で Orbit / Follow の視点を平面より上に保ちます。Collision には影響しません。");
             auto color = PlaneColor(entry);
             bool customColor = entry.planeColor.has_value();
             if (ImGui::Checkbox("Override Color", &customColor))

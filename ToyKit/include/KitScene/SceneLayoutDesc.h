@@ -134,6 +134,8 @@ struct GroundDesc
     std::optional<Vector3> planeColor;
     std::string terrain; // Terrain Designer asset, exclusive with model and planeSize
 
+    std::optional<bool> cameraFloor;
+    bool ResolveCameraFloor() const { return cameraFloor.value_or(ocean); }
     bool ResolveCollision() const { return collision.value_or(!ocean); }
     bool ResolveAutoPlayArea() const { return autoPlayArea.value_or(!ocean); }
     Vector3 ResolvePlaneColor() const

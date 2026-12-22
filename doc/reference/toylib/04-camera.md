@@ -63,6 +63,8 @@ Follow と Orbit では壁判定と空中の高さ制御の設定も確認でき
 | `SetWallCollisionEnabled(bool)` / `IsWallCollisionEnabled()` | 壁判定を個別に設定・取得します。Orbit は既定でオン、Follow はオフです。Orbit の地面補正は独立しています。 |
 | `SetFreezeYInAir(enable)` | 追従・周回カメラで、所有 Actor が空中にいる間の高さ制御を有効にします。 |
 
+水平面の Actor に `actor->CreateComponent<toy::CameraFloorComponent>(size)` を追加すると、Follow と Orbit の視点を Actor の高さ + 0.1 以上に保ちます。[CameraFloorComponent](../../../ToyLib/include/Camera/CameraFloorComponent.h) の範囲は Actor を中心とする一辺 `size` の正方形です。視点の XZ 座標が複数の面に含まれるときは最も高い面を使います。キャラクターの接地判定には影響しません。
+
 Follow と Orbit は [壁の検出処理](../../../ToyLib/src/Camera/CameraCollision.cpp) を共有します。壁判定を有効にした Follow は本体からカメラ側にある `C_WALL` の手前まで視点を寄せ、遮蔽が解けるとスプリングで元の距離へ戻ります。本体より前方の注視点と本体の間にある壁は対象外です。Orbit は距離と遮蔽を補間し、地面との距離も補正します。
 
 固定の構図には定点カメラを使えます。プレイヤーに付けるカメラでは追従か周回を選び、必要に応じて空中での高さ制御を調整します。

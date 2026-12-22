@@ -144,12 +144,14 @@ Ground 一覧で GLB を選択し、**Terrain Edit...** でモデルの上面図
 
 ### 平面を海に切り替える
 
-**Stage → Ground → + Add → Ocean** で海を追加します。既存の平面は一覧で選び、**Ocean** をオンにすると海に切り替えられます。**Save JSON + restart** で反映します。**Position X/Z** が海面の中心の水平位置、**Height** が海面の標高、Deep Color が水の基本色です。Plane と Ocean はどちらも `position` に X、Y、Z の順で保存します。以前の色や Collision、Play Area の明示設定は切り替えても残ります。Collision と Play Area は **Default** に戻すと地形種別に追従します。色は **Override Color** で上書きし、解除すると通常平面は白、海は深い青に戻ります。
+**Stage → Ground → + Add → Ocean** で海を追加します。既存の平面は一覧で選び、**Ocean** をオンにすると海に切り替えられます。**Save JSON + restart** で反映します。**Position X/Z** が海面の中心の水平位置、**Height** が海面の標高、Deep Color が水の基本色です。Plane と Ocean はどちらも `position` に X、Y、Z の順で保存します。色、Collision、Play Area、Camera Floor の明示設定は切り替えても残ります。Collision、Play Area、Camera Floor は **Default** に戻すと地形種別に追従します。色は **Override Color** で上書きし、解除すると通常平面は白、海は深い青に戻ります。
 
 ```json
 { "planeSize": 2000, "ocean": true, "position": [0, -7, 0],
-  "collision": false, "playArea": "None" }
+  "collision": false, "cameraFloor": true, "playArea": "None" }
 ```
+
+**Camera Floor** は Ocean では既定でオン、通常の Plane ではオフです。オンにすると、平面の範囲内にある Orbit / Follow の視点を平面の高さ + 0.1 以上に保ちます。Collision がオフでも有効で、キャラクターの接地や固定カメラには影響しません。海面下に視点を移したい場合は **Off**（`"cameraFloor": false`）を選び、**Save JSON + restart** で反映します。
 
 配置済みの海は Stage を開くと一時停止中でも波が動き、色やスライダーの変更をその場で確認できます。別タブに移ると元の海に戻り、Stage に戻ると下書きを再表示します。**Save JSON + restart** で保存し、**Revert All** で Stage と Layout の編集をまとめて破棄します。海の新規追加、位置、サイズ、接地判定は再起動後に反映されます。
 
@@ -177,15 +179,16 @@ Depth Color と Shore Foam は同じシーンの Ground に地形モデルがあ
 
 ### コードから地形を作る場合
 
-`GroundDesc` の `collision`、`autoPlayArea`、`planeColor` は省略できます。実際の値は `ResolveCollision()`、`ResolveAutoPlayArea()`、`ResolvePlaneColor()` で取得します。`if (ground.collision)` は指定の有無を調べるため、明示した false でも成立します。衝突が有効かどうかは `if (ground.ResolveCollision())` で判定してください。
+`GroundDesc` の `collision`、`autoPlayArea`、`planeColor`、`cameraFloor` は省略できます。実際の値はそれぞれ `ResolveCollision()`、`ResolveAutoPlayArea()`、`ResolvePlaneColor()`、`ResolveCameraFloor()` で取得します。`if (ground.collision)` は指定の有無を調べるため、明示した false でも成立します。衝突が有効かどうかは `if (ground.ResolveCollision())` で判定してください。
 
-固定の平面には `GroundDesc::planeSize` を指定します。複数の地形をまとめて登録する場合は Layout の `ground` 配列を使います。
+固定の平面には `GroundDesc::planeSize` を指定します。`cameraFloor` はこの平面専用です。`model` や `terrain` の地形では `false` でも指定できません。複数の地形をまとめて登録する場合は Layout の `ground` 配列を使います。
 
 ```cpp
 toy::kit::GroundDesc floor;
 floor.planeSize = 100.f;
 floor.position = Vector3(0, -2, 0);
 floor.planeColor = Vector3(.35f, .48f, .25f);
+floor.cameraFloor = true;  // 通常の平面でも視点を平面より上に保つ
 SetPlayArea(PlaceGround(floor));
 ```
 

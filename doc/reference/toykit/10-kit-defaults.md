@@ -50,6 +50,8 @@ toby.vision.distance = 40;
 | `audio` | [SceneAudioDesc](../../../ToyKit/include/KitScene/SceneAudio.h) | `mode` は Continue、Stop、Play。既定は Continue、音量 1、フェードイン 0 秒。Play では `file` に曲を指定します。 |
 | `hud` | [HudLayoutDesc](../../../ToyKit/include/KitUI/HUD/HudLayoutDesc.h) | `id` と `slots` は既定値では空にできます。バージョンは 1。枠を追加する場合は [HUD の定義](08-kit-hud.md) に従い、ID、種類、配置を指定します。 |
 
+`layout.ground` の各要素は `GroundDesc` に対応します。`planeSize` を指定した平面では、`cameraFloor` で追従カメラの高さ制限を設定できます。省略すると `ResolveCameraFloor()` は `ocean` の値を使います。[平面と海の設定例](../../toykit/field.md#ground) も参照してください。
+
 セクション内の固定キーは各 Desc の JSON と同じ規則で検証します。例えば `layout.nameBoard` を書く場合は `maxDistance` と `fadeDistance` の両方が必要です。未知の固定キーはエラーです。作品固有の整数名は `character.parameters` と `character.combat.hitParameters` で使えます。
 
 未指定に意味がある項目はキーを省略します。例えば `combat` を省略すると攻撃判定なし、`"combat": {}` は標準の戦闘設定です。役割による制約も適用されます。Player と NPC が共有する既定値には、Player 専用の `player` を入れず、個別定義で設定します。詳細は [キャラクター定義](05-kit-character.md) を参照してください。
@@ -61,6 +63,24 @@ toby.vision.distance = 40;
 | `LoadProjectDefaults(file)` | ファイルから 5 種類を一括で読み込みます。失敗時はパスを含む例外を送出します。 |
 | `ParseProjectDefaults(json)` | メモリ上の JSON 文字列を同じ規則で読み込みます。 |
 | `ProjectDefaultsJson()` | Kit の標準値からテンプレートの JSON 文字列を生成します。 |
-| `ProjectDefaultsJson(defaults)` | C++ で設定した作品の既定値を JSON 文字列にします。 |
+| `ProjectDefaultsJson(defaults)` | C++ で設定した作品の既定値を JSON 文字列にします。`cameraFloor` は未指定なら省略し、明示した `false` も保存します。 |
+| `GroundDesc::ResolveCameraFloor() const` | 追従カメラの高さ制限が有効かを `bool` で返します。未指定の場合だけ Plane ならオフ、Ocean ならオンになります。 |
 
 読み込みが完了してから結果が返るため、途中で失敗しても一部だけが作品に適用されることはありません。ファイルを使わない作品は C++ で `toy::kit::ProjectDefaults defaults{};` を作って必要な値を直接設定できます。
+
+## 平面のカメラ設定を既定値に戻す
+
+`ProjectDefaults` の `layout.grounds` に登録した平面ごとに指定します。次の例では、海面下へ移動できるようにした後、地形種別に応じた既定値に戻します。
+
+```cpp
+toy::kit::ProjectDefaults defaults;
+auto& sea = defaults.layout.grounds.emplace_back();
+sea.planeSize = 2000.f;
+sea.ocean = true;
+sea.cameraFloor = false;
+const auto json = toy::kit::ProjectDefaultsJson(defaults);  // cameraFloor は false
+sea.cameraFloor.reset();  // 未指定に戻す
+const bool enabled = sea.ResolveCameraFloor();  // Ocean なので true
+```
+
+`cameraFloor.has_value()` は明示指定の有無を返します。実際の有効・無効を調べるときは `ResolveCameraFloor()` を使います。

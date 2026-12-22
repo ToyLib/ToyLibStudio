@@ -1,9 +1,18 @@
 #include <atomic>
+#include "Camera/CameraFloorComponent.h"
 #include "Camera/CameraManager.h"
 #include "Camera/CameraComponent.h"
 #include "Render/IRenderer.h"
 
 namespace toy {
+
+void CameraManager::ApplyCameraFloor(Vector3& eye) const
+{
+    for (const auto* plane : mCameraFloors)
+    {
+        plane->Apply(eye);
+    }
+}
 
 CameraHandle CameraRegistry::Add(CameraComponent& camera)
 {

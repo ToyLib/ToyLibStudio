@@ -91,7 +91,7 @@ GroundDesc ReadGround(const Json& obj)
 {
     GroundDesc ground;
     detail::CheckKeys(obj, {"terrain", "model", "position", "rotation", "scale", "axisScale", "collision", "playArea",
-        "planeSize", "ocean", "color", "shallowColor", "waveStrength", "waveSpeed", "waveScale",
+        "planeSize", "ocean", "cameraFloor", "color", "shallowColor", "waveStrength", "waveSpeed", "waveScale",
         "windAngle", "reflectionStrength", "sunGlitterStrength", "depthColor", "depthRange",
         "foamEnabled", "foamWidth", "foamSpeed", "foamStrength", "foamColor"});
     if (obj.contains("terrain") && (obj.contains("model") || obj.contains("planeSize")))
@@ -115,6 +115,10 @@ GroundDesc ReadGround(const Json& obj)
         {
             throw std::invalid_argument("empty ground path");
         }
+    }
+    if (obj.contains("cameraFloor"))
+    {
+        ground.cameraFloor = obj.at("cameraFloor").get<bool>();
     }
     ground.ocean = obj.value("ocean", ground.ocean);
     auto& sea = ground.oceanSettings;

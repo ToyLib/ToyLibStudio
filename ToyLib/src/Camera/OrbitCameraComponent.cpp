@@ -170,6 +170,7 @@ void OrbitCameraComponent::UpdateCamera(float dt)
     //--------------------------------------------------------------
     // 9) 最終状態
     //--------------------------------------------------------------
+    ApplyCameraFloor(cameraPos);
     mCurrentPos = cameraPos;
 
     SubmitPose({cameraPos, target, mUpVector});

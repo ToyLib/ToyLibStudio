@@ -62,6 +62,7 @@
 // Camera
 //======================================
 #include "Camera/CameraComponent.h"
+#include "Camera/CameraFloorComponent.h"
 #include "Camera/FollowCameraComponent.h"
 #include "Camera/OrbitCameraComponent.h"
 #include "Camera/FixedCameraComponent.h"

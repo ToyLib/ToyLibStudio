@@ -1,3 +1,4 @@
+#include "Camera/CameraFloorComponent.h"
 #include "KitStudio/TerrainAsset.h"
 #include "Utils/Log.h"
 #include "KitScene/SceneStage.h"
@@ -227,6 +228,10 @@ std::optional<PlayArea> SceneStage::PlaceGrounds(std::span<const GroundDesc> gro
                 plane = actor->CreateComponent<GroundPlaneComponent>();
             }
             plane->SetFollowCamera(false);
+            if (desc.ResolveCameraFloor())
+            {
+                actor->CreateComponent<CameraFloorComponent>(*desc.planeSize);
+            }
             plane->SetSize(*desc.planeSize);
             plane->SetColor(desc.ResolvePlaneColor());
             if (desc.ResolveCollision() || desc.ResolveAutoPlayArea())

@@ -4,9 +4,11 @@
 #include "Camera/CameraTransition.h"
 #include "Utils/Tween.h"
 #include <optional>
+#include <vector>
 
 namespace toy {
 class IRenderer;
+class CameraFloorComponent;
 
 // シーン内のカメラを管理し、描画に使用する視点を選ぶ。
 class CameraManager
@@ -41,7 +43,12 @@ public:
     ViewState UpdateTemporaryView(ViewID id, float dt);
     bool CancelTemporaryView(ViewID id);
 
+    // 追従カメラの視点が平面の範囲内にあるときだけ、高さの下限を適用する。
+    void ApplyCameraFloor(Vector3& eye) const;
+
 private:
+    friend class CameraFloorComponent;
+    std::vector<const CameraFloorComponent*> mCameraFloors;
     struct TemporaryView
     {
         Matrix4 original;

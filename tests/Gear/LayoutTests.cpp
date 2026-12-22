@@ -13,6 +13,7 @@
 #include "KitObject/SceneCaptureData.h"
 #include "KitScene/IScene.h"
 #include "KitCore/GameFlow.h"
+#include "KitCore/ProjectDefaults.h"
 #include "../../ToyKitGear/src/GearEditor/Layout/LayoutPreview.h"
 #include "../../ToyKitGear/src/GearEditor/Layout/LayoutOverview.h"
 #include "KitCharacter/CharacterFactory.h"
@@ -261,6 +262,9 @@ void CheckLayoutRoutes(toy::Application& app)
     stage.grounds.push_back({.model="A.glb", .rotation=Quaternion::FromEulerDegrees(Vector3(10,20,30)), .scale=2, .axisScale=Vector3(2,3,4)});
     stage.grounds.push_back({.collision=false, .planeSize=20, .ocean=true});
     stage.grounds.back().oceanSettings.waveStrength = 0;
+    CHECK(stage.grounds.back().ResolveCameraFloor());
+    stage.grounds.back().cameraFloor = false;
+    stage.grounds.push_back({.collision=false, .planeSize=8, .cameraFloor=true});
     stage.playArea = PlayArea{Vector3(-1,0,-2), Vector3(3,0,4)};
     const auto encoded = nlohmann::json::parse(SceneLayoutJson(stage));
     const auto restored = ParseSceneLayout(encoded.dump());
@@ -268,6 +272,9 @@ void CheckLayoutRoutes(toy::Application& app)
     CHECK(restored.grounds[0].rotation.x == stage.grounds[0].rotation.x);
     CHECK(restored.grounds[1].collision == false && !restored.grounds[1].autoPlayArea);
     CHECK(!restored.grounds[1].planeColor && restored.grounds[1].oceanSettings.waveStrength == 0);
+    CHECK(restored.grounds[1].cameraFloor == false && !restored.grounds[1].ResolveCameraFloor());
+    CHECK(restored.grounds[2].ResolveCameraFloor() && !restored.grounds[2].ResolveCollision());
+    CHECK(!GroundDesc{.planeSize=8}.ResolveCameraFloor());
     CHECK(restored.playArea && restored.playArea->max.z == 4);
     CHECK(ParseSceneLayout(R"({"ground":[{"planeSize":8}]})").grounds.at(0).planeSize == 8);
     auto reject = [&](SceneLayoutDesc layout, const std::string& draft, const std::string& expected) {
@@ -312,6 +319,8 @@ void CheckLayoutRoutes(toy::Application& app)
            R"({"ground":[{"model":"Box.glb","color":[1,1,1]}]})", "color");
     reject({.grounds = {{.model="Box.glb", .oceanSettings={.waveSpeed=0}}}},
            R"({"ground":[{"model":"Box.glb","waveSpeed":0}]})", "oceanSettings");
+    reject({.grounds = {{.model="Box.glb", .cameraFloor=true}}},
+           R"({"ground":[{"model":"Box.glb","cameraFloor":true}]})", "cameraFloor");
     reject({.grounds = {{.scale=2, .planeSize=5}}},
            R"({"ground":[{"planeSize":5,"scale":2}]})", "scale");
     CHECK(ParseSceneLayout(R"({"ground":[{"planeSize":5,"scale":1}]})").grounds.front().scale == 1);
@@ -674,16 +683,21 @@ void GroundSelection()
         {
             SceneLayoutDocument original;
             gear::LayoutDraft edit(original);
-            edit.AddGround({.collision=flag, .autoPlayArea=flag, .planeSize=10, .ocean=ocean});
+            edit.AddGround({.collision=flag, .autoPlayArea=flag, .planeSize=10, .ocean=ocean, .cameraFloor=flag});
             auto saved = ParseSceneLayout(SceneLayoutJson(edit.desc));
             CHECK(saved == edit.desc);
-            auto& plane = saved.grounds.front();
+            ProjectDefaults defaults;
+            defaults.layout = saved;
+            auto restored = ParseProjectDefaults(ProjectDefaultsJson(defaults));
+            CHECK(restored.layout == saved);
+            auto& plane = restored.layout.grounds.front();
             for (bool mode : {ocean, !ocean})
             {
                 plane.ocean = mode;
                 CHECK(plane.ResolveCollision() == flag.value_or(!mode));
                 CHECK(plane.ResolveAutoPlayArea() == flag.value_or(!mode));
-                CHECK(ParseSceneLayout(SceneLayoutJson(saved)) == saved);
+                CHECK(plane.ResolveCameraFloor() == flag.value_or(mode));
+                CHECK(ParseSceneLayout(SceneLayoutJson(restored.layout)) == restored.layout);
             }
         }
     }

@@ -43,6 +43,10 @@ inline nlohmann::json EncodeGround(const GroundDesc& ground)
     }
 
     item["planeSize"] = *ground.planeSize;
+    if (ground.cameraFloor)
+    {
+        item["cameraFloor"] = *ground.cameraFloor;
+    }
     if (ground.planeColor)
     {
         item["color"] = LayoutVector(*ground.planeColor);
