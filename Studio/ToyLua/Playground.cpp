@@ -102,6 +102,7 @@ while true do
 end
 )"},
     {"3D迷路", "", "Studio/ToyLua/Examples/Maze3D.lua"},
+    {"太陽系", "", "Studio/ToyLua/Examples/SolarSystem.lua"},
     {"星空シューティング", "", "Studio/ToyLua/Examples/StarPatrol.lua"},
     {"ボール", R"(-- 左右キーでスピードを変える
 local x, dx = 100, 3
