@@ -4,6 +4,7 @@
 #include <cmath>
 #include <utility>
 #include <numbers>
+#include <limits>
 
 namespace toy::geometry
 {
@@ -118,7 +119,7 @@ PrimitiveMesh Rounded(float r, float halfBody, unsigned n, unsigned stacks)
         {
             const auto radial = Radial(i, n) * width;
             mesh.vertices.push_back({radial * r + Vector3::UnitY * y, radial + Vector3::UnitY * ny,
-                                     Vector2{float(i) / n, 1.f - float(row) / last}});
+                                     Vector2{1.f - float(i) / n, 1.f - float(row) / last}});
             if (i == n || row == last)
                 continue;
             const unsigned a = row * (n + 1) + i, b = a + n + 1;
@@ -186,12 +187,57 @@ PrimitiveMesh MakeCapsule(float r, float h, unsigned n, unsigned stacks)
     return Rounded(r, h / 2 - r, n, stacks);
 }
 
-PrimitiveMesh MakeRing(float inner, float outer, unsigned n)
+PrimitiveMesh MakeRing(float inner, float outer, unsigned n, RingUV uv)
 {
     if (!Positive(outer) || !(inner >= 0 && inner < outer) || !Valid(n))
         return {};
     PrimitiveMesh mesh;
-    Cap(mesh, inner, outer, 0, true, n);
+    if (uv == RingUV::Planar)
+    {
+        Cap(mesh, inner, outer, 0, true, n);
+        return mesh;
+    }
+
+    // 円周の継ぎ目で U=0 と U=1 に別々の頂点が必要。
+    for (unsigned i = 0; i <= n; ++i)
+    {
+        const auto dir = Radial(n - i, n);
+        const float u = float(i) / n;
+        mesh.vertices.push_back({dir * inner, Vector3::UnitY, Vector2{u, 0}});
+        mesh.vertices.push_back({dir * outer, Vector3::UnitY, Vector2{u, 1}});
+        if (i == n) break;
+        const auto a = 2 * i;
+        if (inner > 0)
+        {
+            mesh.triangles.insert(mesh.triangles.end(), {a, a + 2, a + 1});
+            mesh.lines.insert(mesh.lines.end(), {a, a + 2});
+        }
+        mesh.triangles.insert(mesh.triangles.end(), {a + 1, a + 2, a + 3});
+        mesh.lines.insert(mesh.lines.end(), {a + 1, a + 3});
+    }
+    return mesh;
+}
+
+PrimitiveMesh MakeFlatMesh(std::span<const Vector3> triangles)
+{
+    if (triangles.size() % 3 != 0 || triangles.size() > std::numeric_limits<int>::max())
+        return {};
+    PrimitiveMesh mesh;
+    mesh.vertices.reserve(triangles.size());
+    mesh.triangles.reserve(triangles.size());
+    for (size_t i = 0; i < triangles.size(); i += 3)
+    {
+        const auto normal = Vector3::Cross(triangles[i + 1] - triangles[i], triangles[i + 2] - triangles[i]);
+        const float lengthSq = normal.LengthSq();
+        if (!std::isfinite(lengthSq) || lengthSq <= 1.0e-12f)
+            continue;
+        const auto direction = Vector3::Normalize(normal);
+        const auto a = static_cast<unsigned>(mesh.vertices.size());
+        for (const auto& point : triangles.subspan(i, 3))
+            mesh.vertices.push_back({point, direction, Vector2{0, 0}});
+        mesh.triangles.insert(mesh.triangles.end(), {a, a + 1, a + 2});
+        mesh.lines.insert(mesh.lines.end(), {a, a + 1, a + 1, a + 2, a + 2, a});
+    }
     return mesh;
 }
 

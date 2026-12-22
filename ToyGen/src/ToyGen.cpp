@@ -2,7 +2,7 @@
 
 #include "Asset/AssetManager.h"
 #include "Asset/Geometry/Mesh.h"
-#include "Asset/Geometry/PrimitiveGeometry.h"
+#include "Asset/Geometry/PrimitiveMesh.h"
 #include "Asset/Geometry/VertexArray.h"
 #include "Asset/Material/Material.h"
 #include "Engine/Core/Actor.h"
@@ -15,32 +15,12 @@
 #include <cmath>
 #include <iostream>
 #include <limits>
-#include <numbers>
-#include <vector>
 
 namespace toygen {
 namespace {
 
 constexpr unsigned Segments = 64;
-constexpr float Tau = 2.0f * std::numbers::pi_v<float>;
-
-struct Geometry
-{
-    std::vector<float> vertices;
-    std::vector<unsigned> indices;
-
-    void Add(const Vector3& p, const Vector3& n, float u, float v)
-    {
-        vertices.insert(vertices.end(), {p.x, p.y, p.z, n.x, n.y, n.z, u, v});
-    }
-
-    std::shared_ptr<toy::VertexArray> Upload() const
-    {
-        return std::make_shared<toy::VertexArray>(vertices.data(),
-            static_cast<unsigned>(vertices.size() / 8), indices.data(),
-            static_cast<unsigned>(indices.size()));
-    }
-};
+constexpr unsigned Hemisphere = 16;
 
 } // namespace
 
@@ -147,92 +127,34 @@ std::optional<double> SweepSpheres(const Vector3& aStart, const Vector3& aEnd, f
     return toy::physics::SweepSpheres(aStart, aEnd, radiusA, bStart, bEnd, radiusB);
 }
 
+toy::Actor& App::AddSphere(const Vector3& position, float radius, const Appearance& appearance)
+{
+    auto& actor = AddObject(position, radius);
+    auto& cache = GetAssetManager()->GetPrimitiveCache();
+    const toy::geometry::PrimitiveSpec unitSphere{toy::geometry::Shape::Sphere, 1, 0, 0, Segments, Hemisphere};
+    AttachVisual(actor, cache.Get(unitSphere, false), appearance);
+    return actor;
+}
+
 std::shared_ptr<toy::VertexArray> MakeSphere()
 {
-    Geometry mesh;
-    constexpr unsigned Stacks = 32;
-    for (unsigned row = 0; row <= Stacks; ++row)
-    {
-        const float v = static_cast<float>(row) / Stacks;
-        const float latitude = v * std::numbers::pi_v<float>;
-        for (unsigned column = 0; column <= Segments; ++column)
-        {
-            const float u = static_cast<float>(column) / Segments;
-            const float longitude = u * Tau;
-            const Vector3 point{std::sin(latitude) * std::cos(longitude),
-                                std::cos(latitude),
-                                std::sin(latitude) * std::sin(longitude)};
-            mesh.Add(point, point, u, v);
-            if (row < Stacks && column < Segments)
-            {
-                const unsigned a = row * (Segments + 1) + column;
-                const unsigned b = a + Segments + 1;
-                mesh.indices.insert(mesh.indices.end(), {a, a + 1, b, a + 1, b + 1, b});
-            }
-        }
-    }
-    return mesh.Upload();
+    return toy::geometry::UploadPrimitive(toy::geometry::MakeSphere(1, Segments, Hemisphere));
 }
 
 std::shared_ptr<toy::VertexArray> MakeRing(float innerRadius, float outerRadius)
 {
-    if (!std::isfinite(innerRadius) || !std::isfinite(outerRadius) ||
-        innerRadius < 0.0f || outerRadius <= innerRadius)
-    {
-        return {};
-    }
-    Geometry mesh;
-    for (unsigned i = 0; i <= Segments; ++i)
-    {
-        const float u = static_cast<float>(i) / Segments;
-        const Vector3 direction{std::cos(u * Tau), 0.0f, std::sin(u * Tau)};
-        mesh.Add(direction * innerRadius, Vector3::UnitY, u, 0.0f);
-        mesh.Add(direction * outerRadius, Vector3::UnitY, u, 1.0f);
-        if (i < Segments)
-        {
-            const unsigned a = i * 2;
-            mesh.indices.insert(mesh.indices.end(), {a, a + 2, a + 1, a + 1, a + 2, a + 3});
-        }
-    }
-    return mesh.Upload();
+    return toy::geometry::UploadPrimitive(
+        toy::geometry::MakeRing(innerRadius, outerRadius, Segments, toy::geometry::RingUV::Polar));
 }
 
 std::shared_ptr<toy::VertexArray> MakeFlatMesh(std::span<const Vector3> triangles)
 {
-    if (triangles.empty() || triangles.size() % 3 != 0 ||
-        triangles.size() > std::numeric_limits<unsigned>::max())
-    {
-        return {};
-    }
-
-    Geometry mesh;
-    mesh.vertices.reserve(triangles.size() * 8);
-    mesh.indices.reserve(triangles.size());
-    for (std::size_t i = 0; i < triangles.size(); i += 3)
-    {
-        const auto normal = Vector3::Cross(triangles[i + 1] - triangles[i],
-                                          triangles[i + 2] - triangles[i]);
-        const float lengthSq = normal.LengthSq();
-        if (!std::isfinite(lengthSq) || lengthSq <= 1.0e-12f)
-        {
-            continue;
-        }
-
-        const auto direction = Vector3::Normalize(normal);
-        const auto first = static_cast<unsigned>(mesh.indices.size());
-        for (std::size_t j = 0; j < 3; ++j)
-        {
-            mesh.Add(triangles[i + j], direction, 0.0f, 0.0f);
-        }
-        // ToyLib's +Z view space needs reversed indices for the outward faces.
-        mesh.indices.insert(mesh.indices.end(), {first, first + 2, first + 1});
-    }
-    return mesh.indices.empty() ? nullptr : mesh.Upload();
+    return toy::geometry::UploadPrimitive(toy::geometry::MakeFlatMesh(triangles));
 }
 
 std::shared_ptr<toy::VertexArray> MakeBox(const Vector3& size)
 {
-    return MakeFlatMesh(toy::geometry::MakeBox(size));
+    return toy::geometry::UploadPrimitive(toy::geometry::MakeBoxMesh(size));
 }
 
 void ObjectVisual::SetPosition(const Vector3& position) const

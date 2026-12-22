@@ -1133,6 +1133,11 @@ if(BUILD_TESTING)
     target_link_libraries(PrimitiveSmoke PRIVATE ToyLib)
     add_dependencies(PrimitiveSmoke VulkanShaders CopyRuntimeResources)
 
+    add_executable(ToyGenPrimitiveSmoke EXCLUDE_FROM_ALL tests/Smoke/ToyGenPrimitiveSmoke.cpp)
+    target_include_directories(ToyGenPrimitiveSmoke PRIVATE tests/Common)
+    target_link_libraries(ToyGenPrimitiveSmoke PRIVATE ToyGen ToyLib)
+    add_dependencies(ToyGenPrimitiveSmoke VulkanShaders CopyRuntimeResources)
+
     add_executable(MaterialSmoke EXCLUDE_FROM_ALL tests/Smoke/MaterialSmoke.cpp)
     target_include_directories(MaterialSmoke PRIVATE tests/Common)
     target_link_libraries(MaterialSmoke PRIVATE ToyLib)

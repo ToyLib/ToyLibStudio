@@ -40,7 +40,7 @@
 | `Canvas2D::AddCellGrid` / `CellGrid2D` | 色付きの正方形セルを格子状に作り、`Set` で色を置き、`Clear` で空にする |
 | `AddLabel` / `AddHudText` | 3D ラベルと画面固定のテキストを追加する。それぞれ `Place` と `SetText` で更新する |
 | `MakeSphere` / `MakeRing` | 描画可能な球体と環状の頂点配列を生成する。球体は複数の Actor で共有できる |
-| `MakeFlatMesh` | 三角形ごとの面法線を持つ頂点配列を作る。入力は表側から反時計回りになる 3 頂点の繰り返し。描画用インデックスは ToyGen が調整する |
+| `MakeFlatMesh` | 三角形ごとの面法線を持つ頂点配列を作る。入力は表側から反時計回りになる 3 頂点の繰り返し。描画用インデックスは ToyLib が調整する |
 | `MakeBox` | 指定した全幅・全高・奥行きの直方体を、ローカル原点を中心に生成する。寸法には有限の正値を指定する |
 | `AddVisualObject` / `AttachObjectVisual` | Actor を新規作成／既存 Actor を使い、外観と操作用の `ObjectVisual` を取得する |
 | `AttachVisual` | Actor に外観を追加する。戻り値は `Model`、`Texture`、`Procedural`、`None` |
@@ -55,6 +55,10 @@
 `Appearance::unlitStyle` は `lit = false` の手続き形状とテクスチャに適用します。不透明度は 0〜1、深度書き込みと背面カリングは個別に指定できます。既定値は不透明度 1、深度書き込みあり、両面描画です。
 
 モデルを読み込めなければ、パスを出力して手続き形状と任意のテクスチャを使います。テクスチャを読み込めなければ指定色を使います。`None` はモデルも手続き形状も用意できない場合です。
+
+図形の生成と GPU への転送には [ToyLib の PrimitiveMesh](../../../ToyLib/include/Asset/Geometry/PrimitiveMesh.h) を使います。
+`AddSphere` は同じアプリ内で単位球の頂点配列を共有し、Actor の倍率で半径を変えます。
+`MakeSphere`、`MakeRing`、`MakeBox`、`MakeFlatMesh` は呼び出すたびに頂点配列を作ります。複数の Actor に同じ形状を付ける場合は戻り値を再利用できます。
 
 `MakeFlatMesh` は縮退面をスキップし、入力の頂点数が 3 の倍数でない場合や有効な面がない場合に空を返します。従来の `ToyGen/Scene3D.h` からも呼び出せます。旧版でカリング補正のために渡していた第 2 引数は不要です。
 

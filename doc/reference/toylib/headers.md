@@ -32,7 +32,7 @@
 | [`Asset/Geometry/Polygon.h`](../../../ToyLib/include/Asset/Geometry/Polygon.h) | `Polygon`, `Cube` | 直接 |
 | [`Asset/Geometry/PrimitiveCache.h`](../../../ToyLib/include/Asset/Geometry/PrimitiveCache.h) | `Shape`, `PrimitiveSpec`, `PrimitiveCache` | 個別 |
 | [`Asset/Geometry/PrimitiveGeometry.h`](../../../ToyLib/include/Asset/Geometry/PrimitiveGeometry.h) | `DiskGeometry`, `TetrahedronGeometry` | 直接 |
-| [`Asset/Geometry/PrimitiveMesh.h`](../../../ToyLib/include/Asset/Geometry/PrimitiveMesh.h) | `PrimitiveMesh` | 直接 |
+| [`Asset/Geometry/PrimitiveMesh.h`](../../../ToyLib/include/Asset/Geometry/PrimitiveMesh.h) | `PrimitiveMesh`, `RingUV` | 直接 |
 | [`Asset/Geometry/VK/VKVertexArrayBackend.h`](../../../ToyLib/include/Asset/Geometry/VK/VKVertexArrayBackend.h) | `VKVertexArrayBackend` | 個別 |
 | [`Asset/Geometry/VertexArray.h`](../../../ToyLib/include/Asset/Geometry/VertexArray.h) | `VertexArray` | 直接 |
 | [`Asset/Material/ITextureGPU.h`](../../../ToyLib/include/Asset/Material/ITextureGPU.h) | `ITextureGPU` | 個別 |

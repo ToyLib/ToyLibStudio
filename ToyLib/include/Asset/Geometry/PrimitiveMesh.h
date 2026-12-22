@@ -1,7 +1,11 @@
 #pragma once
 
 #include "Utils/MathUtil.h"
+#include <memory>
+#include <span>
 #include <vector>
+
+namespace toy { class VertexArray; }
 
 namespace toy::geometry
 {
@@ -29,7 +33,15 @@ PrimitiveMesh MakeCylinder(float radius, float height, unsigned segments = 32);
 PrimitiveMesh MakeCone(float radius, float height, unsigned segments = 32);
 // height は両端を含む全高。直径と等しい場合は球。
 PrimitiveMesh MakeCapsule(float radius, float height, unsigned segments = 32, unsigned hemisphere = 8);
-// innerRadius が 0 の場合は円盤。
-PrimitiveMesh MakeRing(float innerRadius, float outerRadius, unsigned segments = 32);
+// innerRadius が 0 の場合は円盤。Polar は U が円周、V が内周から外周への距離。
+enum class RingUV { Planar, Polar };
+PrimitiveMesh MakeRing(float innerRadius, float outerRadius, unsigned segments = 32,
+                       RingUV uv = RingUV::Planar);
+
+// 3 頂点ずつ外積から面法線を生成する。縮退面は除外する。
+PrimitiveMesh MakeFlatMesh(std::span<const Vector3> triangles);
+
+// 描画用の頂点配列を作成する。レンダラー初期化後に呼ぶ。空または不正な索引は拒否する。
+std::shared_ptr<VertexArray> UploadPrimitive(PrimitiveMesh mesh, bool wire = false);
 
 } // namespace toy::geometry

@@ -216,13 +216,6 @@ toy::Actor& App::AddObject(const Vector3& position, float scale)
     return *actor;
 }
 
-toy::Actor& App::AddSphere(const Vector3& position, float radius, const Appearance& appearance)
-{
-    auto& actor = AddObject(position, radius);
-    AttachVisual(actor, MakeSphere(), appearance);
-    return actor;
-}
-
 ObjectVisual App::AddVisualObject(const Vector3& position, float scale,
                                   std::shared_ptr<toy::VertexArray> geometry, const Appearance& appearance)
 {
