@@ -381,7 +381,7 @@ VKPipelineDesc MakeWeatherOverlayAdd(const std::string& base)
 //--------------------------------------------------------------
 // Shadow pipelines
 //--------------------------------------------------------------
-static void SetupShadowCommon_Mesh(VKPipelineDesc& d)
+static void SetupShadowCommon(VKPipelineDesc& d)
 {
     d.topology             = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST;
     d.colorAttachmentCount = 0;
@@ -389,7 +389,9 @@ static void SetupShadowCommon_Mesh(VKPipelineDesc& d)
     d.depthWrite = true;
     d.blendMode  = VKPipelineDesc::BlendMode::Opaque;
     d.cullMode   = VK_CULL_MODE_BACK_BIT;
-    d.frontFace  = VK_FRONT_FACE_COUNTER_CLOCKWISE;
+    // DrawShadowPass は正の高さの viewport を使い、頂点シェーダーでも Y を反転しない。
+    // 光源側の面を深度に書くため、フレームバッファ上では時計回りを表とする。
+    d.frontFace  = VK_FRONT_FACE_CLOCKWISE;
 
     d.depthBiasEnable         = true;
     d.depthBiasConstantFactor = 1.25f;
@@ -397,27 +399,6 @@ static void SetupShadowCommon_Mesh(VKPipelineDesc& d)
     d.depthBiasClamp          = 0.0f;
 
     AddSet0_SceneUBO(d);
-    AddPC_ShadowWorld(d);
-}
-
-static void SetupShadowCommon_Skinned(VKPipelineDesc& d)
-{
-    d.topology             = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST;
-    d.colorAttachmentCount = 0;
-    d.depthTest  = true;
-    d.depthWrite = true;
-    d.blendMode  = VKPipelineDesc::BlendMode::Opaque;
-    d.cullMode   = VK_CULL_MODE_BACK_BIT;
-    d.frontFace  = VK_FRONT_FACE_COUNTER_CLOCKWISE;
-
-    d.depthBiasEnable         = true;
-    d.depthBiasConstantFactor = 1.25f;
-    d.depthBiasSlopeFactor    = 1.75f;
-    d.depthBiasClamp          = 0.0f;
-
-    AddSet0_SceneUBO(d);
-    AddSet1_Empty(d);
-    AddSet2_SkinnedUBO(d);
     AddPC_ShadowWorld(d);
 }
 
@@ -428,7 +409,7 @@ VKPipelineDesc MakeShadowMesh(const std::string& base)
     d.fsPath = base + "Shadow_Mesh.frag.spv";
     d.layout = VKPipelineDesc::VertexLayout::Mesh_Pos3;
 
-    SetupShadowCommon_Mesh(d);
+    SetupShadowCommon(d);
     return d;
 }
 
@@ -439,7 +420,9 @@ VKPipelineDesc MakeShadowSkinnedMesh(const std::string& base)
     d.fsPath = base + "Shadow_SkinnedMesh.frag.spv";
     d.layout = VKPipelineDesc::VertexLayout::Skinned_Pos3_Bone4U32_Weight4;
 
-    SetupShadowCommon_Skinned(d);
+    SetupShadowCommon(d);
+    AddSet1_Empty(d);
+    AddSet2_SkinnedUBO(d);
     return d;
 }
 

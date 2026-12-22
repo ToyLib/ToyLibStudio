@@ -39,6 +39,13 @@ int main(int argc, char** argv)
     CHECK(it != bytes.end());
     *it = 'x';
     CHECK(!Parse(bytes, m, error) && error.find("main") != std::string::npos);
+    // 正の高さのシャドウ用 viewport で、両方のメッシュが光源側の面を描く。
+    for (auto make : {MakeShadowMesh, MakeShadowSkinnedMesh})
+    {
+        const auto shadow = make(argv[1]);
+        CHECK(shadow.frontFace == VK_FRONT_FACE_CLOCKWISE);
+        CHECK(shadow.cullMode == VK_CULL_MODE_BACK_BIT);
+    }
     std::set<std::string> checked;
     for (auto make : {MakeSprite, MakeUnlitQuad, MakeUnlitWire, MakeSkyDome, MakeOcean, MakeMesh, MakeSkinnedMesh, MakeShadowMesh, MakeShadowSkinnedMesh, MakeWeatherOverlay, MakeWeatherOverlayAdd, MakeFade, MakeRenderSurface, MakePostEffect, MakePointCloud, MakeParticle})
     {
