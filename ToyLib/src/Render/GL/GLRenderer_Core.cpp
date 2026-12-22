@@ -458,6 +458,7 @@ void GLRenderer::UploadSceneUBO()
     data.shadowParams[0] = GetCascadeSplit0();
     data.shadowParams[1] = GetCascadeBlend();
     data.shadowParams[2] = GetShadowBias();
+    data.shadowParams[3] = mLightingManager ? mLightingManager->GetDirectionalLight().ShadowStrength : 1.0f;
     data.shadowFlags[0]  = static_cast<int>(IsShadowEnabled());
 
     //----------------------------------------------------------

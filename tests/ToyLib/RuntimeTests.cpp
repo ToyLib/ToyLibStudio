@@ -630,7 +630,16 @@ void RunRuntimeTests()
         CHECK(noon.sunIntensity == 1 && night.sunIntensity == 0);
         CHECK(noon.sunDirection.y < 0 && night.sunDirection.y > 0);
         CHECK(std::abs(noon.moonDirection.LengthSq() - 1) < .0001f);
+        CHECK(noon.sun.ShadowStrength == 1 && night.sun.ShadowStrength == 1);
+        const auto shadow = [&](int h, int m) {
+            return toy::EvaluateEnvironment(d, {.hour = h, .minute = m}).sun.ShadowStrength;
+        };
+        CHECK(shadow(4, 47) == 0 && shadow(19, 13) == 0);
+        CHECK(0 < shadow(5, 45) && shadow(5, 45) < shadow(6, 0));
+        CHECK(shadow(6, 0) < 1 && shadow(6, 30) == 1);
+        CHECK(std::abs(shadow(5, 45) - shadow(18, 15)) < .0001f);
         d.lighting.mode = toy::LightingMode::Manual;
+        CHECK(shadow(4, 47) == 1);
         d.lighting.intensity = .25f;
         CHECK(toy::EvaluateEnvironment(d, {}).sunIntensity == .25f);
     }

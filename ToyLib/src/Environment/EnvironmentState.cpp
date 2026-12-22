@@ -435,7 +435,12 @@ EnvironmentState EvaluateEnvironment(const EnvironmentSettings& settings, const 
         state.sunIntensity = dayStrength;
 
         Vector3 lightDir;
-        if (dayStrength > 0.01f)
+        constexpr float moonSwitch = 0.01f;
+        // 地平線から高度約 8.6 度まで太陽の影をフェード。月影も光源切替時にゼロにする。
+        state.sun.ShadowStrength = dayStrength > moonSwitch
+            ? SmoothStep(0.0f, 0.15f, -state.sunDirection.y)
+            : 1.0f - SmoothStep(0.0f, moonSwitch, dayStrength);
+        if (dayStrength > moonSwitch)
         {
             lightDir = Vector3(-state.sunDirection.x, -state.sunDirection.y, -state.sunDirection.z);
         }

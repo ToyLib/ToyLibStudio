@@ -45,7 +45,7 @@ layout(std140, row_major) uniform SceneUBO
     vec4  fogParams;           // x=minDist, y=maxDist
     mat4  lightViewProj0;
     mat4  lightViewProj1;
-    vec4  shadowParams;        // x=cascadeSplit0, y=cascadeBlend, z=shadowBias
+    vec4  shadowParams;        // x=cascadeSplit0, y=cascadeBlend, z=shadowBias, w=strength
     ivec4 shadowFlags;         // x=shadowEnable
 } uScene;
 
@@ -347,7 +347,7 @@ void main()
                              dist
                              );
         
-        shadowFactor = mix(s0, s1, t);
+        shadowFactor = mix(1.0, mix(s0, s1, t), uScene.shadowParams.w);
     }
 
     //----------------------------------------------------------

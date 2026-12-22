@@ -255,7 +255,8 @@ void VKRenderer::UpdateSceneUBO_World()
 
         ubo.shadowParams[0] = GetCascadeSplit0(); // split0
         ubo.shadowParams[1] = GetCascadeBlend();  // blend
-        ubo.shadowParams[2] = 1.0f;               // strength: 影を普通に効かせるならまず 1
+        const auto lm = GetLightingManager();
+        ubo.shadowParams[2] = lm ? lm->GetDirectionalLight().ShadowStrength : 1.0f;
         ubo.shadowParams[3] = GetShadowBias();    // bias: まずは 0.001〜0.01 で調整（PCF 3x3前提）
     }
     else

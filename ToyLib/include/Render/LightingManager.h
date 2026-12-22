@@ -63,6 +63,7 @@ struct DirectionalLight
     Vector3 SpecColor    { 0.5f, 0.5f, 0.5f }; // 反射光（スペキュラー）
 
     // 光の方向（正規化済み）
+    float ShadowStrength { 1.0f };
     Vector3 GetDirection() const { return Vector3::Normalize(Target - Position); }
 
     // Position / Target をまとめて設定

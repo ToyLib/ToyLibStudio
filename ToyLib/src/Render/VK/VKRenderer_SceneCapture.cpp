@@ -139,7 +139,7 @@ void VKRenderer::UpdateSceneUBO_Capture(const Matrix4& viewProj)
 
         ubo.shadowParams[0] = GetCascadeSplit0();
         ubo.shadowParams[1] = GetCascadeBlend();
-        ubo.shadowParams[2] = 1.0f;
+        ubo.shadowParams[2] = dirLight.ShadowStrength;
         ubo.shadowParams[3] = GetShadowBias();
     }
     else

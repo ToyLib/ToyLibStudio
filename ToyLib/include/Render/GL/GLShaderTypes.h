@@ -36,7 +36,7 @@ namespace toy
 //    [560] fogParams           vec4  16B  x=minDist, y=maxDist
 //    [576] lightViewProj0      mat4  64B
 //    [640] lightViewProj1      mat4  64B
-//    [704] shadowParams        vec4  16B  x=cascadeSplit0, y=cascadeBlend, z=bias
+//    [704] shadowParams        vec4  16B  x=cascadeSplit0, y=cascadeBlend, z=bias, w=strength
 //    [720] shadowFlags         ivec4 16B  x=shadowEnable
 //  Total: 736B
 //----------------------------------------------------------------------
@@ -65,7 +65,7 @@ struct GLSceneUBO
     float lightViewProj0[16];        // offset 576  (64B)
     float lightViewProj1[16];        // offset 640  (64B)
 
-    float shadowParams[4];           // offset 704  (16B) x=cascadeSplit0, y=cascadeBlend, z=bias
+    float shadowParams[4];           // offset 704  (16B) x=cascadeSplit0, y=cascadeBlend, z=bias, w=strength
     int   shadowFlags[4];            // offset 720  (16B) x=shadowEnable
 };                                   // total       736B
 
