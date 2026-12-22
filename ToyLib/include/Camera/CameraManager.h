@@ -44,7 +44,7 @@ public:
     bool CancelTemporaryView(ViewID id);
 
     // 追従カメラの視点が平面の範囲内にあるときだけ、高さの下限を適用する。
-    void ApplyCameraFloor(Vector3& eye) const;
+    void ApplyCameraFloor(Vector3& eye, const Vector3& target) const;
 
 private:
     friend class CameraFloorComponent;

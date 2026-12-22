@@ -446,6 +446,53 @@ void CameraPlaneFloor()
     CHECK(follow->GetCameraPosition().y == 4);
 }
 
+void CameraFloorNearPlane()
+{
+    toy::VKRenderer renderer;
+    toy::Application app;
+    auto& manager = *app.GetCameraManager();
+    manager.BindOutput(&renderer);
+    toy::Actor player(&app), sea(&app);
+    sea.SetPosition(Vector3(0, -7, 0));
+    sea.CreateComponent<toy::CameraFloorComponent>(2000.f);
+    player.SetPosition(Vector3(0, -11, 0));
+    auto* follow = player.CreateComponent<toy::FollowCameraComponent>();
+    auto* orbit = player.CreateComponent<toy::OrbitCameraComponent>();
+
+    for (float fov : {45.f, 70.f})
+    {
+        renderer.SetProjectionMatrix(Matrix4::CreatePerspectiveFOV(Math::ToRadians(fov), 16, 9, 1, 2000));
+        // 水平に近い視線では、手前の水面が切れない範囲で低い構図を保つ。
+        Vector3 eye(0, -6.9f, -10);
+        const Vector3 target(0, -6.9f, 0);
+        manager.ApplyCameraFloor(eye, target);
+        CHECK(eye.y > -6.9f && eye.y < -6.f);
+        const auto corrected = eye;
+        manager.ApplyCameraFloor(eye, target);
+        CHECK(eye == corrected);
+
+        auto checkCorners = [&] {
+            auto inverse = renderer.GetViewProjMatrix();
+            inverse.Invert();
+            for (float x : {-1.f, 1.f})
+            {
+                for (float y : {-1.f, 1.f})
+                {
+                    CHECK(Vector3::TransformWithPerspDiv(Vector3(x, y, 0), inverse).y > -7.f);
+                }
+            }
+        };
+        CHECK(manager.Activate(follow->Handle()));
+        follow->SnapToIdeal();
+        checkCorners();
+        follow->UpdateCamera(1.f / 60);
+        checkCorners();
+        CHECK(manager.Activate(orbit->Handle()));
+        orbit->UpdateCamera(1.f / 60);
+        checkCorners();
+    }
+}
+
 void CameraWallCollision()
 {
     toy::Application app;
@@ -606,6 +653,7 @@ void RunRuntimeTests()
     CameraOutput();
     TemporaryCameraView();
     CameraPlaneFloor();
+    CameraFloorNearPlane();
     CameraWallCollision();
     ParticlePlayback();
 }

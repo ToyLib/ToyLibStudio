@@ -1,4 +1,7 @@
+#include <algorithm>
 #include <atomic>
+#include <cmath>
+#include <limits>
 #include "Camera/CameraFloorComponent.h"
 #include "Camera/CameraManager.h"
 #include "Camera/CameraComponent.h"
@@ -6,12 +9,70 @@
 
 namespace toy {
 
-void CameraManager::ApplyCameraFloor(Vector3& eye) const
+void CameraManager::ApplyCameraFloor(Vector3& eye, const Vector3& target) const
 {
+    if (mCameraFloors.empty())
+    {
+        return;
+    }
+    Vector3 floor(eye.x, -std::numeric_limits<float>::infinity(), eye.z);
     for (const auto* plane : mCameraFloors)
     {
-        plane->Apply(eye);
+        plane->Apply(floor);
     }
+    if (!std::isfinite(floor.y))
+    {
+        return;
+    }
+    eye.y = std::max(eye.y, floor.y);
+    if (!mOutput)
+    {
+        return;
+    }
+
+    // CreatePerspectiveFOV の近クリップ面。視点だけを上げても画面下端が水面を突き抜ける。
+    const auto projection = mOutput->GetProjectionMatrix();
+    const auto& p = projection.mat;
+    if (p[2][3] != 1.f || p[2][2] <= 0.f || p[0][0] <= 0.f || p[1][1] <= 0.f)
+    {
+        return;
+    }
+    const float nearZ = -p[3][2] / p[2][2];
+    const float halfWidth = nearZ / p[0][0];
+    const float halfHeight = nearZ / p[1][1];
+    const float safeY = floor.y + std::hypot(nearZ, halfWidth, halfHeight);
+    if (eye.y >= safeY)
+    {
+        return;
+    }
+
+    // ビュー行列の第2行はカメラの右・上・前方向のワールド Y 成分。
+    auto bottom = [&](float y) {
+        const auto view = CameraPose{Vector3(eye.x, y, eye.z), target}.ToViewMatrix();
+        return y + nearZ * view.mat[1][2] - halfWidth * std::abs(view.mat[1][0])
+                 - halfHeight * std::abs(view.mat[1][1]);
+    };
+    if (bottom(eye.y) >= floor.y)
+    {
+        return;
+    }
+
+    // 注視点を固定して視点を上げると俯角も変わるため、安全な高さを二分探索する。
+    float low = eye.y;
+    float high = safeY;
+    for (int i = 0; i < 12; ++i)
+    {
+        const float mid = (low + high) * 0.5f;
+        if (bottom(mid) < floor.y)
+        {
+            low = mid;
+        }
+        else
+        {
+            high = mid;
+        }
+    }
+    eye.y = high;
 }
 
 CameraHandle CameraRegistry::Add(CameraComponent& camera)

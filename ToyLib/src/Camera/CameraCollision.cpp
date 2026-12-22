@@ -38,11 +38,11 @@ void CameraFloorComponent::Apply(Vector3& eye) const
     }
 }
 
-void TrackingCameraComponent::ApplyCameraFloor(Vector3& eye) const
+void TrackingCameraComponent::ApplyCameraFloor(Vector3& eye, const Vector3& target) const
 {
     if (auto* app = GetOwner()->GetApp())
     {
-        app->GetCameraManager()->ApplyCameraFloor(eye);
+        app->GetCameraManager()->ApplyCameraFloor(eye, target);
     }
 }
 

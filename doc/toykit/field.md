@@ -151,7 +151,7 @@ Ground 一覧で GLB を選択し、**Terrain Edit...** でモデルの上面図
   "collision": false, "cameraFloor": true, "playArea": "None" }
 ```
 
-**Camera Floor** は Ocean では既定でオン、通常の Plane ではオフです。オンにすると、平面の範囲内にある Orbit / Follow の視点を平面の高さ + 0.1 以上に保ちます。Collision がオフでも有効で、キャラクターの接地や固定カメラには影響しません。海面下に視点を移したい場合は **Off**（`"cameraFloor": false`）を選び、**Save JSON + restart** で反映します。
+**Camera Floor** は Ocean では既定でオン、通常の Plane ではオフです。オンにすると、平面の範囲内にある Orbit / Follow の視点を平面の高さ + 0.1 以上に保ちます。透視投影では、画面手前で水面が途切れないよう、近クリップ面の下端が平面より上に収まるまで視点を引き上げます。Collision がオフでも有効で、キャラクターの接地や固定カメラには影響しません。海面下に視点を移したい場合は **Off**（`"cameraFloor": false`）を選び、**Save JSON + restart** で反映します。
 
 配置済みの海は Stage を開くと一時停止中でも波が動き、色やスライダーの変更をその場で確認できます。別タブに移ると元の海に戻り、Stage に戻ると下書きを再表示します。**Save JSON + restart** で保存し、**Revert All** で Stage と Layout の編集をまとめて破棄します。海の新規追加、位置、サイズ、接地判定は再起動後に反映されます。
 

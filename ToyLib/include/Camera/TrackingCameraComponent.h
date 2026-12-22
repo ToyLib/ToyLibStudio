@@ -23,7 +23,7 @@ protected:
     TrackingCameraComponent(Actor* owner, bool walls)
         : CameraComponent(owner), mWallCollisionEnabled(walls) {}
 
-    void ApplyCameraFloor(Vector3& eye) const;
+    void ApplyCameraFloor(Vector3& eye, const Vector3& target) const;
     CameraAirYController mAirY;
     bool mWallCollisionEnabled;
 };
