@@ -11,6 +11,10 @@ class Playground
 public:
     ~Playground();
     bool draw(SDL_Renderer* renderer);
+    static bool resuming() { return !suspended.empty(); }
+    bool previewRequested = false;
+    void suspend();
+    const std::string& script() const { return source; }
     bool running() const { return runtime.vm != nullptr; }
     bool needsFrame() const { return running() || checkAt > 0; }
 
@@ -25,6 +29,8 @@ private:
     std::string source;
     struct Tab { std::string name, text; bool saved = true; };
     std::vector<Tab> tabs;
+    inline static std::vector<Tab> suspended;
+    inline static size_t resumeIndex = 0;
     size_t current = 0;
     std::string filename, notice;
     bool newFile = false;

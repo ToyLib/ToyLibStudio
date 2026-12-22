@@ -214,6 +214,7 @@ if(TOY_BUILD_GAMEAPP)
         Studio/Launcher/LauncherWindow.cpp
         Studio/ToyLua/Runtime.cpp
         Studio/ToyLua/Playground.cpp
+        Studio/ToyLua/ToyPreview.cpp
         Studio/Launcher/SettingsFile.cpp
         Studio/Launcher/SettingsPanel.cpp
     )
@@ -1128,6 +1129,12 @@ endif()
 if(NOT TOY_KIT_GAME)
 # 描画環境と OniTaiji の素材を使う任意の統合テスト。通常の CTest には含めない。
 if(BUILD_TESTING)
+    add_executable(ToyLuaPreviewSmoke EXCLUDE_FROM_ALL tests/Smoke/ToyLuaPreviewSmoke.cpp
+        Studio/ToyLua/ToyPreview.cpp Studio/ToyLua/Runtime.cpp)
+    target_include_directories(ToyLuaPreviewSmoke PRIVATE tests/Common Studio)
+    target_link_libraries(ToyLuaPreviewSmoke PRIVATE ToyLib ToyKitLua SDL3_image::SDL3_image SDL3_ttf::SDL3_ttf)
+    add_dependencies(ToyLuaPreviewSmoke VulkanShaders CopyRuntimeResources)
+
     add_executable(PrimitiveSmoke EXCLUDE_FROM_ALL tests/Smoke/PrimitiveSmoke.cpp)
     target_include_directories(PrimitiveSmoke PRIVATE tests/Common)
     target_link_libraries(PrimitiveSmoke PRIVATE ToyLib)

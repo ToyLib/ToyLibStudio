@@ -4,6 +4,7 @@
 #include "Utils/Log.h"
 #include "KitStudio/GearPaths.h"
 #include "LauncherWindow.h"
+#include "../ToyLua/ToyPreview.h"
 #include "Render/RenderBackendState.h"
 #include "Utils/JsonHelper.h"
 
@@ -213,6 +214,12 @@ std::unique_ptr<Application> CreateLauncherApplication(
     bool cancelled = false;
     launcher::LaunchRequest request;
     const GameRegistration* choice = SelectGame(games, lastGame, cancelled, title, request);
+    if (request.preview)
+    {
+        mode = LaunchMode::ReturnToLauncher;
+        RenderBackendState::Get().Set(ReadPreferredBackend());
+        return toylua::makePreview(std::move(*request.preview));
+    }
     if (cancelled)
     {
         mode = LaunchMode::Cancelled;

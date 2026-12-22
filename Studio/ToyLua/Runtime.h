@@ -13,9 +13,26 @@ struct TTF_Font;
 
 namespace toylua
 {
+enum class Shape { Cube, Floor, Sphere, Line };
+struct Primitive
+{
+    Shape shape;
+    Vec3 center, end;
+    double size, yaw, grid;
+    uint32_t color;
+};
+struct PreviewFrame
+{
+    static constexpr uint32_t transparent = 0x100;
+    std::vector<Primitive> objects;
+    uint32_t background = 0;
+    void clear(uint32_t c) { objects.clear(); background = c; }
+};
+
 struct Runtime
 {
     Scene3D scene;
+    PreviewFrame* preview = nullptr; // Non-owning, only set by the ToyLib player.
     int width = 640, height = 480;
     static constexpr std::array<uint32_t,16> defaults = {
         0x000000, 0x0000aa, 0x00aa00, 0x00aaaa, 0xaa0000, 0xaa00aa, 0xaa5500, 0xaaaaaa,

@@ -656,7 +656,7 @@ LaunchRequest RunLauncherWindow(std::span<const LaunchRow> labels, std::span<con
     toylua::Playground playground;
     LauncherState state;
     state.currentGames = labels;
-    state.SelectCategory(Category::Games);
+    state.SelectCategory(toylua::Playground::resuming() ? Category::ToyLua : Category::Games);
     state.selectedGame = selected;
     SettingsPanel settings;
     LaunchRequest result;
@@ -664,7 +664,7 @@ LaunchRequest RunLauncherWindow(std::span<const LaunchRow> labels, std::span<con
     // 入力の直後は数フレーム描き、何も無い間はイベントを待つ
     int framesToRender = 3;
 
-    while (!cancelled && result.row < 0)
+    while (!cancelled && result.row < 0 && !result.preview)
     {
         SDL_Event event;
         bool hasEvent = framesToRender > 0
@@ -708,7 +708,12 @@ LaunchRequest RunLauncherWindow(std::span<const LaunchRow> labels, std::span<con
             DrawLauncher(labels, tools, state, settings, window.TopInset());
         }
 
-        if (state.launchRequest.row >= 0 || state.exitRequest)
+        if (playground.previewRequested && !state.exitRequest)
+        {
+            state.launchRequest.preview = playground.script();
+            playground.previewRequested = false;
+        }
+        if (state.launchRequest.row >= 0 || state.launchRequest.preview || state.exitRequest)
         {
             if (!settings.HasUnsaved() || ConfirmUnsaved(state, settings))
             {
@@ -724,6 +729,7 @@ LaunchRequest RunLauncherWindow(std::span<const LaunchRow> labels, std::span<con
 
         ImGui::End();
         window.EndFrame();
+        if (result.preview) playground.suspend();
     }
 
     return result;

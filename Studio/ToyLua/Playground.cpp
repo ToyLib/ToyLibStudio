@@ -409,8 +409,24 @@ static void readKeys(Runtime& r)
     }
 }
 
+void Playground::suspend()
+{
+    tabs[current] = {tabs[current].name, source, saved};
+    suspended = std::move(tabs);
+    resumeIndex = current;
+}
+
 bool Playground::draw(SDL_Renderer* renderer)
 {
+    if (!initialized && resuming())
+    {
+        initialized = true;
+        tabs.swap(suspended);
+        current = resumeIndex;
+        source.swap(tabs[current].text);
+        saved = tabs[current].saved;
+        openDocument();
+    }
     if (!initialized)
     {
         initialized = true;
@@ -442,7 +458,7 @@ bool Playground::draw(SDL_Renderer* renderer)
         return false;
     }
     ImGui::SameLine();
-    ImGui::TextUnformatted("ToyLua 0.6");
+    ImGui::TextUnformatted("ToyLua 0.7");
     ImGui::SameLine();
     fileMenu();
     if (ImGui::Shortcut(ImGuiMod_Ctrl | ImGuiKey_S, ImGuiInputFlags_RouteGlobal)) changed = true;
@@ -454,6 +470,12 @@ bool Playground::draw(SDL_Renderer* renderer)
         runtime.start(source);
     }
     ImGui::PopStyleColor();
+    ImGui::SameLine();
+    if (ImGui::Button("ToyLib F6") || ImGui::IsKeyPressed(ImGuiKey_F6, false))
+    {
+        previewRequested = true;
+    }
+    ImGui::SetItemTooltip("実験版：ゲーム画面で3Dを実行。Esc で編集に戻る");
     ImGui::SameLine();
     ImGui::BeginDisabled(!running());
     if (ImGui::Button("停止"))

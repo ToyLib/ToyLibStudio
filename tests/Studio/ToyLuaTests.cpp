@@ -145,6 +145,28 @@ int main()
         assert(point(32,32)==6)
     )")) return 14;
     if (run("floor3d(4,7,-1)") || run("cube(0,0,0,-1)") || run("camera(0/0,1,2)") || run("rotateY(math.huge)")) return 15;
+    toylua::PreviewFrame frame;
+    r.preview = &frame;
+    if (!run(R"(
+        sphere(0,1,0,1)
+        screen(80,60)
+        cube(1,2,3,1)
+        cls(9)
+        floor3d(8,8,1)
+        rotateY(90)
+        cube(-1,1,0,2,12)
+        sphere(1,1,0,1,11)
+        line3d(0,0,0,0,3,0,14)
+        assert(point(40,30)==9)
+        pset(0,0,15)
+    )") || frame.objects.size()!=4 || frame.background!=9 ||
+        frame.objects[0].grid!=1 || frame.objects[1].shape!=toylua::Shape::Cube ||
+        frame.objects[1].color!=12 || frame.objects[1].yaw<1.57 || frame.objects[1].yaw>1.58 ||
+        frame.objects[2].shape!=toylua::Shape::Sphere || frame.objects[3].end.y!=3 ||
+        !r.scene.depth.empty() || r.pixels[0]!=15 || r.pixels[1]!=toylua::PreviewFrame::transparent)
+        return 16;
+    if (!run("assert(point(0,0)==0)") || !frame.objects.empty()) return 17;
+    r.preview = nullptr;
     r.start("while true do end");
     for (int i = 0; i < 10 && r.vm; ++i) r.step();
     if (!r.vm) return 2;

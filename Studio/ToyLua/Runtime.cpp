@@ -303,7 +303,13 @@ Canvas3D canvas(Runtime& r)
     return {r.scene,r.pixels,r.width,r.height,r.palette};
 }
 
-enum class Shape { Cube, Floor, Sphere };
+int record(lua_State* L, const Primitive& object)
+{
+    auto& objects = runtime(L).preview->objects;
+    if (objects.size() >= 2048) return luaL_error(L,"ToyLib preview: too many primitives (use cls)");
+    objects.push_back(object);
+    return 0;
+}
 
 template<Shape shape>
 int solid(lua_State* L)
@@ -319,9 +325,11 @@ int solid(lua_State* L)
     {
         double grid = lua_isnoneornil(L,3) ? 0 : spatial(L,3);
         luaL_argcheck(L, grid>=0, 3, "expected nonnegative grid spacing");
+        if (r.preview) return record(L,{shape,center,{},size,r.scene.yaw,grid,base});
         canvas(r).floor(size/2,base,grid);
         return 0;
     }
+    if (r.preview) return record(L,{shape,center,{},size,r.scene.yaw,0,base});
     auto draw = canvas(r);
     constexpr bool cube = shape==Shape::Cube;
     draw.shadow(center,cube ? size/2 : size,cube);
@@ -381,7 +389,9 @@ const luaL_Reg api[] = {
     {"line3d", [](lua_State* L) {
         auto& r=runtime(L);
         Vec3 a=position(L), b=position(L,4);
-        canvas(r).line(a,b,color(L,7,r.ink));
+        auto c=color(L,7,r.ink);
+        if (r.preview) return record(L,{Shape::Line,a,b,0,r.scene.yaw,0,c});
+        canvas(r).line(a,b,c);
         return 0;
     }},
     {"circlefill", circleFill}, {"ellipse", curve<false>}, {"arc", curve<true>},
@@ -403,7 +413,8 @@ const luaL_Reg api[] = {
         r.width = w;
         r.height = h;
         r.scene = {};
-        r.pixels.assign(w*h, 0);
+        if (r.preview) r.preview->clear(0);
+        r.pixels.assign(w*h, r.preview ? PreviewFrame::transparent : 0);
         r.dirty = true;
         return 0;
     }},
@@ -434,6 +445,7 @@ const luaL_Reg api[] = {
         return 0;
     }},
     {"savepng", [](lua_State* L) {
+        if (runtime(L).preview) return luaL_error(L,"savepng requires F5");
         size_t length;
         auto* name = luaL_checklstring(L, 1, &length);
         if (!runtime(L).exportPNG(std::string(name, length)))
@@ -473,7 +485,9 @@ const luaL_Reg api[] = {
     {"circle", circle}, {"paint", paint},
     {"cls", [](lua_State* L) {
         auto& r = runtime(L);
-        std::fill(r.pixels.begin(), r.pixels.end(), color(L, 1, 0));
+        auto background = color(L,1,0);
+        if (r.preview) r.preview->clear(background);
+        std::fill(r.pixels.begin(), r.pixels.end(), r.preview ? PreviewFrame::transparent : background);
         r.scene.clear();
         r.dirty = true;
         return 0;
@@ -508,6 +522,7 @@ const luaL_Reg api[] = {
         auto& r = runtime(L);
         if (!r.inside(x,y)) { lua_pushnil(L); return 1; }
         auto c = r.pixels[y*r.width+x];
+        if (r.preview && c==PreviewFrame::transparent) c=r.preview->background;
         if (c < 16) { lua_pushinteger(L, c); return 1; }
         c &= 0xffffff;
         for (int i = 0; i < 16; ++i)
@@ -558,7 +573,8 @@ void Runtime::start(const std::string& source)
     width = 640;
     height = 480;
     scene = {};
-    pixels.assign(width * height, 0);
+    if (preview) preview->clear(0);
+    pixels.assign(width * height, preview ? PreviewFrame::transparent : 0);
     dirty = true;
     vm = lua_newstate(allocate, this, luaL_makeseed(nullptr));
     if (!vm) { failed = true; output = "Lua initialization failed"; return; }

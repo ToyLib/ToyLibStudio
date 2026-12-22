@@ -2,6 +2,8 @@
 
 #include "Render/RenderBackendState.h"
 #include <span>
+#include <optional>
+#include <string>
 #include <string_view>
 
 namespace toy::launcher
@@ -21,6 +23,7 @@ struct LaunchRequest
 {
     int row { -1 };
     RenderBackendType backend { RenderBackendType::Unknown };
+    std::optional<std::string> preview;
 };
 
 //=============================================================================
