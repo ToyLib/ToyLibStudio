@@ -96,9 +96,9 @@
   },
   "time": {
     "hour": 17,
-    "minute": 56,
+    "minute": 38,
     "restoreOnExit": false,
-    "running": false,
+    "running": true,
     "scale": 1500.0
   },
   "weather": {

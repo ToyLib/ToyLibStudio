@@ -35,7 +35,7 @@
       "playArea": "None",
       "position": [
         0.0,
-        -7.0,
+        0.0,
         0.0
       ]
     },
@@ -83,7 +83,7 @@
       "type": "Master"
     },
     {
-      "onTop": false,
+      "onTop": true,
       "position": [
         -30.0,
         3.0,
@@ -98,7 +98,7 @@
       "type": "Noriko"
     },
     {
-      "onTop": false,
+      "onTop": true,
       "position": [
         -20.0,
         3.0,
@@ -118,7 +118,7 @@
       "onTop": false,
       "position": [
         54.079002380371094,
-        4.0,
+        4.800000190734863,
         10.562503814697266
       ],
       "rotation": [
@@ -301,7 +301,7 @@
   ],
   "staticObjects": [
     {
-      "onTop": false,
+      "onTop": true,
       "position": [
         -8.0,
         0.0,
@@ -319,7 +319,7 @@
       "onTop": false,
       "position": [
         -80.0,
-        20.0,
+        27.0,
         20.0
       ],
       "rotation": [
@@ -334,7 +334,7 @@
       "onTop": false,
       "position": [
         -65.0,
-        20.0,
+        27.0,
         20.0
       ],
       "rotation": [
@@ -349,7 +349,7 @@
       "onTop": false,
       "position": [
         -50.0,
-        20.0,
+        27.0,
         20.0
       ],
       "rotation": [
@@ -364,7 +364,7 @@
       "onTop": false,
       "position": [
         -35.0,
-        20.0,
+        27.0,
         20.0
       ],
       "rotation": [
@@ -379,7 +379,7 @@
       "onTop": false,
       "position": [
         -20.0,
-        20.0,
+        27.0,
         20.0
       ],
       "rotation": [
@@ -394,7 +394,7 @@
       "onTop": false,
       "position": [
         -5.0,
-        20.0,
+        27.0,
         20.0
       ],
       "rotation": [
@@ -409,7 +409,7 @@
       "onTop": false,
       "position": [
         10.0,
-        20.0,
+        27.0,
         20.0
       ],
       "rotation": [
@@ -424,7 +424,7 @@
       "onTop": false,
       "position": [
         25.0,
-        20.0,
+        27.0,
         20.0
       ],
       "rotation": [
@@ -439,7 +439,7 @@
       "onTop": false,
       "position": [
         -73.0,
-        20.0,
+        27.0,
         27.5
       ],
       "rotation": [
@@ -454,7 +454,7 @@
       "onTop": false,
       "position": [
         -58.0,
-        20.0,
+        27.0,
         27.5
       ],
       "rotation": [
@@ -469,7 +469,7 @@
       "onTop": false,
       "position": [
         -43.0,
-        20.0,
+        27.0,
         27.5
       ],
       "rotation": [
@@ -484,7 +484,7 @@
       "onTop": false,
       "position": [
         -28.0,
-        20.0,
+        27.0,
         27.5
       ],
       "rotation": [
@@ -499,7 +499,7 @@
       "onTop": false,
       "position": [
         -13.0,
-        20.0,
+        27.0,
         27.5
       ],
       "rotation": [
@@ -514,7 +514,7 @@
       "onTop": false,
       "position": [
         2.0,
-        20.0,
+        27.0,
         27.5
       ],
       "rotation": [
@@ -529,7 +529,7 @@
       "onTop": false,
       "position": [
         17.0,
-        20.0,
+        27.0,
         27.5
       ],
       "rotation": [
@@ -544,7 +544,7 @@
       "onTop": false,
       "position": [
         32.0,
-        20.0,
+        27.0,
         27.5
       ],
       "rotation": [
@@ -559,7 +559,7 @@
       "onTop": false,
       "position": [
         -65.0,
-        20.0,
+        27.0,
         35.0
       ],
       "rotation": [
@@ -574,7 +574,7 @@
       "onTop": false,
       "position": [
         -50.0,
-        20.0,
+        27.0,
         35.0
       ],
       "rotation": [
@@ -589,7 +589,7 @@
       "onTop": false,
       "position": [
         -35.0,
-        20.0,
+        27.0,
         35.0
       ],
       "rotation": [
@@ -604,7 +604,7 @@
       "onTop": false,
       "position": [
         -20.0,
-        20.0,
+        27.0,
         35.0
       ],
       "rotation": [
@@ -619,7 +619,7 @@
       "onTop": false,
       "position": [
         -5.0,
-        20.0,
+        27.0,
         35.0
       ],
       "rotation": [
@@ -634,7 +634,7 @@
       "onTop": false,
       "position": [
         10.0,
-        20.0,
+        27.0,
         35.0
       ],
       "rotation": [
@@ -649,7 +649,7 @@
       "onTop": false,
       "position": [
         25.0,
-        20.0,
+        27.0,
         35.0
       ],
       "rotation": [
@@ -664,7 +664,7 @@
       "onTop": false,
       "position": [
         40.0,
-        20.0,
+        27.0,
         35.0
       ],
       "rotation": [
@@ -679,7 +679,7 @@
       "onTop": false,
       "position": [
         -58.0,
-        20.0,
+        27.0,
         42.5
       ],
       "rotation": [
@@ -694,7 +694,7 @@
       "onTop": false,
       "position": [
         -43.0,
-        20.0,
+        27.0,
         42.5
       ],
       "rotation": [
@@ -709,7 +709,7 @@
       "onTop": false,
       "position": [
         -28.0,
-        20.0,
+        27.0,
         42.5
       ],
       "rotation": [
@@ -724,7 +724,7 @@
       "onTop": false,
       "position": [
         -13.0,
-        20.0,
+        27.0,
         42.5
       ],
       "rotation": [
@@ -739,7 +739,7 @@
       "onTop": false,
       "position": [
         2.0,
-        20.0,
+        27.0,
         42.5
       ],
       "rotation": [
@@ -754,7 +754,7 @@
       "onTop": false,
       "position": [
         17.0,
-        20.0,
+        27.0,
         42.5
       ],
       "rotation": [
@@ -769,7 +769,7 @@
       "onTop": false,
       "position": [
         32.0,
-        20.0,
+        27.0,
         42.5
       ],
       "rotation": [
@@ -784,7 +784,7 @@
       "onTop": false,
       "position": [
         47.0,
-        20.0,
+        27.0,
         42.5
       ],
       "rotation": [
@@ -799,7 +799,7 @@
       "onTop": false,
       "position": [
         -50.0,
-        20.0,
+        27.0,
         50.0
       ],
       "rotation": [
@@ -814,7 +814,7 @@
       "onTop": false,
       "position": [
         -35.0,
-        20.0,
+        27.0,
         50.0
       ],
       "rotation": [
@@ -829,7 +829,7 @@
       "onTop": false,
       "position": [
         -20.0,
-        20.0,
+        27.0,
         50.0
       ],
       "rotation": [
@@ -844,7 +844,7 @@
       "onTop": false,
       "position": [
         -5.0,
-        20.0,
+        27.0,
         50.0
       ],
       "rotation": [
@@ -859,7 +859,7 @@
       "onTop": false,
       "position": [
         10.0,
-        20.0,
+        27.0,
         50.0
       ],
       "rotation": [
@@ -874,7 +874,7 @@
       "onTop": false,
       "position": [
         25.0,
-        20.0,
+        27.0,
         50.0
       ],
       "rotation": [
@@ -889,7 +889,7 @@
       "onTop": false,
       "position": [
         40.0,
-        20.0,
+        27.0,
         50.0
       ],
       "rotation": [
@@ -904,7 +904,7 @@
       "onTop": false,
       "position": [
         55.0,
-        20.0,
+        27.0,
         50.0
       ],
       "rotation": [
@@ -919,7 +919,7 @@
       "onTop": false,
       "position": [
         0.0,
-        -3.0,
+        4.0,
         -20.0
       ],
       "rotation": [
@@ -934,7 +934,7 @@
       "onTop": false,
       "position": [
         0.0,
-        -1.0,
+        6.0,
         -16.0
       ],
       "rotation": [
@@ -949,7 +949,7 @@
       "onTop": false,
       "position": [
         0.0,
-        1.0,
+        8.0,
         -12.0
       ],
       "rotation": [
@@ -964,7 +964,7 @@
       "onTop": false,
       "position": [
         0.0,
-        3.0,
+        10.0,
         -8.0
       ],
       "rotation": [
@@ -979,7 +979,7 @@
       "onTop": false,
       "position": [
         0.0,
-        5.0,
+        12.0,
         -4.0
       ],
       "rotation": [
@@ -994,7 +994,7 @@
       "onTop": false,
       "position": [
         0.0,
-        7.0,
+        14.0,
         0.0
       ],
       "rotation": [
@@ -1009,7 +1009,7 @@
       "onTop": false,
       "position": [
         0.0,
-        9.0,
+        16.0,
         4.0
       ],
       "rotation": [
@@ -1024,7 +1024,7 @@
       "onTop": false,
       "position": [
         0.0,
-        11.0,
+        18.0,
         8.0
       ],
       "rotation": [
@@ -1039,7 +1039,7 @@
       "onTop": false,
       "position": [
         0.0,
-        13.0,
+        20.0,
         12.0
       ],
       "rotation": [
@@ -1054,7 +1054,7 @@
       "onTop": false,
       "position": [
         0.0,
-        15.0,
+        22.0,
         16.0
       ],
       "rotation": [
@@ -1069,7 +1069,7 @@
       "onTop": false,
       "position": [
         0.0,
-        17.0,
+        24.0,
         20.0
       ],
       "rotation": [
@@ -1084,7 +1084,7 @@
       "onTop": false,
       "position": [
         0.0,
-        19.0,
+        26.0,
         24.0
       ],
       "rotation": [
@@ -1096,7 +1096,7 @@
       "type": "Object/Brick"
     },
     {
-      "onTop": false,
+      "onTop": true,
       "position": [
         20.0,
         4.5,
