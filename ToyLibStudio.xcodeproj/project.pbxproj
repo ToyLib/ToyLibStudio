@@ -233,6 +233,11 @@
 			path = doc;
 			sourceTree = "<group>";
 		};
+		EB00A52F99114C91A80340D5 /* Sandbox */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Sandbox;
+			sourceTree = "<group>";
+		};
 		7EDCE8F52ED72FC00069EE3D /* Game */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = Game;
@@ -314,6 +319,7 @@
 			isa = PBXGroup;
 			children = (
 				7EDCE8F52ED72FC00069EE3D /* Game */,
+				EB00A52F99114C91A80340D5 /* Sandbox */,
 				7A1C5E0130D0000000000001 /* tools */,
 				7EF13EA430C18ADC007FC7B5 /* ToyGen */,
 				7EE8FF072EE1D352002844FB /* ToyKit */,
@@ -376,6 +382,7 @@
 			fileSystemSynchronizedGroups = (
 				7A1C5E0130D0000000000001 /* tools */,
 				7EDCE8F52ED72FC00069EE3D /* Game */,
+				EB00A52F99114C91A80340D5 /* Sandbox */,
 				7EF13EA430C18ADC007FC7B5 /* ToyGen */,
 				B70F00100000000000000003 /* Studio */,
 			);
