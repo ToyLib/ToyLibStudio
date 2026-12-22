@@ -15,7 +15,7 @@ void SpotLightComponent::SetConeAngles(float innerDegrees, float outerDegrees)
 
 Vector3 SpotLightComponent::GetDirection() const
 {
-    return GetOwner()->GetWorldTransform().GetZAxis();
+    return Vector3::Normalize(Vector3::Transform(mLocalDirection, GetOwner()->GetWorldTransform(), 0.f));
 }
 
 void SpotLightComponent::ApplyCone(PointLightData& light) const

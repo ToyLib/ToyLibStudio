@@ -14,10 +14,15 @@ public:
     void SetConeAngles(float innerDegrees, float outerDegrees);
     float GetInnerAngle() const { return mInnerDegrees; }
     float GetOuterAngle() const { return mOuterDegrees; }
+    void SetLocalDirection(const Vector3& direction)
+    {
+        mLocalDirection = direction.LengthSq() > 0 ? Vector3::Normalize(direction) : Vector3::UnitZ;
+    }
     Vector3 GetDirection() const;
     void ApplyCone(PointLightData& light) const override;
 
 private:
+    Vector3 mLocalDirection { Vector3::UnitZ };
     float mInnerDegrees { 20.0f };
     float mOuterDegrees { 30.0f };
 };

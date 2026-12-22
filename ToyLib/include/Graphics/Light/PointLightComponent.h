@@ -43,6 +43,8 @@ public:
 
     // ライトのワールド座標を取得
     // （Actor のワールド行列の平行移動成分）
+    void SetLocalOffset(const Vector3& offset) { mLocalOffset = offset; }
+    const Vector3& GetLocalOffset() const { return mLocalOffset; }
     Vector3 GetPosition() const override;
 
     //==============================================================
@@ -91,6 +93,7 @@ private:
     LightingManager* mLighting { nullptr };
 
     // ライトパラメータ
+    Vector3 mLocalOffset { Vector3::Zero };
     Vector3 mColor     { 1.0f, 1.0f, 1.0f };        // ライト色
     float   mIntensity { 3.0f };    // 明るさスケール（シェーダ側で乗算される想定）
 

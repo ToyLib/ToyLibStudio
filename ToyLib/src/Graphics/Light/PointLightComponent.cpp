@@ -75,7 +75,7 @@ Vector3 PointLightComponent::GetPosition() const
     //------------------------------------------------------------------
     // Actor のワールド変換から平行移動成分を取り出し、点光源の位置に使う。
     //------------------------------------------------------------------
-    return GetOwner()->GetWorldTransform().GetTranslation();
+    return Vector3::Transform(mLocalOffset, GetOwner()->GetWorldTransform());
 }
 
 } // namespace toy
