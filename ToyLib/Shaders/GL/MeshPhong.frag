@@ -252,7 +252,7 @@ float ShadowPCF(
     float lit = sum / 25.0;
 
     // 真っ黒にしないゲーム寄り設定
-    return mix(0.5, 1.0, lit);
+    return mix(0.2, 1.0, lit);
 }
 
 
@@ -295,17 +295,10 @@ void main()
     vec3 L = normalize(-uScene.dirDirection.xyz);
 
     //----------------------------------------------------------
-    // Directional light
+    // Ambient and point lights
     //----------------------------------------------------------
 
-    vec3 dirLight = ComputeLighting(N, V, L);
-
-    vec3 lighting = uScene.ambientLight.xyz + dirLight;
-
-    //----------------------------------------------------------
-    // Point lights
-    //----------------------------------------------------------
-
+    vec3 lighting = uScene.ambientLight.xyz;
     for (int i = 0; i < uScene.numPointLights; ++i)
     {
         lighting += ComputePointLight(
@@ -319,7 +312,7 @@ void main()
     }
 
     //----------------------------------------------------------
-    // Shadow
+    // 平行光の影は環境光と点光源には適用しない。
     //----------------------------------------------------------
     float shadowFactor = 1.0;
     
@@ -349,6 +342,7 @@ void main()
         
         shadowFactor = mix(1.0, mix(s0, s1, t), uScene.shadowParams.w);
     }
+    lighting += ComputeLighting(N, V, L) * shadowFactor;
 
     //----------------------------------------------------------
     // Base color
@@ -380,7 +374,7 @@ void main()
         baseColor = vec4(uMaterial.baseColor, 1.0);
     }
 
-    baseColor.rgb *= lighting * shadowFactor;
+    baseColor.rgb *= lighting;
 
     //----------------------------------------------------------
     // Fog

@@ -207,7 +207,7 @@ float ShadowPCF_3x3(sampler2DShadow smp, mat4 lightVP, vec3 worldPos, float shad
     }
 
     float lit = sum / 9.0;
-    return mix(0.5, 1.0, lit);
+    return mix(0.2, 1.0, lit);
 }
 
 float ComputeShadow(float camDist)
@@ -249,7 +249,6 @@ void main()
 
     // lighting (GL互換：ambient + dir + point)
     vec3 lighting = uScene.ambientLight.xyz;
-    lighting += ComputeDirLight(N, V, L, specPower, toon);
 
     int nPL = clamp(uScene.numPointLights, 0, 8);
     for (int i = 0; i < nPL; ++i)
@@ -257,12 +256,14 @@ void main()
         lighting += ComputePointLight(uScene.pointLights[i], N, V, vWorldPos, specPower, toon);
     }
 
-    
+    // 平行光の影は環境光と点光源には適用しない。
     float shadowFactor = 1.0;
     if (uScene.shadowFlags.x != 0)
     {
         shadowFactor = ComputeShadow(camDist);
     }
+    lighting += ComputeDirLight(N, V, L, specPower, toon) * shadowFactor;
+
     // base color (texture or constant)
     // 0 は通常の UV、負の幅は地面の霧を無効化する。
     float tile = pc.overrideColor.w;
@@ -289,7 +290,7 @@ void main()
         baseColor = vec4(pc.baseColor_useTex.rgb, 1.0);
     }
 
-    vec3 litColor = baseColor.rgb * (lighting * shadowFactor);
+    vec3 litColor = baseColor.rgb * lighting;
     vec3 finalRgb = mix(uScene.fogColor.xyz, litColor, fogFactor);
 
     float alpha = pc.misc.w;
