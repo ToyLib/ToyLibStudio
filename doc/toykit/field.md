@@ -70,16 +70,16 @@ protected:
 ### Stage で地形を登録する
 
 1. 移動できる地面を `KitGear/Terrain/` に置きます。**F10 → Stage → Ground → + Add → Mesh** を開くと、このフォルダ以下の GLB、glTF が並びます。外部テクスチャなどはモデルからの相対位置を保ちます。
-2. **Position** はワールド座標、**Rotation (deg)** は XYZ 軸の回転角、**Scale** は各軸の正の倍率です。**Collision** をオンにしたメッシュのポリゴンをまとめて地形として登録します。
-3. **Play Area** を **Auto** にした地形全体の XZ 外接矩形から各辺を 1 単位内側に寄せます。余白は X、Z それぞれの幅の 10% が上限です。手動指定の範囲と地形の当たり判定は変わりません。離れた地面の間も矩形に含まれます。見えるだけの遠景は Collision をオフ、Play Area を **None** にします。
+2. **Position** はワールド座標、**Rotation (deg)** は XYZ 軸の回転角、**Scale** は各軸の正の倍率です。**Walkable** をオンにしたメッシュのポリゴンをまとめて地形として登録します。
+3. **Play Area** を **Auto** にした地形全体の XZ 外接矩形から各辺を 1 単位内側に寄せます。余白は X、Z それぞれの幅の 10% が上限です。手動指定の範囲と地形の当たり判定は変わりません。離れた地面の間も矩形に含まれます。見えるだけの遠景は Walkable をオフ、Play Area を **Off** にします。
 4. 一覧で行を選ぶと、その地形だけの設定が下に表示されます。**Duplicate** は同じアセットを参照する配置を複製します。**Remove** は選択した配置だけを取り除きます。**Save JSON + restart** で地形を作り直します。編集中の描画、当たり判定、Ground Snap は再起動前の地形を使います。
 
-`KitGear/Scenes/Meadow/Layout.json` の例です。`ground` は 1 件でも配列で指定します。省略した位置と回転はゼロ、倍率は 1、Collision はオン、Play Area は Auto です。
+`KitGear/Scenes/Meadow/Layout.json` の例です。`ground` は 1 件でも配列で指定します。省略した位置と回転はゼロ、倍率は 1、Walkable はオン、Play Area は Off です。JSON で Off を明示する場合は `"playArea": "None"` を指定します。
 
 ```json
 {
   "ground": [
-    { "model": "KitGear/Terrain/ground.glb" },
+    { "model": "KitGear/Terrain/ground.glb", "playArea": "Auto" },
     { "model": "KitGear/Terrain/hills.glb", "position": [0, 0, 80],
       "rotation": [0, 45, 0], "scale": [2, 1, 2],
       "collision": false, "playArea": "None" }
@@ -102,7 +102,7 @@ OniTaiji の [Field](../../Game/OniTaiji/KitGear/Scenes/Field/Layout.json) と [
 
 ### Stage で選択して微調整する
 
-**F10 → Stage → Ground → + Add → Terrain** でアセットを選び、位置、回転、倍率、Collision、Play Area を指定します。既存の地形を置き換える場合は、元の Ground を外してから保存します。
+**F10 → Stage → Ground → + Add → Terrain** でアセットを選び、位置、回転、倍率、Walkable、Play Area を指定します。既存の地形を置き換える場合は、元の Ground を外してから保存します。
 
 ```json
 {
@@ -128,12 +128,12 @@ Ground 一覧で GLB を選択し、**Terrain Edit...** でモデルの上面図
 
 ### 水平な地形を追加する
 
-**F10 → Stage → Ground → + Add → Plane** でモデルファイルなしの正方形を追加できます。追加時は原点を中心とする一辺 2000 の平面で、Collision は Default (On)、Play Area は Default (Auto) です。**Position X/Z** で中心の水平位置、**Height** で標高（ワールド Y）を指定します。Plane Size が一辺の長さ、Color が RGB です。地形用の平面はカメラに追従しません。回転と倍率は指定できません。
+**F10 → Stage → Ground → + Add → Plane** でモデルファイルなしの正方形を追加できます。追加時は原点を中心とする一辺 2000 の平面で、Walkable は Default (On)、Play Area は Default (Off) です。**Position X/Z** で中心の水平位置、**Height** で標高（ワールド Y）を指定します。Plane Size が一辺の長さ、Color が RGB です。地形用の平面はカメラに追従しません。回転と倍率は指定できません。
 
 ```json
 {
   "ground": [
-    { "model": "ToyKit/Terrain/Field.glb" },
+    { "model": "ToyKit/Terrain/Field.glb", "playArea": "Auto" },
     { "planeSize": 2000, "position": [0, -10, 0], "color": [0.35, 0.48, 0.25],
       "collision": true, "playArea": "None" }
   ]
@@ -144,14 +144,14 @@ Ground 一覧で GLB を選択し、**Terrain Edit...** でモデルの上面図
 
 ### 平面を海に切り替える
 
-**Stage → Ground → + Add → Ocean** で海を追加します。既存の平面は一覧で選び、**Ocean** をオンにすると海に切り替えられます。**Save JSON + restart** で反映します。**Position X/Z** が海面の中心の水平位置、**Height** が海面の標高、Deep Color が水の基本色です。Plane と Ocean はどちらも `position` に X、Y、Z の順で保存します。色、Collision、Play Area、Camera Floor の明示設定は切り替えても残ります。Collision、Play Area、Camera Floor は **Default** に戻すと地形種別に追従します。色は **Override Color** で上書きし、解除すると通常平面は白、海は深い青に戻ります。
+**Stage → Ground → + Add → Ocean** で海を追加します。既存の平面は一覧で選び、**Ocean** をオンにすると海に切り替えられます。**Save JSON + restart** で反映します。**Position X/Z** が海面の中心の水平位置、**Height** が海面の標高、Deep Color が水の基本色です。Plane と Ocean はどちらも `position` に X、Y、Z の順で保存します。色、Walkable、Play Area、Camera Floor の明示設定は切り替えても残ります。**Default** に戻すと Walkable と Camera Floor は地形種別に従い、Play Area はどの地形でも Off になります。色は **Override Color** で上書きし、解除すると通常平面は白、海は深い青に戻ります。
 
 ```json
 { "planeSize": 2000, "ocean": true, "position": [0, -7, 0],
   "collision": false, "cameraFloor": true, "playArea": "None" }
 ```
 
-**Camera Floor** は Ocean では既定でオン、通常の Plane ではオフです。オンにすると、平面の範囲内にある Orbit / Follow の視点を平面の高さ + 0.1 以上に保ちます。透視投影では、画面手前で水面が途切れないよう、近クリップ面の下端が平面より上に収まるまで視点を引き上げます。Collision がオフでも有効で、キャラクターの接地や固定カメラには影響しません。海面下に視点を移したい場合は **Off**（`"cameraFloor": false`）を選び、**Save JSON + restart** で反映します。
+**Camera Floor** は Ocean では既定でオン、通常の Plane ではオフです。オンにすると、平面の範囲内にある Orbit / Follow の視点を平面の高さ + 0.1 以上に保ちます。透視投影では、画面手前で水面が途切れないよう、近クリップ面の下端が平面より上に収まるまで視点を引き上げます。Walkable がオフでも有効で、キャラクターの接地や固定カメラには影響しません。海面下に視点を移したい場合は **Off**（`"cameraFloor": false`）を選び、**Save JSON + restart** で反映します。
 
 配置済みの海は Stage を開くと一時停止中でも波が動き、色やスライダーの変更をその場で確認できます。別タブに移ると元の海に戻り、Stage に戻ると下書きを再表示します。**Save JSON + restart** で保存し、**Revert All** で Stage と Layout の編集をまとめて破棄します。海の新規追加、位置、サイズ、接地判定は再起動後に反映されます。
 
@@ -175,7 +175,7 @@ Ground 一覧で GLB を選択し、**Terrain Edit...** でモデルの上面図
 
 Depth Color と Shore Foam は同じシーンの Ground に地形モデルがあるときに使えます。地形モデルを変更したときは保存して再起動すると高さマップが更新されます。OniTaiji の Field では Depth Range を 2.4、Foam Width を 0.45 に設定しています。
 
-海の JSON で Collision と Play Area を省略するとオフと None になります。OniTaiji の Field は海面の Collision をオフにし、海岸に向かって低くなる `KitGear/Terrain/FieldIsland.glb` で接地を判定します。波と反射の調整方法は [OceanComponent](../reference/toylib/07-environment.md#海) を参照してください。
+海の JSON で `collision` と `playArea` を省略すると、どちらもオフになります。OniTaiji の Field は海面の Walkable をオフにし、海岸に向かって低くなる `KitGear/Terrain/FieldIsland.glb` で接地を判定します。波と反射の調整方法は [OceanComponent](../reference/toylib/07-environment.md#海) を参照してください。
 
 ### コードから地形を作る場合
 
@@ -186,13 +186,14 @@ Depth Color と Shore Foam は同じシーンの Ground に地形モデルがあ
 ```cpp
 toy::kit::GroundDesc floor;
 floor.planeSize = 100.f;
+floor.autoPlayArea = true;
 floor.position = Vector3(0, -2, 0);
 floor.planeColor = Vector3(.35f, .48f, .25f);
 floor.cameraFloor = true;  // 通常の平面でも視点を平面より上に保つ
 SetPlayArea(PlaceGround(floor));
 ```
 
-同じ地面を二重に生成しないよう、コードで地形を置くシーンでは Layout の `ground` を省きます。`PlaceGround()` は地面メッシュを表示し、そのポリゴンを物理ワールドの地形として登録します。`GroundDesc` の `position`、`rotation`、`scale` も指定できます。戻り値は Auto と同じ余白を取った移動範囲です。メッシュを読み込めない場合やポリゴンが空の場合は `std::nullopt` を返します。登録した地形はシーン終了時に解除されます。
+同じ地面を二重に生成しないよう、コードで地形を置くシーンでは Layout の `ground` を省きます。`PlaceGround()` は地面メッシュを表示し、そのポリゴンを物理ワールドの地形として登録します。`GroundDesc` の `position`、`rotation`、`scale` も指定できます。`autoPlayArea` が true の場合は余白を取った移動範囲を返し、未指定または false の場合は `std::nullopt` を返します。メッシュを読み込めない場合やポリゴンが空の場合は `std::nullopt` を返します。登録した地形はシーン終了時に解除されます。
 
 ## 2. 移動範囲と境界表示を設定する
 

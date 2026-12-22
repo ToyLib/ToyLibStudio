@@ -168,7 +168,7 @@ private:
 
 **F10 → Stage → Ground** を開き、**Mesh** に `KitGear/Terrain/ground.glb` が表示されることを確認します。別の地形を試すには、ファイルを `KitGear/Terrain/` に置き、Mesh の一覧を開き直して選択します。最初の JSON に `ground` がない場合もこの操作で追加できます。
 
-まず **Collision** をオン、**Play Area** を **Auto** にします。変更したら **Save JSON + restart** で反映し、Hero が地面に立つことを確認します。変更前の地形で **Ground Snap** しないよう、NPC の配置は再起動後に行います。[複数の地形と移動範囲の設定](field.md#ground) も参照してください。
+まず **Walkable** をオン、**Play Area** を **Auto** にします。変更したら **Save JSON + restart** で反映し、Hero が地面に立つことを確認します。変更前の地形で **Ground Snap** しないよう、NPC の配置は再起動後に行います。[複数の地形と移動範囲の設定](field.md#ground) も参照してください。
 
 <a id="environment"></a>
 ## 5. 朝の草原を作って保存する

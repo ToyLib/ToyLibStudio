@@ -91,7 +91,7 @@ public:
             for (size_t i = 0; i < draft.desc.grounds.size(); ++i)
             {
                 const auto& entry = draft.desc.grounds[i];
-                if (entry.ocean && entry.autoPlayArea.value_or(false))
+                if (entry.ocean && entry.ResolveAutoPlayArea())
                 {
                     ImGui::TextColored({1,.75f,.35f,1},"Ground %zu: Auto includes the entire ocean.",i+1);
                 }
@@ -332,7 +332,7 @@ private:
                 entry.cameraFloor = floorMode == 0 ? std::nullopt : std::optional<bool>(floorMode == 1);
                 dirty = true;
             }
-            ImGui::SetItemTooltip("平面の範囲内で Orbit / Follow の視点を平面より上に保ちます。Collision には影響しません。");
+            ImGui::SetItemTooltip("平面の範囲内で Orbit / Follow の視点を平面より上に保ちます。Walkable には影響しません。");
             auto color = PlaneColor(entry);
             bool customColor = entry.planeColor.has_value();
             if (ImGui::Checkbox("Override Color", &customColor))
@@ -416,7 +416,7 @@ private:
         const GroundDesc defaults{.ocean = ocean};
         const char* collisions[] = {defaults.ResolveCollision() ? "Default (On)" : "Default (Off)", "On", "Off"};
         int collision = !entry.collision ? 0 : *entry.collision ? 1 : 2;
-        if (ImGui::Combo("Collision", &collision, collisions, 3))
+        if (ImGui::Combo("Walkable", &collision, collisions, 3))
         {
             if (collision == 0)
             {
@@ -428,8 +428,8 @@ private:
             }
             dirty = true;
         }
-        ImGui::SetItemTooltip("この地形の当たり判定を有効にします。");
-        const char* areas[] = {defaults.ResolveAutoPlayArea() ? "Default (Auto)" : "Default (None)", "Auto", "None"};
+        ImGui::SetItemTooltip("この地形を足場として使えるようにします。");
+        const char* areas[] = {"Default (Off)", "Auto", "Off"};
         int area = !entry.autoPlayArea ? 0 : *entry.autoPlayArea ? 1 : 2;
         if (ImGui::Combo("Play Area", &area, areas, 3))
         {
@@ -443,7 +443,7 @@ private:
             }
             dirty = true;
         }
-        ImGui::SetItemTooltip("Auto の全地形を囲む範囲を再起動時に計算します。Collision がオフでも対象です。海や遠景を除くには None を選びます。");
+        ImGui::SetItemTooltip("Auto の全地形を囲む範囲を再起動時に計算します。Walkable がオフでも対象です。海や遠景を除くには Off を選びます。");
         return dirty;
     }
 

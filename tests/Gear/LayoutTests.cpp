@@ -558,7 +558,7 @@ void SceneSettingsPaths()
     CHECK(single && single->desc.grounds.size() == 1);
     const auto& ground = single->desc.grounds.front();
     CHECK(!ground.collision.has_value() && !ground.autoPlayArea.has_value());
-    CHECK(ground.ResolveCollision() && ground.ResolveAutoPlayArea() && ground.axisScale == Vector3(1, 1, 1));
+    CHECK(ground.ResolveCollision() && !ground.ResolveAutoPlayArea() && ground.axisScale == Vector3(1, 1, 1));
     gear::LayoutDraft edit(*single);
     edit.desc.background2D = {true, "KitGear/Textures/Sky.png", BackgroundFit::Contain};
     edit.AddGround({.model="Terrain/B.glb", .position=Vector3(1,2,3),
@@ -601,9 +601,11 @@ void SceneSettingsPaths()
         {"planeSize":10,"ocean":true,"collision":true,"playArea":"Auto","color":[1,1,1]}
     ]})", groundError);
     CHECK(planes && planes->desc.grounds.size() == 2);
+    CHECK(!planes->desc.grounds[0].ResolveAutoPlayArea());
+    CHECK(planes->desc.grounds[1].ResolveAutoPlayArea());
     for (const auto& entry : planes->desc.grounds)
     {
-        CHECK(entry.ResolveCollision() && entry.ResolveAutoPlayArea() && entry.ResolvePlaneColor() == Vector3(1, 1, 1));
+        CHECK(entry.ResolveCollision() && entry.ResolvePlaneColor() == Vector3(1, 1, 1));
     }
     CHECK(!SaveJsonDraft(*sea, R"({"ground":[{"model":"x.glb","ocean":true}]})"));
     CHECK(!ocean.oceanSettings.shore.depthColor && !ocean.oceanSettings.shore.foamEnabled);
@@ -661,7 +663,7 @@ void SceneSettingsPaths()
     const auto& inherited = changed->desc.grounds[1];
     const auto& fixed = changed->desc.grounds[2];
     CHECK(!inherited.collision.has_value() && !inherited.autoPlayArea.has_value() && !inherited.planeColor);
-    CHECK(inherited.ResolveCollision() && inherited.ResolveAutoPlayArea());
+    CHECK(inherited.ResolveCollision() && !inherited.ResolveAutoPlayArea());
     CHECK(inherited.ResolvePlaneColor() == Vector3(1, 1, 1));
     CHECK(fixed.collision == false && fixed.autoPlayArea == false);
     CHECK(!fixed.ResolveCollision() && !fixed.ResolveAutoPlayArea());
@@ -695,7 +697,7 @@ void GroundSelection()
             {
                 plane.ocean = mode;
                 CHECK(plane.ResolveCollision() == flag.value_or(!mode));
-                CHECK(plane.ResolveAutoPlayArea() == flag.value_or(!mode));
+                CHECK(plane.ResolveAutoPlayArea() == flag.value_or(false));
                 CHECK(plane.ResolveCameraFloor() == flag.value_or(mode));
                 CHECK(ParseSceneLayout(SceneLayoutJson(restored.layout)) == restored.layout);
             }
@@ -821,7 +823,7 @@ void GeneratedTerrain()
     CHECK(TerrainAsset::Load(copy).grid.heights[16*33+16] == 1);
 
     // Headless runtime still uses the height field when no texture backend is available.
-    std::ofstream(dir/"Layout.json") << R"({"ground":[{"terrain":"KitGear/Terrain/Hill.terrain.json",
+    std::ofstream(dir/"Layout.json") << R"({"ground":[{"terrain":"KitGear/Terrain/Hill.terrain.json","playArea":"Auto",
         "position":[3,4,7],"axisScale":[2,3,1]}]})";
     struct Hills : IScene { const char* GetSceneID() const override { return "Hills"; } };
     toy::Application app;
@@ -859,7 +861,7 @@ void TerrainEditing()
         const auto p = mesh.vertices[i];
         mesh.BeginStroke();
         mesh.Brush(gear::TerrainMesh::RaiseLower,p.x,p.z,10,.5f,0);
-        CHECK(mesh.vertices[i].y == p.y + .5f);
+        CHECK(std::abs(mesh.vertices[i].y - (p.y + .5f)) < .000001f);
         mesh.Brush(gear::TerrainMesh::RaiseLower,p.x,p.z,10,-1,0);
         CHECK(mesh.vertices[i].y < p.y);
         mesh.Undo();

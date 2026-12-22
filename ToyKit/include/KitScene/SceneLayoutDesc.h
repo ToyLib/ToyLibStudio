@@ -116,7 +116,7 @@ struct OceanSettings
     }
 };
 
-// 地形 1 件の配置設定。歩行範囲の自動計算から外したい地形は autoPlayArea を false にする。
+// 地形 1 件の配置設定。移動範囲の自動計算に含める地形だけ autoPlayArea を true にする。
 struct GroundDesc
 {
     bool operator==(const GroundDesc&) const = default;
@@ -125,7 +125,7 @@ struct GroundDesc
     Quaternion rotation { Quaternion::Identity };
     float scale         { 1.0f };
     Vector3 axisScale   { 1, 1, 1 };
-    // 未指定なら地形種別に追従する。実行とプレビューでは Resolve 系の値を使う。
+    // 当たり判定は未指定なら地形種別に追従する。実行とプレビューでは Resolve 系の値を使う。
     std::optional<bool> collision;
     std::optional<bool> autoPlayArea;
     std::optional<float> planeSize; // model の代わりに固定の水平面を生成
@@ -137,7 +137,7 @@ struct GroundDesc
     std::optional<bool> cameraFloor;
     bool ResolveCameraFloor() const { return cameraFloor.value_or(ocean); }
     bool ResolveCollision() const { return collision.value_or(!ocean); }
-    bool ResolveAutoPlayArea() const { return autoPlayArea.value_or(!ocean); }
+    bool ResolveAutoPlayArea() const { return autoPlayArea.value_or(false); }
     Vector3 ResolvePlaneColor() const
     {
         return planeColor.value_or(ocean ? Vector3(.015f, .12f, .26f) : Vector3(1, 1, 1));

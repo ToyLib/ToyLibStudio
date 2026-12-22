@@ -28,8 +28,8 @@
       "scale": 1.0
     },
     {
-      "ocean": true,
       "planeSize": 2000.0,
+      "playArea": "None",
       "position": [
         0.0,
         0.0,
@@ -58,7 +58,7 @@
       "type": "Master"
     },
     {
-      "onTop": false,
+      "onTop": true,
       "position": [
         -20.0,
         3.0,
@@ -73,7 +73,7 @@
       "type": "Noriko"
     },
     {
-      "onTop": false,
+      "onTop": true,
       "position": [
         -10.0,
         3.0,
@@ -88,7 +88,7 @@
       "type": "Noriko"
     },
     {
-      "onTop": false,
+      "onTop": true,
       "position": [
         0.0,
         3.0,
@@ -103,7 +103,7 @@
       "type": "Noriko"
     },
     {
-      "onTop": false,
+      "onTop": true,
       "position": [
         10.0,
         3.0,
@@ -118,7 +118,7 @@
       "type": "Noriko"
     },
     {
-      "onTop": false,
+      "onTop": true,
       "position": [
         20.0,
         3.0,
@@ -133,7 +133,7 @@
       "type": "Noriko"
     },
     {
-      "onTop": false,
+      "onTop": true,
       "position": [
         40.0,
         3.0,
@@ -148,7 +148,7 @@
       "type": "Noriko"
     },
     {
-      "onTop": false,
+      "onTop": true,
       "position": [
         50.0,
         3.0,

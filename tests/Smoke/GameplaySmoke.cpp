@@ -1547,13 +1547,15 @@ void CheckMenus(toy::Application& app)
     GroundDesc plane;
     plane.position = Vector3(5, -2, 3);
     plane.planeSize = 20;
+    CHECK(!run->PlaceGround(plane));
+    GroundDesc sea = plane;
+    plane.autoPlayArea = true;
     auto area = run->PlaceGround(plane);
     CHECK(area && area->min == Vector3(-4,0,-6) && area->max == Vector3(14,0,12));
     toy::GroundHit hit;
     CHECK(app.GetPhysWorld()->Terrain().HighestAt(Vector3(6,5,3), hit) && hit.y == -2);
     CHECK(!app.GetPhysWorld()->Terrain().HighestAt(Vector3(16,5,3), hit));
     CHECK(app.GetPhysWorld()->Terrain().HighestAt(Vector3(14.5f,5,3), hit));
-    GroundDesc sea = plane;
     sea.ocean = true;
     CHECK(!run->PlaceGround(sea));
     CHECK(!app.GetPhysWorld()->Terrain().HighestAt(Vector3(6,5,3), hit));
