@@ -395,9 +395,16 @@ void CheckPlayerDesigner(toy::Application& app, bool lua)
     CHECK(states.Current() == "Field" && test.Actions().Active().empty());
     test.ProcessInput(toy::InputState::FromPressed({toy::Button::L2, toy::Button::B}));
     CHECK(test.Body().IsAttacking());
+    auto* flash = test.Body().GetActorHandle().Resolve()->GetComponent<toy::PointLightComponent>();
+    CHECK(flash && !flash->IsEnabled());
+    test.Body().OnAttackHit().Emit({target->GetActorHandle().Resolve(), target->GetPosition(), 10, 90});
+    CHECK(flash->IsEnabled());
     test.Body().ReceiveHit({{"damage", 1}});
     test.Update(.016f);
     CHECK(test.Actions().Active().empty());
+    CHECK(flash->IsEnabled());
+    for (int i = 0; i < 8; ++i) test.Update(.016f);
+    CHECK(!flash->IsEnabled());
 }
 
 // 同じ個体の値を C++ と Lua から更新し、次の索敵前に比率と表示が揃うことを確認する。
