@@ -413,20 +413,15 @@ void SceneCharacters::Update(float dt)
     {
         npc->Update(dt);
     }
-    auto canAct = [](const Character& body) {
-        return body.IsMovable() && !body.IsPlayingAnimationOnce();
-    };
+    // 攻撃中も Action と常駐処理を進める。新しい行動の可否は各 Agent が判断する。
     for (auto& companion : mActive->companions)
     {
-        if (canAct(companion->GetBody()))
-        {
-            companion->Update(dt);
-        }
+        companion->Update(dt);
     }
     for (auto& spawner : mActive->spawners)
     {
         spawner.Update(dt, mActive->enemies);
     }
-    mActive->enemies.Update(dt, canAct);
+    mActive->enemies.Update(dt);
 }
 } // namespace toy::kit::detail

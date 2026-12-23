@@ -652,6 +652,66 @@ void CheckStatusTraits(toy::Application& app)
     }
 }
 
+// 直接 Runtime を呼ばず、シーンに配置した敵と仲間の攻撃中の更新を観測する。
+void CheckSceneCombatUpdates(toy::Application& app)
+{
+    namespace rt = toy::kit::runtime;
+    using namespace toy::kit::character;
+    struct Scene : IScene
+    {
+        using IScene::RegisterEnemy;
+        using IScene::RegisterCompanion;
+        explicit Scene(Character& player) : hero(player) {}
+        Character& hero;
+        void SpawnCharacters() override { SetCharacterPlayer(hero); }
+        void DefineWorld() override
+        {
+            SceneLayoutDesc layout;
+            layout.companions.push_back({.type = "Ninja"});
+            layout.spawners.push_back({.type = "Cactoro", .points = {{Vector3::UnitZ}}});
+            SetLayout(std::move(layout));
+        }
+    };
+    struct Fighter
+    {
+        CharacterDesc data;
+        rt::CharacterRuntime* actor = nullptr;
+        int ticks = 0;
+
+        auto Create(toy::Application* app, Vector3 pos, Prefab* player)
+        {
+            auto registry = rt::CharacterRegistry::ForProject("Game/OniTaiji", data);
+            registry.binders.push_back([this](auto&, auto*, auto&, const auto&) {
+                return rt::CharacterRegistry::Resident{{}, [this](float) { ++ticks; }};
+            });
+            auto result = std::make_unique<rt::CharacterRuntime>(app, data, AgentPlacement{pos}, player, registry);
+            actor = result.get();
+            return result;
+        }
+    };
+    Character player(&app, MakePlayerCreateInfo(ReadCharacter("Game/OniTaiji/KitGear/Characters/Toby.json")));
+    Fighter enemy{ReadCharacter("Game/OniTaiji/KitGear/Characters/Cactoro.json")};
+    Fighter ally{ReadCharacter("Game/OniTaiji/KitGear/Characters/Ninja.json")};
+    Scene scene(player);
+    scene.RegisterEnemy("Cactoro", [&](auto* a, Vector3 pos, Prefab* target) { return enemy.Create(a, pos, target); });
+    scene.RegisterCompanion("Ninja", [&](auto* a, Vector3 pos, Prefab& leader) { return ally.Create(a, pos, &leader); });
+    scene.Init({&app});
+    app.GetActorManager()->Update(.6f, false); // 敵の出現フェードを完了する。
+    for (auto* fighter : {&enemy, &ally})
+    {
+        CHECK(fighter->actor);
+        auto& body = fighter->actor->GetBody();
+        const auto& motions = fighter->data.motions;
+        CHECK(body.IsActive() && body.PlayAttack(motions.attack, motions.idle, {0.f, 1.f}));
+        CHECK(body.IsAttacking() && !body.IsMovable());
+        fighter->ticks = 0;
+    }
+    scene.Tick(.016f);
+    CHECK(enemy.ticks == 1);
+    CHECK(ally.ticks == 1);
+    scene.Unload();
+}
+
 // 戦闘中のキャラクターを進め、攻撃や被弾に伴う状態変化を実際のゲーム環境で確認する。
 void CheckFighters(toy::Application& app)
 {
@@ -2775,6 +2835,8 @@ struct SmokeApp : toy::Application
         CheckPlayerDesigner(*this, true);
         GetActorManager()->Finalize();
         CheckStatusTraits(*this);
+        GetActorManager()->Finalize();
+        CheckSceneCombatUpdates(*this);
         GetActorManager()->Finalize();
         CheckFighters(*this);
         GetActorManager()->Finalize();
