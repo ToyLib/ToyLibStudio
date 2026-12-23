@@ -29,7 +29,8 @@ Projectile::Projectile(toy::Application* app, const ProjectileDesc& desc)
     }
 }
 
-void Projectile::StartMotion(Vector3 direction, ProjectileMotionDesc desc, const ColliderComponent* target)
+void Projectile::StartMotion(Vector3 direction, ProjectileMotionDesc desc, const ColliderComponent* target,
+                             ProjectileBehavior behavior)
 {
     if (HasHit() || IsExpired())
     {
@@ -40,6 +41,7 @@ void Projectile::StartMotion(Vector3 direction, ProjectileMotionDesc desc, const
         mMove = GetActor()->CreateComponent<toy::AgentMoveComponent>();
     }
     mMotion.emplace(direction, desc, target);
+    mMotion->SetBehavior(std::move(behavior));
     SetCollisionEnabled(!mMotion->IsCharging());
 }
 

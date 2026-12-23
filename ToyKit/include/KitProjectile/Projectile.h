@@ -19,7 +19,8 @@ public:
     ~Projectile() override = default;
 
     // 標準軌道を使う場合だけ生成直後に設定し、所有者が毎フレーム UpdateMotion を呼ぶ。
-    void StartMotion(Vector3 direction, ProjectileMotionDesc desc, const ColliderComponent* target = nullptr);
+    void StartMotion(Vector3 direction, ProjectileMotionDesc desc, const ColliderComponent* target = nullptr,
+                     ProjectileBehavior behavior = {});
     void UpdateMotion(float dt, const ColliderComponent* lockedTarget = nullptr);
 
     // 発射者をダメージの発生元として記録する。発射者の寿命は延長しない。

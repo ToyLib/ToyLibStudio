@@ -261,6 +261,28 @@ void ProjectileFlight()
     Body target(app), other(app);
     auto* locked = target.AddCollider(10, toy::C_ENEMY_TEAM);
     auto* swapped = other.AddCollider(-10, toy::C_ENEMY_TEAM);
+    auto script = LuaProjectileBehavior(R"(
+        function onTick(t, dt, locked)
+            if t < .25 then return "Straight" end
+            if t < .5 then return "Stop" end
+            return "Home"
+        end
+    )");
+    ProjectileBehavior native = [](const FlightContext& ctx) {
+        return ctx.elapsed < .25f ? "Straight" : ctx.elapsed < .5f ? "Stop" : "Home";
+    };
+    for (const auto& behavior : {native, script})
+    {
+        ProjectileMotion flight(Vector3::UnitZ, {.speed = 4, .homingRate = 4}, locked);
+        flight.SetBehavior(behavior);
+        auto p = flight.Advance(Vector3::Zero, .25f, locked);
+        CHECK(p == Vector3::UnitZ);
+        CHECK(flight.Advance(p, .25f, locked) == p);
+        const auto heading = flight.StepDisplacement(p, .25f, locked);
+        CHECK(heading.x > .9f && heading.z < 0);
+        CHECK(flight.StepDisplacement(p + heading, .25f, swapped) == heading);
+        CHECK(flight.StepDisplacement(p + heading * 2, .25f) == heading);
+    }
     ProjectileMotion straight(Vector3(0, 0, 2), {.speed = 10}, locked);
     CHECK(straight.Advance(Vector3::Zero, .5f, locked) == Vector3(0, 0, 5));
     ProjectileMotion motion(Vector3::UnitZ, {.speed = 4, .chargeSec = .5f, .homingRate = 2}, locked);

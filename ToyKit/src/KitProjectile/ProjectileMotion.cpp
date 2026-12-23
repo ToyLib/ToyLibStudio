@@ -2,6 +2,8 @@
 #include "KitPrefab/Prefab.h"
 #include "Physics/ColliderComponent.h"
 #include <algorithm>
+#include <stdexcept>
+#include "Utils/Log.h"
 
 namespace toy::kit {
 
@@ -34,7 +36,27 @@ Vector3 ProjectileMotion::StepDisplacement(const Vector3& position, float dt, co
         return Vector3::Zero;
     }
     // 生成時の対象とロック先が異なる間は、直前の進行方向を保つ。
-    if (mHomingRate > 0.f && mTargetId && Prefab::TargetId(lockedTarget) == mTargetId)
+    const bool locked = mTargetId && Prefab::TargetId(lockedTarget) == mTargetId;
+    bool home = locked && mHomingRate > 0.f;
+    if (mBehavior && !IsCharging())
+    {
+        try
+        {
+            const auto action = mBehavior({mElapsed, dt, locked});
+            mElapsed += dt;
+            if (action == "Stop") return Vector3::Zero;
+            if (action == "Straight") home = false;
+            else if (action != "Home") throw std::invalid_argument("Unknown flight action: " + action);
+        }
+        catch (const std::exception& error)
+        {
+            toy::LogError("Projectile behavior: %s", error.what());
+            mBehavior = {};
+            mHomingRate = 0;
+            home = false;
+        }
+    }
+    if (home)
     {
         Vector3 desired = lockedTarget->GetCenterPosition() - position;
         if (desired.LengthSq() > Math::NearZeroEpsilon)

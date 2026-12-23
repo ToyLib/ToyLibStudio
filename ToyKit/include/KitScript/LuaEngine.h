@@ -44,6 +44,7 @@ public:
 
 private:
     friend class runtime::LuaStateBehavior;
+    friend class FlightScript;
     std::filesystem::path mStandardRoot;
     bool mModule = false;
     LuaLog* mConsole = nullptr;

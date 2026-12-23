@@ -2,6 +2,7 @@
 
 #include "Utils/MathUtil.h"
 #include <cstdint>
+#include "KitProjectile/ProjectileBehavior.h"
 
 namespace toy { class ColliderComponent; }
 
@@ -19,12 +20,19 @@ class ProjectileMotion
 {
 public:
     ProjectileMotion(Vector3 direction, ProjectileMotionDesc desc, const ColliderComponent* target = nullptr);
+    void SetBehavior(ProjectileBehavior behavior)
+    {
+        mBehavior = std::move(behavior);
+        mElapsed = 0;
+    }
     bool IsCharging() const { return mChargeRemaining > 0.f; }
     // 1 回の更新で適用するワールド変位。溜めが終了する更新もゼロ。
     Vector3 StepDisplacement(const Vector3& position, float dt, const ColliderComponent* lockedTarget = nullptr);
     Vector3 Advance(const Vector3& position, float dt, const ColliderComponent* lockedTarget = nullptr);
 
 private:
+    ProjectileBehavior mBehavior;
+    float mElapsed = 0;
     Vector3 mDirection;
     float mSpeed;
     float mChargeRemaining;
