@@ -25,6 +25,7 @@ struct OrbitDesc
     float startDeg = 0;
     float arcDeg = 360;
     bool radial = false;
+    float startHeight = 0; // 発動者を基準にした周回開始時の高さ
 };
 
 // Projectiles/*.json と Designer の編集値。orbit がある場合は弾幕として生成する。

@@ -1,0 +1,21 @@
+{
+  "format": "ToyKit.Projectile.1",
+  "particle": "Heal",
+  "motion": {
+    "speed": 0,
+    "chargeSec": 0,
+    "homingRate": 0
+  },
+  "flightSec": 2,
+  "orbit": {
+    "count": 1,
+    "radius": 2,
+    "startHeight": 5,
+    "startDeg": 90,
+    "arcDeg": 360,
+    "radial": false,
+    "orbitSec": 2,
+    "intervalSec": 0
+  },
+  "groupScript": "HealSpiral.lua"
+}

@@ -52,6 +52,12 @@ ball.SetVisible(true);
 
 弾幕では `MakeGroupBehavior(asset)` から `ProjectileGroup` を作り、各弾に固定の番号を割り当てます。[Toby の発射処理](../../../Game/OniTaiji/src/Toby.cpp) と [Projectile Designer](../../../ToyKitGear/Apps/ProjectileDesigner/README.md) も参照してください。
 
+## 発動者に追従する演出
+
+[ProjectileEffect](../../../ToyKit/include/KitProjectile/ProjectileEffect.h) は衝突判定を持たない粒子をまとめて再生します。生成時に `ProjectileAsset` と中心座標を渡し、毎フレーム `Update(dt, center)` に発動者の位置を渡します。`IsExpired()` が true になったら所有者が回収します。
+
+`orbit.startHeight` は初期の高さです。グループの C++ Behavior は `ctx.orbit` の `angularDegPerSec` と `verticalPerSec` に書き込めます。Lua では Action 名の後に同じ順で角速度と上下速度を返します。[Heal の例](../../../Game/OniTaiji/KitGear/Scripts/Projectiles/HealSpiral.lua) は離脱せず、寿命まで周回します。
+
 ## 飛翔体の直進と追尾
 
 [ProjectileMotion](../../../ToyKit/include/KitProjectile/ProjectileMotion.h) を使う場合は、発射時に一度だけ軌道を設定します。既存の `SetPosition()` で独自の軌道を与える使い方も維持しています。

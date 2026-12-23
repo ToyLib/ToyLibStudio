@@ -114,7 +114,7 @@ std::string ProjectileJson(const ProjectileDesc& d)
     {
         const auto& o = *d.orbit;
         j["orbit"] = {{"count",o.count},{"radius",o.radius},{"orbitSec",o.orbitSec},{"intervalSec",o.intervalSec},
-                      {"startDeg",o.startDeg},{"arcDeg",o.arcDeg},{"radial",o.radial}};
+                      {"startDeg",o.startDeg},{"arcDeg",o.arcDeg},{"radial",o.radial},{"startHeight",o.startHeight}};
     }
     return j.dump(2);
 }
@@ -143,11 +143,12 @@ ProjectileDesc ReadProjectile(const fs::path& file)
     if (j.contains("orbit"))
     {
         const auto& o = j.at("orbit");
-        detail::CheckKeys(o, {"count","radius","orbitSec","intervalSec","startDeg","arcDeg","radial"});
+        detail::CheckKeys(o, {"count","radius","orbitSec","intervalSec","startDeg","arcDeg","radial","startHeight"});
         if (!o.at("count").is_number_integer() || o.at("count") < 1 || o.at("count") > MaxProjectileCount)
             throw std::invalid_argument("Invalid projectile count");
         d.orbit = OrbitDesc{o.at("count").get<int>(), Number(o,"radius"), Number(o,"orbitSec"),
-                            Number(o,"intervalSec"), Number(o,"startDeg"), Number(o,"arcDeg"), o.at("radial").get<bool>()};
+                            Number(o,"intervalSec"), Number(o,"startDeg"), Number(o,"arcDeg"), o.at("radial").get<bool>(),
+                            o.contains("startHeight") ? Number(o,"startHeight") : 0.f};
     }
     ValidateProjectile(d);
     return d;

@@ -5,12 +5,21 @@
 
 namespace toy::kit {
 
-// 飛行開始からの時間。溜めとグループ制御中は個別の時計を進めない。
+// 角速度は度/秒、上下速度はワールド単位/秒。
+struct OrbitRates
+{
+    float angularDegPerSec;
+    float verticalPerSec;
+};
+
+// 溜めとグループ制御中は個別の時計を進めない。
 struct FlightContext
 {
     float elapsed;
     float dt;
     bool hasTarget;
+    // グループだけが更新できる周回速度。変更はその更新から離脱まで維持する。
+    OrbitRates* orbit = nullptr;
 };
 
 // 戻り値は 1 更新分の Action ID。C++ と Lua は同じ実行処理を使う。

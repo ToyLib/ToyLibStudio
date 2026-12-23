@@ -313,6 +313,14 @@ void ProjectileFlight()
     CHECK(invalid([](auto& j) { j["individualScript"] = "Missing.lua"; }));
     std::ofstream(home) << "function onTick(t) return 'Home' end";
     CHECK(invalid([](auto&) {}));
+    GroupBehavior spiral({.count = 1, .radius = 2, .startDeg = 90, .startHeight = 5}, 0,
+        [](const FlightContext& ctx) {
+            CHECK(ctx.orbit);
+            *ctx.orbit = {-480.f, -2.5f};
+            return "Orbit";
+        });
+    spiral.Tick(.75f);
+    CHECK((spiral.Slot(0).offset - Vector3(0, 3.125f, 2)).LengthSq() < .00001f);
     auto group = MakeGroupBehavior(saved);
     group.Tick(.125f);
     CHECK(group.Slot(0).release && MakeProjectileBehavior(saved)({}) == "Home");

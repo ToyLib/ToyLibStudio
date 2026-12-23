@@ -6,7 +6,7 @@
 #include "GearEditor/PreviewGuides.h"
 #include "KitProjectile/ProjectileDesc.h"
 #include "KitProjectile/ProjectileGroup.h"
-#include "KitProjectile/Projectile.h"
+#include "KitProjectile/ProjectileEffect.h"
 #include "KitParticle/ParticleDefinition.h"
 #include "Physics/ColliderComponent.h"
 #include "ToyLib.h"
@@ -31,8 +31,8 @@ struct Editor
     float pitch = 1.46f, distance = 22, elapsed = 0;
     Vector3 aim{3,0,6};
     std::unique_ptr<Projectile> target;
-    std::vector<std::unique_ptr<Projectile>> shots;
-    std::unique_ptr<ProjectileGroup> group;
+    Vector3 center = Vector3::Zero;
+    std::unique_ptr<ProjectileEffect> effect;
     std::vector<std::deque<Vector3>> trails;
 
     explicit Editor(toy::Application& owner) : app(owner)
@@ -44,8 +44,7 @@ struct Editor
 
     void Stop()
     {
-        group.reset();
-        shots.clear();
+        effect.reset();
         trails.clear();
         target.reset();
         elapsed = 0;
@@ -60,6 +59,8 @@ struct Editor
         if (!next.desc.groupScript.empty()) originals[next.desc.groupScript] = next.groupSource;
         Stop();
         asset = std::move(next);
+        center = Vector3::Zero;
+        pitch = draft.orbit && draft.orbit->startHeight != 0 ? .45f : 1.46f;
         opened = path;
         original = path.empty() ? "" : ProjectileJson(draft);
         id = path.stem().string();
@@ -184,28 +185,15 @@ struct Editor
         Stop();
         diagnostic.clear();
         ValidateProjectileAsset(asset);
-        const auto desc = MakeProjectileCreateInfo(app, draft);
         ProjectileCreateInfo marker;
-        marker.lifeTime = desc.lifeTime;
+        marker.lifeTime = draft.LifeTime();
         marker.colliderHalfSize = .1f;
         target = std::make_unique<Projectile>(&app, marker);
         target->SetPosition(aim);
-        std::optional<GroupBehavior> pattern;
-        if (draft.orbit)
-        {
-            pattern.emplace(*draft.orbit, draft.motion.speed, ScriptBehavior(asset.groupSource, true));
-            group = std::make_unique<ProjectileGroup>(*pattern);
-        }
-        const int count = pattern ? pattern->Count() : 1;
-        for (int i = 0; i < count; ++i)
-        {
-            auto& shot = shots.emplace_back(std::make_unique<Projectile>(&app, desc));
-            if (pattern) shot->SetPosition(pattern->Slot(i).offset);
-            shot->StartMotion(Lock() ? aim : Vector3::UnitZ, draft.motion, Lock(), ScriptBehavior(asset.individualSource, false));
-            if (pattern) group->Attach(i, *shot);
-            shot->SetVisible(true);
-            trails.emplace_back().push_back(shot->GetPosition());
-        }
+        effect = std::make_unique<ProjectileEffect>(app, asset, center, Lock() ? aim - center : Vector3::UnitZ,
+            Lock(), [this](const auto& source, bool shared) { return ScriptBehavior(source, shared); });
+        for (size_t i = 0; i < effect->Count(); ++i)
+            trails.emplace_back().push_back(effect->Shot(i).GetPosition());
         status = "Playing";
         play = false;
     }
@@ -216,11 +204,10 @@ struct Editor
         {
             if (!pending.empty()) Switch();
             if (play) Start();
-            if (shots.empty()) return;
-            if (shots.front()->IsExpired())
+            if (!effect) return;
+            if (effect->IsExpired())
             {
-                group.reset();
-                shots.clear();
+                effect.reset();
                 target.reset();
                 play = loop;
                 status = "Finished";
@@ -228,11 +215,10 @@ struct Editor
             }
             elapsed += dt;
             target->SetPosition(aim);
-            if (group) group->Update(dt, Vector3::Zero);
-            for (size_t i = 0; i < shots.size(); ++i)
+            effect->Update(dt, center, Lock());
+            for (size_t i = 0; i < effect->Count(); ++i)
             {
-                shots[i]->UpdateMotion(dt, Lock());
-                trails[i].push_back(shots[i]->GetPosition());
+                trails[i].push_back(effect->Shot(i).GetPosition());
                 if (trails[i].size() > 160) trails[i].pop_front();
             }
         }
@@ -308,6 +294,7 @@ struct Editor
             if (ImGui::Button("Spiral")) { o = {16,2,.2f,.06f,0,360,true}; dirty = true; }
             dirty |= ImGui::DragInt("Count", &o.count, 1, 1, MaxProjectileCount, "%d", ImGuiSliderFlags_AlwaysClamp);
             field("Radius", o.radius);
+            dirty |= ImGui::DragFloat("Start height", &o.startHeight, .05f);
             dirty |= ImGui::SliderFloat("Start angle", &o.startDeg, -180, 180);
             dirty |= ImGui::SliderFloat("Arc", &o.arcDeg, 1, 360);
             field("Orbit (s)", o.orbitSec);
@@ -323,6 +310,7 @@ struct Editor
         ImGui::SeparatorText("Preview");
         if (ImGui::Checkbox("Lock target", &aiming) && aiming) play = true;
         ImGui::DragFloat3("Target", &aim.x, .1f);
+        ImGui::DragFloat3("Caster", &center.x, .1f);
         ImGui::SliderFloat("Zoom", &distance, 2, 120);
         ImGui::SliderFloat("Elevation", &pitch, .1f, 1.56f);
     }
@@ -349,7 +337,7 @@ struct Editor
         if (!name.empty() || !code.empty())
         {
             dirty |= ImGui::InputText("Lua file", &name);
-            ImGui::TextDisabled("%s", label[0] == 'G' ? "Orbit / Release" : "Straight / Stop / Home");
+            ImGui::TextDisabled("%s", label[0] == 'G' ? "Orbit / Release [, deg/s, height/s]" : "Straight / Stop / Home");
             dirty |= ImGui::InputTextMultiline("##Lua", &code, {-1,110});
         }
         ImGui::PopID();

@@ -5,7 +5,7 @@
 #include "TobyBehavior.h"
 #include "KitCharacter/StateMachinePresets.h"
 #include "FireBall.h"
-#include "HealEffect.h"
+#include "KitProjectile/ProjectileEffect.h"
 #include "KitCore/Audio.h"
 #include "KitGameplay/Cooldown.h"
 #include "KitGameplay/MovementUtil.h"
@@ -25,7 +25,8 @@ struct TobyState
     std::vector<std::unique_ptr<FireBall>> shots;
     std::vector<std::unique_ptr<toy::kit::ProjectileGroup>> groups;
     toy::kit::ProjectileAsset flight;
-    std::unique_ptr<HealEffect> heal;
+    toy::kit::ProjectileAsset healAsset;
+    std::unique_ptr<toy::kit::ProjectileEffect> heal;
     toy::kit::Cooldown swordFlash;
 
     void FlashSword()
@@ -50,6 +51,7 @@ struct TobyState
         : app(app), body(body), motions(motions)
     {
         flight = toy::kit::LoadProjectile(app->GetAssetManager()->ResolvePath(toy::Mount::KitGear, "Projectiles/OrbitVolley.json"));
+        healAsset = toy::kit::LoadProjectile(app->GetAssetManager()->ResolvePath(toy::Mount::KitGear, "Projectiles/Heal.json"));
         body.SetAnimationSpeed(1.5f);
         body.OnDamaged().Connect([&body, death = motions.death](const auto&) {
             // 致死ダメージの瞬間に攻撃判定とロックを解除し、死亡モーションを通常速度で流す。
@@ -92,8 +94,8 @@ struct TobyState
         }
         if (heal)
         {
-            heal->Update(body.GetPosition());
-            if (heal->IsFinished())
+            heal->Update(dt, body.GetPosition());
+            if (heal->IsExpired())
             {
                 heal.reset();
             }
@@ -166,7 +168,7 @@ public:
     void OnActivate(toy::kit::Character& body) override
     {
         onitaiji::Heal(body, 30);
-        State().heal = std::make_unique<HealEffect>(State().app, body.GetPosition());
+        State().heal = std::make_unique<toy::kit::ProjectileEffect>(*State().app, State().healAsset, body.GetPosition());
     }
 };
 

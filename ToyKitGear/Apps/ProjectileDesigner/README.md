@@ -10,6 +10,14 @@
 - 変更後は **Play / Restart** で反映する。別名保存には未使用の Name を入力する。編集中の設定を破棄して開き直すには Discard changes を使う。
 - Toby は生成時に [OrbitVolley.json](../../../Game/OniTaiji/KitGear/Projectiles/OrbitVolley.json) を読む。変更後は保存してゲームを起動し直す。単発の設定は [FireBall.json](../../../Game/OniTaiji/KitGear/Projectiles/FireBall.json) に残してある。
 
+## Heal から螺旋の弾幕を作る
+
+OniTaiji の [Heal.json](../../../Game/OniTaiji/KitGear/Projectiles/Heal.json) を開き、**Play / Restart** を押す。**Caster** を動かすと周回の中心が追従する。**Count** を 1 から 4 に変えて再生すると、4 個の光が等間隔で降りる。元の回復演出を残す場合は別名で保存する。
+
+**Start height** は発動者の足元からの高さ、**Radius** は周回半径。開始角 90 度で +Z 側から始まる。[HealSpiral.lua](../../../Game/OniTaiji/KitGear/Scripts/Projectiles/HealSpiral.lua) の `return "Orbit", -480, -2.5` は毎秒 −480 度の回転と毎秒 2.5 の下降を指定する。第 2・第 3 戻り値を省略すると直前の速度を保つ。初期の角速度は Speed と Radius から決まり、上下速度は 0。Release 後は通常の飛行に切り替わる。
+
+Toby の回復演出は衝突判定を持たない。粒子を増やしても HP 回復は詠唱の発動時に一度だけ行われる。
+
 ## 外部 Lua の編集
 
 **Individual Behavior** と **Group Behavior** から既存の Lua ファイルを選ぶ。**New Lua...** でひな形を作成し、**Built-in** で参照を外す。弾幕の Count は 1〜4096 発。粒子と弾数によって描画負荷が変わる。

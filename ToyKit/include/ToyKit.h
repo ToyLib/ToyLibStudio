@@ -55,6 +55,7 @@
 #include "KitProjectile/ProjectileCreateInfo.h"
 #include "KitProjectile/Projectile.h"
 #include "KitProjectile/ProjectileGroup.h"
+#include "KitProjectile/ProjectileEffect.h"
 
 // KitGameplay
 #include "KitGameplay/Interaction.h"

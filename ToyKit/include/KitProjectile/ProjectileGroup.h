@@ -27,7 +27,9 @@ public:
 
 private:
     OrbitDesc mDesc;
-    float mSpeed;
+    OrbitRates mRates;
+    float mAngleDeg = 0;
+    float mHeight;
     ProjectileBehavior mBehavior;
     float mTime = 0;
     float mReleasedAt = -1;

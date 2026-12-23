@@ -1869,10 +1869,35 @@ void CheckFlightEditor(toy::Application& app)
     editor.pending.clear();
     editor.game = root;
     editor.particles = ParticleIds(app);
+    editor.Open("Game/OniTaiji/KitGear/Projectiles/Heal.json");
+    CHECK(editor.draft.particle == "Heal" && editor.draft.LifeTime() == 2.f);
+    editor.Start();
+    CHECK(editor.effect && editor.effect->Count() == 1 && editor.effect->IsGrouped());
+    const auto& glow = editor.effect->Shot(0);
+    CHECK(!glow.GetActorHandle().Resolve()->GetComponent<toy::ColliderComponent>());
+    CHECK((glow.GetPosition() - Vector3(0, 5, 2)).LengthSq() < .00001f);
+    for (int frame = 1; frame <= 16; ++frame)
+    {
+        const float time = frame * .125f;
+        editor.center = Vector3(time, 1, -time);
+        editor.Update(.125f);
+        CHECK(editor.effect && editor.diagnostic.empty());
+        const float angle = Math::ToRadians(480.f * time);
+        const auto offset = Vector3(2 * std::sin(angle), 5 - time * 2.5f, 2 * std::cos(angle));
+        CHECK((glow.GetPosition() - editor.center - offset).LengthSq() < .00001f);
+    }
+    // 同じ演出を複数弾にしても、中心と高度を共有し、位相差を維持する。
+    editor.draft.orbit->count = 4;
+    editor.Start();
+    editor.Update(.25f);
+    CHECK(editor.effect->Count() == 4);
+    const auto opposite = editor.effect->Shot(0).GetPosition() + editor.effect->Shot(2).GetPosition();
+    CHECK((opposite - (editor.center + Vector3(0,4.375f,0))*2).LengthSq() < .00001f);
+    DrawPreview([&] { editor.Draw(); });
     editor.Open("Game/OniTaiji/KitGear/Projectiles/OrbitVolley.json");
     editor.Start();
     editor.Update(.016f);
-    CHECK(editor.shots.size() == 8 && editor.Lock() && editor.diagnostic.empty());
+    CHECK(editor.effect->Count() == 8 && editor.Lock() && editor.diagnostic.empty());
     editor.Open("Game/OniTaiji/KitGear/Projectiles/FireBall.json");
     CHECK(editor.draft.particle == "FireBall");
     editor.id = "Volley";
@@ -1899,7 +1924,7 @@ void CheckFlightEditor(toy::Application& app)
     editor.Open(file);
     editor.aiming = false;
     editor.Start();
-    CHECK(editor.shots.size() == 8 && editor.group);
+    CHECK(editor.effect->Count() == 8 && editor.effect->IsGrouped());
     DrawPreview([&] { editor.Draw(); });
 
     const auto flight = LoadProjectile(file);
@@ -1924,10 +1949,10 @@ void CheckFlightEditor(toy::Application& app)
         for (size_t i = 0; i < volley.size(); ++i)
         {
             volley[i]->Update(.125f, nullptr);
-            CHECK(volley[i]->Body().GetPosition() == editor.shots.at(i)->GetPosition());
+            CHECK(volley[i]->Body().GetPosition() == editor.effect->Shot(i).GetPosition());
         }
     }
-    CHECK(group.Empty() && editor.group->Empty());
+    CHECK(group.Empty() && !editor.effect->IsGrouped());
     CHECK(editor.trails[0][2] == editor.trails[0][3]);
     CHECK(editor.trails[0].back().LengthSq() > 9);
     app.GetRenderer()->WaitIdle();
