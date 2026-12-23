@@ -3,6 +3,9 @@
 #include <algorithm>
 #include <fstream>
 #include <stdexcept>
+#include "GearUI/Text.h"
+
+using toy::kit::gear::Tr;
 
 namespace toy::kit::gear {
 
@@ -13,7 +16,7 @@ std::string Read(const fs::path& file)
     std::ifstream stream(file, std::ios::binary);
     if (!stream)
     {
-        throw std::runtime_error("Cannot read HUD file");
+        throw std::runtime_error(Tr("Cannot read HUD file"));
     }
     return std::string(std::istreambuf_iterator<char>(stream), {});
 }
@@ -25,7 +28,7 @@ HudEditor::HudEditor(const fs::path& assets, const std::string& sceneID)
 {
     if (!GearPaths::ValidId(sceneID))
     {
-        status = "A valid scene ID is required.";
+        status = Tr("A valid scene ID is required.");
         failed = true;
         return;
     }
@@ -54,7 +57,7 @@ void HudEditor::Assign(const std::string& hudID)
 {
     if (Dirty())
     {
-        throw std::runtime_error("Save or reload HUD before assigning.");
+        throw std::runtime_error(Tr("Save or reload HUD before assigning."));
     }
     SaveHudAssignment(assetRoot, scene, assignment, hudID);
     Reload();
@@ -85,7 +88,7 @@ void HudEditor::Reload()
         }
         if (!exists && nextAssignment.hudID != scene)
         {
-            throw std::runtime_error("Missing shared HUD. Assign another HUD or choose Scene Default.");
+            throw std::runtime_error(Tr("Missing shared HUD. Assign another HUD or choose Scene Default."));
         }
         auto source = exists ? Read(nextFile) : std::string{};
         HudLayoutDesc next;
@@ -107,7 +110,7 @@ void HudEditor::Reload()
         baseline = hud;
         failed = false;
         ready = previewPending = true;
-        status = original.empty() ? "Add a slot to create this HUD." : "";
+        status = original.empty() ? Tr("Add a slot to create this HUD.") : "";
     }
     catch (const std::exception& e)
     {
@@ -120,17 +123,17 @@ void HudEditor::Save()
 {
     if (!ready)
     {
-        throw std::runtime_error("No HUD loaded");
+        throw std::runtime_error(Tr("No HUD loaded"));
     }
     if (LoadHudAssignment(assetRoot, scene).source != assignment.source)
     {
-        throw std::runtime_error("Scene HUD changed on disk. Reload before saving.");
+        throw std::runtime_error(Tr("Scene HUD changed on disk. Reload before saving."));
     }
     SaveHudLayout(file, hud, original);
     original = Read(file);
     baseline = hud;
     failed = false;
-    status = "HUD saved.";
+    status = Tr("HUD saved.");
 }
 
 } // namespace toy::kit::gear

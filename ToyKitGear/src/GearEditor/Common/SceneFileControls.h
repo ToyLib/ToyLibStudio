@@ -8,6 +8,10 @@
 #include <imgui_stdlib.h>
 #include <string>
 #include <utility>
+#include "GearUI/Text.h"
+
+using toy::kit::gear::Label;
+using toy::kit::gear::Tr;
 
 namespace toy::kit::gear {
 
@@ -25,52 +29,52 @@ public:
     // save には決定した保存先を渡す。失敗時は false を返すと、同じダイアログで再入力できる。
     void SaveAs(const char* filename, std::string& status, const auto& save, editor::Action position = editor::Action::Next)
     {
-        if (editor::FileButton("Save As...", position))
+        if (editor::FileButton(Label("Save As..."), position))
         {
             saveID.clear();
             saveFailed = false;
-            ImGui::OpenPopup("Save As");
+            ImGui::OpenPopup(Label("Save As"));
         }
-        ImGui::SetItemTooltip("指定した Scene ID のフォルダに %s を新規作成します。", filename);
-        if (!ImGui::BeginPopupModal("Save As", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
+        ImGui::SetItemTooltip(Tr("Creates %s in the folder of the given Scene ID."), filename);
+        if (!ImGui::BeginPopupModal(Label("Save As"), nullptr, ImGuiWindowFlags_AlwaysAutoResize))
         {
             return;
         }
         ImGui::SetNextItemWidth(260);
-        if (ImGui::InputText("Scene ID", &saveID))
+        if (ImGui::InputText(Label("Scene ID"), &saveID))
         {
             saveFailed = false;
         }
-        ImGui::SetItemTooltip("先頭は英字、続きには英数字とアンダースコアが使えます。");
+        ImGui::SetItemTooltip("%s", Tr("Start with a letter; then letters, digits and underscores."));
         const auto directory = SceneDirectory(saveID, assetRoot);
         const auto file = directory + filename;
         if (directory.empty())
         {
-            ImGui::TextDisabled("Start with A-Z or a-z. Use letters, digits and _.");
+            ImGui::TextDisabled("%s", Tr("Start with A-Z or a-z. Use letters, digits and _."));
         }
         else
         {
             ImGui::Text("%s", paths.Resolve(file).string().c_str());
         }
         ImGui::BeginDisabled(directory.empty());
-        if (ImGui::Button("Create"))
+        if (ImGui::Button(Label("Create")))
         {
             saveFailed = !save(file);
             if (!saveFailed)
             {
-                status = "Created " + file;
+                status = Tr("Created ") + file;
                 ImGui::CloseCurrentPopup();
             }
         }
         ImGui::EndDisabled();
         ImGui::SameLine();
-        if (ImGui::Button("Cancel"))
+        if (ImGui::Button(Label("Cancel")))
         {
             ImGui::CloseCurrentPopup();
         }
         if (saveFailed)
         {
-            ImGui::TextUnformatted("Cannot create file. Check ID, values and permissions.");
+            ImGui::TextUnformatted(Tr("Cannot create file. Check ID, values and permissions."));
         }
         ImGui::EndPopup();
     }
@@ -87,14 +91,14 @@ public:
         const auto file = dir + "Environment.json";
         if (saved || !dir.empty())
         {
-            if (editor::FileButton("Save", editor::Action::FirstSave))
+            if (editor::FileButton(Label("Save"), editor::Action::FirstSave))
             {
                 const bool ok = saved ? environment.Save() : environment.SaveAs(file);
-                environmentStatus = ok ? "Saved" : "Save failed. Check file and values.";
+                environmentStatus = ok ? Tr("Saved") : Tr("Save failed. Check file and values.");
             }
             if (ImGui::IsItemHovered())
             {
-                ImGui::SetTooltip("環境設定だけを保存します。\n%s", saved ? environment.Path().c_str() : file.c_str());
+                ImGui::SetTooltip(Tr("Saves only the environment settings.\n%s"), saved ? environment.Path().c_str() : file.c_str());
             }
         }
         SaveAs("Environment.json", environmentStatus, [&](const std::string& path) {
@@ -102,18 +106,18 @@ public:
         }, saved || !dir.empty() ? editor::Action::Next : editor::Action::First);
         if (saved)
         {
-            if (editor::FileButton("Reload"))
+            if (editor::FileButton(Label("Reload")))
             {
-                environmentStatus = environment.Reload() ? "Reloaded" : "Reload failed.";
+                environmentStatus = environment.Reload() ? Tr("Reloaded") : Tr("Reload failed.");
             }
-            ImGui::SetItemTooltip("未保存の環境設定を破棄し、保存ファイルから読み直します。");
+            ImGui::SetItemTooltip("%s", Tr("Discards unsaved environment settings and reloads the saved file."));
         }
-        if (editor::FileButton("Revert"))
+        if (editor::FileButton(Label("Revert")))
         {
             environment.Reset();
-            environmentStatus = saved ? "Restored last saved settings" : "Restored initial settings";
+            environmentStatus = saved ? Tr("Restored last saved settings") : Tr("Restored initial settings");
         }
-        ImGui::SetItemTooltip("環境設定を最後に保存した状態に戻します。未保存の場合は初期値に戻します。");
+        ImGui::SetItemTooltip("%s", Tr("Restores the last saved environment settings, or the initial values if never saved."));
         if (!environmentStatus.empty())
         {
             ImGui::TextWrapped("%s", environmentStatus.c_str());

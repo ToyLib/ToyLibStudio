@@ -16,6 +16,10 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include "GearUI/Text.h"
+
+using toy::kit::gear::Label;
+using toy::kit::gear::Tr;
 
 namespace toy::kit::gear {
 
@@ -201,9 +205,9 @@ void DrawCameraPlane(const monitor::CameraDiagram& d, bool side, const std::opti
         draw.AddCircleFilled(screen(*target), 4.f, TargetColor);
     }
     char title[96];
-    std::snprintf(title, sizeof(title), "%s    Grid %.3g", side ? "Side   +Y up" : "Top   +Z up", unit);
+    std::snprintf(title, sizeof(title), Tr("%s    Grid %.3g"), side ? Tr("Side   +Y up") : Tr("Top   +Z up"), unit);
     draw.AddText({a.x+7,a.y+3}, IM_COL32(196, 214, 227, 255), title);
-    const char* right = side ? "Forward >" : "+X >";
+    const char* right = side ? Tr("Forward >") : "+X >";
     draw.AddText({b.x - ImGui::CalcTextSize(right).x - 7, b.y - font - 4},
                  IM_COL32(196, 214, 227, 255), right);
     draw.PopClipRect();
@@ -230,7 +234,7 @@ void DrawSkeletonDiagram(const Skeleton& rig, const std::vector<Vector3>& joints
     auto& draw = *ImGui::GetWindowDrawList();
     const ImVec2 end(origin.x + width, origin.y + height);
     draw.AddRectFilled(origin, end, IM_COL32(12, 21, 32, 255), 5.f);
-    draw.AddText({origin.x+6, origin.y+3}, IM_COL32(190, 210, 226, 255), side ? "Side  Z/Y" : "Front  X/Y");
+    draw.AddText({origin.x+6, origin.y+3}, IM_COL32(190, 210, 226, 255), side ? Tr("Side  Z/Y") : Tr("Front  X/Y"));
     const auto horizontal = [side](Vector3 v) { return side ? v.z : v.x; };
     float left = 0, right = 0, low = 0, high = 0;
     bool first = true;
@@ -278,27 +282,27 @@ void DebugMonitor::DrawEnvironmentTab()
 {
     const auto& clock = *mApp.GetTimeOfDaySystem();
     const auto time = clock.GetGameTime();
-    ImGui::Text("Day %d   %02d:%02d:%02d   %.2fx   %s", time.day, time.hour, time.minute,
-                static_cast<int>(time.second), clock.GetTimeScale(), clock.IsRunning() ? "Running" : "Stopped");
+    ImGui::Text(Tr("Day %d   %02d:%02d:%02d   %.2fx   %s"), time.day, time.hour, time.minute,
+                static_cast<int>(time.second), clock.GetTimeScale(), clock.IsRunning() ? Tr("Running##clock") : Tr("Stopped"));
     const auto& env = *mApp.GetEnvironmentSystem();
     if (!env.Active())
     {
-        ImGui::TextDisabled("Environment inactive");
+        ImGui::TextDisabled("%s", Tr("Environment inactive"));
         return;
     }
     const auto& d = env.Settings();
     const auto& s = env.State();
-    ImGui::Text("Sky %s   Weather %s   Amount %.2f", kit::SkyNames[static_cast<int>(d.sky)],
+    ImGui::Text(Tr("Sky %s   Weather %s   Amount %.2f"), kit::SkyNames[static_cast<int>(d.sky)],
                 kit::WeatherNames[static_cast<int>(d.weather.type)], d.weather.intensity);
-    ImGui::Text("Lighting %s   Sun intensity %.2f",
-                d.lighting.mode == LightingMode::Automatic ? "Automatic" : "Manual", s.sunIntensity);
-    ImGui::Text("Fog %.3f - %.3f", s.fog.MinDist, s.fog.MaxDist);
-    ImGui::Text("Rain %.2f   Snow %.2f   Mist %.2f   Flare %.2f",
+    ImGui::Text(Tr("Lighting %s   Sun intensity %.2f"),
+                d.lighting.mode == LightingMode::Automatic ? Tr("Automatic") : Tr("Manual"), s.sunIntensity);
+    ImGui::Text(Tr("Fog %.3f - %.3f"), s.fog.MinDist, s.fog.MaxDist);
+    ImGui::Text(Tr("Rain %.2f   Snow %.2f   Mist %.2f   Flare %.2f"),
                 s.overlay.rain, s.overlay.snow, s.overlay.mist, s.overlay.flare);
 
     // 光の進行方向を反転し、観測者から見た天体を XY 平面に投影する。
     auto& preview = *mPreview;
-    if (preview.celestial.Refresh("Sun / Moon Preview"))
+    if (preview.celestial.Refresh(Label("Sun / Moon Preview")))
     {
         preview.sun = s.sunDirection * -1.f;
         preview.moon = s.moonDirection * -1.f;
@@ -322,10 +326,10 @@ void DebugMonitor::DrawEnvironmentTab()
         draw->AddCircleFilled(pos, 6, color);
         draw->AddText({pos.x+9,pos.y-8}, color, label);
     };
-    body(preview.sun, IM_COL32(255,200,80,255), "Sun");
-    body(preview.moon, IM_COL32(160,200,255,255), "Moon");
+    body(preview.sun, IM_COL32(255,200,80,255), Tr("Sun"));
+    body(preview.moon, IM_COL32(160,200,255,255), Tr("Moon"));
     ImGui::Dummy({2*radius+20, 2*radius+20});
-    ImGui::TextDisabled("XY projection   /   Horizontal line = horizon");
+    ImGui::TextDisabled("%s", Tr("XY projection   /   Horizontal line = horizon"));
 }
 
 void DebugMonitor::DrawAnimationTab()
@@ -334,7 +338,7 @@ void DebugMonitor::DrawAnimationTab()
     const auto actors = mApp.GetActorManager()->ActorsWith<SkeletalMeshComponent>();
     if (actors.empty())
     {
-        ImGui::TextDisabled("No skeletal meshes");
+        ImGui::TextDisabled("%s", Tr("No skeletal meshes"));
         return;
     }
     auto* selected = mAnimationActor.Resolve();
@@ -347,10 +351,10 @@ void DebugMonitor::DrawAnimationTab()
     }
     const auto label = [&](size_t i) {
         const auto id = actors[i].Resolve()->GetActorID();
-        return std::to_string(i+1) + "  " + (id.empty() ? "Actor" : id);
+        return std::to_string(i+1) + "  " + (id.empty() ? Tr("Actor") : id);
     };
     const size_t index = current == actors.end() ? 0 : size_t(current - actors.begin());
-    if (ImGui::BeginCombo("Actor", label(index).c_str()))
+    if (ImGui::BeginCombo(Label("Actor"), label(index).c_str()))
     {
         for (size_t i = 0; i < actors.size(); ++i)
         {
@@ -370,37 +374,37 @@ void DebugMonitor::DrawAnimationTab()
     mAnimationMesh = std::clamp(mAnimationMesh, 0, int(meshes.size()) - 1);
     if (meshes.size() > 1)
     {
-        ImGui::SliderInt("Mesh", &mAnimationMesh, 0, int(meshes.size()) - 1);
+        ImGui::SliderInt(Label("Mesh"), &mAnimationMesh, 0, int(meshes.size()) - 1);
     }
     const auto* skin = meshes[mAnimationMesh];
     const auto* player = skin->Animation();
     if (!player || !skin->GetMesh())
     {
-        ImGui::TextDisabled("Mesh not loaded");
+        ImGui::TextDisabled("%s", Tr("Mesh not loaded"));
         return;
     }
     const auto& rig = skin->GetMesh()->Rig();
     const auto& clips = skin->GetMesh()->GetAnimationClips();
-    ImGui::Text("Bones %zu    Clips %zu", rig.mInverseBindMatrices.size(), clips.size());
+    ImGui::Text(Tr("Bones %zu    Clips %zu"), rig.mInverseBindMatrices.size(), clips.size());
     const auto clipLabel = [&](int id) {
         if (id < 0 || size_t(id) >= clips.size())
         {
-            return std::string("Bind pose");
+            return std::string(Tr("Bind pose"));
         }
         return std::to_string(id) + "  " + clips[id].mName;
     };
     const int id = player->CurrentClip();
-    ImGui::TextWrapped("Current  %s", clipLabel(id).c_str());
+    ImGui::TextWrapped(Tr("Current  %s"), clipLabel(id).c_str());
     if (id >= 0 && size_t(id) < clips.size())
     {
         const float duration = clips[id].mDurationSeconds;
         ImGui::Text("%.2f / %.2f s    %.2fx", player->GetNormalizedTime()*duration, duration, player->Speed());
         ImGui::ProgressBar(player->GetNormalizedTime(), {-1,0});
-        ImGui::Text("%s    Trail %s", player->IsPaused() ? "Paused" : player->IsFinished() ? "Finished" :
-                    player->IsLooping() ? "Loop" : "Once", HasFlag(player->GetFlags(), AnimFlags::Trail) ? "On" : "Off");
+        ImGui::Text(Tr("%s    Trail %s"), player->IsPaused() ? Tr("Paused") : player->IsFinished() ? Tr("Finished") :
+                    player->IsLooping() ? Tr("Loop") : Tr("Once"), HasFlag(player->GetFlags(), AnimFlags::Trail) ? "On" : "Off");
         if (player->FadeSource() >= 0)
         {
-            ImGui::TextWrapped("From  %s", clipLabel(player->FadeSource()).c_str());
+            ImGui::TextWrapped(Tr("From  %s"), clipLabel(player->FadeSource()).c_str());
             ImGui::ProgressBar(player->FadeWeight(), {-1,0});
         }
     }
@@ -411,7 +415,7 @@ void DebugMonitor::DrawAnimationTab()
     auto& joints = mPreview->joints;
     const bool changed = selected != mAnimationActor.Resolve() || previousMesh != mAnimationMesh ||
                          joints.size() != rig.mEvalNodes.size();
-    if (mPreview->skeleton.Refresh("Skeleton Preview", changed))
+    if (mPreview->skeleton.Refresh(Label("Skeleton Preview"), changed))
     {
         SkeletonEvaluator::Evaluate(rig, player->Pose(), mPreview->scratch, &joints);
     }
@@ -438,12 +442,12 @@ void DebugMonitor::DrawCameraTab()
     };
 
     // 演出・編集時は表示中の視点と選択カメラの追従位置が異なる。
-    ImGui::SeparatorText("Current view");
-    ImGui::Text("Temporary view  %s", manager.HasTemporaryView() ? "Active" : "Inactive");
+    ImGui::SeparatorText(Tr("Current view"));
+    ImGui::Text(Tr("Temporary view  %s"), manager.HasTemporaryView() ? Tr("Active") : Tr("Inactive"));
     const auto world = mApp.GetRenderer()->GetInvViewMatrix();
     const float distance = active ? (active->GetCameraTarget() - world.GetTranslation()).Length() : 0.f;
     auto& preview = *mPreview;
-    const bool refresh = preview.camera.Refresh("Camera Preview", bool(active) != preview.target.has_value());
+    const bool refresh = preview.camera.Refresh(Label("Camera Preview"), bool(active) != preview.target.has_value());
     // 数値は毎フレーム更新し、視錐台とマーカーは同じ時点の値で描く。
     if (const auto view = monitor::CameraDiagram::Make(world, mApp.GetRenderer()->GetProjectionMatrix(), distance, refresh))
     {
@@ -461,53 +465,53 @@ void DebugMonitor::DrawCameraTab()
         {
             DrawCameraPlane(*preview.view, false, preview.target, preview.owner);
             DrawCameraPlane(*preview.view, true, preview.target, preview.owner);
-            ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(CameraColor), "Camera");
+            ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(CameraColor), "%s", Tr("Camera"));
             if (preview.target)
             {
                 ImGui::SameLine();
-                ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(TargetColor), "Target");
+                ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(TargetColor), "%s", Tr("Target##Camera"));
                 ImGui::SameLine();
-                ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(OwnerColor), "Owner");
+                ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(OwnerColor), "%s", Tr("Owner"));
             }
         }
         const auto f = view->forward;
-        ImGui::Text("Yaw %.1f   Pitch %.1f", Math::ToDegrees(std::atan2(f.x, f.z)),
+        ImGui::Text(Tr("Yaw %.1f   Pitch %.1f"), Math::ToDegrees(std::atan2(f.x, f.z)),
                     Math::ToDegrees(std::atan2(f.y, std::hypot(f.x, f.z))));
         if (view->perspective)
         {
-            ImGui::Text("FOV H %.1f   V %.1f", view->horizontalFov, view->verticalFov);
+            ImGui::Text(Tr("FOV H %.1f   V %.1f"), view->horizontalFov, view->verticalFov);
         }
         else
         {
-            ImGui::TextUnformatted("Orthographic");
+            ImGui::TextUnformatted(Tr("Orthographic"));
         }
-        ImGui::Text("Aspect %.3f   Preview depth %.2f", view->aspect, view->depth);
+        ImGui::Text(Tr("Aspect %.3f   Preview depth %.2f"), view->aspect, view->depth);
     }
-    vector("Eye", world.GetTranslation());
-    vector("Forward", world.GetZAxis());
+    vector(Tr("Eye"), world.GetTranslation());
+    vector(Tr("Forward"), world.GetZAxis());
 
-    ImGui::SeparatorText("Cameras");
-    ImGui::Text("Registered  %zu", manager.CameraCount());
+    ImGui::SeparatorText(Tr("Cameras"));
+    ImGui::Text(Tr("Registered  %zu"), manager.CameraCount());
     if (!active)
     {
-        ImGui::TextDisabled("No active camera");
+        ImGui::TextDisabled("%s", Tr("No active camera"));
         return;
     }
     const char* type = dynamic_cast<const FixedCameraComponent*>(active) ? "Fixed" :
                        dynamic_cast<const OrbitCameraComponent*>(active) ? "Orbit" :
                        dynamic_cast<const FollowCameraComponent*>(active) ? "Follow" : "Custom";
-    ImGui::Text("Active  %s #%llu%s", type, static_cast<unsigned long long>(active->Handle().id),
-                active->GetIsEnabled() ? "" : " (disabled)");
-    ImGui::TextWrapped("Owner  %s", active->GetOwner()->GetActorID().c_str());
+    ImGui::Text(Tr("Active  %s #%llu%s"), type, static_cast<unsigned long long>(active->Handle().id),
+                active->GetIsEnabled() ? "" : Tr(" (disabled)"));
+    ImGui::TextWrapped(Tr("Owner  %s"), active->GetOwner()->GetActorID().c_str());
     const auto& eye = active->GetCameraPosition();
     const auto& target = active->GetCameraTarget();
-    vector("Eye", eye);
-    vector("Target", target);
-    ImGui::Text("Distance  %.2f", (eye - target).Length());
+    vector(Tr("Eye"), eye);
+    vector(Tr("Target##Camera"), target);
+    ImGui::Text(Tr("Distance  %.2f"), (eye - target).Length());
     if (const auto* tracking = dynamic_cast<const TrackingCameraComponent*>(active))
     {
-        ImGui::Text("Wall collision  %s", tracking->IsWallCollisionEnabled() ? "Enabled" : "Disabled");
-        ImGui::Text("Air Y control  %s", tracking->GetFreezeYInAir() ? "Enabled" : "Disabled");
+        ImGui::Text(Tr("Wall collision  %s"), tracking->IsWallCollisionEnabled() ? Tr("Enabled") : Tr("Disabled"));
+        ImGui::Text(Tr("Air Y control  %s"), tracking->GetFreezeYInAir() ? Tr("Enabled") : Tr("Disabled"));
     }
 }
 

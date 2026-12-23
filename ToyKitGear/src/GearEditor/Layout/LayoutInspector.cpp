@@ -1,5 +1,10 @@
 #include "../SceneViewerSession.h"
 #include "GearUI/EditorUI.h"
+#include "GearUI/Text.h"
+
+using toy::kit::gear::Label;
+using toy::kit::gear::Items;
+using toy::kit::gear::Tr;
 
 namespace toy::kit::gear {
 
@@ -14,18 +19,18 @@ void SceneViewer::Session::Inspector(float scale)
     ImGui::PushID(row.editId);
     ImGui::TextColored({0.40f, 0.86f, 0.80f, 1}, "%s #%zu", row.Label(group.name).c_str(), draft.index + 1);
     ImGui::SameLine();
-    if (ImGui::Button("Revert"))
+    if (ImGui::Button(Label("Revert")))
     {
         row.Revert();
     }
-    ImGui::SetItemTooltip("選択した配置だけを編集開始時または追加時の値に戻します。");
+    ImGui::SetItemTooltip("%s", Tr("Reverts only the selected placement to its starting or added values."));
     auto p = row.Position();
     ImGui::SameLine();
     auto ground = p;
     const bool hit = owner->SnapToTerrain(ground);
     bool onTop = row.OnTop();
     ImGui::BeginDisabled(!hit || onTop);
-    if (ImGui::Button("Ground Snap"))
+    if (ImGui::Button(Label("Ground Snap")))
     {
         p.y = ground.y;
 
@@ -33,13 +38,13 @@ void SceneViewer::Session::Inspector(float scale)
     ImGui::EndDisabled();
     if (ImGui::IsItemHovered(ImGuiHoveredFlags_ForTooltip | ImGuiHoveredFlags_AllowWhenDisabled))
     {
-        ImGui::SetTooltip("%s", onTop ? "Place on top をオフにすると手動で接地できます。" :
-            hit ? "現在の X/Z で地面の高さを Y に一度だけ反映します。" : "この位置には接地できる地面がありません。");
+        ImGui::SetTooltip("%s", onTop ? Tr("Turn off Place on top to snap manually.") :
+            hit ? Tr("Sets Y to the ground height at the current X/Z, once.") : Tr("There is no ground to snap to here."));
     }
     if (group.kind == LayoutDraft::Static && placement->type.starts_with("Capture/"))
     {
         int output = placement->worldSurface ? (*placement->worldSurface ? 1 : 2) : 0;
-        if (ImGui::Combo("World surface", &output, "Asset default\0Enabled\0Disabled (HUD only)\0"))
+        if (ImGui::Combo(Label("World surface"), &output, Items("Asset default\0Enabled\0Disabled (HUD only)\0")))
         {
             if (output == 0)
             {
@@ -51,14 +56,14 @@ void SceneViewer::Session::Inspector(float scale)
                 placement->worldSurface = output == 1;
             }
         }
-        ImGui::InputText("Capture ID", &placement->captureId);
-        ImGui::SetItemTooltip("HUD から参照する一意の名前。保存してシーンを再起動すると反映されます。");
+        ImGui::InputText(Label("Capture ID"), &placement->captureId);
+        ImGui::SetItemTooltip("%s", Tr("Unique name referenced by the HUD. Applied after saving and restarting the scene."));
         if (owner->IsMountedCapture(placement->type))
         {
             auto selected = placement->captureTarget;
-            if (ImGui::BeginCombo("Attachment target", selected.c_str()))
+            if (ImGui::BeginCombo(Label("Attachment target"), selected.c_str()))
             {
-                if (ImGui::Selectable("Player", selected == "Player"))
+                if (ImGui::Selectable(Label("Player"), selected == "Player"))
                 {
                     placement->captureTarget = PlacementDesc{}.captureTarget;
                 }
@@ -76,23 +81,23 @@ void SceneViewer::Session::Inspector(float scale)
                 }
                 ImGui::EndCombo();
             }
-            ImGui::SetItemTooltip("Follow Actor / Follow Bone / Look At 用。シーン再起動後に反映。");
+            ImGui::SetItemTooltip("%s", Tr("For Follow Actor / Follow Bone / Look At. Applied after a scene restart."));
         }
     }
     else if (group.kind == LayoutDraft::NPC || group.kind == LayoutDraft::Companion || group.kind == LayoutDraft::Static)
     {
-        ImGui::InputText("Target ID", &placement->targetId);
-        ImGui::SetItemTooltip("カメラ追従用の一意の名前。Player は予約済みです。");
+        ImGui::InputText(Label("Target ID"), &placement->targetId);
+        ImGui::SetItemTooltip("%s", Tr("Unique name for camera following. Player is reserved."));
     }
     if (group.kind == LayoutDraft::Player && owner->LayoutPlayerDefault())
     {
         const auto& fallback = *owner->LayoutPlayerDefault();
         const auto selected = placement->type;
-        const auto label = selected.empty() ? "Default: " + fallback : selected;
+        const auto label = selected.empty() ? Tr("Default: ") + fallback : selected;
         ImGui::SetNextItemWidth(240 * scale);
-        if (ImGui::BeginCombo("Player character", label.c_str()))
+        if (ImGui::BeginCombo(Label("Player character"), label.c_str()))
         {
-            if (!fallback.empty() && !owner->PlayerIssue(fallback) && ImGui::Selectable(("Default: " + fallback).c_str(), selected.empty()))
+            if (!fallback.empty() && !owner->PlayerIssue(fallback) && ImGui::Selectable((Label("Default: ") + fallback).c_str(), selected.empty()))
             {
                 placement->type.clear();
             }
@@ -119,15 +124,15 @@ void SceneViewer::Session::Inspector(float scale)
             ImGui::EndCombo();
         }
         ImGui::SameLine();
-        ImGui::TextDisabled("再起動後に反映");
+        ImGui::TextDisabled("%s", Tr("Applied after restart"));
     }
     if (group.kind == LayoutDraft::NPC)
     {
         const auto current = placement->patrolGroup;
         ImGui::SetNextItemWidth(170 * scale);
-        if (ImGui::BeginCombo("Patrol group", current.empty() ? "(None)" : current.c_str()))
+        if (ImGui::BeginCombo(Label("Patrol group"), current.empty() ? Tr("(None)") : current.c_str()))
         {
-            if (ImGui::Selectable("(None)", current.empty()))
+            if (ImGui::Selectable(Label("(None)"), current.empty()))
             {
                 placement->patrolGroup.clear();
                 placement->patrolSpeed = PlacementDesc{}.patrolSpeed;
@@ -141,12 +146,12 @@ void SceneViewer::Session::Inspector(float scale)
             }
             ImGui::EndCombo();
         }
-        ImGui::SetItemTooltip("自動生成 NPC 用。マーカーが 2 個以上あるグループを配置順に巡回します。");
+        ImGui::SetItemTooltip("%s", Tr("For spawned NPCs. They patrol a group of two or more markers in placement order."));
         if (!placement->patrolGroup.empty())
         {
             float speed = placement->patrolSpeed;
             ImGui::SetNextItemWidth(100 * scale);
-            if (ImGui::InputFloat("Patrol speed", &speed) && speed > 0 && std::isfinite(speed))
+            if (ImGui::InputFloat(Label("Patrol speed"), &speed) && speed > 0 && std::isfinite(speed))
             {
                 placement->patrolSpeed = speed;
             }
@@ -157,26 +162,26 @@ void SceneViewer::Session::Inspector(float scale)
         auto& marker = row.MarkerData();
         auto& id = marker.id;
         ImGui::SetNextItemWidth(200 * scale);
-        ImGui::InputText("Marker ID", &id);
+        ImGui::InputText(Label("Marker ID"), &id);
         if (id.find_first_not_of(" \t\r\n\f\v") == std::string::npos ||
             std::ranges::any_of(group.rows, [&](const auto& r) { return &r != &row && r.MarkerData().id == id; }))
         {
             ImGui::SameLine();
-            ImGui::TextColored({1, .5f, .3f, 1}, "Enter a unique ID");
+            ImGui::TextColored({1, .5f, .3f, 1}, "%s", Tr("Enter a unique ID"));
         }
         ImGui::SetNextItemWidth(200 * scale);
-        ImGui::InputText("Group", &marker.group);
+        ImGui::InputText(Label("Group"), &marker.group);
         float wait = marker.wait;
         ImGui::SetNextItemWidth(110 * scale);
-        if (ImGui::InputFloat("Patrol wait (s)", &wait) && wait >= 0 && std::isfinite(wait))
+        if (ImGui::InputFloat(Label("Patrol wait (s)"), &wait) && wait >= 0 && std::isfinite(wait))
         {
             marker.wait = wait;
         }
         const auto target = marker.route ? marker.route->to : std::string{};
         ImGui::SetNextItemWidth(200 * scale);
-        if (ImGui::BeginCombo("Route to", target.empty() ? "(None)" : target.c_str()))
+        if (ImGui::BeginCombo(Label("Route to"), target.empty() ? Tr("(None)") : target.c_str()))
         {
-            if (ImGui::Selectable("(None)", target.empty()))
+            if (ImGui::Selectable(Label("(None)"), target.empty()))
             {
                 marker.route.reset();
             }
@@ -203,26 +208,26 @@ void SceneViewer::Session::Inspector(float scale)
             float period = route.period;
             float phase = route.phase;
             ImGui::SetNextItemWidth(110 * scale);
-            if (ImGui::InputFloat("Period (s)", &period) && period > 0 && std::isfinite(period))
+            if (ImGui::InputFloat(Label("Period (s)"), &period) && period > 0 && std::isfinite(period))
             {
                 route.period = period;
             }
             ImGui::SameLine();
             ImGui::SetNextItemWidth(90 * scale);
-            if (ImGui::InputFloat("Phase (deg)", &phase) && std::isfinite(phase))
+            if (ImGui::InputFloat(Label("Phase (deg)"), &phase) && std::isfinite(phase))
             {
                 route.phase = phase;
             }
         }
     }
-    else if (ImGui::Checkbox("Place on top", &onTop))
+    else if (ImGui::Checkbox(Label("Place on top"), &onTop))
     {
         if (placement) placement->onTop = onTop;
         else row.Point().onTop = onTop;
     }
     if (group.kind != LayoutDraft::Marker)
     {
-        ImGui::SetItemTooltip("X/Z にある最も高い地形か Ground の上に配置します。\n床が見つからない場合は手動の Y を使います。");
+        ImGui::SetItemTooltip("%s", Tr("Places it on the highest terrain or ground at X/Z.\nThe manual Y is used if there is no floor."));
     }
     const auto manualY = row.Position().y;
     ImGui::SameLine();
@@ -230,16 +235,16 @@ void SceneViewer::Session::Inspector(float scale)
     {
         if (owner->SnapToTop(p, row.source))
         {
-            ImGui::TextDisabled("Manual Y %.2f", manualY);
+            ImGui::TextDisabled(Tr("Manual Y %.2f"), manualY);
         }
         else
         {
-            ImGui::TextDisabled("No floor - using manual Y");
+            ImGui::TextDisabled("%s", Tr("No floor - using manual Y"));
         }
     }
     else
     {
-        ImGui::TextDisabled("Manual Y");
+        ImGui::TextDisabled("%s", Tr("Manual Y"));
     }
     auto axis = [&](const char* name, float& value) {
         ImGui::PushID(name);
@@ -290,39 +295,39 @@ void SceneViewer::Session::Inspector(float scale)
     {
         auto& point = row.Point();
         auto& delay = draft.desc.spawners.at(group.spawnerIndex).respawnDelaySec;
-        number("Group respawn (sec)", delay, .1f, 0);
-        number("Radius", point.radius, .1f, 0);
+        number(Label("Group respawn (sec)"), delay, .1f, 0);
+        number(Label("Radius"), point.radius, .1f, 0);
         ImGui::SameLine();
         int count = static_cast<int>(point.maxAlive);
         ImGui::SetNextItemWidth(105 * scale);
-        if (ImGui::InputInt("Max alive", &count))
+        if (ImGui::InputInt(Label("Max alive"), &count))
         {
             point.maxAlive = std::clamp(count, 1, 1000);
         }
         float seconds = point.respawnDelaySec.value_or(delay);
-        if (number("Respawn (sec)", seconds, .1f, 0)) point.respawnDelaySec = seconds;
+        if (number(Label("Respawn (sec)"), seconds, .1f, 0)) point.respawnDelaySec = seconds;
         ImGui::SameLine();
-        if (ImGui::Button("Use group delay"))
+        if (ImGui::Button(Label("Use group delay")))
         {
             point.respawnDelaySec.reset();
         }
-        ImGui::SetItemTooltip("個別の復活時間を解除し、グループの設定を使います。");
+        ImGui::SetItemTooltip("%s", Tr("Clears the individual respawn time and uses the group's."));
     }
     else if (group.kind == LayoutDraft::Marker)
     {
-        number("Yaw", row.MarkerData().yaw, .5f, std::numeric_limits<float>::lowest());
+        number(Label("Yaw"), row.MarkerData().yaw, .5f, std::numeric_limits<float>::lowest());
     }
     else
     {
         EditLayoutRotation(placement->rotation);
         auto* target = row.source ? owner->FindPreviewTarget(*row.source) : nullptr;
         float value = placement->scale.value_or(target ? target->get().scale : 1.f);
-        if (number("Scale", value, .001f, .001f)) placement->scale = value;
+        if (number(Label("Scale"), value, .001f, .001f)) placement->scale = value;
         ImGui::SameLine();
-        if (ImGui::Button("Default scale")) placement->scale.reset();
+        if (ImGui::Button(Label("Default scale"))) placement->scale.reset();
         if (!placement->scale && !target)
         {
-            ImGui::TextDisabled("Scale uses the factory default until edited.");
+            ImGui::TextDisabled("%s", Tr("Scale uses the factory default until edited."));
         }
     }
     if (before != row.Snapshot())
@@ -331,20 +336,20 @@ void SceneViewer::Session::Inspector(float scale)
     }
     ImGui::BeginDisabled(overhead);
     ImGui::SetNextItemWidth(150 * scale);
-    ImGui::SliderFloat("Orbit", &angle, -180, 180, "%.0f");
-    ImGui::SetItemTooltip("選択した配置を中心にプレビューカメラを回します。");
+    ImGui::SliderFloat(Label("Orbit"), &angle, -180, 180, "%.0f");
+    ImGui::SetItemTooltip("%s", Tr("Orbits the preview camera around the selected placement."));
     ImGui::SameLine();
     ImGui::SetNextItemWidth(150 * scale);
-    ImGui::SliderFloat("Distance", &distance, 3, 100, "%.1f");
-    ImGui::SetItemTooltip("プレビューカメラと選択した配置の距離を調整します。");
+    ImGui::SliderFloat(Label("Distance"), &distance, 3, 100, "%.1f");
+    ImGui::SetItemTooltip("%s", Tr("Adjusts the camera distance to the selected placement."));
     ImGui::EndDisabled();
     if (group.kind != LayoutDraft::Player)
     {
-        const bool copy = ImGui::Button("Duplicate");
-        ImGui::SetItemTooltip("選択した配置の設定をコピーして追加します。");
+        const bool copy = ImGui::Button(Label("Duplicate"));
+        ImGui::SetItemTooltip("%s", Tr("Adds a copy of the selected placement."));
         ImGui::SameLine();
-        const bool remove = toy::kit::gear::editor::DangerButton("Delete");
-        ImGui::SetItemTooltip("選択した配置を削除します。元のアセットは残ります。");
+        const bool remove = toy::kit::gear::editor::DangerButton(Label("Delete"));
+        ImGui::SetItemTooltip("%s", Tr("Deletes the selected placement. The source asset remains."));
         if (remove)
         {
             // 下書きから削除する前に、プレビューで移動した実行中の個体を元の姿勢に戻す。

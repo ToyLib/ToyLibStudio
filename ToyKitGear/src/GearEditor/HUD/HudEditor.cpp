@@ -9,6 +9,10 @@
 #include <cmath>
 #include <stdexcept>
 #include <string_view>
+#include "GearUI/Text.h"
+
+using toy::kit::gear::Label;
+using toy::kit::gear::Tr;
 
 namespace toy::kit::gear {
 
@@ -43,7 +47,7 @@ void List(std::vector<HudSlotDesc>& slots, std::string& selected, ParentChange& 
         std::string title = slot.id;
         if (slot.type == HudSlotType::Image)
         {
-            title += "   [Image " + std::to_string(slot.drawOrder) + "]";
+            title += Tr("   [Image ") + std::to_string(slot.drawOrder) + "]";
         }
         if (ImGui::Selectable(title.c_str(), selected == slot.id))
         {
@@ -264,7 +268,7 @@ bool HudEditor::Reparent(std::string id, std::string parentID, const UIRect& scr
         if (!parent || !parent->CanParent() || parent == &slot || Find(slot.children, parentID))
         {
             failed = true;
-            status = "Choose a parent outside the selected subtree.";
+            status = Tr("Choose a parent outside the selected subtree.");
             return false;
         }
     }
@@ -289,7 +293,7 @@ void HudEditor::AddSlot()
 {
     if (!GearPaths::ValidId(newId) || Find(hud.slots, newId))
     {
-        status = "Use a unique ID starting with a letter (A-Z, a-z, 0-9, _).";
+        status = Tr("Use a unique ID starting with a letter (A-Z, a-z, 0-9, _).");
         failed = true;
         return;
     }
@@ -323,8 +327,9 @@ void HudEditor::DrawPanel(const UIRect& screen)
     if (!scene.empty())
     {
         ImGui::BeginDisabled(Dirty());
-        ImGui::SetNextItemWidth(-115);
-        const auto local = scene + " (Scene Default)";
+        ImGui::SetNextItemWidth(-(ImGui::CalcTextSize(Tr("Assign HUD")).x + ImGui::GetStyle().FramePadding.x * 2 +
+                                  ImGui::GetStyle().ItemSpacing.x));
+        const auto local = scene + Tr(" (Scene Default)");
         if (ImGui::BeginCombo("##sceneHUD", candidate == scene ? local.c_str() : candidate.c_str()))
         {
             if (ImGui::Selectable(local.c_str(), candidate == scene))
@@ -342,7 +347,7 @@ void HudEditor::DrawPanel(const UIRect& screen)
         }
         ImGui::SameLine();
         ImGui::BeginDisabled(candidate.empty() || candidate == assignment.hudID);
-        if (ImGui::Button("Assign HUD"))
+        if (ImGui::Button(Label("Assign HUD")))
         {
             try
             {
@@ -354,12 +359,12 @@ void HudEditor::DrawPanel(const UIRect& screen)
                 status = ex.what();
             }
         }
-        ImGui::SetItemTooltip("現在のシーンに選択した HUD を割り当てて保存します。");
+        ImGui::SetItemTooltip("%s", Tr("Assigns the selected HUD to the current scene and saves."));
         ImGui::EndDisabled();
         ImGui::EndDisabled();
         if (Dirty())
         {
-            ImGui::TextDisabled("Save or reload before switching HUD.");
+            ImGui::TextDisabled("%s", Tr("Save or reload before switching HUD."));
         }
         if (!file.empty())
         {
@@ -367,11 +372,11 @@ void HudEditor::DrawPanel(const UIRect& screen)
         }
         if (ready && assignment.hudID != scene)
         {
-            ImGui::TextColored({1,.8f,.4f,1}, "共有中。Save HUD で参照元の HUD も更新されます。");
+            ImGui::TextColored({1,.8f,.4f,1}, "%s", Tr("Shared. Save HUD also updates the source HUD."));
         }
     }
     ImGui::BeginDisabled(!Dirty() || !ready);
-    if (editor::FileButton("Save HUD", editor::Action::FirstSave))
+    if (editor::FileButton(Label("Save HUD"), editor::Action::FirstSave))
     {
         try
         {
@@ -383,17 +388,17 @@ void HudEditor::DrawPanel(const UIRect& screen)
             status = e.what();
         }
     }
-    if (editor::FileButton("Revert"))
+    if (editor::FileButton(Label("Revert")))
     {
         Revert();
     }
     ImGui::EndDisabled();
     ImGui::BeginDisabled(scene.empty());
-    if (editor::FileButton("Reload"))
+    if (editor::FileButton(Label("Reload")))
     {
         if (Dirty())
         {
-            ImGui::OpenPopup("Reload HUD?");
+            ImGui::OpenPopup(Label("Reload HUD?"));
         }
         else
         {
@@ -401,25 +406,25 @@ void HudEditor::DrawPanel(const UIRect& screen)
         }
     }
     ImGui::EndDisabled();
-    if (ImGui::BeginPopupModal("Reload HUD?", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
+    if (ImGui::BeginPopupModal(Label("Reload HUD?"), nullptr, ImGuiWindowFlags_AlwaysAutoResize))
     {
-        ImGui::TextUnformatted("Discard unsaved HUD changes?");
-        if (ImGui::Button("Discard"))
+        ImGui::TextUnformatted(Tr("Discard unsaved HUD changes?"));
+        if (ImGui::Button(Label("Discard")))
         {
             Reload();
             ImGui::CloseCurrentPopup();
         }
         ImGui::SameLine();
-        if (ImGui::Button("Cancel"))
+        if (ImGui::Button(Label("Cancel")))
         {
             ImGui::CloseCurrentPopup();
         }
         ImGui::EndPopup();
     }
     ImGui::SameLine();
-    ImGui::Checkbox("IDs", &showNames);
+    ImGui::Checkbox(Label("IDs"), &showNames);
     ImGui::SameLine();
-    if (ImGui::Checkbox("Guides", &showGuides))
+    if (ImGui::Checkbox(Label("Guides"), &showGuides))
     {
         CancelDrag();
     }
@@ -433,11 +438,11 @@ void HudEditor::DrawPanel(const UIRect& screen)
     {
         return;
     }
-    ImGui::TextDisabled("Drag a box to move. Drag its handles to resize.");
-    ImGui::SeparatorText("Slots");
+    ImGui::TextDisabled("%s", Tr("Drag a box to move. Drag its handles to resize."));
+    ImGui::SeparatorText(Tr("Slots"));
     ParentChange change;
     ImGui::BeginChild("HUD slots", {0, ImGui::GetTextLineHeightWithSpacing() * 9}, ImGuiChildFlags_Borders);
-    if (ImGui::Selectable("Screen", selected.empty()))
+    if (ImGui::Selectable(Label("Screen"), selected.empty()))
     {
         selected.clear();
     }
@@ -457,10 +462,11 @@ void HudEditor::DrawPanel(const UIRect& screen)
     ImGui::SetNextItemWidth(130);
     ImGui::Combo("##newType", &newType, kinds, IM_ARRAYSIZE(kinds));
     ImGui::SameLine();
-    ImGui::SetNextItemWidth(-112);
-    ImGui::InputTextWithHint("##slotID", "New slot ID", &newId);
+    ImGui::SetNextItemWidth(-(ImGui::CalcTextSize(Tr("+ Child")).x + ImGui::GetStyle().FramePadding.x * 2 +
+                                  ImGui::GetStyle().ItemSpacing.x));
+    ImGui::InputTextWithHint("##slotID", Tr("New slot ID"), &newId);
     ImGui::SameLine();
-    if (ImGui::Button(nested ? "+ Child" : "+ Slot"))
+    if (ImGui::Button(nested ? Label("+ Child") : Label("+ Slot")))
     {
         AddSlot();
         return;
@@ -469,12 +475,12 @@ void HudEditor::DrawPanel(const UIRect& screen)
     {
         return;
     }
-    ImGui::SeparatorText("Inspector");
+    ImGui::SeparatorText(Tr("Inspector"));
     ImGui::TextColored({.4f,.9f,.78f,1}, "%s   /   %s", slot->id.c_str(), kinds[static_cast<int>(slot->type)]);
     const std::string parent(location.parent);
-    if (ImGui::BeginCombo("Parent", parent.empty() ? "Screen" : parent.c_str()))
+    if (ImGui::BeginCombo(Label("Parent"), parent.empty() ? Tr("Screen") : parent.c_str()))
     {
-        if (ImGui::Selectable("Screen (root)", parent.empty()))
+        if (ImGui::Selectable(Label("Screen (root)"), parent.empty()))
         {
             change = {selected, ""};
         }
@@ -493,28 +499,28 @@ void HudEditor::DrawPanel(const UIRect& screen)
     if (slot->type == HudSlotType::MessageBox)
     {
         auto& style = slot->message;
-        if (ImGui::Checkbox("Default Background", &style.showBackground))
+        if (ImGui::Checkbox(Label("Default Background"), &style.showBackground))
         {
             Changed();
         }
-        ImGui::SetItemTooltip("標準の背景を表示します。本文と子画像には影響しません。");
-        if (ImGui::Checkbox("Default Border", &style.showBorder))
+        ImGui::SetItemTooltip("%s", Tr("Shows the standard background. Does not affect text or child images."));
+        if (ImGui::Checkbox(Label("Default Border"), &style.showBorder))
         {
             Changed();
         }
-        ImGui::SetItemTooltip("標準の枠線を表示します。本文と子画像には影響しません。");
-        ImGui::Checkbox("Sample Text", &showSample);
-        ImGui::SetItemTooltip("先頭ページを表示します。サンプル文は保存されません。");
+        ImGui::SetItemTooltip("%s", Tr("Shows the standard border. Does not affect text or child images."));
+        ImGui::Checkbox(Label("Sample Text"), &showSample);
+        ImGui::SetItemTooltip("%s", Tr("Shows the first page. Sample text is not saved."));
         if (showSample)
         {
             ImGui::InputTextMultiline("##sample", &sampleText, {-1, ImGui::GetTextLineHeight() * 3.5f});
             if (samplePages == 0 && !sampleText.empty())
             {
-                ImGui::TextColored({1,.7f,.3f,1}, "本文が入りません。余白または枠のサイズを調整してください。");
+                ImGui::TextColored({1,.7f,.3f,1}, "%s", Tr("The text does not fit. Adjust the padding or box size."));
             }
             if (samplePages > 1)
             {
-                ImGui::TextDisabled("Page 1 / %d", samplePages);
+                ImGui::TextDisabled(Tr("Page 1 / %d"), samplePages);
             }
         }
         auto pair = [&](const char* label, Vector2& v, float minimum) {
@@ -525,9 +531,9 @@ void HudEditor::DrawPanel(const UIRect& screen)
                 Changed();
             }
         };
-        pair("Text Offset X/Y", style.textOffset, -16384);
-        pair("Padding L/T", style.start, 0);
-        pair("Padding R/B", style.end, 0);
+        pair(Label("Text Offset X/Y"), style.textOffset, -16384);
+        pair(Label("Padding L/T"), style.start, 0);
+        pair(Label("Padding R/B"), style.end, 0);
         ImGui::Separator();
     }
     if (slot->type == HudSlotType::Panel || slot->type == HudSlotType::Text || slot->type == HudSlotType::Gauge)
@@ -536,28 +542,28 @@ void HudEditor::DrawPanel(const UIRect& screen)
     }
     auto& l = slot->layout;
     int anchor = static_cast<int>(l.anchor);
-    if (ImGui::Combo("Anchor", &anchor, anchors, IM_ARRAYSIZE(anchors)))
+    if (ImGui::Combo(Label("Anchor"), &anchor, anchors, IM_ARRAYSIZE(anchors)))
     {
         l.anchor = static_cast<UIAnchor>(anchor);
         Changed();
     }
     float offset[] = {l.offset.x, l.offset.y};
-    if (ImGui::DragFloat2("Offset", offset, 1.f, 0, 0, "%.1f"))
+    if (ImGui::DragFloat2(Label("Offset"), offset, 1.f, 0, 0, "%.1f"))
     {
         l.offset.Set(offset[0], offset[1]);
         Changed();
     }
     float size[] = {l.size.x, l.size.y};
-    if (ImGui::DragFloat2("Size", size, 1.f, 1, 16384, "%.1f", ImGuiSliderFlags_AlwaysClamp))
+    if (ImGui::DragFloat2(Label("Size"), size, 1.f, 1, 16384, "%.1f", ImGuiSliderFlags_AlwaysClamp))
     {
         l.size.Set(size[0], size[1]);
         Changed();
     }
     if (l.stretch != UIStretch::None)
     {
-        ImGui::TextDisabled("Stretched axes use margins instead of size.");
+        ImGui::TextDisabled("%s", Tr("Stretched axes use margins instead of size."));
         float margin[] = {l.stretchMargin.x, l.stretchMargin.y};
-        if (ImGui::DragFloat2("Stretch margin", margin, .5f, 0, 0, "%.1f"))
+        if (ImGui::DragFloat2(Label("Stretch margin"), margin, .5f, 0, 0, "%.1f"))
         {
             l.stretchMargin.Set(margin[0], margin[1]);
             Changed();

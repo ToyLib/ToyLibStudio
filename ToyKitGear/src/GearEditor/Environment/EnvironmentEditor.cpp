@@ -18,6 +18,11 @@
 #include <utility>
 #include <unordered_map>
 #include "GearUI/EditorUI.h"
+#include "GearUI/Text.h"
+
+using toy::kit::gear::Label;
+using toy::kit::gear::Items;
+using toy::kit::gear::Tr;
 
 namespace toy::kit::gear {
 namespace {
@@ -31,10 +36,10 @@ void ShowEnvironment(Application& app, LightingManager& lighting)
 {
     const auto& system = *app.GetEnvironmentSystem();
     const bool automatic = system.Active() && system.Settings().lighting.mode == LightingMode::Automatic;
-    ImGui::TextDisabled("Environment");
+    ImGui::TextDisabled("%s", Tr("Environment"));
     ImGui::SameLine();
-    ImGui::TextColored({0.40f, 0.86f, 0.80f, 1}, automatic ? "Automatic lighting" : "Scene settings");
-    if (!ImGui::CollapsingHeader("Environment details (read only)"))
+    ImGui::TextColored({0.40f, 0.86f, 0.80f, 1}, "%s", automatic ? Tr("Automatic lighting") : Tr("Scene settings"));
+    if (!ImGui::CollapsingHeader(Label("Environment details (read only)")))
     {
         return;
     }
@@ -43,43 +48,43 @@ void ShowEnvironment(Application& app, LightingManager& lighting)
     const auto& sun = lighting.GetDirectionalLight();
     if (sun.Position != sun.Target)
     {
-        ShowVector("Direction", sun.GetDirection());
+        ShowVector(Tr("Direction"), sun.GetDirection());
     }
     else
     {
-        ImGui::TextDisabled("Direction  unset");
+        ImGui::TextDisabled("%s", Tr("Direction  unset"));
     }
-    ShowVector("Diffuse", sun.DiffuseColor);
-    ShowVector("Specular", sun.SpecColor);
-    ImGui::Text("Sun         %.2f", lighting.GetSunIntensity());
-    ShowVector("Ambient", lighting.GetAmbientColor());
-    ShowVector("Fog color", lighting.GetFogColor());
-    ImGui::Text("Fog range   %.2f - %.2f", lighting.GetFogMinDist(), lighting.GetFogMaxDist());
+    ShowVector(Tr("Diffuse"), sun.DiffuseColor);
+    ShowVector(Tr("Specular"), sun.SpecColor);
+    ImGui::Text(Tr("Sun         %.2f"), lighting.GetSunIntensity());
+    ShowVector(Tr("Ambient"), lighting.GetAmbientColor());
+    ShowVector(Tr("Fog color"), lighting.GetFogColor());
+    ImGui::Text(Tr("Fog range   %.2f - %.2f"), lighting.GetFogMinDist(), lighting.GetFogMaxDist());
 }
 
 void EditEnvironment(SceneEnvironment& env, TimeOfDaySystem& clock)
 {
     auto& d = env.Settings();
-    ImGui::Text("Now %02d:%02d", clock.GetHour(), clock.GetMinute());
+    ImGui::Text(Tr("Now %02d:%02d"), clock.GetHour(), clock.GetMinute());
     ImGui::SameLine();
-    bool changed = ImGui::Checkbox("Running", &d.time.running);
-    ImGui::SetItemTooltip("ゲーム内の時刻を進めます。オフにすると現在の時刻で止まります。");
+    bool changed = ImGui::Checkbox(Label("Running"), &d.time.running);
+    ImGui::SetItemTooltip("%s", Tr("Advances in-game time. When off, time stays where it is."));
     bool setClock = false;
-    if (ImGui::CollapsingHeader("Time & weather", ImGuiTreeNodeFlags_DefaultOpen))
+    if (ImGui::CollapsingHeader(Label("Time & weather"), ImGuiTreeNodeFlags_DefaultOpen))
     {
         int minutes = d.time.hour * 60 + d.time.minute;
         char label[16];
         std::snprintf(label, sizeof(label), "%02d:%02d", d.time.hour, d.time.minute);
-        if (ImGui::SliderInt("Start", &minutes, 0, 1439, label, ImGuiSliderFlags_AlwaysClamp))
+        if (ImGui::SliderInt(Label("Start"), &minutes, 0, 1439, label, ImGuiSliderFlags_AlwaysClamp))
         {
             d.time.hour = minutes / 60;
             d.time.minute = minutes % 60;
             setClock = true;
         }
-        changed |= ImGui::DragFloat("Time scale", &d.time.scale, 10, 0, 86400, "%.1f", ImGuiSliderFlags_AlwaysClamp);
-        changed |= ImGui::Checkbox("Restore time on exit", &d.time.restoreOnExit);
+        changed |= ImGui::DragFloat(Label("Time scale"), &d.time.scale, 10, 0, 86400, "%.1f", ImGuiSliderFlags_AlwaysClamp);
+        changed |= ImGui::Checkbox(Label("Restore time on exit"), &d.time.restoreOnExit);
         int sky = static_cast<int>(d.sky);
-        if (ImGui::Combo("Sky", &sky, SkyNames, IM_ARRAYSIZE(SkyNames)))
+        if (ImGui::Combo(Label("Sky"), &sky, SkyNames, IM_ARRAYSIZE(SkyNames)))
         {
             d.sky = static_cast<SkyType>(sky);
             changed = true;
@@ -89,55 +94,55 @@ void EditEnvironment(SceneEnvironment& env, TimeOfDaySystem& clock)
             auto slider = [&](const char* label, float& value, float min, float max) {
                 changed |= ImGui::SliderFloat(label, &value, min, max, "%.3f", ImGuiSliderFlags_AlwaysClamp);
             };
-            slider("Star density", d.space.starDensity, 0, 1);
-            slider("Star brightness", d.space.starBrightness, 0, 5);
-            slider("Nebula strength", d.space.nebulaStrength, 0, 3);
-            slider("Rotation (rad/s)", d.space.rotationSpeed, -1, 1);
+            slider(Label("Star density"), d.space.starDensity, 0, 1);
+            slider(Label("Star brightness"), d.space.starBrightness, 0, 5);
+            slider(Label("Nebula strength"), d.space.nebulaStrength, 0, 3);
+            slider(Label("Rotation (rad/s)"), d.space.rotationSpeed, -1, 1);
         }
         else
         {
             int type = static_cast<int>(d.weather.type);
-            if (ImGui::Combo("Weather", &type, WeatherNames, IM_ARRAYSIZE(WeatherNames)))
+            if (ImGui::Combo(Label("Weather"), &type, WeatherNames, IM_ARRAYSIZE(WeatherNames)))
             {
                 d.weather.type = static_cast<WeatherType>(type);
                 changed = true;
             }
-            changed |= ImGui::Checkbox("Overlay", &d.weather.overlay);
-            changed |= ImGui::SliderFloat("Rain / snow / mist", &d.weather.intensity, 0, 1, "%.2f", ImGuiSliderFlags_AlwaysClamp);
+            changed |= ImGui::Checkbox(Label("Overlay"), &d.weather.overlay);
+            changed |= ImGui::SliderFloat(Label("Rain / snow / mist"), &d.weather.intensity, 0, 1, "%.2f", ImGuiSliderFlags_AlwaysClamp);
         }
     }
-    if (ImGui::CollapsingHeader("Fog distance", ImGuiTreeNodeFlags_DefaultOpen))
+    if (ImGui::CollapsingHeader(Label("Fog distance"), ImGuiTreeNodeFlags_DefaultOpen))
     {
-        changed |= ImGui::DragFloatRange2("Base near / far", &d.fog.base.MinDist, &d.fog.base.MaxDist,
+        changed |= ImGui::DragFloatRange2(Label("Base near / far"), &d.fog.base.MinDist, &d.fog.base.MaxDist,
                                          .1f, 0, 100000, "%.3f", nullptr, ImGuiSliderFlags_AlwaysClamp);
-        ImGui::SetItemTooltip("霧の開始距離と基準終了距離。倍率は終了距離だけに掛かります。");
-        changed |= ImGui::SliderFloat("Distance scale", &d.fog.distanceScale, .1f, 5.f,
+        ImGui::SetItemTooltip("%s", Tr("Fog start and base end distances. The scale applies only to the end distance."));
+        changed |= ImGui::SliderFloat(Label("Distance scale"), &d.fog.distanceScale, .1f, 5.f,
                                       "%.2fx", ImGuiSliderFlags_AlwaysClamp);
         ImGui::BeginDisabled(d.sky != SkyType::Weather);
-        changed |= ImGui::Checkbox("Weather fog", &d.fog.weatherEnabled);
+        changed |= ImGui::Checkbox(Label("Weather fog"), &d.fog.weatherEnabled);
         ImGui::EndDisabled();
         if (d.sky != SkyType::Weather)
         {
-            ImGui::TextDisabled("Weather fog requires Sky = Weather.");
+            ImGui::TextDisabled("%s", Tr("Weather fog requires Sky = Weather."));
         }
         const auto type = changed || setClock ? d.weather.type : env.CurrentWeather();
         const float factor = d.FogFactor(type);
         const float far = d.fog.distanceScale * factor * d.fog.base.MaxDist;
-        ImGui::TextWrapped("Scale x weather x far: %.2f x %.2f x %.2f = %.2f",
+        ImGui::TextWrapped(Tr("Scale x weather x far: %.2f x %.2f x %.2f = %.2f"),
                            d.fog.distanceScale, factor, d.fog.base.MaxDist, far);
         if (d.fog.base.MinDist < d.fog.base.MaxDist)
         {
             if (far <= d.fog.base.MinDist)
             {
-                ImGui::TextColored({1,.6f,.3f,1}, "Far clamped above near");
+                ImGui::TextColored({1,.6f,.3f,1}, "%s", Tr("Far clamped above near"));
             }
-            ImGui::Text("Effective range: %.3f - %.3f", d.fog.base.MinDist, d.FogFar(type));
+            ImGui::Text(Tr("Effective range: %.3f - %.3f"), d.fog.base.MinDist, d.FogFar(type));
         }
     }
-    if (ImGui::CollapsingHeader("Manual lighting & fog"))
+    if (ImGui::CollapsingHeader(Label("Manual lighting & fog")))
     {
         int mode = !d.lighting.automatic.has_value() ? 0 : *d.lighting.automatic ? 1 : 2;
-        if (ImGui::Combo("Lighting", &mode, "Default\0Auto\0Manual\0"))
+        if (ImGui::Combo(Label("Lighting"), &mode, Items("Default\0Auto\0Manual\0")))
         {
             if (mode == 0)
             {
@@ -150,20 +155,20 @@ void EditEnvironment(SceneEnvironment& env, TimeOfDaySystem& clock)
             changed = true;
         }
         const bool automatic = d.ResolveAutomaticLighting();
-        ImGui::TextDisabled("Effective lighting: %s", automatic ? "Auto" : "Manual");
+        ImGui::TextDisabled(Tr("Effective lighting: %s"), automatic ? Tr("Auto") : Tr("Manual"));
         ImGui::BeginDisabled(automatic);
-        changed |= ImGui::ColorEdit3("Ambient", &d.lighting.ambient.x);
-        changed |= ImGui::DragFloat3("Sun position", &d.lighting.sun.Position.x, 0.1f);
-        changed |= ImGui::DragFloat3("Sun target", &d.lighting.sun.Target.x, 0.1f);
-        changed |= ImGui::ColorEdit3("Diffuse", &d.lighting.sun.DiffuseColor.x);
-        changed |= ImGui::ColorEdit3("Specular", &d.lighting.sun.SpecColor.x);
-        changed |= ImGui::DragFloat("Sun intensity", &d.lighting.intensity, 0.01f, 0, 100, "%.2f", ImGuiSliderFlags_AlwaysClamp);
-        changed |= ImGui::ColorEdit3("Fog color", &d.fog.base.Color.x);
+        changed |= ImGui::ColorEdit3(Label("Ambient"), &d.lighting.ambient.x);
+        changed |= ImGui::DragFloat3(Label("Sun position"), &d.lighting.sun.Position.x, 0.1f);
+        changed |= ImGui::DragFloat3(Label("Sun target"), &d.lighting.sun.Target.x, 0.1f);
+        changed |= ImGui::ColorEdit3(Label("Diffuse"), &d.lighting.sun.DiffuseColor.x);
+        changed |= ImGui::ColorEdit3(Label("Specular"), &d.lighting.sun.SpecColor.x);
+        changed |= ImGui::DragFloat(Label("Sun intensity"), &d.lighting.intensity, 0.01f, 0, 100, "%.2f", ImGuiSliderFlags_AlwaysClamp);
+        changed |= ImGui::ColorEdit3(Label("Fog color"), &d.fog.base.Color.x);
         ImGui::EndDisabled();
     }
     if (d.lighting.sun.Position == d.lighting.sun.Target || d.fog.base.MinDist >= d.fog.base.MaxDist)
     {
-        ImGui::TextColored({1,0.6f,0.3f,1}, "Check sun direction and fog range");
+        ImGui::TextColored({1,0.6f,0.3f,1}, "%s", Tr("Check sun direction and fog range"));
     }
     else if (changed || setClock)
     {
@@ -183,7 +188,7 @@ void EnvironmentEditor::DrawPresets(SceneEnvironment& env)
 
     std::string selected;
     ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x * .46f);
-    if (ImGui::BeginCombo("Preset", env.PresetID().c_str()))
+    if (ImGui::BeginCombo(Label("Preset"), env.PresetID().c_str()))
     {
         for (const auto& id : env.Presets())
         {
@@ -200,32 +205,32 @@ void EnvironmentEditor::DrawPresets(SceneEnvironment& env)
         ImGui::EndCombo();
     }
     ImGui::SameLine();
-    if (ImGui::Button("+ Preset"))
+    if (ImGui::Button(Label("+ Preset")))
     {
         mNewPreset.clear();
         mCreateFailed = false;
-        ImGui::OpenPopup("New environment preset");
+        ImGui::OpenPopup(Label("New environment preset"));
     }
-    ImGui::SetItemTooltip("現在の設定を別の環境として保存し、編集対象を切り替えます。");
-    if (ImGui::BeginPopupModal("New environment preset", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
+    ImGui::SetItemTooltip("%s", Tr("Saves the current settings as a new environment and switches to it."));
+    if (ImGui::BeginPopupModal(Label("New environment preset"), nullptr, ImGuiWindowFlags_AlwaysAutoResize))
     {
-        ImGui::Text("Copy from %s", env.PresetID().c_str());
+        ImGui::Text(Tr("Copy from %s"), env.PresetID().c_str());
         if (ImGui::IsWindowAppearing())
         {
             ImGui::SetKeyboardFocusHere();
         }
-        if (ImGui::InputText("Preset ID", &mNewPreset))
+        if (ImGui::InputText(Label("Preset ID"), &mNewPreset))
         {
             mCreateFailed = false;
         }
         const bool valid = GearPaths::ValidId(mNewPreset) && mNewPreset != "Default";
-        ImGui::TextDisabled("英字で始まる英数字と _ を使用。連続する _ と Default は使用不可。");
+        ImGui::TextDisabled("%s", Tr("Start with a letter; use letters, digits and _. No consecutive _ and not Default."));
         if (valid)
         {
             ImGui::Text("Environments/%s.json", mNewPreset.c_str());
         }
         ImGui::BeginDisabled(!valid);
-        if (ImGui::Button("Create"))
+        if (ImGui::Button(Label("Create")))
         {
             mCreateFailed = !env.CreatePreset(mNewPreset);
             if (!mCreateFailed)
@@ -236,13 +241,13 @@ void EnvironmentEditor::DrawPresets(SceneEnvironment& env)
         }
         ImGui::EndDisabled();
         ImGui::SameLine();
-        if (ImGui::Button("Cancel"))
+        if (ImGui::Button(Label("Cancel")))
         {
             ImGui::CloseCurrentPopup();
         }
         if (mCreateFailed)
         {
-            ImGui::TextUnformatted("作成できません。ID の重複、設定値、保存先を確認してください。");
+            ImGui::TextUnformatted(Tr("Cannot create. Check for a duplicate ID, the values and the destination."));
         }
         ImGui::EndPopup();
     }
@@ -250,19 +255,19 @@ void EnvironmentEditor::DrawPresets(SceneEnvironment& env)
     if (!selected.empty() && env.HasUnsavedChanges())
     {
         mPendingPreset = std::exchange(selected, {});
-        ImGui::OpenPopup("Switch environment?");
+        ImGui::OpenPopup(Label("Switch environment?"));
     }
-    if (ImGui::BeginPopupModal("Switch environment?", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
+    if (ImGui::BeginPopupModal(Label("Switch environment?"), nullptr, ImGuiWindowFlags_AlwaysAutoResize))
     {
-        ImGui::Text("%s の未保存の変更を破棄して %s に切り替えますか？",
+        ImGui::Text(Tr("Discard unsaved changes to %s and switch to %s?"),
                     env.PresetID().c_str(), mPendingPreset.c_str());
-        if (ImGui::Button("Discard and switch"))
+        if (ImGui::Button(Label("Discard and switch")))
         {
             selected = mPendingPreset;
             ImGui::CloseCurrentPopup();
         }
         ImGui::SameLine();
-        if (ImGui::Button("Cancel"))
+        if (ImGui::Button(Label("Cancel")))
         {
             ImGui::CloseCurrentPopup();
         }
@@ -274,7 +279,7 @@ void EnvironmentEditor::DrawPresets(SceneEnvironment& env)
     }
     if (mSwitchFailed)
     {
-        ImGui::TextWrapped("環境を読み込めません。現在の設定を維持しています。");
+        ImGui::TextWrapped("%s", Tr("Cannot load the environment. The current settings are kept."));
     }
 }
 
@@ -296,7 +301,7 @@ void EnvironmentEditor::DrawContents(Application& app, SceneEnvironment& env)
     DrawPresets(env);
     ImGui::BeginChild("EnvironmentTab", {0, -ImGui::GetFrameHeightWithSpacing() - ImGui::GetTextLineHeightWithSpacing() - 8});
     const bool unsaved = env.Path().empty();
-    ImGui::TextWrapped("%s", unsaved ? "Current scene (unsaved)" : env.Path().c_str());
+    ImGui::TextWrapped("%s", unsaved ? Tr("Current scene (unsaved)") : env.Path().c_str());
     EditEnvironment(env, *app.GetTimeOfDaySystem());
     if (EditParticles(app, env.Settings().particles, true))
     {
@@ -305,12 +310,12 @@ void EnvironmentEditor::DrawContents(Application& app, SceneEnvironment& env)
     ShowEnvironment(app, *lighting);
     ImGui::Separator();
     // ライトの生成・破棄に追従するため、フレームをまたいで参照を保持しない。
-    if (ImGui::Button("Add point light"))
+    if (ImGui::Button(Label("Add point light")))
     {
         env.AddLight({.name = "Point"});
     }
     ImGui::SameLine();
-    if (ImGui::Button("Add spot light"))
+    if (ImGui::Button(Label("Add spot light")))
         env.AddLight({.name = "Spot", .type = LocalLightType::Spot});
     const auto& lights = lighting->GetPointLights();
     auto& entries = env.Settings().lighting.localLights;
@@ -320,12 +325,12 @@ void EnvironmentEditor::DrawContents(Application& app, SceneEnvironment& env)
 
     const auto selected = lighting->SelectLocalLights(app.GetRenderer()->GetCameraPosition());
     const auto drawn = std::count_if(selected.begin(), selected.end(), [](auto* l) { return l != nullptr; });
-    ImGui::Text("Fixed %zu   Dynamic %zu   Selected %d / %d", entries.size(), lights.size() - fixed.size(),
+    ImGui::Text(Tr("Fixed %zu   Dynamic %zu   Selected %d / %d"), entries.size(), lights.size() - fixed.size(),
                 static_cast<int>(drawn), kMaxScenePointLights);
-    ImGui::Checkbox("Light guides", &mGuides);
+    ImGui::Checkbox(Label("Light guides"), &mGuides);
     if (lights.empty())
     {
-        ImGui::TextDisabled("No local lights in this scene.");
+        ImGui::TextDisabled("%s", Tr("No local lights in this scene."));
     }
     for (size_t i = 0; i < lights.size(); ++i)
     {
@@ -345,12 +350,12 @@ void EnvironmentEditor::DrawContents(Application& app, SceneEnvironment& env)
         {
             if (entry == fixed.end())
             {
-                ImGui::TextDisabled("Dynamic / read only");
-                ShowVector("Position", light->GetPosition());
-                ShowVector("Color", light->GetColor());
-                ImGui::Text("%s  Intensity %.3f  Radius %.3f", light->IsEnabled() ? "On" : "Off",
+                ImGui::TextDisabled("%s", Tr("Dynamic / read only"));
+                ShowVector(Tr("Position"), light->GetPosition());
+                ShowVector(Tr("Color"), light->GetColor());
+                ImGui::Text(Tr("%s  Intensity %.3f  Radius %.3f"), light->IsEnabled() ? Tr("On") : Tr("Off"),
                             light->GetIntensity(), light->GetRadius());
-                ImGui::Text("Attenuation %.3f / %.3f / %.3f", light->GetConstant(), light->GetLinear(), light->GetQuadratic());
+                ImGui::Text(Tr("Attenuation %.3f / %.3f / %.3f"), light->GetConstant(), light->GetLinear(), light->GetQuadratic());
             }
             else
             {
@@ -367,13 +372,13 @@ void EnvironmentEditor::DrawContents(Application& app, SceneEnvironment& env)
                     DrawLightGuide({r->GetViewMatrix(), r->GetProjectionMatrix(), ImGui::GetIO().DisplaySize,
                                     ImGui::GetBackgroundDrawList()}, entries[j], Matrix4::Identity);
                 }
-                remove = toy::kit::gear::editor::DangerButton("Remove light");
-                ImGui::SetItemTooltip("この固定ライトを環境設定から削除します。");
+                remove = toy::kit::gear::editor::DangerButton(Label("Remove light"));
+                ImGui::SetItemTooltip("%s", Tr("Removes this fixed light from the environment settings."));
             }
         }
         if (!replaced && light->IsEnabled() && std::find(selected.begin(), selected.end(), light) == selected.end())
         {
-            ImGui::TextDisabled("Not selected for this camera");
+            ImGui::TextDisabled("%s", Tr("Not selected for this camera"));
         }
         if (expanded)
         {

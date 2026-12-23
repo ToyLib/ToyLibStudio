@@ -5,17 +5,21 @@
 #include <SDL3/SDL.h>
 #include <SDL3_image/SDL_image.h>
 #include <algorithm>
+#include "GearUI/Text.h"
+
+using toy::kit::gear::Label;
+using toy::kit::gear::Tr;
 
 namespace toy::kit::gear {
 
 void HudEditor::WidgetInspector(HudSlotDesc& slot)
 {
-    if (slot.type == HudSlotType::Gauge && ImGui::InputText("Label", &slot.label))
+    if (slot.type == HudSlotType::Gauge && ImGui::InputText(Label("Label"), &slot.label))
     {
         Changed();
     }
     bool enabled = slot.widget.has_value();
-    if (ImGui::Checkbox("Create widget", &enabled))
+    if (ImGui::Checkbox(Label("Create widget"), &enabled))
     {
         if (enabled)
         {
@@ -27,7 +31,7 @@ void HudEditor::WidgetInspector(HudSlotDesc& slot)
         }
         Changed();
     }
-    ImGui::SetItemTooltip("有効にすると HUD から部品を生成します。同じ ID の C++ 部品があればそちらを優先します。");
+    ImGui::SetItemTooltip("%s", Tr("When on, the HUD creates the widget. A C++ widget with the same ID takes precedence."));
     if (!enabled)
     {
         return;
@@ -35,20 +39,20 @@ void HudEditor::WidgetInspector(HudSlotDesc& slot)
 
     auto& w = *slot.widget;
     float rgb[] = {w.color.x, w.color.y, w.color.z};
-    if (ImGui::ColorEdit3("Color", rgb))
+    if (ImGui::ColorEdit3(Label("Color"), rgb))
     {
         w.color = Vector3(rgb[0], rgb[1], rgb[2]);
         Changed();
     }
     if (slot.type == HudSlotType::Panel)
     {
-        if (ImGui::SliderFloat("Opacity", &w.alpha, 0, 1, "%.2f", ImGuiSliderFlags_AlwaysClamp))
+        if (ImGui::SliderFloat(Label("Opacity"), &w.alpha, 0, 1, "%.2f", ImGuiSliderFlags_AlwaysClamp))
         {
             Changed();
         }
         return;
     }
-    if (ImGui::BeginCombo("Font", w.font.c_str()))
+    if (ImGui::BeginCombo(Label("Font"), w.font.c_str()))
     {
         if (ImGui::IsWindowAppearing())
         {
@@ -64,7 +68,7 @@ void HudEditor::WidgetInspector(HudSlotDesc& slot)
         }
         ImGui::EndCombo();
     }
-    if (ImGui::DragInt("Font size", &w.fontSize, 1, 1, 256, "%d", ImGuiSliderFlags_AlwaysClamp))
+    if (ImGui::DragInt(Label("Font size"), &w.fontSize, 1, 1, 256, "%d", ImGuiSliderFlags_AlwaysClamp))
     {
         Changed();
     }
@@ -73,7 +77,7 @@ void HudEditor::WidgetInspector(HudSlotDesc& slot)
         return;
     }
     bool fixed = w.text.has_value();
-    if (ImGui::Checkbox("Fixed text", &fixed))
+    if (ImGui::Checkbox(Label("Fixed text"), &fixed))
     {
         if (fixed)
         {
@@ -85,7 +89,7 @@ void HudEditor::WidgetInspector(HudSlotDesc& slot)
         }
         Changed();
     }
-    if (w.text && ImGui::InputTextMultiline("Text", &*w.text, {-1, ImGui::GetTextLineHeight() * 3}))
+    if (w.text && ImGui::InputTextMultiline(Label("Text"), &*w.text, {-1, ImGui::GetTextLineHeight() * 3}))
     {
         Changed();
     }
@@ -101,24 +105,24 @@ void HudEditor::RefreshTextures()
 // 画像スロットの表示元と、サイズ変更時に維持する画像の縁を設定する。
 void HudEditor::ImageInspector(HudSlotDesc& slot)
 {
-    if (ImGui::InputInt("Draw Order", &slot.drawOrder))
+    if (ImGui::InputInt(Label("Draw Order"), &slot.drawOrder))
     {
         Changed();
     }
-    ImGui::SetItemTooltip("大きい値ほど手前に表示します。鬼退治のゲージは 90 ～ 93 です。");
-    std::string source = "Texture";
+    ImGui::SetItemTooltip("%s", Tr("Larger values draw in front. OniTaiji's gauges use 90 to 93."));
+    std::string source = Tr("Texture");
     if (!slot.capturePreset.empty())
     {
-        source = "Preset / " + slot.capturePreset;
+        source = Tr("Preset / ") + slot.capturePreset;
     }
     if (!slot.captureId.empty())
     {
-        source = "Instance / " + slot.captureId;
+        source = Tr("Instance / ") + slot.captureId;
     }
-    if (ImGui::BeginCombo("Source", source.c_str()))
+    if (ImGui::BeginCombo(Label("Source"), source.c_str()))
     {
         const bool file = slot.captureId.empty() && slot.capturePreset.empty();
-        if (ImGui::Selectable("Texture", file) && !file)
+        if (ImGui::Selectable(Label("Texture"), file) && !file)
         {
             slot.captureId.clear();
             slot.capturePreset.clear();
@@ -146,8 +150,8 @@ void HudEditor::ImageInspector(HudSlotDesc& slot)
             }
             ImGui::PopID();
         };
-        choices("SceneCapture / Presets", capturePresets, slot.capturePreset, slot.captureId);
-        choices("SceneCapture / Instances", captureIds, slot.captureId, slot.capturePreset);
+        choices(Label("SceneCapture / Presets"), capturePresets, slot.capturePreset, slot.captureId);
+        choices(Label("SceneCapture / Instances"), captureIds, slot.captureId, slot.capturePreset);
         ImGui::EndCombo();
     }
     if (!slot.capturePreset.empty() || !slot.captureId.empty())
@@ -157,7 +161,7 @@ void HudEditor::ImageInspector(HudSlotDesc& slot)
         const auto& id = preset ? slot.capturePreset : slot.captureId;
         if (std::find(ids.begin(), ids.end(), id) == ids.end())
         {
-            ImGui::TextColored({1,.55f,.4f,1}, "Capture not found in scene");
+            ImGui::TextColored({1,.55f,.4f,1}, "%s", Tr("Capture not found in scene"));
         }
         return;
     }
@@ -165,11 +169,11 @@ void HudEditor::ImageInspector(HudSlotDesc& slot)
         static const auto prefix = GearPaths::Prefix(GearPaths::Textures);
         return path.starts_with(prefix) ? path.c_str() + prefix.size() : path.c_str();
     };
-    ImGui::TextDisabled("Texture   /   KitGear/Textures");
+    ImGui::TextDisabled("%s", Tr("Texture   /   KitGear/Textures"));
     ImGui::SetNextItemWidth(-100);
-    if (ImGui::BeginCombo("##texture", slot.texture.empty() ? "(None)" : display(slot.texture)))
+    if (ImGui::BeginCombo("##texture", slot.texture.empty() ? Tr("(None)") : display(slot.texture)))
     {
-        if (ImGui::Selectable("(None)", slot.texture.empty()) && !slot.texture.empty())
+        if (ImGui::Selectable(Label("(None)"), slot.texture.empty()) && !slot.texture.empty())
         {
             slot.texture.clear();
             Changed();
@@ -190,25 +194,25 @@ void HudEditor::ImageInspector(HudSlotDesc& slot)
         ImGui::EndCombo();
     }
     ImGui::SameLine();
-    if (ImGui::Button("Refresh"))
+    if (ImGui::Button(Label("Refresh")))
     {
         RefreshTextures();
         previewPending = true;
     }
     if (!slot.texture.empty() && !std::binary_search(textures.begin(), textures.end(), slot.texture))
     {
-        ImGui::TextColored({1,.55f,.4f,1}, "Texture not found in list");
+        ImGui::TextColored({1,.55f,.4f,1}, "%s", Tr("Texture not found in list"));
     }
     else if (textures.empty())
     {
-        ImGui::TextDisabled("Add PNG, JPG or BMP files and refresh.");
+        ImGui::TextDisabled("%s", Tr("Add PNG, JPG or BMP files and refresh."));
     }
     auto& slice = slot.nineSlice;
-    if (ImGui::Checkbox("9-Slice", &slice.enabled))
+    if (ImGui::Checkbox(Label("9-Slice"), &slice.enabled))
     {
         Changed();
     }
-    ImGui::SetItemTooltip("四隅を保ち、辺と中央を引き伸ばします。境界は元画像の端からのピクセル数です。");
+    ImGui::SetItemTooltip("%s", Tr("Keeps the corners and stretches edges and center. Borders are pixels from the image edges."));
     if (!slice.enabled)
     {
         return;
@@ -229,7 +233,7 @@ void HudEditor::ImageInspector(HudSlotDesc& slot)
     }
     if (sourceWidth)
     {
-        ImGui::TextDisabled("Source  %d x %d px", sourceWidth, sourceHeight);
+        ImGui::TextDisabled(Tr("Source  %d x %d px"), sourceWidth, sourceHeight);
     }
     auto edges = [&](const char* label, int& a, int& b) {
         int values[] = {a,b};
@@ -240,15 +244,15 @@ void HudEditor::ImageInspector(HudSlotDesc& slot)
             Changed();
         }
     };
-    edges("Border L/T", slice.left, slice.top);
-    edges("Border R/B", slice.right, slice.bottom);
-    if (ImGui::DragFloat("Corner Scale", &slice.cornerScale, .01f, .01f, 100.f, "%.2f", ImGuiSliderFlags_AlwaysClamp))
+    edges(Label("Border L/T"), slice.left, slice.top);
+    edges(Label("Border R/B"), slice.right, slice.bottom);
+    if (ImGui::DragFloat(Label("Corner Scale"), &slice.cornerScale, .01f, .01f, 100.f, "%.2f", ImGuiSliderFlags_AlwaysClamp))
     {
         Changed();
     }
     if (sourceWidth && !slice.Fits(sourceWidth, sourceHeight))
     {
-        ImGui::TextColored({1,.65f,.3f,1}, "中央が 1px 以上残るように境界を調整してください。現在は通常表示です。");
+        ImGui::TextColored({1,.65f,.3f,1}, "%s", Tr("Adjust borders so at least 1px of center remains. Currently drawn normally."));
     }
 }
 

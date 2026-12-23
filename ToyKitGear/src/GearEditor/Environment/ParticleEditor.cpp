@@ -1,6 +1,10 @@
 #include "GearEditor/Environment/ParticleEditor.h"
 #include <imgui.h>
 #include "GearUI/EditorUI.h"
+#include "GearUI/Text.h"
+
+using toy::kit::gear::Label;
+using toy::kit::gear::Tr;
 
 namespace toy::kit::gear {
 //=============================================================================
@@ -10,7 +14,7 @@ namespace toy::kit::gear {
 //=============================================================================
 bool EditParticles(Application& app, std::vector<ParticleRef>& refs, bool environment)
 {
-    if (!ImGui::CollapsingHeader("Particles"))
+    if (!ImGui::CollapsingHeader(Label("Particles")))
     {
         return false;
     }
@@ -20,7 +24,7 @@ bool EditParticles(Application& app, std::vector<ParticleRef>& refs, bool enviro
         auto ids = ParticleIds(app);
         if (ids.empty())
         {
-            ImGui::TextDisabled("No particle definitions found");
+            ImGui::TextDisabled("%s", Tr("No particle definitions found"));
         }
         for (const auto& id : ids)
         {
@@ -35,36 +39,36 @@ bool EditParticles(Application& app, std::vector<ParticleRef>& refs, bool enviro
     {
         ImGui::PushID(i);
         auto& r = refs[i];
-        if (ImGui::BeginCombo("Effect",r.type.c_str()))
+        if (ImGui::BeginCombo(Label("Effect"),r.type.c_str()))
         {
             choices(r.type);
             ImGui::EndCombo();
         }
-        changed |= ImGui::DragFloat3("Offset",&r.offset.x,.05f);
-        changed |= ImGui::Checkbox("Use particle light", &r.useLight);
-        changed |= ImGui::DragFloat("Scale",&r.scale,.01f,.01f,100,"%.2f",ImGuiSliderFlags_AlwaysClamp);
+        changed |= ImGui::DragFloat3(Label("Offset"),&r.offset.x,.05f);
+        changed |= ImGui::Checkbox(Label("Use particle light"), &r.useLight);
+        changed |= ImGui::DragFloat(Label("Scale"),&r.scale,.01f,.01f,100,"%.2f",ImGuiSliderFlags_AlwaysClamp);
         if (environment)
         {
-            changed |= ImGui::Checkbox("Follow camera",&r.followCamera);
-            ImGui::SetItemTooltip("カメラの移動に合わせてエフェクトの発生位置を動かします。");
+            changed |= ImGui::Checkbox(Label("Follow camera"),&r.followCamera);
+            ImGui::SetItemTooltip("%s", Tr("Moves the effect's origin with the camera."));
         }
-        if (toy::kit::gear::editor::DangerButton("Remove", {}, true))
+        if (toy::kit::gear::editor::DangerButton(Label("Remove"), {}, true))
         {
             refs.erase(refs.begin()+i);
             changed = true;
             ImGui::PopID();
             break;
         }
-        ImGui::SetItemTooltip("この配置を外します。パーティクル定義は残ります。");
+        ImGui::SetItemTooltip("%s", Tr("Removes this placement. The particle definition remains."));
         ImGui::Separator();
         ImGui::PopID();
     }
-    if (ImGui::Button("+ Particle"))
+    if (ImGui::Button(Label("+ Particle")))
     {
-        ImGui::OpenPopup("Add");
+        ImGui::OpenPopup(Label("Add"));
     }
-    ImGui::SetItemTooltip("登録済みのパーティクルを選んで追加します。");
-    if (ImGui::BeginPopup("Add"))
+    ImGui::SetItemTooltip("%s", Tr("Choose a registered particle to add."));
+    if (ImGui::BeginPopup(Label("Add")))
     {
         std::string type;
         choices(type);
@@ -75,8 +79,8 @@ bool EditParticles(Application& app, std::vector<ParticleRef>& refs, bool enviro
         ImGui::EndPopup();
     }
     ImGui::SameLine();
-    changed |= ImGui::Button("Replay");
-    ImGui::SetItemTooltip("現在の設定でパーティクルを再生し直します。");
+    changed |= ImGui::Button(Label("Replay"));
+    ImGui::SetItemTooltip("%s", Tr("Replays the particle with the current settings."));
     ImGui::PopID();
     return changed;
 }

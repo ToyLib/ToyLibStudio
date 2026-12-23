@@ -4,6 +4,10 @@
 #include "KitCore/GameFlow.h"
 #include <imgui.h>
 #include <algorithm>
+#include "GearUI/Text.h"
+
+using toy::kit::gear::Label;
+using toy::kit::gear::Tr;
 
 namespace toy::kit::gear {
 
@@ -56,13 +60,13 @@ void SceneSelector::Draw(GameFlow& flow, const SceneViewer& viewer)
     if (ImGui::Begin(shortcut::Selector.Title().c_str(), &open, ImGuiWindowFlags_NoCollapse |
                      ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_AlwaysAutoResize))
     {
-        ImGui::TextDisabled("Current scene");
+        ImGui::TextDisabled("%s", Tr("Current scene"));
         ImGui::SameLine();
-        ImGui::TextColored({.4f,.86f,.8f,1}, "%s", current.empty() ? "(unnamed)" : current.c_str());
+        ImGui::TextColored({.4f,.86f,.8f,1}, "%s", current.empty() ? Tr("(unnamed)") : current.c_str());
         ImGui::Separator();
         if (ids.empty())
         {
-            ImGui::TextDisabled("No scenes registered.");
+            ImGui::TextDisabled("%s", Tr("No scenes registered."));
         }
         else if (ImGui::BeginListBox("##scenes", {-1, ImGui::GetTextLineHeightWithSpacing() *
                                                               float(std::min<size_t>(ids.size(), 10)) + 2 * ImGui::GetStyle().FramePadding.y}))
@@ -80,18 +84,18 @@ void SceneSelector::Draw(GameFlow& flow, const SceneViewer& viewer)
             ImGui::EndListBox();
         }
         ImGui::BeginDisabled(!flow.CurrentScene()->CanReload());
-        if (ImGui::Button("Reload Current"))
+        if (ImGui::Button(Label("Reload Current")))
         {
             selected = registered; // 未登録なら空 ID で直接再生成する
         }
-        ImGui::SetItemTooltip("現在のシーンを最初から読み直します。");
+        ImGui::SetItemTooltip("%s", Tr("Reloads the current scene from the start."));
         ImGui::EndDisabled();
         ImGui::SameLine();
-        if (ImGui::Button("Close (Esc)"))
+        if (ImGui::Button(Label("Close (Esc)")))
         {
             open = false;
         }
-        ImGui::SetItemTooltip("シーンを切り替えずに一覧を閉じます。");
+        ImGui::SetItemTooltip("%s", Tr("Closes the list without switching scenes."));
         if (!viewer.HasSession())
         {
             mConfirmScene.reset();
@@ -104,19 +108,19 @@ void SceneSelector::Draw(GameFlow& flow, const SceneViewer& viewer)
         if (mConfirmScene)
         {
             ImGui::Separator();
-            ImGui::TextWrapped("Discard unsaved %s edits and open %s?", shortcut::Editor.name,
-                               mConfirmScene->empty() ? "this scene" : mConfirmScene->c_str());
-            if (ImGui::Button("Discard and continue"))
+            ImGui::TextWrapped(Tr("Discard unsaved %s edits and open %s?"), shortcut::Editor.name,
+                               mConfirmScene->empty() ? Tr("this scene") : mConfirmScene->c_str());
+            if (ImGui::Button(Label("Discard and continue")))
             {
                 selected = mConfirmScene;
             }
-            ImGui::SetItemTooltip("エディタの未保存の変更を破棄してシーンを開きます。");
+            ImGui::SetItemTooltip("%s", Tr("Discards unsaved editor changes and opens the scene."));
             ImGui::SameLine();
-            if (ImGui::Button("Cancel"))
+            if (ImGui::Button(Label("Cancel")))
             {
                 mConfirmScene.reset();
             }
-            ImGui::SetItemTooltip("切り替えを取り消し、編集中の内容を保持します。");
+            ImGui::SetItemTooltip("%s", Tr("Cancels the switch and keeps your edits."));
         }
     }
     ImGui::End();

@@ -3,6 +3,10 @@
 #include "Camera/CameraManager.h"
 #include "SceneViewerSession.h"
 #include "KitStudio/GearPaths.h"
+#include "GearUI/Text.h"
+
+using toy::kit::gear::Label;
+using toy::kit::gear::Tr;
 
 namespace toy::kit::gear {
 
@@ -241,7 +245,7 @@ void SceneViewer::DrawPanel()
     // 共通フレームのウィンドウ座標を使う。縮小時も中央の注視点を隠さず、
     // 左側の F3 パネルにはフォントや余白の変更を持ち越さない。
     const auto size = ImGui::GetIO().DisplaySize;
-    const float scale = separate ? 1.f : std::clamp((size.x * 0.5f - 36) / 510, 0.65f, 1.0f);
+    const float scale = separate ? 1.f : std::clamp((size.x * 0.5f - 36) / 560, 0.65f, 1.0f);
     const auto& style = ImGui::GetStyle();
     ImGui::PushFont(nullptr, style.FontSizeBase * scale);
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, {style.WindowPadding.x * scale, style.WindowPadding.y * scale});
@@ -258,39 +262,39 @@ void SceneViewer::DrawPanel()
         const float width = std::max(1.f, size.x - 24);
         const float height = std::max(1.f, size.y - 24);
         ImGui::SetNextWindowPos({size.x - 12, 12}, ImGuiCond_Once, {1, 0});
-        ImGui::SetNextWindowSize({510 * scale, 660 * scale}, ImGuiCond_Once);
-        ImGui::SetNextWindowSizeConstraints({std::min(width, 510 * scale), std::min(height, 360 * scale)},
+        ImGui::SetNextWindowSize({560 * scale, 700 * scale}, ImGuiCond_Once);
+        ImGui::SetNextWindowSizeConstraints({std::min(width, 560 * scale), std::min(height, 360 * scale)},
                                             {width, height});
     }
     ImGui::Begin("Scene Editor", nullptr, flags);
     if (separate)
     {
-        ImGui::TextColored({0.40f, 0.86f, 0.80f, 1}, "SCENE EDITOR");
+        ImGui::TextColored({0.40f, 0.86f, 0.80f, 1}, "%s", Tr("SCENE EDITOR"));
         ImGui::SameLine(150 * scale);
     }
-    ImGui::TextDisabled(IsOnUIStack() ? "PAUSED" : "LIVE");
+    ImGui::TextDisabled("%s", IsOnUIStack() ? Tr("PAUSED") : Tr("LIVE"));
     if (!separate)
     {
-        ImGui::SetItemTooltip("Tab で操作パネルを非表示・再表示します。Top View の配置点や HUD の枠・ハンドルは引き続き操作できます。");
+        ImGui::SetItemTooltip("%s", Tr("Tab hides or shows the panel. Placement points in Top View and HUD boxes and handles stay usable."));
     }
     ImGui::SameLine();
     const bool layoutDirty = session.LayoutDirty();
-    if (ImGui::Button("Check"))
+    if (ImGui::Button(Label("Check")))
     {
         session.diagnostics = session.owner->CheckScene({
             .layout = layoutDirty ? &session.draft.desc : nullptr,
             .audio = session.audio.Dirty() ? &session.audio.Draft() : nullptr,
             .hud = session.hud && session.hud->Dirty() ? &session.hud->hud : nullptr});
-        ImGui::OpenPopup("Scene Check");
+        ImGui::OpenPopup(Label("Scene Check"));
     }
-    ImGui::SetItemTooltip("現在のシーンを検査します。Stage、Layout、Environment、Audio、HUD の下書きも含みます。保存は行いません。");
+    ImGui::SetItemTooltip("%s", Tr("Checks the current scene, including Stage, Layout, Environment, Audio and HUD drafts. Nothing is saved."));
     ImGui::SetNextWindowSizeConstraints({0,0}, {size.x * .9f, size.y * .75f});
-    if (ImGui::BeginPopup("Scene Check"))
+    if (ImGui::BeginPopup(Label("Scene Check")))
     {
         ImGui::PushTextWrapPos(std::min(580.f * scale, size.x * .8f));
         if (session.diagnostics.empty())
         {
-            ImGui::TextUnformatted("No issues found.");
+            ImGui::TextUnformatted(Tr("No issues found."));
         }
         for (const auto& issue : session.diagnostics)
         {
@@ -303,23 +307,32 @@ void SceneViewer::DrawPanel()
     if (mTab == SceneEditorTab::Environment)
     {
         ImGui::SameLine();
-        if (ImGui::Button(IsOnUIStack() ? "Play" : "Pause"))
+        if (ImGui::Button(IsOnUIStack() ? Label("Play") : Label("Pause")))
         {
             SetPaused(!IsOnUIStack());
         }
-        ImGui::SetItemTooltip("環境をプレビューしながらゲームの進行を再開・一時停止します。");
+        ImGui::SetItemTooltip("%s", Tr("Resumes or pauses the game while previewing the environment."));
     }
     ImGui::SameLine();
     const bool envDirty = session.EnvironmentDirty();
     const bool hudDirty = session.hud && session.hud->Dirty();
-    bool close = ImGui::Button((layoutDirty || session.audio.Dirty() || envDirty || hudDirty) ? "Discard & close" : "Close");
-    ImGui::SetItemTooltip("エディタを閉じます。Stage、Layout、Environment、Audio、HUD の未保存の変更は破棄されます。");
+    bool close = ImGui::Button((layoutDirty || session.audio.Dirty() || envDirty || hudDirty) ? Label("Discard & close") : Label("Close"));
+    ImGui::SetItemTooltip("%s", Tr("Closes the editor. Unsaved Stage, Layout, Environment, Audio and HUD changes are discarded."));
     ImGui::Separator();
 
-    const float tabWidth = (ImGui::GetContentRegionAvail().x - 4 * ImGui::GetStyle().ItemSpacing.x) / 5;
+    // 言語によって長さが違うので、文字の幅を確保してから余りを均等に配る。
+    const char* titles[] = {Tr("Stage *"), Tr("Layout *"), Tr("Environment *"), Tr("Audio *"), Tr("HUD *")};
+    float spare = ImGui::GetContentRegionAvail().x - 4 * ImGui::GetStyle().ItemSpacing.x;
+    for (const char* title : titles)
+    {
+        spare -= ImGui::CalcTextSize(title).x;
+    }
     ImGui::PushStyleVar(ImGuiStyleVar_SelectableTextAlign, {.5f, .5f});
     ImGui::PushStyleColor(ImGuiCol_Header, ImVec4(.09f, .42f, .44f, 1));
     auto tab = [&](const char* label, SceneEditorTab id, const char* help) {
+        const int index = id == SceneEditorTab::Stage ? 0 : id == SceneEditorTab::Layout ? 1
+                        : id == SceneEditorTab::Environment ? 2 : id == SceneEditorTab::Audio ? 3 : 4;
+        const float tabWidth = ImGui::CalcTextSize(titles[index]).x + spare / 5;
         if (ImGui::Selectable(label, mTab == id, 0, {tabWidth, ImGui::GetFrameHeight()}))
         {
             SelectTab(id);
@@ -327,22 +340,22 @@ void SceneViewer::DrawPanel()
         ImGui::SetItemTooltip("%s", help);
     };
     ImGui::BeginDisabled(session.HasCodeLayout());
-    tab(layoutDirty ? "Stage *" : "Stage", SceneEditorTab::Stage, "2D 背景、地形のモデルや当たり判定を編集します。Layout と一緒に保存します。");
+    tab(layoutDirty ? Label("Stage *") : Label("Stage"), SceneEditorTab::Stage, Tr("Edits 2D backgrounds, terrain models and colliders. Saved together with Layout."));
     ImGui::SameLine();
-    tab(layoutDirty ? "Layout *" : "Layout", SceneEditorTab::Layout, "キャラクターやオブジェクトの配置を編集します。Stage と一緒に保存します。");
+    tab(layoutDirty ? Label("Layout *") : Label("Layout"), SceneEditorTab::Layout, Tr("Edits character and object placement. Saved together with Stage."));
     ImGui::EndDisabled();
     ImGui::SameLine();
     const auto* env = session.owner->GetEnvironment();
     ImGui::BeginDisabled(env && env->IsCodeDefined());
-    tab(envDirty ? "Environment *" : "Environment", SceneEditorTab::Environment, "時刻、天候、照明 などを編集します。環境設定は個別に保存します。");
+    tab(envDirty ? Label("Environment *") : Label("Environment"), SceneEditorTab::Environment, Tr("Edits time, weather and lighting. Environment settings are saved separately."));
     ImGui::EndDisabled();
     ImGui::SameLine();
     ImGui::BeginDisabled(session.owner->GetAudio().IsCodeDefined());
-    tab(session.audio.Dirty() ? "Audio *" : "Audio", SceneEditorTab::Audio, "シーンの BGM を試聴し、Audio.json に保存します。");
+    tab(session.audio.Dirty() ? Label("Audio *") : Label("Audio"), SceneEditorTab::Audio, Tr("Previews the scene BGM and saves it to Audio.json."));
     ImGui::EndDisabled();
     ImGui::SameLine();
     ImGui::BeginDisabled(session.owner->HasCodeHud());
-    tab(hudDirty ? "HUD *" : "HUD", SceneEditorTab::HUD, "ゲーム画面上で HUD の表示枠を移動・リサイズします。");
+    tab(hudDirty ? Label("HUD *") : "HUD", SceneEditorTab::HUD, Tr("Moves and resizes HUD boxes on the game screen."));
     ImGui::EndDisabled();
     ImGui::PopStyleColor();
     ImGui::PopStyleVar();
@@ -350,11 +363,11 @@ void SceneViewer::DrawPanel()
 
     if (session.HasCodeLayout() || session.owner->HasCodeHud() || (env && env->IsCodeDefined()) || session.owner->GetAudio().IsCodeDefined())
     {
-        ImGui::TextDisabled("Disabled tabs are defined in C++.");
+        ImGui::TextDisabled("%s", Tr("Disabled tabs are defined in C++."));
     }
     if (mTab == SceneEditorTab::Check)
     {
-        ImGui::TextWrapped("Use Check to inspect the scene. Edit the definitions in C++ and rebuild to apply changes.");
+        ImGui::TextWrapped("%s", Tr("Use Check to inspect the scene. Edit the definitions in C++ and rebuild to apply changes."));
     }
     else if (mTab == SceneEditorTab::HUD)
     {

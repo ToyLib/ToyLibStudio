@@ -6,6 +6,10 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include "GearUI/Text.h"
+
+using toy::kit::gear::Label;
+using toy::kit::gear::Tr;
 
 namespace toy::kit::gear {
 
@@ -136,7 +140,7 @@ void DebugMonitor::DrawFPSHistory() const
     ImGui::PlotLines("##fps", mFPSHistory.data(), mSampleCount, oldest, nullptr,
                      0.0f, top, {-1, 60});
     ImGui::PopStyleColor();
-    ImGui::TextDisabled("%d frames   %.1f - %.1f FPS", mSampleCount, *low, *high);
+    ImGui::TextDisabled(Tr("%d frames   %.1f - %.1f FPS"), mSampleCount, *low, *high);
 }
 
 void DebugMonitor::DrawRendererSettings()
@@ -146,22 +150,26 @@ void DebugMonitor::DrawRendererSettings()
     bool vsync = renderer->IsVSyncEnabled();
     bool colliders = AreCollidersVisible();
     bool shadows = renderer->IsShadowEnabled();
-    if (ImGui::Checkbox(shortcut::VSync.Title().c_str(), &vsync))
+    const auto title = [](const auto& binding) {
+        return std::string(Tr(binding.label)) + " (" + binding.name + ")###" + binding.label;
+    };
+    const float column = ImGui::GetFontSize() * 10;
+    if (ImGui::Checkbox(title(shortcut::VSync).c_str(), &vsync))
     {
         renderer->SetVSync(vsync);
     }
-    ImGui::SameLine(147);
-    if (ImGui::Checkbox(shortcut::Colliders.Title().c_str(), &colliders))
+    ImGui::SameLine(column);
+    if (ImGui::Checkbox(title(shortcut::Colliders).c_str(), &colliders))
     {
         SetCollidersVisible(colliders);
     }
     bool lines = AreDebugLinesVisible();
-    if (ImGui::Checkbox(shortcut::Lines.Title().c_str(), &lines))
+    if (ImGui::Checkbox(title(shortcut::Lines).c_str(), &lines))
     {
         mApp.SetDebugLinesVisible(lines);
     }
-    ImGui::SameLine(147);
-    if (ImGui::Checkbox(shortcut::Shadows.Title().c_str(), &shadows))
+    ImGui::SameLine(column);
+    if (ImGui::Checkbox(title(shortcut::Shadows).c_str(), &shadows))
     {
         renderer->SetShadowEnabled(shadows);
     }
@@ -174,11 +182,11 @@ void DebugMonitor::DrawGpuProfile()
     const auto& profile = renderer.GetGpuProfile();
     if (profile.capability == GpuProfileMode::Off)
     {
-        ImGui::TextDisabled("GPU timing unavailable");
+        ImGui::TextDisabled("%s", Tr("GPU timing unavailable"));
         return;
     }
     bool enabled = profile.mode != GpuProfileMode::Off;
-    if (ImGui::Checkbox("GPU profiling", &enabled))
+    if (ImGui::Checkbox(Label("GPU profiling"), &enabled))
     {
         renderer.SetGpuProfileMode(enabled ? profile.capability : GpuProfileMode::Off);
     }
@@ -191,14 +199,14 @@ void DebugMonitor::DrawGpuProfile()
     {
         ImGui::SameLine();
         bool details = profile.mode == GpuProfileMode::Passes;
-        if (ImGui::Checkbox("Details", &details))
+        if (ImGui::Checkbox(Label("Details"), &details))
         {
             renderer.SetGpuProfileMode(details ? GpuProfileMode::Passes : GpuProfileMode::Frame);
         }
     }
     else
     {
-        ImGui::TextDisabled("Frame timer only");
+        ImGui::TextDisabled("%s", Tr("Frame timer only"));
     }
 
     // 最初の計測結果はすぐに表示し、以降は CPU 統計と同じ間隔で更新する。
@@ -209,18 +217,18 @@ void DebugMonitor::DrawGpuProfile()
     const auto& result = snapshot.latest;
     if (profile.missed)
     {
-        ImGui::TextDisabled("Missed %llu", static_cast<unsigned long long>(profile.missed));
+        ImGui::TextDisabled(Tr("Missed %llu"), static_cast<unsigned long long>(profile.missed));
     }
     if (!result.frame)
     {
-        ImGui::TextDisabled("Waiting for GPU results");
+        ImGui::TextDisabled("%s", Tr("Waiting for GPU results"));
         return;
     }
     auto duration = [](double ms) {
-        ImGui::SameLine(170);
+        ImGui::SameLine(ImGui::GetFontSize() * 10.5f);
         if (ms == 0)
         {
-            ImGui::TextDisabled("  unresolved");
+            ImGui::TextDisabled("%s", Tr("  unresolved"));
         }
         else if (ms < 0.001)
         {
@@ -231,16 +239,16 @@ void DebugMonitor::DrawGpuProfile()
             ImGui::Text("%9.3f ms", ms);
         }
     };
-    ImGui::TextUnformatted("GPU Frame");
+    ImGui::TextUnformatted(Tr("GPU Frame"));
     duration(result.ms);
-    ImGui::TextDisabled("Frame %llu   Delay %llu",
+    ImGui::TextDisabled(Tr("Frame %llu   Delay %llu"),
         static_cast<unsigned long long>(result.frame),
         static_cast<unsigned long long>(snapshot.frame - result.frame));
-    if (result.count && ImGui::TreeNodeEx("GPU passes", ImGuiTreeNodeFlags_DefaultOpen))
+    if (result.count && ImGui::TreeNodeEx(Label("GPU passes"), ImGuiTreeNodeFlags_DefaultOpen))
     {
         if (profile.groupColorScopes)
         {
-            ImGui::TextDisabled("Grouped by render target");
+            ImGui::TextDisabled("%s", Tr("Grouped by render target"));
         }
         for (unsigned i = 0; i < result.count; ++i)
         {
@@ -257,7 +265,7 @@ void DebugMonitor::DrawGpuProfile()
         }
         if (result.omitted)
         {
-            ImGui::TextDisabled("%u omitted", result.omitted);
+            ImGui::TextDisabled(Tr("%u omitted"), result.omitted);
         }
         ImGui::TreePop();
     }
@@ -266,7 +274,7 @@ void DebugMonitor::DrawGpuProfile()
 void DebugMonitor::DrawPerformance()
 {
     const auto size = ImGui::GetIO().DisplaySize;
-    const float width = std::min(mProfilerVisible ? 344.f : 220.f, std::max(1.f, size.x - 12));
+    const float width = std::min(mProfilerVisible ? 380.f : 240.f, std::max(1.f, size.x - 12));
     ImGui::SetNextWindowPos({std::clamp(mPerformancePosition.x, 0.f, std::max(0.f, size.x - width)),
                              std::clamp(mPerformancePosition.y, 0.f, std::max(0.f, size.y - 40.f))},
                             ImGuiCond_Appearing);
@@ -280,7 +288,7 @@ void DebugMonitor::DrawPerformance()
     {
         ImGui::TextColored(FPSColor, "%.1f FPS", mSnapshot.FPS);
         ImGui::SameLine();
-        ImGui::TextDisabled("F3  %s", mProfilerVisible ? "Profiler" : "Compact");
+        ImGui::TextDisabled("F3  %s", mProfilerVisible ? Tr("Profiler") : Tr("Compact"));
         if (mProfilerVisible)
         {
             DrawProfiler();
@@ -294,19 +302,19 @@ void DebugMonitor::DrawPerformance()
             }
             const auto timing = [](const char* label, float ms) {
                 ImGui::TextUnformatted(label);
-                ImGui::SameLine(94);
+                ImGui::SameLine(ImGui::GetFontSize() * 6.5f);
                 ImGui::Text("%7.2f ms", ms);
             };
-            timing("Frame", mSnapshot.DeltaTimeMs);
-            timing("Update", mSnapshot.UpdateTotalTimeMs);
-            timing("Render", mSnapshot.RenderTimeMs);
+            timing(Tr("Frame"), mSnapshot.DeltaTimeMs);
+            timing(Tr("Update"), mSnapshot.UpdateTotalTimeMs);
+            timing(Tr("Render"), mSnapshot.RenderTimeMs);
             const auto& gpu = mApp.GetRenderer()->GetGpuProfile();
             if (gpu.mode != GpuProfileMode::Off && gpu.session == mGpuSnapshot.session && mGpuSnapshot.latest.frame)
             {
                 timing("GPU", mGpuSnapshot.latest.ms);
             }
-            ImGui::Text("Draw calls");
-            ImGui::SameLine(94);
+            ImGui::Text("%s", Tr("Draw calls"));
+            ImGui::SameLine(ImGui::GetFontSize() * 6.5f);
             ImGui::Text("%7d", mSnapshot.DrawCallCount);
         }
     }
@@ -327,7 +335,7 @@ void DebugMonitor::DrawPanel(bool external)
     }
     else
     {
-        const float width = std::min(310.f, std::max(1.f, size.x - 24));
+        const float width = std::min(360.f, std::max(1.f, size.x - 24));
         ImGui::SetNextWindowPos({std::clamp(mPanelPosition.x, 0.f, std::max(0.f, size.x - width)),
                                  std::clamp(mPanelPosition.y, 0.f, std::max(0.f, size.y - 36.f))},
                                 ImGuiCond_Appearing);
@@ -337,7 +345,7 @@ void DebugMonitor::DrawPanel(bool external)
     }
     const auto& stats = mSnapshot;
     char title[96];
-    std::snprintf(title, sizeof(title), "%s  Debug Monitor###ToyLibDebugMonitor", shortcut::Monitor.name);
+    std::snprintf(title, sizeof(title), "%s  %s###ToyLibDebugMonitor", shortcut::Monitor.name, Tr("Debug Monitor"));
     if (ImGui::Begin(title, nullptr, flags))
     {
         ImGui::TextWrapped("%s", mDeviceName.c_str());
@@ -366,7 +374,7 @@ void DebugMonitor::DrawPanel(bool external)
             for (const auto& tab : tabs)
             {
                 const auto tabFlags = restore && mSelectedTab == tab.draw ? ImGuiTabItemFlags_SetSelected : 0;
-                if (!ImGui::BeginTabItem(tab.label, nullptr, tabFlags))
+                if (!ImGui::BeginTabItem(Label(tab.label), nullptr, tabFlags))
                 {
                     continue;
                 }

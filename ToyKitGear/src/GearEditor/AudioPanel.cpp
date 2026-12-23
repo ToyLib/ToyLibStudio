@@ -5,6 +5,10 @@
 #include "Audio/AudioSystem.h"
 #include "Asset/AssetManager.h"
 #include <limits>
+#include "GearUI/Text.h"
+
+using toy::kit::gear::Label;
+using toy::kit::gear::Tr;
 
 namespace toy::kit::gear {
 
@@ -13,21 +17,21 @@ void AudioPanel::Revert(Application& app)
     app.GetAudioSystem()->StopMusic(toy::MusicLayer::Preview);
     mPreviewFailed = false;
     bgm = mAudio.Settings();
-    mStatus = "Restored last saved settings";
+    mStatus = Tr("Restored last saved settings");
 }
 
 void AudioPanel::Draw(Application& app, SceneFileControls& files)
 {
-    ImGui::TextWrapped("%s", mAudio.Path().empty() ? "Current scene (unsaved)" : mAudio.Path().c_str());
+    ImGui::TextWrapped("%s", mAudio.Path().empty() ? Tr("Current scene (unsaved)") : mAudio.Path().c_str());
     ImGui::SeparatorText("BGM");
     DrawBGM(app);
     ImGui::Separator();
     const bool hasPath = !mAudio.Path().empty();
-    if (hasPath && editor::FileButton("Save", editor::Action::FirstSave))
+    if (hasPath && editor::FileButton(Label("Save"), editor::Action::FirstSave))
     {
         const bool saved = mAudio.Save(bgm);
         if (saved) mPreviewFailed = false;
-        mStatus = saved ? "Saved" : "Save failed. Check file and values.";
+        mStatus = saved ? Tr("Saved") : Tr("Save failed. Check file and values.");
     }
     files.SaveAs("Audio.json", mStatus, [&](const std::string& path) {
         const auto dest = app.GetAssetManager()->ResolveLogicalPath(path).string();
@@ -37,20 +41,20 @@ void AudioPanel::Draw(Application& app, SceneFileControls& files)
         }
         return !std::filesystem::exists(dest) && mAudio.Save(bgm);
     }, hasPath ? editor::Action::Next : editor::Action::First);
-    if (hasPath && editor::FileButton("Reload"))
+    if (hasPath && editor::FileButton(Label("Reload")))
     {
         if (mAudio.Reload())
         {
             bgm = mAudio.Settings();
             mPreviewFailed = false;
-            mStatus = "Reloaded";
+            mStatus = Tr("Reloaded");
         }
         else
         {
-            mStatus = "Reload failed. Check Audio.json.";
+            mStatus = Tr("Reload failed. Check Audio.json.");
         }
     }
-    if (editor::FileButton("Revert"))
+    if (editor::FileButton(Label("Revert")))
     {
         Revert(app);
     }
@@ -61,7 +65,13 @@ void AudioPanel::DrawBGM(Application& app)
 {
     auto& audioSystem = *app.GetAudioSystem();
     int mode = static_cast<int>(bgm.mode);
-    if (ImGui::Combo("Mode##bgm", &mode, BGMModeNames, IM_ARRAYSIZE(BGMModeNames)))
+    // 保存値の BGMModeNames はそのままに、表示だけ訳す。
+    const char* modes[IM_ARRAYSIZE(BGMModeNames)];
+    for (int i = 0; i < IM_ARRAYSIZE(BGMModeNames); ++i)
+    {
+        modes[i] = Tr(BGMModeNames[i]);
+    }
+    if (ImGui::Combo(Label("Mode##bgm"), &mode, modes, IM_ARRAYSIZE(modes)))
     {
         audioSystem.StopMusic(toy::MusicLayer::Preview);
         mPreviewFailed = false;
@@ -69,11 +79,11 @@ void AudioPanel::DrawBGM(Application& app)
     }
     if (bgm.mode != BGMMode::Play)
     {
-        ImGui::TextDisabled(bgm.mode == BGMMode::Stop ? "Stop music on entry." : "Keep the previous music and volume.");
+        ImGui::TextDisabled("%s", bgm.mode == BGMMode::Stop ? Tr("Stop music on entry.") : Tr("Keep the previous music and volume."));
         return;
     }
 
-    if (ImGui::BeginCombo("Music", bgm.file.empty() ? "Select Ogg Vorbis..." : bgm.file.c_str()))
+    if (ImGui::BeginCombo(Label("Music"), bgm.file.empty() ? Tr("Select Ogg Vorbis...") : bgm.file.c_str()))
     {
         if (ImGui::IsWindowAppearing())
         {
@@ -82,7 +92,7 @@ void AudioPanel::DrawBGM(Application& app)
         }
         if (mTracks.empty())
         {
-            ImGui::TextDisabled("No .ogg files in the BGM folder");
+            ImGui::TextDisabled("%s", Tr("No .ogg files in the BGM folder"));
         }
         for (const auto& file : mTracks)
         {
@@ -95,44 +105,44 @@ void AudioPanel::DrawBGM(Application& app)
         }
         ImGui::EndCombo();
     }
-    if (ImGui::SliderFloat("Volume##bgm", &bgm.volume, 0, 1, "%.2f", ImGuiSliderFlags_AlwaysClamp))
+    if (ImGui::SliderFloat(Label("Volume##bgm"), &bgm.volume, 0, 1, "%.2f", ImGuiSliderFlags_AlwaysClamp))
     {
         audioSystem.SetLayerVolume(MusicLayer::Preview, bgm.volume);
     }
-    ImGui::DragFloat("Fade In (sec)", &bgm.fadeInSec, .1f, 0, std::numeric_limits<float>::max(), "%.1f", ImGuiSliderFlags_AlwaysClamp);
-    ImGui::SetItemTooltip("曲の再生開始から設定音量に達するまでの秒数です。");
+    ImGui::DragFloat(Label("Fade In (sec)"), &bgm.fadeInSec, .1f, 0, std::numeric_limits<float>::max(), "%.1f", ImGuiSliderFlags_AlwaysClamp);
+    ImGui::SetItemTooltip("%s", Tr("Seconds from the start of the track until it reaches the set volume."));
     ImGui::BeginDisabled(!bgm.Valid());
-    if (ImGui::Button("Preview##bgm"))
+    if (ImGui::Button(Label("Preview##bgm")))
     {
         mPreviewFailed = !bgm.Play(audioSystem, MusicLayer::Preview);
     }
     ImGui::EndDisabled();
     if (ImGui::IsItemHovered(ImGuiHoveredFlags_ForTooltip | ImGuiHoveredFlags_AllowWhenDisabled))
     {
-        ImGui::SetTooltip("曲を選択して試聴します。シーンに反映するには Audio を保存します。");
+        ImGui::SetTooltip("%s", Tr("Plays the selected track. Save Audio to apply it to the scene."));
     }
     ImGui::SameLine();
     ImGui::BeginDisabled(!audioSystem.IsPlaying(toy::MusicLayer::Preview));
-    if (ImGui::Button("Stop##bgm"))
+    if (ImGui::Button(Label("Stop##bgm")))
     {
         audioSystem.StopMusic(toy::MusicLayer::Preview);
     }
     ImGui::EndDisabled();
     if (ImGui::IsItemHovered(ImGuiHoveredFlags_ForTooltip | ImGuiHoveredFlags_AllowWhenDisabled))
     {
-        ImGui::SetTooltip("試聴を終了し、元の BGM に戻します。");
+        ImGui::SetTooltip("%s", Tr("Ends the preview and returns to the original BGM."));
     }
     if (bgm.file.empty())
     {
-        ImGui::TextDisabled("Select music before saving.");
+        ImGui::TextDisabled("%s", Tr("Select music before saving."));
     }
     else
     {
-        ImGui::TextDisabled(audioSystem.IsPlaying(toy::MusicLayer::Preview) ? "Previewing. Stop to resume." : "Save to apply. Fade in on track start.");
+        ImGui::TextDisabled("%s", audioSystem.IsPlaying(toy::MusicLayer::Preview) ? Tr("Previewing. Stop to resume.") : Tr("Save to apply. Fade in on track start."));
     }
     if (mPreviewFailed)
     {
-        ImGui::TextWrapped("Cannot preview. Check the Ogg file and audio device.");
+        ImGui::TextWrapped("%s", Tr("Cannot preview. Check the Ogg file and audio device."));
     }
 }
 

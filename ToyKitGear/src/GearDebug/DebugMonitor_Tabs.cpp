@@ -17,21 +17,25 @@
 #if __has_include(<cxxabi.h>)
 #include <cxxabi.h>
 #endif
+#include "GearUI/Text.h"
+
+using toy::kit::gear::Label;
+using toy::kit::gear::Tr;
 
 namespace toy::kit::gear {
 
 static void DrawCount(const char* label, unsigned long long value)
 {
     ImGui::TextUnformatted(label);
-    ImGui::SameLine(170);
+    ImGui::SameLine(ImGui::GetFontSize() * 10.5f);
     ImGui::Text("%9llu", value);
 }
 
 void DebugMonitor::DrawMainTab()
 {
-    DrawCount("Actors", mSnapshot.ActorCount);
-    DrawCount("Colliders", mSnapshot.ColliderCount);
-    ImGui::SeparatorText("Render settings");
+    DrawCount(Tr("Actors"), mSnapshot.ActorCount);
+    DrawCount(Tr("Colliders"), mSnapshot.ColliderCount);
+    ImGui::SeparatorText(Tr("Render settings"));
     DrawRendererSettings();
 }
 
@@ -40,42 +44,42 @@ void DebugMonitor::DrawProfiler()
     ImGui::TextWrapped("%s  %s", mBackendName.c_str(), mDeviceName.c_str());
     const auto timing = [](const char* label, float ms) {
         ImGui::TextUnformatted(label);
-        ImGui::SameLine(170);
+        ImGui::SameLine(ImGui::GetFontSize() * 10.5f);
         ImGui::Text("%9.3f ms", ms);
     };
     DrawFPSHistory();
-    timing("Frame", mSnapshot.DeltaTimeMs);
-    timing("Update total", mSnapshot.UpdateTotalTimeMs);
-    timing("Render CPU", mSnapshot.RenderTimeMs);
-    timing("Render wait", mSnapshot.RenderWaitTimeMs);
-    timing("FPS limiter", mSnapshot.FrameLimitTimeMs);
-    timing("Developer UI", mSnapshot.DeveloperUITimeMs);
-    timing("  of which windows", mSnapshot.AuxiliaryUITimeMs);
-    DrawCount("Actors", mSnapshot.ActorCount);
-    DrawCount("Draw calls", mSnapshot.DrawCallCount);
-    if (ImGui::CollapsingHeader("Update breakdown", ImGuiTreeNodeFlags_DefaultOpen))
+    timing(Tr("Frame"), mSnapshot.DeltaTimeMs);
+    timing(Tr("Update total"), mSnapshot.UpdateTotalTimeMs);
+    timing(Tr("Render CPU"), mSnapshot.RenderTimeMs);
+    timing(Tr("Render wait"), mSnapshot.RenderWaitTimeMs);
+    timing(Tr("FPS limiter"), mSnapshot.FrameLimitTimeMs);
+    timing(Tr("Developer UI"), mSnapshot.DeveloperUITimeMs);
+    timing(Tr("  of which windows"), mSnapshot.AuxiliaryUITimeMs);
+    DrawCount(Tr("Actors"), mSnapshot.ActorCount);
+    DrawCount(Tr("Draw calls"), mSnapshot.DrawCallCount);
+    if (ImGui::CollapsingHeader(Label("Update breakdown"), ImGuiTreeNodeFlags_DefaultOpen))
     {
-        timing("Game", mSnapshot.UpdateGameTimeMs);
-        timing("Physics", mSnapshot.PhysicsTimeMs);
-        timing("Actors", mSnapshot.ActorUpdateTimeMs);
-        timing("Actor finalize", mSnapshot.ActorFinalizeTimeMs);
-        timing("Sound", mSnapshot.SoundTimeMs);
-        timing("Time of day", mSnapshot.TimeOfDayTimeMs);
-        timing("Debug stats", mSnapshot.DebugStatsTimeMs);
+        timing(Tr("Game"), mSnapshot.UpdateGameTimeMs);
+        timing(Tr("Physics"), mSnapshot.PhysicsTimeMs);
+        timing(Tr("Actors"), mSnapshot.ActorUpdateTimeMs);
+        timing(Tr("Actor finalize"), mSnapshot.ActorFinalizeTimeMs);
+        timing(Tr("Sound"), mSnapshot.SoundTimeMs);
+        timing(Tr("Time of day"), mSnapshot.TimeOfDayTimeMs);
+        timing(Tr("Debug stats"), mSnapshot.DebugStatsTimeMs);
     }
     if (ImGui::CollapsingHeader("GPU", ImGuiTreeNodeFlags_DefaultOpen))
     {
         DrawGpuProfile();
     }
-    if (!ImGui::CollapsingHeader("Draw breakdown"))
+    if (!ImGui::CollapsingHeader(Label("Draw breakdown")))
     {
         return;
     }
-    DrawCount("  Shadow calls", mSnapshot.ShadowDrawCallCount);
-    DrawCount("Queue items", mSnapshot.DrawObjectCount);
-    DrawCount("Captures", mSnapshot.CaptureCount);
-    DrawCount("RTT queue items", mSnapshot.OffDrawObjectCount);
-    DrawCount("RTT calls", mSnapshot.OffDrawCallCount);
+    DrawCount(Tr("  Shadow calls"), mSnapshot.ShadowDrawCallCount);
+    DrawCount(Tr("Queue items"), mSnapshot.DrawObjectCount);
+    DrawCount(Tr("Captures"), mSnapshot.CaptureCount);
+    DrawCount(Tr("RTT queue items"), mSnapshot.OffDrawObjectCount);
+    DrawCount(Tr("RTT calls"), mSnapshot.OffDrawCallCount);
 }
 
 namespace {
@@ -196,7 +200,7 @@ void DebugMonitor::DrawParticleTab()
             bytes += effect->BufferBytes();
         }
     }
-    ImGui::Text("Emitters  %zu    Capacity  %zu    Buffers  %.1f KiB", effects.size(), capacity, bytes / 1024.);
+    ImGui::Text(Tr("Emitters  %zu    Capacity  %zu    Buffers  %.1f KiB"), effects.size(), capacity, bytes / 1024.);
     if (effects.empty())
     {
         return;
@@ -208,7 +212,7 @@ void DebugMonitor::DrawParticleTab()
         return std::to_string(i + 1) + "  " + kit::ParticleModes[int(effect->Emitter().Settings().mode)]
             + "  " + effect->GetOwner()->GetActorID();
     };
-    if (ImGui::BeginCombo("Emitter", label(mParticleIndex).c_str()))
+    if (ImGui::BeginCombo(Label("Emitter"), label(mParticleIndex).c_str()))
     {
         for (int i = 0; i < int(effects.size()); ++i)
         {
@@ -223,24 +227,24 @@ void DebugMonitor::DrawParticleTab()
     const auto& emitter = effect->Emitter();
     const auto& d = emitter.Settings();
     constexpr const char* states[] = {"Stopped", "Playing", "Paused", "Draining"};
-    ImGui::Text("%s    %s    %.2f s", effect->BackendName(), states[int(emitter.State())], emitter.Elapsed());
-    ImGui::Text("Capacity  %u    Buffers  %.1f KiB", d.emission.capacity, effect->BufferBytes() / 1024.);
-    ImGui::TextDisabled("Capacity is the configured limit, not a live count.");
+    ImGui::Text("%s    %s    %.2f s", effect->BackendName(), Tr(states[int(emitter.State())]), emitter.Elapsed());
+    ImGui::Text(Tr("Capacity  %u    Buffers  %.1f KiB"), d.emission.capacity, effect->BufferBytes() / 1024.);
+    ImGui::TextDisabled("%s", Tr("Capacity is the configured limit, not a live count."));
     if (d.emission.duration > 0)
     {
-        ImGui::Text("Duration  %.2f s", d.emission.duration);
+        ImGui::Text(Tr("Duration  %.2f s"), d.emission.duration);
     }
     else
     {
-        ImGui::TextUnformatted("Duration  unlimited");
+        ImGui::TextUnformatted(Tr("Duration  unlimited"));
     }
-    ImGui::Text("Lifetime  %.2f s    Size  %.3f", d.particle.lifetime, d.particle.size);
+    ImGui::Text(Tr("Lifetime  %.2f s    Size  %.3f"), d.particle.lifetime, d.particle.size);
     if (d.mode != ParticleMode::SnowField)
     {
-        ImGui::Text("Rate  %.2f    Ramp  %.2f s", d.emission.rate, d.emission.ramp);
+        ImGui::Text(Tr("Rate  %.2f    Ramp  %.2f s"), d.emission.rate, d.emission.ramp);
     }
-    ImGui::Text("Warm start  %s    Follow camera  %s", d.emission.warmStart ? "yes" : "no",
-                d.field.followCamera ? "yes" : "no");
+    ImGui::Text(Tr("Warm start  %s    Follow camera  %s"), d.emission.warmStart ? Tr("yes") : Tr("no"),
+                d.field.followCamera ? Tr("yes") : Tr("no"));
 }
 
 void DebugMonitor::DrawUITab()
@@ -252,45 +256,45 @@ void DebugMonitor::DrawUITab()
     const auto count = std::count_if(screens.begin(), screens.end(), [](const auto& s) {
         return s.state != UIScreenState::Closing;
     });
-    ImGui::Text("Stack %d   Closing %d", int(count), int(screens.size() - count));
-    ImGui::TextWrapped("Top  %s", top ? top->GetActorID().c_str() : "-");
-    ImGui::Text("Modal %s   Paused %s", stack.HasActiveModal() ? "Yes" : "No",
-                stack.IsGamePaused() ? "Yes" : "No");
-    ImGui::Text("Input captured  %s", stack.IsInputCaptured() ? "Yes" : "No");
-    ImGui::SeparatorText("Logical viewport");
-    ImGui::Text("Origin %.1f, %.1f   %.1f x %.1f", root.pos.x, root.pos.y, root.size.x, root.size.y);
-    ImGui::SeparatorText("Front to back");
+    ImGui::Text(Tr("Stack %d   Closing %d"), int(count), int(screens.size() - count));
+    ImGui::TextWrapped(Tr("Top  %s"), top ? top->GetActorID().c_str() : "-");
+    ImGui::Text(Tr("Modal %s   Paused %s"), stack.HasActiveModal() ? Tr("Yes") : Tr("No"),
+                stack.IsGamePaused() ? Tr("Yes") : Tr("No"));
+    ImGui::Text(Tr("Input captured  %s"), stack.IsInputCaptured() ? Tr("Yes") : Tr("No"));
+    ImGui::SeparatorText(Tr("Logical viewport"));
+    ImGui::Text(Tr("Origin %.1f, %.1f   %.1f x %.1f"), root.pos.x, root.pos.y, root.size.x, root.size.y);
+    ImGui::SeparatorText(Tr("Front to back"));
     if (!count)
     {
-        ImGui::TextDisabled("No active screens");
+        ImGui::TextDisabled("%s", Tr("No active screens"));
     }
     bool closing = false;
     for (const auto& screen : screens)
     {
         if (!closing && screen.state == UIScreenState::Closing)
         {
-            ImGui::SeparatorText("Closing (draw only)");
+            ImGui::SeparatorText(Tr("Closing (draw only)"));
             closing = true;
         }
         ImGui::PushID(static_cast<int>(&screen - screens.data()));
         if (ImGui::TreeNodeEx(screen.name.c_str(), ImGuiTreeNodeFlags_DefaultOpen,
                               "%d  %s%s", screen.depth, screen.name.c_str(),
-                              screen.focused ? "  [Focus]" : ""))
+                              screen.focused ? Tr("  [Focus]") : ""))
         {
-            const char* state = "Hidden";
+            const char* state = Tr("Hidden");
             switch (screen.state)
             {
-                case UIScreenState::Opening: state = "Opening"; break;
-                case UIScreenState::Visible: state = "Visible"; break;
-                case UIScreenState::Closing: state = "Closing"; break;
+                case UIScreenState::Opening: state = Tr("Opening"); break;
+                case UIScreenState::Visible: state = Tr("Visible"); break;
+                case UIScreenState::Closing: state = Tr("Closing"); break;
                 case UIScreenState::Hidden: break;
             }
             ImGui::ProgressBar(screen.progress, ImVec2(-1, 0), state);
-            ImGui::Text("Modal %s   Pause %s", screen.modal ? "Yes" : "No",
-                        screen.pausesGame ? "Yes" : "No");
+            ImGui::Text(Tr("Modal %s   Pause %s"), screen.modal ? Tr("Yes") : Tr("No"),
+                        screen.pausesGame ? Tr("Yes") : Tr("No"));
             const auto& rect = screen.rect;
-            ImGui::Text("Pos %.1f, %.1f", rect.pos.x, rect.pos.y);
-            ImGui::Text("Size %.1f x %.1f", rect.size.x, rect.size.y);
+            ImGui::Text(Tr("Pos %.1f, %.1f"), rect.pos.x, rect.pos.y);
+            ImGui::Text(Tr("Size %.1f x %.1f"), rect.size.x, rect.size.y);
             ImGui::TreePop();
         }
         ImGui::PopID();
@@ -309,25 +313,25 @@ void DebugMonitor::DrawPhysicsTab()
         enabled += c.enabled;
         triggers += c.trigger;
     }
-    ImGui::Text("Colliders %zu   Triggers %zu", colliders.size(), triggers);
-    ImGui::Text("Enabled %zu   Disabled %zu", enabled, colliders.size() - enabled);
-    ImGui::SeparatorText("Collision / frame");
-    DrawCount("Candidate pairs", stats.candidates);
-    DrawCount("OBB tests", stats.narrowTests);
-    DrawCount("Contacts", stats.contacts);
-    DrawCount("Pushbacks", stats.pushbacks);
-    ImGui::SeparatorText("Queries / frame");
-    DrawCount("Ray / wall", stats.rays);
-    DrawCount("Sphere", stats.spheres);
+    ImGui::Text(Tr("Colliders %zu   Triggers %zu"), colliders.size(), triggers);
+    ImGui::Text(Tr("Enabled %zu   Disabled %zu"), enabled, colliders.size() - enabled);
+    ImGui::SeparatorText(Tr("Collision / frame"));
+    DrawCount(Tr("Candidate pairs"), stats.candidates);
+    DrawCount(Tr("OBB tests"), stats.narrowTests);
+    DrawCount(Tr("Contacts"), stats.contacts);
+    DrawCount(Tr("Pushbacks"), stats.pushbacks);
+    ImGui::SeparatorText(Tr("Queries / frame"));
+    DrawCount(Tr("Ray / wall"), stats.rays);
+    DrawCount(Tr("Sphere"), stats.spheres);
     DrawCount("Ground", stats.ground);
-    DrawCount("View", stats.views);
-    ImGui::SeparatorText("Terrain");
-    ImGui::Text("Polygons %zu   Grid %d x %d", terrain.PolygonCount(), terrain.Columns(), terrain.Rows());
-    ImGui::SeparatorText("Colliders");
+    DrawCount(Tr("View##Query"), stats.views);
+    ImGui::SeparatorText(Tr("Terrain"));
+    ImGui::Text(Tr("Polygons %zu   Grid %d x %d"), terrain.PolygonCount(), terrain.Columns(), terrain.Rows());
+    ImGui::SeparatorText(Tr("Colliders"));
     ImGui::SetNextItemWidth(-1);
-    ImGui::InputTextWithHint("##physicsSearch", "ID, actor or flags", mPhysicsSearch, sizeof(mPhysicsSearch));
-    constexpr const char* filters[] = {"All", "Enabled", "Disabled", "Triggers", "Touching"};
-    ImGui::Combo("Show", &mPhysicsFilter, filters, IM_ARRAYSIZE(filters));
+    ImGui::InputTextWithHint("##physicsSearch", Tr("ID, actor or flags"), mPhysicsSearch, sizeof(mPhysicsSearch));
+    const char* filters[] = {Tr("All"), Tr("Enabled"), Tr("Disabled"), Tr("Triggers"), Tr("Touching")};
+    ImGui::Combo(Label("Show"), &mPhysicsFilter, filters, IM_ARRAYSIZE(filters));
     ImGuiTextFilter search(mPhysicsSearch);
     std::unordered_map<uint64_t, std::string> labels;
     for (const auto& c : colliders)
@@ -352,15 +356,15 @@ void DebugMonitor::DrawPhysicsTab()
         }
         ++shown;
         if (ImGui::TreeNode(label.c_str(), "%s%s%s (%zu)", label.c_str(),
-                            c.enabled ? "" : " [off]", c.trigger ? " [T]" : "", c.contacts.size()))
+                            c.enabled ? "" : Tr(" [off]"), c.trigger ? " [T]" : "", c.contacts.size()))
         {
-            ImGui::TextWrapped("Owner  %s", DisplayType(c.ownerType).c_str());
+            ImGui::TextWrapped(Tr("Owner  %s"), DisplayType(c.ownerType).c_str());
             ImGui::TextWrapped("%s  (0x%08X)", flags.c_str(), static_cast<unsigned>(c.flags));
             for (auto id : c.contacts)
             {
                 if (auto it = labels.find(id); it != labels.end())
                 {
-                    ImGui::TextWrapped("Contact  %s", it->second.c_str());
+                    ImGui::TextWrapped(Tr("Contact  %s"), it->second.c_str());
                 }
             }
             ImGui::TreePop();
@@ -368,14 +372,14 @@ void DebugMonitor::DrawPhysicsTab()
     }
     if (!shown)
     {
-        ImGui::TextDisabled("No matching colliders");
+        ImGui::TextDisabled("%s", Tr("No matching colliders"));
     }
 }
 
 void DebugMonitor::DrawActorsTab()
 {
     const auto actors = mApp.GetActorManager()->Inspect();
-    constexpr const char* filters[] = {"All", "Active", "Paused", "Dead", "Pending"};
+    const char* filters[] = {Tr("All"), Tr("Active"), Tr("Paused"), Tr("Dead"), Tr("Pending")};
     int counts[5]{};
     size_t total = 0;
     for (const auto& actor : actors)
@@ -387,12 +391,12 @@ void DebugMonitor::DrawActorsTab()
         }
         total += actor.components.size();
     }
-    ImGui::Text("Actors %zu   Components %zu", actors.size(), total);
-    ImGui::TextWrapped("Active %d   Paused %d   Dead %d   Pending %d",
+    ImGui::Text(Tr("Actors %zu   Components %zu"), actors.size(), total);
+    ImGui::TextWrapped(Tr("Active %d   Paused %d   Dead %d   Pending %d"),
                        counts[1], counts[2], counts[3], counts[4]);
     ImGui::SetNextItemWidth(-1);
-    ImGui::InputTextWithHint("##search", "ID, actor or component", mActorSearch, sizeof(mActorSearch));
-    ImGui::Combo("State", &mActorFilter, filters, IM_ARRAYSIZE(filters));
+    ImGui::InputTextWithHint("##search", Tr("ID, actor or component"), mActorSearch, sizeof(mActorSearch));
+    ImGui::Combo(Label("State"), &mActorFilter, filters, IM_ARRAYSIZE(filters));
     ImGuiTextFilter search(mActorSearch);
     int shown = 0;
     for (const auto& actor : actors)
@@ -419,18 +423,18 @@ void DebugMonitor::DrawActorsTab()
         ImGui::PushID(static_cast<int>(&actor - actors.data()));
         const auto& label = actor.id == "Unnamed Actor" ? type : actor.id;
         if (ImGui::TreeNode(label.c_str(), "%s (%zu)  %s%s", label.c_str(), actor.components.size(),
-                            filters[state], actor.pending ? " / Pending" : ""))
+                            filters[state], actor.pending ? Tr(" / Pending") : ""))
         {
             ImGui::TextWrapped("%s", type.c_str());
             const auto& p = actor.position;
             const auto& q = actor.rotation;
-            ImGui::Text("Pos %.2f %.2f %.2f", p.x, p.y, p.z);
-            ImGui::TextWrapped("Rot %.2f %.2f %.2f %.2f", q.x, q.y, q.z, q.w);
-            ImGui::Text("Scale %.2f", actor.scale);
+            ImGui::Text(Tr("Pos %.2f %.2f %.2f"), p.x, p.y, p.z);
+            ImGui::TextWrapped(Tr("Rot %.2f %.2f %.2f %.2f"), q.x, q.y, q.z, q.w);
+            ImGui::Text(Tr("Scale %.2f"), actor.scale);
             for (const auto& component : actor.components)
             {
                 ImGui::TextWrapped("%d  %s%s", component.order, DisplayType(component.type).c_str(),
-                                   component.tickEnabled ? "" : " (tick off)");
+                                   component.tickEnabled ? "" : Tr(" (tick off)"));
             }
             ImGui::TreePop();
         }
@@ -438,7 +442,7 @@ void DebugMonitor::DrawActorsTab()
     }
     if (!shown)
     {
-        ImGui::TextDisabled("No matching actors");
+        ImGui::TextDisabled("%s", Tr("No matching actors"));
     }
 }
 
@@ -449,40 +453,40 @@ void DebugMonitor::DrawInputTab()
     const auto& capture = system.Capture();
     const auto& mouse = input.Mouse;
     const auto& pad = input.Gamepad;
-    const char* target = capture.auxiliary ? "Tool window" : capture.modal ? "Modal UI"
-                       : capture.text ? "Text input" : capture.keyboard || capture.mouse ? "ImGui" : "Gameplay";
-    ImGui::Text("Focus   %s", target);
-    ImGui::TextDisabled("Modal %s   Text %s", capture.modal ? "on" : "off", capture.text ? "on" : "off");
+    const char* target = capture.auxiliary ? Tr("Tool window") : capture.modal ? Tr("Modal UI")
+                       : capture.text ? Tr("Text input") : capture.keyboard || capture.mouse ? "ImGui" : Tr("Gameplay");
+    ImGui::Text(Tr("Focus   %s"), target);
+    ImGui::TextDisabled(Tr("Modal %s   Text %s"), capture.modal ? Tr("on") : Tr("off"), capture.text ? Tr("on") : Tr("off"));
     if (capture.keyboard)
     {
-        ImGui::TextDisabled("Keyboard   Captured");
+        ImGui::TextDisabled("%s", Tr("Keyboard   Captured"));
     }
     else
     {
-        DrawDown("Keyboard", input.Keyboard);
+        DrawDown(Tr("Keyboard"), input.Keyboard);
     }
 
-    ImGui::SeparatorText("Mouse");
+    ImGui::SeparatorText(Tr("Mouse"));
     if (capture.mouse)
     {
-        ImGui::TextDisabled("Captured");
+        ImGui::TextDisabled("%s", Tr("Captured"));
     }
     else
     {
-        ImGui::Text("Position %5.0f %5.0f", mouse.Position().x, mouse.Position().y);
-        ImGui::Text("Delta    %5.1f %5.1f", mouse.Delta().x, mouse.Delta().y);
-        ImGui::Text("Wheel    %5.1f %5.1f", mouse.Wheel().x, mouse.Wheel().y);
-        DrawDown("Buttons", mouse);
+        ImGui::Text(Tr("Position %5.0f %5.0f"), mouse.Position().x, mouse.Position().y);
+        ImGui::Text(Tr("Delta    %5.1f %5.1f"), mouse.Delta().x, mouse.Delta().y);
+        ImGui::Text(Tr("Wheel    %5.1f %5.1f"), mouse.Wheel().x, mouse.Wheel().y);
+        DrawDown(Tr("Buttons"), mouse);
     }
 
-    ImGui::SeparatorText("Gamepad");
+    ImGui::SeparatorText(Tr("Gamepad"));
     if (!pad.IsConnected())
     {
-        ImGui::TextDisabled("Disconnected");
+        ImGui::TextDisabled("%s", Tr("Disconnected"));
     }
     else
     {
-        ImGui::TextWrapped("%s", pad.Name().empty() ? "Connected" : pad.Name().c_str());
+        ImGui::TextWrapped("%s", pad.Name().empty() ? Tr("Connected") : pad.Name().c_str());
         if (ImGui::BeginTable("##sticks", 2, ImGuiTableFlags_SizingStretchSame))
         {
             ImGui::TableNextColumn();
@@ -493,15 +497,15 @@ void DebugMonitor::DrawInputTab()
             DrawTrigger("RT", pad.RightTrigger());
             ImGui::EndTable();
         }
-        DrawDown("Buttons", pad);
+        DrawDown(Tr("Buttons"), pad);
     }
 
-    ImGui::SeparatorText("Logical buttons");
+    ImGui::SeparatorText(Tr("Logical buttons"));
     if (ImGui::BeginTable("##bindings", 3, ImGuiTableFlags_RowBg))
     {
-        ImGui::TableSetupColumn("Button");
-        ImGui::TableSetupColumn("State");
-        ImGui::TableSetupColumn("Binding");
+        ImGui::TableSetupColumn(Tr("Button"));
+        ImGui::TableSetupColumn(Tr("State"));
+        ImGui::TableSetupColumn(Tr("Binding"));
         ImGui::TableHeadersRow();
         for (int i = 0; i < static_cast<int>(Button::Count); ++i)
         {
@@ -518,8 +522,8 @@ void DebugMonitor::DrawInputTab()
             else
             {
                 ImGui::TextColored(ImGui::GetStyleColorVec4(ImGuiCol_CheckMark), "%s",
-                                   state == ButtonState::Pressed ? "Pressed" : state == ButtonState::Held ? "Held"
-                                                                                                          : "Released");
+                                   state == ButtonState::Pressed ? Tr("Pressed") : state == ButtonState::Held ? Tr("Held")
+                                                                                                          : Tr("Released"));
             }
             ImGui::TableNextColumn();
             ImGui::TextWrapped("%s", system.ButtonLabel(button).c_str());
@@ -531,26 +535,26 @@ void DebugMonitor::DrawInputTab()
 void DebugMonitor::DrawAudioTab()
 {
     const auto stats = mApp.GetAudioSystem()->GetStats();
-    ImGui::Text("OpenAL   %s", stats.ready ? "Ready" : "Unavailable");
-    ImGui::Text("Master   %.0f%%", stats.masterVolume * 100.f);
-    ImGui::Text("BGM      %.0f%%   %s", stats.musicVolume * 100.f, stats.musicEnabled ? "On" : "Off");
+    ImGui::Text(Tr("OpenAL   %s"), stats.ready ? Tr("Ready") : Tr("Unavailable"));
+    ImGui::Text(Tr("Master   %.0f%%"), stats.masterVolume * 100.f);
+    ImGui::Text(Tr("BGM      %.0f%%   %s"), stats.musicVolume * 100.f, stats.musicEnabled ? "On" : "Off");
     ImGui::Separator();
     const auto track = [](const char* label, const AudioStats::Track& slot) {
-        const char* state = slot.playing ? "Playing" : slot.paused ? "Paused" : "Idle";
+        const char* state = slot.playing ? Tr("Playing") : slot.paused ? Tr("Paused") : Tr("Idle");
         ImGui::Text("%s   %s", label, state);
         if (!slot.file.empty())
         {
             ImGui::TextWrapped("%s", slot.file.c_str());
         }
     };
-    track("Scene", stats.scene);
-    track("Override", stats.overrideTrack);
-    track("Preview", stats.preview);
+    track(Tr("Scene"), stats.scene);
+    track(Tr("Override"), stats.overrideTrack);
+    track(Tr("Preview##track"), stats.preview);
     ImGui::Separator();
-    ImGui::Text("New effects   %s", stats.effectsEnabled ? "On" : "Off");
-    DrawCount("One-shot", stats.oneShots);
-    DrawCount("Component", stats.components);
-    DrawCount("Playing sources", stats.oneShots + stats.components +
+    ImGui::Text(Tr("New effects   %s"), stats.effectsEnabled ? "On" : "Off");
+    DrawCount(Tr("One-shot"), stats.oneShots);
+    DrawCount(Tr("Component"), stats.components);
+    DrawCount(Tr("Playing sources"), stats.oneShots + stats.components +
               stats.scene.playing + stats.overrideTrack.playing + stats.preview.playing);
 }
 
@@ -562,16 +566,16 @@ void DebugMonitor::DrawAssetsTab()
         mAssetSnapshot = mApp.GetAssetManager()->GetStats();
     }
     const auto& assets = *mAssetSnapshot;
-    DrawCount("Textures", assets.textures);
-    DrawCount("Meshes", assets.meshes);
-    DrawCount("Sound effects", assets.soundEffects);
-    DrawCount("Music", assets.music);
-    DrawCount("Fonts", assets.fonts);
-    DrawCount("Cache only", assets.unused);
+    DrawCount(Tr("Textures"), assets.textures);
+    DrawCount(Tr("Meshes"), assets.meshes);
+    DrawCount(Tr("Sound effects"), assets.soundEffects);
+    DrawCount(Tr("Music"), assets.music);
+    DrawCount(Tr("Fonts"), assets.fonts);
+    DrawCount(Tr("Cache only"), assets.unused);
     ImGui::Separator();
-    DrawCount("Cache hits", assets.hits);
-    DrawCount("Cache misses", assets.misses);
-    DrawCount("Load failures", assets.failures);
+    DrawCount(Tr("Cache hits"), assets.hits);
+    DrawCount(Tr("Cache misses"), assets.misses);
+    DrawCount(Tr("Load failures"), assets.failures);
 }
 
 } // namespace toy::kit::gear
