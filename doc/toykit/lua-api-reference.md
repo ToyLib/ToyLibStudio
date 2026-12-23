@@ -442,4 +442,4 @@ return M
 | `Unknown character trait` | キーの綴りと Role を確認する |
 | 距離の比較でエラー | 対象なしの `nil` を先に判定する。例 `if d and d < 3 then` |
 | Action が動かない | `request` の第1戻り値と **Play** の **Recent actions** を確認する。未宣言なら使用 ID を、拒否なら入力や対象、使用中のチャネルを確認する |
-| コールバックが認識されない | 末尾の `return M` と関数名を確認する。従来の [LuaBehavior](lua-behavior.md#luabehavior-のコールバック) とは呼び出し規約が異なる |
+| コールバックが認識されない | 末尾の `return M` と関数名を確認する |

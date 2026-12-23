@@ -1,5 +1,7 @@
 # Phase 8　Agent の状態と Behavior を Character Designer で組み立てる
 
+この文書は当時の設計記録です。文中の `LuaBehavior` と `LuaAPIRegistry` は削除しました。現在の Lua の書き方は [Lua API リファレンス](lua-api-reference.md) を参照。
+
 調査基準は `372dc067`。Phase 8.7 まで実装済み。[Character Designer の操作](designers/character.md) と [OniTaiji の Player](../examples/onitaiji-player.md) を参照。
 
 ## ゴール
@@ -179,7 +181,7 @@ Field / Battle / Lua → 技・回復の要求 → 戦闘処理が検証して�
 |---|---|---|
 | BehaviorRegistry | ID、説明、Role、必要サービス・モーション、引数仕様、生成関数 | ToyKit.Idle、ToyKit.Wander、ToyKit.Lua、OniTaiji.Toby.Field |
 | ConditionRegistry | ID、説明、引数仕様、読み取り専用の条件判定 | ToyKit.TargetWithin、ToyKit.NoTarget、OniTaiji.BattleStarted |
-| [LuaAPIRegistry](../../ToyKit/include/KitScript/LuaAPIRegistry.h) | 状態の実行環境に公開する関数、イベント、プロパティ、列挙値、使用条件 | onEnter、onExit、self.game:fireBall |
+| LuaAPIRegistry（削除済み） | 状態の実行環境に公開する関数、イベント、プロパティ、列挙値、使用条件 | onEnter、onExit、self.game:fireBall |
 
 ToyKit 標準を登録し、選択ゲームの登録分を加える。Studio はメタデータを使って選択肢を表示する。プレビューには実行可能な factory とサービスの両方が必要。未接続時は参照専用と不足理由を表示し、他ゲームの登録を混ぜない。初版の条件は登録済みの C++ 判定に限定し、任意 Lua 式の評価は後続に回す。
 

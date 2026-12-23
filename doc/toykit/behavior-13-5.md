@@ -23,7 +23,7 @@
 | Registry / Entry | CharacterRegistry / BehaviorSpec | ゲーム別の登録先と、個別の振る舞いの仕様 |
 | Action の関数型 | ActionHandler / ActionSpec | 実行関数と、公開 ID・適用条件・説明等の仕様 |
 | Behavior / Context | Behavior / BehaviorContext | 1 状態の振る舞いと両言語に共通の操作 |
-| LuaBehavior（既存の通知用） | LuaStateBehavior（新規） | 共通 Behavior を実装し Lua の関数を呼ぶアダプター |
+| LuaBehavior（通知用。後に削除） | LuaStateBehavior（新規） | 共通 Behavior を実装し Lua の関数を呼ぶアダプター |
 | RuleBasedAgent / CharacterStateMachine | 維持 | 観測から遷移を提案する役と、状態・経過時間・復帰先を保持する役 |
 
 CharacterRuntime が全体を所有する。シーンの所有用 IAgent と判断役の RuleBasedAgent は別物。旧ゲームを含む IAgent の改名は Phase 14 の撤去作業で扱う。Behavior Designer の画面名は維持し、State Graph と Behavior の編集領域を分ける。ToyKit.Idle のように同名の Action と Behavior は種類を明示して表示する。

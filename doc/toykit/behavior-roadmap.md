@@ -112,7 +112,7 @@ Scene
 | 用語 | 責務と粒度 | 名前の付け方 |
 |---|---|---|
 | State | 行動方針を独立して切り替える状況。開始状態、遷移元・遷移先として選ぶ | Designer の状態名は `Field`、`Battle`、`Dead`。C++ の状態値の型は `CombatState` など |
-| Behavior | 入力、センサー、身体の状態、イベントから、どの動作をいつ使うか決める。単一の動作に委ねる方針も含む | `IBehavior` 実装は `〜Behavior`。例は `IdleBehavior`、`FollowLeaderBehavior`、`LuaBehavior` |
+| Behavior | 入力、センサー、身体の状態、イベントから、どの動作をいつ使うか決める。単一の動作に委ねる方針も含む | `IBehavior` 実装は `〜Behavior`。例は `IdleBehavior`、`FollowLeaderBehavior`、`CombatBehavior` |
 | Action | 方針から選ばれた動作を開始・更新・終了する。待機や追従のように中断まで続く動作も含む | `IAction` 実装は `〜Action`。例は `IdleAction`、`FollowLeaderAction`、`AttackAction` |
 
 例えば「戦闘中」は State、「入力に従って攻撃する」「距離を見て攻撃する」は Behavior、「剣を振る」は Action。入力やセンサーは判断材料で、起動のきっかけが違っても動作の名前は同じにする。Player と AI が共通の攻撃実装を呼ぶ仕組みは今後の設計対象。
@@ -221,7 +221,7 @@ Agent → StateMachine → IBehavior（C++ / Lua）
 | 概念 | 型・改名候補 | 担当する判断 |
 |---|---|---|
 | StateMachine | CharacterStateMachine | 遷移要求の適用と復帰先の管理。単一行動も明示的な 1 状態で定義する |
-| Behavior | IBehavior、LuaBehavior、CombatBehavior | 入力、視界、距離、イベントから行動を選ぶ。Role は所属・初期設定・利用可能な機能を与える |
+| Behavior | IBehavior、CombatBehavior | 入力、視界、距離、イベントから行動を選ぶ。Role は所属・初期設定・利用可能な機能を与える |
 | 内部手順 | 現 IAction → IBehaviorStep、ActionContext → BehaviorStepContext、CombatState → CombatStep | ChaseStep は追跡方向を決め、AttackStep は間合いを再確認して一撃を要求する。Designer に公開する状態と区別する |
 | 要求 | ActionRequest、OniTaiji の PlayerAction → PlayerCommand | 技名、対象のハンドル、方向などを値で渡す。ゲーム固有の技名を ToyKit の列挙型に追加しない |
 | 実行管理 | ActionController、ActionResult | キャラクターごとに一つ。動作可否・競合を判定し、開始、拒否理由、完了、中断を要求元に返す |

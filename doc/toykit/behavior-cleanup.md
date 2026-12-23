@@ -22,4 +22,4 @@
 - Studio の標準ひな形 Toby と Master は同名の Idle グラフと一緒に複製する。
 - CharacterFactory の旧 Routine 指定、NPCRegistry、FighterStates、StandardPlayerBehavior を撤去。SaveCharacter の第4引数も廃止した。
 - プロローグは CastActor で配置と対象参照を維持する。戦闘や入力処理は開始しない。
-- 独立した KitBehavior の汎用 Agent と KitScript の LuaBehavior は維持する。未割り当ての Lua 素材も残した。
+- 独立した KitBehavior の汎用 Agent と KitScript の LuaBehavior は維持する（LuaBehavior は後に削除）。未割り当ての Lua 素材も残した。

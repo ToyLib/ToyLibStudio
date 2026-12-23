@@ -1,7 +1,6 @@
 #include "TestSupport.h"
 #include "KitCharacter/Control/PlayerControls.h"
 #include "TestBody.h"
-#include "KitScript/LuaBehavior.h"
 #include "KitScene/SceneLayoutDesc.h"
 #include "KitBehavior/Presets/PatrolBehavior.h"
 #include "KitBehavior/Presets/FollowBehavior.h"
@@ -273,7 +272,7 @@ void AgentStateRules()
     CHECK(invalid([&] { Agent<Body> broken(&app, std::move(duplicate)); }));
 }
 
-void PlayerControls(LuaBehavior& broken)
+void PlayerControls()
 {
     using toy::Button;
     using namespace toy::kit::character;
@@ -324,75 +323,8 @@ void PlayerControls(LuaBehavior& broken)
     StandardPlayerInput(body, Buttons{}, motions, action);
     CHECK(actions == 1 && body.clip == motions.jump); // 独自技の開始後に移動で上書きしない
     body.defeated = true;
-    CHECK(!broken.ReadPlayerInput(body, toy::InputState{}, motions));
     StandardPlayerInput(body, b, motions, action);
     CHECK(body.locked && actions == 1);
-}
-
-void PlayerInputContracts()
-{
-    toy::Application app;
-    Body body(app);
-    const auto root = std::filesystem::path(__FILE__).parent_path().parent_path().parent_path();
-    {
-        LuaBehavior invalid(root / "tests/fixtures/UnknownAction.lua");
-        invalid.SetPlayerState("InputTest", "Battle");
-        invalid.OnStart(body);
-        CHECK(invalid.IsReady());
-        CHECK(!invalid.ReadInput(toy::InputState{}));
-        CHECK(!invalid.IsReady() && invalid.Action().empty());
-        for (auto word : {"UnknownAction.lua", "Battle", "fier"})
-        {
-            CHECK(invalid.LastError().find(word) != std::string::npos);
-        }
-    }
-    const auto fixture = root / "tests/fixtures/LuaCombat.lua";
-    // ゲームに登録した関数でも、旧形式の self:spawnProjectile からは呼び出せない。
-    LuaAPIRegistry gameAPI;
-    bool fired = false;
-    gameAPI.Add("spawnProjectile", {"name", "speed", "damage"}, "弾を生成する", "onFire",
-                R"(self.game:spawnProjectile("FireBall", 40, 9))",
-                [&](std::string, int, int) { fired = true; }, LuaAPIRegistry::Callback::Notify);
-    LuaBehavior isolated(fixture, std::move(gameAPI));
-    isolated.OnStart(body);
-    CHECK(isolated.Call("onUnknown", {}, [](const LuaResult&) { return true; }) ==
-          LuaBehavior::CallStatus::Missing);
-    CHECK(isolated.IsReady());
-    CHECK(isolated.Notify("onFire") && fired && isolated.IsReady());
-    fired = false;
-    CHECK(!isolated.Notify("onFire", {1}) && !isolated.IsReady());
-    CHECK(!fired);
-    CHECK(isolated.LastError().find("spawnProjectile") != std::string::npos);
-
-    LuaBehavior broken(root / "tests/fixtures/LuaBehavior.lua");
-    broken.OnStart(body);
-    CHECK(broken.IsReady());
-    PlayerControls(broken);
-    CHECK(!broken.IsReady());
-    CHECK(broken.LastError().find("test input failure") != std::string::npos);
-}
-
-void ScriptedMovement()
-{
-    toy::Application app;
-    Body body(app);
-    body.SetPosition(Vector3::Zero);
-    LuaBehavior script(std::filesystem::path(__FILE__).parent_path().parent_path()
-                       / "fixtures" / "LuaBehavior.lua");
-    script.OnStart(body);
-    CHECK(script.IsReady());
-    {
-        Body target(app);
-        target.SetPosition(Vector3(10, 0, 0));
-        script.SetTarget(target.GetTargetHandle());
-        script.OnUpdate(body, 0.5f);
-        CHECK(std::abs(body.GetPosition().x - 1.f) < 0.001f);
-        script.OnUpdate(body, 0.5f);
-        CHECK(std::abs(body.GetPosition().x - 2.25f) < 0.001f);
-    }
-    script.OnUpdate(body, 1.f);
-    CHECK(script.IsReady());
-    CHECK(std::abs(body.GetPosition().x - 2.25f) < 0.001f);
 }
 
 void PatrolDestinations()
@@ -813,8 +745,7 @@ void RunBehaviorTests()
     StateMachineContracts();
     AgentStateLifecycle();
     AgentStateRules();
-    ScriptedMovement();
-    PlayerInputContracts();
+    PlayerControls();
     PatrolDestinations();
     RoundTiming();
     MagicResources();

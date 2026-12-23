@@ -4,7 +4,7 @@
 
 この文書は旧設計の記録。現在はゲーム固有の関数を `self.game` にのみ登録し、旧 `self:` 名への転送は廃止している。Phase 14.0.5 で [Toby](../examples/onitaiji-player.md) は C++ に統一し、以下の Player 専用 Lua API を廃止した。
 
-Phase 7 で追加した登録方法と Studio の使い方は [API 登録手順](lua-behavior.md) を参照。以下の棚卸しの対象は Phase 6（4596fafe）。前半は実装済みの契約、後半は提案。Phase 6 時点の Lua 選択は NPC 専用。Phase 8.7 では Player の状態にも Lua を指定できる。[実装の振り返りと次の開発計画](behavior-roadmap.md) を参照。
+この文書は当時の設計記録です。ここで扱う `LuaBehavior` と `LuaAPIRegistry` は削除しました。現在の書き方は [Lua API リファレンス](lua-api-reference.md) を参照。以下の棚卸しの対象は Phase 6（4596fafe）。前半は実装済みの契約、後半は提案。Phase 6 時点の Lua 選択は NPC 専用。Phase 8.7 では Player の状態にも Lua を指定できる。[実装の振り返りと次の開発計画](behavior-roadmap.md) を参照。
 
 **提案の要点**　呼び出しの手順と共通のキャラクター操作を ToyKit に置く。技の種類、消費ルール、演出の生成はゲームに置く。Lua の既存の呼び方を保ち、最初に C++ の境界を整理する。
 
@@ -27,7 +27,7 @@ Phase 7 で追加した登録方法と Studio の使い方は [API 登録手順]
 
 ### self の全 22 メソッド
 
-[LuaBehavior.cpp](../../ToyKit/src/KitScript/LuaBehavior.cpp) は全個体に同じメソッドを登録する。表では `self:` を省略。右端は提案する担当。
+`LuaBehavior.cpp` は全個体に同じメソッドを登録する。表では `self:` を省略。右端は提案する担当。
 
 | 現行メソッド | 現在の有効範囲と意味 | 担当案 |
 |---|---|---|
@@ -60,7 +60,7 @@ Phase 7 で追加した登録方法と Studio の使い方は [API 登録手順]
 | `onSlash()`、`onFireCast()`、`onHealCast()`、`onProjectileHit()` | 斬撃、詠唱開始、弾の命中 | ゲーム |
 | `onFire()`、`onHeal(amount)` | false で火球生成または回復の光を抑止。回復量は要求値で、HP は通知前に上限まで適用済み | ゲーム |
 
-`stats` は `hp maxHp mp maxMp magicReady` のコピー。技の表は `hitStart hitEnd range approach clip trail mpCost cooldown heal`。省略時は技別の既定値。詳細は [OniTaiji の操作](lua-behavior.md) を参照。
+`stats` は `hp maxHp mp maxMp magicReady` のコピー。技の表は `hitStart hitEnd range approach clip trail mpCost cooldown heal`。省略時は技別の既定値。
 `Notify` の応答は音、ヒットストップ、弾、エフェクトを各 1 件だけ持つ。同種は最後の要求が残る。false は一律の取り消しではなく、呼び出し側が `proceed` を確認する箇所だけに効く。
 
 ## 設計案
@@ -77,7 +77,7 @@ Phase 7 で追加した登録方法と Studio の使い方は [API 登録手順]
 |---|---|
 | ToyKit / LuaEngine | VM、読み込み、実行制限、エラー、依存追跡。ゲームの型を参照しない |
 | ToyKit / LuaBehavior | `self` の寿命、対象ハンドル、基本操作、引数・戻り値の検査、パラメータ、プレビュー。ゲーム固有の構造体を外す |
-| ToyKit / Player 操作・戦闘通知 | [ReadPlayerInput](../../ToyKit/include/KitScript/LuaBehavior.h) の状態取得と要求適用、共通 Signal の値コピー。通知は明示的に接続し、既存のゲーム側接続と二重発火させない |
+| ToyKit / Player 操作・戦闘通知 | `ReadPlayerInput` の状態取得と要求適用、共通 Signal の値コピー。通知は明示的に接続し、既存のゲーム側接続と二重発火させない |
 | OniTaiji / PlayerScript.h | `PlayerSettings`、`CombatState`、`AttackPlan`、`ReadPlayerSettings`、`PlanAttack`、`MpRegen` の固有項目と Lua 変換。技名、詠唱イベント、弾と回復演出の要求を所有 |
 | OniTaiji / `PlayerActions.h`・[Toby.cpp](../../Game/OniTaiji/src/Toby.cpp) | 技の既定値、MP 再確認、実行順、死亡時のキャンセル、素材の許可リスト、Actor 生成。既存の実行処理を再利用 |
 | Studio | 標準の利用条件とゲームが提供する機能の一覧を表示。ゲーム未接続時は対応外の機能を明示。OniTaiji の実装をリンクしない |

@@ -43,7 +43,6 @@ public:
     const std::string& LastError() const { return mError; }
 
 private:
-    friend class LuaBehavior;
     friend class runtime::LuaStateBehavior;
     std::filesystem::path mStandardRoot;
     bool mModule = false;
