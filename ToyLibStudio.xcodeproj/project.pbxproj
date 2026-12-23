@@ -161,6 +161,7 @@
 				Apps/GearConfig/GearConfig.cpp,
 				Apps/ObjectDesigner/ObjectDesigner.cpp,
 				Apps/ParticleDesigner/ParticleDesigner.cpp,
+				Apps/ProjectileDesigner/ProjectileDesigner.cpp,
 				Apps/ScenarioDesigner/Document.cpp,
 				Apps/ScenarioDesigner/ScenarioDesigner.cpp,
 				Apps/TerrainDesigner/TerrainDesigner.cpp,
