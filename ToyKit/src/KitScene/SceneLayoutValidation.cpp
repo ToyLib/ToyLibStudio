@@ -39,6 +39,8 @@ void Transform(const Vector3& position, const Quaternion& q)
     Vector(position, "position");
     Require(std::isfinite(q.x) && std::isfinite(q.y) && std::isfinite(q.z) && std::isfinite(q.w),
             "rotation must contain finite numbers");
+    const float normSq = q.x * q.x + q.y * q.y + q.z * q.z + q.w * q.w;
+    Require(std::isfinite(normSq) && normSq > 1e-10f, "invalid rotation quaternion length");
 }
 
 bool RelativeAsset(const std::string& file)
@@ -192,8 +194,6 @@ void Placements(const SceneLayoutDesc& scene, std::string& location)
 void ValidatePrimitive(const PrimitiveDesc& p, const Vector3& position, const Quaternion& q, float scale)
 {
     Transform(position, q);
-    const float norm = q.x*q.x + q.y*q.y + q.z*q.z + q.w*q.w;
-    Require(std::isfinite(norm) && norm > 1e-10f, "invalid rotation");
     Number(scale, "scale", true);
     Vector(p.color, "color");
     Require(p.color.x >= 0 && p.color.y >= 0 && p.color.z >= 0, "negative color");

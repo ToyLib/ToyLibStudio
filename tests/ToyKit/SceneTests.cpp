@@ -136,6 +136,41 @@ void GameApplicationLifecycle()
     CHECK(!app.GetUIStack()->IsGamePaused());
 }
 
+void LayoutRotations()
+{
+    SceneLayoutDesc scene;
+    scene.player.emplace();
+    scene.grounds.push_back({.model = "Field.glb"});
+    scene.npcs.push_back({.type = "Guide", .rotation = Quaternion(0, 1, 0, 0)});
+    const auto json = SceneLayoutJson(scene);
+    const auto parsed = ParseSceneLayout(json);
+    CHECK(parsed.player->rotation.w == 1 && parsed.npcs.at(0).rotation.y == 1);
+
+    auto root = nlohmann::json::parse(json);
+    auto reject = [](const nlohmann::json& item, const char* location) {
+        std::string error;
+        CHECK(!ParseSceneLayoutDocument("Layout.json", item.dump(), error));
+        CHECK(error.find(location) != std::string::npos && error.find("rotation") != std::string::npos);
+    };
+    root["player"]["rotation"] = {0, 0, 0, 0};
+    reject(root, "player");
+    root["player"]["rotation"] = {0, 0, 0, 1e-8};
+    reject(root, "player");
+    root["player"].erase("rotation");
+    CHECK(ParseSceneLayout(root.dump()).player->rotation.w == 1);
+    root["npcs"][0]["rotation"] = {0, 0, 0, 0};
+    reject(root, "npcs[0]");
+    root = nlohmann::json::parse(json);
+    root["ground"][0]["rotation"] = {0, 0, 0, 0};
+    reject(root, "ground[0]");
+
+    scene.player->rotation = Quaternion(0, 0, 0, 0);
+    bool rejected = false;
+    try { SceneLayoutJson(scene); }
+    catch (const std::invalid_argument&) { rejected = true; }
+    CHECK(rejected);
+}
+
 void CodeLayout()
 {
     struct Room : IScene
@@ -684,6 +719,7 @@ void RunSceneTests()
 {
     PrimitiveObjects();
     GameApplicationLifecycle();
+    LayoutRotations();
     CodeLayout();
     FlowFiles();
     SceneFlowLifecycle();
