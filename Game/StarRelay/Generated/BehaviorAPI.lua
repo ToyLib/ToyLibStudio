@@ -5,8 +5,8 @@
 ---| "ToyKit.AdjustDistance" # 対象との距離を stopDistance まで調整する (speed 指定可)
 ---| "ToyKit.Alert" # 対象を警戒する
 ---| "ToyKit.Chase" # 近接攻撃の間合いまで追う
----| "ToyKit.FaceTarget" # 対象の方向を向く
----| "ToyKit.Flee" # 対象に背を向けて逃げる
+---| "ToyKit.FaceTarget" # 対象の方向を向く。Agent は movement.turnSpeed に従って旋回を続ける
+---| "ToyKit.Flee" # 対象に背を向けて逃げる。Agent は逃走方向との角度差が60度以内で走り出す
 ---| "ToyKit.FollowLeader" # リーダーの停止距離まで走る
 ---| "ToyKit.Idle" # 待機モーションを再生する
 ---| "ToyKit.Jump" # ジャンプする

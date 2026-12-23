@@ -73,6 +73,10 @@ inline void ChangeRole(CharacterDesc& c, CharacterRole role)
     }
     c.player.reset();
     c.role = role;
+    if (!SupportsAgentMovement(role))
+    {
+        c.movement.reset();
+    }
     SetMelee(c, c.combat.has_value());
 }
 

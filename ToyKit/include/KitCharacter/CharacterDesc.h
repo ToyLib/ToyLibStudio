@@ -25,6 +25,17 @@ struct Collider
 
 enum class CharacterRole { None, Player, NPC, Enemy, Companion };
 
+constexpr bool SupportsAgentMovement(CharacterRole role)
+{
+    return role == CharacterRole::NPC || role == CharacterRole::Enemy || role == CharacterRole::Companion;
+}
+
+struct AgentMovementDesc
+{
+    bool operator==(const AgentMovementDesc&) const = default;
+    float turnSpeed { 720.f }; // 度/秒。0 で即時旋回。
+};
+
 enum class CombatRequirement { Forbidden, Optional, Required };
 
 constexpr CombatRequirement CombatRequirementFor(CharacterRole role)
@@ -123,6 +134,7 @@ struct CharacterDesc
     AppearanceDesc appearance;
     CharacterRole role { CharacterRole::None };
     std::optional<PlayerControlDesc> player;
+    std::optional<AgentMovementDesc> movement; // 未指定なら従来の移動方式。
 
     PlayerControlDesc ResolvePlayer() const
     {

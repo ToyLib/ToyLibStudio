@@ -71,7 +71,7 @@
     {
       "cancelOnDamage": false,
       "channels": [],
-      "description": "対象の方向を向く",
+      "description": "対象の方向を向く。Agent は movement.turnSpeed に従って旋回を続ける",
       "duration": 0.0,
       "id": "ToyKit.FaceTarget",
       "interruptible": true,
@@ -89,7 +89,7 @@
       "channels": [
         "Movement"
       ],
-      "description": "対象に背を向けて逃げる",
+      "description": "対象に背を向けて逃げる。Agent は逃走方向との角度差が60度以内で走り出す",
       "duration": 0.0,
       "id": "ToyKit.Flee",
       "interruptible": true,

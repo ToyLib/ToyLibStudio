@@ -113,6 +113,10 @@ Json Encode(const CharacterDesc& c)
         {"vision", {{"fov", c.vision.fov}, {"distance", c.vision.distance},
                     {"nearDistance", c.vision.nearDistance}, {"requireLOS", c.vision.requireLOS}}}
     };
+    if (c.movement)
+    {
+        data["movement"] = {{"type", "Agent"}, {"turnSpeed", c.movement->turnSpeed}};
+    }
     if (!c.stateGraph.empty())
     {
         data["stateGraph"] = c.stateGraph;
@@ -292,7 +296,7 @@ CharacterDesc Decode(const Json& data, bool prototype = false)
 
     detail::CheckKeys(data, {"version", "id", "role", "name", "model", "scale", "yaw", "markers", "stateGraph",
                              "enableGroundPose", "footstepVolume", "footstepSound", "body", "vision", "appearance",
-                             "motions", "combat", "player", "parameters"});
+                             "motions", "combat", "player", "parameters", "movement"});
     CharacterDesc c;
     c.parameters = ReadParameters(data, "parameters");
     data.at("model").get_to(c.model);
@@ -331,6 +335,25 @@ CharacterDesc Decode(const Json& data, bool prototype = false)
     c.role = ReadEnum<CharacterRole>(data, "role", RoleNames);
     data.at("enableGroundPose").get_to(c.enableGroundPose);
 
+    if (data.contains("movement"))
+    {
+        const auto& movement = data.at("movement");
+        detail::CheckKeys(movement, {"type", "turnSpeed"});
+        if (movement.at("type") != "Agent")
+        {
+            throw std::invalid_argument("Unknown movement.type");
+        }
+        auto& agent = c.movement.emplace();
+        if (movement.contains("turnSpeed"))
+        {
+            const auto& speed = movement.at("turnSpeed");
+            if (!speed.is_number())
+            {
+                throw std::invalid_argument("Invalid movement.turnSpeed");
+            }
+            speed.get_to(agent.turnSpeed);
+        }
+    }
     if (data.contains("stateGraph"))
     {
         c.stateGraph = data.at("stateGraph").get<std::string>();

@@ -204,7 +204,7 @@ void CharacterRegistry::Standard(const CharacterDesc& data)
     setLight.allowWhileBusy = true;
     setLight.allowDuringHitStop = true;
     RegisterAction(std::move(setLight));
-    RegisterAction({"ToyKit.FaceTarget", "対象の方向を向く",
+    RegisterAction({"ToyKit.FaceTarget", "対象の方向を向く。Agent は movement.turnSpeed に従って旋回を続ける",
         [](Character& actor, const ActionRequest& request) {
             if (!request.target || !request.target->IsActive())
             {
@@ -214,7 +214,7 @@ void CharacterRegistry::Standard(const CharacterDesc& data)
             return true;
         }});
     RegisterAction({"ToyKit.Patrol", "配置した経路を巡回する", {}, false, false, "Patrol"});
-    RegisterAction({"ToyKit.Flee", "対象に背を向けて逃げる", [clip = data.motions.flee]
+    RegisterAction({"ToyKit.Flee", "対象に背を向けて逃げる。Agent は逃走方向との角度差が60度以内で走り出す", [clip = data.motions.flee]
         (Character& actor, const ActionRequest& r) {
             if (!r.target || r.dt <= 0)
             {
@@ -222,6 +222,12 @@ void CharacterRegistry::Standard(const CharacterDesc& data)
             }
             const auto direction = DirectionAwayFromPointXZ(actor, r.target->GetPosition());
             FaceDirectionXZ(actor, direction);
+            // 旋回中に後ろ向きに滑らないよう、逃走方向とのずれが60度以内で走り出す。
+            // 即時に向くキャラクターは従来どおり同じフレームから移動する。
+            if (Vector3::Dot(actor.GetForward(), direction) < .5f)
+            {
+                return true;
+            }
             MoveInDirectionXZ(actor, direction, r.State().fleeSpeed, r.dt);
             actor.PlayAnimation(clip);
             return true;
@@ -245,7 +251,8 @@ void CharacterRegistry::Standard(const CharacterDesc& data)
             }
             const float angle = (r.offset.x < 0 ? -1 : 1) * r.State().combat.strafeSpeed * r.dt / radius;
             const float c = std::cos(angle), s = std::sin(angle);
-            body.SetPosition(center + Vector3(v.x * c - v.z * s, v.y, v.x * s + v.z * c));
+            const auto destination = center + Vector3(v.x * c - v.z * s, v.y, v.x * s + v.z * c);
+            MoveByXZ(body, destination - body.GetPosition());
             FaceTowardPointXZ(body, center);
             body.PlayAnimation(strafe);
             return true;
@@ -265,7 +272,7 @@ void CharacterRegistry::Standard(const CharacterDesc& data)
             const float gap = stop - GetDistanceXZ(actor, goal);
             const float step = speed * r.dt;
             const auto away = DirectionAwayFromPointXZ(actor, goal);
-            actor.SetPosition(actor.GetPosition() + away * std::clamp(gap, -step, step));
+            MoveByXZ(actor, away * std::clamp(gap, -step, step));
             FaceTowardPointXZ(actor, goal);
             actor.PlayAnimation(std::abs(gap) <= step ? idle : walk);
             return true;

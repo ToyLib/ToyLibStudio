@@ -202,6 +202,12 @@ void CheckRoleRoute(toy::Application& app, bool writing, CharacterRole role, boo
     parameters::ChangeRole(edited, role);
     parameters::SetMelee(edited, melee);
     direct.role = role;
+    const bool useAgent = role == CharacterRole::NPC || fighter;
+    if (useAgent)
+    {
+        direct.movement.emplace().turnSpeed = 315.f;
+        edited.movement = direct.movement;
+    }
     if (melee)
     {
         direct.combat.emplace();
@@ -277,6 +283,8 @@ void CheckRoleRoute(toy::Application& app, bool writing, CharacterRole role, boo
             CHECK(!body.GetStatus() && !body.IsDefeated() && !body.IsAttackColliderActive());
             CHECK((AttackCollider(body) != nullptr) == melee);
             auto* owner = body.GetBodyCollider()->GetOwner();
+            CHECK((body.GetAgentMove() != nullptr) == useAgent);
+            CHECK(body.GetAgentTurnSpeed() == (useAgent ? 315.f : 0.f));
             CHECK((owner->GetComponent<toy::DirMoveComponent>() != nullptr) == player);
             CHECK((owner->GetComponent<toy::OrbitCameraComponent>() != nullptr) == player);
             CHECK((owner->GetComponent<toy::SensorComponent>() != nullptr) == (!player || lockOn));

@@ -234,8 +234,7 @@ void CheckPlayerInputParity(const toy::AssetManager& assets, toy::kit::Character
     CHECK(second->Update(body, .01f) == rt::ActionStatus::Running);
 
     const auto registry = rt::CharacterRegistry::ForRuntime(assets, player);
-    // Toby の技と海苔子の旋回補間を個体生成時に登録する。
-    CHECK(registry.binders.size() == 2 && registry.status.read && registry.status.initialize);
+    CHECK(registry.binders.size() == 1 && registry.status.read && registry.status.initialize);
     for (const auto* state : {"Field", "Battle"})
     {
         toy::kit::character::StateDefinition row{state, std::string("OniTaiji.Toby.") + state, {}, {}};
@@ -804,13 +803,24 @@ void CheckRuntimeNPC(toy::Application& app)
     }
     Character player(&app, MakePlayerCreateInfo(load("Toby")));
     auto noriko = ParseCharacter(CharacterJson(load("Noriko")));
+    CHECK(noriko.movement && noriko.movement->turnSpeed == 720.f);
+    {
+        auto legacy = noriko;
+        legacy.movement.reset();
+        auto direct = CreateNPC(legacy, &app, Vector3::Zero, &player);
+        CHECK(!dynamic_cast<rt::CharacterRuntime&>(*direct).GetBody().GetAgentMove());
+    }
     auto roam = rt::ReadDefinition("Game/OniTaiji/KitGear/StateGraphs/Noriko.json").states.front();
     CHECK(roam.parameters.at("moveSpeed") == 4 && roam.parameters.at("stopRange") == 0);
     auto npc = CreateNPC(noriko, &app, Vector3::Zero, &player);
     auto* actor = dynamic_cast<rt::CharacterRuntime*>(npc.get());
     CHECK(actor && actor->Machine().Current() == "Roam");
     auto& body = actor->GetBody();
-    player.SetPosition(body.GetForward() * 3.f);
+    CHECK(!player.GetActorHandle().Resolve()->GetComponent<toy::AgentMoveComponent>());
+    CHECK(body.GetActorHandle().Resolve()->GetAllComponents<toy::AgentMoveComponent>().size() == 1);
+    CHECK(body.GetAgentMove() && body.GetAgentTurnSpeed() == 720.f);
+    const auto initial = body.GetForward();
+    player.SetPosition(initial * 3.f);
     for (int i = 0; i < 3; ++i)
     {
         app.GetActorManager()->Update(.016f, false);
@@ -819,16 +829,17 @@ void CheckRuntimeNPC(toy::Application& app)
     CHECK(body.CanSee(player));
     const auto before = GetDistanceXZ(body, player.GetPosition());
     actor->Update(.1f);
+    app.GetActorManager()->Update(.1f, false);
     CHECK(actor->GetBehavior()->Diagnostic().empty());
-    CHECK(GetDistanceXZ(body, player.GetPosition()) > before);
+    CHECK(std::abs(GetDistanceXZ(body, player.GetPosition()) - before) < .001f);
     // 海苔子に追いつくと一度だけ威嚇し、再生終了まで移動せずに逃走を再開する。
     auto* skin = body.GetActorHandle().Resolve()->GetComponent<toy::SkeletalMeshComponent>();
     CHECK(skin && skin->Animation());
     auto* animation = skin->Animation();
-    CHECK(animation->CurrentClip() == 2);
+    CHECK(animation->CurrentClip() == 0);
     auto tick = [&] {
-        animation->Update(.05f);
         actor->Update(.05f);
+        app.GetActorManager()->Update(.05f, false);
         CHECK(actor->GetBehavior()->Diagnostic().empty());
     };
     // モデルは yaw が180度なので、Root の -Z が見た目の正面。
@@ -837,20 +848,24 @@ void CheckRuntimeNPC(toy::Application& app)
         CHECK(skin->BoneWorld("Root", root));
         return -Vector3::Dot(root.GetZAxis(), body.GetForward());
     };
-    CHECK(std::abs(facing()) < .95f);
-    for (int i = 0; i < 5; ++i) tick();
     CHECK(facing() > .99f);
+    CHECK(std::abs(Vector3::Dot(initial, body.GetForward())) < .95f);
+    for (int i = 0; i < 5; ++i) tick();
+    CHECK(facing() > .99f && Vector3::Dot(initial, body.GetForward()) < -.99f);
+    CHECK(animation->CurrentClip() == 2 && GetDistanceXZ(body, player.GetPosition()) > before);
     player.SetPosition(body.GetPosition() - body.GetForward() * 2.f);
     const auto start = body.GetPosition();
     tick();
     CHECK(animation->CurrentClip() == 3 && body.IsPlayingAnimationOnce());
-    CHECK(std::abs(facing()) < .95f);
-    for (int i = 0; i < 5; ++i) tick();
     CHECK(facing() > .99f);
+    CHECK(std::abs(Vector3::Dot(initial, body.GetForward())) < .95f);
+    for (int i = 0; i < 5; ++i) tick();
+    CHECK(facing() > .99f && Vector3::Dot(initial, body.GetForward()) > .99f);
     for (int i = 0; i < 13; ++i) tick();
     CHECK(GetDistanceXZ(body, start) < .001f && !body.IsAttackColliderActive());
-    for (int i = 0; i < 6; ++i) tick();
+    for (int i = 0; i < 10 && GetDistanceXZ(body, start) < .001f; ++i) tick();
     CHECK(animation->CurrentClip() == 2 && GetDistanceXZ(body, start) > 0);
+    CHECK(Vector3::Dot(initial, body.GetForward()) < -.5f);
     // 最初の休憩の終了後は別の動作を選び、途中でも次の接近に反応する。
     player.SetPosition(body.GetPosition() + Vector3(30, 0, 0));
     for (int i = 0; i < 210 && !body.IsPlayingAnimationOnce(); ++i) tick();
@@ -863,6 +878,20 @@ void CheckRuntimeNPC(toy::Application& app)
     player.SetPosition(body.GetPosition() + body.GetForward() * 2.f);
     tick();
     CHECK(animation->CurrentClip() == 3 && actor->Actions().Active().size() == 1);
+    // 会話開始時の一度の FaceTarget だけで停止したまま相手を向き切る。
+    for (int i = 0; i < 30; ++i) tick();
+    const auto talkStart = body.GetPosition();
+    const auto toward = body.GetForward() * -1.f;
+    player.SetPosition(talkStart + toward * 3.f);
+    actor->SetDialogue(true);
+    CHECK(actor->Machine().Current() == "Dialogue");
+    tick();
+    CHECK(std::abs(Vector3::Dot(toward, body.GetForward())) < .95f);
+    for (int i = 0; i < 5; ++i) tick();
+    CHECK(Vector3::Dot(toward, body.GetForward()) > .99f);
+    CHECK(GetDistanceXZ(body, talkStart) < .001f);
+    actor->SetDialogue(false);
+    CHECK(actor->Machine().Current() == "Roam");
     auto master = load("Master");
     {
         character_designer::Project game{"Game/OniTaiji"};
@@ -870,6 +899,20 @@ void CheckRuntimeNPC(toy::Application& app)
         character_designer::RuntimePreview preview(app, game, master, draft, load("Toby"), Vector3(8,0,0));
         preview.Update(.1f);
         CHECK(preview.Body().GetPosition().x < 0);
+        CHECK(!preview.Body().GetActorHandle().Resolve()->GetComponent<toy::AgentMoveComponent>());
+        // 別の NPC にも設定だけで適用でき、プレビューが保存済みの角速度を使う。
+        {
+            auto configured = master;
+            configured.movement.emplace().turnSpeed = 90.f;
+            character_designer::RuntimePreview sample(app, game, ParseCharacter(CharacterJson(configured)),
+                                                       draft, load("Toby"), Vector3(8,0,0));
+            auto& previewBody = sample.Body();
+            CHECK(previewBody.GetAgentMove() && previewBody.GetAgentTurnSpeed() == 90.f);
+            previewBody.SetRotation(Quaternion::Identity);
+            FaceDirectionXZ(previewBody, Vector3::UnitX);
+            app.GetActorManager()->Update(.5f, false);
+            CHECK(std::abs(previewBody.GetForward().x - .707107f) < .001f);
+        }
         auto registry = rt::CharacterRegistry::ForProject(game.game, master);
         std::string last;
         registry.onResult = [&](const auto& id, auto, auto) { last = id; };

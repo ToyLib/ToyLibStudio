@@ -35,6 +35,9 @@ public:
     void SetVisible(bool visible) override;
     void SetCollisionEnabled(bool enabled) override;
 
+    // Agent を使わない個体では nullptr。旋回速度の単位は度/秒。
+    toy::AgentMoveComponent* GetAgentMove() const { return mAgentMove; }
+    float GetAgentTurnSpeed() const { return mDesc.movement ? mDesc.movement->turnSpeed : 0.f; }
     void UseBehaviorMovement();
     void ApplyMovementInput(const toy::InputState& input);
     void  Jump();
@@ -168,6 +171,7 @@ private:
     toy::ColliderComponent*     mAttackCollider { nullptr };
     toy::GravityComponent*      mGravity        { nullptr };
 
+    toy::AgentMoveComponent* mAgentMove  { nullptr };
     toy::DirMoveComponent*   mDirMove    { nullptr };
     toy::OrbitMoveComponent* mOrbitMove  { nullptr };
     toy::MoveComponent*      mActiveMove { nullptr };

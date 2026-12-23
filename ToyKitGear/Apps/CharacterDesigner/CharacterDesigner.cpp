@@ -859,6 +859,23 @@ struct CharacterDesigner::Workspace
         BehaviorTip(requirement == toy::kit::CombatRequirement::Required ? "この役割は近接攻撃の判定が必須です。" :
                     requirement == toy::kit::CombatRequirement::Forbidden ? "この役割では近接攻撃の判定を使えません。" :
                     "オフにすると攻撃判定、Hit parameters、Knockback の設定を削除します。個体のパラメーターは保持します。");
+        if (toy::kit::SupportsAgentMovement(c.role))
+        {
+            int mode = c.movement ? 1 : 0;
+            if (ImGui::Combo("Movement", &mode, "Default\0Agent\0"))
+            {
+                if (mode == 1)
+                    c.movement.emplace();
+                else
+                    c.movement.reset();
+            }
+            BehaviorTip("Agent は Action の移動と旋回を AgentMoveComponent に任せます。Default は従来の移動方式です。");
+            if (c.movement)
+            {
+                ImGui::DragFloat("Turn speed", &c.movement->turnSpeed, 1.f, 0.f, FLT_MAX, "%.1f deg/s", ImGuiSliderFlags_AlwaysClamp);
+                BehaviorTip("1 秒あたりの旋回角度です。720 なら 0.25 秒で反転します。0 で即時に向きを変えます。");
+            }
+        }
         ImGui::Checkbox("Align to ground", &c.enableGroundPose);
         ImGui::SetItemTooltip("オンにすると、斜面に合わせて体が傾きます。オフでは直立を保ちます。");
         ImGui::SliderFloat("Scale", &c.scale, 0.1f, 6, "%.2f", ImGuiSliderFlags_AlwaysClamp);

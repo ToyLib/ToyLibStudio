@@ -16,7 +16,7 @@ inline bool NearXZ(const Vector3& a, const Vector3& b, float radius)
 //=============================================================================
 // MovementUtil
 //  行動間で共有する XZ 平面上の方向・距離・移動の計算。
-//  本体の座標と向きを直接更新する。高さの調整や障害物の回避は行わない。
+//  AgentMoveComponent を持つキャラクターは、コンポーネントに旋回と移動を委譲する。高さの調整や障害物の回避は行わない。
 //=============================================================================
 
 // XZ平面でランダムな単位方向ベクトルを1つ選ぶ（Random Walk/Run 用）
@@ -30,6 +30,9 @@ Vector3 DirectionTowardPointXZ(const Prefab& body, const Vector3& targetPos);
 
 // 指定方向（XZ）を向く。正規化は不要
 void FaceDirectionXZ(Prefab& body, const Vector3& directionXZ);
+
+// XZ 平面で指定量だけ移動する。
+void MoveByXZ(Prefab& body, const Vector3& displacement);
 
 // directionXZ に speed * dt を掛けて加算する。水平方向に一定速度で進めるには、
 // Y が 0 の単位ベクトルを渡す。関数内では正規化しない。

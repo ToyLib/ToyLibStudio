@@ -1,5 +1,5 @@
 #include "KitGameplay/MovementUtil.h"
-#include "KitPrefab/Prefab.h"
+#include "KitCharacter/Character.h"
 
 #include <cmath>
 #include <cstdlib>
@@ -50,14 +50,37 @@ Vector3 DirectionTowardPointXZ(const Prefab& body, const Vector3& targetPos)
 void FaceDirectionXZ(Prefab& body, const Vector3& directionXZ)
 {
     const float angle = atan2f(directionXZ.x, directionXZ.z);
-    body.SetRotation(Quaternion(Vector3::UnitY, angle));
+    const Quaternion rotation(Vector3::UnitY, angle);
+    if (auto* actor = dynamic_cast<Character*>(&body); actor && actor->GetAgentMove())
+    {
+        actor->GetAgentMove()->TurnTo(rotation, actor->GetAgentTurnSpeed());
+        return;
+    }
+    body.SetRotation(rotation);
+}
+
+//-----------------------------------------------------------------------------
+void MoveByXZ(Prefab& body, const Vector3& displacement)
+{
+    const Vector3 step(displacement.x, 0, displacement.z);
+    if (auto* actor = dynamic_cast<Character*>(&body); actor && actor->GetAgentMove())
+    {
+        actor->GetAgentMove()->MoveBy(step);
+        return;
+    }
+    body.SetPosition(body.GetPosition() + step);
 }
 
 //-----------------------------------------------------------------------------
 void MoveInDirectionXZ(Prefab& body, const Vector3& directionXZ, float speed, float dt)
 {
-    const Vector3& pos = body.GetPosition();
-    body.SetPosition(pos + directionXZ * speed * dt);
+    const auto velocity = directionXZ * speed;
+    if (auto* actor = dynamic_cast<Character*>(&body); actor && actor->GetAgentMove())
+    {
+        actor->GetAgentMove()->Move(velocity, dt);
+        return;
+    }
+    body.SetPosition(body.GetPosition() + velocity * dt);
 }
 
 //-----------------------------------------------------------------------------
@@ -81,8 +104,7 @@ void FaceTowardPointXZ(Prefab& body, const Vector3& targetPos)
     }
 
     // GetForward() が対象を向くようにする。モデル固有の向きは yawOffsetDeg で補正する。
-    const float angle = atan2f(dx, dz);
-    body.SetRotation(Quaternion(Vector3::UnitY, angle));
+    FaceDirectionXZ(body, Vector3(dx, 0, dz));
 }
 
 //-----------------------------------------------------------------------------
@@ -102,8 +124,7 @@ void MoveTowardPointXZ(Prefab& body, const Vector3& targetPos, float speed, floa
         return;
     }
 
-    const float step = speed * dt / dist;
-    body.SetPosition(Vector3(self.x + dx * step, self.y, self.z + dz * step));
+    MoveInDirectionXZ(body, Vector3(dx / dist, 0, dz / dist), speed, dt);
 }
 
 } // namespace toy::kit

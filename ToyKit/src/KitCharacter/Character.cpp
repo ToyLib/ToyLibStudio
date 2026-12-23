@@ -11,6 +11,7 @@
 #include "Physics/ColliderComponent.h"
 #include "Physics/PhysWorld.h"
 #include "Physics/GravityComponent.h"
+#include "Movement/AgentMoveComponent.h"
 #include "Movement/DirMoveComponent.h"
 #include "Movement/OrbitMoveComponent.h"
 #include "Camera/OrbitCameraComponent.h"
@@ -28,6 +29,15 @@ Character::Character(toy::Application* app, const CharacterCreateInfo& desc)
     : Prefab(app)
     , mDesc(desc)
 {
+    if (desc.movement)
+    {
+        if (desc.enablePlayerControl || desc.enableLockOnCombat ||
+            !std::isfinite(desc.movement->turnSpeed) || desc.movement->turnSpeed < 0.f)
+        {
+            throw std::invalid_argument("Invalid Agent movement configuration");
+        }
+        mAgentMove = GetActor()->CreateComponent<toy::AgentMoveComponent>();
+    }
     SetupMesh(desc);
     SetupCollider(desc);
 
@@ -337,15 +347,14 @@ bool Character::MoveUntilWall(Vector3 step)
     direction.Normalize();
     const float radius = std::fabs(direction.x) * extent.x + std::fabs(direction.z) * extent.z;
     Vector3 hitPos, normal;
-    if (GetApp()->GetPhysWorld()->Queries().CastWall(center, center + step + direction * radius,
-                                                     {.anyOf = toy::C_WALL}, GetActor(), 0.707f, hitPos, normal))
+    const bool blocked = GetApp()->GetPhysWorld()->Queries().CastWall(center, center + step + direction * radius,
+                                                     {.anyOf = toy::C_WALL}, GetActor(), 0.707f, hitPos, normal);
+    if (blocked)
     {
         step = direction * std::max(0.0f, (hitPos - center).Length() - radius);
-        SetPosition(GetPosition() + step);
-        return false;
     }
-    SetPosition(GetPosition() + step);
-    return true;
+    MoveByXZ(*this, step);
+    return !blocked;
 }
 
 bool Character::PlayAttack(int clipIndex, int returnClipIndex, AttackTiming timing, toy::AnimFlags flags,

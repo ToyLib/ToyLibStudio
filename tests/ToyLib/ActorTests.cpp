@@ -117,6 +117,76 @@ void Mutation()
     CHECK(a->log == "tmdiun");
 }
 
+void AgentMovement()
+{
+    toy::Application app;
+    toy::StandaloneActor actor(&app);
+    auto* move = actor.CreateComponent<toy::AgentMoveComponent>();
+    move->TurnTo(Quaternion(Vector3::UnitY, Math::ToRadians(90.f)));
+    CHECK((actor.GetForward() - Vector3::UnitX).LengthSq() < 1.e-6f);
+    move->Move(Vector3(4, 8, -12), .25f);
+    CHECK(actor.GetPosition() == Vector3(1, 2, -3));
+    move->MoveBy(Vector3::UnitZ);
+    move->Move(Vector3::UnitX, 0.f);
+    move->Move(Vector3::UnitX, -1.f);
+    actor.Tick(.25f);
+    CHECK(actor.GetPosition() == Vector3(1, 2, -2));
+
+    move->SetIsMovable(false);
+    move->MoveBy(Vector3::UnitX);
+    move->TurnTo(Quaternion(Vector3::UnitZ, Math::ToRadians(90.f)), 180.f);
+    actor.Tick(1.f);
+    CHECK(actor.GetPosition() == Vector3(1, 2, -2));
+    CHECK((actor.GetRight() - Vector3::UnitY).LengthSq() < 1.e-6f);
+    move->SetIsMovable(true);
+    move->SetTickEnabled(false);
+    move->Move(Vector3::UnitY, 1.f);
+    move->TurnTo(Quaternion::Identity);
+    CHECK(actor.GetPosition() == Vector3(1, 2, -2));
+    CHECK((actor.GetRight() - Vector3::UnitY).LengthSq() < 1.e-6f);
+}
+
+void AgentTurning()
+{
+    toy::Application app;
+    toy::StandaloneActor actor(&app);
+    auto* move = actor.CreateComponent<toy::AgentMoveComponent>();
+    const auto yaw = [](float degrees) {
+        return Quaternion(Vector3::UnitY, Math::ToRadians(degrees));
+    };
+    const auto facing = [&](float degrees) {
+        const auto expected = Vector3::Transform(Vector3::UnitZ, yaw(degrees));
+        return (actor.GetForward() - expected).LengthSq() < 1.e-6f;
+    };
+    // ±180 度をまたいで最短方向に旋回。ロック中は目標を維持する。
+    move->TurnTo(yaw(170));
+    move->TurnTo(yaw(-170), 20.f);
+    actor.Tick(0.f);
+    CHECK(facing(170));
+    actor.Tick(.5f);
+    CHECK(facing(180));
+    move->SetIsTurnable(false);
+    move->TurnTo(yaw(0));
+    move->MoveBy(Vector3::UnitX);
+    actor.Tick(1.f);
+    CHECK(facing(180) && actor.GetPosition() == Vector3::UnitX);
+    move->SetIsTurnable(true);
+    actor.Tick(1.f);
+    CHECK(facing(-170));
+
+    move->TurnTo(yaw(-90), 40.f);
+    actor.Tick(.25f);
+    CHECK(facing(-160));
+    move->StopTurning();
+    actor.Tick(1.f);
+    CHECK(facing(-160));
+    move->TurnTo(yaw(0), 90.f);
+    move->TurnTo(yaw(45));
+    move->TurnTo(Quaternion(0, 0, 0, 0));
+    actor.Tick(1.f);
+    CHECK(facing(45));
+}
+
 void PoseOnly()
 {
     toy::Application app;
@@ -142,6 +212,8 @@ void RunActorTests()
     OrderAndLifetime();
     DestroyDuringDispatch();
     Mutation();
+    AgentMovement();
+    AgentTurning();
     PoseOnly();
 }
 } // namespace tests

@@ -291,6 +291,10 @@ Lua ペインで `ctx:request("` と入力すると候補が表示される。�
 3. **Save** で保存先を確認し、**Save** または **Overwrite** を押す。保存先は選択中のゲームの `KitGear/Characters/<ID>.json`。サブフォルダの定義を開いて **Save** すると同じ場所に保存する。ID はフォルダをまたいで重複させない。上書き前のファイルは `.json.bak01`、`.json.bak02` の順に残る。
 4. 複製したい場合は **Save As** で未使用の ID を入力する。保存後は新しい ID の編集に切り替わる。元の JSON は残る。
 
+**Character → Movement** は NPC、Enemy、Companion で選べる。**Default** は従来の移動方式を使う。**Agent** を選ぶと、Action の指示に従って本体が旋回する。**Turn speed** は度／秒で指定する。Noriko の設定は 720 で、反転に 0.25 秒かかる。0 なら即座に向きが変わる。歩く速さや逃走速度は各 Behavior の設定で調整する。
+
+NPC、Enemy、Companion の間で Role を変更すると移動設定は維持される。Player または None に切り替えると Agent 設定は解除される。**Default** に戻した場合も保存時に JSON の `movement` は省略される。
+
 **Character → Align to ground** をオンにすると斜面に合わせて体が傾く。オフでは直立を保つ。新規作成時はオフ。Role を変更しても設定は維持される。
 
 ## 顔などの注視点を調整する

@@ -314,6 +314,15 @@ void RoleEditing()
     c.motions.idle = c.motions.wander = 1;
     c.motions.flee = c.motions.chase = 0;
     c.parameters.SetInt("score", 42);
+    auto moving = c;
+    moving.movement.emplace().turnSpeed = 270.f;
+    parameters::ChangeRole(moving, CharacterRole::Enemy);
+    parameters::ChangeRole(moving, CharacterRole::Companion);
+    CHECK(ParseCharacter(CharacterJson(moving)).movement == moving.movement);
+    parameters::ChangeRole(moving, CharacterRole::NPC);
+    CHECK(moving.movement && moving.movement->turnSpeed == 270.f);
+    parameters::ChangeRole(moving, CharacterRole::Player);
+    CHECK(!moving.movement);
     const auto original = CharacterJson(c);
     CHECK(MotionIssue(c, 2).empty());
     parameters::SetMelee(c, true);

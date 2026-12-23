@@ -311,6 +311,26 @@ void CharacterBodyValidation()
         invalid[nlohmann::json::json_pointer(path)] = 1;
         CHECK(reason([&] { ParseCharacter(invalid.dump()); }).find("typo") != std::string::npos);
     }
+    CHECK(!original.contains("movement"));
+    auto configured = original;
+    configured["movement"] = {{"type", "Agent"}};
+    const auto agent = ParseCharacter(configured.dump());
+    CHECK(agent.movement && agent.movement->turnSpeed == 720.f);
+    CHECK(MakeNPCCreateInfo(agent).movement == agent.movement);
+    for (float speed : {0.f, 180.5f})
+    {
+        configured["movement"]["turnSpeed"] = speed;
+        const auto parsed = ParseCharacter(configured.dump());
+        CHECK(parsed.movement && parsed.movement->turnSpeed == speed);
+        CHECK(ParseCharacter(CharacterJson(parsed)) == parsed);
+    }
+    for (const auto& invalid : std::vector<nlohmann::json>{
+        {{"type","Unknown"}}, {{"turnSpeed", 10}}, {{"type","Agent"},{"typo",1}},
+        {{"type","Agent"},{"turnSpeed",true}}, {{"type","Agent"},{"turnSpeed","fast"}}})
+    {
+        configured["movement"] = invalid;
+        CHECK(!reason([&] { ParseCharacter(configured.dump()); }).empty());
+    }
     auto arbitrary = original;
     arbitrary["parameters"]["typo"] = 42;
     CHECK(ParseCharacter(arbitrary.dump()).parameters.GetInt("typo") == 42);
@@ -323,6 +343,16 @@ void CharacterBodyValidation()
         CHECK(reason([&] { CharacterJson(c); }) == message);
         CHECK(reason([&] { ParseCharacter(input.dump()); }) == message);
     };
+    reject([](auto& c, auto& j) {
+        c.movement.emplace().turnSpeed = -1.f;
+        j["movement"] = {{"type", "Agent"}, {"turnSpeed", -1}};
+    });
+    reject([](auto& c, auto& j) {
+        c.role = CharacterRole::Player;
+        c.movement.emplace();
+        j["role"] = "Player";
+        j["movement"] = {{"type", "Agent"}};
+    });
     reject([](auto& c, auto& j) { j["scale"] = c.scale = 0; });
     reject([](auto& c, auto& j) { j["yaw"] = c.yaw = 181; });
     reject([](auto& c, auto& j) { j["body"]["offset"][1] = c.body.offset[1] = 21; });

@@ -118,6 +118,7 @@
 // Movement
 //======================================
 #include "Movement/MoveComponent.h"
+#include "Movement/AgentMoveComponent.h"
 #include "Movement/DirMoveComponent.h"
 #include "Movement/FollowMoveComponent.h"
 #include "Movement/FPSMoveComponent.h"

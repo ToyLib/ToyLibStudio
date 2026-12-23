@@ -189,6 +189,25 @@ KitGear をマウントした作品では [IScene](../../../ToyKit/src/KitScene/
 
 ## 3. C++ でキャラクターの設定を変更する
 
+NPC、Enemy、Companion は `CharacterDesc::movement` に `AgentMovementDesc` を指定すると、生成時に `toy::AgentMoveComponent` が取り付けられます。既存の定義は省略したままで使えます。
+
+```cpp
+desc.role = toy::kit::CharacterRole::NPC;
+desc.movement.emplace().turnSpeed = 720.f;
+```
+
+同じ設定をキャラクター JSON のトップレベルに書く例です。
+
+```json
+{
+  "movement": { "type": "Agent", "turnSpeed": 720.0 }
+}
+```
+
+`turnSpeed` は非負の有限値で、単位は度／秒です。省略時は 720、0 は即時旋回です。`ToyKit.FaceTarget` は一度の要求で目標の向きまで旋回します。移動速度は引き続き Action が決めます。
+
+C++ では `Character::GetAgentMove()` でコンポーネントを取得できます。未指定の個体では `nullptr` です。独自の Action から設定速度で旋回する場合は `move->TurnTo(rotation, body.GetAgentTurnSpeed())` を使います。`Move(velocity, dt)` はワールド座標の速度をその場で一度だけ適用します。壁判定付きの歩行には `Character::WalkToward` を使います。
+
 `CharacterDesc::player` は Player だけが指定できる `std::optional<PlayerControlDesc>` です。省略してもプレイヤーの移動とカメラ操作は有効です。`ResolvePlayer()` は未指定なら標準設定を返し、定義を変更しません。周回カメラの壁判定はオン、追従カメラはオフです。
 
 ロックオンの実効値は `ResolveLockOn()` で取得します。`player`、`player.lockOn`、`player.lockOn.enabled` のどれを省略しても近接攻撃ありでオン、なしでオフになります。明示した真偽値は近接攻撃の有無を変更しても維持されます。解除距離は 35（1〜100）、見失い猶予は 0.7 秒（0〜5 秒）が既定です。

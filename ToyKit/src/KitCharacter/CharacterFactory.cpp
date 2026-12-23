@@ -19,6 +19,7 @@ void ApplyBody(const CharacterDesc& c, CharacterCreateInfo& body)
 {
     detail::ValidateCharacterBody(c);
     body.model = c.model;
+    body.movement = c.movement;
     body.parameters = c.parameters;
     body.markers = c.markers;
     body.lights = c.appearance.lights;
