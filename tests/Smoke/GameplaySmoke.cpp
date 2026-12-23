@@ -341,6 +341,9 @@ void CheckPlayerDesigner(toy::Application& app, bool lua)
     {
         CheckPlayerInputParity(*app.GetAssetManager(), test.Body(), toby);
     }
+    // 床のないプレビューで飛行中も射手と標的の高さを固定する。
+    if (auto* gravity = test.Body().GetActorHandle().Resolve()->GetComponent<toy::GravityComponent>())
+        gravity->SetTickEnabled(false);
     const auto& states = test.Machine();
     CHECK(states.Current() == "Field");
     for (int i = 0; i < 3; ++i)
@@ -357,6 +360,8 @@ void CheckPlayerDesigner(toy::Application& app, bool lua)
     TargetSelector lowest{.policy = TargetPolicy::LowestHp};
     auto* target = dynamic_cast<Character*>(lowest.Select(test.Body()).Resolve());
     CHECK(target && target->GetStatus() && target->GetStatus()->hp == 100);
+    if (auto* gravity = target->GetActorHandle().Resolve()->GetComponent<toy::GravityComponent>())
+        gravity->SetTickEnabled(false);
     target->SetInt("maxHp", 0);
     CHECK(!target->GetStatus() && lowest.Select(test.Body()).Resolve() == target);
     // HP がない相手は有効だが、最大の int 値を持つ相手よりも後に選ぶ。
@@ -399,19 +404,19 @@ void CheckPlayerDesigner(toy::Application& app, bool lua)
     test.Body().OnAttackActive().Emit({15});
     CHECK(actors->GetCount() == count);
     test.Update(.016f);
-    CHECK(actors->GetCount() == count + 1);
-    toy::ActorHandle fireActor;
+    CHECK(actors->GetCount() == count + 8);
+    std::vector<toy::ActorHandle> volley;
     for (const auto& handle : actors->ActorsWith<toy::AgentMoveComponent>())
     {
         auto* box = handle.Resolve()->GetComponent<toy::ColliderComponent>();
         if (box && box->HasFlag(toy::C_HITBOX) && box->HasFlag(toy::C_PLAYER_TEAM))
-            fireActor = handle;
+            volley.push_back(handle);
     }
-    CHECK(fireActor.Resolve());
-    const auto launch = fireActor.Resolve()->GetPosition();
+    CHECK(volley.size() == 8);
+    const auto launch = volley.front().Resolve()->GetPosition();
     test.Body().OnAttackActive().Emit({15});
     test.Update(.016f);
-    CHECK(actors->GetCount() == count + 1);
+    CHECK(actors->GetCount() == count + 8);
     DrawPreview([&] { bool top = true; test.Controls(top); });
     test.ProcessInput(toy::InputState::FromPressed({toy::Button::L1, toy::Button::L2, toy::Button::B}));
     CHECK(test.Body().IsTargetLocked() && test.Body().IsAttacking());
@@ -427,14 +432,62 @@ void CheckPlayerDesigner(toy::Application& app, bool lua)
     test.Update(.016f);
     test.Update(.016f);
     CHECK(states.Current() == "Battle");
-    for (int frame = 0; frame < 150; ++frame)
+
+    std::vector<Vector3> scattered;
+    for (int frame = 0; frame < 235; ++frame)
     {
         app.GetActorManager()->Update(.016f, false);
         test.Update(.016f);
-        if (frame == 5) CHECK(fireActor.Resolve() && fireActor.Resolve()->GetPosition() == launch);
-        if (frame == 40) CHECK(fireActor.Resolve() && (fireActor.Resolve()->GetPosition() - launch).LengthSq() > 1.f);
+        if (frame == 20 || frame == 60)
+        {
+            const auto center = test.Body().GetPosition() + Vector3(0, 1.6f, 0);
+            int orbiting = 0;
+            for (auto& shot : volley)
+            {
+                CHECK(shot.Resolve());
+                if (std::abs((shot.Resolve()->GetPosition() - center).LengthSq() - 4.f) < .001f)
+                    ++orbiting;
+            }
+            if (frame == 20)
+            {
+                CHECK(orbiting == 8);
+                CHECK((volley.front().Resolve()->GetPosition() - launch).LengthSq() > 1.f);
+            }
+            else CHECK(orbiting > 0 && orbiting < 8);
+        }
+        if (frame == 80)
+        {
+            // 攻撃中は再ロックできないので、詠唱終了後に同じ対象を選び直す。
+            renderer->SetViewMatrix(Matrix4::CreateLookAt(Vector3(0, 3, -6), Vector3(0, 1, 3), Vector3::UnitY));
+            renderer->SetProjectionMatrix(Matrix4::CreatePerspectiveFOV(Math::ToRadians(60.f), 1280, 720, .1f, 100.f));
+            CHECK(test.Body().TryLockOnTarget());
+            renderer->SetViewMatrix(view);
+            renderer->SetProjectionMatrix(projection);
+        }
+        if (frame == 125)
+        {
+            for (auto& shot : volley)
+            {
+                CHECK(shot.Resolve());
+                scattered.push_back(shot.Resolve()->GetPosition());
+            }
+        }
+        if (frame == 175)
+        {
+            CHECK(test.Body().IsTargetLocked());
+            const auto aim = test.Body().GetLockedTarget()->GetCenterPosition();
+            int closer = 0;
+            for (size_t i = 0; i < volley.size(); ++i)
+            {
+                CHECK(volley[i].Resolve());
+                if ((volley[i].Resolve()->GetPosition() - aim).LengthSq() < (scattered[i] - aim).LengthSq())
+                    ++closer;
+            }
+            CHECK(closer > 0);
+            test.Body().ReleaseTarget();
+        }
     }
-    CHECK(!fireActor.Resolve());
+    for (auto& shot : volley) CHECK(!shot.Resolve());
     CHECK(states.Current() == "Field" && test.Actions().Active().empty());
     // 自動ロックして踏み込み、振り終えたら元の位置に戻る。
     const auto origin = test.Body().GetPosition();

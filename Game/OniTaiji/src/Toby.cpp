@@ -49,7 +49,7 @@ struct TobyState
     TobyState(toy::Application* app, toy::kit::Character& body, const toy::kit::PlayerMotions& motions)
         : app(app), body(body), motions(motions)
     {
-        flight = toy::kit::ReadFlight(app->GetAssetManager()->ResolvePath(toy::Mount::KitGear, "Projectiles/FireBall.json"));
+        flight = toy::kit::ReadFlight(app->GetAssetManager()->ResolvePath(toy::Mount::KitGear, "Projectiles/OrbitVolley.json"));
         body.SetAnimationSpeed(1.5f);
         body.OnDamaged().Connect([&body, death = motions.death](const auto&) {
             // 致死ダメージの瞬間に攻撃判定とロックを解除し、死亡モーションを通常速度で流す。

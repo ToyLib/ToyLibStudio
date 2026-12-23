@@ -8,7 +8,7 @@
 - Single は単発。Charge は発射前の待ち時間、Lifetime は発射後の秒数。Homing が 0 の場合は追尾しない。
 - Barrage で Ring、Fan、Spiral を選ぶ。Count は発射数、Radius は配置半径、Start angle と Arc は開始角と広がり。Orbit が 0 の場合は静止配置から発射する。Interval が 0 なら一斉に、それ以外は番号順に離脱する。Radial release で外向きに飛び、オフなら接線方向に飛ぶ。周回中も寿命が減る。
 - 変更後は **Play / Restart** で反映する。別名保存には未使用の Name を入力する。編集中の設定を破棄して開き直すには Discard changes を使う。
-- Toby は生成時に [FireBall.json](../../../Game/OniTaiji/KitGear/Projectiles/FireBall.json) を読む。[OrbitVolley.json](../../../Game/OniTaiji/KitGear/Projectiles/OrbitVolley.json) は独立したサンプル。Toby の発射を変える場合は FireBall を開いて編集し、保存後にゲームを起動し直す。
+- Toby は生成時に [OrbitVolley.json](../../../Game/OniTaiji/KitGear/Projectiles/OrbitVolley.json) を読む。変更後は保存してゲームを起動し直す。単発の設定は [FireBall.json](../../../Game/OniTaiji/KitGear/Projectiles/FireBall.json) に残してある。
 
 ## Behavior
 

@@ -37,7 +37,7 @@ Toby は L2 を技の組み合わせに使う。L1 / R1 の対象選択は B や
 | 実装 | モーション | 消費 MP | 共有の待ち時間 | 効果 |
 | --- | --- | ---: | ---: | --- |
 | ToyKit.Melee / BindSword | Toby の attack | 0 | 魔法から独立 | 踏み込み、命中時に 0.08 秒停止 |
-| FireAction | 15 | 10 | 2 秒 | 速度 25、ダメージ 6 の火球 |
+| FireAction | 15 | 10 | 2 秒 | OrbitVolley（速度 5、8 発、各弾ダメージ 6） |
 | HealAction | 14 | 25 | 4 秒 | HP を最大 30 回復 |
 
 1. ActionController が要求と競合を検査する。[AttackAction](../../ToyKit/include/KitCharacter/AttackAction.h) は標的が必要ならロックし、攻撃モーションを開始する。MagicAction は成功時だけ MP と待ち時間を確定する。
