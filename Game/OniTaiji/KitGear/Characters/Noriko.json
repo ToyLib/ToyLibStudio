@@ -49,7 +49,7 @@
   "model": "KitGear/Models/Field/noriko.glb",
   "motions": {
     "chase": 1,
-    "flee": 1,
+    "flee": 2,
     "idle": 0,
     "wander": 1
   },
