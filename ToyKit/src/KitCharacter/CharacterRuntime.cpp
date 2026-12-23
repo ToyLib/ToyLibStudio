@@ -422,6 +422,9 @@ void CharacterRuntime::Advance(float dt, bool runAgent)
     {
         if (!body.IsMovable() || body.IsPlayingAnimationOnce())
         {
+            // 新しい判断は待つが、攻撃の発動通知と常駐処理はこのフレームに進める。
+            controller.Update(body, dt);
+            UpdateResidents(dt);
             return;
         }
         TOY_PROFILE_SCOPE(sense);

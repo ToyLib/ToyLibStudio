@@ -887,6 +887,10 @@ void CheckCombatPresets(toy::Application& app)
     const auto enemy = ReadCharacter("Game/OniTaiji/KitGear/Characters/Orc.json");
     Character target(&app, MakePlayerCreateInfo(ReadCharacter("Game/OniTaiji/KitGear/Characters/Toby.json")));
     auto registry = rt::CharacterRegistry::ForProject("Game/OniTaiji", enemy);
+    int residentTicks = 0;
+    registry.binders.push_back([&](auto&, auto*, auto&, const auto&) {
+        return rt::CharacterRegistry::Resident{{}, [&](float) { ++residentTicks; }};
+    });
     std::string last;
     registry.onResult = [&](const auto& id, auto result, auto) {
         if (result == rt::ActionResult::Started) last = id;
@@ -930,6 +934,14 @@ void CheckCombatPresets(toy::Application& app)
         if (name == "DefensiveMelee") CHECK(last == "ToyKit.Observe");
         for (int frame = 0; frame < 120 && !body.IsAttacking(); ++frame) step();
         CHECK(body.IsAttacking() && npc.Actions().Active().size() == 1);
+        // 攻撃中に判断を止めても、実行中の Action は発動フレームを処理する。
+        const int ticks = residentTicks;
+        const float elapsed = npc.Actions().Active().begin()->second.run.elapsed;
+        CHECK(!body.IsMovable() || body.IsPlayingAnimationOnce());
+        npc.Update(dt);
+        CHECK(npc.Actions().Active().size() == 1);
+        CHECK(npc.Actions().Active().begin()->second.run.elapsed > elapsed);
+        CHECK(residentTicks == ticks + 1);
         for (int frame = 0; frame < 240 && !npc.Actions().Active().empty(); ++frame) step();
         CHECK(npc.Actions().Active().empty());
         if (name == "HitAndRun")
