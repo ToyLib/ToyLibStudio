@@ -10,19 +10,27 @@
 - 変更後は **Play / Restart** で反映する。別名保存には未使用の Name を入力する。編集中の設定を破棄して開き直すには Discard changes を使う。
 - Toby は生成時に [OrbitVolley.json](../../../Game/OniTaiji/KitGear/Projectiles/OrbitVolley.json) を読む。変更後は保存してゲームを起動し直す。単発の設定は [FireBall.json](../../../Game/OniTaiji/KitGear/Projectiles/FireBall.json) に残してある。
 
-## Behavior
+## 外部 Lua の編集
 
-各欄に Lua の関数を記述する。ソースは設定ファイルに保存される。時間の単位は秒。
+**Individual Behavior** と **Group Behavior** から既存の Lua ファイルを選ぶ。**New Lua...** でひな形を作成し、**Built-in** で参照を外す。弾幕の Count は 1〜4096 発。粒子と弾数によって描画負荷が変わる。
 
-- Group Behavior の onTick(t, dt) は一群で一度だけ呼ばれ、Orbit または Release を返す。最初の Release が離脱開始時刻を決める。Lua が指定されている間は Orbit 秒数より Lua の判断が優先される。
-- Individual Behavior の onTick(t, dt, locked) は各弾が離脱した次の更新から始まる。t は個別飛行の開始からの時間。Straight は直進、Stop は停止、Home は発射時の対象をロックしている間だけ追尾する。対象が外れたときは直進する。
+**Play / Restart** は編集中の Lua をそのまま実行する。**Save** は Lua を `KitGear/Scripts/Projectiles/` に保存し、JSON には `individualScript` と `groupScript` のファイル名だけを記録する。同じファイルを参照する設定には変更が共有される。別の挙動に分けるには **Lua file** に未使用の名前を指定する。JSON の Name だけを変えても Lua の参照は変わらない。
+
+Lua は `onTick(self, ctx)` を持つテーブルを返す。C++ の `FlightContext` と同じ `elapsed`（経過秒）、`dt`（更新秒）、`hasTarget`（初期対象のロック継続）を読める。グループは独自の対象を持たず、`hasTarget` は false。
+
+- [OrbitRelease.lua](../../../Game/OniTaiji/KitGear/Scripts/Projectiles/OrbitRelease.lua) は一群につき各更新で一度だけ呼ばれる。Orbit を返す間は周回し、最初の Release から Interval に従って順次離脱する。スクリプトを指定した場合、離脱の開始時刻は Lua が決める。
+- [VolleyHome.lua](../../../Game/OniTaiji/KitGear/Scripts/Projectiles/VolleyHome.lua) は各弾が離脱した次の更新から始まる。単発では溜めが終わってから始まる。Straight は直進、Stop は停止、Home は初期対象をロックしている間だけ追尾する。対象が外れたときは直進する。
 
 ```lua
-function onTick(t, dt, locked)
-  if t < 0.35 then return "Straight" end
-  if t < 0.55 then return "Stop" end
-  return "Home"
+local VolleyHome = {}
+
+function VolleyHome:onTick(ctx)
+    if ctx.elapsed < 0.35 then return "Straight" end
+    if ctx.elapsed < 0.55 then return "Stop" end
+    return "Home"
 end
+
+return VolleyHome
 ```
 
 C++ では Projectile::StartMotion の第 4 引数と GroupBehavior の第 3 引数に ProjectileBehavior を渡せる。各関数は FlightContext を受け取り、Lua と同じ Action 名を返す。ProjectileGroup::Update の後に各弾の UpdateMotion を一度呼ぶ。

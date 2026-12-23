@@ -1,7 +1,7 @@
 #pragma once
 
 #include "KitPrefab/Prefab.h"
-#include "KitProjectile/ProjectileDesc.h"
+#include "KitProjectile/ProjectileCreateInfo.h"
 #include "KitProjectile/ProjectileMotion.h"
 #include "ToyLib.h"
 
@@ -15,7 +15,7 @@ namespace toy::kit {
 class Projectile : public Prefab
 {
 public:
-    Projectile(toy::Application* app, const ProjectileDesc& desc);
+    Projectile(toy::Application* app, const ProjectileCreateInfo& desc);
     ~Projectile() override = default;
 
     // 標準軌道を使う場合だけ生成直後に設定し、所有者が毎フレーム UpdateMotion を呼ぶ。

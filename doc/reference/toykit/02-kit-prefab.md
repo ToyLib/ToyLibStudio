@@ -14,7 +14,7 @@ Prefab は Actor と Component の組み合わせをカプセル化します。�
 | `HasSensorHit()` | 設定された視界条件に一致する対象がいるかを返します。 |
 | `Character(app, desc)` | 人間・動物・モンスターに共通の身体です。ジャンプ、アニメーション、ロックオン、設定に応じたHPと攻撃コライダーを扱えます。 |
 | `StaticObject(app, desc)` | 建物や小物などの静的オブジェクトを作ります。 |
-| `Projectile(app, desc)` / `IsExpired()` | パーティクルやライトを使う一時エフェクトと、その寿命を扱います。移動の更新と寿命切れの回収は呼び出し側が行います。 |
+| `Projectile(app, info)` / `IsExpired()` | パーティクルやライトを使う一時エフェクトと、その寿命を扱います。移動の更新と寿命切れの回収は呼び出し側が行います。 |
 | `MakeStaticObject(app, placement)` / `MakeStaticObjects(app, placements)` | `StaticObjectPlacement` の構成、位置、回転を使い、静的オブジェクトを単体または一括で作ります。 |
 
 Prefab の実体は呼び出し側で所有します。Prefab の破棄時には内部 Actor の破棄が予約されるため、Prefab は内部 Actor を管理する `Application` が Actor を解放する前に破棄します。
@@ -24,6 +24,33 @@ Prefab の実体は呼び出し側で所有します。Prefab の破棄時には
 [Prefab.h](../../../ToyKit/include/KitPrefab/Prefab.h) · [Character.h](../../../ToyKit/include/KitCharacter/Character.h) · [StaticObject.h](../../../ToyKit/include/KitObject/StaticObject.h) · [Projectile.h](../../../ToyKit/include/KitProjectile/Projectile.h) · [StaticObjectPlacement.h](../../../ToyKit/include/KitObject/StaticObjectPlacement.h)
 
 構成の詳細は [CharacterCreateInfo.h](../../../ToyKit/include/KitCharacter/CharacterCreateInfo.h)、[StaticObjectDesc.h](../../../ToyKit/include/KitObject/StaticObjectDesc.h)、[ProjectileDesc.h](../../../ToyKit/include/KitProjectile/ProjectileDesc.h) を参照してください。
+
+## 飛翔体の定義と生成
+
+[ProjectileDesc](../../../ToyKit/include/KitProjectile/ProjectileDesc.h) は Projectile Designer で編集する設定です。`ReadProjectile` と `SaveProjectile` で`ToyKit.Projectile.1` 形式を読み書きします。`LoadProjectile` は外部 Lua も読み込み、設定とソースを含む `ProjectileAsset` を返します。
+
+| 設定 | 用途 |
+|---|---|
+| `particle` | Particle Designer で作成した粒子の ID（必須） |
+| `motion` | `ProjectileMotionDesc` に速度、溜め、追尾率を指定 |
+| `flightSec` | 溜めを除く飛行時間。周回や停止中も経過 |
+| `orbit` | 単発では省略。弾幕では `OrbitDesc` に弾数、配置、離脱条件を指定 |
+| `individualScript` / `groupScript` | `KitGear/Scripts/Projectiles` 配下の Lua ファイル名。単発では `groupScript` を省略 |
+
+`MakeProjectileCreateInfo(app, desc)` は粒子を解決し、溜めと飛行時間の合計を [ProjectileCreateInfo](../../../ToyKit/include/KitProjectile/ProjectileCreateInfo.h) の寿命に設定します。攻撃判定やダメージはゲーム側で追加します。弾幕では一回の発射でこの生成情報を共有し、個別の Behavior は弾ごとに生成します。
+
+```cpp
+// 単発。app は Application&、file は飛翔体 JSON のパス。
+const auto asset = toy::kit::LoadProjectile(file);
+const auto& desc = asset.desc;
+const auto info = toy::kit::MakeProjectileCreateInfo(app, desc);
+toy::kit::Projectile ball(&app, info);
+ball.SetPosition(position);
+ball.StartMotion(direction, desc.motion, target, toy::kit::MakeProjectileBehavior(asset));
+ball.SetVisible(true);
+```
+
+弾幕では `MakeGroupBehavior(asset)` から `ProjectileGroup` を作り、各弾に固定の番号を割り当てます。[Toby の発射処理](../../../Game/OniTaiji/src/Toby.cpp) と [Projectile Designer](../../../ToyKitGear/Apps/ProjectileDesigner/README.md) も参照してください。
 
 ## 飛翔体の直進と追尾
 

@@ -1843,7 +1843,7 @@ void CheckLocalLights(toy::Application& app)
     }
     CHECK(lights.size() == initial);
     {
-        ProjectileDesc desc;
+        ProjectileCreateInfo desc;
         desc.effect.particle = LoadParticle(app, "FireBall");
         CHECK(desc.effect.particle->light.has_value());
         desc.effect.light = LocalLightDesc{.type = LocalLightType::Spot};
@@ -1878,26 +1878,43 @@ void CheckFlightEditor(toy::Application& app)
     editor.id = "Volley";
     editor.draft.orbit = OrbitDesc{8, 2, .25f, .125f, 30, 120, true};
     editor.draft.motion = {4, 0, 3};
-    editor.draft.groupLua = "function onTick(t) if t >= .25 then return 'Release' end return 'Orbit' end";
-    editor.draft.individualLua = "function onTick(t) if t < .125 then return 'Stop' end return 'Straight' end";
+    editor.draft.groupScript = "Release.lua";
+    editor.asset.groupSource = "return {onTick=function(self,ctx) if ctx.elapsed >= .25 then return 'Release' end return 'Orbit' end}";
+    editor.draft.individualScript = "Straight.lua";
+    editor.asset.individualSource = "return {onTick=function(self,ctx) if ctx.elapsed < .125 then return 'Stop' end return 'Straight' end}";
     editor.Save();
     const auto file = editor.opened;
+    editor.Open(file);
+    CHECK(editor.scripts.size() == 2);
+    const auto source = editor.asset.individualSource;
+    const auto baseline = editor.original;
+    editor.asset.individualSource += "\n-- edited";
+    editor.original = "stale";
+    bool rejected = false;
+    try { editor.Save(); } catch (const std::runtime_error&) { rejected = true; }
+    CHECK(rejected && LoadProjectile(file).individualSource == source);
+    editor.original = baseline;
+    editor.Save();
+    CHECK(LoadProjectile(file).individualSource == editor.asset.individualSource);
     editor.Open(file);
     editor.aiming = false;
     editor.Start();
     CHECK(editor.shots.size() == 8 && editor.group);
     DrawPreview([&] { editor.Draw(); });
 
-    const auto flight = ReadFlight(file);
-    auto pattern = flight.Group();
+    const auto flight = LoadProjectile(file);
+    auto pattern = MakeGroupBehavior(flight);
     ProjectileGroup group(pattern);
     const auto data = character::ReadCharacter("Game/OniTaiji/KitGear/Characters/Toby.json");
     Character shooter(&app, character::MakePlayerCreateInfo(data));
+    const auto info = onitaiji::FireBall::MakeCreateInfo(app, flight.desc, shooter, {});
+    CHECK(info.effect.particle && info.effect.particle->id == flight.desc.particle);
+    CHECK(info.lifeTime == flight.desc.LifeTime() && info.colliderHalfSize == .5f);
     std::vector<std::unique_ptr<onitaiji::FireBall>> volley;
     for (int i = 0; i < pattern.Count(); ++i)
     {
         auto& ball = volley.emplace_back(std::make_unique<onitaiji::FireBall>(&app, pattern.Slot(i).offset,
-            Vector3::UnitZ, nullptr, shooter, flight, toy::IntParameters{}));
+            Vector3::UnitZ, nullptr, shooter, flight, info));
         group.Attach(i, ball->Body());
     }
     for (int frame = 0; frame < 11; ++frame)
@@ -1922,7 +1939,7 @@ void CheckFlightEditor(toy::Application& app)
 void CheckProjectile(toy::Application& app)
 {
     CheckFlightEditor(app);
-    ProjectileDesc desc;
+    ProjectileCreateInfo desc;
     desc.colliderHalfSize = .5f;
     desc.colliderFlags = toy::C_PLAYER_TEAM | toy::C_HITBOX;
     desc.lifeTime = 1.f;
@@ -1989,7 +2006,7 @@ void CheckProjectile(toy::Application& app)
         const OrbitDesc orbit{8, 2.f, 1.f, .125f};
         int ticks = 0;
         ProjectileBehavior controller = lua
-            ? LuaProjectileBehavior("function onTick(t) if t >= 1 then return 'Release' end return 'Orbit' end")
+            ? LuaProjectileBehavior("return {onTick=function(self,ctx) if ctx.elapsed >= 1 then return 'Release' end return 'Orbit' end}")
             : ProjectileBehavior([](const FlightContext& ctx) { return ctx.elapsed >= 1 ? "Release" : "Orbit"; });
         ProjectileGroup group(GroupBehavior(orbit, 4, [&](const FlightContext& ctx) {
             ++ticks;

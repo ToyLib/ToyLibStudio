@@ -125,7 +125,7 @@ CharacterDesc の parameters に作品が名前付き整数の初期値を定義
 
 parameters は文字列から int 全域への対応。JSON は直下のオブジェクトで、空なら省略する。Character の GetInt と Lua の ctx:getInt は未定義ならそれぞれ std::nullopt と nil を返す。SetInt と ctx:setInt は追加・更新する。Behavior の ctx:param は従来通り状態ごとの設定を参照する。個体の変更を定義や他個体へ書き戻さない。
 
-近接は combat.hitParameters、飛び道具は ProjectileDesc::hitParameters、直接命中は ReceiveHit で、1 回分の全キーをまとめて渡す。既定は空で、予約キーはない。OniTaiji だけが正の damage を HP から引く。旧 combat.damage は拒否する。Kit による重複減算を禁止する。近接のヒットストップと効果音は攻撃側で扱う。飛び道具の発射元を弾自体と区別する。
+近接は combat.hitParameters、飛び道具は ProjectileCreateInfo::hitParameters、直接命中は ReceiveHit で、1 回分の全キーをまとめて渡す。既定は空で、予約キーはない。OniTaiji だけが正の damage を HP から引く。旧 combat.damage は拒否する。Kit による重複減算を禁止する。近接のヒットストップと効果音は攻撃側で扱う。飛び道具の発射元を弾自体と区別する。
 
 汎用の Health クラスは必要性が確認できた時点で検討する。Kit にステータス計算式やゲーム別の条件分岐を設けない。
 

@@ -14,9 +14,9 @@ constexpr float kRadius      = 2.0f;
 constexpr float kTurnDegSec  = 480.0f; // 1秒あたりの回転角
 
 // 回復演出に使う緑の光、粒子、表示時間を設定する。
-toy::kit::ProjectileDesc MakeHealDesc(toy::Application* app)
+toy::kit::ProjectileCreateInfo MakeHealInfo(toy::Application* app)
 {
-    toy::kit::ProjectileDesc desc;
+    toy::kit::ProjectileCreateInfo desc;
     const auto p = toy::kit::LoadParticle(*app, "Heal");
     if (!p.id.empty()) desc.effect.particle = p;
     desc.lifeTime        = kDurationSec;
@@ -28,7 +28,7 @@ toy::kit::ProjectileDesc MakeHealDesc(toy::Application* app)
 //-----------------------------------------------------------------------------
 // 生成直後から頭上に光が見えるよう、最初の更新を待たずに配置する。
 HealEffect::HealEffect(toy::Application* app, const Vector3& center)
-    : mBody(app, MakeHealDesc(app))
+    : mBody(app, MakeHealInfo(app))
 {
     Place(center);
     mBody.SetVisible(true);

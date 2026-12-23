@@ -1,8 +1,11 @@
 #pragma once
 #include "../Common/Project.h"
+#include "../Common/WriteText.h"
+#include <map>
 #include "Camera/CameraManager.h"
 #include "GearEditor/PreviewGuides.h"
-#include "KitProjectile/FlightDesc.h"
+#include "KitProjectile/ProjectileDesc.h"
+#include "KitProjectile/ProjectileGroup.h"
 #include "KitProjectile/Projectile.h"
 #include "KitParticle/ParticleDefinition.h"
 #include "Physics/ColliderComponent.h"
@@ -20,7 +23,10 @@ struct Editor
     fs::path game, opened, pending, initialFile;
     std::vector<std::string> ids, particles;
     std::string id, original, status, diagnostic;
-    FlightDesc draft;
+    ProjectileAsset asset;
+    ProjectileDesc& draft = asset.desc;
+    std::map<std::string, std::string> originals;
+    std::vector<std::string> scripts;
     bool dirty = false, play = false, loop = false, aiming = true;
     float pitch = 1.46f, distance = 22, elapsed = 0;
     Vector3 aim{3,0,6};
@@ -48,11 +54,14 @@ struct Editor
 
     void Open(const fs::path& path)
     {
-        auto next = path.empty() ? FlightDesc{} : ReadFlight(path);
+        auto next = path.empty() ? ProjectileAsset{} : LoadProjectile(path);
+        originals.clear();
+        if (!next.desc.individualScript.empty()) originals[next.desc.individualScript] = next.individualSource;
+        if (!next.desc.groupScript.empty()) originals[next.desc.groupScript] = next.groupSource;
         Stop();
-        draft = std::move(next);
+        asset = std::move(next);
         opened = path;
-        original = path.empty() ? "" : FlightJson(draft);
+        original = path.empty() ? "" : ProjectileJson(draft);
         id = path.stem().string();
         dirty = false;
         status.clear();
@@ -62,14 +71,65 @@ struct Editor
     {
         if (id.empty() || id.find_first_not_of("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_") != std::string::npos)
             throw std::invalid_argument("Use letters, digits and _ for the name.");
-        if (draft.particle.empty()) throw std::invalid_argument("Select a particle.");
+        if (std::find(particles.begin(), particles.end(), draft.particle) == particles.end())
+            throw std::invalid_argument("Select an available particle.");
         const auto file = Directory() / (id + ".json");
-        SaveFlight(file, draft, file == opened ? original : "");
+        ValidateProjectileAsset(asset);
+        std::map<std::string, std::string> changes;
+        if (!draft.individualScript.empty()) changes[draft.individualScript] = asset.individualSource;
+        if (!draft.groupScript.empty())
+        {
+            if (changes.contains(draft.groupScript) && changes.at(draft.groupScript) != asset.groupSource)
+                throw std::runtime_error("Use different filenames for different scripts.");
+            changes[draft.groupScript] = asset.groupSource;
+        }
+        std::vector<std::string> written;
+        try
+        {
+            for (const auto& [name, source] : changes)
+            {
+                const auto path = ProjectileScriptPath(file, name);
+                const bool replace = originals.contains(name);
+                if (replace)
+                {
+                    if (ReadProjectileScript(file, name) != originals.at(name))
+                        throw std::runtime_error("Script changed on disk. Reload " + name);
+                    if (source == originals.at(name)) continue;
+                }
+                WriteText(path, source, replace);
+                written.push_back(name);
+            }
+            SaveProjectile(file, draft, file == opened ? original : "");
+        }
+        catch (...)
+        {
+            for (const auto& name : written)
+            {
+                const auto path = ProjectileScriptPath(file, name);
+                if (originals.contains(name)) WriteText(path, originals.at(name), true);
+                else fs::remove(path);
+            }
+            throw;
+        }
+        originals = changes;
+        RefreshScripts();
         if (std::find(ids.begin(), ids.end(), id) == ids.end()) ids.push_back(id);
         opened = file;
-        original = FlightJson(draft);
+        original = ProjectileJson(draft);
         dirty = false;
         status = "Saved " + id;
+    }
+
+    void RefreshScripts()
+    {
+        scripts.clear();
+        const auto folder = game / "KitGear" / "Scripts" / "Projectiles";
+        if (!fs::is_directory(folder)) return;
+        for (const auto& entry : fs::directory_iterator(folder))
+            if (!entry.is_symlink() && entry.is_regular_file() && entry.path().extension() == ".lua" &&
+                GearPaths::ValidId(entry.path().stem().string()))
+                scripts.push_back(entry.path().filename().string());
+        std::sort(scripts.begin(), scripts.end());
     }
 
     void Switch()
@@ -81,6 +141,7 @@ struct Editor
         game = next;
         Project{game}.Mount(*app.GetAssetManager());
         particles = ParticleIds(app);
+        RefreshScripts();
         ids.clear();
         if (fs::is_directory(Directory()))
             for (const auto& entry : fs::directory_iterator(Directory()))
@@ -122,16 +183,9 @@ struct Editor
     {
         Stop();
         diagnostic.clear();
-        FlightJson(draft);
-        ProjectileDesc desc;
-        desc.lifeTime = draft.motion.chargeSec + draft.flightSec;
-        if (!draft.particle.empty())
-        {
-            auto fx = LoadParticle(app, draft.particle);
-            if (fx.id.empty()) throw std::runtime_error("Missing particle");
-            desc.effect.particle = std::move(fx);
-        }
-        ProjectileDesc marker;
+        ValidateProjectileAsset(asset);
+        const auto desc = MakeProjectileCreateInfo(app, draft);
+        ProjectileCreateInfo marker;
         marker.lifeTime = desc.lifeTime;
         marker.colliderHalfSize = .1f;
         target = std::make_unique<Projectile>(&app, marker);
@@ -139,7 +193,7 @@ struct Editor
         std::optional<GroupBehavior> pattern;
         if (draft.orbit)
         {
-            pattern.emplace(*draft.orbit, draft.motion.speed, ScriptBehavior(draft.groupLua, true));
+            pattern.emplace(*draft.orbit, draft.motion.speed, ScriptBehavior(asset.groupSource, true));
             group = std::make_unique<ProjectileGroup>(*pattern);
         }
         const int count = pattern ? pattern->Count() : 1;
@@ -147,7 +201,7 @@ struct Editor
         {
             auto& shot = shots.emplace_back(std::make_unique<Projectile>(&app, desc));
             if (pattern) shot->SetPosition(pattern->Slot(i).offset);
-            shot->StartMotion(Lock() ? aim : Vector3::UnitZ, draft.motion, Lock(), ScriptBehavior(draft.individualLua, false));
+            shot->StartMotion(Lock() ? aim : Vector3::UnitZ, draft.motion, Lock(), ScriptBehavior(asset.individualSource, false));
             if (pattern) group->Attach(i, *shot);
             shot->SetVisible(true);
             trails.emplace_back().push_back(shot->GetPosition());
@@ -228,7 +282,8 @@ struct Editor
         if (ImGui::RadioButton("Single", !draft.orbit) && draft.orbit)
         {
             draft.orbit.reset();
-            draft.groupLua.clear();
+            draft.groupScript.clear();
+            asset.groupSource.clear();
             dirty = true;
         }
         ImGui::SameLine();
@@ -251,19 +306,20 @@ struct Editor
             if (ImGui::Button("Fan")) { o = {9,.4f,0,0,30,120,true}; dirty = true; }
             ImGui::SameLine();
             if (ImGui::Button("Spiral")) { o = {16,2,.2f,.06f,0,360,true}; dirty = true; }
-            dirty |= ImGui::SliderInt("Count", &o.count, 1, 128);
+            dirty |= ImGui::DragInt("Count", &o.count, 1, 1, MaxProjectileCount, "%d", ImGuiSliderFlags_AlwaysClamp);
             field("Radius", o.radius);
             dirty |= ImGui::SliderFloat("Start angle", &o.startDeg, -180, 180);
             dirty |= ImGui::SliderFloat("Arc", &o.arcDeg, 1, 360);
             field("Orbit (s)", o.orbitSec);
             field("Interval (s)", o.intervalSec);
             dirty |= ImGui::Checkbox("Radial release", &o.radial);
-            if (draft.groupLua.empty() && o.orbitSec + (o.count-1)*o.intervalSec >= draft.flightSec)
+            if (draft.groupScript.empty() && o.orbitSec + (o.count-1)*o.intervalSec >= draft.flightSec)
                 ImGui::TextWrapped("Some shots expire before release.");
-            Script("Group Behavior", draft.groupLua, "function onTick(t, dt)\n  if t < 0.5 then return 'Orbit' end\n  return 'Release'\nend");
+            Script("Group Behavior", draft.groupScript, asset.groupSource, "Group",
+                   "return {onTick = function(self, ctx)\n  if ctx.elapsed < 0.5 then return 'Orbit' end\n  return 'Release'\nend}");
         }
-        Script("Individual Behavior", draft.individualLua,
-               "function onTick(t, dt, locked)\n  if t < .2 then return 'Straight' end\n  if t < .5 then return 'Stop' end\n  return 'Home'\nend");
+        Script("Individual Behavior", draft.individualScript, asset.individualSource, "Individual",
+               "return {onTick = function(self, ctx)\n  if ctx.elapsed < .2 then return 'Straight' end\n  if ctx.elapsed < .5 then return 'Stop' end\n  return 'Home'\nend}");
         ImGui::SeparatorText("Preview");
         if (ImGui::Checkbox("Lock target", &aiming) && aiming) play = true;
         ImGui::DragFloat3("Target", &aim.x, .1f);
@@ -273,17 +329,38 @@ struct Editor
 
     fs::path pendingFile;
 
-    void Script(const char* label, std::string& code, const char* example)
+    void Script(const char* label, std::string& name, std::string& code, const char* suffix, const char* example)
     {
         ImGui::PushID(label);
-        bool custom = !code.empty();
-        if (ImGui::Checkbox(label, &custom)) { code = custom ? example : ""; dirty = true; }
-        if (custom)
+        std::string selected;
+        if (ImGui::BeginCombo(label, name.empty() ? "Built-in" : name.c_str()))
         {
+            if (ImGui::Selectable("Built-in")) { name.clear(); code.clear(); dirty = true; }
+            if (ImGui::Selectable("New Lua..."))
+            {
+                name = (id.empty() ? "Projectile" : id) + suffix + ".lua";
+                code = example;
+                dirty = true;
+            }
+            for (const auto& script : scripts)
+                if (ImGui::Selectable(script.c_str())) selected = script;
+            ImGui::EndCombo();
+        }
+        if (!name.empty() || !code.empty())
+        {
+            dirty |= ImGui::InputText("Lua file", &name);
             ImGui::TextDisabled("%s", label[0] == 'G' ? "Orbit / Release" : "Straight / Stop / Home");
             dirty |= ImGui::InputTextMultiline("##Lua", &code, {-1,110});
         }
         ImGui::PopID();
+        if (!selected.empty())
+        {
+            auto source = ReadProjectileScript(Directory() / "draft.json", selected);
+            originals[selected] = source;
+            name = selected;
+            code = std::move(source);
+            dirty = true;
+        }
     }
 
     void Draw()

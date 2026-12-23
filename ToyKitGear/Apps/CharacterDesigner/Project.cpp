@@ -1,3 +1,4 @@
+#include "../Common/WriteText.h"
 #include "Project.h"
 #include "LuaAssist.h"
 #include "KitCore/ProjectPaths.h"
@@ -79,40 +80,7 @@ std::string ReadScript(const fs::path& gameRoot, const std::string& script)
     return ReadLuaText(toy::kit::character::BehaviorScriptPath(gameRoot, script));
 }
 
-static void WriteText(const fs::path& file, const std::string& source, bool replace)
-{
-    fs::create_directories(file.parent_path());
-    auto output = file;
-    if (replace)
-    {
-        output += ".tmp";
-    }
-#ifdef _WIN32
-    auto* stream = _wfopen(output.c_str(), L"wbx");
-#else
-    auto* stream = std::fopen(output.c_str(), "wbx");
-#endif
-    if (!stream)
-    {
-        throw std::runtime_error("Cannot create file. Check the name and permissions.");
-    }
-    const bool written = std::fwrite(source.data(), 1, source.size(), stream) == source.size();
-    std::error_code ec;
-    if (std::fclose(stream) == 0 && written)
-    {
-        if (!replace)
-        {
-            return;
-        }
-        fs::rename(output, file, ec);
-        if (!ec)
-        {
-            return;
-        }
-    }
-    fs::remove(output, ec);
-    throw std::runtime_error("Cannot save " + file.string());
-}
+using studio::WriteText;
 
 // 新規は排他作成。編集中に外部で変更されたファイルは上書きしない。
 void SaveScript(const fs::path& gameRoot, const std::string& script, const std::string& source,

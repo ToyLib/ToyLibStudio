@@ -1,4 +1,5 @@
 #pragma once
+#include "KitProjectile/ProjectileDesc.h"
 
 #include "Utils/MathUtil.h"
 #include <cstdint>
@@ -7,13 +8,6 @@
 namespace toy { class ColliderComponent; }
 
 namespace toy::kit {
-
-struct ProjectileMotionDesc
-{
-    float speed = 0.f;
-    float chargeSec = 0.f;
-    float homingRate = 0.f; // 0 で直進。正なら発射前は対象を向き、発射後は徐々に旋回する。
-};
 
 // 初期対象の個体 ID だけを保持する。ロック解除・対象変更中は直前の向きに直進する。
 class ProjectileMotion

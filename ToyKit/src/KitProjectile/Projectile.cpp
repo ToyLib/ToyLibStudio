@@ -7,7 +7,7 @@
 namespace toy::kit {
 
 //-----------------------------------------------------------------------------
-Projectile::Projectile(toy::Application* app, const ProjectileDesc& desc)
+Projectile::Projectile(toy::Application* app, const ProjectileCreateInfo& desc)
     : Prefab(app)
     , mLifeTime(desc.lifeTime)
 {

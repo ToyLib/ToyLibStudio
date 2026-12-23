@@ -1,8 +1,10 @@
 {
-  "format": "ToyKit.Flight.1",
+  "format": "ToyKit.Projectile.1",
   "particle": "FireBall",
-  "speed": 25,
-  "chargeSec": 0.3,
-  "homingRate": 3,
+  "motion": {
+    "speed": 25,
+    "chargeSec": 0.3,
+    "homingRate": 3
+  },
   "flightSec": 1.5
 }

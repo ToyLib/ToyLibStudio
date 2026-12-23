@@ -37,7 +37,7 @@ Agent<TPrefab>
 | Prefab | 用途 | Desc |
 |---|---|---|
 | `Character` | 人間・動物・モンスターに共通の身体。ロックオン戦闘・Free/Locked切換え・索敵はオプトイン | `CharacterCreateInfo` |
-| `Projectile` | 魔法弾・回復エフェクト等、寿命付きの一発エフェクト | `ProjectileDesc` |
+| `Projectile` | 魔法弾・回復エフェクト等、寿命付きの一発エフェクト | `ProjectileCreateInfo` |
 | `StaticObject` | 建物・岩・家具など、メッシュ+コライダーだけの動かない物 | `StaticObjectDesc` |
 
 新しい Prefab 型を増やすのは既存の身体で必要な機能を表現できない場合だけ（例: 脚を持たない乗り物）。

@@ -1,36 +1,62 @@
 #pragma once
 
-#include "Physics/Knockback.h"
-#include "Utils/IntParameters.h"
-#include "KitObject/EffectActorDesc.h"
-#include "Utils/MathUtil.h"
-
-#include <cstdint>
+#include <filesystem>
 #include <optional>
 #include <string>
 
 namespace toy::kit {
 
-//=============================================================================
-// ProjectileDesc
-//  飛翔物や一時エフェクトの見た目、寿命、当たり判定を指定する。
-//  移動経路は生成後にゲーム側で制御する。
-//=============================================================================
+struct ProjectileMotionDesc
+{
+    float speed = 0.f;
+    float chargeSec = 0.f;
+    float homingRate = 0.f; // 0 で直進。正なら発射前は対象を向き、発射後は徐々に旋回する。
+};
+
+inline constexpr int MaxProjectileCount = 4096;
+
+// 周回配置と離脱。角度は度、時間は秒。intervalSec が 0 のとき一斉に離脱する。
+struct OrbitDesc
+{
+    int count = 8;
+    float radius = 2;
+    float orbitSec = 1;
+    float intervalSec = 0;
+    float startDeg = 0;
+    float arcDeg = 360;
+    bool radial = false;
+};
+
+// Projectiles/*.json と Designer の編集値。orbit がある場合は弾幕として生成する。
 struct ProjectileDesc
 {
-    EffectActorDesc effect;
+    std::string particle;
+    ProjectileMotionDesc motion{25, .3f, 3};
+    float flightSec = 1.5f; // 溜めを除き、周回と停止を含む。
+    std::optional<OrbitDesc> orbit;
+    std::string individualScript;
+    std::string groupScript;
 
-    // 寿命（秒）。経過したら IsExpired() が true になる。
-    // 実際に破棄するかどうか（Scene側で回収するか等）は Game Logic が判断する。
-    float lifeTime { 1.0f };
-
-    // 当たり判定（任意）。colliderHalfSize が 0 なら当たり判定を持たない。
-    // colliderFlags には発射側のチームと C_HITBOX を指定する。
-    // 見た目だけの演出では既定値のままにし、衝突を検出する場合は判定箱の半辺の長さを指定する。
-    float    colliderHalfSize { 0.0f };
-    uint32_t colliderFlags    { 0 };
-    toy::Knockback knockback;
-    IntParameters hitParameters;
+    float LifeTime() const { return motion.chargeSec + flightSec; }
 };
+
+// 実行用に読み込んだソースと Designer の編集中のソース。JSON にはファイル名だけを記録する。
+struct ProjectileAsset
+{
+    ProjectileDesc desc;
+    std::string individualSource;
+    std::string groupSource;
+};
+
+// file は KitGear/Projectiles/*.json。Lua は KitGear/Scripts/Projectiles から解決する。
+std::filesystem::path ProjectileScriptPath(const std::filesystem::path& file, const std::string& name);
+std::string ReadProjectileScript(const std::filesystem::path& file, const std::string& name);
+void ValidateProjectileAsset(const ProjectileAsset& asset);
+void ValidateProjectile(const ProjectileDesc& desc);
+std::string ProjectileJson(const ProjectileDesc& desc);
+// Read は JSON の構造と値、Load は参照する Lua まで検証する。
+ProjectileDesc ReadProjectile(const std::filesystem::path& file);
+ProjectileAsset LoadProjectile(const std::filesystem::path& file);
+void SaveProjectile(const std::filesystem::path& file, const ProjectileDesc& desc, const std::string& original);
 
 } // namespace toy::kit

@@ -15,5 +15,7 @@ struct FlightContext
 
 // 戻り値は 1 更新分の Action ID。C++ と Lua は同じ実行処理を使う。
 using ProjectileBehavior = std::function<std::string(const FlightContext&)>;
+struct ProjectileAsset;
+ProjectileBehavior MakeProjectileBehavior(const ProjectileAsset& asset);
 ProjectileBehavior LuaProjectileBehavior(const std::string& source);
 } // namespace toy::kit

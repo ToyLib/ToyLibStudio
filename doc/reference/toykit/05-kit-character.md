@@ -27,7 +27,7 @@ Designer で保存すると、この 5 項目は 0 や false も含めてすべ�
 
 作品独自の整数は `CharacterDesc::parameters` に指定します。例えば `toby.parameters = {{"strength", 12}};` に対応する JSON は直下の `"parameters": {"strength": 12}` です。空なら省略します。生成した各個体が初期値のコピーを持ち、C++ では `body.GetInt("strength")` と `body.SetInt("strength", 15)`、Lua では `ctx:getInt("strength")` と `ctx:setInt("strength", 15)` で同じ値を扱えます。未設定なら C++ では `std::nullopt`、Lua では `nil` です。ステートが変わっても個体の値は残ります。
 
-個体の保持値と命中時の通知には同じ `toy::IntParameters` を使います。近接は `desc.combat->hitParameters`、飛び道具は `ProjectileDesc::hitParameters` で指定し、直接通知は `body.ReceiveHit({{"damage", 10}, {"fire", 2}})` で送れます。どの経路でも一度に全キーを渡します。命中情報は個体の保持値に自動で書き込まれません。
+個体の保持値と命中時の通知には同じ `toy::IntParameters` を使います。近接は `desc.combat->hitParameters`、飛び道具は `ProjectileCreateInfo::hitParameters` で指定し、直接通知は `body.ReceiveHit({{"damage", 10}, {"fire", 2}})` で送れます。どの経路でも一度に全キーを渡します。命中情報は個体の保持値に自動で書き込まれません。
 
 JSON の `combat` では `attack`、`knockback`、`hitParameters` を個別に省略できます。`attack` を書く場合は `offset` と `scale`、`knockback` を書く場合は `enabled`、`distance`、`duration` をまとめて指定します。保存時は攻撃判定とノックバックの値を書き出します。空の `parameters` と `combat.hitParameters` は保存時に省略されます。`hp` や `damage` をキャラクター直下や `combat` 直下に書くと読み込みエラーになります。
 

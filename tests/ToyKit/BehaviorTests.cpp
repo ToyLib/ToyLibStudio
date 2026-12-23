@@ -1,4 +1,6 @@
-#include "KitProjectile/FlightDesc.h"
+#include <fstream>
+#include "KitProjectile/ProjectileCreateInfo.h"
+#include "KitProjectile/ProjectileGroup.h"
 #include "KitCore/KitStateMachine.h"
 #include "TestSupport.h"
 #include "KitBehavior/MakeAgent.h"
@@ -260,35 +262,71 @@ void ProjectileFlight()
 {
     toy::Application app;
     const auto dir = std::filesystem::temp_directory_path() / ("Flight_" + std::to_string(SDL_GetTicksNS()));
-    const auto file = dir / "Test.json";
-    FlightDesc config;
-    SaveFlight(file, config, {});
-    const auto original = FlightJson(ReadFlight(file));
-    CHECK(original == FlightJson(config));
+    const auto file = dir / "Projectiles/Test.json";
+    ProjectileDesc config;
+    CHECK(std::abs(config.LifeTime() - 1.8f) < .00001f);
+    config.particle = "FireBall";
+    SaveProjectile(file, config, {});
+    const auto original = ProjectileJson(ReadProjectile(file));
+    CHECK(original == ProjectileJson(config));
     config.orbit = OrbitDesc{};
     bool rejected = false;
-    try { SaveFlight(file, config, original); }
+    try { SaveProjectile(file, config, original); }
     catch (const std::invalid_argument&) { rejected = true; }
     CHECK(rejected);
     config.motion.chargeSec = 0;
-    config.individualLua = "function onTick(t) return 'Home' end";
-    config.groupLua = "function onTick(t) return 'Release' end";
-    SaveFlight(file, config, original);
-    auto saved = ReadFlight(file);
-    CHECK(FlightJson(saved) == FlightJson(config));
-    auto group = saved.Group();
+    config.individualScript = "Home.lua";
+    config.groupScript = "Release.lua";
+    config.orbit = OrbitDesc{257, 3.5f, 2.25f, .125f, -45, 135, true};
+    config.motion.speed = 7.75f;
+    config.motion.homingRate = 2.125f;
+    config.flightSec = 8.5f;
+    std::filesystem::create_directories(dir / "Scripts/Projectiles");
+    const auto home = ProjectileScriptPath(file, config.individualScript);
+    std::ofstream(home) << "return {onTick=function(self,ctx) return 'Home' end}";
+    std::ofstream(ProjectileScriptPath(file, config.groupScript)) << "return {onTick=function(self,ctx) return 'Release' end}";
+    SaveProjectile(file, config, original);
+    auto saved = LoadProjectile(file);
+    CHECK(ProjectileJson(saved.desc) == ProjectileJson(config));
+    const auto json = nlohmann::json::parse(ProjectileJson(config));
+    CHECK(json.at("format") == "ToyKit.Projectile.1" && json.at("motion").at("speed") == 7.75f);
+    CHECK(json.at("groupScript") == "Release.lua" && json.at("individualScript") == "Home.lua");
+    CHECK(!json.contains("speed") && json.dump().find("onTick") == std::string::npos);
+    auto invalid = [&](auto change) {
+        auto bad = json;
+        change(bad);
+        std::ofstream(file) << bad;
+        try { LoadProjectile(file); }
+        catch (const std::exception&) { return true; }
+        return false;
+    };
+    CHECK(invalid([](auto& j) { j["format"] = "ToyKit.Flight.1"; }));
+    CHECK(invalid([](auto& j) { j["speed"] = 5; }));
+    CHECK(invalid([](auto& j) { j["individualLua"] = "function onTick() end"; }));
+    CHECK(invalid([](auto& j) { j["groupLua"] = "function onTick() end"; }));
+    CHECK(invalid([](auto& j) { j["motion"]["speed"] = true; }));
+    CHECK(invalid([](auto& j) { j["orbit"]["radius"] = true; }));
+    CHECK(invalid([](auto& j) { j["orbit"]["count"] = MaxProjectileCount + 1; }));
+    CHECK(invalid([](auto& j) { j.erase("particle"); }));
+    CHECK(invalid([](auto& j) { j.erase("orbit"); }));
+    CHECK(invalid([](auto& j) { j["groupScript"] = "../Release.lua"; }));
+    CHECK(invalid([](auto& j) { j["individualScript"] = "Missing.lua"; }));
+    std::ofstream(home) << "function onTick(t) return 'Home' end";
+    CHECK(invalid([](auto&) {}));
+    auto group = MakeGroupBehavior(saved);
     group.Tick(.125f);
-    CHECK(group.Slot(0).release && saved.Individual()({}) == "Home");
+    CHECK(group.Slot(0).release && MakeProjectileBehavior(saved)({}) == "Home");
     std::filesystem::remove_all(dir);
     Body target(app), other(app);
     auto* locked = target.AddCollider(10, toy::C_ENEMY_TEAM);
     auto* swapped = other.AddCollider(-10, toy::C_ENEMY_TEAM);
     auto script = LuaProjectileBehavior(R"(
-        function onTick(t, dt, locked)
+        return {onTick=function(self, ctx)
+            local t = ctx.elapsed
             if t < .25 then return "Straight" end
             if t < .5 then return "Stop" end
             return "Home"
-        end
+        end}
     )");
     ProjectileBehavior native = [](const FlightContext& ctx) {
         return ctx.elapsed < .25f ? "Straight" : ctx.elapsed < .5f ? "Stop" : "Home";

@@ -10,7 +10,7 @@ namespace toy::kit {
 GroupBehavior::GroupBehavior(OrbitDesc desc, float speed, ProjectileBehavior behavior)
     : mDesc(desc), mSpeed(speed), mBehavior(std::move(behavior))
 {
-    if (!std::isfinite(desc.startDeg) || !(desc.arcDeg > 0 && desc.arcDeg <= 360) || desc.count < 1 || desc.count > 4096 || !std::isfinite(desc.radius) || desc.radius <= 0 ||
+    if (!std::isfinite(desc.startDeg) || !(desc.arcDeg > 0 && desc.arcDeg <= 360) || desc.count < 1 || desc.count > MaxProjectileCount || !std::isfinite(desc.radius) || desc.radius <= 0 ||
         !std::isfinite(desc.orbitSec) || desc.orbitSec < 0 || !std::isfinite(desc.intervalSec) ||
         desc.intervalSec < 0 || !std::isfinite(speed) || speed < 0 || !std::isfinite(speed / desc.radius))
         throw std::invalid_argument("Invalid orbit");

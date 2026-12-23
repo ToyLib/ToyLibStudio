@@ -1,4 +1,5 @@
 #pragma once
+#include "KitProjectile/ProjectileDesc.h"
 
 #include "KitPrefab/TargetHandle.h"
 #include "KitProjectile/ProjectileBehavior.h"
@@ -7,17 +8,6 @@
 
 namespace toy::kit {
 class Projectile;
-
-struct OrbitDesc
-{
-    int count = 8;
-    float radius = 2;
-    float orbitSec = 1;
-    float intervalSec = 0;
-    float startDeg = 0;
-    float arcDeg = 360;
-    bool radial = false;
-};
 
 struct OrbitStep
 {
@@ -42,6 +32,8 @@ private:
     float mTime = 0;
     float mReleasedAt = -1;
 };
+
+GroupBehavior MakeGroupBehavior(const ProjectileAsset& asset);
 
 // Update の後で各弾の UpdateMotion を一度呼ぶ。弾の所有権は生成側に残す。
 class ProjectileGroup

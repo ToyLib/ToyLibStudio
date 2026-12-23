@@ -133,12 +133,12 @@
 | 宣言元 | 型名の手掛かり | 読み込み |
 |---|---|---|
 | [`KitProjectile/FireProjectileAction.h`](../../../ToyKit/include/KitProjectile/FireProjectileAction.h) | `FireProjectileAction` | 個別 |
-| [`KitProjectile/FlightDesc.h`](../../../ToyKit/include/KitProjectile/FlightDesc.h) | `FlightDesc` | 個別 |
 | [`KitProjectile/Projectile.h`](../../../ToyKit/include/KitProjectile/Projectile.h) | `Projectile` | 直接 |
 | [`KitProjectile/ProjectileBehavior.h`](../../../ToyKit/include/KitProjectile/ProjectileBehavior.h) | `FlightContext`, `ProjectileBehavior` | 個別 |
-| [`KitProjectile/ProjectileDesc.h`](../../../ToyKit/include/KitProjectile/ProjectileDesc.h) | `ProjectileDesc` | 直接 |
-| [`KitProjectile/ProjectileGroup.h`](../../../ToyKit/include/KitProjectile/ProjectileGroup.h) | `OrbitDesc`, `OrbitStep`, `GroupBehavior`, `ProjectileGroup` | 直接 |
-| [`KitProjectile/ProjectileMotion.h`](../../../ToyKit/include/KitProjectile/ProjectileMotion.h) | `ProjectileMotionDesc`, `ProjectileMotion` | 個別 |
+| [`KitProjectile/ProjectileCreateInfo.h`](../../../ToyKit/include/KitProjectile/ProjectileCreateInfo.h) | `ProjectileCreateInfo` | 直接 |
+| [`KitProjectile/ProjectileDesc.h`](../../../ToyKit/include/KitProjectile/ProjectileDesc.h) | `ProjectileMotionDesc`, `OrbitDesc`, `ProjectileDesc`, `ProjectileAsset` | 直接 |
+| [`KitProjectile/ProjectileGroup.h`](../../../ToyKit/include/KitProjectile/ProjectileGroup.h) | `OrbitStep`, `GroupBehavior`, `ProjectileGroup` | 直接 |
+| [`KitProjectile/ProjectileMotion.h`](../../../ToyKit/include/KitProjectile/ProjectileMotion.h) | `ProjectileMotion` | 個別 |
 
 ## KitScenario
 

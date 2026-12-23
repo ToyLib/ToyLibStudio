@@ -52,6 +52,7 @@
 
 // KitProjectile
 #include "KitProjectile/ProjectileDesc.h"
+#include "KitProjectile/ProjectileCreateInfo.h"
 #include "KitProjectile/Projectile.h"
 #include "KitProjectile/ProjectileGroup.h"
 

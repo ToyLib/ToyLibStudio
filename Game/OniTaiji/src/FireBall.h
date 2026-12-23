@@ -1,7 +1,6 @@
 #pragma once
 
 #include "ToyKit.h"
-#include "KitProjectile/FlightDesc.h"
 
 #include <memory>
 
@@ -10,17 +9,21 @@ namespace onitaiji {
 //=============================================================================
 // FireBall
 //  プレイヤーの飛び道具。当たり判定付きの Projectile Prefab を内包する使い切りの
-//  Game Logic クラス。その場で少しタメてから飛び、ロックした相手へゆるく追尾する。
+//  Game Logic クラス。単発と弾幕で同じ命中処理を使う。
 //  命中するか壁に当たると小さく爆発し、その場でしばらく燃えて終わる（当たらなければ寿命切れで終わる）。
 //  回収と破棄は持ち主が IsFinished() を見て行う。
 //=============================================================================
 class FireBall
 {
 public:
+    // 同時に発射する全弾で粒子、寿命、攻撃判定を共有する。
+    static toy::kit::ProjectileCreateInfo MakeCreateInfo(toy::Application& app, const toy::kit::ProjectileDesc& flight,
+                                                        const toy::kit::Character& shooter, const toy::IntParameters& hit);
+
     // 対象のポインタを保持せず、生成時の個体 ID だけを記録する。
     FireBall(toy::Application* app, const Vector3& position, const Vector3& direction,
              const toy::ColliderComponent* homingTarget, const toy::kit::Character& shooter,
-             const toy::kit::FlightDesc& flight, const toy::IntParameters& hitParameters);
+             const toy::kit::ProjectileAsset& flight, const toy::kit::ProjectileCreateInfo& info);
 
     toy::kit::Projectile& Body() { return mBody; }
 

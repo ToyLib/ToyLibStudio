@@ -24,7 +24,7 @@ struct TobyState
     toy::kit::runtime::AbilityResource magic{toy::kit::ResourcePool(100), {}};
     std::vector<std::unique_ptr<FireBall>> shots;
     std::vector<std::unique_ptr<toy::kit::ProjectileGroup>> groups;
-    toy::kit::FlightDesc flight;
+    toy::kit::ProjectileAsset flight;
     std::unique_ptr<HealEffect> heal;
     toy::kit::Cooldown swordFlash;
 
@@ -49,7 +49,7 @@ struct TobyState
     TobyState(toy::Application* app, toy::kit::Character& body, const toy::kit::PlayerMotions& motions)
         : app(app), body(body), motions(motions)
     {
-        flight = toy::kit::ReadFlight(app->GetAssetManager()->ResolvePath(toy::Mount::KitGear, "Projectiles/OrbitVolley.json"));
+        flight = toy::kit::LoadProjectile(app->GetAssetManager()->ResolvePath(toy::Mount::KitGear, "Projectiles/OrbitVolley.json"));
         body.SetAnimationSpeed(1.5f);
         body.OnDamaged().Connect([&body, death = motions.death](const auto&) {
             // 致死ダメージの瞬間に攻撃判定とロックを解除し、死亡モーションを通常速度で流す。
@@ -195,17 +195,17 @@ class FireAction final : public toy::kit::FireProjectileAction<TobyState>
     {
         auto& state = State();
         const auto& flight = state.flight;
-        const toy::IntParameters hit{{"damage", 6}};
+        const auto info = FireBall::MakeCreateInfo(*state.app, flight.desc, body, {{"damage", 6}});
         auto spawn = [&](Vector3 position) -> FireBall& {
             return *state.shots.emplace_back(std::make_unique<FireBall>(
-                state.app, position, direction, target, body, flight, hit));
+                state.app, position, direction, target, body, flight, info));
         };
-        if (!flight.orbit)
+        if (!flight.desc.orbit)
         {
             spawn(origin);
             return;
         }
-        auto pattern = flight.Group();
+        auto pattern = toy::kit::MakeGroupBehavior(flight);
         const auto center = body.GetPosition() + Vector3(0, 1.6f, 0);
         auto group = std::make_unique<toy::kit::ProjectileGroup>(pattern);
         for (int i = 0; i < pattern.Count(); ++i)
