@@ -1,10 +1,45 @@
 #include "TestSupport.h"
 #include "KitScript/LuaEngine.h"
+#include "../../ToyKit/src/KitScript/LuaCallback.h"
+#include <stdexcept>
 
 namespace tests {
 
+namespace {
+int ThrowFromCallback(lua_State* state)
+{
+    if (lua_toboolean(state, 1))
+        throw std::runtime_error("probe 100% failed");
+    throw 42;
+}
+
+void CheckCallbackBoundary()
+{
+    std::unique_ptr<lua_State, decltype(&lua_close)> vm(luaL_newstate(), lua_close);
+    auto* state = vm.get();
+    CHECK(state);
+    for (bool standard : {true, false})
+    {
+        lua_pushcfunction(state, toy::kit::detail::LuaCallback<ThrowFromCallback>);
+        lua_pushboolean(state, standard);
+        CHECK(lua_pcall(state, 1, 0, 0) == LUA_ERRRUN);
+        CHECK(lua_gettop(state) == 1 && lua_isstring(state, -1));
+        const std::string message = lua_tostring(state, -1);
+        CHECK(message.find(standard ? "probe 100% failed" : "unknown exception") != std::string::npos);
+        lua_pop(state, 1);
+
+        // エラー後も同じ VM でスクリプトを実行でき、スタックに残骸がない。
+        CHECK(luaL_loadstring(state, "return 6 * 7") == LUA_OK);
+        CHECK(lua_pcall(state, 0, 1, 0) == LUA_OK);
+        CHECK(lua_gettop(state) == 1 && lua_tointeger(state, -1) == 42);
+        lua_pop(state, 1);
+    }
+}
+} // namespace
+
 void RunLuaEngineTests()
 {
+    CheckCallbackBoundary();
     using toy::kit::LuaEngine;
     const auto path = std::filesystem::path(__FILE__).parent_path().parent_path()
                     / "fixtures" / "LuaEngine.lua";

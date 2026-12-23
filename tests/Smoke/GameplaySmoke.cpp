@@ -576,6 +576,32 @@ void CheckStatusTraits(toy::Application& app)
         CHECK(hasText("InitialStatus  HP 30/100"));
     }
     data.parameters = {};
+    // 作品のステータス読取が setInt 中に例外を投げても、Lua の診断として扱う。
+    {
+        auto registry = rt::CharacterRegistry::ForProject("Game/OniTaiji", data);
+        registry.status.read = [](const toy::IntParameters& values) -> std::optional<CharacterStatus> {
+            if (values.GetInt("throwOnce") == 1)
+                throw std::runtime_error("status read failed");
+            return std::nullopt;
+        };
+        auto& spec = registry.behaviors["Test.Throw"];
+        spec.script = "Throw.lua";
+        spec.draftSource = R"lua(return {onInput=function(self, ctx)
+            ctx:setInt("throwOnce", 1)
+            ctx:setInt("afterError", 1)
+        end})lua";
+        rt::StateGraph graph{data.id, "Check", {{"Check", "Test.Throw", {}, {}, "Lua"}}, {}};
+        rt::CharacterRuntime actor(&app, data, {}, nullptr, registry, &graph);
+        actor.ProcessInput({});
+        auto& body = actor.GetBody();
+        // setInt 自体の書き込みは残る。通常の C++ 更新で再度例外を起こさないよう戻す。
+        CHECK(body.GetInt("throwOnce") == 1);
+        body.SetInt("throwOnce", 0);
+        const auto diagnostic = actor.GetBehavior()->Diagnostic();
+        CHECK(diagnostic.find("status read failed") != std::string::npos);
+        CHECK(diagnostic.find("stack traceback") != std::string::npos);
+        CHECK(!body.GetInt("afterError"));
+    }
     struct Probe final : rt::Behavior
     {
         void Lifecycle(rt::BehaviorContext& ctx, rt::Phase phase) override

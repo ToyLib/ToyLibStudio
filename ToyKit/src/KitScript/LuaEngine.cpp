@@ -1,6 +1,6 @@
 #include "KitScript/LuaEngine.h"
 #include "Utils/Log.h"
-#include <lua.hpp>
+#include "LuaCallback.h"
 #include <fstream>
 #include <atomic>
 #include "../CharacterProfile.h"
@@ -198,7 +198,7 @@ void OpenLibraries(lua_State* state, LuaLog* log)
         lua_setglobal(state, name);
     }
     lua_pushlightuserdata(state, log);
-    lua_pushcclosure(state, Print, 1);
+    lua_pushcclosure(state, detail::LuaCallback<Print>, 1);
     lua_setglobal(state, "print");
 }
 
@@ -289,7 +289,7 @@ bool LuaEngine::Load(std::string_view source, const std::string& name, const std
         pushPath(root ? *root : std::filesystem::path{});
         lua_newtable(next.get());
         pushPath(mStandardRoot);
-        lua_pushcclosure(next.get(), Require, 3);
+        lua_pushcclosure(next.get(), detail::LuaCallback<Require>, 3);
         lua_setglobal(next.get(), "require");
     }
     if (luaL_loadbufferx(next.get(), source.data(), source.size(), ("@" + name).c_str(), "t") != LUA_OK)

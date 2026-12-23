@@ -461,6 +461,7 @@ return M
 
 | 症状 | 確認すること |
 |---|---|
+| `C++ exception` | スタックトレースで呼び出したメソッドと作品側の例外メッセージを確認する。失敗した Behavior は再入場まで停止し、例外前の書き込みは残る |
 | `Expired ToyKit.Context` | 前回の `ctx` を保存していないか。今のコールバックの引数を使う |
 | `Unknown parameter` | **State parameters** にキーがあるか。テンプレートからコードだけを移した場合は既定値も登録する |
 | `Unknown character trait` | キーの綴りと Role を確認する |

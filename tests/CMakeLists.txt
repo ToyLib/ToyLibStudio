@@ -22,6 +22,7 @@ endfunction()
 
 add_regression_tests(ToyLib ToyLib Runtime Render Primitive Gltf Input Actor Physics UI)
 add_regression_tests(ToyKit ToyKit Scene SceneCapture Character Behavior LuaEngine Sensor LockOn Hud)
+target_link_libraries(ToyKitTests PRIVATE ToyKitLua)
 set_tests_properties(LuaEngineTests PROPERTIES TIMEOUT 10)
 if(TARGET GearDebug)
     add_regression_tests(GearDebug GearDebug CameraDiagram)

@@ -1,7 +1,7 @@
 #include "KitCharacter/CharacterBehavior.h"
 #include "KitScript/LuaEngine.h"
 #include "Input/InputSystem.h"
-#include <lua.hpp>
+#include "../KitScript/LuaCallback.h"
 #include <array>
 #include <cstdio>
 #include <limits>
@@ -162,20 +162,7 @@ class LuaStateBehavior final : public Behavior
         {
             in = Get(L, 3, InputType).input;
         }
-        ActionReceipt receipt{};
-        bool failed = false;
-        try
-        {
-            receipt = self.context->Request(id, in, offset, light, motion);
-        }
-        catch (const std::exception&)
-        {
-            failed = true;
-        }
-        if (failed)
-        {
-            return luaL_error(L, "Action failed");
-        }
+        const auto receipt = self.context->Request(id, in, offset, light, motion);
         lua_pushstring(L, receipt.result == ActionResult::Started ? "Started" :
                           receipt.result == ActionResult::Unavailable ? "Unavailable" : "Rejected");
         if (receipt.handle)
@@ -251,6 +238,11 @@ class LuaStateBehavior final : public Behavior
         }
         catch (const std::out_of_range&) {}
         return luaL_error(L, "Unknown character trait %s", key);
+    }
+    static int Elapsed(lua_State* L)
+    {
+        lua_pushnumber(L, Get(L).context->Elapsed());
+        return 1;
     }
     static int Distance(lua_State* L)
     {
@@ -401,16 +393,21 @@ public:
             }
             lua_pop(L, 1);
         }
-        static const luaL_Reg methods[]{{"emit", Emit}, {"request", Request}, {"status", Status}, {"cancel", Cancel}, {"param", Param}, {"actions", Actions},
-            {"getInt", GetInt}, {"setInt", SetInt},
-            {"trait", Trait}, {"distance", Distance}, {"targetHomeDistance", TargetHomeDistance},
-            {"hasTarget", HasTarget}, {"canSee", CanSee}, {"offsetDistance", OffsetDistance},
-            {"describe", Describe}, {"elapsed", [](lua_State* s) {
-                lua_pushnumber(s, Get(s).context->Elapsed()); return 1;
-            }}, {nullptr, nullptr}};
+        using toy::kit::detail::LuaCallback;
+        static const luaL_Reg methods[]{
+            {"emit", LuaCallback<Emit>}, {"request", LuaCallback<Request>},
+            {"status", LuaCallback<Status>}, {"cancel", LuaCallback<Cancel>},
+            {"param", LuaCallback<Param>}, {"actions", LuaCallback<Actions>},
+            {"getInt", LuaCallback<GetInt>}, {"setInt", LuaCallback<SetInt>},
+            {"trait", LuaCallback<Trait>}, {"distance", LuaCallback<Distance>},
+            {"targetHomeDistance", LuaCallback<TargetHomeDistance>},
+            {"hasTarget", LuaCallback<HasTarget>}, {"canSee", LuaCallback<CanSee>},
+            {"offsetDistance", LuaCallback<OffsetDistance>},
+            {"describe", LuaCallback<Describe>}, {"elapsed", LuaCallback<Elapsed>},
+            {nullptr, nullptr}};
         static const luaL_Reg inputs[]{
-            {"pressed", ButtonQuery<&InputState::Pressed>},
-            {"down", ButtonQuery<&InputState::Down>},
+            {"pressed", LuaCallback<ButtonQuery<&InputState::Pressed>>},
+            {"down", LuaCallback<ButtonQuery<&InputState::Down>>},
             {nullptr, nullptr}};
         Register(L, ContextType, methods);
         Register(L, InputType, inputs);
