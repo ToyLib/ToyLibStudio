@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <fstream>
 #include "../CharacterProfile.h"
+#include "../JsonKeys.h"
 
 namespace toy::kit::runtime {
 namespace {
@@ -48,10 +49,12 @@ void ValidateStructure(const StateGraph& d)
 
 static StateGraph DecodeDefinition(const Json& root, const std::string& expectedId)
 {
+    toy::kit::detail::CheckKeys(root, {"id", "version", "initial", "agent", "states", "transitions"});
     StateGraph d;
     if (root.contains("agent"))
     {
         const auto& a = root.at("agent");
+        toy::kit::detail::CheckKeys(a, {"policy", "switchCooldownSec", "detectionDistance"});
         const auto policy = a.at("policy").get<std::string>();
         if (policy == "LowestHp")
         {
@@ -72,11 +75,13 @@ static StateGraph DecodeDefinition(const Json& root, const std::string& expected
     d.initial = root.at("initial");
     for (const auto& r : root.at("states").get_ref<const Json::array_t&>())
     {
+        toy::kit::detail::CheckKeys(r, {"id", "behavior", "implementation", "parameterSchema", "parameters"});
         d.states.push_back({r.at("id"), r.at("behavior"), {}, r.value("parameters", character::BehaviorArgs{}), r.value("implementation", "C++"),
                             r.value("parameterSchema", "")});
     }
     for (const auto& r : root.at("transitions").get_ref<const Json::array_t&>())
     {
+        toy::kit::detail::CheckKeys(r, {"from", "to", "condition", "operation"});
         auto op = r.value("operation", "Change");
         auto pos = std::ranges::find(Names, op);
         if (pos == std::end(Names))

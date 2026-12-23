@@ -80,6 +80,18 @@ void CaptureAssets()
         conflict = true;
     }
     CHECK(conflict);
+    // 打ち間違えたキーは、黙って無視せず読み込みエラーにする。
+    const auto valid = nlohmann::json::parse(CaptureJson(d));
+    for (const char* section : {"", "capture", "surface", "attachment"})
+    {
+        auto json = valid;
+        (*section ? json.at(section) : json)["typo"] = 1;
+        std::ofstream(file) << json;
+        bool unknown = false;
+        try { ReadCapture(file); } catch (const std::invalid_argument&) { unknown = true; }
+        CHECK(unknown);
+    }
+    std::ofstream(file) << valid;
     auto badTint = d;
     badTint.tint.y = 1.5f;
     bool rejected = false;

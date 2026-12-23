@@ -74,7 +74,12 @@ void Scenarios()
         R"([{"id":"a","text":"x","choices":[{"text":"yes"}],"defaultChoice":-1}])",
         R"([{"id":"a","text":"x","choices":[{"text":"yes"}],"defaultChoice":1}])",
         R"([{"id":"a","text":"x","choices":[{"text":"yes"}],"defaultChoice":0.5}])",
-        R"([{"id":"a","text":"x","next":"a","signal":"done"}])"})
+        R"([{"id":"a","text":"x","next":"a","signal":"done"}])",
+        R"([{"id":"a","text":"x","speker":"A"}])",
+        R"([{"id":"a","text":"x","camera":{"position":"Cam","lookAt":{"actor":"A"},"durration":1}}])",
+        R"([{"id":"a","text":"x","camera":{"position":"Cam","lookAt":{"actor":"A","offest":[1,2,3]}}}])",
+        R"([{"id":"a","text":"x","environment":{"id":"Night","blend":1}}])",
+        R"([{"id":"a","text":"x","choices":[{"text":"yes","nxt":"a"}]}])"})
     {
         bool rejected = false;
         try
@@ -131,7 +136,8 @@ void ScenarioEvents()
 
     for (auto json : {
              R"({"start":"a","nodes":[{"id":"a","text":"Hello"}]})",
-        R"({"eventID":"","start":"a","nodes":[{"id":"a","text":"Hello"}]})"})
+        R"({"eventID":"","start":"a","nodes":[{"id":"a","text":"Hello"}]})",
+        R"({"eventID":"Talk","start":"a","nodes":[{"id":"a","text":"Hello"}],"extra":1})"})
     {
         bool rejected = false;
         try

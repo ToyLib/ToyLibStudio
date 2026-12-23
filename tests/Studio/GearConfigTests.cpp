@@ -759,6 +759,12 @@ void StudioAssetPaths()
         const auto path = paths.Directory(GearPaths::Particles) / (sample.id + ".json");
         SaveParticle(path, sample, {});
         CHECK(ParticleJson(ReadParticle(path)) == ParticleJson(sample));
+        auto misspelled = nlohmann::json::parse(ParticleJson(sample));
+        misspelled["ligth"] = misspelled.at("light");
+        std::ofstream(path) << misspelled;
+        bool rejected = false;
+        try { ReadParticle(path); } catch (const std::invalid_argument&) { rejected = true; }
+        CHECK(rejected);
         fs::remove(path);
     }
     fx.desc.mode = toy::ParticleMode::Smoke;

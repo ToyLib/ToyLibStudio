@@ -69,6 +69,18 @@ void PrimitiveObjects()
         try { ReadObject(file); } catch (const std::exception&) { rejected = true; }
         CHECK(rejected);
     }
+    object.primitive = PrimitiveDesc{};
+    object.particles = {{.type = "Fire"}};
+    const auto valid = nlohmann::json::parse(ObjectJson(object));
+    for (const char* pointer : {"", "/collider", "/sound", "/simpleShadow", "/outline", "/particles/0"})
+    {
+        auto json = valid;
+        json[nlohmann::json::json_pointer(pointer)]["typo"] = 1;
+        std::ofstream(file) << json;
+        bool rejected = false;
+        try { ReadObject(file); } catch (const std::invalid_argument&) { rejected = true; }
+        CHECK(rejected);
+    }
     fs::remove_all(dir);
 }
 

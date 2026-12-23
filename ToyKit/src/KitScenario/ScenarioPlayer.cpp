@@ -3,6 +3,7 @@
 #include "UI/MessageBoxActor.h"
 #include "KitStudio/GearPaths.h"
 #include "json.hpp"
+#include "../JsonKeys.h"
 #include <cmath>
 #include <fstream>
 #include <stdexcept>
@@ -24,9 +25,11 @@ std::string Required(const Json& item, const char* key)
 
 ScenarioCamera ReadCamera(const Json& camera)
 {
+    detail::CheckKeys(camera, {"position", "lookAt", "duration"});
     ScenarioCamera result;
     result.position = Required(camera, "position");
     const auto& lookAt = camera.at("lookAt");
+    detail::CheckKeys(lookAt, {"actor", "marker", "offset"});
     result.actor = Required(lookAt, "actor");
     auto number = [](const Json& value) {
         if (!value.is_number() || !std::isfinite(value.get<float>()))
@@ -89,11 +92,15 @@ std::string ScenarioLine::Message() const
 ScenarioDesc ParseScenario(const std::string& json)
 {
     const auto root = Json::parse(json);
+    detail::CheckKeys(root, {"eventID", "start", "nodes"});
     ScenarioDesc result;
     result.eventID = Required(root, "eventID");
     result.start = Required(root, "start");
     for (const auto& item : root.at("nodes").get_ref<const Json::array_t&>())
     {
+        // editorPos は Scenario Designer のノード配置で、ゲームでは使わない。
+        detail::CheckKeys(item, {"id", "speaker", "text", "environment", "camera", "choices",
+                                 "next", "signal", "defaultChoice", "editorPos"});
         const auto id = Required(item, "id");
         auto [it, inserted] = result.lines.try_emplace(id);
         if (!inserted)
@@ -105,6 +112,7 @@ ScenarioDesc ParseScenario(const std::string& json)
         line.text = Required(item, "text");
         if (item.contains("environment"))
         {
+            detail::CheckKeys(item.at("environment"), {"id"});
             auto preset = Required(item.at("environment"), "id");
             if (!GearPaths::ValidId(preset))
             {
@@ -125,6 +133,7 @@ ScenarioDesc ParseScenario(const std::string& json)
             }
             for (const auto& choice : choices)
             {
+                detail::CheckKeys(choice, {"text", "next", "signal"});
                 line.choices.push_back(Required(choice, "text"));
                 line.routes.push_back(Route(choice));
             }

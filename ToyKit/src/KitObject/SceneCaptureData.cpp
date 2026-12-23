@@ -4,6 +4,7 @@
 #include "Utils/JsonHelper.h"
 #include <fstream>
 #include "Graphics/Mesh/SkeletalMeshComponent.h"
+#include "../JsonKeys.h"
 
 namespace toy::kit {
 namespace {
@@ -23,6 +24,7 @@ int Index(const auto& names, const Json& value)
 
 SceneCaptureData Decode(const Json& j)
 {
+    detail::CheckKeys(j, {"format", "id", "capture", "surface", "attachment"});
     SceneCaptureData d;
     d.id = j.at("id");
     if (j.at("format") != "ToyKit.SceneCapture.1" || !GearPaths::ValidId(d.id))
@@ -30,6 +32,7 @@ SceneCaptureData Decode(const Json& j)
         throw std::invalid_argument("Invalid SceneCapture format or ID");
     }
     auto& c = j.at("capture");
+    detail::CheckKeys(c, {"mode", "width", "height", "updateHz", "fov", "surfaceWidth", "surfaceHeight"});
     d.mode = CaptureMode(Index(modes, c.at("mode")));
     auto pixels = [](const Json& value) {
         if (!value.is_number_integer() || value.get<double>() < 1 || value.get<double>() > 4096)
@@ -47,6 +50,8 @@ SceneCaptureData Decode(const Json& j)
     if (j.contains("attachment"))
     {
         const auto& a = j.at("attachment");
+        detail::CheckKeys(a, {"mode", "position", "rotation", "bone", "followPosition", "followRotation",
+                              "followScale", "hideTarget"});
         auto& m = d.attachment;
         m.mode = CaptureMount(Index(std::to_array(CaptureMountNames), a.at("mode")));
         auto vector = [](const Json& v) {
@@ -75,6 +80,8 @@ SceneCaptureData Decode(const Json& j)
         }
     }
     auto& s = j.at("surface");
+    detail::CheckKeys(s, {"enabled", "mode", "width", "height", "opacity", "flipX", "flipY", "tint",
+                          "scanlineStrength"});
     d.surface = s.at("enabled");
     d.material = SurfaceMode(Index(materials, s.at("mode")));
     d.width = s.at("width");

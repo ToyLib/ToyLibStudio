@@ -189,6 +189,20 @@ int main()
         std::ofstream(path) << BehaviorOverrides(original, graph);
         cache.Clear();
         CHECK(DefinitionJson(cache.Graph(path, &original)) == DefinitionJson(graph));
+        const auto valid = nlohmann::json::parse(DefinitionJson(original));
+        for (const char* pointer : {"", "/agent", "/states/0", "/transitions/0"})
+        {
+            auto json = valid;
+            json[nlohmann::json::json_pointer(pointer)]["typo"] = 1;
+            try
+            {
+                ParseDefinition(json.dump(), original.id);
+                CHECK(false);
+            }
+            catch (const std::invalid_argument&)
+            {
+            }
+        }
         auto updated = original;
         updated.states.front().parameters["newKey"] = 10;
         CHECK(ApplyOverrides(updated, path).states.front().parameters.at("newKey") == 10);

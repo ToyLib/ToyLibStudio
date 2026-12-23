@@ -129,6 +129,8 @@ Json EncodePrimitive(const PrimitiveDesc& p, const auto& xyz)
 // オブジェクトの JSON を実行用の定義に変換し、種類ごとの設定とアセット参照を検証する。
 ObjectData Decode(const Json& j)
 {
+    detail::CheckKeys(j, {"format", "id", "model", "texture", "primitive", "billboard", "rotation", "shadow", "toon",
+                          "outline", "scale", "offset", "simpleShadow", "collider", "sound", "particles", "lights"});
     ObjectData o;
     Check(j.at("format") == "ToyKit.Object.1", "Unsupported object format");
     o.id = j.at("id").get<std::string>();
@@ -156,6 +158,7 @@ ObjectData Decode(const Json& j)
         o.texture = j.at("texture").get<std::string>();
         asset(o.texture, GearPaths::Textures);
         const auto& board = j.at("billboard");
+        detail::CheckKeys(board, {"facing", "pivot", "shading", "fog", "alphaMask"});
         const auto& facing = board.at("facing");
         if (facing == "CameraFacing")
         {
@@ -206,6 +209,7 @@ ObjectData Decode(const Json& j)
         o.shadow = j.at("shadow").get<bool>();
         o.toon = j.at("toon").get<bool>();
         const auto& line = j.at("outline");
+        detail::CheckKeys(line, {"factor", "start", "end", "cycleSec"});
         o.outline.factor = number(line.at("factor"));
         o.outline.start = xyz(line.at("start"));
         o.outline.end = xyz(line.at("end"));
@@ -217,6 +221,7 @@ ObjectData Decode(const Json& j)
     o.offset = xyz(j.at("offset"));
 
     const auto& shadow = j.at("simpleShadow");
+    detail::CheckKeys(shadow, {"enabled", "mode", "maxStretch", "scale", "alpha"});
     o.simpleShadow = shadow.at("enabled").get<bool>();
     const auto& mode = shadow.at("mode");
     Check(mode == "Contact" || mode == "Directional", "Invalid simple shadow mode");
@@ -231,6 +236,7 @@ ObjectData Decode(const Json& j)
     Check(o.shadowScale > 0 && o.shadowAlpha >= 0 && o.shadowAlpha <= 1, "Invalid simple shadow");
 
     const auto& box = j.at("collider");
+    detail::CheckKeys(box, {"wall", "ground", "ceiling", "gravity", "offset", "scale"});
     o.wall = box.at("wall").get<bool>();
     o.ground = box.at("ground").get<bool>();
     o.ceiling = box.at("ceiling").get<bool>();
@@ -239,6 +245,7 @@ ObjectData Decode(const Json& j)
     o.boxScale = xyz(box.at("scale"));
     Check(o.boxScale.x > 0 && o.boxScale.y > 0 && o.boxScale.z > 0, "Invalid collider scale");
     const auto& sound = j.at("sound");
+    detail::CheckKeys(sound, {"file", "loop", "volume"});
     o.sound = sound.at("file").get<std::string>();
     if (!o.sound.empty())
     {

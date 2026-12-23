@@ -10,6 +10,7 @@
 #include "Engine/Core/Application.h"
 #include <fstream>
 #include <cmath>
+#include "../JsonKeys.h"
 
 namespace toy::kit {
 namespace fs = std::filesystem;
@@ -46,6 +47,9 @@ Vector3 Vector(const Json& j)
 ParticleDefinition Decode(const Json& j)
 {
     Check(j.at("format") == "ToyKit.Particle.1", "Unsupported particle format");
+    detail::CheckKeys(j, {"format", "id", "texture", "light", "mode", "maxParticles", "particleLife", "componentLife",
+                          "size", "spawnRatePerSec", "spawnRampSec", "spread", "gravity", "lift", "opacity", "tint",
+                          "emitterOffset", "fieldExtent", "wind", "additiveBlend", "warmStart", "respawnTop"});
     ParticleDefinition p;
     p.id = j.at("id").get<std::string>();
     ValidateId(p.id);
@@ -102,6 +106,7 @@ void to_json(Json& j, const ParticleRef& r)
 
 void from_json(const Json& j, ParticleRef& r)
 {
+    detail::CheckKeys(j, {"type", "offset", "scale", "useLight", "followCamera"});
     r.type = j.at("type").get<std::string>();
     ValidateId(r.type);
     r.offset = Vector(j.value("offset", XYZ(Vector3::Zero)));
