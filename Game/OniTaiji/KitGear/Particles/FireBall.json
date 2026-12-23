@@ -1,45 +1,59 @@
 {
-  "format": "ToyKit.Particle.1",
-  "id": "FireBall",
-  "light": {
-    "type": "Point",
-    "color": [1.0, 0.8, 0.1],
-    "intensity": 3.0,
-    "radius": 28.0
-  },
-  "mode": "Spark",
-  "texture": "KitGear/Textures/Magic/fire.png",
-  "maxParticles": 200,
-  "particleLife": 0.8,
-  "componentLife": 0,
-  "size": 2.5,
-  "spawnRatePerSec": 4,
-  "spawnRampSec": 0,
-  "spread": 1.4,
-  "gravity": 0,
-  "lift": 2,
-  "warmStart": true,
   "additiveBlend": true,
+  "componentLife": 0.0,
   "emitterOffset": [
-    0,
-    0,
-    0
+    0.0,
+    0.0,
+    0.0
   ],
   "fieldExtent": [
-    20,
-    12,
-    20
+    20.0,
+    12.0,
+    20.0
   ],
-  "wind": [
-    0,
-    0,
-    0
-  ],
+  "format": "ToyKit.Particle.1",
+  "gravity": 0.0,
+  "id": "FireBall",
+  "lift": 2.0,
+  "light": {
+    "color": [
+      1.0,
+      0.800000011920929,
+      0.10000000149011612
+    ],
+    "constant": 1.0,
+    "enabled": true,
+    "intensity": 3.0,
+    "linear": 0.09000000357627869,
+    "name": "",
+    "position": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "quadratic": 0.03200000151991844,
+    "radius": 28.0,
+    "type": "Point"
+  },
+  "maxParticles": 5,
+  "mode": "Spark",
+  "opacity": 1.0,
+  "particleLife": 0.25999999046325684,
   "respawnTop": true,
+  "size": 3.4000000953674316,
+  "spawnRampSec": 0.0,
+  "spawnRatePerSec": 4.0,
+  "spread": 1.399999976158142,
+  "texture": "KitGear/Textures/Magic/fire.png",
   "tint": [
-    1,
-    1,
-    1
+    1.0,
+    1.0,
+    1.0
   ],
-  "opacity": 1
+  "warmStart": true,
+  "wind": [
+    0.0,
+    0.0,
+    0.0
+  ]
 }
