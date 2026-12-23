@@ -39,6 +39,10 @@ Prefab の実体は呼び出し側で所有します。Prefab の破棄時には
 
 `MakeProjectileCreateInfo(app, desc)` は粒子を解決し、溜めと飛行時間の合計を [ProjectileCreateInfo](../../../ToyKit/include/KitProjectile/ProjectileCreateInfo.h) の寿命に設定します。攻撃判定やダメージはゲーム側で追加します。弾幕では一回の発射でこの生成情報を共有し、個別の Behavior は弾ごとに生成します。
 
+同じスレッドで同じ Lua ソースから続けて生成した弾は、先の弾が生きている間、コンパイル済みの関数と VM を共有します。各弾のスクリプトは個別に初期化され、`self`、ローカル変数、グローバル変数、乱数の状態は独立します。弾ごとに `MakeProjectileBehavior(asset)` を呼んでください。生成済みの `ProjectileBehavior` をコピーすると同じ個体の状態を参照します。
+
+標準ライブラリは必要になった時点で個体の環境に用意します。`pairs(_G)` や `rawget(_G, ...)` では未参照のライブラリを列挙・取得できません。共有する文字列のメタテーブルは保護しています。[計測条件と結果](../../development/roadmap/projectile-behavior.md#個別-lua-の生成負荷)
+
 ```cpp
 // 単発。app は Application&、file は飛翔体 JSON のパス。
 const auto asset = toy::kit::LoadProjectile(file);

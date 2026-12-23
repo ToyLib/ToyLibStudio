@@ -2,6 +2,26 @@
 
 単発・弾幕の制御、発射 Action、外部 Lua、[Projectile Designer](../../../ToyKitGear/Apps/ProjectileDesigner/README.md) は実装済み。現在の設定と呼び出し方は [KitProjectile](../../reference/toykit/02-kit-prefab.md)、実例は [設計方針](../design/toykit.md) を参照。
 
+## 個別 Lua の生成負荷
+
+[ProjectileBenchmark](../../../tests/ToyKit/ProjectileBenchmark.cpp) で、同じ [VolleyHome.lua](../../../Game/OniTaiji/KitGear/Scripts/Projectiles/VolleyHome.lua) を弾ごとの VM で実行した場合と、同じソースの VM を共有した場合を比較した。Apple M4 Pro、macOS、CMake Debug。各弾数で 1 回のウォームアップ後、9 回の中央値を記載する。左が変更前、右が変更後。
+
+| 弾数 | 生成時間 (ms) | 全弾の初回更新 (ms) | 生成時のヒープ増加 (MiB) |
+|---:|---:|---:|---:|
+| 8 | 0.219 → 0.079 | 0.006 → 0.007 | 0.123 → 0.018 |
+| 256 | 6.969 → 0.404 | 0.189 → 0.217 | 3.934 → 0.073 |
+| 1,024 | 27.846 → 1.299 | 0.947 → 0.763 | 15.734 → 0.231 |
+| 4,096 | 110.661 → 4.193 | 4.278 → 2.329 | 62.938 → 0.844 |
+
+生成時間には最初の VM の作成と全弾のスクリプト初期化を含む。各試行で生成後の VM 増加数は変更前が弾数と同じ、変更後は 1。全弾の破棄後に元の数へ戻ることも検査する。ヒープは macOS の `malloc_zone_statistics` の使用中バイト数の差で、コンテナの予約後から初回更新前までを測る。ほかの OS では -1 を出力する。
+
+リポジトリ直下で次のコマンドを実行する。別の個別飛行スクリプトを測る場合は引数にパスを指定する。標準ライブラリの初回利用など、スクリプトの内容によって生成と初回更新の負荷は変わる。ファイル読み込み、Actor、物理、粒子描画、群制御は測定外。
+
+```sh
+cmake --build build --target ProjectileBenchmark
+./build/tests/ProjectileBenchmark
+```
+
 ## 当初の計画
 
 > 以下は `a696086e` 時点の設計案と検証計画。API 名や数値には仮のものを含む。例えば現在の OrbitVolley は 0.75 秒後から外向きに離脱する。

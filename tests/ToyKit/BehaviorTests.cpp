@@ -1,5 +1,6 @@
 #include <fstream>
 #include "KitProjectile/ProjectileCreateInfo.h"
+#include "KitScript/LuaEngine.h"
 #include "KitProjectile/ProjectileGroup.h"
 #include "KitCore/KitStateMachine.h"
 #include "TestSupport.h"
@@ -258,6 +259,58 @@ void MagicResources()
     CHECK(timer.IsReady() && !timer.IsActive());
 }
 
+void ProjectileLuaIsolation()
+{
+    const int baseline = LuaEngine::LiveStates();
+    ProjectileAsset asset;
+    asset.desc.individualScript = "Probe.lua";
+    asset.individualSource = R"lua(
+        local count = 0
+        return {n=0, onTick=function(self, ctx)
+            count = count + 1
+            self.n = self.n + 1
+            total = (total or 0) + 1
+            assert(count == self.n and total == count and _G.total == count)
+            if ctx.hasTarget then error("shot failed") end
+            if count == 1 then return "Straight" end
+            return "Home"
+        end}
+    )lua";
+    std::vector<ProjectileBehavior> shots;
+    for (int i = 0; i < MaxProjectileCount; ++i)
+        shots.push_back(MakeProjectileBehavior(asset));
+    CHECK(LuaEngine::LiveStates() == baseline + 1);
+    for (auto& shot : shots) CHECK(shot({}) == "Straight");
+    bool failed = false;
+    try { shots.front()({.hasTarget = true}); }
+    catch (const std::runtime_error& e) { failed = std::string_view(e.what()).find("shot failed") != std::string_view::npos; }
+    CHECK(failed);
+    shots.front() = {};
+    CHECK(shots.back()({}) == "Home");
+    // 編集後は別のプログラムを作り、飛行中の弾は旧コードを使い続ける。
+    asset.individualSource = "return {onTick=function() return 'Stop' end}";
+    auto edited = MakeProjectileBehavior(asset);
+    CHECK(edited({}) == "Stop" && shots.back()({}) == "Home");
+    CHECK(LuaEngine::LiveStates() == baseline + 2);
+    shots.clear();
+    edited = {};
+    CHECK(LuaEngine::LiveStates() == baseline);
+
+    const std::string source = R"lua(
+        assert(_G == _ENV and _G.marker == nil)
+        marker = true
+        assert(string.marker == nil and table.marker == nil and math.marker == nil)
+        string.marker, table.marker, math.marker = true, true, true
+        assert(string.upper("test") == "TEST" and math.floor(1.5) == 1)
+        math.randomseed(123)
+        return {onTick=function() return tostring(math.random()) end}
+    )lua";
+    auto a = LuaProjectileBehavior(source);
+    auto b = LuaProjectileBehavior(source);
+    CHECK(a({}) == b({}));
+    CHECK(a({}) == b({}));
+}
+
 void ProjectileFlight()
 {
     toy::Application app;
@@ -400,6 +453,7 @@ void RunBehaviorTests()
     PatrolDestinations();
     RoundTiming();
     MagicResources();
+    ProjectileLuaIsolation();
     ProjectileFlight();
     ConfirmedMenu();
 }
