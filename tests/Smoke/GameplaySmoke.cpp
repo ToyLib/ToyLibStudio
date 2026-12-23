@@ -398,6 +398,15 @@ void CheckPlayerDesigner(toy::Application& app, bool lua)
     CHECK(actors->GetCount() == count);
     test.Update(.016f);
     CHECK(actors->GetCount() == count + 1);
+    toy::ActorHandle fireActor;
+    for (const auto& handle : actors->ActorsWith<toy::AgentMoveComponent>())
+    {
+        auto* box = handle.Resolve()->GetComponent<toy::ColliderComponent>();
+        if (box && box->HasFlag(toy::C_HITBOX) && box->HasFlag(toy::C_PLAYER_TEAM))
+            fireActor = handle;
+    }
+    CHECK(fireActor.Resolve());
+    const auto launch = fireActor.Resolve()->GetPosition();
     test.Body().OnAttackActive().Emit({15});
     test.Update(.016f);
     CHECK(actors->GetCount() == count + 1);
@@ -420,7 +429,10 @@ void CheckPlayerDesigner(toy::Application& app, bool lua)
     {
         app.GetActorManager()->Update(.016f, false);
         test.Update(.016f);
+        if (frame == 5) CHECK(fireActor.Resolve() && fireActor.Resolve()->GetPosition() == launch);
+        if (frame == 40) CHECK(fireActor.Resolve() && (fireActor.Resolve()->GetPosition() - launch).LengthSq() > 1.f);
     }
+    CHECK(!fireActor.Resolve());
     CHECK(states.Current() == "Field" && test.Actions().Active().empty());
     // 自動ロックして踏み込み、振り終えたら元の位置に戻る。
     const auto origin = test.Body().GetPosition();
@@ -1804,7 +1816,12 @@ void CheckProjectile(toy::Application& app)
 
     TestProjectile ball(&app, desc);
     auto* collider = ball.GetActor()->GetComponent<toy::ColliderComponent>();
+    CHECK(!ball.GetActor()->GetComponent<toy::AgentMoveComponent>());
     ball.StartMotion(Vector3::UnitZ, {.speed = 4, .chargeSec = .5f});
+    auto* move = ball.GetActor()->GetComponent<toy::AgentMoveComponent>();
+    CHECK(move);
+    ball.StartMotion(Vector3::UnitZ, {.speed = 4, .chargeSec = .5f});
+    CHECK(ball.GetActor()->GetAllComponents<toy::AgentMoveComponent>().size() == 1);
     ball.UpdateMotion(.25f);
     ball.OnUpdate(.25f);
     ball.OnCollision().Emit({obstacle});
@@ -1812,6 +1829,10 @@ void CheckProjectile(toy::Application& app)
     ball.UpdateMotion(.25f);
     ball.OnUpdate(.25f);
     CHECK(collider->GetEnabled() && ball.GetPosition() == Vector3::Zero);
+    move->SetIsMovable(false);
+    ball.UpdateMotion(.25f);
+    CHECK(ball.GetPosition() == Vector3::Zero);
+    move->SetIsMovable(true);
     ball.UpdateMotion(.25f);
     CHECK(ball.GetPosition() == Vector3::UnitZ);
 

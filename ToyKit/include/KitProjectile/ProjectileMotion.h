@@ -20,6 +20,8 @@ class ProjectileMotion
 public:
     ProjectileMotion(Vector3 direction, ProjectileMotionDesc desc, const ColliderComponent* target = nullptr);
     bool IsCharging() const { return mChargeRemaining > 0.f; }
+    // 1 回の更新で適用するワールド変位。溜めが終了する更新もゼロ。
+    Vector3 StepDisplacement(const Vector3& position, float dt, const ColliderComponent* lockedTarget = nullptr);
     Vector3 Advance(const Vector3& position, float dt, const ColliderComponent* lockedTarget = nullptr);
 
 private:

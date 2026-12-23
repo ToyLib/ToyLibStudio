@@ -24,9 +24,14 @@ ProjectileMotion::ProjectileMotion(Vector3 direction, ProjectileMotionDesc desc,
 
 Vector3 ProjectileMotion::Advance(const Vector3& position, float dt, const ColliderComponent* lockedTarget)
 {
+    return position + StepDisplacement(position, dt, lockedTarget);
+}
+
+Vector3 ProjectileMotion::StepDisplacement(const Vector3& position, float dt, const ColliderComponent* lockedTarget)
+{
     if (dt <= 0.f)
     {
-        return position;
+        return Vector3::Zero;
     }
     // 生成時の対象とロック先が異なる間は、直前の進行方向を保つ。
     if (mHomingRate > 0.f && mTargetId && Prefab::TargetId(lockedTarget) == mTargetId)
@@ -49,9 +54,9 @@ Vector3 ProjectileMotion::Advance(const Vector3& position, float dt, const Colli
     if (IsCharging())
     {
         mChargeRemaining -= dt;
-        return position;
+        return Vector3::Zero;
     }
-    return position + mDirection * (mSpeed * dt);
+    return mDirection * (mSpeed * dt);
 }
 
 } // namespace toy::kit

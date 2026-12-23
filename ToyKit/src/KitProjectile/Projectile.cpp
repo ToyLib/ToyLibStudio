@@ -35,6 +35,10 @@ void Projectile::StartMotion(Vector3 direction, ProjectileMotionDesc desc, const
     {
         return;
     }
+    if (!mMove)
+    {
+        mMove = GetActor()->CreateComponent<toy::AgentMoveComponent>();
+    }
     mMotion.emplace(direction, desc, target);
     SetCollisionEnabled(!mMotion->IsCharging());
 }
@@ -46,10 +50,10 @@ void Projectile::UpdateMotion(float dt, const ColliderComponent* lockedTarget)
         return;
     }
     const bool charging = mMotion->IsCharging();
-    const auto next = mMotion->Advance(GetPosition(), dt, lockedTarget);
+    const auto displacement = mMotion->StepDisplacement(GetPosition(), dt, lockedTarget);
     if (!charging)
     {
-        SetPosition(next);
+        mMove->MoveBy(displacement);
     }
     else if (!mMotion->IsCharging())
     {

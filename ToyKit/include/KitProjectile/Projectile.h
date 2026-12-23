@@ -55,6 +55,7 @@ protected:
     void OnUpdate(float deltaTime) override;
 
 private:
+    toy::AgentMoveComponent* mMove { nullptr };
     std::optional<ProjectileMotion> mMotion;
     TargetHandle mShooter;
     void HandleCollision(const CollisionEvent& event);
