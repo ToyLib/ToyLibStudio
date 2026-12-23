@@ -153,7 +153,8 @@ struct Bench : toy::Application
         auto hero = ReadCharacter(project / "KitGear/Characters/Toby.json");
         hero.parameters.SetInt("maxHp", 1000000);
         auto desc = MakePlayerCreateInfo(hero);
-        desc.enablePlayerControl = desc.enableLockOnCombat = desc.useGravity = false;
+        desc.control = toy::kit::CharacterCreateInfo::Control::None;
+        desc.enableLockOnCombat = desc.useGravity = false;
         target = std::make_unique<Character>(this, desc);
         target->BindStatus(rt::CharacterRegistry::ForRuntime(*GetAssetManager(), hero).status);
         GetRenderer()->SetViewMatrix(Matrix4::CreateLookAt(Vector3(0, 35, -45), Vector3::Zero, Vector3::UnitY));

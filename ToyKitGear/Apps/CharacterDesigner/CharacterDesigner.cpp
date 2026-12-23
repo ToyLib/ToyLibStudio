@@ -859,22 +859,21 @@ struct CharacterDesigner::Workspace
         BehaviorTip(requirement == toy::kit::CombatRequirement::Required ? "この役割は近接攻撃の判定が必須です。" :
                     requirement == toy::kit::CombatRequirement::Forbidden ? "この役割では近接攻撃の判定を使えません。" :
                     "オフにすると攻撃判定、Hit parameters、Knockback の設定を削除します。個体のパラメーターは保持します。");
-        if (toy::kit::SupportsAgentMovement(c.role))
+        if (c.UsesAgentMovement())
         {
-            int mode = c.movement ? 1 : 0;
-            if (ImGui::Combo("Movement", &mode, "Default\0Agent\0"))
+            ImGui::TextDisabled("Movement: Agent");
+            ImGui::DragFloat("Turn speed", &c.turnSpeedDegPerSec, 1.f, 0.f, FLT_MAX, "%.1f deg/s", ImGuiSliderFlags_AlwaysClamp);
+            BehaviorTip("移動系 Action の指示で旋回します。720 度/秒なら 0.25 秒で反転します。0 で即時に向きを変えます。");
+            ImGui::BeginDisabled(c.turnSpeedDegPerSec == toy::kit::DefaultTurnSpeedDegPerSec);
+            if (ImGui::SmallButton("Reset turn speed"))
             {
-                if (mode == 1)
-                    c.movement.emplace();
-                else
-                    c.movement.reset();
+                c.turnSpeedDegPerSec = toy::kit::DefaultTurnSpeedDegPerSec;
             }
-            BehaviorTip("Agent は Action の移動と旋回を AgentMoveComponent に任せます。Default は従来の移動方式です。");
-            if (c.movement)
-            {
-                ImGui::DragFloat("Turn speed", &c.movement->turnSpeed, 1.f, 0.f, FLT_MAX, "%.1f deg/s", ImGuiSliderFlags_AlwaysClamp);
-                BehaviorTip("1 秒あたりの旋回角度です。720 なら 0.25 秒で反転します。0 で即時に向きを変えます。");
-            }
+            ImGui::EndDisabled();
+        }
+        else if (IsPlayer())
+        {
+            ImGui::TextDisabled("Movement: Player input");
         }
         ImGui::Checkbox("Align to ground", &c.enableGroundPose);
         ImGui::SetItemTooltip("オンにすると、斜面に合わせて体が傾きます。オフでは直立を保ちます。");

@@ -39,9 +39,8 @@ public:
         const float angle = mSide * mSpeed * dt / radius;
         const float c = std::cos(angle);
         const float s = std::sin(angle);
-        ctx.body.SetPosition(Vector3(center.x + offset.x * c - offset.z * s,
-                                     ctx.body.GetPosition().y,
-                                     center.z + offset.x * s + offset.z * c));
+        MoveByXZ(ctx.body, Vector3(offset.x * c - offset.z * s - offset.x, 0,
+                                   offset.x * s + offset.z * c - offset.z));
         FaceTowardPointXZ(ctx.body, center);
     }
 

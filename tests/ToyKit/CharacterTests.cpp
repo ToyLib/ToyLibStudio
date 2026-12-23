@@ -311,24 +311,39 @@ void CharacterBodyValidation()
         invalid[nlohmann::json::json_pointer(path)] = 1;
         CHECK(reason([&] { ParseCharacter(invalid.dump()); }).find("typo") != std::string::npos);
     }
-    CHECK(!original.contains("movement"));
+    CHECK(original.at("turnSpeedDegPerSec") == 720.f && !original.contains("movement"));
+    for (auto role : {CharacterRole::NPC, CharacterRole::Enemy, CharacterRole::Companion})
+    {
+        auto defaults = valid;
+        defaults.role = role;
+        if (role != CharacterRole::NPC) defaults.combat.emplace();
+        const auto parsed = ParseCharacter(CharacterJson(defaults));
+        CHECK(parsed.UsesAgentMovement() && parsed.turnSpeedDegPerSec == 720.f);
+        CHECK(MakeCharacterCreateInfo(parsed).control == CharacterCreateInfo::Control::Agent);
+    }
+    for (auto role : {CharacterRole::None, CharacterRole::Player})
+    {
+        auto other = valid;
+        other.role = role;
+        auto encoded = nlohmann::json::parse(CharacterJson(other));
+        CHECK(!other.UsesAgentMovement() && !encoded.contains("turnSpeedDegPerSec"));
+        encoded["turnSpeedDegPerSec"] = 720.f;
+        CHECK(!reason([&] { ParseCharacter(encoded.dump()); }).empty());
+    }
     auto configured = original;
-    configured["movement"] = {{"type", "Agent"}};
-    const auto agent = ParseCharacter(configured.dump());
-    CHECK(agent.movement && agent.movement->turnSpeed == 720.f);
-    CHECK(MakeNPCCreateInfo(agent).movement == agent.movement);
     for (float speed : {0.f, 180.5f})
     {
-        configured["movement"]["turnSpeed"] = speed;
+        configured["turnSpeedDegPerSec"] = speed;
         const auto parsed = ParseCharacter(configured.dump());
-        CHECK(parsed.movement && parsed.movement->turnSpeed == speed);
+        CHECK(parsed.turnSpeedDegPerSec == speed && MakeNPCCreateInfo(parsed).turnSpeedDegPerSec == speed);
         CHECK(ParseCharacter(CharacterJson(parsed)) == parsed);
     }
-    for (const auto& invalid : std::vector<nlohmann::json>{
-        {{"type","Unknown"}}, {{"turnSpeed", 10}}, {{"type","Agent"},{"typo",1}},
-        {{"type","Agent"},{"turnSpeed",true}}, {{"type","Agent"},{"turnSpeed","fast"}}})
+    configured["movement"] = {{"type", "Agent"}, {"turnSpeed", 720}};
+    CHECK(!reason([&] { ParseCharacter(configured.dump()); }).empty());
+    configured = original;
+    for (const auto& invalid : nlohmann::json::array({true, "fast", nullptr}))
     {
-        configured["movement"] = invalid;
+        configured["turnSpeedDegPerSec"] = invalid;
         CHECK(!reason([&] { ParseCharacter(configured.dump()); }).empty());
     }
     auto arbitrary = original;
@@ -344,14 +359,12 @@ void CharacterBodyValidation()
         CHECK(reason([&] { ParseCharacter(input.dump()); }) == message);
     };
     reject([](auto& c, auto& j) {
-        c.movement.emplace().turnSpeed = -1.f;
-        j["movement"] = {{"type", "Agent"}, {"turnSpeed", -1}};
+        j["turnSpeedDegPerSec"] = c.turnSpeedDegPerSec = -1.f;
     });
     reject([](auto& c, auto& j) {
         c.role = CharacterRole::Player;
-        c.movement.emplace();
         j["role"] = "Player";
-        j["movement"] = {{"type", "Agent"}};
+        j["turnSpeedDegPerSec"] = c.turnSpeedDegPerSec = 360.f;
     });
     reject([](auto& c, auto& j) { j["scale"] = c.scale = 0; });
     reject([](auto& c, auto& j) { j["yaw"] = c.yaw = 181; });
@@ -536,8 +549,8 @@ void CharacterFootsteps()
         const CharacterCreateInfo body = createInfo(loaded);
         const auto direct = createInfo(c);
         CHECK(body.model == direct.model && body.idleClip == direct.idleClip);
-        CHECK(body.enablePlayerControl == (role == CharacterRole::Player));
-        CHECK(body.enablePlayerControl == direct.enablePlayerControl && body.colliderFlags == direct.colliderFlags);
+        CHECK((body.control == CharacterCreateInfo::Control::Player) == (role == CharacterRole::Player));
+        CHECK(body.control == direct.control && body.colliderFlags == direct.colliderFlags);
         CHECK(body.parameters == direct.parameters && body.enableAttackCollider == direct.enableAttackCollider);
         CHECK(body.footstepSound == c.footstepSound);
         CHECK(body.footstepVolume == c.footstepVolume);
@@ -545,7 +558,7 @@ void CharacterFootsteps()
         {
             CHECK(body.enableVision);
             CHECK(body.visionMaxDist == loaded.vision.distance);
-            CHECK(!body.enablePlayerControl && !body.enableLockOnCombat);
+            CHECK(body.control == CharacterCreateInfo::Control::Agent && !body.enableLockOnCombat);
             CHECK(!body.enableAttackCollider);
         }
     }

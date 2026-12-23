@@ -24,9 +24,7 @@ public:
             return;
         }
 
-        const Vector3 dir = DirectionAwayFromPointXZ(ctx.body, ctx.target->GetPosition());
-        FaceDirectionXZ(ctx.body, dir);
-        MoveInDirectionXZ(ctx.body, dir, mSpeed, dt);
+        FleeFromPointXZ(ctx.body, ctx.target->GetPosition(), mSpeed, dt);
     }
 
 private:

@@ -72,7 +72,7 @@
   "role": "Player",
   "scale": 1.0,
   "stateGraph": "Toby",
-  "version": 13,
+  "version": 14,
   "vision": {
     "distance": 40.0,
     "fov": 60.0,

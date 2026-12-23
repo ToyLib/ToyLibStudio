@@ -24,7 +24,7 @@ public:
         const float distance = GetDistanceXZ(ctx.body, ctx.homePosition);
         FaceTowardPointXZ(ctx.body, ctx.homePosition);
         const auto direction = DirectionTowardPointXZ(ctx.body, ctx.homePosition);
-        ctx.body.SetPosition(ctx.body.GetPosition() + direction * std::min(distance, mSpeed * dt));
+        MoveByXZ(ctx.body, direction * std::min(distance, mSpeed * dt));
     }
 
 private:

@@ -10,6 +10,7 @@ inline void CheckRelayDelivery(toy::Application& app)
     using namespace game_entry::StarRelay;
     const auto master = MakeMaster();
     CHECK(master.stateGraph.empty());
+    CHECK(master.UsesAgentMovement() && master.turnSpeedDegPerSec == 720.f);
     auto registry = runtime::CharacterRegistry::ForRuntime(*app.GetAssetManager(), master);
     CHECK(registry.GraphId(master) == "Receptionist");
     // The definition is shared. Reject an incompatible character before entering Waiting.
@@ -61,14 +62,25 @@ inline void CheckRelayDelivery(toy::Application& app)
         graph.states.at(1).implementation = language;
         runtime::CharacterRuntime npc(&app, master, {}, guest.get(), registry, &graph);
         const auto& states = npc.Machine();
-        auto tick = [&] { npc.Update(.016f); };
+        CHECK(npc.GetBody().GetAgentMove());
+        auto tick = [&] {
+            npc.Update(.016f);
+            app.GetActorManager()->Update(.016f, false);
+        };
+        auto turn = [&] {
+            tick();
+            CHECK(states.Current() == "Greeting");
+            const auto forward = npc.GetBody().GetForward();
+            CHECK(std::abs(forward.x) > .1f && std::abs(forward.x) < .99f);
+            for (int i = 1; i < 8; ++i) tick();
+        };
         tick();
         CHECK(states.Current() == "Waiting");
         guest->SetPosition(Vector3(DeliveryRadius, 0, 0));
-        tick();
+        turn();
         CHECK(states.Current() == "Greeting" && npc.GetBody().GetForward().x > .99f);
         guest->SetPosition(Vector3(0, 0, 2));
-        tick();
+        turn();
         CHECK(npc.GetBody().GetForward().z > .99f);
         for (int i = 0; i < 100; ++i)
         {
@@ -81,7 +93,7 @@ inline void CheckRelayDelivery(toy::Application& app)
         tick();
         CHECK(states.Current() == "Waiting");
         guest->SetPosition(Vector3(-2, 0, 0));
-        tick();
+        turn();
         CHECK(states.Current() == "Greeting" && npc.GetBody().GetForward().x < -.99f);
         guest.reset();
         tick();

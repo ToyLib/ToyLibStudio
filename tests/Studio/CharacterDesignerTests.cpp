@@ -72,7 +72,7 @@ void CharacterFileFormat()
     actor.SetPosition(Vector3(5, 1, 0));
     actor.SetRotation(Quaternion(Vector3::UnitY, Math::Pi));
     CHECK((actor.LocalToWorldPoint(Vector3(0, 2.5f, 1)) - Vector3(5, 6, -2)).Length() < .001f);
-    CHECK(saved.at("version") == 13);
+    CHECK(saved.at("version") == 14);
     CHECK(CharacterJson(ParseCharacter(saved.dump())) == CharacterJson(c));
 
     auto rejected = [](const nlohmann::json& data) {
@@ -116,13 +116,13 @@ void CharacterFileFormat()
     bad = saved;
     bad["markers"][0]["position"] = {0, 1};
     CHECK(rejected(bad));
-    for (int version : {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 14})
+    for (int version : {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 15})
     {
         auto data = saved;
         data["version"] = version;
         CHECK(rejected(data));
     }
-    for (const auto* key : {"version", "enableGroundPose", "footstepVolume", "footstepSound"})
+    for (const auto* key : {"version", "turnSpeedDegPerSec", "enableGroundPose", "footstepVolume", "footstepSound"})
     {
         auto data = saved;
         data.erase(key);
@@ -315,14 +315,14 @@ void RoleEditing()
     c.motions.flee = c.motions.chase = 0;
     c.parameters.SetInt("score", 42);
     auto moving = c;
-    moving.movement.emplace().turnSpeed = 270.f;
+    moving.turnSpeedDegPerSec = 270.f;
     parameters::ChangeRole(moving, CharacterRole::Enemy);
     parameters::ChangeRole(moving, CharacterRole::Companion);
-    CHECK(ParseCharacter(CharacterJson(moving)).movement == moving.movement);
+    CHECK(ParseCharacter(CharacterJson(moving)).turnSpeedDegPerSec == moving.turnSpeedDegPerSec);
     parameters::ChangeRole(moving, CharacterRole::NPC);
-    CHECK(moving.movement && moving.movement->turnSpeed == 270.f);
+    CHECK(moving.UsesAgentMovement() && moving.turnSpeedDegPerSec == 270.f);
     parameters::ChangeRole(moving, CharacterRole::Player);
-    CHECK(!moving.movement);
+    CHECK(!moving.UsesAgentMovement() && moving.turnSpeedDegPerSec == 720.f);
     const auto original = CharacterJson(c);
     CHECK(MotionIssue(c, 2).empty());
     parameters::SetMelee(c, true);

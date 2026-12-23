@@ -53,7 +53,7 @@ void FaceDirectionXZ(Prefab& body, const Vector3& directionXZ)
     const Quaternion rotation(Vector3::UnitY, angle);
     if (auto* actor = dynamic_cast<Character*>(&body); actor && actor->GetAgentMove())
     {
-        actor->GetAgentMove()->TurnTo(rotation, actor->GetAgentTurnSpeed());
+        actor->GetAgentMove()->TurnTo(rotation, actor->GetTurnSpeedDegPerSec());
         return;
     }
     body.SetRotation(rotation);
@@ -81,6 +81,20 @@ void MoveInDirectionXZ(Prefab& body, const Vector3& directionXZ, float speed, fl
         return;
     }
     body.SetPosition(body.GetPosition() + velocity * dt);
+}
+
+//-----------------------------------------------------------------------------
+bool FleeFromPointXZ(Prefab& body, const Vector3& targetPos, float speed, float dt)
+{
+    const auto direction = DirectionAwayFromPointXZ(body, targetPos);
+    FaceDirectionXZ(body, direction);
+    // 後ろ向きに滑らないよう、逃走方向とのずれが60度以内で走り出す。
+    if (Vector3::Dot(body.GetForward(), direction) < .5f)
+    {
+        return false;
+    }
+    MoveInDirectionXZ(body, direction, speed, dt);
+    return true;
 }
 
 //-----------------------------------------------------------------------------

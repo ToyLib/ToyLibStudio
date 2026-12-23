@@ -66,7 +66,7 @@ body.SetHitReceiver([](toy::kit::Character& target, const toy::IntParameters& hi
 
 ## 1. ゲームとCharacter Designerの関係
 
-Character Designer で保存する v13 の JSON では、外部の行動定義を使う場合に `stateGraph` を指定する。Behavior Designer で編集したグラフは `KitGear/StateGraphs/<ID>.json` に保存される。
+Character Designer で保存する v14 の JSON では、外部の行動定義を使う場合に `stateGraph` を指定する。Behavior Designer で編集したグラフは `KitGear/StateGraphs/<ID>.json` に保存される。
 
 `appearance.lights` は `CharacterLightDesc` の配列。各要素は取り付け先の `bone` と `LocalLightDesc` 型の `light` を持つ。位置とスポットライトの照射先は指定ボーンのローカル座標で、空文字なら Actor のローカル座標で指定する。指定ボーンが見つからない場合は消灯する。
 
@@ -189,24 +189,27 @@ KitGear をマウントした作品では [IScene](../../../ToyKit/src/KitScene/
 
 ## 3. C++ でキャラクターの設定を変更する
 
-NPC、Enemy、Companion は `CharacterDesc::movement` に `AgentMovementDesc` を指定すると、生成時に `toy::AgentMoveComponent` が取り付けられます。既存の定義は省略したままで使えます。
+NPC、Enemy、Companion には生成時に `toy::AgentMoveComponent` が取り付けられます。`CharacterDesc::UsesAgentMovement()` で対象の Role を確認できます。Behavior が行動を選び、移動系 Action がコンポーネントに移動と旋回を指示します。
 
 ```cpp
 desc.role = toy::kit::CharacterRole::NPC;
-desc.movement.emplace().turnSpeed = 720.f;
+desc.turnSpeedDegPerSec = 360.f;
 ```
 
-同じ設定をキャラクター JSON のトップレベルに書く例です。
+対応するキャラクター JSON v14 の抜粋です。
 
 ```json
 {
-  "movement": { "type": "Agent", "turnSpeed": 720.0 }
+  "role": "NPC",
+  "turnSpeedDegPerSec": 360.0
 }
 ```
 
-`turnSpeed` は非負の有限値で、単位は度／秒です。省略時は 720、0 は即時旋回です。`ToyKit.FaceTarget` は一度の要求で目標の向きまで旋回します。移動速度は引き続き Action が決めます。
+`turnSpeedDegPerSec` は NPC、Enemy、Companion の JSON で必須です。Player と None には指定できません。単位は度／秒で、非負の有限値を指定します。C++ での初期値は 720、0 は即時旋回です。`ToyKit.FaceTarget` は一度の要求で目標の向きまで旋回します。移動速度は引き続き Action が決めます。
 
-C++ では `Character::GetAgentMove()` でコンポーネントを取得できます。未指定の個体では `nullptr` です。独自の Action から設定速度で旋回する場合は `move->TurnTo(rotation, body.GetAgentTurnSpeed())` を使います。`Move(velocity, dt)` はワールド座標の速度をその場で一度だけ適用します。壁判定付きの歩行には `Character::WalkToward` を使います。
+生成用の `CharacterCreateInfo::control` は表示用の None、操作用の Player、自律行動用の Agent のいずれかです。プレイヤーの操作とカメラは `MakePlayerCreateInfo` で有効にします。
+
+C++ では `Character::GetAgentMove()` でコンポーネントを取得できます。Player と None では `nullptr` です。独自の Action から設定速度で旋回する場合は `move->TurnTo(rotation, body.GetTurnSpeedDegPerSec())` を使います。`Move(velocity, dt)` はワールド座標の速度をその場で一度だけ適用します。壁判定付きの歩行には `Character::WalkToward` を使います。
 
 `CharacterDesc::player` は Player だけが指定できる `std::optional<PlayerControlDesc>` です。省略してもプレイヤーの移動とカメラ操作は有効です。`ResolvePlayer()` は未指定なら標準設定を返し、定義を変更しません。周回カメラの壁判定はオン、追従カメラはオフです。
 

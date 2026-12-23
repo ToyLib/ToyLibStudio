@@ -163,10 +163,8 @@ void CharacterRegistry::CombatActions(const CharacterDesc& data)
             {
                 return false;
             }
-            auto dir = DirectionAwayFromPointXZ(body, r.target->GetPosition());
-            FaceDirectionXZ(body, dir);
-            MoveInDirectionXZ(body, dir, r.State().combat.retreatSpeed, r.dt);
-            body.PlayAnimation(clips.retreat);
+            const bool moving = FleeFromPointXZ(body, r.target->GetPosition(), r.State().combat.retreatSpeed, r.dt);
+            body.PlayAnimation(moving ? clips.retreat : clips.idle);
             return true;
         }, false, false, {}, false, {{"Movement"}}});
 

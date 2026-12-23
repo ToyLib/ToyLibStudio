@@ -89,16 +89,10 @@ inline void ValidateCharacterBody(const CharacterDesc& desc)
             throw std::runtime_error(std::string("Invalid character field: ") + field);
         }
     };
-    if (desc.movement)
+    if (!std::isfinite(desc.turnSpeedDegPerSec) || desc.turnSpeedDegPerSec < 0.f ||
+        (!desc.UsesAgentMovement() && desc.turnSpeedDegPerSec != DefaultTurnSpeedDegPerSec))
     {
-        if (!SupportsAgentMovement(desc.role))
-        {
-            throw std::invalid_argument(std::string(role) + " does not allow Agent movement");
-        }
-        if (!std::isfinite(desc.movement->turnSpeed) || desc.movement->turnSpeed < 0.f)
-        {
-            throw std::invalid_argument("Invalid movement.turnSpeed");
-        }
+        throw std::invalid_argument("Invalid turnSpeedDegPerSec");
     }
     range("scale", desc.scale, .1f, 6.f);
     range("yaw", desc.yaw, -180.f, 180.f);

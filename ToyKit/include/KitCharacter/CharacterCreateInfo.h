@@ -34,6 +34,11 @@ struct CharacterStatusRules
 //=============================================================================
 struct CharacterCreateInfo
 {
+    // 操作を持たない表示用キャラクターには移動とカメラを生成しない。
+    enum class Control { None, Player, Agent };
+    Control control { Control::None };
+    float turnSpeedDegPerSec { DefaultTurnSpeedDegPerSec };
+
     // メッシュ
     std::string model;
     IntParameters parameters;
@@ -68,7 +73,6 @@ struct CharacterCreateInfo
     // 重力（GravityComponent 自体の既定値と揃えてある）
     bool  useGravity       { true };
     bool  enableGroundPose { false };
-    std::optional<AgentMovementDesc> movement;
     float gravityAccel     { -60.0f };
     float jumpSpeed        { 22.0f };
 
@@ -126,9 +130,6 @@ struct CharacterCreateInfo
     float    visionNearDist   { VisionDesc{}.nearDistance };
     toy::ColliderFilter visionFilter {};
     bool     visionRequireLOS { VisionDesc{}.requireLOS };
-
-    // ロックオンなしでも移動入力とプレイヤーカメラを利用する。
-    bool enablePlayerControl { false };
 };
 
 } // namespace toy::kit

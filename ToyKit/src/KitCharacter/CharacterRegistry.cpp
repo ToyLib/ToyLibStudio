@@ -204,7 +204,7 @@ void CharacterRegistry::Standard(const CharacterDesc& data)
     setLight.allowWhileBusy = true;
     setLight.allowDuringHitStop = true;
     RegisterAction(std::move(setLight));
-    RegisterAction({"ToyKit.FaceTarget", "対象の方向を向く。Agent は movement.turnSpeed に従って旋回を続ける",
+    RegisterAction({"ToyKit.FaceTarget", "対象の方向を向く。Agent は turnSpeedDegPerSec に従って旋回を続ける",
         [](Character& actor, const ActionRequest& request) {
             if (!request.target || !request.target->IsActive())
             {
@@ -220,16 +220,10 @@ void CharacterRegistry::Standard(const CharacterDesc& data)
             {
                 return false;
             }
-            const auto direction = DirectionAwayFromPointXZ(actor, r.target->GetPosition());
-            FaceDirectionXZ(actor, direction);
-            // 旋回中に後ろ向きに滑らないよう、逃走方向とのずれが60度以内で走り出す。
-            // 即時に向くキャラクターは従来どおり同じフレームから移動する。
-            if (Vector3::Dot(actor.GetForward(), direction) < .5f)
+            if (FleeFromPointXZ(actor, r.target->GetPosition(), r.State().fleeSpeed, r.dt))
             {
-                return true;
+                actor.PlayAnimation(clip);
             }
-            MoveInDirectionXZ(actor, direction, r.State().fleeSpeed, r.dt);
-            actor.PlayAnimation(clip);
             return true;
         }, false, false, {}, false, {{"Movement"}}});
     const int walk = data.role == CharacterRole::Player ? data.ResolvePlayerMotions().run : data.motions.wander;

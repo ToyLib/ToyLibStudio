@@ -19,7 +19,11 @@ void ApplyBody(const CharacterDesc& c, CharacterCreateInfo& body)
 {
     detail::ValidateCharacterBody(c);
     body.model = c.model;
-    body.movement = c.movement;
+    if (c.UsesAgentMovement())
+    {
+        body.control = CharacterCreateInfo::Control::Agent;
+        body.turnSpeedDegPerSec = c.turnSpeedDegPerSec;
+    }
     body.parameters = c.parameters;
     body.markers = c.markers;
     body.lights = c.appearance.lights;

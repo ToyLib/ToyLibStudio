@@ -11,7 +11,7 @@ CharacterCreateInfo MakePlayerCreateInfo(const CharacterDesc& c)
     const auto control = c.ResolvePlayer();
     desc.idleClip = c.ResolvePlayerMotions().idle;
     desc.colliderFlags = toy::C_FOOT | toy::C_BODY | toy::C_PLAYER_TEAM;
-    desc.enablePlayerControl = true;
+    desc.control = CharacterCreateInfo::Control::Player;
     desc.enableLockOnCombat = c.ResolveLockOn();
     desc.preferNearestLockOnTarget = true;
     desc.autoRetargetOnDefeat = true;

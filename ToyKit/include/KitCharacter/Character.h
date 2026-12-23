@@ -19,7 +19,7 @@ namespace runtime { class CharacterRuntime; }
 //=============================================================================
 // Character
 //  プレイヤーと NPC が共用するキャラクター本体。移動、アニメーション、当たり判定を扱う。
-//  enablePlayerControl で移動とカメラを生成し、enableLockOnCombat では索敵と対象選択も有効にする。
+//  Control::Player で移動とカメラを生成し、enableLockOnCombat では索敵と対象選択も有効にする。
 //  移動とカメラの入力は各コンポーネントが直接受け取る。
 //=============================================================================
 class Character : public Prefab
@@ -37,7 +37,7 @@ public:
 
     // Agent を使わない個体では nullptr。旋回速度の単位は度/秒。
     toy::AgentMoveComponent* GetAgentMove() const { return mAgentMove; }
-    float GetAgentTurnSpeed() const { return mDesc.movement ? mDesc.movement->turnSpeed : 0.f; }
+    float GetTurnSpeedDegPerSec() const { return mAgentMove ? mDesc.turnSpeedDegPerSec : 0.f; }
     void UseBehaviorMovement();
     void ApplyMovementInput(const toy::InputState& input);
     void  Jump();

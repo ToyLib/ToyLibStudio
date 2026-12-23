@@ -58,14 +58,22 @@ void CharacterCombat::BeginAttack(Character& body, int clip, AttackTiming timing
     body.SetAttackColliderActive(false);
     mApproachOffset = Vector3::Zero;
     mLastAttackProgress = 0.0f;
-    if (!collider || !body.mAttackCollider || mAttackTiming.maxApproach <= 0.0f)
+    if (!collider || !body.mAttackCollider)
     {
         return;
     }
 
-    mAttackOrigin = body.GetPosition();
     const Vector3 target = collider->GetOwner()->GetPosition();
-    FaceTowardPointXZ(body, target);
+    // Agent は踏み込みのない攻撃でも、直前の移動方向から攻撃対象へ旋回する。
+    if (body.GetAgentMove() || mAttackTiming.maxApproach > 0.f)
+    {
+        FaceTowardPointXZ(body, target);
+    }
+    if (mAttackTiming.maxApproach <= 0.f)
+    {
+        return;
+    }
+    mAttackOrigin = body.GetPosition();
     const Vector3 direction = DirectionTowardPointXZ(body, target);
 
     const float range = std::min(body.MeleeReach(collider), std::max(0.0f, mAttackTiming.attackRange));

@@ -38,6 +38,9 @@ void MoveByXZ(Prefab& body, const Vector3& displacement);
 // Y が 0 の単位ベクトルを渡す。関数内では正規化しない。
 void MoveInDirectionXZ(Prefab& body, const Vector3& directionXZ, float speed, float dt);
 
+// 対象に背を向けて逃げる。旋回途中でまだ走り出せない場合は false。
+bool FleeFromPointXZ(Prefab& body, const Vector3& targetPos, float speed, float dt);
+
 // body と targetPos の XZ 距離
 float GetDistanceXZ(const Prefab& body, const Vector3& targetPos);
 

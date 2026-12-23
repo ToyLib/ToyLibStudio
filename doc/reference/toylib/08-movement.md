@@ -21,10 +21,13 @@ Actor の位置と向きをフレームごとに更新します。速度を直�
 
 | API | 挙動 |
 |---|---|
+| [`AgentMoveComponent`](../../../ToyLib/include/Movement/AgentMoveComponent.h) | ワールド座標の移動と旋回を個別に指示します。 |
 | `DirMoveComponent` / `FPSMoveComponent` | 入力に応じた方向移動や FPS 向けの操作を扱います。 |
 | `FollowMoveComponent::SetTarget(target)` / `SetFollowDistance(distance)` | 追従対象と目安の距離を設定します。 |
 | `InertiaMoveComponent::SetTargetVerticalSpeed(speed)` / `SetAngularAcceleration(acc)` | 上下の目標速度や回転の加速度を設定します。 |
 | `OrbitMoveComponent::SetCenterResolver(resolve)` / `SetRadiusRange(min, max)` | 周回の中心と半径の範囲を設定します。 |
+
+Agent の `Move(velocity, dt)` と `MoveBy(displacement)` は呼び出すたびに一度移動します。`TurnTo(rotation, degreesPerSecond)` は最短方向に旋回し、目標に到達するまで毎フレーム続きます。角速度を省略するか 0 にすると即時に向きを変更します。`StopTurning()` で現在の向きのまま旋回を終えます。
 
 Follow は SetTarget に渡した Actor をハンドルで保持します。nullptr で解除できます。Orbit は更新時に関数から中心を取得し、対象がなければ処理を戻します。対象を先に破棄できる場合は、ハンドルを値で捕捉します。
 

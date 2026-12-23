@@ -73,9 +73,9 @@ inline void ChangeRole(CharacterDesc& c, CharacterRole role)
     }
     c.player.reset();
     c.role = role;
-    if (!SupportsAgentMovement(role))
+    if (!c.UsesAgentMovement())
     {
-        c.movement.reset();
+        c.turnSpeedDegPerSec = toy::kit::DefaultTurnSpeedDegPerSec;
     }
     SetMelee(c, c.combat.has_value());
 }

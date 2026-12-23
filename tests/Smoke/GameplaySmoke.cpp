@@ -583,6 +583,20 @@ void CheckFighters(toy::Application& app)
         CHECK(test.Machine().Current() == "Follow");
     }
     app.GetActorManager()->Finalize();
+    // 踏み込みがない攻撃でも、直前の移動方向から攻撃対象へ旋回する。
+    {
+        Character attacker(&app, MakeEnemyCreateInfo(enemy, EnemyTargeting::Fixed));
+        Character target(&app, MakePlayerCreateInfo(player));
+        target.SetPosition(Vector3::UnitX);
+        FaceDirectionXZ(attacker, Vector3::UnitZ);
+        CHECK(attacker.PlayAttack(enemy.motions.attack, enemy.motions.idle, {0.f, 1.f, 0.f, 0.f},
+                                  toy::AnimFlags::None, target.GetBodyCollider()));
+        app.GetActorManager()->Update(dt, false);
+        CHECK(attacker.GetForward().x > 0.f && attacker.GetForward().x < .99f);
+        for (int i = 0; i < 8; ++i) app.GetActorManager()->Update(dt, false);
+        CHECK(attacker.GetForward().x > .99f && GetDistanceXZ(attacker, Vector3::Zero) < .001f);
+    }
+    app.GetActorManager()->Finalize();
     for (const std::string id : {"Cactoro", "Dino", "Orc", "Bunny"})
     {
         auto data = ReadCharacter("Game/OniTaiji/KitGear/Characters/" + id + ".json");
@@ -591,6 +605,7 @@ void CheckFighters(toy::Application& app)
         auto* actor = dynamic_cast<rt::CharacterRuntime*>(agent.get());
         CHECK(actor);
         auto& body = actor->GetBody();
+        CHECK(body.GetAgentMove() && body.GetTurnSpeedDegPerSec() == 720.f);
         target.SetPosition(body.GetForward() * 1.5f);
         sense();
         actor->Update(dt);
@@ -684,11 +699,18 @@ void CheckFighters(toy::Application& app)
         RuntimePreview test(app, game, ally, graph, player, Vector3(3, 0, 0));
         test.Update(dt);
         CHECK(GetDistanceXZ(test.Body(), Vector3::Zero) < .001f);
+        CHECK(test.Body().GetAgentMove() && test.Body().GetTurnSpeedDegPerSec() == 720.f);
         test.MoveTarget(Vector3(3.5f, 0, 0));
         for (int i = 0; i < 60; ++i)
         {
             test.Update(dt);
+            app.GetActorManager()->Update(dt, false);
+            if (i == 0)
+            {
+                CHECK(test.Body().GetForward().x > 0.f && test.Body().GetForward().x < .99f);
+            }
         }
+        CHECK(test.Body().GetForward().x > .99f);
         CHECK(std::abs(test.Body().GetPosition().x - 2.5f) < .001f);
         test.SetTargetPresent(false);
         test.Update(dt);
@@ -803,13 +825,7 @@ void CheckRuntimeNPC(toy::Application& app)
     }
     Character player(&app, MakePlayerCreateInfo(load("Toby")));
     auto noriko = ParseCharacter(CharacterJson(load("Noriko")));
-    CHECK(noriko.movement && noriko.movement->turnSpeed == 720.f);
-    {
-        auto legacy = noriko;
-        legacy.movement.reset();
-        auto direct = CreateNPC(legacy, &app, Vector3::Zero, &player);
-        CHECK(!dynamic_cast<rt::CharacterRuntime&>(*direct).GetBody().GetAgentMove());
-    }
+    CHECK(noriko.UsesAgentMovement() && noriko.turnSpeedDegPerSec == 720.f);
     auto roam = rt::ReadDefinition("Game/OniTaiji/KitGear/StateGraphs/Noriko.json").states.front();
     CHECK(roam.parameters.at("moveSpeed") == 4 && roam.parameters.at("stopRange") == 0);
     auto npc = CreateNPC(noriko, &app, Vector3::Zero, &player);
@@ -818,7 +834,7 @@ void CheckRuntimeNPC(toy::Application& app)
     auto& body = actor->GetBody();
     CHECK(!player.GetActorHandle().Resolve()->GetComponent<toy::AgentMoveComponent>());
     CHECK(body.GetActorHandle().Resolve()->GetAllComponents<toy::AgentMoveComponent>().size() == 1);
-    CHECK(body.GetAgentMove() && body.GetAgentTurnSpeed() == 720.f);
+    CHECK(body.GetAgentMove() && body.GetTurnSpeedDegPerSec() == 720.f);
     const auto initial = body.GetForward();
     player.SetPosition(initial * 3.f);
     for (int i = 0; i < 3; ++i)
@@ -899,15 +915,15 @@ void CheckRuntimeNPC(toy::Application& app)
         character_designer::RuntimePreview preview(app, game, master, draft, load("Toby"), Vector3(8,0,0));
         preview.Update(.1f);
         CHECK(preview.Body().GetPosition().x < 0);
-        CHECK(!preview.Body().GetActorHandle().Resolve()->GetComponent<toy::AgentMoveComponent>());
+        CHECK(preview.Body().GetAgentMove() && preview.Body().GetTurnSpeedDegPerSec() == 720.f);
         // 別の NPC にも設定だけで適用でき、プレビューが保存済みの角速度を使う。
         {
             auto configured = master;
-            configured.movement.emplace().turnSpeed = 90.f;
+            configured.turnSpeedDegPerSec = 90.f;
             character_designer::RuntimePreview sample(app, game, ParseCharacter(CharacterJson(configured)),
                                                        draft, load("Toby"), Vector3(8,0,0));
             auto& previewBody = sample.Body();
-            CHECK(previewBody.GetAgentMove() && previewBody.GetAgentTurnSpeed() == 90.f);
+            CHECK(previewBody.GetAgentMove() && previewBody.GetTurnSpeedDegPerSec() == 90.f);
             previewBody.SetRotation(Quaternion::Identity);
             FaceDirectionXZ(previewBody, Vector3::UnitX);
             app.GetActorManager()->Update(.5f, false);
@@ -1075,6 +1091,7 @@ void CheckRuntimeNPC(toy::Application& app)
                 player.SetPosition(npc.GetBody().GetPosition() + Vector3(distance, 0, 0));
                 last.clear();
                 npc.Update(dt);
+                app.GetActorManager()->Update(dt, false);
                 CHECK(npc.GetBehavior()->Diagnostic().empty());
                 CHECK(last == action);
                 return GetDistanceXZ(npc.GetBody(), player.GetPosition());
@@ -1082,10 +1099,13 @@ void CheckRuntimeNPC(toy::Application& app)
             auto watch = trial("WatchTarget");
             step(watch, 9, "ToyKit.Idle");
             step(watch, 8, "ToyKit.FaceTarget");
+            CHECK(watch.GetBody().GetForward().x > 0 && watch.GetBody().GetForward().x < .99f);
+            step(watch, 8, "ToyKit.FaceTarget");
             CHECK(watch.GetBody().GetForward().x > .99f);
 
             auto flee = trial("Flee");
             step(flee, 6, "ToyKit.Idle");
+            CHECK(step(flee, 4, "ToyKit.Flee") == 4);
             CHECK(step(flee, 4, "ToyKit.Flee") > 4);
             step(flee, 6, "ToyKit.Flee");
             step(flee, 10, "ToyKit.Idle");

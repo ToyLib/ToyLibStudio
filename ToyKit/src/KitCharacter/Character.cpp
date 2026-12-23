@@ -29,12 +29,15 @@ Character::Character(toy::Application* app, const CharacterCreateInfo& desc)
     : Prefab(app)
     , mDesc(desc)
 {
-    if (desc.movement)
+    if (desc.enableLockOnCombat && desc.control != CharacterCreateInfo::Control::Player)
     {
-        if (desc.enablePlayerControl || desc.enableLockOnCombat ||
-            !std::isfinite(desc.movement->turnSpeed) || desc.movement->turnSpeed < 0.f)
+        throw std::invalid_argument("Lock-on requires player control");
+    }
+    if (desc.control == CharacterCreateInfo::Control::Agent)
+    {
+        if (!std::isfinite(desc.turnSpeedDegPerSec) || desc.turnSpeedDegPerSec < 0.f)
         {
-            throw std::invalid_argument("Invalid Agent movement configuration");
+            throw std::invalid_argument("Invalid turnSpeedDegPerSec");
         }
         mAgentMove = GetActor()->CreateComponent<toy::AgentMoveComponent>();
     }
@@ -50,7 +53,7 @@ Character::Character(toy::Application* app, const CharacterCreateInfo& desc)
 
     SetupGravity(desc);
 
-    if (desc.enablePlayerControl || desc.enableLockOnCombat)
+    if (desc.control == CharacterCreateInfo::Control::Player)
     {
         SetupMove();
         SetupCamera(desc);
@@ -607,7 +610,7 @@ void Character::OnUpdate(float deltaTime)
     {
         mLockOn->Update(deltaTime, mCombat.IsAttacking(), mMovable);
     }
-    if (mDesc.enablePlayerControl || mDesc.enableLockOnCombat)
+    if (mDesc.control == CharacterCreateInfo::Control::Player)
     {
         UpdateMode();
     }

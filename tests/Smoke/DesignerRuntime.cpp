@@ -275,6 +275,9 @@ void CheckDesignerRuntime(toy::Application& app)
         RuntimePreview preview(app, game, guide, graph, toby, Vector3(2,0,0));
         preview.Update(.016f);
         CHECK(preview.Machine().Current() == "Greeting");
+        app.GetActorManager()->Update(.016f, false);
+        CHECK(preview.Body().GetForward().x > 0 && preview.Body().GetForward().x < .99f);
+        app.GetActorManager()->Update(.12f, false);
         CHECK(preview.Body().GetForward().x > .99f);
         for (int i = 0; i < 100; ++i)
         {
@@ -337,7 +340,8 @@ void CheckDesignerRuntime(toy::Application& app)
         preview.Update(.1f);
         CHECK(preview.Machine().ReturnTo() == "Waiting");
         CHECK(preview.Machine().Elapsed() == toy::SimulationStepSeconds);
-        CHECK(preview.Body().GetForward().x > .99f);
+        app.GetActorManager()->Update(toy::SimulationStepSeconds, false);
+        CHECK(preview.Body().GetForward().x > 0 && preview.Body().GetForward().x < .99f);
         CHECK(!preview.Reload());
         preview.Request(rt::Operation::Pop, "");
         preview.Step();
@@ -351,6 +355,7 @@ void CheckDesignerRuntime(toy::Application& app)
         CHECK(!preview.Reload());
         preview.MoveTarget(Vector3(-2,0,0));
         preview.Update(.016f);
+        app.GetActorManager()->Update(.25f, false);
         CHECK(preview.Body().GetForward().x < -.99f);
         auto fixed = original;
         fixed.replace(fixed.find("1.5 *"), 3, "0.1");
@@ -401,6 +406,7 @@ void CheckDesignerRuntime(toy::Application& app)
             graph.states.front().behavior = edits.Add(game, "Look", spec, *spec.draftSource);
             RuntimePreview trial(app, game, guide, graph, toby, Vector3(9,0,0), {}, false, &edits);
             trial.Update(.1f);
+            app.GetActorManager()->Update(.15f, false);
             CHECK(trial.Body().GetForward().x > .99f);
             CHECK(!fs::exists(game.game / "KitGear/Scripts/Behaviors/Look.lua"));
         }
@@ -510,6 +516,7 @@ void CheckDesignerRuntime(toy::Application& app)
     target.SetPosition(Vector3(2,0,0));
     rt::CharacterRuntime actor(&app, guide, {}, &target, registry, &index.definitions.at("TestGreeting"));
     actor.Update(.2f);
+    app.GetActorManager()->Update(.2f, false);
     CHECK(actor.GetBody().GetForward().x > .99f);
     target.SetPosition(Vector3(-2,0,0));
     actor.Update(.016f);
@@ -555,6 +562,10 @@ struct PreviewSmoke final : toy::Application
 {
     void InitGame() override
     {
+        if (toy::RenderBackendState::Get().IsGL())
+        {
+            GetRenderer()->SetVSync(false);
+        }
         CheckDesignerRuntime(*this);
         GetActorManager()->Finalize();
         CompareCourier(*this, toy::InputState::FromPressed({toy::Button::A, toy::Button::Y}));

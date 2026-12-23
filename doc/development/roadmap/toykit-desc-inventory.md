@@ -144,7 +144,8 @@ DefineUI の SetHudLayout と [ParseHudLayout](../../../ToyKit/src/KitUI/HUD/Hud
 
 | 定義の項目と初期値 | 現行 JSON の表現・省略 | Designer の操作と制約 |
 |---|---|---|
-| id、name、model は空、role は None、stateGraph は空 | version 13、id、name、model、role が必須。stateGraph は任意 | 作品内 ID、モデル、役割、行動を設定。行動グラフは別定義 |
+| turnSpeedDegPerSec は 720 | NPC、Enemy、Companion で必須。Player と None では指定不可 | Turn speed は度／秒。0 なら即時旋回 |
+| id、name、model は空、role は None、stateGraph は空 | version 14、id、name、model、role が必須。stateGraph は任意 | 作品内 ID、モデル、役割、行動を設定。行動グラフは別定義 |
 | markers は空、footstepSound は空、footstepVolume は 1、enableGroundPose は false | markers は任意。各 id、position は必須。足音と接地の 3 キーは必須 | MarkerPanel、AppearancePanel。マーカーの重複、音量を検査 |
 | scale は 1、yaw は 180、body の offset は原点、scale は各 1 | 各項目と body 全体を省略可。指定する配列は 3 要素 | モデル倍率、向き、当たり判定。モデル倍率は 0.1〜6 |
 | vision.fov は 60 度、vision.distance は 15、vision.nearDistance は 4、vision.requireLOS は false | vision 全体と各項目を省略可。CharacterCreateInfo も同じ既定値 | 視野・距離・遮蔽判定を設定 |

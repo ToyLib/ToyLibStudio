@@ -198,7 +198,7 @@
     {
       "cancelOnDamage": false,
       "channels": [],
-      "description": "対象の方向を向く。Agent は movement.turnSpeed に従って旋回を続ける",
+      "description": "対象の方向を向く。Agent は turnSpeedDegPerSec に従って旋回を続ける",
       "duration": 0.0,
       "id": "ToyKit.FaceTarget",
       "interruptible": true,

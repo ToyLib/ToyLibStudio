@@ -53,14 +53,11 @@
     "idle": 0,
     "wander": 1
   },
-  "movement": {
-    "type": "Agent",
-    "turnSpeed": 720.0
-  },
   "name": "海苔子",
   "role": "NPC",
   "scale": 1.0,
-  "version": 13,
+  "turnSpeedDegPerSec": 720.0,
+  "version": 14,
   "vision": {
     "distance": 10.0,
     "fov": 60.0,

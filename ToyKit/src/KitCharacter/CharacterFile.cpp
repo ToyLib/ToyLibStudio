@@ -72,7 +72,7 @@ bool ValidId(const std::string& id)
 
 namespace {
 using Json = nlohmann::json;
-constexpr int RuntimeVersion = 13;
+constexpr int RuntimeVersion = 14;
 
 Json Box(const Collider& collider)
 {
@@ -113,9 +113,9 @@ Json Encode(const CharacterDesc& c)
         {"vision", {{"fov", c.vision.fov}, {"distance", c.vision.distance},
                     {"nearDistance", c.vision.nearDistance}, {"requireLOS", c.vision.requireLOS}}}
     };
-    if (c.movement)
+    if (c.UsesAgentMovement())
     {
-        data["movement"] = {{"type", "Agent"}, {"turnSpeed", c.movement->turnSpeed}};
+        data["turnSpeedDegPerSec"] = c.turnSpeedDegPerSec;
     }
     if (!c.stateGraph.empty())
     {
@@ -291,12 +291,12 @@ CharacterDesc Decode(const Json& data, bool prototype = false)
     const auto& version = data.at("version");
     if (!version.is_number_integer() || version != RuntimeVersion)
     {
-        throw std::runtime_error("Unsupported character version. Expected 13.");
+        throw std::runtime_error("Unsupported character version. Expected 14.");
     }
 
     detail::CheckKeys(data, {"version", "id", "role", "name", "model", "scale", "yaw", "markers", "stateGraph",
                              "enableGroundPose", "footstepVolume", "footstepSound", "body", "vision", "appearance",
-                             "motions", "combat", "player", "parameters", "movement"});
+                             "motions", "combat", "player", "parameters", "turnSpeedDegPerSec"});
     CharacterDesc c;
     c.parameters = ReadParameters(data, "parameters");
     data.at("model").get_to(c.model);
@@ -335,24 +335,18 @@ CharacterDesc Decode(const Json& data, bool prototype = false)
     c.role = ReadEnum<CharacterRole>(data, "role", RoleNames);
     data.at("enableGroundPose").get_to(c.enableGroundPose);
 
-    if (data.contains("movement"))
+    if (c.UsesAgentMovement())
     {
-        const auto& movement = data.at("movement");
-        detail::CheckKeys(movement, {"type", "turnSpeed"});
-        if (movement.at("type") != "Agent")
+        const auto& speed = data.at("turnSpeedDegPerSec");
+        if (!speed.is_number())
         {
-            throw std::invalid_argument("Unknown movement.type");
+            throw std::invalid_argument("Invalid turnSpeedDegPerSec");
         }
-        auto& agent = c.movement.emplace();
-        if (movement.contains("turnSpeed"))
-        {
-            const auto& speed = movement.at("turnSpeed");
-            if (!speed.is_number())
-            {
-                throw std::invalid_argument("Invalid movement.turnSpeed");
-            }
-            speed.get_to(agent.turnSpeed);
-        }
+        speed.get_to(c.turnSpeedDegPerSec);
+    }
+    else if (data.contains("turnSpeedDegPerSec"))
+    {
+        throw std::invalid_argument("Invalid turnSpeedDegPerSec");
     }
     if (data.contains("stateGraph"))
     {

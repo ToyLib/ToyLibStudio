@@ -61,7 +61,7 @@
     "name": "",
     "role": "None",
     "scale": 1.0,
-    "version": 13,
+    "version": 14,
     "vision": {
       "distance": 15.0,
       "fov": 60.0,

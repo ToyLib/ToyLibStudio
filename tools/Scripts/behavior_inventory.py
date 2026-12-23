@@ -1,7 +1,8 @@
-"""Inventory direct native and v13 StateGraph dependencies. Never execute project Lua."""
+"""Inventory direct native and v14 StateGraph dependencies. Never execute project Lua."""
 import argparse
 import copy
 import json
+import math
 import re
 import subprocess
 import sys
@@ -91,11 +92,19 @@ def inventory(root, game, scanner=None):
     # C++ のみのキャラクターは割り当てから追跡する。Role は実際の CharacterDesc で検証する。
     bindings = dict(assignments)
     for name, (_, actor) in characters.items():
-        if actor["version"] == 13 and actor["role"] == "None" and name not in assignments and "stateGraph" not in actor:
+        if actor["version"] != 14 or "movement" in actor:
+            raise ValueError(f"Expected v14 character: {game}/{name}")
+        agent = actor["role"] in ("NPC", "Enemy", "Companion")
+        speed = actor.get("turnSpeedDegPerSec")
+        if agent != ("turnSpeedDegPerSec" in actor) or (
+            agent and (type(speed) not in (int, float) or not math.isfinite(speed) or speed < 0)
+        ):
+            raise ValueError(f"Invalid turnSpeedDegPerSec: {game}/{name}")
+        if actor["role"] == "None" and name not in assignments and "stateGraph" not in actor:
             continue  # An unassigned editor document has no runtime behavior to audit.
         bindings.setdefault(name, actor.get("stateGraph"))
-        if actor["version"] != 13 or bindings[name] not in graphs:
-            raise ValueError(f"Expected v13 character with a graph: {game}/{name}")
+        if bindings[name] not in graphs:
+            raise ValueError(f"Expected v14 character with a graph: {game}/{name}")
     overrides = {}
     for name, key in sorted(bindings.items()):
         if name in assignments and key not in api.get("stateGraphs", {}):

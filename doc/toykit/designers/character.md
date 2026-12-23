@@ -101,7 +101,7 @@ OnBehaviorEvent("BossDefeated").Connect([this](const toy::kit::BehaviorEvent& ev
 
 [Signal](../../../ToyKit/include/KitSignal/Signal.h) の Connect はシーン終了まで有効。途中で購読を解除するときは Subscribe の戻り値を保持し、不要になった時点で手放す。配送中に同じ Signal に接続を追加しない。シーンをアンロードすると未配送分と接続が消える。
 
-## v13 の Character Designer と Behavior Designer
+## v14 の Character Designer と Behavior Designer
 
 **Behavior Designer** を押すと、選択中のキャラクター専用の別ウィンドウが開く。
 **Show Behavior Designer** で前面に戻せる。3D 表示は元の画面を使い、
@@ -123,7 +123,7 @@ OnBehaviorEvent("BossDefeated").Connect([this](const toy::kit::BehaviorEvent& ev
 
 
 
-[StarRelay](../../../Game/StarRelay/README.md) の Toby と Master は C++ で定義する。Designer で以下の操作を試すには、StarRelay に編集用の NPC を作り、Waiting と Greeting を持つグラフを用意する。[テスト用の定義](../../../tests/fixtures/Designer/StateGraphs/TestGreeting.json) に設定例がある。Character JSON は v13 のみ読み込める。
+[StarRelay](../../../Game/StarRelay/README.md) の Toby と Master は C++ で定義する。Designer で以下の操作を試すには、StarRelay に編集用の NPC を作り、Waiting と Greeting を持つグラフを用意する。[テスト用の定義](../../../tests/fixtures/Designer/StateGraphs/TestGreeting.json) に設定例がある。Character JSON は v14 のみ読み込める。
 
 1. **Character Designer → Attributes** で `State Machine` を選ぶ。**Actions** には保存済みグラフから自動装備する動作と使用元の State が並ぶ。**Try** はその動作だけを実行する。複数のステートで使用する場合、一覧の先頭のステートの設定を使う。動作の不足はキャラクター、定義、状態、動作 ID とともに表示する。星やラウンドが必要な磁石の Try は無効。プレビューで Behavior から要求すると Rejected になり、実際の効果は Run で確認する。
 2. **Behavior Designer** でキャラクターの State を編集する。Designer 管理の場合、**Save As** で新規キャラクターを作ると、専用グラフとゲーム側の Lua も複製する。Kit のプリセットと C++ 実装は参照を維持する。別名のグラフを作りたい場合は **More → Duplicate graph... → Duplicate & save** で自動採番し、割り当てとキャラクター設定も保存する。
@@ -291,9 +291,11 @@ Lua ペインで `ctx:request("` と入力すると候補が表示される。�
 3. **Save** で保存先を確認し、**Save** または **Overwrite** を押す。保存先は選択中のゲームの `KitGear/Characters/<ID>.json`。サブフォルダの定義を開いて **Save** すると同じ場所に保存する。ID はフォルダをまたいで重複させない。上書き前のファイルは `.json.bak01`、`.json.bak02` の順に残る。
 4. 複製したい場合は **Save As** で未使用の ID を入力する。保存後は新しい ID の編集に切り替わる。元の JSON は残る。
 
-**Character → Movement** は NPC、Enemy、Companion で選べる。**Default** は従来の移動方式を使う。**Agent** を選ぶと、Action の指示に従って本体が旋回する。**Turn speed** は度／秒で指定する。Noriko の設定は 720 で、反転に 0.25 秒かかる。0 なら即座に向きが変わる。歩く速さや逃走速度は各 Behavior の設定で調整する。
+**Character → Movement** には Role に応じた移動方式が表示される。NPC、Enemy、Companion はすべて **Agent** を使う。Behavior が行動を選び、移動系 Action が AgentMoveComponent に向きや移動量を指示する。Player は **Player input** を使う。
 
-NPC、Enemy、Companion の間で Role を変更すると移動設定は維持される。Player または None に切り替えると Agent 設定は解除される。**Default** に戻した場合も保存時に JSON の `movement` は省略される。
+**Turn speed** で旋回速度を度／秒で調整する。標準の 720 なら 0.25 秒で反転する。0 なら即座に向きが変わる。**Reset turn speed** は標準の速度に戻す。保存時には JSON の `turnSpeedDegPerSec` に数値を書き込む。歩く速さや逃走速度は各 Behavior の設定で調整する。
+
+NPC、Enemy、Companion の間で Role を変更すると旋回速度は維持される。Player または None に切り替えると個別設定は解除される。
 
 **Character → Align to ground** をオンにすると斜面に合わせて体が傾く。オフでは直立を保つ。新規作成時はオフ。Role を変更しても設定は維持される。
 
@@ -405,4 +407,4 @@ OniTaiji の通常フィールドと雪原では、保存後に **F10 → Layout
 
 ## 既存の設定を引き継ぐ
 
-同じモデルの設定を引き継ぐには一覧から元のキャラクターを開き、**Save As** で複製する。新規作成は ToyKit の標準値から始まる。ゲームと Designer が読み込むのは、現行の保存項目を含む JSON v13 のみ。旧形式の自動変換は行わない。
+同じモデルの設定を引き継ぐには一覧から元のキャラクターを開き、**Save As** で複製する。新規作成は ToyKit の標準値から始まる。ゲームと Designer が読み込むのは、現行の保存項目を含む JSON v14 のみ。旧形式の自動変換は行わない。
