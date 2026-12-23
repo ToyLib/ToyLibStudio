@@ -101,7 +101,7 @@ struct TobyState
             }
         }
 
-        // FireBall::Update が true を返すのはキャラクターへの命中を検出した一度だけ。
+        // FireBall::Update が true を返すのは相手の被弾判定への命中を検出した一度だけ。
         for (auto& group : groups) group->Update(dt, body.GetPosition() + Vector3(0, 1.6f, 0));
         std::erase_if(groups, [](const auto& group) { return group->Empty(); });
         for (auto& shot : shots)

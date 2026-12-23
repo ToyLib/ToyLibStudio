@@ -65,8 +65,8 @@ bool FireBall::Update(float deltaTime, const toy::ColliderComponent* lockedTarge
         mBurning = true;
         mBurnRemaining = kBurnSec;
         Explode();
-        // 壁でも爆発は見せるが、持ち主が命中音を鳴らすのはキャラクターに当たったときだけ。
-        return mBody.HasHitCharacter();
+        // 壁でも爆発は見せるが、持ち主が命中音を鳴らすのは相手の被弾判定に当たったときだけ。
+        return mBody.HasHitHurtbox();
     }
 
     mBody.UpdateMotion(deltaTime, lockedTarget);

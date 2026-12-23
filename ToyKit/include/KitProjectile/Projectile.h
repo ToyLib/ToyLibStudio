@@ -36,10 +36,12 @@ public:
     // 当たり判定を持たない（colliderHalfSize が 0）場合は何もしない
     void SetCollisionEnabled(bool enabled) override;
 
-    // 相手チームのキャラ（撃破済みは除く）か、壁に当たったか。
+    // 相手チームの被弾判定（撃破済みは除く）か、壁に当たったか。
     // 当たった時点で当たり判定は無効になる。回収は Game Logic が行う。
     bool HasHit()          const { return mHit; }
-    bool HasHitCharacter() const { return mHitCharacter; }
+    bool HasHitHurtbox() const { return mHitHurtbox; }
+    // 既存の呼び出し用。Character 以外の被弾判定も含む。
+    bool HasHitCharacter() const { return HasHitHurtbox(); }
 
     // クリップアニメーションを持たないため何もしない
     void PlayAnimation(int /*clipIndex*/, toy::AnimFlags /*flags*/ = toy::AnimFlags::None) override {}
@@ -70,7 +72,7 @@ private:
     // 生成直後はワールド変換が未確定のため、最初の更新で当たり判定を有効にする
     bool mCollisionRequested { true };
     bool mHit                { false };
-    bool mHitCharacter       { false };
+    bool mHitHurtbox       { false };
 
     float   mLifeTime   { 1.0f };
     float   mElapsed    { 0.0f };

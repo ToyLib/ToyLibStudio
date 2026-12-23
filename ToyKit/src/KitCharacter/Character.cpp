@@ -300,7 +300,7 @@ std::optional<DamageEvent> Character::DispatchHit(const AttackReceivedEvent& hit
     {
         return std::nullopt;
     }
-    mOnAttackReceived.Emit(hit);
+    OnAttackReceived().Emit(hit);
     if (!mReceiveHit || !IsActive() || IsDefeated())
     {
         return std::nullopt;
@@ -725,43 +725,36 @@ void Character::HandleCollision(const CollisionEvent& event)
         return;
     }
 
-    ReceiveColliderHit(other);
+    DeliverHit(*mCollider, *other);
 }
 
-void Character::ReceiveColliderHit(toy::ColliderComponent* other)
+void Character::ReceiveColliderHit(const AttackReceivedEvent& hit, const toy::ColliderComponent& attack)
 {
-    const auto body = mCollider->GetBoundingVolume()->GetWorldAABB();
-    const auto hitbox = other->GetBoundingVolume()->GetWorldAABB();
-    const Vector3 position(
-        (std::max(body.min.x, hitbox.min.x) + std::min(body.max.x, hitbox.max.x)) * 0.5f,
-        (std::max(body.min.y, hitbox.min.y) + std::min(body.max.y, hitbox.max.y)) * 0.5f,
-        (std::max(body.min.z, hitbox.min.z) + std::min(body.max.z, hitbox.max.z)) * 0.5f);
-    Vector3 direction = GetPosition() - other->GetOwner()->GetPosition();
+    Vector3 direction = GetPosition() - hit.attacker->GetPosition();
     direction.y = 0.0f;
     if (direction.LengthSq() < Math::NearZeroEpsilon)
     {
-        direction = other->GetOwner()->GetForward();
+        direction = hit.attacker->GetForward();
         direction.y = 0.0f;
     }
     if (direction.LengthSq() > Math::NearZeroEpsilon)
     {
         direction.Normalize();
     }
-    const auto* source = FromActor(other->GetOwner());
+    const auto* source = FromActor(hit.attacker);
     const auto attackerHandle = source ? source->GetDamageSource() : TargetHandle{};
-    const auto result = DispatchHit({other->GetOwner(), position, other->GetHitParameters()},
-                                    direction, attackerHandle, other->GetKnockback());
+    const auto result = DispatchHit(hit, direction, attackerHandle, attack.GetKnockback());
     if (!result)
     {
         return;
     }
 
     auto* attacker = dynamic_cast<Character*>(attackerHandle.Resolve());
-    if (!attacker || attacker->mAttackCollider != other)
+    if (!attacker || attacker->mAttackCollider != &attack)
     {
         return;
     }
-    attacker->mOnAttackHit.Emit(AttackHitEvent{GetActor(), position, result->amount, result->remainingHp});
+    attacker->mOnAttackHit.Emit(AttackHitEvent{GetActor(), hit.position, result->amount, result->remainingHp});
 }
 
 } // namespace toy::kit

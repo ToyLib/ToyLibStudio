@@ -10,6 +10,7 @@
 #include "Environment/EnvironmentSystem.h"
 // ビルド先で実行し、OniTaiji の実際の Player と Designer の両方を検証する。
 #include "TestSupport.h"
+#include "TestBody.h"
 #include "ToyKit.h"
 #include "../../ToyKitGear/Apps/ProjectileDesigner/Editor.h"
 #include "../../Game/OniTaiji/src/FireBall.h"
@@ -2146,6 +2147,29 @@ void CheckProjectile(toy::Application& app)
             const int damage = target == targets.back() ? 9 : 0;
             CHECK(target->GetStatus()->hp == orc.parameters.GetInt("maxHp").value() - damage);
         }
+    }
+
+    // Character と通常の Prefab が重なった場合も、型に関係なく接触順で決める。
+    for (bool objectFirst : {true, false})
+    {
+        Character enemyBody(&app, character::MakeEnemyCreateInfo(orc, character::EnemyTargeting::Fixed));
+        TestProjectile shot(&app, desc);
+        tests::Body object(app);
+        auto* box = object.AddTarget(0, 0);
+        auto* enemyBox = enemyBody.GetActorHandle().Resolve()->GetComponent<toy::ColliderComponent>();
+        auto* attack = shot.GetActor()->GetComponent<toy::ColliderComponent>();
+        int enemyHits = 0;
+        enemyBody.OnAttackReceived().Connect([&](const auto&) { ++enemyHits; });
+        app.GetActorManager()->Update(.016f, false);
+        for (auto* target : {objectFirst ? box : enemyBox, objectFirst ? enemyBox : box})
+        {
+            attack->Collided(target);
+            target->Collided(attack);
+        }
+        app.GetActorManager()->Update(.016f, false);
+        CHECK(shot.HasHitHurtbox());
+        CHECK(enemyHits == (objectFirst ? 0 : 1));
+        CHECK(object.hits.size() == (objectFirst ? 1u : 0u));
     }
 
     toy::Actor enemy(&app);

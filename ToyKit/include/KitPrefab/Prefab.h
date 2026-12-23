@@ -127,6 +127,8 @@ public:
     //-------------------------------------------------------------------
     // Signal
     //-------------------------------------------------------------------
+    // 接触の有無とは別に、攻撃対象として確定したときだけ通知する。
+    Signal<AttackReceivedEvent>& OnAttackReceived() { return mOnAttackReceived; }
     Signal<CollisionEvent>& OnCollision() { return mOnCollision; }
     Signal<GroundedEvent>&  OnGrounded()  { return mOnGrounded; }
 
@@ -146,6 +148,9 @@ protected:
     void TrackLifecycleMesh(toy::SkeletalMeshComponent* mesh) { mLifecycleMesh = mesh; }
     virtual void SetNameBoardVisible(bool) {}
     virtual void StopAttacking() {}
+    // 攻撃側と受け手のどちらで接触を処理しても、確定した一組だけを渡す。
+    static void DeliverHit(const toy::ColliderComponent& hurtbox, const toy::ColliderComponent& hitbox);
+    virtual void ReceiveColliderHit(const AttackReceivedEvent& hit, const toy::ColliderComponent& hitbox);
     static Prefab* FromActor(toy::Actor* actor);
 
     toy::Application* GetApp()   const { return mApp; }
@@ -213,6 +218,7 @@ private:
     toy::GravityComponent*  mGravity  { nullptr };
     toy::SensorComponent*   mSensor   { nullptr };
 
+    Signal<AttackReceivedEvent> mOnAttackReceived;
     Signal<CollisionEvent> mOnCollision;
     Signal<GroundedEvent>  mOnGrounded;
 

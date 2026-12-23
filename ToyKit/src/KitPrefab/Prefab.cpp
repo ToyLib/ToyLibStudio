@@ -8,6 +8,7 @@
 #include "Graphics/Mesh/SkeletalMeshComponent.h"
 #include "Asset/AssetManager.h"
 #include "Physics/ColliderComponent.h"
+#include "Physics/BoundingVolumeComponent.h"
 #include "Physics/GravityComponent.h"
 #include "Physics/PhysWorld.h"
 #include "Physics/SensorComponent.h"
@@ -373,6 +374,31 @@ const toy::ColliderComponent* Prefab::GetBodyCollider() const
         return nullptr;
     }
     return mCollider->GetOwner() == mActor && mCollider->GetEnabled() ? mCollider : nullptr;
+}
+
+void Prefab::DeliverHit(const toy::ColliderComponent& hurtbox, const toy::ColliderComponent& attack)
+{
+    auto* receiver = FromActor(hurtbox.GetOwner());
+    if (!receiver || !receiver->IsActive())
+    {
+        return;
+    }
+    const auto body = hurtbox.GetBoundingVolume()->GetWorldAABB();
+    const auto hitbox = attack.GetBoundingVolume()->GetWorldAABB();
+    const Vector3 position(
+        (std::max(body.min.x, hitbox.min.x) + std::min(body.max.x, hitbox.max.x)) * 0.5f,
+        (std::max(body.min.y, hitbox.min.y) + std::min(body.max.y, hitbox.max.y)) * 0.5f,
+        (std::max(body.min.z, hitbox.min.z) + std::min(body.max.z, hitbox.max.z)) * 0.5f);
+    receiver->ReceiveColliderHit({attack.GetOwner(), position, attack.GetHitParameters()}, attack);
+}
+
+void Prefab::ReceiveColliderHit(const AttackReceivedEvent& hit, const toy::ColliderComponent&)
+{
+    mOnAttackReceived.Emit(hit);
+    if (IsActive() && !IsDefeated())
+    {
+        ReceiveHit(hit.parameters);
+    }
 }
 
 void Prefab::DetectCollisionEvents()

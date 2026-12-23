@@ -1,5 +1,6 @@
 #include <fstream>
 #include "KitProjectile/ProjectileCreateInfo.h"
+#include "KitProjectile/Projectile.h"
 #include "KitScript/LuaEngine.h"
 #include "KitProjectile/ProjectileGroup.h"
 #include "KitCore/KitStateMachine.h"
@@ -259,6 +260,52 @@ void MagicResources()
     CHECK(timer.IsReady() && !timer.IsActive());
 }
 
+void ProjectilePrefabHit()
+{
+    ProjectileCreateInfo info;
+    info.colliderHalfSize = .5f;
+    info.colliderFlags = toy::C_PLAYER_TEAM | toy::C_HITBOX;
+    info.hitParameters = {{"damage", 7}, {"fire", 2}};
+    // 弾を二つの標的の前・間・後に作る。接触順は常に後から生成した標的が先。
+    for (int shotIndex = 0; shotIndex <= 2; ++shotIndex)
+    {
+        toy::Application app;
+        std::unique_ptr<Projectile> shot;
+        std::vector<std::unique_ptr<Body>> targets;
+        for (int i = 0; i < 3; ++i)
+        {
+            if (i == shotIndex) shot = std::make_unique<Projectile>(&app, info);
+            else targets.push_back(std::make_unique<Body>(app));
+        }
+        auto* second = targets.front()->AddTarget(0, 0);
+        auto* first = targets.back()->AddTarget(0, 0);
+        Body ally(app), defeated(app);
+        auto* friendly = ally.AddCollider(0, toy::C_PLAYER_TEAM | toy::C_HURTBOX);
+        auto* dead = defeated.AddTarget(0, 0);
+        defeated.defeated = true;
+        auto* attack = shot->GetActorHandle().Resolve()->GetComponent<toy::ColliderComponent>();
+        int received = 0;
+        targets.back()->OnAttackReceived().Connect([&](const AttackReceivedEvent& hit) {
+            CHECK(shot->HasHitHurtbox() && !attack->GetEnabled());
+            CHECK(hit.attacker == attack->GetOwner() && hit.parameters == info.hitParameters);
+            ++received;
+            shot->OnCollision().Emit({second}); // 通知中の再入でも対象を増やさない。
+        });
+        targets.front()->OnAttackReceived().Connect([](const auto&) { CHECK(false); });
+        app.GetActorManager()->Update(.016f, false);
+        for (auto* target : {friendly, dead, first, second})
+        {
+            attack->Collided(target);
+            target->Collided(attack);
+        }
+        app.GetActorManager()->Update(.016f, false);
+        app.GetActorManager()->Update(.016f, false);
+        CHECK(received == 1 && targets.back()->hits.size() == 1);
+        CHECK(targets.back()->hits.front() == info.hitParameters);
+        CHECK(targets.front()->hits.empty() && ally.hits.empty() && defeated.hits.empty());
+    }
+}
+
 void ProjectileLuaIsolation()
 {
     const int baseline = LuaEngine::LiveStates();
@@ -453,6 +500,7 @@ void RunBehaviorTests()
     PatrolDestinations();
     RoundTiming();
     MagicResources();
+    ProjectilePrefabHit();
     ProjectileLuaIsolation();
     ProjectileFlight();
     ConfirmedMenu();

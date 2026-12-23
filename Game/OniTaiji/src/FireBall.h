@@ -29,7 +29,7 @@ public:
 
     // lockedTarget: 持ち主が今ロックしている相手（無ければ nullptr）。
     // 発射時の相手と同じ間だけ追尾する。
-    // キャラに命中したことを検出したフレームだけ true を返す。
+    // 相手の被弾判定に命中したフレームだけ true を返す。
     bool Update(float deltaTime, const toy::ColliderComponent* lockedTarget);
 
     // Update で命中を処理してから呼ぶ。飛行中と燃焼中で終了条件が異なる。

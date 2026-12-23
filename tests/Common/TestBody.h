@@ -25,6 +25,8 @@ struct Body final : Prefab
     void CrossFadeAnimation(int clip, float, toy::AnimFlags) override { blends.push_back(clip); }
     bool IsDefeated() const override { return defeated; }
     bool defeated = false;
+    std::vector<toy::IntParameters> hits;
+    void ReceiveHit(const toy::IntParameters& hit) override { hits.push_back(hit); }
 
     using Prefab::GetActor;
     using Prefab::GetSensorHits;

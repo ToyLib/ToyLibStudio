@@ -94,7 +94,6 @@ public:
     bool IsEnemyTeamBody() const;
     Signal<DamageEvent>& OnDamaged() { return mOnDamaged; }
     Signal<AttackHitEvent>& OnAttackHit() { return mOnAttackHit; }
-    Signal<AttackReceivedEvent>& OnAttackReceived() { return mOnAttackReceived; }
     Signal<AttackActiveEvent>& OnAttackActive() { return mOnAttackActive; }
     bool IsDefeated() const override;
     toy::Knockback GetAttackKnockback() const { return mDesc.knockback; }
@@ -160,9 +159,8 @@ private:
     friend class detail::CharacterCombat;
     void StopAttacking() override;
     bool MoveUntilWall(Vector3 step);
-    friend class Projectile;
     void HandleCollision(const CollisionEvent& event);
-    void ReceiveColliderHit(toy::ColliderComponent* other);
+    void ReceiveColliderHit(const AttackReceivedEvent& hit, const toy::ColliderComponent& hitbox) override;
 
     void UpdateMode();
     void UpdateMovableRecovery();
@@ -202,7 +200,6 @@ private:
     std::optional<Vector3> mFootstepPosition;
     Signal<DamageEvent> mOnDamaged;
     Signal<AttackHitEvent> mOnAttackHit;
-    Signal<AttackReceivedEvent> mOnAttackReceived;
     Signal<AttackActiveEvent> mOnAttackActive;
     std::vector<toy::ColliderComponent*> mPreviousHitboxes;
     std::vector<toy::ColliderComponent*> mCurrentHitboxes;
