@@ -3,7 +3,6 @@
 #include "Utils/Log.h"
 #include <algorithm>
 #include <cmath>
-#include <numbers>
 #include <stdexcept>
 
 namespace toy::kit {
@@ -11,7 +10,7 @@ namespace toy::kit {
 GroupBehavior::GroupBehavior(OrbitDesc desc, float speed, ProjectileBehavior behavior)
     : mDesc(desc), mSpeed(speed), mBehavior(std::move(behavior))
 {
-    if (desc.count < 1 || desc.count > 4096 || !std::isfinite(desc.radius) || desc.radius <= 0 ||
+    if (!std::isfinite(desc.startDeg) || !(desc.arcDeg > 0 && desc.arcDeg <= 360) || desc.count < 1 || desc.count > 4096 || !std::isfinite(desc.radius) || desc.radius <= 0 ||
         !std::isfinite(desc.orbitSec) || desc.orbitSec < 0 || !std::isfinite(desc.intervalSec) ||
         desc.intervalSec < 0 || !std::isfinite(speed) || speed < 0 || !std::isfinite(speed / desc.radius))
         throw std::invalid_argument("Invalid orbit");
@@ -42,10 +41,13 @@ void GroupBehavior::Tick(float dt)
 
 OrbitStep GroupBehavior::Slot(int index) const
 {
-    const float angle = mTime * (mSpeed / mDesc.radius) + 2 * std::numbers::pi_v<float> * index / mDesc.count;
+    const int divisions = mDesc.arcDeg == 360 ? mDesc.count : std::max(1, mDesc.count - 1);
+    const float angle = (mDesc.orbitSec == 0 && !mBehavior ? 0.f : mTime) * (mSpeed / mDesc.radius)
+        + Math::ToRadians(mDesc.startDeg + mDesc.arcDeg * index / divisions);
     const float x = std::cos(angle), z = std::sin(angle);
-    return {Vector3(x, 0, z) * mDesc.radius, Vector3(-z, 0, x),
-            mReleasedAt >= 0 && mTime >= mReleasedAt + mDesc.intervalSec * index};
+    const bool release = mReleasedAt >= 0 && mTime >= mReleasedAt + mDesc.intervalSec * index;
+    const Vector3 radial(x, 0, z);
+    return {radial * mDesc.radius, release && mDesc.radial ? radial : Vector3(-z, 0, x), release};
 }
 
 ProjectileGroup::ProjectileGroup(GroupBehavior behavior) : mBehavior(std::move(behavior)) {}

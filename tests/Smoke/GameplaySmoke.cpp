@@ -11,6 +11,8 @@
 // ビルド先で実行し、OniTaiji の実際の Player と Designer の両方を検証する。
 #include "TestSupport.h"
 #include "ToyKit.h"
+#include "../../ToyKitGear/Apps/ProjectileDesigner/Editor.h"
+#include "../../Game/OniTaiji/src/FireBall.h"
 #include "../../Game/OniTaiji/src/CastActor.h"
 #include "KitScene/SceneAudio.h"
 #include "KitCharacter/CharacterFactory.h"
@@ -1804,8 +1806,69 @@ void CheckLocalLights(toy::Application& app)
     CHECK(lights.size() == initial);
 }
 
+void CheckFlightEditor(toy::Application& app)
+{
+    namespace fs = std::filesystem;
+    const auto root = fs::temp_directory_path() / ("ProjectileEditor_" + std::to_string(SDL_GetTicksNS()));
+    const auto projection = app.GetRenderer()->GetProjectionMatrix();
+    const auto view = app.GetRenderer()->GetViewMatrix();
+    studio::projectile_editor::Editor editor(app);
+    editor.pending.clear();
+    editor.game = root;
+    editor.particles = ParticleIds(app);
+    editor.Open("Game/OniTaiji/KitGear/Projectiles/OrbitVolley.json");
+    editor.Start();
+    editor.Update(.016f);
+    CHECK(editor.shots.size() == 8 && editor.Lock() && editor.diagnostic.empty());
+    editor.Open("Game/OniTaiji/KitGear/Projectiles/FireBall.json");
+    CHECK(editor.draft.particle == "FireBall");
+    editor.id = "Volley";
+    editor.draft.orbit = OrbitDesc{8, 2, .25f, .125f, 30, 120, true};
+    editor.draft.motion = {4, 0, 3};
+    editor.draft.groupLua = "function onTick(t) if t >= .25 then return 'Release' end return 'Orbit' end";
+    editor.draft.individualLua = "function onTick(t) if t < .125 then return 'Stop' end return 'Straight' end";
+    editor.Save();
+    const auto file = editor.opened;
+    editor.Open(file);
+    editor.aiming = false;
+    editor.Start();
+    CHECK(editor.shots.size() == 8 && editor.group);
+    DrawPreview([&] { editor.Draw(); });
+
+    const auto flight = ReadFlight(file);
+    auto pattern = flight.Group();
+    ProjectileGroup group(pattern);
+    const auto data = character::ReadCharacter("Game/OniTaiji/KitGear/Characters/Toby.json");
+    Character shooter(&app, character::MakePlayerCreateInfo(data));
+    std::vector<std::unique_ptr<onitaiji::FireBall>> volley;
+    for (int i = 0; i < pattern.Count(); ++i)
+    {
+        auto& ball = volley.emplace_back(std::make_unique<onitaiji::FireBall>(&app, pattern.Slot(i).offset,
+            Vector3::UnitZ, nullptr, shooter, flight, toy::IntParameters{}));
+        group.Attach(i, ball->Body());
+    }
+    for (int frame = 0; frame < 11; ++frame)
+    {
+        editor.Update(.125f);
+        group.Update(.125f, Vector3::Zero);
+        for (size_t i = 0; i < volley.size(); ++i)
+        {
+            volley[i]->Update(.125f, nullptr);
+            CHECK(volley[i]->Body().GetPosition() == editor.shots.at(i)->GetPosition());
+        }
+    }
+    CHECK(group.Empty() && editor.group->Empty());
+    CHECK(editor.trails[0][2] == editor.trails[0][3]);
+    CHECK(editor.trails[0].back().LengthSq() > 9);
+    app.GetRenderer()->WaitIdle();
+    app.GetCameraManager()->SetManualView(view);
+    app.GetRenderer()->SetProjectionMatrix(projection);
+    fs::remove_all(root);
+}
+
 void CheckProjectile(toy::Application& app)
 {
+    CheckFlightEditor(app);
     ProjectileDesc desc;
     desc.colliderHalfSize = .5f;
     desc.colliderFlags = toy::C_PLAYER_TEAM | toy::C_HITBOX;

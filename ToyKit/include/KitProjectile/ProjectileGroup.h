@@ -14,6 +14,9 @@ struct OrbitDesc
     float radius = 2;
     float orbitSec = 1;
     float intervalSec = 0;
+    float startDeg = 0;
+    float arcDeg = 360;
+    bool radial = false;
 };
 
 struct OrbitStep

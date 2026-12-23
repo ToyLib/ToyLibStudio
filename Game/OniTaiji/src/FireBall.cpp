@@ -12,7 +12,7 @@ constexpr float kExplodeSec = 0.35f; // 爆発の長さ（kBurnSec より短く�
 toy::kit::ProjectileDesc MakeFireBallDesc(toy::Application* app, toy::Knockback knockback, const toy::kit::FlightDesc& flight, const toy::IntParameters& hitParameters)
 {
     toy::kit::ProjectileDesc desc;
-    const auto p = toy::kit::LoadParticle(*app, "FireBall");
+    const auto p = toy::kit::LoadParticle(*app, flight.particle);
     if (!p.id.empty()) desc.effect.particle = p;
     // 溜めの間も Projectile の寿命は進むので、飛行に使う時間と合算する。
     desc.lifeTime           = flight.motion.chargeSec + flight.flightSec;

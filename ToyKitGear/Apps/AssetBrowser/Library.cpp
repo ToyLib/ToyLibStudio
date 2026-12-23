@@ -152,6 +152,10 @@ std::string Library::Designer(const Path& file) const
     {
         return "ObjectDesigner";
     }
+    if (folder == "KitGear/Projectiles")
+    {
+        return "ProjectileDesigner";
+    }
     if (Inside(folder,"KitGear/Particles"))
     {
         return "ParticleDesigner";

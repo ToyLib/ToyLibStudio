@@ -9,6 +9,7 @@ namespace toy::kit {
 // 飛行の設定は見た目や陣営から独立し、同じ粒子で複数の軌道を使える。
 struct FlightDesc
 {
+    std::string particle;
     ProjectileMotionDesc motion{25, .3f, 3};
     float flightSec = 1.5f;
     std::optional<OrbitDesc> orbit;

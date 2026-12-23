@@ -1,0 +1,19 @@
+{
+  "format": "ToyKit.Flight.1",
+  "particle": "FireBall",
+  "speed": 5,
+  "chargeSec": 0,
+  "homingRate": 3,
+  "flightSec": 3.5,
+  "orbit": {
+    "count": 8,
+    "radius": 2,
+    "startDeg": 0,
+    "arcDeg": 360,
+    "radial": true,
+    "orbitSec": 0.75,
+    "intervalSec": 0.1
+  },
+  "groupLua": "function onTick(t, dt)\n  if t < 0.75 then return 'Orbit' end\n  return 'Release'\nend",
+  "individualLua": "function onTick(t, dt, locked)\n  if t < 0.35 then return 'Straight' end\n  if t < 0.55 then return 'Stop' end\n  return 'Home'\nend"
+}

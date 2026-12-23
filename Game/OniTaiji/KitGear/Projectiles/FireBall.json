@@ -1,5 +1,6 @@
 {
   "format": "ToyKit.Flight.1",
+  "particle": "FireBall",
   "speed": 25,
   "chargeSec": 0.3,
   "homingRate": 3,
