@@ -2,7 +2,7 @@
 
 > TestRPG に関する記述は削除前の記録です。参照時はコミット `1b455977` の `Game/TestRPG` を使用してください。
 
-[ToyKit API リファレンス目次](../../reference/toykit/README.md)
+[ToyKit API リファレンス目次](../../reference/toykit/README.md) · [飛翔体と弾幕の制御計画](projectile-behavior.md)
 
 今の ToyKit で、シーンの遷移、Prefab の配置、行動の差し替え、ゲーム側への通知まで組み立てられます。次に埋めたいのは、購読やオブジェクトの寿命と、複数シーンで繰り返し書く初期化です。
 
