@@ -11,6 +11,7 @@
 #include <array>
 #include <filesystem>
 #include <limits>
+#include "GearUI/EditorUI.h"
 
 namespace toy::kit::gear {
 
@@ -249,7 +250,7 @@ private:
         }
         ImGui::SetItemTooltip("配置を複製します。参照先のアセットは共有します。");
         ImGui::SameLine();
-        if (ImGui::Button("Remove"))
+        if (toy::kit::gear::editor::DangerButton("Remove"))
         {
             if (auto* preview = OceanPreview(draft,draft.groundIndex,scene))
             {

@@ -1,3 +1,5 @@
+#include "GearUI/Text.h"
+#include "Utils/JsonHelper.h"
 #include "Input/ToolShortcuts.h"
 #include "Utils/Log.h"
 #include "GearUI/ImGuiSystem.h"
@@ -47,6 +49,64 @@ void BeginPlatformFrame(SDL_Window* window)
     ImGui_ImplSDL3_NewFrame();
 }
 
+// 全ツール共通の配色と余白。強調色は1色にし、通常の操作は灰青にそろえる。
+void ApplyStyle(ImGuiStyle& style)
+{
+    style.FontSizeBase = 16;
+    style.WindowPadding = {14, 12};
+    style.FramePadding = {9, 5};
+    style.ItemSpacing = {8, 7};
+    style.ItemInnerSpacing = {7, 5};
+    style.WindowRounding = 6;
+    style.ChildRounding = 6;
+    style.PopupRounding = 6;
+    style.FrameRounding = 5;
+    style.GrabRounding = 5;
+    style.TabRounding = 5;
+    style.ScrollbarSize = 12;
+
+    const ImVec4 accent{.35f, .80f, .74f, 1};
+    auto set = [&](ImGuiCol id, ImVec4 color) { style.Colors[id] = color; };
+    set(ImGuiCol_Text, {.90f, .93f, .95f, 1});
+    set(ImGuiCol_TextDisabled, {.52f, .58f, .65f, 1});
+    set(ImGuiCol_WindowBg, {.06f, .08f, .11f, 1});
+    set(ImGuiCol_PopupBg, {.08f, .11f, .15f, 1});
+    set(ImGuiCol_Border, {.20f, .26f, .33f, 1});
+    set(ImGuiCol_Separator, {.20f, .26f, .33f, 1});
+    set(ImGuiCol_FrameBg, {.11f, .15f, .20f, 1});
+    set(ImGuiCol_FrameBgHovered, {.15f, .21f, .27f, 1});
+    set(ImGuiCol_FrameBgActive, {.17f, .25f, .32f, 1});
+    set(ImGuiCol_Button, {.17f, .22f, .29f, 1});
+    set(ImGuiCol_ButtonHovered, {.23f, .31f, .40f, 1});
+    set(ImGuiCol_ButtonActive, {.13f, .18f, .24f, 1});
+    set(ImGuiCol_Header, {.12f, .25f, .29f, 1});
+    set(ImGuiCol_HeaderHovered, {.15f, .32f, .36f, 1});
+    set(ImGuiCol_HeaderActive, {.11f, .28f, .31f, 1});
+    set(ImGuiCol_Tab, {.09f, .13f, .17f, 1});
+    set(ImGuiCol_TabHovered, {.15f, .32f, .36f, 1});
+    set(ImGuiCol_TabSelected, {.12f, .28f, .32f, 1});
+    set(ImGuiCol_TabSelectedOverline, accent);
+    set(ImGuiCol_CheckMark, accent);
+    set(ImGuiCol_SliderGrab, {.30f, .66f, .62f, 1});
+    set(ImGuiCol_SliderGrabActive, accent);
+    set(ImGuiCol_TitleBgActive, {.09f, .13f, .17f, 1});
+}
+
+// 利用者の好みなので、アプリ設定の developerMode.language で選ぶ。未指定は日本語。
+void LoadLanguage()
+{
+    nlohmann::json settings;
+    std::string language;
+    if (JsonHelper::LoadWithUserOverride("ToyLib/Settings/Application_Settings.json",
+                                              "Game/Settings/System/Application_Settings.json",
+                                              settings, /*createUserFile=*/false) &&
+        settings.contains("developerMode"))
+    {
+        JsonHelper::GetString(settings["developerMode"], "language", language);
+    }
+    SetLanguage(language == "en" ? Language::English : Language::Japanese);
+}
+
 } // namespace
 
 void ImGuiSystem::ConfigureContext(const std::string& font)
@@ -55,25 +115,25 @@ void ImGuiSystem::ConfigureContext(const std::string& font)
     // パネルの配置やログを作業ディレクトリの既定ファイルに書き出さない。
     io.IniFilename = nullptr;
     io.LogFilename = nullptr;
-    io.Fonts->AddFontDefaultVector();
-    if (!font.empty())
+    // 英字と日本語の大きさと太さをそろえるため、同じ書体を本文に使う。
+    // 2つ目はコード編集用の等幅フォントで、日本語だけ本文の書体で補う。
+    auto merge = [&] {
+        if (!font.empty())
+        {
+            ImFontConfig config;
+            config.MergeMode = true;
+            io.Fonts->AddFontFromFileTTF(font.c_str(), 0, &config);
+        }
+    };
+    if (font.empty() || !io.Fonts->AddFontFromFileTTF(font.c_str()))
     {
-        ImFontConfig config;
-        config.MergeMode = true;
-        ImGui::GetIO().Fonts->AddFontFromFileTTF(font.c_str(), 0, &config);
+        io.Fonts->AddFontDefaultVector();
+        merge();
     }
-    auto& style = ImGui::GetStyle();
-    style.FontSizeBase = 16;
-    style.FrameRounding = 4;
-    style.GrabRounding = 4;
-    style.Colors[ImGuiCol_Button] = {0.16f, 0.23f, 0.30f, 1};
-    style.Colors[ImGuiCol_ButtonHovered] = {0.23f, 0.35f, 0.45f, 1};
-    style.Colors[ImGuiCol_ButtonActive] = {0.11f, 0.28f, 0.37f, 1};
-    style.WindowPadding = {14, 12};
-    style.FramePadding = {8, 5};
-    style.ItemSpacing = {6, 6};
-    style.Colors[ImGuiCol_WindowBg] = {0.06f, 0.08f, 0.11f, 1};
-    style.Colors[ImGuiCol_Header] = {0.12f, 0.22f, 0.29f, 1};
+    io.Fonts->AddFontDefaultVector();
+    merge();
+    ApplyStyle(ImGui::GetStyle());
+    LoadLanguage();
 }
 
 struct ImGuiSystem::Backend

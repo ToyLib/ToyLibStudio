@@ -11,6 +11,11 @@
 #include "Camera/CameraManager.h"
 #include "Asset/AssetManager.h"
 #include "Asset/Geometry/Mesh.h"
+#include "GearUI/EditorUI.h"
+#include "GearUI/Text.h"
+
+using toy::kit::gear::Label;
+using toy::kit::gear::Tr;
 
 namespace character_designer {
 
@@ -50,7 +55,7 @@ public:
             const auto mesh = assets->GetMesh(mount, path);
             if (!mesh)
             {
-                throw std::runtime_error("モデルを読み込めません。 " + data.model);
+                throw std::runtime_error(Tr("Cannot load the model. ") + data.model);
             }
             if (const auto issue = MotionIssue(data, mesh->GetAnimationClips().size()); !issue.empty())
             {
@@ -133,7 +138,7 @@ public:
             }
             if (single == "ToyKit.SetLight")
             {
-                if (c.appearance.lights.empty()) throw std::runtime_error("Appearance でライトを追加してください。");
+                if (c.appearance.lights.empty()) throw std::runtime_error(Tr("Add a light in Appearance."));
                 const auto& light = c.appearance.lights.front().light;
                 previewAction.lightName = light.name;
                 previewAction.enabled = !light.enabled;
@@ -351,7 +356,7 @@ public:
         }
         catch (const std::exception& e)
         {
-            reloadStatus = std::string("前の版を継続中  ") + e.what();
+            reloadStatus = std::string(Tr("Keeping the previous version  ")) + e.what();
             return false;
         }
     }
@@ -362,7 +367,7 @@ public:
     void Controls(bool& top)
     {
         const bool paused = mode != toy::SimulationMode::Running;
-        if (ImGui::Button(paused ? "Resume" : "Pause"))
+        if (ImGui::Button(paused ? "Resume" : Label("Pause")))
         {
             SetPaused(!paused);
         }
@@ -378,7 +383,7 @@ public:
             ImGui::TextDisabled("Patrol preview: X -3 m / +3 m");
         }
         ImGui::SameLine();
-        ImGui::Checkbox("Top view", &top);
+        ImGui::Checkbox(Label("Top view"), &top);
         ImGui::Text("State   %s   %.2f s", Machine().Current().c_str(), Machine().Elapsed());
         ImGui::TextWrapped("Reason   %s", actor->Reason().c_str());
         ImGui::Text("Resume   %s", Machine().Depth() > 1 ? Machine().ReturnTo().c_str() : "-");
@@ -402,7 +407,7 @@ public:
             {
                 PlaceEnemy();
             }
-            if (ImGui::Button("Remove enemy"))
+            if (toy::kit::gear::editor::DangerButton("Remove enemy"))
             {
                 RemoveEnemy();
             }
@@ -455,9 +460,9 @@ public:
         ImGui::BeginDisabled(!pinned.empty());
         ImGui::Checkbox("Auto Agent", &autoAgent);
         ImGui::EndDisabled();
-        if (ImGui::BeginCombo("Pin state", pinned.empty() ? "Off" : pinned.c_str()))
+        if (ImGui::BeginCombo("Pin state", pinned.empty() ? Tr("Off") : pinned.c_str()))
         {
-            if (ImGui::Selectable("Off", pinned.empty()))
+            if (ImGui::Selectable(Label("Off"), pinned.empty()))
             {
                 Pin({});
             }
@@ -470,7 +475,7 @@ public:
             }
             ImGui::EndCombo();
         }
-        ImGui::TextWrapped("別の状態に固定すると Reset で復帰先を破棄します。固定中は自動・手動の遷移を停止します。");
+        ImGui::TextWrapped("%s", Tr("Locking to another state discards the return target on Reset. Transitions stop while locked."));
         std::string stack;
         for (const auto& id : Machine().Stack())
         {
@@ -482,7 +487,7 @@ public:
             DrawGraph(definition, Machine().Current(), previousState, actor->Reason());
         }
         ImGui::SeparatorText("Manual Transition");
-        ImGui::TextDisabled("次の更新で一度だけ実行。グラフには保存されません。");
+        ImGui::TextDisabled("%s", Tr("Runs once on the next update. Not saved in the graph."));
         ImGui::BeginDisabled(!pinned.empty());
         ImGui::Combo("Operation", &operation, "Change\0Push\0Pop\0Reset\0");
         const bool pop = operation == int(rt::Operation::Pop);

@@ -5,6 +5,11 @@
 #include <imgui_stdlib.h>
 #include <algorithm>
 #include <cmath>
+#include "GearUI/EditorUI.h"
+#include "GearUI/Text.h"
+
+using toy::kit::gear::Label;
+using toy::kit::gear::Tr;
 
 namespace character_designer {
 
@@ -52,22 +57,22 @@ struct MarkerPanel
 
     void Draw(Markers& markers, float& height, bool& top)
     {
-        if (ImGui::Button("+ Marker"))
+        if (ImGui::Button(Label("+ Marker")))
         {
             Add(markers, {0, height, 0});
         }
         if (markers.empty())
         {
-            ImGui::TextWrapped("顔や胸など、カメラで注視する位置を追加します。");
+            ImGui::TextWrapped("%s", Tr("Add points for the camera to look at, such as the face or chest."));
             return;
         }
         ImGui::SameLine();
-        if (ImGui::Button("Duplicate"))
+        if (ImGui::Button(Label("Duplicate")))
         {
             Add(markers, markers[selected].position);
         }
         ImGui::SameLine();
-        if (ImGui::Button("Delete"))
+        if (toy::kit::gear::editor::DangerButton(Label("Delete")))
         {
             Remove(markers);
             return;
@@ -78,7 +83,7 @@ struct MarkerPanel
             {
                 ImGui::PushID(static_cast<int>(i));
                 const auto& id = markers[i].id;
-                if (ImGui::Selectable(id.empty() ? "(empty)" : id.c_str(), i == selected))
+                if (ImGui::Selectable(id.empty() ? Label("(empty)") : id.c_str(), i == selected))
                 {
                     selected = i;
                 }
@@ -88,16 +93,16 @@ struct MarkerPanel
         }
         auto& marker = markers[selected];
         ImGui::PushID(static_cast<int>(selected));
-        ImGui::InputText("Marker ID", &marker.id);
+        ImGui::InputText(Label("Marker ID"), &marker.id);
         ImGui::DragFloat3("X / Y / Z", marker.position.data(), .01f, 0, 0, "%.3f");
-        if (ImGui::Button("この高さを見る") && std::isfinite(marker.position[1]))
+        if (ImGui::Button(Tr("Look at this height")) && std::isfinite(marker.position[1]))
         {
             height = marker.position[1];
             top = false;
             visible = true;
         }
-        ImGui::TextWrapped("足元を原点とする固定位置です。Y は高さ、+Z は前方です。モーションには追従しません。");
-        ImGui::TextWrapped("ID を変更・削除した場合はシナリオの lookAt.marker も確認してください。");
+        ImGui::TextWrapped("%s", Tr("A fixed position from the feet. Y is height, +Z is forward. It does not follow motions."));
+        ImGui::TextWrapped("%s", Tr("If you rename or delete an ID, check lookAt.marker in scenarios too."));
         ImGui::PopID();
     }
 };

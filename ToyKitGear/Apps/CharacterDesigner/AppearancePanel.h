@@ -9,6 +9,11 @@
 #include <imgui.h>
 #include <imgui_stdlib.h>
 #include <algorithm>
+#include "GearUI/Text.h"
+
+using toy::kit::gear::Items;
+using toy::kit::gear::Label;
+using toy::kit::gear::Tr;
 
 namespace character_designer {
 
@@ -44,30 +49,30 @@ public:
     void Draw(CharacterDesc& c)
     {
         auto& look = c.appearance;
-        ImGui::SeparatorText("Rendering");
-        ImGui::Checkbox("Toon", &look.toon);
-        ImGui::SetItemTooltip("陰影を段階的に描画します。輪郭は Toon がオフでも表示できます。");
+        ImGui::SeparatorText(Tr("Rendering"));
+        ImGui::Checkbox(Label("Toon"), &look.toon);
+        ImGui::SetItemTooltip("%s", Tr("Draws shading in steps. The outline can be shown even when Toon is off."));
         float width = (look.contour - 1.f) * 100.f;
-        if (ImGui::DragFloat("Outline width", &width, .01f, -10.f, 20.f, "%.2f%%", ImGuiSliderFlags_AlwaysClamp))
+        if (ImGui::DragFloat(Label("Outline width"), &width, .01f, -10.f, 20.f, "%.2f%%", ImGuiSliderFlags_AlwaysClamp))
         {
             look.contour = 1.f + width / 100.f;
         }
-        ImGui::SetItemTooltip("輪郭用のモデルの拡縮率です。0%% 以下で非表示。0.1〜1%% から試してください。");
-        ImGui::SeparatorText("Assets");
-        if (ImGui::Button("Refresh assets"))
+        ImGui::SetItemTooltip("%s", Tr("Scale of the outline model. 0% or less hides it. Try 0.1-1% first."));
+        ImGui::SeparatorText(Tr("Assets"));
+        if (ImGui::Button(Label("Refresh assets")))
         {
             Scan();
         }
-        ImGui::TextWrapped("画像は KitGear/Textures、足音は KitGear/SE から選びます。None で設定を解除できます。");
-        ImGui::SeparatorText("Sound");
+        ImGui::TextWrapped("%s", Tr("Images come from KitGear/Textures and footsteps from KitGear/SE. Choose None to clear."));
+        ImGui::SeparatorText(Tr("Sound"));
         soundPanelVisible = true;
-        if (Pick("Footstep WAV", c.footstepSound, sounds))
+        if (Pick(Label("Footstep WAV"), c.footstepSound, sounds))
         {
             StopPreview();
         }
         ImGui::BeginDisabled(c.footstepSound.empty());
         int volume = static_cast<int>(c.footstepVolume * 100.f + .5f);
-        if (ImGui::SliderInt("Footstep Volume", &volume, 0, 100, "%d%%", ImGuiSliderFlags_AlwaysClamp))
+        if (ImGui::SliderInt(Label("Footstep Volume"), &volume, 0, 100, "%d%%", ImGuiSliderFlags_AlwaysClamp))
         {
             c.footstepVolume = volume / 100.f;
             if (previewSound->IsPlaying())
@@ -75,7 +80,7 @@ public:
                 previewSound->SetVolume(c.footstepVolume);
             }
         }
-        if (ImGui::Button(previewSound->IsPlaying() ? "Stop##Footstep" : "Preview##Footstep"))
+        if (ImGui::Button(previewSound->IsPlaying() ? Label("Stop##Footstep") : Label("Preview##Footstep")))
         {
             if (previewSound->IsPlaying())
             {
@@ -89,59 +94,59 @@ public:
         ImGui::EndDisabled();
         if (previewFailed)
         {
-            ImGui::TextWrapped("足音を再生できません。WAV ファイルと音声出力を確認してください。");
+            ImGui::TextWrapped("%s", Tr("Cannot play the footstep. Check the WAV file and audio device."));
         }
-        ImGui::SeparatorText("Name board");
-        if (Pick("Font", look.font, fonts))
+        ImGui::SeparatorText(Tr("Name board"));
+        if (Pick(Label("Font"), look.font, fonts))
         {
             dirty = true;
         }
         ImGui::BeginDisabled(look.font.empty());
-        ImGui::InputText("Name", &c.name);
-        if (ImGui::SliderInt("Font size", &look.fontSize, 1, 256, "%d", ImGuiSliderFlags_AlwaysClamp))
+        ImGui::InputText(Label("Name"), &c.name);
+        if (ImGui::SliderInt(Label("Font size"), &look.fontSize, 1, 256, "%d", ImGuiSliderFlags_AlwaysClamp))
         {
             dirty = true;
         }
-        ImGui::SliderFloat("Height", &look.nameHeight, -5, 30, "%.2f", ImGuiSliderFlags_AlwaysClamp);
-        ImGui::Checkbox("Use Scene Settings", &look.useSceneNameBoard);
+        ImGui::SliderFloat(Label("Height"), &look.nameHeight, -5, 30, "%.2f", ImGuiSliderFlags_AlwaysClamp);
+        ImGui::Checkbox(Label("Use Scene Settings"), &look.useSceneNameBoard);
         if (look.useSceneNameBoard)
         {
-            ImGui::TextWrapped("ゲームではシーンの表示距離を使用します。ここでは距離制限なしで表示します。");
+            ImGui::TextWrapped("%s", Tr("The game uses the scene's display distance. It is shown here without a distance limit."));
         }
         ImGui::BeginDisabled(look.useSceneNameBoard);
-        ImGui::DragFloat("Max Distance", &look.nameMaxDistance, 0.1f, 0, 1000, "%.1f", ImGuiSliderFlags_AlwaysClamp);
+        ImGui::DragFloat(Label("Max Distance"), &look.nameMaxDistance, 0.1f, 0, 1000, "%.1f", ImGuiSliderFlags_AlwaysClamp);
         ImGui::BeginDisabled(look.nameMaxDistance <= 0);
-        ImGui::DragFloat("Fade Distance", &look.nameFadeDistance, 0.1f, 0, 1000, "%.1f", ImGuiSliderFlags_AlwaysClamp);
+        ImGui::DragFloat(Label("Fade Distance"), &look.nameFadeDistance, 0.1f, 0, 1000, "%.1f", ImGuiSliderFlags_AlwaysClamp);
         ImGui::EndDisabled();
-        ImGui::TextWrapped("最大距離が 0 なら常時表示。最大距離の手前から指定した幅でフェードします。");
+        ImGui::TextWrapped("%s", Tr("A max distance of 0 always shows it. It fades over the given width before the max distance."));
         ImGui::EndDisabled();
-        if (ImGui::ColorEdit3("Color", look.nameColor.data()))
+        if (ImGui::ColorEdit3(Label("Color"), look.nameColor.data()))
         {
             dirty = true;
         }
-        ImGui::Checkbox("Show HP", &look.showHpOnNameBoard);
+        ImGui::Checkbox(Label("Show HP"), &look.showHpOnNameBoard);
         ImGui::EndDisabled();
         if (!look.font.empty() && c.name.empty())
         {
-            ImGui::TextWrapped("名前を入力すると表示されます。");
+            ImGui::TextWrapped("%s", Tr("Enter a name to show it."));
         }
 
-        ImGui::SeparatorText("Lock-on");
-        ImGui::TextWrapped("Candidate は選択候補、Locked はロックオン中に足元に表示する画像です。");
-        ImGui::Checkbox("Fit to Ground Plane", &look.fitToGroundPlane);
-        ImGui::SetItemTooltip("地面より高い Plane や Ocean の表面に足元のマークを合わせます。");
-        if (Pick("Candidate", look.candidateTexture, images))
+        ImGui::SeparatorText(Tr("Lock-on"));
+        ImGui::TextWrapped("%s", Tr("Candidate and Locked are the images shown at the feet of a lock-on candidate and a locked target."));
+        ImGui::Checkbox(Label("Fit to Ground Plane"), &look.fitToGroundPlane);
+        ImGui::SetItemTooltip("%s", Tr("Places the foot mark on a Plane or Ocean surface above the ground."));
+        if (Pick(Label("Candidate"), look.candidateTexture, images))
         {
             preview = 1;
             dirty = true;
         }
-        if (Pick("Locked", look.lockedTexture, images))
+        if (Pick(Label("Locked"), look.lockedTexture, images))
         {
             preview = 2;
             dirty = true;
         }
-        ImGui::TextWrapped("プレビューだけに表示するマークを選びます。");
-        if (ImGui::Combo("Preview", &preview, "Off\0Candidate\0Locked\0"))
+        ImGui::TextWrapped("%s", Tr("Selects the mark shown in this preview only."));
+        if (ImGui::Combo(Label("Preview"), &preview, Items("Off\0Candidate\0Locked\0")))
         {
             dirty = true;
         }
@@ -168,7 +173,7 @@ public:
             board->SetFont(look.font.empty() ? nullptr : assets.GetFont(fontMount, fontRelative, look.fontSize));
             if (!look.font.empty() && !board->GetFont())
             {
-                warning = "フォントを読み込めません。";
+                warning = Tr("Cannot load the font. ");
             }
             const auto& rgb = look.nameColor;
             board->SetColor(Vector3(rgb[0], rgb[1], rgb[2]));
@@ -177,7 +182,7 @@ public:
             marker->SetTexture(!preview || path.empty() ? nullptr : assets.GetTexture(textureMount, textureRelative));
             if (preview && !path.empty() && !marker->GetTexture())
             {
-                warning += "画像を読み込めません。";
+                warning += Tr("Cannot load the image. ");
             }
             dirty = false;
         }
@@ -226,13 +231,13 @@ private:
     bool Pick(const char* label, std::string& value, const std::vector<std::string>& paths)
     {
         bool changed = false;
-        if (ImGui::BeginCombo(label, value.empty() ? "None" : value.c_str()))
+        if (ImGui::BeginCombo(label, value.empty() ? Tr("None") : value.c_str()))
         {
             if (ImGui::IsWindowAppearing())
             {
                 Scan();
             }
-            if (ImGui::Selectable("None", value.empty()))
+            if (ImGui::Selectable(Label("None"), value.empty()))
             {
                 value.clear();
                 changed = true;
@@ -253,7 +258,7 @@ private:
         }
         if (!value.empty() && !std::binary_search(paths.begin(), paths.end(), value))
         {
-            ImGui::TextWrapped("素材一覧にありません。%s", value.c_str());
+            ImGui::TextWrapped(Tr("Not in the asset list. %s"), value.c_str());
         }
         return changed;
     }

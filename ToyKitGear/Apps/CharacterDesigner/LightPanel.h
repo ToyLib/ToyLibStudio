@@ -6,6 +6,11 @@
 #include "Asset/Geometry/Mesh.h"
 #include "Graphics/Light/PointLightComponent.h"
 #include "Graphics/Mesh/SkeletalMeshComponent.h"
+#include "GearUI/EditorUI.h"
+#include "GearUI/Text.h"
+
+using toy::kit::gear::Label;
+using toy::kit::gear::Tr;
 
 namespace character_designer {
 
@@ -31,7 +36,7 @@ public:
         for (const auto& entry : lights)
         {
             if (!entry.bone.empty() && !std::binary_search(bones.begin(), bones.end(), entry.bone))
-                return "Appearance のライトの取り付け先を選び直してください。見つからないボーン: " + entry.bone;
+                return Tr("Reselect where the light is attached in Appearance. Missing bone: ") + entry.bone;
         }
         return {};
     }
@@ -39,7 +44,7 @@ public:
     void Draw(toy::SkeletalMeshComponent& skin, Lights& lights)
     {
         using namespace toy::kit;
-        ImGui::SeparatorText("Lights");
+        ImGui::SeparatorText(Tr("Lights"));
         bool changed = false;
         auto uniqueName = [&](std::string base) {
             auto name = base;
@@ -47,30 +52,30 @@ public:
                 name = base + std::to_string(i);
             return name;
         };
-        if (ImGui::Button("Add point light"))
+        if (ImGui::Button(Label("Add point light")))
         {
             lights.push_back({.light = {.name = uniqueName("Point")}});
             changed = true;
         }
         ImGui::SameLine();
-        if (ImGui::Button("Add spot light"))
+        if (ImGui::Button(Label("Add spot light")))
         {
             lights.push_back({.light = {.name = uniqueName("Spot"), .type = LocalLightType::Spot,
                                        .position = Vector3(0, 5, 0), .target = Vector3::Zero}});
             changed = true;
         }
-        ImGui::Checkbox("Light guides", &guides);
+        ImGui::Checkbox(Label("Light guides"), &guides);
         for (size_t i = 0; i < lights.size(); ++i)
         {
             auto& entry = lights[i];
             ImGui::PushID(static_cast<int>(i));
             bool remove = false;
-            if (ImGui::TreeNodeEx("Light", ImGuiTreeNodeFlags_DefaultOpen, "%zu  %s", i + 1, entry.light.name.c_str()))
+            if (ImGui::TreeNodeEx(Label("Light"), ImGuiTreeNodeFlags_DefaultOpen, "%zu  %s", i + 1, entry.light.name.c_str()))
             {
                 auto& bone = entry.bone;
-                if (ImGui::BeginCombo("Attach to", bone.empty() ? "Actor" : bone.c_str()))
+                if (ImGui::BeginCombo(Label("Attach to"), bone.empty() ? Tr("Actor") : bone.c_str()))
                 {
-                    if (ImGui::Selectable("Actor", bone.empty()))
+                    if (ImGui::Selectable(Label("Actor"), bone.empty()))
                     {
                         bone.clear();
                         changed = true;
@@ -86,9 +91,9 @@ public:
                     }
                     ImGui::EndCombo();
                 }
-                ImGui::TextWrapped("Position と Target は取り付け先のローカル座標です。");
+                ImGui::TextWrapped("%s", Tr("Position and Target are local to the attach point."));
                 changed |= gear::EditLocalLight(entry.light);
-                remove = ImGui::Button("Remove light");
+                remove = toy::kit::gear::editor::DangerButton(Label("Remove light"));
                 ImGui::TreePop();
             }
             ImGui::PopID();

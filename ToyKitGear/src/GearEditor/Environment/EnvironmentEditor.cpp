@@ -17,6 +17,7 @@
 #include <cmath>
 #include <utility>
 #include <unordered_map>
+#include "GearUI/EditorUI.h"
 
 namespace toy::kit::gear {
 namespace {
@@ -366,7 +367,7 @@ void EnvironmentEditor::DrawContents(Application& app, SceneEnvironment& env)
                     DrawLightGuide({r->GetViewMatrix(), r->GetProjectionMatrix(), ImGui::GetIO().DisplaySize,
                                     ImGui::GetBackgroundDrawList()}, entries[j], Matrix4::Identity);
                 }
-                remove = ImGui::Button("Remove light");
+                remove = toy::kit::gear::editor::DangerButton("Remove light");
                 ImGui::SetItemTooltip("この固定ライトを環境設定から削除します。");
             }
         }

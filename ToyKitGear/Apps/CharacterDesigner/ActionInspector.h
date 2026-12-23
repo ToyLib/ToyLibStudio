@@ -2,6 +2,9 @@
 
 #include "Project.h"
 #include <imgui.h>
+#include "GearUI/Text.h"
+
+using toy::kit::gear::Tr;
 
 namespace character_designer {
 
@@ -66,8 +69,8 @@ struct ActionLab
     {
         if (enabled)
         {
-            ImGui::SeparatorText("Action Lab");
-            ImGui::TextWrapped("検証用タイマー。Cast 中に Stride で並行実行、Slash で詠唱中断。演出や消費はありません。");
+            ImGui::SeparatorText(Tr("Action Lab"));
+            ImGui::TextWrapped("%s", Tr("Test timer. Stride runs in parallel during Cast, and Slash interrupts it. No effects or costs."));
             for (auto id : {"Cast", "Stride", "Slash"})
             {
                 if (ImGui::Button(id))

@@ -13,7 +13,7 @@ inline bool FileButton(const char* label, Action action = Action::Next)
 {
     const auto& style = ImGui::GetStyle();
     const float width = std::max(4.f * ImGui::GetFontSize(),
-        ImGui::CalcTextSize(label).x + 2 * style.FramePadding.x);
+        ImGui::CalcTextSize(label, nullptr, true).x + 2 * style.FramePadding.x);
     if (action == Action::Next || action == Action::NextSave)
     {
         const float right = ImGui::GetCursorScreenPos().x + ImGui::GetContentRegionAvail().x;
@@ -34,6 +34,17 @@ inline bool FileButton(const char* label, Action action = Action::Next)
     {
         ImGui::PopStyleColor(3);
     }
+    return clicked;
+}
+
+// 削除や取り消せない操作のボタン。通常の操作と色で区別する。
+inline bool DangerButton(const char* label, const ImVec2& size = {0, 0}, bool small = false)
+{
+    ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(.38f, .15f, .16f, 1));
+    ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(.52f, .19f, .20f, 1));
+    ImGui::PushStyleColor(ImGuiCol_ButtonActive, ImVec4(.30f, .11f, .12f, 1));
+    const bool clicked = small ? ImGui::SmallButton(label) : ImGui::Button(label, size);
+    ImGui::PopStyleColor(3);
     return clicked;
 }
 

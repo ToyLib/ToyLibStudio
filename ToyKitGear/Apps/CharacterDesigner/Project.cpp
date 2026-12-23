@@ -13,6 +13,9 @@
 #include <cmath>
 #include <iterator>
 #include <stdexcept>
+#include "GearUI/Text.h"
+
+using toy::kit::gear::Tr;
 
 namespace character_designer {
 namespace {
@@ -29,7 +32,7 @@ std::string MotionIssue(const CharacterDesc& data, std::size_t clipCount)
     {
         return {};
     }
-    std::string issue = "Animation で範囲外のクリップを変更してください。";
+    std::string issue = Tr("Change the out-of-range clips on the Animation tab.");
     auto report = [&](const char* group, const char* label, int clip) {
         if (static_cast<std::size_t>(clip) >= clipCount)
         {
@@ -93,7 +96,7 @@ void SaveScript(const fs::path& gameRoot, const std::string& script, const std::
     }
     if (original && ReadScript(gameRoot, script) != *original)
     {
-        throw std::runtime_error("ファイルが変更されました。開き直してください。");
+        throw std::runtime_error(Tr("The file has changed. Open it again."));
     }
     WriteText(file, source, original != nullptr);
 }
@@ -297,11 +300,11 @@ void BehaviorDraft::Save(const Project& project, CharacterDesc& actor, rt::State
     const bool assigned = index.assignments.contains(actor.id);
     if (assigned && (index.Id(actor) != graph.id || fresh))
     {
-        throw std::runtime_error("C++ の AssignTo でステートマシンが固定されています。");
+        throw std::runtime_error(Tr("The state machine is fixed by AssignTo in C++."));
     }
     if (native && !fresh && (!newGraph.empty() || !characterDirectory.empty() || graph.id != index.Id(actor)))
     {
-        throw std::runtime_error("C++ 原本を複製・変更できません。");
+        throw std::runtime_error(Tr("The C++ original cannot be copied or changed."));
     }
     if (!ValidId(actor.id))
     {
@@ -445,7 +448,7 @@ void BehaviorDraft::Save(const Project& project, CharacterDesc& actor, rt::State
             if (!usage.dynamicLines.empty() && !usage.annotated)
             {
                 throw std::runtime_error(id + " L" + std::to_string(usage.dynamicLines.front()) +
-                                         ": 動的な Action の候補を -- @action ID で指定してください。");
+                                         Tr(": list dynamic action candidates with -- @action ID."));
             }
         }
     }
@@ -607,7 +610,7 @@ std::string ModelPath(const fs::path& game, const fs::path& file)
     const auto ext = StringUtil::ToLower(Utf8(model.extension()));
     if (ext != ".gltf" && ext != ".glb")
     {
-        throw std::runtime_error("glTF または GLB 形式のモデルを指定してください。");
+        throw std::runtime_error(Tr("Specify a glTF or GLB model."));
     }
     if (fs::is_regular_file(model))
     {
@@ -626,7 +629,7 @@ std::string ModelPath(const fs::path& game, const fs::path& file)
             }
         }
     }
-    throw std::runtime_error("ゲームまたは ToyKit の Models 内にあるモデルを指定してください。");
+    throw std::runtime_error(Tr("Specify a model inside the game's or ToyKit's Models."));
 }
 
 int FindClip(const std::vector<std::string>& clips, const std::string& name)
@@ -719,7 +722,7 @@ void BehaviorIndex::Refresh(const Project& project)
         {
             if (found.contains(id))
             {
-                issues.push_back(id + ": C++ 原本と同名の StateGraphs JSON は使用されません。");
+                issues.push_back(id + Tr(": the StateGraphs JSON with the same name as a C++ original is not used."));
             }
             definitions.insert_or_assign(id, graph);
             nativeOnly.insert(id);

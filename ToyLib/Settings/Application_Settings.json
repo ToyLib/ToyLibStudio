@@ -13,6 +13,7 @@
   },
   "developerMode": {
     "enabled": true,
-    "editorWindow": true
+    "editorWindow": true,
+    "language": "ja"
   }
 }

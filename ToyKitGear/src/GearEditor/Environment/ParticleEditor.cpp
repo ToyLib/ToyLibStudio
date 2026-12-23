@@ -1,5 +1,6 @@
 #include "GearEditor/Environment/ParticleEditor.h"
 #include <imgui.h>
+#include "GearUI/EditorUI.h"
 
 namespace toy::kit::gear {
 //=============================================================================
@@ -47,7 +48,7 @@ bool EditParticles(Application& app, std::vector<ParticleRef>& refs, bool enviro
             changed |= ImGui::Checkbox("Follow camera",&r.followCamera);
             ImGui::SetItemTooltip("カメラの移動に合わせてエフェクトの発生位置を動かします。");
         }
-        if (ImGui::SmallButton("Remove"))
+        if (toy::kit::gear::editor::DangerButton("Remove", {}, true))
         {
             refs.erase(refs.begin()+i);
             changed = true;

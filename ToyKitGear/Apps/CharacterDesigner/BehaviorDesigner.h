@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <array>
 #include <fstream>
+#include "GearUI/EditorUI.h"
 
 namespace character_designer {
 
@@ -940,7 +941,7 @@ class BehaviorDesigner
                 ImGui::PushID(it->first.c_str());
                 ImGui::Text("%s   %.2f", it->first.c_str(), it->second);
                 ImGui::SameLine();
-                if (ImGui::SmallButton("Remove"))
+                if (toy::kit::gear::editor::DangerButton("Remove", {}, true))
                 {
                     it = newDefaults.erase(it);
                 }
@@ -1164,7 +1165,7 @@ class BehaviorDesigner
                 ImGui::PopID();
                 continue;
             }
-            bool remove = ImGui::SmallButton("Delete");
+            bool remove = toy::kit::gear::editor::DangerButton("Delete", {}, true);
             ImGui::SameLine();
             ImGui::BeginDisabled(before < 0);
             bool up = ImGui::SmallButton("Up");

@@ -1,4 +1,5 @@
 #include "../SceneViewerSession.h"
+#include "GearUI/EditorUI.h"
 
 namespace toy::kit::gear {
 
@@ -342,7 +343,7 @@ void SceneViewer::Session::Inspector(float scale)
         const bool copy = ImGui::Button("Duplicate");
         ImGui::SetItemTooltip("選択した配置の設定をコピーして追加します。");
         ImGui::SameLine();
-        const bool remove = ImGui::Button("Delete");
+        const bool remove = toy::kit::gear::editor::DangerButton("Delete");
         ImGui::SetItemTooltip("選択した配置を削除します。元のアセットは残ります。");
         if (remove)
         {

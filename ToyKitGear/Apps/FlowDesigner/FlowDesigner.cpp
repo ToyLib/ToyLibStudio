@@ -6,6 +6,7 @@
 #include <imgui_stdlib.h>
 #include <optional>
 #include <cmath>
+#include "GearUI/EditorUI.h"
 
 namespace flow_designer {
 using toy::kit::FlowDefinition;
@@ -216,7 +217,7 @@ struct FlowDesigner::Workspace
                 }
                 ImGui::EndCombo();
             }
-            if (ImGui::SmallButton("Remove route"))
+            if (toy::kit::gear::editor::DangerButton("Remove route", {}, true))
             {
                 routes.erase(routes.begin() + i);
                 Changed();
@@ -231,13 +232,13 @@ struct FlowDesigner::Workspace
             Changed();
         }
         ImGui::Separator();
-        if (ImGui::Button("Remove scene..."))
+        if (toy::kit::gear::editor::DangerButton("Remove scene..."))
         {
             ImGui::OpenPopup("Remove scene");
         }
         if (ImGui::BeginPopup("Remove scene"))
         {
-            if (ImGui::Button("Delete node and its routes"))
+            if (toy::kit::gear::editor::DangerButton("Delete node and its routes"))
             {
                 flow.scenes.erase(selected);
                 for (auto& [id, node] : flow.scenes)

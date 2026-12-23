@@ -7,6 +7,9 @@
 #include <algorithm>
 #include <set>
 #include <sstream>
+#include "GearUI/Text.h"
+
+using toy::kit::gear::Tr;
 
 namespace character_designer {
 
@@ -46,18 +49,18 @@ struct PresetLibrary
     {
         if (spec.parameterSchema == "ToyKit.Preset.FollowLeader" && role != CharacterRole::Companion)
         {
-            return "Companion 専用です。";
+            return Tr("Companion only.");
         }
         for (const auto& id : spec.requiredActions)
         {
             auto it = registry.actions.find(id);
             if (it == registry.actions.end())
             {
-                return "このキャラクターには " + id + " がありません。";
+                return Tr("This character does not have ") + id + Tr(".");
             }
             if (it->second.playerOnly && role != CharacterRole::Player)
             {
-                return id + " は Player 専用です。";
+                return id + Tr(" is Player only.");
             }
         }
         return {};
@@ -78,7 +81,7 @@ struct PresetLibrary
             }
         }
         ImGui::SetNextItemWidth(-1);
-        ImGui::InputTextWithHint("##PresetSearch", "名前・説明・タグ・Action で検索", &query);
+        ImGui::InputTextWithHint("##PresetSearch", Tr("Search name, description, tag or action"), &query);
         const auto choose = [](const char* label, const char* all, std::string& value, const auto& items)
         {
             if (ImGui::BeginCombo(label, value.empty() ? all : value.c_str()))
@@ -158,7 +161,7 @@ struct PresetLibrary
         }
         if (!info.requirements.empty())
         {
-            ImGui::TextWrapped("利用条件  %s", info.requirements.c_str());
+            ImGui::TextWrapped(Tr("Requirements  %s"), info.requirements.c_str());
         }
         if (!spec.requiredActions.empty())
         {

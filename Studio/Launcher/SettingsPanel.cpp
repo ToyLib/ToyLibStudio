@@ -25,6 +25,7 @@ enum class Kind
     Volume, // 0.0〜1.0 で保存し、画面では % のスライダーにする
     Bool,
     Backend,
+    Language, // "ja" か "en"
     Vector3,
     Color3
 };
@@ -48,6 +49,7 @@ constexpr Field APPLICATION_FIELDS[] = {
     {nullptr, "/sound/bgm_volume", "BGMボリューム", Kind::Volume},
     {"開発機能", "/developerMode/enabled", "開発者モード (Developer Mode)", Kind::Bool},
     {nullptr, "/developerMode/editorWindow", "エディタを別ウィンドウで開く", Kind::Bool},
+    {nullptr, "/developerMode/language", "ツールの表示言語 / Tool language", Kind::Language},
 };
 
 constexpr Field RENDERER_FIELDS[] = {
@@ -169,6 +171,23 @@ bool DrawField(ordered_json& data, const Field& field)
         ImGui::TextDisabled("%s  VK", field.label);
         return false;
 #endif
+    }
+    case Kind::Language:
+    {
+        const std::string value = ReadValue(data, path, std::string("ja"));
+        bool changed = false;
+        if (ImGui::BeginCombo(field.label, value == "en" ? "English" : "日本語"))
+        {
+            for (const auto& [id, name] : {std::pair{"ja", "日本語"}, std::pair{"en", "English"}})
+            {
+                if (ImGui::Selectable(name, value == id))
+                {
+                    changed = WriteValue(data, path, std::string(id));
+                }
+            }
+            ImGui::EndCombo();
+        }
+        return changed;
     }
     case Kind::Vector3:
     {

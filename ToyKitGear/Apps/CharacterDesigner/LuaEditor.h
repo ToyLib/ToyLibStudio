@@ -6,6 +6,9 @@
 #include <imgui_internal.h>
 #include <imgui_stdlib.h>
 #include <cmath>
+#include "GearUI/Text.h"
+
+using toy::kit::gear::Tr;
 
 namespace character_designer {
 
@@ -72,7 +75,7 @@ public:
                 }
                 bool restricted = spec.playerOnly && actor.role != toy::kit::CharacterRole::Player;
                 auto label = id + (spec.requiresInput ? "  + input" : "") + "   " + spec.description +
-                             (restricted ? "  Player 専用" : "");
+                             (restricted ? Tr("  Player only") : "");
                 if (ImGui::Selectable(label.c_str()))
                 {
                     auto replacement = lit.Complete(text, spec);
@@ -109,6 +112,9 @@ public:
     void Draw(std::string& text, float height)
     {
         ImGui::PushID(mDocument);
+        // コードは桁がそろう等幅フォントで表示する。
+        const auto& fonts = ImGui::GetIO().Fonts->Fonts;
+        ImGui::PushFont(fonts.Size > 1 ? fonts[1] : nullptr, 0.f);
         auto* parent = ImGui::GetCurrentWindow();
         const auto origin = ImGui::GetCursorScreenPos();
         const float fontSize = ImGui::GetFontSize();
@@ -207,6 +213,8 @@ public:
                 numbers->PopClipRect();
             }
         }
+
+        ImGui::PopFont();
 
         if (cursor != std::string::npos && !mSource.lines.empty())
         {

@@ -9,6 +9,11 @@
 #include <cmath>
 #include <functional>
 #include <utility>
+#include "GearUI/EditorUI.h"
+#include "GearUI/Text.h"
+
+using toy::kit::gear::Label;
+using toy::kit::gear::Tr;
 
 namespace scenario_designer {
 using studio::Utf8;
@@ -45,7 +50,7 @@ std::string Destination(const Json& route)
     {
         return " ! " + route.value("signal", "");
     }
-    return " / End";
+    return Tr(" / End");
 }
 } // namespace
 
@@ -254,13 +259,13 @@ struct ScenarioDesigner::Workspace
             {
                 entries = Scan(doc.file.parent_path());
             }
-            status = "Saved  " + Utf8(doc.file.filename());
+            status = Tr("Saved  ") + Utf8(doc.file.filename());
         });
     }
 
     void Browser()
     {
-        ImGui::TextDisabled("GAME");
+        ImGui::TextDisabled("%s", Tr("GAME"));
         ImGui::SetNextItemWidth(-1);
         if (ImGui::BeginCombo("##game", Utf8(game.filename()).c_str()))
         {
@@ -274,9 +279,9 @@ struct ScenarioDesigner::Workspace
             ImGui::EndCombo();
         }
         ImGui::Spacing();
-        ImGui::TextDisabled("EVENTS  /  %d", static_cast<int>(entries.size()));
+        ImGui::TextDisabled(Tr("EVENTS  /  %d"), static_cast<int>(entries.size()));
         ImGui::SetNextItemWidth(-1);
-        ImGui::InputTextWithHint("##filter", "Find event ID", &filter);
+        ImGui::InputTextWithHint("##filter", Tr("Find event ID"), &filter);
         for (auto& entry : entries)
         {
             const auto label = entry.id.empty() ? Utf8(entry.file.filename()) : entry.id;
@@ -307,14 +312,14 @@ struct ScenarioDesigner::Workspace
         }
         else if (entries.empty())
         {
-            ImGui::TextWrapped("No scenario JSON files found.");
+            ImGui::TextWrapped("%s", Tr("No scenario JSON files found."));
         }
         if (doc.file.empty())
         {
             return;
         }
         ImGui::Separator();
-        ImGui::TextDisabled("NODES");
+        ImGui::TextDisabled("%s", Tr("NODES"));
         for (int i = 0; i < static_cast<int>(Nodes().size()); ++i)
         {
             ImGui::PushID(i);
@@ -334,12 +339,12 @@ struct ScenarioDesigner::Workspace
         ImGui::SetNextItemWidth(-1);
         if (ImGui::BeginCombo("##route", label.c_str()))
         {
-            if (ImGui::Selectable("End", !signal && !route.contains("next")))
+            if (ImGui::Selectable(Label("End"), !signal && !route.contains("next")))
             {
                 route.erase("signal");
                 route.erase("next");
             }
-            if (ImGui::Selectable("Signal", signal))
+            if (ImGui::Selectable(Label("Signal"), signal))
             {
                 route.erase("next");
                 if (!signal)
@@ -361,26 +366,26 @@ struct ScenarioDesigner::Workspace
         if (route.contains("signal"))
         {
             ImGui::SetNextItemWidth(-1);
-            ImGui::InputTextWithHint("##signal", "Signal ID", &String(route, "signal"));
+            ImGui::InputTextWithHint("##signal", Tr("Signal ID"), &String(route, "signal"));
         }
     }
 
     void Environment(Json& node)
     {
-        ImGui::SeparatorText("ENVIRONMENT");
+        ImGui::SeparatorText(Tr("ENVIRONMENT"));
         const auto id = node.contains("environment") ? node.at("environment").value("id", "") : "";
         ImGui::SetNextItemWidth(-1);
-        if (ImGui::BeginCombo("##environment", id.empty() ? "Keep current" : id.c_str()))
+        if (ImGui::BeginCombo("##environment", id.empty() ? Tr("Keep current") : id.c_str()))
         {
             if (ImGui::IsWindowAppearing())
             {
                 Try([&] { environments = ScanEnvironments(game); });
             }
-            if (ImGui::Selectable("Keep current", id.empty()))
+            if (ImGui::Selectable(Label("Keep current"), id.empty()))
             {
                 node.erase("environment");
             }
-            if (ImGui::Selectable("Default", id == "Default"))
+            if (ImGui::Selectable(Label("Default"), id == "Default"))
             {
                 node["environment"]["id"] = "Default";
             }
@@ -402,14 +407,14 @@ struct ScenarioDesigner::Workspace
             }
             if (environments.empty())
             {
-                ImGui::TextWrapped("F10 → Environment → + Preset で追加できます。");
+                ImGui::TextWrapped("%s", Tr("Add with F10 → Environment → + Preset."));
             }
             ImGui::EndCombo();
         }
-        ImGui::SetItemTooltip("この行の開始時に、再生中のシーンから指定した環境を読み込みます。");
+        ImGui::SetItemTooltip("%s", Tr("Loads the chosen environment from the running scene when this line starts."));
         if (!id.empty() && id != "Default" && !environments.contains(id))
         {
-            ImGui::TextWrapped("指定した環境が見つかりません。");
+            ImGui::TextWrapped("%s", Tr("The environment was not found."));
         }
     }
 
@@ -418,7 +423,7 @@ struct ScenarioDesigner::Workspace
     {
         ImGui::Separator();
         bool enabled = node.contains("camera");
-        if (ImGui::Checkbox("Camera", &enabled))
+        if (ImGui::Checkbox(Label("Camera"), &enabled))
         {
             if (enabled)
             {
@@ -429,13 +434,13 @@ struct ScenarioDesigner::Workspace
                 node.erase("camera");
             }
         }
-        ImGui::SetItemTooltip("オフの行では前の構図を継続します。");
+        ImGui::SetItemTooltip("%s", Tr("Lines with this off keep the previous shot."));
         if (!enabled)
         {
             return;
         }
         ImGui::SameLine();
-        if (ImGui::SmallButton("Refresh markers"))
+        if (ImGui::SmallButton(Label("Refresh markers")))
         {
             Try([&] { cameras = CameraOptions::Scan(game); });
         }
@@ -444,9 +449,9 @@ struct ScenarioDesigner::Workspace
         auto& look = camera.at("lookAt");
         auto& position = String(camera, "position");
         const auto actor = look.value("actor", "");
-        ImGui::TextDisabled("POSITION  /  Scene Marker");
+        ImGui::TextDisabled("%s", Tr("POSITION  /  Scene Marker"));
         ImGui::SetNextItemWidth(-1);
-        if (ImGui::BeginCombo("##position", position.empty() ? "Scene Marker..." : position.c_str()))
+        if (ImGui::BeginCombo("##position", position.empty() ? Tr("Scene Marker...") : position.c_str()))
         {
             for (const auto& [scene, ids] : cameras.scenes)
             {
@@ -463,13 +468,13 @@ struct ScenarioDesigner::Workspace
             }
             if (cameras.scenes.empty())
             {
-                ImGui::TextDisabled("No scene markers");
+                ImGui::TextDisabled("%s", Tr("No scene markers"));
             }
             ImGui::EndCombo();
         }
-        ImGui::TextDisabled("LOOK AT  /  Actor");
+        ImGui::TextDisabled("%s", Tr("LOOK AT  /  Actor"));
         ImGui::SetNextItemWidth(-1);
-        if (ImGui::BeginCombo("##actor", actor.empty() ? "Look at actor..." : actor.c_str()))
+        if (ImGui::BeginCombo("##actor", actor.empty() ? Tr("Look at actor...") : actor.c_str()))
         {
             for (const auto& [id, data] : cameras.actors)
             {
@@ -481,12 +486,12 @@ struct ScenarioDesigner::Workspace
             ImGui::EndCombo();
         }
         const auto it = cameras.actors.find(String(look, "actor"));
-        ImGui::TextDisabled("TARGET  /  Character Marker");
+        ImGui::TextDisabled("%s", Tr("TARGET  /  Character Marker"));
         const auto marker = look.value("marker", "");
         ImGui::SetNextItemWidth(-1);
-        if (ImGui::BeginCombo("##characterMarker", marker.empty() ? "No Character Marker" : marker.c_str()))
+        if (ImGui::BeginCombo("##characterMarker", marker.empty() ? Tr("No Character Marker") : marker.c_str()))
         {
-            if (ImGui::Selectable("No Character Marker", marker.empty()))
+            if (ImGui::Selectable(Label("No Character Marker"), marker.empty()))
             {
                 look.erase("marker");
             }
@@ -502,39 +507,39 @@ struct ScenarioDesigner::Workspace
             }
             ImGui::EndCombo();
         }
-        if (ImGui::TreeNode("Manual IDs"))
+        if (ImGui::TreeNode(Label("Manual IDs")))
         {
-            ImGui::InputText("Position", &position);
-            ImGui::InputText("Actor", &String(look, "actor"));
-            OptionalText(look, "marker", "Marker");
+            ImGui::InputText(Label("Position"), &position);
+            ImGui::InputText(Label("Actor"), &String(look, "actor"));
+            OptionalText(look, "marker", Label("Marker"));
             ImGui::TreePop();
         }
         if (position.empty() || String(look, "actor").empty())
         {
-            ImGui::TextWrapped("撮影位置と演者を選択してください。");
+            ImGui::TextWrapped("%s", Tr("Select a camera position and an actor."));
         }
         else if (!std::ranges::any_of(cameras.scenes, [&](const auto& pair) {
                      return std::ranges::find(pair.second, position) != pair.second.end(); }))
         {
-            ImGui::TextWrapped("撮影位置が一覧にありません。");
+            ImGui::TextWrapped("%s", Tr("The camera position is not in the list."));
         }
         else if (it == cameras.actors.end())
         {
-            ImGui::TextWrapped("演者 ID がキャラクター一覧にありません。");
+            ImGui::TextWrapped("%s", Tr("The actor ID is not in the character list."));
         }
         else if (!marker.empty() && std::ranges::find(it->second.markers, marker) == it->second.markers.end())
         {
-            ImGui::TextWrapped("このキャラクターに指定の Marker がありません。");
+            ImGui::TextWrapped("%s", Tr("This character has no such marker."));
         }
 
         float duration = camera.value("duration", 0.f);
-        if (ImGui::DragFloat("Seconds", &duration, .01f, 0, 0, "%.2f") && std::isfinite(duration))
+        if (ImGui::DragFloat(Label("Seconds"), &duration, .01f, 0, 0, "%.2f") && std::isfinite(duration))
         {
             camera["duration"] = std::max(0.f, duration);
         }
-        ImGui::SetItemTooltip("0 秒で即時切り替え。正の値で補間します。");
+        ImGui::SetItemTooltip("%s", Tr("0 s cuts instantly. A positive value blends."));
         bool offset = look.contains("offset");
-        if (ImGui::Checkbox("Offset", &offset))
+        if (ImGui::Checkbox(Label("Offset"), &offset))
         {
             if (offset)
             {
@@ -562,33 +567,33 @@ struct ScenarioDesigner::Workspace
     {
         auto& node = Nodes()[selected];
         ImGui::PushID(selected);
-        ImGui::TextDisabled("NODE ID");
+        ImGui::TextDisabled("%s", Tr("NODE ID"));
         ImGui::SetNextItemWidth(-85);
         ImGui::InputText("##rename", &rename);
         ImGui::SameLine();
-        if (ImGui::Button("Rename"))
+        if (ImGui::Button(Label("Rename")))
         {
             Try([&] { doc.Rename(selected, rename); });
         }
         if (doc.data["start"] == node["id"])
         {
-            ImGui::TextColored({.4f,.9f,.72f,1}, "Start node");
+            ImGui::TextColored({.4f,.9f,.72f,1}, "%s", Tr("Start node"));
         }
-        else if (ImGui::Button("Set as start"))
+        else if (ImGui::Button(Label("Set as start")))
         {
             doc.data["start"] = node["id"];
         }
         ImGui::Separator();
-        ImGui::TextDisabled("SPEAKER  /  blank for narration");
+        ImGui::TextDisabled("%s", Tr("SPEAKER  /  blank for narration"));
         ImGui::SetNextItemWidth(-1);
         OptionalText(node, "speaker", "##speaker");
-        ImGui::TextDisabled("TEXT");
+        ImGui::TextDisabled("%s", Tr("TEXT"));
         ImGui::InputTextMultiline("##text", &String(node, "text"), {-1, ImGui::GetTextLineHeight() * 6});
         Environment(node);
         Camera(node);
         if (!node.contains("choices"))
         {
-            ImGui::TextDisabled("NEXT");
+            ImGui::TextDisabled("%s", Tr("NEXT"));
             Route(node);
         }
         else
@@ -599,21 +604,21 @@ struct ScenarioDesigner::Workspace
             {
                 ImGui::PushID(i);
                 ImGui::Separator();
-                ImGui::TextDisabled("CHOICE %d", i+1);
+                ImGui::TextDisabled(Tr("CHOICE %d"), i+1);
                 ImGui::SameLine();
-                if (ImGui::RadioButton("Default", node.value("defaultChoice", 0) == i))
+                if (ImGui::RadioButton(Label("Default"), node.value("defaultChoice", 0) == i))
                 {
                     node["defaultChoice"] = i;
                 }
                 ImGui::SameLine();
-                if (ImGui::SmallButton("Remove"))
+                if (toy::kit::gear::editor::DangerButton(Label("Remove"), {}, true))
                 {
                     remove = i;
                 }
                 if (i > 0)
                 {
                     ImGui::SameLine();
-                    if (ImGui::SmallButton("Up"))
+                    if (ImGui::SmallButton(Label("Up")))
                     {
                         up = i;
                     }
@@ -632,19 +637,19 @@ struct ScenarioDesigner::Workspace
                 doc.RemoveChoice(selected, remove);
             }
         }
-        if (ImGui::Button("+ Choice"))
+        if (ImGui::Button(Label("+ Choice")))
         {
             doc.AddChoice(selected);
         }
         ImGui::Spacing();
         ImGui::Separator();
-        if (ImGui::Button("Delete node"))
+        if (toy::kit::gear::editor::DangerButton(Label("Delete node")))
         {
-            ImGui::OpenPopup("Delete?");
+            ImGui::OpenPopup(Label("Delete?"));
         }
-        if (ImGui::BeginPopup("Delete?"))
+        if (ImGui::BeginPopup(Label("Delete?")))
         {
-            if (ImGui::Button("Confirm delete"))
+            if (ImGui::Button(Label("Confirm delete")))
             {
                 Try([&] {
                     doc.Remove(selected);
@@ -831,9 +836,9 @@ struct ScenarioDesigner::Workspace
                 }
                 draw->PopClipRect();
             };
-            text(8,start ? mint : blue,(start ? "START   " : "") + String(node,"id") +
+            text(8,start ? mint : blue,(start ? Tr("START   ") : "") + String(node,"id") +
                     (node.contains("environment") ? "   /   " + String(node.at("environment"), "id") : ""));
-            text(34,white,node.value("speaker","Narration") +
+            text(34,white,node.value("speaker",Tr("Narration")) +
                     (node.contains("camera") ? "   /   " + node.at("camera").value("position", "") : ""));
             text(59,IM_COL32(188,202,220,255),String(node,"text"));
             draw->AddLine(at(10,85),at(width-10,85),IM_COL32(67,84,106,255));
@@ -871,34 +876,34 @@ struct ScenarioDesigner::Workspace
     void NewEvent()
     {
         ImGui::BeginDisabled(game.empty());
-        if (ImGui::Button("New Event"))
+        if (ImGui::Button(Label("New Event")))
         {
             eventID.clear();
             createError.clear();
-            ImGui::OpenPopup("New Event");
+            ImGui::OpenPopup(Label("New Event"));
         }
         ImGui::EndDisabled();
         ImGui::SetNextWindowSize({430, 0}, ImGuiCond_Appearing);
-        if (!ImGui::BeginPopupModal("New Event", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
+        if (!ImGui::BeginPopupModal(Label("New Event"), nullptr, ImGuiWindowFlags_AlwaysAutoResize))
         {
             return;
         }
         ImGui::TextDisabled("%s", Utf8(scenarioDirectory.lexically_relative(game.parent_path())).c_str());
-        ImGui::TextUnformatted("Event ID");
+        ImGui::TextUnformatted(Tr("Event ID"));
         if (ImGui::IsWindowAppearing())
         {
             ImGui::SetKeyboardFocusHere();
         }
         ImGui::SetNextItemWidth(-1);
         bool enter = ImGui::InputTextWithHint("##newID", "VillageTalk", &eventID, ImGuiInputTextFlags_EnterReturnsTrue);
-        ImGui::TextWrapped("Save writes %s.json after you enter the first line.", eventID.empty() ? "<ID>" : eventID.c_str());
+        ImGui::TextWrapped(Tr("Save writes %s.json after you enter the first line."), eventID.empty() ? "<ID>" : eventID.c_str());
         if (!createError.empty())
         {
             ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1,.55f,.42f,1));
             ImGui::TextWrapped("%s", createError.c_str());
             ImGui::PopStyleColor();
         }
-        if (ImGui::Button("Create") || enter)
+        if (ImGui::Button(Label("Create")) || enter)
         {
             try
             {
@@ -909,7 +914,7 @@ struct ScenarioDesigner::Workspace
                     filter.clear();
                     Select(0);
                     Arrange();
-                    status = "New draft  /  Enter text and save to create the event.";
+                    status = Tr("New draft  /  Enter text and save to create the event.");
                 });
                 ImGui::CloseCurrentPopup();
             }
@@ -919,7 +924,7 @@ struct ScenarioDesigner::Workspace
             }
         }
         ImGui::SameLine();
-        if (ImGui::Button("Cancel") || ImGui::IsKeyPressed(ImGuiKey_Escape))
+        if (ImGui::Button(Label("Cancel")) || ImGui::IsKeyPressed(ImGuiKey_Escape))
         {
             ImGui::CloseCurrentPopup();
         }
@@ -929,25 +934,25 @@ struct ScenarioDesigner::Workspace
     // 会話のプレビューを進め、選択肢や台詞の切り替えを実際の流れに沿って確認する。
     void PreviewDialog()
     {
-        if (ImGui::Button("Preview"))
+        if (ImGui::Button(Label("Preview")))
         {
             Try([&] {
                 preview.Start(doc.data, fromSelection ? String(Nodes()[selected], "id") : "");
                 resetScroll = true;
-                ImGui::OpenPopup("Dialogue Preview");
+                ImGui::OpenPopup(Label("Dialogue Preview"));
             });
         }
         ImGui::SameLine();
-        ImGui::Checkbox("From node", &fromSelection);
+        ImGui::Checkbox(Label("From node"), &fromSelection);
         const auto size = ImGui::GetIO().DisplaySize;
         ImGui::SetNextWindowSize({std::min(740.f, size.x*.9f), std::min(510.f, size.y*.9f)});
-        if (!ImGui::BeginPopupModal("Dialogue Preview", nullptr, ImGuiWindowFlags_NoResize))
+        if (!ImGui::BeginPopupModal(Label("Dialogue Preview"), nullptr, ImGuiWindowFlags_NoResize))
         {
             return;
         }
         ImGui::TextColored({.4f,.9f,.75f,1}, "%s   /   %s", String(doc.data,"eventID").c_str(), preview.Node().c_str());
         ImGui::SameLine();
-        ImGui::TextDisabled("  Preview only");
+        ImGui::TextDisabled("%s", Tr("  Preview only"));
         ImGui::Separator();
 
         const float footer = ImGui::GetFrameHeightWithSpacing() * 1.4f;
@@ -960,14 +965,14 @@ struct ScenarioDesigner::Workspace
         }
         if (preview.Finished())
         {
-            ImGui::TextDisabled("END");
+            ImGui::TextDisabled("%s", Tr("END"));
             if (preview.Signal().empty())
             {
-                ImGui::TextUnformatted("Conversation finished.");
+                ImGui::TextUnformatted(Tr("Conversation finished."));
             }
             else
             {
-                ImGui::TextColored({1,.8f,.44f,1}, "Signal  /  %s", preview.Signal().c_str());
+                ImGui::TextColored({1,.8f,.44f,1}, Tr("Signal  /  %s"), preview.Signal().c_str());
             }
         }
         else
@@ -980,7 +985,7 @@ struct ScenarioDesigner::Workspace
             ImGui::Spacing();
             if (line.choices.empty())
             {
-                if (ImGui::Button("Next", {140,0}) || ImGui::IsKeyPressed(ImGuiKey_Enter, false))
+                if (ImGui::Button(Label("Next"), {140,0}) || ImGui::IsKeyPressed(ImGuiKey_Enter, false))
                 {
                     preview.Advance();
                     resetScroll = true;
@@ -992,7 +997,7 @@ struct ScenarioDesigner::Workspace
                 {
                     ImGui::PushID(static_cast<int>(i));
                     const bool initial = static_cast<int>(i) == line.defaultChoice;
-                    const auto label = std::to_string(i + 1) + ".  " + line.choices[i] + (initial ? "  [Default]" : "");
+                    const auto label = std::to_string(i + 1) + ".  " + line.choices[i] + (initial ? Tr("  [Default]") : "");
                     const float wrap = std::max(1.f, ImGui::GetContentRegionAvail().x - 24);
                     const float height = ImGui::CalcTextSize(label.c_str(), nullptr, false, wrap).y + 16;
                     const auto pos = ImGui::GetCursorScreenPos();
@@ -1016,27 +1021,27 @@ struct ScenarioDesigner::Workspace
         ImGui::EndChild();
         ImGui::Separator();
         ImGui::BeginDisabled(!preview.CanBack());
-        if (ImGui::Button("Back"))
+        if (ImGui::Button(Label("Back")))
         {
             preview.Back();
             resetScroll = true;
         }
         ImGui::EndDisabled();
         ImGui::SameLine();
-        if (ImGui::Button("Restart"))
+        if (ImGui::Button(Label("Restart")))
         {
             preview.Restart();
             resetScroll = true;
         }
         ImGui::SameLine();
-        if (ImGui::Button("Edit node"))
+        if (ImGui::Button(Label("Edit node")))
         {
             Select(doc.Find(preview.Node()));
             Focus();
             ImGui::CloseCurrentPopup();
         }
         ImGui::SameLine();
-        if (ImGui::Button("Close") || ImGui::IsKeyPressed(ImGuiKey_Escape))
+        if (ImGui::Button(Label("Close")) || ImGui::IsKeyPressed(ImGuiKey_Escape))
         {
             ImGui::CloseCurrentPopup();
         }
@@ -1050,23 +1055,23 @@ struct ScenarioDesigner::Workspace
         ImGui::SetNextWindowSize(ImGui::GetIO().DisplaySize);
         ImGui::Begin("Scenario Designer", nullptr, ImGuiWindowFlags_NoDecoration |
             ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings);
-        ImGui::TextColored({.4f,.9f,.75f,1}, "SCENARIO DESIGNER");
+        ImGui::TextColored({.4f,.9f,.75f,1}, "%s", Tr("SCENARIO DESIGNER"));
         ImGui::SameLine();
         NewEvent();
         ImGui::SameLine();
-        if (ImGui::Button("Reload") && !game.empty())
+        if (ImGui::Button(Label("Reload")) && !game.empty())
         {
             Request([this] { Switch(game, doc.file); });
         }
         if (!doc.file.empty())
         {
             ImGui::SameLine();
-            if (ImGui::Button("Save") || (ImGui::GetIO().KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_S,false)))
+            if (ImGui::Button(Label("Save")) || (ImGui::GetIO().KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_S,false)))
             {
                 Save();
             }
             ImGui::SameLine();
-            if (ImGui::Button("+ Node"))
+            if (ImGui::Button(Label("+ Node")))
             {
                 auto p = positions[selected];
                 p.x += 326;
@@ -1083,7 +1088,7 @@ struct ScenarioDesigner::Workspace
                 Focus();
             }
             ImGui::SameLine();
-            if (ImGui::Button("Arrange"))
+            if (ImGui::Button(Label("Arrange")))
             {
                 Arrange();
                 for (auto& node : Nodes())
@@ -1092,7 +1097,7 @@ struct ScenarioDesigner::Workspace
                 }
             }
             ImGui::SameLine();
-            if (ImGui::Button("Focus"))
+            if (ImGui::Button(Label("Focus")))
             {
                 Focus();
             }
@@ -1103,7 +1108,7 @@ struct ScenarioDesigner::Workspace
         }
         if (status.empty())
         {
-            ImGui::TextDisabled("Drag a dot to connect  /  Drag background to pan  /  Wheel to zoom");
+            ImGui::TextDisabled("%s", Tr("Drag a dot to connect  /  Drag background to pan  /  Wheel to zoom"));
         }
         else
         {
@@ -1131,19 +1136,19 @@ struct ScenarioDesigner::Workspace
         }
         if (pending)
         {
-            ImGui::OpenPopup("Unsaved changes");
+            ImGui::OpenPopup(Label("Unsaved changes"));
         }
-        if (ImGui::BeginPopupModal("Unsaved changes",nullptr,ImGuiWindowFlags_AlwaysAutoResize))
+        if (ImGui::BeginPopupModal(Label("Unsaved changes"),nullptr,ImGuiWindowFlags_AlwaysAutoResize))
         {
-            ImGui::TextUnformatted("Discard unsaved edits?");
-            if (ImGui::Button("Discard"))
+            ImGui::TextUnformatted(Tr("Discard unsaved edits?"));
+            if (ImGui::Button(Label("Discard")))
             {
                 auto action = std::exchange(pending, {});
                 Try(action);
                 ImGui::CloseCurrentPopup();
             }
             ImGui::SameLine();
-            if (ImGui::Button("Cancel"))
+            if (ImGui::Button(Label("Cancel")))
             {
                 pending = {};
                 ImGui::CloseCurrentPopup();

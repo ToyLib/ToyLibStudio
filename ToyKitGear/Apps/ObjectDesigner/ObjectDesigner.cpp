@@ -17,6 +17,11 @@
 #include <imgui.h>
 #include <imgui_stdlib.h>
 #include <functional>
+#include "GearUI/Text.h"
+
+using toy::kit::gear::Items;
+using toy::kit::gear::Label;
+using toy::kit::gear::Tr;
 
 namespace gear = toy::kit::gear;
 
@@ -46,12 +51,12 @@ static void EditPrimitive(PrimitiveDesc& p)
     const auto current = std::ranges::find_if(shapes, [&](const auto& entry) {
         return entry.shape.index() == selected;
     });
-    if (ImGui::BeginCombo("Shape", current->name))
+    if (ImGui::BeginCombo(Label("Shape"), Label(current->name)))
     {
         for (const auto& entry : shapes)
         {
             const bool active = entry.shape.index() == selected;
-            if (ImGui::Selectable(entry.name, active) && !active) p.shape = entry.shape;
+            if (ImGui::Selectable(Label(entry.name), active) && !active) p.shape = entry.shape;
         }
         ImGui::EndCombo();
     }
@@ -61,24 +66,24 @@ static void EditPrimitive(PrimitiveDesc& p)
         if constexpr (std::is_same_v<T, primitive::Box>)
         {
             float xyz[]{shape.size.x, shape.size.y, shape.size.z};
-            if (ImGui::DragFloat3("Size", xyz, .05f))
+            if (ImGui::DragFloat3(Label("Size"), xyz, .05f))
                 shape.size = Vector3{std::max(.001f, xyz[0]), std::max(.001f, xyz[1]), std::max(.001f, xyz[2])};
         }
         else if constexpr (std::is_same_v<T, primitive::Ring>)
         {
-            if (number("Inner radius", shape.innerRadius, .05f, 0))
+            if (number(Label("Inner radius"), shape.innerRadius, .05f, 0))
                 shape.innerRadius = std::min(shape.innerRadius, std::max(0.f, shape.outerRadius - .001f));
-            number("Outer radius", shape.outerRadius, .05f, shape.innerRadius + .001f);
+            number(Label("Outer radius"), shape.outerRadius, .05f, shape.innerRadius + .001f);
         }
         else if constexpr (requires { shape.width; })
         {
-            size("Width", shape.width);
+            size(Label("Width"), shape.width);
             ImGui::SameLine();
-            size("Depth", shape.depth);
+            size(Label("Depth"), shape.depth);
             if constexpr (std::is_same_v<T, primitive::Grid>)
             {
                 int divisions[]{int(shape.xDivisions), int(shape.zDivisions)};
-                if (ImGui::DragInt2("Divisions X/Z", divisions, 1, 1, 512, "%d", ImGuiSliderFlags_AlwaysClamp))
+                if (ImGui::DragInt2(Label("Divisions X/Z"), divisions, 1, 1, 512, "%d", ImGuiSliderFlags_AlwaysClamp))
                 {
                     shape.xDivisions = divisions[0];
                     shape.zDivisions = divisions[1];
@@ -87,24 +92,24 @@ static void EditPrimitive(PrimitiveDesc& p)
         }
         else
         {
-            size("Radius", shape.radius);
+            size(Label("Radius"), shape.radius);
             if constexpr (requires { shape.height; })
             {
                 ImGui::SameLine();
-                size("Height", shape.height);
+                size(Label("Height"), shape.height);
                 if constexpr (std::is_same_v<T, primitive::Capsule>)
                     shape.height = std::max(shape.height, 2 * shape.radius);
             }
         }
     }, p.shape);
     float rgb[]{p.color.x, p.color.y, p.color.z};
-    if (ImGui::ColorEdit3("Color", rgb, ImGuiColorEditFlags_Float | ImGuiColorEditFlags_HDR))
+    if (ImGui::ColorEdit3(Label("Color"), rgb, ImGuiColorEditFlags_Float | ImGuiColorEditFlags_HDR))
         p.color = Vector3{std::max(0.f, rgb[0]), std::max(0.f, rgb[1]), std::max(0.f, rgb[2])};
     const bool grid = std::holds_alternative<primitive::Grid>(p.shape);
     ImGui::BeginDisabled(grid);
     int mode = int(grid ? PrimitiveDrawMode::Wire : p.mode);
     ImGui::SetNextItemWidth(120);
-    if (ImGui::Combo("Mode", &mode, "Lit\0Unlit\0Wire\0")) p.mode = PrimitiveDrawMode(mode);
+    if (ImGui::Combo(Label("Mode"), &mode, Items("Lit\0Unlit\0Wire\0"))) p.mode = PrimitiveDrawMode(mode);
     ImGui::EndDisabled();
 }
 
@@ -387,7 +392,7 @@ struct ObjectDesigner::Workspace
         draft = value;
         baseline = ObjectJson(draft);
         Refresh();
-        Message("Saved  •  Layout > + Static > Object/" + id);
+        Message(Tr("Saved  •  Layout > + Static > Object/") + id);
     }
 
     template<class F> void Try(F fn)
@@ -417,7 +422,7 @@ struct ObjectDesigner::Workspace
     // オブジェクト定義のファイル一覧から、編集対象の切り替えと保存を行う。
     void Files()
     {
-        if (ImGui::BeginCombo("Game", project.game.empty() ? "Select game..." : Utf8(project.game.filename()).c_str()))
+        if (ImGui::BeginCombo(Label("Game"), project.game.empty() ? Tr("Select game...") : Utf8(project.game.filename()).c_str()))
         {
             if (ImGui::IsWindowAppearing())
             {
@@ -434,10 +439,10 @@ struct ObjectDesigner::Workspace
         }
         if (!actor)
         {
-            ImGui::TextWrapped("Create a KitGear folder in the Game or Sandbox project and reopen the Game list.");
+            ImGui::TextWrapped("%s", Tr("Create a KitGear folder in the Game or Sandbox project and reopen the Game list."));
             return;
         }
-        if (ImGui::BeginCombo("Object", opened.empty() ? "New object" : draft.id.c_str()))
+        if (ImGui::BeginCombo(Label("Object"), opened.empty() ? Tr("New object") : draft.id.c_str()))
         {
             if (ImGui::IsWindowAppearing())
             {
@@ -445,7 +450,7 @@ struct ObjectDesigner::Workspace
             }
             if (definitions.empty())
             {
-                ImGui::TextDisabled("No saved objects");
+                ImGui::TextDisabled("%s", Tr("No saved objects"));
             }
             for (const auto& path : definitions)
             {
@@ -457,11 +462,11 @@ struct ObjectDesigner::Workspace
             }
             ImGui::EndCombo();
         }
-        if (gear::editor::FileButton("New", gear::editor::Action::First))
+        if (gear::editor::FileButton(Label("New"), gear::editor::Action::First))
         {
-            ImGui::OpenPopup("Choose asset");
+            ImGui::OpenPopup(Label("Choose asset"));
         }
-        if (ImGui::BeginPopup("Choose asset"))
+        if (ImGui::BeginPopup(Label("Choose asset")))
         {
             if (ImGui::IsWindowAppearing())
             {
@@ -481,69 +486,69 @@ struct ObjectDesigner::Workspace
                 }
                 ImGui::EndMenu();
             };
-            if (ImGui::BeginMenu("Primitive"))
+            if (ImGui::BeginMenu(Label("Primitive")))
             {
                 for (const auto& option : shapes)
                     if (ImGui::MenuItem(option.name))
                         Change([this, shape = &option] { New(shape->name, false, shape); });
                 ImGui::EndMenu();
             }
-            choose("Mesh", models, false);
-            choose("Texture", textures, true);
+            choose(Label("Mesh"), models, false);
+            choose(Label("Texture"), textures, true);
             ImGui::EndPopup();
         }
         ImGui::BeginDisabled(!HasVisual());
-        if (gear::editor::FileButton("Save", gear::editor::Action::NextSave))
+        if (gear::editor::FileButton(Label("Save"), gear::editor::Action::NextSave))
         {
             Try([&] { Save(draft.id, false); });
         }
-        ImGui::SetItemTooltip("新規作成時は設定したフォルダーに <ID>.json として保存します。\n上書きする前にバックアップを作成します。");
-        if (gear::editor::FileButton("Save As..."))
+        ImGui::SetItemTooltip("%s", Tr("New objects are saved as <ID>.json in the configured folder.\nA backup is made before overwriting."));
+        if (gear::editor::FileButton(Label("Save As...")))
         {
             saveId.clear();
             Message();
-            ImGui::OpenPopup("Save As");
+            ImGui::OpenPopup(Label("Save As"));
         }
         ImGui::EndDisabled();
         ImGui::BeginDisabled(opened.empty());
-        if (gear::editor::FileButton("Reload"))
+        if (gear::editor::FileButton(Label("Reload")))
         {
             Change([this] { Load(ReadObject(opened), opened); });
         }
         ImGui::EndDisabled();
-        if (ImGui::BeginPopupModal("Save As", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
+        if (ImGui::BeginPopupModal(Label("Save As"), nullptr, ImGuiWindowFlags_AlwaysAutoResize))
         {
-            ImGui::InputText("New ID", &saveId);
+            ImGui::InputText(Label("New ID"), &saveId);
             ImGui::Text("%s/%s.json", Utf8(project.Paths().Directory(GearPaths::Objects).lexically_relative(project.game)).c_str(), saveId.c_str());
             if (failed)
             {
                 ImGui::TextWrapped("%s", status.c_str());
             }
-            if (ImGui::Button("Create"))
+            if (ImGui::Button(Label("Create")))
             {
                 Try([&] { Save(saveId, true); ImGui::CloseCurrentPopup(); });
             }
             ImGui::SameLine();
-            if (ImGui::Button("Cancel"))
+            if (ImGui::Button(Label("Cancel")))
             {
                 ImGui::CloseCurrentPopup();
             }
             ImGui::EndPopup();
         }
-        if (pending && !ImGui::IsPopupOpen("Unsaved changes"))
+        if (pending && !ImGui::IsPopupOpen(Label("Unsaved changes")))
         {
-            ImGui::OpenPopup("Unsaved changes");
+            ImGui::OpenPopup(Label("Unsaved changes"));
         }
-        if (ImGui::BeginPopupModal("Unsaved changes", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
+        if (ImGui::BeginPopupModal(Label("Unsaved changes"), nullptr, ImGuiWindowFlags_AlwaysAutoResize))
         {
-            ImGui::TextUnformatted("Discard unsaved edits?");
-            if (ImGui::Button("Discard"))
+            ImGui::TextUnformatted(Tr("Discard unsaved edits?"));
+            if (ImGui::Button(Label("Discard")))
             {
                 ImGui::CloseCurrentPopup();
                 Try(std::exchange(pending, {}));
             }
             ImGui::SameLine();
-            if (ImGui::Button("Cancel"))
+            if (ImGui::Button(Label("Cancel")))
             {
                 pending = {};
                 ImGui::CloseCurrentPopup();
@@ -555,24 +560,24 @@ struct ObjectDesigner::Workspace
         ImGui::EndDisabled();
         if (opened.empty() && !GearPaths::ValidId(draft.id))
         {
-            ImGui::TextDisabled("ID: letters, digits and _ starting with a letter");
+            ImGui::TextDisabled("%s", Tr("ID: letters, digits and _ starting with a letter"));
         }
         if (Dirty())
         {
-            ImGui::TextColored({1,.8f,.35f,1}, "Unsaved changes");
+            ImGui::TextColored({1,.8f,.35f,1}, "%s", Tr("Unsaved changes"));
         }
     }
 
     bool Pick(const char* label, const std::vector<std::string>& items, std::string& current, bool optional)
     {
         bool changed = false;
-        if (ImGui::BeginCombo(label, current.empty() ? "None" : current.c_str()))
+        if (ImGui::BeginCombo(label, current.empty() ? Tr("None") : current.c_str()))
         {
             if (ImGui::IsWindowAppearing())
             {
                 Refresh();
             }
-            if (optional && ImGui::Selectable("None", current.empty()))
+            if (optional && ImGui::Selectable(Label("None"), current.empty()))
             {
                 current.clear();
                 changed = true;
@@ -594,7 +599,7 @@ struct ObjectDesigner::Workspace
     void Inspector()
     {
         const bool image = draft.IsBillboard();
-        ImGui::SeparatorText(draft.primitive ? "Primitive" : image ? "Billboard" : "Mesh");
+        ImGui::SeparatorText(draft.primitive ? Tr("Primitive") : image ? Tr("Billboard") : Tr("Mesh"));
         auto value = draft;
         if (value.primitive)
         {
@@ -602,7 +607,7 @@ struct ObjectDesigner::Workspace
             if (value.primitive != draft.primitive && value.primitive->Apply(*figure))
                 draft.primitive = value.primitive;
         }
-        else if (image ? Pick("Texture", textures, value.texture, false) : Pick("Model", models, value.model, false))
+        else if (image ? Pick(Label("Texture"), textures, value.texture, false) : Pick(Label("Model"), models, value.model, false))
         {
             Try([&] { Load(value, opened, true); });
         }
@@ -620,45 +625,45 @@ struct ObjectDesigner::Workspace
             v = Vector3(data[0], data[1], data[2]);
             return true;
         };
-        ImGui::DragFloat("Scale", &draft.scale, .001f, .0001f, 10000, "%.4f", ImGuiSliderFlags_AlwaysClamp);
+        ImGui::DragFloat(Label("Scale"), &draft.scale, .001f, .0001f, 10000, "%.4f", ImGuiSliderFlags_AlwaysClamp);
         if (image)
         {
             int facing = static_cast<int>(draft.facing);
-            if (ImGui::Combo("Facing", &facing, "YAxis\0CameraFacing\0ScreenAligned\0"))
+            if (ImGui::Combo(Label("Facing"), &facing, Items("YAxis\0CameraFacing\0ScreenAligned\0")))
             {
                 draft.facing = static_cast<BillboardFacing>(facing);
             }
             int pivot = static_cast<int>(draft.pivot);
-            if (ImGui::Combo("Pivot", &pivot, "Center\0BottomCenter\0"))
+            if (ImGui::Combo(Label("Pivot"), &pivot, Items("Center\0BottomCenter\0")))
             {
                 draft.pivot = static_cast<BillboardComponent::Pivot>(pivot);
                 Transform();
                 Fit();
             }
             int shading = static_cast<int>(draft.shading);
-            if (ImGui::Combo("Shading", &shading, "Unlit\0SimpleLit\0"))
+            if (ImGui::Combo(Label("Shading"), &shading, Items("Unlit\0SimpleLit\0")))
             {
                 draft.shading = static_cast<BillboardComponent::Shading>(shading);
             }
-            ImGui::Checkbox("Fog", &draft.fog);
+            ImGui::Checkbox(Label("Fog"), &draft.fog);
             ImGui::SameLine();
-            ImGui::Checkbox("Alpha mask", &draft.alphaMask);
-            xyz("Image offset", draft.offset, .5f);
+            ImGui::Checkbox(Label("Alpha mask"), &draft.alphaMask);
+            xyz(Label("Image offset"), draft.offset, .5f);
         }
         else
         {
-            xyz("Rotation (deg)", draft.rotation, .5f);
-            xyz("Visual offset", draft.offset, .01f);
+            xyz(Label("Rotation (deg)"), draft.rotation, .5f);
+            xyz(Label("Visual offset"), draft.offset, .01f);
             const bool lit = !draft.primitive || figure->GetDrawMode() == PrimitiveDrawMode::Lit;
             ImGui::BeginDisabled(!lit);
-            ImGui::Checkbox("Toon", &draft.toon);
+            ImGui::Checkbox(Label("Toon"), &draft.toon);
             ImGui::SameLine();
-            ImGui::Checkbox("Shadow", &draft.shadow);
-            if (ImGui::CollapsingHeader("Outline"))
+            ImGui::Checkbox(Label("Shadow"), &draft.shadow);
+            if (ImGui::CollapsingHeader(Label("Outline")))
             {
                 auto& line = draft.outline;
-                ImGui::DragFloat("Factor", &line.factor, .001f, 1, 2, "%.3f", ImGuiSliderFlags_AlwaysClamp);
-                ImGui::SetItemTooltip("1 にすると輪郭線を非表示にします。");
+                ImGui::DragFloat(Label("Factor"), &line.factor, .001f, 1, 2, "%.3f", ImGuiSliderFlags_AlwaysClamp);
+                ImGui::SetItemTooltip("%s", Tr("Set to 1 to hide the outline."));
                 auto color = [](const char* label, Vector3& v) {
                     float rgb[]{v.x, v.y, v.z};
                     if (ImGui::ColorEdit3(label, rgb))
@@ -666,33 +671,33 @@ struct ObjectDesigner::Workspace
                         v = Vector3(rgb[0], rgb[1], rgb[2]);
                     }
                 };
-                color("Start color", line.start);
-                ImGui::DragFloat("Cycle (sec)", &line.cycleSec, .01f, 0, 60, "%.2f", ImGuiSliderFlags_AlwaysClamp);
-                ImGui::SetItemTooltip("0 にすると輪郭線の色を Start color に固定します。");
+                color(Label("Start color"), line.start);
+                ImGui::DragFloat(Label("Cycle (sec)"), &line.cycleSec, .01f, 0, 60, "%.2f", ImGuiSliderFlags_AlwaysClamp);
+                ImGui::SetItemTooltip("%s", Tr("Set to 0 to keep the outline at the start color."));
                 if (line.cycleSec > 0)
                 {
-                    color("End color", line.end);
+                    color(Label("End color"), line.end);
                 }
             }
         }
         if (!image) ImGui::EndDisabled();
-        ImGui::Checkbox("Simple shadow", &draft.simpleShadow);
-        ImGui::SetItemTooltip("足元に簡易影を表示します。ゲームでは地形に沿い、プレビューでは表示物の底面に合わせます。");
+        ImGui::Checkbox(Label("Simple shadow"), &draft.simpleShadow);
+        ImGui::SetItemTooltip("%s", Tr("Shows a simple shadow. In game it follows the terrain; in preview it sits at the object's bottom."));
         if (draft.simpleShadow)
         {
             int mode = static_cast<int>(draft.shadowMode);
-            if (ImGui::Combo("Shadow mode", &mode, "Contact\0Directional\0"))
+            if (ImGui::Combo(Label("Shadow mode"), &mode, Items("Contact\0Directional\0")))
             {
                 draft.shadowMode = static_cast<SimpleShadowMode>(mode);
             }
             if (draft.shadowMode == SimpleShadowMode::Directional)
             {
-                ImGui::SliderFloat("Max stretch", &draft.maxStretch, 1.f, 8.f, "%.2f", ImGuiSliderFlags_AlwaysClamp);
-                if (ImGui::TreeNode("Preview light"))
+                ImGui::SliderFloat(Label("Max stretch"), &draft.maxStretch, 1.f, 8.f, "%.2f", ImGuiSliderFlags_AlwaysClamp);
+                if (ImGui::TreeNode(Label("Preview light")))
                 {
-                    ImGui::TextDisabled("Preview only / not saved");
-                    bool changed = ImGui::SliderFloat("Azimuth", &lightAzimuth, -180.f, 180.f, "%.0f deg", ImGuiSliderFlags_AlwaysClamp);
-                    changed |= ImGui::SliderFloat("Elevation", &lightElevation, 0.f, 90.f, "%.0f deg", ImGuiSliderFlags_AlwaysClamp);
+                    ImGui::TextDisabled("%s", Tr("Preview only / not saved"));
+                    bool changed = ImGui::SliderFloat(Label("Azimuth"), &lightAzimuth, -180.f, 180.f, "%.0f deg", ImGuiSliderFlags_AlwaysClamp);
+                    changed |= ImGui::SliderFloat(Label("Elevation"), &lightElevation, 0.f, 90.f, "%.0f deg", ImGuiSliderFlags_AlwaysClamp);
                     if (changed)
                     {
                         const float a = Math::ToRadians(lightAzimuth);
@@ -703,47 +708,47 @@ struct ObjectDesigner::Workspace
                     ImGui::TreePop();
                 }
             }
-            ImGui::DragFloat("Shadow scale", &draft.shadowScale, .01f, .01f, 10.f, "%.2f", ImGuiSliderFlags_AlwaysClamp);
-            ImGui::SliderFloat("Shadow alpha", &draft.shadowAlpha, 0.f, 1.f, "%.2f", ImGuiSliderFlags_AlwaysClamp);
+            ImGui::DragFloat(Label("Shadow scale"), &draft.shadowScale, .01f, .01f, 10.f, "%.2f", ImGuiSliderFlags_AlwaysClamp);
+            ImGui::SliderFloat(Label("Shadow alpha"), &draft.shadowAlpha, 0.f, 1.f, "%.2f", ImGuiSliderFlags_AlwaysClamp);
         }
         Transform();
-        if (ImGui::CollapsingHeader("Box collider", ImGuiTreeNodeFlags_DefaultOpen))
+        if (ImGui::CollapsingHeader(Label("Box collider"), ImGuiTreeNodeFlags_DefaultOpen))
         {
-            ImGui::Checkbox("Wall", &draft.wall); ImGui::SameLine();
-            ImGui::Checkbox("Ground", &draft.ground); ImGui::SameLine();
-            ImGui::Checkbox("Ceiling", &draft.ceiling);
-            ImGui::Checkbox("Gravity", &draft.gravity);
-            ImGui::SetItemTooltip("ゲーム中は重力で地面に着地します。プレビューでは原点に留まります。");
+            ImGui::Checkbox(Label("Wall"), &draft.wall); ImGui::SameLine();
+            ImGui::Checkbox(Label("Ground"), &draft.ground); ImGui::SameLine();
+            ImGui::Checkbox(Label("Ceiling"), &draft.ceiling);
+            ImGui::Checkbox(Label("Gravity"), &draft.gravity);
+            ImGui::SetItemTooltip("%s", Tr("Falls to the ground by gravity in game. Stays at the origin in preview."));
             if (!(draft.wall || draft.ground || draft.ceiling || draft.gravity))
             {
-                ImGui::TextDisabled("Display only");
+                ImGui::TextDisabled("%s", Tr("Display only"));
             }
-            xyz("Box offset", draft.boxOffset, .01f);
-            xyz("Box scale", draft.boxScale, .01f, true);
-            if (ImGui::Button(image ? "Fit to image" : "Fit to mesh"))
+            xyz(Label("Box offset"), draft.boxOffset, .01f);
+            xyz(Label("Box scale"), draft.boxScale, .01f, true);
+            if (ImGui::Button(image ? Label("Fit to image") : Label("Fit to mesh")))
             {
                 draft.boxOffset = Vector3::Zero;
                 draft.boxScale = Vector3::One;
             }
             ImGui::SameLine();
-            ImGui::Checkbox("Show box", &guide);
+            ImGui::Checkbox(Label("Show box"), &guide);
         }
-        if (ImGui::CollapsingHeader("Spatial sound"))
+        if (ImGui::CollapsingHeader(Label("Spatial sound")))
         {
             if (Pick("WAV", sounds, draft.sound, true))
             {
                 audio->Stop();
             }
-            if (ImGui::SliderFloat("Volume", &draft.volume, 0, 1))
+            if (ImGui::SliderFloat(Label("Volume"), &draft.volume, 0, 1))
             {
                 audio->SetVolume(draft.volume);
             }
-            if (ImGui::Checkbox("Loop", &draft.loop))
+            if (ImGui::Checkbox(Label("Loop"), &draft.loop))
             {
                 audio->SetLoop(draft.loop);
             }
             ImGui::BeginDisabled(draft.sound.empty());
-            if (ImGui::Button("Preview"))
+            if (ImGui::Button(Label("Preview")))
             {
                 audio->Stop();
                 const auto [mount, path] = app.GetAssetManager()->SplitPath(draft.sound);
@@ -753,26 +758,26 @@ struct ObjectDesigner::Workspace
                 audio->Play();
                 if (!audio->IsPlaying())
                 {
-                    Message("Cannot preview WAV. Check the file and audio device.", true);
+                    Message(Tr("Cannot preview WAV. Check the file and audio device."), true);
                 }
             }
             ImGui::SameLine();
-            if (ImGui::Button("Stop"))
+            if (ImGui::Button(Label("Stop")))
             {
                 audio->Stop();
             }
             ImGui::EndDisabled();
         }
-        ImGui::SeparatorText("Lights");
-        ImGui::Checkbox("Light guides", &lightGuides);
+        ImGui::SeparatorText(Tr("Lights"));
+        ImGui::Checkbox(Label("Light guides"), &lightGuides);
         bool changed = false;
-        if (ImGui::Button("Add point light"))
+        if (ImGui::Button(Label("Add point light")))
         {
             draft.lights.push_back({.name = "Point"});
             changed = true;
         }
         ImGui::SameLine();
-        if (ImGui::Button("Add spot light"))
+        if (ImGui::Button(Label("Add spot light")))
         {
             draft.lights.push_back({.name = "Spot", .type = LocalLightType::Spot,
                                     .position = Vector3(0, 3, 0), .target = Vector3::Zero});
@@ -782,10 +787,10 @@ struct ObjectDesigner::Workspace
         {
             ImGui::PushID(static_cast<int>(i));
             bool remove = false;
-            if (ImGui::TreeNode("Light", "%zu  %s", i + 1, draft.lights[i].name.c_str()))
+            if (ImGui::TreeNode(Label("Light"), "%zu  %s", i + 1, draft.lights[i].name.c_str()))
             {
                 changed |= gear::EditLocalLight(draft.lights[i]);
-                remove = ImGui::Button("Remove light");
+                remove = toy::kit::gear::editor::DangerButton(Label("Remove light"));
                 ImGui::TreePop();
             }
             ImGui::PopID();
@@ -819,7 +824,7 @@ struct ObjectDesigner::Workspace
         if (ImGui::Begin("Object Designer", nullptr, ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoCollapse |
                          ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings))
         {
-            ImGui::TextColored({.4f,.86f,.8f,1}, "OBJECT DESIGNER");
+            ImGui::TextColored({.4f,.86f,.8f,1}, "%s", Tr("OBJECT DESIGNER"));
             ImGui::SetNextItemWidth(-90);
             Files();
             if (!status.empty())
@@ -851,21 +856,21 @@ struct ObjectDesigner::Workspace
         const float width = controls && !gear::ImGuiSystem::Get(app)->HasEditorWindow() ? Width() : 0;
         ImGui::SetNextWindowPos({0,0});
         ImGui::SetNextWindowSize({size.x - width, size.y});
-        if (ImGui::Begin("Object preview", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove |
+        if (ImGui::Begin(Label("Object preview"), nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove |
                          ImGuiWindowFlags_NoBackground | ImGuiWindowFlags_NoSavedSettings))
         {
-            if (!controls && ImGui::Button("Controls (F10)"))
+            if (!controls && ImGui::Button(Label("Controls (F10)")))
             {
                 ShowControls();
             }
-            if (ImGui::Button(draft.IsBillboard() ? "Frame image" : "Frame mesh"))
+            if (ImGui::Button(draft.IsBillboard() ? Label("Frame image") : Label("Frame mesh")))
             {
                 Fit();
             }
             ImGui::SameLine();
-            ImGui::Checkbox("Grid", &grid);
+            ImGui::Checkbox(Label("Grid"), &grid);
             ImGui::SameLine();
-            ImGui::TextDisabled("Drag to orbit  /  Scroll to zoom");
+            ImGui::TextDisabled("%s", Tr("Drag to orbit  /  Scroll to zoom"));
             auto area = ImGui::GetContentRegionAvail();
             ImGui::InvisibleButton("Orbit", {std::max(1.f, area.x), std::max(1.f, area.y)});
             if (ImGui::IsItemActive())

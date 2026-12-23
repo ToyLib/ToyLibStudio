@@ -35,7 +35,8 @@ set(documents
     "${studio_root}/ScenarioDesigner/Document.cpp")
 list(REMOVE_ITEM TOOL_SOURCES ${documents})
 add_library(StudioDocuments STATIC ${documents})
-target_include_directories(StudioDocuments PUBLIC "${studio_root}")
+# GearUI/Text.h はヘッダーだけで使える
+target_include_directories(StudioDocuments PUBLIC "${studio_root}" "${CMAKE_SOURCE_DIR}/ToyKitGear/include")
 target_link_libraries(StudioDocuments PUBLIC ToyKit)
 use_toylib_pch(StudioDocuments)
 
