@@ -1,6 +1,10 @@
 # ToyKit の飛翔体と弾幕の制御計画
 
-起点は main の `a696086e`。設計案の段階で、以下の新しい API 名は仮称。各 Step の検証結果と差分を確認してから次へ進む。
+単発・弾幕の制御、発射 Action、外部 Lua、[Projectile Designer](../../../ToyKitGear/Apps/ProjectileDesigner/README.md) は実装済み。現在の設定と呼び出し方は [KitProjectile](../../reference/toykit/02-kit-prefab.md)、実例は [設計方針](../design/toykit.md) を参照。
+
+## 当初の計画
+
+> 以下は `a696086e` 時点の設計案と検証計画。API 名や数値には仮のものを含む。例えば現在の OrbitVolley は 0.75 秒後から外向きに離脱する。
 
 ## 制御の単位
 

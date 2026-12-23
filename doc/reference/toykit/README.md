@@ -23,7 +23,7 @@ ToyKit は ToyLib の Actor、Component、UI を組み合わせて、シーン�
 | [9. KitScenario（会話演出）](09-kit-cutscene.md) | 二人の会話構図、振り向き、視点の復帰と中断 |
 | [10. Desc と作品の既定値](10-kit-defaults.md) | ProjectDefaults、JSON テンプレート、個別設定の適用順 |
 
-現行APIを使う上での課題と追加機能の優先順位は [機能候補](../../development/roadmap/toykit.md) にまとめています。設計方針や Actor の寿命管理については、[ToyKit 設計方針](../../development/design/toykit.md) と [Actor ライフサイクルのルール](../../toykit/actor-lifecycle.md) を参照してください。
+実装済みの機能と今後の検討項目は [機能候補](../../development/roadmap/toykit.md) にまとめています。設計方針や Actor の寿命管理については、[ToyKit 設計方針](../../development/design/toykit.md) と [Actor ライフサイクルのルール](../../toykit/actor-lifecycle.md) を参照してください。
 
 ## 制作中の逆引き
 

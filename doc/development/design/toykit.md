@@ -1,430 +1,77 @@
 # ToyKit 設計方針
 
-## 1. ToyLib と ToyKit の役割
-
-``` text
-Game
- │
- │ Scene宣言 / Game Logic
- ▼
-ToyKit (TK)
- │
- │ 高水準・宣言的API
- ▼
-ToyLib
- │
- │ Actor / Component / Physics
- │ Renderer / Animation / Audio / Input
- ▼
-SDL / OpenGL / Vulkan ...
-```
-
--   **ToyLib**: ゲームエンジンとしての低レベル機能を提供する。
--   **ToyKit**:
-    ToyLibの機能を組み合わせ、ゲームを簡潔に構築するためのToolkit。
--   利用者は原則としてToyKitからゲームを作り、必要な場合だけToyLib
-    Coreへ降りる。
-
-## 2. 基本思想：「ゲームを作る ≒ Sceneを作る」
-
-Sceneをゲーム構築の中心とし、Environment、Lighting、Camera、World、UI、Game
-Logicとの接続を宣言的に記述する。
-
-``` cpp
-void VillageScene::Define()
-{
-    Environment()
-        .Weather(Weather::Clear)
-        .TimeOfDay(17.5f);
-
-    mPlayer = Spawn(Humanoid(playerDesc)).At({ 0, 0, 0 });
-    mCat = Spawn(Creature(catDesc)).At({ 5, 0, 2 });
-
-    UI().Add<MessageBox>("message");
-}
-```
-
-Sceneは「どう実装するか」ではなく、**この世界に何が存在するか**を書く場所とする。
-
-## 3. ゲーム側では Actor を継承せず Prefab を内包する
-
-``` cpp
-class Player
-{
-private:
-    toy::kit::Humanoid mBody;
-    int mHP = 100;
-};
-```
-
-``` text
-Enemy                 ← Game
-├─ HP / AI / Damage / Die()
-└─ Creature            ← ToyKit
-   └─ Actor             ← ToyLib
-      ├─ Physics
-      ├─ Animation
-      ├─ Visual
-      └─ Collider
-```
-
-ゲーム固有の意味とエンジン上の実体を分離する。
-
-## 4. 基本 Prefab
-
-  Prefab           用途
-  ---------------- ----------------------------------
-  `Humanoid`       人間型キャラクター
-  `Creature`       動物・モンスター・異形
-  `StaticObject`   建物・岩・家具・障害物
-  `Projectile`     弾・魔法・飛翔物・一時エフェクト
-
-Player/NPC/Enemyなどゲーム上の役割ではPrefabを分けず、Prefabの種類を増やしすぎない。
-
-## 5. Prefab / Desc / Game Logic の分離
-
-``` text
-Prefab     = 何者であるか
-Desc       = どう構築するか
-Game Logic = どう振る舞うか
-```
-
-Descは基本的に生成時の構成情報とする。
-
-``` cpp
-CreatureDesc desc;
-desc.model = "cat.glb";
-desc.gravity = -80.0f;
-desc.moveSpeed = 5.0f;
-desc.colliders = {...};
-
-auto cat = Spawn(Creature(desc));
-```
-
-ゲーム中の状態変更にはDescを使わない。
-
-## 6. 実行中の変更は Prefab Interface
-
-``` cpp
-cat->Move(direction);
-cat->Jump();
-cat->PlayAnimation("WALK");
-cat->SetPosition(position);
-cat->SetVisible(false);
-cat->SetCollisionEnabled(false);
-```
-
-``` text
-Desc       → Prefab
-Game       → Interface → Prefab
-Game       ← Signal    ← Prefab
-```
-
-## 7. Prefab は「事実」を Signal として通知する
-
-Prefabはゲームルールを判断せず、物理・アニメーション等で発生した事実を通知する。
-
-``` cpp
-struct CollisionEvent
-{
-    ObjectHandle self;
-    ObjectHandle other;
-    ColliderRole selfRole;
-    ColliderRole otherRole;
-    Vector3 point;
-    Vector3 normal;
-};
-```
-
-``` cpp
-body.OnCollision.Connect(this, &Enemy::OnCollision);
-```
-
-設計原則は、
-
-> **Prefabは事実を通知し、Game Logicが意味を与える。**
-
-とする。
-
-## 8. ゲーム上の意味は Game Logic に置く
-
-HP、Attack、Damage、Experience、Quest、Enemy、Playerなどは原則としてPrefabに持たせない。
-
-``` text
-衝突を検知                  ← ToyKit
-        ↓
-「これは攻撃」と判断         ← Game Logic
-        ↓
-20ダメージ
-        ↓
-HP = 0
-        ↓
-死亡
-        ↓
-Prefabへ DEAD再生等を指示
-```
+[全体構成](../architecture/toylib-toykit.md) · [ゲームの組み立て方](../../toykit/architecture.md) · [API リファレンス](../../reference/toykit/README.md)
 
-同じCreatureをRPGの敵にも、戦闘のないゲームの猫にも利用できる。
-
-## 9. Signal / Handler モデル
-
-QtのSignal / Slotに近いモデルを採用する。
-
-``` text
-Prefab                         Game Logic
+ToyKit では、シーンに何を置き、各キャラクターがどう行動し、どの出来事でゲームが進むかを分けて記述する。例えば OniTaiji の魔法なら、発射を判断するのは Toby の Behavior、弾の並びと軌道は飛翔体の定義、命中した相手への効果は作品側が決める。この分け方なら、弾を増やすために入力処理やダメージ計算を変更せずに済む。
 
-Collision ─────────────────→ OnCollision()
-Grounded ──────────────────→ OnGrounded()
-AnimationFinished ─────────→ OnAnimationFinished()
-```
+## 変更をどこに置くか
 
-``` cpp
-void Enemy::OnCollision(const CollisionEvent& e)
-{
-    if (!IsPlayerAttack(e))
-        return;
-
-    mHP -= 20;
-    mBody.PlayAnimation("DAMAGE");
-
-    if (mHP <= 0)
-        Die();
-}
-```
-
-ToyKitでは `Slot` という名称に固定せず、Handler /
-Callbackとして扱ってよい。
-
-## 10. Collider は複数保持を標準とする
-
-``` text
-Creature
-├─ Body Collider
-├─ Head Hurt Collider
-├─ Attack Collider
-├─ Ground Sensor
-└─ Interaction Sensor
-```
-
-``` cpp
-enum class ColliderRole
-{
-    Body,
-    Hurt,
-    Hit,
-    Sensor,
-    Interaction,
-    Custom
-};
-```
-
-必要ならBone追従も可能にする。
-
-``` cpp
-collider.attachBone = "Tail_03";
-```
-
-これにより人間、猫、ドラゴン、多脚モンスターなどを同じ基本機構で扱える。
-
-## 11. Dynamic / Kinematic は設定軸にする
-
-`HumanoidFullPhysics` / `HumanoidKinematic` のようにPrefabを増殖させず、
-
-``` cpp
-desc.motionMode = MotionMode::Dynamic;
-// または
-desc.motionMode = MotionMode::Kinematic;
-```
-
-とする。
-
-``` text
-Prefab     = 種類
-Descriptor = 物理構成・初期設定
-```
-
-## 12. UI も宣言的にする
-
-``` cpp
-UI()
-    .Add<HealthBar>("player_hp")
-    .Anchor(Anchor::TopLeft);
-
-UI()
-    .Add<MessageBox>("message")
-    .Anchor(Anchor::Bottom);
-```
-
-Text、Image、Gauge、Panel、Menu、MessageBoxなどの高水準部品を用意する。
+| 層 | 責務 | 変更例 |
+|---|---|---|
+| ToyLib | フレーム進行、Actor と Component、物理、描画、音声、入力 | 移動を物理世界に反映する |
+| ToyKit | シーンの進行、Prefab の構築、行動の実行、イベント通知 | 複数の作品で使える移動や発射の手順を提供する |
+| Game | 作品のルール、シーンの登録、固有の行動とデータ | 魔法の消費 MP、回復量、勝敗条件を決める |
+| ToyKitGear | 定義の編集、プレビュー、実行中の調査 | 弾幕を試し、作品の JSON と Lua に保存する |
 
-3D World Prefabとは性質が異なるため、必要なら `toy::kit::world` と
-`toy::kit::ui` のようにAPI上は分離する。
+ゲームからは [ToyKit.h](../../../ToyKit/include/ToyKit.h) を入口にし、必要に応じて ToyLib も直接使う。開発用 UI は Gear 側に置き、Gear をリンクしない作品でも ToyKit の実行機能を使えるようにする。作品のデータ置き場である `KitGear/` のマウントと、開発用 UI の組み込みは別々に選べる。
 
-## 13. スクリプト言語対応を前提に API を設計する
+## シーンを組み立てる
 
-``` text
-C++ Game ──────┐
-Lua ───────────┤
-Python ────────┼──→ ToyKit → ToyLib
-Other Script ──┘
-```
+[GameApplication](../../../ToyKit/include/KitCore/GameApplication.h) の `ConfigureGame` でシーンを登録し、[GameFlow](../../../ToyKit/include/KitCore/GameFlow.h) が開始、遷移、再挑戦、終了を管理する。[IScene](../../../ToyKit/src/KitScene/IScene.cpp) の主な構築手順は次のとおり。
 
-ToyLib内部の
-`Actor*`、`Component*`、`std::shared_ptr<>`、Renderer、PhysWorldなどをスクリプトへ直接露出しない。
+1. `DefineEnvironment()` で時刻や天候を設定する。
+2. `DefineWorld()` で地形や配置物を用意する。続いて Layout を適用し、キャラクターの生成関数を登録する。
+3. `SpawnCharacters()` でプレイヤーを生成する。続いて Layout のスポナーから NPC、仲間、敵を配置する。
+4. `DefineUI()` で HUD や操作画面を作る。
 
-代わりに、ObjectHandle、PrefabHandle、EntityID、Desc、Signal/Event、Command、State
-Queryなど、安定したToyKit APIを境界にする。
+遷移条件は作品側が判定する。行き先をコードで決める場合は `RequestChange()`、接続を [Game Flow Designer](../../toykit/designers/flow.md) で編集する場合は `EmitSignal()` を使う。後者は現在のシーン ID と合図の名前で遷移表を引く。接続がなければ false が返る。
 
-## 14. ToyKit のプログラミングモデル
+## 定義と実行中の個体を分ける
 
-``` text
-                     Scene
-                       │
-          ┌────────────┼────────────┐
-          │            │            │
-     Environment      World         UI
-                       │
-                     Spawn
-                       │
-                       ▼
-                    Prefab
-                       │
-          ┌────────────┴────────────┐
-          │                         │
-        Signal                  Interface
-          │                         ▲
-          ▼                         │
-                    Game Logic
-                 HP / AI / Quest
-                Damage / Rules ...
-```
+| 段階 | キャラクター | 飛翔体 |
+|---|---|---|
+| 作品で共有する設定 | `CharacterDesc` | `ProjectileDesc` |
+| 生成時に渡す情報 | `CharacterCreateInfo` | `ProjectileCreateInfo` |
+| 実行中の身体 | `Character` | `Projectile` |
 
-基本サイクルは次の4段階。
+Desc には C++ や JSON から指定する値を置く。作品の既定値と個別指定の適用順は [ProjectDefaults](../../reference/toykit/10-kit-defaults.md) に従う。実行中の対象、経過時間、残り寿命は個体ごとに持つ。設定を追加するときは読み書き、検証、生成への反映、Designer で保存し直した結果まで確認する。
 
-1.  **Sceneを宣言する**
-2.  **Prefabを配置する**
-3.  **SignalにGame Logicを接続する**
-4.  **InterfaceでPrefabを操作する**
+Prefab は Actor と Component を組み合わせ、移動やモーション再生などの操作を公開する。プレイヤー、NPC、仲間、敵で同じ身体を使える場合は `Character` を共有し、操作方法や判断を差し替える。衝突形状や移動方式の違いも、まず生成設定で表現できるかを検討する。
 
-## 15. ToyKit の位置付け
+## 行動の判断と実行を分ける
 
-ToyLibが **ゲームを動かすエンジン / ライブラリ**
-であるのに対し、ToyKitは **ゲームを組み立てるためのToolkit**
-と位置付ける。
+単一の振る舞いは [Agent](../../../ToyKit/include/KitBehavior/Agent.h) に身体と `IBehavior` を組み合わせる。状態ごとに判断を切り替えるキャラクターには [CharacterRuntime](../../../ToyKit/include/KitCharacter/CharacterRuntime.h) を使う。どちらもシーンからは `IAgent` として扱える。
 
-Qtで「Widgetを配置してSignal /
-Slotで振る舞いを書く」ように、ToyKitでは、
+- **StateGraph** が状態と遷移を定義する。割り込みから元の状態へ戻る場合は Push と Pop を使う。
+- **Behavior** が入力や対象との距離などから次の行動を選ぶ。C++ の `ctx.Request("ToyKit.FireProjectile")` や Lua の `ctx:request("ToyKit.Idle")` で登録済みの Action を要求する。
+- **Action** が移動、攻撃、発射などの手順を実行する。同じ操作を複数の Behavior から要求できるようにする。
 
-> **Prefabを配置してSignal / Handlerでゲームの振る舞いを書く**
+[OniTaiji の Toby](../../../Game/OniTaiji/src/TobyBehavior.cpp) は C++、[StarRelay の Welcome](../../../Game/StarRelay/Scripts/Behaviors/Welcome.lua) は Lua の例。Lua には判断に必要な値と操作を公開し、Actor の所有や Component の構築は C++ 側に置く。利用できる操作は [Lua API](../../toykit/lua-api-reference.md) と作品の生成済み API 定義で確認する。
 
-ことを基本的な開発体験とする。
+## 発射後の制御を射手から分ける
 
-`ToyKit` / `TK` という名称にも、このToolkitとしての方向性を反映する。
+[OrbitVolley.json](../../../Game/OniTaiji/KitGear/Projectiles/OrbitVolley.json) は 8 発の火球を半径 2 の円に配置する。発射後の制御は次の順で移る。
 
-## 16. Desc と JSON の対応
+1. [OrbitRelease.lua](../../../Game/OniTaiji/KitGear/Scripts/Projectiles/OrbitRelease.lua) が群全体の時間を見て、0.75 秒で離脱を指示する。各弾は設定した 0.1 秒間隔で外向きに離脱する。
+2. [VolleyHome.lua](../../../Game/OniTaiji/KitGear/Scripts/Projectiles/VolleyHome.lua) が各弾の時間を見て、0.35 秒直進、0.2 秒停止、追尾の順に切り替える。周回と停止も飛行時間に含む。
+3. [Toby.cpp](../../../Game/OniTaiji/src/Toby.cpp) が作品固有の命中処理を扱う。キャラクターと飛翔体の移動には ToyLib の `AgentMoveComponent` を共用できる。
 
-DescはJSONとして表現できる範囲に収める。これによりJSONファイルをそのままDescとして扱えるようにする。
+同じ仕組みを演出にも使う。回復魔法は `ProjectileEffect` で衝突判定のない光を周回させ、HP の回復は発動時に一度だけ行う。光の数を増やしても回復量は変わらない。[飛翔体 API](../../reference/toykit/02-kit-prefab.md) · [Projectile Designer](../../../ToyKitGear/Apps/ProjectileDesigner/README.md)
 
-``` cpp
-// ファイルパスからDescを読み込む
-auto cat = Spawn(Creature("cat.json"), {5, 0, 2});
-```
+## 通知のタイミングと寿命を決める
 
-``` json
-// cat.json
-{
-    "model": "cat.glb",
-    "gravity": -80.0,
-    "moveSpeed": 5.0,
-    "colliders": [...]
-}
-```
+Prefab は衝突や接地などの事実を通知する。接触をダメージ、会話開始、クリアのどれとして扱うかは受け手が決める。
 
-この方針から、Descの設計上の制約を定める。
+| 用途 | 仕組み | 処理のタイミング |
+|---|---|---|
+| 衝突・接地など | [Signal](../../../ToyKit/include/KitSignal/Signal.h) の `Emit()` | その場で登録順に呼ぶ |
+| Behavior からシーンへの通知 | [EventRouter](../../../ToyKit/include/KitSignal/EventRouter.h) | キャラクター更新後に名前別に配信する |
+| シーンの切り替え | `IScene::EmitSignal()` | 遷移表を参照し、GameFlow に切り替えを要求する |
 
-- フィールドはJSONでシリアライズできる型のみ（プリミティブ、配列、入れ子構造体）
-- 実行時オブジェクトへの参照を持たない
-- ランタイムの状態を持たない
+発行元がハンドラーを保持し続けてよい場合は `Connect()`、購読側が先に消える場合は `Subscribe()` の戻り値を購読側で保持する。通知中は同じ Signal への登録や発行元の破棄を避ける。
 
-「Descは生成時の構成情報」という原則と、「JSONは静的データ」という性質が一致する。デザイナーはJSONを編集し、Game LogicはスクリプトやC++で書く、という役割分担も自然に生まれる。
+Actor の所有者は ToyLib の ActorManager。シーン専用の Actor は `IScene::CreateActor<T>()` で生成し、途中で消え得る Actor をフレームをまたいで使うときは `ActorHandle` を解決する。[Actor の生成と寿命管理](../../toykit/actor-lifecycle.md)
 
-## 17. スクリプト言語ターゲット
+## 今後も維持する方針
 
-最初のスクリプト言語ターゲットは **Lua** とする。
-
-- C++への組み込みが確立しており実績が多い（sol2 等）
-- 文法がシンプルで学習コストが低い
-- LuaのテーブルはJSONと自然に対応する
-
-TypeScriptはツールチェーンが複雑になるため、当面は対象外とする。将来的な対応は、ToyKit APIの境界（ObjectHandle、Desc、Signal、Interface）が安定してから検討する。
-
-スクリプト側には ToyLib 内部（`Actor*`、`Component*`、`PhysWorld` 等）を露出しない。スクリプトユーザーが触るのは ToyKit の公開APIのみとする。
-
-## 18. 「BASICでゲームを作る」体験感
-
-ToyKit の最終目標は、**BASICでゲームを書くくらいの気軽さで3Dゲームを作れる**ことである。
-
-- 難しい概念を知らなくてもとりあえず動くものが作れる
-- 「動いた」までの距離が極端に短い
-- 複雑なことをしたいときだけ深く潜ればいい
-
-この体験感を実現する鍵は **良いデフォルト値** である。物理、コリジョン、アニメーション、影、カメラ追従——何も設定しなくてもデフォルトで動いている。凝りたい場合だけDescやInterfaceで上書きする。
-
-``` lua
--- これだけで3Dキャラクターが物理つきでフィールドに立っている
-local player = spawn("hero.glb")
-```
-
-また、スクリプトのリロード（ホットリロード）をサポートし、ゲームを起動したまま即座にフィードバックが得られる開発体験を目指す。
-
-## 19. スクリプトユーザーが知らなくていいこと
-
-スクリプト層からは以下を隠蔽する。
-
-``` text
-知らなくていいこと（隠す）        知っていること（公開する）
-─────────────────────────────────────────────────────
-Renderer の詳細                  Prefab の配置・操作
-PhysWorld / Actor の管理         Signal への接続
-Component のライフサイクル       Desc（JSON）の編集
-ObjectHandle の生存管理          Scene の宣言
-シェーダー・描画パイプライン      UI の配置
-```
-
-スクリプトユーザーが扱う概念は「Sceneに何を置くか」「Signalに何を書くか」の2つに絞る。
-
-## 20. ビジョン：スクリプトでのゲーム記述例
-
-以下は将来のLua APIで書かれたゲームの理想形。C++でのAPI設計の判断基準とする。
-
-``` lua
--- village_scene.lua
-
-function Scene:define()
-    self:environment { weather = "clear", timeOfDay = 17.5 }
-
-    player = self:spawn("hero.glb", {0, 0, 0})
-    cat    = self:spawn("cat.json",  {5, 0, 2})
-
-    UI.add("HealthBar", { anchor = "top_left" })
-    UI.add("MessageBox", { anchor = "bottom" })
-end
-
-function Scene:start()
-    player.onCollision:connect(function(e)
-        if e.otherRole == "Hit" then
-            hp = hp - 20
-            player:playAnimation("DAMAGE")
-            if hp <= 0 then
-                player:playAnimation("DEAD")
-            end
-        end
-    end)
-
-    player.onGrounded:connect(function()
-        canJump = true
-    end)
-end
-```
-
-このコードで「村のシーン」「プレイヤー」「猫」「HP管理」「衝突ダメージ」が完結する、という体験感を設計のゴールとする。
+小さな作品では、配置を変える、行動を一つ差し替える、結果画面への接続を変える、といった操作を個別に試せるようにする。新しいルールはまず作品側で実装し、複数の利用例で共通する操作と寿命が明らかになった段階で ToyKit に移す。ゲーム全体を Lua だけで記述する構想と、現在提供する Behavior や飛翔体の Lua API は区別する。

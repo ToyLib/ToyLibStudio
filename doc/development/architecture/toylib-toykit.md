@@ -42,7 +42,8 @@ flowchart TD
 |---|---|---|
 | 遷移要求がいつ反映されるか | [GameFlow.cpp](../../../ToyKit/src/KitCore/GameFlow.cpp) | `RequestChange` と `Update` の状態分岐 |
 | ステージの配置が決まる場所 | [IScene_Layout.cpp](../../../ToyKit/src/KitScene/IScene_Layout.cpp) | `ReadLayout` と [シーン構成](../../toykit/architecture.md) |
-| キャラクターの行動 | [Prefab.cpp](../../../ToyKit/src/KitPrefab/Prefab.cpp) | [KitBehavior](../../reference/toykit/03-kit-behavior.md) の更新処理 |
+| キャラクターの行動 | [CharacterRuntime.cpp](../../../ToyKit/src/KitCharacter/CharacterRuntime.cpp) | 状態遷移と Action の実行。単一行動は [KitBehavior](../../reference/toykit/03-kit-behavior.md) |
+| 飛翔体と弾幕 | [KitProjectile](../../reference/toykit/02-kit-prefab.md) | [Projectile Designer](../../../ToyKitGear/Apps/ProjectileDesigner/README.md) での編集と軌道確認 |
 | メニュー裏で操作できる理由 | [UIStack.cpp](../../../ToyLib/src/UI/UIStack.cpp) | [ActorManager.cpp](../../../ToyLib/src/Engine/Core/ActorManager.cpp) の入力と更新の条件 |
 | 衝突したフレームの位置 | [PhysWorld_Collision.cpp](../../../ToyLib/src/Physics/PhysWorld_Collision.cpp) | `Test` と Actor 更新の前後関係 |
 | 画面外の物体が落とす影 | [FrameQueueBuilder.cpp](../../../ToyLib/src/Render/FrameQueueBuilder.cpp) | 影の収集と通常描画のカリング順 |

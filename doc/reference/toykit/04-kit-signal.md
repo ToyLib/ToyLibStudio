@@ -9,12 +9,13 @@ Signal は Prefab などで起きた変化を通知します。コールバッ�
 | API | 挙動 |
 |---|---|
 | `Signal<TEvent>::Connect(handler)` | `const TEvent&` を受け取るハンドラーを登録します。 |
+| `Subscribe(handler)` | 購読を保持する `std::shared_ptr<void>` を返します。最後の所有者が手放すと購読が解除されます。 |
 | `Emit(event)` | 登録順にハンドラーを同期呼び出しします。 |
 | `Prefab::OnCollision()` / `CollisionEvent::other` | 追跡しているコライダーの接触相手を通知します。接触開始・終了を区別するイベントではないため、当たり続ける場合も考慮します。 |
 | `Prefab::OnGrounded()` / `GroundedEvent::grounded` | 接地・離地で状態が変わったときに、新しい状態を通知します。 |
 | `Character::OnPlayModeChanged()` / `PlayModeEvent::locked` | 自由操作とロックオンのモード切り替えを通知します。 |
 
-現行の `Connect()` は購読の解除手段を返しません。コールバックにオブジェクトを参照で捕捉する場合は、発行元と参照先の寿命を揃えます。`Emit()` 中はハンドラー一覧を走査するため、その途中で同じ Signal にハンドラーを追加しないようにします。
+`Connect()` で登録したハンドラーは Signal が保持します。参照先が先に消える場合は `Subscribe()` の戻り値を購読側のメンバーに保存します。戻り値を破棄すると購読もすぐに終了します。`Emit()` 中はハンドラー一覧を走査するため、その途中で同じ Signal にハンドラーを追加しないようにします。
 
 [Signal.h](../../../ToyKit/include/KitSignal/Signal.h) · [Events.h](../../../ToyKit/include/KitSignal/Events.h) · [Prefab.h](../../../ToyKit/include/KitPrefab/Prefab.h) · [Character.h](../../../ToyKit/include/KitCharacter/Character.h)
 
