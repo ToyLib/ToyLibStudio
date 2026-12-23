@@ -186,7 +186,8 @@ flowchart LR
 [Noriko.json](../../Game/OniTaiji/KitGear/Characters/Noriko.json) は両ステージで共有する。Noriko は `Agent<Character>` として生成し、シーンでは [IAgent](../../ToyKit/include/KitBehavior/IAgent.h) 経由で更新する。
 
 - `CreateNPC` は地形用の判定だけを付ける。敵チームと被弾判定のフラグを持たないので、Player のロックオンや攻撃の対象にならない。
-- 逃走型では `CreateNPC` が [FleeBehavior](../../ToyKit/src/KitBehavior/Presets/FleeBehavior.cpp) に Player を渡してから Agent を生成する。
+- [Noriko_Roam.lua](../../Game/OniTaiji/KitGear/Scripts/Behaviors/Noriko_Roam.lua) は待機中に5〜10秒の間隔で、おすわりと伸びを交互に行う。プレイヤーに気づくと休憩を中断して逃げる。
+- 逃走中も含め、プレイヤーとの水平距離が2.3以内になると、相手に向き直って猫パンチを一度だけ出す。[Noriko.h](../../Game/OniTaiji/src/Noriko.h) が単発モーションの終了を確認してから逃走を再開する。攻撃判定はなく、距離が3.5以上に離れるまで連発しない。
 - Role を NPC にして保存し、F10 の **Refresh Assets → + NPC** で追加する。独自の生成処理を登録する場合は [MakeNoriko](character-factories/FieldNPCs.cpp) を参照。
 
 ## 5. 被弾時の更新と動作確認

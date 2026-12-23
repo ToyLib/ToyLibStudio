@@ -5,7 +5,10 @@
     "ToyKit.Idle",
     "ToyKit.FaceTarget",
     "ToyKit.Patrol",
-    "ToyKit.Flee"
+    "ToyKit.Flee",
+    "OniTaiji.Noriko.Punch",
+    "OniTaiji.Noriko.Sit",
+    "OniTaiji.Noriko.Stretch"
   ],
   "defaults": {}
 }

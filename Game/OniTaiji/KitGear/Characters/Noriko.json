@@ -14,7 +14,7 @@
     "nameFadeDistance": 0.0,
     "nameHeight": 3.0,
     "nameMaxDistance": 0.0,
-    "rootBone": "Hip",
+    "rootBone": "Root",
     "showHpOnNameBoard": true,
     "toon": false,
     "useSceneNameBoard": true
@@ -46,7 +46,7 @@
       ]
     }
   ],
-  "model": "KitGear/Models/Field/noriko.glb",
+  "model": "KitGear/Models/Field/NorikoNew.glb",
   "motions": {
     "chase": 1,
     "flee": 2,

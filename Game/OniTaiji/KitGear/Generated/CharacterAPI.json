@@ -1,6 +1,60 @@
 {
   "actions": [
     {
+      "cancelOnDamage": false,
+      "channels": [
+        "Movement"
+      ],
+      "description": "猫パンチで威嚇する",
+      "duration": 0.0,
+      "id": "OniTaiji.Noriko.Punch",
+      "interruptible": true,
+      "ongoing": true,
+      "playerOnly": false,
+      "priority": 0,
+      "provider": "OniTaiji",
+      "requiresInput": false,
+      "resumeOnPop": false,
+      "service": "",
+      "walkOffset": false
+    },
+    {
+      "cancelOnDamage": false,
+      "channels": [
+        "Movement"
+      ],
+      "description": "おすわりして見回す",
+      "duration": 0.0,
+      "id": "OniTaiji.Noriko.Sit",
+      "interruptible": true,
+      "ongoing": true,
+      "playerOnly": false,
+      "priority": 0,
+      "provider": "OniTaiji",
+      "requiresInput": false,
+      "resumeOnPop": false,
+      "service": "",
+      "walkOffset": false
+    },
+    {
+      "cancelOnDamage": false,
+      "channels": [
+        "Movement"
+      ],
+      "description": "前足を伸ばして伸びをする",
+      "duration": 0.0,
+      "id": "OniTaiji.Noriko.Stretch",
+      "interruptible": true,
+      "ongoing": true,
+      "playerOnly": false,
+      "priority": 0,
+      "provider": "OniTaiji",
+      "requiresInput": false,
+      "resumeOnPop": false,
+      "service": "",
+      "walkOffset": false
+    },
+    {
       "cancelOnDamage": true,
       "channels": [
         "Movement",

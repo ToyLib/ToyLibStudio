@@ -1,6 +1,7 @@
 #include "../Entry.h"
 #include "Toby.h"
 #include "Cactoro.h"
+#include "Noriko.h"
 #include "ToyLib.h"
 #include "FieldScene.h"
 #include "TitleScene.h"
@@ -24,6 +25,7 @@ Application::Application() : GameApplication("OniTaiji", DisplayName, ProjectMou
     toy::kit::runtime::CharacterRegistry::AddModule("OniTaiji", RegisterStatus);
     Register<onitaiji::Toby>();
     Register<onitaiji::Cactoro>();
+    Register<onitaiji::Noriko>();
 }
 
 // 草原と雪原を含む全シーンを登録し、ポーズメニューからの戻り先をタイトルにする。

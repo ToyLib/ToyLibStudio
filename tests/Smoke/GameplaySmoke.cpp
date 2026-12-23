@@ -234,7 +234,8 @@ void CheckPlayerInputParity(const toy::AssetManager& assets, toy::kit::Character
     CHECK(second->Update(body, .01f) == rt::ActionStatus::Running);
 
     const auto registry = rt::CharacterRegistry::ForRuntime(assets, player);
-    CHECK(registry.binders.size() == 1 && registry.status.read && registry.status.initialize);
+    // Toby の技と海苔子の旋回補間を個体生成時に登録する。
+    CHECK(registry.binders.size() == 2 && registry.status.read && registry.status.initialize);
     for (const auto* state : {"Field", "Battle"})
     {
         toy::kit::character::StateDefinition row{state, std::string("OniTaiji.Toby.") + state, {}, {}};
@@ -820,6 +821,48 @@ void CheckRuntimeNPC(toy::Application& app)
     actor->Update(.1f);
     CHECK(actor->GetBehavior()->Diagnostic().empty());
     CHECK(GetDistanceXZ(body, player.GetPosition()) > before);
+    // 海苔子に追いつくと一度だけ威嚇し、再生終了まで移動せずに逃走を再開する。
+    auto* skin = body.GetActorHandle().Resolve()->GetComponent<toy::SkeletalMeshComponent>();
+    CHECK(skin && skin->Animation());
+    auto* animation = skin->Animation();
+    CHECK(animation->CurrentClip() == 2);
+    auto tick = [&] {
+        animation->Update(.05f);
+        actor->Update(.05f);
+        CHECK(actor->GetBehavior()->Diagnostic().empty());
+    };
+    // モデルは yaw が180度なので、Root の -Z が見た目の正面。
+    auto facing = [&] {
+        Matrix4 root;
+        CHECK(skin->BoneWorld("Root", root));
+        return -Vector3::Dot(root.GetZAxis(), body.GetForward());
+    };
+    CHECK(std::abs(facing()) < .95f);
+    for (int i = 0; i < 5; ++i) tick();
+    CHECK(facing() > .99f);
+    player.SetPosition(body.GetPosition() - body.GetForward() * 2.f);
+    const auto start = body.GetPosition();
+    tick();
+    CHECK(animation->CurrentClip() == 3 && body.IsPlayingAnimationOnce());
+    CHECK(std::abs(facing()) < .95f);
+    for (int i = 0; i < 5; ++i) tick();
+    CHECK(facing() > .99f);
+    for (int i = 0; i < 13; ++i) tick();
+    CHECK(GetDistanceXZ(body, start) < .001f && !body.IsAttackColliderActive());
+    for (int i = 0; i < 6; ++i) tick();
+    CHECK(animation->CurrentClip() == 2 && GetDistanceXZ(body, start) > 0);
+    // 最初の休憩の終了後は別の動作を選び、途中でも次の接近に反応する。
+    player.SetPosition(body.GetPosition() + Vector3(30, 0, 0));
+    for (int i = 0; i < 210 && !body.IsPlayingAnimationOnce(); ++i) tick();
+    const auto rest = animation->CurrentClip();
+    CHECK(rest == 4 || rest == 5);
+    for (int i = 0; i < 100 && body.IsPlayingAnimationOnce(); ++i) tick();
+    CHECK(animation->CurrentClip() == 0);
+    for (int i = 0; i < 210 && !body.IsPlayingAnimationOnce(); ++i) tick();
+    CHECK(animation->CurrentClip() == (rest == 4 ? 5 : 4));
+    player.SetPosition(body.GetPosition() + body.GetForward() * 2.f);
+    tick();
+    CHECK(animation->CurrentClip() == 3 && actor->Actions().Active().size() == 1);
     auto master = load("Master");
     {
         character_designer::Project game{"Game/OniTaiji"};
