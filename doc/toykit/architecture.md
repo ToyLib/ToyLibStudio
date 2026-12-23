@@ -54,8 +54,8 @@ private:
 [IScene::InitScene](../../ToyKit/src/KitScene/IScene.cpp) には、ゲーム側で必要に応じて実装する主な処理が4つあります。
 
 1. `DefineEnvironment()` で時刻や天候などを設定します。
-2. `DefineWorld()` で地形や静止物を配置します。Layout があれば続いて `OnLayoutLoaded()` が呼ばれます。
-3. `SpawnCharacters()` でプレイヤーを生成し、`SetPlayer(std::move(player))` で Agent を渡します。続いて ToyKit が `RefreshCharacters()` を呼び、Layout の NPC、仲間、敵のスポナーを順に配置します。
+2. `DefineWorld()` で地形や静止物を配置します。続いて ToyKit が Layout を適用し、`RefreshCharacters()` でキャラクターの生成関数を登録します。Layout があれば、その検査後に `OnLayoutLoaded()` が呼ばれます。
+3. `SpawnCharacters()` でプレイヤーを生成し、`SetPlayer(std::move(player))` で Agent を渡します。続いて ToyKit が Layout の NPC、仲間、敵のスポナーを順に配置します。
 4. `DefineUI()` で UI を生成します。
 
 [SceneStage](../../ToyKit/include/KitScene/SceneStage.h) は `Layout.json` の地形・海・移動範囲・背景画像・ネームボードの表示距離を管理します。`GetStage()` で取得できます。地形は配置物の接地処理より先に登録し、退出時には `UnloadScene()` の後で解除します。Actor の破棄は `IScene` がまとめて行います。画面効果は同じファイルから `ScenePostEffect` に読み込みます。
@@ -72,18 +72,20 @@ Scene Editor で `RefreshCharacters()` を呼ぶと、KitGear のキャラクタ
 
 ## 4. Scene 間の遷移
 
-Scene遷移は `IScene::RequestChange(std::unique_ptr<IScene>)` を、各Sceneの `ProcessInput()`/`Update()`
-の中で条件を見て呼ぶ、という素直なC++コードのまま扱う（例: `FieldScene`でポーズメニューの「雪原へ移動」→
-確認ダイアログで「はい」を選んだら`SnowScene`へ、`StoryScene`でメッセージ後の選択肢で「次へ進む」を
-選んだら`FieldScene`へ）。UI のコールバックの中から `RequestChange()` を呼んでよい。汎用的な遷移テーブル/ステート
-マシンは用意していない。ゆくゆくスクリプト化する可能性はあるが、今のところは「C++で書く」を
-基本形としている。
+遷移する条件は、各 Scene の `ProcessInput()`/`Update()` や UI のコールバックに C++ で書きます。行き先の指定には二つの方法があります。
+
+| 呼び出し | 行き先を決める場所 |
+|---|---|
+| `RequestChange("登録 ID")`、`RequestChange(std::make_unique<NextScene>())` | C++ のコード |
+| `EmitSignal("Signal 名")` | 遷移表。現在の Scene の登録 ID と Signal 名から行き先を選びます |
+
+遷移表は [FlowDefinition](../../ToyKit/include/KitCore/FlowDefinition.h) で、[Game Flow Designer](designers/flow.md) で編集して `KitGear/GameFlow.json` に保存します。`GearPaths::Mount` を使う作品にこのファイルがあると起動時に読み込み、`ConfigureGame` の戻り値より、ファイルに指定した開始 Scene を優先します。コードだけで組み立てる場合は `flow.StartFlow()` に渡せます。フローがない場合や接続がない場合、`EmitSignal()` は false を返します。実例は [OniTaiji のフロー定義](../../Game/OniTaiji/KitGear/GameFlow.json) を参照してください。
 
 ---
 
 ## 5. まとめ: 「ゲームを作る」とは
 
-上記の基本形（Scene 4フェーズ + Agent/IBehavior + 手書きの遷移条件）が土台としてできあがっている。
+上記の基本形（Scene 4フェーズ + Agent/IBehavior + Scene 遷移）が土台としてできあがっている。
 ここから先、具体的なゲームを作る作業は主に:
 
 1. 新しいキャラが要れば、既存Behaviorの使い回し or 新規Behaviorを書く（[prefab.md](prefab.md) のチェックリスト参照）
