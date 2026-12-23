@@ -1,0 +1,7 @@
+{
+  "format": "ToyKit.Flight.1",
+  "speed": 25,
+  "chargeSec": 0.3,
+  "homingRate": 3,
+  "flightSec": 1.5
+}

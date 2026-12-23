@@ -10,7 +10,7 @@ class TobyBehavior : public toy::kit::Behavior
     std::vector<std::string> RequiredActions() const final
     {
         return {"ToyKit.Move", "ToyKit.Jump", "ToyKit.SelectTarget", "ToyKit.ReleaseTarget",
-                "OniTaiji.Toby.Heal", "ToyKit.Melee", "OniTaiji.Toby.Fire"};
+                "OniTaiji.Toby.Heal", "ToyKit.Melee", "ToyKit.FireProjectile"};
     }
 };
 

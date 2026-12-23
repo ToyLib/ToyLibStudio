@@ -5,20 +5,17 @@ namespace onitaiji {
 
 namespace {
 
-constexpr float kHomingRate = 3.0f;  // 大きいほど強く曲がる
-constexpr float kChargeSec  = 0.3f;  // 発射前のタメ
-constexpr float kFlightSec  = 1.5f;  // 飛ぶ時間
 constexpr float kBurnSec    = 0.6f;  // 命中後に燃え続ける時間
 constexpr float kExplodeSec = 0.35f; // 爆発の長さ（kBurnSec より短くする）
 
 // 発射者のノックバック設定と技の命中パラメーターを、火球の光・粒子・攻撃判定に組み合わせる。
-toy::kit::ProjectileDesc MakeFireBallDesc(toy::Application* app, toy::Knockback knockback, const toy::IntParameters& hitParameters)
+toy::kit::ProjectileDesc MakeFireBallDesc(toy::Application* app, toy::Knockback knockback, const toy::kit::FlightDesc& flight, const toy::IntParameters& hitParameters)
 {
     toy::kit::ProjectileDesc desc;
     const auto p = toy::kit::LoadParticle(*app, "FireBall");
     if (!p.id.empty()) desc.effect.particle = p;
     // 溜めの間も Projectile の寿命は進むので、飛行に使う時間と合算する。
-    desc.lifeTime           = kChargeSec + kFlightSec;
+    desc.lifeTime           = flight.motion.chargeSec + flight.flightSec;
 
     desc.colliderHalfSize = 0.5f;
     desc.colliderFlags    = toy::C_PLAYER_TEAM | toy::C_HITBOX;
@@ -43,15 +40,15 @@ toy::kit::ProjectileDesc MakeExplosionDesc(toy::Application* app)
 // 発射者と発射位置を設定し、溜めから追尾飛行までの動きを開始する。
 FireBall::FireBall(toy::Application* app, const Vector3& position, const Vector3& direction,
                    const toy::ColliderComponent* homingTarget, const toy::kit::Character& shooter,
-                   float speed, const toy::IntParameters& hitParameters)
+                   const toy::kit::FlightDesc& flight, const toy::IntParameters& hitParameters)
     : mApp(app)
-    , mBody(app, MakeFireBallDesc(app, shooter.GetAttackKnockback(), hitParameters))
+    , mBody(app, MakeFireBallDesc(app, shooter.GetAttackKnockback(), flight, hitParameters))
 {
     mBody.SetShooter(shooter);
     mBody.SetPosition(position);
     mBody.SetVisible(true);
     // 溜めが終わるまで Projectile が衝突判定を止め、発射後に追尾を始める。
-    mBody.StartMotion(direction, {.speed = speed, .chargeSec = kChargeSec, .homingRate = kHomingRate}, homingTarget);
+    mBody.StartMotion(direction, flight.motion, homingTarget, flight.Individual());
 }
 
 //-----------------------------------------------------------------------------

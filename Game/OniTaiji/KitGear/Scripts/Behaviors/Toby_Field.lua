@@ -32,7 +32,7 @@ function TobyField:onInput(ctx, input)
     elseif input:pressed("B") then
         ctx:request("ToyKit.Melee")
     elseif input:pressed("Y") then
-        ctx:request("OniTaiji.Toby.Fire")
+        ctx:request("ToyKit.FireProjectile")
     end
 end
 

@@ -24,7 +24,7 @@ Field と Battle の C++ 版は [TobyBehavior.h](../../Game/OniTaiji/src/TobyBeh
 | L1 / R1、B 単独 | ToyKit.SelectTarget、ToyKit.ReleaseTarget |
 | L2 + X | OniTaiji.Toby.Heal |
 | L2 + B | ToyKit.Melee |
-| L2 + Y | OniTaiji.Toby.Fire |
+| L2 + Y | ToyKit.FireProjectile |
 
 Toby は L2 を技の組み合わせに使う。L1 / R1 の対象選択は B や L2 の入力を解釈せず、攻撃中は対象を維持する。B 単独の解除はヒットストップ中も受け付ける。
 

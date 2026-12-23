@@ -38,7 +38,7 @@ void TobyField::Input(toy::kit::runtime::BehaviorContext& ctx, const toy::InputS
     }
     else if (input.Pressed(toy::Button::Y))
     {
-        ctx.Request("OniTaiji.Toby.Fire");
+        ctx.Request("ToyKit.FireProjectile");
     }
 }
 
@@ -78,7 +78,7 @@ void TobyBattle::Input(toy::kit::runtime::BehaviorContext& ctx, const toy::Input
     }
     else if (input.Pressed(toy::Button::Y))
     {
-        ctx.Request("OniTaiji.Toby.Fire");
+        ctx.Request("ToyKit.FireProjectile");
     }
 }
 

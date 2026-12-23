@@ -1,6 +1,7 @@
 #pragma once
 
 #include "ToyKit.h"
+#include "KitProjectile/FlightDesc.h"
 
 #include <memory>
 
@@ -19,7 +20,9 @@ public:
     // 対象のポインタを保持せず、生成時の個体 ID だけを記録する。
     FireBall(toy::Application* app, const Vector3& position, const Vector3& direction,
              const toy::ColliderComponent* homingTarget, const toy::kit::Character& shooter,
-             float speed, const toy::IntParameters& hitParameters);
+             const toy::kit::FlightDesc& flight, const toy::IntParameters& hitParameters);
+
+    toy::kit::Projectile& Body() { return mBody; }
 
     // lockedTarget: 持ち主が今ロックしている相手（無ければ nullptr）。
     // 発射時の相手と同じ間だけ追尾する。

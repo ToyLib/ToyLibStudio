@@ -1,3 +1,5 @@
+#include "KitProjectile/FireProjectileAction.h"
+#include "Asset/AssetManager.h"
 #include "Toby.h"
 #include "CharacterStatus.h"
 #include "TobyBehavior.h"
@@ -21,6 +23,8 @@ struct TobyState
     toy::kit::PlayerMotions motions;
     toy::kit::runtime::AbilityResource magic{toy::kit::ResourcePool(100), {}};
     std::vector<std::unique_ptr<FireBall>> shots;
+    std::vector<std::unique_ptr<toy::kit::ProjectileGroup>> groups;
+    toy::kit::FlightDesc flight;
     std::unique_ptr<HealEffect> heal;
     toy::kit::Cooldown swordFlash;
 
@@ -45,6 +49,7 @@ struct TobyState
     TobyState(toy::Application* app, toy::kit::Character& body, const toy::kit::PlayerMotions& motions)
         : app(app), body(body), motions(motions)
     {
+        flight = toy::kit::ReadFlight(app->GetAssetManager()->ResolvePath(toy::Mount::KitGear, "Projectiles/FireBall.json"));
         body.SetAnimationSpeed(1.5f);
         body.OnDamaged().Connect([&body, death = motions.death](const auto&) {
             // 致死ダメージの瞬間に攻撃判定とロックを解除し、死亡モーションを通常速度で流す。
@@ -95,6 +100,8 @@ struct TobyState
         }
 
         // FireBall::Update が true を返すのはキャラクターへの命中を検出した一度だけ。
+        for (auto& group : groups) group->Update(dt, body.GetPosition() + Vector3(0, 1.6f, 0));
+        std::erase_if(groups, [](const auto& group) { return group->Empty(); });
         for (auto& shot : shots)
         {
             if (!shot->Update(dt, body.GetLockedTarget()))
@@ -164,12 +171,9 @@ public:
 };
 
 // 詠唱開始時の相手を記録し、発動時のロック状態に応じて火球を放つ。
-class FireAction final : public TobyMagic
+class FireAction final : public toy::kit::FireProjectileAction<TobyState>
 {
-    uint64_t targetId = 0;
-public:
-    std::string Id() const override { return "OniTaiji.Toby.Fire"; }
-    std::string Description() const override { return "火球"; }
+    toy::kit::runtime::AbilityResource& Resource() const override { return State().magic; }
     float Cost() const override { return 10.f; }
     float CooldownSeconds() const override { return 2.f; }
     toy::kit::runtime::AttackSpec Motion() const override
@@ -177,35 +181,36 @@ public:
         return {15, State().motions.idle, castTiming, true, toy::AnimFlags::Trail};
     }
 
-    // ロック対象の ID を記録し、相手の方向に体を向けて詠唱音を鳴らす。
-    void OnStarted(toy::kit::Character& body) override
+    void Cast() override
     {
-        const auto* target = body.GetLockedTarget();
-        targetId = toy::kit::Prefab::TargetId(target);
-        toy::kit::FaceTowardPointXZ(body, target->GetCenterPosition());
         toy::kit::PlaySE(State().app, toy::Mount::ToyKit, "SE/FireCast.wav", {.volume = .5f});
     }
-    // 発射位置と方向を決め、生成した火球を詠唱終了後も残る TobyState に渡す。
-    void OnActivate(toy::kit::Character& body) override
-    {
-        const Vector3 origin = body.GetPosition() + body.GetForward() * .4f + Vector3(0, 1.6f, 0);
-        // 詠唱中にロックが外れたり別の敵に変わったりした場合は、正面へ直進させる。
-        // 詠唱開始時のポインタを保持せず、発動時の対象と個体 ID で照合する。
-        const auto* target = body.GetLockedTarget();
-        const bool sameTarget = targetId != 0 && toy::kit::Prefab::TargetId(target) == targetId;
-        if (!sameTarget)
-        {
-            target = nullptr;
-        }
 
-        Vector3 direction = target ? target->GetCenterPosition() - origin : body.GetForward();
-        if (direction.LengthSq() < Math::NearZeroEpsilon)
-        {
-            direction = body.GetForward();
-        }
-        direction.Normalize();
+    Vector3 Origin(toy::kit::Character& body) const override
+    {
+        return body.GetPosition() + body.GetForward() * .4f + Vector3(0, 1.6f, 0);
+    }
+
+    void Launch(toy::kit::Character& body, Vector3 origin, Vector3 direction, const toy::ColliderComponent* target) override
+    {
+        auto& state = State();
+        const auto& flight = state.flight;
         const toy::IntParameters hit{{"damage", 6}};
-        State().shots.push_back(std::make_unique<FireBall>(State().app, origin, direction, target, body, 25.f, hit));
+        auto spawn = [&](Vector3 position) -> FireBall& {
+            return *state.shots.emplace_back(std::make_unique<FireBall>(
+                state.app, position, direction, target, body, flight, hit));
+        };
+        if (!flight.orbit)
+        {
+            spawn(origin);
+            return;
+        }
+        auto pattern = flight.Group();
+        const auto center = body.GetPosition() + Vector3(0, 1.6f, 0);
+        auto group = std::make_unique<toy::kit::ProjectileGroup>(pattern);
+        for (int i = 0; i < pattern.Count(); ++i)
+            group->Attach(i, spawn(center + pattern.Slot(i).offset).Body());
+        state.groups.push_back(std::move(group));
     }
 };
 

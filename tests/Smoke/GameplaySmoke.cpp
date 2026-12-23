@@ -300,7 +300,7 @@ void CheckPlayerInputParity(const toy::AssetManager& assets, toy::kit::Character
         compare({Button::L2, Button::X, Button::B, Button::Y}, {"ToyKit.Move", "OniTaiji.Toby.Heal"});
         compare({Button::L2, Button::B, Button::Y}, {"ToyKit.Move", "ToyKit.Melee"});
         compare({Button::L2, Button::L2, Button::B, Button::Y}, {"ToyKit.Move", "ToyKit.Melee"});
-        compare({Button::L2, Button::Y}, {"ToyKit.Move", "OniTaiji.Toby.Fire"});
+        compare({Button::L2, Button::Y}, {"ToyKit.Move", "ToyKit.FireProjectile"});
         compare({Button::L2, Button::Y, Button::Y}, {"ToyKit.Move"});
         compare({Button::L1, Button::L2, Button::B}, {"ToyKit.Move", "ToyKit.SelectTarget", "ToyKit.Melee"});
     }

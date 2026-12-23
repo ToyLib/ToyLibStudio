@@ -341,7 +341,7 @@ CharacterRegistry CharacterRegistry::ForProject(const std::filesystem::path& gam
                 for (const auto& a : json.at("actions"))
                 {
                     std::string id = a.at("id");
-                    if (id.starts_with("ToyKit."))
+                    if (id.starts_with("ToyKit.") && id != "ToyKit.FireProjectile")
                     {
                         continue;
                     }
@@ -861,7 +861,7 @@ std::string CharacterRegistry::UnlinkedDependency(const StateGraph& d) const
     // Every equipped action is bound when constructing the runtime, even if its state is inactive.
     for (const auto& [id, users] : CollectActionUsers(d))
     {
-        if (!id.starts_with("ToyKit.") && actions.contains(id) && !actions.at(id).Executable())
+        if ((!id.starts_with("ToyKit.") || id == "ToyKit.FireProjectile") && actions.contains(id) && !actions.at(id).Executable())
         {
             return reason("Action " + id);
         }

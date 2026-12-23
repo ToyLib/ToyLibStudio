@@ -1,3 +1,4 @@
+#include "KitProjectile/FlightDesc.h"
 #include "KitCore/KitStateMachine.h"
 #include "TestSupport.h"
 #include "KitBehavior/MakeAgent.h"
@@ -258,6 +259,27 @@ void MagicResources()
 void ProjectileFlight()
 {
     toy::Application app;
+    const auto dir = std::filesystem::temp_directory_path() / ("Flight_" + std::to_string(SDL_GetTicksNS()));
+    const auto file = dir / "Test.json";
+    FlightDesc config;
+    SaveFlight(file, config, {});
+    const auto original = FlightJson(ReadFlight(file));
+    CHECK(original == FlightJson(config));
+    config.orbit = OrbitDesc{};
+    bool rejected = false;
+    try { SaveFlight(file, config, original); }
+    catch (const std::invalid_argument&) { rejected = true; }
+    CHECK(rejected);
+    config.motion.chargeSec = 0;
+    config.individualLua = "function onTick(t) return 'Home' end";
+    config.groupLua = "function onTick(t) return 'Release' end";
+    SaveFlight(file, config, original);
+    auto saved = ReadFlight(file);
+    CHECK(FlightJson(saved) == FlightJson(config));
+    auto group = saved.Group();
+    group.Tick(.125f);
+    CHECK(group.Slot(0).release && saved.Individual()({}) == "Home");
+    std::filesystem::remove_all(dir);
     Body target(app), other(app);
     auto* locked = target.AddCollider(10, toy::C_ENEMY_TEAM);
     auto* swapped = other.AddCollider(-10, toy::C_ENEMY_TEAM);
