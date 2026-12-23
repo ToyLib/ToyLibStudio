@@ -3,7 +3,7 @@
 #include "Utils/Log.h"
 #include "KitCore/ProjectPaths.h"
 #include "KitStudio/GearPaths.h"
-#include "KitBehavior/Presets/PatrolBehavior.h"
+#include "KitCharacter/PatrolRoute.h"
 #include "KitScene/SceneCharacters.h"
 #include "KitScene/IScene.h"
 #include "KitCharacter/CharacterCatalog.h"
@@ -335,15 +335,8 @@ void SceneCharacters::Refresh()
                         {
                             return;
                         }
-                        auto route = std::make_shared<PatrolBehavior>(*layout, item.patrolGroup,
-                            [speed = item.patrolSpeed](Prefab& body, const Vector3& goal, float dt) {
-                                return static_cast<Character&>(body).WalkToward(goal, speed, dt);
-                            });
-                        registry.services["Patrol"] = [route, clips = c->motions](Character& body, const auto& r) {
-                            route->OnUpdate(body, r.dt);
-                            body.PlayAnimation(route->Waiting() ? clips.idle : clips.wander);
-                            return true;
-                        };
+                        registry.services["Patrol"] = MakePatrolAction(*layout, item.patrolGroup,
+                            item.patrolSpeed, c->motions.wander, c->motions.idle);
                     }
                     AddNPC(item, std::make_unique<runtime::CharacterRuntime>(app, *c,
                         AgentPlacement{item.position, item.rotation, item.scale}, Player(), std::move(registry)));

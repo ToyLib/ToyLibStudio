@@ -1,25 +1,20 @@
+#include "KitCore/KitStateMachine.h"
 #include "TestSupport.h"
 #include "KitBehavior/MakeAgent.h"
 #include "KitCharacter/Control/PlayerControls.h"
 #include "TestBody.h"
 #include "KitScene/SceneLayoutDesc.h"
-#include "KitBehavior/Presets/PatrolBehavior.h"
-#include "KitBehavior/Presets/FollowBehavior.h"
-#include "KitBehavior/Presets/GuardBehavior.h"
-#include "KitBehavior/Presets/WanderBehavior.h"
+#include "KitCharacter/PatrolRoute.h"
 #include "KitGameplay/Cooldown.h"
 #include "KitGameplay/TimedRound.h"
 #include "KitGameplay/MovementUtil.h"
 #include "KitGameplay/ResourcePool.h"
 #include "KitProjectile/ProjectileMotion.h"
 #include "KitUI/PauseMenu.h"
-#include "KitBehavior/Actions/ChaseAction.h"
 #include "KitCharacter/CharacterFile.h"
 #include "Utils/JsonHelper.h"
 #include "KitCharacter/CharacterFactory.h"
-#include "KitCharacter/Behavior/CombatBehavior.h"
-#include "KitBehavior/Presets/FleeBehavior.h"
-#include "KitBehavior/Presets/ChaseBehavior.h"
+#include "KitCharacter/CombatSettings.h"
 #include <cmath>
 #include <type_traits>
 #include "KitCharacter/Character.h"
@@ -96,25 +91,6 @@ void StateMachineContracts()
     fsm.Update(.25f);
     CHECK(log == "EUXNAB" && fsm.GetTimer() == .5f);
 
-    toy::Application app;
-    Body body(app);
-    for (float chance : {0.f, 1.f})
-    {
-        CompositeBehavior<int> behavior(0);
-        for (int i = 0; i < 3; ++i)
-        {
-            behavior.AddAction(i, std::make_unique<IAction>());
-        }
-        int rolls = 0, lateChecks = 0;
-        behavior.AddChoice(0, 1, 2, [](const ActionContext&) { return true; },
-                           [&](const ActionContext&) { ++rolls; return chance; });
-        behavior.AddTransition(0, 1, [&](const ActionContext&) { ++lateChecks; return true; });
-        behavior.OnStart(body);
-        behavior.OnUpdate(body, .25f);
-        CHECK(behavior.GetState() == 0 && rolls == 1 && lateChecks == 0);
-        behavior.OnUpdate(body, .25f);
-        CHECK(behavior.GetState() == (chance == 1 ? 1 : 2) && rolls == 1);
-    }
 }
 
 void PlayerControls()
@@ -182,22 +158,22 @@ void PatrolDestinations()
     scene.markers[0].wait = 1.f;
     bool arrived = false;
     std::vector<float> targets;
-    PatrolBehavior patrol(scene, "Town", [&](Prefab&, const Vector3& goal, float) {
+    PatrolRoute patrol(scene, "Town", [&](Prefab&, const Vector3& goal, float) {
         targets.push_back(goal.x);
         return arrived;
     }, 3, 1);
     const auto initial = body.GetPosition();
-    patrol.OnUpdate(body, .1f);
-    patrol.OnUpdate(body, 60.f); // 移動側が到着を通知しなければ同じ地点を維持
+    patrol.Advance(body, .1f);
+    patrol.Advance(body, 60.f); // 移動側が到着を通知しなければ同じ地点を維持
     CHECK(targets.size() == 2 && targets.back() == 1);
     arrived = true;
-    patrol.OnUpdate(body, .1f);
-    CHECK(patrol.Waiting() && body.blends.back() == 1);
-    patrol.OnUpdate(body, .5f);
+    patrol.Advance(body, .1f);
+    CHECK(patrol.Waiting() && body.playing == 1);
+    patrol.Advance(body, .5f);
     CHECK(targets.size() == 3);
-    patrol.OnUpdate(body, .6f);
-    CHECK(targets.size() == 4 && targets.back() == 2 && body.blends.back() == 3);
-    patrol.OnUpdate(body, .1f);
+    patrol.Advance(body, .6f);
+    CHECK(targets.size() == 4 && targets.back() == 2 && body.playing == 3);
+    patrol.Advance(body, .1f);
     CHECK(targets.back() == 1 && body.GetPosition() == initial);
 }
 
@@ -324,251 +300,6 @@ void ConfirmedMenu()
     CHECK(moves == 1);
 }
 
-void CombatRoutines()
-{
-    using namespace toy::kit::character;
-    CombatBehaviorDesc desc;
-    auto describe = [&] {
-        return BuildCombatBehavior(desc)->Describe([](CombatState state) -> std::string {
-            switch (state)
-            {
-            case CombatState::Idle: return "Idle";
-            case CombatState::Chase: return "Chase";
-            case CombatState::Wander: return "Wander";
-            case CombatState::Flee: return "Flee";
-            default: return "Other";
-            }
-        });
-    };
-    // 戦闘なし・徘徊なしなら待機のみ。
-    CHECK(describe().size() == 1);
-    desc.wanderRadius = 5.0f;
-    desc.trigger = CombatTrigger::OnSight;
-    auto lines = describe();
-    const auto sight = std::find(lines.begin(), lines.end(), "  Idle -> Chase : sight");
-    const auto wander = std::find(lines.begin(), lines.end(), "  Idle -> Wander : elapsed");
-    CHECK(sight < wander && wander != lines.end());
-
-    // 徘徊半径があっても逃走設定を優先し、被弾開始なら視認だけでは戦闘に入らない。
-    desc.roaming.emplace();
-    desc.trigger = CombatTrigger::OnDamage;
-    lines = describe();
-    CHECK(std::any_of(lines.begin(), lines.end(), [](const auto& line) { return line.starts_with("Flee ("); }));
-    CHECK(std::none_of(lines.begin(), lines.end(), [](const auto& line) { return line.ends_with(" : sight"); }));
-}
-
-void ChaseStopsAtRange()
-{
-    toy::Application app;
-    Body npc(app), target(app);
-    npc.SetupSensor(90, 10, character::EnemyVisionFilter(character::EnemyTargeting::Fixed), false, 2);
-    target.SetPosition(Vector3(0, 0, 5));
-    target.AddCollider(0, toy::C_BODY | toy::C_PLAYER_TEAM, 5);
-    ChaseBehaviorDesc desc;
-    desc.chaseAnim = 1;
-    desc.moveSpeed = 4;
-    desc.stopRange = 4;
-    ChaseBehavior chase(desc);
-    chase.SetTarget(&target);
-    chase.OnStart(npc);
-    auto step = [&] { npc.Scan(); chase.OnUpdate(npc, 0.25f); };
-    step();
-    step();
-    CHECK(npc.GetPosition().z == 1 && npc.blends == std::vector<int>({0, 1}));
-    step();
-    step();
-    step();
-    CHECK(npc.GetPosition().z == 1 && npc.blends == std::vector<int>({0, 1, 0}));
-    target.SetPosition(Vector3(0, 0, 8));
-    step();
-    step();
-    CHECK(npc.GetPosition().z == 2);
-    // 移動後に見失い距離と同じなら追跡を継続し、超えたら次の更新で待機に戻る。
-    const float lost = desc.loseDistance * desc.loseRangeMultiplier;
-    target.SetPosition(Vector3(0, 0, 3 + lost));
-    step();
-    target.SetPosition(Vector3(0, 0, 5 + lost));
-    step();
-    CHECK(npc.GetPosition().z == 4 && chase.GetState() == ChaseBehavior::State::Chase);
-    step();
-    CHECK(chase.GetState() == ChaseBehavior::State::Idle && npc.blends.back() == 0);
-}
-
-void WanderAroundPlacement()
-{
-    toy::Application app;
-    Body npc(app);
-    const Vector3 home(12, 3, -7);
-    npc.SetPosition(home);
-    WanderBehaviorDesc desc;
-    desc.idleDurationMin = desc.idleDurationMax = 0.5f;
-    desc.walkDurationMin = desc.walkDurationMax = 1.0f;
-    WanderBehavior wander(desc);
-    wander.OnStart(npc);
-    for (int i = 0; i < 2; ++i)
-    {
-        wander.OnUpdate(npc, 0.5f);
-        CHECK(wander.GetState() == WanderState::Idle && npc.blends.back() == desc.idleAnim);
-        wander.OnUpdate(npc, 0.5f);
-        CHECK(wander.GetState() == WanderState::Wander && npc.blends.back() == desc.walkAnim);
-        if (i == 0)
-        {
-            CHECK(std::abs(GetDistanceXZ(npc, home) - desc.radius / 2) < 0.001f);
-        }
-        wander.OnUpdate(npc, 0.5f);
-        CHECK(std::abs(GetDistanceXZ(npc, home) - desc.radius) < 0.001f);
-        CHECK(npc.GetPosition().y == home.y);
-    }
-}
-
-void FollowDistances()
-{
-    toy::Application app;
-    Body npc(app);
-    auto leader = std::make_unique<Body>(app);
-    FollowBehavior follow;
-    follow.SetTarget(leader.get());
-    follow.OnStart(npc);
-    auto step = [&](float distance, float dt)
-    {
-        leader->SetPosition(npc.GetPosition() + Vector3(0, 5, distance));
-        follow.OnUpdate(npc, dt);
-    };
-    step(3, 0.5f);
-    step(4, 0.5f);
-    CHECK(follow.GetState() == FollowState::Idle);
-    step(4, 0.5f);
-    CHECK(follow.GetState() == FollowState::Follow && npc.GetPosition().z == 1.5f);
-    step(11.5f, 0.5f); // 歩行後に距離10
-    step(11, 0.5f);
-    CHECK(follow.GetState() == FollowState::CatchUp && npc.GetPosition().z == 7);
-    step(10, 0.5f);
-    CHECK(follow.GetState() == FollowState::CatchUp && npc.GetPosition().z == 11);
-    step(6, 2);
-    CHECK(follow.GetState() == FollowState::Follow && npc.GetPosition().z == 15);
-    step(3, 0.5f);
-    step(10, 0.5f);
-    CHECK(follow.GetState() == FollowState::Idle && npc.GetPosition().z == 15);
-    step(10, 0.25f);
-    CHECK(follow.GetState() == FollowState::CatchUp && npc.GetPosition().z == 17);
-    leader.reset();
-    follow.OnUpdate(npc, 0.5f);
-    follow.OnUpdate(npc, 0.5f);
-    CHECK(follow.GetState() == FollowState::Idle && npc.GetPosition().z == 17);
-}
-
-void GuardTerritory()
-{
-    toy::Application app;
-    Body npc(app), target(app);
-    npc.SetupSensor(90, 20, character::EnemyVisionFilter(character::EnemyTargeting::Fixed), false, 2);
-    target.SetPosition(Vector3(0, 0, 8));
-    target.AddCollider(0, toy::C_BODY | toy::C_PLAYER_TEAM, 8);
-    GuardBehaviorDesc desc;
-    desc.guardRadius = 8;
-    GuardBehavior guard(desc);
-    guard.SetTarget(&target);
-    guard.OnStart(npc);
-    auto step = [&] { guard.OnUpdate(npc, 0.5f); };
-    step();
-    npc.Scan();
-    step();
-    CHECK(guard.GetState() == GuardState::Idle);
-    step();
-    step();
-    CHECK(guard.GetState() == GuardState::Alert && npc.GetPosition().z == 0);
-    step();
-    CHECK(guard.GetState() == GuardState::Chase && npc.GetPosition().z == 3);
-    step();
-    step();
-    CHECK(guard.GetState() == GuardState::Alert && npc.GetPosition().z == 6);
-    target.SetPosition(Vector3(0, 0, 9));
-    step();
-    step();
-    CHECK(guard.GetState() == GuardState::Return && npc.GetPosition().z == 4.5f);
-    guard.OnUpdate(npc, 3);
-    step();
-    step();
-    CHECK(guard.GetState() == GuardState::Idle && npc.GetPosition().z == 0);
-
-    target.SetPosition(Vector3(0, 0, 8));
-    step();
-    guard.OnUpdate(npc, desc.alertDuration);
-    step();
-    CHECK(guard.GetState() == GuardState::Chase);
-    target.SetPosition(Vector3(0, 0, 12));
-    step();
-    CHECK(npc.GetPosition().z == 3);
-    step();
-    CHECK(guard.GetState() == GuardState::Return);
-}
-
-void TimedFlee()
-{
-    toy::Application app;
-    Body npc(app), target(app);
-    npc.SetupSensor(90, 10, character::EnemyVisionFilter(character::EnemyTargeting::Fixed), false, 2);
-    target.SetPosition(Vector3(0, 0, 5));
-    target.AddCollider(0, toy::C_BODY | toy::C_PLAYER_TEAM, 5);
-    FleeBehaviorDesc desc;
-    desc.fleeDurationMin = desc.fleeDurationMax = 0.25f;
-    desc.observeDurationMin = desc.observeDurationMax = 0.5f;
-    desc.resumeFleeDistance = 5;
-    desc.stopRange = 1;
-    FleeBehavior flee(desc);
-    flee.SetTarget(&target);
-    flee.OnStart(npc);
-    using State = FleeBehavior::State;
-    auto step = [&] { npc.Scan(); flee.OnUpdate(npc, 0.25f); return flee.GetState(); };
-    CHECK(step() == State::Idle);
-    CHECK(step() == State::Flee && npc.GetPosition().z == -1);
-    CHECK(step() == State::Observe);
-    CHECK(step() == State::Observe);
-    target.SetPosition(Vector3(0, 0, 4));
-    CHECK(step() == State::Observe);
-    CHECK(step() == State::Flee && npc.GetPosition().z == -2);
-    target.SetPosition(Vector3(0, 0, -1));
-    CHECK(step() == State::Observe);
-    CHECK(step() == State::Observe);
-    CHECK(step() == State::Observe);
-    target.SetPosition(Vector3(0, 0, 30));
-    CHECK(step() == State::Observe);
-    CHECK(step() == State::Idle);
-}
-
-void FixedTargetFlee()
-{
-    toy::Application app;
-    Body npc(app), leader(app), ally(app);
-    npc.SetupSensor(90, 10, character::EnemyVisionFilter(character::EnemyTargeting::Fixed), false, 2);
-    leader.SetPosition(Vector3(0, 0, 5));
-    auto* player = leader.AddCollider(0, toy::C_BODY | toy::C_PLAYER_TEAM, 5);
-    player->SetEnabled(false);
-    ally.AddCollider(1, toy::C_BODY | toy::C_PLAYER_TEAM);
-    FleeBehavior flee({});
-    flee.SetTarget(&leader);
-    flee.OnStart(npc);
-    // KitStateMachine は遷移予約を次フレームの先頭で適用する。
-    auto step = [&] {
-        npc.Scan();
-        flee.OnUpdate(npc, 0.016f);
-    };
-    step();
-    step();
-    CHECK(npc.CanSee(ally) && flee.GetState() == FleeBehavior::State::Idle);
-    player->SetEnabled(true);
-    step();
-    step();
-    CHECK(flee.GetState() == FleeBehavior::State::Flee);
-    // 時間指定なしの逃走は途中で観察に入らない。
-    flee.OnUpdate(npc, 1.0f);
-    step();
-    CHECK(flee.GetState() == FleeBehavior::State::Flee);
-    flee.SetTarget(nullptr);
-    step();
-    step();
-    CHECK(flee.GetState() == FleeBehavior::State::Idle);
-}
 } // namespace
 
 void RunBehaviorTests()
@@ -581,12 +312,5 @@ void RunBehaviorTests()
     MagicResources();
     ProjectileFlight();
     ConfirmedMenu();
-    CombatRoutines();
-    ChaseStopsAtRange();
-    WanderAroundPlacement();
-    FollowDistances();
-    GuardTerritory();
-    TimedFlee();
-    FixedTargetFlee();
 }
 } // namespace tests

@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "native": true,
+  "id": "ToyKit.Preset.Chase",
+  "displayName": "視認して追跡",
+  "category": "Basic",
+  "tags": [
+    "Movement",
+    "Target",
+    "Chase"
+  ],
+  "requirements": "対象と視界センサーを設定します。",
+  "description": "対象を見つけたら、近づくか見失うまで走ります。",
+  "requiredActions": [
+    "ToyKit.Idle",
+    "ToyKit.RunToTarget"
+  ],
+  "defaults": {
+    "stopDistance": 4,
+    "loseDistance": 45,
+    "moveSpeed": 8
+  },
+  "fields": {
+    "stopDistance": {
+      "label": "停止距離",
+      "unit": "m",
+      "min": 0,
+      "max": 120,
+      "step": 0.1
+    },
+    "loseDistance": {
+      "label": "見失う距離",
+      "unit": "m",
+      "min": 0,
+      "max": 120,
+      "step": 0.1
+    },
+    "moveSpeed": {
+      "label": "走行速度",
+      "unit": "m/s",
+      "min": 0.1,
+      "max": 20,
+      "step": 0.1
+    }
+  }
+}

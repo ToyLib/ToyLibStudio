@@ -14,7 +14,7 @@
 #include "../../Game/OniTaiji/src/CastActor.h"
 #include "KitScene/SceneAudio.h"
 #include "KitCharacter/CharacterFactory.h"
-#include "KitCharacter/Behavior/CombatBehavior.h"
+#include "KitCharacter/CombatSettings.h"
 #include "KitSpawn/Spawner.h"
 #include <cstdlib>
 #include <limits>
@@ -171,6 +171,8 @@ void CheckPlayerSkills(toy::Application& app)
     const auto heal = toy::InputState::FromPressed({toy::Button::L2, toy::Button::X});
     const auto fire = toy::InputState::FromPressed({toy::Button::L2, toy::Button::Y});
     auto& body = first.GetBody();
+    first.ProcessInput(toy::InputState::FromPressed({toy::Button::L2, toy::Button::B}));
+    CHECK(first.Actions().Active().empty() && !body.IsAttacking() && firstMp->pool.Value() == 100);
     first.ProcessInput(fire);
     CHECK(first.Actions().Active().empty() && firstMp->pool.Value() == 100);
     body.ReceiveHit({{"damage", 70}});
@@ -235,6 +237,24 @@ void CheckPlayerInputParity(const toy::AssetManager& assets, toy::kit::Character
 
     const auto registry = rt::CharacterRegistry::ForRuntime(assets, player);
     CHECK(registry.binders.size() == 1 && registry.status.read && registry.status.initialize);
+    // 標準操作は B → L2 → 左右の優先順。Toby では L2 を技の修飾に使う。
+    {
+        auto control = registry.Create({"Default", "ToyKit.PlayerControl", {}, {}}, player.id);
+        rt::ActionController controller;
+        controller.actions = registry.actions;
+        rt::BehaviorContext ctx{body, {}, controller};
+        ctx.allowed = registry.behaviors.at("ToyKit.PlayerControl").requiredActions;
+        std::vector<std::string> requests;
+        ctx.onResult = [&](const auto& id, auto result, auto) {
+            CHECK(result != rt::ActionResult::Unavailable);
+            if (id != "ToyKit.Move") requests.push_back(id);
+        };
+        control->Input(ctx, toy::InputState::FromPressed({Button::B, Button::L2, Button::R1}));
+        control->Input(ctx, toy::InputState::FromPressed({Button::L2, Button::R1}));
+        control->Input(ctx, toy::InputState::FromPressed({Button::L1}));
+        CHECK(requests == (std::vector<std::string>{"ToyKit.ReleaseTarget", "ToyKit.LockTarget", "ToyKit.SelectTarget"}));
+        body.ReleaseTarget();
+    }
     for (const auto* state : {"Field", "Battle"})
     {
         toy::kit::character::StateDefinition row{state, std::string("OniTaiji.Toby.") + state, {}, {}};
@@ -272,15 +292,17 @@ void CheckPlayerInputParity(const toy::AssetManager& assets, toy::kit::Character
         };
         compare({}, {"ToyKit.Move"});
         compare({Button::Y}, {"ToyKit.Move"});
-        compare({Button::A, Button::R1}, {"ToyKit.Move", "ToyKit.Jump", "OniTaiji.Toby.SelectTarget"});
-        compare({Button::A, Button::L1, Button::R1}, {"ToyKit.Move", "ToyKit.Jump", "OniTaiji.Toby.SelectTarget"});
-        compare({Button::B}, {"ToyKit.Move", "OniTaiji.Toby.Release"});
+        compare({Button::A, Button::R1}, {"ToyKit.Move", "ToyKit.Jump", "ToyKit.SelectTarget"});
+        compare({Button::A, Button::L1, Button::R1}, {"ToyKit.Move", "ToyKit.Jump", "ToyKit.SelectTarget"});
+        compare({Button::B}, {"ToyKit.Move", "ToyKit.ReleaseTarget"});
+        compare({Button::L2}, {"ToyKit.Move"});
+        compare({Button::L1, Button::B}, {"ToyKit.Move", "ToyKit.SelectTarget", "ToyKit.ReleaseTarget"});
         compare({Button::L2, Button::X, Button::B, Button::Y}, {"ToyKit.Move", "OniTaiji.Toby.Heal"});
-        compare({Button::L2, Button::B, Button::Y}, {"ToyKit.Move", "OniTaiji.Toby.Slash"});
-        compare({Button::L2, Button::L2, Button::B, Button::Y}, {"ToyKit.Move", "OniTaiji.Toby.Slash"});
+        compare({Button::L2, Button::B, Button::Y}, {"ToyKit.Move", "ToyKit.Melee"});
+        compare({Button::L2, Button::L2, Button::B, Button::Y}, {"ToyKit.Move", "ToyKit.Melee"});
         compare({Button::L2, Button::Y}, {"ToyKit.Move", "OniTaiji.Toby.Fire"});
         compare({Button::L2, Button::Y, Button::Y}, {"ToyKit.Move"});
-        compare({Button::L1, Button::L2, Button::B}, {"ToyKit.Move", "OniTaiji.Toby.SelectTarget", "OniTaiji.Toby.Slash"});
+        compare({Button::L1, Button::L2, Button::B}, {"ToyKit.Move", "ToyKit.SelectTarget", "ToyKit.Melee"});
     }
 }
 
@@ -351,7 +373,8 @@ void CheckPlayerDesigner(toy::Application& app, bool lua)
         far.SetInt("hp", 0);
         CHECK(lowest.Select(test.Body()).Resolve() == target);
     }
-    CHECK(test.Body().TryLockOnTarget());
+    test.ProcessInput(toy::InputState::FromPressed({toy::Button::R1}));
+    CHECK(test.Body().IsTargetLocked());
     target->SetInt("maxHp", 100);
     target->SetInt("hp", 0);
     CHECK(target->IsDefeated() && !test.Body().IsTargetLocked());
@@ -379,7 +402,13 @@ void CheckPlayerDesigner(toy::Application& app, bool lua)
     test.Update(.016f);
     CHECK(actors->GetCount() == count + 1);
     DrawPreview([&] { bool top = true; test.Controls(top); });
-    test.Body().ReleaseTarget();
+    test.ProcessInput(toy::InputState::FromPressed({toy::Button::L1, toy::Button::L2, toy::Button::B}));
+    CHECK(test.Body().IsTargetLocked() && test.Body().IsAttacking());
+    test.Body().StartHitStop(.01f);
+    CHECK(test.Body().IsHitStopping());
+    test.ProcessInput(toy::InputState::FromPressed({toy::Button::B}));
+    CHECK(!test.Body().IsTargetLocked() && test.Body().IsAttacking());
+    CHECK(test.lastAction.find("ToyKit.ReleaseTarget  /  Started") != std::string::npos);
     app.GetActorManager()->Update(.016f, false);
     CHECK(app.GetCameraManager()->GetActiveCamera() == test.Body().GetOrbitCamera());
     renderer->SetViewMatrix(view);
@@ -393,18 +422,56 @@ void CheckPlayerDesigner(toy::Application& app, bool lua)
         test.Update(.016f);
     }
     CHECK(states.Current() == "Field" && test.Actions().Active().empty());
-    test.ProcessInput(toy::InputState::FromPressed({toy::Button::L2, toy::Button::B}));
+    // 自動ロックして踏み込み、振り終えたら元の位置に戻る。
+    const auto origin = test.Body().GetPosition();
+    test.MoveTarget(origin + test.Body().GetForward() * 5.f);
+    for (int i = 0; i < 3; ++i)
+    {
+        app.GetActorManager()->Update(.016f, false);
+        app.GetPhysWorld()->Step();
+    }
+    const auto slash = toy::InputState::FromPressed({toy::Button::L2, toy::Button::B});
+    test.ProcessInput(slash);
     CHECK(test.Body().IsAttacking());
+    float peak = 0.f;
+    for (int frame = 0; frame < 180 && !test.Actions().Active().empty(); ++frame)
+    {
+        app.GetActorManager()->Update(.01f, false);
+        test.Update(.01f);
+        peak = std::max(peak, GetDistanceXZ(test.Body(), origin));
+    }
+    CHECK(peak > 1.f && peak <= 2.501f);
+    CHECK(GetDistanceXZ(test.Body(), origin) < .01f && !test.Body().IsAttackColliderActive());
+    CHECK(test.Actions().History().back().id == "ToyKit.Melee");
+    CHECK(test.Actions().History().back().status == rt::ActionStatus::Completed);
+    test.Update(.016f);
+    test.ProcessInput(slash);
+    CHECK(test.Body().IsAttacking() && test.Body().IsTargetLocked());
+    CHECK(test.Actions().Active().size() == 1 && test.Actions().Active().begin()->second.run.id == "ToyKit.Melee");
+    const auto* motion = test.Body().MotionPlayer();
+    CHECK(motion && motion->CurrentClip() == toby.ResolvePlayerMotions().attack);
+    CHECK(motion->GetFlags() == toy::AnimFlags::Trail);
+    CHECK(!test.Body().IsAttackColliderActive());
+    for (int frame = 0; frame < 120 && !test.Body().IsAttackColliderActive(); ++frame)
+    {
+        app.GetActorManager()->Update(.01f, false);
+        test.Update(.01f);
+    }
+    CHECK(test.Body().IsAttackColliderActive());
+    CHECK(motion->GetNormalizedTime() >= .30f && motion->GetNormalizedTime() < .55f);
     auto* flash = test.Body().GetActorHandle().Resolve()->GetComponent<toy::PointLightComponent>();
     CHECK(flash && !flash->IsEnabled());
     test.Body().OnAttackHit().Emit({target->GetActorHandle().Resolve(), target->GetPosition(), 10, 90});
-    CHECK(flash->IsEnabled());
+    CHECK(flash->IsEnabled() && test.Body().IsHitStopping());
     test.Body().ReceiveHit({{"damage", 1}});
     test.Update(.016f);
     CHECK(test.Actions().Active().empty());
     CHECK(flash->IsEnabled());
     for (int i = 0; i < 8; ++i) test.Update(.016f);
     CHECK(!flash->IsEnabled());
+    // 中断した一撃の購読を次の攻撃に持ち越さない。
+    test.Body().OnAttackHit().Emit({target->GetActorHandle().Resolve(), target->GetPosition(), 10, 80});
+    CHECK(!flash->IsEnabled() && !test.Body().IsAttackColliderActive());
 }
 
 // 同じ個体の値を C++ と Lua から更新し、次の索敵前に比率と表示が揃うことを確認する。
@@ -691,9 +758,11 @@ void CheckFighters(toy::Application& app)
     }
     app.GetActorManager()->Finalize();
 
+    for (const auto* language : {"Lua", "C++"})
     {
         Project game{"Game/OniTaiji"};
         auto graph = rt::ReadDefinition(game.game / "KitGear/StateGraphs/Ninja.json");
+        graph.states.front().implementation = language;
         graph.states.front().behavior = "ToyKit.Preset.FollowLeader";
         graph.states.front().parameters = {{"followDistance", 3}, {"stopDistance", 1}};
         RuntimePreview test(app, game, ally, graph, player, Vector3(3, 0, 0));
@@ -756,10 +825,20 @@ void CheckCombatPresets(toy::Application& app)
         if (result == rt::ActionResult::Started) last = id;
     };
     constexpr float dt = 1.f / 60;
+    for (const auto* language : {"Lua", "C++"})
+    {
+        rt::StateGraph graph{enemy.stateGraph, "Trial", {{"Trial", "ToyKit.Preset.ReturnHome", {}, {}, language}}, {}};
+        rt::CharacterRuntime returning(&app, enemy, {}, &target, registry, &graph);
+        returning.GetBody().SetPosition(Vector3(3, 0, 0));
+        last.clear();
+        returning.Update(.1f);
+        CHECK(last == "ToyKit.ReturnHome" && returning.GetBody().GetPosition().x < 3.f);
+    }
+    for (const auto* language : {"Lua", "C++"})
     for (const std::string name : {"AggressiveMelee", "DefensiveMelee", "HitAndRun",
                                    "StrafeAndAttack", "Coward", "Berserker"})
     {
-        rt::StateGraph graph{enemy.stateGraph, "Trial", {{"Trial", "ToyKit.Preset." + name, {}, {}, "Lua"}}, {}};
+        rt::StateGraph graph{enemy.stateGraph, "Trial", {{"Trial", "ToyKit.Preset." + name, {}, {}, language}}, {}};
         rt::CharacterRuntime npc(&app, enemy, {}, &target, registry, &graph);
         auto& body = npc.GetBody();
         auto step = [&] {
@@ -828,6 +907,57 @@ void CheckRuntimeNPC(toy::Application& app)
     CHECK(noriko.UsesAgentMovement() && noriko.turnSpeedDegPerSec == 720.f);
     auto roam = rt::ReadDefinition("Game/OniTaiji/KitGear/StateGraphs/Noriko.json").states.front();
     CHECK(roam.parameters.at("moveSpeed") == 4 && roam.parameters.at("stopRange") == 0);
+    // 同じキーの割り当てを変えるだけで両言語が違うクリップを再生する。
+    {
+        auto mapped = noriko;
+        mapped.motions.custom.at("punch") = 4;
+        rt::CharacterRegistry registry;
+        registry.Standard(mapped);
+        Character cat(&app, MakeNPCCreateInfo(mapped));
+        cat.PlayAnimation(mapped.motions.idle);
+        rt::ActionController controller;
+        const std::string id = "ToyKit.PlayMotion";
+        controller.actions.emplace(id, registry.actions.at(id));
+        rt::BehaviorContext ctx{cat, {}, controller};
+        ctx.allowed = {id};
+        ctx.owner = "Trial";
+        const auto* player = cat.MotionPlayer();
+        CHECK(player);
+        CHECK(ctx.Request(id, rt::MotionRequest{"CAT_PUNCH"}).result == rt::ActionResult::Rejected);
+        CHECK(ctx.Request(id, rt::MotionRequest{"punch", -1}).result == rt::ActionResult::Rejected);
+        CHECK(controller.Active().empty() && player->CurrentClip() == 0);
+        const auto once = ctx.Request(id, rt::MotionRequest{"punch"});
+        CHECK(once.handle && player->CurrentClip() == 4 && player->IsPlayingOnce());
+        CHECK(ctx.Request(id, rt::MotionRequest{"stretch"}).result == rt::ActionResult::Rejected);
+        for (int i = 0; i < 200 && !controller.Active().empty(); ++i)
+        {
+            app.GetActorManager()->Update(.05f, false);
+            controller.Update(cat, .05f);
+        }
+        CHECK(ctx.Status(once.handle).status == rt::ActionStatus::Completed && player->CurrentClip() == 0);
+        auto script = rt::MakeLuaStateBehavior({}, "Motion", R"lua(
+            return {onEnter=function(self,ctx)
+                assert(ctx:request("ToyKit.PlayMotion", {name="CAT_PUNCH"}) == "Rejected")
+                local result, handle = ctx:request("ToyKit.PlayMotion", {name="punch", loop=true, blendIn=0, blendOut=0.1})
+                assert(result == "Started" and handle)
+                self.handle = handle
+            end, onExit=function(self,ctx)
+                assert(ctx:cancel(self.handle))
+                assert(ctx:status(self.handle) == "Cancelled")
+            end}
+        )lua");
+        CHECK(script->PrepareEnter().empty());
+        script->Lifecycle(ctx, rt::Phase::Enter);
+        CHECK(script->Diagnostic().empty() && player->IsLooping() && player->CurrentClip() == 4);
+        controller.Update(cat, 20);
+        CHECK(controller.Active().size() == 1);
+        script->Lifecycle(ctx, rt::Phase::Exit);
+        CHECK(script->Diagnostic().empty() && player->CurrentClip() == 0 && controller.Active().empty());
+        const auto loop = ctx.Request(id, rt::MotionRequest{.name = "wander", .loop = true});
+        CHECK(loop.handle && player->CurrentClip() == 1);
+        controller.Leave(cat, ctx.owner, false, "Exit");
+        CHECK(ctx.Status(loop.handle).status == rt::ActionStatus::Cancelled && player->CurrentClip() == 0);
+    }
     auto npc = CreateNPC(noriko, &app, Vector3::Zero, &player);
     auto* actor = dynamic_cast<rt::CharacterRuntime*>(npc.get());
     CHECK(actor && actor->Machine().Current() == "Roam");
@@ -908,6 +1038,48 @@ void CheckRuntimeNPC(toy::Application& app)
     CHECK(GetDistanceXZ(body, talkStart) < .001f);
     actor->SetDialogue(false);
     CHECK(actor->Machine().Current() == "Roam");
+    // 実センサーで発見後、視界外でも距離・経過時間で行動を切り替える。
+    for (const auto* language : {"Lua", "C++"})
+    for (const std::string name : {"Chase", "Guard", "TimedFlee"})
+    {
+        auto registry = rt::CharacterRegistry::ForProject("Game/OniTaiji", noriko);
+        std::string last;
+        registry.onResult = [&](const auto& id, auto result, auto) {
+            if (result == rt::ActionResult::Started) last = id;
+        };
+        rt::StateGraph graph{noriko.stateGraph, "Trial", {{"Trial", "ToyKit.Preset." + name, {}, {}, language}}, {}};
+        if (name == "TimedFlee")
+            graph.states.front().parameters = {{"fleeDurationMin", .25f}, {"fleeDurationMax", .25f},
+                                                {"observeDurationMin", .25f}, {"observeDurationMax", .25f}, {"stopRange", 0}};
+        rt::CharacterRuntime trial(&app, noriko, {}, &player, registry, &graph);
+        auto& cat = trial.GetBody();
+        player.SetPosition(cat.GetForward() * 5.f);
+        for (int i = 0; i < 3; ++i)
+        {
+            app.GetActorManager()->Update(.016f, false);
+            app.GetPhysWorld()->Step();
+        }
+        CHECK(cat.CanSee(player));
+        auto step = [&](float dt, const char* action) {
+            last.clear();
+            trial.Update(dt);
+            CHECK(trial.GetBehavior()->Diagnostic().empty() && last == action);
+        };
+        if (name == "TimedFlee")
+        {
+            step(.25f, "ToyKit.Flee");
+            step(.25f, "ToyKit.FaceTarget");
+            step(.25f, "ToyKit.Flee");
+        }
+        else
+        {
+            if (name == "Guard") step(1.f, "ToyKit.FaceTarget");
+            step(.1f, "ToyKit.RunToTarget");
+            CHECK(GetDistanceXZ(cat, player.GetPosition()) < 5);
+        }
+        trial.SetTarget(nullptr);
+        step(.1f, name == "Guard" ? "ToyKit.WalkToOffset" : "ToyKit.Idle");
+    }
     auto master = load("Master");
     {
         character_designer::Project game{"Game/OniTaiji"};
@@ -1076,115 +1248,138 @@ void CheckRuntimeNPC(toy::Application& app)
         rt::CharacterRuntime missing(&app, master, {}, &player, registry, &draft);
         missing.Update(.1f);
         CHECK(last == "ToyKit.Idle");
-        draft.states.front().behavior = "ToyKit.Preset.Idle";
-        last.clear();
-        rt::CharacterRuntime idle(&app, master, {}, &player, registry, &draft);
-        idle.Update(.1f);
-        CHECK(last == "ToyKit.Idle");
+        for (const auto* language : {"Lua", "C++"})
         {
-            const auto saved = player.GetPosition();
-            auto trial = [&](const char* name) {
-                draft.states.front().behavior = std::string("ToyKit.Preset.") + name;
-                return rt::CharacterRuntime(&app, master, {}, &player, registry, &draft);
-            };
-            auto step = [&](rt::CharacterRuntime& npc, float distance, const char* action, float dt = .1f) {
-                player.SetPosition(npc.GetBody().GetPosition() + Vector3(distance, 0, 0));
-                last.clear();
-                npc.Update(dt);
-                app.GetActorManager()->Update(dt, false);
-                CHECK(npc.GetBehavior()->Diagnostic().empty());
-                CHECK(last == action);
-                return GetDistanceXZ(npc.GetBody(), player.GetPosition());
-            };
-            auto watch = trial("WatchTarget");
-            step(watch, 9, "ToyKit.Idle");
-            step(watch, 8, "ToyKit.FaceTarget");
-            CHECK(watch.GetBody().GetForward().x > 0 && watch.GetBody().GetForward().x < .99f);
-            step(watch, 8, "ToyKit.FaceTarget");
-            CHECK(watch.GetBody().GetForward().x > .99f);
-
-            auto flee = trial("Flee");
-            step(flee, 6, "ToyKit.Idle");
-            CHECK(step(flee, 4, "ToyKit.Flee") == 4);
-            CHECK(step(flee, 4, "ToyKit.Flee") > 4);
-            step(flee, 6, "ToyKit.Flee");
-            step(flee, 10, "ToyKit.Idle");
-
-            auto shy = trial("Shy");
-            CHECK(step(shy, 2, "ToyKit.AdjustDistance", 2) == 5);
-            CHECK(shy.GetBody().GetForward().x > .99f);
-            step(shy, 5, "ToyKit.FaceTarget");
-            CHECK(step(shy, 9, "ToyKit.AdjustDistance", 3) == 5);
-
-            auto curious = trial("Curious");
-            step(curious, 11, "ToyKit.Idle");
-            CHECK(step(curious, 4, "ToyKit.AdjustDistance", 2) == 2);
-            CHECK(step(curious, 1, "ToyKit.FaceTarget") == 1);
-
-            auto keep = trial("KeepDistance");
-            CHECK(step(keep, 2, "ToyKit.AdjustDistance", 2) == 3);
-            CHECK(step(keep, 8, "ToyKit.AdjustDistance", 2) == 7);
-            step(keep, 7, "ToyKit.FaceTarget");
-            auto playful = trial("Playful");
-            CHECK(step(playful, 4, "ToyKit.AdjustDistance", 1) == 2);
-            step(playful, 2, "ToyKit.Strafe", 1.5f);
-            CHECK(std::abs(playful.GetBody().GetPosition().z) > .1f);
-            CHECK(step(playful, 2, "ToyKit.AdjustDistance", 1) > 4.9f);
-
-            auto guard = trial("Territorial");
-            step(guard, 8, "ToyKit.AdjustDistance", 1);
-            CHECK(guard.GetBody().GetPosition().x == 5);
-            // 相手との距離は6だが、出現地点からは11なので帰還を開始する。
-            step(guard, 6, "ToyKit.WalkToOffset");
-            step(guard, 3, "ToyKit.WalkToOffset");
-            CHECK(guard.GetBody().GetPosition().x < 5);
-
-            auto lazy = trial("Lazy");
-            step(lazy, 2, "ToyKit.Idle");
-            step(lazy, 2, "ToyKit.WalkToOffset", 8);
-            step(lazy, 2, "ToyKit.Idle", 2);
-
-            draft.states.front().parameters = {{"fleeChance", 1}};
-            auto timid = trial("Timid");
-            step(timid, 4, "ToyKit.FaceTarget");
-            step(timid, 4, "ToyKit.Flee", 1);
-            step(timid, 10, "ToyKit.Idle");
+            draft.states.front().implementation = language;
             draft.states.front().parameters.clear();
-
-            draft.states.push_back({"Greeting", "ToyKit.Inactive", {}, {}, "C++"});
-            draft.transitions = {{"Trial", "Greeting", "Event:Greet"}};
-            auto friendly = trial("Friendly");
-            step(friendly, 4, "ToyKit.AdjustDistance", 1);
-            step(friendly, 2, "ToyKit.FaceTarget");
-            friendly.Update(.1f);
-            CHECK(friendly.Machine().Current() == "Greeting");
-            draft.transitions.clear();
-            draft.states.pop_back();
-
-            for (auto* npc : {&watch, &flee, &shy, &curious, &keep, &timid, &playful})
+            draft.states.front().behavior = "ToyKit.Preset.Idle";
+            last.clear();
+            rt::CharacterRuntime idle(&app, master, {}, &player, registry, &draft);
+            idle.Update(.1f);
+            CHECK(last == "ToyKit.Idle");
             {
-                npc->SetTarget(nullptr);
-                last.clear();
-                npc->Update(.1f);
-                CHECK(last == "ToyKit.Idle");
+                const auto saved = player.GetPosition();
+                auto trial = [&](const char* name) {
+                    draft.states.front().behavior = std::string("ToyKit.Preset.") + name;
+                    return rt::CharacterRuntime(&app, master, {}, &player, registry, &draft);
+                };
+                auto step = [&](rt::CharacterRuntime& npc, float distance, const char* action, float dt = .1f) {
+                    player.SetPosition(npc.GetBody().GetPosition() + Vector3(distance, 0, 0));
+                    last.clear();
+                    npc.Update(dt);
+                    app.GetActorManager()->Update(dt, false);
+                    CHECK(npc.GetBehavior()->Diagnostic().empty());
+                    CHECK(last == action);
+                    return GetDistanceXZ(npc.GetBody(), player.GetPosition());
+                };
+                auto patrolRegistry = registry;
+                int visits = 0;
+                patrolRegistry.services["Patrol"] = [&](Character&, const auto&) { ++visits; return true; };
+                draft.states.front().behavior = "ToyKit.Preset.Patrol";
+                rt::CharacterRuntime patrol(&app, master, {}, &player, patrolRegistry, &draft);
+                step(patrol, 5, "ToyKit.Patrol");
+                CHECK(visits == 1);
+                auto territory = trial("Territorial");
+                CHECK(step(territory, 6, "ToyKit.AdjustDistance") < 6);
+                step(territory, 15, "ToyKit.WalkToOffset");
+                auto follow = trial("Follow");
+                step(follow, 3, "ToyKit.Idle");
+                CHECK(std::abs(step(follow, 4, "ToyKit.AdjustDistance") - 3.7f) < .001f);
+                CHECK(std::abs(step(follow, 10, "ToyKit.RunToTarget") - 9.2f) < .001f);
+                step(follow, 8, "ToyKit.RunToTarget");
+                step(follow, 6, "ToyKit.AdjustDistance");
+                step(follow, 3, "ToyKit.AdjustDistance");
+                step(follow, 2, "ToyKit.Idle");
+                auto watch = trial("WatchTarget");
+                step(watch, 9, "ToyKit.Idle");
+                step(watch, 8, "ToyKit.FaceTarget");
+                CHECK(watch.GetBody().GetForward().x > 0 && watch.GetBody().GetForward().x < .99f);
+                step(watch, 8, "ToyKit.FaceTarget");
+                CHECK(watch.GetBody().GetForward().x > .99f);
+
+                auto flee = trial("Flee");
+                step(flee, 6, "ToyKit.Idle");
+                CHECK(step(flee, 4, "ToyKit.Flee") == 4);
+                CHECK(step(flee, 4, "ToyKit.Flee") > 4);
+                step(flee, 6, "ToyKit.Flee");
+                step(flee, 10, "ToyKit.Idle");
+
+                auto shy = trial("Shy");
+                CHECK(step(shy, 2, "ToyKit.AdjustDistance", 2) == 5);
+                CHECK(shy.GetBody().GetForward().x > .99f);
+                step(shy, 5, "ToyKit.FaceTarget");
+                CHECK(step(shy, 9, "ToyKit.AdjustDistance", 3) == 5);
+
+                auto curious = trial("Curious");
+                step(curious, 11, "ToyKit.Idle");
+                CHECK(step(curious, 4, "ToyKit.AdjustDistance", 2) == 2);
+                CHECK(step(curious, 1, "ToyKit.FaceTarget") == 1);
+
+                auto keep = trial("KeepDistance");
+                CHECK(step(keep, 2, "ToyKit.AdjustDistance", 2) == 3);
+                CHECK(step(keep, 8, "ToyKit.AdjustDistance", 2) == 7);
+                step(keep, 7, "ToyKit.FaceTarget");
+                auto playful = trial("Playful");
+                CHECK(step(playful, 4, "ToyKit.AdjustDistance", 1) == 2);
+                step(playful, 2, "ToyKit.Strafe", 1.5f);
+                CHECK(std::abs(playful.GetBody().GetPosition().z) > .1f);
+                CHECK(step(playful, 2, "ToyKit.AdjustDistance", 1) > 4.9f);
+
+                auto guard = trial("Territorial");
+                step(guard, 8, "ToyKit.AdjustDistance", 1);
+                CHECK(guard.GetBody().GetPosition().x == 5);
+                // 相手との距離は6だが、出現地点からは11なので帰還を開始する。
+                step(guard, 6, "ToyKit.WalkToOffset");
+                step(guard, 3, "ToyKit.WalkToOffset");
+                CHECK(guard.GetBody().GetPosition().x < 5);
+
+                auto lazy = trial("Lazy");
+                step(lazy, 2, "ToyKit.Idle");
+                step(lazy, 2, "ToyKit.WalkToOffset", 8);
+                step(lazy, 2, "ToyKit.Idle", 2);
+
+                draft.states.front().parameters = {{"fleeChance", 1}};
+                auto timid = trial("Timid");
+                step(timid, 4, "ToyKit.FaceTarget");
+                step(timid, 4, "ToyKit.Flee", 1);
+                step(timid, 10, "ToyKit.Idle");
+                draft.states.front().parameters.clear();
+
+                draft.states.push_back({"Greeting", "ToyKit.Inactive", {}, {}, "C++"});
+                draft.transitions = {{"Trial", "Greeting", "Event:Greet"}};
+                auto friendly = trial("Friendly");
+                step(friendly, 4, "ToyKit.AdjustDistance", 1);
+                step(friendly, 2, "ToyKit.FaceTarget");
+                friendly.Update(.1f);
+                CHECK(friendly.Machine().Current() == "Greeting");
+                draft.transitions.clear();
+                draft.states.pop_back();
+
+                for (auto* npc : {&watch, &flee, &shy, &curious, &keep, &timid, &playful})
+                {
+                    npc->SetTarget(nullptr);
+                    last.clear();
+                    npc->Update(.1f);
+                    CHECK(last == "ToyKit.Idle");
+                }
+                player.SetPosition(saved);
             }
-            player.SetPosition(saved);
+            draft.states.front().behavior = "ToyKit.Preset.Wander";
+            draft.states.front().parameters = {{"radius", 2}, {"waitMin", 0}, {"waitMax", 0},
+                                               {"walkMin", 1}, {"walkMax", 1}};
+            auto walker = master;
+            rt::CharacterRuntime wander(&app, walker, {}, &player, registry, &draft);
+            for (int i = 0; i < 10; ++i)
+            {
+                wander.Update(.1f);
+            }
+            CHECK(GetDistanceXZ(wander.GetBody(), Vector3::Zero) > 1.5f);
+            for (int i = 0; i < 20; ++i)
+            {
+                wander.Update(.1f);
+            }
+            CHECK(wander.GetBehavior()->Diagnostic().empty());
         }
-        draft.states.front().behavior = "ToyKit.Preset.Wander";
-        draft.states.front().parameters = {{"radius", 2}, {"waitMin", 0}, {"waitMax", 0},
-                                           {"walkMin", 1}, {"walkMax", 1}};
-        auto walker = master;
-        rt::CharacterRuntime wander(&app, walker, {}, &player, registry, &draft);
-        for (int i = 0; i < 10; ++i)
-        {
-            wander.Update(.1f);
-        }
-        CHECK(GetDistanceXZ(wander.GetBody(), Vector3::Zero) > 1.5f);
-        for (int i = 0; i < 20; ++i)
-        {
-            wander.Update(.1f);
-        }
-        CHECK(wander.GetBehavior()->Diagnostic().empty());
     }
     auto registry = rt::CharacterRegistry::ForProject("Game/OniTaiji", master);
     int waypoint = 0;

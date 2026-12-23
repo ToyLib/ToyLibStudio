@@ -206,9 +206,15 @@ void Character::PlayAnimationOnce(int clipIndex, toy::AnimFlags flags)
     PlayAnimationOnce(clipIndex, toy::OnceOptions{}, flags);
 }
 
+const toy::AnimationPlayer* Character::MotionPlayer() const
+{
+    return mMesh ? mMesh->Animation() : nullptr;
+}
+
 bool Character::IsPlayingAnimationOnce() const
 {
-    return mMesh && mMesh->Animation() && mMesh->Animation()->IsPlayingOnce();
+    const auto* player = MotionPlayer();
+    return player && player->IsPlayingOnce();
 }
 
 void Character::SetAnimationSpeed(float rate)

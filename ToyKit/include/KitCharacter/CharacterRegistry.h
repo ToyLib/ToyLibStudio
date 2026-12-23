@@ -102,6 +102,8 @@ struct CharacterRegistry
     std::map<std::string, ActionSpec> actions;
 
 private:
+    void MovementActions(const CharacterDesc& data);
+    void CombatMovementActions(const CharacterDesc& data);
     void LoadScripts(const std::filesystem::path& root, bool studio);
 };
 

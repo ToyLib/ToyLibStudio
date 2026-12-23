@@ -6,9 +6,7 @@
     "ToyKit.FaceTarget",
     "ToyKit.Patrol",
     "ToyKit.Flee",
-    "OniTaiji.Noriko.Punch",
-    "OniTaiji.Noriko.Sit",
-    "OniTaiji.Noriko.Stretch"
+    "ToyKit.PlayMotion"
   ],
   "defaults": {}
 }

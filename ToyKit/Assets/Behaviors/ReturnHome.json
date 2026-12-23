@@ -1,5 +1,6 @@
 {
   "version": 1,
+  "native": true,
   "id": "ToyKit.Preset.ReturnHome",
   "displayName": "帰還",
   "category": "Basic",

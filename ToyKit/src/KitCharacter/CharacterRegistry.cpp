@@ -1,4 +1,6 @@
 #include "CharacterValidation.h"
+#include "PlayMotionAction.h"
+#include "KitCharacter/AttackAction.h"
 #include "KitCore/ProjectPaths.h"
 #include "KitCharacter/CharacterRegistry.h"
 #include "KitCharacter/StateMachinePresets.h"
@@ -8,7 +10,7 @@
 #include <algorithm>
 #include <fstream>
 #include <sstream>
-#include "KitGameplay/MovementUtil.h"
+#include "PresetBehaviors.h"
 #include "Input/InputSystem.h"
 #include "../CharacterProfile.h"
 
@@ -119,29 +121,37 @@ void CharacterRegistry::Standard(const CharacterDesc& data)
     }
     if (data.role == CharacterRole::Player)
     {
+        if (data.combat)
+        {
+            RegisterAction(MakeMeleeAction(data));
+        }
         conditions.emplace("ToyKit.TargetLocked", PlayerStateMachine::TargetLocked);
         conditions.emplace("ToyKit.TargetReleased", PlayerStateMachine::TargetReleased);
-        RegisterAction({"ToyKit.SelectTarget", "L2 でロック、L1 / R1 で切替、B で解除",
+        // L2 と B の意味はゲームごとに異なる。対象切替からロック・解除の判断を分離する。
+        RegisterAction({"ToyKit.LockTarget", "候補から対象をロックする",
+            [](Character& body, const ActionRequest&) {
+                return body.TryLockOnTarget();
+            }, true});
+        ActionSpec select{"ToyKit.SelectTarget", "L1 / R1 で対象を選択・切り替え",
             [](Character& body, const ActionRequest& request) {
-                if (!request.input)
+                if (!request.input || !(request.input->Pressed(Button::L1) || request.input->Pressed(Button::R1)))
                 {
                     return false;
                 }
-                const auto& input = *request.input;
-                if (input.Pressed(Button::B))
-                {
-                    body.ReleaseTarget();
-                }
-                else if (input.Pressed(Button::L2))
-                {
-                    body.TryLockOnTarget();
-                }
-                else
-                {
-                    character::SelectPlayerTarget(body, input);
-                }
+                character::SelectPlayerTarget(body, *request.input);
                 return true;
-            }, true, true});
+            }, true, true};
+        select.allowWhileBusy = true;
+        RegisterAction(std::move(select));
+
+        ActionSpec release{"ToyKit.ReleaseTarget", "ロックを解除する",
+            [](Character& body, const ActionRequest&) {
+                body.ReleaseTarget();
+                return true;
+            }, true};
+        release.allowWhileBusy = true;
+        release.allowDuringHitStop = true;
+        RegisterAction(std::move(release));
         // プレイヤーの入力を移動やジャンプなどの標準アクション要求に変換する。
         struct PlayerControl final : Behavior
         {
@@ -152,14 +162,21 @@ void CharacterRegistry::Standard(const CharacterDesc& data)
                 {
                     ctx.Request("ToyKit.Jump");
                 }
-                if (input.Pressed(Button::L1) || input.Pressed(Button::R1) ||
-                    input.Pressed(Button::L2) || input.Pressed(Button::B))
+                if (input.Pressed(Button::B))
+                {
+                    ctx.Request("ToyKit.ReleaseTarget");
+                }
+                else if (input.Pressed(Button::L2))
+                {
+                    ctx.Request("ToyKit.LockTarget");
+                }
+                else if (input.Pressed(Button::L1) || input.Pressed(Button::R1))
                 {
                     ctx.Request("ToyKit.SelectTarget", &input);
                 }
             }
         };
-        BehaviorSpec control{{"ToyKit.Move", "ToyKit.Jump", "ToyKit.SelectTarget"},
+        BehaviorSpec control{{"ToyKit.Move", "ToyKit.Jump", "ToyKit.SelectTarget", "ToyKit.LockTarget", "ToyKit.ReleaseTarget"},
                              [](const auto&) { return std::make_unique<PlayerControl>(); }};
         control.preset = true;
         behaviors.emplace("ToyKit.PlayerControl", std::move(control));
@@ -197,6 +214,7 @@ void CharacterRegistry::Standard(const CharacterDesc& data)
             actor.PlayAnimation(idle);
             return true;
         }});
+    RegisterAction(MakePlayMotionAction(data));
     ActionSpec setLight{"ToyKit.SetLight", "指定したキャラクターライトを点灯・消灯する",
         [](Character& actor, const ActionRequest& r) {
             return r.light && actor.SetLightEnabled(r.light->name, r.light->enabled);
@@ -204,85 +222,7 @@ void CharacterRegistry::Standard(const CharacterDesc& data)
     setLight.allowWhileBusy = true;
     setLight.allowDuringHitStop = true;
     RegisterAction(std::move(setLight));
-    RegisterAction({"ToyKit.FaceTarget", "対象の方向を向く。Agent は turnSpeedDegPerSec に従って旋回を続ける",
-        [](Character& actor, const ActionRequest& request) {
-            if (!request.target || !request.target->IsActive())
-            {
-                return false;
-            }
-            FaceTowardPointXZ(actor, request.target->GetPosition());
-            return true;
-        }});
-    RegisterAction({"ToyKit.Patrol", "配置した経路を巡回する", {}, false, false, "Patrol"});
-    RegisterAction({"ToyKit.Flee", "対象に背を向けて逃げる。Agent は逃走方向との角度差が60度以内で走り出す", [clip = data.motions.flee]
-        (Character& actor, const ActionRequest& r) {
-            if (!r.target || r.dt <= 0)
-            {
-                return false;
-            }
-            if (FleeFromPointXZ(actor, r.target->GetPosition(), r.State().fleeSpeed, r.dt))
-            {
-                actor.PlayAnimation(clip);
-            }
-            return true;
-        }, false, false, {}, false, {{"Movement"}}});
-    const int walk = data.role == CharacterRole::Player ? data.ResolvePlayerMotions().run : data.motions.wander;
-    // NPC も遊びや観察で回り込めるようにする。戦闘用クリップがない役割では歩行を使う。
-    const int strafe = data.role == CharacterRole::Enemy || data.role == CharacterRole::Companion
-        ? data.motions.strafe : walk;
-    RegisterAction({"ToyKit.Strafe", "対象の周りを横移動する (x の符号が左右)",
-        [strafe](Character& body, const ActionRequest& r) {
-            if (!r.target || !r.target->IsActive() || r.target->IsDefeated() || r.dt <= 0)
-            {
-                return false;
-            }
-            const auto center = r.target->GetPosition();
-            const auto v = body.GetPosition() - center;
-            const float radius = GetDistanceXZ(body, center);
-            if (radius < .1f)
-            {
-                return false;
-            }
-            const float angle = (r.offset.x < 0 ? -1 : 1) * r.State().combat.strafeSpeed * r.dt / radius;
-            const float c = std::cos(angle), s = std::sin(angle);
-            const auto destination = center + Vector3(v.x * c - v.z * s, v.y, v.x * s + v.z * c);
-            MoveByXZ(body, destination - body.GetPosition());
-            FaceTowardPointXZ(body, center);
-            body.PlayAnimation(strafe);
-            return true;
-        }, false, false, {}, true, {{"Movement"}}});
-
-    // 戦闘の射程とは独立に、対象を向いたまま指定した間合いまで前進・後退する。
-    RegisterAction({"ToyKit.AdjustDistance", "対象との距離を stopDistance まで調整する (speed 指定可)",
-        [walk, idle](Character& actor, const ActionRequest& r) {
-            const float speed = r.offset.speed;
-            const float stop = r.offset.stopDistance == -1 ? 2.f : r.offset.stopDistance;
-            if (!r.target || !r.target->IsActive() || r.target->IsDefeated() || !(r.dt > 0) ||
-                !std::isfinite(speed) || speed <= 0 || !std::isfinite(stop) || stop < 0)
-            {
-                return false;
-            }
-            const auto& goal = r.target->GetPosition();
-            const float gap = stop - GetDistanceXZ(actor, goal);
-            const float step = speed * r.dt;
-            const auto away = DirectionAwayFromPointXZ(actor, goal);
-            MoveByXZ(actor, away * std::clamp(gap, -step, step));
-            FaceTowardPointXZ(actor, goal);
-            actor.PlayAnimation(std::abs(gap) <= step ? idle : walk);
-            return true;
-        }, false, false, {}, false, {{"Movement"}}});
-    RegisterAction({"ToyKit.WalkToOffset", "配置位置からの相対座標へ歩く (Tick)",
-        [walk, idle](Character& actor, const ActionRequest& r) {
-            const auto& p = r.offset;
-            if (!(r.dt > 0 && p.speed > 0) || !std::isfinite(p.x) || !std::isfinite(p.z) ||
-                !std::isfinite(p.speed) || actor.IsPlayingAnimationOnce())
-            {
-                return false;
-            }
-            const bool arrived = actor.WalkToward(r.home + Vector3(p.x, 0, p.z), p.speed, r.dt);
-            actor.PlayAnimation(arrived ? idle : walk);
-            return true;
-        }, false, false, {}, true, {{"Movement"}}});
+    MovementActions(data);
     // 待機状態への入場時と、中断していた待機状態への復帰時に Idle を要求する。
     struct IdleBehavior final : Behavior
     {
@@ -298,15 +238,8 @@ void CharacterRegistry::Standard(const CharacterDesc& data)
         return std::make_unique<IdleBehavior>();
     }, {}, {{"delay", 3.f}}});
     // 巡回経路のある個体だけを歩かせ、未設定の個体は待機させる。
-    struct Patrol final : Behavior
-    {
-        void Tick(BehaviorContext& ctx, float) override
-        {
-            ctx.Request(ctx.Trait("hasPatrol").value() ? "ToyKit.Patrol" : "ToyKit.Idle");
-        }
-    };
     behaviors.emplace("ToyKit.Patrol", BehaviorSpec{{"ToyKit.Idle", "ToyKit.Patrol"},
-        [](const auto&) { return std::make_unique<Patrol>(); }});
+                                                     NativePreset("ToyKit.Preset.Patrol")});
     for (const auto* id : {"ToyKit.Idle", "ToyKit.Inactive", "ToyKit.Patrol"})
     {
         behaviors.at(id).preset = true;
@@ -506,6 +439,11 @@ CharacterDefinitions::Scripts CharacterDefinitions::ReadScripts(const std::files
             {
                 throw std::invalid_argument("Invalid preset " + id);
             }
+            if (json.value("native", false))
+            {
+                spec.create = NativePreset(id);
+                if (!spec.create) throw std::invalid_argument("Missing C++ preset " + id);
+            }
             json.at("requiredActions").get_to(spec.requiredActions);
             spec.defaults = json.value("defaults", character::BehaviorArgs{});
             spec.library.displayName = json.value("displayName", "");
@@ -673,7 +611,7 @@ const std::map<std::string, CharacterRegistry::BehaviorSpec>& CharacterRegistry:
         battle.fields["maxApproach"] = {"最大踏み込み距離", "m", 0, 20, .1f};
         auto& flee = result["ToyKit.Flee"];
         flee.parameterSchema = "ToyKit.Flee";
-        const auto defaults = character::MakeDefaultFleeDesc();
+        const character::FleeSettings defaults;
         for (const auto& p : character::FleeParameters)
         {
             flee.defaults[p.key] = defaults.*p.member;
@@ -749,7 +687,7 @@ CharacterRegistry::BehaviorSpec::ParameterIssue(const character::BehaviorArgs& o
             }
         }
     }
-    if (parameterSchema == "ToyKit.Flee")
+    if (parameterSchema == "ToyKit.Flee" || parameterSchema == "ToyKit.Preset.TimedFlee")
     {
         const auto args = Resolve(overrides);
         if (args.at("fleeDurationMin") > args.at("fleeDurationMax"))
@@ -780,6 +718,24 @@ CharacterRegistry::BehaviorSpec::ParameterIssue(const character::BehaviorArgs& o
         }
         return {};
     };
+    if (parameterSchema == "ToyKit.Preset.Follow")
+    {
+        for (const auto* key : {"startDistance", "resumeDistance"})
+        {
+            if (auto issue = checkDistances("stopDistance", key)) return issue;
+            if (auto issue = checkDistances(key, "catchUpDistance")) return issue;
+        }
+    }
+    if (parameterSchema == "ToyKit.Preset.Chase" || parameterSchema == "ToyKit.Preset.Guard")
+    {
+        if (auto issue = checkDistances("stopDistance", "loseDistance")) return issue;
+        if (parameterSchema == "ToyKit.Preset.Guard") return checkDistances("stopDistance", "guardRadius");
+    }
+    if (parameterSchema == "ToyKit.Preset.TimedFlee")
+    {
+        if (auto issue = checkDistances("stopRange", "resumeFleeDistance")) return issue;
+        return checkDistances("resumeFleeDistance", "loseDistance");
+    }
     if (parameterSchema == "ToyKit.Preset.Friendly")
     {
         return checkDistances("greetDistance", "noticeDistance");
@@ -1075,7 +1031,7 @@ std::string CharacterRegistry::Metadata(const std::string& game) const
     }
     for (const auto& [id, spec] : behaviors)
     {
-        if (spec.preset && !spec.create)
+        if (spec.preset && !spec.script.empty())
         {
             continue;
         }
@@ -1131,7 +1087,7 @@ function Input:down(button) end
 ---@class BehaviorContext
 local Context = {}
 ---@param id ActionId
----@param input? InputState|{x?:number,z?:number,speed?:number,stopDistance?:number}|{name:string,enabled:boolean}
+---@param input? InputState|{x?:number,z?:number,speed?:number,stopDistance?:number}|{name:string,enabled:boolean}|{name:string,blendIn?:number,blendOut?:number,loop?:boolean}
 ---@return ActionResult
 ---@return integer? handle
 function Context:request(id, input) end

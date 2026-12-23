@@ -505,6 +505,8 @@ void SaveCopies()
     CHECK(Open(oni, follower.id).stateGraph == "Ninja");
 
     auto npc = Open(oni, "Noriko");
+    CHECK(npc.motions.custom.at("punch") == 3);
+    npc.motions.custom["punch"] = 5;
     npc.id = "TrialGuide";
     npc.name = "Trial guide";
     npc.parameters = {{"visits", -1}};

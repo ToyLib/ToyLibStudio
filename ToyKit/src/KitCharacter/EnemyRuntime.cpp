@@ -1,5 +1,5 @@
 #include "KitCharacter/AttackAction.h"
-#include "KitCharacter/Behavior/CombatBehavior.h"
+#include "KitCharacter/CharacterRuntime.h"
 #include "KitGameplay/MovementUtil.h"
 
 namespace toy::kit::runtime {
@@ -80,12 +80,56 @@ struct RepeatAction final : Behavior
     }
     std::string action;
 };
+
+// 演出は開始に成功した一撃だけに紐づけ、完了・中断で購読も破棄する。
+class MeleeAction final : public AttackAction
+{
+    PlayerMeleeOptions options;
+    std::shared_ptr<void> hit;
+
+public:
+    MeleeAction(AttackSpec attack, PlayerMeleeOptions options)
+        : AttackAction(attack), options(std::move(options)) {}
+
+private:
+    void OnStarted(Character& body) override
+    {
+        if (options.onStart) options.onStart();
+        if (options.onHit)
+        {
+            hit = body.OnAttackHit().Subscribe([callback = options.onHit](const auto&) { callback(); });
+        }
+    }
+};
 } // namespace
 
-// 敵の戦闘設定をもとに、追跡や攻撃中に要求できるアクションを登録する。
+ActionSpec MakeMeleeAction(const CharacterDesc& data, PlayerMeleeOptions options)
+{
+    ActionSpec melee{"ToyKit.Melee", "割り当てた攻撃モーションで近接攻撃する", {}};
+    melee.policy = {{"Movement", "UpperBody"}, 1, false, false, true};
+    AttackSpec attack{};
+    if (data.role == CharacterRole::Player)
+    {
+        const auto clips = data.ResolvePlayerMotions();
+        attack = {clips.attack, clips.idle, options.timing, data.ResolveLockOn(), options.flags};
+    }
+    else
+    {
+        // Agent は現在の対象と State の間合いを使い、射程外なら追跡に戻す。
+        melee.canStart = [](const Character& body, const ActionRequest& r) {
+            return Valid(r.target) && GetDistanceXZ(body, r.target->GetPosition()) <= Reach(body, *r.target, r.State().combat);
+        };
+        attack = {data.motions.attack, data.motions.idle, {0.f, 1.f}, false, AnimFlags::None, true, true};
+    }
+    melee.create = [attack, options = std::move(options)] {
+        return std::make_unique<MeleeAction>(attack, options);
+    };
+    return melee;
+}
+
+// 敵と仲間の戦闘設定をもとに、追跡や攻撃中に要求できるアクションを登録する。
 void CharacterRegistry::CombatActions(const CharacterDesc& data)
 {
-    const auto clips = data.motions;
     auto repeat = [&](const char* id, std::string action) {
         BehaviorSpec spec{{action}, [action](const auto&) { return std::make_unique<RepeatAction>(action); }};
         spec.preset = true;
@@ -119,94 +163,10 @@ void CharacterRegistry::CombatActions(const CharacterDesc& data)
         repeat("ToyKit.Regroup", "ToyKit.FollowLeader");
         conditions.emplace("ToyKit.Regrouping", [](const Observation& o) { return o.regrouping; });
         conditions.emplace("ToyKit.Regrouped", [](const Observation& o) { return !o.regrouping; });
-        RegisterAction({"ToyKit.FollowLeader", "リーダーの停止距離まで走る",
-            [clips, stop = character::CompanionDesc{}.stopDistance](Character& body, const ActionRequest& r) {
-                if (!Valid(r.leader) || r.dt <= 0)
-                {
-                    return false;
-                }
-                const auto& goal = r.leader->GetPosition();
-                FaceTowardPointXZ(body, goal);
-                const float distance = r.offset.stopDistance;
-                if (!std::isfinite(distance) || (distance < 0 && distance != -1))
-                {
-                    return false;
-                }
-                const float limit = distance < 0 ? stop : distance;
-                const float remaining = GetDistanceXZ(body, goal) - limit;
-                if (remaining > 0)
-                {
-                    MoveTowardPointXZ(body, goal, r.State().followSpeed, std::min(r.dt, remaining / r.State().followSpeed), limit);
-                }
-                body.PlayAnimation(clips.chase);
-                return true;
-            }, false, false, {}, false, {{"Movement"}}});
     }
 
-    RegisterAction({"ToyKit.Chase", "近接攻撃の間合いまで追う",
-        [clips](Character& body, const ActionRequest& r) {
-            if (!Valid(r.target) || r.dt <= 0)
-            {
-                return false;
-            }
-            const auto& goal = r.target->GetPosition();
-            const float reach = Reach(body, *r.target, r.State().combat);
-            MoveTowardPointXZ(body, goal, r.State().combat.moveSpeed, r.dt, reach);
-            FaceTowardPointXZ(body, goal);
-            body.PlayAnimation(GetDistanceXZ(body, goal) <= reach ? clips.idle : clips.chase);
-            return true;
-        }, false, false, {}, false, {{"Movement"}}});
-
-    RegisterAction({"ToyKit.Retreat", "戦闘対象から離脱する",
-        [clips](Character& body, const ActionRequest& r) {
-            if (!Valid(r.target) || r.dt <= 0)
-            {
-                return false;
-            }
-            const bool moving = FleeFromPointXZ(body, r.target->GetPosition(), r.State().combat.retreatSpeed, r.dt);
-            body.PlayAnimation(moving ? clips.retreat : clips.idle);
-            return true;
-        }, false, false, {}, false, {{"Movement"}}});
-
-    RegisterAction({"ToyKit.Alert", "対象を警戒する",
-        [clips](Character& body, const ActionRequest& r) {
-            if (!Valid(r.target))
-            {
-                return false;
-            }
-            FaceTowardPointXZ(body, r.target->GetPosition());
-            body.PlayAnimation(clips.alert);
-            return true;
-        }});
-    RegisterAction({"ToyKit.Observe", "対象に向き直り様子を見る",
-        [clips](Character& body, const ActionRequest& r) {
-            if (!Valid(r.target))
-            {
-                return false;
-            }
-            FaceTowardPointXZ(body, r.target->GetPosition());
-            body.PlayAnimation(clips.combatObserve);
-            return true;
-        }});
-    RegisterAction({"ToyKit.ReturnHome", "出現地点に戻る",
-        [clips](Character& body, const ActionRequest& r) {
-            if (r.dt <= 0)
-            {
-                return false;
-            }
-            body.PlayAnimation(body.WalkToward(r.home, 3.f, r.dt) ? clips.idle : clips.returnHome);
-            return true;
-        }, false, false, {}, false, {{"Movement"}}});
-
-    ActionSpec melee{"ToyKit.Melee", "間合いと踏み込みを確認して攻撃", {}};
-    melee.policy = {{"Movement", "UpperBody"}, 1, false, false, true};
-    melee.canStart = [](const Character& body, const ActionRequest& r) {
-        return Valid(r.target) && GetDistanceXZ(body, r.target->GetPosition()) <= Reach(body, *r.target, r.State().combat);
-    };
-    melee.create = [clips] {
-        return std::make_unique<AttackAction>(AttackSpec{clips.attack, clips.idle, {0.f, 1.f}, false, AnimFlags::None, true, true});
-    };
-    RegisterAction(std::move(melee));
+    CombatMovementActions(data);
+    RegisterAction(MakeMeleeAction(data));
 }
 
 void CharacterRuntime::ConfigureCombat(const CharacterDesc& data, character::EnemyTargeting targeting,

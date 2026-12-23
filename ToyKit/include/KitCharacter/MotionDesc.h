@@ -1,4 +1,6 @@
 #pragma once
+#include <map>
+#include <string>
 
 namespace toy::kit {
 
@@ -23,6 +25,8 @@ struct MotionDesc
     int strafe        { 10 };
     int hitReact      { 2 };
     int death         { 0 };
+    // PlayMotion 用の追加キー。標準の割り当てと同様にモデルごとのクリップ番号を保存する。
+    std::map<std::string, int> custom{};
 };
 
 } // namespace toy::kit

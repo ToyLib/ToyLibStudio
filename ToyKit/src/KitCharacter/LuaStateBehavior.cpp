@@ -110,7 +110,32 @@ class LuaStateBehavior final : public Behavior
         const InputState* in = nullptr;
         WalkOffset offset;
         std::optional<LightSwitch> light;
-        if (std::string_view(id) == "ToyKit.SetLight")
+        std::optional<MotionRequest> motion;
+        if (std::string_view(id) == "ToyKit.PlayMotion")
+        {
+            luaL_checktype(L, 3, LUA_TTABLE);
+            lua_getfield(L, 3, "name");
+            if (lua_type(L, -1) != LUA_TSTRING || !lua_rawlen(L, -1))
+                return luaL_error(L, "ToyKit.PlayMotion requires a non-empty string name");
+            // name をスタック上に残し、同期要求の間だけ参照する。
+            motion.emplace();
+            motion->name = std::string_view(lua_tostring(L, -1), lua_rawlen(L, -1));
+            auto seconds = [&](const char* field, float fallback) {
+                lua_getfield(L, 3, field);
+                if (!lua_isnil(L, -1) && lua_type(L, -1) != LUA_TNUMBER)
+                    luaL_error(L, "ToyKit.PlayMotion requires numeric %s", field);
+                const float value = float(luaL_optnumber(L, -1, fallback));
+                lua_pop(L, 1);
+                return value;
+            };
+            motion->blendIn = seconds("blendIn", motion->blendIn);
+            motion->blendOut = seconds("blendOut", motion->blendOut);
+            lua_getfield(L, 3, "loop");
+            if (!lua_isnil(L, -1) && !lua_isboolean(L, -1))
+                return luaL_error(L, "ToyKit.PlayMotion requires boolean loop");
+            motion->loop = lua_toboolean(L, -1);
+        }
+        else if (std::string_view(id) == "ToyKit.SetLight")
         {
             luaL_checktype(L, 3, LUA_TTABLE);
             lua_getfield(L, 3, "name");
@@ -141,7 +166,7 @@ class LuaStateBehavior final : public Behavior
         bool failed = false;
         try
         {
-            receipt = self.context->Request(id, in, offset, light);
+            receipt = self.context->Request(id, in, offset, light, motion);
         }
         catch (const std::exception&)
         {

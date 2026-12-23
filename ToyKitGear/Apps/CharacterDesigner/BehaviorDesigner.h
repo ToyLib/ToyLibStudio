@@ -734,7 +734,7 @@ class BehaviorDesigner
                         }
                     }
                     row.behavior = next;
-                    row.implementation = kind == Kind::Native || (spec.preset && spec.create) ? "C++" : "Lua";
+                    row.implementation = kind == Kind::Native || (spec.preset && spec.script.empty()) ? "C++" : "Lua";
                     if (row.parameterSchema.empty() && (current == registry.behaviors.end() ||
                         spec.parameterSchema.empty() || current->second.parameterSchema != spec.parameterSchema))
                     {
@@ -789,6 +789,15 @@ class BehaviorDesigner
         {
             ImGui::TextWrapped("ゲーム未リンク。設定のみ編集できます。");
         }
+        if (spec.preset && spec.create && !spec.script.empty())
+        {
+            int implementation = row.implementation == "Lua" ? 0 : 1;
+            if (ImGui::Combo("Implementation", &implementation, "Lua\0C++\0"))
+            {
+                row.implementation = implementation == 0 ? "Lua" : "C++";
+            }
+            BehaviorTip("パラメーターと Action を保持して、実行する言語を変更します。");
+        }
         if (spec.preset && !spec.script.empty() && ImGui::CollapsingHeader("Preset options"))
         {
             if (copyName.empty() && ValidId(actor.id))
@@ -802,6 +811,7 @@ class BehaviorDesigner
                 try
                 {
                     row.behavior = edits.Copy(project, copyName, registry, row.behavior);
+                    row.implementation = "Lua";
                     kind = Kind::Lua;
                     message = "下書きに複製しました。設定値は引き継がれます。";
                     copyName.clear();
@@ -812,7 +822,7 @@ class BehaviorDesigner
                 }
             }
             ImGui::EndDisabled();
-            if (ImGui::TreeNode("View source (read only)"))
+            if (ImGui::TreeNode("View Lua source (read only)"))
             {
                 std::ifstream file(registry.ScriptPath(spec));
                 std::string line;

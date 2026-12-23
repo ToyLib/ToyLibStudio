@@ -1,5 +1,6 @@
 {
   "version": 1,
+  "native": true,
   "id": "ToyKit.Preset.HitAndRun",
   "displayName": "一撃離脱",
   "category": "Combat",

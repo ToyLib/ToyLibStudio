@@ -1,5 +1,6 @@
 {
   "version": 1,
+  "native": true,
   "id": "ToyKit.Preset.Berserker",
   "displayName": "低 HP で猛攻",
   "category": "Combat",

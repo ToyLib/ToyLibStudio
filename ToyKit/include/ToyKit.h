@@ -68,27 +68,9 @@
 
 // KitBehavior
 #include "KitBehavior/IBehavior.h"
-#include "KitBehavior/CompositeBehavior.h"
-#include "KitBehavior/Actions/ChaseAction.h"
-#include "KitBehavior/Actions/FleeAction.h"
-#include "KitBehavior/Actions/IdleAction.h"
-#include "KitBehavior/Actions/ObserveAction.h"
-#include "KitBehavior/Actions/ReturnAction.h"
-#include "KitBehavior/Actions/StrafeAction.h"
-#include "KitBehavior/Actions/WanderAction.h"
 #include "KitBehavior/Agent.h"
 #include "KitBehavior/MakeAgent.h"
-#include "KitBehavior/Presets/PatrolBehavior.h"
-#include "KitBehavior/Presets/ChaseBehaviorDesc.h"
-#include "KitBehavior/Presets/ChaseBehavior.h"
-#include "KitBehavior/Presets/FleeBehaviorDesc.h"
-#include "KitBehavior/Presets/FleeBehavior.h"
-#include "KitBehavior/Presets/WanderBehaviorDesc.h"
-#include "KitBehavior/Presets/WanderBehavior.h"
-#include "KitBehavior/Presets/FollowBehaviorDesc.h"
-#include "KitBehavior/Presets/FollowBehavior.h"
-#include "KitBehavior/Presets/GuardBehaviorDesc.h"
-#include "KitBehavior/Presets/GuardBehavior.h"
+#include "KitCharacter/PatrolRoute.h"
 
 // KitCharacter
 #include "KitCharacter/CharacterDesc.h"
@@ -98,7 +80,7 @@
 #include "KitCharacter/CharacterFactory.h"
 #include "KitCharacter/StateMachinePresets.h"
 #include "KitCharacter/Control/PlayerControls.h"
-#include "KitCharacter/Behavior/CombatBehavior.h"
+#include "KitCharacter/CombatSettings.h"
 
 // KitScenario
 #include "KitScenario/DialogueShot.h"

@@ -1,5 +1,4 @@
 #include <limits>
-#include "KitBehavior/Presets/FleeBehavior.h"
 #include "TestSupport.h"
 #include <SDL3/SDL.h>
 #include "CharacterDesigner/Project.h"
@@ -12,7 +11,7 @@
 #include "TestBody.h"
 #include "KitCharacter/CharacterFile.h"
 #include "KitCharacter/CharacterFactory.h"
-#include "KitCharacter/Behavior/CombatBehavior.h"
+#include "KitCharacter/CombatSettings.h"
 #include "KitCharacter/Character.h"
 #include "KitCharacter/CharacterCombat.h"
 #include "Utils/JsonHelper.h"

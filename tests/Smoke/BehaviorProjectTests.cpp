@@ -86,7 +86,24 @@ ctx:request("ToyKit." .. suffix)
     {
         const auto& master = oni.characters.at("Master");
         const auto npc = rt::CharacterRegistry::ForProject("Game/OniTaiji", master);
-        for (const auto* name : {"WatchTarget", "Flee", "Shy", "Curious", "KeepDistance",
+        for (const auto& [id, spec] : npc.behaviors)
+        {
+            if (!id.starts_with("ToyKit.Preset.")) continue;
+            CHECK(spec.preset && spec.create && !spec.script.empty());
+            toy::kit::character::StateDefinition row{"Trial", id, {}, {}, "Lua"};
+            const auto defaults = npc.ResolveParameters(row);
+            CHECK(npc.Create(row, master.id)->PrepareEnter().empty());
+            row.implementation = "C++";
+            CHECK(npc.ResolveParameters(row) == defaults);
+            CHECK(npc.Create(row, master.id)->PrepareEnter().empty());
+        }
+        CHECK(ActionArguments(npc.actions.at("ToyKit.RunToTarget")) == ", {speed=8, stopDistance=2}");
+        CHECK(ActionArguments(npc.actions.at("ToyKit.AdjustDistance")) == ", {speed=2, stopDistance=2}");
+        CHECK(npc.behaviors.at("ToyKit.Preset.Follow").ParameterIssue({{"resumeDistance", 10}}));
+        CHECK(npc.behaviors.at("ToyKit.Preset.Chase").ParameterIssue({{"loseDistance", 4}}));
+        CHECK(npc.behaviors.at("ToyKit.Preset.Guard").ParameterIssue({{"guardRadius", 2}}));
+        CHECK(npc.behaviors.at("ToyKit.Preset.TimedFlee").ParameterIssue({{"fleeDurationMin", 3}}));
+        for (const auto* name : {"Chase", "Guard", "TimedFlee", "Follow", "WatchTarget", "Flee", "Shy", "Curious", "KeepDistance",
                                  "Timid", "Friendly", "Lazy", "Territorial", "Playful"})
         {
             const auto id = std::string("ToyKit.Preset.") + name;

@@ -1,17 +1,9 @@
 #pragma once
 
 #include <algorithm>
-#include <optional>
-#include "KitBehavior/Presets/FleeBehaviorDesc.h"
-#include "KitCharacter/MotionDesc.h"
 #include "KitGameplay/TargetSelector.h"
 
 namespace toy::kit::character {
-
-// None は通常行動のみ。OnSight は視界センサーでの発見、OnDamage は HP 減少がきっかけ。
-// OnSight には本体の enableVision と検知マスク、OnDamage には作品側の被弾処理と状態参照 が必要。
-// 攻撃を命中させるには、本体側にも攻撃判定（CharacterCreateInfo::enableAttackCollider）を用意する。
-enum class CombatTrigger { None, OnSight, OnDamage };
 
 enum class CombatStyle { Aggressive, Balanced, Defensive, Custom };
 inline constexpr const char* CombatStyleNames[] = {"Aggressive", "Balanced", "Defensive", "Custom"};
@@ -103,27 +95,6 @@ struct TargetingDesc
 {
     TargetPolicy policy     { TargetPolicy::Nearest };
     float switchCooldownSec { 1.5f };
-};
-
-//=============================================================================
-// CombatBehaviorDesc
-//  平常時の行動、戦闘の開始・終了条件、戦闘中の動き方をまとめた実行時設定。
-//=============================================================================
-struct CombatBehaviorDesc
-{
-    CombatTrigger trigger { CombatTrigger::None };
-    // 戦闘中は背を向けて離脱することもあるため、視界から外れてもこの距離までは追跡を継続する。
-    // この値以上で戦闘終了。発見できる距離は本体の visionMaxDist でも制限される。
-    float disengageDistance { 30.0f };
-    CombatPersonality personality;
-
-    // 戦闘と通常行動で待機を共有する。攻撃終了後もこの待機へ戻る。
-    MotionDesc motions;
-    float animBlendSec { 0.5f };
-
-    // 平常時は逃走設定を優先し、未指定なら半径に応じて徘徊または待機する。
-    float wanderRadius { 0.0f };
-    std::optional<FleeBehaviorDesc> roaming;
 };
 
 } // namespace toy::kit::character

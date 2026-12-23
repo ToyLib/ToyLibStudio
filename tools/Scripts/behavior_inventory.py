@@ -158,6 +158,9 @@ def inventory(root, game, scanner=None):
                 references[key].append((name, state["id"]))
                 if users[name]:
                     used.add(key)
+            elif language == "C++" and key.startswith("ToyKit.Preset.") and key in scripts and scripts[key][2].get("native"):
+                manifest, _, spec = scripts[key]
+                entry.update(declaration=relative(manifest))
             elif language == "C++" and key in native and not native[key].get("luaOnly"):
                 spec = native[key]
             else:

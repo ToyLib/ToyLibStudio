@@ -91,7 +91,7 @@ Character Designer の State に割り当てる Lua から、キャラクター�
 |---|---|---|
 | `ctx:actions()` | 文字列の配列 | 現在の Behavior に許可された Action ID を列挙する |
 | `ctx:describe(id)` | テーブルまたは値なし | 許可された Action の `description`、`requiresInput`、`ongoing`、`channels`、`priority` を取得する |
-| `ctx:request(id, arg)` | `result, handle` | 行動を要求する。`arg` は省略可能で、必要に応じて入力、移動用テーブル、ライト設定テーブルを渡す |
+| `ctx:request(id, arg)` | `result, handle` | 行動を要求する。`arg` は省略可能で、必要に応じて入力、移動・モーション・ライトの設定テーブルを渡す |
 | `ctx:status(handle)` | `status, elapsed, reason` | 状態名、経過秒数、理由の文字列を取得する。追跡できない場合は `"Unknown", 0, ""` |
 | `ctx:cancel(handle)` | 真偽値 | 自分が開始した継続 Action の取り消しに成功すると true |
 
@@ -105,11 +105,13 @@ Character Designer の State に割り当てる Lua から、キャラクター�
 
 ### 標準アクション
 
-以下は標準登録の一覧です。ID は `ctx:request("ToyKit.Idle")` のように指定します。移動を続けたい間は `onTick` で繰り返し要求します。継続 Action の `ToyKit.Melee` は開始後にハンドルで追跡します。
+以下は標準登録の一覧です。ID は `ctx:request("ToyKit.Idle")` のように指定します。移動を続けたい間は `onTick` で繰り返し要求します。継続 Action の `ToyKit.Melee` や `ToyKit.PlayMotion` は開始後にハンドルで追跡します。
 
 | Action ID | 動作と第2引数 |
 |---|---|
 | `ToyKit.Idle` | 待機モーションを再生する |
+| `ToyKit.PlayMotion` | Animation の割り当てキーを指定して再生する。例 `{name = "sit"}` |
+| `ToyKit.RunToTarget` | 対象まで走り、停止距離で止まる。例 `{speed = 8, stopDistance = 2}` |
 | `ToyKit.SetLight` | 自分のライトを即時に切り替える。例 `{name = "MasterSpot", enabled = false}` |
 | `ToyKit.FaceTarget` | 対象の方を向く |
 | `ToyKit.Patrol` | 設定した経路を巡回する。巡回サービスが必要 |
@@ -117,6 +119,25 @@ Character Designer の State に割り当てる Lua から、キャラクター�
 | `ToyKit.Strafe` | 対象の周囲を横移動する。`{x = -1}` と `{x = 1}` で方向を切り替える |
 | `ToyKit.AdjustDistance` | 対象を向いたまま前後に移動する。例 `{stopDistance = 3, speed = 2}` |
 | `ToyKit.WalkToOffset` | 出現地点からの相対座標へ歩く。例 `{x = 2, z = 0, speed = 2}` |
+
+#### 割り当てたモーションを再生する
+
+Behavior の `requiredActions` に `ToyKit.PlayMotion` を追加する。`name` は [CharacterDesigner の Animation](designers/character.md#モーションをアクションに割り当てる) に登録したキー。GLB 内のクリップ名は検索しない。標準のキーにはそのキャラクターで有効なものを使い、Player の設定があればそちらを優先する。
+
+```lua
+local result, handle = ctx:request("ToyKit.PlayMotion", {name = "sit", blendIn = 0.1})
+if result == "Started" then self.rest = handle end
+```
+
+```cpp
+auto receipt = ctx.Request("ToyKit.PlayMotion",
+    toy::kit::runtime::MotionRequest{.name = "sit", .blendIn = .1f});
+```
+
+- `blendIn` は開始時の補間秒数で既定値は 0.1。`blendOut` は待機に戻るときの補間秒数で既定値は 0。どちらも有限の非負値を指定する。
+- 既定の `loop = false` は一度再生して待機に戻る。1回だけ要求し、次の更新以降に `ctx:status(handle)` または `ctx.Status(receipt.handle).status` で完了を確認する。
+- `loop = true` は繰り返し再生する。停止には `ctx:cancel(handle)` または `ctx.Cancel(receipt.handle)` を使う。状態の退出や被弾でも中断される。
+- 再生中は Movement チャネルを使う。未登録のキーや不正な補間秒数には `Rejected` が返る。攻撃判定やダメージは発生しない。
 
 #### ライトを切り替える
 
@@ -139,9 +160,12 @@ return {
 
 | Action ID | 動作と第2引数 |
 |---|---|
+| `ToyKit.Melee` | 近接攻撃が有効な Player で使用できる。ロックオンが有効なら対象を自動選択し、候補がなければ拒否する。引数不要。開始後はハンドルで追跡する |
 | `ToyKit.Move` | 移動入力を反映する。`input` が必要 |
 | `ToyKit.Jump` | 接地中など、条件を満たすとジャンプする |
-| `ToyKit.SelectTarget` | ロック、対象切り替え、解除の入力を処理する。`input` が必要 |
+| `ToyKit.SelectTarget` | `input` の L1 / R1 で対象を選択する。攻撃中は現在の対象を維持する |
+| `ToyKit.LockTarget` | 候補をロックする。引数不要。標準 PlayerControl では L2 |
+| `ToyKit.ReleaseTarget` | ロックを解除する。引数不要。ヒットストップ中も使用できる。標準 PlayerControl では B |
 
 #### Enemy・Companion 用
 

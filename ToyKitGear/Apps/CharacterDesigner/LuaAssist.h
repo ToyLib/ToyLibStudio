@@ -6,7 +6,12 @@ namespace character_designer {
 inline std::string_view ActionArguments(const toy::kit::runtime::ActionSpec& spec)
 {
     if (spec.requiresInput) return ", input";
+    if (spec.id == "ToyKit.RunToTarget") return ", {speed=8, stopDistance=2}";
+    if (spec.id == "ToyKit.AdjustDistance") return ", {speed=2, stopDistance=2}";
+    if (spec.id == "ToyKit.Strafe") return ", {x=1}";
+    if (spec.id == "ToyKit.FollowLeader") return ", {stopDistance=2}";
     if (spec.walkOffset) return ", {x=2, z=0, speed=2}";
+    if (spec.id == "ToyKit.PlayMotion") return R"(, {name="idle", blendIn=0.1, loop=false})";
     if (spec.id == "ToyKit.SetLight") return R"(, {name="LightName", enabled=true})";
     return {};
 }

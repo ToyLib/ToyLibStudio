@@ -1,5 +1,6 @@
 {
   "version": 1,
+  "native": true,
   "id": "ToyKit.Preset.Shy",
   "displayName": "恥ずかしがり",
   "category": "Personality",

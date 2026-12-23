@@ -30,7 +30,7 @@ struct PresetLibrary
         }
         const auto text = StringUtil::ToLower(id + " " + info.displayName + " " + info.category + " " +
             StringUtil::Join(info.tags, " ") + " " + spec.description + " " + info.requirements + " " +
-            StringUtil::Join(spec.requiredActions, " ") + (spec.create ? " C++" : " Lua"));
+            StringUtil::Join(spec.requiredActions, " ") + (spec.create ? " C++" : "") + (spec.script.empty() ? "" : " Lua"));
         std::istringstream words(StringUtil::ToLower(query));
         for (std::string word; words >> word; )
         {
@@ -122,7 +122,7 @@ struct PresetLibrary
             {
                 label = spec.library.displayName + "  " + id;
             }
-            label += spec.create ? "  [C++]" : "  [Lua]";
+            label += spec.script.empty() ? "  [C++]" : spec.create ? "  [C++ / Lua]" : "  [Lua]";
             label += "###" + id;
         }
         ImGui::BeginDisabled(!reason.empty());

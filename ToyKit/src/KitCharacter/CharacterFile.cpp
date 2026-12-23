@@ -14,8 +14,37 @@
 #include <stdexcept>
 
 namespace toy::kit::character {
+MotionClips ResolveMotionClips(const CharacterDesc& data)
+{
+    MotionClips clips;
+    for (const auto& binding : character::MotionBindings)
+    {
+        if (data.UsesMotion(binding)) clips.emplace(binding.key, data.motions.*binding.member);
+    }
+    if (data.role == CharacterRole::Player)
+    {
+        const auto player = data.ResolvePlayerMotions();
+        for (const auto& binding : character::PlayerMotionBindings)
+            clips.insert_or_assign(binding.key, player.*binding.member);
+    }
+    clips.insert(data.motions.custom.begin(), data.motions.custom.end());
+    return clips;
+}
+
+bool ValidCustomMotionKey(const std::string& key)
+{
+    // ロール変更時にも標準キーと衝突しないよう、Player 用も予約する。
+    return ValidId(key) && key != "custom" &&
+           std::ranges::find(MotionBindings, key, &MotionBinding::key) == std::end(MotionBindings) &&
+           std::ranges::find(PlayerMotionBindings, key, &PlayerMotionBinding::key) == std::end(PlayerMotionBindings);
+}
+
 bool ValidMotions(const CharacterDesc& c, std::size_t clipCount)
 {
+    for (const auto& [key, clip] : c.motions.custom)
+    {
+        if (!ValidCustomMotionKey(key) || static_cast<std::size_t>(clip) >= clipCount) return false;
+    }
     for (const auto& binding : MotionBindings)
     {
         if (!c.UsesMotion(binding))
@@ -141,6 +170,10 @@ Json Encode(const CharacterDesc& c)
         data["appearance"]["lights"].push_back({{"bone", entry.bone}, {"light", entry.light}});
     }
     // 役割を切り替えても、現在使っていないクリップの編集値を失わない。
+    if (!c.motions.custom.empty())
+    {
+        data["motions"]["custom"] = c.motions.custom;
+    }
     const MotionDesc defaultMotions;
     for (const auto& binding : MotionBindings)
     {
@@ -436,6 +469,14 @@ CharacterDesc Decode(const Json& data, bool prototype = false)
     const auto& motions = data.at("motions");
     for (const auto& [key, value] : motions.get_ref<const Json::object_t&>())
     {
+        if (key == "custom")
+        {
+            for (const auto& [name, clip] : value.get_ref<const Json::object_t&>())
+            {
+                c.motions.custom.emplace(name, Number(clip, 0, std::numeric_limits<int>::max()));
+            }
+            continue;
+        }
         const auto binding = std::ranges::find(MotionBindings, key, &MotionBinding::key);
         if (binding == std::end(MotionBindings))
         {

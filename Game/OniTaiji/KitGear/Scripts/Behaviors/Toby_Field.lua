@@ -14,13 +14,13 @@ function TobyField:onInput(ctx, input)
         ctx:request("ToyKit.Jump")
     end
     if input:pressed("L1") or input:pressed("R1") then
-        ctx:request("OniTaiji.Toby.SelectTarget", input)
+        ctx:request("ToyKit.SelectTarget", input)
     end
 
     -- L2 を押していないときの B はロック解除。
     if not input:down("L2") then
         if input:pressed("B") then
-            ctx:request("OniTaiji.Toby.Release")
+            ctx:request("ToyKit.ReleaseTarget")
         end
         return
     end
@@ -30,7 +30,7 @@ function TobyField:onInput(ctx, input)
     if input:pressed("X") then
         ctx:request("OniTaiji.Toby.Heal")
     elseif input:pressed("B") then
-        ctx:request("OniTaiji.Toby.Slash")
+        ctx:request("ToyKit.Melee")
     elseif input:pressed("Y") then
         ctx:request("OniTaiji.Toby.Fire")
     end

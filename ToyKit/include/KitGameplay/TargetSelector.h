@@ -24,4 +24,8 @@ struct TargetSelector
     TargetHandle Select(const Prefab& observer, TargetHandle current = {}) const;
 };
 
+namespace character {
+TargetHandle SelectPlayerTeamTarget(const Prefab& observer, TargetHandle current = {},
+                                    TargetPolicy policy = TargetPolicy::Nearest);
+}
 } // namespace toy::kit

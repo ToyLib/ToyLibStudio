@@ -1,0 +1,72 @@
+{
+  "version": 1,
+  "native": true,
+  "id": "ToyKit.Preset.Guard",
+  "displayName": "持ち場を警備",
+  "category": "Basic",
+  "tags": [
+    "Movement",
+    "Target",
+    "Guard"
+  ],
+  "requirements": "対象と視界センサーを設定します。",
+  "description": "侵入者を警戒してから追跡し、区域外に出たら持ち場へ戻ります。",
+  "requiredActions": [
+    "ToyKit.Idle",
+    "ToyKit.FaceTarget",
+    "ToyKit.RunToTarget",
+    "ToyKit.WalkToOffset"
+  ],
+  "defaults": {
+    "guardRadius": 15,
+    "alertSec": 1,
+    "chaseSpeed": 6,
+    "loseDistance": 20,
+    "returnSpeed": 3,
+    "stopDistance": 2
+  },
+  "fields": {
+    "guardRadius": {
+      "label": "警備半径",
+      "unit": "m",
+      "min": 0,
+      "max": 120,
+      "step": 0.1
+    },
+    "alertSec": {
+      "label": "警戒時間",
+      "unit": "s",
+      "min": 0,
+      "max": 30,
+      "step": 0.1
+    },
+    "chaseSpeed": {
+      "label": "追跡速度",
+      "unit": "m/s",
+      "min": 0.1,
+      "max": 20,
+      "step": 0.1
+    },
+    "loseDistance": {
+      "label": "見失う距離",
+      "unit": "m",
+      "min": 0,
+      "max": 120,
+      "step": 0.1
+    },
+    "returnSpeed": {
+      "label": "帰還速度",
+      "unit": "m/s",
+      "min": 0.1,
+      "max": 20,
+      "step": 0.1
+    },
+    "stopDistance": {
+      "label": "停止距離",
+      "unit": "m",
+      "min": 0,
+      "max": 120,
+      "step": 0.1
+    }
+  }
+}

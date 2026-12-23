@@ -78,8 +78,16 @@ void RunOniTaijiTests()
     CHECK(native.transitions.front().operation == toy::kit::runtime::Operation::Reset);
     CHECK(native.transitions.at(2).operation == toy::kit::runtime::Operation::Pop);
     // Designer が先に取得した登録内容と、ゲーム起動後の登録内容が一致する。
-    CHECK(!registry.offline && registry.actions.contains("OniTaiji.Toby.Slash"));
+    CHECK(!registry.offline && registry.actions.contains("ToyKit.Melee"));
     CHECK(!registry.actions.contains("StarRelay.Magnet"));
+    const auto& melee = registry.actions.at("ToyKit.Melee");
+    CHECK(melee.Ongoing() && melee.policy.cancelOnDamage && !melee.policy.interruptible);
+    CHECK(melee.policy.channels.contains("Movement") && melee.policy.channels.contains("UpperBody"));
+    auto peaceful = player;
+    peaceful.combat.reset();
+    toy::kit::runtime::CharacterRegistry unarmed;
+    unarmed.Standard(peaceful);
+    CHECK(!unarmed.actions.contains("ToyKit.Melee"));
     const auto before = registry.Metadata("OniTaiji");
     {
         game_entry::OniTaiji::Application gameApp;

@@ -21,20 +21,22 @@ Field と Battle の C++ 版は [TobyBehavior.h](../../Game/OniTaiji/src/TobyBeh
 | 入力 | 要求する Action |
 | --- | --- |
 | 移動、A | ToyKit.Move、ToyKit.Jump |
-| L1 / R1、B 単独 | OniTaiji.Toby.SelectTarget、OniTaiji.Toby.Release |
+| L1 / R1、B 単独 | ToyKit.SelectTarget、ToyKit.ReleaseTarget |
 | L2 + X | OniTaiji.Toby.Heal |
-| L2 + B | OniTaiji.Toby.Slash |
+| L2 + B | ToyKit.Melee |
 | L2 + Y | OniTaiji.Toby.Fire |
+
+Toby は L2 を技の組み合わせに使う。L1 / R1 の対象選択は B や L2 の入力を解釈せず、攻撃中は対象を維持する。B 単独の解除はヒットストップ中も受け付ける。
 
 技の同時押しは回復、剣、火球の順に一つを選ぶ。剣と火球は標的が必要。ロックすると Battle、解除すると Field に移る。技の開始に伴う自動ロックで自身の攻撃を中断しないよう、継続技が終了するまでこの遷移を待つ。会話中は Dialogue に入り、終了時に直前の状態に戻る。死亡時は履歴を破棄して Dead に入る。
 
 ## 技を変更する
 
-[Toby.cpp](../../Game/OniTaiji/src/Toby.cpp) の各クラスで設定と発動効果をまとめている。
+近接攻撃は [ToyKit.Melee](../../ToyKit/src/KitCharacter/EnemyRuntime.cpp) が実行する。[Toby.cpp](../../Game/OniTaiji/src/Toby.cpp) の `BindSword` はキャラクター ID が Toby のプレイヤーに剣の設定を適用する。判定は攻撃クリップの進捗 30% 以上 55% 未満で、最大 2.5 m 踏み込む。剣の軌跡と振り音は開始時に有効になり、命中ごとに効果音と SwordHit ライトを発動する。命中通知の購読は一振りの終了または中断で解除される。
 
-| クラス | モーション | 消費 MP | 共有の待ち時間 | 効果 |
+| 実装 | モーション | 消費 MP | 共有の待ち時間 | 効果 |
 | --- | --- | ---: | ---: | --- |
-| SlashAction | Toby の attack | 0 | 魔法から独立 | 踏み込み、命中時に 0.08 秒停止 |
+| ToyKit.Melee / BindSword | Toby の attack | 0 | 魔法から独立 | 踏み込み、命中時に 0.08 秒停止 |
 | FireAction | 15 | 10 | 2 秒 | 速度 25、ダメージ 6 の火球 |
 | HealAction | 14 | 25 | 4 秒 | HP を最大 30 回復 |
 

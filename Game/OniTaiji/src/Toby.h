@@ -13,7 +13,7 @@ public:
         const toy::kit::runtime::CharacterRuntime& player);
 
 private:
-    // 対象操作と、個体の状態を使う三つの技を登録する。
+    // 標準の近接攻撃に剣の演出を設定し、火球と回復を登録する。
     void RegisterActions() override;
     // 探索と戦闘の C++ 実装、Lua と共通の必要 Action を登録する。
     void RegisterBehaviors() override;

@@ -1,5 +1,6 @@
 {
   "version": 1,
+  "native": true,
   "id": "ToyKit.Preset.Curious",
   "displayName": "好奇心旺盛",
   "category": "Personality",

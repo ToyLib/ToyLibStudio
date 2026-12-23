@@ -148,6 +148,7 @@
 
 | 宣言元 | 型名の手掛かり | 読み込み |
 |---|---|---|
+| [`Movement/AgentMoveComponent.h`](../../../ToyLib/include/Movement/AgentMoveComponent.h) | `AgentMoveComponent` | 直接 |
 | [`Movement/DirMoveComponent.h`](../../../ToyLib/include/Movement/DirMoveComponent.h) | `DirMoveComponent` | 直接 |
 | [`Movement/FPSMoveComponent.h`](../../../ToyLib/include/Movement/FPSMoveComponent.h) | `FPSMoveComponent` | 直接 |
 | [`Movement/FollowMoveComponent.h`](../../../ToyLib/include/Movement/FollowMoveComponent.h) | `FollowMoveComponent` | 直接 |

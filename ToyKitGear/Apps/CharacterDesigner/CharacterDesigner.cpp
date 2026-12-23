@@ -190,6 +190,7 @@ struct CharacterDesigner::Workspace
     std::string status;
     std::future<std::string> selection;
     int clip = 0;
+    std::string newMotionKey, trialMotion;
     float rate = 1;
     float angle = 0;
     float height = 1.6f;
@@ -256,6 +257,8 @@ struct CharacterDesigner::Workspace
         status.clear();
         app.GetRenderer()->WaitIdle();
         character = next;
+        newMotionKey.clear();
+        trialMotion.clear();
         markers.selected = 0;
         defaults = character;
         appearance.Reload();
@@ -430,6 +433,12 @@ struct CharacterDesigner::Workspace
             }
             next.motions.*binding.member = std::max(index, 0);
         }
+        for (auto& [key, index] : next.motions.custom)
+        {
+            const int match = previousClip(index);
+            if (match < 0) missing += " " + key;
+            index = std::max(match, 0);
+        }
         if (next.player)
         {
             for (const auto& binding : toy::kit::character::PlayerMotionBindings)
@@ -475,7 +484,7 @@ struct CharacterDesigner::Workspace
         }
         if (!missing.empty())
         {
-            status = "対応するクリップがありません。共通設定は 0、Player 専用設定は Default に戻しました。Animation で確認してください。" + missing;
+            status = "対応するクリップがありません。共通設定と追加キーは 0、Player 専用設定は Default に戻しました。Animation で確認してください。" + missing;
         }
         if (removedRoot)
         {
@@ -934,7 +943,7 @@ struct CharacterDesigner::Workspace
             const auto selected = targetFile.empty() ? std::nullopt : std::optional{Read(targetFile)};
             app.GetRenderer()->WaitIdle();
             runtimeTest = std::make_unique<RuntimePreview>(app, project, data, definition, selected ? *selected : data, targetPosition, action, actionLab,
-                behaviorScreen ? &designer.Edits() : nullptr);
+                behaviorScreen ? &designer.Edits() : nullptr, trialMotion);
             skin->SetVisible(false);
             error.clear();
         }
@@ -1026,6 +1035,21 @@ struct CharacterDesigner::Workspace
             const bool known = it != registry.actions.end();
             const bool allowed = known && (!it->second.playerOnly || c.role == CharacterRole::Player);
             const bool available = allowed && !registry.offline && it->second.Executable();
+            if (id == "ToyKit.PlayMotion")
+            {
+                if (trialMotion.empty())
+                    trialMotion = c.motions.custom.empty() ? "idle" : c.motions.custom.begin()->first;
+                ImGui::SetNextItemWidth(130);
+                if (ImGui::BeginCombo("##motionKey", trialMotion.c_str()))
+                {
+                    for (const auto& [name, index] : toy::kit::character::ResolveMotionClips(c))
+                    {
+                        if (ImGui::Selectable(name.c_str(), name == trialMotion)) trialMotion = name;
+                    }
+                    ImGui::EndCombo();
+                }
+                ImGui::SameLine();
+            }
             ImGui::BeginDisabled(behaviorScreen || !available);
             if (ImGui::SmallButton("Try"))
             {
@@ -1207,6 +1231,7 @@ struct CharacterDesigner::Workspace
         ImGui::SeparatorText("Action assignments");
         if (ImGui::Button("Revert assignments"))
         {
+            trialMotion.clear();
             character.motions = defaults.motions;
             if (IsPlayer() && (character.player || defaults.player))
             {
@@ -1217,6 +1242,22 @@ struct CharacterDesigner::Workspace
             }
             preview(IdleClip(), false);
         }
+        auto& custom = character.motions.custom;
+        ImGui::SeparatorText("PlayMotion");
+        ImGui::SetNextItemWidth(-100);
+        ImGui::InputTextWithHint("##motionKey", "Motion key", &newMotionKey);
+        BehaviorTip("英字で始まるキーを入力します。Browse clips で選択中のクリップを登録します。");
+        ImGui::SameLine();
+        const bool validKey = toy::kit::character::ValidCustomMotionKey(newMotionKey) && !custom.contains(newMotionKey);
+        ImGui::BeginDisabled(!validKey || size_t(clip) >= clips.size());
+        if (ImGui::Button("Add key"))
+        {
+            custom.emplace(newMotionKey, clip);
+            newMotionKey.clear();
+        }
+        ImGui::EndDisabled();
+        if (!newMotionKey.empty() && !validKey)
+            ImGui::TextWrapped("使用済み、予約済み、または無効なキーです。");
         if (!ImGui::BeginTable("Motion clips", 3, ImGuiTableFlags_RowBg))
         {
             return;
@@ -1297,6 +1338,22 @@ struct CharacterDesigner::Workspace
                 auto& index = character.motions.*binding.member;
                 index = row(binding, index);
             }
+        }
+        ImGui::PopID();
+        ImGui::PushID("custom");
+        std::string removed;
+        for (auto& [key, index] : custom)
+        {
+            const toy::kit::character::MotionBinding binding{key.c_str(), key.c_str(), nullptr, true};
+            index = row(binding, index);
+            ImGui::PushID(key.c_str());
+            if (ImGui::SmallButton("Remove")) removed = key;
+            ImGui::PopID();
+        }
+        if (!removed.empty())
+        {
+            custom.erase(removed);
+            if (trialMotion == removed) trialMotion.clear();
         }
         ImGui::PopID();
         ImGui::EndTable();

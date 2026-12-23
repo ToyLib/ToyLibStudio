@@ -1,4 +1,4 @@
-#include "KitBehavior/Presets/PatrolBehavior.h"
+#include "KitCharacter/PatrolRoute.h"
 #include "KitScene/SceneLayoutDesc.h"
 #include "KitPrefab/Prefab.h"
 #include <cmath>
@@ -7,7 +7,7 @@
 
 namespace toy::kit {
 
-PatrolBehavior::PatrolBehavior(const SceneLayoutDesc& scene, const std::string& group, MoveTo moveTo,
+PatrolRoute::PatrolRoute(const SceneLayoutDesc& scene, const std::string& group, MoveTo moveTo,
                                int walkClip, int idleClip)
     : mMoveTo(std::move(moveTo)), mWalkClip(walkClip), mIdleClip(idleClip)
 {
@@ -22,7 +22,7 @@ PatrolBehavior::PatrolBehavior(const SceneLayoutDesc& scene, const std::string& 
     }
 }
 
-void PatrolBehavior::OnUpdate(Prefab& body, float dt)
+void PatrolRoute::Advance(Prefab& body, float dt)
 {
     if (!std::isfinite(dt) || dt <= 0)
     {
@@ -45,11 +45,22 @@ void PatrolBehavior::OnUpdate(Prefab& body, float dt)
         mIndex = (mIndex + 1) % mPoints.size();
     }
     const int clip = Waiting() ? mIdleClip : mWalkClip;
-    if (clip >= 0 && clip != mCurrentClip)
+    if (clip >= 0)
     {
-        body.CrossFadeAnimation(clip, .15f);
-        mCurrentClip = clip;
+        body.PlayAnimation(clip);
     }
+}
+
+runtime::ActionHandler MakePatrolAction(const SceneLayoutDesc& scene, const std::string& group,
+                                        float speed, int walkClip, int idleClip)
+{
+    PatrolRoute route(scene, group, [speed](Prefab& body, const Vector3& goal, float dt) {
+        return static_cast<Character&>(body).WalkToward(goal, speed, dt);
+    }, walkClip, idleClip);
+    return [route = std::move(route)](Character& body, const runtime::ActionRequest& request) mutable {
+        route.Advance(body, request.dt);
+        return true;
+    };
 }
 
 } // namespace toy::kit

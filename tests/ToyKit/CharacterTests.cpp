@@ -1,10 +1,10 @@
+#include "KitGameplay/MovementUtil.h"
 #include "TestSupport.h"
 #include "KitCharacter/Control/PlayerControls.h"
 #include "TestBody.h"
-#include "KitBehavior/Actions/ChaseAction.h"
 #include "KitCharacter/CharacterFile.h"
 #include "KitCharacter/CharacterFactory.h"
-#include "KitCharacter/Behavior/CombatBehavior.h"
+#include "KitCharacter/CombatSettings.h"
 #include "KitCharacter/Character.h"
 #include "KitCharacter/CharacterCombat.h"
 
@@ -48,20 +48,19 @@ void MeleeApproach()
     toy::Application app;
     Body fighter(app), target(app);
     target.SetPosition(Vector3(0, 0, 3));
-    ActionContext ctx{fighter, &target, 0, 0, Vector3::Zero};
-    ChaseAction chase(0, 1, 0, 2, style.attackRange,
-        [&style](const ActionContext&) { return style.AttackStartRange(2.0f); });
-    chase.OnUpdate(ctx, 0.25f);
-    CHECK(ctx.TargetDistance() == 2.5f);
+    MoveTowardPointXZ(fighter, target.GetPosition(), 2.f, .25f, style.AttackStartRange(2.f));
+    CHECK(GetDistanceXZ(fighter, target.GetPosition()) == 2.5f);
     style.approachOnAttack = true;
     style.maxApproach = 0.5f;
-    chase.OnUpdate(ctx, 0.25f);
-    CHECK(ctx.TargetDistance() == 2.5f);
+    MoveTowardPointXZ(fighter, target.GetPosition(), 2.f, .25f, style.AttackStartRange(2.f));
+    CHECK(GetDistanceXZ(fighter, target.GetPosition()) == 2.5f);
     CHECK(style.AttackStartRange(3.9f) == style.attackRange);
     style.approachOnAttack = false;
-    chase.OnUpdate(ctx, 0.25f);
-    chase.OnUpdate(ctx, 0.25f);
-    CHECK(ctx.TargetDistance() == 2.0f);
+    MoveTowardPointXZ(fighter, target.GetPosition(), 2.f, .25f, style.AttackStartRange(2.f));
+    MoveTowardPointXZ(fighter, target.GetPosition(), 2.f, .25f, style.AttackStartRange(2.f));
+    CHECK(GetDistanceXZ(fighter, target.GetPosition()) == 2.0f);
+    MoveTowardPointXZ(fighter, target.GetPosition(), 8.f, 1.f, 1.5f);
+    CHECK(GetDistanceXZ(fighter, target.GetPosition()) == 1.5f);
 
     style.approachOnAttack = true;
     CHECK(MakeCombatPersonality(CombatStyle::Aggressive, style).ApproachDistance() == 0.5f);
@@ -445,6 +444,14 @@ void CharacterMotionAssignments()
     CHECK(player.motions.idle == 5 && player.motions.flee == 6);
     CHECK(player.player->motions.run == 11 && MakePlayerCreateInfo(player).idleClip == 17);
     CHECK(!ValidMotions(player, 19) && ValidMotions(player, 20));
+    CHECK(ResolveMotionClips(player).at("idle") == 17);
+    CHECK(ResolveMotionClips(player).at("jump") == 4);
+    c.motions.custom["wave"] = 20;
+    const auto saved = ParseCharacter(CharacterJson(c));
+    CHECK(ResolveMotionClips(saved).at("wave") == 20);
+    CHECK(!ValidMotions(saved, 20) && ValidMotions(saved, 21));
+    CHECK(!ValidCustomMotionKey("idle") && !ValidCustomMotionKey("jump") && !ValidCustomMotionKey(""));
+    c.motions.custom.clear();
 
     c.player.reset();
     c.role = CharacterRole::NPC;

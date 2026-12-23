@@ -5,7 +5,6 @@
 #include <functional>
 #include <optional>
 #include "Companion.h"
-#include "KitCharacter/Behavior/CombatBehaviorDesc.h"
 
 namespace toy::kit::character {
 

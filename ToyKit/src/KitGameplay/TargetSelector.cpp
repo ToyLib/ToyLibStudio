@@ -7,6 +7,13 @@
 
 namespace toy::kit {
 
+TargetHandle character::SelectPlayerTeamTarget(const Prefab& observer, TargetHandle current, TargetPolicy policy)
+{
+    // センサーのマスクは OR 判定。候補には同じ Collider 上の両フラグを要求する。
+    const TargetSelector selector{.requiredFlags = toy::C_PLAYER_TEAM | toy::C_BODY, .policy = policy};
+    return selector.Select(observer, current);
+}
+
 TargetHandle TargetSelector::Select(const Prefab& observer, TargetHandle current) const
 {
     const auto* world = observer.GetApp()->GetPhysWorld();

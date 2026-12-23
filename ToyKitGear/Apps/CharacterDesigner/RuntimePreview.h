@@ -1,6 +1,6 @@
 #pragma once
 #include "Project.h"
-#include "KitBehavior/Presets/PatrolBehavior.h"
+#include "KitCharacter/PatrolRoute.h"
 #include "KitScene/SceneLayoutDesc.h"
 #include "Physics/ColliderFlags.h"
 #include "StateGraphView.h"
@@ -40,7 +40,7 @@ public:
     // 編集中のキャラクターを動かすため、プロジェクトの定義を使ってプレビュー用の実行環境を構築する。
     RuntimePreview(toy::Application& app, const Project& project, const CharacterDesc& c,
                    rt::StateGraph draft, const CharacterDesc& other, Vector3 position, std::string action = {}, bool actionLab = false,
-                   const BehaviorDraft* edits = nullptr)
+                   const BehaviorDraft* edits = nullptr, std::string motionKey = {})
         : cameras(*app.GetCameraManager()), previous(cameras.ActiveHandle()), single(std::move(action))
     {
         using namespace toy::kit::character;
@@ -96,14 +96,16 @@ public:
             {
                 std::string id;
                 bool needsInput, walk;
-                std::string lightName;
+                std::string lightName, motion;
                 bool enabled = false;
                 Trial(std::string name, bool input, bool move) : id(std::move(name)), needsInput(input), walk(move) {}
                 void Lifecycle(rt::BehaviorContext& ctx, rt::Phase phase) override
                 {
                     if (phase == rt::Phase::Enter && !needsInput && !walk)
                     {
-                        if (!lightName.empty())
+                        if (id == "ToyKit.PlayMotion")
+                            ctx.Request(id, rt::MotionRequest{.name = motion});
+                        else if (!lightName.empty())
                             ctx.Request(id, nullptr, {}, rt::LightSwitch{lightName, enabled});
                         else
                             ctx.Request(id);
@@ -125,6 +127,10 @@ public:
                 }
             };
             Trial previewAction(single, registry.actions.at(single).requiresInput, registry.actions.at(single).walkOffset);
+            if (single == "ToyKit.PlayMotion")
+            {
+                previewAction.motion = motionKey.empty() ? "idle" : motionKey;
+            }
             if (single == "ToyKit.SetLight")
             {
                 if (c.appearance.lights.empty()) throw std::runtime_error("Appearance でライトを追加してください。");
@@ -147,6 +153,7 @@ public:
                 }
                 const auto& schema = registry.StateParameters(row);
                 if (registry.StandardSchemas().contains(schema.parameterSchema) ||
+                    schema.parameterSchema == "ToyKit.Preset.TimedFlee" ||
                     schema.parameterSchema == "ToyKit.Preset.FollowLeader")
                 {
                     trial.parameterSchema = schema.parameterSchema;
@@ -185,14 +192,8 @@ public:
             }
             const auto player = c.ResolvePlayerMotions();
             const bool controlled = c.role == CharacterRole::Player;
-            auto route = std::make_shared<toy::kit::PatrolBehavior>(layout, "Preview",
-                [](toy::kit::Prefab& body, const Vector3& goal, float dt) {
-                    return static_cast<toy::kit::Character&>(body).WalkToward(goal, 2.f, dt);
-                }, controlled ? player.run : c.motions.wander, controlled ? player.idle : c.motions.idle);
-            registry.services["Patrol"] = [route](auto& body, const auto& request) {
-                route->OnUpdate(body, request.dt);
-                return true;
-            };
+            registry.services["Patrol"] = toy::kit::MakePatrolAction(layout, "Preview", 2.f,
+                controlled ? player.run : c.motions.wander, controlled ? player.idle : c.motions.idle);
         }
         registry.console = &console;
         registry.onResult = [this](const std::string& id, rt::ActionResult result, const char* reason) {

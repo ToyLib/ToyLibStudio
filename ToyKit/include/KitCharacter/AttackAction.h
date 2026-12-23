@@ -116,6 +116,17 @@ private:
     std::shared_ptr<void> activation;
 };
 
+// プレイヤーの近接攻撃。クリップは Character の割り当てから解決する。
+struct PlayerMeleeOptions
+{
+    AttackTiming timing{.30f, .55f};
+    AnimFlags flags = AnimFlags::None;
+    std::function<void()> onStart;
+    std::function<void()> onHit;
+};
+
+ActionSpec MakeMeleeAction(const CharacterDesc& data, PlayerMeleeOptions options = {});
+
 } // namespace toy::kit::runtime
 
 namespace toy::kit {

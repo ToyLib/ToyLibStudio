@@ -1,5 +1,6 @@
 {
   "version": 1,
+  "native": true,
   "id": "ToyKit.Preset.AggressiveMelee",
   "displayName": "積極的な近接攻撃",
   "category": "Combat",

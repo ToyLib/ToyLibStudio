@@ -1,0 +1,71 @@
+{
+  "version": 1,
+  "native": true,
+  "id": "ToyKit.Preset.Follow",
+  "displayName": "歩きと走りで追従",
+  "category": "Basic",
+  "tags": [
+    "Movement",
+    "Target",
+    "Follow"
+  ],
+  "requirements": "追従対象を指定します。",
+  "description": "対象が離れると走り、追いついたら歩いて停止します。",
+  "requiredActions": [
+    "ToyKit.Idle",
+    "ToyKit.AdjustDistance",
+    "ToyKit.RunToTarget"
+  ],
+  "defaults": {
+    "stopDistance": 2,
+    "startDistance": 4,
+    "catchUpDistance": 10,
+    "resumeDistance": 6,
+    "walkSpeed": 3,
+    "runSpeed": 8
+  },
+  "fields": {
+    "stopDistance": {
+      "label": "停止距離",
+      "unit": "m",
+      "min": 0,
+      "max": 120,
+      "step": 0.1
+    },
+    "startDistance": {
+      "label": "歩き始める距離",
+      "unit": "m",
+      "min": 0,
+      "max": 120,
+      "step": 0.1
+    },
+    "catchUpDistance": {
+      "label": "走り始める距離",
+      "unit": "m",
+      "min": 0,
+      "max": 120,
+      "step": 0.1
+    },
+    "resumeDistance": {
+      "label": "歩きに戻る距離",
+      "unit": "m",
+      "min": 0,
+      "max": 120,
+      "step": 0.1
+    },
+    "walkSpeed": {
+      "label": "歩行速度",
+      "unit": "m/s",
+      "min": 0.1,
+      "max": 20,
+      "step": 0.1
+    },
+    "runSpeed": {
+      "label": "走行速度",
+      "unit": "m/s",
+      "min": 0.1,
+      "max": 20,
+      "step": 0.1
+    }
+  }
+}

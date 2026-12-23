@@ -344,7 +344,7 @@ void CharacterRuntime::Select(const std::string& id)
         tuning.combat.maxApproach = binding.args.at("maxApproach");
         tuning.disengageDistance = binding.args.at("disengageDistance");
     }
-    else if (binding.schema == "ToyKit.Flee")
+    else if (binding.schema == "ToyKit.Flee" || binding.schema == "ToyKit.Preset.TimedFlee")
     {
         tuning.fleeSpeed = binding.args.at("moveSpeed");
     }

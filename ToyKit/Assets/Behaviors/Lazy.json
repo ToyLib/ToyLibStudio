@@ -1,5 +1,6 @@
 {
   "version": 1,
+  "native": true,
   "id": "ToyKit.Preset.Lazy",
   "displayName": "のんびり屋",
   "category": "Personality",

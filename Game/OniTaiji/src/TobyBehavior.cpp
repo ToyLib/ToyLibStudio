@@ -14,7 +14,7 @@ void TobyField::Input(toy::kit::runtime::BehaviorContext& ctx, const toy::InputS
     }
     if (input.Pressed(toy::Button::L1) || input.Pressed(toy::Button::R1))
     {
-        ctx.Request("OniTaiji.Toby.SelectTarget", &input);
+        ctx.Request("ToyKit.SelectTarget", &input);
     }
 
     // L2 を押していないときの B はロック解除。
@@ -22,7 +22,7 @@ void TobyField::Input(toy::kit::runtime::BehaviorContext& ctx, const toy::InputS
     {
         if (input.Pressed(toy::Button::B))
         {
-            ctx.Request("OniTaiji.Toby.Release");
+            ctx.Request("ToyKit.ReleaseTarget");
         }
         return;
     }
@@ -34,7 +34,7 @@ void TobyField::Input(toy::kit::runtime::BehaviorContext& ctx, const toy::InputS
     }
     else if (input.Pressed(toy::Button::B))
     {
-        ctx.Request("OniTaiji.Toby.Slash");
+        ctx.Request("ToyKit.Melee");
     }
     else if (input.Pressed(toy::Button::Y))
     {
@@ -54,7 +54,7 @@ void TobyBattle::Input(toy::kit::runtime::BehaviorContext& ctx, const toy::Input
     }
     if (input.Pressed(toy::Button::L1) || input.Pressed(toy::Button::R1))
     {
-        ctx.Request("OniTaiji.Toby.SelectTarget", &input);
+        ctx.Request("ToyKit.SelectTarget", &input);
     }
 
     // L2 を押していないときの B はロック解除。
@@ -62,7 +62,7 @@ void TobyBattle::Input(toy::kit::runtime::BehaviorContext& ctx, const toy::Input
     {
         if (input.Pressed(toy::Button::B))
         {
-            ctx.Request("OniTaiji.Toby.Release");
+            ctx.Request("ToyKit.ReleaseTarget");
         }
         return;
     }
@@ -74,7 +74,7 @@ void TobyBattle::Input(toy::kit::runtime::BehaviorContext& ctx, const toy::Input
     }
     else if (input.Pressed(toy::Button::B))
     {
-        ctx.Request("OniTaiji.Toby.Slash");
+        ctx.Request("ToyKit.Melee");
     }
     else if (input.Pressed(toy::Button::Y))
     {

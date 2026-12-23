@@ -1,6 +1,7 @@
 #include "KitGameplay/MovementUtil.h"
 #include "KitCharacter/Character.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdlib>
 
@@ -133,12 +134,12 @@ void MoveTowardPointXZ(Prefab& body, const Vector3& targetPos, float speed, floa
     {
         return; // ゼロ割回避
     }
-    if (dist < stopRange)
+    if (dist <= stopRange || speed <= 0 || dt <= 0)
     {
         return;
     }
 
-    MoveInDirectionXZ(body, Vector3(dx / dist, 0, dz / dist), speed, dt);
+    MoveInDirectionXZ(body, Vector3(dx / dist, 0, dz / dist), speed, std::min(dt, (dist - stopRange) / speed));
 }
 
 } // namespace toy::kit

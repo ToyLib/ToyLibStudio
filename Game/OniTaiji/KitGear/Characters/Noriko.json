@@ -49,6 +49,11 @@
   "model": "KitGear/Models/Field/NorikoNew.glb",
   "motions": {
     "chase": 1,
+    "custom": {
+      "punch": 3,
+      "sit": 4,
+      "stretch": 5
+    },
     "flee": 2,
     "idle": 0,
     "wander": 1

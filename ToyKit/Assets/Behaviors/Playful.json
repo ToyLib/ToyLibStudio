@@ -1,5 +1,6 @@
 {
   "version": 1,
+  "native": true,
   "id": "ToyKit.Preset.Playful",
   "displayName": "遊び好き",
   "category": "Personality",

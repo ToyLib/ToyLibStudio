@@ -50,7 +50,7 @@ float GetDistanceXZ(const Prefab& body, const Vector3& targetPos);
 // 各キャラの Desc の yawOffsetDeg で行う前提）。
 void FaceTowardPointXZ(Prefab& body, const Vector3& targetPos);
 
-// 移動前の距離が stopRange 未満なら停止する。移動量は残りの距離で制限しない。
+// stopRange 以内なら停止する。大きな dt でも停止距離を越えて進まない。
 void MoveTowardPointXZ(Prefab& body, const Vector3& targetPos, float speed, float dt, float stopRange = 0.0f);
 
 } // namespace toy::kit

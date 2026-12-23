@@ -106,7 +106,7 @@ Scene
 - [Agent](../../ToyKit/include/KitBehavior/Agent.h) は Body と AgentStates を所有する。状態を変えても Body、カメラ、HP はそのまま。シーンは PlayerCombat の弱参照と本体から HP・MP・待ち時間を読み、HUD に渡す。
 - `AgentStates` は「いつ、どこへ遷移するか」を判定する。内部の [KitStateMachine](../../ToyKit/include/KitCore/KitStateMachine.h) は遷移の確定、時計、コールバックの実行を担当する。単一行動の v9 は論理上 Default 一つで、外側の Machine を作らない。
 - [IBehavior](../../ToyKit/include/KitBehavior/IBehavior.h) は「その状態で何をするか」を表す。C++ と Lua は同じ入退場の規約に従う。各状態が自分のインスタンスを持ち、同じ Lua ファイルを使っても `self` は別。通常の再入場では前の値が残る。再読み込みでは作り直す。
-- [CompositeBehavior](../../ToyKit/include/KitBehavior/CompositeBehavior.h) は独自に内側のステートマシンを持てる。例えば外側の Roam が Wander を選び、Wander の中で待機と歩行が切り替わる。Designer の States で編集するのは外側の一層。
+- [標準 Behavior](../../ToyKit/src/KitCharacter/PresetBehaviors.cpp) は State ごとに追跡や警戒の進行状況を保持する。
 - Toby の Dialogue と Dead は入力を受け付けない状態。会話の進行はシーン、死亡モーションと詠唱取消は PlayerCombat が担当する。状態の数だけ戦闘処理を作る必要はない。
 
 ### State・Behavior・Action の命名規約（Phase 12 当時）
@@ -206,8 +206,8 @@ Phase 8.7 の確認範囲は CMake・Xcode、CTest 31 件、OpenGL・Vulkan の 
 ### 現状の分岐
 
 - [Player](../../Game/OniTaiji/src/Toby.cpp) は C++ / Lua の入力を 旧 `HandlePlayerInput` で扱い、移動などを実行しつつ技名を返す。PlayerCombat::Attack がロックオン、技の準備、詠唱の記録、PlayAttack、演出通知を担当する。
-- [AI の AttackAction](../../ToyKit/src/KitCharacter/Behavior/CombatBehavior.cpp) は間合いを再確認して向きを変える。踏み込み時は PlayAttack、踏み込みなしではアニメーションと攻撃判定を直接操作する。後者はモーション全体で判定が開く。
-- [IAction](../../ToyKit/include/KitBehavior/IAction.h) は CompositeBehavior 内の手順を表す。追跡や徘徊のような判断を含む手順と、一撃の実行が混在している。PlayerAction は技を表す列挙値で、IAction の実装ではない。
+- [戦闘 Action](../../ToyKit/src/KitCharacter/EnemyRuntime.cpp) が近接攻撃を開始する。
+- [移動 Action](../../ToyKit/src/KitCharacter/MovementActions.cpp) は Behavior の指示で移動と旋回を行う。
 
 ### 目標のクラス構成
 
@@ -506,7 +506,7 @@ cmake --build build/game --target GenerateCharacterAPI
 
 ## Phase 16.7　Action・Behavior を継承と override、型の一行登録に揃える
 
-ゲーム作者は定義と実行処理を同じクラスに置き、CharacterModule では `Action<SlashAction>();` と `Behavior<TobyField>();` のように列挙する。ゲームの Register<T>() と Condition は維持する。暗黙のグローバル登録は行わない。
+ゲーム作者は定義と実行処理を同じクラスに置き、CharacterModule では `Action<FireAction>();` と `Behavior<TobyField>();` のように列挙する。ゲームの Register<T>() と Condition は維持する。暗黙のグローバル登録は行わない。
 
 | 段階 | 実装と検証 |
 |---|---|
@@ -520,7 +520,7 @@ cmake --build build/game --target GenerateCharacterAPI
 
 1. [CharacterModule.h](../../ToyKit/include/KitCharacter/CharacterModule.h) の基底クラスを選ぶ。Action は `Id()` と `Description()`、Behavior は `Id()` と `RequiredActions()` を override する。
 2. 下表の実行処理や設定を同じクラスに書く。必要な Action の ID を Behavior に列挙する。登録だけでは各 Behavior に使用権限は付かない。
-3. モジュールの `RegisterActions()` に `Action<ReleaseAction>();`、`RegisterBehaviors()` に `Behavior<TobyField>();` のように一行ずつ追加する。新規モジュールならゲームのコンストラクタに `Register<onitaiji::Toby>();` のように一度だけ登録する。
+3. モジュールの `RegisterActions()` に `Action<FireAction>();`、`RegisterBehaviors()` に `Behavior<TobyField>();` のように一行ずつ追加する。新規モジュールならゲームのコンストラクタに `Register<onitaiji::Toby>();` のように一度だけ登録する。
 4. ビルド後に Designer でステートに割り当てる。未リンク環境に渡す場合は Phase 16.6 の手順で API 一覧を更新する。
 
 | 基底クラス（toy::kit） | 実装する内容 |

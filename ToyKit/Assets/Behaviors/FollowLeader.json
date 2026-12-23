@@ -1,5 +1,6 @@
 {
   "version": 1,
+  "native": true,
   "id": "ToyKit.Preset.FollowLeader",
   "displayName": "リーダー追従",
   "category": "Basic",

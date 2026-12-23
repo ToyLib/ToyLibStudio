@@ -1,60 +1,6 @@
 {
   "actions": [
     {
-      "cancelOnDamage": false,
-      "channels": [
-        "Movement"
-      ],
-      "description": "猫パンチで威嚇する",
-      "duration": 0.0,
-      "id": "OniTaiji.Noriko.Punch",
-      "interruptible": true,
-      "ongoing": true,
-      "playerOnly": false,
-      "priority": 0,
-      "provider": "OniTaiji",
-      "requiresInput": false,
-      "resumeOnPop": false,
-      "service": "",
-      "walkOffset": false
-    },
-    {
-      "cancelOnDamage": false,
-      "channels": [
-        "Movement"
-      ],
-      "description": "おすわりして見回す",
-      "duration": 0.0,
-      "id": "OniTaiji.Noriko.Sit",
-      "interruptible": true,
-      "ongoing": true,
-      "playerOnly": false,
-      "priority": 0,
-      "provider": "OniTaiji",
-      "requiresInput": false,
-      "resumeOnPop": false,
-      "service": "",
-      "walkOffset": false
-    },
-    {
-      "cancelOnDamage": false,
-      "channels": [
-        "Movement"
-      ],
-      "description": "前足を伸ばして伸びをする",
-      "duration": 0.0,
-      "id": "OniTaiji.Noriko.Stretch",
-      "interruptible": true,
-      "ongoing": true,
-      "playerOnly": false,
-      "priority": 0,
-      "provider": "OniTaiji",
-      "requiresInput": false,
-      "resumeOnPop": false,
-      "service": "",
-      "walkOffset": false
-    },
-    {
       "cancelOnDamage": true,
       "channels": [
         "Movement",
@@ -82,57 +28,6 @@
       "description": "回復",
       "duration": 0.0,
       "id": "OniTaiji.Toby.Heal",
-      "interruptible": false,
-      "ongoing": true,
-      "playerOnly": true,
-      "priority": 1,
-      "provider": "OniTaiji",
-      "requiresInput": false,
-      "resumeOnPop": false,
-      "service": "",
-      "walkOffset": false
-    },
-    {
-      "cancelOnDamage": false,
-      "channels": [],
-      "description": "ロック解除",
-      "duration": 0.0,
-      "id": "OniTaiji.Toby.Release",
-      "interruptible": true,
-      "ongoing": false,
-      "playerOnly": true,
-      "priority": 0,
-      "provider": "OniTaiji",
-      "requiresInput": false,
-      "resumeOnPop": false,
-      "service": "",
-      "walkOffset": false
-    },
-    {
-      "cancelOnDamage": false,
-      "channels": [],
-      "description": "L1 / R1 で対象切替",
-      "duration": 0.0,
-      "id": "OniTaiji.Toby.SelectTarget",
-      "interruptible": true,
-      "ongoing": false,
-      "playerOnly": true,
-      "priority": 0,
-      "provider": "OniTaiji",
-      "requiresInput": true,
-      "resumeOnPop": false,
-      "service": "",
-      "walkOffset": false
-    },
-    {
-      "cancelOnDamage": true,
-      "channels": [
-        "Movement",
-        "UpperBody"
-      ],
-      "description": "剣攻撃",
-      "duration": 0.0,
-      "id": "OniTaiji.Toby.Slash",
       "interruptible": false,
       "ongoing": true,
       "playerOnly": true,
@@ -282,12 +177,28 @@
       "walkOffset": false
     },
     {
+      "cancelOnDamage": false,
+      "channels": [],
+      "description": "候補から対象をロックする",
+      "duration": 0.0,
+      "id": "ToyKit.LockTarget",
+      "interruptible": true,
+      "ongoing": false,
+      "playerOnly": true,
+      "priority": 0,
+      "provider": "ToyKit",
+      "requiresInput": false,
+      "resumeOnPop": false,
+      "service": "",
+      "walkOffset": false
+    },
+    {
       "cancelOnDamage": true,
       "channels": [
         "Movement",
         "UpperBody"
       ],
-      "description": "間合いと踏み込みを確認して攻撃",
+      "description": "割り当てた攻撃モーションで近接攻撃する",
       "duration": 0.0,
       "id": "ToyKit.Melee",
       "interruptible": false,
@@ -351,6 +262,40 @@
       "walkOffset": false
     },
     {
+      "cancelOnDamage": true,
+      "channels": [
+        "Movement"
+      ],
+      "description": "Animation で割り当てたキーを単発またはループ再生する",
+      "duration": 0.0,
+      "id": "ToyKit.PlayMotion",
+      "interruptible": true,
+      "ongoing": true,
+      "playerOnly": false,
+      "priority": 0,
+      "provider": "ToyKit",
+      "requiresInput": false,
+      "resumeOnPop": false,
+      "service": "",
+      "walkOffset": false
+    },
+    {
+      "cancelOnDamage": false,
+      "channels": [],
+      "description": "ロックを解除する",
+      "duration": 0.0,
+      "id": "ToyKit.ReleaseTarget",
+      "interruptible": true,
+      "ongoing": false,
+      "playerOnly": true,
+      "priority": 0,
+      "provider": "ToyKit",
+      "requiresInput": false,
+      "resumeOnPop": false,
+      "service": "",
+      "walkOffset": false
+    },
+    {
       "cancelOnDamage": false,
       "channels": [
         "Movement"
@@ -388,8 +333,26 @@
     },
     {
       "cancelOnDamage": false,
+      "channels": [
+        "Movement"
+      ],
+      "description": "指定した停止距離まで対象に向かって走る",
+      "duration": 0.0,
+      "id": "ToyKit.RunToTarget",
+      "interruptible": true,
+      "ongoing": false,
+      "playerOnly": false,
+      "priority": 0,
+      "provider": "ToyKit",
+      "requiresInput": false,
+      "resumeOnPop": false,
+      "service": "",
+      "walkOffset": false
+    },
+    {
+      "cancelOnDamage": false,
       "channels": [],
-      "description": "L2 でロック、L1 / R1 で切替、B で解除",
+      "description": "L1 / R1 で対象を選択・切り替え",
       "duration": 0.0,
       "id": "ToyKit.SelectTarget",
       "interruptible": true,
@@ -492,10 +455,10 @@
       "requiredActions": [
         "ToyKit.Move",
         "ToyKit.Jump",
-        "OniTaiji.Toby.SelectTarget",
-        "OniTaiji.Toby.Release",
+        "ToyKit.SelectTarget",
+        "ToyKit.ReleaseTarget",
         "OniTaiji.Toby.Heal",
-        "OniTaiji.Toby.Slash",
+        "ToyKit.Melee",
         "OniTaiji.Toby.Fire"
       ]
     },
@@ -505,10 +468,10 @@
       "requiredActions": [
         "ToyKit.Move",
         "ToyKit.Jump",
-        "OniTaiji.Toby.SelectTarget",
-        "OniTaiji.Toby.Release",
+        "ToyKit.SelectTarget",
+        "ToyKit.ReleaseTarget",
         "OniTaiji.Toby.Heal",
-        "OniTaiji.Toby.Slash",
+        "ToyKit.Melee",
         "OniTaiji.Toby.Fire"
       ]
     },
@@ -677,7 +640,9 @@
       "requiredActions": [
         "ToyKit.Move",
         "ToyKit.Jump",
-        "ToyKit.SelectTarget"
+        "ToyKit.SelectTarget",
+        "ToyKit.LockTarget",
+        "ToyKit.ReleaseTarget"
       ]
     },
     {

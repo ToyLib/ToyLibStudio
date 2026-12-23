@@ -1,5 +1,6 @@
 {
   "version": 1,
+  "native": true,
   "id": "ToyKit.Preset.DefensiveMelee",
   "displayName": "待ち構え",
   "category": "Combat",

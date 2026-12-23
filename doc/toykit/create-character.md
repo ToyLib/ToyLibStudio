@@ -47,13 +47,15 @@
 
 ### 3　どの Action が装備されたか確認する
 
-親画面の **Actions** で下の三つと使用元の状態を確認する。[標準の PlayerControl](../../ToyKit/src/KitCharacter/CharacterRegistry.cpp) がすべて要求する。
+親画面の **Actions** で下の五つと使用元の状態を確認する。[標準の PlayerControl](../../ToyKit/src/KitCharacter/CharacterRegistry.cpp) がすべて要求する。
 
 | 入力 | 要求する Action | 渡すもの |
 |---|---|---|
 | 移動 | ToyKit.Move | 入力情報 |
 | A を押した瞬間 | ToyKit.Jump | なし |
-| L1、R1、L2、B のいずれかを押した瞬間 | ToyKit.SelectTarget | 入力情報 |
+| L1 / R1 | ToyKit.SelectTarget | 入力情報 |
+| L2 | ToyKit.LockTarget | なし |
+| B | ToyKit.ReleaseTarget | なし |
 
 生成時に全状態の Behavior の依存を集め、同じ Action は一度だけ装備する。Character JSON に actions を書く作業はない。**Try** は単体確認用。入力や標的を必要とする一連の操作は本編で試す。
 
@@ -71,7 +73,7 @@
 {
   "version": 1,
   "id": "GuideHero.Battle",
-  "requiredActions": ["ToyKit.Move", "ToyKit.SelectTarget"],
+  "requiredActions": ["ToyKit.Move", "ToyKit.SelectTarget", "ToyKit.LockTarget", "ToyKit.ReleaseTarget"],
   "defaults": {}
 }
 ```
@@ -83,8 +85,11 @@ local Battle = {}
 
 function Battle:onInput(ctx, input)
     ctx:request("ToyKit.Move", input)
-    if input:pressed("L1") or input:pressed("R1")
-        or input:pressed("L2") or input:pressed("B") then
+    if input:pressed("B") then
+        ctx:request("ToyKit.ReleaseTarget")
+    elseif input:pressed("L2") then
+        ctx:request("ToyKit.LockTarget")
+    elseif input:pressed("L1") or input:pressed("R1") then
         ctx:request("ToyKit.SelectTarget", input)
     end
 end
@@ -100,7 +105,7 @@ return Battle
 
 ### 1　ロック解除を行う Action を作る
 
-一回の呼び出しで終わるので InstantAction を選ぶ。解除する操作をここに閉じ込めると、C++ と Lua のどちらからも同じ ID で呼べる。
+通常は `ToyKit.ReleaseTarget` を使える。この例では独自 Action の登録を学ぶため、InstantAction を使う。解除する操作をここに閉じ込めると、C++ と Lua のどちらからも同じ ID で呼べる。
 
 ```cpp
 #pragma once
@@ -196,13 +201,13 @@ OniTaiji を開き、既存の Toby で試す。Toby はグラフ ID とキャ�
 
 | 順序 | 実装を追う場所 | 確認する内容 |
 |---|---|---|
-| 1 | [Toby.cpp](../../Game/OniTaiji/src/Toby.cpp) の RegisterActions | SelectTarget、Release、Slash、Fire、Heal を登録 |
-| 2 | [TobyBehavior.h](../../Game/OniTaiji/src/TobyBehavior.h) と [TobyBehavior.cpp](../../Game/OniTaiji/src/TobyBehavior.cpp) | 標準の Move、Jump を加えた七つを宣言。入力に応じて要求 |
+| 1 | [Toby.cpp](../../Game/OniTaiji/src/Toby.cpp) の RegisterActions | Fire、Heal を登録し、標準の Melee に剣の設定と演出を適用 |
+| 2 | [TobyBehavior.h](../../Game/OniTaiji/src/TobyBehavior.h) と [TobyBehavior.cpp](../../Game/OniTaiji/src/TobyBehavior.cpp) | 標準の Move、Jump、SelectTarget、ReleaseTarget、Melee を加えた七つを宣言。入力に応じて要求 |
 | 3 | Toby.cpp の RegisterBehaviors、RegisterConditions、RegisterStates | Field と Battle を登録し、ロック条件と原本を結び付けて Toby に割り当てる |
 | 4 | [Lua の宣言](../../Game/OniTaiji/KitGear/Scripts/Behaviors/Toby_Battle.json) と [Lua 本体](../../Game/OniTaiji/KitGear/Scripts/Behaviors/Toby_Battle.lua) | 同じ Behavior ID の C++ 版から必要な Action の宣言を引き継ぐ |
 
 1. **Toby → Open Behavior Designer → Battle → Lua** で `OniTaiji.Toby.Battle` を選ぶ。Field は C++ のままにする。
-2. **Code** で B 単独の解除と L2＋B の剣攻撃を比較する。C++ の `ctx.Request("OniTaiji.Toby.Release")` と Lua の `ctx:request("OniTaiji.Toby.Release")` は同じ Action に届く。
+2. **Code** で B 単独の解除と L2＋B の剣攻撃を比較する。C++ の `ctx.Request("ToyKit.ReleaseTarget")` と Lua の `ctx:request("ToyKit.ReleaseTarget")` は同じ Action に届く。
 3. **Save overrides** を押す。初期構成からこの変更だけを行うと、`KitGear/BehaviorOverrides/Toby.json` に Battle の実装種別だけが差分として残る。Lua 本文を編集した場合はスクリプトも保存対象になる。
 4. 開き直し、Field が C++、Battle が Lua であることを確認する。本編でロックし、L2＋B で剣攻撃、攻撃終了後に B 単独で解除して Field に戻ることを確かめる。
 5. Battle だけを戻すなら同じ ID の C++ 版を選び直して保存する。**More → Reset overrides → Save overrides** はそのキャラクターの全状態の差分を消す。Lua の本文を以前の版に戻す操作は含まれない。

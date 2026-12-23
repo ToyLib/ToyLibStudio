@@ -1,6 +1,6 @@
 #pragma once
 
-#include "KitCharacter/CharacterDesc.h"
+#include "KitCharacter/CharacterFile.h"
 #include <filesystem>
 #include <set>
 #include <stdexcept>
@@ -75,6 +75,11 @@ inline void ValidateCharacterBody(const CharacterDesc& desc)
                 throw std::runtime_error("Invalid player motion clip.");
             }
         }
+    }
+    for (const auto& [key, clip] : desc.motions.custom)
+    {
+        if (!character::ValidCustomMotionKey(key) || clip < 0)
+            throw std::invalid_argument("Invalid custom motion: " + key);
     }
     for (const auto& binding : character::MotionBindings)
     {

@@ -19,7 +19,7 @@ def check(root, scanner, expected):
                          capture_output=True, text=True)
     if snapshot() != before:
         raise AssertionError("Audit changed the project")
-    if run.returncode != expected:
+    if run.returncode != expected or not run.stdout.strip():
         raise AssertionError(run.stderr)
     return json.loads(run.stdout)["games"][0]["diagnostics"]
 
@@ -34,6 +34,7 @@ def exercise(root, scanner):
     draft = json.loads((characters / "Guide.json").read_text())
     draft.update(id="Draft", role="None")
     draft.pop("stateGraph", None)
+    draft.pop("turnSpeedDegPerSec", None)
     (characters / "Draft.json").write_text(json.dumps(draft))
 
     welcome = root / "Game/StarRelay/Scripts/Behaviors/Welcome.lua"
@@ -53,6 +54,14 @@ def exercise(root, scanner):
     assert not any(d["graph"] == "TestPatrol" and d["code"] == "player-only" for d in issues)
 
     welcome.write_text(original)
+    # A native preset shares the Lua declaration, without requiring a project catalog entry.
+    path = root / "Game/StarRelay/KitGear/StateGraphs/TestPatrol.json"
+    graph = json.loads(path.read_text())
+    for language in ("C++", "Lua"):
+        graph["states"][0].update(behavior="ToyKit.Preset.Follow", implementation=language, parameters={})
+        path.write_text(json.dumps(graph))
+        assert not check(root, scanner, 0)
+
     # Also audit presets and declarations outside all selected graphs.
     idle = root / "ToyKit/Assets/Behaviors/Idle.lua"
     idle.write_text('ctx:request(choice)\n')

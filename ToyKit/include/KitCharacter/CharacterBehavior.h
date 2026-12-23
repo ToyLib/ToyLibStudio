@@ -111,6 +111,15 @@ struct LightSwitch
     bool enabled;
 };
 
+// name は Character のモーション割り当てキー。同期要求中のみ参照し、再生中は番号を保持する。
+struct MotionRequest
+{
+    std::string_view name;
+    float blendIn = .1f;
+    float blendOut = 0.f;
+    bool loop = false;
+};
+
 struct ActionRequest
 {
     std::string id;
@@ -122,6 +131,7 @@ struct ActionRequest
     const Prefab* leader = nullptr;
     const character::StateTuning* tuning = nullptr;
     std::optional<LightSwitch> light{};
+    std::optional<MotionRequest> motion{};
     const character::StateTuning& State() const
     {
         static const character::StateTuning defaults;
@@ -280,13 +290,18 @@ struct BehaviorContext
         return run ? *run : ActionRun{0, {}, {}, ActionStatus::Unknown};
     }
     bool Cancel(ActionHandle handle) const { return controller.Cancel(body, handle, owner); }
+    ActionReceipt Request(const std::string& id, MotionRequest motion) const
+    {
+        return Request(id, nullptr, {}, {}, motion);
+    }
     ActionReceipt Request(const std::string& id, const InputState* input = nullptr, WalkOffset offset = {},
-                          std::optional<LightSwitch> light = {}) const
+                          std::optional<LightSwitch> light = {},
+                          std::optional<MotionRequest> motion = {}) const
     {
         ActionHandle handle = 0;
         const char* reason = "undeclared Action";
         auto result = std::ranges::find(allowed, id) == allowed.end() ? ActionResult::Unavailable :
-                      controller.Request(body, {id, input, target.Resolve(), home, dt, offset, leader.Resolve(), &tuning, light}, reason, owner, handle);
+                      controller.Request(body, {id, input, target.Resolve(), home, dt, offset, leader.Resolve(), &tuning, light, motion}, reason, owner, handle);
         if (onResult)
         {
             onResult(id, result, reason);

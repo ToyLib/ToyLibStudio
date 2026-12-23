@@ -68,6 +68,7 @@ public:
     void PlayAnimationOnce(int clipIndex, toy::OnceOptions options, toy::AnimFlags flags = toy::AnimFlags::None);
     void PlayAnimationOnce(int clipIndex, int returnClipIndex, toy::AnimFlags flags = toy::AnimFlags::None);
     void PlayAnimationOnce(int clipIndex, toy::AnimFlags flags = toy::AnimFlags::None);
+    const toy::AnimationPlayer* MotionPlayer() const;
     bool IsPlayingAnimationOnce() const;
     void SetAnimationSpeed(float rate);
     void UpdatePausedIdle(float dt) override;

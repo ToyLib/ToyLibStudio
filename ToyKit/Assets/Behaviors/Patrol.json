@@ -1,5 +1,6 @@
 {
   "version": 1,
+  "native": true,
   "id": "ToyKit.Preset.Patrol",
   "displayName": "巡回",
   "category": "Basic",

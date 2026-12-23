@@ -1,5 +1,6 @@
 {
   "version": 1,
+  "native": true,
   "id": "ToyKit.Preset.KeepDistance",
   "displayName": "間合い維持",
   "category": "Reaction",

@@ -1,5 +1,6 @@
 {
   "version": 1,
+  "native": true,
   "id": "ToyKit.Preset.Flee",
   "displayName": "逃走",
   "category": "Reaction",

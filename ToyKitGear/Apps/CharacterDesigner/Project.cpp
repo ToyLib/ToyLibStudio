@@ -42,6 +42,10 @@ std::string MotionIssue(const CharacterDesc& data, std::size_t clipCount)
             report(data.role == CharacterRole::Player ? "Common / " : "", binding.label, data.motions.*binding.member);
         }
     }
+    for (const auto& [key, index] : data.motions.custom)
+    {
+        report("PlayMotion / ", key.c_str(), index);
+    }
     if (data.role == CharacterRole::Player && data.player)
     {
         for (const auto& binding : PlayerMotionBindings)

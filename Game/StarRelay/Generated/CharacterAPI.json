@@ -155,12 +155,28 @@
       "walkOffset": false
     },
     {
+      "cancelOnDamage": false,
+      "channels": [],
+      "description": "候補から対象をロックする",
+      "duration": 0.0,
+      "id": "ToyKit.LockTarget",
+      "interruptible": true,
+      "ongoing": false,
+      "playerOnly": true,
+      "priority": 0,
+      "provider": "ToyKit",
+      "requiresInput": false,
+      "resumeOnPop": false,
+      "service": "",
+      "walkOffset": false
+    },
+    {
       "cancelOnDamage": true,
       "channels": [
         "Movement",
         "UpperBody"
       ],
-      "description": "間合いと踏み込みを確認して攻撃",
+      "description": "割り当てた攻撃モーションで近接攻撃する",
       "duration": 0.0,
       "id": "ToyKit.Melee",
       "interruptible": false,
@@ -224,6 +240,40 @@
       "walkOffset": false
     },
     {
+      "cancelOnDamage": true,
+      "channels": [
+        "Movement"
+      ],
+      "description": "Animation で割り当てたキーを単発またはループ再生する",
+      "duration": 0.0,
+      "id": "ToyKit.PlayMotion",
+      "interruptible": true,
+      "ongoing": true,
+      "playerOnly": false,
+      "priority": 0,
+      "provider": "ToyKit",
+      "requiresInput": false,
+      "resumeOnPop": false,
+      "service": "",
+      "walkOffset": false
+    },
+    {
+      "cancelOnDamage": false,
+      "channels": [],
+      "description": "ロックを解除する",
+      "duration": 0.0,
+      "id": "ToyKit.ReleaseTarget",
+      "interruptible": true,
+      "ongoing": false,
+      "playerOnly": true,
+      "priority": 0,
+      "provider": "ToyKit",
+      "requiresInput": false,
+      "resumeOnPop": false,
+      "service": "",
+      "walkOffset": false
+    },
+    {
       "cancelOnDamage": false,
       "channels": [
         "Movement"
@@ -261,8 +311,26 @@
     },
     {
       "cancelOnDamage": false,
+      "channels": [
+        "Movement"
+      ],
+      "description": "指定した停止距離まで対象に向かって走る",
+      "duration": 0.0,
+      "id": "ToyKit.RunToTarget",
+      "interruptible": true,
+      "ongoing": false,
+      "playerOnly": false,
+      "priority": 0,
+      "provider": "ToyKit",
+      "requiresInput": false,
+      "resumeOnPop": false,
+      "service": "",
+      "walkOffset": false
+    },
+    {
+      "cancelOnDamage": false,
       "channels": [],
-      "description": "L2 でロック、L1 / R1 で切替、B で解除",
+      "description": "L1 / R1 で対象を選択・切り替え",
       "duration": 0.0,
       "id": "ToyKit.SelectTarget",
       "interruptible": true,
@@ -532,7 +600,9 @@
       "requiredActions": [
         "ToyKit.Move",
         "ToyKit.Jump",
-        "ToyKit.SelectTarget"
+        "ToyKit.SelectTarget",
+        "ToyKit.LockTarget",
+        "ToyKit.ReleaseTarget"
       ]
     },
     {

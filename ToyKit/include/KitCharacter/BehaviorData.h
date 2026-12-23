@@ -4,21 +4,22 @@
 #include <map>
 #include <vector>
 
-#include "KitCharacter/Behavior/CombatBehaviorDesc.h"
-#include "KitBehavior/Presets/FleeBehaviorDesc.h"
+#include "KitCharacter/CombatSettings.h"
 
 namespace toy::kit::character {
 
-// 逃走パターンの距離と時間。クリップは MotionDesc から各 Action に渡す。
-inline toy::kit::FleeBehaviorDesc MakeDefaultFleeDesc()
+// State の設定を Action と共有する。再生クリップは CharacterDesc::motions が保持する。
+struct FleeSettings
 {
-    toy::kit::FleeBehaviorDesc desc;
-    desc.loseDistance = 30.0f;
-    desc.moveSpeed    = 6.0f;
-    desc.stopRange    = 4.0f;
-    desc.fleeDurationMax = 2.5f;
-    return desc;
-}
+    float loseDistance { 30.f };
+    float moveSpeed { 6.f };
+    float stopRange { 4.f };
+    float fleeDurationMin { 1.f };
+    float fleeDurationMax { 2.5f };
+    float observeDurationMin { .5f };
+    float observeDurationMax { 2.f };
+    float resumeFleeDistance { 10.f };
+};
 
 // 追従の開始と停止、戦闘を切り上げてから合流するまでの距離をそれぞれ指定する。
 struct CompanionDesc
@@ -52,7 +53,7 @@ struct StateTuning
 {
     CombatPersonality combat;
     float disengageDistance = 37.5f;
-    float fleeSpeed = MakeDefaultFleeDesc().moveSpeed;
+    float fleeSpeed = FleeSettings{}.moveSpeed;
     float followSpeed = 8.f;
 };
 
@@ -69,22 +70,22 @@ struct BehaviorParameter
     const char* help; // Behavior Designer のツールチップに表示する説明
 };
 
-inline constexpr BehaviorParameter<toy::kit::FleeBehaviorDesc> FleeParameters[] = {
-    {"moveSpeed", "Flee speed", &toy::kit::FleeBehaviorDesc::moveSpeed, .1f, 20,
+inline constexpr BehaviorParameter<FleeSettings> FleeParameters[] = {
+    {"moveSpeed", "Flee speed", &FleeSettings::moveSpeed, .1f, 20,
         "逃げるときの移動速度です。"},
-    {"loseDistance", "Lose distance", &toy::kit::FleeBehaviorDesc::loseDistance, 1, 120,
+    {"loseDistance", "Lose distance", &FleeSettings::loseDistance, 1, 120,
         "相手がこれより離れると見失います。"},
-    {"stopRange", "Stop range", &toy::kit::FleeBehaviorDesc::stopRange, 0, 25,
+    {"stopRange", "Stop range", &FleeSettings::stopRange, 0, 25,
         "相手がこの距離以内まで来ると、逃げずに立ち止まります。0 で無効です。"},
-    {"resumeFleeDistance", "Resume distance", &toy::kit::FleeBehaviorDesc::resumeFleeDistance, 0, 60,
+    {"resumeFleeDistance", "Resume distance", &FleeSettings::resumeFleeDistance, 0, 60,
         "相手がこの距離以内にいると、すぐに逃げます。\n様子見の後も、この距離以内ならまた逃げます。"},
-    {"fleeDurationMin", "Flee min (s)", &toy::kit::FleeBehaviorDesc::fleeDurationMin, .1f, 10,
+    {"fleeDurationMin", "Flee min (s)", &FleeSettings::fleeDurationMin, .1f, 10,
         "1回の逃走を続ける時間の下限（秒）です。"},
-    {"fleeDurationMax", "Flee max (s)", &toy::kit::FleeBehaviorDesc::fleeDurationMax, .1f, 10,
+    {"fleeDurationMax", "Flee max (s)", &FleeSettings::fleeDurationMax, .1f, 10,
         "1回の逃走を続ける時間の上限（秒）です。"},
-    {"observeDurationMin", "Watch min (s)", &toy::kit::FleeBehaviorDesc::observeDurationMin, .1f, 10,
+    {"observeDurationMin", "Watch min (s)", &FleeSettings::observeDurationMin, .1f, 10,
         "逃げた後に様子を見る時間の下限（秒）です。"},
-    {"observeDurationMax", "Watch max (s)", &toy::kit::FleeBehaviorDesc::observeDurationMax, .1f, 10,
+    {"observeDurationMax", "Watch max (s)", &FleeSettings::observeDurationMax, .1f, 10,
         "逃げた後に様子を見る時間の上限（秒）です。"},
 };
 

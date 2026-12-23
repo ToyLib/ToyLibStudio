@@ -4,7 +4,6 @@
 #include "KitCharacter/StateMachinePresets.h"
 #include "FireBall.h"
 #include "HealEffect.h"
-#include "KitCharacter/Control/PlayerControls.h"
 #include "KitCore/Audio.h"
 #include "KitGameplay/Cooldown.h"
 #include "KitGameplay/MovementUtil.h"
@@ -108,33 +107,25 @@ struct TobyState
     }
 };
 
-// 剣の一振りを管理し、命中に合わせて効果音とヒットストップを発生させる。
-class SlashAction final : public toy::kit::PlayerAttack<TobyState>
+// 攻撃の実行と終了判定は ToyKit.Melee に任せ、剣の設定と演出だけを個体に結び付ける。
+void BindSword(toy::kit::runtime::CharacterRegistry& registry, const toy::kit::CharacterDesc& data,
+               std::shared_ptr<TobyState> state)
 {
-    // 購読をこの一振りに限定し、次の攻撃で命中音やヒットストップが重複するのを防ぐ。
-    std::shared_ptr<void> hit;
-public:
-    std::string Id() const override { return "OniTaiji.Toby.Slash"; }
-    std::string Description() const override { return "剣攻撃"; }
+    if (data.id != "Toby" || !data.combat) return;
 
-    // プレイヤーに設定されたモーションを使い、斬撃の判定時間と軌跡を指定する。
-    toy::kit::runtime::AttackSpec Motion() const override
-    {
-        const auto& motions = State().motions;
-        return {motions.attack, motions.idle, {.30f, .55f, 3.f, 2.5f}, true, toy::AnimFlags::Trail};
-    }
-
-    // 剣を振る音を鳴らし、この攻撃が命中したときの処理を登録する。
-    void OnStarted(toy::kit::Character& body) override
-    {
-        toy::kit::PlaySE(State().app, toy::Mount::KitGear, "SE/Shake.wav", {.volume = .5f});
-        hit = body.OnAttackHit().Subscribe([&body, &state = State()](const auto&) {
-            body.StartHitStop(.08f);
-            state.FlashSword();
-            toy::kit::PlaySE(state.app, toy::Mount::KitGear, "SE/Attack.wav", {.volume = 1.f});
-        });
-    }
-};
+    toy::kit::runtime::PlayerMeleeOptions sword;
+    sword.timing = {.30f, .55f, 3.f, 2.5f};
+    sword.flags = toy::AnimFlags::Trail;
+    sword.onStart = [state] {
+        toy::kit::PlaySE(state->app, toy::Mount::KitGear, "SE/Shake.wav", {.volume = .5f});
+    };
+    sword.onHit = [state] {
+        state->body.StartHitStop(.08f);
+        state->FlashSword();
+        toy::kit::PlaySE(state->app, toy::Mount::KitGear, "SE/Attack.wav", {.volume = 1.f});
+    };
+    registry.actions.at("ToyKit.Melee") = toy::kit::runtime::MakeMeleeAction(data, std::move(sword));
+}
 
 // 回復と火球は詠唱モーションの発動通知で効果を出す。最後の false で近接判定を無効にする。
 // MagicAction は詠唱の開始に成功したときだけ MP を消費し、共通のクールダウンを開始する。
@@ -218,46 +209,12 @@ public:
     }
 };
 
-// 技の途中も左右の入力で対象を切り替えられる。
-class SelectTargetAction final : public toy::kit::InstantAction
-{
-    std::string Id() const override { return "OniTaiji.Toby.SelectTarget"; }
-    std::string Description() const override { return "L1 / R1 で対象切替"; }
-    bool PlayerOnly() const override { return true; }
-    bool RequiresInput() const override { return true; }
-    bool AllowWhileBusy() const override { return true; }
-
-    bool Execute(toy::kit::Character& body, const toy::kit::runtime::ActionRequest& request) override
-    {
-        toy::kit::character::SelectPlayerTarget(body, *request.input);
-        return true;
-    }
-};
-
-// ロック解除は入力データを必要とせず、ヒットストップ中も受け付ける。
-class ReleaseAction final : public toy::kit::InstantAction
-{
-    std::string Id() const override { return "OniTaiji.Toby.Release"; }
-    std::string Description() const override { return "ロック解除"; }
-    bool PlayerOnly() const override { return true; }
-    bool AllowWhileBusy() const override { return true; }
-    bool AllowDuringHitStop() const override { return true; }
-
-    bool Execute(toy::kit::Character& body, const toy::kit::runtime::ActionRequest&) override
-    {
-        body.ReleaseTarget();
-        return true;
-    }
-};
-
 } // namespace
 
-// 対象操作と、個体ごとの TobyState を共有する三つの技を登録する。
+// 二つの魔法と標準の近接攻撃で個体ごとの TobyState を共有する。
 void Toby::RegisterActions()
 {
-    Action<SelectTargetAction>();
-    Action<ReleaseAction>();
-    Action<SlashAction>();
+    toy::kit::runtime::ResidentActions<TobyState>::OnBind(Registry(), BindSword);
     Action<FireAction>();
     Action<HealAction>();
 }

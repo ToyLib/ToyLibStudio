@@ -1,0 +1,87 @@
+{
+  "version": 1,
+  "native": true,
+  "id": "ToyKit.Preset.TimedFlee",
+  "displayName": "逃走と振り返り",
+  "category": "Basic",
+  "tags": [
+    "Movement",
+    "Target",
+    "TimedFlee"
+  ],
+  "requirements": "対象と視界センサーを設定します。",
+  "description": "一定時間逃げてから振り返り、相手が近ければ再び逃げます。逃走時間の上限が0なら振り返りません。",
+  "requiredActions": [
+    "ToyKit.Idle",
+    "ToyKit.FaceTarget",
+    "ToyKit.Flee"
+  ],
+  "defaults": {
+    "moveSpeed": 6,
+    "loseDistance": 30,
+    "stopRange": 4,
+    "resumeFleeDistance": 10,
+    "fleeDurationMin": 1,
+    "fleeDurationMax": 2.5,
+    "observeDurationMin": 0.5,
+    "observeDurationMax": 2
+  },
+  "fields": {
+    "moveSpeed": {
+      "label": "逃走速度",
+      "unit": "m/s",
+      "min": 0.1,
+      "max": 20,
+      "step": 0.1
+    },
+    "loseDistance": {
+      "label": "見失う距離",
+      "unit": "m",
+      "min": 0,
+      "max": 120,
+      "step": 0.1
+    },
+    "stopRange": {
+      "label": "逃走を止める近距離",
+      "unit": "m",
+      "min": 0,
+      "max": 120,
+      "step": 0.1
+    },
+    "resumeFleeDistance": {
+      "label": "逃走再開距離",
+      "unit": "m",
+      "min": 0,
+      "max": 120,
+      "step": 0.1
+    },
+    "fleeDurationMin": {
+      "label": "最短逃走時間",
+      "unit": "s",
+      "min": 0,
+      "max": 30,
+      "step": 0.1
+    },
+    "fleeDurationMax": {
+      "label": "最長逃走時間",
+      "unit": "s",
+      "min": 0,
+      "max": 30,
+      "step": 0.1
+    },
+    "observeDurationMin": {
+      "label": "最短観察時間",
+      "unit": "s",
+      "min": 0,
+      "max": 30,
+      "step": 0.1
+    },
+    "observeDurationMax": {
+      "label": "最長観察時間",
+      "unit": "s",
+      "min": 0,
+      "max": 30,
+      "step": 0.1
+    }
+  }
+}

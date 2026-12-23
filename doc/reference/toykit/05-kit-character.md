@@ -165,7 +165,7 @@ std::unique_ptr<toy::kit::IAgent> MakeNoriko(
 
 ゲーム固有の状態や行動は [Cactoro の実装](../../../Game/OniTaiji/src/Cactoro.cpp) を参考に登録する。Designer で公開された行動を選び、実際のキャラクターで確認する。
 
-独自に固定対象の複合行動を組み立てる場合は [BuildCombatBehavior](../../../ToyKit/include/KitCharacter/Behavior/CombatBehavior.h) を使える。生成した行動に `SetTarget(target)` で対象を指定する。`OnDamage` の場合、被弾して生き残ると指定済みの対象への追跡を予約する。
+固定の追跡先は `CharacterRuntime::SetTarget` で指定する。被弾で反撃させる場合は StateGraph に `ToyKit.Attacked` から Battle への遷移を設定する。[標準プリセットと移動 Action](03-kit-behavior.md) を参照。
 
 ### ④ 生成関数を登録し、シーンに配置する
 

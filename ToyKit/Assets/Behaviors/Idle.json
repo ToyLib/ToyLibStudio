@@ -1,5 +1,6 @@
 {
   "version": 1,
+  "native": true,
   "id": "ToyKit.Preset.Idle",
   "displayName": "待機",
   "category": "Basic",

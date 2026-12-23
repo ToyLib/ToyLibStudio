@@ -47,12 +47,8 @@ local function idle(self, ctx, dt)
         return
     end
 
-    local result, handle
-    if self.sitNext then
-        result, handle = ctx:request("OniTaiji.Noriko.Sit")
-    else
-        result, handle = ctx:request("OniTaiji.Noriko.Stretch")
-    end
+    local name = self.sitNext and "sit" or "stretch"
+    local result, handle = ctx:request("ToyKit.PlayMotion", {name = name})
     if result == "Started" then
         self.rest = handle
         self.sitNext = not self.sitNext
@@ -88,7 +84,7 @@ function Avoid:onTick(ctx, dt)
     elseif not self.punched and distance <= punchRange then
         interruptRest(self, ctx)
         ctx:request("ToyKit.FaceTarget")
-        local result, handle = ctx:request("OniTaiji.Noriko.Punch")
+        local result, handle = ctx:request("ToyKit.PlayMotion", {name = "punch"})
         if result == "Started" then
             self.punch, self.punched = handle, true
             return
