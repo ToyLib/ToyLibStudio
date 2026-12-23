@@ -150,7 +150,7 @@ void LockOnController::Select(Direction direction, bool attacking)
     {
         return;
     }
-    Refresh(false);
+    Refresh(true);
     const auto* current = mTarget.Resolve();
     auto it = std::find_if(mCandidates.begin(), mCandidates.end(),
         [current](const Candidate& c) { return c.target.Resolve() == current; });

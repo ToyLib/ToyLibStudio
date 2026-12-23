@@ -52,6 +52,37 @@ void LockSelection()
     CHECK(nearest.LockedCollider() == l);
 }
 
+void LockSwitchDistance()
+{
+    for (auto direction : {Direction::Left, Direction::Right})
+    {
+        toy::Application app;
+        Body eye(app), current(app), far(app), edge(app);
+        eye.SetupSensor(90, 40, character::EnemyBodyFilter(), false, 4);
+        const float side = direction == Direction::Left ? -1.f : 1.f;
+        auto* nearTarget = current.AddTarget(0, 3);
+        far.AddTarget(side, 38);
+        CharacterCreateInfo desc;
+        desc.lockBreakDist = 35;
+        LockOnController lock(eye, desc, ProjectX);
+        eye.Scan();
+        CHECK(eye.CanSee(far));
+        CHECK(lock.TryLock(false) && lock.LockedCollider() == nearTarget);
+        lock.Select(direction, false);
+        CHECK(lock.LockedCollider() == nearTarget);
+        lock.Update(.016f, false, true);
+        CHECK(lock.LockedCollider() == nearTarget);
+
+        // 画面上で隣にいる範囲外の敵を飛ばし、限界距離ちょうどの敵を選べる。
+        auto* atLimit = edge.AddTarget(side * 2, 35);
+        eye.Scan();
+        lock.Select(direction, false);
+        CHECK(lock.LockedCollider() == atLimit);
+        lock.Update(.016f, false, true);
+        CHECK(lock.LockedCollider() == atLimit);
+    }
+}
+
 void LockGraceAndDistance()
 {
     toy::Application app;
@@ -238,6 +269,7 @@ void ColliderLifetime()
 void RunLockOnTests()
 {
     LockSelection();
+    LockSwitchDistance();
     LockGraceAndDistance();
     LockLifetime();
     IndependentObservers();
