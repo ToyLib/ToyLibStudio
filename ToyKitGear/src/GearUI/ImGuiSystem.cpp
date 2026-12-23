@@ -52,7 +52,7 @@ void BeginPlatformFrame(SDL_Window* window)
 // 全ツール共通の配色と余白。強調色は1色にし、通常の操作は灰青にそろえる。
 void ApplyStyle(ImGuiStyle& style)
 {
-    style.FontSizeBase = 16;
+    style.FontSizeBase = 18;
     style.WindowPadding = {14, 12};
     style.FramePadding = {9, 5};
     style.ItemSpacing = {8, 7};

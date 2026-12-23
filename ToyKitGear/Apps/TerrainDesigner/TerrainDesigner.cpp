@@ -11,6 +11,10 @@
 #include "ToyLib.h"
 #include <functional>
 #include <imgui_stdlib.h>
+#include "GearUI/Text.h"
+
+using toy::kit::gear::Label;
+using toy::kit::gear::Tr;
 
 namespace gear = toy::kit::gear;
 
@@ -196,14 +200,14 @@ struct TerrainDesigner::Workspace
             const auto& name = targetId.empty() ? id : targetId;
             if (copy && !GearPaths::ValidId(name))
             {
-                throw std::runtime_error("Use an ID starting with a letter.");
+                throw std::runtime_error(Tr("Use an ID starting with a letter."));
             }
             const auto target = copy ? (project.Paths().Relative(GearPaths::Terrain)/(name+".terrain.json")).generic_string() : opened;
             draft.Surface(*app.GetAssetManager());
             draft.Save(project.Paths().Resolve(target),!copy);
             opened = target;
             dirty = false;
-            status = "Saved " + opened;
+            status = Tr("Saved ") + opened;
             Refresh();
         });
     }
@@ -211,7 +215,7 @@ struct TerrainDesigner::Workspace
     bool Texture(std::string& selected)
     {
         bool changed = false;
-        if (ImGui::BeginCombo("Texture",selected.empty() ? "Select texture..." : selected.c_str()))
+        if (ImGui::BeginCombo(Label("Texture"),selected.empty() ? Tr("Select texture...") : selected.c_str()))
         {
             if (ImGui::IsWindowAppearing())
             {
@@ -232,13 +236,13 @@ struct TerrainDesigner::Workspace
 
     void GridFields()
     {
-        ImGui::DragFloat2("Size X / Z",dimensions,1,1,10000,"%.1f",ImGuiSliderFlags_AlwaysClamp);
-        ImGui::Combo("Resolution",&resolution,"33 x 33\0" "65 x 65\0" "129 x 129\0" "257 x 257\0");
+        ImGui::DragFloat2(Label("Size X / Z"),dimensions,1,1,10000,"%.1f",ImGuiSliderFlags_AlwaysClamp);
+        ImGui::Combo(Label("Resolution"),&resolution,"33 x 33\0" "65 x 65\0" "129 x 129\0" "257 x 257\0");
     }
 
     void ResizeDialog()
     {
-        if (ImGui::Button("Resize..."))
+        if (ImGui::Button(Label("Resize...")))
         {
             dimensions[0] = draft.grid.width;
             dimensions[1] = draft.grid.depth;
@@ -247,15 +251,15 @@ struct TerrainDesigner::Workspace
             {
                 ++resolution;
             }
-            ImGui::OpenPopup("Resize terrain");
+            ImGui::OpenPopup(Label("Resize terrain"));
         }
-        if (!ImGui::BeginPopupModal("Resize terrain",nullptr,ImGuiWindowFlags_AlwaysAutoResize))
+        if (!ImGui::BeginPopupModal(Label("Resize terrain"),nullptr,ImGuiWindowFlags_AlwaysAutoResize))
         {
             return;
         }
         GridFields();
-        ImGui::TextUnformatted("Resampling clears brush history. Lower resolutions lose detail.");
-        if (ImGui::Button("Resample"))
+        ImGui::TextUnformatted(Tr("Resampling clears brush history. Lower resolutions lose detail."));
+        if (ImGui::Button(Label("Resample")))
         {
             draft.grid = draft.grid.Resized(dimensions[0],dimensions[1],(32u << resolution)+1);
             editor.Start(draft.grid);
@@ -264,7 +268,7 @@ struct TerrainDesigner::Workspace
             ImGui::CloseCurrentPopup();
         }
         ImGui::SameLine();
-        if (ImGui::Button("Cancel"))
+        if (ImGui::Button(Label("Cancel")))
         {
             ImGui::CloseCurrentPopup();
         }
@@ -273,24 +277,24 @@ struct TerrainDesigner::Workspace
 
     void NewDialog()
     {
-        if (!ImGui::BeginPopupModal("New Terrain",nullptr,ImGuiWindowFlags_AlwaysAutoResize))
+        if (!ImGui::BeginPopupModal(Label("New Terrain"),nullptr,ImGuiWindowFlags_AlwaysAutoResize))
         {
             return;
         }
-        ImGui::InputText("Name",&newName);
+        ImGui::InputText(Label("Name"),&newName);
         GridFields();
         Texture(newTexture);
         if (textures.empty())
         {
-            ImGui::TextWrapped("Add an image to KitGear/Textures.");
+            ImGui::TextWrapped("%s", Tr("Add an image to KitGear/Textures."));
         }
         const bool valid = GearPaths::ValidId(newName);
         if (!valid)
         {
-            ImGui::TextDisabled("Start with a letter. Use letters, digits and _.");
+            ImGui::TextDisabled("%s", Tr("Start with a letter. Use letters, digits and _."));
         }
         ImGui::BeginDisabled(!valid || newTexture.empty());
-        if (ImGui::Button("Create"))
+        if (ImGui::Button(Label("Create")))
         {
             Try([&] {
                 TerrainAsset value;
@@ -310,7 +314,7 @@ struct TerrainDesigner::Workspace
         }
         ImGui::EndDisabled();
         ImGui::SameLine();
-        if (ImGui::Button("Cancel"))
+        if (ImGui::Button(Label("Cancel")))
         {
             ImGui::CloseCurrentPopup();
         }
@@ -324,7 +328,7 @@ struct TerrainDesigner::Workspace
     // 地形の編集対象を切り替え、生成したデータをプロジェクトに保存する。
     void Files()
     {
-        if (ImGui::BeginCombo("Game",project.game.empty() ? "Select game..." : studio::Utf8(project.game.filename()).c_str()))
+        if (ImGui::BeginCombo(Label("Game"),project.game.empty() ? Tr("Select game...") : studio::Utf8(project.game.filename()).c_str()))
         {
             if (ImGui::IsWindowAppearing())
             {
@@ -343,7 +347,7 @@ struct TerrainDesigner::Workspace
         {
             return;
         }
-        if (ImGui::BeginCombo("Terrain",opened.empty() ? "Open terrain..." : opened.c_str()))
+        if (ImGui::BeginCombo(Label("Terrain"),opened.empty() ? Tr("Open terrain...") : opened.c_str()))
         {
             if (ImGui::IsWindowAppearing())
             {
@@ -358,7 +362,7 @@ struct TerrainDesigner::Workspace
             }
             ImGui::EndCombo();
         }
-        if (ImGui::Button("New Terrain..."))
+        if (ImGui::Button(Label("New Terrain...")))
         {
             Refresh();
             newName = "Field";
@@ -367,22 +371,22 @@ struct TerrainDesigner::Workspace
         }
         if (std::exchange(requestNew,false))
         {
-            ImGui::OpenPopup("New Terrain");
+            ImGui::OpenPopup(Label("New Terrain"));
         }
         NewDialog();
         if (pending)
         {
-            ImGui::OpenPopup("Discard changes?");
-            if (ImGui::BeginPopupModal("Discard changes?",nullptr,ImGuiWindowFlags_AlwaysAutoResize))
+            ImGui::OpenPopup(Label("Discard changes?"));
+            if (ImGui::BeginPopupModal(Label("Discard changes?"),nullptr,ImGuiWindowFlags_AlwaysAutoResize))
             {
-                if (ImGui::Button("Discard"))
+                if (ImGui::Button(Label("Discard")))
                 {
                     auto action = std::exchange(pending,{});
                     Try(action);
                     ImGui::CloseCurrentPopup();
                 }
                 ImGui::SameLine();
-                if (ImGui::Button("Cancel"))
+                if (ImGui::Button(Label("Cancel")))
                 {
                     pending = {};
                     ImGui::CloseCurrentPopup();
@@ -395,7 +399,7 @@ struct TerrainDesigner::Workspace
             return;
         }
         ImGui::SameLine();
-        if (ImGui::Button("Save"))
+        if (ImGui::Button(Label("Save")))
         {
             if (opened.empty())
             {
@@ -403,35 +407,35 @@ struct TerrainDesigner::Workspace
             }
             else
             {
-                ImGui::OpenPopup("Save shared terrain?");
+                ImGui::OpenPopup(Label("Save shared terrain?"));
             }
         }
-        if (ImGui::BeginPopupModal("Save shared terrain?",nullptr,ImGuiWindowFlags_AlwaysAutoResize))
+        if (ImGui::BeginPopupModal(Label("Save shared terrain?"),nullptr,ImGuiWindowFlags_AlwaysAutoResize))
         {
-            ImGui::TextUnformatted("All scenes using this terrain will change.");
-            if (ImGui::Button("Overwrite"))
+            ImGui::TextUnformatted(Tr("All scenes using this terrain will change."));
+            if (ImGui::Button(Label("Overwrite")))
             {
                 Save(false);
                 ImGui::CloseCurrentPopup();
             }
             ImGui::SameLine();
-            if (ImGui::Button("Cancel"))
+            if (ImGui::Button(Label("Cancel")))
             {
                 ImGui::CloseCurrentPopup();
             }
             ImGui::EndPopup();
         }
         ImGui::SameLine();
-        if (ImGui::Button("Save As..."))
+        if (ImGui::Button(Label("Save As...")))
         {
             copyName = opened.empty() ? id : fs::path(opened).stem().stem().string()+"_Copy";
-            ImGui::OpenPopup("Save As");
+            ImGui::OpenPopup(Label("Save As"));
         }
-        if (ImGui::BeginPopupModal("Save As",nullptr,ImGuiWindowFlags_AlwaysAutoResize))
+        if (ImGui::BeginPopupModal(Label("Save As"),nullptr,ImGuiWindowFlags_AlwaysAutoResize))
         {
-            ImGui::InputText("Name",&copyName);
+            ImGui::InputText(Label("Name"),&copyName);
             ImGui::BeginDisabled(!GearPaths::ValidId(copyName));
-            if (ImGui::Button("Save copy"))
+            if (ImGui::Button(Label("Save copy")))
             {
                 Save(true,copyName);
                 if (!failed)
@@ -441,7 +445,7 @@ struct TerrainDesigner::Workspace
             }
             ImGui::EndDisabled();
             ImGui::SameLine();
-            if (ImGui::Button("Cancel"))
+            if (ImGui::Button(Label("Cancel")))
             {
                 ImGui::CloseCurrentPopup();
             }
@@ -471,7 +475,7 @@ struct TerrainDesigner::Workspace
         if (ImGui::Begin("Terrain Designer",nullptr,ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoCollapse |
                          ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings))
         {
-            ImGui::TextColored({.4f,.86f,.8f,1},"TERRAIN DESIGNER");
+            ImGui::TextColored({.4f,.86f,.8f,1},"%s", Tr("TERRAIN DESIGNER"));
             Files();
             if (!status.empty())
             {
@@ -479,21 +483,21 @@ struct TerrainDesigner::Workspace
             }
             if (!draft.grid.heights.empty())
             {
-                if (ImGui::CollapsingHeader("Material",ImGuiTreeNodeFlags_DefaultOpen))
+                if (ImGui::CollapsingHeader(Label("Material"),ImGuiTreeNodeFlags_DefaultOpen))
                 {
                     bool edit = Texture(draft.texture);
-                    edit |= ImGui::ColorEdit3("Tint",draft.color.data());
-                    if (ImGui::DragFloat2("UV repeat",draft.repeat.data(),.1f,.01f,1024,"%.2f",ImGuiSliderFlags_AlwaysClamp))
+                    edit |= ImGui::ColorEdit3(Label("Tint"),draft.color.data());
+                    if (ImGui::DragFloat2(Label("UV repeat"),draft.repeat.data(),.1f,.01f,1024,"%.2f",ImGuiSliderFlags_AlwaysClamp))
                     {
                         geometryChanged = edit = true;
                     }
-                    edit |= ImGui::SliderFloat("Shininess",&draft.shininess,1,256,"%.0f",ImGuiSliderFlags_AlwaysClamp);
+                    edit |= ImGui::SliderFloat(Label("Shininess"),&draft.shininess,1,256,"%.0f",ImGuiSliderFlags_AlwaysClamp);
                     if (edit)
                     {
                         dirty = rebuild = true;
                     }
                 }
-                ImGui::SeparatorText("Sculpt / Top view");
+                ImGui::SeparatorText(Tr("Sculpt / Top view"));
                 if (editor.Sculpt(draft.grid,std::clamp(ImGui::GetContentRegionAvail().x,100.f,370.f),yaw,brush))
                 {
                     geometryChanged = dirty = rebuild = true;
@@ -603,16 +607,16 @@ struct TerrainDesigner::Workspace
         if (ImGui::Begin("Terrain preview",nullptr,ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove |
                          ImGuiWindowFlags_NoBackground | ImGuiWindowFlags_NoSavedSettings))
         {
-            if (!controls && ImGui::Button("Controls (F10)"))
+            if (!controls && ImGui::Button(Label("Controls (F10)")))
             {
                 ShowControls();
             }
-            if (ImGui::Button("Fit"))
+            if (ImGui::Button(Label("Fit")))
             {
                 Fit();
             }
             ImGui::SameLine();
-            if (ImGui::Checkbox("Relief",&relief))
+            if (ImGui::Checkbox(Label("Relief"),&relief))
             {
                 UpdateLighting();
                 if (!draft.grid.heights.empty())
@@ -620,30 +624,30 @@ struct TerrainDesigner::Workspace
                     geometryChanged = rebuild = true;
                 }
             }
-            ImGui::SetItemTooltip("Show slopes with a matte surface and stronger shading. Turn off to see the material.");
+            ImGui::SetItemTooltip("%s", Tr("Show slopes with a matte surface and stronger shading. Turn off to see the material."));
             ImGui::SameLine();
-            ImGui::Checkbox("Wire grid",&wire);
+            ImGui::Checkbox(Label("Wire grid"),&wire);
             ImGui::SameLine();
-            ImGui::Checkbox("Sea level",&sea);
+            ImGui::Checkbox(Label("Sea level"),&sea);
             ImGui::SameLine();
-            ImGui::Checkbox("Slope",&slope);
+            ImGui::Checkbox(Label("Slope"),&slope);
             if (relief)
             {
                 ImGui::SetNextItemWidth(160);
-                if (ImGui::SliderFloat("Light direction",&lightAngle,0,360,"%.0f deg"))
+                if (ImGui::SliderFloat(Label("Light direction"),&lightAngle,0,360,"%.0f deg"))
                 {
                     UpdateLighting();
                 }
             }
             if (sea)
             {
-                ImGui::DragFloat("Water Y",&seaLevel,.1f);
+                ImGui::DragFloat(Label("Water Y"),&seaLevel,.1f);
             }
             if (slope)
             {
-                ImGui::SliderFloat("Angle",&angle,0,90,"%.0f deg");
+                ImGui::SliderFloat(Label("Angle"),&angle,0,90,"%.0f deg");
             }
-            ImGui::TextDisabled("Left drag: paint  /  Right drag: orbit  /  Scroll: zoom  /  Shift: reverse");
+            ImGui::TextDisabled("%s", Tr("Left drag: paint  /  Right drag: orbit  /  Scroll: zoom  /  Shift: reverse"));
             const auto area = ImGui::GetContentRegionAvail();
             ImGui::InvisibleButton("Terrain input",{std::max(1.f,area.x),std::max(1.f,area.y)},
                                    ImGuiButtonFlags_MouseButtonLeft | ImGuiButtonFlags_MouseButtonRight);

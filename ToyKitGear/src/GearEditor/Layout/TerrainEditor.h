@@ -6,6 +6,11 @@
 #include <memory>
 #include <optional>
 #include <cstdio>
+#include "GearUI/Text.h"
+
+using toy::kit::gear::Items;
+using toy::kit::gear::Label;
+using toy::kit::gear::Tr;
 
 namespace toy::kit::gear {
 
@@ -171,40 +176,40 @@ private:
             }
         }
         draw->PopClipRect();
-        ImGui::Text("Local Y   %.2f ... %.2f",minY->y,maxY->y);
+        ImGui::Text(Tr("Local Y   %.2f ... %.2f"),minY->y,maxY->y);
     }
 
     void BrushControls(bool full)
     {
-        ImGui::Combo("Brush",&tool,"Raise / Lower\0Smooth\0Flatten\0Restore\0");
+        ImGui::Combo(Label("Brush"),&tool,Items("Raise / Lower\0Smooth\0Flatten\0Restore\0"));
         if (tool == TerrainMesh::RaiseLower)
         {
-            if (ImGui::RadioButton("+ Raise", !lower))
+            if (ImGui::RadioButton(Label("+ Raise"), !lower))
             {
                 lower = false;
             }
             ImGui::SameLine();
-            if (ImGui::RadioButton("- Lower", lower))
+            if (ImGui::RadioButton(Label("- Lower"), lower))
             {
                 lower = true;
             }
             ImGui::SameLine();
-            ImGui::TextDisabled("Shift: reverse");
+            ImGui::TextDisabled("%s", Tr("Shift: reverse"));
         }
         const float span = std::max(mesh->high.x-mesh->low.x,mesh->high.z-mesh->low.z);
-        ImGui::SliderFloat("Radius",&radius,span*.005f,span*.5f,"%.2f",ImGuiSliderFlags_AlwaysClamp);
-        ImGui::SliderFloat("Strength",&strength,.01f,1,"%.2f",ImGuiSliderFlags_AlwaysClamp);
+        ImGui::SliderFloat(Label("Radius"),&radius,span*.005f,span*.5f,"%.2f",ImGuiSliderFlags_AlwaysClamp);
+        ImGui::SliderFloat(Label("Strength"),&strength,.01f,1,"%.2f",ImGuiSliderFlags_AlwaysClamp);
         if (full)
         {
-            ImGui::SliderFloat("Falloff",&falloff,.25f,5.f,"%.2f",ImGuiSliderFlags_AlwaysClamp);
+            ImGui::SliderFloat(Label("Falloff"),&falloff,.25f,5.f,"%.2f",ImGuiSliderFlags_AlwaysClamp);
         }
         if (tool == TerrainMesh::Flatten)
         {
-            ImGui::DragFloat("Local Y",&level,.05f,-1e5f,1e5f,"%.2f",ImGuiSliderFlags_AlwaysClamp);
+            ImGui::DragFloat(Label("Local Y"),&level,.05f,-1e5f,1e5f,"%.2f",ImGuiSliderFlags_AlwaysClamp);
         }
-        ImGui::TextDisabled("Drag to paint\nWheel to resize / Cmd or Ctrl+Z to undo");
+        ImGui::TextDisabled("%s", Tr("Drag to paint\nWheel to resize / Cmd or Ctrl+Z to undo"));
         ImGui::BeginDisabled(!mesh->CanUndo());
-        if (ImGui::Button("Undo") || (!ImGui::GetIO().WantTextInput &&
+        if (ImGui::Button(Label("Undo")) || (!ImGui::GetIO().WantTextInput &&
             ImGui::Shortcut(ImGuiMod_Ctrl | ImGuiKey_Z)))
         {
             mesh->Undo();
@@ -213,14 +218,14 @@ private:
         ImGui::EndDisabled();
         ImGui::SameLine();
         ImGui::BeginDisabled(!mesh->CanRedo());
-        if (ImGui::Button("Redo"))
+        if (ImGui::Button(Label("Redo")))
         {
             mesh->Redo();
             changed = true;
         }
         ImGui::EndDisabled();
         ImGui::SameLine();
-        if (ImGui::Button("Reset All"))
+        if (ImGui::Button(Label("Reset All")))
         {
             mesh->Reset();
             changed = true;
@@ -281,7 +286,7 @@ public:
         {
             return false;
         }
-        if (ImGui::Button(generated ? "Quick Edit..." : "Terrain Edit..."))
+        if (ImGui::Button(generated ? Label("Quick Edit...") : Label("Terrain Edit...")))
         {
             mesh.reset();
             error.clear();
@@ -300,7 +305,7 @@ public:
                 if (sizeof(ImDrawIdx) == 2 && !(ImGui::GetIO().BackendFlags & ImGuiBackendFlags_RendererHasVtxOffset)
                     && !generated && mesh->triangles.size() > 54000)
                 {
-                    throw std::runtime_error("Terrain preview exceeds 18,000 triangles on this renderer.");
+                    throw std::runtime_error(Tr("Terrain preview exceeds 18,000 triangles on this renderer."));
                 }
                 radius = std::max(mesh->high.x-mesh->low.x,mesh->high.z-mesh->low.z)*.07f;
                 std::snprintf(name,sizeof name,"%s_Edit",(generated ? source.stem().stem() : source.stem()).string().c_str());
@@ -313,9 +318,9 @@ public:
                 mesh.reset();
                 error = ex.what();
             }
-            ImGui::OpenPopup("Terrain Edit");
+            ImGui::OpenPopup(Label("Terrain Edit"));
         }
-        if (!ImGui::BeginPopupModal("Terrain Edit",nullptr,ImGuiWindowFlags_AlwaysAutoResize))
+        if (!ImGui::BeginPopupModal(Label("Terrain Edit"),nullptr,ImGuiWindowFlags_AlwaysAutoResize))
         {
             return false;
         }
@@ -338,37 +343,37 @@ public:
             ImGui::PushItemWidth(165);
             ImGui::TextUnformatted(source.filename().string().c_str());
             BrushControls(false);
-            ImGui::SeparatorText(generated ? "Terrain asset" : "Terrain GLB");
+            ImGui::SeparatorText(generated ? Tr("Terrain asset") : Tr("Terrain GLB"));
             ImGui::InputText(generated ? ".terrain.json" : ".glb",name,sizeof name);
             const bool valid = GearPaths::ValidId(name);
             if (!valid)
             {
-                ImGui::TextDisabled("Use A-Z, a-z, digits and _");
+                ImGui::TextDisabled("%s", Tr("Use A-Z, a-z, digits and _"));
             }
             ImGui::BeginDisabled(!valid);
-            bool copy = ImGui::Button("Save As");
+            bool copy = ImGui::Button(Label("Save As"));
             ImGui::EndDisabled();
             bool replace = false;
             if (generated || (mesh->EditedCopy() && source.parent_path() == paths.Relative(GearPaths::Terrain)))
             {
                 ImGui::SameLine();
-                if (ImGui::Button(generated ? "Save..." : "Overwrite GLB..."))
+                if (ImGui::Button(generated ? Label("Save...") : Label("Overwrite GLB...")))
                 {
-                    ImGui::OpenPopup("Overwrite?");
+                    ImGui::OpenPopup(Label("Overwrite?"));
                 }
-                if (ImGui::BeginPopupModal("Overwrite?",nullptr,ImGuiWindowFlags_AlwaysAutoResize))
+                if (ImGui::BeginPopupModal(Label("Overwrite?"),nullptr,ImGuiWindowFlags_AlwaysAutoResize))
                 {
-                    ImGui::TextUnformatted("この地形を共有する全シーンに反映されます。");
-                    replace = ImGui::Button("Overwrite");
+                    ImGui::TextUnformatted(Tr("This is applied to every scene that shares this terrain."));
+                    replace = ImGui::Button(Label("Overwrite"));
                     ImGui::SameLine();
-                    if (ImGui::Button("Back") || replace)
+                    if (ImGui::Button(Label("Back")) || replace)
                     {
                         ImGui::CloseCurrentPopup();
                     }
                     ImGui::EndPopup();
                 }
             }
-            ImGui::TextDisabled("Save JSON + restart to apply.");
+            ImGui::TextDisabled("%s", Tr("Save JSON + restart to apply."));
             if (copy || replace)
             {
                 try
@@ -401,7 +406,7 @@ public:
             ImGui::TextColored({1,.6f,.4f,1},"%s",error.c_str());
             ImGui::PopTextWrapPos();
         }
-        if (saved || ImGui::Button("Cancel") || ImGui::IsKeyPressed(ImGuiKey_Escape))
+        if (saved || ImGui::Button(Label("Cancel")) || ImGui::IsKeyPressed(ImGuiKey_Escape))
         {
             mesh.reset();
             ImGui::CloseCurrentPopup();

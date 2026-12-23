@@ -16,6 +16,10 @@
 #include <imgui.h>
 #include <imgui_stdlib.h>
 #include <functional>
+#include "GearUI/Text.h"
+
+using toy::kit::gear::Label;
+using toy::kit::gear::Tr;
 
 namespace gear = toy::kit::gear;
 
@@ -107,7 +111,7 @@ struct ParticleDesigner::Workspace
         preview = next;
         if (!preview)
         {
-            Message("Select a readable texture in the texture directory.", true);
+            Message(Tr("Select a readable texture in the texture directory."), true);
         }
         else
         {
@@ -193,7 +197,7 @@ struct ParticleDesigner::Workspace
     {
         if (!GearPaths::ValidId(id))
         {
-            throw std::runtime_error("Use letters, digits and _ starting with a letter.");
+            throw std::runtime_error(Tr("Use letters, digits and _ starting with a letter."));
         }
         Refresh();
         auto file = copy || opened.empty() ? project.Paths().Directory(GearPaths::Particles) / (id + ".json") : opened;
@@ -201,12 +205,12 @@ struct ParticleDesigner::Workspace
         {
             if (fs::path(path).stem() == id && (copy || project.Paths().Resolve(path) != opened))
             {
-                throw std::runtime_error("ID already exists. Choose a different ID.");
+                throw std::runtime_error(Tr("ID already exists. Choose a different ID."));
             }
         }
         if (!fs::is_regular_file(project.Paths().Resolve(draft.texture)))
         {
-            throw std::runtime_error("Missing texture: " + draft.texture);
+            throw std::runtime_error(Tr("Missing texture: ") + draft.texture);
         }
         auto value = draft;
         value.id = id;
@@ -215,7 +219,7 @@ struct ParticleDesigner::Workspace
         draft = value;
         baseline = ParticleJson(draft);
         Refresh();
-        Message("Saved  •  Layout > + Particle > " + id);
+        Message(Tr("Saved  •  Layout > + Particle > ") + id);
     }
 
     template<class F> void Try(F fn)
@@ -245,7 +249,7 @@ struct ParticleDesigner::Workspace
     // パーティクル定義の読み込みと保存を扱い、プレビューに使う編集対象を切り替える。
     void Files()
     {
-        if (ImGui::BeginCombo("Game", project.game.empty() ? "Select game..." : Utf8(project.game.filename()).c_str()))
+        if (ImGui::BeginCombo(Label("Game"), project.game.empty() ? Tr("Select game...") : Utf8(project.game.filename()).c_str()))
         {
             if (ImGui::IsWindowAppearing())
             {
@@ -262,10 +266,10 @@ struct ParticleDesigner::Workspace
         }
         if (!actor)
         {
-            ImGui::TextWrapped("Create a KitGear folder in the Game or Sandbox project and reopen the Game list.");
+            ImGui::TextWrapped("%s", Tr("Create a KitGear folder in the Game or Sandbox project and reopen the Game list."));
             return;
         }
-        if (ImGui::BeginCombo("Particle", opened.empty() ? "New particle" : draft.id.c_str()))
+        if (ImGui::BeginCombo(Label("Particle"), opened.empty() ? Tr("New particle") : draft.id.c_str()))
         {
             if (ImGui::IsWindowAppearing())
             {
@@ -273,7 +277,7 @@ struct ParticleDesigner::Workspace
             }
             if (definitions.empty())
             {
-                ImGui::TextDisabled("No saved particles");
+                ImGui::TextDisabled("%s", Tr("No saved particles"));
             }
             for (const auto& path : definitions)
             {
@@ -285,62 +289,62 @@ struct ParticleDesigner::Workspace
             }
             ImGui::EndCombo();
         }
-        if (gear::editor::FileButton("New", gear::editor::Action::First))
+        if (gear::editor::FileButton(Label("New"), gear::editor::Action::First))
         {
             Change([this] { New(); });
         }
         ImGui::BeginDisabled(draft.texture.empty());
-        if (gear::editor::FileButton("Save", gear::editor::Action::NextSave))
+        if (gear::editor::FileButton(Label("Save"), gear::editor::Action::NextSave))
         {
             Try([&] { Save(draft.id, false); });
         }
-        ImGui::SetItemTooltip("新規作成時は設定したフォルダーに <ID>.json として保存します。\n上書きする前にバックアップを作成します。");
-        if (gear::editor::FileButton("Save As..."))
+        ImGui::SetItemTooltip("%s", Tr("New objects are saved as <ID>.json in the configured folder.\nA backup is made before overwriting."));
+        if (gear::editor::FileButton(Label("Save As...")))
         {
             saveId.clear();
             Message();
-            ImGui::OpenPopup("Save As");
+            ImGui::OpenPopup(Label("Save As"));
         }
         ImGui::EndDisabled();
         ImGui::BeginDisabled(opened.empty());
-        if (gear::editor::FileButton("Reload"))
+        if (gear::editor::FileButton(Label("Reload")))
         {
             Change([this] { Load(ReadParticle(opened), opened); });
         }
         ImGui::EndDisabled();
-        if (ImGui::BeginPopupModal("Save As", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
+        if (ImGui::BeginPopupModal(Label("Save As"), nullptr, ImGuiWindowFlags_AlwaysAutoResize))
         {
-            ImGui::InputText("New ID", &saveId);
+            ImGui::InputText(Label("New ID"), &saveId);
             ImGui::Text("%s/%s.json", Utf8(project.Paths().Directory(GearPaths::Particles).lexically_relative(project.game)).c_str(), saveId.c_str());
             if (failed)
             {
                 ImGui::TextWrapped("%s", status.c_str());
             }
-            if (ImGui::Button("Create"))
+            if (ImGui::Button(Label("Create")))
             {
                 Try([&] { Save(saveId, true); ImGui::CloseCurrentPopup(); });
             }
             ImGui::SameLine();
-            if (ImGui::Button("Cancel"))
+            if (ImGui::Button(Label("Cancel")))
             {
                 ImGui::CloseCurrentPopup();
             }
             ImGui::EndPopup();
         }
-        if (pending && !ImGui::IsPopupOpen("Unsaved changes"))
+        if (pending && !ImGui::IsPopupOpen(Label("Unsaved changes")))
         {
-            ImGui::OpenPopup("Unsaved changes");
+            ImGui::OpenPopup(Label("Unsaved changes"));
         }
-        if (ImGui::BeginPopupModal("Unsaved changes", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
+        if (ImGui::BeginPopupModal(Label("Unsaved changes"), nullptr, ImGuiWindowFlags_AlwaysAutoResize))
         {
-            ImGui::TextUnformatted("Discard unsaved edits?");
-            if (ImGui::Button("Discard"))
+            ImGui::TextUnformatted(Tr("Discard unsaved edits?"));
+            if (ImGui::Button(Label("Discard")))
             {
                 ImGui::CloseCurrentPopup();
                 Try(std::exchange(pending, {}));
             }
             ImGui::SameLine();
-            if (ImGui::Button("Cancel"))
+            if (ImGui::Button(Label("Cancel")))
             {
                 pending = {};
                 ImGui::CloseCurrentPopup();
@@ -352,24 +356,24 @@ struct ParticleDesigner::Workspace
         ImGui::EndDisabled();
         if (opened.empty() && !GearPaths::ValidId(draft.id))
         {
-            ImGui::TextDisabled("ID: letters, digits and _ starting with a letter");
+            ImGui::TextDisabled("%s", Tr("ID: letters, digits and _ starting with a letter"));
         }
         if (Dirty())
         {
-            ImGui::TextColored({1,.8f,.35f,1}, "Unsaved changes");
+            ImGui::TextColored({1,.8f,.35f,1}, "%s", Tr("Unsaved changes"));
         }
     }
 
     bool Pick(const char* label, const std::vector<std::string>& items, std::string& current, bool optional)
     {
         bool changed = false;
-        if (ImGui::BeginCombo(label, current.empty() ? "None" : current.c_str()))
+        if (ImGui::BeginCombo(label, current.empty() ? Tr("None") : current.c_str()))
         {
             if (ImGui::IsWindowAppearing())
             {
                 Refresh();
             }
-            if (optional && ImGui::Selectable("None", current.empty()))
+            if (optional && ImGui::Selectable(Label("None"), current.empty()))
             {
                 current.clear();
                 changed = true;
@@ -390,12 +394,12 @@ struct ParticleDesigner::Workspace
     // パーティクルの発生条件と寿命中の変化を編集し、プレビューに反映する。
     void Inspector()
     {
-        ImGui::SeparatorText("Preview");
-        bool changed = ImGui::Button("Play / Restart");
+        ImGui::SeparatorText(Tr("Preview##View"));
+        bool changed = ImGui::Button(Label("Play / Restart"));
         ImGui::SameLine();
         ImGui::BeginDisabled(!preview);
         const bool paused = preview && preview->Emitter().State() == ParticleState::Paused;
-        if (ImGui::Button(paused ? "Resume" : "Pause") && preview)
+        if (ImGui::Button(paused ? Label("Resume") : Label("Pause")) && preview)
         {
             if (paused)
             {
@@ -407,21 +411,23 @@ struct ParticleDesigner::Workspace
             }
         }
         ImGui::SameLine();
-        if (ImGui::Button("Stop") && preview)
+        if (ImGui::Button(Label("Stop")) && preview)
         {
             preview->Stop();
         }
         ImGui::SameLine();
-        if (ImGui::Button("Clear") && preview)
+        if (ImGui::Button(Label("Clear")) && preview)
         {
             preview->Clear();
         }
         ImGui::EndDisabled();
-        ImGui::TextDisabled("Editing a value restarts the preview.");
+        ImGui::TextDisabled("%s", Tr("Editing a value restarts the preview."));
         auto& d = draft.desc;
-        changed |= Pick("Texture", textures, draft.texture, false);
+        changed |= Pick(Label("Texture"), textures, draft.texture, false);
         int mode = int(d.mode);
-        if (ImGui::Combo("Mode", &mode, ParticleModes, IM_ARRAYSIZE(ParticleModes)))
+        const char* modes[] = {Tr("Spark"), Tr("Water"), Tr("Smoke"), Tr("SnowField")};
+        static_assert(IM_ARRAYSIZE(modes) == IM_ARRAYSIZE(ParticleModes));
+        if (ImGui::Combo(Label("Mode##Particle"), &mode, modes, IM_ARRAYSIZE(modes)))
         {
             // モード固有の初期値だけを更新し、編集中の粒子数や寿命は維持する。
             const ParticleDesc presets[] = {ParticlePreset::Spark(), ParticlePreset::Water(),
@@ -441,55 +447,55 @@ struct ParticleDesigner::Workspace
         auto number = [&](const char* label, float& v, float min = 0, float max = 1000) {
             changed |= ImGui::DragFloat(label,&v,.02f,min,max,"%.2f",ImGuiSliderFlags_AlwaysClamp);
         };
-        ImGui::SeparatorText("Emission");
+        ImGui::SeparatorText(Tr("Emission"));
         int count = int(d.emission.capacity);
-        if (ImGui::DragInt("Max particles",&count,1,1,65536,"%d",ImGuiSliderFlags_AlwaysClamp))
+        if (ImGui::DragInt(Label("Max particles"),&count,1,1,65536,"%d",ImGuiSliderFlags_AlwaysClamp))
         {
             d.emission.capacity = count;
             changed = true;
         }
         bool loop = !d.emission.duration;
-        if (ImGui::Checkbox("Loop",&loop))
+        if (ImGui::Checkbox(Label("Loop"),&loop))
         {
             d.emission.duration = loop ? 0 : d.particle.lifetime;
             changed = true;
         }
         if (!loop)
         {
-            number("Duration (s)",d.emission.duration,.01f);
+            number(Label("Duration (s)"),d.emission.duration,.01f);
         }
-        number("Particle life (s)",d.particle.lifetime,.01f);
-        changed |= ImGui::Checkbox("Warm start",&d.emission.warmStart);
-        changed |= ImGui::DragFloat3("Offset",&d.emission.offset.x,.02f);
+        number(Label("Particle life (s)"),d.particle.lifetime,.01f);
+        changed |= ImGui::Checkbox(Label("Warm start"),&d.emission.warmStart);
+        changed |= ImGui::DragFloat3(Label("Offset"),&d.emission.offset.x,.02f);
         if (d.mode == ParticleMode::SnowField)
         {
-            changed |= ImGui::DragFloat3("Field size",&d.field.extent.x,.1f,.01f,10000,"%.2f",ImGuiSliderFlags_AlwaysClamp);
-            changed |= ImGui::DragFloat3("Wind",&d.motion.wind.x,.01f);
-            changed |= ImGui::Checkbox("Respawn at top",&d.field.respawnTop);
+            changed |= ImGui::DragFloat3(Label("Field size"),&d.field.extent.x,.1f,.01f,10000,"%.2f",ImGuiSliderFlags_AlwaysClamp);
+            changed |= ImGui::DragFloat3(Label("Wind"),&d.motion.wind.x,.01f);
+            changed |= ImGui::Checkbox(Label("Respawn at top"),&d.field.respawnTop);
         }
         else
         {
-            number("Rate / sec",d.emission.rate,0,65536);
-            number("Ramp (s)",d.emission.ramp);
-            number("Spread",d.motion.spread);
-            changed |= ImGui::DragFloat3("Velocity",&d.motion.wind.x,.01f);
+            number(Label("Rate / sec"),d.emission.rate,0,65536);
+            number(Label("Ramp (s)"),d.emission.ramp);
+            number(Label("Spread"),d.motion.spread);
+            changed |= ImGui::DragFloat3(Label("Velocity"),&d.motion.wind.x,.01f);
         }
         if (d.mode == ParticleMode::Smoke)
         {
-            number("Lift",d.motion.lift);
+            number(Label("Lift"),d.motion.lift);
         }
         else if (d.mode != ParticleMode::Spark)
         {
-            number("Gravity",d.motion.gravity);
+            number(Label("Gravity"),d.motion.gravity);
         }
-        ImGui::SeparatorText("Appearance");
-        number("Size",d.particle.size,.01f);
-        changed |= ImGui::ColorEdit3("Tint",&d.render.tint.x);
-        changed |= ImGui::SliderFloat("Opacity",&d.render.opacity,0,1);
-        changed |= ImGui::Checkbox("Additive blend",&d.render.additive);
-        ImGui::SeparatorText("Effect light");
+        ImGui::SeparatorText(Tr("Appearance"));
+        number(Label("Size"),d.particle.size,.01f);
+        changed |= ImGui::ColorEdit3(Label("Tint"),&d.render.tint.x);
+        changed |= ImGui::SliderFloat(Label("Opacity"),&d.render.opacity,0,1);
+        changed |= ImGui::Checkbox(Label("Additive blend"),&d.render.additive);
+        ImGui::SeparatorText(Tr("Effect light"));
         bool hasLight = draft.light.has_value();
-        if (ImGui::Checkbox("Attach light", &hasLight))
+        if (ImGui::Checkbox(Label("Attach light"), &hasLight))
         {
             if (hasLight) draft.light.emplace();
             else draft.light.reset();
@@ -499,8 +505,8 @@ struct ParticleDesigner::Workspace
         {
             ImGui::PushID("effect-light");
             changed |= gear::EditLocalLight(*draft.light);
-            ImGui::Checkbox("Light guides", &lightGuides);
-            if (ImGui::Checkbox("Preview floor", &showFloor)) floor->SetVisible(showFloor);
+            ImGui::Checkbox(Label("Light guides"), &lightGuides);
+            if (ImGui::Checkbox(Label("Preview floor"), &showFloor)) floor->SetVisible(showFloor);
             ImGui::PopID();
         }
         if (changed)
@@ -525,7 +531,7 @@ struct ParticleDesigner::Workspace
         if (ImGui::Begin("Particle Designer", nullptr, ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoCollapse |
                          ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings))
         {
-            ImGui::TextColored({.4f,.86f,.8f,1}, "PARTICLE DESIGNER");
+            ImGui::TextColored({.4f,.86f,.8f,1}, "%s", Tr("PARTICLE DESIGNER"));
             ImGui::SetNextItemWidth(-90);
             Files();
             if (!status.empty())
@@ -560,18 +566,18 @@ struct ParticleDesigner::Workspace
         if (ImGui::Begin("Particle preview", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove |
                          ImGuiWindowFlags_NoBackground | ImGuiWindowFlags_NoSavedSettings))
         {
-            if (!controls && ImGui::Button("Controls (F10)"))
+            if (!controls && ImGui::Button(Label("Controls (F10)")))
             {
                 ShowControls();
             }
-            if (ImGui::Button("Frame effect"))
+            if (ImGui::Button(Label("Frame effect")))
             {
                 Fit();
             }
             ImGui::SameLine();
-            ImGui::Checkbox("Grid", &grid);
+            ImGui::Checkbox(Label("Grid"), &grid);
             ImGui::SameLine();
-            ImGui::TextDisabled("Drag to orbit  /  Scroll to zoom");
+            ImGui::TextDisabled("%s", Tr("Drag to orbit  /  Scroll to zoom"));
             auto area = ImGui::GetContentRegionAvail();
             ImGui::InvisibleButton("Orbit", {std::max(1.f, area.x), std::max(1.f, area.y)});
             if (ImGui::IsItemActive())

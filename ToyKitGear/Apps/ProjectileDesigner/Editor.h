@@ -12,9 +12,12 @@
 #include "ToyLib.h"
 #include <imgui_stdlib.h>
 #include <deque>
+#include "GearUI/Text.h"
 
 namespace studio::projectile_editor {
 using namespace toy::kit;
+using toy::kit::gear::Label;
+using toy::kit::gear::Tr;
 
 struct Editor
 {
@@ -71,9 +74,9 @@ struct Editor
     void Save()
     {
         if (id.empty() || id.find_first_not_of("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_") != std::string::npos)
-            throw std::invalid_argument("Use letters, digits and _ for the name.");
+            throw std::invalid_argument(Tr("Use letters, digits and _ for the name."));
         if (std::find(particles.begin(), particles.end(), draft.particle) == particles.end())
-            throw std::invalid_argument("Select an available particle.");
+            throw std::invalid_argument(Tr("Select an available particle."));
         const auto file = Directory() / (id + ".json");
         ValidateProjectileAsset(asset);
         std::map<std::string, std::string> changes;
@@ -81,7 +84,7 @@ struct Editor
         if (!draft.groupScript.empty())
         {
             if (changes.contains(draft.groupScript) && changes.at(draft.groupScript) != asset.groupSource)
-                throw std::runtime_error("Use different filenames for different scripts.");
+                throw std::runtime_error(Tr("Use different filenames for different scripts."));
             changes[draft.groupScript] = asset.groupSource;
         }
         std::vector<std::string> written;
@@ -94,7 +97,7 @@ struct Editor
                 if (replace)
                 {
                     if (ReadProjectileScript(file, name) != originals.at(name))
-                        throw std::runtime_error("Script changed on disk. Reload " + name);
+                        throw std::runtime_error(Tr("Script changed on disk. Reload ") + name);
                     if (source == originals.at(name)) continue;
                 }
                 WriteText(path, source, replace);
@@ -118,7 +121,7 @@ struct Editor
         opened = file;
         original = ProjectileJson(draft);
         dirty = false;
-        status = "Saved " + id;
+        status = Tr("Saved ") + id;
     }
 
     void RefreshScripts()
@@ -168,7 +171,7 @@ struct Editor
                 auto action = tick(ctx);
                 if (shared ? action != "Orbit" && action != "Release"
                            : action != "Straight" && action != "Stop" && action != "Home")
-                    throw std::invalid_argument("Unknown action: " + action);
+                    throw std::invalid_argument(Tr("Unknown action: ") + action);
                 return action;
             }
             catch (const std::exception& e)
@@ -194,7 +197,7 @@ struct Editor
             Lock(), [this](const auto& source, bool shared) { return ScriptBehavior(source, shared); });
         for (size_t i = 0; i < effect->Count(); ++i)
             trails.emplace_back().push_back(effect->Shot(i).GetPosition());
-        status = "Playing";
+        status = Tr("Playing");
         play = false;
     }
 
@@ -210,7 +213,7 @@ struct Editor
                 effect.reset();
                 target.reset();
                 play = loop;
-                status = "Finished";
+                status = Tr("Finished");
                 return;
             }
             elapsed += dt;
@@ -227,45 +230,45 @@ struct Editor
 
     void Controls()
     {
-        ImGui::TextColored({.45f,.92f,.84f,1}, "PROJECTILE DESIGNER");
+        ImGui::TextColored({.45f,.92f,.84f,1}, "%s", Tr("PROJECTILE DESIGNER"));
         ImGui::BeginDisabled(dirty);
-        if (ImGui::BeginCombo("Game", game.filename().string().c_str()))
+        if (ImGui::BeginCombo(Label("Game"), game.filename().string().c_str()))
         {
             for (auto& g : games)
                 if (ImGui::Selectable(Utf8(g.filename()).c_str(), game == g)) pending = g;
             ImGui::EndCombo();
         }
-        if (ImGui::BeginCombo("Open", opened.stem().string().c_str()))
+        if (ImGui::BeginCombo(Label("Open"), opened.stem().string().c_str()))
         {
             for (auto& name : ids)
                 if (ImGui::Selectable(name.c_str())) pendingFile = Directory() / (name + ".json");
             ImGui::EndCombo();
         }
-        if (ImGui::Button("New")) Open({});
+        if (ImGui::Button(Label("New"))) Open({});
         ImGui::EndDisabled();
         ImGui::SameLine();
-        if (ImGui::Button(dirty ? "Discard changes" : "Reload")) Open(opened);
+        if (ImGui::Button(dirty ? Label("Discard changes") : Label("Reload"))) Open(opened);
         ImGui::SameLine();
-        if (ImGui::Button("Save") && !game.empty()) Save();
-        dirty |= ImGui::InputText("Name", &id);
+        if (ImGui::Button(Label("Save")) && !game.empty()) Save();
+        dirty |= ImGui::InputText(Label("Name"), &id);
         ImGui::TextWrapped("%s", status.c_str());
         if (!diagnostic.empty()) ImGui::TextWrapped("%s", diagnostic.c_str());
-        if (ImGui::Button("Play / Restart")) play = true;
+        if (ImGui::Button(Label("Play / Restart"))) play = true;
         ImGui::SameLine();
-        if (ImGui::Button("Stop")) Stop();
+        if (ImGui::Button(Label("Stop"))) Stop();
         ImGui::SameLine();
-        ImGui::Checkbox("Loop", &loop);
+        ImGui::Checkbox(Label("Loop"), &loop);
         ImGui::SameLine();
         ImGui::Text("%.2f s", elapsed);
-        ImGui::SeparatorText("Appearance");
-        if (ImGui::BeginCombo("Particle", draft.particle.c_str()))
+        ImGui::SeparatorText(Tr("Appearance"));
+        if (ImGui::BeginCombo(Label("Particle"), draft.particle.c_str()))
         {
             for (auto& name : particles)
                 if (ImGui::Selectable(name.c_str())) { draft.particle = name; dirty = true; }
             ImGui::EndCombo();
         }
-        ImGui::SeparatorText("Flight");
-        if (ImGui::RadioButton("Single", !draft.orbit) && draft.orbit)
+        ImGui::SeparatorText(Tr("Flight"));
+        if (ImGui::RadioButton(Label("Single"), !draft.orbit) && draft.orbit)
         {
             draft.orbit.reset();
             draft.groupScript.clear();
@@ -273,46 +276,46 @@ struct Editor
             dirty = true;
         }
         ImGui::SameLine();
-        if (ImGui::RadioButton("Barrage", draft.orbit.has_value()) && !draft.orbit)
+        if (ImGui::RadioButton(Label("Barrage"), draft.orbit.has_value()) && !draft.orbit)
         {
             draft.orbit.emplace();
             draft.motion.chargeSec = 0;
             dirty = true;
         }
         auto field = [&](const char* label, float& value) { dirty |= ImGui::DragFloat(label, &value, .05f, 0, 1000); };
-        field("Speed", draft.motion.speed);
-        field("Lifetime (s)", draft.flightSec);
-        if (!draft.orbit) field("Charge (s)", draft.motion.chargeSec);
-        field("Homing", draft.motion.homingRate);
+        field(Label("Speed"), draft.motion.speed);
+        field(Label("Lifetime (s)"), draft.flightSec);
+        if (!draft.orbit) field(Label("Charge (s)"), draft.motion.chargeSec);
+        field(Label("Homing"), draft.motion.homingRate);
         if (draft.orbit)
         {
             auto& o = *draft.orbit;
-            if (ImGui::Button("Ring")) { o = {}; dirty = true; }
+            if (ImGui::Button(Label("Ring"))) { o = {}; dirty = true; }
             ImGui::SameLine();
-            if (ImGui::Button("Fan")) { o = {9,.4f,0,0,30,120,true}; dirty = true; }
+            if (ImGui::Button(Label("Fan"))) { o = {9,.4f,0,0,30,120,true}; dirty = true; }
             ImGui::SameLine();
-            if (ImGui::Button("Spiral")) { o = {16,2,.2f,.06f,0,360,true}; dirty = true; }
-            dirty |= ImGui::DragInt("Count", &o.count, 1, 1, MaxProjectileCount, "%d", ImGuiSliderFlags_AlwaysClamp);
-            field("Radius", o.radius);
-            dirty |= ImGui::DragFloat("Start height", &o.startHeight, .05f);
-            dirty |= ImGui::SliderFloat("Start angle", &o.startDeg, -180, 180);
-            dirty |= ImGui::SliderFloat("Arc", &o.arcDeg, 1, 360);
-            field("Orbit (s)", o.orbitSec);
-            field("Interval (s)", o.intervalSec);
-            dirty |= ImGui::Checkbox("Radial release", &o.radial);
+            if (ImGui::Button(Label("Spiral"))) { o = {16,2,.2f,.06f,0,360,true}; dirty = true; }
+            dirty |= ImGui::DragInt(Label("Count"), &o.count, 1, 1, MaxProjectileCount, "%d", ImGuiSliderFlags_AlwaysClamp);
+            field(Label("Radius"), o.radius);
+            dirty |= ImGui::DragFloat(Label("Start height"), &o.startHeight, .05f);
+            dirty |= ImGui::SliderFloat(Label("Start angle"), &o.startDeg, -180, 180);
+            dirty |= ImGui::SliderFloat(Label("Arc"), &o.arcDeg, 1, 360);
+            field(Label("Orbit (s)"), o.orbitSec);
+            field(Label("Interval (s)"), o.intervalSec);
+            dirty |= ImGui::Checkbox(Label("Radial release"), &o.radial);
             if (draft.groupScript.empty() && o.orbitSec + (o.count-1)*o.intervalSec >= draft.flightSec)
-                ImGui::TextWrapped("Some shots expire before release.");
+                ImGui::TextWrapped("%s", Tr("Some shots expire before release."));
             Script("Group Behavior", draft.groupScript, asset.groupSource, "Group",
                    "return {onTick = function(self, ctx)\n  if ctx.elapsed < 0.5 then return 'Orbit' end\n  return 'Release'\nend}");
         }
         Script("Individual Behavior", draft.individualScript, asset.individualSource, "Individual",
                "return {onTick = function(self, ctx)\n  if ctx.elapsed < .2 then return 'Straight' end\n  if ctx.elapsed < .5 then return 'Stop' end\n  return 'Home'\nend}");
-        ImGui::SeparatorText("Preview");
-        if (ImGui::Checkbox("Lock target", &aiming) && aiming) play = true;
-        ImGui::DragFloat3("Target", &aim.x, .1f);
-        ImGui::DragFloat3("Caster", &center.x, .1f);
-        ImGui::SliderFloat("Zoom", &distance, 2, 120);
-        ImGui::SliderFloat("Elevation", &pitch, .1f, 1.56f);
+        ImGui::SeparatorText(Tr("Preview##View"));
+        if (ImGui::Checkbox(Label("Lock target"), &aiming) && aiming) play = true;
+        ImGui::DragFloat3(Label("Target##Aim"), &aim.x, .1f);
+        ImGui::DragFloat3(Label("Caster"), &center.x, .1f);
+        ImGui::SliderFloat(Label("Zoom"), &distance, 2, 120);
+        ImGui::SliderFloat(Label("Elevation##Camera"), &pitch, .1f, 1.56f);
     }
 
     fs::path pendingFile;
@@ -321,10 +324,10 @@ struct Editor
     {
         ImGui::PushID(label);
         std::string selected;
-        if (ImGui::BeginCombo(label, name.empty() ? "Built-in" : name.c_str()))
+        if (ImGui::BeginCombo(Label(label), name.empty() ? Tr("Built-in") : name.c_str()))
         {
-            if (ImGui::Selectable("Built-in")) { name.clear(); code.clear(); dirty = true; }
-            if (ImGui::Selectable("New Lua..."))
+            if (ImGui::Selectable(Label("Built-in"))) { name.clear(); code.clear(); dirty = true; }
+            if (ImGui::Selectable(Label("New Lua...")))
             {
                 name = (id.empty() ? "Projectile" : id) + suffix + ".lua";
                 code = example;
@@ -336,7 +339,7 @@ struct Editor
         }
         if (!name.empty() || !code.empty())
         {
-            dirty |= ImGui::InputText("Lua file", &name);
+            dirty |= ImGui::InputText(Label("Lua file"), &name);
             ImGui::TextDisabled("%s", label[0] == 'G' ? "Orbit / Release [, deg/s, height/s]" : "Straight / Stop / Home");
             dirty |= ImGui::InputTextMultiline("##Lua", &code, {-1,110});
         }
@@ -354,7 +357,7 @@ struct Editor
     void Draw()
     {
         const auto size = ImGui::GetIO().DisplaySize;
-        const float width = std::min(440.f, size.x * .49f);
+        const float width = std::min(27.f * ImGui::GetFontSize(), size.x * .49f);
         ImGui::SetNextWindowPos({size.x-width, 0});
         ImGui::SetNextWindowSize({width, size.y});
         if (ImGui::Begin("Projectile Designer", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove))
