@@ -1,5 +1,6 @@
 #include "KitCharacter/MotionController.h"
 #include "KitCharacter/Character.h"
+#include "KitProjectile/Projectile.h"
 #include "KitGameplay/MovementUtil.h"
 
 #include "Engine/Core/Actor.h"
@@ -707,6 +708,12 @@ void Character::HandleCollision(const CollisionEvent& event)
         return; // 同じチームからの攻撃は無視
     }
 
+    // 単体弾は弾側が接触順に対象を一つ選んで通知する。
+    if (dynamic_cast<Projectile*>(FromActor(other->GetOwner())))
+    {
+        return;
+    }
+
     // 攻撃コライダーが接触し続けている間は、一度だけ命中を通知する。
     if (std::find(mCurrentHitboxes.begin(), mCurrentHitboxes.end(), other) != mCurrentHitboxes.end())
     {
@@ -718,6 +725,11 @@ void Character::HandleCollision(const CollisionEvent& event)
         return;
     }
 
+    ReceiveColliderHit(other);
+}
+
+void Character::ReceiveColliderHit(toy::ColliderComponent* other)
+{
     const auto body = mCollider->GetBoundingVolume()->GetWorldAABB();
     const auto hitbox = other->GetBoundingVolume()->GetWorldAABB();
     const Vector3 position(

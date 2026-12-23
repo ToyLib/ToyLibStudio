@@ -2000,28 +2000,61 @@ void CheckProjectile(toy::Application& app)
     CHECK(ball.GetPosition() == Vector3::UnitZ);
 
     desc.hitParameters = {{"damage", 7}, {"fire", 2}};
-    TestProjectile hit(&app, desc);
-    hit.StartMotion(Vector3::UnitX, {.speed = 1});
-    hit.OnUpdate(.1f);
     const auto orc = character::ReadCharacter("Game/OniTaiji/KitGear/Characters/Orc.json");
-    Character receiver(&app, character::MakeEnemyCreateInfo(orc, character::EnemyTargeting::Fixed));
-    int received = 0;
-    receiver.OnAttackReceived().Connect([&](const AttackReceivedEvent& e) {
-        CHECK(e.parameters == desc.hitParameters);
-        ++received;
-    });
-    receiver.BindStatus(runtime::CharacterRegistry::ForProject("Game/OniTaiji", orc).status);
-    receiver.SetHitReceiver([](Character& target, const toy::IntParameters& hit) {
-        target.SetInt("hp", target.GetStatus()->hp - hit.GetInt("damage").value() - hit.GetInt("fire").value());
-    });
-    auto* projectile = hit.GetActor()->GetComponent<toy::ColliderComponent>();
-    receiver.OnCollision().Emit({projectile});
-    receiver.OnCollision().Emit({projectile});
-    CHECK(received == 1 && receiver.GetStatus()->hp == orc.parameters.GetInt("maxHp").value() - 9);
+    const auto status = runtime::CharacterRegistry::ForProject("Game/OniTaiji", orc).status;
+    // Actor の生成順だけを変える。複数接触では必ず最初の接触先だけが被弾する。
+    for (int count : {1, 2})
+    for (int shotIndex = 0; shotIndex <= count; ++shotIndex)
+    {
+        int received = 0;
+        std::unique_ptr<TestProjectile> shot;
+        std::vector<std::unique_ptr<Character>> targets;
+        for (int i = 0; i <= count; ++i)
+        {
+            if (i == shotIndex)
+            {
+                shot = std::make_unique<TestProjectile>(&app, desc);
+                continue;
+            }
+            auto& target = *targets.emplace_back(std::make_unique<Character>(
+                &app, character::MakeEnemyCreateInfo(orc, character::EnemyTargeting::Fixed)));
+            target.BindStatus(status);
+            target.OnAttackReceived().Connect([&](const AttackReceivedEvent& e) {
+                CHECK(e.parameters == desc.hitParameters);
+                ++received;
+            });
+            target.SetHitReceiver([](Character& body, const toy::IntParameters& hit) {
+                body.SetInt("hp", body.GetStatus()->hp - hit.GetInt("damage").value() - hit.GetInt("fire").value());
+            });
+        }
+        shot->StartMotion(Vector3::UnitX, {.speed = 1});
+        app.GetActorManager()->Update(.016f, false);
+        auto* projectile = shot->GetActor()->GetComponent<toy::ColliderComponent>();
+        CHECK(projectile->GetEnabled());
+        // 物理判定と同じく双方に記録し、後から生成した敵を先に接触させる。
+        for (auto it = targets.rbegin(); it != targets.rend(); ++it)
+        {
+            auto* hurt = (*it)->GetActorHandle().Resolve()->GetComponent<toy::ColliderComponent>();
+            CHECK(hurt == (*it)->GetBodyCollider());
+            projectile->Collided(hurt);
+            hurt->Collided(projectile);
+        }
+        app.GetActorManager()->Update(.016f, false);
+        CHECK(shot->HasHitCharacter() && !projectile->GetEnabled());
+        app.GetActorManager()->Update(.016f, false);
+        CHECK(received == 1);
+        for (const auto& target : targets)
+        {
+            const int damage = target == targets.back() ? 9 : 0;
+            CHECK(target->GetStatus()->hp == orc.parameters.GetInt("maxHp").value() - damage);
+        }
+    }
 
     toy::Actor enemy(&app);
     auto* hurt = enemy.CreateComponent<toy::ColliderComponent>();
     hurt->SetFlags(toy::C_ENEMY_TEAM | toy::C_HURTBOX);
+    TestProjectile hit(&app, desc);
+    hit.OnUpdate(.1f);
     hit.OnCollision().Emit({hurt});
     CHECK(hit.HasHitCharacter() && !hit.GetActor()->GetComponent<toy::ColliderComponent>()->GetEnabled());
 

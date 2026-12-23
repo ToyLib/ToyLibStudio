@@ -160,7 +160,9 @@ private:
     friend class detail::CharacterCombat;
     void StopAttacking() override;
     bool MoveUntilWall(Vector3 step);
+    friend class Projectile;
     void HandleCollision(const CollisionEvent& event);
+    void ReceiveColliderHit(toy::ColliderComponent* other);
 
     void UpdateMode();
     void UpdateMovableRecovery();

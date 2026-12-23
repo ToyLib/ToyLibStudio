@@ -1,4 +1,5 @@
 #include "KitProjectile/Projectile.h"
+#include "KitCharacter/Character.h"
 
 #include "Engine/Core/Application.h"
 #include "Physics/BoundingVolumeComponent.h"
@@ -104,14 +105,16 @@ void Projectile::HandleCollision(const CollisionEvent& event)
     const uint32_t otherTeam = other->GetFlags() & teams;
 
     bool character = false;
+    Character* receiver = nullptr;
     if (other->HasFlag(toy::C_HURTBOX) && otherTeam != 0 && otherTeam != selfTeam)
     {
-        const auto* target = FromActor(other->GetOwner());
+        auto* target = FromActor(other->GetOwner());
         if (target && (!target->IsActive() || target->IsDefeated()))
         {
             return;
         }
         character = true;
+        receiver = dynamic_cast<Character*>(target);
     }
     else if (!other->HasFlag(toy::C_WALL) || otherTeam != 0)
     {
@@ -121,6 +124,11 @@ void Projectile::HandleCollision(const CollisionEvent& event)
     mHit = true;
     mHitCharacter = character;
     SetCollisionEnabled(false);
+    // 通知先で別の接触が発生しても、同じ弾を二度適用しない。
+    if (receiver && mHitbox->HasFlag(toy::C_HITBOX))
+    {
+        receiver->ReceiveColliderHit(mHitbox);
+    }
 }
 
 //=============================================================================

@@ -58,6 +58,10 @@ ball.SetVisible(true);
 
 `orbit.startHeight` は初期の高さです。グループの C++ Behavior は `ctx.orbit` の `angularDegPerSec` と `verticalPerSec` に書き込めます。Lua では Action 名の後に同じ順で角速度と上下速度を返します。[Heal の例](../../../Game/OniTaiji/KitGear/Scripts/Projectiles/HealSpiral.lua) は離脱せず、寿命まで周回します。
 
+## 飛翔体の命中
+
+攻撃判定を持つ `Projectile` は、接触リストで最初に見つかった有効な相手チームの被弾判定か壁で命中を確定します。複数の敵に同時に重なっても、1 発がダメージを与えるのは最大 1 体です。壁が先なら敵には当たりません。被弾の確認には `Character::OnAttackReceived()`、HP が減ったことの確認には `Character::OnDamaged()` を使います。
+
 ## 飛翔体の直進と追尾
 
 [ProjectileMotion](../../../ToyKit/include/KitProjectile/ProjectileMotion.h) を使う場合は、発射時に一度だけ軌道を設定します。既存の `SetPosition()` で独自の軌道を与える使い方も維持しています。
