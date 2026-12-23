@@ -25,6 +25,8 @@ public:
         mBehavior = std::move(behavior);
         mElapsed = 0;
     }
+    void SetDirection(Vector3 direction) { mDirection = direction; }
+    void ContinueStraight() { mBehavior = {}; mHomingRate = 0; }
     bool IsCharging() const { return mChargeRemaining > 0.f; }
     // 1 回の更新で適用するワールド変位。溜めが終了する更新もゼロ。
     Vector3 StepDisplacement(const Vector3& position, float dt, const ColliderComponent* lockedTarget = nullptr);

@@ -1867,6 +1867,60 @@ void CheckProjectile(toy::Application& app)
     hit.OnCollision().Emit({hurt});
     CHECK(hit.HasHitCharacter() && !hit.GetActor()->GetComponent<toy::ColliderComponent>()->GetEnabled());
 
+    // グループの欠員、命中と離脱の競合、接線方向への引き継ぎを実アクターで確認する。
+    for (bool lua : {false, true})
+    {
+        const OrbitDesc orbit{8, 2.f, 1.f, .125f};
+        int ticks = 0;
+        ProjectileBehavior controller = lua
+            ? LuaProjectileBehavior("function onTick(t) if t >= 1 then return 'Release' end return 'Orbit' end")
+            : ProjectileBehavior([](const FlightContext& ctx) { return ctx.elapsed >= 1 ? "Release" : "Orbit"; });
+        ProjectileGroup group(GroupBehavior(orbit, 4, [&](const FlightContext& ctx) {
+            ++ticks;
+            return controller(ctx);
+        }));
+        std::vector<std::unique_ptr<TestProjectile>> shots;
+        desc.lifeTime = 3;
+        for (int i = 0; i < 8; ++i)
+        {
+            auto& shot = shots.emplace_back(std::make_unique<TestProjectile>(&app, desc));
+            shot->StartMotion(Vector3::UnitZ, {.speed = 4});
+            group.Attach(i, *shot);
+        }
+        shots[3].reset();
+        auto step = [&] {
+            group.Update(.125f, Vector3::Zero);
+            for (auto& shot : shots)
+            {
+                if (!shot) continue;
+                shot->UpdateMotion(.125f);
+                shot->OnUpdate(.125f);
+            }
+        };
+        for (int i = 0; i < 7; ++i) step();
+        shots[1]->OnCollision().Emit({hurt});
+        const auto impact = shots[1]->GetPosition();
+        step();
+        const auto last = shots[0]->GetPosition();
+        CHECK(ticks == 8 && !group.Empty() && std::abs(last.LengthSq() - 4.f) < .0001f);
+        CHECK((shots[4]->GetPosition() + last).LengthSq() < .0001f);
+        step();
+        const auto delta = shots[0]->GetPosition() - last;
+        CHECK(std::abs(delta.LengthSq() - .25f) < .0001f && std::abs(Vector3::Dot(delta, last)) < .0001f);
+        CHECK(shots[1]->HasHit() && shots[1]->GetPosition() == impact);
+        for (int i = 0; i < 6; ++i) step();
+        CHECK(group.Empty() && ticks == 8 && shots[0]->GetElapsed() == 1.875f);
+    }
+    desc.lifeTime = 1;
+    TestProjectile orphan(&app, desc);
+    orphan.StartMotion(Vector3::UnitX, {.speed = 4}, nullptr, [](const FlightContext&) { return "Stop"; });
+    {
+        ProjectileGroup group(GroupBehavior({}, 4));
+        group.Attach(0, orphan);
+    }
+    orphan.UpdateMotion(.25f);
+    CHECK(orphan.GetPosition() == Vector3::UnitZ);
+
     TestProjectile expired(&app, desc);
     expired.StartMotion(Vector3::UnitX, {.speed = 1});
     expired.OnUpdate(1.f);

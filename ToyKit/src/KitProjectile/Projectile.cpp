@@ -32,7 +32,7 @@ Projectile::Projectile(toy::Application* app, const ProjectileDesc& desc)
 void Projectile::StartMotion(Vector3 direction, ProjectileMotionDesc desc, const ColliderComponent* target,
                              ProjectileBehavior behavior)
 {
-    if (HasHit() || IsExpired())
+    if (HasHit() || IsExpired() || mGrouped || mGroupStep)
     {
         return;
     }
@@ -51,6 +51,15 @@ void Projectile::UpdateMotion(float dt, const ColliderComponent* lockedTarget)
     {
         return;
     }
+    if (!(dt > 0)) return;
+    // 離脱フレームも最後のグループ指示だけを適用する。
+    if (mGroupStep)
+    {
+        mMove->MoveBy(*mGroupStep - GetPosition());
+        mGroupStep.reset();
+        return;
+    }
+    if (mGrouped) return;
     const bool charging = mMotion->IsCharging();
     const auto displacement = mMotion->StepDisplacement(GetPosition(), dt, lockedTarget);
     if (!charging)

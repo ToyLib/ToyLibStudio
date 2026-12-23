@@ -53,6 +53,7 @@
 // KitProjectile
 #include "KitProjectile/ProjectileDesc.h"
 #include "KitProjectile/Projectile.h"
+#include "KitProjectile/ProjectileGroup.h"
 
 // KitGameplay
 #include "KitGameplay/Interaction.h"

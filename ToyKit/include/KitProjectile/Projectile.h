@@ -56,6 +56,9 @@ protected:
     void OnUpdate(float deltaTime) override;
 
 private:
+    friend class ProjectileGroup;
+    bool mGrouped = false;
+    std::optional<Vector3> mGroupStep;
     toy::AgentMoveComponent* mMove { nullptr };
     std::optional<ProjectileMotion> mMotion;
     TargetHandle mShooter;
