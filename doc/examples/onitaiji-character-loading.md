@@ -95,7 +95,7 @@ Field/Layout.json の spawners[].type = "Cactoro"
 ```cpp
 using namespace toy::kit::character;
 
-std::unique_ptr<Agent<Character>> MakeCactoro(
+std::unique_ptr<TypedAgent<Character>> MakeCactoro(
     toy::Application* app, const Vector3& pos, toy::kit::Prefab* target)
 {
     const auto loaded = LoadCharacter(*app, "KitGear/Characters/Cactoro.json");

@@ -58,7 +58,6 @@ public:
     void UpdatePlayer(float dt);
     runtime::CharacterRuntime* PlayerRuntime();
     void SetNPCDialogue(Prefab* speaker, bool playing);
-    AgentStates* PlayerStates() { return mOwnedPlayer ? mOwnedPlayer->States() : nullptr; }
     void Refresh();
     const auto& Definitions() const { return mDefinitions; }
 

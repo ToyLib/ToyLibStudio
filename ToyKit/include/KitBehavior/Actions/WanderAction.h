@@ -14,15 +14,10 @@ public:
     WanderAction(int clip, float blendSec, float radius)
         : mClip(clip), mBlendSec(blendSec), mRadius(radius) {}
 
-    void OnResume(const ActionContext& ctx) override
-    {
-        ctx.body.CrossFadeAnimation(mClip, mBlendSec);
-    }
-
     void OnEnter(const ActionContext& ctx) override
     {
         mDestination = ctx.homePosition + PickRandomDirectionXZ() * mRadius;
-        OnResume(ctx);
+        ctx.body.CrossFadeAnimation(mClip, mBlendSec);
     }
 
     void OnUpdate(const ActionContext& ctx, float dt) override

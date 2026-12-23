@@ -12,14 +12,9 @@ public:
     FleeAction(int clip, float blendSec, float speed, float stopRange)
         : mClip(clip), mBlendSec(blendSec), mSpeed(speed), mStopRange(stopRange) {}
 
-    void OnResume(const ActionContext& ctx) override
-    {
-        ctx.body.CrossFadeAnimation(mClip, mBlendSec);
-    }
-
     void OnEnter(const ActionContext& ctx) override
     {
-        OnResume(ctx);
+        ctx.body.CrossFadeAnimation(mClip, mBlendSec);
     }
 
     void OnUpdate(const ActionContext& ctx, float dt) override

@@ -121,7 +121,7 @@ void SceneCharacters::SetPlayer(Prefab& body, bool placed)
     mScene.GetStage().ConstrainToPlayArea(body);
 }
 
-// 初回 Enter の通知もここでシーンに移す。旧 Agent は従来どおり更新する。
+// 初回 Enter の通知もここでシーンに移す。CharacterRuntime 以外の Agent は Update で更新する。
 void SceneCharacters::AttachEvents(IAgent& agent)
 {
     if (auto* actor = dynamic_cast<runtime::CharacterRuntime*>(&agent))

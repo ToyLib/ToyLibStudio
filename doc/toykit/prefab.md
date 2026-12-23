@@ -9,25 +9,25 @@
 ## 1. 全体像
 
 ```
-Agent<TPrefab>
+TypedAgent<TPrefab>（ゲーム側で実装）
   ├─ TPrefab（Character / Projectile / StaticObject）
   └─ IBehavior（省略可）
 ```
 
 - **Prefab** は位置・向き・衝突通知などを提供する身体の基底です。`Character` は HP や移動、戦闘の機能も持ちます。
 
-- **IBehavior** は「行動」。`OnStart`/`OnUpdate`/`OnInput`/`OnCollision` の4フックを持ち、
+- **IBehavior** は「行動」。`OnStart`/`OnUpdate`/`OnInput` のフックを持ち、
   `Prefab&` 越しに動く。Prefab を継承せずに差し替えできる。
-- 多くの場合、`toy::kit::Agent<TPrefab>` という汎用ラッパーが両者を束ねる。
-  **新しいキャラを追加するとき、まず「専用の Game Logic クラスを書かずに Agent + IBehavior だけで足りないか」を検討する。**
+- 身体と行動は `toy::kit::TypedAgent<TPrefab>` を実装したクラスが束ねる。実装例は[第3章の使用例](../reference/toykit/03-kit-behavior.md#使用例)の `BehaviorAgent`。
+  **新しいキャラを追加するとき、まず「CharacterDesc と Character Designer で表せないか」を検討する。**
 
 ### どれを使うか迷ったら
 
 | ケース | 選択肢 |
 |---|---|
-| 同じ体で「近づいたら追いかけてくる」等、既存の汎用 IBehavior で表現できる敵が複数いる | `Agent<TPrefab>` + 既存の `IBehavior`（例: `ChaseBehavior`） |
-| 敵固有の行動だが、他の敵とは体だけ違って行動ロジックは同じ | `Agent<TPrefab>` + 新規の専用 `IBehavior`（複数体で使うなら ToyKit 側へ） |
-| ゲーム固有の入力や通知処理（Scene に Signal を出す等） | `Agent<TPrefab>` + ゲーム側専用の `IBehavior`（.cpp ローカル可） |
+| 同じ体で「近づいたら追いかけてくる」等、既存の汎用 IBehavior で表現できる敵が複数いる | `BehaviorAgent` + 既存の `IBehavior`（例: `ChaseBehavior`） |
+| 敵固有の行動だが、他の敵とは体だけ違って行動ロジックは同じ | `BehaviorAgent` + 新規の専用 `IBehavior`（複数体で使うなら ToyKit 側へ） |
+| ゲーム固有の入力や通知処理（Scene に Signal を出す等） | `BehaviorAgent` + ゲーム側専用の `IBehavior`（.cpp ローカル可） |
 | メッシュ+コライダーを置くだけ（動かない） | `toy::kit::StaticObject` を直接使う（Behavior もラッパークラスも不要） |
 
 ---
@@ -112,7 +112,7 @@ OniTaiji では非戦闘 NPC の配置も JSON の `npcs` に記述する。Play
 
 ## 4. パターンB: 標準 NPC を追跡させる
 
-Character Designer で NPC の `behavior.routine` を `Chase` に設定すると、対象を追う非戦闘 NPC になります。コードで行動を指定する場合も同じ生成関数を使えます。
+Character Designer で作った NPC の定義を読み込み、生成関数に渡します。
 
 ```cpp
 #include "ToyKit.h"
@@ -121,12 +121,11 @@ std::unique_ptr<toy::kit::IAgent> MakeWolf(
     toy::Application* app, const toy::kit::CharacterDesc& wolf,
     const Vector3& pos, toy::kit::Prefab* target)
 {
-    namespace ch = toy::kit::character;
-    return ch::CreateNPC(wolf, ch::Routine::Chase, app, pos, target);
+    return toy::kit::character::CreateNPC(wolf, app, pos, target);
 }
 ```
 
-定義の行動をそのまま使う場合は `ch::CreateNPC(wolf, app, pos, target)` とします。手動で生成した場合は呼び出し側で所有し、`Update(dt)` を呼びます。
+手動で生成した場合は呼び出し側で所有し、`Update(dt)` を呼びます。
 
 ## 5. パターンC: 専用の IBehavior を書く（架空の Walker の例）
 
@@ -174,15 +173,14 @@ private:
 
 } // namespace
 
-std::unique_ptr<toy::kit::Agent<toy::kit::Character>> MakeWalker(
+std::unique_ptr<BehaviorAgent> MakeWalker(
     toy::Application* app, const toy::kit::CharacterCreateInfo& desc, const Vector3& position)
 {
-    auto walker = std::make_unique<toy::kit::Agent<toy::kit::Character>>(
-        app, std::make_unique<IdleWalkBehavior>(), desc);
-    walker->GetBody().SetPosition(position);
-    return walker;
+    return std::make_unique<BehaviorAgent>(app, desc, std::make_unique<IdleWalkBehavior>(), position);
 }
 ```
+
+`BehaviorAgent` は[第3章の使用例](../reference/toykit/03-kit-behavior.md#使用例)のクラスです。
 
 ポイント:
 - `IBehavior` は `Prefab&` だけを見るので、`Character` 固有メソッドが必要なければ `static_cast` すら要らない。
@@ -192,9 +190,9 @@ std::unique_ptr<toy::kit::Agent<toy::kit::Character>> MakeWalker(
 
 ## 6. パターンD: プレイヤーを操作する
 
-標準の `character::CreatePlayer` は `std::unique_ptr<Agent<Character>>` を返します。[プレイヤーの生成・入力・更新例](character-workflow.md)を参照してください。
+標準のプレイヤーは `IScene::SpawnLayoutPlayer()` で生成します。[プレイヤーの生成・入力・更新例](character-workflow.md)を参照してください。
 
-[CreatePlayer の実装](../../ToyKit/src/KitCharacter/Control/Player.cpp)では `OnPlayModeChanged` を購読し、自由移動時は Orbit、ロックオン時は Follow にカメラを切り替えます。ゲーム固有の入力処理は `IBehavior::OnInput` に実装できます。
+[プレイヤーのカメラ接続](../../ToyKit/src/KitCharacter/Control/Player.cpp)では `OnPlayModeChanged` を購読し、自由移動時は Orbit、ロックオン時は Follow にカメラを切り替えます。ゲーム固有の入力処理は `IBehavior::OnInput` に実装できます。
 
 ## 7. Scene への組み込み
 

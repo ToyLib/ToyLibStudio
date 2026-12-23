@@ -33,7 +33,7 @@
 
 ## 旧 Agent 実装の参考資料
 
-以下は移行前の例。現行の編集には上の対応表を使う。
+以下は移行前の例。現行の編集には上の対応表を使う。ここに出てくる `Agent<Character>` は削除した。
 
 
 Cactoro・Bunny・Dino・Orc はすべて `Agent<Character>`。見た目や当たり判定は

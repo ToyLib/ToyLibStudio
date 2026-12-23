@@ -68,7 +68,7 @@ Scene Editor で `RefreshCharacters()` を呼ぶと、KitGear のキャラクタ
 
 `CharacterDesc` は C++ と JSON で共有する作品定義、`CharacterCreateInfo` は身体の生成設定、`Character` は実行時の身体です。人間も動物も同じ `Character` を使います。
 
-`Agent<Character>` が身体と任意の `IBehavior` を所有します。身体の型にかかわらず、行動は `Prefab&` を介して操作できます。追跡などに必要なセンサーは身体側で有効にします。異なる身体を持つ Agent を共通に扱うときは [IAgent](../reference/toykit/03-kit-behavior.md) を使います。
+`TypedAgent<Character>` を実装するクラス（標準では `CharacterRuntime`）が身体と行動を所有します。身体の型にかかわらず、行動は `Prefab&` を介して操作できます。追跡などに必要なセンサーは身体側で有効にします。異なる身体を持つ Agent を共通に扱うときは [IAgent](../reference/toykit/03-kit-behavior.md) を使います。
 
 ## 4. Scene 間の遷移
 
@@ -85,12 +85,12 @@ Scene Editor で `RefreshCharacters()` を呼ぶと、KitGear のキャラクタ
 
 ## 5. まとめ: 「ゲームを作る」とは
 
-上記の基本形（Scene 4フェーズ + Agent/IBehavior + Scene 遷移）が土台としてできあがっている。
+上記の基本形（Scene 4フェーズ + IAgent/IBehavior + Scene 遷移）が土台としてできあがっている。
 ここから先、具体的なゲームを作る作業は主に:
 
 1. 新しいキャラが要れば、既存Behaviorの使い回し or 新規Behaviorを書く（[prefab.md](prefab.md) のチェックリスト参照）
 2. 新しいSceneが要れば、4フェーズを埋める
 3. Scene遷移・スポーン条件をゲームの仕様に合わせて書き足す
 
-の3つを積み重ねていくことになる。土台側（Prefab/Agent/IBehavior/ISceneの4フェーズ）に新しい
+の3つを積み重ねていくことになる。土台側（Prefab/IAgent/IBehavior/ISceneの4フェーズ）に新しい
 概念を足すのは、既存の型で表現できない・2件目以降の本当の利用者が出てきたときだけでよい。

@@ -7,7 +7,7 @@ namespace toy::kit {
 
 enum class FollowState { Idle, Follow, CatchUp };
 
-// 視界によらず追従する。単体では SetTarget、AgentStates の共有情報では SetLeader を使う。
+// 視界によらず追従する。追従先は SetTarget で指定する。
 class FollowBehavior : public CompositeBehavior<FollowState>
 {
 public:

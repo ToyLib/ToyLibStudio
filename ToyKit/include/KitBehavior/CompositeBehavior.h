@@ -2,7 +2,7 @@
 
 #include "KitBehavior/ActionDuration.h"
 #include "KitBehavior/IAction.h"
-#include "KitBehavior/AgentStates.h"
+#include "KitBehavior/IBehavior.h"
 #include "KitCore/KitStateMachine.h"
 
 #include <cstdlib>
@@ -25,46 +25,17 @@ namespace toy::kit {
 template<class State>
 class CompositeBehavior : public IBehavior
 {
-protected:
-    enum class TargetSource { Target, Leader };
-    CompositeBehavior(State initial, TargetSource source) : mInitial(initial), mSource(source) {}
-
 public:
     using Condition = std::function<bool(const ActionContext&)>;
 
-    explicit CompositeBehavior(State initial) : CompositeBehavior(initial, TargetSource::Target) {}
+    explicit CompositeBehavior(State initial) : mInitial(initial) {}
     CompositeBehavior(const CompositeBehavior&) = delete;
     CompositeBehavior& operator=(const CompositeBehavior&) = delete;
 
     // 追跡を解除するときは nullptr を渡す。対象の破棄後も行動側では対象なしとして扱う。
     void SetTarget(Prefab* target) { SetTarget(target ? target->GetTargetHandle() : TargetHandle{}); }
-    void SetTarget(TargetHandle target)
-    {
-        if (auto* ctx = StateContext())
-        {
-            if (mSource == TargetSource::Leader)
-            {
-                ctx->SetLeader(std::move(target));
-            }
-            else
-            {
-                ctx->SetTarget(std::move(target));
-            }
-        }
-        else
-        {
-            mTarget = std::move(target);
-        }
-    }
-    TargetHandle GetTarget() const
-    {
-        const auto* ctx = StateContext();
-        if (!ctx)
-        {
-            return mTarget;
-        }
-        return mSource == TargetSource::Leader ? ctx->LeaderRef() : ctx->TargetRef();
-    }
+    void SetTarget(TargetHandle target) { mTarget = std::move(target); }
+    TargetHandle GetTarget() const { return mTarget; }
 
     State GetState() const { return mFSM.GetState(); }
 
@@ -128,7 +99,7 @@ public:
     {
         mBody = &body;
         // 配置済みの座標を、徘徊や帰還の基準として記録する。
-        mHomePosition = StateContext() ? StateContext()->HomePosition() : body.GetPosition();
+        mHomePosition = body.GetPosition();
         assert(mActions.count(mInitial));
         for (const auto& rule : mTransitions)
         {
@@ -150,16 +121,6 @@ public:
                 [this, action] { action->OnExit(Context()); });
         }
         mFSM.Start(mInitial);
-    }
-
-    void OnExit(AgentContext&) override { mPaused = true; }
-
-    void OnEnter(AgentContext&) override
-    {
-        if (std::exchange(mPaused, false))
-        {
-            mActions.at(mFSM.GetState()).action->OnResume(Context());
-        }
     }
 
     void OnUpdate(Prefab&, float deltaTime) override
@@ -205,18 +166,10 @@ private:
 
     ActionContext Context() const
     {
-        auto* target = GetTarget().Resolve();
-        if (StateContext() && target && !target->IsActive())
-        {
-            target = nullptr;
-        }
-        return {*mBody, target, mFSM.GetTimer(), mDuration, mHomePosition};
+        return {*mBody, GetTarget().Resolve(), mFSM.GetTimer(), mDuration, mHomePosition};
     }
 
-    bool mPaused = false;
-
     State mInitial;
-    TargetSource mSource;
     Prefab* mBody { nullptr };
     TargetHandle mTarget;
     Vector3 mHomePosition { Vector3::Zero };

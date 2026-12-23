@@ -31,10 +31,6 @@ void IScene::SyncPlayerDialogue()
     {
         player->SetDialogue(playing);
     }
-    else if (auto* states = PlayerStates(); states && states->HasStates())
-    {
-        states->SetDialogue(playing);
-    }
 }
 
 void IScene::Tick(float deltaTime)

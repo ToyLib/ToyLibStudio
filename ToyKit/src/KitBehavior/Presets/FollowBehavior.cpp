@@ -6,7 +6,7 @@
 namespace toy::kit {
 
 FollowBehavior::FollowBehavior(const FollowBehaviorDesc& desc)
-    : CompositeBehavior(State::Idle, TargetSource::Leader)
+    : CompositeBehavior(State::Idle)
 {
     if (!(0 <= desc.stopDistance && desc.stopDistance < desc.startDistance &&
           desc.startDistance < desc.catchUpDistance && desc.stopDistance < desc.resumeDistance &&

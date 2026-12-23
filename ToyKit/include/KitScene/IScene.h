@@ -262,14 +262,13 @@ protected:
 
     // SpawnCharacters で一体だけ登録。返す本体はシーン退出までの参照。生成失敗・重複時は nullptr。
     template<class T>
-    T* SetPlayer(std::unique_ptr<Agent<T>> player)
+    T* SetPlayer(std::unique_ptr<TypedAgent<T>> player)
     {
         auto* body = player ? &player->GetBody() : nullptr;
         return mCharacters.OwnPlayer(std::move(player)) ? body : nullptr;
     }
 
     runtime::CharacterRuntime* PlayerRuntime() { return mCharacters.PlayerRuntime(); }
-    AgentStates* PlayerStates() { return mCharacters.PlayerStates(); }
     // ゲーム側が所有・更新する場合は本体だけを登録する。
     void SetCharacterPlayer(Prefab& body) { mCharacters.SetPlayer(body); }
     void RegisterInteraction(Prefab& target, InteractionDesc desc)

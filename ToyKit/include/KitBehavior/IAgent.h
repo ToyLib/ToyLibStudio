@@ -5,8 +5,6 @@
 
 namespace toy::kit {
 
-class AgentStates;
-
 //=============================================================================
 // IAgent
 //  本体の型が異なる Agent をシーンから一括で更新するための共通インターフェース。
@@ -23,8 +21,6 @@ public:
     virtual Prefab& GetBody() = 0;
     virtual const Prefab& GetBody() const = 0;
 
-    virtual AgentStates* States() { return nullptr; }
-    virtual const AgentStates* States() const { return nullptr; }
     virtual void Stop() {}
 
     // 遷移後は取得し直す。現在の状態が行動を持たない個体では nullptr を返す。固有の行動にアクセスする前に確認する。

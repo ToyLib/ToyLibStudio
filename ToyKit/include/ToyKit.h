@@ -77,7 +77,6 @@
 #include "KitBehavior/Actions/StrafeAction.h"
 #include "KitBehavior/Actions/WanderAction.h"
 #include "KitBehavior/Agent.h"
-#include "KitBehavior/MakeAgent.h"
 #include "KitBehavior/Presets/PatrolBehavior.h"
 #include "KitBehavior/Presets/ChaseBehaviorDesc.h"
 #include "KitBehavior/Presets/ChaseBehavior.h"

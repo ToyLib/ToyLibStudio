@@ -20,49 +20,11 @@
 #include "KitBehavior/Presets/FleeBehavior.h"
 #include "KitBehavior/Presets/ChaseBehavior.h"
 #include <cmath>
-#include <type_traits>
 #include "KitCharacter/Character.h"
-
-static_assert(std::is_convertible_v<std::unique_ptr<toy::kit::Agent<toy::kit::Character>>,
-                                    toy::kit::character::NPCFactory::result_type>);
 
 namespace tests {
 namespace {
 using namespace toy::kit;
-
-void AgentContracts()
-{
-    struct Probe : IBehavior
-    {
-        std::string log;
-        float startX = 0;
-        void OnStart(Prefab& body) override { startX = body.GetPosition().x; log += 'S'; }
-        void OnUpdate(Prefab&, float) override { log += 'U'; }
-        void OnInput(Prefab&, const toy::InputState&) override { log += 'I'; }
-        void OnCollision(Prefab&, const CollisionEvent&) override { log += 'C'; }
-    };
-    toy::Application app;
-    Agent<Body> empty(&app, nullptr);
-    CHECK(!empty.GetBehavior());
-    empty.ProcessInput({});
-    empty.Update(.1f);
-    empty.GetBody().OnCollision().Emit({});
-
-    auto behavior = std::make_unique<Probe>();
-    auto* probe = behavior.get();
-    Agent<Body> agent(&app, AgentPlacement{Vector3(7, 0, 0)}, std::move(behavior));
-    CHECK(agent.GetBehavior() == probe && probe->startX == 7);
-    auto frame = [&] {
-        agent.ProcessInput({});
-        agent.Update(.1f);
-        agent.GetBody().OnCollision().Emit({});
-    };
-    frame();
-    CHECK(probe->log == "SIUC");
-    agent.GetBody().Despawn();
-    frame();
-    CHECK(probe->log == "SIUC");
-}
 
 void StateMachineContracts()
 {
@@ -105,171 +67,6 @@ void StateMachineContracts()
         behavior.OnUpdate(body, .25f);
         CHECK(behavior.GetState() == (chance == 1 ? 1 : 2) && rolls == 1);
     }
-}
-
-struct StateRecorder final : IBehavior
-{
-    std::string& log;
-    char id;
-    Signal<int>& signal;
-    bool returnOnEntry = false;
-    StateRecorder(std::string& events, char name, Signal<int>& notifications)
-        : log(events), id(name), signal(notifications) {}
-    void Record(char event) { log += id; log += event; }
-    void OnStart(Prefab&) override { Record('S'); }
-    void OnEnter(AgentContext& ctx) override
-    {
-        CHECK(ctx.Elapsed() == 0 && ctx.State().front() == id);
-        CHECK(ctx.HomePosition().x == 7);
-        Record('E');
-        ctx.Listen(signal, [this](int) { Record('N'); });
-        if (returnOnEntry)
-        {
-            CHECK(ctx.RequestState("Field"));
-        }
-    }
-    void OnExit(AgentContext& ctx) override
-    {
-        CHECK(ctx.State().front() == id);
-        Record('X');
-    }
-    void OnUpdate(Prefab&, float) override { Record('U'); }
-    void OnInput(Prefab&, const toy::InputState&) override { Record('I'); }
-    void OnCollision(Prefab&, const CollisionEvent&) override { Record('C'); }
-};
-
-void AgentStateLifecycle()
-{
-    toy::Application app;
-    Signal<int> signal;
-    std::string log;
-    {
-        AgentStateBuilder states("Field");
-        auto field = std::make_unique<StateRecorder>(log, 'F', signal);
-        auto battle = std::make_unique<StateRecorder>(log, 'B', signal);
-        auto* initial = field.get();
-        battle->returnOnEntry = true;
-        states.AddState("Battle", std::move(battle));
-        states.AddState("Field", std::move(field));
-        states.AddTransition("Field", "Battle", [](const AgentContext& ctx) {
-            return ctx.Target() && ctx.Elapsed() >= .25f;
-        }, "target");
-
-        Agent<Body> agent(&app, AgentPlacement{Vector3(7, 0, 0)}, std::move(states));
-        auto& controller = *agent.States();
-        int ticks = 0;
-        auto lifetime = std::make_shared<int>(0);
-        std::weak_ptr<int> resident = lifetime;
-        controller.Context().SetResidentUpdate([&, lifetime](float) { ++ticks; });
-        lifetime.reset();
-        CHECK(log == "FSFE" && agent.GetBehavior() == initial);
-        CHECK(!controller.RequestState("Field") && !controller.RequestState("Missing"));
-        agent.GetBody().SetPosition(Vector3::Zero);
-        auto target = std::make_unique<Body>(app);
-        controller.Context().SetTarget(target->GetTargetHandle());
-        agent.Update(.25f);
-        CHECK(controller.Current() == "Field" && controller.Pending() == "Battle");
-        target.reset();
-        agent.Update(.25f);
-        CHECK(controller.Pending().empty() && controller.History().empty());
-        CHECK(controller.Elapsed() == .5f && !controller.Context().Target());
-
-        target = std::make_unique<Body>(app);
-        controller.Context().SetTarget(target->GetTargetHandle());
-        agent.Update(.25f);
-        log.clear();
-        agent.ProcessInput({});
-        agent.GetBody().OnCollision().Emit({});
-        signal.Emit(0);
-        agent.Update(.25f);
-        CHECK(log == "FIFCFNFXBSBEBU" && ticks == 4 && !resident.expired());
-        CHECK(controller.Current() == "Battle" && controller.Pending() == "Field");
-        CHECK(controller.History().size() == 1 && controller.History().back().reason == "target");
-        CHECK(controller.History().back().elapsed == .75f && controller.Elapsed() == .25f);
-
-        log.clear();
-        agent.ProcessInput({});
-        agent.GetBody().OnCollision().Emit({});
-        signal.Emit(0);
-        agent.Update(.1f);
-        signal.Emit(0);
-        CHECK(log == "BIBCBNBXFEFUFN");
-        CHECK(agent.GetBehavior() == initial && controller.History().back().reason == "Request");
-        log.clear();
-        agent.Stop();
-        agent.Stop();
-        agent.ProcessInput({});
-        agent.GetBody().OnCollision().Emit({});
-        agent.Update(.5f);
-        signal.Emit(0);
-        CHECK(controller.IsStopped() && log == "FX" && !controller.ForceState("Battle"));
-        CHECK(ticks == 5 && resident.expired());
-    }
-    signal.Emit(0);
-    CHECK(log == "FX");
-}
-
-void AgentStateRules()
-{
-    toy::Application app;
-    bool dead = false, global = false;
-    AgentStateBuilder states("Field");
-    for (auto id : {"Field", "Battle", "Dialogue", "Dead"})
-    {
-        states.AddState(id, std::make_unique<IBehavior>());
-    }
-    auto always = [](const AgentContext&) { return true; };
-    states.AddTransition("Field", "Battle", always, "first");
-    states.AddTransition("Field", "Dialogue", always, "second");
-    states.AddGlobalTransition("Dialogue", [&](const AgentContext&) { return global; }, "talk");
-    states.AddRequiredTransition("Dead", [&](const AgentContext&) { return dead; }, "death");
-    Agent<Body> agent(&app, std::move(states));
-    auto& controller = *agent.States();
-    agent.Update(.1f);
-    CHECK(controller.Pending() == "Battle");
-    global = true;
-    agent.Update(.1f);
-    CHECK(controller.Current() == "Battle" && controller.Pending() == "Dialogue");
-    CHECK(controller.RequestState("Field"));
-    agent.Update(.1f);
-    CHECK(controller.Current() == "Dialogue" && controller.History().back().reason == "talk");
-    CHECK(controller.ForceState("Field"));
-    agent.Update(.1f);
-    CHECK(controller.Current() == "Field" && controller.Pending() == "Dialogue");
-    CHECK(controller.ForceState("Battle"));
-    agent.Update(.1f);
-    CHECK(controller.Current() == "Battle" && controller.History().back().reason == "Force");
-    dead = true;
-    CHECK(controller.ForceState("Field"));
-    agent.Update(.1f);
-    CHECK(controller.Current() == "Dead" && controller.History().back().reason == "death");
-    dead = global = false;
-    for (int i = 0; i < 70; ++i)
-    {
-        CHECK(controller.ForceState(i % 2 ? "Field" : "Battle"));
-        agent.Update(.1f);
-    }
-    CHECK(controller.History().size() == 64 && controller.History().back().to == "Field");
-
-    auto invalid = [](auto fn) {
-        try
-        {
-            fn();
-        }
-        catch (const std::invalid_argument&)
-        {
-            return true;
-        }
-        return false;
-    };
-    AgentStateBuilder duplicate("A");
-    duplicate.AddState("A", std::make_unique<IBehavior>());
-    CHECK(invalid([&] { duplicate.AddState("A", std::make_unique<IBehavior>()); }));
-    CHECK(invalid([&] { duplicate.AddState("*", std::make_unique<IBehavior>()); }));
-    CHECK(invalid([&] { duplicate.AddState("1Invalid", std::make_unique<IBehavior>()); }));
-    CHECK(invalid([&] { Agent<Body> broken(&app, AgentStateBuilder("Missing")); }));
-    duplicate.AddTransition("A", "Missing", always, "bad");
-    CHECK(invalid([&] { Agent<Body> broken(&app, std::move(duplicate)); }));
 }
 
 void PlayerControls()
@@ -610,19 +407,6 @@ void FollowDistances()
     follow.OnUpdate(npc, 0.5f);
     follow.OnUpdate(npc, 0.5f);
     CHECK(follow.GetState() == FollowState::Idle && npc.GetPosition().z == 17);
-
-    Body enemy(app), ally(app);
-    AgentStateBuilder states("Follow");
-    states.SetTarget(enemy.GetTargetHandle());
-    states.AddState("Follow", std::make_unique<FollowBehavior>());
-    Agent<Body> agent(&app, std::move(states));
-    auto& ctx = agent.States()->Context();
-    ctx.SetLeader(ally.GetTargetHandle());
-    ally.SetPosition(Vector3(0, 0, 12));
-    agent.Update(0.25f);
-    agent.Update(0.25f);
-    CHECK(agent.GetBody().GetPosition().z == 2);
-    CHECK(ctx.Target() == &enemy);
 }
 
 void GuardTerritory()
@@ -741,10 +525,7 @@ void FixedTargetFlee()
 
 void RunBehaviorTests()
 {
-    AgentContracts();
     StateMachineContracts();
-    AgentStateLifecycle();
-    AgentStateRules();
     PlayerControls();
     PatrolDestinations();
     RoundTiming();

@@ -15,14 +15,9 @@ public:
     IdleAction(int clip, float blendSec, Facing facing = Facing::TowardTarget)
         : mClip(clip), mBlendSec(blendSec), mFacing(facing) {}
 
-    void OnResume(const ActionContext& ctx) override
-    {
-        ctx.body.CrossFadeAnimation(mClip, mBlendSec);
-    }
-
     void OnEnter(const ActionContext& ctx) override
     {
-        OnResume(ctx);
+        ctx.body.CrossFadeAnimation(mClip, mBlendSec);
         if (!ctx.target || mFacing == Facing::Keep)
         {
             return;
