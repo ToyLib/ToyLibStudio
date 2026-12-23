@@ -31,6 +31,9 @@ public:
 
     // 入力処理が必要な振る舞い（プレイヤー操作等）だけ override する
     virtual void OnInput(Prefab& body, const toy::InputState& state) {}
+
+    // 本体から同期的に届く。相手のコライダーは呼び出し中だけ参照する。
+    virtual void OnCollision(Prefab& body, const CollisionEvent& event) {}
 };
 
 } // namespace toy::kit

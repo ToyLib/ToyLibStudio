@@ -1,4 +1,5 @@
 #include "TestSupport.h"
+#include "KitBehavior/MakeAgent.h"
 #include "KitCharacter/Control/PlayerControls.h"
 #include "TestBody.h"
 #include "KitScene/SceneLayoutDesc.h"
@@ -20,11 +21,58 @@
 #include "KitBehavior/Presets/FleeBehavior.h"
 #include "KitBehavior/Presets/ChaseBehavior.h"
 #include <cmath>
+#include <type_traits>
 #include "KitCharacter/Character.h"
+
+static_assert(std::is_convertible_v<std::unique_ptr<toy::kit::Agent<toy::kit::Character>>,
+                                    toy::kit::character::NPCFactory::result_type>);
 
 namespace tests {
 namespace {
 using namespace toy::kit;
+
+void AgentContracts()
+{
+    struct Probe : IBehavior
+    {
+        std::string log;
+        float startX = 0;
+        void OnStart(Prefab& body) override { startX = body.GetPosition().x; log += 'S'; }
+        void OnUpdate(Prefab&, float) override { log += 'U'; }
+        void OnInput(Prefab&, const toy::InputState&) override { log += 'I'; }
+        void OnCollision(Prefab&, const CollisionEvent&) override { log += 'C'; }
+    };
+    toy::Application app;
+    Agent<Body> empty(&app, nullptr);
+    CHECK(!empty.GetBehavior());
+    empty.ProcessInput({});
+    empty.Update(.1f);
+    empty.GetBody().OnCollision().Emit({});
+
+    auto behavior = std::make_unique<Probe>();
+    auto* probe = behavior.get();
+    Agent<Body> agent(&app, AgentPlacement{Vector3(7, 0, 0)}, std::move(behavior));
+    CHECK(agent.GetBehavior() == probe && probe->startX == 7);
+    auto frame = [&] {
+        agent.ProcessInput({});
+        agent.Update(.1f);
+        agent.GetBody().OnCollision().Emit({});
+    };
+    frame();
+    CHECK(probe->log == "SIUC");
+    auto stopped = std::make_unique<Probe>();
+    auto* recorder = stopped.get();
+    Agent<Body> other(&app, std::move(stopped));
+    other.Stop();
+    other.ProcessInput({});
+    other.Update(.1f);
+    other.GetBody().OnCollision().Emit({});
+    CHECK(recorder->log == "S");
+
+    agent.GetBody().Despawn();
+    frame();
+    CHECK(probe->log == "SIUC");
+}
 
 void StateMachineContracts()
 {
@@ -525,6 +573,7 @@ void FixedTargetFlee()
 
 void RunBehaviorTests()
 {
+    AgentContracts();
     StateMachineContracts();
     PlayerControls();
     PatrolDestinations();

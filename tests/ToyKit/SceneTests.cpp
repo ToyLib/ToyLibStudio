@@ -1,4 +1,3 @@
-#include "TestAgent.h"
 #include "TestSupport.h"
 #include "TestBody.h"
 #include "KitGameplay/Cooldown.h"
@@ -371,17 +370,17 @@ void ManagedPlayer()
         using IScene::CurrentInteraction;
         void SpawnCharacters() override
         {
-            CHECK(!SetPlayer(std::unique_ptr<TypedAgent<Body>>{}));
-            auto* body = SetPlayer<Body>(std::make_unique<TestAgent>(GetApp(), std::make_unique<Recorder>(log, 'P')));
+            CHECK(!SetPlayer(std::unique_ptr<Agent<Body>>{}));
+            auto* body = SetPlayer(std::make_unique<Agent<Body>>(GetApp(), std::make_unique<Recorder>(log, 'P')));
             CHECK(body);
             player = body->GetTargetHandle();
-            CHECK(!SetPlayer<Body>(std::make_unique<TestAgent>(GetApp(), nullptr)));
+            CHECK(!SetPlayer(std::make_unique<Agent<Body>>(GetApp(), nullptr)));
         }
         void DefineWorld() override
         {
             RegisterNPC("Guide", [this](toy::Application* app, const Vector3&, Prefab* target) {
                 CHECK(target && target == player.Resolve());
-                auto guide = std::make_unique<TestAgent>(app, std::make_unique<Recorder>(log, 'N'));
+                auto guide = std::make_unique<Agent<Body>>(app, std::make_unique<Recorder>(log, 'N'));
                 npc = guide->GetBody().GetTargetHandle();
                 RegisterInteraction(guide->GetBody(), {
                     .prompt = "Talk", .available = [this] { return ready; },
@@ -409,10 +408,10 @@ void ManagedPlayer()
         using IScene::SetPlayer;
     } borrowed;
     std::string log;
-    TestAgent external(&app, std::make_unique<Recorder>(log, 'P'));
+    Agent<Body> external(&app, std::make_unique<Recorder>(log, 'P'));
     borrowed.Init({&app});
     borrowed.SetCharacterPlayer(external.GetBody());
-    CHECK(!borrowed.SetPlayer<Body>(std::make_unique<TestAgent>(&app, nullptr)));
+    CHECK(!borrowed.SetPlayer(std::make_unique<Agent<Body>>(&app, nullptr)));
     borrowed.ProcessInput({});
     borrowed.Tick(.1f);
     borrowed.Unload();

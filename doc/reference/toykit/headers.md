@@ -44,11 +44,12 @@
 | [`KitBehavior/Actions/ReturnAction.h`](../../../ToyKit/include/KitBehavior/Actions/ReturnAction.h) | `ReturnAction` | 直接 |
 | [`KitBehavior/Actions/StrafeAction.h`](../../../ToyKit/include/KitBehavior/Actions/StrafeAction.h) | `StrafeAction` | 直接 |
 | [`KitBehavior/Actions/WanderAction.h`](../../../ToyKit/include/KitBehavior/Actions/WanderAction.h) | `WanderAction` | 直接 |
-| [`KitBehavior/Agent.h`](../../../ToyKit/include/KitBehavior/Agent.h) | `TypedAgent`, `AgentPlacement` | 直接 |
+| [`KitBehavior/Agent.h`](../../../ToyKit/include/KitBehavior/Agent.h) | `TypedAgent`, `AgentPlacement`, `Agent` | 直接 |
 | [`KitBehavior/CompositeBehavior.h`](../../../ToyKit/include/KitBehavior/CompositeBehavior.h) | `CompositeBehavior` | 直接 |
 | [`KitBehavior/IAction.h`](../../../ToyKit/include/KitBehavior/IAction.h) | `ActionContext`, `IAction` | 個別 |
 | [`KitBehavior/IAgent.h`](../../../ToyKit/include/KitBehavior/IAgent.h) | `IAgent` | 個別 |
 | [`KitBehavior/IBehavior.h`](../../../ToyKit/include/KitBehavior/IBehavior.h) | `IBehavior` | 直接 |
+| [`KitBehavior/MakeAgent.h`](../../../ToyKit/include/KitBehavior/MakeAgent.h) | — | 直接 |
 | [`KitBehavior/Presets/ChaseBehavior.h`](../../../ToyKit/include/KitBehavior/Presets/ChaseBehavior.h) | `ChaseState`, `ChaseBehavior` | 直接 |
 | [`KitBehavior/Presets/ChaseBehaviorDesc.h`](../../../ToyKit/include/KitBehavior/Presets/ChaseBehaviorDesc.h) | `ChaseBehaviorDesc` | 直接 |
 | [`KitBehavior/Presets/FleeBehavior.h`](../../../ToyKit/include/KitBehavior/Presets/FleeBehavior.h) | `FleeState`, `FleeBehavior` | 直接 |

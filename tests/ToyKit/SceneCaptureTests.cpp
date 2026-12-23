@@ -1,4 +1,3 @@
-#include "TestAgent.h"
 #include <chrono>
 #include "KitStudio/TerrainAsset.h"
 #include "Asset/Geometry/Mesh.h"
@@ -221,7 +220,7 @@ void SceneCharacterLifecycle()
                 CHECK(target && target == player.get());
                 auto behavior = std::make_unique<Counter>();
                 counter = behavior.get();
-                auto agent = std::make_unique<TestAgent>(app, std::move(behavior));
+                auto agent = std::make_unique<Agent<Body>>(app, std::move(behavior));
                 guide = agent->GetBody().GetTargetHandle();
                 return agent;
             });

@@ -68,7 +68,7 @@ Scene Editor で `RefreshCharacters()` を呼ぶと、KitGear のキャラクタ
 
 `CharacterDesc` は C++ と JSON で共有する作品定義、`CharacterCreateInfo` は身体の生成設定、`Character` は実行時の身体です。人間も動物も同じ `Character` を使います。
 
-`TypedAgent<Character>` を実装するクラス（標準では `CharacterRuntime`）が身体と行動を所有します。身体の型にかかわらず、行動は `Prefab&` を介して操作できます。追跡などに必要なセンサーは身体側で有効にします。異なる身体を持つ Agent を共通に扱うときは [IAgent](../reference/toykit/03-kit-behavior.md) を使います。
+`TypedAgent<Character>` を実装するクラス（単一の行動なら `Agent<Character>`、StateGraph を使う場合は `CharacterRuntime`）が身体と行動を所有します。身体の型にかかわらず、行動は `Prefab&` を介して操作できます。追跡などに必要なセンサーは身体側で有効にします。異なる身体を持つ Agent を共通に扱うときは [IAgent](../reference/toykit/03-kit-behavior.md) を使います。
 
 ## 4. Scene 間の遷移
 

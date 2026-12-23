@@ -1,6 +1,6 @@
 # Phase 8　Agent の状態と Behavior を Character Designer で組み立てる
 
-この文書は当時の設計記録です。文中の `Agent<TPrefab>`、`AgentStates`、`AgentStateBuilder`、`AgentContext`、`LuaBehavior`、`LuaAPIRegistry` は削除しました。現在の Lua の書き方は [Lua API リファレンス](lua-api-reference.md) を参照。
+この文書は当時の設計記録です。文中の `AgentStates`、`AgentStateBuilder`、`AgentContext`、`LuaBehavior`、`LuaAPIRegistry` は削除しました。現在の `Agent<TPrefab>` は単一の行動を扱います。現在の Lua の書き方は [Lua API リファレンス](lua-api-reference.md) を参照。
 
 調査基準は `372dc067`。Phase 8.7 まで実装済み。[Character Designer の操作](designers/character.md) と [OniTaiji の Player](../examples/onitaiji-player.md) を参照。
 
@@ -63,7 +63,7 @@ toy::kit::CharacterCreateInfo body = toy::kit::character::MakeNPCCreateInfo(npc)
 | 現在の実装 | 確認した挙動 | Phase 8 での対応 |
 |---|---|---|
 | [Agent.h](../../ToyKit/include/KitBehavior/Agent.h)・[IAgent.h](../../ToyKit/include/KitBehavior/IAgent.h) | Body と単一の unique_ptr を所有。構築時に衝突を接続し、アクティブなら OnStart。入力・更新・衝突も IsActive で制限。GetBehavior は空を許す | 既存コンストラクタを維持し、構築前に全状態を確定できる経路を追加。衝突接続は 1 本だけ |
-| MakeAgent.h（削除済み）・[SceneCharacters.cpp](../../ToyKit/src/KitScene/SceneCharacters.cpp) | MakeAgent は配置を適用してから初期化。シーンの AddNPC でも配置処理がある | 遅れて入る状態が初回入場地点を帰還地点にしないよう、生成時の配置を共有する。回転・スケールも必要な経路は AgentPlacement を渡す |
+| [MakeAgent.h](../../ToyKit/include/KitBehavior/MakeAgent.h)・[SceneCharacters.cpp](../../ToyKit/src/KitScene/SceneCharacters.cpp) | MakeAgent は配置を適用してから初期化。シーンの AddNPC でも配置処理がある | 遅れて入る状態が初回入場地点を帰還地点にしないよう、生成時の配置を共有する。回転・スケールも必要な経路は AgentPlacement を渡す |
 | [KitStateMachine.h](../../ToyKit/include/KitCore/KitStateMachine.h) | Start で即入場。To は最後の予約を次の Update 冒頭で適用。同一状態なら再入場せず時間維持。入場時 0、初回更新時 dt。重複登録は置換され、未知の ID も拒否しない | 遷移適用・タイマーを再利用。名前解決と優先順位は外側で処理し、検証済みの遷移を 1 件だけ渡す。既存利用者の To の意味は変えない |
 | [CompositeBehavior.h](../../ToyKit/include/KitBehavior/CompositeBehavior.h)・[IAction.h](../../ToyKit/include/KitBehavior/IAction.h) | IAction 更新後、登録順の最初の成立条件で予約。抽選、滞在時間、ホーム位置、Describe を持つ。OnStart で内部 FSM を開始 | Chase・Flee・Wander・戦闘の内部状態を平坦化しない。再入場ごとの OnStart 再実行は禁止。内側の再開・再初期化を明示する |
 | [Routines.cpp](../../ToyKit/src/KitCharacter/Routines.cpp)・[CharacterFactory.cpp](../../ToyKit/src/KitCharacter/CharacterFactory.cpp) | Idle は空の Behavior。Lua は NPC 限定で対象・モーション・上書き値を渡す。非 Lua の初期姿勢は生成後にも設定 | 旧 Idle の nullptr と新規の明示的 Idle 状態を区別。新経路は入場直後に別のアニメーションを上書きしない |

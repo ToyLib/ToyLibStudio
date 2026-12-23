@@ -268,6 +268,15 @@ protected:
         return mCharacters.OwnPlayer(std::move(player)) ? body : nullptr;
     }
 
+    // unique_ptr の派生型からは TypedAgent<T> の T を直接推論できない。
+    template<class TAgent>
+        requires std::is_base_of_v<IAgent, TAgent>
+    auto* SetPlayer(std::unique_ptr<TAgent> player)
+    {
+        using Body = std::remove_reference_t<decltype(player->GetBody())>;
+        return SetPlayer<Body>(std::move(player));
+    }
+
     runtime::CharacterRuntime* PlayerRuntime() { return mCharacters.PlayerRuntime(); }
     // ゲーム側が所有・更新する場合は本体だけを登録する。
     void SetCharacterPlayer(Prefab& body) { mCharacters.SetPlayer(body); }

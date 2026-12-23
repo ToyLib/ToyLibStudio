@@ -1,6 +1,6 @@
 # Lua Behavior の振り返りと次の開発計画
 
-> `Agent<TPrefab>`、`AgentStates`、`AgentStateBuilder`、`AgentContext`、`LuaBehavior` は削除しました。これらが出てくる箇所は当時の記録です。
+> `AgentStates`、`AgentStateBuilder`、`AgentContext`、`LuaBehavior` は削除しました。現在の `Agent<TPrefab>` は単一の行動を扱います。これらが出てくる箇所は当時の記録です。
 
 **現在地は Phase 16.10。** [登録の手順](#phase-167の登録手順)を参照。Phase 17 以降は提案。Phase 14.9 以前の節は当時の設計判断を残した記録で、現行の操作は[制作手順](designers/character.md)を参照する。
 

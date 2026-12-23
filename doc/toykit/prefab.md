@@ -9,25 +9,25 @@
 ## 1. 全体像
 
 ```
-TypedAgent<TPrefab>（ゲーム側で実装）
+Agent<TPrefab>
   ├─ TPrefab（Character / Projectile / StaticObject）
   └─ IBehavior（省略可）
 ```
 
 - **Prefab** は位置・向き・衝突通知などを提供する身体の基底です。`Character` は HP や移動、戦闘の機能も持ちます。
 
-- **IBehavior** は「行動」。`OnStart`/`OnUpdate`/`OnInput` のフックを持ち、
+- **IBehavior** は「行動」。`OnStart`/`OnUpdate`/`OnInput`/`OnCollision` のフックを持ち、
   `Prefab&` 越しに動く。Prefab を継承せずに差し替えできる。
-- 身体と行動は `toy::kit::TypedAgent<TPrefab>` を実装したクラスが束ねる。実装例は[第3章の使用例](../reference/toykit/03-kit-behavior.md#使用例)の `BehaviorAgent`。
+- 身体と単一の行動は [`Agent<TPrefab>`](../reference/toykit/03-kit-behavior.md#使用例) が束ねる。StateGraph を使う場合は `CharacterRuntime` が担当する。
   **新しいキャラを追加するとき、まず「CharacterDesc と Character Designer で表せないか」を検討する。**
 
 ### どれを使うか迷ったら
 
 | ケース | 選択肢 |
 |---|---|
-| 同じ体で「近づいたら追いかけてくる」等、既存の汎用 IBehavior で表現できる敵が複数いる | `BehaviorAgent` + 既存の `IBehavior`（例: `ChaseBehavior`） |
-| 敵固有の行動だが、他の敵とは体だけ違って行動ロジックは同じ | `BehaviorAgent` + 新規の専用 `IBehavior`（複数体で使うなら ToyKit 側へ） |
-| ゲーム固有の入力や通知処理（Scene に Signal を出す等） | `BehaviorAgent` + ゲーム側専用の `IBehavior`（.cpp ローカル可） |
+| 同じ体で「近づいたら追いかけてくる」等、既存の汎用 IBehavior で表現できる敵が複数いる | `Agent<Character>` + 既存の `IBehavior`（例: `ChaseBehavior`） |
+| 敵固有の行動だが、他の敵とは体だけ違って行動ロジックは同じ | `Agent<Character>` + 新規の専用 `IBehavior`（複数体で使うなら ToyKit 側へ） |
+| ゲーム固有の入力や通知処理（Scene に Signal を出す等） | `Agent<Character>` + ゲーム側専用の `IBehavior`（.cpp ローカル可） |
 | メッシュ+コライダーを置くだけ（動かない） | `toy::kit::StaticObject` を直接使う（Behavior もラッパークラスも不要） |
 
 ---
@@ -173,14 +173,12 @@ private:
 
 } // namespace
 
-std::unique_ptr<BehaviorAgent> MakeWalker(
+std::unique_ptr<toy::kit::Agent<toy::kit::Character>> MakeWalker(
     toy::Application* app, const toy::kit::CharacterCreateInfo& desc, const Vector3& position)
 {
-    return std::make_unique<BehaviorAgent>(app, desc, std::make_unique<IdleWalkBehavior>(), position);
+    return toy::kit::MakeAgent(app, desc, std::make_unique<IdleWalkBehavior>(), position);
 }
 ```
-
-`BehaviorAgent` は[第3章の使用例](../reference/toykit/03-kit-behavior.md#使用例)のクラスです。
 
 ポイント:
 - `IBehavior` は `Prefab&` だけを見るので、`Character` 固有メソッドが必要なければ `static_cast` すら要らない。

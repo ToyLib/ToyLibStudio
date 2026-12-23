@@ -2,15 +2,20 @@
 
 [ToyKit API リファレンス目次](README.md)
 
-`IBehavior` は `Prefab&` を通して身体を動かす行動です。身体と組み合わせるには、`IAgent` を型付きにした `TypedAgent<TPrefab>` を実装します（[使用例](#使用例)）。
+`Agent<TPrefab>` は、Prefab と `IBehavior` を一組として所有します。同じ Prefab の見た目と構成を使いながら、個体ごとに行動を差し替えられます。
 
-`IAgent` は身体の型に依存せずに更新・入力・身体へのアクセスを行う共通インターフェースです。`IAgent` 経由の `GetBody()` は `Prefab&`、`TypedAgent<TPrefab>` 経由では `TPrefab&` を返します。
+`IAgent` は身体の型に依存せずに更新・入力・身体へのアクセスを行う共通インターフェースです。`IAgent` 経由の `GetBody()` は `Prefab&`、`Agent<TPrefab>` 経由では `TPrefab&` を返します。行動が不要なら `nullptr` を渡せます。
+
+単一の行動には `Agent<TPrefab>`、StateGraph で複数の行動を切り替えるキャラクターには `CharacterRuntime` を使います。独自の Agent も `TypedAgent<TPrefab>` を継承すれば、シーンの `SetPlayer(std::move(player))` に渡せます。
 
 | API | 挙動 |
 |---|---|
-| `IAgent::Update(dt)` / `ProcessInput(input)` | 呼び出し元のシーンなどからフレーム更新や入力を渡します。 |
-| `GetBody()` / `GetBehavior()` | Agent が持つ Prefab と Behavior にアクセスします。 |
-| `IBehavior::OnStart(body)` / `OnUpdate(body, dt)` / `OnInput(body, input)` | 独自の行動の初期化・更新・入力処理を実装します。 |
+| `Agent<TPrefab>(app, behavior, args...)` | Prefab と Behavior を組み立て、本体がアクティブになったときに一度だけ `OnStart()` を呼びます。 |
+| `MakeAgent(app, bodyDesc, behavior, position, rotation)` | `Agent<Character>` を生成し、初期位置と回転を適用してから行動を開始します。回転は省略できます。 |
+| `Agent::Stop()` | 以後の入力・更新・衝突通知を停止します。 |
+| `Agent::Update(dt)` / `ProcessInput(input)` | 呼び出し元のシーンなどからフレーム更新や入力を Behavior へ渡します。 |
+| `GetBody()` / `GetBehavior()` | 所有する Prefab と Behavior にアクセスします。 |
+| `IBehavior::OnStart(body)` / `OnUpdate(body, dt)` / `OnInput(body, input)` / `OnCollision(body, event)` | 独自の行動の初期化・更新・入力・衝突処理を実装します。 |
 | `ChaseBehavior::SetTarget(target)` | 追跡先を指定します。視界センサーの検出で追跡を始め、停止距離や見失う距離の条件で待機に戻ります。 |
 | `FleeBehavior::SetTarget(target)` | 逃走する相手を指定します。視界センサーの検出で逃走を始めます。 |
 | `DirectionTowardPointXZ(body, point)` / `MoveTowardPointXZ(body, point, speed, dt, stopRange)` | XZ 平面で対象への方向を求め、停止距離を考慮して移動します。 |
@@ -21,7 +26,7 @@
 
 ## 徘徊・追従・警備のプリセット
 
-`ToyKit.h` または各ヘッダーを読み込みます。`BehaviorAgent` は[使用例](#使用例)で定義するクラスです。各クラスは引数なしで生成でき、同名の `Desc` を渡すと距離・時間・速度・アニメーションを変更できます。距離は XZ 平面で測り、遷移条件が成立した次の更新で状態を切り替えます。
+`ToyKit.h` または各ヘッダーを読み込みます。各クラスは引数なしで生成でき、同名の `Desc` を渡すと距離・時間・速度・アニメーションを変更できます。距離は XZ 平面で測り、遷移条件が成立した次の更新で状態を切り替えます。
 
 | プリセット | 既定の動作 |
 |---|---|
@@ -33,15 +38,15 @@
 using namespace toy::kit;
 WanderBehaviorDesc roam;
 roam.radius = 8.0f;
-auto villager = std::make_unique<BehaviorAgent>(app, bodyDesc, std::make_unique<WanderBehavior>(roam), village);
+auto villager = MakeAgent(app, bodyDesc, std::make_unique<WanderBehavior>(roam), village);
 
 auto follow = std::make_unique<FollowBehavior>();
 follow->SetTarget(&player);
-auto companion = std::make_unique<BehaviorAgent>(app, bodyDesc, std::move(follow), start);
+auto companion = MakeAgent(app, bodyDesc, std::move(follow), start);
 
 auto guard = std::make_unique<GuardBehavior>();
 guard->SetTarget(&player);
-auto gatekeeper = std::make_unique<BehaviorAgent>(app, guardBodyDesc, std::move(guard), gate);
+auto gatekeeper = MakeAgent(app, guardBodyDesc, std::move(guard), gate);
 ```
 
 - 追従距離の設定では、`startDistance` と `resumeDistance` をそれぞれ `stopDistance` より大きく、`catchUpDistance` より小さくします。停止距離が負の場合や順序が不正な場合は `std::invalid_argument` が発生します。
@@ -77,47 +82,19 @@ void SelectEnemy(const toy::kit::Prefab& body, toy::kit::character::CombatBehavi
 
 ## 使用例
 
-追跡 Behavior を Character に取り付ける Agent の例です。体の設定では必要な視界センサーを有効にし、シーンの `Update()` から Agent を更新します。`OnStart()` は配置位置を基準にする行動があるので、位置を決めてから呼びます。
+追跡 Behavior を Character に取り付けます。体の設定では必要な視界センサーを有効にし、シーンの `Update()` から Agent を更新します。
 
 ```cpp
 #include "ToyKit.h"
-#include <memory>
 
-class BehaviorAgent final : public toy::kit::TypedAgent<toy::kit::Character>
-{
-public:
-    BehaviorAgent(toy::Application* app, const toy::kit::CharacterCreateInfo& desc,
-                  std::unique_ptr<toy::kit::IBehavior> behavior, const Vector3& position)
-        : mBody(app, desc), mBehavior(std::move(behavior))
-    {
-        mBody.SetPosition(position);
-        mBehavior->OnStart(mBody);
-    }
-    void Update(float dt) override
-    {
-        if (mBody.IsActive()) mBehavior->OnUpdate(mBody, dt);
-    }
-    void ProcessInput(const toy::InputState& input) override
-    {
-        if (mBody.IsActive()) mBehavior->OnInput(mBody, input);
-    }
-    toy::kit::Character& GetBody() override { return mBody; }
-    const toy::kit::Character& GetBody() const override { return mBody; }
-    toy::kit::IBehavior* GetBehavior() override { return mBehavior.get(); }
-    const toy::kit::IBehavior* GetBehavior() const override { return mBehavior.get(); }
-
-private:
-    toy::kit::Character mBody;
-    std::unique_ptr<toy::kit::IBehavior> mBehavior;
-};
-
-std::unique_ptr<BehaviorAgent> MakeChaser(
+std::unique_ptr<toy::kit::Agent<toy::kit::Character>> MakeChaser(
     toy::Application& app, const toy::kit::CharacterCreateInfo& body,
     const toy::kit::ChaseBehaviorDesc& settings, toy::kit::Prefab& target)
 {
     auto behavior = std::make_unique<toy::kit::ChaseBehavior>(settings);
     behavior->SetTarget(&target);
-    return std::make_unique<BehaviorAgent>(&app, body, std::move(behavior), Vector3::Zero);
+    return std::make_unique<toy::kit::Agent<toy::kit::Character>>(
+        &app, std::move(behavior), body);
 }
 ```
 
