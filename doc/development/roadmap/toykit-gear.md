@@ -192,9 +192,9 @@ macOS の検証では、テスト専用の入力で OniTaiji、StarRelay、StarR
 
 ## 次の作業案　スターターの主人公 ID を選べるようにする
 
-現状は新規ゲームの生成と Gear Config が主人公を `Toby` として扱う。既存作品の ID を維持しながら、新しい作品では作者が選んだ ID を一貫して使えるようにする。
+現状は新規ゲームの生成と Gear Config が標準ひな形に `Player` と `NPC` を使う。既存作品の ID を維持しながら、新しい作品では作者が選んだ ID を一貫して使えるようにする。
 
 - [ ] [新規ゲーム生成](../../../cmake/NewGame.cmake) と [Gear Config の標準素材](../../../ToyKitGear/Apps/GearConfig/StandardAssets.h) で、ひな形の選択と生成先の ID を分ける。
-- [ ] [キャラクター定義](../../../ToyKit/Assets/Templates/Characters/Toby.json) の `id`・`stateGraph`、[グラフ](../../../ToyKit/Assets/Templates/StateGraphs/Toby.json) の `id`、両ファイル名に同じ設定を反映する。
+- [ ] [キャラクター定義](../../../ToyKit/Assets/Templates/Characters/Player.json) の `id`・`stateGraph`、[グラフ](../../../ToyKit/Assets/Templates/StateGraphs/Player.json) の `id`、両ファイル名に同じ設定を反映する。
 - [ ] [初期配置](../../../ToyKit/Templates/Starter/KitGear/Scenes/Run/Layout.json) の `type` と [生成処理](../../../ToyKit/Templates/Starter/Scenes/RunScene.h.in) の `SpawnLayoutPlayer` を一致させる。
 - [ ] 既定値と任意の ID の両方で新規作成、起動、Designer での再読み込みを検証する。StarRelay の `Toby` と OniTaiji の `Momotaro` は各作品の設定として保持する。

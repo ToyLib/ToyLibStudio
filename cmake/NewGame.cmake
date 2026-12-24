@@ -7,7 +7,7 @@ function(toykit_starter id destination)
         configure_file("${template}/${name}.in" "${destination}/${name}" @ONLY)
     endforeach()
     set(studio "${destination}/KitGear")
-    foreach(name Toby Master)
+    foreach(name Player NPC)
         foreach(folder Characters StateGraphs)
             configure_file("${starter_root}/ToyKit/Assets/Templates/${folder}/${name}.json"
                            "${studio}/${folder}/${name}.json" COPYONLY)

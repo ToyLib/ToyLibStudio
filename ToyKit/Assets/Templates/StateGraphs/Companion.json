@@ -1,0 +1,71 @@
+{
+  "version": 1,
+  "id": "Companion",
+  "initial": "Follow",
+  "states": [
+    {
+      "id": "Follow",
+      "behavior": "ToyKit.Preset.FollowLeader",
+      "implementation": "Lua"
+    },
+    {
+      "id": "Battle",
+      "behavior": "ToyKit.BasicMelee",
+      "implementation": "C++"
+    },
+    {
+      "id": "Return",
+      "behavior": "ToyKit.Regroup",
+      "implementation": "C++"
+    },
+    {
+      "id": "Dead",
+      "behavior": "ToyKit.Inactive",
+      "implementation": "C++"
+    }
+  ],
+  "transitions": [
+    {
+      "condition": "ToyKit.Defeated",
+      "operation": "Reset",
+      "from": "*",
+      "to": "Dead"
+    },
+    {
+      "condition": "ToyKit.Regrouping",
+      "operation": "Change",
+      "from": "Follow",
+      "to": "Return"
+    },
+    {
+      "condition": "ToyKit.Attacked",
+      "operation": "Change",
+      "from": "Follow",
+      "to": "Battle"
+    },
+    {
+      "condition": "ToyKit.TargetSeen",
+      "operation": "Change",
+      "from": "Follow",
+      "to": "Battle"
+    },
+    {
+      "condition": "ToyKit.Regrouping",
+      "operation": "Change",
+      "from": "Battle",
+      "to": "Return"
+    },
+    {
+      "condition": "ToyKit.TargetLost",
+      "operation": "Change",
+      "from": "Battle",
+      "to": "Follow"
+    },
+    {
+      "condition": "ToyKit.Regrouped",
+      "operation": "Change",
+      "from": "Return",
+      "to": "Follow"
+    }
+  ]
+}

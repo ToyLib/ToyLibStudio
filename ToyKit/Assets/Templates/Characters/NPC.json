@@ -34,7 +34,7 @@
   "enableGroundPose": false,
   "footstepSound": "",
   "footstepVolume": 1.0,
-  "id": "Master",
+  "id": "NPC",
   "markers": [
     {
       "id": "Camera",
@@ -52,10 +52,10 @@
     "idle": 1,
     "wander": 14
   },
-  "name": " 師匠",
+  "name": "NPC",
   "role": "NPC",
   "scale": 1.0,
-  "stateGraph": "Master",
+  "stateGraph": "NPC",
   "turnSpeedDegPerSec": 720.0,
   "version": 14,
   "vision": {

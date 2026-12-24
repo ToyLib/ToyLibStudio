@@ -16,7 +16,7 @@ cmake -DID=MyGame -P cmake/NewGame.cmake
 2. ランチャーを終了し、[OS 別の再ビルドと起動](../setup/launcher.md) を行います。
 3. 最初は動かず、残り 15 秒が減らないことを確認します。次に移動してそのまま待ち、TIME UP から再挑戦します。
 
-矢印キーか左スティックで移動すると計時が始まります。15 秒以内に師匠へ近づき、画面に表示された決定ボタンを押すとクリアです。結果画面から再挑戦できます。
+矢印キーか左スティックで移動すると計時が始まります。15 秒以内に NPC へ近づき、画面に表示された決定ボタンを押すとクリアです。結果画面から再挑戦できます。
 
 ## 変更する場所
 
@@ -25,18 +25,18 @@ cmake -DID=MyGame -P cmake/NewGame.cmake
 | Entry.h | 表示名 DisplayName と、ランチャーと GameApplication が共有する ProjectMount |
 | GameApp.cpp | シーン登録、開始シーン、ポーズメニュー |
 | Scenes/RunScene.h | 制限時間、クリア条件、カメラ、HUD への値の設定 |
-| KitGear/Scenes/Run/Layout.json | 地形、範囲、Player と Master の配置。F10 の Layout で変更 |
+| KitGear/Scenes/Run/Layout.json | 地形、範囲、Player と NPC の配置。F10 の Layout で変更 |
 | KitGear/Scenes/Run/Environment.json | 天候、時刻、照明 |
 | KitGear/Scenes/Run/Audio.json | 開始時の BGM 設定 |
 | KitGear/HUDs/Run.json | Goal の位置・フォント・色 |
-| KitGear/StateGraphs | Toby と Master の状態定義 |
-| KitGear/Characters | Toby、Master の定義。モデルとフォントは [ToyKit 標準アセット](standard-assets.md) を参照 |
+| KitGear/StateGraphs | Player と NPC の状態定義 |
+| KitGear/Characters | Player、NPC の定義。モデルとフォントは [ToyKit 標準アセット](standard-assets.md) を参照 |
 
-最初の変更例として Layout で師匠を移動して保存し、シーンを再読み込みします。判定は NPC に追従します。RunScene の TimedRound に渡す秒数を変えたときは再ビルドします。
+最初の変更例として Layout で NPC を移動して保存し、シーンを再読み込みします。判定は NPC に追従します。RunScene の TimedRound に渡す秒数を変えたときは再ビルドします。
 
 ## ひな形の検証
 
 BUILD_TESTING を有効にして StarterSmoke ターゲットをビルドし、ビルド先で実行します。Fixtures/StarterFixture に生成したシーンを使い、Studio のマウント、環境・音声・Player・HUD、待機中の残り時間、時間切れ時のメニュー表示を検査します。
 
 
-[次へ　師匠を移動する](layout.md)
+[次へ　NPC を移動する](layout.md)

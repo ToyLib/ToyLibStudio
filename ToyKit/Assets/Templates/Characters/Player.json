@@ -34,7 +34,7 @@
   "enableGroundPose": false,
   "footstepSound": "ToyKit/SE/Walk.wav",
   "footstepVolume": 1.0,
-  "id": "Toby",
+  "id": "Player",
   "markers": [
     {
       "id": "Camera",
@@ -50,7 +50,7 @@
     "flee": 11,
     "idle": 17
   },
-  "name": "桃太郎",
+  "name": "プレイヤー",
   "player": {
     "followWallCollision": false,
     "lockOn": {
@@ -71,7 +71,7 @@
   },
   "role": "Player",
   "scale": 1.0,
-  "stateGraph": "Toby",
+  "stateGraph": "Player",
   "version": 14,
   "vision": {
     "distance": 40.0,

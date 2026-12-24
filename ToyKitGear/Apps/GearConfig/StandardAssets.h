@@ -17,8 +17,10 @@ struct AssetGroup
 };
 
 inline const AssetGroup StandardGroups[] = {
-    {"主人公のひな形  Toby", GearPaths::Characters, {"Toby.json"}},
-    {"NPC のひな形  Master", GearPaths::Characters, {"Master.json"}},
+    {"主人公のひな形  Player", GearPaths::Characters, {"Player.json"}},
+    {"NPC のひな形", GearPaths::Characters, {"NPC.json"}},
+    {"敵のひな形  Enemy", GearPaths::Characters, {"Enemy.json"}},
+    {"仲間のひな形  Companion", GearPaths::Characters, {"Companion.json"}},
     {"主人公モデル一式（男女各7色）", GearPaths::Models,
      {"Hero/hero_f.gltf", "Hero/AceRTP_heroFUVW.png",
       "Hero/hero_f_original.gltf", "Hero/AceRTP_heroFUV0.png",
@@ -36,7 +38,7 @@ inline const AssetGroup StandardGroups[] = {
       "Hero/hero_m_yellow.gltf", "Hero/AceRTP_heroMUVY.png",
       "Hero/hero_f.bin", "Hero/hero_m.bin", "Hero/AceRTP_shieldUV.png", "Hero/AceRTP_swordUV.png"}},
     {"木の画像  Tree", GearPaths::Textures, {"Field/tree.png"}},
-    {"師匠モデル", GearPaths::Models, {"RPGCharacters/Wizard.gltf"}},
+    {"NPC モデル（Wizard）", GearPaths::Models, {"RPGCharacters/Wizard.gltf"}},
     {"動物モデル  猫", GearPaths::Models, {"Animals/cat.glb"}},
     {"動物モデル  狼", GearPaths::Models, {"Animals/wolf.glb"}},
     {"地形  Field", GearPaths::Terrain, {"Field.glb"}},

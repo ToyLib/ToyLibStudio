@@ -10,6 +10,8 @@
 #include "KitStudio/GearPaths.h"
 #include "KitStudio/StudioSettings.h"
 #include "KitCharacter/CharacterCatalog.h"
+#include "KitCharacter/StateMachinePresets.h"
+#include "KitCharacter/CharacterRegistry.h"
 #include "CharacterDesigner/Project.h"
 #include "GearConfig/Projects.h"
 #include "GearConfig/StandardAssets.h"
@@ -243,11 +245,11 @@ void StandardAssets()
     blank.isNew = true;
     fs::create_directories(fs::path(blank.path).parent_path());
     gear::LayoutDraft draft(blank);
-    draft.Add(gear::LayoutDraft::Player, "Toby");
+    draft.Add(gear::LayoutDraft::Player, "Player");
     CHECK(draft.Save(blank));
     auto loaded = LoadSceneLayout(blank.path);
-    CHECK(loaded && loaded->desc.player && loaded->desc.player->type == "Toby");
-    CHECK(gear::LayoutDraft(*loaded).desc.player->type == "Toby");
+    CHECK(loaded && loaded->desc.player && loaded->desc.player->type == "Player");
+    CHECK(gear::LayoutDraft(*loaded).desc.player->type == "Player");
 
     for (size_t i = 0; i < std::size(StandardGroups); ++i)
     {
@@ -255,7 +257,24 @@ void StandardAssets()
     }
     CHECK(fs::is_regular_file(game / "KitGear/Art/Models/Animals/cat.glb"));
     CHECK(fs::is_regular_file(game / "KitGear/Art/Models/Animals/wolf.glb"));
-    CHECK(character::ScanCharacters(game).size() == 2);
+    CHECK(character::ScanCharacters(game).size() == 4);
+    for (const std::string id : {"Player", "NPC", "Enemy", "Companion"})
+    {
+        const auto data = character::ReadCharacterAsset(game, GearPaths::Character(id));
+        CHECK(data.id == id && data.stateGraph == id);
+        const auto graph = nlohmann::json::parse(std::ifstream(game / "KitGear/StateGraphs" / (id + ".json")));
+        CHECK(graph.at("id") == id);
+        CHECK(fs::is_regular_file(paths.Resolve(data.model)));
+        if (id == "Enemy" || id == "Companion")
+        {
+            CHECK(data.role == (id == "Enemy" ? CharacterRole::Enemy : CharacterRole::Companion));
+            CHECK(data.combat.has_value());
+            const auto expected = id == "Enemy" ? EnemyStateMachine{}.Build(id) : CompanionStateMachine{}.Build(id);
+            const auto definition = runtime::ParseDefinition(graph.dump(), id);
+            CHECK(runtime::DefinitionJson(definition) == runtime::DefinitionJson(expected));
+            runtime::CharacterRegistry::ForProject(game, data).Validate(data, definition);
+        }
+    }
     const auto images = paths.AssetFiles(GearPaths::Textures, {".png"});
     const std::string tree = "ToyKit/Textures/Field/tree.png";
     CHECK(std::ranges::find(images, tree) != images.end());
@@ -343,7 +362,7 @@ void StandardAssets()
     // 空のプロジェクトに標準のプレイヤー、NPC、地形、ゲージを追加する。
     gear::LayoutDraft example(*loaded);
     example.Add(gear::LayoutDraft::Static, "Object/Tree");
-    example.Add(gear::LayoutDraft::NPC, "Master");
+    example.Add(gear::LayoutDraft::NPC, "NPC");
     example.Current().Move(Vector3(3,0,0));
     example.AddGround({.model="ToyKit/Terrain/Field.glb"});
     CHECK(example.Save(*loaded));
@@ -363,17 +382,17 @@ void StandardAssets()
     CHECK(check.issues.empty());
     fs::rename(mesh, standard / "Models/Hero/temp.gltf");
     check.CheckLayout(loaded->desc);
-    CHECK(check.issues.size() == 1 && check.issues[0].find("Toby.json [Toby]") != std::string::npos &&
+    CHECK(check.issues.size() == 1 && check.issues[0].find("Player.json [Player]") != std::string::npos &&
           check.issues[0].find(hero) != std::string::npos);
     fs::rename(standard / "Models/Hero/temp.gltf", mesh);
     CHECK(paths.AssetFiles(GearPaths::Font, {".ttf"}).size() == 2);
-    CHECK(character::ReadCharacterAsset(game, GearPaths::Character("Toby")).appearance.font == font);
-    CHECK(character::ReadCharacterAsset(game, GearPaths::Character("Toby")).model == hero);
-    CHECK(character::ReadCharacterAsset(game, GearPaths::Character("Toby")).scale == 1.0f);
+    CHECK(character::ReadCharacterAsset(game, GearPaths::Character("Player")).appearance.font == font);
+    CHECK(character::ReadCharacterAsset(game, GearPaths::Character("Player")).model == hero);
+    CHECK(character::ReadCharacterAsset(game, GearPaths::Character("Player")).scale == 1.0f);
     const auto local = game / "KitGear/Art/Models/Hero/hero_f.gltf";
     CHECK(character_designer::ModelPath(game, local) == "KitGear/Models/Hero/hero_f.gltf");
     CHECK(paths.Resolve(hero) == mesh && fs::exists(local.parent_path() / "hero_f.bin"));
-    // Toby のモーション ID はモデルや配色を替えても同じ動作を指す。
+    // Player のモーション ID はモデルや配色を替えても同じ動作を指す。
     const std::vector<std::string> heroClips{
         "dead", "guard", "hit1", "hit2", "jump", "jumpSS", "Kick", "kickSS", "PoseLib.000", "pump",
         "pumpSS", "run", "runSS", "slash", "spin", "stab", "standing", "standSS", "walk", "walkSS"};

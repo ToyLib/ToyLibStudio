@@ -1,0 +1,82 @@
+{
+  "version": 1,
+  "id": "Enemy",
+  "initial": "Idle",
+  "states": [
+    {
+      "id": "Idle",
+      "behavior": "ToyKit.Idle",
+      "implementation": "C++"
+    },
+    {
+      "id": "Chase",
+      "behavior": "ToyKit.Pursue",
+      "implementation": "C++"
+    },
+    {
+      "id": "Battle",
+      "behavior": "ToyKit.BasicMelee",
+      "implementation": "C++"
+    },
+    {
+      "id": "Return",
+      "behavior": "ToyKit.Preset.ReturnHome",
+      "implementation": "Lua"
+    },
+    {
+      "id": "Dead",
+      "behavior": "ToyKit.Inactive",
+      "implementation": "C++"
+    }
+  ],
+  "transitions": [
+    {
+      "condition": "ToyKit.Defeated",
+      "operation": "Reset",
+      "from": "*",
+      "to": "Dead"
+    },
+    {
+      "condition": "ToyKit.Attacked",
+      "operation": "Change",
+      "from": "Idle",
+      "to": "Chase"
+    },
+    {
+      "condition": "ToyKit.TargetSeen",
+      "operation": "Change",
+      "from": "Idle",
+      "to": "Chase"
+    },
+    {
+      "condition": "ToyKit.TargetLost",
+      "operation": "Change",
+      "from": "Chase",
+      "to": "Return"
+    },
+    {
+      "condition": "ToyKit.InMeleeRange",
+      "operation": "Change",
+      "from": "Chase",
+      "to": "Battle"
+    },
+    {
+      "condition": "ToyKit.TargetLost",
+      "operation": "Change",
+      "from": "Battle",
+      "to": "Return"
+    },
+    {
+      "condition": "ToyKit.Attacked",
+      "operation": "Change",
+      "from": "Return",
+      "to": "Chase"
+    },
+    {
+      "condition": "ToyKit.AtHome",
+      "operation": "Change",
+      "from": "Return",
+      "to": "Idle"
+    }
+  ]
+}

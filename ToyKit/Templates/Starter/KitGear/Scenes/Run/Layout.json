@@ -34,7 +34,7 @@
     }
   ],
   "player": {
-    "type": "Toby",
+    "type": "Player",
     "position": [
       0,
       0,
@@ -45,7 +45,7 @@
   },
   "npcs": [
     {
-      "type": "Master",
+      "type": "NPC",
       "position": [
         5,
         0,

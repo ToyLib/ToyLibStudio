@@ -9,7 +9,7 @@ KitGear の設定も使う場合は `GearPaths::Mount(*GetAssetManager(), "Game/
 |---|---|
 | `ToyKit/Font/rounded-mplus-1c-bold.ttf` | HUD、メニュー、名前表示 |
 | `ToyKit/Models/Hero/hero_f.gltf`、`ToyKit/Models/Hero/hero_m.gltf` | 主人公（女性は白、男性は基本色） |
-| `ToyKit/Models/RPGCharacters/` | Cleric、Monk、Ranger、Rogue、Warrior、Wizard（師匠） |
+| `ToyKit/Models/RPGCharacters/` | Cleric、Monk、Ranger、Rogue、Warrior、Wizard（NPC） |
 | `ToyKit/Models/Monsters/` | モンスター（Big、Blob、Flying） |
 | `ToyKit/Models/Animals/cat.glb`、`ToyKit/Models/Animals/wolf.glb` | 猫（走り）、狼（待機） |
 | `ToyKit/Terrain/Field.glb` | 地形 |
@@ -48,9 +48,18 @@ Character Designer で `ToyKit/Models/Hero/` からモデルを選ぶ。男女�
 ## 新規ゲームで使う
 
 1. Gear Config で対象ゲームを選ぶ。未導入の場合は KitGear を作成する。
-2. **標準素材を複製** から Toby と Master のひな形を選ぶ。ゲームの Characters に v14 JSON が、StateGraphs に同名のグラフが作成される。どちらも最初は ToyKit.Idle で待機する。操作や移動は Behavior Designer で設定する。ひな形の Toby は Star Relay と同じ非戦闘用で、OniTaiji の戦闘用設定は独立している。
+2. **標準素材を複製** から必要なひな形を選ぶ。ゲームの Characters に v14 JSON が、StateGraphs に同名のグラフが作成される。Starter には Player と NPC が含まれている。
 3. Character Designer の一覧を更新して編集する。**New** から直接モデルを選ぶ場合も、ToyKit と Studio の両方が候補になる。フォントと足音も同様に選択できる。
 4. ゲームの F10 → Layout で地形を選び、保存して再読み込みする。Object Designer でも標準モデルと効果音を選べる。
+
+| ひな形 | 標準モデル | 初期状態と行動 |
+|---|---|---|
+| Player | Hero（女性） | Idle。非戦闘用のプレイヤー |
+| NPC | Wizard | Idle。待機する NPC |
+| Enemy | Rogue | Idle。対象を発見すると追跡し、近距離で攻撃する。見失うと持ち場に戻る |
+| Companion | Warrior | Follow。リーダーを追従し、交戦しても離れすぎると再合流する |
+
+Enemy と Companion は標準のステートマシンを複製する。複製後は Behavior Designer で個別に変更できる。シーンへの配置は別途 Layout で設定する。
 
 ## ゲーム専用に加工する
 
@@ -60,7 +69,7 @@ Character Designer で `ToyKit/Models/Hero/` からモデルを選ぶ。男女�
 ## 配布と由来
 
 CMake のリソースコピーは標準セット全体を含む。以前のビルド先では削除済みの素材が残ることがあるため、配布確認には新しい出力先を使う。
-動物以外の標準素材は移行前の [OniTaiji](https://github.com/ToyLib/ToyLibStudio/tree/78c89883/Game/OniTaiji) の Studio と Assets/Font、ひな形は同時点の Star Relay の Characters に由来する。
+動物以外の標準素材は移行前の [OniTaiji](https://github.com/ToyLib/ToyLibStudio/tree/78c89883/Game/OniTaiji) の Studio と Assets/Font、Player と NPC のひな形は同時点の Star Relay の Characters に由来する。
 フォントは ToyLib の System 用と同じ内容の独立したファイルで、ToyKit から ToyLib 側のフォントへの参照は不要。
 
 ## Asset Browser

@@ -6,7 +6,7 @@
 
 namespace game_entry::@id@ {
 
-// プレイヤーが動き始めてから制限時間内に師匠へ届ける、最初のプレイシーンです。
+// プレイヤーが動き始めてから制限時間内に NPC へ届ける、最初のプレイシーンです。
 struct RunScene final : toy::kit::IScene
 {
     // Run は KitGear/Scenes/Run/ の配置と KitGear/HUDs/Run.json を選ぶ名前です。
@@ -22,20 +22,20 @@ struct RunScene final : toy::kit::IScene
         // 配置と NPC 定義の両方がないと、クリア条件の操作を受け付けられません。
         for (const auto& npc : scene.npcs)
         {
-            if (npc.type == "Master" && NPCs().contains(npc.type))
+            if (npc.type == "NPC" && NPCs().contains(npc.type))
             {
                 return;
             }
         }
-        report.BlockLayout("Master", "place the delivery NPC in Layout");
+        report.BlockLayout("NPC", "place the delivery NPC in Layout");
     }
 
     void SpawnCharacters() override
     {
-        player = SpawnLayoutPlayer("Toby");
+        player = SpawnLayoutPlayer("Player");
         UseFixedCamera(Vector3(0, 18, -14), Vector3::Zero);
-        // プレイ中に師匠へ近づいて決定ボタンを押すと、クリアになります。
-        RegisterNPCInteraction("Master", {
+        // プレイ中に NPC へ近づいて決定ボタンを押すと、クリアになります。
+        RegisterNPCInteraction("NPC", {
             .radius = 3.f,
             .available = [this] { return round.Playing(); },
             .onInteract = [this] {
@@ -51,11 +51,11 @@ struct RunScene final : toy::kit::IScene
         Hud().BindText("Goal", [this](auto& text, const Vector3&) {
             if (!player || LayoutBlocked())
             {
-                text.SetText("Layout の Player と Master を確認してください");
+                text.SetText("Layout の Player と NPC を確認してください");
             }
             else
             {
-                text.SetFormat("移動で開始！ 師匠の近くで {} を押そう    残り {:.0f} 秒",
+                text.SetFormat("移動で開始！ NPC の近くで {} を押そう    残り {:.0f} 秒",
                                ButtonLabel(toy::Button::A), std::ceil(round.Remaining()));
             }
         });

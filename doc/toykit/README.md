@@ -2,12 +2,12 @@
 
 [総合目次](../README.md) · [セットアップ](../setup/README.md) · [ToyKit API](../reference/toykit/README.md)
 
-最初の作品は **15 秒で師匠に話しかけるゲーム** です。最初の 2 章は C++ を書かずに進められます。RAW の履修も不要です。
+最初の作品は **15 秒で NPC に話しかけるゲーム** です。最初の 2 章は C++ を書かずに進められます。RAW の履修も不要です。
 
 | 順 | 手を動かす章 | ゴール |
 |---|---|---|
 | 1 | [MyGame を作る](starter.md) | 起動、クリア、時間切れを試す |
-| 2 | [Scene Editor で遊びを変える](layout.md) | 師匠を移動し、保存して再起動 |
+| 2 | [Scene Editor で遊びを変える](layout.md) | NPC を移動し、保存して再起動 |
 | 3 | [Designer で演出を足す](designers/README.md) | 見た目や音、会話を組み合わせる |
 | 4 | [C++ でルールを変える](customize.md) | 制限時間と判定距離を調整する |
 

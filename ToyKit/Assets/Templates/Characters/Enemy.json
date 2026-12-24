@@ -1,0 +1,103 @@
+{
+  "appearance": {
+    "candidateTexture": "",
+    "contour": 1.0,
+    "fitToGroundPlane": true,
+    "font": "ToyKit/Font/rounded-mplus-1c-bold.ttf",
+    "fontSize": 40,
+    "lockedTexture": "",
+    "nameColor": [
+      1.0,
+      0.0,
+      0.0
+    ],
+    "nameFadeDistance": 0.0,
+    "nameHeight": 4.0,
+    "nameMaxDistance": 0.0,
+    "rootBone": "",
+    "showHpOnNameBoard": false,
+    "toon": false,
+    "useSceneNameBoard": true
+  },
+  "body": {
+    "offset": [
+      0.0,
+      0.36000001430511475,
+      -0.2199999988079071
+    ],
+    "scale": [
+      0.3700000047683716,
+      0.8600000143051147,
+      0.46000000834465027
+    ]
+  },
+  "combat": {
+    "attack": {
+      "offset": [
+        0.0,
+        0.0,
+        0.6000000238418579
+      ],
+      "scale": [
+        0.6000000238418579,
+        1.0,
+        0.6000000238418579
+      ]
+    },
+    "hitParameters": {
+      "damage": 10
+    },
+    "knockback": {
+      "distance": 1.2000000476837158,
+      "duration": 0.15000000596046448,
+      "enabled": false
+    }
+  },
+  "enableGroundPose": false,
+  "footstepSound": "",
+  "footstepVolume": 1.0,
+  "id": "Enemy",
+  "markers": [
+    {
+      "id": "Camera",
+      "position": [
+        0,
+        2.5,
+        0
+      ]
+    }
+  ],
+  "model": "ToyKit/Models/RPGCharacters/Rogue.gltf",
+  "motions": {
+    "alert": 0,
+    "attack": 1,
+    "chase": 10,
+    "combatObserve": 0,
+    "death": 3,
+    "flee": 10,
+    "hitReact": 7,
+    "idle": 4,
+    "observe": 4,
+    "retreat": 10,
+    "returnHome": 11,
+    "strafe": 11,
+    "wander": 11
+  },
+  "name": "敵",
+  "parameters": {
+    "despawnOnDeath": 1,
+    "maxHp": 30
+  },
+  "role": "Enemy",
+  "scale": 1.0,
+  "stateGraph": "Enemy",
+  "turnSpeedDegPerSec": 720.0,
+  "version": 14,
+  "vision": {
+    "distance": 15.0,
+    "fov": 60.0,
+    "nearDistance": 4.0,
+    "requireLOS": false
+  },
+  "yaw": 180.0
+}
