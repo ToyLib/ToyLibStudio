@@ -114,24 +114,174 @@ static void UploadBonePalette(const Matrix4* palette, size_t count)
     glBindBufferBase(GL_UNIFORM_BUFFER, kBonePaletteBinding, ubo);
 }
 
-//============================================================
-// Sprite
-//============================================================
-static bool DispatchSprite(IRenderer& r,
-                           const RenderItem& it,
-                           RenderPass pass,
-                           int)
+static void BindShadowMaps(IRenderer& renderer, GLShader& shader)
 {
-    if (pass == RenderPass::Shadow)
+    using namespace toy::glsl;
+    constexpr const char* names[] = {Scene::ShadowMap0, Scene::ShadowMap1, "uSpotShadow0", "uSpotShadow1"};
+    static_assert(std::size(names) == kShadowMapCount);
+    for (int i = 0; i < kShadowMapCount; ++i)
     {
-        return true;
+        if (auto map = renderer.GetShadowMapTexture(i)) map->SetActive(6 + i);
+        shader.SetTextureUniform(names[i], 6 + i);
+    }
+}
+
+static bool ValidateGeometryForDraw(const RenderItem& it)
+{
+    const bool isParticle = (it.type == RenderItemType::Particle);
+
+    if (!isParticle)
+    {
+        if (!it.geometry.ptr)
+        {
+            return false;
+        }
+
+        const bool hasElements = (it.indexCount  > 0);
+        const bool hasArrays   = (it.vertexCount > 0);
+        if (!hasElements && !hasArrays)
+        {
+            return false;
+        }
+    }
+    else
+    {
+        if (it.gpuVAO == 0 || it.instanceCount <= 0 || it.indexCount <= 0)
+        {
+            return false;
+        }
     }
 
+    return true;
+}
+
+static void DrawGeometry(IRenderer& r, const RenderItem& it)
+{
+    it.geometry.ptr->SetActive();
+
+    GLenum mode = GL_TRIANGLES;
+    switch (it.topology)
+    {
+        case PrimitiveTopology::Triangles: mode = GL_TRIANGLES; break;
+        case PrimitiveTopology::Lines:     mode = GL_LINES;     break;
+        default:                           mode = GL_TRIANGLES; break;
+    }
+
+    if (it.indexCount > 0)
+    {
+        glDrawElements(mode, it.indexCount, GL_UNSIGNED_INT, nullptr);
+    }
+    else
+    {
+        glDrawArrays(mode, 0, it.vertexCount);
+    }
+
+    r.AddDrawCall();
+}
+
+void GLRenderer::DrawItem(const RenderItem& it, RenderPass pass, int)
+{
+    if (!ValidateGeometryForDraw(it))
+    {
+        return;
+    }
+
+    ApplyState(it);
     auto* sh = it.pipeline.ptrGLShader;
     if (!sh)
     {
-        return true;
+        return;
     }
+    sh->SetActive();
+    if (pass != RenderPass::Debug || it.type == RenderItemType::UnlitQuad || it.type == RenderItemType::UnlitMesh)
+    {
+        sh->SetMatrixUniform(glsl::Object::World, it.world);
+    }
+
+    if (pass == RenderPass::Shadow)
+    {
+        DrawItem_Shadow(it);
+        return;
+    }
+
+    // UI と Debug ではメッシュの材質を設定せず、ワールド専用の描画を省く。
+    if (pass != RenderPass::World)
+    {
+        if (it.type == RenderItemType::Mesh || it.type == RenderItemType::SkinnedMesh)
+        {
+            DrawGeometry(*this, it);
+            return;
+        }
+        if (it.type == RenderItemType::Surface || it.type == RenderItemType::PointCloud)
+        {
+            return;
+        }
+    }
+
+    switch (it.type)
+    {
+        case RenderItemType::Sprite:
+            DrawItem_Sprite(it);
+            break;
+        case RenderItemType::Mesh:
+            DrawItem_Mesh(it);
+            break;
+        case RenderItemType::SkinnedMesh:
+            DrawItem_SkinnedMesh(it);
+            break;
+        case RenderItemType::UnlitMesh:
+        case RenderItemType::UnlitQuad:
+            DrawItem_UnlitQuad(it);
+            break;
+        case RenderItemType::Ocean:
+            DrawItem_Ocean(it);
+            break;
+        case RenderItemType::SkyDome:
+            DrawItem_SkyDome(it);
+            break;
+        case RenderItemType::Overlay:
+            DrawItem_Overlay(it);
+            break;
+        case RenderItemType::Debug:
+            DrawItem_Debug(it);
+            break;
+        case RenderItemType::Surface:
+            DrawItem_Surface(it);
+            break;
+        case RenderItemType::PointCloud:
+            DrawItem_PointCloud(it);
+            break;
+        case RenderItemType::Particle:
+            DrawItem_Particle(it);
+            break;
+    }
+}
+
+//==============================================================
+// DrawItem_Shadow
+//==============================================================
+void GLRenderer::DrawItem_Shadow(const RenderItem& it)
+{
+    if (it.type == RenderItemType::SkinnedMesh)
+    {
+        if (it.matrixPalette && it.paletteCount > 0)
+        {
+            UploadBonePalette(it.matrixPalette, it.paletteCount);
+        }
+    }
+    else if (it.type != RenderItemType::Mesh)
+    {
+        return;
+    }
+    DrawGeometry(*this, it);
+}
+
+//==============================================================
+// DrawItem_Sprite
+//==============================================================
+void GLRenderer::DrawItem_Sprite(const RenderItem& it)
+{
+    auto* sh = it.pipeline.ptrGLShader;
 
     // SpritePayload がない場合は以下の初期値を使用する。
     Vector3 color = Vector3::Zero;
@@ -141,7 +291,7 @@ static bool DispatchSprite(IRenderer& r,
 
     if (it.payloadIndex != RenderItem::kInvalidPayload)
     {
-        const SpritePayload& sp = r.GetSpritePayload(it.payloadIndex);
+        const SpritePayload& sp = GetSpritePayload(it.payloadIndex);
         color    = sp.color;
         alpha    = sp.alpha;
         uvOffset = sp.uvOffset;
@@ -174,157 +324,67 @@ static bool DispatchSprite(IRenderer& r,
         sh->SetIntUniform("uFlipY", 0);
     }
 
-    return false;
+    DrawGeometry(*this, it);
 }
 
-//============================================================
-// Mesh
-//============================================================
-static bool DispatchOcean(IRenderer& r, const RenderItem& it, RenderPass, int)
+//==============================================================
+// DrawItem_Mesh
+//==============================================================
+void GLRenderer::DrawItem_Mesh(const RenderItem& it)
 {
     auto* sh = it.pipeline.ptrGLShader;
-    const auto& p = r.GetOceanPayload(it.payloadIndex);
-    sh->SetVector4Uniform("deepTime", p.deepColor.x, p.deepColor.y, p.deepColor.z, p.time);
-    sh->SetVector4Uniform("shallowScale", p.shallowColor.x, p.shallowColor.y, p.shallowColor.z, p.waveScale);
-    sh->SetVector4Uniform("windSurface", p.wind.x, p.wind.y, p.waveStrength, p.reflection);
-    sh->SetVector4Uniform("glitterFog", p.glitter, p.fog, p.foamTime, p.depthRange);
-    sh->SetVector4Uniform("mapBounds", p.mapOrigin.x, p.mapOrigin.y, p.mapExtent.x, p.mapExtent.y);
-    sh->SetVector4Uniform("heightFoam", p.minHeight, p.heightRange, p.foamWidth, p.foamStrength);
-    sh->SetVector4Uniform("foamColor", p.foamColor.x, p.foamColor.y, p.foamColor.z, 0);
-    if (it.texture.ptr)
-    {
-        it.texture.ptr->SetActive(0);
-    }
-    sh->SetTextureUniform("terrainMap", 0);
-    return false;
-}
-
-static void BindShadowMaps(IRenderer& renderer, GLShader& shader)
-{
-    using namespace toy::glsl;
-    constexpr const char* names[] = {Scene::ShadowMap0, Scene::ShadowMap1, "uSpotShadow0", "uSpotShadow1"};
-    static_assert(std::size(names) == kShadowMapCount);
-    for (int i = 0; i < kShadowMapCount; ++i)
-    {
-        if (auto map = renderer.GetShadowMapTexture(i)) map->SetActive(6 + i);
-        shader.SetTextureUniform(names[i], 6 + i);
-    }
-}
-
-static bool DispatchMesh(IRenderer& r, Texture* fallback,
-                         const RenderItem& it,
-                         RenderPass pass,
-                         int)
-{
-    if (pass != RenderPass::World)
-    {
-        return false;
-    }
-
-    auto* sh = it.pipeline.ptrGLShader;
-    if (!sh)
-    {
-        return true;
-    }
-
 
     //========================================================
     // Payload（toon / overrideColor）
-    //  - Object::World は SetCommonUniforms() で設定済み
+    //  - Object::World は DrawItem() で設定済み
     //  - viewProj は SceneUBO（binding=1）で供給される
     //========================================================
     const auto material = ResolveMeshMaterial(it.material.ptr,
-        it.payloadIndex == RenderItem::kInvalidPayload ? nullptr : &r.GetMeshPayload(it.payloadIndex));
+        it.payloadIndex == RenderItem::kInvalidPayload ? nullptr : &GetMeshPayload(it.payloadIndex));
 
     // ライティング・シャドウパラメータは SceneUBO（binding=1）で供給される。
     // シャドウマップテクスチャのみ個別にバインドする（opaque 型は UBO に入れられない）。
-    BindShadowMaps(r, *sh);
+    BindShadowMaps(*this, *sh);
 
     sh->SetFloatUniform("uGroundTile", material.groundParam);
     sh->SetFloatUniform("uMeshOpacity", material.opacity);
     sh->SetBooleanUniform(toy::glsl::Material::Toon, material.toon);
-    BindGLMaterial(*sh, material, 0, fallback);
-    return false;
+    BindGLMaterial(*sh, material, 0, mMeshFallback.get());
+    DrawGeometry(*this, it);
 }
 
-//============================================================
-// SkinnedMesh
-//============================================================
-static bool DispatchSkinnedMesh(IRenderer& r, Texture* fallback,
-                               const RenderItem& it,
-                               RenderPass pass,
-                               int)
+//==============================================================
+// DrawItem_SkinnedMesh
+//==============================================================
+void GLRenderer::DrawItem_SkinnedMesh(const RenderItem& it)
 {
     auto* sh = it.pipeline.ptrGLShader;
-    if (!sh)
-    {
-        return true;
-    }
 
-    using namespace toy::glsl;
-
-    // Payload（toon / override）
-    if (pass == RenderPass::Shadow)
-    {
-        sh->SetMatrixUniform(Object::World, it.world);
-
-        if (it.matrixPalette && it.paletteCount > 0)
-        {
-            UploadBonePalette(it.matrixPalette, it.paletteCount);
-        }
-        return false;
-    }
-
-    //============================================================
-    // World pass
-    //============================================================
-    if (pass != RenderPass::World)
-    {
-        return false;
-    }
-
-    // Object::World は SetCommonUniforms() で設定済み。
+    // Object::World は DrawItem() で設定済み。
     // ライティング・シャドウパラメータは SceneUBO（binding=1）で供給される。
-    BindShadowMaps(r, *sh);
+    BindShadowMaps(*this, *sh);
 
     const auto material = ResolveMeshMaterial(it.material.ptr,
-        it.payloadIndex == RenderItem::kInvalidPayload ? nullptr : &r.GetSkinnedMeshPayload(it.payloadIndex));
+        it.payloadIndex == RenderItem::kInvalidPayload ? nullptr : &GetSkinnedMeshPayload(it.payloadIndex));
     sh->SetFloatUniform("uMeshOpacity", material.opacity);
     sh->SetBooleanUniform(toy::glsl::Material::Toon, material.toon);
-    BindGLMaterial(*sh, material, 0, fallback);
+    BindGLMaterial(*sh, material, 0, mMeshFallback.get());
 
     if (it.matrixPalette && it.paletteCount > 0)
     {
         UploadBonePalette(it.matrixPalette, it.paletteCount);
     }
 
-    return false;
+    DrawGeometry(*this, it);
 }
 
-//============================================================
-// UnlitQuad
-//============================================================
-static bool DispatchUnlitQuad(IRenderer& r,
-                              const RenderItem& it,
-                              RenderPass pass,
-                              int)
+//==============================================================
+// DrawItem_UnlitQuad
+//==============================================================
+void GLRenderer::DrawItem_UnlitQuad(const RenderItem& it)
 {
-    if (pass == RenderPass::Shadow)
-    {
-        return true;
-    }
-
     auto* sh = it.pipeline.ptrGLShader;
-    if (!sh)
-    {
-        return true;
-    }
 
-    //========================================================
-    // ワールド行列と描画項目固有のビュー射影行列をシェーダーに渡す。
-    // viewProj は SceneUBO の 3D 透視行列とは別に per-draw で設定
-    //========================================================
-    sh->SetMatrixUniform(toy::glsl::Object::World, it.world);
     sh->SetViewProjUniformIfChanged(it.viewProj);
 
     // Payload
@@ -335,7 +395,7 @@ static bool DispatchUnlitQuad(IRenderer& r,
 
     if (it.payloadIndex != RenderItem::kInvalidPayload)
     {
-        const UnlitQuadPayload& up = r.GetUnlitQuadPayload(it.payloadIndex);
+        const UnlitQuadPayload& up = GetUnlitQuadPayload(it.payloadIndex);
         tint  = up.tint;
         alpha = up.alpha;
         mask = up.alphaMask;
@@ -363,99 +423,46 @@ static bool DispatchUnlitQuad(IRenderer& r,
     sh->SetIntUniform("uFogMode", fogMode);
     sh->SetBooleanUniform("uAlphaMask", mask);
 
-    return false;
+    DrawGeometry(*this, it);
 }
 
-static bool DispatchPointCloud(IRenderer& r, const RenderItem& it, RenderPass pass, int)
+//==============================================================
+// DrawItem_Ocean
+//==============================================================
+void GLRenderer::DrawItem_Ocean(const RenderItem& it)
 {
-    if (pass != RenderPass::World)
-    {
-        return true;
-    }
-    it.pipeline.ptrGLShader->SetVectorUniform("uPointParams",
-        Vector3{1.f / r.GetScreenWidth(), 1.f / r.GetScreenHeight(), it.pointOpacity});
-    it.geometry.ptr->SetActive();
-    glDrawElementsInstanced(GL_TRIANGLES, it.indexCount, GL_UNSIGNED_INT, nullptr, it.instanceCount);
-    glBindVertexArray(0);
-    r.AddDrawCall();
-    return true;
-}
-
-//============================================================
-// GPUParticle
-//============================================================
-static bool DispatchParticle(IRenderer& r,
-                             const RenderItem& it,
-                             RenderPass pass,
-                             int)
-{
-    if (pass == RenderPass::Shadow)
-    {
-        return true;
-    }
-
     auto* sh = it.pipeline.ptrGLShader;
-    if (!sh)
-    {
-        return true;
-    }
-
-    Vector3 camRight(1,0,0);
-    Vector3 camUp   (0,1,0);
-    float   lifeMax = 1.0f;
-    float   size    = 1.0f;
-
-    if (it.payloadIndex != RenderItem::kInvalidPayload)
-    {
-        const ParticlePayload& pp = r.GetParticlePayload(it.payloadIndex);
-        camRight = pp.cameraRight;
-        camUp    = pp.cameraUp;
-        lifeMax  = pp.particleLifeMax;
-        size     = pp.particleSize;
-        sh->SetVectorUniform("uTint", pp.tint);
-        sh->SetFloatUniform("uOpacity", pp.opacity);
-    }
-
-    // NOTE: Particle固有uniformは contract(v1) 外の想定なので従来名維持
-    sh->SetVectorUniform("uCameraRight", camRight);
-    sh->SetVectorUniform("uCameraUp",    camUp);
-    sh->SetFloatUniform ("uLifeMax",     lifeMax);
-    sh->SetFloatUniform ("uSize",        size);
-
+    const auto& p = GetOceanPayload(it.payloadIndex);
+    sh->SetVector4Uniform("deepTime", p.deepColor.x, p.deepColor.y, p.deepColor.z, p.time);
+    sh->SetVector4Uniform("shallowScale", p.shallowColor.x, p.shallowColor.y, p.shallowColor.z, p.waveScale);
+    sh->SetVector4Uniform("windSurface", p.wind.x, p.wind.y, p.waveStrength, p.reflection);
+    sh->SetVector4Uniform("glitterFog", p.glitter, p.fog, p.foamTime, p.depthRange);
+    sh->SetVector4Uniform("mapBounds", p.mapOrigin.x, p.mapOrigin.y, p.mapExtent.x, p.mapExtent.y);
+    sh->SetVector4Uniform("heightFoam", p.minHeight, p.heightRange, p.foamWidth, p.foamStrength);
+    sh->SetVector4Uniform("foamColor", p.foamColor.x, p.foamColor.y, p.foamColor.z, 0);
     if (it.texture.ptr)
     {
-        it.texture.ptr->SetActive(it.textureUnit);
-        sh->SetTextureUniform(toy::glsl::Material::BaseMap, it.textureUnit);
+        it.texture.ptr->SetActive(0);
     }
-
-    return false;
+    sh->SetTextureUniform("terrainMap", 0);
+    DrawGeometry(*this, it);
 }
 
-//============================================================
-// SkyDome
-//============================================================
-static bool DispatchSkyDome(IRenderer& r,
-                            const RenderItem& it,
-                            RenderPass pass,
-                            int)
+//==============================================================
+// DrawItem_SkyDome
+//==============================================================
+void GLRenderer::DrawItem_SkyDome(const RenderItem& it)
 {
-    if (pass == RenderPass::Shadow)
-    {
-        return true;
-    }
-
     auto* sh = it.pipeline.ptrGLShader;
-    if (!sh || !it.geometry.ptr || it.indexCount == 0)
+    if (it.indexCount == 0)
     {
-        return true;
+        return;
     }
-
-    sh->SetActive();
 
     SkyDomePayload sky{};
     if (it.payloadIndex != RenderItem::kInvalidPayload)
     {
-        sky = r.GetSkyDomePayload(it.payloadIndex);
+        sky = GetSkyDomePayload(it.payloadIndex);
     }
 
     sh->SetMatrixUniform("uMVP", it.world * it.viewProj);
@@ -475,35 +482,24 @@ static bool DispatchSkyDome(IRenderer& r,
     it.geometry.ptr->SetActive();
     glDrawElements(GL_TRIANGLES, it.indexCount, GL_UNSIGNED_INT, nullptr);
 
-    r.AddDrawCall();
-    return true;
+    AddDrawCall();
 }
 
-//============================================================
-// Overlay
-//============================================================
-static bool DispatchOverlay(IRenderer& r,
-                            const RenderItem& it,
-                            RenderPass pass,
-                            int)
+//==============================================================
+// DrawItem_Overlay
+//==============================================================
+void GLRenderer::DrawItem_Overlay(const RenderItem& it)
 {
-    if (pass == RenderPass::Shadow)
-    {
-        return true;
-    }
-
     auto* sh = it.pipeline.ptrGLShader;
-    if (!sh || !it.geometry.ptr || it.indexCount == 0)
+    if (it.indexCount == 0)
     {
-        return true;
+        return;
     }
-
-    sh->SetActive();
 
     OverlayPayload op{};
     if (it.payloadIndex != RenderItem::kInvalidPayload)
     {
-        op = r.GetOverlayPayload(it.payloadIndex);
+        op = GetOverlayPayload(it.payloadIndex);
     }
 
     sh->SetFloatUniform("uTime", op.time);
@@ -518,38 +514,25 @@ static bool DispatchOverlay(IRenderer& r,
     sh->SetVector2Uniform("uSunPos",         op.sunPos);
     sh->SetVectorUniform ("uFlareColor",     op.flareColor);
 
-
     it.geometry.ptr->SetActive();
     glDrawElements(GL_TRIANGLES, it.indexCount, GL_UNSIGNED_INT, nullptr);
 
-    r.AddDrawCall();
-    return true;
+    AddDrawCall();
 }
-//============================================================
-// Debug
-//============================================================
-static bool DispatchDebug(IRenderer& r,
-                          const RenderItem& it,
-                          RenderPass pass,
-                          int)
-{
-    if (pass == RenderPass::Shadow)
-    {
-        return true;
-    }
 
+//==============================================================
+// DrawItem_Debug
+//==============================================================
+void GLRenderer::DrawItem_Debug(const RenderItem& it)
+{
     auto* sh = it.pipeline.ptrGLShader;
-    if (!sh)
-    {
-        return true;
-    }
 
     Vector3 color = Vector3(1.0f, 1.0f, 1.0f);
     float   alpha = 1.0f;
 
     if (it.payloadIndex != RenderItem::kInvalidPayload)
     {
-        const DebugPayload& dp = r.GetDebugPayload(it.payloadIndex);
+        const DebugPayload& dp = GetDebugPayload(it.payloadIndex);
         color = dp.color;
         alpha = dp.alpha;
     }
@@ -558,35 +541,15 @@ static bool DispatchDebug(IRenderer& r,
     sh->SetVectorUniform("uSolColor", color);
     sh->SetFloatUniform("uAlpha", alpha);
 
-    return false;
+    DrawGeometry(*this, it);
 }
 
-//============================================================
-// Surface
-//============================================================
-static bool DispatchSurface(IRenderer& r,
-                            const RenderItem& it,
-                            RenderPass pass,
-                            int)
+//==============================================================
+// DrawItem_Surface
+//==============================================================
+void GLRenderer::DrawItem_Surface(const RenderItem& it)
 {
-    if (pass != RenderPass::World)
-    {
-        return true;
-    }
-
     auto* sh = it.pipeline.ptrGLShader;
-    if (!sh)
-    {
-        return true;
-    }
-
-    sh->SetActive();
-
-    // Contract(v2): RenderSurface.vert は uObject.world と SceneUBO の
-    // uScene.viewProj を参照する（uWorld/uView/uProj は廃止済みの名前で、
-    // 存在しないためこの呼び出しは無効化されていた＝サーフェスが描画されない
-    // 原因になっていた）。
-    sh->SetMatrixUniform(toy::glsl::Object::World, it.world);
 
     bool    flipX   = false;
     bool    flipY   = false;
@@ -598,7 +561,7 @@ static bool DispatchSurface(IRenderer& r,
 
     if (it.payloadIndex != RenderItem::kInvalidPayload)
     {
-        const SurfacePayload& sp = r.GetSurfacePayload(it.payloadIndex);
+        const SurfacePayload& sp = GetSurfacePayload(it.payloadIndex);
         flipX   = sp.flipX;
         flipY   = sp.flipY;
         opacity = sp.opacity;
@@ -635,31 +598,61 @@ static bool DispatchSurface(IRenderer& r,
         sh->SetIntUniform("uSurfaceTex", it.textureUnit);
     }
 
-    return false;
+    DrawGeometry(*this, it);
 }
 
-//============================================================
-// GL の描画時に種類別の処理を選ぶ。
-//============================================================
-bool GLRenderer::DispatchItem(const RenderItem& it, RenderPass pass, int cascadeIndex)
+//==============================================================
+// DrawItem_PointCloud
+//==============================================================
+void GLRenderer::DrawItem_PointCloud(const RenderItem& it)
 {
-    switch (it.type)
+    it.pipeline.ptrGLShader->SetVectorUniform("uPointParams",
+        Vector3{1.f / GetScreenWidth(), 1.f / GetScreenHeight(), it.pointOpacity});
+    it.geometry.ptr->SetActive();
+    glDrawElementsInstanced(GL_TRIANGLES, it.indexCount, GL_UNSIGNED_INT, nullptr, it.instanceCount);
+    glBindVertexArray(0);
+    AddDrawCall();
+}
+
+//==============================================================
+// DrawItem_Particle
+//==============================================================
+void GLRenderer::DrawItem_Particle(const RenderItem& it)
+{
+    auto* sh = it.pipeline.ptrGLShader;
+
+    Vector3 camRight(1,0,0);
+    Vector3 camUp   (0,1,0);
+    float   lifeMax = 1.0f;
+    float   size    = 1.0f;
+
+    if (it.payloadIndex != RenderItem::kInvalidPayload)
     {
-        case RenderItemType::Sprite:      return DispatchSprite(*this, it, pass, cascadeIndex);
-        case RenderItemType::Ocean:       return DispatchOcean(*this, it, pass, cascadeIndex);
-        case RenderItemType::Mesh:        return DispatchMesh(*this, mMeshFallback.get(), it, pass, cascadeIndex);
-        case RenderItemType::SkinnedMesh: return DispatchSkinnedMesh(*this, mMeshFallback.get(), it, pass, cascadeIndex);
-        case RenderItemType::UnlitMesh:
-        case RenderItemType::UnlitQuad:   return DispatchUnlitQuad(*this, it, pass, cascadeIndex);
-        case RenderItemType::PointCloud:  return DispatchPointCloud(*this, it, pass, cascadeIndex);
-        case RenderItemType::Particle:    return DispatchParticle(*this, it, pass, cascadeIndex);
-        case RenderItemType::SkyDome:     return DispatchSkyDome(*this, it, pass, cascadeIndex);
-        case RenderItemType::Overlay:     return DispatchOverlay(*this, it, pass, cascadeIndex);
-        case RenderItemType::Debug:       return DispatchDebug(*this, it, pass, cascadeIndex);
-        case RenderItemType::Surface:     return DispatchSurface(*this, it, pass, cascadeIndex);
+        const ParticlePayload& pp = GetParticlePayload(it.payloadIndex);
+        camRight = pp.cameraRight;
+        camUp    = pp.cameraUp;
+        lifeMax  = pp.particleLifeMax;
+        size     = pp.particleSize;
+        sh->SetVectorUniform("uTint", pp.tint);
+        sh->SetFloatUniform("uOpacity", pp.opacity);
     }
-    SDL_assert(false && "Unknown RenderItemType");
-    return false;
+
+    // NOTE: Particle固有uniformは contract(v1) 外の想定なので従来名維持
+    sh->SetVectorUniform("uCameraRight", camRight);
+    sh->SetVectorUniform("uCameraUp",    camUp);
+    sh->SetFloatUniform ("uLifeMax",     lifeMax);
+    sh->SetFloatUniform ("uSize",        size);
+
+    if (it.texture.ptr)
+    {
+        it.texture.ptr->SetActive(it.textureUnit);
+        sh->SetTextureUniform(toy::glsl::Material::BaseMap, it.textureUnit);
+    }
+
+    glBindVertexArray(it.gpuVAO);
+    glDrawElementsInstanced(GL_TRIANGLES, it.indexCount, GL_UNSIGNED_INT, nullptr, it.instanceCount);
+    glBindVertexArray(0);
+    AddDrawCall();
 }
 
 } // namespace toy

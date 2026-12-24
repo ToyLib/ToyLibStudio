@@ -76,8 +76,18 @@ private:
     // 2段ポストエフェクト用の中間RenderTarget（stage0の出力 / stage1の入力）
     std::shared_ptr<IRenderTarget> mPostMidRT;
 
-    // 種類別の処理で描画まで完了した場合は true。false の場合は通常のジオメトリを描画する。
-    bool DispatchItem(const RenderItem& it, RenderPass pass, int cascadeIndex);
+    void DrawItem_Shadow(const RenderItem& it);
+    void DrawItem_Sprite(const RenderItem& it);
+    void DrawItem_Mesh(const RenderItem& it);
+    void DrawItem_SkinnedMesh(const RenderItem& it);
+    void DrawItem_UnlitQuad(const RenderItem& it);
+    void DrawItem_Ocean(const RenderItem& it);
+    void DrawItem_SkyDome(const RenderItem& it);
+    void DrawItem_Overlay(const RenderItem& it);
+    void DrawItem_Debug(const RenderItem& it);
+    void DrawItem_Surface(const RenderItem& it);
+    void DrawItem_PointCloud(const RenderItem& it);
+    void DrawItem_Particle(const RenderItem& it);
 
     std::shared_ptr<Texture> mMeshFallback;
     SDL_GLContext mGLContext        { nullptr };

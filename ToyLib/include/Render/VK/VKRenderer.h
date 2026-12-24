@@ -124,16 +124,20 @@ private:
     void DrawItem_Shadow(VkCommandBuffer cmd, const RenderItem& it, VkDescriptorSet sceneSet, VKResolvedPipeline pipeline);
     void DrawItem_Sprite(VkCommandBuffer cmd, const RenderItem& it, VkDescriptorSet sceneSet, VKResolvedPipeline pipeline);
     void DrawItem_Mesh(VkCommandBuffer cmd, const RenderItem& it, VkDescriptorSet sceneSet, VKResolvedPipeline pipeline);
-    void DrawItem_Skinned(VkCommandBuffer cmd, const RenderItem& it, VkDescriptorSet sceneSet,
-                          VKResolvedPipeline pipeline);
+    void DrawItem_SkinnedMesh(VkCommandBuffer cmd, const RenderItem& it, VkDescriptorSet sceneSet,
+                              VKResolvedPipeline pipeline);
     void DrawItem_UnlitQuad(VkCommandBuffer cmd, const RenderItem& it, VkDescriptorSet sceneSet,
                             VKResolvedPipeline pipeline);
+    void DrawItem_Ocean(VkCommandBuffer cmd, const RenderItem& it, VkDescriptorSet sceneSet,
+                        VKResolvedPipeline pipeline);
     void DrawItem_SkyDome(VkCommandBuffer cmd, const RenderItem& it, VkDescriptorSet sceneSet,
                           VKResolvedPipeline pipeline);
     void DrawItem_Overlay(VkCommandBuffer cmd, const RenderItem& it, VKResolvedPipeline pipeline);
     void DrawItem_Debug(VkCommandBuffer cmd, const RenderItem& it, VkDescriptorSet sceneSet, VKResolvedPipeline pipeline);
     void DrawItem_Surface(VkCommandBuffer cmd, const RenderItem& it, VkDescriptorSet sceneSet,
                           VKResolvedPipeline pipeline);
+    void DrawItem_PointCloud(VkCommandBuffer cmd, const RenderItem& it, VkDescriptorSet sceneSet,
+                             VKResolvedPipeline pipeline);
     void DrawItem_Particle(VkCommandBuffer cmd, const RenderItem& it, VkDescriptorSet sceneSet,
                            VKResolvedPipeline pipeline);
 

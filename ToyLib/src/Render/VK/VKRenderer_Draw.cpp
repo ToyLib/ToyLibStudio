@@ -451,27 +451,15 @@ void VKRenderer::DrawItem(const RenderItem& it, RenderPass pass, int cascadeInde
             DrawItem_Mesh(cmd, it, sceneSet, pipeline);
             break;
         case RenderItemType::SkinnedMesh:
-            DrawItem_Skinned(cmd, it, sceneSet, pipeline);
+            DrawItem_SkinnedMesh(cmd, it, sceneSet, pipeline);
             break;
         case RenderItemType::UnlitMesh:
         case RenderItemType::UnlitQuad:
             DrawItem_UnlitQuad(cmd, it, sceneSet, pipeline);
             break;
         case RenderItemType::Ocean:
-        {
-            auto* pipe = pipeline.pipe;
-            if (!BindTextured(cmd, pipeline, sceneSet, it.texture.ptr))
-            {
-                return;
-            }
-            const auto center = it.world.GetTranslation();
-            VKOceanPC pc{{center.x, center.y, center.z, it.world.GetScale().x}, {}};
-            pc.surface = GetOceanPayload(it.payloadIndex);
-            vkCmdPushConstants(cmd, pipe->GetPipelineLayout(),
-                               VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(pc), &pc);
-            DrawGeometry(*this, cmd, it);
+            DrawItem_Ocean(cmd, it, sceneSet, pipeline);
             break;
-        }
         case RenderItemType::SkyDome:
             DrawItem_SkyDome(cmd, it, sceneSet, pipeline);
             break;
@@ -485,22 +473,10 @@ void VKRenderer::DrawItem(const RenderItem& it, RenderPass pass, int cascadeInde
             DrawItem_Surface(cmd, it, sceneSet, pipeline);
             break;
         case RenderItemType::PointCloud:
-        {
-            auto* pipe = pipeline.pipe;
-            BindPipeline(cmd, pipe);
-            BindSets(cmd, pipe->GetPipelineLayout(),
-                                    0, 1, &sceneSet);
-            const float params[] = {1.f / GetScreenWidth(), 1.f / GetScreenHeight(), it.pointOpacity, 0.f};
-            vkCmdPushConstants(cmd, pipe->GetPipelineLayout(), VK_SHADER_STAGE_VERTEX_BIT, 0,
-                               sizeof(params), params);
-            vkCmdDraw(cmd, 6, it.instanceCount, 0, 0);
-            AddDrawCall();
+            DrawItem_PointCloud(cmd, it, sceneSet, pipeline);
             break;
-        }
         case RenderItemType::Particle:
             DrawItem_Particle(cmd, it, sceneSet, pipeline);
-            break;
-        default:
             break;
     }
 }
@@ -655,10 +631,10 @@ void VKRenderer::DrawItem_Mesh(VkCommandBuffer cmd, const RenderItem& it, VkDesc
 }
 
 //==============================================================
-// DrawItem_Skinned
+// DrawItem_SkinnedMesh
 //==============================================================
-void VKRenderer::DrawItem_Skinned(VkCommandBuffer cmd, const RenderItem& it, VkDescriptorSet sceneSet,
-                                  VKResolvedPipeline pipeline)
+void VKRenderer::DrawItem_SkinnedMesh(VkCommandBuffer cmd, const RenderItem& it, VkDescriptorSet sceneSet,
+                                      VKResolvedPipeline pipeline)
 {
     auto* pipe = pipeline.pipe;
     VkDescriptorSet shadowSet = mShadow.SampleSet(mFrame.Index());
@@ -710,6 +686,25 @@ void VKRenderer::DrawItem_UnlitQuad(VkCommandBuffer cmd, const RenderItem& it, V
     vkCmdPushConstants(cmd, pipe->GetPipelineLayout(), VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT, 0,
                        sizeof(VKUnlitQuadPC), &pc);
 
+    DrawGeometry(*this, cmd, it);
+}
+
+//==============================================================
+// DrawItem_Ocean
+//==============================================================
+void VKRenderer::DrawItem_Ocean(VkCommandBuffer cmd, const RenderItem& it, VkDescriptorSet sceneSet,
+                                VKResolvedPipeline pipeline)
+{
+    auto* pipe = pipeline.pipe;
+    if (!BindTextured(cmd, pipeline, sceneSet, it.texture.ptr))
+    {
+        return;
+    }
+    const auto center = it.world.GetTranslation();
+    VKOceanPC pc{{center.x, center.y, center.z, it.world.GetScale().x}, {}};
+    pc.surface = GetOceanPayload(it.payloadIndex);
+    vkCmdPushConstants(cmd, pipe->GetPipelineLayout(),
+                       VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(pc), &pc);
     DrawGeometry(*this, cmd, it);
 }
 
@@ -845,6 +840,22 @@ void VKRenderer::DrawItem_Surface(VkCommandBuffer cmd, const RenderItem& it, VkD
                        sizeof(VKSurfacePC), &pc);
 
     DrawGeometry(*this, cmd, it);
+}
+
+//==============================================================
+// DrawItem_PointCloud
+//==============================================================
+void VKRenderer::DrawItem_PointCloud(VkCommandBuffer cmd, const RenderItem& it, VkDescriptorSet sceneSet,
+                                     VKResolvedPipeline pipeline)
+{
+    auto* pipe = pipeline.pipe;
+    BindPipeline(cmd, pipe);
+    BindSets(cmd, pipe->GetPipelineLayout(), 0, 1, &sceneSet);
+    const float params[] = {1.f / GetScreenWidth(), 1.f / GetScreenHeight(), it.pointOpacity, 0.f};
+    vkCmdPushConstants(cmd, pipe->GetPipelineLayout(), VK_SHADER_STAGE_VERTEX_BIT, 0,
+                       sizeof(params), params);
+    vkCmdDraw(cmd, 6, it.instanceCount, 0, 0);
+    AddDrawCall();
 }
 
 //==============================================================
