@@ -49,6 +49,16 @@ inline constexpr const char* OverrideColor  = "uMaterial.overrideColor";
 inline constexpr const char* SpecPower      = "uMaterial.specPower";
 }
 
+namespace Draw
+{
+inline constexpr const char* TintOpacity = "uTintOpacity";
+inline constexpr const char* ColorOpacity = "uColorOpacity";
+inline constexpr const char* CameraRightSize = "uCameraRightSize";
+inline constexpr const char* CameraUpLifeMax = "uCameraUpLifeMax";
+inline constexpr const char* UVRect = "uUVRect";
+inline constexpr const char* MeshOpacity = "uMeshOpacity";
+}
+
 namespace Skinned
 {
 inline constexpr const char* MatrixPalette0 = "uSkinned.matrixPalette[0]";

@@ -134,8 +134,8 @@ void NineSliceSpriteComponent::GatherRenderItems(RenderQueue& out)
             world *= Matrix4::CreateTranslation(pos);
 
             SpritePayload sp;
-            sp.color    = mColor;
-            sp.alpha    = mAlpha * mAlphaMultiplier;
+            sp.tint    = mColor;
+            sp.opacity    = mAlpha * mAlphaMultiplier;
             sp.uvOffset = Vector2(us[col], vs[row]);
             sp.uvScale  = Vector2(us[col + 1] - us[col], vs[row + 1] - vs[row]);
             const uint32_t payloadIdx = out.PushSpritePayload(sp);

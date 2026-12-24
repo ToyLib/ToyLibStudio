@@ -63,8 +63,7 @@ uniform sampler2D uSurfaceTex;
 uniform int   uFlipX;   // 0=off, 1=flip (bool uniform は GL で誤動作することがあるため int を使用)
 uniform int   uFlipY;   // 0=off, 1=flip
 
-uniform float uOpacity;  // 0..1
-uniform vec3  uTint;     // 乗算色
+uniform vec4 uTintOpacity;
 
 // 0: Plain  1: Monitor  2: Mirror  3: Water
 uniform int   uMode;
@@ -130,8 +129,7 @@ void main()
     if (uMode == 0)
     {
         vec4 c = SampleSurface(uv);
-        c.rgb *= uTint;
-        c.a   *= uOpacity;
+        c *= uTintOpacity;
         outColor = c;
         return;
     }
@@ -147,8 +145,7 @@ void main()
         float k  = mix(1.0 - uScanlineStrength, 1.0, sl);
         c.rgb *= k;
 
-        c.rgb *= uTint;
-        c.a   *= uOpacity;
+        c *= uTintOpacity;
         outColor = c;
         return;
     }
@@ -196,8 +193,7 @@ void main()
         c.rgb = desat * castCol;
 
         // ---- (E) 既存反映
-        c.rgb *= uTint;
-        c.a   *= uOpacity;
+        c *= uTintOpacity;
         outColor = c;
         return;
     }
@@ -258,8 +254,7 @@ void main()
         // ------------------------------------------------------------
         // (D) 既存反映
         // ------------------------------------------------------------
-        c.rgb *= uTint;
-        c.a   *= uOpacity;
+        c *= uTintOpacity;
 
         outColor = c;
         return;
@@ -280,8 +275,7 @@ void main()
 
         c.rgb = mix(c.rgb * 0.85, c.rgb * 1.15, edge);
 
-        c.rgb *= uTint;
-        c.a   *= uOpacity;
+        c *= uTintOpacity;
         outColor = c;
         return;
     }
@@ -352,8 +346,7 @@ void main()
         // --------------------------------------------
         // (G) 既存反映
         // --------------------------------------------
-        c.rgb *= uTint;
-        c.a   *= uOpacity;
+        c *= uTintOpacity;
 
         outColor = c;
         return;
@@ -361,7 +354,6 @@ void main()
 
     // fallback
     vec4 c = SampleSurface(uv);
-    c.rgb *= uTint;
-    c.a   *= uOpacity;
+    c *= uTintOpacity;
     outColor = c;
 }

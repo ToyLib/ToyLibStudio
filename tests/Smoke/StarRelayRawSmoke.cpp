@@ -34,7 +34,7 @@ static void CheckTextBillboard(Application& app)
         const auto& item = queue.Items().front();
         const auto& payload = queue.GetUnlitQuadPayload(item.payloadIndex);
         CHECK(!payload.useFog && !payload.alphaMask);
-        return payload.alpha;
+        return payload.opacity;
     };
     CHECK(text->GetFacing() == BillboardFacing::ScreenAligned);
     CHECK(gather(Vector3{-6, 0, 0}) == 1 && alpha() == 1.f);

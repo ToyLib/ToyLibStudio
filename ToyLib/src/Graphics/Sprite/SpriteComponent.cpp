@@ -90,8 +90,8 @@ void SpriteComponent::GatherRenderItems(RenderQueue& out)
     // Payload（Sprite 専用）を先に積む
     // ----------------------------
     SpritePayload sp;
-    sp.color = mColor;
-    sp.alpha = mAlpha * mAlphaMultiplier;
+    sp.tint = mColor;
+    sp.opacity = mAlpha * mAlphaMultiplier;
     const uint32_t payloadIdx = out.PushSpritePayload(sp);
 
     // ----------------------------

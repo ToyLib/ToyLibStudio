@@ -117,7 +117,7 @@ void TextBillboardComponent::GatherRenderItems(RenderQueue& out)
     //==========================================================
     UnlitQuadPayload uqp {};
     uqp.tint = Vector3(1.0f, 1.0f, 1.0f);
-    uqp.alpha = alpha;
+    uqp.opacity = alpha;
 
     const uint32_t payloadIndex = out.PushUnlitQuad(uqp);
 

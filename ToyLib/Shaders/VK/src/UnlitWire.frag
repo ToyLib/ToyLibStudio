@@ -25,19 +25,19 @@ layout(set = 0, binding = 0, std140) uniform SceneUBO
 layout(push_constant) uniform DebugPC
 {
     mat4 world;
-    vec4 color;
+    vec4 tintOpacity;
     vec4 params; // x=useLight
 } pc;
 
 // useLight が有効な場合だけ環境光を掛ける。透明度は指定値を維持する。
 void main()
 {
-    vec3 col = pc.color.rgb;
+    vec3 col = pc.tintOpacity.rgb;
 
     if (pc.params.x > 0.5)
     {
         col *= uScene.ambient.rgb;
     }
 
-    outColor = vec4(col, pc.color.a);
+    outColor = vec4(col, pc.tintOpacity.a);
 }

@@ -12,8 +12,8 @@ namespace toy {
 //==============================
 struct SpritePayload
 {
-    Vector3 color { 1.0f, 1.0f, 1.0f };
-    float   alpha { 1.0f };
+    Vector3 tint    { 1.0f, 1.0f, 1.0f };
+    float   opacity { 1.0f };
 
     // テクスチャの描画範囲（UV、左上原点）：uv = quadUV * uvScale + uvOffset
     // 既定はテクスチャ全体。9-slice やアトラスの一部を貼るときに使う
@@ -73,13 +73,12 @@ struct SkinnedMeshPayload
 
 //==============================
 // UnlitQuadPayload
-//  - Unlit tint 拡張にも使える
+//  白・不透明度 1 でテクスチャの RGBA を維持する。
 //==============================
 struct UnlitQuadPayload
 {
-    bool    useTint { false };
     Vector3 tint    { 1.0f, 1.0f, 1.0f };
-    float   alpha   { 1.0f };
+    float   opacity { 1.0f };
     bool    useFog  { false };
     bool    alphaMask { false };
 };
@@ -139,8 +138,8 @@ struct OverlayPayload
 //==============================
 struct DebugPayload
 {
-    Vector3 color { 1.0f, 1.0f, 1.0f };
-    float   alpha { 1.0f };
+    Vector3 tint    { 1.0f, 1.0f, 1.0f };
+    float   opacity { 1.0f };
 };
 
 //==============================

@@ -56,11 +56,10 @@ uniform ObjectData   uObject;
 uniform MaterialData uMaterial;
 
 out vec4 outColor;
-uniform vec3 uColor;
-uniform float uAlpha;
+uniform vec4 uColorOpacity;
 
-// 画面全体に同じ色を重ね、uAlpha でフェードの進行を表す。
+// 画面全体に同じ色を重ね、uColorOpacity.a でフェードの進行を表す。
 void main()
 {
-    outColor = vec4(uColor, uAlpha);
+    outColor = uColorOpacity;
 }

@@ -2,6 +2,7 @@
 
 #include "Render/RenderItemPayloads.h"
 #include <cstdint>
+#include <cstddef>
 
 namespace toy {
 
@@ -12,7 +13,7 @@ namespace toy {
 struct VKSpritePC
 {
     float world[16];
-    float colorAlpha[4];
+    float tintOpacity[4];
     float uvRect[4];      // xy = offset, zw = scale
 };
 
@@ -40,7 +41,7 @@ struct VKShadowPC
 struct VKUnlitQuadPC
 {
     float world[16];
-    float tintAlpha[4]; // xyz=tint, w=alpha
+    float tintOpacity[4]; // xyz=tint, w=opacity
     std::int32_t fogMode;
     std::int32_t alphaMask;
 };
@@ -48,7 +49,7 @@ struct VKUnlitQuadPC
 struct VKDebugPC
 {
     float world[16];
-    float color[4];
+    float tintOpacity[4];
     float params[4]; // x=useLight
 };
 
@@ -59,7 +60,7 @@ struct VKSkyPC
 
 struct VKFadePC
 {
-    float colorAlpha[4];
+    float colorOpacity[4];
 };
 
 struct VKSurfacePC
@@ -78,10 +79,18 @@ struct VKPostEffectPC
 
 struct VKParticlePC
 {
-    float cameraRight[4];
-    float cameraUp[4];
-    float params[4]; // x=size, y=lifeMax
+    float cameraRightSize[4];
+    float cameraUpLifeMax[4];
+    float tintOpacity[4];
 };
+
+static_assert(sizeof(VKSpritePC) == 96 && offsetof(VKSpritePC, tintOpacity) == 64);
+static_assert(sizeof(VKUnlitQuadPC) == 88 && offsetof(VKUnlitQuadPC, tintOpacity) == 64);
+static_assert(sizeof(VKDebugPC) == 96 && offsetof(VKDebugPC, tintOpacity) == 64);
+static_assert(sizeof(VKSurfacePC) == 128 && offsetof(VKSurfacePC, tintOpacity) == 64);
+static_assert(sizeof(VKFadePC) == 16);
+static_assert(sizeof(VKParticlePC) == 48 && offsetof(VKParticlePC, cameraUpLifeMax) == 16 &&
+              offsetof(VKParticlePC, tintOpacity) == 32);
 
 struct VKParticleUpdatePC
 {

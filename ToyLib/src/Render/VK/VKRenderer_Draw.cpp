@@ -45,6 +45,14 @@ static void DrawGeometry(VKRenderer& renderer, VkCommandBuffer cmd, const Render
     renderer.AddDrawCall();
 }
 
+static void StoreVec4(float (&out)[4], const Vector3& xyz, float w)
+{
+    out[0] = xyz.x;
+    out[1] = xyz.y;
+    out[2] = xyz.z;
+    out[3] = w;
+}
+
 static void StoreMat4(float out16[16], const Matrix4& m)
 {
     std::memcpy(out16, &m, sizeof(float) * 16);
@@ -298,10 +306,7 @@ void VKRenderer::DrawFadePass()
     BindPipeline(cmd, pipe);
 
     VKFadePC pc{};
-    pc.colorAlpha[0] = mFadeColor.x;
-    pc.colorAlpha[1] = mFadeColor.y;
-    pc.colorAlpha[2] = mFadeColor.z;
-    pc.colorAlpha[3] = mFadeAlpha;
+    StoreVec4(pc.colorOpacity, mFadeColor, mFadeAlpha);
 
     vkCmdPushConstants(cmd, pipe->GetPipelineLayout(), VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(VKFadePC), &pc);
 
@@ -555,29 +560,16 @@ void VKRenderer::DrawItem_Sprite(VkCommandBuffer cmd, const RenderItem& it, VkDe
         return;
     }
 
-    Vector3 color(1, 1, 1);
-    float alpha = 1.0f;
-    Vector2 uvOffset(0.0f, 0.0f);
-    Vector2 uvScale (1.0f, 1.0f);
-    if (it.payloadIndex != RenderItem::kInvalidPayload)
-    {
-        const SpritePayload& sp = GetSpritePayload(it.payloadIndex);
-        color    = sp.color;
-        alpha    = sp.alpha;
-        uvOffset = sp.uvOffset;
-        uvScale  = sp.uvScale;
-    }
+    const auto sp = it.payloadIndex == RenderItem::kInvalidPayload
+        ? SpritePayload{} : GetSpritePayload(it.payloadIndex);
 
     VKSpritePC pc{};
     StoreMat4(pc.world, it.world);
-    pc.colorAlpha[0] = color.x;
-    pc.colorAlpha[1] = color.y;
-    pc.colorAlpha[2] = color.z;
-    pc.colorAlpha[3] = alpha;
-    pc.uvRect[0] = uvOffset.x;
-    pc.uvRect[1] = uvOffset.y;
-    pc.uvRect[2] = uvScale.x;
-    pc.uvRect[3] = uvScale.y;
+    StoreVec4(pc.tintOpacity, sp.tint, sp.opacity);
+    pc.uvRect[0] = sp.uvOffset.x;
+    pc.uvRect[1] = sp.uvOffset.y;
+    pc.uvRect[2] = sp.uvScale.x;
+    pc.uvRect[3] = sp.uvScale.y;
 
     vkCmdPushConstants(cmd, pipe->GetPipelineLayout(), VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT, 0,
                        sizeof(VKSpritePC), &pc);
@@ -676,10 +668,7 @@ void VKRenderer::DrawItem_UnlitQuad(VkCommandBuffer cmd, const RenderItem& it, V
         ? UnlitQuadPayload{} : GetUnlitQuadPayload(it.payloadIndex);
     VKUnlitQuadPC pc{};
     StoreMat4(pc.world, it.world);
-    pc.tintAlpha[0] = payload.tint.x;
-    pc.tintAlpha[1] = payload.tint.y;
-    pc.tintAlpha[2] = payload.tint.z;
-    pc.tintAlpha[3] = payload.alpha;
+    StoreVec4(pc.tintOpacity, payload.tint, payload.opacity);
     pc.alphaMask = payload.alphaMask;
     pc.fogMode = payload.useFog ? (it.blend == BlendMode::Additive ? 2 : 1) : 0;
 
@@ -777,22 +766,13 @@ void VKRenderer::DrawItem_Debug(VkCommandBuffer cmd, const RenderItem& it, VkDes
     BindPipeline(cmd, pipe);
     BindSets(cmd, pipe->GetPipelineLayout(), 0, 1, &sceneSet);
 
-    Vector3 color(1, 1, 1);
-    float alpha = 1.0f, useLight = 0.0f;
-    if (it.payloadIndex != RenderItem::kInvalidPayload)
-    {
-        const DebugPayload& dp = GetDebugPayload(it.payloadIndex);
-        color = dp.color;
-        alpha = dp.alpha;
-    }
+    const auto dp = it.payloadIndex == RenderItem::kInvalidPayload
+        ? DebugPayload{} : GetDebugPayload(it.payloadIndex);
 
     VKDebugPC pc{};
     StoreMat4(pc.world, it.world);
-    pc.color[0] = color.x;
-    pc.color[1] = color.y;
-    pc.color[2] = color.z;
-    pc.color[3] = alpha;
-    pc.params[0] = useLight;
+    StoreVec4(pc.tintOpacity, dp.tint, dp.opacity);
+    pc.params[0] = 0.0f;
 
     vkCmdPushConstants(cmd, pipe->GetPipelineLayout(), VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT, 0,
                        sizeof(VKDebugPC), &pc);
@@ -812,18 +792,12 @@ void VKRenderer::DrawItem_Surface(VkCommandBuffer cmd, const RenderItem& it, VkD
         return;
     }
 
-    SurfacePayload sp{};
-    if (it.payloadIndex != RenderItem::kInvalidPayload)
-    {
-        sp = GetSurfacePayload(it.payloadIndex);
-    }
+    const auto sp = it.payloadIndex == RenderItem::kInvalidPayload
+        ? SurfacePayload{} : GetSurfacePayload(it.payloadIndex);
 
     VKSurfacePC pc{};
     StoreMat4(pc.world, it.world);
-    pc.tintOpacity[0] = sp.tint.x;
-    pc.tintOpacity[1] = sp.tint.y;
-    pc.tintOpacity[2] = sp.tint.z;
-    pc.tintOpacity[3] = sp.opacity;
+    StoreVec4(pc.tintOpacity, sp.tint, sp.opacity);
     pc.params0[0] = sp.flipX ? 1.0f : 0.0f;
     pc.params0[1] = sp.flipY ? 1.0f : 0.0f;
     pc.params0[2] = static_cast<float>(sp.mode);
@@ -906,18 +880,9 @@ void VKRenderer::DrawItem_Particle(VkCommandBuffer cmd, const RenderItem& it, Vk
     }
 
     VKParticlePC pc{};
-    pc.cameraRight[0] = pp.cameraRight.x;
-    pc.cameraRight[1] = pp.cameraRight.y;
-    pc.cameraRight[2] = pp.cameraRight.z;
-    pc.cameraRight[3] = pp.tint.x;
-    pc.cameraUp[0] = pp.cameraUp.x;
-    pc.cameraUp[1] = pp.cameraUp.y;
-    pc.cameraUp[2] = pp.cameraUp.z;
-    pc.cameraUp[3] = pp.tint.y;
-    pc.params[0] = pp.particleSize;
-    pc.params[1] = pp.particleLifeMax;
-    pc.params[2] = pp.tint.z;
-    pc.params[3] = pp.opacity;
+    StoreVec4(pc.cameraRightSize, pp.cameraRight, pp.particleSize);
+    StoreVec4(pc.cameraUpLifeMax, pp.cameraUp, pp.particleLifeMax);
+    StoreVec4(pc.tintOpacity, pp.tint, pp.opacity);
 
     vkCmdPushConstants(cmd, pipe->GetPipelineLayout(), VK_SHADER_STAGE_VERTEX_BIT, 0, sizeof(VKParticlePC), &pc);
 

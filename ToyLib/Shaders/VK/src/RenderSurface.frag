@@ -71,8 +71,6 @@ void main()
     // 表示モードの分岐前に入力画像の向きを揃える。
     vec2 uv = ApplyFlip(vUV);
 
-    vec3  uTint             = pc.tintOpacity.rgb;
-    float uOpacity          = pc.tintOpacity.a;
 
     int   uMode             = int(pc.params0.z + 0.5);
     float uScanlineStrength = pc.params0.w;
@@ -93,8 +91,7 @@ void main()
     if (uMode == 0)
     {
         vec4 c = SampleSurface(uv);
-        c.rgb *= uTint;
-        c.a   *= uOpacity;
+        c *= pc.tintOpacity;
         outColor = c;
         return;
     }
@@ -110,8 +107,7 @@ void main()
         float k  = mix(1.0 - uScanlineStrength, 1.0, sl);
         c.rgb *= k;
 
-        c.rgb *= uTint;
-        c.a   *= uOpacity;
+        c *= pc.tintOpacity;
         outColor = c;
         return;
     }
@@ -131,8 +127,7 @@ void main()
 
         c.rgb = mix(c.rgb * 0.85, c.rgb * 1.15, edge);
 
-        c.rgb *= uTint;
-        c.a   *= uOpacity;
+        c *= pc.tintOpacity;
         outColor = c;
         return;
     }
@@ -178,8 +173,7 @@ void main()
         vec3 waterTint = vec3(0.85, 0.95, 1.05);
         c.rgb = mix(c.rgb, c.rgb * waterTint, 0.35);
 
-        c.rgb *= uTint;
-        c.a   *= uOpacity;
+        c *= pc.tintOpacity;
 
         outColor = c;
         return;
@@ -187,7 +181,6 @@ void main()
 
     // fallback
     vec4 c = SampleSurface(uv);
-    c.rgb *= uTint;
-    c.a   *= uOpacity;
+    c *= pc.tintOpacity;
     outColor = c;
 }

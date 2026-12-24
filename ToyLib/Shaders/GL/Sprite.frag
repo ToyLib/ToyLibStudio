@@ -63,7 +63,7 @@ uniform MaterialData uMaterial;
 //  ・ライティング、フォグ、影などは一切適用しない
 //
 //  追加：TintColor + Alpha
-//   - uSpriteColor (RGB) と uSpriteAlpha (A) を掛けて色味/透明度を調整できる
+//   - uTintOpacity の RGB と A を掛けて色味/透明度を調整できる
 //   - 背景板（白1x1）＋半透明グレーなどが簡単にできる
 //
 //  用途：
@@ -93,8 +93,7 @@ out vec4 outColor;
 // スプライトに乗算する色と透明度
 //   - デフォルトは (1,1,1) / 1.0 を想定（=元のテクスチャそのまま）
 //------------------------------------------------------------------------
-uniform vec3  uSpriteColor;
-uniform float uSpriteAlpha;
+uniform vec4 uTintOpacity;
 
 //------------------------------------------------------------------------
 // SceneCapture(RenderTarget) 由来のテクスチャ用フラグ
@@ -119,6 +118,6 @@ void main()
 
     // RGB は Tint を乗算、Alpha はスプライト α を乗算
     //  - tex.a が元画像の透明度
-    //  - uSpriteAlpha で全体フェード／半透明背景を制御
-    outColor = vec4(tex.rgb * uSpriteColor, tex.a * uSpriteAlpha);
+    //  - uTintOpacity.a で全体フェード／半透明背景を制御
+    outColor = tex * uTintOpacity;
 }

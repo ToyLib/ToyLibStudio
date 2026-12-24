@@ -1718,7 +1718,7 @@ void CheckSimpleShadow(toy::Application& app)
         shadow->GatherRenderItems(queue);
         const auto& item = queue.Items().at(0);
         CHECK(item.depthTest && !item.depthWrite && item.blend == toy::BlendMode::Alpha);
-        CHECK(queue.GetUnlitQuadPayload(item.payloadIndex).alpha == .45f);
+        CHECK(queue.GetUnlitQuadPayload(item.payloadIndex).opacity == .45f);
         const auto* grid = item.geometry.ptr;
         CHECK(grid && grid->GetVertexCount() >= 16 && grid->GetVertexData());
         const auto* bytes = static_cast<const unsigned char*>(grid->GetVertexData());
@@ -1759,7 +1759,7 @@ void CheckSimpleShadow(toy::Application& app)
             right = std::max(right, v[0]);
         }
         CHECK(center && std::abs(left - minX) < .001f && std::abs(right - maxX) < .001f);
-        return queue.GetUnlitQuadPayload(item.payloadIndex).alpha;
+        return queue.GetUnlitQuadPayload(item.payloadIndex).opacity;
     };
     const float noon = checkProjection(Vector3::UnitY, -2, 2);
     CHECK(checkProjection(Vector3(-1,1,0), -2, 4) < noon);

@@ -427,8 +427,7 @@ void GLRenderer::DrawFadePass()
     }
 
     sh->SetActive();
-    sh->SetVectorUniform("uColor", mFadeColor);
-    sh->SetFloatUniform("uAlpha", mFadeAlpha);
+    sh->SetVector4Uniform(glsl::Draw::ColorOpacity, mFadeColor.x, mFadeColor.y, mFadeColor.z, mFadeAlpha);
 
     if (!mFullScreenQuad)
     {

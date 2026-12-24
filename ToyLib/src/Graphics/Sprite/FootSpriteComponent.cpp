@@ -216,7 +216,7 @@ void FootSpriteComponent::GatherRenderItems(RenderQueue& queue)
     //==========================================================
     UnlitQuadPayload sp {};
     sp.tint = mTint;
-    sp.alpha = mAlpha;
+    sp.opacity = mAlpha;
 
     const uint32_t payloadIndex = queue.PushUnlitQuad(sp);
 

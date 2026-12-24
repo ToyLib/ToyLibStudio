@@ -15,6 +15,10 @@
 #include "Asset/Material/Material.h"
 #include "Graphics/Mesh/MeshComponent.h"
 #include "Render/RenderBackendState.h"
+#if TOY_ENABLE_OPENGL
+#include "Render/GL/GLShader.h"
+#include "Render/GL/UniformNamesGL.h"
+#endif
 #include <iostream>
 #include <cstdlib>
 
@@ -135,6 +139,33 @@ struct MaterialSmoke final : toy::Application
             const auto custom = renderer->GetDrawPipeline(item, "UnlitQuad");
             CHECK(custom.IsValidGL() && custom.ptrGLShader == renderer->GetPipelineHandle("UnlitQuad").ptrGLShader);
         }
+#if TOY_ENABLE_OPENGL
+        if (!RenderBackendState::Get().IsVK())
+        {
+            auto checkUniform = [&](const char* program, const char* name, GLenum type) {
+                auto* shader = renderer->GetPipelineHandle(program).ptrGLShader;
+                CHECK(shader);
+                shader->SetActive();
+                GLint id = 0;
+                glGetIntegerv(GL_CURRENT_PROGRAM, &id);
+                GLuint index = GL_INVALID_INDEX;
+                glGetUniformIndices(id, 1, &name, &index);
+                CHECK(index != GL_INVALID_INDEX);
+                GLint actual = 0;
+                glGetActiveUniformsiv(id, 1, &index, GL_UNIFORM_TYPE, &actual);
+                CHECK(static_cast<GLenum>(actual) == type);
+            };
+            for (auto name : {"Sprite", "UnlitQuad", "UnlitWire", "RenderSurface", "Particle"})
+            {
+                checkUniform(name, glsl::Draw::TintOpacity, GL_FLOAT_VEC4);
+            }
+            checkUniform("Particle", glsl::Draw::CameraRightSize, GL_FLOAT_VEC4);
+            checkUniform("Particle", glsl::Draw::CameraUpLifeMax, GL_FLOAT_VEC4);
+            checkUniform("Fade", glsl::Draw::ColorOpacity, GL_FLOAT_VEC4);
+            checkUniform("Sprite", glsl::Draw::UVRect, GL_FLOAT_VEC4);
+            checkUniform("Mesh", glsl::Draw::MeshOpacity, GL_FLOAT);
+        }
+#endif
         item.pass = RenderPass::Shadow;
         CHECK(!renderer->GetDrawPipeline(item).IsValid());
     }

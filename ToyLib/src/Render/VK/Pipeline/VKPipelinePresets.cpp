@@ -153,7 +153,7 @@ static void AddPC_DebugWorldColor(VKPipelineDesc& d)
     VKPushConstantDesc pc{};
     pc.stages = VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT;
     pc.offset = 0;
-    pc.size   = 96;
+    pc.size   = sizeof(VKDebugPC);
     d.pushConstants.push_back(pc);
 }
 
@@ -420,12 +420,12 @@ VKPipelineDesc MakeShadowSkinnedMesh(const std::string& base)
     return d;
 }
 
-static void AddPC_FadeColorAlpha(VKPipelineDesc& d)
+static void AddPC_FadeColorOpacity(VKPipelineDesc& d)
 {
     VKPushConstantDesc pc{};
     pc.stages = VK_SHADER_STAGE_FRAGMENT_BIT;
     pc.offset = 0;
-    pc.size   = 16;
+    pc.size   = sizeof(VKFadePC);
     d.pushConstants.push_back(pc);
 }
 
@@ -444,7 +444,7 @@ VKPipelineDesc MakeFade(const std::string& base)
     d.frontFace  = VK_FRONT_FACE_COUNTER_CLOCKWISE;
     d.colorAttachmentCount = 1;
 
-    AddPC_FadeColorAlpha(d);
+    AddPC_FadeColorOpacity(d);
     return d;
 }
 
@@ -453,7 +453,7 @@ static void AddPC_Surface(VKPipelineDesc& d)
     VKPushConstantDesc pc{};
     pc.stages = VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT;
     pc.offset = 0;
-    pc.size   = 128;
+    pc.size   = sizeof(VKSurfacePC);
     d.pushConstants.push_back(pc);
 }
 
@@ -530,7 +530,7 @@ static void AddPC_Particle(VKPipelineDesc& d)
     VKPushConstantDesc pc{};
     pc.stages = VK_SHADER_STAGE_VERTEX_BIT;
     pc.offset = 0;
-    pc.size   = 48;
+    pc.size   = sizeof(VKParticlePC);
     d.pushConstants.push_back(pc);
 }
 

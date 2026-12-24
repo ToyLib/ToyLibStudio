@@ -1139,7 +1139,7 @@ void RunRenderTests()
         cascade.push_back(0);
     }
     SpritePayload sprite;
-    sprite.alpha = 0.5f;
+    sprite.opacity = 0.5f;
     const auto payload = queue.PushSpritePayload(sprite);
 
     auto savedFrame = std::move(frame);
@@ -1148,7 +1148,7 @@ void RunRenderTests()
     CHECK(capture() == std::vector<int>{10});
     frame = std::move(savedFrame);
     CHECK(capture() == std::vector<int>{1});
-    CHECK(queue.GetSpritePayload(payload).alpha == 0.5f);
+    CHECK(queue.GetSpritePayload(payload).opacity == 0.5f);
 
     frame.Clear();
     CHECK(queue.Items().empty());

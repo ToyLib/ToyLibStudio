@@ -21,7 +21,7 @@ layout(set = 1, binding = 0) uniform sampler2D uBaseMap;
 layout(push_constant) uniform UnlitQuadPC
 {
     mat4 world;
-    vec4 tintAlpha; // xyz=tint, w=alpha
+    vec4 tintOpacity; // xyz=tint, w=opacity
     int fogMode;
     int alphaMask;
 } pc;
@@ -30,8 +30,7 @@ void main()
 {
     vec4 base = texture(uBaseMap, vTexCoord);
 
-    base.rgb *= pc.tintAlpha.rgb;
-    base.a   *= pc.tintAlpha.a;
+    base *= pc.tintOpacity;
     // 霧は色だけに合成し、テクスチャと描画指定から求めた透明度を保つ。
     if (pc.alphaMask != 0)
     {

@@ -59,7 +59,7 @@ uniform MaterialData uMaterial;
 //  UnlitWire.frag
 //
 //  ・テクスチャなしの「単色マテリアル」用フラグメントシェーダ
-//  ・基本：uSolColor × uScene.ambientLight.xyz のみ
+//  ・基本：uTintOpacity.rgb × uScene.ambientLight.xyz のみ
 //  ・Phong や影、トゥーンは一切行わない
 //
 //  用途：
@@ -84,8 +84,7 @@ out vec4 outColor;
 //-----------------------------------------------------------------------
 // Uniforms
 //-----------------------------------------------------------------------
-uniform vec3 uSolColor;     // 固定色（R,G,B）
-uniform float uAlpha;
+uniform vec4 uTintOpacity;
 uniform bool uUseLight;
 
 //======================================================================
@@ -98,12 +97,12 @@ void main()
     if (uUseLight)
     {
         // 環境光のみの簡易ライティング
-        col = uSolColor * uScene.ambientLight.xyz;
+        col = uTintOpacity.rgb * uScene.ambientLight.xyz;
     }
     else
     {
-        col = uSolColor;
+        col = uTintOpacity.rgb;
     }
 
-    outColor = vec4(col, uAlpha);
+    outColor = vec4(col, uTintOpacity.a);
 }

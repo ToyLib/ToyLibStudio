@@ -56,21 +56,9 @@ uniform ObjectData   uObject;
 uniform MaterialData uMaterial;
 
 //======================================================================
-//  Unlit.frag
-//  - テクスチャ色をそのまま出す（ライト/フォグ/影は無視）
-//  - ただし FootSprite/ShadowSprite 用に Tint/Alpha を追加
-//  - 互換維持：uUseTint==0 のときは従来通り “テクスチャそのまま”
-//
-//  使い分け：
-//   - TextBillboard: uUseTint を触らない（=0扱いでそのまま表示）
-//   - FootSprite系 : uUseTint=1 を必ずセットして色/透明度を制御
-//======================================================================
-
-// ===== Unlit 拡張 =====
-uniform bool  uAlphaMask;
-uniform int   uUseTint;       // 0: 何もしない（従来互換） / 1: tint/alpha を適用
-uniform vec3  uTint;          // 乗算色（デフォルト: 1,1,1）
-uniform float uAlpha;         // 乗算アルファ（デフォルト: 1）
+// 白・不透明度 1 でテクスチャの RGBA を維持する。
+uniform bool uAlphaMask;
+uniform vec4 uTintOpacity;
 
 in vec2 fragTexCoord;
 in vec4 fragFog;
@@ -83,14 +71,7 @@ void main()
         ? texture(uMaterial.baseMap, fragTexCoord)
         : vec4(uMaterial.baseColor, 1.0);
 
-    //====================================================
-    // 色補正が無効なら白と不透明度 1 を掛け、テクスチャの色と透明度を保つ。
-    //====================================================
-    vec3  tint  = (uUseTint != 0) ? uTint  : vec3(1.0, 1.0, 1.0);
-    float alpha = (uUseTint != 0) ? uAlpha : 1.0;
-
-    base.rgb *= tint;
-    base.a   *= alpha;
+    base *= uTintOpacity;
     if (uAlphaMask)
     {
         if (base.a < 0.5)

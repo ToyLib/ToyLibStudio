@@ -27,7 +27,7 @@ layout(set = 0, binding = 0, std140) uniform SceneUBO
 layout(push_constant) uniform UnlitQuadPC
 {
     mat4 world;
-    vec4 tintAlpha;
+    vec4 tintOpacity;
     int fogMode;
     int alphaMask;
 } pc;

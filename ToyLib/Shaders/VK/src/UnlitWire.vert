@@ -25,7 +25,7 @@ layout(set = 0, binding = 0, std140) uniform SceneUBO
 layout(push_constant) uniform DebugPC
 {
     mat4 world;
-    vec4 color;   // rgb=color, a=alpha
+    vec4 tintOpacity;   // rgb=color, a=alpha
     vec4 params;  // x=useLight
 } pc;
 

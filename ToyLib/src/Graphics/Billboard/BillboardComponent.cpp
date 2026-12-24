@@ -113,7 +113,6 @@ void BillboardComponent::GatherRenderItems(RenderQueue& out)
             const auto& sun = lights->GetDirectionalLight();
             const float diffuse = std::max(0.f, -sun.GetDirection().y);
             bp.tint = lights->GetAmbientColor() + sun.DiffuseColor * diffuse;
-            bp.useTint = true;
         }
     }
     const uint32_t payloadIndex = out.PushUnlitQuad(bp);

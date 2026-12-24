@@ -53,6 +53,21 @@ OpenGL と Vulkan のシーンキャプチャは[共通の描画順](../../../To
 
 [RenderQueue.h](../../../ToyLib/include/Render/RenderQueue.h) · [RenderItem.h](../../../ToyLib/include/Render/RenderItem.h) · [RenderItemPayloads.h](../../../ToyLib/include/Render/RenderItemPayloads.h) · [IRenderTarget.h](../../../ToyLib/include/Render/IRenderTarget.h) · [GLRenderer.h](../../../ToyLib/include/Render/GL/GLRenderer.h) · [VKRenderer.h](../../../ToyLib/include/Render/VK/VKRenderer.h)
 
+## 描画パラメータ
+
+Sprite、UnlitQuad、UnlitMesh、Debug、Surface、Particle は、描画用 Payload の `tint` と `opacity` を 1 個の `vec4` で渡します。RGB は乗算色、A は不透明度です。既定値は白と 1 です。色を変更しない場合も同じ値を渡します。
+
+| 用途 | OpenGL uniform | Vulkan push constant | xyz | w |
+|---|---|---|---|---|
+| 色と不透明度 | `uTintOpacity` | `tintOpacity` | 乗算色 | 不透明度 |
+| フェード | `uColorOpacity` | `colorOpacity` | 表示色 | 不透明度 |
+| 粒子の横軸 | `uCameraRightSize` | `cameraRightSize` | カメラ右方向 | 粒のサイズ |
+| 粒子の縦軸 | `uCameraUpLifeMax` | `cameraUpLifeMax` | カメラ上方向 | 寿命上限（秒） |
+
+粒子の描画では横軸、縦軸、色の順で 16 バイトずつ配置します。更新用の Compute Shader と Transform Feedback のパラメータは別です。
+
+旧コードから移行する場合は SpritePayload と DebugPayload の `color` を `tint` に、両者と UnlitQuadPayload の `alpha` を `opacity` に変更してください。UnlitQuadPayload の先頭の `useTint` は削除しました。独自の GL シェーダーも表の uniform に合わせ、VK は対応する SPIR-V を再生成してください。
+
 ## シェーダー一覧
 
 Vulkan のシャドウマップ生成は頂点シェーダーと固定機能の深度テスト・書き込みで行います。色出力のあるパイプラインにはフラグメントシェーダーが必要です。メッシュのライティングでは平行光の近景・遠景を切り替え、境界のブレンド区間だけ両方の影マップに 3×3 PCF を適用します。

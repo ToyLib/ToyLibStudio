@@ -455,7 +455,7 @@ void GroundConformSpriteComponent::GatherRenderItems(RenderQueue& queue)
     // ----------------------------------------------------------
     UnlitQuadPayload bp {};
     bp.tint = mTint;
-    bp.alpha = mAlpha;
+    bp.opacity = mAlpha;
 
     const uint32_t payloadIndex = queue.PushUnlitQuad(bp);
 

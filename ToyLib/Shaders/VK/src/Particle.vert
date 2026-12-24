@@ -12,9 +12,9 @@ layout(set = 0, binding = 0, std140, row_major) uniform SceneUBO
 
 layout(push_constant, row_major) uniform ParticlePC
 {
-    vec4 cameraRight;
-    vec4 cameraUp;
-    vec4 params; // x=size, y=lifeMax
+    vec4 cameraRightSize;
+    vec4 cameraUpLifeMax;
+    vec4 tintOpacity;
 } pc;
 
 layout(location = 0) in vec3 aPos;
@@ -26,14 +26,14 @@ layout(location = 4) in float iLife;
 layout(location = 0) out vec2 vUV;
 layout(location = 1) out float vAlpha;
 
-layout(location = 2) out vec4 vTint;
+layout(location = 2) out vec4 vTintOpacity;
 void main()
 {
-    float size    = pc.params.x;
-    float lifeMax = pc.params.y;
+    float size    = pc.cameraRightSize.w;
+    float lifeMax = pc.cameraUpLifeMax.w;
 
-    vec3 camRight = normalize(pc.cameraRight.xyz);
-    vec3 camUp    = normalize(pc.cameraUp.xyz);
+    vec3 camRight = normalize(pc.cameraRightSize.xyz);
+    vec3 camUp    = normalize(pc.cameraUpLifeMax.xyz);
 
     vec3 posWS =
         iPos +
@@ -43,7 +43,7 @@ void main()
     vec4 worldPos = vec4(posWS, 1.0);
     gl_Position = worldPos * uScene.viewProj;
 
-    vTint = vec4(pc.cameraRight.w, pc.cameraUp.w, pc.params.zw);
+    vTintOpacity = pc.tintOpacity;
     vUV = aUV;
 
     float alpha = 1.0;

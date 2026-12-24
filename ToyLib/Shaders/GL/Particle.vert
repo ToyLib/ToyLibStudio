@@ -62,7 +62,7 @@ uniform MaterialData uMaterial;
 //
 // ・板ポリ（quad）をインスタンシングで描画する
 // ・インスタンス属性で粒の位置(iPos)と寿命(iLife)を受け取る
-// ・uCameraRight/uCameraUp を使って “常にカメラ正面” のビルボードにする
+// ・uCameraRightSize.xyz / uCameraUpLifeMax.xyz を使って “常にカメラ正面” のビルボードにする
 // ・寿命から vAlpha を計算し、フラグメント側で discard する
 //
 // 注意：行列の掛け順は ToyLib 規約に合わせている
@@ -87,18 +87,14 @@ layout(location = 4) in float iLife;    // 粒の寿命（経過秒）
 
 // billboard basis（ワールド空間）
 // カメラの右方向/上方向ベクトル（正規化済み想定）
-uniform vec3 uCameraRight;
-uniform vec3 uCameraUp;
-
-uniform float uSize;           // 粒サイズ（quad のスケール）
-uniform float uLifeMax;        // 粒の寿命上限（秒）
+uniform vec4 uCameraRightSize;
+uniform vec4 uCameraUpLifeMax;
 
 //==============================================================
 // Outputs to fragment shader
 //==============================================================
 out vec2  vUV;                 // テクスチャ UV
 out float vAlpha;              // 粒の可視度（寿命に基づくフェード結果）
-out float vLife;               // デバッグ/拡張用（現状は frag で未使用でも OK）
 
 void main()
 {
@@ -106,12 +102,11 @@ void main()
     vUV = aUV;
 
     // 現在寿命は必要ならデバッグ可視化に使える
-    vLife = iLife;
 
     //----------------------------------------------------------
     // 寿命に達した粒子は透明にし、クリップ範囲の外へ移してラスタライズを省く。
     //----------------------------------------------------------
-    if (iLife >= uLifeMax)
+    if (iLife >= uCameraUpLifeMax.w)
     {
         vAlpha = 0.0;
         gl_Position = vec4(0.0, 0.0, 2.0, 1.0); // NDC で Z>1 なのでクリップ外
@@ -124,7 +119,7 @@ void main()
     // t: 0..1 へ正規化した寿命割合
     // fade: 終盤(0.65..1.0)で滑らかに 1→0 へ落とす
     //----------------------------------------------------------
-    float t = clamp(iLife / uLifeMax, 0.0, 1.0);
+    float t = clamp(iLife / uCameraUpLifeMax.w, 0.0, 1.0);
     vAlpha = 1.0 - smoothstep(0.65, 1.0, t);
 
     //----------------------------------------------------------
@@ -134,8 +129,8 @@ void main()
     // quad が常にカメラ正面を向く。
     //----------------------------------------------------------
     vec3 worldPos = iPos
-                  + uCameraRight * (aQuadPos.x * uSize)
-                  + uCameraUp    * (aQuadPos.y * uSize);
+                  + uCameraRightSize.xyz * (aQuadPos.x * uCameraRightSize.w)
+                  + uCameraUpLifeMax.xyz * (aQuadPos.y * uCameraRightSize.w);
 
     //----------------------------------------------------------
     // クリップ空間へ

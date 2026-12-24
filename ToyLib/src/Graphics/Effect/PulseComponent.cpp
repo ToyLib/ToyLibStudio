@@ -181,7 +181,7 @@ void PulseComponent::GatherRenderItems(RenderQueue& queue)
             const float opacity = std::clamp(desc.haloOpacity, 0.0f, 1.0f) * remaining * opacityScale;
             const auto center = pulse.position - forward * 0.12f;
             halo.world = Matrix4::CreateScale(extent) * facing * Matrix4::CreateTranslation(center);
-            halo.payloadIndex = queue.PushUnlitQuad({true, desc.color * opacity, opacity, desc.useFog});
+            halo.payloadIndex = queue.PushUnlitQuad({desc.color * opacity, opacity, desc.useFog});
             queue.Push(halo);
         }
 
@@ -193,13 +193,13 @@ void PulseComponent::GatherRenderItems(RenderQueue& queue)
             const float trailRadius = desc.startRadius + radiusSpan * (1.0f - past * past);
             draw.world = Matrix4::CreateScale(trailRadius) * pulse.transform;
             draw.payloadIndex = queue.PushUnlitQuad(
-                {true, desc.color, std::clamp(desc.trailOpacity, 0.0f, 1.0f) * fade, desc.useFog});
+                {desc.color, std::clamp(desc.trailOpacity, 0.0f, 1.0f) * fade, desc.useFog});
             queue.Push(draw);
         }
 
         draw.world = Matrix4::CreateScale(radius) * pulse.transform;
         draw.payloadIndex = queue.PushUnlitQuad(
-            {true, desc.color, std::clamp(desc.ringOpacity, 0.0f, 1.0f) * fade, desc.useFog});
+            {desc.color, std::clamp(desc.ringOpacity, 0.0f, 1.0f) * fade, desc.useFog});
         queue.Push(draw);
     }
 }

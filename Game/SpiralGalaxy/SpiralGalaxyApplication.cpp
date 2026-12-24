@@ -234,7 +234,7 @@ public:
         marker.cull = toy::CullMode::None;
         marker.geometry.ptr = mBeacon.get();
         marker.indexCount = static_cast<int>(mBeacon->GetNumIndices());
-        marker.payloadIndex = queue.PushUnlitQuad({true, TrackingColor, 1.0f, false});
+        marker.payloadIndex = queue.PushUnlitQuad({TrackingColor, 1.0f, false});
         marker.pipeline = renderer->GetDrawPipeline(marker);
         queue.Push(marker);
 
@@ -262,7 +262,7 @@ public:
                 glow.world = Matrix4::CreateScale(tracked ? 2.4f : 1.6f) * facing
                     * Matrix4::CreateTranslation(position - view.GetZAxis() * 0.25f);
                 glow.payloadIndex = queue.PushUnlitQuad(
-                    {true, tracked ? TrackingColor * 0.65f : PrimeColor * 0.24f, 1.0f, false});
+                    {tracked ? TrackingColor * 0.65f : PrimeColor * 0.24f, 1.0f, false});
                 queue.Push(glow);
             }
         }
