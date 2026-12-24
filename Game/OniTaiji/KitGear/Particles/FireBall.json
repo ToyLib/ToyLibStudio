@@ -17,9 +17,9 @@
   "lift": 2.0,
   "light": {
     "color": [
-      1.0,
-      0.800000011920929,
-      0.10000000149011612
+      0.19699999690055847,
+      0.09700000286102295,
+      0.02500000037252903
     ],
     "constant": 1.0,
     "enabled": true,
@@ -35,7 +35,7 @@
     "radius": 28.0,
     "type": "Point"
   },
-  "maxParticles": 5,
+  "maxParticles": 10,
   "mode": "Spark",
   "opacity": 1.0,
   "particleLife": 0.25999999046325684,
