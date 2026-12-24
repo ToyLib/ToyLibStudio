@@ -8,6 +8,11 @@ struct VKDrawStats
     unsigned int pipelineBindCount {};
     unsigned int pipelineBindSkips {};
     unsigned int descriptorBindCount {}; // vkCmdBindDescriptorSets calls, excluding push descriptors
+    unsigned int descriptorBindSkips {};
+    unsigned int vertexBindCount {};
+    unsigned int vertexBindSkips {};
+    unsigned int indexBindCount {};
+    unsigned int indexBindSkips {};
     unsigned int paletteCacheHits {};
     unsigned int paletteUploads {};
     unsigned long long paletteUploadBytes {};

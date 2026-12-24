@@ -207,7 +207,6 @@ private:
     //==========================================================
     bool CreateBufferHostVisible(VkDeviceSize size, VkBufferUsageFlags usage, VkBuffer& outBuf, VkDeviceMemory& outMem);
 
-    bool UploadToBuffer(VkDeviceMemory mem, const void* data, VkDeviceSize size);
 
 private:
     //==========================================================
@@ -246,6 +245,13 @@ private:
     //==========================================================
     VKPipelineLibrary mPipelines;
     VkPipeline mBoundPipeline {};
+    std::array<VkDescriptorSet, 4> mBoundSets {};
+    std::array<VkBuffer, 2> mBoundVertices {};
+    VkBuffer mBoundIndex {};
+    VkIndexType mBoundIndexType {};
+    bool BindVertexArrayVK(VkCommandBuffer cmd, const GeometryHandle& gh);
+    void BindVertices(VkCommandBuffer cmd, VkBuffer vertex, VkBuffer instance = VK_NULL_HANDLE);
+    void BindIndex(VkCommandBuffer cmd, VkBuffer buffer, VkIndexType type);
     void BindPipeline(VkCommandBuffer cmd, const VKPipeline* pipe);
     void BindSets(VkCommandBuffer cmd, VkPipelineLayout layout, uint32_t first, uint32_t count,
                   const VkDescriptorSet* sets);
@@ -282,6 +288,7 @@ private:
     //==========================================================
     struct SkinnedPaletteSlot
     {
+        void* mapped {};
         std::vector<Matrix4> snapshot;
         VkBuffer ubo        { VK_NULL_HANDLE };
         VkDeviceMemory mem  { VK_NULL_HANDLE };

@@ -6,6 +6,7 @@
 #include "Utils/FrustumUtil.h"
 
 #include <algorithm>
+#include <tuple>
 
 namespace toy {
 
@@ -189,6 +190,46 @@ static void SortBucket(const std::vector<RenderItem>& items, std::vector<uint32_
     );
 }
 
+// Only reorder adjacent depth-writing VK meshes. Keep outlines and custom draws in place.
+static void GroupOpaqueMeshes(const std::vector<RenderItem>& items, std::vector<uint32_t>& bucket)
+{
+    auto eligible = [&](uint32_t i) {
+        if (i >= items.size()) return false;
+        const auto& item = items[i];
+        return item.pipeline.IsValidVK() && item.depthTest && item.depthWrite &&
+               item.blend == BlendMode::Opaque &&
+               (item.type == RenderItemType::Mesh || item.type == RenderItemType::SkinnedMesh);
+    };
+    auto key = [&](uint32_t i) {
+        const auto& item = items[i];
+        return std::tuple{reinterpret_cast<uintptr_t>(item.pipeline.ptrVKPipeline),
+                          reinterpret_cast<uintptr_t>(item.material.ptr),
+                          reinterpret_cast<uintptr_t>(item.texture.ptr),
+                          reinterpret_cast<uintptr_t>(item.geometry.ptr)};
+    };
+    for (auto first = bucket.begin(); first != bucket.end();)
+    {
+        if (!eligible(*first))
+        {
+            ++first;
+            continue;
+        }
+        const auto& base = items[*first];
+        auto last = first + 1;
+        while (last != bucket.end() && eligible(*last))
+        {
+            const auto& next = items[*last];
+            if (next.drawOrder != base.drawOrder || next.layer != base.layer || next.pass != base.pass) break;
+            ++last;
+        }
+        if (last - first > 1)
+        {
+            std::stable_sort(first, last, [&](uint32_t a, uint32_t b) { return key(a) < key(b); });
+        }
+        first = last;
+    }
+}
+
 void FrameQueueBuilder::Sort()
 {
     auto& buckets = frame.buckets;
@@ -196,6 +237,7 @@ void FrameQueueBuilder::Sort()
     SortBucket(items, buckets.background2D);
     SortBucket(items, buckets.sky);
     SortBucket(items, buckets.worldOpaque);
+    GroupOpaqueMeshes(items, buckets.worldOpaque);
     SortBucket(items, buckets.effectPre);
     SortBucket(items, buckets.worldTransparent);
     SortBucket(items, buckets.effectOverlay);

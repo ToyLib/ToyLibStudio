@@ -22,6 +22,8 @@ bool VKUniformSet::Create(VkDevice device,
         return false;
     }
 
+    mSize = uboSize;
+    mMapped.assign(frameCount, nullptr);
     mUBO.assign(frameCount, VK_NULL_HANDLE);
     mMem.assign(frameCount, VK_NULL_HANDLE);
     mSet.assign(frameCount, VK_NULL_HANDLE);
@@ -34,6 +36,14 @@ bool VKUniformSet::Create(VkDevice device,
             Destroy(device, pool);
             return false;
         }
+
+        void* mapped = nullptr;
+        if (vkMapMemory(device, mMem[i], 0, uboSize, 0, &mapped) != VK_SUCCESS)
+        {
+            Destroy(device, pool);
+            return false;
+        }
+        mMapped[i] = mapped;
 
         VkDescriptorSetAllocateInfo ai{};
         ai.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO;
@@ -76,11 +86,14 @@ void VKUniformSet::Destroy(VkDevice device, VkDescriptorPool pool)
             }
             if (mMem[i] != VK_NULL_HANDLE)
             {
+                if (mMapped[i]) vkUnmapMemory(device, mMem[i]);
                 vkFreeMemory(device, mMem[i], nullptr);
             }
         }
     }
 
+    mMapped.clear();
+    mSize = 0;
     mUBO.clear();
     mMem.clear();
     mSet.clear();
@@ -88,19 +101,10 @@ void VKUniformSet::Destroy(VkDevice device, VkDescriptorPool pool)
 
 void VKUniformSet::Upload(VkDevice device, uint32_t frameIndex, const void* data, size_t size) const
 {
-    if (!device || frameIndex >= mMem.size() || mMem[frameIndex] == VK_NULL_HANDLE || !data || size == 0)
+    if (device && frameIndex < mMapped.size() && data && size <= mSize)
     {
-        return;
+        std::memcpy(mMapped[frameIndex], data, size);
     }
-
-    void* mapped = nullptr;
-    if (vkMapMemory(device, mMem[frameIndex], 0, static_cast<VkDeviceSize>(size), 0, &mapped) != VK_SUCCESS)
-    {
-        return;
-    }
-
-    std::memcpy(mapped, data, size);
-    vkUnmapMemory(device, mMem[frameIndex]);
 }
 
 VkDescriptorSet VKUniformSet::GetSet(uint32_t frameIndex) const

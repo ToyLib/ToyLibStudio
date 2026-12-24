@@ -86,6 +86,11 @@ void DebugMonitor::DrawProfiler()
         DrawCount("VK pipeline binds", vk.pipelineBindCount);
         DrawCount("VK binds skipped", vk.pipelineBindSkips);
         DrawCount("VK descriptor binds", vk.descriptorBindCount);
+        DrawCount("VK descriptor skips", vk.descriptorBindSkips);
+        DrawCount("VK vertex binds", vk.vertexBindCount);
+        DrawCount("VK vertex skips", vk.vertexBindSkips);
+        DrawCount("VK index binds", vk.indexBindCount);
+        DrawCount("VK index skips", vk.indexBindSkips);
         DrawCount("VK palette uploads", vk.paletteUploads);
         DrawCount("VK palette bytes", vk.paletteUploadBytes);
         DrawCount("VK palette hits", vk.paletteCacheHits);

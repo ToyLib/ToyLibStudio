@@ -114,6 +114,8 @@ VkDescriptorSet VKRenderer::AcquireSkinnedSet(const Matrix4* palette, uint32_t p
         }
         if (s.mem != VK_NULL_HANDLE)
         {
+            if (s.mapped) vkUnmapMemory(mContext.Device(), s.mem);
+            s.mapped = nullptr;
             vkFreeMemory(mContext.Device(), s.mem, nullptr);
             s.mem = VK_NULL_HANDLE;
         }
@@ -182,10 +184,16 @@ VkDescriptorSet VKRenderer::AcquireSkinnedSet(const Matrix4* palette, uint32_t p
     }
 
     // 確保成功後にインクリメント（失敗時の early return でずれないように）
-    if (!UploadToBuffer(s.mem, palette, requiredBytes))
+    if (!s.mapped)
     {
-        return VK_NULL_HANDLE;
+        void* mapped = nullptr;
+        if (vkMapMemory(mContext.Device(), s.mem, 0, VK_WHOLE_SIZE, 0, &mapped) != VK_SUCCESS)
+        {
+            return VK_NULL_HANDLE;
+        }
+        s.mapped = mapped;
     }
+    std::memcpy(s.mapped, palette, requiredBytes);
     s.snapshot.assign(palette, palette + paletteCount);
     mPaletteSlots[palette] = idx;
     ++mSkinnedSlotCursor[mFrame.Index()];

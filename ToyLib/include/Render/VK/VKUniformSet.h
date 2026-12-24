@@ -31,7 +31,7 @@ public:
     // pool=VK_NULL_HANDLE を渡す＝vkFreeDescriptorSetsをスキップする）。
     void Destroy(VkDevice device, VkDescriptorPool pool);
 
-    // frameIndex 番目の UBO に data を書き込む（host-visible なので map/memcpy/unmap）。
+    // frameIndex 番目の UBO に data を書き込む（常時マップした領域へコピー）。
     void Upload(VkDevice device, uint32_t frameIndex, const void* data, size_t size) const;
 
     VkDescriptorSet GetSet(uint32_t frameIndex) const;
@@ -47,6 +47,8 @@ public:
     }
 
 private:
+    size_t mSize {};
+    std::vector<void*> mMapped;
     std::vector<VkBuffer> mUBO;
     std::vector<VkDeviceMemory> mMem;
     std::vector<VkDescriptorSet> mSet;

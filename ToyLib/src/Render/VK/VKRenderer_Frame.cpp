@@ -115,6 +115,9 @@ bool VKRenderer::BeginFrame()
     }
 
     mBoundPipeline = VK_NULL_HANDLE;
+    mBoundSets = {};
+    mBoundVertices = {};
+    mBoundIndex = VK_NULL_HANDLE;
     mPaletteSlots.clear();
     mSkinnedSlotCursor[mFrame.Index()] = 0;
     BeginGeometryFrame(mFrame.Index());

@@ -22,6 +22,7 @@
 #include "Asset/Geometry/VertexArray.h"
 #include "Asset/Material/Material.h"
 
+#include <algorithm>
 #include <cstring>
 
 namespace toy
@@ -52,7 +53,35 @@ static void StoreMat4(float out16[16], const Matrix4& m)
 //--------------------------------------------------------------
 // VertexArray bind (VK backend)
 //--------------------------------------------------------------
-static bool BindVertexArrayVK(VkCommandBuffer cmd, const GeometryHandle& gh)
+// All graphics vertex bindings start at offset zero. Slot 1 survives single-buffer draws.
+void VKRenderer::BindVertices(VkCommandBuffer cmd, VkBuffer vertex, VkBuffer instance)
+{
+    if (mBoundVertices[0] == vertex && (!instance || mBoundVertices[1] == instance))
+    {
+        ++mRenderStats.vk.vertexBindSkips;
+        return;
+    }
+    mBoundVertices[0] = vertex;
+    if (instance) mBoundVertices[1] = instance;
+    constexpr VkDeviceSize offsets[2] {};
+    vkCmdBindVertexBuffers(cmd, 0, instance ? 2 : 1, mBoundVertices.data(), offsets);
+    ++mRenderStats.vk.vertexBindCount;
+}
+
+void VKRenderer::BindIndex(VkCommandBuffer cmd, VkBuffer buffer, VkIndexType type)
+{
+    if (mBoundIndex == buffer && mBoundIndexType == type)
+    {
+        ++mRenderStats.vk.indexBindSkips;
+        return;
+    }
+    vkCmdBindIndexBuffer(cmd, buffer, 0, type);
+    mBoundIndex = buffer;
+    mBoundIndexType = type;
+    ++mRenderStats.vk.indexBindCount;
+}
+
+bool VKRenderer::BindVertexArrayVK(VkCommandBuffer cmd, const GeometryHandle& gh)
 {
     if (!cmd)
     {
@@ -77,13 +106,12 @@ static bool BindVertexArrayVK(VkCommandBuffer cmd, const GeometryHandle& gh)
         return false;
     }
 
-    VkDeviceSize offset = 0;
-    vkCmdBindVertexBuffers(cmd, 0, 1, &vb, &offset);
+    BindVertices(cmd, vb);
 
     VkBuffer ib = (VkBuffer)backend->GetVKIndexBuffer();
     if (ib != VK_NULL_HANDLE)
     {
-        vkCmdBindIndexBuffer(cmd, ib, 0, (VkIndexType)backend->GetVKIndexType());
+        BindIndex(cmd, ib, (VkIndexType)backend->GetVKIndexType());
     }
 
     return true;
@@ -303,6 +331,8 @@ void VKRenderer::BindPipeline(VkCommandBuffer cmd, const VKPipeline* pipe)
         return;
     }
     pipe->Bind(cmd);
+    // Only reuse descriptors within one pipeline layout. Push descriptors use a separate set.
+    mBoundSets = {};
     mBoundPipeline = pipe->GetPipeline();
     ++mRenderStats.vk.pipelineBindCount;
 }
@@ -310,6 +340,13 @@ void VKRenderer::BindPipeline(VkCommandBuffer cmd, const VKPipeline* pipe)
 void VKRenderer::BindSets(VkCommandBuffer cmd, VkPipelineLayout layout, uint32_t first, uint32_t count,
                           const VkDescriptorSet* sets)
 {
+    auto begin = mBoundSets.begin() + first;
+    if (std::equal(sets, sets + count, begin))
+    {
+        ++mRenderStats.vk.descriptorBindSkips;
+        return;
+    }
+    std::copy_n(sets, count, begin);
     vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, layout, first, count, sets, 0, nullptr);
     ++mRenderStats.vk.descriptorBindCount;
 }
@@ -330,8 +367,7 @@ void VKRenderer::DrawItem(const RenderItem& it, RenderPass pass, int cascadeInde
     if (it.type == RenderItemType::PointCloud && it.gpuInstanceVB)
     {
         const auto buffer = reinterpret_cast<VkBuffer>(it.gpuInstanceVB);
-        constexpr VkDeviceSize offset = 0;
-        vkCmdBindVertexBuffers(cmd, 0, 1, &buffer, &offset);
+        BindVertices(cmd, buffer);
     }
     else if (it.type != RenderItemType::Particle)
     {
@@ -875,11 +911,8 @@ void VKRenderer::DrawItem_Particle(VkCommandBuffer cmd, const RenderItem& it, Vk
     vkCmdPushConstants(cmd, pipe->GetPipelineLayout(), VK_SHADER_STAGE_VERTEX_BIT, 0, sizeof(VKParticlePC), &pc);
 
     VkBuffer instanceVB = reinterpret_cast<VkBuffer>(it.gpuInstanceVB);
-    VkBuffer bufs[2] = {quadVB, instanceVB};
-    VkDeviceSize offs[2] = {0, 0};
-
-    vkCmdBindVertexBuffers(cmd, 0, 2, bufs, offs);
-    vkCmdBindIndexBuffer(cmd, quadIB, 0, (VkIndexType)backend->GetVKIndexType());
+    BindVertices(cmd, quadVB, instanceVB);
+    BindIndex(cmd, quadIB, static_cast<VkIndexType>(backend->GetVKIndexType()));
 
     vkCmdDrawIndexed(cmd, it.indexCount, static_cast<uint32_t>(it.instanceCount), 0, 0, 0);
     AddDrawCall();

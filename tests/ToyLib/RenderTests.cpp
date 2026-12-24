@@ -485,6 +485,25 @@ static void TestFrameQueueBuilder()
         CHECK(cascade == std::vector<uint32_t>({priority, shadow}));
     }
 
+    frame.Clear();
+    int pipelines[2] {};
+    item = {};
+    item.type = RenderItemType::Mesh;
+    item.pipeline.backend = PipelineBackend::VK;
+    item.pipeline.ptrVKPipeline = &pipelines[1];
+    const auto high = submit(item);
+    item.pipeline.ptrVKPipeline = &pipelines[0];
+    const auto low = submit(item);
+    const auto same = submit(item);
+    item.depthWrite = false;
+    const auto outline = submit(item);
+    item.depthWrite = true;
+    const auto afterOutline = submit(item);
+    item.drawOrder += 1;
+    const auto later = submit(item);
+    builder.Sort();
+    CHECK(buckets.worldOpaque == std::vector<uint32_t>({low, same, high, outline, afterOutline, later}));
+
     std::array<Matrix4, kShadowCascadeCountMax> lights;
     lights.fill(Matrix4::Identity);
     builder.Build({}, Matrix4::Identity, lights);

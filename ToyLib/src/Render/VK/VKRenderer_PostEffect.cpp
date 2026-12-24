@@ -27,46 +27,6 @@ namespace toy
 {
 
 //--------------------------------------------------------------
-// VertexArray bind helper
-//--------------------------------------------------------------
-static bool BindVertexArrayVK_Post(VkCommandBuffer cmd, const GeometryHandle& gh)
-{
-    if (!cmd)
-    {
-        return false;
-    }
-
-    const VertexArray* va = gh.ptr;
-    if (!va)
-    {
-        return false;
-    }
-
-    auto* backend = static_cast<const VKVertexArrayBackend*>(va->GetBackend());
-    if (!backend)
-    {
-        return false;
-    }
-
-    VkBuffer vb = static_cast<VkBuffer>(backend->GetVKVertexBuffer());
-    if (vb == VK_NULL_HANDLE)
-    {
-        return false;
-    }
-
-    VkDeviceSize offset = 0;
-    vkCmdBindVertexBuffers(cmd, 0, 1, &vb, &offset);
-
-    VkBuffer ib = static_cast<VkBuffer>(backend->GetVKIndexBuffer());
-    if (ib != VK_NULL_HANDLE)
-    {
-        vkCmdBindIndexBuffer(cmd, ib, 0, static_cast<VkIndexType>(backend->GetVKIndexType()));
-    }
-
-    return true;
-}
-
-//--------------------------------------------------------------
 // DrawPostEffectPass
 //--------------------------------------------------------------
 void VKRenderer::DrawPostEffectPass(const PostEffectStage& stage, render::Image source, render::Image output)
@@ -84,7 +44,7 @@ void VKRenderer::DrawPostEffectPass(const PostEffectStage& stage, render::Image 
     GeometryHandle gh{};
     gh.ptr = mFullScreenQuad.get();
     const float timeSec = static_cast<float>(SDL_GetTicks()) * 0.001f;
-    if (!BindVertexArrayVK_Post(cmd, gh))
+    if (!BindVertexArrayVK(cmd, gh))
     {
         return;
     }

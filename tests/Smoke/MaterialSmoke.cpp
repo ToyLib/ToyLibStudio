@@ -308,9 +308,13 @@ struct MaterialSmoke final : toy::Application
             {
                 const auto& vk = renderer->GetRenderStats().vk;
                 std::cout << "VK pipeline binds=" << vk.pipelineBindCount << " skipped=" << vk.pipelineBindSkips
-                          << " descriptor binds=" << vk.descriptorBindCount << " palette uploads=" << vk.paletteUploads
+                          << " descriptor binds=" << vk.descriptorBindCount << " descriptor skips=" << vk.descriptorBindSkips
+                          << " vertex binds=" << vk.vertexBindCount << " vertex skips=" << vk.vertexBindSkips
+                          << " index binds=" << vk.indexBindCount << " index skips=" << vk.indexBindSkips
+                          << " palette uploads=" << vk.paletteUploads
                           << " bytes=" << vk.paletteUploadBytes << " hits=" << vk.paletteCacheHits << std::endl;
                 CHECK(vk.pipelineBindCount && vk.pipelineBindSkips && vk.descriptorBindCount);
+                CHECK(vk.descriptorBindSkips && vk.vertexBindSkips && vk.indexBindSkips);
                 CHECK(vk.paletteUploads == 1 && vk.paletteUploadBytes == sizeof(Matrix4));
                 CHECK(vk.paletteCacheHits >= 1);
             }

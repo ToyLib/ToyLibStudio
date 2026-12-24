@@ -352,24 +352,6 @@ bool VKRenderer::CreateBufferHostVisible(VkDeviceSize size, VkBufferUsageFlags u
     return true;
 }
 
-bool VKRenderer::UploadToBuffer(VkDeviceMemory mem, const void* data, VkDeviceSize size)
-{
-    if (!mContext.Device() || mem == VK_NULL_HANDLE || !data || size == 0)
-    {
-        return false;
-    }
-
-    void* mapped = nullptr;
-    if (vkMapMemory(mContext.Device(), mem, 0, size, 0, &mapped) != VK_SUCCESS)
-    {
-        return false;
-    }
-
-    std::memcpy(mapped, data, (size_t)size);
-    vkUnmapMemory(mContext.Device(), mem);
-    return true;
-}
-
 //==============================================================
 // Skinned slot pool (set=2) : mDescPool から確保
 //==============================================================
@@ -399,6 +381,7 @@ void VKRenderer::DestroySkinnedSlots()
             }
             if (s.mem != VK_NULL_HANDLE)
             {
+                if (s.mapped) vkUnmapMemory(mContext.Device(), s.mem);
                 vkFreeMemory(mContext.Device(), s.mem, nullptr);
                 s.mem = VK_NULL_HANDLE;
             }
