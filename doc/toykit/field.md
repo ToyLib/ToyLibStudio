@@ -116,7 +116,7 @@ OniTaiji の [Field](../../Game/OniTaiji/KitGear/Scenes/Field/Layout.json) と [
 
 ### GLB の起伏を調整する
 
-Ground 一覧で GLB を選択し、**Terrain Edit...** でモデルの上面図を開きます。明るい部分ほど高く、半径と高さは Ground の回転・倍率を適用する前の値です。付属の FieldIsland、Snow、Field のように、変換のない単一ノードに三角形メッシュが一つあり、位置と法線が独立した float 配列で、画像を内蔵した GLB が対象です。
+Ground 一覧で GLB を選択し、**Terrain Edit...** でモデルの上面図を開きます。明るい部分ほど高く、半径と高さは Ground の回転・倍率を適用する前の値です。付属の Snow、Field のように、変換のない単一ノードに三角形メッシュが一つあり、位置と法線が独立した float 配列で、画像を内蔵した GLB が対象です。
 
 - **Raise / Lower** で **+ Raise**（盛り上げ）か **− Lower**（掘り下げ）を選び、左ドラッグします。Shift を押している間だけ方向が反転します。ブラシの水色の＋は盛り上げ、オレンジの−は掘り下げを示します。ホイールで半径を変えます。
 - **Smooth** は隣の頂点との段差を緩め、**Flatten** は指定した Local Y に近づけます。
@@ -175,7 +175,7 @@ Ground 一覧で GLB を選択し、**Terrain Edit...** でモデルの上面図
 
 Depth Color と Shore Foam は同じシーンの Ground に地形モデルがあるときに使えます。地形モデルを変更したときは保存して再起動すると高さマップが更新されます。OniTaiji の Field では Depth Range を 2.4、Foam Width を 0.45 に設定しています。
 
-海の JSON で `collision` と `playArea` を省略すると、どちらもオフになります。OniTaiji の Field は海面の Walkable をオフにし、海岸に向かって低くなる `KitGear/Terrain/FieldIsland.glb` で接地を判定します。波と反射の調整方法は [OceanComponent](../reference/toylib/07-environment.md#海) を参照してください。
+海の JSON で `collision` と `playArea` を省略すると、どちらもオフになります。OniTaiji の Field は海面の Walkable をオフにし、海岸に向かって低くなる `ToyKit/Terrain/Field.glb` で接地を判定します。波と反射の調整方法は [OceanComponent](../reference/toylib/07-environment.md#海) を参照してください。
 
 ### コードから地形を作る場合
 

@@ -859,8 +859,7 @@ void TerrainEditing()
     namespace fs = std::filesystem;
     const auto repo = fs::path(__FILE__).parent_path().parent_path().parent_path();
     const auto root = fs::temp_directory_path() / ("TerrainEdit_" + std::to_string(SDL_GetTicksNS()));
-    for (auto file : {"Game/OniTaiji/KitGear/Terrain/FieldIsland.glb",
-                      "Game/OniTaiji/KitGear/Terrain/Snow.glb", "ToyKit/Assets/Terrain/Field.glb"})
+    for (auto file : {"Game/OniTaiji/KitGear/Terrain/Snow.glb", "ToyKit/Assets/Terrain/Field.glb"})
     {
         gear::TerrainMesh mesh(repo / file);
         CHECK(!mesh.EditedCopy());
