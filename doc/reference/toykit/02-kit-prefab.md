@@ -54,7 +54,7 @@ ball.StartMotion(direction, desc.motion, target, toy::kit::MakeProjectileBehavio
 ball.SetVisible(true);
 ```
 
-弾幕では `MakeGroupBehavior(asset)` から `ProjectileGroup` を作り、各弾に固定の番号を割り当てます。[Toby の発射処理](../../../Game/OniTaiji/src/Toby.cpp) と [Projectile Designer](../../../ToyKitGear/Apps/ProjectileDesigner/README.md) も参照してください。
+弾幕では `MakeGroupBehavior(asset)` から `ProjectileGroup` を作り、各弾に固定の番号を割り当てます。[Momotaro の発射処理](../../../Game/OniTaiji/src/Momotaro.cpp) と [Projectile Designer](../../../ToyKitGear/Apps/ProjectileDesigner/README.md) も参照してください。
 
 ## 発動者に追従する演出
 

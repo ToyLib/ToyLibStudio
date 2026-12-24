@@ -21,13 +21,13 @@ toy::TextSpriteComponent* FieldSceneBase::CreateClock()
     return text;
 }
 
-// 師匠の近くで Toby が接地し、行動できるときに会話を受け付ける。
+// 師匠の近くで Momotaro が接地し、行動できるときに会話を受け付ける。
 void FieldSceneBase::RegisterMaster(const std::string& eventID)
 {
     // 会話相手と操作キャラの役割は草原・雪原で共通。台本だけを各シーンから受け取る。
     RegisterNPCTalk("Master", {
         .scenario = eventID,
-        .playerRole = "Toby",
+        .playerRole = "Momotaro",
         .radius = 3.5f,
         .prompt = "［" + ButtonLabel(toy::Button::A) + "］師匠に話しかける",
         .available = [this] { return mPlayer && mPlayer->IsMovable() && mPlayer->IsGrounded(); },
@@ -74,10 +74,10 @@ void FieldSceneBase::DefineUI()
     mConfirm = CreateActor<toy::ConfirmDialogActor>(confirmDesc);
 }
 
-// Toby の生成失敗時はタイトルへ戻り、生成後は致死ダメージを監視する。
+// Momotaro の生成失敗時はタイトルへ戻り、生成後は致死ダメージを監視する。
 void FieldSceneBase::SpawnCharacters()
 {
-    mPlayer = SpawnLayoutPlayer("Toby", {
+    mPlayer = SpawnLayoutPlayer("Momotaro", {
         .requiresCombat = true,
         .fallbackPlacement = {Vector3(0, 30, 0), Quaternion(Vector3::UnitY, Math::ToRadians(180.f))},
     });
@@ -87,10 +87,10 @@ void FieldSceneBase::SpawnCharacters()
         RequestChange(TitleScene::SceneID);
         return;
     }
-    mMagic = Toby::Magic(*PlayerRuntime());
+    mMagic = Momotaro::Magic(*PlayerRuntime());
     mPlayer->EnableSensorDebugLines();
 
-    // 死亡時の演技は TobyState が担当する。シーン側では GameFlow に終了を伝える。
+    // 死亡時の演技は MomotaroState が担当する。シーン側では GameFlow に終了を伝える。
     mPlayer->OnDamaged().Connect([this](const toy::kit::DamageEvent&)
     {
         if (mPlayer->IsDefeated())

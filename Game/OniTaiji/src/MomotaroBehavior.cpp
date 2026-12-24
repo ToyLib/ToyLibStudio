@@ -1,10 +1,10 @@
-#include "TobyBehavior.h"
+#include "MomotaroBehavior.h"
 
 namespace onitaiji {
 
-// KitGear/Scripts/Behaviors/Toby_Field.lua
+// KitGear/Scripts/Behaviors/Momotaro_Field.lua
 // 探索中の入力を読み、通常操作を要求してから L2 との組み合わせを判定する。
-void TobyField::Input(toy::kit::runtime::BehaviorContext& ctx, const toy::InputState& input)
+void MomotaroField::Input(toy::kit::runtime::BehaviorContext& ctx, const toy::InputState& input)
 {
     // 移動・ジャンプ・対象切替は技と同じフレームでも受け付ける。
     ctx.Request("ToyKit.Move", &input);
@@ -30,7 +30,7 @@ void TobyField::Input(toy::kit::runtime::BehaviorContext& ctx, const toy::InputS
     // 同時押しでは回復、剣攻撃、火球の順に一つだけ選ぶ。
     if (input.Pressed(toy::Button::X))
     {
-        ctx.Request("OniTaiji.Toby.Heal");
+        ctx.Request("OniTaiji.Momotaro.Heal");
     }
     else if (input.Pressed(toy::Button::B))
     {
@@ -42,9 +42,9 @@ void TobyField::Input(toy::kit::runtime::BehaviorContext& ctx, const toy::InputS
     }
 }
 
-// KitGear/Scripts/Behaviors/Toby_Battle.lua
+// KitGear/Scripts/Behaviors/Momotaro_Battle.lua
 // 戦闘中も探索と同じ操作順を使い、同時に複数の技が要求されるのを防ぐ。
-void TobyBattle::Input(toy::kit::runtime::BehaviorContext& ctx, const toy::InputState& input)
+void MomotaroBattle::Input(toy::kit::runtime::BehaviorContext& ctx, const toy::InputState& input)
 {
     // 移動・ジャンプ・対象切替は技と同じフレームでも受け付ける。
     ctx.Request("ToyKit.Move", &input);
@@ -70,7 +70,7 @@ void TobyBattle::Input(toy::kit::runtime::BehaviorContext& ctx, const toy::Input
     // 同時押しでは回復、剣攻撃、火球の順に一つだけ選ぶ。
     if (input.Pressed(toy::Button::X))
     {
-        ctx.Request("OniTaiji.Toby.Heal");
+        ctx.Request("OniTaiji.Momotaro.Heal");
     }
     else if (input.Pressed(toy::Button::B))
     {

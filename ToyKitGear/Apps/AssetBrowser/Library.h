@@ -16,7 +16,8 @@ struct Item
 struct Library
 {
     Project project;
-    Path root, kit, engine;
+    Path root, assets, kit, engine;
+    bool hasAssets = false;
     std::vector<Item> entries;
     explicit Library(const Path& game);
     void Refresh();

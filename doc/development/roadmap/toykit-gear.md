@@ -189,3 +189,12 @@ macOS の検証では、テスト専用の入力で OniTaiji、StarRelay、StarR
 - [x] SceneTests・HudTests の UI 依存部分と ActiveGamesTests を対応する構成に分ける。OverlaySmoke で F3・F4 の同時表示、個別終了、開発者モード無効時の非表示を検証する。利用できない操作は F1 ヘルプにも出さない。
 - [x] Studio では F9・F10、編集保存・再読み込み、別ウィンドウ失敗時の画面内表示、ランチャー復帰を確認する。GameplaySmoke と既存の Designer 連携テストを通す。
 - [x] OpenGL・Vulkan の両方で表示と終了を確認する。
+
+## 次の作業案　スターターの主人公 ID を選べるようにする
+
+現状は新規ゲームの生成と Gear Config が主人公を `Toby` として扱う。既存作品の ID を維持しながら、新しい作品では作者が選んだ ID を一貫して使えるようにする。
+
+- [ ] [新規ゲーム生成](../../../cmake/NewGame.cmake) と [Gear Config の標準素材](../../../ToyKitGear/Apps/GearConfig/StandardAssets.h) で、ひな形の選択と生成先の ID を分ける。
+- [ ] [キャラクター定義](../../../ToyKit/Assets/Templates/Characters/Toby.json) の `id`・`stateGraph`、[グラフ](../../../ToyKit/Assets/Templates/StateGraphs/Toby.json) の `id`、両ファイル名に同じ設定を反映する。
+- [ ] [初期配置](../../../ToyKit/Templates/Starter/KitGear/Scenes/Run/Layout.json) の `type` と [生成処理](../../../ToyKit/Templates/Starter/Scenes/RunScene.h.in) の `SpawnLayoutPlayer` を一致させる。
+- [ ] 既定値と任意の ID の両方で新規作成、起動、Designer での再読み込みを検証する。StarRelay の `Toby` と OniTaiji の `Momotaro` は各作品の設定として保持する。

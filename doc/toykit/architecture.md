@@ -70,7 +70,7 @@ Scene Editor で `RefreshCharacters()` を呼ぶと、KitGear のキャラクタ
 
 `TypedAgent<Character>` を実装するクラス（単一の行動なら `Agent<Character>`、StateGraph を使う場合は `CharacterRuntime`）が身体と行動を所有します。身体の型にかかわらず、行動は `Prefab&` を介して操作できます。追跡などに必要なセンサーは身体側で有効にします。異なる身体を持つ Agent を共通に扱うときは [IAgent](../reference/toykit/03-kit-behavior.md) を使います。
 
-StateGraph を使う場合、C++ や [Lua の Behavior](lua-behavior.md) が状況を判断し、登録済みの Action を要求します。例えば OniTaiji の Toby は `ToyKit.FireProjectile` を要求し、発射後の火球は群全体の周回から個別の追尾へ切り替わります。[ToyKit 設計方針](../development/design/toykit.md) で判断、発射、飛行の分担を追えます。
+StateGraph を使う場合、C++ や [Lua の Behavior](lua-behavior.md) が状況を判断し、登録済みの Action を要求します。例えば OniTaiji の Momotaro は `ToyKit.FireProjectile` を要求し、発射後の火球は群全体の周回から個別の追尾へ切り替わります。[ToyKit 設計方針](../development/design/toykit.md) で判断、発射、飛行の分担を追えます。
 
 ## 4. Scene 間の遷移
 

@@ -159,7 +159,7 @@ DefineUI の SetHudLayout と [ParseHudLayout](../../../ToyKit/src/KitUI/HUD/Hud
 ## 作品側のステータス管理
 
 - [Character](../../../ToyKit/src/KitCharacter/Character.cpp) は近接、[Projectile](../../../ToyKit/src/KitProjectile/Projectile.cpp)、直接通知のいずれでも命中パラメーターを受信処理に渡す。未登録なら HP の減算は行わない。
-- [OniTaiji の状態規則](../../../Game/OniTaiji/src/CharacterStatus.h) が個体の maxHp から hp を初期化し、damage を解釈する。[キャラクター定義](../../../Game/OniTaiji/KitGear/Characters) の最大 HP / 近接攻撃力は Toby と Ninja が 100 / 10、Orc が 50 / 15、Bunny、Cactoro、Dino が 30 / 10。Ninja は撃破後も退場しない。Master と Noriko は非戦闘。
+- [OniTaiji の状態規則](../../../Game/OniTaiji/src/CharacterStatus.h) が個体の maxHp から hp を初期化し、damage を解釈する。[キャラクター定義](../../../Game/OniTaiji/KitGear/Characters) の最大 HP / 近接攻撃力は Momotaro と Ninja が 100 / 10、Orc が 50 / 15、Bunny、Cactoro、Dino が 30 / 10。Ninja は撃破後も退場しない。Master と Noriko は非戦闘。
 - Designer の外見表示は初期状態、Play と本編は現在の状態を参照する。HP がなければ HP 表示を省く。敵・仲間の healthRatio は C++ ではキーなし、Lua では nil になる。
 - [StarRelay](../../../Game/StarRelay/Scenes/RunScene.cpp) のトゲは残り時間を 3 秒減らす。HP による生死判定は不要。
 - CharacterDesignerTests で作品、テンプレート、テスト用の計 12 件を読み書きし、マーカー座標の float 精度を考慮して全項目を比較する。

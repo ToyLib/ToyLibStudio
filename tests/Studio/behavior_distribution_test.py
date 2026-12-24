@@ -31,17 +31,17 @@ def exercise(root, scanner):
         shutil.copyfile(source / catalog, package / catalog)
         assert manifest(package, game, scanner) == dict(report, excludedScripts=[])
         if game == "OniTaiji":
-            graph = "Game/OniTaiji/KitGear/StateGraphs/Toby.json"
+            graph = "Game/OniTaiji/KitGear/StateGraphs/Momotaro.json"
             (package / graph).unlink(missing_ok=True)
             native = manifest(package, game, scanner)
             assert not native["diagnostics"], native["diagnostics"]
             assert set(native["files"]) == set(report["files"]) - {graph}
-            patch = "Game/OniTaiji/KitGear/BehaviorOverrides/Toby.json"
+            patch = "Game/OniTaiji/KitGear/BehaviorOverrides/Momotaro.json"
             (package / patch).parent.mkdir(exist_ok=True)
-            (package / patch).write_text('{"version":1,"graph":"Toby","states":{"Battle":{"implementation":"Lua"}}}')
+            (package / patch).write_text('{"version":1,"graph":"Momotaro","states":{"Battle":{"implementation":"Lua"}}}')
             edited = manifest(package, game, scanner)
             assert not edited["diagnostics"] and patch in edited["files"]
-            (package / patch).write_text('{"version":1,"graph":"Toby","states":{"Battle":{"transitions":[]}}}')
+            (package / patch).write_text('{"version":1,"graph":"Momotaro","states":{"Battle":{"transitions":[]}}}')
             try:
                 manifest(package, game, scanner)
                 raise AssertionError("Structural edit in BehaviorOverrides")
@@ -115,12 +115,12 @@ require("Shared" .. suffix)
         (1, "circular-require"), (2, "dynamic-require"), (3, "invalid-module"),
         (4, "missing-module"), (5, "dynamic-require")]
     courier.unlink()
-    foreign = project / "Game/OniTaiji/KitGear/Characters/Toby.json"
+    foreign = project / "Game/OniTaiji/KitGear/Characters/Momotaro.json"
     foreign.parent.mkdir(parents=True)
     foreign.write_text("{}")
     assert {(d["code"], Path(d["file"]).name) for d in verify(project, report["files"])} == {
         ("missing-file", "Courier.lua"), ("stale-file", "Leaf.lua"),
-        ("unexpected-file", "Unused.lua"), ("unexpected-file", "Toby.json"),
+        ("unexpected-file", "Unused.lua"), ("unexpected-file", "Momotaro.json"),
         ("unexpected-file", "CharacterAPI.json")}
 
 

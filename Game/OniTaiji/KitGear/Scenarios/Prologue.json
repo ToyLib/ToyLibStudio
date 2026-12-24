@@ -46,7 +46,7 @@
       "camera": {
         "duration": 0.0,
         "lookAt": {
-          "actor": "Toby",
+          "actor": "Momotaro",
           "marker": "Camera"
         },
         "position": "MasterCloseUp"
@@ -69,7 +69,7 @@
       "camera": {
         "duration": 0.85,
         "lookAt": {
-          "actor": "Toby",
+          "actor": "Momotaro",
           "marker": "Camera",
           "offset": [
             0,
@@ -91,7 +91,7 @@
       "camera": {
         "duration": 0.65,
         "lookAt": {
-          "actor": "Toby",
+          "actor": "Momotaro",
           "marker": "Camera"
         },
         "position": "HeroCloseUp"
@@ -119,7 +119,7 @@
       "camera": {
         "duration": 0,
         "lookAt": {
-          "actor": "Toby",
+          "actor": "Momotaro",
           "marker": "Camera"
         },
         "position": "HeroCloseUp"
@@ -147,7 +147,7 @@
       "camera": {
         "duration": 0.85,
         "lookAt": {
-          "actor": "Toby",
+          "actor": "Momotaro",
           "marker": "Camera",
           "offset": [
             0,

@@ -19,7 +19,7 @@
 
 ### 2. 標準プレイヤー操作を部分的に使えるようにする
 
-- [x] [標準操作](../../../ToyKit/src/KitCharacter/Control/Player.cpp) と [独自操作](../../../Game/OniTaiji/src/Toby.cpp) の差をテストに記録する。特に標準の B は解除、OniTaiji の L2＋B は攻撃になる。
+- [x] [標準操作](../../../ToyKit/src/KitCharacter/Control/Player.cpp) と [独自操作](../../../Game/OniTaiji/src/Momotaro.cpp) の差をテストに記録する。特に標準の B は解除、OniTaiji の L2＋B は攻撃になる。
 - [x] 初期姿勢、移動アニメーション、ターゲット操作を個別に呼べるようにする。既存の CreatePlayer の既定動作と Behavior 全体の差し替えを維持する。
 - [x] OniTaiji で魔法と近接攻撃の入力、発動予約、死亡時の予約取消をゲーム側に残す。ヒットストップ中の解除と、発動前に倒れた場合に魔法が出ないことを確認する。
 
@@ -62,7 +62,7 @@ ctest --test-dir build --output-on-failure
 
 ### 描画環境を使う統合テスト
 
-[GameplaySmoke](../../../tests/Smoke/GameplaySmoke.cpp) は ToyKit にリンクし、OniTaiji の既存素材から Toby と Master を生成する。独自技で MP を消費し、ゲージの割合、HUD の再配置、再入場、NPC 会話の開始・行送り・退出時のカメラ復元を検証する。飛翔体の衝突通知はテスト内で発行し、発射待ち・壁・敵・寿命切れの判定を確認する。
+[GameplaySmoke](../../../tests/Smoke/GameplaySmoke.cpp) は ToyKit にリンクし、OniTaiji の既存素材から Momotaro と Master を生成する。独自技で MP を消費し、ゲージの割合、HUD の再配置、再入場、NPC 会話の開始・行送り・退出時のカメラ復元を検証する。飛翔体の衝突通知はテスト内で発行し、発射待ち・壁・敵・寿命切れの判定を確認する。
 
 ```sh
 cmake --build build --target GameplaySmoke

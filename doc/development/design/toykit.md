@@ -2,7 +2,7 @@
 
 [全体構成](../architecture/toylib-toykit.md) · [ゲームの組み立て方](../../toykit/architecture.md) · [API リファレンス](../../reference/toykit/README.md)
 
-ToyKit では、シーンに何を置き、各キャラクターがどう行動し、どの出来事でゲームが進むかを分けて記述する。例えば OniTaiji の魔法なら、発射を判断するのは Toby の Behavior、弾の並びと軌道は飛翔体の定義、命中した相手への効果は作品側が決める。この分け方なら、弾を増やすために入力処理やダメージ計算を変更せずに済む。
+ToyKit では、シーンに何を置き、各キャラクターがどう行動し、どの出来事でゲームが進むかを分けて記述する。例えば OniTaiji の魔法なら、発射を判断するのは Momotaro の Behavior、弾の並びと軌道は飛翔体の定義、命中した相手への効果は作品側が決める。この分け方なら、弾を増やすために入力処理やダメージ計算を変更せずに済む。
 
 ## 変更をどこに置くか
 
@@ -46,7 +46,7 @@ Prefab は Actor と Component を組み合わせ、移動やモーション再�
 - **Behavior** が入力や対象との距離などから次の行動を選ぶ。C++ の `ctx.Request("ToyKit.FireProjectile")` や Lua の `ctx:request("ToyKit.Idle")` で登録済みの Action を要求する。
 - **Action** が移動、攻撃、発射などの手順を実行する。同じ操作を複数の Behavior から要求できるようにする。
 
-[OniTaiji の Toby](../../../Game/OniTaiji/src/TobyBehavior.cpp) は C++、[StarRelay の Welcome](../../../Game/StarRelay/Scripts/Behaviors/Welcome.lua) は Lua の例。Lua には判断に必要な値と操作を公開し、Actor の所有や Component の構築は C++ 側に置く。利用できる操作は [Lua API](../../toykit/lua-api-reference.md) と作品の生成済み API 定義で確認する。
+[OniTaiji の Momotaro](../../../Game/OniTaiji/src/MomotaroBehavior.cpp) は C++、[StarRelay の Welcome](../../../Game/StarRelay/Scripts/Behaviors/Welcome.lua) は Lua の例。Lua には判断に必要な値と操作を公開し、Actor の所有や Component の構築は C++ 側に置く。利用できる操作は [Lua API](../../toykit/lua-api-reference.md) と作品の生成済み API 定義で確認する。
 
 ## 発射後の制御を射手から分ける
 
@@ -54,7 +54,7 @@ Prefab は Actor と Component を組み合わせ、移動やモーション再�
 
 1. [OrbitRelease.lua](../../../Game/OniTaiji/KitGear/Scripts/Projectiles/OrbitRelease.lua) が群全体の時間を見て、0.75 秒で離脱を指示する。各弾は設定した 0.1 秒間隔で外向きに離脱する。
 2. [VolleyHome.lua](../../../Game/OniTaiji/KitGear/Scripts/Projectiles/VolleyHome.lua) が各弾の時間を見て、0.35 秒直進、0.2 秒停止、追尾の順に切り替える。周回と停止も飛行時間に含む。
-3. [Toby.cpp](../../../Game/OniTaiji/src/Toby.cpp) が作品固有の命中処理を扱う。キャラクターと飛翔体の移動には ToyLib の `AgentMoveComponent` を共用できる。
+3. [Momotaro.cpp](../../../Game/OniTaiji/src/Momotaro.cpp) が作品固有の命中処理を扱う。キャラクターと飛翔体の移動には ToyLib の `AgentMoveComponent` を共用できる。
 
 同じ仕組みを演出にも使う。回復魔法は `ProjectileEffect` で衝突判定のない光を周回させ、HP の回復は発動時に一度だけ行う。光の数を増やしても回復量は変わらない。[飛翔体 API](../../reference/toykit/02-kit-prefab.md) · [Projectile Designer](../../../ToyKitGear/Apps/ProjectileDesigner/README.md)
 

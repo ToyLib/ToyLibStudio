@@ -81,7 +81,7 @@
   "enableGroundPose": false,
   "footstepSound": "ToyKit/SE/Walk.wav",
   "footstepVolume": 1.0,
-  "id": "Toby",
+  "id": "Momotaro",
   "markers": [
     {
       "id": "Camera",

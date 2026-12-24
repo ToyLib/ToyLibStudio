@@ -163,12 +163,12 @@ void DrawPreview(auto draw)
 void CheckPlayerSkills(toy::Application& app)
 {
     namespace rt = toy::kit::runtime;
-    const auto toby = character::ReadCharacter("Game/OniTaiji/KitGear/Characters/Toby.json");
-    auto registry = rt::CharacterRegistry::ForProject("Game/OniTaiji", toby);
-    rt::CharacterRuntime first(&app, toby, {}, nullptr, registry);
-    auto firstMp = onitaiji::Toby::Magic(first).lock();
-    rt::CharacterRuntime second(&app, toby, {}, nullptr, registry);
-    auto secondMp = onitaiji::Toby::Magic(second).lock();
+    const auto momotaro = character::ReadCharacter("Game/OniTaiji/KitGear/Characters/Momotaro.json");
+    auto registry = rt::CharacterRegistry::ForProject("Game/OniTaiji", momotaro);
+    rt::CharacterRuntime first(&app, momotaro, {}, nullptr, registry);
+    auto firstMp = onitaiji::Momotaro::Magic(first).lock();
+    rt::CharacterRuntime second(&app, momotaro, {}, nullptr, registry);
+    auto secondMp = onitaiji::Momotaro::Magic(second).lock();
     CHECK(firstMp && secondMp && firstMp != secondMp);
     CHECK(first.GetBody().GetStatus()->hp == 100 && second.GetBody().GetStatus()->hp == 100);
     const auto heal = toy::InputState::FromPressed({toy::Button::L2, toy::Button::X});
@@ -179,7 +179,7 @@ void CheckPlayerSkills(toy::Application& app)
     first.ProcessInput(fire);
     CHECK(first.Actions().Active().empty() && firstMp->pool.Value() == 100);
     body.ReceiveHit({{"damage", 70}});
-    CHECK(second.GetBody().GetInt("hp") == 100 && !toby.parameters.GetInt("hp"));
+    CHECK(second.GetBody().GetInt("hp") == 100 && !momotaro.parameters.GetInt("hp"));
     first.ProcessInput(heal);
     CHECK(firstMp->pool.Value() == 75 && secondMp->pool.Value() == 100);
     body.OnAttackActive().Emit({15});
@@ -240,7 +240,7 @@ void CheckPlayerInputParity(const toy::AssetManager& assets, toy::kit::Character
 
     const auto registry = rt::CharacterRegistry::ForRuntime(assets, player);
     CHECK(registry.binders.size() == 1 && registry.status.read && registry.status.initialize);
-    // 標準操作は B → L2 → 左右の優先順。Toby では L2 を技の修飾に使う。
+    // 標準操作は B → L2 → 左右の優先順。Momotaro では L2 を技の修飾に使う。
     {
         auto control = registry.Create({"Default", "ToyKit.PlayerControl", {}, {}}, player.id);
         rt::ActionController controller;
@@ -260,7 +260,7 @@ void CheckPlayerInputParity(const toy::AssetManager& assets, toy::kit::Character
     }
     for (const auto* state : {"Field", "Battle"})
     {
-        toy::kit::character::StateDefinition row{state, std::string("OniTaiji.Toby.") + state, {}, {}};
+        toy::kit::character::StateDefinition row{state, std::string("OniTaiji.Momotaro.") + state, {}, {}};
         auto native = registry.Create(row, player.id);
         row.implementation = "Lua";
         auto script = registry.Create(row, player.id);
@@ -300,7 +300,7 @@ void CheckPlayerInputParity(const toy::AssetManager& assets, toy::kit::Character
         compare({Button::B}, {"ToyKit.Move", "ToyKit.ReleaseTarget"});
         compare({Button::L2}, {"ToyKit.Move"});
         compare({Button::L1, Button::B}, {"ToyKit.Move", "ToyKit.SelectTarget", "ToyKit.ReleaseTarget"});
-        compare({Button::L2, Button::X, Button::B, Button::Y}, {"ToyKit.Move", "OniTaiji.Toby.Heal"});
+        compare({Button::L2, Button::X, Button::B, Button::Y}, {"ToyKit.Move", "OniTaiji.Momotaro.Heal"});
         compare({Button::L2, Button::B, Button::Y}, {"ToyKit.Move", "ToyKit.Melee"});
         compare({Button::L2, Button::L2, Button::B, Button::Y}, {"ToyKit.Move", "ToyKit.Melee"});
         compare({Button::L2, Button::Y}, {"ToyKit.Move", "ToyKit.FireProjectile"});
@@ -313,34 +313,34 @@ void CheckPlayerDesigner(toy::Application& app, bool lua)
 {
     using namespace toy::kit::character;
     using namespace character_designer;
-    auto toby = ReadCharacter("Game/OniTaiji/KitGear/Characters/Toby.json");
+    auto momotaro = ReadCharacter("Game/OniTaiji/KitGear/Characters/Momotaro.json");
     Project game{"Game/OniTaiji"};
     BehaviorIndex index;
     index.Refresh(game);
-    auto graph = index.Effective(toby);
+    auto graph = index.Effective(momotaro);
     // 保存済みの割り当てを変えず、両ステートを C++ と Lua でそれぞれ試す。
     BehaviorDraft edits;
-    auto registry = rt::CharacterRegistry::ForProject(game.game, toby);
+    auto registry = rt::CharacterRegistry::ForProject(game.game, momotaro);
     for (auto& row : graph.states)
     {
         if (row.id != "Field" && row.id != "Battle")
         {
             continue;
         }
-        row.behavior = "OniTaiji.Toby." + row.id;
+        row.behavior = "OniTaiji.Momotaro." + row.id;
         row.implementation = lua ? "Lua" : "C++";
         if (!lua)
         {
             continue;
         }
-        const auto id = edits.Copy(game, edits.Name(game, toby.id + "_" + row.id), registry, row.behavior);
+        const auto id = edits.Copy(game, edits.Name(game, momotaro.id + "_" + row.id), registry, row.behavior);
         CHECK(edits.scripts.at(id).requiredActions == registry.behaviors.at(row.behavior).requiredActions);
         row.behavior = id;
     }
-    RuntimePreview test(app, game, toby, graph, toby, Vector3(0,0,2), {}, false, &edits);
+    RuntimePreview test(app, game, momotaro, graph, momotaro, Vector3(0,0,2), {}, false, &edits);
     if (lua)
     {
-        CheckPlayerInputParity(*app.GetAssetManager(), test.Body(), toby);
+        CheckPlayerInputParity(*app.GetAssetManager(), test.Body(), momotaro);
     }
     // 床のないプレビューで飛行中も射手と標的の高さを固定する。
     if (auto* gravity = test.Body().GetActorHandle().Resolve()->GetComponent<toy::GravityComponent>())
@@ -517,7 +517,7 @@ void CheckPlayerDesigner(toy::Application& app, bool lua)
     CHECK(test.Body().IsAttacking() && test.Body().IsTargetLocked());
     CHECK(test.Actions().Active().size() == 1 && test.Actions().Active().begin()->second.run.id == "ToyKit.Melee");
     const auto* motion = test.Body().MotionPlayer();
-    CHECK(motion && motion->CurrentClip() == toby.ResolvePlayerMotions().attack);
+    CHECK(motion && motion->CurrentClip() == momotaro.ResolvePlayerMotions().attack);
     CHECK(motion->GetFlags() == toy::AnimFlags::Trail);
     CHECK(!test.Body().IsAttackColliderActive());
     for (int frame = 0; frame < 120 && !test.Body().IsAttackColliderActive(); ++frame)
@@ -690,7 +690,7 @@ void CheckSceneCombatUpdates(toy::Application& app)
             return result;
         }
     };
-    Character player(&app, MakePlayerCreateInfo(ReadCharacter("Game/OniTaiji/KitGear/Characters/Toby.json")));
+    Character player(&app, MakePlayerCreateInfo(ReadCharacter("Game/OniTaiji/KitGear/Characters/Momotaro.json")));
     Fighter enemy{ReadCharacter("Game/OniTaiji/KitGear/Characters/Cactoro.json")};
     Fighter ally{ReadCharacter("Game/OniTaiji/KitGear/Characters/Ninja.json")};
     Scene scene(player);
@@ -726,7 +726,7 @@ void CheckFighters(toy::Application& app)
     CHECK(choice && std::string(choice->name) == "Enemy");
     DrawPreview([&] { MachinePicker(ally, choice); });
     CHECK(std::string(choice->name) == "Companion");
-    const auto player = ReadCharacter("Game/OniTaiji/KitGear/Characters/Toby.json");
+    const auto player = ReadCharacter("Game/OniTaiji/KitGear/Characters/Momotaro.json");
     constexpr float dt = 1.f / 60;
     auto sense = [&] {
         for (int i = 0; i < 3; ++i)
@@ -972,7 +972,7 @@ void CheckCombatPresets(toy::Application& app)
     using namespace toy::kit::character;
     namespace rt = toy::kit::runtime;
     const auto enemy = ReadCharacter("Game/OniTaiji/KitGear/Characters/Orc.json");
-    Character target(&app, MakePlayerCreateInfo(ReadCharacter("Game/OniTaiji/KitGear/Characters/Toby.json")));
+    Character target(&app, MakePlayerCreateInfo(ReadCharacter("Game/OniTaiji/KitGear/Characters/Momotaro.json")));
     auto registry = rt::CharacterRegistry::ForProject("Game/OniTaiji", enemy);
     int residentTicks = 0;
     registry.binders.push_back([&](auto&, auto*, auto&, const auto&) {
@@ -1055,7 +1055,7 @@ void CheckRuntimeNPC(toy::Application& app)
     const auto load = [](std::string name) {
         return ReadCharacter("Game/OniTaiji/KitGear/Characters/" + name + ".json");
     };
-    for (const auto* id : {"Toby", "Master"})
+    for (const auto* id : {"Momotaro", "Master"})
     {
         toy::kit::TargetHandle handle;
         {
@@ -1068,7 +1068,7 @@ void CheckRuntimeNPC(toy::Application& app)
         }
         CHECK(!handle.Resolve());
     }
-    Character player(&app, MakePlayerCreateInfo(load("Toby")));
+    Character player(&app, MakePlayerCreateInfo(load("Momotaro")));
     auto noriko = ParseCharacter(CharacterJson(load("Noriko")));
     CHECK(noriko.UsesAgentMovement() && noriko.turnSpeedDegPerSec == 720.f);
     auto roam = rt::ReadDefinition("Game/OniTaiji/KitGear/StateGraphs/Noriko.json").states.front();
@@ -1250,7 +1250,7 @@ void CheckRuntimeNPC(toy::Application& app)
     {
         character_designer::Project game{"Game/OniTaiji"};
         rt::StateGraph draft{master.stateGraph, "Trial", {{"Trial", "ToyKit.Preset.Patrol", {}, {}, "Lua"}}, {}};
-        character_designer::RuntimePreview preview(app, game, master, draft, load("Toby"), Vector3(8,0,0));
+        character_designer::RuntimePreview preview(app, game, master, draft, load("Momotaro"), Vector3(8,0,0));
         preview.Update(.1f);
         CHECK(preview.Body().GetPosition().x < 0);
         CHECK(preview.Body().GetAgentMove() && preview.Body().GetTurnSpeedDegPerSec() == 720.f);
@@ -1259,7 +1259,7 @@ void CheckRuntimeNPC(toy::Application& app)
             auto configured = master;
             configured.turnSpeedDegPerSec = 90.f;
             character_designer::RuntimePreview sample(app, game, ParseCharacter(CharacterJson(configured)),
-                                                       draft, load("Toby"), Vector3(8,0,0));
+                                                       draft, load("Momotaro"), Vector3(8,0,0));
             auto& previewBody = sample.Body();
             CHECK(previewBody.GetAgentMove() && previewBody.GetTurnSpeedDegPerSec() == 90.f);
             previewBody.SetRotation(Quaternion::Identity);
@@ -1832,18 +1832,18 @@ void CheckCharacterLights(toy::Application& app)
     CHECK(registered.size() == initial);
 
     {
-        auto toby = character::ReadCharacter("Game/OniTaiji/KitGear/Characters/Toby.json");
-        auto& entries = toby.appearance.lights;
+        auto momotaro = character::ReadCharacter("Game/OniTaiji/KitGear/Characters/Momotaro.json");
+        auto& entries = momotaro.appearance.lights;
         entries = {{.bone = "hand_R", .light = {.name = "Torch"}},
                    {.bone = "hand_R", .light = {.name = "Beam", .type = LocalLightType::Spot,
                                                .position = Vector3(0, .2f, 0), .target = Vector3::UnitZ}}};
-        Character body(&app, character::MakePlayerCreateInfo(toby));
+        Character body(&app, character::MakePlayerCreateInfo(momotaro));
         auto* actor = body.GetActorHandle().Resolve();
         auto* skin = actor->GetComponent<toy::SkeletalMeshComponent>();
         auto* point = actor->GetComponent<toy::PointLightComponent>();
         auto* spot = actor->GetComponent<toy::SpotLightComponent>();
         CHECK(skin && point && spot && point != spot);
-        skin->Animation()->Play(toby.ResolvePlayerMotions().idle);
+        skin->Animation()->Play(momotaro.ResolvePlayerMotions().idle);
         auto pose = [&] {
             Matrix4 joint;
             CHECK(skin->BoneWorld("hand_R", joint));
@@ -1869,7 +1869,7 @@ void CheckCharacterLights(toy::Application& app)
         toy::Actor preview(&app);
         auto* model = preview.CreateComponent<toy::SkeletalMeshComponent>();
         model->SetMesh(skin->GetMesh());
-        model->Animation()->Play(toby.ResolvePlayerMotions().idle);
+        model->Animation()->Play(momotaro.ResolvePlayerMotions().idle);
         model->Animation()->Update(.1f);
         character_designer::LightPanel panel;
         panel.Load(*model, entries);
@@ -2029,7 +2029,7 @@ void CheckFlightEditor(toy::Application& app)
     const auto flight = LoadProjectile(file);
     auto pattern = MakeGroupBehavior(flight);
     ProjectileGroup group(pattern);
-    const auto data = character::ReadCharacter("Game/OniTaiji/KitGear/Characters/Toby.json");
+    const auto data = character::ReadCharacter("Game/OniTaiji/KitGear/Characters/Momotaro.json");
     Character shooter(&app, character::MakePlayerCreateInfo(data));
     const auto info = onitaiji::FireBall::MakeCreateInfo(app, flight.desc, shooter, {});
     CHECK(info.effect.particle && info.effect.particle->id == flight.desc.particle);
@@ -2268,15 +2268,15 @@ struct Room : IScene
     void SpawnCharacters() override
     {
         CHECK(NPCs().contains("Master") && !SpawnLayoutPlayer("Master"));
-        hero = SpawnLayoutPlayer("Toby", {
+        hero = SpawnLayoutPlayer("Momotaro", {
             .requiresCombat = true,
             .fallbackPlacement = {Vector3(1, 0, 0), Quaternion(Vector3::UnitY, Math::ToRadians(180.f)), 1.25f}});
         CHECK(hero && hero->GetPosition() == Vector3(1, 0, 0));
         CHECK(hero->GetScale() == 1.25f);
         CHECK(Vector3::Transform(Vector3::UnitZ, hero->GetRotation()).z < -.99f);
-        CHECK(hero && !SpawnLayoutPlayer("Toby"));
+        CHECK(hero && !SpawnLayoutPlayer("Momotaro"));
         RegisterNPCTalk("Master", {
-            .scenario = "MasterTalk", .playerRole = "Toby",
+            .scenario = "MasterTalk", .playerRole = "Momotaro",
             .radius = 4.f, .prompt = "話しかける"
         });
         // Layout ファイルを持たないテストシーンで、通常の配置と同じ生成関数を呼ぶ。
@@ -2733,7 +2733,7 @@ void CheckFieldBoundary(toy::Application& app)
             RegisterSceneCapture("MiniMap").camera.width = 192;
             CHECK(Captures().empty() && !HudCaptureActor("PlayerCamera"));
         }
-        void SpawnCharacters() override { player = SpawnLayoutPlayer("Toby", {}); }
+        void SpawnCharacters() override { player = SpawnLayoutPlayer("Momotaro", {}); }
     } snow;
     snow.Init({&app});
     CHECK(snow.CapturePresets().size() == 6 && snow.Captures().empty());

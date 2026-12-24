@@ -577,16 +577,16 @@ ctx:request("ToyKit." .. suffix)
         }
         {
             // 未リンクの Designer でも一覧から C++ 原本を開ける。編集するまでファイルは不要。
-            const auto path = temp.game / "KitGear/StateGraphs/Toby.json";
+            const auto path = temp.game / "KitGear/StateGraphs/Momotaro.json";
             fs::remove(path);
             BehaviorIndex native;
             native.Refresh(temp);
-            CHECK(native.issues.empty() && native.nativeOnly.contains("Toby"));
-            auto actor = native.characters.at("Toby");
-            CHECK(actor.stateGraph.empty() && native.assignments.at(actor.id) == "Toby");
+            CHECK(native.issues.empty() && native.nativeOnly.contains("Momotaro"));
+            auto actor = native.characters.at("Momotaro");
+            CHECK(actor.stateGraph.empty() && native.assignments.at(actor.id) == "Momotaro");
             auto redirected = actor;
             redirected.stateGraph = "Ninja";
-            CHECK(native.Id(redirected) == "Toby");
+            CHECK(native.Id(redirected) == "Momotaro");
             try
             {
                 BehaviorDraft{}.Save(temp, redirected, ninjaGraph, rt::DefinitionJson(ninjaGraph));
@@ -595,10 +595,10 @@ ctx:request("ToyKit." .. suffix)
             catch (const std::runtime_error&)
             {
             }
-            auto graph = native.definitions.at("Toby");
+            auto graph = native.definitions.at("Momotaro");
             const auto original = rt::DefinitionJson(graph);
             CHECK(!fs::exists(path));
-            const auto patch = temp.game / "KitGear/BehaviorOverrides/Toby.json";
+            const auto patch = temp.game / "KitGear/BehaviorOverrides/Momotaro.json";
             graph.agent.detectionDistance = 25.f;
             try
             {
@@ -609,20 +609,20 @@ ctx:request("ToyKit." .. suffix)
             {
             }
             CHECK(!fs::exists(patch) && !fs::exists(path));
-            graph = native.definitions.at("Toby");
+            graph = native.definitions.at("Momotaro");
             graph.states.front().implementation = "Lua";
             BehaviorDraft{}.Save(temp, actor, graph, original, {}, {}, false, true);
             native.Refresh(temp);
-            CHECK(native.nativeOnly.contains("Toby") && !fs::exists(path) && fs::exists(patch));
+            CHECK(native.nativeOnly.contains("Momotaro") && !fs::exists(path) && fs::exists(patch));
             CHECK(native.Effective(actor).states.front().implementation == "Lua");
             CHECK(native.Effective(actor).transitions.size() == graph.transitions.size());
             CHECK(actor.stateGraph.empty());
-            CHECK(native.definitions.at("Toby").states.front().implementation == "C++");
+            CHECK(native.definitions.at("Momotaro").states.front().implementation == "C++");
             const auto registry = rt::CharacterRegistry::ForProject(temp.game, actor);
-            CHECK(registry.offline && rt::DefinitionJson(registry.nativeGraphs.at("Toby")) == original);
+            CHECK(registry.offline && rt::DefinitionJson(registry.nativeGraphs.at("Momotaro")) == original);
             auto other = actor;
             other.id = "Another";
-            other.stateGraph = "Toby";
+            other.stateGraph = "Momotaro";
             CHECK(native.Effective(other).states.front().implementation == "C++");
             try
             {
@@ -634,17 +634,17 @@ ctx:request("ToyKit." .. suffix)
             }
             try
             {
-                native.Save(temp, registry.nativeGraphs.at("Toby"), false);
+                native.Save(temp, registry.nativeGraphs.at("Momotaro"), false);
                 CHECK(false);
             }
             catch (const std::runtime_error&)
             {
             }
-            BehaviorDraft{}.Save(temp, actor, registry.nativeGraphs.at("Toby"), rt::DefinitionJson(graph));
+            BehaviorDraft{}.Save(temp, actor, registry.nativeGraphs.at("Momotaro"), rt::DefinitionJson(graph));
             CHECK(!fs::exists(patch));
             std::ofstream(path) << "{";
             native.Refresh(temp);
-            CHECK(!native.issues.empty() && native.nativeOnly.contains("Toby"));
+            CHECK(!native.issues.empty() && native.nativeOnly.contains("Momotaro"));
             fs::remove(path);
         }
         {

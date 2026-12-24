@@ -72,7 +72,7 @@ void CheckSavedBehavior(toy::Application& app, const Project& project, bool writ
     CHECK(!registry.behaviors.contains(field ? "StarRelay.TrialPreset_Move" : "OniTaiji.TrialPreset_Move"));
     CHECK(graph.states.at(1).behavior == game + ".TrialPreset_Move");
     CHECK(graph.states.at(1).parameters.at("radius") == radius);
-    RuntimePreview preview(app, project, data, graph, Open(project, "Toby"), Vector3(8,0,0));
+    RuntimePreview preview(app, project, data, graph, Open(project, field ? "Momotaro" : "Toby"), Vector3(8,0,0));
     preview.Update(.016f);
     CHECK(preview.lastAction.find("ToyKit.Idle") != std::string::npos);
     preview.Request(rt::Operation::Change, "Move");
@@ -305,8 +305,8 @@ void CheckCharacterRoutes(toy::Application& app, bool writing)
     Routes players, enemies, enemiesWithoutHp;
     struct Case { const char* id; CharacterRole role; bool combat; int hp; };
     for (const auto& [id, role, combat, hp] : {
-             Case{"Toby", CharacterRole::Player, true, 73},
-             Case{"Toby", CharacterRole::Player, false, 30},
+             Case{"Momotaro", CharacterRole::Player, true, 73},
+             Case{"Momotaro", CharacterRole::Player, false, 30},
              Case{"Noriko", CharacterRole::NPC, false, 0},
              Case{"Orc", CharacterRole::Enemy, true, 73},
              Case{"Orc", CharacterRole::Enemy, true, 0},
@@ -492,7 +492,7 @@ void CheckCharacterRoutes(toy::Application& app, bool writing)
 
 void SaveCopies()
 {
-    auto hero = Open(oni, "Toby");
+    auto hero = Open(oni, "Momotaro");
     hero.stateGraph = rt::CharacterRegistry::ForProject(oni.game, hero).GraphId(hero);
     hero.id = "TrialHero";
     hero.name = "Trial hero";
@@ -589,7 +589,7 @@ void CheckSceneRoutes(toy::Application& app, bool writing)
 void EditTrialField()
 {
     const auto doc = LoadSceneLayout((oni.game / "KitGear/Scenes/Field/Layout.json").string());
-    CHECK(doc && doc->desc.player && doc->desc.player->type == "Toby");
+    CHECK(doc && doc->desc.player && doc->desc.player->type == "Momotaro");
     gear::LayoutDraft edit(*doc);
     edit.desc.player->type = "TrialHero";
     auto guide = std::ranges::find(edit.desc.npcs, "Noriko", &PlacementDesc::type);
@@ -854,23 +854,23 @@ struct Workflow : toy::Application
         }
         CheckSceneRoutes(*this, writing);
         CheckCharacterRoutes(*this, writing);
-        // 一時プロジェクトで Toby の差分だけを保存し、再起動後も本編が Lua 版を選ぶことを確認する。
+        // 一時プロジェクトで Momotaro の差分だけを保存し、再起動後も本編が Lua 版を選ぶことを確認する。
         {
             BehaviorIndex index;
             index.Refresh(oni);
-            auto toby = index.characters.at("Toby");
-            CHECK(toby.stateGraph.empty() && index.Id(toby) == "Toby");
-            auto graph = index.Effective(toby);
+            auto momotaro = index.characters.at("Momotaro");
+            CHECK(momotaro.stateGraph.empty() && index.Id(momotaro) == "Momotaro");
+            auto graph = index.Effective(momotaro);
             if (writing)
             {
                 const auto baseline = rt::DefinitionJson(graph);
                 graph.states.at(1).implementation = "Lua";
-                BehaviorDraft{}.Save(oni, toby, graph, baseline, {}, {}, false, true);
+                BehaviorDraft{}.Save(oni, momotaro, graph, baseline, {}, {}, false, true);
             }
             CHECK(graph.states.at(1).implementation == "Lua");
             const auto before = LuaEngine::LiveStates();
-            auto registry = rt::CharacterRegistry::ForRuntime(*GetAssetManager(), toby);
-            rt::CharacterRuntime actor(this, toby, {}, nullptr, registry);
+            auto registry = rt::CharacterRegistry::ForRuntime(*GetAssetManager(), momotaro);
+            rt::CharacterRuntime actor(this, momotaro, {}, nullptr, registry);
             CHECK(LuaEngine::LiveStates() == before + 1);
         }
         if (writing)
@@ -949,7 +949,7 @@ struct Workflow : toy::Application
         CheckSavedBehavior(*this, trial, writing);
         {
             const auto other = Open(trial, "Toby");
-            CHECK(!rt::CharacterRegistry::ForProject(trial.game, other).behaviors.contains("OniTaiji.Toby.Field"));
+            CHECK(!rt::CharacterRegistry::ForProject(trial.game, other).behaviors.contains("OniTaiji.Momotaro.Field"));
         }
         Switch(relay);
         const auto deliveryStart = Clock::now();

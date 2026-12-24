@@ -1,7 +1,7 @@
 #pragma once
 
 #include "Difficulty.h"
-#include "Toby.h"
+#include "Momotaro.h"
 #include "ToyKit.h"
 #include "KitScene/SceneLayoutDesc.h"
 #include "KitScenario/DialogueController.h"
@@ -20,7 +20,7 @@ protected:
     void RegisterMaster(const std::string& eventID);
     // 両フィールドで共用するゲージ、時計、会話、移動確認の UI を作る。
     void DefineUI() override;
-    // 操作する Toby を生成し、死亡をシーンの終了条件に結び付ける。
+    // 操作する Momotaro を生成し、死亡をシーンの終了条件に結び付ける。
     void SpawnCharacters() override;
     // 配置された敵の出現設定にシーン共通の難易度を反映する。
     void ConfigureEnemySpawner(toy::kit::SpawnerDesc& desc) override;

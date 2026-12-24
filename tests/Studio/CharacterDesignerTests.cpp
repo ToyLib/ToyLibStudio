@@ -490,7 +490,7 @@ void StateParameterPanel()
     CHECK(corrected.find("保存・再生できません") == std::string::npos);
     CHECK(corrected.find("State parameters") < corrected.find("10.900"));
     CHECK(corrected.find("10.900") != std::string::npos && corrected.find("12.000") != std::string::npos);
-    actor = index.characters.at("Toby");
+    actor = index.characters.at("Momotaro");
     graph = index.Effective(actor);
     const auto locked = draw();
     CHECK(locked.find("Save overrides") != std::string::npos);

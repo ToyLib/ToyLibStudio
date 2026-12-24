@@ -217,11 +217,11 @@ States で対象を選び、右ペインの **C++** または **Lua** から実�
 
 [StarRelay](../../../Game/StarRelay/README.md#action-と-lua) は Kit の CharacterModule で Lua ファイルを登録する。Gear は同じ登録情報を使い、ゲーム未リンク時は生成 API から読み取る。コード登録済みの Lua を編集すると、保存時に編集用のコピーを作る。
 
-Designer で作成した Lua Behavior は各ゲームの `KitGear/Scripts/Behaviors/` に保存する。例えば `Toby_Field.json` に登録 ID や設定を、`Toby_Field.lua` に処理を書く。JSON のファイル名から同名の Lua を読み込むため、名前を変えるときは必ず両方を変更する。State Graph は JSON 内の ID を参照する。
+Designer で作成した Lua Behavior は各ゲームの `KitGear/Scripts/Behaviors/` に保存する。例えば `Momotaro_Field.json` に登録 ID や設定を、`Momotaro_Field.lua` に処理を書く。JSON のファイル名から同名の Lua を読み込むため、名前を変えるときは必ず両方を変更する。State Graph は JSON 内の ID を参照する。
 
-OniTaiji の Toby は Field と Battle でそれぞれ C++ と Lua を選べる。**Inspector** で Field を選び、**Lua → OniTaiji.Toby.Field** を選ぶと [Toby_Field.lua](../../../Game/OniTaiji/KitGear/Scripts/Behaviors/Toby_Field.lua) のコピーを編集できる。Battle は **Lua → OniTaiji.Toby.Battle** で [Toby_Battle.lua](../../../Game/OniTaiji/KitGear/Scripts/Behaviors/Toby_Battle.lua) に切り替える。C++ 版も同じ ID で選べる。**Play** は下書きを使うので、保存せずに **Reload** すると元の割り当てに戻る。
+OniTaiji の Momotaro は Field と Battle でそれぞれ C++ と Lua を選べる。**Inspector** で Field を選び、**Lua → OniTaiji.Momotaro.Field** を選ぶと [Momotaro_Field.lua](../../../Game/OniTaiji/KitGear/Scripts/Behaviors/Momotaro_Field.lua) のコピーを編集できる。Battle は **Lua → OniTaiji.Momotaro.Battle** で [Momotaro_Battle.lua](../../../Game/OniTaiji/KitGear/Scripts/Behaviors/Momotaro_Battle.lua) に切り替える。C++ 版も同じ ID で選べる。**Play** は下書きを使うので、保存せずに **Reload** すると元の割り当てに戻る。
 
-[C++ 版](../../../Game/OniTaiji/src/TobyBehavior.cpp) の `Pressed` と Lua の `input:pressed` は押した瞬間、`Down` と `input:down` は押している間に真になる。L2 を押しながら X・B・Y を同時に押すと、回復・剣攻撃・火球の順で一つだけ選ぶ。L2 を押さずに B を押すとロックを解除する。
+[C++ 版](../../../Game/OniTaiji/src/MomotaroBehavior.cpp) の `Pressed` と Lua の `input:pressed` は押した瞬間、`Down` と `input:down` は押している間に真になる。L2 を押しながら X・B・Y を同時に押すと、回復・剣攻撃・火球の順で一つだけ選ぶ。L2 を押さずに B を押すとロックを解除する。
 
 ### Lua テンプレートから作る
 

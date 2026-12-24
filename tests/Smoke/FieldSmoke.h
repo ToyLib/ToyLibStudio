@@ -17,7 +17,7 @@ struct Field final : toy::kit::IScene
         RegisterSceneCapture("FieldWater");
     }
 
-    void SpawnCharacters() override { hero = SpawnLayoutPlayer("Toby", {}); }
+    void SpawnCharacters() override { hero = SpawnLayoutPlayer("Momotaro", {}); }
 };
 
 } // namespace smoke

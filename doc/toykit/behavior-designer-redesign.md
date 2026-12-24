@@ -108,7 +108,7 @@ Ninja の例では停止 2 m、開始 4 m、索敵再開 4 m、離脱 20 m。停
 
 ## 14.5.5 適用結果
 
-[OniTaiji の対応表](../examples/onitaiji-npc.md) の7キャラクターと Toby はそれぞれ専用の StateGraph を持つ。ゲーム側の Lua は各 State 専用の10本。旧形式のテストで使う Watch.lua と ShyNPC.lua は残した。
+[OniTaiji の対応表](../examples/onitaiji-npc.md) の7キャラクターと Momotaro はそれぞれ専用の StateGraph を持つ。ゲーム側の Lua は各 State 専用の10本。旧形式のテストで使う Watch.lua と ShyNPC.lua は残した。
 
 - Dino と Orc は旧 Guard と同じく毎フレーム待機を要求する Lua 版 Idle。Cactoro の Wander は半径 4 m、待機 1〜2 秒、移動 2〜3 秒。Ninja は Follow 側で追従開始 4 m と停止 2 m、Character 側で合流 4 m と離脱 20 m を設定する。
 - 次点候補から ReturnHome を採用した。敵4種の帰還処理は同じ Action だけを要求するため。到着後の遷移先は各グラフで指定する。

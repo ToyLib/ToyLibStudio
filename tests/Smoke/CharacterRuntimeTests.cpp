@@ -13,14 +13,14 @@ using namespace toy::kit::runtime;
 int main()
 {
     using namespace toy::kit::character;
-    for (const auto* name : {"Toby", "Master"})
+    for (const auto* name : {"Momotaro", "Master"})
     {
         const auto data = ReadCharacter(std::filesystem::path("Game/OniTaiji/KitGear/Characters") /
                                         (std::string(name) + ".json"));
         auto copy = ParseCharacter(CharacterJson(data));
-        // C++ で割り当てる Toby と JSON で指定する Master の両方を往復する。
+        // C++ で割り当てる Momotaro と JSON で指定する Master の両方を往復する。
         CHECK(copy == data);
-        CHECK(copy.stateGraph.empty() == (data.id == "Toby"));
+        CHECK(copy.stateGraph.empty() == (data.id == "Momotaro"));
         auto legacy = CharacterJson(data);
         legacy.insert(legacy.find('{') + 1, R"("actions":["Obsolete"],)");
         try

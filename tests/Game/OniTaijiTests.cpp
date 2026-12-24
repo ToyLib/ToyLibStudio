@@ -2,7 +2,7 @@
 #include "TestSupport.h"
 #include "KitCharacter/StateMachinePresets.h"
 #include "../../Game/OniTaiji/Entry.h"
-#include "../../Game/OniTaiji/src/TobyBehavior.h"
+#include "../../Game/OniTaiji/src/MomotaroBehavior.h"
 
 namespace tests {
 void RunOniTaijiTests()
@@ -11,7 +11,7 @@ void RunOniTaijiTests()
     toy::AssetManager assets;
     toy::kit::GearPaths::Mount(assets, game);
     // Designer に提示する全候補が実際の役割で初期化できることを確認する。
-    for (const auto* name : {"Toby", "Master", "Orc", "Ninja"})
+    for (const auto* name : {"Momotaro", "Master", "Orc", "Ninja"})
     {
         const auto actor = toy::kit::character::ReadCharacter(game / "KitGear/Characters" / (std::string(name) + ".json"));
         const auto kit = toy::kit::runtime::CharacterRegistry::ForRuntime(assets, actor);
@@ -64,11 +64,11 @@ void RunOniTaijiTests()
     CHECK(swimmer.states.size() == 5 && swimmer.transitions.size() == 7);
     CHECK(swimmer.states.front().behavior == "ToyKit.Idle" && swimmer.states.back().implementation == "Lua");
 
-    const auto player = toy::kit::character::ReadCharacter(game / "KitGear/Characters/Toby.json");
+    const auto player = toy::kit::character::ReadCharacter(game / "KitGear/Characters/Momotaro.json");
     const auto registry = toy::kit::runtime::CharacterRegistry::ForProject(game, player);
-    CHECK(player.stateGraph.empty() && registry.GraphId(player) == "Toby");
+    CHECK(player.stateGraph.empty() && registry.GraphId(player) == "Momotaro");
     CHECK(toy::kit::character::CharacterJson(player).find("stateGraph") == std::string::npos);
-    const auto& native = registry.nativeGraphs.at("Toby");
+    const auto& native = registry.nativeGraphs.at("Momotaro");
     registry.Validate(player, native);
     for (const auto& state : native.states)
     {
@@ -99,18 +99,18 @@ void RunOniTaijiTests()
     // Designer で保存した割り当てにかかわらず、各 ID から C++ 版と Lua 版を生成できる。
     for (const std::string state : {"Field", "Battle"})
     {
-        toy::kit::character::StateDefinition row{state, "OniTaiji.Toby." + state, {}, {}};
+        toy::kit::character::StateDefinition row{state, "OniTaiji.Momotaro." + state, {}, {}};
         const auto native = registry.Create(row, player.id);
         if (state == "Field")
         {
-            CHECK(dynamic_cast<onitaiji::TobyField*>(native.get()));
+            CHECK(dynamic_cast<onitaiji::MomotaroField*>(native.get()));
         }
         else
         {
-            CHECK(dynamic_cast<onitaiji::TobyBattle*>(native.get()));
+            CHECK(dynamic_cast<onitaiji::MomotaroBattle*>(native.get()));
         }
 
-        CHECK(registry.behaviors.at(row.behavior).script == "Toby_" + state + ".lua");
+        CHECK(registry.behaviors.at(row.behavior).script == "Momotaro_" + state + ".lua");
         row.implementation = "Lua";
         const auto script = registry.Create(row, player.id);
         CHECK(script->PrepareEnter().empty());

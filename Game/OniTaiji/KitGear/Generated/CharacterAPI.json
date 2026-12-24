@@ -8,7 +8,7 @@
       ],
       "description": "回復",
       "duration": 0.0,
-      "id": "OniTaiji.Toby.Heal",
+      "id": "OniTaiji.Momotaro.Heal",
       "interruptible": false,
       "ongoing": true,
       "playerOnly": true,
@@ -420,7 +420,7 @@
   ],
   "assignments": {
     "Cactoro": "Cactoro",
-    "Toby": "Toby"
+    "Momotaro": "Momotaro"
   },
   "behaviors": [
     {
@@ -451,26 +451,26 @@
     },
     {
       "defaults": {},
-      "id": "OniTaiji.Toby.Battle",
+      "id": "OniTaiji.Momotaro.Battle",
       "requiredActions": [
         "ToyKit.Move",
         "ToyKit.Jump",
         "ToyKit.SelectTarget",
         "ToyKit.ReleaseTarget",
-        "OniTaiji.Toby.Heal",
+        "OniTaiji.Momotaro.Heal",
         "ToyKit.Melee",
         "ToyKit.FireProjectile"
       ]
     },
     {
       "defaults": {},
-      "id": "OniTaiji.Toby.Field",
+      "id": "OniTaiji.Momotaro.Field",
       "requiredActions": [
         "ToyKit.Move",
         "ToyKit.Jump",
         "ToyKit.SelectTarget",
         "ToyKit.ReleaseTarget",
-        "OniTaiji.Toby.Heal",
+        "OniTaiji.Momotaro.Heal",
         "ToyKit.Melee",
         "ToyKit.FireProjectile"
       ]
@@ -673,8 +673,8 @@
     }
   ],
   "conditions": [
-    "OniTaiji.Toby.TargetLocked",
-    "OniTaiji.Toby.TargetReleased",
+    "OniTaiji.Momotaro.TargetLocked",
+    "OniTaiji.Momotaro.TargetReleased",
     "ToyKit.AfterDelay",
     "ToyKit.AtHome",
     "ToyKit.Attacked",
@@ -781,22 +781,22 @@
       ],
       "version": 1
     },
-    "Toby": {
+    "Momotaro": {
       "agent": {
         "detectionDistance": 37.5,
         "policy": "Nearest",
         "switchCooldownSec": 1.5
       },
-      "id": "Toby",
+      "id": "Momotaro",
       "initial": "Field",
       "states": [
         {
-          "behavior": "OniTaiji.Toby.Field",
+          "behavior": "OniTaiji.Momotaro.Field",
           "id": "Field",
           "implementation": "C++"
         },
         {
-          "behavior": "OniTaiji.Toby.Battle",
+          "behavior": "OniTaiji.Momotaro.Battle",
           "id": "Battle",
           "implementation": "C++"
         },
@@ -830,12 +830,12 @@
           "operation": "Pop"
         },
         {
-          "condition": "OniTaiji.Toby.TargetLocked",
+          "condition": "OniTaiji.Momotaro.TargetLocked",
           "from": "Field",
           "to": "Battle"
         },
         {
-          "condition": "OniTaiji.Toby.TargetReleased",
+          "condition": "OniTaiji.Momotaro.TargetReleased",
           "from": "Battle",
           "to": "Field"
         }

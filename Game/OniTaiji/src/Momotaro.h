@@ -4,8 +4,8 @@
 
 namespace onitaiji {
 
-// Toby の機能を定義する。MP や飛行中の火球は個体ごとの TobyState が持つ。
-class Toby final : public toy::kit::CharacterModule
+// キャラクター ID「Momotaro」に対応する桃太郎の機能を定義する。MP や飛行中の火球は個体ごとの MomotaroState が持つ。
+class Momotaro final : public toy::kit::CharacterModule
 {
 public:
     // 生成済みのプレイヤーから HUD 用の読み取り専用参照を取得する。

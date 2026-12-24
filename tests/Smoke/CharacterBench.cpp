@@ -150,7 +150,7 @@ struct Bench : toy::Application
         }
 #endif
         CHECK(!IsDeveloperMode());
-        auto hero = ReadCharacter(project / "KitGear/Characters/Toby.json");
+        auto hero = ReadCharacter(project / "KitGear/Characters/Momotaro.json");
         hero.parameters.SetInt("maxHp", 1000000);
         auto desc = MakePlayerCreateInfo(hero);
         desc.control = toy::kit::CharacterCreateInfo::Control::None;

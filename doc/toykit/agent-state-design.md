@@ -68,7 +68,7 @@ toy::kit::CharacterCreateInfo body = toy::kit::character::MakeNPCCreateInfo(npc)
 | [CharacterBehavior.h](../../ToyKit/include/KitCharacter/CharacterBehavior.h) | State ごとに Behavior が Action を要求する | Resume では内部状態を維持する |
 | [PresetBehaviors.cpp](../../ToyKit/src/KitCharacter/PresetBehaviors.cpp) | 標準 Behavior の C++ 実装 | Lua と同じパラメーターと Action を使用する |
 | [IScene.cpp](../../ToyKit/src/KitScene/IScene.cpp)・[入力処理](../../ToyKit/src/KitScene/IScene_Interaction.cpp) | UI ポーズ中は通常更新を省略。会話決定時は入力を消費。Player → Scene → NPC 等の順に更新。Enemy・Companion は行動不能時などに更新自体を省略 | 入力の二重配送を防ぐ。ポーズ解除まで進まない遷移や、行動不能でも必要な死亡遷移を扱う |
-| [Player.cpp](../../ToyKit/src/KitCharacter/Control/Player.cpp)・[FieldSceneBase.cpp](../../Game/OniTaiji/src/FieldSceneBase.cpp)・[Toby.cpp](../../Game/OniTaiji/src/Toby.cpp) | Player は専用 factory が差し替え可能。標準は OnStart で被弾接続。OniTaiji は mControls を HUD が参照し、技・魔法・演出・Signal を同じ Behavior が管理 | 既存 PlayerControlBehavior を状態数分作ると接続や消費が重複する。個体常駐処理を先に抽出する |
+| [Player.cpp](../../ToyKit/src/KitCharacter/Control/Player.cpp)・[FieldSceneBase.cpp](../../Game/OniTaiji/src/FieldSceneBase.cpp)・[Momotaro.cpp](../../Game/OniTaiji/src/Momotaro.cpp) | Player は専用 factory が差し替え可能。標準は OnStart で被弾接続。OniTaiji は mControls を HUD が参照し、技・魔法・演出・Signal を同じ Behavior が管理 | 既存 PlayerControlBehavior を状態数分作ると接続や消費が重複する。個体常駐処理を先に抽出する |
 | [CharacterFile.cpp](../../ToyKit/src/KitCharacter/CharacterFile.cpp)・`CharacterCpp.cpp`（Phase 16.4 で撤去） | version 9 のみ受理。routine と trigger を必ず読む。Lua パスと数値上書きは単一。Role 別制約あり | v9 無変更の経路と v10 の明示的な新形式を両方テスト。C++ コピー出力も同時対応 |
 | [CharacterDesigner.cpp](../../ToyKitGear/Apps/CharacterDesigner/CharacterDesigner.cpp)・`BehaviorTest.cpp`（撤去済み）・`PlayerTest.cpp`（撤去済み） | Lua 選択・保存前チェックは NPC かつ単一 script。テストは GetBehavior の具象型を確認。PlayerTest は標準 CreatePlayer を使用 | 状態ごとの編集対象と実行中の状態を区別。ゲーム固有の生成に必要なサービスがない場合は診断を出す |
 
@@ -100,7 +100,7 @@ toy::kit::CharacterCreateInfo body = toy::kit::character::MakeNPCCreateInfo(npc)
 
 ### Phase 8.6 の実装
 
-[PlayerControlBehavior](../../Game/OniTaiji/src/Toby.cpp) は初回入場で個体専用の `PlayerCombat` を起動し、`AgentContext::SetResidentUpdate` に更新を登録する。登録は Agent ごとに 1 回。現在の行動の更新後に 1 回だけ実行し、状態の退場では維持する。Agent の停止・破棄時に所有権を手放し、戦闘通知の購読も解除する。MP、詠唱、発射済みの火球、回復演出、Lua の実行環境はこの個体に属する。
+[PlayerControlBehavior](../../Game/OniTaiji/src/Momotaro.cpp) は初回入場で個体専用の `PlayerCombat` を起動し、`AgentContext::SetResidentUpdate` に更新を登録する。登録は Agent ごとに 1 回。現在の行動の更新後に 1 回だけ実行し、状態の退場では維持する。Agent の停止・破棄時に所有権を手放し、戦闘通知の購読も解除する。MP、詠唱、発射済みの火球、回復演出、Lua の実行環境はこの個体に属する。
 
 [FieldSceneBase](../../Game/OniTaiji/src/FieldSceneBase.cpp) は弱参照から戦闘データと対象の本体を解決し、[BindPlayerHud](../../Game/OniTaiji/src/PlayerHud.cpp) へ表示値を返す。対象が無効なら `ShowGaugeWhen` でゲージを隠す。HUD がない場合も戦闘処理は同じように進む。
 
@@ -130,7 +130,7 @@ Field / Battle / Lua → 技・回復の要求 → 戦闘処理が検証して�
 
 - `CharacterStateRegistry::ForGame(game, role)` で登録を分離する。NPC 用の `NPCRegistry` は互換名として維持する。同名の `ToyKit.Lua` も Player では入力用の `ReadPlayerInput` を通し、別の Role の行動・条件は解決しない。
 - `CreatePlayer` は個体の初期化を初回入場前に一度だけ行う。OniTaiji 本編と PlayerTest は共に `MakePlayerControls` を使い、シーンだけが HUD 用の弱参照を受け取る。v9 の単一行動も読み込める。
-- Toby の Field は C++、Battle は Lua。通常の遷移はロックオンの有無で判定する。`ToyKit.Defeated` は登録順によらず最優先で、成立中は強制切替も抑止する。`ToyKit.Dialogue` は会話の開始・終了時に入退場だけを実行し、時間を進めずに元の状態へ戻す。
+- Momotaro の Field は C++、Battle は Lua。通常の遷移はロックオンの有無で判定する。`ToyKit.Defeated` は登録順によらず最優先で、成立中は強制切替も抑止する。`ToyKit.Dialogue` は会話の開始・終了時に入退場だけを実行し、時間を進めずに元の状態へ戻す。
 - [GameplaySmoke](../../tests/Smoke/GameplaySmoke.cpp) で両カメラ、状態別入力、会話、死亡、戦闘をまたぐ MP と HUD を検査する。
 
 ## データと登録
@@ -179,7 +179,7 @@ Field / Battle / Lua → 技・回復の要求 → 戦闘処理が検証して�
 
 | 登録先 | 定義するもの | 例 |
 |---|---|---|
-| BehaviorRegistry | ID、説明、Role、必要サービス・モーション、引数仕様、生成関数 | ToyKit.Idle、ToyKit.Wander、ToyKit.Lua、OniTaiji.Toby.Field |
+| BehaviorRegistry | ID、説明、Role、必要サービス・モーション、引数仕様、生成関数 | ToyKit.Idle、ToyKit.Wander、ToyKit.Lua、OniTaiji.Momotaro.Field |
 | ConditionRegistry | ID、説明、引数仕様、読み取り専用の条件判定 | ToyKit.TargetWithin、ToyKit.NoTarget、OniTaiji.BattleStarted |
 | LuaAPIRegistry（削除済み） | 状態の実行環境に公開する関数、イベント、プロパティ、列挙値、使用条件 | onEnter、onExit、self.game:fireBall |
 

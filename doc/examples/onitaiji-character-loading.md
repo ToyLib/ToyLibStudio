@@ -2,7 +2,7 @@
 
 [作品別の資料](README.md) · [Character Designer の操作](../toykit/designers/character.md) · [KitCharacter リファレンス](../reference/toykit/05-kit-character.md)
 
-Character Designer で Cactoro の行動を変えると、ゲームのどこに反映されるのか。通常フィールドの Cactoro を例に、配置データから生成関数をたどる。次に、同じ仕組みを使う NPC の Noriko と、専用の操作を持つプレイヤーの Toby を見ていく。
+Character Designer で Cactoro の行動を変えると、ゲームのどこに反映されるのか。通常フィールドの Cactoro を例に、配置データから生成関数をたどる。次に、同じ仕組みを使う NPC の Noriko と、専用の操作を持つプレイヤーの Momotaro を見ていく。
 
 > Phase 14.1 / 14.2 で NPC と Enemy の生成・行動定義が変わった。以下の旧 Agent や routine、trigger の例は移行前の記録。現行の設定は [NPC と Enemy を編集する](onitaiji-npc.md) を参照。
 
@@ -13,8 +13,8 @@ Character Designer で Cactoro の行動を変えると、ゲームのどこに�
 | Cactoro を徘徊から待機に変える | Behavior Designer の Patrol で ToyKit.Idle を選び Save overrides | 次にその個体を生成するとき |
 | Cactoro の出現位置や再出現までの時間を変える | [Field/Layout.json](../../Game/OniTaiji/KitGear/Scenes/Field/Layout.json) の `spawners` | シーンを読み直すとき |
 | Noriko をもう1人配置する | 同じシーンの `npcs` | シーンを読み直すとき |
-| Toby のジャンプモーションを変える | [Toby.json](../../Game/OniTaiji/KitGear/Characters/Toby.json) の `player.motions.jump` | プレイヤーを生成するとき |
-| Toby の魔法や入力の組み合わせを変える | [Toby.cpp](../../Game/OniTaiji/src/Toby.cpp) の各 Action と [TobyBehavior.cpp](../../Game/OniTaiji/src/TobyBehavior.cpp) | 再ビルド後 |
+| Momotaro のジャンプモーションを変える | [Momotaro.json](../../Game/OniTaiji/KitGear/Characters/Momotaro.json) の `player.motions.jump` | プレイヤーを生成するとき |
+| Momotaro の魔法や入力の組み合わせを変える | [Momotaro.cpp](../../Game/OniTaiji/src/Momotaro.cpp) の各 Action と [MomotaroBehavior.cpp](../../Game/OniTaiji/src/MomotaroBehavior.cpp) | 再ビルド後 |
 
 **すでに生成された個体は、JSON を保存してもその場では変わらない。** 確実に確認するには、保存後に対象のシーンを読み直す。開発中は Designer とゲームの両方をリポジトリのルートから起動すると、同じファイルを参照できる。ビルド先から起動する場合は [PrepareRun](../setup/README.md) でアセットを反映する。
 
@@ -137,17 +137,17 @@ return toy::kit::character::CreateNPC(*loaded, app, pos, target);
 
 通常フィールドには `type: Noriko` の配置が2件あるため、同じ定義から2人生成される。それぞれに `PlaceCharacter` で位置、回転、指定があればスケールを適用し、ToyKit が保持する。片方の位置だけを変えたい場合はシーンの該当する配置を編集する。
 
-## 5. Toby の状態と操作を結び付ける
+## 5. Momotaro の状態と操作を結び付ける
 
-[FieldSceneBase](../../Game/OniTaiji/src/FieldSceneBase.cpp) が `SpawnLayoutPlayer` で配置された Player を生成する。省略時は Toby を使う。`ConfigureRuntime` で登録した Behavior と Action を [Toby::RegisterStates](../../Game/OniTaiji/src/Toby.cpp) と Toby の定義に照らして検証する。別のモデルには combat と専用技のクリップ互換性が必要になる。
+[FieldSceneBase](../../Game/OniTaiji/src/FieldSceneBase.cpp) が `SpawnLayoutPlayer` で配置された Player を生成する。省略時は Momotaro を使う。`ConfigureRuntime` で登録した Behavior と Action を [Momotaro::RegisterStates](../../Game/OniTaiji/src/Momotaro.cpp) と Momotaro の定義に照らして検証する。別のモデルには combat と専用技のクリップ互換性が必要になる。
 
-[TobyBehavior](../../Game/OniTaiji/src/TobyBehavior.cpp) が入力を解釈する。剣、火球、回復の具体的な処理は [Toby の実装](onitaiji-player.md) を参照。
+[MomotaroBehavior](../../Game/OniTaiji/src/MomotaroBehavior.cpp) が入力を解釈する。剣、火球、回復の具体的な処理は [Momotaro の実装](onitaiji-player.md) を参照。
 
 ## 6. 生成した後の入力と更新
 
 [FieldSceneBase](../../Game/OniTaiji/src/FieldSceneBase.cpp) が `SpawnLayoutPlayer` を呼び、ToyKit が入力と更新を担当する。
 
-- `IScene::ProcessInput(input)` は師匠との会話を開始したフレームを除き、CharacterRuntime に入力を渡す。Toby の移動は TobyBehavior が ToyKit.Move を要求して行う。
+- `IScene::ProcessInput(input)` は師匠との会話を開始したフレームを除き、CharacterRuntime に入力を渡す。Momotaro の移動は MomotaroBehavior が ToyKit.Move を要求して行う。
 - `IScene::Tick` はプレイヤー、シーンの `Update(dt)`、NPC、仲間、敵グループの順で更新する。
 - 敵の更新ではスポーナーも進める。移動できない間や単発モーションの再生中は AI の判断を止め、被弾や攻撃のモーションを維持する。
 
@@ -173,7 +173,7 @@ RegisterEnemy("Cactoro", MakeCactoro);
 
 この場合は Cactoro だけが手動登録した関数を使う。**Refresh Assets** でもその登録を維持する。NPC の場合は `RegisterNPC` を使う。独自の AI を追加する場合にこの方法を使い、標準動作だけなら JSON の保存と配置で完結する。
 
-詳しい追加例は [新しい敵・NPC の登録](onitaiji-npc.md)、専用操作の実装は [Toby の構成](onitaiji-player.md) を参照。
+詳しい追加例は [新しい敵・NPC の登録](onitaiji-npc.md)、専用操作の実装は [Momotaro の構成](onitaiji-player.md) を参照。
 
 ## 味方の Ninja
 

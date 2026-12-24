@@ -1,8 +1,8 @@
 #include "KitProjectile/FireProjectileAction.h"
 #include "Asset/AssetManager.h"
-#include "Toby.h"
+#include "Momotaro.h"
 #include "CharacterStatus.h"
-#include "TobyBehavior.h"
+#include "MomotaroBehavior.h"
 #include "KitCharacter/StateMachinePresets.h"
 #include "FireBall.h"
 #include "KitProjectile/ProjectileEffect.h"
@@ -14,9 +14,9 @@
 namespace onitaiji {
 namespace {
 
-// TobyState はプレイヤー 1 体につき一つ。技ごとに作り直す Action より長く生きる。
+// MomotaroState はプレイヤー 1 体につき一つ。技ごとに作り直す Action より長く生きる。
 // Field から Battle に移っても MP、魔法の待ち時間、発射済みの火球を引き継ぐ。
-struct TobyState
+struct MomotaroState
 {
     toy::Application* app;
     toy::kit::Character& body;
@@ -36,23 +36,22 @@ struct TobyState
     }
 
     // プレイヤー個体にだけ共有状態を作る。登録時や一覧出力時には呼ばれない。
-    static std::shared_ptr<TobyState> Create(toy::Application* app, toy::kit::Character& body,
+    static std::shared_ptr<MomotaroState> Create(toy::Application* app, toy::kit::Character& body,
                                              const toy::kit::CharacterDesc& data)
     {
         if (data.role != toy::kit::CharacterRole::Player)
         {
             return {};
         }
-        return std::make_shared<TobyState>(app, body, data.ResolvePlayerMotions());
+        return std::make_shared<MomotaroState>(app, body, data.ResolvePlayerMotions());
     }
 
-    // 通常時の再生速度を設定し、この個体が倒れたときの後処理を接続する。
-    TobyState(toy::Application* app, toy::kit::Character& body, const toy::kit::PlayerMotions& motions)
+    // この個体が倒れたときの後処理を接続する。
+    MomotaroState(toy::Application* app, toy::kit::Character& body, const toy::kit::PlayerMotions& motions)
         : app(app), body(body), motions(motions)
     {
         flight = toy::kit::LoadProjectile(app->GetAssetManager()->ResolvePath(toy::Mount::KitGear, "Projectiles/OrbitVolley.json"));
         healAsset = toy::kit::LoadProjectile(app->GetAssetManager()->ResolvePath(toy::Mount::KitGear, "Projectiles/Heal.json"));
-        body.SetAnimationSpeed(1.5f);
         body.OnDamaged().Connect([&body, death = motions.death](const auto&) {
             // 致死ダメージの瞬間に攻撃判定とロックを解除し、死亡モーションを通常速度で流す。
             // シーンの遷移先は FieldSceneBase が送る Dead シグナルで決まる。
@@ -60,7 +59,6 @@ struct TobyState
             {
                 return;
             }
-            body.SetAnimationSpeed(1.f);
             body.SetAttackColliderActive(false);
             body.ReleaseTarget();
             body.PlayAnimationOnce(death, -1);
@@ -74,10 +72,6 @@ struct TobyState
         if (!body.IsDefeated())
         {
             magic.pool.Restore(4.f * dt);
-            if (!body.IsHitStopping())
-            {
-                body.SetAnimationSpeed(1.5f);
-            }
         }
         // 発動済みの演出は、プレイヤーが倒れた後もそれぞれの寿命まで更新する。
         UpdateEffects(dt);
@@ -118,9 +112,9 @@ struct TobyState
 
 // 攻撃の実行と終了判定は ToyKit.Melee に任せ、剣の設定と演出だけを個体に結び付ける。
 void BindSword(toy::kit::runtime::CharacterRegistry& registry, const toy::kit::CharacterDesc& data,
-               std::shared_ptr<TobyState> state)
+               std::shared_ptr<MomotaroState> state)
 {
-    if (data.id != "Toby" || !data.combat) return;
+    if (data.id != "Momotaro" || !data.combat) return;
 
     toy::kit::runtime::PlayerMeleeOptions sword;
     sword.timing = {.30f, .55f, 3.f, 2.5f};
@@ -141,16 +135,16 @@ void BindSword(toy::kit::runtime::CharacterRegistry& registry, const toy::kit::C
 constexpr toy::kit::AttackTiming castTiming{.35f, .55f, 0.f, 0.f, 1.f, false};
 
 // 二つの魔法が同じ MP と再使用の待ち時間を使う。
-class TobyMagic : public toy::kit::MagicAction<TobyState>
+class MomotaroMagic : public toy::kit::MagicAction<MomotaroState>
 {
     toy::kit::runtime::AbilityResource& Resource() const final { return State().magic; }
 };
 
-// 詠唱が発動点まで進んだときに Toby 自身を回復する。
-class HealAction final : public TobyMagic
+// 詠唱が発動点まで進んだときに Momotaro 自身を回復する。
+class HealAction final : public MomotaroMagic
 {
 public:
-    std::string Id() const override { return "OniTaiji.Toby.Heal"; }
+    std::string Id() const override { return "OniTaiji.Momotaro.Heal"; }
     std::string Description() const override { return "回復"; }
     float Cost() const override { return 25.f; }
     float CooldownSeconds() const override { return 4.f; }
@@ -173,7 +167,7 @@ public:
 };
 
 // 詠唱開始時の相手を記録し、発動時のロック状態に応じて火球を放つ。
-class FireAction final : public toy::kit::FireProjectileAction<TobyState>
+class FireAction final : public toy::kit::FireProjectileAction<MomotaroState>
 {
     toy::kit::runtime::AbilityResource& Resource() const override { return State().magic; }
     float Cost() const override { return 10.f; }
@@ -218,19 +212,19 @@ class FireAction final : public toy::kit::FireProjectileAction<TobyState>
 
 } // namespace
 
-// 二つの魔法と標準の近接攻撃で個体ごとの TobyState を共有する。
-void Toby::RegisterActions()
+// 二つの魔法と標準の近接攻撃で個体ごとの MomotaroState を共有する。
+void Momotaro::RegisterActions()
 {
-    toy::kit::runtime::ResidentActions<TobyState>::OnBind(Registry(), BindSword);
+    toy::kit::runtime::ResidentActions<MomotaroState>::OnBind(Registry(), BindSword);
     Action<FireAction>();
     Action<HealAction>();
 }
 
 // 所有権は個体に残し、再生成時には古い HUD 参照が失効するようにする。
-std::weak_ptr<const toy::kit::runtime::AbilityResource> Toby::Magic(
+std::weak_ptr<const toy::kit::runtime::AbilityResource> Momotaro::Magic(
     const toy::kit::runtime::CharacterRuntime& player)
 {
-    auto state = player.ResidentState<TobyState>();
+    auto state = player.ResidentState<MomotaroState>();
     if (!state)
     {
         return {};
@@ -239,37 +233,37 @@ std::weak_ptr<const toy::kit::runtime::AbilityResource> Toby::Magic(
 }
 
 // 探索と戦闘は同じ技を使うが、それぞれ独立して Lua 版を選べる。
-void Toby::RegisterBehaviors()
+void Momotaro::RegisterBehaviors()
 {
-    Behavior<TobyField>();
-    Behavior<TobyBattle>();
+    Behavior<MomotaroField>();
+    Behavior<MomotaroBattle>();
 }
 
 // 既存のグラフと同じ条件 ID で、Kit 標準の攻撃終了待ちを使う。
-void Toby::RegisterConditions()
+void Momotaro::RegisterConditions()
 {
-    Condition("OniTaiji.Toby.TargetLocked", toy::kit::PlayerStateMachine::TargetLocked);
-    Condition("OniTaiji.Toby.TargetReleased", toy::kit::PlayerStateMachine::TargetReleased);
+    Condition("OniTaiji.Momotaro.TargetLocked", toy::kit::PlayerStateMachine::TargetLocked);
+    Condition("OniTaiji.Momotaro.TargetReleased", toy::kit::PlayerStateMachine::TargetReleased);
 }
 
-// 会話・復帰・死亡は Player の標準構成。探索と戦闘の入力だけを Toby 用に差し替える。
-class TobyStateMachine final : public toy::kit::PlayerStateMachine
+// 会話・復帰・死亡は Player の標準構成。探索と戦闘の入力だけを Momotaro 用に差し替える。
+class MomotaroStateMachine final : public toy::kit::PlayerStateMachine
 {
 public:
-    TobyStateMachine() : PlayerStateMachine("OniTaiji.Toby.TargetLocked", "OniTaiji.Toby.TargetReleased") {}
+    MomotaroStateMachine() : PlayerStateMachine("OniTaiji.Momotaro.TargetLocked", "OniTaiji.Momotaro.TargetReleased") {}
 
 private:
     void Configure() override
     {
-        State("Field").Behavior<TobyField>();
-        State("Battle").Behavior<TobyBattle>();
+        State("Field").Behavior<MomotaroField>();
+        State("Battle").Behavior<MomotaroBattle>();
     }
 };
 
 // 本編と Designer で共有する原本を登録する。
-void Toby::RegisterStates()
+void Momotaro::RegisterStates()
 {
-    StateMachine<TobyStateMachine>("Toby").AssignTo("Toby");
+    StateMachine<MomotaroStateMachine>("Momotaro").AssignTo("Momotaro");
 }
 
 } // namespace onitaiji

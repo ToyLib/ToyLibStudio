@@ -37,7 +37,7 @@
 ```cpp
 RegisterNPCTalk("Master", {
     .scenario = "MasterTalk",
-    .playerRole = "Toby",
+    .playerRole = "Momotaro",
     .radius = 3.5f,
     .prompt = "師匠に話しかける",
     .available = [this] { return mPlayer && mPlayer->IsMovable() && mPlayer->IsGrounded(); },
@@ -68,7 +68,7 @@ mDialogue = CreateDialogue("DialogueBox", box, choices);
 
 ```cpp
 // mHero と mMaster は配置済みの二人の TargetHandle。
-const bool started = mDialogue->Play("MasterTalk", {"Toby", mHero}, {"Master", mMaster},
+const bool started = mDialogue->Play("MasterTalk", {"Momotaro", mHero}, {"Master", mMaster},
     [this](const std::string& signal) {
         if (signal == "GoSnow") RequestChange("Snow");
     });
@@ -126,7 +126,7 @@ trigger->OnTriggered().Connect([this](const auto& event)
   "text": "ばあさまのきびだんごです。",
   "camera": {
     "position": "HeroCloseUp",
-    "lookAt": { "actor": "Toby", "marker": "Camera" },
+    "lookAt": { "actor": "Momotaro", "marker": "Camera" },
     "duration": 0.65
   },
   "next": "share"
@@ -143,14 +143,14 @@ trigger->OnTriggered().Connect([this](const auto& event)
 `CreateDialogue` では二人の演者が自動で登録されます。直接再生する場合は `DialogueShot::Begin` の後、`ScenarioPlayer::Play` の第4引数に次のコールバックを渡します。シーンとショットは会話終了まで保持してください。
 
 ```cpp
-mShot->CameraHandler(*this, {{"Toby", mHero}, {"Master", mMaster}})
+mShot->CameraHandler(*this, {{"Momotaro", mHero}, {"Master", mMaster}})
 ```
 
 演者は `TargetHandle` で登録します。移動の開始時に注視点を決め、カメラ到着後は演者の位置に追従します。終了時に `DialogueShot::Return` を呼ぶと会話開始前の視点に戻ります。
 
 ### キャラクターの固定 Marker
 
-[桃太郎の定義](../../../Game/OniTaiji/KitGear/Characters/Toby.json) では、次のように顔の中心を指定しています。
+[桃太郎の定義](../../../Game/OniTaiji/KitGear/Characters/Momotaro.json) では、次のように顔の中心を指定しています。
 
 ```json
 {

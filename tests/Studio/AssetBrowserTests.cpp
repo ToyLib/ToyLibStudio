@@ -20,6 +20,18 @@ void RunAssetBrowserTests()
     std::ofstream(source) << "image";
     Library lib(game);
     CHECK(lib.entries.size() == 4);
+    CHECK(!lib.hasAssets);
+    const auto model = game / "Assets/Inumaru/Inumaru.gltf";
+    fs::create_directories(model.parent_path());
+    std::ofstream(model) << "{}";
+    lib.Refresh();
+    CHECK(lib.hasAssets);
+    CHECK(lib.Logical(lib.assets) == "Assets");
+    CHECK(lib.Logical(model) == "Assets/Inumaru/Inumaru.gltf");
+    CHECK(!lib.Writable(model));
+    CHECK(std::any_of(lib.entries.begin(),lib.entries.end(),[&](const auto& e) {
+        return e.file == model && e.kind == Kind::Model;
+    }));
     CHECK(lib.Designer(root / "Scenarios/Intro.json") == "ScenarioDesigner");
     CHECK(lib.Designer(root / "Scenes/Room/Layout.json") == "Example");
     CHECK(lib.Designer(root / "Terrain/Test.terrain.json") == "TerrainDesigner");

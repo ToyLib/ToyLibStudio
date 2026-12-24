@@ -44,7 +44,8 @@ static bool Inside(const Path& file, const Path& base)
 
 Library::Library(const Path& game)
     : project{fs::absolute(game).lexically_normal()}, root(project.game / Paths::Root),
-      kit(toy::kit::ProjectPaths::StandardRoot(project.game)), engine(project.game.parent_path().parent_path() / "ToyLib")
+      assets(project.game / "Assets"), kit(toy::kit::ProjectPaths::StandardRoot(project.game)),
+      engine(project.game.parent_path().parent_path() / "ToyLib")
 {
     if (!project.Paths().Enabled() || fs::is_symlink(root) || fs::is_symlink(project.game))
     {
@@ -56,11 +57,16 @@ Library::Library(const Path& game)
 void Library::Refresh()
 {
     entries.clear();
-    for (const auto& dir : {root, kit, engine / "Shaders", engine / "Settings"})
+    hasAssets = false;
+    for (const auto& dir : {root, assets, kit, engine / "Shaders", engine / "Settings"})
     {
         if (!fs::is_directory(dir) || fs::is_symlink(dir))
         {
             continue;
+        }
+        if (dir == assets)
+        {
+            hasAssets = true;
         }
         for (const auto& entry : fs::recursive_directory_iterator(dir, fs::directory_options::skip_permission_denied))
         {
@@ -91,6 +97,10 @@ void Library::Refresh()
 
 Path Library::Logical(const Path& file) const
 {
+    if (Inside(file, assets))
+    {
+        return file.lexically_relative(project.game);
+    }
     if (file == kit)
     {
         return "ToyKit";

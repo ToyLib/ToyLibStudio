@@ -1,4 +1,4 @@
--- 発動者を中心に周回し、頭上から足元へ降りる。回復量は Toby の Action が決める。
+-- 発動者を中心に周回し、頭上から足元へ降りる。回復量は Momotaro の Action が決める。
 local HealSpiral = {}
 
 function HealSpiral:onTick(ctx)

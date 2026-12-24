@@ -67,7 +67,8 @@ CMake のリソースコピーは標準セット全体を含む。以前のビ�
 
 ランチャーの **ToyKit Gear → Asset Browser** でゲームを選ぶと、そのゲームの `KitGear/` が開く。ゲームを追加するには Gear Config で KitGear を作成する。**Switch game** で別のゲームに切り替えられる。
 
-- **Project** は編集可能。フォルダを選んで **New folder** または **Import** を使う。ファイルを選ぶと右側から複製、名前変更、削除、論理パスのコピーができる。フォルダの削除は空のときだけ行える。
+- **Project → Assets** には選択したゲームの `Assets/` がある場合にその内容を読み取り専用で表示する。検索、プレビュー、`Assets/` から始まる論理パスのコピーができる。
+- **Project → KitGear** は編集可能。フォルダを選んで **New folder** または **Import** を使う。ファイルを選ぶと右側から複製、名前変更、削除、論理パスのコピーができる。フォルダの削除は空のときだけ行える。
 - **Kit** は `ToyKit/Assets/`、**Engine** は `ToyLib/Settings/` と `ToyLib/Shaders/` を表示する。どちらも読み取り専用。ファイルを選んで **Copy to Project** を押すと、直前の Project フォルダか指定したフォルダにコピーできる。
 - 検索と種類の絞り込みは選択中のフォルダ以下が対象。外部で編集したファイルは **Refresh** で読み直す。**Copy asset path** は Gear Config のフォルダ設定に対応する。
 - 画像、GLB / glTF、WAV / OGG はダブルクリックでプレビューする。モデルはドラッグで回転、ホイールで拡大縮小できる。

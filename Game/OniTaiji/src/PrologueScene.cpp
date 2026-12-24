@@ -48,7 +48,7 @@ bool PrologueScene::ApplyScenarioEnvironment(const std::string& id)
 // 配役名と生成後の参照先を対応付け、レイアウトの読み込みに備える。
 void PrologueScene::DefineWorld()
 {
-    RegisterCast("Toby", mHero);
+    RegisterCast("Momotaro", mHero);
     RegisterCast("Master", mMaster);
 }
 
@@ -59,7 +59,7 @@ void PrologueScene::DefineUI()
     auto* master = mMaster.Resolve();
     if (!hero || !master)
     {
-        SDL_Log("Prologue: missing Toby or Master");
+        SDL_Log("Prologue: missing Momotaro or Master");
         RequestChange(TitleScene::SceneID);
         return;
     }
@@ -90,7 +90,7 @@ void PrologueScene::Update(float dt)
         return;
     }
 
-    const bool started = mDialogue->Play("Prologue", {"Toby", mHero}, {"Master", mMaster},
+    const bool started = mDialogue->Play("Prologue", {"Momotaro", mHero}, {"Master", mMaster},
         [this](const std::string& signal) {
             if (!EmitSignal(signal))
             {

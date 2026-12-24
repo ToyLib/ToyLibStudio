@@ -129,7 +129,7 @@ class ReleaseAction final : public toy::kit::InstantAction
 };
 ```
 
-複数フレーム続く動作なら `toy::kit::Action` の Start、Update、Finish を使う。MP や発射済みの火球を状態遷移後も保持したい場合は [TobyState と FireAction](../../Game/OniTaiji/src/Toby.cpp) が参考になる。登録時にも定義を読み取るため、コンストラクタでシーンや実行中の個体を参照しない。
+複数フレーム続く動作なら `toy::kit::Action` の Start、Update、Finish を使う。MP や発射済みの火球を状態遷移後も保持したい場合は [MomotaroState と FireAction](../../Game/OniTaiji/src/Momotaro.cpp) が参考になる。登録時にも定義を読み取るため、コンストラクタでシーンや実行中の個体を参照しない。
 
 ### 2　Battle の Behavior から要求する
 
@@ -195,20 +195,20 @@ class CodeHero final : public toy::kit::CharacterModule
 4. **Actions** で `Sample.Release` の使用元が Battle であることを確認する。**Open Behavior Designer → Inspector** で Field は PlayerControl、Battle は C++ の Sample.Battle になっていることを確認する。
 5. **Graph** でノードを選んで遷移を確認する。状態の追加や遷移の編集は C++ 側で行う。無効な操作にカーソルを合わせると理由が表示される。
 
-### 5　実例の Toby で Battle だけを Lua に切り替える
+### 5　実例の Momotaro で Battle だけを Lua に切り替える
 
-OniTaiji を開き、既存の Toby で試す。Toby はグラフ ID とキャラクター ID がどちらも `Toby`。登録済みのコードを追加登録する必要はない。既存の差分がある場合は先に控えておく。
+OniTaiji を開き、既存の Momotaro で試す。Momotaro はグラフ ID とキャラクター ID がどちらも `Momotaro`。登録済みのコードを追加登録する必要はない。既存の差分がある場合は先に控えておく。
 
 | 順序 | 実装を追う場所 | 確認する内容 |
 |---|---|---|
-| 1 | [Toby.cpp](../../Game/OniTaiji/src/Toby.cpp) の RegisterActions | Fire、Heal を登録し、標準の Melee に剣の設定と演出を適用 |
-| 2 | [TobyBehavior.h](../../Game/OniTaiji/src/TobyBehavior.h) と [TobyBehavior.cpp](../../Game/OniTaiji/src/TobyBehavior.cpp) | 標準の Move、Jump、SelectTarget、ReleaseTarget、Melee を加えた七つを宣言。入力に応じて要求 |
-| 3 | Toby.cpp の RegisterBehaviors、RegisterConditions、RegisterStates | Field と Battle を登録し、ロック条件と原本を結び付けて Toby に割り当てる |
-| 4 | [Lua の宣言](../../Game/OniTaiji/KitGear/Scripts/Behaviors/Toby_Battle.json) と [Lua 本体](../../Game/OniTaiji/KitGear/Scripts/Behaviors/Toby_Battle.lua) | 同じ Behavior ID の C++ 版から必要な Action の宣言を引き継ぐ |
+| 1 | [Momotaro.cpp](../../Game/OniTaiji/src/Momotaro.cpp) の RegisterActions | Fire、Heal を登録し、標準の Melee に剣の設定と演出を適用 |
+| 2 | [MomotaroBehavior.h](../../Game/OniTaiji/src/MomotaroBehavior.h) と [MomotaroBehavior.cpp](../../Game/OniTaiji/src/MomotaroBehavior.cpp) | 標準の Move、Jump、SelectTarget、ReleaseTarget、Melee を加えた七つを宣言。入力に応じて要求 |
+| 3 | Momotaro.cpp の RegisterBehaviors、RegisterConditions、RegisterStates | Field と Battle を登録し、ロック条件と原本を結び付けて Momotaro に割り当てる |
+| 4 | [Lua の宣言](../../Game/OniTaiji/KitGear/Scripts/Behaviors/Momotaro_Battle.json) と [Lua 本体](../../Game/OniTaiji/KitGear/Scripts/Behaviors/Momotaro_Battle.lua) | 同じ Behavior ID の C++ 版から必要な Action の宣言を引き継ぐ |
 
-1. **Toby → Open Behavior Designer → Battle → Lua** で `OniTaiji.Toby.Battle` を選ぶ。Field は C++ のままにする。
+1. **Momotaro → Open Behavior Designer → Battle → Lua** で `OniTaiji.Momotaro.Battle` を選ぶ。Field は C++ のままにする。
 2. **Code** で B 単独の解除と L2＋B の剣攻撃を比較する。C++ の `ctx.Request("ToyKit.ReleaseTarget")` と Lua の `ctx:request("ToyKit.ReleaseTarget")` は同じ Action に届く。
-3. **Save overrides** を押す。初期構成からこの変更だけを行うと、`KitGear/BehaviorOverrides/Toby.json` に Battle の実装種別だけが差分として残る。Lua 本文を編集した場合はスクリプトも保存対象になる。
+3. **Save overrides** を押す。初期構成からこの変更だけを行うと、`KitGear/BehaviorOverrides/Momotaro.json` に Battle の実装種別だけが差分として残る。Lua 本文を編集した場合はスクリプトも保存対象になる。
 4. 開き直し、Field が C++、Battle が Lua であることを確認する。本編でロックし、L2＋B で剣攻撃、攻撃終了後に B 単独で解除して Field に戻ることを確かめる。
 5. Battle だけを戻すなら同じ ID の C++ 版を選び直して保存する。**More → Reset overrides → Save overrides** はそのキャラクターの全状態の差分を消す。Lua の本文を以前の版に戻す操作は含まれない。
 
@@ -239,4 +239,4 @@ build/game/CharacterAPI OniTaiji Game/OniTaiji/KitGear/Generated --check
 
 最初のコマンドはビルド先の一覧を生成する。次の二つでゲーム側の `CharacterAPI.json` を更新、照合する。一覧を渡すと定義と割り当てを参照できる。ゲーム固有の C++ の実行にはリンク済みの Studio または本編を使う。本編は生成一覧に依存しない。
 
-[Character Designer 操作ガイド](designers/character.md) · [Toby の技と入力](../examples/onitaiji-player.md) · [新しいゲームの最初のシーン](character-workflow.md)
+[Character Designer 操作ガイド](designers/character.md) · [Momotaro の技と入力](../examples/onitaiji-player.md) · [新しいゲームの最初のシーン](character-workflow.md)

@@ -949,7 +949,7 @@
 {"Seconds", "秒数"},
 {"Select Ogg Vorbis...", "Ogg Vorbis を選択..."},
 {"Select a camera position and an actor.", "撮影位置と演者を選択してください。"},
-{"Select a game to manage its KitGear folder.", "KitGear フォルダを管理するゲームを選んでください。"},
+{"Select a game to browse KitGear and Assets.", "KitGear と Assets を閲覧するゲームを選んでください。"},
 {"Select a model first.", "先にモデルを選択してください。"},
 {"Select a model.", "モデルを選択してください。"},
 {"Select a readable image.", "読み込める画像を選択してください。"},

@@ -27,7 +27,7 @@ void Scenarios()
     CHECK(conversation.camera && conversation.camera->position == "Departure");
     CHECK(conversation.environment == "Default");
     const auto& camera = intro.lines.at("dumplings").camera;
-    CHECK(camera && camera->position == "HeroCloseUp" && camera->actor == "Toby");
+    CHECK(camera && camera->position == "HeroCloseUp" && camera->actor == "Momotaro");
     CHECK(camera->marker == "Camera" && camera->offset[1] == 0.f && camera->duration == .65f);
     const auto& master = intro.lines.at("share").camera;
     CHECK(master && master->actor == "Master" && master->marker == "Camera");
@@ -159,7 +159,7 @@ void ScenarioCameraEditing()
     auto options = CameraOptions::Scan(assets);
     const auto& markers = options.scenes.at("Prologue");
     CHECK(std::find(markers.begin(), markers.end(), "HeroCloseUp") != markers.end());
-    CHECK(options.actors.at("Toby").markers.front() == "Camera");
+    CHECK(options.actors.at("Momotaro").markers.front() == "Camera");
     CHECK(options.actors.at("Master").markers.front() == "Camera");
 
     const auto dir = fs::temp_directory_path() / ("CameraEdit_" + std::to_string(SDL_GetTicksNS()));
@@ -182,7 +182,7 @@ void ScenarioCameraEditing()
     const auto& cue = saved.lines.at("dumplings").camera;
     CHECK(cue && cue->actor == "Master" && cue->position == "MasterCloseUp");
     CHECK(cue->marker == "Camera" && cue->duration == .25f && cue->offset[1] == .2f);
-    CHECK(saved.lines.at("farewell").camera->actor == "Toby");
+    CHECK(saved.lines.at("farewell").camera->actor == "Momotaro");
     options.actors["Other"] = {};
     options.ChangeActor(look, "Other");
     CHECK(!look.contains("marker"));

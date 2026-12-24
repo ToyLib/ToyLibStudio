@@ -168,7 +168,7 @@ struct Application::Workspace
                 app.GetRenderer()->WaitIdle();
                 mesh->SetMesh(nullptr);
                 skin->SetMesh(nullptr);
-                for (auto mount : {toy::Mount::KitGear, toy::Mount::ToyKit})
+                for (auto mount : {toy::Mount::KitGear, toy::Mount::Assets, toy::Mount::ToyKit})
                 {
                     app.GetAssetManager()->UnloadData(mount);
                 }
@@ -829,6 +829,10 @@ struct Application::Workspace
         ImGui::BeginChild("Folders",{left,h},ImGuiChildFlags_Borders);
         ImGui::SeparatorText(Tr("Project"));
         Tree(library->root,"KitGear");
+        if (library->hasAssets)
+        {
+            Tree(library->assets,"Assets");
+        }
         ImGui::SeparatorText(Tr("Shared"));
         Tree(library->kit,"Kit");
         Tree(library->engine,"Engine");
@@ -863,7 +867,7 @@ struct Application::Workspace
             ImGui::SetCursorPos({std::max(10.f,(vp->WorkSize.x-400)/2),vp->WorkSize.y*.18f});
             ImGui::BeginChild("Games",{400,-42});
             ImGui::SeparatorText(Tr("Asset Browser"));
-            ImGui::TextUnformatted(Tr("Select a game to manage its KitGear folder."));
+            ImGui::TextUnformatted(Tr("Select a game to browse KitGear and Assets."));
             ImGui::Spacing();
             for (const auto& game : games)
             {

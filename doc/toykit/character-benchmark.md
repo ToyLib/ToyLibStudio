@@ -14,7 +14,7 @@ python3 -B tests/Smoke/character_bench.py build/phase160/CharacterBench build/ba
 
 ゲーム固有の登録は OniTaiji の C++ 実装をリンクする。ForRuntime では生成済み API を読まない。登録内容の照合は別途 CharacterAPI の --check で行う。
 
-[計測本体](../../tests/Smoke/CharacterBench.cpp) は固定カメラと重力なしの平面を使う。全ケースで中央に操作とロックオンを切った Toby を置く。個体数は Toby を除く。0 体は全ケース共通の基準。ゲーム本編のステージ、UI、スポーナーの待ち時間は含まない。
+[計測本体](../../tests/Smoke/CharacterBench.cpp) は固定カメラと重力なしの平面を使う。全ケースで中央に操作とロックオンを切った Momotaro を置く。個体数は Momotaro を除く。0 体は全ケース共通の基準。ゲーム本編のステージ、UI、スポーナーの待ち時間は含まない。
 
 | ケース | 内容 |
 |---|---|

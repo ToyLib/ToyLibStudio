@@ -28,7 +28,7 @@ StarRelay で試した「ゲームが C++ で技を登録し、制作者が状�
 - **Phase 15**　依存診断、配布対象の列挙を整備。Designer の API 一覧に載ることと、ゲーム固有サービスを使って実行できることは別々に検証する。
 - **Phase 16.0〜16.2**　生成・描画・Actor 更新・床候補を最適化し、性能表示を F3 に集約。[床候補の比較](character-benchmark.md)では戦闘 128 体の Actor 中央値が 0.735 → 0.480 ms。戦闘 16 体では 0.045 → 0.047 ms で、少数時の改善は未確認。各条件 1 プロセスの結果であり、実ステージでの再測定が必要。
 - **Phase 16.3〜16.4**　[Inspector・Graph・Code](behavior-designer-redesign.md) で選択と下書きを共有。能力・対象選択・状態の調整値を分けた。Character の JSON・C++ 出力タブを撤去し、通常の JSON 保存と C++ 登録は維持した。
-- **16.8 後の整理**　[Toby の割り当て](../../Game/OniTaiji/src/Toby.cpp)は Field、Battle ともに C++。両方とも同じ Behavior ID で実装を切り替えられる。[C++](../../Game/OniTaiji/src/TobyBehavior.cpp) と [Lua](../../Game/OniTaiji/KitGear/Scripts/Behaviors/Toby_Battle.lua) が入力を判断し、[技とリソース](../../Game/OniTaiji/src/Toby.cpp)は C++ に集約した。ゲーム固有の宣言と Lua は KitGear/Scripts/Behaviors に同名で置き、グラフからは JSON 内の ID で参照する。
+- **16.8 後の整理**　[Momotaro の割り当て](../../Game/OniTaiji/src/Momotaro.cpp)は Field、Battle ともに C++。両方とも同じ Behavior ID で実装を切り替えられる。[C++](../../Game/OniTaiji/src/MomotaroBehavior.cpp) と [Lua](../../Game/OniTaiji/KitGear/Scripts/Behaviors/Momotaro_Battle.lua) が入力を判断し、[技とリソース](../../Game/OniTaiji/src/Momotaro.cpp)は C++ に集約した。ゲーム固有の宣言と Lua は KitGear/Scripts/Behaviors に同名で置き、グラフからは JSON 内の ID で参照する。
 
 ### 次のフェーズ案
 
@@ -36,7 +36,7 @@ StarRelay で試した「ゲームが C++ で技を登録し、制作者が状�
 
 | Phase | 範囲 | 完了の判断 |
 |---|---|---|
-| 17.0 個体の確認 | 既存のゲーム内デバッグ UI から対象を一体選択。個体 ID、対象、現在 State、経過時間、直近の遷移理由、Behavior ID と実装種別を表示 | Toby の Field → Battle、Ninja の Follow → Battle を追える。死亡・再生成・シーン切替で古い個体を参照しない |
+| 17.0 個体の確認 | 既存のゲーム内デバッグ UI から対象を一体選択。個体 ID、対象、現在 State、経過時間、直近の遷移理由、Behavior ID と実装種別を表示 | Momotaro の Field → Battle、Ninja の Follow → Battle を追える。死亡・再生成・シーン切替で古い個体を参照しない |
 | 17.1 行動の履歴 | 選択個体の遷移と Action の要求・受理・拒否・中断・完了を時系列に並べる。同じ要求の連続はまとめる | 攻撃中の競合、魔法の再使用待ち、被弾による中断を区別できる。理由を取得できない場合は推測せず未取得と示す |
 | 17.2 設定値の確認 | 判断時の設定値と観測値を並べ、編集先を示す | Ninja の追従開始・停止・合流・離脱距離と実距離、敵の攻撃距離と実際の間合いの違いを説明できる |
 | 17.3 C++・Lua の比較 | 既存の GameplaySmoke による Field・Battle の入力要求順の比較を、実際の技の発動と中断の比較に広げる | 同時押し、ロック解除、MP 不足、被弾、死亡で最初の差が分かる。MP・待ち時間・HUD 反映も照合する |
@@ -70,7 +70,7 @@ StarRelay で試した「ゲームが C++ で技を登録し、制作者が状�
 ### 制作時に変わったこと
 
 - **12.5〜13.7**　StarRelay で State と Behavior を分離し、Kit とゲームの C++ Action を共通登録。Lua の補完・API 参照・実行履歴まで接続した。
-- **14.0〜14.2**　OniTaiji の Toby は C++ のまま整理。NPC、Enemy、Companion も同じ実行経路に移した。全員を Lua 化する必要はない。
+- **14.0〜14.2**　OniTaiji の Momotaro は C++ のまま整理。NPC、Enemy、Companion も同じ実行経路に移した。全員を Lua 化する必要はない。
 - **14.5〜14.7**　プリセットによる設定だけで始め、必要なら専用 Lua に変換できる。独立した Behavior Designer で下書きを編集し、親の 3D ビューで試せる。
 - **14.8〜14.9**　Lua の直接呼び出しから requiredActions を生成し、全 State の依存を自動装備する。呼び出し権限は State ごとに限定する。Character JSON の actions と手動装備は廃止した。
 
@@ -85,7 +85,7 @@ StarRelay で試した「ゲームが C++ で技を登録し、制作者が状�
 
 ## Phase 12 時点の Agent、ステートマシン、Behavior の関係
 
-**Agent が個体を所有し、ステートマシンが現在の状態を選び、選ばれた Behavior がその状態の動作を実行する。** Toby 一体の実行時の構造を示す。
+**Agent が個体を所有し、ステートマシンが現在の状態を選び、選ばれた Behavior がその状態の動作を実行する。** Momotaro 一体の実行時の構造を示す。
 
 ```text
 Scene
@@ -97,7 +97,7 @@ Scene
          └─ Machine
              ├─ KitStateMachine<size_t> 現在の状態、滞在時間、入退場
              └─ 状態ごとの IBehavior    その時点で動くのは一つ
-                 ├─ Field    → OniTaiji.Toby.Field → C++ の入力処理
+                 ├─ Field    → OniTaiji.Momotaro.Field → C++ の入力処理
                  ├─ Battle   → LuaBehavior → PlayerBattle.lua
                  ├─ Dialogue → ToyKit.Inactive
                  └─ Dead     → ToyKit.Inactive
@@ -107,7 +107,7 @@ Scene
 - `AgentStates` は「いつ、どこへ遷移するか」を判定する。内部の [KitStateMachine](../../ToyKit/include/KitCore/KitStateMachine.h) は遷移の確定、時計、コールバックの実行を担当する。単一行動の v9 は論理上 Default 一つで、外側の Machine を作らない。
 - [IBehavior](../../ToyKit/include/KitBehavior/IBehavior.h) は「その状態で何をするか」を表す。C++ と Lua は同じ入退場の規約に従う。各状態が自分のインスタンスを持ち、同じ Lua ファイルを使っても `self` は別。通常の再入場では前の値が残る。再読み込みでは作り直す。
 - [標準 Behavior](../../ToyKit/src/KitCharacter/PresetBehaviors.cpp) は State ごとに追跡や警戒の進行状況を保持する。
-- Toby の Dialogue と Dead は入力を受け付けない状態。会話の進行はシーン、死亡モーションと詠唱取消は PlayerCombat が担当する。状態の数だけ戦闘処理を作る必要はない。
+- Momotaro の Dialogue と Dead は入力を受け付けない状態。会話の進行はシーン、死亡モーションと詠唱取消は PlayerCombat が担当する。状態の数だけ戦闘処理を作る必要はない。
 
 ### State・Behavior・Action の命名規約（Phase 12 当時）
 
@@ -125,11 +125,11 @@ Scene
 
 ### 一回の切替を追う
 
-1. [Toby.json](../../Game/OniTaiji/KitGear/Characters/Toby.json) を読み、ゲームと Role に対応する `CharacterStateRegistry`（撤去済み） で行動・条件の ID を解決する。AgentStateBuilder は組み立て時に使う。個体初期化後に Field に入る。
+1. [Momotaro.json](../../Game/OniTaiji/KitGear/Characters/Momotaro.json) を読み、ゲームと Role に対応する `CharacterStateRegistry`（撤去済み） で行動・条件の ID を解決する。AgentStateBuilder は組み立て時に使う。個体初期化後に Field に入る。
 2. 通常の入力は現在の状態だけが受け取る。Field で対象をロックすると、更新の末尾に Battle が予約される。次の更新開始時に条件を再確認し、解除済みなら予約を取り消す。
 3. 遷移先の準備に成功したら Field の OnExit、Battle の初回だけ OnStart、毎回 OnEnter、OnUpdate の順に呼ぶ。切替前の入力は再送しない。状態の更新後、Agent が常駐処理を一度だけ進める。
-4. Battle の 旧 `PlayerBattle.lua` は入力から技名を返す。[PlayerCombat](../../Game/OniTaiji/src/Toby.cpp) が残量と待ち時間を検査し、発動通知に合わせて実行する。常駐する Player.lua と状態の Lua は別の実行環境。
-5. 通常の優先順は必須条件 → 強制切替 → 全状態共通条件 → 明示要求 → 状態別条件。Toby は死亡が最優先。会話開始時は決定入力を消費し、入退場だけを即時適用する。会話終了時は直前の状態に戻り、死亡していれば Dead を優先する。
+4. Battle の 旧 `PlayerBattle.lua` は入力から技名を返す。[PlayerCombat](../../Game/OniTaiji/src/Momotaro.cpp) が残量と待ち時間を検査し、発動通知に合わせて実行する。常駐する Player.lua と状態の Lua は別の実行環境。
+5. 通常の優先順は必須条件 → 強制切替 → 全状態共通条件 → 明示要求 → 状態別条件。Momotaro は死亡が最優先。会話開始時は決定入力を消費し、入退場だけを即時適用する。会話終了時は直前の状態に戻り、死亡していれば Dead を優先する。
 
 ## Phase 1〜8 で得たもの
 
@@ -150,12 +150,12 @@ Phase 8.7 の確認範囲は CMake・Xcode、CTest 31 件、OpenGL・Vulkan の 
 
 | 順番 | 作業 | 完了条件 |
 |---|---|---|
-| 9.0 制作手順の確認 | Toby のコピーと NPC 一体を作り、編集、保存、再起動、配置、本編テストを実施。別ゲームに切り替えた場合も確認 | 手順と結果を記録し、設定消失・起動不能・誤表示の再現を回帰テストにする |
+| 9.0 制作手順の確認 | Momotaro のコピーと NPC 一体を作り、編集、保存、再起動、配置、本編テストを実施。別ゲームに切り替えた場合も確認 | 手順と結果を記録し、設定消失・起動不能・誤表示の再現を回帰テストにする |
 | 9.1 API の利用範囲 | NPC、Player 入力、戦闘通知ごとに利用できる API、引数、返せる技名、呼び出し時点を登録。実行環境と API Reference で同じ情報を使う | Battle の onInput で選べる技名と入力関数が分かる。通知専用の fireBall を入力用として案内しない。未登録の技名はファイル名と状態名付きで診断する |
 | 9.2 テスト画面の共通化 | NPC と Player の状態表示・ログ・再読み込みを共通化。Player の停止・Step で入力、状態、常駐処理をどこまで進めるかを定義 | 同じ入力で本編とテストの遷移・消費回数が一致。停止中に MP や待ち時間が進まず、Step で入力が二重適用されない |
 | 9.3 編集と復旧 | 共有ファイルと require 先の影響範囲、未保存の変更、再読み込み失敗時に動いている版を表示。構造変更と値変更を区別 | 壊れた共有モジュールを修正し、他状態の設定や履歴を失わず復旧できる。取り消せない外部作用は明示する |
 
-最初の題材は **Toby の Battle に一つの技を追加する作業**。必要な C++ 機能をゲーム側が登録した後、作者が Studio だけで API を発見し、技を選び、消費と発動を確認できるかで判断する。
+最初の題材は **Momotaro の Battle に一つの技を追加する作業**。必要な C++ 機能をゲーム側が登録した後、作者が Studio だけで API を発見し、技を選び、消費と発動を確認できるかで判断する。
 
 ### Phase 10〜12
 
@@ -172,7 +172,7 @@ Phase 8.7 の確認範囲は CMake・Xcode、CTest 31 件、OpenGL・Vulkan の 
 | Role と実例 | v10 でできること | 現在の境界 |
 |---|---|---|
 | NPC / Noriko の検証用コピー | 徘徊から Lua の Watch へ遷移。個体別の値を調整し、共有モジュールの修正後に再読み込み | 通常の NPC プレビューでは戦闘を再現しない |
-| Player / Toby | 状態ごとの入力と常駐戦闘を分けてテスト | 入力用 API と戦闘通知用 API は利用時点が異なる |
+| Player / Momotaro | 状態ごとの入力と常駐戦闘を分けてテスト | 入力用 API と戦闘通知用 API は利用時点が異なる |
 | Enemy / Cactoro | Patrol → Battle → Return → Patrol | 標準の変換対象は戦闘設定付き Wander / OnSight。状態に指定できるのは C++ の行動 |
 | Companion / Ninja | Follow と Battle を切り替え、離れすぎたら合流を優先 | 標準の変換対象は戦闘設定付き Idle / OnSight。Lua の直接指定は未対応 |
 
@@ -205,7 +205,7 @@ Phase 8.7 の確認範囲は CMake・Xcode、CTest 31 件、OpenGL・Vulkan の 
 
 ### 現状の分岐
 
-- [Player](../../Game/OniTaiji/src/Toby.cpp) は C++ / Lua の入力を 旧 `HandlePlayerInput` で扱い、移動などを実行しつつ技名を返す。PlayerCombat::Attack がロックオン、技の準備、詠唱の記録、PlayAttack、演出通知を担当する。
+- [Player](../../Game/OniTaiji/src/Momotaro.cpp) は C++ / Lua の入力を 旧 `HandlePlayerInput` で扱い、移動などを実行しつつ技名を返す。PlayerCombat::Attack がロックオン、技の準備、詠唱の記録、PlayAttack、演出通知を担当する。
 - [戦闘 Action](../../ToyKit/src/KitCharacter/EnemyRuntime.cpp) が近接攻撃を開始する。
 - [移動 Action](../../ToyKit/src/KitCharacter/MovementActions.cpp) は Behavior の指示で移動と旋回を行う。
 
@@ -301,7 +301,7 @@ Character Designer 内で Behavior Designer に切り替える。ゲーム選択
 
 | 順番 | 作業 | 完了条件 |
 |---|---|---|
-| 14.0 Player | Toby の Field / Battle、入力、剣、魔法、常駐戦闘を移す。上記の一撃の規約を適用 | HP・MP と HUD、詠唱、発射済みの弾を維持。入力と状態切替で消費が重複しない |
+| 14.0 Player | Momotaro の Field / Battle、入力、剣、魔法、常駐戦闘を移す。上記の一撃の規約を適用 | HP・MP と HUD、詠唱、発射済みの弾を維持。入力と状態切替で消費が重複しない |
 | 14.1 NPC | Noriko などの待機、巡回、注視、会話を移す | 会話終了後に巡回先を維持し、割り込み中の死亡で復帰しない |
 | 14.2 Enemy | Cactoro、Bunny、Dino、Orc を移す | 標的消失、帰還、被弾、死亡、再出現を確認 |
 | 14.2 Companion | Ninja の標的とリーダーを分離する | 合流、待機、戦闘からの復帰を確認 |
@@ -309,20 +309,20 @@ Character Designer 内で Behavior Designer に切り替える。ゲーム選択
 
 ### Phase 14.0 実装結果
 
-[Toby の操作と戦闘](../examples/onitaiji-player.md) を参照。Field と Battle は C++。Dialogue は Push / Pop、Dead は Reset で割り込む。標的の変更による遷移は継続技の終了後に評価する。Player の移行に伴い旧入力 Lua とその操作名登録を削除した。NPC、Enemy、Companion は次の段階で移行する。
+[Momotaro の操作と戦闘](../examples/onitaiji-player.md) を参照。Field と Battle は C++。Dialogue は Push / Pop、Dead は Reset で割り込む。標的の変更による遷移は継続技の終了後に評価する。Player の移行に伴い旧入力 Lua とその操作名登録を削除した。NPC、Enemy、Companion は次の段階で移行する。
 
 ### Phase 14.0.5　Player の実装を整理する（設計）
 
-目的は、入力の変更、技の追加、状態の変更をそれぞれ一か所で追えるようにすること。対象は Toby と共通実行基盤。NPC・Enemy の移行は 14.1 以降に残す。目安はゲーム側の Player 定義・登録・常駐処理を合わせて 150〜250 行。個別の弾とエフェクト、HUD は別に数える。
+目的は、入力の変更、技の追加、状態の変更をそれぞれ一か所で追えるようにすること。対象は Momotaro と共通実行基盤。NPC・Enemy の移行は 14.1 以降に残す。目安はゲーム側の Player 定義・登録・常駐処理を合わせて 150〜250 行。個別の弾とエフェクト、HUD は別に数える。
 
 1. **ToyKit の共通部品**　既存の ResourcePool と Cooldown に消費と再生成功をまとめる薄い仕組みを足す。AttackAction は開始、発動通知の一度だけの受理、次の更新での発動、終了と中断を担当する。判定時計は CharacterCombat に一本化する。HP は Character が持ち、既存の API を使う。Behavior と個体ごとの Action 登録を型で指定できるようにする。
 2. **ゲームの実装**　Field と Battle は共通の C++ 入力を使う。剣、火球、回復は独立した Action とし、攻撃設定と発動効果を近くに置く。MP、共有クールダウン、発射済みの弾、回復演出だけを個体の寿命で管理する。弾の追尾などゲーム固有の仕様は Kit に持ち込まない。使用例が一つの汎用マネージャーは当面作らない。
-3. **旧経路の撤去**　Player 専用 Lua の入力以外の残り（技設定、MP、演出）も C++ に回収し、二重定義と通知専用 API を撤去する。登録済み Action を C++ と Lua の両方から要求する経路を維持する。Toby の ID と StateGraph は維持する。
+3. **旧経路の撤去**　Player 専用 Lua の入力以外の残り（技設定、MP、演出）も C++ に回収し、二重定義と通知専用 API を撤去する。登録済み Action を C++ と Lua の両方から要求する経路を維持する。Momotaro の ID と StateGraph は維持する。
 4. **検証**　剣は魔法の待ち時間と独立。火球は MP 10・2 秒、回復は MP 25・4 秒・HP 30、自然回復は毎秒 4。開始失敗時の消費なし、重複通知、被弾・会話・死亡の中断、発射後の状態切替、HUD、複数個体の分離を確認する。生成 API、CTest、GL / Vulkan、保存と再読込、Xcode Debug を確認する。
 
 ### Phase 14.0.5 実装結果
 
-- [Toby](../examples/onitaiji-player.md) の入力・技・演出・MP を C++ に統一した。Player 専用の Lua と通知 API は撤去。Player の Lua 実装は改めて検討する。StarRelay と既存の NPC の Lua は継続。
+- [Momotaro](../examples/onitaiji-player.md) の入力・技・演出・MP を C++ に統一した。Player 専用の Lua と通知 API は撤去。Player の Lua 実装は改めて検討する。StarRelay と既存の NPC の Lua は継続。
 - 共通の AttackAction / MagicAction と個体別登録 ResidentActions を追加した。Field と Battle は同じ PlayerBehavior を使う。PlayerCombat を廃止し、各技と、状態を越えて残る PlayerState に分けた。
 - ゲーム側の Player 実装は C++ 626 行から 215 行。比較範囲は入力、技、登録、常駐処理。共通部品、弾や演出の実体、シーン、HUD、削除した Lua は含まない。
 
@@ -382,7 +382,7 @@ Character Designer 内で Behavior Designer に切り替える。ゲーム選択
 | 16.1 改善（生成・描画・Actor 更新を実施） | 計測で負荷の大きかった箇所に限定して改善 | 同じ条件で前後比較し、挙動と保存形式の回帰がない |
 | 17 ゲーム内確認 | 実ゲームで対象を選び、現在 State、遷移理由、Action 結果と拒否理由を読み取り専用で表示 | Designer では再現できないサービス依存の動作を実機で追える。書き換え・再読込は別途判断 |
 
-**追記**　当時保留していた Toby の Lua 版は 16.4 後に実装した。両実装の比較は冒頭の Phase 17.3 案を参照。
+**追記**　当時保留していた Momotaro の Lua 版は 16.4 後に実装した。両実装の比較は冒頭の Phase 17.3 案を参照。
 
 ## Phase 16.2　性能計測と状態確認の分離
 
@@ -415,17 +415,17 @@ GL で F4 を開いた場合、別ウィンドウの構築・描画・提示を�
 
 ## Phase 16.5　ゲームのコンストラクタから CharacterModule を登録する
 
-目的はゲーム本編、リンク済み Designer、CharacterAPI が同じ定義を使うこと。ゲームの Application コンストラクタに Register<Toby>() を一度書く。Toby は toy::kit::CharacterModule を継承し、必要な関数だけを override する。登録対象はゲーム単位で、キャラクターを生成するたびに Application を起動しない。
+目的はゲーム本編、リンク済み Designer、CharacterAPI が同じ定義を使うこと。ゲームの Application コンストラクタに Register<Momotaro>() を一度書く。Momotaro は toy::kit::CharacterModule を継承し、必要な関数だけを override する。登録対象はゲーム単位で、キャラクターを生成するたびに Application を起動しない。
 
 | 段階 | 内容 | 確認方法 |
 |---|---|---|
 | 16.5.1 | ToyKit にモジュール登録とプロジェクトごとの定義取得を追加。派生オブジェクトの構築後に RegisterActions、RegisterBehaviors、RegisterConditions を呼ぶ | 複数モジュールが共存し、再起動で二重登録されず、同一 ID の衝突を検出できる |
-| 16.5.2 | OniTaiji と StarRelay の登録を移行。シーンは実行時のサービスだけを供給し、Toby の MP は生成後の個体から参照する | 二人のプレイヤーで MP が独立し、再生成で古い HUD 参照が失効する。StarRelay の磁石も実行できる |
+| 16.5.2 | OniTaiji と StarRelay の登録を移行。シーンは実行時のサービスだけを供給し、Momotaro の MP は生成後の個体から参照する | 二人のプレイヤーで MP が独立し、再生成で古い HUD 参照が失効する。StarRelay の磁石も実行できる |
 | 16.5.3 | Designer と API 生成の入口を揃え、公開手順とテストを更新する | ゲーム起動前にも両ゲームの API を取得でき、生成ファイルが一致する。未リンク時は既存のカタログ表示と実行制限を保つ |
 
 **起動経路**　リンク済みゲームを識別するためのファクトリーと、キャラクター定義を分離する。ツールがゲームより先に定義を必要とした場合は、コンストラクタの登録だけを利用し、ウィンドウ初期化・ConfigureGame・シーン生成は行わない。ゲームの実体やシーンへの参照を登録情報に残さない。生成物は KitGear/Generated の CharacterAPI.json と BehaviorAPI.lua を維持する。
 
-**寿命**　登録時には Action の生成方法と Behavior の必要 Action、遷移条件を定義する。個体生成時に必要な実行状態とサービスを結び付ける。TobyState の MP、待ち時間、火球などは個体ごとに持つ。HUD は読み取り専用とする。既存 ID、StateGraph、Lua の呼び出し方は変更しない。
+**寿命**　登録時には Action の生成方法と Behavior の必要 Action、遷移条件を定義する。個体生成時に必要な実行状態とサービスを結び付ける。MomotaroState の MP、待ち時間、火球などは個体ごとに持つ。HUD は読み取り専用とする。既存 ID、StateGraph、Lua の呼び出し方は変更しない。
 
 ### 16.5.1〜16.5.3 の実装結果
 
@@ -434,13 +434,13 @@ GL で F4 を開いた場合、別ウィンドウの構築・描画・提示を�
 ```cpp
 Application::Application() : GameApplication("OniTaiji", DisplayName, ProjectMount)
 {
-    Register<onitaiji::Toby>();
+    Register<onitaiji::Momotaro>();
 }
 ```
 
 1. [CharacterModule](../../ToyKit/include/KitCharacter/CharacterModule.h) を継承し、必要な関数だけをオーバーライドする。RegisterActions で Action を登録し、RegisterBehaviors で C++ の型と必要 Action を対応付け、RegisterConditions で遷移条件を登録する。ID は既存の JSON・Lua と同じ完全名を指定する。
 2. コンストラクタで Register を呼ぶ。複数のモジュールを追加でき、ゲーム再起動時に同じ型は重ねない。登録用オブジェクトは登録終了時に破棄される。コールバックにモジュールの this を保存しない。
-3. 個体ごとの値は [Toby の実装](../../Game/OniTaiji/src/Toby.cpp) のように状態型の Create で生成する。シーンは生成後に Toby::Magic から HUD 用の弱参照を受け取る。[StarRelay](../../Game/StarRelay/Scenes/Delivery.cpp) のようにシーンの機能が必要な場合は ConfigureRuntime でサービスを渡す。
+3. 個体ごとの値は [Momotaro の実装](../../Game/OniTaiji/src/Momotaro.cpp) のように状態型の Create で生成する。シーンは生成後に Momotaro::Magic から HUD 用の弱参照を受け取る。[StarRelay](../../Game/StarRelay/Scenes/Delivery.cpp) のようにシーンの機能が必要な場合は ConfigureRuntime でサービスを渡す。
 
 ### Designer が登録を取得する経路
 
@@ -506,12 +506,12 @@ cmake --build build/game --target GenerateCharacterAPI
 
 ## Phase 16.7　Action・Behavior を継承と override、型の一行登録に揃える
 
-ゲーム作者は定義と実行処理を同じクラスに置き、CharacterModule では `Action<FireAction>();` と `Behavior<TobyField>();` のように列挙する。ゲームの Register<T>() と Condition は維持する。暗黙のグローバル登録は行わない。
+ゲーム作者は定義と実行処理を同じクラスに置き、CharacterModule では `Action<FireAction>();` と `Behavior<MomotaroField>();` のように列挙する。ゲームの Register<T>() と Condition は維持する。暗黙のグローバル登録は行わない。
 
 | 段階 | 実装と検証 |
 |---|---|
 | 16.7.1 | ToyKit に即時・継続・シーンサービスの Action と Behavior の定義用基底を用意する。Id、Description、RequiredActions、Defaults と実行フックを override する。StarRelay でサービスと既定値を検証する |
-| 16.7.2 | プレイヤー用モジュールで個体データを共有し、攻撃と魔法の排他・被弾中断・消費処理を Kit に集約する。Toby の対象操作、三つの技、Field と Battle を移行する |
+| 16.7.2 | プレイヤー用モジュールで個体データを共有し、攻撃と魔法の排他・被弾中断・消費処理を Kit に集約する。Momotaro の対象操作、三つの技、Field と Battle を移行する |
 | 16.7.3 | 単体テスト、両ゲームのカタログ照合、Studio 有無のビルドとゲームの動作で確認し、登録手順を更新する |
 
 登録時は引数なしの一時インスタンスから定義だけを読む。コンストラクタと定義取得は副作用を持たず、個体やシーンを参照しない。実行時は個体ごとに共有データを一度生成し、技ごとに新しい実行インスタンスを作る。ActionSpec、ActionPolicy、ResidentActions は Kit 内部で扱う。Behavior の必要 Action は C++ 側で明示し、同一 ID の Lua 版も引き続き利用する。ID、実行順、JSON、Designer と API 出力形式は変更しない。
@@ -520,7 +520,7 @@ cmake --build build/game --target GenerateCharacterAPI
 
 1. [CharacterModule.h](../../ToyKit/include/KitCharacter/CharacterModule.h) の基底クラスを選ぶ。Action は `Id()` と `Description()`、Behavior は `Id()` と `RequiredActions()` を override する。
 2. 下表の実行処理や設定を同じクラスに書く。必要な Action の ID を Behavior に列挙する。登録だけでは各 Behavior に使用権限は付かない。
-3. モジュールの `RegisterActions()` に `Action<FireAction>();`、`RegisterBehaviors()` に `Behavior<TobyField>();` のように一行ずつ追加する。新規モジュールならゲームのコンストラクタに `Register<onitaiji::Toby>();` のように一度だけ登録する。
+3. モジュールの `RegisterActions()` に `Action<FireAction>();`、`RegisterBehaviors()` に `Behavior<MomotaroField>();` のように一行ずつ追加する。新規モジュールならゲームのコンストラクタに `Register<onitaiji::Momotaro>();` のように一度だけ登録する。
 4. ビルド後に Designer でステートに割り当てる。未リンク環境に渡す場合は Phase 16.6 の手順で API 一覧を更新する。
 
 | 基底クラス（toy::kit） | 実装する内容 |
@@ -528,7 +528,7 @@ cmake --build build/game --target GenerateCharacterAPI
 | InstantAction | Execute で処理して成功可否を返す。入力を必須にする場合は RequiresInput も指定 |
 | Action | Start で開始し、Update(float) から Finish() を呼んで終了。実行中のキャラクターは Body() で取得 |
 | ServiceAction | Service でシーンが提供するサービス名を返す。[StarRelay の磁石](../../Game/StarRelay/Scenes/Delivery.cpp)を参照 |
-| PlayerAttack&lt;状態型&gt;、MagicAction&lt;状態型&gt; | Motion と技固有の効果を指定。[Toby の追加手順](../examples/onitaiji-player.md)を参照 |
+| PlayerAttack&lt;状態型&gt;、MagicAction&lt;状態型&gt; | Motion と技固有の効果を指定。[Momotaro の追加手順](../examples/onitaiji-player.md)を参照 |
 | Behavior | Input、Tick、Lifecycle の必要な処理を実装。既定値が必要なら Defaults を指定 |
 
 同じ状態型の技は一つの個体内で状態を共有する。状態型の Create が対象外の個体に空のポインタを返すと、その技は実行できない。ゲーム固有の C++ 実装が未リンクの場合、Designer は従来どおり一覧と依存関係だけを復元する。
@@ -548,37 +548,37 @@ CharacterModule の RegisterStates でグラフ ID と初期状態を指定し�
 | 段階 | 作業と検証 |
 |---|---|
 | 16.8.1 | ToyKit の記述 API、登録、実行時の選択と診断。重複や不正な遷移を検出 |
-| 16.8.2 | Toby の実例とカタログ入出力、JSON がない場合の配布前監査。既存 JSON との一致を確認 |
+| 16.8.2 | Momotaro の実例とカタログ入出力、JSON がない場合の配布前監査。既存 JSON との一致を確認 |
 | 16.8.3 | Designer の一覧、原本の読み込み、初回保存、再読込、既存ファイルの保護 |
 | 16.8.4 | C++ 単独実行と JSON 優先、未リンク編集、両ゲームのビルド・動作を検証し、利用手順を記録 |
 
 ### C++ でグラフを追加する手順
 
-[CharacterModule](../../ToyKit/include/KitCharacter/CharacterModule.h) で `void RegisterStates() override;` を宣言する。次の例は [Toby](../../Game/OniTaiji/src/Toby.cpp) の探索と戦闘を、プリセットを使わずに書いたもの。Character の stateGraph を Toby にするとこの ID が選択される。
+[CharacterModule](../../ToyKit/include/KitCharacter/CharacterModule.h) で `void RegisterStates() override;` を宣言する。次の例は [Momotaro](../../Game/OniTaiji/src/Momotaro.cpp) の探索と戦闘を、プリセットを使わずに書いたもの。Character の stateGraph を Momotaro にするとこの ID が選択される。
 
 ```cpp
-void Toby::RegisterStates()
+void Momotaro::RegisterStates()
 {
-    auto graph = Graph("Toby", "Field");
-    graph.State("Field").Behavior<TobyField>()
-        .On("OniTaiji.Toby.TargetLocked", "Battle");
-    graph.State("Battle").Behavior<TobyBattle>()
-        .On("OniTaiji.Toby.TargetReleased", "Field");
+    auto graph = Graph("Momotaro", "Field");
+    graph.State("Field").Behavior<MomotaroField>()
+        .On("OniTaiji.Momotaro.TargetLocked", "Battle");
+    graph.State("Battle").Behavior<MomotaroBattle>()
+        .On("OniTaiji.Momotaro.TargetReleased", "Field");
 }
 ```
 
-- Graph の引数はグラフ ID と初期状態。Behavior の型は RegisterBehaviors にも登録する。Kit 標準の動作は `Behavior("ToyKit.Inactive")` のように ID で指定できる。Lua 版は宣言とスクリプトを用意する。Battle を Lua で動かす場合は `Lua("OniTaiji.Toby.Battle")` に変更する。
+- Graph の引数はグラフ ID と初期状態。Behavior の型は RegisterBehaviors にも登録する。Kit 標準の動作は `Behavior("ToyKit.Inactive")` のように ID で指定できる。Lua 版は宣言とスクリプトを用意する。Battle を Lua で動かす場合は `Lua("OniTaiji.Momotaro.Battle")` に変更する。
 - `graph.Agent()` から検知距離や対象選択を設定する。状態の `Parameters({{"speed", 2.f}})` は Behavior の後、On の前に指定する。必要なら第 2 引数にスキーマ ID を渡す。
 - On の条件には登録済みの完全な ID を使う。第 3 引数の既定は Change。全状態からの割り込みは AnyState、状態の宣言順と遷移の優先順を分ける場合は From を使う。Pop の遷移先は空文字にする。
 - [Designer の操作](designers/character.md)で保存した JSON を本編に反映するにはシーンを再生成する。シーン内では定義をキャッシュする。C++ 原本を変更したらビルドし、未リンク編集や配布前監査には更新した CharacterAPI.json を渡す。
 
-### 16.8.5　Toby の標準構成を C++ に統一
+### 16.8.5　Momotaro の標準構成を C++ に統一
 
-同名の StateGraph JSON を外し、Field と Battle は型で登録する。Dialogue と Dead を含め、全状態と遷移は Toby::RegisterStates が提供する。キャラクターの外観やモーションの JSON は維持する。Lua 版は Designer の選択肢として残す。配布物の一時コピーから Generated、Toby のグラフ JSON、Toby の Lua 版と宣言を除いて単体起動を確認した。通常構成の CTest 42 件、Studio 無効構成の 36 件と OpenGL・Vulkan の保存・再起動テストが成功した。
+同名の StateGraph JSON を外し、Field と Battle は型で登録する。Dialogue と Dead を含め、全状態と遷移は Momotaro::RegisterStates が提供する。キャラクターの外観やモーションの JSON は維持する。Lua 版は Designer の選択肢として残す。配布物の一時コピーから Generated、Momotaro のグラフ JSON、Momotaro の Lua 版と宣言を除いて単体起動を確認した。通常構成の CTest 42 件、Studio 無効構成の 36 件と OpenGL・Vulkan の保存・再起動テストが成功した。
 
 ## Phase 16.9　ステートマシンのプリセットと Designer への展開
 
-実行は既存の CharacterStateMachine と Agent に任せる。ToyKit のプリセットは StateGraph を組み立てるクラスとする。基本構成を作ってから Configure() を一度呼び、派生クラスでは State("Field").Behavior<TobyField>() のように同じ ID の行だけを差し替える。新しい ID は追加し、遷移やパラメーターも編集できる。通常の Graph() の重複検出は維持する。CharacterModule から StateMachine<T>("ID") の一行で登録する。
+実行は既存の CharacterStateMachine と Agent に任せる。ToyKit のプリセットは StateGraph を組み立てるクラスとする。基本構成を作ってから Configure() を一度呼び、派生クラスでは State("Field").Behavior<MomotaroField>() のように同じ ID の行だけを差し替える。新しい ID は追加し、遷移やパラメーターも編集できる。通常の Graph() の重複検出は維持する。CharacterModule から StateMachine<T>("ID") の一行で登録する。
 
 | プリセット | 初期構成と対象 |
 |---|---|
@@ -593,7 +593,7 @@ Designer とゲームは同じ生成処理を使う。Role に適合する候補
 
 | 段階 | 作業と確認 |
 |---|---|
-| 16.9.1 | 継承・一行登録、Player、Idle、Empty と Toby の移行。従来の状態、優先順、会話復帰、攻撃終了待ちを確認 |
+| 16.9.1 | 継承・一行登録、Player、Idle、Empty と Momotaro の移行。従来の状態、優先順、会話復帰、攻撃終了待ちを確認 |
 | 16.9.2 | Patrol、Enemy、Companion と標準行動・条件、Role 別の候補一覧。全組み合わせの構造・依存を検証 |
 | 16.9.3 | Character Designer の新規作成と Behavior Designer の下書き展開・保存、再読込を実装 |
 | 16.9.4 | 生成 API、Studio 有無のビルド、実行テストと手順書を更新 |
@@ -619,11 +619,11 @@ void Hero::RegisterStates()
 ```
 
 - HeroField は RegisterBehaviors に登録し、Lua の宣言と実装をゲームに置く。既存の状態を選ぶと遷移と設定値は保持される。新しい Behavior と設定が合わない場合は Parameters で更新する。新しい ID を指定すると状態を追加できる。On で追加した遷移は既存の遷移より後に評価される。Reset は優先される。
-- Player は標準で移動、A のジャンプ、L2 のロック、L1 と R1 の切替、B の解除を提供する。攻撃や魔法はゲーム側の Behavior で追加する。[TobyStateMachine](../../Game/OniTaiji/src/Toby.cpp) は既存の条件 ID をコンストラクタで指定し、Field と Battle の実装を C++ で差し替える。
+- Player は標準で移動、A のジャンプ、L2 のロック、L1 と R1 の切替、B の解除を提供する。攻撃や魔法はゲーム側の Behavior で追加する。[MomotaroStateMachine](../../Game/OniTaiji/src/Momotaro.cpp) は既存の条件 ID をコンストラクタで指定し、Field と Battle の実装を C++ で差し替える。
 - 巡回は NPC 用の NpcPatrolStateMachine と敵用の PatrolStateMachine を選べる。経路がない場合は待機する。敵用の帰還と仲間の追従には Kit 標準の Lua プリセットを使用する。Enemy と Companion は戦闘設定を持つキャラクターで使用する。
 - [Designer の操作](designers/character.md)で展開した JSON は独立したコピー。元のプリセットやゲーム側の Configure の変更は自動反映されない。
 
-16.9.4 の検証では、Toby の生成済み StateGraph が 16.8.5 と一致した。macOS の通常構成 42 件、Studio 無効構成 36 件の CTest、Xcode Debug ビルドが成功した。OpenGL と Vulkan の GameplaySmoke でプリセット選択、追跡、警戒、攻撃開始、死亡、合流を、StarRelaySmoke で既存ゲームの動作を確認した。
+16.9.4 の検証では、Momotaro の生成済み StateGraph が 16.8.5 と一致した。macOS の通常構成 42 件、Studio 無効構成 36 件の CTest、Xcode Debug ビルドが成功した。OpenGL と Vulkan の GameplaySmoke でプリセット選択、追跡、警戒、攻撃開始、死亡、合流を、StarRelaySmoke で既存ゲームの動作を確認した。
 
 ## Phase 16.10　C++ の割り当てとキャラクター別 Behavior 差分
 
@@ -641,15 +641,15 @@ CharacterModule の `StateMachine<T>("GraphId").AssignTo("CharacterId")` で割�
 |---|---|
 | 16.10.1 | 登録・カタログ・本編の解決、差分の生成・適用、構造変更の拒否を実装 |
 | 16.10.2 | Designer の割り当て表示と編集制限、差分保存・再読込・原本へ戻す操作を統合 |
-| 16.10.3 | Toby の割り当てを C++ に移行。未リンク編集、依存監査と配布、キャラクター複製を対応 |
+| 16.10.3 | Momotaro の割り当てを C++ に移行。未リンク編集、依存監査と配布、キャラクター複製を対応 |
 | 16.10.4 | 通常と Studio 無効のビルド、ゲーム動作、差分の分離・保存・再読込を検証し手順を更新 |
 
 ### 16.10 の利用手順
 
-[Toby::RegisterStates](../../Game/OniTaiji/src/Toby.cpp) ではグラフ ID とキャラクター ID に同じ文字列を使う。別名でもよい。一つの原本を共有する場合は AssignTo を続けて指定できる。同じキャラクターの重複指定はエラーになる。
+[Momotaro::RegisterStates](../../Game/OniTaiji/src/Momotaro.cpp) ではグラフ ID とキャラクター ID に同じ文字列を使う。別名でもよい。一つの原本を共有する場合は AssignTo を続けて指定できる。同じキャラクターの重複指定はエラーになる。
 
 ```cpp
-StateMachine<TobyStateMachine>("Toby").AssignTo("Toby");
+StateMachine<MomotaroStateMachine>("Momotaro").AssignTo("Momotaro");
 ```
 
 CharacterDesc の stateGraph が空の場合もあるので、本編で ID を参照するときは Registry の GraphId、Designer で設定適用後のグラフを読むときは BehaviorIndex の Effective を使う。割り当てがなく、JSON にも指定がなければ解決時にエラーとなる。登録変更後は未リンクの Designer と配布前監査用に CharacterAPI.json を更新する。
@@ -657,7 +657,7 @@ CharacterDesc の stateGraph が空の場合もあるので、本編で ID を�
 ```json
 {
   "version": 1,
-  "graph": "Toby",
+  "graph": "Momotaro",
   "states": {
     "Battle": { "implementation": "Lua" }
   }
