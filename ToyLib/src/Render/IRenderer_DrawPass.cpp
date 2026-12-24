@@ -185,7 +185,7 @@ void IRenderer::BuildFrameQueue(const Actor* hidden)
     }
 
     std::array<Matrix4, kShadowMapCount> lightMatrices;
-    const int count = mIsDrawingCapture ? kShadowCascadeCount : mActiveShadowMaps;
+    const int count = mEnableShadow && !mIsDrawingCapture ? mActiveShadowMaps : 0;
     for (int c = 0; c < count; ++c)
     {
         lightMatrices[c] = GetLightSpaceMatrix(c);

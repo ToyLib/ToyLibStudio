@@ -89,7 +89,7 @@ void VKRenderer::DrawPostEffectPass(const PostEffectStage& stage, render::Image 
         return;
     }
 
-    pipe->Bind(cmd);
+    BindPipeline(cmd, pipe);
 
     const VkDescriptorImageInfo image{gpu->GetSampler(), gpu->GetImageView(),
                                       VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL};

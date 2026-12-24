@@ -7,6 +7,7 @@
 //  ・set 3 はライト視点で生成したシャドウマップの参照に使う。
 //======================================================================
 #pragma once
+#include <unordered_map>
 
 #include "Render/IRenderer.h"
 #include "Render/VK/VKComputeQueue.h"
@@ -244,6 +245,10 @@ private:
     // Pipeline
     //==========================================================
     VKPipelineLibrary mPipelines;
+    VkPipeline mBoundPipeline {};
+    void BindPipeline(VkCommandBuffer cmd, const VKPipeline* pipe);
+    void BindSets(VkCommandBuffer cmd, VkPipelineLayout layout, uint32_t first, uint32_t count,
+                  const VkDescriptorSet* sets);
 
 private:
     //==========================================================
@@ -277,6 +282,7 @@ private:
     //==========================================================
     struct SkinnedPaletteSlot
     {
+        std::vector<Matrix4> snapshot;
         VkBuffer ubo        { VK_NULL_HANDLE };
         VkDeviceMemory mem  { VK_NULL_HANDLE };
         VkDescriptorSet set { VK_NULL_HANDLE }; // set=2（mDescPool）
@@ -291,6 +297,7 @@ private:
 
     std::vector<std::vector<SkinnedPaletteSlot>> mSkinnedSlots;
     std::vector<uint32_t> mSkinnedSlotCursor;
+    std::unordered_map<const Matrix4*, uint32_t> mPaletteSlots;
 
     VkDescriptorSet AcquireSkinnedSet(const Matrix4* palette, uint32_t paletteCount, const char* pipelineName);
 

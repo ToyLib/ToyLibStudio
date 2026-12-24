@@ -2,6 +2,17 @@
 
 namespace toy {
 
+// Graphics commands recorded by VKRenderer, including captures and post effects.
+struct VKDrawStats
+{
+    unsigned int pipelineBindCount {};
+    unsigned int pipelineBindSkips {};
+    unsigned int descriptorBindCount {}; // vkCmdBindDescriptorSets calls, excluding push descriptors
+    unsigned int paletteCacheHits {};
+    unsigned int paletteUploads {};
+    unsigned long long paletteUploadBytes {};
+};
+
 struct DebugInfo
 {
     unsigned int drawCallCount {};
@@ -15,6 +26,7 @@ struct DebugInfo
 //=============================================================================
 struct RenderStats
 {
+    VKDrawStats vk {};
     DebugInfo main {};
     DebugInfo capture {};
     unsigned int captureCount {};    // キュー構築まで進んだキャプチャ数

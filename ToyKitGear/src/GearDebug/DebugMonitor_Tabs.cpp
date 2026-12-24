@@ -80,6 +80,16 @@ void DebugMonitor::DrawProfiler()
     DrawCount(Tr("Captures"), mSnapshot.CaptureCount);
     DrawCount(Tr("RTT queue items"), mSnapshot.OffDrawObjectCount);
     DrawCount(Tr("RTT calls"), mSnapshot.OffDrawCallCount);
+    const auto& vk = mSnapshot.vk;
+    if (vk.pipelineBindCount)
+    {
+        DrawCount("VK pipeline binds", vk.pipelineBindCount);
+        DrawCount("VK binds skipped", vk.pipelineBindSkips);
+        DrawCount("VK descriptor binds", vk.descriptorBindCount);
+        DrawCount("VK palette uploads", vk.paletteUploads);
+        DrawCount("VK palette bytes", vk.paletteUploadBytes);
+        DrawCount("VK palette hits", vk.paletteCacheHits);
+    }
 }
 
 namespace {

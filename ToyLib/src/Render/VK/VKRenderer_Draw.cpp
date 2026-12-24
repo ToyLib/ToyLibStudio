@@ -267,7 +267,7 @@ void VKRenderer::DrawFadePass()
         return;
     }
 
-    pipe->Bind(cmd);
+    BindPipeline(cmd, pipe);
 
     VKFadePC pc{};
     pc.colorAlpha[0] = mFadeColor.x;
@@ -295,6 +295,25 @@ void VKRenderer::DrawUIPass()
 //======================================================================
 // DrawItem
 //======================================================================
+void VKRenderer::BindPipeline(VkCommandBuffer cmd, const VKPipeline* pipe)
+{
+    if (mBoundPipeline == pipe->GetPipeline())
+    {
+        ++mRenderStats.vk.pipelineBindSkips;
+        return;
+    }
+    pipe->Bind(cmd);
+    mBoundPipeline = pipe->GetPipeline();
+    ++mRenderStats.vk.pipelineBindCount;
+}
+
+void VKRenderer::BindSets(VkCommandBuffer cmd, VkPipelineLayout layout, uint32_t first, uint32_t count,
+                          const VkDescriptorSet* sets)
+{
+    vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, layout, first, count, sets, 0, nullptr);
+    ++mRenderStats.vk.descriptorBindCount;
+}
+
 void VKRenderer::DrawItem(const RenderItem& it, RenderPass pass, int cascadeIndex)
 {
     if (mContext.Device() == VK_NULL_HANDLE || mFrame.Count() == 0)
@@ -370,7 +389,11 @@ void VKRenderer::DrawItem(const RenderItem& it, RenderPass pass, int cascadeInde
         }
     }
 
-    const auto pipeline = VKPipelineResolver::Resolve(mPipelines, it, pass);
+    const auto& handle = it.pipeline;
+    const bool gathered = pass == it.pass && handle.IsValidVK() && handle.vkMeshName;
+    const auto pipeline = gathered
+        ? VKResolvedPipeline{handle.vkMeshName, static_cast<VKPipeline*>(handle.ptrVKPipeline)}
+        : VKPipelineResolver::Resolve(mPipelines, it, pass);
     if (!pipeline.pipe)
     {
         return;
@@ -428,9 +451,9 @@ void VKRenderer::DrawItem(const RenderItem& it, RenderPass pass, int cascadeInde
         case RenderItemType::PointCloud:
         {
             auto* pipe = pipeline.pipe;
-            pipe->Bind(cmd);
-            vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, pipe->GetPipelineLayout(),
-                                    0, 1, &sceneSet, 0, nullptr);
+            BindPipeline(cmd, pipe);
+            BindSets(cmd, pipe->GetPipelineLayout(),
+                                    0, 1, &sceneSet);
             const float params[] = {1.f / GetScreenWidth(), 1.f / GetScreenHeight(), it.pointOpacity, 0.f};
             vkCmdPushConstants(cmd, pipe->GetPipelineLayout(), VK_SHADER_STAGE_VERTEX_BIT, 0,
                                sizeof(params), params);
@@ -452,12 +475,11 @@ void VKRenderer::DrawItem(const RenderItem& it, RenderPass pass, int cascadeInde
 void VKRenderer::DrawItem_Shadow(VkCommandBuffer cmd, const RenderItem& it, VkDescriptorSet sceneSet, VKResolvedPipeline pipeline)
 {
     const auto [pipelineName, pipe] = pipeline;
-    pipe->Bind(cmd);
+    BindPipeline(cmd, pipe);
 
     if (it.type == RenderItemType::Mesh)
     {
-        vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, pipe->GetPipelineLayout(), 0, 1, &sceneSet, 0,
-                                nullptr);
+        BindSets(cmd, pipe->GetPipelineLayout(), 0, 1, &sceneSet);
 
         VKShadowPC pc{};
         StoreMat4(pc.world, it.world);
@@ -477,8 +499,8 @@ void VKRenderer::DrawItem_Shadow(VkCommandBuffer cmd, const RenderItem& it, VkDe
         }
 
         const auto layout = pipe->GetPipelineLayout();
-        vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, layout, 0, 1, &sceneSet, 0, nullptr);
-        vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, layout, 2, 1, &skinnedSet, 0, nullptr);
+        BindSets(cmd, layout, 0, 1, &sceneSet);
+        BindSets(cmd, layout, 2, 1, &skinnedSet);
 
         VKShadowPC pc{};
         StoreMat4(pc.world, it.world);
@@ -492,19 +514,19 @@ void VKRenderer::DrawItem_Shadow(VkCommandBuffer cmd, const RenderItem& it, VkDe
 bool VKRenderer::BindTextured(VkCommandBuffer cmd, VKResolvedPipeline pipeline, VkDescriptorSet scene,
                               const Texture* texture, VkDescriptorSet shadow, VkDescriptorSet palette)
 {
-    pipeline.pipe->Bind(cmd);
+    BindPipeline(cmd, pipeline.pipe);
     const auto layout = pipeline.pipe->GetPipelineLayout();
-    vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, layout, 0, 1, &scene, 0, nullptr);
+    BindSets(cmd, layout, 0, 1, &scene);
     if (shadow)
     {
         const VkDescriptorSet sets[] = {palette, shadow};
         if (palette)
         {
-            vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, layout, 2, 2, sets, 0, nullptr);
+            BindSets(cmd, layout, 2, 2, sets);
         }
         else
         {
-            vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, layout, 3, 1, &shadow, 0, nullptr);
+            BindSets(cmd, layout, 3, 1, &shadow);
         }
     }
     return PushBaseMap(cmd, layout, texture);
@@ -676,9 +698,9 @@ void VKRenderer::DrawItem_SkyDome(VkCommandBuffer cmd, const RenderItem& it, VkD
 
     UpdateSkyUBO(sky, it.world);
 
-    pipe->Bind(cmd);
+    BindPipeline(cmd, pipe);
     VkDescriptorSet sets[2] = {sceneSet, skySet};
-    vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, pipe->GetPipelineLayout(), 0, 2, sets, 0, nullptr);
+    BindSets(cmd, pipe->GetPipelineLayout(), 0, 2, sets);
 
     VKSkyPC pc{};
     StoreMat4(pc.world, it.world);
@@ -707,10 +729,9 @@ void VKRenderer::DrawItem_Overlay(VkCommandBuffer cmd, const RenderItem& it, VKR
 
     UpdateOverlayUBO(op);
 
-    pipe->Bind(cmd);
+    BindPipeline(cmd, pipe);
     // set=1 のみ使用する設計
-    vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, pipe->GetPipelineLayout(), 1, 1, &overlaySet, 0,
-                            nullptr);
+    BindSets(cmd, pipe->GetPipelineLayout(), 1, 1, &overlaySet);
 
     DrawGeometry(*this, cmd, it);
 }
@@ -722,9 +743,8 @@ void VKRenderer::DrawItem_Debug(VkCommandBuffer cmd, const RenderItem& it, VkDes
                                 VKResolvedPipeline pipeline)
 {
     const auto [pipelineName, pipe] = pipeline;
-    pipe->Bind(cmd);
-    vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, pipe->GetPipelineLayout(), 0, 1, &sceneSet, 0,
-                            nullptr);
+    BindPipeline(cmd, pipe);
+    BindSets(cmd, pipe->GetPipelineLayout(), 0, 1, &sceneSet);
 
     Vector3 color(1, 1, 1);
     float alpha = 1.0f, useLight = 0.0f;
@@ -875,6 +895,7 @@ PipelineHandle VKRenderer::GetMeshPipeline(const RenderItem& item)
     PipelineHandle handle{};
     handle.backend = PipelineBackend::VK;
     handle.ptrVKPipeline = selected.pipe;
+    handle.vkMeshName = selected.name;
     return handle;
 }
 

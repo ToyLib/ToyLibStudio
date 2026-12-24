@@ -1,7 +1,7 @@
 //======================================================================
 // Render/VK/VKRenderer_Skinned.cpp
 //  スキンメッシュのボーン行列を描画単位で管理する（set 2）。
-//  同じフレームで複数の個体を描いても行列が上書きされないよう、描画ごとにスロットを割り当てる。
+//  同じフレームで複数の個体を描いても行列が上書きされないよう、異なる姿勢に別スロットを割り当てる。
 //======================================================================
 
 #include "Utils/Log.h"
@@ -74,6 +74,19 @@ VkDescriptorSet VKRenderer::AcquireSkinnedSet(const Matrix4* palette, uint32_t p
     if (mSkinnedSlotCursor.size() != frameCount)
     {
         mSkinnedSlotCursor.resize(frameCount, 0);
+    }
+
+    // Shadow and World share set 2. A reused source address can hold a new pose.
+    const auto found = mPaletteSlots.find(palette);
+    if (found != mPaletteSlots.end())
+    {
+        const auto& cached = mSkinnedSlots[mFrame.Index()][found->second];
+        if (cached.snapshot.size() == paletteCount &&
+            std::memcmp(cached.snapshot.data(), palette, paletteCount * sizeof(Matrix4)) == 0)
+        {
+            ++mRenderStats.vk.paletteCacheHits;
+            return cached.set;
+        }
     }
 
     const uint32_t idx = mSkinnedSlotCursor[mFrame.Index()];
@@ -169,9 +182,15 @@ VkDescriptorSet VKRenderer::AcquireSkinnedSet(const Matrix4* palette, uint32_t p
     }
 
     // 確保成功後にインクリメント（失敗時の early return でずれないように）
-    mSkinnedSlotCursor[mFrame.Index()]++;
-
-    UploadToBuffer(s.mem, palette, requiredBytes);
+    if (!UploadToBuffer(s.mem, palette, requiredBytes))
+    {
+        return VK_NULL_HANDLE;
+    }
+    s.snapshot.assign(palette, palette + paletteCount);
+    mPaletteSlots[palette] = idx;
+    ++mSkinnedSlotCursor[mFrame.Index()];
+    ++mRenderStats.vk.paletteUploads;
+    mRenderStats.vk.paletteUploadBytes += requiredBytes;
 
     return s.set;
 }

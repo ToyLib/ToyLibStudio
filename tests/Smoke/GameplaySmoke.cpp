@@ -2771,6 +2771,8 @@ void CheckFieldBoundary(toy::Application& app)
     {
         explicit Probe(toy::Actor* actor) : VisualComponent(actor, 0) {}
         void GatherRenderItems(toy::RenderQueue&) override { ++calls; }
+        void GatherShadowItems(toy::RenderQueue&) override { ++shadowCalls; }
+        int shadowCalls = 0;
         int calls = 0;
     };
     auto* first = hero->CreateComponent<Probe>();
@@ -2780,10 +2782,14 @@ void CheckFieldBoundary(toy::Application& app)
     toy::FrameQueueBuilder builder{frame, [](const auto&) { return 0; }};
     std::array<Matrix4, toy::kShadowCascadeCountMax> lightMatrices;
     lightMatrices.fill(Matrix4::Identity);
+    second->SetEnableShadow(true);
     builder.Build(visuals, Matrix4::Identity, lightMatrices, hero);
     CHECK(first->calls == 0 && second->calls == 1);
     builder.Build(visuals, Matrix4::Identity, lightMatrices);
     CHECK(first->calls == 1 && second->calls == 2);
+    CHECK(second->shadowCalls == 2);
+    builder.Build(visuals, Matrix4::Identity, {});
+    CHECK(second->calls == 3 && second->shadowCalls == 2);
     hero->DestroyActor();
     const auto root = toy::GetUIRootRect(app.GetRenderer());
     auto layout = ParseHudLayout(R"({"version":1,"id":"Snow","slots":[

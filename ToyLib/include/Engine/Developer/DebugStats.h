@@ -1,4 +1,5 @@
 #pragma once
+#include "Render/RenderStats.h"
 
 namespace toy {
 
@@ -18,6 +19,7 @@ struct DebugStats
     int   OffDrawCallCount   { 0 };
     int   OffDrawObjectCount { 0 };
     int   ShadowDrawCallCount { 0 };
+    VKDrawStats vk {};
     int   CaptureCount        { 0 };
 
     float PhysicsTimeMs      { 0.0f };

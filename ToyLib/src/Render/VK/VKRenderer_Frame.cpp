@@ -114,6 +114,8 @@ bool VKRenderer::BeginFrame()
         mSkinnedSlotCursor.resize(mFrame.Count(), 0);
     }
 
+    mBoundPipeline = VK_NULL_HANDLE;
+    mPaletteSlots.clear();
     mSkinnedSlotCursor[mFrame.Index()] = 0;
     BeginGeometryFrame(mFrame.Index());
 
@@ -136,21 +138,24 @@ bool VKRenderer::BeginFrame()
             mProfiler->EndPass();
         }
     }
-    const bool timed = !mComputeQueue.Empty() && mProfiler->BeginPass("Compute");
-    mComputeQueue.RecordAll(mFrame.Commands());
-
-    //---------------------------------------------------------
-    // compute -> graphics barrier
-    //---------------------------------------------------------
-    toy::vkutil::CmdMemoryBarrier(mFrame.Commands(),
-        VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT, VK_ACCESS_2_SHADER_WRITE_BIT,
-        VK_PIPELINE_STAGE_2_VERTEX_ATTRIBUTE_INPUT_BIT | VK_PIPELINE_STAGE_2_VERTEX_SHADER_BIT |
-            VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT,
-        VK_ACCESS_2_SHADER_READ_BIT | VK_ACCESS_2_VERTEX_ATTRIBUTE_READ_BIT);
-
-    if (timed)
+    if (!mComputeQueue.Empty())
     {
-        mProfiler->EndPass();
+        const bool timed = mProfiler->BeginPass("Compute");
+        mComputeQueue.RecordAll(mFrame.Commands());
+
+        //---------------------------------------------------------
+        // compute -> graphics barrier
+        //---------------------------------------------------------
+        toy::vkutil::CmdMemoryBarrier(mFrame.Commands(),
+            VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT, VK_ACCESS_2_SHADER_WRITE_BIT,
+            VK_PIPELINE_STAGE_2_VERTEX_ATTRIBUTE_INPUT_BIT | VK_PIPELINE_STAGE_2_VERTEX_SHADER_BIT |
+                VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT,
+            VK_ACCESS_2_SHADER_READ_BIT | VK_ACCESS_2_VERTEX_ATTRIBUTE_READ_BIT);
+
+        if (timed)
+        {
+            mProfiler->EndPass();
+        }
     }
     return true;
 }

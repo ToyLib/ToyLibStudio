@@ -30,7 +30,7 @@ void FrameQueueBuilder::Build(std::span<VisualComponent* const> visuals, const M
         }
 
         // カメラ外の物体も影を落とすので、通常描画のカリングより先に収集する。
-        if (visual->GetEnableShadow())
+        if (count && visual->GetEnableShadow())
         {
             const auto first = static_cast<uint32_t>(queue.Items().size());
             visual->GatherShadowItems(queue);

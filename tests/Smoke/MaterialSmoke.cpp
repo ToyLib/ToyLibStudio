@@ -304,6 +304,16 @@ struct MaterialSmoke final : toy::Application
             std::cout << "persistent override " << shared->GetOverrideColor() << std::endl;
             CHECK(shared->GetOverrideColor() && shared->GetUniformColor().x == 1);
             CHECK(GetRenderer()->GetRenderStats().captureCount == 2);
+            if (toy::RenderBackendState::Get().IsVK())
+            {
+                const auto& vk = renderer->GetRenderStats().vk;
+                std::cout << "VK pipeline binds=" << vk.pipelineBindCount << " skipped=" << vk.pipelineBindSkips
+                          << " descriptor binds=" << vk.descriptorBindCount << " palette uploads=" << vk.paletteUploads
+                          << " bytes=" << vk.paletteUploadBytes << " hits=" << vk.paletteCacheHits << std::endl;
+                CHECK(vk.pipelineBindCount && vk.pipelineBindSkips && vk.descriptorBindCount);
+                CHECK(vk.paletteUploads == 1 && vk.paletteUploadBytes == sizeof(Matrix4));
+                CHECK(vk.paletteCacheHits >= 1);
+            }
             shared->SetOverrideColor(false, Vector3(0,0,0));
             directionalDraws = renderer->GetRenderStats().shadowDrawCallCount;
             auto* lamp = GetActorManager()->Create<toy::Actor>();

@@ -597,6 +597,7 @@ void Application::UpdateFrame()
     mDebugStats.DrawObjectCount     = render.main.queuedItemCount;
     mDebugStats.OffDrawCallCount    = render.capture.drawCallCount;
     mDebugStats.OffDrawObjectCount  = render.capture.queuedItemCount;
+    mDebugStats.vk = render.vk;
     mDebugStats.ShadowDrawCallCount = render.shadowDrawCallCount;
     mDebugStats.CaptureCount        = render.captureCount;
     // 起動直後と更新を止めた直後は、対応する Update がないため履歴に入れない。
