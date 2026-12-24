@@ -162,8 +162,7 @@ static bool DispatchSprite(IRenderer& r,
     if (it.texture.ptr)
     {
         it.texture.ptr->SetActive(it.textureUnit);
-        sh->SetTextureUniform("uTexture", it.textureUnit);
-        sh->SetBooleanUniform("uUseTexture", true);
+        sh->SetTextureUniform(toy::glsl::Material::BaseMap, it.textureUnit);
 
         // SceneCapture(Fixed等)のRTテクスチャはGLでは上下逆に格納されるため、
         // Texture 側のフラグ（IsCaptureFlippedY）を見て自動的に補正する。
@@ -172,7 +171,6 @@ static bool DispatchSprite(IRenderer& r,
     }
     else
     {
-        sh->SetBooleanUniform("uUseTexture", false);
         sh->SetIntUniform("uFlipY", 0);
     }
 
@@ -344,10 +342,6 @@ static bool DispatchUnlitQuad(IRenderer& r,
         fogMode = up.useFog ? (it.blend == BlendMode::Additive ? 2 : 1) : 0;
     }
 
-    // スプライト用の色と透明度はマテリアルの基本色とは別に渡す。
-    sh->SetVectorUniform("uSpriteColor", tint);
-    sh->SetFloatUniform ("uSpriteAlpha", alpha);
-
     // Unlit material
     sh->SetVectorUniform(toy::glsl::Material::BaseColor, Vector3(1.0f, 1.0f, 1.0f));
 
@@ -357,15 +351,10 @@ static bool DispatchUnlitQuad(IRenderer& r,
 
         sh->SetTextureUniform(toy::glsl::Material::BaseMap, it.textureUnit);
         sh->SetBooleanUniform(toy::glsl::Material::UseTexture, true);
-
-        // 個別のサンプラーを参照するシェーダーにも同じユニットを指定する。
-        sh->SetTextureUniform("uTexture", it.textureUnit);
-        sh->SetBooleanUniform("uUseTexture", true);
     }
     else
     {
         sh->SetBooleanUniform(toy::glsl::Material::UseTexture, false);
-        sh->SetBooleanUniform("uUseTexture", false);
     }
 
     sh->SetIntUniform   ("uUseTint", 1);
@@ -436,7 +425,7 @@ static bool DispatchParticle(IRenderer& r,
     if (it.texture.ptr)
     {
         it.texture.ptr->SetActive(it.textureUnit);
-        sh->SetTextureUniform("uTexture", it.textureUnit);
+        sh->SetTextureUniform(toy::glsl::Material::BaseMap, it.textureUnit);
     }
 
     return false;

@@ -7,7 +7,7 @@ namespace toy {
 class VKPipeline;
 class VKPipelineLibrary;
 
-// パイプラインの所有権はライブラリにある。name はディスクリプタの取得にも使う。
+// パイプラインの所有権はライブラリにある。name はエラー時の識別にも使う。
 struct VKResolvedPipeline
 {
     const char* name {};

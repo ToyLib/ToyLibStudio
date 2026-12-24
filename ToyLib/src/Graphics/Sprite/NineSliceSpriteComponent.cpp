@@ -88,6 +88,9 @@ void NineSliceSpriteComponent::GatherRenderItems(RenderQueue& out)
     //----------------------------------------------------------
     // 3x3 の各ピースを Sprite として積む
     //----------------------------------------------------------
+    const auto geometry = renderer->GetSpriteQuadHandle();
+    const auto pipeline = renderer->GetPipelineHandle("Sprite");
+    const auto texture = renderer->ToHandle(mTexture);
     for (int row = 0; row < 3; ++row)
     {
         for (int col = 0; col < 3; ++col)
@@ -132,14 +135,14 @@ void NineSliceSpriteComponent::GatherRenderItems(RenderQueue& out)
             it.frontFace  = FrontFace::CCW;
             it.blend      = mIsBlendAdd ? BlendMode::Additive : BlendMode::Alpha;
 
-            it.geometry   = renderer->GetSpriteQuadHandle();
+            it.geometry   = geometry;
             it.indexCount = 6;
 
-            it.pipeline = renderer->GetPipelineHandle("Sprite");
+            it.pipeline = pipeline;
             it.world    = world;
             it.viewProj = viewProj;
 
-            it.texture     = renderer->ToHandle(mTexture);
+            it.texture     = texture;
             it.textureUnit = 0;
 
             it.pass = RenderPass::UI;

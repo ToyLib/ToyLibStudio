@@ -7,6 +7,7 @@
 #include "Utils/Log.h"
 #include "Render/VK/VKRenderer.h"
 #include "Pipeline/VKMeshPipelineNames.h"
+#include "Pipeline/VKPipelineResolver.h"
 
 #include "Asset/Material/ITextureGPU.h"
 #include "Asset/Material/Texture.h"
@@ -21,25 +22,12 @@
 namespace toy
 {
 
-//--------------------------------------------------------------
-// “基準Pipeline” から setLayout を取る
-//--------------------------------------------------------------
-static VkDescriptorSetLayout GetPipelineSetLayout(VKPipelineLibrary& lib, const char* pipelineName, uint32_t setIndex)
-{
-    auto* p = lib.Get(pipelineName);
-    if (!p)
-    {
-        return VK_NULL_HANDLE;
-    }
-    return p->GetSetLayout(setIndex);
-}
-
 //==============================================================
 // 描画ごとのボーン行列とディスクリプタセットの確保
 //==============================================================
-VkDescriptorSet VKRenderer::AcquireSkinnedSet(const Matrix4* palette, uint32_t paletteCount, const char* pipelineName)
+VkDescriptorSet VKRenderer::AcquireSkinnedSet(const Matrix4* palette, uint32_t paletteCount, VKResolvedPipeline pipeline)
 {
-    if (!mContext.Device() || !mDescPool || !pipelineName)
+    if (!mContext.Device() || !mDescPool || !pipeline.pipe)
     {
         return VK_NULL_HANDLE;
     }
@@ -130,16 +118,19 @@ VkDescriptorSet VKRenderer::AcquireSkinnedSet(const Matrix4* palette, uint32_t p
         // descriptor set 自体は初回のみ確保し、以降は使い回す
         if (s.set == VK_NULL_HANDLE)
         {
-            VkDescriptorSetLayout set2 = GetPipelineSetLayout(mPipelines, pipelineName, 2);
+            VkDescriptorSetLayout set2 = pipeline.pipe->GetSetLayout(2);
             if (set2 == VK_NULL_HANDLE)
             {
                 // 最後の保険（運用上 set=2 layout は SkinnedMesh と共通であるべき）
-                set2 = GetPipelineSetLayout(mPipelines, vkmesh::Skinned, 2);
+                if (auto* fallback = mPipelines.Get(vkmesh::Skinned))
+                {
+                    set2 = fallback->GetSetLayout(2);
+                }
             }
 
             if (set2 == VK_NULL_HANDLE)
             {
-                toy::LogError("[VK] AcquireSkinnedSet: set2 layout null pipe=%s", pipelineName);
+                toy::LogError("[VK] AcquireSkinnedSet: set2 layout null pipe=%s", pipeline.name ? pipeline.name : "(unknown)");
                 vkDestroyBuffer(mContext.Device(), s.ubo, nullptr);
                 vkFreeMemory(mContext.Device(), s.mem, nullptr);
                 s.ubo = VK_NULL_HANDLE;

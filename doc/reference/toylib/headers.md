@@ -198,7 +198,7 @@
 | [`Render/RenderItem.h`](../../../ToyLib/include/Render/RenderItem.h) | `RenderItemType`, `RenderItem` | 個別 |
 | [`Render/RenderItemPayloads.h`](../../../ToyLib/include/Render/RenderItemPayloads.h) | `SpritePayload`, `OceanPayload`, `MeshPayload`, `SkinnedMeshPayload`, `UnlitQuadPayload`, `ParticlePayload`, `SkyDomePayload`, `OverlayPayload`, `DebugPayload`, `SurfacePayload` | 個別 |
 | [`Render/RenderQueue.h`](../../../ToyLib/include/Render/RenderQueue.h) | `RenderQueue` | 個別 |
-| [`Render/RenderStats.h`](../../../ToyLib/include/Render/RenderStats.h) | `DebugInfo`, `RenderStats` | 個別 |
+| [`Render/RenderStats.h`](../../../ToyLib/include/Render/RenderStats.h) | `VKDrawStats`, `DebugInfo`, `RenderStats` | 個別 |
 | [`Render/ResolvedMeshMaterial.h`](../../../ToyLib/include/Render/ResolvedMeshMaterial.h) | `ResolvedMeshMaterial` | 個別 |
 | [`Render/SceneCaptureRequest.h`](../../../ToyLib/include/Render/SceneCaptureRequest.h) | `SceneCaptureRequest` | 個別 |
 | [`Render/UIScaleInfo.h`](../../../ToyLib/include/Render/UIScaleInfo.h) | `UIScaleInfo` | 個別 |

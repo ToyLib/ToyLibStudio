@@ -510,7 +510,7 @@ void VKRenderer::DrawItem(const RenderItem& it, RenderPass pass, int cascadeInde
 //==============================================================
 void VKRenderer::DrawItem_Shadow(VkCommandBuffer cmd, const RenderItem& it, VkDescriptorSet sceneSet, VKResolvedPipeline pipeline)
 {
-    const auto [pipelineName, pipe] = pipeline;
+    auto* pipe = pipeline.pipe;
     BindPipeline(cmd, pipe);
 
     if (it.type == RenderItemType::Mesh)
@@ -528,7 +528,7 @@ void VKRenderer::DrawItem_Shadow(VkCommandBuffer cmd, const RenderItem& it, VkDe
 
     if (it.type == RenderItemType::SkinnedMesh)
     {
-        VkDescriptorSet skinnedSet = AcquireSkinnedSet(it.matrixPalette, (uint32_t)it.paletteCount, pipelineName);
+        VkDescriptorSet skinnedSet = AcquireSkinnedSet(it.matrixPalette, (uint32_t)it.paletteCount, pipeline);
         if (skinnedSet == VK_NULL_HANDLE)
         {
             return;
@@ -660,14 +660,14 @@ void VKRenderer::DrawItem_Mesh(VkCommandBuffer cmd, const RenderItem& it, VkDesc
 void VKRenderer::DrawItem_Skinned(VkCommandBuffer cmd, const RenderItem& it, VkDescriptorSet sceneSet,
                                   VKResolvedPipeline pipeline)
 {
-    const auto [pipelineName, pipe] = pipeline;
+    auto* pipe = pipeline.pipe;
     VkDescriptorSet shadowSet = mShadow.SampleSet(mFrame.Index());
     if (shadowSet == VK_NULL_HANDLE)
     {
         return;
     }
 
-    VkDescriptorSet skinnedSet = AcquireSkinnedSet(it.matrixPalette, (uint32_t)it.paletteCount, pipelineName);
+    VkDescriptorSet skinnedSet = AcquireSkinnedSet(it.matrixPalette, (uint32_t)it.paletteCount, pipeline);
     if (skinnedSet == VK_NULL_HANDLE)
     {
         return;
@@ -719,7 +719,7 @@ void VKRenderer::DrawItem_UnlitQuad(VkCommandBuffer cmd, const RenderItem& it, V
 void VKRenderer::DrawItem_SkyDome(VkCommandBuffer cmd, const RenderItem& it, VkDescriptorSet sceneSet,
                                   VKResolvedPipeline pipeline)
 {
-    const auto [pipelineName, pipe] = pipeline;
+    auto* pipe = pipeline.pipe;
     VkDescriptorSet skySet = mSkyUniform.GetSet(mFrame.Index());
     if (skySet == VK_NULL_HANDLE)
     {
@@ -750,7 +750,7 @@ void VKRenderer::DrawItem_SkyDome(VkCommandBuffer cmd, const RenderItem& it, VkD
 //==============================================================
 void VKRenderer::DrawItem_Overlay(VkCommandBuffer cmd, const RenderItem& it, VKResolvedPipeline pipeline)
 {
-    const auto [pipelineName, pipe] = pipeline;
+    auto* pipe = pipeline.pipe;
     VkDescriptorSet overlaySet = mOverlayUniform.GetSet(mFrame.Index());
     if (overlaySet == VK_NULL_HANDLE)
     {
@@ -778,7 +778,7 @@ void VKRenderer::DrawItem_Overlay(VkCommandBuffer cmd, const RenderItem& it, VKR
 void VKRenderer::DrawItem_Debug(VkCommandBuffer cmd, const RenderItem& it, VkDescriptorSet sceneSet,
                                 VKResolvedPipeline pipeline)
 {
-    const auto [pipelineName, pipe] = pipeline;
+    auto* pipe = pipeline.pipe;
     BindPipeline(cmd, pipe);
     BindSets(cmd, pipe->GetPipelineLayout(), 0, 1, &sceneSet);
 

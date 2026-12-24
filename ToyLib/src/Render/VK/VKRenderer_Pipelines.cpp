@@ -312,14 +312,8 @@ bool VKRenderer::BuildShadowPipelinesOnly()
     }
     const std::string base = mShaderPath + "VK/spv/";
     const VKRenderingFormats formats{VK_FORMAT_UNDEFINED, mShadow.Format()};
-    auto build = [&](const std::string& name, VKPipelineDesc desc) {
-        if (!mPipelines.CreatePipeline(name, mContext.Device(), formats, mShadow.Extent(), desc))
-        {
-            return false;
-        }
-        desc.cullMode = VK_CULL_MODE_BACK_BIT;
-        desc.frontFace = VK_FRONT_FACE_CLOCKWISE;
-        return mPipelines.CreatePipeline(name + "_CW", mContext.Device(), formats, mShadow.Extent(), desc);
+    auto build = [&](const std::string& name, const VKPipelineDesc& desc) {
+        return mPipelines.CreatePipeline(name, mContext.Device(), formats, mShadow.Extent(), desc);
     };
     return build(vkmesh::ShadowMesh, VKPipelinePresets::MakeShadowMesh(base)) &&
            build(vkmesh::ShadowSkinned, VKPipelinePresets::MakeShadowSkinnedMesh(base));

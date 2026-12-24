@@ -13,7 +13,6 @@
 #include "Render/VK/VKRenderer.h"
 #include "Render/VK/VKUtil.h"
 
-#include "Asset/Geometry/VK/VKVertexArrayBackend.h"
 #include "Asset/Geometry/VertexArray.h"
 #include "Asset/Material/Texture.h"
 #include "Render/VK/Pipeline/VKPipeline.h"

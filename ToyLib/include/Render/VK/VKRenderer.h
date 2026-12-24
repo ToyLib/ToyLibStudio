@@ -3,7 +3,7 @@
 //  Vulkan のフレーム進行と描画リソースを管理する。
 //  ・set 0 はワールドと UI で分け、描画パスに合わせて切り替える。
 //  ・set 1 はベースマップを描画直前に Push する。
-//  ・set 2 は描画ごとにボーン行列を確保し、別の個体による上書きを防ぐ。
+//  ・set 2 は同一フレーム内で同じボーンパレットの描画に再利用する。
 //  ・set 3 はライト視点で生成したシャドウマップの参照に使う。
 //======================================================================
 #pragma once
@@ -306,7 +306,7 @@ private:
     std::vector<uint32_t> mSkinnedSlotCursor;
     std::unordered_map<const Matrix4*, uint32_t> mPaletteSlots;
 
-    VkDescriptorSet AcquireSkinnedSet(const Matrix4* palette, uint32_t paletteCount, const char* pipelineName);
+    VkDescriptorSet AcquireSkinnedSet(const Matrix4* palette, uint32_t paletteCount, VKResolvedPipeline pipeline);
 
     void DestroySkinnedSlots();
 
