@@ -66,7 +66,7 @@ public:
 
 protected:
     std::shared_ptr<class Texture>         mTexture;
-    std::string mPipelineName;
+    std::string mPipelineName; // GL のカスタム指定。空なら RenderItem から標準プログラムを選ぶ。
     
     std::shared_ptr<class LightingManager> mLightingManager;
     std::shared_ptr<class VertexArray>     mVertexArray;

@@ -121,7 +121,7 @@ void SpriteComponent::GatherRenderItems(RenderQueue& out)
     it.textureUnit = 0;
     
     it.pass = RenderPass::UI;
-    it.pipeline = renderer->GetDrawPipeline(it, "Sprite");
+    it.pipeline = renderer->GetDrawPipeline(it);
     out.Push(it);
 }
 

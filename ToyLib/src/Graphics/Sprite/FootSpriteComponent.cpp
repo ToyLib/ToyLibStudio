@@ -115,11 +115,6 @@ FootSpriteComponent::FootSpriteComponent(Actor* owner, int drawOrder, VisualLaye
 : VisualComponent(owner, drawOrder, layer)
 {
     mIsVisible = true;
-    
-    // Unlit（Phong互換uniform名がある前提）
-    // ※新パスでは shader handle に積むだけなので、ここで取っておく
-
-    mPipelineName = "UnlitQuad";
 }
 
 //------------------------------------------------------------------------------

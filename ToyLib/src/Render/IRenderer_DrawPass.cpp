@@ -18,16 +18,41 @@
 
 namespace toy {
 
-PipelineHandle IRenderer::GetDrawPipeline(const RenderItem& item, const std::string& glProgram)
+static const char* StandardGLProgram(const RenderItem& item)
 {
-    const auto* name = MeshProgramName(SelectMeshShader(item.type, item.pass));
-    if (name)
+    switch (item.type)
     {
-        return GetPipelineHandle(name);
+    case RenderItemType::Mesh:
+    case RenderItemType::SkinnedMesh:
+        return MeshProgramName(SelectMeshShader(item.type, item.pass));
+    case RenderItemType::Sprite:     return "Sprite";
+    case RenderItemType::UnlitMesh:
+    case RenderItemType::UnlitQuad:  return "UnlitQuad";
+    case RenderItemType::Particle:   return "Particle";
+    case RenderItemType::SkyDome:    return "SkyDome";
+    case RenderItemType::Overlay:    return "WeatherOverlay";
+    case RenderItemType::Debug:      return "UnlitWire";
+    case RenderItemType::Surface:    return "RenderSurface";
+    case RenderItemType::Ocean:      return "Ocean";
+    case RenderItemType::PointCloud: return "PointCloud";
     }
-    return glProgram.empty() ? PipelineHandle{} : GetPipelineHandle(glProgram);
+    return nullptr;
 }
 
+PipelineHandle IRenderer::GetDrawPipeline(const RenderItem& item, const std::string& glProgram)
+{
+    if (item.pass == RenderPass::Shadow &&
+        item.type != RenderItemType::Mesh && item.type != RenderItemType::SkinnedMesh)
+    {
+        return {};
+    }
+    if (!glProgram.empty())
+    {
+        return GetPipelineHandle(glProgram);
+    }
+    const auto* name = StandardGLProgram(item);
+    return name ? GetPipelineHandle(name) : PipelineHandle{};
+}
 
 //==============================================================================
 // Bucket draw helpers

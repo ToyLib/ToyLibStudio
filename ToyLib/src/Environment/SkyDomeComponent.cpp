@@ -15,7 +15,6 @@ SkyDomeComponent::SkyDomeComponent(Actor* owner, int drawOrder, VisualLayer laye
     : VisualComponent(owner, drawOrder, layer)
 {
     mSkyVAO = SkyDomeMeshGenerator::CreateSkyDomeVAO(32, 16, 1.0f);
-    mPipelineName = "SkyDome";
 }
 SkyDomeComponent::~SkyDomeComponent() = default;
 

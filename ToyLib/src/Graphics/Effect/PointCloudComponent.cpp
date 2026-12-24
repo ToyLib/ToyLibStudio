@@ -76,7 +76,7 @@ void PointCloudComponent::GatherRenderItems(RenderQueue& queue)
     item.depthWrite = false;
     item.cull = CullMode::None;
     item.pointOpacity = GetAlphaMultiplier();
-    item.pipeline = renderer->GetDrawPipeline(item, "PointCloud");
+    item.pipeline = renderer->GetDrawPipeline(item);
     queue.Push(item);
 }
 

@@ -99,7 +99,7 @@ void UnlitMeshComponent::QueueMesh(RenderQueue& queue, const VisualComponent& vi
     draw.blend = BlendMode::Alpha;
     draw.depthWrite = style.depthWrite;
     draw.payloadIndex = queue.PushUnlitQuad({true, style.color, opacity, style.useFog});
-    draw.pipeline = renderer->GetDrawPipeline(draw, "UnlitQuad");
+    draw.pipeline = renderer->GetDrawPipeline(draw);
     queue.Push(draw);
 }
 

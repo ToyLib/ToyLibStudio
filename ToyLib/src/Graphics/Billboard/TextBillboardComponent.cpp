@@ -18,8 +18,6 @@ TextBillboardComponent::TextBillboardComponent(Actor* owner,
                                                int drawOrder)
 : BillboardComponent(owner, drawOrder)
 {
-    // Shader は Unlit（文字はライティング不要）
-    mPipelineName = "UnlitQuad";
     SetFacing(BillboardFacing::ScreenAligned);
 }
 

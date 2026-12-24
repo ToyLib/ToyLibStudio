@@ -294,7 +294,7 @@ public:
     GeometryHandle GetSpriteQuadHandle() const;
     GeometryHandle GetSurfaceQuadHandle() const;
 
-    // 描画状態の確定後に呼ぶ。GL のメッシュと VK は item から選択し、その他の GL 描画は glProgram を使う。
+    // 描画状態の確定後に呼ぶ。標準は item から選択し、GL のカスタム描画だけ glProgram を指定する。
     virtual PipelineHandle GetDrawPipeline(const RenderItem& item, const std::string& glProgram = {});
     virtual PipelineHandle GetPipelineHandle(const std::string& name) = 0;
     TextureHandle  ToHandle(const std::shared_ptr<Texture>& tex) const;

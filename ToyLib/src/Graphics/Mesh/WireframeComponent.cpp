@@ -36,7 +36,6 @@ std::shared_ptr<VertexArray> UploadLines(std::span<const Vector3> endpoints)
 WireframeComponent::WireframeComponent(Actor* owner, int drawOrder, VisualLayer layer)
     : VisualComponent(owner, drawOrder, layer)
 {
-    mPipelineName = "UnlitWire";
 }
 
 void WireframeComponent::SetLines(std::span<const Vector3> endpoints)

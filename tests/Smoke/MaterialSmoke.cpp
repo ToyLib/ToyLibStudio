@@ -63,8 +63,7 @@ struct MaterialSmoke final : toy::Application
         auto* renderer = GetRenderer();
         RenderItem item{};
         auto expect = [&](const char* gl, const char* vk) {
-            const auto handle = item.type == RenderItemType::Mesh || item.type == RenderItemType::SkinnedMesh
-                ? renderer->GetDrawPipeline(item) : renderer->GetDrawPipeline(item, gl);
+            const auto handle = renderer->GetDrawPipeline(item);
             const auto registered = renderer->GetPipelineHandle(RenderBackendState::Get().IsVK() ? vk : gl);
             CHECK(handle.IsValid() && registered.IsValid());
             CHECK(handle.ptrGLShader == registered.ptrGLShader);
@@ -114,6 +113,30 @@ struct MaterialSmoke final : toy::Application
         item.type = RenderItemType::Particle;
         item.blend = BlendMode::Alpha;
         expect("Particle", "Particle_Alpha");
+        item.type = RenderItemType::UnlitMesh;
+        item.cull = CullMode::Back;
+        expect("UnlitQuad", "UnlitMesh_CullBack");
+        item.type = RenderItemType::Debug;
+        expect("UnlitWire", "UnlitWire_NoDepthWrite");
+        item.type = RenderItemType::Overlay;
+        expect("WeatherOverlay", "WeatherOverlay");
+        item.type = RenderItemType::Surface;
+        expect("RenderSurface", "RenderSurface");
+        item.type = RenderItemType::SkyDome;
+        expect("SkyDome", "SkyDome");
+        item.type = RenderItemType::Ocean;
+        expect("Ocean", "Ocean");
+        item.type = RenderItemType::PointCloud;
+        expect("PointCloud", "PointCloud");
+
+        item.type = RenderItemType::Sprite;
+        if (!RenderBackendState::Get().IsVK())
+        {
+            const auto custom = renderer->GetDrawPipeline(item, "UnlitQuad");
+            CHECK(custom.IsValidGL() && custom.ptrGLShader == renderer->GetPipelineHandle("UnlitQuad").ptrGLShader);
+        }
+        item.pass = RenderPass::Shadow;
+        CHECK(!renderer->GetDrawPipeline(item).IsValid());
     }
 
     // 音声デバイスを使える環境でのみ実行する。再生音量はどちらもゼロ。

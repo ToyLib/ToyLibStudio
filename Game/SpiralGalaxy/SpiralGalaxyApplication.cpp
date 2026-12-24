@@ -224,7 +224,6 @@ public:
         auto* renderer = GetOwner()->GetApp()->GetRenderer();
         toy::RenderItem marker{};
         marker.type = toy::RenderItemType::UnlitQuad;
-        marker.pipeline = renderer->GetPipelineHandle("UnlitQuad");
         marker.texture = renderer->ToHandle(GetOwner()->GetApp()->GetAssetManager()->GetWhite1x1Texture());
         marker.layer = GetLayer();
         marker.drawOrder = 104;
@@ -236,6 +235,7 @@ public:
         marker.geometry.ptr = mBeacon.get();
         marker.indexCount = static_cast<int>(mBeacon->GetNumIndices());
         marker.payloadIndex = queue.PushUnlitQuad({true, TrackingColor, 1.0f, false});
+        marker.pipeline = renderer->GetDrawPipeline(marker);
         queue.Push(marker);
 
         if (mHalo)
@@ -249,6 +249,7 @@ public:
             glow.blend = toy::BlendMode::Additive;
             glow.depthWrite = false;
             glow.drawOrder = 105;
+            glow.pipeline = renderer->GetDrawPipeline(glow);
             for (int n = 1; n <= Count; ++n)
             {
                 const auto& star = mStars[n - 1];

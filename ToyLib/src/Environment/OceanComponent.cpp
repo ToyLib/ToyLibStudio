@@ -65,7 +65,7 @@ void OceanComponent::PrepareSurface(RenderItem& item, RenderQueue& queue)
     surface.fog = FogEnabled() ? 1.f : 0.f;
     item.type = RenderItemType::Ocean;
     item.payloadIndex = queue.PushOceanPayload(surface);
-    item.pipeline = GetOwner()->GetApp()->GetRenderer()->GetDrawPipeline(item, "Ocean");
+    item.pipeline = GetOwner()->GetApp()->GetRenderer()->GetDrawPipeline(item);
 }
 
 } // namespace toy

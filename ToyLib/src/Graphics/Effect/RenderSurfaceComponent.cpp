@@ -28,7 +28,6 @@ RenderSurfaceComponent::RenderSurfaceComponent(Actor* owner, int drawOrder)
     // 置物の板ポリ：ビルボードなし、通常 3D と同じ扱い
     auto* renderer = GetOwner()->GetApp()->GetRenderer();
     mVertexArray   = renderer->GetSurfaceQuad();
-    mPipelineName  = "RenderSurface";
 }
 
 //==============================================================================

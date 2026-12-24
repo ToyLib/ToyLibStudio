@@ -25,7 +25,6 @@ WeatherOverlayComponent::WeatherOverlayComponent(Actor* a, int drawOrder, Visual
         return;
     }
 
-    mPipelineName = "WeatherOverlay";
     mVertexArray  = renderer->GetFullScreenQuad();
 }
 

@@ -51,7 +51,7 @@ public:
     static void QueueSegments(RenderQueue& queue, const VisualComponent& visual,
                               VertexArray& geometry, bool indexed, const Matrix4& world,
                               const Vector3& color, int drawOrder, bool depthWrite,
-                              const std::string& pipeline = "UnlitWire");
+                              const std::string& pipeline = {});
 
 protected:
     void QueueLines(RenderQueue& queue, int drawOrder) const;

@@ -103,7 +103,7 @@ void NineSliceSpriteComponent::GatherRenderItems(RenderQueue& out)
     it.indexCount = 6;
 
     it.pass = RenderPass::UI;
-    it.pipeline = renderer->GetDrawPipeline(it, "Sprite");
+    it.pipeline = renderer->GetDrawPipeline(it);
     it.viewProj = viewProj;
     it.texture = renderer->ToHandle(mTexture);
     it.textureUnit = 0;

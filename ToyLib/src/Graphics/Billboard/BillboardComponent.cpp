@@ -15,8 +15,6 @@ namespace toy {
 BillboardComponent::BillboardComponent(Actor* a, int drawOrder, VisualLayer layer)
     : VisualComponent(a, drawOrder, layer)
 {
-    // Shader / Geometry は Renderer 側で選ぶのでここでは持たない（新パス）
-    mPipelineName = "UnlitQuad";
 }
 
 static Matrix4 FacingRotation(BillboardFacing facing, const Vector3& position, const Matrix4& invView)

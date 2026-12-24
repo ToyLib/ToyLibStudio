@@ -102,7 +102,7 @@ void ParticleComponent::GatherRenderItems(RenderQueue& queue)
     item.instanceCount = static_cast<int>(desc.emission.capacity);
     item.topology = PrimitiveTopology::Triangles;
     item.indexCount = 6;
-    item.pipeline = renderer.GetDrawPipeline(item, "Particle");
+    item.pipeline = renderer.GetDrawPipeline(item);
     queue.Push(item);
 }
 
