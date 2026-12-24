@@ -54,14 +54,16 @@ OpenGL と Vulkan のシーンキャプチャは[共通の描画順](../../../To
 
 ## シェーダー一覧
 
+Vulkan のシャドウマップ生成は頂点シェーダーと固定機能の深度テスト・書き込みで行います。色出力のあるパイプラインにはフラグメントシェーダーが必要です。メッシュのライティングでは平行光の近景・遠景を切り替え、境界のブレンド区間だけ両方の影マップに 3×3 PCF を適用します。
+
 用途ごとに OpenGL と Vulkan の GLSL ソースを対応づけています。`.vert` は頂点、`.frag` はフラグメント、`.comp` はコンピュートシェーダーです。
 
 | 用途 | OpenGL | Vulkan |
 |---|---|---|
 | 静的メッシュのライティング | [`StaticMesh.vert`](../../../ToyLib/Shaders/GL/StaticMesh.vert) · [`MeshPhong.frag`](../../../ToyLib/Shaders/GL/MeshPhong.frag) | [`Mesh.vert`](../../../ToyLib/Shaders/VK/src/Mesh.vert) · [`MeshPhong.frag`](../../../ToyLib/Shaders/VK/src/MeshPhong.frag) |
 | スキン付きメッシュのライティング | [`SkinnedMesh.vert`](../../../ToyLib/Shaders/GL/SkinnedMesh.vert) · [`MeshPhong.frag`](../../../ToyLib/Shaders/GL/MeshPhong.frag) | [`SkinnedMesh.vert`](../../../ToyLib/Shaders/VK/src/SkinnedMesh.vert) · [`MeshPhong.frag`](../../../ToyLib/Shaders/VK/src/MeshPhong.frag) |
-| 静的メッシュのシャドウマップ | [`ShadowMapping_Mesh.vert`](../../../ToyLib/Shaders/GL/ShadowMapping_Mesh.vert) · [`ShadowMapping.frag`](../../../ToyLib/Shaders/GL/ShadowMapping.frag) | [`Shadow_Mesh.vert`](../../../ToyLib/Shaders/VK/src/Shadow_Mesh.vert) · [`Shadow_Mesh.frag`](../../../ToyLib/Shaders/VK/src/Shadow_Mesh.frag) |
-| スキン付きメッシュのシャドウマップ | [`ShadowMapping_Skinned.vert`](../../../ToyLib/Shaders/GL/ShadowMapping_Skinned.vert) · [`ShadowMapping.frag`](../../../ToyLib/Shaders/GL/ShadowMapping.frag) | [`Shadow_SkinnedMesh.vert`](../../../ToyLib/Shaders/VK/src/Shadow_SkinnedMesh.vert) · [`Shadow_SkinnedMesh.frag`](../../../ToyLib/Shaders/VK/src/Shadow_SkinnedMesh.frag) |
+| 静的メッシュのシャドウマップ | [`ShadowMapping_Mesh.vert`](../../../ToyLib/Shaders/GL/ShadowMapping_Mesh.vert) · [`ShadowMapping.frag`](../../../ToyLib/Shaders/GL/ShadowMapping.frag) | [`Shadow_Mesh.vert`](../../../ToyLib/Shaders/VK/src/Shadow_Mesh.vert)（深度のみ） |
+| スキン付きメッシュのシャドウマップ | [`ShadowMapping_Skinned.vert`](../../../ToyLib/Shaders/GL/ShadowMapping_Skinned.vert) · [`ShadowMapping.frag`](../../../ToyLib/Shaders/GL/ShadowMapping.frag) | [`Shadow_SkinnedMesh.vert`](../../../ToyLib/Shaders/VK/src/Shadow_SkinnedMesh.vert)（深度のみ） |
 | 2D スプライト・UI | [`Sprite.vert`](../../../ToyLib/Shaders/GL/Sprite.vert) · [`Sprite.frag`](../../../ToyLib/Shaders/GL/Sprite.frag) | [`Sprite.vert`](../../../ToyLib/Shaders/VK/src/Sprite.vert) · [`Sprite.frag`](../../../ToyLib/Shaders/VK/src/Sprite.frag) |
 | 照明を使わない四角形 | [`UnlitQuad.vert`](../../../ToyLib/Shaders/GL/UnlitQuad.vert) · [`UnlitQuad.frag`](../../../ToyLib/Shaders/GL/UnlitQuad.frag) | [`UnlitQuad.vert`](../../../ToyLib/Shaders/VK/src/UnlitQuad.vert) · [`UnlitQuad.frag`](../../../ToyLib/Shaders/VK/src/UnlitQuad.frag) |
 | 照明を使わない線・ワイヤーフレーム | [`UnlitWire.vert`](../../../ToyLib/Shaders/GL/UnlitWire.vert) · [`UnlitWire.frag`](../../../ToyLib/Shaders/GL/UnlitWire.frag) | [`UnlitWire.vert`](../../../ToyLib/Shaders/VK/src/UnlitWire.vert) · [`UnlitWire.frag`](../../../ToyLib/Shaders/VK/src/UnlitWire.frag) |

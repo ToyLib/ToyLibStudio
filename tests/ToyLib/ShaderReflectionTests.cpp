@@ -43,6 +43,8 @@ int main(int argc, char** argv)
     for (auto make : {MakeShadowMesh, MakeShadowSkinnedMesh})
     {
         const auto shadow = make(argv[1]);
+        CHECK(shadow.fsPath.empty() && shadow.colorAttachmentCount == 0);
+        CHECK(shadow.depthTest && shadow.depthWrite);
         CHECK(shadow.frontFace == VK_FRONT_FACE_CLOCKWISE);
         CHECK(shadow.cullMode == VK_CULL_MODE_BACK_BIT);
     }
@@ -51,12 +53,16 @@ int main(int argc, char** argv)
     {
         auto d = make(argv[1]);
         checked.insert(d.vsPath);
-        checked.insert(d.fsPath);
         std::vector<VkVertexInputBindingDescription> bindings;
         std::vector<VkVertexInputAttributeDescription> attrs;
         VKPipeline::BuildVertexInput(d.layout, bindings, attrs);
         CHECK(Check(d.vsPath, Read(d.vsPath), VK_SHADER_STAGE_VERTEX_BIT, d.setLayouts, d.pushConstants, 0, attrs));
-        CHECK(Check(d.fsPath, Read(d.fsPath), VK_SHADER_STAGE_FRAGMENT_BIT, d.setLayouts, d.pushConstants));
+        CHECK(!d.colorAttachmentCount || !d.fsPath.empty());
+        if (!d.fsPath.empty())
+        {
+            checked.insert(d.fsPath);
+            CHECK(Check(d.fsPath, Read(d.fsPath), VK_SHADER_STAGE_FRAGMENT_BIT, d.setLayouts, d.pushConstants));
+        }
     }
     CHECK(Parse(Read(MakeMesh(argv[1]).fsPath), m, error));
     auto& scene = m.bindings.at(0).block.children;

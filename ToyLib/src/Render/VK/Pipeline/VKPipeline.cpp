@@ -136,7 +136,10 @@ bool VKPipeline::Create(VkDevice device,
         return false;
     }
 
-    if (desc.vsPath.empty() || desc.fsPath.empty())
+    // A depth-only pass can use fixed-function depth without a fragment stage.
+    const bool hasFragment = !desc.fsPath.empty();
+    const bool depthOnly = formats.color == VK_FORMAT_UNDEFINED && desc.colorAttachmentCount == 0;
+    if (desc.vsPath.empty() || (!hasFragment && !depthOnly))
     {
         toy::LogError("[VKPipeline] Create failed: shader path is empty");
         return false;
@@ -149,7 +152,7 @@ bool VKPipeline::Create(VkDevice device,
         return false;
     }
     std::vector<uint8_t> fsBytes;
-    if (!vkutil::ReadFileBinary(desc.fsPath, fsBytes))
+    if (hasFragment && !vkutil::ReadFileBinary(desc.fsPath, fsBytes))
     {
         toy::LogError("Cannot read shader %s", desc.fsPath.c_str());
         return false;
@@ -163,7 +166,7 @@ bool VKPipeline::Create(VkDevice device,
     {
         return false;
     }
-    if (!reflection::Check(desc.fsPath, fsBytes, VK_SHADER_STAGE_FRAGMENT_BIT,
+    if (hasFragment && !reflection::Check(desc.fsPath, fsBytes, VK_SHADER_STAGE_FRAGMENT_BIT,
                            desc.setLayouts, desc.pushConstants))
     {
         return false;
@@ -181,8 +184,8 @@ bool VKPipeline::Create(VkDevice device,
         return false;
     }
 
-    VkShaderModule fs = vkutil::CreateShaderModule(device, fsBytes);
-    if (fs == VK_NULL_HANDLE)
+    VkShaderModule fs = hasFragment ? vkutil::CreateShaderModule(device, fsBytes) : VK_NULL_HANDLE;
+    if (hasFragment && fs == VK_NULL_HANDLE)
     {
         toy::LogError("[VKPipeline] CreateShaderModule failed: %s", desc.fsPath.c_str());
         vkDestroyShaderModule(device, vs, nullptr);
@@ -343,7 +346,7 @@ bool VKPipeline::Create(VkDevice device,
     //----------------------------------------------------------
     VkGraphicsPipelineCreateInfo gp{};
     gp.sType               = VK_STRUCTURE_TYPE_GRAPHICS_PIPELINE_CREATE_INFO;
-    gp.stageCount          = 2;
+    gp.stageCount          = hasFragment ? 2 : 1;
     gp.pStages             = stages;
     gp.pVertexInputState   = &vi;
     gp.pInputAssemblyState = &ia;

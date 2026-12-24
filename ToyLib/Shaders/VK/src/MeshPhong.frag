@@ -218,7 +218,8 @@ float ShadowPCF_3x3(sampler2DShadow smp, mat4 lightVP, vec3 worldPos, float shad
         for (int x=-1; x<=1; ++x)
         {
             vec2 offset = vec2(x,y) * texelSize;
-            sum += texture(smp, vec3(uv + offset, refZ));
+            // 影マップは単一 mip。分岐内でも暗黙の微分に依存しない。
+            sum += textureLod(smp, vec3(uv + offset, refZ), 0.0);
         }
     }
 
@@ -233,11 +234,22 @@ float ComputeShadow(float camDist)
     float strength = uScene.shadowParams.z;
     float bias     = uScene.shadowParams.w;
 
-    float s0 = ShadowPCF_3x3(uShadowMap0, uScene.shadowVP0, vWorldPos, bias);
-    float s1 = ShadowPCF_3x3(uShadowMap1, uScene.shadowVP1, vWorldPos, bias);
+    if (strength == 0.0) return 1.0;
 
-    float t = smoothstep(split0 - blend, split0 + blend, camDist);
-    float shadowFactor = mix(s0, s1, t);
+    // 近景と遠景の境界だけ両方の 3x3 PCF を評価する。
+    float t = blend > 0.0 ? smoothstep(split0 - blend, split0 + blend, camDist)
+                          : step(split0, camDist);
+    float shadowFactor;
+    if (t <= 0.0)
+        shadowFactor = ShadowPCF_3x3(uShadowMap0, uScene.shadowVP0, vWorldPos, bias);
+    else if (t >= 1.0)
+        shadowFactor = ShadowPCF_3x3(uShadowMap1, uScene.shadowVP1, vWorldPos, bias);
+    else
+    {
+        float s0 = ShadowPCF_3x3(uShadowMap0, uScene.shadowVP0, vWorldPos, bias);
+        float s1 = ShadowPCF_3x3(uShadowMap1, uScene.shadowVP1, vWorldPos, bias);
+        shadowFactor = mix(s0, s1, t);
+    }
 
     // strength = 0 で影なし、1 で shadowFactor をそのまま使う
     return mix(1.0, shadowFactor, strength);

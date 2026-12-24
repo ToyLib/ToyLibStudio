@@ -402,7 +402,6 @@ VKPipelineDesc MakeShadowMesh(const std::string& base)
 {
     VKPipelineDesc d{};
     d.vsPath = base + "Shadow_Mesh.vert.spv";
-    d.fsPath = base + "Shadow_Mesh.frag.spv";
     d.layout = VKPipelineDesc::VertexLayout::Mesh_Pos3;
 
     SetupShadowCommon(d);
@@ -413,7 +412,6 @@ VKPipelineDesc MakeShadowSkinnedMesh(const std::string& base)
 {
     VKPipelineDesc d{};
     d.vsPath = base + "Shadow_SkinnedMesh.vert.spv";
-    d.fsPath = base + "Shadow_SkinnedMesh.frag.spv";
     d.layout = VKPipelineDesc::VertexLayout::Skinned_Pos3_Bone4U32_Weight4;
 
     SetupShadowCommon(d);
