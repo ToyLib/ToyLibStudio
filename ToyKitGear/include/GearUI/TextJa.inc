@@ -468,6 +468,7 @@
 {"Group Behavior", "全体の振る舞い"},
 {"Group respawn (sec)", "グループの復活時間 (秒)"},
 {"Group", "グループ"},
+{"Upload and Compute included in GPU Frame only", "転送と計算は GPU 全体の時間にのみ含みます"},
 {"Grouped by render target", "描画先ごとにまとめています"},
 {"Guides", "ガイド"},
 {"HUD *", "HUD *"},

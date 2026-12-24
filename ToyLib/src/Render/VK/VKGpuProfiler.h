@@ -29,7 +29,9 @@ public:
         // KosmicKrisp coalesces timestamps within a dynamic rendering scope.
         if (mBits && mPeriod > 0)
         {
-            Configure(GpuProfileMode::Passes, std::string_view(driver.driverName) == "KosmicKrisp");
+            // Extra stamps around transfer/compute can also corrupt subsequent pass times.
+            const bool kosmic = std::string_view(driver.driverName) == "KosmicKrisp";
+            Configure(GpuProfileMode::Passes, kosmic, kosmic);
         }
     }
 

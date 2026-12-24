@@ -679,6 +679,16 @@ static void TestGpuProfile()
     auto old = timer.sample;
     timer.Advance();
     timer.sample.frame++;
+    // A backwards pass or frame timestamp must not overwrite the previous result.
+    ticks.fill(10);
+    ticks[2] = 9;
+    timer.Publish(timer.sample, ticks, 64, 1);
+    CHECK(timer.Profile().latest.frame == 1 && timer.Profile().missed == 1);
+    ticks[2] = 10;
+    ticks.back() = 9;
+    timer.Publish(timer.sample, ticks, 64, 1);
+    CHECK(timer.Profile().latest.frame == 1 && timer.Profile().missed == 2);
+    ticks.back() = 12;
     timer.Publish(timer.sample, ticks, 64, 1);
     timer.Publish(old, ticks, 8, 1);
     CHECK(timer.Profile().latest.frame == 2);

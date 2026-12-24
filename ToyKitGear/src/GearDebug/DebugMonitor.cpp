@@ -250,6 +250,10 @@ void DebugMonitor::DrawGpuProfile()
         {
             ImGui::TextDisabled("%s", Tr("Grouped by render target"));
         }
+        if (profile.graphicsPassesOnly)
+        {
+            ImGui::TextDisabled("%s", Tr("Upload and Compute included in GPU Frame only"));
+        }
         for (unsigned i = 0; i < result.count; ++i)
         {
             const auto& pass = result.passes[i];

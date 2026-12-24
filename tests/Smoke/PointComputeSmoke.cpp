@@ -217,7 +217,8 @@ struct ComputeSmoke final : toygen::App
                     if (profile.mode == toy::GpuProfileMode::Passes)
                     {
                         CHECK(profile.latest.count > 0);
-                        CHECK(std::string_view(profile.latest.passes[0].name) == "Compute");
+                        const bool compute = std::string_view(profile.latest.passes[0].name) == "Compute";
+                        CHECK(compute == !profile.graphicsPassesOnly);
                     }
                 }
                 compute->Dispatch(.25f); // This queued job must be cancelled by Reset.

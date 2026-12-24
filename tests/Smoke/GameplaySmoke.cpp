@@ -1,3 +1,4 @@
+#include "Graphics/Mesh/UnlitMeshComponent.h"
 #include "FieldSmoke.h"
 #include "Graphics/Light/PointLightComponent.h"
 #include "Graphics/Light/SpotLightComponent.h"
@@ -2590,6 +2591,19 @@ void CheckFieldBoundary(toy::Application& app)
     smoke::Field field;
     field.Init({&app});
     CHECK(field.hero && field.GetPlayArea());
+    {
+        using Section = toy::UnlitMeshComponent;
+        auto* actors = app.GetActorManager();
+        const auto before = actors->ActorsWith<Section>().size();
+        field.GetStage().CreatePlayAreaBoundary(Vector3::UnitX);
+        const auto after = actors->ActorsWith<Section>();
+        CHECK(after.size() == before + 1);
+        const auto sections = after.back().Resolve()->GetAllComponents<Section>();
+        CHECK(!sections.empty());
+        for (auto* section : sections) CHECK(section->GetDisableFrustumCulling());
+        field.GetStage().UpdatePlayAreaBoundary(field.GetPlayArea()->min);
+        CHECK(std::ranges::any_of(sections, [](auto* s) { return s->GetAlphaMultiplier() > 0.f; }));
+    }
     CHECK(field.CaptureActor("FieldMirror") && field.CaptureActor("FieldWater"));
     CHECK(!field.StaticObjects().contains("Capture/PlayerCamera"));
     field.RefreshStudioObjects();

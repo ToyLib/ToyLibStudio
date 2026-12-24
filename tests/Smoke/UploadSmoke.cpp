@@ -209,7 +209,9 @@ struct UploadSmoke final : toy::Application
                      static_cast<unsigned long long>(stats.bytes - baseline.bytes));
         if (profile && GetRenderer()->GetGpuProfile().mode == toy::GpuProfileMode::Passes)
         {
-            CHECK(sawUpload);
+            const auto& gpu = GetRenderer()->GetGpuProfile();
+            CHECK(gpu.latest.count > 0);
+            CHECK(sawUpload == !gpu.graphicsPassesOnly);
         }
         capture.rt.reset();
         textures = {};

@@ -31,6 +31,7 @@ struct GpuProfile
     GpuProfileMode capability{}, mode{};
     uint64_t frame{}, session{}, missed{};
     bool groupColorScopes{};
+    bool graphicsPassesOnly{};
     GpuSample latest{};
 };
 
@@ -41,12 +42,13 @@ public:
     virtual ~GpuProfiler() = default;
     const GpuProfile& Profile() const { return mProfile; }
 
-    void Configure(GpuProfileMode capability, bool groupColorScopes = false)
+    void Configure(GpuProfileMode capability, bool groupColorScopes = false, bool graphicsPassesOnly = false)
     {
         mActive = nullptr;
         mProfile = {};
         mProfile.capability = capability;
         mProfile.groupColorScopes = groupColorScopes;
+        mProfile.graphicsPassesOnly = graphicsPassesOnly;
     }
 
     void SetMode(GpuProfileMode requested)
@@ -114,6 +116,19 @@ public:
             return;
         }
         const uint64_t mask = UINT64_MAX >> (64 - bits);
+        // Ordered timestamps may wrap once. A backwards step otherwise looks like
+        // an enormous unsigned duration. Preserve the last good sample on failure.
+        uint64_t previous = 0;
+        for (unsigned i = 1; i < sample.QueryCount(); ++i)
+        {
+            const uint64_t elapsed = (ticks[i] - ticks[0]) & mask;
+            if (elapsed < previous || (bits == 64 && elapsed > INT64_MAX))
+            {
+                Miss();
+                return;
+            }
+            previous = elapsed;
+        }
         auto duration = [&](unsigned a, unsigned b) {
             return ((ticks[b] - ticks[a]) & mask) * period / 1e6;
         };

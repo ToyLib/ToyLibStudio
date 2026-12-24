@@ -85,6 +85,8 @@ void SceneStage::CreatePlayAreaBoundary(const Vector3& color, bool followPlayer)
             if (!triangles.empty())
             {
                 auto* mesh = actor->CreateComponent<UnlitMeshComponent>(100, VisualLayer::Effect3D);
+                // 境界線専用 Actor に判定用の体積はない。各区間の表示はプレイヤーとの距離で決める。
+                mesh->SetDisableFrustumCulling(true);
                 mesh->SetStyle({.color = color, .depthWrite = false, .useFog = true});
                 mesh->SetAlphaMultiplier(0.0f);
                 mesh->SetTriangles(triangles);

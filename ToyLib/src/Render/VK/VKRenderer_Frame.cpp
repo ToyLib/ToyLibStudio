@@ -132,9 +132,10 @@ bool VKRenderer::BeginFrame()
     //---------------------------------------------------------
     // Compute updates before rendering
     static_cast<VKGpuProfiler&>(*mProfiler).Begin(mFrame);
+    const bool timePreparation = !mProfiler->Profile().graphicsPassesOnly;
     if (mContext.Uploads().Pending())
     {
-        const bool uploadTimed = mProfiler->BeginPass("Upload");
+        const bool uploadTimed = timePreparation && mProfiler->BeginPass("Upload");
         mContext.Uploads().Record(mFrame.Commands());
         if (uploadTimed)
         {
@@ -143,7 +144,7 @@ bool VKRenderer::BeginFrame()
     }
     if (!mComputeQueue.Empty())
     {
-        const bool timed = mProfiler->BeginPass("Compute");
+        const bool timed = timePreparation && mProfiler->BeginPass("Compute");
         mComputeQueue.RecordAll(mFrame.Commands());
 
         //---------------------------------------------------------
