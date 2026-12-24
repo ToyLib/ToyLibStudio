@@ -92,7 +92,7 @@
       ]
     }
   ],
-  "model": "ToyKit/Models/Hero/hero_m.gltf",
+  "model": "Assets/Momotaro/Momotaro.gltf",
   "motions": {
     "alert": 17,
     "attack": 13,

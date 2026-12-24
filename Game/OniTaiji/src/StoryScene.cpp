@@ -10,7 +10,7 @@ void StoryScene::DefineWorld()
     // ここで必要なのは立ち姿のアニメーションだけなので、操作用の Player は生成しない。
     auto a = CreateActor<toy::Actor>();
     auto mesh = a->CreateComponent<toy::SkeletalMeshComponent>();
-    mesh->SetMesh(GetApp()->GetAssetManager()->GetMesh(toy::Mount::ToyKit, "Models/Hero/hero_m.gltf"));
+    mesh->SetMesh(GetApp()->GetAssetManager()->GetMesh(toy::Mount::Assets, "Momotaro/Momotaro.gltf"));
     a->SetScale(1.0f);
     a->SetPosition(Vector3(0.0f, 0.0f, 0.0f));
     Quaternion q = Quaternion::Identity;
