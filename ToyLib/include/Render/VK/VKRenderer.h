@@ -143,7 +143,7 @@ public:
     void DrawBucket_Sky(const std::vector<uint32_t>& bucket);
     void DrawBucket_OverlayScreen(const std::vector<uint32_t>& bucket);
 
-    PipelineHandle GetMeshPipeline(const RenderItem& item) override;
+    PipelineHandle GetDrawPipeline(const RenderItem& item, const std::string& glProgram = {}) override;
     PipelineHandle GetPipelineHandle(const std::string& name) override;
     uint64_t GetPipelineSortKey(const PipelineHandle& h) const override;
 
@@ -171,10 +171,6 @@ public:
     void UpdateSceneUBO_World();                       // mSceneUniformWorld
     void UpdateSceneUBO_UI(const Matrix4& uiViewProj); // mSceneUniformUI
 
-    VkDescriptorPool GetDescriptorPool() const
-    {
-        return mDescPool;
-    }
     VkCommandBuffer GetCurrentCommandBuffer() const
     {
         return mFrame.Commands();

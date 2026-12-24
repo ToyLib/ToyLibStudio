@@ -146,7 +146,6 @@ void PulseComponent::GatherRenderItems(RenderQueue& queue)
     auto* renderer = GetOwner()->GetApp()->GetRenderer();
     RenderItem draw{};
     draw.type = RenderItemType::UnlitQuad;
-    draw.pipeline = renderer->GetPipelineHandle("UnlitQuad");
     draw.texture = renderer->ToHandle(GetTexture());
     draw.layer = GetLayer();
     draw.drawOrder = GetDrawOrder();
@@ -157,11 +156,13 @@ void PulseComponent::GatherRenderItems(RenderQueue& queue)
     draw.geometry.ptr = mVertexArray.get();
     draw.indexCount = static_cast<int>(mVertexArray->GetNumIndices());
 
+    draw.pipeline = renderer->GetDrawPipeline(draw, "UnlitQuad");
     auto halo = draw;
     halo.geometry = renderer->GetSurfaceQuadHandle();
     halo.texture = renderer->ToHandle(mHaloTexture);
     halo.indexCount = 6;
     halo.blend = BlendMode::Additive;
+    halo.pipeline = renderer->GetDrawPipeline(halo, "UnlitQuad");
     const auto& invView = renderer->GetInvViewMatrix();
     const auto forward = invView.GetZAxis();
     // 光はカメラを向く板に描き、波紋のリングは発生時に指定された向きのまま広げる。

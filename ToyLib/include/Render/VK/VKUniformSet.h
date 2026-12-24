@@ -41,11 +41,6 @@ public:
         return !mUBO.empty();
     }
 
-    size_t FrameCount() const
-    {
-        return mUBO.size();
-    }
-
 private:
     size_t mSize {};
     std::vector<void*> mMapped;

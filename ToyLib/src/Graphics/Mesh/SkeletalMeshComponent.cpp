@@ -189,7 +189,7 @@ void SkeletalMeshComponent::GatherRenderItems(RenderQueue& queue)
         // payload
         it.payloadIndex = payloadIndexWorld;
 
-        it.pipeline = renderer->GetMeshPipeline(it);
+        it.pipeline = renderer->GetDrawPipeline(it);
         queue.Push(it);
 
         //=====================================================
@@ -217,7 +217,7 @@ void SkeletalMeshComponent::GatherRenderItems(RenderQueue& queue)
             ghost.paletteCount  = part.paletteCount;
             ghost.payloadIndex  = queue.PushSkinnedMeshPayload(tp);
 
-            ghost.pipeline = renderer->GetMeshPipeline(ghost);
+            ghost.pipeline = renderer->GetDrawPipeline(ghost);
             queue.Push(ghost);
         }
 
@@ -251,7 +251,7 @@ void SkeletalMeshComponent::GatherRenderItems(RenderQueue& queue)
             // payload 差し替え
             ol.payloadIndex = payloadIndexOutline;
 
-            ol.pipeline = renderer->GetMeshPipeline(ol);
+            ol.pipeline = renderer->GetDrawPipeline(ol);
             queue.Push(ol);
         }
     }
@@ -316,7 +316,7 @@ void SkeletalMeshComponent::GatherShadowItems(RenderQueue& queue)
         it.cull       = CullMode::Back;
         it.frontFace  = FrontFace::CCW;
 
-        it.pipeline = renderer->GetMeshPipeline(it);
+        it.pipeline = renderer->GetDrawPipeline(it);
         queue.Push(it);
     }
 }

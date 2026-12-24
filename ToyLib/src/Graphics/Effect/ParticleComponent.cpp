@@ -95,7 +95,6 @@ void ParticleComponent::GatherRenderItems(RenderQueue& queue)
     item.depthWrite = false;
     item.blend = desc.render.additive ? BlendMode::Additive : BlendMode::Alpha;
     item.frontFace = FrontFace::CCW;
-    item.pipeline = renderer.GetPipelineHandle("Particle");
     item.texture.ptr = GetTexture().get();
     item.textureUnit = 0;
     item.world = Matrix4::Identity;
@@ -103,6 +102,7 @@ void ParticleComponent::GatherRenderItems(RenderQueue& queue)
     item.instanceCount = static_cast<int>(desc.emission.capacity);
     item.topology = PrimitiveTopology::Triangles;
     item.indexCount = 6;
+    item.pipeline = renderer.GetDrawPipeline(item, "Particle");
     queue.Push(item);
 }
 

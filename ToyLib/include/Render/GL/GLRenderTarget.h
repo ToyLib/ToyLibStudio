@@ -26,8 +26,6 @@ public:
     // 描画領域のサイズ変更に合わせて描画先を更新する。
     bool Resize(int w, int h) override;
 
-    uint32_t GetFBO() const { return mFBO; }
-
 private:
     uint32_t mFBO      { 0 };
     uint32_t mDepthRBO { 0 };

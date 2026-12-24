@@ -130,7 +130,6 @@ void BillboardComponent::GatherRenderItems(RenderQueue& out)
     it.layer     = mLayer;
     it.drawOrder = mDrawOrder;
 
-    it.pipeline = renderer->GetPipelineHandle(mPipelineName);
     it.viewProj = view * proj;
     it.world    = world;
 
@@ -155,6 +154,7 @@ void BillboardComponent::GatherRenderItems(RenderQueue& out)
     it.cull      = mAlphaMask ? CullMode::None : CullMode::Back;
     it.frontFace = FrontFace::CCW;
 
+    it.pipeline = renderer->GetDrawPipeline(it, mPipelineName);
     out.Push(it);
 }
 } // namespace toy

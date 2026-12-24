@@ -139,12 +139,10 @@ void WeatherOverlayComponent::GatherRenderItems(RenderQueue& outQueue)
 
     it.depthTest  = false;
     it.depthWrite = false;
-    it.blend      = BlendMode::Alpha;
 
     it.cull      = CullMode::None;
     it.frontFace = FrontFace::CCW;
 
-    it.pipeline     = renderer->GetPipelineHandle(mPipelineName);
     it.geometry.ptr = mVertexArray.get();
     it.indexCount   = mVertexArray->GetNumIndices();
 
@@ -156,6 +154,7 @@ void WeatherOverlayComponent::GatherRenderItems(RenderQueue& outQueue)
         it.blend = BlendMode::Additive;
     }
     
+    it.pipeline = renderer->GetDrawPipeline(it, mPipelineName);
     outQueue.Push(it);
 
 }

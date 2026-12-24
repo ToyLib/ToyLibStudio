@@ -426,9 +426,9 @@ void VKRenderer::DrawItem(const RenderItem& it, RenderPass pass, int cascadeInde
     }
 
     const auto& handle = it.pipeline;
-    const bool gathered = pass == it.pass && handle.IsValidVK() && handle.vkMeshName;
+    const bool gathered = pass == it.pass && handle.IsValidVK() && handle.vkResolvedName;
     const auto pipeline = gathered
-        ? VKResolvedPipeline{handle.vkMeshName, static_cast<VKPipeline*>(handle.ptrVKPipeline)}
+        ? VKResolvedPipeline{handle.vkResolvedName, static_cast<VKPipeline*>(handle.ptrVKPipeline)}
         : VKPipelineResolver::Resolve(mPipelines, it, pass);
     if (!pipeline.pipe)
     {
@@ -918,17 +918,13 @@ void VKRenderer::DrawItem_Particle(VkCommandBuffer cmd, const RenderItem& it, Vk
     AddDrawCall();
 }
 
-PipelineHandle VKRenderer::GetMeshPipeline(const RenderItem& item)
+PipelineHandle VKRenderer::GetDrawPipeline(const RenderItem& item, const std::string&)
 {
-    if (item.type != RenderItemType::Mesh && item.type != RenderItemType::SkinnedMesh)
-    {
-        return {};
-    }
     const auto selected = VKPipelineResolver::Resolve(mPipelines, item, item.pass);
     PipelineHandle handle{};
     handle.backend = PipelineBackend::VK;
     handle.ptrVKPipeline = selected.pipe;
-    handle.vkMeshName = selected.name;
+    handle.vkResolvedName = selected.name;
     return handle;
 }
 

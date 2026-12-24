@@ -138,9 +138,6 @@ void TextBillboardComponent::GatherRenderItems(RenderQueue& out)
     it.geometry   = renderer->GetSpriteQuadHandle();
     it.indexCount = 6;
 
-    // shader
-    it.pipeline = renderer->GetPipelineHandle(mPipelineName);
-
     // texture
     it.texture     = renderer->ToHandle(mTexture);
     it.textureUnit = 0;
@@ -161,6 +158,7 @@ void TextBillboardComponent::GatherRenderItems(RenderQueue& out)
     it.cull       = CullMode::None;
     it.frontFace  = FrontFace::CCW;
 
+    it.pipeline = renderer->GetDrawPipeline(it, mPipelineName);
     out.Push(it);
 }
 //==============================================================

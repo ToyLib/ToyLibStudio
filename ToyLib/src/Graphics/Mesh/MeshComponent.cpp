@@ -131,7 +131,7 @@ void MeshComponent::GatherRenderItems(RenderQueue& queue)
             it.material = renderer->ToHandle(material);
             it.texture.ptr = material->GetDiffuseMap().get();
 
-            it.pipeline = renderer->GetMeshPipeline(it);
+            it.pipeline = renderer->GetDrawPipeline(it);
             queue.Push(it);
         }
 
@@ -176,7 +176,7 @@ void MeshComponent::GatherRenderItems(RenderQueue& queue)
             o.material = renderer->ToHandle(material);
             o.texture.ptr = material->GetDiffuseMap().get();
 
-            o.pipeline = renderer->GetMeshPipeline(o);
+            o.pipeline = renderer->GetDrawPipeline(o);
             queue.Push(o);
         }
     };
@@ -242,7 +242,7 @@ void MeshComponent::GatherShadowItems(RenderQueue& queue)
         it.cull       = CullMode::Back;
         it.frontFace  = FrontFace::CCW;
 
-        it.pipeline = renderer->GetMeshPipeline(it);
+        it.pipeline = renderer->GetDrawPipeline(it);
         queue.Push(it);
     };
 

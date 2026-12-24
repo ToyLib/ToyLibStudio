@@ -38,7 +38,8 @@ GL 固有のコードは `#if TOY_ENABLE_OPENGL` で囲み、必要に応じて 
 | API | 挙動 |
 |---|---|
 | `RenderItem` / `RenderQueue::Push(item)` | 描画データを組み立て、キューへ登録します。 |
-| `RenderQueue::Sort()` / `Clear()` | 描画項目の整列とキューのクリアを行います。 |
+| `IRenderer::GetDrawPipeline(item, glProgram)` | パス・合成・深度・カリングを決めてから呼び、戻り値を `item.pipeline` に設定します。Mesh と SkinnedMesh では第2引数を省略します。 |
+| `RenderQueue::Clear()` | キューをクリアします。描画順は FrameQueueBuilder がパス別のインデックスを並べ替えて管理します。 |
 | `RenderItemPayloads.h` | スプライト、メッシュ、パーティクルなどの項目ごとに追加データを定義します。 |
 | `UploadPolyline(points, closed)` | 2点以上の折れ線を転送します。返されたジオメトリはフレーム内でのみ使用します。 |
 | `RequestSceneCapture(request)` | 次の `Draw()` でメイン描画の前にキャプチャを実行します。 |

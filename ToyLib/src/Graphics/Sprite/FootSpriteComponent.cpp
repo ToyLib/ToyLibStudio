@@ -241,9 +241,6 @@ void FootSpriteComponent::GatherRenderItems(RenderQueue& queue)
     it.geometry   = renderer->GetSurfaceQuadHandle();
     it.indexCount = 6;
 
-    // shader（Unlit 前提）
-    it.pipeline = renderer->GetPipelineHandle(mPipelineName);
-
     // 行ベクトルに対し、ビュー変換、射影変換の順に適用する。
     const Matrix4 view = renderer->GetViewMatrix();
     const Matrix4 proj = renderer->GetProjectionMatrix();
@@ -267,6 +264,7 @@ void FootSpriteComponent::GatherRenderItems(RenderQueue& queue)
     //   それ以外なら有効、が安全。
     it.payloadIndex = payloadIndex;
 
+    it.pipeline = renderer->GetDrawPipeline(it, mPipelineName);
     queue.Push(it);
 
     PostDraw();

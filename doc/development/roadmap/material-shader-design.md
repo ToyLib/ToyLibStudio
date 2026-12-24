@@ -81,11 +81,11 @@ M4 Pro で RenderTests、Field 3 枚、First Light 7 枚と所定の描画回数
 
 ### Phase 1〜2
 
-[ResolvedMeshMaterial](../../../ToyLib/include/Render/ResolvedMeshMaterial.h) は描画時の値を返し、Texture は Material からその呼び出し中だけ借りる。Material がなければ白、光沢 64、テクスチャなし。Material があればその既定値を含めてユーザーの指定を使う。GL は BindGLMaterial、VK は PushMeshMaterial に転送を集約した。GL の互換用 BindToShader は共通の材質値のみを転送する。描画側で管理する Toon、地面、透明度は変更しない。
+[ResolvedMeshMaterial](../../../ToyLib/include/Render/ResolvedMeshMaterial.h) は描画時の値を返し、Texture は Material からその呼び出し中だけ借りる。Material がなければ白、光沢 64、テクスチャなし。Material があればその既定値を含めてユーザーの指定を使う。GL は BindGLMaterial、VK は PushMeshMaterial に転送を集約した。後続のレンダラー整理で互換用の Material::BindToShader を廃止し、GL への転送は描画側だけで行う。描画側で管理する Toon、地面、透明度は変更しない。
 
 ### Phase 3
 
-[MeshShader.h](../../../ToyLib/src/Render/MeshShader.h) で用途を選び、描画状態を設定し終えた RenderItem に対して GetMeshPipeline を呼ぶ。GL の登録名は MeshProgramName に、VK の登録名は [VKMeshPipelineNames.h](../../../ToyLib/src/Render/VK/Pipeline/VKMeshPipelineNames.h) に集約した。VK は実際のパスを優先して描画直前にも解決する。キューのハンドルはそのフレーム内だけで使う。従来の GetPipelineHandle も利用可能。
+[MeshShader.h](../../../ToyLib/src/Render/MeshShader.h) で用途を選び、描画状態を設定し終えた RenderItem に対して GetDrawPipeline を呼ぶ。GL の登録名は MeshProgramName に、VK の登録名は [VKMeshPipelineNames.h](../../../ToyLib/src/Render/VK/Pipeline/VKMeshPipelineNames.h) に集約した。VK は同一パスでは解決済みのハンドルを再利用する。影生成などパスが異なる場合や未解決の場合は、実際のパスで描画直前に解決する。キューのハンドルはそのフレーム内だけで使う。従来の GetPipelineHandle も利用可能。
 
 | 用途 | GL | VK |
 | --- | --- | --- |

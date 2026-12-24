@@ -88,9 +88,26 @@ void NineSliceSpriteComponent::GatherRenderItems(RenderQueue& out)
     //----------------------------------------------------------
     // 3x3 の各ピースを Sprite として積む
     //----------------------------------------------------------
-    const auto geometry = renderer->GetSpriteQuadHandle();
-    const auto pipeline = renderer->GetPipelineHandle("Sprite");
-    const auto texture = renderer->ToHandle(mTexture);
+    RenderItem it;
+    it.type         = RenderItemType::Sprite;
+    it.layer        = GetLayer();
+    it.drawOrder    = GetDrawOrder();
+
+    it.depthTest  = false;
+    it.depthWrite = false;
+    it.cull       = CullMode::Back;
+    it.frontFace  = FrontFace::CCW;
+    it.blend      = mIsBlendAdd ? BlendMode::Additive : BlendMode::Alpha;
+
+    it.geometry   = renderer->GetSpriteQuadHandle();
+    it.indexCount = 6;
+
+    it.pass = RenderPass::UI;
+    it.pipeline = renderer->GetDrawPipeline(it, "Sprite");
+    it.viewProj = viewProj;
+    it.texture = renderer->ToHandle(mTexture);
+    it.textureUnit = 0;
+
     for (int row = 0; row < 3; ++row)
     {
         for (int col = 0; col < 3; ++col)
@@ -123,30 +140,8 @@ void NineSliceSpriteComponent::GatherRenderItems(RenderQueue& out)
             sp.uvScale  = Vector2(us[col + 1] - us[col], vs[row + 1] - vs[row]);
             const uint32_t payloadIdx = out.PushSpritePayload(sp);
 
-            RenderItem it;
-            it.type         = RenderItemType::Sprite;
-            it.layer        = GetLayer();
-            it.drawOrder    = GetDrawOrder();
             it.payloadIndex = payloadIdx;
-
-            it.depthTest  = false;
-            it.depthWrite = false;
-            it.cull       = CullMode::Back;
-            it.frontFace  = FrontFace::CCW;
-            it.blend      = mIsBlendAdd ? BlendMode::Additive : BlendMode::Alpha;
-
-            it.geometry   = geometry;
-            it.indexCount = 6;
-
-            it.pipeline = pipeline;
             it.world    = world;
-            it.viewProj = viewProj;
-
-            it.texture     = texture;
-            it.textureUnit = 0;
-
-            it.pass = RenderPass::UI;
-
             out.Push(it);
         }
     }

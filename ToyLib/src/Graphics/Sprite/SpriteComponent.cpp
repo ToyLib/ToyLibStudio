@@ -114,7 +114,6 @@ void SpriteComponent::GatherRenderItems(RenderQueue& out)
     it.geometry   = renderer->GetSpriteQuadHandle();
     it.indexCount = 6;
 
-    it.pipeline = renderer->GetPipelineHandle("Sprite");
     it.world    = world;
     it.viewProj = viewProj;
 
@@ -122,8 +121,7 @@ void SpriteComponent::GatherRenderItems(RenderQueue& out)
     it.textureUnit = 0;
     
     it.pass = RenderPass::UI;
-
-
+    it.pipeline = renderer->GetDrawPipeline(it, "Sprite");
     out.Push(it);
 }
 

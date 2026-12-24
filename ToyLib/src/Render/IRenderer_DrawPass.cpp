@@ -18,10 +18,14 @@
 
 namespace toy {
 
-PipelineHandle IRenderer::GetMeshPipeline(const RenderItem& item)
+PipelineHandle IRenderer::GetDrawPipeline(const RenderItem& item, const std::string& glProgram)
 {
     const auto* name = MeshProgramName(SelectMeshShader(item.type, item.pass));
-    return name ? GetPipelineHandle(name) : PipelineHandle{};
+    if (name)
+    {
+        return GetPipelineHandle(name);
+    }
+    return glProgram.empty() ? PipelineHandle{} : GetPipelineHandle(glProgram);
 }
 
 

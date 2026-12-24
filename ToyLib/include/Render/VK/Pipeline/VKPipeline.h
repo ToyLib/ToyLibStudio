@@ -138,11 +138,6 @@ public:
         return mSetLayouts[setIndex];
     }
 
-    uint32_t GetSetLayoutCount() const
-    {
-        return (uint32_t)mSetLayouts.size();
-    }
-
     // 描画と Shader Reflection の検査で同じ頂点属性を使い、定義のずれを防ぐ。
     static void BuildVertexInput(VKPipelineDesc::VertexLayout layout,
                                  std::vector<VkVertexInputBindingDescription>& outBindings,

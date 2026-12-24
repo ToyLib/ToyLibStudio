@@ -9,7 +9,7 @@
 
 namespace toy {
 
-// 描画要求を集め、レンダラーが各描画パスで処理できる順に整理する。
+// 描画要求を登録順に保持する。描画順は FrameQueueBuilder がインデックスで管理する。
 class RenderQueue
 {
 public:
@@ -62,8 +62,6 @@ public:
     const OverlayPayload&     GetOverlayPayload(uint32_t idx) const     { SDL_assert(idx < mOverlay.size());  return mOverlay[idx]; }
     const DebugPayload&       GetDebugPayload(uint32_t idx) const       { SDL_assert(idx < mDebug.size());    return mDebug[idx]; }
     const SurfacePayload&     GetSurfacePayload(uint32_t idx) const     { SDL_assert(idx < mSurface.size());  return mSurface[idx]; }
-
-    void Sort();
 
 private:
     std::vector<RenderItem> mItems;

@@ -34,7 +34,7 @@ struct PipelineHandle
 
     // VK（VKPipelineのラッパーを指す）
     void* ptrVKPipeline { nullptr };
-    const char* vkMeshName {}; // static resolver name for gathered mesh pipelines
+    const char* vkResolvedName {}; // 描画状態から解決した場合のみ設定。名前は静的領域を参照する。
 
     bool IsValidGL() const { return (backend == PipelineBackend::GL) && (ptrGLShader != nullptr); }
     bool IsValidVK() const { return (backend == PipelineBackend::VK) && (ptrVKPipeline != nullptr); }

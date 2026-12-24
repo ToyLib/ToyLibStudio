@@ -118,13 +118,13 @@ void WireframeComponent::QueueSegments(RenderQueue& queue, const VisualComponent
     item.topology = PrimitiveTopology::Lines;
     item.vertexCount = indexed ? 0 : static_cast<int>(geometry.GetNumVerts());
     item.indexCount = indexed ? static_cast<int>(geometry.GetNumIndices()) : 0;
-    item.pipeline = renderer->GetPipelineHandle(pipeline);
     item.world = world;
     item.viewProj = renderer->GetViewMatrix() * renderer->GetProjectionMatrix();
     item.blend = BlendMode::Alpha;
     item.depthWrite = depthWrite;
     item.cull = CullMode::None;
     item.payloadIndex = queue.PushDebugPayload({color, visual.GetAlphaMultiplier()});
+    item.pipeline = renderer->GetDrawPipeline(item, pipeline);
     queue.Push(item);
 }
 

@@ -16,16 +16,6 @@ class Material
 public:
     Material();
 
-#if TOY_ENABLE_OPENGL
-    // OpenGL のシェーダーに材質を設定する。textureUnit はベースマップの割り当て先。
-    //   textureUnit … DiffuseMap を貼るスロット番号（通常 0）
-    void BindToShader(std::shared_ptr<class GLShader> shader,
-                      int textureUnit = 0) const;
-
-    void BindToShader(class GLShader* shader,
-                      int textureUnit = 0) const;
-
-#endif
     //--- テクスチャ関連 ------------------------------------
     void SetDiffuseMap(std::shared_ptr<class Texture> tex)
     {

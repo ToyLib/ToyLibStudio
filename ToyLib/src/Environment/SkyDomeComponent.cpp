@@ -68,7 +68,6 @@ void SkyDomeComponent::GatherRenderItems(RenderQueue& outQueue)
     it.cull       = CullMode::None;
     it.frontFace  = FrontFace::CCW;
 
-    it.pipeline   = renderer->GetPipelineHandle(mPipelineName);
     it.geometry.ptr = mSkyVAO.get();
 
     it.world    = world;
@@ -81,6 +80,7 @@ void SkyDomeComponent::GatherRenderItems(RenderQueue& outQueue)
     FillSkyPayload(sky);
     it.payloadIndex = outQueue.PushSkyDomePayload(sky);
 
+    it.pipeline = renderer->GetDrawPipeline(it, mPipelineName);
     outQueue.Push(it);
 }
 } // namespace toy

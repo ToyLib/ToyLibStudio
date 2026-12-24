@@ -1,6 +1,7 @@
 #include "TestSupport.h"
 #include "Asset/Audio/Music.h"
 #include <cstring>
+#include <string_view>
 #include <AL/alc.h>
 #include <AL/al.h>
 #include "Asset/AssetManager.h"
@@ -44,7 +45,7 @@ struct ProbeMesh final : toy::MeshComponent
         item.geometry.ptr = skin.get();
         item.matrixPalette = &bone;
         item.paletteCount = 1;
-        item.pipeline = GetOwner()->GetApp()->GetRenderer()->GetMeshPipeline(item);
+        item.pipeline = GetOwner()->GetApp()->GetRenderer()->GetDrawPipeline(item);
     }
 };
 
@@ -62,11 +63,17 @@ struct MaterialSmoke final : toy::Application
         auto* renderer = GetRenderer();
         RenderItem item{};
         auto expect = [&](const char* gl, const char* vk) {
-            const auto handle = renderer->GetMeshPipeline(item);
+            const auto handle = item.type == RenderItemType::Mesh || item.type == RenderItemType::SkinnedMesh
+                ? renderer->GetDrawPipeline(item) : renderer->GetDrawPipeline(item, gl);
             const auto registered = renderer->GetPipelineHandle(RenderBackendState::Get().IsVK() ? vk : gl);
             CHECK(handle.IsValid() && registered.IsValid());
             CHECK(handle.ptrGLShader == registered.ptrGLShader);
             CHECK(handle.ptrVKPipeline == registered.ptrVKPipeline);
+            CHECK(!registered.vkResolvedName);
+            if (handle.IsValidVK())
+            {
+                CHECK(handle.vkResolvedName && std::string_view(handle.vkResolvedName) == vk);
+            }
         };
         item.type = RenderItemType::Mesh;
         expect("Mesh", "Mesh");
@@ -90,6 +97,23 @@ struct MaterialSmoke final : toy::Application
         expect("Skinned", "SkinnedMesh");
         item.depthWrite = false;
         expect("Skinned", "SkinnedMesh_Add");
+
+        item.type = RenderItemType::Sprite;
+        item.pass = RenderPass::UI;
+        expect("Sprite", "Sprite_Add");
+        item.blend = BlendMode::Alpha;
+        expect("Sprite", "Sprite");
+        item.type = RenderItemType::UnlitQuad;
+        item.pass = RenderPass::World;
+        item.blend = BlendMode::Opaque;
+        item.depthWrite = true;
+        expect("UnlitQuad", "UnlitQuad_Mask");
+        item.depthWrite = false;
+        item.blend = BlendMode::Additive;
+        expect("UnlitQuad", "UnlitQuad_Add");
+        item.type = RenderItemType::Particle;
+        item.blend = BlendMode::Alpha;
+        expect("Particle", "Particle_Alpha");
     }
 
     // 音声デバイスを使える環境でのみ実行する。再生音量はどちらもゼロ。

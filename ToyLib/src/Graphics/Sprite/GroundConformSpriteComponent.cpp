@@ -474,8 +474,6 @@ void GroundConformSpriteComponent::GatherRenderItems(RenderQueue& queue)
     it.geometry.ptr = mGridVAO.get();
     it.indexCount   = static_cast<int>(mGridVAO->GetNumIndices());
 
-    it.pipeline = renderer->GetPipelineHandle(mPipelineName);
-
     const Matrix4 view = renderer->GetViewMatrix();
     const Matrix4 proj = renderer->GetProjectionMatrix();
     it.viewProj = view * proj;
@@ -494,6 +492,7 @@ void GroundConformSpriteComponent::GatherRenderItems(RenderQueue& queue)
 
     it.payloadIndex = payloadIndex;
 
+    it.pipeline = renderer->GetDrawPipeline(it, mPipelineName);
     queue.Push(it);
 }
 

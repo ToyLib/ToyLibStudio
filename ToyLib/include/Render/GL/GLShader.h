@@ -40,8 +40,6 @@ public:
         GLenum bufferMode = GL_INTERLEAVED_ATTRIBS
     );
 
-    GLuint GetProgramID() const { return mShaderProgramID; }
-    
     // シェーダプログラムと個別シェーダを破棄
     void Unload();
     

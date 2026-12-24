@@ -101,9 +101,6 @@ void RenderSurfaceComponent::GatherRenderItems(RenderQueue& queue)
     it.indexCount  = 6;   // 必須（SurfaceQuad は EBO 6 前提）
     it.vertexCount = 0;
 
-    // 描画キューには現在のレンダラーで解決したパイプラインハンドルを渡す。
-    it.pipeline = renderer->GetPipelineHandle(mPipelineName);
-
     // Transform
     owner->ComputeWorldTransform();
 
@@ -126,6 +123,7 @@ void RenderSurfaceComponent::GatherRenderItems(RenderQueue& queue)
     // Payload
     it.payloadIndex = payloadIndex;
 
+    it.pipeline = renderer->GetDrawPipeline(it, mPipelineName);
     queue.Push(it);
 }
 } // namespace toy
