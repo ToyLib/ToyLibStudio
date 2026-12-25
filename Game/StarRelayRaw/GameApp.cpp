@@ -118,35 +118,29 @@ void Application::InitGame()
     GetCameraManager()->Activate(camera->Handle());
 
     // 4. ここまでで舞台ができました。登場人物と画面を用意し、最初のラウンドを始めます。
-    CreateCharacters();
+    CreateHero();
     CreateSpikes();
     CreateHUD();
     Reset();
 }
 
-void Application::CreateCharacters()
+Actor* Application::CreateNameLabel(Actor* owner, const char* label, float height)
 {
     auto* assets = GetAssetManager();
+    auto* labelActor = GetActorManager()->Create<Actor>();
+    auto* board = labelActor->CreateComponent<TextBillboardComponent>(101);
+    board->SetFont(assets->GetFont(toy::Mount::ToyKit, "Font/rounded-mplus-1c-bold.ttf", 40));
+    board->SetText(label);
+    board->SetScale(.01f);
+    board->SetColor(Vector3(1,0,0));
+    labelActor->SetPosition(owner->GetPosition() + Vector3(0,height,0));
+    board->SetDistanceFade(30,5);
+    return labelActor;
+}
 
-    // 師匠の見た目と当たり判定を、同じ Actor に取り付けます。
-    master = GetActorManager()->Create<Actor>();
-    master->SetPosition(Ground(0, 0));
-    master->SetRotation(Quaternion(Vector3::UnitY, Math::Pi));
-    auto* wizard = master->CreateComponent<SkeletalMeshComponent>();
-    wizard->SetMesh(assets->GetMesh(toy::Mount::ToyKit, "Models/RPGCharacters/Wizard.gltf"));
-    wizard->SetToonRender(false);
-    wizard->SetYawOffset(Math::Pi);
-    if (auto* player = wizard->Animation())
-    {
-        player->Play(1);
-    }
-    auto* obstacle = master->CreateComponent<ColliderComponent>();
-    obstacle->GetBoundingVolume()->ComputeFromMeshComponent(wizard);
-    obstacle->GetBoundingVolume()->AdjustBoundingBox(Vector3(0,.36f,-.22f), Vector3(.37f,.86f,.46f));
-    obstacle->SetFlags(C_GROUND | C_WALL | C_FOOT);
-    obstacle->SetEnabled(true);
-    master->CreateComponent<GravityComponent>()->SetGravityAccel(-60.f);
-
+void Application::CreateHero()
+{
+    auto* assets = GetAssetManager();
     // 主人公には入力で移動する機能も加えます。ジャンプを担当する重力は Reset で初期化します。
     hero = GetActorManager()->Create<Actor>();
     hero->SetPositionBoundsXZ(Vector3{-16,0,-9}, Vector3{16,0,9});
@@ -166,21 +160,47 @@ void Application::CreateCharacters()
     footsteps->SetVolume(1.f);
     footsteps->SetLoop(true);
     footsteps->Enable3DSound(true);
+    heroLabel = CreateNameLabel(hero, "桃太郎", 3.5f);
+}
 
-    // 名前は別の Actor に描きます。移動する主人公の名前だけ UpdateHero で位置を合わせます。
-    auto createNameLabel = [this, assets](Actor* owner, const char* label, float height) {
-        auto* labelActor = GetActorManager()->Create<Actor>();
-        auto* board = labelActor->CreateComponent<TextBillboardComponent>(101);
-        board->SetFont(assets->GetFont(toy::Mount::ToyKit, "Font/rounded-mplus-1c-bold.ttf", 40));
-        board->SetText(label);
-        board->SetScale(.01f);
-        board->SetColor(Vector3(1,0,0));
-        labelActor->SetPosition(owner->GetPosition() + Vector3(0,height,0));
-        board->SetDistanceFade(30,5);
-        return labelActor;
-    };
-    createNameLabel(master, "師匠", 4);
-    heroLabel = createNameLabel(hero, "桃太郎", 3.5f);
+void Application::SpawnMaster()
+{
+    if (master)
+    {
+        return;
+    }
+    auto* assets = GetAssetManager();
+    // 師匠の見た目と当たり判定を、同じ Actor に取り付けます。
+    master = GetActorManager()->Create<Actor>();
+    master->SetPosition(Ground(0, 0));
+    master->SetRotation(Quaternion(Vector3::UnitY, Math::Pi));
+    auto* wizard = master->CreateComponent<SkeletalMeshComponent>();
+    wizard->SetMesh(assets->GetMesh(toy::Mount::ToyKit, "Models/RPGCharacters/Wizard.gltf"));
+    wizard->SetToonRender(false);
+    wizard->SetYawOffset(Math::Pi);
+    if (auto* player = wizard->Animation())
+    {
+        player->Play(1);
+    }
+    auto* obstacle = master->CreateComponent<ColliderComponent>();
+    obstacle->GetBoundingVolume()->ComputeFromMeshComponent(wizard);
+    obstacle->GetBoundingVolume()->AdjustBoundingBox(Vector3(0,.36f,-.22f), Vector3(.37f,.86f,.46f));
+    obstacle->SetFlags(C_GROUND | C_WALL | C_FOOT);
+    obstacle->SetEnabled(true);
+    master->CreateComponent<GravityComponent>()->SetGravityAccel(-60.f);
+    masterLabel = CreateNameLabel(master, "師匠", 4);
+}
+
+void Application::DespawnMaster()
+{
+    if (master)
+    {
+        // 名札は別の Actor なので、本体と一緒に片付けます。
+        masterLabel->DestroyActor();
+        master->DestroyActor();
+        masterLabel = nullptr;
+        master = nullptr;
+    }
 }
 
 void Application::CreateSpikes()
@@ -226,6 +246,7 @@ void Application::CreateBoundary()
 void Application::Reset()
 {
     static_assert(std::size(locations) == Round::StarCount);
+    DespawnMaster();
     round = {};
     footsteps->Stop();
     // 空中でやり直した場合も、前のラウンドの鉛直速度や接地情報を残さない。
@@ -273,7 +294,7 @@ void Application::MoveSpikes()
 
 bool Application::CanDeliver() const
 {
-    return round.CanDeliver(Near(hero->GetPosition(), master->GetPosition(), DeliveryRadius));
+    return master && round.CanDeliver(Near(hero->GetPosition(), master->GetPosition(), DeliveryRadius));
 }
 
 void Application::TogglePause()
@@ -467,6 +488,10 @@ void Application::UpdateStars(const Vector3& pos, float dt)
         star->DestroyActor();
         star = nullptr;
         ++round.collected;
+        if (round.AllStarsCollected())
+        {
+            SpawnMaster();
+        }
         GetAudioSystem()->PlaySE(toy::Mount::ToyKit, "SE/Cast.wav", {.volume = .4f});
     }
 }
@@ -549,7 +574,8 @@ void Application::RefreshHUD()
     auto* input = GetInputSystem();
     if (cleared)
     {
-        goal->SetFormat("お届け成功！　記録  {:.2f} 秒", round.Score());
+        const auto centiseconds = std::lround(round.Score() * 100);
+        goal->SetFormat("お届け成功！　記録  {}.{:02} 秒", centiseconds / 100, centiseconds % 100);
     }
     else if (round.Finished())
     {
@@ -563,9 +589,9 @@ void Application::RefreshHUD()
     {
         goal->SetText("トゲに接触！　－3 秒");
     }
-    else if (round.collected == stars.size())
+    else if (round.AllStarsCollected())
     {
-        goal->SetFormat("師匠に届けよう！　{}", input->ButtonLabel(Button::A));
+        goal->SetFormat("中央の師匠に届けよう！　{}", input->ButtonLabel(Button::A));
     }
     else if (round.pulse > 0)
     {

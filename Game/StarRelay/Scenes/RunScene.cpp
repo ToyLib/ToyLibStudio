@@ -345,7 +345,8 @@ void RunScene::UpdateGoal(toy::TextSpriteComponent& goal) const
     {
         if (round.Status() == TimedRound::State::Cleared)
         {
-            goal.SetFormat("お届け成功！　記録  {:.2f} 秒", round.ScoreTime());
+            const auto centiseconds = std::lround(round.ScoreTime() * 100);
+            goal.SetFormat("お届け成功！　記録  {}.{:02} 秒", centiseconds / 100, centiseconds % 100);
         }
         else
         {

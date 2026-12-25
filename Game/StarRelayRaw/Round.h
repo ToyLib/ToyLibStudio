@@ -22,9 +22,11 @@ struct Round
     static constexpr int StarCount = 8;
     int collected = 0;
 
+    bool AllStarsCollected() const { return collected == StarCount; }
+
     bool CanDeliver(bool nearMaster) const
     {
-        return state == State::Playing && collected == StarCount && nearMaster;
+        return state == State::Playing && AllStarsCollected() && nearMaster;
     }
 
     // トゲに触れると記録に 3 秒を足します。実際の経過時間を分けておくと、トゲの動きは飛びません。

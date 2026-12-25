@@ -7,6 +7,7 @@
 #include "TestSupport.h"
 #include "../../Game/StarRelay/Scenes/RunScene.h"
 #include <iostream>
+#include <cstdio>
 #include <fstream>
 #include <chrono>
 #include "RelayDelivery.h"
@@ -128,13 +129,28 @@ struct RelayProbe
                 scene.Tick(.016f);
             }
             CHECK(scene.CanDeliver());
-            scene.hero->SetPosition(Vector3::Zero);
+            const auto* target = scene.FindPreviewTarget(scene.GetSceneLayoutDesc()->npcs.front().position);
+            CHECK(target && target->prefab.Resolve());
+            auto* master = target->prefab.Resolve();
+            CHECK(master->IsActive());
+            scene.hero->SetPosition(master->GetPosition());
             scene.Tick(.016f);
+            CHECK(scene.CurrentInteraction());
             press(false, true, true);
             CHECK(scene.round.Status() == State::Cleared && !scene.pulse.IsActive());
         }
         scene.Hud().UpdateValues();
-        CHECK(scene.Hud().Text("Goal")->GetText().starts_with(timeout ? "時間切れ" : "お届け成功"));
+        const auto& goal = scene.Hud().Text("Goal")->GetText();
+        if (timeout)
+        {
+            CHECK(goal.starts_with("時間切れ"));
+        }
+        else
+        {
+            char expected[96];
+            std::snprintf(expected, sizeof(expected), "お届け成功！　記録  %.2f 秒", scene.round.ScoreTime());
+            CHECK(goal == expected);
+        }
         router.Shutdown();
         SDL_CloseJoystick(pad);
         CHECK(SDL_DetachVirtualJoystick(id));

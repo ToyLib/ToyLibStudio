@@ -37,7 +37,10 @@ class Application final : public toy::Application
     // 最初の起動と再挑戦で共通の処理です。地形やカメラは作り直さずに使います。
     void Reset();
     void TogglePause();
-    void CreateCharacters();
+    void CreateHero();
+    toy::Actor* CreateNameLabel(toy::Actor* owner, const char* label, float height);
+    void SpawnMaster();
+    void DespawnMaster();
     void CreateSpikes();
     void CreateBoundary();
     struct Section { toy::UnlitMeshComponent* mesh; Vector3 start, end; };
@@ -58,7 +61,8 @@ class Application final : public toy::Application
     toy::GravityComponent* gravity = nullptr;
     toy::SoundComponent* footsteps = nullptr;
     Vector3 previousPosition = Vector3::Zero;
-    toy::Actor *hero = nullptr, *master = nullptr, *heroLabel = nullptr;
+    toy::Actor *hero = nullptr, *heroLabel = nullptr;
+    toy::Actor *master = nullptr, *masterLabel = nullptr;
     toy::DirMoveComponent* move = nullptr;
     toy::SkeletalMeshComponent* model = nullptr;
     int motion = -1;

@@ -3,8 +3,10 @@
 
 #include "../Common/TestSupport.h"
 #include "ToyLib.h"
+#include "Graphics/Sprite/TextSpriteComponent.h"
 #include "Graphics/Billboard/NameBoardDistance.h"
 #include "Render/RenderQueue.h"
+#include "Render/RenderBackendState.h"
 #include "Render/LightingManager.h"
 
 namespace game_entry::StarRelayRaw {
@@ -165,6 +167,16 @@ struct GameplaySmoke
         {
             tick();
         }
+        CHECK(!app.master && !app.masterLabel && !app.CanDeliver());
+        app.round.Start();
+        for (auto* star : app.stars)
+        {
+            CHECK(!app.master && !app.masterLabel);
+            app.hero->SetPosition(star->GetPosition());
+            tick();
+        }
+        CHECK(app.round.AllStarsCollected() && app.master && app.masterLabel);
+        CHECK(!app.CanDeliver());
         {
             auto* wizard = app.master->GetComponent<toy::SkeletalMeshComponent>();
             CHECK(wizard);
@@ -231,6 +243,20 @@ struct GameplaySmoke
             wizard->SetContourFactor(contour);
             wizard->SetEnableShadow(shadow);
         }
+        const auto master = app.master->GetHandle();
+        const auto label = app.masterLabel->GetHandle();
+        app.hero->SetPosition(app.master->GetPosition());
+        CHECK(app.CanDeliver());
+        app.round.elapsed = 6.38891;
+        app.round.penalty = 3;
+        app.ProcessInput(toy::InputState::FromPressed({toy::Button::A}));
+        tick();
+        CHECK(app.round.state == Round::State::Clear && app.clearMenu->IsOpen());
+        CHECK(app.goal->GetText() == "お届け成功！　記録  9.39 秒");
+        app.clearMenu->Decide();
+        CHECK(!app.master && !app.masterLabel && !app.CanDeliver() && app.round.collected == 0);
+        for (int i = 0; i < 30; ++i) tick();
+        CHECK(!master.Resolve() && !label.Resolve());
         CHECK(app.gravity->IsGrounded());
         walk();
         tick();
@@ -264,17 +290,18 @@ struct GameplaySmoke
         CHECK(app.timeoutMenu->IsOpen());
         app.timeoutMenu->Decide();
         CHECK(app.round.state == Round::State::Ready);
-        app.round.state = Round::State::Clear;
-        tick();
-        CHECK(app.clearMenu->IsOpen());
-        app.clearMenu->Decide();
+        CHECK(!app.master && !app.masterLabel);
         CHECK(!app.GetUIStack()->IsGamePaused());
     }
 };
 }
 
-int main()
+int main(int argc, char** argv)
 {
+    if (argc > 1)
+    {
+        toy::RenderBackendState::Get().Set(toy::ParseRenderBackend(argv[1]));
+    }
     game_entry::StarRelayRaw::Application app;
     if (!app.Initialize())
     {
