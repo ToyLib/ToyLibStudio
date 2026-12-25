@@ -7,6 +7,7 @@ namespace toy { class AssetManager; }
 
 namespace toy::kit {
 struct FlowDefinition;
+struct FlowDocument;
 struct PhaseDocument;
 struct ScenarioDesc;
 namespace runtime { struct StateGraph; }
@@ -73,6 +74,7 @@ struct EventReference
 };
 
 std::vector<EventReference> CollectEventReferences(const FlowDefinition&);
+std::vector<EventReference> CollectEventReferences(const FlowDocument&);
 std::vector<EventReference> CollectEventReferences(const PhaseDocument&);
 std::vector<EventReference> CollectEventReferences(const ScenarioDesc&);
 std::vector<EventReference> CollectEventReferences(const runtime::StateGraph&);

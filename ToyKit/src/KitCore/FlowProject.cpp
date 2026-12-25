@@ -12,8 +12,7 @@ namespace fs = std::filesystem;
 
 void FlowProject::Validate(const EventRegistry& events) const
 {
-    flow.Validate();
-    ValidateEventReferences(events,flow);
+    flow.Validate(&events);
     for (const auto& [id,node] : flow.scenes)
         if (!scenes.contains(id)) throw std::invalid_argument("Unknown scene: " + id);
 

@@ -25,7 +25,7 @@ struct FlowDefinition
     std::string initial;
     std::map<std::string, Node> scenes;
     bool operator==(const FlowDefinition&) const = default;
-    void Validate() const;
+    void Validate(const EventRegistry* registry = nullptr) const;
 };
 
 // GameFlow.json の編集・保存用。座標は実行用定義に渡さない。
@@ -42,7 +42,7 @@ struct FlowDocument
     std::map<std::string, Node> scenes;
     bool operator==(const FlowDocument&) const = default;
     FlowDefinition Build() const;
-    void Validate() const;
+    void Validate(const EventRegistry* registry = nullptr) const;
     bool CanAddScene(const std::string& id) const;
     void AddScene(const std::string& id, float x, float y);
     // 流入する遷移も削除する。開始シーンの削除後は保存前に再選択する。

@@ -1,4 +1,3 @@
-#include "KitEvent/EventDocument.h"
 #include "Utils/Log.h"
 #include "KitCore/GameFlow.h"
 #include "KitScene/IScene.h"
@@ -43,8 +42,7 @@ bool GameFlow::StartFlow(FlowDefinition definition)
     {
         return false;
     }
-    definition.Validate();
-    ValidateEventReferences(mBus->Registry(), definition);
+    definition.Validate(&mBus->Registry());
     for (const auto& [id, node] : definition.scenes)
     {
         if (!HasScene(id))

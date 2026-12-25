@@ -42,7 +42,9 @@ void FlowDocument::RemoveScene(std::string id)
     if (initial == id) initial.clear();
 }
 
-void FlowDefinition::Validate() const
+namespace {
+template<class Scenes>
+void ValidateFlow(const std::string& initial, const Scenes& scenes, const EventRegistry* registry)
 {
     if (!scenes.count(initial))
     {
@@ -57,7 +59,7 @@ void FlowDefinition::Validate() const
         std::vector<EventFilter> seen;
         for (const auto& route : node.routes)
         {
-            route.when.Validate();
+            route.when.Validate(registry);
             if (std::ranges::find(seen, route.when) != seen.end())
                 throw std::runtime_error(id + ": duplicate condition " + route.when.event);
             seen.push_back(route.when);
@@ -69,23 +71,29 @@ void FlowDefinition::Validate() const
     }
 }
 
+} // namespace
+
+void FlowDefinition::Validate(const EventRegistry* registry) const
+{
+    ValidateFlow(initial,scenes,registry);
+}
+
 FlowDefinition FlowDocument::Build() const
 {
+    Validate();
     FlowDefinition result;
     result.initial = initial;
     for (const auto& [id,node] : scenes)
-    {
-        if (!std::isfinite(node.x) || !std::isfinite(node.y))
-            throw std::runtime_error("Invalid scene position: " + id);
         result.scenes.emplace(id,FlowDefinition::Node{node.routes});
-    }
-    result.Validate();
     return result;
 }
 
-void FlowDocument::Validate() const
+void FlowDocument::Validate(const EventRegistry* registry) const
 {
-    Build();
+    for (const auto& [id,node] : scenes)
+        if (!std::isfinite(node.x) || !std::isfinite(node.y))
+            throw std::runtime_error("Invalid scene position: " + id);
+    ValidateFlow(initial,scenes,registry);
 }
 
 static FlowDocument DecodeFlow(const std::string& json)

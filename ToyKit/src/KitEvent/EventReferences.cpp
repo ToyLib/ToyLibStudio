@@ -23,7 +23,7 @@ std::string EventReference::Issue(const EventRegistry& registry) const
     catch (const std::exception& e) { return e.what(); }
 }
 
-std::vector<EventReference> CollectEventReferences(const FlowDefinition& flow)
+static std::vector<EventReference> FlowReferences(const auto& flow)
 {
     std::vector<EventReference> refs;
     for (const auto& [id, node] : flow.scenes)
@@ -34,6 +34,16 @@ std::vector<EventReference> CollectEventReferences(const FlowDefinition& flow)
                             route.when.filter, route.when.count, {id,route.target,i}});
         }
     return refs;
+}
+
+std::vector<EventReference> CollectEventReferences(const FlowDefinition& flow)
+{
+    return FlowReferences(flow);
+}
+
+std::vector<EventReference> CollectEventReferences(const FlowDocument& flow)
+{
+    return FlowReferences(flow);
 }
 
 std::vector<EventReference> CollectEventReferences(const PhaseDocument& document)
