@@ -1,3 +1,4 @@
+#include "GearUI/Theme.h"
 #include "KitStudio/AssetReferences.h"
 #include "GearEditor/Environment/ParticleEditor.h"
 #include "GearEditor/Environment/LocalLightEditor.h"
@@ -519,7 +520,7 @@ struct Workspace final : studio::assets::Editor
         }
         if (Dirty())
         {
-            ImGui::TextColored({1,.8f,.35f,1}, "%s", Tr("Unsaved changes"));
+            ImGui::TextColored(toy::kit::gear::theme::Warning(), "%s", Tr("Unsaved changes"));
         }
     }
 
@@ -785,12 +786,12 @@ struct Workspace final : studio::assets::Editor
         if (ImGui::Begin("Object Designer", nullptr, ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoCollapse |
                          ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings))
         {
-            ImGui::TextColored({.4f,.86f,.8f,1}, "%s", Tr("OBJECT DESIGNER"));
+            ImGui::TextColored(toy::kit::gear::theme::Accent(), "%s", Tr("OBJECT DESIGNER"));
             ImGui::SetNextItemWidth(-90);
             Files();
             if (!status.empty())
             {
-                ImGui::PushStyleColor(ImGuiCol_Text, failed ? ImVec4(1,.55f,.4f,1) : ImVec4(.4f,.9f,.7f,1));
+                ImGui::PushStyleColor(ImGuiCol_Text, failed ? toy::kit::gear::theme::Error() : toy::kit::gear::theme::Accent());
                 ImGui::TextWrapped("%s", status.c_str());
                 ImGui::PopStyleColor();
             }

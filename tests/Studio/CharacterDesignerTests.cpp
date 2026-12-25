@@ -731,7 +731,7 @@ void LuaEditing()
         return false;
     };
     using Kind = toy::kit::gear::LuaSource::Kind;
-    CHECK(visibleColor(lua_editor::LineNumber));
+    CHECK(visibleColor(lua_editor::LineNumber()));
     for (auto kind : {Kind::Keyword, Kind::Number, Kind::Comment, Kind::String, Kind::Function})
         CHECK(visibleColor(lua_editor::TokenColor(kind, false)));
     CHECK(lua_editor::TokenColor(Kind::Function, true) != lua_editor::TokenColor(Kind::Function, false));

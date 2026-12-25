@@ -1,3 +1,4 @@
+#include "GearUI/Theme.h"
 #include "GearUI/LuaEditor.h"
 #include "GearUI/ImeOverlay.h"
 #include "GearUI/LuaEditing.h"
@@ -392,7 +393,7 @@ void LuaEditor::Diagnostics(const std::string& text)
             }
             ImGui::SameLine();
         }
-        ImGui::TextColored({1, .55f, .4f, 1}, "%s", mSource.error.c_str());
+        ImGui::TextColored(toy::kit::gear::theme::Error(), "%s", mSource.error.c_str());
         ImGui::SetItemTooltip("%s", mSource.error.c_str());
     }
     else
@@ -432,9 +433,9 @@ bool LuaEditor::Draw(std::string& text, float height, const LuaLanguage& languag
     inputId = id;
     const int children = parent->DC.ChildWindows.Size;
     ImGui::SetCursorScreenPos({origin.x + gutter, origin.y});
-    ImGui::PushStyleColor(ImGuiCol_FrameBg, lua_editor::Background);
+    ImGui::PushStyleColor(ImGuiCol_FrameBg, lua_editor::Background());
     ImGui::PushStyleColor(ImGuiCol_Text, IM_COL32(0, 0, 0, 0));
-    ImGui::PushStyleColor(ImGuiCol_InputTextCursor, IM_COL32(255, 255, 255, 255));
+    ImGui::PushStyleColor(ImGuiCol_InputTextCursor, theme::IsLight() ? IM_COL32_BLACK : IM_COL32_WHITE);
     const bool edited = EditBody(text,{std::max(1.f,width-gutter),height},bodyHadFocus,language);
     ImGui::PopStyleColor(3);
     if (parent->DC.ChildWindows.Size > children)
@@ -452,7 +453,7 @@ bool LuaEditor::Draw(std::string& text, float height, const LuaLanguage& languag
             auto* numbers = parent->DrawList;
             auto* code = child->DrawList;
             numbers->PushClipRect({origin.x, clip.Min.y}, {child->Pos.x, clip.Max.y}, true);
-            numbers->AddRectFilled(origin, {child->Pos.x, clip.Max.y}, lua_editor::Gutter);
+            numbers->AddRectFilled(origin, {child->Pos.x, clip.Max.y}, lua_editor::Gutter());
             code->PushClipRect(clip.Min, clip.Max);
             auto term = search.open ? std::string_view(search.term) :
                 std::string_view(text).substr(selectionStart,selectionEnd-selectionStart);
@@ -473,8 +474,8 @@ bool LuaEditor::Draw(std::string& text, float height, const LuaLanguage& languag
                 const bool error = i + 1 == mSource.errorLine;
                 const auto number = std::to_string(i + 1);
                 const float left = child->Pos.x - 7 - ImGui::CalcTextSize(number.c_str()).x;
-                numbers->AddText({left, top}, error ? lua_editor::ErrorNumber :
-                    lua_editor::LineNumber, number.c_str());
+                numbers->AddText({left, top}, error ? lua_editor::ErrorNumber() :
+                    lua_editor::LineNumber(), number.c_str());
                 if (error)
                 {
                     code->AddRectFilled({clip.Min.x, top}, {clip.Max.x, top + fontSize},
@@ -530,7 +531,7 @@ bool LuaEditor::Draw(std::string& text, float height, const LuaLanguage& languag
                     {
                         const int firstChoice = std::max(0,choice-4);
                         for (int j = firstChoice; j < std::min(firstChoice+6,int(options.size())); ++j)
-                            ImGui::TextColored(j == choice ? ImVec4(1,.8f,.4f,1) : ImVec4(.8f,.8f,.8f,1),
+                            ImGui::TextColored(j == choice ? toy::kit::gear::theme::Warning() : toy::kit::gear::theme::Muted(),
                                                "%s",options[j].signature.c_str());
                         ImGui::TextWrapped("%s",options[choice].description.c_str());
                         ImGui::EndTooltip();

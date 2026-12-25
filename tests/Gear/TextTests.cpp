@@ -1,3 +1,5 @@
+#include "GearUI/Theme.h"
+#include "GearUI/LuaEditorStyle.h"
 #include "GearUI/Text.h"
 #include "TestSupport.h"
 #include <imgui.h>
@@ -11,6 +13,22 @@ void RunTextTests()
     auto* context = ImGui::GetCurrentContext();
     auto* test = ImGui::CreateContext();
     ImGui::SetCurrentContext(test);
+    auto& style = ImGui::GetStyle();
+    CHECK(!theme::IsLight());
+    const auto darkBackground = lua_editor::Background();
+    const auto darkGraph = theme::Graph();
+    const auto padding = style.FramePadding;
+    theme::ApplyLight(style);
+    CHECK(theme::IsLight());
+    CHECK(style.FramePadding.x == padding.x && style.FramePadding.y == padding.y);
+    CHECK(style.Colors[ImGuiCol_Text].x < style.Colors[ImGuiCol_WindowBg].x);
+    CHECK(theme::Graph().node != darkGraph.node);
+    CHECK(theme::Graph().node != theme::Graph().text);
+    CHECK(lua_editor::Background() != darkBackground);
+    CHECK(lua_editor::TokenColor(LuaSource::Kind::Keyword, false) != lua_editor::Background());
+    ImGui::StyleColorsDark();
+    CHECK(!theme::IsLight());
+    CHECK(lua_editor::Background() == darkBackground);
     auto& io = ImGui::GetIO();
     io.IniFilename = nullptr;
     io.DisplaySize = {800, 600};
@@ -19,6 +37,9 @@ void RunTextTests()
     ImGui::NewFrame();
     ImGui::Begin("Gear text");
     SetLanguage(Language::Japanese);
+    CHECK(std::string_view(Tr("Tool theme")) == "ツールのテーマ");
+    CHECK(std::string_view(Tr("Dark")) == "ダーク");
+    CHECK(std::string_view(Tr("Light")) == "ライト");
     CHECK(std::string_view(Tr("Preview")) == "プレビュー");
     CHECK(std::string_view(Tr("Preview##Audio")) == "試聴");
     CHECK(std::string_view(Tr("Actor##Attach")) == "本体");

@@ -1,3 +1,4 @@
+#include "GearUI/Theme.h"
 #include "GearUI/Text.h"
 #include "Utils/Log.h"
 #include "Input/Shortcuts.h"
@@ -168,13 +169,8 @@ public:
         ImGuiIO& io = ImGui::GetIO();
         io.IniFilename = nullptr;
 
-        ImGui::StyleColorsDark();
         ImGuiStyle& style = ImGui::GetStyle();
-        style.Colors[ImGuiCol_WindowBg] =
-            ImVec4(15 / 255.0f, 15 / 255.0f, 15 / 255.0f, WINDOW_OPACITY);
-        style.Colors[ImGuiCol_Text] = ImVec4(1.0f, 1.0f, 1.0f, 1.0f);
-        style.Colors[ImGuiCol_TextDisabled] = ImVec4(0.5f, 0.5f, 0.5f, 1.0f);
-        style.Colors[ImGuiCol_ModalWindowDimBg] = ImVec4(0.0f, 0.0f, 0.0f, 0.5f);
+        ApplyColors(false);
         style.ScaleAllSizes(scale);
         style.FontSizeBase = FONT_SIZE;
         style.FontScaleDpi = scale;
@@ -215,8 +211,26 @@ public:
         mIme.ProcessEvent(event);
     }
 
-    void BeginFrame()
+    void ApplyColors(bool light)
     {
+        if (light)
+        {
+            kit::gear::theme::ApplyLight(ImGui::GetStyle());
+            return;
+        }
+        ImGui::StyleColorsDark();
+        ImGuiStyle& style = ImGui::GetStyle();
+        style.Colors[ImGuiCol_WindowBg] =
+            ImVec4(15 / 255.0f, 15 / 255.0f, 15 / 255.0f, WINDOW_OPACITY);
+        style.Colors[ImGuiCol_Text] = ImVec4(1.0f, 1.0f, 1.0f, 1.0f);
+        style.Colors[ImGuiCol_TextDisabled] = ImVec4(0.5f, 0.5f, 0.5f, 1.0f);
+        style.Colors[ImGuiCol_ModalWindowDimBg] = ImVec4(0.0f, 0.0f, 0.0f, 0.5f);
+    }
+
+    void BeginFrame(bool light)
+    {
+        if (light != kit::gear::theme::IsLight())
+            ApplyColors(light);
         ImGui_ImplSDLRenderer3_NewFrame();
         ImGui_ImplSDL3_NewFrame();
         ImGui::NewFrame();
@@ -540,7 +554,7 @@ void DrawLaunchList(std::span<const LaunchRow> labels, int offset, int& selected
     }
     if (games && state.saveFailed)
     {
-        ImGui::TextColored({1, .55f, .45f, 1}, "%s", Tr("Could not save ActiveGames.txt."));
+        ImGui::TextColored(toy::kit::gear::theme::Error(), "%s", Tr("Could not save ActiveGames.txt."));
     }
     else if (edit)
     {
@@ -752,7 +766,7 @@ LaunchRequest RunLauncherWindow(std::span<const LaunchRow> labels, std::span<con
             --framesToRender;
         }
 
-        window.BeginFrame();
+        window.BeginFrame(settings.LightTheme());
 
         const ImGuiViewport* viewport = ImGui::GetMainViewport();
         ImGui::SetNextWindowPos(viewport->WorkPos);

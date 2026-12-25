@@ -1,4 +1,5 @@
 #pragma once
+#include "GearUI/Theme.h"
 #include "ProjectTree.h"
 #include "ScenarioEditor.h"
 
@@ -68,7 +69,7 @@ struct Workspace : Navigation
         }
         else if (!status.empty())
         {
-            ImGui::PushStyleColor(ImGuiCol_Text,error ? ImVec4(1,.55f,.42f,1) : ImVec4(.4f,.9f,.75f,1));
+            ImGui::PushStyleColor(ImGuiCol_Text,error ? toy::kit::gear::theme::Error() : toy::kit::gear::theme::Accent());
             ImGui::TextWrapped("%s",status.c_str());
             ImGui::PopStyleColor();
         }
@@ -89,7 +90,7 @@ struct Workspace : Navigation
             ImGui::EndChild();
             ImGui::SameLine();
             ImGui::BeginChild("PhaseTransitions",{0,0},true);
-            ImGui::TextColored({.4f,.9f,.75f,1},"%s",phases.selected.c_str());
+            ImGui::TextColored(toy::kit::gear::theme::Accent(),"%s",phases.selected.c_str());
             phases.Transitions(eventPanel.Registry());
             ImGui::EndChild();
             if (previous != phases.selected) revealBranch = true;

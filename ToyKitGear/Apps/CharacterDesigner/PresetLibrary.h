@@ -1,5 +1,6 @@
 #pragma once
 
+#include "GearUI/Theme.h"
 #include "Project.h"
 #include "Utils/StringUtil.h"
 #include <imgui.h>
@@ -139,7 +140,7 @@ struct PresetLibrary
             ImGui::TextUnformatted(id.c_str());
             if (!reason.empty())
             {
-                ImGui::TextColored({1.f, .52f, .42f, 1.f}, "%s", reason.c_str());
+                ImGui::TextColored(toy::kit::gear::theme::Error(), "%s", reason.c_str());
             }
             Details(spec);
             ImGui::PopTextWrapPos();

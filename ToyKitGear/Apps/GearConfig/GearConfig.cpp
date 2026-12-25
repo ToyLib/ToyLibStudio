@@ -1,3 +1,4 @@
+#include "GearUI/Theme.h"
 #include "GearUI/Text.h"
 #include "Entry.h"
 #include "GearUI/ImGuiSystem.h"
@@ -24,8 +25,6 @@ struct GearConfig::Workspace
     std::string status;
     bool error = false;
     bool uninitialized = false;
-    static constexpr ImVec4 accent{.4f, .9f, .75f, 1};
-    static constexpr ImVec4 warning{1, .65f, .4f, 1};
 
     explicit Workspace(GearConfig& app)
     {
@@ -131,7 +130,7 @@ struct GearConfig::Workspace
     void InitializePanel()
     {
         ImGui::Separator();
-        ImGui::TextColored(warning, "%s", Tr("KitGear is not set up for this game."));
+        ImGui::TextColored(toy::kit::gear::theme::Warning(), "%s", Tr("KitGear is not set up for this game."));
         const auto target = Utf8(game / GearPaths::Root);
         ImGui::TextWrapped(Tr("Destination  %s"), target.c_str());
         ImGui::TextWrapped("%s", Tr("Create default folders and Settings.json and list this game in the designers."));
@@ -213,15 +212,15 @@ struct GearConfig::Workspace
             if (value.empty() || dir.has_root_path() || value.find_first_of("\\:") != std::string::npos ||
                 std::find(dir.begin(), dir.end(), "..") != dir.end())
             {
-                ImGui::TextColored(warning, "%s", Tr("Check##Folder"));
+                ImGui::TextColored(toy::kit::gear::theme::Warning(), "%s", Tr("Check##Folder"));
             }
             else if (fs::is_directory(settings->File().parent_path() / dir, ec))
             {
-                ImGui::TextColored(accent, "%s", Tr("Exists"));
+                ImGui::TextColored(toy::kit::gear::theme::Accent(), "%s", Tr("Exists"));
             }
             else
             {
-                ImGui::TextColored(warning, "%s", Tr("Missing"));
+                ImGui::TextColored(toy::kit::gear::theme::Warning(), "%s", Tr("Missing"));
             }
             ImGui::TableSetColumnIndex(3);
             ImGui::BeginDisabled(value == folder);
@@ -243,7 +242,7 @@ struct GearConfig::Workspace
         ImGui::SetNextWindowSize(ImGui::GetIO().DisplaySize);
         ImGui::Begin("Gear Config", nullptr, ImGuiWindowFlags_NoDecoration |
                      ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings);
-        ImGui::TextColored(accent, "ToyLib Studio   /   Gear Config");
+        ImGui::TextColored(toy::kit::gear::theme::Accent(), "ToyLib Studio   /   Gear Config");
         ImGui::Separator();
         ImGui::AlignTextToFramePadding();
         ImGui::TextUnformatted(Tr("Games"));
@@ -313,10 +312,10 @@ struct GearConfig::Workspace
             if (settings->Dirty())
             {
                 ImGui::SameLine();
-                ImGui::TextColored(warning, "%s", Tr("Unsaved"));
+                ImGui::TextColored(toy::kit::gear::theme::Warning(), "%s", Tr("Unsaved"));
             }
         }
-        ImGui::PushStyleColor(ImGuiCol_Text, error ? warning : accent);
+        ImGui::PushStyleColor(ImGuiCol_Text, error ? toy::kit::gear::theme::Warning() : toy::kit::gear::theme::Accent());
         ImGui::TextWrapped("%s", status.c_str());
         ImGui::PopStyleColor();
         if (!pending.empty())

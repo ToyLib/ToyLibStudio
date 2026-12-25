@@ -1,3 +1,4 @@
+#include "GearUI/Theme.h"
 #include "../SceneViewerSession.h"
 #include "GearUI/EditorUI.h"
 #include "GearUI/Text.h"
@@ -17,7 +18,7 @@ void SceneViewer::Session::Inspector(float scale)
     const auto before = row.Snapshot();
     ImGui::PushID(static_cast<int>(draft.group));
     ImGui::PushID(row.editId);
-    ImGui::TextColored({0.40f, 0.86f, 0.80f, 1}, "%s #%zu", row.Label(group.name).c_str(), draft.index + 1);
+    ImGui::TextColored(toy::kit::gear::theme::Accent(), "%s #%zu", row.Label(group.name).c_str(), draft.index + 1);
     ImGui::SameLine();
     if (ImGui::Button(Label("Revert")))
     {
@@ -167,7 +168,7 @@ void SceneViewer::Session::Inspector(float scale)
             std::ranges::any_of(group.rows, [&](const auto& r) { return &r != &row && r.MarkerData().id == id; }))
         {
             ImGui::SameLine();
-            ImGui::TextColored({1, .5f, .3f, 1}, "%s", Tr("Enter a unique ID"));
+            ImGui::TextColored(toy::kit::gear::theme::Error(), "%s", Tr("Enter a unique ID"));
         }
         ImGui::SetNextItemWidth(200 * scale);
         ImGui::InputText(Label("Group"), &marker.group);

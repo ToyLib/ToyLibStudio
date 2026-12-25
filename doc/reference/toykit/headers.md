@@ -31,7 +31,13 @@
 | [`GearUI/EditorUI.h`](../../../ToyKitGear/include/GearUI/EditorUI.h) | `Action` | 個別 |
 | [`GearUI/ImGuiSystem.h`](../../../ToyKitGear/include/GearUI/ImGuiSystem.h) | `ImGuiSystem` | 個別 |
 | [`GearUI/ImeOverlay.h`](../../../ToyKitGear/include/GearUI/ImeOverlay.h) | `ImeOverlay` | 個別 |
+| [`GearUI/LuaCompletion.h`](../../../ToyKitGear/include/GearUI/LuaCompletion.h) | `LuaCompletion`, `LuaCandidates`, `LuaLanguage` | 個別 |
+| [`GearUI/LuaEditing.h`](../../../ToyKitGear/include/GearUI/LuaEditing.h) | `View` | 個別 |
+| [`GearUI/LuaEditor.h`](../../../ToyKitGear/include/GearUI/LuaEditor.h) | `LuaEditor` | 個別 |
+| [`GearUI/LuaEditorStyle.h`](../../../ToyKitGear/include/GearUI/LuaEditorStyle.h) | — | 個別 |
+| [`GearUI/LuaSource.h`](../../../ToyKitGear/include/GearUI/LuaSource.h) | `LuaSource` | 個別 |
 | [`GearUI/Text.h`](../../../ToyKitGear/include/GearUI/Text.h) | `Language` | 個別 |
+| [`GearUI/Theme.h`](../../../ToyKitGear/include/GearUI/Theme.h) | `GraphColors` | 個別 |
 
 ## KitBehavior
 
@@ -47,6 +53,7 @@
 | 宣言元 | 型名の手掛かり | 読み込み |
 |---|---|---|
 | [`KitCharacter/AttackAction.h`](../../../ToyKit/include/KitCharacter/AttackAction.h) | `AbilityResource`, `AttackSpec`, `AttackAction`, `PlayerMeleeOptions`, `PlayerAttack`, `MagicAction` | 個別 |
+| [`KitCharacter/BehaviorContextAPI.h`](../../../ToyKit/include/KitCharacter/BehaviorContextAPI.h) | `BehaviorContextMethod` | 個別 |
 | [`KitCharacter/BehaviorData.h`](../../../ToyKit/include/KitCharacter/BehaviorData.h) | `FleeSettings`, `CompanionDesc`, `BehaviorArgs`, `StateDefinition`, `AgentSettings`, `StateTuning`, `BehaviorParameter` | 個別 |
 | [`KitCharacter/Character.h`](../../../ToyKit/include/KitCharacter/Character.h) | `Character` | 直接 |
 | [`KitCharacter/CharacterAPIExporter.h`](../../../ToyKit/include/KitCharacter/CharacterAPIExporter.h) | `CharacterAPIExporter` | 個別 |

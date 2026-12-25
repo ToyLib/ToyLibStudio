@@ -1,3 +1,4 @@
+#include "GearUI/Theme.h"
 #include "GearDebug/DebugMonitor.h"
 #include "Engine/Core/Application.h"
 #include "Render/IRenderer.h"
@@ -13,7 +14,6 @@ using toy::kit::gear::Tr;
 
 namespace toy::kit::gear {
 
-static constexpr ImVec4 FPSColor { 0.4f, 0.86f, 0.8f, 1.f };
 
 void DebugMonitor::Attach(Application& app)
 {
@@ -136,7 +136,7 @@ void DebugMonitor::DrawFPSHistory() const
     const float top = std::max(60.0f, std::ceil(*high / 30.0f) * 30.0f);
     // 一周後は次の書き込み先が最古のサンプル。右端を常に最新にする。
     const int oldest = mSampleCount == HistorySize ? mNextSample : 0;
-    ImGui::PushStyleColor(ImGuiCol_PlotLines, FPSColor);
+    ImGui::PushStyleColor(ImGuiCol_PlotLines, toy::kit::gear::theme::Accent());
     ImGui::PlotLines("##fps", mFPSHistory.data(), mSampleCount, oldest, nullptr,
                      0.0f, top, {-1, 60});
     ImGui::PopStyleColor();
@@ -290,7 +290,7 @@ void DebugMonitor::DrawPerformance()
                            ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoFocusOnAppearing;
     if (ImGui::Begin(mProfilerVisible ? "###Profiler" : "###PerformanceMonitor", nullptr, flags))
     {
-        ImGui::TextColored(FPSColor, "%.1f FPS", mSnapshot.FPS);
+        ImGui::TextColored(toy::kit::gear::theme::Accent(), "%.1f FPS", mSnapshot.FPS);
         ImGui::SameLine();
         ImGui::TextDisabled("F3  %s", mProfilerVisible ? Tr("Profiler") : Tr("Compact"));
         if (mProfilerVisible)

@@ -1,3 +1,4 @@
+#include "GearUI/Theme.h"
 #include "GearEditor/Environment/ParticleEditor.h"
 #include "GearEditor/Environment/LocalLightEditor.h"
 #include "GearEditor/PreviewGuides.h"
@@ -38,7 +39,7 @@ void ShowEnvironment(Application& app, LightingManager& lighting)
     const bool automatic = system.Active() && system.Settings().lighting.mode == LightingMode::Automatic;
     ImGui::TextDisabled("%s", Tr("Environment"));
     ImGui::SameLine();
-    ImGui::TextColored({0.40f, 0.86f, 0.80f, 1}, "%s", automatic ? Tr("Automatic lighting") : Tr("Scene settings"));
+    ImGui::TextColored(toy::kit::gear::theme::Accent(), "%s", automatic ? Tr("Automatic lighting") : Tr("Scene settings"));
     if (!ImGui::CollapsingHeader(Label("Environment details (read only)")))
     {
         return;
@@ -134,7 +135,7 @@ void EditEnvironment(SceneEnvironment& env, TimeOfDaySystem& clock)
         {
             if (far <= d.fog.base.MinDist)
             {
-                ImGui::TextColored({1,.6f,.3f,1}, "%s", Tr("Far clamped above near"));
+                ImGui::TextColored(toy::kit::gear::theme::Warning(), "%s", Tr("Far clamped above near"));
             }
             ImGui::Text(Tr("Effective range: %.3f - %.3f"), d.fog.base.MinDist, d.FogFar(type));
         }
@@ -168,7 +169,7 @@ void EditEnvironment(SceneEnvironment& env, TimeOfDaySystem& clock)
     }
     if (d.lighting.sun.Position == d.lighting.sun.Target || d.fog.base.MinDist >= d.fog.base.MaxDist)
     {
-        ImGui::TextColored({1,0.6f,0.3f,1}, "%s", Tr("Check sun direction and fog range"));
+        ImGui::TextColored(toy::kit::gear::theme::Warning(), "%s", Tr("Check sun direction and fog range"));
     }
     else if (changed || setClock)
     {

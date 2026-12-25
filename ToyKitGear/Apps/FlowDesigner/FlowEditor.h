@@ -1,4 +1,5 @@
 #pragma once
+#include "GearUI/Theme.h"
 #include "KitCore/FlowProject.h"
 #include "KitEvent/EventDocument.h"
 #include "../Common/EventPanel.h"
@@ -153,7 +154,7 @@ struct FlowEditor
             return;
         }
         ImGui::Separator();
-        ImGui::TextColored({.4f,.9f,.75f,1}, "%s", selected.c_str());
+        ImGui::TextColored(toy::kit::gear::theme::Accent(), "%s", selected.c_str());
         ImGui::SameLine();
         if (ImGui::SmallButton(toy::kit::gear::Label("Phases"))) openScene = selected;
         if (ImGui::RadioButton(Label("Start scene"), selected == flow.initial))
@@ -268,7 +269,8 @@ struct FlowEditor
         const auto mouse = ImGui::GetMousePos();
         const auto delta = ImGui::GetIO().MouseDelta;
         constexpr float width = nodeWidth, row = rowHeight;
-        constexpr auto mint = IM_COL32(95,226,190,255);
+        const auto palette = toy::kit::gear::theme::Graph();
+        const auto mint = palette.accent;
         auto pos = [&](const auto& n) { return ImVec2(origin.x+canvasOffset.x+n.x, origin.y+canvasOffset.y+n.y); };
         auto port = [&](ImVec2 a, int i) { return ImVec2(a.x+width, a.y+45+i*row); };
         auto link = [&](ImVec2 a, ImVec2 b, ImU32 color) {
@@ -299,7 +301,7 @@ struct FlowEditor
                 if (!r.target.empty())
                 {
                     auto b = pos(flow.scenes.at(r.target));
-                    link(port(a,i),{b.x,b.y+15},id == selected ? mint : IM_COL32(110,151,185,255));
+                    link(port(a,i),{b.x,b.y+15},id == selected ? mint : palette.border);
                 }
                 ++i;
             }
@@ -350,22 +352,22 @@ struct FlowEditor
         {
             auto a = pos(n);
             ImVec2 b{a.x+width,a.y+headerHeight+row*n.routes.size()};
-            draw->AddRectFilled(a,b,IM_COL32(34,45,59,255),6);
-            draw->AddRect(a,b,id == selected || hover == id ? mint : IM_COL32(87,112,138,255),6);
+            draw->AddRectFilled(a,b,palette.node,6);
+            draw->AddRect(a,b,id == selected || hover == id ? mint : palette.border,6);
             draw->PushClipRect(a,b,true);
-            draw->AddText({a.x+10,a.y+7},id == flow.initial ? mint : IM_COL32_WHITE,
+            draw->AddText({a.x+10,a.y+7},id == flow.initial ? mint : palette.text,
                           ((id == flow.initial ? Tr("START  ") : "")+id).c_str());
             int i = 0;
             for (const auto& r : n.routes)
             {
                 auto p = port(a,i++);
-                draw->AddText({a.x+10,p.y-8},IM_COL32(200,213,228,255),r.when.event.empty() ? Tr("(event)") : r.when.event.c_str());
+                draw->AddText({a.x+10,p.y-8},palette.detail,r.when.event.empty() ? Tr("(event)") : r.when.event.c_str());
             }
             draw->PopClipRect();
             i = 0;
             for (const auto& r : n.routes)
             {
-                draw->AddCircleFilled(port(a,i++),6,r.target.empty() ? IM_COL32(255,170,85,255) : mint);
+                draw->AddCircleFilled(port(a,i++),6,r.target.empty() ? palette.gold : mint);
             }
         }
         if (connecting >= 0)

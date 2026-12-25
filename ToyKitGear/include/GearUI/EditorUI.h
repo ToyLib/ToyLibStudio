@@ -1,5 +1,6 @@
 #pragma once
 
+#include "GearUI/Theme.h"
 #include <imgui.h>
 #include <algorithm>
 
@@ -25,9 +26,9 @@ inline bool FileButton(const char* label, Action action = Action::Next, float fi
     const bool primary = action == Action::FirstSave || action == Action::NextSave;
     if (primary)
     {
-        ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(.07f, .38f, .40f, 1));
-        ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(.09f, .47f, .49f, 1));
-        ImGui::PushStyleColor(ImGuiCol_ButtonActive, ImVec4(.05f, .31f, .33f, 1));
+        ImGui::PushStyleColor(ImGuiCol_Button, theme::IsLight() ? ImVec4(.55f,.83f,.81f,1) : ImVec4(.07f, .38f, .40f, 1));
+        ImGui::PushStyleColor(ImGuiCol_ButtonHovered, theme::IsLight() ? ImVec4(.65f,.89f,.86f,1) : ImVec4(.09f, .47f, .49f, 1));
+        ImGui::PushStyleColor(ImGuiCol_ButtonActive, theme::IsLight() ? ImVec4(.45f,.75f,.72f,1) : ImVec4(.05f, .31f, .33f, 1));
     }
     const bool clicked = ImGui::Button(label, {width, 0});
     if (primary)
@@ -40,9 +41,9 @@ inline bool FileButton(const char* label, Action action = Action::Next, float fi
 // 削除や取り消せない操作のボタン。通常の操作と色で区別する。
 inline bool DangerButton(const char* label, const ImVec2& size = {0, 0}, bool small = false)
 {
-    ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(.38f, .15f, .16f, 1));
-    ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(.52f, .19f, .20f, 1));
-    ImGui::PushStyleColor(ImGuiCol_ButtonActive, ImVec4(.30f, .11f, .12f, 1));
+    ImGui::PushStyleColor(ImGuiCol_Button, theme::IsLight() ? ImVec4(1,.80f,.80f,1) : ImVec4(.38f, .15f, .16f, 1));
+    ImGui::PushStyleColor(ImGuiCol_ButtonHovered, theme::IsLight() ? ImVec4(1,.72f,.72f,1) : ImVec4(.52f, .19f, .20f, 1));
+    ImGui::PushStyleColor(ImGuiCol_ButtonActive, theme::IsLight() ? ImVec4(.95f,.64f,.64f,1) : ImVec4(.30f, .11f, .12f, 1));
     const bool clicked = small ? ImGui::SmallButton(label) : ImGui::Button(label, size);
     ImGui::PopStyleColor(3);
     return clicked;

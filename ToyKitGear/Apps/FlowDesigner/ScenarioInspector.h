@@ -1,4 +1,5 @@
 #pragma once
+#include "GearUI/Theme.h"
 #include "Navigation.h"
 
 namespace flow_designer {
@@ -233,7 +234,7 @@ struct ScenarioInspector
         });
         if (nav.doc.data.start == node.id)
         {
-            ImGui::TextColored({.4f,.9f,.72f,1}, "%s", Tr("Start node"));
+            ImGui::TextColored(toy::kit::gear::theme::Accent(), "%s", Tr("Start node"));
         }
         else if (ImGui::Button(Label("Set as start")))
         {

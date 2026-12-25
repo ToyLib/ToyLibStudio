@@ -1,4 +1,5 @@
 #pragma once
+#include "GearUI/Theme.h"
 #include "Navigation.h"
 
 namespace flow_designer {
@@ -114,19 +115,20 @@ struct ScenarioCanvas
 
         auto* draw = ImGui::GetWindowDrawList();
         draw->PushClipRect(origin, {origin.x+size.x, origin.y+size.y}, true);
-        draw->AddRectFilled(origin, {origin.x+size.x, origin.y+size.y}, IM_COL32(18,24,33,255));
+        const auto palette = toy::kit::gear::theme::Graph();
+        draw->AddRectFilled(origin, {origin.x+size.x, origin.y+size.y}, palette.canvas);
         const float step = 28 * nav.zoom;
         for (float x = std::fmod(nav.pan.x, step); x < size.x; x += step)
         {
             for (float y = std::fmod(nav.pan.y, step); y < size.y; y += step)
             {
-                draw->AddCircleFilled({origin.x+x,origin.y+y}, 1, IM_COL32(54,67,82,255), 4);
+                draw->AddCircleFilled({origin.x+x,origin.y+y}, 1, palette.grid, 4);
             }
         }
-        constexpr auto mint = IM_COL32(103,226,192,255);
-        constexpr auto blue = IM_COL32(123,181,250,255);
-        constexpr auto gold = IM_COL32(255,199,112,255);
-        constexpr auto white = IM_COL32(234,241,251,255);
+        const auto mint = palette.accent;
+        const auto blue = palette.blue;
+        const auto gold = palette.gold;
+        const auto white = palette.text;
         for (int i = 0; i < static_cast<int>(nav.positions.size()); ++i)
         {
             auto& node = nav.Nodes()[i];
@@ -163,8 +165,8 @@ struct ScenarioCanvas
                 continue;
             }
             const bool start = node.id == nav.doc.data.start;
-            draw->AddRectFilled(a,b,IM_COL32(35,46,60,255),7);
-            draw->AddRect(a,b,i == nav.selected ? mint : IM_COL32(75,95,118,255),7.f,2.f);
+            draw->AddRectFilled(a,b,palette.node,7);
+            draw->AddRect(a,b,i == nav.selected ? mint : palette.border,7.f,2.f);
             auto text = [&](float y, ImU32 color, const std::string& value) {
                 draw->PushClipRect(at(10,y),at(width-10,y+21),true);
                 draw->AddText(ImGui::GetFont(),16*nav.zoom,at(12,y),color,value.c_str());
@@ -179,8 +181,8 @@ struct ScenarioCanvas
                     (node.environment.has_value() ? "   /   " + *node.environment : ""));
             text(34,white,(node.speaker.empty() ? Tr("Narration") : node.speaker) +
                     (node.camera.has_value() ? "   /   " + node.camera->position : ""));
-            text(59,IM_COL32(188,202,220,255),node.text);
-            draw->AddLine(at(10,85),at(width-10,85),IM_COL32(67,84,106,255));
+            text(59,palette.detail,node.text);
+            draw->AddLine(at(10,85),at(width-10,85),palette.grid);
             auto row = [&](toy::kit::ScenarioRoute& route, int n, const std::string& title) {
                 auto color = route.emission ? gold : blue;
                 text(96+26*n,color,title + Destination(route));

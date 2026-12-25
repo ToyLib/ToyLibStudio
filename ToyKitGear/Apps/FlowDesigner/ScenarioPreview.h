@@ -1,4 +1,5 @@
 #pragma once
+#include "GearUI/Theme.h"
 #include "Navigation.h"
 
 namespace flow_designer {
@@ -30,7 +31,7 @@ struct ScenarioPreview
         {
             return;
         }
-        ImGui::TextColored({.4f,.9f,.75f,1}, "%s   /   %s", nav.doc.data.eventID.c_str(), preview.Node().c_str());
+        ImGui::TextColored(toy::kit::gear::theme::Accent(), "%s   /   %s", nav.doc.data.eventID.c_str(), preview.Node().c_str());
         ImGui::SameLine();
         ImGui::TextDisabled("%s", Tr("  Preview only"));
         ImGui::Separator();
@@ -52,7 +53,7 @@ struct ScenarioPreview
             }
             else
             {
-                ImGui::TextColored({1,.8f,.44f,1}, Tr("Event  /  %s"), preview.Event().c_str());
+                ImGui::TextColored(toy::kit::gear::theme::Warning(), Tr("Event  /  %s"), preview.Event().c_str());
             }
         }
         else

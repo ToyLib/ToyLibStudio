@@ -1,3 +1,4 @@
+#include "GearUI/Theme.h"
 #include "KitStudio/AssetReferences.h"
 #pragma once
 #include "../Common/Project.h"
@@ -258,7 +259,7 @@ struct Editor
 
     void Controls()
     {
-        ImGui::TextColored({.45f,.92f,.84f,1}, "%s", Tr("PROJECTILE DESIGNER"));
+        ImGui::TextColored(toy::kit::gear::theme::Accent(), "%s", Tr("PROJECTILE DESIGNER"));
         if (ImGui::InputText(Label("Name"), &id)) shareLua = false;
         const bool copy = !opened.empty() && opened.stem() != id;
         if (copy && (originals.contains(draft.individualScript) || originals.contains(draft.groupScript)))

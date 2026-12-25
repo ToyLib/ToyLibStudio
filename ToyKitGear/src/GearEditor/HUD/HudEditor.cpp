@@ -1,3 +1,4 @@
+#include "GearUI/Theme.h"
 #include "HudEditor.h"
 #include "../Common/SceneFileBar.h"
 #include "KitStudio/GearPaths.h"
@@ -419,7 +420,7 @@ void HudEditor::DrawContents(const UIRect& screen, bool shared)
         }
         if (shared && !status.empty())
         {
-            ImGui::TextColored({1,.8f,.4f,1}, "%s", Tr("Shared. Saving also updates the source HUD."));
+            ImGui::TextColored(toy::kit::gear::theme::Warning(), "%s", Tr("Shared. Saving also updates the source HUD."));
         }
     }
     ImGui::Checkbox(Label("IDs"), &showNames);
@@ -468,7 +469,7 @@ void HudEditor::DrawContents(const UIRect& screen, bool shared)
     if (slot)
     {
         ImGui::SeparatorText(Tr("Inspector"));
-        ImGui::TextColored({.4f,.9f,.78f,1}, "%s   /   %s", slot->id.c_str(), kinds[static_cast<int>(slot->type)]);
+        ImGui::TextColored(toy::kit::gear::theme::Accent(), "%s   /   %s", slot->id.c_str(), kinds[static_cast<int>(slot->type)]);
         if (editor::DangerButton(Label("Delete slot...")))
         {
             deleteTarget = selected;
@@ -540,7 +541,7 @@ void HudEditor::DrawContents(const UIRect& screen, bool shared)
             ImGui::InputTextMultiline("##sample", &sampleText, {-1, ImGui::GetTextLineHeight() * 3.5f});
             if (samplePages == 0 && !sampleText.empty())
             {
-                ImGui::TextColored({1,.7f,.3f,1}, "%s", Tr("The text does not fit. Adjust the padding or box size."));
+                ImGui::TextColored(toy::kit::gear::theme::Warning(), "%s", Tr("The text does not fit. Adjust the padding or box size."));
             }
             if (samplePages > 1)
             {

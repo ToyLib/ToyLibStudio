@@ -24,6 +24,7 @@ class SettingsPanel
 {
 public:
     SettingsPanel();
+    bool LightTheme() const { return mLightTheme; }
 
     // 現在のウィンドウの残りの領域に、1ページ分を描く
     void Draw(SettingsPage page);
@@ -49,6 +50,8 @@ private:
     void DrawInputTable();
     bool Save(SettingsPage page);
 
+    void ApplyToolSettings();
+    bool mLightTheme = false;
     SettingsFile mApplication { "Application_Settings.json" };
     SettingsFile mRenderer    { "Renderer_Settings.json" };
     SettingsFile mInput       { "InputConfig.json" };

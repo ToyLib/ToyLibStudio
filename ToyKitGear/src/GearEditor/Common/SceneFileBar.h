@@ -1,4 +1,5 @@
 #pragma once
+#include "GearUI/Theme.h"
 #include "GearUI/EditorUI.h"
 #include "GearUI/Text.h"
 #include <string>
@@ -78,7 +79,7 @@ struct SceneFileBar
     {
         if (modified)
         {
-            ImGui::TextColored({1,.8f,.35f,1}, "%s", Tr("Unsaved changes"));
+            ImGui::TextColored(toy::kit::gear::theme::Warning(), "%s", Tr("Unsaved changes"));
             ImGui::SameLine();
         }
         // Keep the filename visible even when the absolute path is wider than the panel.
@@ -96,7 +97,7 @@ struct SceneFileBar
         if (!path.empty() && ImGui::IsItemHovered()) ImGui::SetTooltip("%s", path.c_str());
         if (!message.empty())
         {
-            ImGui::TextColored(failed ? ImVec4(1,.55f,.4f,1) : ImGui::GetStyleColorVec4(ImGuiCol_Text),
+            ImGui::TextColored(failed ? toy::kit::gear::theme::Error() : ImGui::GetStyleColorVec4(ImGuiCol_Text),
                                "%s", message.c_str());
             if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", message.c_str());
         }

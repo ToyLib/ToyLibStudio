@@ -1,3 +1,4 @@
+#include "GearUI/Theme.h"
 #include "GearDebug/DebugMonitor.h"
 #include "Engine/Core/Application.h"
 #include "Render/IRenderer.h"
@@ -465,13 +466,13 @@ void DebugMonitor::DrawCameraTab()
         {
             DrawCameraPlane(*preview.view, false, preview.target, preview.owner);
             DrawCameraPlane(*preview.view, true, preview.target, preview.owner);
-            ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(CameraColor), "%s", Tr("Camera"));
+            ImGui::TextColored(theme::GuideLabel(CameraColor), "%s", Tr("Camera"));
             if (preview.target)
             {
                 ImGui::SameLine();
-                ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(TargetColor), "%s", Tr("Target##Camera"));
+                ImGui::TextColored(theme::GuideLabel(TargetColor), "%s", Tr("Target##Camera"));
                 ImGui::SameLine();
-                ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(OwnerColor), "%s", Tr("Owner"));
+                ImGui::TextColored(theme::GuideLabel(OwnerColor), "%s", Tr("Owner"));
             }
         }
         const auto f = view->forward;

@@ -1,4 +1,5 @@
 #pragma once
+#include "GearUI/Theme.h"
 #include "Navigation.h"
 
 namespace flow_designer {
@@ -52,7 +53,7 @@ struct ProjectTree
                 const auto name = Utf8(scene.filename());
                 if (current && nav.revealBranch && nav.view != View::Flow) ImGui::SetNextItemOpen(true);
                 const bool focused = nav.view == View::Flow && nav.flow.selected == name;
-                if (focused) ImGui::PushStyleColor(ImGuiCol_Text,ImVec4(.4f,.9f,.75f,1));
+                if (focused) ImGui::PushStyleColor(ImGuiCol_Text,toy::kit::gear::theme::Accent());
                 const bool open = ImGui::TreeNodeEx(name.c_str(),flags |
                     (current && nav.view == View::Scene ? ImGuiTreeNodeFlags_Selected : 0) |
                     (data ? 0 : ImGuiTreeNodeFlags_Leaf), "%s%s",name.c_str(),
@@ -72,7 +73,7 @@ struct ProjectTree
                     const auto& baseline = nav.phases.draft.baseline.phases;
                     const bool edited = current && (!baseline.contains(id) || baseline.at(id) != phase);
                     if (active && nav.revealBranch && nav.view != View::Flow) ImGui::SetNextItemOpen(true);
-                    if (active && nav.view == View::Scene) ImGui::PushStyleColor(ImGuiCol_Text,ImVec4(.4f,.9f,.75f,1));
+                    if (active && nav.view == View::Scene) ImGui::PushStyleColor(ImGuiCol_Text,toy::kit::gear::theme::Accent());
                     const bool show = ImGui::TreeNodeEx(id.c_str(),flags |
                         (active && nav.view == View::Phase ? ImGuiTreeNodeFlags_Selected : 0) |
                         (phase.events.empty() ? ImGuiTreeNodeFlags_Leaf : 0), "%s%s",id.c_str(),edited ? " *" : "");
@@ -233,7 +234,7 @@ struct ProjectTree
         ImGui::TextWrapped(Tr("Save writes %s.json after you enter the first line."), scenarioID.empty() ? "<ID>" : scenarioID.c_str());
         if (!createError.empty())
         {
-            ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1,.55f,.42f,1));
+            ImGui::PushStyleColor(ImGuiCol_Text, toy::kit::gear::theme::Error());
             ImGui::TextWrapped("%s", createError.c_str());
             ImGui::PopStyleColor();
         }

@@ -1,3 +1,4 @@
+#include "GearUI/Theme.h"
 #include "HudEditor.h"
 #include "KitStudio/GearPaths.h"
 #include <imgui.h>
@@ -161,7 +162,7 @@ void HudEditor::ImageInspector(HudSlotDesc& slot)
         const auto& id = preset ? slot.capturePreset : slot.captureId;
         if (std::find(ids.begin(), ids.end(), id) == ids.end())
         {
-            ImGui::TextColored({1,.55f,.4f,1}, "%s", Tr("Capture not found in scene"));
+            ImGui::TextColored(toy::kit::gear::theme::Error(), "%s", Tr("Capture not found in scene"));
         }
         return;
     }
@@ -201,7 +202,7 @@ void HudEditor::ImageInspector(HudSlotDesc& slot)
     }
     if (!slot.texture.empty() && !std::binary_search(textures.begin(), textures.end(), slot.texture))
     {
-        ImGui::TextColored({1,.55f,.4f,1}, "%s", Tr("Texture not found in list"));
+        ImGui::TextColored(toy::kit::gear::theme::Error(), "%s", Tr("Texture not found in list"));
     }
     else if (textures.empty())
     {
@@ -252,7 +253,7 @@ void HudEditor::ImageInspector(HudSlotDesc& slot)
     }
     if (sourceWidth && !slice.Fits(sourceWidth, sourceHeight))
     {
-        ImGui::TextColored({1,.65f,.3f,1}, "%s", Tr("Adjust borders so at least 1px of center remains. Currently drawn normally."));
+        ImGui::TextColored(toy::kit::gear::theme::Warning(), "%s", Tr("Adjust borders so at least 1px of center remains. Currently drawn normally."));
     }
 }
 

@@ -1,3 +1,4 @@
+#include "GearUI/Theme.h"
 #include "GearEditor/Environment/LocalLightEditor.h"
 #include "GearEditor/PreviewGuides.h"
 #include <imgui_stdlib.h>
@@ -31,7 +32,7 @@ bool EditLocalLight(LocalLightDesc& p)
         ImGui::SliderFloat(Label("Inner angle"), &p.innerAngle, 0, p.outerAngle, "%.1f", ImGuiSliderFlags_AlwaysClamp);
         if ((p.target - p.position).LengthSq() <= 1.e-8f)
         {
-            ImGui::TextColored({1,.55f,.2f,1}, "%s", Tr("Target must differ from position"));
+            ImGui::TextColored(toy::kit::gear::theme::Error(), "%s", Tr("Target must differ from position"));
             p.target = before.target;
             p.position = before.position;
             if (p.position == p.target) p.target.y -= 1.f;

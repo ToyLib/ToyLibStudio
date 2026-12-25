@@ -1,3 +1,4 @@
+#include "GearUI/Theme.h"
 #include "KitCore/GameFlow.h"
 #include "Input/ToolShortcuts.h"
 #include "Camera/CameraManager.h"
@@ -269,7 +270,7 @@ void SceneViewer::DrawPanel()
     ImGui::Begin("Scene Editor", nullptr, flags);
     if (separate)
     {
-        ImGui::TextColored({0.40f, 0.86f, 0.80f, 1}, "%s", Tr("SCENE EDITOR"));
+        ImGui::TextColored(toy::kit::gear::theme::Accent(), "%s", Tr("SCENE EDITOR"));
         ImGui::SameLine(150 * scale);
     }
     ImGui::TextDisabled("%s", IsOnUIStack() ? Tr("PAUSED") : Tr("LIVE"));
@@ -330,7 +331,7 @@ void SceneViewer::DrawPanel()
         spare -= ImGui::CalcTextSize(title).x;
     }
     ImGui::PushStyleVar(ImGuiStyleVar_SelectableTextAlign, {.5f, .5f});
-    ImGui::PushStyleColor(ImGuiCol_Header, ImVec4(.09f, .42f, .44f, 1));
+    ImGui::PushStyleColor(ImGuiCol_Header, theme::Primary());
     auto tab = [&](const char* label, SceneEditorTab id, const char* help) {
         const int index = id == SceneEditorTab::Stage ? 0 : id == SceneEditorTab::Layout ? 1
                         : id == SceneEditorTab::Environment ? 2 : id == SceneEditorTab::Audio ? 3 : 4;

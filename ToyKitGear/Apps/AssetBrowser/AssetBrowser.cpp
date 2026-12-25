@@ -1,3 +1,4 @@
+#include "GearUI/Theme.h"
 #include "Entry.h"
 #include "Thumbnails.h"
 #include "CharacterDesigner/Project.h"
@@ -376,7 +377,7 @@ struct Application::Workspace
         }
         if (deleting || action == "Rename" || action == "Duplicate")
         {
-            ImGui::TextColored({1,.72f,.34f,1},"%s", Tr("References, IDs and companion files are not updated."));
+            ImGui::TextColored(toy::kit::gear::theme::Warning(),"%s", Tr("References, IDs and companion files are not updated."));
         }
         if (deleting)
         {
@@ -384,7 +385,7 @@ struct Application::Workspace
         }
         if (failed)
         {
-            ImGui::TextColored({1,.5f,.4f,1},"%s",status.c_str());
+            ImGui::TextColored(toy::kit::gear::theme::Error(),"%s",status.c_str());
         }
         if (ImGui::Button(Label("Cancel"),{125,0}) || ImGui::IsKeyPressed(ImGuiKey_Escape))
         {
@@ -896,7 +897,7 @@ struct Application::Workspace
         }
         if (!status.empty())
         {
-            ImGui::TextColored(failed ? ImVec4{1,.48f,.35f,1} : ImVec4{.5f,.9f,.7f,1},"%s",status.c_str());
+            ImGui::TextColored(failed ? toy::kit::gear::theme::Error() : toy::kit::gear::theme::Accent(),"%s",status.c_str());
         }
         ImGui::End();
     }

@@ -1,3 +1,4 @@
+#include "GearUI/Theme.h"
 #include "GearUI/Text.h"
 #include "SettingsPanel.h"
 
@@ -18,8 +19,6 @@ namespace
 
 using nlohmann::ordered_json;
 
-const ImVec4 ERROR_COLOR{1.0f, 0.4f, 0.4f, 1.0f};
-
 enum class Kind
 {
     Text,
@@ -28,6 +27,7 @@ enum class Kind
     Volume, // 0.0〜1.0 で保存し、画面では % のスライダーにする
     Bool,
     Backend,
+    Theme,
     Language, // "ja" か "en"
     Vector3,
     Color3
@@ -53,6 +53,7 @@ constexpr Field APPLICATION_FIELDS[] = {
     {"Developer tools", "/developerMode/enabled", "Developer mode", Kind::Bool},
     {nullptr, "/developerMode/editorWindow", "Open editor in a separate window", Kind::Bool},
     {nullptr, "/developerMode/language", "Tool language", Kind::Language},
+    {nullptr, "/developerMode/theme", "Tool theme", Kind::Theme},
 };
 
 constexpr Field RENDERER_FIELDS[] = {
@@ -175,6 +176,14 @@ bool DrawField(ordered_json& data, const Field& field)
         return false;
 #endif
     }
+    case Kind::Theme:
+    {
+        const bool light = ReadValue(data, path, std::string("dark")) == "light";
+        int index = light ? 1 : 0;
+        const char* options[] = {Tr("Dark"), Tr("Light")};
+        return ImGui::Combo(Label(field.label), &index, options, 2) &&
+            WriteValue(data, path, std::string(index ? "light" : "dark"));
+    }
     case Kind::Language:
     {
         const std::string value = ReadValue(data, path, std::string("ja"));
@@ -276,8 +285,11 @@ ordered_json SplitNames(const std::string& text)
 
 } // namespace
 
-static void ApplyToolLanguage(const SettingsFile& file)
+void SettingsPanel::ApplyToolSettings()
 {
+    const auto& file = mApplication;
+    mLightTheme = ReadValue(file.data, ordered_json::json_pointer("/developerMode/theme"),
+                            std::string("dark")) == "light";
     const ordered_json::json_pointer path("/developerMode/language");
     kit::gear::SetLanguage(ReadValue(file.data, path, std::string("ja")) == "en"
         ? kit::gear::Language::English : kit::gear::Language::Japanese);
@@ -286,7 +298,7 @@ static void ApplyToolLanguage(const SettingsFile& file)
 SettingsPanel::SettingsPanel()
 {
     LoadSettingsFile(mApplication);
-    ApplyToolLanguage(mApplication);
+    ApplyToolSettings();
     LoadSettingsFile(mRenderer);
     LoadSettingsFile(mInput);
     ReadButtonRows();
@@ -404,7 +416,7 @@ bool SettingsPanel::Save(SettingsPage page)
     }
     if (page == SettingsPage::Application)
     {
-        ApplyToolLanguage(mApplication);
+        ApplyToolSettings();
     }
     return true;
 }
@@ -436,7 +448,7 @@ void SettingsPanel::Draw(SettingsPage page)
     ImGui::BeginChild("fields", ImVec2(0.0f, -footerHeight), ImGuiChildFlags_Borders);
     if (!file.error.empty())
     {
-        ImGui::PushStyleColor(ImGuiCol_Text, ERROR_COLOR);
+        ImGui::PushStyleColor(ImGuiCol_Text, kit::gear::theme::Error());
         ImGui::TextWrapped("%s", file.error.c_str());
         ImGui::PopStyleColor();
     }

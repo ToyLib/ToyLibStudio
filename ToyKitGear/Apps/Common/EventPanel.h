@@ -1,4 +1,5 @@
 #pragma once
+#include "GearUI/Theme.h"
 #include "EventCatalog.h"
 #include "Project.h"
 #include "../EventFilterEditor.h"
@@ -95,7 +96,7 @@ class EventPanel
             if (name.empty() && !search.empty() && ref.name.find(search) == std::string::npos &&
                 location.find(search) == std::string::npos) continue;
             ++count;
-            ImGui::TextColored(ref.IsSignal() ? ImVec4(.42f,.87f,.69f,1) : ImVec4(.48f,.74f,1,1),
+            ImGui::TextColored(ref.IsSignal() ? toy::kit::gear::theme::Accent() : toy::kit::gear::theme::Info(),
                                "%s  %s",ref.IsSignal() ? "Signal" : "Slot",ref.name.c_str());
             if (navigation && ref.CanNavigate())
             {

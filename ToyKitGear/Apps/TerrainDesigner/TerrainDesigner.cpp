@@ -1,3 +1,4 @@
+#include "GearUI/Theme.h"
 #include "AssetDesigner/Editor.h"
 #include "TerrainPick.h"
 #include "Common/Project.h"
@@ -452,7 +453,7 @@ struct Workspace final : studio::assets::Editor
         if (ImGui::Begin("Terrain Designer",nullptr,ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoCollapse |
                          ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings))
         {
-            ImGui::TextColored({.4f,.86f,.8f,1},"%s", Tr("TERRAIN DESIGNER"));
+            ImGui::TextColored(toy::kit::gear::theme::Accent(),"%s", Tr("TERRAIN DESIGNER"));
             Files();
             if (!status.empty())
             {

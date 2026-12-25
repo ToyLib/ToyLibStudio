@@ -1,3 +1,4 @@
+#include "GearUI/Theme.h"
 #include "Camera/CameraManager.h"
 #include "Common/DesignerControls.h"
 #include "AssetDesigner/Editor.h"
@@ -401,7 +402,7 @@ struct Workspace final : studio::assets::Editor
             return;
         }
         const bool structure = savedCharacter && (savedCharacter->role != character.role || savedCharacter->stateGraph != character.stateGraph);
-        ImGui::TextColored({1, .8f, .35f, 1}, "%s", !savedCharacter ? Tr("Unsaved character") :
+        ImGui::TextColored(toy::kit::gear::theme::Warning(), "%s", !savedCharacter ? Tr("Unsaved character") :
             structure ? Tr("Unsaved: behavior structure changed") : Tr("Unsaved: character settings"));
     }
 
@@ -682,7 +683,7 @@ struct Workspace final : studio::assets::Editor
         }
         if (!validMarkers)
         {
-            ImGui::TextColored({1, .55f, .3f, 1}, "%s", Tr("Check marker IDs (empty or duplicate) and positions."));
+            ImGui::TextColored(toy::kit::gear::theme::Error(), "%s", Tr("Check marker IDs (empty or duplicate) and positions."));
         }
         if (change)
         {
@@ -1163,7 +1164,7 @@ struct Workspace final : studio::assets::Editor
     {
         auto toggle = [](const char* label, bool& value, ImU32 color)
         {
-            ImGui::PushStyleColor(ImGuiCol_Text, color);
+            ImGui::PushStyleColor(ImGuiCol_Text, toy::kit::gear::theme::GuideLabel(color));
             ImGui::Checkbox(label, &value);
             ImGui::PopStyleColor();
         };
@@ -1191,7 +1192,7 @@ struct Workspace final : studio::assets::Editor
         if (showSensor)
         {
             ImGui::SameLine();
-            ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(NearColor), Tr("Near  %.1f"), NearRadius(character));
+            ImGui::TextColored(toy::kit::gear::theme::GuideLabel(NearColor), Tr("Near  %.1f"), NearRadius(character));
         }
         if (!runtimeTest && ImGui::TreeNode(Label("Camera")))
         {

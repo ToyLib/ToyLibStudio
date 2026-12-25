@@ -1,3 +1,4 @@
+#include "GearUI/Theme.h"
 #include "KitCore/ProjectPaths.h"
 #include "../SceneViewerSession.h"
 #include "GearUI/Text.h"
@@ -125,7 +126,7 @@ void SceneViewer::Session::Rows()
                 const bool active = draft.selected && draft.group == i && draft.index == j;
                 if (missing)
                 {
-                    ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1, 0.65f, 0.3f, 1));
+                    ImGui::PushStyleColor(ImGuiCol_Text, toy::kit::gear::theme::Warning());
                 }
                 if (ImGui::Selectable(text, active))
                 {

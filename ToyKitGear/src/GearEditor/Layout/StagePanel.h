@@ -1,5 +1,6 @@
 #pragma once
 
+#include "GearUI/Theme.h"
 #include "Environment/OceanComponent.h"
 #include "KitScene/IScene.h"
 #include "LayoutDraft.h"
@@ -84,7 +85,7 @@ public:
             corner(Label("Max X/Z"), draft.desc.playArea->max);
             if (!draft.desc.playArea->Valid())
             {
-                ImGui::TextColored({1,.5f,.3f,1}, "%s", Tr("Min must be less than Max on both axes."));
+                ImGui::TextColored(toy::kit::gear::theme::Error(), "%s", Tr("Min must be less than Max on both axes."));
             }
         }
         if (custom)
@@ -98,7 +99,7 @@ public:
                 const auto& entry = draft.desc.grounds[i];
                 if (entry.ocean && entry.ResolveAutoPlayArea())
                 {
-                    ImGui::TextColored({1,.75f,.35f,1},Tr("Ground %zu: Auto includes the entire ocean."),i+1);
+                    ImGui::TextColored(toy::kit::gear::theme::Warning(),Tr("Ground %zu: Auto includes the entire ocean."),i+1);
                 }
             }
         }
@@ -390,7 +391,7 @@ private:
             std::error_code ec;
             if (!std::filesystem::is_regular_file(paths.Resolve(model), ec))
             {
-                ImGui::TextColored({1, .5f, .4f, 1}, Tr("Missing ground: %s"), model.c_str());
+                ImGui::TextColored(toy::kit::gear::theme::Error(), Tr("Missing ground: %s"), model.c_str());
             }
         }
         auto vector = [&](const char* label, Vector3& value, float speed, bool scale = false) {
@@ -617,7 +618,7 @@ private:
         }
         if (!imageLoaded)
         {
-            ImGui::TextColored({1,.5f,.3f,1}, "%s", Tr("Select a readable image."));
+            ImGui::TextColored(toy::kit::gear::theme::Error(), "%s", Tr("Select a readable image."));
         }
         if (bg.enabled && scene.GetEnvironment() && scene.GetEnvironment()->Settings().sky != SkyType::None)
         {

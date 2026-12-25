@@ -1,3 +1,4 @@
+#include "GearUI/Theme.h"
 #include "KitScript/LuaEngine.h"
 #include "Playground.h"
 #include "GearUI/LuaEditing.h"
@@ -312,7 +313,7 @@ bool Playground::draw(SDL_Renderer* renderer)
     fileMenu();
     if (ImGui::Shortcut(ImGuiMod_Ctrl | ImGuiKey_S, ImGuiInputFlags_RouteGlobal)) changed = true;
     ImGui::SameLine();
-    ImGui::PushStyleColor(ImGuiCol_Button, IM_COL32(22, 121, 98, 255));
+    ImGui::PushStyleColor(ImGuiCol_Button, toy::kit::gear::theme::Primary());
     if (ImGui::Button("実行  F5") || ImGui::IsKeyPressed(ImGuiKey_F5, false))
     {
         editor.Blur();
@@ -404,7 +405,7 @@ bool Playground::draw(SDL_Renderer* renderer)
     ImGui::SameLine();
     if (!notice.empty()) ImGui::TextUnformatted(notice.c_str());
     else if (saved) ImGui::TextDisabled("自動保存  /  Tab で補完");
-    else ImGui::TextColored({1,.5f,.4f,1}, "保存できません");
+    else ImGui::TextColored(toy::kit::gear::theme::Error(), "保存できません");
     ImGui::SetItemTooltip("Studio/ToyLua/Workspace/%s", tabs[current].name.c_str());
     if (drawEditor())
         changed = true;
@@ -482,7 +483,7 @@ bool Playground::draw(SDL_Renderer* renderer)
     ImGui::EndChild();
     ImGui::SeparatorText(running() ? "Console   /   実行中" : "Console");
     ImGui::BeginChild("output", {0,0});
-    if (runtime.failed) ImGui::PushStyleColor(ImGuiCol_Text, IM_COL32(255,140,125,255));
+    if (runtime.failed) ImGui::PushStyleColor(ImGuiCol_Text, toy::kit::gear::theme::Error());
     ImGui::PushTextWrapPos(0);
     ImGui::TextUnformatted(runtime.output.c_str());
     ImGui::PopTextWrapPos();

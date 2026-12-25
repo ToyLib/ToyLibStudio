@@ -1,4 +1,5 @@
 #pragma once
+#include "GearUI/Theme.h"
 #include "Project.h"
 #include <imgui.h>
 
@@ -38,7 +39,8 @@ inline int DrawGraph(const rt::StateGraph& graph, const std::string& current,
                       ImGuiWindowFlags_HorizontalScrollbar);
     const auto origin = ImGui::GetCursorScreenPos();
     auto* draw = ImGui::GetWindowDrawList();
-    const auto accent = IM_COL32(76,220,186,255);
+    const auto palette = toy::kit::gear::theme::Graph();
+    const auto accent = palette.accent;
     auto index = [&](const std::string& id) {
         for (int i = 0; i < int(graph.states.size()); ++i)
         {
@@ -64,7 +66,7 @@ inline int DrawGraph(const rt::StateGraph& graph, const std::string& current,
         float rail = edge + sign * (12 + (number % 4) * 5);
         float y = origin.y + row * a + line, end = origin.y + row * b + line * 2;
         const bool active = previous == link.from && current == link.to && reason == link.name;
-        auto color = active ? accent : IM_COL32(122,148,180,255);
+        auto color = active ? accent : palette.border;
         const ImVec2 path[]{{edge,y},{rail,y},{rail,end},{edge,end}};
         draw->AddPolyline(path, 4, color, active ? 3.f : 1.5f);
         draw->AddTriangleFilled({edge,end},{edge+sign*7,end-4},{edge+sign*7,end+4},color);
@@ -82,14 +84,14 @@ inline int DrawGraph(const rt::StateGraph& graph, const std::string& current,
             clicked = i;
         }
         const bool focus = s.id == current;
-        const auto fill = focus ? IM_COL32(29,75,75,255) : IM_COL32(41,53,75,255);
+        const auto fill = focus ? palette.selected : palette.node;
         draw->AddRectFilled(min,max,fill,6);
-        draw->AddRect(min,max,ImGui::IsItemHovered() ? IM_COL32_WHITE : focus ? accent : IM_COL32(94,116,145,255),6);
+        draw->AddRect(min,max,ImGui::IsItemHovered() ? palette.text : focus ? accent : palette.border,6);
         draw->PushClipRect(min,max,true);
         const std::string name = (graph.initial == s.id ? "Start   /   " : "") + s.id;
-        draw->AddText({left+9,y+line*.32f},IM_COL32_WHITE,name.c_str());
+        draw->AddText({left+9,y+line*.32f},palette.text,name.c_str());
         const auto detail = s.implementation + "   " + s.behavior;
-        draw->AddText({left+9,y+line*1.55f},IM_COL32(188,211,235,255),detail.c_str());
+        draw->AddText({left+9,y+line*1.55f},palette.detail,detail.c_str());
         draw->PopClipRect();
         if (ImGui::IsItemHovered())
         {

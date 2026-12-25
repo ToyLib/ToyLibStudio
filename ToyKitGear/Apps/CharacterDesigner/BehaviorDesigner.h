@@ -1,4 +1,5 @@
 #pragma once
+#include "GearUI/Theme.h"
 #include "../Common/EventPanel.h"
 #include "Project.h"
 #include "PresetLibrary.h"
@@ -90,7 +91,7 @@ class BehaviorDesigner
 
     static void ErrorText(const std::string& text)
     {
-        ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1.f, .52f, .42f, 1.f));
+        ImGui::PushStyleColor(ImGuiCol_Text, toy::kit::gear::theme::Error());
         ImGui::TextWrapped("%s", text.c_str());
         ImGui::PopStyleColor();
     }
@@ -485,7 +486,7 @@ class BehaviorDesigner
             float value = resolved.at(key);
             if (invalid)
             {
-                ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1.f, .52f, .42f, 1.f));
+                ImGui::PushStyleColor(ImGuiCol_Text, toy::kit::gear::theme::Error());
             }
             ImGui::Text("%s  %s", field.label.c_str(), field.unit.c_str());
             if (invalid)

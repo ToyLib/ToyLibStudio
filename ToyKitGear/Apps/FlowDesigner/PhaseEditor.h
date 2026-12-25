@@ -1,5 +1,6 @@
 #pragma once
 
+#include "GearUI/Theme.h"
 #include "Document.h"
 #include "RenameDialog.h"
 #include "KitStudio/GearPaths.h"
@@ -106,7 +107,8 @@ struct PhaseEditor
             const float top = centers.at(id) - 16;
             const float height = 42 + line * (1 + routes.size());
             const bool active = selected == id;
-            const auto accent = active ? IM_COL32(85,224,189,255) : IM_COL32(116,149,184,255);
+            const auto palette = toy::kit::gear::theme::Graph();
+            const auto accent = active ? palette.accent : palette.border;
             ImGui::PushID(id.c_str());
             ImGui::SetCursorScreenPos({x, top});
             if (ImGui::InvisibleButton("card", {width, height}))
@@ -124,14 +126,14 @@ struct PhaseEditor
                 focus = false;
             }
             draw->AddRectFilled({x,top},{x+width,top+height},ImGui::IsItemHovered() ?
-                IM_COL32(44,62,77,255) : IM_COL32(31,42,56,255), 7);
+                palette.selected : palette.node, 7);
             draw->AddRect({x,top},{x+width,top+height},accent,7);
             draw->PushClipRect({x+4,top},{x+width-4,top+height},true);
             const auto title = (id == ids.front() ? std::string(Tr("Initial")) + "  /  " : "") + id;
             draw->AddText({x+12,top+9},accent,title.c_str());
             const auto summary = std::string(Tr("Enemy spawners")) + "  " + std::to_string(phase.spawners.size())
                 + "     " + Tr("Talk triggers") + "  " + std::to_string(phase.events.size());
-            draw->AddText({x+12,top+12+line},IM_COL32(168,185,204,255),summary.c_str());
+            draw->AddText({x+12,top+12+line},palette.detail,summary.c_str());
             draw->PopClipRect();
             float row = top + 20 + 2*line;
             for (const auto& route : routes)
@@ -139,7 +141,7 @@ struct PhaseEditor
                 const auto to = route.next;
                 const auto condition = route.when.event + " x " + std::to_string(route.when.count);
                 draw->PushClipRect({x+4,top},{x+width-4,top+height},true);
-                draw->AddText({x+12,row},IM_COL32(234,212,151,255),(condition+"  ->  "+to).c_str());
+                draw->AddText({x+12,row},palette.gold,(condition+"  ->  "+to).c_str());
                 draw->PopClipRect();
                 const float end = centers.at(to);
                 const float side = end > row ? 1.f : -1.f;
@@ -229,7 +231,11 @@ struct PhaseEditor
                 if (phase.Spawner(id) == state) current = name;
         }
         else if (phase.Present(id)) current = "Present";
-        const auto color = current == "Paused" ? ImVec4(.53f,.35f,.11f,1) :
+        const auto color = toy::kit::gear::theme::IsLight() ?
+            (current == "Paused" ? ImVec4(1,.89f,.68f,1) :
+             current == "Once" ? ImVec4(.87f,.81f,1,1) :
+             current == fallback ? ImVec4(.89f,.92f,.95f,1) : ImVec4(.71f,.91f,.85f,1)) :
+            current == "Paused" ? ImVec4(.53f,.35f,.11f,1) :
             current == "Once" ? ImVec4(.36f,.26f,.58f,1) :
             current == fallback ? ImVec4(.19f,.23f,.29f,1) : ImVec4(.09f,.39f,.32f,1);
         ImGui::PushID(key);
@@ -274,7 +280,7 @@ struct PhaseEditor
                     ImGui::PushID(name.c_str());
                     ImGui::PushID(enemy ? "spawners" : "npcs");
                     ImGui::PushID(id.c_str());
-                    ImGui::TextColored({1,.65f,.4f,1}, "%s / %s / %s", name.c_str(),
+                    ImGui::TextColored(toy::kit::gear::theme::Warning(), "%s / %s / %s", name.c_str(),
                                        Tr(enemy ? "Unknown spawner" : "Unknown NPC"), id.c_str());
                     if (ImGui::SmallButton(Label("Remove reference")))
                     {
@@ -313,7 +319,7 @@ struct PhaseEditor
             if (ids.empty()) continue;
             ImGui::TableNextRow();
             ImGui::TableSetColumnIndex(0);
-            ImGui::TextColored({.4f,.9f,.75f,1},"%s",Tr(enemy ? "Enemy spawners" : "NPC"));
+            ImGui::TextColored(toy::kit::gear::theme::Accent(),"%s",Tr(enemy ? "Enemy spawners" : "NPC"));
             for (const auto& id : ids)
             {
                 if (id.empty()) continue;

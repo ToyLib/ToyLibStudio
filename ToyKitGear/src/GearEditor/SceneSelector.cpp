@@ -1,3 +1,4 @@
+#include "GearUI/Theme.h"
 #include "GearEditor/SceneSelector.h"
 #include "GearEditor/SceneViewer.h"
 #include "Input/ToolShortcuts.h"
@@ -62,7 +63,7 @@ void SceneSelector::Draw(GameFlow& flow, const SceneViewer& viewer)
     {
         ImGui::TextDisabled("%s", Tr("Current scene"));
         ImGui::SameLine();
-        ImGui::TextColored({.4f,.86f,.8f,1}, "%s", current.empty() ? Tr("(unnamed)") : current.c_str());
+        ImGui::TextColored(toy::kit::gear::theme::Accent(), "%s", current.empty() ? Tr("(unnamed)") : current.c_str());
         ImGui::Separator();
         if (ids.empty())
         {

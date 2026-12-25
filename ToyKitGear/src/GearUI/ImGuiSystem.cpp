@@ -1,3 +1,4 @@
+#include "GearUI/Theme.h"
 #include "GearUI/Text.h"
 #include "Utils/JsonHelper.h"
 #include "Input/ToolShortcuts.h"
@@ -105,8 +106,8 @@ void ApplyStyle(ImGuiStyle& style)
     set(ImGuiCol_TitleBgActive, {.09f, .13f, .17f, 1});
 }
 
-// 利用者の好みなので、アプリ設定の developerMode.language で選ぶ。未指定は日本語。
-void LoadLanguage()
+// 未指定の場合は日本語とダークテーマを使う。
+void LoadToolSettings()
 {
     nlohmann::json settings;
     std::string language;
@@ -116,6 +117,10 @@ void LoadLanguage()
         settings.contains("developerMode"))
     {
         JsonHelper::GetString(settings["developerMode"], "language", language);
+        std::string name;
+        JsonHelper::GetString(settings["developerMode"], "theme", name);
+        if (name == "light")
+            theme::ApplyLight(ImGui::GetStyle());
     }
     SetLanguage(language == "en" ? Language::English : Language::Japanese);
 }
@@ -146,7 +151,7 @@ void ImGuiSystem::ConfigureContext(const std::string& font)
     io.Fonts->AddFontDefaultVector();
     merge();
     ApplyStyle(ImGui::GetStyle());
-    LoadLanguage();
+    LoadToolSettings();
 }
 
 struct ImGuiSystem::Backend
@@ -753,7 +758,8 @@ void ImGuiSystem::RenderWindow(EditorWindow& target)
     auto* r = target.renderer;
     const auto dpi = ImGui::GetIO().DisplayFramebufferScale;
     SDL_SetRenderScale(r, dpi.x, dpi.y);
-    SDL_SetRenderDrawColor(r, 15, 20, 28, 255);
+    const auto& bg = ImGui::GetStyleColorVec4(ImGuiCol_WindowBg);
+    SDL_SetRenderDrawColorFloat(r, bg.x, bg.y, bg.z, 1);
     SDL_RenderClear(r);
     ImGui_ImplSDLRenderer3_RenderDrawData(ImGui::GetDrawData(), r);
     SDL_RenderPresent(r);
@@ -791,7 +797,7 @@ void ImGuiSystem::DrawEditorTools()
             }
             if (active == draw)
             {
-                ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.09f, 0.42f, 0.44f, 1));
+                ImGui::PushStyleColor(ImGuiCol_Button, theme::Primary());
             }
             const bool clicked = ImGui::Button(tool.title.c_str());
             if (active == draw)

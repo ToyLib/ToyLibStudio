@@ -1,5 +1,6 @@
 #pragma once
 
+#include "GearUI/Theme.h"
 #include "TerrainMesh.h"
 #include "KitStudio/TerrainAsset.h"
 #include <imgui.h>
@@ -403,7 +404,7 @@ public:
         if (!error.empty())
         {
             ImGui::PushTextWrapPos(440);
-            ImGui::TextColored({1,.6f,.4f,1},"%s",error.c_str());
+            ImGui::TextColored(toy::kit::gear::theme::Warning(),"%s",error.c_str());
             ImGui::PopTextWrapPos();
         }
         if (saved || ImGui::Button(Label("Cancel")) || ImGui::IsKeyPressed(ImGuiKey_Escape))

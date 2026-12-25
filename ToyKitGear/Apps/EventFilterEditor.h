@@ -1,4 +1,5 @@
 #pragma once
+#include "GearUI/Theme.h"
 #include "KitEvent/EventFilter.h"
 #include "KitEvent/EventDocument.h"
 #include "GearUI/Text.h"
@@ -10,7 +11,7 @@
 namespace toy::kit::gear {
 inline void EventProblem(const std::string& text)
 {
-    ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1.f,.57f,.37f,1));
+    ImGui::PushStyleColor(ImGuiCol_Text, toy::kit::gear::theme::Error());
     ImGui::TextWrapped("%s", text.c_str());
     ImGui::PopStyleColor();
 }
