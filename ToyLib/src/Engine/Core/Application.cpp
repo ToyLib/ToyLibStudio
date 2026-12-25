@@ -372,7 +372,7 @@ void Application::ProcessInput()
     {
         if (IsQuitShortcut(event))
         {
-            mIsActive = false;
+            if (CanClose()) mIsActive = false;
             continue;
         }
 
@@ -386,11 +386,11 @@ void Application::ProcessInput()
             case SDL_EVENT_WINDOW_CLOSE_REQUESTED:
                 if (event.window.windowID == SDL_GetWindowID(mWindow))
                 {
-                    mIsActive = false;
+                    if (CanClose()) mIsActive = false;
                 }
                 break;
             case SDL_EVENT_QUIT:
-                mIsActive = false;
+                if (CanClose()) mIsActive = false;
                 break;
             case SDL_EVENT_KEY_DOWN:
             {

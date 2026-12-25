@@ -1,4 +1,5 @@
 #include "TestSupport.h"
+#include "AssetDesigner/Document.h"
 #include "AssetBrowser/Library.h"
 #include <fstream>
 #include <chrono>
@@ -8,6 +9,17 @@ void RunAssetBrowserTests()
 {
     using namespace studio::assets;
     namespace fs = std::filesystem;
+    CHECK(Folder("KitGear/Objects/Props/Box.json") == "Objects");
+    CHECK(Folder("KitGear/Terrain/Box.json").empty());
+    CHECK(Folder("KitGear/Characters/Nested/Box.json").empty());
+    History<int> history;
+    history.Record(1);
+    history.Record(2);
+    CHECK(*history.Step(-1) == 1);
+    CHECK(*history.Step(1) == 2);
+    history.Step(-1);
+    history.Record(3);
+    CHECK(!history.Step(1));
     const auto base = fs::temp_directory_path() / ("StudioBrowser-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
     CHECK(fs::create_directory(base));
     struct Cleanup { Path path; ~Cleanup() { std::error_code ec; fs::remove_all(path, ec); } } cleanup{base};

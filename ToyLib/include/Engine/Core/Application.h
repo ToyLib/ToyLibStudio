@@ -94,6 +94,7 @@ protected:
     virtual const char* GetGameWindowTitle() const { return nullptr; }
     virtual void InitGame() {}
     virtual void ShutdownGame() {}
+    virtual bool CanClose() { return true; }
     virtual void ProcessInput(const struct InputState& input) {}
     // モーダル UI の表示中に必要なメニュー操作だけを扱う。
     virtual void ProcessCapturedInput(const struct InputState&) {}

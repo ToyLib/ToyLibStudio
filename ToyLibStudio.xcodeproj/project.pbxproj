@@ -155,6 +155,7 @@
 			membershipExceptions = (
 				Apps/AssetBrowser/AssetBrowser.cpp,
 				Apps/AssetBrowser/Library.cpp,
+				Apps/AssetDesigner/Workspace.cpp,
 				Apps/CharacterDesigner/CharacterDesigner.cpp,
 				Apps/CharacterDesigner/Project.cpp,
 				Apps/Common/EventCatalog.cpp,

@@ -1,0 +1,38 @@
+#pragma once
+#include "Document.h"
+#include "Engine/Core/Application.h"
+#include <imgui.h>
+#include <functional>
+#include <memory>
+
+namespace studio::assets {
+inline float Sidebar() { return std::min(260.f, ImGui::GetIO().DisplaySize.x * .22f); }
+
+struct Editor
+{
+    virtual ~Editor() = default;
+    virtual bool Dirty() const = 0;
+    virtual void Tick(float) = 0;
+    virtual void Input(const toy::InputState&) {}
+    virtual toy::SimulationMode Mode() const { return toy::SimulationMode::Running; }
+    virtual void Suspend() = 0;
+    virtual void Resume() = 0;
+    virtual fs::path File() const = 0;
+    virtual void Commands() {}
+    std::function<void(fs::path)> navigate;
+    template<class T, class Apply>
+    void Changes(History<T>& history, const T& value, Apply apply)
+    {
+        if (!ImGui::IsAnyItemActive() || history.states.empty()) history.Record(value);
+        for (int step : {-1, 1})
+        {
+            ImGui::BeginDisabled(step < 0 ? history.cursor == 0 : history.cursor+1 >= history.states.size());
+            if (ImGui::Button(step < 0 ? "Undo" : "Redo"))
+                if (auto next = history.Step(step)) apply(*next);
+            ImGui::EndDisabled();
+            if (step < 0) ImGui::SameLine();
+        }
+    }
+};
+using Tool = std::unique_ptr<Editor>;
+}
