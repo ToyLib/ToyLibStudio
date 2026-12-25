@@ -1,6 +1,6 @@
 #pragma once
 #include "KitBehavior/Agent.h"
-#include "KitEvent/EventRouter.h"
+#include "KitEvent/EventBus.h"
 #include "KitCharacter/BehaviorData.h"
 #include "KitCharacter/CharacterFactory.h"
 #include <algorithm>
@@ -59,11 +59,7 @@ private:
 inline constexpr std::string_view EventPrefix = "Event:";
 inline bool ValidEvent(std::string_view name)
 {
-    auto letter = [](char c) { return ('A' <= c && c <= 'Z') || ('a' <= c && c <= 'z'); };
-    return !name.empty() && letter(name.front()) &&
-           std::ranges::all_of(name, [&](char c) {
-               return letter(c) || ('0' <= c && c <= '9') || c == '_' || c == '.';
-           });
+    return EventDesc::ValidName(name);
 }
 
 struct Observation
@@ -253,21 +249,11 @@ struct BehaviorContext
     character::StateTuning tuning{};
     // 次の Agent 判定まで、現在の状態で発行された名前だけを保持する。
     std::set<std::string> events;
-    std::function<void(std::string_view, EventScope)> postEvent;
-    void Emit(std::string_view name, EventScope destination = EventScope::Self)
+    std::function<void(std::string_view, EventScope, EventPayload)> emitSignal;
+    void EmitSignal(std::string_view name, EventScope scope = EventScope::Self, EventPayload payload = {})
     {
-        if (!ValidEvent(name))
-        {
-            throw std::invalid_argument("Invalid Behavior event");
-        }
-        if (destination == EventScope::Self)
-        {
-            events.emplace(name);
-        }
-        else if (postEvent)
-        {
-            postEvent(name, destination);
-        }
+        if (!ValidEvent(name)) throw std::invalid_argument("Invalid Behavior event");
+        if (emitSignal) emitSignal(name, scope, std::move(payload));
     }
     float Elapsed() const { return elapsed; }
     float Param(const std::string& key) const { return parameters.at(key); }

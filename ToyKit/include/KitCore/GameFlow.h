@@ -2,7 +2,7 @@
 
 #include "KitScene/IScene.h"
 #include "KitEvent/Signal.h"
-#include "KitEvent/EventRegistry.h"
+#include "KitEvent/EventBus.h"
 #include "KitUI/PauseMenu.h"
 #include <memory>
 #include "KitCore/FlowDefinition.h"
@@ -32,8 +32,9 @@ class GameFlow
 public:
     explicit GameFlow(class toy::Application* app);
 
-    EventRegistry& GetEventRegistry() { return mEventRegistry; }
-    const EventRegistry& GetEventRegistry() const { return mEventRegistry; }
+    EventBus& GetEventBus() { return *mBus; }
+    EventRegistry& GetEventRegistry() { return mBus->Registry(); }
+    const EventRegistry& GetEventRegistry() const { return mBus->Registry(); }
 
 
     // Application::ShutdownGame() から呼ぶ。終了したフローは再利用しない。
@@ -128,10 +129,11 @@ private:
     struct SceneContext mCtx;
 
     FlowDefinition mDefinition;
+    std::shared_ptr<EventBus> mBus = std::make_shared<EventBus>();
     std::unique_ptr<class IScene> mCurrentScene;
     std::unique_ptr<class IScene> mPendingScene;
 
-    EventRegistry mEventRegistry;
+
     Signal<SceneEvent> mSceneEvents;
     FlowState mState { FlowState::Running };
 

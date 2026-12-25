@@ -5,6 +5,7 @@
 namespace toy::kit {
 namespace Events {
 namespace Character {
+inline constexpr char Greeted[] = "Character.Greeted";
 inline constexpr char Died[] = "Character.Died";
 inline constexpr char Damaged[] = "Character.Damaged";
 }

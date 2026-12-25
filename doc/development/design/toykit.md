@@ -65,7 +65,7 @@ Prefab は衝突や接地などの事実を通知する。接触をダメージ�
 | 用途 | 仕組み | 処理のタイミング |
 |---|---|---|
 | 衝突・接地など | [Signal](../../../ToyKit/include/KitEvent/Signal.h) の `Emit()` | その場で登録順に呼ぶ |
-| Behavior からシーンへの通知 | [EventRouter](../../../ToyKit/include/KitEvent/EventRouter.h) | キャラクター更新後に名前別に配信する |
+| Behavior からシーンへの通知 | [EventBus](../../../ToyKit/include/KitEvent/EventBus.h) | キャラクター更新後に名前別に配信する |
 | シーンの切り替え | `IScene::EmitSignal()` | 遷移表を参照し、GameFlow に切り替えを要求する |
 
 発行元がハンドラーを保持し続けてよい場合は `Connect()`、購読側が先に消える場合は `Subscribe()` の戻り値を購読側で保持する。通知中は同じ Signal への登録や発行元の破棄を避ける。

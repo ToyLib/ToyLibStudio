@@ -257,6 +257,7 @@ void GameFlow::AttachSceneHooks(IScene* scene)
     }
     
     scene->mFlow = this;
+    scene->mEvents = mBus;
     scene->SetRequestChange(
         [this](std::unique_ptr<IScene> next)
         {

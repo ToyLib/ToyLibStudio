@@ -243,7 +243,7 @@ class BehaviorDesigner
         {
             condition = event ? "Event:" : conditions.front();
         }
-        BehaviorTip("オンにすると、現在の Behavior が Emit / emit で通知した名前を次の Agent 判定で評価します。");
+        BehaviorTip("オンにすると、現在の Behavior が EmitSignal / emitSignal で通知した名前を次の Agent 判定で評価します。");
         if (!event)
         {
             Choose("Condition", condition, conditions);
@@ -254,14 +254,14 @@ class BehaviorDesigner
         {
             condition = "Event:" + name;
         }
-        BehaviorTip("例 Arrived。Event: は付けず、コードと同じ大文字・小文字で入力します。");
+        BehaviorTip("例 Patrol.Arrived。Event: は付けず、コードと同じ大文字・小文字で入力します。");
         if (!rt::ValidEvent(name))
         {
-            ImGui::TextWrapped("イベント名は半角英字で始め、英数字、_、. を使います。");
+            ImGui::TextWrapped("イベント名は Category.EventName の形式で、各部分を英大文字で始めます。");
         }
-        else if (ImGui::SmallButton("Copy Lua emit"))
+        else if (ImGui::SmallButton("Copy Lua emitSignal"))
         {
-            ImGui::SetClipboardText(("ctx:emit(\"" + name + "\")").c_str());
+            ImGui::SetClipboardText(("ctx:emitSignal(\"" + name + "\")").c_str());
         }
     }
 
@@ -1065,10 +1065,10 @@ class BehaviorDesigner
             ImGui::TextUnformatted("Companion: leaderDistance (-1 if absent)");
             ImGui::TreePop();
         }
-        ImGui::TextUnformatted("ctx:emit(\"Provoked\", \"Target\")  発行時の標的の Agent へ");
-        ImGui::TextUnformatted("ctx:emit(\"Alarm\", \"Broadcast\")  自分を含む同じシーンの全 Agent へ");
-        ImGui::TextUnformatted("ctx:emit(\"BossDefeated\", \"Scene\")  所属シーンへ通知（本編のみ）");
-        ImGui::TextUnformatted("ctx:emit(\"Arrived\")  次の Agent 判定にイベントを送る");
+        ImGui::TextUnformatted("ctx:emitSignal(\"Patrol.Provoked\", \"Target\")  発行時の標的の Agent へ");
+        ImGui::TextUnformatted("ctx:emitSignal(\"Patrol.Alarm\", \"Broadcast\")  自分を含む同じシーンの全 Agent へ");
+        ImGui::TextUnformatted("ctx:emitSignal(\"Patrol.BossDefeated\", \"Scene\")  所属シーンへ通知（本編のみ）");
+        ImGui::TextUnformatted("ctx:emitSignal(\"Patrol.Arrived\")  次の Agent 判定にイベントを送る");
         ImGui::TextUnformatted("ctx:request(id [, input]) -> result, handle (継続時のみ)");
         ImGui::TextUnformatted("ctx:status(handle) -> status, elapsed, reason   ctx:cancel(handle) -> bool");
         ImGui::InputText("Search", &filter);

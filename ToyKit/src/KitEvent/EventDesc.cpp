@@ -36,11 +36,15 @@ bool Matches(const EventFieldDesc& field, const EventValue& value)
 }
 } // namespace
 
+bool EventDesc::ValidName(std::string_view id)
+{
+    const auto dot = id.find('.');
+    return dot != id.npos && Identifier(id.substr(0, dot), true) && Identifier(id.substr(dot + 1), true);
+}
+
 void EventDesc::Validate() const
 {
-    const std::string_view id = name;
-    const auto dot = id.find('.');
-    if (dot == id.npos || !Identifier(id.substr(0, dot), true) || !Identifier(id.substr(dot + 1), true))
+    if (!ValidName(name))
         throw std::invalid_argument("Expected Category.EventName: " + name);
     if (defaultScope < EventScope::Game || defaultScope > EventScope::Broadcast)
         throw std::invalid_argument("Invalid default scope: " + name);

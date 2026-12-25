@@ -50,7 +50,7 @@ struct LifecycleEvent { Prefab& body; };
 class Prefab
 {
 public:
-    EventTriggerComponent* CreateEventTrigger(EventTriggerComponent::Desc desc);
+    EventTriggerComponent* CreateEventTrigger(EventBus& bus, EventTriggerComponent::Desc desc);
     virtual ~Prefab();
 
     enum class TargetMarker { None, Candidate, Locked };

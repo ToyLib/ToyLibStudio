@@ -13,8 +13,61 @@ static bool Rejects(auto operation)
     return false;
 }
 
+void EventDelivery()
+{
+    GameFlow flow(nullptr);
+    auto& bus = flow.GetEventBus();
+    flow.GetEventRegistry().Register({"Test.Tick"});
+    std::string trace;
+    Connection next;
+    auto first = bus.ConnectSlot("Test.Tick", [&](const Event& e) {
+        trace += 'A';
+        if (trace.size() == 1)
+        {
+            next.Disconnect();
+            bus.EmitSignal(e);
+            bus.Dispatch();
+        }
+    });
+    next = bus.ConnectSlot("Test.Tick", [&](auto&) { trace += 'B'; });
+    auto last = bus.ConnectSlot("Test.Tick", [&](auto&) { trace += 'C'; });
+    { auto temporary = bus.ConnectSlot("Test.Tick", [](auto&) { CHECK(false); }); }
+    bus.EmitSignal("Test.Tick");
+    bus.Dispatch();
+    CHECK(trace == "AC");
+    bus.Dispatch();
+    CHECK(trace == "ACAC");
+    CHECK(!next.Connected());
+    CHECK(Rejects([&] { bus.EmitSignal("Test.Unknown"); }));
+    CHECK(Rejects([&] { bus.EmitSignal(Event{.name = "Character.Died"}); }));
+
+    auto actor = bus.ConnectActor(42, [&](auto&) { trace += 'X'; });
+    auto other = bus.ConnectActor(43, [&](auto&) { trace += 'Y'; });
+    bus.EmitSignal({.name="Test.Tick", .scope=EventScope::Target, .targetId=42});
+    bus.EmitSignal({.name="Test.Tick", .scope=EventScope::Broadcast});
+    actor = bus.ConnectActor(42, [&](auto&) { trace += 'Z'; });
+    bus.EmitSignal({.name="Test.Tick", .scope=EventScope::Self, .source={.instanceId=42}});
+    bus.Dispatch();
+    CHECK(trace == "ACACYZ");
+
+    auto phase = bus.ConnectSlot("Test.Tick", [&](auto&) { trace += 'P'; bus.EndPhase(); }, EventScope::Phase);
+    auto game = bus.ConnectSlot("Test.Tick", [&](auto&) { trace += 'G'; }, EventScope::Game);
+    bus.EmitSignal({.name="Test.Tick", .scope=EventScope::Phase});
+    bus.EmitSignal({.name="Test.Tick", .scope=EventScope::Phase});
+    bus.Dispatch();
+    CHECK(trace == "ACACYZP" && !phase.Connected());
+    bus.EmitSignal("Test.Tick");
+    bus.EmitSignal({.name="Test.Tick", .scope=EventScope::Game});
+    bus.EndScene();
+    CHECK(!actor.Connected() && !first.Connected() && game.Connected());
+    auto replacement = bus.ConnectSlot("Test.Tick", [](auto&) { CHECK(false); });
+    bus.Dispatch();
+    CHECK(trace == "ACACYZPG");
+}
+
 int main()
 {
+    EventDelivery();
     GameFlow flow(nullptr);
     auto& registry = flow.GetEventRegistry();
     CHECK(registry.Definitions().size() == StandardEvents().size());

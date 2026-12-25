@@ -20,9 +20,25 @@ void RegisterEvents(toy::kit::GameFlow& flow)
 
 `Register` は重複や標準カテゴリへの追加を拒否します。`Make` は必須項目、型、選択肢、未知の項目を検証し、既定の配送範囲でイベントを生成します。生成だけでは配送されません。`Self` は発信元の `source.instanceId`、`Target` は宛先の `targetId` を設定してから `Validate` を呼びます。条件の一部だけを照合する場合は `EventDesc::ValidateConditions` で条件の型と項目名を検証できます。
 
-## Signal による通知
+## EventBus で配送する
 
-Behavior からシーンへ通知する場合は [OnBehaviorEvent の使用例](../../toykit/designers/character.md) を参照してください。[EventRouter](../../../ToyKit/include/KitEvent/EventRouter.h) がキャラクターの更新後に名前別の Signal を呼びます。
+[EventBus](../../../ToyKit/include/KitEvent/EventBus.h) は GameFlow が所有します。単独のシーンでは専用のバスが作られます。次の例では前節の定義を登録済みとします。
+
+```cpp
+// IScene の DefineWorld などで接続する。接続はシーンが保持する。
+ConnectSlot("StarRelay.StarsDelivered", [this](const toy::kit::Event& event) {
+    ShowDeliveredCount(std::get<std::int64_t>(event.payload.at("count")));
+});
+
+// 星を渡したときに発行する。
+GetEventBus().EmitSignal("StarRelay.StarsDelivered", {{"count", 5}});
+```
+
+キャラクターの更新後に発行順で配送します。Slot の中で追加した通知は次の配送回に届きます。[Behavior からの発行例](../../toykit/designers/character.md) も参照してください。
+
+バスに直接接続する場合は `auto connection = bus.ConnectSlot(name, handler, scope);` の戻り値を保持します。`Disconnect()` または破棄で解除されます。Phase の終了時には Phase 宛ての接続と未配送分、シーン終了時には Game 以外の接続と未配送分が破棄されます。ゲーム全体の購読は `flow.GetEventBus()` で接続し、ゲーム側で保持してください。
+
+## Signal による同期通知
 
 Signal は Prefab などで起きた変化を通知します。コールバック側で音の再生、カメラの切り替えなど、ゲーム固有の処理を決めます。
 

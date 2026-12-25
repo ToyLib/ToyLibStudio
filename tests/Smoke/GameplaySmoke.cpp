@@ -1273,42 +1273,48 @@ void CheckRuntimeNPC(toy::Application& app)
         registry.onResult = [&](const auto& id, auto, auto) { last = id; };
         {
             // Lua の発行順よりグラフ順を優先し、未採用の通知は次の状態に持ち越さない。
-            auto router = std::make_shared<EventRouter>();
-            EventRouter other;
+            auto bus = std::make_shared<EventBus>();
+            EventBus other;
             int delivered = 0;
-            other.On("Done").Connect([](const auto&) { CHECK(false); });
-            router->On("Done").Connect([&](const Event& event) {
+            for (auto* b : {bus.get(), &other})
+            {
+                b->Registry().Register({"Test.Done"});
+                b->Registry().Register({"Test.Other"});
+            }
+            auto otherSlot = other.ConnectSlot("Test.Done", [](const auto&) { CHECK(false); });
+            auto sceneSlot = bus->ConnectSlot("Test.Done", [&](const Event& event) {
                 CHECK(event.source.id == master.id && event.source.state == "Trial");
                 if (++delivered == 1)
                 {
-                    router->Post(event);
+                    bus->EmitSignal(event);
                 }
             });
             auto events = draft;
             events.states.push_back({"Next", "ToyKit.Inactive", {}, {}, "C++"});
             events.states.push_back({"Wrong", "ToyKit.Inactive", {}, {}, "C++"});
-            events.transitions = {{"Trial", "Next", "Event:Done"}, {"Trial", "Wrong", "Event:Other"},
-                                  {"Next", "Wrong", "Event:Other"}};
+            events.transitions = {{"Trial", "Next", "Event:Test.Done"}, {"Trial", "Wrong", "Event:Test.Other"},
+                                  {"Next", "Wrong", "Event:Test.Other"}};
             auto probe = registry;
             probe.behaviors.at("ToyKit.Preset.Patrol").draftSource =
-                "return {onTick=function(self,ctx) ctx:emit('Other'); ctx:emit('Done'); ctx:emit('Done') end}";
+                "return {onTick=function(self,ctx) ctx:emitSignal('Test.Other'); ctx:emitSignal('Test.Done'); ctx:emitSignal('Test.Done') end}";
             rt::CharacterRuntime signal(&app, master, {}, &player, probe, &events);
-            signal.AttachSceneEvents(router);
+            signal.AttachEventBus(bus);
             signal.Update(.1f);
             CHECK(signal.Machine().Current() == "Trial");
+            bus->Dispatch();
             signal.Update(.1f);
-            CHECK(signal.Machine().Current() == "Next" && signal.Reason() == "Event:Done");
+            CHECK(signal.Machine().Current() == "Next" && signal.Reason() == "Event:Test.Done");
             signal.Update(.1f);
             CHECK(signal.Machine().Current() == "Next");
 
-            router->Dispatch();
+            bus->Dispatch();
             CHECK(delivered == 0); // Self は Scene に漏れない。
             struct Notify : rt::Behavior
             {
                 void Tick(rt::BehaviorContext& ctx, float) override
                 {
-                    ctx.Emit("Done", EventScope::Scene);
-                    ctx.Emit("Done", EventScope::Scene);
+                    ctx.EmitSignal("Test.Done", EventScope::Scene);
+                    ctx.EmitSignal("Test.Done", EventScope::Scene);
                 }
             };
             auto native = events;
@@ -1317,30 +1323,32 @@ void CheckRuntimeNPC(toy::Application& app)
             probe.behaviors["Test.Notify"].create = [](const auto&) { return std::make_unique<Notify>(); };
             {
                 rt::CharacterRuntime notify(&app, master, {}, &player, probe, &native);
-                notify.AttachSceneEvents(router);
+                notify.AttachEventBus(bus);
                 notify.Update(.1f);
                 notify.Update(.1f);
                 CHECK(notify.Machine().Current() == "Trial" && delivered == 0);
             }
             other.Dispatch();
-            router->Dispatch();
+            bus->Dispatch();
             CHECK(delivered == 4);
-            router->Dispatch();
+            bus->Dispatch();
             CHECK(delivered == 5);
 
             // 同一の定義から作った個体を区別し、別シーンに通知を漏らさない。
             for (bool lua : {false, true})
             {
-                auto local = std::make_shared<EventRouter>();
-                auto remote = std::make_shared<EventRouter>();
-                local->On("Done").Connect([](const auto&) { CHECK(false); });
+                auto local = std::make_shared<EventBus>();
+                auto remote = std::make_shared<EventBus>();
+                local->Registry().Register({"Test.Done"});
+                remote->Registry().Register({"Test.Done"});
+                auto localSlot = local->ConnectSlot("Test.Done", [](const auto&) { CHECK(false); });
                 auto listeners = events;
                 listeners.states.front().behavior = "ToyKit.Inactive";
                 listeners.states.front().implementation = "C++";
                 auto spawn = [&](const auto& scene) {
                     auto actor = std::make_unique<rt::CharacterRuntime>(
                         &app, master, AgentPlacement{}, nullptr, registry, &listeners);
-                    actor->AttachSceneEvents(scene);
+                    actor->AttachEventBus(scene);
                     return actor;
                 };
                 auto first = spawn(local);
@@ -1354,7 +1362,7 @@ void CheckRuntimeNPC(toy::Application& app)
                     {
                         if (phase == rt::Phase::Enter)
                         {
-                            ctx.Emit("Done", destination);
+                            ctx.EmitSignal("Test.Done", destination);
                         }
                     }
                 };
@@ -1362,13 +1370,13 @@ void CheckRuntimeNPC(toy::Application& app)
                     auto spec = registry;
                     const auto route = destination == EventScope::Target ? "Target" : "Broadcast";
                     spec.behaviors.at("ToyKit.Preset.Patrol").draftSource =
-                        std::string("return {onEnter=function(self,ctx) ctx:emit('Done','") + route + "') end}";
+                        std::string("return {onEnter=function(self,ctx) ctx:emitSignal('Test.Done','") + route + "') end}";
                     spec.behaviors["Test.Notify"].create = [destination](const auto&) {
                         return std::make_unique<Send>(destination);
                     };
                     auto actor = std::make_unique<rt::CharacterRuntime>(
                         &app, master, AgentPlacement{}, target, spec, lua ? &events : &native);
-                    actor->AttachSceneEvents(local);
+                    actor->AttachEventBus(local);
                     return actor;
                 };
                 auto sender = send(&first->GetBody(), EventScope::Target);
@@ -1379,7 +1387,7 @@ void CheckRuntimeNPC(toy::Application& app)
                 first->Update(.1f);
                 second->Update(.1f);
                 sender->Update(.1f);
-                CHECK(first->Machine().Current() == "Next" && first->Reason() == "Event:Done");
+                CHECK(first->Machine().Current() == "Next" && first->Reason() == "Event:Test.Done");
                 CHECK(second->Machine().Current() == "Trial" && sender->Machine().Current() == "Trial");
 
                 send(nullptr, EventScope::Target);
@@ -1406,7 +1414,7 @@ void CheckRuntimeNPC(toy::Application& app)
             // 通常のイベントが先に書かれても、観測条件による Reset を優先する。
             events.transitions.push_back({"Trial", "Wrong", "ToyKit.AfterDelay", rt::Operation::Reset});
             probe.behaviors.at("ToyKit.Preset.Patrol").draftSource =
-                "return {onEnter=function(self,ctx) ctx:emit('Done') end}";
+                "return {onEnter=function(self,ctx) ctx:emitSignal('Test.Done') end}";
             probe.conditions.at("ToyKit.AfterDelay") = [](const rt::Observation&) { return true; };
             rt::CharacterRuntime reset(&app, master, {}, &player, probe, &events);
             reset.Update(.1f);
@@ -1513,10 +1521,13 @@ void CheckRuntimeNPC(toy::Application& app)
                 draft.states.front().parameters.clear();
 
                 draft.states.push_back({"Greeting", "ToyKit.Inactive", {}, {}, "C++"});
-                draft.transitions = {{"Trial", "Greeting", "Event:Greet"}};
+                draft.transitions = {{"Trial", "Greeting", "Event:Character.Greeted"}};
                 auto friendly = trial("Friendly");
+                auto friendlyBus = std::make_shared<EventBus>();
+                friendly.AttachEventBus(friendlyBus);
                 step(friendly, 4, "ToyKit.AdjustDistance", 1);
                 step(friendly, 2, "ToyKit.FaceTarget");
+                friendlyBus->Dispatch();
                 friendly.Update(.1f);
                 CHECK(friendly.Machine().Current() == "Greeting");
                 draft.transitions.clear();
@@ -2249,10 +2260,15 @@ struct Room : IScene
     int arrivals = 0;
     void ConfigureRuntime(runtime::CharacterRegistry& registry) override
     {
+        auto& definitions = GetEventBus().Registry();
+        if (!definitions.Find("Test.Ready")) definitions.Register(
+            {"Test.Ready", "Ready", EventScope::Scene, {{"count", EventFieldType::Integer},
+             {"ratio", EventFieldType::Number}, {"active", EventFieldType::Boolean}, {"id", EventFieldType::String}}});
+        if (!definitions.Find("Test.Other")) definitions.Register({"Test.Other"});
         // NPC の初回 Enter は生成関数がシーンに個体を返す前に走る。
         registry.behaviors.at("OniTaiji.Master_Roam").draftSource =
             "return {onEnter=function(self,ctx) ctx:request('ToyKit.Idle'); "
-            "ctx:emit('Ready','Scene'); ctx:emit('Other','Scene') end}";
+            "ctx:emitSignal('Test.Ready','Scene',{count=3,ratio=0.5,active=true,id='Master'}); ctx:emitSignal('Test.Other','Scene') end}";
     }
 
     ResourcePool mp{20};
@@ -2283,8 +2299,12 @@ struct Room : IScene
         // Layout ファイルを持たないテストシーンで、通常の配置と同じ生成関数を呼ぶ。
         NPCs().at("Master")({.type = "Master", .position = Vector3(2, 0, 0)});
         // 生成後に接続しても初回の配送に間に合う。再 Init で二重接続しない。
-        OnBehaviorEvent("Ready").Connect([this](const Event& event) {
-            CHECK(event.name == "Ready" && event.source.id == "Master" && event.source.state == "Roam");
+        ConnectSlot("Test.Ready", [this](const Event& event) {
+            CHECK(event.name == "Test.Ready" && event.source.id == "Master" && event.source.state == "Roam");
+            CHECK(std::get<std::int64_t>(event.payload.at("count")) == 3);
+            CHECK(std::get<double>(event.payload.at("ratio")) == 0.5);
+            CHECK(std::get<bool>(event.payload.at("active")));
+            CHECK(std::get<std::string>(event.payload.at("id")) == "Master");
             ++arrivals;
         });
     }

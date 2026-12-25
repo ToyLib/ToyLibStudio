@@ -30,6 +30,7 @@ class RuntimePreview final
     bool autoAgent = true;
     std::string pinned;
     ActionLab lab;
+    std::shared_ptr<toy::kit::EventBus> bus = std::make_shared<toy::kit::EventBus>();
     std::unique_ptr<rt::CharacterRuntime> actor;
     std::string single, previousState;
     bool stepped = false, present = true;
@@ -225,6 +226,14 @@ public:
         };
         actor = std::make_unique<rt::CharacterRuntime>(&app, c, toy::kit::AgentPlacement{}, target.get(),
                                                        registry, &draft);
+        // 単体プレビューではグラフの受信条件をローカル定義として登録する。
+        for (const auto& transition : draft.transitions)
+        {
+            if (!transition.condition.starts_with(rt::EventPrefix)) continue;
+            auto name = transition.condition.substr(rt::EventPrefix.size());
+            if (!bus->Registry().Find(name)) bus->Registry().Register({.name = name});
+        }
+        actor->AttachEventBus(bus);
         Body().SetPositionBoundsXZ(Vector3(-48,0,-48), Vector3(48,0,48));
     }
     ~RuntimePreview()
@@ -264,6 +273,7 @@ public:
         stepped = false;
         auto from = Machine().Current();
         actor->Advance(dt, autoAgent && pinned.empty());
+        bus->Dispatch();
         if (from != Machine().Current())
         {
             previousState = from;

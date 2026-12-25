@@ -88,10 +88,12 @@ const bool started = mDialogue->Play("MasterTalk", {"Momotaro", mHero}, {"Master
 ```cpp
 // mScenarios はシーンが所有する toy::kit::ScenarioCatalog
 mScenarios.Load(toy::kit::ProjectPaths::Base(*GetApp()->GetAssetManager()));
-auto* trigger = master.CreateEventTrigger({.eventID = "MasterTalk"});
-trigger->OnTriggered().Connect([this](const auto& event)
+// ConfigureGame で flow.GetEventRegistry().Register({"OniTaiji.TalkRequested"}); を実行しておく。
+auto& bus = GetEventBus();
+auto* trigger = master.CreateEventTrigger(bus, {.event = bus.Registry().Make("OniTaiji.TalkRequested")});
+ConnectSlot("OniTaiji.TalkRequested", [this](const auto&)
 {
-    mScenario.Play(*mDialogue, mScenarios.Get(event.eventID), [this](const std::string& signal)
+    mScenario.Play(*mDialogue, mScenarios.Get("MasterTalk"), [this](const std::string& signal)
     {
         if (signal == "GoSnow") RequestChange("Snow");
     });

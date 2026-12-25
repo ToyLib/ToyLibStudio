@@ -120,9 +120,10 @@ void Prefab::EnableSensorDebugLines()
     }
 }
 
-EventTriggerComponent* Prefab::CreateEventTrigger(EventTriggerComponent::Desc desc)
+EventTriggerComponent* Prefab::CreateEventTrigger(EventBus& bus, EventTriggerComponent::Desc desc)
 {
-    return mActor->CreateComponent<EventTriggerComponent>(std::move(desc));
+    desc.event.source.instanceId = GetTargetHandle().InstanceId();
+    return mActor->CreateComponent<EventTriggerComponent>(bus, std::move(desc));
 }
 
 Prefab* Prefab::FromActor(toy::Actor* actor)

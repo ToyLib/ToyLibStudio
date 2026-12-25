@@ -1,0 +1,74 @@
+#pragma once
+#include "KitEvent/EventRegistry.h"
+#include <functional>
+#include <memory>
+#include <utility>
+
+namespace toy::kit {
+
+using Slot = std::function<void(const Event&)>;
+
+class Connection
+{
+    friend class EventBus;
+    struct Entry
+    {
+        std::string name;
+        EventScope scope;
+        std::uint64_t actor;
+        Slot slot;
+        bool active = true;
+    };
+    std::shared_ptr<Entry> entry;
+    explicit Connection(std::shared_ptr<Entry> value) : entry(std::move(value)) {}
+public:
+    Connection() = default;
+    Connection(Connection&&) = default;
+    Connection& operator=(Connection&& other) noexcept
+    {
+        if (this != &other) { Disconnect(); entry = std::move(other.entry); }
+        return *this;
+    }
+    ~Connection() { Disconnect(); }
+    void Disconnect() { if (entry) entry->active = false; entry.reset(); }
+    bool Connected() const { return entry && entry->active; }
+};
+
+class EventBus
+{
+public:
+    EventBus() = default;
+    EventBus(const EventBus&) = delete;
+    EventBus& operator=(const EventBus&) = delete;
+    ~EventBus();
+    EventRegistry& Registry() { return registry; }
+    const EventRegistry& Registry() const { return registry; }
+    [[nodiscard]] Connection ConnectSlot(std::string_view name, Slot slot, EventScope scope = EventScope::Scene);
+    [[nodiscard]] Connection ConnectActor(std::uint64_t instanceId, Slot slot);
+    void EmitSignal(Event event);
+    void EmitSignal(std::string_view name, EventPayload payload = {});
+    void Dispatch();
+    void EndPhase();
+    void EndScene();
+
+private:
+    friend class EventTriggerComponent;
+    // Actor の破棄がシーン終了より遅れても、次のシーンへ発行させない。
+    struct SceneLink { EventBus* bus; };
+    std::shared_ptr<SceneLink> link = std::make_shared<SceneLink>(this);
+    using Recipient = std::weak_ptr<Connection::Entry>;
+    struct Pending
+    {
+        Event event;
+        std::uint64_t scene, phase;
+        std::vector<Recipient> actors;
+    };
+    Connection Add(Connection::Entry entry);
+    EventRegistry registry;
+    std::vector<Recipient> slots;
+    std::vector<Pending> pending;
+    std::uint64_t scene = 0, phase = 0;
+    bool dispatching = false;
+};
+
+} // namespace toy::kit

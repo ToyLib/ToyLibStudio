@@ -79,6 +79,7 @@ IScene::~IScene()
 //============================================================
 void IScene::Init(const SceneContext& ctx)
 {
+    mPhases.SetOnTransition([this] { mEvents->EndPhase(); });
     mApp = ctx.app;
     mPostEffect.Bind(mApp ? mApp->GetRenderer() : nullptr);
     InitScene();
@@ -207,11 +208,14 @@ void IScene::Unload()
     mCodeScenarios.clear();
     mScenarioCatalogs.clear();
     mCharacters.Clear();
-    mEvents = std::make_shared<EventRouter>();
+
     mLayoutPlayerDefault.reset();
     mPlayerRequiresCombat = false;
     mPreviewTargets.clear();
     UnloadScene();
+    mConnections.clear();
+    mEvents->EndScene();
+    mEvents = std::make_shared<EventBus>();
     mDialogues.clear();
 
     mFixedCamera = {};

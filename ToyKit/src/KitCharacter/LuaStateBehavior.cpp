@@ -66,13 +66,13 @@ class LuaStateBehavior final : public Behavior
         ctx.SetInt(std::string(key, size), static_cast<int>(value));
         return 0;
     }
-    static int Emit(lua_State* L)
+    static int EmitSignal(lua_State* L)
     {
         auto& self = Get(L);
         size_t length = 0;
         const char* text = luaL_checklstring(L, 2, &length);
         const std::string_view name(text, length);
-        if (lua_gettop(L) > 3 || !ValidEvent(name))
+        if (lua_gettop(L) > 4 || !ValidEvent(name))
         {
             return luaL_error(L, "Invalid Behavior event");
         }
@@ -84,6 +84,8 @@ class LuaStateBehavior final : public Behavior
         {
             route = EventScope::Self;
         }
+        else if (destination == "Game") route = EventScope::Game;
+        else if (destination == "Phase") route = EventScope::Phase;
         else if (destination == "Scene")
         {
             route = EventScope::Scene;
@@ -98,9 +100,31 @@ class LuaStateBehavior final : public Behavior
         }
         else
         {
-            return luaL_error(L, "Event target must be Self, Scene, Target or Broadcast");
+            return luaL_error(L, "Invalid event scope");
         }
-        self.context->Emit(name, route);
+        EventPayload payload;
+        if (!lua_isnoneornil(L, 4))
+        {
+            if (!lua_istable(L, 4)) throw std::invalid_argument("Expected event payload table");
+            lua_pushnil(L);
+            while (lua_next(L, 4))
+            {
+                if (lua_type(L, -2) != LUA_TSTRING) throw std::invalid_argument("Expected event field name");
+                auto& value = payload[lua_tostring(L, -2)];
+                switch (lua_type(L, -1))
+                {
+                    case LUA_TBOOLEAN: value = bool(lua_toboolean(L, -1)); break;
+                    case LUA_TNUMBER:
+                        if (lua_isinteger(L, -1)) value = std::int64_t(lua_tointeger(L, -1));
+                        else value = double(lua_tonumber(L, -1));
+                        break;
+                    case LUA_TSTRING: value = std::string(lua_tostring(L, -1)); break;
+                    default: throw std::invalid_argument("Invalid event field value");
+                }
+                lua_pop(L, 1);
+            }
+        }
+        self.context->EmitSignal(name, route, std::move(payload));
         return 0;
     }
     static int Request(lua_State* L)
@@ -395,7 +419,7 @@ public:
         }
         using toy::kit::detail::LuaCallback;
         static const luaL_Reg methods[]{
-            {"emit", LuaCallback<Emit>}, {"request", LuaCallback<Request>},
+            {"emitSignal", LuaCallback<EmitSignal>}, {"request", LuaCallback<Request>},
             {"status", LuaCallback<Status>}, {"cancel", LuaCallback<Cancel>},
             {"param", LuaCallback<Param>}, {"actions", LuaCallback<Actions>},
             {"getInt", LuaCallback<GetInt>}, {"setInt", LuaCallback<SetInt>},

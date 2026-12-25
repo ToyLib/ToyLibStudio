@@ -1,0 +1,107 @@
+#include "KitEvent/EventBus.h"
+#include <algorithm>
+#include <stdexcept>
+
+namespace toy::kit {
+EventBus::~EventBus()
+{
+    for (auto& weak : slots)
+        if (auto entry = weak.lock()) entry->active = false;
+}
+
+Connection EventBus::Add(Connection::Entry entry)
+{
+    std::erase_if(slots, [](auto& weak) { return weak.expired(); });
+    auto ptr = std::make_shared<Connection::Entry>(std::move(entry));
+    slots.emplace_back(ptr);
+    return Connection(std::move(ptr));
+}
+
+Connection EventBus::ConnectSlot(std::string_view name, Slot slot, EventScope scope)
+{
+    if (!slot || (scope != EventScope::Game && scope != EventScope::Scene && scope != EventScope::Phase))
+        throw std::invalid_argument("Expected a Game, Scene or Phase slot");
+    return Add({registry.Get(name).name, scope, 0, std::move(slot)});
+}
+
+Connection EventBus::ConnectActor(std::uint64_t id, Slot slot)
+{
+    if (!id || !slot) throw std::invalid_argument("Invalid actor slot");
+    return Add({{}, EventScope::Self, id, std::move(slot)});
+}
+
+void EventBus::EmitSignal(std::string_view name, EventPayload payload)
+{
+    EmitSignal(registry.Make(name, std::move(payload)));
+}
+
+void EventBus::EmitSignal(Event event)
+{
+    registry.Validate(event);
+    Pending item{std::move(event), scene, phase, {}};
+    const auto& e = item.event;
+    // 個体は発行時の接続を記録する。同じ ID で再生成されても転送しない。
+    if (e.scope == EventScope::Self || e.scope == EventScope::Target || e.scope == EventScope::Broadcast)
+    {
+        for (auto& weak : slots)
+        {
+            auto s = weak.lock();
+            if (s && s->actor && (e.scope == EventScope::Broadcast ||
+                s->actor == (e.scope == EventScope::Self ? e.source.instanceId : e.targetId)))
+                item.actors.push_back(weak);
+        }
+    }
+    pending.push_back(std::move(item));
+}
+
+void EventBus::Dispatch()
+{
+    if (dispatching || pending.empty()) return;
+    dispatching = true;
+    struct Guard { bool& flag; ~Guard() { flag = false; } } guard{dispatching};
+    auto batch = std::exchange(pending, {});
+    // 初回 Enter 後に登録されたシーンの Slot も含め、配送中の追加は次回から。
+    const auto snapshot = slots;
+    for (const auto& item : batch)
+    {
+        const auto& e = item.event;
+        if (e.scope != EventScope::Game && item.scene != scene) continue;
+        if (e.scope == EventScope::Phase && item.phase != phase) continue;
+        const bool named = e.scope == EventScope::Scene || e.scope == EventScope::Phase || e.scope == EventScope::Game;
+        for (const auto& weak : named ? snapshot : item.actors)
+        {
+            auto s = weak.lock();
+            if (!s || !s->active) continue;
+            if (named && (s->scope != e.scope || s->name != e.name)) continue;
+            s->slot(e);
+        }
+    }
+}
+
+void EventBus::EndPhase()
+{
+    ++phase;
+    std::erase_if(slots, [](auto& weak) {
+        auto s = weak.lock();
+        if (!s) return true;
+        if (s->scope != EventScope::Phase) return false;
+        s->active = false;
+        return true;
+    });
+    std::erase_if(pending, [](auto& p) { return p.event.scope == EventScope::Phase; });
+}
+
+void EventBus::EndScene()
+{
+    ++scene;
+    link = std::make_shared<SceneLink>(this);
+    std::erase_if(slots, [](auto& weak) {
+        auto s = weak.lock();
+        if (!s) return true;
+        if (s->scope == EventScope::Game) return false;
+        s->active = false;
+        return true;
+    });
+    std::erase_if(pending, [](auto& p) { return p.event.scope != EventScope::Game; });
+}
+} // namespace toy::kit

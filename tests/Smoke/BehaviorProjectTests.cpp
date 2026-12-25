@@ -857,7 +857,7 @@ ctx:request("ToyKit." .. suffix)
     CHECK(rt::DefinitionJson(index.definitions.at("TestGreeting")) == original);
     CHECK(index.definitions.contains("Copy"));
     d.states[1].parameters["watchScale"] = 2;
-    d.transitions[0].condition = "Event:LowHP";
+    d.transitions[0].condition = "Event:Test.LowHP";
     d.transitions[0].operation = rt::Operation::Push;
     d.transitions[1].operation = rt::Operation::Pop;
     d.transitions[1].to.clear();

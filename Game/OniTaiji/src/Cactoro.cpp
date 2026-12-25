@@ -192,7 +192,7 @@ class ReturnHome final : public toy::kit::Behavior
         ctx.Request("ToyKit.ReturnHome");
         if (ctx.OffsetDistance() <= .1f)
         {
-            ctx.Emit(arrived);
+            ctx.EmitSignal(arrived);
         }
     }
 };

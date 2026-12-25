@@ -31,6 +31,7 @@
 #include "KitUI/HUD/HudWidgets.h"
 
 // KitEvent
+#include "KitEvent/EventBus.h"
 #include "KitEvent/EventRegistry.h"
 #include "KitEvent/StandardEvents.h"
 #include "KitEvent/Signal.h"

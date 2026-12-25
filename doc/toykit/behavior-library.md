@@ -43,9 +43,9 @@ Reaction は指定した対象との水平距離で判断する。視界セン�
 | [Playful](../../ToyKit/Assets/Behaviors/Playful.lua) · [設定](../../ToyKit/Assets/Behaviors/Playful.json) | 2 m まで近づき、左右どちらかへ 1.5 秒回り込んでから 3 m 後ずさりする。 | `Idle`, `Strafe`, `AdjustDistance` | Target, Animal, Movement, Circle |
 | [Lazy](../../ToyKit/Assets/Behaviors/Lazy.lua) · [設定](../../ToyKit/Assets/Behaviors/Lazy.json) | 8 秒休み、出現地点から半径 3 m の円周上に選んだ地点へ最長 2 秒歩く。 | `WalkToOffset`, `Idle` | Home, Idle, Random, Movement |
 | [Territorial](../../ToyKit/Assets/Behaviors/Territorial.lua) · [設定](../../ToyKit/Assets/Behaviors/Territorial.json) | 出現地点の半径 10 m 以内に入った相手に 2 m まで接近。相手が外に出ると、帰還を終えるまで追跡しない。攻撃は行わない。 | `WalkToOffset`, `Idle`, `AdjustDistance`, `FaceTarget` | Target, Home, Movement, Guard |
-| [Friendly](../../ToyKit/Assets/Behaviors/Friendly.lua) · [設定](../../ToyKit/Assets/Behaviors/Friendly.json) | 8 m 以内で歩み寄り、2 m 以内で自分に一度だけ `Greet` を送る。相手が 8 m より遠くに離れるか、対象がいなくなると再び挨拶できる。 | `Idle`, `AdjustDistance`, `FaceTarget` | Target, Event, Movement |
+| [Friendly](../../ToyKit/Assets/Behaviors/Friendly.lua) · [設定](../../ToyKit/Assets/Behaviors/Friendly.json) | 8 m 以内で歩み寄り、2 m 以内で自分に一度だけ `Character.Greeted` を送る。相手が 8 m より遠くに離れるか、対象がいなくなると再び挨拶できる。 | `Idle`, `AdjustDistance`, `FaceTarget` | Target, Event, Movement |
 
-**挨拶を会話に接続する**　`Friendly` を使う State から会話用の State へ、条件 `Event:Greet` の遷移を追加する。遷移を設定しない場合は挨拶後も相手を注視する。State に再入場すると挨拶済みの記録はリセットされる。
+**挨拶を会話に接続する**　`Friendly` を使う State から会話用の State へ、条件 `Event:Character.Greeted` の遷移を追加する。遷移を設定しない場合は挨拶後も相手を注視する。State に再入場すると挨拶済みの記録はリセットされる。
 
 ### Combat — 近接戦闘
 

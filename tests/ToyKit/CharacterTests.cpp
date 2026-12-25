@@ -17,29 +17,38 @@ void EventTriggers()
 {
     toy::Application app;
     Body player(app);
-    auto* death = player.CreateEventTrigger({.eventID = "PlayerDeath", .once = true});
+    EventBus bus;
+    bus.Registry().Register({"Test.PlayerDeath"});
+    bus.Registry().Register({"Test.Talk"});
+    auto* death = player.CreateEventTrigger(bus, {.event = bus.Registry().Make("Test.PlayerDeath"), .once = true});
     int count = 0;
-    death->OnTriggered().Connect([&](const EventTriggeredEvent& event)
+    auto connection = bus.ConnectSlot("Test.PlayerDeath", [&](const Event& event)
     {
-        CHECK(event.source == player.GetActor());
-        CHECK(event.eventID == "PlayerDeath");
+        CHECK(event.source.instanceId == player.GetTargetHandle().InstanceId());
+        CHECK(event.name == "Test.PlayerDeath");
         ++count;
         CHECK(!death->Fire());
     });
     death->SetEnabled(false);
     CHECK(!death->Fire());
     death->SetEnabled(true);
-    CHECK(death->Fire());
+    CHECK(death->Fire() && count == 0);
+    bus.Dispatch();
     CHECK(!death->Fire() && count == 1);
     death->Reset();
-    CHECK(death->Fire() && count == 2);
+    CHECK(death->Fire());
+    bus.Dispatch();
+    CHECK(count == 2);
 
-    auto* repeat = player.CreateEventTrigger({.eventID = "Talk", .cooldown = 1.0f});
+    auto* repeat = player.CreateEventTrigger(bus, {.event = bus.Registry().Make("Test.Talk"), .cooldown = 1.0f});
     CHECK(repeat->Fire());
     app.GetActorManager()->Update(0.5f, false);
     CHECK(!repeat->Fire());
     app.GetActorManager()->Update(0.5f, false);
     CHECK(repeat->Fire());
+    bus.EndScene();
+    repeat->Reset();
+    CHECK(!repeat->Fire());
 }
 
 void MeleeApproach()

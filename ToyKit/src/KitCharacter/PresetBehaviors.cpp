@@ -113,7 +113,7 @@ struct Approach : Preset<Approach<Friendly>>
             if (Friendly && !greeted)
             {
                 greeted = true;
-                c.Emit("Greet");
+                c.EmitSignal("Character.Greeted");
             }
         }
     }

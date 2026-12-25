@@ -15,7 +15,7 @@
 #include "KitScene/SceneCharacters.h"
 #include "KitPhase/PhaseController.h"
 #include "KitScenario/ScenarioPlayer.h"
-#include "KitEvent/EventRouter.h"
+#include "KitEvent/EventBus.h"
 #include "KitGameplay/Interaction.h"
 #include "KitObject/SceneCaptureData.h"
 #include <map>
@@ -376,8 +376,11 @@ protected:
     }
 
     bool EmitSignal(const std::string& signal);
-    // ゲーム進行に使う通知だけを選び、必要に応じて Slot 内で EmitSignal に渡す。
-    Signal<Event>& OnBehaviorEvent(const std::string& name) { return mEvents->On(name); }
+    EventBus& GetEventBus() { return *mEvents; }
+    void ConnectSlot(std::string_view name, Slot slot, EventScope scope = EventScope::Scene)
+    {
+        mConnections.push_back(mEvents->ConnectSlot(name, std::move(slot), scope));
+    }
     bool RequestChange(const std::string& id);
     // 登録済みの現在のシーンを作り直す。遷移中や予約済みの場合は何もしない。
     bool RequestRestart();
@@ -471,7 +474,8 @@ private:
     std::map<std::string, SceneCaptureData> mCapturePresets;
     std::map<std::string, ActorHandle> mHudCaptures;
     Actor* EnsureHudCapture(const std::string& preset);
-    std::shared_ptr<EventRouter> mEvents = std::make_shared<EventRouter>();
+    std::vector<Connection> mConnections;
+    std::shared_ptr<EventBus> mEvents = std::make_shared<EventBus>();
     void LoadPhases(const std::filesystem::path& file);
     void RegisterPhaseTalks(const std::string& targetId, Prefab& npc);
     std::optional<PhaseDocument> mCodePhases;

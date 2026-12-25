@@ -287,6 +287,7 @@ void PhaseController::Start(PhaseDocument document)
 
 void PhaseController::Transition(std::string next)
 {
+    if (!mCurrent.empty() && onTransition) onTransition();
     mCurrent = std::move(next);
     mDefeated = 0;
 }

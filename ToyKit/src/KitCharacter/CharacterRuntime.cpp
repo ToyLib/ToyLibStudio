@@ -234,8 +234,8 @@ CharacterRuntime::CharacterRuntime(Application* app, const CharacterDesc& data,
             agent.rules.push_back({row.from, std::move(when), {row.operation, row.to, row.condition}});
         }
         // 初回 Enter は生成関数が個体をシーンへ渡す前に走る。
-        context.postEvent = [this](std::string_view name, EventScope destination) {
-            PostEvent(name, destination);
+        context.emitSignal = [this](std::string_view name, EventScope destination, EventPayload payload) {
+            EmitSignal(name, destination, std::move(payload));
         };
         machine.Start(definition.initial, std::move(ids), [this](const auto& id, Phase phase) {
             Select(id);
@@ -265,10 +265,10 @@ CharacterRuntime::CharacterRuntime(Application* app, const CharacterDesc& data,
     }
 }
 
-void CharacterRuntime::PostEvent(std::string_view name, EventScope destination)
+void CharacterRuntime::EmitSignal(std::string_view name, EventScope destination, EventPayload payload)
 {
     Event event{.name = std::string(name), .scope = destination,
-                .source = {actorId, body.GetTargetHandle().InstanceId(), context.owner}};
+                .source = {actorId, body.GetTargetHandle().InstanceId(), context.owner}, .payload = std::move(payload)};
     if (destination == EventScope::Target)
     {
         // プレイヤーはロック先、AI は発行時点で選んでいた標的を使う。
@@ -279,9 +279,9 @@ void CharacterRuntime::PostEvent(std::string_view name, EventScope destination)
             return;
         }
     }
-    if (auto router = sceneEvents.lock())
+    if (auto bus = sceneEvents.lock(); bus && actorSlot.Connected())
     {
-        router->Post(std::move(event));
+        bus->EmitSignal(std::move(event));
     }
     else if (starting)
     {
@@ -289,27 +289,24 @@ void CharacterRuntime::PostEvent(std::string_view name, EventScope destination)
     }
 }
 
-void CharacterRuntime::AttachSceneEvents(const std::shared_ptr<EventRouter>& router)
+void CharacterRuntime::AttachEventBus(const std::shared_ptr<EventBus>& bus)
 {
-    if (!router)
+    if (!bus)
     {
-        throw std::invalid_argument("Missing scene event router");
+        throw std::invalid_argument("Missing scene event bus");
     }
     const auto id = body.GetTargetHandle().InstanceId();
-    if (auto previous = sceneEvents.lock())
-    {
-        previous->Detach(id);
-    }
-    sceneEvents = router;
-    router->Attach(id, [this](const std::string& name) {
+    sceneEvents = bus;
+    actorSlot = bus->ConnectActor(id, [this](const Event& event) {
+        if (event.scope == EventScope::Self && !event.source.state.empty() && event.source.state != context.owner) return;
         if (body.IsActive() && !body.IsDefeated() && machine.Depth())
         {
-            context.events.insert(name);
+            context.events.insert(event.name);
         }
     });
     for (auto& event : initialEvents)
     {
-        router->Post(std::move(event));
+        bus->EmitSignal(std::move(event));
     }
     initialEvents.clear();
 }
@@ -319,10 +316,7 @@ void CharacterRuntime::Stop()
     exitReason = "Stop";
     machine.Stop();
     controller.Stop(body, "Stop");
-    if (auto router = sceneEvents.lock())
-    {
-        router->Detach(body.GetTargetHandle().InstanceId());
-    }
+    actorSlot.Disconnect();
     sceneEvents.reset();
 }
 

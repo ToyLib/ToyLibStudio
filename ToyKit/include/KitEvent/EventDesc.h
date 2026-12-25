@@ -1,6 +1,7 @@
 #pragma once
 #include "KitEvent/Event.h"
 #include <vector>
+#include <string_view>
 
 namespace toy::kit {
 
@@ -21,6 +22,7 @@ struct EventDesc
     EventScope defaultScope = EventScope::Scene;
     std::vector<EventFieldDesc> fields;
 
+    static bool ValidName(std::string_view name);
     void Validate() const;
     void ValidatePayload(const EventPayload& payload) const;
     // フィルターでは必須項目の一部だけを指定できる。

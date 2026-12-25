@@ -298,6 +298,8 @@ void SceneFlowLifecycle()
     GameFlow flow(&app);
     CHECK(!flow.CurrentScene() && !flow.CanRequestChange() && !flow.IsSceneReady());
     CHECK(flow.RegisterScene<Room>("Alias"));
+    flow.GetEventRegistry().Register({"Test.Ping"});
+    auto oldSlot = flow.GetEventBus().ConnectSlot("Test.Ping", [](auto&) { CHECK(false); });
     CHECK(flow.RegisterScene<Redirect>("Redirect"));
     std::vector<Event> events;
     auto subscription = flow.SubscribeSceneEvents([&](Event event) {
@@ -318,6 +320,7 @@ void SceneFlowLifecycle()
     flow.Update(2);
     CHECK(!flow.RequestChange("Missing"));
     CHECK(flow.RequestRestart() && !flow.RequestRestart());
+    flow.GetEventBus().EmitSignal("Test.Ping");
     CHECK(flow.RequestChange("Redirect"));
     CHECK((events == std::vector{Event::Ready, Event::ChangeAccepted}));
     for (int i = 0; i < 3; ++i)
@@ -327,6 +330,7 @@ void SceneFlowLifecycle()
     CHECK(!flow.CurrentScene() && flow.CurrentRegisteredID().empty() && flow.CanRequestChange());
     flow.Update(2);
     flow.Update(2);
+    CHECK(!oldSlot.Connected());
     CHECK(flow.CurrentRegisteredID() == "Redirect" && !flow.IsSceneReady());
     CHECK((events == std::vector{Event::Ready, Event::ChangeAccepted, Event::ChangeAccepted}));
     for (int i = 0; i < 5; ++i)
@@ -362,7 +366,9 @@ void InteractionSelection()
     Body player(app), first(app), second(app);
     first.SetPosition(Vector3{3, 0, 0});
     second.SetPosition(Vector3{0, 0, -3});
-    auto* trigger = first.CreateEventTrigger({.eventID = "Open", .once = true});
+    EventBus bus;
+    bus.Registry().Register({"Test.Open"});
+    auto* trigger = first.CreateEventTrigger(bus, {.event = bus.Registry().Make("Test.Open"), .once = true});
     InteractionList items;
     int selected = 0;
     items.Add(first, {.radius = 3, .prompt = "Open", .available = [trigger] { return trigger->CanFire(); },

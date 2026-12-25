@@ -31,7 +31,7 @@ Character Designer の State に割り当てる Lua から、キャラクター�
 | `auto [result, handle] = ctx.Request(id);` | `local result, handle = ctx:request(id)` | ハンドルがない場合は 0 / `nil` |
 | `ctx.Status(handle)` | `ctx:status(handle)` | C++ は ActionRun、Lua は状態名・経過秒数・理由 |
 | `ctx.Cancel(handle)` | `ctx:cancel(handle)` | 中断できたかどうか |
-| `ctx.Emit(name, destination)` | `ctx:emit(name, destination)` | 宛先は C++ の EventScope または Lua の文字列。既定は Self |
+| `ctx.EmitSignal(name, destination)` | `ctx:emitSignal(name, destination)` | 宛先は C++ の EventScope または Lua の文字列。既定は Self |
 
 ### コールバック
 
@@ -189,7 +189,7 @@ Designer はコードから Action ID を抽出し、保存時に JSON の `requ
 
 ### イベント
 
-`ctx:emit(name, target)` はイベントを発行します。戻り値はありません。名前は半角英字で始め、以降に半角英数字、下線、ドットを使えます。毎回の更新で呼ぶと毎回発行されます。
+`ctx:emitSignal(name, scope, payload)` はイベントを発行します。戻り値はありません。名前は登録済みの Category.EventName を指定します。第3引数は省略可能で、定義に合う真偽値・整数・浮動小数点数・文字列のテーブルを渡せます。毎回の更新で呼ぶと毎回発行されます。
 
 | 第2引数 | 送信先 |
 |---|---|
@@ -197,6 +197,8 @@ Designer はコードから Action ID を抽出し、保存時に JSON の `requ
 | `"Target"` | 現在の対象の Agent |
 | `"Broadcast"` | 自分を含む同じシーンの全 Agent |
 | `"Scene"` | 所属シーン。本編側で受け取る |
+| `"Phase"` | 現在のフェーズ |
+| `"Game"` | ゲーム全体 |
 
 ## Lua Utilities
 
@@ -293,18 +295,18 @@ function M:onTick(ctx, dt)
     if not ctx:canSee() then
         Timer.start(self.watch, 2)
     elseif Timer.update(self.watch, dt) then
-        ctx:emit("Spotted")
+        ctx:emitSignal("Patrol.Spotted")
     end
 end
 
 return M
 ```
 
-**確認**　1 秒で一度見失うと、再発見から 2 秒後に `Spotted` が発生します。視認が続いても発行は一度です。ここで `Timer.ready` を使うと、満了後は毎回 true になる点に注意してください。
+**確認**　1 秒で一度見失うと、再発見から 2 秒後に `Patrol.Spotted` が発生します。視認が続いても発行は一度です。ここで `Timer.ready` を使うと、満了後は毎回 true になる点に注意してください。
 
 ### 通知を3秒に一度までにする
 
-**周囲の仲間に危険を知らせる場合。** 受信側に `Alarm` の遷移を設定します。Broadcast は自分にも届きます。
+**周囲の仲間に危険を知らせる場合。** 受信側に `Patrol.Alarm` の遷移を設定します。Broadcast は自分にも届きます。
 
 ```lua
 local Cooldown = require("ToyKit.Utilities.Cooldown")
@@ -318,7 +320,7 @@ end
 function M:onTick(ctx, dt)
     Cooldown.update(self.alarm, dt)
     if Distance.within(ctx:distance(), 6) and Cooldown.tryStart(self.alarm, 3) then
-        ctx:emit("Alarm", "Broadcast")
+        ctx:emitSignal("Patrol.Alarm", "Broadcast")
     end
 end
 
@@ -402,7 +404,7 @@ function M:onTick(ctx, dt)
         if waiting then return end
         self.attack = nil
         if status == "Completed" then
-            ctx:emit("AttackFinished")
+            ctx:emitSignal("Patrol.AttackFinished")
         end
         return
     end
@@ -416,7 +418,7 @@ end
 return M
 ```
 
-イベントで次の State に進むには、発行元の State に `AttackFinished` を受ける遷移を設定します。遷移しなければ、次回以降の更新で再び攻撃を試みます。
+イベントで次の State に進むには、発行元の State に `Patrol.AttackFinished` を受ける遷移を設定します。遷移しなければ、次回以降の更新で再び攻撃を試みます。
 
 ### 訪問回数を覚える
 
@@ -429,14 +431,14 @@ function M:onEnter(ctx)
     local visits = (ctx:getInt("visits") or 0) + 1
     ctx:setInt("visits", visits)
     if visits == 3 then
-        ctx:emit("ThirdVisit")
+        ctx:emitSignal("Patrol.ThirdVisit")
     end
 end
 
 return M
 ```
 
-**確認**　別の State を経由して入り直し、3 回目だけ `ThirdVisit` が発生することを確認します。Push から Pop で復帰すると `onResume` が呼ばれるため、回数は増えません。
+**確認**　別の State を経由して入り直し、3 回目だけ `Patrol.ThirdVisit` が発生することを確認します。Push から Pop で復帰すると `onResume` が呼ばれるため、回数は増えません。
 
 ### 移動とジャンプを操作する
 

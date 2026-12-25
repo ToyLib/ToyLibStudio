@@ -205,14 +205,18 @@ void ScenarioEvents()
     catalog.Load(assets);
     toy::Application app;
     Body npc(app);
-    auto* trigger = npc.CreateEventTrigger({.eventID = "Talk"});
+    EventBus bus;
+    bus.Registry().Register({"Test.Talk"});
+    auto* trigger = npc.CreateEventTrigger(bus, {.event = bus.Registry().Make("Test.Talk")});
     std::string message;
-    trigger->OnTriggered().Connect([&](const EventTriggeredEvent& event)
+    auto connection = bus.ConnectSlot("Test.Talk", [&](const Event&)
     {
-        const auto& scenario = catalog.Get(event.eventID);
+        const auto& scenario = catalog.Get("Talk");
         message = scenario.lines.at(scenario.start).Message();
     });
-    CHECK(trigger->Fire() && message == "Hello");
+    CHECK(trigger->Fire() && message.empty());
+    bus.Dispatch();
+    CHECK(message == "Hello");
 
     auto unavailable = [&](const char* id)
     {

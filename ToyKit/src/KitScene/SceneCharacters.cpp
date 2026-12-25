@@ -135,7 +135,7 @@ void SceneCharacters::AttachEvents(IAgent& agent)
 {
     if (auto* actor = dynamic_cast<runtime::CharacterRuntime*>(&agent))
     {
-        actor->AttachSceneEvents(mScene.mEvents);
+        actor->AttachEventBus(mScene.mEvents);
     }
 }
 
