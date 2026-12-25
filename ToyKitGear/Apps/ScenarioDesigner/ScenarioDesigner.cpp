@@ -1,6 +1,7 @@
 #include "Launcher/AssetLaunch.h"
 #include "Entry.h"
 #include "Document.h"
+#include "PhaseEditor.h"
 #include "Common/Project.h"
 #include "GearUI/ImGuiSystem.h"
 #include <imgui.h>
@@ -61,6 +62,8 @@ struct ScenarioDesigner::Workspace
     fs::path game, scenarioDirectory;
     std::vector<Entry> entries;
     Document doc;
+    PhaseEditor phases;
+    bool phaseMode = false;
     CameraOptions cameras;
     EnvironmentOptions environments;
     std::string status, rename, filter;
@@ -107,9 +110,9 @@ struct ScenarioDesigner::Workspace
         }
     }
 
-    void Request(std::function<void()> action)
+    void Request(std::function<void()> action, bool changeGame = false)
     {
-        if (doc.Dirty())
+        if ((phaseMode ? phases.draft.Dirty() : doc.Dirty()) || (changeGame && (doc.Dirty() || phases.draft.Dirty())))
         {
             pending = std::move(action);
         }
@@ -226,6 +229,13 @@ struct ScenarioDesigner::Workspace
         scenarioDirectory = std::move(directory);
         entries = std::move(list);
         doc = {};
+        phases = {};
+        phases.ScanScenes(studio::Project{game}.Paths().Directory(toy::kit::GearPaths::Scenes));
+        phaseMode = prefer.filename() == "Phases.json";
+        if (phaseMode)
+        {
+            phases.Open(prefer.parent_path());
+        }
         filter.clear();
         auto valid = std::find_if(entries.begin(), entries.end(), [](const auto& e) { return e.error.empty(); });
         for (auto& e : entries)
@@ -273,12 +283,39 @@ struct ScenarioDesigner::Workspace
             {
                 if (ImGui::Selectable(Utf8(path.filename()).c_str(), path == game) && path != game)
                 {
-                    Request([this, path] { Switch(path); });
+                    Request([this, path, showPhases = phaseMode] {
+                        Switch(path);
+                        if (showPhases)
+                        {
+                            ShowPhases();
+                        }
+                    }, true);
                 }
             }
             ImGui::EndCombo();
         }
         ImGui::Spacing();
+        if (phaseMode)
+        {
+            ImGui::TextDisabled("%s",Tr("Scenes"));
+            fs::path target;
+            for (const auto& scene : phases.scenes)
+            {
+                const auto file = scene / "Phases.json";
+                const auto title = Utf8(scene.filename()) + (fs::exists(file) ? "" : "   +");
+                if (ImGui::Selectable(title.c_str(), phases.draft.file == file) && phases.draft.file != file)
+                {
+                    target = scene;
+                }
+            }
+            if (!target.empty())
+            {
+                Request([this, target] { phases.Open(target); });
+            }
+            ImGui::Spacing();
+            ImGui::TextWrapped("%s",Tr("Select a scene to edit Phases.json."));
+            return;
+        }
         ImGui::TextDisabled(Tr("EVENTS  /  %d"), static_cast<int>(entries.size()));
         ImGui::SetNextItemWidth(-1);
         ImGui::InputTextWithHint("##filter", Tr("Find event ID"), &filter);
@@ -1049,19 +1086,69 @@ struct ScenarioDesigner::Workspace
     }
 
     // シナリオの選択と各項目の編集をまとめ、現在の下書きからプレビューを操作する。
-    void Draw()
+    void ShowPhases()
     {
-        ImGui::SetNextWindowPos({0,0});
-        ImGui::SetNextWindowSize(ImGui::GetIO().DisplaySize);
-        ImGui::Begin("Scenario Designer", nullptr, ImGuiWindowFlags_NoDecoration |
-            ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings);
-        ImGui::TextColored({.4f,.9f,.75f,1}, "%s", Tr("SCENARIO DESIGNER"));
+        phaseMode = true;
+        status.clear();
+        if (!phases.draft.file.empty())
+        {
+            return;
+        }
+        Try([this] {
+            for (const auto& scene : phases.scenes)
+            {
+                if (fs::exists(scene / "Phases.json"))
+                {
+                    phases.Open(scene);
+                    break;
+                }
+            }
+        });
+    }
+
+    void PhaseToolbar()
+    {
+        if (phases.draft.file.empty())
+        {
+            return;
+        }
+        ImGui::SameLine();
+        if (ImGui::Button(Label("Reload")))
+        {
+            Request([this] { phases.Open(phases.draft.file.parent_path()); });
+        }
+        ImGui::SameLine();
+        if (ImGui::Button(Label("Save")) || (ImGui::GetIO().KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_S,false)))
+        {
+            Try([&] {
+                phases.draft.Save(Scan(scenarioDirectory));
+                status = Tr("Saved  ") + Utf8(phases.draft.file);
+            });
+        }
+        ImGui::SameLine();
+        if (ImGui::Button(Label("+ Phase")))
+        {
+            phases.Add();
+        }
+        ImGui::SameLine();
+        ImGui::Text("%s  /  %s%s",Utf8(phases.draft.file.parent_path().filename()).c_str(),
+                    phases.selected.c_str(), phases.draft.Dirty() ? "  *" : "");
+    }
+
+    void EventToolbar()
+    {
         ImGui::SameLine();
         NewEvent();
         ImGui::SameLine();
         if (ImGui::Button(Label("Reload")) && !game.empty())
         {
-            Request([this] { Switch(game, doc.file); });
+            Request([this] {
+                entries = Scan(scenarioDirectory);
+                cameras = CameraOptions::Scan(game);
+                environments = ScanEnvironments(game);
+                if (!doc.file.empty() && fs::exists(doc.file)) Open(doc.file);
+                else doc = {};
+            });
         }
         if (!doc.file.empty())
         {
@@ -1106,9 +1193,47 @@ struct ScenarioDesigner::Workspace
             ImGui::SameLine();
             ImGui::Text("%s%s",String(doc.data,"eventID").c_str(),doc.Dirty() ? "  *" : "");
         }
+    }
+
+    void Draw()
+    {
+        ImGui::SetNextWindowPos({0,0});
+        ImGui::SetNextWindowSize(ImGui::GetIO().DisplaySize);
+        ImGui::Begin("Scenario Designer", nullptr, ImGuiWindowFlags_NoDecoration |
+            ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings);
+        ImGui::TextColored({.4f,.9f,.75f,1}, "%s", Tr("SCENARIO DESIGNER"));
+        ImGui::SameLine();
+        if (ImGui::RadioButton(Label("Events"),!phaseMode))
+        {
+            phaseMode = false;
+            status.clear();
+        }
+        ImGui::SameLine();
+        if (doc.Dirty() && phaseMode)
+        {
+            ImGui::TextUnformatted("*");
+            ImGui::SameLine();
+        }
+        if (ImGui::RadioButton(Label("Phases"),phaseMode))
+        {
+            ShowPhases();
+        }
+        if (phases.draft.Dirty() && !phaseMode)
+        {
+            ImGui::SameLine();
+            ImGui::TextUnformatted("*");
+        }
+        if (phaseMode)
+        {
+            PhaseToolbar();
+        }
+        else
+        {
+            EventToolbar();
+        }
         if (status.empty())
         {
-            ImGui::TextDisabled("%s", Tr("Drag a dot to connect  /  Drag background to pan  /  Wheel to zoom"));
+            ImGui::TextDisabled("%s", phaseMode ? Tr("Select a phase to edit its transitions and events.") : Tr("Drag a dot to connect  /  Drag background to pan  /  Wheel to zoom"));
         }
         else
         {
@@ -1122,7 +1247,34 @@ struct ScenarioDesigner::Workspace
         ImGui::BeginChild("Events",{std::min(215.f,available*.2f),0},true);
         Browser();
         ImGui::EndChild();
-        if (!doc.file.empty())
+        if (phaseMode && !phases.draft.file.empty())
+        {
+            ImGui::SameLine();
+            ImGui::BeginChild("PhaseGraph",{-right-ImGui::GetStyle().ItemSpacing.x,0},true,ImGuiWindowFlags_HorizontalScrollbar);
+            phases.Graph();
+            ImGui::EndChild();
+            ImGui::SameLine();
+            ImGui::BeginChild("PhaseInspector",{0,0},true);
+            phases.Inspector(entries);
+            ImGui::EndChild();
+            if (!phases.openEvent.empty())
+            {
+                const auto id = std::exchange(phases.openEvent,{});
+                for (const auto& entry : entries)
+                {
+                    if (entry.id == id && entry.error.empty())
+                    {
+                        phaseMode = false;
+                        if (entry.file != doc.file)
+                        {
+                            Request([this, path = entry.file] { Open(path); });
+                        }
+                        break;
+                    }
+                }
+            }
+        }
+        else if (!phaseMode && !doc.file.empty())
         {
             ImGui::SameLine();
             ImGui::BeginChild("Canvas",{-right-ImGui::GetStyle().ItemSpacing.x,0},false,

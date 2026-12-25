@@ -38,7 +38,7 @@ GameFlow::GameFlow(toy::Application* app)
 
 bool IScene::EmitSignal(const std::string& signal)
 {
-    return mFlow && mFlow->EmitSignal(signal);
+    return mPhases.EmitSignal(signal) || (mFlow && mFlow->EmitSignal(signal));
 }
 
 bool GameFlow::StartFlow(FlowDefinition definition)

@@ -43,6 +43,7 @@ self.duration = 1.5 * ctx:param("watchScale")
 - [Lua Utilities](lua-utilities.md) で時間管理、乱数、距離判定、Action の終了待ちを共通化できます。
 - [Lua Behavior](lua-behavior.md) で Lua からキャラクターの動作を指示する方法を学ぶ。
 - [Signal Tap](signal-tap.md) で GameFlow の遷移を小さなコードから学ぶ。
+- [シーン内のフェーズ遷移](phases.md) で敵の撃破数に応じて NPC を登場させる。
 - [フィールド](field.md)・[キャラクター](character-workflow.md)・[標準素材](standard-assets.md) を調べる。
 - [シーン構成](architecture.md)・[Actor の寿命](actor-lifecycle.md)・[Prefab](prefab.md) を確認する。
 - [UI](ui.md)・[ポストエフェクト](post-effects.md) を追加する。

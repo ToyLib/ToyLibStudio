@@ -1,5 +1,6 @@
 #include "TestSupport.h"
 #include "ScenarioDesigner/Document.h"
+#include "ScenarioDesigner/PhaseEditor.h"
 #include "KitScenario/ScenarioPlayer.h"
 #include "TestBody.h"
 #include "KitStudio/GearPaths.h"
@@ -11,6 +12,82 @@
 namespace tests {
 namespace {
 using namespace toy::kit;
+
+void PhaseEditing()
+{
+    using namespace scenario_designer;
+    const auto root = fs::path(__FILE__).parent_path().parent_path().parent_path() / "Game/OniTaiji/KitGear";
+    const auto entries = Scan(root / "Scenarios");
+    PhaseEditor editor;
+    editor.ScanScenes(root / "Scenes");
+    editor.Open(root / "Scenes/Field");
+    CHECK(editor.Order().size() == 2 && editor.selected == "Exploration");
+    auto* context = ImGui::CreateContext();
+    auto& io = ImGui::GetIO();
+    io.IniFilename = nullptr;
+    io.DisplaySize = {1100, 800};
+    unsigned char* pixels;
+    int width, height;
+    io.Fonts->GetTexDataAsRGBA32(&pixels, &width, &height);
+    for (const auto& id : editor.Order())
+    {
+        editor.Select(id);
+        ImGui::NewFrame();
+        ImGui::SetNextWindowSize({1000, 700});
+        ImGui::Begin("Phase editor");
+        ImGui::BeginChild("Graph",{550,0});
+        editor.Graph();
+        ImGui::EndChild();
+        ImGui::SameLine();
+        ImGui::BeginChild("Inspector",{0,0});
+        editor.Inspector(entries);
+        ImGui::EndChild();
+        ImGui::End();
+        ImGui::Render();
+        CHECK(ImGui::GetDrawData()->TotalVtxCount > 0);
+        CHECK(!editor.draft.Dirty());
+    }
+    ImGui::DestroyContext(context);
+    editor.Add();
+    CHECK(editor.Order().size() == 3 && editor.draft.Dirty());
+
+    const auto scene = fs::temp_directory_path() / ("PhaseEditing_" + std::to_string(SDL_GetTicksNS()));
+    fs::create_directories(scene);
+    fs::copy_file(root / "Scenes/Field/Layout.json",scene / "Layout.json");
+    PhaseDraft draft;
+    draft.Open(scene);
+    CHECK(draft.Dirty() && draft.data.at("initial") == "Start");
+    draft.Save(entries);
+    CHECK(!draft.Dirty());
+    auto rejects = [](auto action) {
+        try { action(); }
+        catch (const std::exception&) { return true; }
+        return false;
+    };
+    fs::copy_file(root / "Scenes/Field/Phases.json",draft.file,fs::copy_options::overwrite_existing);
+    CHECK(rejects([&] { draft.Save(entries); }));
+    draft.Open(scene);
+    CHECK(rejects([&] { draft.Remove("MasterEvent"); }));
+    CHECK(rejects([&] { draft.Remove("Exploration"); }));
+    CHECK(rejects([&] { draft.Rename("MasterEvent","Exploration"); }));
+    draft.Rename("Exploration","Field");
+    draft.Rename("MasterEvent","Talk");
+    CHECK(draft.data.at("initial") == "Field");
+    auto& route = draft.data.at("phases").at("Field").at("transitions").at(0);
+    CHECK(route.at("next") == "Talk");
+    route["enemyDefeats"] = 0;
+    CHECK(rejects([&] { draft.Save(entries); }));
+    route["enemyDefeats"] = 3;
+    CHECK(rejects([&] { draft.Save({}); }));
+    draft.Save(entries);
+    CHECK(fs::exists(scene / "Phases.json.bak01"));
+    draft.Open(scene);
+    CHECK(draft.data.at("phases").at("Field").at("transitions")[0].at("enemyDefeats") == 3);
+    draft.data.at("phases").at("Field").erase("transitions");
+    draft.Remove("Talk");
+    draft.Save(entries);
+    fs::remove_all(scene);
+}
 
 void Scenarios()
 {
@@ -359,6 +436,7 @@ void NewScenarioAndPreview()
 
 void RunScenarioTests()
 {
+    PhaseEditing();
     Scenarios();
     ScenarioEvents();
     ScenarioCameraEditing();

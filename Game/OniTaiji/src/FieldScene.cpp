@@ -12,14 +12,12 @@ void FieldScene::OnLayoutLoaded()
 }
 
 //-----------------------------------------------------------------------------
-// レイアウトが参照するキャプチャ名と、草原で師匠に話しかけたときの台本を登録する。
+// 草原のレイアウトが参照するキャプチャ名を登録する。
 //-----------------------------------------------------------------------------
 void FieldScene::DefineWorld()
 {
     RegisterSceneCapture("FieldMirror");
     RegisterSceneCapture("FieldWater");
-
-    RegisterMaster("MasterTalk");
 }
 
 // 雪原への移動を確認し、承認された場合に GameFlow へ通知する項目を返す。

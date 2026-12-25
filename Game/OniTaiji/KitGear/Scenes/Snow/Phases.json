@@ -1,0 +1,27 @@
+{
+  "initial": "Exploration",
+  "phases": {
+    "Exploration": {
+      "transitions": [
+        { "enemyDefeats": 10, "next": "MasterEvent" }
+      ]
+    },
+    "MasterEvent": {
+      "onEnter": [
+        { "type": "StopSpawner" },
+        { "type": "SpawnNPC", "target": "Master" }
+      ],
+      "events": [
+        {
+          "trigger": "Talk",
+          "target": "Master",
+          "scenario": "SnowMasterTalk",
+          "playerRole": "Momotaro",
+          "radius": 3.5,
+          "requireGrounded": true,
+          "prompt": "師匠に話しかける"
+        }
+      ]
+    }
+  }
+}

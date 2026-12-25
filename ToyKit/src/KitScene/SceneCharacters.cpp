@@ -1,3 +1,4 @@
+#include <span>
 #include "Camera/CameraManager.h"
 #include "KitCharacter/CharacterRuntime.h"
 #include "Utils/Log.h"
@@ -17,6 +18,7 @@ struct SceneCharacters::Active
 {
     std::vector<std::unique_ptr<IAgent>> npcs;
     std::vector<std::unique_ptr<TypedAgent<Character>>> companions;
+    size_t pendingDefeats = 0;
     std::vector<Spawner<TypedAgent<Character>>> spawners;
     SpawnGroup<TypedAgent<Character>> enemies{{
         .spawnFadeSec = 0.5f, .despawnDelaySec = 0.5f, .despawnFadeSec = 1.5f
@@ -228,6 +230,7 @@ void SceneCharacters::AddNPC(const PlacementDesc& item, std::unique_ptr<IAgent> 
     body.EnableSensorDebugLines();
     AttachEvents(*npc);
     mActive->npcs.push_back(std::move(npc));
+    mScene.RegisterPhaseTalks(item.type, body);
     if (auto it = mNPCSpawned.find(item.type); it != mNPCSpawned.end() && it->second)
     {
         it->second(body);
@@ -360,9 +363,23 @@ void SceneCharacters::Refresh()
     }
 }
 
+void SceneCharacters::PlaceNPCs(const std::vector<PlacementDesc>& items)
+{
+    PlaceRegistered(items, mNPCFactories);
+}
+
 void SceneCharacters::PlaceLayout(const SceneLayoutDesc& layout)
 {
-    PlaceRegistered(layout.npcs, mNPCFactories);
+    for (const auto& item : layout.npcs)
+    {
+        auto it = mScene.mDeferredNPCs.find(item.type);
+        if (it != mScene.mDeferredNPCs.end())
+        {
+            it->second.push_back(item);
+            continue;
+        }
+        PlaceRegistered(std::span(&item, 1), mNPCFactories);
+    }
     PlaceRegistered(layout.companions, mCompanionFactories);
     PlaceRegistered(layout.spawners, mEnemyFactories);
 }
@@ -393,13 +410,23 @@ void SceneCharacters::SpawnEnemies(SpawnerDesc desc, character::EnemyFactory cre
                     create = nullptr;
                     return enemy;
                 }
+                auto& body = enemy->GetBody();
+                body.OnDamaged().Connect([this, &body](const DamageEvent&) {
+                    if (body.IsDefeated())
+                    {
+                        ++mActive->pendingDefeats;
+                    }
+                });
                 AttachEvents(*enemy);
                 enemy->GetBody().EnableSensorDebugLines();
                 mScene.GetStage().ConstrainToPlayArea(enemy->GetBody());
                 return enemy;
             });
         spawner.AddPoint(point);
-        spawner.Update(0.0f, mActive->enemies);
+        if (mScene.mEnemySpawning)
+        {
+            spawner.Update(0.0f, mActive->enemies);
+        }
     }
 }
 
@@ -418,9 +445,18 @@ void SceneCharacters::Update(float dt)
     {
         companion->Update(dt);
     }
-    for (auto& spawner : mActive->spawners)
+    // 再出現判定の前に撃破を一度だけ通知する。通常の退場は数えない。
+    const auto defeated = std::exchange(mActive->pendingDefeats, 0);
+    for (size_t i = 0; i < defeated; ++i)
     {
-        spawner.Update(dt, mActive->enemies);
+        mScene.mPhases.EnemyDefeated();
+    }
+    if (mScene.mEnemySpawning)
+    {
+        for (auto& spawner : mActive->spawners)
+        {
+            spawner.Update(dt, mActive->enemies);
+        }
     }
     mActive->enemies.Update(dt);
 }

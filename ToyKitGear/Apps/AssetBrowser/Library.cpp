@@ -150,7 +150,7 @@ std::string Library::Designer(const Path& file) const
     {
         return "CharacterDesigner";
     }
-    if (folder == "KitGear/Scenarios")
+    if (folder == "KitGear/Scenarios" || (Inside(folder, "KitGear/Scenes") && logical.filename() == "Phases.json"))
     {
         return "ScenarioDesigner";
     }

@@ -1,3 +1,4 @@
+#include "KitPhase/PhaseController.h"
 #include "Document.h"
 #include "KitCharacter/CharacterCatalog.h"
 #include "KitScene/SceneLayoutDocument.h"
@@ -399,5 +400,124 @@ void Preview::Restart()
     history.resize(1);
     signal.clear();
     finished = false;
+}
+
+void PhaseDraft::Open(const fs::path& scene)
+{
+    PhaseDraft draft;
+    draft.file = scene / "Phases.json";
+    if (auto layout = toy::kit::LoadSceneLayout((scene / "Layout.json").string()))
+    {
+        for (const auto& npc : layout->desc.npcs)
+        {
+            if (std::find(draft.npcs.begin(), draft.npcs.end(), npc.type) == draft.npcs.end())
+            {
+                draft.npcs.push_back(npc.type);
+            }
+        }
+    }
+    if (fs::exists(draft.file))
+    {
+        draft.data = Read(draft.file);
+        toy::kit::ParsePhases(draft.data.dump());
+        draft.baseline = draft.data;
+    }
+    else
+    {
+        draft.data = {{"initial", "Start"}, {"phases", {{"Start", Json::object()}}}};
+    }
+    *this = std::move(draft);
+}
+
+void PhaseDraft::Rename(const std::string& from, const std::string& to)
+{
+    auto& phases = data.at("phases");
+    if (from == to)
+    {
+        return;
+    }
+    if (to.find_first_not_of(" \t\n\r") == std::string::npos || phases.contains(to))
+    {
+        throw std::invalid_argument("Enter a unique phase ID.");
+    }
+    phases[to] = phases.at(from);
+    phases.erase(from);
+    if (data.at("initial") == from)
+    {
+        data["initial"] = to;
+    }
+    for (auto& phase : phases)
+    {
+        if (phase.contains("transitions"))
+        {
+            for (auto& route : phase.at("transitions"))
+            {
+                if (route.at("next") == from)
+                {
+                    route["next"] = to;
+                }
+            }
+        }
+    }
+}
+
+void PhaseDraft::Remove(const std::string& id)
+{
+    if (data.at("initial") == id)
+    {
+        throw std::invalid_argument("Choose another initial phase first.");
+    }
+    for (const auto& [name, phase] : data.at("phases").items())
+    {
+        if (name != id && phase.contains("transitions"))
+        {
+            for (const auto& route : phase.at("transitions"))
+            {
+                if (route.at("next") == id)
+                {
+                    throw std::invalid_argument("Remove the incoming transition from " + name);
+                }
+            }
+        }
+    }
+    data.at("phases").erase(id);
+}
+
+void PhaseDraft::Save(const std::vector<Entry>& scenarios)
+{
+    const auto parsed = toy::kit::ParsePhases(data.dump());
+    auto checkNPC = [&](const std::string& type) {
+        if (std::find(npcs.begin(), npcs.end(), type) == npcs.end())
+        {
+            throw std::invalid_argument("Unknown layout NPC: " + type);
+        }
+    };
+    for (const auto& type : parsed.deferredNPCs)
+    {
+        checkNPC(type);
+    }
+    for (const auto& [id, phase] : parsed.phases)
+    {
+        for (const auto& talk : phase.events)
+        {
+            checkNPC(talk.target);
+            if (std::none_of(scenarios.begin(), scenarios.end(), [&](const Entry& e) {
+                return e.id == talk.scenario && e.error.empty();
+            }))
+            {
+                throw std::invalid_argument("Unknown scenario: " + talk.scenario);
+            }
+        }
+    }
+    if (!baseline.is_null() && Read(file) != baseline)
+    {
+        throw std::runtime_error("File changed on disk. Reload before saving.");
+    }
+    if (Dirty() && !(baseline.is_null() ? JsonHelper::CreateNewFile(file, data)
+                                       : JsonHelper::ReplaceWithBackup(file, data)))
+    {
+        throw std::runtime_error("Could not save Phases.json");
+    }
+    baseline = data;
 }
 } // namespace scenario_designer

@@ -10,6 +10,7 @@
 #include "UI/UIStack.h"
 #include "Asset/AssetManager.h"
 #include "KitPrefab/Prefab.h"
+#include <algorithm>
 #include <filesystem>
 
 namespace toy::kit {
@@ -160,6 +161,10 @@ void IScene::InitScene()
     {
         OnLayoutLoaded();
     }
+    if (!dir.empty())
+    {
+        LoadPhases(assets.ResolveLogicalPath(dir + "Phases.json"));
+    }
     SpawnCharacters();
     mStage.FollowBoundaryPlayer(mCharacters.Player());
     if (const auto* layout = GetSceneLayoutDesc())
@@ -196,6 +201,9 @@ void IScene::Unload()
     mHudSprites.clear();
     mInteractions.Clear();
     mNPCInteractions.clear();
+    mPhases = {};
+    mDeferredNPCs.clear();
+    mEnemySpawning = true;
     mCharacters.Clear();
     mEvents = std::make_shared<EventRouter>();
     mLayoutPlayerDefault.reset();
@@ -241,6 +249,92 @@ void IScene::DestroyAllActors()
     }
     mCapturePresets.clear();
     mActors.clear();
+}
+
+void IScene::LoadPhases(const std::filesystem::path& file)
+{
+    if (!std::filesystem::exists(file))
+    {
+        return;
+    }
+    PhaseDocument document;
+    try
+    {
+        document = ReadPhases(file);
+        const auto* layout = GetSceneLayoutDesc();
+        auto checkNPC = [layout](const std::string& type) {
+            if (!layout || std::none_of(layout->npcs.begin(), layout->npcs.end(),
+                    [&](const auto& item) { return item.type == type; }))
+            {
+                throw std::invalid_argument("unknown layout NPC: " + type);
+            }
+        };
+        for (const auto& type : document.deferredNPCs)
+        {
+            checkNPC(type);
+        }
+        for (const auto& [id, phase] : document.phases)
+        {
+            for (const auto& talk : phase.events)
+            {
+                checkNPC(talk.target);
+            }
+        }
+    }
+    catch (const std::exception& e)
+    {
+        toy::LogError("%s: %s", file.string().c_str(), e.what());
+        mLayoutBlocked = true;
+        return;
+    }
+    for (const auto& type : document.deferredNPCs)
+    {
+        mDeferredNPCs.try_emplace(type);
+    }
+    mPhases.Start(std::move(document), [this](const auto& action) { ExecutePhaseAction(action); });
+}
+
+void IScene::ExecutePhaseAction(const PhaseAction& action)
+{
+    if (action.kind != PhaseAction::Kind::SpawnNPC)
+    {
+        mEnemySpawning = action.kind == PhaseAction::Kind::StartSpawner;
+        return;
+    }
+    // 初期フェーズなら保留を解除して後続の通常配置に任せる。以降は一度だけ配置する。
+    auto pending = mDeferredNPCs.extract(action.target);
+    if (!pending.empty() && !pending.mapped().empty())
+    {
+        mCharacters.PlaceNPCs(pending.mapped());
+        BindTalks();
+    }
+}
+
+void IScene::RegisterPhaseTalks(const std::string& type, Prefab& npc)
+{
+    for (const auto& [id, phase] : mPhases.Document().phases)
+    {
+        for (const auto& talk : phase.events)
+        {
+            if (talk.target != type)
+            {
+                continue;
+            }
+            RegisterTalk(npc, {
+                .scenario = talk.scenario,
+                .playerRole = talk.playerRole,
+                .npcRole = type,
+                .radius = talk.radius,
+                .prompt = "［" + ButtonLabel(toy::Button::A) + "］" + talk.prompt,
+                .available = [this, phaseID = id, grounded = talk.requireGrounded] {
+                    auto* player = PlayerRuntime();
+                    return mPhases.Current() == phaseID && player && player->GetBody().IsMovable()
+                        && (!grounded || player->GetBody().IsGrounded());
+                },
+                .onEnd = [this](const std::string& signal) { EmitSignal(signal); }
+            });
+        }
+    }
 }
 
 } // namespace toy::kit

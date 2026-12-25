@@ -21,22 +21,6 @@ toy::TextSpriteComponent* FieldSceneBase::CreateClock()
     return text;
 }
 
-// 師匠の近くで Momotaro が接地し、行動できるときに会話を受け付ける。
-void FieldSceneBase::RegisterMaster(const std::string& eventID)
-{
-    // 会話相手と操作キャラの役割は草原・雪原で共通。台本だけを各シーンから受け取る。
-    RegisterNPCTalk("Master", {
-        .scenario = eventID,
-        .playerRole = "Momotaro",
-        .radius = 3.5f,
-        .prompt = "［" + ButtonLabel(toy::Button::A) + "］師匠に話しかける",
-        .available = [this] { return mPlayer && mPlayer->IsMovable() && mPlayer->IsGrounded(); },
-        .onEnd = [this](const std::string& signal) {
-            EmitSignal(signal);
-        }
-    });
-}
-
 //-----------------------------------------------------------------------------
 // DefineUI — 時刻表示・師匠との会話・移動確認ダイアログ
 //-----------------------------------------------------------------------------

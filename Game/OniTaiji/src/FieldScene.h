@@ -17,7 +17,7 @@ public:
     std::vector<toy::kit::PauseMenuItem> GetPauseMenuItems() override;
 
 protected:
-    // 草原で使う描画用キャプチャと師匠の会話を登録する。
+    // 草原で使う描画用キャプチャを登録する。
     void DefineWorld() override;
     // レイアウトで確定したプレイ範囲に境界を作る。
     void OnLayoutLoaded() override;

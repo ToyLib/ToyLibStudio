@@ -13,6 +13,7 @@
 #include "KitUI/HUD/HudLayoutDesc.h"
 #include "UI/MessageBoxActor.h"
 #include "KitScene/SceneCharacters.h"
+#include "KitPhase/PhaseController.h"
 #include "KitSignal/EventRouter.h"
 #include "KitGameplay/Interaction.h"
 #include "KitObject/SceneCaptureData.h"
@@ -465,6 +466,12 @@ private:
     std::map<std::string, ActorHandle> mHudCaptures;
     Actor* EnsureHudCapture(const std::string& preset);
     std::shared_ptr<EventRouter> mEvents = std::make_shared<EventRouter>();
+    void LoadPhases(const std::filesystem::path& file);
+    void ExecutePhaseAction(const PhaseAction& action);
+    void RegisterPhaseTalks(const std::string& type, Prefab& npc);
+    PhaseController mPhases;
+    bool mEnemySpawning = true;
+    std::map<std::string, std::vector<PlacementDesc>> mDeferredNPCs;
     detail::SceneCharacters mCharacters { *this };
     InteractionList mInteractions;
     std::map<std::string, std::function<void(Prefab&)>> mNPCInteractions;

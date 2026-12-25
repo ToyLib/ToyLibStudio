@@ -38,6 +38,19 @@ struct Entry
 std::vector<Entry> Scan(const fs::path& root);
 
 // 元の JSON を編集し、ランタイムが参照しないフィールドも保存する。
+struct PhaseDraft
+{
+    fs::path file;
+    Json data, baseline;
+    std::vector<std::string> npcs;
+
+    void Open(const fs::path& scene);
+    void Save(const std::vector<Entry>& scenarios);
+    bool Dirty() const { return data != baseline; }
+    void Rename(const std::string& from, const std::string& to);
+    void Remove(const std::string& id);
+};
+
 struct Document
 {
     fs::path file;

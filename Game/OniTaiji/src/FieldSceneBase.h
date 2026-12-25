@@ -16,8 +16,6 @@ protected:
     toy::TextSpriteComponent* CreateHudText(const std::string& id, const toy::UIRect& fallback, toy::kit::HudBindings::Visible visible = {});
     // 各フィールドの Update から時刻を書き込む表示先を作る。
     toy::TextSpriteComponent* CreateClock();
-    // 師匠に話しかけたときに開始するシナリオを指定する。
-    void RegisterMaster(const std::string& eventID);
     // 両フィールドで共用するゲージ、時計、会話、移動確認の UI を作る。
     void DefineUI() override;
     // 操作する Momotaro を生成し、死亡をシーンの終了条件に結び付ける。

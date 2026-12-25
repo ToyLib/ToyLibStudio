@@ -11,11 +11,10 @@ void SnowScene::OnLayoutLoaded()
 }
 
 //-----------------------------------------------------------------------------
-// 草原と同じ師匠に雪原用の台本を割り当て、雪原で使うカメラを登録する。
+// 雪原で使うカメラを登録する。
 //-----------------------------------------------------------------------------
 void SnowScene::DefineWorld()
 {
-    RegisterMaster("SnowMasterTalk");
     RegisterSceneCapture("PlayerCamera");
 }
 
