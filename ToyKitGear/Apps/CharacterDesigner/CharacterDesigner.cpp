@@ -204,6 +204,8 @@ struct Workspace final : studio::assets::Editor
         return designer.Dirty() || (!character.model.empty() && savedCharacter != character);
     }
 
+    void ResetHistory() override { history.Reset(character); }
+
     fs::path File() const override
     {
         if (opened.empty()) return {};
@@ -538,6 +540,7 @@ struct Workspace final : studio::assets::Editor
             opened.clear();
             newPreset = character.role == CharacterRole::None ? nullptr : DefaultMachine(character.role);
             savedCharacter.reset();
+            ResetHistory();
         }
         if (!missing.empty())
         {

@@ -43,6 +43,8 @@ struct ProjectileEditor final : Editor
         });
     }
 
+    void ResetHistory() override { history.Reset({editor.id, editor.asset}); }
+
     fs::path File() const override
     {
         if (editor.opened.empty()) return {};

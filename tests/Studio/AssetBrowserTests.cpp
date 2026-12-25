@@ -24,6 +24,10 @@ void RunAssetBrowserTests()
     history.Step(-1);
     history.Record(3);
     CHECK(!history.Step(1));
+    history.Reset(4);
+    CHECK(!history.Step(-1) && !history.Step(1));
+    history.Record(5);
+    CHECK(*history.Step(-1) == 4);
     const auto base = fs::temp_directory_path() / ("StudioBrowser-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
     CHECK(fs::create_directory(base));
     struct Cleanup { Path path; ~Cleanup() { std::error_code ec; fs::remove_all(path, ec); } } cleanup{base};

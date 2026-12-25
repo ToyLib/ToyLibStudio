@@ -184,6 +184,7 @@ struct AssetDesigner::Workspace
                     if (documents.at(next)->Dirty()) { error = "Asset already open with edits"; return; }
                     documents.erase(next);
                 }
+                active->ResetHistory();
                 auto node = documents.extract(current);
                 node.key() = next;
                 documents.insert(std::move(node));

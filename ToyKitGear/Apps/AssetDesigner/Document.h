@@ -33,6 +33,11 @@ template<class T> struct History
 {
     std::vector<T> states;
     size_t cursor = 0;
+    void Reset(const T& initial)
+    {
+        states.assign(1, initial);
+        cursor = 0;
+    }
     void Record(const T& value)
     {
         if (!states.empty() && states[cursor] == value) return;

@@ -73,6 +73,8 @@ struct Workspace final : studio::assets::Editor
         studio::UpdateControlsShortcut(app, controls, [this] { ShowControls(); });
     }
 
+    void ResetHistory() override { history.Reset(draft); }
+
     fs::path File() const override
     {
         if (opened.empty()) return {};

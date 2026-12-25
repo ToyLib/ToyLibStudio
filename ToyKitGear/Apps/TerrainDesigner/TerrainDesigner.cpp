@@ -59,6 +59,8 @@ struct Workspace final : studio::assets::Editor
         if (!key.logical.empty() && File() != key.logical) throw std::runtime_error(status);
     }
 
+    void ResetHistory() override { if (!draft.grid.heights.empty()) editor.Start(draft.grid); }
+
     fs::path File() const override { return opened; }
 
     void Tick(float) override
