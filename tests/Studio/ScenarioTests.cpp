@@ -111,13 +111,47 @@ void EquivalentSignals()
             player.Play(bus, [](auto&,auto decide) { decide(0); },desc,{});
         };
     };
+    // 既定値のままの台本には scope を書かない。明示指定は既定値を変更しても維持する。
+    CHECK(ScenarioJson(ParseScenarioDocument(*draft.source)).find("\"scope\"") == std::string::npos);
+    auto overridden = definitions;
+    overridden.events.front().defaultScope = EventScope::Target;
+    CHECK(rejects([&] { ValidateEventReferences(overridden.Build(),code); }));
+    auto choice = ParseScenarioDocument(R"({"eventID":"Result","start":"start","nodes":[
+        {"id":"start","text":"Done","choices":[{"text":"OK","event":"Test.Result",
+        "scope":"Phase","payload":{"score":7}}]}]})");
+    CHECK(ParseScenarioDocument(ScenarioJson(choice)) == choice);
+    const auto ref = CollectEventReferences(choice.Build()).front();
+    CHECK(ref.scope == EventScope::Phase && ref.Issue(overridden.Build()).empty());
+    exercise(overridden.Build(),phases,play(choice.Build()));
+    auto& emission = *draft.data.nodes.front().routes.front().emission;
+    emission.payload = payload;
+    emission.scope = EventScope::Phase;
+    draft.Save(overridden.Build());
+    CHECK(LoadScenario(draft.file).lines.at("start").routes.front().emission == emission);
+    exercise(overridden.Build(),phases,play(LoadScenario(draft.file)));
+    emission.scope = EventScope::Game;
+    CHECK(!MatchesReference(ref,draft.data.Build()));
+    for (auto scope : {EventScope::Game,EventScope::Scene,EventScope::Phase,EventScope::Broadcast})
+    {
+        emission.scope = scope;
+        auto parsed = ParseScenarioDocument(ScenarioJson(draft.data));
+        CHECK(parsed == draft.data);
+        ValidateEventReferences(overridden.Build(),parsed.Build());
+    }
+    for (auto address : {EventScope::Self, EventScope::Target})
+    {
+        emission.scope = address;
+        CHECK(rejects([&] { draft.Save(definitions.Build()); }));
+    }
+    CHECK(rejects([] { ParseScenario(R"({"eventID":"X","start":"a","nodes":[
+        {"id":"a","text":"Done","scope":"Scene"}]})"); }));
     exercise(definitions.Build(),phases,play(code));
     exercise(ParseEvents(EventsJson(definitions)).Build(),ParsePhases(PhasesJson(phases)),play(json));
     exercise(ProjectEvents(game),*saved.scenes.at("Room").phases,play(saved.scenarios.at("Result")));
     exercise(definitions.Build(),phases,[&](EventBus& bus) {
         bus.EmitSignal("Test.Result",payload);
     });
-    exercise(definitions.Build(),phases,[](EventBus& bus) {
+    auto lua = [](EventBus& bus) {
         std::unique_ptr<lua_State, decltype(&lua_close)> vm(luaL_newstate(),lua_close);
         auto* state = vm.get();
         lua_newtable(state);
@@ -125,10 +159,15 @@ void EquivalentSignals()
         lua_pushcclosure(state,toy::kit::detail::LuaCallback<EmitTestSignal>,1);
         lua_setfield(state,-2,"emitSignal");
         lua_setglobal(state,"ctx");
-        CHECK(luaL_dostring(state,"ctx:emitSignal('Test.Result',nil,{score=7.0})") != LUA_OK);
+        CHECK(luaL_dostring(state,"ctx:emitSignal('Test.Result','Phase',{score=7.0})") != LUA_OK);
         lua_pop(state,1);
-        CHECK(luaL_dostring(state,"ctx:emitSignal('Test.Result',nil,{score=7})") == LUA_OK);
-    });
+        const bool useDefault = bus.Registry().Get("Test.Result").defaultScope == EventScope::Phase;
+        const char* script = useDefault ? "ctx:emitSignal('Test.Result',nil,{score=7})"
+                                        : "ctx:emitSignal('Test.Result','Phase',{score=7})";
+        CHECK(luaL_dostring(state,script) == LUA_OK);
+    };
+    exercise(definitions.Build(),phases,lua);
+    exercise(overridden.Build(),phases,lua);
     fs::remove_all(game);
 }
 
