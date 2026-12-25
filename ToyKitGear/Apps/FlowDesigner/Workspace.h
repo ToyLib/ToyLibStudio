@@ -1,4 +1,5 @@
 #pragma once
+#include "GearUI/GearSettings.h"
 #include "ProjectTree.h"
 #include "ScenarioEditor.h"
 
@@ -130,6 +131,8 @@ struct Workspace : Navigation
         ImGui::SetNextWindowSize(ImGui::GetIO().DisplaySize);
         ImGui::Begin("Game Flow Designer", nullptr, ImGuiWindowFlags_NoDecoration |
             ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings);
+        toy::kit::gear::GearSettings::User().LanguageMenu();
+        ImGui::SameLine();
         browser.GameSelector();
         ImGui::SameLine();
         eventPanel.Draw(project);

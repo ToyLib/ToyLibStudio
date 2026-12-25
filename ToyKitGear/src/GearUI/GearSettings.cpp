@@ -2,6 +2,7 @@
 #include <SDL3/SDL.h>
 #include "json.hpp"
 #include <fstream>
+#include <imgui.h>
 #ifdef _WIN32
 #include <windows.h>
 #else
@@ -63,6 +64,33 @@ GearSettings& GearSettings::User()
 {
     static GearSettings settings(Preferences());
     return settings;
+}
+
+void GearSettings::Refresh()
+{
+    static auto* previous = SDL_GetKeyboardFocus();
+    static Uint64 next = 0;
+    auto* focus = SDL_GetKeyboardFocus();
+    if (focus && (focus != previous || SDL_GetTicks() >= next))
+    {
+        next = SDL_GetTicks() + 1500;
+        Load();
+    }
+    previous = focus;
+}
+
+void GearSettings::LanguageMenu()
+{
+    ImGui::SetNextItemWidth(ImGui::GetFontSize() * 7);
+    if (ImGui::BeginCombo("##GearLanguage", GetLanguage() == Language::English ? "English" : "日本語"))
+    {
+        for (auto lang : {Language::Japanese, Language::English})
+            if (ImGui::Selectable(lang == Language::Japanese ? "日本語" : "English", lang == GetLanguage()))
+                Save(lang);
+        ImGui::EndCombo();
+    }
+    ImGui::SetItemTooltip("%s", Tr("Tool language"));
+    if (!error.empty()) ImGui::TextWrapped("%s", error.c_str());
 }
 
 bool GearSettings::Load() try

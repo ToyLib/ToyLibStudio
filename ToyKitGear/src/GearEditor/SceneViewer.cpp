@@ -1,3 +1,4 @@
+#include "GearUI/GearSettings.h"
 #include "KitCore/GameFlow.h"
 #include "Input/ToolShortcuts.h"
 #include "Camera/CameraManager.h"
@@ -89,6 +90,7 @@ SceneViewer::~SceneViewer() = default;
 
 void SceneViewer::Open(IScene& owner, bool stage)
 {
+    GearSettings::User().Load();
     auto* gui = ImGuiSystem::Get(*GetApp());
     if (!gui || HasSession())
     {
@@ -267,10 +269,12 @@ void SceneViewer::DrawPanel()
                                             {width, height});
     }
     ImGui::Begin("Scene Editor", nullptr, flags);
+    toy::kit::gear::GearSettings::User().LanguageMenu();
+    ImGui::SameLine();
     if (separate)
     {
         ImGui::TextColored({0.40f, 0.86f, 0.80f, 1}, "%s", Tr("SCENE EDITOR"));
-        ImGui::SameLine(150 * scale);
+        ImGui::SameLine();
     }
     ImGui::TextDisabled("%s", IsOnUIStack() ? Tr("PAUSED") : Tr("LIVE"));
     if (!separate)

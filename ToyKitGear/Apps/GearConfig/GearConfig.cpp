@@ -1,3 +1,4 @@
+#include "GearUI/GearSettings.h"
 #include "GearUI/Text.h"
 #include "Entry.h"
 #include "GearUI/ImGuiSystem.h"
@@ -243,6 +244,8 @@ struct GearConfig::Workspace
         ImGui::SetNextWindowSize(ImGui::GetIO().DisplaySize);
         ImGui::Begin("Gear Config", nullptr, ImGuiWindowFlags_NoDecoration |
                      ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings);
+        toy::kit::gear::GearSettings::User().LanguageMenu();
+        ImGui::SameLine();
         ImGui::TextColored(accent, "ToyLib Studio   /   Gear Config");
         ImGui::Separator();
         ImGui::AlignTextToFramePadding();

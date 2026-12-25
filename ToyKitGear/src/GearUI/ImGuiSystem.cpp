@@ -692,6 +692,7 @@ void ImGuiSystem::RenderWindow(EditorWindow& target)
     const float scale = target.scale;
     io.DisplaySize = {io.DisplaySize.x / scale, io.DisplaySize.y / scale};
     io.DisplayFramebufferScale = {io.DisplayFramebufferScale.x * scale, io.DisplayFramebufferScale.y * scale};
+    GearSettings::User().Refresh();
     ImGui::NewFrame();
     if (target.monitor)
     {
@@ -906,6 +907,7 @@ void ImGuiSystem::Render()
         io.DisplaySize = {ui.screenW / ui.scale, ui.screenH / ui.scale};
         io.DisplayFramebufferScale = {ui.scale, ui.scale};
     }
+    GearSettings::User().Refresh();
     ImGui::NewFrame();
 
     // Tab の長押しでは繰り返さず、入力欄やダイアログ内のフォーカス移動を優先する。

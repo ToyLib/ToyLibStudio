@@ -412,7 +412,10 @@ void SettingsPanel::Draw(SettingsPage page)
     {
         switch (page)
         {
-        case SettingsPage::Application: DrawFields(file, APPLICATION_FIELDS); break;
+        case SettingsPage::Application:
+            kit::gear::GearSettings::User().LanguageMenu();
+            DrawFields(file, APPLICATION_FIELDS);
+            break;
         case SettingsPage::Renderer: DrawFields(file, RENDERER_FIELDS); break;
         case SettingsPage::Input: DrawInputTable(); break;
         }

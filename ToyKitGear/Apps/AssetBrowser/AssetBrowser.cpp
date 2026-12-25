@@ -1,3 +1,4 @@
+#include "GearUI/GearSettings.h"
 #include "Entry.h"
 #include "Thumbnails.h"
 #include "CharacterDesigner/Project.h"
@@ -862,6 +863,8 @@ struct Application::Workspace
             flags |= ImGuiWindowFlags_NoBackground;
         }
         ImGui::Begin(Label("Asset Browser"),nullptr,flags);
+        toy::kit::gear::GearSettings::User().LanguageMenu();
+        ImGui::SameLine();
         if (!library)
         {
             ImGui::SetCursorPos({std::max(10.f,(vp->WorkSize.x-400)/2),vp->WorkSize.y*.18f});

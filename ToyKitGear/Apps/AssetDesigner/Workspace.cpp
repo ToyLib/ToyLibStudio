@@ -1,3 +1,4 @@
+#include "GearUI/GearSettings.h"
 #include "KitStudio/AssetReferences.h"
 #include "Entry.h"
 #include "Editor.h"
@@ -279,6 +280,8 @@ struct AssetDesigner::Workspace
         if (ImGui::Begin("Assets", nullptr, ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoMove |
             ImGuiWindowFlags_NoResize | ImGuiWindowFlags_HorizontalScrollbar))
         {
+            toy::kit::gear::GearSettings::User().LanguageMenu();
+            ImGui::SameLine();
             if (ImGui::Button("<")) app.Back();
             ImGui::SameLine();
             if (ImGui::Button(">")) app.Forward();

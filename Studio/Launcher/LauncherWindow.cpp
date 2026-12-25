@@ -1,4 +1,4 @@
-#include "GearUI/Text.h"
+#include "GearUI/GearSettings.h"
 #include "Utils/Log.h"
 #include "Input/Shortcuts.h"
 #include "LauncherWindow.h"
@@ -163,6 +163,7 @@ public:
     {
         ImGui_ImplSDLRenderer3_NewFrame();
         ImGui_ImplSDL3_NewFrame();
+        kit::gear::GearSettings::User().Refresh();
         ImGui::NewFrame();
     }
 
