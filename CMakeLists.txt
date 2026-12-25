@@ -171,12 +171,16 @@ option(BUILD_TESTING "Build regression tests" OFF)
 set(GAME_MAIN "${CMAKE_SOURCE_DIR}/${TOYLIB_PATH}/src/Engine/Core/main.cpp")
 list(REMOVE_ITEM TOYLIB_SOURCES "${GAME_MAIN}")
 add_library(ToyLib STATIC ${TOYLIB_SOURCES})
-set_property(SOURCE
-    ToyLib/src/Render/VK/Pipeline/ShaderValidation.cpp
-    ToyLib/src/Render/VK/Pipeline/ShaderReflection.cpp
-    ToyLib/src/Render/VK/Pipeline/VKPipeline.cpp
-    ToyLib/src/Render/VK/Pipeline/VKComputePipeline.cpp
-    APPEND PROPERTY COMPILE_DEFINITIONS "$<$<CONFIG:Debug>:TOY_SHADER_REFLECTION=1>")
+if(CMAKE_GENERATOR STREQUAL "Xcode")
+    target_compile_definitions(ToyLib PRIVATE "$<$<CONFIG:Debug>:TOY_SHADER_REFLECTION=1>")
+else()
+    set_property(SOURCE
+        ToyLib/src/Render/VK/Pipeline/ShaderValidation.cpp
+        ToyLib/src/Render/VK/Pipeline/ShaderReflection.cpp
+        ToyLib/src/Render/VK/Pipeline/VKPipeline.cpp
+        ToyLib/src/Render/VK/Pipeline/VKComputePipeline.cpp
+        APPEND PROPERTY COMPILE_DEFINITIONS "$<$<CONFIG:Debug>:TOY_SHADER_REFLECTION=1>")
+endif()
 # External/lua には単体実行用の lua.c と luac.c を含めない。
 set(LUA_DIR "${CMAKE_SOURCE_DIR}/${TOYKIT_PATH}/External/lua")
 file(GLOB LUA_SOURCES CONFIGURE_DEPENDS "${LUA_DIR}/*.c")

@@ -1,6 +1,112 @@
 {
     "version": "2.0.0",
     "tasks": [
+        {
+            "label": "Build GameFlowDesigner",
+            "type": "process",
+            "command": "cmake",
+            "args": [
+                "--build",
+                "build",
+                "--config",
+                "Debug",
+                "--target",
+                "GameFlowDesigner",
+                "--parallel"
+            ],
+            "problemMatcher": []
+        },
+        {
+            "label": "Open GameFlowDesigner",
+            "type": "process",
+            "command": "${workspaceFolder}/build/GameFlowDesigner",
+            "osx": {
+                "command": "${workspaceFolder}/build/GameFlowDesigner.app/Contents/MacOS/GameFlowDesigner"
+            },
+            "windows": {
+                "command": "${workspaceFolder}/build/Debug/GameFlowDesigner.exe"
+            },
+            "problemMatcher": []
+        },
+        {
+            "label": "Build AssetDesigner",
+            "type": "process",
+            "command": "cmake",
+            "args": [
+                "--build",
+                "build",
+                "--config",
+                "Debug",
+                "--target",
+                "AssetDesigner",
+                "--parallel"
+            ],
+            "problemMatcher": []
+        },
+        {
+            "label": "Open AssetDesigner",
+            "type": "process",
+            "command": "${workspaceFolder}/build/AssetDesigner",
+            "osx": {
+                "command": "${workspaceFolder}/build/AssetDesigner.app/Contents/MacOS/AssetDesigner"
+            },
+            "windows": {
+                "command": "${workspaceFolder}/build/Debug/AssetDesigner.exe"
+            },
+            "problemMatcher": []
+        },
+        {
+            "label": "Build AssetBrowser",
+            "type": "process",
+            "command": "cmake",
+            "args": [
+                "--build",
+                "build",
+                "--config",
+                "Debug",
+                "--target",
+                "AssetBrowser",
+                "--parallel"
+            ],
+            "problemMatcher": []
+        },
+        {
+            "label": "Open AssetBrowser",
+            "type": "process",
+            "command": "${workspaceFolder}/build/AssetBrowser",
+            "osx": {
+                "command": "${workspaceFolder}/build/AssetBrowser.app/Contents/MacOS/AssetBrowser"
+            },
+            "windows": {
+                "command": "${workspaceFolder}/build/Debug/AssetBrowser.exe"
+            },
+            "problemMatcher": []
+        },
+        {
+            "label": "Build GearTools",
+            "type": "process",
+            "command": "cmake",
+            "args": [
+                "--build",
+                "build",
+                "--config",
+                "Debug",
+                "--target",
+                "GearTools",
+                "--parallel"
+            ],
+            "problemMatcher": []
+        },
+        {
+            "label": "Open Gear workspace",
+            "dependsOrder": "parallel",
+            "dependsOn": [
+                "Open GameFlowDesigner",
+                "Open AssetDesigner",
+                "Open AssetBrowser"
+            ],
+            "problemMatcher": []
+        },
         // ============================================================
         // Clean
         // ============================================================

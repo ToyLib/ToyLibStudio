@@ -2,6 +2,84 @@
   "version": "0.2.0",
   "configurations": [
     {
+      "name": "GameFlowDesigner (macOS)",
+      "type": "cppdbg",
+      "request": "launch",
+      "program": "${workspaceFolder}/build/GameFlowDesigner.app/Contents/MacOS/GameFlowDesigner",
+      "cwd": "${workspaceFolder}",
+      "preLaunchTask": "Build GameFlowDesigner",
+      "MIMode": "lldb"
+    },
+    {
+      "name": "GameFlowDesigner (Linux)",
+      "type": "cppdbg",
+      "request": "launch",
+      "program": "${workspaceFolder}/build/GameFlowDesigner",
+      "cwd": "${workspaceFolder}",
+      "preLaunchTask": "Build GameFlowDesigner",
+      "MIMode": "gdb"
+    },
+    {
+      "name": "GameFlowDesigner (Windows)",
+      "type": "cppvsdbg",
+      "request": "launch",
+      "program": "${workspaceFolder}/build/Debug/GameFlowDesigner.exe",
+      "cwd": "${workspaceFolder}",
+      "preLaunchTask": "Build GameFlowDesigner"
+    },
+    {
+      "name": "AssetDesigner (macOS)",
+      "type": "cppdbg",
+      "request": "launch",
+      "program": "${workspaceFolder}/build/AssetDesigner.app/Contents/MacOS/AssetDesigner",
+      "cwd": "${workspaceFolder}",
+      "preLaunchTask": "Build AssetDesigner",
+      "MIMode": "lldb"
+    },
+    {
+      "name": "AssetDesigner (Linux)",
+      "type": "cppdbg",
+      "request": "launch",
+      "program": "${workspaceFolder}/build/AssetDesigner",
+      "cwd": "${workspaceFolder}",
+      "preLaunchTask": "Build AssetDesigner",
+      "MIMode": "gdb"
+    },
+    {
+      "name": "AssetDesigner (Windows)",
+      "type": "cppvsdbg",
+      "request": "launch",
+      "program": "${workspaceFolder}/build/Debug/AssetDesigner.exe",
+      "cwd": "${workspaceFolder}",
+      "preLaunchTask": "Build AssetDesigner"
+    },
+    {
+      "name": "AssetBrowser (macOS)",
+      "type": "cppdbg",
+      "request": "launch",
+      "program": "${workspaceFolder}/build/AssetBrowser.app/Contents/MacOS/AssetBrowser",
+      "cwd": "${workspaceFolder}",
+      "preLaunchTask": "Build AssetBrowser",
+      "MIMode": "lldb"
+    },
+    {
+      "name": "AssetBrowser (Linux)",
+      "type": "cppdbg",
+      "request": "launch",
+      "program": "${workspaceFolder}/build/AssetBrowser",
+      "cwd": "${workspaceFolder}",
+      "preLaunchTask": "Build AssetBrowser",
+      "MIMode": "gdb"
+    },
+    {
+      "name": "AssetBrowser (Windows)",
+      "type": "cppvsdbg",
+      "request": "launch",
+      "program": "${workspaceFolder}/build/Debug/AssetBrowser.exe",
+      "cwd": "${workspaceFolder}",
+      "preLaunchTask": "Build AssetBrowser"
+    },
+    {
       "name": "Launch GameApp (Windows, Debug)",
       "type": "cppvsdbg",
       "request": "launch",

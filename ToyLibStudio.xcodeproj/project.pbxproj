@@ -153,19 +153,7 @@
 		B70F00100000000000000010 /* Exceptions for "ToyKitGear" folder in "ToyLibStudio" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
-				Apps/AssetBrowser/AssetBrowser.cpp,
-				Apps/AssetBrowser/Library.cpp,
-				Apps/AssetDesigner/Workspace.cpp,
-				Apps/CharacterDesigner/CharacterDesigner.cpp,
-				Apps/CharacterDesigner/Project.cpp,
-				Apps/Common/EventCatalog.cpp,
-				Apps/FlowDesigner/Document.cpp,
-				Apps/FlowDesigner/Workspace.cpp,
 				Apps/GearConfig/GearConfig.cpp,
-				Apps/ObjectDesigner/ObjectDesigner.cpp,
-				Apps/ParticleDesigner/ParticleDesigner.cpp,
-				Apps/ProjectileDesigner/ProjectileDesigner.cpp,
-				Apps/TerrainDesigner/TerrainDesigner.cpp,
 			);
 			target = 7EDCE89F2ED72F7F0069EE3D /* ToyLibStudio */;
 		};
@@ -187,6 +175,7 @@
 		B70F00100000000000000012 /* Exceptions for "ToyKitGear" folder in "GearUI" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
+				src/GearUI/GearSettings.cpp,
 				src/GearUI/ImeOverlay.cpp,
 				src/GearUI/ImGuiRenderer.cpp,
 				src/GearUI/ImGuiSystem.cpp,
@@ -220,6 +209,11 @@
 			);
 			target = B70500000000000000000190 /* GearEditor */;
 		};
+        B70F00100000000000000021 = {
+            isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+            membershipExceptions = (Standalone/Main.cpp,);
+            target = 7EDCE89F2ED72F7F0069EE3D;
+        };
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -283,6 +277,7 @@
 		};
 		B70F00100000000000000003 /* Studio */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (B70F00100000000000000021,);
 			path = Studio;
 			sourceTree = "<group>";
 		};

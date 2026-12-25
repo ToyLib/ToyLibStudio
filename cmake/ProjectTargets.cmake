@@ -67,3 +67,7 @@ set(asset_editors
     "${studio_root}/TerrainDesigner/TerrainDesigner.cpp")
 add_gear_app(AssetDesigner AssetDesigner ${asset_editors})
 add_gear_app(AssetBrowser AssetBrowser "${studio_root}/AssetBrowser/AssetBrowser.cpp")
+
+add_custom_target(GearTools DEPENDS GameFlowDesigner AssetDesigner AssetBrowser)
+set_target_properties(GameApp PROPERTIES XCODE_GENERATE_SCHEME TRUE
+    XCODE_SCHEME_WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}")

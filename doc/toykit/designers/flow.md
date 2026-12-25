@@ -2,7 +2,7 @@
 
 [Designer 一覧](README.md)
 
-ランチャーの **ToyKit Gear → Game Flow Designer** を選びます。リポジトリ直下からは `./build/GameApp --game FlowDesigner` で起動できます。
+ランチャーの **ToyKit Gear → Game Flow Designer** を選びます。リポジトリ直下からは `./build/GameFlowDesigner.app/Contents/MacOS/GameFlowDesigner` で起動できます。
 
 ## ゲーム全体から会話まで移動する
 
