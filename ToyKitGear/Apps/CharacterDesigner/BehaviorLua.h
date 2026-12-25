@@ -1,5 +1,6 @@
 #pragma once
 #include "KitScript/LuaEngine.h"
+#include "KitCharacter/BehaviorContextAPI.h"
 #include "Project.h"
 #include "LuaAssist.h"
 #include "GearUI/LuaEditor.h"
@@ -57,25 +58,6 @@ public:
         return usage;
     }
 
-    // Context signatures come from the same annotations as CharacterAPI.
-    static const auto& Methods()
-    {
-        static const auto methods = [] {
-            std::vector<std::string> result;
-            auto api = rt::CharacterRegistry{}.LuaAnnotations();
-            constexpr std::string_view marker = "function Context:";
-            for (size_t p = 0; (p = api.find(marker,p)) != api.npos;)
-            {
-                p += marker.size();
-                auto end = api.find(')',p);
-                if (end == api.npos) break;
-                result.push_back(api.substr(p,end-p+1));
-            }
-            return result;
-        }();
-        return methods;
-    }
-
     toy::kit::gear::LuaCandidates Candidates(std::string_view text, size_t pos,
             const rt::CharacterRegistry& registry, const CharacterDesc& actor) const
     {
@@ -97,8 +79,8 @@ public:
         }
         auto start = LuaWordStart(text,pos);
         if (mUsage.ContextMethod(text,start))
-            for (auto& signature : Methods())
-                SuggestCall(list,text,start,pos,std::string_view(signature).substr(0,signature.find('(')),signature,"");
+            for (const auto& method : rt::BehaviorContextMethods())
+                SuggestCall(list,text,start,pos,method.name,method.Signature(),"");
         return list;
     }
 
@@ -109,8 +91,8 @@ public:
         toy::kit::gear::LuaLanguage language;
         language.help = [this](std::string_view code, size_t pos, std::string_view token) {
             if (mUsage.ContextMethod(code,pos))
-                for (auto& signature : Methods())
-                    if (std::string_view(signature).substr(0,signature.find('(')) == token) return "ctx:" + signature;
+                for (const auto& method : rt::BehaviorContextMethods())
+                    if (token == method.name) return "ctx:" + method.Signature();
             return std::string{};
         };
         language.changed = [&](std::string_view code, const auto& source) {

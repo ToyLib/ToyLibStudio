@@ -1,3 +1,4 @@
+#include "KitCharacter/BehaviorContextAPI.h"
 #include "CharacterValidation.h"
 #include "PlayMotionAction.h"
 #include "KitCharacter/AttackAction.h"
@@ -1107,7 +1108,7 @@ std::string CharacterRegistry::LuaAnnotations() const
     {
         text += "---| " + Json(id).dump() + " # " + spec.description + "\n";
     }
-    return text + R"(---@alias ActionResult 'Started'|'Unavailable'|'Rejected'
+    text += R"(---@alias ActionResult 'Started'|'Unavailable'|'Rejected'
 ---@class InputState
 local Input = {}
 ---@param button string
@@ -1120,56 +1121,13 @@ function Input:down(button) end
 
 ---@class BehaviorContext
 local Context = {}
----@param id ActionId
----@param input? InputState|{x?:number,z?:number,speed?:number,stopDistance?:number}|{name:string,enabled:boolean}|{name:string,blendIn?:number,blendOut?:number,loop?:boolean}
----@return ActionResult
----@return integer? handle
-function Context:request(id, input) end
----Notify this Agent, the scene, the current target or all Agents in the scene.
----@param name string
----@param scope? 'Self'|'Scene'|'Phase'|'Game'|'Target'|'Broadcast'
----@param payload? table<string,boolean|number|string>
-function Context:emitSignal(name, scope, payload) end
----@param handle integer
----@return 'Running'|'Suspended'|'Completed'|'Cancelled'|'Failed'|'Unknown' status
----@return number elapsed
----@return string reason
-function Context:status(handle) end
----@param handle integer
----@return boolean
-function Context:cancel(handle) end
----@return number
-function Context:elapsed() end
----@param key string
----@return number
-function Context:param(key) end
----@param key string
----@return integer?
-function Context:getInt(key) end
----@param key string
----@param value integer
-function Context:setInt(key, value) end
----@param key string
----@return number? # healthRatio is nil without HP
-function Context:trait(key) end
----@return number? distanceXZ
-function Context:distance() end
----@return number? targetDistanceFromHomeXZ
-function Context:targetHomeDistance() end
----@param x? number
----@param z? number
----@return number distanceFromHomeOffset
-function Context:offsetDistance(x, z) end
----@return boolean
-function Context:hasTarget() end
----@return boolean
-function Context:canSee() end
----@return ActionId[]
-function Context:actions() end
----@param id ActionId
----@return {description:string,requiresInput:boolean,ongoing:boolean,channels:string[],priority:integer}?
-function Context:describe(id) end
-
+)";
+    for (const auto& method : BehaviorContextMethods())
+    {
+        text += method.annotations;
+        text += "function Context:" + method.Signature() + " end\n";
+    }
+    return text + R"(
 ---@class StateBehavior
 ---@field onEnter? fun(self:table,ctx:BehaviorContext)
 ---@field onExit? fun(self:table,ctx:BehaviorContext)

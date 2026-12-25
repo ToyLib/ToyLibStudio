@@ -1,3 +1,4 @@
+#include "KitCharacter/BehaviorContextAPI.h"
 #include "KitCharacter/CharacterBehavior.h"
 #include "KitScript/LuaEngine.h"
 #include "Input/InputSystem.h"
@@ -280,6 +281,65 @@ class LuaStateBehavior final : public Behavior
         lua_setfield(L, -2, "channels");
         return 1;
     }
+    struct Binding
+    {
+        BehaviorContextMethod method;
+        lua_CFunction callback;
+    };
+
+    static constexpr Binding bindings[] = {
+        {{"request", "id, input", R"(---@param id ActionId
+---@param input? InputState|{x?:number,z?:number,speed?:number,stopDistance?:number}|{name:string,enabled:boolean}|{name:string,blendIn?:number,blendOut?:number,loop?:boolean}
+---@return ActionResult
+---@return integer? handle
+)"}, detail::LuaCallback<Request>},
+        {{"emitSignal", "name, scope, payload", R"(---Notify this Agent, the scene, the current target or all Agents in the scene.
+---@param name string
+---@param scope? 'Self'|'Scene'|'Phase'|'Game'|'Target'|'Broadcast'
+---@param payload? table<string,boolean|number|string>
+)"}, detail::LuaCallback<EmitSignal>},
+        {{"status", "handle", R"(---@param handle integer
+---@return 'Running'|'Suspended'|'Completed'|'Cancelled'|'Failed'|'Unknown' status
+---@return number elapsed
+---@return string reason
+)"}, detail::LuaCallback<Status>},
+        {{"cancel", "handle", R"(---@param handle integer
+---@return boolean
+)"}, detail::LuaCallback<Cancel>},
+        {{"elapsed", "", R"(---@return number
+)"}, detail::LuaCallback<Elapsed>},
+        {{"param", "key", R"(---@param key string
+---@return number
+)"}, detail::LuaCallback<Param>},
+        {{"getInt", "key", R"(---@param key string
+---@return integer?
+)"}, detail::LuaCallback<GetInt>},
+        {{"setInt", "key, value", R"(---@param key string
+---@param value integer
+)"}, detail::LuaCallback<SetInt>},
+        {{"trait", "key", R"(---@param key string
+---@return number? # healthRatio is nil without HP
+)"}, detail::LuaCallback<Trait>},
+        {{"distance", "", R"(---@return number? distanceXZ
+)"}, detail::LuaCallback<Distance>},
+        {{"targetHomeDistance", "", R"(---@return number? targetDistanceFromHomeXZ
+)"}, detail::LuaCallback<TargetHomeDistance>},
+        {{"offsetDistance", "x, z", R"(---@param x? number
+---@param z? number
+---@return number distanceFromHomeOffset
+)"}, detail::LuaCallback<OffsetDistance>},
+        {{"hasTarget", "", R"(---@return boolean
+)"}, detail::LuaCallback<HasTarget>},
+        {{"canSee", "", R"(---@return boolean
+)"}, detail::LuaCallback<CanSee>},
+        {{"actions", "", R"(---@return ActionId[]
+)"}, detail::LuaCallback<Actions>},
+        {{"describe", "id", R"(---@param id ActionId
+---@return {description:string,requiresInput:boolean,ongoing:boolean,channels:string[],priority:integer}?
+)"}, detail::LuaCallback<Describe>},
+    };
+    friend std::span<const BehaviorContextMethod> BehaviorContextMethods();
+
     static void Register(lua_State* L, const char* type, const luaL_Reg* methods)
     {
         luaL_newmetatable(L, type);
@@ -365,22 +425,17 @@ public:
             lua_pop(L, 1);
         }
         using toy::kit::detail::LuaCallback;
-        static const luaL_Reg methods[]{
-            {"emitSignal", LuaCallback<EmitSignal>}, {"request", LuaCallback<Request>},
-            {"status", LuaCallback<Status>}, {"cancel", LuaCallback<Cancel>},
-            {"param", LuaCallback<Param>}, {"actions", LuaCallback<Actions>},
-            {"getInt", LuaCallback<GetInt>}, {"setInt", LuaCallback<SetInt>},
-            {"trait", LuaCallback<Trait>}, {"distance", LuaCallback<Distance>},
-            {"targetHomeDistance", LuaCallback<TargetHomeDistance>},
-            {"hasTarget", LuaCallback<HasTarget>}, {"canSee", LuaCallback<CanSee>},
-            {"offsetDistance", LuaCallback<OffsetDistance>},
-            {"describe", LuaCallback<Describe>}, {"elapsed", LuaCallback<Elapsed>},
-            {nullptr, nullptr}};
+        static constexpr auto methods = [] {
+            std::array<luaL_Reg, std::size(bindings)+1> result{};
+            for (size_t i = 0; i < std::size(bindings); ++i)
+                result[i] = {bindings[i].method.name, bindings[i].callback};
+            return result;
+        }();
         static const luaL_Reg inputs[]{
             {"pressed", LuaCallback<ButtonQuery<&InputState::Pressed>>},
             {"down", LuaCallback<ButtonQuery<&InputState::Down>>},
             {nullptr, nullptr}};
-        Register(L, ContextType, methods);
+        Register(L, ContextType, methods.data());
         Register(L, InputType, inputs);
         return {};
     }
@@ -428,6 +483,17 @@ public:
     void Input(BehaviorContext& ctx, const InputState& state) override { Invoke(ctx, 4, &state); }
     void Tick(BehaviorContext& ctx, float dt) override { Invoke(ctx, 5, nullptr, dt); }
 };
+
+std::span<const BehaviorContextMethod> BehaviorContextMethods()
+{
+    static constexpr auto methods = [] {
+        std::array<BehaviorContextMethod, std::size(LuaStateBehavior::bindings)> result{};
+        for (size_t i = 0; i < result.size(); ++i)
+            result[i] = LuaStateBehavior::bindings[i].method;
+        return result;
+    }();
+    return methods;
+}
 
 std::unique_ptr<Behavior> MakeLuaStateBehavior(const std::filesystem::path& path, std::string label,
                                                std::optional<std::string> source,

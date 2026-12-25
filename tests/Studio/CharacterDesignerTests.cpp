@@ -705,6 +705,11 @@ void LuaEditing()
         editor.Open(code);
         return editor.Candidates(code,pos,api,CharacterDesc{});
     };
+    const auto annotations = api.LuaAnnotations();
+    auto allMethods = candidates("ctx:",4);
+    CHECK(allMethods.size() == rt::BehaviorContextMethods().size());
+    for (const auto& candidate : allMethods)
+        CHECK(annotations.find("function Context:" + candidate.signature + " end") != std::string::npos);
     CHECK(candidates("ctx:req",7).at(0).insert == "request()");
     CHECK(candidates("myctx:req",9).empty());
     CHECK(candidates("obj.ctx:req",11).empty());
