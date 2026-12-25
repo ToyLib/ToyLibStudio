@@ -113,6 +113,7 @@ struct AssetDesigner::Workspace
                 {
                     candidate = documents.at(next).get();
                     candidate->Resume();
+                    candidate->previewChanged = false;
                 }
                 else
                 {
@@ -161,6 +162,10 @@ struct AssetDesigner::Workspace
                         throw std::runtime_error("Close the destination document first: " + Utf8(key.logical));
                 }
             };
+            editor->scriptSaved = [this](const std::string& name, const std::string& source) {
+                for (auto& [key, doc] : documents)
+                    if (key.game == current.game && doc.get() != live) doc->ScriptSaved(name, source);
+            };
             editor->documentChanged = [this] { changedDocument = true; };
             editor->openParticle = [this](const std::string& id) {
                 try
@@ -185,6 +190,12 @@ struct AssetDesigner::Workspace
     void CommitDocument()
     {
         const auto file = live->File();
+        if (!file.empty() && current.folder == "Particles")
+        {
+            const auto id = Utf8(file.stem());
+            for (auto& [key, doc] : documents)
+                if (key.game == current.game && doc->UsesParticle(id)) doc->previewChanged = true;
+        }
         if (file == current.logical) return;
         Key next{current.game, current.folder, file, file.empty() ? ++serial : 0};
         auto node = documents.extract(current);
@@ -218,7 +229,11 @@ struct AssetDesigner::Workspace
         auto name = key.temporary ? std::string(Tr("New")) + " #" + std::to_string(key.temporary) :
             Utf8(key.logical.lexically_relative(toy::kit::GearPaths::Folder(key.folder.c_str())));
         if (!filter.empty() && name.find(filter) == std::string::npos) return;
-        if (documents.contains(key) && documents.at(key)->Dirty()) name += " *";
+        if (auto it = documents.find(key); it != documents.end())
+        {
+            if (it->second->Dirty()) name += " *";
+            if (it->second->previewChanged) name += "  ↻";
+        }
         if (ImGui::Selectable(name.c_str(), key == current)) Select(key);
         if (reveal && key == current) ImGui::SetScrollHereY();
     }

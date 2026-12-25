@@ -14,15 +14,27 @@ struct ProjectileEditor final : Editor
     {
         editor.game = key.game;
         editor.beforeSave = [this](const fs::path& path) { beforeSave(path); };
+        editor.scriptSaved = [this](const auto& name, const auto& source) { scriptSaved(name, source); };
         editor.saved = [this] { ChangedDocument(); };
         if (!key.logical.empty()) editor.Open(Project{key.game}.Paths().Resolve(key.logical));
+    }
+
+    bool UsesParticle(const std::string& id) const override { return editor.draft.particle == id; }
+
+    void ScriptSaved(const std::string& name, const std::string& source) override
+    {
+        if (editor.AcceptScript(name, source))
+        {
+            ResetHistory();
+            previewChanged = true;
+        }
     }
 
     void Resume() override
     {
         editor.particles = toy::kit::ParticleIds(editor.app);
         editor.RefreshScripts();
-        editor.play = restart;
+        editor.play = restart || previewChanged;
         panel = toy::kit::gear::ImGuiSystem::Get(editor.app)->RegisterPanel([this] {
             editor.Draw(Sidebar());
         });

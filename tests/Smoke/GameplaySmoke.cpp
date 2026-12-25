@@ -2061,6 +2061,16 @@ void CheckFlightEditor(toy::Application& app)
     editor.shareLua = true;
     editor.Save();
     CHECK(LoadProjectile(editor.opened) == original);
+    studio::projectile_editor::Editor peer(app);
+    peer.Open(file);
+    editor.scriptSaved = [&](const auto& name, const auto& code) { CHECK(peer.AcceptScript(name, code)); };
+    editor.asset.individualSource += "\n-- shared update";
+    editor.Save();
+    CHECK(!peer.Dirty() && peer.asset == LoadProjectile(file));
+    peer.asset.individualSource += "\n-- local change";
+    CHECK(!peer.AcceptScript(peer.draft.individualScript, source));
+    CHECK(peer.Dirty() && peer.asset.individualSource.ends_with("-- local change"));
+    editor.scriptSaved = {};
     editor.Open(file);
     editor.aiming = false;
     editor.Start();

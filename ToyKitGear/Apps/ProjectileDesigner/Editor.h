@@ -72,6 +72,28 @@ struct Editor
 
     std::function<void(const fs::path&)> beforeSave;
     std::function<void()> saved;
+    std::function<void(const std::string&, const std::string&)> scriptSaved;
+
+    // A local script edit keeps its original disk baseline so Save detects the conflict.
+    bool AcceptScript(const std::string& name, const std::string& source)
+    {
+        auto it = originals.find(name);
+        if (it == originals.end() || it->second == source) return false;
+        if ((draft.individualScript == name && asset.individualSource != it->second) ||
+            (draft.groupScript == name && asset.groupSource != it->second))
+        {
+            status = Tr("Script changed on disk. Reload ") + name;
+            return false;
+        }
+        auto refresh = [&](ProjectileAsset& value) {
+            if (value.desc.individualScript == name) value.individualSource = source;
+            if (value.desc.groupScript == name) value.groupSource = source;
+        };
+        refresh(asset);
+        refresh(baseline);
+        it->second = source;
+        return true;
+    }
 
     void Save()
     {
@@ -144,6 +166,8 @@ struct Editor
         opened = file;
         baseline = asset;
         if (saved) saved();
+        if (scriptSaved)
+            for (const auto& name : written) scriptSaved(name, changes.at(name));
         RefreshScripts();
         status = Tr("Saved ") + id;
     }

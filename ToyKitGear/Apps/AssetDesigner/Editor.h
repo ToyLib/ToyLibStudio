@@ -21,6 +21,11 @@ struct Editor
     virtual void Resume() = 0;
     virtual fs::path File() const = 0;
     virtual void ResetHistory() = 0;
+    // Suspended editors have no actors. Rebuild only when brought to the foreground.
+    virtual bool UsesParticle(const std::string&) const { return false; }
+    virtual void ScriptSaved(const std::string&, const std::string&) {}
+    std::function<void(const std::string&, const std::string&)> scriptSaved;
+    bool previewChanged = false;
     virtual void Commands() {}
     std::function<void(const fs::path&)> beforeSave;
     std::function<void()> documentChanged;

@@ -205,6 +205,8 @@ struct Workspace final : studio::assets::Editor
             auto savedDistance = distance;
             Try([&] { Load(draft, opened, true); });
             distance = savedDistance;
+            if (previewChanged && !failed && effects.size() != draft.particles.size())
+                Message("Cannot rebuild particle preview", true);
         }
         ShowControls();
         panel = gear::ImGuiSystem::Get(app)->RegisterPanel([this] { Viewport(); });
@@ -268,6 +270,11 @@ struct Workspace final : studio::assets::Editor
             ApplyObjectMesh(*mesh, draft);
         }
         ApplyObjectShadow(*actor, draft, bounds, true);
+    }
+
+    bool UsesParticle(const std::string& id) const override
+    {
+        return std::ranges::any_of(draft.particles, [&](const auto& ref) { return ref.type == id; });
     }
 
     void RefreshEffects()
