@@ -140,6 +140,10 @@ void SceneCharacters::AttachEvents(IAgent& agent, std::string role)
     {
         auto* runtime = dynamic_cast<runtime::CharacterRuntime*>(&agent);
         EventSource source{runtime ? runtime->DefinitionId() : "", character->GetTargetHandle().InstanceId()};
+        if (const auto& area = mScene.GetPlayArea()) character->SetStageCenter((area->min + area->max) * .5f);
+        character->OnDespawned().Connect([this, character, role, source](const LifecycleEvent&) {
+            if (character->IsStageExit()) mScene.mEvents->EmitSignal(Events::Character::Exited, {{"role", role}}, source);
+        });
         character->OnDamaged().Connect([this, character, role, source](const DamageEvent& hit) {
             auto emit = [&](const char* name, EventPayload payload) {
                 mScene.mEvents->EmitSignal(name, std::move(payload), source);
@@ -417,9 +421,16 @@ void SceneCharacters::ApplyPhase(const SceneLayoutDesc& layout)
     const auto* phase = mScene.mPhases.State();
     if (!phase || mActive->phase == mScene.mPhases.Current()) return;
     mActive->phase = mScene.mPhases.Current();
+    auto requestExit = [this](Prefab& body) {
+        if ((body.IsActive() || body.GetLifecycleState() == LifecycleState::Spawning) && !body.IsDefeated())
+        {
+            mScene.mEvents->EmitSignal(EventEmissionDesc{Events::Character::ExitRequested, {}, EventScope::Target},
+                                       {}, body.GetTargetHandle().InstanceId());
+        }
+    };
     for (auto& point : mActive->spawners)
     {
-        point.spawner.SetState(phase->Spawner(point.id));
+        point.spawner.SetState(phase->Spawner(point.id), requestExit);
     }
     for (const auto& item : layout.npcs)
     {
@@ -428,7 +439,11 @@ void SceneCharacters::ApplyPhase(const SceneLayoutDesc& layout)
         {
             if (it != mActive->placedNPCs.end())
             {
-                if (auto* body = it->second.Resolve()) body->Despawn();
+                if (auto* body = it->second.Resolve())
+                {
+                    if (phase->npcs.contains(item.targetId) && phase->npcs.at(item.targetId) == NPCState::ExitStage) requestExit(*body);
+                    else body->Despawn();
+                }
                 mActive->placedNPCs.erase(it);
             }
         }

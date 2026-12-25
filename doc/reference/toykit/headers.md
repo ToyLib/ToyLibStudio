@@ -58,7 +58,7 @@
 | [`KitCharacter/Actions/MeleeAction.h`](../../../ToyKit/include/KitCharacter/Actions/MeleeAction.h) | — | 個別 |
 | [`KitCharacter/AttackAction.h`](../../../ToyKit/include/KitCharacter/AttackAction.h) | `AbilityResource`, `AttackSpec`, `AttackAction`, `PlayerMeleeOptions`, `PlayerAttack`, `MagicAction` | 個別 |
 | [`KitCharacter/BehaviorContextAPI.h`](../../../ToyKit/include/KitCharacter/BehaviorContextAPI.h) | `BehaviorContextMethod` | 個別 |
-| [`KitCharacter/BehaviorData.h`](../../../ToyKit/include/KitCharacter/BehaviorData.h) | `FleeSettings`, `CompanionDesc`, `BehaviorArgs`, `StateDefinition`, `AgentSettings`, `StateTuning`, `BehaviorParameter` | 個別 |
+| [`KitCharacter/BehaviorData.h`](../../../ToyKit/include/KitCharacter/BehaviorData.h) | `FleeSettings`, `CompanionDesc`, `BehaviorArgs`, `StateDefinition`, `AgentSettings`, `ExitStageDesc`, `StateTuning`, `BehaviorParameter` | 個別 |
 | [`KitCharacter/Character.h`](../../../ToyKit/include/KitCharacter/Character.h) | `Character` | 直接 |
 | [`KitCharacter/CharacterAPIExporter.h`](../../../ToyKit/include/KitCharacter/CharacterAPIExporter.h) | `CharacterAPIExporter` | 個別 |
 | [`KitCharacter/CharacterBehavior.h`](../../../ToyKit/include/KitCharacter/CharacterBehavior.h) | `Operation`, `Transition`, `Phase`, `CharacterStateMachine`, `TransitionTrigger`, `Observation`, `Condition`, `Rule`, `RuleBasedAgent`, `ActionResult`, `WalkOffset`, `LightSwitch`, `MotionRequest`, `ActionRequest`, `ActionHandler`, `ActionHandle`, `ActionStatus`, `ActionRun`, `ActionInstance`, `ActionPolicy`, `ActionSpec`, `ActionController`, `ActionReceipt`, `BehaviorContext`, `Behavior`, `StateGraph` | 個別 |

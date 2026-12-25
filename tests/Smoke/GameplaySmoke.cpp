@@ -1328,6 +1328,27 @@ void CheckRuntimeNPC(toy::Application& app)
         step(.1f, name == "Guard" ? "ToyKit.WalkToOffset" : "ToyKit.Idle");
     }
     auto master = load("Master");
+    for (bool blocked : {false, true})
+    {
+        rt::StateGraph graph{master.stateGraph, "Exit", {{"Exit", "ToyKit.ExitStage", {},
+            {{"distance", 1.f}, {"speed", 4.f}, {"fadeSec", 0.f}, {"timeoutSec", .5f}}}}, {}};
+        rt::CharacterRuntime npc(&app, master, {}, nullptr, rt::CharacterRegistry::ForProject("Game/OniTaiji", master), &graph);
+        auto& body = npc.GetBody();
+        body.SetPosition(Vector3(2,0,0));
+        body.SetStageCenter(Vector3(4,0,0));
+        npc.Update(.01f);
+        CHECK(body.IsExiting());
+        if (blocked) body.SetMovable(false);
+        npc.Update(.125f);
+        CHECK(std::abs(body.GetPosition().x - (blocked ? 2.f : 1.5f)) < .05f);
+        npc.Update(.125f);
+        if (blocked)
+        {
+            CHECK(body.IsExiting());
+            npc.Update(.25f);
+        }
+        CHECK(body.IsDespawned() && !body.IsDefeated());
+    }
     {
         character_designer::Project game{"Game/OniTaiji"};
         rt::StateGraph draft{master.stateGraph, "Trial", {{"Trial", "ToyKit.Preset.Patrol", {}, {}, "Lua"}}, {}};

@@ -1,3 +1,4 @@
+#include "KitEvent/StandardEvents.h"
 #include "KitCharacter/CharacterRuntime.h"
 #include "../CharacterProfile.h"
 #include "KitStudio/GearPaths.h"
@@ -302,7 +303,9 @@ void CharacterRuntime::AttachEventBus(const std::shared_ptr<EventBus>& bus)
     sceneEvents = bus;
     actorSlot = bus->ConnectActor(id, [this](const Event& event) {
         if (event.scope == EventScope::Self && !event.source.state.empty() && event.source.state != context.owner) return;
-        if (body.IsActive() && !body.IsDefeated() && machine.Depth())
+        const bool pendingExit = event.name == Events::Character::ExitRequested &&
+                                 body.GetLifecycleState() == LifecycleState::Spawning;
+        if ((body.IsActive() || pendingExit) && !body.IsDefeated() && machine.Depth())
         {
             context.events.insert(event.name);
         }
@@ -341,6 +344,10 @@ void CharacterRuntime::Select(const std::string& id)
         tuning.combat.approachOnAttack = binding.args.at("approachOnAttack") != 0;
         tuning.combat.maxApproach = binding.args.at("maxApproach");
         tuning.disengageDistance = binding.args.at("disengageDistance");
+    }
+    else if (binding.schema == "ToyKit.ExitStage")
+    {
+        for (const auto& p : character::ExitStageParameters) tuning.exitStage.*p.member = binding.args.at(p.key);
     }
     else if (binding.schema == "ToyKit.Flee" || binding.schema == "ToyKit.Preset.TimedFlee")
     {
@@ -406,6 +413,11 @@ void CharacterRuntime::Advance(float dt, bool runAgent)
     {
         return;
     }
+    if (body.IsExiting())
+    {
+        controller.Update(body, dt);
+        return;
+    }
     if (!body.IsActive())
     {
         controller.Stop(body, "Inactive");
@@ -418,7 +430,7 @@ void CharacterRuntime::Advance(float dt, bool runAgent)
     }
     if (sense && !body.IsDefeated())
     {
-        if (!body.IsMovable() || body.IsPlayingAnimationOnce())
+        if ((!body.IsMovable() || body.IsPlayingAnimationOnce()) && !context.events.contains(Events::Character::ExitRequested))
         {
             // 新しい判断は待つが、攻撃の発動通知と常駐処理はこのフレームに進める。
             controller.Update(body, dt);

@@ -30,7 +30,8 @@ static void CheckField(const std::string& scene, const std::string& scenario)
     phases.HandleEvent(death);
     CHECK(phases.Current() == "MasterEvent");
     phases.HandleEvent(death);
-    for (const auto& id : enemies) CHECK(phases.State()->Spawner(id) == SpawnerState::Paused);
+    const auto expected = scene == "Field" ? SpawnerState::ExitStage : SpawnerState::Paused;
+    for (const auto& id : enemies) CHECK(phases.State()->Spawner(id) == expected);
     for (const auto& id : npcs) CHECK(phases.State()->Present(id));
     CHECK(!phases.HandleEvent({.name="OniTaiji.GoSnow"}));
 }
@@ -41,6 +42,8 @@ int main()
     CheckField("Snow", "SnowMasterTalk");
     auto ordered = ParsePhases(R"({"initial":"A","phases":{"A":{"transitions":[
         {"event":"Test.Z","next":"A"},{"event":"Character.Died","filter":{"role":"Enemy"},"count":2,"next":"A"},{"event":"Test.A","next":"A"}]}}})");
+    ordered.phases.at("A").SetState("Guide", NPCState::ExitStage);
+    CHECK(!ordered.phases.at("A").Present("Guide"));
     ordered.Rename("A", "Loop");
     CHECK(ParsePhases(PhasesJson(ordered)) == ordered);
     CHECK(ordered.phases.at("Loop").transitions[1].when.count == 2);

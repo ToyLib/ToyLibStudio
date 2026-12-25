@@ -54,6 +54,25 @@
     },
     {
       "cancelOnDamage": false,
+      "channels": [
+        "Movement",
+        "UpperBody"
+      ],
+      "description": "ステージ中心から外側へ歩いて退場する (AwayFromCenter)",
+      "duration": 0.0,
+      "id": "ToyKit.ExitStage",
+      "interruptible": false,
+      "ongoing": true,
+      "playerOnly": false,
+      "priority": 2,
+      "provider": "ToyKit",
+      "requiresInput": false,
+      "resumeOnPop": false,
+      "service": "",
+      "walkOffset": false
+    },
+    {
+      "cancelOnDamage": false,
       "channels": [],
       "description": "対象の方向を向く。Agent は turnSpeedDegPerSec に従って旋回を続ける",
       "duration": 0.0,
@@ -512,6 +531,50 @@
         "ToyKit.Chase",
         "ToyKit.Melee",
         "ToyKit.Observe"
+      ]
+    },
+    {
+      "defaults": {
+        "distance": 5.0,
+        "fadeSec": 1.0,
+        "speed": 2.0,
+        "timeoutSec": 5.0
+      },
+      "description": "ステージ中心から外側へ歩いて退場する (AwayFromCenter)",
+      "fields": {
+        "distance": {
+          "label": "Exit distance",
+          "max": 500.0,
+          "min": 0.0,
+          "step": 0.009999999776482582,
+          "unit": ""
+        },
+        "fadeSec": {
+          "label": "Exit fade (s)",
+          "max": 30.0,
+          "min": 0.0,
+          "step": 0.009999999776482582,
+          "unit": ""
+        },
+        "speed": {
+          "label": "Exit speed",
+          "max": 50.0,
+          "min": 0.10000000149011612,
+          "step": 0.009999999776482582,
+          "unit": ""
+        },
+        "timeoutSec": {
+          "label": "Exit timeout (s)",
+          "max": 120.0,
+          "min": 0.10000000149011612,
+          "step": 0.009999999776482582,
+          "unit": ""
+        }
+      },
+      "id": "ToyKit.ExitStage",
+      "preset": true,
+      "requiredActions": [
+        "ToyKit.ExitStage"
       ]
     },
     {

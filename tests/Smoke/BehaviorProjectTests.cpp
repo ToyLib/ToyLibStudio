@@ -83,7 +83,8 @@ ctx -- receiver
         auto registry = rt::CharacterRegistry::ForProject("Game/OniTaiji", data);
         for (const auto& row : oni.definitions.at(data.stateGraph).states)
         {
-            CHECK(row.implementation == "Lua" || row.behavior == "ToyKit.Inactive");
+            const bool native = row.behavior == "ToyKit.Inactive" || row.behavior == "ToyKit.ExitStage";
+            CHECK(row.implementation == (native ? "C++" : "Lua"));
             const auto& spec = registry.behaviors.at(row.behavior);
             if (spec.preset)
             {

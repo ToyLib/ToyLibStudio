@@ -90,7 +90,7 @@ void RunOniTaijiTests()
     }
     CHECK(toy::kit::runtime::CharacterRegistry::ForProject(game, player).Metadata("OniTaiji") == before);
 
-    for (const std::string id : {"Momotaro", "Cactoro"})
+    for (const std::string id : {"Momotaro", "Cactoro", "Bunny"})
     {
         const auto actor = toy::kit::character::ReadCharacter(game / "KitGear/Characters" / (id + ".json"));
         const auto runtime = toy::kit::runtime::CharacterRegistry::ForRuntime(assets, actor);
@@ -103,7 +103,7 @@ void RunOniTaijiTests()
         for (const auto& row : definition.states)
         {
             if (row.behavior == "ToyKit.Inactive") continue;
-            CHECK(row.implementation == "Lua");
+            CHECK(row.implementation == (row.behavior == "ToyKit.ExitStage" ? "C++" : "Lua"));
             CHECK(runtime.Create(row, id)->PrepareEnter().empty());
             CHECK(designer.Create(row, id)->PrepareEnter().empty());
         }

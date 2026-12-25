@@ -16,16 +16,18 @@ struct ScenarioDesc;
 using ScenarioResolver = std::function<ScenarioDesc(const std::string&)>;
 
 // フェーズの未指定の配置は Inactive / Absent として扱う。
-enum class SpawnerState { Active, Paused, Inactive, Once };
-enum class NPCState { Present, Absent };
+enum class SpawnerState { Active, Paused, Inactive, Once, ExitStage };
+enum class NPCState { Present, Absent, ExitStage };
 
 // JSON と Designer は同じ状態名と列挙値を使用する。
 inline constexpr std::array SpawnerStates{
     std::pair{"Active", SpawnerState::Active}, std::pair{"Paused", SpawnerState::Paused},
-    std::pair{"Inactive", SpawnerState::Inactive}, std::pair{"Once", SpawnerState::Once}
+    std::pair{"Inactive", SpawnerState::Inactive}, std::pair{"Once", SpawnerState::Once},
+    std::pair{"ExitStage", SpawnerState::ExitStage}
 };
 inline constexpr std::array NPCStates{
-    std::pair{"Present", NPCState::Present}, std::pair{"Absent", NPCState::Absent}
+    std::pair{"Present", NPCState::Present}, std::pair{"Absent", NPCState::Absent},
+    std::pair{"ExitStage", NPCState::ExitStage}
 };
 
 struct PhaseTalk

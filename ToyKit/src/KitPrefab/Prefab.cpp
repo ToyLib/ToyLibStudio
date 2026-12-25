@@ -249,6 +249,18 @@ void Prefab::BeginDying(bool despawnOnDeath)
     ClearTargetMarker();
 }
 
+void Prefab::BeginStageExit(float fadeSec)
+{
+    if (!IsActive() || IsDefeated()) return;
+    mStageExit = true;
+    mLifecycleState = LifecycleState::Exiting;
+    mLifecycle.despawnFadeSec = fadeSec;
+    StopAttacking();
+    ClearTargetMarker();
+    SetNameBoardVisible(false);
+    SetCollisionEnabled(false);
+}
+
 void Prefab::Despawn()
 {
     if (IsDespawned() || mLifecycleState == LifecycleState::Despawning)

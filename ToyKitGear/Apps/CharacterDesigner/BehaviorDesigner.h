@@ -488,7 +488,12 @@ class BehaviorDesigner
             {
                 ImGui::PushStyleColor(ImGuiCol_Text, toy::kit::gear::theme::Error());
             }
-            ImGui::Text("%s  %s", field.label.c_str(), field.unit.c_str());
+            ImGui::Text("%s  %s", Tr(field.label.c_str()), field.unit.c_str());
+            if (spec.parameterSchema == "ToyKit.ExitStage")
+            {
+                for (const auto& parameter : toy::kit::character::ExitStageParameters)
+                    if (key == parameter.key) BehaviorTip(parameter.help);
+            }
             if (invalid)
             {
                 ImGui::PopStyleColor();

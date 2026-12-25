@@ -48,6 +48,17 @@
       "implementation": "Lua"
     },
     {
+      "id": "Exit",
+      "behavior": "ToyKit.ExitStage",
+      "implementation": "C++",
+      "parameters": {
+        "distance": 5.0,
+        "speed": 2.0,
+        "fadeSec": 1.0,
+        "timeoutSec": 5.0
+      }
+    },
+    {
       "id": "Dead",
       "behavior": "ToyKit.Inactive",
       "implementation": "C++"
@@ -59,6 +70,12 @@
       "operation": "Reset",
       "from": "*",
       "to": "Dead"
+    },
+    {
+      "event": "Character.ExitRequested",
+      "from": "*",
+      "operation": "Reset",
+      "to": "Exit"
     },
     {
       "condition": "ToyKit.Attacked",

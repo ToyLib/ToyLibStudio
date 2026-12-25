@@ -50,6 +50,15 @@ struct AgentSettings
     float detectionDistance = 37.5f;
 };
 
+// プレイ範囲の中心から外へ歩く。クリップはキャラクターの wander を使う。
+struct ExitStageDesc
+{
+    float distance = 5.f;
+    float speed = 2.f;
+    float fadeSec = 1.f;
+    float timeoutSec = 5.f;
+};
+
 // Built on state entry. Actions receive a read-only view for this request.
 struct StateTuning
 {
@@ -57,6 +66,7 @@ struct StateTuning
     float disengageDistance = 37.5f;
     float fleeSpeed = FleeSettings{}.moveSpeed;
     float followSpeed = 8.f;
+    ExitStageDesc exitStage;
 };
 
 // JSON とスライダーが同じ項目と範囲を使うようにする。
@@ -70,6 +80,13 @@ struct BehaviorParameter
     float min;
     float max;
     const char* help; // Behavior Designer のツールチップに表示する説明
+};
+
+inline constexpr BehaviorParameter<ExitStageDesc> ExitStageParameters[] = {
+    {"distance", "Exit distance", &ExitStageDesc::distance, 0, 500, "退場前に歩く距離です。"},
+    {"speed", "Exit speed", &ExitStageDesc::speed, .1f, 50, "ステージの外側へ歩く速度です。"},
+    {"fadeSec", "Exit fade (s)", &ExitStageDesc::fadeSec, 0, 30, "歩行後にフェードアウトする秒数です。"},
+    {"timeoutSec", "Exit timeout (s)", &ExitStageDesc::timeoutSec, .1f, 120, "壁や境界で進めない場合も、この秒数でフェードを開始します。"}
 };
 
 inline constexpr BehaviorParameter<FleeSettings> FleeParameters[] = {

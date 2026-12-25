@@ -59,15 +59,20 @@ public:
         }
     }
 
-    void SetState(SpawnerState state)
+    void SetState(SpawnerState state, const std::function<void(Prefab&)>& requestExit = {})
     {
         if (state == mState) return;
         mState = state;
-        if (state != SpawnerState::Inactive) return;
+        if (state != SpawnerState::Inactive && state != SpawnerState::ExitStage) return;
         for (auto& point : mPoints)
         {
             for (auto& slot : point.slots)
             {
+                if (state == SpawnerState::ExitStage)
+                {
+                    if (auto* body = slot.body.Resolve(); body && requestExit) requestExit(*body);
+                    continue;
+                }
                 if (auto* body = slot.body.Resolve()) body->Despawn();
                 // 前の個体の退場通知は新しい生成枠に届かない。
                 slot = Slot{slot.position};
@@ -78,7 +83,7 @@ public:
     // 待ち時間は OnDespawned から数える。生成関数が nullptr を返した枠は次の更新で再試行する。
     void Update(float deltaTime, SpawnGroup<TAgent>& group)
     {
-        if (mState == SpawnerState::Paused || mState == SpawnerState::Inactive) return;
+        if (mState != SpawnerState::Active && mState != SpawnerState::Once) return;
         for (auto& point : mPoints)
         {
             for (auto& slot : point.slots)

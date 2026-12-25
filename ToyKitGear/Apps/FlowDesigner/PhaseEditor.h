@@ -230,6 +230,7 @@ struct PhaseEditor
             for (const auto& [name, state] : toy::kit::SpawnerStates)
                 if (phase.Spawner(id) == state) current = name;
         }
+        else if (phase.npcs.contains(id) && phase.npcs.at(id) == toy::kit::NPCState::ExitStage) current = "ExitStage";
         else if (phase.Present(id)) current = "Present";
         const auto color = toy::kit::gear::theme::IsLight() ?
             (current == "Paused" ? ImVec4(1,.89f,.68f,1) :
@@ -342,6 +343,7 @@ struct PhaseEditor
     void Matrix()
     {
         ImGui::TextWrapped("%s",Tr("Paused keeps living enemies. Inactive removes them. Once fills each slot once."));
+        ImGui::TextWrapped("%s",Tr("ExitStage sends Character.ExitRequested. Connect it to ToyKit.ExitStage in the StateGraph."));
         States(Order(),true);
     }
 

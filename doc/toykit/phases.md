@@ -54,8 +54,17 @@
 | 敵 | Once | 各生成枠に一度だけ生成する。再度使うには Inactive を経由する |
 | NPC | Present | 未配置なら登場し、登場中なら位置や状態を引き継ぐ |
 | NPC | Absent（既定） | 登場中なら退場する |
+| 敵・NPC | ExitStage | 生成を止め、対象の生存個体に退場を要求する |
 
 ボスを一体だけ出すにはスポナーの出現地点を一つにして `maxAlive` を 1 にします。シーン退出時に出現状態と撃破数はリセットされます。
+
+## 歩いて退場
+
+1. Character Designer で対象の StateGraph にステートを追加し、Behavior に `ToyKit.ExitStage` を選びます。
+2. `*` からこのステートへ、イベント `Character.ExitRequested`、操作 `Reset` の遷移を追加します。撃破時の遷移を先に置きます。
+3. Game Flow Designer の出現マトリクスで、退場させるキャンプか NPC の移行先フェーズを「歩いて退場」にします。各個体に Target シグナルが届きます。遷移を接続していない個体は歩き出しません。
+
+`AwayFromCenter` はプレイ範囲の中心（未設定なら原点）から外向きに `wander` モーションで歩きます。中心上では +Z を使います。既定は距離 5、速度 2、フェード 1 秒です。境界などで進めなくても 5 秒でフェードを始めます。4 項目はステートのパラメーターで変更できます。退場中は攻撃と当たり判定が止まり、完了時に `Character.Exited`（Scene、role 付き）が届きます。撃破数は増えません。
 
 ## シナリオトリガー
 
@@ -71,7 +80,7 @@
 
 ## 本編でフェーズ遷移を確認する
 
-- **鬼退治（JSON）**　草原で敵を10体倒します。`Character.Died` のうち `role` が `Enemy` の通知が10回届くと、`Exploration` から `MasterEvent` に移ります。両キャンプは `Paused` になり、生き残った敵はそのままで新しい敵が出なくなります。師匠の近くで地面に立って話しかけ、「雪原へ行く」を選ぶと、`OniTaiji.GoSnow` が [GameFlow.json](../../Game/OniTaiji/KitGear/GameFlow.json) のルートに届いて雪原へ移ります。
+- **鬼退治（JSON）**　草原で敵を10体倒します。`Character.Died` のうち `role` が `Enemy` の通知が10回届くと、`Exploration` から `MasterEvent` に移ります。両キャンプが `ExitStage` になり、生き残った敵が外側に歩いて退場します。師匠の近くで地面に立って話しかけ、「雪原へ行く」を選ぶと、`OniTaiji.GoSnow` が [GameFlow.json](../../Game/OniTaiji/KitGear/GameFlow.json) のルートに届いて雪原へ移ります。
 - **StarRelay（C++）**　[RunScene](../../Game/StarRelay/Scenes/RunScene.cpp) は `Item.Collected` の `itemId` が `Star` のときだけ数えます。8個すべて集めると `Collect` から `Deliver` に移り、師匠が登場します。近づいて決定ボタンで星を渡し、クリア記録が秒単位で表示されることを確認します。
 
 通常の Studio 構成では、ビルド先から次のテストを実行できます。画面を開ける環境が必要です。

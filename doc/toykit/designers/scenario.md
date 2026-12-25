@@ -40,7 +40,7 @@
 
 1. Layout Designer で敵の **スポナー ID** と NPC の **ターゲット ID** を設定して保存します。同じ敵を別々に制御するには、出現地点を選んで **別のスポナーとして複製** を使います。
 2. ツリーでシーン名を選び、**出現マトリクス** で、行の配置 ID と列のフェーズを確認し、各セルの状態を選びます。未指定の敵は退場、NPC は不在になります。
-3. 例として、鬼退治の Field では CactoroCamp と BunnyCamp を Exploration で稼働、MasterEvent で一時停止にします。Master は MasterEvent のみ登場させます。
+3. 例として、鬼退治の Field では CactoroCamp と BunnyCamp を Exploration で稼働、MasterEvent で「歩いて退場」にします。敵の StateGraph では [退場要求から退場ステートへの遷移](../phases.md#歩いて退場) を設定します。Master は MasterEvent のみ登場させます。
 4. ツリーでフェーズ名を選ぶと同じ設定を個別に編集できます。**保存** で両画面の変更をまとめて保存します。
 
 ### 配置 ID を変更したとき

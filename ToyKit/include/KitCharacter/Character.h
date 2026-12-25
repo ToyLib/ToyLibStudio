@@ -47,6 +47,8 @@ public:
     void SetFootstepLoop(bool loop);
     void StopFootsteps();
     // NPC の水平歩行。壁や移動制限で進めない場合は未到着を返す。
+    void SetStageCenter(Vector3 center) { mStageCenter = center; }
+    const Vector3& StageCenter() const { return mStageCenter; }
     bool WalkToward(const Vector3& destination, float speed, float dt);
 
     // 操作の許可を切り替える。許可しても撃破・ヒットストップ・ノックバック中は IsMovable() が false になる。
@@ -183,6 +185,7 @@ private:
 
     std::optional<LockOnController> mLockOn;
     detail::CharacterCombat mCombat;
+    Vector3 mStageCenter = Vector3::Zero;
     bool     mMovable  { true };
 
     bool mAutoCamera { true };

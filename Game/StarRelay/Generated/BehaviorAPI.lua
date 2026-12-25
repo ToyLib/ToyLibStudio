@@ -5,6 +5,7 @@
 ---| "ToyKit.AdjustDistance" # 対象との距離を stopDistance まで調整する (speed 指定可)
 ---| "ToyKit.Alert" # 対象を警戒する
 ---| "ToyKit.Chase" # 近接攻撃の間合いまで追う
+---| "ToyKit.ExitStage" # ステージ中心から外側へ歩いて退場する (AwayFromCenter)
 ---| "ToyKit.FaceTarget" # 対象の方向を向く。Agent は turnSpeedDegPerSec に従って旋回を続ける
 ---| "ToyKit.Flee" # 対象に背を向けて逃げる。Agent は逃走方向との角度差が60度以内で走り出す
 ---| "ToyKit.FollowLeader" # リーダーの停止距離まで走る

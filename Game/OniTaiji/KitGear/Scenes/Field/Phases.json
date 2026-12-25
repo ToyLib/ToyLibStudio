@@ -21,8 +21,8 @@
     },
     "MasterEvent": {
       "spawners": {
-        "CactoroCamp": "Paused",
-        "BunnyCamp": "Paused"
+        "CactoroCamp": "ExitStage",
+        "BunnyCamp": "ExitStage"
       },
       "npcs": {
         "Master": "Present",

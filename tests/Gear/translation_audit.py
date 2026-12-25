@@ -16,7 +16,8 @@ def sources():
         for path in (ROOT / folder).rglob("*"):
             if path.suffix in {".h", ".cpp", ".hpp", ".inl", ".mm", ".inc"} and path != TABLE:
                 yield path
-    # DebugMonitor and AudioPanel translate these names at runtime.
+    # DebugMonitor, Behavior Designer and AudioPanel translate these names at runtime.
+    yield ROOT / "ToyKit/include/KitCharacter/BehaviorData.h"
     yield ROOT / "ToyLib/include/Input/ToolShortcuts.h"
     yield ROOT / "ToyKit/include/KitScene/SceneAudio.h"
 

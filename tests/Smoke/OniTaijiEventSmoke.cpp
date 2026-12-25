@@ -124,6 +124,11 @@ int main(int argc, char** argv)
     for (int i = 0; i < 20; ++i) step();
     CHECK(enemies().size() == 11); // Normal では 7 地点から 6、6 地点から 5 を使用。
     std::set<uint64_t> defeated, reported;
+    std::set<uint64_t> exited;
+    auto exits = flow.GetEventBus().ConnectSlot(Events::Character::Exited, [&](const Event& event) {
+        CHECK(std::get<std::string>(event.payload.at("role")) == "Enemy");
+        CHECK(exited.insert(event.source.instanceId).second);
+    });
     int goSnow = 0;
     auto deaths = flow.GetEventBus().ConnectSlot(Events::Character::Died, [&](const Event& event) {
         CHECK(std::get<std::string>(event.payload.at("role")) == "Enemy");
@@ -142,16 +147,29 @@ int main(int argc, char** argv)
         step();
         CHECK(reported == defeated);
     }
+    std::set<uint64_t> survivors;
+    auto remaining = enemies();
+    CHECK(!remaining.empty());
+    for (auto enemy : remaining) survivors.insert(enemy.InstanceId());
     step();
     CHECK(master() && master()->IsActive());
-    std::set<uint64_t> survivors;
-    for (auto enemy : enemies()) survivors.insert(enemy.InstanceId());
+    bool walking = false;
     // 両キャンプの再出現間隔（15 秒、8 秒）を超えても新しい個体がいない。
     for (int i = 0; i < 500; ++i)
     {
         step();
         for (auto enemy : enemies()) CHECK(survivors.contains(enemy.InstanceId()));
+        for (auto enemy : remaining)
+        {
+            if (auto* body = enemy.Resolve(); body && body->IsExiting())
+            {
+                walking = true;
+                body->ReceiveHit({{"damage",10000}});
+                CHECK(!body->IsDefeated());
+            }
+        }
     }
+    CHECK(walking && exited == survivors && reported == defeated && enemies().empty());
     auto* target = field->FindPreviewTarget(layout->player->position);
     CHECK(target && target->prefab.Resolve());
     target->prefab.Resolve()->SetPosition(master()->GetPosition());

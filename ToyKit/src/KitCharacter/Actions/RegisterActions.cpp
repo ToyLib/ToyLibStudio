@@ -8,6 +8,7 @@ namespace toy::kit::runtime {
 void RegisterCommonActions(CharacterRegistry& registry, const CharacterDesc& data)
 {
     const int idle = data.role == CharacterRole::Player ? data.ResolvePlayerMotions().idle : data.motions.idle;
+    if (data.role == CharacterRole::NPC) RegisterExitStage(registry, data);
     registry.RegisterAction(MakeIdleAction(idle));
     registry.RegisterAction(MakePlayMotionAction(data));
     registry.RegisterAction(MakeSetLightAction());
@@ -33,6 +34,7 @@ void RegisterPlayerActions(CharacterRegistry& registry, const CharacterDesc& dat
 
 void RegisterCombatActions(CharacterRegistry& registry, const CharacterDesc& data)
 {
+    RegisterExitStage(registry, data);
     if (data.role == CharacterRole::Companion) registry.RegisterAction(MakeFollowLeaderAction(data));
     registry.RegisterAction(MakeChaseAction(data));
     registry.RegisterAction(MakeRetreatAction(data));

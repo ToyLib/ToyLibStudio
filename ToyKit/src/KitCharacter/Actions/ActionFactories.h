@@ -7,6 +7,7 @@ ActionSpec MakeAdjustDistanceAction(const CharacterDesc& data);
 ActionSpec MakeAlertAction(const CharacterDesc& data);
 ActionSpec MakeChaseAction(const CharacterDesc& data);
 ActionSpec MakeFaceTargetAction();
+void RegisterExitStage(CharacterRegistry& registry, const CharacterDesc& data);
 ActionSpec MakeFleeAction(const CharacterDesc& data);
 ActionSpec MakeFollowLeaderAction(const CharacterDesc& data);
 ActionSpec MakeIdleAction(int idle);
