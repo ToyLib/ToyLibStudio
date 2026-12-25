@@ -3,6 +3,7 @@
 #include "json.hpp"
 
 #include <string>
+#include <optional>
 
 namespace toy::launcher
 {
@@ -19,6 +20,7 @@ struct SettingsFile
     nlohmann::ordered_json data;
     std::string error;    // 読み書きのエラー (無ければ空)
     bool loaded { false };  // false の間は保存しない (壊れたファイルを上書きしない)
+    std::optional<nlohmann::ordered_json> original;
     bool dirty  { false };   // 未保存の変更がある
 };
 

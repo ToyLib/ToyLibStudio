@@ -30,7 +30,8 @@ inline void StartTool(const fs::path& file, std::string_view id,
 {
     if (!fs::is_regular_file(file)) throw std::runtime_error(kit::gear::Tr("Missing tool executable"));
     if (!ProcessLock(ToolLockPath(id)).Locked()) throw std::runtime_error(kit::gear::Tr("Tool already running"));
-    std::vector<std::string> args{PathArgument(file), "--tool", std::string(id)};
+    std::vector<std::string> args{PathArgument(file), "--tool", std::string(id),
+                                  "--tool-root", PathArgument(fs::canonical(fs::current_path()))};
     if (backend != RenderBackendType::Unknown)
         args.insert(args.end(), {"--tool-backend", backend == RenderBackendType::Vulkan ? "VK" : "GL"});
     if (!asset.game.empty())

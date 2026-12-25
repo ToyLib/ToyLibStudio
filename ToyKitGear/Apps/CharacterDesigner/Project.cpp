@@ -1,3 +1,4 @@
+#include "KitStudio/WriteLock.h"
 #include "KitEvent/EventDocument.h"
 #include "../Common/WriteText.h"
 #include "Project.h"
@@ -89,6 +90,7 @@ using studio::WriteText;
 void SaveScript(const fs::path& gameRoot, const std::string& script, const std::string& source,
                 const std::string* original)
 {
+    const auto writeLock = toy::kit::WriteLock::Acquire();
     auto file = toy::kit::character::BehaviorScriptPath(gameRoot, script);
     if (file.empty())
     {
@@ -272,6 +274,7 @@ void BehaviorDraft::Save(const Project& project, CharacterDesc& actor, rt::State
                          const fs::path& characterDirectory, const CharacterDesc* originalCharacter,
                          std::optional<bool> expectedNative) const
 {
+    const auto writeLock = toy::kit::WriteLock::Acquire();
     const auto scriptsDir = project.game / toy::kit::character::BehaviorDirectory;
     const auto studio = project.game / "KitGear";
     BehaviorIndex index;
@@ -754,6 +757,7 @@ void BehaviorIndex::Refresh(const Project& project)
 
 void BehaviorIndex::Save(const Project& project, const rt::StateGraph& d, bool overwrite)
 {
+    const auto writeLock = toy::kit::WriteLock::Acquire();
     toy::kit::ValidateEventReferences(project.CurrentEvents(), d);
     const auto original = overwrite ? std::optional{definitions.at(d.id)} : std::nullopt;
     Refresh(project);

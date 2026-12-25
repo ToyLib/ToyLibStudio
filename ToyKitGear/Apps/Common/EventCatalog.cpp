@@ -1,3 +1,4 @@
+#include "KitStudio/WriteLock.h"
 #include "EventCatalog.h"
 #include "Project.h"
 #include "KitCore/FlowDefinition.h"
@@ -171,6 +172,7 @@ void EventCatalog::Scan()
 
 void EventCatalog::Save()
 {
+    const auto writeLock = toy::kit::WriteLock::Acquire();
     auto candidate = file.data.Build();
     Scan();
     // 走査できないファイルがある間も、未定義イベントを補う追加は許可する。

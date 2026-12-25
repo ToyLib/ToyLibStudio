@@ -192,6 +192,21 @@ std::unique_ptr<Application> CreateLauncherApplication(
     std::span<const GameRegistration> games, LaunchMode& mode, const char* title)
 {
     auto& options = GetLaunchOptions();
+    if (options.toolProcess)
+    {
+        const auto root = ParseOption(options.arguments, "--tool-root");
+        if (!root) return nullptr;
+        if (!root->empty())
+        {
+            namespace fs = std::filesystem;
+            const fs::path path(std::u8string(root->begin(), root->end()));
+            std::error_code ec;
+            if (!path.is_absolute() || !fs::is_directory(path / "Game", ec) ||
+                !fs::is_directory(path / "ToyLib/Settings", ec)) return nullptr;
+            fs::current_path(path, ec);
+            if (ec) return nullptr;
+        }
+    }
     toolLock.reset();
     if (options.toolProcess)
     {

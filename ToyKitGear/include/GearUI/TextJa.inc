@@ -1653,3 +1653,5 @@
 {"Session unavailable. Run PrepareRun or build the Xcode scheme again.", "起動用コピーが使用できません。PrepareRun または Xcode のスキームを再ビルドしてください。"},
 {"Could not launch tool", "ツールを起動できませんでした"},
 {"Missing tool executable", "起動用ファイルが見つかりません。"},
+{"File changed. Reload or cancel.", "ファイルが変更されました。再読み込みするか、キャンセルしてください。"},
+{"Selection changed on disk. Cancel and refresh.", "選択項目が変更されました。キャンセルして更新してください。"},

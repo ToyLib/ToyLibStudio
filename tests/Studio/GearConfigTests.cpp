@@ -24,6 +24,7 @@
 #include "../../ToyKitGear/src/GearEditor/Layout/LayoutDraft.h"
 #include "KitCharacter/CharacterFile.h"
 #include "KitCharacter/CharacterFactory.h"
+#include <chrono>
 #include <fstream>
 #include <filesystem>
 #include "Utils/JsonHelper.h"
@@ -115,7 +116,7 @@ void AssetMounts()
 void StudioProjectInitialization()
 {
     namespace fs = std::filesystem;
-    const auto root = fs::temp_directory_path() / ("StudioInit_" + std::to_string(SDL_GetTicksNS()));
+    const auto root = fs::temp_directory_path() / ("StudioInit_" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
     fs::create_directories(root / "Settings/System");
     fs::create_directories(root / "Managed/KitGear");
     fs::create_directories(root / "Runtime/Assets");
@@ -157,7 +158,7 @@ void StudioProjectInitialization()
 void GearConfigSaving()
 {
     namespace fs = std::filesystem;
-    const auto game = fs::temp_directory_path() / ("GearConfig_" + std::to_string(SDL_GetTicksNS()));
+    const auto game = fs::temp_directory_path() / ("GearConfig_" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
     fs::create_directories(game / "KitGear");
     StudioSettings config(game);
     const auto file = game / "KitGear/Settings.json";
@@ -206,7 +207,7 @@ void StandardAssets()
 {
     namespace fs = std::filesystem;
     using namespace studio::config;
-    const auto root = fs::temp_directory_path() / ("StandardAssets_" + std::to_string(SDL_GetTicksNS()));
+    const auto root = fs::temp_directory_path() / ("StandardAssets_" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
     const auto game = root / "Game/Example";
     const auto standard = root / "ToyKit/Assets";
     fs::create_directories(game / "KitGear");
@@ -481,7 +482,7 @@ void FlowSceneFolders()
             return "Title";
         }
     };
-    const auto game = fs::temp_directory_path() / ("FlowDirs_" + std::to_string(SDL_GetTicksNS()));
+    const auto game = fs::temp_directory_path() / ("FlowDirs_" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
     const auto studio = game / "KitGear";
     const auto maps = studio / "Maps";
     auto run = [&](bool developer, bool editor) {
@@ -539,7 +540,7 @@ void StudioDirectorySettings()
 {
     namespace fs = std::filesystem;
     using namespace toy::kit::character;
-    const auto game = fs::temp_directory_path() / ("StudioDirs_" + std::to_string(SDL_GetTicksNS()));
+    const auto game = fs::temp_directory_path() / ("StudioDirs_" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
     const auto studio = game / "KitGear";
     fs::create_directories(studio);
     const auto file = studio / "Settings.json";
@@ -637,7 +638,7 @@ void StudioAssetPaths()
     namespace fs = std::filesystem;
     using toy::kit::GearPaths;
     using namespace toy::kit::character;
-    const auto root = fs::temp_directory_path() / ("ToyKitStudio_" + std::to_string(SDL_GetTicksNS()));
+    const auto root = fs::temp_directory_path() / ("ToyKitStudio_" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
     const auto assets = root / "Assets";
     fs::create_directories(assets / "Terrain");
     std::ofstream(assets / "Terrain" / "old.glb") << "legacy";

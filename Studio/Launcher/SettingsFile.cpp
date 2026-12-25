@@ -1,6 +1,7 @@
 #include "GearUI/Text.h"
 #include "Utils/Log.h"
 #include "SettingsFile.h"
+#include "KitStudio/WriteLock.h"
 
 #include <filesystem>
 #include <fstream>
@@ -91,6 +92,7 @@ bool WriteJson(const fs::path& path, const ordered_json& data, std::string& erro
 
 void LoadSettingsFile(SettingsFile& file)
 {
+    file.original.reset();
     LoadDefaultSettings(file);
     file.dirty = false;
     if (!file.loaded)
@@ -113,6 +115,7 @@ void LoadSettingsFile(SettingsFile& file)
     }
 
     // 実行時の読み込み (JsonHelper::LoadWithUserOverride) と同じ重ね方
+    file.original = user;
     file.data.merge_patch(user);
 }
 
@@ -129,11 +132,23 @@ bool SaveSettingsFile(SettingsFile& file)
     file.error.clear();
 
     const fs::path userPath = fs::path(USER_DIR) / file.fileName;
+    std::shared_ptr<kit::WriteLock> lock;
+    try { lock = kit::WriteLock::Acquire(); }
+    catch (const std::exception& error) { file.error = error.what(); return false; }
+    ordered_json current;
+    std::error_code ec;
+    if (fs::exists(userPath, ec) != file.original.has_value() || ec ||
+        (file.original && (!ReadJson(userPath, current, file.error) || current != *file.original)))
+    {
+        file.error = Tr("File changed. Reload or cancel.");
+        return false;
+    }
     if (!WriteJson(userPath, file.data, file.error))
     {
         return false;
     }
 
+    file.original = file.data;
     toy::Log("[Launch] Saved %s", userPath.generic_string().c_str());
     file.dirty = false;
     return true;
