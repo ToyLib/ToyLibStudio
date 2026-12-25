@@ -81,6 +81,10 @@ file(
 
 option(TOY_BUILD_GAMEAPP "Build the Studio launcher and registered games" ON)
 option(TOY_BUILD_GEAR_DEBUG "Build GearDebug without GameApp" OFF)
+option(TOY_DEVELOPMENT_MODE "Use the source project and enable development entry points" ON)
+if(NOT TOY_DEVELOPMENT_MODE)
+    set(TOY_BUILD_STUDIO OFF)
+endif()
 option(TOY_BUILD_STUDIO "Build the Studio authoring tools and add them to the launcher" ON)
 if(TOY_BUILD_GAMEAPP)
     include(cmake/GenerateGameFactories.cmake)
@@ -219,6 +223,10 @@ if(TOY_BUILD_GAMEAPP)
         Studio/Launcher/SettingsPanel.cpp
     )
 
+    if(NOT TOY_DEVELOPMENT_MODE)
+        target_compile_definitions(${GAME_TARGET} PRIVATE TOY_DISTRIBUTION)
+        target_compile_definitions(ToyLib PRIVATE TOY_DISTRIBUTION)
+    endif()
     target_include_directories(${GAME_TARGET} PRIVATE "${LUA_DIR}")
     if(BUILD_TESTING)
         add_executable(ToyLuaTests EXCLUDE_FROM_ALL tests/Studio/ToyLuaTests.cpp Studio/ToyLua/Runtime.cpp)

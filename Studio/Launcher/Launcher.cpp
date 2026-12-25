@@ -155,11 +155,13 @@ std::unique_ptr<Application> CreateGameApplication(
         }
     }
 
+#ifndef TOY_DISTRIBUTION
     kit::gear::DebugMonitor::Attach(*app);
     if (game.setup)
     {
         game.setup(*app, std::move(stage));
     }
+#endif
     return app;
 }
 
@@ -176,6 +178,14 @@ std::unique_ptr<Application> CreateLauncherApplication(
     }
 
     const auto requested = ParseOption(options.arguments, "--game");
+#ifdef TOY_DISTRIBUTION
+    if (!requested) return nullptr;
+    mode = LaunchMode::RunOnce;
+    const auto* selected = requested->empty() && games.size() == 1
+        ? &games.front() : FindGame(games, *requested);
+    if (!selected || selected->isTool) return nullptr;
+    return CreateGameApplication(*selected);
+#else
     const auto project = ParseOption(options.arguments, "--project");
     const auto asset = ParseOption(options.arguments, "--asset");
     if (!requested || !project || !asset)
@@ -221,6 +231,7 @@ std::unique_ptr<Application> CreateLauncherApplication(
     }
     mode = LaunchMode::ReturnToLauncher;
     return CreateGameApplication(*choice, request.backend);
+#endif
 }
 
 } // namespace toy

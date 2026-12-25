@@ -88,8 +88,12 @@ bool Application::LoadSettings(const std::string& defaultPath, const std::string
     // Developer Mode
     //   developerMode.editorWindow は未指定なら従来のゲーム画面内表示。
     //---------------------------------------------------------
+#ifdef TOY_DISTRIBUTION
+    mDeveloperMode = mEditorWindow = false;
+#else
     JsonHelper::GetBool(data["developerMode"], "enabled", mDeveloperMode);
     JsonHelper::GetBool(data["developerMode"], "editorWindow", mEditorWindow);
+#endif
 
     
     toy::Log("Loaded Application settings from %s (override: %s)", defaultPath.c_str(), userPath.c_str());
