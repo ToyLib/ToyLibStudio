@@ -82,6 +82,16 @@ void Application::SetInitialVirtualResolution(int width, int height)
     mVirtualHeight = height;
 }
 
+void Application::SetDesktopWindowSize(int width, int height)
+{
+    if (mRenderer) throw std::logic_error("Set desktop window size before initialization");
+    if (width <= 0 || height <= 0) throw std::invalid_argument("Window size must be positive");
+    mDesktopWindow = true;
+    mScreenWidth = width;
+    mScreenHeight = height;
+    mFullscreenUseSettingResolution = false;
+}
+
 // 描画 API とウィンドウを確定してから各システムを準備し、最初のシーンが描画と音声を使える状態でゲームを開始する。
 bool Application::Initialize()
 {
@@ -134,12 +144,20 @@ bool Application::Initialize()
         }
     }
 
-    const int windowW = static_cast<int>(mWindowedWidth  * contentScale);
-    const int windowH = static_cast<int>(mWindowedHeight * contentScale);
+    int windowW = static_cast<int>(mWindowedWidth  * contentScale);
+    int windowH = static_cast<int>(mWindowedHeight * contentScale);
+    SDL_Rect bounds{};
+    if (mDesktopWindow && SDL_GetDisplayUsableBounds(SDL_GetPrimaryDisplay(), &bounds) &&
+        bounds.w > 0 && bounds.h > 0)
+    {
+        windowW = std::min(windowW, bounds.w * 9 / 10);
+        windowH = std::min(windowH, bounds.h * 9 / 10);
+    }
 
     const auto* gameTitle = GetGameWindowTitle();
     std::string windowTitle = gameTitle ? gameTitle : "ToyLib Game";
-    Uint32 windowFlags = SDL_WINDOW_RESIZABLE;
+    SDL_WindowFlags windowFlags = SDL_WINDOW_RESIZABLE;
+    if (mDesktopWindow) windowFlags |= SDL_WINDOW_HIGH_PIXEL_DENSITY;
 #if TOY_ENABLE_OPENGL
     if (!RenderBackendState::Get().IsVK())
     {
@@ -183,7 +201,7 @@ bool Application::Initialize()
     const char* desktop = SDL_getenv("XDG_CURRENT_DESKTOP");
     if (desktop && SDL_strstr(desktop, "COSMIC"))
     {
-        windowFlags &= ~static_cast<Uint32>(SDL_WINDOW_RESIZABLE);
+        windowFlags &= ~SDL_WINDOW_RESIZABLE;
         mFramesUntilResizable = 10;
     }
 #endif
@@ -430,7 +448,7 @@ void Application::ProcessInput()
                 {
                     break;
                 }
-                if (!mLockAspect)
+                if (mDesktopWindow)
                 {
                     break;
                 }

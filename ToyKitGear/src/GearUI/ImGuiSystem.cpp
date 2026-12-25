@@ -26,10 +26,23 @@ struct ContextScope
     ~ContextScope() { ImGui::SetCurrentContext(previous); }
 };
 
-// ツールの基準サイズはゲームの Entry.h に依存させない。描画と入力で共有する。
-UIScaleInfo ToolScale(const IRenderer& renderer)
+// ゲーム内のオーバーレイは従来の基準サイズを維持する。
+UIScaleInfo OverlayScale(const IRenderer& renderer)
 {
     return renderer.GetUIScaleInfo(1280.f, 720.f);
+}
+
+float DesktopScale(SDL_Window* window)
+{
+    const float scale = SDL_GetDisplayContentScale(SDL_GetDisplayForWindow(window));
+    return scale > 0.f ? scale : 1.f;
+}
+
+// SDL バックエンドが設定したピクセル密度に、OS の表示倍率だけを加える。
+void ApplyDesktopScale(ImGuiIO& io, float scale)
+{
+    io.DisplaySize = {io.DisplaySize.x / scale, io.DisplaySize.y / scale};
+    io.DisplayFramebufferScale = {io.DisplayFramebufferScale.x * scale, io.DisplayFramebufferScale.y * scale};
 }
 
 // SDL のカーソルとマウスキャプチャはウィンドウ間で共有される。
@@ -228,11 +241,7 @@ struct ImGuiSystem::EditorWindow
     {
         ContextScope scope;
         const auto display = SDL_GetDisplayForWindow(game);
-        const float contentScale = SDL_GetDisplayContentScale(display);
-        if (contentScale > 0)
-        {
-            scale = contentScale;
-        }
+        scale = DesktopScale(game);
         SDL_Rect bounds{};
         const bool bounded = SDL_GetDisplayUsableBounds(display, &bounds);
         const int top = Scaled(32);
@@ -639,12 +648,20 @@ bool ImGuiSystem::ProcessEvent(const SDL_Event& event)
         {
             return;
         }
+        if (mApp.UsesDesktopWindow())
+        {
+            auto& io = ImGui::GetIO();
+            const float scale = DesktopScale(window);
+            io.AddMouseSourceEvent(mouse == SDL_TOUCH_MOUSEID ? ImGuiMouseSource_TouchScreen : ImGuiMouseSource_Mouse);
+            io.AddMousePosEvent(x / scale, y / scale);
+            return;
+        }
         int w = 0, h = 0;
         if (!SDL_GetWindowSize(window, &w, &h))
         {
             return;
         }
-        const auto ui = ToolScale(mBackend->renderer);
+        const auto ui = OverlayScale(mBackend->renderer);
         auto pixels = ui.WindowToPixels(Vector2(x, y), Vector2(float(w), float(h)));
         if (!pixels)
         {
@@ -705,9 +722,7 @@ void ImGuiSystem::RenderWindow(EditorWindow& target)
     ImGui_ImplSDLRenderer3_NewFrame();
     BeginPlatformFrame(target.window);
     auto& io = ImGui::GetIO();
-    const float scale = target.scale;
-    io.DisplaySize = {io.DisplaySize.x / scale, io.DisplaySize.y / scale};
-    io.DisplayFramebufferScale = {io.DisplayFramebufferScale.x * scale, io.DisplayFramebufferScale.y * scale};
+    ApplyDesktopScale(io, target.scale);
     ImGui::NewFrame();
     if (target.monitor)
     {
@@ -912,15 +927,19 @@ void ImGuiSystem::Render()
     backend.overlay.BeginFrame();
     BeginPlatformFrame(mApp.GetSDLWindow());
     auto& io = ImGui::GetIO();
-    // SDL の論理サイズをツールの座標系に置き換える。実ピクセルとの比率には
-    // 既に DPI が含まれるため、SDL の倍率やフォント倍率を重ねて適用しない。
-    // 画面比率が異なる場合も縦横を同倍率にし、余った領域までパネルを配置できる。
-    const auto ui = ToolScale(backend.renderer);
-    if (io.DisplaySize.x > 0 && io.DisplaySize.y > 0 &&
-        ui.screenW > 0 && ui.screenH > 0 && ui.scale > 0)
+    if (mApp.UsesDesktopWindow())
     {
-        io.DisplaySize = {ui.screenW / ui.scale, ui.screenH / ui.scale};
-        io.DisplayFramebufferScale = {ui.scale, ui.scale};
+        ApplyDesktopScale(io, DesktopScale(mApp.GetSDLWindow()));
+    }
+    else
+    {
+        const auto ui = OverlayScale(backend.renderer);
+        if (io.DisplaySize.x > 0 && io.DisplaySize.y > 0 &&
+            ui.screenW > 0 && ui.screenH > 0 && ui.scale > 0)
+        {
+            io.DisplaySize = {ui.screenW / ui.scale, ui.screenH / ui.scale};
+            io.DisplayFramebufferScale = {ui.scale, ui.scale};
+        }
     }
     ImGui::NewFrame();
 

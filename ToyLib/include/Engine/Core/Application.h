@@ -31,6 +31,10 @@ public:
     static constexpr int DefaultVirtualHeight = 720;
     void SetInitialVirtualResolution(int width, int height);
 
+    // Initialize 前に指定。ゲームの画面設定から独立し、OS の論理サイズで開く。
+    void SetDesktopWindowSize(int width, int height);
+    bool UsesDesktopWindow() const { return mDesktopWindow; }
+
     // アプリ全体の初期化（SDL, Renderer, 各Subsystem 初期化）
     bool Initialize();
     
@@ -151,7 +155,7 @@ private:
     
     // アスペクト比固定関連
     float mTargetAspect { 16.0f / 9.0f };  // 幅 / 高さ
-    bool  mLockAspect { true };            // アスペクトロック有効か
+    bool  mDesktopWindow { false };
     bool  mIsAdjustingSize      { false };      // 自前でサイズ変更中か（イベントループ防止）
     int   mFramesUntilResizable { 0 };     // 0 より大きい間はリサイズ不可（起動直後のみ）
     
