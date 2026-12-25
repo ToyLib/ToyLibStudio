@@ -72,3 +72,12 @@ Icon?
 # ToyLua local draft
 /Studio/ToyLua/draft.lua
 /Studio/ToyLua/Workspace/
+
+# Local Gear binaries only (tools/Scripts shares this directory on macOS).
+/Tools/AssetDesigner
+/Tools/GameFlowDesigner
+/Tools/AssetBrowser
+/Tools/*.app/
+/Tools/*.exe
+/Tools/*.dll
+/Tools/.gear*

@@ -19,12 +19,12 @@
         {
             "label": "Open GameFlowDesigner",
             "type": "process",
-            "command": "${workspaceFolder}/build/GameFlowDesigner",
+            "command": "${workspaceFolder}/Tools/GameFlowDesigner",
             "osx": {
-                "command": "${workspaceFolder}/build/GameFlowDesigner.app/Contents/MacOS/GameFlowDesigner"
+                "command": "${workspaceFolder}/Tools/GameFlowDesigner.app/Contents/MacOS/GameFlowDesigner"
             },
             "windows": {
-                "command": "${workspaceFolder}/build/Debug/GameFlowDesigner.exe"
+                "command": "${workspaceFolder}/Tools/GameFlowDesigner.exe"
             },
             "problemMatcher": []
         },
@@ -46,12 +46,12 @@
         {
             "label": "Open AssetDesigner",
             "type": "process",
-            "command": "${workspaceFolder}/build/AssetDesigner",
+            "command": "${workspaceFolder}/Tools/AssetDesigner",
             "osx": {
-                "command": "${workspaceFolder}/build/AssetDesigner.app/Contents/MacOS/AssetDesigner"
+                "command": "${workspaceFolder}/Tools/AssetDesigner.app/Contents/MacOS/AssetDesigner"
             },
             "windows": {
-                "command": "${workspaceFolder}/build/Debug/AssetDesigner.exe"
+                "command": "${workspaceFolder}/Tools/AssetDesigner.exe"
             },
             "problemMatcher": []
         },
@@ -73,12 +73,12 @@
         {
             "label": "Open AssetBrowser",
             "type": "process",
-            "command": "${workspaceFolder}/build/AssetBrowser",
+            "command": "${workspaceFolder}/Tools/AssetBrowser",
             "osx": {
-                "command": "${workspaceFolder}/build/AssetBrowser.app/Contents/MacOS/AssetBrowser"
+                "command": "${workspaceFolder}/Tools/AssetBrowser.app/Contents/MacOS/AssetBrowser"
             },
             "windows": {
-                "command": "${workspaceFolder}/build/Debug/AssetBrowser.exe"
+                "command": "${workspaceFolder}/Tools/AssetBrowser.exe"
             },
             "problemMatcher": []
         },
