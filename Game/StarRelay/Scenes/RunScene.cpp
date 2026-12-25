@@ -161,7 +161,7 @@ PhaseDocument MakeRunPhases(int starCount)
 {
     PhaseDocument phases;
     phases.initial = "Collect";
-    phases.phases["Collect"].transitions.push_back({"Deliver", {"Item.Collected", {{"itemId","Star"}}, starCount}});
+    phases.phases["Collect"].transitions.push_back({"Deliver", {Events::Item::Collected, {{"itemId","Star"}}, starCount}});
     phases.phases["Deliver"].npcs["Master"] = NPCState::Present;
     return phases;
 }
@@ -469,7 +469,7 @@ void RunScene::UpdateStars(const Vector3& pos, float dt)
         star.actor->DestroyActor();
         star.actor = nullptr;
         ++collected;
-        EmitSignal("Item.Collected", {{"itemId","Star"}});
+        EmitSignal(Events::Item::Collected, {{"itemId","Star"}});
         PlaySE(GetApp(), toy::Mount::ToyKit, CollectSound, {.volume = .4f});
     }
 }

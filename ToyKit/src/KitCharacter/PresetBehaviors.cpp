@@ -1,4 +1,5 @@
 #include "PresetBehaviors.h"
+#include "KitEvent/StandardEvents.h"
 #include <cmath>
 #include <cstdlib>
 
@@ -113,7 +114,7 @@ struct Approach : Preset<Approach<Friendly>>
             if (Friendly && !greeted)
             {
                 greeted = true;
-                c.EmitSignal("Character.Greeted");
+                c.EmitSignal(Events::Character::Greeted);
             }
         }
     }

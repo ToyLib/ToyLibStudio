@@ -1,4 +1,5 @@
 #pragma once
+#include "KitEvent/StandardEvents.h"
 
 #include "KitScene/IScene.h"
 #include "KitScenario/DialogueController.h"
@@ -18,7 +19,7 @@ public:
 protected:
     void OnUnhandledEvent(const toy::kit::Event& event) override
     {
-        if (event.name == "Scenario.Finished") RequestChange("Title");
+        if (event.name == toy::kit::Events::Scenario::Finished) RequestChange("Title");
     }
     // 指定された環境を適用し、ナレーション用の色調を調整する。
     bool ApplyScenarioEnvironment(const std::string& id) override;

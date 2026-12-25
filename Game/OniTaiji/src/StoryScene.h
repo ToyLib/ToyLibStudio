@@ -1,4 +1,5 @@
 #pragma once
+#include "KitEvent/StandardEvents.h"
 
 #include "KitScenario/ScenarioPlayer.h"
 
@@ -22,7 +23,7 @@ public:
 protected:
     void OnUnhandledEvent(const toy::kit::Event& event) override
     {
-        if (event.name == "Scenario.Finished") RequestChange("Title");
+        if (event.name == toy::kit::Events::Scenario::Finished) RequestChange("Title");
     }
     // 立ち姿のキャラクターと会話 UI を用意し、Story の台本を開始する。
     void DefineWorld() override;

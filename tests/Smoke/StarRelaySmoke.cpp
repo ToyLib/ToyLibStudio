@@ -125,10 +125,13 @@ struct RelayProbe
                 {
                     continue;
                 }
+                CHECK(scene.collected < scene.stars.size() && !scene.CanDeliver());
+                const auto* before = scene.FindPreviewTarget(scene.GetSceneLayoutDesc()->npcs.front().position);
+                CHECK(!before || !before->prefab.Resolve());
                 scene.hero->SetPosition(star.actor->GetPosition());
                 scene.Tick(.016f);
             }
-            CHECK(scene.CanDeliver());
+            CHECK(scene.collected == scene.stars.size() && scene.CanDeliver());
             const auto* target = scene.FindPreviewTarget(scene.GetSceneLayoutDesc()->npcs.front().position);
             CHECK(target && target->prefab.Resolve());
             auto* master = target->prefab.Resolve();

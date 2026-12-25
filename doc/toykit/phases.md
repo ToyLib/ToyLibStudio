@@ -60,3 +60,19 @@
 ## 会話
 
 `events` の `trigger: "Talk"` はそのフェーズ中だけ有効です。`target` に Present の NPC の配置 ID、`scenario` にイベント ID、`playerRole` にプレイヤーの役名、`prompt` に案内文を指定します。配置 ID は NPC の会話中の役名にも使われます。操作ボタンは自動で付きます。`radius` の既定値は 2、`requireGrounded` は false です。シーン側で会話枠と操作可能な CharacterRuntime を用意します。
+
+## 本編でフェーズ遷移を確認する
+
+- **鬼退治（JSON）**　草原で敵を10体倒します。`Character.Died` のうち `role` が `Enemy` の通知が10回届くと、`Exploration` から `MasterEvent` に移ります。両キャンプは `Paused` になり、生き残った敵はそのままで新しい敵が出なくなります。師匠の近くで地面に立って話しかけ、「雪原へ行く」を選ぶと、`OniTaiji.GoSnow` が [GameFlow.json](../../Game/OniTaiji/KitGear/GameFlow.json) のルートに届いて雪原へ移ります。
+- **StarRelay（C++）**　[RunScene](../../Game/StarRelay/Scenes/RunScene.cpp) は `Item.Collected` の `itemId` が `Star` のときだけ数えます。8個すべて集めると `Collect` から `Deliver` に移り、師匠が登場します。近づいて決定ボタンで星を渡し、クリア記録が秒単位で表示されることを確認します。
+
+通常の Studio 構成では、ビルド先から次のテストを実行できます。画面を開ける環境が必要です。
+
+```sh
+cmake --build build --target OniTaijiEventSmoke StarRelaySmoke
+(cd build && ./OniTaijiEventSmoke VK)
+(cd build && ./StarRelaySmoke VK --clear)
+(cd build && ./StarRelaySmoke VK --timeout)
+```
+
+[鬼退治のテスト](../../tests/Smoke/OniTaijiEventSmoke.cpp) は草原へ直接移り、生成された敵にダメージを与えます。撃破した個体と通知元の一致、25秒分の更新中に新しい個体が出ないこと、会話から雪原への遷移を検査します。[StarRelay のテスト](../../tests/Smoke/StarRelaySmoke.cpp) は星と師匠の位置へ主人公を移し、仮想ゲームパッドで引き渡します。

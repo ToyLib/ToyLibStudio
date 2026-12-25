@@ -1176,6 +1176,11 @@ if(BUILD_TESTING)
     add_dependencies(OverlaySmoke VulkanShaders CopyRuntimeResources)
 
     if(TARGET StudioDocuments)
+        add_executable(OniTaijiEventSmoke EXCLUDE_FROM_ALL tests/Smoke/OniTaijiEventSmoke.cpp)
+        target_link_libraries(OniTaijiEventSmoke PRIVATE OniTaijiProject ToyKit)
+        target_include_directories(OniTaijiEventSmoke PRIVATE tests/Common)
+        add_dependencies(OniTaijiEventSmoke VulkanShaders CopyRuntimeResources)
+
         add_executable(GameplaySmoke EXCLUDE_FROM_ALL tests/Smoke/GameplaySmoke.cpp
             tests/Smoke/CharacterWorkflow.cpp)
         target_link_libraries(GameplaySmoke PRIVATE StarRelayProject OniTaijiProject StudioDocuments GearEditor)
