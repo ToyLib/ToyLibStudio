@@ -32,7 +32,7 @@ endif()
 if(NOT TOY_BUILD_GAMEAPP)
     return()
 endif()
-add_regression_tests(Gear GearEditor SceneEditor HudEditor Layout Text)
+add_regression_tests(Gear GearEditor SceneEditor HudEditor Layout Text LuaEditor)
 target_link_libraries(GearTests PRIVATE GearDebug)
 add_regression_tests(Launcher ToyGen ActiveGames LaunchMode)
 target_sources(LauncherTests PRIVATE ../Studio/Launcher/Launcher.cpp

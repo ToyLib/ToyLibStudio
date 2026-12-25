@@ -190,6 +190,7 @@
 				src/GearUI/ImeOverlay.cpp,
 				src/GearUI/ImGuiRenderer.cpp,
 				src/GearUI/ImGuiSystem.cpp,
+				src/GearUI/LuaEditor.cpp,
 			);
 			target = B705000000000000000000C8 /* GearUI */;
 		};
