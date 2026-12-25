@@ -1,9 +1,11 @@
 #include "Launcher/Launcher.h"
-#include "GearDebug/DebugMonitor.h"
 #include "Utils/Log.h"
 #include "KitStudio/GearPaths.h"
+#ifndef TOY_DISTRIBUTION
+#include "GearDebug/DebugMonitor.h"
 #include "LauncherWindow.h"
 #include "../ToyLua/ToyPreview.h"
+#endif
 #include "Render/RenderBackendState.h"
 #include "Utils/JsonHelper.h"
 
@@ -87,6 +89,7 @@ bool UsesStudio(const GameRegistration& game)
     return !game.isTool && game.mount == kit::GearPaths::Mount;
 }
 
+#ifndef TOY_DISTRIBUTION
 const GameRegistration* SelectGame(std::span<const GameRegistration> games,
                                    std::string_view initialGame, bool& cancelled,
                                    const char* title, launcher::LaunchRequest& request)
@@ -122,6 +125,8 @@ const GameRegistration* SelectGame(std::span<const GameRegistration> games,
     request = launcher::RunLauncherWindow(labels, tools, selected, cancelled, title);
     return request.row < 0 ? nullptr : rows[request.row];
 }
+
+#endif
 
 std::unique_ptr<Application> CreateGameApplication(
     const GameRegistration& game, RenderBackendType backend = RenderBackendType::Unknown,

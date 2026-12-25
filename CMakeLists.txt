@@ -115,10 +115,13 @@ if(TOY_BUILD_GAMEAPP)
     set(generated_projects "")
     set(GAME_SOURCES "")
     set(GAME_ASSET_PATHS "")
+    set(runtime_projects "")
     foreach(entry IN LISTS launcher_entries)
         get_filename_component(folder "${entry}" DIRECTORY)
         get_filename_component(parent "${folder}" DIRECTORY)
         if(parent STREQUAL game_dir OR parent STREQUAL sandbox_dir)
+            file(RELATIVE_PATH project_path "${CMAKE_SOURCE_DIR}" "${folder}")
+            list(APPEND runtime_projects "${project_path}")
             file(GLOB_RECURSE sources CONFIGURE_DEPENDS "${folder}/*.cpp")
             read_project_kind("${entry}" kind)
             if(kind STREQUAL "ToyKit")
@@ -215,17 +218,21 @@ if(TOY_BUILD_GAMEAPP)
         "${GAME_MAIN}"
         Studio/RegisterGame.cpp
         Studio/Launcher/Launcher.cpp
-        Studio/Launcher/LauncherWindow.cpp
-        Studio/ToyLua/Runtime.cpp
-        Studio/ToyLua/Playground.cpp
-        Studio/ToyLua/ToyPreview.cpp
-        Studio/Launcher/SettingsFile.cpp
-        Studio/Launcher/SettingsPanel.cpp
     )
-
-    if(NOT TOY_DEVELOPMENT_MODE)
+    if(TOY_DEVELOPMENT_MODE)
+        target_sources(${GAME_TARGET} PRIVATE
+            Studio/Launcher/LauncherWindow.cpp
+            Studio/ToyLua/Runtime.cpp
+            Studio/ToyLua/Playground.cpp
+            Studio/ToyLua/ToyPreview.cpp
+            Studio/Launcher/SettingsFile.cpp
+            Studio/Launcher/SettingsPanel.cpp)
+    else()
         target_compile_definitions(${GAME_TARGET} PRIVATE TOY_DISTRIBUTION)
         target_compile_definitions(ToyLib PRIVATE TOY_DISTRIBUTION)
+        string(SHA256 package_id "${runtime_projects}")
+        set_property(SOURCE ToyLib/src/Engine/Runtime/SingleInstance.cpp APPEND PROPERTY
+            COMPILE_DEFINITIONS TOY_PACKAGE_ID="${package_id}")
     endif()
     target_include_directories(${GAME_TARGET} PRIVATE "${LUA_DIR}")
     if(BUILD_TESTING)
@@ -243,7 +250,7 @@ if(TOY_BUILD_GAMEAPP)
     )
 
     # macOS: ランチャーのタイトルバーの設定 (Objective-C++)
-    if(APPLE)
+    if(APPLE AND TOY_DEVELOPMENT_MODE)
         enable_language(OBJCXX)
         set(MAC_WINDOW_SOURCE "${CMAKE_SOURCE_DIR}/Studio/Launcher/MacWindow.mm")
         target_sources(${GAME_TARGET} PRIVATE "${MAC_WINDOW_SOURCE}")
@@ -718,9 +725,13 @@ else()
         add_subdirectory(ToyGen)
     endif()
     include(cmake/ProjectTargets.cmake)
-    target_link_libraries(${GAME_TARGET} PRIVATE GearDebug)
-    if(NOT TOY_KIT_GAME)
-        target_link_libraries(${GAME_TARGET} PRIVATE GearEditor)
+    if(TOY_DEVELOPMENT_MODE)
+        target_link_libraries(${GAME_TARGET} PRIVATE GearDebug)
+        if(NOT TOY_KIT_GAME)
+            target_link_libraries(${GAME_TARGET} PRIVATE GearEditor)
+        endif()
+    else()
+        target_link_libraries(${GAME_TARGET} PRIVATE ToyKit)
     endif()
     if(TARGET ToyGen)
         target_link_libraries(${GAME_TARGET} PRIVATE ToyGen)
@@ -1046,7 +1057,24 @@ endif()
 
 # ============================================================
 # Resource copies are fixtures for tests only. Development launches read the source tree.
-add_custom_target(PrepareRun DEPENDS ${GAME_TARGET})
+if(TOY_DEVELOPMENT_MODE)
+    add_custom_target(PrepareRun DEPENDS ${GAME_TARGET})
+else()
+    if(NOT Python3_Interpreter_FOUND)
+        message(FATAL_ERROR "Packaging requires Python 3.9 or newer")
+    endif()
+    if(UNIX AND NOT APPLE)
+        set_target_properties(${GAME_TARGET} PROPERTIES BUILD_WITH_INSTALL_RPATH TRUE
+            INSTALL_RPATH "$ORIGIN/lib")
+    endif()
+    add_custom_target(PackageGame
+        COMMAND Python3::Interpreter -B "${CMAKE_SOURCE_DIR}/tools/Scripts/package_game.py"
+            --projects ${runtime_projects} --binary "$<TARGET_FILE:${GAME_TARGET}>"
+            --scanner "$<TARGET_FILE:LuaActionScan>" --output "${RUNTIME_OUTPUT_DIR}/Distribution"
+            --backend VK
+        DEPENDS ${GAME_TARGET} LuaActionScan VERBATIM)
+    add_custom_target(PrepareRun DEPENDS PackageGame)
+endif()
 
 if(NOT CMAKE_CROSSCOMPILING)
     add_executable(CharacterAPI tools/Scripts/CharacterAPI.cpp)

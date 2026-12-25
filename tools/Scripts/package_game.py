@@ -46,7 +46,7 @@ def bundle_mac(executable):
         subprocess.run(["codesign", "-f", "-s", "-", binary], check=True)
 
 
-def copy_resources(root, stage, game, dependencies, backend):
+def copy_resources(root, stage, game, dependencies, backend, *, check=True):
     def copy(rel):
         src = root / rel
         if src.is_symlink() or not src.is_file() or not src.resolve().is_relative_to(root):
@@ -76,12 +76,16 @@ def copy_resources(root, stage, game, dependencies, backend):
     tree("ToyKit/Assets", {"Templates", "Behaviors"})
     # IScene::RegisterSceneCapture falls back to these at runtime.
     tree("ToyKit/Assets/Templates/Captures")
-    tree(f"Game/{game}/Assets", {"Scripts"})
-    if (root / "Game" / game / "KitGear").is_dir():
+    if game is not None:
+        tree(f"Game/{game}/Assets", {"Scripts"})
+    if game is not None and (root / "Game" / game / "KitGear").is_dir():
         tree(f"Game/{game}/KitGear", {"Generated", "Characters", "Scripts", "StateGraphs", "BehaviorOverrides"})
     tree("Game/Settings", {"System"})
     for name in ("InputConfig", "Renderer_Settings", "Application_Settings"):
-        copy(f"Game/Settings/System/{name}.json")
+        # Never read local input, display or developer preferences from the source tree.
+        dest = stage / "Game/Settings/System" / f"{name}.json"
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(stage / "ToyLib/Settings" / dest.name, dest)
     for folder in ("ToyLib/Settings", "Game/Settings/System"):
         path = stage / folder / "Application_Settings.json"
         config = json.loads(path.read_text(encoding="utf-8"))
@@ -89,7 +93,7 @@ def copy_resources(root, stage, game, dependencies, backend):
         path.write_text(json.dumps(config, indent=2) + "\n", encoding="utf-8")
     for rel in dependencies["files"]:
         copy(rel)
-    issues = verify(stage, dependencies["files"])
+    issues = verify(stage, dependencies["files"]) if check else []
     if issues:
         raise ValueError(issues)
 
@@ -113,31 +117,82 @@ def publish(stage, output, game):
         raise
 
 
-def package(root, game, binary, scanner, output, backend):
-    data = manifest(root, game, scanner)
-    if any(d["severity"] == "error" for d in data["diagnostics"]):
-        raise ValueError(data["diagnostics"])
+def bundle_runtime(executable, binary):
+    if sys.platform == "darwin":
+        bundle_mac(executable)
+    elif sys.platform == "win32":
+        for dll in binary.parent.glob("*.dll"):
+            shutil.copy2(dll, executable.parent / dll.name)
+    elif sys.platform.startswith("linux"):
+        libs = executable.parent / "lib"
+        libs.mkdir()
+        for row in subprocess.check_output(["ldd", binary], text=True).splitlines():
+            if "=> not found" in row:
+                raise ValueError(row)
+            name, sep, location = row.strip().partition(" => ")
+            if not sep or name in ("libc.so.6", "libm.so.6", "libdl.so.2", "librt.so.1", "libpthread.so.0"):
+                continue
+            path = Path(location.rsplit(" (", 1)[0])
+            if path.is_absolute():
+                shutil.copy2(path, libs / name)
+
+
+def package(root, projects, binary, scanner, output, backend):
+    if (binary.parent / "ToyProjectRoot.txt").exists():
+        raise ValueError("Use a separate TOY_DEVELOPMENT_MODE=OFF build directory")
     output.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=output.parent) as scratch:
         stage = Path(scratch) / "new"
         stage.mkdir()
-        copy_resources(root, stage, game, data, backend)
-        executable = stage / (game + binary.suffix)
+        names = []
+        common = False
+        expected = {}
+        for project in projects:
+            group, game = project.split("/")
+            if group not in ("Game", "Sandbox") or not game.isidentifier():
+                raise ValueError(project)
+            names.append(game)
+            if project in ("Game/StarRelay", "Game/OniTaiji"):
+                data = manifest(root, game, scanner)
+                if any(d["severity"] == "error" for d in data["diagnostics"]):
+                    raise ValueError(data["diagnostics"])
+                copy_resources(root, stage, game, data, backend, check=False)
+                expected.update(data["files"])
+                common = True
+                name = "behavior-manifest.json" if len(projects) == 1 else f"{game}-manifest.json"
+                (stage / name).write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+            else:
+                for folder in ("Assets", "KitGear", "Scripts"):
+                    src = root / project / folder
+                    if src.is_dir():
+                        shutil.copytree(src, stage / project / folder,
+                                        ignore=shutil.ignore_patterns(".*", "*.bak*", "*.tmp", "Generated",
+                                                                    "BehaviorAPI.lua", "CharacterAPI.json"))
+            shaders = binary.parent / "ProjectShaders" / game
+            if shaders.is_dir():
+                shutil.copytree(shaders, stage / "ProjectShaders" / game)
+        if not common:
+            copy_resources(root, stage, None, {"files": {}}, backend, check=False)
+        if expected:
+            issues = verify(stage, expected)
+            if issues:
+                raise ValueError(issues)
+        executable = stage / ((names[0] + binary.suffix) if len(names) == 1 else binary.name)
         shutil.copy2(binary, executable)
-        if sys.platform == "darwin":
-            bundle_mac(executable)
-        (stage / "behavior-manifest.json").write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
-        publish(stage, output, game)
-    print(f"Packaged {game} in {output}")
+        bundle_runtime(executable, binary)
+        publish(stage, output, ",".join(names))
+    print(f"Packaged {projects} in {output}")
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--game", required=True, choices=["StarRelay", "OniTaiji"])
+    selection = parser.add_mutually_exclusive_group(required=True)
+    selection.add_argument("--game", choices=["StarRelay", "OniTaiji"])
+    selection.add_argument("--projects", nargs="+")
     parser.add_argument("--binary", required=True, type=Path)
     parser.add_argument("--scanner", required=True, type=Path)
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--backend", choices=["GL", "VK"], required=True)
     args = parser.parse_args()
-    package(Path(__file__).resolve().parents[2], args.game, args.binary, args.scanner,
+    package(Path(__file__).resolve().parents[2], args.projects or [f"Game/{args.game}"], args.binary, args.scanner,
             args.output.absolute(), args.backend)

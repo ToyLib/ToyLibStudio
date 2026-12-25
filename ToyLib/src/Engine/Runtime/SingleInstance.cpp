@@ -19,7 +19,13 @@
 //   - /tmp 配下にロック用ファイルを作成
 //   - 同時起動チェックに使用
 //==============================
-const char* LOCK_FILE_NAME = "/tmp/my_program.lock";
+#ifdef TOY_PACKAGE_ID
+constexpr auto LOCK_FILE_NAME = "/tmp/ToyLib-" TOY_PACKAGE_ID ".lock";
+constexpr auto MUTEX_NAME = "Local\\ToyLib-" TOY_PACKAGE_ID;
+#else
+constexpr auto LOCK_FILE_NAME = "/tmp/my_program.lock";
+constexpr auto MUTEX_NAME = "Global:ToyLib_Sample_SingleInstance_Mutex";
+#endif
 
 namespace toy {
 
@@ -27,14 +33,14 @@ namespace toy {
 // SingleInstance
 //   - アプリの多重起動を防ぐためのユーティリティ
 //   - コンストラクタでロック取得を試み、取得できなければ IsLocked() が false
-//   - デストラクタでロック解放（Windows: Mutex / UNIX: lockf + ファイル削除）
+//   - デストラクタでロック解放（Windows: Mutex / UNIX: lockf）
 //======================================================================
 
 SingleInstance::SingleInstance()
 {
 #ifdef _WIN32
     // グローバル名前空間の Mutex を作成（すでに存在する場合は多重起動）
-    mMutex = CreateMutexA(NULL, FALSE, "Global:ToyLib_Sample_SingleInstance_Mutex");
+    mMutex = CreateMutexA(NULL, FALSE, MUTEX_NAME);
     if (mMutex == NULL)
     {
         std::cerr << "CreateMutex failed: " << GetLastError() << std::endl;
@@ -87,11 +93,10 @@ SingleInstance::~SingleInstance()
             CloseHandle(mMutex);
         }
 #else
-        // ファイルディスクリプタを閉じ、ロックファイルを削除
+        // 同じ inode で次のプロセスも排他する。
         if (mFd != -1)
         {
             close(mFd);
-            unlink(LOCK_FILE_NAME);
         }
 #endif
     }
