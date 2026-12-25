@@ -34,11 +34,13 @@ struct FlowDefinition
     void RemoveScene(std::string id);
 
     // 開始シーンと各遷移先が存在し、同じシーン内で条件が重複しないことを確認する。
-    // 不正な定義は例外で通知する。Load と Save でもこの検査を行う。
+    // 不正な定義は例外で通知する。ReadFlow と SaveFlow でもこの検査を行う。
     void Validate() const;
-    static FlowDefinition Load(const std::filesystem::path& file);
-    // 新規作成時は original に nullptr を渡す。更新時は読み込み時点の定義を渡し、
-    // ディスク上の JSON と一致する場合に限り、バックアップを作成して置き換える。
-    void Save(const std::filesystem::path& file, const FlowDefinition* original) const;
 };
+
+FlowDefinition ParseFlow(const std::string& json);
+std::string FlowJson(const FlowDefinition& flow);
+FlowDefinition ReadFlow(const std::filesystem::path& file);
+// 新規作成時は original に nullptr を渡す。更新時は外部変更を検出する。
+void SaveFlow(const std::filesystem::path& file, const FlowDefinition& flow, const FlowDefinition* original);
 }

@@ -111,7 +111,7 @@ void EventDocuments()
     CHECK(bus.Registry().Make("Trial.Ready").scope == EventScope::Phase);
     EventRegistry conflict;
     conflict.Register({"Trial.Ready"});
-    CHECK(Rejects([&] { document.RegisterInto(conflict); }));
+    CHECK(Rejects([&] { document.Build(conflict); }));
     CHECK(!conflict.Find("Trial.Finished"));
 
     const auto scenario = ParseScenarioDocument(R"({"eventID":"Result","start":"a","nodes":[
@@ -131,13 +131,14 @@ void EventDocuments()
     CHECK(signals.size() == 1 && signals.front().IsSignal() && signals.front().Issue(bus.Registry()).empty());
     auto numeric = flow;
     numeric.scenes.at("Play").routes.front().when.filter = {{"time",3}};
+    CHECK(ParseFlow(FlowJson(numeric)) == numeric);
     const auto path = game / "KitGear/GameFlow.json";
-    numeric.Save(path, nullptr);
+    toy::kit::SaveFlow(path, numeric, nullptr);
     auto updated = numeric;
     updated.scenes.at("Play").routes.front().when.filter["time"] = 3.0;
-    updated.Save(path, &numeric);
-    CHECK(FlowDefinition::Load(path) == updated);
-    try { numeric.Save(path, &numeric); CHECK(false); } catch (const std::runtime_error&) {}
+    toy::kit::SaveFlow(path, updated, &numeric);
+    CHECK(toy::kit::ReadFlow(path) == updated);
+    try { toy::kit::SaveFlow(path, numeric, &numeric); CHECK(false); } catch (const std::runtime_error&) {}
     CHECK(Rejects([&] { ValidateEventReferences(EventRegistry{}, flow); }));
     auto phases = ParsePhases(R"({"initial":"A","phases":{"A":{"transitions":[
         {"event":"Trial.Finished","filter":{"stars":5,"time":3.0},"next":"A"}]}}})");

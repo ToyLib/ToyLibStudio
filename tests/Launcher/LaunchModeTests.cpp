@@ -235,11 +235,11 @@ void RunLaunchModeTests()
     kit::FlowDefinition definition;
     definition.initial = "Unvisited";
     definition.scenes["Unvisited"] = {};
-    definition.Save(studio / "GameFlow.json", nullptr);
+    kit::SaveFlow(studio / "GameFlow.json", definition, nullptr);
     edit(layout, true, "Unvisited");
     auto original = definition;
     definition.scenes["Run"] = {};
-    definition.Save(studio / "GameFlow.json", &original);
+    kit::SaveFlow(studio / "GameFlow.json", definition, &original);
     edit(layout, true, "Run");
     start(launch({"--game", "OniTaiji"}), true, "Unvisited");
     fs::current_path(cwd);

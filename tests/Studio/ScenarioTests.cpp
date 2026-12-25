@@ -41,7 +41,7 @@ void EventDefinitions()
     {
         if (ref.file.filename() == "GameFlow.json" && ref.location.ownerID == "Title" && ref.name == "OniTaiji.Started")
         {
-            auto flow = FlowDefinition::Load(ref.file);
+            auto flow = toy::kit::ReadFlow(ref.file);
             CHECK(MatchesReference(ref,flow));
             flow.scenes.at(ref.location.ownerID).routes.at(ref.location.routeIndex).target = "Snow";
             CHECK(!MatchesReference(ref,flow));

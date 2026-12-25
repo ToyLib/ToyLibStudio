@@ -211,7 +211,7 @@ public:
         if (!ImGui::BeginPopupModal(title,nullptr,ImGuiWindowFlags_NoSavedSettings)) return;
         EventRegistry preview;
         std::string issue = error;
-        try { EventDocument{catalog->Definitions()}.RegisterInto(preview); }
+        try { preview = EventDocument{catalog->Definitions()}.Build(); }
         catch (const std::exception& e) { issue = e.what(); }
         const bool dirty = catalog->Dirty();
         ImGui::Text("KitGear/Events.json%s",dirty ? " *" : "");

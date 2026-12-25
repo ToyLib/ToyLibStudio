@@ -10,8 +10,7 @@ void EventReference::Validate(const EventRegistry& registry) const
     switch (use)
     {
         case EventUse::SceneTransition:
-        case EventUse::PhaseTransition:
-        case EventUse::Transition: EventFilter{name, fields, count}.Validate(&registry); break;
+        case EventUse::PhaseTransition: EventFilter{name, fields, count}.Validate(&registry); break;
         case EventUse::Scenario: EventRegistry::ValidateAddress(registry.Make(name, fields)); break;
         case EventUse::Signal:
         case EventUse::Slot: registry.Get(name); break;

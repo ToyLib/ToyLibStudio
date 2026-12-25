@@ -39,7 +39,7 @@ void EventCatalog::Open(const fs::path& game)
     const auto path = game / "KitGear/Events.json";
     next.existed = fs::exists(path);
     next.file.Open(path);
-    next.file.data.RegisterInto(next.saved);
+    next.saved = next.file.data.Build();
     *this = std::move(next);
 }
 
@@ -123,7 +123,7 @@ void EventCatalog::Scan()
             references.push_back({std::move(ref),source,file});
     };
     const auto flow = gear / "GameFlow.json";
-    if (fs::exists(flow)) inspect(flow, [&](const auto& file) { collect(file, FlowDefinition::Load(flow), flow); });
+    if (fs::exists(flow)) inspect(flow, [&](const auto& file) { collect(file, toy::kit::ReadFlow(flow), flow); });
     for (const auto& entry : ScanScenarios(paths.Directory(GearPaths::Scenarios)))
         inspect(entry.file, [&](const auto& file) {
             if (!entry.error.empty()) throw std::runtime_error(entry.error);
@@ -157,8 +157,7 @@ void EventCatalog::Scan()
 
 void EventCatalog::Save()
 {
-    EventRegistry candidate;
-    file.data.RegisterInto(candidate);
+    auto candidate = file.data.Build();
     Scan();
     // 走査できないファイルがある間も、未定義イベントを補う追加は許可する。
     if (!errors.empty())

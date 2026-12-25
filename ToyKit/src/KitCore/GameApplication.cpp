@@ -27,7 +27,7 @@ void GameApplication::InitGame()
     // 定義ファイルがある場合は、フロー内のシーンだけを開始候補にする。
     if (!file.empty() && std::filesystem::exists(file))
     {
-        auto definition = FlowDefinition::Load(file);
+        auto definition = toy::kit::ReadFlow(file);
         if (overrideInitial && definition.scenes.contains(requested))
         {
             definition.initial = requested;

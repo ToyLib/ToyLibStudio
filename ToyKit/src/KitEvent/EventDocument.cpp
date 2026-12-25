@@ -16,17 +16,15 @@ std::string ReadText(const std::filesystem::path& path)
 }
 }
 
-void EventDocument::RegisterInto(EventRegistry& registry) const
+EventRegistry EventDocument::Build(EventRegistry base) const
 {
-    auto next = registry;
-    for (const auto& event : events) next.Register(event);
-    registry = std::move(next);
+    for (const auto& event : events) base.Register(event);
+    return base;
 }
 
 void EventDocument::Validate() const
 {
-    EventRegistry registry;
-    for (const auto& event : events) registry.Register(event);
+    Build();
 }
 
 EventDocument ParseEvents(const std::string& json)
@@ -86,14 +84,14 @@ void RegisterProjectEvents(EventRegistry& registry, const toy::AssetManager& ass
 {
     if (!GearPaths::IsManaged(assets)) return;
     const auto file = assets.ResolvePath(toy::Mount::KitGear, "Events.json");
-    if (std::filesystem::exists(file)) ReadEvents(file).RegisterInto(registry);
+    if (std::filesystem::exists(file)) registry = ReadEvents(file).Build(registry);
 }
 
 EventRegistry ProjectEvents(const std::filesystem::path& game)
 {
     EventRegistry registry;
     const auto file = game / "KitGear/Events.json";
-    if (!game.empty() && std::filesystem::exists(file)) ReadEvents(file).RegisterInto(registry);
+    if (!game.empty() && std::filesystem::exists(file)) registry = ReadEvents(file).Build(registry);
     return registry;
 }
 

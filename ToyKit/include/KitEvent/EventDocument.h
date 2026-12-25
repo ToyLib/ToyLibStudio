@@ -16,7 +16,7 @@ struct EventDocument
 {
     std::vector<EventDesc> events;
     bool operator==(const EventDocument&) const = default;
-    void RegisterInto(EventRegistry& registry) const;
+    EventRegistry Build(EventRegistry base = {}) const;
     void Validate() const;
 };
 
@@ -40,7 +40,7 @@ private:
     EventDocument baseline;
 };
 
-enum class EventUse { Signal, Slot, Scenario, Transition, SceneTransition, PhaseTransition };
+enum class EventUse { Signal, Slot, Scenario, SceneTransition, PhaseTransition };
 
 constexpr bool ScopeMismatch(EventUse use, EventScope scope)
 {

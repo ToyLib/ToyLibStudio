@@ -503,7 +503,7 @@ void FlowSceneFolders()
     FlowDefinition flow;
     flow.initial = "Title";
     flow.scenes["Title"].routes.push_back({{"Test.Retry"}, "Title"});
-    flow.Save(studio / "GameFlow.json", nullptr);
+    toy::kit::SaveFlow(studio / "GameFlow.json", flow, nullptr);
     run(false, true);
     CHECK(!fs::exists(maps));
     run(true, false);
@@ -526,7 +526,7 @@ void FlowSceneFolders()
     CHECK(std::ranges::equal(folders.Candidates(flow), std::array{"Bonus"}));
     flow.scenes.erase("Ending");
     CHECK(std::ranges::equal(folders.Candidates(flow), std::array{"Bonus", "Ending"}));
-    auto saved = FlowDefinition::Load(studio / "GameFlow.json");
+    auto saved = toy::kit::ReadFlow(studio / "GameFlow.json");
     CHECK(saved.scenes.size() == 1 && saved.scenes.at("Title").routes.front().when.event == "Test.Retry");
     fs::remove_all(game);
 }

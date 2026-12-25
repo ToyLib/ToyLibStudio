@@ -64,7 +64,7 @@ struct FlowEditor
         {
             if (fs::exists(File()))
             {
-                flow = FlowDefinition::Load(File());
+                flow = toy::kit::ReadFlow(File());
                 original = flow;
             }
             else
@@ -335,7 +335,7 @@ struct FlowEditor
             try
             {
                 toy::kit::ValidateEventReferences(project.CurrentEvents(), flow);
-                flow.Save(File(), original ? &*original : nullptr);
+                toy::kit::SaveFlow(File(), flow, original ? &*original : nullptr);
                 original = flow;
                 status = "Saved " + Utf8(File());
             }

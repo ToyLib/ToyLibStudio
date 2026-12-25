@@ -69,9 +69,9 @@ void FlowDefinition::Validate() const
     }
 }
 
-FlowDefinition FlowDefinition::Load(const std::filesystem::path& file)
+FlowDefinition ParseFlow(const std::string& json)
 {
-    const auto data = nlohmann::json::parse(std::ifstream(file));
+    const auto data = nlohmann::json::parse(json);
     detail::CheckKeys(data, {"initial", "scenes"});
     for (const auto& node : data.at("scenes"))
     {
@@ -84,9 +84,22 @@ FlowDefinition FlowDefinition::Load(const std::filesystem::path& file)
     return flow;
 }
 
-void FlowDefinition::Save(const std::filesystem::path& file, const FlowDefinition* original) const
+std::string FlowJson(const FlowDefinition& flow)
 {
-    Validate();
-    detail::SaveDefinition(file, *this, original, Load, [](const auto& value) { return nlohmann::json(value); });
+    flow.Validate();
+    return nlohmann::json(flow).dump(2);
+}
+
+FlowDefinition ReadFlow(const std::filesystem::path& file)
+{
+    std::ifstream input(file, std::ios::binary);
+    if (!input) throw std::runtime_error("Cannot read flow: " + file.string());
+    return ParseFlow(std::string(std::istreambuf_iterator<char>(input), {}));
+}
+
+void SaveFlow(const std::filesystem::path& file, const FlowDefinition& flow, const FlowDefinition* original)
+{
+    flow.Validate();
+    detail::SaveDefinition(file, flow, original, ReadFlow, [](const auto& value) { return nlohmann::json(value); });
 }
 }
