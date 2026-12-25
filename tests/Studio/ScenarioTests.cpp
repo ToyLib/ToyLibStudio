@@ -1,5 +1,6 @@
 #include "TestSupport.h"
 #include "Common/EventPanel.h"
+#include "KitCore/FlowDefinition.h"
 #include "ScenarioDesigner/Document.h"
 #include "ScenarioDesigner/PhaseEditor.h"
 #include "KitScenario/ScenarioPlayer.h"
@@ -34,6 +35,29 @@ void EventDefinitions()
             CHECK(std::ranges::any_of(catalog.references,[&](const auto& ref) {
                 return ref.name == name && ref.IsSignal() == signal && ref.Issue(catalog.Registry()).empty();
             }));
+
+    bool flowFound = false, phaseFound = false;
+    for (const auto& ref : catalog.references)
+    {
+        if (ref.file.filename() == "GameFlow.json" && ref.node == "Title" && ref.name == "OniTaiji.Started")
+        {
+            auto flow = FlowDefinition::Load(ref.file);
+            CHECK(MatchesReference(ref,flow));
+            flow.scenes.at(ref.node).routes.at(ref.routeIndex).target = "Snow";
+            CHECK(!MatchesReference(ref,flow));
+            flowFound = true;
+        }
+        if (ref.file.filename() == "Phases.json" && ref.node == "Exploration" && ref.name == "Character.Died")
+        {
+            auto phases = ReadPhases(ref.file);
+            CHECK(MatchesReference(ref,phases));
+            ++phases.phases.at(ref.node).transitions.at(ref.routeIndex).when.count;
+            CHECK(!MatchesReference(ref,phases));
+            phaseFound = true;
+        }
+        if (ref.use == EventUse::Signal || ref.use == EventUse::Slot) CHECK(ref.file.empty());
+    }
+    CHECK(flowFound && phaseFound);
 
     auto game = fs::temp_directory_path() / ("EventDefinitions_" + std::to_string(SDL_GetTicksNS()));
     fs::create_directories(game/"KitGear/Scenarios");
@@ -71,6 +95,12 @@ void EventDefinitions()
     catalog.Scan();
     CHECK(catalog.references.size() == 1);
     CHECK(catalog.references.front().Issue(catalog.Registry()).empty());
+    const auto talk = catalog.references.front();
+    CHECK(talk.file == game / "KitGear/Scenarios/Talk.json" && talk.node == "a" && talk.routeIndex == 0);
+    auto scenario = LoadScenario(talk.file);
+    CHECK(MatchesReference(talk,scenario));
+    scenario.lines.at("a").routes.clear();
+    CHECK(!MatchesReference(talk,scenario));
     catalog.Definitions().front().fields.front().choices = {"B"};
     bool rejected = false;
     try { catalog.Save(); }

@@ -14,6 +14,7 @@ class EventPanel
     int selected = -1;
     std::string standard;
     bool problemsOnly = false;
+    std::optional<EventReference> jump;
     double checkAt = 0;
 
     void Refresh(bool discard = false)
@@ -88,6 +89,15 @@ class EventPanel
             ++count;
             ImGui::TextColored(ref.IsSignal() ? ImVec4(.42f,.87f,.69f,1) : ImVec4(.48f,.74f,1,1),
                                "%s  %s",ref.IsSignal() ? "Signal" : "Slot",ref.name.c_str());
+            if (navigation && !ref.file.empty())
+            {
+                ImGui::PushID(&ref);
+                ImGui::BeginDisabled(catalog->Dirty());
+                if (ImGui::SmallButton(Label("Open"))) jump = ref;
+                ImGui::EndDisabled();
+                ImGui::PopID();
+                ImGui::SameLine();
+            }
             ImGui::TextWrapped("%s",ref.location.c_str());
             if (!issue.empty()) EventProblem(issue);
             ImGui::Separator();
@@ -157,6 +167,14 @@ class EventPanel
     }
 
 public:
+    bool navigation = false;
+    std::optional<EventReference> TakeJump()
+    {
+        auto result = std::move(jump);
+        jump.reset();
+        return result;
+    }
+
     const EventRegistry& Registry() const { return catalog->Registry(); }
 
     void Draw(const studio::Project& project)
@@ -233,6 +251,7 @@ public:
             }
             ImGui::EndTabBar();
         }
+        if (jump) ImGui::CloseCurrentPopup();
         ImGui::EndPopup();
     }
 };

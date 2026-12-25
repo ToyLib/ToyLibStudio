@@ -24,7 +24,7 @@ struct FlowEditor
     std::optional<FlowDefinition> original;
     std::string selected, newID, status;
     bool loaded = false, moving = false, panning = false;
-    int connecting = -1;
+    int connecting = -1, focusRoute = -1;
     bool phaseLinks = false;
     std::string openScene;
     ImVec2 pan{};
@@ -169,6 +169,11 @@ struct FlowEditor
         {
             ImGui::PushID(i);
             ImGui::Separator();
+            if (i == focusRoute)
+            {
+                ImGui::SetScrollHereY(.15f);
+                focusRoute = -1;
+            }
             auto& r = routes[i];
             if (toy::kit::gear::EditEventFilter(eventPanel.Registry(),r.when))
             {

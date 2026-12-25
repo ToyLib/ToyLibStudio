@@ -26,9 +26,12 @@ std::vector<EventReference> CollectEventReferences(const FlowDefinition& flow)
 {
     std::vector<EventReference> refs;
     for (const auto& [id, node] : flow.scenes)
-        for (const auto& route : node.routes)
+        for (int i = 0; i < static_cast<int>(node.routes.size()); ++i)
+        {
+            const auto& route = node.routes[i];
             refs.push_back({route.when.event, id+" → "+route.target, EventUse::Transition,
-                            route.when.filter, route.when.count});
+                            route.when.filter, route.when.count, id, i});
+        }
     return refs;
 }
 
@@ -36,9 +39,12 @@ std::vector<EventReference> CollectEventReferences(const PhaseDocument& document
 {
     std::vector<EventReference> refs;
     for (const auto& [id, phase] : document.phases)
-        for (const auto& route : phase.transitions)
+        for (int i = 0; i < static_cast<int>(phase.transitions.size()); ++i)
+        {
+            const auto& route = phase.transitions[i];
             refs.push_back({route.when.event, id+" → "+route.next, EventUse::Transition,
-                            route.when.filter, route.when.count});
+                            route.when.filter, route.when.count, id, i});
+        }
     return refs;
 }
 
@@ -50,7 +56,8 @@ std::vector<EventReference> CollectEventReferences(const ScenarioDesc& scenario)
         {
             const auto& route = line.routes[i];
             if (!route.event.empty())
-                refs.push_back({route.event, id+" #"+std::to_string(i+1), EventUse::Scenario, route.payload});
+                refs.push_back({route.event, id+" #"+std::to_string(i+1), EventUse::Scenario, route.payload,
+                                1, id, static_cast<int>(i)});
         }
     return refs;
 }

@@ -18,6 +18,7 @@ struct PhaseEditor
     std::string selected, rename, openEvent, problem;
     std::vector<fs::path> scenes;
     bool focus = false;
+    int focusRoute = -1;
 
     void ScanScenes(const fs::path& root)
     {
@@ -176,6 +177,11 @@ struct PhaseEditor
             for (int i = 0; i < static_cast<int>(items.size()); ++i)
             {
                 ImGui::PushID(i);
+                if (i == focusRoute && std::string_view(key) == "transitions")
+                {
+                    ImGui::SetScrollHereY(.15f);
+                    focusRoute = -1;
+                }
                 draw(items[i]);
                 const bool remove = ImGui::SmallButton(Label("Remove"));
                 if (i > 0)

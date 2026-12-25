@@ -4,6 +4,19 @@
 #include <memory>
 
 namespace toy::kit::gear {
+// 保存後の編集で遷移先・順番・条件が変わった場合、別の行へ移動しない。
+template<class Document>
+bool MatchesReference(const EventReference& saved, const Document& current)
+{
+    for (const auto& ref : CollectEventReferences(current))
+    {
+        if (ref.node == saved.node && ref.routeIndex == saved.routeIndex &&
+            ref.name == saved.name && ref.fields == saved.fields && ref.count == saved.count &&
+            ref.use == saved.use && saved.location.ends_with(" / " + ref.location)) return true;
+    }
+    return false;
+}
+
 // 編集中の定義は、保存するまで他の編集画面に公開しない。
 class EventCatalog
 {

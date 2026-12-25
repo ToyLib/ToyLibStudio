@@ -79,6 +79,7 @@ struct ScenarioDesigner::Workspace
 
     explicit Workspace(ScenarioDesigner& app)
     {
+        eventPanel.navigation = true;
         panel = toy::kit::gear::ImGuiSystem::Get(app)->RegisterPanel([this] { Draw(); });
         if (!games.empty())
         {
@@ -188,7 +189,14 @@ struct ScenarioDesigner::Workspace
 
     void Open(const fs::path& path)
     {
-        doc.Open(path);
+        Document next;
+        next.Open(path);
+        Load(std::move(next));
+    }
+
+    void Load(Document next)
+    {
+        doc = std::move(next);
         fromPhase = false;
         Select(doc.data.Find(doc.data.start));
         Arrange();
@@ -598,6 +606,8 @@ struct ScenarioDesigner::Workspace
         if (node.choices.empty())
         {
             ImGui::TextDisabled("%s", Tr("NEXT"));
+            if (focusRoute == 0) ImGui::SetScrollHereY(.15f);
+            focusRoute = -1;
             Route(node.routes.front());
         }
         else
@@ -609,6 +619,11 @@ struct ScenarioDesigner::Workspace
                 ImGui::PushID(i);
                 ImGui::Separator();
                 ImGui::TextDisabled(Tr("CHOICE %d"), i+1);
+                if (i == focusRoute)
+                {
+                    ImGui::SetScrollHereY(.15f);
+                    focusRoute = -1;
+                }
                 ImGui::SameLine();
                 if (ImGui::RadioButton(Label("Default"), node.defaultChoice == i))
                 {
@@ -1034,6 +1049,61 @@ struct ScenarioDesigner::Workspace
     }
 
     // シナリオの選択と各項目の編集をまとめ、現在の下書きからプレビューを操作する。
+    int focusRoute = -1;
+
+    void FollowReference(const toy::kit::EventReference& ref)
+    {
+        using namespace toy::kit;
+        const bool scenario = ref.use == EventUse::Scenario;
+        const bool gameFlow = ref.file == flow.File();
+        const bool replace = scenario ? ref.file != doc.file : !gameFlow && ref.file != phases.draft.file;
+        ConfirmReplace(replace && (scenario ? doc.Dirty() : phases.draft.Dirty()), [this, ref, scenario, gameFlow, replace] {
+            auto check = [&](const auto& data) {
+                if (!gear::MatchesReference(ref, data))
+                    throw std::runtime_error(std::string(Tr("The file has changed. Open it again.")) + " " + ref.location);
+            };
+            if (gameFlow)
+            {
+                if (!flowOpened)
+                {
+                    flow.Open(project.game);
+                    flowOpened = true;
+                    flow.phaseLinks = true;
+                }
+                check(flow.flow);
+                ShowFlow();
+                flow.selected = ref.node;
+                const auto& scene = flow.flow.scenes.at(ref.node);
+                flow.pan = {24 - scene.x, 24 - scene.y};
+                flow.focusRoute = ref.routeIndex;
+            }
+            else if (scenario)
+            {
+                Document next;
+                if (replace) next.Open(ref.file);
+                check((replace ? next : doc).data.Build());
+                if (replace) Load(std::move(next));
+                Select(doc.data.Find(ref.node));
+                Focus();
+                focusRoute = ref.routeIndex;
+                view = View::Scenario;
+            }
+            else
+            {
+                PhaseDraft next;
+                if (replace) next.Open(ref.file.parent_path());
+                check((replace ? next : phases.draft).data);
+                if (replace) phases.draft = std::move(next);
+                phases.Select(ref.node);
+                phases.focus = true;
+                phases.matrix = false;
+                phases.focusRoute = ref.routeIndex;
+                view = View::Phases;
+            }
+            fromFlow = fromPhase = false;
+        });
+    }
+
     void VisitScene(const fs::path& scene, bool linked)
     {
         const bool replace = phases.draft.file != scene / "Phases.json";
@@ -1295,6 +1365,7 @@ struct ScenarioDesigner::Workspace
         }
         ImGui::SameLine();
         eventPanel.Draw(project);
+        if (auto ref = eventPanel.TakeJump()) FollowReference(*ref);
         ImGui::Separator();
         Breadcrumbs();
         if (view == View::Flow)

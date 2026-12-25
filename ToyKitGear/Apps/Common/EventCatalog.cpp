@@ -110,25 +110,26 @@ void EventCatalog::Scan()
         try { read(location); }
         catch (const std::exception& e) { errors.push_back(location + ": " + e.what()); }
     };
-    auto collect = [&](const std::string& file, const auto& data) {
+    auto collect = [&](const std::string& file, const auto& data, const fs::path& source = {}) {
         for (auto& ref : CollectEventReferences(data))
         {
+            ref.file = source;
             ref.location = file + " / " + ref.location;
             references.push_back(std::move(ref));
         }
     };
     const auto flow = gear / "GameFlow.json";
-    if (fs::exists(flow)) inspect(flow, [&](const auto& file) { collect(file, FlowDefinition::Load(flow)); });
+    if (fs::exists(flow)) inspect(flow, [&](const auto& file) { collect(file, FlowDefinition::Load(flow), flow); });
     for (const auto& entry : ScanScenarios(paths.Directory(GearPaths::Scenarios)))
         inspect(entry.file, [&](const auto& file) {
             if (!entry.error.empty()) throw std::runtime_error(entry.error);
-            collect(file, LoadScenario(entry.file));
+            collect(file, LoadScenario(entry.file), entry.file);
         });
     for (const auto& key : paths.Files(GearPaths::Scenes,{".json"}))
     {
         const auto path = paths.Resolve(key);
         if (path.filename() != "Phases.json") continue;
-        inspect(path, [&](const auto& file) { collect(file, ReadPhases(path)); });
+        inspect(path, [&](const auto& file) { collect(file, ReadPhases(path), path); });
     }
     inspect(gear / "Generated/CharacterAPI.json", [&](const auto&) {
         auto catalog = runtime::CharacterRegistry::ForProject(root, {});

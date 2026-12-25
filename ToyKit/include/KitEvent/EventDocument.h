@@ -48,6 +48,10 @@ struct EventReference
     EventUse use;
     EventPayload fields;
     int count = 1;
+    // 保存済み参照から編集位置を特定する。コード上の参照では空のまま。
+    std::string node;
+    int routeIndex = -1;
+    std::filesystem::path file;
     void Validate(const EventRegistry& registry) const;
     bool IsSignal() const { return use == EventUse::Signal || use == EventUse::Scenario; }
     std::string Issue(const EventRegistry& registry) const;
