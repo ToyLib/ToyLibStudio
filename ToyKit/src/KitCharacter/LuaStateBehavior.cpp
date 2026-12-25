@@ -77,10 +77,11 @@ class LuaStateBehavior final : public Behavior
             return luaL_error(L, "Invalid Behavior event");
         }
         size_t size = 0;
-        const char* target = luaL_optlstring(L, 3, "Self", &size);
+        const char* target = luaL_optlstring(L, 3, "", &size);
         const std::string_view destination(target, size);
-        EventScope route;
-        if (destination == "Self")
+        std::optional<EventScope> route;
+        if (lua_isnoneornil(L, 3)) route.reset();
+        else if (destination == "Self")
         {
             route = EventScope::Self;
         }

@@ -69,9 +69,16 @@ private:
     bool starting = true;
     Connection actorSlot;
     std::weak_ptr<EventBus> sceneEvents;
-    std::vector<Event> initialEvents;
+    struct PendingSignal
+    {
+        Event event;
+        std::optional<EventScope> scope;
+        uint64_t target;
+    };
+    std::vector<PendingSignal> initialEvents;
+    static void Send(EventBus& bus, PendingSignal signal);
     std::vector<std::string> eventReferences;
-    void EmitSignal(std::string_view name, EventScope destination, EventPayload payload);
+    void EmitSignal(std::string_view name, std::optional<EventScope> destination, EventPayload payload);
     RuleBasedAgent agent;
     std::map<std::string, std::unique_ptr<Behavior>> behaviors;
     CharacterStateMachine machine;

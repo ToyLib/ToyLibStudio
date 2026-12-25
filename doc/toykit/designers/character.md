@@ -57,7 +57,7 @@ OniTaiji では **Integer parameters** の `maxHp` から生成時に `hp` を�
 
 | 宛先 | Lua | C++（toy::kit 名前空間内） | 受信者 |
 |---|---|---|---|
-| Self（省略可） | `ctx:emitSignal("Patrol.Arrived")` | `ctx.EmitSignal("Patrol.Arrived");` | 自分の Agent |
+| Self（定義が Self の場合は省略可） | `ctx:emitSignal("Patrol.Arrived")` | `ctx.EmitSignal("Patrol.Arrived");` | 自分の Agent |
 | Target | `ctx:emitSignal("Patrol.Provoked", "Target")` | `ctx.EmitSignal("Patrol.Provoked", EventScope::Target);` | 発行時に選んでいた標的の Agent |
 | Broadcast | `ctx:emitSignal("Patrol.Alarm", "Broadcast")` | `ctx.EmitSignal("Patrol.Alarm", EventScope::Broadcast);` | 発行時から同じシーンにいる活動中の全 Agent。発行者も含む |
 | Scene | `ctx:emitSignal("Patrol.Ready", "Scene")` | `ctx.EmitSignal("Patrol.Ready", EventScope::Scene);` | シーンの名前別 Slot |
@@ -72,7 +72,7 @@ Target と Broadcast の対象はシーンに接続された CharacterRuntime。
 
 ### Scene に知らせる場合
 
-ボスを倒したらカットシーンを開始する例。`KitGear/Events.json` に `{"name":"Patrol.BossDefeated"}` を追加しておく。発行先を省略するか `Self` を指定すると自分の Agent が判定する。`Scene` を指定すると所属シーンだけが受け取る。Scene 宛てには Inspector の Transitions を追加する必要はない。
+ボスを倒したらカットシーンを開始する例。`KitGear/Events.json` に `{"name":"Patrol.BossDefeated"}` を追加しておく。発行先を省略すると定義の送信範囲（この例では Scene）が使われる。`Self` を指定すると自分の Agent が判定する。`Scene` を指定すると所属シーンだけが受け取る。Scene 宛てには Inspector の Transitions を追加する必要はない。
 
 1. ボスの Dead に専用 Behavior を割り当て、Enter で一度だけ通知する。標準の Inactive は通知しない。死亡後は通常の Tick が止まるため、死亡演出の終了を待つ場合はシーン側でその時間を管理する。
 2. シーンの DefineWorld など、初期化ごとに一度呼ばれる場所で受信処理を登録する。

@@ -1286,8 +1286,8 @@ void CheckRuntimeNPC(toy::Application& app)
             int delivered = 0;
             for (auto* b : {bus.get(), &other})
             {
-                b->Registry().Register({"Test.Done"});
-                b->Registry().Register({"Test.Other"});
+                b->Registry().Register({"Test.Done", {}, EventScope::Self});
+                b->Registry().Register({"Test.Other", {}, EventScope::Self});
             }
             auto otherSlot = other.ConnectSlot("Test.Done", [](const auto&) { CHECK(false); });
             auto sceneSlot = bus->ConnectSlot("Test.Done", [&](const Event& event) {
@@ -2278,7 +2278,7 @@ struct Room : IScene
         // NPC の初回 Enter は生成関数がシーンに個体を返す前に走る。
         registry.behaviors.at("OniTaiji.Master_Roam").draftSource =
             "return {onEnter=function(self,ctx) ctx:request('ToyKit.Idle'); "
-            "ctx:emitSignal('Test.Ready','Scene',{count=3,ratio=0.5,active=true,id='Master'}); ctx:emitSignal('Test.Other','Scene') end}";
+            "ctx:emitSignal('Test.Ready',nil,{count=3,ratio=0.5,active=true,id='Master'}); ctx:emitSignal('Test.Other') end}";
     }
 
     ResourcePool mp{20};
