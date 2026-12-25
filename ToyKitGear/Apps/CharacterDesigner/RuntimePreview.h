@@ -1,4 +1,5 @@
 #pragma once
+#include "PreviewActions.h"
 #include "KitEvent/EventDocument.h"
 #include "Project.h"
 #include "KitCharacter/PatrolRoute.h"
@@ -40,9 +41,10 @@ class RuntimePreview final
     rt::CharacterRegistry registry;
     bool hasScripts = false, sampleRoute = false;
     std::vector<std::string> ids;
-    std::vector<std::string> history, actions;
+    std::vector<std::string> history;
     int operation = 0;
 public:
+    PreviewLog log;
     std::string lastAction;
     // 編集中のキャラクターを動かすため、プロジェクトの定義を使ってプレビュー用の実行環境を構築する。
     RuntimePreview(toy::Application& app, const Project& project, const CharacterDesc& c,
@@ -203,8 +205,10 @@ public:
                 controlled ? player.run : c.motions.wander, controlled ? player.idle : c.motions.idle);
         }
         registry.console = &console;
+        BindPreviewActions(registry);
         registry.onResult = [this](const std::string& id, rt::ActionResult result, const char* reason) {
-            const auto label = result == rt::ActionResult::Started ? Tr("Started") :
+            const bool simulated = result == rt::ActionResult::Started && registry.catalogActions.contains(id);
+            const auto label = simulated ? Tr("Issued only") : result == rt::ActionResult::Started ? Tr("Started") :
                                result == rt::ActionResult::Rejected ? Tr("Rejected") : Tr("Unavailable");
             lastAction = actor ? actor->Machine().Current() + " / " : "";
             lastAction += id + "  /  " + label;
@@ -212,18 +216,12 @@ public:
             {
                 lastAction += Tr(" (requires ") + it->second.service + ")";
             }
-            else if (*reason)
+            else if (reason && *reason)
             {
                 lastAction += std::string(" (") + reason + ")";
             }
-            if (actions.empty() || actions.back() != lastAction)
-            {
-                if (actions.size() == 6)
-                {
-                    actions.erase(actions.begin());
-                }
-                actions.push_back(lastAction);
-            }
+            log.Record(lastAction, simulated ? PreviewLog::Kind::Simulated :
+                result == rt::ActionResult::Started ? PreviewLog::Kind::Started : PreviewLog::Kind::Error, id);
         };
         actor = std::make_unique<rt::CharacterRuntime>(&app, c, toy::kit::AgentPlacement{}, target.get(),
                                                        registry, &draft);
@@ -267,6 +265,7 @@ public:
         }
         stepped = false;
         auto from = Machine().Current();
+        log.time += dt;
         actor->Advance(dt, autoAgent && pinned.empty());
         bus->Dispatch();
         if (from != Machine().Current())
@@ -397,12 +396,26 @@ public:
         {
             ImGui::TextWrapped("%s", error.c_str());
         }
+        for (const auto& [handle, execution] : Actions().Active())
+        {
+            auto* run = dynamic_cast<SimulatedAction*>(execution.instance.get());
+            if (!run) continue;
+            ImGui::PushID(execution.instance.get());
+            ImGui::Text("%s  %s", execution.run.id.c_str(), Tr("Issued only"));
+            if (run->estimated) ImGui::Text(Tr("Estimated remaining: %.2f s"), run->remaining);
+            if (ImGui::SmallButton(Label("Complete manually"))) run->decision = rt::ActionStatus::Completed;
+            ImGui::SameLine();
+            if (ImGui::SmallButton(Label("Cancel"))) run->decision = rt::ActionStatus::Cancelled;
+            ImGui::PopID();
+        }
         lab.Draw(Actions());
         if (ImGui::TreeNode(Label("Recent actions")))
         {
-            for (auto i = actions.rbegin(); i != actions.rend(); ++i)
+            for (auto i = log.rows.rbegin(); i != log.rows.rend(); ++i)
             {
-                ImGui::TextUnformatted(i->c_str());
+                const auto color = i->kind == PreviewLog::Kind::Simulated ? ImVec4(1,.8f,.3f,1) :
+                    i->kind == PreviewLog::Kind::Error ? ImVec4(1,.4f,.4f,1) : ImVec4(.4f,1,.7f,1);
+                ImGui::TextColored(color,"%.2f  %s  x%u", i->time, i->message.c_str(), i->count);
             }
             ImGui::TreePop();
         }

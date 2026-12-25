@@ -1,4 +1,5 @@
 #pragma once
+#include "PreviewActions.h"
 #include "../Common/EventPanel.h"
 #include "Project.h"
 #include "PresetLibrary.h"
@@ -1413,7 +1414,7 @@ public:
             Open(index.Effective(character), index.nativeOnly.contains(index.Id(character)));
             return;
         }
-        const auto blocked = registry.UnlinkedDependency(draft);
+        const auto blocked = PreviewBlock(registry, draft);
         ImGui::SameLine();
         ImGui::BeginDisabled(character.role == CharacterRole::None || !validation.empty() || !blocked.empty());
         bool play = ImGui::Button(Label("Play"));

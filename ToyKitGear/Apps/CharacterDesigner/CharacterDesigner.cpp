@@ -1054,17 +1054,12 @@ struct Workspace final : studio::assets::Editor
         {
             ImGui::TextDisabled("%s", Tr("Showing the saved behavior."));
         }
-        if (registry.offline)
-        {
-            ImGui::TextWrapped("%s", Tr("Action Lab and single tries are unavailable because the game is not linked."));
-        }
-        ImGui::BeginDisabled(behaviorScreen || registry.offline);
+        ImGui::BeginDisabled(behaviorScreen);
         if (ImGui::Button(Label("Action Lab")))
         {
             StartRuntime(c, d, {}, true);
         }
-        BehaviorTip(registry.offline ? Tr("The game's C++ code is not linked. Try in a linked Studio.") :
-                    behaviorScreen ? Tr("Close Behavior Designer first.") : Tr("Test action conflicts and interrupts one by one."));
+        BehaviorTip(behaviorScreen ? Tr("Close Behavior Designer first.") : Tr("Test action conflicts and interrupts one by one."));
         ImGui::EndDisabled();
         ImGui::SameLine();
         ImGui::TextDisabled("%s", Tr("Duration and conflict test"));
@@ -1074,7 +1069,7 @@ struct Workspace final : studio::assets::Editor
             const auto it = registry.actions.find(id);
             const bool known = it != registry.actions.end();
             const bool allowed = known && (!it->second.playerOnly || c.role == CharacterRole::Player);
-            const bool available = allowed && !registry.offline && it->second.Executable();
+            const bool available = allowed && (it->second.Executable() || (registry.catalogActions.contains(id) && it->second.service.empty()));
             if (id == "ToyKit.PlayMotion")
             {
                 if (trialMotion.empty())
@@ -1096,7 +1091,7 @@ struct Workspace final : studio::assets::Editor
                 StartRuntime(c, d, id);
             }
             BehaviorTip(behaviorScreen ? Tr("Close Behavior Designer first.") :
-                        registry.offline ? Tr("The game code is not linked.") : !known ? Tr("Unregistered action.") :
+                        !known ? Tr("Unregistered action.") :
                         !allowed ? Tr("Player only.") : !available ? Tr("Needs actor or scene code, so it cannot run alone.") :
                         id == "ToyKit.SetLight" ? Tr("Toggles the first light from its initial state.") :
                         Tr("Tries only this action. If used in several states, the first state's settings apply."));
@@ -1121,7 +1116,7 @@ struct Workspace final : studio::assets::Editor
             {
                 ImGui::TextDisabled("%s", Tr("Player only"));
             }
-            else if (!available && !registry.offline)
+            else if (!available)
             {
                 ImGui::TextWrapped(Tr("Cannot try alone. Required code:  %s"),
                                    it->second.service.empty() ? id.c_str() : it->second.service.c_str());
@@ -1453,6 +1448,23 @@ struct Workspace final : studio::assets::Editor
         }
         app.GetCameraManager()->SetManualView(view);
         Guides world{view, projection, size, ImGui::GetWindowDrawList()};
+        if (preview->log.time < preview->log.until)
+        {
+            const auto text = std::string(Tr("Issued only")) + "  " + preview->log.bubble;
+            const auto extent = ImGui::CalcTextSize(text.c_str());
+            const auto head = Vector3::TransformWithPerspDiv(body.GetPosition() + Vector3(0, height * 2, 0), view, 1);
+            ImVec2 pos{studio::assets::Sidebar() + 16, 68};
+            if (head.z > 0)
+            {
+                const auto pt = Vector3::TransformWithPerspDiv(head, projection, 1);
+                float x = (1 + pt.x) * size.x * .5f - extent.x * .5f;
+                float y = (1 - pt.y) * size.y * .5f - extent.y - 20;
+                if (x > studio::assets::Sidebar() + 10 && x + extent.x < size.x - width - 10 &&
+                    y > 40 && y + extent.y < size.y - 10) pos = {x,y};
+            }
+            world.draw->AddRectFilled({pos.x-8,pos.y-5},{pos.x+extent.x+8,pos.y+extent.y+5},IM_COL32(31,27,18,235),8);
+            world.draw->AddText(pos, IM_COL32(255,210,85,255), text.c_str());
+        }
         if (showGrid)
         {
             world.Grid(48);
@@ -1591,7 +1603,7 @@ struct Workspace final : studio::assets::Editor
                     try
                     {
                         const auto registry = rt::CharacterRegistry::ForProject(project.game, character);
-                        blocked = registry.UnlinkedDependency(index.Effective(character));
+                        blocked = PreviewBlock(registry, index.Effective(character));
                     }
                     catch (const std::exception& e)
                     {
