@@ -43,7 +43,9 @@ struct Workspace final : studio::assets::Editor
     int resolution{2};
     gear::ImGuiSystem::PanelHandle viewport, controls;
 
-    Workspace(toy::Application& owner, const studio::assets::Key& key) : app(owner), project{key.game}
+    Workspace(toy::Application& owner, const studio::assets::Key& key) : app(owner), project{key.game} {}
+
+    void Start(const studio::assets::Key& key) override
     {
         Resume();
         newTexture = textures.empty() ? "" : textures.front();
@@ -54,6 +56,7 @@ struct Workspace final : studio::assets::Editor
             requestNew = true;
             newName = "Field";
         }
+        if (!key.logical.empty() && File() != key.logical) throw std::runtime_error(status);
     }
 
     fs::path File() const override { return opened; }
@@ -68,7 +71,7 @@ struct Workspace final : studio::assets::Editor
     {
         viewport.reset();
         controls.reset();
-        preview->GetOwner()->DestroyActor();
+        if (preview) preview->GetOwner()->DestroyActor();
         preview = nullptr;
         painting = orbiting = false;
         brush.reset();

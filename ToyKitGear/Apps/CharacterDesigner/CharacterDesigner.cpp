@@ -57,7 +57,7 @@ struct Workspace final : studio::assets::Editor
     toy::Application& app;
     studio::assets::History<CharacterDesc> history;
     const Project project;
-    toy::SkeletalMeshComponent* skin;
+    toy::SkeletalMeshComponent* skin{};
     gear::ImGuiSystem::PanelHandle panel;
     gear::ImGuiSystem::PanelHandle controls;
     CharacterDesc defaults; // 開いた定義、またはモデルを選び直した直後の値。
@@ -190,10 +190,13 @@ struct Workspace final : studio::assets::Editor
     float height = 1.6f;
     float distance = 8;
 
-    Workspace(toy::Application& owner, const studio::assets::Key& key) : app(owner), project{key.game}
+    Workspace(toy::Application& owner, const studio::assets::Key& key) : app(owner), project{key.game} {}
+
+    void Start(const studio::assets::Key& key) override
     {
         Resume();
         if (!key.logical.empty()) OpenCharacter(project.Paths().Resolve(key.logical));
+        if (!key.logical.empty() && File() != key.logical) throw std::runtime_error(error);
     }
 
     bool Dirty() const override
@@ -222,10 +225,10 @@ struct Workspace final : studio::assets::Editor
         CloseBehavior();
         controls.reset();
         panel.reset();
-        appearance->RemoveActors();
+        if (appearance) appearance->RemoveActors();
         appearance.reset();
         lightPanel = {};
-        skin->GetOwner()->DestroyActor();
+        if (skin) skin->GetOwner()->DestroyActor();
         skin = nullptr;
         app.GetPhysWorld()->Terrain().SetPolygons({});
     }

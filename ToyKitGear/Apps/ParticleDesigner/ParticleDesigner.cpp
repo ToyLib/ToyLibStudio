@@ -52,7 +52,9 @@ struct Workspace final : studio::assets::Editor
     float yaw = .55f, pitch = .3f, distance = 5;
     gear::ImGuiSystem::PanelHandle panel, controls;
 
-    Workspace(toy::Application& owner, const studio::assets::Key& key) : app(owner), project{key.game}
+    Workspace(toy::Application& owner, const studio::assets::Key& key) : app(owner), project{key.game} {}
+
+    void Start(const studio::assets::Key& key) override
     {
         Resume();
         Try([&] {
@@ -63,6 +65,7 @@ struct Workspace final : studio::assets::Editor
             }
             else New();
         });
+        if (!key.logical.empty() && File() != key.logical) throw std::runtime_error(status);
     }
 
     void Tick(float) override
@@ -88,7 +91,7 @@ struct Workspace final : studio::assets::Editor
         controls.reset();
         panel.reset();
         RemovePreview();
-        actor->DestroyActor();
+        if (actor) actor->DestroyActor();
         actor = nullptr;
     }
 

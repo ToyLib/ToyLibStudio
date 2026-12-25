@@ -17,6 +17,7 @@ struct Editor
     virtual void Input(const toy::InputState&) {}
     virtual toy::SimulationMode Mode() const { return toy::SimulationMode::Running; }
     virtual void Suspend() = 0;
+    virtual void Start(const Key&) { Resume(); }
     virtual void Resume() = 0;
     virtual fs::path File() const = 0;
     virtual void Commands() {}

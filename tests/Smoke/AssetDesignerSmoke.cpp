@@ -31,6 +31,13 @@ int main(int argc, char** argv)
     auto driver = gui.RegisterPanel([&] {
         if (++frame % 4) return;
         int step = frame / 4 - 1;
+        if (step == 1)
+        {
+            CHECK(app.ActiveFile() == files[1]);
+            app.Open(game, "KitGear/Objects/MissingPreviewFixture.json");
+            return;
+        }
+        if (step > 1) --step;
         int index = step < 5 ? step : 8 - step;
         CHECK(app.ActiveFile() == files.at(index));
         if (step < 4) app.Open(game, files.at(index+1));
@@ -45,5 +52,5 @@ int main(int argc, char** argv)
     app.RunLoop();
     driver.reset();
     app.Shutdown();
-    CHECK(frame >= 36);
+    CHECK(frame >= 40);
 }

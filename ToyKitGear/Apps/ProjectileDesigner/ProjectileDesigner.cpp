@@ -14,7 +14,6 @@ struct ProjectileEditor final : Editor
     {
         editor.game = key.game;
         if (!key.logical.empty()) editor.Open(Project{key.game}.Paths().Resolve(key.logical));
-        Resume();
     }
 
     void Resume() override
