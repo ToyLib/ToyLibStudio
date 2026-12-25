@@ -125,9 +125,20 @@ bool LuaEditor::Draw(std::string& text, float height, const LuaLanguage& languag
     ImGui::PushID(this);
     ImGui::PushID(mDocument);
     height = std::max(ImGui::GetFrameHeight(),height-SearchBar(text));
+    if (Focused() && !ImeOverlay::Composing() && ImGui::GetIO().KeyCtrl && !ImGui::GetIO().KeyAlt)
+    {
+        auto take = [&](ImGuiKey key) {
+            if (!ImGui::IsKeyPressed(key)) return false;
+            ImGui::SetKeyOwner(key,inputId,ImGuiInputFlags_LockThisFrame);
+            return true;
+        };
+        if (take(ImGuiKey_Equal) || take(ImGuiKey_KeypadAdd)) zoom = std::min(10,zoom+1);
+        if (take(ImGuiKey_Minus) || take(ImGuiKey_KeypadSubtract)) zoom = std::max(-4,zoom-1);
+        if (take(ImGuiKey_0) || take(ImGuiKey_Keypad0)) zoom = 0;
+    }
     // コードは桁がそろう等幅フォントで表示する。
     const auto& fonts = ImGui::GetIO().Fonts->Fonts;
-    ImGui::PushFont(fonts.Size > 1 ? fonts[1] : nullptr, lua_editor::FontSize);
+    ImGui::PushFont(fonts.Size > 1 ? fonts[1] : nullptr, lua_editor::FontSize+zoom*2.f);
     auto* parent = ImGui::GetCurrentWindow();
     const auto origin = ImGui::GetCursorScreenPos();
     const float fontSize = ImGui::GetFontSize();
@@ -155,9 +166,16 @@ bool LuaEditor::Draw(std::string& text, float height, const LuaLanguage& languag
     auto options = suggesting ? candidates() : LuaCandidates{};
     auto previous = cursor;
     ImGuiKeyData* consumed = nullptr;
+    if (Focused() && ImeOverlay::Composing())
+    {
+        // Candidate navigation belongs to the IME, including cancel/commit.
+        for (auto key : {ImGuiKey_UpArrow,ImGuiKey_DownArrow,ImGuiKey_Enter,ImGuiKey_KeypadEnter,
+                         ImGuiKey_Tab,ImGuiKey_Escape})
+            ImGui::SetKeyOwner(key,ImGui::GetID("##composition"),ImGuiInputFlags_LockThisFrame);
+    }
     if (Focused() && !ImeOverlay::Composing())
     {
-        if (io.KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_Slash)) input.key = '/';
+        if (io.KeyCtrl && !io.KeyAlt && ImGui::IsKeyPressed(ImGuiKey_Slash)) input.key = '/';
         if (io.KeyShift && ImGui::IsKeyPressed(ImGuiKey_Tab)) input.key = '\b';
         if (!options.empty() && !io.KeyShift && !io.KeyCtrl)
         {

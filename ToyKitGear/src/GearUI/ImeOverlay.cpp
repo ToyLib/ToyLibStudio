@@ -101,8 +101,12 @@ void ImeOverlay::Draw() const
 
     const float x = mImeData.InputPos.x + 1.0f;
     const float y = mImeData.InputPos.y;
-    const float width = ImGui::CalcTextSize(begin, end).x;
     const float height = mImeData.InputLineHeight;
+    auto* font = ImGui::GetFont();
+    auto measure = [&](const char* first, const char* last) {
+        return font->CalcTextSizeA(height, FLT_MAX, 0, first, last).x;
+    };
+    const float width = measure(begin,end);
 
     ImVec4 background = ImGui::GetStyleColorVec4(ImGuiCol_FrameBg);
     background.w = 1.0f;
@@ -111,7 +115,7 @@ void ImeOverlay::Draw() const
     drawList->AddRectFilled(
         ImVec2(x, y), ImVec2(x + width, y + height),
         ImGui::GetColorU32(background));
-    drawList->AddText(ImVec2(x, y), textColor, begin, end);
+    drawList->AddText(font, height, ImVec2(x, y), textColor, begin, end);
 
     // 下線 (選択中の文節は太線)
     const float underlineY = y + height - 1.0f;
@@ -124,13 +128,13 @@ void ImeOverlay::Draw() const
     }
 
     const char* selBegin = AdvanceChars(begin, end, mStart);
-    const float selX = x + ImGui::CalcTextSize(begin, selBegin).x;
+    const float selX = x + measure(begin,selBegin);
 
     if (mLength > 0)
     {
         const char* selEnd =
             AdvanceChars(selBegin, end, mLength);
-        const float selWidth = ImGui::CalcTextSize(selBegin, selEnd).x;
+        const float selWidth = measure(selBegin,selEnd);
 
         drawList->AddLine(
             ImVec2(selX, underlineY), ImVec2(selX + selWidth, underlineY),

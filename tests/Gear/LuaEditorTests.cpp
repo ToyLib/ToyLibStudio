@@ -144,6 +144,22 @@ void RunLuaEditorTests()
     io.AddKeyEvent(ImGuiMod_Ctrl,false);
     frame();
     CHECK(text == "one one");
+    for (bool mac : {false,true})
+    {
+        io.ConfigMacOSXBehaviors = mac;
+        auto modifier = mac ? ImGuiMod_Super : ImGuiMod_Ctrl;
+        open("日本語",9);
+        io.AddKeyEvent(modifier,true);
+        press(ImGuiKey_Equal);
+        CHECK(editor.ZoomSteps() == 1);
+        press(ImGuiKey_Minus);
+        press(ImGuiKey_Minus);
+        CHECK(editor.ZoomSteps() == -1);
+        press(ImGuiKey_0);
+        io.AddKeyEvent(modifier,false);
+        frame();
+        CHECK(editor.ZoomSteps() == 0 && text == "日本語");
+    }
     ImGui::DestroyContext(context);
     ImGui::SetCurrentContext(previous);
 }
