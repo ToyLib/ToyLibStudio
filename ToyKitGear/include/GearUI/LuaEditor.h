@@ -11,6 +11,7 @@ public:
     void Open(const std::string& text);
     bool Draw(std::string& text, float height, const LuaLanguage& language = {});
     void Jump(int line);
+    void Insert(size_t offset, std::string value);
     void Seek(size_t offset) { seek = int(offset); selectTo = seek; }
     int ZoomSteps() const { return zoom; }
     size_t Cursor() const { return cursor; }

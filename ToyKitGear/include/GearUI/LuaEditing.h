@@ -50,12 +50,14 @@ inline bool Code(const LuaSource& source, View text, size_t p)
 inline std::pair<size_t,size_t> Match(const LuaSource& source, View text, size_t p)
 {
     if (p && p <= text.size() && pairs.find(text[p-1]) != View::npos) --p;
-    if (p < text.size())
+    if (p < text.size() && pairs.find(text[p]) != View::npos)
     {
-        for (auto& line : source.lines)
+        if (text[p] == '\'' || text[p] == '"')
         {
-            if (line.offset > p) break;
-            for (auto s : line.spans)
+            auto it = std::upper_bound(source.lines.begin(), source.lines.end(), p,
+                [](size_t pos, const auto& line) { return pos < line.offset; });
+            if (it == source.lines.begin()) return {View::npos,View::npos};
+            for (auto s : (it-1)->spans)
                 if (s.kind == LuaSource::Kind::String && !s.continuation && s.begin+1 < s.end &&
                     (p == s.begin || p+1 == s.end) && text[s.begin] == text[s.end-1])
                     return {s.begin, s.end-1};

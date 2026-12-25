@@ -15,6 +15,7 @@ using LuaCandidates = std::vector<LuaCompletion>;
 struct LuaLanguage
 {
     std::function<std::string(std::string_view, size_t, std::string_view)> help;
+    std::function<void(std::string_view, const LuaSource&)> changed;
     std::function<LuaCandidates(std::string_view, size_t, const LuaSource&)> complete;
 };
 

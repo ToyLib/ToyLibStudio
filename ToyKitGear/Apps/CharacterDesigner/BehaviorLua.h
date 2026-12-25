@@ -22,7 +22,7 @@ public:
         mUsage = ScanActions(text, editor.Source());
     }
 
-    const ActionUsage& Assist(std::string& text, const rt::CharacterRegistry& registry)
+    const ActionUsage& Assist(const std::string& text, const rt::CharacterRegistry& registry)
     {
         if (ImGui::BeginCombo(Label("Insert hook"), Tr("Choose callback")))
         {
@@ -35,8 +35,7 @@ public:
                 if (ImGui::Selectable(hook.c_str()))
                 {
                     std::string args = hook == "onTick" ? ", dt" : hook == "onInput" ? ", input" : "";
-                    text.insert(pos, "function " + signature + "(ctx" + args + ")\n    \nend\n\n");
-                    Open(text);
+                    editor.Insert(pos, "function " + signature + "(ctx" + args + ")\n    \nend\n\n");
                 }
                 ImGui::EndDisabled();
             }
@@ -115,12 +114,13 @@ public:
                     if (std::string_view(signature).substr(0,signature.find('(')) == token) return "ctx:" + signature;
             return std::string{};
         };
-        language.complete = [&](std::string_view code, size_t pos, const auto& source) {
+        language.changed = [&](std::string_view code, const auto& source) {
             mUsage = ScanActions(code,source);
+        };
+        language.complete = [&](std::string_view code, size_t pos, const auto&) {
             return Candidates(code,pos,registry,actor);
         };
-        if (editor.Draw(text, height, language))
-            mUsage = ScanActions(text, editor.Source());
+        editor.Draw(text, height, language);
     }
 };
 }

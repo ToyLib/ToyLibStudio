@@ -1,7 +1,7 @@
 # ToyLua と Behavior Designer の Lua エディタ共通化
 
 基点は main の `67350e61`。作業ブランチは `feature/shared-lua-editor`。
-この文書は実装計画。各段階でビルドと関連テストを実行し、段階ごとにコミットする。
+第1〜9段階を実装済み。依存方向は ToyLua → GearUI とし、命令の定義と実行環境は ToyLua が保持する。
 
 ## 目的と境界
 
@@ -93,3 +93,15 @@ ImGui コンテキスト再生成時には古い ID、フォントや内部状�
   両画面で日本語入力、補完、エラー行移動、スクロール、倍率変更、リサイズ、再起動後の保存内容を確認する。
   macOS の Cmd と Windows / Linux の Ctrl、異なる DPI の実機確認は実施範囲を記録する。
 - 既存 JSON・Lua に差分がなく、通常のゲーム実行と UI 非依存の解析が維持されていることを確認する。
+
+## 第9段階の確認記録
+
+- macOS で CMake の通常構成と `TOY_BUILD_STUDIO=OFF` の GameApp、Xcode の ToyLibStudio Debug をビルドした。
+- 関連 CTest 19 件が成功。GearConfigTests は既存の一時フォルダ `StudioInit_0` と衝突したため、
+  新しい TMPDIR を指定して全19件を再実行した。翻訳監査と LuaActionScan を使う BehaviorInventory も含む。
+- GL と VK で DesignerPreviewSmoke、AssetDesignerSmoke、OverlaySmoke、ToyLuaPreviewSmoke が成功。
+  AssetDesigner と Overlay は専用ウィンドウと埋め込みの両方を実行した。
+- ToyLua のソフトウェア描画で 820×640、1280×800、1920×1080 にリサイズし、本文領域の拡張を確認。
+  一時 Workspace で UTF-8 の日本語入力、自動保存、プレビュー用の中断・復帰、再生成後の再読込を確認した。
+- Cmd と Ctrl は ImGui の入力イベントで検証した。Windows / Linux 実機、異なる DPI のモニター間移動、
+  両画面での OS の日本語 IME 変換と候補位置の目視確認は未実施。

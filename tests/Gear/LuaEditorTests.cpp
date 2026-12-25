@@ -144,6 +144,22 @@ void RunLuaEditorTests()
     io.AddKeyEvent(ImGuiMod_Ctrl,false);
     frame();
     CHECK(text == "one one");
+    open("return State",0);
+    editor.Insert(0,"-- 日本語\n");
+    frame();
+    frame();
+    CHECK(text == "-- 日本語\nreturn State");
+    io.AddKeyEvent(ImGuiMod_Ctrl,true);
+    press(ImGuiKey_Z);
+    io.AddKeyEvent(ImGuiMod_Ctrl,false);
+    frame();
+    CHECK(text == "return State");
+    open("other",5);
+    io.AddKeyEvent(ImGuiMod_Ctrl,true);
+    press(ImGuiKey_Z);
+    io.AddKeyEvent(ImGuiMod_Ctrl,false);
+    frame();
+    CHECK(text == "other");
     for (bool mac : {false,true})
     {
         io.ConfigMacOSXBehaviors = mac;

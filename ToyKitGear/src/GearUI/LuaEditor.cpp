@@ -30,6 +30,15 @@ bool LuaEditor::Focused() const
     return inputId && ImGui::GetActiveID() == inputId;
 }
 
+// Apply external insertions in the input callback, just like replacements.
+void LuaEditor::Insert(size_t offset, std::string value)
+{
+    Seek(offset);
+    replaceTo = seek;
+    pending = std::move(value);
+    selectTo = seek + int(pending.size());
+}
+
 void LuaEditor::Jump(int line)
 {
     if (line > 0 && !mSource.lines.empty())
@@ -219,7 +228,8 @@ bool LuaEditor::Draw(std::string& text, float height, const LuaLanguage& languag
                 }
                 return 0;
             }
-            if (auto c = context.accept)
+            if (auto c = context.accept; c && c->end <= size_t(data->BufTextLen) &&
+                c->begin <= c->end && c->caret <= c->insert.size()+size_t(data->BufTextLen)-c->end)
             {
                 int at = int(c->begin+c->caret);
                 editing::Replace(*data,int(c->begin),int(c->end),c->insert,at,at);
@@ -228,6 +238,11 @@ bool LuaEditor::Draw(std::string& text, float height, const LuaLanguage& languag
                 editing::Edit(*data,editor.mSource,context.key);
             if (editor.seek >= 0)
             {
+                if (editor.replaceTo > data->BufTextLen)
+                {
+                    editor.replaceTo = -1;
+                    editor.pending.clear();
+                }
                 if (editor.replaceTo >= 0)
                 {
                     editing::Replace(*data,editor.seek,editor.replaceTo,editor.pending,editor.selectTo,editor.selectTo);
@@ -256,6 +271,7 @@ bool LuaEditor::Draw(std::string& text, float height, const LuaLanguage& languag
     if (edited)
     {
         mSource.Highlight(text);
+        if (language.changed) language.changed(text,mSource);
         mSource.error.clear();
         mSource.errorLine = 0;
         mCheckAt = ImGui::GetTime() + .2;
