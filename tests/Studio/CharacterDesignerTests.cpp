@@ -480,6 +480,9 @@ void StateParameterPanel()
         fs::remove(path);
         return log;
     };
+    using namespace toy::kit::gear;
+    const auto language = GetLanguage();
+    SetLanguage(Language::Japanese);
     const auto invalid = draw();
     CHECK(invalid.find("保存・再生できません") != std::string::npos);
     CHECK(invalid.find("合流距離を追従開始距離") != std::string::npos);
@@ -488,7 +491,11 @@ void StateParameterPanel()
     follow.implementation = "C++";
     const auto corrected = draw();
     CHECK(corrected.find("保存・再生できません") == std::string::npos);
-    CHECK(corrected.find("State parameters") < corrected.find("10.900"));
+    CHECK(corrected.find("状態パラメーター") < corrected.find("10.900"));
+    SetLanguage(Language::English);
+    const auto english = draw();
+    CHECK(english.find("State parameters") < english.find("10.900"));
+    CHECK(english.find("10.900") != std::string::npos);
     CHECK(corrected.find("10.900") != std::string::npos && corrected.find("12.000") != std::string::npos);
     actor = index.characters.at("Momotaro");
     graph = index.Effective(actor);
@@ -496,6 +503,11 @@ void StateParameterPanel()
     CHECK(locked.find("Save overrides") != std::string::npos);
     CHECK(locked.find("Add transition") == std::string::npos);
     CHECK(locked.find("TargetLocked") != std::string::npos);
+    SetLanguage(Language::Japanese);
+    const auto japanese = draw();
+    CHECK(japanese.find("差分を保存") != std::string::npos);
+    CHECK(japanese.find("遷移を追加") == std::string::npos);
+    SetLanguage(language);
 }
 
 void BehaviorViews()

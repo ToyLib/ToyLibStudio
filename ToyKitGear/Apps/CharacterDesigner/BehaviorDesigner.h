@@ -112,7 +112,7 @@ class BehaviorDesigner
 
     static void Choose(const char* label, std::string& value, const auto& items)
     {
-        if (!ImGui::BeginCombo(label, value.c_str()))
+        if (!ImGui::BeginCombo(Label(label), value.c_str()))
         {
             return;
         }
@@ -1115,15 +1115,15 @@ class BehaviorDesigner
         {
             ImGui::TextDisabled("%s", Tr("C++  /  Read-only transitions"));
             BehaviorTip(Tr(StructureTip));
-            constexpr const char* operations[] = {"Change", "Push", "Pop", "Reset"};
+            constexpr const char* operations[] = {"Change", "Push", "Pop", "Reset##State"};
             for (const auto& rule : draft.transitions)
             {
                 if (rule.from != "*" && rule.from != draft.states[selected].id)
                 {
                     continue;
                 }
-                ImGui::TextWrapped("%s%s  →  %s %s", rule.from == "*" ? "[All] " : "",
-                    rule.name.c_str(), operations[int(rule.operation)], rule.to.c_str());
+                ImGui::TextWrapped("%s%s  →  %s %s", rule.from == "*" ? Tr("[All] ") : "",
+                    rule.name.c_str(), Tr(operations[int(rule.operation)]), rule.to.c_str());
                 BehaviorTip(Tr(StructureTip));
             }
             return;
@@ -1156,8 +1156,8 @@ class BehaviorDesigner
             ImGui::PushID(i);
             const int before = previous;
             previous = i;
-            if (!ImGui::TreeNode("Rule", "%s%s  ->  %s", r.from == "*" ? "[All] " : "",
-                                 r.name.c_str(), r.operation == rt::Operation::Pop ? "Pop" : r.to.c_str()))
+            if (!ImGui::TreeNode("Rule", "%s%s  ->  %s", r.from == "*" ? Tr("[All] ") : "",
+                                 r.name.c_str(), r.operation == rt::Operation::Pop ? Tr("Pop") : r.to.c_str()))
             {
                 ImGui::PopID();
                 continue;
@@ -1646,7 +1646,7 @@ public:
         const auto& status = !issue.empty() ? issue : !message.empty() ? message : registry.catalogStatus;
         if (status.empty() || (Dirty() && status == "Saved"))
         {
-            ImGui::TextDisabled(Dirty() ? "Unsaved" : "Ready");
+            ImGui::TextDisabled("%s", Dirty() ? Tr("Unsaved") : Tr("Ready"));
         }
         else
         {
@@ -1655,7 +1655,7 @@ public:
                 ImGui::OpenPopup("Status");
             }
             ImGui::SameLine();
-            ImGui::TextUnformatted(status.c_str());
+            ImGui::TextUnformatted(status == "Saved" ? Tr("Saved") : status.c_str());
             if (ImGui::BeginPopup("Status"))
             {
                 ImGui::PushTextWrapPos(420);
@@ -1663,7 +1663,7 @@ public:
                 {
                     if (!text->empty())
                     {
-                        ImGui::TextUnformatted(text->c_str());
+                        ImGui::TextUnformatted(*text == "Saved" ? Tr("Saved") : text->c_str());
                     }
                 }
                 ImGui::PopTextWrapPos();

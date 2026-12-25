@@ -32,7 +32,7 @@ endif()
 if(NOT TOY_BUILD_GAMEAPP)
     return()
 endif()
-add_regression_tests(Gear GearEditor SceneEditor HudEditor Layout)
+add_regression_tests(Gear GearEditor SceneEditor HudEditor Layout Text)
 target_link_libraries(GearTests PRIVATE GearDebug)
 add_regression_tests(Launcher ToyGen ActiveGames LaunchMode)
 target_sources(LauncherTests PRIVATE ../Studio/Launcher/Launcher.cpp
@@ -63,6 +63,8 @@ add_test(NAME ManualRound COMMAND ManualSmoke)
 
 # Keep Python optional for normal game builds.
 if(Python3_Interpreter_FOUND)
+    add_test(NAME GearTranslationAudit
+        COMMAND Python3::Interpreter -B "${CMAKE_CURRENT_SOURCE_DIR}/Gear/translation_audit.py")
     set(manual_dir "${CMAKE_CURRENT_BINARY_DIR}/manual")
     set(manual_docs "${CMAKE_CURRENT_SOURCE_DIR}/../doc")
     set(manual_tools "${CMAKE_CURRENT_SOURCE_DIR}/../tools/Scripts")

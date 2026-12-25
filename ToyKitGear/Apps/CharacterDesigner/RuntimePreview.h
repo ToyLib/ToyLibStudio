@@ -204,13 +204,13 @@ public:
         }
         registry.console = &console;
         registry.onResult = [this](const std::string& id, rt::ActionResult result, const char* reason) {
-            const auto label = result == rt::ActionResult::Started ? "Started" :
-                               result == rt::ActionResult::Rejected ? "Rejected" : "Unavailable";
+            const auto label = result == rt::ActionResult::Started ? Tr("Started") :
+                               result == rt::ActionResult::Rejected ? Tr("Rejected") : Tr("Unavailable");
             lastAction = actor ? actor->Machine().Current() + " / " : "";
             lastAction += id + "  /  " + label;
             if (auto it = registry.actions.find(id); it != registry.actions.end() && !it->second.Executable())
             {
-                lastAction += " (requires " + it->second.service + ")";
+                lastAction += Tr(" (requires ") + it->second.service + ")";
             }
             else if (*reason)
             {
