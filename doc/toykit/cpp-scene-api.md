@@ -67,7 +67,7 @@ ScenarioDesc MakeTalk()
     line.speaker = "師匠";
     line.text = "雪原へ行くか？";
     line.choices = {"行く", "まだ行かない"};
-    line.routes = {{.event = "OniTaiji.GoSnow"}, {}};
+    line.routes = {{.emission = EventEmissionDesc{.event = "OniTaiji.GoSnow"}}, {}};
     return talk;
 }
 // キャラクターの生成関数と配置はゲーム側で用意する。

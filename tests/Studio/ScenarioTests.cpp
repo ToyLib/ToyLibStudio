@@ -45,7 +45,7 @@ void EquivalentSignals()
                                   .fields={{"score",EventFieldType::Integer}}});
     const EventPayload payload{{"score",7}};
     ScenarioDesc code{.eventID="Result", .start="start"};
-    code.lines["start"] = {.text="Done", .routes={{"","Test.Result",payload}}};
+    code.lines["start"] = {.text="Done", .routes={{.emission=EventEmissionDesc{"Test.Result",payload}}}};
     const auto json = ParseScenario(R"({"eventID":"Result","start":"start","nodes":[
         {"id":"start","text":"Done","event":"Test.Result","payload":{"score":7}}]})");
     PhaseDocument phases;
@@ -82,7 +82,7 @@ void EquivalentSignals()
         return false;
     };
     CHECK(rejects([&] { definitions.Build().Make("Test.Result",{{"score",7.0}}); }));
-    draft.data.nodes.front().routes.front().payload["score"] = 7.0;
+    draft.data.nodes.front().routes.front().emission->payload["score"] = 7.0;
     auto invalid = ParseScenario(ScenarioJson(draft.data));
     CHECK(rejects([&] { ValidateEventReferences(ProjectEvents(game),invalid); }));
     CHECK(rejects([&] { draft.Save(ProjectEvents(game)); }));
@@ -414,7 +414,7 @@ void IntegratedWorkspace()
     // 保存済み台本が外部で変更された場合、参照先の不正な発行を検出し、フェーズを書き換えない。
     const auto before = ReadPhases(talk.phases.draft.file);
     auto invalidTalk = talk.doc.data;
-    invalidTalk.nodes.front().routes.front().event = "Missing.Event";
+    invalidTalk.nodes.front().routes.front().emission = EventEmissionDesc{"Missing.Event"};
     std::ofstream(talk.doc.file) << ScenarioJson(invalidTalk);
     bool refused = false;
     try { talk.phases.draft.Save(talk.entries,talk.project.CurrentEvents()); }
@@ -601,22 +601,22 @@ void Scenarios()
     const auto& offer = talk.lines.at(reply.routes.front().next);
     CHECK(offer.choices.size() == 2);
     CHECK(offer.defaultChoice == 1 && offer.choices.at(offer.defaultChoice) == "まだ行かない");
-    CHECK(offer.routes.at(0).event == "OniTaiji.GoSnow");
+    CHECK(offer.routes.at(0).emission->event == "OniTaiji.GoSnow");
     const auto& later = talk.lines.at(offer.routes.at(1).next);
-    CHECK(later.routes.front().next.empty() && later.routes.front().event.empty());
+    CHECK(later.routes.front().next.empty() && !later.routes.front().emission);
 
     const auto& snow = catalog.Get("SnowMasterTalk");
     const auto& back = snow.lines.at(snow.start);
     CHECK(back.speaker == "師匠" && back.choices.size() == 2);
     CHECK(back.defaultChoice == 0);
-    CHECK(back.routes.at(0).event == "OniTaiji.GoField");
+    CHECK(back.routes.at(0).emission->event == "OniTaiji.GoField");
     const auto& stay = snow.lines.at(back.routes.at(1).next);
-    CHECK(stay.routes.front().event.empty() && stay.routes.front().next.empty());
+    CHECK(!stay.routes.front().emission && stay.routes.front().next.empty());
 
     const auto& story = catalog.Get("Story");
     const auto& narration = story.lines.at(story.start);
     CHECK(narration.Message() == narration.text);
-    CHECK(narration.routes.at(0).event.empty());
+    CHECK(!narration.routes.at(0).emission);
     CHECK(narration.routes.at(1).next == story.start);
 
     for (auto nodes : {
@@ -796,7 +796,7 @@ void ScenarioEditing()
     nodes[i].routes[0].next = "opening";
     draft.data.AddChoice(i);
     nodes[i].choices[1] = "終わる";
-    nodes[i].routes[1].event = "Test.Done";
+    nodes[i].routes[1].emission = EventEmissionDesc{"Test.Done"};
     nodes[i].defaultChoice = 1;
     draft.Save(ScenarioEventsForTests());
     CHECK(!draft.Dirty() && fs::exists(file.string() + ".bak01"));
@@ -804,13 +804,13 @@ void ScenarioEditing()
     CHECK(saved.start == "opening" && saved.lines.at("opening").routes.front().next == "reply");
     CHECK(saved.lines.at("offer").routes.at(1).next == "return");
     CHECK(saved.lines.at("node1").defaultChoice == 1);
-    CHECK(saved.lines.at("node1").routes.at(1).event == "Test.Done");
+    CHECK(saved.lines.at("node1").routes.at(1).emission->event == "Test.Done");
     draft.Open(file);
     CHECK(ParseScenarioDocument(ScenarioJson(draft.data)) == draft.data);
     CHECK(draft.data.nodes.at(i).editorPos->at(1) == 25);
     auto& node = draft.data.nodes[i];
     draft.data.MoveChoiceUp(i, 1);
-    CHECK(node.defaultChoice == 0 && node.routes[0].event == "Test.Done");
+    CHECK(node.defaultChoice == 0 && node.routes[0].emission->event == "Test.Done");
     draft.data.MoveChoiceUp(i, 1);
     CHECK(node.defaultChoice == 1);
     draft.data.AddChoice(i);
@@ -868,7 +868,7 @@ void NewScenarioAndPreview()
     opening.text = "準備はいいか？";
     opening.speaker = "師匠";
     opening.choices = {"行く", "もう一度", "やめる"};
-    opening.routes = {{"", "OniTaiji.GoSnow"}, {"start", ""}, {}};
+    opening.routes = {{.emission=EventEmissionDesc{"OniTaiji.GoSnow"}}, {.next="start"}, {}};
     Preview preview;
     preview.Start(draft.data, ScenarioEventsForTests());
     CHECK(preview.Line().Message() == "師匠「準備はいいか？」");

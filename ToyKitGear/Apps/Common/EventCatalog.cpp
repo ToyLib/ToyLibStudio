@@ -27,7 +27,12 @@ std::string CatalogReference::DisplayLocation() const
 {
     if (line) return source + ":" + std::to_string(line);
     std::string label = source + " / " + location.ownerID;
-    if (use == EventUse::Scenario) return label + " #" + std::to_string(location.routeIndex+1);
+    if (use == EventUse::Scenario)
+    {
+        label += " #" + std::to_string(location.routeIndex+1);
+        if (scope) label += std::string(" [") + ToString(*scope) + "]";
+        return label;
+    }
     return label + " → " + location.targetID;
 }
 

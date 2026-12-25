@@ -56,14 +56,9 @@ inline const EventDesc* EventMenu(const EventRegistry& registry, std::string_vie
             }
             if (open && visible)
             {
-                const bool address = desc.defaultScope == EventScope::Self || desc.defaultScope == EventScope::Target;
-                const bool enabled = use != EventUse::Scenario || !address;
-                if (ImGui::MenuItem(name.c_str(),nullptr,name == current,enabled)) selected = &desc;
-                if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
-                {
-                    if (!enabled) ImGui::SetTooltip("%s", Tr("Requires a character address."));
-                    else if (!desc.description.empty()) ImGui::SetTooltip("%s",desc.description.c_str());
-                }
+                if (ImGui::MenuItem(name.c_str(),nullptr,name == current)) selected = &desc;
+                if (ImGui::IsItemHovered() && !desc.description.empty())
+                    ImGui::SetTooltip("%s",desc.description.c_str());
             }
             ++it;
         } while (it != definitions.end() && it->first.starts_with(prefix));

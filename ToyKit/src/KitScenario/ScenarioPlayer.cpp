@@ -82,13 +82,13 @@ ScenarioRoute Route(const Json& item)
     }
     if (item.contains("event"))
     {
-        route.event = Required(item, "event");
+        auto& emission = route.emission.emplace();
+        emission.event = Required(item, "event");
+        if (item.contains("payload")) emission.payload = detail::ReadFields(item.at("payload"));
+        if (item.contains("scope")) emission.scope = ParseEventScope(Required(item,"scope"));
     }
-    if (item.contains("payload"))
-    {
-        if (route.event.empty()) throw std::invalid_argument("Scenario payload requires event");
-        route.payload = detail::ReadFields(item.at("payload"));
-    }
+    else if (item.contains("payload") || item.contains("scope"))
+        throw std::invalid_argument("Scenario payload or scope requires event");
     return route;
 }
 } // namespace
@@ -109,7 +109,7 @@ static ScenarioDocument DecodeScenario(const std::string& json)
     {
         // editorPos は Game Flow Designer のノード配置で、ゲームでは使わない。
         detail::CheckKeys(item, {"id", "speaker", "text", "environment", "camera", "choices",
-                                 "next", "event", "payload", "defaultChoice", "editorPos"});
+                                 "next", "event", "payload", "scope", "defaultChoice", "editorPos"});
         const auto id = Required(item, "id");
         auto& line = result.nodes.emplace_back();
         line.id = id;
@@ -139,13 +139,13 @@ static ScenarioDocument DecodeScenario(const std::string& json)
         if (item.contains("choices"))
         {
             const auto& choices = item.at("choices").get_ref<const Json::array_t&>();
-            if (choices.empty() || item.contains("next") || item.contains("event") || item.contains("payload"))
+            if (choices.empty() || item.contains("next") || item.contains("event") || item.contains("payload") || item.contains("scope"))
             {
                 throw std::runtime_error("Invalid scenario choices: " + id);
             }
             for (const auto& choice : choices)
             {
-                detail::CheckKeys(choice, {"text", "next", "event", "payload"});
+                detail::CheckKeys(choice, {"text", "next", "event", "payload", "scope"});
                 line.choices.push_back(Required(choice, "text"));
                 line.routes.push_back(Route(choice));
             }
@@ -199,8 +199,13 @@ std::string ScenarioJson(const ScenarioDocument& document)
     Json root{{"eventID", document.eventID}, {"start", document.start}};
     auto writeRoute = [](Json& item, const ScenarioRoute& route) {
         if (!route.next.empty()) item["next"] = route.next;
-        if (!route.event.empty()) item["event"] = route.event;
-        if (!route.payload.empty()) item["payload"] = detail::WriteFields(route.payload);
+        if (route.emission)
+        {
+            const auto& emission = *route.emission;
+            item["event"] = emission.event;
+            if (!emission.payload.empty()) item["payload"] = detail::WriteFields(emission.payload);
+            if (emission.scope) item["scope"] = ToString(*emission.scope);
+        }
     };
     for (const auto& node : document.nodes)
     {
@@ -371,11 +376,15 @@ void ScenarioDesc::Validate() const
         }
         for (const auto& route : line.routes)
         {
-            if (route.event.empty() && !route.payload.empty())
-                throw std::invalid_argument("Scenario payload requires event: " + id);
-            if (!route.event.empty() && !EventDesc::ValidName(route.event))
-                throw std::runtime_error("Invalid scenario event: " + route.event);
-            if (!route.next.empty() && !route.event.empty())
+            if (route.emission)
+            {
+                const auto& emission = *route.emission;
+                if (!EventDesc::ValidName(emission.event))
+                    throw std::runtime_error("Invalid scenario event: " + emission.event);
+                if (emission.scope)
+                    EventRegistry::ValidateAddress(Event{.name=emission.event,.scope=*emission.scope});
+            }
+            if (!route.next.empty() && route.emission)
             {
                 throw std::runtime_error("A scenario route cannot have both next and event");
             }
@@ -518,7 +527,7 @@ void ScenarioPlayer::Play(EventBus& bus, Present present, ScenarioDesc scenario,
     mOnEnd = [&bus, id = mScenario.eventID, done = std::move(onEnd), defer = std::move(defer)](const ScenarioRoute& route) {
         auto finish = [&bus, id, route, done] {
             bus.EmitSignal(Events::Scenario::Finished, {{"eventID", id}});
-            if (!route.event.empty()) bus.EmitSignal(EventEmissionDesc{route.event,route.payload,{}});
+            if (route.emission) bus.EmitSignal(*route.emission);
             if (done) done();
         };
         if (defer) defer(std::move(finish));

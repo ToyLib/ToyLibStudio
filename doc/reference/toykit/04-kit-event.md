@@ -80,7 +80,7 @@ Game Flow Designer または Character Designer でゲームを選び、**イベ
 
 シーン遷移は Game と Scene、フェーズ遷移はさらに Phase を受け取ります。Self、Target、Broadcast は個体への配送です。ToyKit の `ReachesSceneTransitions` と `ReachesPhaseTransitions` は実際に送る範囲を判定します。Gear は同じ規則で既定の配送範囲を絞り込みます。
 
-C++ の Behavior で `ctx.EmitSignal({.event="Trial.Ready", .scope=EventScope::Scene})`、Lua で `ctx:emitSignal("Trial.Ready", "Scene")` のように上書きする場合は、**配送範囲の上書きが必要な候補も表示** を使います。`ScopeMismatch` による警告は保存を妨げません。台本の発行は定義の既定値を使います。遷移条件そのものは配送範囲を変更しません。
+C++ の Behavior で `ctx.EmitSignal({.event="Trial.Ready", .scope=EventScope::Scene})`、Lua で `ctx:emitSignal("Trial.Ready", "Scene")` のように上書きする場合は、**配送範囲の上書きが必要な候補も表示** を使います。`ScopeMismatch` による警告は保存を妨げません。台本の通常行と選択肢では `event` とともに `scope` を指定できます。省略時は定義の既定値を使い、保存時も省略します。台本で使える送信範囲は Game、Scene、Phase、Broadcast です。Self と Target は発行元または対象の個体が必要なため、台本での有効な送信範囲にはできません。遷移条件そのものは配送範囲を変更しません。
 
 ## EventBus で配送する
 

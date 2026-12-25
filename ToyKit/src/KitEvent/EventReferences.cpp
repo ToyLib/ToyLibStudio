@@ -11,7 +11,7 @@ void EventReference::Validate(const EventRegistry& registry) const
     {
         case EventUse::SceneTransition:
         case EventUse::PhaseTransition: EventFilter{name, fields, count}.Validate(&registry); break;
-        case EventUse::Scenario: EventRegistry::ValidateAddress(registry.Make(name, fields)); break;
+        case EventUse::Scenario: registry.Make(EventEmissionDesc{name,fields,scope}); break;
         case EventUse::Signal:
         case EventUse::Slot: registry.Get(name); break;
     }
@@ -56,9 +56,9 @@ std::vector<EventReference> CollectEventReferences(const ScenarioDesc& scenario)
         for (size_t i = 0; i < line.routes.size(); ++i)
         {
             const auto& route = line.routes[i];
-            if (!route.event.empty())
-                refs.push_back({route.event, EventUse::Scenario, route.payload,
-                                1, {id,{},static_cast<int>(i),scenario.eventID}});
+            if (route.emission)
+                refs.push_back({route.emission->event, EventUse::Scenario, route.emission->payload,
+                                1, {id,{},static_cast<int>(i),scenario.eventID},route.emission->scope});
         }
     return refs;
 }

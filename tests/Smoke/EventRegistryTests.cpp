@@ -182,7 +182,7 @@ void EventDocuments()
         CHECK(reads == 1);
     };
     ScenarioDesc code{.eventID="Result", .start="a"};
-    code.lines["a"] = {.text="Done", .routes={{.event="Trial.Ready"}}};
+    code.lines["a"] = {.text="Done", .routes={{.emission=EventEmissionDesc{"Trial.Ready"}}}};
     validate(linked,code);
     FlowProject project{.flow=flow};
     project.scenarios.emplace("Result",code);
@@ -197,16 +197,16 @@ void EventDocuments()
     project.scenarios.emplace("Result",code);
     auto unused = code;
     unused.eventID = "Unused";
-    unused.lines.at("a").routes.front().event = "Trial.Unknown";
+    unused.lines.at("a").routes.front().emission->event = "Trial.Unknown";
     project.scenarios.emplace("Unused",unused);
     CHECK(Rejects([&] { project.Validate(bus.Registry()); }));
     validate(ParsePhases(PhasesJson(linked)),ParseScenario(ScenarioJson(scenario)));
-    code.lines.at("a").routes.front().event = "Trial.Unknown";
+    code.lines.at("a").routes.front().emission->event = "Trial.Unknown";
     CHECK(Rejects([&] { validate(linked,code); }));
-    code.lines.at("a").routes.front().event = "Trial.Finished";
+    code.lines.at("a").routes.front().emission->event = "Trial.Finished";
     CHECK(Rejects([&] { validate(linked,code); }));
     code.eventID = "Other";
-    code.lines.at("a").routes.front().event = "Trial.Ready";
+    code.lines.at("a").routes.front().emission->event = "Trial.Ready";
     CHECK(Rejects([&] { validate(linked,code); }));
     auto& when = phases.phases.at("A").transitions[0].when;
     int delivered = 0;
@@ -222,7 +222,7 @@ void EventDocuments()
     when.filter["time"] = 3;
     CHECK(Rejects([&] { ValidateEventReferences(bus.Registry(), phases); }));
     auto invalid = scenario.Build();
-    auto& payload = invalid.lines.at("a").routes[0].payload;
+    auto& payload = invalid.lines.at("a").routes[0].emission->payload;
     payload.erase("stars");
     CHECK(Rejects([&] { ValidateEventReferences(bus.Registry(), invalid); }));
     payload["stars"] = 1;

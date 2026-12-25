@@ -110,7 +110,7 @@ void Preview::Advance(size_t choice)
     }
     else
     {
-        event = route.event;
+        event = route.emission ? route.emission->event : std::string{};
         finished = true;
     }
 }

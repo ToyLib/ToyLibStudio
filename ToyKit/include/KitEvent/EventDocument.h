@@ -65,6 +65,7 @@ struct EventReference
     EventPayload fields;
     int count = 1;
     EventReferenceLocation location;
+    std::optional<EventScope> scope;
     bool operator==(const EventReference&) const = default;
     void Validate(const EventRegistry& registry) const;
     bool IsSignal() const { return use == EventUse::Signal || use == EventUse::Scenario; }

@@ -1,5 +1,5 @@
 #pragma once
-#include "KitEvent/Event.h"
+#include "KitEvent/EventDesc.h"
 
 #include <array>
 #include <optional>
@@ -19,8 +19,7 @@ struct ScenarioRoute
 {
     bool operator==(const ScenarioRoute&) const = default;
     std::string next;
-    std::string event;
-    EventPayload payload;
+    std::optional<EventEmissionDesc> emission;
 };
 
 struct ScenarioCamera

@@ -25,9 +25,9 @@ inline std::string Destination(const toy::kit::ScenarioRoute& route)
     {
         return " > " + route.next;
     }
-    if (!route.event.empty())
+    if (route.emission)
     {
-        return " ! " + route.event;
+        return " ! " + route.emission->event;
     }
     return Tr(" / End");
 }
@@ -526,29 +526,41 @@ struct Workspace
     void Route(toy::kit::ScenarioRoute& route)
     {
         const auto& registry = eventPanel.Registry();
-        const auto label = !route.event.empty() ? route.event : route.next.empty() ? Tr("End") : route.next;
+        const std::string current = route.emission ? route.emission->event : "";
+        const auto label = route.emission ? current : route.next.empty() ? Tr("End") : route.next;
         ImGui::SetNextItemWidth(-1);
         if (ImGui::BeginCombo("##route", label.c_str()))
         {
-            if (ImGui::Selectable(Label("End"), route.event.empty() && route.next.empty())) route = {};
+            if (ImGui::Selectable(Label("End"), !route.emission && route.next.empty())) route = {};
             if (ImGui::BeginMenu(Label("Event")))
             {
-                if (auto* desc = toy::kit::gear::EventMenu(registry,route.event,toy::kit::EventUse::Scenario); desc && route.event != desc->name)
-                    route = {"",desc->name,toy::kit::gear::RequiredFields(*desc)};
+                if (auto* desc = toy::kit::gear::EventMenu(registry,current,toy::kit::EventUse::Scenario); desc && current != desc->name)
+                    route = {.emission=toy::kit::EventEmissionDesc{desc->name,toy::kit::gear::RequiredFields(*desc),{}}};
                 ImGui::EndMenu();
             }
             for (const auto& node : Nodes())
                 if (ImGui::Selectable(("> " + node.id).c_str(),route.next == node.id)) route = {.next=node.id};
             ImGui::EndCombo();
         }
-        if (route.event.empty()) return;
-        if (auto* desc = registry.Find(route.event))
+        if (!route.emission) return;
+        if (auto* desc = registry.Find(route.emission->event))
         {
-            if (desc->defaultScope == toy::kit::EventScope::Self || desc->defaultScope == toy::kit::EventScope::Target)
+            using toy::kit::EventScope;
+            auto& emission = *route.emission;
+            const auto defaultLabel = std::string(Tr("Default")) + " (" + toy::kit::ToString(desc->defaultScope) + ")";
+            if (ImGui::BeginCombo(Label("Scope"),emission.scope ? toy::kit::ToString(*emission.scope) : defaultLabel.c_str()))
+            {
+                if (ImGui::Selectable(defaultLabel.c_str(),!emission.scope)) emission.scope.reset();
+                for (auto scope : {EventScope::Game,EventScope::Scene,EventScope::Phase,EventScope::Broadcast})
+                    if (ImGui::Selectable(toy::kit::ToString(scope),emission.scope == scope)) emission.scope = scope;
+                ImGui::EndCombo();
+            }
+            const auto scope = emission.scope.value_or(desc->defaultScope);
+            if (scope == EventScope::Self || scope == EventScope::Target)
                 toy::kit::gear::EventProblem(Tr("Requires a character address."));
-            toy::kit::gear::EditEventFields(*desc,route.payload,true);
+            toy::kit::gear::EditEventFields(*desc,emission.payload,true);
         }
-        else toy::kit::gear::EventProblem(std::string(Tr("Undefined event"))+"  "+route.event);
+        else toy::kit::gear::EventProblem(std::string(Tr("Undefined event"))+"  "+route.emission->event);
     }
 
     void Environment(toy::kit::ScenarioNode& node)
@@ -1004,7 +1016,7 @@ struct Workspace
             text(59,IM_COL32(188,202,220,255),node.text);
             draw->AddLine(at(10,85),at(width-10,85),IM_COL32(67,84,106,255));
             auto row = [&](toy::kit::ScenarioRoute& route, int n, const std::string& title) {
-                auto color = !route.event.empty() ? gold : blue;
+                auto color = route.emission ? gold : blue;
                 text(96+26*n,color,title + Destination(route));
                 draw->AddCircleFilled(at(width,105+26*n),4*zoom,color);
             };

@@ -1317,6 +1317,7 @@
 {"New event definition", "新規イベント定義"},
 {"Standard events", "標準イベント"},
 {"Description", "説明"},
+{"Scope", "送信範囲"},
 {"Default scope", "既定の送信範囲"},
 {"Delete definition", "定義を削除"},
 {"Saved references", "保存済みの参照"},

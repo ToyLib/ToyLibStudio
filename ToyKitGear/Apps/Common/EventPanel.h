@@ -83,7 +83,7 @@ class EventPanel
         {
             if (!name.empty() && name != ref.name) continue;
             auto issue = ref.Issue(registry);
-            if (issue.empty() && ScopeMismatch(ref.use,registry.Get(ref.name).defaultScope))
+            if (issue.empty() && ScopeMismatch(ref.use,ref.scope.value_or(registry.Get(ref.name).defaultScope)))
                 issue = Tr("This transition requires an explicit scope override.");
             if (name.empty() && problemsOnly && issue.empty()) continue;
             const auto location = ref.DisplayLocation();

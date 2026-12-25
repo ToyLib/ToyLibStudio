@@ -895,7 +895,7 @@ void DialoguePlayback()
     CHECK(signals.size() == 2);
 
     ScenarioDesc code{.eventID = "Intro", .start = "start"};
-    code.lines["start"] = {.text = "From C++", .routes = {{.event = "Test.CodeEnd"}}};
+    code.lines["start"] = {.text = "From C++", .routes={{.emission=EventEmissionDesc{"Test.CodeEnd"}}}};
     auto rejects = [&](const ScenarioDesc& scenario) {
         try { scene.RegisterScenario(scenario); }
         catch (const std::exception&) { return true; }
