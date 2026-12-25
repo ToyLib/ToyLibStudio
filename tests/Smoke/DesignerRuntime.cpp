@@ -64,6 +64,42 @@ void CheckDesignerRuntime(toy::Application& app)
     }
     action_tests::Check(app, guide);
     {
+        const auto root = dir / "OniTaiji";
+        fs::create_directories(root / "KitGear/Generated");
+        fs::create_directories(root / "KitGear/Scripts/Behaviors");
+        fs::copy_file(fs::path(__FILE__).parent_path().parent_path().parent_path() /
+            "Game/OniTaiji/KitGear/Generated/CharacterAPI.json", rt::CharacterRegistry::CatalogPath(root));
+        auto data = guide;
+        data.role = CharacterRole::Player;
+        SaveScript(root, "Heal.lua", R"(
+            local M = {}
+            function M:onEnter(ctx)
+                local result, h = ctx:request("OniTaiji.Momotaro.Heal")
+                assert(result == "Started" and ctx:status(h) == "Running")
+                self.handle = h
+            end
+            function M:onTick(ctx, dt)
+                assert(ctx:status(self.handle) ~= "Failed")
+            end
+            return M
+        )", nullptr);
+        auto registry = rt::CharacterRegistry::ForProject(root, data);
+        BindPreviewActions(registry);
+        registry.behaviors["Test.Heal"] = {{"OniTaiji.Momotaro.Heal"}, {}, "Heal.lua"};
+        rt::StateGraph graph{data.stateGraph,"Test",{{"Test","Test.Heal",{},{}, "Lua"}},{}};
+        rt::CharacterRuntime caster(&app, data, {}, nullptr, registry, &graph);
+        caster.Update(.1f);
+        CHECK(caster.GetBehavior()->Diagnostic().empty());
+        CHECK(caster.Actions().Active().size() == 1);
+        auto& execution = caster.Actions().Active().begin()->second;
+        auto& simulated = dynamic_cast<SimulatedAction&>(*execution.instance);
+        CHECK(!simulated.estimated);
+        simulated.decision = rt::ActionStatus::Completed;
+        caster.Update(.1f);
+        CHECK(caster.Actions().Active().empty());
+        CHECK(caster.Actions().History().back().status == rt::ActionStatus::Completed);
+    }
+    {
         // Exercise the native-only path with no scripts, manifests or preset directory.
         const int before = toy::kit::LuaEngine::LiveStates();
         auto data = guide;
@@ -540,7 +576,7 @@ void CompareCourier(toy::Application& app, const toy::InputState& input)
         RuntimePreview view(app, game, toby, graph, index.characters.at("Guide"), Vector3(5,0,0));
         view.ProcessInput(input);
         CHECK(!view.Body().IsGrounded() && view.Body().GetVerticalVelocity() == 0);
-        CHECK(view.lastAction.find("StarRelay.Magnet  /  Rejected") != std::string::npos);
+        CHECK(view.lastAction.find(std::string("StarRelay.Magnet  /  ") + Tr("Rejected")) != std::string::npos);
         CHECK(view.lastAction.find("StarRelay.Pulse") != std::string::npos);
         auto registry = rt::CharacterRegistry::ForProject(game.game, toby);
         int count = 0;

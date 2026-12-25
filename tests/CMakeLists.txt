@@ -40,7 +40,7 @@ target_sources(LauncherTests PRIVATE ../Studio/Launcher/Launcher.cpp
 target_include_directories(LauncherTests PRIVATE "${CMAKE_SOURCE_DIR}/Studio" "${LUA_DIR}")
 target_link_libraries(LauncherTests PRIVATE GearDebug GearEditor StarRelayProject)
 if(TARGET StudioDocuments)
-    add_regression_tests(Studio StudioDocuments AssetBrowser GearConfig CharacterDesigner Scenario Environment)
+    add_regression_tests(Studio StudioDocuments AssetBrowser GearConfig CharacterDesigner Scenario Environment Standalone)
     target_link_libraries(StudioTests PRIVATE GearEditor)
     target_include_directories(StudioTests PRIVATE "${LUA_DIR}")
 endif()
