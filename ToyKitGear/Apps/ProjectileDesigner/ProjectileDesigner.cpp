@@ -1,28 +1,59 @@
-#include "Launcher/AssetLaunch.h"
-#include "Entry.h"
+#include "AssetDesigner/Editor.h"
 #include "GearUI/ImGuiSystem.h"
 #include "Editor.h"
 
-namespace studio {
-struct ProjectileDesigner::Workspace
+namespace studio::assets {
+struct ProjectileEditor final : Editor
 {
     projectile_editor::Editor editor;
     toy::kit::gear::ImGuiSystem::PanelHandle panel;
-    explicit Workspace(ProjectileDesigner& app) : editor(app)
+    History<std::pair<std::string, toy::kit::ProjectileAsset>> history;
+    bool restart = false;
+
+    ProjectileEditor(toy::Application& app, const Key& key) : editor(app)
     {
-        auto launch = std::exchange(toy::launcher::AssetLaunch::Current(), {});
-        if (!launch.game.empty())
-        {
-            editor.pending = launch.game;
-            editor.initialFile = launch.logical.filename();
-        }
-        panel = toy::kit::gear::ImGuiSystem::Get(app)->RegisterPanel([this] { editor.Draw(); });
+        editor.game = key.game;
+        if (!key.logical.empty()) editor.Open(Project{key.game}.Paths().Resolve(key.logical));
+        Resume();
     }
+
+    void Resume() override
+    {
+        editor.particles = toy::kit::ParticleIds(editor.app);
+        editor.RefreshScripts();
+        editor.play = restart;
+        panel = toy::kit::gear::ImGuiSystem::Get(editor.app)->RegisterPanel([this] {
+            editor.Draw(Sidebar());
+        });
+    }
+
+    void Suspend() override
+    {
+        restart = editor.effect != nullptr;
+        editor.Stop();
+        panel.reset();
+    }
+
+    void Commands() override
+    {
+        Changes(history, std::make_pair(editor.id, editor.asset), [&](const auto& state) {
+            editor.Stop();
+            editor.id = state.first;
+            editor.asset = state.second;
+        });
+    }
+
+    fs::path File() const override
+    {
+        if (editor.opened.empty()) return {};
+        return fs::path("KitGear/Projectiles") / editor.opened.filename();
+    }
+    bool Dirty() const override { return editor.Dirty(); }
+    void Tick(float dt) override { editor.Update(dt); }
 };
 
-ProjectileDesigner::ProjectileDesigner() = default;
-ProjectileDesigner::~ProjectileDesigner() = default;
-void ProjectileDesigner::InitGame() { workspace = std::make_unique<Workspace>(*this); }
-void ProjectileDesigner::UpdateGame(float dt) { workspace->editor.Update(dt); }
-void ProjectileDesigner::ShutdownGame() { workspace.reset(); }
+Tool MakeProjectile(toy::Application& app, const Key& key)
+{
+    return std::make_unique<ProjectileEditor>(app, key);
+}
 }

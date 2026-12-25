@@ -14,6 +14,7 @@ static Tool Create(toy::Application& app, const Key& key)
 {
     if (key.folder == "Objects") return MakeObject(app, key);
     if (key.folder == "Particles") return MakeParticle(app, key);
+    if (key.folder == "Projectiles") return MakeProjectile(app, key);
     throw std::runtime_error("Unknown asset type: " + key.folder);
 }
 

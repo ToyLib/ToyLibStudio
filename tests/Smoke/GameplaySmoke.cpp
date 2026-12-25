@@ -1987,7 +1987,6 @@ void CheckFlightEditor(toy::Application& app)
     const auto projection = app.GetRenderer()->GetProjectionMatrix();
     const auto view = app.GetRenderer()->GetViewMatrix();
     studio::projectile_editor::Editor editor(app);
-    editor.pending.clear();
     editor.game = root;
     editor.particles = ParticleIds(app);
     editor.Open("Game/OniTaiji/KitGear/Projectiles/Heal.json");

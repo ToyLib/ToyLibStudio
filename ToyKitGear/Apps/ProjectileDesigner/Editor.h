@@ -23,9 +23,8 @@ using toy::kit::gear::Tr;
 struct Editor
 {
     toy::Application& app;
-    std::vector<fs::path> games = FindGames();
-    fs::path game, opened, pending, initialFile;
-    std::vector<std::string> ids, particles;
+    fs::path game, opened;
+    std::vector<std::string> particles;
     std::string id, status, diagnostic;
     ProjectileAsset asset, baseline;
     bool Dirty() const { return id != opened.stem().string() || asset != baseline; }
@@ -42,7 +41,7 @@ struct Editor
 
     explicit Editor(toy::Application& owner) : app(owner)
     {
-        if (!games.empty()) pending = games.front();
+
     }
 
     fs::path Directory() const { return game / "KitGear" / "Projectiles"; }
@@ -119,7 +118,6 @@ struct Editor
         }
         originals = changes;
         RefreshScripts();
-        if (std::find(ids.begin(), ids.end(), id) == ids.end()) ids.push_back(id);
         opened = file;
         baseline = asset;
         status = Tr("Saved ") + id;
@@ -135,26 +133,6 @@ struct Editor
                 GearPaths::ValidId(entry.path().stem().string()))
                 scripts.push_back(entry.path().filename().string());
         std::sort(scripts.begin(), scripts.end());
-    }
-
-    void Switch()
-    {
-        auto next = std::exchange(pending, {});
-        app.GetRenderer()->WaitIdle();
-        Open({});
-        if (!game.empty()) app.GetAssetManager()->UnloadData(toy::Mount::KitGear);
-        game = next;
-        Project{game}.Mount(*app.GetAssetManager());
-        particles = ParticleIds(app);
-        RefreshScripts();
-        ids.clear();
-        if (fs::is_directory(Directory()))
-            for (const auto& entry : fs::directory_iterator(Directory()))
-                if (entry.is_regular_file() && entry.path().extension() == ".json")
-                    ids.push_back(entry.path().stem().string());
-        std::sort(ids.begin(), ids.end());
-        if (!initialFile.empty()) Open(Directory() / std::exchange(initialFile, {}));
-        else if (!ids.empty()) Open(Directory() / (ids.front() + ".json"));
     }
 
     const toy::ColliderComponent* Lock() const
@@ -206,7 +184,6 @@ struct Editor
     {
         try
         {
-            if (!pending.empty()) Switch();
             if (play) Start();
             if (!effect) return;
             if (effect->IsExpired())
@@ -232,22 +209,6 @@ struct Editor
     void Controls()
     {
         ImGui::TextColored({.45f,.92f,.84f,1}, "%s", Tr("PROJECTILE DESIGNER"));
-        ImGui::BeginDisabled(Dirty());
-        if (ImGui::BeginCombo(Label("Game"), game.filename().string().c_str()))
-        {
-            for (auto& g : games)
-                if (ImGui::Selectable(Utf8(g.filename()).c_str(), game == g)) pending = g;
-            ImGui::EndCombo();
-        }
-        if (ImGui::BeginCombo(Label("Open"), opened.stem().string().c_str()))
-        {
-            for (auto& name : ids)
-                if (ImGui::Selectable(name.c_str())) pendingFile = Directory() / (name + ".json");
-            ImGui::EndCombo();
-        }
-        if (ImGui::Button(Label("New"))) Open({});
-        ImGui::EndDisabled();
-        ImGui::SameLine();
         if (ImGui::Button(Dirty() ? Label("Discard changes") : Label("Reload"))) Open(opened);
         ImGui::SameLine();
         if (ImGui::Button(Label("Save")) && !game.empty()) Save();
@@ -317,7 +278,6 @@ struct Editor
         ImGui::SliderFloat(Label("Elevation##Camera"), &pitch, .1f, 1.56f);
     }
 
-    fs::path pendingFile;
 
     void Script(const char* label, std::string& name, std::string& code, const char* suffix, const char* example)
     {
@@ -351,18 +311,17 @@ struct Editor
         }
     }
 
-    void Draw()
+    void Draw(float sidebar = 0)
     {
         const auto size = ImGui::GetIO().DisplaySize;
         const float width = std::min(27.f * ImGui::GetFontSize(), size.x * .49f);
         ImGui::SetNextWindowPos({size.x-width, 0});
         ImGui::SetNextWindowSize({width, size.y});
-        if (ImGui::Begin("Projectile Designer", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove))
+        if (ImGui::Begin("Projectile Designer", nullptr, ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove))
         {
             try
             {
                 Controls();
-                if (!pendingFile.empty()) Open(std::exchange(pendingFile, {}));
             }
             catch (const std::exception& e) { status = e.what(); }
         }
@@ -372,7 +331,7 @@ struct Editor
                                                 Vector3::Zero, Vector3::UnitY);
         app.GetCameraManager()->SetManualView(view);
         auto proj = app.GetRenderer()->GetProjectionMatrix();
-        proj.mat[2][0] = -width / size.x;
+        proj.mat[2][0] = (sidebar - width) / size.x;
         app.GetRenderer()->SetProjectionMatrix(proj);
         PreviewGuides guides{view, proj, size, ImGui::GetBackgroundDrawList()};
         guides.Grid(std::min(50.f,distance));
