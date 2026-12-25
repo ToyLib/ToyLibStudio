@@ -1,4 +1,4 @@
-#include "Entry.h"
+#include "ToolApplication.h"
 #include "Thumbnails.h"
 #include "CharacterDesigner/Project.h"
 #include "GearUI/ImGuiSystem.h"

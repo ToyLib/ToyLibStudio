@@ -3,7 +3,7 @@
 #include "Utils/ProcessLock.h"
 #include "Render/RenderBackendState.h"
 #include <SDL3/SDL.h>
-#include <span>
+#include "GearUI/Text.h"
 #include <stdexcept>
 #include <vector>
 
@@ -28,8 +28,8 @@ inline fs::path ToolLockPath(std::string_view id)
 inline void StartTool(const fs::path& file, std::string_view id,
                       RenderBackendType backend, const AssetLaunch& asset = {})
 {
-    if (!fs::is_regular_file(file)) throw std::runtime_error("Missing tool executable");
-    if (!ProcessLock(ToolLockPath(id)).Locked()) throw std::runtime_error("Tool already running");
+    if (!fs::is_regular_file(file)) throw std::runtime_error(kit::gear::Tr("Missing tool executable"));
+    if (!ProcessLock(ToolLockPath(id)).Locked()) throw std::runtime_error(kit::gear::Tr("Tool already running"));
     std::vector<std::string> args{PathArgument(file), "--tool", std::string(id)};
     if (backend != RenderBackendType::Unknown)
         args.insert(args.end(), {"--tool-backend", backend == RenderBackendType::Vulkan ? "VK" : "GL"});

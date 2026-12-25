@@ -1,5 +1,5 @@
 #include "GearUI/Text.h"
-#include "Entry.h"
+#include "ToolApplication.h"
 #include "GearUI/ImGuiSystem.h"
 #include "KitStudio/StudioSettings.h"
 #include "Projects.h"

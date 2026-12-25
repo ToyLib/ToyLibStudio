@@ -2,6 +2,7 @@
 #include "Utils/Log.h"
 #include "Input/Shortcuts.h"
 #include "LauncherWindow.h"
+#include "SessionFiles.h"
 #include "../ToyLua/Playground.h"
 #include "ActiveGames.h"
 #include <algorithm>
@@ -225,6 +226,9 @@ struct LauncherState
     bool buildLoaded { false };
     bool saveFailed { false };
     int selectedGame { 0 };
+    fs::path session;
+    Uint64 refreshAt{};
+    RenderBackendType toolBackend = RenderBackendType::Unknown;
     int selectedTool { 0 };
     bool scrollToSelected { true };
 
@@ -342,6 +346,11 @@ void DrawLaunchList(std::span<const LaunchRow> labels, int offset, int& selected
             ImGui::TextWrapped("%s", Tr("Cannot load games. Check sources and ActiveGames.txt."));
         }
     }
+    if (!games && SDL_GetTicks() >= state.refreshAt)
+    {
+        state.session = ResolveSession(RunningBinary());
+        state.refreshAt = SDL_GetTicks() + 500;
+    }
     ImGui::BeginChild(games ? "games" : "tools", ImVec2(0.f, -ImGui::GetTextLineHeightWithSpacing()),
                       ImGuiChildFlags_Borders);
     if (!edit && labels.empty())
@@ -397,7 +406,9 @@ void DrawLaunchList(std::span<const LaunchRow> labels, int offset, int& selected
         const float gap = ImGui::GetStyle().ItemSpacing.x;
         const float buttonWidth = ImGui::GetFontSize() * 2.6f;
         // VK 専用の行も GL 列を空け、バッジと選択背景の右端を揃える。
-        const float titleWidth = buttons ? std::max(1.f, width - (OpenGLEnabled ? 2 : 1) * (buttonWidth + gap)) : width;
+        const float separateWidth = ImGui::CalcTextSize(Tr("Launch separately")).x + 2 * ImGui::GetStyle().FramePadding.x;
+        const float titleWidth = !games ? std::max(1.f, width - separateWidth - gap) :
+                                 buttons ? std::max(1.f, width - (OpenGLEnabled ? 2 : 1) * (buttonWidth + gap)) : width;
         if (pending)
         {
             ImGui::Dummy({width, rowHeight});
@@ -408,6 +419,28 @@ void DrawLaunchList(std::span<const LaunchRow> labels, int offset, int& selected
             state.launchRequest = {offset + row};
         }
         // タイトル選択とボタンの当たり判定を分ける。VK は常に右端。
+        if (!games)
+        {
+            ImGui::SameLine(0.f, gap);
+            ImGui::SetCursorScreenPos({pos.x + titleWidth + gap, pos.y + (rowHeight - ImGui::GetFrameHeight()) * .5f});
+            ImGui::BeginDisabled(state.session.empty());
+            if (ImGui::Button(Label("Launch separately"), {separateWidth, 0.f}))
+            {
+                selected = row;
+                state.session = ResolveSession(RunningBinary());
+                try
+                {
+                    StartTool(state.session, item.id, state.toolBackend);
+                }
+                catch (const std::exception& error)
+                {
+                    SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, Tr("Could not launch tool"), error.what(), nullptr);
+                }
+            }
+            ImGui::EndDisabled();
+            if (state.session.empty() && ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
+                ImGui::SetTooltip("%s", Tr("Session unavailable. Run PrepareRun or build the Xcode scheme again."));
+        }
         if (buttons)
         {
             const auto launch = [&](const char* label, RenderBackendType backend, const char* hint)
@@ -500,7 +533,7 @@ void DrawLaunchList(std::span<const LaunchRow> labels, int offset, int& selected
     }
 }
 
-void DrawMenu(LauncherState& state, bool unsaved)
+void DrawMenu(LauncherState& state, bool unsaved, bool hasTools)
 {
     ImGui::BeginChild("menu", ImVec2(ImGui::GetFontSize() * 9.5f, 0.0f), ImGuiChildFlags_Borders);
     ImGui::PushStyleVar(ImGuiStyleVar_SelectableTextAlign, ImVec2(0.1f, 0.5f));
@@ -512,7 +545,7 @@ void DrawMenu(LauncherState& state, bool unsaved)
         }
     };
     category(Category::Games, Label("Games"));
-    category(Category::Studio, "ToyKit Gear");
+    if (hasTools) category(Category::Studio, "ToyKit Gear");
     category(Category::ToyLua, "ToyLua");
     ImGui::Spacing();
     ImGui::Separator();
@@ -613,7 +646,7 @@ void DrawLauncher(std::span<const LaunchRow> labels, std::span<const LaunchRow> 
                   LauncherState& state, SettingsPanel& settings, float topInset)
 {
     ImGui::SetCursorPosY(ImGui::GetCursorPosY() + topInset);
-    DrawMenu(state, settings.HasUnsaved());
+    DrawMenu(state, settings.HasUnsaved(), !tools.empty());
     ImGui::SameLine();
     ImGui::BeginChild("content");
     const bool canNavigate = state.launchRequest.row < 0 && !state.exitRequest &&
@@ -640,7 +673,18 @@ void DrawLauncher(std::span<const LaunchRow> labels, std::span<const LaunchRow> 
         {
             ImGui::TextUnformatted(studio ? Tr("Select a tool") : Tr("Select a game"));
         }
+        if (studio && OpenGLEnabled)
+        {
+            ImGui::SameLine();
+            if (ImGui::RadioButton("GL", state.toolBackend == RenderBackendType::OpenGL))
+                state.toolBackend = RenderBackendType::OpenGL;
+            ImGui::SameLine();
+            if (ImGui::RadioButton("VK", state.toolBackend == RenderBackendType::Vulkan))
+                state.toolBackend = RenderBackendType::Vulkan;
+        }
         DrawLaunchList(rows, offset, selected, state);
+        if (studio && state.launchRequest.row >= 0)
+            state.launchRequest.backend = state.toolBackend;
     }
     ImGui::EndChild();
 }
@@ -677,6 +721,7 @@ LaunchRequest RunLauncherWindow(std::span<const LaunchRow> labels, std::span<con
         while (hasEvent)
         {
             window.ProcessEvent(event);
+            if (event.type == SDL_EVENT_WINDOW_FOCUS_GAINED) state.refreshAt = 0;
             if (event.type == SDL_EVENT_QUIT || event.type == SDL_EVENT_WINDOW_CLOSE_REQUESTED ||
                 toy::IsQuitShortcut(event))
             {

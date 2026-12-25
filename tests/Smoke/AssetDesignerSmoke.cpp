@@ -1,4 +1,4 @@
-#include "AssetDesigner/Entry.h"
+#include "AssetDesigner/ToolApplication.h"
 #include "AssetBrowser/Library.h"
 #include "GearUI/ImGuiSystem.h"
 #include "Launcher/AssetLaunch.h"

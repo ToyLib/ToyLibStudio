@@ -1649,3 +1649,7 @@
 {" (requires ", " (必要なサービス: "},
 {"Tool already running", "このツールはすでに起動しています。"},
 {"Open this scene in GameApp (F10)", "GameApp でこのシーンを開いてください（F10）"},
+{"Launch separately", "別プロセスで起動"},
+{"Session unavailable. Run PrepareRun or build the Xcode scheme again.", "起動用コピーが使用できません。PrepareRun または Xcode のスキームを再ビルドしてください。"},
+{"Could not launch tool", "ツールを起動できませんでした"},
+{"Missing tool executable", "起動用ファイルが見つかりません。"},
