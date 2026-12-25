@@ -40,6 +40,20 @@ struct PhaseDraft
     std::optional<std::string> source;
     std::vector<std::string> npcs, spawners;
     bool missingIDs = false;
+
+    // この下書きで新規台本と同時に作った行だけを追跡する。再読込・シーン変更で破棄される。
+    struct NewTalk
+    {
+        std::string phase, scenario;
+        size_t index;
+    };
+    std::optional<NewTalk> newTalk;
+    void LinkDraft(const std::string& phase, toy::kit::PhaseTalk talk);
+    void DiscardDraft();
+    void RenamePhase(const std::string& from, const std::string& to);
+    void RemovePhase(const std::string& id);
+    void MoveTalkUp(const std::string& phase, size_t index);
+    void RemoveTalk(const std::string& phase, size_t index);
     std::vector<std::string> UnknownTargets(const toy::kit::PhaseDefinition& phase, bool enemy) const;
     void Open(const fs::path& scene);
     void Save(const std::vector<Entry>& scenarios, const toy::kit::EventRegistry& events);

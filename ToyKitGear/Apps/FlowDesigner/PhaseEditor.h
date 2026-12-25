@@ -7,6 +7,7 @@
 #include <imgui.h>
 #include <imgui_stdlib.h>
 #include <algorithm>
+#include <type_traits>
 
 namespace flow_designer {
 using toy::kit::gear::Label;
@@ -196,14 +197,16 @@ struct PhaseEditor
                     ImGui::SameLine();
                     if (ImGui::SmallButton(Label("Move up")))
                     {
-                        std::swap(items[i],items[i-1]);
+                        if constexpr (std::is_same_v<T,toy::kit::PhaseTalk>) draft.MoveTalkUp(selected,i);
+                        else std::swap(items[i],items[i-1]);
                     }
                 }
                 ImGui::PopID();
                 ImGui::Spacing();
                 if (remove)
                 {
-                    items.erase(items.begin()+i);
+                    if constexpr (std::is_same_v<T,toy::kit::PhaseTalk>) draft.RemoveTalk(selected,i);
+                    else items.erase(items.begin()+i);
                     break;
                 }
             }
@@ -348,7 +351,7 @@ struct PhaseEditor
         {
             try
             {
-                draft.data.Rename(selected,rename);
+                draft.RenamePhase(selected,rename);
                 Select(rename);
             }
             catch (const std::exception& e) { problem = e.what(); }
@@ -364,7 +367,7 @@ struct PhaseEditor
             {
                 try
                 {
-                    draft.data.Remove(selected);
+                    draft.RemovePhase(selected);
                     Select(ids.front());
                 }
                 catch (const std::exception& e) { problem = e.what(); }

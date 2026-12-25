@@ -9,6 +9,7 @@
 #include <fstream>
 #include <map>
 #include <stdexcept>
+#include <utility>
 
 namespace flow_designer {
 EnvironmentOptions ScanEnvironments(const fs::path& assets)
@@ -220,6 +221,54 @@ void ReadPlacementIDs(PhaseDraft& draft, const fs::path& scene)
     }
 }
 } // namespace
+
+void PhaseDraft::LinkDraft(const std::string& phase, toy::kit::PhaseTalk talk)
+{
+    auto& rows = data.phases.at(phase).events;
+    rows.push_back(std::move(talk));
+    newTalk = NewTalk{phase, rows.back().scenario, rows.size()-1};
+}
+
+void PhaseDraft::DiscardDraft()
+{
+    auto link = std::exchange(newTalk, {});
+    if (!link || !data.phases.contains(link->phase)) return;
+    auto& rows = data.phases.at(link->phase).events;
+    if (link->index < rows.size() && rows[link->index].scenario == link->scenario)
+        rows.erase(rows.begin() + link->index);
+}
+
+void PhaseDraft::RenamePhase(const std::string& from, const std::string& to)
+{
+    data.Rename(from,to);
+    if (newTalk && newTalk->phase == from) newTalk->phase = to;
+}
+
+void PhaseDraft::RemovePhase(const std::string& id)
+{
+    data.Remove(id);
+    if (newTalk && newTalk->phase == id) newTalk.reset();
+}
+
+void PhaseDraft::MoveTalkUp(const std::string& phase, size_t index)
+{
+    auto& rows = data.phases.at(phase).events;
+    if (!index || index >= rows.size()) return;
+    std::swap(rows[index],rows[index-1]);
+    if (!newTalk || newTalk->phase != phase) return;
+    if (newTalk->index == index) --newTalk->index;
+    else if (newTalk->index == index-1) ++newTalk->index;
+}
+
+void PhaseDraft::RemoveTalk(const std::string& phase, size_t index)
+{
+    auto& rows = data.phases.at(phase).events;
+    if (index >= rows.size()) return;
+    rows.erase(rows.begin()+index);
+    if (!newTalk || newTalk->phase != phase) return;
+    if (newTalk->index == index) newTalk.reset();
+    else if (newTalk->index > index) --newTalk->index;
+}
 
 void PhaseDraft::Open(const fs::path& scene)
 {

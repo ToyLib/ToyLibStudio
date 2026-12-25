@@ -199,19 +199,9 @@ struct Workspace
         Load(std::move(next));
     }
 
-    // 未保存の新規台本を破棄したときだけ、同時に追加したトリガーを取り消す。
-    std::optional<toy::kit::PhaseTalk> draftTrigger;
-
-    void DiscardNewLink()
-    {
-        if (draftTrigger && !doc.source)
-            for (auto& [id, phase] : phases.Phases()) std::erase(phase.events,*draftTrigger);
-        draftTrigger.reset();
-    }
-
     void Load(Document next)
     {
-        DiscardNewLink();
+        phases.draft.DiscardDraft();
         doc = std::move(next);
         fromPhase = false;
         Select(doc.data.Find(doc.data.start));
@@ -245,7 +235,6 @@ struct Workspace
         project = studio::Project{std::move(path)};
         scenarioDirectory = std::move(directory);
         entries = std::move(list);
-        draftTrigger.reset();
         doc = {};
         phases = {};
         tree = {};
@@ -292,7 +281,7 @@ struct Workspace
             doc.Save(project.CurrentEvents());
             if (creating)
             {
-                draftTrigger.reset();
+                phases.draft.newTalk.reset();
                 entries = ScanScenarios(scenarioDirectory);
             }
             status = Tr("Saved  ") + Utf8(doc.file.filename());
@@ -1052,8 +1041,7 @@ struct Workspace
             view = View::Scenario;
             if (fromPhase)
             {
-                draftTrigger = toy::kit::PhaseTalk{npc,doc.data.eventID,role,Tr("Talk")};
-                phases.Phases().at(phases.selected).events.push_back(*draftTrigger);
+                phases.draft.LinkDraft(phases.selected,{npc,doc.data.eventID,role,Tr("Talk")});
                 revealBranch = true;
                 tree.scope = ScenarioScope::Phase;
                 status = Tr("Save the scenario first, then save the phase.");
@@ -1433,7 +1421,7 @@ struct Workspace
                 cameras = CameraOptions::Scan(project.game);
                 environments = ScanEnvironments(project.game);
                 if (!doc.file.empty() && fs::exists(doc.file)) Open(doc.file);
-                else { DiscardNewLink(); doc = {}; fromPhase = false; }
+                else { phases.draft.DiscardDraft(); doc = {}; fromPhase = false; }
             });
         }
         if (!doc.file.empty())
