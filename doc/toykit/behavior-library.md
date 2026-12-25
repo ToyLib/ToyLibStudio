@@ -1,5 +1,7 @@
 # 標準 Lua Behavior ライブラリ
 
+初めて作る方は [はじめての Behavior 制作](behavior-guide.md) で、プリセットの試し方から Lua の改造まで順に練習できます。
+
 [Character Designer](designers/character.md#プリセットを試す) で State を選び、**Behavior → Preset** の候補一覧を開く。各行の **[Lua]** が標準スクリプト。**[C++]** は登録済みの C++ 実装を示す。
 
 - 名前や用途で探すときは、検索欄に日本語の表示名、ID、説明、利用条件、カテゴリ、タグ、必要な Action の一部を入力する。英字の大文字と小文字は区別しない。半角スペースで区切ると、すべての語を含む候補に絞り込める。
@@ -19,6 +21,10 @@
 | [Wander](../../ToyKit/Assets/Behaviors/Wander.lua) · [設定](../../ToyKit/Assets/Behaviors/Wander.json) | 出現地点を中心に徘徊する。対象・経路は不要。 | `Idle`, `WalkToOffset` | Movement, Random, Home |
 | [Patrol](../../ToyKit/Assets/Behaviors/Patrol.lua) · [設定](../../ToyKit/Assets/Behaviors/Patrol.json) | Layout の巡回グループを順に歩く。経路がなければ待機する。 | `Idle`, `Patrol` | Movement, Route |
 | [ReturnHome](../../ToyKit/Assets/Behaviors/ReturnHome.lua) · [設定](../../ToyKit/Assets/Behaviors/ReturnHome.json) | 初期位置に帰還する。標準では Enemy・Companion 用。帰還後の遷移には `ToyKit.AtHome` を使う。 | `ReturnHome` | Movement, Home |
+| [Follow](../../ToyKit/Assets/Behaviors/Follow.lua) · [設定](../../ToyKit/Assets/Behaviors/Follow.json) | 対象を指定する。4 m 以上で歩き、10 m 以上で走る。6 m 以下で歩きに戻り、2 m 以下で止まる。 | `Idle`, `AdjustDistance`, `RunToTarget` | Movement, Target, Follow |
+| [Chase](../../ToyKit/Assets/Behaviors/Chase.lua) · [設定](../../ToyKit/Assets/Behaviors/Chase.json) | 視認した対象を追い、停止距離以内か見失う距離を超えると待機する。対象と視界センサーが必要。 | `Idle`, `RunToTarget` | Movement, Target, Chase |
+| [Guard](../../ToyKit/Assets/Behaviors/Guard.lua) · [設定](../../ToyKit/Assets/Behaviors/Guard.json) | 区域内で視認した相手を警戒してから追う。区域外に出ると持ち場へ戻る。対象と視界センサーが必要。 | `Idle`, `FaceTarget`, `RunToTarget`, `WalkToOffset` | Movement, Target, Guard |
+| [TimedFlee](../../ToyKit/Assets/Behaviors/TimedFlee.lua) · [設定](../../ToyKit/Assets/Behaviors/TimedFlee.json) | 視認した相手から一定時間逃げて振り返る。近ければまた逃げる。対象と視界センサーが必要。 | `Idle`, `FaceTarget`, `Flee` | Movement, Target, TimedFlee |
 | [FollowLeader](../../ToyKit/Assets/Behaviors/FollowLeader.lua) · [設定](../../ToyKit/Assets/Behaviors/FollowLeader.json) | リーダーに追従する。Companion 専用。追従先を設定する。 | `Idle`, `FollowLeader` | Movement, Companion, Leader |
 
 ### Reaction — 対象への反応

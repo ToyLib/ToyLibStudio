@@ -164,6 +164,8 @@ Ninja の Follow では **停止 < 追従開始 ≦ 合流 < 離脱** にする�
 
 ### プリセットを試す
 
+[はじめての Behavior 制作](../behavior-guide.md) では、WatchTarget を使って近づいた相手を見送る NPC を作ります。
+
 [標準 Lua Behavior ライブラリ](../behavior-library.md) に全プリセットの動作、必要な Action、利用条件をまとめています。**Preset** の候補一覧では、検索欄と **All categories**、**All tags** を組み合わせて絞り込めます。**Clear** で検索条件を解除できます。
 
 左の **States** で状態を選び、右の **Preset** から候補を選択する。幅が狭い場合は上下に並ぶ。種類のボタンだけでは割り当ては変わらない。**Reset** で項目ごとに標準値に戻せる。**Preset options → View source (read only)** では [標準 Lua](../../../ToyKit/Assets/Behaviors) の実装を読める。
