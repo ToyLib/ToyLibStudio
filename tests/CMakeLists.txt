@@ -35,10 +35,15 @@ endif()
 add_regression_tests(Gear GearEditor SceneEditor HudEditor Layout Text)
 target_link_libraries(GearTests PRIVATE GearDebug)
 add_regression_tests(Launcher ToyGen ActiveGames LaunchMode)
-target_sources(LauncherTests PRIVATE ../Studio/Launcher/Launcher.cpp
+target_sources(LauncherTests PRIVATE ../Studio/Launcher/Launcher.cpp ../Studio/Launcher/SettingsFile.cpp
     ../Studio/ToyLua/ToyPreview.cpp ../Studio/ToyLua/Runtime.cpp)
 target_include_directories(LauncherTests PRIVATE "${CMAKE_SOURCE_DIR}/Studio" "${LUA_DIR}")
 target_link_libraries(LauncherTests PRIVATE GearDebug GearEditor StarRelayProject)
+add_executable(SessionTests Launcher/SessionTests.cpp)
+target_include_directories(SessionTests PRIVATE Common "${CMAKE_SOURCE_DIR}/Studio")
+target_link_libraries(SessionTests PRIVATE GearEditor)
+add_test(NAME ToolSessions COMMAND "${CMAKE_COMMAND}" "-DTEST_APP=$<TARGET_FILE:SessionTests>"
+    -P "${CMAKE_CURRENT_SOURCE_DIR}/ToolSessions.cmake")
 if(TARGET StudioDocuments)
     add_executable(ConcurrentSaveTests Studio/ConcurrentSave.cpp)
     target_link_libraries(ConcurrentSaveTests PRIVATE ToyKit)

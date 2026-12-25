@@ -258,5 +258,6 @@
 | [`Utils/JsonHelper.h`](../../../ToyLib/include/Utils/JsonHelper.h) | — | 直接 |
 | [`Utils/Log.h`](../../../ToyLib/include/Utils/Log.h) | `LogLevel` | 直接 |
 | [`Utils/MathUtil.h`](../../../ToyLib/include/Utils/MathUtil.h) | `Vector2`, `Vector3`, `Matrix3`, `Matrix4`, `Quaternion` | 直接 |
+| [`Utils/ProcessLock.h`](../../../ToyLib/include/Utils/ProcessLock.h) | `ProcessLock` | 個別 |
 | [`Utils/StringUtil.h`](../../../ToyLib/include/Utils/StringUtil.h) | — | 直接 |
 | [`Utils/Tween.h`](../../../ToyLib/include/Utils/Tween.h) | `Tween` | 直接 |

@@ -48,6 +48,7 @@ int main(int argc, char** argv)
     {
         auto mode = toy::LaunchMode::RunOnce;
         auto app = CreateUserApplication(mode);
+        if (options.toolProcess && mode != toy::LaunchMode::RunTool) return 2;
         if (mode == toy::LaunchMode::RetryLauncher) continue;
         if (mode == toy::LaunchMode::Cancelled)
         {
@@ -60,7 +61,8 @@ int main(int argc, char** argv)
 
         app->RunLoop();
         app->Shutdown();
-        if (mode != toy::LaunchMode::ReturnToLauncher && toy::GetLaunchOptions().nextGame.empty())
+        if (mode == toy::LaunchMode::RunTool ||
+            (mode != toy::LaunchMode::ReturnToLauncher && options.nextGame.empty()))
         {
             return 0;
         }

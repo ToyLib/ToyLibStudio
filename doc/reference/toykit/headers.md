@@ -211,6 +211,7 @@
 | [`KitStudio/JsonDocument.h`](../../../ToyKit/include/KitStudio/JsonDocument.h) | — | 個別 |
 | [`KitStudio/StudioSettings.h`](../../../ToyKit/include/KitStudio/StudioSettings.h) | `StudioSettings` | 個別 |
 | [`KitStudio/TerrainAsset.h`](../../../ToyKit/include/KitStudio/TerrainAsset.h) | `TerrainAsset` | 個別 |
+| [`KitStudio/WriteLock.h`](../../../ToyKit/include/KitStudio/WriteLock.h) | `WriteLock` | 個別 |
 
 ## KitUI
 

@@ -192,6 +192,7 @@ std::unique_ptr<Application> CreateLauncherApplication(
     std::span<const GameRegistration> games, LaunchMode& mode, const char* title)
 {
     auto& options = GetLaunchOptions();
+    toolLock.reset();
     if (options.toolProcess)
     {
         const auto root = ParseOption(options.arguments, "--tool-root");
@@ -206,10 +207,6 @@ std::unique_ptr<Application> CreateLauncherApplication(
             fs::current_path(path, ec);
             if (ec) return nullptr;
         }
-    }
-    toolLock.reset();
-    if (options.toolProcess)
-    {
         const auto dir = launcher::RunningBinary().parent_path();
         if (launcher::GenerationName(launcher::PathArgument(dir.filename())))
         {
@@ -262,7 +259,7 @@ std::unique_ptr<Application> CreateLauncherApplication(
             const auto rel = fs::relative(file, dir, ec);
             if (ec || rel.empty() || *rel.begin() == ".." || !fs::is_regular_file(file, ec)) return nullptr;
         }
-        mode = LaunchMode::RunOnce;
+        mode = LaunchMode::RunTool;
         return CreateGameApplication(*entry, ParseRenderBackend(*backend), std::move(asset));
     }
     if (options.toolProcess) return nullptr;

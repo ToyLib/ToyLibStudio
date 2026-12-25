@@ -1,7 +1,7 @@
 # GameApp の Launcher から制作ツールの起動方法を選ぶ
 
 基点は main の `a8c70f54`。作業ブランチは `feature/unified-toykit-gear`。
-`94658d03` の独立アプリ化計画を本計画で置き換える。今回は計画のみ。実装は段階ごとにコミットする。
+`94658d03` の独立アプリ化計画を本計画で置き換える。操作方法は [制作ツールの起動](../../toykit/designers/README.md) を参照。
 
 ## 使い方と範囲
 
@@ -106,3 +106,11 @@ GameApp にゲームと制作ツールをリンクしたまま、Launcher の To
   Windows では親自身の実行ファイルが使用中の場合の再リンク制限も手順に明記する。
 - ゲーム固有 Action の実行、日英表示、GL / VK、同一文書の競合を検証する。
   LauncherTests、StudioTests、GearTests、翻訳監査と関連 Smoke を実行し、開発手順を更新する。
+
+## 第5段階の確認記録
+
+- macOS（Apple Silicon）で CMake の PrepareRun と Xcode 共有スキームの Debug / Release をビルドし、構成別の参照先を確認。CMake は Studio 無効、StarRelay 単一構成もビルドした。
+- 一時プロジェクトで 4 ツールを VK で同時起動。GL の FlowDesigner は親の終了と依存物変更による再配置をまたいで継続し、終了後に旧世代を整理して新しい世代で再起動できた。
+- ToolSessions で登録 0 件・一部登録、コピー再利用、欠落・復旧、配置失敗、実行直前の欠落、日本語と空白を含むパスでの SDL 起動を検証。LaunchModeTests と ConcurrentSaveTests で引数・復帰・設定・文書の競合を検証した。
+- AssetDesignerSmoke は GL / VK、DesignerPreviewSmoke は GL / VK それぞれで日本語・英語を実行した。StarRelay の Action 呼び出しと結果を確認した。
+- Windows / Linux の実機、Xcode の Stop 操作、全ツールの画面操作による往復、再ビルドをまたいだ未保存の下書きは未確認。

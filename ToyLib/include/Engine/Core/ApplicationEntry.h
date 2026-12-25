@@ -10,6 +10,7 @@ namespace toy
 enum class LaunchMode
 {
     RunOnce,
+    RunTool,
     ReturnToLauncher,
     RetryLauncher,
     Cancelled

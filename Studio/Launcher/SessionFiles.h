@@ -40,11 +40,20 @@ inline std::string FirstLine(const fs::path& path)
     return value;
 }
 
+inline bool MatchesOrigin(const fs::path& dir, const fs::path& binary)
+{
+    std::ifstream in(dir / ".origin");
+    std::string source, relative;
+    return std::getline(in, source) && std::getline(in, relative) &&
+           fs::path(std::u8string(source.begin(), source.end())) == binary &&
+           fs::current_path() / fs::path(relative) == dir;
+}
+
 inline fs::path ResolveSession(const fs::path& binary)
 {
     try
     {
-        if (binary.empty()) return {};
+        if (binary.empty() || !fs::is_regular_file(binary)) return {};
         auto ref = binary;
         ref += ".session";
         const auto relative = fs::path(FirstLine(ref));
@@ -57,7 +66,7 @@ inline fs::path ResolveSession(const fs::path& binary)
             config.filename().string().find_first_not_of("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-") != std::string::npos ||
             !GenerationName(relative.filename().string())) return {};
         const auto dir = fs::current_path() / relative;
-        if (fs::canonical(dir) != dir || FirstLine(dir / ".origin") != PathArgument(binary.generic_u8string()))
+        if (fs::canonical(dir) != dir || !MatchesOrigin(dir, binary))
             return {};
         std::ifstream manifest(dir / ".ready");
         bool executable = false;
@@ -72,7 +81,11 @@ inline fs::path ResolveSession(const fs::path& binary)
             if (item.has_root_path() || item.lexically_normal() != item || *item.begin() == ".." ||
                 fs::canonical(file) != file || !fs::is_regular_file(file) || fs::file_size(file) != size)
                 return {};
-            executable |= item == SessionBinary;
+            if (item == SessionBinary)
+            {
+                if (size != fs::file_size(binary)) return {};
+                executable = true;
+            }
         }
         const auto file = dir / SessionBinary;
 #ifndef _WIN32
@@ -98,7 +111,7 @@ inline void CollectSessions(const fs::path& binary)
         it.increment(ec);
         if (dir == current || !GenerationName(PathArgument(dir.filename()))) continue;
         std::error_code error;
-        if (fs::canonical(dir, error) != dir || FirstLine(dir / ".origin") != FirstLine(current / ".origin") ||
+        if (fs::canonical(dir, error) != dir || !MatchesOrigin(dir, binary) ||
             !fs::is_regular_file(dir / ".ready", error)) continue;
         const auto timestamp = fs::last_write_time(dir / ".ready", error);
         if (error || timestamp > fs::file_time_type::clock::now() - std::chrono::minutes(1)) continue;

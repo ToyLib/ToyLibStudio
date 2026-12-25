@@ -540,7 +540,7 @@ void CompareCourier(toy::Application& app, const toy::InputState& input)
         RuntimePreview view(app, game, toby, graph, index.characters.at("Guide"), Vector3(5,0,0));
         view.ProcessInput(input);
         CHECK(!view.Body().IsGrounded() && view.Body().GetVerticalVelocity() == 0);
-        CHECK(view.lastAction.find("StarRelay.Magnet  /  Rejected") != std::string::npos);
+        CHECK(view.lastAction.find(std::string("StarRelay.Magnet  /  ") + toy::kit::gear::Tr("Rejected")) != std::string::npos);
         CHECK(view.lastAction.find("StarRelay.Pulse") != std::string::npos);
         auto registry = rt::CharacterRegistry::ForProject(game.game, toby);
         int count = 0;
@@ -579,6 +579,8 @@ struct PreviewSmoke final : toy::Application
 
 int main(int argc, char** argv)
 {
+    if (argc > 2 && std::string_view(argv[2]) == "en")
+        toy::kit::gear::SetLanguage(toy::kit::gear::Language::English);
     if (argc > 1)
     {
         toy::RenderBackendState::Get().Set(toy::ParseRenderBackend(argv[1]));

@@ -1,6 +1,8 @@
 #include "TestSupport.h"
 #include "../../Game/StarRelay/Entry.h"
 #include "Launcher/Launcher.h"
+#include "Launcher/SettingsFile.h"
+#include "Launcher/ToolSession.h"
 #include "Launcher/LauncherWindow.h"
 #include "Launcher/SceneSetup.h"
 #include "Launcher/AssetLaunch.h"
@@ -15,6 +17,7 @@ namespace
 enum class ExpectedUI { Debug, Full };
 toy::launcher::LaunchRequest selection;
 int lastSelected = -1;
+size_t expectedTools = 2;
 
 struct Game : toy::kit::GameApplication
 {
@@ -58,7 +61,9 @@ LaunchRequest RunLauncherWindow(std::span<const LaunchRow> games, std::span<cons
                                 int selected, bool& cancelled, const char*)
 {
     CHECK(games.size() == 3 && games[1].id == "StarRelay");
-    CHECK(tools.size() == 2 && tools[0].id == "AssetDesigner" && tools[1].id == "FlowDesigner");
+    CHECK(tools.size() == expectedTools);
+    if (!tools.empty()) CHECK(tools[0].id == "AssetDesigner");
+    if (tools.size() > 1) CHECK(tools[1].id == "FlowDesigner");
     CHECK(games[0].badge && std::string_view(games[0].badge) == "Gear");
     CHECK(!games[1].badge && !games[2].badge);
     CHECK(games[1].frameworkBadge && std::string_view(games[1].frameworkBadge) == "ToyKit");
@@ -152,7 +157,32 @@ void RunLaunchModeTests()
     const auto project = root / "Game/OniTaiji";
     const auto studio = project / "KitGear";
     fs::create_directories(studio);
-    fs::current_path(root);
+    fs::create_directories(root / "ToyLib/Settings");
+    std::ofstream(root / "ToyLib/Settings/Test.json") << "{}";
+    std::ofstream(studio / "GameFlow.json") << "{}";
+    const auto path = launcher::PathArgument(root);
+    options.toolProcess = true;
+    CHECK(launch({"--tool=FlowDesigner", "--tool-root", path.c_str(),
+                  "--project", "Game/OniTaiji", "--asset", "KitGear/GameFlow.json"}));
+    CHECK(fs::equivalent(fs::current_path(), root));
+    CHECK(launcher::AssetLaunch::Current().logical == "KitGear/GameFlow.json");
+    CHECK(!launch({"--tool=FlowDesigner", "--project", "Game/OniTaiji", "--asset", "KitGear/../Entry.h"}));
+    CHECK(!launch({"--tool=FlowDesigner", "--tool-root", "."}));
+    options.toolProcess = false;
+    fs::remove(studio / "GameFlow.json");
+
+    launcher::SettingsFile settings{"Test.json"};
+    launcher::LoadSettingsFile(settings);
+    CHECK(settings.loaded);
+    auto staleSettings = settings;
+    settings.data["n"] = 1;
+    CHECK(launcher::SaveSettingsFile(settings));
+    staleSettings.data["n"] = 2;
+    staleSettings.dirty = true;
+    CHECK(!launcher::SaveSettingsFile(staleSettings));
+    CHECK(staleSettings.dirty && staleSettings.data["n"] == 2);
+    launcher::LoadSettingsFile(staleSettings);
+    CHECK(staleSettings.data["n"] == 1);
     auto start = [](std::unique_ptr<Application> app, bool developer, const char* expected) {
         CHECK(app);
         auto& game = dynamic_cast<Game&>(*app);
@@ -246,7 +276,7 @@ void RunLaunchModeTests()
     fs::remove_all(root);
     window(1, ExpectedUI::Debug);
 
-    CHECK(launch({"--tool", "FlowDesigner", "--tool-backend", "VK"}) && mode == LaunchMode::RunOnce);
+    CHECK(launch({"--tool", "FlowDesigner", "--tool-backend", "VK"}) && mode == LaunchMode::RunTool);
     CHECK(!launch({"--tool", "OniTaiji"}));
     CHECK(!launch({"--tool"}));
     CHECK(!launch({"--tool=Missing"}));
@@ -256,6 +286,8 @@ void RunLaunchModeTests()
     mode = LaunchMode::Cancelled;
     selection = {};
     CHECK(!launch({}) && mode == LaunchMode::Cancelled && lastSelected == 1);
+    for (expectedTools = 0; expectedTools < 2; ++expectedTools)
+        CHECK(!CreateLauncherApplication(std::span(games).first(3 + expectedTools), mode));
     CHECK(!launch({"--game=ScenarioDesigner"}) && mode == LaunchMode::Cancelled && lastSelected == 1);
     CHECK(!launch({"--game", "Missing"}) && mode == LaunchMode::Cancelled && lastSelected == 1);
 }
