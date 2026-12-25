@@ -49,7 +49,7 @@ void RunAssetBrowserTests()
     CHECK(lib.Designer(root / "Scenarios/Intro.json") == "FlowDesigner");
     CHECK(lib.Designer(root / "Scenarios/Chapter1/Intro.json") == "FlowDesigner");
     CHECK(lib.Designer(root / "Scenes/Room/Layout.json") == "Example");
-    CHECK(lib.Designer(root / "Terrain/Test.terrain.json") == "TerrainDesigner");
+    CHECK(lib.Designer(root / "Terrain/Test.terrain.json") == "AssetDesigner");
     CHECK(lib.Designer(root / "Characters/Guide.json") == "AssetDesigner");
     CHECK(lib.Designer(root / "Objects/Props/Box.json") == "AssetDesigner");
     CHECK(lib.Designer(root / "Particles/Flame.json") == "AssetDesigner");

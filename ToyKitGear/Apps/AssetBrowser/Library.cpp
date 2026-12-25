@@ -156,7 +156,7 @@ std::string Library::Designer(const Path& file) const
     }
     if (Inside(folder,"KitGear/Terrain") && Utf8(file).ends_with(".terrain.json"))
     {
-        return "TerrainDesigner";
+        return "AssetDesigner";
     }
     if (Inside(folder,"KitGear/Objects"))
     {

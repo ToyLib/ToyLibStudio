@@ -1,5 +1,4 @@
-#include "Launcher/AssetLaunch.h"
-#include "Entry.h"
+#include "AssetDesigner/Editor.h"
 #include "TerrainPick.h"
 #include "Common/Project.h"
 #include "GearEditor/PreviewGuides.h"
@@ -23,17 +22,15 @@ using namespace toy;
 using namespace toy::kit;
 namespace fs = std::filesystem;
 
-struct TerrainDesigner::Workspace
+struct Workspace final : studio::assets::Editor
 {
-    TerrainDesigner& app;
+    toy::Application& app;
     studio::Project project;
-    std::vector<fs::path> games{studio::FindGames()};
-    fs::path nextGame;
-    std::vector<std::string> files, textures;
+    std::vector<std::string> textures;
     std::string opened, id, status, newTexture, newName, copyName;
     std::function<void()> pending;
     TerrainAsset draft, baseline;
-    bool Dirty() const { return !draft.grid.heights.empty() && (opened.empty() || draft != baseline); }
+    bool Dirty() const override { return !draft.grid.heights.empty() && (opened.empty() || draft != baseline); }
     gear::TerrainEditor editor;
     std::optional<gear::TerrainEditor::BrushPreview> brush;
     MeshComponent* preview{};
@@ -46,16 +43,43 @@ struct TerrainDesigner::Workspace
     int resolution{2};
     gear::ImGuiSystem::PanelHandle viewport, controls;
 
-    explicit Workspace(TerrainDesigner& owner) : app(owner)
+    Workspace(toy::Application& owner, const studio::assets::Key& key) : app(owner), project{key.game}
     {
-        if (!toy::launcher::AssetLaunch::Current().game.empty())
+        Resume();
+        newTexture = textures.empty() ? "" : textures.front();
+        if (!key.logical.empty())
+            Try([&] { Set(TerrainAsset::Load(project.Paths().Resolve(key.logical)), studio::Utf8(key.logical)); });
+        else
         {
-            nextGame = toy::launcher::AssetLaunch::Current().game;
+            requestNew = true;
+            newName = "Field";
         }
-        else if (games.size() == 1)
-        {
-            nextGame = games.front();
-        }
+    }
+
+    fs::path File() const override { return opened; }
+
+    void Tick(float) override
+    {
+        studio::UpdateControlsShortcut(app, controls, [this] { ShowControls(); });
+        Update();
+    }
+
+    void Suspend() override
+    {
+        viewport.reset();
+        controls.reset();
+        preview->GetOwner()->DestroyActor();
+        preview = nullptr;
+        painting = orbiting = false;
+        brush.reset();
+    }
+
+    void Resume() override
+    {
+        app.GetRenderer()->SetClearColor(Vector3(.07f, .095f, .13f));
+        Refresh();
+        UpdateLighting();
+        geometryChanged = rebuild = !draft.grid.heights.empty();
         preview = app.GetActorManager()->Create<Actor>()->CreateComponent<MeshComponent>();
         preview->SetToonRender(false);
         preview->SetEnableShadow(false);
@@ -98,7 +122,6 @@ struct TerrainDesigner::Workspace
 
     void Refresh()
     {
-        files = TerrainAsset::List(project.Paths());
         const std::initializer_list<std::string_view> images = {".png",".jpg",".jpeg",".bmp"};
         const auto& paths = project.Paths();
         textures = paths.AssetFiles(GearPaths::Terrain,images);
@@ -130,31 +153,6 @@ struct TerrainDesigner::Workspace
 
     void Update()
     {
-        if (!nextGame.empty())
-        {
-            Try([&] {
-                studio::Project next{std::exchange(nextGame,{})};
-                std::error_code ec;
-                if (!next.Paths().EnsureDirectories(ec))
-                {
-                    throw std::runtime_error(ec.message());
-                }
-                app.GetRenderer()->WaitIdle();
-                preview->SetVisible(false);
-                project = next;
-                project.Mount(*app.GetAssetManager());
-                opened.clear();
-                rebuild = false;
-                draft = {};
-                Refresh();
-                newTexture = textures.empty() ? "" : textures.front();
-                auto launch = std::exchange(toy::launcher::AssetLaunch::Current(), {});
-                if (launch.game == project.game)
-                {
-                    Set(TerrainAsset::Load(project.Paths().Resolve(launch.logical)), studio::Utf8(launch.logical));
-                }
-            });
-        }
         // Bound GPU uploads during a continuous brush stroke.
         if (rebuild && SDL_GetTicks() >= nextPreview)
         {
@@ -329,40 +327,6 @@ struct TerrainDesigner::Workspace
     // 地形の編集対象を切り替え、生成したデータをプロジェクトに保存する。
     void Files()
     {
-        if (ImGui::BeginCombo(Label("Game"),project.game.empty() ? Tr("Select game...") : studio::Utf8(project.game.filename()).c_str()))
-        {
-            if (ImGui::IsWindowAppearing())
-            {
-                games = studio::FindGames();
-            }
-            for (const auto& game : games)
-            {
-                if (ImGui::Selectable(studio::Utf8(game.filename()).c_str(),game == project.game))
-                {
-                    Change([this,game] { nextGame = game; });
-                }
-            }
-            ImGui::EndCombo();
-        }
-        if (project.game.empty())
-        {
-            return;
-        }
-        if (ImGui::BeginCombo(Label("Terrain"),opened.empty() ? Tr("Open terrain...") : opened.c_str()))
-        {
-            if (ImGui::IsWindowAppearing())
-            {
-                Refresh();
-            }
-            for (const auto& file : files)
-            {
-                if (ImGui::Selectable(file.c_str(),file == opened))
-                {
-                    Change([this,file] { Set(TerrainAsset::Load(project.Paths().Resolve(file)),file); });
-                }
-            }
-            ImGui::EndCombo();
-        }
         if (ImGui::Button(Label("New Terrain...")))
         {
             Refresh();
@@ -603,8 +567,8 @@ struct TerrainDesigner::Workspace
             return;
         }
         const float width = controls && !gear::ImGuiSystem::Get(app)->HasEditorWindow() ? Width() : 0;
-        ImGui::SetNextWindowPos({0,0});
-        ImGui::SetNextWindowSize({size.x-width,size.y});
+        ImGui::SetNextWindowPos({studio::assets::Sidebar(), 0});
+        ImGui::SetNextWindowSize({size.x - width - studio::assets::Sidebar(), size.y});
         if (ImGui::Begin("Terrain preview",nullptr,ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove |
                          ImGuiWindowFlags_NoBackground | ImGuiWindowFlags_NoSavedSettings))
         {
@@ -673,7 +637,7 @@ struct TerrainDesigner::Workspace
             app.GetCameraManager()->SetManualView(view);
             const float nearZ = distance*.001f, farZ = distance*10;
             auto proj = Matrix4::CreatePerspectiveFOV(Math::ToRadians(55.f),size.x,size.y,nearZ,farZ);
-            proj.mat[2][0] = -width/size.x;
+            proj.mat[2][0] = (studio::assets::Sidebar() - width) / size.x;
             app.GetRenderer()->SetProjectionMatrix(proj);
             const studio::PreviewGuides world{view,proj,size,ImGui::GetWindowDrawList()};
             auto cursor = controls ? brush : std::nullopt;
@@ -711,21 +675,10 @@ struct TerrainDesigner::Workspace
         ImGui::End();
     }
 };
-TerrainDesigner::TerrainDesigner() = default;
-TerrainDesigner::~TerrainDesigner() = default;
 
-void TerrainDesigner::InitGame()
-{
-    GetRenderer()->SetClearColor(Vector3(.07f, .095f, .13f));
-    mWorkspace = std::make_unique<Workspace>(*this);
-    mWorkspace->UpdateLighting();
-}
-
-void TerrainDesigner::UpdateGame(float)
-{
-    studio::UpdateControlsShortcut(*this, mWorkspace->controls, [this] { mWorkspace->ShowControls(); });
-    mWorkspace->Update();
-}
-
-void TerrainDesigner::ShutdownGame() { mWorkspace.reset(); }
 } // namespace terrain_designer
+
+studio::assets::Tool studio::assets::MakeTerrain(toy::Application& app, const Key& key)
+{
+    return std::make_unique<terrain_designer::Workspace>(app, key);
+}
