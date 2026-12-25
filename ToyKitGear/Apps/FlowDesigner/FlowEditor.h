@@ -9,7 +9,11 @@
 #include <cmath>
 #include "GearUI/EditorUI.h"
 
+#include "GearUI/Text.h"
+
 namespace flow_designer {
+using toy::kit::gear::Label;
+using toy::kit::gear::Tr;
 using toy::kit::FlowDocument;
 using studio::Utf8;
 namespace fs = std::filesystem;
@@ -82,7 +86,7 @@ struct FlowEditor
                 }
                 if (status.empty())
                 {
-                    status = "New flow. Check scene IDs and choose the start scene before saving.";
+                    status = Tr("New flow. Check scene IDs and choose the start scene before saving.");
                 }
             }
             selected = flow.initial;
@@ -113,19 +117,19 @@ struct FlowEditor
     // 選択したシーンや遷移の設定を編集し、図と共有している定義に反映する。
     void Inspector()
     {
-        ImGui::TextDisabled("SCENES");
+        ImGui::TextDisabled(Tr("SCENES"));
         for (const auto& [id, node] : flow.scenes)
         {
-            if (ImGui::Selectable((id + (id == flow.initial ? "    START" : "")).c_str(), selected == id))
+            if (ImGui::Selectable((id + (id == flow.initial ? Tr("    START") : "")).c_str(), selected == id))
             {
                 selected = id;
                 pan = {45 - node.x, 60 - node.y};
             }
         }
         ImGui::Separator();
-        ImGui::TextDisabled("AVAILABLE SCENES");
+        ImGui::TextDisabled(Tr("AVAILABLE SCENES"));
         ImGui::SameLine();
-        if (ImGui::SmallButton("Refresh"))
+        if (ImGui::SmallButton(Label("Refresh")))
         {
             RefreshFolders();
         }
@@ -137,9 +141,9 @@ struct FlowEditor
                 break;
             }
         }
-        ImGui::InputTextWithHint("##id", "Registered scene ID", &newID);
+        ImGui::InputTextWithHint("##id", Tr("Registered scene ID"), &newID);
         ImGui::BeginDisabled(!flow.CanAddScene(newID));
-        if (ImGui::Button("Add scene"))
+        if (ImGui::Button(Label("Add scene")))
         {
             AddScene(newID);
         }
@@ -152,7 +156,7 @@ struct FlowEditor
         ImGui::TextColored({.4f,.9f,.75f,1}, "%s", selected.c_str());
         ImGui::SameLine();
         if (ImGui::SmallButton(toy::kit::gear::Label("Phases"))) openScene = selected;
-        if (ImGui::RadioButton("Start scene", selected == flow.initial))
+        if (ImGui::RadioButton(Label("Start scene"), selected == flow.initial))
         {
             flow.initial = selected;
             status.clear();
@@ -172,7 +176,7 @@ struct FlowEditor
             {
                 status.clear();
             }
-            if (ImGui::BeginCombo("To", r.target.empty() ? "Choose scene" : r.target.c_str()))
+            if (ImGui::BeginCombo(Label("To"), r.target.empty() ? Tr("Choose scene") : r.target.c_str()))
             {
                 for (const auto& [id, node] : flow.scenes)
                 {
@@ -184,7 +188,7 @@ struct FlowEditor
                 }
                 ImGui::EndCombo();
             }
-            if (toy::kit::gear::editor::DangerButton("Remove route", {}, true))
+            if (toy::kit::gear::editor::DangerButton(Label("Remove route"), {}, true))
             {
                 routes.erase(routes.begin() + i);
                 status.clear();
@@ -193,19 +197,19 @@ struct FlowEditor
             }
             ImGui::PopID();
         }
-        if (ImGui::Button("+ Event"))
+        if (ImGui::Button(Label("+ Event")))
         {
             routes.emplace_back();
             status.clear();
         }
         ImGui::Separator();
-        if (toy::kit::gear::editor::DangerButton("Remove scene..."))
+        if (toy::kit::gear::editor::DangerButton(Label("Remove scene...")))
         {
             ImGui::OpenPopup("Remove scene");
         }
         if (ImGui::BeginPopup("Remove scene"))
         {
-            if (toy::kit::gear::editor::DangerButton("Delete node and its routes"))
+            if (toy::kit::gear::editor::DangerButton(Label("Delete node and its routes")))
             {
                 flow.RemoveScene(selected);
                 selected.clear();
@@ -350,12 +354,12 @@ struct FlowEditor
             draw->AddRect(a,b,id == selected || hover == id ? mint : IM_COL32(87,112,138,255),6);
             draw->PushClipRect(a,b,true);
             draw->AddText({a.x+10,a.y+7},id == flow.initial ? mint : IM_COL32_WHITE,
-                          ((id == flow.initial ? "START  " : "")+id).c_str());
+                          ((id == flow.initial ? Tr("START  ") : "")+id).c_str());
             int i = 0;
             for (const auto& r : n.routes)
             {
                 auto p = port(a,i++);
-                draw->AddText({a.x+10,p.y-8},IM_COL32(200,213,228,255),r.when.event.empty() ? "(event)" : r.when.event.c_str());
+                draw->AddText({a.x+10,p.y-8},IM_COL32(200,213,228,255),r.when.event.empty() ? Tr("(event)") : r.when.event.c_str());
             }
             draw->PopClipRect();
             i = 0;
@@ -373,14 +377,14 @@ struct FlowEditor
     void Draw()
     {
         ImGui::BeginDisabled(!Dirty());
-        if (ImGui::Button("Save") || (Dirty() && SaveShortcut()))
+        if (ImGui::Button(Label("Save")) || (Dirty() && SaveShortcut()))
         {
             try
             {
                 flow.Validate(&project.CurrentEvents());
                 toy::kit::SaveFlow(File(), flow, original ? &*original : nullptr);
                 original = flow;
-                status = "Saved " + Utf8(File());
+                status = Tr("Saved ") + Utf8(File());
             }
             catch (const std::exception& e)
             {
@@ -389,34 +393,34 @@ struct FlowEditor
         }
         ImGui::EndDisabled();
         ImGui::SameLine();
-        if (ImGui::Button("Reload") && !project.game.empty())
+        if (ImGui::Button(Label("Reload")) && !project.game.empty())
         {
             reload = true;
         }
         ImGui::SameLine();
-        if (ImGui::Button("Validate saved project") && !project.game.empty())
+        if (ImGui::Button(Tr("Validate saved project")) && !project.game.empty())
         {
             try
             {
                 const auto saved = toy::kit::ReadFlowProject(project.game);
                 const auto events = toy::kit::ProjectEvents(project.game);
                 saved.Validate(events);
-                status = "Saved project validated.";
+                status = Tr("Saved project validated.");
                 for (const auto& link : saved.ScenarioTransitions())
                     if (auto warning = link.Warning(events); !warning.empty())
-                        status += "\nWarning: " + warning;
+                        status += Tr("\nWarning: ") + warning;
             }
             catch (const std::exception& e) { status = e.what(); }
         }
         ImGui::SameLine();
-        if (ImGui::Button("Reset view"))
+        if (ImGui::Button(Label("Reset view")))
         {
             pan = {};
             resetScroll = true;
         }
         ImGui::SameLine();
         ImGui::TextUnformatted(Dirty() ? "GameFlow.json *" : "GameFlow.json");
-        ImGui::TextWrapped("%s",status.empty() ? "Drag a dot to connect / Drag background to pan / Select a scene to focus" : status.c_str());
+        ImGui::TextWrapped("%s",status.empty() ? Tr("Drag a dot to connect / Drag background to pan / Select a scene to focus") : status.c_str());
         if (loaded)
         {
             ImGui::BeginChild("Inspector",{295,0},true);
