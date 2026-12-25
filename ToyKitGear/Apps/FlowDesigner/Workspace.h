@@ -1399,7 +1399,7 @@ struct Workspace
         if (ImGui::Button(Label("Save")) || SaveShortcut())
         {
             Try([&] {
-                phases.draft.Save(ScanScenarios(scenarioDirectory), project.CurrentEvents());
+                phases.draft.Save(scenarioDirectory, project.CurrentEvents());
                 tree.Refresh(phases);
                 status = Tr("Saved  ") + Utf8(phases.draft.file);
             });

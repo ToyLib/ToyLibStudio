@@ -131,13 +131,13 @@ void EventCatalog::Scan()
     };
     const auto flow = gear / "GameFlow.json";
     if (fs::exists(flow)) inspect(flow, [&](const auto& file) { project.flow = ReadFlow(flow); collect(file, project.flow, flow); });
-    for (const auto& entry : ScanScenarios(paths.Directory(GearPaths::Scenarios)))
+    auto scripts = ScenarioCatalog::Scan(paths.Directory(GearPaths::Scenarios));
+    for (const auto& entry : scripts.Files())
         inspect(entry.file, [&](const auto& file) {
             if (!entry.error.empty()) throw std::runtime_error(entry.error);
-            auto& scenario = project.scenarios[entry.id];
-            scenario = LoadScenario(entry.file);
-            collect(file, scenario, entry.file);
+            collect(file,scripts.Get(entry.id),entry.file);
         });
+    project.scenarios = std::move(scripts).TakeDefinitions();
     for (const auto& id : ListFlowScenes(root))
     {
         const auto path = paths.Directory(GearPaths::Scenes) / id / "Phases.json";

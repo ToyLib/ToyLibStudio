@@ -66,7 +66,7 @@ void EquivalentSignals()
     flow_designer::PhaseDraft phase;
     phase.Open(gear / "Scenes/Room");
     phase.data = phases;
-    phase.Save(ScanScenarios(gear / "Scenarios"),ProjectEvents(game));
+    phase.Save(gear / "Scenarios",ProjectEvents(game));
     FlowDocument flow;
     flow.AddScene("Room",0,0);
     SaveFlow(gear / "GameFlow.json",flow,nullptr);
@@ -456,13 +456,13 @@ void IntegratedWorkspace()
     invalidTalk.nodes.front().routes.front().emission = EventEmissionDesc{"Missing.Event"};
     std::ofstream(talk.doc.file) << ScenarioJson(invalidTalk);
     bool refused = false;
-    try { talk.phases.draft.Save(talk.entries,talk.project.CurrentEvents()); }
+    try { talk.phases.draft.Save(talk.scenarioDirectory,talk.project.CurrentEvents()); }
     catch (const std::invalid_argument& e) {
         refused = std::string(e.what()).find("VillageTalk") != std::string::npos;
     }
     CHECK(refused && talk.phases.draft.Dirty() && ReadPhases(talk.phases.draft.file) == before);
     std::ofstream(talk.doc.file) << ScenarioJson(talk.doc.data);
-    talk.phases.draft.Save(talk.entries,talk.project.CurrentEvents());
+    talk.phases.draft.Save(talk.scenarioDirectory,talk.project.CurrentEvents());
     talk.tree.Refresh(talk.phases);
     talk.VisitBranch(snow,"MasterEvent");
     CHECK(!visible(ScenarioScope::Unreferenced,"VillageTalk"));
@@ -557,13 +557,13 @@ void PhaseEditing()
     PhaseDraft draft;
     draft.Open(scene);
     CHECK(draft.Dirty() && draft.data.initial == "Start");
-    draft.Save(entries, ScenarioEventsForTests());
+    draft.Save(root / "Scenarios", ScenarioEventsForTests());
     CHECK(!draft.Dirty());
     draft.data.Rename("Start", "Temp");
     CHECK(draft.Dirty());
     draft.data.Rename("Temp", "Start");
     CHECK(!draft.Dirty());
-    draft.Save(entries, ScenarioEventsForTests());
+    draft.Save(root / "Scenarios", ScenarioEventsForTests());
     CHECK(!fs::exists(scene / "Phases.json.bak01"));
     auto rejects = [](auto action) {
         try { action(); }
@@ -571,7 +571,7 @@ void PhaseEditing()
         return false;
     };
     fs::copy_file(root / "Scenes/Field/Phases.json",draft.file,fs::copy_options::overwrite_existing);
-    CHECK(rejects([&] { draft.Save(entries, ScenarioEventsForTests()); }));
+    CHECK(rejects([&] { draft.Save(root / "Scenarios", ScenarioEventsForTests()); }));
     draft.Open(scene);
     CHECK(rejects([&] { draft.data.Remove("MasterEvent"); }));
     CHECK(rejects([&] { draft.data.Remove("Exploration"); }));
@@ -582,21 +582,21 @@ void PhaseEditing()
     auto& route = draft.data.phases.at("Field").transitions.at(0);
     CHECK(route.next == "Talk");
     route.when.count = 0;
-    CHECK(rejects([&] { draft.Save(entries, ScenarioEventsForTests()); }));
+    CHECK(rejects([&] { draft.Save(root / "Scenarios", ScenarioEventsForTests()); }));
     route.when.count = 3;
     auto& talk = draft.data.phases.at("Talk");
     talk.SetState("OldCamp",SpawnerState::Active);
     CHECK(draft.UnknownTargets(talk,true) == std::vector<std::string>{"OldCamp"});
-    CHECK(rejects([&] { draft.Save(entries, ScenarioEventsForTests()); }));
+    CHECK(rejects([&] { draft.Save(root / "Scenarios", ScenarioEventsForTests()); }));
     talk.SetState("OldCamp",SpawnerState::Inactive);
     CHECK(draft.UnknownTargets(talk,true).empty());
     talk.SetState("Master",NPCState::Absent);
-    CHECK(rejects([&] { draft.Save(entries, ScenarioEventsForTests()); }));
+    CHECK(rejects([&] { draft.Save(root / "Scenarios", ScenarioEventsForTests()); }));
     talk.SetState("Master",NPCState::Present);
     talk.SetState("Noriko1",NPCState::Absent);
     talk.SetState("BunnyCamp",SpawnerState::Once);
     CHECK(rejects([&] { draft.Save({}, ScenarioEventsForTests()); }));
-    draft.Save(entries, ScenarioEventsForTests());
+    draft.Save(root / "Scenarios", ScenarioEventsForTests());
     CHECK(fs::exists(scene / "Phases.json.bak01"));
     draft.Open(scene);
     CHECK(draft.data.phases.at("Field").transitions[0].when.count == 3);
@@ -605,7 +605,7 @@ void PhaseEditing()
     CHECK(draft.data.phases.at("Talk").npcs.at("Noriko2") == NPCState::Present);
     draft.data.phases.at("Field").transitions.clear();
     draft.data.Remove("Talk");
-    draft.Save(entries, ScenarioEventsForTests());
+    draft.Save(root / "Scenarios", ScenarioEventsForTests());
     fs::remove_all(scene);
 }
 

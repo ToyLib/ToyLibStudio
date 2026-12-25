@@ -75,7 +75,7 @@ ScenarioRoute route{.emission=emission};
 
 `PhaseDocument::ValidateDependencies(registry, spawnerIds, npcIds, resolve)` はフェーズ本体、配置、遷移、会話トリガーと台本内のイベント発行を検証します。`resolve` は ID から `ScenarioDesc` を返す関数です。同じ台本を複数のフェーズで使っても、一度の検証で解決するのは一度です。
 
-C++ のみのゲームでは `[&](const std::string& id) { return scripts.at(id); }` のように定義を渡せます。本編はシーン登録済みの台本を優先し、Gear は `LoadScenario(entries, id)` で保存済みの台本を取得します。いずれも同じレジストリの規則で検証します。Lua が実行時に組み立てるイベントは発行時に検証されます。
+C++ のみのゲームでは `[&](const std::string& id) { return scripts.at(id); }` のように定義を渡せます。本編はシーン登録済みの台本を優先し、Gear はフェーズ保存時に `ScenarioCatalog::Scan(directory)` で台本を再走査し、`Get(id)` で取得します。いずれも同じレジストリの規則で検証します。Lua が実行時に組み立てるイベントは発行時に検証されます。
 
 ## Designer でイベントを管理する
 

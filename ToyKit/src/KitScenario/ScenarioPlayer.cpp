@@ -458,21 +458,17 @@ std::vector<ScenarioEntry> ScanScenarios(const std::filesystem::path& directory)
     return ReadDirectory(directory, nullptr);
 }
 
-ScenarioDesc LoadScenario(const std::vector<ScenarioEntry>& entries, const std::string& id)
+ScenarioCatalog ScenarioCatalog::Scan(const std::filesystem::path& directory)
 {
-    const auto it = std::ranges::find(entries,id,&ScenarioEntry::id);
-    if (it == entries.end()) throw std::invalid_argument("Unknown scenario: " + id);
-    if (!it->error.empty()) throw std::invalid_argument(it->error);
-    auto result = LoadScenario(it->file);
-    if (result.eventID != id) throw std::invalid_argument("Scenario ID changed: " + id);
-    return result;
+    ScenarioCatalog catalog;
+    catalog.mFiles = ReadDirectory(directory,&catalog.mEntries);
+    return catalog;
 }
 
 void ScenarioCatalog::Load(const std::filesystem::path& assets)
 {
-    mEntries.clear();
-    const auto root = GearPaths(assets).Resolve(GearPaths::Folder(GearPaths::Scenarios));
-    for (const auto& entry : ReadDirectory(root, &mEntries))
+    *this = Scan(GearPaths(assets).Directory(GearPaths::Scenarios));
+    for (const auto& entry : mFiles)
         if (!entry.error.empty())
             toy::LogError("%s [%s]: %s", entry.file.string().c_str(), entry.id.c_str(), entry.error.c_str());
 }

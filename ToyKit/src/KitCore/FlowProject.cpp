@@ -69,10 +69,10 @@ void FlowProject::Validate(const EventRegistry& events) const
         {
             const auto& ids = scene.placements;
             if (ids.missingIDs) throw std::invalid_argument("Missing placement IDs");
-            scene.phases->ValidateDependencies(events,ids.spawners,ids.npcs,[&](const std::string& key) {
-                auto it = scenarios.find(key);
-                if (it == scenarios.end()) throw std::invalid_argument("Unknown scenario: " + key);
-                return it->second;
+            scene.phases->Validate();
+            ValidateEventReferences(events,*scene.phases);
+            scene.phases->ValidateReferences(ids.spawners,ids.npcs,[&](const std::string& key) {
+                return scenarios.contains(key);
             });
         }
         catch (const std::exception& e)
@@ -120,13 +120,10 @@ FlowProject ReadFlowProject(const fs::path& game)
     const GearPaths paths(game);
     FlowProject result;
     result.flow = ReadFlow(game / "KitGear/GameFlow.json");
-    for (const auto& entry : ScanScenarios(paths.Directory(GearPaths::Scenarios)))
-    {
+    auto catalog = ScenarioCatalog::Scan(paths.Directory(GearPaths::Scenarios));
+    for (const auto& entry : catalog.Files())
         if (!entry.error.empty()) throw std::invalid_argument(entry.file.string() + ": " + entry.error);
-        auto data = LoadScenario(entry.file);
-        if (data.eventID != entry.id || !result.scenarios.emplace(entry.id,std::move(data)).second)
-            throw std::invalid_argument("Duplicate or changed scenario: " + entry.id);
-    }
+    result.scenarios = std::move(catalog).TakeDefinitions();
     const auto root = paths.Directory(GearPaths::Scenes);
     for (const auto& id : ListFlowScenes(game))
     {
@@ -251,13 +248,14 @@ std::vector<std::string> PhaseFile::UnknownTargets(const PhaseDefinition& phase,
     return result;
 }
 
-void PhaseFile::Save(const std::vector<ScenarioEntry>& scenarios, const EventRegistry& events)
+void PhaseFile::Save(const fs::path& scenarioDirectory, const EventRegistry& events)
 {
     const auto current = ReadScenePlacements(file.parent_path());
     if (current.missingIDs)
         throw std::invalid_argument("Missing spawner ID or NPC target ID.");
+    const auto catalog = ScenarioCatalog::Scan(scenarioDirectory);
     data.ValidateDependencies(events,current.spawners,current.npcs,[&](const std::string& id) {
-        return LoadScenario(scenarios,id);
+        return catalog.Get(id);
     });
     SaveJsonDocument(file, source, PhasesJson(data), Dirty());
     baseline = data;
