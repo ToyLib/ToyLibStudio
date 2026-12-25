@@ -72,3 +72,9 @@ EmitSignal("OniTaiji.Started");
 Designer と同じ [FlowDefinition](../../../ToyKit/include/KitCore/FlowDefinition.h) を使います。`CanAddScene(id)` で ID の形式と重複を確認し、`AddScene(id, x, y)` で追加します。開始シーンが未設定なら、追加したシーンが開始地点になります。
 
 `RemoveScene(id)` はそのシーンに向かう遷移も削除します。開始シーンを削除した場合は、保存前に `initial` を指定し直してください。`ParseFlow` と `FlowJson` で文字列と相互変換し、ファイルには `ReadFlow` と `SaveFlow` を使います。イベント定義は `EventDocument::Build(base)` で登録済みの定義と統合し、`ValidateEventReferences` で照合します。
+
+### プロジェクトの一括検証
+
+ゲーム名を選び、**Validate saved project** で保存済みのフローを検証します。シーンフォルダ、フェーズの配置 ID、会話先の台本、イベント定義を照合します。フローで未使用のシーンのフェーズや未参照の台本も検査します。編集中の下書きは含みません。
+
+C++ では `FlowProject` に `flow`、`scenes`、`scenarios` を設定して `Validate(events)` を呼びます。ファイルを使う場合は `ReadFlowProject(game)` と `ProjectEvents(game)` で構築できます。コードでだけ登録するシーンや台本、イベントがあれば、検証前に C++ 側で追加してください。

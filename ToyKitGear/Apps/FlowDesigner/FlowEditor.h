@@ -1,4 +1,5 @@
 #pragma once
+#include "KitCore/FlowProject.h"
 #include "KitEvent/EventDocument.h"
 #include "../Common/EventPanel.h"
 #include "SceneFolders.h"
@@ -349,6 +350,16 @@ struct FlowEditor
         if (ImGui::Button("Reload") && !project.game.empty())
         {
             reload = true;
+        }
+        ImGui::SameLine();
+        if (ImGui::Button("Validate saved project") && !project.game.empty())
+        {
+            try
+            {
+                toy::kit::ReadFlowProject(project.game).Validate(toy::kit::ProjectEvents(project.game));
+                status = "Saved project validated.";
+            }
+            catch (const std::exception& e) { status = e.what(); }
         }
         ImGui::SameLine();
         if (ImGui::Button("Reset view"))

@@ -1,4 +1,5 @@
 #include "KitCore/GameFlow.h"
+#include "KitCore/FlowProject.h"
 #include "KitEvent/EventDocument.h"
 #include "KitScenario/ScenarioPlayer.h"
 #include <SDL3/SDL_timer.h>
@@ -179,6 +180,22 @@ void EventDocuments()
     ScenarioDesc code{.eventID="Result", .start="a"};
     code.lines["a"] = {.text="Done", .routes={{.event="Trial.Ready"}}};
     validate(linked,code);
+    FlowProject project{.flow=flow};
+    project.scenarios.emplace("Result",code);
+    CHECK(Rejects([&] { project.Validate(bus.Registry()); }));
+    auto& play = project.scenes["Play"];
+    play.phases = linked;
+    CHECK(Rejects([&] { project.Validate(bus.Registry()); }));
+    play.placements.npcs = {"Guide"};
+    project.Validate(bus.Registry());
+    project.scenarios.clear();
+    CHECK(Rejects([&] { project.Validate(bus.Registry()); }));
+    project.scenarios.emplace("Result",code);
+    auto unused = code;
+    unused.eventID = "Unused";
+    unused.lines.at("a").routes.front().event = "Trial.Unknown";
+    project.scenarios.emplace("Unused",unused);
+    CHECK(Rejects([&] { project.Validate(bus.Registry()); }));
     validate(ParsePhases(PhasesJson(linked)),ParseScenario(ScenarioJson(scenario)));
     code.lines.at("a").routes.front().event = "Trial.Unknown";
     CHECK(Rejects([&] { validate(linked,code); }));

@@ -1,6 +1,7 @@
 #include "TestSupport.h"
 #include "Common/EventPanel.h"
-#include "KitCore/FlowDefinition.h"
+#include "KitCore/FlowProject.h"
+#include "KitEvent/EventDocument.h"
 #include "FlowDesigner/Document.h"
 #include "FlowDesigner/Workspace.h"
 #include "KitScenario/ScenarioPlayer.h"
@@ -27,7 +28,9 @@ void EventDefinitions()
     using namespace toy::kit::gear;
     namespace fs = std::filesystem;
     EventCatalog catalog;
-    catalog.Open(fs::path(__FILE__).parent_path().parent_path().parent_path() / "Game/OniTaiji");
+    const auto sample = fs::path(__FILE__).parent_path().parent_path().parent_path() / "Game/OniTaiji";
+    ReadFlowProject(sample).Validate(ProjectEvents(sample));
+    catalog.Open(sample);
     catalog.Scan();
     CHECK(catalog.errors.empty());
     for (auto name : {"OniTaiji.GoSnow","Cactoro.Arrived"})
