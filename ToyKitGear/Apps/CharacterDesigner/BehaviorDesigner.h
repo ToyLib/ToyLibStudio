@@ -1230,7 +1230,7 @@ class BehaviorDesigner
             ImGui::SameLine();
         }
         const auto before = source;
-        const auto& usage = editor.Assist(source, registry, character);
+        const auto& usage = editor.Assist(source, registry);
         for (int line : usage.dynamicLines)
         {
             ImGui::TextWrapped(Tr("L%d  Specify dynamic action candidates with -- @action ID."), line);
@@ -1260,7 +1260,7 @@ class BehaviorDesigner
             }
         }
         const float available = ImGui::GetContentRegionAvail().y - ImGui::GetFrameHeightWithSpacing();
-        editor.Draw(source, std::max(160.f, available));
+        editor.Draw(source, std::max(160.f, available), registry, character);
         if (source != before)
         {
             edits.Edit(script, spec, before, source);

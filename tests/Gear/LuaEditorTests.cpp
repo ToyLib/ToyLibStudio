@@ -18,11 +18,12 @@ void RunLuaEditorTests()
 
     LuaEditor editor(toy::kit::LuaEngine::CheckSyntax);
     std::string text;
+    LuaLanguage language;
     auto frame = [&] {
         ImGui::NewFrame();
         ImGui::SetNextWindowSize({800, 600});
         ImGui::Begin("Editor");
-        const bool changed = editor.Draw(text, 400);
+        const bool changed = editor.Draw(text, 400, language);
         ImGui::End();
         ImGui::Render();
         return changed;
@@ -89,6 +90,25 @@ void RunLuaEditorTests()
     io.AddInputCharactersUTF8("(");
     frame();
     CHECK(text == "-- (");
+    language.complete = [](std::string_view text, size_t p, const auto&) {
+        LuaCandidates list;
+        for (auto name : {"test","toy"})
+            SuggestCall(list,text,LuaWordStart(text,p),p,name,name,"help");
+        return list;
+    };
+    open("()",0);
+    io.AddInputCharactersUTF8("t");
+    frame();
+    press(ImGuiKey_DownArrow);
+    press(ImGuiKey_Enter);
+    CHECK(text == "toy()" && editor.Cursor() == 4);
+    open("",0);
+    io.AddInputCharactersUTF8("t");
+    frame();
+    press(ImGuiKey_Escape);
+    CHECK(text == "t" && editor.Focused());
+    press(ImGuiKey_Tab);
+    CHECK(text == "t    ");
     ImGui::DestroyContext(context);
     ImGui::SetCurrentContext(previous);
 }

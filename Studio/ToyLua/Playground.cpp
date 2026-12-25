@@ -1,5 +1,6 @@
 #include "KitScript/LuaEngine.h"
 #include "Playground.h"
+#include "GearUI/LuaEditing.h"
 #include "Workspace.h"
 #include "Commands.h"
 #include <SDL3/SDL.h>
@@ -140,22 +141,14 @@ bool Playground::drawEditor()
         auto it = std::ranges::find(commands, token, &Command::name);
         return it == std::end(commands) ? std::string{} : std::string(it->signature) + "  " + it->help;
     };
-    language.complete = [](ImGuiInputTextCallbackData& data) {
-        int pos = data.CursorPos;
-        int start = pos;
-        while (start && std::isalpha(static_cast<unsigned char>(data.Buf[start-1]))) --start;
-        std::string_view prefix(data.Buf + start, size_t(pos-start));
-        if (prefix.empty()) data.InsertChars(pos, "    ");
-        else for (auto& cmd : commands)
-        {
-            if (!cmd.name().starts_with(prefix)) continue;
-            std::string suffix(cmd.name().substr(prefix.size()));
-            if (data.Buf[pos] != '(') suffix += "()";
-            data.InsertChars(pos, suffix.c_str());
-            if (suffix.ends_with("()"))
-                data.SelectionStart = data.SelectionEnd = --data.CursorPos;
-            break;
-        }
+    language.complete = [](std::string_view text, size_t pos, const toy::kit::gear::LuaSource& source) {
+        using namespace toy::kit::gear;
+        LuaCandidates list;
+        auto start = LuaWordStart(text,pos);
+        if (start != pos && editing::Code(source,text,pos))
+            for (auto& cmd : commands)
+                SuggestCall(list,text,start,pos,cmd.name(),cmd.signature,cmd.help);
+        return list;
     };
     const float height = std::max(ImGui::GetFrameHeight(), ImGui::GetContentRegionAvail().y -
                                   ImGui::GetTextLineHeightWithSpacing());

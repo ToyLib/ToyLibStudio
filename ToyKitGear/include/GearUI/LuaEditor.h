@@ -1,17 +1,8 @@
 #pragma once
-#include "GearUI/LuaSource.h"
-#include <functional>
+#include "GearUI/LuaCompletion.h"
 #include <imgui.h>
 
 namespace toy::kit::gear {
-
-// Functions are borrowed for a single Draw. The editor never owns the script.
-struct LuaLanguage
-{
-    std::function<std::string(std::string_view, size_t, std::string_view)> help;
-    std::function<void(ImGuiInputTextCallbackData&)> complete;
-};
-
 class LuaEditor
 {
 public:
@@ -34,6 +25,8 @@ private:
     double mCheckAt = 0;
     ImGuiID inputId = 0;
     size_t cursor = std::string::npos;
+    bool suggesting = false;
+    int choice = 0;
     int seek = -1;
 };
 }

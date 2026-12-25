@@ -63,6 +63,7 @@ inline void Edit(ImGuiInputTextCallbackData& d, const LuaSource& source, char ke
 {
     const View t(d.Buf,d.BufTextLen);
     int a = std::min(d.SelectionStart,d.SelectionEnd), b = std::max(d.SelectionStart,d.SelectionEnd);
+    if (!d.HasSelection()) a = b = d.CursorPos;
     const int first = a ? int(t.rfind('\n',a-1)+1) : 0;
     if (key == '\n')
     {

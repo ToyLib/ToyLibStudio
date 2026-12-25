@@ -699,11 +699,21 @@ void LuaEditing()
     int width, height;
     io.Fonts->GetTexDataAsRGBA32(&pixels, &width, &height);
     BehaviorLua editor;
+    rt::CharacterRegistry api;
+    api.actions["ToyKit.Idle"].id = "ToyKit.Idle";
+    auto candidates = [&](std::string code, size_t pos) {
+        editor.Open(code);
+        return editor.Candidates(code,pos,api,CharacterDesc{});
+    };
+    CHECK(candidates("ctx:req",7).at(0).insert == "request()");
+    CHECK(candidates("-- ctx:req",10).empty());
+    CHECK(candidates("\"ctx:req\"",8).empty());
+    CHECK(candidates("ctx:request(\"T\")",14).at(0).insert == "ToyKit.Idle\"");
     editor.Open(text);
     ImGui::NewFrame();
     ImGui::SetNextWindowSize({800, 500});
     ImGui::Begin("Lua test");
-    editor.Draw(text, 250);
+    editor.Draw(text, 250, rt::CharacterRegistry{}, CharacterDesc{});
     ImGui::End();
     ImGui::Render();
     const auto visibleColor = [](ImU32 color) {
