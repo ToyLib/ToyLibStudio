@@ -91,7 +91,7 @@ ctx:request("ToyKit." .. suffix)
     const auto& cactus = oni.characters.at("Cactoro");
     CHECK(cactus.stateGraph.empty() && oni.Id(cactus) == "Cactoro");
     const auto& native = oni.Effective(cactus);
-    CHECK(native.transitions.back().condition == "Event:Cactoro.Arrived");
+    CHECK(native.transitions.back().IsEvent() && native.transitions.back().name == "Cactoro.Arrived");
     for (const auto& row : native.states)
     {
         CHECK(row.implementation == "C++");
@@ -310,7 +310,7 @@ ctx:request("ToyKit." .. suffix)
     CHECK(follow.ParameterIssue({{"returnDistance", 20}})->key == "maxLeaderDistance");
     const auto& rules = oni.definitions.at(ninja.stateGraph).transitions;
     CHECK(rules.size() == 4 && rules.front().operation == rt::Operation::Reset);
-    CHECK(rules[1].condition == "ToyKit.Attacked" && rules[2].condition == "ToyKit.TargetSeen");
+    CHECK(rules[1].name == "ToyKit.Attacked" && rules[2].name == "ToyKit.TargetSeen");
     auto guide = index.characters.at("Guide");
     auto d = index.definitions.at("TestGreeting");
     const auto blank = *LoadLuaTemplate(Project{"Game/OniTaiji"}, 0).draftSource;
@@ -859,7 +859,8 @@ ctx:request("ToyKit." .. suffix)
     CHECK(rt::DefinitionJson(index.definitions.at("TestGreeting")) == original);
     CHECK(index.definitions.contains("Copy"));
     d.states[1].parameters["watchScale"] = 2;
-    d.transitions[0].condition = "Event:Test.LowHP";
+    d.transitions[0].trigger = rt::TransitionTrigger::Event;
+    d.transitions[0].name = "Test.LowHP";
     d.transitions[0].operation = rt::Operation::Push;
     d.transitions[1].operation = rt::Operation::Pop;
     d.transitions[1].to.clear();
@@ -871,7 +872,7 @@ ctx:request("ToyKit." .. suffix)
     events.Save();
     const auto encoded = rt::DefinitionJson(d);
     CHECK(encoded.find("Event:Test.LowHP") == std::string::npos);
-    CHECK(rt::ParseDefinition(encoded, d.id).transitions.front().condition == "Event:Test.LowHP");
+    CHECK(rt::ParseDefinition(encoded, d.id).transitions.front() == d.transitions.front());
     try
     {
         rt::ParseDefinition(R"({"version":1,"id":"Old","initial":"A","states":[
@@ -896,7 +897,7 @@ ctx:request("ToyKit." .. suffix)
     guide.stateGraph = d.id;
     index.Validate(project, guide, d);
     auto badEvent = d;
-    badEvent.transitions.front().condition = "Event:bad name";
+    badEvent.transitions.front().name = "bad name";
     try
     {
         index.Validate(project, guide, badEvent);

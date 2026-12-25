@@ -264,8 +264,8 @@ void CheckDesignerRuntime(toy::Application& app)
     }
     auto linked = d;
     linked.transitions.clear();
-    CHECK(ConnectStates(linked, "Waiting", "Greeting", d.transitions.front().condition));
-    CHECK(!ConnectStates(linked, "Waiting", "Greeting", d.transitions.front().condition));
+    CHECK(ConnectStates(linked, "Waiting", "Greeting", d.transitions.front().name));
+    CHECK(!ConnectStates(linked, "Waiting", "Greeting", d.transitions.front().name));
     CHECK(!ConnectStates(linked, "Waiting", "Waiting", "invalid"));
     auto original = ReadScript(gameRoot, file);
     for (auto language : {"C++", "Lua"})

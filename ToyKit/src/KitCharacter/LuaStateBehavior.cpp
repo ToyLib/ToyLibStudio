@@ -72,7 +72,7 @@ class LuaStateBehavior final : public Behavior
         size_t length = 0;
         const char* text = luaL_checklstring(L, 2, &length);
         const std::string_view name(text, length);
-        if (lua_gettop(L) > 4 || !ValidEvent(name))
+        if (lua_gettop(L) > 4 || !EventDesc::ValidName(name))
         {
             return luaL_error(L, "Invalid Behavior event");
         }

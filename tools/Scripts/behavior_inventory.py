@@ -144,14 +144,18 @@ def inventory(root, game, scanner=None):
     used = set()
     rows = []
     for name, (graph_file, graph) in graphs.items():
-        rules = set()
+        rules, events = set(), set()
         for rule in graph["transitions"]:
-            if ("condition" in rule) == ("event" in rule) or rule.get("condition", "").startswith("Event:"):
+            if ("condition" in rule) == ("event" in rule):
                 raise ValueError(f"{game}/{name}: expected condition or event")
-            rules.add("Event:" + rule["event"] if "event" in rule else rule["condition"])
-        rules = sorted(rules)
-        if any(not re.fullmatch(r"Event:[A-Z][A-Za-z0-9]*[.][A-Z][A-Za-z0-9]*", rule) for rule in set(rules) - conditions):
-            raise ValueError(f"{game}/{name}: unknown transition condition")
+            if "event" in rule:
+                if not re.fullmatch(r"[A-Z][A-Za-z0-9]*[.][A-Z][A-Za-z0-9]*", rule["event"]):
+                    raise ValueError(f"{game}/{name}: invalid transition event")
+                events.add(rule["event"])
+            elif rule["condition"] in conditions:
+                rules.add(rule["condition"])
+            else:
+                raise ValueError(f"{game}/{name}: unknown transition condition")
         states = []
         for state in graph["states"]:
             key = state["behavior"]
@@ -186,7 +190,7 @@ def inventory(root, game, scanner=None):
         rows.append({"graph": relative(graph_file) if graph_file else None,
                      **({"nativeId": graph["id"]} if not graph_file else {}),
                      **({"override": overrides[name]} if name in overrides else {}),
-                     "characters": users[name], "conditions": rules, "states": states})
+                     "characters": users[name], "conditions": sorted(rules), "events": sorted(events), "states": states})
 
     # The registry scans every declaration, including optional implementations.
     extra = [{"behavior": key, "declaration": relative(manifest) if manifest else None, "script": relative(path)}

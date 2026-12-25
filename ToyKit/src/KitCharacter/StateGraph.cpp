@@ -40,6 +40,8 @@ void ValidateStructure(const StateGraph& d)
     }
     for (const auto& r : d.transitions)
     {
+        if (r.IsEvent() ? !EventDesc::ValidName(r.name) : r.name.empty() || r.name.find(':') != std::string::npos)
+            throw std::invalid_argument("Invalid transition trigger: " + r.name);
         if ((r.from != "*" && !ids.contains(r.from)) ||
             (r.operation == Operation::Pop ? !r.to.empty() : !ids.contains(r.to) || r.to == r.from))
         {
@@ -91,16 +93,9 @@ static StateGraph DecodeDefinition(const Json& root, const std::string& expected
         }
         if (r.contains("event") == r.contains("condition"))
             throw std::invalid_argument("Expected exactly one of event or condition");
-        auto condition = r.value("condition", "");
-        if (condition.starts_with(EventPrefix))
-            throw std::invalid_argument("Event references require the event key");
-        if (r.contains("event"))
-        {
-            const auto name = r.at("event").get<std::string>();
-            if (!ValidEvent(name)) throw std::invalid_argument("Invalid event: " + name);
-            condition = std::string(EventPrefix) + name;
-        }
-        d.transitions.push_back({r.at("from"), r.value("to", ""), condition, Operation(pos - Names)});
+        const bool event = r.contains("event");
+        d.transitions.push_back({r.at("from"), r.value("to", ""), r.at(event ? "event" : "condition"),
+                                 Operation(pos - Names), event ? TransitionTrigger::Event : TransitionTrigger::Condition});
     }
     ValidateStructure(d);
     return d;
@@ -144,13 +139,8 @@ std::string DefinitionJson(const StateGraph& d)
     for (const auto& r : d.transitions)
     {
         Json t{{"from", r.from}};
-        if (r.condition.starts_with(EventPrefix))
-        {
-            auto name = r.condition.substr(EventPrefix.size());
-            if (!ValidEvent(name)) throw std::invalid_argument("Invalid event: " + name);
-            t["event"] = name;
-        }
-        else t["condition"] = r.condition;
+        if (r.IsEvent() && !EventDesc::ValidName(r.name)) throw std::invalid_argument("Invalid event: " + r.name);
+        t[r.IsEvent() ? "event" : "condition"] = r.name;
         if (r.operation != Operation::Pop)
         {
             t["to"] = r.to;

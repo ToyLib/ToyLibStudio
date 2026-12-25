@@ -1300,8 +1300,8 @@ void CheckRuntimeNPC(toy::Application& app)
             auto events = draft;
             events.states.push_back({"Next", "ToyKit.Inactive", {}, {}, "C++"});
             events.states.push_back({"Wrong", "ToyKit.Inactive", {}, {}, "C++"});
-            events.transitions = {{"Trial", "Next", "Event:Test.Done"}, {"Trial", "Wrong", "Event:Test.Other"},
-                                  {"Next", "Wrong", "Event:Test.Other"}};
+            events.transitions = {{"Trial", "Next", "Test.Done", rt::Operation::Change, rt::TransitionTrigger::Event}, {"Trial", "Wrong", "Test.Other", rt::Operation::Change, rt::TransitionTrigger::Event},
+                                  {"Next", "Wrong", "Test.Other", rt::Operation::Change, rt::TransitionTrigger::Event}};
             auto probe = registry;
             probe.behaviors.at("ToyKit.Preset.Patrol").draftSource =
                 "return {onTick=function(self,ctx) ctx:emitSignal('Test.Other'); ctx:emitSignal('Test.Done'); ctx:emitSignal('Test.Done') end}";
@@ -1311,7 +1311,7 @@ void CheckRuntimeNPC(toy::Application& app)
             CHECK(signal.Machine().Current() == "Trial");
             bus->Dispatch();
             signal.Update(.1f);
-            CHECK(signal.Machine().Current() == "Next" && signal.Reason() == "Event:Test.Done");
+            CHECK(signal.Machine().Current() == "Next" && signal.Reason() == "Test.Done");
             signal.Update(.1f);
             CHECK(signal.Machine().Current() == "Next");
 
@@ -1397,7 +1397,7 @@ void CheckRuntimeNPC(toy::Application& app)
                 first->Update(.1f);
                 second->Update(.1f);
                 sender->Update(.1f);
-                CHECK(first->Machine().Current() == "Next" && first->Reason() == "Event:Test.Done");
+                CHECK(first->Machine().Current() == "Next" && first->Reason() == "Test.Done");
                 CHECK(second->Machine().Current() == "Trial" && sender->Machine().Current() == "Trial");
 
                 send(nullptr, EventScope::Target);
@@ -1531,7 +1531,7 @@ void CheckRuntimeNPC(toy::Application& app)
                 draft.states.front().parameters.clear();
 
                 draft.states.push_back({"Greeting", "ToyKit.Inactive", {}, {}, "C++"});
-                draft.transitions = {{"Trial", "Greeting", "Event:Character.Greeted"}};
+                draft.transitions = {{"Trial", "Greeting", "Character.Greeted", rt::Operation::Change, rt::TransitionTrigger::Event}};
                 auto friendly = trial("Friendly");
                 auto friendlyBus = std::make_shared<EventBus>();
                 friendly.AttachEventBus(friendlyBus);

@@ -894,10 +894,11 @@ std::string CharacterRegistry::UnlinkedDependency(const StateGraph& d) const
     }
     for (const auto& rule : d.transitions)
     {
-        auto it = conditions.find(rule.condition);
+        if (rule.IsEvent()) continue;
+        auto it = conditions.find(rule.name);
         if (it != conditions.end() && !it->second)
         {
-            return reason(rule.from + " / Condition " + rule.condition);
+            return reason(rule.from + " / Condition " + rule.name);
         }
     }
     // Every equipped action is bound when constructing the runtime, even if its state is inactive.
@@ -1007,16 +1008,16 @@ void CharacterRegistry::Validate(const CharacterDesc& data, const StateGraph& d)
     }
     for (const auto& r : d.transitions)
     {
-        if (r.condition.starts_with(EventPrefix))
+        if (r.IsEvent())
         {
-            if (!ValidEvent(r.condition.substr(EventPrefix.size())))
+            if (!EventDesc::ValidName(r.name))
             {
-                throw std::invalid_argument(r.from + ": invalid Behavior event " + r.condition);
+                throw std::invalid_argument(r.from + ": invalid Behavior event " + r.name);
             }
         }
-        else if (!conditions.contains(r.condition))
+        else if (!conditions.contains(r.name))
         {
-            throw std::invalid_argument(r.from + ": unknown condition " + r.condition);
+            throw std::invalid_argument(r.from + ": unknown condition " + r.name);
         }
     }
 }

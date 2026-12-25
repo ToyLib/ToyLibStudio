@@ -221,18 +221,18 @@ CharacterRuntime::CharacterRuntime(Application* app, const CharacterDesc& data,
         for (const auto& row : definition.transitions)
         {
             Condition when;
-            if (row.condition.starts_with(EventPrefix))
+            if (row.IsEvent())
             {
-                eventReferences.push_back(row.condition.substr(EventPrefix.size()));
+                eventReferences.push_back(row.name);
                 when = [name = eventReferences.back()](const Observation& info) {
                     return info.events && info.events->contains(name);
                 };
             }
             else
             {
-                when = registry.conditions.at(row.condition);
+                when = registry.conditions.at(row.name);
             }
-            agent.rules.push_back({row.from, std::move(when), {row.operation, row.to, row.condition}});
+            agent.rules.push_back({row.from, std::move(when), {row.operation, row.to, row.name}});
         }
         // 初回 Enter は生成関数が個体をシーンへ渡す前に走る。
         context.emitSignal = [this](std::string_view name, std::optional<EventScope> destination, EventPayload payload) {

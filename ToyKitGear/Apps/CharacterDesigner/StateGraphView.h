@@ -6,7 +6,7 @@ namespace character_designer {
 
 // The source order is also the Agent's rule priority. Never sort the graph for display.
 inline bool ConnectStates(rt::StateGraph& graph, const std::string& from, const std::string& to,
-                          const std::string& condition)
+                          const std::string& condition, rt::TransitionTrigger trigger = rt::TransitionTrigger::Condition)
 {
     auto exists = [&](const auto& id) {
         return std::ranges::any_of(graph.states, [&](const auto& s){ return s.id == id; });
@@ -17,12 +17,12 @@ inline bool ConnectStates(rt::StateGraph& graph, const std::string& from, const 
     }
     for (const auto& r : graph.transitions)
     {
-        if (r.from == from && r.condition == condition)
+        if (r.from == from && r.trigger == trigger && r.name == condition)
         {
             return false;
         }
     }
-    graph.transitions.push_back({from, to, condition});
+    graph.transitions.push_back({from, to, condition, rt::Operation::Change, trigger});
     return true;
 }
 
@@ -63,7 +63,7 @@ inline int DrawGraph(const rt::StateGraph& graph, const std::string& current,
         float edge = a < b ? right : left;
         float rail = edge + sign * (12 + (number % 4) * 5);
         float y = origin.y + row * a + line, end = origin.y + row * b + line * 2;
-        const bool active = previous == link.from && current == link.to && reason == link.condition;
+        const bool active = previous == link.from && current == link.to && reason == link.name;
         auto color = active ? accent : IM_COL32(122,148,180,255);
         const ImVec2 path[]{{edge,y},{rail,y},{rail,end},{edge,end}};
         draw->AddPolyline(path, 4, color, active ? 3.f : 1.5f);
@@ -103,13 +103,13 @@ inline int DrawGraph(const rt::StateGraph& graph, const std::string& current,
     for (const auto& r : graph.transitions)
     {
         bool active = !previous.empty() && (r.from == previous || r.from == "*") &&
-                      (r.to == current || r.operation == rt::Operation::Pop) && reason == r.condition;
+                      (r.to == current || r.operation == rt::Operation::Pop) && reason == r.name;
         if (active)
         {
             ImGui::PushStyleColor(ImGuiCol_Text, accent);
         }
         ImGui::TextWrapped("%d   %s  >  %s   %s  /  %s", ++number, r.from.c_str(),
-            r.operation == rt::Operation::Pop ? "Resume" : r.to.c_str(), operations[int(r.operation)], r.condition.c_str());
+            r.operation == rt::Operation::Pop ? "Resume" : r.to.c_str(), operations[int(r.operation)], r.name.c_str());
         if (active)
         {
             ImGui::PopStyleColor();

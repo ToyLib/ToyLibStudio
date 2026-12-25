@@ -670,8 +670,8 @@ CharacterDesc の stateGraph が空の場合もあるので、本編で ID を�
 
 Behavior は出来事を通知し、遷移先や復帰方法はグラフで決める。例えば帰還中の敵が到着を知らせたら巡回に戻る。同じ Behavior を休憩に移る敵にも使える。
 
-1. **16.11.1　ToyKit**　C++ の `ctx.EmitSignal("Patrol.Arrived")` と Lua の `ctx:emitSignal("Patrol.Arrived")` を同じ個体の次の Agent 判定に渡す。発行時に遷移しない。状態を離れたイベントは破棄し、同名はまとめ、未採用分も判定後に消費する。Reset 優先、同順位はグラフ順、1 回の判定で最大 1 遷移を維持する。
-2. **16.11.2　Designer**　C++ の `From("Return").OnEvent("Patrol.Arrived", "Patrol")` と Designer の Event 入力を同じ condition 値 `Event:Patrol.Arrived` に変換する。登録済み条件と区別して検証し、Graph と履歴でも名前を表示する。C++ 原本の構造は閲覧専用。イベントは引数なし、名前は英字始まりの英数字と _ およびドットに限定する。
+1. **16.11.1　ToyKit**　送信範囲を Self と定義した場合、C++ の `ctx.EmitSignal("Patrol.Arrived")` と Lua の `ctx:emitSignal("Patrol.Arrived")` を同じ個体の次の Agent 判定に渡す。発行時に遷移しない。状態を離れたイベントは破棄し、同名はまとめ、未採用分も判定後に消費する。Reset 優先、同順位はグラフ順、1 回の判定で最大 1 遷移を維持する。
+2. **16.11.2　Designer**　C++ の `From("Return").OnEvent("Patrol.Arrived", "Patrol")` と Designer の Event 入力を同じイベント遷移として保持する。登録済み条件と区別して検証し、Graph と履歴でも名前を表示する。C++ 原本の構造は閲覧専用。イベント名は KitEvent の定義に従う。
 3. **16.11.3　OniTaiji**　Cactoro の Patrol、Battle、Return とグラフを C++ に移す。既存の Kit Action と死亡処理を再利用する。索敵と離脱は観測条件、帰還完了は Behavior イベントとし、両方が同じ Agent に届くことを示す。AssignTo で固定し、専用 Lua とグラフ JSON を撤去する。
 4. **16.11.4　検証**　イベントの消費、条件との競合、Lua、保存再読込、Cactoro のゲーム実行と未リンク時の一覧を確認する。Designer 操作と実装の対応をガイドに追記する。
 

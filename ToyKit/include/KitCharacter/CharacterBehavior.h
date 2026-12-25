@@ -56,11 +56,7 @@ private:
     Notify notify;
 };
 
-inline constexpr std::string_view EventPrefix = "Event:";
-inline bool ValidEvent(std::string_view name)
-{
-    return EventDesc::ValidName(name);
-}
+enum class TransitionTrigger { Condition, Event };
 
 struct Observation
 {
@@ -252,7 +248,7 @@ struct BehaviorContext
     std::function<void(std::string_view, std::optional<EventScope>, EventPayload)> emitSignal;
     void EmitSignal(std::string_view name, std::optional<EventScope> scope = {}, EventPayload payload = {})
     {
-        if (!ValidEvent(name)) throw std::invalid_argument("Invalid Behavior event");
+        if (!EventDesc::ValidName(name)) throw std::invalid_argument("Invalid Behavior event");
         if (emitSignal) emitSignal(name, scope, std::move(payload));
     }
     float Elapsed() const { return elapsed; }
@@ -318,8 +314,10 @@ struct StateGraph
     struct TransitionRule
     {
         bool operator==(const TransitionRule&) const = default;
-        std::string from, to, condition;
+        std::string from, to, name;
         Operation operation = Operation::Change;
+        TransitionTrigger trigger = TransitionTrigger::Condition;
+        bool IsEvent() const { return trigger == TransitionTrigger::Event; }
     };
     std::string id, initial;
     std::vector<character::StateDefinition> states;

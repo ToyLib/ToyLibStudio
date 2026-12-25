@@ -136,8 +136,8 @@ void EventCatalog::Scan()
     }
     auto graph = [&](const std::string& file, const runtime::StateGraph& data) {
         for (const auto& r : data.transitions)
-            if (r.condition.starts_with(runtime::EventPrefix))
-                references.push_back({r.condition.substr(runtime::EventPrefix.size()),
+            if (r.IsEvent())
+                references.push_back({r.name,
                                       file+" / "+r.from+" → "+r.to, EventUse::Slot,{}});
     };
     inspect(gear / "Generated/CharacterAPI.json", [&](const auto&) {

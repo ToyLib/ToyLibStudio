@@ -27,7 +27,7 @@ void ValidateEventReferences(const EventRegistry& registry, const ScenarioDesc& 
 void ValidateEventReferences(const EventRegistry& registry, const runtime::StateGraph& graph)
 {
     for (const auto& row : graph.transitions)
-        if (row.condition.starts_with(runtime::EventPrefix))
-            registry.Get(row.condition.substr(runtime::EventPrefix.size()));
+        if (row.IsEvent())
+            registry.Get(row.name);
 }
 }

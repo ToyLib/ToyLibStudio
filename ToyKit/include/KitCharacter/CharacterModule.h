@@ -110,11 +110,12 @@ public:
         Transitions& OnEvent(std::string name, std::string to,
                              runtime::Operation operation = runtime::Operation::Change)
         {
-            if (!runtime::ValidEvent(name))
+            if (!EventDesc::ValidName(name))
             {
                 throw std::invalid_argument("Invalid Behavior event");
             }
-            return On(std::string(runtime::EventPrefix) + name, std::move(to), operation);
+            graph.transitions.push_back({from, std::move(to), std::move(name), operation, runtime::TransitionTrigger::Event});
+            return *this;
         }
         Transitions& On(std::string condition, std::string to,
                         runtime::Operation operation = runtime::Operation::Change)

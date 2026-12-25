@@ -200,6 +200,7 @@ class BehaviorDesigner
     Kind kind = Kind::Preset;
     std::string browsing;
     std::string fromNode, linkCondition;
+    rt::TransitionTrigger linkTrigger = rt::TransitionTrigger::Condition;
     void Graph(const rt::CharacterRegistry& registry, bool narrow, float footer)
     {
         const float width = ImGui::GetContentRegionAvail().x;
@@ -238,22 +239,21 @@ class BehaviorDesigner
     }
 
     // Inspector と Graph で同じ条件の表現を編集する。
-    void Trigger(std::string& condition, const std::vector<std::string>& conditions)
+    void Trigger(std::string& name, rt::TransitionTrigger& trigger, const std::vector<std::string>& conditions)
     {
-        bool event = condition.starts_with(rt::EventPrefix);
+        bool event = trigger == rt::TransitionTrigger::Event;
         if (ImGui::Checkbox("Behavior event", &event))
         {
-            condition = event ? "Event:" : conditions.front();
+            trigger = event ? rt::TransitionTrigger::Event : rt::TransitionTrigger::Condition;
+            name = event ? "" : conditions.front();
         }
         BehaviorTip("オンにすると、現在の Behavior が EmitSignal / emitSignal で通知した名前を次の Agent 判定で評価します。");
         if (!event)
         {
-            Choose("Condition", condition, conditions);
+            Choose("Condition", name, conditions);
             return;
         }
-        auto name = condition.substr(rt::EventPrefix.size());
-        if (toy::kit::gear::PickEvent(eventPanel.Registry(),name))
-            condition = std::string(rt::EventPrefix) + name;
+        toy::kit::gear::PickEvent(eventPanel.Registry(),name);
         if (eventPanel.Registry().Find(name) && ImGui::SmallButton("Copy Lua emitSignal"))
         {
             ImGui::SetClipboardText(("ctx:emitSignal(\"" + name + "\")").c_str());
@@ -279,17 +279,17 @@ class BehaviorDesigner
         {
             conditions.push_back(id);
         }
-        if (!linkCondition.starts_with(rt::EventPrefix) && !registry.conditions.contains(linkCondition))
+        if (linkTrigger == rt::TransitionTrigger::Condition && !registry.conditions.contains(linkCondition))
         {
             linkCondition = conditions.front();
         }
         ImGui::TextWrapped("%s からの遷移先ノードを選択", fromNode.c_str());
-        Trigger(linkCondition, conditions);
+        Trigger(linkCondition, linkTrigger, conditions);
         ImGui::BeginDisabled(fromNode == draft.states[selected].id ||
-            (linkCondition.starts_with(rt::EventPrefix) && !eventPanel.Registry().Find(linkCondition.substr(rt::EventPrefix.size()))));
+            (linkTrigger == rt::TransitionTrigger::Event && !eventPanel.Registry().Find(linkCondition)));
         if (ImGui::Button("Connect"))
         {
-            if (ConnectStates(draft, fromNode, draft.states[selected].id, linkCondition))
+            if (ConnectStates(draft, fromNode, draft.states[selected].id, linkCondition, linkTrigger))
             {
                 fromNode.clear();
             }
@@ -1122,7 +1122,7 @@ class BehaviorDesigner
                     continue;
                 }
                 ImGui::TextWrapped("%s%s  →  %s %s", rule.from == "*" ? "[All] " : "",
-                    rule.condition.c_str(), operations[int(rule.operation)], rule.to.c_str());
+                    rule.name.c_str(), operations[int(rule.operation)], rule.to.c_str());
                 BehaviorTip(StructureTip);
             }
             return;
@@ -1156,7 +1156,7 @@ class BehaviorDesigner
             const int before = previous;
             previous = i;
             if (!ImGui::TreeNode("Rule", "%s%s  ->  %s", r.from == "*" ? "[All] " : "",
-                                 r.condition.c_str(), r.operation == rt::Operation::Pop ? "Pop" : r.to.c_str()))
+                                 r.name.c_str(), r.operation == rt::Operation::Pop ? "Pop" : r.to.c_str()))
             {
                 ImGui::PopID();
                 continue;
@@ -1167,7 +1167,7 @@ class BehaviorDesigner
             bool up = ImGui::SmallButton("Up");
             ImGui::EndDisabled();
             Choose("From", r.from, sources);
-            Trigger(r.condition, conditions);
+            Trigger(r.name, r.trigger, conditions);
             int op = int(r.operation);
             if (ImGui::Combo("Operation", &op, "Change\0Push\0Pop\0Reset\0"))
             {
