@@ -991,6 +991,9 @@ add_custom_target(ProjectShaders
     VERBATIM
 )
 add_dependencies(VulkanShaders ProjectShaders)
+if(TARGET GameFlowDesigner)
+    add_dependencies(GameFlowDesigner VulkanShaders)
+endif()
 
 make_runtime_copy_commands(runtime_copy_commands "${RUNTIME_OUTPUT_DIR}")
 

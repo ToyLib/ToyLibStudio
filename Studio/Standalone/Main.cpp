@@ -8,7 +8,7 @@
 
 int main(int argc, char** argv) try
 {
-    auto request = studio::ToolRequest::Parse({argv + 1, size_t(argc - 1)}, std::filesystem::u8path(TOOL_ROOT));
+    auto request = studio::ToolRequest::Parse({argv + 1, size_t(argc - 1)}, std::filesystem::path(u8"" TOOL_ROOT));
     nlohmann::json settings;
     std::string backend;
     if (JsonHelper::LoadWithUserOverride("ToyLib/Settings/Application_Settings.json",

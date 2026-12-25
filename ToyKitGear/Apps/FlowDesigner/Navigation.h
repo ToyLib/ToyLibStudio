@@ -77,7 +77,8 @@ struct Navigation
         Try([&] {
             if (!game.empty())
             {
-                Switch(game, studio::Project{game}.Paths().Resolve(logical));
+                Switch(game, logical.empty() ? game / "KitGear/GameFlow.json" :
+                    studio::Project{game}.Paths().Resolve(logical));
                 return;
             }
             if (games.empty()) throw std::runtime_error("No KitGear projects found.");

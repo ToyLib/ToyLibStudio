@@ -20,8 +20,8 @@ struct ToolRequest
             if (++i == args.size() || std::string_view(args[i]).starts_with("--"))
                 throw std::invalid_argument("Missing value for " + std::string(key));
             if (key == "--game") id = args[i];
-            else if (key == "--root") root = fs::u8path(args[i]);
-            else if (key == "--asset") request.logical = fs::u8path(args[i]);
+            else if (key == "--root") root = fs::path(reinterpret_cast<const char8_t*>(args[i]));
+            else if (key == "--asset") request.logical = fs::path(reinterpret_cast<const char8_t*>(args[i]));
             else if (key == "--scene") scene = args[i];
             else throw std::invalid_argument("Unknown option " + std::string(key));
         }

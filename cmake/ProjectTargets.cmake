@@ -59,3 +59,5 @@ function(add_gear_app target entry)
         MACOSX_BUNDLE_GUI_IDENTIFIER "org.toylib.${target}")
     use_toylib_pch(${target})
 endfunction()
+
+add_gear_app(GameFlowDesigner FlowDesigner "${studio_root}/FlowDesigner/Workspace.cpp")

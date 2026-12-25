@@ -1,4 +1,5 @@
 #pragma once
+#include "Common/ToolRequest.h"
 
 #include "Engine/Core/Application.h"
 #include <memory>
@@ -8,10 +9,11 @@ namespace flow_designer {
 class FlowDesigner final : public toy::Application
 {
 public:
-    FlowDesigner();
+    explicit FlowDesigner(studio::ToolRequest request = {});
     ~FlowDesigner() override;
 
 private:
+    studio::ToolRequest launch;
     const char* GetGameWindowTitle() const override { return "ToyKit Game Flow Designer"; }
     void InitGame() override;
     void UpdateGame(float) override;

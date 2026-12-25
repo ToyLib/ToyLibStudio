@@ -19,7 +19,7 @@ fs::path Preferences()
 {
     char* path = SDL_GetPrefPath(nullptr, "ToyLibStudio");
     if (!path) return {};
-    auto result = fs::u8path(path) / "Gear_Settings.json";
+    auto result = fs::path(reinterpret_cast<const char8_t*>(path)) / "Gear_Settings.json";
     SDL_free(path);
     return result;
 }
