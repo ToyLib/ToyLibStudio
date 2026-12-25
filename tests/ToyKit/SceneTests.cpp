@@ -8,6 +8,7 @@
 #include "Physics/BoundingVolumeComponent.h"
 #include <cmath>
 #include <type_traits>
+#include <limits>
 #include <fstream>
 #include "Input/Shortcuts.h"
 #include "KitCore/GameApplication.h"
@@ -236,16 +237,36 @@ void CodeLayout()
     fs::remove_all(root);
 }
 
+template<class T>
+concept HasEditorCoordinates = requires(T node) { node.x; node.y; };
+static_assert(HasEditorCoordinates<FlowDocument::Node>);
+static_assert(!HasEditorCoordinates<FlowDefinition::Node>);
+
 void FlowFiles()
 {
     namespace fs = std::filesystem;
     const auto sample = fs::path(__FILE__).parent_path().parent_path().parent_path()
         / "Game/OniTaiji/KitGear/GameFlow.json";
     auto flow = toy::kit::ReadFlowDocument(sample);
+    const auto runtime = ReadFlow(sample);
+    CHECK(ParseFlowDocument(FlowJson(flow)) == flow);
+    CHECK(ParseFlow(FlowJson(flow)) == runtime);
+    auto moved = flow;
+    moved.scenes.at("Title").x += 100;
+    moved.scenes.at("Title").y -= 50;
+    CHECK(moved != flow && moved.Build() == runtime);
+    CHECK(ParseFlowDocument(FlowJson(moved)) == moved);
     const auto dir = fs::temp_directory_path() / ("FlowTest_" + std::to_string(SDL_GetTicksNS()));
     const auto file = dir / "GameFlow.json";
     toy::kit::SaveFlow(file, flow, nullptr);
     auto original = toy::kit::ReadFlowDocument(file);
+    SaveFlow(file,moved,&original);
+    CHECK(ReadFlowDocument(file) == moved && ReadFlow(file) == runtime);
+    bool conflict = false;
+    try { SaveFlow(file,flow,&original); }
+    catch (const std::runtime_error&) { conflict = true; }
+    CHECK(conflict);
+    original = moved;
     flow.initial = "Snow";
     toy::kit::SaveFlow(file, flow, &original);
     CHECK(toy::kit::ReadFlow(file).initial == "Snow");
@@ -261,6 +282,10 @@ void FlowFiles()
         return false;
     };
     CHECK(rejects([&] { toy::kit::SaveFlow(file, original, &original); }));
+    moved.scenes.at("Title").x = std::numeric_limits<float>::infinity();
+    CHECK(rejects([&] { moved.Build(); }));
+    CHECK(rejects([&] { SaveFlow(file,moved,&flow); }));
+    CHECK(ReadFlowDocument(file) == flow);
     FlowDocument draft;
     draft.AddScene("Start", 10, 20);
     draft.AddScene("End", 20, 30);
@@ -404,7 +429,7 @@ void InteractionSelection()
     CHECK(!items.Find(&player));
 }
 
-void SimultaneousEvents()
+void SimultaneousEvents(bool fromDocument)
 {
     struct Room : IScene
     {
@@ -422,6 +447,16 @@ void SimultaneousEvents()
     FlowDefinition definition{.initial="Room"};
     definition.scenes["Room"].routes = {{{"Character.Died", {{"role","Player"}}}, "Title"}};
     definition.scenes["Title"] = {};
+    if (fromDocument)
+    {
+        FlowDocument document;
+        document.AddScene("Room",100,200);
+        document.AddScene("Title",300,400);
+        document.scenes.at("Room").routes = definition.scenes.at("Room").routes;
+        const auto parsed = ParseFlow(FlowJson(document));
+        CHECK(parsed == definition);
+        definition = parsed;
+    }
     auto& bus = flow.GetEventBus();
     std::vector<std::string> exits;
     auto phase = bus.ConnectSlot("Phase.Exited", [&](const Event& e) {
@@ -944,7 +979,8 @@ void RunSceneTests()
     CodeLayout();
     FlowFiles();
     SceneFlowLifecycle();
-    SimultaneousEvents();
+    SimultaneousEvents(false);
+    SimultaneousEvents(true);
     ProgressEvents();
     InteractionSelection();
     PhaseNPCs(false);

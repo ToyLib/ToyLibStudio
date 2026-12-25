@@ -137,7 +137,14 @@ void EventDocuments()
     FlowDocument numeric;
     numeric.AddScene("Play",0,0);
     numeric.scenes.at("Play").routes = flow.scenes.at("Play").routes;
+    CHECK(CollectEventReferences(numeric) == CollectEventReferences(flow));
+    numeric.Validate(&bus.Registry());
+    auto inProgress = numeric;
+    inProgress.scenes.at("Play").routes.emplace_back();
+    CHECK(MatchesReference(CollectEventReferences(flow).front(),inProgress));
     numeric.scenes.at("Play").routes.front().when.filter = {{"time",3}};
+    CHECK(Rejects([&] { numeric.Validate(&bus.Registry()); }));
+    CHECK(Rejects([&] { numeric.Build().Validate(&bus.Registry()); }));
     CHECK(ParseFlowDocument(FlowJson(numeric)) == numeric);
     const auto path = game / "KitGear/GameFlow.json";
     toy::kit::SaveFlow(path, numeric, nullptr);

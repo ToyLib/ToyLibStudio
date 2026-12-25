@@ -54,11 +54,22 @@ void RegisterEvents(toy::kit::GameFlow& flow)
 
 [EventDocument.h](../../../ToyKit/include/KitEvent/EventDocument.h) の `ParseEvents` と `EventsJson` で変換できます。`EventFile::Open(path)` の後に `data.events` を編集し、`Dirty()` で変更を確認して `Save()` で保存します。外部変更があれば保存を拒否し、上書き時はバックアップを残します。`ProjectEvents(game)` はゲームのルートディレクトリから標準定義と固有定義をまとめて読み込みます。`ValidateEventReferences(registry, data)` でフロー、フェーズ、台本、状態グラフの参照を検証できます。
 
-`CollectEventReferences(data)` は同じ4種類のデータから参照名・位置・用途・項目・回数を取り出します。`EventReference::Issue(registry)` は有効な参照なら空文字列を返します。参照位置は `EventReference::location` の `ownerID`、`targetID`、`routeIndex`、`scenarioID` で表します。`MatchesReference(ref, data)` で現在のデータと照合できます。ファイルと行番号は Gear の `CatalogReference` が保持し、表示用の文字列は `DisplayLocation()` で生成します。
+`CollectEventReferences(data)` は同じ4種類のデータから参照名・位置・用途・項目・回数と、台本で明示した送信範囲を取り出します。`EventReference::Issue(registry)` は有効な参照なら空文字列を返します。参照位置は `EventReference::location` の `ownerID`、`targetID`、`routeIndex`、`scenarioID` で表します。`MatchesReference(ref, data)` で現在のデータと照合できます。ファイルと行番号は Gear の `CatalogReference` が保持し、表示用の文字列は `DisplayLocation()` で生成します。
 
 StateGraph の遷移は `TransitionRule::trigger` と `name` で条件とイベントを区別します。JSON では `condition` と `event` のどちらか一方を指定します。
 
 `ParseEventScope` と `ParseEventFieldType` で名前を列挙値に変換できます。逆変換は `ToString` を使います。C++ の Behavior と Lua で発行先を省略すると、初回 Enter で発行した場合もイベント定義の既定値を使います。
+
+### 発行内容を定義する
+
+`EventEmissionDesc` にイベント名、ペイロード、任意の送信範囲を指定します。`EventRegistry::Make(emission, source, targetId)` は送信範囲を解決し、ペイロードと宛先を検証します。直接送信する場合は `bus.EmitSignal(emission)` を使います。`Self` は発行元の `instanceId`、`Target` は `targetId` が必要です。
+
+```cpp
+EventEmissionDesc emission{.event="Village.RewardGiven",
+                           .payload={{"kind","Star"},{"amount",3}},
+                           .scope=EventScope::Phase};
+ScenarioRoute route{.emission=emission};
+```
 
 ### フェーズから参照する台本を検証する
 
