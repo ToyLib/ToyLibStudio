@@ -541,6 +541,7 @@ struct Workspace final : studio::assets::Editor
             opened.clear();
             newPreset = character.role == CharacterRole::None ? nullptr : DefaultMachine(character.role);
             savedCharacter.reset();
+            ChangedDocument();
             ResetHistory();
         }
         if (!missing.empty())
@@ -774,6 +775,7 @@ struct Workspace final : studio::assets::Editor
                     }
                     auto copy = character;
                     copy.id = saveId;
+                    beforeSave(file);
                     const auto* original = !saveAs && savedCharacter ? &*savedCharacter : nullptr;
                     if (copy.role == CharacterRole::None && index.Id(copy).empty())
                     {
@@ -810,6 +812,7 @@ struct Workspace final : studio::assets::Editor
                     designer = {};
                     opened = file;
                     RememberCharacter();
+                    ChangedDocument();
                     error.clear();
                     status = Tr("Saved. ") + Utf8(file);
                     Refresh();

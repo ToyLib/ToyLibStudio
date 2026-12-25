@@ -22,6 +22,9 @@ struct Editor
     virtual fs::path File() const = 0;
     virtual void ResetHistory() = 0;
     virtual void Commands() {}
+    std::function<void(const fs::path&)> beforeSave;
+    std::function<void()> documentChanged;
+    void ChangedDocument() { if (documentChanged) documentChanged(); }
     std::function<void(const std::string&)> openParticle;
     void ParticleLink(const std::string& id)
     {

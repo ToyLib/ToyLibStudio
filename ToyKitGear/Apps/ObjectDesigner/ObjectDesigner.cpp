@@ -365,6 +365,7 @@ struct Workspace final : studio::assets::Editor
             }
         }
         Load(fresh, {});
+        ChangedDocument();
     }
 
     bool Dirty() const override
@@ -381,10 +382,12 @@ struct Workspace final : studio::assets::Editor
         ValidateReferences(paths, draft);
         auto value = draft;
         value.id = id;
+        beforeSave(file);
         SaveObject(file, value, copy || opened.empty() ? nullptr : &baseline);
         opened = file;
         draft = value;
         baseline = draft;
+        ChangedDocument();
         Refresh();
         Message(Tr("Saved  •  Layout > + Static > Object/") + id);
     }

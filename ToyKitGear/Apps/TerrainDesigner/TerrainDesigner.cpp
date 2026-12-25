@@ -212,9 +212,11 @@ struct Workspace final : studio::assets::Editor
             }
             const auto target = copy ? (project.Paths().Relative(GearPaths::Terrain)/(name+".terrain.json")).generic_string() : opened;
             draft.Surface(*app.GetAssetManager());
+            beforeSave(project.Paths().Resolve(target));
             draft.Save(project.Paths().Resolve(target),!copy);
             opened = target;
             baseline = draft;
+            ChangedDocument();
             status = Tr("Saved ") + opened;
             Refresh();
         });
@@ -313,6 +315,7 @@ struct Workspace final : studio::assets::Editor
                 value.grid.heights.resize(value.grid.resolution*value.grid.resolution);
                 value.Surface(*app.GetAssetManager());
                 Set(std::move(value),{});
+                ChangedDocument();
                 id = newName;
             });
             if (!failed)

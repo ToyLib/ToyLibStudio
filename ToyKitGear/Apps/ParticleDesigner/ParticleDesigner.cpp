@@ -196,6 +196,7 @@ struct Workspace final : studio::assets::Editor
             fresh.texture = textures.front();
         }
         Load(fresh, {});
+        ChangedDocument();
     }
 
     bool Dirty() const override
@@ -212,10 +213,12 @@ struct Workspace final : studio::assets::Editor
         ValidateReferences(paths, draft);
         auto value = draft;
         value.id = id;
+        beforeSave(file);
         SaveParticle(file, value, copy || opened.empty() ? nullptr : &baseline);
         opened = file;
         draft = value;
         baseline = draft;
+        ChangedDocument();
         Refresh();
         Message(Tr("Saved  •  Layout > + Particle > ") + id);
     }

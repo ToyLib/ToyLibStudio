@@ -70,6 +70,9 @@ struct Editor
         status.clear();
     }
 
+    std::function<void(const fs::path&)> beforeSave;
+    std::function<void()> saved;
+
     void Save()
     {
         if (id.empty() || id.find_first_not_of("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_") != std::string::npos)
@@ -78,6 +81,7 @@ struct Editor
         if (particle.id.empty()) throw std::invalid_argument(Tr("Select an available particle."));
         ValidateReferences(GearPaths(ProjectPaths::Base(*app.GetAssetManager())), particle);
         const auto file = Directory() / (id + ".json");
+        if (beforeSave) beforeSave(file);
         auto output = asset;
         const bool duplicate = !opened.empty() && file != opened && !shareLua;
         if (duplicate)
@@ -137,9 +141,10 @@ struct Editor
         asset = std::move(output);
         shareLua = false;
         originals = changes;
-        RefreshScripts();
         opened = file;
         baseline = asset;
+        if (saved) saved();
+        RefreshScripts();
         status = Tr("Saved ") + id;
     }
 

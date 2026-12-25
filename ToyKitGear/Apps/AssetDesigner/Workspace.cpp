@@ -35,6 +35,7 @@ struct AssetDesigner::Workspace
     struct Request { Key key; Action action; };
     std::optional<Request> pending;
     Editor* live = nullptr;
+    bool changedDocument = false;
     unsigned serial = 0;
     std::string filter, error;
     bool closing = false, discard = false, reveal = false;
@@ -149,6 +150,18 @@ struct AssetDesigner::Workspace
         }
         if (editor)
         {
+            editor->beforeSave = [this](const fs::path& file) {
+                const Project project{current.game};
+                for (const auto& [key, doc] : documents)
+                {
+                    if (key == current || key.game != current.game || key.logical.empty()) continue;
+                    const auto other = project.Paths().Resolve(key.logical);
+                    std::error_code ec;
+                    if (other.lexically_normal() == file.lexically_normal() || fs::equivalent(file, other, ec))
+                        throw std::runtime_error("Close the destination document first: " + Utf8(key.logical));
+                }
+            };
+            editor->documentChanged = [this] { changedDocument = true; };
             editor->openParticle = [this](const std::string& id) {
                 try
                 {
@@ -168,33 +181,34 @@ struct AssetDesigner::Workspace
         if (Gui::Get(app)->IsEditorHidden()) Gui::Get(app)->ToggleEditorOverlay();
     }
 
+    // Editors report successful writes and new drafts. Rekey outside ImGui callbacks.
+    void CommitDocument()
+    {
+        const auto file = live->File();
+        if (file == current.logical) return;
+        Key next{current.game, current.folder, file, file.empty() ? ++serial : 0};
+        auto node = documents.extract(current);
+        node.key() = next;
+        documents.insert(std::move(node));
+        if (current.temporary)
+        {
+            for (auto* stack : {&back, &forward})
+                std::replace(stack->begin(), stack->end(), current, next);
+            if (pending && pending->key == current) pending->key = next;
+        }
+        current = next;
+        live->ResetHistory();
+        Refresh();
+        reveal = true;
+    }
+
     void Update(float dt)
     {
         try
         {
+            if (std::exchange(changedDocument, false)) CommitDocument();
             if (pending) Switch(*std::exchange(pending, {}));
-            if (auto* active = Active())
-            {
-                active->Tick(dt);
-                auto file = active->File();
-                if (file == current.logical) return;
-                Key next{current.game, current.folder, file, file.empty() ? ++serial : 0};
-                if (documents.contains(next))
-                {
-                    if (documents.at(next)->Dirty()) { error = "Asset already open with edits"; return; }
-                    documents.erase(next);
-                }
-                active->ResetHistory();
-                auto node = documents.extract(current);
-                node.key() = next;
-                documents.insert(std::move(node));
-                for (auto* stack : {&back, &forward})
-                    for (auto& key : *stack)
-                        if (key == current && key.temporary) key = next;
-                current = next;
-                Refresh();
-                reveal = true;
-            }
+            if (live) live->Tick(dt);
         }
         catch (const std::exception& e) { error = e.what(); }
     }

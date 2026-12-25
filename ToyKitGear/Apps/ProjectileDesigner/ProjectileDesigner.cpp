@@ -13,6 +13,8 @@ struct ProjectileEditor final : Editor
     ProjectileEditor(toy::Application& app, const Key& key) : editor(app)
     {
         editor.game = key.game;
+        editor.beforeSave = [this](const fs::path& path) { beforeSave(path); };
+        editor.saved = [this] { ChangedDocument(); };
         if (!key.logical.empty()) editor.Open(Project{key.game}.Paths().Resolve(key.logical));
     }
 

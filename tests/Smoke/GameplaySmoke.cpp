@@ -2043,6 +2043,13 @@ void CheckFlightEditor(toy::Application& app)
     CHECK(LoadProjectile(file).individualSource == editor.asset.individualSource);
     const auto original = LoadProjectile(file);
     editor.id = "VolleyCopy";
+    editor.beforeSave = [](const fs::path&) { throw std::runtime_error("Destination open"); };
+    rejected = false;
+    try { editor.Save(); } catch (const std::runtime_error&) { rejected = true; }
+    CHECK(rejected && editor.opened == file && editor.Dirty());
+    CHECK(!fs::exists(editor.Directory() / "VolleyCopy.json"));
+    CHECK(!fs::exists(ProjectileScriptPath(file, "VolleyCopyIndividual.lua")));
+    editor.beforeSave = {};
     editor.asset.individualSource += "\n-- independent copy";
     editor.Save();
     CHECK(LoadProjectile(file) == original);
