@@ -1648,3 +1648,4 @@
 {"Complete manually", "手動完了"},
 {"Estimated remaining: %.2f s", "推定残り時間 %.2f 秒"},
 {"Refresh game API", "ゲーム API を更新"},
+{"\nScene folder missing. Check registration in GameApp: ", "\nシーンフォルダなし。GameApp の登録を確認してください: "},

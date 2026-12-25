@@ -398,14 +398,18 @@ struct FlowEditor
             reload = true;
         }
         ImGui::SameLine();
-        if (ImGui::Button(Tr("Validate saved project")) && !project.game.empty())
+        if (ImGui::Button(Label("Validate saved project")) && !project.game.empty())
         {
             try
             {
                 const auto saved = toy::kit::ReadFlowProject(project.game);
-                const auto events = toy::kit::ProjectEvents(project.game);
+                const auto& events = project.CurrentEvents();
                 saved.Validate(events);
                 status = Tr("Saved project validated.");
+                const auto scenes = toy::kit::ListFlowScenes(project.game);
+                for (const auto& [id, node] : saved.flow.scenes)
+                    if (std::ranges::find(scenes, id) == scenes.end())
+                        status += Tr("\nScene folder missing. Check registration in GameApp: ") + id;
                 for (const auto& link : saved.ScenarioTransitions())
                     if (auto warning = link.Warning(events); !warning.empty())
                         status += Tr("\nWarning: ") + warning;

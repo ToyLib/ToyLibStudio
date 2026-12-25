@@ -149,8 +149,11 @@ void EventCatalog::Scan()
         });
     }
     transitions = project.ScenarioTransitions();
-    inspect(gear / "Generated/CharacterAPI.json", [&](const auto&) {
+    const auto api = runtime::CharacterRegistry::CatalogPath(root);
+    inspect(root / api.lexically_relative(fs::absolute(root)), [&](const auto&) {
         auto catalog = runtime::CharacterRegistry::ForProject(root, {});
+        if (catalog.catalogStale || (fs::exists(api) && !catalog.offline && !catalog.catalogStatus.empty()))
+            errors.push_back(catalog.catalogStatus);
         for (const auto& [id,data] : catalog.nativeGraphs) collect("C++ / "+id, data);
     });
     for (const auto& entry : fs::recursive_directory_iterator(root))
