@@ -133,6 +133,16 @@ ConnectSlot("Patrol.BossDefeated", [this](const toy::kit::Event& event) {
 6. **Runtime Preview** では上面図をクリックするか Target XZ を調整する。Target present で標的を外せる。Pause 中は Step で 1 フレーム進む。Manual Transition は次の更新に遷移を要求する。Reason、Resume、履歴と Recent actions を確認する。
 7. 定義から起動したテストでは **Edit Lua / selected state** と **Reload Lua** も使える。構文や依存モジュールの読み込みに失敗したときは修正して再読込する。割り込み中は Pop で復帰してから再読込する。再読込は状態の時計を保ち、Lua の内部変数を作り直す。
 
+### HP・リソース・技の編集
+
+鬼退治では **能力** タブで「HPを使う」を選ぶと、最大 HP と死亡時の消滅を設定できます。HP は個体の生成時に最大値から始まります。プレイヤーにはリソースとアクションも追加できます。[桃太郎の設定例](../../examples/onitaiji-player.md) で、回復技を追加する手順を紹介しています。
+
+- **リソース** に ID、最大値、毎秒の回復量を入力します。同じリソースを使う技は残量と再使用までの待ち時間を共有します。個体が違えば別々に管理されます。
+- **プレイヤーのアクション** で種類を選び、`Game.HighHeal` のように名前を区切った ID を指定します。近接攻撃には戦闘設定が、回復と飛翔体発射にはリソースが必要です。
+- 近接攻撃はキャラクターの攻撃モーションと命中パラメーターを使います。技ごとに判定期間、射程、踏み込み、命中時の停止やライトを設定できます。回復と飛翔体発射の「飛翔体ID」には `KitGear/Projectiles` 内の定義名を拡張子なしで入力します。開始音と命中音には `KitGear/SE/Attack.wav` のようなパスを指定します。
+
+定義はキャラクター JSON の `resources` と `actionDefinitions` に保存されます。Lua では `ctx:request` に技の ID を渡します。技の種類を実行する C++ は作品の CharacterModule で `PlayerSkills<Shot>::Install(Registry())` を使って登録します。鬼退治の Shot は FireBall です。
+
 ### Action の自動装備
 
 キャラクター生成時に、初期状態以外も含むすべての State の Behavior から

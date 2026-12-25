@@ -39,6 +39,8 @@ std::string MotionIssue(const CharacterDesc& data, std::size_t clipCount)
             issue += std::string(" ") + group + label + " (" + std::to_string(clip) + ")";
         }
     };
+    for (const auto& a : data.actions)
+        if (a.type != toy::kit::SkillType::Melee) report("Action / ", a.id.c_str(), a.motion);
     for (const auto& binding : MotionBindings)
     {
         if (data.UsesMotion(binding))

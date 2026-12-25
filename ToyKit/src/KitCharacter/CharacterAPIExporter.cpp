@@ -1,5 +1,6 @@
 #include "KitCharacter/CharacterAPIExporter.h"
 #include "KitCharacter/CharacterRegistry.h"
+#include "KitCharacter/CharacterFile.h"
 #include <fstream>
 #include <iterator>
 #include <stdexcept>
@@ -8,7 +9,7 @@ namespace toy::kit {
 namespace {
 bool ProcessCatalog(const std::string& game, const std::filesystem::path& directory, bool verify)
 {
-    const auto catalog = runtime::CharacterRegistry::TryCatalog(game);
+    auto catalog = runtime::CharacterRegistry::TryCatalog(game);
     if (!catalog)
     {
         return false;
@@ -36,7 +37,20 @@ bool ProcessCatalog(const std::string& game, const std::filesystem::path& direct
             throw std::runtime_error("Cannot write API: " + path.string());
         }
     };
-    process("CharacterAPI.json", catalog->Metadata(game));
+    const auto metadata = catalog->Metadata(game);
+    // C++ API と個体別の技を区別する。Lua 補完には全キャラクターの技を含める。
+    const auto characters = directory.parent_path() / "Characters";
+    if (std::filesystem::is_directory(characters))
+    {
+        for (const auto& entry : std::filesystem::recursive_directory_iterator(characters))
+        {
+            if (entry.path().extension() != ".json" || !entry.is_regular_file()) continue;
+            runtime::CharacterRegistry local;
+            local.RegisterSkills(character::ReadCharacter(entry.path()));
+            catalog->actions.merge(local.actions);
+        }
+    }
+    process("CharacterAPI.json", metadata);
     process("BehaviorAPI.lua", catalog->LuaAnnotations());
     return true;
 }

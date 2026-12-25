@@ -88,6 +88,17 @@ def inventory(root, game, scanner=None):
         return spec.get("requiredActions")
 
     roles = {name: actor["role"] for name, (_, actor) in characters.items()}
+    skills = {name: {a["id"] for a in actor.get("actionDefinitions", [])}
+              for name, (_, actor) in characters.items() if actor["role"] == "Player"}
+    known = actions.union(*skills.values())
+
+    def available(graph):
+        # A shared graph must work for every character that uses it.
+        actors = users.get(graph, [])
+        if not actors:
+            return known
+        return actions | set.intersection(*(skills.get(actor, set()) for actor in actors))
+
     users = {key: [] for key in graphs}
     # C++ のみのキャラクターは割り当てから追跡する。Role は実際の CharacterDesc で検証する。
     bindings = dict(assignments)
@@ -179,7 +190,7 @@ def inventory(root, game, scanner=None):
             audit = scanner and language == "Lua"
             if audit and required is None:
                 required = []
-            if not audit and (required is None or set(required) - actions):
+            if not audit and (required is None or set(required) - available(name)):
                 raise ValueError(f"{game}/{name}: invalid action dependencies for {key}")
             for actor in users[name]:
                 if not audit and actor in roles and roles[actor] != "Player" and player_only.intersection(required):
@@ -223,7 +234,7 @@ def inventory(root, game, scanner=None):
                 for action in sorted(declared_ids - found):
                     # A computed request may still consume the declared action.
                     report("unused-declaration", "review" if dynamic else "error", action=action)
-                for action in sorted((declared_ids | found) - actions):
+                for action in sorted((declared_ids | found) - available(graph)):
                     report("unknown-action", action=action)
                 for actor in users.get(graph, []):
                     if actor in roles and roles[actor] != "Player":

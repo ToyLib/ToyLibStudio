@@ -108,6 +108,22 @@ void CharacterRegistry::RegisterAction(ActionSpec spec)
     }
 }
 
+// Lua からの依存を検証する前に公開する。実行インスタンスは個体の生成時に結び付ける。
+void CharacterRegistry::RegisterSkills(const CharacterDesc& data)
+{
+    if (data.role != CharacterRole::Player) return;
+    for (const auto& skill : data.actions)
+    {
+        if (skill.id == "ToyKit.Melee") continue; // 標準アクションの演出だけを差し替える
+        ActionSpec spec{skill.id, skill.type == SkillType::Heal ? "回復" :
+            skill.type == SkillType::Melee ? "近接攻撃" : "飛翔体を発射", {}};
+        spec.playerOnly = true;
+        spec.catalogOngoing = true;
+        spec.policy = {{"Movement", "UpperBody"}, 1, false, false, true};
+        RegisterAction(std::move(spec));
+    }
+}
+
 // 役割に応じて標準のアクションと遷移条件を登録し、グラフから ID で参照できるようにする。
 void CharacterRegistry::Standard(const CharacterDesc& data)
 {
@@ -224,6 +240,7 @@ void CharacterRegistry::Standard(const CharacterDesc& data)
     setLight.allowDuringHitStop = true;
     RegisterAction(std::move(setLight));
     MovementActions(data);
+    RegisterSkills(data);
     // 待機状態への入場時と、中断していた待機状態への復帰時に Idle を要求する。
     struct IdleBehavior final : Behavior
     {

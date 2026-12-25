@@ -6,7 +6,7 @@
 
 [FieldSceneBase](../../Game/OniTaiji/src/FieldSceneBase.cpp) がレイアウトから [Momotaro](../../Game/OniTaiji/KitGear/Characters/Momotaro.json) を生成する。キャラクターの stateGraph が同名のグラフを参照する。
 
-[GameApp.cpp](../../Game/OniTaiji/src/GameApp.cpp) が [Momotaro](../../Game/OniTaiji/src/Momotaro.cpp) の Action を登録する。ResidentActions が個体ごとに MomotaroState を作り、HUD は MP と共有クールダウンを弱参照で読む。
+[GameApp.cpp](../../Game/OniTaiji/src/GameApp.cpp) が [Momotaro](../../Game/OniTaiji/src/Momotaro.cpp) の Action を登録する。[PlayerSkills](../../ToyKit/include/KitCharacter/PlayerSkills.h) が個体ごとにリソースと演出を管理し、HUD は MP と共有クールダウンを弱参照で読む。
 
 ## ステートマシンの原本
 
@@ -30,23 +30,25 @@ Momotaro は L2 を技の組み合わせに使う。L1 / R1 の対象選択は B
 
 ## 技を変更する
 
-近接攻撃は [ToyKit.Melee](../../ToyKit/src/KitCharacter/EnemyRuntime.cpp) が実行する。[Momotaro.cpp](../../Game/OniTaiji/src/Momotaro.cpp) の `BindSword` はキャラクター ID が Momotaro のプレイヤーに剣の設定を適用する。判定は攻撃クリップの進捗 30% 以上 55% 未満で、最大 2.5 m 踏み込む。剣の軌跡と振り音は開始時に有効になり、命中ごとに効果音と SwordHit ライトを発動する。命中通知の購読は一振りの終了または中断で解除される。
+近接攻撃は [ToyKit.Melee](../../ToyKit/src/KitCharacter/EnemyRuntime.cpp) が実行する。[Momotaro.json](../../Game/OniTaiji/KitGear/Characters/Momotaro.json) の `actionDefinitions` にある `ToyKit.Melee` が剣の動きと演出を指定する。判定は攻撃クリップの進捗 30% 以上 55% 未満で、最大 2.5 m 踏み込む。剣の軌跡と振り音は開始時に有効になり、命中ごとに効果音と SwordHit ライトを発動する。命中通知の購読は一振りの終了または中断で解除される。
 
 | 実装 | モーション | 消費 MP | 共有の待ち時間 | 効果 |
 | --- | --- | ---: | ---: | --- |
-| ToyKit.Melee / BindSword | Momotaro の attack | 0 | 魔法から独立 | 踏み込み、命中時に 0.08 秒停止 |
-| FireAction | 15 | 10 | 2 秒 | OrbitVolley（速度 5、8 発、各弾ダメージ 6） |
-| HealAction | 14 | 25 | 4 秒 | HP を最大 30 回復 |
+| ToyKit.Melee | Momotaro の attack | 0 | 魔法から独立 | 踏み込み、命中時に 0.08 秒停止 |
+| ToyKit.FireProjectile | 15 | 10 | 2 秒 | OrbitVolley（速度 5、8 発、各弾ダメージ 6） |
+| OniTaiji.Momotaro.Heal | 14 | 25 | 4 秒 | HP を最大 30 回復 |
 
 1. ActionController が要求と競合を検査する。[AttackAction](../../ToyKit/include/KitCharacter/AttackAction.h) は標的が必要ならロックし、攻撃モーションを開始する。MagicAction は成功時だけ MP と待ち時間を確定する。
 2. CharacterCombat が判定期間を管理する。対応クリップの発動通知を受けた Action が次の更新で一度だけ OnActivate を実行する。発動前の被弾や会話、死亡で中断した場合は予約を破棄する。
-3. MomotaroState は発射済みの弾と回復演出を状態遷移後も更新する。MP は最大 100、生存中は毎秒 4 回復する。ゲームの一時停止中は常駐処理も止まる。
+3. PlayerSkills は発射済みの弾と回復演出を状態遷移後も更新する。MP は最大 100、生存中は毎秒 4 回復する。ゲームの一時停止中は常駐処理も止まる。
 
 ### 技を追加する
 
-1. 剣技は `toy::kit::PlayerAttack<MomotaroState>`、共有 MP を使う魔法は `MomotaroMagic` を継承する。`Id()`、`Description()`、`Motion()` を override し、魔法なら `Cost()` と `CooldownSeconds()` も指定する。開始時の処理は `OnStarted()`、発動時の効果は `OnActivate()` に書く。
-2. `Momotaro::RegisterActions()` に `Action<新しい技の型>();` を一行追加する。個体のデータは `State()` で参照する。登録時は個体がないので、コンストラクタや ID、説明の取得中に State を読まない。
-3. 技を使うステートの Lua に入力条件を追加し、同名の JSON の requiredActions に技の ID を追加する。
+1. Character Designer で Momotaro の **能力 → プレイヤーのアクション** を開く。種類を「回復」、ID を `OniTaiji.Momotaro.HighHeal` として追加する。
+2. リソースを MP、消費量を 50、待ち時間を 8 秒、回復量を 80、詠唱モーション番号を 14、飛翔体 ID を Heal に設定する。発動開始比率を 0.35、終了比率を 0.55 にして保存する。
+3. Behavior Designer で使用する状態の Lua に `ctx:request("OniTaiji.Momotaro.HighHeal")` を追加し、保存する。対応する宣言の `requiredActions` に同じ ID があることを確認する。MP を選んだ技は待ち時間も共有する。
+
+近接攻撃、飛翔体発射、回復は同じ種類から複数作れる。新しい種類の技は C++ で実装して登録する。火球の命中後の爆発と寿命は引き続き [FireBall](../../Game/OniTaiji/src/FireBall.cpp) が担当する。
 
 公開する ID や説明が変わった場合はビルド済みの `build/CharacterAPI OniTaiji Game/OniTaiji/KitGear/Generated --write` で一覧を更新する。
 

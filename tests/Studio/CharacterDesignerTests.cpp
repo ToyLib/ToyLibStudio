@@ -750,6 +750,34 @@ void LuaEditing()
     ImGui::SetCurrentContext(previous);
 }
 
+void SkillDefinitions()
+{
+    using namespace toy::kit::character;
+    const auto game = std::filesystem::path(__FILE__).parent_path().parent_path().parent_path() / "Game/OniTaiji";
+    auto player = ReadCharacter(game / "KitGear/Characters/Momotaro.json");
+    CHECK(player.resources.at("MP").maximum == 100 && player.actions.size() == 3);
+    auto heal = player.actions.at(2);
+    heal.id = "Test.HighHeal";
+    heal.amount = 80;
+    player.actions.push_back(heal);
+    CHECK(ParseCharacter(CharacterJson(player)) == player);
+    auto registry = toy::kit::runtime::CharacterRegistry::ForProject(game, player);
+    CHECK(registry.actions.at(heal.id).Ongoing());
+    auto rejects = [&](auto change) {
+        auto data = nlohmann::json::parse(CharacterJson(player));
+        change(data["actionDefinitions"]);
+        try { ParseCharacter(data.dump()); }
+        catch (const std::exception&) { return true; }
+        return false;
+    };
+    CHECK(rejects([](auto& a) { a[3]["id"] = a[2]["id"]; }));
+    CHECK(rejects([](auto& a) { a[3]["resource"] = "Missing"; }));
+    CHECK(rejects([](auto& a) { a[3]["cost"] = -1; }));
+    CHECK(rejects([](auto& a) { a[0]["start"] = .8; }));
+    CHECK(rejects([](auto& a) { a[1]["effect"] = "../asset"; }));
+    CHECK(rejects([](auto& a) { a[1]["damage"] = 1.5; }));
+}
+
 void ProjectCharacterRoundTrip()
 {
     using namespace toy::kit::character;
@@ -780,6 +808,13 @@ void ProjectCharacterRoundTrip()
                     }
                 }
             }
+            if (original.contains("actionDefinitions"))
+            {
+                // Clip ratios, offsets and durations are stored as floats.
+                for (auto& action : original.at("actionDefinitions"))
+                    for (auto& value : action)
+                        if (value.is_number_float()) value = value.get<float>();
+            }
             CHECK(result == original);
             CHECK(!result.contains("actions"));
         }
@@ -797,6 +832,7 @@ void RunCharacterDesignerTests()
     PlayerCameraSettings();
     GraphAssignmentRoundTrip();
     LuaEditing();
+    SkillDefinitions();
     ProjectCharacterRoundTrip();
 }
 } // namespace tests

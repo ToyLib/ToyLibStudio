@@ -4,7 +4,7 @@
 
 namespace onitaiji {
 
-// キャラクター ID「Momotaro」に対応する桃太郎の機能を定義する。MP や飛行中の火球は個体ごとの MomotaroState が持つ。
+// キャラクター ID「Momotaro」に対応する桃太郎の機能を定義する。技は Gear から読み込み、命中処理には FireBall を使う。
 class Momotaro final : public toy::kit::CharacterModule
 {
 public:
@@ -13,7 +13,7 @@ public:
         const toy::kit::runtime::CharacterRuntime& player);
 
 private:
-    // 標準の近接攻撃に剣の演出を設定し、火球と回復を登録する。
+    // Gear のプレイヤー技と死亡時の処理を登録する。
     void RegisterActions() override;
 };
 

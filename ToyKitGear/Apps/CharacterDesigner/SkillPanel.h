@@ -1,0 +1,147 @@
+#pragma once
+#include "ParametersPanel.h"
+#include "KitCharacter/Health.h"
+#include "KitCharacter/CharacterRegistry.h"
+
+namespace character_designer::parameters {
+
+inline void Health(toy::IntParameters& p)
+{
+    ImGui::SeparatorText(Tr("Health"));
+    bool enabled = p.values.contains("maxHp");
+    if (ImGui::Checkbox(Label("Use HP"), &enabled))
+    {
+        if (enabled) p.SetInt("maxHp", 100);
+        else
+        {
+            p.values.erase("maxHp");
+            p.values.erase("despawnOnDeath");
+        }
+    }
+    if (!enabled) return;
+    ImGui::DragInt(Label("Maximum HP"), &p.values.at("maxHp"), 1, 1, INT_MAX, "%d", clamp);
+    bool despawn = p.GetInt("despawnOnDeath").value_or(1) == 1;
+    if (ImGui::Checkbox(Label("Despawn on death"), &despawn)) p.SetInt("despawnOnDeath", despawn);
+}
+
+inline void Sound(const char* label, toy::kit::SkillSound& sound)
+{
+    ImGui::PushID(label);
+    ImGui::InputTextWithHint(label, "KitGear/SE/...", &sound.path);
+    if (!sound.path.empty()) ImGui::SliderFloat(Label("Volume"), &sound.volume, 0, 1, "%.2f", clamp);
+    ImGui::PopID();
+}
+
+inline void Skill(toy::kit::SkillDesc& a, const CharacterDesc& c)
+{
+    using namespace toy::kit;
+    auto number = [](const char* label, float& v) {
+        ImGui::DragFloat(label, &v, .01f, 0, FLT_MAX, "%.2f", clamp);
+    };
+    ImGui::SliderFloat(Label("Activation start"), &a.start, 0, a.end, "%.2f", clamp);
+    ImGui::SliderFloat(Label("Activation end"), &a.end, a.start, 1, "%.2f", clamp);
+    ImGui::Checkbox(Label("Weapon trail"), &a.trail);
+    Sound(Label("Start SE"), a.cast);
+    if (a.type != SkillType::Heal) Sound(Label("Hit SE"), a.hit);
+    if (a.type == SkillType::Melee)
+    {
+        number(Label("Attack range"), a.range);
+        number(Label("Max approach"), a.approach);
+        number(Label("Hit stop (s)"), a.hitStop);
+        ImGui::InputText(Label("Hit light"), &a.light);
+        number(Label("Flash duration (s)"), a.flashSeconds);
+        return;
+    }
+    if (ImGui::BeginCombo(Label("Resource"), a.resource.c_str()))
+    {
+        for (const auto& [id, r] : c.resources)
+            if (ImGui::Selectable(id.c_str(), id == a.resource)) a.resource = id;
+        ImGui::EndCombo();
+    }
+    number(Label("Cost"), a.cost);
+    number(Label("Cooldown (s)"), a.cooldown);
+    ImGui::DragInt(Label("Cast clip"), &a.motion, 1, 0, INT_MAX, "%d", clamp);
+    ImGui::InputText(Label("Projectile ID"), &a.effect);
+    if (a.type == SkillType::Heal)
+        ImGui::DragInt(Label("HP restored"), &a.amount, 1, 1, INT_MAX, "%d", clamp);
+    else
+    {
+        ImGui::DragInt(Label("Damage"), &a.amount, 1, 0, INT_MAX, "%d", clamp);
+        ImGui::DragFloat(Label("Forward offset"), &a.forward, .01f);
+        ImGui::DragFloat(Label("Launch height"), &a.height, .01f);
+        ImGui::Checkbox(Label("Require target"), &a.requireTarget);
+    }
+}
+
+struct SkillPanel
+{
+    std::string resource, action;
+    int type = 0;
+
+    void Draw(CharacterDesc& c, const toy::kit::runtime::CharacterRegistry& registry)
+    {
+        using namespace toy::kit;
+        ImGui::PushID("Skills");
+        ImGui::SeparatorText(Tr("Resources"));
+        ImGui::TextWrapped("%s", Tr("Actions using the same resource share its cooldown."));
+        for (auto& [id, r] : c.resources)
+        {
+            ImGui::PushID(id.c_str());
+            ImGui::TextUnformatted(id.c_str());
+            ImGui::DragFloat(Label("Maximum"), &r.maximum, 1, .01f, FLT_MAX, "%.2f", clamp);
+            ImGui::DragFloat(Label("Regen per second"), &r.regenPerSecond, .1f, 0, FLT_MAX, "%.2f", clamp);
+            ImGui::BeginDisabled(std::ranges::any_of(c.actions, [&](const auto& a) { return a.resource == id; }));
+            const bool remove = gear::editor::DangerButton(Label("Remove"), {}, true);
+            ImGui::EndDisabled();
+            ImGui::PopID();
+            if (remove)
+            {
+                c.resources.erase(id);
+                break;
+            }
+        }
+        ImGui::InputTextWithHint(Label("Resource ID"), "MP", &resource);
+        ImGui::BeginDisabled(!ValidId(resource) || c.resources.contains(resource));
+        if (ImGui::Button(Label("Add resource")))
+        {
+            c.resources.try_emplace(resource);
+            resource.clear();
+        }
+        ImGui::EndDisabled();
+        ImGui::SeparatorText(Tr("Player actions"));
+        const char* types[] = {Tr("Melee"), Tr("Heal"), Tr("Fire projectile")};
+        for (auto it = c.actions.begin(); it != c.actions.end(); ++it)
+        {
+            if (!ImGui::TreeNode(it->id.c_str(), "%s  (%s)", it->id.c_str(), types[int(it->type)])) continue;
+            Skill(*it, c);
+            const bool remove = gear::editor::DangerButton(Label("Remove"), {}, true);
+            ImGui::TreePop();
+            if (remove)
+            {
+                c.actions.erase(it);
+                break;
+            }
+        }
+        ImGui::Combo(Label("Action type"), &type, types, 3);
+        ImGui::InputTextWithHint(Label("Action ID"), "Game.HighHeal", &action);
+        const auto kind = static_cast<SkillType>(type);
+        const bool melee = kind == SkillType::Melee;
+        const bool reserved = action == "ToyKit.Melee" && melee;
+        const bool fire = action == "ToyKit.FireProjectile" && kind == SkillType::FireProjectile;
+        ImGui::BeginDisabled(!character::ValidSkillId(action) || (melee ? !c.combat : c.resources.empty()) ||
+            (action.starts_with("ToyKit.") && !reserved && !fire) ||
+            (!reserved && registry.actions.contains(action)) ||
+            std::ranges::any_of(c.actions, [&](const auto& a) { return a.id == action; }));
+        if (ImGui::Button(Label("Add action")))
+        {
+            auto& a = c.actions.emplace_back();
+            a.type = kind;
+            a.id = action;
+            if (!melee) a.resource = c.resources.begin()->first;
+            action.clear();
+        }
+        ImGui::EndDisabled();
+        ImGui::PopID();
+    }
+};
+} // namespace character_designer::parameters

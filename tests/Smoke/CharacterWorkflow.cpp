@@ -10,7 +10,7 @@
 #include "../../ToyKitGear/Apps/CharacterDesigner/ParametersPanel.h"
 #include "../../ToyKitGear/Apps/CharacterDesigner/RuntimePreview.h"
 #include "../../Game/OniTaiji/src/FieldScene.h"
-#include "../../Game/OniTaiji/src/CharacterStatus.h"
+#include "KitCharacter/Health.h"
 #include "../../Game/StarRelay/Scenes/RunScene.h"
 #include "../../Game/StarRelay/Scenes/SceneChecks.h"
 #include <algorithm>
@@ -323,6 +323,12 @@ void CheckCharacterRoutes(toy::Application& app, bool writing)
             direct.player.emplace().motions = {.jump = 4, .death = 0};
         }
         direct.stateGraph = source.stateGraph;
+        if (role == CharacterRole::Player && combat)
+        {
+            // 探索・戦闘グラフから要求する技はキャラクター自身が定義する。
+            direct.resources = source.resources;
+            direct.actions = source.actions;
+        }
         if (combat)
         {
             direct.combat.emplace();
@@ -454,7 +460,7 @@ void CheckCharacterRoutes(toy::Application& app, bool writing)
                 CHECK(body.GetStatus()->despawnOnDeath == (role != CharacterRole::Companion));
                 body.ReceiveHit({{"damage", 3}, {"fire", 4}});
                 CHECK(body.GetStatus()->hp == hp - 3 && body.GetInt("hp") == hp - 3);
-                onitaiji::Heal(body, std::numeric_limits<int>::max());
+                toy::kit::health::Heal(body, std::numeric_limits<int>::max());
                 CHECK(body.GetStatus()->hp == hp);
             }
             else

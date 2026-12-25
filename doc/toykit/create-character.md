@@ -129,7 +129,7 @@ class ReleaseAction final : public toy::kit::InstantAction
 };
 ```
 
-複数フレーム続く動作なら `toy::kit::Action` の Start、Update、Finish を使う。MP や発射済みの火球を状態遷移後も保持したい場合は [MomotaroState と FireAction](../../Game/OniTaiji/src/Momotaro.cpp) が参考になる。登録時にも定義を読み取るため、コンストラクタでシーンや実行中の個体を参照しない。
+複数フレーム続く動作なら `toy::kit::Action` の Start、Update、Finish を使う。MP や発射済みの火球を状態遷移後も保持したい場合は [PlayerSkills](../../ToyKit/include/KitCharacter/PlayerSkills.h) が参考になる。登録時にも定義を読み取るため、コンストラクタでシーンや実行中の個体を参照しない。
 
 ### 2　Battle の Behavior から要求する
 

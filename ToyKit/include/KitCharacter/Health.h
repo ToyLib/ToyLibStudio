@@ -3,7 +3,7 @@
 #include "KitCharacter/Character.h"
 #include <algorithm>
 
-namespace onitaiji {
+namespace toy::kit::health {
 
 inline std::optional<toy::kit::CharacterStatus> ReadStatus(const toy::IntParameters& values)
 {
@@ -41,4 +41,4 @@ inline void Heal(toy::kit::Character& body, int amount)
     }
 }
 
-} // namespace onitaiji
+} // namespace toy::kit::health

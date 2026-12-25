@@ -217,6 +217,28 @@ void CheckPlayerSkills(toy::Application& app)
     first.Update(.01f);
     CHECK(body.GetStatus()->hp == 29 && first.Actions().Active().empty());
     CHECK(secondMp->pool.Value() == 100 && secondMp->cooldown.IsReady());
+
+    // Gear の値だけを変え、同じ Lua と C++ で別の回復量・消費・回復速度を再現する。
+    auto custom = momotaro;
+    custom.resources.at("MP") = {120, 8};
+    auto& skill = custom.actions.at(2);
+    CHECK(skill.type == toy::kit::SkillType::Heal);
+    skill.amount = 17;
+    skill.cost = 20;
+    skill.cooldown = 1;
+    skill.motion = 15;
+    custom = character::ParseCharacter(character::CharacterJson(custom));
+    rt::CharacterRuntime changed(&app, custom, {}, nullptr, rt::CharacterRegistry::ForProject("Game/OniTaiji", custom));
+    const auto resource = onitaiji::Momotaro::Magic(changed).lock();
+    CHECK(resource && resource->pool.Value() == 120);
+    changed.GetBody().ReceiveHit({{"damage", 70}});
+    changed.ProcessInput(heal);
+    CHECK(resource->pool.Value() == 100);
+    changed.GetBody().OnAttackActive().Emit({15});
+    changed.Update(.25f);
+    CHECK(changed.GetBody().GetStatus()->hp == 47 && resource->pool.Value() == 102);
+    CHECK(resource->cooldown.Progress() == .25f);
+    CHECK(secondMp->pool.Value() == 100 && secondMp->cooldown.IsReady());
 }
 
 // Compare the requests before actual Actions can consume MP or change the target.

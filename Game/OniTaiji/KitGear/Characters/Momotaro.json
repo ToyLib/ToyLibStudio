@@ -1,4 +1,33 @@
 {
+  "resources": {
+    "MP": {"maximum": 100, "regenPerSecond": 4}
+  },
+  "actionDefinitions": [
+    {
+      "id": "ToyKit.Melee", "type": "Melee",
+      "start": 0.3, "end": 0.55, "trail": true,
+      "range": 3, "approach": 2.5, "hitStop": 0.08,
+      "light": "SwordHit", "flashSeconds": 0.12,
+      "cast": {"path": "KitGear/SE/Shake.wav", "volume": 0.5},
+      "hit": {"path": "KitGear/SE/Attack.wav", "volume": 1}
+    },
+    {
+      "id": "ToyKit.FireProjectile", "type": "FireProjectile",
+      "resource": "MP", "cost": 10, "cooldown": 2,
+      "motion": 15, "start": 0.35, "end": 0.55, "trail": true,
+      "effect": "OrbitVolley", "damage": 6, "requireTarget": true,
+      "forward": 0.4, "height": 1.6,
+      "cast": {"path": "ToyKit/SE/FireCast.wav", "volume": 0.5},
+      "hit": {"path": "ToyKit/SE/Hit.wav", "volume": 1}
+    },
+    {
+      "id": "OniTaiji.Momotaro.Heal", "type": "Heal",
+      "resource": "MP", "cost": 25, "cooldown": 4,
+      "motion": 14, "start": 0.35, "end": 0.55, "trail": false,
+      "effect": "Heal", "amount": 30,
+      "cast": {"path": "ToyKit/SE/Cast.wav", "volume": 0.5}
+    }
+  ],
   "stateGraph": "Momotaro",
   "appearance": {
     "candidateTexture": "",

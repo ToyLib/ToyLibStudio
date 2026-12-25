@@ -42,6 +42,8 @@ bool ValidCustomMotionKey(const std::string& key)
 
 bool ValidMotions(const CharacterDesc& c, std::size_t clipCount)
 {
+    for (const auto& a : c.actions)
+        if (a.type != SkillType::Melee && static_cast<std::size_t>(a.motion) >= clipCount) return false;
     for (const auto& [key, clip] : c.motions.custom)
     {
         if (!ValidCustomMotionKey(key) || static_cast<std::size_t>(clip) >= clipCount) return false;
@@ -98,6 +100,19 @@ std::filesystem::path BehaviorScriptPath(const std::filesystem::path& game, cons
 bool ValidId(const std::string& id)
 {
     return GearPaths::ValidId(id);
+}
+
+bool ValidSkillId(const std::string& id)
+{
+    if (id.find('.') == std::string::npos) return false;
+    size_t first = 0;
+    for (;;)
+    {
+        const auto dot = id.find('.', first);
+        if (!ValidId(id.substr(first, dot - first))) return false;
+        if (dot == std::string::npos) return true;
+        first = dot + 1;
+    }
 }
 
 namespace {
@@ -210,6 +225,33 @@ Json Encode(const CharacterDesc& c)
         }
     }
     WriteParameters(data, "parameters", c.parameters);
+    for (const auto& [id, r] : c.resources)
+        data["resources"][id] = {{"maximum", r.maximum}, {"regenPerSecond", r.regenPerSecond}};
+    for (const auto& a : c.actions)
+    {
+        Json row{{"id", a.id}, {"start", a.start}, {"end", a.end}, {"trail", a.trail}};
+        auto sound = [&](const char* key, const SkillSound& s) {
+            if (!s.path.empty()) row[key] = {{"path", s.path}, {"volume", s.volume}};
+        };
+        sound("cast", a.cast);
+        if (a.type != SkillType::Heal) sound("hit", a.hit);
+        if (a.type == SkillType::Melee)
+        {
+            row.update({{"type", "Melee"}, {"range", a.range}, {"approach", a.approach},
+                        {"hitStop", a.hitStop}, {"light", a.light}, {"flashSeconds", a.flashSeconds}});
+        }
+        else
+        {
+            row.update({{"resource", a.resource}, {"cost", a.cost}, {"cooldown", a.cooldown},
+                        {"effect", a.effect}, {"motion", a.motion}});
+            if (a.type == SkillType::Heal)
+                row.update({{"type", "Heal"}, {"amount", a.amount}});
+            else
+                row.update({{"type", "FireProjectile"}, {"damage", a.amount}, {"forward", a.forward},
+                            {"height", a.height}, {"requireTarget", a.requireTarget}});
+        }
+        data["actionDefinitions"].push_back(std::move(row));
+    }
     if (c.combat)
     {
         auto& combat = data["combat"];
@@ -320,6 +362,92 @@ void ReadAppearance(const Json& source, AppearanceDesc& look)
 }
 
 // キャラクター定義を内部表現に変換し、役割や戦闘設定に応じて必要なモーションを検証する。
+void ReadSkills(const Json& data, CharacterDesc& c)
+{
+    constexpr float limit = std::numeric_limits<float>::max();
+    if (data.contains("resources"))
+    {
+        for (const auto& [id, r] : data.at("resources").get_ref<const Json::object_t&>())
+        {
+            detail::CheckKeys(r, {"maximum", "regenPerSecond"});
+            if (!ValidId(id)) throw std::invalid_argument("Invalid resource: " + id);
+            c.resources[id] = {Number(r.at("maximum"), std::numeric_limits<float>::min(), limit),
+                               Number(r.at("regenPerSecond"), 0.f, limit)};
+        }
+    }
+    if (!data.contains("actionDefinitions")) return;
+    std::unordered_set<std::string> ids;
+    for (const auto& row : data.at("actionDefinitions").get_ref<const Json::array_t&>())
+    {
+        auto& a = c.actions.emplace_back();
+        a.id = row.at("id");
+        if (!ValidSkillId(a.id) || !ids.insert(a.id).second)
+            throw std::invalid_argument("Invalid or duplicate Action: " + a.id);
+        const auto type = row.at("type").get<std::string>();
+        a.start = Number(row.at("start"), 0.f, 1.f);
+        a.end = Number(row.at("end"), a.start, 1.f);
+        a.trail = row.at("trail");
+        auto sound = [&](const char* key, SkillSound& s) {
+            if (!row.contains(key)) return;
+            const auto& value = row.at(key);
+            detail::CheckKeys(value, {"path", "volume"});
+            s.path = value.at("path");
+            detail::ValidateCharacterAsset(s.path);
+            if ((!s.path.starts_with("ToyKit/SE/") && !s.path.starts_with("KitGear/SE/") &&
+                 !s.path.starts_with("Assets/SE/")) || s.path.find("..") != std::string::npos ||
+                s.path.find('\\') != std::string::npos || s.path.ends_with('/'))
+                throw std::invalid_argument("Invalid SE path: " + s.path);
+            s.volume = Number(value.at("volume"), 0.f, 1.f);
+        };
+        sound("cast", a.cast);
+        sound("hit", a.hit);
+        if (type == "Melee")
+        {
+            detail::CheckKeys(row, {"type","id","start","end","trail","cast","hit","range","approach",
+                                    "hitStop","light","flashSeconds"});
+            a.range = Number(row.at("range"), 0.f, limit);
+            a.approach = Number(row.at("approach"), 0.f, limit);
+            a.hitStop = Number(row.at("hitStop"), 0.f, limit);
+            a.light = row.at("light");
+            a.flashSeconds = Number(row.at("flashSeconds"), 0.f, limit);
+            if ((c.role == CharacterRole::Player && !c.combat) || (!a.light.empty() && a.flashSeconds == 0))
+                throw std::invalid_argument("Invalid melee settings: " + a.id);
+        }
+        else
+        {
+            a.resource = row.at("resource");
+            if (!c.resources.contains(a.resource)) throw std::invalid_argument("Unknown resource: " + a.resource);
+            a.cost = Number(row.at("cost"), 0.f, c.resources.at(a.resource).maximum);
+            a.cooldown = Number(row.at("cooldown"), 0.f, limit);
+            a.motion = Number(row.at("motion"), 0, std::numeric_limits<int>::max());
+            a.effect = row.at("effect");
+            if (!ValidId(a.effect)) throw std::invalid_argument("Invalid projectile: " + a.effect);
+            if (type == "Heal")
+            {
+                detail::CheckKeys(row, {"type","id","start","end","trail","cast","resource","cost",
+                                        "cooldown","motion","effect","amount"});
+                a.type = SkillType::Heal;
+                a.amount = Number(row.at("amount"), 1, std::numeric_limits<int>::max());
+            }
+            else if (type == "FireProjectile")
+            {
+                detail::CheckKeys(row, {"type","id","start","end","trail","cast","hit","resource","cost",
+                                        "cooldown","motion","effect","damage","height","forward","requireTarget"});
+                a.type = SkillType::FireProjectile;
+                a.amount = Number(row.at("damage"), 0, std::numeric_limits<int>::max());
+                a.forward = Number(row.at("forward"), -limit, limit);
+                a.height = Number(row.at("height"), -limit, limit);
+                a.requireTarget = row.at("requireTarget");
+            }
+            else throw std::invalid_argument("Unknown Action type: " + type);
+        }
+        if ((a.id == "ToyKit.Melee" && a.type != SkillType::Melee) ||
+            (a.id == "ToyKit.FireProjectile" && a.type != SkillType::FireProjectile) ||
+            (a.id.starts_with("ToyKit.") && a.id != "ToyKit.Melee" && a.id != "ToyKit.FireProjectile"))
+            throw std::invalid_argument("Reserved Action: " + a.id);
+    }
+}
+
 CharacterDesc Decode(const Json& data, bool prototype = false)
 {
     const auto& version = data.at("version");
@@ -330,7 +458,7 @@ CharacterDesc Decode(const Json& data, bool prototype = false)
 
     detail::CheckKeys(data, {"version", "id", "role", "name", "model", "scale", "yaw", "markers", "stateGraph",
                              "enableGroundPose", "footstepVolume", "footstepSound", "body", "vision", "appearance",
-                             "motions", "combat", "player", "parameters", "turnSpeedDegPerSec"});
+                             "motions", "combat", "player", "parameters", "resources", "actionDefinitions", "turnSpeedDegPerSec"});
     CharacterDesc c;
     c.parameters = ReadParameters(data, "parameters");
     data.at("model").get_to(c.model);
@@ -485,6 +613,7 @@ CharacterDesc Decode(const Json& data, bool prototype = false)
         }
         c.motions.*binding->member = Number(value, std::numeric_limits<int>::min(), std::numeric_limits<int>::max());
     }
+    ReadSkills(data, c);
     detail::ValidateCharacterBody(c);
     for (const auto& binding : MotionBindings)
     {

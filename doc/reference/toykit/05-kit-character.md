@@ -43,7 +43,7 @@ body.SetHitReceiver([](toy::kit::Character& target, const toy::IntParameters& hi
 
 `OnAttackReceived` は HP の有無を問わず通知されます。受信処理が未登録なら HP は変わりません。Kit は受信処理の前後を比較し、HP が減ったときに `OnDamaged` を通知します。個体値の直接編集は命中通知を発生させません。
 
-[OniTaiji の規則](../../../Game/OniTaiji/src/CharacterStatus.h) は正の `maxHp` から `hp` を初期化し、正の `damage` を引きます。`despawnOnDeath` は 0 で残留、1 で退場です。これらのキーの意味は作品が決めます。
+[OniTaiji の規則](../../../ToyKit/include/KitCharacter/Health.h) は正の `maxHp` から `hp` を初期化し、正の `damage` を引きます。`despawnOnDeath` は 0 で残留、1 で退場です。これらのキーの意味は作品が決めます。
 
 ゲーム中は `CharacterRegistry::ForRuntime(*app.GetAssetManager(), data)` で登録済みの行動と標準プリセットを取得します。Kit 単体では C++ で登録したキャラクターと作品の `Scripts/` を使います。`GearPaths::Mount` を指定した作品では、さらに KitGear のキャラクター定義、Lua 宣言、状態グラフ、行動の差分を利用できます。Designer は `ForProject(game, data)` に作品パスを渡し、編集用に生成した API も照合します。
 

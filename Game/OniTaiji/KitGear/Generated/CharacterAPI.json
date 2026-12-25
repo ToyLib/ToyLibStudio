@@ -1,25 +1,6 @@
 {
   "actions": [
     {
-      "cancelOnDamage": true,
-      "channels": [
-        "Movement",
-        "UpperBody"
-      ],
-      "description": "回復",
-      "duration": 0.0,
-      "id": "OniTaiji.Momotaro.Heal",
-      "interruptible": false,
-      "ongoing": true,
-      "playerOnly": true,
-      "priority": 1,
-      "provider": "OniTaiji",
-      "requiresInput": false,
-      "resumeOnPop": false,
-      "service": "",
-      "walkOffset": false
-    },
-    {
       "cancelOnDamage": false,
       "channels": [
         "Movement"
@@ -81,25 +62,6 @@
       "ongoing": false,
       "playerOnly": false,
       "priority": 0,
-      "provider": "ToyKit",
-      "requiresInput": false,
-      "resumeOnPop": false,
-      "service": "",
-      "walkOffset": false
-    },
-    {
-      "cancelOnDamage": true,
-      "channels": [
-        "Movement",
-        "UpperBody"
-      ],
-      "description": "飛翔体を発射",
-      "duration": 0.0,
-      "id": "ToyKit.FireProjectile",
-      "interruptible": false,
-      "ongoing": true,
-      "playerOnly": true,
-      "priority": 1,
       "provider": "ToyKit",
       "requiresInput": false,
       "resumeOnPop": false,

@@ -3,7 +3,7 @@
 #include "Common/DesignerControls.h"
 #include "AssetDesigner/Editor.h"
 #include "Project.h"
-#include "ParametersPanel.h"
+#include "SkillPanel.h"
 #include <cmath>
 #include "RuntimePreview.h"
 #include "BehaviorDesigner.h"
@@ -178,6 +178,7 @@ struct Workspace final : studio::assets::Editor
     fs::path opened, targetFile, pendingModel;
     std::vector<std::string> models;
     std::optional<CharacterDesc> savedCharacter;
+    parameters::SkillPanel skills;
     std::string saveId, parameterName, hitParameterName;
     bool newModel = false;
     bool saveAs = false;
@@ -1141,7 +1142,9 @@ struct Workspace final : studio::assets::Editor
 
     void Attributes()
     {
-        parameters::Integers(Label("Integer parameters"), character.parameters, parameterName);
+        const bool health = index.status.read == toy::kit::health::ReadStatus;
+        if (health) parameters::Health(character.parameters);
+        parameters::Integers(Label("Integer parameters"), character.parameters, parameterName, health);
         if (character.role != CharacterRole::None)
         {
             if (IsPlayer())
@@ -1155,6 +1158,8 @@ struct Workspace final : studio::assets::Editor
             }
             ImGui::TextWrapped("%s", Tr("Tune targeting and behavior in Behavior Designer under Agent and State parameters."));
             const auto registry = rt::CharacterRegistry::ForProject(project.game, character);
+            if (IsPlayer() && (registry.playerSkillsInstalled || !character.actions.empty() || !character.resources.empty()))
+                skills.Draw(character, registry);
             Assignment(registry);
             return;
         }

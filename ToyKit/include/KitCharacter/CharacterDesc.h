@@ -7,6 +7,7 @@
 #include "KitCharacter/Control/PlayerControlDesc.h"
 
 #include <array>
+#include <map>
 #include <optional>
 #include <stdexcept>
 #include "Utils/IntParameters.h"
@@ -100,6 +101,39 @@ struct CombatDesc
     toy::Knockback knockback;
 };
 
+struct ResourceDesc
+{
+    float maximum = 100;
+    float regenPerSecond = 0;
+    bool operator==(const ResourceDesc&) const = default;
+};
+
+enum class SkillType { Melee, Heal, FireProjectile };
+
+struct SkillSound
+{
+    std::string path;
+    float volume = 1;
+    bool operator==(const SkillSound&) const = default;
+};
+
+// ID は Behavior から要求する名前。実行中の残量・待ち時間は定義に保持しない。
+struct SkillDesc
+{
+    std::string id;
+    SkillType type = SkillType::Melee;
+    float start = .3f, end = .55f;
+    bool trail = false;
+    SkillSound cast, hit;
+    float range = 3, approach = 0, hitStop = 0, flashSeconds = 0;
+    std::string light;
+    std::string resource, effect;
+    int motion = 0, amount = 1;
+    float cost = 0, cooldown = 0, forward = 0, height = 0;
+    bool requireTarget = false;
+    bool operator==(const SkillDesc&) const = default;
+};
+
 //=============================================================================
 // CharacterDesc
 //  C++ と JSON で共有する作品のキャラクター定義。外見や当たり判定に加え、役割ごとの操作や行動設定を保持する。
@@ -109,6 +143,8 @@ struct CharacterDesc
     bool operator==(const CharacterDesc&) const = default;
     std::string model;
     IntParameters parameters;
+    std::map<std::string, ResourceDesc> resources;
+    std::vector<SkillDesc> actions;
     std::vector<CharacterMarker> markers;
     std::string footstepSound;
     float footstepVolume  { 1.0f };

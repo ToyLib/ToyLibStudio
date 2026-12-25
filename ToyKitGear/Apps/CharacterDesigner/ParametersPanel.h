@@ -16,13 +16,14 @@ namespace character_designer::parameters {
 using namespace toy::kit::character;
 inline constexpr auto clamp = ImGuiSliderFlags_AlwaysClamp;
 
-inline void Integers(const char* title, toy::IntParameters& parameters, std::string& name)
+inline void Integers(const char* title, toy::IntParameters& parameters, std::string& name, bool health = false)
 {
     ImGui::PushID(title);
     ImGui::SeparatorText(title);
     int index = 0;
     for (auto& [key, value] : parameters.values)
     {
+        if (health && (key == "maxHp" || key == "despawnOnDeath")) continue;
         ImGui::PushID(index++);
         ImS64 input = value;
         ImGui::SetNextItemWidth(120);
@@ -43,7 +44,8 @@ inline void Integers(const char* title, toy::IntParameters& parameters, std::str
         }
     }
     ImGui::InputText(Label("Key"), &name);
-    ImGui::BeginDisabled(name.empty() || parameters.values.contains(name));
+    ImGui::BeginDisabled(name.empty() || parameters.values.contains(name) ||
+                         (health && (name == "maxHp" || name == "despawnOnDeath")));
     if (ImGui::Button(Label("Add parameter")))
     {
         parameters.values.emplace(name, 0);

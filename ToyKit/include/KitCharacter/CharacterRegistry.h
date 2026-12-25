@@ -43,6 +43,7 @@ struct CharacterRegistry
     std::function<void(const std::string&, ActionResult, const char*)> onResult{};
     std::map<std::string, ActionHandler> services;
     void RegisterAction(ActionSpec spec);
+    void RegisterSkills(const CharacterDesc& data);
     template<class T>
     void RegisterBehavior(const std::string& id, std::vector<std::string> required)
     {
@@ -62,6 +63,7 @@ struct CharacterRegistry
     CharacterStatusRules status;
     std::vector<Bind> binders;
     bool standardInstalled = false;
+    bool playerSkillsInstalled = false;
     using Module = void (*)(CharacterRegistry&);
     static bool Link(const std::string& game, void (*load)());
     static void AddModule(const std::string& game, Module module);

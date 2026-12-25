@@ -6,14 +6,14 @@
 #include "StoryScene.h"
 #include "PrologueScene.h"
 #include "SnowScene.h"
-#include "CharacterStatus.h"
+#include "KitCharacter/Health.h"
 
 namespace game_entry::OniTaiji {
 
 namespace {
 void RegisterStatus(toy::kit::runtime::CharacterRegistry& registry)
 {
-    registry.status = {onitaiji::ReadStatus, onitaiji::InitializeStatus};
+    registry.status = {toy::kit::health::ReadStatus, toy::kit::health::InitializeStatus};
 }
 } // namespace
 
