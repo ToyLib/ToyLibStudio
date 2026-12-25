@@ -241,21 +241,16 @@ struct AssetDesigner::Workspace
     void DocumentActions(Editor& editor)
     {
         editor.Commands();
-        auto request = [&](bool reload) {
-            pending = reload ? Request{current, Action::Reload} : Request{Key{current.game}, Action::Close};
-        };
         ImGui::BeginDisabled(current.logical.empty());
         if (ImGui::Button(Label("Reload")))
         {
-            if (editor.Dirty()) ImGui::OpenPopup(Label("Discard and reload?"));
-            else request(true);
+            if (!app.ReloadActive()) ImGui::OpenPopup(Label("Discard and reload?"));
         }
         ImGui::EndDisabled();
         ImGui::SameLine();
         if (ImGui::Button(Label("Close")))
         {
-            if (editor.Dirty()) ImGui::OpenPopup(Label("Discard and close?"));
-            else request(false);
+            if (!app.CloseActive()) ImGui::OpenPopup(Label("Discard and close?"));
         }
         for (bool reload : {true, false})
         {
@@ -263,7 +258,12 @@ struct AssetDesigner::Workspace
                                        nullptr, ImGuiWindowFlags_AlwaysAutoResize))
             {
                 ImGui::TextWrapped("%s", Tr("Cancel to save in the inspector."));
-                if (ImGui::Button(Label("Discard"))) { request(reload); ImGui::CloseCurrentPopup(); }
+                if (ImGui::Button(Label("Discard")))
+                {
+                    if (reload) app.ReloadActive(Changes::Discard);
+                    else app.CloseActive(Changes::Discard);
+                    ImGui::CloseCurrentPopup();
+                }
                 ImGui::SameLine();
                 if (ImGui::Button(Label("Cancel"))) ImGui::CloseCurrentPopup();
                 ImGui::EndPopup();
@@ -279,9 +279,9 @@ struct AssetDesigner::Workspace
         if (ImGui::Begin("Assets", nullptr, ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoMove |
             ImGuiWindowFlags_NoResize | ImGuiWindowFlags_HorizontalScrollbar))
         {
-            if (ImGui::Button("<")) Move(Action::Back);
+            if (ImGui::Button("<")) app.Back();
             ImGui::SameLine();
-            if (ImGui::Button(">")) Move(Action::Forward);
+            if (ImGui::Button(">")) app.Forward();
             ImGui::SameLine();
             if (ImGui::Button(Label("Refresh"))) { games = FindGames(); Refresh(); }
             ImGui::SetNextItemWidth(-1);
@@ -301,7 +301,7 @@ struct AssetDesigner::Workspace
                 if ((reveal && current.folder == folder) || !filter.empty()) ImGui::SetNextItemOpen(true);
                 bool open = ImGui::TreeNode(Label(folder.c_str()));
                 ImGui::SameLine();
-                if (ImGui::SmallButton(("+##" + folder).c_str())) Select({current.game, folder, {}, ++serial});
+                if (ImGui::SmallButton(("+##" + folder).c_str())) app.NewAsset(folder);
                 if (!open) continue;
                 for (auto& [key, tool] : documents)
                     if (key.game == current.game && key.folder == folder && key.temporary) Row(key);
@@ -352,6 +352,39 @@ void AssetDesigner::Open(const fs::path& game, const fs::path& logical)
     auto folder = Folder(logical);
     if (!folder.empty()) workspace->Select({game, folder, logical});
 }
+void AssetDesigner::NewAsset(std::string_view folder)
+{
+    if (!workspace->current.game.empty() && std::ranges::find(folders, folder) != std::end(folders))
+        workspace->Select({workspace->current.game, std::string(folder), {}, ++workspace->serial});
+}
+
+void AssetDesigner::Forward() { workspace->Move(Workspace::Action::Forward); }
+
+bool AssetDesigner::CloseActive(Changes policy)
+{
+    auto* editor = workspace->Active();
+    if (!editor || (policy == Changes::Protect && editor->Dirty())) return false;
+    workspace->pending = Workspace::Request{Key{workspace->current.game}, Workspace::Action::Close};
+    return true;
+}
+
+bool AssetDesigner::ReloadActive(Changes policy)
+{
+    auto* editor = workspace->Active();
+    if (!editor || workspace->current.logical.empty() || (policy == Changes::Protect && editor->Dirty()))
+        return false;
+    workspace->pending = Workspace::Request{workspace->current, Workspace::Action::Reload};
+    return true;
+}
+
+fs::path AssetDesigner::ActiveGame() const { return workspace->current.game; }
+bool AssetDesigner::HasUnsavedChanges() const
+{
+    return workspace && std::ranges::any_of(workspace->documents, [](const auto& item) {
+        return item.second->Dirty();
+    });
+}
+
 void AssetDesigner::Back() { workspace->Move(Workspace::Action::Back); }
 fs::path AssetDesigner::ActiveFile() const
 {
@@ -369,9 +402,8 @@ toy::SimulationMode AssetDesigner::GetSimulationMode() const
 bool AssetDesigner::CanClose()
 {
     if (!workspace || workspace->discard) return true;
-    for (auto& [key, doc] : workspace->documents)
-        if (doc->Dirty()) { workspace->closing = true; return false; }
-    return true;
+    workspace->closing = HasUnsavedChanges();
+    return !workspace->closing;
 }
 void AssetDesigner::ShutdownGame() { workspace.reset(); }
 }
