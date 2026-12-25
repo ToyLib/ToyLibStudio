@@ -46,6 +46,7 @@ public:
     [[nodiscard]] Connection ConnectSlot(std::string_view name, Slot slot, EventScope scope = EventScope::Scene);
     [[nodiscard]] Connection ConnectActor(std::uint64_t instanceId, Slot slot);
     void EmitSignal(Event event);
+    void EmitSignal(EventEmissionDesc emission, EventSource source = {}, std::uint64_t targetId = 0);
     void EmitSignal(std::string_view name, EventPayload payload = {}, EventSource source = {});
     void Dispatch();
     void EndPhase();

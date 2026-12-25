@@ -1,6 +1,7 @@
 #pragma once
 #include "KitEvent/Event.h"
 #include <array>
+#include <optional>
 #include <vector>
 #include <string_view>
 
@@ -22,6 +23,15 @@ struct EventFieldDesc
     bool operator==(const EventFieldDesc&) const = default;
     bool required = true;
     std::vector<std::string> choices; // String の候補。空なら任意の文字列。
+};
+
+// 発行時の指定。省略した配送範囲は登録済みのイベント定義から解決する。
+struct EventEmissionDesc
+{
+    std::string event;
+    EventPayload payload;
+    std::optional<EventScope> scope;
+    bool operator==(const EventEmissionDesc&) const = default;
 };
 
 struct EventDesc

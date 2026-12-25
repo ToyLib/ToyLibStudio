@@ -375,6 +375,7 @@ protected:
         RequestChange(PrepareScene(std::move(next)));
     }
 
+    void EmitSignal(EventEmissionDesc emission) { mEvents->EmitSignal(std::move(emission)); }
     void EmitSignal(std::string_view name, EventPayload payload = {})
     {
         mEvents->EmitSignal(name, std::move(payload));

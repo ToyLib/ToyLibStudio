@@ -22,6 +22,10 @@ void EventDelivery()
     GameFlow flow(nullptr);
     auto& bus = flow.GetEventBus();
     flow.GetEventRegistry().Register({"Test.Tick"});
+    const EventEmissionDesc target{.event="Test.Tick",.scope=EventScope::Target};
+    CHECK(Rejects([&] { bus.EmitSignal(target); }));
+    CHECK(bus.Registry().Make(target,{},42).targetId == 42);
+    CHECK(Rejects([&] { bus.EmitSignal({.event="Test.Tick",.scope=EventScope::Self}); }));
     std::string trace;
     Connection next;
     auto first = bus.ConnectSlot("Test.Tick", [&](const Event& e) {
@@ -47,7 +51,7 @@ void EventDelivery()
 
     auto actor = bus.ConnectActor(42, [&](auto&) { trace += 'X'; });
     auto other = bus.ConnectActor(43, [&](auto&) { trace += 'Y'; });
-    bus.EmitSignal({.name="Test.Tick", .scope=EventScope::Target, .targetId=42});
+    bus.EmitSignal(target,{},42);
     bus.EmitSignal({.name="Test.Tick", .scope=EventScope::Broadcast});
     actor = bus.ConnectActor(42, [&](auto&) { trace += 'Z'; });
     bus.EmitSignal({.name="Test.Tick", .scope=EventScope::Self, .source={.instanceId=42}});

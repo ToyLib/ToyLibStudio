@@ -33,10 +33,12 @@ Connection EventBus::ConnectActor(std::uint64_t id, Slot slot)
 
 void EventBus::EmitSignal(std::string_view name, EventPayload payload, EventSource source)
 {
-    auto event = registry.Make(name, std::move(payload));
-    event.source = std::move(source);
-    EventRegistry::ValidateAddress(event);
-    Enqueue(std::move(event));
+    EmitSignal(EventEmissionDesc{std::string(name),std::move(payload),{}},std::move(source));
+}
+
+void EventBus::EmitSignal(EventEmissionDesc emission, EventSource source, std::uint64_t targetId)
+{
+    Enqueue(registry.Make(std::move(emission),std::move(source),targetId));
 }
 
 void EventBus::EmitSignal(Event event)

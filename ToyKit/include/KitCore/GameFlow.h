@@ -51,6 +51,7 @@ public:
     }
     bool RegisterScene(std::string id, IScene::ReloadFactory create);
     bool StartFlow(FlowDefinition definition);
+    void EmitSignal(EventEmissionDesc emission) { mBus->EmitSignal(std::move(emission)); }
     void EmitSignal(std::string_view name, EventPayload payload = {})
     {
         mBus->EmitSignal(name, std::move(payload));

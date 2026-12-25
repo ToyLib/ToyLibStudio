@@ -48,6 +48,16 @@ Event EventRegistry::Make(std::string_view name, EventPayload payload) const
     return {.name = desc.name, .scope = desc.defaultScope, .payload = std::move(payload)};
 }
 
+Event EventRegistry::Make(EventEmissionDesc emission, EventSource source, std::uint64_t targetId) const
+{
+    auto event = Make(emission.event,std::move(emission.payload));
+    if (emission.scope) event.scope = *emission.scope;
+    event.source = std::move(source);
+    event.targetId = targetId;
+    ValidateAddress(event);
+    return event;
+}
+
 void EventRegistry::Validate(const Event& event) const
 {
     Get(event.name).ValidatePayload(event.payload);
