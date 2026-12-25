@@ -81,7 +81,7 @@ toy::kit::GearPaths::Mount(*GetAssetManager(), "Game/OniTaiji");
 ```text
 Field/Layout.json の spawners[].type = "Cactoro"
   → IScene::SpawnEnemies
-  → FieldScene::ConfigureEnemySpawner
+  → SpawnDifficulty::Apply
   → 出現地点の地面の高さを取得
   → MakeEnemyFactory が返した生成関数(app, pos, player)
       → LoadCharacter(*app, "KitGear/Characters/Cactoro.json")
@@ -120,7 +120,7 @@ std::unique_ptr<TypedAgent<Character>> MakeCactoro(
 
 ### 出現と再出現を管理する
 
-[FieldScene::ConfigureEnemySpawner](../../Game/OniTaiji/src/FieldScene.cpp) はスポーナー設定のコピーに難易度設定を適用する。出現地点ごとに地面の高さを調べ、Y 座標を地面の高さ + 0.2 に合わせてから生成関数を呼ぶ。再出現時も同じ関数を通るため、再びキャラクター JSON を読み込む。
+[SpawnDifficulty::Apply](../../ToyKit/src/KitSpawn/SpawnDifficulty.cpp) はスポーナー設定のコピーに難易度設定を適用する。出現地点ごとに地面の高さを調べ、Y 座標を地面の高さ + 0.2 に合わせてから生成関数を呼ぶ。再出現時も同じ関数を通るため、再びキャラクター JSON を読み込む。
 
 地面を取得できない場合は生成を見送り、後の更新で再試行する。生成関数が `nullptr` を返した場合は、そのスポーナーでの生成関数の呼び出しをシーン再読み込みまで止める。定義を修正したらシーンを読み直す。
 

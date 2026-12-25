@@ -114,6 +114,7 @@ int main(int argc, char** argv)
         return result;
     };
     for (int i = 0; i < 20; ++i) step();
+    CHECK(enemies().size() == 11); // Normal では 7 地点から 6、6 地点から 5 を使用。
     std::set<uint64_t> defeated, reported;
     int goSnow = 0;
     auto deaths = flow.GetEventBus().ConnectSlot(Events::Character::Died, [&](const Event& event) {

@@ -20,17 +20,6 @@ void FieldScene::SpawnCharacters()
     if (GetSceneLayoutDesc()->debugDraw) mPlayer->EnableSensorDebugLines();
 }
 
-// 最初の敵配置で読み込んだ難易度を、以降の配置にも使う。
-void FieldScene::ConfigureEnemySpawner(toy::kit::SpawnerDesc& desc)
-{
-    // 難易度の読み込みは一度だけ。各 Spawner には個別に同じ倍率を適用する。
-    if (!mDifficulty)
-    {
-        mDifficulty = LoadDifficulty(GetApp()->GetAssetManager()->ResolvePath(toy::Mount::Assets, "Settings/Difficulty.json").string());
-    }
-    mDifficulty->Apply(desc);
-}
-
 void FieldScene::UnloadScene()
 {
     if (const auto* layout = GetSceneLayoutDesc(); layout && layout->debugDraw) toy::DebugDraw::Clear();

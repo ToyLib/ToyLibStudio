@@ -1,3 +1,4 @@
+#include "KitSpawn/SpawnDifficulty.h"
 #include <span>
 #include "KitScene/CastActor.h"
 #include "KitEvent/StandardEvents.h"
@@ -26,6 +27,7 @@ struct SceneCharacters::Active
         Spawner<TypedAgent<Character>> spawner;
     };
     std::vector<EnemyPoint> spawners;
+    SpawnDifficulty difficulty;
     std::string phase;
     std::map<std::string, TargetHandle> placedNPCs;
     SpawnGroup<TypedAgent<Character>> enemies{{
@@ -449,11 +451,29 @@ void SceneCharacters::PlaceLayout(const SceneLayoutDesc& layout)
         for (const auto& item : layout.npcs) PlaceNPC(layout, item);
     }
     PlaceRegistered(layout.companions, mCompanionFactories);
-    PlaceRegistered(layout.spawners, mEnemyFactories);
+    if (!layout.spawners.empty())
+    {
+        const auto& assets = *mScene.GetApp()->GetAssetManager();
+        if (GearPaths::IsManaged(assets))
+        {
+            const auto file = assets.ResolvePath(toy::Mount::KitGear, "Difficulty.json");
+            try
+            {
+                const auto settings = LoadSpawnDifficulty(file);
+                if (settings.source) mActive->difficulty = settings.presets.at(settings.active);
+            }
+            catch (const std::exception& e)
+            {
+                toy::LogWarn("[Difficulty] %s: %s", file.string().c_str(), e.what());
+            }
+        }
+        PlaceRegistered(layout.spawners, mEnemyFactories);
+    }
 }
 
 void SceneCharacters::SpawnEnemies(SpawnerDesc desc, character::EnemyFactory create)
 {
+    mActive->difficulty.Apply(desc);
     mScene.ConfigureEnemySpawner(desc);
     // 再出現でも各個体の生成位置に合わせて地面の高さを取り直す。
     for (const auto& point : desc.points)

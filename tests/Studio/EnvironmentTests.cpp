@@ -1,3 +1,4 @@
+#include "KitSpawn/SpawnDifficulty.h"
 #include "TestSupport.h"
 #include "FlowDesigner/Document.h"
 #include "../../ToyKit/src/KitScene/EnvironmentJson.h"
@@ -454,10 +455,48 @@ void EnvironmentSkies()
         CHECK(rejected);
     }
 }
+
+void SpawnDifficultySettings()
+{
+    namespace fs = std::filesystem;
+    const auto project = fs::path(__FILE__).parent_path().parent_path().parent_path() / "Game/OniTaiji";
+    const auto doc = LoadSpawnDifficulty(project / "KitGear/Difficulty.json");
+    CHECK(doc.active == "Normal" && doc.presets.size() == 3);
+    SpawnerDesc original;
+    original.points.resize(7);
+    original.points[0].respawnDelaySec = 4;
+    auto easy = original;
+    doc.presets.at("Easy").Apply(easy);
+    CHECK(easy.points.size() == 4 && easy.respawnDelaySec == 15 && easy.points[0].respawnDelaySec == 6);
+    CHECK(!easy.points[1].respawnDelaySec);
+    auto normal = original;
+    doc.presets.at(doc.active).Apply(normal);
+    CHECK(normal.points.size() == 6 && normal.respawnDelaySec == 10);
+    SpawnDifficulty{0, 1}.Apply(normal);
+    CHECK(normal.points.empty());
+
+    const auto file = fs::temp_directory_path() / ("Difficulty_" + std::to_string(SDL_GetTicksNS()) + ".json");
+    auto draft = LoadSpawnDifficulty(file);
+    CHECK(!draft.source);
+    draft.presets = doc.presets;
+    draft.active = "Hard";
+    SaveSpawnDifficulty(file, draft);
+    const auto loaded = LoadSpawnDifficulty(file);
+    CHECK(loaded.active == "Hard" && loaded.presets.at("Hard").respawnTimeScale == .7f);
+    for (const auto invalid : {SpawnDifficulty{-1, 1}, SpawnDifficulty{1.1, 1}, SpawnDifficulty{1, 0}})
+    {
+        draft.presets["Hard"] = invalid;
+        try { SaveSpawnDifficulty(file, draft); CHECK(false); }
+        catch (const std::invalid_argument&) {}
+    }
+    CHECK(LoadSpawnDifficulty(file).source == loaded.source);
+    fs::remove(file);
+}
 } // namespace
 
 void RunEnvironmentTests()
 {
+    SpawnDifficultySettings();
     ProjectSceneRoundTrips();
     const auto defaults = ParseSceneLayout("{}");
     CHECK(defaults.allowPause && !defaults.debugDraw && !defaults.boundaryColor &&

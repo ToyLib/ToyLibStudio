@@ -30,7 +30,15 @@
 | `dialogueStyle` | `CreateDialogue` でフォント未指定時の文字サイズ `fontSize` と選択肢の幅 `choiceWidth` を指定 | 呼び出し側の設定 |
 | `debugDraw` | ゲーム側で参照するフラグ。鬼退治では原点の基準線とプレイヤーのセンサーを表示 | 無効 |
 
-鬼退治ではプレイヤーを `player.type` で選びます。戦闘可能なキャラクターを要求する処理と敵の難易度補正は FieldScene が担当します。生成失敗時の遷移先は [GameFlow](../../Game/OniTaiji/KitGear/GameFlow.json) の `OniTaiji.PlayerSpawnFailed` で指定します。
+鬼退治ではプレイヤーを `player.type` で選びます。FieldScene は戦闘可能なキャラクターを要求します。生成失敗時の遷移先は [GameFlow](../../Game/OniTaiji/KitGear/GameFlow.json) の `OniTaiji.PlayerSpawnFailed` で指定します。
+
+## 敵の難易度を設定する
+
+ステージタブの「敵の難易度」で使用するプリセットを選び、「難易度を保存」を押してシーンを再起動します。設定は全ステージ共通の [KitGear/Difficulty.json](../../Game/OniTaiji/KitGear/Difficulty.json) に保存されます。新しい ID でプリセットを追加すると選択中の値を引き継ぎます。
+
+- 出現地点の使用率（`spawnPointRatio`）は 0〜1 です。スポーナーごとに地点数に掛け、端数を切り上げて先頭から使います。0 にすると敵が出現せず、鬼退治の草原では 10 体撃破の条件を満たせません。
+- 再出現時間の倍率（`respawnTimeScale`）には正の数を指定します。地点別の待ち時間があればその値に、なければグループの待ち時間に一度だけ掛かります。
+- 設定ファイルがない場合や検証に失敗した場合は、元の配置と待ち時間を使います。ToyKit は標準の敵生成時に配置のコピーに補正を適用し、その後にゲーム側の `ConfigureEnemySpawner` を呼びます。
 
 ## 1. 空と地面を置く
 

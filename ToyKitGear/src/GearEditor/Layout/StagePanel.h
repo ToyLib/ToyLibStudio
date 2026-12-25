@@ -4,6 +4,7 @@
 #include "Environment/OceanComponent.h"
 #include "KitScene/IScene.h"
 #include "LayoutDraft.h"
+#include "DifficultyPanel.h"
 #include "LayoutRotation.h"
 #include "TerrainEditor.h"
 #include "KitStudio/GearPaths.h"
@@ -33,6 +34,7 @@ public:
     bool Draw(LayoutDraft& draft, const GearPaths& paths, IScene& scene, AssetManager& assets)
     {
         bool dirty = BackgroundControls(draft.desc.background2D, paths, scene);
+        mDifficulty.Draw(paths);
         dirty |= EditSettings(draft.desc, paths, assets);
         dirty |= EditStaging(draft.desc);
         dirty |= EditPostEffect(draft.desc.postEffect, scene.GetPostEffect());
@@ -143,6 +145,8 @@ public:
     }
 
 private:
+    DifficultyPanel mDifficulty;
+
     static bool EditSettings(SceneLayoutDesc& layout, const GearPaths& paths, AssetManager& assets)
     {
         if (!ImGui::CollapsingHeader(Label("Scene settings"))) return false;
