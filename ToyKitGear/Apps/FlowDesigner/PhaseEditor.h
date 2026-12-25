@@ -84,8 +84,9 @@ struct PhaseEditor
         return ids;
     }
 
-    void Graph()
+    bool Graph()
     {
+        bool openDetails = false;
         const auto ids = Order();
         const float width = std::max(180.f, ImGui::GetContentRegionAvail().x - 90.f);
         const float line = ImGui::GetTextLineHeightWithSpacing();
@@ -114,6 +115,11 @@ struct PhaseEditor
             {
                 Select(id);
             }
+            if (ImGui::IsItemHovered() && ImGui::IsMouseDoubleClicked(0))
+            {
+                Select(id);
+                openDetails = true;
+            }
             if (focus && active)
             {
                 ImGui::SetScrollHereY(.4f);
@@ -126,7 +132,7 @@ struct PhaseEditor
             const auto title = (id == ids.front() ? std::string(Tr("Initial")) + "  /  " : "") + id;
             draw->AddText({x+12,top+9},accent,title.c_str());
             const auto summary = std::string(Tr("Enemy spawners")) + "  " + std::to_string(phase.spawners.size())
-                + "     " + Tr("Events") + "  " + std::to_string(phase.events.size());
+                + "     " + Tr("Talk triggers") + "  " + std::to_string(phase.events.size());
             draw->AddText({x+12,top+12+line},IM_COL32(168,185,204,255),summary.c_str());
             draw->PopClipRect();
             float row = top + 20 + 2*line;
@@ -149,6 +155,7 @@ struct PhaseEditor
         }
         ImGui::SetCursorScreenPos({origin.x,y});
         ImGui::Dummy({width+80,1});
+        return openDetails;
     }
 
     static void Pick(const char* label, std::string& field, const std::vector<std::string>& ids)
@@ -332,7 +339,7 @@ struct PhaseEditor
         States(Order(),true);
     }
 
-    void Inspector(const std::vector<Entry>& entries, const toy::kit::EventRegistry& registry)
+    void Transitions(const toy::kit::EventRegistry& registry)
     {
         const auto ids = Order();
         Pick("Initial",draft.data.initial,ids);
@@ -375,9 +382,14 @@ struct PhaseEditor
             toy::kit::gear::EditEventFilter(registry,item.when);
             Pick("Next",item.next,ids);
         });
+        ImGui::PopID();
+    }
+
+    void TalkTriggers(const std::vector<Entry>& entries)
+    {
+        ImGui::PushID(selected.c_str());
+        auto& phase = Phases().at(selected);
         const auto npc = draft.npcs.empty() ? std::string{} : draft.npcs.front();
-        ImGui::SeparatorText(Tr("Spawn states"));
-        States({selected},false);
         std::vector<std::string> scenarios;
         for (const auto& entry : entries)
         {

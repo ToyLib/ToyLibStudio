@@ -147,8 +147,10 @@ void IntegratedWorkspace()
     unsigned char* pixels;
     int width, height;
     io.Fonts->GetTexDataAsRGBA32(&pixels, &width, &height);
+    ImFontBaked* font = nullptr;
     auto draw = [&] {
         ImGui::NewFrame();
+        font = ImGui::GetFontBaked();
         work.Draw();
         ImGui::Render();
         CHECK(ImGui::GetDrawData()->TotalVtxCount > 0);
@@ -158,20 +160,61 @@ void IntegratedWorkspace()
     work.flow.selected = work.flow.openScene = "Field";
     work.flow.pan = {87,12};
     draw();
-    CHECK(work.view == View::Phases && work.fromFlow);
-    work.phases.Select("MasterEvent");
-    work.phases.openEvent = "MasterTalk";
+    CHECK(work.view == View::Scene && work.tree.scope == ScenarioScope::Scene);
     draw();
+    // 実際に描画された英数字ラベルの先頭を探してツリーをクリックする。
+    auto labelPosition = [&](std::string_view text) -> ImVec2 {
+        CHECK(font);
+        for (auto* list : ImGui::GetDrawData()->CmdLists)
+        {
+            // 最上部の作品選択にも同じ作品名があるため、左ペインの描画だけを調べる。
+            if (list->CmdBuffer.empty() || list->CmdBuffer.front().ClipRect.y < font->Size) continue;
+            const auto& vertices = list->VtxBuffer;
+            for (int i = 0; i + 4*int(text.size()) <= vertices.Size; ++i)
+            {
+                if (vertices[i].pos.x >= 275) continue;
+                size_t n = 0;
+                for (; n < text.size(); ++n)
+                {
+                    const auto& uv = vertices[i+4*n].uv;
+                    const auto* glyph = font->FindGlyph(text[n]);
+                    if (uv.x != glyph->U0 || uv.y != glyph->V0) break;
+                }
+                if (n == text.size()) return vertices[i].pos;
+            }
+        }
+        throw std::runtime_error("Missing tree label: " + std::string(text));
+    };
+    auto click = [&](ImVec2 position) {
+        io.AddMousePosEvent(position.x+3,position.y+3);
+        draw();
+        io.AddMouseButtonEvent(0,true);
+        draw();
+        io.AddMouseButtonEvent(0,false);
+        draw();
+    };
+    auto rootLabel = labelPosition("FlowWorkspace");
+    auto sceneLabel = labelPosition("Field");
+    auto phaseLabel = labelPosition("MasterEvent");
+    CHECK(sceneLabel.x > rootLabel.x && phaseLabel.x > sceneLabel.x);
+    click(phaseLabel);
+    CHECK(work.view == View::Phase && work.phases.selected == "MasterEvent");
+    auto talkLabel = labelPosition("MasterTalk");
+    CHECK(talkLabel.x >= phaseLabel.x + font->Size);
+    click(talkLabel);
     CHECK(work.view == View::Scenario && work.fromPhase && work.doc.data.eventID == "MasterTalk");
     draw();
     work.Nodes().front().text += "!";
-    work.ShowPhases();
+    click(phaseLabel);
+    CHECK(work.view == View::Phase && work.doc.Dirty());
+    click(sceneLabel);
+    CHECK(work.view == View::Scene);
     CHECK(work.phases.selected == "MasterEvent");
     work.phases.matrix = true;
     draw();
     work.phases.Add();
-    work.ShowFlow();
-    draw();
+    click(rootLabel);
+    CHECK(work.view == View::Flow && work.tree.scope == ScenarioScope::All);
     CHECK(work.flow.pan.x == 87 && work.flow.selected == "Field");
     work.flow.openScene = "Snow";
     work.FollowScene();
@@ -185,7 +228,7 @@ void IntegratedWorkspace()
     work.Save();
     CHECK(!work.error && !work.doc.Dirty() && work.FlowDirty() && work.phases.draft.Dirty());
     Workspace reopened(game, "KitGear/Scenes/Field/Phases.json");
-    CHECK(!reopened.error && reopened.view == View::Phases && !reopened.flowOpened);
+    CHECK(!reopened.error && reopened.view == View::Scene && !reopened.flowOpened);
     CHECK(reopened.phases.Order().size() == 2);
     reopened.ShowFlow();
     CHECK(reopened.flow.flow == *work.flow.original);
@@ -207,7 +250,7 @@ void IntegratedWorkspace()
     jump("OniTaiji.GoSnow", "GameFlow.json", "Field");
     CHECK(talk.view == View::Flow && talk.flow.selected == "Field");
     jump("Character.Died", "Phases.json", "Exploration");
-    CHECK(talk.view == View::Phases && talk.phases.selected == "Exploration");
+    CHECK(talk.view == View::Scene && talk.phases.selected == "Exploration");
     auto line = jump("OniTaiji.GoSnow", "MasterTalk.json", nullptr);
     CHECK(talk.view == View::Scenario && talk.Nodes()[talk.selected].id == line);
     // 同じフェーズ名でもシーンを区別し、保存前のトリガーも絞り込みに含める。
@@ -218,7 +261,7 @@ void IntegratedWorkspace()
         return talk.tree.Visible(id,talk.tree.References(talk.phases));
     };
     talk.VisitBranch(field,"Exploration");
-    CHECK(talk.view == View::Phases && talk.tree.scope == ScenarioScope::Phase);
+    CHECK(talk.view == View::Phase && talk.tree.scope == ScenarioScope::Phase);
     CHECK(!visible(ScenarioScope::Phase,"MasterTalk"));
     CHECK(visible(ScenarioScope::Scene,"MasterTalk"));
     CHECK(!visible(ScenarioScope::Scene,"SnowMasterTalk"));
@@ -231,10 +274,10 @@ void IntegratedWorkspace()
     CHECK(visible(ScenarioScope::Phase,"SnowMasterTalk"));
     CHECK(!visible(ScenarioScope::Phase,"MasterTalk"));
     talk.VisitBranch(field,"MasterEvent");
-    CHECK(!talk.error && talk.view == View::Phases);
-    talk.ShowScenario();
+    CHECK(!talk.error && talk.view == View::Phase);
+    talk.VisitBranch(field,"MasterEvent","MasterTalk");
     CHECK(talk.view == View::Scenario && talk.fromPhase && talk.doc.data.eventID == "MasterTalk");
-    talk.ShowPhases();
+    talk.VisitBranch(field,"MasterEvent");
     const auto speakers = ScenarioTree::Speakers(talk.phases);
     CHECK(std::ranges::find(speakers,"Master") == speakers.end());
     CHECK(std::ranges::find(speakers,"Noriko1") != speakers.end());
@@ -254,7 +297,7 @@ void IntegratedWorkspace()
     CHECK(!visible(ScenarioScope::Unreferenced,"VillageTalk"));
     talk.VisitBranch(field,"MasterEvent","VillageTalk");
     CHECK(!talk.error && talk.Nodes().front().text == "Welcome");
-    talk.ShowPhases();
+    talk.VisitBranch(field,"MasterEvent");
     talk.CreateScenario("DraftTalk","Noriko2","Momotaro");
     CHECK(talk.phases.draft.Dirty());
     talk.VisitBranch(field,"MasterEvent","MasterTalk");
@@ -269,7 +312,7 @@ void IntegratedWorkspace()
     CHECK(empty.FlowDirty() && empty.flow.flow.scenes.contains("Intro"));
     empty.flow.openScene = "Intro";
     empty.FollowScene();
-    CHECK(empty.view == View::Phases && empty.phases.draft.Dirty());
+    CHECK(empty.view == View::Scene && empty.phases.draft.Dirty());
     CHECK(!fs::exists(empty.phases.draft.file) && !fs::exists(empty.flow.File()));
     ImGui::DestroyContext(ctx);
 }
@@ -307,7 +350,8 @@ void PhaseEditing()
         ImGui::EndChild();
         ImGui::SameLine();
         ImGui::BeginChild("Inspector",{0,0});
-        editor.Inspector(entries, ScenarioEventsForTests());
+        editor.Transitions(ScenarioEventsForTests());
+        editor.TalkTriggers(entries);
         ImGui::EndChild();
         ImGui::End();
         ImGui::Render();
