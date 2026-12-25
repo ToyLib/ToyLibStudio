@@ -96,6 +96,23 @@ void RunLuaEditorTests()
     io.AddKeyEvent(ImGuiMod_Shift,false);
     frame();
     CHECK(text == "-- a\n-- b");
+    for (char quote : {'"', '\''})
+    {
+        std::string q(1,quote);
+        open(q+q,1);
+        io.AddInputCharactersUTF8("\\");
+        frame();
+        io.AddInputCharactersUTF8(q.c_str());
+        frame();
+        CHECK(text == q+"\\"+q+q && editor.Cursor() == 3);
+        io.AddInputCharactersUTF8(q.c_str());
+        frame();
+        CHECK(text == q+"\\"+q+q && editor.Cursor() == 4);
+        open(q+"\\\\"+q,3);
+        io.AddInputCharactersUTF8(q.c_str());
+        frame();
+        CHECK(text == q+"\\\\"+q && editor.Cursor() == 4);
+    }
     open("-- ",3);
     io.AddInputCharactersUTF8("(");
     frame();

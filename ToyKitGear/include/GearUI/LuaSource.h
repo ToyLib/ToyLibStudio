@@ -13,7 +13,7 @@ namespace toy::kit::gear {
 struct LuaSource
 {
     enum class Kind { Plain, Keyword, Literal, Number, String, Comment, Function, Self };
-    struct Span { size_t begin, end; Kind kind; bool continuation = false; };
+    struct Span { size_t begin, end; Kind kind; bool continuation = false; bool closed = false; };
     struct Line { size_t offset; std::vector<Span> spans; };
     std::vector<Line> lines;
     std::string error;
@@ -43,6 +43,7 @@ struct LuaSource
             size_t start = i;
             const char first = text[i++];
             Kind kind = Kind::Plain;
+            bool closed = false;
             if (letter(first))
             {
                 while (letter(at(i)) || digit(at(i)))
@@ -110,6 +111,7 @@ struct LuaSource
                     const char c = text[i++];
                     if (c == first)
                     {
+                        closed = true;
                         break;
                     }
                     if (c == '\\' && i < text.size())
@@ -139,6 +141,7 @@ struct LuaSource
                     }
                     const auto close = "]" + std::string(next - open - 1, '=') + "]";
                     const auto end = text.find(close, next + 1);
+                    closed = end != text.npos;
                     i = end == text.npos ? text.size() : end + close.size();
                 }
                 else if (comment)
@@ -156,15 +159,15 @@ struct LuaSource
                     continue;
                 }
                 auto& spans = lines.back().spans;
-                if (j > start)
+                if (j > start || (start != tokenStart && (kind == Kind::String || kind == Kind::Comment)))
                 {
-                    if (!spans.empty() && spans.back().kind == kind)
+                    if (kind != Kind::String && kind != Kind::Comment && !spans.empty() && spans.back().kind == kind)
                     {
                         spans.back().end = j;
                     }
                     else
                     {
-                        spans.push_back({start, j, kind, start != tokenStart});
+                        spans.push_back({start, j, kind, start != tokenStart, closed && j == i});
                     }
                 }
                 if (j < i)

@@ -32,19 +32,24 @@ inline std::string ReplaceAll(View text, View term, View replacement)
     return result.append(text);
 }
 
-inline bool Code(const LuaSource& source, View text, size_t p)
+inline const LuaSource::Span* LiteralAt(const LuaSource& source, size_t p)
 {
     auto it = std::upper_bound(source.lines.begin(), source.lines.end(), p,
         [](size_t pos, const auto& line) { return pos < line.offset; });
-    if (it == source.lines.begin()) return true;
-    for (auto s : (it-1)->spans)
+    if (it == source.lines.begin()) return nullptr;
+    for (const auto& span : (it-1)->spans)
     {
-        if (p < s.begin || p > s.end || (p == s.begin && !s.continuation)) continue;
-        if (s.kind == LuaSource::Kind::Comment) return false;
-        if (s.kind == LuaSource::Kind::String)
-            return p == s.end && p > s.begin+1 && (text[p-1] == text[s.begin] || text[p-1] == ']');
+        if (span.begin > p) break;
+        if (span.kind != LuaSource::Kind::Comment && span.kind != LuaSource::Kind::String) continue;
+        if (p == span.begin && !span.continuation) continue;
+        if (p < span.end || (p == span.end && !span.closed)) return &span;
     }
-    return true;
+    return nullptr;
+}
+
+inline bool Code(const LuaSource& source, View, size_t p)
+{
+    return !LiteralAt(source,p);
 }
 
 inline std::pair<size_t,size_t> Match(const LuaSource& source, View text, size_t p)
@@ -58,7 +63,7 @@ inline std::pair<size_t,size_t> Match(const LuaSource& source, View text, size_t
                 [](size_t pos, const auto& line) { return pos < line.offset; });
             if (it == source.lines.begin()) return {View::npos,View::npos};
             for (auto s : (it-1)->spans)
-                if (s.kind == LuaSource::Kind::String && !s.continuation && s.begin+1 < s.end &&
+                if (s.kind == LuaSource::Kind::String && s.closed && !s.continuation && s.begin+1 < s.end &&
                     (p == s.begin || p+1 == s.end) && text[s.begin] == text[s.end-1])
                     return {s.begin, s.end-1};
         }
@@ -143,9 +148,12 @@ inline void Edit(ImGuiInputTextCallbackData& d, const LuaSource& source, char ke
     else
     {
         auto k = pairs.find(key);
-        if (a == b && size_t(a) < t.size() && t[a] == key && (k%2 || k >= 6))
+        const auto* literal = LiteralAt(source,a);
+        const bool closingQuote = k >= 6 && literal && literal->kind == LuaSource::Kind::String &&
+                                  literal->closed && literal->end == size_t(a+1);
+        if (a == b && size_t(a) < t.size() && t[a] == key && (k%2 || closingQuote))
             d.CursorPos = d.SelectionStart = d.SelectionEnd = a+1;
-        else if (k%2 || !Code(source,t,a))
+        else if (k%2 || literal)
             Replace(d,a,b,std::string(1,key),a+1,a+1);
         else
             Replace(d,a,b,key+std::string(t.substr(a,b-a))+pairs[k+1],a+1,b+1);
