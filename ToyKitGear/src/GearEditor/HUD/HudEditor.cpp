@@ -289,6 +289,18 @@ bool HudEditor::Reparent(std::string id, std::string parentID, const UIRect& scr
     return true;
 }
 
+bool HudEditor::DeleteSelected()
+{
+    if (!ready || selected.empty()) return false;
+    const auto location = Locate(hud.slots, selected);
+    if (!location.siblings) return false;
+    selected = location.parent;
+    location.siblings->erase(location.siblings->begin() + location.index);
+    CancelDrag();
+    Changed();
+    return true;
+}
+
 void HudEditor::AddSlot()
 {
     if (!GearPaths::ValidId(newId) || Find(hud.slots, newId))
@@ -471,12 +483,42 @@ void HudEditor::DrawPanel(const UIRect& screen)
         AddSlot();
         return;
     }
-    if (!slot)
+    if (slot)
     {
-        return;
+        ImGui::SeparatorText(Tr("Inspector"));
+        ImGui::TextColored({.4f,.9f,.78f,1}, "%s   /   %s", slot->id.c_str(), kinds[static_cast<int>(slot->type)]);
+        if (editor::DangerButton(Label("Delete slot...")))
+        {
+            deleteTarget = selected;
+            ImGui::OpenPopup(Label("Delete?"));
+        }
     }
-    ImGui::SeparatorText(Tr("Inspector"));
-    ImGui::TextColored({.4f,.9f,.78f,1}, "%s   /   %s", slot->id.c_str(), kinds[static_cast<int>(slot->type)]);
+    if (ImGui::BeginPopupModal(Label("Delete?"), nullptr, ImGuiWindowFlags_AlwaysAutoResize))
+    {
+        // 別ウィンドウのキャンバスで選択が変わった場合は削除を取り消す。
+        if (!slot || selected != deleteTarget)
+        {
+            ImGui::CloseCurrentPopup();
+            ImGui::EndPopup();
+            return;
+        }
+        ImGui::Text("%s", slot->id.c_str());
+        ImGui::TextUnformatted(Tr(slot->children.empty() ? "Delete this slot?" :
+                                  "Delete this slot and all its children?"));
+        const bool remove = editor::DangerButton(Label("Delete"));
+        ImGui::SameLine();
+        if (ImGui::Button(Label("Cancel")) || remove)
+        {
+            ImGui::CloseCurrentPopup();
+        }
+        ImGui::EndPopup();
+        if (remove)
+        {
+            DeleteSelected();
+            return;
+        }
+    }
+    if (!slot) return;
     const std::string parent(location.parent);
     if (ImGui::BeginCombo(Label("Parent"), parent.empty() ? Tr("Screen") : parent.c_str()))
     {

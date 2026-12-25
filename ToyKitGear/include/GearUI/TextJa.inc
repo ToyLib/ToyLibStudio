@@ -1340,3 +1340,6 @@
 {"Share original Lua files", "元の Lua ファイルを共有"},
 {"Edits affect all users of these scripts.", "編集内容は同じ Lua を使う他の飛翔体にも反映されます。"},
 {"Copy Lua files under the new name.", "新しい名前で Lua も複製します。"},
+{"Delete slot...", "部品を削除..."},
+{"Delete this slot?", "この部品を削除しますか？"},
+{"Delete this slot and all its children?", "この部品と配下のすべての子部品を削除しますか？"},

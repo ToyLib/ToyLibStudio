@@ -220,6 +220,18 @@ void HudHierarchy()
         ]})";
     gear::HudEditor editor(assets, "Hierarchy");
     const toy::UIRect root{Vector2(-160,0),Vector2(1600,720)};
+    {
+        gear::HudEditor removal(assets, "Hierarchy");
+        CHECK(!removal.DeleteSelected());
+        CHECK(removal.Reparent("picture", "dialog", root));
+        CHECK(removal.DeleteSelected() && removal.Dirty());
+        CHECK(removal.hud.slots.size() == 1 && removal.hud.slots.front().id == "dialog");
+        CHECK(removal.hud.slots.front().children.empty());
+        CHECK(removal.DeleteSelected() && removal.hud.slots.empty());
+        CHECK(!removal.DeleteSelected());
+        removal.Revert();
+        CHECK(!removal.Dirty() && removal.hud == editor.hud);
+    }
     // 伸縮する子を別の親に移しても、表示矩形と固定サイズの設定は変えない。
     {
         gear::HudEditor nested(assets, "Hierarchy");

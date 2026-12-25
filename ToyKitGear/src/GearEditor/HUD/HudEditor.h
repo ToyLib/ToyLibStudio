@@ -27,6 +27,7 @@ public:
     void DrawPanel(const UIRect& screen);
     // parentID が空の場合は画面直下に戻す。子孫を含めて画面上の位置を保つ。
     bool Reparent(std::string id, std::string parentID, const UIRect& screen);
+    bool DeleteSelected();
     void DrawOverlay(Application& app);
     void DrawCanvas(const UIRect& root, Vector2 toolMouse, bool focused);
     void Preview(HudBindings& bindings, const UIRect& root);
@@ -45,7 +46,7 @@ private:
     std::filesystem::path assetRoot, file;
     std::string scene, candidate;
     HudAssignment assignment;
-    std::string original, selected, status, newId;
+    std::string original, selected, status, newId, deleteTarget;
     HudLayoutDesc baseline;
     bool ready = false, failed = false;
     bool previewPending = false;
