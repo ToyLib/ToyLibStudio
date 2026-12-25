@@ -831,7 +831,7 @@ struct Application::Workspace
         Tree(library->root,"KitGear");
         if (library->hasAssets)
         {
-            Tree(library->assets,"Assets");
+            Tree(library->assets,Tr("Assets"));
         }
         ImGui::SeparatorText(Tr("Shared"));
         Tree(library->kit,"Kit");

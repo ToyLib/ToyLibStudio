@@ -372,33 +372,33 @@ public:
     void Controls(bool& top)
     {
         const bool paused = mode != toy::SimulationMode::Running;
-        if (ImGui::Button(paused ? "Resume" : Label("Pause")))
+        if (ImGui::Button(paused ? Label("Resume") : Label("Pause")))
         {
             SetPaused(!paused);
         }
         ImGui::SameLine();
         ImGui::BeginDisabled(!paused);
-        if (ImGui::Button("Step"))
+        if (ImGui::Button(Label("Step")))
         {
             Step();
         }
         ImGui::EndDisabled();
         if (sampleRoute)
         {
-            ImGui::TextDisabled("Patrol preview: X -3 m / +3 m");
+            ImGui::TextDisabled("%s", Tr("Patrol preview: X -3 m / +3 m"));
         }
         ImGui::SameLine();
         ImGui::Checkbox(Label("Top view"), &top);
-        ImGui::Text("State   %s   %.2f s", Machine().Current().c_str(), Machine().Elapsed());
-        ImGui::TextWrapped("Reason   %s", actor->Reason().c_str());
-        ImGui::Text("Resume   %s", Machine().Depth() > 1 ? Machine().ReturnTo().c_str() : "-");
-        ImGui::TextWrapped("Action   %s", lastAction.empty() ? "-" : lastAction.c_str());
+        ImGui::Text(Tr("State   %s   %.2f s"), Machine().Current().c_str(), Machine().Elapsed());
+        ImGui::TextWrapped(Tr("Reason   %s"), actor->Reason().c_str());
+        ImGui::Text(Tr("Resume   %s"), Machine().Depth() > 1 ? Machine().ReturnTo().c_str() : "-");
+        ImGui::TextWrapped(Tr("Action   %s"), lastAction.empty() ? "-" : lastAction.c_str());
         if (auto error = actor->GetBehavior()->Diagnostic(); !error.empty())
         {
             ImGui::TextWrapped("%s", error.c_str());
         }
         lab.Draw(Actions());
-        if (ImGui::TreeNode("Recent actions"))
+        if (ImGui::TreeNode(Label("Recent actions")))
         {
             for (auto i = actions.rbegin(); i != actions.rend(); ++i)
             {
@@ -408,16 +408,16 @@ public:
         }
         if (enemy)
         {
-            if (ImGui::Button("Place enemy in front"))
+            if (ImGui::Button(Label("Place enemy in front")))
             {
                 PlaceEnemy();
             }
-            if (toy::kit::gear::editor::DangerButton("Remove enemy"))
+            if (toy::kit::gear::editor::DangerButton(Label("Remove enemy")))
             {
                 RemoveEnemy();
             }
         }
-        if (ImGui::Checkbox(enemy ? "Leader present" : "Target present", &present))
+        if (ImGui::Checkbox(enemy ? Label("Leader present") : Label("Target present"), &present))
         {
             SetTargetPresent(present);
         }
@@ -425,12 +425,12 @@ public:
         {
             auto p = TargetPosition();
             float pos[] = {p.x, p.z};
-            if (ImGui::DragFloat2(enemy ? "Leader XZ" : "Target XZ", pos, .1f, -48.f, 48.f))
+            if (ImGui::DragFloat2(enemy ? Label("Leader XZ") : Label("Target XZ"), pos, .1f, -48.f, 48.f))
             {
                 MoveTarget(Vector3(pos[0], 0, pos[1]));
             }
         }
-        if (hasScripts && ImGui::Button("Reload Lua"))
+        if (hasScripts && ImGui::Button(Label("Reload Lua")))
         {
             Reload();
         }
@@ -442,7 +442,7 @@ public:
         {
             return;
         }
-        if (hasScripts && ImGui::CollapsingHeader("Lua Inspector"))
+        if (hasScripts && ImGui::CollapsingHeader(Label("Lua Inspector")))
         {
             ImGui::SeparatorText("self");
             for (const auto& field : InspectSelf())
@@ -450,7 +450,7 @@ public:
                 ImGui::TextWrapped("%s", field.c_str());
             }
             ImGui::SeparatorText("print");
-            if (ImGui::SmallButton("Clear console"))
+            if (ImGui::SmallButton(Label("Clear console")))
             {
                 console.Clear();
             }
@@ -461,11 +461,11 @@ public:
             }
             ImGui::EndChild();
         }
-        ImGui::SeparatorText("State machine");
+        ImGui::SeparatorText(Tr("State machine"));
         ImGui::BeginDisabled(!pinned.empty());
-        ImGui::Checkbox("Auto Agent", &autoAgent);
+        ImGui::Checkbox(Label("Auto Agent"), &autoAgent);
         ImGui::EndDisabled();
-        if (ImGui::BeginCombo("Pin state", pinned.empty() ? Tr("Off") : pinned.c_str()))
+        if (ImGui::BeginCombo(Label("Pin state"), pinned.empty() ? Tr("Off") : pinned.c_str()))
         {
             if (ImGui::Selectable(Label("Off"), pinned.empty()))
             {
@@ -486,17 +486,17 @@ public:
         {
             stack += (stack.empty() ? "" : " > ") + id;
         }
-        ImGui::TextWrapped("Stack   %s", stack.c_str());
-        if (ImGui::CollapsingHeader("Live State Graph"))
+        ImGui::TextWrapped(Tr("Stack   %s"), stack.c_str());
+        if (ImGui::CollapsingHeader(Label("Live State Graph")))
         {
             DrawGraph(definition, Machine().Current(), previousState, actor->Reason());
         }
-        ImGui::SeparatorText("Manual Transition");
+        ImGui::SeparatorText(Tr("Manual Transition"));
         ImGui::TextDisabled("%s", Tr("Runs once on the next update. Not saved in the graph."));
         ImGui::BeginDisabled(!pinned.empty());
-        ImGui::Combo("Operation", &operation, "Change\0Push\0Pop\0Reset\0");
+        ImGui::Combo(Label("Operation"), &operation, "Change\0Push\0Pop\0Reset\0");
         const bool pop = operation == int(rt::Operation::Pop);
-        if (!pop && ImGui::BeginCombo("To", selected.c_str()))
+        if (!pop && ImGui::BeginCombo(Label("To"), selected.c_str()))
         {
             for (const auto& id : ids)
             {
@@ -508,13 +508,13 @@ public:
             ImGui::EndCombo();
         }
         ImGui::BeginDisabled(pop ? Machine().Depth() == 1 : selected == Machine().Current() && operation != 3);
-        if (ImGui::Button("Queue transition"))
+        if (ImGui::Button(Label("Queue transition")))
         {
             Request(rt::Operation(operation), pop ? "" : selected);
         }
         ImGui::EndDisabled();
         ImGui::EndDisabled();
-        ImGui::SeparatorText("Transition history");
+        ImGui::SeparatorText(Tr("Transition history"));
         for (auto i = history.rbegin(); i != history.rend(); ++i)
         {
             ImGui::TextWrapped("%s", i->c_str());

@@ -7,6 +7,7 @@
 using toy::kit::gear::Tr;
 
 namespace character_designer {
+using toy::kit::gear::Label;
 
 // Private to a single preview. No scene effects, no changes to the saved loadout.
 struct ActionLab
@@ -79,16 +80,16 @@ struct ActionLab
                 }
                 ImGui::SameLine();
             }
-            ImGui::TextDisabled("Queued %zu", pending.size());
+            ImGui::TextDisabled(Tr("Queued %zu"), pending.size());
         }
         if (controller.Active().empty() && controller.History().empty() && !enabled)
         {
             return;
         }
-        ImGui::SeparatorText("Ongoing Actions");
+        ImGui::SeparatorText(Tr("Ongoing Actions"));
         if (controller.Active().empty())
         {
-            ImGui::TextDisabled("No active actions");
+            ImGui::TextDisabled("%s", Tr("No active actions"));
         }
         for (const auto& [key, exec] : controller.Active())
         {
@@ -111,7 +112,7 @@ struct ActionLab
                 cancel = key;
             }
         }
-        if (ImGui::TreeNode("Action history"))
+        if (ImGui::TreeNode(Label("Action history")))
         {
             for (auto it = controller.History().rbegin(); it != controller.History().rend(); ++it)
             {

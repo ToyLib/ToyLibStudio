@@ -12,6 +12,7 @@
 using toy::kit::gear::Tr;
 
 namespace character_designer {
+using toy::kit::gear::Label;
 
 // 検索条件は Designer 内だけに保持し、状態の割り当てや保存データには含めない。
 struct PresetLibrary
@@ -101,7 +102,7 @@ struct PresetLibrary
             }
         };
         const auto& style = ImGui::GetStyle();
-        const float clearWidth = ImGui::CalcTextSize("Clear").x + 2 * style.FramePadding.x;
+        const float clearWidth = ImGui::CalcTextSize(Tr("Clear")).x + 2 * style.FramePadding.x;
         const float width = (ImGui::GetContentRegionAvail().x - clearWidth - 2 * style.ItemSpacing.x) / 2;
         ImGui::SetNextItemWidth(width);
         choose("##Category", "All categories", category, categories);
@@ -109,7 +110,7 @@ struct PresetLibrary
         ImGui::SetNextItemWidth(width);
         choose("##Tag", "All tags", tag, tags);
         ImGui::SameLine();
-        if (ImGui::Button("Clear"))
+        if (ImGui::Button(Label("Clear")))
         {
             *this = {};
         }
@@ -165,7 +166,7 @@ struct PresetLibrary
         }
         if (!spec.requiredActions.empty())
         {
-            ImGui::TextWrapped("Actions  %s", StringUtil::Join(spec.requiredActions, ", ").c_str());
+            ImGui::TextWrapped(Tr("Actions  %s"), StringUtil::Join(spec.requiredActions, ", ").c_str());
         }
     }
 };

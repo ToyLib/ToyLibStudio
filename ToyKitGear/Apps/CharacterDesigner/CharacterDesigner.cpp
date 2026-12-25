@@ -593,7 +593,7 @@ struct Workspace final : studio::assets::Editor
         ImGui::Separator();
         if (models.empty())
         {
-            ImGui::TextDisabled("Place animated models in %s", Utf8(project.Paths().Directory(toy::kit::GearPaths::Models)).c_str());
+            ImGui::TextDisabled(Tr("Place animated models in %s"), Utf8(project.Paths().Directory(toy::kit::GearPaths::Models)).c_str());
         }
         for (const auto& model : models)
         {
@@ -1718,7 +1718,7 @@ struct Workspace final : studio::assets::Editor
         {
             ImGui::TextUnformatted(Tr("Drag to orbit / Scroll to zoom"));
             const auto area = ImGui::GetContentRegionAvail();
-            ImGui::InvisibleButton("Orbit", {std::max(area.x, 1.f), std::max(area.y, 1.f)});
+            ImGui::InvisibleButton(Label("Orbit"), {std::max(area.x, 1.f), std::max(area.y, 1.f)});
             if (ImGui::IsItemActive())
             {
                 angle += io.MouseDelta.x * .01f;

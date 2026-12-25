@@ -11,6 +11,7 @@
 using toy::kit::gear::Tr;
 
 namespace character_designer {
+using toy::kit::gear::Label;
 
 // 入力・選択・Undo・IME は標準の複数行エディタを使う。子ウィンドウのスクロール位置に
 // 合わせて本文だけを色付きで描く。ImGui の内部 API への依存はこのクラスに限定する。
@@ -31,7 +32,7 @@ public:
     const ActionUsage& Assist(std::string& text, const rt::CharacterRegistry& registry,
                 const CharacterDesc& actor)
     {
-        if (ImGui::BeginCombo("Insert hook", "Choose callback"))
+        if (ImGui::BeginCombo(Label("Insert hook"), Tr("Choose callback")))
         {
             const auto pos = text.rfind("return ");
             const auto name = pos == text.npos ? "" : text.substr(pos + 7, text.find_first_of(" \t\r\n",pos+7) - pos - 7);
@@ -222,14 +223,14 @@ public:
             const auto next = std::upper_bound(mSource.lines.begin(), mSource.lines.end(), pos,
                 [](size_t p, const LuaSource::Line& line) { return p < line.offset; });
             const auto column = ImTextCountCharsFromUtf8(text.data() + (next - 1)->offset, text.data() + pos);
-            ImGui::TextDisabled("Ln %d  Col %d", int(next - mSource.lines.begin()), column + 1);
+            ImGui::TextDisabled(Tr("Ln %d  Col %d"), int(next - mSource.lines.begin()), column + 1);
             ImGui::SameLine();
         }
         if (!mSource.error.empty())
         {
             if (mSource.errorLine > 0)
             {
-                if (ImGui::SmallButton("Go to error"))
+                if (ImGui::SmallButton(Label("Go to error")))
                 {
                     Jump(mSource.errorLine);
                 }

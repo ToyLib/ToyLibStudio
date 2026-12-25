@@ -117,7 +117,7 @@ struct FlowEditor
     // 選択したシーンや遷移の設定を編集し、図と共有している定義に反映する。
     void Inspector()
     {
-        ImGui::TextDisabled(Tr("SCENES"));
+        ImGui::TextDisabled("%s", Tr("SCENES"));
         for (const auto& [id, node] : flow.scenes)
         {
             if (ImGui::Selectable((id + (id == flow.initial ? Tr("    START") : "")).c_str(), selected == id))
@@ -127,7 +127,7 @@ struct FlowEditor
             }
         }
         ImGui::Separator();
-        ImGui::TextDisabled(Tr("AVAILABLE SCENES"));
+        ImGui::TextDisabled("%s", Tr("AVAILABLE SCENES"));
         ImGui::SameLine();
         if (ImGui::SmallButton(Label("Refresh")))
         {
