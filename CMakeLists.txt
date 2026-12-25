@@ -1000,6 +1000,10 @@ add_custom_target(ProjectShaders
 )
 add_dependencies(VulkanShaders ProjectShaders)
 if(TARGET GameFlowDesigner)
+    add_custom_target(StageGear
+        COMMAND "${CMAKE_COMMAND}" "-DROOT=${CMAKE_SOURCE_DIR}" "-DDEST=${RUNTIME_OUTPUT_DIR}"
+            -P "${CMAKE_SOURCE_DIR}/cmake/StageGear.cmake" VERBATIM)
+    add_dependencies(${GAME_TARGET} StageGear)
     add_dependencies(GameFlowDesigner VulkanShaders)
     add_dependencies(AssetDesigner VulkanShaders)
     add_dependencies(AssetBrowser VulkanShaders)

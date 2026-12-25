@@ -58,6 +58,7 @@
       "type": "cppdbg",
       "request": "launch",
       "program": "${workspaceFolder}/Tools/AssetBrowser.app/Contents/MacOS/AssetBrowser",
+      "args": ["--game-app", "${workspaceFolder}/build/GameApp"],
       "cwd": "${workspaceFolder}",
       "preLaunchTask": "Build AssetBrowser",
       "MIMode": "lldb"
@@ -67,6 +68,7 @@
       "type": "cppdbg",
       "request": "launch",
       "program": "${workspaceFolder}/Tools/AssetBrowser",
+      "args": ["--game-app", "${workspaceFolder}/build/GameApp"],
       "cwd": "${workspaceFolder}",
       "preLaunchTask": "Build AssetBrowser",
       "MIMode": "gdb"
@@ -76,6 +78,7 @@
       "type": "cppvsdbg",
       "request": "launch",
       "program": "${workspaceFolder}/Tools/AssetBrowser.exe",
+      "args": ["--game-app", "${workspaceFolder}/build/Debug/GameApp.exe"],
       "cwd": "${workspaceFolder}",
       "preLaunchTask": "Build AssetBrowser"
     },

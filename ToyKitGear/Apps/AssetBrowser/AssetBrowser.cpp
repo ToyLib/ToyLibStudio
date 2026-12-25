@@ -81,6 +81,14 @@ struct Application::Workspace
     int filter{};
     bool refresh{}, popup{}, model{}, failed{}, expand{};
     std::future<std::string> dialog;
+    std::vector<std::string> gameArguments;
+
+    void ChooseFile()
+    {
+        auto reply = std::make_unique<std::promise<std::string>>();
+        dialog = reply->get_future();
+        SDL_ShowOpenFileDialog(FileChosen,reply.release(),app.GetSDLWindow(),nullptr,0,nullptr,false);
+    }
     Vector3 center{};
     float distance{}, yaw{}, pitch{};
     std::vector<std::string> clipNames;
@@ -191,9 +199,18 @@ struct Application::Workspace
         if (dialog.valid() && dialog.wait_for(std::chrono::seconds(0)) == std::future_status::ready)
         {
             Try([&] {
+                auto arguments = std::move(gameArguments);
+                gameArguments.clear();
                 auto text = dialog.get();
                 if (text.empty())
                 {
+                    return;
+                }
+                if (!arguments.empty())
+                {
+                    Path executable(std::u8string(text.begin(), text.end()));
+                    toy::launcher::StartExecutable(executable, arguments);
+                    app.launch.gameApp = executable;
                     return;
                 }
                 importSource = Path(std::u8string(text.begin(),text.end()));
@@ -217,8 +234,19 @@ struct Application::Workspace
         {
             const auto game = Utf8(library->project.game.filename());
             if (tool == game)
-                toy::launcher::StartProcess("GameApp", {"--game",game,"--project",Utf8(library->project.game),
-                                                        "--asset",Utf8(logical)});
+            {
+                std::vector<std::string> args{"--game",game,"--project",Utf8(library->project.game),
+                                              "--asset",Utf8(logical)};
+                if (!fs::is_regular_file(app.launch.gameApp))
+                {
+                    if (dialog.valid()) return;
+                    gameArguments = std::move(args);
+                    ChooseFile();
+                    return;
+                }
+                try { toy::launcher::StartExecutable(app.launch.gameApp, args); }
+                catch (...) { app.launch.gameApp.clear(); throw; }
+            }
             else
                 toy::launcher::StartProcess(tool, {"--root",Utf8(fs::current_path()),"--game",game,"--asset",Utf8(logical)});
             return;
@@ -821,9 +849,7 @@ struct Application::Workspace
         ImGui::SameLine();
         if (ImGui::Button(Label("Import...")))
         {
-            auto reply = std::make_unique<std::promise<std::string>>();
-            dialog = reply->get_future();
-            SDL_ShowOpenFileDialog(FileChosen,reply.release(),app.GetSDLWindow(),nullptr,0,nullptr,false);
+            if (!dialog.valid()) ChooseFile();
         }
         ImGui::EndDisabled();
         if (!writable)

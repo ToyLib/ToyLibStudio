@@ -1,6 +1,7 @@
 #include "TestSupport.h"
 #include "../../Game/StarRelay/Entry.h"
 #include "Launcher/Launcher.h"
+#include "Launcher/ToolProcess.h"
 #include "Launcher/LauncherWindow.h"
 #include "Launcher/SceneSetup.h"
 #include "KitCore/GameApplication.h"
@@ -150,6 +151,23 @@ void RunLaunchModeTests()
     const auto project = root / "Game/OniTaiji";
     const auto studio = project / "KitGear";
     fs::create_directories(studio);
+    const auto tools = root / "Products";
+    fs::create_directories(tools);
+    for (const std::string name : {"AssetDesigner", "GameFlowDesigner", "AssetBrowser"})
+    {
+#ifdef __APPLE__
+        CHECK(toy::launcher::Executable(name, tools) == tools / (name + ".app") / "Contents/MacOS" / name);
+#elif defined(_WIN32)
+        CHECK(toy::launcher::Executable(name, tools) == tools / (name + ".exe"));
+#else
+        CHECK(toy::launcher::Executable(name, tools) == tools / name);
+#endif
+        std::ofstream(tools / (".gear-" + name + ".unavailable")) << "blocked";
+        bool blocked = false;
+        try { (void)toy::launcher::Executable(name, tools); }
+        catch (const std::runtime_error&) { blocked = true; }
+        CHECK(blocked);
+    }
     fs::current_path(root);
     auto start = [](std::unique_ptr<Application> app, bool developer, const char* expected) {
         CHECK(app);

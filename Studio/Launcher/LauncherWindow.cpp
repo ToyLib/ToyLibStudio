@@ -1,5 +1,6 @@
 #include "GearUI/GearSettings.h"
 #include "ToolProcess.h"
+#include "Engine/Core/ApplicationEntry.h"
 #include "Utils/Log.h"
 #include "Input/Shortcuts.h"
 #include "LauncherWindow.h"
@@ -718,7 +719,21 @@ LaunchRequest RunLauncherWindow(std::span<const LaunchRow> labels, std::span<con
         if (toolIndex >= 0 && toolIndex < static_cast<int>(tools.size()) && tools[toolIndex].external)
         {
             state.launchRequest = {};
-            try { StartProcess(std::string(tools[toolIndex].id)); }
+            try
+            {
+                const auto utf8 = [](const std::filesystem::path& path) {
+                    auto bytes = path.u8string();
+                    return std::string(bytes.begin(), bytes.end());
+                };
+                std::vector<std::string> args{"--root", utf8(std::filesystem::current_path())};
+                if (tools[toolIndex].id == "AssetBrowser")
+                {
+                    const auto& program = GetLaunchOptions().executable;
+                    const std::filesystem::path exe(std::u8string(program.begin(), program.end()));
+                    args.insert(args.end(), {"--game-app", utf8(ToolDirectory() / exe.filename())});
+                }
+                StartProcess(std::string(tools[toolIndex].id), args);
+            }
             catch (const std::exception& e)
             {
                 SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "ToyKit Gear", e.what(), nullptr);

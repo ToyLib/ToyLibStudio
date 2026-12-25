@@ -18,6 +18,7 @@ enum class LaunchMode
 struct LaunchOptions
 {
     std::span<const char* const> arguments; // 実行ファイル名を除く
+    std::string executable;
 
 };
 

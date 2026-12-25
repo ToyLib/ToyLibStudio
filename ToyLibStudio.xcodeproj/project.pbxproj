@@ -140,6 +140,9 @@
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				Scripts/CharacterAPI.cpp,
+				GameFlowDesigner.app,
+				AssetDesigner.app,
+				AssetBrowser.app,
 			);
 			target = 7EDCE89F2ED72F7F0069EE3D /* ToyLibStudio */;
 		};
@@ -552,7 +555,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "#!/bin/sh\nset -e\n# 1. Homebrewのパスを明示的に追加 (Apple Silicon / Intel 両対応)\nexport PATH=\"/opt/homebrew/bin:/usr/local/bin:${PATH}\"\n\n# 2. パス設定\nSHADER_DIR=\"${PROJECT_DIR}/ToyLib/Shaders/VK/src\"\nOUTPUT_DIR=\"${PROJECT_DIR}/ToyLib/Shaders/VK/spv\"\n\nmkdir -p \"${OUTPUT_DIR}\"\necho \"${OUTPUT_DIR}\"\n\n# 3. コンパイル実行 (glslc を使用)\nfor shader in \"${SHADER_DIR}\"/*.{vert,frag,comp}; do\n    if [ -f \"$shader\" ]; then\n        filename=$(basename \"$shader\")\n        echo \"Compiling: ${filename} using glslc\"\n        # glslc を使用して SPIR-V に変換\n        glslc --target-env=vulkan1.4 --target-spv=spv1.6 \"$shader\" -o \"${OUTPUT_DIR}/${filename}.spv\"\n    fi\ndone\n\ncmake -DPROJECT_ROOT=\"$SRCROOT\" -DRUNTIME_DIR=\"$TARGET_BUILD_DIR\" -P \"$SRCROOT/cmake/BuildProjectShaders.cmake\"\n";
+			shellScript = "#!/bin/sh\nset -e\n# 1. Homebrewのパスを明示的に追加 (Apple Silicon / Intel 両対応)\nexport PATH=\"/opt/homebrew/bin:/usr/local/bin:${PATH}\"\n\n# 2. パス設定\nSHADER_DIR=\"${PROJECT_DIR}/ToyLib/Shaders/VK/src\"\nOUTPUT_DIR=\"${PROJECT_DIR}/ToyLib/Shaders/VK/spv\"\n\nmkdir -p \"${OUTPUT_DIR}\"\necho \"${OUTPUT_DIR}\"\n\n# 3. コンパイル実行 (glslc を使用)\nfor shader in \"${SHADER_DIR}\"/*.{vert,frag,comp}; do\n    if [ -f \"$shader\" ]; then\n        filename=$(basename \"$shader\")\n        echo \"Compiling: ${filename} using glslc\"\n        # glslc を使用して SPIR-V に変換\n        glslc --target-env=vulkan1.4 --target-spv=spv1.6 \"$shader\" -o \"${OUTPUT_DIR}/${filename}.spv\"\n    fi\ndone\n\ncmake -DPROJECT_ROOT=\"$SRCROOT\" -DRUNTIME_DIR=\"$TARGET_BUILD_DIR\" -P \"$SRCROOT/cmake/BuildProjectShaders.cmake\"\ncmake -DROOT=\"$SRCROOT\" -DDEST=\"$TARGET_BUILD_DIR\" -P \"$SRCROOT/cmake/StageGear.cmake\"\n";
 		};
 		A341BAB673DD43B68B17B951 /* Generate Game Factories */ = {
 			isa = PBXShellScriptBuildPhase;

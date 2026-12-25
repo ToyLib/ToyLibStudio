@@ -74,11 +74,14 @@
             "label": "Open AssetBrowser",
             "type": "process",
             "command": "${workspaceFolder}/Tools/AssetBrowser",
+            "args": ["--game-app", "${workspaceFolder}/build/GameApp"],
             "osx": {
-                "command": "${workspaceFolder}/Tools/AssetBrowser.app/Contents/MacOS/AssetBrowser"
+                "command": "${workspaceFolder}/Tools/AssetBrowser.app/Contents/MacOS/AssetBrowser",
+                "args": ["--game-app", "${workspaceFolder}/build/GameApp"]
             },
             "windows": {
-                "command": "${workspaceFolder}/Tools/AssetBrowser.exe"
+                "command": "${workspaceFolder}/Tools/AssetBrowser.exe",
+                "args": ["--game-app", "${workspaceFolder}/build/Debug/GameApp.exe"]
             },
             "problemMatcher": []
         },

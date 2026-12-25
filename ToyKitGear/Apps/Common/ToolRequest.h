@@ -7,7 +7,7 @@
 namespace studio {
 struct ToolRequest
 {
-    fs::path game, logical;
+    fs::path game, logical, gameApp;
 
     static ToolRequest Parse(std::span<const char* const> args, fs::path root)
     {
@@ -22,6 +22,7 @@ struct ToolRequest
             if (key == "--game") id = args[i];
             else if (key == "--root") root = fs::path(reinterpret_cast<const char8_t*>(args[i]));
             else if (key == "--asset") request.logical = fs::path(reinterpret_cast<const char8_t*>(args[i]));
+            else if (key == "--game-app") request.gameApp = fs::path(reinterpret_cast<const char8_t*>(args[i]));
             else if (key == "--scene") scene = args[i];
             else throw std::invalid_argument("Unknown option " + std::string(key));
         }

@@ -43,6 +43,7 @@ int main(int argc, char** argv)
         return 1;
     }
 
+    if (argc > 0) toy::GetLaunchOptions().executable = argv[0];
     if (argc > 1)
     {
         toy::GetLaunchOptions().arguments = {argv + 1, static_cast<size_t>(argc - 1)};
