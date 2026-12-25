@@ -12,6 +12,7 @@
 #include <array>
 #include <filesystem>
 #include <limits>
+#include <set>
 #include "GearUI/EditorUI.h"
 #include "GearUI/Text.h"
 
@@ -32,6 +33,7 @@ public:
     bool Draw(LayoutDraft& draft, const GearPaths& paths, IScene& scene, AssetManager& assets)
     {
         bool dirty = BackgroundControls(draft.desc.background2D, paths, scene);
+        dirty |= EditSettings(draft.desc, paths, assets);
         dirty |= EditStaging(draft.desc);
         dirty |= EditPostEffect(draft.desc.postEffect, scene.GetPostEffect());
         if (ImGui::CollapsingHeader(Label("Name board")))
@@ -58,6 +60,15 @@ public:
         {
             ImGui::TextDisabled("%s", Tr("Current bounds: none"));
         }
+        auto& color = draft.desc.boundaryColor;
+        bool visible = color.has_value();
+        if (ImGui::Checkbox(Label("Show boundary"), &visible))
+        {
+            if (visible) color.emplace(1.f, 1.f, 1.f);
+            else color.reset();
+            dirty = true;
+        }
+        if (color) dirty |= ImGui::ColorEdit3(Label("Boundary color"), &color->x);
         bool custom = draft.desc.playArea.has_value();
         if (ImGui::Checkbox(Label("Custom bounds"), &custom))
         {
@@ -132,6 +143,59 @@ public:
     }
 
 private:
+    static bool EditSettings(SceneLayoutDesc& layout, const GearPaths& paths, AssetManager& assets)
+    {
+        if (!ImGui::CollapsingHeader(Label("Scene settings"))) return false;
+        ImGui::TextDisabled("%s", Tr("Save and restart the scene to apply."));
+        bool dirty = ImGui::Checkbox(Label("Allow pause"), &layout.allowPause);
+        dirty |= ImGui::Checkbox(Label("Debug drawing"), &layout.debugDraw);
+
+        auto& ids = layout.capturePresets;
+        std::string preview;
+        for (const auto& id : ids) preview += (preview.empty() ? "" : ", ") + id;
+        if (ImGui::BeginCombo(Label("Capture presets"), preview.c_str()))
+        {
+            namespace fs = std::filesystem;
+            std::set<std::string> options(ids.begin(), ids.end());
+            for (const auto& dir : {paths.Directory(GearPaths::Captures),
+                                    fs::path(assets.ResolvePath(toy::Mount::ToyKit, "Templates/Captures"))})
+            {
+                std::error_code ec;
+                for (fs::directory_iterator it(dir, ec), end; !ec && it != end; it.increment(ec))
+                {
+                    const auto& path = it->path();
+                    const auto id = path.stem().string();
+                    if (path.extension() == ".json" && GearPaths::ValidId(id)) options.insert(id);
+                }
+            }
+            for (const auto& id : options)
+            {
+                auto it = std::find(ids.begin(), ids.end(), id);
+                if (ImGui::Selectable(id.c_str(), it != ids.end(), ImGuiSelectableFlags_NoAutoClosePopups))
+                {
+                    if (it == ids.end()) ids.push_back(id);
+                    else ids.erase(it);
+                    dirty = true;
+                }
+            }
+            ImGui::EndCombo();
+        }
+        auto& style = layout.dialogueStyle;
+        bool enabled = style.has_value();
+        if (ImGui::Checkbox(Label("Dialogue style"), &enabled))
+        {
+            if (enabled) style.emplace();
+            else style.reset();
+            dirty = true;
+        }
+        if (style)
+        {
+            dirty |= ImGui::DragInt(Label("Font size"), &style->fontSize, 1, 1, 256, "%d", ImGuiSliderFlags_AlwaysClamp);
+            dirty |= ImGui::DragFloat(Label("Choice width"), &style->choiceWidth, 1, 1, 4096, "%.1f", ImGuiSliderFlags_AlwaysClamp);
+        }
+        return dirty;
+    }
+
     static bool EditStaging(SceneLayoutDesc& layout)
     {
         if (!ImGui::CollapsingHeader(Label("Dialogue staging"))) return false;

@@ -5,7 +5,6 @@
 #include "../../Game/OniTaiji/Entry.h"
 #include "../../Game/OniTaiji/src/FieldScene.h"
 #include "../../Game/OniTaiji/src/PrologueScene.h"
-#include "../../Game/OniTaiji/src/SnowScene.h"
 #include "Physics/ColliderComponent.h"
 #include "Render/RenderBackendState.h"
 #include "TestSupport.h"
@@ -37,7 +36,7 @@ int main(int argc, char** argv)
     ready();
     auto confirm = [&] { step(toy::InputState::FromPressed({toy::Button::A})); step(); };
     auto* title = dynamic_cast<onitaiji::TitleScene*>(flow.CurrentScene());
-    CHECK(title && title->GetSceneLayoutDesc()->fixedCamera);
+    CHECK(title && !title->AllowsPause() && title->GetSceneLayoutDesc()->fixedCamera);
     auto openTitle = [&](toy::Button button, int index) {
         step(toy::InputState::FromPressed({button}));
         for (int i = 0; i < 6; ++i) step();
@@ -53,7 +52,7 @@ int main(int argc, char** argv)
     openTitle(toy::Button::Start, 0);
     ready();
     auto* intro = dynamic_cast<onitaiji::PrologueScene*>(flow.CurrentScene());
-    CHECK(intro && !intro->LayoutBlocked() && intro->GetSceneLayoutDesc()->staging);
+    CHECK(intro && !intro->AllowsPause() && !intro->LayoutBlocked() && intro->GetSceneLayoutDesc()->staging);
     bool narration = false, conversation = false;
     for (int i = 0; i < 500 && flow.IsSceneReady() && flow.CurrentScene() == intro; ++i)
     {
@@ -77,7 +76,8 @@ int main(int argc, char** argv)
     CHECK(narration && conversation);
     ready();
     auto* field = dynamic_cast<onitaiji::FieldScene*>(flow.CurrentScene());
-    CHECK(field && !field->LayoutBlocked());
+    CHECK(field && !field->LayoutBlocked() && field->AllowsPause() && std::string_view(field->GetSceneID()) == "Field");
+    CHECK(field->CapturePresets().contains("FieldMirror") && field->CapturePresets().contains("FieldWater"));
     auto checkClock = [&](IScene& scene, const std::string& expected) {
         app.GetTimeOfDaySystem()->SetTime(7, 23);
         scene.Hud().UpdateValues();
@@ -155,6 +155,7 @@ int main(int argc, char** argv)
         if (auto* choices = dynamic_cast<toy::ChoiceListActor*>(ui->GetTop()))
         {
             CHECK(choices->GetItemCount() == 2);
+            CHECK(choices->GetListLayout().size.x == 250);
             choices->SetSelectedIndex(0);
             selected = true;
             confirm();
@@ -164,8 +165,9 @@ int main(int argc, char** argv)
     }
     CHECK(selected && goSnow == 1);
     ready();
-    auto* snow = dynamic_cast<onitaiji::SnowScene*>(flow.CurrentScene());
-    CHECK(snow);
+    auto* snow = dynamic_cast<onitaiji::FieldScene*>(flow.CurrentScene());
+    CHECK(snow && snow->AllowsPause() && std::string_view(snow->GetSceneID()) == "Snow");
+    CHECK(snow->CapturePresets().contains("PlayerCamera"));
     checkClock(*snow, "時刻 07 : 00");
     const auto back = snow->GetPauseMenuItems();
     CHECK(back.size() == 1 && back.front().label == "草原へ移動");
@@ -175,7 +177,11 @@ int main(int argc, char** argv)
     confirm();
     for (int i = 0; i < 20 && flow.IsSceneReady(); ++i) step();
     ready();
-    CHECK(dynamic_cast<onitaiji::FieldScene*>(flow.CurrentScene()));
+    CHECK(flow.CurrentRegisteredID() == "Field");
+    flow.EmitSignal("OniTaiji.PlayerSpawnFailed");
+    step();
+    ready();
+    CHECK(flow.CurrentRegisteredID() == "Title");
     app.Shutdown();
     std::cout << "OniTaiji: Title -> Prologue -> Field, 10 defeats, MasterTalk -> Snow -> Field passed\n";
 }

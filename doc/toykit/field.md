@@ -16,6 +16,22 @@
 
 まず空と地面を置き、次に移動範囲とオブジェクトを設定します。キャラクターを配置したら、操作とAIをつなぎ、ステージの終了条件から次のシーンを選びます。
 
+## 同じルールのステージを増やす
+
+鬼退治の[草原](../../Game/OniTaiji/KitGear/Scenes/Field/Layout.json)と[雪原](../../Game/OniTaiji/KitGear/Scenes/Snow/Layout.json)は、[GameApp.cpp](../../Game/OniTaiji/src/GameApp.cpp) で別の ID を渡して同じ [FieldScene](../../Game/OniTaiji/src/FieldScene.cpp) を生成します。各 ID に対応する配置、HUD、環境と遷移先が読み込まれます。同じ戦闘ルールのステージを増やす場合は、この登録リストと Gear のシーンデータ、GameFlow に追加します。
+
+レイアウトのステージ設定を保存し、シーンを再起動すると次の設定が反映されます。
+
+| Layout.json の項目 | 動作 | 省略時 |
+|---|---|---|
+| `capturePresets` | プロジェクト、ToyKit の順にプリセットを探し、配置前に登録。実際の配置は別途指定 | 追加登録なし |
+| `boundaryColor` | 手動指定または地形から計算したプレイ範囲の境界を RGB 各 0〜1 で表示 | 境界を自動生成しない |
+| `allowPause` | 標準ポーズメニューを許可 | 許可 |
+| `dialogueStyle` | `CreateDialogue` でフォント未指定時の文字サイズ `fontSize` と選択肢の幅 `choiceWidth` を指定 | 呼び出し側の設定 |
+| `debugDraw` | ゲーム側で参照するフラグ。鬼退治では原点の基準線とプレイヤーのセンサーを表示 | 無効 |
+
+鬼退治ではプレイヤーを `player.type` で選びます。戦闘可能なキャラクターを要求する処理と敵の難易度補正は FieldScene が担当します。生成失敗時の遷移先は [GameFlow](../../Game/OniTaiji/KitGear/GameFlow.json) の `OniTaiji.PlayerSpawnFailed` で指定します。
+
 ## 1. 空と地面を置く
 
 このガイドでは、原点から出発して 30 秒以内にゴールへ向かうステージを作ります。以下はシーンに追加するコードの抜粋です。`KitGear/Terrain/ground.glb` などは仮の素材名です。自分のゲームのアセットパスを設定し、地面、障害物、パーティクルの各ファイル名を手元の素材に合わせてください。
@@ -372,7 +388,7 @@ auto font = GetApp()->GetAssetManager()->GetFont(toy::Mount::ToyKit, "Font/round
 CreateInteractionHint("InteractionHint", {Vector2(470, 590), Vector2(340, 32)}, font);
 ```
 
-ヒントと決定入力は、半径内で操作できる最寄りの対象を選びます。同距離なら登録順です。撃破済み、退場中、破棄済みの対象は除外します。`available` は表示時と入力時に呼ばれるため、判定だけを行います。一度だけ使える宝箱などは `EventTriggerComponent::CanFire()` と `Fire()` を組み合わせられます。[師匠の会話例](../../Game/OniTaiji/src/FieldSceneBase.cpp)
+ヒントと決定入力は、半径内で操作できる最寄りの対象を選びます。同距離なら登録順です。撃破済み、退場中、破棄済みの対象は除外します。`available` は表示時と入力時に呼ばれるため、判定だけを行います。一度だけ使える宝箱などは `EventTriggerComponent::CanFire()` と `Fire()` を組み合わせられます。[師匠の会話例](../../Game/OniTaiji/src/FieldScene.cpp)
 
 標準の `IScene::ProcessInput` では A で操作を実行したフレームの入力をプレイヤーに渡しません。独自の `ProcessInput` を実装する場合、標準入力を通す箇所で `IScene::ProcessInput(input)` を呼びます。決定ボタンを変える場合は代わりに `ProcessPlayerInput(input, input.Pressed(toy::Button::Y))` を呼びます。
 

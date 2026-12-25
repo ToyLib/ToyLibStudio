@@ -1,4 +1,5 @@
 {
+  "allowPause": false,
   "staging": {
     "first": "Momotaro",
     "second": "Master",

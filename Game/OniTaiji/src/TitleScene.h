@@ -11,8 +11,6 @@ public:
     static constexpr auto SceneID = "Title";
     // ゲーム開始時やタイトルに戻るときの遷移先 ID を返す。
     const char* GetSceneID() const override { return SceneID; }
-
-    bool AllowsPause() const override { return false; }
 };
 
 } // namespace onitaiji

@@ -1,4 +1,8 @@
 {
+  "capturePresets": ["PlayerCamera"],
+  "boundaryColor": [0.16, 0.42, 0.95],
+  "debugDraw": true,
+  "dialogueStyle": {"fontSize": 24, "choiceWidth": 250},
   "background2D": {
     "enabled": false,
     "fit": "Cover",

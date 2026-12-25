@@ -282,6 +282,22 @@ void ValidateSceneLayout(const SceneLayoutDesc& scene, std::string& location)
     const auto& bg = scene.background2D;
     Require(static_cast<size_t>(bg.fit) < std::size(BackgroundFitNames), "fit must be Cover, Contain or Stretch");
     Require((!bg.enabled && bg.texture.empty()) || RelativeAsset(bg.texture), "expected a relative background texture path");
+    location = "capturePresets";
+    std::unordered_set<std::string> captures;
+    for (const auto& id : scene.capturePresets)
+        Require(GearPaths::ValidId(id) && captures.insert(id).second, "invalid or duplicate capture preset: " + id);
+    if (const auto& color = scene.boundaryColor)
+    {
+        location = "boundaryColor";
+        for (float component : {color->x, color->y, color->z})
+            Require(component >= 0 && component <= 1, "expected RGB components in [0,1]");
+    }
+    if (const auto& style = scene.dialogueStyle)
+    {
+        location = "dialogueStyle";
+        Require(style->fontSize > 0 && style->fontSize <= 256, "expected font size in [1,256]");
+        Number(style->choiceWidth, "choiceWidth", true);
+    }
     location = "playArea";
     Require(!scene.playArea || scene.playArea->Valid(), "expected finite min < max on X and Z");
     for (size_t i = 0; i < scene.grounds.size(); ++i)

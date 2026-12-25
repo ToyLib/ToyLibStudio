@@ -4,7 +4,7 @@
 
 ## Momotaro を生成する
 
-[FieldSceneBase](../../Game/OniTaiji/src/FieldSceneBase.cpp) がレイアウトから [Momotaro](../../Game/OniTaiji/KitGear/Characters/Momotaro.json) を生成する。キャラクターの stateGraph が同名のグラフを参照する。
+[FieldScene](../../Game/OniTaiji/src/FieldScene.cpp) がレイアウトから [Momotaro](../../Game/OniTaiji/KitGear/Characters/Momotaro.json) を生成する。キャラクターの stateGraph が同名のグラフを参照する。
 
 [GameApp.cpp](../../Game/OniTaiji/src/GameApp.cpp) が [Momotaro](../../Game/OniTaiji/src/Momotaro.cpp) の Action を登録する。[PlayerSkills](../../ToyKit/include/KitCharacter/PlayerSkills.h) が個体ごとにリソースと演出を管理し、HUD は MP と共有クールダウンを弱参照で読む。
 

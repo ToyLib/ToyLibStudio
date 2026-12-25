@@ -171,7 +171,7 @@ std::unique_ptr<toy::kit::IAgent> MakeNoriko(
 
 KitGear をマウントした作品では [IScene](../../../ToyKit/src/KitScene/SceneCharacters.cpp) が `SpawnCharacters()` の直前に [ScanCharacters](../../../ToyKit/include/KitCharacter/CharacterCatalog.h) を実行し、KitGear/Characters の定義を Role 別に登録する。Player は `Players()` の選択候補になり、None は対象外。独自の処理は `DefineWorld()` で同じ ID に手動登録する。**Refresh Assets** は自動登録の候補だけを更新する。
 
-[Field/Layout.json](../../../Game/OniTaiji/KitGear/Scenes/Field/Layout.json) の `spawners` には Cactoro、`npcs` には Noriko、`companions` には Ninja がある。[FieldSceneBase](../../../Game/OniTaiji/src/FieldSceneBase.cpp) がプレイヤーを生成し、`SetPlayer` で Agent を渡す。
+[Field/Layout.json](../../../Game/OniTaiji/KitGear/Scenes/Field/Layout.json) の `spawners` には Cactoro、`npcs` には Noriko、`companions` には Ninja がある。[FieldScene](../../../Game/OniTaiji/src/FieldScene.cpp) がプレイヤーを生成し、`SetPlayer` で Agent を渡す。
 
 例えばCactoroをもう1体出すなら、シーン側に出現地点を追加する。すべてのCactoroの索敵距離を調整するなら、Character Designer で `Cactoro.json` を編集する。新しい種類を追加する手順は [OniTaiji の実践ガイド](../../examples/onitaiji-npc.md) を参照。
 

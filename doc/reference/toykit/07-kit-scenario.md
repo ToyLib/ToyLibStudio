@@ -74,7 +74,7 @@ const bool started = mDialogue->Play("MasterTalk", {"Momotaro", mHero}, {"Master
 - カメラ復帰中も `IsPlaying()` は true です。復帰後に一度だけ終了イベントが届きます。会話中はゲームが一時停止し、B での終了は無効です。
 - `Cancel()` とシーン退出では終了イベントを送らず、選択肢とメッセージを閉じてカメラを戻します。シーンが所有するため、退出後はポインターを使えません。
 
-自動開始は [PrologueScene](../../../Game/OniTaiji/src/PrologueScene.cpp)、話しかけでの開始は [FieldSceneBase](../../../Game/OniTaiji/src/FieldSceneBase.cpp) を参照してください。
+自動開始は [PrologueScene](../../../Game/OniTaiji/src/PrologueScene.cpp)、話しかけでの開始は [FieldScene](../../../Game/OniTaiji/src/FieldScene.cpp) を参照してください。
 
 ## ScenarioPlayer を直接使う場合
 

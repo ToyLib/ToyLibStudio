@@ -175,6 +175,13 @@ struct DialogueStaging
 // SceneLayoutDesc
 //  地形、配置物、キャラクター、敵の出現地点をまとめたシーンの初期配置。
 //=============================================================================
+struct DialogueStyle
+{
+    bool operator==(const DialogueStyle&) const = default;
+    int fontSize = 24;
+    float choiceWidth = 250;
+};
+
 struct SceneLayoutDesc
 {
     bool operator==(const SceneLayoutDesc&) const = default;
@@ -191,6 +198,11 @@ struct SceneLayoutDesc
     std::vector<PlacementDesc> npcs, companions;
     std::vector<SpawnerDesc> spawners;
     std::optional<DialogueStaging> staging;
+    std::vector<std::string> capturePresets;
+    std::optional<Vector3> boundaryColor;
+    std::optional<DialogueStyle> dialogueStyle;
+    bool allowPause = true;
+    bool debugDraw = false;
     std::optional<FixedCameraMarkers> fixedCamera;
 };
 

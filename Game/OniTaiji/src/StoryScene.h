@@ -18,8 +18,6 @@ public:
     // GameFlow が物語パートを識別する ID を返す。
     const char* GetSceneID() const override { return SceneID; }
 
-    // タイトル / ストーリー中はポーズメニューを開かない
-    bool AllowsPause() const override { return false; }
 protected:
     void OnUnhandledEvent(const toy::kit::Event& event) override
     {

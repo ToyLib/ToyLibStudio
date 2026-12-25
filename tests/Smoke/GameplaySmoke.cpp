@@ -37,7 +37,7 @@
 #include "../../ToyKitGear/Apps/CharacterDesigner/AppearancePanel.h"
 #include "../../ToyKitGear/Apps/CharacterDesigner/LightPanel.h"
 #include <imgui.h>
-#include "../../Game/OniTaiji/src/FieldSceneBase.h"
+#include "../../Game/OniTaiji/src/FieldScene.h"
 #include <iostream>
 #include <filesystem>
 
@@ -54,11 +54,19 @@ struct TestProjectile : Projectile
 // 保存済みのキャラクター定義は変更せず、ゲームと同じマウントと生成経路を通す。
 void CheckPlayerCombat(toy::Application& app)
 {
-    struct Field : onitaiji::FieldSceneBase
+    struct Field : onitaiji::FieldScene
     {
-        using FieldSceneBase::ConnectSlot;
-        using FieldSceneBase::PlayerRuntime;
-        using FieldSceneBase::mPlayer;
+        Field() : FieldScene("") {}
+        void DefineWorld() override
+        {
+            SceneLayoutDesc layout;
+            layout.player.emplace().type = "Momotaro";
+            layout.player->position = Vector3(0, 30, 0);
+            SetLayout(std::move(layout));
+        }
+        using FieldScene::ConnectSlot;
+        using FieldScene::PlayerRuntime;
+        using FieldScene::mPlayer;
         toy::ConfirmDialogActor* MakePauseDialog()
         {
             toy::ConfirmDialogActor::Desc desc;

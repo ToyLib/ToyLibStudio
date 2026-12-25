@@ -1,6 +1,7 @@
 {
   "events": [
     { "name": "Cactoro.Arrived", "description": "帰還した", "scope": "Self" },
+    { "name": "OniTaiji.PlayerSpawnFailed", "description": "プレイヤーを生成できなかった" },
     { "name": "OniTaiji.Started", "description": "ゲームを開始した" },
     { "name": "OniTaiji.GoField", "description": "草原への移動を選んだ" },
     { "name": "OniTaiji.GoSnow", "description": "雪原への移動を選んだ" }

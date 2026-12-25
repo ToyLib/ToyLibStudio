@@ -27,7 +27,7 @@
 
 ### 3. 会話の開始から終了までをまとめる
 
-- [x] [FieldSceneBase](../../../Game/OniTaiji/src/FieldSceneBase.cpp) と [PrologueScene](../../../Game/OniTaiji/src/PrologueScene.cpp) に共通する ScenarioPlayer、DialogueShot、環境制御の接続を KitScenario に移す。
+- [x] [FieldScene](../../../Game/OniTaiji/src/FieldScene.cpp) と [PrologueScene](../../../Game/OniTaiji/src/PrologueScene.cpp) に共通する ScenarioPlayer、DialogueShot、環境制御の接続を KitScenario に移す。
 - [x] 登場人物、選択肢の有無、開始タイミング、終了シグナルの解釈、失敗時の遷移先は呼び出し側に残す。
 - [x] 自動開始と話しかけの両方で、カメラ復帰後に終了処理が一度だけ走ることを確認する。登場人物の欠落、読み込み失敗、途中退出でもカメラや停止状態が残らないようにする。
 
@@ -58,7 +58,7 @@ cmake --build build --target GameApp ToyLibTests ToyKitTests StudioTests GameTes
 ctest --test-dir build --output-on-failure
 ```
 
-最後に既存素材を使った最小シーンで、標準操作に独自アクションを一つ追加し、ゲージ一つと NPC 会話一つを組み込む。OniTaiji の FieldSceneBase や PlayerHud に依存せず、移動処理、ゲージの描画計算、会話カメラの復帰処理を新作側にコピーせずに動けば完了とする。
+最後に既存素材を使った最小シーンで、標準操作に独自アクションを一つ追加し、ゲージ一つと NPC 会話一つを組み込む。OniTaiji の FieldScene や PlayerHud に依存せず、移動処理、ゲージの描画計算、会話カメラの復帰処理を新作側にコピーせずに動けば完了とする。
 
 ### 描画環境を使う統合テスト
 

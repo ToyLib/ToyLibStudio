@@ -212,6 +212,12 @@ inline nlohmann::json EncodeSceneLayout(const SceneLayoutDesc& scene)
         {"postEffect", {{"stage0", EncodeEffect(scene.postEffect[0])}, {"stage1", EncodeEffect(scene.postEffect[1])}}},
         {"background2D", {{"enabled", bg.enabled}, {"texture", bg.texture}, {"fit", BackgroundFitNames[static_cast<int>(bg.fit)]}}}
     };
+    if (!scene.capturePresets.empty()) root["capturePresets"] = scene.capturePresets;
+    if (scene.boundaryColor) root["boundaryColor"] = LayoutVector(*scene.boundaryColor);
+    if (!scene.allowPause) root["allowPause"] = false;
+    if (scene.debugDraw) root["debugDraw"] = true;
+    if (const auto& style = scene.dialogueStyle)
+        root["dialogueStyle"] = {{"fontSize", style->fontSize}, {"choiceWidth", style->choiceWidth}};
     if (const auto& camera = scene.fixedCamera)
         root["fixedCamera"] = {{"eye", camera->eye}, {"target", camera->target}};
     if (const auto& s = scene.staging)

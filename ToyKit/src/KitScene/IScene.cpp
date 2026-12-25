@@ -175,6 +175,11 @@ void IScene::InitScene()
     }
     if (const auto* layout = GetSceneLayoutDesc())
     {
+        for (const auto& id : layout->capturePresets)
+        {
+            try { RegisterSceneCapture(id); }
+            catch (const std::exception& e) { toy::LogWarn("[Scene] %s", e.what()); }
+        }
         ApplyLayout();
         mPostEffect.SetSettings(layout->postEffect);
         if (const auto& camera = layout->fixedCamera) UseFixedCamera(camera->eye, camera->target);
@@ -189,6 +194,7 @@ void IScene::InitScene()
     }
     if (GetSceneLayoutDesc())
     {
+        if (const auto& color = GetSceneLayoutDesc()->boundaryColor) CreatePlayAreaBoundary(*color);
         OnLayoutLoaded();
     }
     if (mCodePhases || !dir.empty())

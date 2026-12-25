@@ -5,7 +5,6 @@
 #include "TitleScene.h"
 #include "StoryScene.h"
 #include "PrologueScene.h"
-#include "SnowScene.h"
 #include "KitCharacter/Health.h"
 
 namespace game_entry::OniTaiji {
@@ -32,8 +31,10 @@ std::string Application::ConfigureGame(toy::kit::GameFlow& flow)
     flow.RegisterScene<onitaiji::TitleScene>();
     flow.RegisterScene<onitaiji::StoryScene>();
     flow.RegisterScene<onitaiji::PrologueScene>();
-    flow.RegisterScene<onitaiji::FieldScene>();
-    flow.RegisterScene<onitaiji::SnowScene>();
+    for (const std::string id : {"Field", "Snow"})
+    {
+        flow.RegisterScene(id, [id] { return std::make_unique<onitaiji::FieldScene>(id); });
+    }
 
     // ポーズメニュー（Start で開閉。Scene ごとの項目は IScene::GetPauseMenuItems）
     flow.EnablePauseMenu({.titleScene = onitaiji::TitleScene::SceneID});

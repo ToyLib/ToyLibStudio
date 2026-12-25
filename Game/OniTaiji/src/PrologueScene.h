@@ -12,8 +12,6 @@ public:
     static constexpr auto SceneID = "Prologue";
     // GameFlow が序章を指定するための ID を返す。
     const char* GetSceneID() const override { return SceneID; }
-    // 演出の途中でポーズメニューが開かないようにする。
-    bool AllowsPause() const override { return false; }
 
 protected:
     void OnUnhandledEvent(const toy::kit::Event& event) override

@@ -1,4 +1,5 @@
 {
+  "allowPause": false,
   "nameBoard": {"maxDistance": 0, "fadeDistance": 0},
   "postEffect": {
     "stage0": { "type": "Sepia", "intensity": 1.0 },

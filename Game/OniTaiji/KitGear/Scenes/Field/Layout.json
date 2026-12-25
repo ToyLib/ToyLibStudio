@@ -1,4 +1,8 @@
 {
+  "capturePresets": ["FieldMirror", "FieldWater"],
+  "boundaryColor": [1.0, 0.2, 0.2],
+  "debugDraw": true,
+  "dialogueStyle": {"fontSize": 24, "choiceWidth": 250},
   "background2D": {
     "enabled": false,
     "fit": "Cover",

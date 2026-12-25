@@ -127,7 +127,7 @@ public:
     // ポーズメニュー（GameFlow::EnablePauseMenu() したゲームのみ）
     //========================================================
     // この Scene でポーズメニューを開けるか（タイトル / ムービー等は false にする）
-    virtual bool AllowsPause() const { return true; }
+    virtual bool AllowsPause() const { return !mLayout || mLayout->allowPause; }
 
     // JSON がない場合は、最初の編集・演出時点の環境を初期値にする。
     SceneEnvironment& EnsureEnvironment();

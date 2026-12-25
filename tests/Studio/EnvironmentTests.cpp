@@ -459,6 +459,16 @@ void EnvironmentSkies()
 void RunEnvironmentTests()
 {
     ProjectSceneRoundTrips();
+    const auto defaults = ParseSceneLayout("{}");
+    CHECK(defaults.allowPause && !defaults.debugDraw && !defaults.boundaryColor &&
+          defaults.capturePresets.empty() && !defaults.dialogueStyle);
+    for (const auto* invalid : {R"({"boundaryColor":[0,2,0]})", R"({"capturePresets":["A","A"]})",
+                                R"({"capturePresets":["../A"]})", R"({"allowPause":"false"})",
+                                R"({"dialogueStyle":{"fontSize":24,"choiceWidth":0}})"})
+    {
+        try { ParseSceneLayout(invalid); CHECK(false); }
+        catch (const std::invalid_argument&) {}
+    }
     SceneAudioFiles();
     EnvironmentPresets();
     EnvironmentDefaults();

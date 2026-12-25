@@ -377,8 +377,25 @@ SceneLayoutDesc detail::DecodeSceneLayout(const Json& root)
     try
     {
         SceneLayoutDesc scene;
-        detail::CheckKeys(root, {"fixedCamera", "staging", "nameBoard", "postEffect", "background2D", "playArea", "ground", "markers", "player",
+        detail::CheckKeys(root, {"capturePresets", "boundaryColor", "allowPause", "debugDraw", "dialogueStyle",
+                                 "fixedCamera", "staging", "nameBoard", "postEffect", "background2D", "playArea", "ground", "markers", "player",
             "particles", "staticObjects", "companions", "npcs", "spawners"});
+        location = "capturePresets";
+        if (root.contains(location)) root.at(location).get_to(scene.capturePresets);
+        location = "boundaryColor";
+        if (root.contains(location)) scene.boundaryColor = ReadVector(root, "boundaryColor");
+        location = "allowPause";
+        scene.allowPause = root.value("allowPause", true);
+        location = "debugDraw";
+        scene.debugDraw = root.value("debugDraw", false);
+        location = "dialogueStyle";
+        if (root.contains(location))
+        {
+            const auto& style = root.at(location);
+            detail::CheckKeys(style, {"fontSize", "choiceWidth"});
+            if (!style.at("fontSize").is_number_integer()) throw std::invalid_argument("expected integer fontSize");
+            scene.dialogueStyle = DialogueStyle{style.at("fontSize"), style.at("choiceWidth")};
+        }
         if (root.contains("fixedCamera"))
         {
             location = "fixedCamera";

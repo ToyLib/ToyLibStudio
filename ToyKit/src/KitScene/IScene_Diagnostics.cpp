@@ -40,6 +40,12 @@ void IScene::InspectLayout(SceneDiagnostics& report, const SceneLayoutDesc* layo
     if (layout)
     {
         report.CheckLayout(*layout);
+        if (!layoutDraft)
+        {
+            for (const auto& preset : layout->capturePresets)
+                if (!mCapturePresets.contains(preset))
+                    report.Report(report.layoutFile, preset, "Unregistered capture preset");
+        }
         auto missing = [&](const std::string& type, const char* kind) {
             report.Report(report.layoutFile, type, std::string("missing ") + kind + " definition");
         };

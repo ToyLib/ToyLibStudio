@@ -148,6 +148,12 @@ TextSpriteComponent* IScene::CreateInteractionHint(std::string id, UIRect fallba
 DialogueController* IScene::CreateDialogue(std::string id, MessageBoxActor::Desc box,
                                            std::optional<ChoiceListActor::Desc> choices)
 {
+    if (const auto* layout = GetSceneLayoutDesc(); layout && layout->dialogueStyle)
+    {
+        const auto& style = *layout->dialogueStyle;
+        if (!box.font) box.font = StandardFont(style.fontSize);
+        if (choices) choices->layout.size.x = style.choiceWidth;
+    }
     auto* shot = CreateActor<DialogueShot>();
     box.pauseGame = true;
     box.enableBToClose = false;

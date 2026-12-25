@@ -1,29 +1,45 @@
-#include "FieldScene.h"
 #include "ToyLib.h"
-#include "KitGameplay/MovementUtil.h"
+#include "FieldScene.h"
 
 namespace onitaiji {
 
-// 草原のプレイ範囲を赤い境界で示す。
-void FieldScene::OnLayoutLoaded()
+void FieldScene::DefineUI()
 {
-    // プレイ範囲はレイアウトの読み込み後に確定する。引数は境界の表示色。
-    CreatePlayAreaBoundary(Vector3(1.0f, 0.2f, 0.2f));
+    CreateInteractionHint("InteractionHint");
+    CreateDialogue("DialogueBox", {}, toy::kit::StandardUI::Menu());
 }
 
-//-----------------------------------------------------------------------------
-// 草原のレイアウトが参照するキャプチャ名を登録する。
-//-----------------------------------------------------------------------------
-void FieldScene::DefineWorld()
+void FieldScene::SpawnCharacters()
 {
-    RegisterSceneCapture("FieldMirror");
-    RegisterSceneCapture("FieldWater");
+    mPlayer = SpawnLayoutPlayer({}, {.requiresCombat = true});
+    if (!mPlayer)
+    {
+        EmitSignal("OniTaiji.PlayerSpawnFailed");
+        return;
+    }
+    if (GetSceneLayoutDesc()->debugDraw) mPlayer->EnableSensorDebugLines();
+}
+
+// 最初の敵配置で読み込んだ難易度を、以降の配置にも使う。
+void FieldScene::ConfigureEnemySpawner(toy::kit::SpawnerDesc& desc)
+{
+    // 難易度の読み込みは一度だけ。各 Spawner には個別に同じ倍率を適用する。
+    if (!mDifficulty)
+    {
+        mDifficulty = LoadDifficulty(GetApp()->GetAssetManager()->ResolvePath(toy::Mount::Assets, "Settings/Difficulty.json").string());
+    }
+    mDifficulty->Apply(desc);
+}
+
+void FieldScene::UnloadScene()
+{
+    if (const auto* layout = GetSceneLayoutDesc(); layout && layout->debugDraw) toy::DebugDraw::Clear();
 }
 
 // 原点を通る基準線を描き直す。
 void FieldScene::Update(float /*deltaTime*/)
 {
-    if (!mPlayer)
+    if (!mPlayer || !GetSceneLayoutDesc()->debugDraw)
     {
         return;
     }

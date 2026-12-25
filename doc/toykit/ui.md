@@ -15,7 +15,7 @@ UI を開いている間の入力のルールをまとめる。画像アセッ�
 - 使用例: [Title.json](../../Game/OniTaiji/KitGear/HUDs/Title.json)（選択肢）/
   [StoryScene.cpp](../../Game/OniTaiji/src/StoryScene.cpp)（選択肢付きメッセージ）/
   [FieldScene.cpp](../../Game/OniTaiji/src/FieldScene.cpp)・
-  [SnowScene.cpp](../../Game/OniTaiji/src/SnowScene.cpp)（ポーズメニューの項目 + 確認ダイアログ）/
+  [Snow.json](../../Game/OniTaiji/KitGear/HUDs/Snow.json)（ポーズメニューの項目 + 確認ダイアログ）/
   [GameApp.cpp](../../Game/OniTaiji/src/GameApp.cpp)（ポーズメニューの有効化）
 - ポーズメニュー: [PauseMenu.h](../../ToyKit/include/KitUI/PauseMenu.h) /
   [GameFlow.h](../../ToyKit/include/KitCore/GameFlow.h)（ToyKit の標準機能）

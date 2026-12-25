@@ -8,6 +8,10 @@
           "target": "Snow"
         },
         {
+          "event": "OniTaiji.PlayerSpawnFailed",
+          "target": "Title"
+        },
+        {
           "event": "Character.Died",
           "filter": {"role": "Player"},
           "target": "Title"
@@ -32,6 +36,10 @@
         {
           "event": "OniTaiji.GoField",
           "target": "Field"
+        },
+        {
+          "event": "OniTaiji.PlayerSpawnFailed",
+          "target": "Title"
         },
         {
           "event": "Character.Died",
