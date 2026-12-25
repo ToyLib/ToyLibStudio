@@ -153,6 +153,7 @@ bool LuaEditor::Draw(std::string& text, float height, const LuaLanguage& languag
 {
     ImGui::PushID(this);
     ImGui::PushID(mDocument);
+    const bool bodyHadFocus = Focused();
     height = std::max(ImGui::GetFrameHeight(),height-SearchBar(text));
     if (Focused() && !ImeOverlay::Composing() && ImGui::GetIO().KeyCtrl && !ImGui::GetIO().KeyAlt)
     {
@@ -211,7 +212,7 @@ bool LuaEditor::Draw(std::string& text, float height, const LuaLanguage& languag
     }
     if (Focused() && !ImeOverlay::Composing())
     {
-        if (io.KeyCtrl && !io.KeyAlt && seek < 0)
+        if (bodyHadFocus && io.KeyCtrl && !io.KeyAlt && seek < 0)
         {
             if (ImGui::IsKeyPressed(ImGuiKey_Z)) input.step = io.KeyShift ? 1 : -1;
             if (ImGui::IsKeyPressed(ImGuiKey_Y)) input.step = 1;
@@ -309,12 +310,12 @@ bool LuaEditor::Draw(std::string& text, float height, const LuaLanguage& languag
     if (consumed) consumed->Down = true;
     ImGui::PopStyleColor(3);
 
-    if (!history.entries.empty())
+    if (!history.entries.empty() && (edited || (Focused() && !navigating)))
     {
         const int caret = cursor <= text.size() ? int(cursor) : 0;
         const int anchor = caret == selectionStart ? selectionEnd : selectionStart;
         if (edited && !input.restored) history.Record(text,anchor,caret);
-        else if (Focused())
+        else if (!input.restored)
         {
             auto& current = history.entries[history.current];
             current.anchor = anchor;

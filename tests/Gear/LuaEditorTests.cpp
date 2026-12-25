@@ -180,6 +180,38 @@ void RunLuaEditorTests()
     frame();
     ctrl(ImGuiKey_Y);
     CHECK(text == "新規");
+    open("abc",3);
+    io.AddInputCharactersUTF8("d");
+    frame();
+    ctrl(ImGuiKey_F);
+    io.AddInputCharactersUTF8("abc");
+    frame();
+    press(ImGuiKey_Enter);
+    frame();
+    ctrl(ImGuiKey_Z);
+    CHECK(text == "abc");
+    ctrl(ImGuiKey_Y);
+    CHECK(text == "abcd");
+
+    std::string middle(1200,'b');
+    open("one"+middle+"one",0);
+    ctrl(ImGuiKey_F);
+    io.AddInputCharactersUTF8("one");
+    frame();
+    frame();
+    io.AddMousePosEvent(bar.x+50,bar.y);
+    frame();
+    io.AddMouseButtonEvent(0,true);
+    frame();
+    io.AddMouseButtonEvent(0,false);
+    frame();
+    frame();
+    frame();
+    CHECK(text == middle);
+    ctrl(ImGuiKey_Z);
+    CHECK(text == "one"+middle+"one");
+    ctrl(ImGuiKey_Y);
+    CHECK(text == middle);
     for (bool mac : {false,true})
     {
         io.ConfigMacOSXBehaviors = mac;
