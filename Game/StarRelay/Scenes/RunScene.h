@@ -8,6 +8,7 @@ namespace game_entry::StarRelay {
 toy::kit::CharacterDesc MakeToby(toy::kit::CharacterDesc initial = {});
 toy::kit::CharacterDesc MakeMaster(toy::kit::CharacterDesc initial = {});
 toy::kit::SceneLayoutDesc MakeRunLayout(toy::kit::SceneLayoutDesc initial = {});
+toy::kit::PhaseDocument MakeRunPhases();
 toy::kit::HudLayoutDesc MakeRunHud(toy::kit::HudLayoutDesc initial = {});
 
 // 配達で使うキャラクターの定義。磁石の実行時サービスは RunScene から受け取る。

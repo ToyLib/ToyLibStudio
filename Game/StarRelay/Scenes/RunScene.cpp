@@ -97,7 +97,7 @@ SceneLayoutDesc MakeRunLayout(SceneLayoutDesc layout)
     layout.grounds.push_back({.model = "ToyKit/Terrain/Field.glb"});
     layout.playArea = PlayArea{Vector3(-16, 0, -9), Vector3(16, 0, 9)};
     layout.player = PlacementDesc{.type = "Toby", .position = Vector3(0, 0, -3), .onTop = true};
-    layout.npcs.push_back({.type = "Master", .rotation = Quaternion(Vector3::UnitY, Math::Pi), .onTop = true});
+    layout.npcs.push_back({.type = "Master", .rotation = Quaternion(Vector3::UnitY, Math::Pi), .onTop = true, .targetId = "Master"});
     layout.postEffect[0].effect = {toy::PostEffectType::Sepia, .3f};
 
     auto spike = [&](const std::string& id, Vector3 start, Vector3 end, float period,
@@ -156,6 +156,16 @@ CharacterDesc MakeMaster(CharacterDesc master)
     return master;
 }
 
+// 星を集める間は師匠を配置せず、最後の星を拾ったら受け渡しへ進みます。
+PhaseDocument MakeRunPhases()
+{
+    PhaseDocument phases;
+    phases.initial = "Collect";
+    phases.phases["Collect"].signals["AllStarsCollected"] = "Deliver";
+    phases.phases["Deliver"].npcs["Master"] = NPCState::Present;
+    return phases;
+}
+
 void RunScene::DefineWorld()
 {
     RegisterPlayer(MakeToby(defaults.character));
@@ -163,6 +173,7 @@ void RunScene::DefineWorld()
         return character::CreateNPC(master, app, position, player);
     });
     SetLayout(MakeRunLayout(defaults.layout));
+    SetPhases(MakeRunPhases());
 }
 
 void RunScene::ValidateLayout(const SceneLayoutDesc& scene, SceneDiagnostics& report) const
@@ -364,7 +375,7 @@ void RunScene::UpdateGoal(toy::TextSpriteComponent& goal) const
     }
     else if (CanDeliver())
     {
-        goal.SetText("師匠に届けよう！　" + ButtonLabel(toy::Button::A));
+        goal.SetText("中央の師匠に届けよう！　" + ButtonLabel(toy::Button::A));
     }
     else if (pulse.IsActive())
     {
@@ -455,6 +466,10 @@ void RunScene::UpdateStars(const Vector3& pos, float dt)
         star.actor->DestroyActor();
         star.actor = nullptr;
         ++collected;
+        if (collected == stars.size())
+        {
+            EmitSignal("AllStarsCollected");
+        }
         PlaySE(GetApp(), toy::Mount::ToyKit, CollectSound, {.volume = .4f});
     }
 }

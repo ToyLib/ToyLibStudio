@@ -131,6 +131,16 @@ void SceneChecks()
     CHECK(scene.markers.size() == 14 && scene.Markers().Routes("Spikes").size() == 3);
     CHECK(scene.player && scene.player->type == "Toby" && scene.player->onTop);
     CHECK(scene.npcs.size() == 1 && scene.npcs.front().onTop);
+    auto phases = MakeRunPhases();
+    const auto& masterID = scene.npcs.front().targetId;
+    phases.Validate();
+    phases.ValidateTargets({}, {masterID});
+    PhaseController progress;
+    progress.Start(std::move(phases));
+    CHECK(progress.Current() == "Collect" && !progress.State()->Present(masterID));
+    CHECK(progress.EmitSignal("AllStarsCollected"));
+    CHECK(progress.Current() == "Deliver" && progress.State()->Present(masterID));
+    CHECK(!progress.EmitSignal("AllStarsCollected"));
     auto hud = MakeRunHud();
     CHECK(ParseSceneLayout(SceneLayoutJson(scene)) == scene);
     CHECK(ParseHudLayout(HudLayoutJson(hud)) == hud);

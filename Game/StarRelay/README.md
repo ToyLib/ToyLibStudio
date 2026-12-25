@@ -92,9 +92,13 @@ ctest --test-dir build/relay-clean -R StarRelayAPIIndex
 
 [MakeRunHud()](Scenes/RunScene.cpp) で 7 個の枠を作り、`DefineUI()` から `SetHudLayout()` に渡す。Header と Footer の子要素は親の左上からの相対位置で指定する。色とサイズは各枠の `widget`、Controls の操作説明や Score・Goal・Pulse の更新は `DefineUI()`、Deliver の表示条件は `CanDeliver()` で調整する。変更後は再ビルドする。
 
+## C++ でフェーズを切り替える
+
+[RunScene.cpp](Scenes/RunScene.cpp) の `MakeRunPhases()` で星集め（Collect）と配達（Deliver）を定義し、`SetPhases()` で登録する。最後の星を拾うと `AllStarsCollected` が通知され、中央に師匠が登場する。制限時間内に師匠に近づき、A ボタンで星を渡す。
+
 ## 師匠の出迎えを試す
 
-Run で Toby を師匠に近づけ、向きと距離を変えて確認する。
+Run で星をすべて集めてから Toby を師匠に近づけ、向きと距離を変えて確認する。
 
 1. 水平距離が 3.5 以内になると、条件 `StarRelay.InDeliveryRange` が成立して Waiting から Greeting に切り替わる。星を持っていなくても出迎える。
 2. Greeting に入ると [Welcome.lua](Scripts/Behaviors/Welcome.lua) の `onEnter` が注視時間を設定し、`onTick` が `ToyKit.FaceTarget` を要求する。既定は 1.5 秒。watchScale を 0 にすると追わない。
