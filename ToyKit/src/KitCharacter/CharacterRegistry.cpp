@@ -300,100 +300,111 @@ CharacterRegistry CharacterRegistry::ForProject(const std::filesystem::path& gam
     const auto file = CatalogPath(game);
     const auto name = game.filename().string();
     const bool verified = linked && registry.definitions && registry.definitions->verified.contains(file);
-    if (!verified && std::filesystem::exists(file))
+    // Cache data only. Rebuild handlers and role-specific defaults for each actor.
+    static thread_local std::map<std::filesystem::path, Json> lastGood;
+    auto apply = [&](const Json& json) {
+        if (json.at("version") != 1 || json.at("game") != name)
+        {
+            throw std::invalid_argument("API version or game mismatch");
+        }
+        if (linked)
+        {
+            if (json != Json::parse(Catalog(name).Metadata(name)))
+            {
+                registry.catalogStatus = "API 一覧が古いためリンク済みの登録を使用します";
+            }
+            else if (registry.definitions)
+            {
+                registry.definitions->verified.insert(file);
+            }
+        }
+        else
+        {
+            auto copy = registry;
+            copy.offline = true;
+            if (json.contains("stateGraphs"))
+            {
+                for (const auto& [id, graph] : json.at("stateGraphs").items())
+                {
+                    copy.nativeGraphs.emplace(id, ParseDefinition(graph.dump(), id));
+                }
+            }
+            if (json.contains("assignments"))
+            {
+                json.at("assignments").get_to(copy.assignments);
+                for (const auto& [actor, id] : copy.assignments)
+                {
+                    if (!character::ValidId(actor) || !copy.nativeGraphs.contains(id))
+                    {
+                        throw std::invalid_argument("Invalid StateMachine assignment: " + actor);
+                    }
+                }
+            }
+            for (const auto& a : json.at("actions"))
+            {
+                std::string id = a.at("id");
+                if (id.starts_with("ToyKit.") && id != "ToyKit.FireProjectile")
+                {
+                    continue;
+                }
+                ActionSpec spec{id, a.at("description"), {}, a.at("playerOnly"), a.at("requiresInput"),
+                                a.at("service"), a.value("walkOffset", false)};
+                spec.catalogOngoing = a.value("ongoing", false);
+                if (a.contains("channels"))
+                {
+                    spec.policy = {a.at("channels").get<std::set<std::string>>(), a.at("priority"),
+                                   a.at("interruptible"), a.at("resumeOnPop"), a.at("cancelOnDamage"), a.at("duration")};
+                }
+                if (copy.actions.emplace(id, std::move(spec)).second)
+                    copy.catalogActions.insert(id);
+            }
+            for (const auto& b : json.at("behaviors"))
+            {
+                std::string id = b.at("id");
+                if (!id.starts_with("ToyKit."))
+                {
+                    BehaviorSpec spec{b.at("requiredActions"), {}, b.value("script", ""),
+                                      b.at("defaults"), !b.value("luaOnly", false)};
+                    if ((!spec.catalogOnly || b.contains("script")) &&
+                        character::BehaviorScriptPath(game, spec.script).empty())
+                    {
+                        throw std::invalid_argument("Invalid Behavior script: " + id);
+                    }
+                    ReadFields(b, spec);
+                    copy.behaviors.emplace(id, std::move(spec));
+                }
+            }
+            for (const auto& id : json.at("conditions"))
+            {
+                copy.conditions.emplace(id.get<std::string>(), Condition{});
+            }
+            copy.catalogStatus = "生成済み API を参照中。ゲーム固有の C++ 実装は未リンクです。";
+            registry = std::move(copy);
+        }
+    };
+    if (!verified && (std::filesystem::exists(file) || (!linked && lastGood.contains(file))))
     {
         TOY_PROFILE_SCOPE(catalog);
         try
         {
             std::ifstream input(file);
-            const auto json = Json::parse(input);
-            if (json.at("version") != 1 || json.at("game") != name)
-            {
-                throw std::invalid_argument("API version or game mismatch");
-            }
-            if (linked)
-            {
-                if (json != Json::parse(Catalog(name).Metadata(name)))
-                {
-                    registry.catalogStatus = "API 一覧が古いためリンク済みの登録を使用します";
-                }
-                else if (registry.definitions)
-                {
-                    registry.definitions->verified.insert(file);
-                }
-            }
-            else
-            {
-                auto copy = registry;
-                copy.offline = true;
-                if (json.contains("stateGraphs"))
-                {
-                    for (const auto& [id, graph] : json.at("stateGraphs").items())
-                    {
-                        copy.nativeGraphs.emplace(id, ParseDefinition(graph.dump(), id));
-                    }
-                }
-                if (json.contains("assignments"))
-                {
-                    json.at("assignments").get_to(copy.assignments);
-                    for (const auto& [actor, id] : copy.assignments)
-                    {
-                        if (!character::ValidId(actor) || !copy.nativeGraphs.contains(id))
-                        {
-                            throw std::invalid_argument("Invalid StateMachine assignment: " + actor);
-                        }
-                    }
-                }
-                for (const auto& a : json.at("actions"))
-                {
-                    std::string id = a.at("id");
-                    if (id.starts_with("ToyKit.") && id != "ToyKit.FireProjectile")
-                    {
-                        continue;
-                    }
-                    ActionSpec spec{id, a.at("description"), {}, a.at("playerOnly"), a.at("requiresInput"),
-                                    a.at("service"), a.value("walkOffset", false)};
-                    spec.catalogOngoing = a.value("ongoing", false);
-                    if (a.contains("channels"))
-                    {
-                        spec.policy = {a.at("channels").get<std::set<std::string>>(), a.at("priority"),
-                                       a.at("interruptible"), a.at("resumeOnPop"), a.at("cancelOnDamage"), a.at("duration")};
-                    }
-                    if (copy.actions.emplace(id, std::move(spec)).second)
-                        copy.catalogActions.insert(id);
-                }
-                for (const auto& b : json.at("behaviors"))
-                {
-                    std::string id = b.at("id");
-                    if (!id.starts_with("ToyKit."))
-                    {
-                        BehaviorSpec spec{b.at("requiredActions"), {}, b.value("script", ""),
-                                          b.at("defaults"), !b.value("luaOnly", false)};
-                        if ((!spec.catalogOnly || b.contains("script")) &&
-                            character::BehaviorScriptPath(game, spec.script).empty())
-                        {
-                            throw std::invalid_argument("Invalid Behavior script: " + id);
-                        }
-                        ReadFields(b, spec);
-                        copy.behaviors.emplace(id, std::move(spec));
-                    }
-                }
-                for (const auto& id : json.at("conditions"))
-                {
-                    copy.conditions.emplace(id.get<std::string>(), Condition{});
-                }
-                copy.catalogStatus = "生成済み API を参照中。ゲーム固有の C++ 実装は未リンクです。";
-                registry = std::move(copy);
-            }
+            auto json = Json::parse(input);
+            apply(json);
+            if (!linked) lastGood.insert_or_assign(file, std::move(json));
         }
         catch (const std::exception& e)
         {
-            registry.catalogStatus = e.what();
+            if (!linked && lastGood.contains(file))
+            {
+                apply(lastGood.at(file));
+                registry.catalogStale = true;
+            }
+            registry.catalogStatus = file.string() + ": " + e.what();
         }
     }
     else if (!linked)
     {
-        registry.catalogStatus = "Kit 標準のみ。ゲーム API 未検証";
+        registry.catalogStatus = "Standard actions only. Build GenerateCharacterAPI to publish game actions.";
     }
     registry.LoadScripts(game, std::filesystem::is_directory(game / "KitGear"));
     return registry;

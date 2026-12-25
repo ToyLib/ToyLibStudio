@@ -78,6 +78,7 @@ struct CharacterRegistry
     std::set<std::string> catalogActions;
     static std::filesystem::path CatalogPath(const std::filesystem::path& game);
     bool offline = false;
+    bool catalogStale = false;
     std::string catalogStatus;
     // 登録入口はあるが CharacterModule がない作品だけを自動生成から除外する。
     static std::optional<CharacterRegistry> TryCatalog(const std::string& game);

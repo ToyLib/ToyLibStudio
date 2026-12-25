@@ -361,11 +361,30 @@ struct Workspace final : studio::assets::Editor
         SDL_ShowOpenFileDialog(Selected, reply.release(), nullptr, &filter, 1, Utf8(project.Paths().Directory(toy::kit::GearPaths::Models)).c_str(), false);
     }
 
+    std::string catalogBytes;
+    Uint64 nextCatalogCheck = 0;
+    SDL_Window* lastFocus = nullptr;
+    void CheckCatalog(bool force)
+    {
+        auto* focus = SDL_GetKeyboardFocus();
+        if (!force && focus == lastFocus && SDL_GetTicks() < nextCatalogCheck) return;
+        lastFocus = focus;
+        nextCatalogCheck = SDL_GetTicks() + 1500;
+        std::ifstream in(rt::CharacterRegistry::CatalogPath(project.game), std::ios::binary);
+        std::string contents(std::istreambuf_iterator<char>{in}, {});
+        if (!force && contents == catalogBytes) return;
+        catalogBytes = std::move(contents);
+        if (runtimeTest) StopRuntime();
+        Refresh();
+    }
+
     void Refresh()
     {
         try
         {
-            index.Refresh(project);
+            BehaviorIndex next;
+            next.Refresh(project);
+            index = std::move(next);
             entries = ListCharacters(project.Characters());
             if (std::none_of(entries.begin(), entries.end(), [&](const auto& e) { return e.file == targetFile; }))
             {
@@ -1550,6 +1569,7 @@ struct Workspace final : studio::assets::Editor
             ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings;
         if (ImGui::Begin(Label("Character Designer controls"), nullptr, flags))
         {
+            CheckCatalog(ImGui::SmallButton(Label("Refresh game API")));
             UnsavedStatus();
             if (runtimeTest || (behaviorScreen && !behaviorWindow))
             {

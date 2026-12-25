@@ -438,7 +438,7 @@ ctx:request("ToyKit." .. suffix)
     CHECK(catalog.UnlinkedDependency(probe).find("Action StarRelay.Magnet") != std::string::npos);
     std::ofstream(api) << rt::CharacterRegistry::Catalog("StarRelay").Metadata("Other");
     auto foreign = rt::CharacterRegistry::ForProject(offline, guide);
-    CHECK(!foreign.actions.contains("StarRelay.Magnet") && !foreign.catalogStatus.empty());
+    CHECK(foreign.catalogStale && foreign.actions.contains("StarRelay.Magnet") && !foreign.catalogStatus.empty());
     std::ofstream(api) << "{";
     CHECK(rt::CharacterRegistry::ForRuntime(assets, guide).catalogStatus.empty());
     CHECK(!rt::CharacterRegistry::ForProject(offline, guide).catalogStatus.empty());

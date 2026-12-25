@@ -1371,6 +1371,7 @@ public:
         {
             validation = e.what();
         }
+        if (registry.catalogStale) validation = registry.catalogStatus;
         ImGui::BeginDisabled(!validation.empty());
         const bool save = ImGui::Button(creating ? Label("Save & assign") : nativeSource ? Label("Save overrides") : Label("Save"));
         BehaviorTip(!validation.empty() ? validation.c_str() : nativeSource ?

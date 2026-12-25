@@ -1647,3 +1647,4 @@
 {"Issued only", "発行のみ"},
 {"Complete manually", "手動完了"},
 {"Estimated remaining: %.2f s", "推定残り時間 %.2f 秒"},
+{"Refresh game API", "ゲーム API を更新"},
