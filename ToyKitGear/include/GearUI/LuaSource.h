@@ -1,12 +1,13 @@
 #pragma once
 
-#include "KitScript/LuaEngine.h"
+#include <string>
 #include <algorithm>
 #include <charconv>
 #include <string_view>
 #include <vector>
+#include <utility>
 
-namespace character_designer {
+namespace toy::kit::gear {
 
 // テキスト編集と構文検査は ImGui と Lua に任せ、ここでは色と行の範囲だけを求める。
 struct LuaSource
@@ -18,9 +19,9 @@ struct LuaSource
     std::string error;
     int errorLine = 0;
 
-    void Check(std::string_view text)
+    void SetDiagnostic(std::string message)
     {
-        error = toy::kit::LuaEngine::CheckSyntax(text);
+        error = std::move(message);
         errorLine = 0;
         if (error.starts_with("script:"))
         {
@@ -176,4 +177,4 @@ struct LuaSource
     }
 };
 
-} // namespace character_designer
+} // namespace toy::kit::gear

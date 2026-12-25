@@ -1,8 +1,9 @@
+#include "KitScript/LuaEngine.h"
 #pragma once
 
 #include "Project.h"
 #include "LuaAssist.h"
-#include "LuaEditorStyle.h"
+#include "GearUI/LuaEditorStyle.h"
 #include <imgui.h>
 #include <imgui_internal.h>
 #include <imgui_stdlib.h>
@@ -26,7 +27,7 @@ public:
         seek = -1;
         mSource.Highlight(text);
         mUsage = ScanActions(text, mSource);
-        mSource.Check(text);
+        mSource.SetDiagnostic(toy::kit::LuaEngine::CheckSyntax(text));
         mCheckAt = 0;
     }
 
@@ -160,7 +161,7 @@ public:
         }
         if (mCheckAt && ImGui::GetTime() >= mCheckAt)
         {
-            mSource.Check(text);
+            mSource.SetDiagnostic(toy::kit::LuaEngine::CheckSyntax(text));
             mCheckAt = 0;
         }
         if (parent->DC.ChildWindows.Size > children)
@@ -207,7 +208,7 @@ public:
                         }
                         const auto* begin = text.data() + span.begin;
                         const auto* end = text.data() + span.end;
-                        const bool contextCall = span.kind == LuaSource::Kind::Function &&
+                        const bool contextCall = span.kind == toy::kit::gear::LuaSource::Kind::Function &&
                             span.begin >= 4 && text.compare(span.begin - 4, 4, "ctx:") == 0;
                         code->AddText({pen, top}, lua_editor::TokenColor(span.kind, contextCall), begin, end);
                         pen += ImGui::GetFont()->CalcTextSizeA(fontSize, FLT_MAX, 0, begin, end).x;
@@ -224,7 +225,7 @@ public:
         {
             const auto pos = std::min(cursor, text.size());
             const auto next = std::upper_bound(mSource.lines.begin(), mSource.lines.end(), pos,
-                [](size_t p, const LuaSource::Line& line) { return p < line.offset; });
+                [](size_t p, const toy::kit::gear::LuaSource::Line& line) { return p < line.offset; });
             const auto column = ImTextCountCharsFromUtf8(text.data() + (next - 1)->offset, text.data() + pos);
             ImGui::TextDisabled(Tr("Ln %d  Col %d"), int(next - mSource.lines.begin()), column + 1);
             ImGui::SameLine();
@@ -259,7 +260,7 @@ private:
             seek = int(mSource.lines[std::min(size_t(line), mSource.lines.size()) - 1].offset);
         }
     }
-    LuaSource mSource;
+    toy::kit::gear::LuaSource mSource;
     ActionUsage mUsage;
     int mDocument = 0;
     double mCheckAt = 0;

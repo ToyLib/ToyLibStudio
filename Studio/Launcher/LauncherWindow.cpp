@@ -3,7 +3,7 @@
 #include "Input/Shortcuts.h"
 #include "LauncherWindow.h"
 #include "../ToyLua/Playground.h"
-#include "../../ToyKitGear/Apps/CharacterDesigner/LuaEditorStyle.h"
+#include "GearUI/LuaEditorStyle.h"
 #include "ActiveGames.h"
 #include <algorithm>
 #include "GearUI/ImeOverlay.h"

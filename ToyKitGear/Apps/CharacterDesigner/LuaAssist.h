@@ -1,5 +1,5 @@
 #pragma once
-#include "LuaSource.h"
+#include "GearUI/LuaSource.h"
 #include "KitCharacter/CharacterBehavior.h"
 
 namespace character_designer {
@@ -57,7 +57,7 @@ struct ActionUsage
 };
 
 // Keep incomplete literals for completion. Only a complete first argument is a dependency.
-inline ActionUsage ScanActions(std::string_view text, const LuaSource& source)
+inline ActionUsage ScanActions(std::string_view text, const toy::kit::gear::LuaSource& source)
 {
     ActionUsage result;
     enum class Stage { Code, Colon, Request, Argument, Delimiter };
@@ -70,7 +70,7 @@ inline ActionUsage ScanActions(std::string_view text, const LuaSource& source)
         for (const auto& span : row.spans)
         {
             auto part = text.substr(span.begin, span.end - span.begin);
-            if (span.kind == LuaSource::Kind::Comment)
+            if (span.kind == toy::kit::gear::LuaSource::Kind::Comment)
             {
                 constexpr std::string_view prefix = "-- @action ";
                 if (!span.continuation && part.starts_with(prefix))
@@ -85,7 +85,7 @@ inline ActionUsage ScanActions(std::string_view text, const LuaSource& source)
                 }
                 continue;
             }
-            const bool string = span.kind == LuaSource::Kind::String;
+            const bool string = span.kind == toy::kit::gear::LuaSource::Kind::String;
             for (size_t i = 0; i < part.size(); ++i)
             {
                 const char c = part[i];
@@ -155,12 +155,12 @@ inline ActionUsage ScanActions(std::string_view text, const LuaSource& source)
 
 inline ActionUsage ScanActions(std::string_view text)
 {
-    LuaSource source;
+    toy::kit::gear::LuaSource source;
     source.Highlight(text);
     return ScanActions(text, source);
 }
 
-inline std::vector<ActionLiteral> ActionLiterals(std::string_view text, const LuaSource& source)
+inline std::vector<ActionLiteral> ActionLiterals(std::string_view text, const toy::kit::gear::LuaSource& source)
 {
     return ScanActions(text, source).literals;
 }

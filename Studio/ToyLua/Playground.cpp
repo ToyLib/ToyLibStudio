@@ -1,5 +1,6 @@
+#include "KitScript/LuaEngine.h"
 #include "Playground.h"
-#include "../../ToyKitGear/Apps/CharacterDesigner/LuaEditorStyle.h"
+#include "GearUI/LuaEditorStyle.h"
 #include "Workspace.h"
 #include "Commands.h"
 #include <SDL3/SDL.h>
@@ -137,7 +138,7 @@ void Playground::openDocument()
 {
     ++document;
     syntax.Highlight(source);
-    syntax.Check(source);
+    syntax.SetDiagnostic(toy::kit::LuaEngine::CheckSyntax(source));
     checkAt = 0;
 }
 
@@ -200,7 +201,7 @@ bool Playground::drawEditor()
     }
     if (checkAt && ImGui::GetTime() >= checkAt)
     {
-        syntax.Check(text);
+        syntax.SetDiagnostic(toy::kit::LuaEngine::CheckSyntax(text));
         checkAt = 0;
     }
     if (parent->DC.ChildWindows.Size > children)
@@ -248,7 +249,7 @@ bool Playground::drawEditor()
                     const auto* begin = text.data() + span.begin;
                     const auto* end = text.data() + span.end;
                     const std::string_view token(begin, span.end - span.begin);
-                    const auto command = span.kind == character_designer::LuaSource::Kind::Function
+                    const auto command = span.kind == toy::kit::gear::LuaSource::Kind::Function
                         ? std::ranges::find(commands, token, &Command::name) : std::end(commands);
                     code->AddText({pen, top}, lua_editor::TokenColor(span.kind, command != std::end(commands)), begin, end);
                     float leftEdge = pen;

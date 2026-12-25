@@ -1,6 +1,6 @@
 #pragma once
 #include "Runtime.h"
-#include "../../ToyKitGear/Apps/CharacterDesigner/LuaSource.h"
+#include "GearUI/LuaSource.h"
 struct SDL_Renderer;
 struct SDL_Texture;
 
@@ -21,7 +21,7 @@ public:
 private:
     void openDocument();
     bool drawEditor();
-    character_designer::LuaSource syntax;
+    toy::kit::gear::LuaSource syntax;
     int document = 0;
     double checkAt = 0;
     Runtime runtime;

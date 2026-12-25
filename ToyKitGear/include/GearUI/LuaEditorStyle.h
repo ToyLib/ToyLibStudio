@@ -1,6 +1,6 @@
 #pragma once
 
-#include "LuaSource.h"
+#include "GearUI/LuaSource.h"
 #include <imgui.h>
 
 // ToyLua と Behavior Designer の Lua 本文に共通の表示設定。
@@ -12,9 +12,9 @@ inline constexpr ImU32 LineNumber = IM_COL32(139, 139, 151, 255);
 inline constexpr ImU32 ErrorNumber = IM_COL32(255, 125, 106, 255);
 inline constexpr ImU32 ErrorLine = IM_COL32(239, 74, 74, 45);
 
-inline ImU32 TokenColor(character_designer::LuaSource::Kind kind, bool apiCall)
+inline ImU32 TokenColor(toy::kit::gear::LuaSource::Kind kind, bool apiCall)
 {
-    using Kind = character_designer::LuaSource::Kind;
+    using Kind = toy::kit::gear::LuaSource::Kind;
     switch (kind)
     {
     case Kind::Keyword:

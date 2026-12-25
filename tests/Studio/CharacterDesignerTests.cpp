@@ -1,3 +1,4 @@
+#include "KitScript/LuaEngine.h"
 #include <limits>
 #include "TestSupport.h"
 #include <SDL3/SDL.h>
@@ -673,18 +674,18 @@ void BehaviorViews()
 void LuaEditing()
 {
     using namespace character_designer;
-    LuaSource source;
+    toy::kit::gear::LuaSource source;
     const Project project{std::filesystem::path(__FILE__).parent_path().parent_path().parent_path() / "Game/OniTaiji"};
-    source.Check(*LoadLuaTemplate(project, 0).draftSource);
+    source.SetDiagnostic(toy::kit::LuaEngine::CheckSyntax(*LoadLuaTemplate(project, 0).draftSource));
     CHECK(source.error.empty());
-    source.Check("local x = 1\nlocal = 2");
+    source.SetDiagnostic(toy::kit::LuaEngine::CheckSyntax("local x = 1\nlocal = 2"));
     CHECK(source.errorLine == 2);
     std::string text = "local x = 1 --[=[\n日本語]=]\nctx:request('ToyKit.Idle'); error('never run')\n";
-    source.Check(text);
+    source.SetDiagnostic(toy::kit::LuaEngine::CheckSyntax(text));
     CHECK(source.error.empty());
     source.Highlight(text);
     CHECK(source.lines.size() == 4);
-    CHECK(source.lines[1].spans.at(0).kind == LuaSource::Kind::Comment);
+    CHECK(source.lines[1].spans.at(0).kind == toy::kit::gear::LuaSource::Kind::Comment);
 
     auto* previous = ImGui::GetCurrentContext();
     auto* context = ImGui::CreateContext();
@@ -709,7 +710,7 @@ void LuaEditing()
                 if (vertex.col == color) return true;
         return false;
     };
-    using Kind = LuaSource::Kind;
+    using Kind = toy::kit::gear::LuaSource::Kind;
     CHECK(visibleColor(lua_editor::LineNumber));
     for (auto kind : {Kind::Keyword, Kind::Number, Kind::Comment, Kind::String, Kind::Function})
         CHECK(visibleColor(lua_editor::TokenColor(kind, false)));

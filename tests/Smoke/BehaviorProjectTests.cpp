@@ -397,7 +397,7 @@ ctx:request("ToyKit." .. suffix)
     for (std::string code : {"ctx:request(\"Toy", "ctx:request('Toy')", "ctx:request(\"Toy\", input)"})
     {
         std::string text = "-- 日本語 ctx:request('Ignored')\n" + code;
-        LuaSource source;
+        toy::kit::gear::LuaSource source;
         source.Highlight(text);
         auto ids = ActionLiterals(text, source);
         CHECK(ids.size() == 1 && ids.front().line == 2);

@@ -801,7 +801,7 @@ if(TOY_BUILD_GAMEAPP)
     find_package(Python3 3.9 QUIET COMPONENTS Interpreter)
     if(Python3_Interpreter_FOUND)
         add_executable(LuaActionScan EXCLUDE_FROM_ALL tests/Studio/LuaActionScan.cpp)
-        target_include_directories(LuaActionScan PRIVATE "${CMAKE_SOURCE_DIR}/ToyKitGear/Apps/CharacterDesigner")
+        target_include_directories(LuaActionScan PRIVATE "${CMAKE_SOURCE_DIR}/ToyKitGear/include" "${CMAKE_SOURCE_DIR}/ToyKitGear/Apps/CharacterDesigner")
         target_link_libraries(LuaActionScan PRIVATE ToyKit)
     endif()
 
