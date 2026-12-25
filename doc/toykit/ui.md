@@ -30,7 +30,21 @@ F10 → HUD で Panel、Text、Gauge の枠を選び、**Create widget** をオ�
 操作説明などは Text の **Fixed text** にチェックを入れて入力する。スコアなどゲームが更新する文はオフにしておく。
 色やフォントを調整したら **Save** で保存する。
 
-`DefineUI` で表示する値とスロット ID を結び付ける。初回表示、レイアウトの再読み込み、各 Tick の最後に ToyKit が値を取得する。
+### プレイヤーの値をゲージに接続する
+
+F10 → HUD で Gauge を選び、**部品を生成 → データソース** を設定する。[草原](../../Game/OniTaiji/KitGear/HUDs/Field.json) と [雪原](../../Game/OniTaiji/KitGear/HUDs/Snow.json) では次の組み合わせを使っている。
+
+| ゲージ | データソース | 表示 |
+|---|---|---|
+| PlayerHP | プレイヤーのHP | 現在HPと最大HP |
+| PlayerMP | プレイヤーのリソース残量 / MP | 現在MPと最大MP |
+| MagicCooldown | プレイヤーの再使用までの進捗 / MP | 火球と回復に共通する待ち時間の進捗。再使用可能になると満タン |
+
+リソースの候補は Character Designer で保存した全プレイヤーの定義から取得する。実行時は現在のプレイヤーだけを参照する。プレイヤーや値がない間はそのゲージを隠す。スロット名を変更しても接続は維持される。
+
+### C++ から値を渡す
+
+**手動（C++）** を選んだ場合、`DefineUI` で表示する値とスロット ID を結び付ける。初回表示、レイアウトの再読み込み、各 Tick の最後に ToyKit が値を取得する。
 
 ```cpp
 void DefineUI() override
@@ -41,7 +55,7 @@ void DefineUI() override
 }
 ```
 
-`BindGauge` に返す値は 0〜1 の割合。数値や色も更新するときは部品と KitGear の設定色を受け取る。例は [Onitaiji のゲージ](../../Game/OniTaiji/src/PlayerHud.cpp) を参照。
+`BindGauge` に返す値は 0〜1 の割合。数値や色も更新するときは部品と KitGear の設定色を受け取る。同じスロットに C++ の `BindGauge` と Gear のデータソースを指定した場合は C++ を優先する。
 
 ```cpp
 Hud().BindGauge("PlayerHP", [this](toy::kit::HudGauge& gauge, const Vector3& normal) {
@@ -244,7 +258,7 @@ mMsg->ShowWithChoices(story, { "次へ進む", "もう一度読む" },
 
 [草原の HUD](../../Game/OniTaiji/KitGear/HUDs/Field.json) では「ポーズメニューの追加項目」で移動先の表示名、確認文、決定時のイベントを設定します。遷移先はゲームフローデザイナで指定します。
 
-時計の書式には時を表す `{HH}` と分を表す `{mm}` を使えます。雪原では分を `00` に固定しています。HP の警告色としきい値、魔法ゲージの待機色と待機中・準備完了の文言も各ウィジェットで編集できます。HP・MP・魔法の再使用時間は C++ の PlayerHud が供給します。
+時計の書式には時を表す `{HH}` と分を表す `{mm}` を使えます。雪原では分を `00` に固定しています。HP の警告色としきい値、魔法ゲージの待機色と待機中・準備完了の文言も各ウィジェットで編集できます。HP・MP・魔法の再使用時間は各ゲージのデータソースで指定します。
 
 単独のメニューを C++ で組み立てる場合の例です。
 

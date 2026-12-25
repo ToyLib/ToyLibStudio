@@ -202,6 +202,9 @@ void IScene::InitScene()
         mCharacters.PlaceLayout(*layout);
         BindCaptureTargets();
     }
+    mHud.SetGaugeReader([this](const HudGaugeSource& source, HudGauge& gauge) {
+        return ReadPlayerGauge(source, gauge);
+    });
     mHud.SetWidgetFactory([this] { return CreateActor<Actor>(); });
     DefineUI();
     BindTalks();

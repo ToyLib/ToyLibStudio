@@ -1,5 +1,7 @@
 #include "Utils/Log.h"
 #include "KitScene/IScene.h"
+#include "KitCharacter/AttackAction.h"
+#include <limits>
 #include "KitCore/GameFlow.h"
 #include "KitUI/HUD/HudWidgets.h"
 #include "Graphics/Sprite/TextSpriteComponent.h"
@@ -13,6 +15,35 @@
 #include <algorithm>
 
 namespace toy::kit {
+
+bool IScene::ReadPlayerGauge(const HudGaugeSource& source, HudGauge& gauge)
+{
+    auto* player = PlayerRuntime();
+    if (!player || !player->GetBody().IsActive()) return false;
+    if (source.kind == HudGaugeSource::Kind::PlayerHP)
+    {
+        const auto hp = player->GetBody().GetStatus();
+        if (!hp) return false;
+        gauge.SetValue(hp->hp, hp->maxHp);
+        return true;
+    }
+    const auto resource = player->Resource(source.resource).lock();
+    if (!resource) return false;
+    if (source.kind == HudGaugeSource::Kind::PlayerCooldown)
+    {
+        gauge.SetRatio(resource->cooldown.Progress());
+        return true;
+    }
+    // 従来の MP と同様、表示時だけ整数に切り捨てる。
+    auto display = [](float value) {
+        return static_cast<int>(std::min<double>(value, std::numeric_limits<int>::max()));
+    };
+    const auto& pool = resource->pool;
+    gauge.SetValue(display(pool.Value()), display(pool.Max()));
+    if (pool.Max() < 1 || pool.Max() > double(std::numeric_limits<int>::max()))
+        gauge.SetRatio(pool.Value() / pool.Max());
+    return true;
+}
 
 std::shared_ptr<TextFont> IScene::StandardFont(int size) const
 {

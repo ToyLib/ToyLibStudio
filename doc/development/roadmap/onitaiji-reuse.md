@@ -12,7 +12,7 @@
 
 ### 1. HUD 部品を切り出す
 
-- [x] [PlayerHud.cpp](../../../Game/OniTaiji/src/PlayerHud.cpp) のゲージとパネルを KitUI/HUD に移す。テキストは会話ヒントで試す。既存の HudBindings とスロット ID を使う。
+- [x] [Field.json](../../../Game/OniTaiji/KitGear/HUDs/Field.json) のゲージとパネルを KitUI/HUD に移す。テキストは会話ヒントで試す。既存の HudBindings とスロット ID を使う。
 - [x] 配置、表示切り替え、割合計算を部品に持たせる。HP 警告色、魔法の準備表示、フォント指定はゲーム側に残す。
 - [x] StudioTests で最大値 0、空ゲージ、非表示中の値変更、配置の再適用、Actor 破棄後の通知抑止と同じ ID の再登録を検証する。利用例は [UI 利用ガイド](../../toykit/ui.md) を参照。
 - [ ] 実機で HUD エディタの再配置とシーン再入場後の描画を目視確認する。

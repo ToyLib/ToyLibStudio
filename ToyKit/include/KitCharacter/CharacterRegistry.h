@@ -8,6 +8,8 @@ namespace toy { class AssetManager; }
 namespace toy::kit::runtime {
 
 class CharacterDefinitions;
+class CharacterRuntime;
+struct AbilityResource;
 
 struct CharacterRegistry
 {
@@ -63,7 +65,8 @@ struct CharacterRegistry
     CharacterStatusRules status;
     std::vector<Bind> binders;
     bool standardInstalled = false;
-    bool playerSkillsInstalled = false;
+    using ResourceReader = std::weak_ptr<const AbilityResource> (*)(const CharacterRuntime&, const std::string&);
+    ResourceReader readResource = nullptr;
     using Module = void (*)(CharacterRegistry&);
     static bool Link(const std::string& game, void (*load)());
     static void AddModule(const std::string& game, Module module);

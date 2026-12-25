@@ -163,6 +163,33 @@ void HudEditor::WidgetInspector(HudSlotDesc& slot)
     }
     if (slot.type == HudSlotType::Gauge)
     {
+        using Kind = HudGaugeSource::Kind;
+        auto name = [](const std::optional<HudGaugeSource>& src) -> std::string {
+            if (!src) return Tr("Manual (C++)");
+            if (src->kind == Kind::PlayerHP) return Tr("Player HP");
+            return std::string(Tr(src->kind == Kind::PlayerResource ? "Player resource" : "Player cooldown"))
+                   + " / " + src->resource;
+        };
+        if (ImGui::BeginCombo(Label("Data source"), name(w.source).c_str()))
+        {
+            if (ImGui::IsWindowAppearing()) resources = PlayerResources();
+            auto option = [&](std::optional<HudGaugeSource> src) {
+                if (ImGui::Selectable(name(src).c_str(), src == w.source))
+                {
+                    w.source = std::move(src);
+                    Changed();
+                }
+            };
+            option(std::nullopt);
+            option(HudGaugeSource{});
+            for (const auto& id : resources)
+            {
+                option(HudGaugeSource{Kind::PlayerResource, id});
+                option(HudGaugeSource{Kind::PlayerCooldown, id});
+            }
+            ImGui::EndCombo();
+        }
+        ImGui::SetItemTooltip("%s", Tr("Gauges hide when the player or source is unavailable."));
         bool alternate = w.gauge.has_value();
         if (ImGui::Checkbox(Label("Alternate gauge color"), &alternate))
         {

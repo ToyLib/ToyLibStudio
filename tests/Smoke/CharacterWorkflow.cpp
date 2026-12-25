@@ -4,6 +4,7 @@
 #include "RelayDelivery.h"
 #include "TestSupport.h"
 #include "ToyKit.h"
+#include "KitCharacter/AttackAction.h"
 #include "ToyLib.h"
 #include "Utils/JsonHelper.h"
 #include "../../ToyKitGear/Apps/CharacterDesigner/Project.h"
@@ -618,7 +619,6 @@ struct TrialField : onitaiji::FieldScene
     std::map<std::string, IAgent*> fighters;
     using FieldScene::PlayerRuntime;
     using FieldScene::mPlayer;
-    using FieldScene::mMagic;
     void DefineWorld() override
     {
         FieldScene::DefineWorld();
@@ -994,11 +994,12 @@ struct Workflow : toy::Application
             CHECK(actor && actor->Machine().Elapsed() > 0 && actor->GetBehavior()->Diagnostic().empty());
         }
         field.ProcessInput(toy::InputState::FromPressed({toy::Button::L2, toy::Button::X}));
-        CHECK(field.mMagic.lock()->pool.Value() == 75);
+        const auto mp = field.PlayerRuntime()->Resource("MP").lock();
+        CHECK(mp && mp->pool.Value() == 75);
         field.Tick(toy::SimulationStepSeconds);
         CHECK(field.PlayerRuntime()->Machine().Current() == previewState);
-        CHECK(field.mMagic.lock()->pool.Value() > 75 && field.mMagic.lock()->pool.Value() < 76);
-        CHECK(field.mMagic.lock()->cooldown.Progress() > 0);
+        CHECK(mp->pool.Value() > 75 && mp->pool.Value() < 76);
+        CHECK(mp->cooldown.Progress() > 0);
         field.Unload();
     }
 };

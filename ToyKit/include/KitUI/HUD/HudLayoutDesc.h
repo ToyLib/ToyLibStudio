@@ -57,6 +57,14 @@ struct HudMenu
     std::vector<HudMenuItem> items;
 };
 
+struct HudGaugeSource
+{
+    enum class Kind { PlayerHP, PlayerResource, PlayerCooldown };
+    Kind kind = Kind::PlayerHP;
+    std::string resource;
+    bool operator==(const HudGaugeSource&) const = default;
+};
+
 struct HudGaugeStyle
 {
     bool operator==(const HudGaugeStyle&) const = default;
@@ -78,6 +86,7 @@ struct HudWidgetStyle
     std::optional<std::string> text;
     std::optional<std::string> clockFormat;
     std::optional<HudGaugeStyle> gauge;
+    std::optional<HudGaugeSource> source;
 };
 
 struct HudSlotDesc
@@ -160,6 +169,9 @@ public:
     // DefineUI で登録。初回、再読込、各 Tick の最後に現在の部品へ適用する。
     // 第2引数の色は Layout の設定値。部品の参照はコールバック内だけで使用する。
     using TextUpdate = std::function<void(TextSpriteComponent&, const Vector3&)>;
+    // false はプレイヤー不在などで現在値が得られない状態。該当ゲージだけを隠す。
+    using GaugeReader = std::function<bool(const HudGaugeSource&, HudGauge&)>;
+    void SetGaugeReader(GaugeReader reader) { readGauge = std::move(reader); }
     using GaugeUpdate = std::function<void(HudGauge&, const Vector3&)>;
     // id は HUD のスロット ID。BindText と BindGauge は同じ ID への最後の登録を使う。
     // 対応する部品が未生成、または型が違う間はコールバックを呼ばない。
@@ -231,8 +243,11 @@ private:
         bool fixedText = false;
         std::optional<std::string> clockFormat;
         std::optional<HudGaugeStyle> gaugeStyle;
+        std::optional<HudGaugeSource> source;
+        bool available = true;
         Vector3 color{1, 1, 1};
     };
+    GaugeReader readGauge;
     std::map<std::string, Widget> widgets;
     std::function<Actor*()> createWidget;
     friend struct SceneDiagnostics;

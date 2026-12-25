@@ -500,6 +500,7 @@ private:
     std::map<std::string, std::function<void(Prefab&)>> mNPCInteractions;
     ReloadFactory mReload;
     std::unique_ptr<SceneEnvironment> mEnvironment;
+    bool ReadPlayerGauge(const HudGaugeSource& source, HudGauge& gauge);
     void UpdateHud();
     HudBindings mHud;
     std::optional<HudLayoutDesc> mCodeHud;

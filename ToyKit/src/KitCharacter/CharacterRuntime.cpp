@@ -118,6 +118,7 @@ CharacterRuntime::CharacterRuntime(Application* app, const CharacterDesc& data,
       context{body, target ? target->GetTargetHandle() : TargetHandle{}, controller}
 {
     actorId = data.id;
+    readResource = registry.readResource;
     body.BindStatus(registry.status);
     body.OnDamaged().Connect([this](const DamageEvent&) {
         controller.Damaged(body, body.IsDefeated());

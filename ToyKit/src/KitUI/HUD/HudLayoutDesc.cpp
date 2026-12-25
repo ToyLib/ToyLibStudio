@@ -22,6 +22,7 @@ constexpr std::array anchors = {
     "TopLeft", "Top", "TopRight", "Left", "Center", "Right", "BottomLeft", "Bottom", "BottomRight"
 };
 constexpr std::array stretches = {"None", "Horizontal", "Vertical", "Both"};
+constexpr std::array sources = {"PlayerHP", "PlayerResource", "PlayerCooldown"};
 constexpr std::array types = {"Panel", "Gauge", "Text", "MessageBox", "Image"};
 
 template<class T, size_t N>
@@ -93,8 +94,15 @@ HudWidgetStyle ReadWidget(const Json& data, const HudSlotDesc& slot)
     {
         invalid();
     }
-    detail::CheckKeys(data, {"color", "alpha", "text", "font", "fontSize", "clockFormat", "gauge"});
+    detail::CheckKeys(data, {"color", "alpha", "text", "font", "fontSize", "clockFormat", "gauge", "source"});
     HudWidgetStyle style;
+    if (data.contains("source"))
+    {
+        const auto& source = data.at("source");
+        detail::CheckKeys(source, {"type", "resource"});
+        style.source = HudGaugeSource{Decode<HudGaugeSource::Kind>(source.at("type"), sources),
+                                      source.value("resource", "")};
+    }
     if (data.contains("clockFormat")) style.clockFormat = data.at("clockFormat").get<std::string>();
     if (data.contains("gauge"))
     {
@@ -404,6 +412,12 @@ Json WriteSlots(const std::vector<HudSlotDesc>& slots)
             const auto& w = *slot.widget;
             // 空のオブジェクトも標準部品の生成指定。枠だけの場合はキーを作らない。
             auto& data = entry["widget"] = Json::object();
+            if (w.source)
+            {
+                auto& source = data["source"];
+                source["type"] = sources.at(static_cast<size_t>(w.source->kind));
+                if (!w.source->resource.empty()) source["resource"] = w.source->resource;
+            }
             if (w.clockFormat) data["clockFormat"] = *w.clockFormat;
             if (w.gauge)
             {
@@ -523,6 +537,13 @@ static void ValidateSlots(const HudLayoutDesc& hud)
             const auto& style = *slot.widget;
             auto invalid = [&] { throw std::runtime_error("Invalid HUD widget: " + slot.id); };
             auto unit = [](float v) { return v >= 0 && v <= 1; };
+            if (style.source)
+            {
+                const auto& source = *style.source;
+                if (slot.type != HudSlotType::Gauge || static_cast<size_t>(source.kind) >= sources.size() ||
+                    (source.kind == HudGaugeSource::Kind::PlayerHP ? !source.resource.empty() :
+                     !GearPaths::ValidId(source.resource))) invalid();
+            }
             if (style.clockFormat && (slot.type != HudSlotType::Text || style.text || style.clockFormat->empty())) invalid();
             if (style.gauge)
             {
@@ -795,8 +816,8 @@ void HudBindings::SetLayout(HudLayoutDesc layout, const UIRect& root)
     {
         SyncWidgets();
     }
-    Refresh(root);
     UpdateValues();
+    Refresh(root);
 }
 
 void HudBindings::Resize(const UIRect& root)

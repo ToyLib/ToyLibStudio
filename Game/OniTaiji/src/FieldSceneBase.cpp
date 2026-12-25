@@ -1,23 +1,10 @@
 #include "TitleScene.h"
 #include "FieldSceneBase.h"
-#include "PlayerHud.h"
-#include <utility>
 
 namespace onitaiji {
 
 void FieldSceneBase::DefineUI()
 {
-    // HUD 更新のたびに、HP はキャラクター本体、MP と待ち時間は同じ個体の魔法から取得する。
-    BindPlayerHud(Hud(), [this]() -> std::optional<PlayerHudValues> {
-        const auto magic = mMagic.lock();
-        auto* runtime = PlayerRuntime();
-        if (!magic || !runtime || !runtime->GetBody().IsActive())
-        {
-            return std::nullopt;
-        }
-        return PlayerHudValues{runtime->GetBody().GetStatus(), magic->pool.Value(),
-                               magic->pool.Max(), magic->cooldown.Progress()};
-    });
     CreateInteractionHint("InteractionHint");
     toy::MessageBoxActor::Desc box;
     box.font = StandardFont(24);
@@ -39,7 +26,6 @@ void FieldSceneBase::SpawnCharacters()
         RequestChange(TitleScene::SceneID);
         return;
     }
-    mMagic = Momotaro::Magic(*PlayerRuntime());
     mPlayer->EnableSensorDebugLines();
 }
 

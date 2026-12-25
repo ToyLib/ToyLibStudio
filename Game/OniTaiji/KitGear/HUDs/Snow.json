@@ -21,6 +21,7 @@
           },
           "type": "Gauge",
           "widget": {
+            "source": {"type": "PlayerHP"},
             "gauge": {"threshold": 0.3, "alternateColor": [0.95, 0.25, 0.2]},
             "color": [
               0.25,
@@ -45,6 +46,7 @@
           },
           "type": "Gauge",
           "widget": {
+            "source": {"type": "PlayerResource", "resource": "MP"},
             "color": [
               0.30000001192092896,
               0.550000011920929,
@@ -68,6 +70,7 @@
           },
           "type": "Gauge",
           "widget": {
+            "source": {"type": "PlayerCooldown", "resource": "MP"},
             "gauge": {"progress": true, "alternateColor": [0.55, 0.45, 0.25], "waiting": "...", "ready": "OK"},
             "color": [
               1.0,

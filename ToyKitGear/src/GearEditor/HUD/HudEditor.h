@@ -38,6 +38,7 @@ public:
     void Reload();
     void Assign(const std::string& hudID);
     std::vector<std::string> AvailableHuds() const;
+    std::vector<std::string> PlayerResources() const;
     void Save();
     HudLayoutDesc hud;
     std::vector<std::string> captureIds, capturePresets;
@@ -65,6 +66,7 @@ private:
     void MenuItems(std::vector<HudMenuItem>& items, bool pause);
     void MenuInspector(HudSlotDesc& slot);
     void WidgetInspector(HudSlotDesc& slot);
+    std::vector<std::string> resources;
     std::vector<std::string> fonts;
     std::vector<std::string> textures;
     std::string measuredTexture;

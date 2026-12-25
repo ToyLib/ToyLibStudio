@@ -1158,7 +1158,7 @@ struct Workspace final : studio::assets::Editor
             }
             ImGui::TextWrapped("%s", Tr("Tune targeting and behavior in Behavior Designer under Agent and State parameters."));
             const auto registry = rt::CharacterRegistry::ForProject(project.game, character);
-            if (IsPlayer() && (registry.playerSkillsInstalled || !character.actions.empty() || !character.resources.empty()))
+            if (IsPlayer() && (registry.readResource || !character.actions.empty() || !character.resources.empty()))
                 skills.Draw(character, registry);
             Assignment(registry);
             return;

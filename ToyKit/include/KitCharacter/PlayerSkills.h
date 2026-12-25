@@ -177,8 +177,8 @@ public:
 
     static void Install(runtime::CharacterRegistry& registry)
     {
-        if (registry.playerSkillsInstalled) throw std::invalid_argument("PlayerSkills already installed");
-        registry.playerSkillsInstalled = true;
+        if (registry.readResource) throw std::invalid_argument("PlayerSkills already installed");
+        registry.readResource = Resource;
         runtime::ResidentActions<PlayerSkills>::OnBind(registry, [](auto& bound, const auto& data, auto state) {
             state->Bind(bound, data);
         });

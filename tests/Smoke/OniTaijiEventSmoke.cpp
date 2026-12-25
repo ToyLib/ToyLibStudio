@@ -83,7 +83,12 @@ int main(int argc, char** argv)
         scene.Hud().UpdateValues();
         const auto* text = scene.Hud().Text("Clock");
         CHECK(text && text->GetText() == expected && text->GetColor() == Vector3(1,1,0));
-        CHECK(scene.Hud().Text("InteractionHint") && scene.Hud().Gauge("PlayerHP"));
+        CHECK(scene.Hud().Text("InteractionHint"));
+        for (const auto* id : {"PlayerHP", "PlayerMP", "MagicCooldown"})
+        {
+            auto* gauge = scene.Hud().Gauge(id);
+            CHECK(gauge && gauge->IsVisible() && gauge->Ratio() == 1.f);
+        }
     };
     checkClock(*field, "時刻 07 : 23");
     const auto pause = field->GetPauseMenuItems();

@@ -437,7 +437,7 @@ Application::Application() : GameApplication("OniTaiji", DisplayName, ProjectMou
 
 1. [CharacterModule](../../ToyKit/include/KitCharacter/CharacterModule.h) を継承し、必要な関数だけをオーバーライドする。RegisterActions で Action を登録し、RegisterBehaviors で C++ の型と必要 Action を対応付け、RegisterConditions で遷移条件を登録する。ID は既存の JSON・Lua と同じ完全名を指定する。
 2. コンストラクタで Register を呼ぶ。複数のモジュールを追加でき、ゲーム再起動時に同じ型は重ねない。登録用オブジェクトは登録終了時に破棄される。コールバックにモジュールの this を保存しない。
-3. 個体ごとの値は [Momotaro の実装](../../Game/OniTaiji/src/Momotaro.cpp) のように状態型の Create で生成する。シーンは生成後に Momotaro::Magic から HUD 用の弱参照を受け取る。[StarRelay](../../Game/StarRelay/Scenes/Delivery.cpp) のようにシーンの機能が必要な場合は ConfigureRuntime でサービスを渡す。
+3. 個体ごとの値は [Momotaro の実装](../../Game/OniTaiji/src/Momotaro.cpp) のように状態型の Create で生成する。HUD は更新時に CharacterRuntime::Resource で現在の個体のリソースを参照する。[StarRelay](../../Game/StarRelay/Scenes/Delivery.cpp) のようにシーンの機能が必要な場合は ConfigureRuntime でサービスを渡す。
 
 ### Designer が登録を取得する経路
 

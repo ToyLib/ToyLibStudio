@@ -1,4 +1,6 @@
 #include "HudEditor.h"
+#include "KitCharacter/CharacterFile.h"
+#include <set>
 #include "KitStudio/GearPaths.h"
 #include <algorithm>
 #include <fstream>
@@ -34,6 +36,27 @@ HudEditor::HudEditor(const fs::path& assets, const std::string& sceneID)
     }
     scene = sceneID;
     Reload();
+}
+
+// 共有 HUD では別シーンのプレイヤーが使うリソースも選択可能にする。
+std::vector<std::string> HudEditor::PlayerResources() const
+{
+    const GearPaths paths(assetRoot);
+    std::set<std::string> ids;
+    for (const auto& path : paths.Files(GearPaths::Characters, {".json"}))
+    {
+        try
+        {
+            const auto player = character::ReadCharacter(paths.Resolve(path));
+            if (player.role != CharacterRole::Player) continue;
+            for (const auto& [id, desc] : player.resources) ids.insert(id);
+        }
+        catch (const std::exception&)
+        {
+            // 編集途中のキャラクターがあっても他の候補は表示する。
+        }
+    }
+    return {ids.begin(), ids.end()};
 }
 
 std::vector<std::string> HudEditor::AvailableHuds() const

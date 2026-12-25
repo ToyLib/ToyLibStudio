@@ -214,26 +214,33 @@ void HudBindings::BindGauge(std::string id, std::function<float()> ratio)
 
 void HudBindings::UpdateValues()
 {
-    for (const auto& [id, binding] : values)
+    for (auto& [id, w] : widgets)
     {
-        const auto* w = FindWidget(id);
-        if (w && w->type == binding.type)
+        auto* owner = w.owner.Resolve();
+        if (!owner) continue;
+        // 既存のシーンが明示的に登録した値を優先し、未登録の部品は Gear の設定を読む。
+        if (auto it = values.find(id); it != values.end() && w.type == it->second.type)
         {
-            binding.update(*w);
-            if (w->gauge && w->gaugeStyle)
-            {
-                const auto& style = *w->gaugeStyle;
-                const float ratio = w->gauge->Ratio();
-                const bool alternate = style.progress ? ratio < 1.f : ratio <= style.threshold;
-                w->gauge->SetColor(alternate ? style.alternateColor : w->color);
-                if (style.progress) w->gauge->SetText(alternate ? style.waiting : style.ready);
-            }
+            w.available = true;
+            it->second.update(w);
         }
-    }
-    for (const auto& [id, w] : widgets)
-    {
-        if (!w.clockFormat || !w.text || !w.owner.Resolve()) continue;
-        auto* clock = w.owner.Resolve()->GetApp()->GetTimeOfDaySystem();
+        else if (w.source && w.gauge)
+        {
+            w.available = readGauge && readGauge(*w.source, *w.gauge);
+            if (!w.available) continue;
+        }
+        else if (!w.clockFormat) continue;
+
+        if (w.gauge && w.gaugeStyle)
+        {
+            const auto& style = *w.gaugeStyle;
+            const float ratio = w.gauge->Ratio();
+            const bool alternate = style.progress ? ratio < 1.f : ratio <= style.threshold;
+            w.gauge->SetColor(alternate ? style.alternateColor : w.color);
+            if (style.progress) w.gauge->SetText(alternate ? style.waiting : style.ready);
+        }
+        if (!w.clockFormat || !w.text) continue;
+        auto* clock = owner->GetApp()->GetTimeOfDaySystem();
         if (!clock) continue;
         auto text = *w.clockFormat;
         auto replace = [&](const std::string& token, int value) {
@@ -294,6 +301,13 @@ void HudBindings::SyncWidgets()
         w.clockFormat = style.clockFormat;
         if (w.gauge && w.gaugeStyle && w.gaugeStyle->progress && (!style.gauge || !style.gauge->progress))
             w.gauge->SetText({});
+        if (w.gauge && w.source != style.source)
+        {
+            w.gauge->SetText({});
+            w.gauge->SetRatio(0);
+        }
+        w.source = style.source;
+        w.available = !w.source;
         w.gaugeStyle = style.gauge;
         auto* owner = w.owner.Resolve();
         if (!owner)
@@ -354,6 +368,7 @@ void HudBindings::SyncWidgets()
             {
                 w.gauge = owner->CreateComponent<HudGauge>(*this, id, HudGaugeDesc{.font = font, .color = style.color},
                     [this, id] {
+                        if (!widgets.at(id).available) return false;
                         const auto it = gaugeConditions.find(id);
                         return it == gaugeConditions.end() || !it->second || it->second();
                     });

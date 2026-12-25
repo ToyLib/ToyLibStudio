@@ -33,11 +33,26 @@ void OniTaijiHudSettings()
     CHECK(rejects(title));
     for (const auto* scene : {"Field", "Snow"})
     {
+        gear::HudEditor editor(game, scene);
+        const auto resources = editor.PlayerResources();
+        CHECK(std::ranges::find(resources, "MP") != resources.end());
         auto hud = LoadSceneHud(game, scene);
         CHECK(ParseHudLayout(HudLayoutJson(hud)) == hud);
         CHECK(!hud.pauseItems.at(0).question.empty());
         auto& status = hud.slots.at(0).children;
         CHECK(status.at(2).widget->gauge->ready == "OK");
+        using Kind = HudGaugeSource::Kind;
+        CHECK(status.at(0).widget->source.value().kind == Kind::PlayerHP);
+        CHECK(status.at(1).widget->source.value().kind == Kind::PlayerResource);
+        CHECK(status.at(2).widget->source.value().kind == Kind::PlayerCooldown);
+        auto& source = status.at(1).widget->source.value();
+        CHECK(source.resource == "MP" && status.at(2).widget->source->resource == "MP");
+        source.resource.clear();
+        CHECK(rejects(hud));
+        source.resource = "MP";
+        hud.slots.at(0).widget->source = source;
+        CHECK(rejects(hud));
+        hud.slots.at(0).widget->source.reset();
         status.at(0).widget->gauge->threshold = 1.1f;
         CHECK(rejects(hud));
     }

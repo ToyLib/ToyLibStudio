@@ -1,7 +1,6 @@
 #pragma once
 
 #include "Difficulty.h"
-#include "Momotaro.h"
 #include "ToyKit.h"
 #include "KitScene/SceneLayoutDesc.h"
 #include "KitScenario/DialogueController.h"
@@ -20,9 +19,6 @@ protected:
     void ConfigureEnemySpawner(toy::kit::SpawnerDesc& desc) override;
 
     toy::kit::Character* mPlayer = nullptr; // 本体の寿命はシーン側のランタイムが管理する。
-
-    // 再生成で古いプレイヤーが破棄されたら HUD からも参照できなくなる。
-    std::weak_ptr<const toy::kit::runtime::AbilityResource> mMagic;
 
 private:
     // 初めて敵を配置するときに読み込み、同じシーン内の全 Spawner に適用する。

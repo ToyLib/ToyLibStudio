@@ -13,6 +13,7 @@
 #include "TestSupport.h"
 #include "TestBody.h"
 #include "ToyKit.h"
+#include "KitCharacter/AttackAction.h"
 #include "../../ToyKitGear/Apps/ProjectileDesigner/Editor.h"
 #include "KitProjectile/ProjectileShot.h"
 #include "KitScene/CastActor.h"
@@ -58,7 +59,6 @@ void CheckPlayerCombat(toy::Application& app)
         using FieldSceneBase::ConnectSlot;
         using FieldSceneBase::PlayerRuntime;
         using FieldSceneBase::mPlayer;
-        using FieldSceneBase::mMagic;
         toy::ConfirmDialogActor* MakePauseDialog()
         {
             toy::ConfirmDialogActor::Desc desc;
@@ -68,22 +68,22 @@ void CheckPlayerCombat(toy::Application& app)
         }
     } field;
     const auto layout = ParseHudLayout(R"({"version":1,"id":"Combat","slots":[
-        {"id":"PlayerHP","type":"Gauge","widget":{},"layout":{"size":[200,20]}},
-        {"id":"PlayerMP","type":"Gauge","widget":{},"layout":{"size":[200,20]}},
-        {"id":"MagicCooldown","type":"Gauge","widget":{},"layout":{"size":[200,20]}}
+        {"id":"PlayerHP","type":"Gauge","widget":{"source":{"type":"PlayerHP"}},"layout":{"size":[200,20]}},
+        {"id":"PlayerMP","type":"Gauge","widget":{"source":{"type":"PlayerResource","resource":"MP"}},"layout":{"size":[200,20]}},
+        {"id":"MagicCooldown","type":"Gauge","widget":{"source":{"type":"PlayerCooldown","resource":"MP"}},"layout":{"size":[200,20]}}
     ]})");
     const toy::UIRect root{Vector2::Zero, Vector2(1280,720)};
     auto gauge = [&](const char* id) { return field.Hud().Gauge(id); };
     auto cast = [&] {
         field.ProcessInput(toy::InputState::FromPressed({toy::Button::L2, toy::Button::X}));
         field.ProcessInput(toy::InputState::FromPressed({toy::Button::L2, toy::Button::X}));
-        CHECK(field.mMagic.lock()->pool.Value() == 75);
+        CHECK(field.PlayerRuntime()->Resource("MP").lock()->pool.Value() == 75);
         field.mPlayer->OnAttackActive().Emit({14});
         field.mPlayer->OnAttackActive().Emit({14});
     };
     field.Init({&app});
-    CHECK(field.mPlayer && !field.mMagic.expired());
-    auto previous = field.mMagic;
+    CHECK(field.mPlayer && !field.PlayerRuntime()->Resource("MP").expired());
+    auto previous = field.PlayerRuntime()->Resource("MP");
     auto& runtime = *field.PlayerRuntime();
     const auto& states = runtime.Machine();
     CHECK(states.Current() == "Field");
@@ -94,7 +94,7 @@ void CheckPlayerCombat(toy::Application& app)
     CHECK(states.Current() == "Dialogue" && states.Elapsed() == 0);
     runtime.SetDialogue(false);
     CHECK(states.Current() == "Battle");
-    CHECK(previous.lock() == field.mMagic.lock());
+    CHECK(previous.lock() == field.PlayerRuntime()->Resource("MP").lock());
     field.Tick(.01f);
     field.Tick(.01f);
     CHECK(states.Current() == "Field");
@@ -114,8 +114,19 @@ void CheckPlayerCombat(toy::Application& app)
     CHECK(field.mPlayer->GetStatus()->hp == 60 && gauge("PlayerHP")->Ratio() == .6f);
     CHECK(gauge("PlayerMP")->Ratio() == .77f && gauge("MagicCooldown")->Ratio() == .125f);
     field.Tick(.5f);
-    CHECK(states.Current() == "Field" && previous.lock() == field.mMagic.lock());
+    CHECK(states.Current() == "Field" && previous.lock() == field.PlayerRuntime()->Resource("MP").lock());
     CHECK(field.mPlayer->GetStatus()->hp == 60 && gauge("PlayerMP")->Ratio() == .79f);
+    // スロット名に依存せず、同じ部品の参照先をプレビュー中に差し替えられる。
+    auto draft = layout;
+    draft.slots.at(0).id = "HealthBar";
+    draft.slots.at(1).widget->source->resource = "Unknown";
+    draft.slots.at(2).widget->source = draft.slots.at(0).widget->source;
+    field.Hud().SetLayout(draft, root);
+    CHECK(!gauge("PlayerHP") && gauge("HealthBar")->Ratio() == .6f);
+    CHECK(!gauge("PlayerMP")->IsVisible() && gauge("MagicCooldown")->Ratio() == .6f);
+    field.Hud().SetLayout(layout, root);
+    CHECK(gauge("PlayerMP")->IsVisible() && gauge("PlayerMP")->Ratio() == .79f);
+    CHECK(gauge("MagicCooldown")->Ratio() == .25f);
     field.mPlayer->SetInt("maxHp", 0);
     field.Tick(.01f);
     CHECK(!field.mPlayer->IsDefeated() && !gauge("PlayerHP")->IsVisible());
@@ -182,9 +193,9 @@ void CheckPlayerSkills(toy::Application& app)
     const auto momotaro = character::ReadCharacter("Game/OniTaiji/KitGear/Characters/Momotaro.json");
     auto registry = rt::CharacterRegistry::ForProject("Game/OniTaiji", momotaro);
     rt::CharacterRuntime first(&app, momotaro, {}, nullptr, registry);
-    auto firstMp = onitaiji::Momotaro::Magic(first).lock();
+    auto firstMp = first.Resource("MP").lock();
     rt::CharacterRuntime second(&app, momotaro, {}, nullptr, registry);
-    auto secondMp = onitaiji::Momotaro::Magic(second).lock();
+    auto secondMp = second.Resource("MP").lock();
     CHECK(firstMp && secondMp && firstMp != secondMp);
     CHECK(first.GetBody().GetStatus()->hp == 100 && second.GetBody().GetStatus()->hp == 100);
     const auto heal = toy::InputState::FromPressed({toy::Button::L2, toy::Button::X});
@@ -229,7 +240,7 @@ void CheckPlayerSkills(toy::Application& app)
     skill.motion = 15;
     custom = character::ParseCharacter(character::CharacterJson(custom));
     rt::CharacterRuntime changed(&app, custom, {}, nullptr, rt::CharacterRegistry::ForProject("Game/OniTaiji", custom));
-    const auto resource = onitaiji::Momotaro::Magic(changed).lock();
+    const auto resource = changed.Resource("MP").lock();
     CHECK(resource && resource->pool.Value() == 120);
     changed.GetBody().ReceiveHit({{"damage", 70}});
     changed.ProcessInput(heal);

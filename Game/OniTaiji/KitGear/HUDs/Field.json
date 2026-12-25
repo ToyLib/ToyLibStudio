@@ -9,6 +9,7 @@
         {
           "id": "PlayerHP",
           "widget": {
+            "source": {"type": "PlayerHP"},
             "gauge": {"threshold": 0.3, "alternateColor": [0.95, 0.25, 0.2]},
             "fontSize": 18, "color": [0.25, 0.85, 0.35]},
           "label": "HP",
@@ -27,7 +28,9 @@
         },
         {
           "id": "PlayerMP",
-          "widget": {"fontSize": 18, "color": [0.3, 0.55, 1]},
+          "widget": {
+            "source": {"type": "PlayerResource", "resource": "MP"},
+            "fontSize": 18, "color": [0.3, 0.55, 1]},
           "label": "MP",
           "layout": {
             "anchor": "TopLeft",
@@ -45,6 +48,7 @@
         {
           "id": "MagicCooldown",
           "widget": {
+            "source": {"type": "PlayerCooldown", "resource": "MP"},
             "gauge": {"progress": true, "alternateColor": [0.55, 0.45, 0.25], "waiting": "...", "ready": "OK"},
             "fontSize": 18, "color": [1, 0.8, 0.2]},
           "label": "魔法",

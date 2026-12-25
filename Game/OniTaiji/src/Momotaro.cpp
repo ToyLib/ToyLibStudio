@@ -20,9 +20,4 @@ void Momotaro::RegisterActions()
     });
 }
 
-std::weak_ptr<const toy::kit::runtime::AbilityResource> Momotaro::Magic(
-    const toy::kit::runtime::CharacterRuntime& player)
-{
-    return Skills::Resource(player, "MP");
-}
 } // namespace onitaiji

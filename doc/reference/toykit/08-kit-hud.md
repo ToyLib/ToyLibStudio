@@ -116,7 +116,7 @@ Image の JSON に `"nineSlice": {"enabled": true, "border": [24, 24, 24, 24], "
 | MessageBox | 会話やナレーションの領域 | シナリオのセリフ |
 | Image | 画像を 1 枚表示する領域 | JSON の `texture` と `drawOrder` を使用 |
 
-現在値や会話本文は保存しません。例えば HP が 30% 以下のときの色変更や、魔法の待ち時間から残量を計算する処理はゲーム側に残します。色、フォント、ゲージ内部の寸法は v1 の配置データに含めていません。
+現在値や会話本文は保存しません。ゲージのデータソース、警告色、しきい値、準備状態の文言はウィジェットに保存します。
 
 ## widget
 
@@ -143,6 +143,16 @@ Kit と Gear は保存時に既定のフォント、サイズ、白色、不透�
 - Text と Gauge では `font` と `fontSize`（1〜256）を指定できます。省略時は ToyKit の標準設定を使います。
 - Text の固定文は `widget.text` に書きます。ゲームから随時更新する場合は省略します。Gauge のラベルは枠直下の `label` に書きます。
 - Image と MessageBox には `widget` を指定できません。
+
+### Gauge の widget.source
+
+| JSON | 取得する値 |
+|---|---|
+| `{"type":"PlayerHP"}` | 現在のプレイヤーの HP と最大 HP |
+| `{"type":"PlayerResource","resource":"MP"}` | リソースの残量と最大値 |
+| `{"type":"PlayerCooldown","resource":"MP"}` | リソースを共有する技の再使用までの進捗（0〜1） |
+
+`resource` にはキャラクター定義のリソース ID を使います。対象がない間はゲージを非表示にします。同じ ID に明示的な `BindGauge` がある場合はその値を優先します。`source` を省略すると従来の手動設定を使えます。
 
 ## layout
 

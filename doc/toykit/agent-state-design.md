@@ -98,30 +98,12 @@ toy::kit::CharacterCreateInfo body = toy::kit::character::MakeNPCCreateInfo(npc)
 
 **シーンが表示に必要な値を拾う。** プレイヤーの各 Behavior はゲージを知らず、HP・MP に直接代入しない。残量による判断が必要なら読み取り専用の値を参照し、技の使用や回復を要求する。HP・MP の計算をシーンの描画処理に移す必要はない。
 
-### Phase 8.6 の実装
+### プレイヤーのデータソース
 
-[PlayerControlBehavior](../../Game/OniTaiji/src/Momotaro.cpp) は初回入場で個体専用の `PlayerCombat` を起動し、`AgentContext::SetResidentUpdate` に更新を登録する。登録は Agent ごとに 1 回。現在の行動の更新後に 1 回だけ実行し、状態の退場では維持する。Agent の停止・破棄時に所有権を手放し、戦闘通知の購読も解除する。MP、詠唱、発射済みの火球、回復演出、Lua の実行環境はこの個体に属する。
+[PlayerSkills](../../ToyKit/include/KitCharacter/PlayerSkills.h) が個体ごとに MP、再使用までの時間、発射済みの弾と演出を管理する。状態を変えても個体の値は維持される。
 
-[FieldSceneBase](../../Game/OniTaiji/src/FieldSceneBase.cpp) は弱参照から戦闘データと対象の本体を解決し、[BindPlayerHud](../../Game/OniTaiji/src/PlayerHud.cpp) へ表示値を返す。対象が無効なら `ShowGaugeWhen` でゲージを隠す。HUD がない場合も戦闘処理は同じように進む。
+[IScene](../../ToyKit/src/KitScene/IScene_HUD.cpp) は HUD 更新時に現プレイヤーを解決し、HP を `GetStatus()`、残量と待ち時間を `CharacterRuntime::Resource(id)` から読む。[HUD 定義](../../Game/OniTaiji/KitGear/HUDs/Field.json) の `widget.source` で接続先を決める。HUD がない場合も戦闘処理は同じように進む。
 
-
-```text
-Field / Battle / Lua → 技・回復の要求 → 戦闘処理が検証して反映
-                                          ├─ Character の HP
-                                          └─ 個体に属する MP・待ち時間
-                    Scene が両方から値を読む ↑
-                           ↓
-                   PlayerHudValues → HudBindings
-```
-
-| 対象 | 値の所有・更新 | 読み取りと表示 |
-|---|---|---|
-| HP・最大 HP | 作品の個体値と被弾・回復処理 | Scene が Character::GetStatus() を読む |
-| MP・最大 MP・魔法の待ち時間 | OniTaiji の個体別戦闘データ。使用可否、消費、自然回復、詠唱取り消しを一度だけ実行 | Scene が戦闘データの読み取り口から残量と進捗を取得 |
-| HUD | Scene が表示用スナップショットを作成。値の正本は複製しない | PlayerHud がゲージの割合、丸め、警告色、OK 表示を決める |
-
-- 最初は OniTaiji 専用の型付き `PlayerHudValues{hp, maxHp, mp, maxMp, magicProgress}` で十分。汎用の文字列辞書や Lua の `parameters` に実行中の HP・MP を混ぜない。`parameters` は初期設定用。
-- `FieldSceneBase::mControls` は廃止した。シーン側に現在の個体を解決する読み取り口を置き、BindPlayerHud には値の取得関数かシーン内の安定した表示用データを渡す。ゲージごとに古い個体をキャプチャしない。
 - `IScene::Tick` は `mHud.UpdateValues()` の**後**に `UpdateHud()` を呼ぶ。後者で収集すると 1 フレーム遅れる。ゲーム側更新を終えてバインドを評価する時点で同一の値を読む。ポーズ中の再表示で自然回復や消費を進めない。
 - 退場・再生成で参照を解消し、対象不在ならゲージを非表示にする。再生成時は新個体の値へ切り替える。MP がないゲームや HUD のない Designer でも Behavior が動作する。
 - 状態をまたいで残す値とシーンをまたいでセーブする値は別の判断とする。Phase 8 は同一個体内での保持までを扱う。

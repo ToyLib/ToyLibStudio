@@ -41,9 +41,16 @@ public:
         }
         return {};
     }
+    // HUD からは作品固有の技や弾の型を意識せず、現在の個体のリソースを参照できる。
+    std::weak_ptr<const AbilityResource> Resource(const std::string& id) const
+    {
+        if (readResource) return readResource(*this, id);
+        return {};
+    }
     float AttackRange() const { return context.tuning.combat.attackRange; }
     const CharacterStateMachine& Machine() const { return machine; }
 private:
+    CharacterRegistry::ResourceReader readResource = nullptr;
     const char* exitReason = "Exit";
     std::string actorId;
     character::AgentSettings settings;
