@@ -3,17 +3,6 @@
 #include <map>
 
 namespace toy::kit::gear {
-enum class EventUse { Signal, Slot, Scenario, Transition };
-
-struct EventReference
-{
-    std::string name, location;
-    EventUse use;
-    EventPayload fields;
-    bool IsSignal() const { return use == EventUse::Signal || use == EventUse::Scenario; }
-    std::string Issue(const EventRegistry& registry) const;
-};
-
 // 編集中の定義は、保存するまで他の編集画面に公開しない。
 class EventCatalog
 {

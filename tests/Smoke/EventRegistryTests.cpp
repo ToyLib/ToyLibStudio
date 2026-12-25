@@ -116,6 +116,12 @@ void EventDocuments()
     flow.initial = "Play";
     flow.scenes["Play"].routes.push_back({{"Trial.Finished",{{"grade","A"}},2},"Play"});
     ValidateEventReferences(bus.Registry(), flow);
+    auto refs = CollectEventReferences(flow);
+    CHECK(refs.size() == 1 && refs.front().count == 2 && !refs.front().IsSignal());
+    refs.front().count = 0;
+    CHECK(!refs.front().Issue(bus.Registry()).empty());
+    auto signals = CollectEventReferences(scenario.Build());
+    CHECK(signals.size() == 1 && signals.front().IsSignal() && signals.front().Issue(bus.Registry()).empty());
     auto numeric = flow;
     numeric.scenes.at("Play").routes.front().when.filter = {{"time",3}};
     const auto path = game / "KitGear/GameFlow.json";

@@ -64,6 +64,11 @@ void EventDefinitions()
     try { catalog.Save(); }
     catch (const std::invalid_argument&) { rejected = true; }
     CHECK(rejected && ProjectEvents(game).Find("Test.Choice"));
+    std::ofstream(game/"KitGear/Scenarios/Talk.json") << "{";
+    rejected = false;
+    try { catalog.Save(); }
+    catch (const std::invalid_argument&) { rejected = true; }
+    CHECK(rejected && !catalog.errors.empty() && ProjectEvents(game).Find("Test.Choice"));
     fs::remove_all(game);
 }
 

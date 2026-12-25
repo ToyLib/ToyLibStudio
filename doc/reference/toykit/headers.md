@@ -50,7 +50,7 @@
 | [`KitCharacter/BehaviorData.h`](../../../ToyKit/include/KitCharacter/BehaviorData.h) | `FleeSettings`, `CompanionDesc`, `BehaviorArgs`, `StateDefinition`, `AgentSettings`, `StateTuning`, `BehaviorParameter` | 個別 |
 | [`KitCharacter/Character.h`](../../../ToyKit/include/KitCharacter/Character.h) | `Character` | 直接 |
 | [`KitCharacter/CharacterAPIExporter.h`](../../../ToyKit/include/KitCharacter/CharacterAPIExporter.h) | `CharacterAPIExporter` | 個別 |
-| [`KitCharacter/CharacterBehavior.h`](../../../ToyKit/include/KitCharacter/CharacterBehavior.h) | `Operation`, `Transition`, `Phase`, `CharacterStateMachine`, `Observation`, `Condition`, `Rule`, `RuleBasedAgent`, `ActionResult`, `WalkOffset`, `LightSwitch`, `MotionRequest`, `ActionRequest`, `ActionHandler`, `ActionHandle`, `ActionStatus`, `ActionRun`, `ActionInstance`, `ActionPolicy`, `ActionSpec`, `ActionController`, `ActionReceipt`, `BehaviorContext`, `Behavior`, `StateGraph` | 個別 |
+| [`KitCharacter/CharacterBehavior.h`](../../../ToyKit/include/KitCharacter/CharacterBehavior.h) | `Operation`, `Transition`, `Phase`, `CharacterStateMachine`, `TransitionTrigger`, `Observation`, `Condition`, `Rule`, `RuleBasedAgent`, `ActionResult`, `WalkOffset`, `LightSwitch`, `MotionRequest`, `ActionRequest`, `ActionHandler`, `ActionHandle`, `ActionStatus`, `ActionRun`, `ActionInstance`, `ActionPolicy`, `ActionSpec`, `ActionController`, `ActionReceipt`, `BehaviorContext`, `Behavior`, `StateGraph` | 個別 |
 | [`KitCharacter/CharacterCatalog.h`](../../../ToyKit/include/KitCharacter/CharacterCatalog.h) | `CharacterEntry`, `CharacterCatalog` | 直接 |
 | [`KitCharacter/CharacterCombat.h`](../../../ToyKit/include/KitCharacter/CharacterCombat.h) | `AttackTiming`, `CharacterCombat` | 個別 |
 | [`KitCharacter/CharacterCreateInfo.h`](../../../ToyKit/include/KitCharacter/CharacterCreateInfo.h) | `CharacterStatus`, `CharacterStatusRules`, `CharacterCreateInfo` | 直接 |
@@ -91,7 +91,7 @@
 | [`KitEvent/Event.h`](../../../ToyKit/include/KitEvent/Event.h) | `EventSource`, `EventValue`, `EventPayload`, `Event` | 個別 |
 | [`KitEvent/EventBus.h`](../../../ToyKit/include/KitEvent/EventBus.h) | `Slot`, `Connection`, `EventBus` | 直接 |
 | [`KitEvent/EventDesc.h`](../../../ToyKit/include/KitEvent/EventDesc.h) | `EventFieldType`, `EventFieldDesc`, `EventDesc` | 個別 |
-| [`KitEvent/EventDocument.h`](../../../ToyKit/include/KitEvent/EventDocument.h) | `EventDocument`, `EventFile` | 直接 |
+| [`KitEvent/EventDocument.h`](../../../ToyKit/include/KitEvent/EventDocument.h) | `EventDocument`, `EventFile`, `EventUse`, `EventReference` | 直接 |
 | [`KitEvent/EventFilter.h`](../../../ToyKit/include/KitEvent/EventFilter.h) | `EventFilter` | 直接 |
 | [`KitEvent/EventRegistry.h`](../../../ToyKit/include/KitEvent/EventRegistry.h) | `EventRegistry` | 直接 |
 | [`KitEvent/EventScope.h`](../../../ToyKit/include/KitEvent/EventScope.h) | `EventScope` | 個別 |

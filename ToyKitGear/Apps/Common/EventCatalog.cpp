@@ -12,18 +12,6 @@
 namespace toy::kit::gear {
 namespace fs = std::filesystem;
 
-std::string EventReference::Issue(const EventRegistry& registry) const
-{
-    try
-    {
-        const auto& desc = registry.Get(name);
-        if (use == EventUse::Scenario) registry.Validate(registry.Make(name, fields));
-        if (use == EventUse::Transition) desc.ValidateConditions(fields);
-        return {};
-    }
-    catch (const std::exception& e) { return e.what(); }
-}
-
 void EventCatalog::Open(const fs::path& game)
 {
     EventCatalog next;
@@ -100,49 +88,29 @@ void EventCatalog::Scan()
         try { read(location); }
         catch (const std::exception& e) { errors.push_back(location + ": " + e.what()); }
     };
-    auto transitions = [&](const std::string& where, const EventFilter& when) {
-        references.push_back({when.event, where, EventUse::Transition, when.filter});
+    auto collect = [&](const std::string& file, const auto& data) {
+        for (auto& ref : CollectEventReferences(data))
+        {
+            ref.location = file + " / " + ref.location;
+            references.push_back(std::move(ref));
+        }
     };
     const auto flow = gear / "GameFlow.json";
-    if (fs::exists(flow)) inspect(flow, [&](const auto& file) {
-        const auto data = FlowDefinition::Load(flow);
-        for (const auto& [id,node] : data.scenes)
-            for (const auto& route : node.routes)
-                transitions(file+" / "+id+" → "+route.target, route.when);
-    });
+    if (fs::exists(flow)) inspect(flow, [&](const auto& file) { collect(file, FlowDefinition::Load(flow)); });
     for (const auto& entry : ScanScenarios(paths.Directory(GearPaths::Scenarios)))
         inspect(entry.file, [&](const auto& file) {
             if (!entry.error.empty()) throw std::runtime_error(entry.error);
-            const auto data = LoadScenario(entry.file);
-            for (const auto& [id,line] : data.lines)
-                for (size_t i = 0; i < line.routes.size(); ++i)
-                {
-                    const auto& route = line.routes[i];
-                    if (!route.event.empty())
-                        references.push_back({route.event,file+" / "+id+" #"+std::to_string(i+1),
-                                              EventUse::Scenario, route.payload});
-                }
+            collect(file, LoadScenario(entry.file));
         });
     for (const auto& key : paths.Files(GearPaths::Scenes,{".json"}))
     {
         const auto path = paths.Resolve(key);
         if (path.filename() != "Phases.json") continue;
-        inspect(path, [&](const auto& file) {
-            const auto data = ReadPhases(path);
-            for (const auto& [id,phase] : data.phases)
-                for (const auto& route : phase.transitions)
-                    transitions(file+" / "+id+" → "+route.next, route.when);
-        });
+        inspect(path, [&](const auto& file) { collect(file, ReadPhases(path)); });
     }
-    auto graph = [&](const std::string& file, const runtime::StateGraph& data) {
-        for (const auto& r : data.transitions)
-            if (r.IsEvent())
-                references.push_back({r.name,
-                                      file+" / "+r.from+" → "+r.to, EventUse::Slot,{}});
-    };
     inspect(gear / "Generated/CharacterAPI.json", [&](const auto&) {
         auto catalog = runtime::CharacterRegistry::ForProject(root, {});
-        for (const auto& [id,data] : catalog.nativeGraphs) graph("C++ / "+id, data);
+        for (const auto& [id,data] : catalog.nativeGraphs) collect("C++ / "+id, data);
     });
     for (const auto& entry : fs::recursive_directory_iterator(root))
     {
@@ -150,7 +118,7 @@ void EventCatalog::Scan()
         if (entry.is_symlink() || !entry.is_regular_file()) continue;
         const auto ext = path.extension();
         if (ext == ".json" && path.parent_path() == gear / "StateGraphs")
-            inspect(path, [&](const auto& file) { graph(file, runtime::ReadDefinition(path)); });
+            inspect(path, [&](const auto& file) { collect(file, runtime::ReadDefinition(path)); });
         else if (ext == ".cpp" || ext == ".h" || ext == ".hpp" || ext == ".lua")
             inspect(path, [&](const auto& file) { ScanSource(path,file,references); });
     }
@@ -164,6 +132,11 @@ void EventCatalog::Save()
     EventRegistry candidate;
     file.data.RegisterInto(candidate);
     Scan();
+    // 走査できないファイルがある間も、未定義イベントを補う追加は許可する。
+    if (!errors.empty())
+        for (const auto& [name, desc] : saved.Definitions())
+            if (!candidate.Find(name) || candidate.Get(name) != desc)
+                throw std::invalid_argument("Incomplete event reference scan: " + errors.front());
     for (const auto& ref : references)
     {
         const auto issue = ref.Issue(candidate);

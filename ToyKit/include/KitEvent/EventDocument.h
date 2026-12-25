@@ -39,8 +39,27 @@ private:
     EventDocument baseline;
 };
 
-void ValidateEventReferences(const EventRegistry&, const FlowDefinition&);
-void ValidateEventReferences(const EventRegistry&, const PhaseDocument&);
-void ValidateEventReferences(const EventRegistry&, const ScenarioDesc&);
-void ValidateEventReferences(const EventRegistry&, const runtime::StateGraph&);
+enum class EventUse { Signal, Slot, Scenario, Transition };
+
+struct EventReference
+{
+    std::string name, location;
+    EventUse use;
+    EventPayload fields;
+    int count = 1;
+    void Validate(const EventRegistry& registry) const;
+    bool IsSignal() const { return use == EventUse::Signal || use == EventUse::Scenario; }
+    std::string Issue(const EventRegistry& registry) const;
+};
+
+std::vector<EventReference> CollectEventReferences(const FlowDefinition&);
+std::vector<EventReference> CollectEventReferences(const PhaseDocument&);
+std::vector<EventReference> CollectEventReferences(const ScenarioDesc&);
+std::vector<EventReference> CollectEventReferences(const runtime::StateGraph&);
+
+template<class Document>
+void ValidateEventReferences(const EventRegistry& registry, const Document& data)
+{
+    for (const auto& ref : CollectEventReferences(data)) ref.Validate(registry);
+}
 }
