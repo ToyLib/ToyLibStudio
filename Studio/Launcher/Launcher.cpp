@@ -1,4 +1,4 @@
-#include "Launcher/ToolSession.h"
+#include "Launcher/SessionFiles.h"
 #include "GearUI/Text.h"
 #include "Launcher/Launcher.h"
 #include "GearDebug/DebugMonitor.h"
@@ -193,6 +193,21 @@ std::unique_ptr<Application> CreateLauncherApplication(
 {
     auto& options = GetLaunchOptions();
     toolLock.reset();
+    if (options.toolProcess)
+    {
+        const auto dir = launcher::RunningBinary().parent_path();
+        if (launcher::GenerationName(launcher::PathArgument(dir.filename())))
+        {
+            auto lease = dir;
+            lease += ".lock";
+            static ProcessLock session(lease, true);
+            if (!session.Locked() || !std::filesystem::is_regular_file(dir / ".ready")) return nullptr;
+        }
+    }
+    else if (std::any_of(games.begin(), games.end(), [](const auto& game) { return game.isTool; }))
+    {
+        launcher::CollectSessions(launcher::RunningBinary());
+    }
     const auto nextGame = std::exchange(options.nextGame, {});
     auto asset = std::exchange(launcher::AssetLaunch::Current(), {});
     if (games.empty())

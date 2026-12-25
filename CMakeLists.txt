@@ -1057,6 +1057,16 @@ add_custom_command(
     VERBATIM
 )
 
+if(TOY_BUILD_STUDIO AND NOT TOY_KIT_GAME AND NOT CMAKE_CROSSCOMPILING)
+    foreach(target IN ITEMS ${GAME_TARGET} PrepareRun)
+        add_custom_command(TARGET ${target} POST_BUILD
+            COMMAND "${CMAKE_COMMAND}" "-DROOT=${CMAKE_SOURCE_DIR}"
+                "-DBINARY=$<TARGET_FILE:${GAME_TARGET}>" "-DCONFIG=$<CONFIG>"
+                -P "${CMAKE_SOURCE_DIR}/cmake/StageToolSession.cmake"
+            VERBATIM)
+    endforeach()
+endif()
+
 if(NOT CMAKE_CROSSCOMPILING)
     add_executable(CharacterAPI tools/Scripts/CharacterAPI.cpp)
     target_link_libraries(CharacterAPI PRIVATE ToyKit)

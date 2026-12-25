@@ -140,6 +140,7 @@
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				Scripts/CharacterAPI.cpp,
+				Sessions,
 			);
 			target = 7EDCE89F2ED72F7F0069EE3D /* ToyLibStudio */;
 		};
@@ -371,6 +372,7 @@
 				7E67DADB2F3F9784009D7BE5 /* Run Script */,
 				7EDCE89D2ED72F7F0069EE3D /* Frameworks */,
 				7EDCE89E2ED72F7F0069EE3D /* CopyFiles */,
+				B705000000000000000001F1 /* Mark linked Gear build */,
 			);
 			buildRules = (
 			);
@@ -540,6 +542,18 @@
 /* End PBXProject section */
 
 /* Begin PBXShellScriptBuildPhase section */
+		B705000000000000000001F1 /* Mark linked Gear build */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = ();
+			inputPaths = ("$(TARGET_BUILD_DIR)/$(EXECUTABLE_PATH)",);
+			name = "Mark linked Gear build";
+			outputPaths = ("$(TARGET_TEMP_DIR)/GearLinked",);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "touch \"$SCRIPT_OUTPUT_FILE_0\"";
+		};
 		7E67DADB2F3F9784009D7BE5 /* Run Script */ = {
 			isa = PBXShellScriptBuildPhase;
 			alwaysOutOfDate = 1;
