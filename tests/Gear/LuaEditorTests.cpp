@@ -117,6 +117,22 @@ void RunLuaEditorTests()
     io.AddInputCharactersUTF8("(");
     frame();
     CHECK(text == "-- (");
+    for (const std::string value : {"-- )", "--[[)]]", "[=[)]=]", "\" )\"", "--[[\n)\n]]"})
+    {
+        auto pos = value.find(')');
+        open(value,pos);
+        io.AddInputCharactersUTF8(")");
+        frame();
+        CHECK(text == std::string(value).insert(pos,")"));
+    }
+    open("()",1);
+    io.AddInputCharactersUTF8(")");
+    frame();
+    CHECK(text == "()" && editor.Cursor() == 2);
+    open("--[[\n\n]]",5);
+    io.AddInputCharactersUTF8("(");
+    frame();
+    CHECK(text == "--[[\n(\n]]");
     language.complete = [](std::string_view text, size_t p, const auto&) {
         LuaCandidates list;
         for (auto name : {"test","toy"})

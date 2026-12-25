@@ -151,7 +151,7 @@ inline void Edit(ImGuiInputTextCallbackData& d, const LuaSource& source, char ke
         const auto* literal = LiteralAt(source,a);
         const bool closingQuote = k >= 6 && literal && literal->kind == LuaSource::Kind::String &&
                                   literal->closed && literal->end == size_t(a+1);
-        if (a == b && size_t(a) < t.size() && t[a] == key && (k%2 || closingQuote))
+        if (a == b && size_t(a) < t.size() && t[a] == key && ((!literal && k%2) || closingQuote))
             d.CursorPos = d.SelectionStart = d.SelectionEnd = a+1;
         else if (k%2 || literal)
             Replace(d,a,b,std::string(1,key),a+1,a+1);
