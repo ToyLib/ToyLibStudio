@@ -33,6 +33,9 @@ struct FlowEditor
     int connecting = -1, focusRoute = -1;
     std::string openScene;
     ImVec2 pan{};
+    ImVec2 lastPan{}, canvasOffset{}, manualExtent{};
+    bool resetScroll = true;
+    static constexpr float nodeWidth = 185, rowHeight = 29, headerHeight = 36;
 
     fs::path File() const { return project.game / "KitGear/GameFlow.json"; }
 
@@ -54,6 +57,7 @@ struct FlowEditor
         original.reset();
         flow = {};
         pan = {};
+        resetScroll = true;
         selected.clear();
         openScene.clear();
         newID.clear();
@@ -213,17 +217,55 @@ struct FlowEditor
         }
     }
 
+    // 負の座標も含めてスクロール領域を決める。表示位置はノード座標に書き戻さない。
+    void DrawCanvas()
+    {
+        constexpr float margin = 32;
+        ImVec2 offset{std::max(0.f,pan.x),std::max(0.f,pan.y)};
+        ImVec2 extent{1,1};
+        for (const auto& [id,node] : flow.scenes)
+        {
+            offset.x = std::max(offset.x,margin-node.x);
+            offset.y = std::max(offset.y,margin-node.y);
+            extent.x = std::max(extent.x,node.x+nodeWidth+margin);
+            extent.y = std::max(extent.y,node.y+headerHeight+rowHeight*node.routes.size()+margin);
+        }
+        // 背景ドラッグやフォーカス移動で指定した位置まで余白を確保する。
+        const auto size = ImGui::GetContentRegionAvail();
+        const auto padding = ImGui::GetStyle().WindowPadding;
+        const bool moveX = resetScroll || pan.x != lastPan.x;
+        const bool moveY = resetScroll || pan.y != lastPan.y;
+        if (moveX) manualExtent.x = pan.x < 0 ? size.x-2*padding.x-pan.x : 0;
+        if (moveY) manualExtent.y = pan.y < 0 ? size.y-2*padding.y-pan.y : 0;
+        ImGui::SetNextWindowContentSize({std::max(extent.x,manualExtent.x)+offset.x,
+                                         std::max(extent.y,manualExtent.y)+offset.y});
+        // 通常フレームはホイールとスクロールバーの入力を ImGui に任せる。
+        ImGui::SetNextWindowScroll({
+            moveX || offset.x != canvasOffset.x ? offset.x-pan.x : -1.f,
+            moveY || offset.y != canvasOffset.y ? offset.y-pan.y : -1.f});
+        canvasOffset = offset;
+        if (ImGui::BeginChild("Canvas",{},true,ImGuiWindowFlags_HorizontalScrollbar))
+        {
+            resetScroll = false;
+            lastPan = pan = {offset.x-ImGui::GetScrollX(),offset.y-ImGui::GetScrollY()};
+            Canvas();
+        }
+        ImGui::EndChild();
+    }
+
     // シーンと遷移を図として描き、キャンバス上の操作を選択や配置に反映する。
     void Canvas()
     {
         const auto origin = ImGui::GetCursorScreenPos();
-        ImGui::InvisibleButton("graph", ImGui::GetContentRegionAvail());
+        const auto content = ImGui::GetContentRegionAvail();
+        const auto size = ImGui::GetWindowSize();
+        ImGui::InvisibleButton("graph",{std::max(content.x,size.x),std::max(content.y,size.y)});
         auto* draw = ImGui::GetWindowDrawList();
         const auto mouse = ImGui::GetMousePos();
         const auto delta = ImGui::GetIO().MouseDelta;
-        constexpr float width = 185, row = 29;
+        constexpr float width = nodeWidth, row = rowHeight;
         constexpr auto mint = IM_COL32(95,226,190,255);
-        auto pos = [&](const auto& n) { return ImVec2(origin.x+pan.x+n.x, origin.y+pan.y+n.y); };
+        auto pos = [&](const auto& n) { return ImVec2(origin.x+canvasOffset.x+n.x, origin.y+canvasOffset.y+n.y); };
         auto port = [&](ImVec2 a, int i) { return ImVec2(a.x+width, a.y+45+i*row); };
         auto link = [&](ImVec2 a, ImVec2 b, ImU32 color) {
             draw->AddBezierCubic(a,{a.x+75,a.y},{b.x-75,b.y},b,color,2);
@@ -235,7 +277,7 @@ struct FlowEditor
         {
             auto a = pos(n);
             if (ImGui::IsItemHovered() && mouse.x >= a.x && mouse.x <= a.x+width+8 &&
-                mouse.y >= a.y && mouse.y <= a.y+36+row*n.routes.size())
+                mouse.y >= a.y && mouse.y <= a.y+headerHeight+row*n.routes.size())
             {
                 hover = id;
                 socket = -1;
@@ -303,7 +345,7 @@ struct FlowEditor
         for (const auto& [id,n] : flow.scenes)
         {
             auto a = pos(n);
-            ImVec2 b{a.x+width,a.y+36+row*n.routes.size()};
+            ImVec2 b{a.x+width,a.y+headerHeight+row*n.routes.size()};
             draw->AddRectFilled(a,b,IM_COL32(34,45,59,255),6);
             draw->AddRect(a,b,id == selected || hover == id ? mint : IM_COL32(87,112,138,255),6);
             draw->PushClipRect(a,b,true);
@@ -370,6 +412,7 @@ struct FlowEditor
         if (ImGui::Button("Reset view"))
         {
             pan = {};
+            resetScroll = true;
         }
         ImGui::SameLine();
         ImGui::TextUnformatted(Dirty() ? "GameFlow.json *" : "GameFlow.json");
@@ -380,11 +423,7 @@ struct FlowEditor
             Inspector();
             ImGui::EndChild();
             ImGui::SameLine();
-            if (ImGui::BeginChild("Canvas",{},true,ImGuiWindowFlags_NoScrollbar))
-            {
-                Canvas();
-            }
-            ImGui::EndChild();
+            DrawCanvas();
         }
     }
 };

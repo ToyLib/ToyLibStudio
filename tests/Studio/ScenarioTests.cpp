@@ -5,6 +5,7 @@
 #include "KitEvent/EventDocument.h"
 #include "FlowDesigner/Document.h"
 #include "FlowDesigner/Workspace.h"
+#include <imgui_internal.h>
 #include "KitScenario/ScenarioPlayer.h"
 #include "TestBody.h"
 #include "../../ToyKit/src/KitScript/LuaCallback.h"
@@ -356,6 +357,41 @@ void IntegratedWorkspace()
         ImGui::Render();
         CHECK(ImGui::GetDrawData()->TotalVtxCount > 0);
     };
+    draw();
+    // 表示領域を超えるグラフは両軸をスクロールでき、保存対象の座標は変わらない。
+    draw();
+    ImGuiWindow* canvas = nullptr;
+    for (auto* window : ctx->Windows)
+        if (window->Active && std::string_view(window->Name).find("/Canvas") != std::string_view::npos)
+            canvas = window;
+    CHECK(canvas && canvas->ScrollMax.x > 0 && canvas->ScrollMax.y == 0);
+    io.DisplaySize = {1000,420};
+    draw();
+    draw();
+    CHECK(canvas->ScrollbarX && canvas->ScrollbarY);
+    io.AddMousePosEvent(canvas->InnerRect.GetCenter().x,canvas->InnerRect.GetCenter().y);
+    draw();
+    io.AddMouseWheelEvent(0,-1);
+    draw();
+    draw();
+    CHECK(canvas->Scroll.y > 0 && work.flow.pan.y < 0);
+    ImGui::SetScrollX(canvas,canvas->ScrollMax.x);
+    draw();
+    CHECK(canvas->Scroll.x > 0 && work.flow.pan.x < 0 && !work.FlowDirty());
+    const auto& fieldNode = work.flow.flow.scenes.at("Field");
+    io.AddMousePosEvent(canvas->InnerRect.Min.x + canvas->WindowPadding.x + fieldNode.x + work.flow.pan.x + 40,
+                        canvas->InnerRect.Min.y + canvas->WindowPadding.y + fieldNode.y + work.flow.pan.y + 12);
+    draw();
+    io.AddMouseButtonEvent(0,true);
+    draw();
+    io.AddMouseButtonEvent(0,false);
+    draw();
+    CHECK(work.flow.selected == "Field" && !work.FlowDirty());
+    io.DisplaySize = {1800,900};
+    draw();
+    draw();
+    CHECK(!canvas->ScrollbarX && !canvas->ScrollbarY && !work.FlowDirty());
+    io.DisplaySize = {1280,800};
     draw();
     work.flow.flow.scenes.at("Field").x += 25;
     work.flow.selected = work.flow.openScene = "Field";
