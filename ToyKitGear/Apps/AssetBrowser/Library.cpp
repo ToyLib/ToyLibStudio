@@ -145,7 +145,7 @@ std::string Library::Designer(const Path& file) const
     auto folder = logical.parent_path();
     if (logical == "KitGear/GameFlow.json")
     {
-        return "FlowDesigner";
+        return "GameFlowDesigner";
     }
     if (!Folder(logical).empty())
     {
@@ -153,7 +153,7 @@ std::string Library::Designer(const Path& file) const
     }
     if (Inside(folder, "KitGear/Scenarios") || (Inside(folder, "KitGear/Scenes") && logical.filename() == "Phases.json"))
     {
-        return "FlowDesigner";
+        return "GameFlowDesigner";
     }
     if (folder.parent_path() == "KitGear/Scenes" && file.filename() == "Layout.json")
     {

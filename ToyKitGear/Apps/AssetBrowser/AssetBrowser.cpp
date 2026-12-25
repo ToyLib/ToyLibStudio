@@ -3,8 +3,7 @@
 #include "Thumbnails.h"
 #include "CharacterDesigner/Project.h"
 #include "GearUI/ImGuiSystem.h"
-#include "Launcher/AssetLaunch.h"
-#include "Engine/Core/ApplicationEntry.h"
+#include "Launcher/ToolProcess.h"
 #include "Camera/CameraManager.h"
 #include "Graphics/Mesh/SkeletalMeshComponent.h"
 #include "Physics/BoundingVolumeComponent.h"
@@ -23,7 +22,6 @@ using toy::kit::gear::Tr;
 namespace game_entry::AssetBrowser {
 using namespace studio::assets;
 using studio::Utf8;
-using toy::launcher::AssetLaunch;
 namespace fs = std::filesystem;
 
 static void SDLCALL FileChosen(void* data, const char* const* paths, int)
@@ -216,16 +214,12 @@ struct Application::Workspace
         auto tool = library->Designer(selected);
         if (!tool.empty())
         {
-            AssetLaunch::Current() = {library->project.game,logical};
-            toy::GetLaunchOptions().nextGame = tool;
-            SDL_Event quit{};
-            quit.type = SDL_EVENT_QUIT;
-            if (!SDL_PushEvent(&quit))
-            {
-                toy::GetLaunchOptions().nextGame.clear();
-                AssetLaunch::Current() = {};
-                throw std::runtime_error(SDL_GetError());
-            }
+            const auto game = Utf8(library->project.game.filename());
+            if (tool == game)
+                toy::launcher::StartProcess("GameApp", {"--game",game,"--project",Utf8(library->project.game),
+                                                        "--asset",Utf8(logical)});
+            else
+                toy::launcher::StartProcess(tool, {"--root",Utf8(fs::current_path()),"--game",game,"--asset",Utf8(logical)});
             return;
         }
         auto* assets = app.GetAssetManager();
@@ -905,7 +899,7 @@ struct Application::Workspace
     }
 };
 
-Application::Application() = default;
+Application::Application(studio::ToolRequest request) : launch(std::move(request)) {}
 Application::~Application() = default;
 void Application::InitGame()
 {
@@ -914,6 +908,18 @@ void Application::InitGame()
     GetRenderer()->GetLightingManager()->SetDirectionalLight({
         .Position=Vector3(-4,8,5), .DiffuseColor=Vector3(.65f,.65f,.65f), .SpecColor=Vector3(.2f,.2f,.2f)});
     browser = std::make_unique<Workspace>(*this);
+    if (!launch.game.empty())
+    {
+        browser->OpenGame(launch.game);
+        if (!launch.logical.empty())
+        {
+            auto file = browser->library->project.Paths().Resolve(launch.logical);
+            browser->Navigate(file.parent_path());
+            browser->selected = file;
+            for (const auto& item : browser->library->entries)
+                if (item.file == file) browser->kind = item.kind;
+        }
+    }
 }
 void Application::UpdateGame(float) { browser->Update(); }
 void Application::ShutdownGame()

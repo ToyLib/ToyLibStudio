@@ -1,4 +1,5 @@
 #pragma once
+#include "Common/ToolRequest.h"
 #include "Engine/Core/Application.h"
 #include <memory>
 
@@ -7,9 +8,10 @@ namespace game_entry::AssetBrowser {
 class Application final : public toy::Application
 {
 public:
-    Application();
+    explicit Application(studio::ToolRequest request = {});
     ~Application() override;
 private:
+    studio::ToolRequest launch;
     const char* GetGameWindowTitle() const override { return "ToyKit Asset Browser"; }
     void InitGame() override;
     void UpdateGame(float) override;

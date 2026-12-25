@@ -56,16 +56,16 @@ void RunAssetBrowserTests()
     CHECK(std::any_of(lib.entries.begin(),lib.entries.end(),[&](const auto& e) {
         return e.file == model && e.kind == Kind::Model;
     }));
-    CHECK(lib.Designer(root / "Scenes/Room/Phases.json") == "FlowDesigner");
-    CHECK(lib.Designer(root / "Scenarios/Intro.json") == "FlowDesigner");
-    CHECK(lib.Designer(root / "Scenarios/Chapter1/Intro.json") == "FlowDesigner");
+    CHECK(lib.Designer(root / "Scenes/Room/Phases.json") == "GameFlowDesigner");
+    CHECK(lib.Designer(root / "Scenarios/Intro.json") == "GameFlowDesigner");
+    CHECK(lib.Designer(root / "Scenarios/Chapter1/Intro.json") == "GameFlowDesigner");
     CHECK(lib.Designer(root / "Scenes/Room/Layout.json") == "Example");
     CHECK(lib.Designer(root / "Terrain/Test.terrain.json") == "AssetDesigner");
     CHECK(lib.Designer(root / "Characters/Guide.json") == "AssetDesigner");
     CHECK(lib.Designer(root / "Objects/Props/Box.json") == "AssetDesigner");
     CHECK(lib.Designer(root / "Particles/Flame.json") == "AssetDesigner");
     CHECK(lib.Designer(root / "Projectiles/Orb.json") == "AssetDesigner");
-    CHECK(lib.Designer(root / "GameFlow.json") == "FlowDesigner");
+    CHECK(lib.Designer(root / "GameFlow.json") == "GameFlowDesigner");
     CHECK(lib.Designer(source).empty());
     auto dir = lib.Create(root / "Art/Images","Terrain");
     auto file = lib.Create(dir,"Grass.PNG",source);

@@ -70,3 +70,4 @@ set(asset_editors
     "${studio_root}/ProjectileDesigner/ProjectileDesigner.cpp"
     "${studio_root}/TerrainDesigner/TerrainDesigner.cpp")
 add_gear_app(AssetDesigner AssetDesigner ${asset_editors})
+add_gear_app(AssetBrowser AssetBrowser "${studio_root}/AssetBrowser/AssetBrowser.cpp")

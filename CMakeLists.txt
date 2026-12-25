@@ -994,6 +994,7 @@ add_dependencies(VulkanShaders ProjectShaders)
 if(TARGET GameFlowDesigner)
     add_dependencies(GameFlowDesigner VulkanShaders)
     add_dependencies(AssetDesigner VulkanShaders)
+    add_dependencies(AssetBrowser VulkanShaders)
 endif()
 
 make_runtime_copy_commands(runtime_copy_commands "${RUNTIME_OUTPUT_DIR}")
