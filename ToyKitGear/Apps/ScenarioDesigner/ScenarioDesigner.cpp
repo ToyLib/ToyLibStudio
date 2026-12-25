@@ -188,7 +188,7 @@ struct ScenarioDesigner::Workspace
     void Switch(fs::path path, fs::path prefer = {})
     {
         auto directory = studio::Project{path}.Scenarios();
-        auto list = Scan(directory);
+        auto list = ScanScenarios(directory);
         cameras = CameraOptions::Scan(path);
         environments = ScanEnvironments(path);
         game = std::move(path);
@@ -233,7 +233,7 @@ struct ScenarioDesigner::Workspace
             doc.Save();
             if (creating)
             {
-                entries = Scan(doc.file.parent_path());
+                entries = ScanScenarios(doc.file.parent_path());
             }
             status = Tr("Saved  ") + Utf8(doc.file.filename());
         });
@@ -1059,7 +1059,7 @@ struct ScenarioDesigner::Workspace
         if (ImGui::Button(Label("Save")) || (ImGui::GetIO().KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_S,false)))
         {
             Try([&] {
-                phases.draft.Save(Scan(scenarioDirectory));
+                phases.draft.Save(ScanScenarios(scenarioDirectory));
                 status = Tr("Saved  ") + Utf8(phases.draft.file);
             });
         }
@@ -1085,7 +1085,7 @@ struct ScenarioDesigner::Workspace
         if (ImGui::Button(Label("Reload")) && !game.empty())
         {
             Request([this] {
-                entries = Scan(scenarioDirectory);
+                entries = ScanScenarios(scenarioDirectory);
                 cameras = CameraOptions::Scan(game);
                 environments = ScanEnvironments(game);
                 if (!doc.file.empty() && fs::exists(doc.file)) Open(doc.file);

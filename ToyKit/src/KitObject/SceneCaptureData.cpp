@@ -1,3 +1,4 @@
+#include "../JsonDocument.h"
 #include "KitObject/SceneCaptureData.h"
 #include "KitStudio/GearPaths.h"
 #include "Engine/Core/Actor.h"
@@ -143,29 +144,16 @@ SceneCaptureData ReadCapture(const std::filesystem::path& file)
     return d;
 }
 
-void SaveCapture(const std::filesystem::path& file, const SceneCaptureData& data, const std::string& original)
+void SaveCapture(const std::filesystem::path& file, const SceneCaptureData& data, const SceneCaptureData* original)
 {
     auto j = Json::parse(CaptureJson(data));
     if (Decode(j).id != file.stem())
     {
         throw std::invalid_argument("Capture ID must match filename");
     }
-    if (original.empty())
-    {
-        if (!JsonHelper::CreateNewFile(file, j))
-        {
-            throw std::runtime_error("Cannot create capture. Check ID.");
-        }
-        return;
-    }
-    if (CaptureJson(ReadCapture(file)) != original)
-    {
-        throw std::runtime_error("File changed. Reload or Save As.");
-    }
-    if (!JsonHelper::ReplaceWithBackup(file, j))
-    {
-        throw std::runtime_error("Backup or save failed");
-    }
+    detail::SaveDefinition(file, j, original, ReadCapture, [](const auto& value) {
+        return Json::parse(CaptureJson(value));
+    });
 }
 
 MountedCapture::MountedCapture(Actor* actor)

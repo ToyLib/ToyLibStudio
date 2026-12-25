@@ -64,7 +64,7 @@ struct BehaviorDraft
     void Edit(const std::string& id, Spec spec, const std::string& original, const std::string& source);
     void Save(const Project& project, CharacterDesc& actor, rt::StateGraph graph,
               const std::string& baseline, const std::string& newGraph = {},
-              const std::filesystem::path& characterDirectory = {}, bool overwriteCharacter = false,
+              const std::filesystem::path& characterDirectory = {}, const CharacterDesc* originalCharacter = nullptr,
               std::optional<bool> expectedNative = {}) const;
 };
 

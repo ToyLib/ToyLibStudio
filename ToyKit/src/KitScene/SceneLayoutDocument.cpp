@@ -584,12 +584,7 @@ bool SaveSceneLayout(const SceneLayoutDocument& document, const SceneLayoutDesc&
         return false;
     }
 
-    if (document.isNew)
-    {
-        return JsonHelper::CreateNewFile(document.path, root);
-    }
-
-    return detail::ReplaceJsonIfUnchanged(document.path, document.sourceJson, root);
+    return detail::SaveJson(document.path, root, document.isNew ? "" : document.sourceJson);
 }
 
 std::optional<std::vector<SpawnerDesc>> LoadSpawners(const std::string& path)

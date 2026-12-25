@@ -1,3 +1,4 @@
+#include "KitStudio/AssetReferences.h"
 #include "Launcher/AssetLaunch.h"
 #include "Camera/CameraManager.h"
 #include "Common/DesignerControls.h"
@@ -39,7 +40,8 @@ struct ParticleDesigner::Workspace
     std::vector<fs::path> games;
     std::vector<std::string> definitions, textures;
     ParticleDefinition draft;
-    std::string baseline, saveId, status;
+    ParticleDefinition baseline;
+    std::string saveId, status;
     std::function<void()> pending;
     bool failed = false, grid = true;
     Actor* actor = nullptr;
@@ -130,7 +132,7 @@ struct ParticleDesigner::Workspace
     {
         draft = std::move(value);
         opened = file;
-        baseline = ParticleJson(draft);
+        baseline = draft;
         Fit();
         Play();
     }
@@ -171,7 +173,7 @@ struct ParticleDesigner::Workspace
         floor->SetVisible(false);
         draft = {};
         opened.clear();
-        baseline = ParticleJson(draft);
+        baseline = draft;
         Message();
         Refresh();
         auto launch = std::exchange(toy::launcher::AssetLaunch::Current(), {});
@@ -191,33 +193,20 @@ struct ParticleDesigner::Workspace
         }
     }
 
-    bool Dirty() const { return actor && ParticleJson(draft) != baseline; }
+    bool Dirty() const { return actor && draft != baseline; }
 
     void Save(const std::string& id, bool copy)
     {
-        if (!GearPaths::ValidId(id))
-        {
-            throw std::runtime_error(Tr("Use letters, digits and _ starting with a letter."));
-        }
-        Refresh();
-        auto file = copy || opened.empty() ? project.Paths().Directory(GearPaths::Particles) / (id + ".json") : opened;
-        for (const auto& path : definitions)
-        {
-            if (fs::path(path).stem() == id && (copy || project.Paths().Resolve(path) != opened))
-            {
-                throw std::runtime_error(Tr("ID already exists. Choose a different ID."));
-            }
-        }
-        if (!fs::is_regular_file(project.Paths().Resolve(draft.texture)))
-        {
-            throw std::runtime_error(Tr("Missing texture: ") + draft.texture);
-        }
+        const auto paths = project.Paths();
+        const DefinitionFiles files(paths, GearPaths::Particles);
+        const auto file = files.Destination(paths, id, copy ? fs::path{} : opened);
+        ValidateReferences(paths, draft);
         auto value = draft;
         value.id = id;
-        SaveParticle(file, value, copy || opened.empty() ? "" : baseline);
+        SaveParticle(file, value, copy || opened.empty() ? nullptr : &baseline);
         opened = file;
         draft = value;
-        baseline = ParticleJson(draft);
+        baseline = draft;
         Refresh();
         Message(Tr("Saved  •  Layout > + Particle > ") + id);
     }

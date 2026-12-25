@@ -476,6 +476,8 @@ private:
     void RegisterPhaseTalks(const std::string& targetId, Prefab& npc);
     std::optional<PhaseDocument> mCodePhases;
     std::map<std::string, ScenarioDesc> mCodeScenarios;
+    std::map<std::filesystem::path, ScenarioCatalog> mScenarioCatalogs;
+    const ScenarioCatalog& Scenarios(const std::filesystem::path& assets);
     PhaseController mPhases;
     detail::SceneCharacters mCharacters { *this };
     InteractionList mInteractions;

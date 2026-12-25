@@ -367,11 +367,11 @@ void ProjectileFlight()
     CHECK(std::abs(config.LifeTime() - 1.8f) < .00001f);
     config.particle = "FireBall";
     SaveProjectile(file, config, {});
-    const auto original = ProjectileJson(ReadProjectile(file));
-    CHECK(original == ProjectileJson(config));
+    const auto original = ReadProjectile(file);
+    CHECK(original == config);
     config.orbit = OrbitDesc{};
     bool rejected = false;
-    try { SaveProjectile(file, config, original); }
+    try { SaveProjectile(file, config, &original); }
     catch (const std::invalid_argument&) { rejected = true; }
     CHECK(rejected);
     config.motion.chargeSec = 0;
@@ -385,7 +385,7 @@ void ProjectileFlight()
     const auto home = ProjectileScriptPath(file, config.individualScript);
     std::ofstream(home) << "return {onTick=function(self,ctx) return 'Home' end}";
     std::ofstream(ProjectileScriptPath(file, config.groupScript)) << "return {onTick=function(self,ctx) return 'Release' end}";
-    SaveProjectile(file, config, original);
+    SaveProjectile(file, config, &original);
     auto saved = LoadProjectile(file);
     CHECK(ProjectileJson(saved.desc) == ProjectileJson(config));
     const auto json = nlohmann::json::parse(ProjectileJson(config));

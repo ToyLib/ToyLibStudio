@@ -81,11 +81,19 @@ std::string ScenarioJson(const ScenarioDocument& document);
 ScenarioDesc ParseScenario(const std::string& json);
 ScenarioDesc LoadScenario(const std::filesystem::path& file);
 
+struct ScenarioEntry
+{
+    std::filesystem::path file;
+    std::string id, error;
+};
+std::vector<ScenarioEntry> ScanScenarios(const std::filesystem::path& directory);
+
 // KitGear/Scenarios 以下を再帰的に読み込み、ファイル名と独立した ID で参照する。
 class ScenarioCatalog
 {
 public:
     void Load(const std::filesystem::path& assets);
+    bool Contains(const std::string& id) const { return mEntries.contains(id); }
     const ScenarioDesc& Get(const std::string& eventID) const;
 
 private:

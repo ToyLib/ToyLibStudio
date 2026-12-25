@@ -122,6 +122,13 @@
 | [`KitParticle/ParticleDefinition.h`](../../../ToyKit/include/KitParticle/ParticleDefinition.h) | `ParticleRef`, `ParticleDefinition` | 直接 |
 | [`KitParticle/ParticleJson.h`](../../../ToyKit/include/KitParticle/ParticleJson.h) | — | 個別 |
 
+## KitPhase
+
+| 宣言元 | 型名の手掛かり | 読み込み |
+|---|---|---|
+| [`KitPhase/PhaseController.h`](../../../ToyKit/include/KitPhase/PhaseController.h) | `PhaseController` | 直接 |
+| [`KitPhase/PhaseDesc.h`](../../../ToyKit/include/KitPhase/PhaseDesc.h) | `SpawnerState`, `NPCState`, `PhaseTalk`, `PhaseTransition`, `PhaseDefinition`, `PhaseDocument` | 直接 |
+
 ## KitPrefab
 
 | 宣言元 | 型名の手掛かり | 読み込み |
@@ -148,7 +155,7 @@
 |---|---|---|
 | [`KitScenario/DialogueController.h`](../../../ToyKit/include/KitScenario/DialogueController.h) | `DialogueActor`, `DialogueController` | 直接 |
 | [`KitScenario/DialogueShot.h`](../../../ToyKit/include/KitScenario/DialogueShot.h) | `DialogueShotDesc`, `DialogueShot` | 直接 |
-| [`KitScenario/ScenarioPlayer.h`](../../../ToyKit/include/KitScenario/ScenarioPlayer.h) | `ScenarioRoute`, `ScenarioCamera`, `ScenarioLine`, `ScenarioDesc`, `ScenarioCatalog`, `ScenarioPlayer` | 直接 |
+| [`KitScenario/ScenarioPlayer.h`](../../../ToyKit/include/KitScenario/ScenarioPlayer.h) | `ScenarioRoute`, `ScenarioCamera`, `ScenarioLine`, `ScenarioDesc`, `ScenarioNode`, `ScenarioDocument`, `ScenarioEntry`, `ScenarioCatalog`, `ScenarioPlayer` | 直接 |
 
 ## KitScene
 
@@ -191,7 +198,9 @@
 
 | 宣言元 | 型名の手掛かり | 読み込み |
 |---|---|---|
+| [`KitStudio/AssetReferences.h`](../../../ToyKit/include/KitStudio/AssetReferences.h) | `DefinitionFiles` | 個別 |
 | [`KitStudio/GearPaths.h`](../../../ToyKit/include/KitStudio/GearPaths.h) | `GearPaths` | 直接 |
+| [`KitStudio/JsonDocument.h`](../../../ToyKit/include/KitStudio/JsonDocument.h) | — | 個別 |
 | [`KitStudio/StudioSettings.h`](../../../ToyKit/include/KitStudio/StudioSettings.h) | `StudioSettings` | 個別 |
 | [`KitStudio/TerrainAsset.h`](../../../ToyKit/include/KitStudio/TerrainAsset.h) | `TerrainAsset` | 個別 |
 

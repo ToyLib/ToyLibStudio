@@ -9,7 +9,7 @@ namespace toy::kit::character {
 // ゲームと Designer は同じ現行形式を読み込む。不正なデータは例外で通知する。
 CharacterDesc ParseCharacter(const std::string& json);
 CharacterDesc ReadCharacter(const std::filesystem::path& file);
-void SaveCharacter(const std::filesystem::path& directory, const CharacterDesc& character, bool overwrite);
+void SaveCharacter(const std::filesystem::path& directory, const CharacterDesc& character, const CharacterDesc* original = nullptr);
 
 using MotionClips = std::map<std::string, int, std::less<>>;
 // 標準キーに Player の指定を反映し、キャラクターごとの追加キーを合わせる。

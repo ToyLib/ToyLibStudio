@@ -225,7 +225,7 @@ bool SceneEnvironment::SaveAs(const std::string& relativePath, bool useAsCurrent
         }
 
         const auto root = detail::EncodeEnvironment(mSettings);
-        if (!JsonHelper::CreateNewFile(path, root))
+        if (!detail::SaveJson(path, root))
         {
             return false;
         }
@@ -257,7 +257,7 @@ bool SceneEnvironment::Save()
     try
     {
         const auto root = detail::EncodeEnvironment(mSettings);
-        if (!detail::ReplaceJsonIfUnchanged(mPath, mSource, root))
+        if (!detail::SaveJson(mPath, root, mSource))
         {
             return false;
         }

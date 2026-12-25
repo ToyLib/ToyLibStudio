@@ -1,3 +1,4 @@
+#include "KitStudio/AssetReferences.h"
 #include "KitCore/ProjectPaths.h"
 #include "KitStudio/TerrainAsset.h"
 #include "KitScene/SceneDiagnostics.h"
@@ -162,18 +163,32 @@ void SceneDiagnostics::CheckLayout(const SceneLayoutDesc& scene)
         Asset(file, id, c.appearance.lockedTexture);
         Asset(file, id, c.footstepSound);
     });
-    definitions(GearPaths::Objects, objects, [&](const auto& file, const auto& id) {
-        const auto object = ReadObject(assets.ResolveLogicalPath(file));
-        if (!object.primitive) Asset(file, id, object.IsBillboard() ? object.texture : object.model);
-        Asset(file, id, object.sound);
-        for (const auto& ref : object.particles)
+    // オブジェクトは C++ で登録されることもある。ファイルがある場合は ID の重複も検査する。
+    if (!objects.empty())
+    {
+        const DefinitionFiles files(paths, GearPaths::Objects);
+        for (const auto& id : objects)
         {
-            particles.insert(ref.type);
+            if (!files.Entries().contains(id)) continue;
+            try
+            {
+                ValidateReferences(paths, ReadObject(paths.Resolve(files.Require(id))));
+            }
+            catch (const std::exception& e) { Report(files.Entries().at(id), id, e.what()); }
         }
-    });
-    definitions(GearPaths::Particles, particles, [&](const auto& file, const auto& id) {
-        Asset(file, id, ReadParticle(assets.ResolveLogicalPath(file)).texture);
-    });
+    }
+    if (!particles.empty())
+    {
+        const DefinitionFiles files(paths, GearPaths::Particles);
+        for (const auto& id : particles)
+        {
+            try
+            {
+                ValidateReferences(paths, ReadParticle(paths.Resolve(files.Require(id))));
+            }
+            catch (const std::exception& e) { Report(layoutFile, id, e.what()); }
+        }
+    }
 }
 
 void SceneDiagnostics::CheckHud(const HudLayoutDesc& hud, const HudBindings& bindings)

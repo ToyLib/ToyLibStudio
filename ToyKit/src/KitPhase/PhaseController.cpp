@@ -244,8 +244,9 @@ bool PhaseDefinition::Present(const std::string& id) const
     return it != npcs.end() && it->second == NPCState::Present;
 }
 
-void PhaseDocument::ValidateTargets(const std::vector<std::string>& spawnerIds,
-                                    const std::vector<std::string>& npcIds) const
+void PhaseDocument::ValidateReferences(const std::vector<std::string>& spawnerIds,
+                                       const std::vector<std::string>& npcIds,
+                                       const std::function<bool(const std::string&)>& hasScenario) const
 {
     auto validate = [&](const auto& ids, auto member, const char* key) {
         std::set<std::string> known;
@@ -269,6 +270,8 @@ void PhaseDocument::ValidateTargets(const std::vector<std::string>& spawnerIds,
     {
         for (const auto& talk : phase.events)
         {
+            if (!hasScenario(talk.scenario))
+                throw std::invalid_argument(name + ": Unknown scenario: " + talk.scenario);
             if (!phase.Present(talk.target))
                 throw std::invalid_argument(name + ": Talk requires Present NPC " + talk.target);
         }

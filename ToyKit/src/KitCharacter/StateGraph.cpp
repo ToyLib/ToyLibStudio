@@ -1,3 +1,4 @@
+#include "../JsonDocument.h"
 #include "KitCharacter/CharacterBehavior.h"
 #include "KitStudio/GearPaths.h"
 #include "Utils/JsonHelper.h"
@@ -263,16 +264,14 @@ StateGraph ApplyOverrides(const StateGraph& original, const std::filesystem::pat
     return graph;
 }
 
-void WriteDefinition(const std::filesystem::path& dir, const StateGraph& d, bool overwrite)
+void WriteDefinition(const std::filesystem::path& dir, const StateGraph& d, const StateGraph* original)
 {
     ValidateStructure(d);
     std::filesystem::create_directories(dir);
     auto file = dir / (d.id + ".json");
     auto json = Json::parse(DefinitionJson(d));
-    if (std::filesystem::is_symlink(file) || !(overwrite ? JsonHelper::ReplaceWithBackup(file, json)
-                                                       : JsonHelper::CreateNewFile(file, json)))
-    {
-        throw std::runtime_error("Cannot save " + file.string());
-    }
+    detail::SaveDefinition(file, json, original, ReadDefinition, [](const auto& value) {
+        return Json::parse(DefinitionJson(value));
+    });
 }
 } // namespace toy::kit::runtime

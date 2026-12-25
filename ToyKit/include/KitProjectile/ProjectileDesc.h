@@ -8,6 +8,7 @@ namespace toy::kit {
 
 struct ProjectileMotionDesc
 {
+    bool operator==(const ProjectileMotionDesc&) const = default;
     float speed = 0.f;
     float chargeSec = 0.f;
     float homingRate = 0.f; // 0 で直進。正なら発射前は対象を向き、発射後は徐々に旋回する。
@@ -18,6 +19,7 @@ inline constexpr int MaxProjectileCount = 4096;
 // 周回配置と離脱。角度は度、時間は秒。intervalSec が 0 のとき一斉に離脱する。
 struct OrbitDesc
 {
+    bool operator==(const OrbitDesc&) const = default;
     int count = 8;
     float radius = 2;
     float orbitSec = 1;
@@ -31,6 +33,7 @@ struct OrbitDesc
 // Projectiles/*.json と Designer の編集値。orbit がある場合は弾幕として生成する。
 struct ProjectileDesc
 {
+    bool operator==(const ProjectileDesc&) const = default;
     std::string particle;
     ProjectileMotionDesc motion{25, .3f, 3};
     float flightSec = 1.5f; // 溜めを除き、周回と停止を含む。
@@ -44,6 +47,7 @@ struct ProjectileDesc
 // 実行用に読み込んだソースと Designer の編集中のソース。JSON にはファイル名だけを記録する。
 struct ProjectileAsset
 {
+    bool operator==(const ProjectileAsset&) const = default;
     ProjectileDesc desc;
     std::string individualSource;
     std::string groupSource;
@@ -58,6 +62,6 @@ std::string ProjectileJson(const ProjectileDesc& desc);
 // Read は JSON の構造と値、Load は参照する Lua まで検証する。
 ProjectileDesc ReadProjectile(const std::filesystem::path& file);
 ProjectileAsset LoadProjectile(const std::filesystem::path& file);
-void SaveProjectile(const std::filesystem::path& file, const ProjectileDesc& desc, const std::string& original);
+void SaveProjectile(const std::filesystem::path& file, const ProjectileDesc& desc, const ProjectileDesc* original = nullptr);
 
 } // namespace toy::kit

@@ -9,6 +9,7 @@ namespace toy::kit {
 
 struct TerrainAsset
 {
+    bool operator==(const TerrainAsset&) const = default;
     TerrainData grid;
     std::string texture;
     std::array<float,3> color{1,1,1};

@@ -13,7 +13,7 @@ static void CheckField(const std::string& scene, const std::string& scenario)
     std::vector<std::string> enemies, npcs;
     for (const auto& item : layout->desc.spawners) enemies.push_back(item.id);
     for (const auto& item : layout->desc.npcs) npcs.push_back(item.targetId);
-    document.ValidateTargets(enemies,npcs);
+    document.ValidateReferences(enemies, npcs, [&](const auto& id) { return id == scenario; });
     CHECK(ParsePhases(PhasesJson(document)) == document);
     const auto& talk = document.phases.at("MasterEvent").events.at(0);
     CHECK(talk.target == "Master" && talk.scenario == scenario && talk.requireGrounded);
@@ -83,7 +83,7 @@ int main()
         try
         {
             auto d = ParsePhases(std::string(R"({"initial":"A","phases":{"A":)") + invalid + "}}");
-            d.ValidateTargets({"Boss"},{"Master"});
+            d.ValidateReferences({"Boss"}, {"Master"}, [](const auto&) { return false; });
             CHECK(false);
         }
         catch (const std::invalid_argument&) {}

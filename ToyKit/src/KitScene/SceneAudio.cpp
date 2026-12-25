@@ -182,7 +182,7 @@ bool SceneAudio::Reload()
 
 bool SceneAudio::SaveAs(const std::string& path, const SceneAudioDesc& settings)
 {
-    return !path.empty() && settings.Valid() && JsonHelper::CreateNewFile(path, detail::EncodeSceneAudio(settings));
+    return !path.empty() && settings.Valid() && detail::SaveJson(path, detail::EncodeSceneAudio(settings));
 }
 
 bool SceneAudio::Save(const SceneAudioDesc& settings)
@@ -192,17 +192,7 @@ bool SceneAudio::Save(const SceneAudioDesc& settings)
         return false;
     }
     const auto root = detail::EncodeSceneAudio(settings);
-    if (mSource.empty())
-    {
-        if (!JsonHelper::CreateNewFile(mPath, root))
-        {
-            return false;
-        }
-    }
-    else if (!detail::ReplaceJsonIfUnchanged(mPath, mSource, root))
-    {
-        return false;
-    }
+    if (!detail::SaveJson(mPath, root, mSource)) return false;
     mSettings = settings;
     mSource = root.dump();
     Apply();

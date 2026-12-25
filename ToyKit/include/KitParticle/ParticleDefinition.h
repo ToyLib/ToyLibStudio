@@ -33,6 +33,7 @@ struct ParticleRef
 //=============================================================================
 struct ParticleDefinition
 {
+    bool operator==(const ParticleDefinition&) const = default;
     std::string id, texture;
     ParticleDesc desc;
     std::optional<LocalLightDesc> light;
@@ -42,7 +43,7 @@ struct ParticleDefinition
 
 std::string ParticleJson(const ParticleDefinition& value);
 ParticleDefinition ReadParticle(const std::filesystem::path& file);
-void SaveParticle(const std::filesystem::path& file, const ParticleDefinition& value, const std::string& original);
+void SaveParticle(const std::filesystem::path& file, const ParticleDefinition& value, const ParticleDefinition* original = nullptr);
 ParticleDefinition LoadParticle(Application& app, const std::string& id);
 std::vector<std::string> ParticleIds(Application& app);
 }

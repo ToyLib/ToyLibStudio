@@ -82,7 +82,8 @@ class BehaviorDesigner
     bool nativeSource = false;
     bool creating = false;
     const toy::kit::StateMachineOption* selectedPreset = nullptr;
-    std::string saved, stateID, message, operationError;
+    rt::StateGraph saved;
+    std::string stateID, message, operationError;
 
     static void ErrorText(const std::string& text)
     {
@@ -104,7 +105,7 @@ class BehaviorDesigner
     std::string parameterName;
     float parameterValue = 0;
 
-    bool Changed() const { return !saved.empty() && rt::DefinitionJson(draft) != saved; }
+    bool Changed() const { return !saved.id.empty() && draft != saved; }
 
     static void Choose(const char* label, std::string& value, const auto& items)
     {
@@ -1277,7 +1278,8 @@ class BehaviorDesigner
         {
             throw std::runtime_error("キャラクターが外部で変更されています。再読込してください。");
         }
-        edits.Save(project, character, draft, saved, {}, file.parent_path(), !file.empty(), nativeSource);
+        edits.Save(project, character, draft, saved.id.empty() ? "" : rt::DefinitionJson(saved),
+                   {}, file.parent_path(), file.empty() ? nullptr : &baseline.value(), nativeSource);
         index.Refresh(project);
         const auto previous = selected;
         const auto previousMode = mode;
@@ -1308,7 +1310,7 @@ public:
         showReference = false;
         browsing.clear();
         draft = d;
-        saved = rt::DefinitionJson(d);
+        saved = d;
         selected = 0;
         fromNode.clear();
         ResetNewLua();
@@ -1472,9 +1474,9 @@ public:
             if (create)
             {
                 // 保存までは元の ID で試行し、Reload で元のグラフに戻せるようにする。
-                const auto baselineJson = saved;
+                const auto baselineGraph = saved;
                 Open(selectedPreset->build(draft.id), nativeSource);
-                saved = baselineJson;
+                saved = baselineGraph;
                 creating = true;
                 return;
             }
@@ -1482,9 +1484,9 @@ public:
         if (restore)
         {
             // 基準は保存済みの差分を適用した状態のままにする。
-            const auto baselineJson = saved;
+            const auto baselineGraph = saved;
             Open(registry.nativeGraphs.at(draft.id), true);
-            saved = baselineJson;
+            saved = baselineGraph;
             message = "C++ 原本を読み込みました。Save overrides で差分を解除します。";
             return;
         }

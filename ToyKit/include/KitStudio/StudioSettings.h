@@ -9,6 +9,7 @@ namespace toy::kit {
 class StudioSettings
 {
 public:
+    static void Create(const std::filesystem::path& game);
     explicit StudioSettings(const std::filesystem::path& game);
     std::string Value(const char* folder) const;
     void Set(const char* folder, const std::string& value);

@@ -9,9 +9,11 @@ enum class ParticleMode { Spark, Water, Smoke, SnowField };
 
 struct ParticleDesc
 {
+    bool operator==(const ParticleDesc&) const = default;
     ParticleMode mode = ParticleMode::Spark;
     struct Emission
     {
+        bool operator==(const Emission&) const = default;
         uint32_t capacity = 64;
         float duration = 0.f; // 秒。0 は無期限
         float rate = 60.f;
@@ -22,11 +24,13 @@ struct ParticleDesc
     } emission;
     struct Particle
     {
+        bool operator==(const Particle&) const = default;
         float lifetime = .6f;
         float size = 1.f;
     } particle;
     struct Motion
     {
+        bool operator==(const Motion&) const = default;
         float spread = 2.f;
         float gravity = 0.f;
         float lift = 0.f;
@@ -34,12 +38,14 @@ struct ParticleDesc
     } motion;
     struct Field
     {
+        bool operator==(const Field&) const = default;
         Vector3 extent{20,12,20};
         bool followCamera = false;
         bool respawnTop = true;
     } field;
     struct Render
     {
+        bool operator==(const Render&) const = default;
         bool additive = true;
         Vector3 tint = Vector3::One;
         float opacity = 1.f;

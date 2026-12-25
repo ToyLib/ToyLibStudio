@@ -1,3 +1,4 @@
+#include "../JsonDocument.h"
 #include "KitParticle/ParticleJson.h"
 #include "KitObject/ObjectData.h"
 #include "KitLight/LocalLightJson.h"
@@ -317,19 +318,13 @@ ObjectData ReadObject(const std::filesystem::path& file)
 //  original が空なら新規作成する。更新時はディスク上の定義と読み込み時の内容を照合し、
 //  外部で変更されていなければバックアップを取って置き換える。
 //=============================================================================
-void SaveObject(const std::filesystem::path& file, const ObjectData& object, const std::string& original)
+void SaveObject(const std::filesystem::path& file, const ObjectData& object, const ObjectData* original)
 {
     auto data = Json::parse(ObjectJson(object));
     Check(Decode(data).id == file.stem(), "Object ID must match filename");
-    if (original.empty())
-    {
-        Check(JsonHelper::CreateNewFile(file, data), "Cannot create file. Check ID and permissions.");
-    }
-    else
-    {
-        Check(original == ObjectJson(ReadObject(file)), "File changed on disk. Reload or Save As.");
-        Check(JsonHelper::ReplaceWithBackup(file, data), "Backup or save failed.");
-    }
+    detail::SaveDefinition(file, data, original, ReadObject, [](const auto& value) {
+        return Json::parse(ObjectJson(value));
+    });
 }
 
 Cube ObjectData::PrimitiveBounds() const

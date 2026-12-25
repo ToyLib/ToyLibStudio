@@ -328,8 +328,10 @@ std::unique_ptr<Behavior> MakeLuaStateBehavior(const std::filesystem::path& file
 
 struct StateGraph
 {
+    bool operator==(const StateGraph&) const = default;
     struct TransitionRule
     {
+        bool operator==(const TransitionRule&) const = default;
         std::string from, to, condition;
         Operation operation = Operation::Change;
     };
@@ -345,6 +347,6 @@ StateGraph ReadDefinition(const std::filesystem::path& file);
 std::string BehaviorOverrides(const StateGraph& original, const StateGraph& edited);
 StateGraph ApplyOverrides(const StateGraph& original, const std::filesystem::path& file);
 std::string DefinitionJson(const StateGraph& definition);
-void WriteDefinition(const std::filesystem::path& directory, const StateGraph& definition, bool overwrite);
+void WriteDefinition(const std::filesystem::path& directory, const StateGraph& definition, const StateGraph* original = nullptr);
 
 } // namespace toy::kit::runtime

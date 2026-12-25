@@ -10,6 +10,7 @@ namespace toy {
 // Row zero is the +Z edge, matching the scene editor's top view.
 struct TerrainData
 {
+    bool operator==(const TerrainData&) const = default;
     float width{200}, depth{200};
     unsigned resolution{129};
     std::vector<float> heights;

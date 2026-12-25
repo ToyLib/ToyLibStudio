@@ -1,3 +1,5 @@
+#include "KitStudio/AssetReferences.h"
+#include "../JsonDocument.h"
 #include "KitCore/ProjectPaths.h"
 #include "Utils/Log.h"
 #include "KitParticle/ParticleJson.h"
@@ -27,9 +29,7 @@ void Check(bool valid, const char* field)
 
 void ValidateId(const std::string& id)
 {
-    Check(!id.empty() && std::isalpha((unsigned char)id.front()) &&
-          std::all_of(id.begin(), id.end(), [](unsigned char c){ return std::isalnum(c) || c == '_'; }) &&
-          id.find("__") == std::string::npos, "Invalid particle ID");
+    Check(GearPaths::ValidId(id), "Invalid particle ID");
 }
 
 Json XYZ(Vector3 v) { return {v.x,v.y,v.z}; }
@@ -141,19 +141,13 @@ ParticleDefinition ReadParticle(const fs::path& file)
     return p;
 }
 
-void SaveParticle(const fs::path& file, const ParticleDefinition& p, const std::string& original)
+void SaveParticle(const fs::path& file, const ParticleDefinition& p, const ParticleDefinition* original)
 {
     auto data = Json::parse(ParticleJson(p));
     Check(Decode(data).id == file.stem(), "Particle ID must match filename");
-    if (original.empty())
-    {
-        Check(JsonHelper::CreateNewFile(file,data), "Cannot create particle");
-    }
-    else
-    {
-        Check(original == ParticleJson(ReadParticle(file)), "File changed on disk. Reload or Save As.");
-        Check(JsonHelper::ReplaceWithBackup(file,data), "Backup or save failed");
-    }
+    detail::SaveDefinition(file, data, original, ReadParticle, [](const auto& value) {
+        return Json::parse(ParticleJson(value));
+    });
 }
 
 std::vector<std::string> ParticleIds(Application& app)
@@ -164,25 +158,22 @@ std::vector<std::string> ParticleIds(Application& app)
         return ids;
     }
     const GearPaths paths(ProjectPaths::Base(*app.GetAssetManager()));
-    for (const auto& file : paths.Files(GearPaths::Particles,{".json"}))
+    const DefinitionFiles files(paths, GearPaths::Particles);
+    for (const auto& [id, file] : files.Entries())
     {
         try
         {
-            const auto id = ReadParticle(paths.Resolve(file)).id;
-            if (std::find(ids.begin(), ids.end(), id) == ids.end())
-            {
-                ids.push_back(id);
-            }
+            ids.push_back(ReadParticle(paths.Resolve(files.Require(id))).id);
         }
         catch (const std::exception& e)
         {
-            toy::LogError("%s: %s", file.c_str(), e.what());
+            toy::LogError("Particle %s: %s", id.c_str(), e.what());
         }
     }
     return ids;
 }
 
-// 標準の保存先に見つからない場合は、サブフォルダーも含めて同じ ID の定義を探す。
+// 一覧と同じ規則で ID を解決する。
 ParticleDefinition LoadParticle(Application& app, const std::string& id)
 {
     try
@@ -191,19 +182,8 @@ ParticleDefinition LoadParticle(Application& app, const std::string& id)
         Check(GearPaths::IsManaged(*app.GetAssetManager()), "Particle requires a KitGear project");
         const fs::path assets(ProjectPaths::Base(*app.GetAssetManager()));
         const GearPaths paths(assets);
-        auto file = paths.Directory(GearPaths::Particles) / (id + ".json");
-        if (!fs::exists(file))
-        {
-            for (const auto& rel : paths.Files(GearPaths::Particles,{".json"}))
-            {
-                if (fs::path(rel).stem() == id)
-                {
-                    file = paths.Resolve(rel);
-                    break;
-                }
-            }
-        }
-        return ReadParticle(file);
+        const DefinitionFiles files(paths, GearPaths::Particles);
+        return ReadParticle(paths.Resolve(files.Require(id)));
     }
     catch (const std::exception& e)
     {

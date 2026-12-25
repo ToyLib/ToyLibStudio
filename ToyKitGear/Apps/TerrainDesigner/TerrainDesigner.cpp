@@ -32,11 +32,12 @@ struct TerrainDesigner::Workspace
     std::vector<std::string> files, textures;
     std::string opened, id, status, newTexture, newName, copyName;
     std::function<void()> pending;
-    TerrainAsset draft;
+    TerrainAsset draft, baseline;
+    bool Dirty() const { return !draft.grid.heights.empty() && (opened.empty() || draft != baseline); }
     gear::TerrainEditor editor;
     std::optional<gear::TerrainEditor::BrushPreview> brush;
     MeshComponent* preview{};
-    bool requestNew{}, dirty{}, rebuild{}, failed{}, wire{}, sea{}, slope{};
+    bool requestNew{}, rebuild{}, failed{}, wire{}, sea{}, slope{};
     bool geometryChanged{}, relief{true}, painting{}, orbiting{};
     float lightAngle{135.f};
     uint64_t nextPreview{};
@@ -85,7 +86,7 @@ struct TerrainDesigner::Workspace
 
     void Change(std::function<void()> action)
     {
-        if (dirty)
+        if (Dirty())
         {
             pending = std::move(action);
         }
@@ -143,7 +144,7 @@ struct TerrainDesigner::Workspace
                 project = next;
                 project.Mount(*app.GetAssetManager());
                 opened.clear();
-                dirty = rebuild = false;
+                rebuild = false;
                 draft = {};
                 Refresh();
                 newTexture = textures.empty() ? "" : textures.front();
@@ -188,7 +189,7 @@ struct TerrainDesigner::Workspace
         editor.Start(value.grid);
         draft = std::move(value);
         opened = std::move(path);
-        dirty = opened.empty();
+        baseline = draft;
         geometryChanged = rebuild = true;
         preview->SetVisible(false);
         Fit();
@@ -206,7 +207,7 @@ struct TerrainDesigner::Workspace
             draft.Surface(*app.GetAssetManager());
             draft.Save(project.Paths().Resolve(target),!copy);
             opened = target;
-            dirty = false;
+            baseline = draft;
             status = Tr("Saved ") + opened;
             Refresh();
         });
@@ -264,7 +265,7 @@ struct TerrainDesigner::Workspace
             draft.grid = draft.grid.Resized(dimensions[0],dimensions[1],(32u << resolution)+1);
             editor.Start(draft.grid);
             Fit();
-            geometryChanged = dirty = rebuild = true;
+            geometryChanged = rebuild = true;
             ImGui::CloseCurrentPopup();
         }
         ImGui::SameLine();
@@ -458,7 +459,7 @@ struct TerrainDesigner::Workspace
         ResizeDialog();
         ImGui::SameLine();
         ImGui::Text("%s%s   %.1f x %.1f   %u x %u",opened.empty() ? id.c_str() : opened.c_str(),
-                    dirty ? " *" : "",draft.grid.width,draft.grid.depth,draft.grid.resolution,draft.grid.resolution);
+                    Dirty() ? " *" : "",draft.grid.width,draft.grid.depth,draft.grid.resolution,draft.grid.resolution);
     }
 
     float Width() const { return std::min(450.f,ImGui::GetIO().DisplaySize.x*.49f); }
@@ -494,13 +495,13 @@ struct TerrainDesigner::Workspace
                     edit |= ImGui::SliderFloat(Label("Shininess"),&draft.shininess,1,256,"%.0f",ImGuiSliderFlags_AlwaysClamp);
                     if (edit)
                     {
-                        dirty = rebuild = true;
+                        rebuild = true;
                     }
                 }
                 ImGui::SeparatorText(Tr("Sculpt / Top view"));
                 if (editor.Sculpt(draft.grid,std::clamp(ImGui::GetContentRegionAvail().x,100.f,370.f),yaw,brush))
                 {
-                    geometryChanged = dirty = rebuild = true;
+                    geometryChanged = rebuild = true;
                 }
             }
         }
@@ -681,7 +682,7 @@ struct TerrainDesigner::Workspace
                 if (!active && !io.WantTextInput && ImGui::Shortcut(ImGuiMod_Ctrl | ImGuiKey_Z)
                     && editor.UndoStroke(draft.grid))
                 {
-                    geometryChanged = dirty = rebuild = true;
+                    geometryChanged = rebuild = true;
                 }
                 if (!orbiting && ImGui::IsItemHovered())
                 {
@@ -696,7 +697,7 @@ struct TerrainDesigner::Workspace
                         }
                         if (painting && editor.SculptAt(draft.grid,*cursor,begin))
                         {
-                            geometryChanged = dirty = rebuild = true;
+                            geometryChanged = rebuild = true;
                         }
                     }
                 }

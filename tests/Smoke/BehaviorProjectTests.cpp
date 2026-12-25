@@ -486,7 +486,7 @@ ctx:request("ToyKit." .. suffix)
         // A failure publishing the character must undo both Lua pairs and the new graph.
         try
         {
-            edits.Save(project, copy, graph, rt::DefinitionJson(d), {}, api, false);
+            edits.Save(project, copy, graph, rt::DefinitionJson(d), {}, api, nullptr);
             CHECK(false);
         }
         catch (const std::exception&)
@@ -553,6 +553,10 @@ ctx:request("ToyKit." .. suffix)
         CHECK(ReadScript(project.game, old.script) == text);
         CHECK(rt::CharacterRegistry::ForProject(project.game, copy).behaviors.at(id).requiredActions == old.requiredActions);
         fs::remove(blocker);
+        BehaviorDraft reverted;
+        reverted.Edit(id, old, text, text + "\n-- edit");
+        reverted.Edit(id, old, text + "\n-- edit", text);
+        CHECK(reverted.scripts.empty() && reverted.originals.empty());
         BehaviorDraft stale;
         stale.Edit(id, old, text, text + "\n-- stale");
         update.Save(project, copy, privateGraph, baseline);
@@ -635,7 +639,7 @@ ctx:request("ToyKit." .. suffix)
             CHECK(!fs::exists(patch) && !fs::exists(path));
             graph = native.definitions.at("Momotaro");
             graph.states.front().implementation = "Lua";
-            BehaviorDraft{}.Save(temp, actor, graph, original, {}, {}, false, true);
+            BehaviorDraft{}.Save(temp, actor, graph, original, {}, {}, nullptr, true);
             native.Refresh(temp);
             CHECK(native.nativeOnly.contains("Momotaro") && !fs::exists(path) && fs::exists(patch));
             CHECK(native.Effective(actor).states.front().implementation == "Lua");
@@ -650,7 +654,7 @@ ctx:request("ToyKit." .. suffix)
             CHECK(native.Effective(other).states.front().implementation == "C++");
             try
             {
-                BehaviorDraft{}.Save(temp, actor, graph, original, {}, {}, false, true);
+                BehaviorDraft{}.Save(temp, actor, graph, original, {}, {}, nullptr, true);
                 CHECK(false);
             }
             catch (const std::runtime_error&)
@@ -720,7 +724,7 @@ ctx:request("ToyKit." .. suffix)
         const auto before = rt::DefinitionJson(check.definitions.at(actor.stateGraph));
         auto preset = toy::kit::CompanionStateMachine{}.Build(actor.stateGraph);
         preset.states.front().parameters["followSpeed"] = 5.f;
-        BehaviorDraft{}.Save(temp, actor, preset, before, {}, temp.Characters(), true, false);
+        BehaviorDraft{}.Save(temp, actor, preset, before, {}, temp.Characters(), &check.characters.at("Ninja"), false);
         check.Refresh(temp);
         CHECK(check.issues.empty() && actor.stateGraph != "Ninja");
         CHECK(check.characters.at("Ninja").stateGraph == actor.stateGraph);
@@ -754,12 +758,12 @@ ctx:request("ToyKit." .. suffix)
         CHECK(check.definitions.at("Orc").states.back().behavior == "ToyKit.Inactive");
         // Model a pre-migration project without keeping shared definitions in the sample.
         orc.stateGraph = "Dino";
-        toy::kit::character::SaveCharacter(temp.Characters(), orc, true);
+        toy::kit::character::SaveCharacter(temp.Characters(), orc, &check.characters.at("Orc"));
         auto legacy = check.definitions.at("Dino");
         BehaviorDraft isolate;
         const auto oldBattle = legacy.states[1].behavior;
         isolate.Edit(oldBattle, registry.behaviors.at(oldBattle), text, text + "\n-- private battle");
-        isolate.Save(temp, orc, legacy, dino, {}, temp.Characters(), true);
+        isolate.Save(temp, orc, legacy, dino, {}, temp.Characters(), &orc);
         check.Refresh(temp);
         CHECK(check.issues.empty() && check.characters.at("Orc").stateGraph != "Dino");
         CHECK(rt::DefinitionJson(check.definitions.at("Dino")) == dino);
@@ -845,7 +849,7 @@ ctx:request("ToyKit." .. suffix)
     }
     auto original = rt::DefinitionJson(d);
     guide.id = "SecondGuide";
-    toy::kit::character::SaveCharacter(project.Characters(), guide, false);
+    toy::kit::character::SaveCharacter(project.Characters(), guide);
     index.Refresh(project);
     CHECK(index.users.at(d.id).size() == 2);
     d.id = "Copy";

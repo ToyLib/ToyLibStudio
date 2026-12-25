@@ -252,7 +252,7 @@ void CheckRoleRoute(toy::Application& app, bool writing, CharacterRole role, boo
         const auto error = rejection([&] { MakeCharacterCreateInfo(direct); });
         CHECK(!error.empty());
         CHECK(rejection([&] { ParseCharacter(input.dump()); }) == error);
-        CHECK(rejection([&] { SaveCharacter(project.Characters(), direct, false); }) == error);
+        CHECK(rejection([&] { SaveCharacter(project.Characters(), direct); }) == error);
         CHECK(!fs::exists(project.Characters() / (direct.id + ".json")));
         const auto registry = rt::CharacterRegistry::ForProject(oni.game, direct);
         CHECK(rejection([&] { registry.Validate(direct, graph); }) == error);
@@ -262,7 +262,7 @@ void CheckRoleRoute(toy::Application& app, bool writing, CharacterRole role, boo
 
     if (writing)
     {
-        SaveCharacter(project.Characters(), edited, false);
+        SaveCharacter(project.Characters(), edited);
     }
     const auto json = ParseCharacter(input.dump());
     const auto saved = Open(project, direct.id);
@@ -330,7 +330,7 @@ void CheckCharacterRoutes(toy::Application& app, bool writing)
         }
         if (writing)
         {
-            SaveCharacter(scratch.Characters(), direct, false);
+            SaveCharacter(scratch.Characters(), direct);
         }
         direct.parameters = {{"score", 0}};
         if (hp > 0)
@@ -357,13 +357,14 @@ void CheckCharacterRoutes(toy::Application& app, bool writing)
         if (writing)
         {
             auto edited = Open(scratch, id);
+            const auto original = edited;
             edited.parameters = direct.parameters;
             edited.vision = direct.vision;
             edited.appearance = direct.appearance;
             edited.body = direct.body;
             edited.combat = direct.combat;
             edited.player = direct.player;
-            SaveCharacter(scratch.Characters(), edited, true);
+            SaveCharacter(scratch.Characters(), edited, &original);
         }
         auto input = nlohmann::json::parse(CharacterJson(direct));
         input.erase("scale");
@@ -497,11 +498,11 @@ void SaveCopies()
     hero.id = "TrialHero";
     hero.name = "Trial hero";
     hero.player->breakDistance = 17;
-    SaveCharacter(oni.Characters(), hero, false);
+    SaveCharacter(oni.Characters(), hero);
 
     auto follower = Open(oni, "Ninja");
     follower.id = "TrialFollower";
-    SaveCharacter(oni.Characters(), follower, false);
+    SaveCharacter(oni.Characters(), follower);
     CHECK(Open(oni, follower.id).stateGraph == "Ninja");
 
     auto npc = Open(oni, "Noriko");
@@ -865,7 +866,7 @@ struct Workflow : toy::Application
             {
                 const auto baseline = rt::DefinitionJson(graph);
                 graph.states.at(1).implementation = "Lua";
-                BehaviorDraft{}.Save(oni, momotaro, graph, baseline, {}, {}, false, true);
+                BehaviorDraft{}.Save(oni, momotaro, graph, baseline, {}, {}, nullptr, true);
             }
             CHECK(graph.states.at(1).implementation == "Lua");
             const auto before = LuaEngine::LiveStates();

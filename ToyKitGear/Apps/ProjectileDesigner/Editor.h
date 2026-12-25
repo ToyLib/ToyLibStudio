@@ -1,3 +1,4 @@
+#include "KitStudio/AssetReferences.h"
 #pragma once
 #include "../Common/Project.h"
 #include "../Common/WriteText.h"
@@ -25,12 +26,13 @@ struct Editor
     std::vector<fs::path> games = FindGames();
     fs::path game, opened, pending, initialFile;
     std::vector<std::string> ids, particles;
-    std::string id, original, status, diagnostic;
-    ProjectileAsset asset;
+    std::string id, status, diagnostic;
+    ProjectileAsset asset, baseline;
+    bool Dirty() const { return id != opened.stem().string() || asset != baseline; }
     ProjectileDesc& draft = asset.desc;
     std::map<std::string, std::string> originals;
     std::vector<std::string> scripts;
-    bool dirty = false, play = false, loop = false, aiming = true;
+    bool play = false, loop = false, aiming = true;
     float pitch = 1.46f, distance = 22, elapsed = 0;
     Vector3 aim{3,0,6};
     std::unique_ptr<Projectile> target;
@@ -65,9 +67,8 @@ struct Editor
         center = Vector3::Zero;
         pitch = draft.orbit && draft.orbit->startHeight != 0 ? .45f : 1.46f;
         opened = path;
-        original = path.empty() ? "" : ProjectileJson(draft);
         id = path.stem().string();
-        dirty = false;
+        baseline = asset;
         status.clear();
     }
 
@@ -75,8 +76,9 @@ struct Editor
     {
         if (id.empty() || id.find_first_not_of("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_") != std::string::npos)
             throw std::invalid_argument(Tr("Use letters, digits and _ for the name."));
-        if (std::find(particles.begin(), particles.end(), draft.particle) == particles.end())
-            throw std::invalid_argument(Tr("Select an available particle."));
+        const auto particle = LoadParticle(app, draft.particle);
+        if (particle.id.empty()) throw std::invalid_argument(Tr("Select an available particle."));
+        ValidateReferences(GearPaths(ProjectPaths::Base(*app.GetAssetManager())), particle);
         const auto file = Directory() / (id + ".json");
         ValidateProjectileAsset(asset);
         std::map<std::string, std::string> changes;
@@ -103,7 +105,7 @@ struct Editor
                 WriteText(path, source, replace);
                 written.push_back(name);
             }
-            SaveProjectile(file, draft, file == opened ? original : "");
+            SaveProjectile(file, draft, file == opened ? &baseline.desc : nullptr);
         }
         catch (...)
         {
@@ -119,8 +121,7 @@ struct Editor
         RefreshScripts();
         if (std::find(ids.begin(), ids.end(), id) == ids.end()) ids.push_back(id);
         opened = file;
-        original = ProjectileJson(draft);
-        dirty = false;
+        baseline = asset;
         status = Tr("Saved ") + id;
     }
 
@@ -231,7 +232,7 @@ struct Editor
     void Controls()
     {
         ImGui::TextColored({.45f,.92f,.84f,1}, "%s", Tr("PROJECTILE DESIGNER"));
-        ImGui::BeginDisabled(dirty);
+        ImGui::BeginDisabled(Dirty());
         if (ImGui::BeginCombo(Label("Game"), game.filename().string().c_str()))
         {
             for (auto& g : games)
@@ -247,10 +248,10 @@ struct Editor
         if (ImGui::Button(Label("New"))) Open({});
         ImGui::EndDisabled();
         ImGui::SameLine();
-        if (ImGui::Button(dirty ? Label("Discard changes") : Label("Reload"))) Open(opened);
+        if (ImGui::Button(Dirty() ? Label("Discard changes") : Label("Reload"))) Open(opened);
         ImGui::SameLine();
         if (ImGui::Button(Label("Save")) && !game.empty()) Save();
-        dirty |= ImGui::InputText(Label("Name"), &id);
+        ImGui::InputText(Label("Name"), &id);
         ImGui::TextWrapped("%s", status.c_str());
         if (!diagnostic.empty()) ImGui::TextWrapped("%s", diagnostic.c_str());
         if (ImGui::Button(Label("Play / Restart"))) play = true;
@@ -264,7 +265,7 @@ struct Editor
         if (ImGui::BeginCombo(Label("Particle"), draft.particle.c_str()))
         {
             for (auto& name : particles)
-                if (ImGui::Selectable(name.c_str())) { draft.particle = name; dirty = true; }
+                if (ImGui::Selectable(name.c_str())) { draft.particle = name; }
             ImGui::EndCombo();
         }
         ImGui::SeparatorText(Tr("Flight"));
@@ -273,16 +274,14 @@ struct Editor
             draft.orbit.reset();
             draft.groupScript.clear();
             asset.groupSource.clear();
-            dirty = true;
         }
         ImGui::SameLine();
         if (ImGui::RadioButton(Label("Barrage"), draft.orbit.has_value()) && !draft.orbit)
         {
             draft.orbit.emplace();
             draft.motion.chargeSec = 0;
-            dirty = true;
         }
-        auto field = [&](const char* label, float& value) { dirty |= ImGui::DragFloat(label, &value, .05f, 0, 1000); };
+        auto field = [&](const char* label, float& value) { ImGui::DragFloat(label, &value, .05f, 0, 1000); };
         field(Label("Speed"), draft.motion.speed);
         field(Label("Lifetime (s)"), draft.flightSec);
         if (!draft.orbit) field(Label("Charge (s)"), draft.motion.chargeSec);
@@ -290,19 +289,19 @@ struct Editor
         if (draft.orbit)
         {
             auto& o = *draft.orbit;
-            if (ImGui::Button(Label("Ring"))) { o = {}; dirty = true; }
+            if (ImGui::Button(Label("Ring"))) { o = {}; }
             ImGui::SameLine();
-            if (ImGui::Button(Label("Fan"))) { o = {9,.4f,0,0,30,120,true}; dirty = true; }
+            if (ImGui::Button(Label("Fan"))) { o = {9,.4f,0,0,30,120,true}; }
             ImGui::SameLine();
-            if (ImGui::Button(Label("Spiral"))) { o = {16,2,.2f,.06f,0,360,true}; dirty = true; }
-            dirty |= ImGui::DragInt(Label("Count"), &o.count, 1, 1, MaxProjectileCount, "%d", ImGuiSliderFlags_AlwaysClamp);
+            if (ImGui::Button(Label("Spiral"))) { o = {16,2,.2f,.06f,0,360,true}; }
+            ImGui::DragInt(Label("Count"), &o.count, 1, 1, MaxProjectileCount, "%d", ImGuiSliderFlags_AlwaysClamp);
             field(Label("Radius"), o.radius);
-            dirty |= ImGui::DragFloat(Label("Start height"), &o.startHeight, .05f);
-            dirty |= ImGui::SliderFloat(Label("Start angle"), &o.startDeg, -180, 180);
-            dirty |= ImGui::SliderFloat(Label("Arc"), &o.arcDeg, 1, 360);
+            ImGui::DragFloat(Label("Start height"), &o.startHeight, .05f);
+            ImGui::SliderFloat(Label("Start angle"), &o.startDeg, -180, 180);
+            ImGui::SliderFloat(Label("Arc"), &o.arcDeg, 1, 360);
             field(Label("Orbit (s)"), o.orbitSec);
             field(Label("Interval (s)"), o.intervalSec);
-            dirty |= ImGui::Checkbox(Label("Radial release"), &o.radial);
+            ImGui::Checkbox(Label("Radial release"), &o.radial);
             if (draft.groupScript.empty() && o.orbitSec + (o.count-1)*o.intervalSec >= draft.flightSec)
                 ImGui::TextWrapped("%s", Tr("Some shots expire before release."));
             Script("Group Behavior", draft.groupScript, asset.groupSource, "Group",
@@ -326,12 +325,11 @@ struct Editor
         std::string selected;
         if (ImGui::BeginCombo(Label(label), name.empty() ? Tr("Built-in") : name.c_str()))
         {
-            if (ImGui::Selectable(Label("Built-in"))) { name.clear(); code.clear(); dirty = true; }
+            if (ImGui::Selectable(Label("Built-in"))) { name.clear(); code.clear(); }
             if (ImGui::Selectable(Label("New Lua...")))
             {
                 name = (id.empty() ? "Projectile" : id) + suffix + ".lua";
                 code = example;
-                dirty = true;
             }
             for (const auto& script : scripts)
                 if (ImGui::Selectable(script.c_str())) selected = script;
@@ -339,9 +337,9 @@ struct Editor
         }
         if (!name.empty() || !code.empty())
         {
-            dirty |= ImGui::InputText(Label("Lua file"), &name);
+            ImGui::InputText(Label("Lua file"), &name);
             ImGui::TextDisabled("%s", label[0] == 'G' ? "Orbit / Release [, deg/s, height/s]" : "Straight / Stop / Home");
-            dirty |= ImGui::InputTextMultiline("##Lua", &code, {-1,110});
+            ImGui::InputTextMultiline("##Lua", &code, {-1,110});
         }
         ImGui::PopID();
         if (!selected.empty())
@@ -350,7 +348,6 @@ struct Editor
             originals[selected] = source;
             name = selected;
             code = std::move(source);
-            dirty = true;
         }
     }
 

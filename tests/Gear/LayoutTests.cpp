@@ -830,7 +830,15 @@ void GeneratedTerrain()
     };
     CHECK(rejects([&] { loaded.Save(file,false); }));
     loaded.grid.heights[16*33+16] = 2;
+    CHECK(loaded != asset);
+    std::ofstream(file.string() + ".tmp") << "busy";
+    CHECK(rejects([&] { loaded.Save(file,true); }));
+    CHECK(TerrainAsset::Load(file) == asset);
+    fs::remove(file.string() + ".tmp");
     loaded.Save(file,true);
+    CHECK(fs::exists(file.string() + ".bak01"));
+    CHECK(fs::exists(file.parent_path() / "Hill.height.bak01"));
+    CHECK(TerrainAsset::Load(file) == loaded);
     CHECK(rejects([&] { asset.Save(file,true); }));
     const auto copy = paths.Resolve("KitGear/Terrain/Other.terrain.json");
     asset.Save(copy,false);

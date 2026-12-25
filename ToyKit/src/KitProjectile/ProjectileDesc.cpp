@@ -1,3 +1,4 @@
+#include "../JsonDocument.h"
 #include "KitProjectile/ProjectileCreateInfo.h"
 #include "KitProjectile/ProjectileGroup.h"
 #include "KitProjectile/ProjectileDesc.h"
@@ -159,13 +160,13 @@ ProjectileAsset LoadProjectile(const fs::path& file)
     return Resolve(file, ReadProjectile(file));
 }
 
-void SaveProjectile(const fs::path& file, const ProjectileDesc& d, const std::string& original)
+void SaveProjectile(const fs::path& file, const ProjectileDesc& d, const ProjectileDesc* original)
 {
     const auto data = Json::parse(ProjectileJson(d));
     Resolve(file, d);
     if (!file.parent_path().empty()) fs::create_directories(file.parent_path());
-    if (original.empty() ? !JsonHelper::CreateNewFile(file, data)
-                         : original != ProjectileJson(ReadProjectile(file)) || !JsonHelper::ReplaceWithBackup(file, data))
-        throw std::runtime_error("Cannot save projectile. Check for external changes.");
+    detail::SaveDefinition(file, data, original, ReadProjectile, [](const auto& value) {
+        return Json::parse(ProjectileJson(value));
+    });
 }
 } // namespace toy::kit

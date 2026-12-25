@@ -1,5 +1,6 @@
 #include "../Common/WriteText.h"
 #include "Project.h"
+#include "KitStudio/JsonDocument.h"
 #include "LuaAssist.h"
 #include "KitCore/ProjectPaths.h"
 #include "KitScript/LuaEngine.h"
@@ -61,7 +62,7 @@ std::string MotionIssue(const CharacterDesc& data, std::size_t clipCount)
     return issue;
 }
 
-static std::string ReadLuaText(const fs::path& file)
+static std::string ReadSource(const fs::path& file)
 {
     std::ifstream input(file, std::ios::binary);
     if (!input)
@@ -71,14 +72,14 @@ static std::string ReadLuaText(const fs::path& file)
     std::string text{std::istreambuf_iterator<char>(input), {}};
     if (text.find('\0') != std::string::npos)
     {
-        throw std::runtime_error("Expected Lua text.");
+        throw std::runtime_error("Expected a text file.");
     }
     return text;
 }
 
 std::string ReadScript(const fs::path& gameRoot, const std::string& script)
 {
-    return ReadLuaText(toy::kit::character::BehaviorScriptPath(gameRoot, script));
+    return ReadSource(toy::kit::character::BehaviorScriptPath(gameRoot, script));
 }
 
 using studio::WriteText;
@@ -134,7 +135,7 @@ BehaviorDraft::Spec LoadLuaTemplate(const Project& project, std::size_t index)
     }
     BehaviorDraft::Spec spec;
     spec.description = item.description;
-    spec.draftSource = ReadLuaText(file);
+    spec.draftSource = ReadSource(file);
     if (const auto error = toy::kit::LuaEngine::CheckSyntax(*spec.draftSource); !error.empty())
     {
         throw std::runtime_error(item.name + ".lua " + error);
@@ -252,18 +253,22 @@ void BehaviorDraft::Edit(const std::string& id, Spec spec, const std::string& or
         originals.emplace(id, original);
         originalActions.emplace(id, spec.requiredActions);
     }
+    if (originals.contains(id) && originals.at(id) == source)
+    {
+        scripts.erase(id);
+        originals.erase(id);
+        originalActions.erase(id);
+        return;
+    }
     spec.requiredActions = ScanActions(source).ids;
     spec.draftSource = source;
     scripts[id] = std::move(spec);
 }
 
-namespace {
-} // namespace
-
 // 共有中の振る舞いを必要に応じて複製し、参照先から順に保存する。途中で失敗した場合は作成・更新したファイルの復元を試みる。
 void BehaviorDraft::Save(const Project& project, CharacterDesc& actor, rt::StateGraph graph,
                          const std::string& baseline, const std::string& newGraph,
-                         const fs::path& characterDirectory, bool overwriteCharacter,
+                         const fs::path& characterDirectory, const CharacterDesc* originalCharacter,
                          std::optional<bool> expectedNative) const
 {
     const auto scriptsDir = project.game / toy::kit::character::BehaviorDirectory;
@@ -290,6 +295,8 @@ void BehaviorDraft::Save(const Project& project, CharacterDesc& actor, rt::State
         throw std::invalid_argument("Invalid character ID");
     }
     const auto overrides = studio / "BehaviorOverrides" / (actor.id + ".json");
+    std::optional<std::string> overrideSource;
+    if (native && !fresh && fs::exists(overrides)) overrideSource = ReadSource(overrides);
     if (!fresh)
     {
         const auto& original = index.definitions.at(graph.id);
@@ -452,11 +459,11 @@ void BehaviorDraft::Save(const Project& project, CharacterDesc& actor, rt::State
                 if (spec.requiredActions != originalActions.at(id))
                 {
                     const auto file = (scriptsDir / spec.script).replace_extension(".json");
-                    std::ifstream in(file, std::ios::binary);
-                    std::string bytes{std::istreambuf_iterator<char>(in), {}};
+                    auto bytes = ReadSource(file);
                     const auto updated = rt::BehaviorDeclaration::UpdateActions(
                         bytes, id, originalActions.at(id), spec.requiredActions);
-                    WriteText(file, updated, true);
+                    std::optional<std::string> source = bytes;
+                    toy::kit::SaveJsonDocument(file, source, updated, true);
                     declarations.emplace(file, std::move(bytes));
                 }
                 continue;
@@ -464,7 +471,8 @@ void BehaviorDraft::Save(const Project& project, CharacterDesc& actor, rt::State
             SaveScript(project.game, spec.script, *spec.draftSource, nullptr);
             created.push_back(scriptsDir / spec.script);
             const auto path = (scriptsDir / spec.script).replace_extension(".json");
-            WriteText(path, rt::BehaviorDeclaration{id, spec}.ToJson(), false);
+            std::optional<std::string> source;
+            toy::kit::SaveJsonDocument(path, source, rt::BehaviorDeclaration{id, spec}.ToJson(), true);
             created.push_back(path);
         }
         index.Validate(project, data, graph);
@@ -477,27 +485,29 @@ void BehaviorDraft::Save(const Project& project, CharacterDesc& actor, rt::State
             const auto& original = index.definitions.at(graph.id);
             const auto patch = rt::BehaviorOverrides(original, graph);
             // 元のグラフと同じになったら差分ファイルを消し、以後の標準定義の変更に追従させる。
-            if (rt::DefinitionJson(graph) == rt::DefinitionJson(original))
+            if (graph == original)
             {
-                if (fs::exists(overrides))
+                if (overrideSource)
                 {
+                    if (ReadSource(overrides) != *overrideSource)
+                        throw std::runtime_error("Overrides changed externally: " + graph.id);
                     fs::remove(overrides);
                 }
             }
             else
             {
-                WriteText(overrides, patch, fs::exists(overrides));
+                toy::kit::SaveJsonDocument(overrides, overrideSource, patch, true);
             }
             return;
         }
-        rt::WriteDefinition(studio / "StateGraphs", graph, !fork);
+        rt::WriteDefinition(studio / "StateGraphs", graph, fork ? nullptr : &index.definitions.at(graph.id));
         if (fork)
         {
             created.push_back(studio / "StateGraphs" / (graph.id + ".json"));
         }
         if (!characterDirectory.empty())
         {
-            toy::kit::character::SaveCharacter(characterDirectory, data, overwriteCharacter);
+            toy::kit::character::SaveCharacter(characterDirectory, data, originalCharacter);
         }
     }
     catch (...)
@@ -742,6 +752,7 @@ void BehaviorIndex::Refresh(const Project& project)
 
 void BehaviorIndex::Save(const Project& project, const rt::StateGraph& d, bool overwrite)
 {
+    const auto original = overwrite ? std::optional{definitions.at(d.id)} : std::nullopt;
     Refresh(project);
     if (nativeOnly.contains(d.id))
     {
@@ -755,7 +766,7 @@ void BehaviorIndex::Save(const Project& project, const rt::StateGraph& d, bool o
     {
         Validate(project, characters.at(id), d);
     }
-    rt::WriteDefinition(project.game / "KitGear/StateGraphs", d, overwrite);
+    rt::WriteDefinition(project.game / "KitGear/StateGraphs", d, original ? &*original : nullptr);
     Refresh(project);
 }
 

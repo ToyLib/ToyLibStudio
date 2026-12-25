@@ -1,6 +1,7 @@
 #pragma once
 
 #include <array>
+#include <functional>
 #include <optional>
 #include <filesystem>
 #include <utility>
@@ -62,7 +63,9 @@ struct PhaseDocument
     void Remove(const std::string& id);
     void Validate() const;
     // 配置が確定してから、スポナーの id と NPC の targetId を照合する。
-    void ValidateTargets(const std::vector<std::string>& spawnerIds, const std::vector<std::string>& npcIds) const;
+    void ValidateReferences(const std::vector<std::string>& spawnerIds,
+                            const std::vector<std::string>& npcIds,
+                            const std::function<bool(const std::string&)>& hasScenario) const;
 };
 
 // Phases.json の全遷移先を検査してから返す。

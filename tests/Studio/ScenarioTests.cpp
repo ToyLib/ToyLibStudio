@@ -17,7 +17,7 @@ void PhaseEditing()
 {
     using namespace scenario_designer;
     const auto root = fs::path(__FILE__).parent_path().parent_path().parent_path() / "Game/OniTaiji/KitGear";
-    const auto entries = Scan(root / "Scenarios");
+    const auto entries = ScanScenarios(root / "Scenarios");
     PhaseEditor editor;
     editor.ScanScenes(root / "Scenes");
     editor.Open(root / "Scenes/Field");
@@ -60,6 +60,12 @@ void PhaseEditing()
     CHECK(draft.Dirty() && draft.data.initial == "Start");
     draft.Save(entries);
     CHECK(!draft.Dirty());
+    draft.data.Rename("Start", "Temp");
+    CHECK(draft.Dirty());
+    draft.data.Rename("Temp", "Start");
+    CHECK(!draft.Dirty());
+    draft.Save(entries);
+    CHECK(!fs::exists(scene / "Phases.json.bak01"));
     auto rejects = [](auto action) {
         try { action(); }
         catch (const std::exception&) { return true; }
@@ -293,7 +299,7 @@ void ScenarioEditing()
     const auto source = fs::path(__FILE__).parent_path().parent_path().parent_path() /
         "Game/OniTaiji/KitGear/Scenarios/MasterTalk.json";
     fs::copy_file(source, file);
-    auto entries = Scan(dir);
+    auto entries = ScanScenarios(dir);
     CHECK(entries.size() == 1 && entries[0].id == "MasterTalk" && entries[0].error.empty());
     Document draft;
     draft.Open(entries.front().file);
@@ -355,7 +361,7 @@ void ScenarioEditing()
     CHECK(draft.data.nodes[i].routes.front().next == "opening");
     draft.data.Remove(draft.data.Add());
     fs::copy_file(source, dir / "duplicate.json");
-    for (const auto& e : Scan(dir))
+    for (const auto& e : ScanScenarios(dir))
     {
         CHECK(!e.error.empty());
     }

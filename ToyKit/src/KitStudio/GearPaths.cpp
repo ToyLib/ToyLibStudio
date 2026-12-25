@@ -1,3 +1,4 @@
+#include "../JsonDocument.h"
 #include "Utils/Log.h"
 #include "KitStudio/StudioSettings.h"
 #include <fstream>
@@ -29,6 +30,13 @@ nlohmann::json ReadSettings(const fs::path& file)
     }
     return result;
 }
+}
+
+void StudioSettings::Create(const fs::path& game)
+{
+    const auto file = game / GearPaths::Root / "Settings.json";
+    if (!detail::SaveJson(file, {{"directories", nlohmann::json::object()}}))
+        throw std::runtime_error("Cannot create " + file.string());
 }
 
 StudioSettings::StudioSettings(const fs::path& game)
@@ -112,18 +120,14 @@ AssetManager::Directories StudioSettings::Directories() const
 void StudioSettings::Save()
 {
     Directories();
-    if (fs::is_symlink(file) || fs::exists(file) != existed || (existed && ReadSettings(file) != original))
+    if (!existed && !Dirty())
     {
-        throw std::runtime_error("Settings.json changed on disk. Reload before saving.");
-    }
-    if (!Dirty())
-    {
+        if (fs::exists(file) || fs::is_symlink(file))
+            throw std::runtime_error("Settings.json changed on disk. Reload before saving.");
         return;
     }
-    if (!(existed ? JsonHelper::ReplaceWithBackup(file, data) : JsonHelper::CreateNewFile(file, data)))
-    {
-        throw std::runtime_error("Cannot save Settings.json");
-    }
+    if (!detail::SaveJson(file, data, !existed, [&] { return ReadSettings(file) == original; }, Dirty()))
+        throw std::runtime_error("Cannot save Settings.json. Check for external changes.");
     original = data;
     existed = true;
 }

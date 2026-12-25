@@ -20,11 +20,7 @@ const ScenarioDesc* DialogueController::FindPlayable(const std::string& eventID)
         // C++ のみのシーンでは Scenarios ディレクトリも不要。
         const auto registered = mScene.mCodeScenarios.find(eventID);
         const bool inScene = registered != mScene.mCodeScenarios.end();
-        if (!inScene && !mCatalog)
-        {
-            mCatalog.emplace().Load(mAssets);
-        }
-        const auto& scenario = inScene ? registered->second : mCatalog->Get(eventID);
+        const auto& scenario = inScene ? registered->second : mScene.Scenarios(mAssets).Get(eventID);
         // リストなしで選択肢を開くと決定通知を受け取れず、会話が終了しない。
         if (!mDisplay.choices && std::ranges::any_of(scenario.lines, [](const auto& entry) {
                 return !entry.second.choices.empty();

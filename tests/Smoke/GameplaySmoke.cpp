@@ -2012,13 +2012,13 @@ void CheckFlightEditor(toy::Application& app)
     editor.Open(file);
     CHECK(editor.scripts.size() == 2);
     const auto source = editor.asset.individualSource;
-    const auto baseline = editor.original;
+    const auto baseline = editor.baseline;
     editor.asset.individualSource += "\n-- edited";
-    editor.original = "stale";
+    editor.baseline.desc.flightSec += 1.f;
     bool rejected = false;
     try { editor.Save(); } catch (const std::runtime_error&) { rejected = true; }
     CHECK(rejected && LoadProjectile(file).individualSource == source);
-    editor.original = baseline;
+    editor.baseline = baseline;
     editor.Save();
     CHECK(LoadProjectile(file).individualSource == editor.asset.individualSource);
     editor.Open(file);

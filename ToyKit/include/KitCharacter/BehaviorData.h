@@ -34,6 +34,7 @@ using BehaviorArgs = std::map<std::string, float>;
 
 struct StateDefinition
 {
+    bool operator==(const StateDefinition&) const = default;
     std::string id;
     std::string behavior;
     std::string script;
@@ -44,6 +45,7 @@ struct StateDefinition
 
 struct AgentSettings
 {
+    bool operator==(const AgentSettings&) const = default;
     TargetingDesc targeting;
     float detectionDistance = 37.5f;
 };

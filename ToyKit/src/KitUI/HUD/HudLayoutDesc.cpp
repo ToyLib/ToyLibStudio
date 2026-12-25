@@ -582,8 +582,7 @@ void SaveHudAssignment(const std::filesystem::path& assets, const std::string& s
     if (current.hudID != hudID)
     {
         const Json data = {{"version", 1}, {"hudID", hudID}};
-        const bool saved = current.source.empty() ? JsonHelper::CreateNewFile(current.path, data)
-            : detail::ReplaceJsonIfUnchanged(current.path, current.source, data, detail::SourceComparison::Text);
+        const bool saved = detail::SaveJsonFromText(current.path, data, current.source);
         if (!saved)
         {
             throw std::runtime_error("Cannot save scene HUD assignment");
@@ -638,8 +637,7 @@ std::string HudLayoutJson(const HudLayoutDesc& hud)
 void SaveHudLayout(const std::filesystem::path& file, const HudLayoutDesc& hud, const std::string& original)
 {
     const auto data = EncodeHudLayout(hud);
-    const bool saved = original.empty() ? JsonHelper::CreateNewFile(file, data)
-        : detail::ReplaceJsonIfUnchanged(file, original, data, detail::SourceComparison::Text);
+    const bool saved = detail::SaveJsonFromText(file, data, original);
     if (!saved)
     {
         throw std::runtime_error("Cannot save HUD. Check for external changes and reload.");

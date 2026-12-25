@@ -93,6 +93,7 @@ inline CombatPersonality MakeCombatPersonality(CombatStyle style, CombatPersonal
 // 同じ対象を維持できる間は、より近い候補が現れても policy による選び直しは行わない。
 struct TargetingDesc
 {
+    bool operator==(const TargetingDesc&) const = default;
     TargetPolicy policy     { TargetPolicy::Nearest };
     float switchCooldownSec { 1.5f };
 };

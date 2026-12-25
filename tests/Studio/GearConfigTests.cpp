@@ -1,3 +1,4 @@
+#include "KitStudio/AssetReferences.h"
 #include "../../Studio/Launcher/SceneSetup.h"
 #include "../../ToyKitGear/src/GearEditor/HUD/HudEditor.h"
 #include "KitScene/SceneDiagnostics.h"
@@ -300,7 +301,9 @@ void StandardAssets()
     CHECK(ObjectJson(ReadObject(treeFile)) == ObjectJson(board));
     const auto box = board.BillboardBounds(512, 256);
     CHECK(box.min == Vector3(-256, 0, -256) && box.max == Vector3(256, 256, 256));
-    const auto previous = ObjectJson(board);
+    const auto previous = board;
+    SaveObject(treeFile, board, &previous);
+    CHECK(!fs::exists(treeFile.string() + ".bak01"));
     board.texture = "KitGear/Textures/Field/tree.png";
     board.facing = toy::BillboardFacing::ScreenAligned;
     board.pivot = toy::BillboardComponent::Pivot::Center;
@@ -311,8 +314,9 @@ void StandardAssets()
     board.shadowAlpha = .45f;
     board.shadowMode = SimpleShadowMode::Directional;
     board.maxStretch = 4.5f;
-    SaveObject(treeFile, board, previous);
+    SaveObject(treeFile, board, &previous);
     CHECK(ObjectJson(ReadObject(treeFile)) == ObjectJson(board));
+    const auto savedBoard = board;
     const auto updated = ObjectJson(board);
     for (const auto* key : {"mode", "maxStretch"})
     {
@@ -336,7 +340,7 @@ void StandardAssets()
     bool invalidStretch = false;
     try
     {
-        SaveObject(treeFile, invalidShadow, updated);
+        SaveObject(treeFile, invalidShadow, &savedBoard);
     }
     catch (const std::invalid_argument&)
     {
@@ -349,7 +353,7 @@ void StandardAssets()
         bool invalid = false;
         try
         {
-            SaveObject(treeFile, board, updated);
+            SaveObject(treeFile, board, &savedBoard);
         }
         catch (const std::invalid_argument&)
         {
@@ -577,7 +581,16 @@ void StudioDirectorySettings()
         CHECK(rejected);
     }
     CHECK(paths.Meshes(GearPaths::Models) == std::vector<std::string>{hero.model});
-    SaveCharacter(project.Characters(), hero, false);
+    SaveCharacter(project.Characters(), hero);
+    const auto savedHero = character::ReadCharacter(project.Characters() / "Hero.json");
+    auto renamed = savedHero;
+    renamed.name = "External edit";
+    SaveCharacter(project.Characters(), renamed, &savedHero);
+    bool staleCharacter = false;
+    try { SaveCharacter(project.Characters(), savedHero, &savedHero); }
+    catch (const std::runtime_error&) { staleCharacter = true; }
+    CHECK(staleCharacter);
+    CHECK(character::ReadCharacter(project.Characters() / "Hero.json").name == renamed.name);
     CHECK(ScanCharacters(game).at("Hero").path == GearPaths::Character("Hero"));
     CHECK(scenario_designer::CameraOptions::Scan(game).actors.contains("Hero"));
 
@@ -664,7 +677,7 @@ void StudioAssetPaths()
     hero.id = "Hero";
     hero.model = "KitGear/Models/Hero.gltf";
     std::ofstream(project / hero.model) << "model";
-    SaveCharacter(paths.Directory(GearPaths::Characters) / "Party", hero, false);
+    SaveCharacter(paths.Directory(GearPaths::Characters) / "Party", hero);
     CHECK(paths.EnsureDirectories(ec));
     const auto entries = ScanCharacters(project);
     CHECK(entries.size() == 1);
@@ -685,7 +698,7 @@ void StudioAssetPaths()
         {
             c.combat.emplace();
         }
-        SaveCharacter(paths.Directory(GearPaths::Characters), c, false);
+        SaveCharacter(paths.Directory(GearPaths::Characters), c);
     };
     saveRole("Guide", CharacterRole::NPC);
     saveRole("Ally", CharacterRole::Companion);
@@ -702,7 +715,7 @@ void StudioAssetPaths()
     auto peaceful = hero;
     peaceful.id = "Peaceful";
     peaceful.role = CharacterRole::Player;
-    SaveCharacter(paths.Directory(GearPaths::Characters), peaceful, false);
+    SaveCharacter(paths.Directory(GearPaths::Characters), peaceful);
     town.RefreshCharacters();
     CHECK(town.Players().contains("Peaceful") && !town.PlayerIssue("Peaceful"));
     struct CodePlayerTown : Town {
@@ -791,15 +804,31 @@ void StudioAssetPaths()
     fx.desc.render.opacity = .7f;
     const auto file = paths.Directory(GearPaths::Particles) / "Fire.json";
     SaveParticle(file,fx,{});
-    const auto initial = ParticleJson(fx);
-    CHECK(ParticleJson(toy::kit::LoadParticle(app,"Fire")) == initial);
+    const auto initial = fx;
+    CHECK(toy::kit::LoadParticle(app,"Fire") == initial);
+    const auto duplicate = file.parent_path() / "Sub" / "Fire.json";
+    fs::create_directories(duplicate.parent_path());
+    fs::copy_file(file, duplicate);
+    CHECK(ParticleIds(app).empty());
+    CHECK(LoadParticle(app, "Fire").id.empty());
+    fs::remove(duplicate);
+    CHECK(LoadParticle(app, "Fire") == fx);
+    ObjectData linked;
+    linked.particles.push_back({.type = "Fire"});
+    std::ofstream(paths.Resolve(fx.texture)) << "texture";
+    ValidateReferences(paths, linked);
+    linked.particles.front().type = "MissingEffect";
+    bool missingEffect = false;
+    try { ValidateReferences(paths, linked); }
+    catch (const std::runtime_error&) { missingEffect = true; }
+    CHECK(missingEffect);
     fx.desc.particle.size = 3;
-    SaveParticle(file,fx,initial);
+    SaveParticle(file,fx,&initial);
     CHECK(fs::exists(file.string()+".bak01"));
-    auto invalid = [&](const std::string& before) {
+    auto invalid = [&](const ParticleDefinition& before) {
         try
         {
-            SaveParticle(file,fx,before);
+            SaveParticle(file,fx,&before);
         }
         catch (const std::exception&)
         {
@@ -808,7 +837,7 @@ void StudioAssetPaths()
         return false;
     };
     CHECK(invalid(initial));
-    auto savedFx = ParticleJson(fx);
+    auto savedFx = fx;
     fx.desc.emission.capacity = 0;
     CHECK(invalid(savedFx));
     fx.desc.emission.capacity = 20;
@@ -853,11 +882,11 @@ void StudioAssetPaths()
     CHECK(prop.Bounds({Vector3(1, 0, 0), Vector3(3, 2, 2)}).min == Vector3(0, 0, 0));
     town.RefreshStudioObjects();
     CHECK(town.StaticObjects().contains("Object/Rock"));
-    const auto original = ObjectJson(prop);
+    const auto original = prop;
     prop.scale = 3;
-    SaveObject(definition, prop, original);
+    SaveObject(definition, prop, &original);
     CHECK(fs::exists(definition.string() + ".bak01"));
-    auto rejected = [&](const std::string& previous) {
+    auto rejected = [&](const ObjectData* previous) {
         try
         {
             SaveObject(definition, prop, previous);
@@ -868,11 +897,11 @@ void StudioAssetPaths()
         }
         return false;
     };
-    CHECK(rejected({}) && rejected(original));
-    const auto saved = ObjectJson(prop);
+    CHECK(rejected(nullptr) && rejected(&original));
+    const auto saved = prop;
     prop.model = "KitGear/Objects/../../outside.glb";
-    CHECK(rejected(saved));
-    CHECK(ObjectJson(ReadObject(definition)) == saved);
+    CHECK(rejected(&saved));
+    CHECK(ReadObject(definition) == saved);
     fs::remove(definition);
     fs::remove(rock);
     town.RefreshStudioObjects();

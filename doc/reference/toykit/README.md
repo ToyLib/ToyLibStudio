@@ -57,3 +57,28 @@ ToyKit は ToyLib の Actor、Component、UI を組み合わせて、シーン�
 - 行動制御は KitBehavior、キャラクター固有の操作と戦闘は KitCharacter の Control と Behavior にあります。
 - 計時・リソース・インタラクションは KitGameplay、出現管理は KitSpawn、イベントは KitSignal にあります。
 - メニューと HUD は KitUI、会話とカメラ演出は KitScenario にあります。
+
+## 定義の編集と保存
+
+読み込んだ定義を保存時の比較用に残し、そのコピーを編集します。値を元に戻すと未保存の表示も消えます。プレビューの視点や再生位置は比較に含めません。
+
+```cpp
+auto original = toy::kit::ReadObject(file);
+auto draft = original;
+draft.scale = 2.f;
+toy::kit::ValidateReferences(paths, draft);
+toy::kit::SaveObject(file, draft, &original);
+original = draft;
+```
+
+ここで `paths` は対象ゲームの `GearPaths`、`file` はオブジェクト定義の実ファイルです。保存が失敗した場合は比較用の値を更新せず、ファイルを再読み込みして差分を確認します。
+
+| API | 新規作成 | 更新 |
+|---|---|---|
+| `SaveObject`、`SaveParticle`、`SaveProjectile`、`SaveCapture` | 第 3 引数を省略 | 読み込み時の定義へのポインター |
+| `character::SaveCharacter`、`runtime::WriteDefinition` | 第 3 引数を省略 | 読み込み時の定義へのポインター。第 1 引数は保存先ディレクトリ |
+| `FlowDefinition::Save` | 第 2 引数に `nullptr` | 読み込み時のフローへのポインター |
+
+新規作成は既存ファイルを上書きしません。更新では保存済みの定義とディスク上の内容を照合し、変更を書き込む前に元ファイルを `.bak01` などに退避します。フェーズと会話の編集では [SaveJsonDocument](../../../ToyKit/include/KitStudio/JsonDocument.h) が読み込み時の原文を保持する変数を更新します。HUD と地形は空白や改行も含めて原文を照合します。地形を復元するときは同じ番号の定義と高さデータを組み合わせます。
+
+[DefinitionFiles](../../../ToyKit/include/KitStudio/AssetReferences.h) はサブフォルダーも含めて ID を照合します。Object と Particle は同じ種類の定義に同名のファイルが複数あると解決できません。フェーズの配置 ID と会話 ID の確認方法は [KitPhase](../../toykit/phases.md) を参照してください。

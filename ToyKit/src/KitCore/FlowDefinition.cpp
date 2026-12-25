@@ -1,3 +1,5 @@
+#include "../JsonDocument.h"
+#include "../JsonKeys.h"
 #include "KitCore/FlowDefinition.h"
 #include "KitStudio/GearPaths.h"
 #include "Utils/JsonHelper.h"
@@ -62,7 +64,15 @@ void FlowDefinition::Validate() const
 
 FlowDefinition FlowDefinition::Load(const std::filesystem::path& file)
 {
-    auto flow = nlohmann::json::parse(std::ifstream(file)).get<FlowDefinition>();
+    const auto data = nlohmann::json::parse(std::ifstream(file));
+    detail::CheckKeys(data, {"initial", "scenes"});
+    for (const auto& node : data.at("scenes"))
+    {
+        detail::CheckKeys(node, {"x", "y", "routes"});
+        for (const auto& route : node.at("routes"))
+            detail::CheckKeys(route, {"signal", "target"});
+    }
+    auto flow = data.get<FlowDefinition>();
     flow.Validate();
     return flow;
 }
@@ -70,14 +80,6 @@ FlowDefinition FlowDefinition::Load(const std::filesystem::path& file)
 void FlowDefinition::Save(const std::filesystem::path& file, const FlowDefinition* original) const
 {
     Validate();
-    // 読み込んだ内容とディスク上の JSON を比較し、別の編集で変わったファイルへの上書きを防ぐ。
-    if (original && nlohmann::json::parse(std::ifstream(file)) != nlohmann::json(*original))
-    {
-        throw std::runtime_error("File changed on disk. Reload before saving.");
-    }
-    if (!(original ? JsonHelper::ReplaceWithBackup(file, *this) : JsonHelper::CreateNewFile(file, *this)))
-    {
-        throw std::runtime_error("Cannot save " + file.string());
-    }
+    detail::SaveDefinition(file, *this, original, Load, [](const auto& value) { return nlohmann::json(value); });
 }
 }

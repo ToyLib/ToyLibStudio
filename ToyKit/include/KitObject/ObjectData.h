@@ -15,6 +15,7 @@ namespace toy::kit {
 // 輪郭の太さと色。factor が 1 より大きく cycleSec が正なら、開始色と終了色の間で色を変える。
 struct ObjectOutline
 {
+    bool operator==(const ObjectOutline&) const = default;
     float factor   { 1 };
     Vector3 start  { Vector3::Zero };
     Vector3 end    { Vector3::Zero };
@@ -26,6 +27,7 @@ enum class SimpleShadowMode { Contact, Directional };
 // KitGear/Objects の保存データ。配置先の Actor やシーンへの参照は持たない。
 struct ObjectData
 {
+    bool operator==(const ObjectData&) const = default;
     std::string id, model;
     float scale      { 1 };
     Vector3 rotation { Vector3::Zero };
@@ -71,8 +73,8 @@ struct ObjectData
 std::string ObjectJson(const ObjectData& object);
 ObjectData ReadObject(const std::filesystem::path& file);
 
-// 新規作成時は original を空にする。更新時は読み込み直後の ObjectJson の戻り値を渡し、
+// 新規作成時は original を省略する。更新時は読み込み直後の ObjectData を渡し、
 // 編集中にファイルが変更されていないか確認する。ファイル名の拡張子を除いた部分は ID に揃える。
-void SaveObject(const std::filesystem::path& file, const ObjectData& object, const std::string& original);
+void SaveObject(const std::filesystem::path& file, const ObjectData& object, const ObjectData* original = nullptr);
 
 } // namespace toy::kit

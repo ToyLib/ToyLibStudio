@@ -21,7 +21,7 @@
 | `transitions` の `enemyDefeats` と `next` | `PhaseTransition{.next = next, .enemyDefeats = count}` |
 | `events` の Talk | `PhaseTalk` |
 
-単独で使う場合、`PhaseController::Start()` は定義を検証します。例外時は直前の実行状態が残ります。レイアウトとの照合には `PhaseDocument::ValidateTargets()` を使います。`IScene` はこの照合も自動で行います。
+単独で使う場合、`PhaseController::Start()` は定義を検証します。例外時は直前の実行状態が残ります。配置 ID と会話イベントの照合には `PhaseDocument::ValidateReferences(spawnerIds, npcIds, hasScenario)` を使います。`IScene` はこの照合も自動で行います。
 
 ## 遷移条件
 

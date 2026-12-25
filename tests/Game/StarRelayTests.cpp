@@ -134,7 +134,7 @@ void SceneChecks()
     auto phases = MakeRunPhases();
     const auto& masterID = scene.npcs.front().targetId;
     phases.Validate();
-    phases.ValidateTargets({}, {masterID});
+    phases.ValidateReferences({}, {masterID}, [](const auto&) { return false; });
     PhaseController progress;
     progress.Start(std::move(phases));
     CHECK(progress.Current() == "Collect" && !progress.State()->Present(masterID));

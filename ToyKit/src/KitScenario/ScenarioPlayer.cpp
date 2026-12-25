@@ -5,6 +5,7 @@
 #include "json.hpp"
 #include "../JsonKeys.h"
 #include <cmath>
+#include <algorithm>
 #include <fstream>
 #include <stdexcept>
 #include <utility>
@@ -383,36 +384,65 @@ ScenarioDesc LoadScenario(const std::filesystem::path& file)
     return ParseScenario(std::string(std::istreambuf_iterator<char>(input), {}));
 }
 
-void ScenarioCatalog::Load(const std::filesystem::path& assets)
+namespace {
+std::vector<ScenarioEntry> ReadDirectory(const std::filesystem::path& root,
+                                         std::map<std::string, ScenarioDesc>* catalog)
 {
     namespace fs = std::filesystem;
-    mEntries.clear();
-    std::map<std::string, fs::path> sources;
-    for (const auto& file : fs::recursive_directory_iterator(GearPaths(assets).Resolve(GearPaths::Folder(GearPaths::Scenarios))))
+    std::vector<ScenarioEntry> entries;
+    std::map<std::string, int> counts;
+    if (!fs::exists(root))
+    {
+        return entries;
+    }
+    for (const auto& file : fs::recursive_directory_iterator(root))
     {
         if (!file.is_regular_file() || file.path().extension() != ".json")
         {
             continue;
         }
+        ScenarioEntry entry{file.path(), {}, {}};
         try
         {
             auto scenario = LoadScenario(file.path());
-            const auto [source, unique] = sources.emplace(scenario.eventID, file.path());
-            if (!unique)
-            {
-                // 列挙順で別の会話が選ばれないよう、重複した ID は無効にする。
-                mEntries.erase(scenario.eventID);
-                toy::LogWarn("Duplicate scenario eventID %s: %s and %s",
-                             scenario.eventID.c_str(), source->second.string().c_str(), file.path().string().c_str());
-                continue;
-            }
-            mEntries.emplace(source->first, std::move(scenario));
+            entry.id = scenario.eventID;
+            if (catalog) catalog->emplace(entry.id, std::move(scenario));
+            ++counts[entry.id];
         }
-        catch (const std::exception& error)
+        catch (const std::exception& e)
         {
-            toy::LogError("%s: %s", file.path().string().c_str(), error.what());
+            entry.error = e.what();
+        }
+        entries.push_back(std::move(entry));
+    }
+    for (auto& entry : entries)
+    {
+        if (counts[entry.id] > 1)
+        {
+            entry.error = "Duplicate eventID";
+            if (catalog) catalog->erase(entry.id);
         }
     }
+    std::sort(entries.begin(), entries.end(), [](const auto& a, const auto& b) {
+        return a.id == b.id ? a.file < b.file : a.id < b.id;
+    });
+    return entries;
+}
+
+} // namespace
+
+std::vector<ScenarioEntry> ScanScenarios(const std::filesystem::path& directory)
+{
+    return ReadDirectory(directory, nullptr);
+}
+
+void ScenarioCatalog::Load(const std::filesystem::path& assets)
+{
+    mEntries.clear();
+    const auto root = GearPaths(assets).Resolve(GearPaths::Folder(GearPaths::Scenarios));
+    for (const auto& entry : ReadDirectory(root, &mEntries))
+        if (!entry.error.empty())
+            toy::LogError("%s [%s]: %s", entry.file.string().c_str(), entry.id.c_str(), entry.error.c_str());
 }
 
 const ScenarioDesc& ScenarioCatalog::Get(const std::string& eventID) const

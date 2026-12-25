@@ -1,7 +1,7 @@
 #pragma once
 
 #include "Common/Project.h"
-#include "Utils/JsonHelper.h"
+#include "KitStudio/StudioSettings.h"
 #include <stdexcept>
 
 namespace studio::config {
@@ -43,10 +43,7 @@ inline void Initialize(const fs::path& game)
         throw std::runtime_error("新規作成できません。プロジェクトを再読み込みしてください。");
     }
     // Git でも空の KitGear が残るよう、標準設定を明示する。
-    if (!JsonHelper::CreateNewFile(root / "Settings.json", {{"directories", nlohmann::json::object()}}))
-    {
-        throw std::runtime_error("KitGear を作成しましたが、Settings.json を保存できませんでした。");
-    }
+    toy::kit::StudioSettings::Create(game);
     std::error_code ec;
     if (!GearPaths(game).EnsureDirectories(ec))
     {

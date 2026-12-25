@@ -65,15 +65,15 @@ void CaptureAssets()
     d.camera.width = 320;
     d.camera.height = 240;
     SaveCapture(file, d);
-    auto baseline = CaptureJson(ReadCapture(file));
-    CHECK(baseline == CaptureJson(d));
+    auto baseline = ReadCapture(file);
+    CHECK(CaptureJson(baseline) == CaptureJson(d));
     d.camera.updateHz = 0;
-    SaveCapture(file, d, baseline);
+    SaveCapture(file, d, &baseline);
     CHECK(ReadCapture(file).camera.updateHz == 0);
     bool conflict = false;
     try
     {
-        SaveCapture(file, d, baseline);
+        SaveCapture(file, d, &baseline);
     }
     catch (const std::runtime_error&)
     {
@@ -97,18 +97,19 @@ void CaptureAssets()
     bool rejected = false;
     try
     {
-        SaveCapture(file, badTint, CaptureJson(d));
+        SaveCapture(file, badTint, &d);
     }
     catch (const std::invalid_argument&)
     {
         rejected = true;
     }
     CHECK(rejected && ReadCapture(file).tint == d.tint);
+    const auto beforeInvalid = d;
     d.camera.width = 0;
     bool invalid = false;
     try
     {
-        SaveCapture(file, d, CaptureJson(ReadCapture(file)));
+        SaveCapture(file, d, &beforeInvalid);
     }
     catch (const std::invalid_argument&)
     {
@@ -117,7 +118,7 @@ void CaptureAssets()
     CHECK(invalid && ReadCapture(file).camera.width == 320);
     for (const auto* key : {"tint", "scanlineStrength", "bone", "followPosition", "followRotation", "followScale", "hideTarget"})
     {
-        auto incomplete = nlohmann::json::parse(baseline);
+        auto incomplete = nlohmann::json::parse(CaptureJson(baseline));
         auto& section = incomplete.at("surface").contains(key) ? incomplete.at("surface") : incomplete.at("attachment");
         CHECK(section.erase(key) == 1);
         std::ofstream(file) << incomplete.dump();

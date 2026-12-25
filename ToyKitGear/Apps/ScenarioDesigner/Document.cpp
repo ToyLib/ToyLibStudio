@@ -4,7 +4,7 @@
 #include "KitScene/SceneLayoutDocument.h"
 #include "KitScene/SceneEnvironment.h"
 #include "KitStudio/GearPaths.h"
-#include "Utils/JsonHelper.h"
+#include "KitStudio/JsonDocument.h"
 #include <algorithm>
 #include <fstream>
 #include <map>
@@ -96,61 +96,7 @@ std::string Read(const fs::path& file)
     return std::string(std::istreambuf_iterator<char>(input), {});
 }
 
-void SaveDocument(const fs::path& file, std::optional<std::string>& source, std::string output, bool dirty)
-{
-    using Json = nlohmann::json;
-    if (source)
-    {
-        const auto current = Read(file);
-        if (current != *source && Json::parse(current) != Json::parse(*source))
-            throw std::runtime_error("File changed on disk. Reload before saving.");
-    }
-    if (!dirty) return;
-    const auto json = Json::parse(output);
-    if (!(source ? JsonHelper::ReplaceWithBackup(file, json) : JsonHelper::CreateNewFile(file, json)))
-        throw std::runtime_error("Backup or save failed: " + file.string());
-    source = std::move(output);
-}
 } // namespace
-
-std::vector<Entry> Scan(const fs::path& root)
-{
-    std::vector<Entry> entries;
-    std::map<std::string, int> counts;
-    if (!fs::exists(root))
-    {
-        return entries;
-    }
-    for (const auto& file : fs::recursive_directory_iterator(root))
-    {
-        if (!file.is_regular_file() || file.path().extension() != ".json")
-        {
-            continue;
-        }
-        Entry entry{file.path(), {}, {}};
-        try
-        {
-            entry.id = toy::kit::LoadScenario(file.path()).eventID;
-            ++counts[entry.id];
-        }
-        catch (const std::exception& e)
-        {
-            entry.error = e.what();
-        }
-        entries.push_back(std::move(entry));
-    }
-    for (auto& entry : entries)
-    {
-        if (counts[entry.id] > 1)
-        {
-            entry.error = "Duplicate eventID";
-        }
-    }
-    std::sort(entries.begin(), entries.end(), [](const auto& a, const auto& b) {
-        return a.id == b.id ? a.file < b.file : a.id < b.id;
-    });
-    return entries;
-}
 
 namespace {
 void CheckNew(const fs::path& root, const std::string& id)
@@ -163,7 +109,7 @@ void CheckNew(const fs::path& root, const std::string& id)
     {
         throw std::runtime_error("A file with that name already exists.");
     }
-    for (const auto& entry : Scan(root))
+    for (const auto& entry : ScanScenarios(root))
     {
         if (entry.id == id)
         {
@@ -199,7 +145,7 @@ void Document::Open(const fs::path& path)
 void Document::Save()
 {
     if (!source) CheckNew(file.parent_path(), data.eventID);
-    SaveDocument(file, source, toy::kit::ScenarioJson(data), Dirty());
+    toy::kit::SaveJsonDocument(file, source, toy::kit::ScenarioJson(data), Dirty());
     baseline = data;
 }
 
@@ -312,20 +258,12 @@ void PhaseDraft::Save(const std::vector<Entry>& scenarios)
     ReadPlacementIDs(current, file.parent_path());
     if (current.missingIDs)
         throw std::invalid_argument("Set Spawner ID and NPC Target ID in Layout Designer before saving.");
-    data.ValidateTargets(current.spawners, current.npcs);
-    for (const auto& [id, phase] : data.phases)
-    {
-        for (const auto& talk : phase.events)
-        {
-            if (std::none_of(scenarios.begin(), scenarios.end(), [&](const Entry& e) {
-                return e.id == talk.scenario && e.error.empty();
-            }))
-            {
-                throw std::invalid_argument("Unknown scenario: " + talk.scenario);
-            }
-        }
-    }
-    SaveDocument(file, source, std::move(output), Dirty());
+    data.ValidateReferences(current.spawners, current.npcs, [&](const std::string& id) {
+        return std::ranges::any_of(scenarios, [&](const Entry& entry) {
+            return entry.id == id && entry.error.empty();
+        });
+    });
+    toy::kit::SaveJsonDocument(file, source, std::move(output), Dirty());
     baseline = data;
 }
 } // namespace scenario_designer

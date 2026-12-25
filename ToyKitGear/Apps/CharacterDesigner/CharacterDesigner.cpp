@@ -737,25 +737,21 @@ struct CharacterDesigner::Workspace
                     }
                     auto copy = character;
                     copy.id = saveId;
-                    if (exists && !saveAs && savedCharacter &&
-                        Read(file) != *savedCharacter)
-                    {
-                        throw std::runtime_error(Tr("The character was changed outside the editor. Reload it."));
-                    }
+                    const auto* original = !saveAs && savedCharacter ? &*savedCharacter : nullptr;
                     if (copy.role == CharacterRole::None && index.Id(copy).empty())
                     {
-                        toy::kit::character::SaveCharacter(directory, copy, exists);
+                        toy::kit::character::SaveCharacter(directory, copy, original);
                     }
                     else if (index.assignments.contains(saveId) || (!newPreset && index.nativeOnly.contains(index.Id(character))))
                     {
                         copy.stateGraph = index.assignments.contains(saveId) ? "" : index.Id(character);
                         index.Validate(project, copy, index.Effective(copy));
-                        toy::kit::character::SaveCharacter(directory, copy, exists);
+                        toy::kit::character::SaveCharacter(directory, copy, original);
                     }
                     else if (newPreset)
                     {
                         const auto graph = newPreset->build(saveId);
-                        BehaviorDraft{}.Save(project, copy, graph, {}, {}, directory, exists);
+                        BehaviorDraft{}.Save(project, copy, graph, {}, {}, directory, original);
                     }
                     else
                     {
@@ -764,12 +760,12 @@ struct CharacterDesigner::Workspace
                         const bool assignedElsewhere = std::ranges::any_of(users, [&](const auto& id) { return id != saveId; });
                         if (saveAs || opened.empty() || assignedElsewhere)
                         {
-                            BehaviorDraft{}.Save(project, copy, graph, rt::DefinitionJson(graph), {}, directory, exists);
+                            BehaviorDraft{}.Save(project, copy, graph, rt::DefinitionJson(graph), {}, directory, original);
                         }
                         else
                         {
                             index.Validate(project, copy, graph);
-                            toy::kit::character::SaveCharacter(directory, copy, exists);
+                            toy::kit::character::SaveCharacter(directory, copy, original);
                         }
                     }
                     character = copy;

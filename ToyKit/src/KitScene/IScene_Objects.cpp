@@ -1,3 +1,4 @@
+#include "KitStudio/AssetReferences.h"
 #include "KitCore/ProjectPaths.h"
 #include "Utils/Log.h"
 #include "KitScene/IScene.h"
@@ -187,11 +188,12 @@ void IScene::RefreshStudioObjects()
         return;
     }
     const GearPaths paths(ProjectPaths::Base(*mApp->GetAssetManager()));
-    for (const auto& file : paths.Files(GearPaths::Objects, {".json"}))
+    const DefinitionFiles objects(paths, GearPaths::Objects);
+    for (const auto& [id, file] : objects.Entries())
     {
         try
         {
-            auto object = ReadObject(mApp->GetAssetManager()->ResolveLogicalPath(file));
+            auto object = ReadObject(paths.Resolve(objects.Require(id)));
             const auto type = "Object/" + object.id;
             if (mStaticFactories.contains(type))
             {

@@ -60,10 +60,10 @@ struct SceneCaptureData
 
 std::string CaptureJson(const SceneCaptureData& data);
 SceneCaptureData ReadCapture(const std::filesystem::path& file);
-// 新規作成時は original を省略する。更新時は読み込み直後の CaptureJson の結果を渡す。
+// 新規作成時は original を省略する。更新時は読み込み直後の SceneCaptureData を渡す。
 // ファイル名から拡張子を除いた部分と data.id は一致させる。
 void SaveCapture(const std::filesystem::path& file, const SceneCaptureData& data,
-                 const std::string& original = {});
+                 const SceneCaptureData* original = nullptr);
 // 撮影用コンポーネントを追加し、surface が有効なら表示用の板も同じ Actor に追加する。
 // 追従先は戻り値の Bind で指定する。
 MountedCapture* AttachCapture(Actor& actor, const SceneCaptureData& data);

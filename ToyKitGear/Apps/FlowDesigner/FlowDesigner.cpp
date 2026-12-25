@@ -21,7 +21,7 @@ struct FlowDesigner::Workspace
     SceneFolders folders;
     std::optional<FlowDefinition> original;
     std::string selected, newID, status;
-    bool dirty = false, loaded = false, moving = false, panning = false;
+    bool loaded = false, moving = false, panning = false;
     int connecting = -1;
     ImVec2 pan{};
     toy::kit::gear::ImGuiSystem::PanelHandle panel;
@@ -77,7 +77,7 @@ struct FlowDesigner::Workspace
         newID.clear();
         folders = {};
         RefreshFolders();
-        loaded = dirty = moving = panning = false;
+        loaded = moving = panning = false;
         connecting = -1;
         try
         {
@@ -110,7 +110,7 @@ struct FlowDesigner::Workspace
 
     void RequestOpen(const fs::path& path)
     {
-        if (dirty)
+        if (Dirty())
         {
             pending = path;
         }
@@ -120,7 +120,7 @@ struct FlowDesigner::Workspace
         }
     }
 
-    void Changed() { dirty = true; status.clear(); }
+    bool Dirty() const { return loaded && (!original || flow != *original); }
 
     void AddScene(std::string id)
     {
@@ -133,7 +133,7 @@ struct FlowDesigner::Workspace
         pan = {10, 60.f - bottom};
         selected = id;
         newID.clear();
-        Changed();
+        status.clear();
     }
 
     // 選択したシーンや遷移の設定を編集し、図と共有している定義に反映する。
@@ -179,7 +179,7 @@ struct FlowDesigner::Workspace
         if (ImGui::RadioButton("Start scene", selected == flow.initial))
         {
             flow.initial = selected;
-            Changed();
+            status.clear();
         }
         auto& routes = flow.scenes.at(selected).routes;
         for (int i = 0; i < static_cast<int>(routes.size()); ++i)
@@ -189,7 +189,7 @@ struct FlowDesigner::Workspace
             auto& r = routes[i];
             if (ImGui::InputText("Signal", &r.signal))
             {
-                Changed();
+                status.clear();
             }
             if (ImGui::BeginCombo("To", r.target.empty() ? "Choose scene" : r.target.c_str()))
             {
@@ -198,7 +198,7 @@ struct FlowDesigner::Workspace
                     if (ImGui::Selectable(id.c_str(), r.target == id))
                     {
                         r.target = id;
-                        Changed();
+                        status.clear();
                     }
                 }
                 ImGui::EndCombo();
@@ -206,7 +206,7 @@ struct FlowDesigner::Workspace
             if (toy::kit::gear::editor::DangerButton("Remove route", {}, true))
             {
                 routes.erase(routes.begin() + i);
-                Changed();
+                status.clear();
                 ImGui::PopID();
                 break;
             }
@@ -215,7 +215,7 @@ struct FlowDesigner::Workspace
         if (ImGui::Button("+ Signal"))
         {
             routes.emplace_back();
-            Changed();
+            status.clear();
         }
         ImGui::Separator();
         if (toy::kit::gear::editor::DangerButton("Remove scene..."))
@@ -228,7 +228,7 @@ struct FlowDesigner::Workspace
             {
                 flow.RemoveScene(selected);
                 selected.clear();
-                Changed();
+                status.clear();
                 ImGui::CloseCurrentPopup();
             }
             ImGui::EndPopup();
@@ -302,7 +302,7 @@ struct FlowDesigner::Workspace
                 auto& n = flow.scenes.at(selected);
                 n.x += delta.x;
                 n.y += delta.y;
-                Changed();
+                status.clear();
             }
         }
         if (ImGui::IsMouseReleased(0))
@@ -310,7 +310,7 @@ struct FlowDesigner::Workspace
             if (connecting >= 0 && !hover.empty())
             {
                 flow.scenes.at(selected).routes.at(connecting).target = hover;
-                Changed();
+                status.clear();
             }
             connecting = -1;
             moving = panning = false;
@@ -364,14 +364,13 @@ struct FlowDesigner::Workspace
             ImGui::EndCombo();
         }
         ImGui::SameLine();
-        ImGui::BeginDisabled(!loaded || (original && !dirty));
+        ImGui::BeginDisabled(!Dirty());
         if (ImGui::Button("Save"))
         {
             try
             {
                 flow.Save(File(), original ? &*original : nullptr);
                 original = flow;
-                dirty = false;
                 status = "Saved " + Utf8(File());
             }
             catch (const std::exception& e)
@@ -391,7 +390,7 @@ struct FlowDesigner::Workspace
             pan = {};
         }
         ImGui::SameLine();
-        ImGui::TextUnformatted(dirty ? "GameFlow.json *" : "GameFlow.json");
+        ImGui::TextUnformatted(Dirty() ? "GameFlow.json *" : "GameFlow.json");
         ImGui::TextWrapped("%s",status.empty() ? "Drag a dot to connect / Drag background to pan / Select a scene to focus" : status.c_str());
         if (loaded)
         {

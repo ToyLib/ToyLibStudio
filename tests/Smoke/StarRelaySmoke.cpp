@@ -197,7 +197,7 @@ struct RelaySmoke final : toy::Application
             auto extra = game_entry::StarRelay::MakeMaster();
             extra.id = "OldGuide";
             extra.stateGraph = "OldGuide";
-            toy::kit::character::SaveCharacter(studio / "Characters", extra, false);
+            toy::kit::character::SaveCharacter(studio / "Characters", extra);
             CHECK(toy::kit::character::ScanCharacters(game).contains(extra.id));
             fs::create_directories(studio / "Scripts/Behaviors");
             std::ofstream(studio / "Scripts/Behaviors/Welcome.json") << "broken";

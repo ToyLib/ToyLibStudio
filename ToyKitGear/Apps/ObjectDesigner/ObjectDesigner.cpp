@@ -1,3 +1,4 @@
+#include "KitStudio/AssetReferences.h"
 #include "GearEditor/Environment/ParticleEditor.h"
 #include "GearEditor/Environment/LocalLightEditor.h"
 #include "Launcher/AssetLaunch.h"
@@ -121,7 +122,8 @@ struct ObjectDesigner::Workspace
     std::vector<fs::path> games;
     std::vector<std::string> definitions, models, textures, sounds;
     ObjectData draft;
-    std::string baseline, saveId, status;
+    ObjectData baseline;
+    std::string saveId, status;
     std::function<void()> pending;
     bool failed = false, grid = true, guide = true;
     Actor* actor = nullptr;
@@ -278,7 +280,7 @@ struct ObjectDesigner::Workspace
         if (!replaceAsset)
         {
             opened = file;
-            baseline = ObjectJson(draft);
+            baseline = draft;
         }
         Message();
     }
@@ -337,7 +339,7 @@ struct ObjectDesigner::Workspace
         lights.clear();
         draft = {};
         opened.clear();
-        baseline = ObjectJson(draft);
+        baseline = draft;
         Message();
         Refresh();
         auto launch = std::exchange(toy::launcher::AssetLaunch::Current(), {});
@@ -361,36 +363,20 @@ struct ObjectDesigner::Workspace
         }
     }
 
-    bool Dirty() const { return actor && ObjectJson(draft) != baseline; }
+    bool Dirty() const { return actor && draft != baseline; }
 
     void Save(const std::string& id, bool copy)
     {
-        if (!GearPaths::ValidId(id))
-        {
-            throw std::runtime_error("Use letters, digits and _ starting with a letter.");
-        }
-        Refresh();
-        auto file = copy || opened.empty() ? project.Paths().Directory(GearPaths::Objects) / (id + ".json") : opened;
-        for (const auto& path : definitions)
-        {
-            if (fs::path(path).stem() == id && (copy || project.Paths().Resolve(path) != opened))
-            {
-                throw std::runtime_error("ID already exists. Choose a different ID.");
-            }
-        }
-        for (const auto& path : {draft.model, draft.texture, draft.sound})
-        {
-            if (!path.empty() && !fs::is_regular_file(project.Paths().Resolve(path)))
-            {
-                throw std::runtime_error("Missing asset: " + path);
-            }
-        }
+        const auto paths = project.Paths();
+        const DefinitionFiles files(paths, GearPaths::Objects);
+        const auto file = files.Destination(paths, id, copy ? fs::path{} : opened);
+        ValidateReferences(paths, draft);
         auto value = draft;
         value.id = id;
-        SaveObject(file, value, copy || opened.empty() ? "" : baseline);
+        SaveObject(file, value, copy || opened.empty() ? nullptr : &baseline);
         opened = file;
         draft = value;
-        baseline = ObjectJson(draft);
+        baseline = draft;
         Refresh();
         Message(Tr("Saved  •  Layout > + Static > Object/") + id);
     }

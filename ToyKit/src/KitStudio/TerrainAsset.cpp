@@ -1,3 +1,4 @@
+#include "../JsonDocument.h"
 #include "KitStudio/TerrainAsset.h"
 #include "json.hpp"
 #include <cstring>
@@ -121,23 +122,42 @@ void TerrainAsset::Save(const fs::path& file, bool overwrite)
     try
     {
         Write(staging/"data",data);
-        Write(staging/"json",json);
         if (overwrite)
         {
             if (source != file || Read(file) != originalJson || Read(height) != originalHeight)
             {
                 throw std::runtime_error("Terrain changed externally. Use Save As.");
             }
-            fs::create_hard_link(height,staging/"backup");
-            fs::rename(staging/"data",height);
-            // 高さデータを先に差し替えているため、定義ファイルの公開に失敗したら元の高さに戻す。
+            // JSON と高さを同じ番号で退避する。途中で失敗したら高さも巻き戻す。
+            auto backup = height;
+            for (size_t n = 1; ; ++n)
+            {
+                const auto suffix = (n < 10 ? ".bak0" : ".bak") + std::to_string(n);
+                auto previous = file;
+                previous += suffix;
+                if (fs::exists(previous)) continue;
+                backup += suffix;
+                fs::copy_file(height, backup);
+                break;
+            }
             try
             {
-                fs::rename(staging/"json",file);
+                fs::rename(staging/"data",height);
             }
             catch (...)
             {
-                fs::rename(staging/"backup",height);
+                fs::remove(backup, ec);
+                throw;
+            }
+            // 高さデータを先に差し替えているため、定義ファイルの公開に失敗したら元の高さに戻す。
+            try
+            {
+                if (!detail::SaveJsonFromText(file, doc, originalJson))
+                    throw std::runtime_error("Cannot save terrain: " + file.string());
+            }
+            catch (...)
+            {
+                fs::rename(backup,height);
                 throw;
             }
         }
@@ -146,7 +166,8 @@ void TerrainAsset::Save(const fs::path& file, bool overwrite)
             fs::create_hard_link(staging/"data",height);
             try
             {
-                fs::create_hard_link(staging/"json",file);
+                if (!detail::SaveJson(file, doc))
+                    throw std::runtime_error("Cannot create terrain: " + file.string());
             }
             catch (...)
             {
@@ -157,10 +178,7 @@ void TerrainAsset::Save(const fs::path& file, bool overwrite)
     }
     catch (...)
     {
-        if (!fs::exists(staging/"backup",ec))
-        {
-            fs::remove_all(staging,ec);
-        }
+        fs::remove_all(staging,ec);
         throw;
     }
     fs::remove_all(staging,ec);

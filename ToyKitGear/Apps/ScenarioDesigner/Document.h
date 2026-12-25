@@ -28,14 +28,8 @@ struct CameraOptions
     void ChangeActor(toy::kit::ScenarioCamera& lookAt, const std::string& id) const;
 };
 
-struct Entry
-{
-    fs::path file;
-    std::string id;
-    std::string error;
-};
-
-std::vector<Entry> Scan(const fs::path& root);
+using Entry = toy::kit::ScenarioEntry;
+using toy::kit::ScanScenarios;
 
 // 全フェーズで共有する配置 ID は Layout.json から取得する。
 struct PhaseDraft

@@ -6,6 +6,7 @@
 #include "Camera/CameraManager.h"
 #include "RuntimeSceneDirectory.h"
 #include "KitCore/GameFlow.h"
+#include "KitCore/ProjectPaths.h"
 #include "KitScenario/DialogueController.h"
 #include "UI/UIStack.h"
 #include "Asset/AssetManager.h"
@@ -204,6 +205,7 @@ void IScene::Unload()
     mPhases = {};
     mCodePhases.reset();
     mCodeScenarios.clear();
+    mScenarioCatalogs.clear();
     mCharacters.Clear();
     mEvents = std::make_shared<EventRouter>();
     mLayoutPlayerDefault.reset();
@@ -266,6 +268,14 @@ void IScene::RegisterScenario(ScenarioDesc scenario)
     }
 }
 
+const ScenarioCatalog& IScene::Scenarios(const std::filesystem::path& assets)
+{
+    if (auto it = mScenarioCatalogs.find(assets); it != mScenarioCatalogs.end()) return it->second;
+    ScenarioCatalog catalog;
+    catalog.Load(assets);
+    return mScenarioCatalogs.emplace(assets, std::move(catalog)).first->second;
+}
+
 void IScene::LoadPhases(const std::filesystem::path& file)
 {
     if (!mCodePhases && !std::filesystem::exists(file))
@@ -291,7 +301,9 @@ void IScene::LoadPhases(const std::filesystem::path& file)
             for (const auto& item : layout->spawners) spawners.push_back(item.id);
             for (const auto& item : layout->npcs) npcs.push_back(item.targetId);
         }
-        document.ValidateTargets(spawners, npcs);
+        document.ValidateReferences(spawners, npcs, [&](const std::string& id) {
+            return mCodeScenarios.contains(id) || Scenarios(ProjectPaths::Base(*mApp->GetAssetManager())).Contains(id);
+        });
         mPhases.Start(std::move(document));
     }
     catch (const std::exception& e)
