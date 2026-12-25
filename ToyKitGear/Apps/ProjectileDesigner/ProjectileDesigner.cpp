@@ -32,6 +32,7 @@ struct ProjectileEditor final : Editor
 
     void Resume() override
     {
+        DefaultLighting(editor.app);
         editor.particles = toy::kit::ParticleIds(editor.app);
         editor.RefreshScripts();
         editor.play = restart || previewChanged;

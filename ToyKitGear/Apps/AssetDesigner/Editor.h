@@ -1,5 +1,6 @@
 #pragma once
 #include "Document.h"
+#include "Preview.h"
 #include "Engine/Core/Application.h"
 #include "GearUI/Text.h"
 #include <imgui.h>
@@ -7,8 +8,6 @@
 #include <memory>
 
 namespace studio::assets {
-inline float Sidebar() { return std::min(260.f, ImGui::GetIO().DisplaySize.x * .22f); }
-
 struct Editor
 {
     virtual ~Editor() = default;

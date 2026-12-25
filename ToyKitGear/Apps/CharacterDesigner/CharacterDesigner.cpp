@@ -1695,9 +1695,7 @@ struct Workspace final : studio::assets::Editor
         skin->SetLocalScale(c.scale);
         skin->SetYawOffset(Math::ToRadians(c.yaw));
         // 統合表示は投影中心だけを左へ移す。ガイドも同じ投影行列を使う。
-        auto projection = app.GetRenderer()->GetProjectionMatrix();
-        projection.mat[2][0] = (studio::assets::Sidebar() - width) / size.x;
-        app.GetRenderer()->SetProjectionMatrix(projection);
+        const auto projection = studio::assets::Projection(app, size, studio::assets::Sidebar(), width);
         if (runtimeTest)
         {
             TestViewport(size, width, projection, runtimeTest.get(), runtimeTest->Machine().Current());
@@ -1765,8 +1763,7 @@ struct Workspace final : studio::assets::Editor
         const float width = controls && !gear::ImGuiSystem::Get(app)->HasEditorWindow() ? PanelWidth(size.x) : 0;
         constexpr auto flags = ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove |
             ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoBackground;
-        ImGui::SetNextWindowPos({studio::assets::Sidebar(), 0});
-        ImGui::SetNextWindowSize({size.x - width - studio::assets::Sidebar(), size.y});
+        studio::assets::PlacePreview(size, width);
         if (ImGui::Begin("Viewport", nullptr, flags))
         {
             if (!controls && ImGui::Button(Label("Controls (F10)")))

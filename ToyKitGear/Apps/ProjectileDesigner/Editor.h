@@ -1,6 +1,7 @@
 #include "KitStudio/AssetReferences.h"
 #pragma once
 #include "../Common/Project.h"
+#include "../AssetDesigner/Preview.h"
 #include "../Common/WriteText.h"
 #include <map>
 #include "Camera/CameraManager.h"
@@ -384,9 +385,7 @@ struct Editor
         const auto view = Matrix4::CreateLookAt(Vector3(0, std::sin(pitch), -std::cos(pitch))*distance,
                                                 Vector3::Zero, Vector3::UnitY);
         app.GetCameraManager()->SetManualView(view);
-        auto proj = app.GetRenderer()->GetProjectionMatrix();
-        proj.mat[2][0] = (sidebar - width) / size.x;
-        app.GetRenderer()->SetProjectionMatrix(proj);
+        const auto proj = studio::assets::Projection(app, size, sidebar, width);
         PreviewGuides guides{view, proj, size, ImGui::GetBackgroundDrawList()};
         guides.Grid(std::min(50.f,distance));
         guides.Axes();

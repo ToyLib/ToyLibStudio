@@ -579,8 +579,7 @@ struct Workspace final : studio::assets::Editor
             return;
         }
         const float width = controls && !gear::ImGuiSystem::Get(app)->HasEditorWindow() ? Width() : 0;
-        ImGui::SetNextWindowPos({studio::assets::Sidebar(), 0});
-        ImGui::SetNextWindowSize({size.x - width - studio::assets::Sidebar(), size.y});
+        studio::assets::PlacePreview(size, width);
         if (ImGui::Begin("Terrain preview",nullptr,ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove |
                          ImGuiWindowFlags_NoBackground | ImGuiWindowFlags_NoSavedSettings))
         {
@@ -648,9 +647,7 @@ struct Workspace final : studio::assets::Editor
             auto view = Matrix4::CreateLookAt(dir*distance,Vector3::Zero,Vector3::UnitY);
             app.GetCameraManager()->SetManualView(view);
             const float nearZ = distance*.001f, farZ = distance*10;
-            auto proj = Matrix4::CreatePerspectiveFOV(Math::ToRadians(55.f),size.x,size.y,nearZ,farZ);
-            proj.mat[2][0] = (studio::assets::Sidebar() - width) / size.x;
-            app.GetRenderer()->SetProjectionMatrix(proj);
+            const auto proj = studio::assets::Projection(app, size, studio::assets::Sidebar(), width, 55.f, nearZ, farZ);
             const studio::PreviewGuides world{view,proj,size,ImGui::GetWindowDrawList()};
             auto cursor = controls ? brush : std::nullopt;
             if (!draft.grid.heights.empty() && preview->IsVisible())

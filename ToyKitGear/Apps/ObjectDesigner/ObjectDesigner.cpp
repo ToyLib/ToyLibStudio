@@ -181,16 +181,12 @@ struct Workspace final : studio::assets::Editor
         controls.reset();
         panel.reset();
         if (actor && audio) audio->Stop();
-        if (actor) actor->DestroyActor();
-        actor = nullptr;
+        studio::assets::ReleaseActor(actor);
     }
 
     void Resume() override
     {
-        app.GetRenderer()->SetClearColor(Vector3(.07f, .095f, .13f));
-        app.GetRenderer()->GetLightingManager()->SetAmbientColor(Vector3(.65f,.65f,.65f));
-        app.GetRenderer()->GetLightingManager()->SetDirectionalLight({
-            .Position = Vector3(-4,8,5), .DiffuseColor = Vector3(.65f,.62f,.58f), .SpecColor = Vector3(.2f,.2f,.2f)});
+        studio::assets::DefaultLighting(app);
         actor = app.GetActorManager()->Create<Actor>();
         mesh = actor->CreateComponent<MeshComponent>();
         figure = actor->CreateComponent<PrimitiveComponent>();
@@ -819,8 +815,7 @@ struct Workspace final : studio::assets::Editor
             return;
         }
         const float width = controls && !gear::ImGuiSystem::Get(app)->HasEditorWindow() ? Width() : 0;
-        ImGui::SetNextWindowPos({studio::assets::Sidebar(), 0});
-        ImGui::SetNextWindowSize({size.x - width - studio::assets::Sidebar(), size.y});
+        studio::assets::PlacePreview(size, width);
         if (ImGui::Begin(Label("Object preview"), nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove |
                          ImGuiWindowFlags_NoBackground | ImGuiWindowFlags_NoSavedSettings))
         {
@@ -836,24 +831,8 @@ struct Workspace final : studio::assets::Editor
             ImGui::Checkbox(Label("Grid"), &grid);
             ImGui::SameLine();
             ImGui::TextDisabled("%s", Tr("Drag to orbit  /  Scroll to zoom"));
-            auto area = ImGui::GetContentRegionAvail();
-            ImGui::InvisibleButton("Orbit", {std::max(1.f, area.x), std::max(1.f, area.y)});
-            if (ImGui::IsItemActive())
-            {
-                yaw += io.MouseDelta.x * .01f;
-                pitch = std::clamp(pitch + io.MouseDelta.y * .01f, -1.54f, 1.54f);
-            }
-            if (ImGui::IsItemHovered())
-            {
-                distance = std::max(.05f, distance * std::pow(.85f, io.MouseWheel));
-            }
-            const Vector3 dir(std::sin(yaw)*std::cos(pitch), std::sin(pitch), std::cos(yaw)*std::cos(pitch));
-            auto view = Matrix4::CreateLookAt(target + dir * distance, target, Vector3::UnitY);
-            auto* renderer = app.GetRenderer();
-            app.GetCameraManager()->SetManualView(view);
-            auto proj = renderer->GetProjectionMatrix();
-            proj.mat[2][0] = (studio::assets::Sidebar() - width) / size.x;
-            renderer->SetProjectionMatrix(proj);
+            const auto view = studio::assets::Orbit(app, target, yaw, pitch, distance);
+            const auto proj = studio::assets::Projection(app, size, studio::assets::Sidebar(), width);
             studio::PreviewGuides world{view, proj, size, ImGui::GetWindowDrawList()};
             if (grid)
             {
