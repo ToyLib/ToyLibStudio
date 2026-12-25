@@ -314,7 +314,7 @@ struct Workspace
 
     void RefreshTree()
     {
-        phases.ScanScenes(project.Paths().Directory(toy::kit::GearPaths::Scenes));
+        phases.ScanScenes(project.game);
         tree.Refresh(phases);
     }
 

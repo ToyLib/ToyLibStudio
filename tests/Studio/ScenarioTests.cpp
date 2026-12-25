@@ -512,7 +512,7 @@ void PhaseEditing()
     const auto root = fs::path(__FILE__).parent_path().parent_path().parent_path() / "Game/OniTaiji/KitGear";
     const auto entries = ScanScenarios(root / "Scenarios");
     PhaseEditor editor;
-    editor.ScanScenes(root / "Scenes");
+    editor.ScanScenes(root.parent_path());
     editor.Open(root / "Scenes/Field");
     CHECK(editor.Order().size() == 2 && editor.selected == "Exploration");
     auto* context = ImGui::CreateContext();

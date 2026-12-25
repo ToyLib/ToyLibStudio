@@ -19,6 +19,7 @@
 #include "KitScene/IScene.h"
 #include "KitCore/GameApplication.h"
 #include "FlowDesigner/SceneFolders.h"
+#include "FlowDesigner/PhaseEditor.h"
 #include "KitObject/ObjectData.h"
 #include "../../ToyKitGear/src/GearEditor/Layout/LayoutDraft.h"
 #include "KitCharacter/CharacterFile.h"
@@ -518,6 +519,9 @@ void FlowSceneFolders()
     std::ofstream(maps / "File") << "ignore";
     flow_designer::SceneFolders folders;
     folders.Refresh(game);
+    flow_designer::PhaseEditor phases;
+    phases.ScanScenes(game);
+    CHECK(std::ranges::equal(phases.scenes,folders.ids,{},[](const auto& path) { return path.filename().string(); }));
     CHECK(std::ranges::equal(folders.Candidates(flow), std::array{"Ending"}));
     flow.scenes["Ending"] = {};
     CHECK(folders.Candidates(flow).empty());

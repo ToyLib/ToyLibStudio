@@ -138,12 +138,12 @@ void EventCatalog::Scan()
             scenario = LoadScenario(entry.file);
             collect(file, scenario, entry.file);
         });
-    for (const auto& key : paths.Files(GearPaths::Scenes,{".json"}))
+    for (const auto& id : ListFlowScenes(root))
     {
-        const auto path = paths.Resolve(key);
-        if (path.filename() != "Phases.json") continue;
+        const auto path = paths.Directory(GearPaths::Scenes) / id / "Phases.json";
+        if (!fs::exists(path)) continue;
         inspect(path, [&](const auto& file) {
-            auto& scene = project.scenes[studio::Utf8(path.parent_path().filename())];
+            auto& scene = project.scenes[id];
             scene.phases = ReadPhases(path);
             collect(file,*scene.phases,path);
         });

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Document.h"
+#include "KitStudio/GearPaths.h"
 #include "../EventFilterEditor.h"
 #include "KitPhase/PhaseDesc.h"
 #include "GearUI/Text.h"
@@ -21,18 +22,12 @@ struct PhaseEditor
     bool focus = false;
     int focusRoute = -1;
 
-    void ScanScenes(const fs::path& root)
+    void ScanScenes(const fs::path& game)
     {
-        scenes.clear();
-        std::error_code ec;
-        for (fs::directory_iterator it(root, ec), end; !ec && it != end; it.increment(ec))
-        {
-            if (it->is_directory(ec) && !it->is_symlink(ec))
-            {
-                scenes.push_back(it->path());
-            }
-        }
-        std::sort(scenes.begin(), scenes.end());
+        const auto root = toy::kit::GearPaths(game).Directory(toy::kit::GearPaths::Scenes);
+        std::vector<fs::path> found;
+        for (const auto& id : toy::kit::ListFlowScenes(game)) found.push_back(root / id);
+        scenes = std::move(found);
     }
 
     void Select(std::string id)
