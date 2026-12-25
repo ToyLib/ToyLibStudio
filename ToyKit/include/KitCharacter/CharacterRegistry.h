@@ -74,6 +74,9 @@ struct CharacterRegistry
     std::shared_ptr<CharacterDefinitions> definitions;
     std::filesystem::path gameRoot;
     LuaLog* console = nullptr;
+    // Only records imported from the editing catalog may be simulated by Gear.
+    std::set<std::string> catalogActions;
+    static std::filesystem::path CatalogPath(const std::filesystem::path& game);
     bool offline = false;
     std::string catalogStatus;
     // 登録入口はあるが CharacterModule がない作品だけを自動生成から除外する。

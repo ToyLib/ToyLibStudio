@@ -286,12 +286,18 @@ CharacterRegistry CharacterRegistry::ForRuntime(const AssetManager& assets, cons
     return registry;
 }
 
+std::filesystem::path CharacterRegistry::CatalogPath(const std::filesystem::path& game)
+{
+    const auto root = std::filesystem::is_directory(game / "KitGear") ? game / "KitGear" : game;
+    return std::filesystem::absolute(root / "Generated/CharacterAPI.json");
+}
+
 CharacterRegistry CharacterRegistry::ForProject(const std::filesystem::path& game, const CharacterDesc& data,
                                                   std::shared_ptr<CharacterDefinitions> definitions)
 {
     CharacterRegistry registry;
     const bool linked = RegisterProject(registry, game, data, std::move(definitions));
-    const auto file = std::filesystem::absolute(game / "KitGear/Generated/CharacterAPI.json");
+    const auto file = CatalogPath(game);
     const auto name = game.filename().string();
     const bool verified = linked && registry.definitions && registry.definitions->verified.contains(file);
     if (!verified && std::filesystem::exists(file))
@@ -353,7 +359,8 @@ CharacterRegistry CharacterRegistry::ForProject(const std::filesystem::path& gam
                         spec.policy = {a.at("channels").get<std::set<std::string>>(), a.at("priority"),
                                        a.at("interruptible"), a.at("resumeOnPop"), a.at("cancelOnDamage"), a.at("duration")};
                     }
-                    copy.actions.emplace(id, std::move(spec));
+                    if (copy.actions.emplace(id, std::move(spec)).second)
+                        copy.catalogActions.insert(id);
                 }
                 for (const auto& b : json.at("behaviors"))
                 {
@@ -388,7 +395,7 @@ CharacterRegistry CharacterRegistry::ForProject(const std::filesystem::path& gam
     {
         registry.catalogStatus = "Kit 標準のみ。ゲーム API 未検証";
     }
-    registry.LoadScripts(game, true);
+    registry.LoadScripts(game, std::filesystem::is_directory(game / "KitGear"));
     return registry;
 }
 
