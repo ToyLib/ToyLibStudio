@@ -13,26 +13,19 @@ function(collect_character_api_games entries game_dir toygen_projects output)
 endfunction()
 
 # Link all candidates before asking their constructors which ones have modules.
-function(configure_character_api games launcher game_dir)
-    if(launcher)
-        add_custom_target(GenerateCharacterAPI ALL DEPENDS CharacterAPI ${launcher})
-    else()
-        add_custom_target(GenerateCharacterAPI DEPENDS CharacterAPI)
-        set(launcher CharacterAPI)
-    endif()
+function(configure_character_api games game_dir)
+    add_custom_target(GenerateCharacterAPI DEPENDS CharacterAPI)
     foreach(game IN LISTS games)
         target_sources(CharacterAPI PRIVATE $<TARGET_OBJECTS:${game}Project>)
         if(EXISTS "${game_dir}/${game}/KitGear")
             set(catalog "Game/${game}/KitGear/Generated")
         else()
             set(catalog "Game/${game}/Generated")
-            add_custom_command(TARGET GenerateCharacterAPI POST_BUILD
-                COMMAND CharacterAPI "${game}" "${game_dir}/${game}/Generated" --write-if-present
-                VERBATIM)
         endif()
-        set(output "$<TARGET_FILE_DIR:${launcher}>/${catalog}")
         add_custom_command(TARGET GenerateCharacterAPI POST_BUILD
-            COMMAND CharacterAPI "${game}" "${output}" --write-if-present
+            COMMAND "${CMAKE_COMMAND}" "-DEXPORTER=$<TARGET_FILE:CharacterAPI>" "-DGAME=${game}"
+                "-DOUTPUT=${CMAKE_SOURCE_DIR}/${catalog}" "-DSTAGE=${CMAKE_BINARY_DIR}/catalog/${game}"
+                -P "${CMAKE_SOURCE_DIR}/cmake/PublishCharacterAPI.cmake"
             VERBATIM)
         if(BUILD_TESTING)
             add_test(NAME ${game}APIIndex COMMAND CharacterAPI "${game}"
