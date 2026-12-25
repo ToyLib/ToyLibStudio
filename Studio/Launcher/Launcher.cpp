@@ -142,7 +142,11 @@ std::unique_ptr<Application> CreateGameApplication(
         return nullptr;
     }
     std::string stage;
-    if (!game.isTool)
+    if (game.isTool)
+    {
+        app->SetDesktopWindowSize(1440, 900);
+    }
+    else
     {
         auto& assets = *app->GetAssetManager();
         const auto directory = game.ProjectDirectory();

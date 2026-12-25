@@ -138,6 +138,7 @@ void RunLaunchModeTests()
         selection = {.row = row};
         auto app = launch({});
         CHECK(app && mode == LaunchMode::ReturnToLauncher);
+        CHECK(app->UsesDesktopWindow() == games[row].isTool);
         CheckGear(*app, expected);
     };
     window(0, ExpectedUI::Full);

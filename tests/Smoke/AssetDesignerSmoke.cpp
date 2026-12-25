@@ -5,6 +5,8 @@
 #include "Render/RenderBackendState.h"
 #include "TestSupport.h"
 #include <SDL3/SDL.h>
+#include <imgui.h>
+#include <cmath>
 #include <array>
 #include <chrono>
 
@@ -34,16 +36,38 @@ int main(int argc, char** argv)
     }
     toy::launcher::AssetLaunch::Current() = {game, files.front()};
     studio::assets::AssetDesigner app;
+    app.SetDesktopWindowSize(1440, 900);
     auto& gui = toy::kit::gear::ImGuiSystem::Attach(app);
     CHECK(app.Initialize());
+    auto* window = app.GetSDLWindow();
+    CHECK(!app.IsFullScreen() && (SDL_GetWindowFlags(window) & SDL_WINDOW_HIGH_PIXEL_DENSITY));
+    const auto display = SDL_GetDisplayForWindow(window);
+    const float scale = SDL_GetDisplayContentScale(display);
+    SDL_Rect usable{};
+    CHECK(scale > 0 && SDL_GetDisplayUsableBounds(display, &usable));
+    int initialW, initialH;
+    CHECK(SDL_GetWindowSize(window, &initialW, &initialH));
+    CHECK(initialW == std::min(int(1440 * scale), usable.w * 9 / 10));
+    CHECK(initialH == std::min(int(900 * scale), usable.h * 9 / 10));
     const auto requestExit = [] {
         SDL_Event quit{};
         quit.type = SDL_EVENT_QUIT;
         CHECK(SDL_PushEvent(&quit));
     };
     int frame = 0;
+    bool resized = false;
     auto driver = gui.RegisterPanel([&] {
         CHECK(frame < 100);
+        int w, h, pixelsW, pixelsH;
+        CHECK(SDL_GetWindowSize(window, &w, &h));
+        CHECK(SDL_GetWindowSizeInPixels(window, &pixelsW, &pixelsH));
+        const auto& io = ImGui::GetIO();
+        CHECK(std::abs(io.DisplaySize.x * scale - w) < 1.f);
+        CHECK(std::abs(io.DisplaySize.y * scale - h) < 1.f);
+        CHECK(std::abs(io.DisplaySize.x * io.DisplayFramebufferScale.x - pixelsW) < 1.f);
+        CHECK(std::abs(io.DisplaySize.y * io.DisplayFramebufferScale.y - pixelsH) < 1.f);
+        if (frame == 1) CHECK(SDL_SetWindowSize(window, initialW - 80, initialH));
+        if (frame >= 10 && w == initialW - 80 && h == initialH) resized = true;
         if (++frame % 4) return;
         int step = frame / 4 - 1;
         if (step == 1)
@@ -113,5 +137,5 @@ int main(int argc, char** argv)
     app.RunLoop();
     driver.reset();
     app.Shutdown();
-    CHECK(frame >= 76);
+    CHECK(frame >= 76 && resized);
 }

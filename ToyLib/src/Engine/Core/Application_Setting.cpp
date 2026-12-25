@@ -47,7 +47,7 @@ bool Application::LoadSettings(const std::string& defaultPath, const std::string
     //       "screen_height":  768
     //  }
     //---------------------------------------------------------
-    if (data.contains("screen"))
+    if (!mDesktopWindow && data.contains("screen"))
     {
         JsonHelper::GetInt(data["screen"], "screen_width",  mScreenWidth);
         JsonHelper::GetInt(data["screen"], "screen_height", mScreenHeight);
