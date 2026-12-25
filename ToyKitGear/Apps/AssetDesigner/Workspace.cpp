@@ -1,3 +1,4 @@
+#include "KitStudio/AssetReferences.h"
 #include "Entry.h"
 #include "Editor.h"
 #include "GearUI/ImGuiSystem.h"
@@ -91,16 +92,21 @@ struct AssetDesigner::Workspace
         current = next;
         Refresh();
         reveal = true;
+        filter.clear();
         if (next.folder.empty()) return;
         Project{next.game}.Mount(*app.GetAssetManager());
         if (auto* found = Active()) found->Resume();
         else
         {
             auto editor = Create(app, next);
-            editor->navigate = [this](fs::path file) {
-                if (Folder(file).empty() || !fs::is_regular_file(Project{current.game}.Paths().Resolve(file)))
-                    error = "Missing asset: " + Utf8(file);
-                else Select({current.game, Folder(file), file});
+            editor->openParticle = [this](const std::string& id) {
+                try
+                {
+                    const Project project{current.game};
+                    const toy::kit::DefinitionFiles particles(project.Paths(), toy::kit::GearPaths::Particles);
+                    Select({current.game, "Particles", particles.Require(id)});
+                }
+                catch (const std::exception& e) { error = id + ": " + e.what(); }
             };
             documents.emplace(next, std::move(editor));
         }
@@ -125,6 +131,9 @@ struct AssetDesigner::Workspace
                 auto node = documents.extract(current);
                 node.key() = next;
                 documents.insert(std::move(node));
+                for (auto* stack : {&back, &forward})
+                    for (auto& key : *stack)
+                        if (key == current && key.temporary) key = next;
                 current = next;
                 Refresh();
                 reveal = true;

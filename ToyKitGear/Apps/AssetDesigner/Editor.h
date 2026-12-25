@@ -19,7 +19,11 @@ struct Editor
     virtual void Resume() = 0;
     virtual fs::path File() const = 0;
     virtual void Commands() {}
-    std::function<void(fs::path)> navigate;
+    std::function<void(const std::string&)> openParticle;
+    void ParticleLink(const std::string& id)
+    {
+        if (!id.empty() && ImGui::SmallButton(("Edit Particle: " + id).c_str())) openParticle(id);
+    }
     template<class T, class Apply>
     void Changes(History<T>& history, const T& value, Apply apply)
     {

@@ -750,6 +750,12 @@ struct Workspace final : studio::assets::Editor
             }
         }
         if (changed) SyncLocalLights(*actor, draft.lights, lights);
+        for (size_t i = 0; i < draft.particles.size(); ++i)
+        {
+            ImGui::PushID(static_cast<int>(i));
+            ParticleLink(draft.particles[i].type);
+            ImGui::PopID();
+        }
         if (gear::EditParticles(app, draft.particles, false))
         {
             RefreshEffects();

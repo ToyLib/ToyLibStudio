@@ -1,3 +1,4 @@
+#include "KitStudio/AssetReferences.h"
 #include "TestSupport.h"
 #include "AssetDesigner/Document.h"
 #include "AssetBrowser/Library.h"
@@ -93,6 +94,14 @@ void RunAssetBrowserTests()
     lib.Remove(copy);
     lib.Remove(file);
     lib.Remove(dir);
+    fs::create_directories(root / "Particles/Fire");
+    std::ofstream(root / "Particles/Fire/Trail.json") << "{}";
+    const toy::kit::GearPaths paths(game);
+    const toy::kit::DefinitionFiles particles(paths, "Particles");
+    CHECK(particles.Require("Trail") == "KitGear/Particles/Fire/Trail.json");
+    CHECK(rejects([&] { particles.Require("Missing"); }));
+    std::ofstream(root / "Particles/Trail.json") << "{}";
+    CHECK(rejects([&] { toy::kit::DefinitionFiles(paths, "Particles").Require("Trail"); }));
     CHECK(fs::exists(source) && !fs::exists(dir));
 }
 }

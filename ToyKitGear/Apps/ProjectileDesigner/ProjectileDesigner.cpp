@@ -36,6 +36,7 @@ struct ProjectileEditor final : Editor
 
     void Commands() override
     {
+        ParticleLink(editor.draft.particle);
         Changes(history, std::make_pair(editor.id, editor.asset), [&](const auto& state) {
             editor.Stop();
             editor.id = state.first;
