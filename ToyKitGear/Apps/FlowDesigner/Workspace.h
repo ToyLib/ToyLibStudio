@@ -73,7 +73,8 @@ struct Workspace
 
     CameraOptions cameras;
     EnvironmentOptions environments;
-    std::string status, rename, filter;
+    std::string status, filter;
+    RenameDialog renameNode;
     bool error = false;
     int selected = 0, focusRoute = -1;
     std::vector<ImVec2> positions;
@@ -136,7 +137,6 @@ struct Workspace
     void Select(int index)
     {
         selected = index;
-        rename = Nodes()[index].id;
     }
 
     float Height(int index)
@@ -273,10 +273,6 @@ struct Workspace
     void Save()
     {
         Try([&] {
-            if (Nodes()[selected].id != rename)
-            {
-                doc.data.Rename(selected, rename);
-            }
             const bool creating = !doc.source;
             doc.Save(project.CurrentEvents());
             if (creating)
@@ -743,14 +739,9 @@ struct Workspace
     {
         auto& node = Nodes()[selected];
         ImGui::PushID(selected);
-        ImGui::TextDisabled("%s", Tr("NODE ID"));
-        ImGui::SetNextItemWidth(-85);
-        ImGui::InputText("##rename", &rename);
-        ImGui::SameLine();
-        if (ImGui::Button(Label("Rename")))
-        {
-            Try([&] { doc.data.Rename(selected, rename); });
-        }
+        renameNode.Draw("NODE ID",node.id,[&](const std::string& id) {
+            doc.data.Rename(selected,id);
+        });
         if (doc.data.start == node.id)
         {
             ImGui::TextColored({.4f,.9f,.72f,1}, "%s", Tr("Start node"));
@@ -1425,17 +1416,32 @@ struct Workspace
         ImGui::TextDisabled("Phases.json%s",phases.draft.Dirty() ? "  *" : "");
     }
 
+    void ReloadScenario()
+    {
+        entries = ScanScenarios(scenarioDirectory);
+        cameras = CameraOptions::Scan(project.game);
+        environments = ScanEnvironments(project.game);
+        if (doc.file.empty() || !fs::exists(doc.file))
+        {
+            phases.draft.DiscardDraft();
+            doc = {};
+            fromPhase = false;
+            return;
+        }
+        const bool linked = fromPhase;
+        Open(doc.file);
+        const auto it = phases.Phases().find(phases.selected);
+        fromPhase = linked && it != phases.Phases().end() &&
+            std::ranges::any_of(it->second.events,[&](const auto& talk) { return talk.scenario == doc.data.eventID; });
+        revealBranch = fromPhase;
+        if (linked && !fromPhase) tree.scope = ScenarioScope::All;
+    }
+
     void ScenarioToolbar()
     {
         if (ImGui::Button(Label("Reload")) && !project.game.empty())
         {
-            ConfirmReplace(doc.Dirty(), [this] {
-                entries = ScanScenarios(scenarioDirectory);
-                cameras = CameraOptions::Scan(project.game);
-                environments = ScanEnvironments(project.game);
-                if (!doc.file.empty() && fs::exists(doc.file)) Open(doc.file);
-                else { phases.draft.DiscardDraft(); doc = {}; fromPhase = false; }
-            });
+            ConfirmReplace(doc.Dirty(), [this] { ReloadScenario(); });
         }
         if (!doc.file.empty())
         {

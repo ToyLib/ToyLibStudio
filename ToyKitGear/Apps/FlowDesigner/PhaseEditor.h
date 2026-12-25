@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Document.h"
+#include "RenameDialog.h"
 #include "KitStudio/GearPaths.h"
 #include "../EventFilterEditor.h"
 #include "KitPhase/PhaseDesc.h"
@@ -17,7 +18,8 @@ using toy::kit::gear::Tr;
 struct PhaseEditor
 {
     PhaseDraft draft;
-    std::string selected, rename, openEvent, problem;
+    std::string selected, openEvent, problem;
+    RenameDialog renamePhase;
     std::vector<fs::path> scenes;
     bool focus = false;
     int focusRoute = -1;
@@ -32,7 +34,7 @@ struct PhaseEditor
 
     void Select(std::string id)
     {
-        selected = rename = std::move(id);
+        selected = std::move(id);
         problem.clear();
     }
 
@@ -341,16 +343,10 @@ struct PhaseEditor
     {
         const auto ids = Order();
         Pick("Initial",draft.data.initial,ids);
-        ImGui::InputText(Label("Phase ID"),&rename);
-        if (ImGui::Button(Label("Rename")))
-        {
-            try
-            {
-                draft.RenamePhase(selected,rename);
-                Select(rename);
-            }
-            catch (const std::exception& e) { problem = e.what(); }
-        }
+        renamePhase.Draw("Phase ID",selected,[&](const std::string& id) {
+            draft.RenamePhase(selected,id);
+            Select(id);
+        });
         ImGui::SameLine();
         if (ImGui::Button(Label("Delete phase")))
         {

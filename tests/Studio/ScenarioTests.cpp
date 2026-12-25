@@ -468,6 +468,9 @@ void IntegratedWorkspace()
     CHECK(!visible(ScenarioScope::Unreferenced,"VillageTalk"));
     talk.VisitBranch(field,"MasterEvent","VillageTalk");
     CHECK(!talk.error && talk.Nodes().front().text == "Welcome");
+    talk.ReloadScenario();
+    CHECK(talk.fromPhase && talk.revealBranch && talk.phases.selected == "MasterEvent");
+    CHECK(talk.doc.data.eventID == "VillageTalk" && !talk.doc.Dirty());
     talk.VisitBranch(field,"MasterEvent");
     talk.CreateScenario("DraftTalk","Noriko2","Momotaro");
     auto& draftTalk = talk.phases.Phases().at("MasterEvent").events.back();
