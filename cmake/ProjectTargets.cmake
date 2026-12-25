@@ -47,3 +47,15 @@ target_link_libraries(StudioTools PRIVATE StudioDocuments GearEditor)
 use_toylib_pch(StudioTools)
 
 target_link_libraries(${GAME_TARGET} PRIVATE StudioTools StudioDocuments)
+
+function(add_gear_app target entry)
+    add_executable(${target} MACOSX_BUNDLE Studio/Standalone/Main.cpp ${ARGN})
+    target_compile_definitions(${target} PRIVATE
+        TOOL_HEADER="${entry}/Entry.h" TOOL_ENTRY=${entry} TOOL_ROOT="${CMAKE_SOURCE_DIR}")
+    target_link_libraries(${target} PRIVATE StudioDocuments GearEditor)
+    target_include_directories(${target} PRIVATE "${CMAKE_SOURCE_DIR}/Studio")
+    set_target_properties(${target} PROPERTIES XCODE_GENERATE_SCHEME TRUE
+        XCODE_SCHEME_WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
+        MACOSX_BUNDLE_GUI_IDENTIFIER "org.toylib.${target}")
+    use_toylib_pch(${target})
+endfunction()
