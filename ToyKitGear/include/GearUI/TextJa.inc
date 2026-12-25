@@ -1243,6 +1243,8 @@
 {"this scene", "このシーン"},
 {"yes", "はい"},
 {"Phases", "フェーズ"},
+{"New phase draft. Save to create Phases.json.", "新規フェーズの下書きです。保存すると Phases.json が作成されます。"},
+{"Missing scene folder", "シーンのフォルダが見つかりません。"},
 {"Events", "イベント"},
 {"Scenes", "シーン"},
 {"+ Phase", "＋ フェーズ"},

@@ -158,13 +158,12 @@
 				Apps/CharacterDesigner/CharacterDesigner.cpp,
 				Apps/CharacterDesigner/Project.cpp,
 				Apps/Common/EventCatalog.cpp,
-				Apps/FlowDesigner/FlowDesigner.cpp,
+				Apps/FlowDesigner/Document.cpp,
+				Apps/FlowDesigner/Workspace.cpp,
 				Apps/GearConfig/GearConfig.cpp,
 				Apps/ObjectDesigner/ObjectDesigner.cpp,
 				Apps/ParticleDesigner/ParticleDesigner.cpp,
 				Apps/ProjectileDesigner/ProjectileDesigner.cpp,
-				Apps/ScenarioDesigner/Document.cpp,
-				Apps/ScenarioDesigner/ScenarioDesigner.cpp,
 				Apps/TerrainDesigner/TerrainDesigner.cpp,
 			);
 			target = 7EDCE89F2ED72F7F0069EE3D /* ToyLibStudio */;

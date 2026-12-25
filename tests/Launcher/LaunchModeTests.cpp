@@ -80,7 +80,7 @@ void RunLaunchModeTests()
         }, .setup = launcher::SetupGame, .mount = kit::GearPaths::Mount},
         {.id = "StarRelay", .label = "Star", .create = CreateGame, .frameworkBadge = "ToyKit"},
         {.id = "StarRelayRaw", .label = "Raw", .create = []() -> std::unique_ptr<Application> { return std::make_unique<Application>(); }, .setup = launcher::SetupGame},
-        {.id = "Designer", .label = "Tool", .create = CreateGame, .isTool = true},
+        {.id = "FlowDesigner", .label = "Tool", .create = CreateGame, .isTool = true},
     };
     auto& options = GetLaunchOptions();
     auto mode = LaunchMode::Cancelled;
@@ -127,7 +127,11 @@ void RunLaunchModeTests()
 
     direct({"--game=OniTaiji"}, ExpectedUI::Full);
     direct({"--game", "StarRelayRaw"}, ExpectedUI::Debug);
-    direct({"--game", "Designer"}, ExpectedUI::Debug);
+    direct({"--game", "FlowDesigner"}, ExpectedUI::Debug);
+    CHECK(launcher::AssetLaunch::Current().logical.empty());
+    direct({"--game=ScenarioDesigner"}, ExpectedUI::Debug);
+    CHECK(launcher::AssetLaunch::Current().logical == "KitGear/Scenarios");
+    launcher::AssetLaunch::Current() = {};
     CHECK(!launch({"--game"}));
     CHECK(!launch({"--game="}));
 
@@ -193,7 +197,7 @@ void RunLaunchModeTests()
     CHECK(fs::is_empty(studio));
     fs::create_directories(studio / "Scenes/Run");
     std::ofstream(project / layout) << "{}";
-    options.nextGame = "Designer";
+    options.nextGame = "FlowDesigner";
     launcher::AssetLaunch::Current() = {project, "KitGear/GameFlow.json"};
     CHECK(launch({}) && options.nextGame.empty());
     CHECK(launcher::AssetLaunch::Current().logical == "KitGear/GameFlow.json");

@@ -1,11 +1,9 @@
-#include "../FlowDesigner/FlowEditor.h"
-#include "Launcher/AssetLaunch.h"
-#include "Entry.h"
+#pragma once
+#include "FlowEditor.h"
 #include "Document.h"
 #include "PhaseEditor.h"
 #include "../Common/EventPanel.h"
 #include "Common/Project.h"
-#include "GearUI/ImGuiSystem.h"
 #include <imgui.h>
 #include <imgui_stdlib.h>
 #include <algorithm>
@@ -15,14 +13,13 @@
 #include "GearUI/EditorUI.h"
 #include "GearUI/Text.h"
 
+namespace flow_designer {
 using toy::kit::gear::Label;
 using toy::kit::gear::Tr;
 
-namespace scenario_designer {
 using studio::Utf8;
 
-namespace {
-std::string Destination(const toy::kit::ScenarioRoute& route)
+inline std::string Destination(const toy::kit::ScenarioRoute& route)
 {
     if (!route.next.empty())
     {
@@ -34,11 +31,9 @@ std::string Destination(const toy::kit::ScenarioRoute& route)
     }
     return Tr(" / End");
 }
-} // namespace
 
-struct ScenarioDesigner::Workspace
+struct Workspace
 {
-    toy::kit::gear::ImGuiSystem::PanelHandle panel;
     std::vector<fs::path> games = studio::FindGames();
     studio::Project project;
     fs::path scenarioDirectory;
@@ -46,7 +41,7 @@ struct ScenarioDesigner::Workspace
     Document doc;
     PhaseEditor phases;
     toy::kit::gear::EventPanel eventPanel;
-    flow_designer::FlowEditor flow{project, eventPanel};
+    FlowEditor flow{project, eventPanel};
     enum class View { Flow, Phases, Scenario };
     View view = View::Scenario;
     bool flowOpened = false;
@@ -54,14 +49,18 @@ struct ScenarioDesigner::Workspace
 
     bool FlowDirty() const { return flowOpened && flow.Dirty(); }
 
-    void ShowFlow()
+    void EnsureFlow()
     {
         if (!flowOpened && !project.game.empty())
         {
-            flow.phaseLinks = true;
-            flow.Open(project.game);
+            flow.Open();
             flowOpened = true;
         }
+    }
+
+    void ShowFlow()
+    {
+        EnsureFlow();
         fromFlow = fromPhase = false;
         view = View::Flow;
         status.clear();
@@ -71,32 +70,33 @@ struct ScenarioDesigner::Workspace
     EnvironmentOptions environments;
     std::string status, rename, filter;
     bool error = false;
-    int selected = 0;
+    int selected = 0, focusRoute = -1;
     std::vector<ImVec2> positions;
     ImVec2 pan{24, 24};
     float zoom = 1;
     std::function<void()> pending;
 
-    explicit Workspace(ScenarioDesigner& app)
+    Workspace(const Workspace&) = delete;
+    Workspace& operator=(const Workspace&) = delete;
+
+    Workspace(const fs::path& game, const fs::path& logical)
     {
         eventPanel.navigation = true;
-        panel = toy::kit::gear::ImGuiSystem::Get(app)->RegisterPanel([this] { Draw(); });
-        if (!games.empty())
-        {
-            Try([&] {
-                auto& launch = toy::launcher::AssetLaunch::Current();
-                if (!launch.game.empty())
-                {
-                    Switch(launch.game, studio::Project{launch.game}.Paths().Resolve(launch.logical));
-                    launch = {};
-                    return;
-                }
-                auto it = std::find_if(games.begin(), games.end(), [](const auto& path) {
-                    return fs::is_directory(studio::Project{path}.Scenarios());
-                });
-                Switch(it == games.end() ? games.front() : *it);
+        Try([&] {
+            if (!game.empty())
+            {
+                Switch(game, studio::Project{game}.Paths().Resolve(logical));
+                return;
+            }
+            if (games.empty()) throw std::runtime_error("No KitGear projects found.");
+            const bool scenario = logical == "KitGear/Scenarios";
+            auto it = std::find_if(games.begin(), games.end(), [scenario](const auto& path) {
+                return scenario ? fs::is_directory(studio::Project{path}.Scenarios())
+                                : fs::exists(path / "KitGear/GameFlow.json");
             });
-        }
+            Switch(it == games.end() ? games.front() : *it);
+            if (!scenario) ShowFlow();
+        });
     }
 
     void Try(const std::function<void()>& action)
@@ -222,8 +222,10 @@ struct ScenarioDesigner::Workspace
     {
         auto directory = studio::Project{path}.Scenarios();
         auto list = ScanScenarios(directory);
-        cameras = CameraOptions::Scan(path);
-        environments = ScanEnvironments(path);
+        auto nextCameras = CameraOptions::Scan(path);
+        auto nextEnvironments = ScanEnvironments(path);
+        cameras = std::move(nextCameras);
+        environments = std::move(nextEnvironments);
         project = studio::Project{std::move(path)};
         scenarioDirectory = std::move(directory);
         entries = std::move(list);
@@ -232,8 +234,9 @@ struct ScenarioDesigner::Workspace
         phases.ScanScenes(project.Paths().Directory(toy::kit::GearPaths::Scenes));
         flowOpened = false;
         fromFlow = fromPhase = false;
-        view = prefer.filename() == "Phases.json" ? View::Phases : View::Scenario;
-        if (prefer.filename() == "GameFlow.json") ShowFlow();
+        view = prefer.filename() == "Phases.json" && prefer.parent_path().parent_path() ==
+            project.Paths().Directory(toy::kit::GearPaths::Scenes) ? View::Phases : View::Scenario;
+        if (prefer == flow.File()) ShowFlow();
         if (view == View::Phases)
         {
             phases.Open(prefer.parent_path());
@@ -275,6 +278,15 @@ struct ScenarioDesigner::Workspace
         });
     }
 
+    void ChangeGame(const fs::path& path)
+    {
+        ConfirmReplace(FlowDirty() || doc.Dirty() || phases.draft.Dirty(), [this, path, previous = view] {
+            Switch(path);
+            if (previous == View::Phases) ShowPhases();
+            if (previous == View::Flow) ShowFlow();
+        });
+    }
+
     void GameSelector()
     {
         ImGui::SetNextItemWidth(165);
@@ -284,11 +296,7 @@ struct ScenarioDesigner::Workspace
             {
                 if (ImGui::Selectable(Utf8(path.filename()).c_str(), path == project.game) && path != project.game)
                 {
-                    ConfirmReplace(FlowDirty() || doc.Dirty() || phases.draft.Dirty(), [this, path, previous = view] {
-                        Switch(path);
-                        if (previous == View::Phases) ShowPhases();
-                        if (previous == View::Flow) ShowFlow();
-                    });
+                    ChangeGame(path);
                 }
             }
             ImGui::EndCombo();
@@ -1048,9 +1056,6 @@ struct ScenarioDesigner::Workspace
         ImGui::EndPopup();
     }
 
-    // シナリオの選択と各項目の編集をまとめ、現在の下書きからプレビューを操作する。
-    int focusRoute = -1;
-
     void FollowReference(const toy::kit::EventReference& ref)
     {
         using namespace toy::kit;
@@ -1064,12 +1069,7 @@ struct ScenarioDesigner::Workspace
             };
             if (gameFlow)
             {
-                if (!flowOpened)
-                {
-                    flow.Open(project.game);
-                    flowOpened = true;
-                    flow.phaseLinks = true;
-                }
+                EnsureFlow();
                 check(flow.flow);
                 ShowFlow();
                 flow.selected = ref.node;
@@ -1112,7 +1112,7 @@ struct ScenarioDesigner::Workspace
             fromFlow = linked;
             fromPhase = false;
             view = View::Phases;
-            if (!phases.draft.source) status = Tr("Select a scene to edit Phases.json.");
+            if (!phases.draft.source) status = Tr("New phase draft. Save to create Phases.json.");
         });
     }
 
@@ -1128,27 +1128,30 @@ struct ScenarioDesigner::Workspace
                 return;
             }
         }
-        status = "Missing scene folder: " + id;
+        status = std::string(Tr("Missing scene folder")) + "  " + id;
     }
 
     void Breadcrumbs()
     {
         if (view == View::Flow || (view == View::Scenario && !fromPhase)) return;
         ImGui::PushID("Navigation");
+        bool backToFlow = false, backToPhase = false;
         if (fromFlow)
         {
-            if (ImGui::SmallButton("Game Flow")) ShowFlow();
+            backToFlow = ImGui::SmallButton("Game Flow");
             ImGui::SameLine();
         }
         const auto scene = Utf8(phases.draft.file.parent_path().filename());
         if (view == View::Scenario)
         {
-            if (ImGui::SmallButton((scene + " / " + phases.selected).c_str())) ShowPhases();
+            backToPhase = ImGui::SmallButton((scene + " / " + phases.selected).c_str());
             ImGui::SameLine();
             ImGui::TextDisabled("/ %s", doc.data.eventID.c_str());
         }
         else if (!scene.empty()) ImGui::TextDisabled("%s / %s", scene.c_str(), phases.selected.c_str());
         ImGui::PopID();
+        if (backToFlow) ShowFlow();
+        if (backToPhase) ShowPhases();
     }
 
     void ShowPhases()
@@ -1183,7 +1186,7 @@ struct ScenarioDesigner::Workspace
             ConfirmReplace(phases.draft.Dirty(), [this] { phases.Open(phases.draft.file.parent_path()); });
         }
         ImGui::SameLine();
-        if (ImGui::Button(Label("Save")) || (ImGui::GetIO().KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_S,false)))
+        if (ImGui::Button(Label("Save")) || SaveShortcut())
         {
             Try([&] {
                 phases.draft.Save(ScanScenarios(scenarioDirectory), project.CurrentEvents());
@@ -1221,7 +1224,7 @@ struct ScenarioDesigner::Workspace
         if (!doc.file.empty())
         {
             ImGui::SameLine();
-            if (ImGui::Button(Label("Save")) || (ImGui::GetIO().KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_S,false)))
+            if (ImGui::Button(Label("Save")) || SaveShortcut())
             {
                 Save();
             }
@@ -1373,6 +1376,8 @@ struct ScenarioDesigner::Workspace
             ImGui::PushID("Flow");
             if (!status.empty()) ImGui::TextWrapped("%s",status.c_str());
             if (flowOpened) flow.Draw();
+            if (std::exchange(flow.reload, false))
+                ConfirmReplace(flow.Dirty(), [this] { flow.Open(); });
             if (!flow.openScene.empty()) FollowScene();
             ImGui::PopID();
         }
@@ -1405,9 +1410,4 @@ struct ScenarioDesigner::Workspace
     }
 };
 
-ScenarioDesigner::ScenarioDesigner() = default;
-ScenarioDesigner::~ScenarioDesigner() = default;
-void ScenarioDesigner::InitGame() { mWorkspace = std::make_unique<Workspace>(*this); }
-void ScenarioDesigner::UpdateGame(float) {}
-void ScenarioDesigner::ShutdownGame() { mWorkspace.reset(); }
-} // namespace scenario_designer
+} // namespace flow_designer

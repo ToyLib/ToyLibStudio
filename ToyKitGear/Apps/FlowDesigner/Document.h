@@ -9,7 +9,7 @@
 #include <string>
 #include <vector>
 
-namespace scenario_designer {
+namespace flow_designer {
 namespace fs = std::filesystem;
 
 // プリセット ID ごとに、それを持つシーン名を列挙する。
@@ -78,4 +78,4 @@ private:
     bool finished = false;
     std::string event;
 };
-} // namespace scenario_designer
+} // namespace flow_designer

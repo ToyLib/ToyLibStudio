@@ -1,8 +1,8 @@
 #include "TestSupport.h"
 #include "Common/EventPanel.h"
 #include "KitCore/FlowDefinition.h"
-#include "ScenarioDesigner/Document.h"
-#include "ScenarioDesigner/PhaseEditor.h"
+#include "FlowDesigner/Document.h"
+#include "FlowDesigner/Workspace.h"
 #include "KitScenario/ScenarioPlayer.h"
 #include "TestBody.h"
 #include "KitStudio/GearPaths.h"
@@ -121,9 +121,109 @@ void EventDefinitions()
     fs::remove_all(game);
 }
 
+void IntegratedWorkspace()
+{
+    using namespace flow_designer;
+    using View = Workspace::View;
+    const auto source = fs::path(__FILE__).parent_path().parent_path().parent_path() / "Game/OniTaiji/KitGear";
+    const auto game = fs::temp_directory_path() / ("FlowWorkspace_" + std::to_string(SDL_GetTicksNS()));
+    CHECK(fs::create_directory(game));
+    struct Cleanup { fs::path path; ~Cleanup() { std::error_code ec; fs::remove_all(path,ec); } } cleanup{game};
+    for (const auto& entry : fs::recursive_directory_iterator(source))
+    {
+        if (entry.path().extension() != ".json") continue;
+        auto dest = game / "KitGear" / entry.path().lexically_relative(source);
+        fs::create_directories(dest.parent_path());
+        fs::copy_file(entry.path(), dest);
+    }
+    Workspace work(game, "KitGear/GameFlow.json");
+    CHECK(!work.error && work.view == View::Flow && !work.FlowDirty());
+    CHECK(work.flow.flow.scenes.at("Title").routes.front().target == "Prologue");
+    CHECK(work.flow.flow.scenes.at("Prologue").routes.front().target == "Field");
+    auto* ctx = ImGui::CreateContext();
+    auto& io = ImGui::GetIO();
+    io.IniFilename = nullptr;
+    io.DisplaySize = {1280,800};
+    unsigned char* pixels;
+    int width, height;
+    io.Fonts->GetTexDataAsRGBA32(&pixels, &width, &height);
+    auto draw = [&] {
+        ImGui::NewFrame();
+        work.Draw();
+        ImGui::Render();
+        CHECK(ImGui::GetDrawData()->TotalVtxCount > 0);
+    };
+    draw();
+    work.flow.flow.scenes.at("Field").x += 25;
+    work.flow.selected = work.flow.openScene = "Field";
+    work.flow.pan = {87,12};
+    draw();
+    CHECK(work.view == View::Phases && work.fromFlow);
+    work.phases.Select("MasterEvent");
+    work.phases.openEvent = "MasterTalk";
+    draw();
+    CHECK(work.view == View::Scenario && work.fromPhase && work.doc.data.eventID == "MasterTalk");
+    draw();
+    work.Nodes().front().text += "!";
+    work.ShowPhases();
+    CHECK(work.phases.selected == "MasterEvent");
+    work.phases.matrix = true;
+    draw();
+    work.phases.Add();
+    work.ShowFlow();
+    draw();
+    CHECK(work.flow.pan.x == 87 && work.flow.selected == "Field");
+    work.flow.openScene = "Snow";
+    work.FollowScene();
+    CHECK(work.pending && work.view == View::Flow && work.phases.draft.Dirty());
+    work.pending = {};
+    work.ChangeGame(game / "Other");
+    CHECK(work.pending && work.project.game == game);
+    work.pending = {};
+    CHECK(work.FlowDirty() && work.phases.draft.Dirty() && work.doc.Dirty());
+    work.view = View::Scenario;
+    work.Save();
+    CHECK(!work.error && !work.doc.Dirty() && work.FlowDirty() && work.phases.draft.Dirty());
+    Workspace reopened(game, "KitGear/Scenes/Field/Phases.json");
+    CHECK(!reopened.error && reopened.view == View::Phases && !reopened.flowOpened);
+    CHECK(reopened.phases.Order().size() == 2);
+    reopened.ShowFlow();
+    CHECK(reopened.flow.flow == *work.flow.original);
+    Workspace talk(game,work.doc.file.lexically_relative(game));
+    CHECK(talk.view == View::Scenario && talk.doc.data.eventID == "MasterTalk");
+    CHECK(talk.Nodes().front().text == work.Nodes().front().text);
+    gear::EventCatalog catalog;
+    catalog.Open(game);
+    catalog.Scan();
+    auto jump = [&](const char* name, const char* filename, const char* node) {
+        auto it = std::ranges::find_if(catalog.references, [&](const auto& ref) {
+            return ref.name == name && ref.file.filename() == filename && (!node || ref.node == node);
+        });
+        CHECK(it != catalog.references.end());
+        talk.FollowReference(*it);
+        CHECK(!talk.error && !talk.pending);
+        return it->node;
+    };
+    jump("OniTaiji.GoSnow", "GameFlow.json", "Field");
+    CHECK(talk.view == View::Flow && talk.flow.selected == "Field");
+    jump("Character.Died", "Phases.json", "Exploration");
+    CHECK(talk.view == View::Phases && talk.phases.selected == "Exploration");
+    auto line = jump("OniTaiji.GoSnow", "MasterTalk.json", nullptr);
+    CHECK(talk.view == View::Scenario && talk.Nodes()[talk.selected].id == line);
+    const auto fresh = game / "Other";
+    fs::create_directories(fresh / "KitGear/Scenes/Intro");
+    Workspace empty(fresh, "KitGear/GameFlow.json");
+    CHECK(empty.FlowDirty() && empty.flow.flow.scenes.contains("Intro"));
+    empty.flow.openScene = "Intro";
+    empty.FollowScene();
+    CHECK(empty.view == View::Phases && empty.phases.draft.Dirty());
+    CHECK(!fs::exists(empty.phases.draft.file) && !fs::exists(empty.flow.File()));
+    ImGui::DestroyContext(ctx);
+}
+
 void PhaseEditing()
 {
-    using namespace scenario_designer;
+    using namespace flow_designer;
     const auto root = fs::path(__FILE__).parent_path().parent_path().parent_path() / "Game/OniTaiji/KitGear";
     const auto entries = ScanScenarios(root / "Scenarios");
     PhaseEditor editor;
@@ -369,7 +469,7 @@ void ScenarioEvents()
 
 void ScenarioCameraEditing()
 {
-    using namespace scenario_designer;
+    using namespace flow_designer;
     const auto assets = fs::path(__FILE__).parent_path().parent_path().parent_path() / "Game/OniTaiji";
     auto options = CameraOptions::Scan(assets);
     const auto& markers = options.scenes.at("Prologue");
@@ -409,7 +509,7 @@ void ScenarioCameraEditing()
 void ScenarioEditing()
 {
     namespace fs = std::filesystem;
-    using namespace scenario_designer;
+    using namespace flow_designer;
     const auto dir = fs::temp_directory_path() / ("ScenarioEdit_" + std::to_string(SDL_GetTicksNS()));
     fs::create_directories(dir / "Field");
     const auto file = dir / "Field/renamed.json";
@@ -491,7 +591,7 @@ void ScenarioEditing()
 void NewScenarioAndPreview()
 {
     namespace fs = std::filesystem;
-    using namespace scenario_designer;
+    using namespace flow_designer;
     const auto assets = fs::temp_directory_path() / ("ScenarioNew_" + std::to_string(SDL_GetTicksNS()));
     const auto dir = assets / "KitGear/Scenarios";
     auto rejects = [](auto action) {
@@ -575,6 +675,7 @@ void NewScenarioAndPreview()
 void RunScenarioTests()
 {
     EventDefinitions();
+    IntegratedWorkspace();
     PhaseEditing();
     Scenarios();
     ScenarioEvents();

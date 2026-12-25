@@ -2,7 +2,6 @@
 #include "KitEvent/EventDocument.h"
 #include "../Common/EventPanel.h"
 #include "SceneFolders.h"
-#include "GearUI/ImGuiSystem.h"
 #include <imgui.h>
 #include <imgui_stdlib.h>
 #include <optional>
@@ -14,18 +13,23 @@ using toy::kit::FlowDefinition;
 using studio::Utf8;
 namespace fs = std::filesystem;
 
+inline bool SaveShortcut()
+{
+    return !ImGui::IsPopupOpen(nullptr, ImGuiPopupFlags_AnyPopup) &&
+           ImGui::GetIO().KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_S, false);
+}
+
 struct FlowEditor
 {
     studio::Project& project;
     toy::kit::gear::EventPanel& eventPanel;
-    fs::path pending;
+    bool reload = false;
     FlowDefinition flow;
     SceneFolders folders;
     std::optional<FlowDefinition> original;
     std::string selected, newID, status;
     bool loaded = false, moving = false, panning = false;
     int connecting = -1, focusRoute = -1;
-    bool phaseLinks = false;
     std::string openScene;
     ImVec2 pan{};
 
@@ -44,9 +48,8 @@ struct FlowEditor
         }
     }
 
-    void Open(const fs::path& path)
+    void Open()
     {
-        if (project.game != path) project = studio::Project{path};
         original.reset();
         flow = {};
         pan = {};
@@ -56,7 +59,7 @@ struct FlowEditor
         folders = {};
         RefreshFolders();
         loaded = moving = panning = false;
-        connecting = -1;
+        connecting = focusRoute = -1;
         try
         {
             if (fs::exists(File()))
@@ -83,18 +86,6 @@ struct FlowEditor
         catch (const std::exception& e)
         {
             status = e.what();
-        }
-    }
-
-    void RequestOpen(const fs::path& path)
-    {
-        if (Dirty())
-        {
-            pending = path;
-        }
-        else
-        {
-            Open(path);
         }
     }
 
@@ -154,11 +145,8 @@ struct FlowEditor
         }
         ImGui::Separator();
         ImGui::TextColored({.4f,.9f,.75f,1}, "%s", selected.c_str());
-        if (phaseLinks)
-        {
-            ImGui::SameLine();
-            if (ImGui::SmallButton(toy::kit::gear::Label("Phases"))) openScene = selected;
-        }
+        ImGui::SameLine();
+        if (ImGui::SmallButton(toy::kit::gear::Label("Phases"))) openScene = selected;
         if (ImGui::RadioButton("Start scene", selected == flow.initial))
         {
             flow.initial = selected;
@@ -276,7 +264,7 @@ struct FlowEditor
             {
                 selected = hover;
             }
-            if (phaseLinks && !panning && socket < 0 && ImGui::IsMouseDoubleClicked(0))
+            if (!panning && socket < 0 && ImGui::IsMouseDoubleClicked(0))
             {
                 openScene = hover;
                 moving = false;
@@ -342,7 +330,7 @@ struct FlowEditor
     void Draw()
     {
         ImGui::BeginDisabled(!Dirty());
-        if (ImGui::Button("Save") || (Dirty() && ImGui::GetIO().KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_S,false)))
+        if (ImGui::Button("Save") || (Dirty() && SaveShortcut()))
         {
             try
             {
@@ -360,7 +348,7 @@ struct FlowEditor
         ImGui::SameLine();
         if (ImGui::Button("Reload") && !project.game.empty())
         {
-            RequestOpen(project.game);
+            reload = true;
         }
         ImGui::SameLine();
         if (ImGui::Button("Reset view"))
@@ -381,26 +369,6 @@ struct FlowEditor
                 Canvas();
             }
             ImGui::EndChild();
-        }
-        if (!pending.empty())
-        {
-            ImGui::OpenPopup("Discard unsaved changes?");
-        }
-        if (ImGui::BeginPopupModal("Discard unsaved changes?",nullptr,ImGuiWindowFlags_AlwaysAutoResize))
-        {
-            if (ImGui::Button("Discard"))
-            {
-                Open(pending);
-                pending.clear();
-                ImGui::CloseCurrentPopup();
-            }
-            ImGui::SameLine();
-            if (ImGui::Button("Cancel"))
-            {
-                pending.clear();
-                ImGui::CloseCurrentPopup();
-            }
-            ImGui::EndPopup();
         }
     }
 };

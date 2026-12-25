@@ -1,3 +1,3 @@
 # Game Flow Designer
 
-[操作ガイド](../../../doc/toykit/designers/flow.md) · [ToyKit Gear 制作コース](../../../doc/toykit/README.md)
+[ゲーム全体](../../../doc/toykit/designers/flow.md) · [フェーズと会話](../../../doc/toykit/designers/scenario.md) · [ToyKit Gear 制作コース](../../../doc/toykit/README.md)

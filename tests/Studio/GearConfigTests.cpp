@@ -2,7 +2,7 @@
 #include "../../Studio/Launcher/SceneSetup.h"
 #include "../../ToyKitGear/src/GearEditor/HUD/HudEditor.h"
 #include "KitScene/SceneDiagnostics.h"
-#include "ScenarioDesigner/Document.h"
+#include "FlowDesigner/Document.h"
 #include "KitScenario/ScenarioPlayer.h"
 #include "TestSupport.h"
 #include "Asset/Font/TextFont.h"
@@ -593,7 +593,7 @@ void StudioDirectorySettings()
     CHECK(staleCharacter);
     CHECK(character::ReadCharacter(project.Characters() / "Hero.json").name == renamed.name);
     CHECK(ScanCharacters(game).at("Hero").path == GearPaths::Character("Hero"));
-    CHECK(scenario_designer::CameraOptions::Scan(game).actors.contains("Hero"));
+    CHECK(flow_designer::CameraOptions::Scan(game).actors.contains("Hero"));
 
     std::ofstream(studio / "Story/Talk.json") << R"({"eventID":"Talk","start":"a","nodes":[{"id":"a","text":"Hello"}]})";
     ScenarioCatalog catalog;

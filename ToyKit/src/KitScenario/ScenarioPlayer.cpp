@@ -107,7 +107,7 @@ static ScenarioDocument DecodeScenario(const std::string& json)
     result.start = Required(root, "start");
     for (const auto& item : root.at("nodes").get_ref<const Json::array_t&>())
     {
-        // editorPos は Scenario Designer のノード配置で、ゲームでは使わない。
+        // editorPos は Game Flow Designer のノード配置で、ゲームでは使わない。
         detail::CheckKeys(item, {"id", "speaker", "text", "environment", "camera", "choices",
                                  "next", "event", "payload", "defaultChoice", "editorPos"});
         const auto id = Required(item, "id");

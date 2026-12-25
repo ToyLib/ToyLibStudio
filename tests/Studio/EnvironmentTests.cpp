@@ -1,5 +1,5 @@
 #include "TestSupport.h"
-#include "ScenarioDesigner/Document.h"
+#include "FlowDesigner/Document.h"
 #include "../../ToyKit/src/KitScene/EnvironmentJson.h"
 #include "KitStudio/GearPaths.h"
 #include "KitScene/IScene.h"
@@ -169,12 +169,12 @@ void EnvironmentPresets()
     CHECK(SceneEnvironment::ListPresets(root.string(), "Title") == std::vector<std::string>{"Default"});
     CHECK(SceneEnvironment::ListPresets(root.string(), "../Field").empty());
     std::ofstream(scenes / "Snow/Environments/Night.json") << data;
-    const auto choices = scenario_designer::ScanEnvironments(root);
+    const auto choices = flow_designer::ScanEnvironments(root);
     CHECK(choices.size() == 3);
     const std::vector<std::string> shared{"Field", "Snow"};
     CHECK(choices.at("Night") == shared && choices.at("Storm").front() == "Snow");
 
-    scenario_designer::Document draft;
+    flow_designer::Document draft;
     draft.New(root / "KitGear/Scenarios", "Dusk");
     auto& node = draft.data.nodes[0];
     node.text = "Good evening";

@@ -36,7 +36,7 @@ Designer はゲーム直下の `KitGear/` を検出します。ゲーム中に�
 | `BGM/` | Ogg Vorbis | F10 → Audio → BGM |
 | `Scenes/<シーンID>/` | Layout.json と Environment.json |
 | `HUDs/` | HUD の定義 | HUD Designer |
-| `Scenarios/` | イベントと会話 | Scenario Designer | F10 の保存先 |
+| `Scenarios/` | イベントと会話 | Game Flow Designer | F10 の保存先 |
 
 この例では地面を `KitGear/Terrain/ground.glb`、キャラクターのモデルを `KitGear/Models/` に置きます。音楽を使う場合は `KitGear/BGM/Meadow.ogg` を用意します。モデルが参照する画像や BIN はモデルとの相対位置を保ちます。素材はサブフォルダに分けられます。候補を開き直すか、Layout の **Refresh Assets** を押すと追加した素材を選べます。
 

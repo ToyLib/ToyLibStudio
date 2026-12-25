@@ -10,7 +10,7 @@
 #include <map>
 #include <stdexcept>
 
-namespace scenario_designer {
+namespace flow_designer {
 EnvironmentOptions ScanEnvironments(const fs::path& assets)
 {
     EnvironmentOptions options;
@@ -269,4 +269,4 @@ void PhaseDraft::Save(const std::vector<Entry>& scenarios, const toy::kit::Event
     toy::kit::SaveJsonDocument(file, source, std::move(output), Dirty());
     baseline = data;
 }
-} // namespace scenario_designer
+} // namespace flow_designer

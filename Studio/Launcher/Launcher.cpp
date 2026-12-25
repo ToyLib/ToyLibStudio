@@ -203,10 +203,14 @@ std::unique_ptr<Application> CreateLauncherApplication(
     // 名前が見つからないときは、起動画面から選べるようにする
     if (!requested->empty())
     {
-        if (const GameRegistration* game = FindGame(games, *requested))
+        // 統合前の CLI では会話編集から開始する。
+        const bool scenario = *requested == "ScenarioDesigner";
+        if (const GameRegistration* game = FindGame(games, scenario ? "FlowDesigner" : *requested))
         {
             mode = LaunchMode::RunOnce;
-            return CreateGameApplication(*game);
+            launcher::AssetLaunch initial;
+            if (scenario) initial.logical = "KitGear/Scenarios";
+            return CreateGameApplication(*game, RenderBackendType::Unknown, std::move(initial));
         }
     }
 

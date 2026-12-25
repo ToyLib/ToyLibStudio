@@ -33,7 +33,7 @@ set(documents
     "${studio_root}/Common/EventCatalog.cpp"
     "${studio_root}/AssetBrowser/Library.cpp"
     "${studio_root}/CharacterDesigner/Project.cpp"
-    "${studio_root}/ScenarioDesigner/Document.cpp")
+    "${studio_root}/FlowDesigner/Document.cpp")
 list(REMOVE_ITEM TOOL_SOURCES ${documents})
 add_library(StudioDocuments STATIC ${documents})
 # GearUI/Text.h はヘッダーだけで使える

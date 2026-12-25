@@ -8,7 +8,7 @@
 #include <imgui_stdlib.h>
 #include <algorithm>
 
-namespace scenario_designer {
+namespace flow_designer {
 using toy::kit::gear::Label;
 using toy::kit::gear::Tr;
 
@@ -401,4 +401,4 @@ struct PhaseEditor
         ImGui::PopID();
     }
 };
-} // namespace scenario_designer
+} // namespace flow_designer

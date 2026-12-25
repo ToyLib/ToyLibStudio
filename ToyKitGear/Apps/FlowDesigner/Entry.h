@@ -4,7 +4,7 @@
 #include <memory>
 
 namespace flow_designer {
-// シーン間の遷移と、そのきっかけになるシグナルを編集する。
+// シーン遷移、フェーズ、会話を共通のプロジェクトで編集する。
 class FlowDesigner final : public toy::Application
 {
 public:
@@ -12,17 +12,18 @@ public:
     ~FlowDesigner() override;
 
 private:
-    const char* GetGameWindowTitle() const override { return "ToyKit Flow Designer"; }
+    const char* GetGameWindowTitle() const override { return "ToyKit Game Flow Designer"; }
     void InitGame() override;
     void UpdateGame(float) override;
     void ShutdownGame() override;
-    struct Workspace;
-    std::unique_ptr<Workspace> mWorkspace;
+    struct Session;
+    std::unique_ptr<Session> mSession;
 };
 }
 
 namespace game_entry::FlowDesigner {
 using Application = flow_designer::FlowDesigner;
-inline constexpr int ListPriority = 50;
+inline constexpr int ListPriority = 40;
+inline constexpr bool SeparatorBefore = true;
 inline constexpr char DisplayName[] = "Game Flow Designer";
 }

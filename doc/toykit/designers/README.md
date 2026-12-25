@@ -11,7 +11,7 @@
 | 師匠の見た目を変える | [Character Designer](character.md) | Master を開き、表示設定を一つ変更して保存。Run の NPC の type は維持 |
 | 道しるべを置く | [Object Designer](object.md) | 小物を保存し、F10 の Layout で配置も保存 |
 | 目印に光を足す | [Particle Designer](particle.md) | テクスチャを指定して保存。Environment で発生位置を指定 |
-| ヒントを会話にする | [Scenario Designer](scenario.md) | シナリオを保存してプレビュー。実行する場面は [Scenario API](../../reference/toykit/07-kit-scenario.md) で指定 |
+| ヒントを会話にする | [Game Flow Designer](scenario.md) | シナリオを保存してプレビュー。実行する場面は [Scenario API](../../reference/toykit/07-kit-scenario.md) で指定 |
 | 結果画面へつなぐ | [Game Flow Designer](flow.md) | C++ でシーンを登録後、フローで遷移先と Signal を設定 |
 
 ## Run を仕上げる
