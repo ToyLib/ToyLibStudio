@@ -28,6 +28,16 @@ ctx:request("ToyKit." .. suffix)
 -- @action ToyKit.Jump
 )lua");
         CHECK(usage.ids == std::vector<std::string>({"ToyKit.Idle", "ToyKit.Move", "ToyKit.Jump"}));
+        auto scoped = ScanActions(R"lua(
+other:request("Other")
+myctx:request("Prefix")
+obj . ctx:request("Field")
+other:request(dynamic)
+ctx -- receiver
+ : request("Hero.Idle")
+)lua");
+        CHECK(scoped.ids == std::vector<std::string>{"Hero.Idle"});
+        CHECK(scoped.literals.size() == 1 && scoped.dynamicLines.empty());
         CHECK(usage.annotated && usage.dynamicLines == std::vector<int>({10, 11}));
         CHECK(usage.literals.size() == 3 && usage.literals.front().line == 7);
         CHECK(ScanActions("ctx:request('Unfinished").ids.empty());

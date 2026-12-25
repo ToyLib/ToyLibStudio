@@ -706,6 +706,9 @@ void LuaEditing()
         return editor.Candidates(code,pos,api,CharacterDesc{});
     };
     CHECK(candidates("ctx:req",7).at(0).insert == "request()");
+    CHECK(candidates("myctx:req",9).empty());
+    CHECK(candidates("obj.ctx:req",11).empty());
+    CHECK(candidates("ctx : req",9).at(0).insert == "request()");
     CHECK(candidates("-- ctx:req",10).empty());
     CHECK(candidates("\"ctx:req\"",8).empty());
     CHECK(candidates("ctx:request(\"T\")",14).at(0).insert == "ToyKit.Idle\"");

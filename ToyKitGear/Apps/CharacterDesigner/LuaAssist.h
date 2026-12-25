@@ -43,6 +43,15 @@ struct ActionLiteral
 struct ActionUsage
 {
     std::vector<ActionLiteral> literals;
+    std::vector<size_t> contextColons;
+
+    bool ContextMethod(std::string_view text, size_t start) const
+    {
+        auto prefix = text.substr(0,start);
+        auto colon = prefix.find_last_not_of(" \t\r\n\v\f");
+        return colon != prefix.npos && std::binary_search(contextColons.begin(),contextColons.end(),colon);
+    }
+
     std::vector<std::string> ids;
     std::vector<int> dynamicLines;
     bool annotated = false;
@@ -60,10 +69,14 @@ struct ActionUsage
 inline ActionUsage ScanActions(std::string_view text, const toy::kit::gear::LuaSource& source)
 {
     ActionUsage result;
-    enum class Stage { Code, Colon, Request, Argument, Delimiter };
+    enum class Stage { Code, Context, Colon, Request, Argument, Delimiter };
     Stage stage = Stage::Code;
     int line = 0, call = 0;
     ActionLiteral literal{};
+    char previous = 0;
+    auto identifier = [](char c) {
+        return c == '_' || (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9');
+    };
     for (const auto& row : source.lines)
     {
         ++line;
@@ -93,6 +106,8 @@ inline ActionUsage ScanActions(std::string_view text, const toy::kit::gear::LuaS
                 {
                     continue;
                 }
+                const char before = previous;
+                previous = c;
                 if (stage == Stage::Delimiter)
                 {
                     if (!string && (c == ',' || c == ')'))
@@ -134,8 +149,18 @@ inline ActionUsage ScanActions(std::string_view text, const toy::kit::gear::LuaS
                 {
                     stage = Stage::Argument;
                 }
-                else if (c == ':')
+                else if (c == 'c' && before != '.' && before != ':' &&
+                         part.substr(i).starts_with("ctx") &&
+                         (i == 0 || !identifier(part[i-1])) &&
+                         (i+3 == part.size() || !identifier(part[i+3])))
                 {
+                    i += 2;
+                    previous = 'x';
+                    stage = Stage::Context;
+                }
+                else if (c == ':' && stage == Stage::Context)
+                {
+                    result.contextColons.push_back(span.begin+i);
                     stage = Stage::Colon;
                     call = line;
                 }

@@ -3,7 +3,6 @@
 #include "Project.h"
 #include "LuaAssist.h"
 #include "GearUI/LuaEditor.h"
-#include "GearUI/LuaEditing.h"
 #include "GearUI/Text.h"
 
 namespace character_designer {
@@ -97,7 +96,7 @@ public:
             return list;
         }
         auto start = LuaWordStart(text,pos);
-        if (text.substr(0,start).ends_with("ctx:") && editing::Code(editor.Source(),text,pos))
+        if (mUsage.ContextMethod(text,start))
             for (auto& signature : Methods())
                 SuggestCall(list,text,start,pos,std::string_view(signature).substr(0,signature.find('(')),signature,"");
         return list;
@@ -108,8 +107,8 @@ public:
     void Draw(std::string& text, float height, const rt::CharacterRegistry& registry, const CharacterDesc& actor)
     {
         toy::kit::gear::LuaLanguage language;
-        language.help = [](std::string_view code, size_t pos, std::string_view token) {
-            if (code.substr(0,pos).ends_with("ctx:"))
+        language.help = [this](std::string_view code, size_t pos, std::string_view token) {
+            if (mUsage.ContextMethod(code,pos))
                 for (auto& signature : Methods())
                     if (std::string_view(signature).substr(0,signature.find('(')) == token) return "ctx:" + signature;
             return std::string{};
