@@ -16,6 +16,8 @@ struct LuaLanguage
 {
     std::function<std::string(std::string_view, size_t, std::string_view)> help;
     std::function<void(std::string_view, const LuaSource&)> changed;
+    // Optional version for external data. Only queried while suggestions are visible.
+    std::function<size_t()> revision;
     std::function<LuaCandidates(std::string_view, size_t, const LuaSource&)> complete;
 };
 

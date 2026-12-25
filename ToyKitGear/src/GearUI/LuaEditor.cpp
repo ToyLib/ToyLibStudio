@@ -26,9 +26,43 @@ void LuaEditor::History::Record(const std::string& text, int anchor, int caret)
     current = entries.size()-1;
 }
 
+// Build the index once per edit. Rendering and caret motion only need a lookup.
+void LuaEditor::Highlight(const std::string& text)
+{
+    mSource.Highlight(text);
+    partners.clear();
+    std::vector<size_t> stack;
+    auto pair = [&](size_t a, size_t b) {
+        partners.emplace(a,b);
+        partners.emplace(b,a);
+    };
+    for (const auto& line : mSource.lines)
+    {
+        for (const auto& span : line.spans)
+        {
+            if (span.kind == LuaSource::Kind::String && span.closed && !span.continuation &&
+                (text[span.begin] == '"' || text[span.begin] == '\''))
+                pair(span.begin,span.end-1);
+            if (span.kind != LuaSource::Kind::Plain) continue;
+            for (size_t p = span.begin; p < span.end; ++p)
+            {
+                auto k = editing::pairs.find(text[p]);
+                if (k >= 6) continue;
+                if (k%2 == 0) stack.push_back(p);
+                else if (!stack.empty() && text[stack.back()] == editing::pairs[k-1])
+                {
+                    pair(stack.back(),p);
+                    stack.pop_back();
+                }
+            }
+        }
+    }
+}
+
 void LuaEditor::Open(const std::string& text)
 {
     ++mDocument;
+    options.clear();
     history = {};
     history.Record(text,0,0);
     search = {};
@@ -40,7 +74,7 @@ void LuaEditor::Open(const std::string& text)
     cursor = std::string::npos;
     inputId = 0;
     seek = -1;
-    mSource.Highlight(text);
+    Highlight(text);
     mSource.SetDiagnostic(mCheck(text));
     mCheckAt = 0;
 }
@@ -200,7 +234,14 @@ bool LuaEditor::Draw(std::string& text, float height, const LuaLanguage& languag
         bool restored = false;
     } input{*this};
     auto& io = ImGui::GetIO();
-    auto options = suggesting ? candidates() : LuaCandidates{};
+    auto refresh = [&] {
+        optionRevision = language.revision ? language.revision() : 0;
+        options = candidates();
+        choice = 0;
+        suggesting = !options.empty();
+    };
+    if (!Focused() || ImeOverlay::Composing() || !language.complete) suggesting = false;
+    if (suggesting && language.revision && optionRevision != language.revision()) refresh();
     auto previous = cursor;
     ImGuiKeyData* consumed = nullptr;
     if (Focused() && ImeOverlay::Composing())
@@ -219,7 +260,7 @@ bool LuaEditor::Draw(std::string& text, float height, const LuaLanguage& languag
         }
         if (io.KeyCtrl && !io.KeyAlt && ImGui::IsKeyPressed(ImGuiKey_Slash)) input.key = '/';
         if (io.KeyShift && ImGui::IsKeyPressed(ImGuiKey_Tab)) input.key = '\b';
-        if (!options.empty() && !io.KeyShift && !io.KeyCtrl)
+        if (suggesting && !io.KeyShift && !io.KeyCtrl)
         {
             int count = int(options.size());
             choice %= count;
@@ -324,7 +365,7 @@ bool LuaEditor::Draw(std::string& text, float height, const LuaLanguage& languag
     }
     if (edited)
     {
-        mSource.Highlight(text);
+        Highlight(text);
         if (language.changed) language.changed(text,mSource);
         mSource.error.clear();
         mSource.errorLine = 0;
@@ -335,17 +376,9 @@ bool LuaEditor::Draw(std::string& text, float height, const LuaLanguage& languag
         mSource.SetDiagnostic(mCheck(text));
         mCheckAt = 0;
     }
-    if (edited || previous != cursor)
-    {
-        choice = 0;
-        suggesting = edited && !input.restored && !input.accept && !navigating;
-    }
-    if (suggesting)
-    {
-        if (edited || previous != cursor) options = candidates();
-        suggesting = !options.empty();
-        if (suggesting) choice %= int(options.size());
-    }
+    if (edited && !input.restored && !input.accept && !navigating) refresh();
+    else if (edited || previous != cursor || !Focused() || navigating) suggesting = false;
+    if (!suggesting) options.clear();
     if (parent->DC.ChildWindows.Size > children)
     {
         auto* child = parent->DC.ChildWindows[children];
@@ -365,7 +398,12 @@ bool LuaEditor::Draw(std::string& text, float height, const LuaLanguage& languag
             code->PushClipRect(clip.Min, clip.Max);
             auto term = search.open ? std::string_view(search.term) :
                 std::string_view(text).substr(selectionStart,selectionEnd-selectionStart);
-            auto match = editing::Match(mSource,text,Focused() ? cursor : text.npos);
+            auto partner = partners.end();
+            if (Focused() && cursor <= text.size())
+            {
+                if (cursor) partner = partners.find(cursor-1);
+                if (partner == partners.end()) partner = partners.find(cursor);
+            }
             const int first = std::max(0, static_cast<int>(std::floor((clip.Min.y - y) / fontSize)));
             for (int i = first; i < static_cast<int>(mSource.lines.size()); ++i)
             {
@@ -407,13 +445,16 @@ bool LuaEditor::Draw(std::string& text, float height, const LuaLanguage& languag
                         px = right;
                     }
                 }
-                for (auto p : {match.first, match.second})
+                if (partner != partners.end())
                 {
-                    auto start = mSource.lines[i].offset;
-                    if (p >= start && p < text.size() && (size_t(i+1) == mSource.lines.size() || p < mSource.lines[i+1].offset))
+                    for (auto p : {partner->first, partner->second})
                     {
-                        float px = x + ImGui::CalcTextSize(text.data()+start,text.data()+p).x;
-                        code->AddRectFilled({px,top},{px+fontSize*.6f,top+fontSize},IM_COL32(220,190,90,90));
+                        auto start = mSource.lines[i].offset;
+                        if (p >= start && p < text.size() && (size_t(i+1) == mSource.lines.size() || p < mSource.lines[i+1].offset))
+                        {
+                            float px = x + ImGui::CalcTextSize(text.data()+start,text.data()+p).x;
+                            code->AddRectFilled({px,top},{px+fontSize*.6f,top+fontSize},IM_COL32(220,190,90,90));
+                        }
                     }
                 }
                 auto startOffset = mSource.lines[i].offset;

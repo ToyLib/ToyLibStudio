@@ -2,6 +2,7 @@
 #include "GearUI/LuaCompletion.h"
 #include <imgui.h>
 #include <deque>
+#include <unordered_map>
 
 namespace toy::kit::gear {
 class LuaEditor
@@ -41,6 +42,10 @@ private:
     size_t cursor = std::string::npos;
     bool suggesting = false;
     int choice = 0;
+    LuaCandidates options;
+    size_t optionRevision = 0;
+    std::unordered_map<size_t,size_t> partners;
+    void Highlight(const std::string& text);
     int zoom = 0;
     int seek = -1, selectTo = 0;
     struct Search

@@ -98,6 +98,25 @@ public:
         language.changed = [&](std::string_view code, const auto& source) {
             mUsage = ScanActions(code,source);
         };
+        language.revision = [&] {
+            const size_t cursor = editor.Cursor();
+            if (cursor <= text.size() && mUsage.ContextMethod(text,toy::kit::gear::LuaWordStart(text,cursor)))
+                return size_t{0};
+            size_t version = static_cast<size_t>(actor.role);
+            auto combine = [&](size_t part) {
+                version ^= part + 0x9e3779b9 + (version<<6) + (version>>2);
+            };
+            combine(static_cast<size_t>(toy::kit::gear::GetLanguage()));
+            for (const auto& [id,spec] : registry.actions)
+            {
+                combine(std::hash<std::string>{}(id));
+                combine(std::hash<std::string>{}(spec.description));
+                combine(spec.playerOnly);
+                combine(spec.requiresInput);
+                combine(spec.walkOffset);
+            }
+            return version;
+        };
         language.complete = [&](std::string_view code, size_t pos, const auto&) {
             return Candidates(code,pos,registry,actor);
         };

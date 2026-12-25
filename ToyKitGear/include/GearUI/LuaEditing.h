@@ -52,37 +52,6 @@ inline bool Code(const LuaSource& source, View, size_t p)
     return !LiteralAt(source,p);
 }
 
-inline std::pair<size_t,size_t> Match(const LuaSource& source, View text, size_t p)
-{
-    if (p && p <= text.size() && pairs.find(text[p-1]) != View::npos) --p;
-    if (p < text.size() && pairs.find(text[p]) != View::npos)
-    {
-        if (text[p] == '\'' || text[p] == '"')
-        {
-            auto it = std::upper_bound(source.lines.begin(), source.lines.end(), p,
-                [](size_t pos, const auto& line) { return pos < line.offset; });
-            if (it == source.lines.begin()) return {View::npos,View::npos};
-            for (auto s : (it-1)->spans)
-                if (s.kind == LuaSource::Kind::String && s.closed && !s.continuation && s.begin+1 < s.end &&
-                    (p == s.begin || p+1 == s.end) && text[s.begin] == text[s.end-1])
-                    return {s.begin, s.end-1};
-        }
-        const auto k = pairs.find(text[p]);
-        if (k < 6 && Code(source,text,p))
-        {
-            const int step = k%2 ? -1 : 1;
-            int depth = 1;
-            for (size_t j = p+step; j < text.size(); j += step)
-            {
-                if ((text[j] == pairs[k] || text[j] == pairs[k^1]) && Code(source,text,j))
-                    depth += text[j] == pairs[k] ? 1 : -1;
-                if (!depth) return {p,j};
-            }
-        }
-    }
-    return {View::npos,View::npos};
-}
-
 // All offsets are UTF-8 byte positions. LuaEditor records each edit as a single history entry.
 inline void Replace(ImGuiInputTextCallbackData& d, int a, int b, const std::string& value, int start, int end)
 {

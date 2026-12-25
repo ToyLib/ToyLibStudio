@@ -133,7 +133,11 @@ void RunLuaEditorTests()
     io.AddInputCharactersUTF8("(");
     frame();
     CHECK(text == "--[[\n(\n]]");
-    language.complete = [](std::string_view text, size_t p, const auto&) {
+    int builds = 0;
+    size_t revision = 0;
+    language.revision = [&] { return revision; };
+    language.complete = [&](std::string_view text, size_t p, const auto&) {
+        ++builds;
         LuaCandidates list;
         for (auto name : {"test","toy"})
             SuggestCall(list,text,LuaWordStart(text,p),p,name,name,"help");
@@ -142,6 +146,12 @@ void RunLuaEditorTests()
     open("()",0);
     io.AddInputCharactersUTF8("t");
     frame();
+    frame();
+    frame();
+    CHECK(builds == 1);
+    ++revision;
+    frame();
+    CHECK(builds == 2);
     press(ImGuiKey_DownArrow);
     press(ImGuiKey_Enter);
     CHECK(text == "toy()" && editor.Cursor() == 4);
