@@ -14,6 +14,7 @@
 #include "UI/MessageBoxActor.h"
 #include "KitScene/SceneCharacters.h"
 #include "KitPhase/PhaseController.h"
+#include "KitScenario/ScenarioPlayer.h"
 #include "KitSignal/EventRouter.h"
 #include "KitGameplay/Interaction.h"
 #include "KitObject/SceneCaptureData.h"
@@ -404,6 +405,10 @@ protected:
     virtual void DefineWorld() {}
     // DefineWorld 内で初期配置を指定する。指定した場合は Layout.json を読み書きしない。
     void SetLayout(SceneLayoutDesc layout);
+    // DefineWorld で指定した場合は Phases.json を読まず、確定した配置に対して検証する。
+    void SetPhases(PhaseDocument phases);
+    // このシーン内で同じ eventID のファイルより優先する。C++ 同士の重複はエラー。
+    void RegisterScenario(ScenarioDesc scenario);
     virtual void ConfigureRuntime(runtime::CharacterRegistry&) {}
     // 地形と静的オブジェクトの構築後、キャラクター生成前に境界線などを設定する。
     // Layout.json が未作成でも新規の空 Layout があれば呼ばれる。必須マーカーの有無は個別に確認する。
@@ -428,6 +433,7 @@ protected:
 
 private:
     friend class GameFlow;
+    friend class DialogueController;
     friend class SceneStage;
     friend class detail::SceneCharacters;
     // unique_ptr<IScene> へ変換する前に、初期シーンと遷移先の具体型を記録する。
@@ -468,6 +474,8 @@ private:
     std::shared_ptr<EventRouter> mEvents = std::make_shared<EventRouter>();
     void LoadPhases(const std::filesystem::path& file);
     void RegisterPhaseTalks(const std::string& type, Prefab& npc);
+    std::optional<PhaseDocument> mCodePhases;
+    std::map<std::string, ScenarioDesc> mCodeScenarios;
     PhaseController mPhases;
     detail::SceneCharacters mCharacters { *this };
     InteractionList mInteractions;

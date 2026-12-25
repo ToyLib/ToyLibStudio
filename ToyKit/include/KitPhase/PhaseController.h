@@ -13,8 +13,8 @@ enum class NPCState { Present, Absent };
 struct PhaseTalk
 {
     std::string target, scenario, playerRole, prompt;
-    float radius;
-    bool requireGrounded;
+    float radius = 2.f;
+    bool requireGrounded = false;
 };
 
 struct PhaseDefinition
@@ -33,6 +33,7 @@ struct PhaseDocument
 {
     std::string initial;
     std::map<std::string, PhaseDefinition> phases;
+    void Validate() const;
     void ValidateTargets(const std::vector<std::string>& spawnerIds, const std::vector<std::string>& npcIds) const;
 };
 

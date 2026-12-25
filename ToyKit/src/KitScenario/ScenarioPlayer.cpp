@@ -152,21 +152,56 @@ ScenarioDesc ParseScenario(const std::string& json)
             line.defaultChoice = index.get<int>();
         }
     }
-    if (!result.lines.contains(result.start))
+    result.Validate();
+    return result;
+}
+
+void ScenarioDesc::Validate() const
+{
+    if (eventID.empty() || start.empty() || !lines.contains(start))
     {
-        throw std::runtime_error("Unknown scenario start: " + result.start);
+        throw std::runtime_error("Invalid scenario eventID or start: " + eventID + " / " + start);
     }
-    for (const auto& [id, line] : result.lines)
+    for (const auto& [id, line] : lines)
     {
+        const size_t count = line.choices.empty() ? 1 : line.choices.size();
+        if (id.empty() || line.text.empty() || line.routes.size() != count || line.defaultChoice < 0
+            || static_cast<size_t>(line.defaultChoice) >= count)
+        {
+            throw std::runtime_error("Invalid scenario line or choices: " + id);
+        }
+        for (const auto& choice : line.choices)
+        {
+            if (choice.empty()) throw std::runtime_error("Empty choice: " + id);
+        }
+        if (line.environment && !GearPaths::ValidId(*line.environment))
+        {
+            throw std::runtime_error("Invalid environment ID: " + *line.environment);
+        }
+        if (line.camera)
+        {
+            const auto& camera = *line.camera;
+            if (camera.position.empty() || camera.actor.empty() || !std::isfinite(camera.duration) || camera.duration < 0)
+            {
+                throw std::runtime_error("Invalid scenario camera: " + id);
+            }
+            for (float offset : camera.offset)
+            {
+                if (!std::isfinite(offset)) throw std::runtime_error("Invalid camera offset: " + id);
+            }
+        }
         for (const auto& route : line.routes)
         {
-            if (!route.next.empty() && !result.lines.contains(route.next))
+            if (!route.next.empty() && !route.signal.empty())
+            {
+                throw std::runtime_error("A scenario route cannot have both next and signal");
+            }
+            if (!route.next.empty() && !lines.contains(route.next))
             {
                 throw std::runtime_error("Unknown scenario destination: " + id + " -> " + route.next);
             }
         }
     }
-    return result;
 }
 
 ScenarioDesc LoadScenario(const std::filesystem::path& file)

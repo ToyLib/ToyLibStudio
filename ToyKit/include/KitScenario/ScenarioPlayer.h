@@ -47,6 +47,7 @@ struct ScenarioDesc
     std::string eventID;
     std::string start;
     std::map<std::string, ScenarioLine> lines;
+    void Validate() const;
 };
 
 ScenarioDesc ParseScenario(const std::string& json);

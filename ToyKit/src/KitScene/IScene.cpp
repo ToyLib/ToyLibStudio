@@ -161,9 +161,9 @@ void IScene::InitScene()
     {
         OnLayoutLoaded();
     }
-    if (!dir.empty())
+    if (mCodePhases || !dir.empty())
     {
-        LoadPhases(assets.ResolveLogicalPath(dir + "Phases.json"));
+        LoadPhases(mCodePhases ? std::filesystem::path{} : assets.ResolveLogicalPath(dir + "Phases.json"));
     }
     SpawnCharacters();
     mStage.FollowBoundaryPlayer(mCharacters.Player());
@@ -202,6 +202,8 @@ void IScene::Unload()
     mInteractions.Clear();
     mNPCInteractions.clear();
     mPhases = {};
+    mCodePhases.reset();
+    mCodeScenarios.clear();
     mCharacters.Clear();
     mEvents = std::make_shared<EventRouter>();
     mLayoutPlayerDefault.reset();
@@ -249,16 +251,40 @@ void IScene::DestroyAllActors()
     mActors.clear();
 }
 
+void IScene::SetPhases(PhaseDocument phases)
+{
+    mCodePhases = std::move(phases);
+}
+
+void IScene::RegisterScenario(ScenarioDesc scenario)
+{
+    scenario.Validate();
+    const auto id = scenario.eventID;
+    if (!mCodeScenarios.emplace(id, std::move(scenario)).second)
+    {
+        throw std::invalid_argument("Duplicate scenario eventID: " + id);
+    }
+}
+
 void IScene::LoadPhases(const std::filesystem::path& file)
 {
-    if (!std::filesystem::exists(file))
+    if (!mCodePhases && !std::filesystem::exists(file))
     {
         return;
     }
     PhaseDocument document;
     try
     {
-        document = ReadPhases(file);
+        if (mCodePhases)
+        {
+            document = std::move(*mCodePhases);
+            mCodePhases.reset();
+            document.Validate();
+        }
+        else
+        {
+            document = ReadPhases(file);
+        }
         const auto* layout = GetSceneLayoutDesc();
         std::vector<std::string> spawners, npcs;
         if (layout)
@@ -270,7 +296,7 @@ void IScene::LoadPhases(const std::filesystem::path& file)
     }
     catch (const std::exception& e)
     {
-        toy::LogError("%s: %s", file.string().c_str(), e.what());
+        toy::LogError("Scene %s [%s]: %s", GetSceneID(), file.empty() ? "SetPhases" : file.string().c_str(), e.what());
         mLayoutBlocked = true;
         // 設定エラーで全配置が意図せず有効になるのを防ぐ。
         document = {};

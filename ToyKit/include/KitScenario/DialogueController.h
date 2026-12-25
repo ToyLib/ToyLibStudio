@@ -37,7 +37,8 @@ private:
     IScene& mScene;
     DialogueShot& mShot;
     Display mDisplay;
-    ScenarioCatalog mCatalog;
+    std::filesystem::path mAssets;
+    mutable std::optional<ScenarioCatalog> mCatalog;
     ScenarioPlayer mPlayer;
 };
 

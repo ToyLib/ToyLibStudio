@@ -385,12 +385,13 @@ void InteractionSelection()
     CHECK(!items.Find(&player));
 }
 
-void PhaseNPCs()
+void PhaseNPCs(bool useCode)
 {
     struct Room : IScene
     {
         const char* GetSceneID() const override { return "Room"; }
         using IScene::EmitSignal;
+        bool useCode = false;
         void DefineWorld() override
         {
             RegisterNPC("Guide", [](toy::Application* app, const Vector3&, Prefab*) {
@@ -398,6 +399,19 @@ void PhaseNPCs()
             });
             OnNPCSpawned("Guide", [this](Prefab& body) { guides.push_back(body.GetTargetHandle()); });
             SceneLayoutDesc layout;
+            if (useCode)
+            {
+                PhaseDocument doc;
+                doc.initial = "A";
+                auto& a = doc.phases["A"];
+                auto& b = doc.phases["B"];
+                auto& c = doc.phases["C"];
+                a.npcs["West"] = b.npcs["West"] = NPCState::Present;
+                b.npcs["East"] = c.npcs["East"] = NPCState::Present;
+                a.signals["Next"] = c.signals["Next"] = "B";
+                b.signals["Next"] = "C";
+                SetPhases(std::move(doc));
+            }
             layout.npcs.push_back({.type="Guide", .targetId="West"});
             layout.npcs.push_back({.type="Guide", .targetId="East"});
             SetLayout(std::move(layout));
@@ -412,10 +426,18 @@ void PhaseNPCs()
         "B":{"npcs":{"West":"Present","East":"Present"},"transitions":[{"signal":"Next","next":"C"}]},
         "C":{"npcs":{"East":"Present"},"transitions":[{"signal":"Next","next":"B"}]}
     }})";
+    if (useCode)
+    {
+        std::ofstream(root / "Scenes/Room/Phases.json") << "broken";
+    }
     toy::Application app;
     app.GetAssetManager()->Mount(toy::Mount::KitGear, root);
     GameFlow flow(&app);
-    CHECK(flow.RegisterScene<Room>("Room"));
+    CHECK(flow.RegisterScene("Room", [useCode] {
+        auto scene = std::make_unique<Room>();
+        scene->useCode = useCode;
+        return scene;
+    }));
     CHECK(flow.SetInitialScene("Room"));
     flow.Update(2.f);
     auto* room = dynamic_cast<Room*>(flow.CurrentScene());
@@ -659,7 +681,10 @@ void DialoguePlayback()
     toy::VKRenderer renderer;
     app.GetCameraManager()->BindOutput(&renderer);
     app.GetCameraManager()->SetManualView(Matrix4::CreateLookAt(Vector3(0, 2, -8), Vector3::Zero, Vector3::UnitY));
-    IScene scene;
+    struct Room : IScene
+    {
+        using IScene::RegisterScenario;
+    } scene;
     DialogueShot shot(&app);
     Body hero(app), master(app);
     hero.SetPosition(Vector3(-1, 0, 0));
@@ -746,10 +771,31 @@ void DialoguePlayback()
     restored();
     CHECK(signals.size() == 2);
 
+    ScenarioDesc code{.eventID = "Intro", .start = "start"};
+    code.lines["start"] = {.text = "From C++", .routes = {{.signal = "CodeEnd"}}};
+    auto rejects = [&](const ScenarioDesc& scenario) {
+        try { scene.RegisterScenario(scenario); }
+        catch (const std::exception&) { return true; }
+        return false;
+    };
+    auto bad = code;
+    bad.lines["start"].routes.front().next = "missing";
+    CHECK(rejects(bad));
+    scene.RegisterScenario(code);
+    CHECK(rejects(code));
+    DialogueController local(scene, shot, display, assets / "NoFiles");
+    CHECK(local.Supports("Intro"));
+    CHECK(field.Play("Intro", first, second, done));
+    CHECK(lines.back() == "From C++");
+    shot.OnUpdate(1.f);
+    decide(0);
+    shot.OnUpdate(1.f);
+    CHECK(signals.size() == 3 && signals.back() == "CodeEnd");
+    CHECK(field.Supports("Talk"));
     fail = true;
     CHECK(!field.Play("Intro", first, second, done));
     restored();
-    CHECK(signals.size() == 2);
+    CHECK(signals.size() == 3);
 }
 
 void StandaloneEffectActor()
@@ -774,7 +820,8 @@ void RunSceneTests()
     FlowFiles();
     SceneFlowLifecycle();
     InteractionSelection();
-    PhaseNPCs();
+    PhaseNPCs(false);
+    PhaseNPCs(true);
     ManagedPlayer();
     SceneActorLifetime();
     DialogueShotLifecycle();

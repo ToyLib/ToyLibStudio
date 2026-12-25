@@ -1,0 +1,105 @@
+# C++ でシーンと進行を組む
+
+ここでの「C++ だけ」は、ゲームのルールと配置を C++ で定義し、Designer や Lua を使わない構成です。モデルや画像などの素材は別に用意します。
+
+## どこに何を書くか
+
+| 実装場所 | 主な API | 用途 |
+|---|---|---|
+| `GameApplication::ConfigureGame` | `flow.RegisterScene<T>()` | シーンを登録し、開始シーン ID を返す |
+| `IScene::DefineEnvironment` | `SetEnvironment`, `SetAudio` | 環境と音声設定 |
+| `IScene::DefineWorld` | `RegisterPlayer`, `RegisterNPC`, `RegisterEnemy`, `SetLayout`, `SetPhases`, `RegisterScenario` | 生成方法、配置、進行、台本を登録 |
+| `IScene::OnLayoutLoaded` | `FindMarker`, `GetSceneLayoutDesc` | 確定した配置を参照 |
+| `IScene::SpawnCharacters` | `SpawnLayoutPlayer`, `SetPlayer`, `RegisterNPCInteraction` | プレイヤー生成と NPC 操作の登録。この後に NPC と敵が配置される |
+| `IScene::DefineUI` | `SetHudLayout`, `Hud`, `CreateInteractionHint` | HUD と操作案内 |
+| `IScene::ProcessInput` / `Update` | `ProcessPlayerInput`, `RequestChange`, `EmitSignal` | 入力、ゲームルール、進行 |
+| `IScene::UnloadScene` | 自前の状態を解除 | シーン所有のキャラクターは解放済み |
+
+[IScene.h](../../ToyKit/include/KitScene/IScene.h) と [StarRelay の RunScene.cpp](../../Game/StarRelay/Scenes/RunScene.cpp) が実装の参照先です。StarRelay 自体は設定ファイルや Lua も利用します。
+
+## シーン間の移動
+
+`GameApplication` では `ConfigureGame` でシーンを登録し、開始 ID を返します。シーンから直接移動するときは `RequestChange("Snow")` を呼びます。管理プロジェクトに GameFlow.json がある場合はその定義が使われます。
+
+自分で `GameFlow` の起動を管理する場合は、登録後に `FlowDefinition` を作り `StartFlow` に渡せます。下の関数はそれぞれ独立した使用例です。
+
+```cpp
+#include "KitCore/FlowDefinition.h"
+#include "KitScene/IScene.h"
+#include "KitPhase/PhaseController.h"
+#include "KitScenario/ScenarioPlayer.h"
+
+namespace example {
+using namespace toy::kit;
+
+FlowDefinition MakeFlow()
+{
+    FlowDefinition flow;
+    flow.initial = "Field";
+    flow.scenes["Field"].routes.push_back({"GoSnow", "Snow"});
+    flow.scenes["Snow"].routes.push_back({"GoField", "Field"});
+    flow.Validate();
+    return flow;
+}
+
+PhaseDocument MakeFieldPhases()
+{
+    PhaseDocument doc;
+    doc.initial = "Exploration";
+    auto& field = doc.phases["Exploration"];
+    field.spawners["Camp"] = SpawnerState::Active;
+    field.defeatCount = 10;
+    field.defeatTarget = "MasterEvent";
+
+    auto& talk = doc.phases["MasterEvent"];
+    talk.spawners["Camp"] = SpawnerState::Paused;
+    talk.npcs["Master"] = NPCState::Present;
+    talk.events.push_back({.target = "Master", .scenario = "MasterTalk",
+                           .playerRole = "Momotaro", .prompt = "師匠に話しかける"});
+    return doc;
+}
+
+ScenarioDesc MakeTalk()
+{
+    ScenarioDesc talk;
+    talk.eventID = "MasterTalk";
+    talk.start = "ask";
+    auto& line = talk.lines["ask"];
+    line.speaker = "師匠";
+    line.text = "雪原へ行くか？";
+    line.choices = {"行く", "まだ行かない"};
+    line.routes = {{.signal = "GoSnow"}, {}};
+    return talk;
+}
+// キャラクターの生成関数と配置はゲーム側で用意する。
+class FieldScene : public IScene
+{
+protected:
+    void DefineWorld() override
+    {
+        RegisterScenario(MakeTalk());
+        SetPhases(MakeFieldPhases());
+    }
+};
+} // namespace example
+```
+
+## シーン内の進行
+
+`DefineWorld()` で `SetPhases(PhaseDocument)` を呼ぶと、そのシーンの Phases.json を読みません。省略した場合は [Phases.json](phases.md) を使います。配置は別に選べるので、`SetLayout()` と Layout.json のどちらとも組み合わせられます。
+
+上の例は進行部分の抜粋です。実行には次の準備が必要です。
+
+1. 敵スポナーの `id` を `Camp`、NPC の `targetId` を `Master` に設定します。すべての敵スポナーと NPC に固有の配置 ID が必要です。
+2. プレイヤーを `SpawnLayoutPlayer()` で生成し、`DefineUI()` で `CreateDialogue()` に会話枠と選択肢リストを渡します。
+3. `GoSnow` を受け取る `FlowDefinition` を使います。フェーズ内の Signal 遷移があれば先に処理されます。
+
+配置確定後にフェーズ定義と配置 ID が検証されます。エラー時は `LayoutBlocked()` が true になり、敵と NPC の配置が抑止されます。10 体撃破の集計、出現状態の変更、会話の紐付けはシーンが行います。
+
+## 会話
+
+`RegisterScenario(ScenarioDesc)` はシーンごとに台本を登録します。フェーズの Talk、`RegisterNPCTalk()`、`DialogueController::Play()` はまず登録済みのイベント ID を探し、未登録の ID だけファイルから探します。全台本を登録すれば Scenarios ディレクトリは不要です。シーンを退出すると登録が解除されます。
+
+通常の行は `routes` を 1 件、選択肢がある行は選択肢と同じ件数だけ指定します。終了する行は `.routes = {{}}` と書けます。不正な台本や同一シーンでの C++ 登録の重複は登録時に例外になります。
+
+会話表示を独自に管理する場合は `ScenarioPlayer::Play()` に `ScenarioDesc` を直接渡すこともできます。

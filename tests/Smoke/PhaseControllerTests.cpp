@@ -35,6 +35,15 @@ int main()
 {
     CheckField("Field", "MasterTalk");
     CheckField("Snow", "SnowMasterTalk");
+    PhaseDocument invalidCode;
+    invalidCode.initial = "A";
+    invalidCode.phases["A"].signals["Next"] = "Missing";
+    try
+    {
+        invalidCode.Validate();
+        CHECK(false);
+    }
+    catch (const std::invalid_argument&) {}
     PhaseController phases;
     phases.Start(ParsePhases(R"({"initial":"A","phases":{
         "A":{"transitions":[{"signal":"Next","next":"B"}]},

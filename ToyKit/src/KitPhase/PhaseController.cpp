@@ -84,14 +84,12 @@ PhaseDocument ParsePhases(const std::string& json)
             {"Active", SpawnerState::Active}, {"Paused", SpawnerState::Paused},
             {"Inactive", SpawnerState::Inactive}, {"Once", SpawnerState::Once}});
         ReadStates(value, "npcs", phase.npcs, {{"Present", NPCState::Present}, {"Absent", NPCState::Absent}});
-        std::set<std::string> speakers;
         for (const auto& event : List(value, "events"))
         {
             CheckKeys(event, {"trigger", "target", "scenario", "playerRole", "radius", "prompt", "requireGrounded"});
             PhaseTalk talk{Name(event, "target"), Name(event, "scenario"), Name(event, "playerRole"),
                            Name(event, "prompt"), event.value("radius", 2.f), event.value("requireGrounded", false)};
-            if (Name(event, "trigger") != "Talk" || !(talk.radius > 0) || !std::isfinite(talk.radius)
-                || talk.target == talk.playerRole || !speakers.insert(talk.target).second)
+            if (Name(event, "trigger") != "Talk")
             {
                 throw std::invalid_argument("invalid Talk event in " + id);
             }
@@ -125,7 +123,41 @@ PhaseDocument ParsePhases(const std::string& json)
             }
         }
     }
+    document.Validate();
     return document;
+}
+
+void PhaseDocument::Validate() const
+{
+    if (initial.empty() || !phases.contains(initial))
+    {
+        throw std::invalid_argument("invalid initial phase: " + initial);
+    }
+    for (const auto& [id, phase] : phases)
+    {
+        if (id.empty() || phase.defeatCount < 0 ||
+            (phase.defeatCount == 0 ? !phase.defeatTarget.empty() : !phases.contains(phase.defeatTarget)))
+        {
+            throw std::invalid_argument("invalid phase or defeat transition: " + id);
+        }
+        for (const auto& [signal, next] : phase.signals)
+        {
+            if (signal.empty() || !phases.contains(next))
+            {
+                throw std::invalid_argument("invalid signal transition in " + id + ": " + signal + " -> " + next);
+            }
+        }
+        std::set<std::string> speakers;
+        for (const auto& talk : phase.events)
+        {
+            if (talk.target.empty() || talk.scenario.empty() || talk.playerRole.empty() || talk.prompt.empty()
+                || !(talk.radius > 0) || !std::isfinite(talk.radius) || talk.target == talk.playerRole
+                || !speakers.insert(talk.target).second)
+            {
+                throw std::invalid_argument("invalid Talk event in " + id);
+            }
+        }
+    }
 }
 
 SpawnerState PhaseDefinition::Spawner(const std::string& id) const
