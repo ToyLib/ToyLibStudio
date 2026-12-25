@@ -1,3 +1,4 @@
+#include "GearUI/Text.h"
 #include "Utils/Log.h"
 #include "Input/Shortcuts.h"
 #include "LauncherWindow.h"
@@ -20,6 +21,8 @@
 
 namespace toy::launcher
 {
+using toy::kit::gear::Label;
+using toy::kit::gear::Tr;
 namespace
 {
 
@@ -203,7 +206,7 @@ private:
     int mFramesUntilResizable { 0 }; // 0 より大きい間はリサイズ不可 (起動直後のみ)
 };
 
-constexpr const char* UNSAVED_POPUP = "未保存の設定";
+constexpr const char* UNSAVED_POPUP = "Unsaved settings";
 
 enum class Category { Games, Studio, ToyLua, Settings };
 
@@ -307,11 +310,11 @@ void DrawLaunchList(std::span<const LaunchRow> labels, int offset, int& selected
         auto& choices = state.build.games;
         const auto count = std::count_if(choices.begin(), choices.end(), [](const auto& pair) { return pair.second; });
         ImGui::AlignTextToFramePadding();
-        ImGui::Text("次回ビルド  %d / %d", int(count), int(choices.size()));
+        ImGui::Text(Tr("Next build  %d / %d"), int(count), int(choices.size()));
         ImGui::SameLine();
-        const bool all = ImGui::Button("全選択");
+        const bool all = ImGui::Button(Label("Select all"));
         ImGui::SameLine();
-        const bool none = ImGui::Button("全解除");
+        const bool none = ImGui::Button(Label("Clear selection"));
         if (all || none)
         {
             for (auto& entry : choices)
@@ -322,7 +325,7 @@ void DrawLaunchList(std::span<const LaunchRow> labels, int offset, int& selected
         }
         ImGui::SameLine();
         ImGui::BeginDisabled(labels.empty());
-        if (ImGui::Checkbox("ビルド済みのみ表示", &state.builtOnly))
+        if (ImGui::Checkbox(Label("Show built games only"), &state.builtOnly))
         {
             state.scrollToSelected = true;
         }
@@ -332,18 +335,18 @@ void DrawLaunchList(std::span<const LaunchRow> labels, int offset, int& selected
     {
         if (!state.build.duplicate.empty())
         {
-            ImGui::TextWrapped("Game と Sandbox で ID が重複しています: %s", state.build.duplicate.c_str());
+            ImGui::TextWrapped(Tr("Duplicate ID in Game and Sandbox: %s"), state.build.duplicate.c_str());
         }
         else
         {
-            ImGui::TextWrapped("ゲーム一覧を読み込めません。ソースと ActiveGames.txt を確認してください。");
+            ImGui::TextWrapped("%s", Tr("Cannot load games. Check sources and ActiveGames.txt."));
         }
     }
     ImGui::BeginChild(games ? "games" : "tools", ImVec2(0.f, -ImGui::GetTextLineHeightWithSpacing()),
                       ImGuiChildFlags_Borders);
     if (!edit && labels.empty())
     {
-        ImGui::TextDisabled("起動できる項目がありません");
+        ImGui::TextDisabled("%s", Tr("Nothing available to launch"));
     }
     const float rowHeight = ImGui::GetFrameHeight() * 1.45f;
     const int total = static_cast<int>(edit ? state.gameRows.size() : labels.size());
@@ -375,7 +378,7 @@ void DrawLaunchList(std::span<const LaunchRow> labels, int offset, int& selected
                 {
                     changed = true;
                 }
-                ImGui::SetItemTooltip("%s を次回のビルド対象に含める（自動保存）", source->id.c_str());
+                ImGui::SetItemTooltip(Tr("Include %s in the next build (auto-save)"), source->id.c_str());
             }
             else
             {
@@ -421,9 +424,9 @@ void DrawLaunchList(std::span<const LaunchRow> labels, int offset, int& selected
             };
             if (OpenGLEnabled && !item.vulkanOnly)
             {
-                launch("GL", RenderBackendType::OpenGL, "今回だけ OpenGL で起動");
+                launch("GL", RenderBackendType::OpenGL, Tr("Launch with OpenGL this time"));
             }
-            launch("VK", RenderBackendType::Vulkan, !OpenGLEnabled || item.vulkanOnly ? "Vulkan 専用" : "今回だけ Vulkan で起動");
+            launch("VK", RenderBackendType::Vulkan, !OpenGLEnabled || item.vulkanOnly ? Tr("Vulkan only") : Tr("Launch with Vulkan this time"));
         }
         auto* draw = ImGui::GetWindowDrawList();
         const float pad = ImGui::GetStyle().FramePadding.x * 2;
@@ -447,11 +450,11 @@ void DrawLaunchList(std::span<const LaunchRow> labels, int offset, int& selected
         };
         if (pending)
         {
-            drawBadge(next && *next ? "次回追加" : "未ビルド", IM_COL32(60, 64, 74, 255), IM_COL32(193, 199, 210, 255));
+            drawBadge(next && *next ? Tr("Adding") : Tr("Not built"), IM_COL32(60, 64, 74, 255), IM_COL32(193, 199, 210, 255));
         }
         else if (next && !*next)
         {
-            drawBadge("次回除外", IM_COL32(96, 53, 21, 255), IM_COL32(255, 189, 116, 255));
+            drawBadge(Tr("Removing"), IM_COL32(96, 53, 21, 255), IM_COL32(255, 189, 116, 255));
         }
         if (sandbox)
         {
@@ -480,20 +483,20 @@ void DrawLaunchList(std::span<const LaunchRow> labels, int offset, int& selected
     }
     if (games && state.saveFailed)
     {
-        ImGui::TextColored({1, .55f, .45f, 1}, "ActiveGames.txt に保存できませんでした。");
+        ImGui::TextColored({1, .55f, .45f, 1}, "%s", Tr("Could not save ActiveGames.txt."));
     }
     else if (edit)
     {
-        ImGui::TextDisabled("チェックは自動保存・再ビルド後に反映　タイトル / Enter で起動");
+        ImGui::TextDisabled("%s", Tr("Auto-saved. Rebuild to apply. Click a title or press Enter to launch."));
     }
     else if (games)
     {
-        ImGui::TextDisabled(OpenGLEnabled ? "タイトル・Enter で通常起動   GL / VK で今回の描画 API を指定"
-                                          : "タイトル・Enter・VK で Vulkan 起動");
+        ImGui::TextDisabled("%s", OpenGLEnabled ? Tr("Title or Enter to launch. GL / VK sets the backend for this run.")
+                                          : Tr("Title, Enter or VK to launch with Vulkan."));
     }
     else
     {
-        ImGui::TextDisabled("クリックで起動   上下: 選択   Enter: 起動   Esc: 終了");
+        ImGui::TextDisabled("%s", Tr("Click to launch. Up/down to select. Enter to launch. Esc to quit."));
     }
 }
 
@@ -508,13 +511,14 @@ void DrawMenu(LauncherState& state, bool unsaved)
             state.SelectCategory(id);
         }
     };
-    category(Category::Games, "ゲーム");
+    category(Category::Games, Label("Games"));
     category(Category::Studio, "ToyKit Gear");
     category(Category::ToyLua, "ToyLua");
     ImGui::Spacing();
     ImGui::Separator();
     ImGui::Spacing();
-    category(Category::Settings, unsaved ? "設定 *###settings" : "設定###settings");
+    const auto settingsLabel = std::string(Tr("Settings")) + (unsaved ? " *" : "") + "###settings";
+    category(Category::Settings, settingsLabel.c_str());
     ImGui::PopStyleVar();
     ImGui::EndChild();
 }
@@ -524,7 +528,7 @@ void DrawSettings(LauncherState& state, SettingsPanel& settings)
     const float width = (ImGui::GetContentRegionAvail().x - 2 * ImGui::GetStyle().ItemSpacing.x) / 3;
     const auto tab = [&](SettingsPage page, const char* name)
     {
-        const std::string label = std::string(name) + (settings.IsDirty(page) ? " *" : "") + "###" + name;
+        const std::string label = std::string(Tr(name)) + (settings.IsDirty(page) ? " *" : "") + "###" + name;
         ImGui::PushStyleColor(ImGuiCol_Button, ImGui::GetStyleColorVec4(
             state.page == page ? ImGuiCol_HeaderActive : ImGuiCol_FrameBg));
         if (ImGui::Button(label.c_str(), {width, ImGui::GetFrameHeight() * 1.35f}))
@@ -533,11 +537,11 @@ void DrawSettings(LauncherState& state, SettingsPanel& settings)
         }
         ImGui::PopStyleColor();
     };
-    tab(SettingsPage::Application, "アプリケーション");
+    tab(SettingsPage::Application, "Application");
     ImGui::SameLine();
-    tab(SettingsPage::Renderer, "描画");
+    tab(SettingsPage::Renderer, "Rendering");
     ImGui::SameLine();
-    tab(SettingsPage::Input, "入力");
+    tab(SettingsPage::Input, "Input");
     settings.Draw(state.page);
 }
 
@@ -545,15 +549,15 @@ void DrawSettings(LauncherState& state, SettingsPanel& settings)
 // 続けてよくなったら true
 bool ConfirmUnsaved(LauncherState& state, SettingsPanel& settings)
 {
-    if (!ImGui::IsPopupOpen(UNSAVED_POPUP))
+    if (!ImGui::IsPopupOpen(Label(UNSAVED_POPUP)))
     {
-        ImGui::OpenPopup(UNSAVED_POPUP);
+        ImGui::OpenPopup(Label(UNSAVED_POPUP));
     }
 
     ImGui::SetNextWindowPos(
         ImGui::GetMainViewport()->GetCenter(), ImGuiCond_Always, ImVec2(0.5f, 0.5f));
     if (!ImGui::BeginPopupModal(
-            UNSAVED_POPUP, nullptr,
+            Label(UNSAVED_POPUP), nullptr,
             ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoMove |
                 ImGuiWindowFlags_NoSavedSettings))
     {
@@ -561,14 +565,14 @@ bool ConfirmUnsaved(LauncherState& state, SettingsPanel& settings)
     }
 
     const bool exiting = state.exitRequest;
-    ImGui::TextUnformatted("保存していない設定があります。");
+    ImGui::TextUnformatted(Tr("You have unsaved settings."));
     ImGui::Spacing();
 
     const ImVec2 buttonSize(ImGui::GetFontSize() * 8.0f, 0.0f);
     bool proceed = false;
     bool close = false;
 
-    if (ImGui::Button(exiting ? "保存して終了" : "保存して起動", buttonSize))
+    if (ImGui::Button(exiting ? Label("Save and quit") : Label("Save and launch"), buttonSize))
     {
         SettingsPage failed{};
         proceed = settings.SaveAll(failed);
@@ -583,13 +587,13 @@ bool ConfirmUnsaved(LauncherState& state, SettingsPanel& settings)
         close = true;
     }
     ImGui::SameLine();
-    if (ImGui::Button(exiting ? "破棄して終了" : "破棄して起動", buttonSize))
+    if (ImGui::Button(exiting ? Label("Discard and quit") : Label("Discard and launch"), buttonSize))
     {
         proceed = true;
         close = true;
     }
     ImGui::SameLine();
-    if (ImGui::Button("キャンセル", buttonSize) ||
+    if (ImGui::Button(Label("Cancel"), buttonSize) ||
         (!ImGui::IsWindowAppearing() && ImGui::IsKeyPressed(ImGuiKey_Escape, false)))
     {
         state.launchRequest = {};
@@ -634,7 +638,7 @@ void DrawLauncher(std::span<const LaunchRow> labels, std::span<const LaunchRow> 
         }
         if (studio || !state.buildLoaded)
         {
-            ImGui::TextUnformatted(studio ? "ツールを選択" : "ゲームを選択");
+            ImGui::TextUnformatted(studio ? Tr("Select a tool") : Tr("Select a game"));
         }
         DrawLaunchList(rows, offset, selected, state);
     }

@@ -1,3 +1,4 @@
+#include "GearUI/Text.h"
 #include "Entry.h"
 #include "GearUI/ImGuiSystem.h"
 #include "KitStudio/StudioSettings.h"
@@ -9,6 +10,8 @@
 #include <utility>
 
 namespace studio {
+using toy::kit::gear::Label;
+using toy::kit::gear::Tr;
 using toy::kit::GearPaths;
 using toy::kit::StudioSettings;
 
@@ -78,7 +81,7 @@ struct GearConfig::Workspace
         try
         {
             settings->Save();
-            status = "Settings.json を保存しました。次回のゲーム・ツール起動時に反映されます。";
+            status = Tr("Settings.json saved. Changes apply when you next start a game or tool.");
             error = false;
         }
         catch (const std::exception& e)
@@ -91,7 +94,7 @@ struct GearConfig::Workspace
     void StandardAssets()
     {
         ImGui::BeginDisabled(settings->Dirty());
-        if (ImGui::Button("標準素材を複製"))
+        if (ImGui::Button(Label("Copy built-in assets")))
         {
             ImGui::OpenPopup("ToyKit Assets");
         }
@@ -100,20 +103,20 @@ struct GearConfig::Workspace
         {
             return;
         }
-        ImGui::TextUnformatted("ゲーム側に複製します。同名ファイルは上書きしません。");
-        ImGui::TextUnformatted("既存の参照は変わりません。各エディタで複製先を選んでください。");
+        ImGui::TextUnformatted(Tr("Copy into the game without overwriting existing files."));
+        ImGui::TextUnformatted(Tr("Existing references stay unchanged. Select the copies in each editor."));
         ImGui::Separator();
         for (size_t i = 0; i < std::size(config::StandardGroups); ++i)
         {
             const auto& group = config::StandardGroups[i];
-            if (!ImGui::Selectable(group.label))
+            if (!ImGui::Selectable(Label(group.label)))
             {
                 continue;
             }
             try
             {
                 config::CopyStandardGroup(game, i);
-                status = std::string(group.label) + " を複製しました。";
+                status = std::string(Tr(group.label)) + Tr(" copied.");
                 error = false;
             }
             catch (const std::exception& e)
@@ -128,25 +131,25 @@ struct GearConfig::Workspace
     void InitializePanel()
     {
         ImGui::Separator();
-        ImGui::TextColored(warning, "このゲームは KitGear 未導入です。");
+        ImGui::TextColored(warning, "%s", Tr("KitGear is not set up for this game."));
         const auto target = Utf8(game / GearPaths::Root);
-        ImGui::TextWrapped("作成先  %s", target.c_str());
-        ImGui::TextWrapped("標準フォルダーと Settings.json を作成し、各 Designer の一覧に追加します。");
-        ImGui::TextDisabled("Assets やゲームコードは変更しません。");
-        if (ImGui::Button("KitGear 管理を開始…"))
+        ImGui::TextWrapped(Tr("Destination  %s"), target.c_str());
+        ImGui::TextWrapped("%s", Tr("Create default folders and Settings.json and list this game in the designers."));
+        ImGui::TextDisabled("%s", Tr("Assets and game code will not change."));
+        if (ImGui::Button(Label("Set up KitGear...")))
         {
-            ImGui::OpenPopup("KitGear の作成");
+            ImGui::OpenPopup(Label("Create KitGear"));
         }
-        if (ImGui::BeginPopupModal("KitGear の作成", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
+        if (ImGui::BeginPopupModal(Label("Create KitGear"), nullptr, ImGuiWindowFlags_AlwaysAutoResize))
         {
-            ImGui::TextUnformatted("この場所に KitGear を作成しますか？");
+            ImGui::TextUnformatted(Tr("Create KitGear here?"));
             ImGui::TextUnformatted(target.c_str());
             ImGui::Separator();
             for (auto folder : GearPaths::Folders)
             {
                 ImGui::BulletText("%s", folder);
             }
-            if (ImGui::Button("作成", {105, 0}))
+            if (ImGui::Button(Label("Create"), {105, 0}))
             {
                 try
                 {
@@ -154,7 +157,7 @@ struct GearConfig::Workspace
                     Open(game);
                     if (settings)
                     {
-                        status = "KitGear を作成しました。";
+                        status = Tr("KitGear created.");
                     }
                 }
                 catch (const std::exception& e)
@@ -165,7 +168,7 @@ struct GearConfig::Workspace
                 ImGui::CloseCurrentPopup();
             }
             ImGui::SameLine();
-            if (ImGui::Button("キャンセル"))
+            if (ImGui::Button(Label("Cancel")))
             {
                 ImGui::CloseCurrentPopup();
             }
@@ -183,10 +186,10 @@ struct GearConfig::Workspace
             return;
         }
         const float unit = ImGui::GetFontSize();
-        ImGui::TableSetupColumn("標準名", ImGuiTableColumnFlags_WidthFixed, unit * 7);
-        ImGui::TableSetupColumn("KitGear からの相対パス", ImGuiTableColumnFlags_WidthStretch);
-        ImGui::TableSetupColumn("状態", ImGuiTableColumnFlags_WidthFixed, unit * 6);
-        ImGui::TableSetupColumn("操作", ImGuiTableColumnFlags_WidthFixed, unit * 6);
+        ImGui::TableSetupColumn(Label("Default name"), ImGuiTableColumnFlags_WidthFixed, unit * 7);
+        ImGui::TableSetupColumn(Label("Path relative to KitGear"), ImGuiTableColumnFlags_WidthStretch);
+        ImGui::TableSetupColumn(Label("State"), ImGuiTableColumnFlags_WidthFixed, unit * 6);
+        ImGui::TableSetupColumn(Label("Operation"), ImGuiTableColumnFlags_WidthFixed, unit * 6);
         ImGui::TableSetupScrollFreeze(0, 1);
         ImGui::TableHeadersRow();
         for (auto folder : GearPaths::Folders)
@@ -210,19 +213,19 @@ struct GearConfig::Workspace
             if (value.empty() || dir.has_root_path() || value.find_first_of("\\:") != std::string::npos ||
                 std::find(dir.begin(), dir.end(), "..") != dir.end())
             {
-                ImGui::TextColored(warning, "要確認");
+                ImGui::TextColored(warning, "%s", Tr("Check##Folder"));
             }
             else if (fs::is_directory(settings->File().parent_path() / dir, ec))
             {
-                ImGui::TextColored(accent, "あり");
+                ImGui::TextColored(accent, "%s", Tr("Exists"));
             }
             else
             {
-                ImGui::TextColored(warning, "未作成");
+                ImGui::TextColored(warning, "%s", Tr("Missing"));
             }
             ImGui::TableSetColumnIndex(3);
             ImGui::BeginDisabled(value == folder);
-            if (ImGui::SmallButton("標準に戻す"))
+            if (ImGui::SmallButton(Label("Restore default")))
             {
                 settings->Set(folder, folder);
                 status.clear();
@@ -243,10 +246,10 @@ struct GearConfig::Workspace
         ImGui::TextColored(accent, "ToyLib Studio   /   Gear Config");
         ImGui::Separator();
         ImGui::AlignTextToFramePadding();
-        ImGui::TextUnformatted("ゲーム");
+        ImGui::TextUnformatted(Tr("Games"));
         ImGui::SameLine();
         ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x * .45f);
-        if (ImGui::BeginCombo("##game", game.empty() ? "選択してください" : Utf8(game.filename()).c_str()))
+        if (ImGui::BeginCombo("##game", game.empty() ? Tr("Select an item") : Utf8(game.filename()).c_str()))
         {
             for (const auto& path : games)
             {
@@ -254,7 +257,7 @@ struct GearConfig::Workspace
                 auto label = Utf8(path.filename());
                 if (!fs::is_directory(path / GearPaths::Root, ec))
                 {
-                    label += "  (未導入)";
+                    label += Tr("  (not set up)");
                 }
                 if (ImGui::Selectable(label.c_str(), game == path) && game != path)
                 {
@@ -264,7 +267,7 @@ struct GearConfig::Workspace
             ImGui::EndCombo();
         }
         ImGui::SameLine();
-        if (ImGui::Button("再読み込み"))
+        if (ImGui::Button(Label("Reload")))
         {
             games = config::Projects();
             if (!games.empty())
@@ -280,7 +283,7 @@ struct GearConfig::Workspace
         }
         if (game.empty())
         {
-            ImGui::TextWrapped("Game 以下に対象のゲームがありません。");
+            ImGui::TextWrapped("%s", Tr("No games available under Game."));
         }
         else if (uninitialized)
         {
@@ -289,18 +292,18 @@ struct GearConfig::Workspace
         if (settings)
         {
             ImGui::TextDisabled("%s", Utf8(settings->File()).c_str());
-            ImGui::TextWrapped("保存しても既存のファイルは移動しません。変更したフォルダーに素材を移してください。");
+            ImGui::TextWrapped("%s", Tr("Saving does not move files. Move assets to the updated folders."));
             DirectoryTable();
             const bool dirty = settings->Dirty();
             ImGui::BeginDisabled(!dirty);
-            if (ImGui::Button("保存", {110, 0}) ||
+            if (ImGui::Button(Label("Save"), {110, 0}) ||
                 (dirty && ImGui::GetIO().KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_S, false)))
             {
                 Save();
             }
             ImGui::EndDisabled();
             ImGui::SameLine();
-            if (ImGui::Button("すべて標準に戻す"))
+            if (ImGui::Button(Label("Restore all defaults")))
             {
                 settings->Reset();
                 status.clear();
@@ -310,7 +313,7 @@ struct GearConfig::Workspace
             if (settings->Dirty())
             {
                 ImGui::SameLine();
-                ImGui::TextColored(warning, "未保存");
+                ImGui::TextColored(warning, "%s", Tr("Unsaved"));
             }
         }
         ImGui::PushStyleColor(ImGuiCol_Text, error ? warning : accent);
@@ -318,18 +321,18 @@ struct GearConfig::Workspace
         ImGui::PopStyleColor();
         if (!pending.empty())
         {
-            ImGui::OpenPopup("未保存の変更");
+            ImGui::OpenPopup(Label("Unsaved changes"));
         }
-        if (ImGui::BeginPopupModal("未保存の変更", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
+        if (ImGui::BeginPopupModal(Label("Unsaved changes"), nullptr, ImGuiWindowFlags_AlwaysAutoResize))
         {
-            ImGui::TextUnformatted("変更を破棄して読み込みますか？");
-            if (ImGui::Button("破棄して読み込む"))
+            ImGui::TextUnformatted(Tr("Discard changes and reload?"));
+            if (ImGui::Button(Label("Discard and reload")))
             {
                 Open(std::exchange(pending, {}));
                 ImGui::CloseCurrentPopup();
             }
             ImGui::SameLine();
-            if (ImGui::Button("キャンセル"))
+            if (ImGui::Button(Label("Cancel")))
             {
                 pending.clear();
                 ImGui::CloseCurrentPopup();

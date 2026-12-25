@@ -1,3 +1,4 @@
+#include "GearUI/Text.h"
 #include "Utils/Log.h"
 #include "SettingsFile.h"
 
@@ -7,6 +8,7 @@
 
 namespace toy::launcher
 {
+using toy::kit::gear::Tr;
 namespace
 {
 
@@ -21,7 +23,7 @@ bool ReadJson(const fs::path& path, ordered_json& out, std::string& error)
     std::ifstream stream(path);
     if (!stream)
     {
-        error = "ファイルを開けません: " + path.generic_string();
+        error = Tr("Cannot open file: ") + path.generic_string();
         return false;
     }
 
@@ -31,19 +33,19 @@ bool ReadJson(const fs::path& path, ordered_json& out, std::string& error)
     }
     catch (const nlohmann::json::exception& e)
     {
-        error = path.generic_string() + " を読み込めません: " + e.what();
+        error = path.generic_string() + Tr(" could not be read: ") + e.what();
         return false;
     }
 
     if (!out.is_object())
     {
-        error = path.generic_string() + " の形式が正しくありません";
+        error = path.generic_string() + Tr(" has an invalid format");
         return false;
     }
 
     if (path.filename() == "Application_Settings.json" && out.contains("debug"))
     {
-        error = path.generic_string() + " の debug を developerMode に変更してください";
+        error = path.generic_string() + Tr(" requires replacing debug with developerMode");
         return false;
     }
     return true;
@@ -65,20 +67,20 @@ bool WriteJson(const fs::path& path, const ordered_json& data, std::string& erro
         stream.close();
         if (!stream)
         {
-            error = "書き込めません: " + path.generic_string();
+            error = Tr("Cannot write: ") + path.generic_string();
             return false;
         }
     }
     catch (const nlohmann::json::exception& e)
     {
-        error = "保存できない値があります: " + std::string(e.what());
+        error = Tr("Cannot save value: ") + std::string(e.what());
         return false;
     }
 
     fs::rename(temporary, path, ec);
     if (ec)
     {
-        error = "保存できません: " + path.generic_string() + " (" + ec.message() + ")";
+        error = Tr("Cannot save: ") + path.generic_string() + " (" + ec.message() + ")";
         return false;
     }
 

@@ -37,7 +37,7 @@ void SceneViewer::Session::AddMenu(const char* title, LayoutDraft::Kind kind, co
     }
     if (ImGui::BeginPopup(title))
     {
-        if (kind == LayoutDraft::Static && !owner->CapturePresets().empty() && ImGui::BeginMenu("SceneCapture"))
+        if (kind == LayoutDraft::Static && !owner->CapturePresets().empty() && ImGui::BeginMenu(Label("SceneCapture")))
         {
             for (const auto& [id, data] : owner->CapturePresets())
             {

@@ -1,4 +1,5 @@
 #pragma once
+#include "GearUI/Text.h"
 
 #include "KitCore/ProjectPaths.h"
 #include "Common/Project.h"
@@ -17,11 +18,11 @@ struct AssetGroup
 };
 
 inline const AssetGroup StandardGroups[] = {
-    {"主人公のひな形  Player", GearPaths::Characters, {"Player.json"}},
-    {"NPC のひな形", GearPaths::Characters, {"NPC.json"}},
-    {"敵のひな形  Enemy", GearPaths::Characters, {"Enemy.json"}},
-    {"仲間のひな形  Companion", GearPaths::Characters, {"Companion.json"}},
-    {"主人公モデル一式（男女各7色）", GearPaths::Models,
+    {"Player template", GearPaths::Characters, {"Player.json"}},
+    {"NPC template", GearPaths::Characters, {"NPC.json"}},
+    {"Enemy template", GearPaths::Characters, {"Enemy.json"}},
+    {"Companion template", GearPaths::Characters, {"Companion.json"}},
+    {"Player models (7 colors each)", GearPaths::Models,
      {"Hero/hero_f.gltf", "Hero/AceRTP_heroFUVW.png",
       "Hero/hero_f_original.gltf", "Hero/AceRTP_heroFUV0.png",
       "Hero/hero_f_blue.gltf", "Hero/AceRTP_heroFUVB.png",
@@ -37,14 +38,14 @@ inline const AssetGroup StandardGroups[] = {
       "Hero/hero_m_white.gltf", "Hero/AceRTP_heroMUVW.png",
       "Hero/hero_m_yellow.gltf", "Hero/AceRTP_heroMUVY.png",
       "Hero/hero_f.bin", "Hero/hero_m.bin", "Hero/AceRTP_shieldUV.png", "Hero/AceRTP_swordUV.png"}},
-    {"木の画像  Tree", GearPaths::Textures, {"Field/tree.png"}},
-    {"NPC モデル（Wizard）", GearPaths::Models, {"RPGCharacters/Wizard.gltf"}},
-    {"動物モデル  猫", GearPaths::Models, {"Animals/cat.glb"}},
-    {"動物モデル  狼", GearPaths::Models, {"Animals/wolf.glb"}},
-    {"地形  Field", GearPaths::Terrain, {"Field.glb"}},
-    {"フォント  Rounded M+ 1c Bold", GearPaths::Font, {"rounded-mplus-1c-bold.ttf"}},
-    {"フォント  Hermit Bold", GearPaths::Font, {"Hermit-Bold.otf"}},
-    {"効果音一式", GearPaths::SE, {"Cast.wav", "FireCast.wav", "Hit.wav", "Walk.wav", "MenuDecide.wav", "MenuCancel.wav"}},
+    {"Tree image", GearPaths::Textures, {"Field/tree.png"}},
+    {"Wizard NPC model", GearPaths::Models, {"RPGCharacters/Wizard.gltf"}},
+    {"Cat model", GearPaths::Models, {"Animals/cat.glb"}},
+    {"Wolf model", GearPaths::Models, {"Animals/wolf.glb"}},
+    {"Field terrain", GearPaths::Terrain, {"Field.glb"}},
+    {"Rounded M+ 1c Bold font", GearPaths::Font, {"rounded-mplus-1c-bold.ttf"}},
+    {"Hermit Bold font", GearPaths::Font, {"Hermit-Bold.otf"}},
+    {"Sound effects", GearPaths::SE, {"Cast.wav", "FireCast.wav", "Hit.wav", "Walk.wav", "MenuDecide.wav", "MenuCancel.wav"}},
 };
 
 inline void CopyStandardGroup(const fs::path& game, size_t index)
@@ -57,7 +58,7 @@ inline void CopyStandardGroup(const fs::path& game, size_t index)
     const auto studio = game / GearPaths::Root;
     if (fs::is_symlink(studio) || !fs::is_directory(studio))
     {
-        throw std::runtime_error("KitGear フォルダーを確認してください。");
+        throw std::runtime_error(toy::kit::gear::Tr("Check the KitGear folder."));
     }
 
     const auto standard = toy::kit::ProjectPaths::StandardRoot(game);
@@ -74,7 +75,7 @@ inline void CopyStandardGroup(const fs::path& game, size_t index)
             root /= part;
             if (fs::is_symlink(root))
             {
-                throw std::runtime_error("リンクは使用できません。 " + Utf8(root));
+                throw std::runtime_error(toy::kit::gear::Tr("Links are not supported. ") + Utf8(root));
             }
         }
         return root;
@@ -87,11 +88,11 @@ inline void CopyStandardGroup(const fs::path& game, size_t index)
         const auto target = checked(game, targetPath);
         if (!fs::is_regular_file(source))
         {
-            throw std::runtime_error("標準素材がありません。 " + Utf8(source));
+            throw std::runtime_error(toy::kit::gear::Tr("Missing built-in asset: ") + Utf8(source));
         }
         if (fs::exists(target))
         {
-            throw std::runtime_error("同名のファイルがあります。 " + Utf8(target));
+            throw std::runtime_error(toy::kit::gear::Tr("File already exists: ") + Utf8(target));
         }
         copies.emplace_back(source, target);
     };

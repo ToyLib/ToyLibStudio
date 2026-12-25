@@ -1,3 +1,4 @@
+#include "GearUI/Text.h"
 #include "SettingsPanel.h"
 
 #include <imgui.h>
@@ -10,6 +11,8 @@
 
 namespace toy::launcher
 {
+using toy::kit::gear::Label;
+using toy::kit::gear::Tr;
 namespace
 {
 
@@ -39,45 +42,45 @@ struct Field
 };
 
 constexpr Field APPLICATION_FIELDS[] = {
-    {nullptr, "/renderer_backend", "デフォルトバックエンド", Kind::Backend},
-    {nullptr, "/target_fps", "目標FPS (0=無制限)", Kind::Int},
-    {"画面", "/screen/screen_width", "幅", Kind::Int},
-    {nullptr, "/screen/screen_height", "高さ", Kind::Int},
-    {nullptr, "/screen/fullscreen", "フルスクリーン", Kind::Bool},
-    {nullptr, "/screen/fullscreen_use_setting_resolution", "全画面でもこの解像度", Kind::Bool},
-    {"サウンド", "/sound/master_volume", "マスターボリューム", Kind::Volume},
-    {nullptr, "/sound/bgm_volume", "BGMボリューム", Kind::Volume},
-    {"開発機能", "/developerMode/enabled", "開発者モード (Developer Mode)", Kind::Bool},
-    {nullptr, "/developerMode/editorWindow", "エディタを別ウィンドウで開く", Kind::Bool},
-    {nullptr, "/developerMode/language", "ツールの表示言語 / Tool language", Kind::Language},
+    {nullptr, "/renderer_backend", "Default backend", Kind::Backend},
+    {nullptr, "/target_fps", "Target FPS (0 = unlimited)", Kind::Int},
+    {"Screen", "/screen/screen_width", "Width", Kind::Int},
+    {nullptr, "/screen/screen_height", "Height", Kind::Int},
+    {nullptr, "/screen/fullscreen", "Fullscreen", Kind::Bool},
+    {nullptr, "/screen/fullscreen_use_setting_resolution", "Use this resolution in fullscreen", Kind::Bool},
+    {"Sound", "/sound/master_volume", "Master volume", Kind::Volume},
+    {nullptr, "/sound/bgm_volume", "BGM volume", Kind::Volume},
+    {"Developer tools", "/developerMode/enabled", "Developer mode", Kind::Bool},
+    {nullptr, "/developerMode/editorWindow", "Open editor in a separate window", Kind::Bool},
+    {nullptr, "/developerMode/language", "Tool language", Kind::Language},
 };
 
 constexpr Field RENDERER_FIELDS[] = {
-    {"基本", "/shader_path", "シェーダーパス", Kind::Text},
+    {"General", "/shader_path", "Shader path", Kind::Text},
     {nullptr, "/vsync", "VSync", Kind::Bool},
-    {nullptr, "/perspectiveFOV", "視野角 (FOV)", Kind::Float},
-    {"カメラ", "/camera/position", "初期位置 (x, y, z)", Kind::Vector3},
-    {"カラー", "/clearColor", "背景色", Kind::Color3},
-    {nullptr, "/wireColor", "ワイヤーフレーム色", Kind::Color3},
-    {nullptr, "/obbColor", "OBB色", Kind::Color3},
-    {nullptr, "/attackColliderColor", "攻撃判定の色", Kind::Color3},
-    {nullptr, "/ambient", "アンビエント", Kind::Color3},
-    {nullptr, "/specular", "スペキュラ", Kind::Color3},
-    {"ディレクショナルライト", "/directionalLight/diffuse", "拡散色", Kind::Color3},
-    {nullptr, "/directionalLight/position", "位置 (x, y, z)", Kind::Vector3},
-    {nullptr, "/directionalLight/target", "注視点 (x, y, z)", Kind::Vector3},
-    {"フォグ", "/fog/maxDist", "最大距離", Kind::Float},
-    {nullptr, "/fog/minDist", "最小距離", Kind::Float},
-    {nullptr, "/fog/color", "色", Kind::Color3},
-    {"シャドウ", "/shadow/enable", "有効", Kind::Bool},
-    {nullptr, "/shadow/near", "Near", Kind::Float},
-    {nullptr, "/shadow/far", "Far", Kind::Float},
-    {nullptr, "/shadow/bias", "バイアス", Kind::Float},
-    {nullptr, "/shadow/ortho_width", "Ortho幅", Kind::Float},
-    {nullptr, "/shadow/ortho_height", "Ortho高さ", Kind::Float},
-    {nullptr, "/shadow/resolution_width", "解像度 (幅)", Kind::Int},
-    {nullptr, "/shadow/resolution_height", "解像度 (高さ)", Kind::Int},
-    {"Validation Layer (VK専用)", "/validation/enable", "有効", Kind::Bool},
+    {nullptr, "/perspectiveFOV", "Field of view (FOV)", Kind::Float},
+    {"Camera", "/camera/position", "Initial position (x, y, z)", Kind::Vector3},
+    {"Colors", "/clearColor", "Background color", Kind::Color3},
+    {nullptr, "/wireColor", "Wireframe color", Kind::Color3},
+    {nullptr, "/obbColor", "OBB color", Kind::Color3},
+    {nullptr, "/attackColliderColor", "Attack collider color", Kind::Color3},
+    {nullptr, "/ambient", "Ambient light", Kind::Color3},
+    {nullptr, "/specular", "Specular light", Kind::Color3},
+    {"Directional light", "/directionalLight/diffuse", "Diffuse color", Kind::Color3},
+    {nullptr, "/directionalLight/position", "Position (x, y, z)", Kind::Vector3},
+    {nullptr, "/directionalLight/target", "Look at (x, y, z)", Kind::Vector3},
+    {"Fog##Settings", "/fog/maxDist", "Maximum distance", Kind::Float},
+    {nullptr, "/fog/minDist", "Minimum distance", Kind::Float},
+    {nullptr, "/fog/color", "Color", Kind::Color3},
+    {"Shadow", "/shadow/enable", "Enabled", Kind::Bool},
+    {nullptr, "/shadow/near", "Near plane", Kind::Float},
+    {nullptr, "/shadow/far", "Far plane", Kind::Float},
+    {nullptr, "/shadow/bias", "Bias", Kind::Float},
+    {nullptr, "/shadow/ortho_width", "Ortho width", Kind::Float},
+    {nullptr, "/shadow/ortho_height", "Ortho height", Kind::Float},
+    {nullptr, "/shadow/resolution_width", "Resolution (width)", Kind::Int},
+    {nullptr, "/shadow/resolution_height", "Resolution (height)", Kind::Int},
+    {"Validation layer (VK only)", "/validation/enable", "Enabled", Kind::Bool},
     {nullptr, "/validation/gpu_assisted", "GPU-Assisted", Kind::Bool},
 };
 
@@ -125,37 +128,37 @@ bool DrawField(ordered_json& data, const Field& field)
     case Kind::Text:
     {
         std::string value = ReadValue(data, path, std::string());
-        return ImGui::InputText(field.label, &value) && WriteValue(data, path, value);
+        return ImGui::InputText(Label(field.label), &value) && WriteValue(data, path, value);
     }
     case Kind::Int:
     {
         int value = ReadValue(data, path, 0);
-        return ImGui::InputInt(field.label, &value, 0) && WriteValue(data, path, value);
+        return ImGui::InputInt(Label(field.label), &value, 0) && WriteValue(data, path, value);
     }
     case Kind::Float:
     {
         double value = ReadValue(data, path, 0.0);
-        return ImGui::InputDouble(field.label, &value, 0.0, 0.0, "%g") &&
+        return ImGui::InputDouble(Label(field.label), &value, 0.0, 0.0, "%g") &&
             WriteValue(data, path, value);
     }
     case Kind::Volume:
     {
         // 項目が無いときは AudioSystem の初期値 (100%) を表示する
         int percent = static_cast<int>(std::lround(ReadValue(data, path, 1.0) * 100.0));
-        return ImGui::SliderInt(field.label, &percent, 0, 100, "%d%%", ImGuiSliderFlags_AlwaysClamp) &&
+        return ImGui::SliderInt(Label(field.label), &percent, 0, 100, "%d%%", ImGuiSliderFlags_AlwaysClamp) &&
                WriteValue(data, path, percent / 100.0);
     }
     case Kind::Bool:
     {
         bool value = ReadValue(data, path, false);
-        return ImGui::Checkbox(field.label, &value) && WriteValue(data, path, value);
+        return ImGui::Checkbox(Label(field.label), &value) && WriteValue(data, path, value);
     }
     case Kind::Backend:
     {
 #if TOY_ENABLE_OPENGL
         const std::string value = ReadValue(data, path, std::string());
         bool changed = false;
-        if (ImGui::BeginCombo(field.label, value.c_str()))
+        if (ImGui::BeginCombo(Label(field.label), value.c_str()))
         {
             for (const char* choice : {"VK", "GL"})
             {
@@ -168,7 +171,7 @@ bool DrawField(ordered_json& data, const Field& field)
         }
         return changed;
 #else
-        ImGui::TextDisabled("%s  VK", field.label);
+        ImGui::TextDisabled("%s  VK", Tr(field.label));
         return false;
 #endif
     }
@@ -176,7 +179,7 @@ bool DrawField(ordered_json& data, const Field& field)
     {
         const std::string value = ReadValue(data, path, std::string("ja"));
         bool changed = false;
-        if (ImGui::BeginCombo(field.label, value == "en" ? "English" : "日本語"))
+        if (ImGui::BeginCombo(Label(field.label), value == "en" ? "English" : "日本語"))
         {
             for (const auto& [id, name] : {std::pair{"ja", "日本語"}, std::pair{"en", "English"}})
             {
@@ -193,7 +196,7 @@ bool DrawField(ordered_json& data, const Field& field)
     {
         auto value = ReadTriple(data, path, 0.0);
         return ImGui::InputScalarN(
-                   field.label, ImGuiDataType_Double, value.data(), 3, nullptr, nullptr, "%g") &&
+                   Label(field.label), ImGuiDataType_Double, value.data(), 3, nullptr, nullptr, "%g") &&
                WriteValue(data, path, value);
     }
     case Kind::Color3:
@@ -201,7 +204,7 @@ bool DrawField(ordered_json& data, const Field& field)
         const auto value = ReadTriple(data, path, 1.0);
         float color[3] = {static_cast<float>(value[0]), static_cast<float>(value[1]),
                           static_cast<float>(value[2])};
-        if (!ImGui::ColorEdit3(field.label, color, ImGuiColorEditFlags_Float))
+        if (!ImGui::ColorEdit3(Label(field.label), color, ImGuiColorEditFlags_Float))
         {
             return false;
         }
@@ -227,7 +230,7 @@ void DrawFields(SettingsFile& file, std::span<const Field> fields)
     {
         if (field.section)
         {
-            ImGui::SeparatorText(field.section);
+            ImGui::SeparatorText(Tr(field.section));
         }
 
         ImGui::PushID(field.path);
@@ -273,9 +276,17 @@ ordered_json SplitNames(const std::string& text)
 
 } // namespace
 
+static void ApplyToolLanguage(const SettingsFile& file)
+{
+    const ordered_json::json_pointer path("/developerMode/language");
+    kit::gear::SetLanguage(ReadValue(file.data, path, std::string("ja")) == "en"
+        ? kit::gear::Language::English : kit::gear::Language::Japanese);
+}
+
 SettingsPanel::SettingsPanel()
 {
     LoadSettingsFile(mApplication);
+    ApplyToolLanguage(mApplication);
     LoadSettingsFile(mRenderer);
     LoadSettingsFile(mInput);
     ReadButtonRows();
@@ -349,17 +360,17 @@ void SettingsPanel::WriteButtonRows()
 
 void SettingsPanel::DrawInputTable()
 {
-    ImGui::TextDisabled("キー名・ボタン名をカンマ区切りで入力します");
+    ImGui::TextDisabled("%s", Tr("Separate key and button names with commas."));
 
     if (!ImGui::BeginTable("buttons", 3, ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerV))
     {
         return;
     }
 
-    ImGui::TableSetupColumn("ボタン", ImGuiTableColumnFlags_WidthFixed,
+    ImGui::TableSetupColumn(Label("Button"), ImGuiTableColumnFlags_WidthFixed,
                             ImGui::GetFontSize() * 6.0f);
-    ImGui::TableSetupColumn("キーボード");
-    ImGui::TableSetupColumn("ゲームパッド");
+    ImGui::TableSetupColumn(Label("Keyboard"));
+    ImGui::TableSetupColumn(Label("Gamepad"));
     ImGui::TableHeadersRow();
 
     for (ButtonRow& row : mButtonRows)
@@ -387,7 +398,15 @@ bool SettingsPanel::Save(SettingsPage page)
     {
         WriteButtonRows();
     }
-    return SaveSettingsFile(File(page));
+    if (!SaveSettingsFile(File(page)))
+    {
+        return false;
+    }
+    if (page == SettingsPage::Application)
+    {
+        ApplyToolLanguage(mApplication);
+    }
+    return true;
 }
 
 bool SettingsPanel::SaveAll(SettingsPage& failed)
@@ -432,21 +451,21 @@ void SettingsPanel::Draw(SettingsPage page)
     }
     ImGui::EndChild();
 
-    ImGui::TextDisabled("保存すると、次にゲームを起動したときに反映されます");
+    ImGui::TextDisabled("%s", Tr("Saved settings apply next time the game starts."));
 
     const float buttonWidth = ImGui::GetFontSize() * 6.0f;
 
     ImGui::BeginDisabled(!file.dirty);
-    if (ImGui::Button("保存", ImVec2(buttonWidth, 0.0f)))
+    if (ImGui::Button(Label("Save"), ImVec2(buttonWidth, 0.0f)))
     {
         Save(page);
     }
     ImGui::SameLine();
-    const bool revert = ImGui::Button("元に戻す", ImVec2(buttonWidth, 0.0f));
+    const bool revert = ImGui::Button(Label("Revert"), ImVec2(buttonWidth, 0.0f));
     ImGui::EndDisabled();
 
     // 既定値を表示するだけで、保存するまでファイルは変わらない
-    const char* defaultsLabel = "既定値に戻す";
+    const char* defaultsLabel = Tr("Restore defaults");
     const float width = ImGui::CalcTextSize(defaultsLabel).x + style.FramePadding.x * 2.0f;
     ImGui::SameLine(ImGui::GetWindowWidth() - style.WindowPadding.x - width);
     const bool defaults = ImGui::Button(defaultsLabel);

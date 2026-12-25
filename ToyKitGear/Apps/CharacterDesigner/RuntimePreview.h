@@ -494,7 +494,7 @@ public:
         ImGui::SeparatorText(Tr("Manual Transition"));
         ImGui::TextDisabled("%s", Tr("Runs once on the next update. Not saved in the graph."));
         ImGui::BeginDisabled(!pinned.empty());
-        ImGui::Combo(Label("Operation"), &operation, "Change\0Push\0Pop\0Reset\0");
+        ImGui::Combo(Label("Operation"), &operation, toy::kit::gear::Items("Change\0Push\0Pop\0Reset##State\0"));
         const bool pop = operation == int(rt::Operation::Pop);
         if (!pop && ImGui::BeginCombo(Label("To"), selected.c_str()))
         {

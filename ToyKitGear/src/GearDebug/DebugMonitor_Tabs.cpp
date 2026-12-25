@@ -83,17 +83,17 @@ void DebugMonitor::DrawProfiler()
     const auto& vk = mSnapshot.vk;
     if (vk.pipelineBindCount)
     {
-        DrawCount("VK pipeline binds", vk.pipelineBindCount);
-        DrawCount("VK binds skipped", vk.pipelineBindSkips);
-        DrawCount("VK descriptor binds", vk.descriptorBindCount);
-        DrawCount("VK descriptor skips", vk.descriptorBindSkips);
-        DrawCount("VK vertex binds", vk.vertexBindCount);
-        DrawCount("VK vertex skips", vk.vertexBindSkips);
-        DrawCount("VK index binds", vk.indexBindCount);
-        DrawCount("VK index skips", vk.indexBindSkips);
-        DrawCount("VK palette uploads", vk.paletteUploads);
-        DrawCount("VK palette bytes", vk.paletteUploadBytes);
-        DrawCount("VK palette hits", vk.paletteCacheHits);
+        DrawCount(Tr("VK pipeline binds"), vk.pipelineBindCount);
+        DrawCount(Tr("VK binds skipped"), vk.pipelineBindSkips);
+        DrawCount(Tr("VK descriptor binds"), vk.descriptorBindCount);
+        DrawCount(Tr("VK descriptor skips"), vk.descriptorBindSkips);
+        DrawCount(Tr("VK vertex binds"), vk.vertexBindCount);
+        DrawCount(Tr("VK vertex skips"), vk.vertexBindSkips);
+        DrawCount(Tr("VK index binds"), vk.indexBindCount);
+        DrawCount(Tr("VK index skips"), vk.indexBindSkips);
+        DrawCount(Tr("VK palette uploads"), vk.paletteUploads);
+        DrawCount(Tr("VK palette bytes"), vk.paletteUploadBytes);
+        DrawCount(Tr("VK palette hits"), vk.paletteCacheHits);
     }
 }
 
@@ -196,9 +196,9 @@ static std::string FlagNames(uint32_t flags)
         {
             text += " | ";
         }
-        text += label;
+        text += Tr(label);
     }
-    return text.empty() ? (flags ? "Custom" : "None") : text;
+    return text.empty() ? (flags ? Tr("Custom") : Tr("None")) : text;
 }
 
 void DebugMonitor::DrawParticleTab()
@@ -338,7 +338,7 @@ void DebugMonitor::DrawPhysicsTab()
     ImGui::SeparatorText(Tr("Queries / frame"));
     DrawCount(Tr("Ray / wall"), stats.rays);
     DrawCount(Tr("Sphere"), stats.spheres);
-    DrawCount("Ground", stats.ground);
+    DrawCount(Tr("Ground"), stats.ground);
     DrawCount(Tr("View##Query"), stats.views);
     ImGui::SeparatorText(Tr("Terrain"));
     ImGui::Text(Tr("Polygons %zu   Grid %d x %d"), terrain.PolygonCount(), terrain.Columns(), terrain.Rows());

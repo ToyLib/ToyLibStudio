@@ -1,4 +1,5 @@
 #pragma once
+#include "GearUI/Text.h"
 
 #include "Common/Project.h"
 #include "KitStudio/StudioSettings.h"
@@ -40,7 +41,7 @@ inline void Initialize(const fs::path& game)
     const auto root = game / GearPaths::Root;
     if (!CanInitialize(game) || !fs::create_directory(root))
     {
-        throw std::runtime_error("新規作成できません。プロジェクトを再読み込みしてください。");
+        throw std::runtime_error(toy::kit::gear::Tr("Cannot create KitGear. Reload the project."));
     }
     // Git でも空の KitGear が残るよう、標準設定を明示する。
     toy::kit::StudioSettings::Create(game);

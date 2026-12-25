@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Utils/MathUtil.h"
+#include "GearUI/Text.h"
 #include <imgui.h>
 #include <algorithm>
 #include <array>
@@ -35,7 +36,7 @@ inline std::array<float, 3> LayoutAngles(Quaternion q)
 inline bool EditLayoutRotation(Quaternion& rotation)
 {
     auto angles = LayoutAngles(rotation);
-    if (!ImGui::DragFloat3("Rotation (deg)", angles.data(), .5f))
+    if (!ImGui::DragFloat3(Label("Rotation (deg)"), angles.data(), .5f))
     {
         return false;
     }

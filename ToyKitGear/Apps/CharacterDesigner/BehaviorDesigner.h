@@ -1170,7 +1170,7 @@ class BehaviorDesigner
             Choose("From", r.from, sources);
             Trigger(r.name, r.trigger, conditions);
             int op = int(r.operation);
-            if (ImGui::Combo(Label("Operation"), &op, "Change\0Push\0Pop\0Reset\0"))
+            if (ImGui::Combo(Label("Operation"), &op, toy::kit::gear::Items("Change\0Push\0Pop\0Reset##State\0")))
             {
                 r.operation = rt::Operation(op);
                 if (r.operation == rt::Operation::Pop)
