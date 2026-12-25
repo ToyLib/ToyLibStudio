@@ -1337,3 +1337,6 @@
 {"Discard and reload?", "変更を破棄して再読込しますか？"},
 {"Discard and close?", "変更を破棄して閉じますか？"},
 {"Cancel to save in the inspector.", "保存する場合はキャンセルして編集パネルから保存してください。"},
+{"Share original Lua files", "元の Lua ファイルを共有"},
+{"Edits affect all users of these scripts.", "編集内容は同じ Lua を使う他の飛翔体にも反映されます。"},
+{"Copy Lua files under the new name.", "新しい名前で Lua も複製します。"},

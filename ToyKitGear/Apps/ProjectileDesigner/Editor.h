@@ -31,6 +31,7 @@ struct Editor
     ProjectileDesc& draft = asset.desc;
     std::map<std::string, std::string> originals;
     std::vector<std::string> scripts;
+    bool shareLua = false;
     bool play = false, loop = false, aiming = true;
     float pitch = 1.46f, distance = 22, elapsed = 0;
     Vector3 aim{3,0,6};
@@ -55,6 +56,7 @@ struct Editor
     void Open(const fs::path& path)
     {
         auto next = path.empty() ? ProjectileAsset{} : LoadProjectile(path);
+        shareLua = false;
         originals.clear();
         if (!next.desc.individualScript.empty()) originals[next.desc.individualScript] = next.individualSource;
         if (!next.desc.groupScript.empty()) originals[next.desc.groupScript] = next.groupSource;
@@ -76,14 +78,33 @@ struct Editor
         if (particle.id.empty()) throw std::invalid_argument(Tr("Select an available particle."));
         ValidateReferences(GearPaths(ProjectPaths::Base(*app.GetAssetManager())), particle);
         const auto file = Directory() / (id + ".json");
-        ValidateProjectileAsset(asset);
-        std::map<std::string, std::string> changes;
-        if (!draft.individualScript.empty()) changes[draft.individualScript] = asset.individualSource;
-        if (!draft.groupScript.empty())
+        auto output = asset;
+        const bool duplicate = !opened.empty() && file != opened && !shareLua;
+        if (duplicate)
         {
-            if (changes.contains(draft.groupScript) && changes.at(draft.groupScript) != asset.groupSource)
+            // Keep a single shared script within the copy if both slots use the same source.
+            auto clone = [&](std::string& name, const char* suffix) {
+                if (!originals.contains(name)) return;
+                auto target = id + suffix + ".lua";
+                const auto path = ProjectileScriptPath(file, target);
+                if (originals.contains(target) || fs::exists(path))
+                    throw std::runtime_error("Lua already exists: " + target);
+                name = target;
+            };
+            clone(output.desc.individualScript, "Individual");
+            if (draft.groupScript == draft.individualScript)
+                output.desc.groupScript = output.desc.individualScript;
+            else clone(output.desc.groupScript, "Group");
+        }
+        ValidateProjectileAsset(output);
+        const auto& desc = output.desc;
+        std::map<std::string, std::string> changes;
+        if (!desc.individualScript.empty()) changes[desc.individualScript] = asset.individualSource;
+        if (!desc.groupScript.empty())
+        {
+            if (changes.contains(desc.groupScript) && changes.at(desc.groupScript) != asset.groupSource)
                 throw std::runtime_error(Tr("Use different filenames for different scripts."));
-            changes[draft.groupScript] = asset.groupSource;
+            changes[desc.groupScript] = asset.groupSource;
         }
         std::vector<std::string> written;
         try
@@ -101,7 +122,7 @@ struct Editor
                 WriteText(path, source, replace);
                 written.push_back(name);
             }
-            SaveProjectile(file, draft, file == opened ? &baseline.desc : nullptr);
+            SaveProjectile(file, desc, file == opened ? &baseline.desc : nullptr);
         }
         catch (...)
         {
@@ -113,6 +134,8 @@ struct Editor
             }
             throw;
         }
+        asset = std::move(output);
+        shareLua = false;
         originals = changes;
         RefreshScripts();
         opened = file;
@@ -206,8 +229,15 @@ struct Editor
     void Controls()
     {
         ImGui::TextColored({.45f,.92f,.84f,1}, "%s", Tr("PROJECTILE DESIGNER"));
-        if (ImGui::Button(Label("Save")) && !game.empty()) Save();
-        ImGui::InputText(Label("Name"), &id);
+        if (ImGui::InputText(Label("Name"), &id)) shareLua = false;
+        const bool copy = !opened.empty() && opened.stem() != id;
+        if (copy && (originals.contains(draft.individualScript) || originals.contains(draft.groupScript)))
+        {
+            ImGui::Checkbox(Label("Share original Lua files"), &shareLua);
+            ImGui::TextWrapped("%s", Tr(shareLua ? "Edits affect all users of these scripts." :
+                                                  "Copy Lua files under the new name."));
+        }
+        if (ImGui::Button(Label(copy ? "Save As..." : "Save")) && !game.empty()) Save();
         ImGui::TextWrapped("%s", status.c_str());
         if (!diagnostic.empty()) ImGui::TextWrapped("%s", diagnostic.c_str());
         if (ImGui::Button(Label("Play / Restart"))) play = true;
