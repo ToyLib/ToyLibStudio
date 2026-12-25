@@ -1673,7 +1673,7 @@ struct Workspace final : studio::assets::Editor
                     ImGui::EndChild();
                     ImGui::EndTabItem();
                 };
-                tab(Label("Character"), &Workspace::Inspector);
+                tab(Label("Character##Basic"), &Workspace::Inspector);
                 tab(Label("Attributes"), &Workspace::Attributes);
                 tab(Label("Appearance"), &Workspace::Appearance);
                 tab(Label("Animation"), &Workspace::Animations);

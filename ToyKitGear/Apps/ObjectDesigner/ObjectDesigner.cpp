@@ -703,7 +703,7 @@ struct Workspace final : studio::assets::Editor
                 audio->SetLoop(draft.loop);
             }
             ImGui::BeginDisabled(draft.sound.empty());
-            if (ImGui::Button(Label("Preview")))
+            if (ImGui::Button(Label("Preview##Audio")))
             {
                 audio->Stop();
                 const auto [mount, path] = app.GetAssetManager()->SplitPath(draft.sound);

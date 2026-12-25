@@ -75,7 +75,7 @@ public:
                 auto& bone = entry.bone;
                 if (ImGui::BeginCombo(Label("Attach to"), bone.empty() ? Tr("Actor") : bone.c_str()))
                 {
-                    if (ImGui::Selectable(Label("Actor"), bone.empty()))
+                    if (ImGui::Selectable(Label("Actor##Attach"), bone.empty()))
                     {
                         bone.clear();
                         changed = true;
