@@ -44,7 +44,7 @@ struct FlowEditor
 
     void Open(const fs::path& path)
     {
-        project = studio::Project{path};
+        if (project.game != path) project = studio::Project{path};
         original.reset();
         flow = {};
         pan = {};
@@ -321,7 +321,7 @@ struct FlowEditor
     void Draw()
     {
         ImGui::BeginDisabled(!Dirty());
-        if (ImGui::Button("Save"))
+        if (ImGui::Button("Save") || (Dirty() && ImGui::GetIO().KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_S,false)))
         {
             try
             {
