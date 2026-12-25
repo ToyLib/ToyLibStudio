@@ -356,8 +356,13 @@ struct FlowEditor
         {
             try
             {
-                toy::kit::ReadFlowProject(project.game).Validate(toy::kit::ProjectEvents(project.game));
+                const auto saved = toy::kit::ReadFlowProject(project.game);
+                const auto events = toy::kit::ProjectEvents(project.game);
+                saved.Validate(events);
                 status = "Saved project validated.";
+                for (const auto& link : saved.ScenarioTransitions())
+                    if (auto warning = link.Warning(events); !warning.empty())
+                        status += "\nWarning: " + warning;
             }
             catch (const std::exception& e) { status = e.what(); }
         }

@@ -2,13 +2,59 @@
 #include <fstream>
 #include <algorithm>
 #include "KitCore/FlowProject.h"
-#include "KitEvent/EventDocument.h"
+#include <set>
 #include "KitScene/SceneLayoutDocument.h"
 #include "KitStudio/GearPaths.h"
 #include <stdexcept>
 
 namespace toy::kit {
 namespace fs = std::filesystem;
+
+std::string ScenarioTransition::Warning(const EventRegistry& events) const
+{
+    const auto* desc = events.Find(signal.name);
+    if (!desc) return {};
+    const auto scope = signal.scope.value_or(desc->defaultScope);
+    if (!ScopeMismatch(transition.use,scope)) return {};
+    return scene + "/" + phase + " / " + signal.location.scenarioID + "/" + signal.location.ownerID
+        + " #" + std::to_string(signal.location.routeIndex+1) + " / " + signal.name + " (" + ToString(scope)
+        + ") cannot reach " + (transition.use == EventUse::SceneTransition ? "scene " : "phase ")
+        + transition.location.ownerID + " -> " + transition.location.targetID;
+}
+
+// 台本が実際に紐づくシーン・フェーズの遷移だけを照合する。別の発行元は妨げない。
+std::vector<ScenarioTransition> FlowProject::ScenarioTransitions() const
+{
+    std::vector<ScenarioTransition> result;
+    const auto sceneRoutes = CollectEventReferences(flow);
+    for (const auto& [sceneID,scene] : scenes)
+    {
+        if (!scene.phases) continue;
+        const auto phaseRoutes = CollectEventReferences(*scene.phases);
+        for (const auto& [phaseID,phase] : scene.phases->phases)
+        {
+            std::set<std::string> seen;
+            for (const auto& talk : phase.events)
+            {
+                auto it = scenarios.find(talk.scenario);
+                if (it == scenarios.end() || !seen.insert(talk.scenario).second) continue;
+                for (const auto& signal : CollectEventReferences(it->second))
+                {
+                    auto match = [&](const auto& routes, const auto& owner) {
+                        for (const auto& route : routes)
+                            if (route.location.ownerID == owner && route.name == signal.name &&
+                                EventFilter{route.name,route.fields,route.count}.Matches(
+                                    Event{.name=signal.name,.payload=signal.fields}))
+                                result.push_back({sceneID,phaseID,signal,route});
+                    };
+                    match(sceneRoutes,sceneID);
+                    match(phaseRoutes,phaseID);
+                }
+            }
+        }
+    }
+    return result;
+}
 
 void FlowProject::Validate(const EventRegistry& events) const
 {

@@ -115,6 +115,8 @@ void ScanSource(const fs::path& path, const std::string& location, std::vector<C
 void EventCatalog::Scan()
 {
     references.clear();
+    transitions.clear();
+    FlowProject project;
     errors.clear();
     const auto gear = root / "KitGear";
     const GearPaths paths(root);
@@ -128,18 +130,25 @@ void EventCatalog::Scan()
             references.push_back({std::move(ref),source,file});
     };
     const auto flow = gear / "GameFlow.json";
-    if (fs::exists(flow)) inspect(flow, [&](const auto& file) { collect(file, toy::kit::ReadFlow(flow), flow); });
+    if (fs::exists(flow)) inspect(flow, [&](const auto& file) { project.flow = ReadFlow(flow); collect(file, project.flow, flow); });
     for (const auto& entry : ScanScenarios(paths.Directory(GearPaths::Scenarios)))
         inspect(entry.file, [&](const auto& file) {
             if (!entry.error.empty()) throw std::runtime_error(entry.error);
-            collect(file, LoadScenario(entry.file), entry.file);
+            auto& scenario = project.scenarios[entry.id];
+            scenario = LoadScenario(entry.file);
+            collect(file, scenario, entry.file);
         });
     for (const auto& key : paths.Files(GearPaths::Scenes,{".json"}))
     {
         const auto path = paths.Resolve(key);
         if (path.filename() != "Phases.json") continue;
-        inspect(path, [&](const auto& file) { collect(file, ReadPhases(path), path); });
+        inspect(path, [&](const auto& file) {
+            auto& scene = project.scenes[studio::Utf8(path.parent_path().filename())];
+            scene.phases = ReadPhases(path);
+            collect(file,*scene.phases,path);
+        });
     }
+    transitions = project.ScenarioTransitions();
     inspect(gear / "Generated/CharacterAPI.json", [&](const auto&) {
         auto catalog = runtime::CharacterRegistry::ForProject(root, {});
         for (const auto& [id,data] : catalog.nativeGraphs) collect("C++ / "+id, data);

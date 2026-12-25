@@ -85,6 +85,11 @@ class EventPanel
             auto issue = ref.Issue(registry);
             if (issue.empty() && ScopeMismatch(ref.use,ref.scope.value_or(registry.Get(ref.name).defaultScope)))
                 issue = Tr("This transition requires an explicit scope override.");
+            if (ref.use == EventUse::Scenario && issue.empty())
+                for (const auto& link : catalog->transitions)
+                    if (link.signal == ref)
+                        if (auto warning = link.Warning(registry); !warning.empty())
+                            issue += (issue.empty() ? "" : "\n") + warning;
             if (name.empty() && problemsOnly && issue.empty()) continue;
             const auto location = ref.DisplayLocation();
             if (name.empty() && !search.empty() && ref.name.find(search) == std::string::npos &&

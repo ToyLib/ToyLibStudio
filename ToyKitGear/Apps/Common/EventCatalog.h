@@ -1,5 +1,5 @@
 #pragma once
-#include "KitEvent/EventDocument.h"
+#include "KitCore/FlowProject.h"
 #include <map>
 #include <memory>
 
@@ -31,6 +31,7 @@ public:
     const EventRegistry& Registry() const { return saved; }
     std::vector<EventDesc>& Definitions() { return file.data.events; }
     std::vector<CatalogReference> references;
+    std::vector<ScenarioTransition> transitions;
     std::vector<std::string> errors;
 private:
     std::filesystem::path root;

@@ -201,6 +201,15 @@ void EventDocuments()
     CHECK(Rejects([&] { project.Validate(bus.Registry()); }));
     play.placements.npcs = {"Guide"};
     project.Validate(bus.Registry());
+    auto scoped = project;
+    scoped.flow = overrideFlow;
+    scoped.scenes.at("Play").phases->phases.at("Talk").transitions.push_back({"Again",{"Trial.Ready"}});
+    scoped.Validate(bus.Registry());
+    auto links = scoped.ScenarioTransitions();
+    CHECK(links.size() == 3);
+    CHECK(std::ranges::count_if(links,[&](const auto& link) { return !link.Warning(bus.Registry()).empty(); }) == 2);
+    scoped.scenarios.at("Result").lines.at("a").routes.front().emission->scope = EventScope::Scene;
+    for (const auto& link : scoped.ScenarioTransitions()) CHECK(link.Warning(bus.Registry()).empty());
     project.scenarios.clear();
     CHECK(Rejects([&] { project.Validate(bus.Registry()); }));
     project.scenarios.emplace("Result",code);

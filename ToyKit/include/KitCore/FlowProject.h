@@ -1,5 +1,6 @@
 #pragma once
 #include "KitCore/FlowDefinition.h"
+#include "KitEvent/EventDocument.h"
 #include "KitPhase/PhaseDesc.h"
 #include "KitScenario/ScenarioPlayer.h"
 
@@ -8,6 +9,13 @@ struct ScenePlacements
 {
     std::vector<std::string> npcs, spawners;
     bool missingIDs = false;
+};
+
+struct ScenarioTransition
+{
+    std::string scene, phase;
+    EventReference signal, transition;
+    std::string Warning(const EventRegistry& events) const;
 };
 
 struct FlowScene
@@ -23,6 +31,7 @@ struct FlowProject
     std::map<std::string, FlowScene> scenes;
     std::map<std::string, ScenarioDesc> scenarios;
     void Validate(const EventRegistry& events) const;
+    std::vector<ScenarioTransition> ScenarioTransitions() const;
 };
 
 std::vector<std::string> ListFlowScenes(const std::filesystem::path& game);
