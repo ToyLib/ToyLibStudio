@@ -39,6 +39,53 @@ bool SaveJsonDraft(const SceneLayoutDocument& document, const std::string& json)
     }
 }
 
+void SpawnDifficultyParity()
+{
+    namespace fs = std::filesystem;
+    const auto game = fs::temp_directory_path() / ("SpawnParity_" + std::to_string(SDL_GetTicksNS()));
+    fs::create_directories(game / "KitGear");
+    toy::Application app;
+    GearPaths::Mount(*app.GetAssetManager(), game);
+    struct Stage : IScene
+    {
+        std::optional<SpawnDifficultyDesc> code;
+        std::optional<SpawnerDesc> received;
+        void DefineWorld() override
+        {
+            if (code) SetSpawnDifficulty(*code);
+            SceneLayoutDesc layout;
+            SpawnerDesc group;
+            group.type = "Scout";
+            group.points.resize(4);
+            group.points.front().respawnDelaySec = 2;
+            layout.spawners.push_back(group);
+            SetLayout(std::move(layout));
+            RegisterEnemy("Scout", [this](const SpawnerDesc& desc) { received = desc; });
+        }
+    };
+    const auto run = [&](std::optional<SpawnDifficultyDesc> code) {
+        Stage scene;
+        scene.code = code;
+        scene.Init({&app});
+        CHECK(scene.received && scene.GetSceneLayoutDesc()->spawners.front().points.size() == 4);
+        scene.Unload();
+        return *scene.received;
+    };
+    const auto original = run({});
+    CHECK(original.points.size() == 4);
+    const SpawnDifficultyDesc easy{.5, 1.5f};
+    const auto direct = run(easy);
+    CHECK(direct.points.size() == 2 && direct.respawnDelaySec == 15 && direct.points.front().respawnDelaySec == 3);
+    SpawnDifficultyDocument settings{"Easy", {{"Easy", easy}}, {}};
+    const auto file = game / "KitGear/Difficulty.json";
+    SaveSpawnDifficulty(file, settings);
+    CHECK(run({}) == direct);
+    CHECK(run(SpawnDifficultyDesc{}) == original);
+    std::ofstream(file) << R"({"active":"Missing"})";
+    CHECK(run({}) == original);
+    fs::remove_all(game);
+}
+
 void LayoutTopSurface()
 {
     namespace fs = std::filesystem;
@@ -1064,6 +1111,7 @@ void RunLayoutTests()
     TerrainPreviewInput();
     GeneratedTerrain();
     TerrainEditing();
+    SpawnDifficultyParity();
     LayoutTopSurface();
     DistantTerrain();
     SceneSettingsPaths();

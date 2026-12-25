@@ -1,3 +1,4 @@
+#include "KitCharacter/CharacterModule.h"
 #include "Graphics/Mesh/UnlitMeshComponent.h"
 #include "FieldSmoke.h"
 #include "Graphics/Light/PointLightComponent.h"
@@ -237,6 +238,30 @@ void CheckPlayerSkills(toy::Application& app)
     CHECK(body.GetStatus()->hp == 29 && first.Actions().Active().empty());
     CHECK(secondMp->pool.Value() == 100 && secondMp->cooldown.IsReady());
 
+    // 同じ発射型でも、個体へのバインド後に各技の ID と飛翔体を維持する。
+    auto spells = momotaro;
+    spells.actions.at(1).projectile = "FireBall";
+    auto volley = spells.actions.at(1);
+    volley.id = "Test.Volley";
+    volley.projectile = "OrbitVolley";
+    spells.actions.push_back(volley);
+    spells = character::ParseCharacter(character::CharacterJson(spells));
+    auto skills = rt::CharacterRegistry::ForProject("Game/OniTaiji", spells);
+    bool checked = false;
+    skills.binders.emplace_back([&](auto& bound, auto*, auto&, const auto& data) {
+        for (const auto& skill : data.actions)
+        {
+            if (skill.type != SkillType::FireProjectile) continue;
+            auto instance = bound.actions.at(skill.id).create();
+            auto* definition = dynamic_cast<ActionDefinition*>(instance.get());
+            CHECK(definition && definition->Id() == skill.id);
+        }
+        checked = true;
+        return rt::CharacterRegistry::Resident{};
+    });
+    rt::CharacterRuntime caster(&app, spells, {}, nullptr, skills);
+    CHECK(checked);
+
     // Gear の値だけを変え、同じ Lua と C++ で別の回復量・消費・回復速度を再現する。
     auto custom = momotaro;
     custom.resources.at("MP") = {120, 8};
@@ -367,6 +392,10 @@ void CheckPlayerDesigner(toy::Application& app, bool draft)
     using namespace toy::kit::character;
     using namespace character_designer;
     auto momotaro = ReadCharacter("Game/OniTaiji/KitGear/Characters/Momotaro.json");
+    // 8 発の周回と散開を検査するため、プレビュー用のコピーだけに弾幕を割り当てる。
+    auto fireAction = std::ranges::find(momotaro.actions, "ToyKit.FireProjectile", &SkillDesc::id);
+    CHECK(fireAction != momotaro.actions.end());
+    fireAction->projectile = "OrbitVolley";
     Project game{"Game/OniTaiji"};
     BehaviorIndex index;
     index.Refresh(game);

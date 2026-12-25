@@ -462,6 +462,9 @@ void SpawnDifficultySettings()
     const auto project = fs::path(__FILE__).parent_path().parent_path().parent_path() / "Game/OniTaiji";
     const auto doc = LoadSpawnDifficulty(project / "KitGear/Difficulty.json");
     CHECK(doc.active == "Normal" && doc.presets.size() == 3);
+    const auto restored = ParseSpawnDifficulty(SpawnDifficultyJson(doc));
+    CHECK(restored.active == doc.active && restored.presets == doc.presets && !restored.source);
+    CHECK(restored.Selected() == doc.presets.at("Normal"));
     SpawnerDesc original;
     original.points.resize(7);
     original.points[0].respawnDelaySec = 4;
@@ -472,7 +475,7 @@ void SpawnDifficultySettings()
     auto normal = original;
     doc.presets.at(doc.active).Apply(normal);
     CHECK(normal.points.size() == 6 && normal.respawnDelaySec == 10);
-    SpawnDifficulty{0, 1}.Apply(normal);
+    SpawnDifficultyDesc{0, 1}.Apply(normal);
     CHECK(normal.points.empty());
 
     const auto file = fs::temp_directory_path() / ("Difficulty_" + std::to_string(SDL_GetTicksNS()) + ".json");
@@ -483,8 +486,11 @@ void SpawnDifficultySettings()
     SaveSpawnDifficulty(file, draft);
     const auto loaded = LoadSpawnDifficulty(file);
     CHECK(loaded.active == "Hard" && loaded.presets.at("Hard").respawnTimeScale == .7f);
-    for (const auto invalid : {SpawnDifficulty{-1, 1}, SpawnDifficulty{1.1, 1}, SpawnDifficulty{1, 0}})
+    for (const auto invalid : {SpawnDifficultyDesc{-1, 1}, SpawnDifficultyDesc{1.1, 1}, SpawnDifficultyDesc{1, 0}})
     {
+        try { invalid.Apply(original); CHECK(false); }
+        catch (const std::invalid_argument&) {}
+        CHECK(original.points.size() == 7 && original.respawnDelaySec == 10);
         draft.presets["Hard"] = invalid;
         try { SaveSpawnDifficulty(file, draft); CHECK(false); }
         catch (const std::invalid_argument&) {}

@@ -30,9 +30,6 @@ struct SpawnerDesc
     std::string id;
 };
 
-// type と生成関数の対応は各ゲームが決める。読み込み失敗時は nullopt。
-std::optional<std::vector<SpawnerDesc>> LoadSpawners(const std::string& path);
-
 // 1種類の生成方法を複数地点で共有する。個体の所有と回収は SpawnGroup が担当。
 template<class TAgent>
 class Spawner

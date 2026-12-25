@@ -243,7 +243,7 @@ Json Encode(const CharacterDesc& c)
         else
         {
             row.update({{"resource", a.resource}, {"cost", a.cost}, {"cooldown", a.cooldown},
-                        {"effect", a.effect}, {"motion", a.motion}});
+                        {"projectile", a.projectile}, {"motion", a.motion}});
             if (a.type == SkillType::Heal)
                 row.update({{"type", "Heal"}, {"amount", a.amount}});
             else
@@ -423,19 +423,19 @@ void ReadSkills(const Json& data, CharacterDesc& c)
             a.cost = Number(row.at("cost"), 0.f, c.resources.at(a.resource).maximum);
             a.cooldown = Number(row.at("cooldown"), 0.f, limit);
             a.motion = Number(row.at("motion"), 0, std::numeric_limits<int>::max());
-            a.effect = row.at("effect");
-            if (!ValidId(a.effect)) throw std::invalid_argument("Invalid projectile: " + a.effect);
+            a.projectile = row.at("projectile");
+            if (!ValidId(a.projectile)) throw std::invalid_argument("Invalid projectile: " + a.projectile);
             if (type == "Heal")
             {
                 detail::CheckKeys(row, {"type","id","start","end","trail","cast","resource","cost",
-                                        "cooldown","motion","effect","amount"});
+                                        "cooldown","motion","projectile","amount"});
                 a.type = SkillType::Heal;
                 a.amount = Number(row.at("amount"), 1, std::numeric_limits<int>::max());
             }
             else if (type == "FireProjectile")
             {
                 detail::CheckKeys(row, {"type","id","start","end","trail","cast","hit","resource","cost",
-                                        "cooldown","motion","effect","damage","height","forward","requireTarget"});
+                                        "cooldown","motion","projectile","damage","height","forward","requireTarget"});
                 a.type = SkillType::FireProjectile;
                 if (row.contains("damage")) a.damage = Number(row.at("damage"), 0, std::numeric_limits<int>::max());
                 a.forward = Number(row.at("forward"), -limit, limit);

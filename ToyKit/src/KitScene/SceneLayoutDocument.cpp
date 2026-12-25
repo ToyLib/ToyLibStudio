@@ -619,25 +619,4 @@ bool SaveSceneLayout(const SceneLayoutDocument& document, const SceneLayoutDesc&
     return detail::SaveJson(document.path, root, document.isNew ? "" : document.sourceJson);
 }
 
-std::optional<std::vector<SpawnerDesc>> LoadSpawners(const std::string& path)
-{
-    Json root;
-    if (!JsonHelper::LoadFromFile(path, root))
-    {
-        return std::nullopt;
-    }
-    std::string location;
-    try
-    {
-        auto result = ReadSpawners(root, location);
-        detail::ValidateSpawners(result, location);
-        return result;
-    }
-    catch (const std::exception& e)
-    {
-        toy::LogError("[Spawner] %s %s: %s", path.c_str(), location.c_str(), e.what());
-        return std::nullopt;
-    }
-}
-
 } // namespace toy::kit

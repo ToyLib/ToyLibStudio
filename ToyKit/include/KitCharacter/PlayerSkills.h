@@ -49,7 +49,7 @@ class PlayerSkills
 
     void Shoot(const SkillDesc& a, Vector3 origin, Vector3 direction, const ColliderComponent* target)
     {
-        const auto& flight = assets.at(a.effect);
+        const auto& flight = assets.at(a.projectile);
         IntParameters overrides;
         if (a.damage) overrides.SetInt("damage", *a.damage);
         const auto info = Shot::MakeCreateInfo(*app, flight.desc, body, overrides);
@@ -84,6 +84,7 @@ class PlayerSkills
     template<class Base>
     class CastAction : public Base
     {
+        std::string Id() const final { return this->State().skill.id; }
         runtime::AbilityResource& Resource() const final
         {
             return this->State().player.pools.at(this->State().skill.resource).resource;
@@ -99,14 +100,13 @@ class PlayerSkills
     };
     class Heal : public CastAction<MagicAction<CastContext>>
     {
-        std::string Id() const override { return this->State().skill.id; }
         std::string Description() const override { return "回復"; }
         void OnStarted(Character&) override { this->State().player.Sound(this->State().skill.cast); }
         void OnActivate(Character& actor) override
         {
             auto& [p, a] = this->State();
             health::Heal(actor, a.amount);
-            p.effects.push_back(std::make_unique<ProjectileEffect>(*p.app, p.assets.at(a.effect), actor.GetPosition()));
+            p.effects.push_back(std::make_unique<ProjectileEffect>(*p.app, p.assets.at(a.projectile), actor.GetPosition()));
         }
     };
     class Fire : public CastAction<FireProjectileAction<CastContext>>
@@ -145,9 +145,9 @@ class PlayerSkills
                 spec.id = a.id;
                 continue;
             }
-            if (!assets.contains(a.effect))
-                assets.emplace(a.effect, LoadProjectile(app->GetAssetManager()->ResolvePath(
-                    Mount::KitGear, "Projectiles/" + a.effect + ".json")));
+            if (!assets.contains(a.projectile))
+                assets.emplace(a.projectile, LoadProjectile(app->GetAssetManager()->ResolvePath(
+                    Mount::KitGear, "Projectiles/" + a.projectile + ".json")));
             auto context = std::make_shared<CastContext>(CastContext{*this, a});
             spec.create = [context]() -> std::unique_ptr<runtime::ActionInstance> {
                 std::unique_ptr<PlayerAttack<CastContext>> action;

@@ -35,7 +35,7 @@ Momotaro は L2 を技の組み合わせに使う。L1 / R1 の対象選択は B
 | 実装 | モーション | 消費 MP | 共有の待ち時間 | 効果 |
 | --- | --- | ---: | ---: | --- |
 | ToyKit.Melee | Momotaro の attack | 0 | 魔法から独立 | 踏み込み、命中時に 0.08 秒停止 |
-| ToyKit.FireProjectile | 15 | 10 | 2 秒 | OrbitVolley（速度 5、8 発、各弾ダメージ 6） |
+| ToyKit.FireProjectile | 15 | 10 | 2 秒 | FireBall（速度 25、単発、ダメージ 6） |
 | OniTaiji.Momotaro.Heal | 14 | 25 | 4 秒 | HP を最大 30 回復 |
 
 1. ActionController が要求と競合を検査する。[AttackAction](../../ToyKit/include/KitCharacter/AttackAction.h) は標的が必要ならロックし、攻撃モーションを開始する。MagicAction は成功時だけ MP と待ち時間を確定する。
@@ -48,7 +48,7 @@ Momotaro は L2 を技の組み合わせに使う。L1 / R1 の対象選択は B
 2. リソースを MP、消費量を 50、待ち時間を 8 秒、回復量を 80、詠唱モーション番号を 14、飛翔体 ID を Heal に設定する。発動開始比率を 0.35、終了比率を 0.55 にして保存する。
 3. Behavior Designer で使用する状態の Lua に `ctx:request("OniTaiji.Momotaro.HighHeal")` を追加し、保存する。対応する宣言の `requiredActions` に同じ ID があることを確認する。MP を選んだ技は待ち時間も共有する。
 
-近接攻撃、飛翔体発射、回復は同じ種類から複数作れる。新しい種類の技は C++ で実装して登録する。火球の命中判定、ダメージ、爆発、命中音、残留時間は [OrbitVolley.json](../../Game/OniTaiji/KitGear/Projectiles/OrbitVolley.json) の `impact` を [Projectile Designer](../../ToyKitGear/Apps/ProjectileDesigner/README.md) で編集する。
+近接攻撃、飛翔体発射、回復は同じ種類から複数作れる。単発と連射を使い分ける場合、別の ID で飛翔体発射のアクションを追加し、片方の「飛翔体ID」に `FireBall`、もう片方に `OrbitVolley` を選ぶ。Behavior では各アクションの ID を指定して呼び出す。同じ MP を使う技は待ち時間を共有する。新しい種類の技は C++ で実装して登録する。火球の命中判定、ダメージ、爆発、命中音、残留時間は [FireBall.json](../../Game/OniTaiji/KitGear/Projectiles/FireBall.json) の `impact` を [Projectile Designer](../../ToyKitGear/Apps/ProjectileDesigner/README.md) で編集する。
 
 公開する ID や説明が変わった場合はビルド済みの `build/CharacterAPI OniTaiji Game/OniTaiji/KitGear/Generated --write` で一覧を更新する。
 

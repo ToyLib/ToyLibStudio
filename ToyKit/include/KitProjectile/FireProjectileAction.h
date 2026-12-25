@@ -10,7 +10,6 @@ template<class State>
 class FireProjectileAction : public MagicAction<State>
 {
 public:
-    std::string Id() const final { return "ToyKit.FireProjectile"; }
     std::string Description() const final { return "飛翔体を発射"; }
 
 protected:

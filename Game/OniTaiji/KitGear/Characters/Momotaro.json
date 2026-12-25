@@ -1,39 +1,68 @@
 {
-  "resources": {
-    "MP": {"maximum": 100, "regenPerSecond": 4}
-  },
   "actionDefinitions": [
     {
-      "id": "ToyKit.Melee", "type": "Melee",
-      "start": 0.3, "end": 0.55, "trail": true,
-      "range": 3, "approach": 2.5, "hitStop": 0.08,
-      "light": "SwordHit", "flashSeconds": 0.12,
-      "cast": {"path": "KitGear/SE/Shake.wav", "volume": 0.5},
-      "hit": {"path": "KitGear/SE/Attack.wav", "volume": 1}
+      "approach": 2.5,
+      "cast": {
+        "path": "KitGear/SE/Shake.wav",
+        "volume": 0.5
+      },
+      "end": 0.550000011920929,
+      "flashSeconds": 0.11999999731779099,
+      "hit": {
+        "path": "KitGear/SE/Attack.wav",
+        "volume": 1.0
+      },
+      "hitStop": 0.07999999821186066,
+      "id": "ToyKit.Melee",
+      "light": "SwordHit",
+      "range": 3.0,
+      "start": 0.30000001192092896,
+      "trail": true,
+      "type": "Melee"
     },
     {
-      "id": "ToyKit.FireProjectile", "type": "FireProjectile",
-      "resource": "MP", "cost": 10, "cooldown": 2,
-      "motion": 15, "start": 0.35, "end": 0.55, "trail": true,
-      "effect": "OrbitVolley", "requireTarget": true,
-      "forward": 0.4, "height": 1.6,
-      "cast": {"path": "ToyKit/SE/FireCast.wav", "volume": 0.5}
+      "cast": {
+        "path": "ToyKit/SE/FireCast.wav",
+        "volume": 0.5
+      },
+      "cooldown": 2.0,
+      "cost": 10.0,
+      "projectile": "FireBall",
+      "end": 0.550000011920929,
+      "forward": 0.4000000059604645,
+      "height": 1.600000023841858,
+      "id": "ToyKit.FireProjectile",
+      "motion": 15,
+      "requireTarget": true,
+      "resource": "MP",
+      "start": 0.3499999940395355,
+      "trail": true,
+      "type": "FireProjectile"
     },
     {
-      "id": "OniTaiji.Momotaro.Heal", "type": "Heal",
-      "resource": "MP", "cost": 25, "cooldown": 4,
-      "motion": 14, "start": 0.35, "end": 0.55, "trail": false,
-      "effect": "Heal", "amount": 30,
-      "cast": {"path": "ToyKit/SE/Cast.wav", "volume": 0.5}
+      "amount": 30,
+      "cast": {
+        "path": "ToyKit/SE/Cast.wav",
+        "volume": 0.5
+      },
+      "cooldown": 4.0,
+      "cost": 25.0,
+      "projectile": "Heal",
+      "end": 0.550000011920929,
+      "id": "OniTaiji.Momotaro.Heal",
+      "motion": 14,
+      "resource": "MP",
+      "start": 0.3499999940395355,
+      "trail": false,
+      "type": "Heal"
     }
   ],
-  "stateGraph": "Momotaro",
   "appearance": {
     "candidateTexture": "",
     "contour": 1.0,
+    "fitToGroundPlane": true,
     "font": "ToyKit/Font/rounded-mplus-1c-bold.ttf",
     "fontSize": 40,
-    "fitToGroundPlane": true,
     "lights": [
       {
         "bone": "sword",
@@ -160,8 +189,15 @@
     },
     "orbitWallCollision": true
   },
+  "resources": {
+    "MP": {
+      "maximum": 100.0,
+      "regenPerSecond": 4.0
+    }
+  },
   "role": "Player",
   "scale": 1.0,
+  "stateGraph": "Momotaro",
   "version": 14,
   "vision": {
     "distance": 40.0,

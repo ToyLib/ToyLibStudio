@@ -4,6 +4,7 @@
 #include "KitProjectile/ProjectileDesc.h"
 #include "Utils/JsonHelper.h"
 #include "../JsonKeys.h"
+#include <algorithm>
 #include <fstream>
 #include "KitStudio/GearPaths.h"
 #include <cmath>
@@ -13,6 +14,23 @@ namespace toy::kit {
 using Json = nlohmann::json;
 
 namespace fs = std::filesystem;
+
+std::vector<std::string> ListProjectileIds(const fs::path& game)
+{
+    std::vector<std::string> ids;
+    if (game.empty()) return ids;
+    std::error_code ec;
+    const auto dir = game / GearPaths::Root / "Projectiles";
+    for (fs::directory_iterator it(dir, ec), end; !ec && it != end; it.increment(ec))
+    {
+        const auto& path = it->path();
+        if (path.extension() != ".json" || !it->is_regular_file(ec)) continue;
+        const auto id = path.stem().string();
+        if (GearPaths::ValidId(id)) ids.push_back(id);
+    }
+    std::sort(ids.begin(), ids.end());
+    return ids;
+}
 
 static void CheckScriptName(const std::string& name)
 {

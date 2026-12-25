@@ -3,6 +3,7 @@
 #include <filesystem>
 #include <optional>
 #include <string>
+#include <vector>
 
 namespace toy::kit {
 
@@ -67,6 +68,9 @@ struct ProjectileAsset
     std::string individualSource;
     std::string groupSource;
 };
+
+// 作品ルートから、Action が ID で参照できる直下の定義ファイルを列挙する。
+std::vector<std::string> ListProjectileIds(const std::filesystem::path& game);
 
 // file は KitGear/Projectiles/*.json。Lua は KitGear/Scripts/Projectiles から解決する。
 std::filesystem::path ProjectileScriptPath(const std::filesystem::path& file, const std::string& name);

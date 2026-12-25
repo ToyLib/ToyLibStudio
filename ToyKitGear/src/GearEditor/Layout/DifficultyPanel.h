@@ -73,8 +73,7 @@ private:
                                           &min, &max, "%.3f", ImGuiSliderFlags_AlwaysClamp);
             if (preset.spawnPointRatio == 0)
                 ImGui::TextWrapped("%s", Tr("No enemies will spawn. Check defeat objectives."));
-            mDirty |= ImGui::DragFloat(Label("Respawn time scale"), &preset.respawnTimeScale, .01f, .001f, 100.f,
-                                       "%.3f", ImGuiSliderFlags_AlwaysClamp);
+            mDirty |= ImGui::InputFloat(Label("Respawn time scale"), &preset.respawnTimeScale, .01f, .1f, "%.7g");
             ImGui::BeginDisabled(presets.size() == 1);
             if (ImGui::Button(Label("Delete preset")))
             {
@@ -88,7 +87,7 @@ private:
         ImGui::BeginDisabled(!GearPaths::ValidId(mId) || std::string_view(mId) == "active" || presets.contains(mId));
         if (ImGui::Button(Label("Add preset")))
         {
-            presets.emplace(mId, presets.empty() ? SpawnDifficulty{} : presets.at(active));
+            presets.emplace(mId, presets.empty() ? SpawnDifficultyDesc{} : presets.at(active));
             active = mId;
             mId[0] = 0;
             mDirty = true;

@@ -27,7 +27,6 @@ struct SceneCharacters::Active
         Spawner<TypedAgent<Character>> spawner;
     };
     std::vector<EnemyPoint> spawners;
-    SpawnDifficulty difficulty;
     std::string phase;
     std::map<std::string, TargetHandle> placedNPCs;
     SpawnGroup<TypedAgent<Character>> enemies{{
@@ -454,27 +453,29 @@ void SceneCharacters::PlaceLayout(const SceneLayoutDesc& layout)
     if (!layout.spawners.empty())
     {
         const auto& assets = *mScene.GetApp()->GetAssetManager();
-        if (GearPaths::IsManaged(assets))
+        auto difficulty = mScene.mCodeDifficulty.value_or(SpawnDifficultyDesc{});
+        if (!mScene.mCodeDifficulty && GearPaths::IsManaged(assets))
         {
             const auto file = assets.ResolvePath(toy::Mount::KitGear, "Difficulty.json");
             try
             {
                 const auto settings = LoadSpawnDifficulty(file);
-                if (settings.source) mActive->difficulty = settings.presets.at(settings.active);
+                if (settings.source) difficulty = settings.Selected();
             }
             catch (const std::exception& e)
             {
                 toy::LogWarn("[Difficulty] %s: %s", file.string().c_str(), e.what());
             }
         }
-        PlaceRegistered(layout.spawners, mEnemyFactories);
+        // 標準・独自の生成関数に同じ補正済みの配置を渡す。編集用の原本は保つ。
+        auto spawners = layout.spawners;
+        for (auto& desc : spawners) difficulty.Apply(desc);
+        PlaceRegistered(spawners, mEnemyFactories);
     }
 }
 
-void SceneCharacters::SpawnEnemies(SpawnerDesc desc, character::EnemyFactory create)
+void SceneCharacters::SpawnEnemies(const SpawnerDesc& desc, character::EnemyFactory create)
 {
-    mActive->difficulty.Apply(desc);
-    mScene.ConfigureEnemySpawner(desc);
     // 再出現でも各個体の生成位置に合わせて地面の高さを取り直す。
     for (const auto& point : desc.points)
     {

@@ -21,9 +21,9 @@
 
 KitGear 管理中のゲームを Gear フル構成かつ開発者モードで起動し、**F9** を押すと、ゲームを一時停止して **Scene Selector** を開きます。登録順に並んだシーンをクリックすると、通常のフェードを経て移動します。**Reload Current** は現在のシーンを作り直します。**F9** または **Esc** で閉じます。遷移中は開けません。
 
-[OniTaiji の GameApp](../../../Game/OniTaiji/src/GameApp.cpp) は `ConfigureGame` で各シーンを登録し、[Game Flow Designer](../../toykit/designers/flow.md) で作成した `KitGear/GameFlow.json` から初期シーンと遷移先を読み込みます。登録と通常の遷移は開発者モードがオフでも使えます。既存の `unique_ptr` を渡す方法も使えますが、F9 の移動先には明示的に登録した ID だけが並びます。保存先を決める `GetSceneID()` と同じ ID にしておくと、配置ファイルとの対応が分かりやすくなります。
+[OniTaiji の GameApp](../../../Game/OniTaiji/src/GameApp.cpp) は `ConfigureGame` で各シーンを登録し、[Game Flow Designer](../../toykit/designers/flow.md) で作成した `KitGear/GameFlow.json` から初期シーンと遷移先を読み込みます。登録と通常の遷移は開発者モードがオフでも使えます。既存の `unique_ptr` を渡す方法も使えますが、F9 の移動先には明示登録と自動登録で確定した IDが並びます。保存先を決める `GetSceneID()` と同じ ID にしておくと、配置ファイルとの対応が分かりやすくなります。
 
-Studio のランチャーまたは `--game` で、KitGear 管理中の作品を Gear フルかつ開発者モードで起動すると、[Studio の起動処理](../../../Studio/Launcher/SceneSetup.h) が`ConfigureGame` で登録した有効なシーン ID ごとにシーンフォルダを作ります。未訪問のシーンも [Game Flow Designer の追加候補](../../toykit/designers/flow.md#登録したシーンをフローに追加する) に表示できます。既存のファイルやフローは変更しません。Kit 単体と Gear Debug ではフォルダを作成しません。
+Studio のランチャーまたは `--game` で、KitGear 管理中の作品を Gear フルかつ開発者モードで起動すると、[Studio の起動処理](../../../Studio/Launcher/SceneSetup.h) が自動登録を含む有効なシーン ID ごとにシーンフォルダを作ります。未訪問のシーンも [Game Flow Designer の追加候補](../../toykit/designers/flow.md#専用クラスのシーンをフローに追加する) に表示できます。既存のファイルやフローは変更しません。Kit 単体と Gear Debug ではフォルダを作成しません。
 
 `GameApplication::SetInitialSceneSelector` に登録した関数は、`ConfigureGame` の後に一度だけ呼ばれます。戻り値の登録 ID が有効で、フロー定義がある場合はその定義にも含まれていれば、今回だけそのシーンから始まります。それ以外は通常の開始シーンを使います。フロー定義が必須の作品では、この指定を使う場合も定義が必要です。
 

@@ -8,7 +8,7 @@
 |---|---|---|
 | `GameApplication::ConfigureGame` | `flow.RegisterScene<T>()` | シーンを登録し、開始シーン ID を返す |
 | `IScene::DefineEnvironment` | `SetEnvironment`, `SetAudio` | 環境と音声設定 |
-| `IScene::DefineWorld` | `RegisterPlayer`, `RegisterNPC`, `RegisterEnemy`, `SetLayout`, `SetPhases`, `RegisterScenario` | 生成方法、配置、進行、台本を登録 |
+| `IScene::DefineWorld` | `RegisterPlayer`, `RegisterNPC`, `RegisterEnemy`, `SetLayout`, `SetSpawnDifficulty`, `SetPhases`, `RegisterScenario` | 生成方法、配置、進行、台本を登録 |
 | `IScene::OnLayoutLoaded` | `FindMarker`, `GetSceneLayoutDesc` | 確定した配置を参照 |
 | `IScene::SpawnCharacters` | `SpawnLayoutPlayer`, `SetPlayer`, `RegisterNPCInteraction` | プレイヤー生成と NPC 操作の登録。この後に NPC と敵が配置される |
 | `IScene::DefineUI` | `SetHudLayout`, `Hud`, `CreateInteractionHint` | HUD と操作案内 |
@@ -16,6 +16,19 @@
 | `IScene::UnloadScene` | 自前の状態を解除 | シーン所有のキャラクターは解放済み |
 
 [IScene.h](../../ToyKit/include/KitScene/IScene.h) と [StarRelay の RunScene.cpp](../../Game/StarRelay/Scenes/RunScene.cpp) が実装の参照先です。StarRelay 自体は設定ファイルや Lua も利用します。
+
+## C++ と Gear で定義を共有する
+
+ゲームの設定値と検証規則は ToyKit の型と API で共有します。C++ は直接設定値を渡せます。Gear は編集中の値を保存 API に渡し、JSON への変換と保存前の検証を ToyKit が行います。読み込んだ設定は C++ と同じ実行処理に渡します。
+
+| 対象 | 実行時に使う型 | C++ 側の入口 | Gear の保存先となる API |
+|---|---|---|---|
+| 配置 | `SceneLayoutDesc` | `SetLayout` | `SaveSceneLayout` |
+| 敵の難易度 | `SpawnDifficultyDesc` | `SetSpawnDifficulty` | `SaveSpawnDifficulty` |
+| HUD | `HudLayoutDesc` | `SetHudLayout` | `SaveHudLayout` |
+| ゲーム進行 | `FlowDefinition` | `StartFlow` | `SaveFlow` |
+
+編集だけに必要な情報は文書側で管理します。例えば `FlowDocument` のノード座標は `Build()` で実行用の定義に渡しません。`SpawnDifficultyDocument` は複数のプリセットと保存競合の検出に使う原文を保持し、`Selected()` で選択中の倍率を取り出します。C++ で倍率を指定したシーンではプロジェクトの倍率を重ねて適用しません。
 
 ## シーン間の移動
 

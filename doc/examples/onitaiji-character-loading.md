@@ -74,14 +74,15 @@ toy::kit::GearPaths::Mount(*GetAssetManager(), "Game/OniTaiji");
 
 プレイヤーを先に作る理由は、NPC の追従・逃走先や敵の反撃先の候補として 登録済みの本体を渡すため。[SceneCharacters](../../ToyKit/src/KitScene/SceneCharacters.cpp) がこの受け渡しを担当する。
 
-[ToyKit の自動登録処理](../../ToyKit/src/KitScene/SceneCharacters.cpp) は KitGear/Characters を調べ、Role に応じた生成関数を登録する。メッシュは生成時に読み込む。[雪原](../../Game/OniTaiji/src/SnowScene.cpp) でも同じ候補を使い、配置は [Snow/Layout.json](../../Game/OniTaiji/KitGear/Scenes/Snow/Layout.json) に分けて保存する。
+[ToyKit の自動登録処理](../../ToyKit/src/KitScene/SceneCharacters.cpp) は KitGear/Characters を調べ、Role に応じた生成関数を登録する。メッシュは生成時に読み込む。[雪原](../../Game/OniTaiji/src/FieldScene.cpp) でも同じ候補を使い、配置は [Snow/Layout.json](../../Game/OniTaiji/KitGear/Scenes/Snow/Layout.json) に分けて保存する。
 
 ## 3. Cactoro が1体出現するまで
 
 ```text
 Field/Layout.json の spawners[].type = "Cactoro"
-  → IScene::SpawnEnemies
-  → SpawnDifficulty::Apply
+  → SceneCharacters::PlaceLayout
+  → SpawnDifficultyDesc::Apply
+  → SceneCharacters::SpawnEnemies
   → 出現地点の地面の高さを取得
   → MakeEnemyFactory が返した生成関数(app, pos, player)
       → LoadCharacter(*app, "KitGear/Characters/Cactoro.json")
@@ -120,7 +121,7 @@ std::unique_ptr<TypedAgent<Character>> MakeCactoro(
 
 ### 出現と再出現を管理する
 
-[SpawnDifficulty::Apply](../../ToyKit/src/KitSpawn/SpawnDifficulty.cpp) はスポーナー設定のコピーに難易度設定を適用する。出現地点ごとに地面の高さを調べ、Y 座標を地面の高さ + 0.2 に合わせてから生成関数を呼ぶ。再出現時も同じ関数を通るため、再びキャラクター JSON を読み込む。
+[SpawnDifficultyDesc::Apply](../../ToyKit/src/KitSpawn/SpawnDifficulty.cpp) はスポーナー設定のコピーに難易度設定を適用する。出現地点ごとに地面の高さを調べ、Y 座標を地面の高さ + 0.2 に合わせてから生成関数を呼ぶ。再出現時も同じ関数を通るため、再びキャラクター JSON を読み込む。
 
 地面を取得できない場合は生成を見送り、後の更新で再試行する。生成関数が `nullptr` を返した場合は、そのスポーナーでの生成関数の呼び出しをシーン再読み込みまで止める。定義を修正したらシーンを読み直す。
 

@@ -254,6 +254,7 @@ void IScene::Unload()
     mNPCInteractions.clear();
     mPhaseScenarioPlayer = {};
     mPhases = {};
+    mCodeDifficulty.reset();
     mCodePhases.reset();
     mCodeScenarios.clear();
     mScenarioCatalogs.clear();

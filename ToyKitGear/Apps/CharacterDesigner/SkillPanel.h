@@ -1,5 +1,6 @@
 #pragma once
 #include "ParametersPanel.h"
+#include "KitProjectile/ProjectileDesc.h"
 #include "KitCharacter/Health.h"
 #include "KitCharacter/CharacterRegistry.h"
 
@@ -32,7 +33,7 @@ inline void Sound(const char* label, toy::kit::SkillSound& sound)
     ImGui::PopID();
 }
 
-inline void Skill(toy::kit::SkillDesc& a, const CharacterDesc& c)
+inline void Skill(toy::kit::SkillDesc& a, const CharacterDesc& c, const std::filesystem::path& game)
 {
     using namespace toy::kit;
     auto number = [](const char* label, float& v) {
@@ -62,7 +63,18 @@ inline void Skill(toy::kit::SkillDesc& a, const CharacterDesc& c)
     number(Label("Cost"), a.cost);
     number(Label("Cooldown (s)"), a.cooldown);
     ImGui::DragInt(Label("Cast clip"), &a.motion, 1, 0, INT_MAX, "%d", clamp);
-    ImGui::InputText(Label("Projectile ID"), &a.effect);
+    if (ImGui::BeginCombo(Label("Projectile ID"), a.projectile.c_str()))
+    {
+        const auto ids = ListProjectileIds(game);
+        if (ids.empty()) ImGui::TextDisabled("%s", Tr("No projectiles in this project."));
+        for (const auto& id : ids)
+        {
+            const bool selected = id == a.projectile;
+            if (ImGui::Selectable(id.c_str(), selected)) a.projectile = id;
+            if (selected) ImGui::SetItemDefaultFocus();
+        }
+        ImGui::EndCombo();
+    }
     if (a.type == SkillType::Heal)
         ImGui::DragInt(Label("HP restored"), &a.amount, 1, 1, INT_MAX, "%d", clamp);
     else
@@ -82,7 +94,8 @@ struct SkillPanel
     std::string resource, action;
     int type = 0;
 
-    void Draw(CharacterDesc& c, const toy::kit::runtime::CharacterRegistry& registry)
+    void Draw(CharacterDesc& c, const toy::kit::runtime::CharacterRegistry& registry,
+              const std::filesystem::path& game)
     {
         using namespace toy::kit;
         ImGui::PushID("Skills");
@@ -117,7 +130,7 @@ struct SkillPanel
         for (auto it = c.actions.begin(); it != c.actions.end(); ++it)
         {
             if (!ImGui::TreeNode(it->id.c_str(), "%s  (%s)", it->id.c_str(), types[int(it->type)])) continue;
-            Skill(*it, c);
+            Skill(*it, c, game);
             const bool remove = gear::editor::DangerButton(Label("Remove"), {}, true);
             ImGui::TreePop();
             if (remove)

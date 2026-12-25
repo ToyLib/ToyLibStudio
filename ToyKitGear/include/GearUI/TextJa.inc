@@ -1766,3 +1766,4 @@
 {"Delete preset", "プリセットを削除"},
 {"Add preset", "プリセットを追加"},
 {"No enemies will spawn. Check defeat objectives.", "敵が出現しません。撃破数を使う進行条件を確認してください。"},
+{"No projectiles in this project.", "このプロジェクトには飛翔体がありません。"},

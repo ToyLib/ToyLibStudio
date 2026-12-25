@@ -1,3 +1,4 @@
+#include "KitProjectile/ProjectileDesc.h"
 #include "KitScript/LuaEngine.h"
 #include <limits>
 #include "TestSupport.h"
@@ -756,6 +757,19 @@ void SkillDefinitions()
     const auto game = std::filesystem::path(__FILE__).parent_path().parent_path().parent_path() / "Game/OniTaiji";
     auto player = ReadCharacter(game / "KitGear/Characters/Momotaro.json");
     CHECK(player.resources.at("MP").maximum == 100 && player.actions.size() == 3);
+    const auto ids = toy::kit::ListProjectileIds(game);
+    for (const auto& action : player.actions)
+        if (action.type != toy::kit::SkillType::Melee)
+            CHECK(std::ranges::find(ids, action.projectile) != ids.end());
+    const auto temp = std::filesystem::temp_directory_path() / ("ProjectileIds_" + std::to_string(SDL_GetTicksNS()));
+    const auto folder = temp / "KitGear/Projectiles";
+    CHECK(toy::kit::ListProjectileIds(temp).empty());
+    std::filesystem::create_directories(folder / "nested");
+    for (auto name : {"Volley.json", "nested/Ice.json", "bad name.json", "Fire.json.bak01", "Fire.json"})
+        std::ofstream(folder / name) << "{}";
+    const std::vector<std::string> expected{"Fire", "Volley"};
+    CHECK(toy::kit::ListProjectileIds(temp) == expected);
+    std::filesystem::remove_all(temp);
     auto heal = player.actions.at(2);
     heal.id = "Test.HighHeal";
     heal.amount = 80;
@@ -774,7 +788,9 @@ void SkillDefinitions()
     CHECK(rejects([](auto& a) { a[3]["resource"] = "Missing"; }));
     CHECK(rejects([](auto& a) { a[3]["cost"] = -1; }));
     CHECK(rejects([](auto& a) { a[0]["start"] = .8; }));
-    CHECK(rejects([](auto& a) { a[1]["effect"] = "../asset"; }));
+    CHECK(rejects([](auto& a) { a[1]["projectile"] = "../asset"; }));
+    CHECK(rejects([](auto& a) { a[1]["effect"] = "FireBall"; }));
+    CHECK(rejects([](auto& a) { a[2].erase("projectile"); a[2]["effect"] = "Heal"; }));
     CHECK(rejects([](auto& a) { a[1]["damage"] = 1.5; }));
 }
 

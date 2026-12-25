@@ -75,7 +75,7 @@ private:
     void PlaceNPC(const SceneLayoutDesc& layout, const PlacementDesc& item);
     void AddNPC(const PlacementDesc& item, std::unique_ptr<IAgent> npc);
     void PlaceCharacter(Prefab& body, const PlacementDesc& item);
-    void SpawnEnemies(SpawnerDesc desc, character::EnemyFactory create);
+    void SpawnEnemies(const SpawnerDesc& desc, character::EnemyFactory create);
 
     IScene& mScene;
     std::shared_ptr<runtime::CharacterDefinitions> mDefinitions;

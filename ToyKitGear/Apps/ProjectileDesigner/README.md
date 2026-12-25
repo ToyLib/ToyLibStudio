@@ -8,7 +8,7 @@
 - Single は単発。Charge は発射前の待ち時間、Lifetime は発射後の秒数。Homing が 0 の場合は追尾しない。
 - Barrage で Ring、Fan、Spiral を選ぶ。Count は発射数、Radius は配置半径、Start angle と Arc は開始角と広がり。Orbit が 0 の場合は静止配置から発射する。Interval が 0 なら一斉に、それ以外は番号順に離脱する。Radial release で外向きに飛び、オフなら接線方向に飛ぶ。周回中も寿命が減る。
 - 変更後は **Play / Restart** で反映する。別名保存には未使用の Name を入力する。既存の Lua は新しい名前に Individual または Group を付けて複製する。元の Lua を共有する場合だけ「元の Lua ファイルを共有」を選ぶ。共有中の変更は参照元にも反映される。編集中の設定を破棄して開き直すには 左の「再読込」を使う。
-- 桃太郎は生成時に [OrbitVolley.json](../../../Game/OniTaiji/KitGear/Projectiles/OrbitVolley.json) を読む。変更後は保存してゲームを起動し直す。単発の設定は [FireBall.json](../../../Game/OniTaiji/KitGear/Projectiles/FireBall.json) に残してある。
+- Character Designer で桃太郎の `ToyKit.FireProjectile` を開き、「飛翔体ID」から単発の [FireBall](../../../Game/OniTaiji/KitGear/Projectiles/FireBall.json) または連射の [OrbitVolley](../../../Game/OniTaiji/KitGear/Projectiles/OrbitVolley.json) を選ぶ。変更後は保存してゲームを起動し直す。
 
 ## 命中時の設定
 

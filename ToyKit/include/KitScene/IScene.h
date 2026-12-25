@@ -13,6 +13,7 @@
 #include "KitUI/HUD/HudLayoutDesc.h"
 #include "UI/MessageBoxActor.h"
 #include "KitScene/SceneCharacters.h"
+#include "KitSpawn/SpawnDifficulty.h"
 #include "KitPhase/PhaseController.h"
 #include "KitScenario/ScenarioPlayer.h"
 #include "KitEvent/EventBus.h"
@@ -299,7 +300,6 @@ protected:
     // 決定ボタンを変更する場合は ProcessInput から呼び出す。
     // 操作対象が応答したフレームは Player に入力を渡さず、会話開始とジャンプの同時発動を防ぐ。
     void ProcessPlayerInput(const InputState& input, bool interactPressed);
-    virtual void ConfigureEnemySpawner(SpawnerDesc&) {}
 
     // DefineWorld で登録・調整する。実体は Layout 配置時または HUD 使用時に生成する。
     SceneCaptureData& RegisterSceneCapture(const std::string& id);
@@ -414,6 +414,12 @@ protected:
     virtual void DefineWorld() {}
     // DefineWorld 内で初期配置を指定する。指定した場合は Layout.json を読み書きしない。
     void SetLayout(SceneLayoutDesc layout);
+    // DefineWorld で指定した場合はプロジェクトの Difficulty.json より優先する。
+    void SetSpawnDifficulty(SpawnDifficultyDesc difficulty)
+    {
+        difficulty.Validate();
+        mCodeDifficulty = difficulty;
+    }
     // DefineWorld で指定した場合は Phases.json を読まず、確定した配置に対して検証する。
     void SetPhases(PhaseDocument phases);
     // Layout の二人の演者とカメラを使って PhaseStart の台本を再生する。
@@ -489,6 +495,7 @@ private:
     std::shared_ptr<EventBus> mEvents = std::make_shared<EventBus>();
     void LoadPhases(const std::filesystem::path& file);
     void RegisterPhaseTalks(const std::string& targetId, Prefab& npc);
+    std::optional<SpawnDifficultyDesc> mCodeDifficulty;
     std::optional<PhaseDocument> mCodePhases;
     std::map<std::string, ScenarioDesc> mCodeScenarios;
     std::map<std::filesystem::path, ScenarioCatalog> mScenarioCatalogs;
