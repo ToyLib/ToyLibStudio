@@ -934,6 +934,10 @@ if(TOY_ENABLE_OPENGL)
     list(APPEND RUNTIME_RESOURCE_PATHS "${TOYLIB_PATH}/Shaders/GL")
 endif()
 
+if(TOY_BUILD_STUDIO AND NOT TOY_KIT_GAME)
+    list(APPEND RUNTIME_RESOURCE_PATHS "ToyKitGear/Settings")
+endif()
+
 function(make_runtime_copy_commands output destination)
     set(commands)
     foreach(resource_path IN LISTS RUNTIME_RESOURCE_PATHS)

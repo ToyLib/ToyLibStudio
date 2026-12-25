@@ -1,4 +1,4 @@
-#include "GearUI/Text.h"
+#include "GearUI/GearSettings.h"
 #include "SettingsPanel.h"
 
 #include <imgui.h>
@@ -28,7 +28,7 @@ enum class Kind
     Volume, // 0.0〜1.0 で保存し、画面では % のスライダーにする
     Bool,
     Backend,
-    Language, // "ja" か "en"
+
     Vector3,
     Color3
 };
@@ -52,7 +52,7 @@ constexpr Field APPLICATION_FIELDS[] = {
     {nullptr, "/sound/bgm_volume", "BGM volume", Kind::Volume},
     {"Developer tools", "/developerMode/enabled", "Developer mode", Kind::Bool},
     {nullptr, "/developerMode/editorWindow", "Open editor in a separate window", Kind::Bool},
-    {nullptr, "/developerMode/language", "Tool language", Kind::Language},
+
 };
 
 constexpr Field RENDERER_FIELDS[] = {
@@ -175,23 +175,6 @@ bool DrawField(ordered_json& data, const Field& field)
         return false;
 #endif
     }
-    case Kind::Language:
-    {
-        const std::string value = ReadValue(data, path, std::string("ja"));
-        bool changed = false;
-        if (ImGui::BeginCombo(Label(field.label), value == "en" ? "English" : "日本語"))
-        {
-            for (const auto& [id, name] : {std::pair{"ja", "日本語"}, std::pair{"en", "English"}})
-            {
-                if (ImGui::Selectable(name, value == id))
-                {
-                    changed = WriteValue(data, path, std::string(id));
-                }
-            }
-            ImGui::EndCombo();
-        }
-        return changed;
-    }
     case Kind::Vector3:
     {
         auto value = ReadTriple(data, path, 0.0);
@@ -276,17 +259,10 @@ ordered_json SplitNames(const std::string& text)
 
 } // namespace
 
-static void ApplyToolLanguage(const SettingsFile& file)
-{
-    const ordered_json::json_pointer path("/developerMode/language");
-    kit::gear::SetLanguage(ReadValue(file.data, path, std::string("ja")) == "en"
-        ? kit::gear::Language::English : kit::gear::Language::Japanese);
-}
-
 SettingsPanel::SettingsPanel()
 {
     LoadSettingsFile(mApplication);
-    ApplyToolLanguage(mApplication);
+    kit::gear::GearSettings::User().Load();
     LoadSettingsFile(mRenderer);
     LoadSettingsFile(mInput);
     ReadButtonRows();
@@ -398,15 +374,7 @@ bool SettingsPanel::Save(SettingsPage page)
     {
         WriteButtonRows();
     }
-    if (!SaveSettingsFile(File(page)))
-    {
-        return false;
-    }
-    if (page == SettingsPage::Application)
-    {
-        ApplyToolLanguage(mApplication);
-    }
-    return true;
+    return SaveSettingsFile(File(page));
 }
 
 bool SettingsPanel::SaveAll(SettingsPage& failed)

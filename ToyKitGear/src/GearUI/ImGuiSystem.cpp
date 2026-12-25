@@ -1,5 +1,4 @@
-#include "GearUI/Text.h"
-#include "Utils/JsonHelper.h"
+#include "GearUI/GearSettings.h"
 #include "Input/ToolShortcuts.h"
 #include "Utils/Log.h"
 #include "GearUI/ImGuiSystem.h"
@@ -92,21 +91,6 @@ void ApplyStyle(ImGuiStyle& style)
     set(ImGuiCol_TitleBgActive, {.09f, .13f, .17f, 1});
 }
 
-// 利用者の好みなので、アプリ設定の developerMode.language で選ぶ。未指定は日本語。
-void LoadLanguage()
-{
-    nlohmann::json settings;
-    std::string language;
-    if (JsonHelper::LoadWithUserOverride("ToyLib/Settings/Application_Settings.json",
-                                              "Game/Settings/System/Application_Settings.json",
-                                              settings, /*createUserFile=*/false) &&
-        settings.contains("developerMode"))
-    {
-        JsonHelper::GetString(settings["developerMode"], "language", language);
-    }
-    SetLanguage(language == "en" ? Language::English : Language::Japanese);
-}
-
 } // namespace
 
 void ImGuiSystem::ConfigureContext(const std::string& font)
@@ -133,7 +117,7 @@ void ImGuiSystem::ConfigureContext(const std::string& font)
     io.Fonts->AddFontDefaultVector();
     merge();
     ApplyStyle(ImGui::GetStyle());
-    LoadLanguage();
+    GearSettings::User().Load();
 }
 
 struct ImGuiSystem::Backend
