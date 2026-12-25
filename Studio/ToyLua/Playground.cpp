@@ -1,6 +1,5 @@
 #include "KitScript/LuaEngine.h"
 #include "Playground.h"
-#include "GearUI/LuaEditorStyle.h"
 #include "Workspace.h"
 #include "Commands.h"
 #include <SDL3/SDL.h>
@@ -134,153 +133,33 @@ end
 }
 
 
-void Playground::openDocument()
-{
-    ++document;
-    syntax.Highlight(source);
-    syntax.SetDiagnostic(toy::kit::LuaEngine::CheckSyntax(source));
-    checkAt = 0;
-}
-
-// Gear と同じく、入力と選択は ImGui に任せて表示範囲の本文と行番号を重ねる。
 bool Playground::drawEditor()
 {
-    auto& text = source;
+    toy::kit::gear::LuaLanguage language;
+    language.help = [](std::string_view, size_t, std::string_view token) {
+        auto it = std::ranges::find(commands, token, &Command::name);
+        return it == std::end(commands) ? std::string{} : std::string(it->signature) + "  " + it->help;
+    };
+    language.complete = [](ImGuiInputTextCallbackData& data) {
+        int pos = data.CursorPos;
+        int start = pos;
+        while (start && std::isalpha(static_cast<unsigned char>(data.Buf[start-1]))) --start;
+        std::string_view prefix(data.Buf + start, size_t(pos-start));
+        if (prefix.empty()) data.InsertChars(pos, "    ");
+        else for (auto& cmd : commands)
+        {
+            if (!cmd.name().starts_with(prefix)) continue;
+            std::string suffix(cmd.name().substr(prefix.size()));
+            if (data.Buf[pos] != '(') suffix += "()";
+            data.InsertChars(pos, suffix.c_str());
+            if (suffix.ends_with("()"))
+                data.SelectionStart = data.SelectionEnd = --data.CursorPos;
+            break;
+        }
+    };
     const float height = std::max(ImGui::GetFrameHeight(), ImGui::GetContentRegionAvail().y -
                                   ImGui::GetTextLineHeightWithSpacing());
-    ImGui::PushID(document);
-    auto* parent = ImGui::GetCurrentWindow();
-    const auto origin = ImGui::GetCursorScreenPos();
-    const float fontSize = ImGui::GetFontSize();
-    const float gutter = ImGui::CalcTextSize(std::to_string(std::max<size_t>(99, syntax.lines.size())).c_str()).x + 12;
-    const float width = ImGui::GetContentRegionAvail().x;
-    const auto padding = ImGui::GetStyle().FramePadding;
-    const auto id = ImGui::GetID("##source");
-    const int children = parent->DC.ChildWindows.Size;
-    ImGui::SetCursorScreenPos({origin.x + gutter, origin.y});
-    ImGui::PushStyleColor(ImGuiCol_FrameBg, lua_editor::Background);
-    ImGui::PushStyleColor(ImGuiCol_Text, IM_COL32(0, 0, 0, 0));
-    ImGui::PushStyleColor(ImGuiCol_InputTextCursor, IM_COL32(255, 255, 255, 255));
-    if (seek >= 0) ImGui::SetKeyboardFocusHere();
-    const bool edited = ImGui::InputTextMultiline("##source", &text,
-        {std::max(1.f, width - gutter), height}, ImGuiInputTextFlags_CallbackAlways | ImGuiInputTextFlags_CallbackCompletion,
-        [](ImGuiInputTextCallbackData* data) {
-            auto& jump = *static_cast<int*>(data->UserData);
-            if (jump >= 0)
-            {
-                data->CursorPos = data->SelectionStart = data->SelectionEnd = std::min(jump, data->BufTextLen);
-                jump = -1;
-            }
-            if (data->EventFlag != ImGuiInputTextFlags_CallbackCompletion) return 0;
-            int pos = data->CursorPos;
-            int start = pos;
-            while (start && std::isalpha(static_cast<unsigned char>(data->Buf[start-1]))) --start;
-            std::string_view prefix(data->Buf + start, size_t(pos-start));
-            if (prefix.empty()) data->InsertChars(pos, "    ");
-            else for (auto& cmd : commands)
-            {
-                if (!cmd.name().starts_with(prefix)) continue;
-                std::string suffix(cmd.name().substr(prefix.size()));
-                if (data->Buf[pos] != '(') suffix += "()";
-                data->InsertChars(pos, suffix.c_str());
-                if (suffix.ends_with("()"))
-                    data->SelectionStart = data->SelectionEnd = --data->CursorPos;
-                break;
-            }
-            return 0;
-        }, &seek);
-    ImGui::PopStyleColor(3);
-    ImGui::PopID();
-
-    if (edited)
-    {
-        syntax.Highlight(text);
-        syntax.error.clear();
-        syntax.errorLine = 0;
-        checkAt = ImGui::GetTime() + .2;
-    }
-    if (checkAt && ImGui::GetTime() >= checkAt)
-    {
-        syntax.SetDiagnostic(toy::kit::LuaEngine::CheckSyntax(text));
-        checkAt = 0;
-    }
-    if (parent->DC.ChildWindows.Size > children)
-    {
-        auto* child = parent->DC.ChildWindows[children];
-        if (child->ChildId == id && !child->SkipItems)
-        {
-            auto* state = ImGui::GetInputTextState(id);
-            const bool active = state && (ImGui::IsItemActive() ||
-                ImGui::GetActiveID() == ImGui::GetWindowScrollbarID(child, ImGuiAxis_Y));
-            const float scrollX = active ? state->Scroll.x : 0.f;
-            const float y = child->Pos.y + padding.y - child->Scroll.y;
-            const float x = child->Pos.x + padding.x - scrollX;
-            const auto clip = child->InnerClipRect;
-            auto* numbers = parent->DrawList;
-            auto* code = child->DrawList;
-            numbers->PushClipRect({origin.x, clip.Min.y}, {child->Pos.x, clip.Max.y}, true);
-            numbers->AddRectFilled(origin, {child->Pos.x, clip.Max.y}, lua_editor::Gutter);
-            code->PushClipRect(clip.Min, clip.Max);
-            const int first = std::max(0, static_cast<int>(std::floor((clip.Min.y - y) / fontSize)));
-            for (int i = first; i < static_cast<int>(syntax.lines.size()); ++i)
-            {
-                const float top = y + i * fontSize;
-                if (top >= clip.Max.y)
-                {
-                    break;
-                }
-                const bool error = i + 1 == syntax.errorLine;
-                const auto number = std::to_string(i + 1);
-                const float left = child->Pos.x - 7 - ImGui::CalcTextSize(number.c_str()).x;
-                numbers->AddText({left, top}, error ? lua_editor::ErrorNumber :
-                    lua_editor::LineNumber, number.c_str());
-                if (error)
-                {
-                    code->AddRectFilled({clip.Min.x, top}, {clip.Max.x, top + fontSize},
-                                        lua_editor::ErrorLine);
-                }
-                float pen = x;
-                for (const auto& span : syntax.lines[i].spans)
-                {
-                    if (pen >= clip.Max.x)
-                    {
-                        break;
-                    }
-                    const auto* begin = text.data() + span.begin;
-                    const auto* end = text.data() + span.end;
-                    const std::string_view token(begin, span.end - span.begin);
-                    const auto command = span.kind == toy::kit::gear::LuaSource::Kind::Function
-                        ? std::ranges::find(commands, token, &Command::name) : std::end(commands);
-                    code->AddText({pen, top}, lua_editor::TokenColor(span.kind, command != std::end(commands)), begin, end);
-                    float leftEdge = pen;
-                    pen += ImGui::GetFont()->CalcTextSizeA(fontSize, FLT_MAX, 0, begin, end).x;
-                    if (command != std::end(commands) &&
-                        ImGui::IsMouseHoveringRect({leftEdge, top}, {pen, top+fontSize}) &&
-                        clip.Contains(ImGui::GetMousePos()))
-                    {
-                        ImGui::SetTooltip("%s  %s", command->signature.data(), command->help);
-                    }
-                }
-            }
-            code->PopClipRect();
-            numbers->PopClipRect();
-        }
-    }
-
-    if (syntax.error.empty())
-        ImGui::TextDisabled("%zu 行   %s", syntax.lines.size(), checkAt ? "確認中..." : "構文 OK");
-    else
-    {
-        if (syntax.errorLine > 0)
-        {
-            if (ImGui::SmallButton("移動"))
-                seek = int(syntax.lines[std::min(size_t(syntax.errorLine), syntax.lines.size()) - 1].offset);
-            ImGui::SameLine();
-        }
-        ImGui::TextColored({1, .55f, .4f, 1}, "%s", syntax.error.c_str());
-        ImGui::SetItemTooltip("%s", syntax.error.c_str());
-    }
-    return edited;
+    return editor.Draw(source, height, language);
 }
 
 Playground::~Playground()
@@ -295,9 +174,8 @@ void Playground::select(size_t index)
     tabs[current].text.swap(source);
     current = index;
     tabs[current].text.swap(source);
-    openDocument();
+    editor.Open(source);
     saved = tabs[current].saved;
-    seek = -1;
 }
 
 void Playground::addTab(std::string name, std::string text)
@@ -405,7 +283,7 @@ bool Playground::draw(SDL_Renderer* renderer)
         current = resumeIndex;
         source.swap(tabs[current].text);
         saved = tabs[current].saved;
-        openDocument();
+        editor.Open(source);
     }
     if (!initialized)
     {
@@ -428,7 +306,7 @@ bool Playground::draw(SDL_Renderer* renderer)
             }
             else saved = false;
         }
-        openDocument();
+        editor.Open(source);
         if (!restored) runtime.start(source);
     }
 

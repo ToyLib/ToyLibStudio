@@ -4,7 +4,9 @@
 #include <SDL3/SDL.h>
 #include "CharacterDesigner/Project.h"
 #include "CharacterDesigner/ParametersPanel.h"
-#include "CharacterDesigner/LuaEditor.h"
+#include "CharacterDesigner/BehaviorLua.h"
+#include "GearUI/LuaEditorStyle.h"
+#include <imgui_internal.h>
 #include <imgui_stdlib.h>
 #include "CharacterDesigner/BehaviorDesigner.h"
 #include <chrono>
@@ -696,7 +698,7 @@ void LuaEditing()
     unsigned char* pixels;
     int width, height;
     io.Fonts->GetTexDataAsRGBA32(&pixels, &width, &height);
-    LuaEditor editor;
+    BehaviorLua editor;
     editor.Open(text);
     ImGui::NewFrame();
     ImGui::SetNextWindowSize({800, 500});

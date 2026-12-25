@@ -1,6 +1,7 @@
 #pragma once
 #include "Runtime.h"
-#include "GearUI/LuaSource.h"
+#include "GearUI/LuaEditor.h"
+#include "KitScript/LuaEngine.h"
 struct SDL_Renderer;
 struct SDL_Texture;
 
@@ -16,14 +17,11 @@ public:
     void suspend();
     const std::string& script() const { return source; }
     bool running() const { return runtime.vm != nullptr; }
-    bool needsFrame() const { return running() || checkAt > 0; }
+    bool needsFrame() const { return running() || editor.NeedsFrame(); }
 
 private:
-    void openDocument();
     bool drawEditor();
-    toy::kit::gear::LuaSource syntax;
-    int document = 0;
-    double checkAt = 0;
+    toy::kit::gear::LuaEditor editor{toy::kit::LuaEngine::CheckSyntax};
     Runtime runtime;
     SDL_Texture* texture = nullptr;
     std::string source;
@@ -34,7 +32,6 @@ private:
     size_t current = 0;
     std::string filename, notice;
     bool newFile = false;
-    int seek = -1;
     float split = 0.f; // 0 は自動。ドラッグ後は指定した比率を維持する。
     void select(size_t index);
     void fileMenu();

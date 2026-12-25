@@ -5,7 +5,7 @@
 #include "KitCharacter/StateMachinePresets.h"
 #include "ParametersPanel.h"
 #include "StateGraphView.h"
-#include "LuaEditor.h"
+#include "BehaviorLua.h"
 #include "KitScript/LuaEngine.h"
 #include <algorithm>
 #include <array>
@@ -97,7 +97,7 @@ class BehaviorDesigner
     BehaviorDraft edits;
     std::string script, source;
     std::string copyName;
-    LuaEditor editor;
+    BehaviorLua editor;
     int selected = 0;
     bool editingAgent = false;
     std::string luaName, filter;
