@@ -31,14 +31,22 @@ Connection EventBus::ConnectActor(std::uint64_t id, Slot slot)
     return Add({{}, EventScope::Self, id, std::move(slot)});
 }
 
-void EventBus::EmitSignal(std::string_view name, EventPayload payload)
+void EventBus::EmitSignal(std::string_view name, EventPayload payload, EventSource source)
 {
-    EmitSignal(registry.Make(name, std::move(payload)));
+    auto event = registry.Make(name, std::move(payload));
+    event.source = std::move(source);
+    EventRegistry::ValidateAddress(event);
+    Enqueue(std::move(event));
 }
 
 void EventBus::EmitSignal(Event event)
 {
     registry.Validate(event);
+    Enqueue(std::move(event));
+}
+
+void EventBus::Enqueue(Event event)
+{
     Pending item{std::move(event), scene, phase, {}};
     const auto& e = item.event;
     // 個体は発行時の接続を記録する。同じ ID で再生成されても転送しない。

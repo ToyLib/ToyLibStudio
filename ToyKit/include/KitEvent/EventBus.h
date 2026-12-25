@@ -46,7 +46,7 @@ public:
     [[nodiscard]] Connection ConnectSlot(std::string_view name, Slot slot, EventScope scope = EventScope::Scene);
     [[nodiscard]] Connection ConnectActor(std::uint64_t instanceId, Slot slot);
     void EmitSignal(Event event);
-    void EmitSignal(std::string_view name, EventPayload payload = {});
+    void EmitSignal(std::string_view name, EventPayload payload = {}, EventSource source = {});
     void Dispatch();
     void EndPhase();
     void EndScene();
@@ -57,6 +57,7 @@ private:
     // 同じシーン内ならフェーズ切替後も GameFlow の判定を続ける。
     std::function<void(const Event&, bool samePhase)> progress;
     void DispatchPhaseExits();
+    void Enqueue(Event event);
     // Actor の破棄がシーン終了より遅れても、次のシーンへ発行させない。
     struct SceneLink { EventBus* bus; };
     std::shared_ptr<SceneLink> link = std::make_shared<SceneLink>(this);

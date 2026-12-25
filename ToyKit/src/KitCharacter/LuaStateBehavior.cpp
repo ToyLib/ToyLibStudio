@@ -76,32 +76,12 @@ class LuaStateBehavior final : public Behavior
         {
             return luaL_error(L, "Invalid Behavior event");
         }
-        size_t size = 0;
-        const char* target = luaL_optlstring(L, 3, "", &size);
-        const std::string_view destination(target, size);
         std::optional<EventScope> route;
-        if (lua_isnoneornil(L, 3)) route.reset();
-        else if (destination == "Self")
+        if (!lua_isnoneornil(L, 3))
         {
-            route = EventScope::Self;
-        }
-        else if (destination == "Game") route = EventScope::Game;
-        else if (destination == "Phase") route = EventScope::Phase;
-        else if (destination == "Scene")
-        {
-            route = EventScope::Scene;
-        }
-        else if (destination == "Target")
-        {
-            route = EventScope::Target;
-        }
-        else if (destination == "Broadcast")
-        {
-            route = EventScope::Broadcast;
-        }
-        else
-        {
-            return luaL_error(L, "Invalid event scope");
+            size_t size = 0;
+            const char* target = luaL_checklstring(L, 3, &size);
+            route = ParseEventScope({target, size});
         }
         EventPayload payload;
         if (!lua_isnoneornil(L, 4))

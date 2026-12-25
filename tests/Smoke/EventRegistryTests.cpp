@@ -70,6 +70,12 @@ void EventDelivery()
 
 void EventDocuments()
 {
+    for (auto name : EventScopeNames) CHECK(std::string_view(ToString(ParseEventScope(name))) == name);
+    for (auto name : EventFieldTypeNames) CHECK(std::string_view(ToString(ParseEventFieldType(name))) == name);
+    CHECK(Rejects([] { ParseEventScope("Invalid"); }));
+    CHECK(Rejects([] { ParseEventFieldType("Invalid"); }));
+    EventBus unaddressed;
+    CHECK(Rejects([&] { unaddressed.EmitSignal("Character.Greeted"); }));
     namespace fs = std::filesystem;
     const auto game = fs::temp_directory_path() / ("KitEvents_" + std::to_string(SDL_GetTicksNS()));
     struct Cleanup { fs::path dir; ~Cleanup() { std::error_code ec; fs::remove_all(dir, ec); } } cleanup{game};

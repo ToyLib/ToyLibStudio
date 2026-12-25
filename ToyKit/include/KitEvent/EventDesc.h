@@ -1,11 +1,19 @@
 #pragma once
 #include "KitEvent/Event.h"
+#include <array>
 #include <vector>
 #include <string_view>
 
 namespace toy::kit {
 
 enum class EventFieldType { Boolean, Integer, Number, String };
+
+inline constexpr std::array EventScopeNames{"Game", "Scene", "Phase", "Self", "Target", "Broadcast"};
+inline constexpr std::array EventFieldTypeNames{"Boolean", "Integer", "Number", "String"};
+const char* ToString(EventScope scope);
+const char* ToString(EventFieldType type);
+EventScope ParseEventScope(std::string_view name);
+EventFieldType ParseEventFieldType(std::string_view name);
 
 struct EventFieldDesc
 {

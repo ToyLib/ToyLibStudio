@@ -7,6 +7,21 @@
 
 namespace toy::kit {
 namespace {
+template<class Enum>
+Enum ParseEnum(std::string_view value, const auto& names)
+{
+    auto it = std::ranges::find(names, value);
+    if (it == names.end()) throw std::invalid_argument("Unknown event scope or type: " + std::string(value));
+    return static_cast<Enum>(it - names.begin());
+}
+}
+
+const char* ToString(EventScope scope) { return EventScopeNames.at(static_cast<size_t>(scope)); }
+const char* ToString(EventFieldType type) { return EventFieldTypeNames.at(static_cast<size_t>(type)); }
+EventScope ParseEventScope(std::string_view name) { return ParseEnum<EventScope>(name, EventScopeNames); }
+EventFieldType ParseEventFieldType(std::string_view name) { return ParseEnum<EventFieldType>(name, EventFieldTypeNames); }
+
+namespace {
 bool Upper(char c) { return 'A' <= c && c <= 'Z'; }
 bool Lower(char c) { return 'a' <= c && c <= 'z'; }
 

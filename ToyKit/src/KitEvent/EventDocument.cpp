@@ -2,24 +2,12 @@
 #include "KitStudio/JsonDocument.h"
 #include "KitStudio/GearPaths.h"
 #include "../JsonKeys.h"
-#include <array>
 #include <fstream>
 #include <stdexcept>
 
 namespace toy::kit {
 namespace {
 using Json = nlohmann::json;
-constexpr std::array scopes{"Game", "Scene", "Phase", "Self", "Target", "Broadcast"};
-constexpr std::array types{"Boolean", "Integer", "Number", "String"};
-
-template<class Enum>
-Enum ParseEnum(const std::string& value, const auto& names)
-{
-    auto it = std::ranges::find(names, value);
-    if (it == names.end()) throw std::invalid_argument("Unknown event scope or type: " + value);
-    return static_cast<Enum>(it - names.begin());
-}
-
 std::string ReadText(const std::filesystem::path& path)
 {
     std::ifstream file(path, std::ios::binary);
@@ -50,14 +38,14 @@ EventDocument ParseEvents(const std::string& json)
     {
         detail::CheckKeys(item, {"name","description","scope","fields"});
         EventDesc event{item.at("name").get<std::string>(), item.value("description", ""),
-                        ParseEnum<EventScope>(item.value("scope","Scene"), scopes)};
+                        ParseEventScope(item.value("scope","Scene"))};
         if (item.contains("fields"))
         {
             for (const auto& field : item.at("fields").get_ref<const Json::array_t&>())
             {
                 detail::CheckKeys(field, {"name","type","required","choices"});
                 event.fields.push_back({field.at("name").get<std::string>(),
-                    ParseEnum<EventFieldType>(field.at("type").get<std::string>(), types),
+                    ParseEventFieldType(field.at("type").get<std::string>()),
                     field.value("required", true), field.value("choices", std::vector<std::string>{})});
             }
         }
@@ -75,10 +63,10 @@ std::string EventsJson(const EventDocument& document)
     {
         Json item{{"name", event.name}};
         if (!event.description.empty()) item["description"] = event.description;
-        if (event.defaultScope != EventScope::Scene) item["scope"] = scopes.at(static_cast<size_t>(event.defaultScope));
+        if (event.defaultScope != EventScope::Scene) item["scope"] = ToString(event.defaultScope);
         for (const auto& field : event.fields)
         {
-            Json value{{"name", field.name}, {"type", types.at(static_cast<size_t>(field.type))}};
+            Json value{{"name", field.name}, {"type", ToString(field.type)}};
             if (!field.required) value["required"] = false;
             if (!field.choices.empty()) value["choices"] = field.choices;
             item["fields"].push_back(std::move(value));

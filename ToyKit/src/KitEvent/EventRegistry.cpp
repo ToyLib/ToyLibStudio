@@ -51,6 +51,11 @@ Event EventRegistry::Make(std::string_view name, EventPayload payload) const
 void EventRegistry::Validate(const Event& event) const
 {
     Get(event.name).ValidatePayload(event.payload);
+    ValidateAddress(event);
+}
+
+void EventRegistry::ValidateAddress(const Event& event)
+{
     if (event.scope < EventScope::Game || event.scope > EventScope::Broadcast)
         throw std::invalid_argument(event.name + ": invalid scope");
     if ((event.scope == EventScope::Target) != (event.targetId != 0))

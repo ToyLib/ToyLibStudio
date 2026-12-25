@@ -50,7 +50,7 @@ class EventPanel
             auto& field = fields[i];
             ImGui::InputText(Label("Field name"),&field.name);
             int type = static_cast<int>(field.type);
-            if (ImGui::Combo(Label("Type"), &type, "Boolean\0Integer\0Number\0String\0"))
+            if (ImGui::Combo(Label("Type"), &type, EventFieldTypeNames.data(), int(EventFieldTypeNames.size())))
             {
                 field.type = static_cast<EventFieldType>(type);
                 field.choices.clear();
@@ -137,7 +137,7 @@ class EventPanel
             ImGui::InputTextWithHint(Label("Name"),"Category.EventName",&desc.name);
             ImGui::InputText(Label("Description"),&desc.description);
             int scope = static_cast<int>(desc.defaultScope);
-            if (ImGui::Combo(Label("Default scope"),&scope,"Game\0Scene\0Phase\0Self\0Target\0Broadcast\0"))
+            if (ImGui::Combo(Label("Default scope"),&scope,EventScopeNames.data(), int(EventScopeNames.size())))
                 desc.defaultScope = static_cast<EventScope>(scope);
             Fields(desc);
             ImGui::EndDisabled();

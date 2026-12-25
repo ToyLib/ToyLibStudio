@@ -140,9 +140,7 @@ void SceneCharacters::AttachEvents(IAgent& agent, std::string role)
         EventSource source{runtime ? runtime->DefinitionId() : "", character->GetTargetHandle().InstanceId()};
         character->OnDamaged().Connect([this, character, role, source](const DamageEvent& hit) {
             auto emit = [&](const char* name, EventPayload payload) {
-                auto event = mScene.mEvents->Registry().Make(name, std::move(payload));
-                event.source = source;
-                mScene.mEvents->EmitSignal(std::move(event));
+                mScene.mEvents->EmitSignal(name, std::move(payload), source);
             };
             emit(Events::Character::Damaged, {{"role",role},{"amount",hit.amount},{"remainingHp",hit.remainingHp}});
             emit(Events::Status::HPChanged, {{"role",role},{"previousHp",hit.remainingHp+hit.amount},{"currentHp",hit.remainingHp}});
