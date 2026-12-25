@@ -37,6 +37,16 @@ JSON 形式、KitEvent の配送規則、ゲーム実行時の遷移判定は維
 - [x] 6. C++、Lua、台本の発行指定を `EventEmissionDesc` で共有する。台本の `scope` は省略時にイベント定義の既定値を使い、保存時も省略する。
 - [x] 8. `FlowDocument` で座標と遷移を編集し、`Build()` で実行用の `FlowDefinition` を作る。JSON 内の座標は維持する。フェーズには編集専用の情報がないため `PhaseDocument` を引き続き共有する。
 
+## 第9段階
+
+1. [x] 台本の発行と、その台本を使うシーン・フェーズの遷移を照合する。送信範囲の不一致を一括検証と Signal / Slot に表示する。
+2. [x] シーンの探索を `ListFlowScenes` に統一する。
+3. [x] 台本の走査結果を `ScenarioCatalog` で共有する。プロジェクト全体の検証では台本ごとに発行内容を検証する。
+4. [x] 台本の再読込時に有効な参照元を保持し、フェーズとノードの名前変更を共通ダイアログで確定する。
+5. [x] `Navigation` が移動と下書きの置換確認を管理し、`Workspace` は画面を組み合わせる。`ProjectTree`、`ScenarioEditor`、`ScenarioCanvas`、`ScenarioInspector`、`ScenarioPreview` が各表示を担当する。
+6. [x] 起動名を `FlowDesigner` に統一し、旧名からの振り替えを削除する。
+7. [x] 診断の一致、走査結果の保持、再読込、名前変更の確定と取消、起動経路を回帰テストで確認する。
+
 ## 検証
 
 - 自動テストで起動先の振り分け、未保存判定、移動のキャンセル、参照先解決を確認する。既存の Scenario、GearConfig、AssetBrowser、Environment 関連テストも実行する。

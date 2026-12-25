@@ -77,4 +77,8 @@ EmitSignal("OniTaiji.Started");
 
 ゲーム名を選び、**Validate saved project** で保存済みのフローを検証します。シーンフォルダ、フェーズの配置 ID、会話先の台本、イベント定義を照合します。フローで未使用のシーンのフェーズや未参照の台本も検査します。編集中の下書きは含みません。
 
+**Signal / Slot** と一括検証の両方で、会話トリガーが参照している台本の送信範囲を確認できます。たとえば Field の MasterEvent で MasterTalk が `OniTaiji.GoSnow` を Phase 宛てに送ると、Field から Snow へのシーン遷移には届きません。イベント名とフィルターが一致する遷移について、発行する台本とノード、送信範囲、遷移先を警告に表示します。ほかの発行元から届く可能性があるため、保存は可能です。
+
+C++ では `project.Validate(events)` で定義を検証し、`project.ScenarioTransitions()` の各要素に `Warning(events)` を呼びます。空文字列は送信範囲の不一致がないことを表します。C++ や Lua が動的に開始する台本や、実行中のイベント回数までは判定しません。
+
 C++ では `FlowProject` に `flow`、`scenes`、`scenarios` を設定して `Validate(events)` を呼びます。ファイルを使う場合は `ReadFlowProject(game)` と `ProjectEvents(game)` で構築できます。コードでだけ登録するシーンや台本、イベントがあれば、検証前に C++ 側で追加してください。

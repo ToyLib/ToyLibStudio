@@ -92,6 +92,8 @@ ConnectSlot("OniTaiji.TalkRequested", [this](const auto&)
 });
 ```
 
+`ScenarioCatalog::Scan(directory)` で台本ディレクトリを走査すると、`Files()` でファイルごとの ID とエラー、`Get(id)` で解析済みの定義を取得できます。走査後の外部変更を取り込むには再走査します。`PhaseFile::Save(scenarioDirectory, events)` は保存直前に台本ディレクトリを走査します。
+
 `ScenarioCatalog::Load` は `KitGear/Scenarios/` 以下の JSON をサブフォルダも含めて読み込みます。形式が不正なファイルはログに記録して除外し、重複した ID は無効にします。`Get` は未登録または無効な ID に対して例外を投げます。Field ではシーンを読み直すと変更が反映されます。
 
 `LoadScenario` は読み込み失敗時や未定義の分岐先がある場合に例外を投げます。直接再生する例は [StoryScene.cpp](../../../Game/OniTaiji/src/StoryScene.cpp) にあります。再生中はプレイヤーとボックスを保持し、同じプレイヤーで別の会話を開始しないでください。中断時は先に `ScenarioPlayer::Cancel()` で進行を止めてからボックスを閉じます。

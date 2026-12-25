@@ -280,6 +280,48 @@ void EventDefinitions()
     fs::remove_all(game);
 }
 
+void RenameConfirmation()
+{
+    auto* context = ImGui::CreateContext();
+    auto& io = ImGui::GetIO();
+    io.IniFilename = nullptr;
+    io.DisplaySize = {800,600};
+    unsigned char* pixels;
+    int width, height;
+    io.Fonts->GetTexDataAsRGBA32(&pixels,&width,&height);
+    flow_designer::RenameDialog dialog;
+    std::string id = "Original";
+    auto draw = [&](bool open = false) {
+        ImGui::NewFrame();
+        ImGui::Begin("Editor");
+        if (open) ImGui::OpenPopup(toy::kit::gear::Label("Rename"));
+        dialog.Draw("Phase ID",id,[&](const std::string& next) {
+            if (next.empty()) throw std::invalid_argument("Empty ID");
+            id = next;
+        });
+        ImGui::End();
+        ImGui::Render();
+    };
+    auto press = [&](ImGuiKey key) {
+        io.AddKeyEvent(key,true);
+        draw();
+        io.AddKeyEvent(key,false);
+        draw();
+    };
+    dialog.value = "Discarded";
+    draw(true);
+    draw();
+    press(ImGuiKey_Escape);
+    CHECK(id == "Original");
+    dialog.value = "Updated";
+    draw(true);
+    draw();
+    draw();
+    press(ImGuiKey_Enter);
+    CHECK(id == "Updated");
+    ImGui::DestroyContext(context);
+}
+
 void IntegratedWorkspace()
 {
     using namespace flow_designer;
@@ -498,6 +540,32 @@ void IntegratedWorkspace()
     rows.back().scenario = "MasterTalk";
     copy.DiscardDraft();
     CHECK(rows.size() == 2 && rows.back().scenario == "MasterTalk");
+    // 実データの複製で、台本だけを変更して Gear と一括検証の診断を照合する。
+    const auto snapshot = ScenarioCatalog::Scan(talk.scenarioDirectory);
+    auto& offer = talk.doc.data.nodes.at(talk.doc.data.Find("offer"));
+    offer.routes.front().emission->scope = EventScope::Phase;
+    talk.Save();
+    CHECK(!talk.error && !talk.doc.Dirty());
+    CHECK(!snapshot.Get("MasterTalk").lines.at("offer").routes.front().emission->scope);
+    auto saved = ReadFlowProject(game);
+    const auto registry = ProjectEvents(game);
+    saved.Validate(registry);
+    catalog.Scan();
+    auto warnings = [&](const auto& links) {
+        std::vector<std::string> result;
+        for (const auto& link : links)
+            if (auto message = link.Warning(registry); !message.empty()) result.push_back(message);
+        return result;
+    };
+    auto messages = warnings(saved.ScenarioTransitions());
+    CHECK(messages.size() == 1 && messages == warnings(catalog.transitions));
+    CHECK(messages.front().find("Field/MasterEvent") != std::string::npos);
+    CHECK(messages.front().find("MasterTalk/offer") != std::string::npos);
+    CHECK(messages.front().find("OniTaiji.GoSnow") != std::string::npos);
+    talk.VisitBranch(field,"MasterEvent","MasterTalk");
+    talk.phases.Phases().at("MasterEvent").events.clear();
+    talk.ReloadScenario();
+    CHECK(!talk.fromPhase && talk.tree.scope == ScenarioScope::All);
     const auto fresh = game / "Other";
     fs::create_directories(fresh / "KitGear/Scenes/Intro");
     Workspace empty(fresh, "KitGear/GameFlow.json");
@@ -965,6 +1033,7 @@ void RunScenarioTests()
 {
     EquivalentSignals();
     EventDefinitions();
+    RenameConfirmation();
     IntegratedWorkspace();
     PhaseEditing();
     Scenarios();
