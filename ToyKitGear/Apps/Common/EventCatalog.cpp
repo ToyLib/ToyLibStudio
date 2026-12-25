@@ -9,6 +9,17 @@
 #include <regex>
 #include <stdexcept>
 
+std::shared_ptr<toy::kit::gear::EventCatalog> studio::Project::Events() const
+{
+    if (!events) events = std::make_shared<toy::kit::gear::EventCatalog>();
+    return events;
+}
+
+const toy::kit::EventRegistry& studio::Project::CurrentEvents() const
+{
+    return Events()->Refresh(game);
+}
+
 namespace toy::kit::gear {
 namespace fs = std::filesystem;
 
@@ -16,11 +27,22 @@ void EventCatalog::Open(const fs::path& game)
 {
     EventCatalog next;
     next.root = game;
+    if (game.empty()) { *this = std::move(next); return; }
     const auto path = game / "KitGear/Events.json";
     next.existed = fs::exists(path);
     next.file.Open(path);
     next.file.data.RegisterInto(next.saved);
     *this = std::move(next);
+}
+
+const EventRegistry& EventCatalog::Refresh(const fs::path& game)
+{
+    if (root != game || (!game.empty() && file.ChangedOnDisk()))
+    {
+        if (Dirty()) throw std::runtime_error("Events.json changed while editing");
+        Open(game);
+    }
+    return saved;
 }
 
 namespace {

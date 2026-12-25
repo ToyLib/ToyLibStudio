@@ -1291,7 +1291,7 @@ class BehaviorDesigner
     }
 
 public:
-    void EventDefinitions(const Project& project) { eventPanel.Draw(project.game); }
+    void EventDefinitions(const Project& project) { eventPanel.Draw(project); }
     void ReportError(const std::string& text) { operationError = text; }
     const BehaviorDraft& Edits() const { return edits; }
     bool Dirty() const { return creating || !edits.scripts.empty() || Changed(); }

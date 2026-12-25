@@ -5,7 +5,7 @@ function Friendly:onEnter()
     self.greeted = false
 end
 
--- Event:Character.Greeted を StateGraph で受け取ると、会話や演出に切り替えられる。
+-- Character.Greeted を StateGraph で受け取ると、会話や演出に切り替えられる。
 function Friendly:onTick(ctx)
     local distance = ctx:distance()
     local stop = ctx:param("greetDistance")

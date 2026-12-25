@@ -109,6 +109,12 @@ void EventFile::Open(const std::filesystem::path& path)
     *this = std::move(next);
 }
 
+bool EventFile::ChangedOnDisk() const
+{
+    if (!std::filesystem::exists(file)) return source.has_value();
+    return !source || ReadText(file) != *source;
+}
+
 void EventFile::Save()
 {
     if (file.empty()) throw std::logic_error("Open an event file before saving");

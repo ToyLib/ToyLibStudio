@@ -227,7 +227,7 @@ public:
         };
         actor = std::make_unique<rt::CharacterRuntime>(&app, c, toy::kit::AgentPlacement{}, target.get(),
                                                        registry, &draft);
-        bus->Registry() = toy::kit::ProjectEvents(project.game);
+        bus->Registry() = project.CurrentEvents();
         actor->AttachEventBus(bus);
         Body().SetPositionBoundsXZ(Vector3(-48,0,-48), Vector3(48,0,48));
     }

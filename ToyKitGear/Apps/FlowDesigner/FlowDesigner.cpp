@@ -19,7 +19,8 @@ struct FlowDesigner::Workspace
 {
     toy::kit::gear::EventPanel eventPanel;
     std::vector<fs::path> games = studio::FindGames();
-    fs::path game, pending;
+    studio::Project project;
+    fs::path pending;
     FlowDefinition flow;
     SceneFolders folders;
     std::optional<FlowDefinition> original;
@@ -55,13 +56,13 @@ struct FlowDesigner::Workspace
         Open(games.front());
     }
 
-    fs::path File() const { return game / "KitGear/GameFlow.json"; }
+    fs::path File() const { return project.game / "KitGear/GameFlow.json"; }
 
     void RefreshFolders()
     {
         try
         {
-            folders.Refresh(game);
+            folders.Refresh(project.game);
             status.clear();
         }
         catch (const std::exception& e)
@@ -72,7 +73,7 @@ struct FlowDesigner::Workspace
 
     void Open(const fs::path& path)
     {
-        game = path;
+        project = studio::Project{path};
         original.reset();
         flow = {};
         pan = {};
@@ -355,11 +356,11 @@ struct FlowDesigner::Workspace
         ImGui::TextColored({.4f,.9f,.75f,1},"GAME FLOW DESIGNER");
         ImGui::SameLine();
         ImGui::SetNextItemWidth(200);
-        if (ImGui::BeginCombo("##game",Utf8(game.filename()).c_str()))
+        if (ImGui::BeginCombo("##game",Utf8(project.game.filename()).c_str()))
         {
             for (const auto& path : games)
             {
-                if (ImGui::Selectable(Utf8(path.filename()).c_str(),path == game))
+                if (ImGui::Selectable(Utf8(path.filename()).c_str(),path == project.game))
                 {
                     RequestOpen(path);
                 }
@@ -367,14 +368,14 @@ struct FlowDesigner::Workspace
             ImGui::EndCombo();
         }
         ImGui::SameLine();
-        eventPanel.Draw(game);
+        eventPanel.Draw(project);
         ImGui::SameLine();
         ImGui::BeginDisabled(!Dirty());
         if (ImGui::Button("Save"))
         {
             try
             {
-                toy::kit::ValidateEventReferences(toy::kit::ProjectEvents(game), flow);
+                toy::kit::ValidateEventReferences(project.CurrentEvents(), flow);
                 flow.Save(File(), original ? &*original : nullptr);
                 original = flow;
                 status = "Saved " + Utf8(File());
@@ -386,9 +387,9 @@ struct FlowDesigner::Workspace
         }
         ImGui::EndDisabled();
         ImGui::SameLine();
-        if (ImGui::Button("Reload") && !game.empty())
+        if (ImGui::Button("Reload") && !project.game.empty())
         {
-            RequestOpen(game);
+            RequestOpen(project.game);
         }
         ImGui::SameLine();
         if (ImGui::Button("Reset view"))

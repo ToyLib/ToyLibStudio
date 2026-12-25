@@ -1,6 +1,9 @@
 #pragma once
 
 #include "KitStudio/GearPaths.h"
+#include <memory>
+
+namespace toy::kit { class EventRegistry; namespace gear { class EventCatalog; } }
 
 namespace studio {
 namespace fs = std::filesystem;
@@ -9,6 +12,9 @@ struct Project
 {
     fs::path game;
     toy::kit::GearPaths paths{game};
+    mutable std::shared_ptr<toy::kit::gear::EventCatalog> events;
+    std::shared_ptr<toy::kit::gear::EventCatalog> Events() const;
+    const toy::kit::EventRegistry& CurrentEvents() const;
     void Mount(toy::AssetManager& assets) const { toy::kit::GearPaths::Mount(assets, game); }
     const toy::kit::GearPaths& Paths() const { return paths; }
     fs::path Scenarios() const { return paths.Directory(toy::kit::GearPaths::Scenarios); }

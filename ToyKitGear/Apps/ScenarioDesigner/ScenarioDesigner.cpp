@@ -39,7 +39,8 @@ struct ScenarioDesigner::Workspace
 {
     toy::kit::gear::ImGuiSystem::PanelHandle panel;
     std::vector<fs::path> games = studio::FindGames();
-    fs::path game, scenarioDirectory;
+    studio::Project project;
+    fs::path scenarioDirectory;
     std::vector<Entry> entries;
     Document doc;
     PhaseEditor phases;
@@ -193,12 +194,12 @@ struct ScenarioDesigner::Workspace
         auto list = ScanScenarios(directory);
         cameras = CameraOptions::Scan(path);
         environments = ScanEnvironments(path);
-        game = std::move(path);
+        project = studio::Project{std::move(path)};
         scenarioDirectory = std::move(directory);
         entries = std::move(list);
         doc = {};
         phases = {};
-        phases.ScanScenes(studio::Project{game}.Paths().Directory(toy::kit::GearPaths::Scenes));
+        phases.ScanScenes(project.Paths().Directory(toy::kit::GearPaths::Scenes));
         phaseMode = prefer.filename() == "Phases.json";
         if (phaseMode)
         {
@@ -232,7 +233,7 @@ struct ScenarioDesigner::Workspace
                 doc.data.Rename(selected, rename);
             }
             const bool creating = !doc.source;
-            doc.Save(toy::kit::ProjectEvents(game));
+            doc.Save(project.CurrentEvents());
             if (creating)
             {
                 entries = ScanScenarios(doc.file.parent_path());
@@ -245,11 +246,11 @@ struct ScenarioDesigner::Workspace
     {
         ImGui::TextDisabled("%s", Tr("GAME"));
         ImGui::SetNextItemWidth(-1);
-        if (ImGui::BeginCombo("##game", Utf8(game.filename()).c_str()))
+        if (ImGui::BeginCombo("##game", Utf8(project.game.filename()).c_str()))
         {
             for (auto& path : games)
             {
-                if (ImGui::Selectable(Utf8(path.filename()).c_str(), path == game) && path != game)
+                if (ImGui::Selectable(Utf8(path.filename()).c_str(), path == project.game) && path != project.game)
                 {
                     Request([this, path, showPhases = phaseMode] {
                         Switch(path);
@@ -374,7 +375,7 @@ struct ScenarioDesigner::Workspace
         {
             if (ImGui::IsWindowAppearing())
             {
-                Try([&] { environments = ScanEnvironments(game); });
+                Try([&] { environments = ScanEnvironments(project.game); });
             }
             if (ImGui::Selectable(Label("Keep current"), id.empty()))
             {
@@ -437,7 +438,7 @@ struct ScenarioDesigner::Workspace
         ImGui::SameLine();
         if (ImGui::SmallButton(Label("Refresh markers")))
         {
-            Try([&] { cameras = CameraOptions::Scan(game); });
+            Try([&] { cameras = CameraOptions::Scan(project.game); });
         }
 
         auto& camera = *node.camera;
@@ -833,7 +834,7 @@ struct ScenarioDesigner::Workspace
 
     void NewEvent()
     {
-        ImGui::BeginDisabled(game.empty());
+        ImGui::BeginDisabled(project.game.empty());
         if (ImGui::Button(Label("New Event")))
         {
             eventID.clear();
@@ -846,7 +847,7 @@ struct ScenarioDesigner::Workspace
         {
             return;
         }
-        ImGui::TextDisabled("%s", Utf8(scenarioDirectory.lexically_relative(game.parent_path())).c_str());
+        ImGui::TextDisabled("%s", Utf8(scenarioDirectory.lexically_relative(project.game.parent_path())).c_str());
         ImGui::TextUnformatted(Tr("Event ID"));
         if (ImGui::IsWindowAppearing())
         {
@@ -895,7 +896,7 @@ struct ScenarioDesigner::Workspace
         if (ImGui::Button(Label("Preview")))
         {
             Try([&] {
-                preview.Start(doc.data, toy::kit::ProjectEvents(game), fromSelection ? Nodes()[selected].id : "");
+                preview.Start(doc.data, project.CurrentEvents(), fromSelection ? Nodes()[selected].id : "");
                 resetScroll = true;
                 ImGui::OpenPopup(Label("Dialogue Preview"));
             });
@@ -1042,7 +1043,7 @@ struct ScenarioDesigner::Workspace
         if (ImGui::Button(Label("Save")) || (ImGui::GetIO().KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_S,false)))
         {
             Try([&] {
-                phases.draft.Save(ScanScenarios(scenarioDirectory), toy::kit::ProjectEvents(game));
+                phases.draft.Save(ScanScenarios(scenarioDirectory), project.CurrentEvents());
                 status = Tr("Saved  ") + Utf8(phases.draft.file);
             });
         }
@@ -1065,12 +1066,12 @@ struct ScenarioDesigner::Workspace
         ImGui::SameLine();
         NewEvent();
         ImGui::SameLine();
-        if (ImGui::Button(Label("Reload")) && !game.empty())
+        if (ImGui::Button(Label("Reload")) && !project.game.empty())
         {
             Request([this] {
                 entries = ScanScenarios(scenarioDirectory);
-                cameras = CameraOptions::Scan(game);
-                environments = ScanEnvironments(game);
+                cameras = CameraOptions::Scan(project.game);
+                environments = ScanEnvironments(project.game);
                 if (!doc.file.empty() && fs::exists(doc.file)) Open(doc.file);
                 else doc = {};
             });
@@ -1149,7 +1150,7 @@ struct ScenarioDesigner::Workspace
             ImGui::TextUnformatted("*");
         }
         ImGui::SameLine();
-        eventPanel.Draw(game);
+        eventPanel.Draw(project);
         if (phaseMode)
         {
             PhaseToolbar();

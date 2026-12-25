@@ -21,12 +21,12 @@
 |---|---|---|
 | Patrol | ToyKit.Attacked または ToyKit.TargetSeen | Battle |
 | Battle | ToyKit.TargetLost | Return |
-| Return | Event:Cactoro.Arrived | Patrol |
+| Return | Cactoro.Arrived | Patrol |
 | 全状態 | ToyKit.Defeated | Dead に Reset |
 
 1. **Character Designer → Cactoro → Open Behavior Designer → Graph** で接続を見る。構造を変える場所は Define。巡回半径や攻撃間隔は Inspector から調整して **Save overrides** で保存できる。
 2. **Play** で標的を正面に置き、敵が追いかけてから標的を遠ざける。ReturnHome::Tick が Kit の ReturnHome を要求する。出現地点との水平距離が 0.1 m 以内になると、同じ関数が `ctx.EmitSignal(arrived)` を呼ぶ。
-3. [CharacterRuntime::Advance](../../ToyKit/src/KitCharacter/CharacterRuntime.cpp) の次の判定で RuleBasedAgent::Decide が `From("Return").OnEvent(arrived, "Patrol")` の規則を選び、CharacterStateMachine::Apply が切り替える。履歴の Reason が `Event:Cactoro.Arrived` になる。死亡が同時に成立した場合は Reset が優先される。
+3. [CharacterRuntime::Advance](../../ToyKit/src/KitCharacter/CharacterRuntime.cpp) の次の判定で RuleBasedAgent::Decide が `From("Return").OnEvent(arrived, "Patrol")` の規則を選び、CharacterStateMachine::Apply が切り替える。履歴の Reason が `Cactoro.Arrived` になる。死亡が同時に成立した場合は Reset が優先される。
 4. ブレークポイントを置くなら ReturnHome::Tick の EmitSignal、Decide の return、Apply の順。戦闘中の Chase や Strafe は Battle 内の判断なので、この遷移履歴には出ない。
 
 [Designer でイベントを設定する](../toykit/designers/character.md)

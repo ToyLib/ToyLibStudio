@@ -31,6 +31,7 @@ class EventFile
 public:
     EventDocument data;
     void Open(const std::filesystem::path& path);
+    bool ChangedOnDisk() const;
     bool Dirty() const { return !source || data != baseline; }
     void Save();
 private:

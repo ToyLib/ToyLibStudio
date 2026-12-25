@@ -1,5 +1,6 @@
 #pragma once
 #include "EventCatalog.h"
+#include "Project.h"
 #include "../EventFilterEditor.h"
 #include "KitEvent/StandardEvents.h"
 #include <filesystem>
@@ -7,37 +8,33 @@
 namespace toy::kit::gear {
 class EventPanel
 {
-    EventCatalog catalog;
+    std::shared_ptr<EventCatalog> catalog = std::make_shared<EventCatalog>();
     std::filesystem::path root;
-    std::filesystem::file_time_type stamp{};
     std::string error, status, search;
     int selected = -1;
     std::string standard;
     bool problemsOnly = false;
     double checkAt = 0;
 
-    auto Modified() const
-    {
-        std::error_code ec;
-        return std::filesystem::last_write_time(root / "KitGear/Events.json",ec);
-    }
-
-    void Load()
+    void Refresh(bool discard = false)
     {
         error.clear();
-        status.clear();
-        selected = -1;
-        standard.clear();
-        stamp = Modified();
-        try { catalog.Open(root); }
-        catch (const std::exception& e) { catalog = {}; error = e.what(); }
+        try
+        {
+            if (discard) catalog->Open(root);
+            else catalog->Refresh(root);
+            status.clear();
+            selected = -1;
+            standard.clear();
+        }
+        catch (const std::exception& e) { error = e.what(); }
     }
 
     void Scan()
     {
         if (!error.empty()) return;
-        try { catalog.Scan(); }
-        catch (const std::exception& e) { catalog.errors.push_back(e.what()); }
+        try { catalog->Scan(); }
+        catch (const std::exception& e) { catalog->errors.push_back(e.what()); }
     }
 
     static void Fields(EventDesc& desc)
@@ -81,7 +78,7 @@ class EventPanel
     void References(const EventRegistry& registry, std::string_view name = {})
     {
         int count = 0;
-        for (const auto& ref : catalog.references)
+        for (const auto& ref : catalog->references)
         {
             if (!name.empty() && name != ref.name) continue;
             auto issue = ref.Issue(registry);
@@ -100,7 +97,7 @@ class EventPanel
 
     void Definitions(const EventRegistry& registry)
     {
-        auto& rows = catalog.Definitions();
+        auto& rows = catalog->Definitions();
         ImGui::BeginChild("Names",{ImGui::GetContentRegionAvail().x*.34f,0},true);
         if (ImGui::Button(Label("Add event definition")))
         {
@@ -129,7 +126,7 @@ class EventPanel
         if (!standard.empty() || (selected >= 0 && selected < static_cast<int>(rows.size())))
         {
             const bool locked = !standard.empty();
-            auto copy = locked ? catalog.Registry().Get(standard) : EventDesc{};
+            auto copy = locked ? catalog->Registry().Get(standard) : EventDesc{};
             auto& desc = locked ? copy : rows[selected];
             ImGui::PushID(locked ? standard.c_str() : std::to_string(selected).c_str());
             if (locked) ImGui::TextDisabled("%s",Tr("Read only"));
@@ -160,28 +157,30 @@ class EventPanel
     }
 
 public:
-    const EventRegistry& Registry() const { return catalog.Registry(); }
+    const EventRegistry& Registry() const { return catalog->Registry(); }
 
-    void Draw(const std::filesystem::path& game)
+    void Draw(const studio::Project& project)
     {
+        const auto& game = project.game;
         if (game.empty()) return;
         const auto title = Label("Event definitions");
-        if (game != root)
+        if (catalog != project.Events() || game != root)
         {
+            catalog = project.Events();
             root = game;
             search.clear();
-            Load();
+            Refresh();
         }
         if (!ImGui::IsPopupOpen(title) && ImGui::GetTime() >= checkAt)
         {
             checkAt = ImGui::GetTime()+1;
-            if (!catalog.Dirty() && Modified() != stamp) Load();
+            if (!catalog->Dirty()) Refresh();
         }
         if (ImGui::Button(title))
         {
-            if (!catalog.Dirty()) Load();
+            if (!catalog->Dirty()) Refresh();
             Scan();
-            if (!catalog.Definitions().empty()) selected = 0;
+            if (!catalog->Definitions().empty()) selected = 0;
             else standard = StandardEvents().front().name;
             ImGui::OpenPopup(title);
         }
@@ -191,22 +190,22 @@ public:
         if (!ImGui::BeginPopupModal(title,nullptr,ImGuiWindowFlags_NoSavedSettings)) return;
         EventRegistry preview;
         std::string issue = error;
-        try { EventDocument{catalog.Definitions()}.RegisterInto(preview); }
+        try { EventDocument{catalog->Definitions()}.RegisterInto(preview); }
         catch (const std::exception& e) { issue = e.what(); }
-        const bool dirty = catalog.Dirty();
+        const bool dirty = catalog->Dirty();
         ImGui::Text("KitGear/Events.json%s",dirty ? " *" : "");
         ImGui::SameLine();
         ImGui::BeginDisabled(!dirty || !issue.empty());
         if (ImGui::Button(Label("Save")))
         {
-            try { catalog.Save(); stamp = Modified(); status.clear(); }
+            try { catalog->Save(); status.clear(); }
             catch (const std::exception& e) { status = e.what(); }
         }
         ImGui::EndDisabled();
         ImGui::SameLine();
-        if (ImGui::Button(Label(dirty ? "Discard" : "Reload"))) { Load(); Scan(); }
+        if (ImGui::Button(Label(dirty ? "Discard" : "Reload"))) { Refresh(true); Scan(); }
         ImGui::SameLine();
-        ImGui::BeginDisabled(catalog.Dirty());
+        ImGui::BeginDisabled(catalog->Dirty());
         if (ImGui::Button(Label("Close"))) ImGui::CloseCurrentPopup();
         ImGui::EndDisabled();
         if (!issue.empty()) EventProblem(issue);
@@ -227,7 +226,7 @@ public:
                 ImGui::Checkbox(Label("Problems only"),&problemsOnly);
                 ImGui::TextWrapped("%s",Tr("Saved files only. Dynamically computed names are not listed."));
                 ImGui::BeginChild("Refs",{},true);
-                for (const auto& message : catalog.errors) EventProblem(message);
+                for (const auto& message : catalog->errors) EventProblem(message);
                 References(preview);
                 ImGui::EndChild();
                 ImGui::EndTabItem();

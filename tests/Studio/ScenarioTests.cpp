@@ -44,6 +44,25 @@ void EventDefinitions()
     CHECK(catalog.Dirty() && !catalog.Registry().Find("Test.Choice"));
     catalog.Save();
     CHECK(!catalog.Dirty());
+    studio::Project project{game};
+    auto shared = project.Events();
+    CHECK(shared->Refresh(game).Find("Test.Choice"));
+    const auto originalTime = fs::last_write_time(game/"KitGear/Events.json");
+    auto external = catalog.Definitions().front();
+    external.name = "Test.External";
+    catalog.Definitions().push_back(external);
+    catalog.Save();
+    fs::last_write_time(game/"KitGear/Events.json",originalTime);
+    CHECK(project.CurrentEvents().Find("Test.External"));
+    shared->Definitions().front().description = "Draft";
+    catalog.Definitions().pop_back();
+    catalog.Save();
+    bool conflict = false;
+    try { shared->Refresh(game); }
+    catch (const std::runtime_error&) { conflict = true; }
+    CHECK(conflict && shared->Dirty() && shared->Definitions().front().description == "Draft");
+    shared->Open(game);
+    CHECK(!shared->Registry().Find("Test.External"));
     auto fields = RequiredFields(catalog.Registry().Get("Test.Choice"));
     CHECK(fields.size() == 1 && std::get<std::string>(fields.at("kind")) == "A");
     std::ofstream(game/"KitGear/Scenarios/Talk.json") << R"({
@@ -89,6 +108,7 @@ void PhaseEditing()
     int width, height;
     io.Fonts->GetTexDataAsRGBA32(&pixels, &width, &height);
     gear::EventPanel panel;
+    studio::Project project{root.parent_path()};
     for (const auto& id : editor.Order())
     {
         editor.Select(id);
@@ -96,7 +116,7 @@ void PhaseEditing()
         ImGui::SetNextWindowSize({1000, 700});
         ImGui::Begin("Phase editor");
         ImGui::OpenPopup(gear::Label("Event definitions"));
-        panel.Draw(root.parent_path());
+        panel.Draw(project);
         CHECK(panel.Registry().Find("OniTaiji.GoSnow"));
         ImGui::BeginChild("Graph",{550,0});
         if (id == "Exploration") editor.Graph();

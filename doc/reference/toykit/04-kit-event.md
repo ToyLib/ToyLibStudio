@@ -54,6 +54,10 @@ void RegisterEvents(toy::kit::GameFlow& flow)
 
 [EventDocument.h](../../../ToyKit/include/KitEvent/EventDocument.h) の `ParseEvents` と `EventsJson` で変換できます。`EventFile::Open(path)` の後に `data.events` を編集し、`Dirty()` で変更を確認して `Save()` で保存します。外部変更があれば保存を拒否し、上書き時はバックアップを残します。`ProjectEvents(game)` はゲームのルートディレクトリから標準定義と固有定義をまとめて読み込みます。`ValidateEventReferences(registry, data)` でフロー、フェーズ、台本、状態グラフの参照を検証できます。
 
+`CollectEventReferences(data)` は同じ4種類のデータから参照名・位置・用途・項目・回数を取り出します。`EventReference::Issue(registry)` は有効な参照なら空文字列を返します。StateGraph の遷移は `TransitionRule::trigger` と `name` で条件とイベントを区別します。JSON では `condition` と `event` のどちらか一方を指定します。
+
+`ParseEventScope` と `ParseEventFieldType` で名前を列挙値に変換できます。逆変換は `ToString` を使います。C++ の Behavior と Lua で発行先を省略すると、初回 Enter で発行した場合もイベント定義の既定値を使います。
+
 ## Designer でイベントを管理する
 
 Scenario、Flow、Character の各 Designer でゲームを選び、**イベント定義** を開きます。標準イベントは閲覧専用です。
@@ -61,6 +65,8 @@ Scenario、Flow、Character の各 Designer でゲームを選び、**イベン�
 1. **定義 → イベント定義を追加** で名前・説明・既定の送信範囲を設定します。項目ごとに型と必須かどうかを指定できます。String に候補を登録すると、編集時にその中から値を選べます。
 2. **Signal / Slot** で発信元と受け口を確認します。イベント名またはファイル名で絞り込み、**問題のみ** で未定義名や項目の不一致を確認できます。対象は保存済みのデータです。C++ と Lua の呼び出しは、同じ行の文字列リテラルや一部の定数から名前を判別できるものに限ります。コード内の引数の型や実行時に組み立てる名前は検証できません。
 3. **保存** で `KitGear/Events.json` に反映すると、各画面の選択候補に加わります。検出した有効な参照が壊れる変更は保存できません。名前を変える場合は新しい定義を追加して保存し、参照先を順に切り替えてから古い定義を削除します。
+
+選択候補・プレビュー・保存時の検証はプロジェクトの保存済み定義を共有します。外部変更はファイルの内容で判定します。編集中に外部変更があった場合は、下書きを破棄してから更新内容を確認してください。参照元を読み取れないときは、既存定義の変更と削除を保留し、不足している定義の追加だけを許可します。
 
 ## EventBus で配送する
 
@@ -79,6 +85,8 @@ GetEventBus().EmitSignal("StarRelay.StarsDelivered", {{"count", 5}});
 キャラクターの更新後に発行順で配送します。Slot の中で追加した通知は次の配送回に届きます。[Behavior からの発行例](../../toykit/designers/character.md) も参照してください。
 
 バスに直接接続する場合は `auto connection = bus.ConnectSlot(name, handler, scope);` の戻り値を保持します。`Disconnect()` または破棄で解除されます。Phase の終了時には Phase 宛ての接続と未配送分、シーン終了時には Game 以外の接続と未配送分が破棄されます。ゲーム全体の購読は `flow.GetEventBus()` で接続し、ゲーム側で保持してください。
+
+同じイベントでフェーズとシーンの遷移条件が成立した場合はフェーズを優先します。フェーズ切替前に発行した残りの通知は、新しいフェーズの条件には加算しません。ただし Scene・Game 宛ての別の通知は同じシーンの GameFlow で判定します。シーンを終了するときは、Scene 宛ての `Phase.Exited` を届けてから接続を解除し、Game 宛ての `Scene.Exited` を届けます。
 
 ## Signal による同期通知
 

@@ -5,7 +5,7 @@
   "displayName": "人なつこい",
   "category": "Personality",
   "tags": ["Target", "Event", "Movement"],
-  "requirements": "対象を指定し、必要に応じて Event:Character.Greeted で会話や演出に遷移します。",
+  "requirements": "対象を指定し、必要に応じて Character.Greeted で会話や演出に遷移します。",
   "description": "歩み寄って一度だけ挨拶し、相手が範囲外に出ると次の挨拶を待ちます。",
   "requiredActions": ["ToyKit.Idle", "ToyKit.AdjustDistance", "ToyKit.FaceTarget"],
   "defaults": {"noticeDistance": 8, "greetDistance": 2, "approachSpeed": 2},
