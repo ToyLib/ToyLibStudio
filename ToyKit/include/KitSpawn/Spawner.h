@@ -1,7 +1,7 @@
 #pragma once
 
 #include "KitSpawn/SpawnGroup.h"
-#include "KitPhase/PhaseController.h"
+#include "KitPhase/PhaseDesc.h"
 #include <cmath>
 #include <functional>
 #include <optional>

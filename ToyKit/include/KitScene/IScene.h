@@ -393,7 +393,7 @@ protected:
     
     // 初期化フックは必要なものだけ実装する。JSON の内容を使えるタイミングに注意する。
     //   DefineEnvironment : 初期環境と音声を指定する。省略した項目だけ直後に JSON を読み込む。
-    //   DefineWorld       : Layout の読み込み前に、コードで用意する地形や配置を設定する。
+    //   DefineWorld       : 配置・フェーズ・会話をコードで定義する。配置とフェーズは未指定なら JSON を使う。
     //   OnLayoutLoaded    : Layout の検査後に、マーカーを使ってシーン固有の配置を作る。
     //   SpawnCharacters   : プレイヤーを生成する。続いて Layout の NPC などが配置される。
     //   DefineUI          : HUD の読み込み前に表示内容をスロット ID に結び付ける。
@@ -473,7 +473,7 @@ private:
     Actor* EnsureHudCapture(const std::string& preset);
     std::shared_ptr<EventRouter> mEvents = std::make_shared<EventRouter>();
     void LoadPhases(const std::filesystem::path& file);
-    void RegisterPhaseTalks(const std::string& type, Prefab& npc);
+    void RegisterPhaseTalks(const std::string& targetId, Prefab& npc);
     std::optional<PhaseDocument> mCodePhases;
     std::map<std::string, ScenarioDesc> mCodeScenarios;
     PhaseController mPhases;

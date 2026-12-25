@@ -1273,3 +1273,6 @@
 {"Paused keeps living enemies. Inactive removes them. Once fills each slot once.", "一時停止は今いる敵を維持し、退場は敵も取り除きます。一度のみは各生成枠に一度だけ出現します。"},
 {"No spawners or NPCs in Layout.json.", "Layout.json に敵スポナーや NPC がありません。"},
 {"Set Spawner ID and NPC Target ID in Layout Designer before saving.", "保存前に Layout Designer でスポナー ID と NPC のターゲット ID を設定してください。"},
+{"Unknown spawner", "未登録のスポナー"},
+{"Unknown NPC", "未登録の NPC"},
+{"Remove reference", "参照を削除"},

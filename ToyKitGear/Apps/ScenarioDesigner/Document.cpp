@@ -1,4 +1,4 @@
-#include "KitPhase/PhaseController.h"
+#include "KitPhase/PhaseDesc.h"
 #include "Document.h"
 #include "KitCharacter/CharacterCatalog.h"
 #include "KitScene/SceneLayoutDocument.h"
@@ -402,10 +402,9 @@ void Preview::Restart()
     finished = false;
 }
 
-void PhaseDraft::Open(const fs::path& scene)
+namespace {
+void ReadPlacementIDs(PhaseDraft& draft, const fs::path& scene)
 {
-    PhaseDraft draft;
-    draft.file = scene / "Phases.json";
     if (auto layout = toy::kit::LoadSceneLayout((scene / "Layout.json").string()))
     {
         for (const auto& npc : layout->desc.npcs)
@@ -423,6 +422,14 @@ void PhaseDraft::Open(const fs::path& scene)
     {
         throw std::runtime_error("Invalid Layout.json");
     }
+}
+} // namespace
+
+void PhaseDraft::Open(const fs::path& scene)
+{
+    PhaseDraft draft;
+    draft.file = scene / "Phases.json";
+    ReadPlacementIDs(draft, scene);
     if (fs::exists(draft.file))
     {
         draft.data = Read(draft.file);
@@ -490,6 +497,21 @@ void PhaseDraft::Remove(const std::string& id)
     data.at("phases").erase(id);
 }
 
+std::vector<std::string> PhaseDraft::UnknownTargets(const Json& phase, bool enemy) const
+{
+    std::vector<std::string> result;
+    const auto& ids = enemy ? spawners : npcs;
+    auto states = phase.find(enemy ? "spawners" : "npcs");
+    if (states != phase.end())
+    {
+        for (const auto& [id, state] : states->items())
+        {
+            if (std::find(ids.begin(), ids.end(), id) == ids.end()) result.push_back(id);
+        }
+    }
+    return result;
+}
+
 void PhaseDraft::SetState(Json& phase, bool enemy, const std::string& id, const std::string& state)
 {
     const auto* key = enemy ? "spawners" : "npcs";
@@ -509,7 +531,7 @@ void PhaseDraft::Save(const std::vector<Entry>& scenarios)
 {
     const auto parsed = toy::kit::ParsePhases(data.dump());
     PhaseDraft current;
-    current.Open(file.parent_path());
+    ReadPlacementIDs(current, file.parent_path());
     if (current.missingIDs)
         throw std::invalid_argument("Set Spawner ID and NPC Target ID in Layout Designer before saving.");
     parsed.ValidateTargets(current.spawners, current.npcs);

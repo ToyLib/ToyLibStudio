@@ -31,7 +31,7 @@ public:
 
     //----------------------------------------------------------
     // フォーマット付き SetText
-    //   例）SetFormat("FPS: {:.1f}", fps);
+    //   例）SetFormat("残り {:02} 秒", seconds);  // StringUtil::Format の整数ゼロ埋め
     //----------------------------------------------------------
     template<typename... Args>
     void SetFormat(const std::string& fmt, Args&&... args)

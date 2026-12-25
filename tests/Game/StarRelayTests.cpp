@@ -166,6 +166,11 @@ void SceneChecks()
                    issue.find(text) != std::string::npos;
         });
     };
+    auto wrongID = scene;
+    wrongID.npcs.front().targetId = "Other";
+    SceneDiagnostics invalidTarget{*app.GetAssetManager()};
+    CheckRunLayout(wrongID, {}, invalidTarget);
+    CHECK(invalidTarget.layoutBlocked);
     scene.grounds.front().model = "ToyKit/Terrain/Missing.glb";
     scene.npcs.clear();
     scene.markers.clear();

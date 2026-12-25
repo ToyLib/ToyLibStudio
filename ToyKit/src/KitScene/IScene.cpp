@@ -279,7 +279,6 @@ void IScene::LoadPhases(const std::filesystem::path& file)
         {
             document = std::move(*mCodePhases);
             mCodePhases.reset();
-            document.Validate();
         }
         else
         {
@@ -293,6 +292,7 @@ void IScene::LoadPhases(const std::filesystem::path& file)
             for (const auto& item : layout->npcs) npcs.push_back(item.targetId);
         }
         document.ValidateTargets(spawners, npcs);
+        mPhases.Start(std::move(document));
     }
     catch (const std::exception& e)
     {
@@ -302,24 +302,24 @@ void IScene::LoadPhases(const std::filesystem::path& file)
         document = {};
         document.initial = "Invalid";
         document.phases.emplace(document.initial, PhaseDefinition{});
+        mPhases.Start(std::move(document));
     }
-    mPhases.Start(std::move(document));
 }
 
-void IScene::RegisterPhaseTalks(const std::string& type, Prefab& npc)
+void IScene::RegisterPhaseTalks(const std::string& targetId, Prefab& npc)
 {
     for (const auto& [id, phase] : mPhases.Document().phases)
     {
         for (const auto& talk : phase.events)
         {
-            if (talk.target != type)
+            if (talk.target != targetId)
             {
                 continue;
             }
             RegisterTalk(npc, {
                 .scenario = talk.scenario,
                 .playerRole = talk.playerRole,
-                .npcRole = type,
+                .npcRole = targetId,
                 .radius = talk.radius,
                 .prompt = "［" + ButtonLabel(toy::Button::A) + "］" + talk.prompt,
                 .available = [this, phaseID = id, grounded = talk.requireGrounded] {

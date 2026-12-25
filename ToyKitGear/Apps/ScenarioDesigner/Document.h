@@ -37,13 +37,14 @@ struct Entry
 
 std::vector<Entry> Scan(const fs::path& root);
 
-// 元の JSON を編集し、ランタイムが参照しないフィールドも保存する。
+// 全フェーズで共有する配置 ID は Layout.json から取得する。
 struct PhaseDraft
 {
     fs::path file;
     Json data, baseline;
     std::vector<std::string> npcs, spawners;
     bool missingIDs = false;
+    std::vector<std::string> UnknownTargets(const Json& phase, bool enemy) const;
     static void SetState(Json& phase, bool enemy, const std::string& id, const std::string& state);
 
     void Open(const fs::path& scene);
@@ -53,6 +54,7 @@ struct PhaseDraft
     void Remove(const std::string& id);
 };
 
+// 元の JSON を編集し、ランタイムが参照しないフィールドも保存する。
 struct Document
 {
     fs::path file;

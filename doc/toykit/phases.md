@@ -8,6 +8,21 @@
 3 体目の撃破で師匠が登場します。会話本文と選択肢は
 [MasterTalk](../../Game/OniTaiji/KitGear/Scenarios/MasterTalk.json) で編集します。
 
+## C++ と JSON の対応
+
+[PhaseDesc.h](../../ToyKit/include/KitPhase/PhaseDesc.h) に定義と状態名、[PhaseController.h](../../ToyKit/include/KitPhase/PhaseController.h) に実行時の API があります。通常は [IScene::SetPhases](cpp-scene-api.md) で定義を渡します。
+
+| Phases.json | C++ |
+|---|---|
+| `initial` | `PhaseDocument::initial` |
+| `phases` の各項目 | `PhaseDefinition` |
+| `spawners` / `npcs` | 配置 ID ごとの `SpawnerState` / `NPCState` |
+| `transitions` の `signal` と `next` | `signals[signal] = next` |
+| `transitions` の `enemyDefeats` と `next` | `defeatCount` と `defeatTarget` |
+| `events` の Talk | `PhaseTalk` |
+
+単独で使う場合、`PhaseController::Start()` は定義を検証します。例外時は直前の実行状態が残ります。レイアウトとの照合には `PhaseDocument::ValidateTargets()` を使います。`IScene` はこの照合も自動で行います。
+
 ## 遷移条件
 
 各フェーズの `transitions` に次の形式で条件を追加します。

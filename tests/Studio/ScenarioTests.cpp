@@ -80,6 +80,11 @@ void PhaseEditing()
     CHECK(rejects([&] { draft.Save(entries); }));
     route["enemyDefeats"] = 3;
     auto& talk = draft.data.at("phases").at("Talk");
+    PhaseDraft::SetState(talk,true,"OldCamp","Active");
+    CHECK(draft.UnknownTargets(talk,true) == std::vector<std::string>{"OldCamp"});
+    CHECK(rejects([&] { draft.Save(entries); }));
+    PhaseDraft::SetState(talk,true,"OldCamp","Inactive");
+    CHECK(draft.UnknownTargets(talk,true).empty());
     PhaseDraft::SetState(talk,false,"Master","Absent");
     CHECK(rejects([&] { draft.Save(entries); }));
     PhaseDraft::SetState(talk,false,"Master","Present");

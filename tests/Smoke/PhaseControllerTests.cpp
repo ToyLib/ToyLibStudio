@@ -49,6 +49,13 @@ int main()
         "A":{"transitions":[{"signal":"Next","next":"B"}]},
         "B":{"spawners":{"Boss":"Once"},"transitions":[{"enemyDefeats":1,"next":"A"}]}
     }})"));
+    try
+    {
+        phases.Start(invalidCode);
+        CHECK(false);
+    }
+    catch (const std::invalid_argument&) {}
+    CHECK(phases.Current() == "A");
     CHECK(phases.State()->Spawner("Boss") == SpawnerState::Inactive);
     CHECK(phases.EmitSignal("Next"));
     CHECK(!phases.EmitSignal("Next"));
@@ -61,6 +68,8 @@ int main()
         R"({"spawners":{"Boss":"Present"}})",
         R"({"npcs":{"Master":"Active"}})",
         R"({"spawners":{"BadID":"Active"}})",
+        R"({"onExit":[{"type":"StartSpawner"}]})",
+        R"({"onEnter":[{"type":"SpawnNPC","target":"Master"}]})",
         R"({"onEnter":[{"type":"StopSpawner"}]})"})
     {
         try

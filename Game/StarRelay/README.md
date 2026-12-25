@@ -18,7 +18,7 @@ cd build/relay-clean
 ## 最初に変更するところ
 
 1. [RunScene.cpp](Scenes/RunScene.cpp) の `MakeRunLayout()` で `Star01` の座標を変更する。リポジトリ直下から `cmake --build build/relay-clean --target PrepareRun` を実行し、星の位置を確認する。
-2. [Welcome.lua](Scripts/Behaviors/Welcome.lua) の `self.duration` の係数を 1.5 から 3 に変更する。ビルド先から起動する場合は `cmake --build build/relay-clean --target CopyRuntimeResources` で反映し、ゲームを再起動する。師匠に近づいて左右に動き、注視時間を確認する。
+2. [Welcome.lua](Scripts/Behaviors/Welcome.lua) の `self.duration` の係数を 1.5 から 3 に変更する。ビルド先から起動する場合は `cmake --build build/relay-clean --target CopyRuntimeResources` で反映し、ゲームを再起動する。星をすべて集めてから師匠に近づいて左右に動き、注視時間を確認する。
 3. 行動を追加するときは [Delivery.cpp](Scenes/Delivery.cpp) で必要な Action、既定値、状態遷移を登録する。登録を変えたら下記の生成 API も更新する。
 
 ## 独立性の確認

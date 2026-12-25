@@ -1,5 +1,6 @@
 #include "KitPhase/PhaseController.h"
 #include "../JsonKeys.h"
+#include <algorithm>
 #include <cmath>
 #include <fstream>
 #include <set>
@@ -34,14 +35,15 @@ const Json& List(const Json& object, const char* key)
 
 template<class State>
 void ReadStates(const Json& phase, const char* key, std::map<std::string, State>& result,
-                const std::map<std::string, State>& choices)
+                const auto& choices)
 {
     if (!phase.contains(key)) return;
     const auto& states = phase.at(key);
     if (!states.is_object()) throw std::invalid_argument(std::string("expected object: ") + key);
     for (const auto& [id, value] : states.items())
     {
-        auto it = choices.find(value.get<std::string>());
+        const auto& name = value.get_ref<const std::string&>();
+        auto it = std::ranges::find_if(choices, [&](const auto& choice) { return choice.first == name; });
         if (id.empty() || it == choices.end())
         {
             throw std::invalid_argument(std::string("invalid state in ") + key + ": " + id);
@@ -68,22 +70,16 @@ PhaseDocument ParsePhases(const std::string& json)
     PhaseDocument document;
     document.initial = Name(root, "initial");
     const auto& phases = root.at("phases");
-    if (!phases.is_object() || !phases.contains(document.initial))
+    if (!phases.is_object())
     {
-        throw std::invalid_argument("invalid initial phase: " + document.initial);
+        throw std::invalid_argument("phases must be an object");
     }
     for (const auto& [id, value] : phases.items())
     {
-        if (id.empty())
-        {
-            throw std::invalid_argument("empty phase ID");
-        }
         CheckKeys(value, {"spawners", "npcs", "events", "transitions"});
         auto& phase = document.phases[id];
-        ReadStates(value, "spawners", phase.spawners, {
-            {"Active", SpawnerState::Active}, {"Paused", SpawnerState::Paused},
-            {"Inactive", SpawnerState::Inactive}, {"Once", SpawnerState::Once}});
-        ReadStates(value, "npcs", phase.npcs, {{"Present", NPCState::Present}, {"Absent", NPCState::Absent}});
+        ReadStates(value, "spawners", phase.spawners, SpawnerStates);
+        ReadStates(value, "npcs", phase.npcs, NPCStates);
         for (const auto& event : List(value, "events"))
         {
             CheckKeys(event, {"trigger", "target", "scenario", "playerRole", "radius", "prompt", "requireGrounded"});
@@ -98,10 +94,6 @@ PhaseDocument ParsePhases(const std::string& json)
         for (const auto& route : List(value, "transitions"))
         {
             const auto next = Name(route, "next");
-            if (!phases.contains(next))
-            {
-                throw std::invalid_argument("unknown phase: " + next);
-            }
             if (route.contains("signal"))
             {
                 CheckKeys(route, {"signal", "next"});
@@ -135,10 +127,14 @@ void PhaseDocument::Validate() const
     }
     for (const auto& [id, phase] : phases)
     {
-        if (id.empty() || phase.defeatCount < 0 ||
+        if (id.find_first_not_of(" \t\n\r") == std::string::npos)
+        {
+            throw std::invalid_argument("empty phase ID");
+        }
+        if (phase.defeatCount < 0 ||
             (phase.defeatCount == 0 ? !phase.defeatTarget.empty() : !phases.contains(phase.defeatTarget)))
         {
-            throw std::invalid_argument("invalid phase or defeat transition: " + id);
+            throw std::invalid_argument("invalid defeat transition in " + id);
         }
         for (const auto& [signal, next] : phase.signals)
         {
@@ -147,6 +143,17 @@ void PhaseDocument::Validate() const
                 throw std::invalid_argument("invalid signal transition in " + id + ": " + signal + " -> " + next);
             }
         }
+        auto validateStates = [&](const auto& states, const auto& choices) {
+            for (const auto& [target, state] : states)
+            {
+                if (target.empty() || std::ranges::none_of(choices, [&](const auto& entry) { return entry.second == state; }))
+                {
+                    throw std::invalid_argument("invalid spawn state in " + id + ": " + target);
+                }
+            }
+        };
+        validateStates(phase.spawners, SpawnerStates);
+        validateStates(phase.npcs, NPCStates);
         std::set<std::string> speakers;
         for (const auto& talk : phase.events)
         {
@@ -205,6 +212,7 @@ void PhaseDocument::ValidateTargets(const std::vector<std::string>& spawnerIds,
 
 void PhaseController::Start(PhaseDocument document)
 {
+    document.Validate();
     mDocument = std::move(document);
     Transition(mDocument.initial);
 }

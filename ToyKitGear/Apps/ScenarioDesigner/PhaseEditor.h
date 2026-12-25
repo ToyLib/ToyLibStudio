@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Document.h"
+#include "KitPhase/PhaseDesc.h"
 #include "GearUI/Text.h"
 #include <imgui.h>
 #include <imgui_stdlib.h>
@@ -230,15 +231,17 @@ struct PhaseEditor
         };
         if (ImGui::BeginCombo("##state",caption(current)))
         {
-            static const std::vector<const char*> enemies{"Active","Paused","Inactive","Once"};
-            static const std::vector<const char*> people{"Present","Absent"};
-            for (const auto* choice : enemy ? enemies : people)
-            {
-                if (ImGui::Selectable(caption(choice),current == choice))
+            auto options = [&](const auto& states) {
+                for (const auto& [choice, state] : states)
                 {
-                    draft.SetState(phase,enemy,id,choice);
+                    if (ImGui::Selectable(caption(choice),current == choice))
+                    {
+                        PhaseDraft::SetState(phase,enemy,id,choice);
+                    }
                 }
-            }
+            };
+            if (enemy) options(toy::kit::SpawnerStates);
+            else options(toy::kit::NPCStates);
             ImGui::EndCombo();
         }
         ImGui::PopStyleColor();
@@ -248,6 +251,29 @@ struct PhaseEditor
 
     void States(const std::vector<std::string>& columns, bool full)
     {
+        // Layout 側で改名・削除した ID も明示的に修正できるようにする。
+        for (const auto& name : columns)
+        {
+            auto& phase = Phases().at(name);
+            for (bool enemy : {true, false})
+            {
+                for (const auto& id : draft.UnknownTargets(phase, enemy))
+                {
+                    ImGui::PushID(name.c_str());
+                    ImGui::PushID(enemy ? "spawners" : "npcs");
+                    ImGui::PushID(id.c_str());
+                    ImGui::TextColored({1,.65f,.4f,1}, "%s / %s / %s", name.c_str(),
+                                       Tr(enemy ? "Unknown spawner" : "Unknown NPC"), id.c_str());
+                    if (ImGui::SmallButton(Label("Remove reference")))
+                    {
+                        PhaseDraft::SetState(phase, enemy, id, enemy ? "Inactive" : "Absent");
+                    }
+                    ImGui::PopID();
+                    ImGui::PopID();
+                    ImGui::PopID();
+                }
+            }
+        }
         if (!draft.missingIDs && draft.spawners.empty() && draft.npcs.empty())
         {
             ImGui::TextWrapped("%s",Tr("No spawners or NPCs in Layout.json."));

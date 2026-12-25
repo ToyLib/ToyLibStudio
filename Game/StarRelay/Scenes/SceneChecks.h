@@ -31,7 +31,7 @@ inline void CheckRunLayout(const toy::kit::SceneLayoutDesc& scene, const std::op
     bool master = false, stars = false;
     for (const auto& npc : scene.npcs)
     {
-        if (npc.type != "Master")
+        if (npc.type != "Master" || npc.targetId != "Master")
         {
             continue;
         }

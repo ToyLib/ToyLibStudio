@@ -65,6 +65,10 @@
 #include "KitGameplay/TargetSelector.h"
 #include "KitGameplay/MovementUtil.h"
 
+// KitPhase
+#include "KitPhase/PhaseDesc.h"
+#include "KitPhase/PhaseController.h"
+
 // KitSpawn
 #include "KitSpawn/SpawnGroup.h"
 #include "KitSpawn/Spawner.h"
