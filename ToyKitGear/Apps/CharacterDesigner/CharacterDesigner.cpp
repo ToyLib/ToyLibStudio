@@ -201,7 +201,8 @@ struct Workspace final : studio::assets::Editor
 
     bool Dirty() const override
     {
-        return designer.Dirty() || (!character.model.empty() && savedCharacter != character);
+        return designer.Dirty() || studio::assets::NeedsSave(!opened.empty(), !character.model.empty(),
+            savedCharacter && *savedCharacter != character);
     }
 
     void ResetHistory() override { history.Reset(character); }

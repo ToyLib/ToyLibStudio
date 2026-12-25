@@ -16,6 +16,10 @@ void RunAssetBrowserTests()
     CHECK(Folder("KitGear/Projectiles/Sub/Box.json").empty());
     CHECK(Folder("KitGear/Particles/Fx/Box.json") == "Particles");
     CHECK(Folder("KitGear/Characters/Nested/Box.json").empty());
+    CHECK(!NeedsSave(false, false, false));
+    CHECK(NeedsSave(false, true, false));
+    CHECK(!NeedsSave(true, true, false));
+    CHECK(NeedsSave(true, true, true));
     History<int> history;
     history.Record(1);
     history.Record(2);

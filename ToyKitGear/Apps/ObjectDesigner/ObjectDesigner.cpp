@@ -367,7 +367,11 @@ struct Workspace final : studio::assets::Editor
         Load(fresh, {});
     }
 
-    bool Dirty() const override { return draft != baseline; }
+    bool Dirty() const override
+    {
+        return studio::assets::NeedsSave(!opened.empty(), draft.primitive || draft.IsBillboard() || !draft.model.empty(),
+                                         draft != baseline);
+    }
 
     void Save(const std::string& id, bool copy)
     {

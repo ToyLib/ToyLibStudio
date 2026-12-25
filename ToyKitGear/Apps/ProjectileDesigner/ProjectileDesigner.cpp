@@ -50,7 +50,10 @@ struct ProjectileEditor final : Editor
         if (editor.opened.empty()) return {};
         return fs::path("KitGear/Projectiles") / editor.opened.filename();
     }
-    bool Dirty() const override { return editor.Dirty(); }
+    bool Dirty() const override
+    {
+        return NeedsSave(!editor.opened.empty(), !editor.id.empty() || !editor.draft.particle.empty(), editor.Dirty());
+    }
     void Tick(float dt) override { editor.Update(dt); }
 };
 

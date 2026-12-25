@@ -30,7 +30,11 @@ struct Workspace final : studio::assets::Editor
     std::string opened, id, status, newTexture, newName, copyName;
     std::function<void()> pending;
     TerrainAsset draft, baseline;
-    bool Dirty() const override { return !draft.grid.heights.empty() && (opened.empty() || draft != baseline); }
+    bool Dirty() const override
+    {
+        return studio::assets::NeedsSave(!opened.empty(), !draft.grid.heights.empty(),
+                                         draft != baseline);
+    }
     gear::TerrainEditor editor;
     std::optional<gear::TerrainEditor::BrushPreview> brush;
     MeshComponent* preview{};

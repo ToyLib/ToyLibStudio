@@ -3,6 +3,12 @@
 #include <optional>
 
 namespace studio::assets {
+// Empty inspectors do not require confirmation. A populated untitled asset does.
+constexpr bool NeedsSave(bool saved, bool populated, bool modified)
+{
+    return modified || (!saved && populated);
+}
+
 struct Key
 {
     fs::path game;
