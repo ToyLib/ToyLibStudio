@@ -61,3 +61,12 @@ function(add_gear_app target entry)
 endfunction()
 
 add_gear_app(GameFlowDesigner FlowDesigner "${studio_root}/FlowDesigner/Workspace.cpp")
+
+set(asset_editors
+    "${studio_root}/AssetDesigner/Workspace.cpp"
+    "${studio_root}/CharacterDesigner/CharacterDesigner.cpp"
+    "${studio_root}/ObjectDesigner/ObjectDesigner.cpp"
+    "${studio_root}/ParticleDesigner/ParticleDesigner.cpp"
+    "${studio_root}/ProjectileDesigner/ProjectileDesigner.cpp"
+    "${studio_root}/TerrainDesigner/TerrainDesigner.cpp")
+add_gear_app(AssetDesigner AssetDesigner ${asset_editors})

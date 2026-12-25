@@ -1,7 +1,6 @@
 #include "AssetDesigner/Entry.h"
 #include "AssetBrowser/Library.h"
 #include "GearUI/ImGuiSystem.h"
-#include "Launcher/AssetLaunch.h"
 #include "Render/RenderBackendState.h"
 #include "TestSupport.h"
 #include <SDL3/SDL.h>
@@ -32,8 +31,7 @@ int main(int argc, char** argv)
         CHECK(fs::is_regular_file(game / file));
         CHECK(library.Designer(game / file) == "AssetDesigner");
     }
-    toy::launcher::AssetLaunch::Current() = {game, files.front()};
-    studio::assets::AssetDesigner app;
+    studio::assets::AssetDesigner app({game, files.front()});
     auto& gui = toy::kit::gear::ImGuiSystem::Attach(app);
     CHECK(app.Initialize());
     const auto requestExit = [] {

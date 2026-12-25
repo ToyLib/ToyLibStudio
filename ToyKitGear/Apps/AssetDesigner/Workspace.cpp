@@ -3,7 +3,6 @@
 #include "Entry.h"
 #include "Editor.h"
 #include "GearUI/ImGuiSystem.h"
-#include "Launcher/AssetLaunch.h"
 #include "ToyLib.h"
 #include <imgui_stdlib.h>
 #include <map>
@@ -12,7 +11,7 @@ namespace studio::assets {
 using toy::kit::gear::Label;
 using toy::kit::gear::Tr;
 using Gui = toy::kit::gear::ImGuiSystem;
-using Launch = toy::launcher::AssetLaunch;
+
 
 static Tool Create(toy::Application& app, const Key& key)
 {
@@ -44,7 +43,7 @@ struct AssetDesigner::Workspace
 
     explicit Workspace(AssetDesigner& owner) : app(owner)
     {
-        auto launch = std::exchange(Launch::Current(), {});
+        const auto& launch = owner.launch;
         if (!launch.game.empty() && std::find(games.begin(), games.end(), launch.game) == games.end())
             games.push_back(launch.game);
         current.game = launch.game.empty() && !games.empty() ? games.front() : launch.game;
@@ -347,7 +346,7 @@ struct AssetDesigner::Workspace
     }
 };
 
-AssetDesigner::AssetDesigner() = default;
+AssetDesigner::AssetDesigner(studio::ToolRequest request) : launch(std::move(request)) {}
 AssetDesigner::~AssetDesigner() = default;
 void AssetDesigner::InitGame() { workspace = std::make_unique<Workspace>(*this); }
 void AssetDesigner::Open(const fs::path& game, const fs::path& logical)

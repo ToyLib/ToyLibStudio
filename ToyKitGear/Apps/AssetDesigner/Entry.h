@@ -1,4 +1,5 @@
 #pragma once
+#include "Common/ToolRequest.h"
 #include "Engine/Core/Application.h"
 #include <memory>
 #include <filesystem>
@@ -8,7 +9,7 @@ namespace studio::assets {
 class AssetDesigner final : public toy::Application
 {
 public:
-    AssetDesigner();
+    explicit AssetDesigner(studio::ToolRequest request = {});
     ~AssetDesigner() override;
     void Open(const std::filesystem::path& game, const std::filesystem::path& logical);
     void NewAsset(std::string_view folder);
@@ -21,6 +22,7 @@ public:
     std::filesystem::path ActiveGame() const;
     std::filesystem::path ActiveFile() const;
 private:
+    studio::ToolRequest launch;
     const char* GetGameWindowTitle() const override { return "ToyKit Asset Designer"; }
     void InitGame() override;
     void ProcessInput(const toy::InputState&) override;
