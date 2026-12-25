@@ -1,0 +1,329 @@
+#pragma once
+#include "Navigation.h"
+
+namespace flow_designer {
+struct ScenarioInspector
+{
+    Navigation& nav;
+    using View = Navigation::View;
+
+    RenameDialog renameNode;
+    void Route(toy::kit::ScenarioRoute& route)
+    {
+        const auto& registry = nav.eventPanel.Registry();
+        const std::string current = route.emission ? route.emission->event : "";
+        const auto label = route.emission ? current : route.next.empty() ? Tr("End") : route.next;
+        ImGui::SetNextItemWidth(-1);
+        if (ImGui::BeginCombo("##route", label.c_str()))
+        {
+            if (ImGui::Selectable(Label("End"), !route.emission && route.next.empty())) route = {};
+            if (ImGui::BeginMenu(Label("Event")))
+            {
+                if (auto* desc = toy::kit::gear::EventMenu(registry,current,toy::kit::EventUse::Scenario); desc && current != desc->name)
+                    route = {.emission=toy::kit::EventEmissionDesc{desc->name,toy::kit::gear::RequiredFields(*desc),{}}};
+                ImGui::EndMenu();
+            }
+            for (const auto& node : nav.Nodes())
+                if (ImGui::Selectable(("> " + node.id).c_str(),route.next == node.id)) route = {.next=node.id};
+            ImGui::EndCombo();
+        }
+        if (!route.emission) return;
+        if (auto* desc = registry.Find(route.emission->event))
+        {
+            using toy::kit::EventScope;
+            auto& emission = *route.emission;
+            const auto defaultLabel = std::string(Tr("Default")) + " (" + toy::kit::ToString(desc->defaultScope) + ")";
+            if (ImGui::BeginCombo(Label("Scope"),emission.scope ? toy::kit::ToString(*emission.scope) : defaultLabel.c_str()))
+            {
+                if (ImGui::Selectable(defaultLabel.c_str(),!emission.scope)) emission.scope.reset();
+                for (auto scope : {EventScope::Game,EventScope::Scene,EventScope::Phase,EventScope::Broadcast})
+                    if (ImGui::Selectable(toy::kit::ToString(scope),emission.scope == scope)) emission.scope = scope;
+                ImGui::EndCombo();
+            }
+            const auto scope = emission.scope.value_or(desc->defaultScope);
+            if (scope == EventScope::Self || scope == EventScope::Target)
+                toy::kit::gear::EventProblem(Tr("Requires a character address."));
+            toy::kit::gear::EditEventFields(*desc,emission.payload,true);
+        }
+        else toy::kit::gear::EventProblem(std::string(Tr("Undefined event"))+"  "+route.emission->event);
+    }
+
+    void Environment(toy::kit::ScenarioNode& node)
+    {
+        ImGui::SeparatorText(Tr("ENVIRONMENT"));
+        const auto id = node.environment.value_or("");
+        ImGui::SetNextItemWidth(-1);
+        if (ImGui::BeginCombo("##environment", id.empty() ? Tr("Keep current") : id.c_str()))
+        {
+            if (ImGui::IsWindowAppearing())
+            {
+                nav.Try([&] { nav.environments = ScanEnvironments(nav.project.game); });
+            }
+            if (ImGui::Selectable(Label("Keep current"), id.empty()))
+            {
+                node.environment.reset();
+            }
+            if (ImGui::Selectable(Label("Default"), id == "Default"))
+            {
+                node.environment = "Default";
+            }
+            for (const auto& [preset, scenes] : nav.environments)
+            {
+                std::string label = preset + "   /   ";
+                for (const auto& scene : scenes)
+                {
+                    if (scene != scenes.front())
+                    {
+                        label += ", ";
+                    }
+                    label += scene;
+                }
+                if (ImGui::Selectable(label.c_str(), id == preset))
+                {
+                    node.environment = preset;
+                }
+            }
+            if (nav.environments.empty())
+            {
+                ImGui::TextWrapped("%s", Tr("Add with F10 → Environment → + Preset."));
+            }
+            ImGui::EndCombo();
+        }
+        ImGui::SetItemTooltip("%s", Tr("Loads the chosen environment from the running scene when this line starts."));
+        if (!id.empty() && id != "Default" && !nav.environments.contains(id))
+        {
+            ImGui::TextWrapped("%s", Tr("The environment was not found."));
+        }
+    }
+
+    // 会話シーンで使うカメラの位置や注視先を編集し、ショットの見え方を調整する。
+    void Camera(toy::kit::ScenarioNode& node)
+    {
+        ImGui::Separator();
+        bool enabled = node.camera.has_value();
+        if (ImGui::Checkbox(Label("Camera"), &enabled))
+        {
+            if (enabled)
+            {
+                node.camera.emplace();
+            }
+            else
+            {
+                node.camera.reset();
+            }
+        }
+        ImGui::SetItemTooltip("%s", Tr("Lines with this off keep the previous shot."));
+        if (!enabled)
+        {
+            return;
+        }
+        ImGui::SameLine();
+        if (ImGui::SmallButton(Label("Refresh markers")))
+        {
+            nav.Try([&] { nav.cameras = CameraOptions::Scan(nav.project.game); });
+        }
+
+        auto& camera = *node.camera;
+        auto& position = camera.position;
+        const auto actor = camera.actor;
+        ImGui::TextDisabled("%s", Tr("POSITION  /  Scene Marker"));
+        ImGui::SetNextItemWidth(-1);
+        if (ImGui::BeginCombo("##position", position.empty() ? Tr("Scene Marker...") : position.c_str()))
+        {
+            for (const auto& [scene, ids] : nav.cameras.scenes)
+            {
+                ImGui::SeparatorText(scene.c_str());
+                ImGui::PushID(scene.c_str());
+                for (const auto& id : ids)
+                {
+                    if (ImGui::Selectable(id.c_str(), position == id))
+                    {
+                        position = id;
+                    }
+                }
+                ImGui::PopID();
+            }
+            if (nav.cameras.scenes.empty())
+            {
+                ImGui::TextDisabled("%s", Tr("No scene markers"));
+            }
+            ImGui::EndCombo();
+        }
+        ImGui::TextDisabled("%s", Tr("LOOK AT  /  Actor"));
+        ImGui::SetNextItemWidth(-1);
+        if (ImGui::BeginCombo("##actor", actor.empty() ? Tr("Look at actor...") : actor.c_str()))
+        {
+            for (const auto& [id, data] : nav.cameras.actors)
+            {
+                if (ImGui::Selectable((id + "  /  " + data.name).c_str(), id == actor) && id != actor)
+                {
+                    nav.cameras.ChangeActor(camera, id);
+                }
+            }
+            ImGui::EndCombo();
+        }
+        const auto it = nav.cameras.actors.find(camera.actor);
+        ImGui::TextDisabled("%s", Tr("TARGET  /  Character Marker"));
+        const auto marker = camera.marker;
+        ImGui::SetNextItemWidth(-1);
+        if (ImGui::BeginCombo("##characterMarker", marker.empty() ? Tr("No Character Marker") : marker.c_str()))
+        {
+            if (ImGui::Selectable(Label("No Character Marker"), marker.empty()))
+            {
+                camera.marker.clear();
+            }
+            if (it != nav.cameras.actors.end())
+            {
+                for (const auto& id : it->second.markers)
+                {
+                    if (ImGui::Selectable(id.c_str(), marker == id))
+                    {
+                        camera.marker = id;
+                    }
+                }
+            }
+            ImGui::EndCombo();
+        }
+        if (ImGui::TreeNode(Label("Manual IDs")))
+        {
+            ImGui::InputText(Label("Position"), &position);
+            ImGui::InputText(Label("Actor"), &camera.actor);
+            ImGui::InputText(Label("Marker"), &camera.marker);
+            ImGui::TreePop();
+        }
+        if (position.empty() || camera.actor.empty())
+        {
+            ImGui::TextWrapped("%s", Tr("Select a camera position and an actor."));
+        }
+        else if (!std::ranges::any_of(nav.cameras.scenes, [&](const auto& pair) {
+                     return std::ranges::find(pair.second, position) != pair.second.end(); }))
+        {
+            ImGui::TextWrapped("%s", Tr("The camera position is not in the list."));
+        }
+        else if (it == nav.cameras.actors.end())
+        {
+            ImGui::TextWrapped("%s", Tr("The actor ID is not in the character list."));
+        }
+        else if (!marker.empty() && std::ranges::find(it->second.markers, marker) == it->second.markers.end())
+        {
+            ImGui::TextWrapped("%s", Tr("This character has no such marker."));
+        }
+
+        float duration = camera.duration;
+        if (ImGui::DragFloat(Label("Seconds"), &duration, .01f, 0, 0, "%.2f") && std::isfinite(duration))
+        {
+            camera.duration = std::max(0.f, duration);
+        }
+        ImGui::SetItemTooltip("%s", Tr("0 s cuts instantly. A positive value blends."));
+        auto values = camera.offset;
+        ImGui::TextUnformatted(Tr("Offset"));
+        ImGui::SetNextItemWidth(-1);
+        if (ImGui::DragFloat3("##offset", values.data(), .01f, 0, 0, "%.3f") &&
+            std::ranges::all_of(values, [](float v) { return std::isfinite(v); }))
+            camera.offset = values;
+        ImGui::Separator();
+    }
+
+    void Draw()
+    {
+        auto& node = nav.Nodes()[nav.selected];
+        ImGui::PushID(nav.selected);
+        renameNode.Draw("NODE ID",node.id,[&](const std::string& id) {
+            nav.doc.data.Rename(nav.selected,id);
+        });
+        if (nav.doc.data.start == node.id)
+        {
+            ImGui::TextColored({.4f,.9f,.72f,1}, "%s", Tr("Start node"));
+        }
+        else if (ImGui::Button(Label("Set as start")))
+        {
+            nav.doc.data.start = node.id;
+        }
+        ImGui::Separator();
+        ImGui::TextDisabled("%s", Tr("SPEAKER  /  blank for narration"));
+        ImGui::SetNextItemWidth(-1);
+        ImGui::InputText("##speaker", &node.speaker);
+        ImGui::TextDisabled("%s", Tr("TEXT"));
+        ImGui::InputTextMultiline("##text", &node.text, {-1, ImGui::GetTextLineHeight() * 6});
+        Environment(node);
+        Camera(node);
+        if (node.choices.empty())
+        {
+            ImGui::TextDisabled("%s", Tr("NEXT"));
+            if (nav.focusRoute == 0) ImGui::SetScrollHereY(.15f);
+            nav.focusRoute = -1;
+            Route(node.routes.front());
+        }
+        else
+        {
+            auto& choices = node.choices;
+            int remove = -1, up = -1;
+            for (int i = 0; i < static_cast<int>(choices.size()); ++i)
+            {
+                ImGui::PushID(i);
+                ImGui::Separator();
+                ImGui::TextDisabled(Tr("CHOICE %d"), i+1);
+                if (i == nav.focusRoute)
+                {
+                    ImGui::SetScrollHereY(.15f);
+                    nav.focusRoute = -1;
+                }
+                ImGui::SameLine();
+                if (ImGui::RadioButton(Label("Default"), node.defaultChoice == i))
+                {
+                    node.defaultChoice = i;
+                }
+                ImGui::SameLine();
+                if (toy::kit::gear::editor::DangerButton(Label("Remove"), {}, true))
+                {
+                    remove = i;
+                }
+                if (i > 0)
+                {
+                    ImGui::SameLine();
+                    if (ImGui::SmallButton(Label("Up")))
+                    {
+                        up = i;
+                    }
+                }
+                ImGui::SetNextItemWidth(-1);
+                ImGui::InputText("##choice", &choices[i]);
+                Route(node.routes[i]);
+                ImGui::PopID();
+            }
+            if (up > 0)
+            {
+                nav.doc.data.MoveChoiceUp(nav.selected, up);
+            }
+            if (remove >= 0)
+            {
+                nav.doc.data.RemoveChoice(nav.selected, remove);
+            }
+        }
+        if (ImGui::Button(Label("+ Choice")))
+        {
+            nav.doc.data.AddChoice(nav.selected);
+        }
+        ImGui::Spacing();
+        ImGui::Separator();
+        if (toy::kit::gear::editor::DangerButton(Label("Delete node")))
+        {
+            ImGui::OpenPopup(Label("Delete?"));
+        }
+        if (ImGui::BeginPopup(Label("Delete?")))
+        {
+            if (ImGui::Button(Label("Confirm delete")))
+            {
+                nav.Try([&] {
+                    nav.doc.data.Remove(nav.selected);
+                    nav.positions.erase(nav.positions.begin() + nav.selected);
+                    nav.Select(nav.doc.data.Find(nav.doc.data.start));
+                });
+                ImGui::CloseCurrentPopup();
+            }
+            ImGui::EndPopup();
+        }
+        ImGui::PopID();
+    }
+};
+} // namespace flow_designer
