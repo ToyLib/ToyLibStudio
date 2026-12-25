@@ -63,6 +63,72 @@ PhaseDocument ReadPhases(const std::filesystem::path& file)
     return ParsePhases(std::string(std::istreambuf_iterator<char>(input), {}));
 }
 
+void PhaseDefinition::SetState(const std::string& id, SpawnerState state)
+{
+    if (state == SpawnerState::Inactive) spawners.erase(id);
+    else spawners[id] = state;
+}
+
+void PhaseDefinition::SetState(const std::string& id, NPCState state)
+{
+    if (state == NPCState::Absent) npcs.erase(id);
+    else npcs[id] = state;
+}
+
+void PhaseDocument::Rename(std::string from, std::string to)
+{
+    if (from == to) return;
+    if (to.find_first_not_of(" \t\n\r") == std::string::npos || phases.contains(to))
+        throw std::invalid_argument("Enter a unique phase ID.");
+    phases.emplace(to, std::move(phases.at(from)));
+    phases.erase(from);
+    if (initial == from) initial = to;
+    for (auto& [id, phase] : phases)
+        for (auto& route : phase.transitions)
+            if (route.next == from) route.next = to;
+}
+
+void PhaseDocument::Remove(const std::string& id)
+{
+    if (initial == id) throw std::invalid_argument("Choose another initial phase first.");
+    for (const auto& [name, phase] : phases)
+        for (const auto& route : phase.transitions)
+            if (name != id && route.next == id)
+                throw std::invalid_argument("Remove the incoming transition from " + name);
+    phases.erase(id);
+}
+
+std::string PhasesJson(const PhaseDocument& document)
+{
+    document.Validate();
+    Json root{{"initial", document.initial}};
+    for (const auto& [id, phase] : document.phases)
+    {
+        auto& value = root["phases"][id] = Json::object();
+        auto write = [&](const char* key, const auto& states, const auto& names) {
+            for (const auto& [target, state] : states)
+                for (const auto& [name, candidate] : names)
+                    if (state == candidate) value[key][target] = name;
+        };
+        write("spawners", phase.spawners, SpawnerStates);
+        write("npcs", phase.npcs, NPCStates);
+        for (const auto& talk : phase.events)
+        {
+            value["events"].push_back({{"trigger","Talk"}, {"target",talk.target},
+                {"scenario",talk.scenario}, {"playerRole",talk.playerRole}, {"prompt",talk.prompt},
+                {"radius",talk.radius}, {"requireGrounded",talk.requireGrounded}});
+        }
+        for (const auto& route : phase.transitions)
+        {
+            Json item{{"next",route.next}};
+            if (route.enemyDefeats) item["enemyDefeats"] = *route.enemyDefeats;
+            else item["signal"] = route.signal;
+            value["transitions"].push_back(std::move(item));
+        }
+    }
+    return root.dump(2);
+}
+
 PhaseDocument ParsePhases(const std::string& json)
 {
     const auto root = Json::parse(json);
@@ -97,21 +163,17 @@ PhaseDocument ParsePhases(const std::string& json)
             if (route.contains("signal"))
             {
                 CheckKeys(route, {"signal", "next"});
-                if (!phase.signals.emplace(Name(route, "signal"), next).second)
-                {
-                    throw std::invalid_argument("duplicate signal in " + id);
-                }
+                phase.transitions.push_back({next, Name(route, "signal"), {}});
             }
             else
             {
                 CheckKeys(route, {"enemyDefeats", "next"});
                 const auto& count = route.at("enemyDefeats");
-                if (!count.is_number_integer() || count < 1 || count > std::numeric_limits<int>::max() || phase.defeatCount)
+                if (!count.is_number_integer() || count < 1 || count > std::numeric_limits<int>::max())
                 {
                     throw std::invalid_argument("invalid or duplicate enemyDefeats in " + id);
                 }
-                phase.defeatCount = count.get<int>();
-                phase.defeatTarget = next;
+                phase.transitions.push_back({next, {}, count.get<int>()});
             }
         }
     }
@@ -131,17 +193,20 @@ void PhaseDocument::Validate() const
         {
             throw std::invalid_argument("empty phase ID");
         }
-        if (phase.defeatCount < 0 ||
-            (phase.defeatCount == 0 ? !phase.defeatTarget.empty() : !phases.contains(phase.defeatTarget)))
+        std::set<std::string> signals;
+        bool hasDefeat = false;
+        for (const auto& route : phase.transitions)
         {
-            throw std::invalid_argument("invalid defeat transition in " + id);
-        }
-        for (const auto& [signal, next] : phase.signals)
-        {
-            if (signal.empty() || !phases.contains(next))
+            if (!phases.contains(route.next))
+                throw std::invalid_argument("invalid transition in " + id + " -> " + route.next);
+            if (route.enemyDefeats)
             {
-                throw std::invalid_argument("invalid signal transition in " + id + ": " + signal + " -> " + next);
+                if (hasDefeat || *route.enemyDefeats < 1 || !route.signal.empty())
+                    throw std::invalid_argument("invalid defeat transition in " + id);
+                hasDefeat = true;
             }
+            else if (route.signal.empty() || !signals.insert(route.signal).second)
+                throw std::invalid_argument("invalid signal transition in " + id + ": " + route.signal);
         }
         auto validateStates = [&](const auto& states, const auto& choices) {
             for (const auto& [target, state] : states)
@@ -229,13 +294,13 @@ bool PhaseController::EmitSignal(const std::string& signal)
     {
         return false;
     }
-    const auto& routes = mDocument.phases.at(mCurrent).signals;
-    auto it = routes.find(signal);
-    if (it == routes.end())
+    const auto& routes = mDocument.phases.at(mCurrent).transitions;
+    auto it = std::ranges::find(routes, signal, &PhaseTransition::signal);
+    if (signal.empty() || it == routes.end())
     {
         return false;
     }
-    Transition(it->second);
+    Transition(it->next);
     return true;
 }
 
@@ -244,9 +309,13 @@ void PhaseController::EnemyDefeated()
     if (!mCurrent.empty())
     {
         const auto& phase = mDocument.phases.at(mCurrent);
-        if (phase.defeatCount && ++mDefeated == phase.defeatCount)
+        for (const auto& route : phase.transitions)
         {
-            Transition(phase.defeatTarget);
+            if (route.enemyDefeats)
+            {
+                if (++mDefeated == *route.enemyDefeats) Transition(route.next);
+                return;
+            }
         }
     }
 }

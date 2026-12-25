@@ -1,6 +1,7 @@
 #pragma once
 
-#include "json.hpp"
+#include <optional>
+#include "KitPhase/PhaseDesc.h"
 #include "KitScenario/ScenarioPlayer.h"
 #include <filesystem>
 #include <map>
@@ -9,7 +10,6 @@
 
 namespace scenario_designer {
 namespace fs = std::filesystem;
-using Json = nlohmann::json;
 
 // プリセット ID ごとに、それを持つシーン名を列挙する。
 using EnvironmentOptions = std::map<std::string, std::vector<std::string>>;
@@ -25,7 +25,7 @@ struct CameraOptions
     std::map<std::string, std::vector<std::string>> scenes;
     std::map<std::string, Actor> actors;
     static CameraOptions Scan(const fs::path& assets);
-    void ChangeActor(Json& lookAt, const std::string& id) const;
+    void ChangeActor(toy::kit::ScenarioCamera& lookAt, const std::string& id) const;
 };
 
 struct Entry
@@ -41,43 +41,33 @@ std::vector<Entry> Scan(const fs::path& root);
 struct PhaseDraft
 {
     fs::path file;
-    Json data, baseline;
+    toy::kit::PhaseDocument data, baseline;
+    std::optional<std::string> source;
     std::vector<std::string> npcs, spawners;
     bool missingIDs = false;
-    std::vector<std::string> UnknownTargets(const Json& phase, bool enemy) const;
-    static void SetState(Json& phase, bool enemy, const std::string& id, const std::string& state);
-
+    std::vector<std::string> UnknownTargets(const toy::kit::PhaseDefinition& phase, bool enemy) const;
     void Open(const fs::path& scene);
     void Save(const std::vector<Entry>& scenarios);
     bool Dirty() const { return data != baseline; }
-    void Rename(const std::string& from, const std::string& to);
-    void Remove(const std::string& id);
 };
 
-// 元の JSON を編集し、ランタイムが参照しないフィールドも保存する。
 struct Document
 {
     fs::path file;
-    Json data, baseline;
+    toy::kit::ScenarioDocument data, baseline;
+    std::optional<std::string> source;
 
     void New(const fs::path& root, const std::string& eventID);
     void Open(const fs::path& path);
     void Save();
     bool Dirty() const { return data != baseline; }
-    int Find(const std::string& id) const;
-    int Add();
-    void Rename(int index, const std::string& id);
-    void Remove(int index);
-    void AddChoice(int index);
-    void MoveChoiceUp(int index, int choice);
-    void RemoveChoice(int index, int choice);
 };
 
 // 編集中のデータを検証したスナップショット。ゲームへの通知は行わない。
 class Preview
 {
 public:
-    void Start(const Json& data, const std::string& from = {});
+    void Start(const toy::kit::ScenarioDocument& data, const std::string& from = {});
     void Advance(size_t choice = 0);
     void Back();
     void Restart();

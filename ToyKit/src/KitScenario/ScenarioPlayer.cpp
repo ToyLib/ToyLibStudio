@@ -89,11 +89,11 @@ std::string ScenarioLine::Message() const
     return speaker.empty() ? text : speaker + "「" + text + "」";
 }
 
-ScenarioDesc ParseScenario(const std::string& json)
+static ScenarioDocument DecodeScenario(const std::string& json)
 {
     const auto root = Json::parse(json);
     detail::CheckKeys(root, {"eventID", "start", "nodes"});
-    ScenarioDesc result;
+    ScenarioDocument result;
     result.eventID = Required(root, "eventID");
     result.start = Required(root, "start");
     for (const auto& item : root.at("nodes").get_ref<const Json::array_t&>())
@@ -102,12 +102,15 @@ ScenarioDesc ParseScenario(const std::string& json)
         detail::CheckKeys(item, {"id", "speaker", "text", "environment", "camera", "choices",
                                  "next", "signal", "defaultChoice", "editorPos"});
         const auto id = Required(item, "id");
-        auto [it, inserted] = result.lines.try_emplace(id);
-        if (!inserted)
+        auto& line = result.nodes.emplace_back();
+        line.id = id;
+        if (item.contains("editorPos"))
         {
-            throw std::runtime_error("Duplicate scenario node: " + id);
+            const auto& pos = item.at("editorPos");
+            if (!pos.is_array() || pos.size() != 2 || !pos[0].is_number() || !pos[1].is_number())
+                throw std::invalid_argument("Invalid editorPos: " + id);
+            line.editorPos = pos.get<std::array<float, 2>>();
         }
-        auto& line = it->second;
         line.speaker = item.value("speaker", "");
         line.text = Required(item, "text");
         if (item.contains("environment"))
@@ -152,8 +155,174 @@ ScenarioDesc ParseScenario(const std::string& json)
             line.defaultChoice = index.get<int>();
         }
     }
+    return result;
+}
+
+ScenarioDesc ScenarioDocument::Build() const
+{
+    ScenarioDesc result{eventID, start, {}};
+    for (const auto& node : nodes)
+    {
+        if (node.editorPos && (!std::isfinite((*node.editorPos)[0]) || !std::isfinite((*node.editorPos)[1])))
+            throw std::invalid_argument("Invalid editorPos: " + node.id);
+        if (!result.lines.emplace(node.id, node).second)
+            throw std::runtime_error("Duplicate scenario node: " + node.id);
+    }
     result.Validate();
     return result;
+}
+
+ScenarioDesc ParseScenario(const std::string& json)
+{
+    return DecodeScenario(json).Build();
+}
+
+ScenarioDocument ParseScenarioDocument(const std::string& json)
+{
+    auto document = DecodeScenario(json);
+    document.Build();
+    return document;
+}
+
+std::string ScenarioJson(const ScenarioDocument& document)
+{
+    document.Build();
+    Json root{{"eventID", document.eventID}, {"start", document.start}};
+    auto writeRoute = [](Json& item, const ScenarioRoute& route) {
+        if (!route.next.empty()) item["next"] = route.next;
+        if (!route.signal.empty()) item["signal"] = route.signal;
+    };
+    for (const auto& node : document.nodes)
+    {
+        Json item{{"id", node.id}, {"text", node.text}};
+        if (!node.speaker.empty()) item["speaker"] = node.speaker;
+        if (node.editorPos) item["editorPos"] = *node.editorPos;
+        if (node.environment) item["environment"]["id"] = *node.environment;
+        if (node.camera)
+        {
+            const auto& camera = *node.camera;
+            Json look{{"actor", camera.actor}, {"offset", camera.offset}};
+            if (!camera.marker.empty()) look["marker"] = camera.marker;
+            item["camera"] = {{"position", camera.position}, {"lookAt", look}, {"duration", camera.duration}};
+        }
+        if (node.choices.empty()) writeRoute(item, node.routes.front());
+        else
+        {
+            item["defaultChoice"] = node.defaultChoice;
+            for (size_t i = 0; i < node.choices.size(); ++i)
+            {
+                Json choice{{"text", node.choices[i]}};
+                writeRoute(choice, node.routes[i]);
+                item["choices"].push_back(std::move(choice));
+            }
+        }
+        root["nodes"].push_back(std::move(item));
+    }
+    return root.dump(2);
+}
+
+int ScenarioDocument::Find(const std::string& id) const
+{
+    for (int i = 0; i < static_cast<int>(nodes.size()); ++i)
+    {
+        if (nodes[i].id == id)
+        {
+            return i;
+        }
+    }
+    return -1;
+}
+
+int ScenarioDocument::Add()
+{
+    int n = 1;
+    while (Find("node" + std::to_string(n)) >= 0)
+    {
+        ++n;
+    }
+    auto& node = nodes.emplace_back();
+    node.id = "node" + std::to_string(n);
+    node.routes.emplace_back();
+    return static_cast<int>(nodes.size()) - 1;
+}
+
+void ScenarioDocument::Rename(int index, const std::string& id)
+{
+    auto& current = nodes.at(index).id;
+    if (current == id)
+    {
+        return;
+    }
+    if (id.empty() || Find(id) >= 0)
+    {
+        throw std::runtime_error("Enter a unique, non-empty node ID.");
+    }
+    if (start == current)
+    {
+        start = id;
+    }
+    for (auto& node : nodes)
+    {
+        for (auto& route : node.routes)
+            if (route.next == current) route.next = id;
+    }
+    current = id;
+}
+
+void ScenarioDocument::Remove(int index)
+{
+    const auto id = nodes.at(index).id;
+    if (start == id)
+    {
+        throw std::runtime_error("Set another start node first.");
+    }
+    for (const auto& node : nodes)
+    {
+        if (node.id == id)
+        {
+            continue;
+        }
+        for (const auto& route : node.routes)
+            if (route.next == id)
+                throw std::runtime_error("Disconnect the link from " + node.id + " first.");
+    }
+    nodes.erase(nodes.begin() + index);
+}
+
+void ScenarioDocument::AddChoice(int index)
+{
+    auto& node = nodes.at(index);
+    if (!node.choices.empty()) node.routes.emplace_back();
+    node.choices.emplace_back();
+}
+
+void ScenarioDocument::MoveChoiceUp(int index, int choice)
+{
+    auto& node = nodes.at(index);
+    auto& choices = node.choices;
+    choices.at(choice).swap(choices.at(choice - 1));
+    std::swap(node.routes.at(choice), node.routes.at(choice - 1));
+    const int selected = node.defaultChoice;
+    if (selected == choice)
+    {
+        node.defaultChoice = choice - 1;
+    }
+    else if (selected == choice - 1)
+    {
+        node.defaultChoice = choice;
+    }
+}
+
+void ScenarioDocument::RemoveChoice(int index, int choice)
+{
+    auto& node = nodes.at(index);
+    auto& choices = node.choices;
+    if (choice < 0 || static_cast<size_t>(choice) >= choices.size())
+        throw std::out_of_range("Invalid choice");
+    choices.erase(choices.begin() + choice);
+    if (!choices.empty()) node.routes.erase(node.routes.begin() + choice);
+    if (node.defaultChoice == choice) node.defaultChoice = 0;
+    else if (node.defaultChoice > choice) --node.defaultChoice;
 }
 
 void ScenarioDesc::Validate() const

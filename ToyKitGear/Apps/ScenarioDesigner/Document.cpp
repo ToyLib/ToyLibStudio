@@ -71,41 +71,45 @@ CameraOptions CameraOptions::Scan(const fs::path& assets)
     return options;
 }
 
-void CameraOptions::ChangeActor(Json& lookAt, const std::string& id) const
+void CameraOptions::ChangeActor(toy::kit::ScenarioCamera& lookAt, const std::string& id) const
 {
-    lookAt["actor"] = id;
+    lookAt.actor = id;
     const auto it = actors.find(id);
-    if (it != actors.end() && lookAt.contains("marker"))
+    if (it != actors.end() && !lookAt.marker.empty())
     {
         const auto& markers = it->second.markers;
-        if (std::ranges::find(markers, lookAt.at("marker").get<std::string>()) == markers.end())
+        if (std::ranges::find(markers, lookAt.marker) == markers.end())
         {
-            lookAt.erase("marker");
+            lookAt.marker.clear();
         }
     }
 }
 
 namespace {
-Json Read(const fs::path& file)
+std::string Read(const fs::path& file)
 {
     std::ifstream input(file, std::ios::binary);
     if (!input)
     {
         throw std::runtime_error("Cannot open scenario");
     }
-    return Json::parse(input);
+    return std::string(std::istreambuf_iterator<char>(input), {});
 }
 
-void TransferRoute(Json& from, Json& to)
+void SaveDocument(const fs::path& file, std::optional<std::string>& source, std::string output, bool dirty)
 {
-    for (const auto* key : {"next", "signal"})
+    using Json = nlohmann::json;
+    if (source)
     {
-        if (from.contains(key))
-        {
-            to[key] = from.at(key);
-            from.erase(key);
-        }
+        const auto current = Read(file);
+        if (current != *source && Json::parse(current) != Json::parse(*source))
+            throw std::runtime_error("File changed on disk. Reload before saving.");
     }
+    if (!dirty) return;
+    const auto json = Json::parse(output);
+    if (!(source ? JsonHelper::ReplaceWithBackup(file, json) : JsonHelper::CreateNewFile(file, json)))
+        throw std::runtime_error("Backup or save failed: " + file.string());
+    source = std::move(output);
 }
 } // namespace
 
@@ -173,191 +177,35 @@ void Document::New(const fs::path& root, const std::string& eventID)
 {
     CheckNew(root, eventID);
     file = root / (eventID + ".json");
-    baseline = nullptr;
-    data = {{"eventID", eventID}, {"start", "start"},
-            {"nodes", Json::array({{{"id", "start"}, {"text", ""}}})}};
+    baseline = {};
+    source.reset();
+    data = {};
+    data.eventID = eventID;
+    data.start = "start";
+    auto& node = data.nodes.emplace_back();
+    node.id = data.start;
+    node.routes.emplace_back();
 }
 
 void Document::Open(const fs::path& path)
 {
     auto json = Read(path);
-    toy::kit::ParseScenario(json.dump());
+    auto parsed = toy::kit::ParseScenarioDocument(json);
     file = path;
-    data = baseline = std::move(json);
+    source = std::move(json);
+    data = baseline = std::move(parsed);
 }
 
 void Document::Save()
 {
-    toy::kit::ParseScenario(data.dump());
-    if (baseline.is_null())
-    {
-        CheckNew(file.parent_path(), data.at("eventID").get<std::string>());
-        if (!JsonHelper::CreateNewFile(file, data))
-        {
-            throw std::runtime_error("Could not create the scenario file.");
-        }
-        baseline = data;
-        return;
-    }
-    if (Read(file) != baseline)
-    {
-        throw std::runtime_error("File changed on disk. Reload before saving.");
-    }
-    if (Dirty() && !JsonHelper::ReplaceWithBackup(file, data))
-    {
-        throw std::runtime_error("Backup or save failed");
-    }
+    if (!source) CheckNew(file.parent_path(), data.eventID);
+    SaveDocument(file, source, toy::kit::ScenarioJson(data), Dirty());
     baseline = data;
 }
 
-int Document::Find(const std::string& id) const
+void Preview::Start(const toy::kit::ScenarioDocument& data, const std::string& from)
 {
-    const auto& nodes = data.at("nodes");
-    for (int i = 0; i < static_cast<int>(nodes.size()); ++i)
-    {
-        if (nodes[i].at("id") == id)
-        {
-            return i;
-        }
-    }
-    return -1;
-}
-
-int Document::Add()
-{
-    int n = 1;
-    while (Find("node" + std::to_string(n)) >= 0)
-    {
-        ++n;
-    }
-    auto& nodes = data.at("nodes");
-    nodes.push_back({{"id", "node" + std::to_string(n)}, {"text", ""}});
-    return static_cast<int>(nodes.size()) - 1;
-}
-
-void Document::Rename(int index, const std::string& id)
-{
-    auto& nodes = data.at("nodes");
-    auto& current = nodes.at(index).at("id").get_ref<std::string&>();
-    if (current == id)
-    {
-        return;
-    }
-    if (id.empty() || Find(id) >= 0)
-    {
-        throw std::runtime_error("Enter a unique, non-empty node ID.");
-    }
-    if (data.at("start") == current)
-    {
-        data["start"] = id;
-    }
-    for (auto& node : nodes)
-    {
-        if (node.value("next", "") == current)
-        {
-            node["next"] = id;
-        }
-        if (node.contains("choices"))
-        {
-            for (auto& choice : node["choices"])
-            {
-                if (choice.value("next", "") == current)
-                {
-                    choice["next"] = id;
-                }
-            }
-        }
-    }
-    current = id;
-}
-
-void Document::Remove(int index)
-{
-    auto& nodes = data.at("nodes");
-    const auto id = nodes.at(index).at("id").get<std::string>();
-    if (data.at("start") == id)
-    {
-        throw std::runtime_error("Set another start node first.");
-    }
-    for (const auto& node : nodes)
-    {
-        if (node.at("id") == id)
-        {
-            continue;
-        }
-        auto check = [&](const Json& route) {
-            if (route.value("next", "") == id)
-            {
-                throw std::runtime_error("Disconnect the link from " + node.at("id").get<std::string>() + " first.");
-            }
-        };
-        check(node);
-        if (node.contains("choices"))
-        {
-            for (const auto& choice : node.at("choices"))
-            {
-                check(choice);
-            }
-        }
-    }
-    nodes.erase(nodes.begin() + index);
-}
-
-void Document::AddChoice(int index)
-{
-    auto& node = data.at("nodes").at(index);
-    Json choice = {{"text", ""}};
-    if (!node.contains("choices"))
-    {
-        TransferRoute(node, choice);
-    }
-    node["choices"].push_back(std::move(choice));
-}
-
-void Document::MoveChoiceUp(int index, int choice)
-{
-    auto& node = data.at("nodes").at(index);
-    auto& choices = node.at("choices");
-    choices.at(choice).swap(choices.at(choice - 1));
-    const int selected = node.value("defaultChoice", 0);
-    if (selected == choice)
-    {
-        node["defaultChoice"] = choice - 1;
-    }
-    else if (selected == choice - 1)
-    {
-        node["defaultChoice"] = choice;
-    }
-}
-
-void Document::RemoveChoice(int index, int choice)
-{
-    auto& node = data.at("nodes").at(index);
-    auto& choices = node.at("choices");
-    if (choices.size() == 1)
-    {
-        TransferRoute(choices.at(choice), node);
-        node.erase("choices");
-        node.erase("defaultChoice");
-    }
-    else
-    {
-        choices.erase(choices.begin() + choice);
-        const int selected = node.value("defaultChoice", 0);
-        if (selected == choice)
-        {
-            node.erase("defaultChoice");
-        }
-        else if (selected > choice)
-        {
-            node["defaultChoice"] = selected - 1;
-        }
-    }
-}
-
-void Preview::Start(const Json& data, const std::string& from)
-{
-    auto parsed = toy::kit::ParseScenario(data.dump());
+    auto parsed = data.Build();
     if (!from.empty() && !parsed.lines.contains(from))
     {
         throw std::runtime_error("Unknown preview node: " + from);
@@ -432,110 +280,40 @@ void PhaseDraft::Open(const fs::path& scene)
     ReadPlacementIDs(draft, scene);
     if (fs::exists(draft.file))
     {
-        draft.data = Read(draft.file);
-        toy::kit::ParsePhases(draft.data.dump());
+        draft.source = Read(draft.file);
+        draft.data = toy::kit::ParsePhases(*draft.source);
         draft.baseline = draft.data;
     }
     else
     {
-        draft.data = {{"initial", "Start"}, {"phases", {{"Start", Json::object()}}}};
+        draft.data.initial = "Start";
+        draft.data.phases.try_emplace("Start");
     }
     *this = std::move(draft);
 }
 
-void PhaseDraft::Rename(const std::string& from, const std::string& to)
-{
-    auto& phases = data.at("phases");
-    if (from == to)
-    {
-        return;
-    }
-    if (to.find_first_not_of(" \t\n\r") == std::string::npos || phases.contains(to))
-    {
-        throw std::invalid_argument("Enter a unique phase ID.");
-    }
-    phases[to] = phases.at(from);
-    phases.erase(from);
-    if (data.at("initial") == from)
-    {
-        data["initial"] = to;
-    }
-    for (auto& phase : phases)
-    {
-        if (phase.contains("transitions"))
-        {
-            for (auto& route : phase.at("transitions"))
-            {
-                if (route.at("next") == from)
-                {
-                    route["next"] = to;
-                }
-            }
-        }
-    }
-}
-
-void PhaseDraft::Remove(const std::string& id)
-{
-    if (data.at("initial") == id)
-    {
-        throw std::invalid_argument("Choose another initial phase first.");
-    }
-    for (const auto& [name, phase] : data.at("phases").items())
-    {
-        if (name != id && phase.contains("transitions"))
-        {
-            for (const auto& route : phase.at("transitions"))
-            {
-                if (route.at("next") == id)
-                {
-                    throw std::invalid_argument("Remove the incoming transition from " + name);
-                }
-            }
-        }
-    }
-    data.at("phases").erase(id);
-}
-
-std::vector<std::string> PhaseDraft::UnknownTargets(const Json& phase, bool enemy) const
+std::vector<std::string> PhaseDraft::UnknownTargets(const toy::kit::PhaseDefinition& phase, bool enemy) const
 {
     std::vector<std::string> result;
     const auto& ids = enemy ? spawners : npcs;
-    auto states = phase.find(enemy ? "spawners" : "npcs");
-    if (states != phase.end())
-    {
-        for (const auto& [id, state] : states->items())
-        {
+    auto collect = [&](const auto& states) {
+        for (const auto& [id, state] : states)
             if (std::find(ids.begin(), ids.end(), id) == ids.end()) result.push_back(id);
-        }
-    }
+    };
+    if (enemy) collect(phase.spawners);
+    else collect(phase.npcs);
     return result;
-}
-
-void PhaseDraft::SetState(Json& phase, bool enemy, const std::string& id, const std::string& state)
-{
-    const auto* key = enemy ? "spawners" : "npcs";
-    if (state == (enemy ? "Inactive" : "Absent"))
-    {
-        if (phase.contains(key))
-        {
-            phase.at(key).erase(id);
-            if (phase.at(key).empty()) phase.erase(key);
-        }
-        return;
-    }
-    phase[key][id] = state;
 }
 
 void PhaseDraft::Save(const std::vector<Entry>& scenarios)
 {
-    const auto parsed = toy::kit::ParsePhases(data.dump());
+    auto output = toy::kit::PhasesJson(data);
     PhaseDraft current;
     ReadPlacementIDs(current, file.parent_path());
     if (current.missingIDs)
         throw std::invalid_argument("Set Spawner ID and NPC Target ID in Layout Designer before saving.");
-    parsed.ValidateTargets(current.spawners, current.npcs);
-    for (const auto& [id, phase] : parsed.phases)
+    data.ValidateTargets(current.spawners, current.npcs);
+    for (const auto& [id, phase] : data.phases)
     {
         for (const auto& talk : phase.events)
         {
@@ -547,15 +325,7 @@ void PhaseDraft::Save(const std::vector<Entry>& scenarios)
             }
         }
     }
-    if (!baseline.is_null() && Read(file) != baseline)
-    {
-        throw std::runtime_error("File changed on disk. Reload before saving.");
-    }
-    if (Dirty() && !(baseline.is_null() ? JsonHelper::CreateNewFile(file, data)
-                                       : JsonHelper::ReplaceWithBackup(file, data)))
-    {
-        throw std::runtime_error("Could not save Phases.json");
-    }
+    SaveDocument(file, source, std::move(output), Dirty());
     baseline = data;
 }
 } // namespace scenario_designer

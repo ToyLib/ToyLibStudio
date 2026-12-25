@@ -176,15 +176,15 @@ void EnvironmentPresets()
 
     scenario_designer::Document draft;
     draft.New(root / "KitGear/Scenarios", "Dusk");
-    auto& node = draft.data["nodes"][0];
-    node["text"] = "Good evening";
-    node["environment"]["id"] = "Night";
+    auto& node = draft.data.nodes[0];
+    node.text = "Good evening";
+    node.environment = "Night";
     draft.Save();
     CHECK(LoadScenario(draft.file).lines.at("start").environment == "Night");
-    node["environment"]["id"] = "Default";
+    node.environment = "Default";
     draft.Save();
     CHECK(LoadScenario(draft.file).lines.at("start").environment == "Default");
-    node.erase("environment");
+    node.environment.reset();
     draft.Save();
     CHECK(!LoadScenario(draft.file).lines.at("start").environment);
     fs::remove_all(root);

@@ -20,36 +20,15 @@ namespace scenario_designer {
 using studio::Utf8;
 
 namespace {
-std::string& String(Json& item, const char* key)
+std::string Destination(const toy::kit::ScenarioRoute& route)
 {
-    return item.at(key).get_ref<std::string&>();
-}
-
-void OptionalText(Json& item, const char* key, const char* label)
-{
-    auto value = item.value(key, "");
-    if (ImGui::InputText(label, &value))
+    if (!route.next.empty())
     {
-        if (value.empty())
-        {
-            item.erase(key);
-        }
-        else
-        {
-            item[key] = value;
-        }
+        return " > " + route.next;
     }
-}
-
-std::string Destination(const Json& route)
-{
-    if (route.contains("next"))
+    if (!route.signal.empty())
     {
-        return " > " + route.value("next", "");
-    }
-    if (route.contains("signal"))
-    {
-        return " ! " + route.value("signal", "");
+        return " ! " + route.signal;
     }
     return Tr(" / End");
 }
@@ -66,7 +45,7 @@ struct ScenarioDesigner::Workspace
     bool phaseMode = false;
     CameraOptions cameras;
     EnvironmentOptions environments;
-    std::string status, rename, filter;
+    std::string status, rename, filter, pendingSignal;
     bool error = false;
     int selected = 0;
     std::vector<ImVec2> positions;
@@ -122,24 +101,24 @@ struct ScenarioDesigner::Workspace
         }
     }
 
-    Json& Nodes() { return doc.data.at("nodes"); }
+    auto& Nodes() { return doc.data.nodes; }
 
     void Select(int index)
     {
         selected = index;
-        rename = String(Nodes()[index], "id");
+        rename = Nodes()[index].id;
     }
 
     float Height(int index)
     {
         auto& node = Nodes()[index];
-        return 98.f + 26.f * (node.contains("choices") ? node["choices"].size() : 1);
+        return 98.f + 26.f * (!node.choices.empty() ? node.choices.size() : 1);
     }
 
     void Arrange()
     {
         positions.assign(Nodes().size(), {-1, -1});
-        std::vector<int> level{doc.Find(String(doc.data, "start"))};
+        std::vector<int> level{doc.data.Find(doc.data.start)};
         std::vector<bool> seen(Nodes().size());
         seen[level.front()] = true;
         float y = 0;
@@ -152,12 +131,12 @@ struct ScenarioDesigner::Workspace
                 positions[i] = {x, y};
                 x += 326;
                 height = std::max(height, Height(i));
-                auto enqueue = [&](Json& route) {
-                    if (!route.contains("next"))
+                auto enqueue = [&](toy::kit::ScenarioRoute& route) {
+                    if (route.next.empty())
                     {
                         return;
                     }
-                    int target = doc.Find(String(route, "next"));
+                    int target = doc.data.Find(route.next);
                     if (target < 0 || seen[target])
                     {
                         return;
@@ -166,17 +145,7 @@ struct ScenarioDesigner::Workspace
                     next.push_back(target);
                 };
                 auto& node = Nodes()[i];
-                if (node.contains("choices"))
-                {
-                    for (auto& choice : node["choices"])
-                    {
-                        enqueue(choice);
-                    }
-                }
-                else
-                {
-                    enqueue(node);
-                }
+                for (auto& route : node.routes) enqueue(route);
             }
             y += height + 42;
             level = std::move(next);
@@ -196,20 +165,17 @@ struct ScenarioDesigner::Workspace
     void Open(const fs::path& path)
     {
         doc.Open(path);
-        Select(doc.Find(String(doc.data, "start")));
+        Select(doc.data.Find(doc.data.start));
         Arrange();
         for (int i = 0; i < static_cast<int>(positions.size()); ++i)
         {
             auto& node = Nodes()[i];
-            if (!node.contains("editorPos"))
+            if (!node.editorPos)
             {
                 continue;
             }
-            const auto& pos = node["editorPos"];
-            if (pos.is_array() && pos.size() == 2 && pos[0].is_number() && pos[1].is_number())
-            {
-                positions[i] = {pos[0].get<float>(), pos[1].get<float>()};
-            }
+            const auto& pos = *node.editorPos;
+            positions[i] = {pos[0], pos[1]};
         }
         Focus();
     }
@@ -259,11 +225,11 @@ struct ScenarioDesigner::Workspace
     void Save()
     {
         Try([&] {
-            if (String(Nodes()[selected], "id") != rename)
+            if (Nodes()[selected].id != rename)
             {
-                doc.Rename(selected, rename);
+                doc.data.Rename(selected, rename);
             }
-            const bool creating = doc.baseline.is_null();
+            const bool creating = !doc.source;
             doc.Save();
             if (creating)
             {
@@ -343,9 +309,9 @@ struct ScenarioDesigner::Workspace
             }
             ImGui::PopID();
         }
-        if (!doc.file.empty() && doc.baseline.is_null())
+        if (!doc.file.empty() && !doc.source)
         {
-            ImGui::TextColored({.4f,.9f,.75f,1}, "%s  *", String(doc.data, "eventID").c_str());
+            ImGui::TextColored({.4f,.9f,.75f,1}, "%s  *", doc.data.eventID.c_str());
         }
         else if (entries.empty())
         {
@@ -360,7 +326,7 @@ struct ScenarioDesigner::Workspace
         for (int i = 0; i < static_cast<int>(Nodes().size()); ++i)
         {
             ImGui::PushID(i);
-            if (ImGui::Selectable(String(Nodes()[i], "id").c_str(), selected == i))
+            if (ImGui::Selectable(Nodes()[i].id.c_str(), selected == i))
             {
                 Select(i);
                 Focus();
@@ -369,48 +335,57 @@ struct ScenarioDesigner::Workspace
         }
     }
 
-    void Route(Json& route)
+    void Route(toy::kit::ScenarioRoute& route)
     {
-        bool signal = route.contains("signal");
-        const auto label = signal ? "Signal" : route.value("next", "End");
+        const bool signal = !route.signal.empty();
+        bool editSignal = false;
+        const auto label = signal ? "Signal" : (route.next.empty() ? std::string("End") : route.next);
         ImGui::SetNextItemWidth(-1);
         if (ImGui::BeginCombo("##route", label.c_str()))
         {
-            if (ImGui::Selectable(Label("End"), !signal && !route.contains("next")))
+            if (ImGui::Selectable(Label("End"), !signal && route.next.empty()))
             {
-                route.erase("signal");
-                route.erase("next");
+                route.signal.clear();
+                route.next.clear();
             }
-            if (ImGui::Selectable(Label("Signal"), signal))
-            {
-                route.erase("next");
-                if (!signal)
-                {
-                    route["signal"] = "";
-                }
-            }
+            editSignal = ImGui::Selectable(Label("Signal"), signal);
             for (auto& node : Nodes())
             {
-                auto& id = String(node, "id");
-                if (ImGui::Selectable(("> " + id).c_str(), route.value("next", "") == id))
+                auto& id = node.id;
+                if (ImGui::Selectable(("> " + id).c_str(), route.next == id))
                 {
-                    route.erase("signal");
-                    route["next"] = id;
+                    route.signal.clear();
+                    route.next = id;
                 }
             }
             ImGui::EndCombo();
         }
-        if (route.contains("signal"))
+        if (editSignal)
         {
-            ImGui::SetNextItemWidth(-1);
-            ImGui::InputTextWithHint("##signal", Tr("Signal ID"), &String(route, "signal"));
+            pendingSignal = route.signal;
+            ImGui::OpenPopup("SignalName");
         }
+        if (ImGui::BeginPopup("SignalName"))
+        {
+            if (ImGui::IsWindowAppearing()) ImGui::SetKeyboardFocusHere();
+            const bool enter = ImGui::InputTextWithHint("##signal", Tr("Signal ID"), &pendingSignal,
+                                                        ImGuiInputTextFlags_EnterReturnsTrue);
+            ImGui::BeginDisabled(pendingSignal.empty());
+            if ((ImGui::Button(Label("OK")) || enter) && !pendingSignal.empty())
+            {
+                route = {"", pendingSignal};
+                ImGui::CloseCurrentPopup();
+            }
+            ImGui::EndDisabled();
+            ImGui::EndPopup();
+        }
+        if (!route.signal.empty()) ImGui::TextWrapped("%s", route.signal.c_str());
     }
 
-    void Environment(Json& node)
+    void Environment(toy::kit::ScenarioNode& node)
     {
         ImGui::SeparatorText(Tr("ENVIRONMENT"));
-        const auto id = node.contains("environment") ? node.at("environment").value("id", "") : "";
+        const auto id = node.environment.value_or("");
         ImGui::SetNextItemWidth(-1);
         if (ImGui::BeginCombo("##environment", id.empty() ? Tr("Keep current") : id.c_str()))
         {
@@ -420,11 +395,11 @@ struct ScenarioDesigner::Workspace
             }
             if (ImGui::Selectable(Label("Keep current"), id.empty()))
             {
-                node.erase("environment");
+                node.environment.reset();
             }
             if (ImGui::Selectable(Label("Default"), id == "Default"))
             {
-                node["environment"]["id"] = "Default";
+                node.environment = "Default";
             }
             for (const auto& [preset, scenes] : environments)
             {
@@ -439,7 +414,7 @@ struct ScenarioDesigner::Workspace
                 }
                 if (ImGui::Selectable(label.c_str(), id == preset))
                 {
-                    node["environment"]["id"] = preset;
+                    node.environment = preset;
                 }
             }
             if (environments.empty())
@@ -456,19 +431,19 @@ struct ScenarioDesigner::Workspace
     }
 
     // 会話シーンで使うカメラの位置や注視先を編集し、ショットの見え方を調整する。
-    void Camera(Json& node)
+    void Camera(toy::kit::ScenarioNode& node)
     {
         ImGui::Separator();
-        bool enabled = node.contains("camera");
+        bool enabled = node.camera.has_value();
         if (ImGui::Checkbox(Label("Camera"), &enabled))
         {
             if (enabled)
             {
-                node["camera"] = {{"position", ""}, {"lookAt", {{"actor", ""}}}, {"duration", 0.f}};
+                node.camera.emplace();
             }
             else
             {
-                node.erase("camera");
+                node.camera.reset();
             }
         }
         ImGui::SetItemTooltip("%s", Tr("Lines with this off keep the previous shot."));
@@ -482,10 +457,9 @@ struct ScenarioDesigner::Workspace
             Try([&] { cameras = CameraOptions::Scan(game); });
         }
 
-        auto& camera = node.at("camera");
-        auto& look = camera.at("lookAt");
-        auto& position = String(camera, "position");
-        const auto actor = look.value("actor", "");
+        auto& camera = *node.camera;
+        auto& position = camera.position;
+        const auto actor = camera.actor;
         ImGui::TextDisabled("%s", Tr("POSITION  /  Scene Marker"));
         ImGui::SetNextItemWidth(-1);
         if (ImGui::BeginCombo("##position", position.empty() ? Tr("Scene Marker...") : position.c_str()))
@@ -517,20 +491,20 @@ struct ScenarioDesigner::Workspace
             {
                 if (ImGui::Selectable((id + "  /  " + data.name).c_str(), id == actor) && id != actor)
                 {
-                    cameras.ChangeActor(look, id);
+                    cameras.ChangeActor(camera, id);
                 }
             }
             ImGui::EndCombo();
         }
-        const auto it = cameras.actors.find(String(look, "actor"));
+        const auto it = cameras.actors.find(camera.actor);
         ImGui::TextDisabled("%s", Tr("TARGET  /  Character Marker"));
-        const auto marker = look.value("marker", "");
+        const auto marker = camera.marker;
         ImGui::SetNextItemWidth(-1);
         if (ImGui::BeginCombo("##characterMarker", marker.empty() ? Tr("No Character Marker") : marker.c_str()))
         {
             if (ImGui::Selectable(Label("No Character Marker"), marker.empty()))
             {
-                look.erase("marker");
+                camera.marker.clear();
             }
             if (it != cameras.actors.end())
             {
@@ -538,7 +512,7 @@ struct ScenarioDesigner::Workspace
                 {
                     if (ImGui::Selectable(id.c_str(), marker == id))
                     {
-                        look["marker"] = id;
+                        camera.marker = id;
                     }
                 }
             }
@@ -547,11 +521,11 @@ struct ScenarioDesigner::Workspace
         if (ImGui::TreeNode(Label("Manual IDs")))
         {
             ImGui::InputText(Label("Position"), &position);
-            ImGui::InputText(Label("Actor"), &String(look, "actor"));
-            OptionalText(look, "marker", Label("Marker"));
+            ImGui::InputText(Label("Actor"), &camera.actor);
+            ImGui::InputText(Label("Marker"), &camera.marker);
             ImGui::TreePop();
         }
-        if (position.empty() || String(look, "actor").empty())
+        if (position.empty() || camera.actor.empty())
         {
             ImGui::TextWrapped("%s", Tr("Select a camera position and an actor."));
         }
@@ -569,34 +543,18 @@ struct ScenarioDesigner::Workspace
             ImGui::TextWrapped("%s", Tr("This character has no such marker."));
         }
 
-        float duration = camera.value("duration", 0.f);
+        float duration = camera.duration;
         if (ImGui::DragFloat(Label("Seconds"), &duration, .01f, 0, 0, "%.2f") && std::isfinite(duration))
         {
-            camera["duration"] = std::max(0.f, duration);
+            camera.duration = std::max(0.f, duration);
         }
         ImGui::SetItemTooltip("%s", Tr("0 s cuts instantly. A positive value blends."));
-        bool offset = look.contains("offset");
-        if (ImGui::Checkbox(Label("Offset"), &offset))
-        {
-            if (offset)
-            {
-                look["offset"] = {0.f, 0.f, 0.f};
-            }
-            else
-            {
-                look.erase("offset");
-            }
-        }
-        if (offset)
-        {
-            auto values = look.at("offset").get<std::array<float, 3>>();
-            ImGui::SetNextItemWidth(-1);
-            if (ImGui::DragFloat3("##offset", values.data(), .01f, 0, 0, "%.3f") &&
-                std::ranges::all_of(values, [](float v) { return std::isfinite(v); }))
-            {
-                look["offset"] = values;
-            }
-        }
+        auto values = camera.offset;
+        ImGui::TextUnformatted(Tr("Offset"));
+        ImGui::SetNextItemWidth(-1);
+        if (ImGui::DragFloat3("##offset", values.data(), .01f, 0, 0, "%.3f") &&
+            std::ranges::all_of(values, [](float v) { return std::isfinite(v); }))
+            camera.offset = values;
         ImGui::Separator();
     }
 
@@ -610,32 +568,32 @@ struct ScenarioDesigner::Workspace
         ImGui::SameLine();
         if (ImGui::Button(Label("Rename")))
         {
-            Try([&] { doc.Rename(selected, rename); });
+            Try([&] { doc.data.Rename(selected, rename); });
         }
-        if (doc.data["start"] == node["id"])
+        if (doc.data.start == node.id)
         {
             ImGui::TextColored({.4f,.9f,.72f,1}, "%s", Tr("Start node"));
         }
         else if (ImGui::Button(Label("Set as start")))
         {
-            doc.data["start"] = node["id"];
+            doc.data.start = node.id;
         }
         ImGui::Separator();
         ImGui::TextDisabled("%s", Tr("SPEAKER  /  blank for narration"));
         ImGui::SetNextItemWidth(-1);
-        OptionalText(node, "speaker", "##speaker");
+        ImGui::InputText("##speaker", &node.speaker);
         ImGui::TextDisabled("%s", Tr("TEXT"));
-        ImGui::InputTextMultiline("##text", &String(node, "text"), {-1, ImGui::GetTextLineHeight() * 6});
+        ImGui::InputTextMultiline("##text", &node.text, {-1, ImGui::GetTextLineHeight() * 6});
         Environment(node);
         Camera(node);
-        if (!node.contains("choices"))
+        if (node.choices.empty())
         {
             ImGui::TextDisabled("%s", Tr("NEXT"));
-            Route(node);
+            Route(node.routes.front());
         }
         else
         {
-            auto& choices = node["choices"];
+            auto& choices = node.choices;
             int remove = -1, up = -1;
             for (int i = 0; i < static_cast<int>(choices.size()); ++i)
             {
@@ -643,9 +601,9 @@ struct ScenarioDesigner::Workspace
                 ImGui::Separator();
                 ImGui::TextDisabled(Tr("CHOICE %d"), i+1);
                 ImGui::SameLine();
-                if (ImGui::RadioButton(Label("Default"), node.value("defaultChoice", 0) == i))
+                if (ImGui::RadioButton(Label("Default"), node.defaultChoice == i))
                 {
-                    node["defaultChoice"] = i;
+                    node.defaultChoice = i;
                 }
                 ImGui::SameLine();
                 if (toy::kit::gear::editor::DangerButton(Label("Remove"), {}, true))
@@ -661,22 +619,22 @@ struct ScenarioDesigner::Workspace
                     }
                 }
                 ImGui::SetNextItemWidth(-1);
-                ImGui::InputText("##choice", &String(choices[i], "text"));
-                Route(choices[i]);
+                ImGui::InputText("##choice", &choices[i]);
+                Route(node.routes[i]);
                 ImGui::PopID();
             }
             if (up > 0)
             {
-                doc.MoveChoiceUp(selected, up);
+                doc.data.MoveChoiceUp(selected, up);
             }
             if (remove >= 0)
             {
-                doc.RemoveChoice(selected, remove);
+                doc.data.RemoveChoice(selected, remove);
             }
         }
         if (ImGui::Button(Label("+ Choice")))
         {
-            doc.AddChoice(selected);
+            doc.data.AddChoice(selected);
         }
         ImGui::Spacing();
         ImGui::Separator();
@@ -689,9 +647,9 @@ struct ScenarioDesigner::Workspace
             if (ImGui::Button(Label("Confirm delete")))
             {
                 Try([&] {
-                    doc.Remove(selected);
+                    doc.data.Remove(selected);
                     positions.erase(positions.begin() + selected);
-                    Select(doc.Find(String(doc.data, "start")));
+                    Select(doc.data.Find(doc.data.start));
                 });
                 ImGui::CloseCurrentPopup();
             }
@@ -707,7 +665,7 @@ struct ScenarioDesigner::Workspace
     {
         for (int i = 0; i < static_cast<int>(positions.size()); ++i)
         {
-            Nodes()[i]["editorPos"] = {positions[i].x, positions[i].y};
+            Nodes()[i].editorPos = {positions[i].x, positions[i].y};
         }
     }
 
@@ -755,7 +713,7 @@ struct ScenarioDesigner::Workspace
             for (int i = static_cast<int>(positions.size()) - 1; i >= 0 && socket < 0; --i)
             {
                 const auto& node = Nodes()[i];
-                int rows = node.contains("choices") ? static_cast<int>(node["choices"].size()) : 1;
+                int rows = !node.choices.empty() ? static_cast<int>(node.choices.size()) : 1;
                 for (int n = 0; n < rows; ++n)
                 {
                     auto p = port(i,n);
@@ -778,9 +736,9 @@ struct ScenarioDesigner::Workspace
             if (target >= 0 && io.MouseDragMaxDistanceSqr[0] > 36.f)
             {
                 auto& node = Nodes()[drag];
-                auto& route = node.contains("choices") ? node["choices"][socket] : node;
-                route.erase("signal");
-                route["next"] = Nodes()[target]["id"];
+                auto& route = node.routes[socket];
+                route.signal.clear();
+                route.next = Nodes()[target].id;
             }
             socket = -1;
         }
@@ -796,7 +754,7 @@ struct ScenarioDesigner::Workspace
                 auto& p = positions[drag];
                 p.x += io.MouseDelta.x / zoom;
                 p.y += io.MouseDelta.y / zoom;
-                Nodes()[drag]["editorPos"] = {p.x,p.y};
+                Nodes()[drag].editorPos = {p.x,p.y};
             }
         }
 
@@ -819,12 +777,12 @@ struct ScenarioDesigner::Workspace
         {
             auto& node = Nodes()[i];
             const auto p = positions[i];
-            auto link = [&](Json& route, int row) {
-                if (!route.contains("next"))
+            auto link = [&](toy::kit::ScenarioRoute& route, int row) {
+                if (route.next.empty())
                 {
                     return;
                 }
-                int target = doc.Find(String(route, "next"));
+                int target = doc.data.Find(route.next);
                 if (target < 0)
                 {
                     return;
@@ -837,18 +795,8 @@ struct ScenarioDesigner::Workspace
                 draw->AddBezierCubic(a, {a.x+bend,a.y}, {b.x+bend,b.y}, b, color, 2);
                 draw->AddTriangleFilled(b, {b.x+9,b.y-5}, {b.x+9,b.y+5}, color);
             };
-            if (node.contains("choices"))
-            {
-                int row = 0;
-                for (auto& choice : node["choices"])
-                {
-                    link(choice, row++);
-                }
-            }
-            else
-            {
-                link(node, 0);
-            }
+            int row = 0;
+            for (auto& route : node.routes) link(route, row++);
         }
         for (int i = 0; i < static_cast<int>(positions.size()); ++i)
         {
@@ -860,7 +808,7 @@ struct ScenarioDesigner::Workspace
             {
                 continue;
             }
-            const bool start = node["id"] == doc.data["start"];
+            const bool start = node.id == doc.data.start;
             draw->AddRectFilled(a,b,IM_COL32(35,46,60,255),7);
             draw->AddRect(a,b,i == selected ? mint : IM_COL32(75,95,118,255),7.f,2.f);
             auto text = [&](float y, ImU32 color, const std::string& value) {
@@ -873,29 +821,19 @@ struct ScenarioDesigner::Workspace
                 }
                 draw->PopClipRect();
             };
-            text(8,start ? mint : blue,(start ? Tr("START   ") : "") + String(node,"id") +
-                    (node.contains("environment") ? "   /   " + String(node.at("environment"), "id") : ""));
-            text(34,white,node.value("speaker",Tr("Narration")) +
-                    (node.contains("camera") ? "   /   " + node.at("camera").value("position", "") : ""));
-            text(59,IM_COL32(188,202,220,255),String(node,"text"));
+            text(8,start ? mint : blue,(start ? Tr("START   ") : "") + node.id +
+                    (node.environment.has_value() ? "   /   " + *node.environment : ""));
+            text(34,white,(node.speaker.empty() ? Tr("Narration") : node.speaker) +
+                    (node.camera.has_value() ? "   /   " + node.camera->position : ""));
+            text(59,IM_COL32(188,202,220,255),node.text);
             draw->AddLine(at(10,85),at(width-10,85),IM_COL32(67,84,106,255));
-            auto row = [&](Json& route, int n, const std::string& title) {
-                auto color = route.contains("signal") ? gold : blue;
+            auto row = [&](toy::kit::ScenarioRoute& route, int n, const std::string& title) {
+                auto color = !route.signal.empty() ? gold : blue;
                 text(96+26*n,color,title + Destination(route));
                 draw->AddCircleFilled(at(width,105+26*n),4*zoom,color);
             };
-            if (node.contains("choices"))
-            {
-                int n = 0;
-                for (auto& c : node["choices"])
-                {
-                    row(c,n++,String(c,"text"));
-                }
-            }
-            else
-            {
-                row(node,0,"");
-            }
+            for (int n = 0; n < static_cast<int>(node.routes.size()); ++n)
+                row(node.routes[n], n, node.choices.empty() ? "" : node.choices[n]);
         }
         if (socket >= 0 && ImGui::IsItemActive())
         {
@@ -974,7 +912,7 @@ struct ScenarioDesigner::Workspace
         if (ImGui::Button(Label("Preview")))
         {
             Try([&] {
-                preview.Start(doc.data, fromSelection ? String(Nodes()[selected], "id") : "");
+                preview.Start(doc.data, fromSelection ? Nodes()[selected].id : "");
                 resetScroll = true;
                 ImGui::OpenPopup(Label("Dialogue Preview"));
             });
@@ -987,7 +925,7 @@ struct ScenarioDesigner::Workspace
         {
             return;
         }
-        ImGui::TextColored({.4f,.9f,.75f,1}, "%s   /   %s", String(doc.data,"eventID").c_str(), preview.Node().c_str());
+        ImGui::TextColored({.4f,.9f,.75f,1}, "%s   /   %s", doc.data.eventID.c_str(), preview.Node().c_str());
         ImGui::SameLine();
         ImGui::TextDisabled("%s", Tr("  Preview only"));
         ImGui::Separator();
@@ -1073,7 +1011,7 @@ struct ScenarioDesigner::Workspace
         ImGui::SameLine();
         if (ImGui::Button(Label("Edit node")))
         {
-            Select(doc.Find(preview.Node()));
+            Select(doc.data.Find(preview.Node()));
             Focus();
             ImGui::CloseCurrentPopup();
         }
@@ -1173,7 +1111,7 @@ struct ScenarioDesigner::Workspace
                         p.y = std::max(p.y, positions[i].y + Height(i) + 42);
                     }
                 }
-                Select(doc.Add());
+                Select(doc.data.Add());
                 positions.push_back(p);
                 StorePositions();
                 Focus();
@@ -1184,7 +1122,7 @@ struct ScenarioDesigner::Workspace
                 Arrange();
                 for (auto& node : Nodes())
                 {
-                    node.erase("editorPos");
+                    node.editorPos.reset();
                 }
             }
             ImGui::SameLine();
@@ -1195,7 +1133,7 @@ struct ScenarioDesigner::Workspace
             ImGui::SameLine();
             PreviewDialog();
             ImGui::SameLine();
-            ImGui::Text("%s%s",String(doc.data,"eventID").c_str(),doc.Dirty() ? "  *" : "");
+            ImGui::Text("%s%s",doc.data.eventID.c_str(),doc.Dirty() ? "  *" : "");
         }
     }
 

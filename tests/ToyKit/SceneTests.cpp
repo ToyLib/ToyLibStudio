@@ -408,8 +408,8 @@ void PhaseNPCs(bool useCode)
                 auto& c = doc.phases["C"];
                 a.npcs["West"] = b.npcs["West"] = NPCState::Present;
                 b.npcs["East"] = c.npcs["East"] = NPCState::Present;
-                a.signals["Next"] = c.signals["Next"] = "B";
-                b.signals["Next"] = "C";
+                a.transitions = c.transitions = {{"B", "Next", {}}};
+                b.transitions.push_back({"C", "Next", {}});
                 SetPhases(std::move(doc));
             }
             layout.npcs.push_back({.type="Guide", .targetId="West"});

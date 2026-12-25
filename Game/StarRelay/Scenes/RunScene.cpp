@@ -161,7 +161,7 @@ PhaseDocument MakeRunPhases()
 {
     PhaseDocument phases;
     phases.initial = "Collect";
-    phases.phases["Collect"].signals["AllStarsCollected"] = "Deliver";
+    phases.phases["Collect"].transitions.push_back({"Deliver", "AllStarsCollected", {}});
     phases.phases["Deliver"].npcs["Master"] = NPCState::Present;
     return phases;
 }

@@ -48,8 +48,7 @@ PhaseDocument MakeFieldPhases()
     doc.initial = "Exploration";
     auto& field = doc.phases["Exploration"];
     field.spawners["Camp"] = SpawnerState::Active;
-    field.defeatCount = 10;
-    field.defeatTarget = "MasterEvent";
+    field.transitions.push_back({.next = "MasterEvent", .enemyDefeats = 10});
 
     auto& talk = doc.phases["MasterEvent"];
     talk.spawners["Camp"] = SpawnerState::Paused;

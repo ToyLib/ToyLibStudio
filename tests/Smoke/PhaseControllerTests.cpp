@@ -14,6 +14,7 @@ static void CheckField(const std::string& scene, const std::string& scenario)
     for (const auto& item : layout->desc.spawners) enemies.push_back(item.id);
     for (const auto& item : layout->desc.npcs) npcs.push_back(item.targetId);
     document.ValidateTargets(enemies,npcs);
+    CHECK(ParsePhases(PhasesJson(document)) == document);
     const auto& talk = document.phases.at("MasterEvent").events.at(0);
     CHECK(talk.target == "Master" && talk.scenario == scenario && talk.requireGrounded);
 
@@ -35,9 +36,14 @@ int main()
 {
     CheckField("Field", "MasterTalk");
     CheckField("Snow", "SnowMasterTalk");
+    auto ordered = ParsePhases(R"({"initial":"A","phases":{"A":{"transitions":[
+        {"signal":"Z","next":"A"},{"enemyDefeats":2,"next":"A"},{"signal":"A","next":"A"}]}}})");
+    ordered.Rename("A", "Loop");
+    CHECK(ParsePhases(PhasesJson(ordered)) == ordered);
+    CHECK(ordered.phases.at("Loop").transitions[1].enemyDefeats == 2);
     PhaseDocument invalidCode;
     invalidCode.initial = "A";
-    invalidCode.phases["A"].signals["Next"] = "Missing";
+    invalidCode.phases["A"].transitions.push_back({"Missing", "Next", {}});
     try
     {
         invalidCode.Validate();
@@ -63,6 +69,8 @@ int main()
     phases.EnemyDefeated();
     CHECK(phases.Current() == "A");
     for (const auto* invalid : {
+        R"({"transitions":[{"signal":"S","next":"A"},{"signal":"S","next":"A"}]})",
+        R"({"transitions":[{"enemyDefeats":1,"next":"A"},{"enemyDefeats":2,"next":"A"}]})",
         R"({"transitions":[{"enemyDefeats":0,"next":"A"}]})",
         R"({"transitions":[{"signal":"Next","next":"Missing"}]})",
         R"({"spawners":{"Boss":"Present"}})",

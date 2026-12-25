@@ -1,6 +1,7 @@
 #pragma once
 
 #include <array>
+#include <optional>
 #include <filesystem>
 #include <utility>
 #include <map>
@@ -24,34 +25,48 @@ inline constexpr std::array NPCStates{
 
 struct PhaseTalk
 {
+    bool operator==(const PhaseTalk&) const = default;
     std::string target; // Layout の NPC の targetId。会話中の役名にも使う。
     std::string scenario, playerRole, prompt;
     float radius = 2.f;
     bool requireGrounded = false;
 };
 
+struct PhaseTransition
+{
+    bool operator==(const PhaseTransition&) const = default;
+    std::string next;
+    std::string signal;
+    std::optional<int> enemyDefeats;
+};
+
 struct PhaseDefinition
 {
+    bool operator==(const PhaseDefinition&) const = default;
     std::map<std::string, SpawnerState> spawners;
     std::map<std::string, NPCState> npcs;
     SpawnerState Spawner(const std::string& id) const;
     bool Present(const std::string& id) const;
     std::vector<PhaseTalk> events;
-    std::map<std::string, std::string> signals;
-    int defeatCount = 0; // 0 のときは撃破数による遷移なし
-    std::string defeatTarget;
+    std::vector<PhaseTransition> transitions;
+    void SetState(const std::string& id, SpawnerState state);
+    void SetState(const std::string& id, NPCState state);
 };
 
 struct PhaseDocument
 {
+    bool operator==(const PhaseDocument&) const = default;
     std::string initial;
     std::map<std::string, PhaseDefinition> phases;
+    void Rename(std::string from, std::string to);
+    void Remove(const std::string& id);
     void Validate() const;
     // 配置が確定してから、スポナーの id と NPC の targetId を照合する。
     void ValidateTargets(const std::vector<std::string>& spawnerIds, const std::vector<std::string>& npcIds) const;
 };
 
 // Phases.json の全遷移先を検査してから返す。
+std::string PhasesJson(const PhaseDocument& document);
 PhaseDocument ParsePhases(const std::string& json);
 PhaseDocument ReadPhases(const std::filesystem::path& file);
 

@@ -41,11 +41,11 @@ struct PhaseEditor
     void Open(const fs::path& scene)
     {
         draft.Open(scene);
-        Select(draft.data.at("initial").get<std::string>());
+        Select(draft.data.initial);
         focus = true;
     }
 
-    Json& Phases() { return draft.data.at("phases"); }
+    auto& Phases() { return draft.data.phases; }
 
     void Add()
     {
@@ -55,7 +55,7 @@ struct PhaseEditor
         {
             id = "Phase" + std::to_string(index++);
         } while (Phases().contains(id));
-        Phases()[id] = Json::object();
+        Phases().try_emplace(id);
         Select(id);
         focus = true;
     }
@@ -63,7 +63,7 @@ struct PhaseEditor
     // 初期フェーズから到達する順に並べ、未接続のフェーズも末尾に表示する。
     std::vector<std::string> Order()
     {
-        std::vector<std::string> ids{draft.data.at("initial").get<std::string>()};
+        std::vector<std::string> ids{draft.data.initial};
         auto append = [&](const std::string& id) {
             if (std::find(ids.begin(), ids.end(), id) == ids.end())
             {
@@ -73,15 +73,9 @@ struct PhaseEditor
         for (size_t i = 0; i < ids.size(); ++i)
         {
             const auto& phase = Phases().at(ids[i]);
-            if (phase.contains("transitions"))
-            {
-                for (const auto& route : phase.at("transitions"))
-                {
-                    append(route.at("next").get<std::string>());
-                }
-            }
+            for (const auto& route : phase.transitions) append(route.next);
         }
-        for (const auto& [id, phase] : Phases().items())
+        for (const auto& [id, phase] : Phases())
         {
             append(id);
         }
@@ -102,12 +96,12 @@ struct PhaseEditor
         {
             const auto& phase = Phases().at(id);
             centers[id] = y + 16;
-            y += 72 + line * (1 + phase.value("transitions", Json::array()).size());
+            y += 72 + line * (1 + phase.transitions.size());
         }
         for (const auto& id : ids)
         {
             const auto& phase = Phases().at(id);
-            const auto routes = phase.value("transitions", Json::array());
+            const auto& routes = phase.transitions;
             const float top = centers.at(id) - 16;
             const float height = 42 + line * (1 + routes.size());
             const bool active = selected == id;
@@ -129,16 +123,16 @@ struct PhaseEditor
             draw->PushClipRect({x+4,top},{x+width-4,top+height},true);
             const auto title = (id == ids.front() ? std::string(Tr("Initial")) + "  /  " : "") + id;
             draw->AddText({x+12,top+9},accent,title.c_str());
-            const auto summary = std::string(Tr("Enemy spawners")) + "  " + std::to_string(phase.value("spawners",Json::object()).size())
-                + "     " + Tr("Events") + "  " + std::to_string(phase.value("events",Json::array()).size());
+            const auto summary = std::string(Tr("Enemy spawners")) + "  " + std::to_string(phase.spawners.size())
+                + "     " + Tr("Events") + "  " + std::to_string(phase.events.size());
             draw->AddText({x+12,top+12+line},IM_COL32(168,185,204,255),summary.c_str());
             draw->PopClipRect();
             float row = top + 20 + 2*line;
             for (const auto& route : routes)
             {
-                const auto to = route.at("next").get<std::string>();
-                const auto condition = route.contains("signal") ? route.at("signal").get<std::string>() :
-                    std::string(Tr("Enemy defeats")) + " " + route.at("enemyDefeats").dump();
+                const auto to = route.next;
+                const auto condition = !route.enemyDefeats ? route.signal :
+                    std::string(Tr("Enemy defeats")) + " " + std::to_string(*route.enemyDefeats);
                 draw->PushClipRect({x+4,top},{x+width-4,top+height},true);
                 draw->AddText({x+12,row},IM_COL32(234,212,151,255),(condition+"  ->  "+to).c_str());
                 draw->PopClipRect();
@@ -156,9 +150,9 @@ struct PhaseEditor
         ImGui::Dummy({width+80,1});
     }
 
-    static void Pick(const char* label, Json& field, const std::vector<std::string>& ids)
+    static void Pick(const char* label, std::string& field, const std::vector<std::string>& ids)
     {
-        const auto current = field.get<std::string>();
+        const auto current = field;
         if (ImGui::BeginCombo(Label(label),current.c_str()))
         {
             for (const auto& id : ids)
@@ -172,14 +166,13 @@ struct PhaseEditor
         }
     }
 
-    template<class Draw>
-    void Items(Json& phase, const char* key, const char* label, const Json& initial, Draw draw)
+    template<class T, class Draw>
+    void Items(std::vector<T>& items, const char* key, const char* label, const T& initial, Draw draw)
     {
         ImGui::PushID(key);
         ImGui::SeparatorText(Tr(label));
-        if (phase.contains(key))
+        if (!items.empty())
         {
-            auto& items = phase.at(key);
             for (int i = 0; i < static_cast<int>(items.size()); ++i)
             {
                 ImGui::PushID(i);
@@ -204,7 +197,7 @@ struct PhaseEditor
         }
         if (ImGui::Button(Label("+ Add")))
         {
-            phase[key].push_back(initial);
+            items.push_back(initial);
         }
         ImGui::PopID();
     }
@@ -212,11 +205,17 @@ struct PhaseEditor
     bool matrix = false;
 
     // 未指定のセルは表示するだけで JSON に書き込まない。
-    void Cell(Json& phase, bool enemy, const std::string& id)
+    void Cell(toy::kit::PhaseDefinition& phase, bool enemy, const std::string& id)
     {
         const char* key = enemy ? "spawners" : "npcs";
         const char* fallback = enemy ? "Inactive" : "Absent";
-        const auto current = phase.contains(key) ? phase.at(key).value(id, fallback) : std::string(fallback);
+        std::string current = fallback;
+        if (enemy)
+        {
+            for (const auto& [name, state] : toy::kit::SpawnerStates)
+                if (phase.Spawner(id) == state) current = name;
+        }
+        else if (phase.Present(id)) current = "Present";
         const auto color = current == "Paused" ? ImVec4(.53f,.35f,.11f,1) :
             current == "Once" ? ImVec4(.36f,.26f,.58f,1) :
             current == fallback ? ImVec4(.19f,.23f,.29f,1) : ImVec4(.09f,.39f,.32f,1);
@@ -236,7 +235,7 @@ struct PhaseEditor
                 {
                     if (ImGui::Selectable(caption(choice),current == choice))
                     {
-                        PhaseDraft::SetState(phase,enemy,id,choice);
+                        phase.SetState(id,state);
                     }
                 }
             };
@@ -266,7 +265,8 @@ struct PhaseEditor
                                        Tr(enemy ? "Unknown spawner" : "Unknown NPC"), id.c_str());
                     if (ImGui::SmallButton(Label("Remove reference")))
                     {
-                        PhaseDraft::SetState(phase, enemy, id, enemy ? "Inactive" : "Absent");
+                        if (enemy) phase.SetState(id, toy::kit::SpawnerState::Inactive);
+                        else phase.SetState(id, toy::kit::NPCState::Absent);
                     }
                     ImGui::PopID();
                     ImGui::PopID();
@@ -329,13 +329,13 @@ struct PhaseEditor
     void Inspector(const std::vector<Entry>& entries)
     {
         const auto ids = Order();
-        Pick("Initial",draft.data.at("initial"),ids);
+        Pick("Initial",draft.data.initial,ids);
         ImGui::InputText(Label("Phase ID"),&rename);
         if (ImGui::Button(Label("Rename")))
         {
             try
             {
-                draft.Rename(selected,rename);
+                draft.data.Rename(selected,rename);
                 Select(rename);
             }
             catch (const std::exception& e) { problem = e.what(); }
@@ -351,7 +351,7 @@ struct PhaseEditor
             {
                 try
                 {
-                    draft.Remove(selected);
+                    draft.data.Remove(selected);
                     Select(ids.front());
                 }
                 catch (const std::exception& e) { problem = e.what(); }
@@ -365,27 +365,26 @@ struct PhaseEditor
         }
         ImGui::PushID(selected.c_str());
         auto& phase = Phases().at(selected);
-        Items(phase,"transitions","Transitions",{{"signal","Next"},{"next",ids.front()}},[&](Json& item) {
-            bool kills = item.contains("enemyDefeats");
+        Items(phase.transitions,"transitions","Transitions",{ids.front(),"Next",{}},[&](auto& item) {
+            bool kills = item.enemyDefeats.has_value();
             if (ImGui::Checkbox(Label("Enemy defeats"),&kills))
             {
-                item.erase(kills ? "signal" : "enemyDefeats");
-                if (kills) item["enemyDefeats"] = 10;
-                else item["signal"] = "Next";
+                item.signal = kills ? "" : "Next";
+                item.enemyDefeats = kills ? std::optional{10} : std::nullopt;
             }
             if (kills)
             {
-                int count = item.at("enemyDefeats").get<int>();
+                int count = *item.enemyDefeats;
                 if (ImGui::InputInt(Label("Count"),&count))
                 {
-                    item["enemyDefeats"] = std::max(1,count);
+                    item.enemyDefeats = std::max(1,count);
                 }
             }
             else
             {
-                ImGui::InputText(Label("Signal"),&item.at("signal").get_ref<std::string&>());
+                ImGui::InputText(Label("Signal"),&item.signal);
             }
-            Pick("Next",item.at("next"),ids);
+            Pick("Next",item.next,ids);
         });
         const auto npc = draft.npcs.empty() ? std::string{} : draft.npcs.front();
         ImGui::SeparatorText(Tr("Spawn states"));
@@ -395,20 +394,20 @@ struct PhaseEditor
         {
             if (entry.error.empty()) scenarios.push_back(entry.id);
         }
-        Items(phase,"events","Talk events",{{"trigger","Talk"},{"target",npc},{"playerRole","Player"},
-            {"scenario",scenarios.empty() ? "" : scenarios.front()},{"prompt",Tr("Talk")}},[&](Json& item) {
-            Pick("NPC",item.at("target"),draft.npcs);
-            Pick("Scenario",item.at("scenario"),scenarios);
+        Items(phase.events,"events","Talk events",
+              {npc,scenarios.empty() ? "" : scenarios.front(),"Player",Tr("Talk")},[&](auto& item) {
+            Pick("NPC",item.target,draft.npcs);
+            Pick("Scenario",item.scenario,scenarios);
             if (ImGui::SmallButton(Label("Open event")))
             {
-                openEvent = item.at("scenario").get<std::string>();
+                openEvent = item.scenario;
             }
-            ImGui::InputText(Label("Player role"),&item.at("playerRole").get_ref<std::string&>());
-            ImGui::InputText(Label("Prompt"),&item.at("prompt").get_ref<std::string&>());
-            float radius = item.value("radius",2.f);
-            if (ImGui::InputFloat(Label("Radius"),&radius)) item["radius"] = std::max(.01f,radius);
-            bool grounded = item.value("requireGrounded",false);
-            if (ImGui::Checkbox(Label("Require grounded"),&grounded)) item["requireGrounded"] = grounded;
+            ImGui::InputText(Label("Player role"),&item.playerRole);
+            ImGui::InputText(Label("Prompt"),&item.prompt);
+            float radius = item.radius;
+            if (ImGui::InputFloat(Label("Radius"),&radius)) item.radius = std::max(.01f,radius);
+            bool grounded = item.requireGrounded;
+            if (ImGui::Checkbox(Label("Require grounded"),&grounded)) item.requireGrounded = grounded;
         });
         ImGui::PopID();
     }
