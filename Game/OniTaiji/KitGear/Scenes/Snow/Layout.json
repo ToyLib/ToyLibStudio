@@ -55,6 +55,7 @@
         0.0,
         1.0
       ],
+      "targetId": "Master",
       "type": "Master"
     },
     {
@@ -70,6 +71,7 @@
         0.0,
         1.0
       ],
+      "targetId": "Noriko1",
       "type": "Noriko"
     },
     {
@@ -85,6 +87,7 @@
         0.0,
         1.0
       ],
+      "targetId": "Noriko2",
       "type": "Noriko"
     },
     {
@@ -100,6 +103,7 @@
         0.0,
         1.0
       ],
+      "targetId": "Noriko3",
       "type": "Noriko"
     },
     {
@@ -115,6 +119,7 @@
         0.0,
         1.0
       ],
+      "targetId": "Noriko4",
       "type": "Noriko"
     },
     {
@@ -130,6 +135,7 @@
         0.0,
         1.0
       ],
+      "targetId": "Noriko5",
       "type": "Noriko"
     },
     {
@@ -145,6 +151,7 @@
         0.0,
         1.0
       ],
+      "targetId": "Noriko6",
       "type": "Noriko"
     },
     {
@@ -160,6 +167,7 @@
         0.0,
         1.0
       ],
+      "targetId": "Noriko7",
       "type": "Noriko"
     }
   ],
@@ -250,6 +258,7 @@
         }
       ],
       "respawnDelaySec": 15.0,
+      "id": "DinoCamp",
       "type": "Dino"
     },
     {
@@ -296,6 +305,7 @@
         }
       ],
       "respawnDelaySec": 20.0,
+      "id": "OrcCamp",
       "type": "Orc"
     }
   ]

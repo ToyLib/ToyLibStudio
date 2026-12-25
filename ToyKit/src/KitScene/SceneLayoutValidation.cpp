@@ -232,11 +232,14 @@ void ValidatePrimitive(const PrimitiveDesc& p, const Vector3& position, const Qu
 
 void ValidateSpawners(const std::vector<SpawnerDesc>& spawners, std::string& location)
 {
+    std::unordered_set<std::string> ids;
     for (size_t i = 0; i < spawners.size(); ++i)
     {
         const auto& spawner = spawners[i];
         const auto prefix = "spawners[" + std::to_string(i) + "]";
         location = prefix;
+        Require(spawner.id.empty() || (GearPaths::ValidId(spawner.id) && ids.insert(spawner.id).second),
+                "Invalid or duplicate spawner ID: " + spawner.id);
         Require(!spawner.type.empty(), "empty type");
         Number(spawner.respawnDelaySec, "respawnDelaySec");
         for (size_t j = 0; j < spawner.points.size(); ++j)

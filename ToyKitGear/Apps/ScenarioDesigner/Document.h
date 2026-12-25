@@ -42,7 +42,9 @@ struct PhaseDraft
 {
     fs::path file;
     Json data, baseline;
-    std::vector<std::string> npcs;
+    std::vector<std::string> npcs, spawners;
+    bool missingIDs = false;
+    static void SetState(Json& phase, bool enemy, const std::string& id, const std::string& state);
 
     void Open(const fs::path& scene);
     void Save(const std::vector<Entry>& scenarios);

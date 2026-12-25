@@ -95,7 +95,9 @@ void SceneViewer::Session::Rows()
     {
         const auto& g = draft.groups[i];
         ImGui::PushID(static_cast<int>(i));
-        const auto title = (g.kind == LayoutDraft::Enemy ? Tr("Spawn / ") + g.name : std::string(Tr(g.name.c_str()))) +
+        const auto id = g.kind == LayoutDraft::Enemy ? draft.desc.spawners.at(g.spawnerIndex).id : std::string{};
+        const auto title = (g.kind == LayoutDraft::Enemy ? Tr("Spawn / ") + g.name + (id.empty() ? "" : " / " + id)
+                                                        : std::string(Tr(g.name.c_str()))) +
                            " (" + std::to_string(g.rows.size()) + ")###group";
         if (reveal && draft.group == i && g.kind != LayoutDraft::Player)
         {

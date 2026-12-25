@@ -12,6 +12,7 @@ void InteractionList::Add(Prefab& target, InteractionDesc desc)
     {
         return;
     }
+    std::erase_if(mEntries, [](const auto& entry) { return !entry.target.Resolve(); });
     mEntries.push_back({target.GetTargetHandle(), std::move(desc)});
 }
 

@@ -2,15 +2,41 @@
   "initial": "Exploration",
   "phases": {
     "Exploration": {
+      "spawners": {
+        "DinoCamp": "Active",
+        "OrcCamp": "Active"
+      },
+      "npcs": {
+        "Noriko1": "Present",
+        "Noriko2": "Present",
+        "Noriko3": "Present",
+        "Noriko4": "Present",
+        "Noriko5": "Present",
+        "Noriko6": "Present",
+        "Noriko7": "Present"
+      },
       "transitions": [
-        { "enemyDefeats": 10, "next": "MasterEvent" }
+        {
+          "enemyDefeats": 10,
+          "next": "MasterEvent"
+        }
       ]
     },
     "MasterEvent": {
-      "onEnter": [
-        { "type": "StopSpawner" },
-        { "type": "SpawnNPC", "target": "Master" }
-      ],
+      "spawners": {
+        "DinoCamp": "Paused",
+        "OrcCamp": "Paused"
+      },
+      "npcs": {
+        "Master": "Present",
+        "Noriko1": "Present",
+        "Noriko2": "Present",
+        "Noriko3": "Present",
+        "Noriko4": "Present",
+        "Noriko5": "Present",
+        "Noriko6": "Present",
+        "Noriko7": "Present"
+      },
       "events": [
         {
           "trigger": "Talk",

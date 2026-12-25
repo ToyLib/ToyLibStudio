@@ -1,65 +1,65 @@
 #include "KitPhase/PhaseController.h"
+#include "KitScene/SceneLayoutDocument.h"
 #include "TestSupport.h"
-#include <fstream>
 
 using namespace toy::kit;
 
 static void CheckField(const std::string& scene, const std::string& scenario)
 {
-    auto document = ReadPhases("Game/OniTaiji/KitGear/Scenes/" + scene + "/Phases.json");
-    CHECK(document.deferredNPCs.contains("Master"));
+    const auto root = "Game/OniTaiji/KitGear/Scenes/" + scene + "/";
+    auto document = ReadPhases(root + "Phases.json");
+    auto layout = LoadSceneLayout(root + "Layout.json");
+    CHECK(layout);
+    std::vector<std::string> enemies, npcs;
+    for (const auto& item : layout->desc.spawners) enemies.push_back(item.id);
+    for (const auto& item : layout->desc.npcs) npcs.push_back(item.targetId);
+    document.ValidateTargets(enemies,npcs);
     const auto& talk = document.phases.at("MasterEvent").events.at(0);
     CHECK(talk.target == "Master" && talk.scenario == scenario && talk.requireGrounded);
 
     PhaseController phases;
-    std::vector<PhaseAction> actions;
-    phases.Start(std::move(document), [&](const auto& action) { actions.push_back(action); });
-    for (int i = 0; i < 9; ++i)
-    {
-        phases.EnemyDefeated();
-    }
-    CHECK(phases.Current() == "Exploration" && actions.empty());
+    phases.Start(std::move(document));
+    for (int i = 0; i < 9; ++i) phases.EnemyDefeated();
+    CHECK(phases.Current() == "Exploration" && !phases.State()->Present("Master"));
+    for (const auto& id : enemies) CHECK(phases.State()->Spawner(id) == SpawnerState::Active);
+    for (const auto& id : npcs) CHECK(phases.State()->Present(id) == (id != "Master"));
     phases.EnemyDefeated();
     CHECK(phases.Current() == "MasterEvent");
     phases.EnemyDefeated();
-    CHECK(actions.size() == 2);
-    CHECK(actions[0].kind == PhaseAction::Kind::StopSpawner);
-    CHECK(actions[1].kind == PhaseAction::Kind::SpawnNPC && actions[1].target == "Master");
+    for (const auto& id : enemies) CHECK(phases.State()->Spawner(id) == SpawnerState::Paused);
+    for (const auto& id : npcs) CHECK(phases.State()->Present(id));
     CHECK(!phases.EmitSignal("GoSnow"));
 }
 
-int main(int argc, char** argv)
+int main()
 {
     CheckField("Field", "MasterTalk");
     CheckField("Snow", "SnowMasterTalk");
-    CHECK(argc == 2);
-    const auto file = std::filesystem::path(argv[1]) / "PhaseControllerTests.json";
-    std::ofstream(file) << R"({"initial":"A","phases":{
-        "A":{"transitions":[{"signal":"Next","next":"B"}],"onExit":[{"type":"StopSpawner"}]},
-        "B":{"onEnter":[{"type":"StartSpawner"}],"transitions":[{"enemyDefeats":1,"next":"A"}]}
-    }})";
     PhaseController phases;
-    std::vector<PhaseAction::Kind> actions;
-    phases.Start(ReadPhases(file), [&](const auto& action) { actions.push_back(action.kind); });
+    phases.Start(ParsePhases(R"({"initial":"A","phases":{
+        "A":{"transitions":[{"signal":"Next","next":"B"}]},
+        "B":{"spawners":{"Boss":"Once"},"transitions":[{"enemyDefeats":1,"next":"A"}]}
+    }})"));
+    CHECK(phases.State()->Spawner("Boss") == SpawnerState::Inactive);
     CHECK(phases.EmitSignal("Next"));
     CHECK(!phases.EmitSignal("Next"));
-    CHECK(actions.size() == 2 && actions[0] == PhaseAction::Kind::StopSpawner
-          && actions[1] == PhaseAction::Kind::StartSpawner);
+    CHECK(phases.State()->Spawner("Boss") == SpawnerState::Once);
     phases.EnemyDefeated();
     CHECK(phases.Current() == "A");
-
     for (const auto* invalid : {
         R"({"transitions":[{"enemyDefeats":0,"next":"A"}]})",
         R"({"transitions":[{"signal":"Next","next":"Missing"}]})",
-        R"({"onEnter":[{"type":"Unknown"}]})"})
+        R"({"spawners":{"Boss":"Present"}})",
+        R"({"npcs":{"Master":"Active"}})",
+        R"({"spawners":{"BadID":"Active"}})",
+        R"({"onEnter":[{"type":"StopSpawner"}]})"})
     {
-        std::ofstream(file) << R"({"initial":"A","phases":{"A":)" << invalid << "}}";
         try
         {
-            ReadPhases(file);
+            auto d = ParsePhases(std::string(R"({"initial":"A","phases":{"A":)") + invalid + "}}");
+            d.ValidateTargets({"Boss"},{"Master"});
             CHECK(false);
         }
         catch (const std::invalid_argument&) {}
     }
-    std::filesystem::remove(file);
 }

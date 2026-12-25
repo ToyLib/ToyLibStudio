@@ -246,11 +246,13 @@ void CheckLayoutRoutes(toy::Application& app)
     SceneLayoutDesc spawn;
     auto& group = spawn.spawners.emplace_back();
     group.type = "Scout";
+    group.id = "East";
     group.points.resize(2);
     group.points[1].respawnDelaySec = 0;
     const auto groups = nlohmann::json::parse(SceneLayoutJson(spawn));
     CHECK(!groups.at("spawners")[0].contains("respawnDelaySec"));
     const auto decoded = ParseSceneLayout(groups.dump()).spawners.at(0);
+    CHECK(decoded.id == "East");
     CHECK(decoded.respawnDelaySec == 10 && !decoded.points[0].respawnDelaySec);
     CHECK(decoded.points[1].respawnDelaySec == 0);
     SceneLayoutDesc placements;
@@ -422,6 +424,11 @@ void SceneSettingsPaths()
     CHECK(identity.desc == implicit);
     identity.RemoveGround();
     CHECK(identity.desc == draft->desc);
+    identity.Add(gear::LayoutDraft::Enemy, "Scout");
+    identity.DuplicateSpawner();
+    CHECK(identity.desc.spawners.size() == 2);
+    CHECK(identity.desc.spawners.back().type == "Scout" && !identity.desc.spawners.back().id.empty());
+    identity.RevertAll(*draft);
     identity.Add(gear::LayoutDraft::Enemy, "Scout");
     CHECK(!identity.Current().Point().respawnDelaySec);
     identity.Current().Point().respawnDelaySec = 0;

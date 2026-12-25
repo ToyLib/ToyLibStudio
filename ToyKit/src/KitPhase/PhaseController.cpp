@@ -2,6 +2,7 @@
 #include "../JsonKeys.h"
 #include <cmath>
 #include <fstream>
+#include <set>
 #include <limits>
 #include <utility>
 
@@ -31,31 +32,22 @@ const Json& List(const Json& object, const char* key)
     return list;
 }
 
-std::vector<PhaseAction> Actions(const Json& items, PhaseDocument& document)
+template<class State>
+void ReadStates(const Json& phase, const char* key, std::map<std::string, State>& result,
+                const std::map<std::string, State>& choices)
 {
-    using Kind = PhaseAction::Kind;
-    std::vector<PhaseAction> actions;
-    for (const auto& item : items)
+    if (!phase.contains(key)) return;
+    const auto& states = phase.at(key);
+    if (!states.is_object()) throw std::invalid_argument(std::string("expected object: ") + key);
+    for (const auto& [id, value] : states.items())
     {
-        const auto type = Name(item, "type");
-        if (type == "SpawnNPC")
+        auto it = choices.find(value.get<std::string>());
+        if (id.empty() || it == choices.end())
         {
-            CheckKeys(item, {"type", "target"});
-            auto target = Name(item, "target");
-            document.deferredNPCs.insert(target);
-            actions.push_back({Kind::SpawnNPC, target});
+            throw std::invalid_argument(std::string("invalid state in ") + key + ": " + id);
         }
-        else if (type == "StopSpawner" || type == "StartSpawner")
-        {
-            CheckKeys(item, {"type"});
-            actions.push_back({type == "StopSpawner" ? Kind::StopSpawner : Kind::StartSpawner, {}});
-        }
-        else
-        {
-            throw std::invalid_argument("unknown action: " + type);
-        }
+        result.emplace(id, it->second);
     }
-    return actions;
 }
 } // namespace
 
@@ -86,10 +78,12 @@ PhaseDocument ParsePhases(const std::string& json)
         {
             throw std::invalid_argument("empty phase ID");
         }
-        CheckKeys(value, {"onEnter", "onExit", "events", "transitions"});
+        CheckKeys(value, {"spawners", "npcs", "events", "transitions"});
         auto& phase = document.phases[id];
-        phase.onEnter = Actions(List(value, "onEnter"), document);
-        phase.onExit = Actions(List(value, "onExit"), document);
+        ReadStates(value, "spawners", phase.spawners, {
+            {"Active", SpawnerState::Active}, {"Paused", SpawnerState::Paused},
+            {"Inactive", SpawnerState::Inactive}, {"Once", SpawnerState::Once}});
+        ReadStates(value, "npcs", phase.npcs, {{"Present", NPCState::Present}, {"Absent", NPCState::Absent}});
         std::set<std::string> speakers;
         for (const auto& event : List(value, "events"))
         {
@@ -134,36 +128,64 @@ PhaseDocument ParsePhases(const std::string& json)
     return document;
 }
 
-void PhaseController::Start(PhaseDocument document, Execute execute)
+SpawnerState PhaseDefinition::Spawner(const std::string& id) const
+{
+    auto it = spawners.find(id);
+    return it == spawners.end() ? SpawnerState::Inactive : it->second;
+}
+
+bool PhaseDefinition::Present(const std::string& id) const
+{
+    auto it = npcs.find(id);
+    return it != npcs.end() && it->second == NPCState::Present;
+}
+
+void PhaseDocument::ValidateTargets(const std::vector<std::string>& spawnerIds,
+                                    const std::vector<std::string>& npcIds) const
+{
+    auto validate = [&](const auto& ids, auto member, const char* key) {
+        std::set<std::string> known;
+        for (const auto& id : ids)
+        {
+            if (id.empty() || !known.insert(id).second)
+                throw std::invalid_argument(std::string("Missing or duplicate Layout ID: ") + key + " " + id);
+        }
+        for (const auto& [name, phase] : phases)
+        {
+            for (const auto& [id, state] : phase.*member)
+            {
+                if (!known.contains(id))
+                    throw std::invalid_argument(name + ": unknown " + key + " " + id);
+            }
+        }
+    };
+    validate(spawnerIds, &PhaseDefinition::spawners, "spawner");
+    validate(npcIds, &PhaseDefinition::npcs, "NPC");
+    for (const auto& [name, phase] : phases)
+    {
+        for (const auto& talk : phase.events)
+        {
+            if (!phase.Present(talk.target))
+                throw std::invalid_argument(name + ": Talk requires Present NPC " + talk.target);
+        }
+    }
+}
+
+void PhaseController::Start(PhaseDocument document)
 {
     mDocument = std::move(document);
-    mExecute = std::move(execute);
-    mCurrent.clear();
     Transition(mDocument.initial);
 }
 
 void PhaseController::Transition(std::string next)
 {
-    mTransitioning = true;
-    if (!mCurrent.empty())
-    {
-        for (const auto& action : mDocument.phases.at(mCurrent).onExit)
-        {
-            mExecute(action);
-        }
-    }
     mCurrent = std::move(next);
     mDefeated = 0;
-    for (const auto& action : mDocument.phases.at(mCurrent).onEnter)
-    {
-        mExecute(action);
-    }
-    mTransitioning = false;
 }
 
 bool PhaseController::EmitSignal(const std::string& signal)
 {
-    if (mCurrent.empty() || mTransitioning)
+    if (mCurrent.empty())
     {
         return false;
     }
@@ -179,7 +201,7 @@ bool PhaseController::EmitSignal(const std::string& signal)
 
 void PhaseController::EnemyDefeated()
 {
-    if (!mCurrent.empty() && !mTransitioning)
+    if (!mCurrent.empty())
     {
         const auto& phase = mDocument.phases.at(mCurrent);
         if (phase.defeatCount && ++mDefeated == phase.defeatCount)

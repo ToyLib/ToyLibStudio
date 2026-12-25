@@ -202,8 +202,6 @@ void IScene::Unload()
     mInteractions.Clear();
     mNPCInteractions.clear();
     mPhases = {};
-    mDeferredNPCs.clear();
-    mEnemySpawning = true;
     mCharacters.Clear();
     mEvents = std::make_shared<EventRouter>();
     mLayoutPlayerDefault.reset();
@@ -262,52 +260,24 @@ void IScene::LoadPhases(const std::filesystem::path& file)
     {
         document = ReadPhases(file);
         const auto* layout = GetSceneLayoutDesc();
-        auto checkNPC = [layout](const std::string& type) {
-            if (!layout || std::none_of(layout->npcs.begin(), layout->npcs.end(),
-                    [&](const auto& item) { return item.type == type; }))
-            {
-                throw std::invalid_argument("unknown layout NPC: " + type);
-            }
-        };
-        for (const auto& type : document.deferredNPCs)
+        std::vector<std::string> spawners, npcs;
+        if (layout)
         {
-            checkNPC(type);
+            for (const auto& item : layout->spawners) spawners.push_back(item.id);
+            for (const auto& item : layout->npcs) npcs.push_back(item.targetId);
         }
-        for (const auto& [id, phase] : document.phases)
-        {
-            for (const auto& talk : phase.events)
-            {
-                checkNPC(talk.target);
-            }
-        }
+        document.ValidateTargets(spawners, npcs);
     }
     catch (const std::exception& e)
     {
         toy::LogError("%s: %s", file.string().c_str(), e.what());
         mLayoutBlocked = true;
-        return;
+        // 設定エラーで全配置が意図せず有効になるのを防ぐ。
+        document = {};
+        document.initial = "Invalid";
+        document.phases.emplace(document.initial, PhaseDefinition{});
     }
-    for (const auto& type : document.deferredNPCs)
-    {
-        mDeferredNPCs.try_emplace(type);
-    }
-    mPhases.Start(std::move(document), [this](const auto& action) { ExecutePhaseAction(action); });
-}
-
-void IScene::ExecutePhaseAction(const PhaseAction& action)
-{
-    if (action.kind != PhaseAction::Kind::SpawnNPC)
-    {
-        mEnemySpawning = action.kind == PhaseAction::Kind::StartSpawner;
-        return;
-    }
-    // 初期フェーズなら保留を解除して後続の通常配置に任せる。以降は一度だけ配置する。
-    auto pending = mDeferredNPCs.extract(action.target);
-    if (!pending.empty() && !pending.mapped().empty())
-    {
-        mCharacters.PlaceNPCs(pending.mapped());
-        BindTalks();
-    }
+    mPhases.Start(std::move(document));
 }
 
 void IScene::RegisterPhaseTalks(const std::string& type, Prefab& npc)

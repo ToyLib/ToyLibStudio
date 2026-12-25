@@ -1,20 +1,14 @@
 #pragma once
 
 #include <filesystem>
-#include <functional>
 #include <map>
-#include <set>
 #include <string>
 #include <vector>
 
 namespace toy::kit {
 
-struct PhaseAction
-{
-    enum class Kind { StopSpawner, StartSpawner, SpawnNPC };
-    Kind kind;
-    std::string target;
-};
+enum class SpawnerState { Active, Paused, Inactive, Once };
+enum class NPCState { Present, Absent };
 
 struct PhaseTalk
 {
@@ -25,7 +19,10 @@ struct PhaseTalk
 
 struct PhaseDefinition
 {
-    std::vector<PhaseAction> onEnter, onExit;
+    std::map<std::string, SpawnerState> spawners;
+    std::map<std::string, NPCState> npcs;
+    SpawnerState Spawner(const std::string& id) const;
+    bool Present(const std::string& id) const;
     std::vector<PhaseTalk> events;
     std::map<std::string, std::string> signals;
     int defeatCount = 0;
@@ -36,7 +33,7 @@ struct PhaseDocument
 {
     std::string initial;
     std::map<std::string, PhaseDefinition> phases;
-    std::set<std::string> deferredNPCs;
+    void ValidateTargets(const std::vector<std::string>& spawnerIds, const std::vector<std::string>& npcIds) const;
 };
 
 // Phases.json の全遷移先を検査してから返す。
@@ -46,8 +43,8 @@ PhaseDocument ReadPhases(const std::filesystem::path& file);
 class PhaseController
 {
 public:
-    using Execute = std::function<void(const PhaseAction&)>;
-    void Start(PhaseDocument document, Execute execute);
+    void Start(PhaseDocument document);
+    const PhaseDefinition* State() const { return mCurrent.empty() ? nullptr : &mDocument.phases.at(mCurrent); }
     const std::string& Current() const { return mCurrent; }
     const PhaseDocument& Document() const { return mDocument; }
     bool EmitSignal(const std::string& signal);
@@ -56,10 +53,8 @@ public:
 private:
     void Transition(std::string next);
     PhaseDocument mDocument;
-    Execute mExecute;
     std::string mCurrent;
     int mDefeated = 0;
-    bool mTransitioning = false;
 };
 
 } // namespace toy::kit

@@ -15,10 +15,30 @@
 - `{"enemyDefeats": 10, "next": "MasterEvent"}` はスポナーが生成した敵の致死ダメージを数えます。フェーズ開始時にカウントをリセットします。指定できる条件は各フェーズに一つで、値は正の整数です。
 - `{"signal": "TalkEnd", "next": "Battle"}` は会話終了時の通知や `IScene::EmitSignal` を受けて遷移します。現在のフェーズに該当する遷移がなければ GameFlow に通知が届きます。
 
-`next` は同じファイルの `phases` に定義した ID です。遷移時には元の `onExit`、移動先の `onEnter` の順で各配列を先頭から実行します。
+`next` は同じファイルの `phases` に定義した ID です。
 
-## アクションと会話
+## 出現状態
 
-- `{"type": "StopSpawner"}` は全敵スポナーの新規生成と再出現タイマーを停止します。出現済みの敵は行動を続けます。`StartSpawner` で再開します。
-- `{"type": "SpawnNPC", "target": "Master"}` は Layout の同じ型の NPC をすべて配置します。指定した型は初回実行まで配置を保留し、再実行しても重複しません。フェーズを離れても NPC は残ります。
-- `events` の `trigger: "Talk"` はそのフェーズ中だけ有効です。`target` に NPC の型、`scenario` にイベント ID、`playerRole` にプレイヤーの役名、`prompt` に案内文を指定します。操作ボタンは自動で付きます。`radius` の既定値は 2、`requireGrounded` は false です。シーン側で会話枠と操作可能な CharacterRuntime を用意します。
+フェーズを使うシーンでは、Layout Designer で全スポナーの `id` と全 NPC の `targetId` に固有の名前を付けます。敵の種類や NPC の型が同じでも配置ごとに状態を指定できます。フェーズを使わないシーンでは通常のレイアウト配置が有効です。
+
+```json
+{
+  "spawners": { "Forest": "Paused", "Arena": "Once" },
+  "npcs": { "Master": "Present" }
+}
+```
+
+| 対象 | 状態 | 動作 |
+|---|---|---|
+| 敵 | Active | 空き枠と再出現タイマーに従って生成する |
+| 敵 | Paused | 現在の敵を残し、生成とタイマーを止める |
+| 敵 | Inactive（既定） | 残っている敵を退場させ、生成枠を初期化する |
+| 敵 | Once | 各生成枠に一度だけ生成する。再度使うには Inactive を経由する |
+| NPC | Present | 未配置なら登場し、登場中なら位置や状態を引き継ぐ |
+| NPC | Absent（既定） | 登場中なら退場する |
+
+ボスを一体だけ出すにはスポナーの出現地点を一つにして `maxAlive` を 1 にします。シーン退出時に出現状態と撃破数はリセットされます。
+
+## 会話
+
+`events` の `trigger: "Talk"` はそのフェーズ中だけ有効です。`target` に Present の NPC の配置 ID、`scenario` にイベント ID、`playerRole` にプレイヤーの役名、`prompt` に案内文を指定します。配置 ID は NPC の会話中の役名にも使われます。操作ボタンは自動で付きます。`radius` の既定値は 2、`requireGrounded` は false です。シーン側で会話枠と操作可能な CharacterRuntime を用意します。

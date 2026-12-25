@@ -167,6 +167,7 @@ inline void EncodeSpawners(nlohmann::json& root, const SceneLayoutDesc& scene)
     for (const auto& spawner : scene.spawners)
     {
         nlohmann::json group = {{"type", spawner.type}, {"points", nlohmann::json::array()}};
+        if (!spawner.id.empty()) group["id"] = spawner.id;
         if (spawner.respawnDelaySec != SpawnerDesc{}.respawnDelaySec)
         {
             group["respawnDelaySec"] = spawner.respawnDelaySec;

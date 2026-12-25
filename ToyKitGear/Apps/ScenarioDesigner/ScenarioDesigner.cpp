@@ -1126,6 +1126,10 @@ struct ScenarioDesigner::Workspace
             });
         }
         ImGui::SameLine();
+        if (ImGui::RadioButton(Label("Graph"),!phases.matrix)) phases.matrix = false;
+        ImGui::SameLine();
+        if (ImGui::RadioButton(Label("Spawn matrix"),phases.matrix)) phases.matrix = true;
+        ImGui::SameLine();
         if (ImGui::Button(Label("+ Phase")))
         {
             phases.Add();
@@ -1247,7 +1251,14 @@ struct ScenarioDesigner::Workspace
         ImGui::BeginChild("Events",{std::min(215.f,available*.2f),0},true);
         Browser();
         ImGui::EndChild();
-        if (phaseMode && !phases.draft.file.empty())
+        if (phaseMode && phases.matrix && !phases.draft.file.empty())
+        {
+            ImGui::SameLine();
+            ImGui::BeginChild("MatrixPanel",{0,0},true);
+            phases.Matrix();
+            ImGui::EndChild();
+        }
+        else if (phaseMode && !phases.draft.file.empty())
         {
             ImGui::SameLine();
             ImGui::BeginChild("PhaseGraph",{-right-ImGui::GetStyle().ItemSpacing.x,0},true,ImGuiWindowFlags_HorizontalScrollbar);

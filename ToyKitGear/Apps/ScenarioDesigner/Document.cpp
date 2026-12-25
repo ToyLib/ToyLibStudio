@@ -410,11 +410,18 @@ void PhaseDraft::Open(const fs::path& scene)
     {
         for (const auto& npc : layout->desc.npcs)
         {
-            if (std::find(draft.npcs.begin(), draft.npcs.end(), npc.type) == draft.npcs.end())
-            {
-                draft.npcs.push_back(npc.type);
-            }
+            if (npc.targetId.empty()) draft.missingIDs = true;
+            else draft.npcs.push_back(npc.targetId);
         }
+        for (const auto& spawner : layout->desc.spawners)
+        {
+            if (spawner.id.empty()) draft.missingIDs = true;
+            else draft.spawners.push_back(spawner.id);
+        }
+    }
+    else if (fs::exists(scene / "Layout.json"))
+    {
+        throw std::runtime_error("Invalid Layout.json");
     }
     if (fs::exists(draft.file))
     {
@@ -483,24 +490,33 @@ void PhaseDraft::Remove(const std::string& id)
     data.at("phases").erase(id);
 }
 
+void PhaseDraft::SetState(Json& phase, bool enemy, const std::string& id, const std::string& state)
+{
+    const auto* key = enemy ? "spawners" : "npcs";
+    if (state == (enemy ? "Inactive" : "Absent"))
+    {
+        if (phase.contains(key))
+        {
+            phase.at(key).erase(id);
+            if (phase.at(key).empty()) phase.erase(key);
+        }
+        return;
+    }
+    phase[key][id] = state;
+}
+
 void PhaseDraft::Save(const std::vector<Entry>& scenarios)
 {
     const auto parsed = toy::kit::ParsePhases(data.dump());
-    auto checkNPC = [&](const std::string& type) {
-        if (std::find(npcs.begin(), npcs.end(), type) == npcs.end())
-        {
-            throw std::invalid_argument("Unknown layout NPC: " + type);
-        }
-    };
-    for (const auto& type : parsed.deferredNPCs)
-    {
-        checkNPC(type);
-    }
+    PhaseDraft current;
+    current.Open(file.parent_path());
+    if (current.missingIDs)
+        throw std::invalid_argument("Set Spawner ID and NPC Target ID in Layout Designer before saving.");
+    parsed.ValidateTargets(current.spawners, current.npcs);
     for (const auto& [id, phase] : parsed.phases)
     {
         for (const auto& talk : phase.events)
         {
-            checkNPC(talk.target);
             if (std::none_of(scenarios.begin(), scenarios.end(), [&](const Entry& e) {
                 return e.id == talk.scenario && e.error.empty();
             }))

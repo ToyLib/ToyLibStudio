@@ -19,7 +19,14 @@ struct SceneCharacters::Active
     std::vector<std::unique_ptr<IAgent>> npcs;
     std::vector<std::unique_ptr<TypedAgent<Character>>> companions;
     size_t pendingDefeats = 0;
-    std::vector<Spawner<TypedAgent<Character>>> spawners;
+    struct EnemyPoint
+    {
+        std::string id;
+        Spawner<TypedAgent<Character>> spawner;
+    };
+    std::vector<EnemyPoint> spawners;
+    std::string phase;
+    std::map<std::string, TargetHandle> placedNPCs;
     SpawnGroup<TypedAgent<Character>> enemies{{
         .spawnFadeSec = 0.5f, .despawnDelaySec = 0.5f, .despawnFadeSec = 1.5f
     }};
@@ -230,7 +237,11 @@ void SceneCharacters::AddNPC(const PlacementDesc& item, std::unique_ptr<IAgent> 
     body.EnableSensorDebugLines();
     AttachEvents(*npc);
     mActive->npcs.push_back(std::move(npc));
-    mScene.RegisterPhaseTalks(item.type, body);
+    if (mScene.mPhases.State())
+    {
+        mActive->placedNPCs[item.targetId] = body.GetTargetHandle();
+        mScene.RegisterPhaseTalks(item.targetId, body);
+    }
     if (auto it = mNPCSpawned.find(item.type); it != mNPCSpawned.end() && it->second)
     {
         it->second(body);
@@ -363,22 +374,42 @@ void SceneCharacters::Refresh()
     }
 }
 
-void SceneCharacters::PlaceNPCs(const std::vector<PlacementDesc>& items)
+void SceneCharacters::ApplyPhase(const SceneLayoutDesc& layout)
 {
-    PlaceRegistered(items, mNPCFactories);
+    const auto* phase = mScene.mPhases.State();
+    if (!phase || mActive->phase == mScene.mPhases.Current()) return;
+    mActive->phase = mScene.mPhases.Current();
+    for (auto& point : mActive->spawners)
+    {
+        point.spawner.SetState(phase->Spawner(point.id));
+    }
+    for (const auto& item : layout.npcs)
+    {
+        auto it = mActive->placedNPCs.find(item.targetId);
+        if (!phase->Present(item.targetId))
+        {
+            if (it != mActive->placedNPCs.end())
+            {
+                if (auto* body = it->second.Resolve()) body->Despawn();
+                mActive->placedNPCs.erase(it);
+            }
+        }
+        else if (it == mActive->placedNPCs.end())
+        {
+            PlaceRegistered(std::span(&item, 1), mNPCFactories);
+        }
+    }
 }
 
 void SceneCharacters::PlaceLayout(const SceneLayoutDesc& layout)
 {
-    for (const auto& item : layout.npcs)
+    if (mScene.mPhases.State())
     {
-        auto it = mScene.mDeferredNPCs.find(item.type);
-        if (it != mScene.mDeferredNPCs.end())
-        {
-            it->second.push_back(item);
-            continue;
-        }
-        PlaceRegistered(std::span(&item, 1), mNPCFactories);
+        ApplyPhase(layout);
+    }
+    else
+    {
+        PlaceRegistered(layout.npcs, mNPCFactories);
     }
     PlaceRegistered(layout.companions, mCompanionFactories);
     PlaceRegistered(layout.spawners, mEnemyFactories);
@@ -390,7 +421,7 @@ void SceneCharacters::SpawnEnemies(SpawnerDesc desc, character::EnemyFactory cre
     // 再出現でも各個体の生成位置に合わせて地面の高さを取り直す。
     for (const auto& point : desc.points)
     {
-        auto& spawner = mActive->spawners.emplace_back(desc.respawnDelaySec, [this, create, onTop = point.onTop](Vector3 pos) mutable
+        Spawner<TypedAgent<Character>> spawner(desc.respawnDelaySec, [this, create, onTop = point.onTop](Vector3 pos) mutable
         {
                 if (!create)
                 {
@@ -423,10 +454,9 @@ void SceneCharacters::SpawnEnemies(SpawnerDesc desc, character::EnemyFactory cre
                 return enemy;
             });
         spawner.AddPoint(point);
-        if (mScene.mEnemySpawning)
-        {
-            spawner.Update(0.0f, mActive->enemies);
-        }
+        if (auto* phase = mScene.mPhases.State()) spawner.SetState(phase->Spawner(desc.id));
+        spawner.Update(0.0f, mActive->enemies);
+        mActive->spawners.push_back({desc.id, std::move(spawner)});
     }
 }
 
@@ -436,27 +466,36 @@ void SceneCharacters::Update(float dt)
     {
         return;
     }
+    // 同じフレームで倒れた敵は元のフェーズでのみ数える。
+    const auto defeated = std::exchange(mActive->pendingDefeats, 0);
+    for (size_t i = 0; i < defeated && mActive->phase == mScene.mPhases.Current(); ++i)
+    {
+        mScene.mPhases.EnemyDefeated();
+    }
+    if (mActive->phase != mScene.mPhases.Current())
+    {
+        if (const auto* layout = mScene.GetSceneLayoutDesc())
+        {
+            ApplyPhase(*layout);
+            mScene.BindTalks();
+        }
+    }
+    std::erase_if(mActive->npcs, [](auto& npc) {
+        if (!npc->GetBody().CanCollect()) return false;
+        npc->Stop();
+        return true;
+    });
     for (auto& npc : mActive->npcs)
     {
-        npc->Update(dt);
+        if (!npc->GetBody().IsDespawned()) npc->Update(dt);
     }
-    // 攻撃中も Action と常駐処理を進める。新しい行動の可否は各 Agent が判断する。
     for (auto& companion : mActive->companions)
     {
         companion->Update(dt);
     }
-    // 再出現判定の前に撃破を一度だけ通知する。通常の退場は数えない。
-    const auto defeated = std::exchange(mActive->pendingDefeats, 0);
-    for (size_t i = 0; i < defeated; ++i)
+    for (auto& point : mActive->spawners)
     {
-        mScene.mPhases.EnemyDefeated();
-    }
-    if (mScene.mEnemySpawning)
-    {
-        for (auto& spawner : mActive->spawners)
-        {
-            spawner.Update(dt, mActive->enemies);
-        }
+        point.spawner.Update(dt, mActive->enemies);
     }
     mActive->enemies.Update(dt);
 }

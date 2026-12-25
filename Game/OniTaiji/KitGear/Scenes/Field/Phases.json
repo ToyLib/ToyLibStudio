@@ -2,15 +2,31 @@
   "initial": "Exploration",
   "phases": {
     "Exploration": {
+      "spawners": {
+        "CactoroCamp": "Active",
+        "BunnyCamp": "Active"
+      },
+      "npcs": {
+        "Noriko1": "Present",
+        "Noriko2": "Present"
+      },
       "transitions": [
-        { "enemyDefeats": 10, "next": "MasterEvent" }
+        {
+          "enemyDefeats": 10,
+          "next": "MasterEvent"
+        }
       ]
     },
     "MasterEvent": {
-      "onEnter": [
-        { "type": "StopSpawner" },
-        { "type": "SpawnNPC", "target": "Master" }
-      ],
+      "spawners": {
+        "CactoroCamp": "Paused",
+        "BunnyCamp": "Paused"
+      },
+      "npcs": {
+        "Master": "Present",
+        "Noriko1": "Present",
+        "Noriko2": "Present"
+      },
       "events": [
         {
           "trigger": "Talk",

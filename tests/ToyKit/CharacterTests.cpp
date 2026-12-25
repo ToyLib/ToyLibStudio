@@ -2,6 +2,7 @@
 #include "TestSupport.h"
 #include "KitCharacter/Control/PlayerControls.h"
 #include "TestBody.h"
+#include "KitSpawn/Spawner.h"
 #include "KitCharacter/CharacterFile.h"
 #include "KitCharacter/CharacterFactory.h"
 #include "KitCharacter/CombatSettings.h"
@@ -664,6 +665,55 @@ void AttackKnockback()
     });
 }
 
+void PhaseSpawnSlots()
+{
+    struct Agent
+    {
+        Body body;
+        explicit Agent(toy::Application& app) : body(app) {}
+        Body& GetBody() { return body; }
+        void Update(float) {}
+    };
+    toy::Application app;
+    SpawnGroup<Agent> group;
+    Body* live = nullptr;
+    int count = 0;
+    Spawner<Agent> spawner(2.f,[&](Vector3) {
+        auto agent = std::make_unique<Agent>(app);
+        live = &agent->body;
+        ++count;
+        return agent;
+    });
+    spawner.AddPoint({});
+    spawner.SetState(SpawnerState::Inactive);
+    spawner.Update(10,group);
+    CHECK(!live);
+    spawner.SetState(SpawnerState::Active);
+    spawner.Update(0,group);
+    CHECK(count == 1);
+    spawner.SetState(SpawnerState::Paused);
+    CHECK(!live->IsDespawned());
+    live->Despawn();
+    spawner.Update(10,group);
+    spawner.SetState(SpawnerState::Active);
+    spawner.Update(1,group);
+    CHECK(count == 1);
+    spawner.Update(1,group);
+    CHECK(count == 2);
+    spawner.SetState(SpawnerState::Inactive);
+    CHECK(live->IsDespawned());
+    spawner.SetState(SpawnerState::Once);
+    spawner.Update(0,group);
+    CHECK(count == 3);
+    live->Despawn();
+    spawner.Update(100,group);
+    CHECK(count == 3);
+    spawner.SetState(SpawnerState::Inactive);
+    spawner.SetState(SpawnerState::Once);
+    spawner.Update(0,group);
+    CHECK(count == 4);
+}
+
 void DespawnOnDeath()
 {
     toy::Application app;
@@ -705,6 +755,7 @@ void RunCharacterTests()
     HitStopTiming();
     KnockbackMotion();
     AttackKnockback();
+    PhaseSpawnSlots();
     DespawnOnDeath();
 }
 } // namespace tests

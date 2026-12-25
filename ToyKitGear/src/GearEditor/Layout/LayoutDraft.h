@@ -200,6 +200,26 @@ public:
         else Append(PlacementDesc{.type=type, .position=pos});
     }
 
+    // 同型の敵を別々のフェーズで制御するため、選択地点を独立したグループへ複製する。
+    void DuplicateSpawner()
+    {
+        const auto& sourceGroup = groups.at(group);
+        if (sourceGroup.kind != Enemy) return;
+        const auto& src = desc.spawners.at(sourceGroup.spawnerIndex);
+        SpawnerDesc copy{.type = src.type, .respawnDelaySec = src.respawnDelaySec};
+        auto point = Current().Point();
+        point.position.x += 1.f;
+        size_t n = 1;
+        do
+        {
+            copy.id = "Spawner" + std::to_string(n++);
+        } while (std::ranges::any_of(desc.spawners, [&](const auto& s) { return s.id == copy.id; }));
+        group = groups.size();
+        groups.push_back({Enemy, copy.type, {}, desc.spawners.size()});
+        desc.spawners.push_back(std::move(copy));
+        Append(point);
+    }
+
     void Duplicate()
     {
         if (groups.at(group).kind == Player) return;

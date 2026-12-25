@@ -1087,7 +1087,7 @@ if(BUILD_TESTING)
     add_executable(PhaseControllerTests tests/Smoke/PhaseControllerTests.cpp)
     target_include_directories(PhaseControllerTests PRIVATE tests/Common)
     target_link_libraries(PhaseControllerTests PRIVATE ToyKit)
-    add_test(NAME PhaseControllerTests COMMAND PhaseControllerTests "${CMAKE_CURRENT_BINARY_DIR}" WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}")
+    add_test(NAME PhaseControllerTests COMMAND PhaseControllerTests WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}")
 
     add_executable(CharacterRuntimeTests tests/Smoke/CharacterRuntimeTests.cpp)
     target_include_directories(CharacterRuntimeTests PRIVATE tests/Common)

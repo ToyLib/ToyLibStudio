@@ -294,6 +294,7 @@ void SceneViewer::Session::Inspector(float scale)
     if (group.kind == LayoutDraft::Enemy)
     {
         auto& point = row.Point();
+        ImGui::InputText(Label("Spawner ID"), &draft.desc.spawners.at(group.spawnerIndex).id);
         auto& delay = draft.desc.spawners.at(group.spawnerIndex).respawnDelaySec;
         number(Label("Group respawn (sec)"), delay, .1f, 0);
         number(Label("Radius"), point.radius, .1f, 0);
@@ -350,7 +351,13 @@ void SceneViewer::Session::Inspector(float scale)
         ImGui::SameLine();
         const bool remove = toy::kit::gear::editor::DangerButton(Label("Delete"));
         ImGui::SetItemTooltip("%s", Tr("Deletes the selected placement. The source asset remains."));
-        if (remove)
+        const bool separate = group.kind == LayoutDraft::Enemy && ImGui::Button(Label("Duplicate as new spawner"));
+        if (separate)
+        {
+            draft.DuplicateSpawner();
+            reveal = true;
+        }
+        else if (remove)
         {
             // 下書きから削除する前に、プレビューで移動した実行中の個体を元の姿勢に戻す。
             preview.Restore(row.source);

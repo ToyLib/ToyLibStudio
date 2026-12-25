@@ -1,6 +1,7 @@
 #pragma once
 
 #include "KitSpawn/SpawnGroup.h"
+#include "KitPhase/PhaseController.h"
 #include <cmath>
 #include <functional>
 #include <optional>
@@ -26,6 +27,7 @@ struct SpawnerDesc
     std::string type;
     float respawnDelaySec { 10.f };
     std::vector<SpawnPointDesc> points;
+    std::string id;
 };
 
 // type と生成関数の対応は各ゲームが決める。読み込み失敗時は nullopt。
@@ -60,13 +62,31 @@ public:
         }
     }
 
-    // 待ち時間は OnDespawned から数える。生成関数が nullptr を返した枠は次の更新で再試行する。
-    void Update(float deltaTime, SpawnGroup<TAgent>& group)
+    void SetState(SpawnerState state)
     {
+        if (state == mState) return;
+        mState = state;
+        if (state != SpawnerState::Inactive) return;
         for (auto& point : mPoints)
         {
             for (auto& slot : point.slots)
             {
+                if (auto* body = slot.body.Resolve()) body->Despawn();
+                // 前の個体の退場通知は新しい生成枠に届かない。
+                slot = Slot{slot.position};
+            }
+        }
+    }
+
+    // 待ち時間は OnDespawned から数える。生成関数が nullptr を返した枠は次の更新で再試行する。
+    void Update(float deltaTime, SpawnGroup<TAgent>& group)
+    {
+        if (mState == SpawnerState::Paused || mState == SpawnerState::Inactive) return;
+        for (auto& point : mPoints)
+        {
+            for (auto& slot : point.slots)
+            {
+                if (mState == SpawnerState::Once && slot.spawned) continue;
                 // 初回は待ち時間ゼロ。退場演出が完了するまで同じ枠には生成しない。
                 auto& remaining = *slot.timer;
                 if (!remaining)
@@ -85,6 +105,8 @@ public:
                     continue;
                 }
                 remaining.reset();
+                slot.spawned = true;
+                slot.body = agent->GetBody().GetTargetHandle();
                 // 地点の追加で vector が再配置されても Signal から安全に通知できる。
                 agent->GetBody().OnDespawned().Connect(
                     [timer = slot.timer, delay = point.delay](const LifecycleEvent&)
@@ -100,6 +122,8 @@ private:
     struct Slot
     {
         Vector3 position;
+        TargetHandle body{};
+        bool spawned = false;
         // 値なしは個体が生存中、正の値は再出現待ち、0 は生成可能。
         // 消滅通知からも書き込むため、枠の移動に影響されない場所に保持する。
         std::shared_ptr<std::optional<float>> timer { std::make_shared<std::optional<float>>(0.0f) };
@@ -110,6 +134,7 @@ private:
         std::vector<Slot> slots;
     };
 
+    SpawnerState mState = SpawnerState::Active;
     float mRespawnDelaySec;
     Factory mFactory;
     std::vector<Point> mPoints;

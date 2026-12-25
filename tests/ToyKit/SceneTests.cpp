@@ -385,6 +385,56 @@ void InteractionSelection()
     CHECK(!items.Find(&player));
 }
 
+void PhaseNPCs()
+{
+    struct Room : IScene
+    {
+        const char* GetSceneID() const override { return "Room"; }
+        using IScene::EmitSignal;
+        void DefineWorld() override
+        {
+            RegisterNPC("Guide", [](toy::Application* app, const Vector3&, Prefab*) {
+                return std::make_unique<Agent<Body>>(app,nullptr);
+            });
+            OnNPCSpawned("Guide", [this](Prefab& body) { guides.push_back(body.GetTargetHandle()); });
+            SceneLayoutDesc layout;
+            layout.npcs.push_back({.type="Guide", .targetId="West"});
+            layout.npcs.push_back({.type="Guide", .targetId="East"});
+            SetLayout(std::move(layout));
+        }
+        std::vector<TargetHandle> guides;
+    };
+    namespace fs = std::filesystem;
+    const auto root = fs::temp_directory_path() / ("PhaseNPCs_" + std::to_string(SDL_GetTicksNS()));
+    fs::create_directories(root / "Scenes/Room");
+    std::ofstream(root / "Scenes/Room/Phases.json") << R"({"initial":"A","phases":{
+        "A":{"npcs":{"West":"Present"},"transitions":[{"signal":"Next","next":"B"}]},
+        "B":{"npcs":{"West":"Present","East":"Present"},"transitions":[{"signal":"Next","next":"C"}]},
+        "C":{"npcs":{"East":"Present"},"transitions":[{"signal":"Next","next":"B"}]}
+    }})";
+    toy::Application app;
+    app.GetAssetManager()->Mount(toy::Mount::KitGear, root);
+    GameFlow flow(&app);
+    CHECK(flow.RegisterScene<Room>("Room"));
+    CHECK(flow.SetInitialScene("Room"));
+    flow.Update(2.f);
+    auto* room = dynamic_cast<Room*>(flow.CurrentScene());
+    CHECK(room && room->guides.size() == 1);
+    auto next = [&] {
+        CHECK(room->EmitSignal("Next"));
+        flow.Update(.1f);
+    };
+    next();
+    CHECK(room->guides.size() == 2 && room->guides[0].Resolve()->IsActive());
+    next();
+    CHECK(room->guides[0].Resolve()->IsDespawned() && room->guides[1].Resolve()->IsActive());
+    app.GetActorManager()->Update(.1f,false);
+    next();
+    CHECK(room->guides.size() == 3 && !room->guides[0].Resolve());
+    CHECK(room->guides[1].Resolve()->IsActive() && room->guides[2].Resolve()->IsActive());
+    fs::remove_all(root);
+}
+
 void ManagedPlayer()
 {
     struct Recorder : IBehavior
@@ -724,6 +774,7 @@ void RunSceneTests()
     FlowFiles();
     SceneFlowLifecycle();
     InteractionSelection();
+    PhaseNPCs();
     ManagedPlayer();
     SceneActorLifetime();
     DialogueShotLifecycle();

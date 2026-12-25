@@ -248,7 +248,8 @@ std::vector<SpawnerDesc> ReadSpawners(const Json& root, std::string& location)
     {
         location = "spawners[" + std::to_string(result.size()) + "]";
         SpawnerDesc desc;
-        detail::CheckKeys(entry, {"type", "points", "respawnDelaySec"});
+        detail::CheckKeys(entry, {"id", "type", "points", "respawnDelaySec"});
+        desc.id = entry.value("id", "");
         desc.type = entry.at("type").get<std::string>();
         if (entry.contains("respawnDelaySec"))
         {
