@@ -2,6 +2,7 @@
 
 #include "Project.h"
 #include "LuaAssist.h"
+#include "LuaEditorStyle.h"
 #include <imgui.h>
 #include <imgui_internal.h>
 #include <imgui_stdlib.h>
@@ -115,18 +116,18 @@ public:
         ImGui::PushID(mDocument);
         // コードは桁がそろう等幅フォントで表示する。
         const auto& fonts = ImGui::GetIO().Fonts->Fonts;
-        ImGui::PushFont(fonts.Size > 1 ? fonts[1] : nullptr, 0.f);
+        ImGui::PushFont(fonts.Size > 1 ? fonts[1] : nullptr, lua_editor::FontSize);
         auto* parent = ImGui::GetCurrentWindow();
         const auto origin = ImGui::GetCursorScreenPos();
         const float fontSize = ImGui::GetFontSize();
-        const float gutter = ImGui::CalcTextSize("00000").x + 12;
+        const float gutter = ImGui::CalcTextSize(std::to_string(std::max<size_t>(99, mSource.lines.size())).c_str()).x + 12;
         const float width = ImGui::GetContentRegionAvail().x;
         const auto padding = ImGui::GetStyle().FramePadding;
         const auto id = ImGui::GetID("##source");
         inputId = id;
         const int children = parent->DC.ChildWindows.Size;
         ImGui::SetCursorScreenPos({origin.x + gutter, origin.y});
-        ImGui::PushStyleColor(ImGuiCol_FrameBg, IM_COL32(25, 30, 40, 255));
+        ImGui::PushStyleColor(ImGuiCol_FrameBg, lua_editor::Background);
         ImGui::PushStyleColor(ImGuiCol_Text, IM_COL32(0, 0, 0, 0));
         ImGui::PushStyleColor(ImGuiCol_InputTextCursor, IM_COL32(255, 255, 255, 255));
         if (seek >= 0)
@@ -177,7 +178,7 @@ public:
                 auto* numbers = parent->DrawList;
                 auto* code = child->DrawList;
                 numbers->PushClipRect({origin.x, clip.Min.y}, {child->Pos.x, clip.Max.y}, true);
-                numbers->AddRectFilled(origin, {child->Pos.x, clip.Max.y}, IM_COL32(19, 24, 32, 255));
+                numbers->AddRectFilled(origin, {child->Pos.x, clip.Max.y}, lua_editor::Gutter);
                 code->PushClipRect(clip.Min, clip.Max);
                 const int first = std::max(0, static_cast<int>(std::floor((clip.Min.y - y) / fontSize)));
                 for (int i = first; i < static_cast<int>(mSource.lines.size()); ++i)
@@ -190,12 +191,12 @@ public:
                     const bool error = i + 1 == mSource.errorLine;
                     const auto number = std::to_string(i + 1);
                     const float left = child->Pos.x - 7 - ImGui::CalcTextSize(number.c_str()).x;
-                    numbers->AddText({left, top}, error ? IM_COL32(255, 125, 106, 255) :
-                        IM_COL32(145, 158, 180, 255), number.c_str());
+                    numbers->AddText({left, top}, error ? lua_editor::ErrorNumber :
+                        lua_editor::LineNumber, number.c_str());
                     if (error)
                     {
                         code->AddRectFilled({clip.Min.x, top}, {clip.Max.x, top + fontSize},
-                                            IM_COL32(239, 74, 74, 45));
+                                            lua_editor::ErrorLine);
                     }
                     float pen = x;
                     for (const auto& span : mSource.lines[i].spans)
@@ -206,7 +207,9 @@ public:
                         }
                         const auto* begin = text.data() + span.begin;
                         const auto* end = text.data() + span.end;
-                        code->AddText({pen, top}, Color(span.kind), begin, end);
+                        const bool contextCall = span.kind == LuaSource::Kind::Function &&
+                            span.begin >= 4 && text.compare(span.begin - 4, 4, "ctx:") == 0;
+                        code->AddText({pen, top}, lua_editor::TokenColor(span.kind, contextCall), begin, end);
                         pen += ImGui::GetFont()->CalcTextSizeA(fontSize, FLT_MAX, 0, begin, end).x;
                     }
                 }
@@ -260,22 +263,6 @@ private:
     ActionUsage mUsage;
     int mDocument = 0;
     double mCheckAt = 0;
-
-    static ImU32 Color(LuaSource::Kind kind)
-    {
-        using Kind = LuaSource::Kind;
-        switch (kind)
-        {
-        case Kind::Keyword:  return IM_COL32(209, 157, 255, 255);
-        case Kind::Literal:  return IM_COL32(255, 149, 152, 255);
-        case Kind::Number:   return IM_COL32(255, 199, 126, 255);
-        case Kind::String:   return IM_COL32(166, 222, 149, 255);
-        case Kind::Comment:  return IM_COL32(137, 167, 165, 255);
-        case Kind::Function: return IM_COL32(126, 192, 255, 255);
-        case Kind::Self:     return IM_COL32(94, 220, 210, 255);
-        default:             return IM_COL32(225, 230, 242, 255);
-        }
-    }
 };
 
 } // namespace character_designer

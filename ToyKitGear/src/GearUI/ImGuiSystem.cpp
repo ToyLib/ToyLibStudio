@@ -236,7 +236,7 @@ struct ImGuiSystem::EditorWindow
         }
     }
 
-    EditorWindow(SDL_Window* game, const std::string& title, const std::string& font, bool isMonitor = false, int editorWidth = 560)
+    EditorWindow(SDL_Window* game, const std::string& title, const std::string& font, bool isMonitor = false, int editorWidth = 560, int editorHeight = 720)
         : monitor(isMonitor)
     {
         ContextScope scope;
@@ -246,8 +246,10 @@ struct ImGuiSystem::EditorWindow
         const bool bounded = SDL_GetDisplayUsableBounds(display, &bounds);
         const int top = Scaled(32);
         const int gap = Scaled(8);
-        const int w = Scaled(monitor ? 360 : editorWidth);
-        const int h = monitor ? Scaled(520) : bounded ? std::clamp(bounds.h - top, Scaled(440), Scaled(720)) : Scaled(720);
+        const int w = monitor ? Scaled(360) : bounded
+            ? std::clamp(bounds.w * 9 / 10, Scaled(520), Scaled(editorWidth)) : Scaled(editorWidth);
+        const int h = monitor ? Scaled(520) : bounded
+            ? std::clamp(bounds.h - top, Scaled(440), Scaled(editorHeight)) : Scaled(editorHeight);
         window = SDL_CreateWindow(title.c_str(), w, h,
             SDL_WINDOW_HIDDEN | SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY);
         if (!window)
@@ -466,7 +468,7 @@ void ImGuiSystem::PrepareInput()
     else if (mToolFallback)
     {
         auto fallback = std::exchange(mToolFallback, {});
-        mToolWindow = std::make_unique<EditorWindow>(mApp.GetSDLWindow(), mTool.title, mPanelFallbackFont, false, 1050);
+        mToolWindow = std::make_unique<EditorWindow>(mApp.GetSDLWindow(), mTool.title, mPanelFallbackFont, false, 1280, 800);
         if (!mToolWindow->ready)
         {
             toy::LogWarn("%s: %s. Using parent panel.", mTool.title.c_str(), SDL_GetError());

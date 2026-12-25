@@ -3,6 +3,7 @@
 #include "Input/Shortcuts.h"
 #include "LauncherWindow.h"
 #include "../ToyLua/Playground.h"
+#include "../../ToyKitGear/Apps/CharacterDesigner/LuaEditorStyle.h"
 #include "ActiveGames.h"
 #include <algorithm>
 #include "GearUI/ImeOverlay.h"
@@ -754,7 +755,7 @@ LaunchRequest RunLauncherWindow(std::span<const LaunchRow> labels, std::span<con
         if (state.category == Category::ToyLua)
         {
             ImGui::SetCursorPosY(ImGui::GetCursorPosY() + window.TopInset());
-            ImGui::PushFont(nullptr, 20.f);
+            ImGui::PushFont(nullptr, lua_editor::FontSize);
             const bool stay = playground.draw(window.Renderer());
             ImGui::PopFont();
             if (!stay) state.SelectCategory(Category::Games);

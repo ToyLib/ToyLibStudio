@@ -1,4 +1,5 @@
 #include "Playground.h"
+#include "../../ToyKitGear/Apps/CharacterDesigner/LuaEditorStyle.h"
 #include "Workspace.h"
 #include "Commands.h"
 #include <SDL3/SDL.h>
@@ -132,28 +133,6 @@ end
 }
 
 
-namespace
-{
-ImU32 tokenColor(character_designer::LuaSource::Kind kind, std::string_view token)
-{
-    using Kind = character_designer::LuaSource::Kind;
-    switch (kind)
-    {
-    case Kind::Keyword:
-    case Kind::Literal:
-    case Kind::Self:     return IM_COL32(255, 122, 178, 255);
-    case Kind::Number:   return IM_COL32(217, 201, 124, 255);
-    case Kind::String:   return IM_COL32(255, 129, 112, 255);
-    case Kind::Comment:  return IM_COL32(138, 153, 169, 255);
-    case Kind::Function:
-        if (std::ranges::find(commands, token, &Command::name) != std::end(commands))
-            return IM_COL32(196, 159, 255, 255);
-        return IM_COL32(103, 215, 217, 255);
-    default:             return IM_COL32(233, 233, 235, 255);
-    }
-}
-}
-
 void Playground::openDocument()
 {
     ++document;
@@ -178,7 +157,7 @@ bool Playground::drawEditor()
     const auto id = ImGui::GetID("##source");
     const int children = parent->DC.ChildWindows.Size;
     ImGui::SetCursorScreenPos({origin.x + gutter, origin.y});
-    ImGui::PushStyleColor(ImGuiCol_FrameBg, IM_COL32(31, 31, 36, 255));
+    ImGui::PushStyleColor(ImGuiCol_FrameBg, lua_editor::Background);
     ImGui::PushStyleColor(ImGuiCol_Text, IM_COL32(0, 0, 0, 0));
     ImGui::PushStyleColor(ImGuiCol_InputTextCursor, IM_COL32(255, 255, 255, 255));
     if (seek >= 0) ImGui::SetKeyboardFocusHere();
@@ -239,7 +218,7 @@ bool Playground::drawEditor()
             auto* numbers = parent->DrawList;
             auto* code = child->DrawList;
             numbers->PushClipRect({origin.x, clip.Min.y}, {child->Pos.x, clip.Max.y}, true);
-            numbers->AddRectFilled(origin, {child->Pos.x, clip.Max.y}, IM_COL32(27, 27, 32, 255));
+            numbers->AddRectFilled(origin, {child->Pos.x, clip.Max.y}, lua_editor::Gutter);
             code->PushClipRect(clip.Min, clip.Max);
             const int first = std::max(0, static_cast<int>(std::floor((clip.Min.y - y) / fontSize)));
             for (int i = first; i < static_cast<int>(syntax.lines.size()); ++i)
@@ -252,12 +231,12 @@ bool Playground::drawEditor()
                 const bool error = i + 1 == syntax.errorLine;
                 const auto number = std::to_string(i + 1);
                 const float left = child->Pos.x - 7 - ImGui::CalcTextSize(number.c_str()).x;
-                numbers->AddText({left, top}, error ? IM_COL32(255, 125, 106, 255) :
-                    IM_COL32(139, 139, 151, 255), number.c_str());
+                numbers->AddText({left, top}, error ? lua_editor::ErrorNumber :
+                    lua_editor::LineNumber, number.c_str());
                 if (error)
                 {
                     code->AddRectFilled({clip.Min.x, top}, {clip.Max.x, top + fontSize},
-                                        IM_COL32(239, 74, 74, 45));
+                                        lua_editor::ErrorLine);
                 }
                 float pen = x;
                 for (const auto& span : syntax.lines[i].spans)
@@ -268,16 +247,17 @@ bool Playground::drawEditor()
                     }
                     const auto* begin = text.data() + span.begin;
                     const auto* end = text.data() + span.end;
-                    code->AddText({pen, top}, tokenColor(span.kind, {begin, span.end - span.begin}), begin, end);
+                    const std::string_view token(begin, span.end - span.begin);
+                    const auto command = span.kind == character_designer::LuaSource::Kind::Function
+                        ? std::ranges::find(commands, token, &Command::name) : std::end(commands);
+                    code->AddText({pen, top}, lua_editor::TokenColor(span.kind, command != std::end(commands)), begin, end);
                     float leftEdge = pen;
                     pen += ImGui::GetFont()->CalcTextSizeA(fontSize, FLT_MAX, 0, begin, end).x;
-                    if (span.kind == character_designer::LuaSource::Kind::Function &&
+                    if (command != std::end(commands) &&
                         ImGui::IsMouseHoveringRect({leftEdge, top}, {pen, top+fontSize}) &&
                         clip.Contains(ImGui::GetMousePos()))
                     {
-                        auto word = std::string_view(begin, span.end - span.begin);
-                        for (auto& cmd : commands)
-                            if (word == cmd.name()) ImGui::SetTooltip("%s  %s", cmd.signature.data(), cmd.help);
+                        ImGui::SetTooltip("%s  %s", command->signature.data(), command->help);
                     }
                 }
             }

@@ -679,7 +679,7 @@ void LuaEditing()
     CHECK(source.error.empty());
     source.Check("local x = 1\nlocal = 2");
     CHECK(source.errorLine == 2);
-    std::string text = "local x = 1 --[=[\n日本語]=]\nerror('never run')\n";
+    std::string text = "local x = 1 --[=[\n日本語]=]\nctx:request('ToyKit.Idle'); error('never run')\n";
     source.Check(text);
     CHECK(source.error.empty());
     source.Highlight(text);
@@ -703,22 +703,24 @@ void LuaEditing()
     editor.Draw(text, 250);
     ImGui::End();
     ImGui::Render();
-    bool keyword = false, number = false;
-    for (auto* list : ImGui::GetDrawData()->CmdLists)
-    {
-        for (const auto& vertex : list->VtxBuffer)
-        {
-            keyword |= vertex.col == IM_COL32(209, 157, 255, 255);
-            number |= vertex.col == IM_COL32(145, 158, 180, 255);
-        }
-    }
+    const auto visibleColor = [](ImU32 color) {
+        for (const auto* list : ImGui::GetDrawData()->CmdLists)
+            for (const auto& vertex : list->VtxBuffer)
+                if (vertex.col == color) return true;
+        return false;
+    };
+    using Kind = LuaSource::Kind;
+    CHECK(visibleColor(lua_editor::LineNumber));
+    for (auto kind : {Kind::Keyword, Kind::Number, Kind::Comment, Kind::String, Kind::Function})
+        CHECK(visibleColor(lua_editor::TokenColor(kind, false)));
+    CHECK(lua_editor::TokenColor(Kind::Function, true) != lua_editor::TokenColor(Kind::Function, false));
+    CHECK(visibleColor(lua_editor::TokenColor(Kind::Function, true)));
     PlayerOverrides();
     PresetSearch();
     StateParameterPanel();
     BehaviorViews();
     ImGui::DestroyContext(context);
     ImGui::SetCurrentContext(previous);
-    CHECK(keyword && number);
 }
 
 void ProjectCharacterRoundTrip()
