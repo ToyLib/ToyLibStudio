@@ -5,9 +5,7 @@
 #include "Commands.h"
 #include <SDL3/SDL.h>
 #include <imgui.h>
-#include <imgui_internal.h>
 #include <cmath>
-#include <cctype>
 #include <imgui_stdlib.h>
 #include <algorithm>
 
@@ -145,7 +143,7 @@ bool Playground::drawEditor()
         using namespace toy::kit::gear;
         LuaCandidates list;
         auto start = LuaWordStart(text,pos);
-        if (start != pos && editing::Code(source,text,pos))
+        if (start != pos && editing::Code(source,pos))
             for (auto& cmd : commands)
                 SuggestCall(list,text,start,pos,cmd.name(),cmd.signature,cmd.help);
         return list;
@@ -317,7 +315,7 @@ bool Playground::draw(SDL_Renderer* renderer)
     ImGui::PushStyleColor(ImGuiCol_Button, IM_COL32(22, 121, 98, 255));
     if (ImGui::Button("実行  F5") || ImGui::IsKeyPressed(ImGuiKey_F5, false))
     {
-        ImGui::ClearActiveID();
+        editor.Blur();
         runtime.start(source);
     }
     ImGui::PopStyleColor();

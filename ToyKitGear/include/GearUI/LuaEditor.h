@@ -20,6 +20,7 @@ public:
     const LuaSource& Source() const { return mSource; }
     bool NeedsFrame() const { return mCheckAt > 0 || seek >= 0; }
     bool Focused() const;
+    void Blur();
     bool ExitRequested() const;
 
 private:
@@ -57,6 +58,9 @@ private:
     int selectionStart = 0, selectionEnd = 0;
     int replaceTo = -1;
     std::string pending;
+    struct Input;
+    bool EditBody(std::string& text, ImVec2 size, bool bodyHadFocus, const LuaLanguage& language);
+    void Diagnostics(const std::string& text);
     float SearchBar(const std::string& text);
 };
 }

@@ -99,6 +99,12 @@ void LuaEditor::Jump(int line)
         Seek(mSource.lines[std::min(size_t(line), mSource.lines.size()) - 1].offset);
 }
 
+void LuaEditor::Blur()
+{
+    if (Focused()) ImGui::ClearActiveID();
+    suggesting = false;
+}
+
 bool LuaEditor::ExitRequested() const
 {
     if (search.open || suggesting || ImeOverlay::Composing() || !ImGui::IsKeyPressed(ImGuiKey_Escape, false))
@@ -182,6 +188,219 @@ float LuaEditor::SearchBar(const std::string& text)
     return ImGui::GetCursorPosY()-y;
 }
 
+struct LuaEditor::Input
+{
+    LuaEditor& editor;
+    char key = 0;
+    const LuaCompletion* accept = nullptr;
+    int step = 0;
+    bool restored = false;
+    bool holdCaret = false;
+
+    static int Apply(ImGuiInputTextCallbackData* data)
+    {
+        auto& context = *static_cast<Input*>(data->UserData);
+        auto& editor = context.editor;
+        if (data->EventFlag == ImGuiInputTextFlags_CallbackCharFilter)
+        {
+            auto& io = ImGui::GetIO();
+            const auto c = data->EventChar;
+            if (!ImeOverlay::Composing() && !io.KeyCtrl && !ImGui::IsKeyDown(ImGuiKey_Insert) && c < 128 &&
+                (c == '\n' || c == '\t' || (io.InputQueueCharacters.Size == 1 &&
+                    editing::pairs.find(char(c)) != std::string_view::npos)))
+            {
+                context.key = char(c);
+                return 1;
+            }
+            return 0;
+        }
+        if (context.holdCaret && editor.cursor <= size_t(data->BufTextLen) && !data->BufDirty)
+        {
+            data->CursorPos = data->SelectionEnd = int(editor.cursor);
+            data->SelectionStart = editor.selectionStart == data->CursorPos ?
+                editor.selectionEnd : editor.selectionStart;
+        }
+        auto& log = editor.history;
+        if ((context.step < 0 && log.current > 0) ||
+            (context.step > 0 && log.current+1 < log.entries.size()))
+        {
+            log.current = context.step < 0 ? log.current-1 : log.current+1;
+            const auto& saved = log.entries[log.current];
+            editing::Replace(*data,0,data->BufTextLen,saved.text,saved.anchor,saved.caret);
+            context.restored = true;
+        }
+        else if (auto c = context.accept; c && c->end <= size_t(data->BufTextLen) &&
+            c->begin <= c->end && c->caret <= c->insert.size()+size_t(data->BufTextLen)-c->end)
+        {
+            int at = int(c->begin+c->caret);
+            editing::Replace(*data,int(c->begin),int(c->end),c->insert,at,at);
+        }
+        else if (context.key)
+            editing::Edit(*data,editor.mSource,context.key);
+        if (editor.seek >= 0)
+        {
+            if (editor.replaceTo > data->BufTextLen)
+            {
+                editor.replaceTo = -1;
+                editor.pending.clear();
+            }
+            if (editor.replaceTo >= 0)
+            {
+                editing::Replace(*data,editor.seek,editor.replaceTo,editor.pending,editor.selectTo,editor.selectTo);
+                editor.replaceTo = -1;
+                editor.pending.clear();
+            }
+            else
+            {
+                data->SelectionStart = std::min(data->BufTextLen,editor.seek);
+                data->SelectionEnd = data->CursorPos = std::min(data->BufTextLen,editor.selectTo);
+            }
+            editor.seek = -1;
+        }
+        editor.selectionStart = editor.selectionEnd = data->CursorPos;
+        if (data->HasSelection())
+        {
+            editor.selectionStart = std::min(data->SelectionStart,data->SelectionEnd);
+            editor.selectionEnd = std::max(data->SelectionStart,data->SelectionEnd);
+        }
+        editor.cursor = size_t(data->CursorPos);
+        return 0;
+    }
+};
+
+bool LuaEditor::EditBody(std::string& text, ImVec2 size, bool bodyHadFocus, const LuaLanguage& language)
+{
+    if (seek >= 0)
+    {
+        ImGui::SetKeyboardFocusHere();
+    }
+    auto candidates = [&]() -> LuaCandidates {
+        if (!Focused() || cursor > text.size() || !language.complete || ImeOverlay::Composing()) return {};
+        if (auto state = ImGui::GetInputTextState(inputId); state && state->HasSelection()) return {};
+        return language.complete(text,cursor,mSource);
+    };
+    Input input{*this};
+    auto& io = ImGui::GetIO();
+    auto refresh = [&] {
+        optionRevision = language.revision ? language.revision() : 0;
+        options = candidates();
+        choice = 0;
+        suggesting = !options.empty();
+    };
+    if (!Focused() || ImeOverlay::Composing() || !language.complete) suggesting = false;
+    if (suggesting && language.revision && optionRevision != language.revision()) refresh();
+    auto previous = cursor;
+    ImGuiKey consumed = ImGuiKey_None;
+    if (Focused() && ImeOverlay::Composing())
+    {
+        input.holdCaret = ImGui::IsKeyPressed(ImGuiKey_UpArrow) || ImGui::IsKeyPressed(ImGuiKey_DownArrow);
+        // Candidate navigation belongs to the IME, including cancel/commit.
+        for (auto key : {ImGuiKey_UpArrow,ImGuiKey_DownArrow,ImGuiKey_Enter,ImGuiKey_KeypadEnter,
+                         ImGuiKey_Tab,ImGuiKey_Escape})
+            ImGui::SetKeyOwner(key,ImGui::GetID("##composition"),ImGuiInputFlags_LockThisFrame);
+    }
+    if (Focused() && !ImeOverlay::Composing())
+    {
+        if (bodyHadFocus && io.KeyCtrl && !io.KeyAlt && seek < 0)
+        {
+            if (ImGui::IsKeyPressed(ImGuiKey_Z)) input.step = io.KeyShift ? 1 : -1;
+            if (ImGui::IsKeyPressed(ImGuiKey_Y)) input.step = 1;
+        }
+        if (io.KeyCtrl && !io.KeyAlt && ImGui::IsKeyPressed(ImGuiKey_Slash)) input.key = '/';
+        if (io.KeyShift && ImGui::IsKeyPressed(ImGuiKey_Tab)) input.key = '\b';
+        if (suggesting && !io.KeyShift && !io.KeyCtrl)
+        {
+            int count = int(options.size());
+            choice %= count;
+            for (auto key : {ImGuiKey_UpArrow, ImGuiKey_DownArrow, ImGuiKey_Tab, ImGuiKey_Enter, ImGuiKey_Escape})
+            {
+                if (!ImGui::IsKeyPressed(key)) continue;
+                if (key == ImGuiKey_UpArrow) choice = (choice+count-1)%count;
+                else if (key == ImGuiKey_DownArrow) choice = (choice+1)%count;
+                else
+                {
+                    suggesting = false;
+                    if (key != ImGuiKey_Escape) input.accept = &options[choice];
+                }
+                // Multiline claims arrows while drawing. Preserve the caret in
+                // the callback, without modifying the backend's key state.
+                input.holdCaret = key == ImGuiKey_UpArrow || key == ImGuiKey_DownArrow;
+                consumed = key;
+                ImGui::SetKeyOwner(key,ImGui::GetID("##suggestions"),ImGuiInputFlags_LockThisFrame);
+                break;
+            }
+        }
+        if (consumed == ImGuiKey_None && ImGui::IsKeyPressed(ImGuiKey_Escape)) ImGui::ClearActiveID();
+    }
+    const bool navigating = seek >= 0;
+    const bool edited = ImGui::InputTextMultiline("##source", &text,
+        size, ImGuiInputTextFlags_NoUndoRedo | ImGuiInputTextFlags_AllowTabInput |
+              ImGuiInputTextFlags_CallbackCharFilter | ImGuiInputTextFlags_CallbackAlways,
+        Input::Apply, &input);
+    if (consumed != ImGuiKey_None)
+        ImGui::SetKeyOwner(consumed,ImGui::GetID("##suggestions"),ImGuiInputFlags_LockThisFrame);
+
+    if (!history.entries.empty() && (edited || (Focused() && !navigating)))
+    {
+        const int caret = cursor <= text.size() ? int(cursor) : 0;
+        const int anchor = caret == selectionStart ? selectionEnd : selectionStart;
+        if (edited && !input.restored) history.Record(text,anchor,caret);
+        else if (!input.restored)
+        {
+            auto& current = history.entries[history.current];
+            current.anchor = anchor;
+            current.caret = caret;
+        }
+    }
+    if (edited)
+    {
+        Highlight(text);
+        if (language.changed) language.changed(text,mSource);
+        mSource.error.clear();
+        mSource.errorLine = 0;
+        mCheckAt = ImGui::GetTime() + .2;
+    }
+    if (mCheckAt && ImGui::GetTime() >= mCheckAt)
+    {
+        mSource.SetDiagnostic(mCheck(text));
+        mCheckAt = 0;
+    }
+    if (edited && !input.restored && !input.accept && !navigating) refresh();
+    else if (edited || previous != cursor || !Focused() || navigating) suggesting = false;
+    if (!suggesting) options.clear();
+    return edited;
+}
+
+void LuaEditor::Diagnostics(const std::string& text)
+{
+    if (cursor != std::string::npos && !mSource.lines.empty())
+    {
+        const auto pos = std::min(cursor, text.size());
+        const auto next = std::upper_bound(mSource.lines.begin(), mSource.lines.end(), pos,
+            [](size_t p, const LuaSource::Line& line) { return p < line.offset; });
+        const auto column = ImTextCountCharsFromUtf8(text.data() + (next - 1)->offset, text.data() + pos);
+        ImGui::TextDisabled(Tr("Ln %d  Col %d"), int(next - mSource.lines.begin()), column + 1);
+        ImGui::SameLine();
+    }
+    if (!mSource.error.empty())
+    {
+        if (mSource.errorLine > 0)
+        {
+            if (ImGui::SmallButton(Label("Go to error")))
+            {
+                Jump(mSource.errorLine);
+            }
+            ImGui::SameLine();
+        }
+        ImGui::TextColored({1, .55f, .4f, 1}, "%s", mSource.error.c_str());
+        ImGui::SetItemTooltip("%s", mSource.error.c_str());
+    }
+    else
+    {
+        ImGui::TextDisabled(Tr("%zu lines   %s"), mSource.lines.size(), mCheckAt ? Tr("Checking...") : Tr("Syntax OK"));
+    }
+}
+
 // Lua の本文編集と診断表示をまとめ、選択中のスクリプトへの変更を受け付ける。
 bool LuaEditor::Draw(std::string& text, float height, const LuaLanguage& language)
 {
@@ -216,169 +435,8 @@ bool LuaEditor::Draw(std::string& text, float height, const LuaLanguage& languag
     ImGui::PushStyleColor(ImGuiCol_FrameBg, lua_editor::Background);
     ImGui::PushStyleColor(ImGuiCol_Text, IM_COL32(0, 0, 0, 0));
     ImGui::PushStyleColor(ImGuiCol_InputTextCursor, IM_COL32(255, 255, 255, 255));
-    if (seek >= 0)
-    {
-        ImGui::SetKeyboardFocusHere();
-    }
-    auto candidates = [&]() -> LuaCandidates {
-        if (!Focused() || cursor > text.size() || !language.complete || ImeOverlay::Composing()) return {};
-        if (auto state = ImGui::GetInputTextState(id); state && state->HasSelection()) return {};
-        return language.complete(text,cursor,mSource);
-    };
-    struct Input
-    {
-        LuaEditor& editor;
-        char key = 0;
-        const LuaCompletion* accept = nullptr;
-        int step = 0;
-        bool restored = false;
-    } input{*this};
-    auto& io = ImGui::GetIO();
-    auto refresh = [&] {
-        optionRevision = language.revision ? language.revision() : 0;
-        options = candidates();
-        choice = 0;
-        suggesting = !options.empty();
-    };
-    if (!Focused() || ImeOverlay::Composing() || !language.complete) suggesting = false;
-    if (suggesting && language.revision && optionRevision != language.revision()) refresh();
-    auto previous = cursor;
-    ImGuiKeyData* consumed = nullptr;
-    if (Focused() && ImeOverlay::Composing())
-    {
-        // Candidate navigation belongs to the IME, including cancel/commit.
-        for (auto key : {ImGuiKey_UpArrow,ImGuiKey_DownArrow,ImGuiKey_Enter,ImGuiKey_KeypadEnter,
-                         ImGuiKey_Tab,ImGuiKey_Escape})
-            ImGui::SetKeyOwner(key,ImGui::GetID("##composition"),ImGuiInputFlags_LockThisFrame);
-    }
-    if (Focused() && !ImeOverlay::Composing())
-    {
-        if (bodyHadFocus && io.KeyCtrl && !io.KeyAlt && seek < 0)
-        {
-            if (ImGui::IsKeyPressed(ImGuiKey_Z)) input.step = io.KeyShift ? 1 : -1;
-            if (ImGui::IsKeyPressed(ImGuiKey_Y)) input.step = 1;
-        }
-        if (io.KeyCtrl && !io.KeyAlt && ImGui::IsKeyPressed(ImGuiKey_Slash)) input.key = '/';
-        if (io.KeyShift && ImGui::IsKeyPressed(ImGuiKey_Tab)) input.key = '\b';
-        if (suggesting && !io.KeyShift && !io.KeyCtrl)
-        {
-            int count = int(options.size());
-            choice %= count;
-            for (auto key : {ImGuiKey_UpArrow, ImGuiKey_DownArrow, ImGuiKey_Tab, ImGuiKey_Enter, ImGuiKey_Escape})
-            {
-                if (!ImGui::IsKeyPressed(key)) continue;
-                if (key == ImGuiKey_UpArrow) choice = (choice+count-1)%count;
-                else if (key == ImGuiKey_DownArrow) choice = (choice+1)%count;
-                else
-                {
-                    suggesting = false;
-                    if (key != ImGuiKey_Escape) input.accept = &options[choice];
-                }
-                // Multiline owns the arrow keys. Suppress only during this widget.
-                consumed = ImGui::GetKeyData(key);
-                consumed->Down = false;
-                ImGui::SetKeyOwner(key,id,ImGuiInputFlags_LockThisFrame);
-                break;
-            }
-        }
-        if (!consumed && ImGui::IsKeyPressed(ImGuiKey_Escape)) ImGui::ClearActiveID();
-    }
-    const bool navigating = seek >= 0;
-    const bool edited = ImGui::InputTextMultiline("##source", &text,
-        {std::max(1.f, width - gutter), height}, ImGuiInputTextFlags_NoUndoRedo | ImGuiInputTextFlags_AllowTabInput | ImGuiInputTextFlags_CallbackCharFilter | ImGuiInputTextFlags_CallbackAlways,
-        [](ImGuiInputTextCallbackData* data) {
-            auto& context = *static_cast<Input*>(data->UserData);
-            auto& editor = context.editor;
-            if (data->EventFlag == ImGuiInputTextFlags_CallbackCharFilter)
-            {
-                auto& io = ImGui::GetIO();
-                const auto c = data->EventChar;
-                if (!ImeOverlay::Composing() && !io.KeyCtrl && !ImGui::IsKeyDown(ImGuiKey_Insert) && c < 128 &&
-                    (c == '\n' || c == '\t' || (io.InputQueueCharacters.Size == 1 &&
-                        editing::pairs.find(char(c)) != std::string_view::npos)))
-                {
-                    context.key = char(c);
-                    return 1;
-                }
-                return 0;
-            }
-            auto& log = editor.history;
-            if ((context.step < 0 && log.current > 0) ||
-                (context.step > 0 && log.current+1 < log.entries.size()))
-            {
-                log.current = context.step < 0 ? log.current-1 : log.current+1;
-                const auto& saved = log.entries[log.current];
-                editing::Replace(*data,0,data->BufTextLen,saved.text,saved.anchor,saved.caret);
-                context.restored = true;
-            }
-            else if (auto c = context.accept; c && c->end <= size_t(data->BufTextLen) &&
-                c->begin <= c->end && c->caret <= c->insert.size()+size_t(data->BufTextLen)-c->end)
-            {
-                int at = int(c->begin+c->caret);
-                editing::Replace(*data,int(c->begin),int(c->end),c->insert,at,at);
-            }
-            else if (context.key)
-                editing::Edit(*data,editor.mSource,context.key);
-            if (editor.seek >= 0)
-            {
-                if (editor.replaceTo > data->BufTextLen)
-                {
-                    editor.replaceTo = -1;
-                    editor.pending.clear();
-                }
-                if (editor.replaceTo >= 0)
-                {
-                    editing::Replace(*data,editor.seek,editor.replaceTo,editor.pending,editor.selectTo,editor.selectTo);
-                    editor.replaceTo = -1;
-                    editor.pending.clear();
-                }
-                else
-                {
-                    data->SelectionStart = std::min(data->BufTextLen,editor.seek);
-                    data->SelectionEnd = data->CursorPos = std::min(data->BufTextLen,editor.selectTo);
-                }
-                editor.seek = -1;
-            }
-            editor.selectionStart = editor.selectionEnd = data->CursorPos;
-            if (data->HasSelection())
-            {
-                editor.selectionStart = std::min(data->SelectionStart,data->SelectionEnd);
-                editor.selectionEnd = std::max(data->SelectionStart,data->SelectionEnd);
-            }
-            editor.cursor = size_t(data->CursorPos);
-            return 0;
-        }, &input);
-    if (consumed) consumed->Down = true;
+    const bool edited = EditBody(text,{std::max(1.f,width-gutter),height},bodyHadFocus,language);
     ImGui::PopStyleColor(3);
-
-    if (!history.entries.empty() && (edited || (Focused() && !navigating)))
-    {
-        const int caret = cursor <= text.size() ? int(cursor) : 0;
-        const int anchor = caret == selectionStart ? selectionEnd : selectionStart;
-        if (edited && !input.restored) history.Record(text,anchor,caret);
-        else if (!input.restored)
-        {
-            auto& current = history.entries[history.current];
-            current.anchor = anchor;
-            current.caret = caret;
-        }
-    }
-    if (edited)
-    {
-        Highlight(text);
-        if (language.changed) language.changed(text,mSource);
-        mSource.error.clear();
-        mSource.errorLine = 0;
-        mCheckAt = ImGui::GetTime() + .2;
-    }
-    if (mCheckAt && ImGui::GetTime() >= mCheckAt)
-    {
-        mSource.SetDiagnostic(mCheck(text));
-        mCheckAt = 0;
-    }
-    if (edited && !input.restored && !input.accept && !navigating) refresh();
-    else if (edited || previous != cursor || !Focused() || navigating) suggesting = false;
-    if (!suggesting) options.clear();
     if (parent->DC.ChildWindows.Size > children)
     {
         auto* child = parent->DC.ChildWindows[children];
@@ -504,32 +562,7 @@ bool LuaEditor::Draw(std::string& text, float height, const LuaLanguage& languag
 
     ImGui::PopFont();
 
-    if (cursor != std::string::npos && !mSource.lines.empty())
-    {
-        const auto pos = std::min(cursor, text.size());
-        const auto next = std::upper_bound(mSource.lines.begin(), mSource.lines.end(), pos,
-            [](size_t p, const LuaSource::Line& line) { return p < line.offset; });
-        const auto column = ImTextCountCharsFromUtf8(text.data() + (next - 1)->offset, text.data() + pos);
-        ImGui::TextDisabled(Tr("Ln %d  Col %d"), int(next - mSource.lines.begin()), column + 1);
-        ImGui::SameLine();
-    }
-    if (!mSource.error.empty())
-    {
-        if (mSource.errorLine > 0)
-        {
-            if (ImGui::SmallButton(Label("Go to error")))
-            {
-                Jump(mSource.errorLine);
-            }
-            ImGui::SameLine();
-        }
-        ImGui::TextColored({1, .55f, .4f, 1}, "%s", mSource.error.c_str());
-        ImGui::SetItemTooltip("%s", mSource.error.c_str());
-    }
-    else
-    {
-        ImGui::TextDisabled(Tr("%zu lines   %s"), mSource.lines.size(), mCheckAt ? Tr("Checking...") : Tr("Syntax OK"));
-    }
+    Diagnostics(text);
     ImGui::PopID();
     ImGui::PopID();
     return edited;

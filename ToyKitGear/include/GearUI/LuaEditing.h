@@ -47,7 +47,7 @@ inline const LuaSource::Span* LiteralAt(const LuaSource& source, size_t p)
     return nullptr;
 }
 
-inline bool Code(const LuaSource& source, View, size_t p)
+inline bool Code(const LuaSource& source, size_t p)
 {
     return !LiteralAt(source,p);
 }
@@ -72,7 +72,7 @@ inline void Edit(ImGuiInputTextCallbackData& d, const LuaSource& source, char ke
         auto line = t.substr(first,a-first);
         std::string indent(line.substr(0,line.find_first_not_of(" \t")));
         line.remove_prefix(indent.size());
-        const bool block = Code(source,t,a) && (line.ends_with(" then") || line.ends_with(" do") ||
+        const bool block = Code(source,a) && (line.ends_with(" then") || line.ends_with(" do") ||
             ((line.starts_with("function ") || line.starts_with("local function ") || line.find("= function(") != t.npos) && line.ends_with(")")));
         std::string value = "\n"+indent+(block ? "    " : "");
         int at = a+int(value.size());

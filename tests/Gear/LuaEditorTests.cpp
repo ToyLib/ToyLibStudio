@@ -143,7 +143,7 @@ void RunLuaEditorTests()
             SuggestCall(list,text,LuaWordStart(text,p),p,name,name,"help");
         return list;
     };
-    open("()",0);
+    open("()\nnext",0);
     io.AddInputCharactersUTF8("t");
     frame();
     frame();
@@ -154,7 +154,12 @@ void RunLuaEditorTests()
     CHECK(builds == 2);
     press(ImGuiKey_DownArrow);
     press(ImGuiKey_Enter);
-    CHECK(text == "toy()" && editor.Cursor() == 4);
+    CHECK(text == "toy()\nnext" && editor.Cursor() == 4);
+    open("",0);
+    io.AddInputCharactersUTF8("t");
+    frame();
+    press(ImGuiKey_Tab);
+    CHECK(text == "test()" && editor.Cursor() == 5);
     open("",0);
     io.AddInputCharactersUTF8("t");
     frame();
