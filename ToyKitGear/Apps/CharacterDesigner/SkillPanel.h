@@ -42,7 +42,8 @@ inline void Skill(toy::kit::SkillDesc& a, const CharacterDesc& c)
     ImGui::SliderFloat(Label("Activation end"), &a.end, a.start, 1, "%.2f", clamp);
     ImGui::Checkbox(Label("Weapon trail"), &a.trail);
     Sound(Label("Start SE"), a.cast);
-    if (a.type != SkillType::Heal) Sound(Label("Hit SE"), a.hit);
+    if (a.type == SkillType::Melee) Sound(Label("Hit SE"), a.hit);
+    if (a.type == SkillType::FireProjectile) Sound(Label("Override hit SE"), a.hit);
     if (a.type == SkillType::Melee)
     {
         number(Label("Attack range"), a.range);
@@ -66,7 +67,10 @@ inline void Skill(toy::kit::SkillDesc& a, const CharacterDesc& c)
         ImGui::DragInt(Label("HP restored"), &a.amount, 1, 1, INT_MAX, "%d", clamp);
     else
     {
-        ImGui::DragInt(Label("Damage"), &a.amount, 1, 0, INT_MAX, "%d", clamp);
+        bool overrideDamage = a.damage.has_value();
+        if (ImGui::Checkbox(Label("Override projectile damage"), &overrideDamage))
+            a.damage = overrideDamage ? std::optional<int>(1) : std::nullopt;
+        if (a.damage) ImGui::DragInt(Label("Damage"), &*a.damage, 1, 0, INT_MAX, "%d", clamp);
         ImGui::DragFloat(Label("Forward offset"), &a.forward, .01f);
         ImGui::DragFloat(Label("Launch height"), &a.height, .01f);
         ImGui::Checkbox(Label("Require target"), &a.requireTarget);

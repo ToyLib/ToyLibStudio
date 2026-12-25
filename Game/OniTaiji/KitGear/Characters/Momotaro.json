@@ -15,10 +15,9 @@
       "id": "ToyKit.FireProjectile", "type": "FireProjectile",
       "resource": "MP", "cost": 10, "cooldown": 2,
       "motion": 15, "start": 0.35, "end": 0.55, "trail": true,
-      "effect": "OrbitVolley", "damage": 6, "requireTarget": true,
+      "effect": "OrbitVolley", "requireTarget": true,
       "forward": 0.4, "height": 1.6,
-      "cast": {"path": "ToyKit/SE/FireCast.wav", "volume": 0.5},
-      "hit": {"path": "ToyKit/SE/Hit.wav", "volume": 1}
+      "cast": {"path": "ToyKit/SE/FireCast.wav", "volume": 0.5}
     },
     {
       "id": "OniTaiji.Momotaro.Heal", "type": "Heal",

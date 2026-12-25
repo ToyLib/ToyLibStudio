@@ -3,13 +3,14 @@
 #include "KitCore/Audio.h"
 #include "KitProjectile/FireProjectileAction.h"
 #include "KitProjectile/ProjectileEffect.h"
+#include "KitProjectile/ProjectileShot.h"
 #include "KitProjectile/ProjectileGroup.h"
 #include "Asset/AssetManager.h"
 
 namespace toy::kit {
 
-// Shot は作品側の命中・消滅処理。MP、詠唱、生成済みの弾と演出は状態遷移をまたいで保持する。
-template<class Shot>
+// Shot は標準の攻撃弾から作品独自の実装に差し替えられる。MP、詠唱、生成済みの弾と演出は状態遷移をまたいで保持する。
+template<class Shot = ProjectileShot>
 class PlayerSkills
 {
     struct Pool
@@ -49,9 +50,17 @@ class PlayerSkills
     void Shoot(const SkillDesc& a, Vector3 origin, Vector3 direction, const ColliderComponent* target)
     {
         const auto& flight = assets.at(a.effect);
-        const auto info = Shot::MakeCreateInfo(*app, flight.desc, body, {{"damage", a.amount}});
+        IntParameters overrides;
+        if (a.damage) overrides.SetInt("damage", *a.damage);
+        const auto info = Shot::MakeCreateInfo(*app, flight.desc, body, overrides);
         auto spawn = [&](Vector3 position) -> Shot& {
-            shots.push_back({std::make_unique<Shot>(app, position, direction, target, body, flight, info), a.hit});
+            auto shot = std::make_unique<Shot>(app, position, direction, target, body, flight, info);
+            if constexpr (std::is_same_v<Shot, ProjectileShot>)
+            {
+                if (!a.hit.path.empty()) shot->OverrideSound(a.hit.path, a.hit.volume);
+                shots.push_back({std::move(shot), {}});
+            }
+            else shots.push_back({std::move(shot), a.hit});
             return *shots.back().shot;
         };
         if (!flight.desc.orbit)

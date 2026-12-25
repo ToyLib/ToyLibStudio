@@ -35,9 +35,10 @@ Prefab の実体は呼び出し側で所有します。Prefab の破棄時には
 | `motion` | `ProjectileMotionDesc` に速度、溜め、追尾率を指定 |
 | `flightSec` | 溜めを除く飛行時間。周回や停止中も経過 |
 | `orbit` | 単発では省略。弾幕では `OrbitDesc` に弾数、配置、離脱条件を指定 |
+| `impact` | 攻撃弾の判定サイズ、ダメージ、ノックバック継承、残留時間、着弾粒子と表示時間、命中音と音量 |
 | `individualScript` / `groupScript` | `KitGear/Scripts/Projectiles` 配下の Lua ファイル名。単発では `groupScript` を省略 |
 
-`MakeProjectileCreateInfo(app, desc)` は粒子を解決し、溜めと飛行時間の合計を [ProjectileCreateInfo](../../../ToyKit/include/KitProjectile/ProjectileCreateInfo.h) の寿命に設定します。攻撃判定やダメージはゲーム側で追加します。弾幕では一回の発射でこの生成情報を共有し、個別の Behavior は弾ごとに生成します。
+`MakeProjectileCreateInfo(app, desc)` は粒子を解決し、溜めと飛行時間の合計を [ProjectileCreateInfo](../../../ToyKit/include/KitProjectile/ProjectileCreateInfo.h) の寿命に設定します。プレイヤーの攻撃弾は `ProjectileShot::MakeCreateInfo` が判定とダメージを追加します。弾幕では一回の発射でこの生成情報を共有し、個別の Behavior は弾ごとに生成します。
 
 同じスレッドで同じ Lua ソースから続けて生成した弾は、先の弾が生きている間、コンパイル済みの関数と VM を共有します。各弾のスクリプトは個別に初期化され、`self`、ローカル変数、グローバル変数、乱数の状態は独立します。弾ごとに `MakeProjectileBehavior(asset)` を呼んでください。生成済みの `ProjectileBehavior` をコピーすると同じ個体の状態を参照します。
 
@@ -84,7 +85,7 @@ ball.UpdateMotion(dt, shooter.GetLockedTarget());
 - 直進だけなら `ball.StartMotion(direction, {.speed = 25.f});` と `ball.UpdateMotion(dt);` で使えます。
 - `chargeSec` は発射待ちの秒数で、寿命に含まれます。発射待ちの間は当たり判定を止め、待ち時間が終わった次の更新から移動します。
 - `homingRate` が正なら、発射待ちの間は対象を向き、移動中は徐々に旋回します。初期対象の個体 ID だけを保持し、ロック解除中や別の対象を選んでいる間は直進します。
-- 命中後と寿命切れには移動と当たり判定が止まります。回収と命中時の演出は [FireBall.cpp](../../../Game/OniTaiji/src/FireBall.cpp) のようにゲーム側で行います。
+- 命中後と寿命切れには移動と当たり判定が止まります。[ProjectileShot](../../../ToyKit/src/KitProjectile/ProjectileShot.cpp) は命中演出と弾の残留時間がともに終わると回収可能になります。
 
 ## 使用例
 

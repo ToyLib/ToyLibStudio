@@ -7,6 +7,7 @@
 #include <fstream>
 #include "KitStudio/GearPaths.h"
 #include <cmath>
+#include <limits>
 
 namespace toy::kit {
 using Json = nlohmann::json;
@@ -71,6 +72,21 @@ void ValidateProjectile(const ProjectileDesc& d)
     if (!std::isfinite(m.speed) || !std::isfinite(m.homingRate) || !std::isfinite(d.LifeTime()) ||
         m.speed < 0 || m.chargeSec < 0 || m.homingRate < 0 || d.flightSec <= 0)
         throw std::invalid_argument("Invalid motion or flight duration");
+    if (d.impact)
+    {
+        const auto& hit = *d.impact;
+        if (!std::isfinite(hit.colliderHalfSize) || hit.colliderHalfSize <= 0 || hit.damage < 0 ||
+            !std::isfinite(hit.lingerSec) || hit.lingerSec < 0 ||
+            !std::isfinite(hit.particleSec) || hit.particleSec <= 0 ||
+            !std::isfinite(hit.volume) || hit.volume < 0 || hit.volume > 1 ||
+            (!hit.particle.empty() && !GearPaths::ValidId(hit.particle)))
+            throw std::invalid_argument("Invalid projectile impact");
+        const auto& path = hit.hitSE;
+        if (!path.empty() && ((!path.starts_with("KitGear/SE/") && !path.starts_with("ToyKit/SE/") &&
+             !path.starts_with("Assets/SE/")) || path.find("..") != std::string::npos ||
+             path.find('\\') != std::string::npos || path.find('\0') != std::string::npos || path.ends_with('/')))
+            throw std::invalid_argument("Invalid impact SE path");
+    }
     if (!d.individualScript.empty()) CheckScriptName(d.individualScript);
     if (!d.groupScript.empty())
     {
@@ -109,6 +125,14 @@ std::string ProjectileJson(const ProjectileDesc& d)
     ValidateProjectile(d);
     Json j{{"format","ToyKit.Projectile.1"}, {"particle",d.particle}, {"flightSec",d.flightSec},
            {"motion", {{"speed",d.motion.speed},{"chargeSec",d.motion.chargeSec},{"homingRate",d.motion.homingRate}}}};
+    if (d.impact)
+    {
+        const auto& h = *d.impact;
+        j["impact"] = {{"colliderHalfSize", h.colliderHalfSize}, {"damage", h.damage},
+                       {"inheritKnockback", h.inheritKnockback}, {"lingerSec", h.lingerSec},
+                       {"particle", h.particle}, {"particleSec", h.particleSec},
+                       {"hitSE", h.hitSE}, {"volume", h.volume}};
+    }
     if (!d.individualScript.empty()) j["individualScript"] = d.individualScript;
     if (!d.groupScript.empty()) j["groupScript"] = d.groupScript;
     if (d.orbit)
@@ -132,7 +156,7 @@ ProjectileDesc ReadProjectile(const fs::path& file)
     std::ifstream input(file);
     const auto j = Json::parse(input);
     if (j.at("format") != "ToyKit.Projectile.1") throw std::invalid_argument("Unsupported projectile format");
-    detail::CheckKeys(j, {"format","particle","motion","flightSec","individualScript","groupScript","orbit"});
+    detail::CheckKeys(j, {"format","particle","motion","flightSec","individualScript","groupScript","orbit","impact"});
     ProjectileDesc d;
     d.particle = j.at("particle").get<std::string>();
     const auto& m = j.at("motion");
@@ -141,6 +165,18 @@ ProjectileDesc ReadProjectile(const fs::path& file)
     d.flightSec = Number(j,"flightSec");
     d.individualScript = j.value("individualScript", "");
     d.groupScript = j.value("groupScript", "");
+    if (j.contains("impact"))
+    {
+        const auto& h = j.at("impact");
+        detail::CheckKeys(h, {"colliderHalfSize","damage","inheritKnockback","lingerSec",
+                              "particle","particleSec","hitSE","volume"});
+        if (!h.at("damage").is_number_integer() || h.at("damage") < 0 ||
+            h.at("damage") > std::numeric_limits<int>::max())
+            throw std::invalid_argument("Invalid projectile damage");
+        d.impact = ProjectileImpactDesc{Number(h, "colliderHalfSize"), h.at("damage").get<int>(),
+            h.at("inheritKnockback").get<bool>(), Number(h, "lingerSec"), h.at("particle").get<std::string>(),
+            Number(h, "particleSec"), h.at("hitSE").get<std::string>(), Number(h, "volume")};
+    }
     if (j.contains("orbit"))
     {
         const auto& o = j.at("orbit");

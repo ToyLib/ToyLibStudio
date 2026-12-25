@@ -30,6 +30,20 @@ struct OrbitDesc
     float startHeight = 0; // 発動者を基準にした周回開始時の高さ
 };
 
+// 攻撃用の弾だけが参照する。回復演出や軌道のプレビューには攻撃判定を作らない。
+struct ProjectileImpactDesc
+{
+    bool operator==(const ProjectileImpactDesc&) const = default;
+    float colliderHalfSize = .5f;
+    int damage = 0;
+    bool inheritKnockback = true;
+    float lingerSec = 0;
+    std::string particle;
+    float particleSec = .35f;
+    std::string hitSE;
+    float volume = 1;
+};
+
 // Projectiles/*.json と Designer の編集値。orbit がある場合は弾幕として生成する。
 struct ProjectileDesc
 {
@@ -40,6 +54,7 @@ struct ProjectileDesc
     std::optional<OrbitDesc> orbit;
     std::string individualScript;
     std::string groupScript;
+    std::optional<ProjectileImpactDesc> impact;
 
     float LifeTime() const { return motion.chargeSec + flightSec; }
 };

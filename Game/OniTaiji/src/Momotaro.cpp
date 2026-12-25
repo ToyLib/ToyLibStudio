@@ -1,9 +1,8 @@
 #include "Momotaro.h"
-#include "FireBall.h"
 #include "KitCharacter/PlayerSkills.h"
 
 namespace onitaiji {
-using Skills = toy::kit::PlayerSkills<FireBall>;
+using Skills = toy::kit::PlayerSkills<>;
 
 void Momotaro::RegisterActions()
 {

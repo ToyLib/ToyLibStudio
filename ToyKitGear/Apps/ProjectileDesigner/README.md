@@ -1,6 +1,6 @@
 # Projectile Designer
 
-ランチャーの **Asset Designer** で **OniTaiji → 飛翔体 → OrbitVolley.json** を選び、 **Play / Restart** を押す。8 発の火球が回転し、順次散開して一時停止した後、オレンジの目印を追尾する。Loop で繰り返し、Target で目標を移動する。プレビューの目標は軌道確認用で、命中・ダメージはゲーム内で確認する。
+ランチャーの **Asset Designer** で **OniTaiji → 飛翔体 → OrbitVolley.json** を選び、 **Play / Restart** を押す。8 発の火球が回転し、順次散開して一時停止した後、オレンジの目印を追尾する。Loop で繰り返し、Target で目標を移動する。プレビューの目標は軌道確認用。命中演出は下記のボタンで試し、実際の衝突とダメージはゲーム内で確認する。
 
 ## 調整と保存
 
@@ -8,7 +8,16 @@
 - Single は単発。Charge は発射前の待ち時間、Lifetime は発射後の秒数。Homing が 0 の場合は追尾しない。
 - Barrage で Ring、Fan、Spiral を選ぶ。Count は発射数、Radius は配置半径、Start angle と Arc は開始角と広がり。Orbit が 0 の場合は静止配置から発射する。Interval が 0 なら一斉に、それ以外は番号順に離脱する。Radial release で外向きに飛び、オフなら接線方向に飛ぶ。周回中も寿命が減る。
 - 変更後は **Play / Restart** で反映する。別名保存には未使用の Name を入力する。既存の Lua は新しい名前に Individual または Group を付けて複製する。元の Lua を共有する場合だけ「元の Lua ファイルを共有」を選ぶ。共有中の変更は参照元にも反映される。編集中の設定を破棄して開き直すには 左の「再読込」を使う。
-- Toby は生成時に [OrbitVolley.json](../../../Game/OniTaiji/KitGear/Projectiles/OrbitVolley.json) を読む。変更後は保存してゲームを起動し直す。単発の設定は [FireBall.json](../../../Game/OniTaiji/KitGear/Projectiles/FireBall.json) に残してある。
+- 桃太郎は生成時に [OrbitVolley.json](../../../Game/OniTaiji/KitGear/Projectiles/OrbitVolley.json) を読む。変更後は保存してゲームを起動し直す。単発の設定は [FireBall.json](../../../Game/OniTaiji/KitGear/Projectiles/FireBall.json) に残してある。
+
+## 命中時の設定
+
+**命中処理を設定 → 命中時の設定** を開く。設定は飛翔体 JSON の `impact` に保存される。
+
+- **判定ボックスの半辺** は弾の中心から各面までの距離。桃太郎の火球では 0.5 なので一辺は 1。最初の命中で判定と移動を止める。敵へのダメージは 1 発につき 6。ノックバックは発射者から引き継ぐか、無効にできる。
+- **命中後に弾を残す時間** は弾本体がその場に残る秒数。**命中パーティクル** と **命中演出の長さ** は弾とは別に指定する。火球は 0.6 秒残り、Explosion を 0.35 秒表示する。
+- **敵への命中音** は `ToyKit/SE/Hit.wav` などのパスで指定する。空欄なら無音。Character Designer で技にダメージや命中音を指定した場合、その項目だけ技の値を優先する。
+- **敵への命中を試す** と **壁への命中を試す** は、再生中なら先頭の弾の位置、停止中なら発射の中心で演出を再生する。壁では命中音が鳴らない。どちらも実際のダメージは発生しない。
 
 ## Heal から螺旋の弾幕を作る
 
@@ -16,7 +25,7 @@ OniTaiji の [Heal.json](../../../Game/OniTaiji/KitGear/Projectiles/Heal.json) �
 
 **Start height** は発動者の足元からの高さ、**Radius** は周回半径。開始角 90 度で +Z 側から始まる。[HealSpiral.lua](../../../Game/OniTaiji/KitGear/Scripts/Projectiles/HealSpiral.lua) の `return "Orbit", -480, -2.5` は毎秒 −480 度の回転と毎秒 2.5 の下降を指定する。第 2・第 3 戻り値を省略すると直前の速度を保つ。初期の角速度は Speed と Radius から決まり、上下速度は 0。Release 後は通常の飛行に切り替わる。
 
-Toby の回復演出は衝突判定を持たない。粒子を増やしても HP 回復は詠唱の発動時に一度だけ行われる。
+桃太郎の回復演出は衝突判定を持たない。粒子を増やしても HP 回復は詠唱の発動時に一度だけ行われる。
 
 ## 外部 Lua の編集
 

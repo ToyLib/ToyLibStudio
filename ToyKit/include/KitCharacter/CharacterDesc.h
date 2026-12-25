@@ -129,6 +129,7 @@ struct SkillDesc
     std::string light;
     std::string resource, effect;
     int motion = 0, amount = 1;
+    std::optional<int> damage; // 技ごとに飛翔体のダメージを上書きする場合だけ指定。
     float cost = 0, cooldown = 0, forward = 0, height = 0;
     bool requireTarget = false;
     bool operator==(const SkillDesc&) const = default;

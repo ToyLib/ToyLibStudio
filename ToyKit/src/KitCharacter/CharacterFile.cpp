@@ -247,8 +247,11 @@ Json Encode(const CharacterDesc& c)
             if (a.type == SkillType::Heal)
                 row.update({{"type", "Heal"}, {"amount", a.amount}});
             else
-                row.update({{"type", "FireProjectile"}, {"damage", a.amount}, {"forward", a.forward},
+            {
+                row.update({{"type", "FireProjectile"}, {"forward", a.forward},
                             {"height", a.height}, {"requireTarget", a.requireTarget}});
+                if (a.damage) row["damage"] = *a.damage;
+            }
         }
         data["actionDefinitions"].push_back(std::move(row));
     }
@@ -434,7 +437,7 @@ void ReadSkills(const Json& data, CharacterDesc& c)
                 detail::CheckKeys(row, {"type","id","start","end","trail","cast","hit","resource","cost",
                                         "cooldown","motion","effect","damage","height","forward","requireTarget"});
                 a.type = SkillType::FireProjectile;
-                a.amount = Number(row.at("damage"), 0, std::numeric_limits<int>::max());
+                if (row.contains("damage")) a.damage = Number(row.at("damage"), 0, std::numeric_limits<int>::max());
                 a.forward = Number(row.at("forward"), -limit, limit);
                 a.height = Number(row.at("height"), -limit, limit);
                 a.requireTarget = row.at("requireTarget");

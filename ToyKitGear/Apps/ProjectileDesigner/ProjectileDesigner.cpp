@@ -19,7 +19,10 @@ struct ProjectileEditor final : Editor
         if (!key.logical.empty()) editor.Open(Project{key.game}.Paths().Resolve(key.logical));
     }
 
-    bool UsesParticle(const std::string& id) const override { return editor.draft.particle == id; }
+    bool UsesParticle(const std::string& id) const override
+    {
+        return editor.draft.particle == id || (editor.draft.impact && editor.draft.impact->particle == id);
+    }
 
     void ScriptSaved(const std::string& name, const std::string& source) override
     {
@@ -51,6 +54,8 @@ struct ProjectileEditor final : Editor
     void Commands() override
     {
         ParticleLink(editor.draft.particle);
+        if (editor.draft.impact && editor.draft.impact->particle != editor.draft.particle)
+            ParticleLink(editor.draft.impact->particle);
         Changes(history, std::make_pair(editor.id, editor.asset), [&](const auto& state) {
             editor.Stop();
             editor.id = state.first;

@@ -141,7 +141,7 @@ ConnectSlot("Patrol.BossDefeated", [this](const toy::kit::Event& event) {
 - **プレイヤーのアクション** で種類を選び、`Game.HighHeal` のように名前を区切った ID を指定します。近接攻撃には戦闘設定が、回復と飛翔体発射にはリソースが必要です。
 - 近接攻撃はキャラクターの攻撃モーションと命中パラメーターを使います。技ごとに判定期間、射程、踏み込み、命中時の停止やライトを設定できます。回復と飛翔体発射の「飛翔体ID」には `KitGear/Projectiles` 内の定義名を拡張子なしで入力します。開始音と命中音には `KitGear/SE/Attack.wav` のようなパスを指定します。
 
-定義はキャラクター JSON の `resources` と `actionDefinitions` に保存されます。Lua では `ctx:request` に技の ID を渡します。技の種類を実行する C++ は作品の CharacterModule で `PlayerSkills<Shot>::Install(Registry())` を使って登録します。鬼退治の Shot は FireBall です。
+定義はキャラクター JSON の `resources` と `actionDefinitions` に保存されます。Lua では `ctx:request` に技の ID を渡します。技の種類を実行する C++ は作品の CharacterModule で `PlayerSkills<Shot>::Install(Registry())` を使って登録します。鬼退治は標準の `PlayerSkills<>` を使います。飛翔体のダメージと命中音は [Projectile Designer](../../../ToyKitGear/Apps/ProjectileDesigner/README.md) で設定し、技ごとに変えたい場合だけ上書きします。
 
 ### Action の自動装備
 

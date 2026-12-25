@@ -14,7 +14,7 @@
 #include "TestBody.h"
 #include "ToyKit.h"
 #include "../../ToyKitGear/Apps/ProjectileDesigner/Editor.h"
-#include "../../Game/OniTaiji/src/FireBall.h"
+#include "KitProjectile/ProjectileShot.h"
 #include "KitScene/CastActor.h"
 #include "KitScene/SceneAudio.h"
 #include "KitCharacter/CharacterFactory.h"
@@ -2044,8 +2044,16 @@ void CheckFlightEditor(toy::Application& app)
     editor.Start();
     editor.Update(.016f);
     CHECK(editor.effect->Count() == 8 && editor.Lock() && editor.diagnostic.empty());
+    const auto impact = editor.draft.impact.value();
+    CHECK(impact.particle == "Explosion" && impact.damage == 6 && impact.lingerSec == .6f);
+    const auto position = editor.effect->Shot(0).GetPosition();
+    editor.PreviewImpact(false);
+    CHECK(!editor.effect && editor.lingering && editor.impactEffect);
+    CHECK(editor.impactEffect->GetPosition() == position);
+    editor.PreviewImpact(true);
+    CHECK(editor.impactEffect && editor.lingering);
     editor.Open("Game/OniTaiji/KitGear/Projectiles/FireBall.json");
-    CHECK(editor.draft.particle == "FireBall");
+    CHECK(editor.draft.particle == "FireBall" && editor.draft.impact == impact);
     editor.id = "Volley";
     editor.draft.orbit = OrbitDesc{8, 2, .25f, .125f, 30, 120, true};
     editor.draft.motion = {4, 0, 3};
@@ -2108,13 +2116,37 @@ void CheckFlightEditor(toy::Application& app)
     ProjectileGroup group(pattern);
     const auto data = character::ReadCharacter("Game/OniTaiji/KitGear/Characters/Momotaro.json");
     Character shooter(&app, character::MakePlayerCreateInfo(data));
-    const auto info = onitaiji::FireBall::MakeCreateInfo(app, flight.desc, shooter, {});
+    const auto info = ProjectileShot::MakeCreateInfo(app, flight.desc, shooter, {});
     CHECK(info.effect.particle && info.effect.particle->id == flight.desc.particle);
     CHECK(info.lifeTime == flight.desc.LifeTime() && info.colliderHalfSize == .5f);
-    std::vector<std::unique_ptr<onitaiji::FireBall>> volley;
+    CHECK(info.hitParameters.GetInt("damage") == 6 && info.knockback == shooter.GetAttackKnockback());
+    auto custom = flight.desc;
+    custom.impact->inheritKnockback = false;
+    custom.impact->colliderHalfSize = .75f;
+    const auto changed = ProjectileShot::MakeCreateInfo(app, custom, shooter, {{"damage", 12}});
+    CHECK(!changed.knockback.enabled && changed.colliderHalfSize == .75f && changed.hitParameters.GetInt("damage") == 12);
+    for (bool hurtbox : {false, true})
+    {
+        toy::Actor other(&app);
+        auto* collider = other.CreateComponent<toy::ColliderComponent>();
+        collider->SetFlags(hurtbox ? toy::C_ENEMY_TEAM | toy::C_HURTBOX : toy::C_WALL);
+        ProjectileShot shot(&app, Vector3::Zero, Vector3::UnitZ, nullptr, shooter, flight, info);
+        shot.Body().OnCollision().Emit({collider});
+        CHECK(shot.Update(.01f, nullptr) == hurtbox);
+        CHECK(shot.ImpactEffect() && !shot.IsFinished());
+        const auto* explosion = shot.ImpactEffect();
+        shot.Body().OnCollision().Emit({collider});
+        CHECK(!shot.Update(.1f, nullptr) && shot.ImpactEffect() == explosion);
+        app.GetActorManager()->Update(.4f, false);
+        shot.Update(.3f, nullptr);
+        CHECK(!shot.ImpactEffect() && !shot.IsFinished());
+        shot.Update(.21f, nullptr);
+        CHECK(shot.IsFinished());
+    }
+    std::vector<std::unique_ptr<ProjectileShot>> volley;
     for (int i = 0; i < pattern.Count(); ++i)
     {
-        auto& ball = volley.emplace_back(std::make_unique<onitaiji::FireBall>(&app, pattern.Slot(i).offset,
+        auto& ball = volley.emplace_back(std::make_unique<ProjectileShot>(&app, pattern.Slot(i).offset,
             Vector3::UnitZ, nullptr, shooter, flight, info));
         group.Attach(i, ball->Body());
     }

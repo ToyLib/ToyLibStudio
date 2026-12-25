@@ -59,6 +59,7 @@
 #include "KitProjectile/ProjectileDesc.h"
 #include "KitProjectile/ProjectileCreateInfo.h"
 #include "KitProjectile/Projectile.h"
+#include "KitProjectile/ProjectileShot.h"
 #include "KitProjectile/ProjectileGroup.h"
 #include "KitProjectile/ProjectileEffect.h"
 

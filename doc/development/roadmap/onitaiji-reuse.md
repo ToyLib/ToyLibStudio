@@ -43,7 +43,7 @@
 
 ### 5. 飛翔体と小さな共通処理を個別に評価する
 
-- [x] [FireBall](../../../Game/OniTaiji/src/FireBall.cpp) の直進・追尾・発射待ちを KitPrefab で試す。対象変更時の直進、待機中の衝突無効、命中と寿命切れを確認する。爆発や効果音はゲーム側に残す。
+- [x] [FireBall](../../../Game/OniTaiji/KitGear/Projectiles/FireBall.json) の直進・追尾・発射待ちを KitPrefab で試す。対象変更時の直進、待機中の衝突無効、命中と寿命切れを確認する。爆発や効果音は飛翔体の impact で指定する。
 - [x] Cooldown と ResourcePool は魔法で試し、消費失敗、回復上限、待ち時間の終了をテストする。魔法間での待ち時間共有は OniTaiji が決める。
 - [x] Field と Snow の確認付き移動を一つの関数にまとめる。キャンセルでメニューに戻り、承認時だけ一度遷移することを確認する。移動先と文言は各シーンに残す。
 

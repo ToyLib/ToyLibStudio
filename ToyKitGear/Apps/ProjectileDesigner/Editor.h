@@ -10,6 +10,8 @@
 #include "KitProjectile/ProjectileDesc.h"
 #include "KitProjectile/ProjectileGroup.h"
 #include "KitProjectile/ProjectileEffect.h"
+#include "KitProjectile/ProjectileShot.h"
+#include "KitCore/ProjectPaths.h"
 #include "KitParticle/ParticleDefinition.h"
 #include "Physics/ColliderComponent.h"
 #include "ToyLib.h"
@@ -40,6 +42,8 @@ struct Editor
     std::unique_ptr<Projectile> target;
     Vector3 center = Vector3::Zero;
     std::unique_ptr<ProjectileEffect> effect;
+    std::unique_ptr<Projectile> impactEffect, lingering;
+    float lingerRemaining = 0;
     std::vector<std::deque<Vector3>> trails;
 
     explicit Editor(toy::Application& owner) : app(owner) {}
@@ -48,6 +52,8 @@ struct Editor
 
     void Stop()
     {
+        impactEffect.reset();
+        lingering.reset();
         effect.reset();
         trails.clear();
         target.reset();
@@ -97,6 +103,21 @@ struct Editor
         return true;
     }
 
+    void ValidateImpact() const
+    {
+        ValidateProjectile(draft);
+        if (!draft.impact) return;
+        const auto& hit = *draft.impact;
+        if (!hit.particle.empty())
+        {
+            const auto p = LoadParticle(app, hit.particle);
+            if (p.id.empty()) throw std::invalid_argument(Tr("Select an available impact particle."));
+            ValidateReferences(GearPaths(ProjectPaths::Base(*app.GetAssetManager())), p);
+        }
+        if (!hit.hitSE.empty() && !fs::is_regular_file(app.GetAssetManager()->ResolveLogicalPath(hit.hitSE)))
+            throw std::invalid_argument(std::string(Tr("Missing impact sound")) + " " + hit.hitSE);
+    }
+
     void Save()
     {
         if (id.empty() || id.find_first_not_of("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_") != std::string::npos)
@@ -104,6 +125,7 @@ struct Editor
         const auto particle = LoadParticle(app, draft.particle);
         if (particle.id.empty()) throw std::invalid_argument(Tr("Select an available particle."));
         ValidateReferences(GearPaths(ProjectPaths::Base(*app.GetAssetManager())), particle);
+        ValidateImpact();
         const auto file = Directory() / (id + ".json");
         if (beforeSave) beforeSave(file);
         auto output = asset;
@@ -231,11 +253,34 @@ struct Editor
         play = false;
     }
 
+    // 現在の先頭弾の位置で、物理判定を発生させずに命中演出を確認する。
+    void PreviewImpact(bool hurtbox)
+    {
+        if (!draft.impact) return;
+        ValidateImpact();
+        const auto position = effect ? effect->Shot(0).GetPosition() : center;
+        Stop();
+        const auto& hit = *draft.impact;
+        lingerRemaining = hit.lingerSec;
+        if (lingerRemaining > 0)
+        {
+            auto info = MakeProjectileCreateInfo(app, draft);
+            info.lifeTime = lingerRemaining;
+            lingering = std::make_unique<Projectile>(&app, info);
+            lingering->SetPosition(position);
+            lingering->SetVisible(true);
+        }
+        impactEffect = PlayProjectileImpact(app, hit, position, hurtbox);
+        status = Tr(hurtbox ? "Target impact" : "Wall impact");
+    }
+
     void Update(float dt)
     {
         try
         {
             if (play) Start();
+            if (lingering && (lingerRemaining -= dt) <= 0) lingering.reset();
+            if (impactEffect && impactEffect->IsExpired()) impactEffect.reset();
             if (!effect) return;
             if (effect->IsExpired())
             {
@@ -284,6 +329,36 @@ struct Editor
             for (auto& name : particles)
                 if (ImGui::Selectable(name.c_str())) { draft.particle = name; }
             ImGui::EndCombo();
+        }
+        bool impact = draft.impact.has_value();
+        if (ImGui::Checkbox(Label("Custom impact"), &impact))
+        {
+            if (impact) draft.impact.emplace();
+            else draft.impact.reset();
+        }
+        if (draft.impact && ImGui::TreeNode(Label("Impact settings")))
+        {
+            auto& h = *draft.impact;
+            ImGui::DragFloat(Label("Collider half size"), &h.colliderHalfSize, .01f, .001f, 1000, "%.3f", ImGuiSliderFlags_AlwaysClamp);
+            ImGui::DragInt(Label("Damage"), &h.damage, 1, 0, INT_MAX, "%d", ImGuiSliderFlags_AlwaysClamp);
+            ImGui::Checkbox(Label("Inherit shooter knockback"), &h.inheritKnockback);
+            ImGui::DragFloat(Label("Linger after impact (s)"), &h.lingerSec, .01f, 0, 1000, "%.2f", ImGuiSliderFlags_AlwaysClamp);
+            if (ImGui::BeginCombo(Label("Impact particle"), h.particle.empty() ? Tr("None") : h.particle.c_str()))
+            {
+                if (ImGui::Selectable(Tr("None"), h.particle.empty())) h.particle.clear();
+                for (const auto& name : particles)
+                    if (ImGui::Selectable(name.c_str(), h.particle == name)) h.particle = name;
+                ImGui::EndCombo();
+            }
+            if (!h.particle.empty())
+                ImGui::DragFloat(Label("Impact duration (s)"), &h.particleSec, .01f, .001f, 1000, "%.3f", ImGuiSliderFlags_AlwaysClamp);
+            ImGui::InputTextWithHint(Label("Target hit SE"), "KitGear/SE/...", &h.hitSE);
+            if (!h.hitSE.empty()) ImGui::SliderFloat(Label("Volume"), &h.volume, 0, 1, "%.2f", ImGuiSliderFlags_AlwaysClamp);
+            const bool targetHit = ImGui::Button(Label("Target impact"));
+            ImGui::SameLine();
+            const bool wallHit = ImGui::Button(Label("Wall impact"));
+            ImGui::TreePop();
+            if (targetHit || wallHit) PreviewImpact(targetHit);
         }
         ImGui::SeparatorText(Tr("Flight"));
         if (ImGui::RadioButton(Label("Single"), !draft.orbit) && draft.orbit)

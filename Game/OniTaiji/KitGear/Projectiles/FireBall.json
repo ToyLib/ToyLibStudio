@@ -1,6 +1,16 @@
 {
   "format": "ToyKit.Projectile.1",
   "particle": "FireBall",
+  "impact": {
+    "colliderHalfSize": 0.5,
+    "damage": 6,
+    "inheritKnockback": true,
+    "lingerSec": 0.6,
+    "particle": "Explosion",
+    "particleSec": 0.35,
+    "hitSE": "ToyKit/SE/Hit.wav",
+    "volume": 1
+  },
   "motion": {
     "speed": 25,
     "chargeSec": 0.3,

@@ -4,7 +4,7 @@
 
 namespace onitaiji {
 
-// キャラクター ID「Momotaro」に対応する桃太郎の機能を定義する。技は Gear から読み込み、命中処理には FireBall を使う。
+// キャラクター ID「Momotaro」に対応する桃太郎の機能を定義する。技と飛翔体の設定は Gear から読み込む。
 class Momotaro final : public toy::kit::CharacterModule
 {
 public:
