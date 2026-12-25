@@ -46,7 +46,7 @@ int EmitLuaSignal(lua_State* L, Emit emit)
             lua_pop(L, 1);
         }
     }
-    emit(name,route,std::move(payload));
+    emit(EventEmissionDesc{std::string(name),std::move(payload),route});
     return 0;
 }
 }

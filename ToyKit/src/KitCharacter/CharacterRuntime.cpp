@@ -235,8 +235,8 @@ CharacterRuntime::CharacterRuntime(Application* app, const CharacterDesc& data,
             agent.rules.push_back({row.from, std::move(when), {row.operation, row.to, row.name}});
         }
         // 初回 Enter は生成関数が個体をシーンへ渡す前に走る。
-        context.emitSignal = [this](std::string_view name, std::optional<EventScope> destination, EventPayload payload) {
-            EmitSignal(name, destination, std::move(payload));
+        context.emitSignal = [this](EventEmissionDesc emission) {
+            EmitSignal(std::move(emission));
         };
         machine.Start(definition.initial, std::move(ids), [this](const auto& id, Phase phase) {
             Select(id);
@@ -266,13 +266,11 @@ CharacterRuntime::CharacterRuntime(Application* app, const CharacterDesc& data,
     }
 }
 
-void CharacterRuntime::EmitSignal(std::string_view name, std::optional<EventScope> destination, EventPayload payload)
+void CharacterRuntime::EmitSignal(EventEmissionDesc emission)
 {
-    // 初回 Enter 時はまだ定義を参照できない。宛先の個体は発行時に確定する。
-    PendingSignal signal{{.name = std::string(name),
-        .source = {actorId, body.GetTargetHandle().InstanceId(), context.owner},
-        .payload = std::move(payload)}, destination, 0};
-    if (!destination || *destination == EventScope::Target)
+    // 初回 Enter ではレジストリが未接続のため、発行時点の標的を保持する。
+    PendingSignal signal{std::move(emission),{actorId,body.GetTargetHandle().InstanceId(),context.owner},0};
+    if (!signal.emission.scope || signal.emission.scope == EventScope::Target)
     {
         const auto* locked = body.GetLockedTarget();
         signal.target = locked ? Prefab::TargetId(locked) : context.target.InstanceId();
@@ -285,14 +283,11 @@ void CharacterRuntime::EmitSignal(std::string_view name, std::optional<EventScop
 
 void CharacterRuntime::Send(EventBus& bus, PendingSignal signal)
 {
-    auto& event = signal.event;
-    event.scope = signal.scope ? *signal.scope : bus.Registry().Get(event.name).defaultScope;
-    if (event.scope == EventScope::Target)
-    {
-        if (!signal.target) return;
-        event.targetId = signal.target;
-    }
-    bus.EmitSignal(std::move(event));
+    const auto& emission = signal.emission;
+    const auto scope = emission.scope ? *emission.scope : bus.Registry().Get(emission.event).defaultScope;
+    if (scope == EventScope::Target && !signal.target) return;
+    bus.EmitSignal(std::move(signal.emission),std::move(signal.source),
+                   scope == EventScope::Target ? signal.target : 0);
 }
 
 void CharacterRuntime::AttachEventBus(const std::shared_ptr<EventBus>& bus)

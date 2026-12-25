@@ -518,7 +518,7 @@ void ScenarioPlayer::Play(EventBus& bus, Present present, ScenarioDesc scenario,
     mOnEnd = [&bus, id = mScenario.eventID, done = std::move(onEnd), defer = std::move(defer)](const ScenarioRoute& route) {
         auto finish = [&bus, id, route, done] {
             bus.EmitSignal(Events::Scenario::Finished, {{"eventID", id}});
-            if (!route.event.empty()) bus.EmitSignal(route.event, route.payload);
+            if (!route.event.empty()) bus.EmitSignal(EventEmissionDesc{route.event,route.payload,{}});
             if (done) done();
         };
         if (defer) defer(std::move(finish));

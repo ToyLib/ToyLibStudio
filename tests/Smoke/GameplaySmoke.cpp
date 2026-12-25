@@ -1321,8 +1321,8 @@ void CheckRuntimeNPC(toy::Application& app)
             {
                 void Tick(rt::BehaviorContext& ctx, float) override
                 {
-                    ctx.EmitSignal("Test.Done", EventScope::Scene);
-                    ctx.EmitSignal("Test.Done", EventScope::Scene);
+                    ctx.EmitSignal({.event="Test.Done", .scope=EventScope::Scene});
+                    ctx.EmitSignal({.event="Test.Done", .scope=EventScope::Scene});
                 }
             };
             auto native = events;
@@ -1372,7 +1372,7 @@ void CheckRuntimeNPC(toy::Application& app)
                     {
                         if (phase == rt::Phase::Enter)
                         {
-                            ctx.EmitSignal("Test.Done", destination);
+                            ctx.EmitSignal({.event="Test.Done", .scope=destination});
                         }
                     }
                 };

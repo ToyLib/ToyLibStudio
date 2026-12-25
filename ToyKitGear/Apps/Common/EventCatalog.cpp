@@ -61,7 +61,7 @@ void ScanSource(const fs::path& path, const std::string& location, std::vector<C
     if (!in) throw std::runtime_error("Cannot open source");
     const bool lua = path.extension() == ".lua";
     static const std::regex literal(R"re((?:constexpr\s+auto|local)\s+(\w+)\s*=\s*["']([A-Za-z0-9_.]+)["'])re");
-    static const std::regex call(R"re(\b(EmitSignal|emitSignal|ConnectSlot)\s*\(\s*(?:["']([^"']+)["']|(?:toy::kit::)?Events::(\w+)::(\w+)|(\w+))\s*[,\)])re");
+    static const std::regex call(R"re(\b(EmitSignal|emitSignal|ConnectSlot)\s*\(\s*(?:(?:(?:toy::kit::)?EventEmissionDesc\s*)?\{\s*\.event\s*=\s*)?(?:["']([^"']+)["']|(?:toy::kit::)?Events::(\w+)::(\w+)|(\w+))\s*[,}\)])re");
     std::map<std::string,std::string> constants;
     std::string line;
     int number = 0;

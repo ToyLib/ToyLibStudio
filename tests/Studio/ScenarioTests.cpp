@@ -30,10 +30,8 @@ EventRegistry ScenarioEventsForTests()
 int EmitTestSignal(lua_State* state)
 {
     auto& bus = *static_cast<EventBus*>(lua_touserdata(state,lua_upvalueindex(1)));
-    return toy::kit::detail::EmitLuaSignal(state,[&](auto name, auto scope, EventPayload values) {
-        auto e = bus.Registry().Make(name,std::move(values));
-        if (scope) e.scope = *scope;
-        bus.EmitSignal(std::move(e));
+    return toy::kit::detail::EmitLuaSignal(state,[&](EventEmissionDesc emission) {
+        bus.EmitSignal(std::move(emission));
     });
 }
 

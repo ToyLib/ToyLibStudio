@@ -58,9 +58,9 @@ OniTaiji では **Integer parameters** の `maxHp` から生成時に `hp` を�
 | 宛先 | Lua | C++（toy::kit 名前空間内） | 受信者 |
 |---|---|---|---|
 | Self（定義が Self の場合は省略可） | `ctx:emitSignal("Patrol.Arrived")` | `ctx.EmitSignal("Patrol.Arrived");` | 自分の Agent |
-| Target | `ctx:emitSignal("Patrol.Provoked", "Target")` | `ctx.EmitSignal("Patrol.Provoked", EventScope::Target);` | 発行時に選んでいた標的の Agent |
-| Broadcast | `ctx:emitSignal("Patrol.Alarm", "Broadcast")` | `ctx.EmitSignal("Patrol.Alarm", EventScope::Broadcast);` | 発行時から同じシーンにいる活動中の全 Agent。発行者も含む |
-| Scene | `ctx:emitSignal("Patrol.Ready", "Scene")` | `ctx.EmitSignal("Patrol.Ready", EventScope::Scene);` | シーンの名前別 Slot |
+| Target | `ctx:emitSignal("Patrol.Provoked", "Target")` | `ctx.EmitSignal({.event="Patrol.Provoked", .scope=EventScope::Target});` | 発行時に選んでいた標的の Agent |
+| Broadcast | `ctx:emitSignal("Patrol.Alarm", "Broadcast")` | `ctx.EmitSignal({.event="Patrol.Alarm", .scope=EventScope::Broadcast});` | 発行時から同じシーンにいる活動中の全 Agent。発行者も含む |
+| Scene | `ctx:emitSignal("Patrol.Ready", "Scene")` | `ctx.EmitSignal({.event="Patrol.Ready", .scope=EventScope::Scene});` | シーンの名前別 Slot |
 
 1. 受信者の **Inspector → Transitions** で、待機から警戒へ移る条件として **Behavior event** を選び、Patrol から登録済みの `Patrol.Alarm` を選ぶ。発行者自身を警戒に移したくない場合は、発行元の状態にはその規則を置かない。
 2. 発行側の Behavior で、敵を初めて見つけたときなどに Broadcast を一度発行する。毎回の Tick に書くと更新ごとに通知される。特定の相手だけに送りたい場合は Target を使い、受信側のイベント名も合わせる。
@@ -78,7 +78,7 @@ Target と Broadcast の対象はシーンに接続された CharacterRuntime。
 2. シーンの DefineWorld など、初期化ごとに一度呼ばれる場所で受信処理を登録する。
 3. GameFlow の該当シーンに、イベントが Patrol.BossDefeated、遷移先が登録済みのカットシーンになるルートを用意する。実際の遷移は本編で確認する。Designer の単体プレビューからゲームには通知されない。
 
-Lua の Dead 用スクリプト。C++ の場合は Lifecycle の Enter で `ctx.EmitSignal("Patrol.BossDefeated", toy::kit::EventScope::Scene);` を呼ぶ。
+Lua の Dead 用スクリプト。C++ の場合は Lifecycle の Enter で `ctx.EmitSignal({.event="Patrol.BossDefeated", .scope=toy::kit::EventScope::Scene});` を呼ぶ。
 
 ```lua
 local Dead = {}

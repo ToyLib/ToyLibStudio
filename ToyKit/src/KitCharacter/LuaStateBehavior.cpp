@@ -70,8 +70,8 @@ class LuaStateBehavior final : public Behavior
     static int EmitSignal(lua_State* L)
     {
         auto& self = Get(L);
-        return detail::EmitLuaSignal(L,[&](auto name, auto scope, EventPayload payload) {
-            self.context->EmitSignal(name,scope,std::move(payload));
+        return detail::EmitLuaSignal(L,[&](EventEmissionDesc emission) {
+            self.context->EmitSignal(std::move(emission));
         });
     }
     static int Request(lua_State* L)

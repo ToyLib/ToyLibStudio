@@ -71,14 +71,14 @@ private:
     std::weak_ptr<EventBus> sceneEvents;
     struct PendingSignal
     {
-        Event event;
-        std::optional<EventScope> scope;
+        EventEmissionDesc emission;
+        EventSource source;
         uint64_t target;
     };
     std::vector<PendingSignal> initialEvents;
     static void Send(EventBus& bus, PendingSignal signal);
     std::vector<std::string> eventReferences;
-    void EmitSignal(std::string_view name, std::optional<EventScope> destination, EventPayload payload);
+    void EmitSignal(EventEmissionDesc emission);
     RuleBasedAgent agent;
     std::map<std::string, std::unique_ptr<Behavior>> behaviors;
     CharacterStateMachine machine;

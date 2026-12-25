@@ -245,12 +245,13 @@ struct BehaviorContext
     character::StateTuning tuning{};
     // 次の Agent 判定まで、現在の状態で発行された名前だけを保持する。
     std::set<std::string> events;
-    std::function<void(std::string_view, std::optional<EventScope>, EventPayload)> emitSignal;
-    void EmitSignal(std::string_view name, std::optional<EventScope> scope = {}, EventPayload payload = {})
+    std::function<void(EventEmissionDesc)> emitSignal;
+    void EmitSignal(EventEmissionDesc emission)
     {
-        if (!EventDesc::ValidName(name)) throw std::invalid_argument("Invalid Behavior event");
-        if (emitSignal) emitSignal(name, scope, std::move(payload));
+        if (!EventDesc::ValidName(emission.event)) throw std::invalid_argument("Invalid Behavior event");
+        if (emitSignal) emitSignal(std::move(emission));
     }
+    void EmitSignal(std::string_view name) { EmitSignal(EventEmissionDesc{std::string(name),{}, {}}); }
     float Elapsed() const { return elapsed; }
     float Param(const std::string& key) const { return parameters.at(key); }
     std::optional<float> Trait(const std::string& key) const;
