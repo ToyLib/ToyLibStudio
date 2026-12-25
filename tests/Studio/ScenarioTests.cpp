@@ -619,7 +619,7 @@ void ScenarioCameraEditing()
     fs::create_directories(dir);
     const auto file = dir / "Prologue.json";
     fs::copy_file(assets / "KitGear/Scenarios/Prologue.json", file);
-    Document draft;
+    toy::kit::ScenarioFile draft;
     draft.Open(file);
     CHECK(!draft.Dirty());
     auto& node = draft.data.nodes[draft.data.Find("dumplings")];
@@ -656,7 +656,7 @@ void ScenarioEditing()
     fs::copy_file(source, file);
     auto entries = ScanScenarios(dir);
     CHECK(entries.size() == 1 && entries[0].id == "MasterTalk" && entries[0].error.empty());
-    Document draft;
+    toy::kit::ScenarioFile draft;
     draft.Open(entries.front().file);
     CHECK(ParseScenarioDocument(ScenarioJson(draft.data)) == draft.data);
     auto rejects = [](auto action) {
@@ -744,7 +744,7 @@ void NewScenarioAndPreview()
         return false;
     };
 
-    Document draft;
+    toy::kit::ScenarioFile draft;
     CHECK(rejects([&] { draft.New(dir, "../bad"); }));
     draft.New(dir, "VillageTalk");
     CHECK(draft.Dirty() && !fs::exists(draft.file));
@@ -777,14 +777,14 @@ void NewScenarioAndPreview()
     CHECK(LoadScenario(draft.file).lines.at("start").text == "旅立ちの朝。");
     CHECK(draft.Dirty());
 
-    Document other;
+    toy::kit::ScenarioFile other;
     CHECK(rejects([&] { other.New(dir, "VillageTalk"); }));
     other.New(dir, "Camp");
     other.data.nodes[0].text = "hello";
     fs::create_directories(dir / "Field");
     fs::rename(draft.file, dir / "Field/renamed.json");
     CHECK(rejects([&] { draft.New(dir, "VillageTalk"); }));
-    Document first;
+    toy::kit::ScenarioFile first;
     first.New(dir / "Field", "Camp");
     first.data.nodes[0].text = "first";
     first.Save(ScenarioEventsForTests());

@@ -1,7 +1,7 @@
 #pragma once
 
 #include "Common/Project.h"
-#include "KitCore/FlowDefinition.h"
+#include "KitCore/FlowProject.h"
 #include <ranges>
 
 namespace flow_designer {
@@ -11,23 +11,7 @@ struct SceneFolders
 
     void Refresh(const std::filesystem::path& game)
     {
-        using toy::kit::GearPaths;
-        namespace fs = std::filesystem;
-        const auto dir = GearPaths(game).Directory(GearPaths::Scenes);
-        std::vector<std::string> found;
-        if (fs::exists(dir))
-        {
-            for (const auto& entry : fs::directory_iterator(dir))
-            {
-                auto id = studio::Utf8(entry.path().filename());
-                if (GearPaths::ValidId(id) && !entry.is_symlink() && entry.is_directory())
-                {
-                    found.push_back(std::move(id));
-                }
-            }
-        }
-        std::sort(found.begin(), found.end());
-        ids = std::move(found);
+        ids = toy::kit::ListFlowScenes(game);
     }
 
     auto Candidates(const toy::kit::FlowDefinition& flow) const

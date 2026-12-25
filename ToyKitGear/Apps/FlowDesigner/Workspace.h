@@ -38,7 +38,7 @@ struct Workspace
     studio::Project project;
     fs::path scenarioDirectory;
     std::vector<Entry> entries;
-    Document doc;
+    toy::kit::ScenarioFile doc;
     PhaseEditor phases;
     ScenarioTree tree;
     bool revealBranch = false;
@@ -194,12 +194,12 @@ struct Workspace
 
     void Open(const fs::path& path)
     {
-        Document next;
+        toy::kit::ScenarioFile next;
         next.Open(path);
         Load(std::move(next));
     }
 
-    void Load(Document next)
+    void Load(toy::kit::ScenarioFile next)
     {
         phases.draft.DiscardDraft();
         doc = std::move(next);
@@ -338,7 +338,7 @@ struct Workspace
                     return e.id == scenario && e.error.empty();
                 });
                 if (it == entries.end()) throw std::runtime_error(std::string(Tr("Missing scenario")) + "  " + scenario);
-                Document incoming;
+                toy::kit::ScenarioFile incoming;
                 incoming.Open(it->file);
                 if (incoming.data.eventID != scenario) throw std::runtime_error(Tr("The file has changed. Open it again."));
                 Load(std::move(incoming));
@@ -1026,7 +1026,7 @@ struct Workspace
 
     void CreateScenario(const std::string& id, const std::string& npc, const std::string& role)
     {
-        Document draft;
+        toy::kit::ScenarioFile draft;
         draft.New(scenarioDirectory,id);
         if (!npc.empty())
         {
@@ -1265,7 +1265,7 @@ struct Workspace
             }
             else if (scenario)
             {
-                Document next;
+                toy::kit::ScenarioFile next;
                 if (replace) next.Open(ref.file);
                 check((replace ? next : doc).data.Build());
                 if (replace) Load(std::move(next));

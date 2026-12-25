@@ -174,7 +174,7 @@ void EnvironmentPresets()
     const std::vector<std::string> shared{"Field", "Snow"};
     CHECK(choices.at("Night") == shared && choices.at("Storm").front() == "Snow");
 
-    flow_designer::Document draft;
+    toy::kit::ScenarioFile draft;
     draft.New(root / "KitGear/Scenarios", "Dusk");
     auto& node = draft.data.nodes[0];
     node.text = "Good evening";

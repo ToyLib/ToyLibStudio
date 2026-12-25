@@ -4,9 +4,7 @@
 #include "KitScene/SceneLayoutDocument.h"
 #include "KitScene/SceneEnvironment.h"
 #include "KitStudio/GearPaths.h"
-#include "KitStudio/JsonDocument.h"
 #include <algorithm>
-#include <fstream>
 #include <map>
 #include <stdexcept>
 #include <utility>
@@ -86,71 +84,6 @@ void CameraOptions::ChangeActor(toy::kit::ScenarioCamera& lookAt, const std::str
     }
 }
 
-namespace {
-std::string Read(const fs::path& file)
-{
-    std::ifstream input(file, std::ios::binary);
-    if (!input)
-    {
-        throw std::runtime_error("Cannot open scenario");
-    }
-    return std::string(std::istreambuf_iterator<char>(input), {});
-}
-
-} // namespace
-
-namespace {
-void CheckNew(const fs::path& root, const std::string& id)
-{
-    if (!toy::kit::GearPaths::ValidId(id))
-    {
-        throw std::runtime_error("Start with a letter. Use A-Z, a-z, 0-9 and single underscores.");
-    }
-    if (fs::exists(root / (id + ".json")))
-    {
-        throw std::runtime_error("A file with that name already exists.");
-    }
-    for (const auto& entry : ScanScenarios(root))
-    {
-        if (entry.id == id)
-        {
-            throw std::runtime_error("This scenario ID is already in use.");
-        }
-    }
-}
-} // namespace
-
-void Document::New(const fs::path& root, const std::string& eventID)
-{
-    CheckNew(root, eventID);
-    file = root / (eventID + ".json");
-    baseline = {};
-    source.reset();
-    data = {};
-    data.eventID = eventID;
-    data.start = "start";
-    auto& node = data.nodes.emplace_back();
-    node.id = data.start;
-    node.routes.emplace_back();
-}
-
-void Document::Open(const fs::path& path)
-{
-    auto json = Read(path);
-    auto parsed = toy::kit::ParseScenarioDocument(json);
-    file = path;
-    source = std::move(json);
-    data = baseline = std::move(parsed);
-}
-
-void Document::Save(const toy::kit::EventRegistry& events)
-{
-    toy::kit::ValidateEventReferences(events, data.Build());
-    if (!source) CheckNew(file.parent_path(), data.eventID);
-    toy::kit::SaveJsonDocument(file, source, toy::kit::ScenarioJson(data), Dirty());
-    baseline = data;
-}
-
 void Preview::Start(const toy::kit::ScenarioDocument& data, const toy::kit::EventRegistry& events, const std::string& from)
 {
     auto parsed = data.Build();
@@ -198,29 +131,6 @@ void Preview::Restart()
     event.clear();
     finished = false;
 }
-
-namespace {
-void ReadPlacementIDs(PhaseDraft& draft, const fs::path& scene)
-{
-    if (auto layout = toy::kit::LoadSceneLayout((scene / "Layout.json").string()))
-    {
-        for (const auto& npc : layout->desc.npcs)
-        {
-            if (npc.targetId.empty()) draft.missingIDs = true;
-            else draft.npcs.push_back(npc.targetId);
-        }
-        for (const auto& spawner : layout->desc.spawners)
-        {
-            if (spawner.id.empty()) draft.missingIDs = true;
-            else draft.spawners.push_back(spawner.id);
-        }
-    }
-    else if (fs::exists(scene / "Layout.json"))
-    {
-        throw std::runtime_error("Invalid Layout.json");
-    }
-}
-} // namespace
 
 void PhaseDraft::LinkDraft(const std::string& phase, toy::kit::PhaseTalk talk)
 {
@@ -270,48 +180,4 @@ void PhaseDraft::RemoveTalk(const std::string& phase, size_t index)
     else if (newTalk->index > index) --newTalk->index;
 }
 
-void PhaseDraft::Open(const fs::path& scene)
-{
-    PhaseDraft draft;
-    draft.file = scene / "Phases.json";
-    ReadPlacementIDs(draft, scene);
-    if (fs::exists(draft.file))
-    {
-        draft.source = Read(draft.file);
-        draft.data = toy::kit::ParsePhases(*draft.source);
-        draft.baseline = draft.data;
-    }
-    else
-    {
-        draft.data.initial = "Start";
-        draft.data.phases.try_emplace("Start");
-    }
-    *this = std::move(draft);
-}
-
-std::vector<std::string> PhaseDraft::UnknownTargets(const toy::kit::PhaseDefinition& phase, bool enemy) const
-{
-    std::vector<std::string> result;
-    const auto& ids = enemy ? spawners : npcs;
-    auto collect = [&](const auto& states) {
-        for (const auto& [id, state] : states)
-            if (std::find(ids.begin(), ids.end(), id) == ids.end()) result.push_back(id);
-    };
-    if (enemy) collect(phase.spawners);
-    else collect(phase.npcs);
-    return result;
-}
-
-void PhaseDraft::Save(const std::vector<Entry>& scenarios, const toy::kit::EventRegistry& events)
-{
-    PhaseDraft current;
-    ReadPlacementIDs(current, file.parent_path());
-    if (current.missingIDs)
-        throw std::invalid_argument("Set Spawner ID and NPC Target ID in Layout Designer before saving.");
-    data.ValidateDependencies(events,current.spawners,current.npcs,[&](const std::string& id) {
-        return toy::kit::LoadScenario(scenarios,id);
-    });
-    toy::kit::SaveJsonDocument(file, source, toy::kit::PhasesJson(data), Dirty());
-    baseline = data;
-}
 } // namespace flow_designer

@@ -1,3 +1,6 @@
+#include "KitStudio/JsonDocument.h"
+#include <fstream>
+#include <algorithm>
 #include "KitCore/FlowProject.h"
 #include "KitEvent/EventDocument.h"
 #include "KitScene/SceneLayoutDocument.h"
@@ -80,19 +83,138 @@ FlowProject ReadFlowProject(const fs::path& game)
             throw std::invalid_argument("Duplicate or changed scenario: " + entry.id);
     }
     const auto root = paths.Directory(GearPaths::Scenes);
-    if (fs::exists(root))
-        for (const auto& entry : fs::directory_iterator(root))
+    for (const auto& id : ListFlowScenes(game))
+    {
+        auto& scene = result.scenes[id];
+        const auto dir = root / id;
+        if (fs::exists(dir / "Phases.json"))
         {
-            const auto id = entry.path().filename().string();
-            if (!GearPaths::ValidId(id) || entry.is_symlink() || !entry.is_directory()) continue;
-            auto& scene = result.scenes[id];
-            const auto file = entry.path() / "Phases.json";
-            if (fs::exists(file))
-            {
-                scene.phases = ReadPhases(file);
-                scene.placements = ReadScenePlacements(entry.path());
-            }
+            scene.phases = ReadPhases(dir / "Phases.json");
+            scene.placements = ReadScenePlacements(dir);
         }
+    }
     return result;
+}
+
+std::vector<std::string> ListFlowScenes(const fs::path& game)
+{
+    const auto root = GearPaths(game).Directory(GearPaths::Scenes);
+    std::vector<std::string> ids;
+    if (!fs::exists(root)) return ids;
+    for (const auto& entry : fs::directory_iterator(root))
+    {
+        const auto name = entry.path().filename().generic_u8string();
+        std::string id(name.begin(),name.end());
+        if (GearPaths::ValidId(id) && !entry.is_symlink() && entry.is_directory())
+            ids.push_back(std::move(id));
+    }
+    std::ranges::sort(ids);
+    return ids;
+}
+
+namespace {
+std::string Read(const fs::path& file)
+{
+    std::ifstream input(file, std::ios::binary);
+    if (!input)
+    {
+        throw std::runtime_error("Cannot open file: " + file.string());
+    }
+    return std::string(std::istreambuf_iterator<char>(input), {});
+}
+
+void CheckNew(const fs::path& root, const std::string& id)
+{
+    if (!GearPaths::ValidId(id))
+    {
+        throw std::runtime_error("Start with a letter. Use A-Z, a-z, 0-9 and single underscores.");
+    }
+    if (fs::exists(root / (id + ".json")))
+    {
+        throw std::runtime_error("A file with that name already exists.");
+    }
+    for (const auto& entry : ScanScenarios(root))
+    {
+        if (entry.id == id)
+        {
+            throw std::runtime_error("This scenario ID is already in use.");
+        }
+    }
+}
+} // namespace
+
+void ScenarioFile::New(const fs::path& root, const std::string& eventID)
+{
+    CheckNew(root, eventID);
+    file = root / (eventID + ".json");
+    baseline = {};
+    source.reset();
+    data = {};
+    data.eventID = eventID;
+    data.start = "start";
+    auto& node = data.nodes.emplace_back();
+    node.id = data.start;
+    node.routes.emplace_back();
+}
+
+void ScenarioFile::Open(const fs::path& path)
+{
+    auto json = Read(path);
+    auto parsed = ParseScenarioDocument(json);
+    file = path;
+    source = std::move(json);
+    data = baseline = std::move(parsed);
+}
+
+void ScenarioFile::Save(const EventRegistry& events)
+{
+    ValidateEventReferences(events, data.Build());
+    if (!source) CheckNew(file.parent_path(), data.eventID);
+    SaveJsonDocument(file, source, ScenarioJson(data), Dirty());
+    baseline = data;
+}
+
+void PhaseFile::Open(const fs::path& scene)
+{
+    PhaseFile draft;
+    draft.file = scene / "Phases.json";
+    draft.placements = ReadScenePlacements(scene);
+    if (fs::exists(draft.file))
+    {
+        draft.source = Read(draft.file);
+        draft.data = ParsePhases(*draft.source);
+        draft.baseline = draft.data;
+    }
+    else
+    {
+        draft.data.initial = "Start";
+        draft.data.phases.try_emplace("Start");
+    }
+    *this = std::move(draft);
+}
+
+std::vector<std::string> PhaseFile::UnknownTargets(const PhaseDefinition& phase, bool enemy) const
+{
+    std::vector<std::string> result;
+    const auto& ids = enemy ? placements.spawners : placements.npcs;
+    auto collect = [&](const auto& states) {
+        for (const auto& [id, state] : states)
+            if (std::find(ids.begin(), ids.end(), id) == ids.end()) result.push_back(id);
+    };
+    if (enemy) collect(phase.spawners);
+    else collect(phase.npcs);
+    return result;
+}
+
+void PhaseFile::Save(const std::vector<ScenarioEntry>& scenarios, const EventRegistry& events)
+{
+    const auto current = ReadScenePlacements(file.parent_path());
+    if (current.missingIDs)
+        throw std::invalid_argument("Missing spawner ID or NPC target ID.");
+    data.ValidateDependencies(events,current.spawners,current.npcs,[&](const std::string& id) {
+        return LoadScenario(scenarios,id);
+    });
+    SaveJsonDocument(file, source, PhasesJson(data), Dirty());
+    baseline = data;
 }
 }

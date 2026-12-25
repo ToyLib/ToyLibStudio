@@ -290,12 +290,12 @@ struct PhaseEditor
                 }
             }
         }
-        if (!draft.missingIDs && draft.spawners.empty() && draft.npcs.empty())
+        if (!draft.placements.missingIDs && draft.placements.spawners.empty() && draft.placements.npcs.empty())
         {
             ImGui::TextWrapped("%s",Tr("No spawners or NPCs in Layout.json."));
             return;
         }
-        if (draft.missingIDs)
+        if (draft.placements.missingIDs)
         {
             ImGui::TextWrapped("%s",Tr("Set Spawner ID and NPC Target ID in Layout Designer before saving."));
         }
@@ -312,7 +312,7 @@ struct PhaseEditor
         ImGui::TableHeadersRow();
         for (bool enemy : {true,false})
         {
-            const auto& ids = enemy ? draft.spawners : draft.npcs;
+            const auto& ids = enemy ? draft.placements.spawners : draft.placements.npcs;
             if (ids.empty()) continue;
             ImGui::TableNextRow();
             ImGui::TableSetColumnIndex(0);
@@ -392,7 +392,7 @@ struct PhaseEditor
     {
         ImGui::PushID(selected.c_str());
         auto& phase = Phases().at(selected);
-        const auto npc = draft.npcs.empty() ? std::string{} : draft.npcs.front();
+        const auto npc = draft.placements.npcs.empty() ? std::string{} : draft.placements.npcs.front();
         std::vector<std::string> scenarios;
         for (const auto& entry : entries)
         {
@@ -400,7 +400,7 @@ struct PhaseEditor
         }
         Items(phase.events,"events","Talk triggers",
               {npc,scenarios.empty() ? "" : scenarios.front(),"Player",Tr("Talk")},[&](auto& item) {
-            Pick("NPC",item.target,draft.npcs);
+            Pick("NPC",item.target,draft.placements.npcs);
             Pick("Scenario",item.scenario,scenarios);
             if (ImGui::SmallButton(Label("Open scenario")))
             {

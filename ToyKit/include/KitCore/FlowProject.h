@@ -25,6 +25,32 @@ struct FlowProject
     void Validate(const EventRegistry& events) const;
 };
 
+std::vector<std::string> ListFlowScenes(const std::filesystem::path& game);
 ScenePlacements ReadScenePlacements(const std::filesystem::path& scene);
 FlowProject ReadFlowProject(const std::filesystem::path& game);
+
+struct ScenarioFile
+{
+    std::filesystem::path file;
+    ScenarioDocument data, baseline;
+    std::optional<std::string> source;
+
+    void New(const std::filesystem::path& root, const std::string& eventID);
+    void Open(const std::filesystem::path& path);
+    void Save(const EventRegistry& events);
+    bool Dirty() const { return data != baseline; }
+};
+
+struct PhaseFile
+{
+    std::filesystem::path file;
+    PhaseDocument data, baseline;
+    std::optional<std::string> source;
+    ScenePlacements placements;
+    std::vector<std::string> UnknownTargets(const PhaseDefinition& phase, bool enemy) const;
+    void Open(const std::filesystem::path& scene);
+    void Save(const std::vector<ScenarioEntry>& scenarios, const EventRegistry& events);
+    bool Dirty() const { return data != baseline; }
+};
+
 }

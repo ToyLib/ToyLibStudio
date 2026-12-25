@@ -63,7 +63,7 @@ struct ScenarioTree
     {
         std::vector<std::string> result;
         const auto& phase = editor.draft.data.phases.at(editor.selected);
-        for (const auto& id : editor.draft.npcs)
+        for (const auto& id : editor.draft.placements.npcs)
         {
             if (phase.Present(id) && std::ranges::none_of(phase.events, [&](const auto& talk) {
                 return talk.target == id;
