@@ -771,7 +771,10 @@ void Scenarios()
     const auto& stay = snow.lines.at(back.routes.at(1).next);
     CHECK(!stay.routes.front().emission && stay.routes.front().next.empty());
 
-    const auto& story = catalog.Get("Story");
+    CHECK(intro.start == "story" && opening.routes.front().next == "chores");
+    // 読み直しの自己ループは廃止したシーンに依存せず検査する。
+    const auto story = ParseScenario(R"({"eventID":"Retry","start":"a","nodes":[
+        {"id":"a","text":"text","choices":[{"text":"continue"},{"text":"again","next":"a"}]}]})");
     const auto& narration = story.lines.at(story.start);
     CHECK(narration.Message() == narration.text);
     CHECK(!narration.routes.at(0).emission);

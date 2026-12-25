@@ -13,7 +13,7 @@ UI を開いている間の入力のルールをまとめる。画像アセッ�
   [UILayout.h](../../ToyLib/include/UI/UILayout.h)（配置）/
   [UIFrame.h](../../ToyLib/include/UI/UIFrame.h)（背景・枠線）
 - 使用例: [Title.json](../../Game/OniTaiji/KitGear/HUDs/Title.json)（選択肢）/
-  [StoryScene.cpp](../../Game/OniTaiji/src/StoryScene.cpp)（選択肢付きメッセージ）/
+  [MasterTalk.json](../../Game/OniTaiji/KitGear/Scenarios/MasterTalk.json)（選択肢付きメッセージ）/
   [FieldScene.cpp](../../Game/OniTaiji/src/FieldScene.cpp)・
   [Snow.json](../../Game/OniTaiji/KitGear/HUDs/Snow.json)（ポーズメニューの項目 + 確認ダイアログ）/
   [GameApp.cpp](../../Game/OniTaiji/src/GameApp.cpp)（ポーズメニューの有効化）
@@ -222,7 +222,7 @@ mMsg->Show("こんにちは。\nここは ToyLib の村です。",
 以下の遷移例では [GameApp](../../Game/OniTaiji/src/GameApp.cpp) でシーンを ID 登録しておく。
 
 メッセージを読み終えたところで選択肢を出したい場合は、メッセージに選択肢リストを渡しておき、
-`ShowWithChoices()` で開く（[StoryScene.cpp](../../Game/OniTaiji/src/StoryScene.cpp)）。
+`ShowWithChoices()` で開く。
 
 ```cpp
 // DefineUI() など：選択肢リストを作ってメッセージに渡す
@@ -237,7 +237,7 @@ mMsg->ShowWithChoices(story, { "次へ進む", "もう一度読む" },
                       [this](int index)
                       {
                           if (index == 0) RequestChange("Field");
-                          else            OpenStory();   // もう一度最初から
+                          else            OpenMessage();   // もう一度最初から
                       });
 ```
 
@@ -273,7 +273,7 @@ mMenu = CreateActor<toy::ChoiceListActor>(menuDesc);
 
 // ProcessInput() など
 mMenu->Show({ "次へ進む", "やめる" },
-            [this](int index) { if (index == 0) RequestChange("Story"); },
+            [this](int index) { if (index == 0) RequestChange("Prologue"); },
             nullptr,   // キャンセル時の処理（省略可）
             0);        // 最初に選んでおく項目（省略可）
 ```

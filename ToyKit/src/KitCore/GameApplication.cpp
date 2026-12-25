@@ -2,6 +2,7 @@
 #include "KitCore/GameApplication.h"
 #include "KitStudio/GearPaths.h"
 #include "Audio/AudioSystem.h"
+#include <optional>
 #include <stdexcept>
 #include <utility>
 
@@ -21,18 +22,31 @@ void GameApplication::InitGame()
         ? assets.ResolvePath(toy::Mount::KitGear, "GameFlow.json") : std::filesystem::path{};
     RegisterProjectEvents(mFlow.GetEventRegistry(), assets);
     auto initial = ConfigureGame(mFlow);
+    // Studio が開始候補を列挙する前に、フローの未登録ノードだけを補う。
+    std::optional<FlowDefinition> definition;
+    if (!file.empty() && std::filesystem::exists(file))
+    {
+        definition = ReadFlow(file);
+        if (mDefaultFlowScene)
+        {
+            for (const auto& [id, node] : definition->scenes)
+            {
+                if (mFlow.HasScene(id)) continue;
+                mFlow.RegisterScene(id, [create = mDefaultFlowScene, id] { return create(id); });
+            }
+        }
+    }
     auto select = std::exchange(mSelectInitial, {});
     const auto requested = select ? select(mFlow) : std::string{};
     const bool overrideInitial = !requested.empty() && mFlow.HasScene(requested);
     // 定義ファイルがある場合は、フロー内のシーンだけを開始候補にする。
-    if (!file.empty() && std::filesystem::exists(file))
+    if (definition)
     {
-        auto definition = toy::kit::ReadFlow(file);
-        if (overrideInitial && definition.scenes.contains(requested))
+        if (overrideInitial && definition->scenes.contains(requested))
         {
-            definition.initial = requested;
+            definition->initial = requested;
         }
-        if (!mFlow.StartFlow(std::move(definition)))
+        if (!mFlow.StartFlow(std::move(*definition)))
         {
             throw std::runtime_error("Cannot start flow: " + file.string());
         }

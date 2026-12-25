@@ -16,7 +16,15 @@ int main(int argc, char** argv)
     using namespace toy::kit;
     toy::RenderBackendState::Get().Set(toy::ParseRenderBackend(argc > 1 ? argv[1] : "VK"));
     game_entry::OniTaiji::Application app;
-    CHECK(app.Initialize());
+    bool selectorCalled = false;
+    app.SetInitialSceneSelector([&](const GameFlow& available) {
+        CHECK(available.HasScene("Title") && available.HasScene("Prologue"));
+        CHECK(available.HasScene("Field") && available.HasScene("Snow"));
+        CHECK(!available.HasScene("Story") && !available.HasScene("FieldGround"));
+        selectorCalled = true;
+        return std::string{};
+    });
+    CHECK(app.Initialize() && selectorCalled);
     auto& flow = app.GetGameFlow();
     auto* actors = app.GetActorManager();
     auto* ui = app.GetUIStack();

@@ -18,7 +18,7 @@
 
 ## 同じルールのステージを増やす
 
-鬼退治の[草原](../../Game/OniTaiji/KitGear/Scenes/Field/Layout.json)と[雪原](../../Game/OniTaiji/KitGear/Scenes/Snow/Layout.json)は、[GameApp.cpp](../../Game/OniTaiji/src/GameApp.cpp) で別の ID を渡して同じ [FieldScene](../../Game/OniTaiji/src/FieldScene.cpp) を生成します。各 ID に対応する配置、HUD、環境と遷移先が読み込まれます。同じ戦闘ルールのステージを増やす場合は、この登録リストと Gear のシーンデータ、GameFlow に追加します。
+鬼退治の[草原](../../Game/OniTaiji/KitGear/Scenes/Field/Layout.json)と[雪原](../../Game/OniTaiji/KitGear/Scenes/Snow/Layout.json)は、[GameApp.cpp](../../Game/OniTaiji/src/GameApp.cpp) で別の ID を渡して同じ [FieldScene](../../Game/OniTaiji/src/FieldScene.cpp) を生成します。各 ID に対応する配置、HUD、環境と遷移先が読み込まれます。同じ戦闘ルールのステージを増やす場合は、Gear でシーンデータを作成し、GameFlow にその ID のノードを追加してゲームを再起動します。C++ の登録リストを変更する必要はありません。
 
 レイアウトのステージ設定を保存し、シーンを再起動すると次の設定が反映されます。
 
@@ -544,9 +544,9 @@ KitGear 管理中のゲームを開発者モードで起動し、**F10 → Envir
 
 ### JSON 読み込み後の演出
 
-シーン曲は [Audio → BGM](../reference/toylib/12-engine-developer.md#bgm) で設定します。OniTaiji の Prologue と Field は同じ曲を指定しているため、移動時には曲の続きを再生します。Snow では別の曲に切り替わります。タイトルでは停止し、Story は直前の状態を維持します。[演出中の一時的な曲変更](../reference/toylib/10-audio.md#bgm-と全体設定)もできます。
+シーン曲は [Audio → BGM](../reference/toylib/12-engine-developer.md#bgm) で設定します。OniTaiji の Prologue と Field は同じ曲を指定しているため、移動時には曲の続きを再生します。Snow では別の曲に切り替わります。タイトルでは停止します。[演出中の一時的な曲変更](../reference/toylib/10-audio.md#bgm-と全体設定)もできます。
 
-OniTaiji の Story では、21 時の嵐を [Environment.json](../../Game/OniTaiji/KitGear/Scenes/Story/Environment.json) に、Sepia → OldFilm を [Layout.json](../../Game/OniTaiji/KitGear/Scenes/Story/Layout.json) に設定しています。イベント中の一時変更は次のように指定できます。
+OniTaiji の Prologue では、冒頭のナレーションに [Narration.json](../../Game/OniTaiji/KitGear/Scenes/Prologue/Environments/Narration.json) のセピア効果を使います。イベント中の一時変更は次のように指定できます。
 
 ```cpp
 // 例：イベント開始時に夜明けの晴天へ切り替える。

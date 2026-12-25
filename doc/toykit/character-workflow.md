@@ -239,7 +239,7 @@ Environment の **Revert** は最後に保存・読み込みした値（初回�
 2. ゲーム側で `GetSceneID()` が `MeadowNight` を返すシーンを用意し、`flow.RegisterScene<meadow::MeadowNightScene>("MeadowNight");` を追加します。ゲームを起動し、**F9 → MeadowNight** を選択します。複製直後はまだ Meadow を編集中です。夜の設定を保存する前に、保存先が `KitGear/Scenes/MeadowNight/` になっていることを確認します。
 3. Start を夜に変更し、**Add point light** で Guide の近くに明かりを置いて保存します。固定光源は Layout の移動に追従しないので、Guide を移したら位置を調整します。
 
-夜の草原でも同じ曲を流すなら **Play** で同じファイルを指定します。昼から移動したときは再生位置を保ち、夜から直接起動しても曲が流れます。会話シーンで直前の曲を引き継ぐなら **Continue**、タイトルで無音にするなら **Stop** を選びます。実例は OniTaiji の [Field](../../Game/OniTaiji/KitGear/Scenes/Field/Environment.json)、[Story](../../Game/OniTaiji/KitGear/Scenes/Story/Environment.json)、[Title](../../Game/OniTaiji/KitGear/Scenes/Title/Environment.json) です。
+夜の草原でも同じ曲を流すなら **Play** で同じファイルを指定します。昼から移動したときは再生位置を保ち、夜から直接起動しても曲が流れます。会話シーンで直前の曲を引き継ぐなら **Continue**、タイトルで無音にするなら **Stop** を選びます。実例は OniTaiji の [Field](../../Game/OniTaiji/KitGear/Scenes/Field/Audio.json)、[Title](../../Game/OniTaiji/KitGear/Scenes/Title/Audio.json) です。
 
 ## 9. ゲーム固有のルールを足す
 

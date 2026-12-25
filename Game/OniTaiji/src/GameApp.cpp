@@ -3,7 +3,6 @@
 #include "ToyLib.h"
 #include "FieldScene.h"
 #include "TitleScene.h"
-#include "StoryScene.h"
 #include "PrologueScene.h"
 #include "KitCharacter/Health.h"
 
@@ -29,12 +28,8 @@ std::string Application::ConfigureGame(toy::kit::GameFlow& flow)
     // ここでは生成可能なシーンを登録する。登録順は再生順に影響しない。
     // KitGear/GameFlow.json の各ルートが、現在の SceneID と イベント から遷移先を選ぶ。
     flow.RegisterScene<onitaiji::TitleScene>();
-    flow.RegisterScene<onitaiji::StoryScene>();
     flow.RegisterScene<onitaiji::PrologueScene>();
-    for (const std::string id : {"Field", "Snow"})
-    {
-        flow.RegisterScene(id, [id] { return std::make_unique<onitaiji::FieldScene>(id); });
-    }
+    SetDefaultFlowScene<onitaiji::FieldScene>();
 
     // ポーズメニュー（Start で開閉。Scene ごとの項目は IScene::GetPauseMenuItems）
     flow.EnablePauseMenu({.titleScene = onitaiji::TitleScene::SceneID});

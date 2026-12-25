@@ -1,6 +1,6 @@
 # KitScenario でセリフとナレーションを再生する
 
-会話の例は [MasterTalk.json](../../../Game/OniTaiji/KitGear/Scenarios/MasterTalk.json)、ナレーションの例は [Story.json](../../../Game/OniTaiji/KitGear/Scenarios/Story.json) を参照してください。
+会話の例は [MasterTalk.json](../../../Game/OniTaiji/KitGear/Scenarios/MasterTalk.json)、ナレーションの例は [Prologue.json](../../../Game/OniTaiji/KitGear/Scenarios/Prologue.json) を参照してください。
 
 ```json
 {
@@ -96,7 +96,7 @@ ConnectSlot("OniTaiji.TalkRequested", [this](const auto&)
 
 `ScenarioCatalog::Load` は `KitGear/Scenarios/` 以下の JSON をサブフォルダも含めて読み込みます。形式が不正なファイルはログに記録して除外し、重複した ID は無効にします。`Get` は未登録または無効な ID に対して例外を投げます。Field ではシーンを読み直すと変更が反映されます。
 
-`LoadScenario` は読み込み失敗時や未定義の分岐先がある場合に例外を投げます。直接再生する例は [StoryScene.cpp](../../../Game/OniTaiji/src/StoryScene.cpp) にあります。再生中はプレイヤーとボックスを保持し、同じプレイヤーで別の会話を開始しないでください。中断時は先に `ScenarioPlayer::Cancel()` で進行を止めてからボックスを閉じます。
+`LoadScenario` は読み込み失敗時や未定義の分岐先がある場合に例外を投げます。鬼退治では [PrologueScene.cpp](../../../Game/OniTaiji/src/PrologueScene.cpp) から演出付き会話をセットアップします。再生中はプレイヤーとボックスを保持し、同じプレイヤーで別の会話を開始しないでください。中断時は先に `ScenarioPlayer::Cancel()` で進行を止めてからボックスを閉じます。
 
 ## セリフに合わせて環境を切り替える
 

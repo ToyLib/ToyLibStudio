@@ -50,17 +50,6 @@
       "x": 300.0,
       "y": 390.0
     },
-    "Story": {
-      "routes": [
-        {
-          "event": "Scenario.Finished",
-          "filter": {"eventID": "Story"},
-          "target": "Field"
-        }
-      ],
-      "x": 40.0,
-      "y": 260.0
-    },
     "Title": {
       "routes": [
         {

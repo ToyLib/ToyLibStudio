@@ -55,7 +55,7 @@ NPC には [グループ巡回](scene-markers.md#npc-のグループ巡回) を�
 
 ## P10 の実装結果
 
-[固定カメラ、プレイ範囲、接地](../../toykit/field.md) を IScene に集約した。Star Relay は Stage の Custom bounds を移動制限と境界表示に使い、星とトゲは地形の高さに合わせる。Top View は編集した範囲をプレビューする。OniTaiji の Title、Story、Prologue も固定カメラを共通化した。
+[固定カメラ、プレイ範囲、接地](../../toykit/field.md) を IScene に集約した。Star Relay は Stage の Custom bounds を移動制限と境界表示に使い、星とトゲは地形の高さに合わせる。Top View は編集した範囲をプレビューする。OniTaiji の Title、Prologue も固定カメラを共通化した。
 
 Star Relay のプレイヤー初回更新で追従カメラに戻る問題を修正した。カメラ維持、移動制限、クリアと再挑戦を実行時に確認し、StudioTests で地形と配置物の上面が重なる場合を検証した。
 

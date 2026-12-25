@@ -31,6 +31,14 @@ public:
     }
 
 protected:
+    // GameFlow.json のうち明示登録のない ID を、共通のシーン型で生成する。
+    // 作品ごとに任意で指定する。Scene は ID を受け取るコンストラクタを持つ。
+    template<class Scene>
+    void SetDefaultFlowScene()
+    {
+        mDefaultFlowScene = [](const std::string& id) { return std::make_unique<Scene>(id); };
+    }
+
     // 型だけを登録する。Application が再生成されても同じ定義を重ねない。
     template<class T>
     void Register()
@@ -60,6 +68,7 @@ private:
     std::string mTitle;
     GameFlow mFlow;
     InitialSceneSelector mSelectInitial;
+    std::function<std::unique_ptr<IScene>(const std::string&)> mDefaultFlowScene;
 };
 
 } // namespace toy::kit

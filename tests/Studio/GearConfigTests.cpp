@@ -468,8 +468,15 @@ void StandardAssets()
 void FlowSceneFolders()
 {
     namespace fs = std::filesystem;
+    struct Stage : IScene
+    {
+        explicit Stage(std::string name) : id(std::move(name)) {}
+        std::string id;
+        const char* GetSceneID() const override { return id.c_str(); }
+    };
     struct App : GameApplication
     {
+        bool automatic = false;
         explicit App(const fs::path& game) : GameApplication(game.string(), {}, GearPaths::Mount) {}
         using GameApplication::InitGame;
         using GameApplication::ShutdownGame;
@@ -478,6 +485,7 @@ void FlowSceneFolders()
             CHECK(flow.RegisterScene<IScene>("Title"));
             CHECK(flow.RegisterScene<IScene>("Ending"));
             CHECK(flow.RegisterScene<IScene>("../Outside"));
+            if (automatic) SetDefaultFlowScene<Stage>();
             return "Title";
         }
     };
@@ -530,8 +538,30 @@ void FlowSceneFolders()
     CHECK(std::ranges::equal(folders.Candidates(flow), std::array{"Bonus"}));
     flow.scenes.erase("Ending");
     CHECK(std::ranges::equal(folders.Candidates(flow), std::array{"Bonus", "Ending"}));
-    auto saved = toy::kit::ReadFlow(studio / "GameFlow.json");
+    auto saved = toy::kit::ReadFlowDocument(studio / "GameFlow.json");
     CHECK(saved.scenes.size() == 1 && saved.scenes.at("Title").routes.front().when.event == "Test.Retry");
+    flow.scenes["Bonus"] = {};
+    SaveFlow(studio / "GameFlow.json", flow, &saved);
+    {
+        App app(game);
+        bool rejected = false;
+        try { app.InitGame(); }
+        catch (const std::runtime_error& e) { rejected = std::string(e.what()).find("Bonus") != std::string::npos; }
+        CHECK(rejected);
+        app.ShutdownGame();
+    }
+    {
+        App app(game);
+        app.automatic = true;
+        app.SetInitialSceneSelector([](const GameFlow& scenes) {
+            CHECK(scenes.HasScene("Bonus"));
+            return std::string("Bonus");
+        });
+        app.InitGame();
+        auto* stage = dynamic_cast<Stage*>(app.GetGameFlow().CurrentScene());
+        CHECK(stage && stage->id == "Bonus" && stage->CanReload());
+        app.ShutdownGame();
+    }
     fs::remove_all(game);
 }
 

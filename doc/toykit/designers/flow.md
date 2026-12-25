@@ -23,7 +23,13 @@
 
 Asset Browser で GameFlow.json、Phases.json、会話の JSON を開くと、それぞれの編集画面から開始します。
 
-## 登録したシーンをフローに追加する
+## 鬼退治にフィールドを追加する
+
+草原と同じルールのステージを作る場合は、`KitGear/Scenes/Field` を新しい ID のフォルダに複製し、配置とフェーズを編集します。HUD も複製する場合はファイル名と内部の ID を新しいシーンに合わせます。**AVAILABLE SCENES** から新しい ID を追加し、行き先と戻り先、プレイヤー死亡時と生成失敗時の遷移をつないで保存します。
+
+[GameApp.cpp](../../../Game/OniTaiji/src/GameApp.cpp) の `SetDefaultFlowScene<onitaiji::FieldScene>()` により、次回起動時に GameFlow.json の未登録ノードを FieldScene として登録します。フォルダだけのシーンは対象外です。Title と Prologue は明示登録した専用クラスが優先されます。共通クラスはコンストラクタでシーン ID を受け取り、`GetSceneID()` で同じ ID を返します。
+
+## 専用クラスのシーンをフローに追加する
 
 1. KitGear 管理中のゲームで `ConfigureGame` に `flow.RegisterScene<EndingScene>();` などを追加し、ビルドします。
 2. 開発者モードを有効にし、シーン編集に対応したゲームを起動します。登録 ID が `Ending` なら、シーンに移動しなくても `KitGear/Scenes/Ending/` が作られます。Gear Config で Scenes の保存先を変更した場合はその設定に従います。Kit 単体、Debug、開発者モードが無効な場合、または `KitGear/` のないゲームでは自動作成しません。
@@ -45,7 +51,7 @@ Asset Browser で GameFlow.json、Phases.json、会話の JSON を開くと、�
 
 ## ゲーム側
 
-`GameApplication` は `ConfigureGame` でシーンを登録した後、定義があればその初期シーンを使います。ファイルがない場合は従来どおり戻り値の ID から開始します。戻り値を空にすると定義ファイルが必須になります。未登録のシーン ID はゲームの起動時に検出します。
+`GameApplication` は `ConfigureGame` でシーンを登録した後、定義があればその初期シーンを使います。ファイルがない場合は従来どおり戻り値の ID から開始します。戻り値を空にすると定義ファイルが必須になります。共通クラスを指定していないゲームでは、未登録のシーン ID を起動時に検出します。
 
 ## RequestChange と EmitSignal の使い分け
 
@@ -67,7 +73,7 @@ EmitSignal("OniTaiji.Started");
 
 `RequestChange` は遷移予約の成否を返します。`EmitSignal` は登録済みのイベントをキューに入れ、戻り値はありません。遷移先は配送時に決まります。
 
-試すには Title の OniTaiji.Started の接続先を Story に変えて保存し、OniTaiji で「次へ進む」を選びます。元に戻すには Prologue につなぎ直して保存します。
+試すには Title の OniTaiji.Started の接続先を Field に変えて保存し、OniTaiji で「次へ進む」を選びます。元に戻すには Prologue につなぎ直して保存します。
 
 ## C++ からフローを編集する
 
