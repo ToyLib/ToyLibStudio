@@ -1647,3 +1647,6 @@
 {"Started", "開始済み"},
 {"Rejected", "拒否"},
 {" (requires ", " (必要なサービス: "},
+{"%zu lines   %s", "%zu 行   %s"},
+{"Checking...", "確認中..."},
+{"Syntax OK", "構文 OK"},

@@ -91,8 +91,6 @@ bool LuaEditor::Draw(std::string& text, float height, const LuaLanguage& languag
             return 0;
         }, &input);
     ImGui::PopStyleColor(3);
-    ImGui::PopID();
-    ImGui::PopID();
 
     if (edited)
     {
@@ -140,6 +138,12 @@ bool LuaEditor::Draw(std::string& text, float height, const LuaLanguage& languag
                 {
                     code->AddRectFilled({clip.Min.x, top}, {clip.Max.x, top + fontSize},
                                         lua_editor::ErrorLine);
+                }
+                else if (Focused() && cursor <= text.size() && cursor >= mSource.lines[i].offset &&
+                         (size_t(i+1) == mSource.lines.size() || cursor < mSource.lines[i+1].offset))
+                {
+                    code->AddRectFilled({clip.Min.x, top}, {clip.Max.x, top + fontSize},
+                                        IM_COL32(150, 175, 210, 24));
                 }
                 float pen = x;
                 for (const auto& span : mSource.lines[i].spans)
@@ -191,8 +195,10 @@ bool LuaEditor::Draw(std::string& text, float height, const LuaLanguage& languag
     }
     else
     {
-        ImGui::TextDisabled("%zu lines   %s", mSource.lines.size(), mCheckAt ? "Checking..." : "Syntax OK");
+        ImGui::TextDisabled(Tr("%zu lines   %s"), mSource.lines.size(), mCheckAt ? Tr("Checking...") : Tr("Syntax OK"));
     }
+    ImGui::PopID();
+    ImGui::PopID();
     return edited;
 }
 

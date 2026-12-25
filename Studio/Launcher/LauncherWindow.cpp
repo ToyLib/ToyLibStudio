@@ -186,6 +186,15 @@ public:
             io.Fonts->AddFontDefault();
         }
 
+        // Keep the launcher default and use the second font for code only.
+        io.Fonts->AddFontDefaultVector();
+        if (SDL_GetPathInfo(FONT_PATH, nullptr))
+        {
+            ImFontConfig config;
+            config.MergeMode = true;
+            io.Fonts->AddFontFromFileTTF(FONT_PATH, 0, &config);
+        }
+
         if (!ImGui_ImplSDL3_InitForSDLRenderer(mWindow, mRenderer))
         {
             return false;
