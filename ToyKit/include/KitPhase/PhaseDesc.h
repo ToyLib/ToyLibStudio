@@ -1,4 +1,5 @@
 #pragma once
+#include "KitEvent/EventFilter.h"
 
 #include <array>
 #include <functional>
@@ -37,8 +38,7 @@ struct PhaseTransition
 {
     bool operator==(const PhaseTransition&) const = default;
     std::string next;
-    std::string signal;
-    std::optional<int> enemyDefeats;
+    EventFilter when;
 };
 
 struct PhaseDefinition

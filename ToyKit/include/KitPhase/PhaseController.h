@@ -10,20 +10,19 @@ class PhaseController
 {
 public:
     // 不正な定義は遷移前に例外で通知し、実行中のフェーズは保持する。
-    void SetOnTransition(std::function<void()> callback) { onTransition = std::move(callback); }
+    void SetOnTransition(std::function<void(const std::string&, const std::string&)> callback) { onTransition = std::move(callback); }
     void Start(PhaseDocument document);
     const PhaseDefinition* State() const { return mCurrent.empty() ? nullptr : &mDocument.phases.at(mCurrent); }
     const std::string& Current() const { return mCurrent; }
     const PhaseDocument& Document() const { return mDocument; }
-    bool EmitSignal(const std::string& signal);
-    void EnemyDefeated();
+    bool HandleEvent(const Event& event);
 
 private:
     void Transition(std::string next);
     PhaseDocument mDocument;
     std::string mCurrent;
-    std::function<void()> onTransition;
-    int mDefeated = 0;
+    std::function<void(const std::string&, const std::string&)> onTransition;
+    std::vector<int> mCounts;
 };
 
 } // namespace toy::kit

@@ -33,7 +33,8 @@ void RunSceneEditorTests()
     CHECK(!flow.SetInitialScene("Unknown"));
     FlowDefinition definition;
     definition.initial = "Room";
-    definition.scenes["Room"].routes.push_back({"Exit", "Lobby"});
+    flow.GetEventRegistry().Register({"Test.Exit"});
+    definition.scenes["Room"].routes.push_back({{"Test.Exit"}, "Lobby"});
     definition.scenes["Lobby"] = {};
     CHECK(flow.StartFlow(definition) && visits == 1 && room->CanReload());
     flow.Update(2);
@@ -86,8 +87,11 @@ void RunSceneEditorTests()
     CHECK(app.GetUIStack()->IsEmpty() && !app.GetUIStack()->IsGamePaused());
     press(SDL_SCANCODE_F9);
     CHECK(!room->Go("Unknown") && !app.GetUIStack()->IsEmpty());
-    CHECK(!room->EmitSignal("Missing"));
-    CHECK(room->EmitSignal("Exit"));
+    try { room->EmitSignal("Test.Missing"); CHECK(false); }
+    catch (const std::invalid_argument&) {}
+    room->EmitSignal("Test.Exit");
+    CHECK(!app.GetUIStack()->IsEmpty());
+    flow.Update(.1f);
     CHECK(app.GetUIStack()->IsEmpty() && !app.GetUIStack()->IsGamePaused());
     auto finish = [&] {
         for (int i = 0; i < 5; ++i)
@@ -96,7 +100,9 @@ void RunSceneEditorTests()
         }
     };
     finish();
-    CHECK(!flow.EmitSignal("Exit"));
+    flow.EmitSignal("Test.Exit");
+    flow.Update(.1f);
+    CHECK(flow.CurrentRegisteredID() == "Lobby");
     CHECK(flow.RequestChange("Room"));
     finish();
     CHECK(visits == 2);

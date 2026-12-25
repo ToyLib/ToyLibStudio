@@ -31,7 +31,7 @@ void TitleScene::ProcessInput(const toy::InputState& input)
         // 「やめる」はタイトルに留まり、次のシーンへの遷移を要求しない。
         if (index == 0)
         {
-            EmitSignal("Start");
+            EmitSignal("OniTaiji.Started");
         }
     });
 }

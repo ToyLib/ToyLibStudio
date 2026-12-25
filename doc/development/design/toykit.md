@@ -24,7 +24,7 @@ ToyKit では、シーンに何を置き、各キャラクターがどう行動�
 3. `SpawnCharacters()` でプレイヤーを生成する。続いて Layout のスポナーから NPC、仲間、敵を配置する。
 4. `DefineUI()` で HUD や操作画面を作る。
 
-遷移条件は作品側が判定する。行き先をコードで決める場合は `RequestChange()`、接続を [Game Flow Designer](../../toykit/designers/flow.md) で編集する場合は `EmitSignal()` を使う。後者は現在のシーン ID と合図の名前で遷移表を引く。接続がなければ false が返る。
+遷移条件は作品側が判定する。行き先をコードで決める場合は `RequestChange()`、接続を [Game Flow Designer](../../toykit/designers/flow.md) で編集する場合は `EmitSignal()` を使う。後者は登録済みのイベントをキューに追加する。配送時にフェーズ、シーンの順で遷移条件を評価する。
 
 ## 定義と実行中の個体を分ける
 

@@ -25,7 +25,7 @@ std::vector<toy::kit::PauseMenuItem> FieldScene::GetPauseMenuItems()
 {
     // 雪原への移動は確認後にだけ通知する。遷移先は KitGear/GameFlow.json で指定する。
     return {toy::kit::ConfirmedPauseItem(*mConfirm, "雪原へ移動", "雪原へ移動しますか？",
-        [this] { EmitSignal("GoSnow"); })};
+        [this] { EmitSignal("OniTaiji.GoSnow"); })};
 }
 
 // ゲーム内時刻を時計に反映し、原点を通る基準線を描き直す。

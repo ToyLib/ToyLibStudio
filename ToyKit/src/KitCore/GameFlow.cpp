@@ -36,11 +36,6 @@ GameFlow::GameFlow(toy::Application* app)
     mCtx.app = app;
 }
 
-bool IScene::EmitSignal(const std::string& signal)
-{
-    return mPhases.EmitSignal(signal) || (mFlow && mFlow->EmitSignal(signal));
-}
-
 bool GameFlow::StartFlow(FlowDefinition definition)
 {
     if (mCurrentScene || mState != FlowState::Running)
@@ -50,6 +45,7 @@ bool GameFlow::StartFlow(FlowDefinition definition)
     definition.Validate();
     for (const auto& [id, node] : definition.scenes)
     {
+        for (const auto& route : node.routes) route.when.Validate(&mBus->Registry());
         if (!HasScene(id))
         {
             throw std::runtime_error("Unregistered flow scene: " + id);
@@ -64,24 +60,14 @@ bool GameFlow::StartFlow(FlowDefinition definition)
     return false;
 }
 
-bool GameFlow::EmitSignal(const std::string& signal)
+bool GameFlow::HandleEvent(const Event& event)
 {
-    if (!mCurrentScene)
-    {
-        return false;
-    }
+    if (!mCurrentScene || mPendingScene) return false;
     auto it = mDefinition.scenes.find(mCurrentScene->mRegisteredID);
-    if (it == mDefinition.scenes.end())
-    {
-        return false;
-    }
-    for (const auto& route : it->second.routes)
-    {
-        if (route.signal == signal)
-        {
-            return RequestChange(route.target);
-        }
-    }
+    if (it == mDefinition.scenes.end()) return false;
+    const auto& routes = it->second.routes;
+    for (size_t i = 0; i < routes.size(); ++i)
+        if (routes[i].when.Advance(event, mRouteCounts[i])) return RequestChange(routes[i].target);
     return false;
 }
 
@@ -258,6 +244,8 @@ void GameFlow::AttachSceneHooks(IScene* scene)
     
     scene->mFlow = this;
     scene->mEvents = mBus;
+    auto node = mDefinition.scenes.find(scene->mRegisteredID);
+    mRouteCounts.assign(node == mDefinition.scenes.end() ? 0 : node->second.routes.size(), 0);
     scene->SetRequestChange(
         [this](std::unique_ptr<IScene> next)
         {
@@ -297,6 +285,8 @@ void GameFlow::UnloadCurrentScene()
     WaitRendererIdleSafe(mApp);
     mCurrentScene->Unload();
     mCurrentScene.reset();
+    // ゲーム終了時にも、旧シーンが発行した Game 宛ての退出通知を届ける。
+    mBus->Dispatch();
 }
 
 void GameFlow::ProcessInput(const InputState& input)

@@ -30,8 +30,11 @@ Application::Application() : GameApplication("OniTaiji", DisplayName, ProjectMou
 std::string Application::ConfigureGame(toy::kit::GameFlow& flow)
 {
     // ここでは生成可能なシーンを登録する。登録順は再生順に影響しない。
-    // KitGear/GameFlow.json の各ルートが、現在の SceneID と Signal から遷移先を選ぶ。
+    // KitGear/GameFlow.json の各ルートが、現在の SceneID と イベント から遷移先を選ぶ。
     flow.GetEventRegistry().Register({"Cactoro.Arrived", "帰還した", toy::kit::EventScope::Self});
+    flow.GetEventRegistry().Register({"OniTaiji.Started", "ゲームを開始した"});
+    flow.GetEventRegistry().Register({"OniTaiji.GoField", "草原への移動を選んだ"});
+    flow.GetEventRegistry().Register({"OniTaiji.GoSnow", "雪原への移動を選んだ"});
     flow.RegisterScene<onitaiji::TitleScene>();
     flow.RegisterScene<onitaiji::StoryScene>();
     flow.RegisterScene<onitaiji::PrologueScene>();
@@ -40,7 +43,7 @@ std::string Application::ConfigureGame(toy::kit::GameFlow& flow)
 
     // ポーズメニュー（Start で開閉。Scene ごとの項目は IScene::GetPauseMenuItems）
     flow.EnablePauseMenu({.titleScene = onitaiji::TitleScene::SceneID});
-    return {}; // 初期シーンと Signal の遷移先は KitGear/GameFlow.json で定義。
+    return {}; // 初期シーンと イベント の遷移先は KitGear/GameFlow.json で定義。
 }
 
 } // namespace game_entry::OniTaiji

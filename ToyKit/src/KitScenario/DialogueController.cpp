@@ -68,18 +68,9 @@ bool DialogueController::Play(const std::string& eventID, DialogueActor first, D
         {
             return false;
         }
-        mPlayer.Play(
-            mDisplay.present, *scenario,
-            [this, finished = std::move(finished)](const std::string &signal) {
-                mShot.Return([finished, signal] {
-                    if (finished)
-                    {
-                        finished(signal);
-                    }
-                });
-            },
+        mPlayer.Play(mScene.GetEventBus(), mDisplay.present, *scenario, std::move(finished),
             mShot.CameraHandler(mScene, {{first.id, first.target}, {second.id, second.target}}),
-            mScene.EnvironmentHandler());
+            mScene.EnvironmentHandler(), [this](ScenarioPlayer::OnEnd finish) { mShot.Return(std::move(finish)); });
         return true;
     }
     catch (const std::exception& error)

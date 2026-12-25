@@ -73,15 +73,6 @@ void FieldSceneBase::SpawnCharacters()
     }
     mMagic = Momotaro::Magic(*PlayerRuntime());
     mPlayer->EnableSensorDebugLines();
-
-    // 死亡時の演技は MomotaroState が担当する。シーン側では GameFlow に終了を伝える。
-    mPlayer->OnDamaged().Connect([this](const toy::kit::DamageEvent&)
-    {
-        if (mPlayer->IsDefeated())
-        {
-            EmitSignal("Dead");
-        }
-    });
 }
 
 // 最初の敵配置で読み込んだ難易度を、以降の配置にも使う。

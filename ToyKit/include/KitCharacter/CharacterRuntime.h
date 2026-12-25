@@ -22,6 +22,7 @@ public:
     const Behavior* GetBehavior() const override;
     void ReloadScripts(const CharacterRegistry& registry, const StateGraph& definition);
     void SetDialogue(bool playing);
+    const std::string& DefinitionId() const { return actorId; }
     void AttachEventBus(const std::shared_ptr<EventBus>& router);
     void SetLeader(Prefab* leader) { context.leader = leader ? leader->GetTargetHandle() : TargetHandle{}; }
     void SetTarget(Prefab* target) { context.target = target ? target->GetTargetHandle() : TargetHandle{}; }

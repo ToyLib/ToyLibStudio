@@ -7,7 +7,7 @@
       "speaker": "師匠",
       "text": "桃太郎、ずいぶん冷え込んできたのう。\n草原まで送っていこうか？",
       "choices": [
-        { "text": "草原に戻る", "signal": "GoField" },
+        { "text": "草原に戻る", "event": "OniTaiji.GoField" },
         { "text": "雪原に残る", "next": "stay" }
       ]
     },

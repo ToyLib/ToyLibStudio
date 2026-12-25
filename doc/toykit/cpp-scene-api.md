@@ -36,8 +36,8 @@ FlowDefinition MakeFlow()
 {
     FlowDefinition flow;
     flow.initial = "Field";
-    flow.scenes["Field"].routes.push_back({"GoSnow", "Snow"});
-    flow.scenes["Snow"].routes.push_back({"GoField", "Field"});
+    flow.scenes["Field"].routes.push_back({{"OniTaiji.GoSnow"}, "Snow"});
+    flow.scenes["Snow"].routes.push_back({{"OniTaiji.GoField"}, "Field"});
     flow.Validate();
     return flow;
 }
@@ -48,7 +48,7 @@ PhaseDocument MakeFieldPhases()
     doc.initial = "Exploration";
     auto& field = doc.phases["Exploration"];
     field.spawners["Camp"] = SpawnerState::Active;
-    field.transitions.push_back({.next = "MasterEvent", .enemyDefeats = 10});
+    field.transitions.push_back({.next = "MasterEvent", .when = {"Character.Died", {{"role","Enemy"}}, 10}});
 
     auto& talk = doc.phases["MasterEvent"];
     talk.spawners["Camp"] = SpawnerState::Paused;
@@ -67,7 +67,7 @@ ScenarioDesc MakeTalk()
     line.speaker = "師匠";
     line.text = "雪原へ行くか？";
     line.choices = {"行く", "まだ行かない"};
-    line.routes = {{.signal = "GoSnow"}, {}};
+    line.routes = {{.event = "OniTaiji.GoSnow"}, {}};
     return talk;
 }
 // キャラクターの生成関数と配置はゲーム側で用意する。
@@ -91,7 +91,7 @@ protected:
 
 1. 敵スポナーの `id` を `Camp`、NPC の `targetId` を `Master` に設定します。すべての敵スポナーと NPC に固有の配置 ID が必要です。
 2. プレイヤーを `SpawnLayoutPlayer()` で生成し、`DefineUI()` で `CreateDialogue()` に会話枠と選択肢リストを渡します。
-3. `GoSnow` を受け取る `FlowDefinition` を使います。フェーズ内の Signal 遷移があれば先に処理されます。
+3. `ConfigureGame` で `flow.GetEventRegistry().Register({"OniTaiji.GoSnow"});` と同様に GoField も登録し、`OniTaiji.GoSnow` を受け取る `FlowDefinition` を使います。フェーズ内の イベント遷移があれば先に処理されます。
 
 配置確定後にフェーズ定義と配置 ID が検証されます。エラー時は `LayoutBlocked()` が true になり、敵と NPC の配置が抑止されます。10 体撃破の集計、出現状態の変更、会話の紐付けはシーンが行います。
 

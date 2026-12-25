@@ -4,11 +4,12 @@
     "Field": {
       "routes": [
         {
-          "signal": "GoSnow",
+          "event": "OniTaiji.GoSnow",
           "target": "Snow"
         },
         {
-          "signal": "Dead",
+          "event": "Character.Died",
+          "filter": {"role": "Player"},
           "target": "Title"
         }
       ],
@@ -18,7 +19,8 @@
     "Prologue": {
       "routes": [
         {
-          "signal": "GoField",
+          "event": "Scenario.Finished",
+          "filter": {"eventID": "Prologue"},
           "target": "Field"
         }
       ],
@@ -28,11 +30,12 @@
     "Snow": {
       "routes": [
         {
-          "signal": "GoField",
+          "event": "OniTaiji.GoField",
           "target": "Field"
         },
         {
-          "signal": "Dead",
+          "event": "Character.Died",
+          "filter": {"role": "Player"},
           "target": "Title"
         }
       ],
@@ -42,7 +45,8 @@
     "Story": {
       "routes": [
         {
-          "signal": "GoField",
+          "event": "Scenario.Finished",
+          "filter": {"eventID": "Story"},
           "target": "Field"
         }
       ],
@@ -52,7 +56,7 @@
     "Title": {
       "routes": [
         {
-          "signal": "Start",
+          "event": "OniTaiji.Started",
           "target": "Prologue"
         }
       ],

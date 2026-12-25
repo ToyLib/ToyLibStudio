@@ -82,9 +82,9 @@ void PhaseEditing()
     CHECK(draft.data.initial == "Field");
     auto& route = draft.data.phases.at("Field").transitions.at(0);
     CHECK(route.next == "Talk");
-    route.enemyDefeats = 0;
+    route.when.count = 0;
     CHECK(rejects([&] { draft.Save(entries); }));
-    route.enemyDefeats = 3;
+    route.when.count = 3;
     auto& talk = draft.data.phases.at("Talk");
     talk.SetState("OldCamp",SpawnerState::Active);
     CHECK(draft.UnknownTargets(talk,true) == std::vector<std::string>{"OldCamp"});
@@ -100,7 +100,7 @@ void PhaseEditing()
     draft.Save(entries);
     CHECK(fs::exists(scene / "Phases.json.bak01"));
     draft.Open(scene);
-    CHECK(draft.data.phases.at("Field").transitions[0].enemyDefeats == 3);
+    CHECK(draft.data.phases.at("Field").transitions[0].when.count == 3);
     CHECK(draft.data.phases.at("Talk").spawners.at("BunnyCamp") == SpawnerState::Once);
     CHECK(!draft.data.phases.at("Talk").npcs.contains("Noriko1"));
     CHECK(draft.data.phases.at("Talk").npcs.at("Noriko2") == NPCState::Present);
@@ -141,22 +141,22 @@ void Scenarios()
     const auto& offer = talk.lines.at(reply.routes.front().next);
     CHECK(offer.choices.size() == 2);
     CHECK(offer.defaultChoice == 1 && offer.choices.at(offer.defaultChoice) == "まだ行かない");
-    CHECK(offer.routes.at(0).signal == "GoSnow");
+    CHECK(offer.routes.at(0).event == "OniTaiji.GoSnow");
     const auto& later = talk.lines.at(offer.routes.at(1).next);
-    CHECK(later.routes.front().next.empty() && later.routes.front().signal.empty());
+    CHECK(later.routes.front().next.empty() && later.routes.front().event.empty());
 
     const auto& snow = catalog.Get("SnowMasterTalk");
     const auto& back = snow.lines.at(snow.start);
     CHECK(back.speaker == "師匠" && back.choices.size() == 2);
     CHECK(back.defaultChoice == 0);
-    CHECK(back.routes.at(0).signal == "GoField");
+    CHECK(back.routes.at(0).event == "OniTaiji.GoField");
     const auto& stay = snow.lines.at(back.routes.at(1).next);
-    CHECK(stay.routes.front().signal.empty() && stay.routes.front().next.empty());
+    CHECK(stay.routes.front().event.empty() && stay.routes.front().next.empty());
 
     const auto& story = catalog.Get("Story");
     const auto& narration = story.lines.at(story.start);
     CHECK(narration.Message() == narration.text);
-    CHECK(narration.routes.at(0).signal == "GoField");
+    CHECK(narration.routes.at(0).event.empty());
     CHECK(narration.routes.at(1).next == story.start);
 
     for (auto nodes : {
@@ -336,7 +336,7 @@ void ScenarioEditing()
     nodes[i].routes[0].next = "opening";
     draft.data.AddChoice(i);
     nodes[i].choices[1] = "終わる";
-    nodes[i].routes[1].signal = "Done";
+    nodes[i].routes[1].event = "Test.Done";
     nodes[i].defaultChoice = 1;
     draft.Save();
     CHECK(!draft.Dirty() && fs::exists(file.string() + ".bak01"));
@@ -344,13 +344,13 @@ void ScenarioEditing()
     CHECK(saved.start == "opening" && saved.lines.at("opening").routes.front().next == "reply");
     CHECK(saved.lines.at("offer").routes.at(1).next == "return");
     CHECK(saved.lines.at("node1").defaultChoice == 1);
-    CHECK(saved.lines.at("node1").routes.at(1).signal == "Done");
+    CHECK(saved.lines.at("node1").routes.at(1).event == "Test.Done");
     draft.Open(file);
     CHECK(ParseScenarioDocument(ScenarioJson(draft.data)) == draft.data);
     CHECK(draft.data.nodes.at(i).editorPos->at(1) == 25);
     auto& node = draft.data.nodes[i];
     draft.data.MoveChoiceUp(i, 1);
-    CHECK(node.defaultChoice == 0 && node.routes[0].signal == "Done");
+    CHECK(node.defaultChoice == 0 && node.routes[0].event == "Test.Done");
     draft.data.MoveChoiceUp(i, 1);
     CHECK(node.defaultChoice == 1);
     draft.data.AddChoice(i);
@@ -408,7 +408,7 @@ void NewScenarioAndPreview()
     opening.text = "準備はいいか？";
     opening.speaker = "師匠";
     opening.choices = {"行く", "もう一度", "やめる"};
-    opening.routes = {{"", "GoSnow"}, {"start", ""}, {}};
+    opening.routes = {{"", "OniTaiji.GoSnow"}, {"start", ""}, {}};
     Preview preview;
     preview.Start(draft.data);
     CHECK(preview.Line().Message() == "師匠「準備はいいか？」");
@@ -416,11 +416,11 @@ void NewScenarioAndPreview()
     preview.Advance(1);
     CHECK(preview.CanBack() && preview.Node() == "start");
     preview.Advance(0);
-    CHECK(preview.Finished() && preview.Signal() == "GoSnow");
+    CHECK(preview.Finished() && preview.Event() == "OniTaiji.GoSnow");
     preview.Back();
-    CHECK(!preview.Finished() && preview.Signal().empty());
+    CHECK(!preview.Finished() && preview.Event().empty());
     preview.Advance(2);
-    CHECK(preview.Finished() && preview.Signal().empty());
+    CHECK(preview.Finished() && preview.Event().empty());
     preview.Restart();
     CHECK(!preview.CanBack() && !preview.Finished());
     CHECK(LoadScenario(draft.file).lines.at("start").text == "旅立ちの朝。");
@@ -449,7 +449,7 @@ void NewScenarioAndPreview()
     preview.Back();
     CHECK(preview.Node() == "offer");
     preview.Advance(0);
-    CHECK(preview.Signal() == "GoSnow");
+    CHECK(preview.Event() == "OniTaiji.GoSnow");
     preview.Restart();
     CHECK(preview.Node() == "offer");
     preview.Start(draft.data);

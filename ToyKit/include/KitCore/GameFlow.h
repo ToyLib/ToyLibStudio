@@ -51,7 +51,10 @@ public:
     }
     bool RegisterScene(std::string id, IScene::ReloadFactory create);
     bool StartFlow(FlowDefinition definition);
-    bool EmitSignal(const std::string& signal);
+    void EmitSignal(std::string_view name, EventPayload payload = {})
+    {
+        mBus->EmitSignal(name, std::move(payload));
+    }
     bool HasScene(const std::string& id) const;
     std::vector<std::string> RegisteredSceneIDs() const;
 
@@ -128,6 +131,9 @@ private:
     class toy::Application* mApp { nullptr };
     struct SceneContext mCtx;
 
+    friend class IScene;
+    bool HandleEvent(const Event& event);
+    std::vector<int> mRouteCounts;
     FlowDefinition mDefinition;
     std::shared_ptr<EventBus> mBus = std::make_shared<EventBus>();
     std::unique_ptr<class IScene> mCurrentScene;

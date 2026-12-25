@@ -75,6 +75,11 @@ void EventBus::Dispatch()
             if (named && (s->scope != e.scope || s->name != e.name)) continue;
             s->slot(e);
         }
+        if (named && item.scene == scene && item.phase == phase && progress)
+        {
+            auto handle = progress;
+            handle(e);
+        }
     }
 }
 
@@ -93,6 +98,7 @@ void EventBus::EndPhase()
 
 void EventBus::EndScene()
 {
+    progress = {};
     ++scene;
     link = std::make_shared<SceneLink>(this);
     std::erase_if(slots, [](auto& weak) {

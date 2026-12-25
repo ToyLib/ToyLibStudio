@@ -267,7 +267,7 @@ void FlowFiles()
     CHECK(draft.initial == "Start" && !draft.CanAddScene("Start"));
     CHECK(rejects([&] { draft.AddScene("Start", 0, 0); }));
     CHECK(!draft.CanAddScene("../bad"));
-    draft.scenes.at("End").routes = {{"Retry", "Start"}, {"Loop", "End"}};
+    draft.scenes.at("End").routes = {{{"Test.Retry"}, "Start"}, {{"Test.Loop"}, "End"}};
     draft.RemoveScene(draft.initial);
     CHECK(draft.initial.empty() && draft.scenes.size() == 1);
     CHECK(draft.scenes.at("End").routes.size() == 1);
@@ -275,10 +275,10 @@ void FlowFiles()
     draft.initial = "End";
     draft.Validate();
     auto& routes = flow.scenes.at("Snow").routes;
-    routes.push_back({"TestRoute", "Unknown"});
+    routes.push_back({{"Test.Route"}, "Unknown"});
     CHECK(rejects([&] { flow.Validate(); }));
     routes.back().target = "Title";
-    routes.push_back({"TestRoute", "Field"});
+    routes.push_back({{"Test.Route"}, "Field"});
     CHECK(rejects([&] { flow.Validate(); }));
     fs::remove_all(dir);
 }
@@ -404,6 +404,63 @@ void InteractionSelection()
     CHECK(!items.Find(&player));
 }
 
+void ProgressEvents()
+{
+    struct Room : IScene
+    {
+        void DefineWorld() override
+        {
+            PhaseDocument doc{.initial = "First"};
+            doc.phases["First"].transitions = {{"Second", {"Character.Died", {{"role","Enemy"}}, 2}}};
+            doc.phases["Second"].transitions = {{"First", {"Character.Died", {{"role","Enemy"}}}}};
+            SetPhases(std::move(doc));
+        }
+    };
+    toy::Application app;
+    GameFlow flow(&app);
+    CHECK(flow.RegisterScene<Room>("Room") && flow.RegisterScene<IScene>("End"));
+    FlowDefinition definition{.initial="Room"};
+    definition.scenes["Room"].routes = {
+        {{"Character.Died", {{"role","Enemy"}}, 2}, "End"},
+        {{"Item.Collected", {{"itemId","Key"}}, 2}, "End"}};
+    definition.scenes["End"] = {};
+    auto& bus = flow.GetEventBus();
+    int deaths = 0, exits = 0;
+    std::vector<std::string> phases;
+    auto died = bus.ConnectSlot("Character.Died", [&](auto&) { ++deaths; });
+    auto entered = bus.ConnectSlot("Phase.Entered", [&](const Event& e) {
+        phases.push_back(std::get<std::string>(e.payload.at("phaseId")));
+    });
+    auto left = bus.ConnectSlot("Scene.Exited", [&](auto&) { ++exits; }, EventScope::Game);
+    CHECK(flow.StartFlow(definition));
+    flow.Update(2);
+    auto tick = [&] { flow.Update(.01f); };
+    auto kill = [&] { flow.EmitSignal("Character.Died", {{"role","Enemy"}}); };
+    tick();
+    CHECK(phases == std::vector<std::string>{"First"});
+    kill(); kill(); kill();
+    CHECK(deaths == 0);
+    tick();
+    CHECK(deaths == 3 && flow.IsSceneReady());
+    tick();
+    CHECK((phases == std::vector<std::string>{"First","Second"}));
+    kill();
+    tick();
+    tick();
+    CHECK(phases.back() == "First" && flow.IsSceneReady());
+    flow.EmitSignal("Item.Collected", {{"itemId","Key"}});
+    flow.EmitSignal("Item.Collected", {{"itemId","Coin"}});
+    tick();
+    CHECK(flow.IsSceneReady());
+    flow.EmitSignal("Item.Collected", {{"itemId","Key"}});
+    tick();
+    CHECK(!flow.IsSceneReady());
+    for (int i = 0; i < 5; ++i) flow.Update(2);
+    CHECK(flow.CurrentRegisteredID() == "End" && exits == 1);
+    flow.Shutdown();
+    CHECK(exits == 2);
+}
+
 void PhaseNPCs(bool useCode)
 {
     struct Room : IScene
@@ -427,8 +484,8 @@ void PhaseNPCs(bool useCode)
                 auto& c = doc.phases["C"];
                 a.npcs["West"] = b.npcs["West"] = NPCState::Present;
                 b.npcs["East"] = c.npcs["East"] = NPCState::Present;
-                a.transitions = c.transitions = {{"B", "Next", {}}};
-                b.transitions.push_back({"C", "Next", {}});
+                a.transitions = c.transitions = {{"B", {"Test.Next"}}};
+                b.transitions.push_back({"C", {"Test.Next"}});
                 SetPhases(std::move(doc));
             }
             layout.npcs.push_back({.type="Guide", .targetId="West"});
@@ -441,9 +498,9 @@ void PhaseNPCs(bool useCode)
     const auto root = fs::temp_directory_path() / ("PhaseNPCs_" + std::to_string(SDL_GetTicksNS()));
     fs::create_directories(root / "Scenes/Room");
     std::ofstream(root / "Scenes/Room/Phases.json") << R"({"initial":"A","phases":{
-        "A":{"npcs":{"West":"Present"},"transitions":[{"signal":"Next","next":"B"}]},
-        "B":{"npcs":{"West":"Present","East":"Present"},"transitions":[{"signal":"Next","next":"C"}]},
-        "C":{"npcs":{"East":"Present"},"transitions":[{"signal":"Next","next":"B"}]}
+        "A":{"npcs":{"West":"Present"},"transitions":[{"event":"Test.Next","next":"B"}]},
+        "B":{"npcs":{"West":"Present","East":"Present"},"transitions":[{"event":"Test.Next","next":"C"}]},
+        "C":{"npcs":{"East":"Present"},"transitions":[{"event":"Test.Next","next":"B"}]}
     }})";
     if (useCode)
     {
@@ -452,6 +509,7 @@ void PhaseNPCs(bool useCode)
     toy::Application app;
     app.GetAssetManager()->Mount(toy::Mount::KitGear, root);
     GameFlow flow(&app);
+    flow.GetEventRegistry().Register({"Test.Next"});
     CHECK(flow.RegisterScene("Room", [useCode] {
         auto scene = std::make_unique<Room>();
         scene->useCode = useCode;
@@ -462,7 +520,7 @@ void PhaseNPCs(bool useCode)
     auto* room = dynamic_cast<Room*>(flow.CurrentScene());
     CHECK(room && room->guides.size() == 1);
     auto next = [&] {
-        CHECK(room->EmitSignal("Next"));
+        room->EmitSignal("Test.Next");
         flow.Update(.1f);
     };
     next();
@@ -703,6 +761,7 @@ void DialoguePlayback()
     struct Room : IScene
     {
         using IScene::RegisterScenario;
+        using IScene::GetEventBus;
     } scene;
     DialogueShot shot(&app);
     Body hero(app), master(app);
@@ -734,10 +793,14 @@ void DialoguePlayback()
         CHECK(!shot.IsPlaying() && !app.GetUIStack()->IsGamePaused());
         CHECK(!app.GetCameraManager()->HasTemporaryView());
     };
-    auto done = [&](const std::string& signal) {
-        restored();
-        signals.push_back(signal);
-    };
+    auto& bus = scene.GetEventBus();
+    std::vector<Connection> slots;
+    for (auto name : {"OniTaiji.GoField","OniTaiji.GoSnow","Test.CodeEnd"})
+    {
+        bus.Registry().Register({name});
+        slots.push_back(bus.ConnectSlot(name, [&](const Event& event) { signals.push_back(event.name); }));
+    }
+    auto done = [&] { restored(); };
     DialogueController intro(scene, shot, display, assets);
     CHECK(!intro.Play("Missing", first, second, done));
     CHECK(!intro.Play("Intro", first, {"Missing", {}}, done));
@@ -752,7 +815,8 @@ void DialoguePlayback()
     shot.OnUpdate(.5f);
     CHECK(signals.empty() && intro.IsPlaying());
     shot.OnUpdate(.5f);
-    CHECK(signals.size() == 1 && signals.back() == "GoField");
+    bus.Dispatch();
+    CHECK(signals.size() == 1 && signals.back() == "OniTaiji.GoField");
 
     display.choices = true;
     DialogueController field(scene, shot, display, assets);
@@ -772,7 +836,8 @@ void DialoguePlayback()
     shot.OnUpdate(1.f);
     decide(1);
     shot.OnUpdate(1.f);
-    CHECK(signals.size() == 2 && signals.back() == "GoSnow");
+    bus.Dispatch();
+    CHECK(signals.size() == 2 && signals.back() == "OniTaiji.GoSnow");
 
     CHECK(field.Play("Intro", first, second, done));
     shot.OnUpdate(1.f);
@@ -780,6 +845,7 @@ void DialoguePlayback()
     field.Cancel();
     shot.OnUpdate(1.f);
     restored();
+    bus.Dispatch();
     CHECK(signals.size() == 2);
     CHECK(field.Play("Talk", first, second, done));
     advance = decide;
@@ -788,10 +854,11 @@ void DialoguePlayback()
     field.Cancel();
     decide(1);
     restored();
+    bus.Dispatch();
     CHECK(signals.size() == 2);
 
     ScenarioDesc code{.eventID = "Intro", .start = "start"};
-    code.lines["start"] = {.text = "From C++", .routes = {{.signal = "CodeEnd"}}};
+    code.lines["start"] = {.text = "From C++", .routes = {{.event = "Test.CodeEnd"}}};
     auto rejects = [&](const ScenarioDesc& scenario) {
         try { scene.RegisterScenario(scenario); }
         catch (const std::exception&) { return true; }
@@ -809,11 +876,13 @@ void DialoguePlayback()
     shot.OnUpdate(1.f);
     decide(0);
     shot.OnUpdate(1.f);
-    CHECK(signals.size() == 3 && signals.back() == "CodeEnd");
+    bus.Dispatch();
+    CHECK(signals.size() == 3 && signals.back() == "Test.CodeEnd");
     CHECK(field.Supports("Talk"));
     fail = true;
     CHECK(!field.Play("Intro", first, second, done));
     restored();
+    bus.Dispatch();
     CHECK(signals.size() == 3);
 }
 
@@ -838,6 +907,7 @@ void RunSceneTests()
     CodeLayout();
     FlowFiles();
     SceneFlowLifecycle();
+    ProgressEvents();
     InteractionSelection();
     PhaseNPCs(false);
     PhaseNPCs(true);

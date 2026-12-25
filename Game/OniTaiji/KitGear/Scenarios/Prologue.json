@@ -161,7 +161,6 @@
         "id": "Clear"
       },
       "id": "farewell",
-      "signal": "GoField",
       "speaker": "桃太郎",
       "text": "はい！　じゃあ、帰りの分も、もう一つ。"
     }

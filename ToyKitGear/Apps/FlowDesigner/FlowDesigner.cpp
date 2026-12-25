@@ -1,4 +1,5 @@
 #include "Entry.h"
+#include "../EventFilterEditor.h"
 #include "Launcher/AssetLaunch.h"
 #include "SceneFolders.h"
 #include "GearUI/ImGuiSystem.h"
@@ -187,7 +188,7 @@ struct FlowDesigner::Workspace
             ImGui::PushID(i);
             ImGui::Separator();
             auto& r = routes[i];
-            if (ImGui::InputText("Signal", &r.signal))
+            if (toy::kit::gear::EditEventFilter(r.when))
             {
                 status.clear();
             }
@@ -212,7 +213,7 @@ struct FlowDesigner::Workspace
             }
             ImGui::PopID();
         }
-        if (ImGui::Button("+ Signal"))
+        if (ImGui::Button("+ Event"))
         {
             routes.emplace_back();
             status.clear();
@@ -328,7 +329,7 @@ struct FlowDesigner::Workspace
             for (const auto& r : n.routes)
             {
                 auto p = port(a,i++);
-                draw->AddText({a.x+10,p.y-8},IM_COL32(200,213,228,255),r.signal.empty() ? "(signal)" : r.signal.c_str());
+                draw->AddText({a.x+10,p.y-8},IM_COL32(200,213,228,255),r.when.event.empty() ? "(event)" : r.when.event.c_str());
             }
             draw->PopClipRect();
             i = 0;

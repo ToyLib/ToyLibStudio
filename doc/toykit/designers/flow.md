@@ -17,10 +17,10 @@
 
 1. ゲームを選びます。新規作成時は Studio の Scenes ディレクトリからノードを作ります。**Add scene** で追加する場合はゲームで登録したシーン ID を入力します。
 2. 開始ノードを選んで **Start scene** を押します。
-3. 遷移元で **+ Signal** を押してゲームが送る名前を入力します。Signal の右端の丸を遷移先へドラッグするか、**To** から選びます。接続は **Remove route** で削除できます。
+3. 遷移元で **+ Event** を押してゲームが送る名前を入力します。イベントの右端の丸を遷移先へドラッグするか、**To** から選びます。接続は **Remove route** で削除できます。
 4. **Save** で `Game/<ゲーム名>/KitGear/GameFlow.json` に保存し、ゲームを再起動します。上書き時は元ファイルのバックアップを作成します。外部でフローが変更された場合は **Reload** で読み直してください。
 
-ゲームは現在のシーン ID と Signal 名の組み合わせで遷移先を決めます。大文字と小文字は区別します。同じシーンでの Signal 名の重複、空欄、接続先の未指定は保存時にチェックします。
+ゲームは現在のシーン ID と イベント条件の組み合わせで遷移先を決めます。大文字と小文字は区別します。同じシーンでの イベント条件の重複、空欄、接続先の未指定は保存時にチェックします。
 
 ## ゲーム側
 
@@ -36,17 +36,17 @@
 RequestChange("Field");
 ```
 
-**ツールで行き先を変更できるようにする**場合は、ゲームで起きたことを Signal 名で伝えます。
+**ツールで行き先を変更できるようにする**場合は、ゲームで起きたことを イベント条件で伝えます。
 
 ```cpp
-EmitSignal("Start");
+EmitSignal("OniTaiji.Started");
 ```
 
-[OniTaiji のフロー定義](../../../Game/OniTaiji/KitGear/GameFlow.json) では `Title` の `Start` を `Prologue` に接続しています。会話の終了時には `EmitSignal(signal)` で Scenario Designer の Signal をそのまま渡せます。
+[OniTaiji のフロー定義](../../../Game/OniTaiji/KitGear/GameFlow.json) では `Title` の `OniTaiji.Started` を `Prologue` に接続しています。会話終了時には `Scenario.Finished` が発行されます。必要に応じて `eventID` で台本を指定します。
 
-どちらも遷移を予約できれば `true` を返します。`EmitSignal` に対応する接続がなければ `false` を返し、新しい遷移を予約しません。
+`RequestChange` は遷移予約の成否を返します。`EmitSignal` は登録済みのイベントをキューに入れ、戻り値はありません。遷移先は配送時に決まります。
 
-試すには Title の Start の接続先を Story に変えて保存し、OniTaiji で「次へ進む」を選びます。元に戻すには Prologue につなぎ直して保存します。
+試すには Title の OniTaiji.Started の接続先を Story に変えて保存し、OniTaiji で「次へ進む」を選びます。元に戻すには Prologue につなぎ直して保存します。
 
 ## C++ からフローを編集する
 

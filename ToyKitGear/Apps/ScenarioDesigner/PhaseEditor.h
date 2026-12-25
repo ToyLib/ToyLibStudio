@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Document.h"
+#include "../EventFilterEditor.h"
 #include "KitPhase/PhaseDesc.h"
 #include "GearUI/Text.h"
 #include <imgui.h>
@@ -131,8 +132,7 @@ struct PhaseEditor
             for (const auto& route : routes)
             {
                 const auto to = route.next;
-                const auto condition = !route.enemyDefeats ? route.signal :
-                    std::string(Tr("Enemy defeats")) + " " + std::to_string(*route.enemyDefeats);
+                const auto condition = route.when.event + " x " + std::to_string(route.when.count);
                 draw->PushClipRect({x+4,top},{x+width-4,top+height},true);
                 draw->AddText({x+12,row},IM_COL32(234,212,151,255),(condition+"  ->  "+to).c_str());
                 draw->PopClipRect();
@@ -365,25 +365,8 @@ struct PhaseEditor
         }
         ImGui::PushID(selected.c_str());
         auto& phase = Phases().at(selected);
-        Items(phase.transitions,"transitions","Transitions",{ids.front(),"Next",{}},[&](auto& item) {
-            bool kills = item.enemyDefeats.has_value();
-            if (ImGui::Checkbox(Label("Enemy defeats"),&kills))
-            {
-                item.signal = kills ? "" : "Next";
-                item.enemyDefeats = kills ? std::optional{10} : std::nullopt;
-            }
-            if (kills)
-            {
-                int count = *item.enemyDefeats;
-                if (ImGui::InputInt(Label("Count"),&count))
-                {
-                    item.enemyDefeats = std::max(1,count);
-                }
-            }
-            else
-            {
-                ImGui::InputText(Label("Signal"),&item.signal);
-            }
+        Items(phase.transitions,"transitions","Transitions",{ids.front(),{"GameName.Next"}},[&](auto& item) {
+            toy::kit::gear::EditEventFilter(item.when);
             Pick("Next",item.next,ids);
         });
         const auto npc = draft.npcs.empty() ? std::string{} : draft.npcs.front();

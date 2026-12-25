@@ -20,6 +20,10 @@ public:
     // タイトル / ストーリー中はポーズメニューを開かない
     bool AllowsPause() const override { return false; }
 protected:
+    void OnUnhandledEvent(const toy::kit::Event& event) override
+    {
+        if (event.name == "Scenario.Finished") RequestChange("Title");
+    }
     // 立ち姿のキャラクターと会話 UI を用意し、Story の台本を開始する。
     void DefineWorld() override;
 

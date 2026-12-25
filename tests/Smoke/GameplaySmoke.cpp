@@ -55,6 +55,7 @@ void CheckPlayerCombat(toy::Application& app)
 {
     struct Field : onitaiji::FieldSceneBase
     {
+        using FieldSceneBase::ConnectSlot;
         using FieldSceneBase::PlayerRuntime;
         using FieldSceneBase::mPlayer;
         using FieldSceneBase::mMagic;
@@ -126,10 +127,17 @@ void CheckPlayerCombat(toy::Application& app)
     field.Tick(.1f);
     CHECK(gauge("PlayerHP")->IsVisible() && gauge("PlayerHP")->Ratio() == 1);
     CHECK(gauge("PlayerMP")->Ratio() == 1 && gauge("MagicCooldown")->Ratio() == 1);
+    int deaths = 0;
+    field.ConnectSlot("Character.Died", [&](const Event& event) {
+        CHECK(std::get<std::string>(event.payload.at("role")) == "Player");
+        CHECK(event.source.instanceId == field.mPlayer->GetTargetHandle().InstanceId());
+        ++deaths;
+    });
     field.mPlayer->ReceiveHit({{"damage", 70}});
     cast();
     field.mPlayer->ReceiveHit({{"damage", 30}});
     field.Tick(.5f);
+    CHECK(deaths == 1);
     CHECK(field.mPlayer->IsDefeated() && gauge("PlayerHP")->Ratio() == 0);
     CHECK(field.PlayerRuntime()->Machine().Current() == "Dead");
     field.Tick(.1f);
@@ -2261,6 +2269,7 @@ struct Room : IScene
     void ConfigureRuntime(runtime::CharacterRegistry& registry) override
     {
         auto& definitions = GetEventBus().Registry();
+        if (!definitions.Find("OniTaiji.GoSnow")) definitions.Register({"OniTaiji.GoSnow"});
         if (!definitions.Find("Test.Ready")) definitions.Register(
             {"Test.Ready", "Ready", EventScope::Scene, {{"count", EventFieldType::Integer},
              {"ratio", EventFieldType::Number}, {"active", EventFieldType::Boolean}, {"id", EventFieldType::String}}});

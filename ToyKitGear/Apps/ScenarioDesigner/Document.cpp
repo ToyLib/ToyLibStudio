@@ -174,7 +174,7 @@ void Preview::Advance(size_t choice)
     }
     else
     {
-        signal = route.signal;
+        event = route.event;
         finished = true;
     }
 }
@@ -185,14 +185,14 @@ void Preview::Back()
     {
         history.pop_back();
     }
-    signal.clear();
+    event.clear();
     finished = false;
 }
 
 void Preview::Restart()
 {
     history.resize(1);
-    signal.clear();
+    event.clear();
     finished = false;
 }
 

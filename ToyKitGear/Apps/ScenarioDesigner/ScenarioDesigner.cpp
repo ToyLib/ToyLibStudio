@@ -26,9 +26,9 @@ std::string Destination(const toy::kit::ScenarioRoute& route)
     {
         return " > " + route.next;
     }
-    if (!route.signal.empty())
+    if (!route.event.empty())
     {
-        return " ! " + route.signal;
+        return " ! " + route.event;
     }
     return Tr(" / End");
 }
@@ -45,7 +45,7 @@ struct ScenarioDesigner::Workspace
     bool phaseMode = false;
     CameraOptions cameras;
     EnvironmentOptions environments;
-    std::string status, rename, filter, pendingSignal;
+    std::string status, rename, filter, pendingEvent;
     bool error = false;
     int selected = 0;
     std::vector<ImVec2> positions;
@@ -337,49 +337,49 @@ struct ScenarioDesigner::Workspace
 
     void Route(toy::kit::ScenarioRoute& route)
     {
-        const bool signal = !route.signal.empty();
-        bool editSignal = false;
-        const auto label = signal ? "Signal" : (route.next.empty() ? std::string("End") : route.next);
+        const bool event = !route.event.empty();
+        bool editEvent = false;
+        const auto label = event ? "Event" : (route.next.empty() ? std::string("End") : route.next);
         ImGui::SetNextItemWidth(-1);
         if (ImGui::BeginCombo("##route", label.c_str()))
         {
-            if (ImGui::Selectable(Label("End"), !signal && route.next.empty()))
+            if (ImGui::Selectable(Label("End"), !event && route.next.empty()))
             {
-                route.signal.clear();
+                route.event.clear();
                 route.next.clear();
             }
-            editSignal = ImGui::Selectable(Label("Signal"), signal);
+            editEvent = ImGui::Selectable(Label("Event"), event);
             for (auto& node : Nodes())
             {
                 auto& id = node.id;
                 if (ImGui::Selectable(("> " + id).c_str(), route.next == id))
                 {
-                    route.signal.clear();
+                    route.event.clear();
                     route.next = id;
                 }
             }
             ImGui::EndCombo();
         }
-        if (editSignal)
+        if (editEvent)
         {
-            pendingSignal = route.signal;
-            ImGui::OpenPopup("SignalName");
+            pendingEvent = route.event;
+            ImGui::OpenPopup("EventName");
         }
-        if (ImGui::BeginPopup("SignalName"))
+        if (ImGui::BeginPopup("EventName"))
         {
             if (ImGui::IsWindowAppearing()) ImGui::SetKeyboardFocusHere();
-            const bool enter = ImGui::InputTextWithHint("##signal", Tr("Signal ID"), &pendingSignal,
+            const bool enter = ImGui::InputTextWithHint("##event", Tr("Event ID"), &pendingEvent,
                                                         ImGuiInputTextFlags_EnterReturnsTrue);
-            ImGui::BeginDisabled(pendingSignal.empty());
-            if ((ImGui::Button(Label("OK")) || enter) && !pendingSignal.empty())
+            ImGui::BeginDisabled(pendingEvent.empty());
+            if ((ImGui::Button(Label("OK")) || enter) && !pendingEvent.empty())
             {
-                route = {"", pendingSignal};
+                route = {"", pendingEvent};
                 ImGui::CloseCurrentPopup();
             }
             ImGui::EndDisabled();
             ImGui::EndPopup();
         }
-        if (!route.signal.empty()) ImGui::TextWrapped("%s", route.signal.c_str());
+        if (!route.event.empty()) ImGui::TextWrapped("%s", route.event.c_str());
     }
 
     void Environment(toy::kit::ScenarioNode& node)
@@ -737,7 +737,7 @@ struct ScenarioDesigner::Workspace
             {
                 auto& node = Nodes()[drag];
                 auto& route = node.routes[socket];
-                route.signal.clear();
+                route.event.clear();
                 route.next = Nodes()[target].id;
             }
             socket = -1;
@@ -828,7 +828,7 @@ struct ScenarioDesigner::Workspace
             text(59,IM_COL32(188,202,220,255),node.text);
             draw->AddLine(at(10,85),at(width-10,85),IM_COL32(67,84,106,255));
             auto row = [&](toy::kit::ScenarioRoute& route, int n, const std::string& title) {
-                auto color = !route.signal.empty() ? gold : blue;
+                auto color = !route.event.empty() ? gold : blue;
                 text(96+26*n,color,title + Destination(route));
                 draw->AddCircleFilled(at(width,105+26*n),4*zoom,color);
             };
@@ -941,13 +941,13 @@ struct ScenarioDesigner::Workspace
         if (preview.Finished())
         {
             ImGui::TextDisabled("%s", Tr("END"));
-            if (preview.Signal().empty())
+            if (preview.Event().empty())
             {
                 ImGui::TextUnformatted(Tr("Conversation finished."));
             }
             else
             {
-                ImGui::TextColored({1,.8f,.44f,1}, Tr("Signal  /  %s"), preview.Signal().c_str());
+                ImGui::TextColored({1,.8f,.44f,1}, Tr("Event  /  %s"), preview.Event().c_str());
             }
         }
         else

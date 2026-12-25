@@ -76,7 +76,7 @@ Target と Broadcast の対象はシーンに接続された CharacterRuntime。
 
 1. ボスの Dead に専用 Behavior を割り当て、Enter で一度だけ通知する。標準の Inactive は通知しない。死亡後は通常の Tick が止まるため、死亡演出の終了を待つ場合はシーン側でその時間を管理する。
 2. シーンの DefineWorld など、初期化ごとに一度呼ばれる場所で受信処理を登録する。
-3. GameFlow の該当シーンに、Signal が BossDefeated、遷移先が登録済みのカットシーンになるルートを用意する。実際の遷移は本編で確認する。Designer の単体プレビューからゲームには通知されない。
+3. GameFlow の該当シーンに、イベントが Patrol.BossDefeated、遷移先が登録済みのカットシーンになるルートを用意する。実際の遷移は本編で確認する。Designer の単体プレビューからゲームには通知されない。
 
 Lua の Dead 用スクリプト。C++ の場合は Lifecycle の Enter で `ctx.EmitSignal("Patrol.BossDefeated", toy::kit::EventScope::Scene);` を呼ぶ。
 
@@ -88,12 +88,12 @@ end
 return Dead
 ```
 
-シーンの受信処理。source.id はキャラクター定義の ID。ここでは ID が Boss の場合だけ GameFlow に渡す。
+シーン側で同じイベントを購読する例。GameFlow は独立して遷移を判定する。
 
 ```cpp
 ConnectSlot("Patrol.BossDefeated", [this](const toy::kit::Event& event) {
     if (event.source.id == "Boss" && event.source.state == "Dead")
-        EmitSignal("BossDefeated");
+        ShowBossResult();
 });
 ```
 

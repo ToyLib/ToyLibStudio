@@ -1,5 +1,7 @@
-#include "Utils/Log.h"
 #include "KitScenario/ScenarioPlayer.h"
+#include "Utils/Log.h"
+#include "KitEvent/EventBus.h"
+#include "KitEvent/StandardEvents.h"
 #include "UI/MessageBoxActor.h"
 #include "KitStudio/GearPaths.h"
 #include "json.hpp"
@@ -68,18 +70,18 @@ ScenarioCamera ReadCamera(const Json& camera)
 
 ScenarioRoute Route(const Json& item)
 {
-    if (item.contains("next") && item.contains("signal"))
+    if (item.contains("next") && item.contains("event"))
     {
-        throw std::runtime_error("A scenario route cannot have both next and signal");
+        throw std::runtime_error("A scenario route cannot have both next and event");
     }
     ScenarioRoute route;
     if (item.contains("next"))
     {
         route.next = Required(item, "next");
     }
-    if (item.contains("signal"))
+    if (item.contains("event"))
     {
-        route.signal = Required(item, "signal");
+        route.event = Required(item, "event");
     }
     return route;
 }
@@ -101,7 +103,7 @@ static ScenarioDocument DecodeScenario(const std::string& json)
     {
         // editorPos は Scenario Designer のノード配置で、ゲームでは使わない。
         detail::CheckKeys(item, {"id", "speaker", "text", "environment", "camera", "choices",
-                                 "next", "signal", "defaultChoice", "editorPos"});
+                                 "next", "event", "defaultChoice", "editorPos"});
         const auto id = Required(item, "id");
         auto& line = result.nodes.emplace_back();
         line.id = id;
@@ -131,13 +133,13 @@ static ScenarioDocument DecodeScenario(const std::string& json)
         if (item.contains("choices"))
         {
             const auto& choices = item.at("choices").get_ref<const Json::array_t&>();
-            if (choices.empty() || item.contains("next") || item.contains("signal"))
+            if (choices.empty() || item.contains("next") || item.contains("event"))
             {
                 throw std::runtime_error("Invalid scenario choices: " + id);
             }
             for (const auto& choice : choices)
             {
-                detail::CheckKeys(choice, {"text", "next", "signal"});
+                detail::CheckKeys(choice, {"text", "next", "event"});
                 line.choices.push_back(Required(choice, "text"));
                 line.routes.push_back(Route(choice));
             }
@@ -191,7 +193,7 @@ std::string ScenarioJson(const ScenarioDocument& document)
     Json root{{"eventID", document.eventID}, {"start", document.start}};
     auto writeRoute = [](Json& item, const ScenarioRoute& route) {
         if (!route.next.empty()) item["next"] = route.next;
-        if (!route.signal.empty()) item["signal"] = route.signal;
+        if (!route.event.empty()) item["event"] = route.event;
     };
     for (const auto& node : document.nodes)
     {
@@ -362,9 +364,11 @@ void ScenarioDesc::Validate() const
         }
         for (const auto& route : line.routes)
         {
-            if (!route.next.empty() && !route.signal.empty())
+            if (!route.event.empty() && !EventDesc::ValidName(route.event))
+                throw std::runtime_error("Invalid scenario event: " + route.event);
+            if (!route.next.empty() && !route.event.empty())
             {
-                throw std::runtime_error("A scenario route cannot have both next and signal");
+                throw std::runtime_error("A scenario route cannot have both next and event");
             }
             if (!route.next.empty() && !lines.contains(route.next))
             {
@@ -455,10 +459,10 @@ const ScenarioDesc& ScenarioCatalog::Get(const std::string& eventID) const
     return it->second;
 }
 
-void ScenarioPlayer::Play(toy::MessageBoxActor& box, ScenarioDesc scenario, OnEnd onEnd,
+void ScenarioPlayer::Play(EventBus& bus, toy::MessageBoxActor& box, ScenarioDesc scenario, OnEnd onEnd,
                           OnCamera onCamera, OnEnvironment onEnvironment)
 {
-    Play(MessageBox(box), std::move(scenario), std::move(onEnd), std::move(onCamera), std::move(onEnvironment));
+    Play(bus, MessageBox(box), std::move(scenario), std::move(onEnd), std::move(onCamera), std::move(onEnvironment));
 }
 
 ScenarioPlayer::Present ScenarioPlayer::MessageBox(toy::MessageBoxActor& box)
@@ -484,15 +488,28 @@ void ScenarioPlayer::Cancel()
     mOnEnvironment = {};
 }
 
-void ScenarioPlayer::Play(Present present, ScenarioDesc scenario, OnEnd onEnd,
-                          OnCamera onCamera, OnEnvironment onEnvironment)
+void ScenarioPlayer::Play(EventBus& bus, Present present, ScenarioDesc scenario, OnEnd onEnd,
+                          OnCamera onCamera, OnEnvironment onEnvironment, Defer defer)
 {
+    scenario.Validate();
+    for (const auto& [id, line] : scenario.lines)
+        for (const auto& route : line.routes)
+            if (!route.event.empty()) bus.Registry().Validate(bus.Registry().Make(route.event));
     Cancel();
     mPresent = std::move(present);
     mScenario = std::move(scenario);
-    mOnEnd = std::move(onEnd);
+    mOnEnd = [&bus, id = mScenario.eventID, done = std::move(onEnd), defer = std::move(defer)](const std::string& event) {
+        auto finish = [&bus, id, event, done] {
+            bus.EmitSignal(Events::Scenario::Finished, {{"eventID", id}});
+            if (!event.empty()) bus.EmitSignal(event);
+            if (done) done();
+        };
+        if (defer) defer(std::move(finish));
+        else finish();
+    };
     mOnCamera = std::move(onCamera);
     mOnEnvironment = std::move(onEnvironment);
+    bus.EmitSignal(Events::Scenario::Started, {{"eventID",mScenario.eventID}});
     Show(mScenario.start);
 }
 
@@ -534,10 +551,10 @@ void ScenarioPlayer::Advance(const ScenarioRoute& route)
     mOnEnvironment = {};
     // 終了通知から別の会話が始まっても、今回の終了処理がその状態を上書きしないようにする。
     auto done = std::move(mOnEnd);
-    const auto signal = route.signal;
+    const auto event = route.event;
     if (done)
     {
-        done(signal);
+        done(event);
     }
 }
 } // namespace toy::kit

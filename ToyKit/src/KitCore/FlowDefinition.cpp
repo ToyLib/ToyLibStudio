@@ -1,15 +1,23 @@
 #include "../JsonDocument.h"
-#include "../JsonKeys.h"
+#include "../KitEvent/EventFilterJson.h"
 #include "KitCore/FlowDefinition.h"
 #include "KitStudio/GearPaths.h"
 #include "Utils/JsonHelper.h"
 #include <cmath>
 #include <fstream>
-#include <set>
+#include <algorithm>
 #include <stdexcept>
 
 namespace toy::kit {
-NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(FlowDefinition::Route, signal, target)
+void to_json(nlohmann::json& j, const FlowDefinition::Route& route)
+{
+    j = {{"target",route.target}};
+    detail::WriteFilter(j, route.when);
+}
+void from_json(const nlohmann::json& j, FlowDefinition::Route& route)
+{
+    route = {detail::ReadFilter(j), j.at("target").get<std::string>()};
+}
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(FlowDefinition::Node, x, y, routes)
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(FlowDefinition, initial, scenes)
 
@@ -46,17 +54,16 @@ void FlowDefinition::Validate() const
         {
             throw std::runtime_error("Invalid scene: " + id);
         }
-        // 1 つのシーンでは信号名から遷移先を一意に決める。他のシーンと同じ信号名は使える。
-        std::set<std::string> signals;
+        std::vector<EventFilter> seen;
         for (const auto& route : node.routes)
         {
-            if (route.signal.empty() || !signals.insert(route.signal).second)
-            {
-                throw std::runtime_error(id + ": empty or duplicate signal " + route.signal);
-            }
+            route.when.Validate();
+            if (std::ranges::find(seen, route.when) != seen.end())
+                throw std::runtime_error(id + ": duplicate condition " + route.when.event);
+            seen.push_back(route.when);
             if (!scenes.count(route.target))
             {
-                throw std::runtime_error(id + ": choose a destination for " + route.signal);
+                throw std::runtime_error(id + ": choose a destination for " + route.when.event);
             }
         }
     }
@@ -70,7 +77,7 @@ FlowDefinition FlowDefinition::Load(const std::filesystem::path& file)
     {
         detail::CheckKeys(node, {"x", "y", "routes"});
         for (const auto& route : node.at("routes"))
-            detail::CheckKeys(route, {"signal", "target"});
+            detail::CheckKeys(route, {"event", "filter", "count", "target"});
     }
     auto flow = data.get<FlowDefinition>();
     flow.Validate();

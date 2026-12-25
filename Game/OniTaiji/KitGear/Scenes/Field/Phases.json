@@ -12,7 +12,9 @@
       },
       "transitions": [
         {
-          "enemyDefeats": 10,
+          "event": "Character.Died",
+          "filter": {"role": "Enemy"},
+          "count": 10,
           "next": "MasterEvent"
         }
       ]

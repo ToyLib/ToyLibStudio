@@ -476,6 +476,7 @@ void FlowSceneFolders()
         {
             CHECK(flow.RegisterScene<IScene>("Title"));
             CHECK(flow.RegisterScene<IScene>("Ending"));
+            flow.GetEventRegistry().Register({"Test.Retry"});
             CHECK(flow.RegisterScene<IScene>("../Outside"));
             return "Title";
         }
@@ -501,7 +502,7 @@ void FlowSceneFolders()
     std::ofstream(studio / "Settings.json") << R"({"directories":{"scenes":"Maps"}})";
     FlowDefinition flow;
     flow.initial = "Title";
-    flow.scenes["Title"].routes.push_back({"Retry", "Title"});
+    flow.scenes["Title"].routes.push_back({{"Test.Retry"}, "Title"});
     flow.Save(studio / "GameFlow.json", nullptr);
     run(false, true);
     CHECK(!fs::exists(maps));
@@ -526,7 +527,7 @@ void FlowSceneFolders()
     flow.scenes.erase("Ending");
     CHECK(std::ranges::equal(folders.Candidates(flow), std::array{"Bonus", "Ending"}));
     auto saved = FlowDefinition::Load(studio / "GameFlow.json");
-    CHECK(saved.scenes.size() == 1 && saved.scenes.at("Title").routes.front().signal == "Retry");
+    CHECK(saved.scenes.size() == 1 && saved.scenes.at("Title").routes.front().when.event == "Test.Retry");
     fs::remove_all(game);
 }
 

@@ -16,6 +16,10 @@ public:
     bool AllowsPause() const override { return false; }
 
 protected:
+    void OnUnhandledEvent(const toy::kit::Event& event) override
+    {
+        if (event.name == "Scenario.Finished") RequestChange("Title");
+    }
     // 指定された環境を適用し、ナレーション用の色調を調整する。
     bool ApplyScenarioEnvironment(const std::string& id) override;
     // 台本に登場する二人をレイアウトから生成できるようにする。

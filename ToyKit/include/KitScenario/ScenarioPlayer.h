@@ -13,11 +13,12 @@ namespace toy { class MessageBoxActor; }
 
 namespace toy::kit {
 
+class EventBus;
 struct ScenarioRoute
 {
     bool operator==(const ScenarioRoute&) const = default;
     std::string next;
-    std::string signal;
+    std::string event;
 };
 
 struct ScenarioCamera
@@ -108,19 +109,20 @@ public:
     ScenarioPlayer(const ScenarioPlayer&) = delete;
     ScenarioPlayer& operator=(const ScenarioPlayer&) = delete;
 
-    using OnEnd = std::function<void(const std::string&)>;
+    using OnEnd = std::function<void()>;
+    using Defer = std::function<void(OnEnd)>;
     using OnCamera = std::function<void(const ScenarioCamera&)>;
     using OnEnvironment = std::function<bool(const std::string&)>;
     // 通常行は 0、選択肢は選択した行番号を返す。古い行の通知は無効になる。
     using Decide = std::function<void(int)>;
     using Present = std::function<void(const ScenarioLine&, Decide)>;
     static Present MessageBox(toy::MessageBoxActor& box);
-    void Play(Present present, ScenarioDesc scenario, OnEnd onEnd,
-              OnCamera onCamera = {}, OnEnvironment onEnvironment = {});
+    void Play(EventBus& bus, Present present, ScenarioDesc scenario, OnEnd onEnd,
+              OnCamera onCamera = {}, OnEnvironment onEnvironment = {}, Defer defer = {});
     // 決定通知を無効化する。画面を閉じる場合はこの後に Close() を呼ぶ。
     void Cancel();
     bool IsWaiting() const { return mPending != nullptr; }
-    void Play(toy::MessageBoxActor& box, ScenarioDesc scenario, OnEnd onEnd,
+    void Play(EventBus& bus, toy::MessageBoxActor& box, ScenarioDesc scenario, OnEnd onEnd,
               OnCamera onCamera = {}, OnEnvironment onEnvironment = {});
 
 private:
@@ -130,7 +132,7 @@ private:
     ScenarioDesc mScenario;
     Present mPresent;
     std::shared_ptr<Decide> mPending;
-    OnEnd mOnEnd;
+    std::function<void(const std::string&)> mOnEnd;
     OnCamera mOnCamera;
     OnEnvironment mOnEnvironment;
 };

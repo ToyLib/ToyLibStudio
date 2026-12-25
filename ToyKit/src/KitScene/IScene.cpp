@@ -6,6 +6,7 @@
 #include "Camera/CameraManager.h"
 #include "RuntimeSceneDirectory.h"
 #include "KitCore/GameFlow.h"
+#include "KitEvent/StandardEvents.h"
 #include "KitCore/ProjectPaths.h"
 #include "KitScenario/DialogueController.h"
 #include "UI/UIStack.h"
@@ -53,6 +54,8 @@ void IScene::Tick(float deltaTime)
     if (paused)
     {
         UpdatePaused(deltaTime);
+        mEvents->Dispatch();
+        mCharacters.SyncPhase();
         UpdateHud();
         return;
     }
@@ -61,6 +64,7 @@ void IScene::Tick(float deltaTime)
     Update(deltaTime);
     mCharacters.Update(deltaTime);
     mEvents->Dispatch();
+    mCharacters.SyncPhase();
     mStage.FollowBoundaryPlayer(mCharacters.Player());
     mHud.UpdateValues();
     UpdateHud();
@@ -79,7 +83,22 @@ IScene::~IScene()
 //============================================================
 void IScene::Init(const SceneContext& ctx)
 {
-    mPhases.SetOnTransition([this] { mEvents->EndPhase(); });
+    const std::string id = mRegisteredID.empty() ? GetSceneID() : mRegisteredID;
+    mEvents->progress = [this](const Event& event) {
+        if (mFlow && mFlow->mPendingScene) return;
+        if (mPhases.HandleEvent(event)) return;
+        if (event.scope != EventScope::Phase && mFlow && mFlow->HandleEvent(event)) return;
+        OnUnhandledEvent(event);
+    };
+    mPhases.SetOnTransition([this, id](const std::string& before, const std::string& after) {
+        if (!before.empty())
+        {
+            mEvents->EndPhase();
+            EmitSignal(Events::Phase::Exited, {{"sceneId",id},{"phaseId",before}});
+        }
+        EmitSignal(Events::Phase::Entered, {{"sceneId",id},{"phaseId",after}});
+    });
+    EmitSignal(Events::Scene::Entered, {{"sceneId",id}});
     mApp = ctx.app;
     mPostEffect.Bind(mApp ? mApp->GetRenderer() : nullptr);
     InitScene();
@@ -203,6 +222,13 @@ void IScene::Unload()
     mHudSprites.clear();
     mInteractions.Clear();
     mNPCInteractions.clear();
+    const std::string id = mRegisteredID.empty() ? GetSceneID() : mRegisteredID;
+    if (mPhases.State())
+    {
+        mEvents->EndPhase();
+        EmitSignal(Events::Phase::Exited, {{"sceneId",id},{"phaseId",mPhases.Current()}});
+    }
+    EmitSignal(Events::Scene::Exited, {{"sceneId",id}});
     mPhases = {};
     mCodePhases.reset();
     mCodeScenarios.clear();
@@ -308,6 +334,8 @@ void IScene::LoadPhases(const std::filesystem::path& file)
         document.ValidateReferences(spawners, npcs, [&](const std::string& id) {
             return mCodeScenarios.contains(id) || Scenarios(ProjectPaths::Base(*mApp->GetAssetManager())).Contains(id);
         });
+        for (const auto& [id, phase] : document.phases)
+            for (const auto& route : phase.transitions) route.when.Validate(&mEvents->Registry());
         mPhases.Start(std::move(document));
     }
     catch (const std::exception& e)
@@ -342,8 +370,7 @@ void IScene::RegisterPhaseTalks(const std::string& targetId, Prefab& npc)
                     auto* player = PlayerRuntime();
                     return mPhases.Current() == phaseID && player && player->GetBody().IsMovable()
                         && (!grounded || player->GetBody().IsGrounded());
-                },
-                .onEnd = [this](const std::string& signal) { EmitSignal(signal); }
+                }
             });
         }
     }

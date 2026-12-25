@@ -91,12 +91,7 @@ void PrologueScene::Update(float dt)
     }
 
     const bool started = mDialogue->Play("Prologue", {"Momotaro", mHero}, {"Master", mMaster},
-        [this](const std::string& signal) {
-            if (!EmitSignal(signal))
-            {
-                RequestChange(TitleScene::SceneID);
-            }
-        }, {.duration = 1.f});
+        {}, {.duration = 1.f});
     if (!started)
     {
         RequestChange(TitleScene::SceneID);

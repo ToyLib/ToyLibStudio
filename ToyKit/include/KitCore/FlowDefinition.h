@@ -1,4 +1,5 @@
 #pragma once
+#include "KitEvent/EventFilter.h"
 #include <filesystem>
 #include <map>
 #include <string>
@@ -8,10 +9,11 @@ namespace toy::kit {
 // GameFlow.json に保存するシーン遷移図。scenes のキーがシーン ID になる。
 struct FlowDefinition
 {
-    // 遷移元のシーンで signal を受け取ると、target が指すシーンへ移る。
+    // 遷移元のシーンで イベント条件を満たすと、target が指すシーンへ移る。
     struct Route
     {
-        std::string signal, target;
+        EventFilter when;
+        std::string target;
         bool operator==(const Route&) const = default;
     };
     struct Node
@@ -31,7 +33,7 @@ struct FlowDefinition
     // 流入する遷移も削除する。開始シーンの削除後は保存前に再選択する。
     void RemoveScene(std::string id);
 
-    // 開始シーンと各遷移先が存在し、同じシーン内で信号名が重複しないことを確認する。
+    // 開始シーンと各遷移先が存在し、同じシーン内で条件が重複しないことを確認する。
     // 不正な定義は例外で通知する。Load と Save でもこの検査を行う。
     void Validate() const;
     static FlowDefinition Load(const std::filesystem::path& file);

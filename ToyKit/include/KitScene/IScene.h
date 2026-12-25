@@ -49,7 +49,7 @@ struct NPCTalkDesc
     float radius = 2.f;
     std::string prompt;
     std::function<bool()> available;
-    std::function<void(const std::string&)> onEnd;
+    std::function<void()> onEnd;
 };
 
 class Prefab;
@@ -375,7 +375,12 @@ protected:
         RequestChange(PrepareScene(std::move(next)));
     }
 
-    bool EmitSignal(const std::string& signal);
+    void EmitSignal(std::string_view name, EventPayload payload = {})
+    {
+        mEvents->EmitSignal(name, std::move(payload));
+    }
+    // 遷移しなかったイベントの処理は配送後に行う。
+    virtual void OnUnhandledEvent(const Event&) {}
     EventBus& GetEventBus() { return *mEvents; }
     void ConnectSlot(std::string_view name, Slot slot, EventScope scope = EventScope::Scene)
     {

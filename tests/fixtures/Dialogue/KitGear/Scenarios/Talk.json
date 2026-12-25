@@ -5,7 +5,7 @@
     { "id": "hello", "text": "Hello", "next": "ask" },
     { "id": "ask", "text": "Travel?", "choices": [
       { "text": "Stay" },
-      { "text": "Go", "signal": "GoSnow" }
+      { "text": "Go", "event": "OniTaiji.GoSnow" }
     ] }
   ]
 }

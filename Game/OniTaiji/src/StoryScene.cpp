@@ -42,16 +42,7 @@ void StoryScene::DefineWorld()
     {
         toy::kit::ScenarioCatalog scenarios;
         scenarios.Load(toy::kit::ProjectPaths::Base(*GetApp()->GetAssetManager()));
-        mScenario.Play(
-            *mMsgActor, scenarios.Get("Story"),
-            [this](const std::string &signal) {
-                // 台本の終了シグナルに遷移先がなければ、入力待ちのまま残らずタイトルに戻る。
-                if (!EmitSignal(signal))
-                {
-                    RequestChange(TitleScene::SceneID);
-                }
-            },
-            {}, EnvironmentHandler());
+        mScenario.Play(GetEventBus(), *mMsgActor, scenarios.Get("Story"), {}, {}, EnvironmentHandler());
     }
     catch (const std::exception& error)
     {

@@ -34,9 +34,9 @@ F10 の編集中に移動や再読み込みを選ぶと、下書きを破棄す�
 ### RequestChange と EmitSignal の使い分け
 
 - `RequestChange("Field")` は **シーン ID** を直接指定します。フローの接続に関係なく、常に同じシーンへ移動したい処理に使います。
-- `EmitSignal("Start")` は **Signal 名** を指定します。現在のシーンの登録 ID と Signal 名から接続先を探し、その ID で `RequestChange` を呼びます。同じ Signal 名でもシーンごとに行き先を変えられます。
+- `EmitSignal("OniTaiji.Started")` は登録済みのイベントをキューに入れます。通常の Slot に通知し、フェーズの条件を先に判定します。フェーズが遷移しなければシーンの遷移表を調べます。
 
-どちらも `true` は遷移予約の成功を表します。実際の切り替えはその後の更新で行われます。同じシーン内でも処理ごとに使い分けられます。[タイトル画面での使用例](../../toykit/designers/flow.md#requestchange-と-emitsignal-の使い分け) も参照してください。
+`RequestChange` は遷移予約の成否を返します。`EmitSignal` に戻り値はありません。[タイトル画面での使用例](../../toykit/designers/flow.md#requestchange-と-emitsignal-の使い分け) も参照してください。
 
 ### API 一覧
 
@@ -44,7 +44,7 @@ F10 の編集中に移動や再読み込みを選ぶと、下書きを破棄す�
 |---|---|
 | `RegisterScene<Scene>(id)` | シーンを ID で登録します。生成に引数が必要な場合は `RegisterScene(id, factory)` を使います。空の ID、重複、空の生成関数は拒否します。 |
 | `SetInitialScene(id)` / `RequestChange(id)` | 登録した ID で起動・遷移します。未登録の場合は false を返し、現在のシーンと予約を維持します。 |
-| `EmitSignal(signal)` | フロー未設定、接続なし、または遷移を予約できない場合は `false` を返します。 |
+| `EmitSignal(name, payload)` | イベントを発行します。未登録名や不正な値は例外になります。 |
 | `GameFlow(app)` / `SetInitialScene(scene)` | アプリケーションにフローを結び付け、最初のシーンを初期化してフェードインします。初期シーンの設定は起動時の1回です。 |
 | `GameFlow::ProcessInput(input)` / `Update(deltaTime)` | `Application` の対応するフックから呼びます。通常状態ではシーンに処理を転送し、遷移中はフェードと切り替えを進めます。 |
 | `RequestChange(next)` | 次のシーンへのフェード付き遷移を予約します。複数の要求は最後の行き先を使い、進行中の暗転は維持します。`nullptr` は無視されます。 |

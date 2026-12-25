@@ -4,6 +4,8 @@
 
 using namespace toy::kit;
 
+static const Event death{.name="Character.Died", .payload={{"role","Enemy"}}};
+
 static void CheckField(const std::string& scene, const std::string& scenario)
 {
     const auto root = "Game/OniTaiji/KitGear/Scenes/" + scene + "/";
@@ -20,16 +22,17 @@ static void CheckField(const std::string& scene, const std::string& scenario)
 
     PhaseController phases;
     phases.Start(std::move(document));
-    for (int i = 0; i < 9; ++i) phases.EnemyDefeated();
+    CHECK(!phases.HandleEvent({.name="Character.Died", .payload={{"role","NPC"}}}));
+    for (int i = 0; i < 9; ++i) phases.HandleEvent(death);
     CHECK(phases.Current() == "Exploration" && !phases.State()->Present("Master"));
     for (const auto& id : enemies) CHECK(phases.State()->Spawner(id) == SpawnerState::Active);
     for (const auto& id : npcs) CHECK(phases.State()->Present(id) == (id != "Master"));
-    phases.EnemyDefeated();
+    phases.HandleEvent(death);
     CHECK(phases.Current() == "MasterEvent");
-    phases.EnemyDefeated();
+    phases.HandleEvent(death);
     for (const auto& id : enemies) CHECK(phases.State()->Spawner(id) == SpawnerState::Paused);
     for (const auto& id : npcs) CHECK(phases.State()->Present(id));
-    CHECK(!phases.EmitSignal("GoSnow"));
+    CHECK(!phases.HandleEvent({.name="OniTaiji.GoSnow"}));
 }
 
 int main()
@@ -37,13 +40,13 @@ int main()
     CheckField("Field", "MasterTalk");
     CheckField("Snow", "SnowMasterTalk");
     auto ordered = ParsePhases(R"({"initial":"A","phases":{"A":{"transitions":[
-        {"signal":"Z","next":"A"},{"enemyDefeats":2,"next":"A"},{"signal":"A","next":"A"}]}}})");
+        {"event":"Test.Z","next":"A"},{"event":"Character.Died","filter":{"role":"Enemy"},"count":2,"next":"A"},{"event":"Test.A","next":"A"}]}}})");
     ordered.Rename("A", "Loop");
     CHECK(ParsePhases(PhasesJson(ordered)) == ordered);
-    CHECK(ordered.phases.at("Loop").transitions[1].enemyDefeats == 2);
+    CHECK(ordered.phases.at("Loop").transitions[1].when.count == 2);
     PhaseDocument invalidCode;
     invalidCode.initial = "A";
-    invalidCode.phases["A"].transitions.push_back({"Missing", "Next", {}});
+    invalidCode.phases["A"].transitions.push_back({"Missing", {"Test.Next"}});
     try
     {
         invalidCode.Validate();
@@ -52,8 +55,8 @@ int main()
     catch (const std::invalid_argument&) {}
     PhaseController phases;
     phases.Start(ParsePhases(R"({"initial":"A","phases":{
-        "A":{"transitions":[{"signal":"Next","next":"B"}]},
-        "B":{"spawners":{"Boss":"Once"},"transitions":[{"enemyDefeats":1,"next":"A"}]}
+        "A":{"transitions":[{"event":"Test.Next","next":"B"}]},
+        "B":{"spawners":{"Boss":"Once"},"transitions":[{"event":"Character.Died","filter":{"role":"Enemy"},"count":1,"next":"A"}]}
     }})"));
     try
     {
@@ -63,16 +66,29 @@ int main()
     catch (const std::invalid_argument&) {}
     CHECK(phases.Current() == "A");
     CHECK(phases.State()->Spawner("Boss") == SpawnerState::Inactive);
-    CHECK(phases.EmitSignal("Next"));
-    CHECK(!phases.EmitSignal("Next"));
+    CHECK(phases.HandleEvent({.name="Test.Next"}));
+    CHECK(!phases.HandleEvent({.name="Test.Next"}));
     CHECK(phases.State()->Spawner("Boss") == SpawnerState::Once);
-    phases.EnemyDefeated();
+    phases.HandleEvent(death);
     CHECK(phases.Current() == "A");
+    // A に再入場したときに未達の条件の回数もリセットする。
+    phases.Start(ParsePhases(R"({"initial":"A","phases":{
+        "A":{"transitions":[{"event":"Character.Died","count":2,"next":"B"},
+                            {"event":"Test.Reset","next":"A"}]},"B":{}}})"));
+    CHECK(!phases.HandleEvent(death));
+    CHECK(phases.HandleEvent({.name="Test.Reset"}));
+    CHECK(!phases.HandleEvent(death));
+    CHECK(phases.HandleEvent(death) && phases.Current() == "B");
     for (const auto* invalid : {
-        R"({"transitions":[{"signal":"S","next":"A"},{"signal":"S","next":"A"}]})",
-        R"({"transitions":[{"enemyDefeats":1,"next":"A"},{"enemyDefeats":2,"next":"A"}]})",
-        R"({"transitions":[{"enemyDefeats":0,"next":"A"}]})",
-        R"({"transitions":[{"signal":"Next","next":"Missing"}]})",
+        R"({"transitions":[{"event":"Character.Died","filter":{"role":false},"next":"A"}]})",
+        R"({"transitions":[{"event":"Character.Died","filter":{"role":"Monster"},"next":"A"}]})",
+        R"({"transitions":[{"event":"Character.Died","filter":{"typo":"Enemy"},"next":"A"}]})",
+        R"({"transitions":[{"signal":"Next","next":"A"}]})",
+        R"({"transitions":[{"enemyDefeats":10,"next":"A"}]})",
+        R"({"transitions":[{"event":"Test.S","next":"A"},{"event":"Test.S","next":"A"}]})",
+        R"({"transitions":[{"event":"Character.Died","filter":{"role":"Enemy"},"count":2,"next":"A"},{"event":"Character.Died","filter":{"role":"Enemy"},"count":2,"next":"A"}]})",
+        R"({"transitions":[{"event":"Character.Died","filter":{"role":"Enemy"},"count":0,"next":"A"}]})",
+        R"({"transitions":[{"event":"Test.Next","next":"Missing"}]})",
         R"({"spawners":{"Boss":"Present"}})",
         R"({"npcs":{"Master":"Active"}})",
         R"({"spawners":{"BadID":"Active"}})",

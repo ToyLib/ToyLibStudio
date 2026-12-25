@@ -1,4 +1,5 @@
 #include <span>
+#include "KitEvent/StandardEvents.h"
 #include "Camera/CameraManager.h"
 #include "KitCharacter/CharacterRuntime.h"
 #include "Utils/Log.h"
@@ -18,7 +19,6 @@ struct SceneCharacters::Active
 {
     std::vector<std::unique_ptr<IAgent>> npcs;
     std::vector<std::unique_ptr<TypedAgent<Character>>> companions;
-    size_t pendingDefeats = 0;
     struct EnemyPoint
     {
         std::string id;
@@ -131,8 +131,24 @@ void SceneCharacters::SetPlayer(Prefab& body, bool placed)
 }
 
 // 初回 Enter の通知もここでシーンに移す。CharacterRuntime 以外の Agent は Update で更新する。
-void SceneCharacters::AttachEvents(IAgent& agent)
+void SceneCharacters::AttachEvents(IAgent& agent, std::string role)
 {
+    auto* character = dynamic_cast<Character*>(&agent.GetBody());
+    if (character)
+    {
+        auto* runtime = dynamic_cast<runtime::CharacterRuntime*>(&agent);
+        EventSource source{runtime ? runtime->DefinitionId() : "", character->GetTargetHandle().InstanceId()};
+        character->OnDamaged().Connect([this, character, role, source](const DamageEvent& hit) {
+            auto emit = [&](const char* name, EventPayload payload) {
+                auto event = mScene.mEvents->Registry().Make(name, std::move(payload));
+                event.source = source;
+                mScene.mEvents->EmitSignal(std::move(event));
+            };
+            emit(Events::Character::Damaged, {{"role",role},{"amount",hit.amount},{"remainingHp",hit.remainingHp}});
+            emit(Events::Status::HPChanged, {{"role",role},{"previousHp",hit.remainingHp+hit.amount},{"currentHp",hit.remainingHp}});
+            if (character->IsDefeated()) emit(Events::Character::Died, {{"role",role}});
+        });
+    }
     if (auto* actor = dynamic_cast<runtime::CharacterRuntime*>(&agent))
     {
         actor->AttachEventBus(mScene.mEvents);
@@ -146,7 +162,7 @@ bool SceneCharacters::OwnPlayer(std::unique_ptr<IAgent> player, bool placed)
         return false;
     }
     SetPlayer(player->GetBody(), placed);
-    AttachEvents(*player);
+    AttachEvents(*player, "Player");
     mOwnedPlayer = std::move(player);
     return true;
 }
@@ -235,7 +251,7 @@ void SceneCharacters::AddNPC(const PlacementDesc& item, std::unique_ptr<IAgent> 
     auto& body = npc->GetBody();
     PlaceCharacter(body, item);
     body.EnableSensorDebugLines();
-    AttachEvents(*npc);
+    AttachEvents(*npc, "NPC");
     mActive->npcs.push_back(std::move(npc));
     if (mScene.mPhases.State())
     {
@@ -268,7 +284,7 @@ void SceneCharacters::RegisterCompanion(std::string type, character::CompanionFa
         }
         PlaceCharacter(companion->GetBody(), item);
         companion->GetBody().EnableSensorDebugLines();
-        AttachEvents(*companion);
+        AttachEvents(*companion, "Companion");
         mActive->companions.push_back(std::move(companion));
     });
 }
@@ -441,14 +457,7 @@ void SceneCharacters::SpawnEnemies(SpawnerDesc desc, character::EnemyFactory cre
                     create = nullptr;
                     return enemy;
                 }
-                auto& body = enemy->GetBody();
-                body.OnDamaged().Connect([this, &body](const DamageEvent&) {
-                    if (body.IsDefeated())
-                    {
-                        ++mActive->pendingDefeats;
-                    }
-                });
-                AttachEvents(*enemy);
+                AttachEvents(*enemy, "Enemy");
                 enemy->GetBody().EnableSensorDebugLines();
                 mScene.GetStage().ConstrainToPlayArea(enemy->GetBody());
                 return enemy;
@@ -460,26 +469,19 @@ void SceneCharacters::SpawnEnemies(SpawnerDesc desc, character::EnemyFactory cre
     }
 }
 
+void SceneCharacters::SyncPhase()
+{
+    if (!mActive || mActive->phase == mScene.mPhases.Current()) return;
+    if (const auto* layout = mScene.GetSceneLayoutDesc())
+    {
+        ApplyPhase(*layout);
+        mScene.BindTalks();
+    }
+}
+
 void SceneCharacters::Update(float dt)
 {
-    if (!mActive)
-    {
-        return;
-    }
-    // 同じフレームで倒れた敵は元のフェーズでのみ数える。
-    const auto defeated = std::exchange(mActive->pendingDefeats, 0);
-    for (size_t i = 0; i < defeated && mActive->phase == mScene.mPhases.Current(); ++i)
-    {
-        mScene.mPhases.EnemyDefeated();
-    }
-    if (mActive->phase != mScene.mPhases.Current())
-    {
-        if (const auto* layout = mScene.GetSceneLayoutDesc())
-        {
-            ApplyPhase(*layout);
-            mScene.BindTalks();
-        }
-    }
+    if (!mActive) return;
     std::erase_if(mActive->npcs, [](auto& npc) {
         if (!npc->GetBody().CanCollect()) return false;
         npc->Stop();

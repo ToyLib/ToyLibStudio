@@ -64,11 +64,12 @@ public:
     // NPC、仲間、敵の出現地点の順に登録済みの生成関数へ渡す。プレイヤーは別途 SetPlayer で指定する。
     void ApplyPhase(const SceneLayoutDesc& layout);
     void PlaceLayout(const SceneLayoutDesc& layout);
+    void SyncPhase();
     void Update(float dt);
     void Clear();
 
 private:
-    void AttachEvents(IAgent& agent);
+    void AttachEvents(IAgent& agent, std::string role);
     void RemoveAutomatic(const std::string& id);
     void AddNPC(const PlacementDesc& item, std::unique_ptr<IAgent> npc);
     void PlaceCharacter(Prefab& body, const PlacementDesc& item);

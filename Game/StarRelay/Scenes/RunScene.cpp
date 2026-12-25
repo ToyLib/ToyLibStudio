@@ -157,11 +157,11 @@ CharacterDesc MakeMaster(CharacterDesc master)
 }
 
 // 星を集める間は師匠を配置せず、最後の星を拾ったら受け渡しへ進みます。
-PhaseDocument MakeRunPhases()
+PhaseDocument MakeRunPhases(int starCount)
 {
     PhaseDocument phases;
     phases.initial = "Collect";
-    phases.phases["Collect"].transitions.push_back({"Deliver", "AllStarsCollected", {}});
+    phases.phases["Collect"].transitions.push_back({"Deliver", {"Item.Collected", {{"itemId","Star"}}, starCount}});
     phases.phases["Deliver"].npcs["Master"] = NPCState::Present;
     return phases;
 }
@@ -172,8 +172,10 @@ void RunScene::DefineWorld()
     RegisterNPC("Master", [master = MakeMaster(defaults.character)](toy::Application* app, const Vector3& position, Prefab* player) {
         return character::CreateNPC(master, app, position, player);
     });
-    SetLayout(MakeRunLayout(defaults.layout));
-    SetPhases(MakeRunPhases());
+    auto layout = MakeRunLayout(defaults.layout);
+    const auto count = std::ranges::distance(layout.Markers().Group("Stars"));
+    SetPhases(MakeRunPhases(static_cast<int>(count)));
+    SetLayout(std::move(layout));
 }
 
 void RunScene::ValidateLayout(const SceneLayoutDesc& scene, SceneDiagnostics& report) const
@@ -467,10 +469,7 @@ void RunScene::UpdateStars(const Vector3& pos, float dt)
         star.actor->DestroyActor();
         star.actor = nullptr;
         ++collected;
-        if (collected == stars.size())
-        {
-            EmitSignal("AllStarsCollected");
-        }
+        EmitSignal("Item.Collected", {{"itemId","Star"}});
         PlaySE(GetApp(), toy::Mount::ToyKit, CollectSound, {.volume = .4f});
     }
 }

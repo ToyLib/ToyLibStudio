@@ -69,12 +69,12 @@ public:
     const toy::kit::ScenarioLine& Line() const { return scenario.lines.at(Node()); }
     bool CanBack() const { return finished || history.size() > 1; }
     bool Finished() const { return finished; }
-    const std::string& Signal() const { return signal; }
+    const std::string& Event() const { return event; }
 
 private:
     toy::kit::ScenarioDesc scenario;
     std::vector<std::string> history;
     bool finished = false;
-    std::string signal;
+    std::string event;
 };
 } // namespace scenario_designer

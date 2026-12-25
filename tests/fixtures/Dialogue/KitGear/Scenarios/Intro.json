@@ -2,6 +2,6 @@
   "eventID": "Intro",
   "start": "intro",
   "nodes": [
-    { "id": "intro", "text": "Start", "signal": "GoField" }
+    { "id": "intro", "text": "Start", "event": "OniTaiji.GoField" }
   ]
 }

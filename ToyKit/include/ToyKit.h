@@ -1,4 +1,5 @@
 #pragma once
+#include "KitEvent/EventFilter.h"
 
 //=============================================================================
 // ToyKit.h

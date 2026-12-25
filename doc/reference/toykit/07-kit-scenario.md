@@ -14,7 +14,7 @@
       "text": "支度はよいか？",
       "defaultChoice": 1,
       "choices": [
-        { "text": "行く", "signal": "GoSnow" },
+        { "text": "行く", "event": "OniTaiji.GoSnow" },
         { "text": "あとで" }
       ]
     }
@@ -26,7 +26,7 @@
 - `start` は最初のノードの ID です。各ノードに一意の `id` と本文 `text` を指定します。
 - `speaker` は表示する名前です。省略すると本文だけを表示します。本文中の改行は `\n` で指定できます。
 - `next` は次のノードの ID です。既に読んだノードにも戻れます。
-- `signal` は終了時にシーンへ渡す文字列です。`next` と同時には指定できません。どちらも省略すると空文字列で終了します。
+- `event` は会話完了時に `Scenario.Finished` に続いて発行する登録済みイベント名です。`next` とは同時に指定できません。省略すると終了時には `Scenario.Finished` だけを発行します。
 - `choices` がある場合は最後のページで選択肢が表示されます。各選択肢に `text` を付け、分岐先や終了通知は選択肢ごとに指定します。
 - `defaultChoice` は初期選択の番号です。先頭が `0` で、省略すると先頭が選ばれます。上の例では `1` を指定して「あとで」を選択しています。Scenario Designer では対象の選択肢の **Default** をオンにします。
 
@@ -41,9 +41,6 @@ RegisterNPCTalk("Master", {
     .radius = 3.5f,
     .prompt = "師匠に話しかける",
     .available = [this] { return mPlayer && mPlayer->IsMovable() && mPlayer->IsGrounded(); },
-    .onEnd = [this](const std::string& signal) {
-        if (signal == "GoSnow") RequestChange("Snow");
-    }
 });
 ```
 
@@ -51,7 +48,7 @@ RegisterNPCTalk("Master", {
 
 `playerRole` と `npcRole` はシナリオの演者 ID です。プレイヤーを別のキャラクターに差し替えても同じ役名を使えます。`npcRole` の既定値は NPC の型名です。自前で生成した相手には `DefineUI()` の終了までに `RegisterTalk(body, desc)` を呼び、両方の役名を指定します。
 
-会話中とカメラ復帰中はその会話枠の操作が無効になります。カメラ復帰後に `onEnd` がシグナルを受け取ります。
+会話中とカメラ復帰中はその会話枠の操作が無効になります。カメラ復帰後に終了イベントをキューに入れ、引数のない `onEnd` を呼びます。
 
 ## 二人の会話をシーンから再生する
 
@@ -68,16 +65,13 @@ mDialogue = CreateDialogue("DialogueBox", box, choices);
 
 ```cpp
 // mHero と mMaster は配置済みの二人の TargetHandle。
-const bool started = mDialogue->Play("MasterTalk", {"Momotaro", mHero}, {"Master", mMaster},
-    [this](const std::string& signal) {
-        if (signal == "GoSnow") RequestChange("Snow");
-    });
+const bool started = mDialogue->Play("MasterTalk", {"Momotaro", mHero}, {"Master", mMaster});
 ```
 
 - 演者 ID はシナリオの `lookAt.actor` と合わせます。第5引数に [DialogueShotDesc](09-kit-cutscene.md) を渡すと構図や移動秒数を調整できます。
 - `Play` は再生中、対象やシナリオの欠落、選択肢リストの不足、カメラを取得できない場合に false を返します。開始に失敗した場合の遷移先はゲーム側で決めます。
-- カメラ復帰中も `IsPlaying()` は true です。復帰後に一度だけ終了シグナルが届きます。会話中はゲームが一時停止し、B での終了は無効です。
-- `Cancel()` とシーン退出では終了シグナルを送らず、選択肢とメッセージを閉じてカメラを戻します。シーンが所有するため、退出後はポインターを使えません。
+- カメラ復帰中も `IsPlaying()` は true です。復帰後に一度だけ終了イベントが届きます。会話中はゲームが一時停止し、B での終了は無効です。
+- `Cancel()` とシーン退出では終了イベントを送らず、選択肢とメッセージを閉じてカメラを戻します。シーンが所有するため、退出後はポインターを使えません。
 
 自動開始は [PrologueScene](../../../Game/OniTaiji/src/PrologueScene.cpp)、話しかけでの開始は [FieldSceneBase](../../../Game/OniTaiji/src/FieldSceneBase.cpp) を参照してください。
 
@@ -93,10 +87,7 @@ auto& bus = GetEventBus();
 auto* trigger = master.CreateEventTrigger(bus, {.event = bus.Registry().Make("OniTaiji.TalkRequested")});
 ConnectSlot("OniTaiji.TalkRequested", [this](const auto&)
 {
-    mScenario.Play(*mDialogue, mScenarios.Get("MasterTalk"), [this](const std::string& signal)
-    {
-        if (signal == "GoSnow") RequestChange("Snow");
-    });
+    mScenario.Play(GetEventBus(), *mDialogue, mScenarios.Get("MasterTalk"), {});
 });
 ```
 

@@ -4,7 +4,7 @@
 `initial` で指定したフェーズが始まります。ファイルのないシーンにはフェーズがありません。
 
 [鬼退治の草原](../../Game/OniTaiji/KitGear/Scenes/Field/Phases.json)では、
-`Exploration` の `enemyDefeats` を 10 から 3 に変えてシーンに入り直すと、
+`Exploration` の `count` を 10 から 3 に変えてシーンに入り直すと、
 3 体目の撃破で師匠が登場します。会話本文と選択肢は
 [MasterTalk](../../Game/OniTaiji/KitGear/Scenarios/MasterTalk.json) で編集します。
 
@@ -17,8 +17,7 @@
 | `initial` | `PhaseDocument::initial` |
 | `phases` の各項目 | `PhaseDefinition` |
 | `spawners` / `npcs` | 配置 ID ごとの `SpawnerState` / `NPCState` |
-| `transitions` の `signal` と `next` | `PhaseTransition{.next = next, .signal = signal}` |
-| `transitions` の `enemyDefeats` と `next` | `PhaseTransition{.next = next, .enemyDefeats = count}` |
+| `transitions` の `event`、`filter`、`count` と `next` | `PhaseTransition{.next = next, .when = {event, filter, count}}` |
 | `events` の Talk | `PhaseTalk` |
 
 単独で使う場合、`PhaseController::Start()` は定義を検証します。例外時は直前の実行状態が残ります。配置 ID と会話イベントの照合には `PhaseDocument::ValidateReferences(spawnerIds, npcIds, hasScenario)` を使います。`IScene` はこの照合も自動で行います。
@@ -27,8 +26,12 @@
 
 各フェーズの `transitions` に次の形式で条件を追加します。
 
-- `{"enemyDefeats": 10, "next": "MasterEvent"}` はスポナーが生成した敵の致死ダメージを数えます。フェーズ開始時にカウントをリセットします。指定できる条件は各フェーズに一つで、値は正の整数です。
-- `{"signal": "TalkEnd", "next": "Battle"}` は会話終了時の通知や `IScene::EmitSignal` を受けて遷移します。現在のフェーズに該当する遷移がなければ GameFlow に通知が届きます。
+- `{"event":"Character.Died","filter":{"role":"Enemy"},"count":10,"next":"MasterEvent"}` は敵の死亡だけを10回数えます。
+- `{"event":"Scenario.Finished","filter":{"eventID":"Intro"},"next":"Battle"}` は Intro の会話が完了すると遷移します。
+
+`filter` は指定したすべての項目が型と値の両方で一致する条件です。省略すると名前だけで判定します。`count` は正の整数で、既定値は 1 です。回数は遷移ごとに保持し、フェーズに入るたびにリセットします。
+
+配送時には通常の Slot に通知してから、遷移条件を記載順に調べます。フェーズが遷移した場合は同じイベントで GameFlow を遷移させません。同じフレームで複数の敵が倒れても、次のフェーズには持ち越しません。
 
 `next` は同じファイルの `phases` に定義した ID です。
 

@@ -94,7 +94,7 @@ ctest --test-dir build/relay-clean -R StarRelayAPIIndex
 
 ## C++ でフェーズを切り替える
 
-[RunScene.cpp](Scenes/RunScene.cpp) の `MakeRunPhases()` で星集め（Collect）と配達（Deliver）を定義し、`SetPhases()` で登録する。最後の星を拾うと `AllStarsCollected` が通知され、中央に師匠が登場する。制限時間内に師匠に近づき、A ボタンで星を渡す。
+[RunScene.cpp](Scenes/RunScene.cpp) の `MakeRunPhases(starCount)` で星集め（Collect）と配達（Deliver）を定義し、`SetPhases()` で登録する。星を拾うたびに `Item.Collected` を発行し、星の個数に達すると中央に師匠が登場する。制限時間内に師匠に近づき、A ボタンで星を渡す。
 
 ## 師匠の出迎えを試す
 
