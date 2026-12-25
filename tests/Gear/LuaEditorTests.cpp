@@ -1,4 +1,5 @@
 #include "GearUI/LuaEditor.h"
+#include "GearUI/LuaEditing.h"
 #include "KitScript/LuaEngine.h"
 #include "TestSupport.h"
 
@@ -6,6 +7,11 @@ namespace tests {
 void RunLuaEditorTests()
 {
     using namespace toy::kit::gear;
+    CHECK(editing::Find("犬猫犬","犬",3,false) == 6);
+    CHECK(editing::Find("犬猫犬","犬",0,true) == 6);
+    CHECK(editing::Find("abc","",0,false) == std::string::npos);
+    CHECK(editing::ReplaceAll("猫猫","猫","猫犬") == "猫犬猫犬");
+    CHECK(editing::ReplaceAll("abc","","x") == "abc");
     auto* previous = ImGui::GetCurrentContext();
     auto* context = ImGui::CreateContext();
     ImGui::SetCurrentContext(context);
@@ -19,10 +25,14 @@ void RunLuaEditorTests()
     LuaEditor editor(toy::kit::LuaEngine::CheckSyntax);
     std::string text;
     LuaLanguage language;
+    ImVec2 bar;
     auto frame = [&] {
         ImGui::NewFrame();
         ImGui::SetNextWindowSize({800, 600});
         ImGui::Begin("Editor");
+        bar = ImGui::GetCursorScreenPos();
+        bar.x += ImGui::GetContentRegionAvail().x-260;
+        bar.y += ImGui::GetFrameHeightWithSpacing()+8;
         const bool changed = editor.Draw(text, 400, language);
         ImGui::End();
         ImGui::Render();
@@ -109,6 +119,31 @@ void RunLuaEditorTests()
     CHECK(text == "t" && editor.Focused());
     press(ImGuiKey_Tab);
     CHECK(text == "t    ");
+    language = {};
+    open("one one",0);
+    io.AddKeyEvent(ImGuiMod_Ctrl,true);
+    press(ImGuiKey_F);
+    io.AddKeyEvent(ImGuiMod_Ctrl,false);
+    frame();
+    io.AddInputCharactersUTF8("one");
+    frame();
+    press(ImGuiKey_Enter);
+    frame();
+    CHECK(editor.Cursor() == 3);
+    io.AddMousePosEvent(bar.x,bar.y);
+    frame();
+    io.AddMouseButtonEvent(0,true);
+    frame();
+    io.AddMouseButtonEvent(0,false);
+    frame();
+    frame();
+    frame();
+    CHECK(text == " one");
+    io.AddKeyEvent(ImGuiMod_Ctrl,true);
+    press(ImGuiKey_Z);
+    io.AddKeyEvent(ImGuiMod_Ctrl,false);
+    frame();
+    CHECK(text == "one one");
     ImGui::DestroyContext(context);
     ImGui::SetCurrentContext(previous);
 }

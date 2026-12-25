@@ -1650,3 +1650,7 @@
 {"%zu lines   %s", "%zu 行   %s"},
 {"Checking...", "確認中..."},
 {"Syntax OK", "構文 OK"},
+{"Previous", "前へ"},
+{"Replace", "置換"},
+{"Replace all", "すべて置換"},
+{"Go to line", "指定行へ移動"},

@@ -11,7 +11,7 @@ public:
     void Open(const std::string& text);
     bool Draw(std::string& text, float height, const LuaLanguage& language = {});
     void Jump(int line);
-    void Seek(size_t offset) { seek = int(offset); }
+    void Seek(size_t offset) { seek = int(offset); selectTo = seek; }
     size_t Cursor() const { return cursor; }
     const LuaSource& Source() const { return mSource; }
     bool NeedsFrame() const { return mCheckAt > 0 || seek >= 0; }
@@ -27,6 +27,16 @@ private:
     size_t cursor = std::string::npos;
     bool suggesting = false;
     int choice = 0;
-    int seek = -1;
+    int seek = -1, selectTo = 0;
+    struct Search
+    {
+        bool open = false;
+        std::string term, replacement;
+        int line = 1;
+    } search;
+    int selectionStart = 0, selectionEnd = 0;
+    int replaceTo = -1;
+    std::string pending;
+    float SearchBar(const std::string& text);
 };
 }

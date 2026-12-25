@@ -6,6 +6,32 @@ namespace toy::kit::gear::editing {
 using View = std::string_view;
 inline constexpr View pairs = "()[]{}\"\"''";
 
+inline size_t Find(View text, View term, size_t pos, bool backwards)
+{
+    if (term.empty()) return View::npos;
+    if (backwards)
+    {
+        auto found = pos ? text.rfind(term,pos-1) : View::npos;
+        return found == View::npos ? text.rfind(term) : found;
+    }
+    auto found = text.find(term,pos);
+    return found == View::npos ? text.find(term) : found;
+}
+
+inline std::string ReplaceAll(View text, View term, View replacement)
+{
+    std::string result;
+    while (!term.empty())
+    {
+        auto p = text.find(term);
+        if (p == View::npos) break;
+        result += text.substr(0,p);
+        result += replacement;
+        text.remove_prefix(p+term.size());
+    }
+    return result.append(text);
+}
+
 inline bool Code(const LuaSource& source, View text, size_t p)
 {
     auto it = std::upper_bound(source.lines.begin(), source.lines.end(), p,
