@@ -1,3 +1,4 @@
+#include <chrono>
 #include "TestSupport.h"
 #include "Common/EventPanel.h"
 #include "KitCore/FlowProject.h"
@@ -6,6 +7,9 @@
 #include "FlowDesigner/Workspace.h"
 #include "KitScenario/ScenarioPlayer.h"
 #include "TestBody.h"
+#include "../../ToyKit/src/KitScript/LuaCallback.h"
+#include "../../ToyKit/src/KitScript/LuaSignal.h"
+#include "KitPhase/PhaseController.h"
 #include "KitStudio/GearPaths.h"
 #include "KitScene/IScene.h"
 #include <fstream>
@@ -21,6 +25,113 @@ EventRegistry ScenarioEventsForTests()
     auto events = ProjectEvents(std::filesystem::path(__FILE__).parent_path().parent_path().parent_path() / "Game/OniTaiji");
     events.Register({"Test.Done"});
     return events;
+}
+
+int EmitTestSignal(lua_State* state)
+{
+    auto& bus = *static_cast<EventBus*>(lua_touserdata(state,lua_upvalueindex(1)));
+    return toy::kit::detail::EmitLuaSignal(state,[&](auto name, auto scope, EventPayload values) {
+        auto e = bus.Registry().Make(name,std::move(values));
+        if (scope) e.scope = *scope;
+        bus.EmitSignal(std::move(e));
+    });
+}
+
+void EquivalentSignals()
+{
+    namespace fs = std::filesystem;
+    const auto game = fs::temp_directory_path() / ("SignalParity_" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+    const auto gear = game / "KitGear";
+    EventDocument definitions;
+    definitions.events.push_back({.name="Test.Result", .defaultScope=EventScope::Phase,
+                                  .fields={{"score",EventFieldType::Integer}}});
+    const EventPayload payload{{"score",7}};
+    ScenarioDesc code{.eventID="Result", .start="start"};
+    code.lines["start"] = {.text="Done", .routes={{"","Test.Result",payload}}};
+    const auto json = ParseScenario(R"({"eventID":"Result","start":"start","nodes":[
+        {"id":"start","text":"Done","event":"Test.Result","payload":{"score":7}}]})");
+    PhaseDocument phases;
+    phases.initial = "Start";
+    phases.phases["Start"].transitions.push_back({"End",{"Test.Result",payload}});
+    phases.phases["End"] = {};
+
+    // Designer と同じ保存経路で作成し、ディスクから再構築する。
+    EventFile events;
+    events.Open(gear / "Events.json");
+    events.data = definitions;
+    events.Save();
+    ScenarioFile draft;
+    draft.New(gear / "Scenarios","Result");
+    draft.data.nodes.front().text = "Done";
+    draft.data.nodes.front().routes = code.lines.at("start").routes;
+    draft.Save(ProjectEvents(game));
+    flow_designer::PhaseDraft phase;
+    phase.Open(gear / "Scenes/Room");
+    phase.data = phases;
+    phase.Save(ScanScenarios(gear / "Scenarios"),ProjectEvents(game));
+    FlowDefinition flow;
+    flow.AddScene("Room",0,0);
+    SaveFlow(gear / "GameFlow.json",flow,nullptr);
+    auto saved = ReadFlowProject(game);
+    saved.Validate(ProjectEvents(game));
+    CHECK(saved.scenarios.at("Result").lines == code.lines && json.lines == code.lines);
+    CHECK(saved.scenes.at("Room").phases == phases);
+
+    // Integer に Number を渡すと、どの経路でも送信・保存前に拒否される。
+    auto rejects = [](auto action) {
+        try { action(); }
+        catch (const std::invalid_argument&) { return true; }
+        return false;
+    };
+    CHECK(rejects([&] { definitions.Build().Make("Test.Result",{{"score",7.0}}); }));
+    draft.data.nodes.front().routes.front().payload["score"] = 7.0;
+    auto invalid = ParseScenario(ScenarioJson(draft.data));
+    CHECK(rejects([&] { ValidateEventReferences(ProjectEvents(game),invalid); }));
+    CHECK(rejects([&] { draft.Save(ProjectEvents(game)); }));
+    CHECK(draft.Dirty() && LoadScenario(draft.file).lines == code.lines);
+
+    auto exercise = [&](EventRegistry registry, PhaseDocument data, auto emit) {
+        EventBus bus;
+        bus.Registry() = std::move(registry);
+        PhaseController controller;
+        controller.Start(std::move(data));
+        int delivered = 0;
+        auto sceneSlot = bus.ConnectSlot("Test.Result",[](const Event&) { CHECK(false); });
+        auto phaseSlot = bus.ConnectSlot("Test.Result",[&](const Event& e) {
+            CHECK(e.scope == EventScope::Phase && e.payload == payload);
+            CHECK(controller.HandleEvent(e));
+            ++delivered;
+        },EventScope::Phase);
+        emit(bus);
+        CHECK(delivered == 0);
+        bus.Dispatch();
+        CHECK(delivered == 1 && controller.Current() == "End");
+    };
+    auto play = [](const ScenarioDesc& desc) {
+        return [&desc](EventBus& bus) {
+            ScenarioPlayer player;
+            player.Play(bus, [](auto&,auto decide) { decide(0); },desc,{});
+        };
+    };
+    exercise(definitions.Build(),phases,play(code));
+    exercise(ParseEvents(EventsJson(definitions)).Build(),ParsePhases(PhasesJson(phases)),play(json));
+    exercise(ProjectEvents(game),*saved.scenes.at("Room").phases,play(saved.scenarios.at("Result")));
+    exercise(definitions.Build(),phases,[&](EventBus& bus) {
+        bus.EmitSignal("Test.Result",payload);
+    });
+    exercise(definitions.Build(),phases,[](EventBus& bus) {
+        std::unique_ptr<lua_State, decltype(&lua_close)> vm(luaL_newstate(),lua_close);
+        auto* state = vm.get();
+        lua_newtable(state);
+        lua_pushlightuserdata(state,&bus);
+        lua_pushcclosure(state,toy::kit::detail::LuaCallback<EmitTestSignal>,1);
+        lua_setfield(state,-2,"emitSignal");
+        lua_setglobal(state,"ctx");
+        CHECK(luaL_dostring(state,"ctx:emitSignal('Test.Result',nil,{score=7.0})") != LUA_OK);
+        lua_pop(state,1);
+        CHECK(luaL_dostring(state,"ctx:emitSignal('Test.Result',nil,{score=7})") == LUA_OK);
+    });
+    fs::remove_all(game);
 }
 
 void EventDefinitions()
@@ -812,6 +923,7 @@ void NewScenarioAndPreview()
 
 void RunScenarioTests()
 {
+    EquivalentSignals();
     EventDefinitions();
     IntegratedWorkspace();
     PhaseEditing();

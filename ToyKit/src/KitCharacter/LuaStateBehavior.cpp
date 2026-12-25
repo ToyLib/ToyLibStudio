@@ -2,6 +2,7 @@
 #include "KitScript/LuaEngine.h"
 #include "Input/InputSystem.h"
 #include "../KitScript/LuaCallback.h"
+#include "../KitScript/LuaSignal.h"
 #include <array>
 #include <cstdio>
 #include <limits>
@@ -69,44 +70,9 @@ class LuaStateBehavior final : public Behavior
     static int EmitSignal(lua_State* L)
     {
         auto& self = Get(L);
-        size_t length = 0;
-        const char* text = luaL_checklstring(L, 2, &length);
-        const std::string_view name(text, length);
-        if (lua_gettop(L) > 4 || !EventDesc::ValidName(name))
-        {
-            return luaL_error(L, "Invalid Behavior event");
-        }
-        std::optional<EventScope> route;
-        if (!lua_isnoneornil(L, 3))
-        {
-            size_t size = 0;
-            const char* target = luaL_checklstring(L, 3, &size);
-            route = ParseEventScope({target, size});
-        }
-        EventPayload payload;
-        if (!lua_isnoneornil(L, 4))
-        {
-            if (!lua_istable(L, 4)) throw std::invalid_argument("Expected event payload table");
-            lua_pushnil(L);
-            while (lua_next(L, 4))
-            {
-                if (lua_type(L, -2) != LUA_TSTRING) throw std::invalid_argument("Expected event field name");
-                auto& value = payload[lua_tostring(L, -2)];
-                switch (lua_type(L, -1))
-                {
-                    case LUA_TBOOLEAN: value = bool(lua_toboolean(L, -1)); break;
-                    case LUA_TNUMBER:
-                        if (lua_isinteger(L, -1)) value = std::int64_t(lua_tointeger(L, -1));
-                        else value = double(lua_tonumber(L, -1));
-                        break;
-                    case LUA_TSTRING: value = std::string(lua_tostring(L, -1)); break;
-                    default: throw std::invalid_argument("Invalid event field value");
-                }
-                lua_pop(L, 1);
-            }
-        }
-        self.context->EmitSignal(name, route, std::move(payload));
-        return 0;
+        return detail::EmitLuaSignal(L,[&](auto name, auto scope, EventPayload payload) {
+            self.context->EmitSignal(name,scope,std::move(payload));
+        });
     }
     static int Request(lua_State* L)
     {
