@@ -32,6 +32,52 @@ constexpr int WINDOW_WIDTH = 820;
 constexpr int WINDOW_HEIGHT = 640;
 constexpr float WINDOW_OPACITY = 0.85f;
 
+// F6 のゲームプレビューでは SDL ウィンドウが作り直されるため、位置とサイズだけを引き継ぐ。
+struct WindowPlacement
+{
+    SDL_Rect rect{};
+    bool maximized{};
+
+    static WindowPlacement Read(SDL_Window* window)
+    {
+        WindowPlacement value;
+        auto& r = value.rect;
+        SDL_GetWindowPosition(window, &r.x, &r.y);
+        SDL_GetWindowSize(window, &r.w, &r.h);
+        value.maximized = (SDL_GetWindowFlags(window) & SDL_WINDOW_MAXIMIZED) != 0;
+        return value;
+    }
+
+    void Apply(SDL_Window* window) const
+    {
+        if (maximized)
+        {
+            SDL_MaximizeWindow(window);
+            return;
+        }
+        if (rect.w <= 0 || rect.h <= 0) return;
+        if (SDL_GetWindowFlags(window) & SDL_WINDOW_MAXIMIZED)
+            SDL_RestoreWindow(window);
+        SDL_SetWindowSize(window, rect.w, rect.h);
+        SDL_SetWindowPosition(window, rect.x, rect.y);
+    }
+
+    WindowPlacement ForToyLua(SDL_DisplayID display) const
+    {
+        SDL_Rect bounds{};
+        if (maximized || !SDL_GetDisplayUsableBounds(display, &bounds)) return *this;
+        const float scale = SDL_GetDisplayContentScale(display);
+        if (scale <= 0) return *this;
+        auto target = *this;
+        auto& r = target.rect;
+        r.w = std::max(rect.w, std::min(int(1280 * scale), bounds.w * 9 / 10));
+        r.h = std::max(rect.h, std::min(int(800 * scale), bounds.h * 9 / 10));
+        r.x = std::clamp(rect.x - (r.w - rect.w) / 2, bounds.x, bounds.x + std::max(0, bounds.w - r.w));
+        r.y = std::clamp(rect.y - (r.h - rect.h) / 2, bounds.y, bounds.y + std::max(0, bounds.h - r.h));
+        return target;
+    }
+};
+
 // SDL と ImGui の初期化と後始末
 class GuiWindow
 {
@@ -184,6 +230,7 @@ public:
         }
     }
 
+    SDL_Window* Window() const { return mWindow; }
     SDL_Renderer* Renderer() const { return mRenderer; }
 
     // タイトルバーに隠れる高さ
@@ -657,10 +704,14 @@ LaunchRequest RunLauncherWindow(std::span<const LaunchRow> labels, std::span<con
         return {};
     }
 
+    static WindowPlacement launcherPlacement, previewPlacement;
+    SDL_Window* native = window.Window();
+    bool inToyLua = toylua::Playground::resuming();
+    if (inToyLua) previewPlacement.Apply(native);
     toylua::Playground playground;
     LauncherState state;
     state.currentGames = labels;
-    state.SelectCategory(toylua::Playground::resuming() ? Category::ToyLua : Category::Games);
+    state.SelectCategory(inToyLua ? Category::ToyLua : Category::Games);
     state.selectedGame = selected;
     SettingsPanel settings;
     LaunchRequest result;
@@ -735,7 +786,22 @@ LaunchRequest RunLauncherWindow(std::span<const LaunchRow> labels, std::span<con
 
         ImGui::End();
         window.EndFrame();
-        if (result.preview) playground.suspend();
+        if (result.preview)
+        {
+            previewPlacement = WindowPlacement::Read(native);
+            playground.suspend();
+        }
+        else if (inToyLua != (state.category == Category::ToyLua))
+        {
+            inToyLua = state.category == Category::ToyLua;
+            if (inToyLua)
+            {
+                launcherPlacement = WindowPlacement::Read(native);
+                launcherPlacement.ForToyLua(SDL_GetDisplayForWindow(native)).Apply(native);
+            }
+            else launcherPlacement.Apply(native);
+            framesToRender = 3;
+        }
     }
 
     return result;
