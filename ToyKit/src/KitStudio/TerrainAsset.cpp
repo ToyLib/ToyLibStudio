@@ -1,3 +1,4 @@
+#include "KitStudio/WriteLock.h"
 #include "../JsonDocument.h"
 #include "KitStudio/TerrainAsset.h"
 #include "json.hpp"
@@ -104,6 +105,7 @@ TerrainAsset TerrainAsset::Load(const fs::path& file)
 
 void TerrainAsset::Save(const fs::path& file, bool overwrite)
 {
+    const auto writeLock = toy::kit::WriteLock::Acquire();
     Validate();
     const auto name = Base(file);
     const auto height = file.parent_path()/(name+".height");

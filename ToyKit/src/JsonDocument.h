@@ -1,5 +1,6 @@
 #pragma once
 
+#include "KitStudio/WriteLock.h"
 #include "Utils/JsonHelper.h"
 #include <fstream>
 #include <string_view>
@@ -11,6 +12,9 @@ template<class Matches>
 bool SaveJson(const std::filesystem::path& path, const nlohmann::json& data,
               bool create, Matches matches, bool changed = true)
 {
+    std::shared_ptr<WriteLock> lock;
+    try { lock = WriteLock::Acquire(); }
+    catch (const std::runtime_error&) { return false; }
     // Lua 等の関連ファイルだけが変わった場合も、定義の保存中は更新を拒否する。
     auto temporary = path;
     temporary += ".tmp";

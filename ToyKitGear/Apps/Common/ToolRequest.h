@@ -52,7 +52,9 @@ struct ToolRequest
                 throw std::invalid_argument("Expected --game ID --asset KitGear/...");
             auto resolved = Project{request.game}.Paths().Resolve(path);
             auto relative = fs::relative(resolved, request.game);
-            if (relative.empty() || *relative.begin() == ".." || !fs::is_regular_file(resolved))
+            const bool newPhases = !scene.empty() && fs::is_directory(resolved.parent_path()) &&
+                                   !fs::exists(resolved) && !fs::is_symlink(resolved);
+            if (relative.empty() || *relative.begin() == ".." || (!newPhases && !fs::is_regular_file(resolved)))
                 throw std::invalid_argument("Invalid asset: " + Utf8(path));
         }
         return request;

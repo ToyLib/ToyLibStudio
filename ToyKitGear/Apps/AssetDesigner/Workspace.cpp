@@ -49,6 +49,7 @@ struct AssetDesigner::Workspace
         current.game = launch.game.empty() && !games.empty() ? games.front() : launch.game;
         Refresh();
         if (!Folder(launch.logical).empty()) Select({current.game, Folder(launch.logical), launch.logical});
+        else if (!launch.logical.empty()) error = "Unsupported asset: " + Utf8(launch.logical);
         panel = Gui::Get(app)->RegisterPanel([this] { Draw(); });
     }
 

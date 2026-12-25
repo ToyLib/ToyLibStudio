@@ -1,3 +1,4 @@
+#include "KitStudio/WriteLock.h"
 #include "KitStudio/JsonDocument.h"
 #include <fstream>
 #include <algorithm>
@@ -210,6 +211,7 @@ void ScenarioFile::Open(const fs::path& path)
 
 void ScenarioFile::Save(const EventRegistry& events)
 {
+    const auto writeLock = toy::kit::WriteLock::Acquire();
     ValidateEventReferences(events, data.Build());
     if (!source) CheckNew(file.parent_path(), data.eventID);
     SaveJsonDocument(file, source, ScenarioJson(data), Dirty());
@@ -250,6 +252,7 @@ std::vector<std::string> PhaseFile::UnknownTargets(const PhaseDefinition& phase,
 
 void PhaseFile::Save(const fs::path& scenarioDirectory, const EventRegistry& events)
 {
+    const auto writeLock = toy::kit::WriteLock::Acquire();
     const auto current = ReadScenePlacements(file.parent_path());
     if (current.missingIDs)
         throw std::invalid_argument("Missing spawner ID or NPC target ID.");

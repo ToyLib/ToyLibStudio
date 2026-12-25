@@ -1,3 +1,4 @@
+#include "KitStudio/WriteLock.h"
 #include "AssetDesigner/Document.h"
 #include "KitCore/ProjectPaths.h"
 #include "Library.h"
@@ -207,6 +208,7 @@ Path Library::Destination(const Path& dir, const std::string& name) const
 
 Path Library::Create(const Path& dir, const std::string& name, const Path& source) const
 {
+    const auto writeLock = toy::kit::WriteLock::Acquire();
     auto dest = Destination(dir, name);
     if (source.empty())
     {
@@ -228,6 +230,7 @@ Path Library::Create(const Path& dir, const std::string& name, const Path& sourc
 
 Path Library::Rename(const Path& file, const std::string& name) const
 {
+    const auto writeLock = toy::kit::WriteLock::Acquire();
     if (file == root || !Writable(file))
     {
         throw std::runtime_error("Read-only selection.");
@@ -239,6 +242,7 @@ Path Library::Rename(const Path& file, const std::string& name) const
 
 void Library::Remove(const Path& file) const
 {
+    const auto writeLock = toy::kit::WriteLock::Acquire();
     if (file == root || !Writable(file))
     {
         throw std::runtime_error("Read-only selection.");

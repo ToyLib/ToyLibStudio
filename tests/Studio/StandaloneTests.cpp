@@ -47,6 +47,11 @@ void RunStandaloneTests()
     CHECK(log.rows.size() == 64);
     const auto original = GetLanguage();
     GearSettings first(dir / "preferences.json"), second(dir / "preferences.json");
+    CHECK(first.Load());
+    std::ofstream(dir / "preferences.json") << R"({"ui":{"language":"invalid"}})";
+    CHECK(!first.Load());
+    GearSettings blocked(dir / "preferences.json" / "settings.json");
+    CHECK(!blocked.Save(Language::Japanese));
     CHECK(first.Save(Language::English));
     SetLanguage(Language::Japanese);
     CHECK(second.Load() && GetLanguage() == Language::English);

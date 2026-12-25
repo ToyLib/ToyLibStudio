@@ -1,3 +1,4 @@
+#include "KitStudio/WriteLock.h"
 #include "GearUI/GearSettings.h"
 #include "Entry.h"
 #include "Thumbnails.h"
@@ -306,8 +307,17 @@ struct Application::Workspace
     }
 
     bool largeImage{};
+    Path pendingPath;
+    fs::file_time_type pendingTime{};
     void Ask(std::string operation, std::string initial = {})
     {
+        if (operation == "Delete" || operation == "Rename")
+        {
+            std::error_code ec;
+            pendingPath = selected;
+            pendingTime = fs::last_write_time(selected, ec);
+            if (ec) { failed = true; status = ec.message(); return; }
+        }
         action = std::move(operation);
         name = std::move(initial);
         popup = true;
@@ -317,6 +327,10 @@ struct Application::Workspace
 
     void Apply()
     {
+        const auto writeLock = toy::kit::WriteLock::Acquire();
+        if ((action == "Delete" || action == "Rename") &&
+            (pendingPath != selected || fs::last_write_time(selected) != pendingTime))
+            throw std::runtime_error("Selection changed on disk. Cancel and refresh.");
         Stop();
         Path result;
         if (action == "Delete")
