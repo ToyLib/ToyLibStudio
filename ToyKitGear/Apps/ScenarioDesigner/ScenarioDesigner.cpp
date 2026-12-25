@@ -2,6 +2,7 @@
 #include "Entry.h"
 #include "Document.h"
 #include "PhaseEditor.h"
+#include "../Common/EventPanel.h"
 #include "Common/Project.h"
 #include "GearUI/ImGuiSystem.h"
 #include <imgui.h>
@@ -42,10 +43,11 @@ struct ScenarioDesigner::Workspace
     std::vector<Entry> entries;
     Document doc;
     PhaseEditor phases;
+    toy::kit::gear::EventPanel eventPanel;
     bool phaseMode = false;
     CameraOptions cameras;
     EnvironmentOptions environments;
-    std::string status, rename, filter, pendingEvent;
+    std::string status, rename, filter;
     bool error = false;
     int selected = 0;
     std::vector<ImVec2> positions;
@@ -337,52 +339,30 @@ struct ScenarioDesigner::Workspace
 
     void Route(toy::kit::ScenarioRoute& route)
     {
-        const bool event = !route.event.empty();
-        bool editEvent = false;
-        const auto label = event ? "Event" : (route.next.empty() ? std::string("End") : route.next);
+        const auto& registry = eventPanel.Registry();
+        const auto label = !route.event.empty() ? route.event : route.next.empty() ? Tr("End") : route.next;
         ImGui::SetNextItemWidth(-1);
         if (ImGui::BeginCombo("##route", label.c_str()))
         {
-            if (ImGui::Selectable(Label("End"), !event && route.next.empty()))
+            if (ImGui::Selectable(Label("End"), route.event.empty() && route.next.empty())) route = {};
+            if (ImGui::BeginMenu(Label("Event")))
             {
-                route = {};
+                if (auto* desc = toy::kit::gear::EventMenu(registry,route.event,true); desc && route.event != desc->name)
+                    route = {"",desc->name,toy::kit::gear::RequiredFields(*desc)};
+                ImGui::EndMenu();
             }
-            editEvent = ImGui::Selectable(Label("Event"), event);
-            for (auto& node : Nodes())
-            {
-                auto& id = node.id;
-                if (ImGui::Selectable(("> " + id).c_str(), route.next == id))
-                {
-                    route = {};
-                    route.next = id;
-                }
-            }
+            for (const auto& node : Nodes())
+                if (ImGui::Selectable(("> " + node.id).c_str(),route.next == node.id)) route = {.next=node.id};
             ImGui::EndCombo();
         }
-        if (editEvent)
+        if (route.event.empty()) return;
+        if (auto* desc = registry.Find(route.event))
         {
-            pendingEvent = route.event;
-            ImGui::OpenPopup("EventName");
+            if (desc->defaultScope == toy::kit::EventScope::Self || desc->defaultScope == toy::kit::EventScope::Target)
+                toy::kit::gear::EventProblem(Tr("Requires a character address."));
+            toy::kit::gear::EditEventFields(*desc,route.payload,true);
         }
-        if (ImGui::BeginPopup("EventName"))
-        {
-            if (ImGui::IsWindowAppearing()) ImGui::SetKeyboardFocusHere();
-            const bool enter = ImGui::InputTextWithHint("##event", Tr("Event ID"), &pendingEvent,
-                                                        ImGuiInputTextFlags_EnterReturnsTrue);
-            ImGui::BeginDisabled(pendingEvent.empty());
-            if ((ImGui::Button(Label("OK")) || enter) && !pendingEvent.empty())
-            {
-                if (route.event != pendingEvent) route = {"", pendingEvent};
-                ImGui::CloseCurrentPopup();
-            }
-            ImGui::EndDisabled();
-            ImGui::EndPopup();
-        }
-        if (!route.event.empty())
-        {
-            ImGui::TextWrapped("%s", route.event.c_str());
-            toy::kit::gear::EditEventFields(route.payload, "+ Payload");
-        }
+        else toy::kit::gear::EventProblem(std::string(Tr("Undefined event"))+"  "+route.event);
     }
 
     void Environment(toy::kit::ScenarioNode& node)
@@ -1168,6 +1148,8 @@ struct ScenarioDesigner::Workspace
             ImGui::SameLine();
             ImGui::TextUnformatted("*");
         }
+        ImGui::SameLine();
+        eventPanel.Draw(game);
         if (phaseMode)
         {
             PhaseToolbar();
@@ -1207,7 +1189,7 @@ struct ScenarioDesigner::Workspace
             ImGui::EndChild();
             ImGui::SameLine();
             ImGui::BeginChild("PhaseInspector",{0,0},true);
-            phases.Inspector(entries);
+            phases.Inspector(entries,eventPanel.Registry());
             ImGui::EndChild();
             if (!phases.openEvent.empty())
             {

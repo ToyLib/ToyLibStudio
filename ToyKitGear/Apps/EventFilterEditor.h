@@ -4,65 +4,181 @@
 #include <imgui.h>
 #include <imgui_stdlib.h>
 #include <algorithm>
+#include <stdexcept>
 
 namespace toy::kit::gear {
-inline bool EditEventFields(EventPayload& fields, const char* addLabel)
+inline void EventProblem(const std::string& text)
+{
+    ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1.f,.57f,.37f,1));
+    ImGui::TextWrapped("%s", text.c_str());
+    ImGui::PopStyleColor();
+}
+
+inline EventValue InitialValue(const EventFieldDesc& field)
+{
+    switch (field.type)
+    {
+        case EventFieldType::Boolean: return false;
+        case EventFieldType::Integer: return std::int64_t{};
+        case EventFieldType::Number: return 0.0;
+        case EventFieldType::String: return field.choices.empty() ? std::string{} : field.choices.front();
+    }
+    throw std::invalid_argument("Invalid event field type");
+}
+
+inline EventPayload RequiredFields(const EventDesc& desc)
+{
+    EventPayload fields;
+    for (const auto& field : desc.fields)
+        if (field.required) fields.emplace(field.name, InitialValue(field));
+    return fields;
+}
+
+// 同じカテゴリのイベントはレジストリ内で連続する。
+inline const EventDesc* EventMenu(const EventRegistry& registry, std::string_view current, bool scenario = false)
+{
+    const EventDesc* selected = nullptr;
+    const auto& definitions = registry.Definitions();
+    for (auto it = definitions.begin(); it != definitions.end();)
+    {
+        auto category = it->first.substr(0,it->first.find('.'));
+        const auto prefix = category + ".";
+        const bool open = ImGui::BeginMenu(category.c_str());
+        do
+        {
+            const auto& [name,desc] = *it;
+            if (open)
+            {
+                const bool address = desc.defaultScope == EventScope::Self || desc.defaultScope == EventScope::Target;
+                const bool enabled = !scenario || !address;
+                if (ImGui::MenuItem(name.c_str(),nullptr,name == current,enabled)) selected = &desc;
+                if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
+                {
+                    if (!enabled) ImGui::SetTooltip("%s", Tr("Requires a character address."));
+                    else if (!desc.description.empty()) ImGui::SetTooltip("%s",desc.description.c_str());
+                }
+            }
+            ++it;
+        } while (it != definitions.end() && it->first.starts_with(prefix));
+        if (open) ImGui::EndMenu();
+    }
+    return selected;
+}
+
+inline bool PickEvent(const EventRegistry& registry, std::string& name)
 {
     bool changed = false;
-    for (auto it = fields.begin(); it != fields.end(); ++it)
+    ImGui::SetNextItemWidth(-1);
+    if (ImGui::BeginCombo("##event",name.empty() ? Tr("Select event") : name.c_str()))
     {
-        auto& value = it->second;
-        ImGui::PushID(it->first.c_str());
-        auto key = it->first;
-        if (ImGui::InputText(Label("Filter field"), &key, ImGuiInputTextFlags_EnterReturnsTrue) &&
-            !key.empty() && !fields.contains(key))
+        if (auto* desc = EventMenu(registry,name); desc && desc->name != name)
         {
-            auto node = fields.extract(it);
-            node.key() = key;
-            fields.insert(std::move(node));
-            ImGui::PopID();
-            return true;
-        }
-        int type = static_cast<int>(value.index());
-        if (ImGui::Combo(Label("Type"), &type, "Boolean\0Integer\0Number\0String\0"))
-        {
-            const EventValue defaults[] = {false, std::int64_t{}, 0.0, std::string{}};
-            value = defaults[type];
+            name = desc->name;
             changed = true;
         }
-        switch (value.index())
-        {
-            case 0: changed |= ImGui::Checkbox(Label("Value"), &std::get<bool>(value)); break;
-            case 1: changed |= ImGui::InputScalar(Label("Value"), ImGuiDataType_S64, &std::get<std::int64_t>(value)); break;
-            case 2: changed |= ImGui::InputDouble(Label("Value"), &std::get<double>(value)); break;
-            case 3: changed |= ImGui::InputText(Label("Value"), &std::get<std::string>(value)); break;
-        }
-        const bool remove = ImGui::SmallButton(Label("Remove field"));
-        ImGui::PopID();
-        if (remove)
-        {
-            fields.erase(it);
-            return true;
-        }
+        ImGui::EndCombo();
     }
-    if (ImGui::SmallButton(Label(addLabel)))
-    {
-        std::string key = "field";
-        for (int i = 2; fields.contains(key); ++i) key = "field" + std::to_string(i);
-        fields.emplace(key, std::string{});
-        return true;
-    }
+    if (!registry.Find(name)) EventProblem(std::string(Tr("Undefined event"))+"  "+name);
     return changed;
 }
 
-inline bool EditEventFilter(EventFilter& when)
+inline bool EditEventFields(const EventDesc& desc, EventPayload& values, bool payload)
 {
-    bool changed = ImGui::InputText(Label("Event"), &when.event);
+    bool changed = false;
+    for (const auto& field : desc.fields)
+    {
+        ImGui::PushID(field.name.c_str());
+        auto it = values.find(field.name);
+        bool enabled = it != values.end();
+        if (payload && field.required)
+        {
+            ImGui::Text("%s *",field.name.c_str());
+            if (!enabled)
+            {
+                EventProblem(Tr("Required field missing"));
+                if (ImGui::SmallButton(Label("Add field")))
+                {
+                    values.emplace(field.name,InitialValue(field));
+                    changed = true;
+                }
+            }
+        }
+        else if (ImGui::Checkbox(field.name.c_str(), &enabled))
+        {
+            if (enabled) it = values.emplace(field.name,InitialValue(field)).first;
+            else values.erase(it);
+            changed = true;
+        }
+        if (enabled)
+        {
+            auto& value = it->second;
+            const auto initial = InitialValue(field);
+            if (value.index() != initial.index())
+            {
+                EventProblem(Tr("Field type changed"));
+                if (ImGui::SmallButton(Label("Reset value"))) { value = initial; changed = true; }
+            }
+            else
+            {
+                ImGui::SetNextItemWidth(-1);
+                switch (field.type)
+                {
+                    case EventFieldType::Boolean:
+                        changed |= ImGui::Checkbox("##value",&std::get<bool>(value));
+                        break;
+                    case EventFieldType::Integer:
+                        changed |= ImGui::InputScalar("##value",ImGuiDataType_S64,&std::get<std::int64_t>(value));
+                        break;
+                    case EventFieldType::Number:
+                        changed |= ImGui::InputDouble("##value",&std::get<double>(value),0,0,"%.12g");
+                        break;
+                    case EventFieldType::String:
+                    {
+                        auto& text = std::get<std::string>(value);
+                        if (field.choices.empty()) changed |= ImGui::InputText("##value",&text);
+                        else if (ImGui::BeginCombo("##value",text.c_str()))
+                        {
+                            for (const auto& choice : field.choices)
+                                if (ImGui::Selectable(choice.c_str(),text == choice)) { text = choice; changed = true; }
+                            ImGui::EndCombo();
+                        }
+                        break;
+                    }
+                }
+            }
+        }
+        ImGui::PopID();
+    }
+    for (auto it = values.begin(); it != values.end();)
+    {
+        if (std::ranges::find(desc.fields,it->first,&EventFieldDesc::name) != desc.fields.end()) { ++it; continue; }
+        ImGui::PushID(it->first.c_str());
+        EventProblem(std::string(Tr("Unknown field"))+"  "+it->first);
+        const bool remove = ImGui::SmallButton(Label("Remove field"));
+        ImGui::PopID();
+        if (remove) { it = values.erase(it); changed = true; }
+        else ++it;
+    }
+    try
+    {
+        if (payload) desc.ValidatePayload(values);
+        else desc.ValidateConditions(values);
+    }
+    catch (const std::exception& e) { EventProblem(e.what()); }
+    return changed;
+}
+
+inline bool EditEventFilter(const EventRegistry& registry, EventFilter& when)
+{
+    bool changed = PickEvent(registry,when.event);
+    if (changed) when.filter.clear();
     if (ImGui::InputInt(Label("Event count"), &when.count))
     {
         when.count = std::max(1, when.count);
         changed = true;
     }
-    return EditEventFields(when.filter, "+ Filter") || changed;
+    if (const auto* desc = registry.Find(when.event))
+        changed |= EditEventFields(*desc,when.filter,false);
+    return changed;
 }
 }

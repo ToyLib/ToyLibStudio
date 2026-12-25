@@ -1,4 +1,5 @@
 #include "TestSupport.h"
+#include "Common/EventPanel.h"
 #include "ScenarioDesigner/Document.h"
 #include "ScenarioDesigner/PhaseEditor.h"
 #include "KitScenario/ScenarioPlayer.h"
@@ -20,6 +21,52 @@ EventRegistry ScenarioEventsForTests()
     return events;
 }
 
+void EventDefinitions()
+{
+    using namespace toy::kit::gear;
+    namespace fs = std::filesystem;
+    EventCatalog catalog;
+    catalog.Open(fs::path(__FILE__).parent_path().parent_path().parent_path() / "Game/OniTaiji");
+    catalog.Scan();
+    CHECK(catalog.errors.empty());
+    for (auto name : {"OniTaiji.GoSnow","Cactoro.Arrived"})
+        for (bool signal : {true,false})
+            CHECK(std::ranges::any_of(catalog.references,[&](const auto& ref) {
+                return ref.name == name && ref.IsSignal() == signal && ref.Issue(catalog.Registry()).empty();
+            }));
+
+    auto game = fs::temp_directory_path() / ("EventDefinitions_" + std::to_string(SDL_GetTicksNS()));
+    fs::create_directories(game/"KitGear/Scenarios");
+    catalog.Open(game);
+    CHECK(!catalog.Dirty());
+    catalog.Definitions().push_back({"Test.Choice",{},EventScope::Scene,
+        {{"kind",EventFieldType::String,true,{"A","B"}},{"count",EventFieldType::Integer,false}}});
+    CHECK(catalog.Dirty() && !catalog.Registry().Find("Test.Choice"));
+    catalog.Save();
+    CHECK(!catalog.Dirty());
+    auto fields = RequiredFields(catalog.Registry().Get("Test.Choice"));
+    CHECK(fields.size() == 1 && std::get<std::string>(fields.at("kind")) == "A");
+    std::ofstream(game/"KitGear/Scenarios/Talk.json") << R"({
+        "eventID":"Talk","start":"a","nodes":[
+          {"id":"a","text":"Hello","event":"Test.Choice","payload":{"kind":"A"}}]})";
+    catalog.Scan();
+    CHECK(catalog.references.size() == 1);
+    CHECK(catalog.references.front().Issue(catalog.Registry()).empty());
+    catalog.Definitions().front().fields.front().choices = {"B"};
+    bool rejected = false;
+    try { catalog.Save(); }
+    catch (const std::invalid_argument&) { rejected = true; }
+    CHECK(rejected && catalog.Dirty());
+    catalog.Open(game);
+    CHECK(catalog.Definitions().front().fields.front().choices.size() == 2);
+    catalog.Definitions().clear();
+    rejected = false;
+    try { catalog.Save(); }
+    catch (const std::invalid_argument&) { rejected = true; }
+    CHECK(rejected && ProjectEvents(game).Find("Test.Choice"));
+    fs::remove_all(game);
+}
+
 void PhaseEditing()
 {
     using namespace scenario_designer;
@@ -36,19 +83,23 @@ void PhaseEditing()
     unsigned char* pixels;
     int width, height;
     io.Fonts->GetTexDataAsRGBA32(&pixels, &width, &height);
+    gear::EventPanel panel;
     for (const auto& id : editor.Order())
     {
         editor.Select(id);
         ImGui::NewFrame();
         ImGui::SetNextWindowSize({1000, 700});
         ImGui::Begin("Phase editor");
+        ImGui::OpenPopup(gear::Label("Event definitions"));
+        panel.Draw(root.parent_path());
+        CHECK(panel.Registry().Find("OniTaiji.GoSnow"));
         ImGui::BeginChild("Graph",{550,0});
         if (id == "Exploration") editor.Graph();
         else editor.Matrix();
         ImGui::EndChild();
         ImGui::SameLine();
         ImGui::BeginChild("Inspector",{0,0});
-        editor.Inspector(entries);
+        editor.Inspector(entries, ScenarioEventsForTests());
         ImGui::EndChild();
         ImGui::End();
         ImGui::Render();
@@ -468,6 +519,7 @@ void NewScenarioAndPreview()
 
 void RunScenarioTests()
 {
+    EventDefinitions();
     PhaseEditing();
     Scenarios();
     ScenarioEvents();

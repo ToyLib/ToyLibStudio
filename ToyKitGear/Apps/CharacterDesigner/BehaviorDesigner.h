@@ -1,4 +1,5 @@
 #pragma once
+#include "../Common/EventPanel.h"
 #include "Project.h"
 #include "PresetLibrary.h"
 #include "KitCharacter/StateMachinePresets.h"
@@ -78,6 +79,7 @@ inline void MachinePicker(const CharacterDesc& actor, const toy::kit::StateMachi
 // character is only a viewport choice and never enters the definition JSON.
 class BehaviorDesigner
 {
+    toy::kit::gear::EventPanel eventPanel;
     rt::StateGraph draft;
     bool nativeSource = false;
     bool creating = false;
@@ -236,7 +238,7 @@ class BehaviorDesigner
     }
 
     // Inspector と Graph で同じ条件の表現を編集する。
-    static void Trigger(std::string& condition, const std::vector<std::string>& conditions)
+    void Trigger(std::string& condition, const std::vector<std::string>& conditions)
     {
         bool event = condition.starts_with(rt::EventPrefix);
         if (ImGui::Checkbox("Behavior event", &event))
@@ -250,16 +252,9 @@ class BehaviorDesigner
             return;
         }
         auto name = condition.substr(rt::EventPrefix.size());
-        if (ImGui::InputText("Event name", &name))
-        {
-            condition = "Event:" + name;
-        }
-        BehaviorTip("例 Patrol.Arrived。Event: は付けず、コードと同じ大文字・小文字で入力します。");
-        if (!rt::ValidEvent(name))
-        {
-            ImGui::TextWrapped("イベント名は Category.EventName の形式で、各部分を英大文字で始めます。");
-        }
-        else if (ImGui::SmallButton("Copy Lua emitSignal"))
+        if (toy::kit::gear::PickEvent(eventPanel.Registry(),name))
+            condition = std::string(rt::EventPrefix) + name;
+        if (eventPanel.Registry().Find(name) && ImGui::SmallButton("Copy Lua emitSignal"))
         {
             ImGui::SetClipboardText(("ctx:emitSignal(\"" + name + "\")").c_str());
         }
@@ -291,7 +286,7 @@ class BehaviorDesigner
         ImGui::TextWrapped("%s からの遷移先ノードを選択", fromNode.c_str());
         Trigger(linkCondition, conditions);
         ImGui::BeginDisabled(fromNode == draft.states[selected].id ||
-            (linkCondition.starts_with(rt::EventPrefix) && !rt::ValidEvent(linkCondition.substr(rt::EventPrefix.size()))));
+            (linkCondition.starts_with(rt::EventPrefix) && !eventPanel.Registry().Find(linkCondition.substr(rt::EventPrefix.size()))));
         if (ImGui::Button("Connect"))
         {
             if (ConnectStates(draft, fromNode, draft.states[selected].id, linkCondition))
@@ -1296,6 +1291,7 @@ class BehaviorDesigner
     }
 
 public:
+    void EventDefinitions(const Project& project) { eventPanel.Draw(project.game); }
     void ReportError(const std::string& text) { operationError = text; }
     const BehaviorDraft& Edits() const { return edits; }
     bool Dirty() const { return creating || !edits.scripts.empty() || Changed(); }
@@ -1352,6 +1348,8 @@ public:
               const std::optional<CharacterDesc>& baseline = {}, std::function<void()> remember = {}, std::string validation = {})
     {
         const bool shared = !nativeSource && std::ranges::any_of(index.users[draft.id], [&](const auto& owner) { return owner != character.id; });
+        EventDefinitions(project);
+        ImGui::SameLine();
         if (inlineVisible)
         {
             if (ImGui::Button("Close"))
@@ -1365,6 +1363,7 @@ public:
         try
         {
             registry.Validate(character, draft);
+            toy::kit::ValidateEventReferences(eventPanel.Registry(),draft);
         }
         catch (const std::exception& e)
         {

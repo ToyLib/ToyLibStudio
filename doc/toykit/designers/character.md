@@ -44,7 +44,7 @@ OniTaiji では **Integer parameters** の `maxHp` から生成時に `hp` を�
 
 例えば巡回中の Lua が経路を一周したときに、待機へ移る設定を作る。Designer 管理のグラフに Patrol と Idle を用意し、Patrol に編集可能な Lua を割り当てる。
 
-1. **Inspector → Patrol → Transitions → Add transition** で追加した行を開く。**Behavior event** をオンにして **Event name** に `Patrol.RouteCompleted` と入力する。同じ名前を [KitGear/Events.json](../../reference/toykit/04-kit-event.md) に登録し、scope を Self にする。大文字・小文字を区別する。
+1. **Inspector → Patrol → Transitions → Add transition** で追加した行を開く。[イベント定義](../../reference/toykit/04-kit-event.md) で `Patrol.RouteCompleted` を Self として保存する。**Behavior event** をオンにし、Patrol からそのイベントを選ぶ。
 2. **Operation** を Change、**To** を Idle にする。Graph から作る場合は Patrol を選んで **Connect from selected** を押し、Idle を選んで同じイベント名で **Connect** を押す。どちらか一方でよい。
 3. **Copy Lua emitSignal** で `ctx:emitSignal("Patrol.RouteCompleted")` をコピーし、Lua の一周が完了した分岐に貼る。動作確認だけなら onTick 内に一時的に `if ctx:elapsed() >= 3 then ctx:emitSignal("Patrol.RouteCompleted") end` と書く。C++ の場合は `ctx.EmitSignal("Patrol.RouteCompleted");` を使う。Action の登録は不要。
 4. **Play** で動かし、次の Agent 判定で Idle に移り、Reason に `Event:Patrol.RouteCompleted` が出ることを確認する。**Stop** して **Save**。遷移しないときは発行元の状態、イベント名、上位の条件を確認する。
@@ -62,7 +62,7 @@ OniTaiji では **Integer parameters** の `maxHp` から生成時に `hp` を�
 | Broadcast | `ctx:emitSignal("Patrol.Alarm", "Broadcast")` | `ctx.EmitSignal("Patrol.Alarm", EventScope::Broadcast);` | 発行時から同じシーンにいる活動中の全 Agent。発行者も含む |
 | Scene | `ctx:emitSignal("Patrol.Ready", "Scene")` | `ctx.EmitSignal("Patrol.Ready", EventScope::Scene);` | シーンの名前別 Slot |
 
-1. 受信者の **Inspector → Transitions** で、待機から警戒へ移る条件として **Behavior event** を選び、**Event name** を `Patrol.Alarm` にする。発行者自身を警戒に移したくない場合は、発行元の状態にはその規則を置かない。
+1. 受信者の **Inspector → Transitions** で、待機から警戒へ移る条件として **Behavior event** を選び、Patrol から登録済みの `Patrol.Alarm` を選ぶ。発行者自身を警戒に移したくない場合は、発行元の状態にはその規則を置かない。
 2. 発行側の Behavior で、敵を初めて見つけたときなどに Broadcast を一度発行する。毎回の Tick に書くと更新ごとに通知される。特定の相手だけに送りたい場合は Target を使い、受信側のイベント名も合わせる。
 3. 保存後、同じシーンに配置して本編で確認する。全キャラクターの更新後に名前が届き、受信者の次の Agent 判定で現在の状態の規則を評価する。受信だけでは遷移は確定しない。同名の通知が複数あっても判定は一回。Scene の Slot には転送されない。
 

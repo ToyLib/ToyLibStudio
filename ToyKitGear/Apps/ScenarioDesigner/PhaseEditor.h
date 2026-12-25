@@ -326,7 +326,7 @@ struct PhaseEditor
         States(Order(),true);
     }
 
-    void Inspector(const std::vector<Entry>& entries)
+    void Inspector(const std::vector<Entry>& entries, const toy::kit::EventRegistry& registry)
     {
         const auto ids = Order();
         Pick("Initial",draft.data.initial,ids);
@@ -365,8 +365,8 @@ struct PhaseEditor
         }
         ImGui::PushID(selected.c_str());
         auto& phase = Phases().at(selected);
-        Items(phase.transitions,"transitions","Transitions",{ids.front(),{"GameName.Next"}},[&](auto& item) {
-            toy::kit::gear::EditEventFilter(item.when);
+        Items(phase.transitions,"transitions","Transitions",{ids.front(),{}},[&](auto& item) {
+            toy::kit::gear::EditEventFilter(registry,item.when);
             Pick("Next",item.next,ids);
         });
         const auto npc = draft.npcs.empty() ? std::string{} : draft.npcs.front();

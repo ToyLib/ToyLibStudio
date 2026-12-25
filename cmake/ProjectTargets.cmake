@@ -30,6 +30,7 @@ endif()
 # Designer のデータ処理は UI やランチャーを必要としない。
 set(studio_root "${CMAKE_SOURCE_DIR}/${TOOLS_PATH}")
 set(documents
+    "${studio_root}/Common/EventCatalog.cpp"
     "${studio_root}/AssetBrowser/Library.cpp"
     "${studio_root}/CharacterDesigner/Project.cpp"
     "${studio_root}/ScenarioDesigner/Document.cpp")

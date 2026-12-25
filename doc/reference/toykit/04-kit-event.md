@@ -54,6 +54,14 @@ void RegisterEvents(toy::kit::GameFlow& flow)
 
 [EventDocument.h](../../../ToyKit/include/KitEvent/EventDocument.h) の `ParseEvents` と `EventsJson` で変換できます。`EventFile::Open(path)` の後に `data.events` を編集し、`Dirty()` で変更を確認して `Save()` で保存します。外部変更があれば保存を拒否し、上書き時はバックアップを残します。`ProjectEvents(game)` はゲームのルートディレクトリから標準定義と固有定義をまとめて読み込みます。`ValidateEventReferences(registry, data)` でフロー、フェーズ、台本、状態グラフの参照を検証できます。
 
+## Designer でイベントを管理する
+
+Scenario、Flow、Character の各 Designer でゲームを選び、**イベント定義** を開きます。標準イベントは閲覧専用です。
+
+1. **定義 → イベント定義を追加** で名前・説明・既定の送信範囲を設定します。項目ごとに型と必須かどうかを指定できます。String に候補を登録すると、編集時にその中から値を選べます。
+2. **Signal / Slot** で発信元と受け口を確認します。イベント名またはファイル名で絞り込み、**問題のみ** で未定義名や項目の不一致を確認できます。対象は保存済みのデータです。C++ と Lua の呼び出しは、同じ行の文字列リテラルや一部の定数から名前を判別できるものに限ります。コード内の引数の型や実行時に組み立てる名前は検証できません。
+3. **保存** で `KitGear/Events.json` に反映すると、各画面の選択候補に加わります。検出した有効な参照が壊れる変更は保存できません。名前を変える場合は新しい定義を追加して保存し、参照先を順に切り替えてから古い定義を削除します。
+
 ## EventBus で配送する
 
 [EventBus](../../../ToyKit/include/KitEvent/EventBus.h) は GameFlow が所有します。単独のシーンでは専用のバスが作られます。次の例では前節の定義を登録済みとします。

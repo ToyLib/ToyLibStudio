@@ -1,6 +1,6 @@
 #include "KitEvent/EventDocument.h"
 #include "Entry.h"
-#include "../EventFilterEditor.h"
+#include "../Common/EventPanel.h"
 #include "Launcher/AssetLaunch.h"
 #include "SceneFolders.h"
 #include "GearUI/ImGuiSystem.h"
@@ -17,6 +17,7 @@ namespace fs = std::filesystem;
 
 struct FlowDesigner::Workspace
 {
+    toy::kit::gear::EventPanel eventPanel;
     std::vector<fs::path> games = studio::FindGames();
     fs::path game, pending;
     FlowDefinition flow;
@@ -189,7 +190,7 @@ struct FlowDesigner::Workspace
             ImGui::PushID(i);
             ImGui::Separator();
             auto& r = routes[i];
-            if (toy::kit::gear::EditEventFilter(r.when))
+            if (toy::kit::gear::EditEventFilter(eventPanel.Registry(),r.when))
             {
                 status.clear();
             }
@@ -365,6 +366,8 @@ struct FlowDesigner::Workspace
             }
             ImGui::EndCombo();
         }
+        ImGui::SameLine();
+        eventPanel.Draw(game);
         ImGui::SameLine();
         ImGui::BeginDisabled(!Dirty());
         if (ImGui::Button("Save"))

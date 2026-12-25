@@ -1576,6 +1576,7 @@ struct CharacterDesigner::Workspace
                 {
                     GameSelector();
                 }
+                designer.EventDefinitions(project);
                 if (!Files())
                 {
                     ImGui::End();
