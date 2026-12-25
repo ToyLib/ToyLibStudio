@@ -1,6 +1,7 @@
 #pragma once
 #include "GearUI/LuaCompletion.h"
 #include <imgui.h>
+#include <deque>
 
 namespace toy::kit::gear {
 class LuaEditor
@@ -21,6 +22,17 @@ public:
     bool ExitRequested() const;
 
 private:
+    struct Snapshot
+    {
+        std::string text;
+        int anchor = 0, caret = 0;
+    };
+    struct History
+    {
+        std::deque<Snapshot> entries;
+        size_t current = 0, bytes = 0;
+        void Record(const std::string& text, int anchor, int caret);
+    } history;
     CheckSyntax mCheck;
     LuaSource mSource;
     int mDocument = 0;

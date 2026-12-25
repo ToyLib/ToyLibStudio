@@ -78,7 +78,7 @@ inline std::pair<size_t,size_t> Match(const LuaSource& source, View text, size_t
     return {View::npos,View::npos};
 }
 
-// All offsets are UTF-8 byte positions. ImGui records the callback diff as one undo.
+// All offsets are UTF-8 byte positions. LuaEditor records each edit as a single history entry.
 inline void Replace(ImGuiInputTextCallbackData& d, int a, int b, const std::string& value, int start, int end)
 {
     if (a != b) d.DeleteChars(a,b-a);

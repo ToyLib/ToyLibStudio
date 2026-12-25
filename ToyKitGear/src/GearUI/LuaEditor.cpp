@@ -8,9 +8,29 @@
 #include <cmath>
 
 namespace toy::kit::gear {
+void LuaEditor::History::Record(const std::string& text, int anchor, int caret)
+{
+    while (entries.size() > current+1)
+    {
+        bytes -= entries.back().text.size();
+        entries.pop_back();
+    }
+    entries.push_back({text,anchor,caret});
+    bytes += text.size();
+    // Always retain at least one undo, even for a very large replacement.
+    while (entries.size() > 2 && (entries.size() > 256 || bytes > 16*1024*1024))
+    {
+        bytes -= entries.front().text.size();
+        entries.pop_front();
+    }
+    current = entries.size()-1;
+}
+
 void LuaEditor::Open(const std::string& text)
 {
     ++mDocument;
+    history = {};
+    history.Record(text,0,0);
     search = {};
     selectionStart = selectionEnd = 0;
     replaceTo = -1;
@@ -170,7 +190,14 @@ bool LuaEditor::Draw(std::string& text, float height, const LuaLanguage& languag
         if (auto state = ImGui::GetInputTextState(id); state && state->HasSelection()) return {};
         return language.complete(text,cursor,mSource);
     };
-    struct Input { LuaEditor& editor; char key = 0; const LuaCompletion* accept = nullptr; } input{*this};
+    struct Input
+    {
+        LuaEditor& editor;
+        char key = 0;
+        const LuaCompletion* accept = nullptr;
+        int step = 0;
+        bool restored = false;
+    } input{*this};
     auto& io = ImGui::GetIO();
     auto options = suggesting ? candidates() : LuaCandidates{};
     auto previous = cursor;
@@ -184,6 +211,11 @@ bool LuaEditor::Draw(std::string& text, float height, const LuaLanguage& languag
     }
     if (Focused() && !ImeOverlay::Composing())
     {
+        if (io.KeyCtrl && !io.KeyAlt && seek < 0)
+        {
+            if (ImGui::IsKeyPressed(ImGuiKey_Z)) input.step = io.KeyShift ? 1 : -1;
+            if (ImGui::IsKeyPressed(ImGuiKey_Y)) input.step = 1;
+        }
         if (io.KeyCtrl && !io.KeyAlt && ImGui::IsKeyPressed(ImGuiKey_Slash)) input.key = '/';
         if (io.KeyShift && ImGui::IsKeyPressed(ImGuiKey_Tab)) input.key = '\b';
         if (!options.empty() && !io.KeyShift && !io.KeyCtrl)
@@ -211,7 +243,7 @@ bool LuaEditor::Draw(std::string& text, float height, const LuaLanguage& languag
     }
     const bool navigating = seek >= 0;
     const bool edited = ImGui::InputTextMultiline("##source", &text,
-        {std::max(1.f, width - gutter), height}, ImGuiInputTextFlags_AllowTabInput | ImGuiInputTextFlags_CallbackCharFilter | ImGuiInputTextFlags_CallbackAlways,
+        {std::max(1.f, width - gutter), height}, ImGuiInputTextFlags_NoUndoRedo | ImGuiInputTextFlags_AllowTabInput | ImGuiInputTextFlags_CallbackCharFilter | ImGuiInputTextFlags_CallbackAlways,
         [](ImGuiInputTextCallbackData* data) {
             auto& context = *static_cast<Input*>(data->UserData);
             auto& editor = context.editor;
@@ -228,7 +260,16 @@ bool LuaEditor::Draw(std::string& text, float height, const LuaLanguage& languag
                 }
                 return 0;
             }
-            if (auto c = context.accept; c && c->end <= size_t(data->BufTextLen) &&
+            auto& log = editor.history;
+            if ((context.step < 0 && log.current > 0) ||
+                (context.step > 0 && log.current+1 < log.entries.size()))
+            {
+                log.current = context.step < 0 ? log.current-1 : log.current+1;
+                const auto& saved = log.entries[log.current];
+                editing::Replace(*data,0,data->BufTextLen,saved.text,saved.anchor,saved.caret);
+                context.restored = true;
+            }
+            else if (auto c = context.accept; c && c->end <= size_t(data->BufTextLen) &&
                 c->begin <= c->end && c->caret <= c->insert.size()+size_t(data->BufTextLen)-c->end)
             {
                 int at = int(c->begin+c->caret);
@@ -268,6 +309,18 @@ bool LuaEditor::Draw(std::string& text, float height, const LuaLanguage& languag
     if (consumed) consumed->Down = true;
     ImGui::PopStyleColor(3);
 
+    if (!history.entries.empty())
+    {
+        const int caret = cursor <= text.size() ? int(cursor) : 0;
+        const int anchor = caret == selectionStart ? selectionEnd : selectionStart;
+        if (edited && !input.restored) history.Record(text,anchor,caret);
+        else if (Focused())
+        {
+            auto& current = history.entries[history.current];
+            current.anchor = anchor;
+            current.caret = caret;
+        }
+    }
     if (edited)
     {
         mSource.Highlight(text);
@@ -284,7 +337,7 @@ bool LuaEditor::Draw(std::string& text, float height, const LuaLanguage& languag
     if (edited || previous != cursor)
     {
         choice = 0;
-        suggesting = edited && !input.accept && !navigating;
+        suggesting = edited && !input.restored && !input.accept && !navigating;
     }
     if (suggesting)
     {

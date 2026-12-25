@@ -160,6 +160,26 @@ void RunLuaEditorTests()
     io.AddKeyEvent(ImGuiMod_Ctrl,false);
     frame();
     CHECK(text == "other");
+    auto ctrl = [&](ImGuiKey key) {
+        io.AddKeyEvent(ImGuiMod_Ctrl,true);
+        press(key);
+        io.AddKeyEvent(ImGuiMod_Ctrl,false);
+        frame();
+    };
+    const auto large = "a\n"+std::string(1200,'b')+"\n日本語";
+    open(large,0);
+    ctrl(ImGuiKey_A);
+    press(ImGuiKey_Tab);
+    CHECK(text.size() == large.size()+12);
+    ctrl(ImGuiKey_Z);
+    CHECK(text == large);
+    ctrl(ImGuiKey_Y);
+    CHECK(text.size() == large.size()+12);
+    ctrl(ImGuiKey_Z);
+    io.AddInputCharactersUTF8("新規");
+    frame();
+    ctrl(ImGuiKey_Y);
+    CHECK(text == "新規");
     for (bool mac : {false,true})
     {
         io.ConfigMacOSXBehaviors = mac;
