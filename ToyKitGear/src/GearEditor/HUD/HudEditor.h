@@ -62,6 +62,8 @@ private:
     void AddSlot();
     void RefreshTextures();
     void ImageInspector(HudSlotDesc& slot);
+    void MenuItems(std::vector<HudMenuItem>& items, bool pause);
+    void MenuInspector(HudSlotDesc& slot);
     void WidgetInspector(HudSlotDesc& slot);
     std::vector<std::string> fonts;
     std::vector<std::string> textures;

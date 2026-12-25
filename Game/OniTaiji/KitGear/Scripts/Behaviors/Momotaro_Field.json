@@ -1,4 +1,14 @@
 {
   "version": 1,
-  "id": "OniTaiji.Momotaro.Field"
+  "id": "OniTaiji.Momotaro.Field",
+  "requiredActions": [
+    "ToyKit.Move",
+    "ToyKit.Jump",
+    "ToyKit.SelectTarget",
+    "ToyKit.ReleaseTarget",
+    "OniTaiji.Momotaro.Heal",
+    "ToyKit.Melee",
+    "ToyKit.FireProjectile"
+  ],
+  "defaults": {}
 }

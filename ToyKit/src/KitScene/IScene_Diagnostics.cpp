@@ -53,6 +53,7 @@ void IScene::InspectLayout(SceneDiagnostics& report, const SceneLayoutDesc* layo
         }
         for (const auto& p : layout->npcs)
         {
+            if (layout->staging && layout->staging->Contains(p.targetId)) continue;
             if (!NPCs().contains(p.type))
             {
                 missing(p.type, "NPC");
@@ -144,6 +145,21 @@ HudLayoutDesc IScene::InspectHud(SceneDiagnostics& report, const HudLayoutDesc* 
         }
     }
     report.CheckHud(hud, mHud);
+    auto checkItems = [&](const std::vector<HudMenuItem>& items) {
+        for (const auto& item : items)
+        {
+            if (item.event.empty()) continue;
+            try
+            {
+                const auto* event = mEvents->Registry().Find(item.event);
+                if (!event) throw std::invalid_argument("Unknown menu event: " + item.event);
+                event->ValidatePayload({});
+            }
+            catch (const std::exception& e) { report.Report(report.hudFile, item.label, e.what()); }
+        }
+    };
+    checkItems(hud.pauseItems);
+    for (const auto& slot : hud.slots) if (slot.menu) checkItems(slot.menu->items);
     auto checkCaptures = [&](auto&& self, const std::vector<HudSlotDesc>& slots) -> void {
         for (const auto& slot : slots)
         {

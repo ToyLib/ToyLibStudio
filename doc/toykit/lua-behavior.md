@@ -6,7 +6,7 @@ Character Designer で書く StateBehavior の関数は [Lua API リファレン
 
 [StarRelay の Welcome](../../Game/StarRelay/Scripts/Behaviors/Welcome.lua) では StateGraph の Behavior から `ctx:request("ToyKit.Idle")` のように登録済みの Action を要求する。[生成済みの型情報](../../Game/StarRelay/Generated/BehaviorAPI.lua) で利用可能な Action を確認できる。
 
-[OniTaiji の Momotaro](../examples/onitaiji-player.md) は入力、技、演出まで C++ で実装している。[NPC と Enemy](../examples/onitaiji-npc.md) は Lua から ctx:trait(key) で設定を読み、ctx:canSee() と ctx:distance() で標的の視認と水平距離を調べる。標的が無効なら距離は nil。
+[OniTaiji の Momotaro](../examples/onitaiji-player.md) は Lua で入力を判定し、C++ の Action で技や演出を実行する。[NPC と Enemy](../examples/onitaiji-npc.md) は Lua から ctx:trait(key) で設定を読み、ctx:canSee() と ctx:distance() で標的の視認と水平距離を調べる。標的が無効なら距離は nil。
 
 [Territorial](../../ToyKit/Assets/Behaviors/Territorial.lua) は `ctx:offsetDistance()` で自分から出現地点まで、`ctx:targetHomeDistance()` で標的から自分の出現地点までの水平距離を測る。後者は標的が無効なら `nil` を返す。
 

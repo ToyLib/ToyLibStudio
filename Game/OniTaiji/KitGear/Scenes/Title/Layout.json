@@ -1,4 +1,9 @@
 {
+  "fixedCamera": {"eye": "TitleEye", "target": "TitleTarget"},
+  "markers": [
+    {"id": "TitleEye", "position": [0, 0.5, -3]},
+    {"id": "TitleTarget", "position": [0, 0, 10]}
+  ],
   "background2D": {
     "enabled": false,
     "fit": "Cover",

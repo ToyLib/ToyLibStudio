@@ -5,6 +5,7 @@
 #include "Engine/Core/Application.h"
 #include "Graphics/Sprite/TextSpriteComponent.h"
 #include <algorithm>
+#include "Environment/TimeOfDaySystem.h"
 
 namespace toy::kit {
 
@@ -219,7 +220,30 @@ void HudBindings::UpdateValues()
         if (w && w->type == binding.type)
         {
             binding.update(*w);
+            if (w->gauge && w->gaugeStyle)
+            {
+                const auto& style = *w->gaugeStyle;
+                const float ratio = w->gauge->Ratio();
+                const bool alternate = style.progress ? ratio < 1.f : ratio <= style.threshold;
+                w->gauge->SetColor(alternate ? style.alternateColor : w->color);
+                if (style.progress) w->gauge->SetText(alternate ? style.waiting : style.ready);
+            }
         }
+    }
+    for (const auto& [id, w] : widgets)
+    {
+        if (!w.clockFormat || !w.text || !w.owner.Resolve()) continue;
+        auto* clock = w.owner.Resolve()->GetApp()->GetTimeOfDaySystem();
+        if (!clock) continue;
+        auto text = *w.clockFormat;
+        auto replace = [&](const std::string& token, int value) {
+            const auto digits = (value < 10 ? "0" : "") + std::to_string(value);
+            for (size_t i = 0; (i = text.find(token, i)) != std::string::npos; i += digits.size())
+                text.replace(i, token.size(), digits);
+        };
+        replace("{HH}", clock->GetHour());
+        replace("{mm}", clock->GetMinute());
+        if (w.text->GetText() != text) w.text->SetText(text);
     }
 }
 
@@ -267,6 +291,10 @@ void HudBindings::SyncWidgets()
         auto& w = widgets[id];
         const auto& style = *slot->widget;
         w.color = style.color;
+        w.clockFormat = style.clockFormat;
+        if (w.gauge && w.gaugeStyle && w.gaugeStyle->progress && (!style.gauge || !style.gauge->progress))
+            w.gauge->SetText({});
+        w.gaugeStyle = style.gauge;
         auto* owner = w.owner.Resolve();
         if (!owner)
         {
@@ -318,7 +346,7 @@ void HudBindings::SyncWidgets()
             {
                 w.text->SetText({});
             }
-            w.fixedText = style.text.has_value();
+            w.fixedText = style.text.has_value() || style.clockFormat.has_value();
         }
         else if (slot->type == HudSlotType::Gauge)
         {

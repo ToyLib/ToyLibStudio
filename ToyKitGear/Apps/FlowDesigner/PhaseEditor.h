@@ -132,7 +132,7 @@ struct PhaseEditor
             const auto title = (id == ids.front() ? std::string(Tr("Initial")) + "  /  " : "") + id;
             draw->AddText({x+12,top+9},accent,title.c_str());
             const auto summary = std::string(Tr("Enemy spawners")) + "  " + std::to_string(phase.spawners.size())
-                + "     " + Tr("Talk triggers") + "  " + std::to_string(phase.events.size());
+                + "     " + Tr("Scenario triggers") + "  " + std::to_string(phase.events.size());
             draw->AddText({x+12,top+12+line},palette.detail,summary.c_str());
             draw->PopClipRect();
             float row = top + 20 + 2*line;
@@ -385,7 +385,7 @@ struct PhaseEditor
         ImGui::PopID();
     }
 
-    void TalkTriggers(const std::vector<Entry>& entries)
+    void ScenarioTriggers(const std::vector<Entry>& entries)
     {
         ImGui::PushID(selected.c_str());
         auto& phase = Phases().at(selected);
@@ -395,14 +395,39 @@ struct PhaseEditor
         {
             if (entry.error.empty()) scenarios.push_back(entry.id);
         }
-        Items(phase.events,"events","Talk triggers",
+        Items(phase.events,"events","Scenario triggers",
               {npc,scenarios.empty() ? "" : scenarios.front(),"Player",Tr("Talk")},[&](auto& item) {
-            Pick("NPC",item.target,draft.placements.npcs);
+            const bool automatic = item.startDelay.has_value();
+            if (ImGui::BeginCombo(Label("Start condition"), Tr(automatic ? "Phase start" : "Talk")))
+            {
+                if (ImGui::Selectable(Tr("Talk"), !automatic) && automatic)
+                    item = {npc,item.scenario,"Player",Tr("Talk")};
+                const bool alreadySet = std::ranges::any_of(phase.events, [](const auto& row) {
+                    return row.startDelay.has_value();
+                });
+                ImGui::BeginDisabled(!automatic && alreadySet);
+                if (ImGui::Selectable(Tr("Phase start"), automatic) && !automatic)
+                {
+                    toy::kit::PhaseTalk start;
+                    start.scenario = item.scenario;
+                    start.startDelay = 0.f;
+                    item = std::move(start);
+                }
+                ImGui::EndDisabled();
+                ImGui::EndCombo();
+            }
+            if (item.startDelay)
+            {
+                if (ImGui::InputFloat(Label("Start delay (s)"), &*item.startDelay))
+                    *item.startDelay = std::max(0.f, *item.startDelay);
+            }
+            else Pick("NPC",item.target,draft.placements.npcs);
             Pick("Scenario",item.scenario,scenarios);
             if (ImGui::SmallButton(Label("Open scenario")))
             {
                 openEvent = item.scenario;
             }
+            if (item.startDelay) return;
             ImGui::InputText(Label("Player role"),&item.playerRole);
             ImGui::InputText(Label("Prompt"),&item.prompt);
             float radius = item.radius;

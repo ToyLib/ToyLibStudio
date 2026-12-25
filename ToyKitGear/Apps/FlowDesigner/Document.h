@@ -24,9 +24,16 @@ struct CameraOptions
         std::vector<std::string> markers;
     };
     std::map<std::string, std::vector<std::string>> scenes;
-    std::map<std::string, Actor> actors;
+    using Actors = std::map<std::string, Actor>;
+    Actors actors;
+    std::map<std::string, Actors> casts;
+    const Actors& ActorsFor(const std::string& scene) const
+    {
+        auto it = casts.find(scene);
+        return it == casts.end() ? actors : it->second;
+    }
     static CameraOptions Scan(const fs::path& assets);
-    void ChangeActor(toy::kit::ScenarioCamera& lookAt, const std::string& id) const;
+    void ChangeActor(toy::kit::ScenarioCamera& lookAt, const std::string& id, const std::string& scene = {}) const;
 };
 
 using Entry = toy::kit::ScenarioEntry;

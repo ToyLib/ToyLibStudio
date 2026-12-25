@@ -32,6 +32,7 @@ public:
     bool Draw(LayoutDraft& draft, const GearPaths& paths, IScene& scene, AssetManager& assets)
     {
         bool dirty = BackgroundControls(draft.desc.background2D, paths, scene);
+        dirty |= EditStaging(draft.desc);
         dirty |= EditPostEffect(draft.desc.postEffect, scene.GetPostEffect());
         if (ImGui::CollapsingHeader(Label("Name board")))
         {
@@ -131,6 +132,56 @@ public:
     }
 
 private:
+    static bool EditStaging(SceneLayoutDesc& layout)
+    {
+        if (!ImGui::CollapsingHeader(Label("Dialogue staging"))) return false;
+        bool changed = false;
+        auto pick = [&](const char* label, std::string& value, const auto& rows, auto member) {
+            if (!ImGui::BeginCombo(Label(label), value.c_str())) return;
+            for (const auto& row : rows)
+            {
+                const auto& id = row.*member;
+                if (!id.empty() && ImGui::Selectable(id.c_str(), id == value))
+                {
+                    value = id;
+                    changed = true;
+                }
+            }
+            ImGui::EndCombo();
+        };
+        bool fixed = layout.fixedCamera.has_value();
+        ImGui::BeginDisabled(layout.staging.has_value());
+        if (ImGui::Checkbox(Label("Fixed camera"), &fixed))
+        {
+            if (fixed) layout.fixedCamera.emplace();
+            else layout.fixedCamera.reset();
+            changed = true;
+        }
+        ImGui::EndDisabled();
+        if (fixed)
+        {
+            pick("Opening eye", layout.fixedCamera->eye, layout.markers, &MarkerDesc::id);
+            pick("Opening target", layout.fixedCamera->target, layout.markers, &MarkerDesc::id);
+            return changed;
+        }
+        bool enabled = layout.staging.has_value();
+        if (ImGui::Checkbox(Label("Stage two actors"), &enabled))
+        {
+            if (enabled) layout.staging.emplace();
+            else layout.staging.reset();
+            changed = true;
+        }
+        if (!enabled) return changed;
+        auto& s = *layout.staging;
+        pick("First role", s.first, layout.npcs, &PlacementDesc::targetId);
+        pick("Second role", s.second, layout.npcs, &PlacementDesc::targetId);
+        pick("Opening eye", s.eye, layout.markers, &MarkerDesc::id);
+        pick("Opening target", s.target, layout.markers, &MarkerDesc::id);
+        changed |= ImGui::DragFloat(Label("Camera duration (s)"), &s.duration, .05f, 0, 60, "%.2f", ImGuiSliderFlags_AlwaysClamp);
+        ImGui::TextWrapped("%s", Tr("Choose two NPC target IDs. Set each character in the placement inspector."));
+        return changed;
+    }
+
     TerrainEditor terrainEditor;
     std::optional<PostEffectPlayback> previewPost;
 

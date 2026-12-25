@@ -1,0 +1,82 @@
+{
+  "agent": {
+    "detectionDistance": 37.5,
+    "policy": "Nearest",
+    "switchCooldownSec": 1.5
+  },
+  "id": "Cactoro",
+  "initial": "Patrol",
+  "states": [
+    {
+      "behavior": "ToyKit.Preset.Wander",
+      "id": "Patrol",
+      "implementation": "Lua",
+      "parameterSchema": "ToyKit.Preset.Wander",
+      "parameters": {
+        "radius": 4.0
+      }
+    },
+    {
+      "behavior": "OniTaiji.Cactoro.Battle",
+      "id": "Battle",
+      "implementation": "Lua",
+      "parameterSchema": "ToyKit.Battle",
+      "parameters": {
+        "approachOnAttack": 0.0,
+        "attackCooldownSec": 1.0,
+        "attackRange": 4.0,
+        "disengageDistance": 37.5,
+        "lowHpRatio": 0.4,
+        "lowHpRetreatChance": 0.9,
+        "maxApproach": 2.5,
+        "moveSpeed": 8.0,
+        "observeSec": 1.0,
+        "retreatChance": 0.55,
+        "retreatSec": 1.5,
+        "retreatSpeed": 6.0,
+        "strafeAfterObserveChance": 0.6,
+        "strafeSec": 0.8,
+        "strafeSpeed": 3.0
+      }
+    },
+    {
+      "behavior": "OniTaiji.Cactoro.Return",
+      "id": "Return",
+      "implementation": "Lua"
+    },
+    {
+      "behavior": "ToyKit.Inactive",
+      "id": "Dead",
+      "implementation": "C++"
+    }
+  ],
+  "transitions": [
+    {
+      "condition": "ToyKit.Defeated",
+      "from": "*",
+      "operation": "Reset",
+      "to": "Dead"
+    },
+    {
+      "condition": "ToyKit.Attacked",
+      "from": "Patrol",
+      "to": "Battle"
+    },
+    {
+      "condition": "ToyKit.TargetSeen",
+      "from": "Patrol",
+      "to": "Battle"
+    },
+    {
+      "condition": "ToyKit.TargetLost",
+      "from": "Battle",
+      "to": "Return"
+    },
+    {
+      "event": "Cactoro.Arrived",
+      "from": "Return",
+      "to": "Patrol"
+    }
+  ],
+  "version": 1
+}

@@ -311,6 +311,42 @@ void EnvironmentDefaults()
     CHECK(EncodeEnvironment(copy) == json);
 }
 
+void DialogueStagingSettings()
+{
+    const auto file = std::filesystem::path(__FILE__).parent_path().parent_path().parent_path() /
+                      "Game/OniTaiji/KitGear/Scenes/Prologue/Layout.json";
+    const auto document = LoadSceneLayout(file.string());
+    CHECK(document && document->desc.staging);
+    auto layout = document->desc;
+    auto& stage = *layout.staging;
+    CHECK(stage.first == "Momotaro" && stage.second == "Master" && stage.duration == 1.f);
+    std::swap(layout.npcs[0].type, layout.npcs[1].type);
+    CHECK(ParseSceneLayout(SceneLayoutJson(layout)) == layout);
+    auto reject = [&](DialogueStaging invalid) {
+        auto copy = layout;
+        copy.staging = invalid;
+        try { SceneLayoutJson(copy); CHECK(false); }
+        catch (const std::invalid_argument&) {}
+    };
+    auto invalid = stage;
+    invalid.second = stage.first;
+    reject(invalid);
+    invalid = stage;
+    invalid.eye = "Missing";
+    reject(invalid);
+    invalid = stage;
+    invalid.duration = -1.f;
+    reject(invalid);
+    const auto env = ParseEnvironment(R"({"postEffect":{"type":"Sepia","intensity":0.5}})");
+    CHECK(env.postEffect && env.postEffect->type == toy::PostEffectType::Sepia);
+    CHECK(ParseEnvironment(EnvironmentJson(env)) == env);
+    for (auto value : {R"({"type":"Unknown","intensity":1})", R"({"type":"Sepia","intensity":2})"})
+    {
+        try { ParseEnvironment(std::string("{\"postEffect\":") + value + "}"); CHECK(false); }
+        catch (const std::invalid_argument&) {}
+    }
+}
+
 void EnvironmentSkies()
 {
     using toy::kit::detail::EncodeEnvironment;
@@ -426,6 +462,7 @@ void RunEnvironmentTests()
     SceneAudioFiles();
     EnvironmentPresets();
     EnvironmentDefaults();
+    DialogueStagingSettings();
     EnvironmentSkies();
     CodeEnvironmentValidation();
     EnvironmentFog();

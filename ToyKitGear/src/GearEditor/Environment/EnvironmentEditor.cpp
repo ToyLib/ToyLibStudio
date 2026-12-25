@@ -71,6 +71,26 @@ void EditEnvironment(SceneEnvironment& env, TimeOfDaySystem& clock)
     bool changed = ImGui::Checkbox(Label("Running"), &d.time.running);
     ImGui::SetItemTooltip("%s", Tr("Advances in-game time. When off, time stays where it is."));
     bool setClock = false;
+    if (ImGui::CollapsingHeader(Label("Post Effect")))
+    {
+        bool enabled = d.postEffect.has_value();
+        if (ImGui::Checkbox(Label("Override stage effect"), &enabled))
+        {
+            if (enabled) d.postEffect.emplace();
+            else d.postEffect.reset();
+            changed = true;
+        }
+        if (d.postEffect)
+        {
+            int type = static_cast<int>(d.postEffect->type);
+            if (ImGui::Combo(Label("Effect type"), &type, PostEffectNames, IM_ARRAYSIZE(PostEffectNames)))
+            {
+                d.postEffect->type = static_cast<PostEffectType>(type);
+                changed = true;
+            }
+            changed |= ImGui::SliderFloat(Label("Effect intensity"), &d.postEffect->intensity, 0, 1, "%.2f", ImGuiSliderFlags_AlwaysClamp);
+        }
+    }
     if (ImGui::CollapsingHeader(Label("Time & weather"), ImGuiTreeNodeFlags_DefaultOpen))
     {
         int minutes = d.time.hour * 60 + d.time.minute;

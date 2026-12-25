@@ -117,7 +117,9 @@ void SceneViewer::Session::Rows()
                                      (g.kind == LayoutDraft::Particle && !owner->Particles().contains(type)) ||
                                      (g.kind == LayoutDraft::Static && !owner->StaticObjects().contains(type)) ||
                                      (g.kind == LayoutDraft::Companion && !owner->Companions().contains(type)) ||
-                                     (g.kind == LayoutDraft::NPC && !owner->NPCs().contains(type)) ||
+                                     (g.kind == LayoutDraft::NPC && !owner->NPCs().contains(type) &&
+                                      !(draft.desc.staging && draft.desc.staging->Contains(r.Placement()->targetId) &&
+                                        (owner->Players().contains(type) || owner->CharacterNames().contains(type)))) ||
                                      (g.kind == LayoutDraft::Enemy && !owner->Enemies().contains(g.name));
                 char text[192];
                 std::snprintf(text, sizeof(text), "%c %02zu  %s###row",

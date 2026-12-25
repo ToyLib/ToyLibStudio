@@ -47,6 +47,7 @@ void List(std::vector<HudSlotDesc>& slots, std::string& selected, ParentChange& 
     {
         ImGui::PushID(slot.id.c_str());
         std::string title = slot.id;
+        if (slot.menu) title += Tr(" (menu)");
         if (slot.type == HudSlotType::Image)
         {
             title += Tr("   [Image ") + std::to_string(slot.drawOrder) + "]";
@@ -267,7 +268,7 @@ bool HudEditor::Reparent(std::string id, std::string parentID, const UIRect& scr
     if (!parentID.empty())
     {
         auto* parent = Find(hud.slots, parentID);
-        if (!parent || !parent->CanParent() || parent == &slot || Find(slot.children, parentID))
+        if (slot.menu || !parent || !parent->CanParent() || parent == &slot || Find(slot.children, parentID))
         {
             failed = true;
             status = Tr("Choose a parent outside the selected subtree.");
@@ -433,6 +434,12 @@ void HudEditor::DrawContents(const UIRect& screen, bool shared)
     {
         return;
     }
+    if (ImGui::CollapsingHeader(Label("Pause menu items")))
+    {
+        ImGui::PushID("pause");
+        MenuItems(hud.pauseItems, true);
+        ImGui::PopID();
+    }
     ImGui::TextDisabled("%s", Tr("Drag a box to move. Drag its handles to resize."));
     ImGui::SeparatorText(Tr("Slots"));
     ParentChange change;
@@ -561,7 +568,9 @@ void HudEditor::DrawContents(const UIRect& screen, bool shared)
         pair(Label("Padding R/B"), style.end, 0);
         ImGui::Separator();
     }
-    if (slot->type == HudSlotType::Panel || slot->type == HudSlotType::Text || slot->type == HudSlotType::Gauge)
+    if (slot->type == HudSlotType::Panel && parent.empty() && slot->children.empty() && !slot->widget)
+        MenuInspector(*slot);
+    if (!slot->menu && (slot->type == HudSlotType::Panel || slot->type == HudSlotType::Text || slot->type == HudSlotType::Gauge))
     {
         WidgetInspector(*slot);
     }

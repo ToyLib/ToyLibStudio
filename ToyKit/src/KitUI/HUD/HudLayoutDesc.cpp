@@ -1,5 +1,6 @@
 #include "../../ProjectDefaultsJson.h"
 #include "KitUI/HUD/HudLayoutDesc.h"
+#include "KitEvent/EventDesc.h"
 #include "../../JsonKeys.h"
 #include "../../JsonDocument.h"
 #include "Engine/Core/Application.h"
@@ -60,6 +61,31 @@ Vector2 Pair(const Json& value)
     return v;
 }
 
+std::vector<HudMenuItem> ReadMenuItems(const Json& items)
+{
+    if (!items.is_array()) throw std::runtime_error("Expected HUD menu items");
+    std::vector<HudMenuItem> result;
+    for (const auto& item : items)
+    {
+        detail::CheckKeys(item, {"label", "event", "question"});
+        result.push_back({item.at("label"), item.value("event", ""), item.value("question", "")});
+    }
+    return result;
+}
+
+Json WriteMenuItems(const std::vector<HudMenuItem>& items)
+{
+    Json result = Json::array();
+    for (const auto& item : items)
+    {
+        Json row{{"label", item.label}};
+        if (!item.event.empty()) row["event"] = item.event;
+        if (!item.question.empty()) row["question"] = item.question;
+        result.push_back(std::move(row));
+    }
+    return result;
+}
+
 HudWidgetStyle ReadWidget(const Json& data, const HudSlotDesc& slot)
 {
     auto invalid = [&] { throw std::runtime_error("Invalid HUD widget: " + slot.id); };
@@ -67,8 +93,19 @@ HudWidgetStyle ReadWidget(const Json& data, const HudSlotDesc& slot)
     {
         invalid();
     }
-    detail::CheckKeys(data, {"color", "alpha", "text", "font", "fontSize"});
+    detail::CheckKeys(data, {"color", "alpha", "text", "font", "fontSize", "clockFormat", "gauge"});
     HudWidgetStyle style;
+    if (data.contains("clockFormat")) style.clockFormat = data.at("clockFormat").get<std::string>();
+    if (data.contains("gauge"))
+    {
+        const auto& settings = data.at("gauge");
+        detail::CheckKeys(settings, {"threshold", "alternateColor", "progress", "waiting", "ready"});
+        const auto& rgb = settings.at("alternateColor");
+        if (!rgb.is_array() || rgb.size() != 3 || !rgb[0].is_number() || !rgb[1].is_number() ||
+            !rgb[2].is_number() || (settings.contains("threshold") && !settings.at("threshold").is_number())) invalid();
+        style.gauge = HudGaugeStyle{settings.value("threshold", .3f), Vector3(rgb[0], rgb[1], rgb[2]),
+                                    settings.value("progress", false), settings.value("waiting", ""), settings.value("ready", "")};
+    }
     if (data.contains("color"))
     {
         const auto& rgb = data.at("color");
@@ -128,7 +165,7 @@ std::vector<HudSlotDesc> ReadSlots(const Json& items)
         slot.id = Id(item);
         detail::CheckKeys(item, {"id", "type", "layout", "texture", "captureId", "capturePreset", "nineSlice",
                                  "drawOrder", "showBackground", "showBorder", "padding", "textOffset",
-                                 "widget", "label", "children"});
+                                 "widget", "label", "children", "menu"});
         try
         {
             slot.type = Decode<HudSlotType>(item.at("type").get<std::string>(), types);
@@ -228,6 +265,20 @@ std::vector<HudSlotDesc> ReadSlots(const Json& items)
             if (item.contains("textOffset"))
             {
                 style.textOffset = Pair(item.at("textOffset"));
+            }
+        }
+        if (item.contains("menu"))
+        {
+            const auto& data = item.at("menu");
+            detail::CheckKeys(data, {"buttons", "items"});
+            auto& menu = slot.menu.emplace();
+            menu.items = ReadMenuItems(data.at("items"));
+            for (const auto& name : data.at("buttons").get<std::vector<std::string>>())
+            {
+                size_t i = 0;
+                while (i < static_cast<size_t>(Button::Count) && name != InputName(Button(i))) ++i;
+                if (i == static_cast<size_t>(Button::Count)) throw std::runtime_error("Unknown HUD button: " + name);
+                menu.buttons.push_back(Button(i));
             }
         }
         if (item.contains("widget"))
@@ -342,11 +393,28 @@ Json WriteSlots(const std::vector<HudSlotDesc>& slots)
                 entry["textOffset"] = {style.textOffset.x, style.textOffset.y};
             }
         }
+        if (slot.menu)
+        {
+            auto& menu = entry["menu"];
+            menu["items"] = WriteMenuItems(slot.menu->items);
+            for (auto button : slot.menu->buttons) menu["buttons"].push_back(InputName(button));
+        }
         if (slot.widget)
         {
             const auto& w = *slot.widget;
             // 空のオブジェクトも標準部品の生成指定。枠だけの場合はキーを作らない。
             auto& data = entry["widget"] = Json::object();
+            if (w.clockFormat) data["clockFormat"] = *w.clockFormat;
+            if (w.gauge)
+            {
+                const auto& g = *w.gauge;
+                auto& settings = data["gauge"];
+                settings["alternateColor"] = {g.alternateColor.x, g.alternateColor.y, g.alternateColor.z};
+                settings["threshold"] = g.threshold;
+                if (g.progress) settings["progress"] = true;
+                if (!g.waiting.empty()) settings["waiting"] = g.waiting;
+                if (!g.ready.empty()) settings["ready"] = g.ready;
+            }
             if (w.color != widgetDefaults.color)
             {
                 data["color"] = {w.color.x, w.color.y, w.color.z};
@@ -405,6 +473,13 @@ static void ValidateSlots(const HudLayoutDesc& hud)
 {
     const HudWidgetStyle widgetDefaults;
     std::set<std::string> ids;
+    std::set<Button> triggers;
+    auto validateItem = [](const HudMenuItem& item, bool pause) {
+        if (item.label.empty() || (pause && item.event.empty()) || (!pause && !item.question.empty()) ||
+            (!item.event.empty() && !EventDesc::ValidName(item.event)))
+            throw std::runtime_error("Invalid HUD menu item: " + item.label);
+    };
+    for (const auto& item : hud.pauseItems) validateItem(item, true);
     auto visit = [&](auto&& self, const HudSlotDesc& slot) -> void {
         if (slot.id.empty())
         {
@@ -432,11 +507,29 @@ static void ValidateSlots(const HudLayoutDesc& hud)
         {
             throw std::runtime_error("Invalid HUD slot: " + slot.id);
         }
+        if (slot.menu)
+        {
+            if (slot.type != HudSlotType::Panel || slot.widget || !slot.children.empty() ||
+                slot.menu->items.empty() || slot.menu->buttons.empty() ||
+                std::ranges::none_of(hud.slots, [&](const auto& root) { return &root == &slot; }))
+                throw std::runtime_error("Menu requires an empty root panel, buttons and items: " + slot.id);
+            for (auto button : slot.menu->buttons)
+                if (button >= Button::Count || !triggers.insert(button).second)
+                    throw std::runtime_error("Invalid or duplicate menu button: " + slot.id);
+            for (const auto& item : slot.menu->items) validateItem(item, false);
+        }
         if (slot.widget)
         {
             const auto& style = *slot.widget;
             auto invalid = [&] { throw std::runtime_error("Invalid HUD widget: " + slot.id); };
             auto unit = [](float v) { return v >= 0 && v <= 1; };
+            if (style.clockFormat && (slot.type != HudSlotType::Text || style.text || style.clockFormat->empty())) invalid();
+            if (style.gauge)
+            {
+                const auto& g = *style.gauge;
+                const auto& c = g.alternateColor;
+                if (slot.type != HudSlotType::Gauge || !unit(g.threshold) || !unit(c.x) || !unit(c.y) || !unit(c.z)) invalid();
+            }
             if (slot.type == HudSlotType::Image || slot.type == HudSlotType::MessageBox ||
                 (style.text && slot.type != HudSlotType::Text) || (style.alpha != widgetDefaults.alpha && slot.type != HudSlotType::Panel) ||
                 (slot.type == HudSlotType::Panel && (style.font != widgetDefaults.font || style.fontSize != widgetDefaults.fontSize)) ||
@@ -506,12 +599,13 @@ void ValidateHudLayout(const HudLayoutDesc& hud)
 
 static HudLayoutDesc DecodeHudLayout(const Json& data, bool prototype)
 {
-    detail::CheckKeys(data, {"version", "id", "slots"});
+    detail::CheckKeys(data, {"version", "id", "slots", "pauseItems"});
     if ((!prototype || data.contains("version")) && data.at("version") != 1)
     {
         throw std::runtime_error("Unsupported HUD version");
     }
     HudLayoutDesc hud;
+    if (data.contains("pauseItems")) hud.pauseItems = ReadMenuItems(data.at("pauseItems"));
     hud.id = prototype ? data.value("id", hud.id) : Id(data);
     if (!prototype || data.contains("slots"))
     {
@@ -621,7 +715,9 @@ static Json EncodeHudLayout(const HudLayoutDesc& hud, bool prototype = false)
     {
         ValidateHudLayout(hud);
     }
-    return {{"version", 1}, {"id", hud.id}, {"slots", WriteSlots(hud.slots)}};
+    Json data{{"version", 1}, {"id", hud.id}, {"slots", WriteSlots(hud.slots)}};
+    if (!hud.pauseItems.empty()) data["pauseItems"] = WriteMenuItems(hud.pauseItems);
+    return data;
 }
 
 Json detail::EncodeHudDefaults(const HudLayoutDesc& hud)

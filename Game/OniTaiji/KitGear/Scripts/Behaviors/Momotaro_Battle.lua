@@ -1,5 +1,4 @@
 -- 戦闘中の Momotaro の入力を Action の要求に変換する。技を実行できるかは各 Action が判定する。
--- C++ 版は src/MomotaroBehavior.cpp の MomotaroBattle。
 ---@type StateBehavior
 local MomotaroBattle = {}
 

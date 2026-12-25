@@ -4,6 +4,7 @@
 #include "KitUI/HUD/HudWidgets.h"
 #include "Graphics/Sprite/TextSpriteComponent.h"
 #include "UI/MessageBoxActor.h"
+#include "UI/ConfirmDialogActor.h"
 #include "UI/UIStack.h"
 #include "Asset/AssetManager.h"
 #include "Graphics/Sprite/NineSliceSpriteComponent.h"
@@ -23,6 +24,57 @@ std::string IScene::ButtonLabel(Button button) const
 {
     const auto* input = mApp->GetInputSystem();
     return input ? input->ButtonLabel(button) : std::string{};
+}
+
+void IScene::EmitHudEvent(const std::string& event)
+{
+    // 編集中や外部で変更された HUD の不正なイベントでゲームを停止させない。
+    try { EmitSignal(event); }
+    catch (const std::exception& e) { toy::LogError("HUD %s: %s", event.c_str(), e.what()); }
+}
+
+bool IScene::OpenHudMenu(const InputState& input)
+{
+    for (const auto& slot : mHud.Layout().slots)
+    {
+        if (!slot.menu || !std::ranges::any_of(slot.menu->buttons, [&](Button b) { return input.Pressed(b); }))
+            continue;
+        if (!mHudMenu) mHudMenu = CreateActor<ChoiceListActor>(StandardUI::Menu());
+        auto layout = slot.layout;
+        layout.size.y = 0; // 高さは項目数に追従する。
+        mHudMenu->SetListLayout(layout);
+        std::vector<std::string> labels;
+        for (const auto& item : slot.menu->items) labels.push_back(item.label);
+        mHudMenu->Show(labels, [this, items = slot.menu->items](int index) {
+            if (index >= 0 && size_t(index) < items.size() && !items[index].event.empty())
+                EmitHudEvent(items[index].event);
+        });
+        return true;
+    }
+    return false;
+}
+
+std::vector<PauseMenuItem> IScene::GetPauseMenuItems()
+{
+    std::vector<PauseMenuItem> result;
+    for (const auto& item : mHud.Layout().pauseItems)
+    {
+        auto emit = [this, event = item.event] { EmitHudEvent(event); };
+        if (item.question.empty())
+        {
+            result.push_back({item.label, emit});
+            continue;
+        }
+        if (!mHudConfirm)
+        {
+            ConfirmDialogActor::Desc desc;
+            desc.font = StandardFont();
+            desc.pauseGame = true;
+            mHudConfirm = CreateActor<ConfirmDialogActor>(desc);
+        }
+        result.push_back(ConfirmedPauseItem(*mHudConfirm, item.label, item.question, emit));
+    }
+    return result;
 }
 
 bool IScene::ShowResult(const ResultDesc& desc)

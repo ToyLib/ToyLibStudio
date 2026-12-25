@@ -15,7 +15,7 @@
 #include "ToyKit.h"
 #include "../../ToyKitGear/Apps/ProjectileDesigner/Editor.h"
 #include "../../Game/OniTaiji/src/FireBall.h"
-#include "../../Game/OniTaiji/src/CastActor.h"
+#include "KitScene/CastActor.h"
 #include "KitScene/SceneAudio.h"
 #include "KitCharacter/CharacterFactory.h"
 #include "KitCharacter/CombatSettings.h"
@@ -59,7 +59,13 @@ void CheckPlayerCombat(toy::Application& app)
         using FieldSceneBase::PlayerRuntime;
         using FieldSceneBase::mPlayer;
         using FieldSceneBase::mMagic;
-        using FieldSceneBase::mConfirm;
+        toy::ConfirmDialogActor* MakePauseDialog()
+        {
+            toy::ConfirmDialogActor::Desc desc;
+            desc.font = StandardFont();
+            desc.pauseGame = true;
+            return CreateActor<toy::ConfirmDialogActor>(desc);
+        }
     } field;
     const auto layout = ParseHudLayout(R"({"version":1,"id":"Combat","slots":[
         {"id":"PlayerHP","type":"Gauge","widget":{},"layout":{"size":[200,20]}},
@@ -95,12 +101,13 @@ void CheckPlayerCombat(toy::Application& app)
     // HUD がない間にも詠唱でき、停止中は発動と自然回復を進めない。
     field.mPlayer->ReceiveHit({{"damage", 70}});
     cast();
-    field.mConfirm->Show("Pause", [](bool) {});
+    auto* pauseDialog = field.MakePauseDialog();
+    pauseDialog->Show("Pause", [](bool) {});
     CHECK(app.GetUIStack()->IsGamePaused());
     field.Tick(1);
     CHECK(field.mPlayer->GetStatus()->hp == 30 && previous.lock()->pool.Value() == 75);
     CHECK(previous.lock()->cooldown.Progress() == 0);
-    field.mConfirm->Hide();
+    pauseDialog->Hide();
     field.Hud().SetLayout(layout, root);
     field.Tick(.5f);
     CHECK(states.Current() == "Field");
@@ -213,7 +220,7 @@ void CheckPlayerSkills(toy::Application& app)
 }
 
 // Compare the requests before actual Actions can consume MP or change the target.
-void CheckPlayerInputParity(const toy::AssetManager& assets, toy::kit::Character& body, const toy::kit::CharacterDesc& player)
+void CheckPlayerInputRequests(const toy::AssetManager& assets, toy::kit::Character& body, const toy::kit::CharacterDesc& player)
 {
     namespace rt = toy::kit::runtime;
     using toy::Button;
@@ -270,7 +277,6 @@ void CheckPlayerInputParity(const toy::AssetManager& assets, toy::kit::Character
     for (const auto* state : {"Field", "Battle"})
     {
         toy::kit::character::StateDefinition row{state, std::string("OniTaiji.Momotaro.") + state, {}, {}};
-        auto native = registry.Create(row, player.id);
         row.implementation = "Lua";
         auto script = registry.Create(row, player.id);
         CHECK(script->PrepareEnter().empty());
@@ -296,9 +302,6 @@ void CheckPlayerInputParity(const toy::AssetManager& assets, toy::kit::Character
             }
 
             log.clear();
-            native->Input(ctx, input);
-            CHECK(log == expected);
-            log.clear();
             script->Input(ctx, input);
             CHECK(script->Diagnostic().empty() && log == expected);
         };
@@ -318,7 +321,7 @@ void CheckPlayerInputParity(const toy::AssetManager& assets, toy::kit::Character
     }
 }
 
-void CheckPlayerDesigner(toy::Application& app, bool lua)
+void CheckPlayerDesigner(toy::Application& app, bool draft)
 {
     using namespace toy::kit::character;
     using namespace character_designer;
@@ -327,7 +330,7 @@ void CheckPlayerDesigner(toy::Application& app, bool lua)
     BehaviorIndex index;
     index.Refresh(game);
     auto graph = index.Effective(momotaro);
-    // 保存済みの割り当てを変えず、両ステートを C++ と Lua でそれぞれ試す。
+    // 保存済みの Lua と Designer で複製した下書きの両方を試す。
     BehaviorDraft edits;
     auto registry = rt::CharacterRegistry::ForProject(game.game, momotaro);
     for (auto& row : graph.states)
@@ -336,9 +339,8 @@ void CheckPlayerDesigner(toy::Application& app, bool lua)
         {
             continue;
         }
-        row.behavior = "OniTaiji.Momotaro." + row.id;
-        row.implementation = lua ? "Lua" : "C++";
-        if (!lua)
+        CHECK(row.behavior == "OniTaiji.Momotaro." + row.id && row.implementation == "Lua");
+        if (!draft)
         {
             continue;
         }
@@ -347,9 +349,9 @@ void CheckPlayerDesigner(toy::Application& app, bool lua)
         row.behavior = id;
     }
     RuntimePreview test(app, game, momotaro, graph, momotaro, Vector3(0,0,2), {}, false, &edits);
-    if (lua)
+    if (!draft)
     {
-        CheckPlayerInputParity(*app.GetAssetManager(), test.Body(), momotaro);
+        CheckPlayerInputRequests(*app.GetAssetManager(), test.Body(), momotaro);
     }
     // 床のないプレビューで飛行中も射手と標的の高さを固定する。
     if (auto* gravity = test.Body().GetActorHandle().Resolve()->GetComponent<toy::GravityComponent>())
@@ -434,7 +436,7 @@ void CheckPlayerDesigner(toy::Application& app, bool lua)
     CHECK(test.Body().IsHitStopping());
     test.ProcessInput(toy::InputState::FromPressed({toy::Button::B}));
     CHECK(!test.Body().IsTargetLocked() && test.Body().IsAttacking());
-    CHECK(test.lastAction.find("ToyKit.ReleaseTarget  /  Started") != std::string::npos);
+    CHECK(test.lastAction.find(std::string("ToyKit.ReleaseTarget  /  ") + toy::kit::gear::Tr("Started")) != std::string::npos);
     app.GetActorManager()->Update(.016f, false);
     CHECK(app.GetCameraManager()->GetActiveCamera() == test.Body().GetOrbitCamera());
     renderer->SetViewMatrix(view);
@@ -746,7 +748,7 @@ void CheckFighters(toy::Application& app)
     };
     {
         Project game{"Game/OniTaiji"};
-        RuntimePreview test(app, game, enemy, rt::CharacterRegistry::ForProject(game.game, enemy).nativeGraphs.at(enemy.id),
+        RuntimePreview test(app, game, enemy, rt::ReadDefinition(game.game / "KitGear/StateGraphs/Cactoro.json"),
                             player, Vector3(0, 0, 6));
         const auto& states = test.Machine();
         CHECK(states.Current() == "Patrol");
@@ -1069,7 +1071,7 @@ void CheckRuntimeNPC(toy::Application& app)
         toy::kit::TargetHandle handle;
         {
             const Vector3 pos(1, 0, 3);
-            onitaiji::CastActor cast(&app, MakeNPCCreateInfo(load(id)), pos);
+            toy::kit::CastActor cast(&app, MakeNPCCreateInfo(load(id)), pos);
             handle = cast.GetBody().GetTargetHandle();
             cast.Update(.016f);
             CHECK(!cast.GetBehavior() && handle.Resolve() == &cast.GetBody());
@@ -1809,7 +1811,9 @@ void CheckCharacterLights(toy::Application& app)
     const auto& registered = app.GetRenderer()->GetLightingManager()->GetPointLights();
     const auto initial = registered.size();
     {
-        const auto master = character::ReadCharacter("Game/OniTaiji/KitGear/Characters/Master.json");
+        auto master = character::ReadCharacter("Game/OniTaiji/KitGear/Characters/Master.json");
+        // 移動に追従する真下向きのライトをテスト用に設定する。
+        master.appearance.lights.at(0).light.position = Vector3(0, 5, 0);
         Character body(&app, character::MakeNPCCreateInfo(master));
         body.SetPosition(Vector3(2, 3, 4));
         auto* spot = body.GetActorHandle().Resolve()->GetComponent<toy::SpotLightComponent>();
@@ -2797,6 +2801,10 @@ void CheckFieldBoundary(toy::Application& app)
         Character* player = nullptr;
         void DefineWorld() override
         {
+            // 本編の HUD 編集に依存せず、カメラの生成と再読み込みを検証する。
+            SetHudLayout(ParseHudLayout(R"({"version":1,"id":"Snow","slots":[
+                {"id":"View","type":"Image","capturePreset":"PlayerCamera","layout":{"size":[320,180]}}
+            ]})"));
             auto& playerView = RegisterSceneCapture("PlayerCamera");
             CHECK(playerView.material == toy::SurfaceMode::Monitor); // project overrides standard
             for (const char* id : {"Mirror", "Water", "Monitor", "RearView", "MiniMap"})

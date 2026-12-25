@@ -2,8 +2,6 @@
 #include "Asset/AssetManager.h"
 #include "Momotaro.h"
 #include "CharacterStatus.h"
-#include "MomotaroBehavior.h"
-#include "KitCharacter/StateMachinePresets.h"
 #include "FireBall.h"
 #include "KitProjectile/ProjectileEffect.h"
 #include "KitCore/Audio.h"
@@ -230,40 +228,6 @@ std::weak_ptr<const toy::kit::runtime::AbilityResource> Momotaro::Magic(
         return {};
     }
     return std::shared_ptr<const toy::kit::runtime::AbilityResource>(state, &state->magic);
-}
-
-// 探索と戦闘は同じ技を使うが、それぞれ独立して Lua 版を選べる。
-void Momotaro::RegisterBehaviors()
-{
-    Behavior<MomotaroField>();
-    Behavior<MomotaroBattle>();
-}
-
-// 既存のグラフと同じ条件 ID で、Kit 標準の攻撃終了待ちを使う。
-void Momotaro::RegisterConditions()
-{
-    Condition("OniTaiji.Momotaro.TargetLocked", toy::kit::PlayerStateMachine::TargetLocked);
-    Condition("OniTaiji.Momotaro.TargetReleased", toy::kit::PlayerStateMachine::TargetReleased);
-}
-
-// 会話・復帰・死亡は Player の標準構成。探索と戦闘の入力だけを Momotaro 用に差し替える。
-class MomotaroStateMachine final : public toy::kit::PlayerStateMachine
-{
-public:
-    MomotaroStateMachine() : PlayerStateMachine("OniTaiji.Momotaro.TargetLocked", "OniTaiji.Momotaro.TargetReleased") {}
-
-private:
-    void Configure() override
-    {
-        State("Field").Behavior<MomotaroField>();
-        State("Battle").Behavior<MomotaroBattle>();
-    }
-};
-
-// 本編と Designer で共有する原本を登録する。
-void Momotaro::RegisterStates()
-{
-    StateMachine<MomotaroStateMachine>("Momotaro").AssignTo("Momotaro");
 }
 
 } // namespace onitaiji

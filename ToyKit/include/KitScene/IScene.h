@@ -28,7 +28,7 @@
 #include <functional>
 #include <type_traits>
 
-namespace toy { class NineSliceSpriteComponent; }
+namespace toy { class ConfirmDialogActor; class NineSliceSpriteComponent; }
 
 namespace toy::kit {
 namespace runtime { struct CharacterRegistry; }
@@ -104,7 +104,7 @@ public:
     // 入力処理（必要な Scene のみ override）
     virtual void ProcessInput(const InputState& input)
     {
-        ProcessPlayerInput(input, input.Pressed(Button::A));
+        if (!OpenHudMenu(input)) ProcessPlayerInput(input, input.Pressed(Button::A));
     }
 
     // 更新処理（必要な Scene のみ override）
@@ -175,7 +175,7 @@ public:
     const auto& CharacterNames() const { return mCharacters.CharacterNames(); }
 
     // この Scene の間だけ出す項目（「再開」の次に並ぶ）
-    virtual std::vector<PauseMenuItem> GetPauseMenuItems() { return {}; }
+    virtual std::vector<PauseMenuItem> GetPauseMenuItems();
     
     
     // 保存後は通常のシーン遷移で物理・スポーン枠も再構築する。
@@ -416,6 +416,11 @@ protected:
     void SetLayout(SceneLayoutDesc layout);
     // DefineWorld で指定した場合は Phases.json を読まず、確定した配置に対して検証する。
     void SetPhases(PhaseDocument phases);
+    // Layout の二人の演者とカメラを使って PhaseStart の台本を再生する。
+    bool SetupStagedDialogue(std::function<void()> onFailure);
+    // DefineUI で会話枠と配役を準備し、PhaseStart の再生方法を登録する。
+    void SetPhaseScenarioPlayer(std::function<void(const std::string&)> play)
+    { mPhaseScenarioPlayer = std::move(play); }
     // このシーン内で同じ eventID のファイルより優先する。C++ 同士の重複はエラー。
     void RegisterScenario(ScenarioDesc scenario);
     virtual void ConfigureRuntime(runtime::CharacterRegistry&) {}
@@ -489,6 +494,7 @@ private:
     std::map<std::filesystem::path, ScenarioCatalog> mScenarioCatalogs;
     const ScenarioCatalog& Scenarios(const std::filesystem::path& assets);
     PhaseController mPhases;
+    std::function<void(const std::string&)> mPhaseScenarioPlayer;
     detail::SceneCharacters mCharacters { *this };
     InteractionList mInteractions;
     std::map<std::string, std::function<void(Prefab&)>> mNPCInteractions;
@@ -524,6 +530,10 @@ private:
     RequestChangeFn mRequestChange;
     class GameFlow* mFlow { nullptr };
     std::string mRegisteredID;
+    void EmitHudEvent(const std::string& event);
+    bool OpenHudMenu(const InputState& input);
+    ChoiceListActor* mHudMenu = nullptr;
+    ConfirmDialogActor* mHudConfirm = nullptr;
     ChoiceListActor* mResultMenu = nullptr;
 };
 

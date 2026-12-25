@@ -1,5 +1,6 @@
 #include "GearUI/Theme.h"
 #include "HudEditor.h"
+#include "KitEvent/EventDocument.h"
 #include "KitStudio/GearPaths.h"
 #include <imgui.h>
 #include <imgui_stdlib.h>
@@ -12,6 +13,93 @@ using toy::kit::gear::Label;
 using toy::kit::gear::Tr;
 
 namespace toy::kit::gear {
+
+void HudEditor::MenuItems(std::vector<HudMenuItem>& items, bool pause)
+{
+    for (size_t i = 0; i < items.size(); ++i)
+    {
+        auto& item = items[i];
+        ImGui::PushID(static_cast<int>(i));
+        if (ImGui::InputText(Label("Label"), &item.label)) Changed();
+        if (ImGui::BeginCombo(Label("Menu event"), item.event.empty() ? Tr("Close only") : item.event.c_str()))
+        {
+            if (!pause && ImGui::Selectable(Label("Close only"), item.event.empty()))
+            {
+                item.event.clear();
+                Changed();
+            }
+            try
+            {
+                const auto events = ProjectEvents(assetRoot);
+                for (const auto& [name, desc] : events.Definitions())
+                {
+                    if ((desc.defaultScope != EventScope::Scene && desc.defaultScope != EventScope::Game) ||
+                        std::ranges::any_of(desc.fields, &EventFieldDesc::required)) continue;
+                    if (ImGui::Selectable(name.c_str(), item.event == name))
+                    {
+                        item.event = name;
+                        Changed();
+                    }
+                }
+            }
+            catch (const std::exception& e) { ImGui::TextWrapped("%s", e.what()); }
+            ImGui::EndCombo();
+        }
+        if (pause && ImGui::InputText(Label("Confirmation question"), &item.question)) Changed();
+        if (i && ImGui::SmallButton(Label("Move up")))
+        {
+            std::swap(items[i], items[i-1]);
+            Changed();
+        }
+        if (i) ImGui::SameLine();
+        const bool remove = ImGui::SmallButton(Label("Remove"));
+        ImGui::PopID();
+        if (remove)
+        {
+            items.erase(items.begin() + i);
+            Changed();
+            break;
+        }
+        ImGui::Separator();
+    }
+    if (ImGui::Button(Label("Add menu item")))
+    {
+        items.push_back({Tr("New item"), {}, {}});
+        Changed();
+    }
+}
+
+void HudEditor::MenuInspector(HudSlotDesc& slot)
+{
+    bool enabled = slot.menu.has_value();
+    if (ImGui::Checkbox(Label("Open menu on input"), &enabled))
+    {
+        if (enabled) slot.menu = HudMenu{{Button::A, Button::Start}, {{Tr("New item"), {}, {}}}};
+        else slot.menu.reset();
+        Changed();
+    }
+    if (!slot.menu) return;
+    auto& buttons = slot.menu->buttons;
+    std::string names;
+    for (auto b : buttons) names += (names.empty() ? std::string{} : " / ") + InputName(b);
+    if (ImGui::BeginCombo(Label("Open buttons"), names.c_str()))
+    {
+        for (int n = 0; n < int(Button::Count); ++n)
+        {
+            const auto button = Button(n);
+            const auto it = std::ranges::find(buttons, button);
+            if (ImGui::Selectable(InputName(button), it != buttons.end(), ImGuiSelectableFlags_NoAutoClosePopups))
+            {
+                if (it == buttons.end()) buttons.push_back(button);
+                else buttons.erase(it);
+                Changed();
+            }
+        }
+        ImGui::EndCombo();
+    }
+    ImGui::TextWrapped("%s", Tr("Menu height follows the number of items."));
+    MenuItems(slot.menu->items, false);
+}
 
 void HudEditor::WidgetInspector(HudSlotDesc& slot)
 {
@@ -73,8 +161,39 @@ void HudEditor::WidgetInspector(HudSlotDesc& slot)
     {
         Changed();
     }
-    if (slot.type != HudSlotType::Text)
+    if (slot.type == HudSlotType::Gauge)
     {
+        bool alternate = w.gauge.has_value();
+        if (ImGui::Checkbox(Label("Alternate gauge color"), &alternate))
+        {
+            if (alternate) w.gauge.emplace();
+            else w.gauge.reset();
+            Changed();
+        }
+        if (!alternate) return;
+        auto& g = *w.gauge;
+        if (ImGui::ColorEdit3(Label("Alternate color"), &g.alternateColor.x)) Changed();
+        if (ImGui::Checkbox(Label("Show readiness"), &g.progress)) Changed();
+        if (g.progress)
+        {
+            if (ImGui::InputText(Label("Waiting text"), &g.waiting)) Changed();
+            if (ImGui::InputText(Label("Ready text"), &g.ready)) Changed();
+        }
+        else if (ImGui::SliderFloat(Label("Warn at or below"), &g.threshold, 0, 1, "%.2f", ImGuiSliderFlags_AlwaysClamp))
+            Changed();
+        return;
+    }
+    bool clock = w.clockFormat.has_value();
+    if (ImGui::Checkbox(Label("Game clock"), &clock))
+    {
+        if (clock) { w.text.reset(); w.clockFormat = "{HH}:{mm}"; }
+        else w.clockFormat.reset();
+        Changed();
+    }
+    if (clock)
+    {
+        if (ImGui::InputText(Label("Clock format"), &*w.clockFormat)) Changed();
+        ImGui::TextDisabled("%s", Tr("{HH} hours, {mm} minutes"));
         return;
     }
     bool fixed = w.text.has_value();

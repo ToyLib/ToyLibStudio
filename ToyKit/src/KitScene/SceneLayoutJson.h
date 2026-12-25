@@ -212,6 +212,13 @@ inline nlohmann::json EncodeSceneLayout(const SceneLayoutDesc& scene)
         {"postEffect", {{"stage0", EncodeEffect(scene.postEffect[0])}, {"stage1", EncodeEffect(scene.postEffect[1])}}},
         {"background2D", {{"enabled", bg.enabled}, {"texture", bg.texture}, {"fit", BackgroundFitNames[static_cast<int>(bg.fit)]}}}
     };
+    if (const auto& camera = scene.fixedCamera)
+        root["fixedCamera"] = {{"eye", camera->eye}, {"target", camera->target}};
+    if (const auto& s = scene.staging)
+    {
+        root["staging"] = {{"first", s->first}, {"second", s->second}, {"eye", s->eye},
+                           {"target", s->target}, {"duration", s->duration}};
+    }
     EncodeStage(root, scene);
     EncodePlacements(root, scene);
     EncodeSpawners(root, scene);

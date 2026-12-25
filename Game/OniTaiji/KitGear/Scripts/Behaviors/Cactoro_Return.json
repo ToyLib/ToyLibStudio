@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "id": "OniTaiji.Cactoro.Return",
+  "requiredActions": [
+    "ToyKit.ReturnHome"
+  ],
+  "defaults": {}
+}

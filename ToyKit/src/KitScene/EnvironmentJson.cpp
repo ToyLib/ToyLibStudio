@@ -43,6 +43,11 @@ void detail::ValidateEnvironment(const EnvironmentDesc& d)
     auto positive = [](float v) { return std::isfinite(v) && v >= 0; };
     auto vector = [](const Vector3& v) { return std::isfinite(v.x) && std::isfinite(v.y) && std::isfinite(v.z); };
     auto color = [&](const Vector3& v) { return positive(v.x) && positive(v.y) && positive(v.z); };
+    if (d.postEffect)
+    {
+        Require(static_cast<size_t>(d.postEffect->type) < std::size(PostEffectNames) &&
+                range(d.postEffect->intensity, 0, 1), "postEffect");
+    }
     Require(d.time.hour >= 0 && d.time.hour < 24 && d.time.minute >= 0 && d.time.minute < 60, "time");
     Require(range(d.time.scale, 0, 86400), "time.scale");
     Require(static_cast<size_t>(d.weather.type) < std::size(WeatherNames) && range(d.weather.intensity, 0, 1), "weather");
@@ -116,8 +121,18 @@ void ReadEnum(const Json& object, const char* key, Enum& value, const char* cons
 
 EnvironmentDesc detail::DecodeEnvironment(const Json& root)
 {
-    CheckKeys(root, {"time", "weather", "sky", "space", "lighting", "fog", "particles"});
+    CheckKeys(root, {"time", "weather", "sky", "space", "lighting", "fog", "particles", "postEffect"});
     EnvironmentDesc d;
+    if (root.contains("postEffect"))
+    {
+        const auto& effect = root.at("postEffect");
+        CheckKeys(effect, {"type", "intensity"});
+        const auto name = effect.at("type").get<std::string>();
+        const auto found = std::ranges::find(PostEffectNames, name);
+        Require(found != std::end(PostEffectNames), "Unknown postEffect type");
+        d.postEffect = PostEffectStage{static_cast<PostEffectType>(found - std::begin(PostEffectNames)),
+                                       Number(effect.at("intensity"))};
+    }
     if (root.contains("particles"))
     {
         const auto& particles = root.at("particles");
@@ -214,6 +229,11 @@ Json detail::EncodeEnvironment(const EnvironmentDesc& d)
     if (d.lighting.automatic.has_value())
     {
         root["lighting"]["automatic"] = *d.lighting.automatic;
+    }
+    if (d.postEffect)
+    {
+        root["postEffect"] = {{"type", PostEffectNames[static_cast<size_t>(d.postEffect->type)]},
+                              {"intensity", d.postEffect->intensity}};
     }
     return root;
 }

@@ -1,6 +1,10 @@
 #include "Physics/PhysWorld.h"
+#include "Graphics/Sprite/TextSpriteComponent.h"
+#include "KitUI/HUD/HudWidgets.h"
+#include "../../Game/OniTaiji/src/TitleScene.h"
 #include "../../Game/OniTaiji/Entry.h"
 #include "../../Game/OniTaiji/src/FieldScene.h"
+#include "../../Game/OniTaiji/src/PrologueScene.h"
 #include "../../Game/OniTaiji/src/SnowScene.h"
 #include "Physics/ColliderComponent.h"
 #include "Render/RenderBackendState.h"
@@ -31,10 +35,59 @@ int main(int argc, char** argv)
         CHECK(flow.IsSceneReady());
     };
     ready();
-    CHECK(flow.RequestChange("Field"));
+    auto confirm = [&] { step(toy::InputState::FromPressed({toy::Button::A})); step(); };
+    auto* title = dynamic_cast<onitaiji::TitleScene*>(flow.CurrentScene());
+    CHECK(title && title->GetSceneLayoutDesc()->fixedCamera);
+    auto openTitle = [&](toy::Button button, int index) {
+        step(toy::InputState::FromPressed({button}));
+        for (int i = 0; i < 6; ++i) step();
+        auto* menu = dynamic_cast<toy::ChoiceListActor*>(ui->GetTop());
+        CHECK(menu && menu->GetItemCount() == 2);
+        CHECK(menu->GetListLayout().size.x == 240 && menu->GetListLayout().offset.y == -80);
+        menu->SetSelectedIndex(index);
+        confirm();
+        for (int i = 0; i < 8 && flow.IsSceneReady(); ++i) step();
+    };
+    openTitle(toy::Button::A, 1);
+    CHECK(flow.IsSceneReady() && flow.CurrentScene() == title);
+    openTitle(toy::Button::Start, 0);
+    ready();
+    auto* intro = dynamic_cast<onitaiji::PrologueScene*>(flow.CurrentScene());
+    CHECK(intro && !intro->LayoutBlocked() && intro->GetSceneLayoutDesc()->staging);
+    bool narration = false, conversation = false;
+    for (int i = 0; i < 500 && flow.IsSceneReady() && flow.CurrentScene() == intro; ++i)
+    {
+        if (dynamic_cast<toy::MessageBoxActor*>(ui->GetTop()))
+        {
+            const auto effect = intro->GetPostEffect().Current().stage0;
+            if (intro->GetEnvironment()->PresetID() == "Narration")
+            {
+                CHECK(effect.type == toy::PostEffectType::Sepia && effect.intensity == 1.f);
+                narration = true;
+            }
+            else if (intro->GetEnvironment()->PresetID() == "Default")
+            {
+                CHECK(narration && effect.type == toy::PostEffectType::None);
+                conversation = true;
+            }
+            confirm();
+        }
+        else step();
+    }
+    CHECK(narration && conversation);
     ready();
     auto* field = dynamic_cast<onitaiji::FieldScene*>(flow.CurrentScene());
     CHECK(field && !field->LayoutBlocked());
+    auto checkClock = [&](IScene& scene, const std::string& expected) {
+        app.GetTimeOfDaySystem()->SetTime(7, 23);
+        scene.Hud().UpdateValues();
+        const auto* text = scene.Hud().Text("Clock");
+        CHECK(text && text->GetText() == expected && text->GetColor() == Vector3(1,1,0));
+        CHECK(scene.Hud().Text("InteractionHint") && scene.Hud().Gauge("PlayerHP"));
+    };
+    checkClock(*field, "時刻 07 : 23");
+    const auto pause = field->GetPauseMenuItems();
+    CHECK(pause.size() == 1 && pause.front().label == "雪原へ移動" && !pause.front().closeMenu);
     const auto* layout = field->GetSceneLayoutDesc();
     CHECK(layout && layout->player);
     auto master = [&]() -> Prefab* {
@@ -89,7 +142,6 @@ int main(int argc, char** argv)
     CHECK(target && target->prefab.Resolve());
     target->prefab.Resolve()->SetPosition(master()->GetPosition());
     for (int i = 0; i < 10; ++i) step();
-    auto confirm = [&] { step(toy::InputState::FromPressed({toy::Button::A})); step(); };
     confirm();
     CHECK(dynamic_cast<toy::MessageBoxActor*>(ui->GetTop()));
     bool selected = false;
@@ -107,7 +159,18 @@ int main(int argc, char** argv)
     }
     CHECK(selected && goSnow == 1);
     ready();
-    CHECK(dynamic_cast<onitaiji::SnowScene*>(flow.CurrentScene()));
+    auto* snow = dynamic_cast<onitaiji::SnowScene*>(flow.CurrentScene());
+    CHECK(snow);
+    checkClock(*snow, "時刻 07 : 00");
+    const auto back = snow->GetPauseMenuItems();
+    CHECK(back.size() == 1 && back.front().label == "草原へ移動");
+    back.front().onSelect();
+    for (int i = 0; i < 6; ++i) step();
+    CHECK(dynamic_cast<toy::ConfirmDialogActor*>(ui->GetTop()));
+    confirm();
+    for (int i = 0; i < 20 && flow.IsSceneReady(); ++i) step();
+    ready();
+    CHECK(dynamic_cast<onitaiji::FieldScene*>(flow.CurrentScene()));
     app.Shutdown();
-    std::cout << "OniTaiji: 10 defeats, stopped spawning, MasterTalk -> Snow passed\n";
+    std::cout << "OniTaiji: Title -> Prologue -> Field, 10 defeats, MasterTalk -> Snow -> Field passed\n";
 }

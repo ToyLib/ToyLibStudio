@@ -12,7 +12,7 @@ UI を開いている間の入力のルールをまとめる。画像アセッ�
   [UIStack.h](../../ToyLib/include/UI/UIStack.h)（入力の配送）/
   [UILayout.h](../../ToyLib/include/UI/UILayout.h)（配置）/
   [UIFrame.h](../../ToyLib/include/UI/UIFrame.h)（背景・枠線）
-- 使用例: [TitleScene.cpp](../../Game/OniTaiji/src/TitleScene.cpp)（選択肢）/
+- 使用例: [Title.json](../../Game/OniTaiji/KitGear/HUDs/Title.json)（選択肢）/
   [StoryScene.cpp](../../Game/OniTaiji/src/StoryScene.cpp)（選択肢付きメッセージ）/
   [FieldScene.cpp](../../Game/OniTaiji/src/FieldScene.cpp)・
   [SnowScene.cpp](../../Game/OniTaiji/src/SnowScene.cpp)（ポーズメニューの項目 + 確認ダイアログ）/
@@ -240,7 +240,13 @@ mMsg->ShowWithChoices(story, { "次へ進む", "もう一度読む" },
 
 ## 5. 選択肢リスト（`ChoiceListActor`）
 
-メッセージと関係なく、単独のメニューとして使う場合（[TitleScene.cpp](../../Game/OniTaiji/src/TitleScene.cpp)）。
+[鬼退治のタイトル](../../Game/OniTaiji/KitGear/HUDs/Title.json) では、HUD デザイナで最上位の空のパネル「StartMenu」を選び、「入力でメニューを開く」を有効にしています。A または Start で開き、「次へ進む」で `OniTaiji.Started` を送ります。「やめる」はイベントを空にして、メニューを閉じるだけにしています。
+
+[草原の HUD](../../Game/OniTaiji/KitGear/HUDs/Field.json) では「ポーズメニューの追加項目」で移動先の表示名、確認文、決定時のイベントを設定します。遷移先はゲームフローデザイナで指定します。
+
+時計の書式には時を表す `{HH}` と分を表す `{mm}` を使えます。雪原では分を `00` に固定しています。HP の警告色としきい値、魔法ゲージの待機色と待機中・準備完了の文言も各ウィジェットで編集できます。HP・MP・魔法の再使用時間は C++ の PlayerHud が供給します。
+
+単独のメニューを C++ で組み立てる場合の例です。
 
 ```cpp
 // DefineWorld() / DefineUI() など

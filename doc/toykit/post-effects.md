@@ -18,7 +18,10 @@ ToyLib のポストエフェクトは、シーン全体を描いた1枚のカラ
 
 ToyKit では F10 の **Stage → Post Effect** で設定し、シーンの `Layout.json` に保存する。
 [ScenePostEffect](../../ToyKit/include/KitScene/ScenePostEffect.h) が各段のアニメーションを再生する。
-一時的な演出はシーン内で次のように指定する。
+
+環境プリセットの **画面効果** では1段の固定効果でステージ設定を上書きできる。[鬼退治の Narration](../../Game/OniTaiji/KitGear/Scenes/Prologue/Environments/Narration.json) は `"postEffect": {"type": "Sepia", "intensity": 1.0}` を指定している。強さは 0〜1。項目を省略したプリセットではステージ設定に戻る。`None` を明示するとステージの効果も消える。優先順は C++ の一時設定、ステージのプレビュー、環境、ステージの通常設定。
+
+C++ の一時設定には次の API を使う。
 
 ```cpp
 toy::PostEffectDesc effectDesc;

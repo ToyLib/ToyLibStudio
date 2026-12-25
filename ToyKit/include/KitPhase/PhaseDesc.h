@@ -35,6 +35,8 @@ struct PhaseTalk
     std::string scenario, playerRole, prompt;
     float radius = 2.f;
     bool requireGrounded = false;
+    // 値があれば NPC 会話ではなく、フェーズに入るたび一度だけ再生する。
+    std::optional<float> startDelay = std::nullopt;
 };
 
 struct PhaseTransition

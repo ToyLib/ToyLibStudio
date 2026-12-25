@@ -156,6 +156,21 @@ struct Background2DDesc
     bool operator==(const Background2DDesc&) const = default;
 };
 
+struct FixedCameraMarkers
+{
+    bool operator==(const FixedCameraMarkers&) const = default;
+    std::string eye, target;
+};
+
+struct DialogueStaging
+{
+    bool operator==(const DialogueStaging&) const = default;
+    std::string first, second; // NPC 配置の targetId を台本の役名に使う。
+    std::string eye, target;
+    float duration = 1.f;
+    bool Contains(std::string_view id) const { return !id.empty() && (id == first || id == second); }
+};
+
 //=============================================================================
 // SceneLayoutDesc
 //  地形、配置物、キャラクター、敵の出現地点をまとめたシーンの初期配置。
@@ -175,6 +190,8 @@ struct SceneLayoutDesc
     std::vector<PlacementDesc> staticObjects, particles;
     std::vector<PlacementDesc> npcs, companions;
     std::vector<SpawnerDesc> spawners;
+    std::optional<DialogueStaging> staging;
+    std::optional<FixedCameraMarkers> fixedCamera;
 };
 
 } // namespace toy::kit

@@ -2,6 +2,7 @@
 #include "KitEvent/EventDocument.h"
 #include "DesignerFixture.h"
 #include "TestSupport.h"
+#include "Utils/JsonHelper.h"
 #include "KitCharacter/StateMachinePresets.h"
 #include "CharacterDesigner/Project.h"
 #include "../../ToyKitGear/Apps/CharacterDesigner/LuaAssist.h"
@@ -75,7 +76,7 @@ ctx -- receiver
     {
         CHECK(users.size() == 1);
     }
-    for (const auto* id : {"Master", "Noriko", "Bunny", "Dino", "Orc", "Ninja"})
+    for (const auto* id : {"Master", "Noriko", "Bunny", "Dino", "Orc", "Ninja", "Momotaro", "Cactoro"})
     {
         const auto& data = oni.characters.at(id);
         CHECK(data.stateGraph == id);
@@ -97,15 +98,9 @@ ctx -- receiver
             CHECK(std::ranges::is_permutation(usage.ids, spec.requiredActions));
         }
     }
-    CHECK(owned.size() == 9);
-    const auto& cactus = oni.characters.at("Cactoro");
-    CHECK(cactus.stateGraph.empty() && oni.Id(cactus) == "Cactoro");
-    const auto& native = oni.Effective(cactus);
-    CHECK(native.transitions.back().IsEvent() && native.transitions.back().name == "Cactoro.Arrived");
-    for (const auto& row : native.states)
-    {
-        CHECK(row.implementation == "C++");
-    }
+    CHECK(owned.size() == 13);
+    const auto& cactus = oni.definitions.at("Cactoro");
+    CHECK(cactus.transitions.back().IsEvent() && cactus.transitions.back().name == "Cactoro.Arrived");
     for (const auto* id : {"Dino", "Orc", "Bunny"})
     {
         const auto& states = oni.definitions.at(id).states;
@@ -618,6 +613,24 @@ ctx -- receiver
         {
             // 未リンクの Designer でも一覧から C++ 原本を開ける。編集するまでファイルは不要。
             const auto path = temp.game / "KitGear/StateGraphs/Momotaro.json";
+            // 本編の Gear 定義からテスト専用に C++ 原本と Lua 差し替え用の宣言を作る。
+            using Json = nlohmann::json;
+            const auto api = temp.game / "KitGear/Generated/CharacterAPI.json";
+            const auto character = temp.game / "KitGear/Characters/Momotaro.json";
+            const auto field = temp.game / "KitGear/Scripts/Behaviors/Momotaro_Field.json";
+            auto metadata = Json::parse(std::ifstream(api));
+            auto data = Json::parse(std::ifstream(character));
+            data.erase("stateGraph");
+            std::ofstream(character) << data;
+            auto definition = Json::parse(std::ifstream(path));
+            definition["states"][0]["implementation"] = "C++";
+            metadata["stateGraphs"]["Momotaro"] = definition;
+            metadata["assignments"]["Momotaro"] = "Momotaro";
+            auto spec = Json::parse(std::ifstream(field));
+            spec.erase("version");
+            metadata["behaviors"].push_back(spec);
+            std::ofstream(api) << metadata;
+            std::ofstream(field) << Json{{"version", 1}, {"id", spec.at("id")}};
             fs::remove(path);
             BehaviorIndex native;
             native.Refresh(temp);

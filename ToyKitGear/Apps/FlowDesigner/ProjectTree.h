@@ -87,10 +87,10 @@ struct ProjectTree
                         const bool selectedTalk = active && nav.fromPhase && nav.view == View::Scenario && same;
                         ImGui::TreeNodeEx(&talk,flags | ImGuiTreeNodeFlags_Leaf | ImGuiTreeNodeFlags_Bullet |
                             ImGuiTreeNodeFlags_NoTreePushOnOpen | (selectedTalk ? ImGuiTreeNodeFlags_Selected : 0),
-                            "%s%s",talk.scenario.c_str(),same && dirty ? " *" : "");
+                            "%s%s%s",talk.scenario.c_str(),talk.startDelay ? Tr(" (auto)") : "",same && dirty ? " *" : "");
                         if (ImGui::IsItemClicked())
                             visit = [this,scene,id,key = talk.scenario] { nav.VisitBranch(scene,id,key); };
-                        if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s / %s",talk.target.c_str(),talk.scenario.c_str());
+                        if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s / %s",talk.startDelay ? Tr("Phase start") : talk.target.c_str(),talk.scenario.c_str());
                     }
                     ImGui::TreePop();
                 }
@@ -204,7 +204,8 @@ struct ProjectTree
             if (linked)
             {
                 const auto& talks = nav.phases.Phases().at(nav.phases.selected).events;
-                if (!talks.empty()) playerRole = talks.front().playerRole;
+                for (const auto& talk : talks)
+                    if (!talk.startDelay) { playerRole = talk.playerRole; break; }
             }
             createError.clear();
             ImGui::OpenPopup(Label("New scenario"));

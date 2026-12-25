@@ -81,7 +81,21 @@ int main()
     CHECK(phases.HandleEvent({.name="Test.Reset"}));
     CHECK(!phases.HandleEvent(death));
     CHECK(phases.HandleEvent(death) && phases.Current() == "B");
+    // 入場待ちの台本は退場時に破棄し、再入場では遅延を最初から計る。
+    phases.Start(ParsePhases(R"({"initial":"A","phases":{
+        "A":{"events":[{"trigger":"PhaseStart","scenario":"Intro","delay":1}],
+             "transitions":[{"event":"Test.Next","next":"B"}]},
+        "B":{"transitions":[{"event":"Test.Back","next":"A"}]}}})"));
+    CHECK(!phases.AdvanceScenario(.5f));
+    CHECK(phases.HandleEvent({.name="Test.Next"}));
+    CHECK(!phases.AdvanceScenario(2.f));
+    CHECK(phases.HandleEvent({.name="Test.Back"}));
+    CHECK(!phases.AdvanceScenario(.5f));
+    CHECK(phases.AdvanceScenario(.5f) == "Intro");
+    CHECK(!phases.AdvanceScenario(1.f));
     for (const auto* invalid : {
+        R"({"events":[{"trigger":"PhaseStart","scenario":"Intro","delay":-1}]})",
+        R"({"events":[{"trigger":"PhaseStart","scenario":"Intro"},{"trigger":"PhaseStart","scenario":"Intro"}]})",
         R"({"transitions":[{"event":"Character.Died","filter":{"role":false},"next":"A"}]})",
         R"({"transitions":[{"event":"Character.Died","filter":{"role":"Monster"},"next":"A"}]})",
         R"({"transitions":[{"event":"Character.Died","filter":{"typo":"Enemy"},"next":"A"}]})",
@@ -101,7 +115,7 @@ int main()
         try
         {
             auto d = ParsePhases(std::string(R"({"initial":"A","phases":{"A":)") + invalid + "}}");
-            d.ValidateReferences({"Boss"}, {"Master"}, [](const auto&) { return false; });
+            d.ValidateReferences({"Boss"}, {"Master"}, [](const auto& id) { return id == "Intro"; });
             CHECK(false);
         }
         catch (const std::invalid_argument&) {}

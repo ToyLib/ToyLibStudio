@@ -117,7 +117,7 @@ if (!c)
 return toy::kit::character::CreateEnemy(*c, app, pos, target);
 ```
 
-[CactoroStateMachine::Define](../../../Game/OniTaiji/src/Cactoro.cpp) が初期状態と遷移を定め、各状態の Behavior が登録済みの Action を要求する。NPC は `CreateNPC(*c, app, pos, target)` を使う。C++ で独自の行動を追加するときは、ゲームで実装を登録し、Behavior Designer でその ID を選択する。
+[Cactoro の StateGraph](../../../Game/OniTaiji/KitGear/StateGraphs/Cactoro.json) が初期状態と遷移を定め、各状態の Behavior が登録済みの Action を要求する。NPC は `CreateNPC(*c, app, pos, target)` を使う。C++ で独自の行動を追加するときは、ゲームで実装を登録し、Behavior Designer でその ID を選択する。
 
 ### ③ 身体と行動を組み立てる
 
@@ -163,7 +163,7 @@ std::unique_ptr<toy::kit::IAgent> MakeNoriko(
 
 #### ゲーム固有の AI を渡す
 
-ゲーム固有の状態や行動は [Cactoro の実装](../../../Game/OniTaiji/src/Cactoro.cpp) を参考に登録する。Designer で公開された行動を選び、実際のキャラクターで確認する。
+ゲーム固有の状態や行動は [Cactoro の実装](../../../Game/OniTaiji/KitGear/StateGraphs/Cactoro.json) を参考に登録する。Designer で公開された行動を選び、実際のキャラクターで確認する。
 
 固定の追跡先は `CharacterRuntime::SetTarget` で指定する。被弾で反撃させる場合は StateGraph に `ToyKit.Attacked` から Battle への遷移を設定する。[標準プリセットと移動 Action](03-kit-behavior.md) を参照。
 

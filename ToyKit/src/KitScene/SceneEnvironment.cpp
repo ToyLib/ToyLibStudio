@@ -121,6 +121,7 @@ SceneEnvironment::~SceneEnvironment()
 
 void SceneEnvironment::Apply(bool setClock)
 {
+    if (mPostEffect) mPostEffect->SetEnvironmentEffect(mSettings.postEffect);
     const auto& d = mSettings;
     auto* clock = mApp.GetTimeOfDaySystem();
     if (setClock)

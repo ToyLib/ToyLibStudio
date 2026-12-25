@@ -116,6 +116,12 @@ std::string PhasesJson(const PhaseDocument& document)
         write("npcs", phase.npcs, NPCStates);
         for (const auto& talk : phase.events)
         {
+            if (talk.startDelay)
+            {
+                value["events"].push_back({{"trigger","PhaseStart"}, {"scenario",talk.scenario},
+                                           {"delay",*talk.startDelay}});
+                continue;
+            }
             value["events"].push_back({{"trigger","Talk"}, {"target",talk.target},
                 {"scenario",talk.scenario}, {"playerRole",talk.playerRole}, {"prompt",talk.prompt},
                 {"radius",talk.radius}, {"requireGrounded",talk.requireGrounded}});
@@ -149,6 +155,15 @@ PhaseDocument ParsePhases(const std::string& json)
         ReadStates(value, "npcs", phase.npcs, NPCStates);
         for (const auto& event : List(value, "events"))
         {
+            if (Name(event, "trigger") == "PhaseStart")
+            {
+                CheckKeys(event, {"trigger", "scenario", "delay"});
+                PhaseTalk item;
+                item.scenario = Name(event, "scenario");
+                item.startDelay = event.value("delay", 0.f);
+                phase.events.push_back(std::move(item));
+                continue;
+            }
             CheckKeys(event, {"trigger", "target", "scenario", "playerRole", "radius", "prompt", "requireGrounded"});
             PhaseTalk talk{Name(event, "target"), Name(event, "scenario"), Name(event, "playerRole"),
                            Name(event, "prompt"), event.value("radius", 2.f), event.value("requireGrounded", false)};
@@ -202,9 +217,17 @@ void PhaseDocument::Validate() const
         };
         validateStates(phase.spawners, SpawnerStates);
         validateStates(phase.npcs, NPCStates);
+        bool hasStart = false;
         std::set<std::string> speakers;
         for (const auto& talk : phase.events)
         {
+            if (talk.startDelay)
+            {
+                if (hasStart || talk.scenario.empty() || !std::isfinite(*talk.startDelay) || *talk.startDelay < 0)
+                    throw std::invalid_argument("Invalid or duplicate PhaseStart in " + id);
+                hasStart = true;
+                continue;
+            }
             if (talk.target.empty() || talk.scenario.empty() || talk.playerRole.empty() || talk.prompt.empty()
                 || !(talk.radius > 0) || !std::isfinite(talk.radius) || talk.target == talk.playerRole
                 || !speakers.insert(talk.target).second)
@@ -255,7 +278,7 @@ void PhaseDocument::ValidateReferences(const std::vector<std::string>& spawnerId
         {
             if (!hasScenario(talk.scenario))
                 throw std::invalid_argument(name + ": Unknown scenario: " + talk.scenario);
-            if (!phase.Present(talk.target))
+            if (!talk.startDelay && !phase.Present(talk.target))
                 throw std::invalid_argument(name + ": Talk requires Present NPC " + talk.target);
         }
     }
@@ -299,7 +322,23 @@ void PhaseController::Transition(std::string next)
 {
     const auto previous = std::exchange(mCurrent, std::move(next));
     mCounts.assign(State()->transitions.size(), 0);
+    mPendingScenario.reset();
+    for (const auto& item : State()->events)
+    {
+        if (!item.startDelay) continue;
+        mPendingScenario = item.scenario;
+        mRemaining = *item.startDelay;
+        break;
+    }
     if (onTransition) onTransition(previous, mCurrent);
+}
+
+std::optional<std::string> PhaseController::AdvanceScenario(float dt)
+{
+    if (!mPendingScenario) return std::nullopt;
+    mRemaining -= dt;
+    if (mRemaining > 0.f) return std::nullopt;
+    return std::exchange(mPendingScenario, std::nullopt);
 }
 
 bool PhaseController::HandleEvent(const Event& event)

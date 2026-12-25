@@ -1,4 +1,11 @@
 {
+  "staging": {
+    "first": "Momotaro",
+    "second": "Master",
+    "eye": "OpeningEye",
+    "target": "OpeningTarget",
+    "duration": 1.0
+  },
   "nameBoard": {"fadeDistance": 5.0, "maxDistance": 30.0},
   "postEffect": {
     "stage0": {
@@ -68,6 +75,7 @@
   "npcs": [
     {
       "type": "Momotaro",
+      "targetId": "Momotaro",
       "position": [
         -2,
         0,
@@ -78,6 +86,7 @@
     },
     {
       "type": "Master",
+      "targetId": "Master",
       "position": [
         -2,
         0,

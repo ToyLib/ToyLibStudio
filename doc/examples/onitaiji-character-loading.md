@@ -10,11 +10,11 @@ Character Designer で Cactoro の行動を変えると、ゲームのどこに�
 
 | 変更したいこと | 編集する場所 | 反映のタイミング |
 |---|---|---|
-| Cactoro を徘徊から待機に変える | Behavior Designer の Patrol で ToyKit.Idle を選び Save overrides | 次にその個体を生成するとき |
+| Cactoro を徘徊から待機に変える | Behavior Designer の Patrol で ToyKit.Preset.Idle を選んで保存 | 次にその個体を生成するとき |
 | Cactoro の出現位置や再出現までの時間を変える | [Field/Layout.json](../../Game/OniTaiji/KitGear/Scenes/Field/Layout.json) の `spawners` | シーンを読み直すとき |
 | Noriko をもう1人配置する | 同じシーンの `npcs` | シーンを読み直すとき |
 | Momotaro のジャンプモーションを変える | [Momotaro.json](../../Game/OniTaiji/KitGear/Characters/Momotaro.json) の `player.motions.jump` | プレイヤーを生成するとき |
-| Momotaro の魔法や入力の組み合わせを変える | [Momotaro.cpp](../../Game/OniTaiji/src/Momotaro.cpp) の各 Action と [MomotaroBehavior.cpp](../../Game/OniTaiji/src/MomotaroBehavior.cpp) | 再ビルド後 |
+| Momotaro の入力を変える | [Field と Battle の Lua](../../Game/OniTaiji/KitGear/Scripts/Behaviors) | プレイヤーを生成するとき |
 
 **すでに生成された個体は、JSON を保存してもその場では変わらない。** 確実に確認するには、保存後に対象のシーンを読み直す。開発中は Designer とゲームの両方をリポジトリのルートから起動すると、同じファイルを参照できる。ビルド先から起動する場合は [PrepareRun](../setup/README.md) でアセットを反映する。
 
@@ -49,6 +49,7 @@ toy::kit::GearPaths::Mount(*GetAssetManager(), "Game/OniTaiji");
 ```json
 {
   "id": "Cactoro",
+  "stateGraph": "Cactoro",
   "role": "Enemy"
 }
 ```
@@ -113,9 +114,9 @@ std::unique_ptr<TypedAgent<Character>> MakeCactoro(
 
 失敗時はパスと理由を標準エラーに出し、`std::nullopt` を返す。生成関数はその場合に `nullptr` を返す。
 
-### C++ のグラフから行動を組み立てる
+### Gear のグラフから行動を組み立てる
 
-Cactoro は Character ID に C++ から原本を割り当てるため、Character JSON の stateGraph は省略する。生成時に原本と保存済みの差分を合わせ、すべての状態が必要とする Action を装備する。[Cactoro の Agent 判定と帰還イベント](onitaiji-npc.md) を参照。
+[Cactoro のグラフ](../../Game/OniTaiji/KitGear/StateGraphs/Cactoro.json) を読み、全状態が必要とする Action を装備する。[帰還イベントの例](onitaiji-npc.md)も参照。
 
 ### 出現と再出現を管理する
 
@@ -139,15 +140,15 @@ return toy::kit::character::CreateNPC(*loaded, app, pos, target);
 
 ## 5. Momotaro の状態と操作を結び付ける
 
-[FieldSceneBase](../../Game/OniTaiji/src/FieldSceneBase.cpp) が `SpawnLayoutPlayer` で配置された Player を生成する。省略時は Momotaro を使う。`ConfigureRuntime` で登録した Behavior と Action を [Momotaro::RegisterStates](../../Game/OniTaiji/src/Momotaro.cpp) と Momotaro の定義に照らして検証する。別のモデルには combat と専用技のクリップ互換性が必要になる。
+FieldSceneBase が SpawnLayoutPlayer で配置された Player を生成し、[Momotaro のグラフ](../../Game/OniTaiji/KitGear/StateGraphs/Momotaro.json) に従って初期化する。
 
-[MomotaroBehavior](../../Game/OniTaiji/src/MomotaroBehavior.cpp) が入力を解釈する。剣、火球、回復の具体的な処理は [Momotaro の実装](onitaiji-player.md) を参照。
+Field と Battle の Lua が入力を解釈する。剣、火球、回復の処理は [Momotaro の実装](onitaiji-player.md) を参照。
 
 ## 6. 生成した後の入力と更新
 
 [FieldSceneBase](../../Game/OniTaiji/src/FieldSceneBase.cpp) が `SpawnLayoutPlayer` を呼び、ToyKit が入力と更新を担当する。
 
-- `IScene::ProcessInput(input)` は師匠との会話を開始したフレームを除き、CharacterRuntime に入力を渡す。Momotaro の移動は MomotaroBehavior が ToyKit.Move を要求して行う。
+- CharacterRuntime が現在の Lua Behavior に入力を渡し、移動時に ToyKit.Move を要求する。
 - `IScene::Tick` はプレイヤー、シーンの `Update(dt)`、NPC、仲間、敵グループの順で更新する。
 - 敵の更新ではスポーナーも進める。移動できない間や単発モーションの再生中は AI の判断を止め、被弾や攻撃のモーションを維持する。
 

@@ -11,6 +11,7 @@
 #include "KitCore/ProjectPaths.h"
 #include "KitScenario/DialogueController.h"
 #include "UI/UIStack.h"
+#include "UI/ConfirmDialogActor.h"
 #include "Asset/AssetManager.h"
 #include "KitPrefab/Prefab.h"
 #include <algorithm>
@@ -62,6 +63,11 @@ void IScene::Tick(float deltaTime)
     }
     UpdateParticles(deltaTime);
     mCharacters.UpdatePlayer(deltaTime);
+    if (auto scenario = mPhases.AdvanceScenario(deltaTime))
+    {
+        if (mPhaseScenarioPlayer) mPhaseScenarioPlayer(*scenario);
+        else toy::LogError("Scene %s: missing PhaseStart player for %s", GetSceneID(), scenario->c_str());
+    }
     Update(deltaTime);
     mCharacters.Update(deltaTime);
     mEvents->Dispatch();
@@ -171,6 +177,7 @@ void IScene::InitScene()
     {
         ApplyLayout();
         mPostEffect.SetSettings(layout->postEffect);
+        if (const auto& camera = layout->fixedCamera) UseFixedCamera(camera->eye, camera->target);
     }
     RefreshCharacters();
     SceneDiagnostics report{*mApp->GetAssetManager()};
@@ -225,6 +232,10 @@ void IScene::Unload()
         mResultMenu->Hide();
     }
     mResultMenu = nullptr;
+    if (mHudMenu) mHudMenu->Hide();
+    if (mHudConfirm) mHudConfirm->Hide();
+    mHudMenu = nullptr;
+    mHudConfirm = nullptr;
     mHud = {};
     mCodeHud.reset();
     mHudSample = nullptr;
@@ -232,6 +243,7 @@ void IScene::Unload()
     mHudSprites.clear();
     mInteractions.Clear();
     mNPCInteractions.clear();
+    mPhaseScenarioPlayer = {};
     mPhases = {};
     mCodePhases.reset();
     mCodeScenarios.clear();
@@ -352,13 +364,37 @@ void IScene::LoadPhases(const std::filesystem::path& file)
     }
 }
 
+bool IScene::SetupStagedDialogue(std::function<void()> onFailure)
+{
+    const auto* layout = GetSceneLayoutDesc();
+    if (!layout || !layout->staging) return false;
+    const auto& stage = *layout->staging;
+    if (!mCharacters.PlacedNPC(stage.first).Resolve() || !mCharacters.PlacedNPC(stage.second).Resolve() ||
+        !UseFixedCamera(stage.eye, stage.target)) return false;
+
+    MessageBoxActor::Desc box;
+    box.font = StandardFont(24);
+    auto* dialogue = CreateDialogue("MessageBox", box);
+    if (!dialogue) return false;
+    SetPhaseScenarioPlayer([this, dialogue, stage, onFailure = std::move(onFailure)](const std::string& scenario) {
+        // フェーズの再入場で再生成された演者も配置 ID から引き直す。
+        if (!dialogue->Play(scenario, {stage.first, mCharacters.PlacedNPC(stage.first)},
+                            {stage.second, mCharacters.PlacedNPC(stage.second)}, {}, {.duration = stage.duration}))
+        {
+            toy::LogError("Scene %s: could not start %s", GetSceneID(), scenario.c_str());
+            if (onFailure) onFailure();
+        }
+    });
+    return true;
+}
+
 void IScene::RegisterPhaseTalks(const std::string& targetId, Prefab& npc)
 {
     for (const auto& [id, phase] : mPhases.Document().phases)
     {
         for (const auto& talk : phase.events)
         {
-            if (talk.target != targetId)
+            if (talk.startDelay || talk.target != targetId)
             {
                 continue;
             }

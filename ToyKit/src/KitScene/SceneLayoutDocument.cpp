@@ -377,8 +377,23 @@ SceneLayoutDesc detail::DecodeSceneLayout(const Json& root)
     try
     {
         SceneLayoutDesc scene;
-        detail::CheckKeys(root, {"nameBoard", "postEffect", "background2D", "playArea", "ground", "markers", "player",
+        detail::CheckKeys(root, {"fixedCamera", "staging", "nameBoard", "postEffect", "background2D", "playArea", "ground", "markers", "player",
             "particles", "staticObjects", "companions", "npcs", "spawners"});
+        if (root.contains("fixedCamera"))
+        {
+            location = "fixedCamera";
+            const auto& camera = root.at("fixedCamera");
+            detail::CheckKeys(camera, {"eye", "target"});
+            scene.fixedCamera = FixedCameraMarkers{camera.at("eye"), camera.at("target")};
+        }
+        if (root.contains("staging"))
+        {
+            location = "staging";
+            const auto& stage = root.at("staging");
+            detail::CheckKeys(stage, {"first", "second", "eye", "target", "duration"});
+            scene.staging = DialogueStaging{stage.at("first"), stage.at("second"), stage.at("eye"),
+                                            stage.at("target"), ReadNumber(stage, "duration")};
+        }
         if (root.contains("nameBoard"))
         {
             location = "nameBoard";

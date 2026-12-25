@@ -104,7 +104,7 @@ struct Workspace : Navigation
             ImGui::EndChild();
             ImGui::SameLine();
             ImGui::BeginChild("PhaseTriggers",{0,0},true);
-            phases.TalkTriggers(entries);
+            phases.ScenarioTriggers(entries);
             ImGui::EndChild();
             if (!phases.openEvent.empty())
             {

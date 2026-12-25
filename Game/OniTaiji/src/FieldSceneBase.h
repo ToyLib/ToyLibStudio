@@ -12,11 +12,7 @@ namespace onitaiji {
 class FieldSceneBase : public toy::kit::IScene
 {
 protected:
-    // HUD の配置 ID と、配置が未指定の場合に使う矩形を文字表示に結び付ける。
-    toy::TextSpriteComponent* CreateHudText(const std::string& id, const toy::UIRect& fallback, toy::kit::HudBindings::Visible visible = {});
-    // 各フィールドの Update から時刻を書き込む表示先を作る。
-    toy::TextSpriteComponent* CreateClock();
-    // 両フィールドで共用するゲージ、時計、会話、移動確認の UI を作る。
+    // 両フィールドで共用するゲージ、操作案内、会話の UI を作る。
     void DefineUI() override;
     // 操作する Momotaro を生成し、死亡をシーンの終了条件に結び付ける。
     void SpawnCharacters() override;
@@ -24,9 +20,6 @@ protected:
     void ConfigureEnemySpawner(toy::kit::SpawnerDesc& desc) override;
 
     toy::kit::Character* mPlayer = nullptr; // 本体の寿命はシーン側のランタイムが管理する。
-
-    toy::TextSpriteComponent* mTextComp = nullptr;
-    toy::ConfirmDialogActor* mConfirm = nullptr;
 
     // 再生成で古いプレイヤーが破棄されたら HUD からも参照できなくなる。
     std::weak_ptr<const toy::kit::runtime::AbilityResource> mMagic;

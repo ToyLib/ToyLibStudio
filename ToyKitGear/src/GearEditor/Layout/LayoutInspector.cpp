@@ -127,7 +127,21 @@ void SceneViewer::Session::Inspector(float scale)
         ImGui::SameLine();
         ImGui::TextDisabled("%s", Tr("Applied after restart"));
     }
-    if (group.kind == LayoutDraft::NPC)
+    if (group.kind == LayoutDraft::NPC && draft.desc.staging && draft.desc.staging->Contains(placement->targetId))
+    {
+        if (ImGui::BeginCombo(Label("Cast character"), placement->type.c_str()))
+        {
+            auto pick = [&](const auto& entries) {
+                for (const auto& [id, entry] : entries)
+                    if (ImGui::Selectable(id.c_str(), placement->type == id)) placement->type = id;
+            };
+            pick(owner->Players());
+            pick(owner->CharacterNames());
+            ImGui::EndCombo();
+        }
+        ImGui::TextDisabled("%s", Tr("Applied after restart"));
+    }
+    else if (group.kind == LayoutDraft::NPC)
     {
         const auto current = placement->patrolGroup;
         ImGui::SetNextItemWidth(170 * scale);

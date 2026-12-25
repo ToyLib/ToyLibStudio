@@ -18,15 +18,7 @@ void SnowScene::DefineWorld()
     RegisterSceneCapture("PlayerCamera");
 }
 
-// 草原への移動を確認し、承認された場合に GameFlow へ通知する項目を返す。
-std::vector<toy::kit::PauseMenuItem> SnowScene::GetPauseMenuItems()
-{
-    // 草原への移動は確認後にだけ通知する。遷移先は KitGear/GameFlow.json で指定する。
-    return {toy::kit::ConfirmedPauseItem(*mConfirm, "草原へ移動", "草原へ移動しますか？",
-        [this] { EmitSignal("OniTaiji.GoField"); })};
-}
-
-// ゲーム内時刻を時計に反映し、原点を通る基準線を描き直す。
+// 原点を通る基準線を描き直す。
 void SnowScene::Update(float /*deltaTime*/)
 {
     if (!mPlayer)
@@ -34,12 +26,6 @@ void SnowScene::Update(float /*deltaTime*/)
         return;
     }
 
-    auto h = GetApp()->GetTimeOfDaySystem()->GetHour();
-    auto m = GetApp()->GetTimeOfDaySystem()->GetMinute();
-    (void)m;
-    
-    // 現在の表示は 1 時間刻みで、分は 00 に固定している。
-    mTextComp->SetFormat("時刻 {:02} : {:02}  \n", h, 0);
     // 地面付近と高さ 5 の二段に、原点を通る X・Z 方向の基準線を描く。
     toy::DebugDraw::Clear();
     toy::DebugDraw::Ray(Vector3(0, 0, -100), Vector3::UnitZ, 200.0f);

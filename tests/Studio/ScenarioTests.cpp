@@ -504,7 +504,19 @@ void IntegratedWorkspace()
     CHECK(!visible(ScenarioScope::Scene,"SnowMasterTalk"));
     CHECK(visible(ScenarioScope::All,"SnowMasterTalk"));
     CHECK(!visible(ScenarioScope::Unreferenced,"SnowMasterTalk"));
-    CHECK(visible(ScenarioScope::Unreferenced,"Prologue"));
+    CHECK(!visible(ScenarioScope::Unreferenced,"Prologue"));
+    talk.VisitBranch(game / "KitGear/Scenes/Prologue","Opening","Prologue");
+    CHECK(!talk.error && talk.fromPhase && talk.doc.data.eventID == "Prologue");
+    CHECK(visible(ScenarioScope::Phase,"Prologue"));
+    const auto intro = talk.phases.draft.data;
+    CHECK(ParsePhases(PhasesJson(intro)) == intro);
+    PhaseController opening;
+    opening.Start(intro);
+    CHECK(!opening.AdvanceScenario(.7f));
+    CHECK(opening.AdvanceScenario(.11f) == "Prologue");
+    CHECK(!opening.AdvanceScenario(1.f));
+    opening.Start(intro);
+    CHECK(opening.AdvanceScenario(.8f) == "Prologue");
     talk.VisitBranch(snow,"MasterEvent","SnowMasterTalk");
     CHECK(!talk.error && talk.doc.data.eventID == "SnowMasterTalk" && talk.fromPhase);
     CHECK(talk.phases.draft.file.parent_path() == snow);
@@ -647,7 +659,7 @@ void PhaseEditing()
         ImGui::SameLine();
         ImGui::BeginChild("Inspector",{0,0});
         editor.Transitions(ScenarioEventsForTests());
-        editor.TalkTriggers(entries);
+        editor.ScenarioTriggers(entries);
         ImGui::EndChild();
         ImGui::End();
         ImGui::Render();
@@ -869,6 +881,9 @@ void ScenarioCameraEditing()
     CHECK(std::find(markers.begin(), markers.end(), "HeroCloseUp") != markers.end());
     CHECK(options.actors.at("Momotaro").markers.front() == "Camera");
     CHECK(options.actors.at("Master").markers.front() == "Camera");
+    CHECK(options.ActorsFor("Prologue").size() == 2);
+    CHECK(options.ActorsFor("Prologue").at("Momotaro").markers.front() == "Camera");
+    CHECK(options.ActorsFor("Field").size() == options.actors.size());
 
     const auto dir = fs::temp_directory_path() / ("CameraEdit_" + std::to_string(SDL_GetTicksNS()));
     fs::create_directories(dir);
@@ -890,6 +905,10 @@ void ScenarioCameraEditing()
     CHECK(cue && cue->actor == "Master" && cue->position == "MasterCloseUp");
     CHECK(cue->marker == "Camera" && cue->duration == .25f && cue->offset[1] == .2f);
     CHECK(saved.lines.at("farewell").camera->actor == "Momotaro");
+    options.casts["Prologue"]["Master"] = {"Other", {"Head"}};
+    options.ChangeActor(camera, "Master", "Prologue");
+    CHECK(camera.actor == "Master" && camera.marker.empty());
+    camera.marker = "Camera";
     options.actors["Other"] = {};
     options.ChangeActor(camera, "Other");
     CHECK(camera.marker.empty());

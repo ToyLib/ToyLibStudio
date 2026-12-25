@@ -1,11 +1,16 @@
 {
   "id": "Field",
+  "pauseItems": [
+    {"label": "雪原へ移動", "question": "雪原へ移動しますか？", "event": "OniTaiji.GoSnow"}
+  ],
   "slots": [
     {
       "children": [
         {
           "id": "PlayerHP",
-          "widget": {"fontSize": 18, "color": [0.25, 0.85, 0.35]},
+          "widget": {
+            "gauge": {"threshold": 0.3, "alternateColor": [0.95, 0.25, 0.2]},
+            "fontSize": 18, "color": [0.25, 0.85, 0.35]},
           "label": "HP",
           "layout": {
             "anchor": "TopLeft",
@@ -39,7 +44,9 @@
         },
         {
           "id": "MagicCooldown",
-          "widget": {"fontSize": 18, "color": [1, 0.8, 0.2]},
+          "widget": {
+            "gauge": {"progress": true, "alternateColor": [0.55, 0.45, 0.25], "waiting": "...", "ready": "OK"},
+            "fontSize": 18, "color": [1, 0.8, 0.2]},
           "label": "魔法",
           "layout": {
             "anchor": "TopLeft",
@@ -72,6 +79,7 @@
     },
     {
       "id": "Clock",
+      "widget": {"fontSize": 24, "color": [1, 1, 0], "clockFormat": "時刻 {HH} : {mm}"},
       "layout": {
         "anchor": "TopRight",
         "offset": [
@@ -87,6 +95,7 @@
     },
     {
       "id": "InteractionHint",
+      "widget": {"fontSize": 24},
       "layout": {
         "anchor": "Bottom",
         "offset": [

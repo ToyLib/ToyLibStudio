@@ -1,4 +1,5 @@
 {
+  "stateGraph": "Cactoro",
   "appearance": {
     "candidateTexture": "KitGear/Textures/UI/candidate.png",
     "contour": 1.0,

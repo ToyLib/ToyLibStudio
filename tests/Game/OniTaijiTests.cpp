@@ -2,7 +2,6 @@
 #include "TestSupport.h"
 #include "KitCharacter/StateMachinePresets.h"
 #include "../../Game/OniTaiji/Entry.h"
-#include "../../Game/OniTaiji/src/MomotaroBehavior.h"
 
 namespace tests {
 void RunOniTaijiTests()
@@ -66,17 +65,12 @@ void RunOniTaijiTests()
 
     const auto player = toy::kit::character::ReadCharacter(game / "KitGear/Characters/Momotaro.json");
     const auto registry = toy::kit::runtime::CharacterRegistry::ForProject(game, player);
-    CHECK(player.stateGraph.empty() && registry.GraphId(player) == "Momotaro");
-    CHECK(toy::kit::character::CharacterJson(player).find("stateGraph") == std::string::npos);
-    const auto& native = registry.nativeGraphs.at("Momotaro");
-    registry.Validate(player, native);
-    for (const auto& state : native.states)
-    {
-        CHECK(state.implementation == "C++");
-    }
-    CHECK(native.initial == "Field" && native.states.size() == 4);
-    CHECK(native.transitions.front().operation == toy::kit::runtime::Operation::Reset);
-    CHECK(native.transitions.at(2).operation == toy::kit::runtime::Operation::Pop);
+    CHECK(player.stateGraph == "Momotaro" && !registry.nativeGraphs.contains(player.id));
+    const auto graph = toy::kit::runtime::ReadDefinition(game / "KitGear/StateGraphs/Momotaro.json");
+    registry.Validate(player, graph);
+    CHECK(graph.initial == "Field" && graph.states.size() == 4);
+    CHECK(graph.transitions.front().operation == toy::kit::runtime::Operation::Reset);
+    CHECK(graph.transitions.at(2).operation == toy::kit::runtime::Operation::Pop);
     // Designer が先に取得した登録内容と、ゲーム起動後の登録内容が一致する。
     CHECK(!registry.offline && registry.actions.contains("ToyKit.Melee"));
     CHECK(!registry.actions.contains("StarRelay.Magnet"));
@@ -96,24 +90,23 @@ void RunOniTaijiTests()
     }
     CHECK(toy::kit::runtime::CharacterRegistry::ForProject(game, player).Metadata("OniTaiji") == before);
 
-    // Designer で保存した割り当てにかかわらず、各 ID から C++ 版と Lua 版を生成できる。
-    for (const std::string state : {"Field", "Battle"})
+    for (const std::string id : {"Momotaro", "Cactoro"})
     {
-        toy::kit::character::StateDefinition row{state, "OniTaiji.Momotaro." + state, {}, {}};
-        const auto native = registry.Create(row, player.id);
-        if (state == "Field")
+        const auto actor = toy::kit::character::ReadCharacter(game / "KitGear/Characters" / (id + ".json"));
+        const auto runtime = toy::kit::runtime::CharacterRegistry::ForRuntime(assets, actor);
+        const auto designer = toy::kit::runtime::CharacterRegistry::ForProject(game, actor);
+        CHECK(actor.stateGraph == id && runtime.GraphId(actor) == id && designer.GraphId(actor) == id);
+        CHECK(!runtime.nativeGraphs.contains(id) && !designer.nativeGraphs.contains(id));
+        const auto definition = toy::kit::runtime::ReadDefinition(game / "KitGear/StateGraphs" / (id + ".json"));
+        runtime.Validate(actor, definition);
+        designer.Validate(actor, definition);
+        for (const auto& row : definition.states)
         {
-            CHECK(dynamic_cast<onitaiji::MomotaroField*>(native.get()));
+            if (row.behavior == "ToyKit.Inactive") continue;
+            CHECK(row.implementation == "Lua");
+            CHECK(runtime.Create(row, id)->PrepareEnter().empty());
+            CHECK(designer.Create(row, id)->PrepareEnter().empty());
         }
-        else
-        {
-            CHECK(dynamic_cast<onitaiji::MomotaroBattle*>(native.get()));
-        }
-
-        CHECK(registry.behaviors.at(row.behavior).script == "Momotaro_" + state + ".lua");
-        row.implementation = "Lua";
-        const auto script = registry.Create(row, player.id);
-        CHECK(script->PrepareEnter().empty());
     }
 }
 } // namespace tests

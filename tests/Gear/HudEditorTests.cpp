@@ -16,6 +16,33 @@ namespace tests {
 namespace {
 using namespace toy::kit;
 
+void OniTaijiHudSettings()
+{
+    const auto game = std::filesystem::path(__FILE__).parent_path().parent_path().parent_path() / "Game/OniTaiji";
+    auto title = LoadSceneHud(game, "Title");
+    CHECK(ParseHudLayout(HudLayoutJson(title)) == title);
+    auto& menu = title.slots.at(0).menu.value();
+    CHECK(menu.items.at(0).event == "OniTaiji.Started");
+    CHECK(menu.items.at(1).event.empty());
+    auto rejects = [](const HudLayoutDesc& hud) {
+        try { ValidateHudLayout(hud); }
+        catch (const std::exception&) { return true; }
+        return false;
+    };
+    menu.buttons.push_back(menu.buttons.at(0));
+    CHECK(rejects(title));
+    for (const auto* scene : {"Field", "Snow"})
+    {
+        auto hud = LoadSceneHud(game, scene);
+        CHECK(ParseHudLayout(HudLayoutJson(hud)) == hud);
+        CHECK(!hud.pauseItems.at(0).question.empty());
+        auto& status = hud.slots.at(0).children;
+        CHECK(status.at(2).widget->gauge->ready == "OK");
+        status.at(0).widget->gauge->threshold = 1.1f;
+        CHECK(rejects(hud));
+    }
+}
+
 void HudImages()
 {
     namespace fs = std::filesystem;
@@ -595,6 +622,7 @@ void HudEditing()
 
 void RunHudEditorTests()
 {
+    OniTaijiHudSettings();
     HudImages();
     StudioHudWidgets();
     HudHierarchy();

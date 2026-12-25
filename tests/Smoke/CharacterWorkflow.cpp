@@ -157,8 +157,7 @@ void CheckPreviewRoute(toy::Application& app, CharacterDesc hero, const Characte
 {
     hero.player->lockOn = false;
     const auto before = hero;
-    const auto registry = rt::CharacterRegistry::ForProject(oni.game, hero);
-    const auto& graph = registry.nativeGraphs.at(registry.GraphId(hero));
+    const auto graph = rt::ReadDefinition(oni.game / "KitGear/StateGraphs" / (hero.stateGraph + ".json"));
     RuntimePreview preview(app, oni, hero, graph, enemy, Vector3(0, 0, 2));
     auto& target = preview.TargetBody();
     CHECK(!hero.ResolveLockOn() && target.GetBodyCollider()->HasFlag(toy::C_HURTBOX));
@@ -416,7 +415,10 @@ void CheckCharacterRoutes(toy::Application& app, bool writing)
                 }
             }
             auto registry = rt::CharacterRegistry::ForRuntime(*app.GetAssetManager(), *data);
-            rt::CharacterRuntime actor(&app, *data, {}, nullptr, registry);
+            // 非戦闘用の Player には Melee を要求しないグラフを使用する。
+            const rt::StateGraph peaceful{data->id, "Field", {{"Field", "ToyKit.Inactive"}}, {}};
+            rt::CharacterRuntime actor(&app, *data, {}, nullptr, registry,
+                                       role == CharacterRole::Player && !combat ? &peaceful : nullptr);
             auto& body = actor.GetBody();
             const auto* collider = body.GetBodyCollider();
             CHECK(collider);
@@ -811,7 +813,7 @@ struct Workflow : toy::Application
                   << " init_ms=" << std::chrono::duration<double, std::milli>(ready-start).count()
                   << " median_us=" << times[150] << " p95_us=" << times[284]
                   << " rss_MiB=" << rss << std::endl;
-        // Master, Noriko and both followers have two Lua states each.
+        // TrialHero, Noriko and both followers have two Lua states each.
         CHECK(live == count + 8 + field.enemyCount * 3);
         frame = 0;
     }
@@ -855,24 +857,19 @@ struct Workflow : toy::Application
         }
         CheckSceneRoutes(*this, writing);
         CheckCharacterRoutes(*this, writing);
-        // 一時プロジェクトで Momotaro の差分だけを保存し、再起動後も本編が Lua 版を選ぶことを確認する。
+        // Designer と本編が同じ探索・戦闘用の Lua を読み込むことを確認する。
         {
             BehaviorIndex index;
             index.Refresh(oni);
             auto momotaro = index.characters.at("Momotaro");
-            CHECK(momotaro.stateGraph.empty() && index.Id(momotaro) == "Momotaro");
+            CHECK(momotaro.stateGraph == "Momotaro" && index.Id(momotaro) == "Momotaro");
             auto graph = index.Effective(momotaro);
-            if (writing)
-            {
-                const auto baseline = rt::DefinitionJson(graph);
-                graph.states.at(1).implementation = "Lua";
-                BehaviorDraft{}.Save(oni, momotaro, graph, baseline, {}, {}, nullptr, true);
-            }
+            CHECK(graph.states.front().implementation == "Lua");
             CHECK(graph.states.at(1).implementation == "Lua");
             const auto before = LuaEngine::LiveStates();
             auto registry = rt::CharacterRegistry::ForRuntime(*GetAssetManager(), momotaro);
             rt::CharacterRuntime actor(this, momotaro, {}, nullptr, registry);
-            CHECK(LuaEngine::LiveStates() == before + 1);
+            CHECK(LuaEngine::LiveStates() == before + 2);
         }
         if (writing)
         {

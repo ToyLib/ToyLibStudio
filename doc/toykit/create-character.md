@@ -195,22 +195,11 @@ class CodeHero final : public toy::kit::CharacterModule
 4. **Actions** で `Sample.Release` の使用元が Battle であることを確認する。**Open Behavior Designer → Inspector** で Field は PlayerControl、Battle は C++ の Sample.Battle になっていることを確認する。
 5. **Graph** でノードを選んで遷移を確認する。状態の追加や遷移の編集は C++ 側で行う。無効な操作にカーソルを合わせると理由が表示される。
 
-### 5　実例の Momotaro で Battle だけを Lua に切り替える
+### 5　Momotaro の入力を確認する
 
-OniTaiji を開き、既存の Momotaro で試す。Momotaro はグラフ ID とキャラクター ID がどちらも `Momotaro`。登録済みのコードを追加登録する必要はない。既存の差分がある場合は先に控えておく。
-
-| 順序 | 実装を追う場所 | 確認する内容 |
-|---|---|---|
-| 1 | [Momotaro.cpp](../../Game/OniTaiji/src/Momotaro.cpp) の RegisterActions | Fire、Heal を登録し、標準の Melee に剣の設定と演出を適用 |
-| 2 | [MomotaroBehavior.h](../../Game/OniTaiji/src/MomotaroBehavior.h) と [MomotaroBehavior.cpp](../../Game/OniTaiji/src/MomotaroBehavior.cpp) | 標準の Move、Jump、SelectTarget、ReleaseTarget、Melee を加えた七つを宣言。入力に応じて要求 |
-| 3 | Momotaro.cpp の RegisterBehaviors、RegisterConditions、RegisterStates | Field と Battle を登録し、ロック条件と原本を結び付けて Momotaro に割り当てる |
-| 4 | [Lua の宣言](../../Game/OniTaiji/KitGear/Scripts/Behaviors/Momotaro_Battle.json) と [Lua 本体](../../Game/OniTaiji/KitGear/Scripts/Behaviors/Momotaro_Battle.lua) | 同じ Behavior ID の C++ 版から必要な Action の宣言を引き継ぐ |
-
-1. **Momotaro → Open Behavior Designer → Battle → Lua** で `OniTaiji.Momotaro.Battle` を選ぶ。Field は C++ のままにする。
-2. **Code** で B 単独の解除と L2＋B の剣攻撃を比較する。C++ の `ctx.Request("ToyKit.ReleaseTarget")` と Lua の `ctx:request("ToyKit.ReleaseTarget")` は同じ Action に届く。
-3. **Save overrides** を押す。初期構成からこの変更だけを行うと、`KitGear/BehaviorOverrides/Momotaro.json` に Battle の実装種別だけが差分として残る。Lua 本文を編集した場合はスクリプトも保存対象になる。
-4. 開き直し、Field が C++、Battle が Lua であることを確認する。本編でロックし、L2＋B で剣攻撃、攻撃終了後に B 単独で解除して Field に戻ることを確かめる。
-5. Battle だけを戻すなら同じ ID の C++ 版を選び直して保存する。**More → Reset overrides → Save overrides** はそのキャラクターの全状態の差分を消す。Lua の本文を以前の版に戻す操作は含まれない。
+1. OniTaiji の **Momotaro → Open Behavior Designer** で [StateGraph](../../Game/OniTaiji/KitGear/StateGraphs/Momotaro.json) を開く。
+2. Battle の [Lua 宣言](../../Game/OniTaiji/KitGear/Scripts/Behaviors/Momotaro_Battle.json) の requiredActions と [Lua 本体](../../Game/OniTaiji/KitGear/Scripts/Behaviors/Momotaro_Battle.lua) の要求を照合する。
+3. Play でロックし、L2＋B で剣攻撃、攻撃終了後に B 単独で解除して Field に戻ることを確認する。
 
 ## 本編での確認と切り分け
 

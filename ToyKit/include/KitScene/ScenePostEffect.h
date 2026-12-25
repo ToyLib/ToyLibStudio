@@ -55,6 +55,7 @@ public:
     const ScenePostEffectSettings& Settings() const { return mSettings; }
     void Update(float deltaTime);
     // 演出用の一時設定。nullopt で通常の再生に戻す。保存対象には含めない。
+    void SetEnvironmentEffect(std::optional<PostEffectStage> effect);
     void SetPostEffectOverride(std::optional<PostEffectDesc> effect);
     bool HasPostEffectOverride() const { return mPostOverride.has_value(); }
     void RestartStage(size_t index, bool play = true);
@@ -67,6 +68,7 @@ private:
     ScenePostEffectSettings mSettings{};
     PostEffectPlayback mPlayback;
     PostEffectDesc mPreviousPost, mCurrent;
+    std::optional<PostEffectStage> mEnvironmentEffect;
     std::optional<PostEffectDesc> mPostOverride, mPreview;
 };
 

@@ -502,6 +502,12 @@ void StateParameterPanel()
     CHECK(corrected.find("10.900") != std::string::npos && corrected.find("12.000") != std::string::npos);
     actor = index.characters.at("Momotaro");
     graph = index.Effective(actor);
+    CHECK(!index.nativeOnly.contains(actor.id));
+    const auto editable = draw();
+    CHECK(editable.find("Save overrides") == std::string::npos);
+    CHECK(editable.find("Add transition") != std::string::npos);
+    // C++ 原本を開く場合の編集制限も同じグラフで確認する。
+    index.nativeOnly.insert(graph.id);
     const auto locked = draw();
     CHECK(locked.find("Save overrides") != std::string::npos);
     CHECK(locked.find("Add transition") == std::string::npos);

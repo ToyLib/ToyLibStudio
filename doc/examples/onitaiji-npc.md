@@ -6,7 +6,7 @@
 |---|---|---|
 | Master | [WatchRoute](../../Game/OniTaiji/KitGear/Scripts/Behaviors/Master_Roam.lua) で巡回し、プレイヤーを見る | 会話中は [Dialogue](../../Game/OniTaiji/KitGear/Scripts/Behaviors/Master_Dialogue.lua)、終了後に巡回へ戻る |
 | Noriko | [Avoid](../../Game/OniTaiji/KitGear/Scripts/Behaviors/Noriko_Roam.lua) で待機中に座ったり伸びたりし、近づかれると猫パンチして逃げる | 会話中は [Dialogue](../../Game/OniTaiji/KitGear/Scripts/Behaviors/Noriko_Dialogue.lua) |
-| Cactoro | [C++ の Patrol](../../Game/OniTaiji/src/Cactoro.cpp) で歩行と待機を繰り返す | 発見・被弾で戦闘 |
+| Cactoro | [Wander](../../ToyKit/Assets/Behaviors/Wander.lua) で歩行と待機を繰り返す | 発見・被弾で戦闘 |
 | Bunny | [Skittish](../../Game/OniTaiji/KitGear/Scripts/Behaviors/Bunny_Roam.lua) で自由移動し、警戒時は逃げる | 被弾で戦闘 |
 | Dino・Orc | [Idle](../../ToyKit/Assets/Behaviors/Idle.lua) で待機 | 発見・被弾で戦闘 |
 | Ninja | [FollowLeader](../../ToyKit/Assets/Behaviors/FollowLeader.lua) でリーダーを追う | 敵を発見すると戦闘。離れすぎたら合流を優先 |
@@ -15,7 +15,7 @@
 
 ## Cactoro で Agent の判定を追う
 
-[GameApp.cpp](../../Game/OniTaiji/src/GameApp.cpp) が [Cactoro.h](../../Game/OniTaiji/src/Cactoro.h) のモジュールを登録する。[Cactoro.cpp](../../Game/OniTaiji/src/Cactoro.cpp) は末尾の RegisterStates → CactoroStateMachine::Define → 各 Behavior の順に読むと、どの状態で何が動くか分かる。初期構成は全状態が C++。巡回の設定項目には Wander のパラメーター定義を再利用する。
+[Cactoro.json](../../Game/OniTaiji/KitGear/StateGraphs/Cactoro.json) に初期状態、遷移、巡回半径、戦闘パラメーターを設定する。[Battle](../../Game/OniTaiji/KitGear/Scripts/Behaviors/Cactoro_Battle.lua) が攻撃後の後退や横移動を選ぶ。
 
 | 現在 | Agent が調べるもの | 次の状態 |
 |---|---|---|
@@ -24,10 +24,9 @@
 | Return | Cactoro.Arrived | Patrol |
 | 全状態 | ToyKit.Defeated | Dead に Reset |
 
-1. **Character Designer → Cactoro → Open Behavior Designer → Graph** で接続を見る。構造を変える場所は Define。巡回半径や攻撃間隔は Inspector から調整して **Save overrides** で保存できる。
-2. **Play** で標的を正面に置き、敵が追いかけてから標的を遠ざける。ReturnHome::Tick が Kit の ReturnHome を要求する。出現地点との水平距離が 0.1 m 以内になると、同じ関数が `ctx.EmitSignal(arrived)` を呼ぶ。
-3. [CharacterRuntime::Advance](../../ToyKit/src/KitCharacter/CharacterRuntime.cpp) の次の判定で RuleBasedAgent::Decide が `From("Return").OnEvent(arrived, "Patrol")` の規則を選び、CharacterStateMachine::Apply が切り替える。履歴の Reason が `Cactoro.Arrived` になる。死亡が同時に成立した場合は Reset が優先される。
-4. ブレークポイントを置くなら ReturnHome::Tick の EmitSignal、Decide の return、Apply の順。戦闘中の Chase や Strafe は Battle 内の判断なので、この遷移履歴には出ない。
+1. **Character Designer → Cactoro → Open Behavior Designer → Graph** で接続を見る。Inspector で巡回半径や攻撃間隔を調整する。
+2. **Play** で標的を正面に置き、敵が追いかけてから標的を遠ざける。[Return](../../Game/OniTaiji/KitGear/Scripts/Behaviors/Cactoro_Return.lua) が ToyKit.ReturnHome を要求し、出現地点までの水平距離が 0.1 m 以内になると Cactoro.Arrived を自分に通知する。
+3. 次の判定で Return から Patrol に戻り、履歴の Reason が Cactoro.Arrived になる。死亡が同時に成立した場合は Reset が優先される。
 
 [Designer でイベントを設定する](../toykit/designers/character.md)
 

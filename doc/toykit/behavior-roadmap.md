@@ -28,7 +28,7 @@ StarRelay で試した「ゲームが C++ で技を登録し、制作者が状�
 - **Phase 15**　Lua の依存診断を整備。Designer の API 一覧に載ることと、ゲーム固有サービスを使って実行できることは別々に検証する。
 - **Phase 16.0〜16.2**　生成・描画・Actor 更新・床候補を最適化し、性能表示を F3 に集約。[床候補の比較](character-benchmark.md)では戦闘 128 体の Actor 中央値が 0.735 → 0.480 ms。戦闘 16 体では 0.045 → 0.047 ms で、少数時の改善は未確認。各条件 1 プロセスの結果であり、実ステージでの再測定が必要。
 - **Phase 16.3〜16.4**　[Inspector・Graph・Code](behavior-designer-redesign.md) で選択と下書きを共有。能力・対象選択・状態の調整値を分けた。Character の JSON・C++ 出力タブを撤去し、通常の JSON 保存と C++ 登録は維持した。
-- **16.8 後の整理**　[Momotaro の割り当て](../../Game/OniTaiji/src/Momotaro.cpp)は Field、Battle ともに C++。両方とも同じ Behavior ID で実装を切り替えられる。[C++](../../Game/OniTaiji/src/MomotaroBehavior.cpp) と [Lua](../../Game/OniTaiji/KitGear/Scripts/Behaviors/Momotaro_Battle.lua) が入力を判断し、[技とリソース](../../Game/OniTaiji/src/Momotaro.cpp)は C++ に集約した。ゲーム固有の宣言と Lua は KitGear/Scripts/Behaviors に同名で置き、グラフからは JSON 内の ID で参照する。
+- **Gear への移行**　[Momotaro](../../Game/OniTaiji/KitGear/StateGraphs/Momotaro.json) と [Cactoro](../../Game/OniTaiji/KitGear/StateGraphs/Cactoro.json) は Gear の StateGraph と Lua で操作・行動を定義する。
 
 ### 次のフェーズ案
 

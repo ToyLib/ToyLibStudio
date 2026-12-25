@@ -1,5 +1,6 @@
 #pragma once
 #include "KitLight/LocalLightDesc.h"
+#include "KitScene/ScenePostEffect.h"
 #include "KitParticle/ParticleDefinition.h"
 
 #include "Environment/EnvironmentState.h"
@@ -69,6 +70,7 @@ struct EnvironmentDesc
     LightingDesc lighting;
     FogDesc fog;
     std::vector<ParticleRef> particles;
+    std::optional<PostEffectStage> postEffect;
 
     bool ResolveAutomaticLighting() const
     {
@@ -126,6 +128,7 @@ public:
 
 private:
     friend class IScene;
+    ScenePostEffect* mPostEffect = nullptr;
     void InitFromCode(EnvironmentDesc settings);
     bool mCodeDefined = false;
     Application& mApp;

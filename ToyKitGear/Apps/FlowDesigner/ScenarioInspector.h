@@ -127,6 +127,8 @@ struct ScenarioInspector
         auto& camera = *node.camera;
         auto& position = camera.position;
         const auto actor = camera.actor;
+        const auto sceneID = nav.fromPhase ? nav.phases.draft.file.parent_path().filename().string() : std::string{};
+        const auto& actors = nav.cameras.ActorsFor(sceneID);
         ImGui::TextDisabled("%s", Tr("POSITION  /  Scene Marker"));
         ImGui::SetNextItemWidth(-1);
         if (ImGui::BeginCombo("##position", position.empty() ? Tr("Scene Marker...") : position.c_str()))
@@ -154,16 +156,16 @@ struct ScenarioInspector
         ImGui::SetNextItemWidth(-1);
         if (ImGui::BeginCombo("##actor", actor.empty() ? Tr("Look at actor...") : actor.c_str()))
         {
-            for (const auto& [id, data] : nav.cameras.actors)
+            for (const auto& [id, data] : actors)
             {
                 if (ImGui::Selectable((id + "  /  " + data.name).c_str(), id == actor) && id != actor)
                 {
-                    nav.cameras.ChangeActor(camera, id);
+                    nav.cameras.ChangeActor(camera, id, sceneID);
                 }
             }
             ImGui::EndCombo();
         }
-        const auto it = nav.cameras.actors.find(camera.actor);
+        const auto it = actors.find(camera.actor);
         ImGui::TextDisabled("%s", Tr("TARGET  /  Character Marker"));
         const auto marker = camera.marker;
         ImGui::SetNextItemWidth(-1);
@@ -173,7 +175,7 @@ struct ScenarioInspector
             {
                 camera.marker.clear();
             }
-            if (it != nav.cameras.actors.end())
+            if (it != actors.end())
             {
                 for (const auto& id : it->second.markers)
                 {
@@ -201,7 +203,7 @@ struct ScenarioInspector
         {
             ImGui::TextWrapped("%s", Tr("The camera position is not in the list."));
         }
-        else if (it == nav.cameras.actors.end())
+        else if (it == actors.end())
         {
             ImGui::TextWrapped("%s", Tr("The actor ID is not in the character list."));
         }

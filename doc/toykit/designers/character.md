@@ -49,7 +49,7 @@ OniTaiji では **Integer parameters** の `maxHp` から生成時に `hp` を�
 3. **Copy Lua emitSignal** で `ctx:emitSignal("Patrol.RouteCompleted")` をコピーし、Lua の一周が完了した分岐に貼る。動作確認だけなら onTick 内に一時的に `if ctx:elapsed() >= 3 then ctx:emitSignal("Patrol.RouteCompleted") end` と書く。C++ の場合は `ctx.EmitSignal("Patrol.RouteCompleted");` を使う。Action の登録は不要。
 4. **Play** で動かし、次の Agent 判定で Idle に移り、Reason に `Patrol.RouteCompleted` が出ることを確認する。**Stop** して **Save**。遷移しないときは発行元の状態、イベント名、上位の条件を確認する。
 
-イベントはその個体と状態だけに届く。発行した瞬間には状態が変わらず、コールバックは続行する。同名の通知は一度にまとめ、Reset を優先し、同順位なら条件とイベントを区別せず上の行から判定する。採用されなかった通知も判定後に消える。Exit と Suspend で通知は破棄される。C++ 管理ではイベントの追加先は [Cactoro の Define](../../../Game/OniTaiji/src/Cactoro.cpp) のようなグラフ定義になる。
+イベントはその個体と状態だけに届く。発行した瞬間には状態が変わらず、コールバックは続行する。同名の通知は一度にまとめ、Reset を優先し、同順位なら条件とイベントを区別せず上の行から判定する。採用されなかった通知も判定後に消える。Exit と Suspend で通知は破棄される。[Cactoro のグラフ](../../../Game/OniTaiji/KitGear/StateGraphs/Cactoro.json) では帰還時のイベントで巡回に戻る。
 
 ### 別のキャラクターに知らせる場合
 
@@ -230,9 +230,9 @@ States で対象を選び、右ペインの **C++** または **Lua** から実�
 
 Designer で作成した Lua Behavior は各ゲームの `KitGear/Scripts/Behaviors/` に保存する。例えば `Momotaro_Field.json` に登録 ID や設定を、`Momotaro_Field.lua` に処理を書く。JSON のファイル名から同名の Lua を読み込むため、名前を変えるときは必ず両方を変更する。State Graph は JSON 内の ID を参照する。
 
-OniTaiji の Momotaro は Field と Battle でそれぞれ C++ と Lua を選べる。**Inspector** で Field を選び、**Lua → OniTaiji.Momotaro.Field** を選ぶと [Momotaro_Field.lua](../../../Game/OniTaiji/KitGear/Scripts/Behaviors/Momotaro_Field.lua) のコピーを編集できる。Battle は **Lua → OniTaiji.Momotaro.Battle** で [Momotaro_Battle.lua](../../../Game/OniTaiji/KitGear/Scripts/Behaviors/Momotaro_Battle.lua) に切り替える。C++ 版も同じ ID で選べる。**Play** は下書きを使うので、保存せずに **Reload** すると元の割り当てに戻る。
+OniTaiji の Momotaro は Field と Battle に個別の Lua を割り当てている。**Inspector** で Field を選び、**Lua → OniTaiji.Momotaro.Field** を選ぶと [Momotaro_Field.lua](../../../Game/OniTaiji/KitGear/Scripts/Behaviors/Momotaro_Field.lua) のコピーを編集できる。Battle は **Lua → OniTaiji.Momotaro.Battle** で [Momotaro_Battle.lua](../../../Game/OniTaiji/KitGear/Scripts/Behaviors/Momotaro_Battle.lua) に切り替える。**Play** は下書きを使うので、保存せずに **Reload** すると元の割り当てに戻る。
 
-[C++ 版](../../../Game/OniTaiji/src/MomotaroBehavior.cpp) の `Pressed` と Lua の `input:pressed` は押した瞬間、`Down` と `input:down` は押している間に真になる。L2 を押しながら X・B・Y を同時に押すと、回復・剣攻撃・火球の順で一つだけ選ぶ。L2 を押さずに B を押すとロックを解除する。
+Lua の `input:pressed` は押した瞬間、`input:down` は押している間に真になる。L2 を押しながら X・B・Y を同時に押すと、回復・剣攻撃・火球の順で一つだけ選ぶ。L2 を押さずに B を押すとロックを解除する。
 
 ### Lua テンプレートから作る
 

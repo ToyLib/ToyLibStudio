@@ -57,7 +57,15 @@
 
 ボスを一体だけ出すにはスポナーの出現地点を一つにして `maxAlive` を 1 にします。シーン退出時に出現状態と撃破数はリセットされます。
 
-## 会話
+## シナリオトリガー
+
+[鬼退治の序章](../../Game/OniTaiji/KitGear/Scenes/Prologue/Phases.json) は次の設定で台本を開始します。
+
+```json
+{"trigger": "PhaseStart", "scenario": "Prologue", "delay": 0.8}
+```
+
+`PhaseStart` は各フェーズに1件まで設定できます。`delay` は0以上の秒数で、省略時は0です。ポーズ中は時間を進めません。フェーズを離れると待機を取り消し、再入場すると再び一度だけ再生します。シーン側では [PrologueScene.cpp](../../Game/OniTaiji/src/PrologueScene.cpp) のように `DefineUI` で `SetupStagedDialogue` を呼ぶと、Layout の配役とカメラを使って指定の台本を再生できます。独自の再生処理は `SetPhaseScenarioPlayer` で登録します。
 
 `events` の `trigger: "Talk"` はそのフェーズ中だけ有効です。`target` に Present の NPC の配置 ID、`scenario` にイベント ID、`playerRole` にプレイヤーの役名、`prompt` に案内文を指定します。配置 ID は NPC の会話中の役名にも使われます。操作ボタンは自動で付きます。`radius` の既定値は 2、`requireGrounded` は false です。シーン側で会話枠と操作可能な CharacterRuntime を用意します。
 
@@ -75,4 +83,4 @@ cmake --build build --target OniTaijiEventSmoke StarRelaySmoke
 (cd build && ./StarRelaySmoke VK --timeout)
 ```
 
-[鬼退治のテスト](../../tests/Smoke/OniTaijiEventSmoke.cpp) は草原へ直接移り、生成された敵にダメージを与えます。撃破した個体と通知元の一致、25秒分の更新中に新しい個体が出ないこと、会話から雪原への遷移を検査します。[StarRelay のテスト](../../tests/Smoke/StarRelaySmoke.cpp) は星と師匠の位置へ主人公を移し、仮想ゲームパッドで引き渡します。
+[鬼退治のテスト](../../tests/Smoke/OniTaijiEventSmoke.cpp) は序章のセピアと会話への切り替えを確認して草原へ進み、生成された敵にダメージを与えます。撃破した個体と通知元の一致、25秒分の更新中に新しい個体が出ないこと、会話から雪原への遷移を検査します。[StarRelay のテスト](../../tests/Smoke/StarRelaySmoke.cpp) は星と師匠の位置へ主人公を移し、仮想ゲームパッドで引き渡します。

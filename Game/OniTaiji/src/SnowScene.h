@@ -11,10 +11,8 @@ public:
     static constexpr auto SceneID = "Snow";
     // GameFlow とレイアウトが雪原を識別する ID を返す。
     const char* GetSceneID() const override { return SceneID; }
-    // シーン内の時計表示とデバッグ用の基準線を更新する。
+    // デバッグ用の基準線を更新する。
     void Update(float deltaTime) override;
-    // 草原への移動をポーズメニューから選べるようにする。
-    std::vector<toy::kit::PauseMenuItem> GetPauseMenuItems() override;
 
 protected:
     // 雪原で使う描画用キャプチャを登録する。

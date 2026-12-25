@@ -1,0 +1,18 @@
+{
+  "initial": "Opening",
+  "phases": {
+    "Opening": {
+      "npcs": {
+        "Momotaro": "Present",
+        "Master": "Present"
+      },
+      "events": [
+        {
+          "trigger": "PhaseStart",
+          "scenario": "Prologue",
+          "delay": 0.8
+        }
+      ]
+    }
+  }
+}

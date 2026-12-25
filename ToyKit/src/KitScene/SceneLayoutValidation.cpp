@@ -291,6 +291,27 @@ void ValidateSceneLayout(const SceneLayoutDesc& scene, std::string& location)
     }
     Markers(scene.markers, location);
     Placements(scene, location);
+    if (const auto& camera = scene.fixedCamera)
+    {
+        location = "fixedCamera";
+        auto* eye = scene.FindMarker(camera->eye);
+        auto* target = scene.FindMarker(camera->target);
+        Require(!scene.staging && eye && target && !(eye->position - target->position).IsZero(),
+                "Expected distinct fixed camera markers without dialogue staging");
+    }
+    if (const auto& s = scene.staging)
+    {
+        location = "staging";
+        const auto placed = [&](const std::string& id) {
+            return !id.empty() && std::ranges::find(scene.npcs, id, &PlacementDesc::targetId) != scene.npcs.end();
+        };
+        Require(s->first != s->second && placed(s->first) && placed(s->second),
+                "Expected two distinct NPC target IDs");
+        auto* eye = scene.FindMarker(s->eye);
+        auto* target = scene.FindMarker(s->target);
+        Require(eye && target && !(eye->position - target->position).IsZero(), "Invalid opening camera markers");
+        Number(s->duration, "duration");
+    }
     ValidateSpawners(scene.spawners, location);
 }
 

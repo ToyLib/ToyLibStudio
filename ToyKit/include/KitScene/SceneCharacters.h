@@ -57,6 +57,7 @@ public:
     void ProcessPlayerInput(const InputState& input);
     void UpdatePlayer(float dt);
     runtime::CharacterRuntime* PlayerRuntime();
+    TargetHandle PlacedNPC(const std::string& id) const;
     void SetNPCDialogue(Prefab* speaker, bool playing);
     void Refresh();
     const auto& Definitions() const { return mDefinitions; }
@@ -71,6 +72,7 @@ public:
 private:
     void AttachEvents(IAgent& agent, std::string role);
     void RemoveAutomatic(const std::string& id);
+    void PlaceNPC(const SceneLayoutDesc& layout, const PlacementDesc& item);
     void AddNPC(const PlacementDesc& item, std::unique_ptr<IAgent> npc);
     void PlaceCharacter(Prefab& body, const PlacementDesc& item);
     void SpawnEnemies(SpawnerDesc desc, character::EnemyFactory create);

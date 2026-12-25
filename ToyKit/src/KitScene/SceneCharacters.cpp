@@ -1,4 +1,5 @@
 #include <span>
+#include "KitScene/CastActor.h"
 #include "KitEvent/StandardEvents.h"
 #include "Camera/CameraManager.h"
 #include "KitCharacter/CharacterRuntime.h"
@@ -251,9 +252,9 @@ void SceneCharacters::AddNPC(const PlacementDesc& item, std::unique_ptr<IAgent> 
     body.EnableSensorDebugLines();
     AttachEvents(*npc, "NPC");
     mActive->npcs.push_back(std::move(npc));
+    if (!item.targetId.empty()) mActive->placedNPCs[item.targetId] = body.GetTargetHandle();
     if (mScene.mPhases.State())
     {
-        mActive->placedNPCs[item.targetId] = body.GetTargetHandle();
         mScene.RegisterPhaseTalks(item.targetId, body);
     }
     if (auto it = mNPCSpawned.find(item.type); it != mNPCSpawned.end() && it->second)
@@ -388,6 +389,28 @@ void SceneCharacters::Refresh()
     }
 }
 
+TargetHandle SceneCharacters::PlacedNPC(const std::string& id) const
+{
+    const auto it = mActive->placedNPCs.find(id);
+    return it == mActive->placedNPCs.end() ? TargetHandle{} : it->second;
+}
+
+void SceneCharacters::PlaceNPC(const SceneLayoutDesc& layout, const PlacementDesc& item)
+{
+    if (!layout.staging || !layout.staging->Contains(item.targetId))
+    {
+        PlaceRegistered(std::span(&item, 1), mNPCFactories);
+        return;
+    }
+    // 同じ型でも演者に指定した配置だけは、入力や AI を持たない。
+    auto* app = mScene.GetApp();
+    auto data = character::LoadCharacter(*app, GearPaths::Character(item.type));
+    if (!data) return;
+    auto desc = character::MakeNPCCreateInfo(*data);
+    desc.displayName.clear();
+    AddNPC(item, std::make_unique<CastActor>(app, desc, item.position));
+}
+
 void SceneCharacters::ApplyPhase(const SceneLayoutDesc& layout)
 {
     const auto* phase = mScene.mPhases.State();
@@ -410,7 +433,7 @@ void SceneCharacters::ApplyPhase(const SceneLayoutDesc& layout)
         }
         else if (it == mActive->placedNPCs.end())
         {
-            PlaceRegistered(std::span(&item, 1), mNPCFactories);
+            PlaceNPC(layout, item);
         }
     }
 }
@@ -423,7 +446,7 @@ void SceneCharacters::PlaceLayout(const SceneLayoutDesc& layout)
     }
     else
     {
-        PlaceRegistered(layout.npcs, mNPCFactories);
+        for (const auto& item : layout.npcs) PlaceNPC(layout, item);
     }
     PlaceRegistered(layout.companions, mCompanionFactories);
     PlaceRegistered(layout.spawners, mEnemyFactories);

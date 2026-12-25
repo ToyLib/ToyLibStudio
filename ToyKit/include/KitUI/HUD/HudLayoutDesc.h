@@ -1,6 +1,7 @@
 #pragma once
 
 #include "UI/UILayout.h"
+#include "Input/InputSystem.h"
 #include "KitUI/StandardUI.h"
 #include "Engine/Core/Actor.h"
 #include <optional>
@@ -43,6 +44,29 @@ struct HudNineSlice
 
 class HudGauge;
 
+struct HudMenuItem
+{
+    bool operator==(const HudMenuItem&) const = default;
+    std::string label, event, question;
+};
+
+struct HudMenu
+{
+    bool operator==(const HudMenu&) const = default;
+    std::vector<Button> buttons;
+    std::vector<HudMenuItem> items;
+};
+
+struct HudGaugeStyle
+{
+    bool operator==(const HudGaugeStyle&) const = default;
+    float threshold = .3f;
+    Vector3 alternateColor{1, 0, 0};
+    // 進捗表示では満タンになるまで代替色を使い、数値の代わりに文言を出す。
+    bool progress = false;
+    std::string waiting, ready;
+};
+
 // widget がある場合だけ実体を自動生成する。text 省略時はゲームが表示内容を更新する。
 struct HudWidgetStyle
 {
@@ -52,6 +76,8 @@ struct HudWidgetStyle
     Vector3 color{1, 1, 1};
     float alpha = 1.f;
     std::optional<std::string> text;
+    std::optional<std::string> clockFormat;
+    std::optional<HudGaugeStyle> gauge;
 };
 
 struct HudSlotDesc
@@ -69,10 +95,11 @@ struct HudSlotDesc
     HudMessageStyle message;
     HudNineSlice nineSlice;
     std::optional<HudWidgetStyle> widget;
+    std::optional<HudMenu> menu;
 
     bool CanParent() const
     {
-        return type == HudSlotType::Panel || type == HudSlotType::Image || type == HudSlotType::MessageBox;
+        return (type == HudSlotType::Panel && !menu) || type == HudSlotType::Image || type == HudSlotType::MessageBox;
     }
 };
 
@@ -81,6 +108,7 @@ struct HudLayoutDesc
     bool operator==(const HudLayoutDesc&) const = default;
     std::string id;
     std::vector<HudSlotDesc> slots;
+    std::vector<HudMenuItem> pauseItems;
 
     // 親から順に配置し、HUD 内で一意の ID から矩形を引けるようにする。
     std::map<std::string, UIRect> Resolve(const UIRect& root) const;
@@ -201,6 +229,8 @@ private:
         SpriteComponent* panel = nullptr;
         HudGauge* gauge = nullptr;
         bool fixedText = false;
+        std::optional<std::string> clockFormat;
+        std::optional<HudGaugeStyle> gaugeStyle;
         Vector3 color{1, 1, 1};
     };
     std::map<std::string, Widget> widgets;

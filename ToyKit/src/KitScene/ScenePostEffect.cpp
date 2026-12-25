@@ -66,6 +66,12 @@ void ScenePostEffect::SetSettings(const ScenePostEffectSettings& settings)
     Update(0);
 }
 
+void ScenePostEffect::SetEnvironmentEffect(std::optional<PostEffectStage> effect)
+{
+    mEnvironmentEffect = effect;
+    Update(0);
+}
+
 void ScenePostEffect::SetPostEffectOverride(std::optional<PostEffectDesc> effect)
 {
     mPostOverride = effect;
@@ -88,7 +94,8 @@ void ScenePostEffect::Update(float deltaTime)
 {
     // 一時効果の表示中も通常のアニメーションは進める。
     const auto base = mPlayback.Sample(mSettings, deltaTime);
-    mCurrent = mPostOverride.value_or(mPreview.value_or(base));
+    const auto environment = mEnvironmentEffect ? PostEffectDesc{*mEnvironmentEffect, {}} : base;
+    mCurrent = mPostOverride.value_or(mPreview.value_or(environment));
     if (mRenderer)
     {
         mRenderer->SetPostEffect(mCurrent);

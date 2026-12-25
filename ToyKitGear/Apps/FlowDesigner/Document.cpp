@@ -41,6 +41,7 @@ EnvironmentOptions ScanEnvironments(const fs::path& assets)
 CameraOptions CameraOptions::Scan(const fs::path& assets)
 {
     CameraOptions options;
+    std::map<std::string, std::map<std::string, std::string>> roles;
     const toy::kit::GearPaths paths(assets);
     for (const auto& file : paths.Files(toy::kit::GearPaths::Scenes, {".json"}))
     {
@@ -51,6 +52,12 @@ CameraOptions CameraOptions::Scan(const fs::path& assets)
         }
         if (const auto scene = toy::kit::LoadSceneLayout((paths.Resolve(path)).string()))
         {
+            if (const auto& staging = scene->desc.staging)
+            {
+                for (const auto& npc : scene->desc.npcs)
+                    if (staging->Contains(npc.targetId))
+                        roles[path.parent_path().filename().string()][npc.targetId] = npc.type;
+            }
             for (const auto& marker : scene->desc.markers)
             {
                 options.scenes[path.parent_path().filename().string()].push_back(marker.id);
@@ -67,14 +74,21 @@ CameraOptions CameraOptions::Scan(const fs::path& assets)
             actor.markers.push_back(marker.id);
         }
     }
+    for (const auto& [scene, cast] : roles)
+    {
+        auto& choices = options.casts[scene];
+        for (const auto& [role, type] : cast)
+            if (auto it = options.actors.find(type); it != options.actors.end()) choices[role] = it->second;
+    }
     return options;
 }
 
-void CameraOptions::ChangeActor(toy::kit::ScenarioCamera& lookAt, const std::string& id) const
+void CameraOptions::ChangeActor(toy::kit::ScenarioCamera& lookAt, const std::string& id, const std::string& scene) const
 {
     lookAt.actor = id;
-    const auto it = actors.find(id);
-    if (it != actors.end() && !lookAt.marker.empty())
+    const auto& choices = ActorsFor(scene);
+    const auto it = choices.find(id);
+    if (it != choices.end() && !lookAt.marker.empty())
     {
         const auto& markers = it->second.markers;
         if (std::ranges::find(markers, lookAt.marker) == markers.end())

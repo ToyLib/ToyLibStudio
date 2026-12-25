@@ -1,6 +1,5 @@
 #include "../Entry.h"
 #include "Momotaro.h"
-#include "Cactoro.h"
 #include "ToyLib.h"
 #include "FieldScene.h"
 #include "TitleScene.h"
@@ -23,7 +22,6 @@ Application::Application() : GameApplication("OniTaiji", DisplayName, ProjectMou
 {
     toy::kit::runtime::CharacterRegistry::AddModule("OniTaiji", RegisterStatus);
     Register<onitaiji::Momotaro>();
-    Register<onitaiji::Cactoro>();
 }
 
 // 草原と雪原を含む全シーンを登録し、ポーズメニューからの戻り先をタイトルにする。

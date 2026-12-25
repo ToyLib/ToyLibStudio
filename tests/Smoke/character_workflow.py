@@ -23,9 +23,19 @@ def profile_field(root, executable, backend, project, layout, data):
     npc.update(initial="Watch", states=[watch], transitions=[])
     guide.write_text(json.dumps(npc), encoding="utf-8")
     other = [n for n in data["npcs"] if n["type"] != "TrialGuide"]
+    original_id = next(n["targetId"] for n in data["npcs"] if n["type"] == "TrialGuide")
+    phase_file = layout.with_name("Phases.json")
+    phases = phase_file.read_text(encoding="utf-8")
     for count in (0, 1, 16, 64):
+        trial = json.loads(phases)
+        for phase in trial["phases"].values():
+            npcs = phase.get("npcs", {})
+            if original_id in npcs:
+                state = npcs.pop(original_id)
+                npcs.update({f"Guide{i}": state for i in range(count)})
+        phase_file.write_text(json.dumps(trial), encoding="utf-8")
         data["npcs"] = other + [
-            {"type": "TrialGuide", "position": [-30 + 3 * (i % 8), 3, 10 + 3 * (i // 8)]}
+            {"type": "TrialGuide", "targetId": f"Guide{i}", "position": [-30 + 3 * (i % 8), 3, 10 + 3 * (i // 8)]}
             for i in range(count)
         ]
         layout.write_text(json.dumps(data), encoding="utf-8")
