@@ -730,7 +730,7 @@ LaunchRequest RunLauncherWindow(std::span<const LaunchRow> labels, std::span<con
                 {
                     const auto& program = GetLaunchOptions().executable;
                     const std::filesystem::path exe(std::u8string(program.begin(), program.end()));
-                    args.insert(args.end(), {"--game-app", utf8(ToolDirectory() / exe.filename())});
+                    args.insert(args.end(), {"--game-app", utf8(resources::ExecutableDirectory() / exe.filename())});
                 }
                 StartProcess(std::string(tools[toolIndex].id), args);
             }

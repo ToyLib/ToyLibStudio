@@ -1,25 +1,13 @@
 #pragma once
 #include <SDL3/SDL.h>
+#include "Engine/Runtime/ResourceRoot.h"
 #include <filesystem>
 #include <string>
 #include <stdexcept>
 #include <vector>
 
 namespace toy::launcher {
-inline std::filesystem::path ToolDirectory()
-{
-    namespace fs = std::filesystem;
-    const char* base = SDL_GetBasePath();
-    if (!base) throw std::runtime_error(SDL_GetError());
-    auto dir = fs::path(reinterpret_cast<const char8_t*>(base)).parent_path();
-#ifdef __APPLE__
-    for (auto p = dir; !p.empty() && p != p.root_path(); p = p.parent_path())
-        if (p.extension() == ".app") { dir = p.parent_path(); break; }
-#endif
-    return dir;
-}
-
-inline std::filesystem::path Executable(const std::string& name, const std::filesystem::path& dir = ToolDirectory())
+inline std::filesystem::path Executable(const std::string& name, const std::filesystem::path& dir = resources::ExecutableDirectory())
 {
     if (std::filesystem::exists(dir / (".gear-" + name + ".unavailable")))
         throw std::runtime_error(name + " unavailable. Build GearTools and rebuild GameApp.");

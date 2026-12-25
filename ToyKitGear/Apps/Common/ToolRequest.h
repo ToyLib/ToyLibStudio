@@ -1,5 +1,6 @@
 #pragma once
 #include <algorithm>
+#include "Engine/Runtime/ResourceRoot.h"
 #include "Common/Project.h"
 #include <span>
 #include <stdexcept>
@@ -9,26 +10,26 @@ struct ToolRequest
 {
     fs::path game, logical, gameApp;
 
-    static ToolRequest Parse(std::span<const char* const> args, fs::path root)
+    static ToolRequest Parse(std::span<const char* const> args)
     {
         ToolRequest request;
+        const auto root = toy::resources::DevelopmentRoot(toy::resources::ExecutableDirectory(), args, true);
         std::string id, scene;
         for (size_t i = 0; i < args.size(); ++i)
         {
             std::string_view key = args[i];
-            if (!key.starts_with("--")) continue;
+            if (!key.starts_with("--") || key.starts_with("--root=")) continue;
             if (++i == args.size() || std::string_view(args[i]).starts_with("--"))
                 throw std::invalid_argument("Missing value for " + std::string(key));
             if (key == "--game") id = args[i];
-            else if (key == "--root") root = fs::path(reinterpret_cast<const char8_t*>(args[i]));
+            else if (key == "--root") continue;
             else if (key == "--asset") request.logical = fs::path(reinterpret_cast<const char8_t*>(args[i]));
             else if (key == "--game-app") request.gameApp = fs::path(reinterpret_cast<const char8_t*>(args[i]));
             else if (key == "--scene") scene = args[i];
             else throw std::invalid_argument("Unknown option " + std::string(key));
         }
-        if (!fs::is_directory(root / "ToyLib/Settings") || !fs::is_directory(root / "Game"))
-            throw std::invalid_argument("Invalid project root: " + Utf8(root));
-        fs::current_path(root);
+        if (!request.gameApp.empty()) request.gameApp = fs::absolute(request.gameApp);
+        toy::resources::Enter(root);
         if (!id.empty())
         {
             for (const auto& folder : FindGames())

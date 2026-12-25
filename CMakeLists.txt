@@ -999,14 +999,24 @@ add_custom_target(ProjectShaders
     VERBATIM
 )
 add_dependencies(VulkanShaders ProjectShaders)
+if(TOY_BUILD_GAMEAPP AND TOY_DEVELOPMENT_MODE AND NOT TARGET GameFlowDesigner)
+    add_custom_target(DevelopmentRoot
+        COMMAND "${CMAKE_COMMAND}" "-DROOT=${CMAKE_SOURCE_DIR}" "-DDEST=${RUNTIME_OUTPUT_DIR}"
+            -P "${CMAKE_SOURCE_DIR}/cmake/DevelopmentRoot.cmake" VERBATIM)
+    add_dependencies(${GAME_TARGET} DevelopmentRoot)
+endif()
 if(TARGET GameFlowDesigner)
+    add_custom_target(GearProjectShaders
+        COMMAND "${CMAKE_COMMAND}" "-DPROJECT_ROOT=${CMAKE_SOURCE_DIR}"
+            "-DRUNTIME_DIR=${CMAKE_SOURCE_DIR}/Tools" "-DGLSLC_EXECUTABLE=${GLSLC_EXECUTABLE}"
+            -P "${CMAKE_SOURCE_DIR}/cmake/BuildProjectShaders.cmake" VERBATIM)
     add_custom_target(StageGear
         COMMAND "${CMAKE_COMMAND}" "-DROOT=${CMAKE_SOURCE_DIR}" "-DDEST=${RUNTIME_OUTPUT_DIR}"
             -P "${CMAKE_SOURCE_DIR}/cmake/StageGear.cmake" VERBATIM)
     add_dependencies(${GAME_TARGET} StageGear)
-    add_dependencies(GameFlowDesigner VulkanShaders)
-    add_dependencies(AssetDesigner VulkanShaders)
-    add_dependencies(AssetBrowser VulkanShaders)
+    add_dependencies(GameFlowDesigner VulkanShaders GearProjectShaders)
+    add_dependencies(AssetDesigner VulkanShaders GearProjectShaders)
+    add_dependencies(AssetBrowser VulkanShaders GearProjectShaders)
 endif()
 
 make_runtime_copy_commands(runtime_copy_commands "${RUNTIME_OUTPUT_DIR}")
@@ -1035,48 +1045,8 @@ if(NOT TOY_BUILD_GAMEAPP)
 endif()
 
 # ============================================================
-# PrepareRun
-#
-# Used by VSCode preLaunchTask / CMake build preset.
-#
-# GameApp:
-#   - VulkanShaders checked
-#   - C++ compiled/linked only when required
-#
-# CopyRuntimeResources:
-#   - always executed
-# ============================================================
-
-add_custom_target(
-    PrepareRun
-)
-
-add_dependencies(
-    PrepareRun
-    ${GAME_TARGET}
-    CopyRuntimeResources
-)
-
-# ============================================================
-# GameApp POST_BUILD resource copy
-#
-# Important for Visual Studio / IDE cases where GameApp is
-# built directly instead of PrepareRun.
-# ============================================================
-
-make_runtime_copy_commands(post_build_copy_commands "$<TARGET_FILE_DIR:${GAME_TARGET}>")
-
-add_custom_command(
-    TARGET ${GAME_TARGET}
-    POST_BUILD
-
-    ${post_build_copy_commands}
-
-    COMMENT
-        "Copying runtime resources after GameApp build"
-
-    VERBATIM
-)
+# Resource copies are fixtures for tests only. Development launches read the source tree.
+add_custom_target(PrepareRun DEPENDS ${GAME_TARGET})
 
 if(NOT CMAKE_CROSSCOMPILING)
     add_executable(CharacterAPI tools/Scripts/CharacterAPI.cpp)

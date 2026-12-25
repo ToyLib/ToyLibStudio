@@ -44,11 +44,13 @@ target_sources(${GAME_TARGET} PRIVATE "${studio_root}/GearConfig/GearConfig.cpp"
 target_link_libraries(${GAME_TARGET} PRIVATE StudioDocuments)
 target_compile_definitions(${GAME_TARGET} PRIVATE TOY_STUDIO_LAUNCHER)
 
+# Direct IDE launches of the intermediate binary use the same root as the published tools.
+file(GENERATE OUTPUT "${CMAKE_BINARY_DIR}/GearBin/$<CONFIG>/ToyProjectRoot.txt" CONTENT "${CMAKE_SOURCE_DIR}")
 function(add_gear_app name entry)
     set(target "${name}Binary")
     add_executable(${target} MACOSX_BUNDLE Studio/Standalone/Main.cpp ${ARGN})
     target_compile_definitions(${target} PRIVATE
-        TOOL_HEADER="${entry}/Entry.h" TOOL_ENTRY=${entry} TOOL_ROOT="${CMAKE_SOURCE_DIR}")
+        TOOL_HEADER="${entry}/Entry.h" TOOL_ENTRY=${entry})
     target_link_libraries(${target} PRIVATE StudioDocuments GearEditor)
     target_include_directories(${target} PRIVATE "${CMAKE_SOURCE_DIR}/Studio")
     set_target_properties(${target} PROPERTIES XCODE_GENERATE_SCHEME TRUE

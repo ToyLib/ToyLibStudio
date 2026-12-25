@@ -1,7 +1,7 @@
 #pragma once
 
 #include "Asset/AssetManager.h"
-#include <SDL3/SDL_filesystem.h>
+#include "Engine/Runtime/ResourceRoot.h"
 #include <filesystem>
 
 namespace toy::kit {
@@ -17,15 +17,7 @@ public:
     {
         assets.Mount(toy::Mount::Assets, game / toy::Mount::Assets);
         assets.Mount(toy::Mount::ToyKit, StandardRoot(game));
-        // Xcode launches from the source tree. Binaries always live beside the executable.
-        if (const char* base = SDL_GetBasePath())
-        {
-            assets.Mount(toy::Mount::Shaders, Path(base) / "ProjectShaders" / game.filename());
-        }
-        else
-        {
-            assets.Unmount(toy::Mount::Shaders);
-        }
+        assets.Mount(toy::Mount::Shaders, resources::ExecutableDirectory() / "ProjectShaders" / game.filename());
     }
 
     // 作品ルート。KitGear の有無や編集先の変更に影響されない。

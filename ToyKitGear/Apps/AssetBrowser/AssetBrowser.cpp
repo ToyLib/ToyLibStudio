@@ -235,7 +235,7 @@ struct Application::Workspace
             const auto game = Utf8(library->project.game.filename());
             if (tool == game)
             {
-                std::vector<std::string> args{"--game",game,"--project",Utf8(library->project.game),
+                std::vector<std::string> args{"--root",Utf8(fs::current_path()),"--game",game,"--project",Utf8(library->project.game),
                                               "--asset",Utf8(logical)};
                 if (!fs::is_regular_file(app.launch.gameApp))
                 {
