@@ -18,15 +18,15 @@ void from_json(const nlohmann::json& j, FlowDefinition::Route& route)
 {
     route = {detail::ReadFilter(j), j.at("target").get<std::string>()};
 }
-NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(FlowDefinition::Node, x, y, routes)
-NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(FlowDefinition, initial, scenes)
+NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(FlowDocument::Node, x, y, routes)
+NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(FlowDocument, initial, scenes)
 
-bool FlowDefinition::CanAddScene(const std::string& id) const
+bool FlowDocument::CanAddScene(const std::string& id) const
 {
     return GearPaths::ValidId(id) && !scenes.contains(id);
 }
 
-void FlowDefinition::AddScene(const std::string& id, float x, float y)
+void FlowDocument::AddScene(const std::string& id, float x, float y)
 {
     if (!CanAddScene(id) || !std::isfinite(x) || !std::isfinite(y))
         throw std::runtime_error("Invalid or duplicate scene: " + id);
@@ -34,7 +34,7 @@ void FlowDefinition::AddScene(const std::string& id, float x, float y)
     if (initial.empty()) initial = id;
 }
 
-void FlowDefinition::RemoveScene(std::string id)
+void FlowDocument::RemoveScene(std::string id)
 {
     if (!scenes.erase(id)) return;
     for (auto& [name, node] : scenes)
@@ -50,7 +50,7 @@ void FlowDefinition::Validate() const
     }
     for (const auto& [id, node] : scenes)
     {
-        if (!GearPaths::ValidId(id) || !std::isfinite(node.x) || !std::isfinite(node.y))
+        if (!GearPaths::ValidId(id))
         {
             throw std::runtime_error("Invalid scene: " + id);
         }
@@ -69,7 +69,26 @@ void FlowDefinition::Validate() const
     }
 }
 
-FlowDefinition ParseFlow(const std::string& json)
+FlowDefinition FlowDocument::Build() const
+{
+    FlowDefinition result;
+    result.initial = initial;
+    for (const auto& [id,node] : scenes)
+    {
+        if (!std::isfinite(node.x) || !std::isfinite(node.y))
+            throw std::runtime_error("Invalid scene position: " + id);
+        result.scenes.emplace(id,FlowDefinition::Node{node.routes});
+    }
+    result.Validate();
+    return result;
+}
+
+void FlowDocument::Validate() const
+{
+    Build();
+}
+
+static FlowDocument DecodeFlow(const std::string& json)
 {
     const auto data = nlohmann::json::parse(json);
     detail::CheckKeys(data, {"initial", "scenes"});
@@ -79,27 +98,47 @@ FlowDefinition ParseFlow(const std::string& json)
         for (const auto& route : node.at("routes"))
             detail::CheckKeys(route, {"event", "filter", "count", "target"});
     }
-    auto flow = data.get<FlowDefinition>();
+    return data.get<FlowDocument>();
+}
+
+FlowDefinition ParseFlow(const std::string& json)
+{
+    return DecodeFlow(json).Build();
+}
+
+FlowDocument ParseFlowDocument(const std::string& json)
+{
+    auto flow = DecodeFlow(json);
     flow.Validate();
     return flow;
 }
 
-std::string FlowJson(const FlowDefinition& flow)
+std::string FlowJson(const FlowDocument& flow)
 {
     flow.Validate();
     return nlohmann::json(flow).dump(2);
 }
 
-FlowDefinition ReadFlow(const std::filesystem::path& file)
+static std::string ReadFlowText(const std::filesystem::path& file)
 {
     std::ifstream input(file, std::ios::binary);
     if (!input) throw std::runtime_error("Cannot read flow: " + file.string());
-    return ParseFlow(std::string(std::istreambuf_iterator<char>(input), {}));
+    return std::string(std::istreambuf_iterator<char>(input), {});
 }
 
-void SaveFlow(const std::filesystem::path& file, const FlowDefinition& flow, const FlowDefinition* original)
+FlowDefinition ReadFlow(const std::filesystem::path& file)
+{
+    return ParseFlow(ReadFlowText(file));
+}
+
+FlowDocument ReadFlowDocument(const std::filesystem::path& file)
+{
+    return ParseFlowDocument(ReadFlowText(file));
+}
+
+void SaveFlow(const std::filesystem::path& file, const FlowDocument& flow, const FlowDocument* original)
 {
     flow.Validate();
-    detail::SaveDefinition(file, flow, original, ReadFlow, [](const auto& value) { return nlohmann::json(value); });
+    detail::SaveDefinition(file, flow, original, ReadFlowDocument, [](const auto& value) { return nlohmann::json(value); });
 }
 }

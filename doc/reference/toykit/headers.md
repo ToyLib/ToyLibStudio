@@ -77,7 +77,7 @@
 | 宣言元 | 型名の手掛かり | 読み込み |
 |---|---|---|
 | [`KitCore/Audio.h`](../../../ToyKit/include/KitCore/Audio.h) | — | 直接 |
-| [`KitCore/FlowDefinition.h`](../../../ToyKit/include/KitCore/FlowDefinition.h) | `FlowDefinition` | 個別 |
+| [`KitCore/FlowDefinition.h`](../../../ToyKit/include/KitCore/FlowDefinition.h) | `FlowDefinition`, `FlowDocument` | 個別 |
 | [`KitCore/FlowProject.h`](../../../ToyKit/include/KitCore/FlowProject.h) | `FlowProject`, `ScenarioFile`, `PhaseFile` | 個別 |
 | [`KitCore/GameApplication.h`](../../../ToyKit/include/KitCore/GameApplication.h) | `GameApplication` | 直接 |
 | [`KitCore/GameFlow.h`](../../../ToyKit/include/KitCore/GameFlow.h) | `FlowState`, `GameFlow` | 直接 |

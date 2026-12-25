@@ -241,11 +241,11 @@ void FlowFiles()
     namespace fs = std::filesystem;
     const auto sample = fs::path(__FILE__).parent_path().parent_path().parent_path()
         / "Game/OniTaiji/KitGear/GameFlow.json";
-    auto flow = toy::kit::ReadFlow(sample);
+    auto flow = toy::kit::ReadFlowDocument(sample);
     const auto dir = fs::temp_directory_path() / ("FlowTest_" + std::to_string(SDL_GetTicksNS()));
     const auto file = dir / "GameFlow.json";
     toy::kit::SaveFlow(file, flow, nullptr);
-    auto original = toy::kit::ReadFlow(file);
+    auto original = toy::kit::ReadFlowDocument(file);
     flow.initial = "Snow";
     toy::kit::SaveFlow(file, flow, &original);
     CHECK(toy::kit::ReadFlow(file).initial == "Snow");
@@ -261,7 +261,7 @@ void FlowFiles()
         return false;
     };
     CHECK(rejects([&] { toy::kit::SaveFlow(file, original, &original); }));
-    FlowDefinition draft;
+    FlowDocument draft;
     draft.AddScene("Start", 10, 20);
     draft.AddScene("End", 20, 30);
     CHECK(draft.initial == "Start" && !draft.CanAddScene("Start"));

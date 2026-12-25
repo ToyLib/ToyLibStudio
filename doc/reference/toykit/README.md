@@ -77,7 +77,7 @@ original = draft;
 |---|---|---|
 | `SaveObject`、`SaveParticle`、`SaveProjectile`、`SaveCapture` | 第 3 引数を省略 | 読み込み時の定義へのポインター |
 | `character::SaveCharacter`、`runtime::WriteDefinition` | 第 3 引数を省略 | 読み込み時の定義へのポインター。第 1 引数は保存先ディレクトリ |
-| `FlowDefinition::Save` | 第 2 引数に `nullptr` | 読み込み時のフローへのポインター |
+| `SaveFlow` | 第 3 引数に `nullptr` | 読み込み時の `FlowDocument` へのポインター |
 
 新規作成は既存ファイルを上書きしません。更新では保存済みの定義とディスク上の内容を照合し、変更を書き込む前に元ファイルを `.bak01` などに退避します。フェーズと会話の編集では [SaveJsonDocument](../../../ToyKit/include/KitStudio/JsonDocument.h) が読み込み時の原文を保持する変数を更新します。HUD と地形は空白や改行も含めて原文を照合します。地形を復元するときは同じ番号の定義と高さデータを組み合わせます。
 

@@ -69,9 +69,9 @@ EmitSignal("OniTaiji.Started");
 
 ## C++ からフローを編集する
 
-Designer と同じ [FlowDefinition](../../../ToyKit/include/KitCore/FlowDefinition.h) を使います。`CanAddScene(id)` で ID の形式と重複を確認し、`AddScene(id, x, y)` で追加します。開始シーンが未設定なら、追加したシーンが開始地点になります。
+編集には [FlowDocument](../../../ToyKit/include/KitCore/FlowDefinition.h) を使います。`CanAddScene(id)` で ID の形式と重複を確認し、`AddScene(id, x, y)` で追加します。開始シーンが未設定なら、追加したシーンが開始地点になります。
 
-`RemoveScene(id)` はそのシーンに向かう遷移も削除します。開始シーンを削除した場合は、保存前に `initial` を指定し直してください。`ParseFlow` と `FlowJson` で文字列と相互変換し、ファイルには `ReadFlow` と `SaveFlow` を使います。イベント定義は `EventDocument::Build(base)` で登録済みの定義と統合し、`ValidateEventReferences` で照合します。
+`RemoveScene(id)` はそのシーンに向かう遷移も削除します。開始シーンを削除した場合は、保存前に `initial` を指定し直してください。`ParseFlowDocument` と `FlowJson` で文字列と相互変換し、ファイルには `ReadFlowDocument` と `SaveFlow` を使います。`Build()` はノードの座標を除いた実行用の `FlowDefinition` を返します。実行時は `ParseFlow` または `ReadFlow` から直接この定義を取得できます。イベント定義は `EventDocument::Build(base)` で登録済みの定義と統合し、`ValidateEventReferences` で照合します。
 
 ### プロジェクトの一括検証
 

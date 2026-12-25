@@ -232,7 +232,7 @@ void RunLaunchModeTests()
     fs::create_directories(studio / "Scenes/Unknown");
     std::ofstream(studio / "Scenes/Unknown/Layout.json") << "{}";
     edit("KitGear/Scenes/Unknown/Layout.json", true, "Title");
-    kit::FlowDefinition definition;
+    kit::FlowDocument definition;
     definition.initial = "Unvisited";
     definition.scenes["Unvisited"] = {};
     kit::SaveFlow(studio / "GameFlow.json", definition, nullptr);

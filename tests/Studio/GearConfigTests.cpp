@@ -500,7 +500,7 @@ void FlowSceneFolders()
     fs::create_directories(studio);
     std::ofstream(studio / "Settings.json") << R"({"directories":{"scenes":"Maps"}})";
     std::ofstream(studio / "Events.json") << R"({"events":[{"name":"Test.Retry"}]})";
-    FlowDefinition flow;
+    FlowDocument flow;
     flow.initial = "Title";
     flow.scenes["Title"].routes.push_back({{"Test.Retry"}, "Title"});
     toy::kit::SaveFlow(studio / "GameFlow.json", flow, nullptr);

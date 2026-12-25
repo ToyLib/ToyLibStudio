@@ -134,15 +134,17 @@ void EventDocuments()
     auto signals = CollectEventReferences(scenario.Build());
     CHECK(MatchesReference(signals.front(),scenario.Build()));
     CHECK(signals.size() == 1 && signals.front().IsSignal() && signals.front().Issue(bus.Registry()).empty());
-    auto numeric = flow;
+    FlowDocument numeric;
+    numeric.AddScene("Play",0,0);
+    numeric.scenes.at("Play").routes = flow.scenes.at("Play").routes;
     numeric.scenes.at("Play").routes.front().when.filter = {{"time",3}};
-    CHECK(ParseFlow(FlowJson(numeric)) == numeric);
+    CHECK(ParseFlowDocument(FlowJson(numeric)) == numeric);
     const auto path = game / "KitGear/GameFlow.json";
     toy::kit::SaveFlow(path, numeric, nullptr);
     auto updated = numeric;
     updated.scenes.at("Play").routes.front().when.filter["time"] = 3.0;
     toy::kit::SaveFlow(path, updated, &numeric);
-    CHECK(toy::kit::ReadFlow(path) == updated);
+    CHECK(toy::kit::ReadFlow(path) == updated.Build());
     try { toy::kit::SaveFlow(path, numeric, &numeric); CHECK(false); } catch (const std::runtime_error&) {}
     CHECK(Rejects([&] { ValidateEventReferences(EventRegistry{}, flow); }));
     auto phases = ParsePhases(R"({"initial":"A","phases":{"A":{"transitions":[

@@ -67,7 +67,7 @@ void EquivalentSignals()
     phase.Open(gear / "Scenes/Room");
     phase.data = phases;
     phase.Save(ScanScenarios(gear / "Scenarios"),ProjectEvents(game));
-    FlowDefinition flow;
+    FlowDocument flow;
     flow.AddScene("Room",0,0);
     SaveFlow(gear / "GameFlow.json",flow,nullptr);
     auto saved = ReadFlowProject(game);

@@ -1268,7 +1268,7 @@ struct Workspace
             if (gameFlow)
             {
                 EnsureFlow();
-                check(flow.flow);
+                check(flow.flow.Build());
                 ShowFlow();
                 flow.selected = ref.location.ownerID;
                 const auto& scene = flow.flow.scenes.at(ref.location.ownerID);

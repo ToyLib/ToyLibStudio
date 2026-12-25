@@ -10,7 +10,7 @@
 #include "GearUI/EditorUI.h"
 
 namespace flow_designer {
-using toy::kit::FlowDefinition;
+using toy::kit::FlowDocument;
 using studio::Utf8;
 namespace fs = std::filesystem;
 
@@ -25,9 +25,9 @@ struct FlowEditor
     studio::Project& project;
     toy::kit::gear::EventPanel& eventPanel;
     bool reload = false;
-    FlowDefinition flow;
+    FlowDocument flow;
     SceneFolders folders;
-    std::optional<FlowDefinition> original;
+    std::optional<FlowDocument> original;
     std::string selected, newID, status;
     bool loaded = false, moving = false, panning = false;
     int connecting = -1, focusRoute = -1;
@@ -65,7 +65,7 @@ struct FlowEditor
         {
             if (fs::exists(File()))
             {
-                flow = toy::kit::ReadFlow(File());
+                flow = toy::kit::ReadFlowDocument(File());
                 original = flow;
             }
             else
@@ -335,7 +335,7 @@ struct FlowEditor
         {
             try
             {
-                toy::kit::ValidateEventReferences(project.CurrentEvents(), flow);
+                toy::kit::ValidateEventReferences(project.CurrentEvents(), flow.Build());
                 toy::kit::SaveFlow(File(), flow, original ? &*original : nullptr);
                 original = flow;
                 status = "Saved " + Utf8(File());

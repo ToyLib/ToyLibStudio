@@ -14,7 +14,7 @@ struct SceneFolders
         ids = toy::kit::ListFlowScenes(game);
     }
 
-    auto Candidates(const toy::kit::FlowDefinition& flow) const
+    auto Candidates(const toy::kit::FlowDocument& flow) const
     {
         return ids | std::views::filter([&flow](const auto& id) { return flow.CanAddScene(id); });
     }
