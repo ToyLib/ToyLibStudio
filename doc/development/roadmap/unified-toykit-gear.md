@@ -78,7 +78,8 @@ GameApp にゲームと制作ツールをリンクしたまま、Launcher の To
 - 表示時・フォーカス復帰時・定期間隔で配置状態を再確認する。参照なし、コピー中、欠落、
   実行不可、依存物不足、対象外の構成、Sessions 外へ出るパスは非活性とする。
   ツールチップで理由を示し、正常な再配置後は Launcher を再起動せずに有効化する。
-- クリック直前にも再検証する。検証済みの実行ファイルと引数配列を SDL のプロセス API に渡す。
+- クリック直前にも再検証する。検証済みの実行ファイルと引数配列を macOS では `posix_spawn`、他の OS では SDL のプロセス API に渡す。
+  macOS では子の終了を別スレッドで待ち、`EINTR` のときは `waitpid` だけを再試行する。
   空白・日本語を含むパスに対応する。起動失敗や二重起動を通知し、親の表示・選択・未保存設定を保つ。
   子を待って UI を停止せず、親終了後も子を継続できるようにする。
 
@@ -111,6 +112,6 @@ GameApp にゲームと制作ツールをリンクしたまま、Launcher の To
 
 - macOS（Apple Silicon）で CMake の PrepareRun と Xcode 共有スキームの Debug / Release をビルドし、構成別の参照先を確認。CMake は Studio 無効、StarRelay 単一構成もビルドした。
 - 一時プロジェクトで 4 ツールを VK で同時起動。GL の FlowDesigner は親の終了と依存物変更による再配置をまたいで継続し、終了後に旧世代を整理して新しい世代で再起動できた。
-- ToolSessions で登録 0 件・一部登録、コピー再利用、欠落・復旧、配置失敗、実行直前の欠落、日本語と空白を含むパスでの SDL 起動を検証。LaunchModeTests と ConcurrentSaveTests で引数・復帰・設定・文書の競合を検証した。
+- ToolSessions で登録 0 件・一部登録、コピー再利用、欠落・復旧、配置失敗、実行直前の欠落、日本語と空白を含むパスでの別プロセス起動を検証。LaunchModeTests と ConcurrentSaveTests で引数・復帰・設定・文書の競合を検証した。
 - AssetDesignerSmoke は GL / VK、DesignerPreviewSmoke は GL / VK それぞれで日本語・英語を実行した。StarRelay の Action 呼び出しと結果を確認した。
 - Windows / Linux の実機、Xcode の Stop 操作、全ツールの画面操作による往復、再ビルドをまたいだ未保存の下書きは未確認。

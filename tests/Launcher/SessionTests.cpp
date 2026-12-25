@@ -57,6 +57,14 @@ int main(int argc, char** argv)
     StartTool(file, "FlowDesigner", RenderBackendType::Vulkan, {"Game/Test Game", "KitGear/GameFlow.json"});
     for (int i = 0; i < 200 && FirstLine("started") != "ok"; ++i) std::this_thread::sleep_for(25ms);
     CHECK(FirstLine("started") == "ok");
+#ifdef __APPLE__
+    // An actual spawn failure must still reach the launcher.
+    fs::permissions(file, fs::perms::owner_read);
+    bool denied = false;
+    try { StartTool(file, "FlowDesigner", RenderBackendType::Unknown); }
+    catch (const std::system_error& error) { denied = error.code().value() == EACCES; }
+    CHECK(denied);
+#endif
     fs::remove(file);
     CHECK(ResolveSession(binary).empty());
     bool rejected = false;
