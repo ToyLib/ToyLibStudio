@@ -81,13 +81,11 @@ struct Navigation
                 return;
             }
             if (games.empty()) throw std::runtime_error("No KitGear projects found.");
-            const bool scenario = logical == "KitGear/Scenarios";
-            auto it = std::find_if(games.begin(), games.end(), [scenario](const auto& path) {
-                return scenario ? fs::is_directory(studio::Project{path}.Scenarios())
-                                : fs::exists(path / "KitGear/GameFlow.json");
+            auto it = std::find_if(games.begin(), games.end(), [](const auto& path) {
+                return fs::exists(path / "KitGear/GameFlow.json");
             });
             Switch(it == games.end() ? games.front() : *it);
-            if (!scenario) ShowFlow();
+            ShowFlow();
         });
     }
 

@@ -129,9 +129,6 @@ void RunLaunchModeTests()
     direct({"--game", "StarRelayRaw"}, ExpectedUI::Debug);
     direct({"--game", "FlowDesigner"}, ExpectedUI::Debug);
     CHECK(launcher::AssetLaunch::Current().logical.empty());
-    direct({"--game=ScenarioDesigner"}, ExpectedUI::Debug);
-    CHECK(launcher::AssetLaunch::Current().logical == "KitGear/Scenarios");
-    launcher::AssetLaunch::Current() = {};
     CHECK(!launch({"--game"}));
     CHECK(!launch({"--game="}));
 
@@ -248,6 +245,7 @@ void RunLaunchModeTests()
 
     selection = {};
     CHECK(!launch({}) && mode == LaunchMode::Cancelled && lastSelected == 1);
+    CHECK(!launch({"--game=ScenarioDesigner"}) && mode == LaunchMode::Cancelled && lastSelected == 1);
     CHECK(!launch({"--game", "Missing"}) && mode == LaunchMode::Cancelled && lastSelected == 1);
 }
 }
