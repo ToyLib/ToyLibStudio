@@ -39,10 +39,7 @@ struct Editor
     std::unique_ptr<ProjectileEffect> effect;
     std::vector<std::deque<Vector3>> trails;
 
-    explicit Editor(toy::Application& owner) : app(owner)
-    {
-
-    }
+    explicit Editor(toy::Application& owner) : app(owner) {}
 
     fs::path Directory() const { return game / "KitGear" / "Projectiles"; }
 
@@ -209,8 +206,6 @@ struct Editor
     void Controls()
     {
         ImGui::TextColored({.45f,.92f,.84f,1}, "%s", Tr("PROJECTILE DESIGNER"));
-        if (ImGui::Button(Dirty() ? Label("Discard changes") : Label("Reload"))) Open(opened);
-        ImGui::SameLine();
         if (ImGui::Button(Label("Save")) && !game.empty()) Save();
         ImGui::InputText(Label("Name"), &id);
         ImGui::TextWrapped("%s", status.c_str());

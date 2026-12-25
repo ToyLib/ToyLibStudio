@@ -1,6 +1,7 @@
 #pragma once
 #include "Document.h"
 #include "Engine/Core/Application.h"
+#include "GearUI/Text.h"
 #include <imgui.h>
 #include <functional>
 #include <memory>
@@ -22,7 +23,7 @@ struct Editor
     std::function<void(const std::string&)> openParticle;
     void ParticleLink(const std::string& id)
     {
-        if (!id.empty() && ImGui::SmallButton(("Edit Particle: " + id).c_str())) openParticle(id);
+        if (!id.empty() && ImGui::SmallButton((std::string(toy::kit::gear::Tr("Edit Particle")) + "  " + id).c_str())) openParticle(id);
     }
     template<class T, class Apply>
     void Changes(History<T>& history, const T& value, Apply apply)
@@ -31,7 +32,7 @@ struct Editor
         for (int step : {-1, 1})
         {
             ImGui::BeginDisabled(step < 0 ? history.cursor == 0 : history.cursor+1 >= history.states.size());
-            if (ImGui::Button(step < 0 ? "Undo" : "Redo"))
+            if (ImGui::Button(toy::kit::gear::Label(step < 0 ? "Undo" : "Redo")))
                 if (auto next = history.Step(step)) apply(*next);
             ImGui::EndDisabled();
             if (step < 0) ImGui::SameLine();

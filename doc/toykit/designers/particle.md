@@ -2,7 +2,7 @@
 
 [Designer 一覧](README.md)
 
-ランチャーの **ToyKit Gear → Particle Designer** でゲームを選びます。候補には `Game/<ゲーム名>/KitGear/` または `Sandbox/<ゲーム名>/KitGear/` があるゲームが並びます。
+ランチャーの **ToyKit Gear → Asset Designer → パーティクル** でゲームを選びます。候補には `Game/<ゲーム名>/KitGear/` または `Sandbox/<ゲーム名>/KitGear/` があるゲームが並びます。
 
 ## 発生位置にライトを付ける
 

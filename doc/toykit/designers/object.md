@@ -4,7 +4,7 @@
 
 [制作ガイド](../../../doc/toykit/README.md) · [KitGear の準備](../../../doc/toykit/character-workflow.md) · [地形と配置](../../../doc/toykit/field.md)
 
-ランチャーの **ToyKit Gear → Object Designer** を開きます。Character Designer と同じくゲームとは独立したツールです。ここでは OniTaiji のモデルを使い、上に乗れるレンガを作ります。
+ランチャーの **ToyKit Gear → Asset Designer → オブジェクト** を開きます。左のツリーでオブジェクトを選択します。ここでは OniTaiji のモデルを使い、上に乗れるレンガを作ります。
 
 ## 物にライトを取り付ける
 

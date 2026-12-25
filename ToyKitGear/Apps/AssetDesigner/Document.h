@@ -16,6 +16,7 @@ inline constexpr const char* folders[]{"Objects", "Particles", "Projectiles", "C
 
 inline std::string Folder(const fs::path& path)
 {
+    if (path != path.lexically_normal() || path.is_absolute()) return {};
     for (auto name : folders)
     {
         const auto relative = path.lexically_relative(toy::kit::GearPaths::Folder(name));

@@ -1181,6 +1181,11 @@ if(BUILD_TESTING)
         target_include_directories(OniTaijiEventSmoke PRIVATE tests/Common)
         add_dependencies(OniTaijiEventSmoke VulkanShaders CopyRuntimeResources)
 
+        add_executable(AssetDesignerSmoke EXCLUDE_FROM_ALL tests/Smoke/AssetDesignerSmoke.cpp)
+        target_link_libraries(AssetDesignerSmoke PRIVATE StudioTools StudioDocuments GearEditor)
+        target_include_directories(AssetDesignerSmoke PRIVATE tests/Common Studio)
+        add_dependencies(AssetDesignerSmoke VulkanShaders CopyRuntimeResources)
+
         add_executable(GameplaySmoke EXCLUDE_FROM_ALL tests/Smoke/GameplaySmoke.cpp
             tests/Smoke/CharacterWorkflow.cpp)
         target_link_libraries(GameplaySmoke PRIVATE StarRelayProject OniTaijiProject StudioDocuments GearEditor)

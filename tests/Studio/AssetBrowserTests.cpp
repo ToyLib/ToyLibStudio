@@ -12,6 +12,9 @@ void RunAssetBrowserTests()
     namespace fs = std::filesystem;
     CHECK(Folder("KitGear/Objects/Props/Box.json") == "Objects");
     CHECK(Folder("KitGear/Terrain/Box.json").empty());
+    CHECK(Folder("KitGear/Objects/Sub/../Box.json").empty());
+    CHECK(Folder("KitGear/Projectiles/Sub/Box.json").empty());
+    CHECK(Folder("KitGear/Particles/Fx/Box.json") == "Particles");
     CHECK(Folder("KitGear/Characters/Nested/Box.json").empty());
     History<int> history;
     history.Record(1);

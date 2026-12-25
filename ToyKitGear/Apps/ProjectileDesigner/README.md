@@ -1,13 +1,13 @@
 # Projectile Designer
 
-ランチャーの **Projectile Designer** で Game を OniTaiji、Open を **OrbitVolley** にして **Play / Restart** を押す。8 発の火球が回転し、順次散開して一時停止した後、オレンジの目印を追尾する。Loop で繰り返し、Target で目標を移動する。プレビューの目標は軌道確認用で、命中・ダメージはゲーム内で確認する。
+ランチャーの **Asset Designer** で **OniTaiji → 飛翔体 → OrbitVolley.json** を選び、 **Play / Restart** を押す。8 発の火球が回転し、順次散開して一時停止した後、オレンジの目印を追尾する。Loop で繰り返し、Target で目標を移動する。プレビューの目標は軌道確認用で、命中・ダメージはゲーム内で確認する。
 
 ## 調整と保存
 
 - Particle は Particle Designer で作った粒子の ID。飛翔体の見た目と飛び方の組み合わせを KitGear/Projectiles/名前.json に保存する。
 - Single は単発。Charge は発射前の待ち時間、Lifetime は発射後の秒数。Homing が 0 の場合は追尾しない。
 - Barrage で Ring、Fan、Spiral を選ぶ。Count は発射数、Radius は配置半径、Start angle と Arc は開始角と広がり。Orbit が 0 の場合は静止配置から発射する。Interval が 0 なら一斉に、それ以外は番号順に離脱する。Radial release で外向きに飛び、オフなら接線方向に飛ぶ。周回中も寿命が減る。
-- 変更後は **Play / Restart** で反映する。別名保存には未使用の Name を入力する。編集中の設定を破棄して開き直すには Discard changes を使う。
+- 変更後は **Play / Restart** で反映する。別名保存には未使用の Name を入力する。編集中の設定を破棄して開き直すには 左の「再読込」を使う。
 - Toby は生成時に [OrbitVolley.json](../../../Game/OniTaiji/KitGear/Projectiles/OrbitVolley.json) を読む。変更後は保存してゲームを起動し直す。単発の設定は [FireBall.json](../../../Game/OniTaiji/KitGear/Projectiles/FireBall.json) に残してある。
 
 ## Heal から螺旋の弾幕を作る

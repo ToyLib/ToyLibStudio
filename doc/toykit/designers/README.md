@@ -4,13 +4,23 @@
 
 まずゲームを終了し、リポジトリ直下から起動したランチャーで ToyKit Gear を開きます。作品を選ぶときは MyGame を指定します。実行ファイルのフォルダから起動するとコピー側を編集する場合があります。
 
+## Asset Designer で定義を編集する
+
+**ToyKit Gear → Asset Designer** を開き、左上の一覧でゲームを選びます。ツリーの種別を展開して定義を選ぶと、中央のプレビューと編集パネルが切り替わります。種別の右の **+** で新しい文書を作成できます。Asset Browser から定義ファイルを開くと、その定義が選択されます。
+
+たとえば OniTaiji で **オブジェクト → Campfire.json** を開き、編集パネルの **パーティクルを編集** から Fire に移動します。粒子を保存して **<** で戻ると、焚き火に反映された状態を確認できます。飛翔体からも同じように粒子を開けます。**>** で進みます。
+
+ツリー上の **\*** は未保存の変更です。他の定義やゲームを開いても編集中の内容は残ります。保存は各編集パネルで行います。**再読込** はディスク上の定義を開き直し、**閉じる** は選択中の文書を閉じます。変更を残す場合は確認画面でキャンセルしてから保存してください。終了時には未保存の文書を選択して編集に戻れます。
+
 ## 一度に一つ変更する
 
 | やること | 開く場所 | ゲームに反映する条件 |
 |---|---|---|
-| 師匠の見た目を変える | [Character Designer](character.md) | Master を開き、表示設定を一つ変更して保存。Run の NPC の type は維持 |
-| 道しるべを置く | [Object Designer](object.md) | 小物を保存し、F10 の Layout で配置も保存 |
-| 目印に光を足す | [Particle Designer](particle.md) | テクスチャを指定して保存。Environment で発生位置を指定 |
+| 師匠の見た目を変える | [Asset Designer → キャラクター](character.md) | Master を開き、表示設定を一つ変更して保存。Run の NPC の type は維持 |
+| 道しるべを置く | [Asset Designer → オブジェクト](object.md) | 小物を保存し、F10 の Layout で配置も保存 |
+| 目印に光を足す | [Asset Designer → パーティクル](particle.md) | テクスチャを指定して保存。Environment で発生位置を指定 |
+| 弾の動きを確認する | [Asset Designer → 飛翔体](../../../ToyKitGear/Apps/ProjectileDesigner/README.md) | 保存した ID を発射処理から指定 |
+| 地形を削る | Asset Designer → 地形 | 共有地形を編集する場合は上書き対象を確認。別の地形として使う場合は別名保存して配置 |
 | ヒントを会話にする | [Game Flow Designer](scenario.md) | シナリオを保存してプレビュー。実行する場面は [Scenario API](../../reference/toykit/07-kit-scenario.md) で指定 |
 | 結果画面へつなぐ | [Game Flow Designer](flow.md) | C++ でシーンを登録後、フローで遷移先と Signal を設定 |
 

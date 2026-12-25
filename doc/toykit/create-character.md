@@ -26,7 +26,7 @@
 ## 共通の準備
 
 1. 対象ゲームの `KitGear/Models/` にアニメーション付きモデルを用意する。既存の Player と同じモデルでもよい。B は先に下記のモジュールを登録してビルドする。
-2. ランチャーの **ToyKit Gear → Character Designer** でゲームを選び、**New** からモデルを開く。**ID** は A なら `GuideHero`、B なら `CodeHero`。半角英字で始め、半角英数字とアンダースコアを使う。**Name** は自由な表示名、**Role** は **Player** にする。
+2. ランチャーの **ToyKit Gear → Asset Designer → キャラクター** でゲームを選び、**New** からモデルを開く。**ID** は A なら `GuideHero`、B なら `CodeHero`。半角英字で始め、半角英数字とアンダースコアを使う。**Name** は自由な表示名、**Role** は **Player** にする。
 3. **Animation** で待機・移動・ジャンプなどにモデルのクリップを割り当てる。ここで選ぶのは見た目の動き。どのボタンでジャンプするかは Behavior が決める。
 4. **Attributes → State Machine** を開く。ここから先は選んだ方法に沿って保存する。
 

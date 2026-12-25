@@ -22,7 +22,7 @@
 
 Designer はゲーム直下の `KitGear/` を検出します。ゲーム中にもその定義を使う場合は、[Entry.h の ProjectMount](../setup/launcher.md#作品ごとの開発機能) を `GameApplication` の第3引数に指定します。導入前は各 Designer のゲーム一覧に表示されず、開発者モードでも F9・F10 のシーンツールは開きません。**Gear Config** のみ、未導入ゲームを選んで管理を開始できます。ゲームを選ぶだけではフォルダーは作成されません。
 
-[環境構築](../setup/README.md) を済ませ、**ToyLib Game Launcher → ToyKit Gear → Gear Config** で未導入の **Meadow** を選びます。**KitGear 管理を開始…** で作成先を確認して **作成** を押すと、`Game/Meadow/KitGear/` に標準フォルダーと `Settings.json` ができます。ビルド先から起動するとコピー側に作成されるため、開発中はリポジトリ直下で起動してください。ランチャーで **ToyKit Gear → Character Designer** を開き、**Meadow** を選びます。候補が 1 件なら自動で開きます。空の KitGear でも選択でき、初回に以下の 11 フォルダが作成されます。
+[環境構築](../setup/README.md) を済ませ、**ToyLib Game Launcher → ToyKit Gear → Gear Config** で未導入の **Meadow** を選びます。**KitGear 管理を開始…** で作成先を確認して **作成** を押すと、`Game/Meadow/KitGear/` に標準フォルダーと `Settings.json` ができます。ビルド先から起動するとコピー側に作成されるため、開発中はリポジトリ直下で起動してください。ランチャーで **ToyKit Gear → Asset Designer → キャラクター** を開き、**Meadow** を選びます。候補が 1 件なら自動で開きます。空の KitGear でも選択でき、初回に以下の 11 フォルダが作成されます。
 
 | KitGear 以下 | 置くもの | 使う場所 |
 |---|---|---|
@@ -79,7 +79,7 @@ Designer はゲーム直下の `KitGear/` を検出します。ゲーム中に�
 
 ## 2. まず 3 種類を Designer で作る
 
-ランチャーの **ToyKit Gear → Character Designer** で **Meadow** を選びます。候補にない場合は `KitGear/` を作成して **Refresh** を押します。**New** でモデルを開き、**Animation** でクリップを割り当て、**Test Character** で動作を確認して **Save** します。同じモデルを使う場合は **Save As** で複製できます。
+ランチャーの **ToyKit Gear → Asset Designer → キャラクター** で **Meadow** を選びます。候補にない場合は `KitGear/` を作成して **Refresh** を押します。**New** でモデルを開き、**Animation** でクリップを割り当て、**Test Character** で動作を確認して **Save** します。同じモデルを使う場合は **Save As** で複製できます。
 
 **Character → Role** を選び、Guide と Scout の行動は**Behavior Designer → Inspector** で設定します。
 

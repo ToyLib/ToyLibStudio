@@ -58,7 +58,7 @@ LaunchRequest RunLauncherWindow(std::span<const LaunchRow> games, std::span<cons
                                 int selected, bool& cancelled, const char*)
 {
     CHECK(games.size() == 3 && games[1].id == "StarRelay");
-    CHECK(tools.size() == 1);
+    CHECK(tools.size() == 2 && tools[0].id == "AssetDesigner" && tools[1].id == "FlowDesigner");
     CHECK(games[0].badge && std::string_view(games[0].badge) == "Gear");
     CHECK(!games[1].badge && !games[2].badge);
     CHECK(games[1].frameworkBadge && std::string_view(games[1].frameworkBadge) == "ToyKit");
@@ -80,6 +80,7 @@ void RunLaunchModeTests()
         }, .setup = launcher::SetupGame, .mount = kit::GearPaths::Mount},
         {.id = "StarRelay", .label = "Star", .create = CreateGame, .frameworkBadge = "ToyKit"},
         {.id = "StarRelayRaw", .label = "Raw", .create = []() -> std::unique_ptr<Application> { return std::make_unique<Application>(); }, .setup = launcher::SetupGame},
+        {.id = "AssetDesigner", .label = "Asset Designer", .create = CreateGame, .isTool = true},
         {.id = "FlowDesigner", .label = "Tool", .create = CreateGame, .isTool = true},
     };
     auto& options = GetLaunchOptions();
@@ -127,6 +128,7 @@ void RunLaunchModeTests()
 
     direct({"--game=OniTaiji"}, ExpectedUI::Full);
     direct({"--game", "StarRelayRaw"}, ExpectedUI::Debug);
+    direct({"--game", "AssetDesigner"}, ExpectedUI::Debug);
     direct({"--game", "FlowDesigner"}, ExpectedUI::Debug);
     CHECK(launcher::AssetLaunch::Current().logical.empty());
     CHECK(!launch({"--game"}));
@@ -141,6 +143,7 @@ void RunLaunchModeTests()
     window(0, ExpectedUI::Full);
     window(1, ExpectedUI::Debug);
     window(3, ExpectedUI::Debug);
+    window(4, ExpectedUI::Debug);
     CHECK(lastSelected == 1);
 
     namespace fs = std::filesystem;

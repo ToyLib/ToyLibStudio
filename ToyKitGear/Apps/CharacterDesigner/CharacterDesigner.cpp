@@ -1404,7 +1404,7 @@ struct Workspace final : studio::assets::Editor
     {
         const auto& io = ImGui::GetIO();
         const auto& body = preview->Body();
-        const float w = size.x - width;
+        const float w = size.x - width - studio::assets::Sidebar();
         ImGui::Text("%s   /   %s", label.c_str(), testTop ? Tr("Click to move the target") : Tr("Drag to orbit"));
         const auto area = ImGui::GetContentRegionAvail();
         ImGui::InvisibleButton("Test area", {std::max(area.x, 1.f), std::max(area.y, 1.f)});
@@ -1421,7 +1421,7 @@ struct Workspace final : studio::assets::Editor
             view = Matrix4::CreateLookAt(Vector3(0, elevation, 0), Vector3::Zero, Vector3::UnitZ);
             if (preview->HasTarget() && ImGui::IsItemActive())
             {
-                const float x = (2 * io.MousePos.x - w) / (size.x * projection.mat[0][0]);
+                const float x = (2 * (io.MousePos.x - studio::assets::Sidebar()) - w) / (size.x * projection.mat[0][0]);
                 const float z = (1 - 2 * io.MousePos.y / size.y) / projection.mat[1][1];
                 preview->MoveTarget(Vector3(x * elevation, 0, z * elevation));
                 targetPosition = preview->TargetPosition();
@@ -1700,7 +1700,7 @@ struct Workspace final : studio::assets::Editor
             // サイドパネルを除いた表示領域に、全方位の近距離判定も含めて収める。
             const float r = NearRadius(c);
             const float extent = std::max(r, c.vision.distance * std::sin(Math::ToRadians(c.vision.fov * .5f)));
-            const float dx = extent * projection.mat[0][0] * size.x / (size.x - width);
+            const float dx = extent * projection.mat[0][0] * size.x / (size.x - width - studio::assets::Sidebar());
             const float dy = (c.vision.distance + r) * .5f * projection.mat[1][1];
             const Vector3 target(0, 0, (c.vision.distance - r) * .5f);
             const float above = std::max(meshBounds.max.y * c.scale + 2, 1.2f * std::max(dx, dy));

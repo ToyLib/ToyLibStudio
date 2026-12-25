@@ -29,7 +29,6 @@ namespace fs = std::filesystem;
 using namespace toy;
 using namespace toy::kit;
 using studio::Utf8;
-using studio::FindGames;
 using studio::Project;
 
 struct Workspace final : studio::assets::Editor
@@ -208,7 +207,6 @@ struct Workspace final : studio::assets::Editor
         opened = file;
         draft = value;
         baseline = draft;
-        history = {};
         Refresh();
         Message(Tr("Saved  •  Layout > + Particle > ") + id);
     }
@@ -256,12 +254,6 @@ struct Workspace final : studio::assets::Editor
             saveId.clear();
             Message();
             ImGui::OpenPopup(Label("Save As"));
-        }
-        ImGui::EndDisabled();
-        ImGui::BeginDisabled(opened.empty());
-        if (gear::editor::FileButton(Label("Reload")))
-        {
-            Change([this] { Load(ReadParticle(opened), opened); });
         }
         ImGui::EndDisabled();
         if (ImGui::BeginPopupModal(Label("Save As"), nullptr, ImGuiWindowFlags_AlwaysAutoResize))

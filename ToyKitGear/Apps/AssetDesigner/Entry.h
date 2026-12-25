@@ -1,6 +1,7 @@
 #pragma once
 #include "Engine/Core/Application.h"
 #include <memory>
+#include <filesystem>
 
 namespace studio::assets {
 class AssetDesigner final : public toy::Application
@@ -8,6 +9,9 @@ class AssetDesigner final : public toy::Application
 public:
     AssetDesigner();
     ~AssetDesigner() override;
+    void Open(const std::filesystem::path& game, const std::filesystem::path& logical);
+    void Back();
+    std::filesystem::path ActiveFile() const;
 private:
     const char* GetGameWindowTitle() const override { return "ToyKit Asset Designer"; }
     void InitGame() override;

@@ -8,6 +8,8 @@
 #include <map>
 
 namespace studio::assets {
+using toy::kit::gear::Label;
+using toy::kit::gear::Tr;
 using Gui = toy::kit::gear::ImGuiSystem;
 using Launch = toy::launcher::AssetLaunch;
 
@@ -32,6 +34,7 @@ struct AssetDesigner::Workspace
     std::optional<Key> pending;
     unsigned serial = 0;
     std::string filter, error;
+    bool drop = false;
     bool closing = false, discard = false, reveal = false;
     Gui::PanelHandle panel;
 
@@ -42,7 +45,7 @@ struct AssetDesigner::Workspace
             games.push_back(launch.game);
         current.game = launch.game.empty() && !games.empty() ? games.front() : launch.game;
         Refresh();
-        if (!launch.logical.empty()) Select({current.game, Folder(launch.logical), launch.logical});
+        if (!Folder(launch.logical).empty()) Select({current.game, Folder(launch.logical), launch.logical});
         panel = Gui::Get(app)->RegisterPanel([this] { Draw(); });
     }
 
@@ -67,7 +70,7 @@ struct AssetDesigner::Workspace
 
     void Select(Key next)
     {
-        if (next == current) return;
+        if (next == current && Active()) return;
         if (Active()) back.push_back(current);
         forward.clear();
         pending = next;
@@ -86,6 +89,15 @@ struct AssetDesigner::Workspace
         error.clear();
         app.GetRenderer()->WaitIdle();
         if (auto* old = Active()) old->Suspend();
+        if (std::exchange(drop, false))
+        {
+            documents.erase(current);
+            if (current.temporary)
+            {
+                std::erase(back, current);
+                std::erase(forward, current);
+            }
+        }
         if (current.game != next.game)
         {
             app.GetAssetManager()->UnloadData(toy::Mount::Assets);
@@ -96,7 +108,11 @@ struct AssetDesigner::Workspace
         reveal = true;
         filter.clear();
         if (next.folder.empty()) return;
-        Project{next.game}.Mount(*app.GetAssetManager());
+        if (Gui::Get(app)->IsEditorHidden()) Gui::Get(app)->ToggleEditorOverlay();
+        const Project project{next.game};
+        std::error_code ec;
+        if (!project.Paths().EnsureDirectories(ec)) throw std::runtime_error(ec.message());
+        project.Mount(*app.GetAssetManager());
         if (auto* found = Active()) found->Resume();
         else
         {
@@ -123,7 +139,7 @@ struct AssetDesigner::Workspace
             {
                 active->Tick(dt);
                 auto file = active->File();
-                if (file == current.logical || (!current.temporary && file.empty() && !error.empty())) return;
+                if (file == current.logical) return;
                 Key next{current.game, current.folder, file, file.empty() ? ++serial : 0};
                 if (documents.contains(next))
                 {
@@ -146,7 +162,7 @@ struct AssetDesigner::Workspace
 
     void Row(const Key& key)
     {
-        auto name = key.temporary ? "New #" + std::to_string(key.temporary) :
+        auto name = key.temporary ? std::string(Tr("New")) + " #" + std::to_string(key.temporary) :
             Utf8(key.logical.lexically_relative(toy::kit::GearPaths::Folder(key.folder.c_str())));
         if (!filter.empty() && name.find(filter) == std::string::npos) return;
         if (documents.contains(key) && documents.at(key)->Dirty()) name += " *";
@@ -154,9 +170,43 @@ struct AssetDesigner::Workspace
         if (reveal && key == current) ImGui::SetScrollHereY();
     }
 
+    void DocumentActions(Editor& editor)
+    {
+        editor.Commands();
+        auto request = [&](bool reload) {
+            drop = true;
+            pending = reload ? current : Key{current.game};
+        };
+        ImGui::BeginDisabled(current.logical.empty());
+        if (ImGui::Button(Label("Reload")))
+        {
+            if (editor.Dirty()) ImGui::OpenPopup(Label("Discard and reload?"));
+            else request(true);
+        }
+        ImGui::EndDisabled();
+        ImGui::SameLine();
+        if (ImGui::Button(Label("Close")))
+        {
+            if (editor.Dirty()) ImGui::OpenPopup(Label("Discard and close?"));
+            else request(false);
+        }
+        for (bool reload : {true, false})
+        {
+            if (ImGui::BeginPopupModal(Label(reload ? "Discard and reload?" : "Discard and close?"),
+                                       nullptr, ImGuiWindowFlags_AlwaysAutoResize))
+            {
+                ImGui::TextWrapped("%s", Tr("Cancel to save in the inspector."));
+                if (ImGui::Button(Label("Discard"))) { request(reload); ImGui::CloseCurrentPopup(); }
+                ImGui::SameLine();
+                if (ImGui::Button(Label("Cancel"))) ImGui::CloseCurrentPopup();
+                ImGui::EndPopup();
+            }
+        }
+    }
+
     void Draw()
     {
-        if (Gui::Get(app)->IsEditorHidden()) return;
+        if (Gui::Get(app)->IsEditorHidden() && !closing && Active()) return;
         ImGui::SetNextWindowPos({0,0});
         ImGui::SetNextWindowSize({Sidebar(), ImGui::GetIO().DisplaySize.y});
         if (ImGui::Begin("Assets", nullptr, ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoMove |
@@ -166,7 +216,7 @@ struct AssetDesigner::Workspace
             ImGui::SameLine();
             if (ImGui::Button(">")) Move(forward, back);
             ImGui::SameLine();
-            if (ImGui::Button("Refresh")) { games = FindGames(); Refresh(); }
+            if (ImGui::Button(Label("Refresh"))) { games = FindGames(); Refresh(); }
             ImGui::SetNextItemWidth(-1);
             if (ImGui::BeginCombo("##game", Utf8(current.game.filename()).c_str()))
             {
@@ -176,13 +226,13 @@ struct AssetDesigner::Workspace
                 ImGui::EndCombo();
             }
             ImGui::SetNextItemWidth(-1);
-            ImGui::InputTextWithHint("##search", "Search", &filter);
+            ImGui::InputTextWithHint("##search", Tr("Search"), &filter);
             if (!error.empty()) ImGui::TextWrapped("%s", error.c_str());
-            if (auto* active = Active()) active->Commands();
+            if (auto* active = Active()) DocumentActions(*active);
             for (auto& [folder, list] : files)
             {
                 if ((reveal && current.folder == folder) || !filter.empty()) ImGui::SetNextItemOpen(true);
-                bool open = ImGui::TreeNode(folder.c_str());
+                bool open = ImGui::TreeNode(Label(folder.c_str()));
                 ImGui::SameLine();
                 if (ImGui::SmallButton(("+##" + folder).c_str())) Select({current.game, folder, {}, ++serial});
                 if (!open) continue;
@@ -192,25 +242,34 @@ struct AssetDesigner::Workspace
                 ImGui::TreePop();
             }
             reveal = false;
-            if (closing) ImGui::OpenPopup("Unsaved assets");
-            if (ImGui::BeginPopupModal("Unsaved assets", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
+            if (closing) ImGui::OpenPopup(Label("Unsaved assets"));
+            if (ImGui::BeginPopupModal(Label("Unsaved assets"), nullptr, ImGuiWindowFlags_AlwaysAutoResize))
             {
+                ImGui::TextWrapped("%s", Tr("Select an asset to review and save it."));
+                ImGui::BeginChild("UnsavedList", {ImGui::GetFontSize()*25, ImGui::GetFontSize()*8},
+                                  0, ImGuiWindowFlags_HorizontalScrollbar);
                 for (auto& [key, doc] : documents)
                     if (doc->Dirty())
                     {
-                        auto label = Utf8(key.game.filename()) + "/" + key.folder + "/" +
-                            (key.temporary ? std::to_string(key.temporary) : Utf8(key.logical.filename()));
-                        if (ImGui::Selectable(label.c_str())) { Select(key); closing = false; }
+                        auto label = Utf8(key.game.filename()) + "/" +
+                            (key.temporary ? key.folder + " #" + std::to_string(key.temporary) : Utf8(key.logical));
+                        if (ImGui::Selectable(label.c_str()))
+                        {
+                            Select(key);
+                            closing = false;
+                            if (Gui::Get(app)->IsEditorHidden()) Gui::Get(app)->ToggleEditorOverlay();
+                            ImGui::CloseCurrentPopup();
+                        }
                     }
-                if (ImGui::Button("Discard all and exit"))
+                ImGui::EndChild();
+                if (ImGui::Button(Label("Discard all and exit")))
                 {
-                    discard = true;
                     SDL_Event event{};
                     event.type = SDL_EVENT_QUIT;
-                    SDL_PushEvent(&event);
+                    discard = SDL_PushEvent(&event);
                 }
                 ImGui::SameLine();
-                if (ImGui::Button("Cancel")) { closing = false; ImGui::CloseCurrentPopup(); }
+                if (ImGui::Button(Label("Cancel"))) { closing = false; ImGui::CloseCurrentPopup(); }
                 ImGui::EndPopup();
             }
         }
@@ -221,6 +280,16 @@ struct AssetDesigner::Workspace
 AssetDesigner::AssetDesigner() = default;
 AssetDesigner::~AssetDesigner() = default;
 void AssetDesigner::InitGame() { workspace = std::make_unique<Workspace>(*this); }
+void AssetDesigner::Open(const fs::path& game, const fs::path& logical)
+{
+    auto folder = Folder(logical);
+    if (!folder.empty()) workspace->Select({game, folder, logical});
+}
+void AssetDesigner::Back() { workspace->Move(workspace->back, workspace->forward); }
+fs::path AssetDesigner::ActiveFile() const
+{
+    return workspace->Active() ? workspace->Active()->File() : fs::path{};
+}
 void AssetDesigner::UpdateGame(float dt) { workspace->Update(dt); }
 void AssetDesigner::ProcessInput(const toy::InputState& input)
 {

@@ -1,3 +1,4 @@
+#include "AssetDesigner/Document.h"
 #include "KitCore/ProjectPaths.h"
 #include "Library.h"
 #include <stdexcept>
@@ -146,29 +147,13 @@ std::string Library::Designer(const Path& file) const
     {
         return "FlowDesigner";
     }
-    if (folder == "KitGear/Characters")
+    if (!Folder(logical).empty())
     {
         return "AssetDesigner";
     }
     if (Inside(folder, "KitGear/Scenarios") || (Inside(folder, "KitGear/Scenes") && logical.filename() == "Phases.json"))
     {
         return "FlowDesigner";
-    }
-    if (Inside(folder,"KitGear/Terrain") && Utf8(file).ends_with(".terrain.json"))
-    {
-        return "AssetDesigner";
-    }
-    if (Inside(folder,"KitGear/Objects"))
-    {
-        return "AssetDesigner";
-    }
-    if (folder == "KitGear/Projectiles")
-    {
-        return "AssetDesigner";
-    }
-    if (Inside(folder,"KitGear/Particles"))
-    {
-        return "AssetDesigner";
     }
     if (folder.parent_path() == "KitGear/Scenes" && file.filename() == "Layout.json")
     {
