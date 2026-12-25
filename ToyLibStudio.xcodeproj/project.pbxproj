@@ -140,9 +140,6 @@
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				Scripts/CharacterAPI.cpp,
-				GameFlowDesigner.app,
-				AssetDesigner.app,
-				AssetBrowser.app,
 			);
 			target = 7EDCE89F2ED72F7F0069EE3D /* ToyLibStudio */;
 		};

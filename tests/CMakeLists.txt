@@ -89,6 +89,9 @@ if(Python3_Interpreter_FOUND)
     add_test(NAME BehaviorDistributionFailures
         COMMAND Python3::Interpreter -B "${CMAKE_CURRENT_SOURCE_DIR}/Studio/behavior_distribution_test.py"
                 "$<TARGET_FILE:LuaActionScan>")
+    add_test(NAME GearStaging
+        COMMAND Python3::Interpreter -B "${CMAKE_CURRENT_SOURCE_DIR}/Studio/gear_staging_test.py"
+                "${CMAKE_COMMAND}")
     add_test(NAME GamePackageResources
         COMMAND Python3::Interpreter -B "${CMAKE_CURRENT_SOURCE_DIR}/Studio/package_game_test.py"
                 "$<TARGET_FILE:LuaActionScan>")

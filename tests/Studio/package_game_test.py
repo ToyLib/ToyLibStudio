@@ -27,6 +27,7 @@ def exercise(root):
                 assert path in data["files"] and (stage / path).read_bytes() == (repo / path).read_bytes()
             if game == "OniTaiji":
                 assert (stage / "Game/OniTaiji/KitGear/Captures/FieldMirror.json").is_file()
+                assert (stage / "Game/OniTaiji/KitGear/Scripts/Projectiles/HealSpiral.lua").is_file()
             if game == "StarRelay":
                 report = inventory(repo, game)
                 actors = {row["id"]: row for row in report["characters"]}
@@ -40,6 +41,10 @@ def exercise(root):
             assert not list(stage.rglob("*.bak*"))
             assert not list(stage.rglob("BehaviorAPI.lua"))
             assert not list(stage.rglob("CharacterAPI.json"))
+            assert not (stage / "Tools").exists()
+            assert not (stage / "ToyProjectRoot.txt").exists()
+            for name in ("Renderer_Settings.json", "InputConfig.json"):
+                assert (stage / "Game/Settings/System" / name).read_bytes() == (repo / "ToyLib/Settings" / name).read_bytes()
             assert {p.name for p in (stage / "Game").iterdir()} == {"Settings", game}
             for folder in ("Game/Settings/System", "ToyLib/Settings"):
                 settings = json.loads((stage / folder / "Application_Settings.json").read_text())

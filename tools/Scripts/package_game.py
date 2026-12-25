@@ -80,6 +80,13 @@ def copy_resources(root, stage, game, dependencies, backend, *, check=True):
         tree(f"Game/{game}/Assets", {"Scripts"})
     if game is not None and (root / "Game" / game / "KitGear").is_dir():
         tree(f"Game/{game}/KitGear", {"Generated", "Characters", "Scripts", "StateGraphs", "BehaviorOverrides"})
+    # Behavior scripts come from the manifest. Other runtime Lua (e.g. projectile motion)
+    # is loaded independently of the character registry.
+    if game is not None:
+        for folder in ("Scripts", "KitGear/Scripts", "Assets/Scripts"):
+            scripts = f"Game/{game}/{folder}"
+            if (root / scripts).is_dir():
+                tree(scripts, {"Behaviors", "Generated", "Templates", "BehaviorAPI.lua"})
     tree("Game/Settings", {"System"})
     for name in ("InputConfig", "Renderer_Settings", "Application_Settings"):
         # Never read local input, display or developer preferences from the source tree.

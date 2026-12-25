@@ -1,43 +1,58 @@
 # 制作アプリをゲームと並行して使う
 
-リポジトリ直下で Debug 構成を作り、ゲームと制作アプリを個別にビルドする。
+## 初回の準備とツール更新
+
+VSCode で OS に合う CMake Configure タスクを実行し、`Build GearTools` を実行する。
+端末からはリポジトリ直下で次を実行する。
 
 ```sh
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug
-cmake --build build --target GearTools --parallel 8
-cmake --build build --target GameApp --parallel 8
+cmake -S . -B build -DTOY_DEVELOPMENT_MODE=ON -DCMAKE_BUILD_TYPE=Debug
+cmake --build build --config Debug --target GearTools --parallel 8
+cmake --build build --config Debug --target GameApp --parallel 8
 ```
 
-macOS は build の GameFlowDesigner.app、AssetDesigner.app、AssetBrowser.app を Finder から起動できる。
-Linux は build 直下、Visual Studio の Debug は build/Debug に同名の実行ファイルがある。
-Launcher と Browser は同じビルド構成の隣接する実行ファイルを開く。別ディレクトリへ単独で移動しない。
+3 アプリの配置先は `Tools/`。macOS は .app、Windows は .exe、Linux は拡張子なし。
+単体更新は GearTools の代わりに GameFlowDesigner、AssetDesigner、AssetBrowser のいずれかを指定する。
+Debug と Release は最後に正常に配置したものが使われる。`tools/Scripts` には追跡対象の
+開発スクリプトがある。大文字小文字を区別しない環境では Tools 全体を削除しない。
+
+## 日常の起動
+
+- VSCode の `Open Gear workspace` で 3 アプリを開く。単体起動は Open と各アプリ名のタスクを使う。
+  F5 では GameApp または対象アプリのデバッグ構成を選ぶ。
+- Mac では既存の `ToyLibStudio.xcodeproj` を開き、ToyLibStudio Scheme を ⌘R で実行できる。
+  制作アプリの更新は VSCode / CMake 側で行う。Finder からは Tools 内の .app を直接開ける。
+- 開発用 Launcher のビルド時に Tools の更新分をゲームの隣にコピーする。
+  Launcher からはこのコピーを開く。ツールを更新したらゲームをもう一度ビルドする。
+  未配置や更新失敗の警告が出た場合は、対象を閉じて GearTools、GameApp の順にビルドする。
+  ゲームだけの再起動ではツールを終了する必要はない。
 
 ```sh
-build/GameFlowDesigner.app/Contents/MacOS/GameFlowDesigner --game OniTaiji --scene Field
-build/AssetDesigner.app/Contents/MacOS/AssetDesigner --game OniTaiji --asset KitGear/Characters/Master.json
-build/AssetBrowser.app/Contents/MacOS/AssetBrowser --game OniTaiji
+Tools/GameFlowDesigner.app/Contents/MacOS/GameFlowDesigner --game OniTaiji --scene Field
+Tools/AssetDesigner.app/Contents/MacOS/AssetDesigner --game OniTaiji --asset KitGear/Characters/Master.json
+Tools/AssetBrowser.app/Contents/MacOS/AssetBrowser --game OniTaiji --game-app "$PWD/build/GameApp"
 ```
 
-ルートは構成時のソースツリーを使う。別のチェックアウトを使う場合は --root で指定する。
-Browser の Layout は同じ作品を含む GameApp に渡す。ゲーム側で開くには開発モードを有効にする。
+Tools からの起動時はその親、開発用ゲームと隣接するコピーは `ToyProjectRoot.txt` が指す場所を使う。
+明示する場合は `--root` で対象ルートを指定する。ソース側の JSON、Lua、素材を直接読み書きする。
+Browser から Layout を開くにはシーン編集対応のゲームと開発者モードが必要。
+Launcher は自身の実行ファイルを Browser に渡す。直接起動時は `--game-app` で指定するか、
+初回のファイル選択で GameApp または Xcode の ToyLibStudio 実行ファイルを選ぶ。
 
-## Xcode
+## 配布
+
+開発用と別のビルドディレクトリを使う。Python 3.9 以上が必要。
+StarRelay 単体の例を示す。
 
 ```sh
-cmake -S . -B build/xcode -G Xcode
-cmake --build build/xcode --config Debug --target GearTools
-open build/xcode/ToyLibStudio.xcodeproj
+cmake -S . -B build/dist -DTOY_DEVELOPMENT_MODE=OFF -DTOY_KIT_GAME=StarRelay -DCMAKE_BUILD_TYPE=Release
+cmake --build build/dist --config Release --target PackageGame --parallel 8
 ```
 
-生成したプロジェクトで GameApp Scheme を選び ⌘R でデバッグする。制作側は build/xcode/Debug の
-各 .app から起動する。ツールをデバッグするときは対象の Scheme に切り替える。Release の場合は
-ビルドと起動先の両方を Release に変える。リポジトリ直下の既存プロジェクトはゲーム用。
-
-## VSCode
-
-構成後に Build GearTools を実行し、Open Gear workspace で 3 アプリを同時起動する。
-個別起動は Open とアプリ名のタスクを使う。通常は Launch GameApp を選んで F5 を使い、
-制作アプリ側を追う場合は OS とアプリ名が付いたデバッグ構成を選ぶ。
+配布するのは `build/dist/Distribution/` 全体。複数構成のジェネレーターは
+`build/dist/Release/Distribution/` に出力する。単体版は作品名の実行ファイルから起動する。
+複数作品をまとめた場合は `GameApp --game ID` で選ぶ。配布版は開発用のルート指定を参照しない。
+Vulkan ドライバーなどのシステム要件は配布先でも必要。macOS はローカル確認用のアドホック署名を行う。
 
 ## 設定と反映
 

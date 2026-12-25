@@ -19,12 +19,18 @@
 //   - /tmp 配下にロック用ファイルを作成
 //   - 同時起動チェックに使用
 //==============================
+#ifdef _WIN32
 #ifdef TOY_PACKAGE_ID
-constexpr auto LOCK_FILE_NAME = "/tmp/ToyLib-" TOY_PACKAGE_ID ".lock";
 constexpr auto MUTEX_NAME = "Local\\ToyLib-" TOY_PACKAGE_ID;
 #else
-constexpr auto LOCK_FILE_NAME = "/tmp/my_program.lock";
 constexpr auto MUTEX_NAME = "Global:ToyLib_Sample_SingleInstance_Mutex";
+#endif
+#else
+#ifdef TOY_PACKAGE_ID
+constexpr auto LOCK_FILE_NAME = "/tmp/ToyLib-" TOY_PACKAGE_ID ".lock";
+#else
+constexpr auto LOCK_FILE_NAME = "/tmp/my_program.lock";
+#endif
 #endif
 
 namespace toy {

@@ -2,7 +2,7 @@
 
 [Designer 一覧](README.md)
 
-ランチャーの **ToyKit Gear → Game Flow Designer** を開き、左のツリーからシーン、フェーズ、シナリオを選びます。[ゲーム全体からの移動方法](flow.md)も参照してください。コマンドラインでは `./build/GameFlowDesigner.app/Contents/MacOS/GameFlowDesigner` で起動します。Asset Browser から台本を指定して直接開くこともできます。
+ランチャーの **ToyKit Gear → Game Flow Designer** を開き、左のツリーからシーン、フェーズ、シナリオを選びます。[ゲーム全体からの移動方法](flow.md)も参照してください。コマンドラインでは `./Tools/GameFlowDesigner.app/Contents/MacOS/GameFlowDesigner` で起動します。Asset Browser から台本を指定して直接開くこともできます。
 
 ## ツリーとライブラリで台本を探す
 
