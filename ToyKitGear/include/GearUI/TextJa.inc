@@ -1006,6 +1006,7 @@
 {"Value", "値"},
 {"Remove field", "条件を削除"},
 {"+ Filter", "+ 条件"},
+{"+ Payload", "+ 付随情報"},
 {"Simple shadow", "簡易影"},
 {"SimpleLit", "簡易な陰影"},
 {"Single", "単発"},

@@ -144,8 +144,13 @@ def inventory(root, game, scanner=None):
     used = set()
     rows = []
     for name, (graph_file, graph) in graphs.items():
-        rules = sorted({rule["condition"] for rule in graph["transitions"]})
-        if any(not re.fullmatch(r"Event:[A-Za-z][A-Za-z0-9_.]*", rule) for rule in set(rules) - conditions):
+        rules = set()
+        for rule in graph["transitions"]:
+            if ("condition" in rule) == ("event" in rule) or rule.get("condition", "").startswith("Event:"):
+                raise ValueError(f"{game}/{name}: expected condition or event")
+            rules.add("Event:" + rule["event"] if "event" in rule else rule["condition"])
+        rules = sorted(rules)
+        if any(not re.fullmatch(r"Event:[A-Z][A-Za-z0-9]*[.][A-Z][A-Za-z0-9]*", rule) for rule in set(rules) - conditions):
             raise ValueError(f"{game}/{name}: unknown transition condition")
         states = []
         for state in graph["states"]:

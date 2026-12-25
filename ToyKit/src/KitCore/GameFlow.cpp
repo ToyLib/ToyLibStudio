@@ -1,3 +1,4 @@
+#include "KitEvent/EventDocument.h"
 #include "Utils/Log.h"
 #include "KitCore/GameFlow.h"
 #include "KitScene/IScene.h"
@@ -43,9 +44,9 @@ bool GameFlow::StartFlow(FlowDefinition definition)
         return false;
     }
     definition.Validate();
+    ValidateEventReferences(mBus->Registry(), definition);
     for (const auto& [id, node] : definition.scenes)
     {
-        for (const auto& route : node.routes) route.when.Validate(&mBus->Registry());
         if (!HasScene(id))
         {
             throw std::runtime_error("Unregistered flow scene: " + id);

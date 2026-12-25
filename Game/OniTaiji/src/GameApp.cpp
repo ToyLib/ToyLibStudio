@@ -31,10 +31,6 @@ std::string Application::ConfigureGame(toy::kit::GameFlow& flow)
 {
     // ここでは生成可能なシーンを登録する。登録順は再生順に影響しない。
     // KitGear/GameFlow.json の各ルートが、現在の SceneID と イベント から遷移先を選ぶ。
-    flow.GetEventRegistry().Register({"Cactoro.Arrived", "帰還した", toy::kit::EventScope::Self});
-    flow.GetEventRegistry().Register({"OniTaiji.Started", "ゲームを開始した"});
-    flow.GetEventRegistry().Register({"OniTaiji.GoField", "草原への移動を選んだ"});
-    flow.GetEventRegistry().Register({"OniTaiji.GoSnow", "雪原への移動を選んだ"});
     flow.RegisterScene<onitaiji::TitleScene>();
     flow.RegisterScene<onitaiji::StoryScene>();
     flow.RegisterScene<onitaiji::PrologueScene>();

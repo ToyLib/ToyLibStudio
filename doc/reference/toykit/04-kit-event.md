@@ -20,6 +20,40 @@ void RegisterEvents(toy::kit::GameFlow& flow)
 
 `Register` は重複や標準カテゴリへの追加を拒否します。`Make` は必須項目、型、選択肢、未知の項目を検証し、既定の配送範囲でイベントを生成します。生成だけでは配送されません。`Self` は発信元の `source.instanceId`、`Target` は宛先の `targetId` を設定してから `Validate` を呼びます。条件の一部だけを照合する場合は `EventDesc::ValidateConditions` で条件の型と項目名を検証できます。
 
+## ゲーム固有のイベントを JSON で定義する
+
+本編と Designer で共有する定義は [鬼退治の例](../../../Game/OniTaiji/KitGear/Events.json) と同じ場所に `KitGear/Events.json` として保存します。`GearPaths::Mount` を使う `GameApplication` は `ConfigureGame` の前に読み込みます。ファイルがなければ標準定義だけで開始できます。C++ で登録済みの名前を重ねて登録するとエラーになります。
+
+```json
+{
+  "events": [
+    {
+      "name": "Village.RewardGiven",
+      "description": "報酬を渡した",
+      "scope": "Scene",
+      "fields": [
+        {"name":"amount","type":"Integer"},
+        {"name":"kind","type":"String","choices":["Coin","Star"]},
+        {"name":"bonus","type":"Boolean","required":false}
+      ]
+    }
+  ]
+}
+```
+
+`scope` は Game、Scene、Phase、Self、Target、Broadcast のいずれかで、既定値は Scene です。`fields` の項目名は lowerCamelCase、型は Boolean、Integer、Number、String です。Integer の `3` と Number の `3.0` は別の型です。`required` の既定値は true です。String の `choices` で候補を制限できます。
+
+| 参照元 | JSON の例 |
+|---|---|
+| 会話の終了行 | `{"id":"end","text":"どうぞ","event":"Village.RewardGiven","payload":{"kind":"Star","amount":3}}` |
+| フェーズ遷移 | `{"event":"Village.RewardGiven","filter":{"kind":"Star"},"count":2,"next":"Return"}` |
+| シーン遷移 | `{"event":"Village.RewardGiven","filter":{"kind":"Coin"},"target":"Town"}` |
+| キャラクターの状態遷移 | `{"from":"Return","event":"Cactoro.Arrived","to":"Patrol"}` |
+
+`payload` は発行する値、`filter` は受け取る条件です。会話からの発行には必須項目をすべて指定し、条件には照合したい項目だけを指定します。キャラクターの状態遷移は Agent 宛てに配送されたイベントを使います。通常の判定には `condition`、イベントを使う判定には `event` を指定します。
+
+[EventDocument.h](../../../ToyKit/include/KitEvent/EventDocument.h) の `ParseEvents` と `EventsJson` で変換できます。`EventFile::Open(path)` の後に `data.events` を編集し、`Dirty()` で変更を確認して `Save()` で保存します。外部変更があれば保存を拒否し、上書き時はバックアップを残します。`ProjectEvents(game)` はゲームのルートディレクトリから標準定義と固有定義をまとめて読み込みます。`ValidateEventReferences(registry, data)` でフロー、フェーズ、台本、状態グラフの参照を検証できます。
+
 ## EventBus で配送する
 
 [EventBus](../../../ToyKit/include/KitEvent/EventBus.h) は GameFlow が所有します。単独のシーンでは専用のバスが作られます。次の例では前節の定義を登録済みとします。

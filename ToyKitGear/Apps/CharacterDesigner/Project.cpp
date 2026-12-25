@@ -1,3 +1,4 @@
+#include "KitEvent/EventDocument.h"
 #include "../Common/WriteText.h"
 #include "Project.h"
 #include "KitStudio/JsonDocument.h"
@@ -646,6 +647,7 @@ void BehaviorIndex::Validate(const Project& project, const CharacterDesc& c, con
     {
         const auto registry = rt::CharacterRegistry::ForProject(project.game, c);
         registry.Validate(c, d);
+        toy::kit::ValidateEventReferences(toy::kit::ProjectEvents(project.game), d);
         for (const auto& state : d.states)
         {
             const auto& spec = registry.behaviors.at(state.behavior);
@@ -752,6 +754,7 @@ void BehaviorIndex::Refresh(const Project& project)
 
 void BehaviorIndex::Save(const Project& project, const rt::StateGraph& d, bool overwrite)
 {
+    toy::kit::ValidateEventReferences(toy::kit::ProjectEvents(project.game), d);
     const auto original = overwrite ? std::optional{definitions.at(d.id)} : std::nullopt;
     Refresh(project);
     if (nativeOnly.contains(d.id))

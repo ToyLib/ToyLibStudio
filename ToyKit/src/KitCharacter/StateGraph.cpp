@@ -82,14 +82,25 @@ static StateGraph DecodeDefinition(const Json& root, const std::string& expected
     }
     for (const auto& r : root.at("transitions").get_ref<const Json::array_t&>())
     {
-        toy::kit::detail::CheckKeys(r, {"from", "to", "condition", "operation"});
+        toy::kit::detail::CheckKeys(r, {"from", "to", "condition", "event", "operation"});
         auto op = r.value("operation", "Change");
         auto pos = std::ranges::find(Names, op);
         if (pos == std::end(Names))
         {
             throw std::invalid_argument("Unknown operation: " + op);
         }
-        d.transitions.push_back({r.at("from"), r.value("to", ""), r.at("condition"), Operation(pos - Names)});
+        if (r.contains("event") == r.contains("condition"))
+            throw std::invalid_argument("Expected exactly one of event or condition");
+        auto condition = r.value("condition", "");
+        if (condition.starts_with(EventPrefix))
+            throw std::invalid_argument("Event references require the event key");
+        if (r.contains("event"))
+        {
+            const auto name = r.at("event").get<std::string>();
+            if (!ValidEvent(name)) throw std::invalid_argument("Invalid event: " + name);
+            condition = std::string(EventPrefix) + name;
+        }
+        d.transitions.push_back({r.at("from"), r.value("to", ""), condition, Operation(pos - Names)});
     }
     ValidateStructure(d);
     return d;
@@ -132,7 +143,14 @@ std::string DefinitionJson(const StateGraph& d)
     }
     for (const auto& r : d.transitions)
     {
-        Json t{{"from", r.from}, {"condition", r.condition}};
+        Json t{{"from", r.from}};
+        if (r.condition.starts_with(EventPrefix))
+        {
+            auto name = r.condition.substr(EventPrefix.size());
+            if (!ValidEvent(name)) throw std::invalid_argument("Invalid event: " + name);
+            t["event"] = name;
+        }
+        else t["condition"] = r.condition;
         if (r.operation != Operation::Pop)
         {
             t["to"] = r.to;

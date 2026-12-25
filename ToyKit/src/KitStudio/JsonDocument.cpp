@@ -8,7 +8,7 @@ void SaveJsonDocument(const std::filesystem::path& file, std::optional<std::stri
     using Json = nlohmann::json;
     if (!detail::SaveJson(file, Json::parse(output), !source, [&] {
             std::ifstream input(file, std::ios::binary);
-            return input && Json::parse(input) == Json::parse(*source);
+            return input && detail::SameJson(Json::parse(input), Json::parse(*source));
         }, changed))
         throw std::runtime_error("Cannot save. Check for external changes: " + file.string());
     if (changed) source = std::move(output);

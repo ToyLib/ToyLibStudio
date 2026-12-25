@@ -1,4 +1,7 @@
 #include "KitCore/GameFlow.h"
+#include "KitEvent/EventDocument.h"
+#include "KitScenario/ScenarioPlayer.h"
+#include <SDL3/SDL_timer.h>
 #include "KitEvent/EventRegistry.h"
 #include "KitEvent/StandardEvents.h"
 #include "TestSupport.h"
@@ -65,8 +68,101 @@ void EventDelivery()
     CHECK(trace == "ACACYZPG");
 }
 
+void EventDocuments()
+{
+    namespace fs = std::filesystem;
+    const auto game = fs::temp_directory_path() / ("KitEvents_" + std::to_string(SDL_GetTicksNS()));
+    struct Cleanup { fs::path dir; ~Cleanup() { std::error_code ec; fs::remove_all(dir, ec); } } cleanup{game};
+    const auto file = game / "KitGear/Events.json";
+    CHECK(!ProjectEvents(game).Find("Trial.Finished"));
+    auto document = ParseEvents(R"({"events":[
+        {"name":"Trial.Finished","description":"終了","fields":[
+            {"name":"stars","type":"Integer"},
+            {"name":"time","type":"Number"},
+            {"name":"bonus","type":"Boolean","required":false},
+            {"name":"grade","type":"String","choices":["A","B"]}]},
+        {"name":"Trial.Ready","scope":"Phase"}]})");
+    CHECK(ParseEvents(EventsJson(document)) == document);
+    EventFile draft;
+    draft.Open(file);
+    draft.data = document;
+    CHECK(draft.Dirty());
+    draft.Save();
+    CHECK(!draft.Dirty() && ReadEvents(file) == document);
+    draft.Save();
+    CHECK(!fs::exists(file.string() + ".bak01"));
+    EventFile concurrent;
+    concurrent.Open(file);
+    draft.data.events.front().description = "変更";
+    draft.Save();
+    CHECK(fs::exists(file.string() + ".bak01"));
+    concurrent.data.events.clear();
+    try { concurrent.Save(); CHECK(false); } catch (const std::runtime_error&) {}
+    CHECK(concurrent.Dirty() && ReadEvents(file) == draft.data);
+
+    EventBus bus;
+    bus.Registry() = ProjectEvents(game);
+    CHECK(bus.Registry().Make("Trial.Ready").scope == EventScope::Phase);
+    EventRegistry conflict;
+    conflict.Register({"Trial.Ready"});
+    CHECK(Rejects([&] { document.RegisterInto(conflict); }));
+    CHECK(!conflict.Find("Trial.Finished"));
+
+    const auto scenario = ParseScenarioDocument(R"({"eventID":"Result","start":"a","nodes":[
+        {"id":"a","text":"Done","event":"Trial.Finished",
+         "payload":{"stars":5,"time":3.0,"bonus":true,"grade":"A"}}]})");
+    CHECK(ParseScenarioDocument(ScenarioJson(scenario)) == scenario);
+    auto flow = FlowDefinition{};
+    flow.initial = "Play";
+    flow.scenes["Play"].routes.push_back({{"Trial.Finished",{{"grade","A"}},2},"Play"});
+    ValidateEventReferences(bus.Registry(), flow);
+    auto numeric = flow;
+    numeric.scenes.at("Play").routes.front().when.filter = {{"time",3}};
+    const auto path = game / "KitGear/GameFlow.json";
+    numeric.Save(path, nullptr);
+    auto updated = numeric;
+    updated.scenes.at("Play").routes.front().when.filter["time"] = 3.0;
+    updated.Save(path, &numeric);
+    CHECK(FlowDefinition::Load(path) == updated);
+    try { numeric.Save(path, &numeric); CHECK(false); } catch (const std::runtime_error&) {}
+    CHECK(Rejects([&] { ValidateEventReferences(EventRegistry{}, flow); }));
+    auto phases = ParsePhases(R"({"initial":"A","phases":{"A":{"transitions":[
+        {"event":"Trial.Finished","filter":{"stars":5,"time":3.0},"next":"A"}]}}})");
+    ValidateEventReferences(bus.Registry(), phases);
+    auto& when = phases.phases.at("A").transitions[0].when;
+    int delivered = 0;
+    auto connection = bus.ConnectSlot("Trial.Finished", [&](const Event& event) {
+        CHECK(when.Matches(event));
+        ++delivered;
+    });
+    ScenarioPlayer player;
+    player.Play(bus, [](auto&, auto decide) { decide(0); }, scenario.Build(), {});
+    CHECK(delivered == 0);
+    bus.Dispatch();
+    CHECK(delivered == 1);
+    when.filter["time"] = 3;
+    CHECK(Rejects([&] { ValidateEventReferences(bus.Registry(), phases); }));
+    auto invalid = scenario.Build();
+    auto& payload = invalid.lines.at("a").routes[0].payload;
+    payload.erase("stars");
+    CHECK(Rejects([&] { ValidateEventReferences(bus.Registry(), invalid); }));
+    payload["stars"] = 1;
+    payload["grade"] = "C";
+    CHECK(Rejects([&] { ValidateEventReferences(bus.Registry(), invalid); }));
+
+    for (auto bad : {
+        R"({"events":[{"name":"Trial.Done"},{"name":"Trial.Done"}]})",
+        R"({"events":[{"name":"Game.Won"}]})",
+        R"({"events":[{"name":"Trial.Done","scope":"World"}]})",
+        R"({"events":[{"name":"Trial.Done","fields":[{"name":"n","type":"Int"}]}]})",
+        R"({"events":[{"name":"Trial.Done","fields":[{"name":"n","type":"Integer","choices":["X"]}]}]})",
+        R"({"events":[{"name":"Trial.Done","signal":"Old"}]})"})
+        CHECK(Rejects([&] { ParseEvents(bad); }));
+}
+
 int main()
 {
+    EventDocuments();
     EventDelivery();
     GameFlow flow(nullptr);
     auto& registry = flow.GetEventRegistry();

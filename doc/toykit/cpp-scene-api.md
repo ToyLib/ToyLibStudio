@@ -91,7 +91,7 @@ protected:
 
 1. 敵スポナーの `id` を `Camp`、NPC の `targetId` を `Master` に設定します。すべての敵スポナーと NPC に固有の配置 ID が必要です。
 2. プレイヤーを `SpawnLayoutPlayer()` で生成し、`DefineUI()` で `CreateDialogue()` に会話枠と選択肢リストを渡します。
-3. `ConfigureGame` で `flow.GetEventRegistry().Register({"OniTaiji.GoSnow"});` と同様に GoField も登録し、`OniTaiji.GoSnow` を受け取る `FlowDefinition` を使います。フェーズ内の イベント遷移があれば先に処理されます。
+3. C++ だけで作る場合は `ConfigureGame` で `flow.GetEventRegistry().Register({"OniTaiji.GoSnow"});` と同様に GoField も登録します。[鬼退治](../../Game/OniTaiji/KitGear/Events.json) では JSON から登録するので C++ 側の登録は不要です。`OniTaiji.GoSnow` を受け取る `FlowDefinition` を使います。フェーズ内の イベント遷移があれば先に処理されます。
 
 配置確定後にフェーズ定義と配置 ID が検証されます。エラー時は `LayoutBlocked()` が true になり、敵と NPC の配置が抑止されます。10 体撃破の集計、出現状態の変更、会話の紐付けはシーンが行います。
 

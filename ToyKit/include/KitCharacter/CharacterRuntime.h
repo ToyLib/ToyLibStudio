@@ -70,6 +70,7 @@ private:
     Connection actorSlot;
     std::weak_ptr<EventBus> sceneEvents;
     std::vector<Event> initialEvents;
+    std::vector<std::string> eventReferences;
     void EmitSignal(std::string_view name, EventScope destination, EventPayload payload);
     RuleBasedAgent agent;
     std::map<std::string, std::unique_ptr<Behavior>> behaviors;

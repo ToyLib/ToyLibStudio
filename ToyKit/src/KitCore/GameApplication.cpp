@@ -1,3 +1,4 @@
+#include "KitEvent/EventDocument.h"
 #include "KitCore/GameApplication.h"
 #include "KitStudio/GearPaths.h"
 #include "Audio/AudioSystem.h"
@@ -15,10 +16,11 @@ GameApplication::GameApplication(const std::string& project, std::string title,
 
 void GameApplication::InitGame()
 {
-    auto initial = ConfigureGame(mFlow);
     const auto& assets = *GetAssetManager();
     const auto file = GearPaths::IsManaged(assets)
         ? assets.ResolvePath(toy::Mount::KitGear, "GameFlow.json") : std::filesystem::path{};
+    RegisterProjectEvents(mFlow.GetEventRegistry(), assets);
+    auto initial = ConfigureGame(mFlow);
     auto select = std::exchange(mSelectInitial, {});
     const auto requested = select ? select(mFlow) : std::string{};
     const bool overrideInitial = !requested.empty() && mFlow.HasScene(requested);

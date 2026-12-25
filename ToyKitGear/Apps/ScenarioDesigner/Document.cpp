@@ -142,16 +142,18 @@ void Document::Open(const fs::path& path)
     data = baseline = std::move(parsed);
 }
 
-void Document::Save()
+void Document::Save(const toy::kit::EventRegistry& events)
 {
+    toy::kit::ValidateEventReferences(events, data.Build());
     if (!source) CheckNew(file.parent_path(), data.eventID);
     toy::kit::SaveJsonDocument(file, source, toy::kit::ScenarioJson(data), Dirty());
     baseline = data;
 }
 
-void Preview::Start(const toy::kit::ScenarioDocument& data, const std::string& from)
+void Preview::Start(const toy::kit::ScenarioDocument& data, const toy::kit::EventRegistry& events, const std::string& from)
 {
     auto parsed = data.Build();
+    toy::kit::ValidateEventReferences(events, parsed);
     if (!from.empty() && !parsed.lines.contains(from))
     {
         throw std::runtime_error("Unknown preview node: " + from);
@@ -251,8 +253,9 @@ std::vector<std::string> PhaseDraft::UnknownTargets(const toy::kit::PhaseDefinit
     return result;
 }
 
-void PhaseDraft::Save(const std::vector<Entry>& scenarios)
+void PhaseDraft::Save(const std::vector<Entry>& scenarios, const toy::kit::EventRegistry& events)
 {
+    toy::kit::ValidateEventReferences(events, data);
     auto output = toy::kit::PhasesJson(data);
     PhaseDraft current;
     ReadPlacementIDs(current, file.parent_path());

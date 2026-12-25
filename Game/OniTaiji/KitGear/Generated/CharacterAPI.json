@@ -774,7 +774,7 @@
           "to": "Return"
         },
         {
-          "condition": "Event:Cactoro.Arrived",
+          "event": "Cactoro.Arrived",
           "from": "Return",
           "to": "Patrol"
         }

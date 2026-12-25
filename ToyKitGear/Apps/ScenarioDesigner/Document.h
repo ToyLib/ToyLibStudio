@@ -1,4 +1,5 @@
 #pragma once
+#include "KitEvent/EventDocument.h"
 
 #include <optional>
 #include "KitPhase/PhaseDesc.h"
@@ -41,7 +42,7 @@ struct PhaseDraft
     bool missingIDs = false;
     std::vector<std::string> UnknownTargets(const toy::kit::PhaseDefinition& phase, bool enemy) const;
     void Open(const fs::path& scene);
-    void Save(const std::vector<Entry>& scenarios);
+    void Save(const std::vector<Entry>& scenarios, const toy::kit::EventRegistry& events);
     bool Dirty() const { return data != baseline; }
 };
 
@@ -53,7 +54,7 @@ struct Document
 
     void New(const fs::path& root, const std::string& eventID);
     void Open(const fs::path& path);
-    void Save();
+    void Save(const toy::kit::EventRegistry& events);
     bool Dirty() const { return data != baseline; }
 };
 
@@ -61,7 +62,7 @@ struct Document
 class Preview
 {
 public:
-    void Start(const toy::kit::ScenarioDocument& data, const std::string& from = {});
+    void Start(const toy::kit::ScenarioDocument& data, const toy::kit::EventRegistry& events, const std::string& from = {});
     void Advance(size_t choice = 0);
     void Back();
     void Restart();

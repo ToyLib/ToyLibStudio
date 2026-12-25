@@ -34,6 +34,7 @@
 // KitEvent
 #include "KitEvent/EventBus.h"
 #include "KitEvent/EventRegistry.h"
+#include "KitEvent/EventDocument.h"
 #include "KitEvent/StandardEvents.h"
 #include "KitEvent/Signal.h"
 #include "KitEvent/Events.h"

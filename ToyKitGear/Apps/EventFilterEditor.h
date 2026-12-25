@@ -6,25 +6,20 @@
 #include <algorithm>
 
 namespace toy::kit::gear {
-inline bool EditEventFilter(EventFilter& when)
+inline bool EditEventFields(EventPayload& fields, const char* addLabel)
 {
-    bool changed = ImGui::InputText(Label("Event"), &when.event);
-    if (ImGui::InputInt(Label("Event count"), &when.count))
-    {
-        when.count = std::max(1, when.count);
-        changed = true;
-    }
-    for (auto it = when.filter.begin(); it != when.filter.end(); ++it)
+    bool changed = false;
+    for (auto it = fields.begin(); it != fields.end(); ++it)
     {
         auto& value = it->second;
         ImGui::PushID(it->first.c_str());
         auto key = it->first;
         if (ImGui::InputText(Label("Filter field"), &key, ImGuiInputTextFlags_EnterReturnsTrue) &&
-            !key.empty() && !when.filter.contains(key))
+            !key.empty() && !fields.contains(key))
         {
-            auto node = when.filter.extract(it);
+            auto node = fields.extract(it);
             node.key() = key;
-            when.filter.insert(std::move(node));
+            fields.insert(std::move(node));
             ImGui::PopID();
             return true;
         }
@@ -46,17 +41,28 @@ inline bool EditEventFilter(EventFilter& when)
         ImGui::PopID();
         if (remove)
         {
-            when.filter.erase(it);
+            fields.erase(it);
             return true;
         }
     }
-    if (ImGui::SmallButton(Label("+ Filter")))
+    if (ImGui::SmallButton(Label(addLabel)))
     {
         std::string key = "field";
-        for (int i = 2; when.filter.contains(key); ++i) key = "field" + std::to_string(i);
-        when.filter.emplace(key, std::string{});
+        for (int i = 2; fields.contains(key); ++i) key = "field" + std::to_string(i);
+        fields.emplace(key, std::string{});
         return true;
     }
     return changed;
+}
+
+inline bool EditEventFilter(EventFilter& when)
+{
+    bool changed = ImGui::InputText(Label("Event"), &when.event);
+    if (ImGui::InputInt(Label("Event count"), &when.count))
+    {
+        when.count = std::max(1, when.count);
+        changed = true;
+    }
+    return EditEventFields(when.filter, "+ Filter") || changed;
 }
 }

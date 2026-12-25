@@ -1,3 +1,4 @@
+#include "KitEvent/EventDocument.h"
 #include "KitCharacter/CharacterRuntime.h"
 #include "Utils/Log.h"
 #include "KitScene/IScene.h"
@@ -84,6 +85,7 @@ IScene::~IScene()
 void IScene::Init(const SceneContext& ctx)
 {
     const std::string id = mRegisteredID.empty() ? GetSceneID() : mRegisteredID;
+    if (!mFlow && ctx.app) RegisterProjectEvents(mEvents->Registry(), *ctx.app->GetAssetManager());
     mEvents->progress = [this](const Event& event) {
         if (mFlow && mFlow->mPendingScene) return;
         if (mPhases.HandleEvent(event)) return;
@@ -334,8 +336,7 @@ void IScene::LoadPhases(const std::filesystem::path& file)
         document.ValidateReferences(spawners, npcs, [&](const std::string& id) {
             return mCodeScenarios.contains(id) || Scenarios(ProjectPaths::Base(*mApp->GetAssetManager())).Contains(id);
         });
-        for (const auto& [id, phase] : document.phases)
-            for (const auto& route : phase.transitions) route.when.Validate(&mEvents->Registry());
+        ValidateEventReferences(mEvents->Registry(), document);
         mPhases.Start(std::move(document));
     }
     catch (const std::exception& e)

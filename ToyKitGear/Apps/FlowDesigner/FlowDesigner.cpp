@@ -1,3 +1,4 @@
+#include "KitEvent/EventDocument.h"
 #include "Entry.h"
 #include "../EventFilterEditor.h"
 #include "Launcher/AssetLaunch.h"
@@ -370,6 +371,7 @@ struct FlowDesigner::Workspace
         {
             try
             {
+                toy::kit::ValidateEventReferences(toy::kit::ProjectEvents(game), flow);
                 flow.Save(File(), original ? &*original : nullptr);
                 original = flow;
                 status = "Saved " + Utf8(File());

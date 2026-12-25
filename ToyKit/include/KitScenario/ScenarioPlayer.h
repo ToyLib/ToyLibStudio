@@ -1,4 +1,5 @@
 #pragma once
+#include "KitEvent/Event.h"
 
 #include <array>
 #include <optional>
@@ -19,6 +20,7 @@ struct ScenarioRoute
     bool operator==(const ScenarioRoute&) const = default;
     std::string next;
     std::string event;
+    EventPayload payload;
 };
 
 struct ScenarioCamera
@@ -132,7 +134,7 @@ private:
     ScenarioDesc mScenario;
     Present mPresent;
     std::shared_ptr<Decide> mPending;
-    std::function<void(const std::string&)> mOnEnd;
+    std::function<void(const ScenarioRoute&)> mOnEnd;
     OnCamera mOnCamera;
     OnEnvironment mOnEnvironment;
 };

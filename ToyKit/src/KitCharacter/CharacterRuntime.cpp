@@ -223,7 +223,8 @@ CharacterRuntime::CharacterRuntime(Application* app, const CharacterDesc& data,
             Condition when;
             if (row.condition.starts_with(EventPrefix))
             {
-                when = [name = row.condition.substr(EventPrefix.size())](const Observation& info) {
+                eventReferences.push_back(row.condition.substr(EventPrefix.size()));
+                when = [name = eventReferences.back()](const Observation& info) {
                     return info.events && info.events->contains(name);
                 };
             }
@@ -296,6 +297,7 @@ void CharacterRuntime::AttachEventBus(const std::shared_ptr<EventBus>& bus)
         throw std::invalid_argument("Missing scene event bus");
     }
     const auto id = body.GetTargetHandle().InstanceId();
+    for (const auto& name : eventReferences) bus->Registry().Get(name);
     sceneEvents = bus;
     actorSlot = bus->ConnectActor(id, [this](const Event& event) {
         if (event.scope == EventScope::Self && !event.source.state.empty() && event.source.state != context.owner) return;

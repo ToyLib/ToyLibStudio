@@ -230,7 +230,7 @@ struct ScenarioDesigner::Workspace
                 doc.data.Rename(selected, rename);
             }
             const bool creating = !doc.source;
-            doc.Save();
+            doc.Save(toy::kit::ProjectEvents(game));
             if (creating)
             {
                 entries = ScanScenarios(doc.file.parent_path());
@@ -345,8 +345,7 @@ struct ScenarioDesigner::Workspace
         {
             if (ImGui::Selectable(Label("End"), !event && route.next.empty()))
             {
-                route.event.clear();
-                route.next.clear();
+                route = {};
             }
             editEvent = ImGui::Selectable(Label("Event"), event);
             for (auto& node : Nodes())
@@ -354,7 +353,7 @@ struct ScenarioDesigner::Workspace
                 auto& id = node.id;
                 if (ImGui::Selectable(("> " + id).c_str(), route.next == id))
                 {
-                    route.event.clear();
+                    route = {};
                     route.next = id;
                 }
             }
@@ -373,13 +372,17 @@ struct ScenarioDesigner::Workspace
             ImGui::BeginDisabled(pendingEvent.empty());
             if ((ImGui::Button(Label("OK")) || enter) && !pendingEvent.empty())
             {
-                route = {"", pendingEvent};
+                if (route.event != pendingEvent) route = {"", pendingEvent};
                 ImGui::CloseCurrentPopup();
             }
             ImGui::EndDisabled();
             ImGui::EndPopup();
         }
-        if (!route.event.empty()) ImGui::TextWrapped("%s", route.event.c_str());
+        if (!route.event.empty())
+        {
+            ImGui::TextWrapped("%s", route.event.c_str());
+            toy::kit::gear::EditEventFields(route.payload, "+ Payload");
+        }
     }
 
     void Environment(toy::kit::ScenarioNode& node)
@@ -737,7 +740,7 @@ struct ScenarioDesigner::Workspace
             {
                 auto& node = Nodes()[drag];
                 auto& route = node.routes[socket];
-                route.event.clear();
+                route = {};
                 route.next = Nodes()[target].id;
             }
             socket = -1;
@@ -912,7 +915,7 @@ struct ScenarioDesigner::Workspace
         if (ImGui::Button(Label("Preview")))
         {
             Try([&] {
-                preview.Start(doc.data, fromSelection ? Nodes()[selected].id : "");
+                preview.Start(doc.data, toy::kit::ProjectEvents(game), fromSelection ? Nodes()[selected].id : "");
                 resetScroll = true;
                 ImGui::OpenPopup(Label("Dialogue Preview"));
             });
@@ -1059,7 +1062,7 @@ struct ScenarioDesigner::Workspace
         if (ImGui::Button(Label("Save")) || (ImGui::GetIO().KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_S,false)))
         {
             Try([&] {
-                phases.draft.Save(ScanScenarios(scenarioDirectory));
+                phases.draft.Save(ScanScenarios(scenarioDirectory), toy::kit::ProjectEvents(game));
                 status = Tr("Saved  ") + Utf8(phases.draft.file);
             });
         }

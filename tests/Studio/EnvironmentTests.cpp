@@ -179,13 +179,13 @@ void EnvironmentPresets()
     auto& node = draft.data.nodes[0];
     node.text = "Good evening";
     node.environment = "Night";
-    draft.Save();
+    draft.Save(toy::kit::ProjectEvents(root));
     CHECK(LoadScenario(draft.file).lines.at("start").environment == "Night");
     node.environment = "Default";
-    draft.Save();
+    draft.Save(toy::kit::ProjectEvents(root));
     CHECK(LoadScenario(draft.file).lines.at("start").environment == "Default");
     node.environment.reset();
-    draft.Save();
+    draft.Save(toy::kit::ProjectEvents(root));
     CHECK(!LoadScenario(draft.file).lines.at("start").environment);
     fs::remove_all(root);
 }

@@ -44,7 +44,7 @@ OniTaiji では **Integer parameters** の `maxHp` から生成時に `hp` を�
 
 例えば巡回中の Lua が経路を一周したときに、待機へ移る設定を作る。Designer 管理のグラフに Patrol と Idle を用意し、Patrol に編集可能な Lua を割り当てる。
 
-1. **Inspector → Patrol → Transitions → Add transition** で追加した行を開く。**Behavior event** をオンにして **Event name** に `Patrol.RouteCompleted` と入力する。本編では ConfigureGame で同じ名前を EventRegistry に登録する。大文字・小文字を区別する。
+1. **Inspector → Patrol → Transitions → Add transition** で追加した行を開く。**Behavior event** をオンにして **Event name** に `Patrol.RouteCompleted` と入力する。同じ名前を [KitGear/Events.json](../../reference/toykit/04-kit-event.md) に登録し、scope を Self にする。大文字・小文字を区別する。
 2. **Operation** を Change、**To** を Idle にする。Graph から作る場合は Patrol を選んで **Connect from selected** を押し、Idle を選んで同じイベント名で **Connect** を押す。どちらか一方でよい。
 3. **Copy Lua emitSignal** で `ctx:emitSignal("Patrol.RouteCompleted")` をコピーし、Lua の一周が完了した分岐に貼る。動作確認だけなら onTick 内に一時的に `if ctx:elapsed() >= 3 then ctx:emitSignal("Patrol.RouteCompleted") end` と書く。C++ の場合は `ctx.EmitSignal("Patrol.RouteCompleted");` を使う。Action の登録は不要。
 4. **Play** で動かし、次の Agent 判定で Idle に移り、Reason に `Event:Patrol.RouteCompleted` が出ることを確認する。**Stop** して **Save**。遷移しないときは発行元の状態、イベント名、上位の条件を確認する。
@@ -72,7 +72,7 @@ Target と Broadcast の対象はシーンに接続された CharacterRuntime。
 
 ### Scene に知らせる場合
 
-ボスを倒したらカットシーンを開始する例。ConfigureGame で `flow.GetEventRegistry().Register({"Patrol.BossDefeated"});` を実行しておく。発行先を省略するか `Self` を指定すると自分の Agent が判定する。`Scene` を指定すると所属シーンだけが受け取る。Scene 宛てには Inspector の Transitions を追加する必要はない。
+ボスを倒したらカットシーンを開始する例。`KitGear/Events.json` に `{"name":"Patrol.BossDefeated"}` を追加しておく。発行先を省略するか `Self` を指定すると自分の Agent が判定する。`Scene` を指定すると所属シーンだけが受け取る。Scene 宛てには Inspector の Transitions を追加する必要はない。
 
 1. ボスの Dead に専用 Behavior を割り当て、Enter で一度だけ通知する。標準の Inactive は通知しない。死亡後は通常の Tick が止まるため、死亡演出の終了を待つ場合はシーン側でその時間を管理する。
 2. シーンの DefineWorld など、初期化ごとに一度呼ばれる場所で受信処理を登録する。

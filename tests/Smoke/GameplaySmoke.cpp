@@ -1349,6 +1349,8 @@ void CheckRuntimeNPC(toy::Application& app)
                 auto remote = std::make_shared<EventBus>();
                 local->Registry().Register({"Test.Done"});
                 remote->Registry().Register({"Test.Done"});
+                local->Registry().Register({"Test.Other"});
+                remote->Registry().Register({"Test.Other"});
                 auto localSlot = local->ConnectSlot("Test.Done", [](const auto&) { CHECK(false); });
                 auto listeners = events;
                 listeners.states.front().behavior = "ToyKit.Inactive";
@@ -2269,7 +2271,6 @@ struct Room : IScene
     void ConfigureRuntime(runtime::CharacterRegistry& registry) override
     {
         auto& definitions = GetEventBus().Registry();
-        if (!definitions.Find("OniTaiji.GoSnow")) definitions.Register({"OniTaiji.GoSnow"});
         if (!definitions.Find("Test.Ready")) definitions.Register(
             {"Test.Ready", "Ready", EventScope::Scene, {{"count", EventFieldType::Integer},
              {"ratio", EventFieldType::Number}, {"active", EventFieldType::Boolean}, {"id", EventFieldType::String}}});

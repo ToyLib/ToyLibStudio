@@ -13,6 +13,13 @@ namespace tests {
 namespace {
 using namespace toy::kit;
 
+EventRegistry ScenarioEventsForTests()
+{
+    auto events = ProjectEvents(std::filesystem::path(__FILE__).parent_path().parent_path().parent_path() / "Game/OniTaiji");
+    events.Register({"Test.Done"});
+    return events;
+}
+
 void PhaseEditing()
 {
     using namespace scenario_designer;
@@ -58,13 +65,13 @@ void PhaseEditing()
     PhaseDraft draft;
     draft.Open(scene);
     CHECK(draft.Dirty() && draft.data.initial == "Start");
-    draft.Save(entries);
+    draft.Save(entries, ScenarioEventsForTests());
     CHECK(!draft.Dirty());
     draft.data.Rename("Start", "Temp");
     CHECK(draft.Dirty());
     draft.data.Rename("Temp", "Start");
     CHECK(!draft.Dirty());
-    draft.Save(entries);
+    draft.Save(entries, ScenarioEventsForTests());
     CHECK(!fs::exists(scene / "Phases.json.bak01"));
     auto rejects = [](auto action) {
         try { action(); }
@@ -72,7 +79,7 @@ void PhaseEditing()
         return false;
     };
     fs::copy_file(root / "Scenes/Field/Phases.json",draft.file,fs::copy_options::overwrite_existing);
-    CHECK(rejects([&] { draft.Save(entries); }));
+    CHECK(rejects([&] { draft.Save(entries, ScenarioEventsForTests()); }));
     draft.Open(scene);
     CHECK(rejects([&] { draft.data.Remove("MasterEvent"); }));
     CHECK(rejects([&] { draft.data.Remove("Exploration"); }));
@@ -83,21 +90,21 @@ void PhaseEditing()
     auto& route = draft.data.phases.at("Field").transitions.at(0);
     CHECK(route.next == "Talk");
     route.when.count = 0;
-    CHECK(rejects([&] { draft.Save(entries); }));
+    CHECK(rejects([&] { draft.Save(entries, ScenarioEventsForTests()); }));
     route.when.count = 3;
     auto& talk = draft.data.phases.at("Talk");
     talk.SetState("OldCamp",SpawnerState::Active);
     CHECK(draft.UnknownTargets(talk,true) == std::vector<std::string>{"OldCamp"});
-    CHECK(rejects([&] { draft.Save(entries); }));
+    CHECK(rejects([&] { draft.Save(entries, ScenarioEventsForTests()); }));
     talk.SetState("OldCamp",SpawnerState::Inactive);
     CHECK(draft.UnknownTargets(talk,true).empty());
     talk.SetState("Master",NPCState::Absent);
-    CHECK(rejects([&] { draft.Save(entries); }));
+    CHECK(rejects([&] { draft.Save(entries, ScenarioEventsForTests()); }));
     talk.SetState("Master",NPCState::Present);
     talk.SetState("Noriko1",NPCState::Absent);
     talk.SetState("BunnyCamp",SpawnerState::Once);
-    CHECK(rejects([&] { draft.Save({}); }));
-    draft.Save(entries);
+    CHECK(rejects([&] { draft.Save({}, ScenarioEventsForTests()); }));
+    draft.Save(entries, ScenarioEventsForTests());
     CHECK(fs::exists(scene / "Phases.json.bak01"));
     draft.Open(scene);
     CHECK(draft.data.phases.at("Field").transitions[0].when.count == 3);
@@ -106,7 +113,7 @@ void PhaseEditing()
     CHECK(draft.data.phases.at("Talk").npcs.at("Noriko2") == NPCState::Present);
     draft.data.phases.at("Field").transitions.clear();
     draft.data.Remove("Talk");
-    draft.Save(entries);
+    draft.Save(entries, ScenarioEventsForTests());
     fs::remove_all(scene);
 }
 
@@ -278,7 +285,7 @@ void ScenarioCameraEditing()
     CHECK(camera.marker == "Camera");
     camera.duration = 0.25;
     camera.offset = {0, .2f, 0};
-    draft.Save();
+    draft.Save(ScenarioEventsForTests());
     const auto saved = LoadScenario(file);
     const auto& cue = saved.lines.at("dumplings").camera;
     CHECK(cue && cue->actor == "Master" && cue->position == "MasterCloseUp");
@@ -288,7 +295,7 @@ void ScenarioCameraEditing()
     options.ChangeActor(camera, "Other");
     CHECK(camera.marker.empty());
     node.camera.reset();
-    draft.Save();
+    draft.Save(ScenarioEventsForTests());
     CHECK(!LoadScenario(file).lines.at("dumplings").camera);
     fs::remove_all(dir);
 }
@@ -326,7 +333,7 @@ void ScenarioEditing()
     draft.data.Rename(draft.data.Find("later"), "return");
     draft.data.Rename(draft.data.Find("ask"), "reply");
     int i = draft.data.Add();
-    CHECK(rejects([&] { draft.Save(); }));
+    CHECK(rejects([&] { draft.Save(ScenarioEventsForTests()); }));
     auto& nodes = draft.data.nodes;
     nodes[i].text = "また会おう。";
     nodes[i].editorPos = {10, 25};
@@ -338,7 +345,7 @@ void ScenarioEditing()
     nodes[i].choices[1] = "終わる";
     nodes[i].routes[1].event = "Test.Done";
     nodes[i].defaultChoice = 1;
-    draft.Save();
+    draft.Save(ScenarioEventsForTests());
     CHECK(!draft.Dirty() && fs::exists(file.string() + ".bak01"));
     const auto saved = LoadScenario(file);
     CHECK(saved.start == "opening" && saved.lines.at("opening").routes.front().next == "reply");
@@ -370,7 +377,7 @@ void ScenarioEditing()
         CHECK(!e.error.empty());
     }
     fs::copy_file(source, file, fs::copy_options::overwrite_existing);
-    CHECK(rejects([&] { draft.Save(); }));
+    CHECK(rejects([&] { draft.Save(ScenarioEventsForTests()); }));
     CHECK(LoadScenario(file).start == "tracks");
     fs::remove_all(dir);
 }
@@ -397,11 +404,11 @@ void NewScenarioAndPreview()
     CHECK(rejects([&] { draft.New(dir, "../bad"); }));
     draft.New(dir, "VillageTalk");
     CHECK(draft.Dirty() && !fs::exists(draft.file));
-    CHECK(rejects([&] { draft.Save(); }));
+    CHECK(rejects([&] { draft.Save(ScenarioEventsForTests()); }));
     CHECK(!fs::exists(draft.file));
     auto& opening = draft.data.nodes.at(0);
     opening.text = "旅立ちの朝。";
-    draft.Save();
+    draft.Save(ScenarioEventsForTests());
     CHECK(!draft.Dirty() && fs::exists(dir / "VillageTalk.json"));
     CHECK(LoadScenario(draft.file).eventID == "VillageTalk");
 
@@ -410,7 +417,7 @@ void NewScenarioAndPreview()
     opening.choices = {"行く", "もう一度", "やめる"};
     opening.routes = {{"", "OniTaiji.GoSnow"}, {"start", ""}, {}};
     Preview preview;
-    preview.Start(draft.data);
+    preview.Start(draft.data, ScenarioEventsForTests());
     CHECK(preview.Line().Message() == "師匠「準備はいいか？」");
     CHECK(!preview.CanBack() && preview.Line().choices.size() == 3);
     preview.Advance(1);
@@ -436,14 +443,14 @@ void NewScenarioAndPreview()
     Document first;
     first.New(dir / "Field", "Camp");
     first.data.nodes[0].text = "first";
-    first.Save();
-    CHECK(rejects([&] { other.Save(); }));
+    first.Save(ScenarioEventsForTests());
+    CHECK(rejects([&] { other.Save(ScenarioEventsForTests()); }));
     CHECK(!fs::exists(other.file));
     fs::remove_all(assets);
 
     draft.Open(fs::path(__FILE__).parent_path().parent_path().parent_path() /
         "Game/OniTaiji/KitGear/Scenarios/MasterTalk.json");
-    preview.Start(draft.data, "offer");
+    preview.Start(draft.data, ScenarioEventsForTests(), "offer");
     preview.Advance(1);
     CHECK(preview.Node() == "later");
     preview.Back();
@@ -452,10 +459,10 @@ void NewScenarioAndPreview()
     CHECK(preview.Event() == "OniTaiji.GoSnow");
     preview.Restart();
     CHECK(preview.Node() == "offer");
-    preview.Start(draft.data);
+    preview.Start(draft.data, ScenarioEventsForTests());
     preview.Advance();
     CHECK(preview.Node() == "ask");
-    CHECK(rejects([&] { preview.Start(draft.data, "missing"); }));
+    CHECK(rejects([&] { preview.Start(draft.data, ScenarioEventsForTests(), "missing"); }));
 }
 } // namespace
 

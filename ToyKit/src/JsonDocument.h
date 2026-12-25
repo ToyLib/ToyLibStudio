@@ -20,14 +20,21 @@ bool SaveJson(const std::filesystem::path& path, const nlohmann::json& data,
     return !changed || JsonHelper::ReplaceWithBackup(path, data);
 }
 
+// JSON の数値比較では 3 と 3.0 が等しい。イベントの Integer / Number を区別し、
+// キー順やインデントだけの差は無視する。
+inline bool SameJson(const nlohmann::json& a, const nlohmann::json& b)
+{
+    return a.dump() == b.dump();
+}
+
 // original がなければ新規。保存対象に含まれない実行時の値は比較から除く。
 template<class T, class Read, class Encode>
 void SaveDefinition(const std::filesystem::path& file, const nlohmann::json& json,
                     const T* original, Read read, Encode encode)
 {
     const auto expected = original ? encode(*original) : nlohmann::json{};
-    if (!SaveJson(file, json, !original, [&] { return encode(read(file)) == expected; },
-                  !original || json != expected))
+    if (!SaveJson(file, json, !original, [&] { return SameJson(encode(read(file)), expected); },
+                  !original || !SameJson(json, expected)))
         throw std::runtime_error("Cannot save. Check for external changes: " + file.string());
 }
 

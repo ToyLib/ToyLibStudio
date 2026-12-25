@@ -476,7 +476,6 @@ void FlowSceneFolders()
         {
             CHECK(flow.RegisterScene<IScene>("Title"));
             CHECK(flow.RegisterScene<IScene>("Ending"));
-            flow.GetEventRegistry().Register({"Test.Retry"});
             CHECK(flow.RegisterScene<IScene>("../Outside"));
             return "Title";
         }
@@ -500,6 +499,7 @@ void FlowSceneFolders()
     CHECK(!fs::exists(studio) && !fs::exists(game / "Scenes"));
     fs::create_directories(studio);
     std::ofstream(studio / "Settings.json") << R"({"directories":{"scenes":"Maps"}})";
+    std::ofstream(studio / "Events.json") << R"({"events":[{"name":"Test.Retry"}]})";
     FlowDefinition flow;
     flow.initial = "Title";
     flow.scenes["Title"].routes.push_back({{"Test.Retry"}, "Title"});

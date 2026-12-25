@@ -1,4 +1,5 @@
 #include "KitStudio/GearPaths.h"
+#include "KitEvent/EventDocument.h"
 #include "DesignerFixture.h"
 #include "TestSupport.h"
 #include "KitCharacter/StateMachinePresets.h"
@@ -598,6 +599,7 @@ ctx:request("ToyKit." .. suffix)
         fs::create_directories(dir / "ToyKit/Assets/Scripts");
         fs::copy("ToyKit/Assets/Scripts", dir / "ToyKit/Assets/Scripts", fs::copy_options::recursive);
         fs::copy("ToyKit/Assets/Behaviors", dir / "ToyKit/Assets/Behaviors", fs::copy_options::recursive);
+        fs::copy_file("Game/OniTaiji/KitGear/Events.json", temp.game / "KitGear/Events.json");
         for (const auto* folder : {"KitGear/Characters", "KitGear/StateGraphs", "KitGear/Scripts/Behaviors",
                                    "KitGear/Generated"})
         {
@@ -861,6 +863,23 @@ ctx:request("ToyKit." .. suffix)
     d.transitions[0].operation = rt::Operation::Push;
     d.transitions[1].operation = rt::Operation::Pop;
     d.transitions[1].to.clear();
+    try { index.Save(project, d, true); CHECK(false); }
+    catch (const std::invalid_argument&) {}
+    toy::kit::EventFile events;
+    events.Open(project.game / "KitGear/Events.json");
+    events.data.events.push_back({"Test.LowHP"});
+    events.Save();
+    const auto encoded = rt::DefinitionJson(d);
+    CHECK(encoded.find("Event:Test.LowHP") == std::string::npos);
+    CHECK(rt::ParseDefinition(encoded, d.id).transitions.front().condition == "Event:Test.LowHP");
+    try
+    {
+        rt::ParseDefinition(R"({"version":1,"id":"Old","initial":"A","states":[
+            {"id":"A","behavior":"ToyKit.Inactive"},{"id":"B","behavior":"ToyKit.Inactive"}],
+            "transitions":[{"from":"A","to":"B","condition":"Event:Test.LowHP"}]})", "Old");
+        CHECK(false);
+    }
+    catch (const std::invalid_argument&) {}
     index.Save(project, d, true);
     CHECK(rt::DefinitionJson(index.definitions.at("Copy")) == rt::DefinitionJson(d));
     CHECK(rt::DefinitionJson(index.definitions.at("TestGreeting")) == original);
