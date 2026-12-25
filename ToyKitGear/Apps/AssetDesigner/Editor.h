@@ -36,4 +36,5 @@ struct Editor
 };
 using Tool = std::unique_ptr<Editor>;
 Tool MakeObject(toy::Application&, const Key&);
+Tool MakeParticle(toy::Application&, const Key&);
 }

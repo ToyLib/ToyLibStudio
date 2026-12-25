@@ -168,7 +168,7 @@ std::string Library::Designer(const Path& file) const
     }
     if (Inside(folder,"KitGear/Particles"))
     {
-        return "ParticleDesigner";
+        return "AssetDesigner";
     }
     if (folder.parent_path() == "KitGear/Scenes" && file.filename() == "Layout.json")
     {

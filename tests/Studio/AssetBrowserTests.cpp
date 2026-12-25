@@ -51,6 +51,7 @@ void RunAssetBrowserTests()
     CHECK(lib.Designer(root / "Terrain/Test.terrain.json") == "TerrainDesigner");
     CHECK(lib.Designer(root / "Characters/Guide.json") == "CharacterDesigner");
     CHECK(lib.Designer(root / "Objects/Props/Box.json") == "AssetDesigner");
+    CHECK(lib.Designer(root / "Particles/Flame.json") == "AssetDesigner");
     CHECK(lib.Designer(root / "GameFlow.json") == "FlowDesigner");
     CHECK(lib.Designer(source).empty());
     auto dir = lib.Create(root / "Art/Images","Terrain");

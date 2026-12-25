@@ -13,6 +13,7 @@ using Launch = toy::launcher::AssetLaunch;
 static Tool Create(toy::Application& app, const Key& key)
 {
     if (key.folder == "Objects") return MakeObject(app, key);
+    if (key.folder == "Particles") return MakeParticle(app, key);
     throw std::runtime_error("Unknown asset type: " + key.folder);
 }
 

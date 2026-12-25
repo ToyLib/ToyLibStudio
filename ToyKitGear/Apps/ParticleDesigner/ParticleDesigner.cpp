@@ -1,8 +1,8 @@
 #include "KitStudio/AssetReferences.h"
-#include "Launcher/AssetLaunch.h"
+
 #include "Camera/CameraManager.h"
 #include "Common/DesignerControls.h"
-#include "Entry.h"
+#include "AssetDesigner/Editor.h"
 #include "Common/Project.h"
 #include "KitStudio/GearPaths.h"
 #include "GearEditor/PreviewGuides.h"
@@ -32,13 +32,13 @@ using studio::Utf8;
 using studio::FindGames;
 using studio::Project;
 
-struct ParticleDesigner::Workspace
+struct Workspace final : studio::assets::Editor
 {
-    ParticleDesigner& app;
+    toy::Application& app;
     Project project;
-    fs::path nextGame, opened;
-    std::vector<fs::path> games;
-    std::vector<std::string> definitions, textures;
+    fs::path opened;
+    studio::assets::History<ParticleDefinition> history;
+    std::vector<std::string> textures;
     ParticleDefinition draft;
     ParticleDefinition baseline;
     std::string saveId, status;
@@ -53,15 +53,61 @@ struct ParticleDesigner::Workspace
     float yaw = .55f, pitch = .3f, distance = 5;
     gear::ImGuiSystem::PanelHandle panel, controls;
 
-    explicit Workspace(ParticleDesigner& owner) : app(owner), games(FindGames())
+    Workspace(toy::Application& owner, const studio::assets::Key& key) : app(owner), project{key.game}
     {
-        if (!toy::launcher::AssetLaunch::Current().game.empty())
+        Resume();
+        Try([&] {
+            if (!key.logical.empty())
+            {
+                auto file = project.Paths().Resolve(key.logical);
+                Load(ReadParticle(file), file);
+            }
+            else New();
+        });
+    }
+
+    void Tick(float) override
+    {
+        studio::UpdateControlsShortcut(app, controls, [this] { ShowControls(); });
+    }
+
+    fs::path File() const override
+    {
+        if (opened.empty()) return {};
+        return GearPaths::Folder(GearPaths::Particles) / opened.lexically_relative(project.Paths().Directory(GearPaths::Particles));
+    }
+
+    void Commands() override
+    {
+        Changes(history, draft, [&](const auto& value) {
+            Try([&] { draft = value; Play(); });
+        });
+    }
+
+    void Suspend() override
+    {
+        controls.reset();
+        panel.reset();
+        RemovePreview();
+        actor->DestroyActor();
+        actor = nullptr;
+    }
+
+    void Resume() override
+    {
+        app.GetRenderer()->SetClearColor(Vector3(.07f, .095f, .13f));
+        app.GetRenderer()->GetLightingManager()->SetAmbientColor(Vector3(.65f,.65f,.65f));
+        app.GetRenderer()->GetLightingManager()->SetDirectionalLight({
+            .Position = Vector3(-4,8,5), .DiffuseColor = Vector3(.65f,.62f,.58f), .SpecColor = Vector3(.2f,.2f,.2f)});
+        actor = app.GetActorManager()->Create<Actor>();
+        floor = actor->CreateComponent<PrimitiveComponent>();
+        floor->SetPlane(30, 30);
+        floor->SetColor(Vector3(.35f, .35f, .35f));
+        floor->SetVisible(false);
+        Refresh();
+        if (!opened.empty() || !draft.texture.empty())
         {
-            nextGame = toy::launcher::AssetLaunch::Current().game;
-        }
-        else if (games.size() == 1)
-        {
-            nextGame = games.front();
+            Play();
         }
         ShowControls();
         panel = gear::ImGuiSystem::Get(app)->RegisterPanel([this] { Viewport(); });
@@ -76,7 +122,6 @@ struct ParticleDesigner::Workspace
     void Refresh()
     {
         auto paths = project.Paths();
-        definitions = paths.Files(GearPaths::Particles, {".json"});
         textures = paths.Files(GearPaths::Textures, {".png", ".jpg", ".jpeg", ".bmp"});
     }
 
@@ -133,6 +178,7 @@ struct ParticleDesigner::Workspace
         draft = std::move(value);
         opened = file;
         baseline = draft;
+        history = {};
         Fit();
         Play();
     }
@@ -148,52 +194,7 @@ struct ParticleDesigner::Workspace
         Load(fresh, {});
     }
 
-    void SwitchGame()
-    {
-        Project next{std::exchange(nextGame, {})};
-        std::error_code ec;
-        if (!next.Paths().EnsureDirectories(ec))
-        {
-            return Message(ec.message(), true);
-        }
-        if (actor)
-        {
-            app.GetRenderer()->WaitIdle();
-            RemovePreview();
-            actor->DestroyActor();
-            app.GetAssetManager()->UnloadData(toy::Mount::Assets);
-            app.GetAssetManager()->UnloadData(toy::kit::GearPaths::Root);
-        }
-        project = next;
-        project.Mount(*app.GetAssetManager());
-        actor = app.GetActorManager()->Create<Actor>();
-        floor = actor->CreateComponent<PrimitiveComponent>();
-        floor->SetPlane(30, 30);
-        floor->SetColor(Vector3(.35f, .35f, .35f));
-        floor->SetVisible(false);
-        draft = {};
-        opened.clear();
-        baseline = draft;
-        Message();
-        Refresh();
-        auto launch = std::exchange(toy::launcher::AssetLaunch::Current(), {});
-        if (launch.game == project.game)
-        {
-            auto file = project.Paths().Resolve(launch.logical);
-            Load(ReadParticle(file), file);
-        }
-        else if (!definitions.empty())
-        {
-            auto file = project.Paths().Resolve(definitions.front());
-            Load(ReadParticle(file), file);
-        }
-        else
-        {
-            New();
-        }
-    }
-
-    bool Dirty() const { return actor && draft != baseline; }
+    bool Dirty() const override { return draft != baseline; }
 
     void Save(const std::string& id, bool copy)
     {
@@ -207,6 +208,7 @@ struct ParticleDesigner::Workspace
         opened = file;
         draft = value;
         baseline = draft;
+        history = {};
         Refresh();
         Message(Tr("Saved  •  Layout > + Particle > ") + id);
     }
@@ -238,46 +240,7 @@ struct ParticleDesigner::Workspace
     // パーティクル定義の読み込みと保存を扱い、プレビューに使う編集対象を切り替える。
     void Files()
     {
-        if (ImGui::BeginCombo(Label("Game"), project.game.empty() ? Tr("Select game...") : Utf8(project.game.filename()).c_str()))
-        {
-            if (ImGui::IsWindowAppearing())
-            {
-                games = FindGames();
-            }
-            for (const auto& game : games)
-            {
-                if (ImGui::Selectable(Utf8(game.filename()).c_str(), game == project.game) && game != project.game)
-                {
-                    Change([this, game] { nextGame = game; });
-                }
-            }
-            ImGui::EndCombo();
-        }
-        if (!actor)
-        {
-            ImGui::TextWrapped("%s", Tr("Create a KitGear folder in the Game or Sandbox project and reopen the Game list."));
-            return;
-        }
-        if (ImGui::BeginCombo(Label("Particle"), opened.empty() ? Tr("New particle") : draft.id.c_str()))
-        {
-            if (ImGui::IsWindowAppearing())
-            {
-                Refresh();
-            }
-            if (definitions.empty())
-            {
-                ImGui::TextDisabled("%s", Tr("No saved particles"));
-            }
-            for (const auto& path : definitions)
-            {
-                const auto file = project.Paths().Resolve(path);
-                if (ImGui::Selectable(path.c_str(), opened == file))
-                {
-                    Change([this, file] { Load(ReadParticle(file), file); });
-                }
-            }
-            ImGui::EndCombo();
-        }
+        ImGui::TextUnformatted(opened.empty() ? Tr("New") : Utf8(opened.filename()).c_str());
         if (gear::editor::FileButton(Label("New"), gear::editor::Action::First))
         {
             Change([this] { New(); });
@@ -550,8 +513,8 @@ struct ParticleDesigner::Workspace
             return;
         }
         const float width = controls && !gear::ImGuiSystem::Get(app)->HasEditorWindow() ? Width() : 0;
-        ImGui::SetNextWindowPos({0,0});
-        ImGui::SetNextWindowSize({size.x - width, size.y});
+        ImGui::SetNextWindowPos({studio::assets::Sidebar(), 0});
+        ImGui::SetNextWindowSize({size.x - width - studio::assets::Sidebar(), size.y});
         if (ImGui::Begin("Particle preview", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove |
                          ImGuiWindowFlags_NoBackground | ImGuiWindowFlags_NoSavedSettings))
         {
@@ -583,7 +546,7 @@ struct ParticleDesigner::Workspace
             auto* renderer = app.GetRenderer();
             app.GetCameraManager()->SetManualView(view);
             auto proj = renderer->GetProjectionMatrix();
-            proj.mat[2][0] = -width / size.x;
+            proj.mat[2][0] = (studio::assets::Sidebar() - width) / size.x;
             renderer->SetProjectionMatrix(proj);
             studio::PreviewGuides world{view, proj, size, ImGui::GetWindowDrawList()};
             if (lightGuides && draft.light && preview)
@@ -598,26 +561,10 @@ struct ParticleDesigner::Workspace
     }
 };
 
-ParticleDesigner::ParticleDesigner() = default;
-ParticleDesigner::~ParticleDesigner() = default;
 
-void ParticleDesigner::InitGame()
-{
-    GetRenderer()->SetClearColor(Vector3(.07f, .095f, .13f));
-    GetRenderer()->GetLightingManager()->SetAmbientColor(Vector3(.65f,.65f,.65f));
-    GetRenderer()->GetLightingManager()->SetDirectionalLight({
-        .Position = Vector3(-4,8,5), .DiffuseColor = Vector3(.65f,.62f,.58f), .SpecColor = Vector3(.2f,.2f,.2f)});
-    mWorkspace = std::make_unique<Workspace>(*this);
-}
-
-void ParticleDesigner::UpdateGame(float)
-{
-    studio::UpdateControlsShortcut(*this, mWorkspace->controls, [this] { mWorkspace->ShowControls(); });
-    if (!mWorkspace->nextGame.empty())
-    {
-        mWorkspace->Try([this] { mWorkspace->SwitchGame(); });
-    }
-}
-
-void ParticleDesigner::ShutdownGame() { mWorkspace.reset(); }
 } // namespace particle_designer
+
+studio::assets::Tool studio::assets::MakeParticle(toy::Application& app, const Key& key)
+{
+    return std::make_unique<particle_designer::Workspace>(app, key);
+}
