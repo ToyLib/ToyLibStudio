@@ -25,7 +25,7 @@ StarRelay で試した「ゲームが C++ で技を登録し、制作者が状�
 
 - **Phase 1〜12.5**　Lua 実行、API 登録、状態遷移の試作を経て、Agent・StateMachine・Behavior・Action を分離。StarRelay を新構成の最初の実例にした。
 - **Phase 13〜14.10**　C++ と Lua から同じ登録済み Action を要求できる。標準プリセットを用意し、[必要な Action の抽出](behavior-action-inference.md)と[自動装備](behavior-auto-equip.md)で二重入力を減らした。動的に組み立てた ID は静的解析だけでは確定できない。
-- **Phase 15**　依存診断、配布対象の列挙を整備。Designer の API 一覧に載ることと、ゲーム固有サービスを使って実行できることは別々に検証する。
+- **Phase 15**　Lua の依存診断を整備。Designer の API 一覧に載ることと、ゲーム固有サービスを使って実行できることは別々に検証する。
 - **Phase 16.0〜16.2**　生成・描画・Actor 更新・床候補を最適化し、性能表示を F3 に集約。[床候補の比較](character-benchmark.md)では戦闘 128 体の Actor 中央値が 0.735 → 0.480 ms。戦闘 16 体では 0.045 → 0.047 ms で、少数時の改善は未確認。各条件 1 プロセスの結果であり、実ステージでの再測定が必要。
 - **Phase 16.3〜16.4**　[Inspector・Graph・Code](behavior-designer-redesign.md) で選択と下書きを共有。能力・対象選択・状態の調整値を分けた。Character の JSON・C++ 出力タブを撤去し、通常の JSON 保存と C++ 登録は維持した。
 - **16.8 後の整理**　[Momotaro の割り当て](../../Game/OniTaiji/src/Momotaro.cpp)は Field、Battle ともに C++。両方とも同じ Behavior ID で実装を切り替えられる。[C++](../../Game/OniTaiji/src/MomotaroBehavior.cpp) と [Lua](../../Game/OniTaiji/KitGear/Scripts/Behaviors/Momotaro_Battle.lua) が入力を判断し、[技とリソース](../../Game/OniTaiji/src/Momotaro.cpp)は C++ に集約した。ゲーム固有の宣言と Lua は KitGear/Scripts/Behaviors に同名で置き、グラフからは JSON 内の ID で参照する。
@@ -46,9 +46,8 @@ StarRelay で試した「ゲームが C++ で技を登録し、制作者が状�
 
 ### 並行して追う課題
 
-- **制作と配布**　外部編集での片方だけの改名、ID 重複、動的 Action 指定に対する診断を、保存時と配布時で比較する。旧 API の ShyNPC.lua と Watch.lua は教材としての参照先を確認してから移設を判断する。
+- **制作と検証**　外部編集での片方だけの改名、ID 重複、動的 Action 指定に対する診断を、保存時と依存監査時で比較する。旧 API の ShyNPC.lua と Watch.lua は教材としての参照先を確認してから移設を判断する。
 - **性能**　F3・F4 を閉じた状態で実ステージを複数回計測し、少数戦闘と多数戦闘の中央値・p95・Lua VM 数を比較する。17 の記録機能のオン・オフも比較対象にする。
-- **配布環境**　macOS のローカル単体起動と公開配布を区別する。署名・公証・ライセンス確認、Windows / Linux の依存ライブラリ同梱は配布先に応じて別途計画する。
 
 ## Phase 14.9 時点の振り返り
 
@@ -74,12 +73,12 @@ StarRelay で試した「ゲームが C++ で技を登録し、制作者が状�
 - **14.5〜14.7**　プリセットによる設定だけで始め、必要なら専用 Lua に変換できる。独立した Behavior Designer で下書きを編集し、親の 3D ビューで試せる。
 - **14.8〜14.9**　Lua の直接呼び出しから requiredActions を生成し、全 State の依存を自動装備する。呼び出し権限は State ごとに限定する。Character JSON の actions と手動装備は廃止した。
 
-**検証済みの範囲**　14.9 時点で macOS arm64 の CMake、Xcode Debug、CTest 36 件、GL / Vulkan の両ゲーム・ウィンドウ・保存再起動テスト、配布ファイル照合が成功した。これは開発環境での結果。単体配布と多数キャラクター時の性能は次段階で検証する。
+**検証済みの範囲**　14.9 時点で macOS arm64 の CMake、Xcode Debug、CTest 36 件、GL / Vulkan の両ゲーム・ウィンドウ・保存再起動テスト、ビルド先のファイル照合が成功した。これは開発環境での結果。多数キャラクター時の性能は次段階で検証する。
 
 ### 残る課題と優先順位
 
 1. **依存情報のずれ**　Designer で編集した Lua は保存時に同期する。外部で変更した Lua、動的な ID、間接呼び出し、C++ の宣言漏れは別途検証が必要。動的指定の補足が一つあっても網羅性は保証できない。
-2. **配布の再現性**　現在の一覧は直接依存が中心。未割り当ての宣言も読み込む。14.9 検証時はビルド先に移行前の JSON が残り、再コピーで解消した。ソースの存在に依存しない起動確認が必要。
+2. **ビルド先の整合性**　現在の一覧は直接依存が中心。未割り当ての宣言も読み込む。14.9 検証時はビルド先に移行前の JSON が残り、再コピーで解消した。実行テスト前にビルド先とソースを照合する。
 3. **プレビューの境界**　未リンクのゲーム実装やシーン固有サービスは Designer で完全には試せない。Action 依存の変更は Stop → Play が必要。アプリ終了で下書きは失われる。子ウィンドウ生成失敗、右クリック、複製確認の手動確認も残る。
 4. **保守と負荷**　旧 v9 / v10 の読み書きとテスト経路が残る。利用先を確認してから移行・撤去を判断する。Phase 12 の計測値は現行版の性能を示さない。
 
@@ -163,7 +162,7 @@ Phase 8.7 の確認範囲は CMake・Xcode、CTest 31 件、OpenGL・Vulkan の 
 |---|---|---|
 | 10　ゲームをまたぐ検証 | 別ゲームで固有の C++ 行動・条件・Lua API を一つずつ登録。登録漏れ、ゲーム切替、プレビューに必要なサービスを検査 | ToyKit と Designer を変更せずに追加でき、他ゲームに登録が混ざらない |
 | 11　Enemy と Companion | まず敵一体で巡回・追跡・帰還を外側の状態と既存 AI の内側の手順に整理。次に味方の追従と戦闘を扱う | 標的消失、被弾、死亡、再出現で二重更新がない。既存 v9 の敵と味方も同じシーンで動く |
-| 12　性能と配布 | 実際のシーンで Lua 環境数、生成時間、フレーム時間、メモリ、再読み込みコストを計測。配布物のスクリプト依存と開発機能の無効化を検査 | 基準機・個体数別の測定結果を残し、配布ビルドで必要な Lua 一式が揃い、開発時の監視が走らない |
+| 12　性能と依存検査 | 実際のシーンで Lua 環境数、生成時間、フレーム時間、メモリ、再読み込みコストを計測。ビルド先のスクリプトを検査 | 基準機・個体数別の測定結果を残し、ビルド先の Lua がソースと一致する |
 
 ## Phase 12 時点の評価
 
@@ -336,7 +335,7 @@ Character Designer 内で Behavior Designer に切り替える。ゲーム選択
 
 [画面案・標準 Lua プリセット候補・実装フェーズ](behavior-designer-redesign.md) を参照。左で State を選び、右でプリセット・C++ 定義・Lua を編集する。グラフはキャラクターごとに独立させ、ゲーム側の Lua は1 Behavior 1ファイルで完結させる。共通処理は Action と API に集約する。Lua プリセット5種に加え、C++ の Idle、Patrol、Inactive を選択できる。新規キャラクターは C++ の Idle から始める。
 
-[14.5.6 の統合検証と直接依存一覧](behavior-designer-redesign.md#1456-統合検証) を Phase 15 の入力にする。現在は登録時に未割り当ての Lua 定義も読み込むため、割り当て済みの一覧だけで配布ファイルを削減しない。
+[14.5.6 の統合検証と直接依存一覧](behavior-designer-redesign.md#1456-統合検証) を Phase 15 の入力にする。現在は登録時に未割り当ての Lua 定義も読み込むため、割り当て済みの一覧だけで依存を判断しない。
 
 ## Phase 14.6
 
@@ -365,19 +364,17 @@ Character Designer 内で Behavior Designer に切り替える。ゲーム選択
 | 14.10.1 | 未使用の内部コードを削除し、テスト専用の補助関数を整理 | CreateLuaBehavior など実製品と異なる作成経路を点検し、必要なテストは現行経路で維持 |
 | 14.10.2 | 旧 Designer の編集・再生操作を RuntimePreview と比較し、必要な操作を移す | BehaviorTest、PlayerTest に依存するテストを置換し、保存・再起動・テスト相手指定を確認 |
 | 14.10.3 | 旧シーン生成経路と演者の生成を分離 | プロローグの待機・演出・対象参照、フィールドの戦闘と追従を確認してから不要な経路を撤去 |
-| 14.10.4 | v9 / v10 の読み書きと旧 API の残存参照を再確認し、撤去範囲を確定 | 非対応ファイルの明示的な診断、CMake・Xcode の参照、操作ガイド、両ゲームの実行と配布一覧を確認 |
+| 14.10.4 | v9 / v10 の読み書きと旧 API の残存参照を再確認し、撤去範囲を確定 | 非対応ファイルの明示的な診断、CMake・Xcode の参照、操作ガイド、両ゲームの実行と依存一覧を確認 |
 
 旧経路を使うテストを削除するだけでは完了としない。未割り当ての Lua、文字列で登録した実装、共用のパラメーターは参照件数だけで削除しない。
 
 ## Phase 15 以降の進捗と提案
 
-既定の 15（配布）と 16（性能）を維持する。Phase 15.0 の[依存診断](behavior-designer-redesign.md#phase-150-lua-依存診断)と Phase 15.1 の[配布対象一覧](behavior-designer-redesign.md#phase-151-配布対象一覧)を実装済み。Phase 15.2 の[単体配布](behavior-designer-redesign.md#phase-152-単体配布)は素材の検証のみ維持する。Phase 16.0 の[計測方法と基準値](character-benchmark.md)を記録した。Phase 16.1 では[生成処理の最適化](character-benchmark.md#phase-161生成処理の最適化)、[描画と Actor 更新の最適化](character-benchmark.md#phase-161描画と-actor-更新の最適化)、[戦闘時の接地判定の最適化](character-benchmark.md#phase-161戦闘時の接地判定の最適化)、[床候補の空間分割](character-benchmark.md#phase-161床候補の空間分割)を実施した。
+Phase 15.0 の[依存診断](behavior-designer-redesign.md#phase-150-lua-依存診断)を実装済み。Phase 16.0 の[計測方法と基準値](character-benchmark.md)を記録した。Phase 16.1 では[生成処理の最適化](character-benchmark.md#phase-161生成処理の最適化)、[描画と Actor 更新の最適化](character-benchmark.md#phase-161描画と-actor-更新の最適化)、[戦闘時の接地判定の最適化](character-benchmark.md#phase-161戦闘時の接地判定の最適化)、[床候補の空間分割](character-benchmark.md#phase-161床候補の空間分割)を実施した。
 
 | フェーズ | 作業 | 完了条件 |
 |---|---|---|
 | 15.0 依存診断（実装済み） | 14.8 の解析を再利用し、Lua 原本・宣言・Action カタログを読み取り専用で照合。動的指定は要確認として分ける | 外部編集による追加・削除、未登録、役割違反をファイルと State 付きで報告。既存の両ゲームと異常系を CI で検証 |
-| 15.1 配布対象の確定（実装済み） | 選択ゲーム、Kit プリセット、未割り当て宣言、関連 Lua と必要モジュールを列挙。解決できない依存を明示 | 未割り当てでも起動に必要なものを落とさず、欠落・古いコピー・混入を検出 |
-| 15.2 配布素材の検証 | GamePackageResources | 素材選定・再出力・出力先の保護を確認する |
 | 16.0 性能の基準（実測済み） | 同一機材・配置・ビルド条件で個体数を増やし、生成・更新・描画・Lua メモリを分けて測る | 平常時、多数戦闘、再出現の中央値・上位遅延・メモリ推移を再現できる |
 | 16.1 改善（生成・描画・Actor 更新を実施） | 計測で負荷の大きかった箇所に限定して改善 | 同じ条件で前後比較し、挙動と保存形式の回帰がない |
 | 17 ゲーム内確認 | 実ゲームで対象を選び、現在 State、遷移理由、Action 結果と拒否理由を読み取り専用で表示 | Designer では再現できないサービス依存の動作を実機で追える。書き換え・再読込は別途判断 |
@@ -483,10 +480,10 @@ Application::Application() : GameApplication("OniTaiji", DisplayName, ProjectMou
 | 16.6.1 登録 | 共通型、CharacterRegistry、個体の CharacterRuntime を分ける。グラフの読み書きは StateGraph.cpp に残す | CharacterModule と登録処理を個体実装から独立して利用できる |
 | 16.6.2 出力 | ToyKit に CharacterAPIExporter を置く。専用 CLI は引数と終了コードを担当する | 出力と読み取り専用の照合を Studio なしで利用でき、両ゲームの生成内容が一致する |
 | 16.6.3 ビルド | TOY_BUILD_STUDIO=OFF で制作ツールを除外する。API ツールのビルドを StudioDocuments から独立させる | 通常版の編集機能を維持し、無効時は単体ゲームと API ツールを Studio なしでビルドできる |
-| 16.6.4 実行 | ゲームの生成経路を ForRuntime に統一し、生成済みカタログの照合・未リンク時の復元は ForProject に限定。配布対象から Generated を外す | プレイヤー、NPC、敵、仲間が C++ 登録と実行データだけで動く。未登録の機能は実行時検証で検出する |
-| 16.6.5 検証 | 壊れたカタログ、カタログなし、未リンク編集、配布と再起動を検証し、ビルド手順を更新する | 通常の CTest、Studio 無効ビルド、両ゲームの単体起動を確認する |
+| 16.6.4 実行 | ゲームの生成経路を ForRuntime に統一し、生成済みカタログの照合・未リンク時の復元は ForProject に限定。ゲーム実行時の Generated 依存を解消する | プレイヤー、NPC、敵、仲間が C++ 登録と実行データだけで動く。未登録の機能は実行時検証で検出する |
+| 16.6.5 検証 | 壊れたカタログ、カタログなし、未リンク編集、再起動を検証し、ビルド手順を更新する | 通常の CTest、Studio 無効ビルド、両ゲームの単体起動を確認する |
 
-開発時の依存監査はソース側の Generated を引き続き使用する。配布先での参照は不要にする。Registry の登録元は CharacterModule のまま。既存の Action ID、JSON 形式、Lua API、ActiveGames の選択方法は変更しない。
+開発時の依存監査はソース側の Generated を引き続き使用する。ゲームの実行時には参照しない。Registry の登録元は CharacterModule のまま。既存の Action ID、JSON 形式、Lua API、ActiveGames の選択方法は変更しない。
 
 ### Phase 16.6 の利用手順と検証結果
 
@@ -543,12 +540,12 @@ CharacterModule の RegisterStates でグラフ ID と初期状態を指定し�
 
 - 選択順はプレビューの下書き、同名の JSON、登録済み C++ 定義。Character の stateGraph で ID を指定する。JSON が存在して壊れている場合はエラーとし、C++ で隠さない。C++ 定義も既存の構造検証と個体別の依存検証を通す。
 - Designer は JSON がない定義も一覧に表示し、初回保存で JSON を作成する。既存 JSON がある場合も明示操作で C++ 原本を下書きに読み込める。未保存変更を保護し、ディスクは保存時だけ変更する。以降のゲーム実行は保存した JSON を優先する。
-- 未リンクの Designer と配布前監査のため CharacterAPI.json に定義データを追加する。本編は登録済みの型を使い、Generated の配布や参照は不要。既存の JSON と Lua は残す。
+- 未リンクの Designer と依存監査のため CharacterAPI.json に定義データを追加する。本編は登録済みの型を使い、Generated の配布や参照は不要。既存の JSON と Lua は残す。
 
 | 段階 | 作業と検証 |
 |---|---|
 | 16.8.1 | ToyKit の記述 API、登録、実行時の選択と診断。重複や不正な遷移を検出 |
-| 16.8.2 | Momotaro の実例とカタログ入出力、JSON がない場合の配布前監査。既存 JSON との一致を確認 |
+| 16.8.2 | Momotaro の実例とカタログ入出力、JSON がない場合の依存監査。既存 JSON との一致を確認 |
 | 16.8.3 | Designer の一覧、原本の読み込み、初回保存、再読込、既存ファイルの保護 |
 | 16.8.4 | C++ 単独実行と JSON 優先、未リンク編集、両ゲームのビルド・動作を検証し、利用手順を記録 |
 
@@ -570,7 +567,7 @@ void Momotaro::RegisterStates()
 - Graph の引数はグラフ ID と初期状態。Behavior の型は RegisterBehaviors にも登録する。Kit 標準の動作は `Behavior("ToyKit.Inactive")` のように ID で指定できる。Lua 版は宣言とスクリプトを用意する。Battle を Lua で動かす場合は `Lua("OniTaiji.Momotaro.Battle")` に変更する。
 - `graph.Agent()` から検知距離や対象選択を設定する。状態の `Parameters({{"speed", 2.f}})` は Behavior の後、On の前に指定する。必要なら第 2 引数にスキーマ ID を渡す。
 - On の条件には登録済みの完全な ID を使う。第 3 引数の既定は Change。全状態からの割り込みは AnyState、状態の宣言順と遷移の優先順を分ける場合は From を使う。Pop の遷移先は空文字にする。
-- [Designer の操作](designers/character.md)で保存した JSON を本編に反映するにはシーンを再生成する。シーン内では定義をキャッシュする。C++ 原本を変更したらビルドし、未リンク編集や配布前監査には更新した CharacterAPI.json を渡す。
+- [Designer の操作](designers/character.md)で保存した JSON を本編に反映するにはシーンを再生成する。シーン内では定義をキャッシュする。C++ 原本を変更したらビルドし、未リンク編集や依存監査には更新した CharacterAPI.json を渡す。
 
 ### 16.8.5　Momotaro の標準構成を C++ に統一
 
@@ -641,7 +638,7 @@ CharacterModule の `StateMachine<T>("GraphId").AssignTo("CharacterId")` で割�
 |---|---|
 | 16.10.1 | 登録・カタログ・本編の解決、差分の生成・適用、構造変更の拒否を実装 |
 | 16.10.2 | Designer の割り当て表示と編集制限、差分保存・再読込・原本へ戻す操作を統合 |
-| 16.10.3 | Momotaro の割り当てを C++ に移行。未リンク編集、依存監査と配布、キャラクター複製を対応 |
+| 16.10.3 | Momotaro の割り当てを C++ に移行。未リンク編集、依存監査、キャラクター複製を対応 |
 | 16.10.4 | 通常と Studio 無効のビルド、ゲーム動作、差分の分離・保存・再読込を検証し手順を更新 |
 
 ### 16.10 の利用手順
@@ -652,7 +649,7 @@ CharacterModule の `StateMachine<T>("GraphId").AssignTo("CharacterId")` で割�
 StateMachine<MomotaroStateMachine>("Momotaro").AssignTo("Momotaro");
 ```
 
-CharacterDesc の stateGraph が空の場合もあるので、本編で ID を参照するときは Registry の GraphId、Designer で設定適用後のグラフを読むときは BehaviorIndex の Effective を使う。割り当てがなく、JSON にも指定がなければ解決時にエラーとなる。登録変更後は未リンクの Designer と配布前監査用に CharacterAPI.json を更新する。
+CharacterDesc の stateGraph が空の場合もあるので、本編で ID を参照するときは Registry の GraphId、Designer で設定適用後のグラフを読むときは BehaviorIndex の Effective を使う。割り当てがなく、JSON にも指定がなければ解決時にエラーとなる。登録変更後は未リンクの Designer と依存監査用に CharacterAPI.json を更新する。
 
 ```json
 {
@@ -664,7 +661,7 @@ CharacterDesc の stateGraph が空の場合もあるので、本編で ID を�
 }
 ```
 
-状態 ID を変更・削除した際は古い差分を確認する。原本 ID が異なる差分は適用しない。同名の StateGraphs JSON が残っている場合は必要な値を退避して差分に移し、競合ファイルを配布元から外す。配布には使用する差分を含め、Generated は含めない。
+状態 ID を変更・削除した際は古い差分を確認する。原本 ID が異なる差分は適用しない。同名の StateGraphs JSON が残っている場合は必要な値を退避して差分に移し、競合する定義を取り除く。
 
 ## Phase 16.11　Behavior のイベントを Agent の遷移条件にする
 

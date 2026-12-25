@@ -37,9 +37,9 @@ return Watch
 | [Distance](../../ToyKit/Assets/Scripts/Utilities/Distance.lua) | `within(d, radius)` は半径以内で true。`band(d, near, far)` は "near"、"inside"、"far" を返し、両端を "inside" に含める。対象なし（nil または負値）ならそれぞれ false、nil。`following(d, moving, start, stop)` は停止中なら開始距離を、追従中なら停止距離を超えている間 true。 |
 | [ActionWait](../../ToyKit/Assets/Scripts/Utilities/ActionWait.lua) | `poll(ctx, handle)` は待機の要否、状態、経過時間、終了理由を返す。Running と Suspended では待機を続ける。ハンドルがなければ false, "Unknown" を返す。 |
 
-## 読み込みと配布
+## モジュールの読み込み
 
 - `require("ToyKit.Utilities.Timer")` は [標準の Utilities フォルダ](../../ToyKit/Assets/Scripts/Utilities) を参照します。`require("Timer")` は Behavior と同じフォルダの Timer.lua を参照します。読み込み結果は Lua 環境ごとにそれぞれの名前で保持されます。
 - Character Designer の **Convert to Lua** でプリセットを複製しても標準の参照は維持されます。共通関数を更新すると複製した Behavior にも反映されます。
 - C++ から LuaEngine を直接使う場合は、読み込み前に `SetStandardRoot` で ToyKit/Assets を指定します。CharacterRegistry は自動で設定します。ファイルの場所がない `LoadSource` では標準モジュールのみ利用できます。
-- 新しい Utility は英数字と下線の 1〜128 文字で命名し、ファイル名と大文字小文字を合わせてください。Utility 内の依存も `require("ToyKit.Utilities.Timer")` のように文字列で明記します。配布ツールは間接的な依存まで収集し、動的な名前、欠落、循環参照をエラーとして報告します。
+- 新しい Utility は英数字と下線の 1〜128 文字で命名し、ファイル名と大文字小文字を合わせてください。Utility 内の依存も `require("ToyKit.Utilities.Timer")` のように文字列で明記します。

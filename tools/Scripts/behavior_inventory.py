@@ -240,7 +240,7 @@ def inventory(root, game, scanner=None):
                             "id": key, "actions": sorted(actions)} for key, actions in sorted(equipped.items())]}
 
 
-def verify_package(source, package, games):
+def verify_runtime_dir(source, runtime_dir, games):
     groups = {"ToyKit/Assets/Behaviors": ("*.lua", "*.json"), "ToyKit/Assets/Scripts/Utilities": ("*.lua",)}
     for game in games:
         for folder in ("Characters", "StateGraphs", "BehaviorOverrides"):
@@ -251,12 +251,12 @@ def verify_package(source, package, games):
     for folder, patterns in groups.items():
         def files(root):
             return {p.relative_to(root) for pattern in patterns for p in (root / folder).rglob(pattern)}
-        expected, actual = files(source), files(package)
+        expected, actual = files(source), files(runtime_dir)
         if expected != actual:
             raise ValueError(f"Missing or unexpected files: {sorted(map(str, expected ^ actual))}")
         for path in sorted(expected):
-            shipped = package / path
-            if shipped.is_symlink() or shipped.read_bytes() != (source / path).read_bytes():
+            runtime_file = runtime_dir / path
+            if runtime_file.is_symlink() or runtime_file.read_bytes() != (source / path).read_bytes():
                 raise ValueError(f"Stale behavior asset: {path}")
 
 
@@ -264,15 +264,15 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--game", choices=["OniTaiji", "StarRelay"])
     parser.add_argument("--scanner", type=Path, help="Audit Lua sources with the LuaActionScan executable")
-    parser.add_argument("--package", type=Path, help="Compare a runtime directory against the source")
+    parser.add_argument("--runtime-dir", type=Path, help="Compare a runtime directory against the source")
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
     root = Path(__file__).resolve().parents[2]
     games = [args.game] if args.game else ["OniTaiji", "StarRelay"]
     data = {"version": 1, "scope": "direct-state-dependencies",
             "games": [inventory(root, game, args.scanner) for game in games]}
-    if args.package:
-        verify_package(root, args.package, games)
+    if args.runtime_dir:
+        verify_runtime_dir(root, args.runtime_dir, games)
     text = json.dumps(data, indent=2, ensure_ascii=False)
     if args.output:
         args.output.write_text(text + "\n", encoding="utf-8")

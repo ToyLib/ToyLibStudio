@@ -213,7 +213,7 @@ Designer はコードから Action ID を抽出し、保存時に JSON の `requ
 | Distance | `Distance.within(d, r)` は半径以内か、`Distance.band(d, near, far)` は距離帯、`Distance.following(d, moving, start, stop)` は追従を続けるかを返す | [間合い](#間合いを保つ)・[追従](#仲間の追従を安定させる) |
 | ActionWait | `ActionWait.poll(ctx, handle)` は C++ API の `ctx:status` を使い、待機の要否、状態、経過秒数、理由を返す。実行中と中断中は待機する | [攻撃の完了](#攻撃完了時だけ通知する) |
 
-`require("Rules")` は Behavior と同じフォルダの `Rules.lua` を読みます。標準 Utility には必ず `ToyKit.Utilities.` を付けます。配布ツールが依存を追えるようにモジュール名は文字列で直接書きます。[関数の詳細と配布の仕組み](lua-utilities.md)
+`require("Rules")` は Behavior と同じフォルダの `Rules.lua` を読みます。標準 Utility には必ず `ToyKit.Utilities.` を付けます。モジュール名は文字列で直接書きます。[関数の詳細と読み込み方法](lua-utilities.md)
 
 Lua の標準ライブラリは基本関数の一部と `math`、`string`、`table`、`utf8` が使えます。`io`、`os`、`debug`、`loadfile`、`pcall` などは使えません。
 

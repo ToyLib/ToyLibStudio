@@ -135,19 +135,19 @@ for backend in GL VK; do
 done
 ~~~
 
-### Phase 15 に渡す一覧
+### Behavior の直接依存一覧
 
 [behavior_inventory.py](../../tools/Scripts/behavior_inventory.py) は Lua を実行せず、v12 の直接参照を JSON に書き出す。Python が利用可能なら CTest の BehaviorInventory でもビルド直下に behavior-dependencies.json を生成する。
 
 ~~~sh
-python3 tools/Scripts/behavior_inventory.py --package build/phase1456 --output build/phase1456/behavior-dependencies.json
+python3 tools/Scripts/behavior_inventory.py --runtime-dir build/phase1456 --output build/phase1456/behavior-dependencies.json
 python3 tools/Scripts/behavior_inventory.py --game OniTaiji
 ~~~
 
 - graphs は State ごとの実装、必要 Action、Lua 宣言・スクリプト、グラフの使用者、遷移条件を記録する。OniTaiji は8キャラ・8グラフ、StarRelay は2キャラ・3グラフ。未割り当ての ReceptionistPatrol も含む。
 - registeredOutsideAssignedGraphs は割り当て済みグラフから直接使われない登録済み Lua。現状のレジストリは登録時に各スクリプトの存在を検査する。scriptsWithoutDeclaration は登録定義を持たない Lua で、旧形式のテスト用ファイルも含む。
-- --package は指定した出力先とソースのキャラクター、グラフ、登録定義、Lua、生成 API を比較する。追加・欠落・内容の不一致があれば失敗する。古いビルド先で差分が出たら、新しいビルド先で再確認する。
-- ゲーム別の絞り込みには下記の配布対象一覧を使う。
+- --runtime-dir は指定した出力先とソースのキャラクター、グラフ、登録定義、Lua、生成 API を比較する。追加・欠落・内容の不一致があれば失敗する。古いビルド先で差分が出たら、新しいビルド先で再確認する。
+- ゲーム別に確認する場合は `--game` を指定する。
 
 ### Phase 15.0 Lua 依存診断
 
@@ -163,53 +163,18 @@ python3 tools/Scripts/behavior_inventory.py --game StarRelay --scanner build/pha
 
 各ゲームの `diagnostics` と標準エラー出力に、Lua と宣言のパス、Behavior、グラフと State の ID が出る。参照元がない場合はグラフと State が null になる。役割はグラフを使用するキャラクターごとに検査する。
 
-- `error` があれば終了コード 1。宣言にない呼び出し、使われなくなった宣言、未登録 Action、Player 専用 Action の誤用を確認する。JSON の装備一覧は宣言に基づくため、診断を解消してから配布に使う。
+- `error` があれば終了コード 1。宣言にない呼び出し、使われなくなった宣言、未登録 Action、Player 専用 Action の誤用を確認する。JSON の装備一覧は宣言に基づくため、Lua 原本との不一致を修正してから再検査する。
 - `review` だけなら終了コード 0。動的な呼び出しは行番号と `-- @action` 注釈の有無を表示する。動的指定があるファイルでは未使用に見える宣言も要確認とする。計算結果や require 先のコードは解析しない。
 
-### Phase 15.1 配布対象一覧
+### 開発中のゲーム指定
 
-[behavior_distribution.py](../../tools/Scripts/behavior_distribution.py) は選択したゲームの Behavior 関連ファイルを読み取り専用で調べる。CMake の BUILD_TESTING=ON と Python 3 が必要。ゲームをビルドしてカタログを更新しておく。
-
-~~~sh
-cmake --build build/phase1456 --target LuaActionScan
-ctest --test-dir build/phase1456 -R BehaviorDistribution --output-on-failure
-python3 -B tools/Scripts/behavior_distribution.py --game StarRelay --scanner build/phase1456/LuaActionScan --package /path/to/StarRelay
-~~~
-
-CTest はビルド直下に StarRelay-behavior-manifest.json と OniTaiji-behavior-manifest.json を生成する。手動実行は --package を省くと原本だけを検査し、--output で JSON の保存先を指定できる。終了コード 0 かつ complete が true の一覧を使う。
-
-- files は配布ルートからの相対パスと SHA-256。標準フォルダ内の Character（サブフォルダを含む）、全 StateGraph、Lua 宣言、原本、Kit プリセット、必要なモジュールを含む。登録時に読む未割り当ての宣言や C++ と切り替え可能な Lua も残す。Phase 16.6 以降、CharacterAPI.json は配布前の依存監査だけで使う。補完用 BehaviorAPI.lua とともに配布対象から外し、Generated 内の混入を検出する。
-- modules は直接・間接の require の参照元、行、解決先を記録する。英数字と下線からなる 1〜128 文字の名前に .lua を付け、同じディレクトリから読み込む。ToyKit.Utilities. で始まる場合は接頭辞を除いた名前で ToyKit/Assets/Scripts/Utilities を参照する。excludedScripts は宣言と require のどちらからも参照されないゲーム側 Lua。
-- diagnostics には Phase 15.0 の診断も含む。直接の require 呼び出しを静的に調べるため、条件分岐の到達性は区別しない。計算式やエスケープ付きの名前、別名への代入は未解決として扱う。未解決、無効な名前、欠落、循環はエラーになる。環境テーブル経由の間接呼び出しには対応しない。
-- --package は Game/*/KitGear/Scripts/Behaviors、Game/*/KitGear の Characters・StateGraphs・Generated、ToyKit/Assets/Behaviors、ToyKit/Assets/Scripts/Utilities 内の欠落、内容差、余分なファイル、リンクを検査する。別ゲームの混入も検出する。複数ゲームを含む通常の開発ビルドは従来の behavior_inventory.py --package で確認する。
-
-この一覧の範囲は Behavior 関連の素材。実行ファイル、モデル、シーン、音声などを含めた出力と単体起動は Phase 15.2 で確認する。
-
-### Phase 15.2 単体配布
-
-単体実行ファイルの生成と配布用の CMake ターゲットは撤去した。開発時に作品を指定するには、登録済みの作品 ID を GameApp に渡す。
+開発時に作品を指定するには、登録済みの作品 ID を GameApp に渡す。
 
 ~~~sh
 cmake --build build --target GameApp
 build/GameApp --game StarRelay
 build/GameApp --game OniTaiji
 ~~~
-
-別途用意した単体バイナリを入力とする[配布スクリプト](../../tools/Scripts/package_game.py) は Phase 15.1 の一覧を検査し、選択ゲームの Assets と Studio、Kit 共通素材、設定、シェーダーを作業用フォルダに集める。Behavior 関連のファイルは一覧のパスとハッシュを照合する。シーン用の Captures はゲームと Kit の両方が必要。キャラクターの作成用ひな形、補完用 Lua、バックアップは含めない。
-
-再出力時は同じゲームの .toy-distribution がある出力先をフォルダごと置き換える。手動で追加したファイルも消えるため、保存データや編集原本は置かない。別のゲームや識別ファイルがない空でないフォルダは上書きしない。
-
-macOS では Homebrew からリンクした動的ライブラリを lib に集め、参照を相対化してアドホック署名する。確認範囲は Apple Silicon のローカル実行。公開配布向けの署名、公証、ライセンス表記の確認は別途必要。Windows と Linux の外部ライブラリの同梱は未対応。Vulkan 実行には対応ドライバーが必要。
-
-#### 素材の検証
-
-~~~sh
-cmake -S . -B build -DBUILD_TESTING=ON
-cmake --build build --target LuaActionScan
-ctest --test-dir build -R GamePackageResources --output-on-failure
-~~~
-
-GamePackageResources は画面なしで素材の選定、再出力、既存フォルダの保護を検証する。ゲームの実行ファイルは使わない。
 
 ## Phase 16.3　Inspector・Graph・Code の切り替え
 

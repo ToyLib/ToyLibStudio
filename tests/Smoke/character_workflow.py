@@ -8,9 +8,9 @@ import sys
 import tempfile
 
 
-def check_package(base):
+def check_runtime_assets(base):
     tool = Path(__file__).resolve().parents[2] / "tools/Scripts/behavior_inventory.py"
-    report = subprocess.check_output([sys.executable, tool, "--package", base])
+    report = subprocess.check_output([sys.executable, tool, "--runtime-dir", base])
     for item in json.loads(report)["games"]:
         print(f"{item['game']}: verified {len(item['graphs'])} graphs and behavior assets", flush=True)
 
@@ -35,7 +35,7 @@ def profile_field(root, executable, backend, project, layout, data):
 
 def run(executable, backend, profile=False):
     base = executable.parent
-    check_package(base)
+    check_runtime_assets(base)
     with tempfile.TemporaryDirectory(prefix="ToyWorkflow-") as tmp:
         root = Path(tmp)
         (root / ".workflow-scratch").touch()
@@ -64,11 +64,11 @@ def run(executable, backend, profile=False):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("executable", type=Path)
-    parser.add_argument("backend", choices=["GL", "VK", "check-package"])
+    parser.add_argument("backend", choices=["GL", "VK", "check-runtime"])
     parser.add_argument("--profile", action="store_true")
     args = parser.parse_args()
     executable = args.executable.resolve(strict=True)
-    if args.backend == "check-package":
-        check_package(executable.parent)
+    if args.backend == "check-runtime":
+        check_runtime_assets(executable.parent)
     else:
         run(executable, args.backend, args.profile)

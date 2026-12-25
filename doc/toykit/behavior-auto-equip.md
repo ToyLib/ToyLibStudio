@@ -27,5 +27,5 @@ StarRelay 2 体・OniTaiji 8 体の JSON から actions のみを削除した。
 ToyKit.WalkToOffset の 1 件。ReceptionistPatrol に切り替えると Patrol の依存から加わることをテストした。
 
 macOS arm64 で CMake と Xcode Debug のビルド、CTest 36 件が成功した。
-CopyRuntimeResources 実行後に behavior_inventory.py --package で照合し、
+CopyRuntimeResources 実行後に behavior_inventory.py --runtime-dir で照合し、
 GL / Vulkan 双方で StarRelaySmoke、GameplaySmoke、OverlaySmoke、character_workflow.py が成功した。

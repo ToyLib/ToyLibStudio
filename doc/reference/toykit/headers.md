@@ -78,7 +78,7 @@
 |---|---|---|
 | [`KitCore/Audio.h`](../../../ToyKit/include/KitCore/Audio.h) | — | 直接 |
 | [`KitCore/FlowDefinition.h`](../../../ToyKit/include/KitCore/FlowDefinition.h) | `FlowDefinition`, `FlowDocument` | 個別 |
-| [`KitCore/FlowProject.h`](../../../ToyKit/include/KitCore/FlowProject.h) | `FlowProject`, `ScenarioTransition`, `ScenarioFile`, `PhaseFile` | 個別 |
+| [`KitCore/FlowProject.h`](../../../ToyKit/include/KitCore/FlowProject.h) | `ScenePlacements`, `ScenarioTransition`, `FlowScene`, `FlowProject`, `ScenarioFile`, `PhaseFile` | 個別 |
 | [`KitCore/GameApplication.h`](../../../ToyKit/include/KitCore/GameApplication.h) | `GameApplication` | 直接 |
 | [`KitCore/GameFlow.h`](../../../ToyKit/include/KitCore/GameFlow.h) | `FlowState`, `GameFlow` | 直接 |
 | [`KitCore/KitStateMachine.h`](../../../ToyKit/include/KitCore/KitStateMachine.h) | `KitStateMachine` | 直接 |
@@ -92,7 +92,7 @@
 | [`KitEvent/Event.h`](../../../ToyKit/include/KitEvent/Event.h) | `EventSource`, `EventValue`, `EventPayload`, `Event` | 個別 |
 | [`KitEvent/EventBus.h`](../../../ToyKit/include/KitEvent/EventBus.h) | `Slot`, `Connection`, `EventBus` | 直接 |
 | [`KitEvent/EventDesc.h`](../../../ToyKit/include/KitEvent/EventDesc.h) | `EventFieldType`, `EventFieldDesc`, `EventEmissionDesc`, `EventDesc` | 個別 |
-| [`KitEvent/EventDocument.h`](../../../ToyKit/include/KitEvent/EventDocument.h) | `EventDocument`, `EventFile`, `EventUse`, `EventReference` | 直接 |
+| [`KitEvent/EventDocument.h`](../../../ToyKit/include/KitEvent/EventDocument.h) | `EventDocument`, `EventFile`, `EventUse`, `EventReferenceLocation`, `EventReference` | 直接 |
 | [`KitEvent/EventFilter.h`](../../../ToyKit/include/KitEvent/EventFilter.h) | `EventFilter` | 直接 |
 | [`KitEvent/EventRegistry.h`](../../../ToyKit/include/KitEvent/EventRegistry.h) | `EventRegistry` | 直接 |
 | [`KitEvent/EventScope.h`](../../../ToyKit/include/KitEvent/EventScope.h) | `EventScope` | 個別 |
@@ -144,7 +144,7 @@
 | 宣言元 | 型名の手掛かり | 読み込み |
 |---|---|---|
 | [`KitPhase/PhaseController.h`](../../../ToyKit/include/KitPhase/PhaseController.h) | `PhaseController` | 直接 |
-| [`KitPhase/PhaseDesc.h`](../../../ToyKit/include/KitPhase/PhaseDesc.h) | `SpawnerState`, `NPCState`, `PhaseTalk`, `PhaseTransition`, `PhaseDefinition`, `PhaseDocument` | 直接 |
+| [`KitPhase/PhaseDesc.h`](../../../ToyKit/include/KitPhase/PhaseDesc.h) | `ScenarioResolver`, `SpawnerState`, `NPCState`, `PhaseTalk`, `PhaseTransition`, `PhaseDefinition`, `PhaseDocument` | 直接 |
 
 ## KitPrefab
 

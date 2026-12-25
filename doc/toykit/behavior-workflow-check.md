@@ -49,7 +49,7 @@ OpenGL と Vulkan で以下を確認した。
 - GameplaySmoke で Cactoro の巡回・戦闘・帰還と Ninja の追従・戦闘・合流を確認。標的の消失と再発見、追従時の移動量、被弾中の経過時間、死亡時の一度だけの遷移、再出現時の履歴初期化を検査する。
 - Character workflow で Field に v10 の Cactoro と Ninja、v9 の Bunny と TrialFollower を同時に生成し、更新を確認する。TrialFollower はテスト用の一時プロジェクトだけに追加する。
 
-## Phase 12 の性能と配布検査
+## Phase 12 の性能と実行用ファイルの検査
 
 Apple M4 Pro、macOS 27.3、Release で各条件を別プロセスで 1 回ずつ測定。OniTaiji のテスト用 Field に Watch だけを実行する TrialGuide を格子状に配置した。追加 0 体でも既存の Lua 環境が 1 つある。
 
@@ -71,12 +71,12 @@ Apple M4 Pro、macOS 27.3、Release で各条件を別プロセスで 1 回ず�
 ```sh
 cmake -S . -B build-release -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON
 cmake --build build-release --target GameApp GameplaySmoke
-python3 tests/Smoke/character_workflow.py build-release/GameApp check-package
+python3 tests/Smoke/character_workflow.py build-release/GameApp check-runtime
 python3 tests/Smoke/character_workflow.py build-release/GameplaySmoke GL --profile
 python3 tests/Smoke/character_workflow.py build-release/GameplaySmoke VK --profile
 ```
 
-check-package は画面不要。OniTaiji の KitGear/Scripts/Behaviors と StarRelay の Scripts/Behaviors 以下をソースと比較し、欠落、内容の相違、余分な Lua ファイルを検出する。GL / VK の制作テストではこの検査に加え、配布先から複製した Player、PlayerBattle、Watch、ShyNPC、Welcome の読み込みとトップレベルの require を実行する。新規の入口を追加したら CharacterWorkflow.cpp の一覧も更新する。RSS の取得は macOS のみで、他環境では -1 を出力する。
+check-runtime は画面不要。OniTaiji の KitGear/Scripts/Behaviors と StarRelay の Scripts/Behaviors 以下をソースと比較し、欠落、内容の相違、余分な Lua ファイルを検出する。GL / VK の制作テストではこの検査に加え、ビルド先から複製した Player、PlayerBattle、Watch、ShyNPC、Welcome の読み込みとトップレベルの require を実行する。新規の入口を追加したら CharacterWorkflow.cpp の一覧も更新する。RSS の取得は macOS のみで、他環境では -1 を出力する。
 
 ## 初回の計測値
 

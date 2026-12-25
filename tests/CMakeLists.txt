@@ -76,18 +76,6 @@ if(Python3_Interpreter_FOUND)
     add_test(NAME BehaviorAuditFailures
         COMMAND Python3::Interpreter "${CMAKE_CURRENT_SOURCE_DIR}/Studio/behavior_audit.py"
                 "$<TARGET_FILE:LuaActionScan>")
-    foreach(game IN ITEMS StarRelay OniTaiji)
-        add_test(NAME BehaviorDistribution${game}
-            COMMAND Python3::Interpreter -B "${manual_tools}/behavior_distribution.py"
-                    --game "${game}" --scanner "$<TARGET_FILE:LuaActionScan>"
-                    --output "${CMAKE_BINARY_DIR}/${game}-behavior-manifest.json")
-    endforeach()
-    add_test(NAME BehaviorDistributionFailures
-        COMMAND Python3::Interpreter -B "${CMAKE_CURRENT_SOURCE_DIR}/Studio/behavior_distribution_test.py"
-                "$<TARGET_FILE:LuaActionScan>")
-    add_test(NAME GamePackageResources
-        COMMAND Python3::Interpreter -B "${CMAKE_CURRENT_SOURCE_DIR}/Studio/package_game_test.py"
-                "$<TARGET_FILE:LuaActionScan>")
     set(manual_sources "")
     foreach(chapter 01 02 03 04 05 06 07 08 09 10 11 12 13 Kit01 Kit02 Kit03 Kit04 Meadow SignalTap SphereDemo)
         list(APPEND manual_sources "${manual_dir}/${chapter}.cpp")
