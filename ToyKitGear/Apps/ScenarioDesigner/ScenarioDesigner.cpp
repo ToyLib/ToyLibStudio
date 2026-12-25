@@ -50,6 +50,7 @@ struct ScenarioDesigner::Workspace
     enum class View { Flow, Phases, Scenario };
     View view = View::Scenario;
     bool flowOpened = false;
+    bool fromFlow = false, fromPhase = false;
 
     bool FlowDirty() const { return flowOpened && flow.Dirty(); }
 
@@ -57,9 +58,11 @@ struct ScenarioDesigner::Workspace
     {
         if (!flowOpened && !project.game.empty())
         {
+            flow.phaseLinks = true;
             flow.Open(project.game);
             flowOpened = true;
         }
+        fromFlow = fromPhase = false;
         view = View::Flow;
         status.clear();
     }
@@ -186,6 +189,7 @@ struct ScenarioDesigner::Workspace
     void Open(const fs::path& path)
     {
         doc.Open(path);
+        fromPhase = false;
         Select(doc.data.Find(doc.data.start));
         Arrange();
         for (int i = 0; i < static_cast<int>(positions.size()); ++i)
@@ -219,6 +223,7 @@ struct ScenarioDesigner::Workspace
         phases = {};
         phases.ScanScenes(project.Paths().Directory(toy::kit::GearPaths::Scenes));
         flowOpened = false;
+        fromFlow = fromPhase = false;
         view = prefer.filename() == "Phases.json" ? View::Phases : View::Scenario;
         if (prefer.filename() == "GameFlow.json") ShowFlow();
         if (view == View::Phases)
@@ -299,7 +304,7 @@ struct ScenarioDesigner::Workspace
             }
             if (!target.empty())
             {
-                ConfirmReplace(phases.draft.Dirty(), [this, target] { phases.Open(target); });
+                VisitScene(target, false);
             }
             ImGui::Spacing();
             ImGui::TextWrapped("%s",Tr("Select a scene to edit Phases.json."));
@@ -889,6 +894,7 @@ struct ScenarioDesigner::Workspace
                 Document draft;
                 draft.New(scenarioDirectory, eventID);
                 ConfirmReplace(doc.Dirty(), [this, draft = std::move(draft)]() mutable {
+                    fromPhase = false;
                     doc = std::move(draft);
                     filter.clear();
                     Select(0);
@@ -1028,8 +1034,56 @@ struct ScenarioDesigner::Workspace
     }
 
     // シナリオの選択と各項目の編集をまとめ、現在の下書きからプレビューを操作する。
+    void VisitScene(const fs::path& scene, bool linked)
+    {
+        const bool replace = phases.draft.file != scene / "Phases.json";
+        ConfirmReplace(replace && phases.draft.Dirty(), [this, scene, linked, replace] {
+            if (replace) phases.Open(scene);
+            fromFlow = linked;
+            fromPhase = false;
+            view = View::Phases;
+            if (!phases.draft.source) status = Tr("Select a scene to edit Phases.json.");
+        });
+    }
+
+    void FollowScene()
+    {
+        const auto id = std::exchange(flow.openScene, {});
+        phases.ScanScenes(project.Paths().Directory(toy::kit::GearPaths::Scenes));
+        for (const auto& scene : phases.scenes)
+        {
+            if (Utf8(scene.filename()) == id)
+            {
+                VisitScene(scene, true);
+                return;
+            }
+        }
+        status = "Missing scene folder: " + id;
+    }
+
+    void Breadcrumbs()
+    {
+        if (view == View::Flow || (view == View::Scenario && !fromPhase)) return;
+        ImGui::PushID("Navigation");
+        if (fromFlow)
+        {
+            if (ImGui::SmallButton("Game Flow")) ShowFlow();
+            ImGui::SameLine();
+        }
+        const auto scene = Utf8(phases.draft.file.parent_path().filename());
+        if (view == View::Scenario)
+        {
+            if (ImGui::SmallButton((scene + " / " + phases.selected).c_str())) ShowPhases();
+            ImGui::SameLine();
+            ImGui::TextDisabled("/ %s", doc.data.eventID.c_str());
+        }
+        else if (!scene.empty()) ImGui::TextDisabled("%s / %s", scene.c_str(), phases.selected.c_str());
+        ImGui::PopID();
+    }
+
     void ShowPhases()
     {
+        fromPhase = false;
         view = View::Phases;
         status.clear();
         if (!phases.draft.file.empty())
@@ -1189,11 +1243,11 @@ struct ScenarioDesigner::Workspace
                 {
                     if (entry.id == id && entry.error.empty())
                     {
-                        view = View::Scenario;
-                        if (entry.file != doc.file)
-                        {
-                            ConfirmReplace(doc.Dirty(), [this, path = entry.file] { Open(path); });
-                        }
+                        ConfirmReplace(entry.file != doc.file && doc.Dirty(), [this, path = entry.file] {
+                            if (path != doc.file) Open(path);
+                            fromPhase = true;
+                            view = View::Scenario;
+                        });
                         break;
                     }
                 }
@@ -1234,7 +1288,7 @@ struct ScenarioDesigner::Workspace
         };
         if (tab(View::Flow, "Game Flow", FlowDirty())) ShowFlow();
         if (tab(View::Phases, Label("Phases"), phases.draft.Dirty())) ShowPhases();
-        if (tab(View::Scenario, "Scenario", doc.Dirty()))
+        if (tab(View::Scenario, Label("Scenario"), doc.Dirty()))
         {
             view = View::Scenario;
             status.clear();
@@ -1242,11 +1296,13 @@ struct ScenarioDesigner::Workspace
         ImGui::SameLine();
         eventPanel.Draw(project);
         ImGui::Separator();
+        Breadcrumbs();
         if (view == View::Flow)
         {
             ImGui::PushID("Flow");
             if (!status.empty()) ImGui::TextWrapped("%s",status.c_str());
             if (flowOpened) flow.Draw();
+            if (!flow.openScene.empty()) FollowScene();
             ImGui::PopID();
         }
         else

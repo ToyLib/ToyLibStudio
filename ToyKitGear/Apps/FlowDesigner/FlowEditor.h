@@ -25,6 +25,8 @@ struct FlowEditor
     std::string selected, newID, status;
     bool loaded = false, moving = false, panning = false;
     int connecting = -1;
+    bool phaseLinks = false;
+    std::string openScene;
     ImVec2 pan{};
 
     fs::path File() const { return project.game / "KitGear/GameFlow.json"; }
@@ -49,6 +51,7 @@ struct FlowEditor
         flow = {};
         pan = {};
         selected.clear();
+        openScene.clear();
         newID.clear();
         folders = {};
         RefreshFolders();
@@ -151,6 +154,11 @@ struct FlowEditor
         }
         ImGui::Separator();
         ImGui::TextColored({.4f,.9f,.75f,1}, "%s", selected.c_str());
+        if (phaseLinks)
+        {
+            ImGui::SameLine();
+            if (ImGui::SmallButton(toy::kit::gear::Label("Phases"))) openScene = selected;
+        }
         if (ImGui::RadioButton("Start scene", selected == flow.initial))
         {
             flow.initial = selected;
@@ -203,6 +211,7 @@ struct FlowEditor
             {
                 flow.RemoveScene(selected);
                 selected.clear();
+                openScene.clear();
                 status.clear();
                 ImGui::CloseCurrentPopup();
             }
@@ -261,6 +270,13 @@ struct FlowEditor
             if (!panning)
             {
                 selected = hover;
+            }
+            if (phaseLinks && !panning && socket < 0 && ImGui::IsMouseDoubleClicked(0))
+            {
+                openScene = hover;
+                moving = false;
+                connecting = -1;
+                return;
             }
             connecting = socket;
             moving = !panning && socket < 0;
